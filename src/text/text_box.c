@@ -13,7 +13,6 @@
 #include "text/text_window.h"
 #include "text/text_printer.h"
 #include "agb/libagbsyscall.h"
-#include "globals.h"
 #include "struct/menu_sound.h"
 
 /* What the text cursor looks like (TextCursor.kind) */

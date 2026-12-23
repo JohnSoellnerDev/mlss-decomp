@@ -290,4 +290,19 @@ struct BarrelClock *barrel_clock_init(struct BarrelClock *clock);
 void barrel_draw_task_destroy(struct MiniDrawTask *drawTask, u32 kind);
 struct MiniDrawTask *barrel_draw_task_init(struct MiniDrawTask *drawTask, u8 kind, const u8 *tag);
 
+struct MiniObjClass;
+
+extern const u8 gHeapTagBarrelFade[];
+extern const u8 gSpriteFrameBaseByMode[];
+extern const u8 gBarrelMarioToBoardScript[];
+extern const u8 gBarrelLuigiToBoardScript[];
+extern const u8 gBarrelMarioNoScript[];
+extern const u8 gBarrelLuigiNoScript[];
+extern const u8 gClassBarrelGame[];
+extern const u8 gClassBarrelDrawTask[];
+extern const struct MiniObjClass gClassBarrelMarks[];
+extern const struct MiniObjClass gClassBarrelLuigi[];
+extern const struct MiniObjClass gClassBarrelMario[];
+extern const struct MiniObjClass gClassBarrelClock[];
+
 #endif /* GUARD_MINIGAME_SLOT_PUZZLE_H */

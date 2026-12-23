@@ -6,7 +6,6 @@
 #include "battle/status_markers.h"
 #include "actor/actor_candidates.h"
 #include "struct/world.h"
-#include "globals.h"
 #include "struct/obj_list_head.h"
 
 /* The two stars of STATUS_DOWN stand half a circle apart (steps 2n and 2n + 1). */

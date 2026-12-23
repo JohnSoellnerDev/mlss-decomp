@@ -5,7 +5,6 @@
 #include "struct/sprite.h"
 #include "gfx/sprite_parts.h"
 #include "field/obj_state.h"
-#include "globals.h"
 #include "struct/obj_list_head.h"
 #include "field/obj_motion.h"
 

@@ -2,7 +2,7 @@
 
 #include "global.h"
 #include "system/driver_params.h"
-#include "globals.h"
+#include "struct/text_printer.h"
 
 /* Returns font `index` of the text printer: its glyph sets. */
 u32 **get_font(u32 index)

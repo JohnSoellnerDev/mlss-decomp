@@ -25,7 +25,7 @@
 #include "struct/world.h"
 #include "struct/sprite.h"
 #include "gfx/archive.h"
-#include "globals.h"
+#include "struct/game_vars.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
 

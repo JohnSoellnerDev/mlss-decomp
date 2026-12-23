@@ -25,7 +25,6 @@
 #include "gfx/sprite_parts.h"
 #include "field/obj_flags.h"
 #include "field/obj_entry_update.h"
-#include "globals.h"
 #include "struct/field_obj.h"
 #include "struct/sprite.h"
 #include "struct/map_tile.h"

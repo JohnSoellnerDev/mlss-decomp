@@ -7,6 +7,9 @@
 #include "math/motion.h"
 #include "struct/battle_sound.h"
 #include "system/ram_routines.h"
+#include "struct/party.h"
+#include "struct/sys.h"
+#include "struct/world.h"
 
 /* The steps of the dodges (bros_orbit.c), shared by all their forms. `bro` is the actor of the bro; PLAY is
  * one of ACTOR_PLAY, ACTOR_PLAY_ONCE and ACTOR_PLAY_LOOP. */

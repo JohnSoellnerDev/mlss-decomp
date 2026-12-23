@@ -30,7 +30,6 @@
 #include "menu/result_screen.h"
 #include "text/text_window.h"
 #include "struct/items.h"
-#include "globals.h"
 #include "script/slot_cmds.h"
 #include "gfx/sprite_objects.h"
 #include "menu/menu_objects.h"

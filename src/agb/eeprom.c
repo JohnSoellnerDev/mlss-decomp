@@ -5,7 +5,6 @@
 #include "global.h"
 #include "struct/eeprom_type.h"
 #include "agb/eeprom.h"
-#include "globals.h"
 
 // One EEPROM type: block count, WAITCNT bits for the save chip, address width.
 #define EEPROM_ADDR ((u16 *)0x0D000000)

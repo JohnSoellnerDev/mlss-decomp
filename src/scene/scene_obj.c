@@ -30,7 +30,7 @@
 #include "system/ram_routines.h"
 #include "agb/libagbsyscall.h"
 #include "struct/obj_list_head.h"
-#include "globals.h"
+#include "system/save_slots.h"
 #include "struct/stack_arg.h"
 #include "field/map_loader.h"
 #include "system/agb_main.h"

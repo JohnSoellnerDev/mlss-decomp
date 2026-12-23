@@ -20,7 +20,6 @@
 #include "field/obj_move.h"
 #include "field/pair_state_6c_76.h"
 #include "struct/map_tile.h"
-#include "globals.h"
 #include "struct/field_obj.h"
 #include "struct/sprite.h"
 #include "struct/bro_button.h"

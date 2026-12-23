@@ -13,7 +13,6 @@
 #include "text/text_window.h"
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
-#include "globals.h"
 #include "struct/room.h"
 #include "struct/field_obj.h"
 #include "struct/enemy_params.h"

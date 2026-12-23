@@ -26,4 +26,6 @@ struct ScreenTimer
     s8 dir; /* 1 counts up, -1 down, 0: at the end */
 };
 
+extern struct ScreenTimer *gScreenTimer;
+
 #endif // GUARD_STRUCT_SCREEN_TIMER_H

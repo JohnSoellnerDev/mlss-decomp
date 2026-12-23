@@ -2,7 +2,6 @@
 #define GUARD_EFFECT_POINT_MODEL_H
 
 #include "global.h"
-#include "globals.h"
 #include "gfx/model_parts.h"
 #include "gfx/sprite_list.h"
 #include "gfx/sprite_objects.h"

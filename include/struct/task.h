@@ -107,4 +107,6 @@ struct RasterNode
     u16 scroll;                           /* BG2's vertical scroll in the timer window */
 };
 
+extern const struct TaskDesc gDefaultTaskDesc;
+
 #endif // GUARD_STRUCT_TASK_H

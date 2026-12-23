@@ -18,7 +18,6 @@
 #include "field/obj_child_forward.h"
 #include "field/obj_tile_collide.h"
 #include "struct/sys.h"
-#include "globals.h"
 #include "struct/party.h"
 #include "struct/bro_button.h"
 #include "struct/field_obj.h"

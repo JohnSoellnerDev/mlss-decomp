@@ -24,7 +24,6 @@
 #include "battle/partner_contact.h"
 #include "effect/particle_points.h"
 #include "gfx/model_parts.h"
-#include "globals.h"
 #include "hero/hero_moves.h"
 #include "hero/timed_press.h"
 #include "actor/actor_inline.h"

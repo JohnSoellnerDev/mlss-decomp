@@ -20,7 +20,6 @@
 #include "actor/actor_candidates.h"
 #include "gfx/sprite_list.h"
 #include "actor/actor_motion.h"
-#include "globals.h"
 #include "actor/actor_inline.h"
 #include "actor/actor_shot.h"
 

@@ -19,4 +19,6 @@ struct CartMode
 /* The level, for the functions that test the byte */
 #define CART_LEVEL (*(u8 *)&gCartMode & 0x1F)
 
+extern struct CartMode gCartMode;
+
 #endif // GUARD_STRUCT_CART_MODE_H

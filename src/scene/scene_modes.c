@@ -36,7 +36,6 @@
 #include "gfx/screen_wipe.h"
 #include "system/ram_routines.h"
 #include "agb/libagbsyscall.h"
-#include "globals.h"
 #include "struct/save_file.h"
 #include "struct/field_obj.h"
 #include "struct/field_map.h"

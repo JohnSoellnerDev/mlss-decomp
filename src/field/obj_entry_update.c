@@ -34,7 +34,6 @@
 #include "agb/libagbsyscall.h"
 #include "struct/obj_list_head.h"
 #include "system/link_window.h"
-#include "globals.h"
 #include "struct/task.h"
 #include "struct/io_shadow.h"
 #include "struct/party.h"

@@ -29,7 +29,6 @@
 #include "text/text_printer.h"
 #include "system/interwork_glue.h"
 #include "struct/items.h"
-#include "globals.h"
 #include "struct/obj_list_head.h"
 #include "struct/task.h"
 #include "struct/actor_part.h"

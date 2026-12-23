@@ -41,7 +41,7 @@
 #include "system/interwork_glue.h"
 #include "agb/libagbsyscall.h"
 #include "struct/point_model.h"
-#include "globals.h"
+#include "system/driver_params.h"
 #include "struct/obj_list_head.h"
 #include "struct/task.h"
 

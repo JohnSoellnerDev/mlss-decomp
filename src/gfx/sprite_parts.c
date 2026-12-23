@@ -8,7 +8,7 @@
 #include "system/agb_main.h"
 #include "struct/sys.h"
 #include "agb/libagbsyscall.h"
-#include "globals.h"
+#include "struct/canvas.h"
 
 #define ROUTINE_SIZE(start, end) ((u32)(end) - (u32)(start))
 

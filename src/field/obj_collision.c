@@ -15,7 +15,6 @@
 #include "field/tile_stop.h"
 #include "gfx/sprite_parts.h"
 #include "scene/obj_blocks.h"
-#include "globals.h"
 #include "struct/map_tile.h"
 #include "struct/room.h"
 

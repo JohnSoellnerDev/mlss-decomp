@@ -18,7 +18,6 @@
 #include "gfx/sprite_list.h"
 #include "actor/actor_candidates.h"
 #include "system/mt19937.h"
-#include "globals.h"
 #include "actor/actor_inline.h"
 #include "actor/actor_shot.h"
 

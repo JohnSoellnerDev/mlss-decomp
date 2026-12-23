@@ -19,7 +19,6 @@
 #include "script/slot_values.h"
 #include "hero/body_steps.h"
 #include "battle/partner_contact.h"
-#include "globals.h"
 #include "hero/hero_moves.h"
 #include "hero/pair_start.h"
 #include "actor/actor_inline.h"

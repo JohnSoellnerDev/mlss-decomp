@@ -15,7 +15,6 @@
 #include "system/agb_main.h"
 #include "actor/actor_candidates.h"
 #include "actor/actor_inline.h"
-#include "globals.h"
 
 /* World.slots */
 #define SLOT_RIGHT_HAND 2

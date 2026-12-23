@@ -22,7 +22,6 @@
 #include "hero/pair_arrive.h"
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
-#include "globals.h"
 #include "hero/hero_moves.h"
 #include "hero/timed_press.h"
 #include "actor/actor_inline.h"

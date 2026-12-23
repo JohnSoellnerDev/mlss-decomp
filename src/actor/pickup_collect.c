@@ -8,7 +8,6 @@
 #include "actor/pickup_collect.h"
 #include "scene/transition_states.h"
 #include "scene/transition_scene.h"
-#include "globals.h"
 #include "actor/pickup_steps.h"
 #include "struct/sprite.h"
 #include "struct/cart_obj.h"

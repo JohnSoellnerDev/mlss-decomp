@@ -30,7 +30,6 @@
 #include "struct/stack_arg.h"
 #include "system/ram_routines.h"
 #include "agb/libagbsyscall.h"
-#include "globals.h"
 #include "text/speech_box.h"
 #include "field/obj_tweens.h"
 #include "text/text_box.h"

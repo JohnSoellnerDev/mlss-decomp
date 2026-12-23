@@ -20,7 +20,6 @@
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
 #include "agb/libagbsyscall.h"
-#include "globals.h"
 #include "struct/room.h"
 #include "struct/enemy_params.h"
 #include "struct/field_obj.h"

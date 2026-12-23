@@ -32,4 +32,6 @@ void sprite_list_push(struct Sprite *node);
 void sprite_list_remove(struct Sprite *node);
 struct Sprite *sprite_create(u16 id, u32 variant, u32 attr, u32 mode);
 
+extern s16 gLightShapePoints[];
+
 #endif /* GUARD_GFX_MODEL_PARTS_H */

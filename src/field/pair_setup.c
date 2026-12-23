@@ -18,7 +18,6 @@
 #include "system/ram_routines.h"
 #include "agb/libagbsyscall.h"
 #include "struct/vtable.h"
-#include "globals.h"
 #include "struct/field_obj.h"
 #include "struct/sprite.h"
 #include "struct/map_tile.h"

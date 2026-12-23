@@ -16,7 +16,6 @@
 #include "system/ram_routines.h"
 #include "battle/partner_contact.h"
 #include "system/mt19937.h"
-#include "globals.h"
 #include "struct/actor_part.h"
 #include "struct/sprite.h"
 #include "struct/battle_sound.h"

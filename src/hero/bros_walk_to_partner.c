@@ -21,7 +21,6 @@
 #include "hero/world_mode.h"
 #include "hero/body_steps.h"
 #include "actor/actor_candidates.h"
-#include "globals.h"
 #include "hero/hero_moves.h"
 #include "hero/pair_start.h"
 #include "actor/actor_inline.h"

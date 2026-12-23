@@ -546,4 +546,8 @@ static inline u32 room_saved_camera_follows(struct Room *room)
 /* The leader field as a condition (entries[0] is Mario, entries[1] Luigi) */
 #define ROOM_LUIGI_LEADS(room) (ROOM_BYTE(room, 0x208) & 4)
 
+extern const u8 gRoomTriggerTaskClass[];
+extern const u8 gRoomSpriteTaskClass[];
+extern u8 gRunningScreen; /* enum RunningScreen; nothing reads it */
+
 #endif // GUARD_STRUCT_ROOM_H

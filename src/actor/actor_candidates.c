@@ -26,7 +26,7 @@
 #include "effect/particle_points.h"
 #include "gfx/model_parts.h"
 #include "agb/libagbsyscall.h"
-#include "globals.h"
+#include "struct/bros_attack.h"
 #include "hero/hero_moves.h"
 #include "actor/actor_inline.h"
 #include "actor/actor_shot.h"

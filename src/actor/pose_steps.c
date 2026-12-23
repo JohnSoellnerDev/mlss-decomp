@@ -22,7 +22,6 @@
 #include "system/link_window.h"
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
-#include "globals.h"
 
 /* The sights on the hero tell which of the two shots comes. */
 void sniper_bill_fire_aim(struct Actor *obj)

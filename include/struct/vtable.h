@@ -34,4 +34,6 @@ struct BaseObj
     const struct BaseObjClass *klass;
 };
 
+extern const struct BaseObjClass gBaseObjClass;
+
 #endif // GUARD_STRUCT_VTABLE_H

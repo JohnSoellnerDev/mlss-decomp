@@ -30,7 +30,7 @@
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
 #include "struct/items.h"
-#include "globals.h"
+#include "struct/game_vars.h"
 #include "struct/actor_part.h"
 #include "struct/battle_params.h"
 #include "struct/actor.h"

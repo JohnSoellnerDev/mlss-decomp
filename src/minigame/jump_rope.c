@@ -30,7 +30,8 @@
 #include "system/umull_high.h"
 #include "agb/libagbsyscall.h"
 #include "struct/obj_list_head.h"
-#include "globals.h"
+#include "scene/cart_common.h"
+#include "struct/text_obj.h"
 #include "struct/task.h"
 
 #define TEXT_GAME_OVER 0x11C1BC /* said in both games */

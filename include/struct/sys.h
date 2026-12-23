@@ -157,4 +157,7 @@ struct Sys
 /* Affine matrix n (0-31) of the OAM buffer being filled. */
 #define OAM_AFFINE(n) ((struct OamAffineParams *)gSys.oam[gSys.oamBank] + (n))
 
+extern struct Sys gSys;
+extern u8 gSysLang;
+
 #endif // GUARD_STRUCT_SYS_H

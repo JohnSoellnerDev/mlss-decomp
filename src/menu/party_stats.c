@@ -9,7 +9,6 @@
 #include "struct/items.h"
 #include "struct/party.h"
 #include "struct/sys.h"
-#include "struct/tile_info.h"
 #include "system/ram_routines.h"
 #include "gfx/sprite_parts.h"
 #include "menu/menu_draw.h"
@@ -25,7 +24,6 @@
 #include "menu/char_menu.h"
 #include "system/save_game.h"
 #include "struct/obj_list_head.h"
-#include "globals.h"
 #include "struct/menu_sound.h"
 #include "struct/sprite.h"
 

@@ -21,7 +21,6 @@
 #include "system/interwork_glue.h"
 #include "hero/hero_inline.h"
 #include "hero/timed_press.h"
-#include "globals.h"
 #include "struct/sprite_node.h"
 #include "struct/battle_sound.h"
 #include "hero/hero_moves.h"

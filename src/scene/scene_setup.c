@@ -30,7 +30,7 @@
 #include "system/mt19937.h"
 #include "agb/libagbsyscall.h"
 #include "struct/obj_list_head.h"
-#include "globals.h"
+#include "struct/game_vars.h"
 #include "struct/cart_obj.h"
 #include "struct/task.h"
 

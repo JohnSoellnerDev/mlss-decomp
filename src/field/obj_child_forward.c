@@ -17,7 +17,6 @@
 #include "text/text_window.h"
 #include "field/obj_motion.h"
 #include "field/obj_settle_on_tiles.h"
-#include "globals.h"
 
 extern const u8 gHeapTagEnemyBody[];
 extern const u8 gFacingTable[];

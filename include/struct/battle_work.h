@@ -125,4 +125,6 @@ struct BattleWork
 /* The object of slot 8-15 of the scripts; slots 0-7 are WORLD_SLOT_ACTOR */
 #define WORK_SLOT_ACTOR(idx) (gWorkBuf->fixedObjs + (idx) - 8)
 
+extern struct BattleWork *gWorkBuf;
+
 #endif /* GUARD_STRUCT_BATTLE_WORK_H */

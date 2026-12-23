@@ -26,7 +26,6 @@
 #include "struct/task.h"
 #include "struct/obj_list_head.h"
 #include "struct/field_map.h"
-#include "globals.h"
 #include "struct/menu_sound.h"
 #include "struct/party.h"
 #include "struct/sprite.h"

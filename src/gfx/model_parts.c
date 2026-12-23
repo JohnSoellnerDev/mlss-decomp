@@ -14,7 +14,6 @@
 #include "struct/sys.h"
 #include "struct/world.h"
 #include "text/text_printer.h"
-#include "globals.h"
 #include "struct/obj_list_head.h"
 #include "struct/sprite.h"
 

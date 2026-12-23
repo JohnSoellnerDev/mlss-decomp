@@ -26,7 +26,7 @@
 #include "system/agb_main.h"
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
-#include "globals.h"
+#include "struct/game_vars.h"
 #include "menu/menu_objects.h"
 #include "struct/party.h"
 #include "struct/sprite.h"

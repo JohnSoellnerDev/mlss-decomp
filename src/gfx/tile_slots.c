@@ -11,7 +11,6 @@
 #include "text/text_window.h"
 #include "struct/sys.h"
 #include "agb/libagbsyscall.h"
-#include "globals.h"
 
 extern const u8 gHeapTagTileWindowMap[];
 extern u32 gTileWindowSavedDispcnt;

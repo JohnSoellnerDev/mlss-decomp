@@ -29,7 +29,6 @@
 #include "script/party_rewards.h"
 #include "struct/sys.h"
 #include "agb/libagbsyscall.h"
-#include "globals.h"
 #include "struct/menu_sound.h"
 #include "struct/task.h"
 #include "struct/field_map.h"

@@ -7,7 +7,6 @@
 #include "struct/obj_list.h"
 #include "struct/vtable.h"
 #include "system/class_list.h"
-#include "globals.h"
 #include "system/agb_main.h"
 #include "effect/effect_scene.h"
 

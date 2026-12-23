@@ -151,4 +151,8 @@ struct PartTemplate
     u16 dropItem1 : 11;
 };
 
+extern struct PartSetup gPartSetupB;
+extern struct PartSetup gPartSetupA;
+extern const struct PartTemplate gPartTemplates[];
+
 #endif // GUARD_STRUCT_PART_TEMPLATE_H

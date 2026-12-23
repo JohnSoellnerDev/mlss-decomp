@@ -6,7 +6,6 @@
 #include "struct/cart_game.h"
 #include "gfx/sprite_parts.h"
 #include "scene/char_walker.h"
-#include "globals.h"
 #include "struct/cart_obj.h"
 
 /* Sprite animations used by the walker. */

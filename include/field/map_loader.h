@@ -137,4 +137,7 @@ void menu_map_draw(struct MenuMap *map);
 void menu_map_change(struct MenuMap *map, u16 selector);
 void menu_map_destroy(struct MenuMap *map, u32 kind);
 
+extern u16 *gGradientColors;
+extern u16 *gGradientLines;
+
 #endif /* GUARD_FIELD_MAP_LOADER_H */

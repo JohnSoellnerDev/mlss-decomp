@@ -144,4 +144,6 @@ enum BlendEffect
     gBgRequestPtr->win1Bottom = bottom;         \
     gBgRequestPtr->win1Top = top;
 
+extern struct IoShadow *gBgRequestPtr; /* points at the I/O register shadows at 0x02000000 */
+
 #endif // GUARD_STRUCT_IO_SHADOW_H

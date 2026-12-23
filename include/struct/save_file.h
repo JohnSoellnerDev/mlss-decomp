@@ -112,4 +112,7 @@ union SaveSlotCtl
     struct SaveCtl bits;
 };
 
+extern u16 gKeySoundMask;
+extern struct SaveFile *gSaveFile;
+
 #endif // GUARD_STRUCT_SAVE_FILE_H

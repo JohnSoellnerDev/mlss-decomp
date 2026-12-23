@@ -170,4 +170,10 @@ static inline void black_out(void)
     BG_PALETTE(0)[0] = 0;
 }
 
+extern const u8 gCartTilesPack[];
+extern const u16 gCartPalette[];
+extern const u8 gCartDarknessMap[];
+extern const u8 gHeapTagWindowObj[];
+extern const u8 gCartDrawTaskClass[];
+
 #endif /* GUARD_SCENE_CART_COMMON_H */

@@ -38,7 +38,7 @@
 #include "script/part_cmds.h"
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
-#include "globals.h"
+#include "struct/text_obj.h"
 #include "struct/menu_sound.h"
 #include "struct/actor.h"
 #include "struct/sprite_node.h"

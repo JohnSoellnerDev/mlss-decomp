@@ -17,7 +17,6 @@
 #include "struct/world.h"
 #include "system/mt19937.h"
 #include "struct/obj_list_head.h"
-#include "globals.h"
 #include "struct/actor.h"
 #include "struct/sprite.h"
 #include "actor/actor_inline.h"

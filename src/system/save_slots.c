@@ -4,7 +4,7 @@
 #include "struct/save_file.h"
 #include "system/save_slots.h"
 #include "agb/libagbsyscall.h"
-#include "globals.h"
+#include "struct/game_vars.h"
 
 /* Loads the selected save slot back into the live game state (gGameVars), the reverse of
  * save_slot_store_vars: the 0xDB-word variable block from slot +0x1DC is DMA'd to +0x20, and the 0xD4-word block at

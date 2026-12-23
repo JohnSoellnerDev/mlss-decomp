@@ -18,7 +18,6 @@
 #include "system/mt19937.h"
 #include "system/ram_routines.h"
 #include "agb/libagbsyscall.h"
-#include "globals.h"
 #include "actor/actor_inline.h"
 #include "actor/actor_shot.h"
 

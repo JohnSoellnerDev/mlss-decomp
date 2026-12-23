@@ -28,7 +28,6 @@
 #include "scene/entity_update.h"
 #include "scene/scene_obj_state.h"
 #include "field/obj_move.h"
-#include "globals.h"
 #include "struct/bro_button.h"
 #include "struct/map_tile.h"
 #include "struct/bro_sprite.h"

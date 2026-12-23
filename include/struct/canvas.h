@@ -19,4 +19,7 @@ struct Canvas
     void (*clearSpans)(s16 *spans);                            /* clear_spans_routine, copied to RAM */
 };
 
+extern u8 clear_spans_routine[];
+extern u8 canvas_tiles_routine[];
+
 #endif /* GUARD_STRUCT_CANVAS_H */

@@ -26,7 +26,6 @@
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
 #include "agb/libagbsyscall.h"
-#include "globals.h"
 #include "field/obj_entry_update.h"
 #include "struct/room.h"
 #include "struct/map_tile.h"

@@ -2,7 +2,7 @@
 #define GUARD_SCENE_SPRITE_NODES_H
 
 #include "global.h"
-#include "globals.h"
+#include "gfx/sprite_parts.h"
 #include "struct/obj_list_head.h"
 
 struct OamSlot;

@@ -2,7 +2,6 @@
 #define GUARD_SCRIPT_BATTLE_SLOTS_H
 
 #include "global.h"
-#include "globals.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
 #include "struct/battle_work.h"

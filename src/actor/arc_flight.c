@@ -19,7 +19,6 @@
 #include "struct/world.h"
 #include "struct/battle_sound.h"
 #include "system/mt19937.h"
-#include "globals.h"
 
 extern const s32 gHeroHomeX[];
 extern const s32 gHeroHomeY[];

@@ -2,7 +2,6 @@
 #define GUARD_TEXT_SPEECH_BOX_H
 
 #include "global.h"
-#include "globals.h"
 #include "text/text_box.h"
 #include "text/text_window.h"
 

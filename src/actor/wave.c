@@ -20,7 +20,6 @@
 #include "actor/actor_candidates.h"
 #include "battle/battle_display.h"
 #include "system/mt19937.h"
-#include "globals.h"
 #include "actor/actor_inline.h"
 
 extern u8 gBirdoVolleyRow;

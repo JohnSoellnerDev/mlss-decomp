@@ -15,7 +15,6 @@
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
 #include "scene/transition_scene.h"
-#include "globals.h"
 #include "struct/cart_obj.h"
 
 struct TileRing;

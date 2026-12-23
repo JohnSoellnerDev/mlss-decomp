@@ -20,7 +20,6 @@
 #include "system/ram_routines.h"
 #include "effect/particle_points.h"
 #include "battle/partner_contact.h"
-#include "globals.h"
 #include "actor/actor_inline.h"
 #include "actor/actor_beam.h"
 

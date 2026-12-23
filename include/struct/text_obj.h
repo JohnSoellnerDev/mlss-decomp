@@ -192,4 +192,16 @@ static inline u8 text_box_closed(struct TextLayerState *obj, u32 slot)
     return ((obj->openBoxes >> slot) ^ 1) & 1;
 }
 
+struct Emotes;
+
+extern struct TextCursor *gTextCursor;
+extern struct TextInsert *gTextInsert;
+extern struct Emotes *gFieldEmotes;
+extern struct TextLayer *gFieldText;
+extern const u8 gTextPalettes[];
+extern u8 gEmoteDurations[];
+extern const u16 gTextSounds[];
+extern const u8 gTextBoxTopGaps[];
+extern const u16 gTextBoxHeights[]; /* text box height in tiles, by box size */
+
 #endif // GUARD_STRUCT_TEXT_OBJ_H

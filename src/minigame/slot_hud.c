@@ -16,7 +16,6 @@
 #include "system/agb_main.h"
 #include "struct/stack_arg.h"
 #include "struct/obj_list_head.h"
-#include "globals.h"
 #include "actor/tween_groups.h"
 #include "struct/task.h"
 #include "struct/sprite.h"

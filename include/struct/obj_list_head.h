@@ -73,4 +73,7 @@ struct ObjListHead
 /* gObjLists where the code has its address as a number */
 #define OBJ_LISTS ((struct ObjListHead *)0x0203FFB8)
 
+extern struct ObjListHead gObjLists;
+extern struct ObjListHead *gModelCtx; /* the object list (gObjLists) once sprites_init set it up */
+
 #endif // GUARD_STRUCT_OBJ_LIST_HEAD_H

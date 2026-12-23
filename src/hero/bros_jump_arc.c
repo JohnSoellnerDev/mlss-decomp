@@ -14,7 +14,7 @@
 #include "struct/sys.h"
 #include "struct/actor.h"
 #include "struct/sprite.h"
-#include "globals.h"
+#include "struct/bros_attack.h"
 #include "hero/dodge_moves.h"
 #include "hero/hero_moves.h"
 

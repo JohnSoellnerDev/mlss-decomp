@@ -198,4 +198,7 @@ struct FieldMap
 #define WAVE_BOTH 2
 #define WAVE_BOTH_GROWING 3
 
+extern const u8 gBattleMapClass[];
+extern const struct MapChangeSet gMapChanges[];
+
 #endif // GUARD_STRUCT_FIELD_MAP_H

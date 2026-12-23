@@ -3,7 +3,11 @@
 
 #include "global.h"
 #include "struct/sys.h"
-#include "globals.h"
+
+extern const u8 gPictureArchiveData[];
+extern const u16 gPictureOffsets[];
+extern u32 gBattlePictures[];
+extern u16 gBattlePictureIds[];
 
 /* An archive begins with the offsets of its entries, counted from its own start. */
 

@@ -8,7 +8,6 @@
 #include "text/text_printer.h"
 #include "system/umull_high.h"
 #include "agb/libagbsyscall.h"
-#include "globals.h"
 
 extern void (*gTextControlHandler)(struct TextPrinter *printer, u32 measuring);
 extern u32 **const *gTextFonts;

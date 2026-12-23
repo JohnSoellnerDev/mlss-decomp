@@ -21,7 +21,6 @@
 #include "actor/actor_inline.h"
 #include "actor/actor_shot.h"
 #include "system/mt19937.h"
-#include "globals.h"
 
 void trunkle_shoot_charge(struct Actor *obj)
 {

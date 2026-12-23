@@ -20,7 +20,6 @@
 #include "scene/sprite_nodes.h"
 #include "agb/libagbsyscall.h"
 #include "struct/obj_list_head.h"
-#include "globals.h"
 #include "struct/dialog_window.h"
 #include "struct/mini_obj.h"
 #include "struct/task.h"

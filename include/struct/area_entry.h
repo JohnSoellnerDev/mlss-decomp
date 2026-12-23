@@ -71,4 +71,8 @@ struct AreaEntry
     u32 blocks : 16;   /* Room.blockTable (get_room_blocks) */
 };
 
+extern struct AreaEntry gAreaLayerCfg;
+extern const struct AreaEntry gAreaEntryTable[];
+extern u8 *const gRoomObjLists[];
+
 #endif // GUARD_STRUCT_AREA_ENTRY_H

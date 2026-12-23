@@ -23,7 +23,6 @@
 #include "field/obj_collision.h"
 #include "scene/scene_modes.h"
 #include "system/agb_main.h"
-#include "globals.h"
 #include "struct/vtable.h"
 #include "struct/field_obj.h"
 #include "struct/sprite.h"

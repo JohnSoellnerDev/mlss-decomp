@@ -3,6 +3,7 @@
 
 #include "global.h"
 #include "struct/task.h"
+#include "struct/items.h"
 
 struct TileHeap;
 
@@ -273,5 +274,8 @@ struct MapPlace
     u8 text; /* its name */
     u8 filler3;
 };
+
+extern u16 *gCircleWindowNext;
+extern const u8 gPauseMenuViewClass[];
 
 #endif // GUARD_STRUCT_PAUSE_MENU_H

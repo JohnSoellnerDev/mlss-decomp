@@ -15,7 +15,9 @@
 #include "scene/scene_overlay.h"
 #include "struct/sys.h"
 #include "agb/libagbsyscall.h"
-#include "globals.h"
+#include "gfx/sprite_parts.h"
+#include "struct/text_obj.h"
+#include "system/save_slots.h"
 #include "struct/save_file.h"
 #include "struct/task.h"
 

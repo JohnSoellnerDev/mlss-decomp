@@ -20,7 +20,6 @@
 #include "text/text_window.h"
 #include "struct/world_shake.h"
 #include "agb/libagbsyscall.h"
-#include "globals.h"
 #include "script/part_cmds.h"
 #include "script/slot_values.h"
 #include "script/battle_slots.h"

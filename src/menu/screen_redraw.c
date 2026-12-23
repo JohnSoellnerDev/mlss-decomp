@@ -9,7 +9,6 @@
 #include "struct/text_obj.h"
 #include "struct/party.h"
 #include "struct/items.h"
-#include "struct/tile_info.h"
 #include "struct/sys.h"
 #include "text/text_window.h"
 #include "system/ram_routines.h"
@@ -20,7 +19,6 @@
 #include "menu/screen_redraw.h"
 #include "system/agb_main.h"
 #include "system/save_game.h"
-#include "globals.h"
 #include "struct/menu_sound.h"
 
 /* Who wears a piece of gear: 1 Mario, 2 Luigi, 3 both */

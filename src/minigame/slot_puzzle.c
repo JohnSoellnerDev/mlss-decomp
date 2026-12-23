@@ -17,7 +17,6 @@
 #include "system/link_window.h"
 #include "text/text_window.h"
 #include "agb/libagbsyscall.h"
-#include "globals.h"
 #include "struct/task.h"
 #include "struct/sprite.h"
 

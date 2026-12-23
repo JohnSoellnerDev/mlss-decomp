@@ -4,7 +4,6 @@
 #include "menu/fade_prompt.h"
 #include "system/agb_main.h"
 #include "struct/sys.h"
-#include "globals.h"
 
 extern const u8 gChoiceScreenClass[];
 extern const u8 gChoiceScreenViewClass[];

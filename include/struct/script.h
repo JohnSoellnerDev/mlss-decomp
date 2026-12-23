@@ -293,4 +293,6 @@ static inline void set_script_commands(struct GameVars *vars, u32 set)
     vars->cmdFirstArg = gScriptFirstArgs[set];
 }
 
+extern struct FieldScriptState *gFieldScript;
+
 #endif // GUARD_STRUCT_SCRIPT_H

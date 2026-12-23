@@ -14,7 +14,6 @@
 #include "system/agb_main.h"
 #include "field/obj_motion.h"
 #include "agb/libagbsyscall.h"
-#include "globals.h"
 #include "struct/map_tile.h"
 #include "struct/bro_sprite.h"
 

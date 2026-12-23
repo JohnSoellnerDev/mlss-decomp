@@ -18,7 +18,6 @@
 #include "actor/actor_inline.h"
 #include "actor/actor_shot.h"
 #include "system/ram_routines.h"
-#include "globals.h"
 
 /* No attack starts with this: the Chuckolator walks up to the hero before it sends the wave, and back
  * afterwards. */

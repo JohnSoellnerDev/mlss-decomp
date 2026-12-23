@@ -17,7 +17,6 @@
 #include "effect/particle_points.h"
 #include "battle/partner_contact.h"
 #include "system/mt19937.h"
-#include "globals.h"
 
 void gunner_guy_call_cannon(struct Actor *obj)
 {

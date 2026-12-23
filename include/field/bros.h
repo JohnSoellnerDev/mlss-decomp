@@ -410,4 +410,10 @@ static inline void back_bro_step_jump(struct Room *room)
         bro_update_button(room, (room)->front, 0, 0); \
     }
 
+extern s16 gDirVectors[];
+extern const u8 gDpadHeadingTable[];
+extern const u8 gButtonIconTiles[];
+extern const u8 gButtonIconSizes[];
+extern const s16 gTileCodeOffsets[];
+
 #endif /* GUARD_FIELD_BROS_H */

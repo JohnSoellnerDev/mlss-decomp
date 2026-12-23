@@ -8,7 +8,6 @@
 #include "text/text_window.h"
 #include "struct/field_obj.h"
 #include "struct/room.h"
-#include "globals.h"
 
 /* No limit to the height */
 #define ANY_HEIGHT 0x7FFF

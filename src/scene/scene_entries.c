@@ -10,7 +10,6 @@
 #include "system/agb_main.h"
 #include "text/text_window.h"
 #include "scene/scene_entries.h"
-#include "globals.h"
 #include "struct/room.h"
 #include "struct/field_obj.h"
 #include "struct/water_shot.h"

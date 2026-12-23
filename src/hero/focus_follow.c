@@ -24,7 +24,6 @@
 #include "hero/focus_follow.h"
 #include "system/agb_main.h"
 #include "hero/timed_press.h"
-#include "globals.h"
 #include "actor/actor_inline.h"
 
 struct TileNode

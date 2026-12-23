@@ -20,7 +20,6 @@
 #include "text/text_window.h"
 #include "struct/sys.h"
 #include "agb/libagbsyscall.h"
-#include "globals.h"
 #include "struct/field_obj.h"
 #include "scene/scene_sprites.h"
 #include "struct/bro_button.h"

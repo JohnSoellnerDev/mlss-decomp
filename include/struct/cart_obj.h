@@ -431,4 +431,6 @@ static inline void cart_obj_fall(struct CartObj *obj, s16 gravity)
     obj->pos.y += obj->speedY;
 }
 
+extern struct CartLines *gCartLines;
+
 #endif // GUARD_STRUCT_CART_OBJ_H

@@ -21,7 +21,6 @@
 #include "battle/partner_contact.h"
 #include "effect/particle_points.h"
 #include "gfx/sprite_list.h"
-#include "globals.h"
 #include "hero/hero_moves.h"
 #include "hero/thunder_moves.h"
 #include "hero/timed_press.h"

@@ -15,7 +15,7 @@
 #include "system/agb_main.h"
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
-#include "globals.h"
+#include "struct/bros_attack.h"
 #include "hero/dodge_moves.h"
 #include "hero/hero_moves.h"
 

@@ -5,7 +5,6 @@
 #include "struct/world.h"
 #include "system/interwork_glue.h"
 #include "system/mt19937.h"
-#include "globals.h"
 
 /* For the battle_map_camera_ functions, which do not match with the plain global here */
 static inline void *battle_map(void)

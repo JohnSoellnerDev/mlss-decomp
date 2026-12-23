@@ -74,4 +74,18 @@ struct TextPrinter
     u8 lineTiles : 6; /* tiles a line is wide */
 };
 
+extern u32 **const gFonts[]; /* the fonts of the text printer */
+extern u8 iwram_overlay[];
+extern u8 iwram_text_routine_1[];
+extern u8 iwram_text_routine_2[];
+extern u8 iwram_text_routine_3[];
+extern u8 iwram_text_routine_4[];
+extern u8 iwram_text_routine_5[];
+extern u8 iwram_text_routine_6[];
+extern u8 iwram_text_routine_7[];
+extern u8 iwram_text_routine_8[];
+extern u8 iwram_text_routine_9[];
+extern u8 iwram_text_routine_10[];
+extern u8 iwram_text_routine_11[];
+
 #endif // GUARD_STRUCT_TEXT_PRINTER_H

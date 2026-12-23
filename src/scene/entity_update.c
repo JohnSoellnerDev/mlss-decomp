@@ -9,7 +9,6 @@
 #include "gfx/sprite_parts.h"
 #include "scene/entity_update.h"
 #include "struct/sys.h"
-#include "globals.h"
 #include "struct/field_obj.h"
 #include "struct/room.h"
 #include "struct/sprite.h"

@@ -9,7 +9,6 @@
 #include "struct/sys.h"
 #include "agb/libagbsyscall.h"
 #include "struct/items.h"
-#include "globals.h"
 
 extern const struct BroStats gBrosStartStats[];
 

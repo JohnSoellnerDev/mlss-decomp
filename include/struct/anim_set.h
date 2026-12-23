@@ -65,4 +65,10 @@ struct CellAffine
     u8 scaleY[2];
 };
 
+extern const u32 gSpriteTables[]; /* addresses of the banks' sprite tables */
+#define SPRITE_ENTRY(bank, index) ((const struct SpriteEntry *)(gSpriteTables[bank] + ((index) << 2)))
+extern const union TileArchive *const gTileArchives[];
+extern u16 **gSpritePalettes[];
+extern u16 **gSpritePalettesBright[];
+
 #endif // GUARD_STRUCT_ANIM_SET_H

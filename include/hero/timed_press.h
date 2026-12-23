@@ -7,7 +7,7 @@
 #include "hero/body_steps.h"
 #include "hero/world_mode.h"
 #include "struct/actor.h"
-#include "globals.h"
+#include "struct/sys.h"
 
 /* The parts of a hero's move that wait for a button: `mover` is the hero whose path runs and keeps the
  * TIMING_RESULT, `presser` the one whose button `key` is due; `a`, `b` and `partner` are the bodies that slow

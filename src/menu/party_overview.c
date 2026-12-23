@@ -11,7 +11,6 @@
 #include "menu/party_stats.h"
 #include "text/text_window.h"
 #include "struct/items.h"
-#include "globals.h"
 #include "menu/party_overview.h"
 
 /* 99 hours and 59 minutes, in frames */

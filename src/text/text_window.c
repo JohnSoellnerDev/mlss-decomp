@@ -21,7 +21,7 @@
 #include "text/text_printer.h"
 #include "agb/libagbsyscall.h"
 #include "struct/items.h"
-#include "globals.h"
+#include "system/driver_params.h"
 #include "struct/script.h"
 #include "struct/slot_entry.h"
 #include "text/text_box.h"

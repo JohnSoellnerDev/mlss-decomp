@@ -26,4 +26,6 @@ struct ResetInfo
     u32 gbPlayer : 1;
 };
 
+extern struct ResetInfo gResetInfo;
+
 #endif // GUARD_STRUCT_RESET_INFO_H

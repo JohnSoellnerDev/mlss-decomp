@@ -10,7 +10,6 @@
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
 #include "struct/items.h"
-#include "globals.h"
 #include "struct/menu_sound.h"
 
 /* What a hit block drops: one of two rewards, each a kind and an amount */

@@ -3,7 +3,7 @@
 #include "global.h"
 #include "field/obj_flags.h"
 #include "scene/object_defs.h"
-#include "globals.h"
+#include "struct/area_entry.h"
 #include "struct/field_obj.h"
 
 /* The second bodies of enemies: 9 bytes each (sprite, box, box with the map, shadow), a zero sprite ends them */

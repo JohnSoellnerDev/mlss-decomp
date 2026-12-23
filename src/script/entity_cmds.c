@@ -15,7 +15,7 @@
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
 #include "field/obj_flags.h"
-#include "globals.h"
+#include "struct/area_entry.h"
 #include "script/entity_cmds.h"
 #include "struct/room.h"
 #include "struct/field_obj.h"

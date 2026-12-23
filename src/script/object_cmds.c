@@ -16,7 +16,6 @@
 #include "scene/scene_modes.h"
 #include "system/agb_main.h"
 #include "gfx/sprite_objects.h"
-#include "globals.h"
 #include "struct/slot_entry.h"
 #include "script/object_cmds.h"
 #include "struct/room.h"

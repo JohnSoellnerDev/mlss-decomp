@@ -9,7 +9,6 @@
 #include "scene/obj_blocks.h"
 #include "actor/leaper.h"
 #include "scene/transition_scene.h"
-#include "globals.h"
 #include "struct/cart_obj.h"
 
 /* Makes a Cheep Cheep, see-through under water, and its splash. */

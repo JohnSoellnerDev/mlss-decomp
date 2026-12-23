@@ -30,7 +30,6 @@
 #include "scene/scene_obj_update.h"
 #include "struct/sys.h"
 #include "agb/libagbsyscall.h"
-#include "globals.h"
 #include "scene/scene_modes.h"
 #include "struct/field_obj.h"
 #include "struct/sprite.h"

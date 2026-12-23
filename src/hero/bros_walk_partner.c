@@ -25,7 +25,6 @@
 #include "hero/bros_timing.h"
 #include "hero/pair_to_partner.h"
 #include "hero/hero_inline.h"
-#include "globals.h"
 #include "hero/hero_moves.h"
 #include "hero/timed_press.h"
 #include "hero/pair_start.h"

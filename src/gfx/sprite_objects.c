@@ -44,7 +44,7 @@
 #include "field/map_loader.h"
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
-#include "globals.h"
+#include "struct/bros_attack.h"
 #include "hero/hero_moves.h"
 
 #define IRQ_SLOT_VCOUNT 3 /* for set_irq_callback */

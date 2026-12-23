@@ -20,7 +20,6 @@
 #include "hero/body_steps.h"
 #include "hero/world_mode.h"
 #include "battle/partner_contact.h"
-#include "globals.h"
 #include "hero/hero_moves.h"
 #include "hero/timed_press.h"
 #include "hero/pair_start.h"

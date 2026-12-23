@@ -8,7 +8,6 @@
 #include "struct/vtable.h"
 #include "system/agb_main.h"
 #include "system/ram_routines.h"
-#include "globals.h"
 
 /* What the scripts and other screens ask of a room, its fades and palettes, its shared pictures and the
  * popups. */

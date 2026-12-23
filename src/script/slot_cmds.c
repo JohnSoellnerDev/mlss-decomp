@@ -32,7 +32,7 @@
 #include "gfx/sprite_parts.h"
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
-#include "globals.h"
+#include "struct/text_obj.h"
 #include "text/speech_box.h"
 #include "script/slot_cmds.h"
 #include "script/slot_values.h"

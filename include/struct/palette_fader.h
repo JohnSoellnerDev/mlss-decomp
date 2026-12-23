@@ -134,4 +134,6 @@ struct PaletteFader
     void (*blendSlot)(void *dst, const void *src, u32 first, u32 last, u32 count, u32 level);
 };
 
+extern u8 palette_blend_code[];
+
 #endif // GUARD_STRUCT_PALETTE_FADER_H

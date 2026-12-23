@@ -17,7 +17,6 @@
 #include "text/text_box.h"
 #include "text/text_window.h"
 #include "struct/world.h"
-#include "globals.h"
 #include "struct/sprite.h"
 
 extern const u8 gHeapTagBattleText[];

@@ -19,7 +19,7 @@
 #include "struct/obj_list.h"
 #include "struct/obj_list_head.h"
 #include "struct/task.h"
-#include "globals.h"
+#include "scene/cart_common.h"
 #include "struct/sprite.h"
 #include "struct/cart_obj.h"
 

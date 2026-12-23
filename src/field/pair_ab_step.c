@@ -18,7 +18,6 @@
 #include "field/obj_move.h"
 #include "scene/scene_obj_state.h"
 #include "struct/party.h"
-#include "globals.h"
 #include "struct/field_obj.h"
 #include "struct/sprite.h"
 #include "struct/bro_button.h"

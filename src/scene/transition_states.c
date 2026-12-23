@@ -26,7 +26,6 @@
 #include "scene/char_walker.h"
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
-#include "globals.h"
 #include "struct/lang_text.h"
 #include "scene/digit_counter.h"
 #include "struct/cart_obj.h"

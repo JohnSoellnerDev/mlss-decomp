@@ -10,7 +10,6 @@
 #include "text/text_window.h"
 #include "field/obj_flags.h"
 #include "struct/sprite.h"
-#include "globals.h"
 #include "struct/field_obj.h"
 
 /* the game's flags (test_flag, set_flag) */

@@ -24,7 +24,6 @@
 #include "hero/world_mode.h"
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
-#include "globals.h"
 #include "hero/hero_moves.h"
 #include "hero/pair_start.h"
 #include "actor/actor_inline.h"

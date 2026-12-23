@@ -29,7 +29,7 @@
 #include "system/umull_high.h"
 #include "agb/libagbsyscall.h"
 #include "struct/obj_list_head.h"
-#include "globals.h"
+#include "struct/game_vars.h"
 #include "struct/io_shadow.h"
 #include "struct/task.h"
 #include "struct/room.h"

@@ -16,7 +16,6 @@
 #include "system/agb_main.h"
 #include "system/ram_routines.h"
 #include "battle/partner_contact.h"
-#include "globals.h"
 #include "actor/actor_inline.h"
 
 static inline void *world_focus(struct World *world)

@@ -8,6 +8,7 @@
 #include "effect/particle_points.h"
 #include "actor/actor_candidates.h"
 #include "actor/actor_inline.h"
+#include "struct/spline_path.h"
 
 /* What the shots of the enemies have in common */
 

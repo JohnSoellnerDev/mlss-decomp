@@ -11,7 +11,6 @@
 #include "gfx/sprite_objects.h"
 #include "gfx/sprite_list.h"
 #include "system/ram_routines.h"
-#include "globals.h"
 #include "actor/actor_inline.h"
 
 /* The beams of the Hoohooros, the Pillars and the Anuboo: an actor whose nodes lie on the line from

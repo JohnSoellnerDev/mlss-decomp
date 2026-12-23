@@ -15,7 +15,6 @@
 #include "struct/bean_spot.h"
 #include "field/pair_frame4_step.h"
 #include "struct/sys.h"
-#include "globals.h"
 #include "struct/field_obj.h"
 #include "struct/sprite.h"
 #include "struct/bro_sprite.h"

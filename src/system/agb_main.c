@@ -16,7 +16,6 @@
 #include "sound/mixer.h"
 #include "sound/sound_driver.h"
 #include "agb/libagbsyscall.h"
-#include "globals.h"
 #include "struct/unpack_job.h"
 
 extern u32 gIrqHandlerTable[];

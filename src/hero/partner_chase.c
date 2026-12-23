@@ -24,7 +24,6 @@
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
 #include "hero/timed_press.h"
-#include "globals.h"
 #include "hero/hero_moves.h"
 #include "hero/pair_start.h"
 #include "hero/body_steps.h"

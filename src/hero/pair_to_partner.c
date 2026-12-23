@@ -28,7 +28,6 @@
 #include "system/interwork_glue.h"
 #include "struct/items.h"
 #include "struct/battle_sound.h"
-#include "globals.h"
 #include "hero/hero_moves.h"
 #include "hero/timed_press.h"
 #include "actor/actor_inline.h"

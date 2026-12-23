@@ -2,7 +2,6 @@
 #define GUARD_HERO_PAIR_START_H
 
 #include "global.h"
-#include "globals.h"
 #include "gfx/sprite_objects.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"

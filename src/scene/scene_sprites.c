@@ -13,7 +13,7 @@
 #include "scene/scene_sprites.h"
 #include "struct/sys.h"
 #include "struct/items.h"
-#include "globals.h"
+#include "system/save_slots.h"
 #include "struct/room.h"
 #include "struct/bean_spot.h"
 #include "struct/bro_button.h"

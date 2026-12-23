@@ -27,7 +27,6 @@
 #include "system/mt19937.h"
 #include "system/ram_routines.h"
 #include "system/interwork_glue.h"
-#include "globals.h"
 #include "struct/slot_entry.h"
 #include "struct/text_obj.h"
 #include "effect/effect_state.h"

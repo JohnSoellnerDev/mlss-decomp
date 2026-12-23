@@ -22,4 +22,6 @@ struct SplinePath
     s32 pos;
 };
 
+extern struct SplinePath *gActorSplinePath;
+
 #endif /* GUARD_STRUCT_SPLINE_PATH_H */

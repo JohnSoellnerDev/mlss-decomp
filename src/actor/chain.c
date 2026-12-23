@@ -24,7 +24,6 @@
 #include "actor/actor_shot.h"
 #include "system/link_window.h"
 #include "system/mt19937.h"
-#include "globals.h"
 
 /* The beam: a head and 12 pictures on the line from the Anuboo to the hero. */
 void anuboo_beam_shoot(struct Actor *obj)

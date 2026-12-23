@@ -26,7 +26,6 @@
 #include "effect/particle_points.h"
 #include "gfx/model_parts.h"
 #include "hero/object_states.h"
-#include "globals.h"
 #include "hero/hero_moves.h"
 #include "hero/thunder_moves.h"
 #include "hero/timed_press.h"

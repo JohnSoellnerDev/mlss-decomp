@@ -18,7 +18,6 @@
 #include "system/agb_main.h"
 #include "field/obj_move.h"
 #include "field/pair_state_77_7f.h"
-#include "globals.h"
 #include "struct/vtable.h"
 #include "struct/field_obj.h"
 #include "struct/sprite.h"

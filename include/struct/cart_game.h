@@ -87,4 +87,6 @@ struct CartGame
     struct Task *drawTask; /* runs cart_draw_task_update */
 };
 
+extern struct CartGame *gCartGame;
+
 #endif // GUARD_STRUCT_CART_GAME_H

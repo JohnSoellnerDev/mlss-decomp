@@ -415,4 +415,6 @@ struct World
 /* The actor of battle slot idx: 0-7 are the bodies of gWorld->slots, 8-15 are in an array in gWorkBuf. */
 #define WORLD_SLOT_ACTOR(idx) (&gWorld->slots[idx]->body)
 
+extern struct World *gWorld;
+
 #endif // GUARD_STRUCT_WORLD_H

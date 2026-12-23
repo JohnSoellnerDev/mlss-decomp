@@ -19,7 +19,6 @@
 #include "gfx/sprite_parts.h"
 #include "menu/party_stats.h"
 #include "text/text_box.h"
-#include "globals.h"
 #include "text/speech_box.h"
 #include "struct/sprite.h"
 

@@ -20,7 +20,6 @@
 #include "actor/actor_motion.h"
 #include "battle/partner_contact.h"
 #include "system/mt19937.h"
-#include "globals.h"
 #include "actor/actor_beam.h"
 #include "actor/actor_inline.h"
 #include "actor/actor_shot.h"

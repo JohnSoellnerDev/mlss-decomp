@@ -22,7 +22,6 @@
 #include "scene/zone_hits.h"
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
-#include "globals.h"
 #include "field/obj_tweens.h"
 #include "struct/room.h"
 #include "struct/map_tile.h"

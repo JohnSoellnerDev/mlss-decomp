@@ -156,4 +156,21 @@ struct KeyItemEntry
     u32 record;
 };
 
+/* What the menus say about a bonus of a piece of gear (enum GearEffect counts the rows) */
+struct GearEffectText
+{
+    u8 ***names;
+    u8 icon;
+    u8 filler5[0x8 - 0x5];
+};
+
+extern const struct ItemEntry gItemTable[];
+extern const struct KeyItemEntry gKeyItemTable[];
+extern const struct KeyItemEntry gBeanTable[];
+extern struct GearRow gBadgeTable[];
+extern struct GearRow gPantsTable[];
+extern struct AccessoryRow gAccessoryTable[];
+extern const struct GearEffectText gGearEffectTexts[];
+extern u16 gItemEffects[];
+
 #endif // GUARD_STRUCT_ITEMS_H

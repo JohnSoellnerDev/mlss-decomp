@@ -3,7 +3,6 @@
 
 #include "global.h"
 #include "struct/world.h"
-#include "globals.h"
 
 /* World mode bits 4-5: the buttons (A, B) of the timed presses so far. */
 static inline void press_mark_done(u32 key)

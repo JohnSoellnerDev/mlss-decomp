@@ -12,7 +12,7 @@
 #include "scene/obj_blocks.h"
 #include "system/agb_main.h"
 #include "agb/libagbsyscall.h"
-#include "globals.h"
+#include "struct/game_vars.h"
 
 /* Linear from `from` to `to` over n frames, at frame t. */
 static inline s32 tween_lerp(s32 from, s32 to, s32 n, s32 t)

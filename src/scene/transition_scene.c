@@ -22,7 +22,6 @@
 #include "system/interwork_glue.h"
 #include "agb/libagbsyscall.h"
 #include "struct/obj_list_head.h"
-#include "globals.h"
 #include "actor/hero_chasers.h"
 #include "actor/leaper.h"
 #include "actor/light_chaser.h"

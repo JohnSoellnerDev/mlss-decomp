@@ -17,7 +17,6 @@
 #include "field/obj_settle_on_tiles.h"
 #include "field/tile_stop.h"
 #include "agb/libagbsyscall.h"
-#include "globals.h"
 #include "struct/map_tile.h"
 #include "struct/bro_sprite.h"
 

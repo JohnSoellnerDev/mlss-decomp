@@ -116,4 +116,9 @@ struct Party
     u8 filler1BA[0x1BC - 0x1BA];
 };
 
+extern struct Party *gParty; /* the party block: the bros' records, money, items and gear */
+/* the two sprite records in the party block (gParty->sprites) */
+extern struct PartySpriteRec *gPartySpriteRecs;
+extern const struct LevelExp gLevelExpTable[2][99];
+
 #endif // GUARD_STRUCT_PARTY_H

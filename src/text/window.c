@@ -23,7 +23,6 @@
 #include "system/umull_high.h"
 #include "agb/libagbsyscall.h"
 #include "struct/obj_list_head.h"
-#include "globals.h"
 #include "struct/task.h"
 #include "struct/sprite.h"
 #include "struct/field_map.h"

@@ -16,7 +16,8 @@
 #include "text/text_window.h"
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
-#include "globals.h"
+#include "struct/bros_attack.h"
+#include "struct/game_vars.h"
 #include "actor/actor_inline.h"
 #include "battle/battle_display.h"
 

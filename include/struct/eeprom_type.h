@@ -12,4 +12,6 @@ struct EepromType
     u8 addrBits;  // +0x08
 };
 
+extern const struct EepromType *gEepromType;
+
 #endif // GUARD_STRUCT_EEPROM_TYPE_H

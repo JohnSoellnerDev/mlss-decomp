@@ -17,4 +17,8 @@ struct UnpackJob
 #define UNPACK_PENDING 1 /* to submit */
 #define UNPACK_QUEUED 2 /* waiting in gUnpackQueue */
 
+extern void (*gUnpackMode)(void);
+extern u8 gUnpackQueueCount;
+extern struct UnpackJob *gUnpackQueue[]; /* unpack queue: jobs waiting to decompress */
+
 #endif // GUARD_STRUCT_UNPACK_JOB_H

@@ -29,7 +29,6 @@
 #include "agb/libagbsyscall.h"
 #include "struct/items.h"
 #include "struct/obj_list_head.h"
-#include "globals.h"
 #include "struct/menu_sound.h"
 #include "struct/sprite.h"
 

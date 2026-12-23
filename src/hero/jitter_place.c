@@ -25,7 +25,6 @@
 #include "hero/pair_scan.h"
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
-#include "globals.h"
 #include "hero/hero_inline.h"
 #include "hero/hero_moves.h"
 #include "hero/timed_press.h"

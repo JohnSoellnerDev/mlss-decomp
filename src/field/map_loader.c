@@ -17,7 +17,7 @@
 #include "scene/scene_obj_state.h"
 #include "text/text_window.h"
 #include "agb/libagbsyscall.h"
-#include "globals.h"
+#include "struct/area_entry.h"
 #include "menu/menu_objects.h"
 #include "struct/map_tile.h"
 

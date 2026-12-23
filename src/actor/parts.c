@@ -19,7 +19,6 @@
 #include "actor/actor_shot.h"
 #include "system/link_window.h"
 #include "actor/actor_motion.h"
-#include "globals.h"
 
 /* The bubble leaves the mouth; the big one comes from higher up. */
 #define BUBBLE_CREATE(obj, shot, up, scale)                                                            \
