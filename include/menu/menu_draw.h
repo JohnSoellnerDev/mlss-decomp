@@ -123,6 +123,6 @@ u16 *draw_sprite(u16 *oam, s16 x, s16 y, u8 mode, u8 shape, u8 size, u16 tile, u
                  u8 flipV);
 u16 *oam_write_attrs(u16 *oam, u16 y, u8 affineMode, u8 objMode, u8 mosaic, u8 is8bpp, u8 shape, u16 x,
                      u8 matrixOrFlip, u8 size, u16 tile, u8 priority, u8 palette);
-void menu_open(u32 slot, u32 flag);
+void menu_open(u32 slot, u32 toSave);
 
 #endif /* GUARD_MENU_MENU_DRAW_H */

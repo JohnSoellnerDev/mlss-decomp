@@ -218,12 +218,10 @@ u32 cmd_set_last_target(void *unused0, void *unused1, u32 *args)
 /* args[0] = 0: battle args[1] follows this one, after a fade to black. */
 u32 cmd_set_next_battle(void *unused0, void *unused1, u32 *args)
 {
-    u32 flag = *args++;
-
-    if (flag == 0)
+    if (*args++ == 0)
     {
         gWorld->params->nextBattle = *args;
-        gWorld->params->fadeColour = flag;
+        gWorld->params->fadeColour = 0;
     }
     return 1;
 }

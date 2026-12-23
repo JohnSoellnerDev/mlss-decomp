@@ -128,6 +128,8 @@ below for all of them). For the code it hardly matters, so this is C.
   condition leaves it. When the original keeps it at the end, `while (a ? b : false)` does
   (`bro_resolve_contacts`).
 - Counters declared in the block of each loop get other registers than one counter for the whole function.
+- A declaration in the body of a loop, even of a variable that nothing uses, changes the test at its end: the body is
+  then a block with notes of its own (`BOX_PRINT_ROW` in `src/menu/save_menu.c`).
 - A search loop that ends in the middle is often an inline function that leaves with `return`; `break` gives other
   code (`dma_queue_fill_gap` in `src/system/dma_queue.c`).
 - A constant that is used once per pass is moved in front of a short loop and stays in a loop of about 27 or more
@@ -171,6 +173,7 @@ below for all of them). For the code it hardly matters, so this is C.
   `__divsi3`). When the original keeps the value, it was read into a variable first (`from` in `clip_line_end` in
   `src/gfx/canvas.c`).
 - Jumps to a common "done" or "failed" label are usually early `return`s of an inline function, called once per case.
+- A function that returns nothing but ends in `pop {r1}; bx r1` was declared with a result (`pause_map_input`).
 - A small argument that is passed on the stack as a byte or halfword has a union type
   (`include/struct/stack_arg.h`).
 - Routines that are copied to IWRAM are called as `base + (routine - start of the block)`:
@@ -211,6 +214,8 @@ below for all of them). For the code it hardly matters, so this is C.
   their registers. Nearly every `register` variable that was here once became unnecessary this way.
 - A pointer to a field in a variable of its own is loaded once; the field written out at every use lets the
   compiler share the address.
+- After `if (x == 0)` the register of `x` serves for every 0 of that branch, and a 0 that was just stored is passed on
+  as an argument. Both are a plain `0` in the source, not the variable (`pause_items_input`, `menu_open`).
 - A local array that nothing uses still gets space on the stack (`s32 unused[4]` in `virus_wander` in
   `src/field/enemies/laser_snifit_virus.c`).
 - A register that is read on a path that never set it is an uninitialised variable in the original.

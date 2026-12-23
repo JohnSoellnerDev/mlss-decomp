@@ -1382,16 +1382,14 @@ u16 *shop_menu_draw(struct ShopMenu *menu, u16 *oam)
     {
         if (IS_GEAR_SHOP(menu))
         {
-            u8 hi = menu->gearList & GEAR_LIST_OPEN;
-
-            if (hi)
+            if (menu->gearList & GEAR_LIST_OPEN)
             {
                 oam = draw_sprite(oam, 8, 0x43, 0, 2, 2, GEAR_LIST(menu) * 8 + TILE_GEAR_LISTS, 2, 2, 0, 0);
             }
             else
             {
-                oam = draw_sprite(oam, 0x18, 0x20, 0, 2, 2, TILE_GEAR_LISTS, 2, 2, hi, hi);
-                oam = draw_sprite(oam, 0x18, 0x3A, 0, 2, 2, TILE_GEAR_LISTS + 8, 2, 2, hi, hi);
+                oam = draw_sprite(oam, 0x18, 0x20, 0, 2, 2, TILE_GEAR_LISTS, 2, 2, 0, 0);
+                oam = draw_sprite(oam, 0x18, 0x3A, 0, 2, 2, TILE_GEAR_LISTS + 8, 2, 2, 0, 0);
             }
         }
         else

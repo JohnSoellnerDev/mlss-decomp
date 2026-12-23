@@ -401,13 +401,13 @@ u16 *oam_write_attrs(u16 *oam, u16 y, u8 affineMode, u8 objMode, u8 mosaic, u8 i
 }
 
 /* Opens the pause menu (0) or the save menu (1). The slot is given on to the pause menu. */
-void menu_open(u32 slot, u32 flag)
+void menu_open(u32 slot, u32 toSave)
 {
-    if (flag == 0)
+    if (toSave == 0)
     {
         struct PauseMenu *menu = heap_new(sizeof(struct PauseMenu), 0, gHeapTagPauseMenu, 0);
 
-        pause_menu_init(menu, 8, gHeapTagPauseMenu, slot, -2, flag);
+        pause_menu_init(menu, 8, gHeapTagPauseMenu, slot, -2, 0);
     }
     else
     {
