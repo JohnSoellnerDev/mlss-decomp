@@ -98,10 +98,10 @@ struct BattleMap *battle_bg_init(struct BattleMap *map, u8 kind, const u8 *tag, 
     task_insert(&map->task, kind, tag);
     map->task.vtable = gBattleMapClass;
     map->fader = fader;
-    map->bgBuf = heap_new_array(BATTLE_BG_MAP_SIZE, 1, gHeapTagBattleBgMap, 0);
-    map->tilemap = heap_new_array(0x800, 1, gHeapTagBattleBgTilemap, 0);
-    map->metatiles = heap_new_array(0x800, 1, gHeapTagBattleBgMetatiles, 0);
-    map->tileBuf = heap_new_array(BATTLE_BG_TILE_PART_SIZE, 1, gHeapTagBattleBgTiles, 0);
+    map->bgBuf = NEW(heap_new_array(BATTLE_BG_MAP_SIZE, 1, gHeapTagBattleBgMap, 0));
+    map->tilemap = NEW(heap_new_array(0x800, 1, gHeapTagBattleBgTilemap, 0));
+    map->metatiles = NEW(heap_new_array(0x800, 1, gHeapTagBattleBgMetatiles, 0));
+    map->tileBuf = NEW(heap_new_array(BATTLE_BG_TILE_PART_SIZE, 1, gHeapTagBattleBgTiles, 0));
     CLEAR_BUFFER(map->bgBuf, BATTLE_BG_MAP_SIZE, zero);
     CLEAR_BUFFER(map->tilemap, 0x800, zero);
     CLEAR_BUFFER(map->metatiles, 0x800, zero);

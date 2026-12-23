@@ -70,12 +70,12 @@ struct FieldMap *field_map_init(struct FieldMap *map, u8 kind, const u8 *tag, u1
     map->selector = selector;
     map->startX = x;
     map->startY = y;
-    STORE_NEW(map->bgBuf, heap_new_array(MAP_BG_SIZE, 1, gHeapTagFieldMapBg, 0));
-    STORE_NEW(map->tilemap, heap_new_array(MAP_TILEMAP_SIZE, 1, gHeapTagFieldMapTilemap, 0));
-    STORE_NEW(map->metatiles, heap_new_array(MAP_METATILES_SIZE, 1, gHeapTagFieldMapMetatiles, 0));
-    STORE_NEW(map->grid, heap_new_array(MAP_GRID_SIZE, 1, gHeapTagFieldMapGrid, 0));
-    STORE_NEW(map->gridTiles, heap_new_array(MAP_GRID_TILES_SIZE, 1, gHeapTagFieldMapGridTiles, 0));
-    STORE_NEW(map->tileBuf, heap_new_array(MAP_TILE_PART_SIZE, 1, gHeapTagFieldMapTiles, 0));
+    map->bgBuf = NEW(heap_new_array(MAP_BG_SIZE, 1, gHeapTagFieldMapBg, 0));
+    map->tilemap = NEW(heap_new_array(MAP_TILEMAP_SIZE, 1, gHeapTagFieldMapTilemap, 0));
+    map->metatiles = NEW(heap_new_array(MAP_METATILES_SIZE, 1, gHeapTagFieldMapMetatiles, 0));
+    map->grid = NEW(heap_new_array(MAP_GRID_SIZE, 1, gHeapTagFieldMapGrid, 0));
+    map->gridTiles = NEW(heap_new_array(MAP_GRID_TILES_SIZE, 1, gHeapTagFieldMapGridTiles, 0));
+    map->tileBuf = NEW(heap_new_array(MAP_TILE_PART_SIZE, 1, gHeapTagFieldMapTiles, 0));
     CLEAR_BUFFER(map->bgBuf, MAP_BG_SIZE, zero);
     CLEAR_BUFFER(map->tilemap, MAP_TILEMAP_SIZE, zero);
     CLEAR_BUFFER(map->metatiles, MAP_METATILES_SIZE, zero);
@@ -198,7 +198,7 @@ void field_map_reload_vram(struct FieldMap *map)
 {
     map->phase = MAP_PHASE_START;
     map->loaded = 1;
-    STORE_NEW(map->tileBuf, heap_new_array(MAP_TILE_PART_SIZE, 1, gHeapTagFieldMapTiles, 0));
+    map->tileBuf = NEW(heap_new_array(MAP_TILE_PART_SIZE, 1, gHeapTagFieldMapTiles, 0));
     CpuFastFill(0, map->tileBuf, MAP_TILE_PART_SIZE);
     set_map_bg_controls();
 }

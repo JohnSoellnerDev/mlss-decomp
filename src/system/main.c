@@ -89,13 +89,14 @@ void agb_main(void)
     gSys.keyPeriod = 1;
     gSys.keyTimer = 0;
     if (gSys.mathRoutines == NULL)
-        gSys.mathRoutines = heap_new_array(((u32)gSineTable) - ((u32)iwram_math_start), 0, HEAP_TAG_MATH, 0);
+        gSys.mathRoutines =
+            NEW(heap_new_array(((u32)gSineTable) - ((u32)iwram_math_start), 0, HEAP_TAG_MATH, 0));
     math_routines_init(gSys.mathRoutines);
     if (gSys.memRoutines == NULL)
-        gSys.memRoutines = heap_new_array(iwram_sqrt - iwram_fill, 0, HEAP_TAG_MEMORY, 0);
+        gSys.memRoutines = NEW(heap_new_array(iwram_sqrt - iwram_fill, 0, HEAP_TAG_MEMORY, 0));
     mem_routines_init(gSys.memRoutines);
     if (gSys.mt == NULL)
-        gSys.mt = heap_new_array(0x9C8, 1, HEAP_TAG_RANDOM, 0);
+        gSys.mt = NEW(heap_new_array(0x9C8, 1, HEAP_TAG_RANDOM, 0));
     mt19937_seed(gSys.mt, 0x49895963);
     valid = save_init();
     gSys.saveValid = valid;

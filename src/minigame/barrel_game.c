@@ -167,7 +167,7 @@ struct BarrelGame *barrel_game_init(struct BarrelGame *game, u8 prio, const u8 *
     LOAD_SPRITE(4, SPRITE_BARREL_GAME);
     obj_palettes_load(4, SPRITE_BARREL_GAME, 0, 0, 0, &found, -1);
 
-    game->objs = mini_obj_list_init(heap_new(sizeof(struct MiniObjList), 0, gHeapTagBarrelObjs, 0));
+    game->objs = NEW(mini_obj_list_init(heap_new(sizeof(struct MiniObjList), 0, gHeapTagBarrelObjs, 0)));
     game->window =
         dialog_init(heap_new(sizeof(struct DialogWindow), 0, gHeapTagBarrelWindow, 0), 1, 2, 0x17, 0xE);
     dialog_set_sound(game->window, SE_BINK_TALK);
@@ -231,7 +231,7 @@ struct BarrelGame *barrel_game_init(struct BarrelGame *game, u8 prio, const u8 *
         game->clock = clock;
         mini_obj_list_append(list, &clock->base);
     }
-    game->view = scroller_init(heap_new(sizeof(struct Scroller), 0, gHeapTagBarrelView, 0), 0xD);
+    game->view = NEW(scroller_init(heap_new(sizeof(struct Scroller), 0, gHeapTagBarrelView, 0), 0xD));
     game->board =
         barrel_board_init(heap_new(sizeof(struct BarrelBoard), 0, gHeapTagBarrelBoard, 0), game->objs);
     game->bestScore = BARREL_GAME_WIN_SCORE - 1;

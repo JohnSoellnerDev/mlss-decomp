@@ -86,7 +86,8 @@ struct RingTest *ring_test_init(struct RingTest *scene, u8 prio, const u8 *tag)
     frameTask->vtable = &gRingTestDrawTaskClass;
     scene->frameTask = frameTask;
     frameTask->parent = &scene->task;
-    scene->state = ring_test_state_init(heap_new(sizeof(struct RingTestState), 1, gHeapTagRingTestState, 0));
+    scene->state =
+        NEW(ring_test_state_init(heap_new(sizeof(struct RingTestState), 1, gHeapTagRingTestState, 0)));
     scene->camera.x = 0;
     scene->camera.y = 0;
     scene->unused = 0;
@@ -383,7 +384,7 @@ void obj_list_owner_destroy(struct ObjListOwner *owner, u32 flags)
 struct ObjListOwner *obj_list_owner_init(struct ObjListOwner *owner)
 {
     owner->klass = &gObjListOwnerClass;
-    owner->list = obj_list_init(heap_new(sizeof(struct ObjList), 1, gHeapTagOwnedList, 0));
+    owner->list = NEW(obj_list_init(heap_new(sizeof(struct ObjList), 1, gHeapTagOwnedList, 0)));
     return owner;
 }
 

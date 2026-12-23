@@ -79,9 +79,9 @@ struct PauseMenu *pause_menu_init(struct PauseMenu *menu, u32 prio, const u8 *ta
     task_insert(child, 8, gHeapTagPauseMenuView);
     child->vtable = gPauseMenuViewClass;
     menu->child = child;
-    menu->fader = palette_fader_init(heap_new(sizeof(struct PaletteFader), 0, gHeapTagPauseMenuFader, 1), 8,
-                                     gHeapTagPauseMenuFader, 8);
-    menu->spline = spline_path_clear(heap_new(sizeof(struct SplinePath), 0, gHeapTagPauseMenuSpline, 1));
+    menu->fader = NEW(palette_fader_init(heap_new(sizeof(struct PaletteFader), 0, gHeapTagPauseMenuFader, 1),
+                                         8, gHeapTagPauseMenuFader, 8));
+    menu->spline = NEW(spline_path_clear(heap_new(sizeof(struct SplinePath), 0, gHeapTagPauseMenuSpline, 1)));
     menu->child->parent = &menu->task;
     return menu;
 }
@@ -168,16 +168,8 @@ void pause_menu_step(struct PauseMenu *menu)
     {
     case PAUSE_SETUP:
         MEM_FILL(0, BG_TILES(0, 0), 0x10000);
-        {
-            u16 **slot = &menu->textMap;
-
-            *slot = heap_new_array(0x800, 1, gHeapTagPauseMenuTextMap, 1);
-        }
-        {
-            void **slot = &menu->lineTable;
-
-            *slot = heap_new_array(SCREEN_HEIGHT * sizeof(u16), 1, gHeapTagPauseMenuLineTable, 1);
-        }
+        menu->textMap = NEW(heap_new_array(0x800, 1, gHeapTagPauseMenuTextMap, 1));
+        menu->lineTable = NEW(heap_new_array(SCREEN_HEIGHT * sizeof(u16), 1, gHeapTagPauseMenuLineTable, 1));
         gCircleWindowLines = gCircleWindowNext = menu->lineTable;
         {
             s32 i;
@@ -202,16 +194,10 @@ void pause_menu_step(struct PauseMenu *menu)
             }
         }
         gCircleWindowNext = gCircleWindowLines;
-        {
-            struct BgLayer **slot = &menu->layers;
-
-            *slot = heap_new_array(PAUSE_LAYERS * sizeof(struct BgLayer), 1, gHeapTagPauseMenuLayers, 1);
-        }
-        {
-            struct TweenEntry **slot = &menu->tweens;
-
-            *slot = heap_new_array(PAUSE_TWEENS * sizeof(struct TweenEntry), 1, gHeapTagPauseMenuTweens, 1);
-        }
+        menu->layers =
+            NEW(heap_new_array(PAUSE_LAYERS * sizeof(struct BgLayer), 1, gHeapTagPauseMenuLayers, 1));
+        menu->tweens =
+            NEW(heap_new_array(PAUSE_TWEENS * sizeof(struct TweenEntry), 1, gHeapTagPauseMenuTweens, 1));
         if (menu->mode == PAUSE_MODE_PLAYER)
         {
             menu->page = PAUSE_PAGE_OVERVIEW;
@@ -357,14 +343,10 @@ void pause_menu_step(struct PauseMenu *menu)
 
                         menu->labelWidth[n] = ((menu->labelWidth[n] + 7) & ~7) + 8;
                         {
-                            /* the slot address is taken before the allocation, the tiles start
-                               at the next 0x20 boundary of the block */
-                            void **slot = menu->labelGfx;
-
-                            slot += n;
-                            *slot =
-                                heap_new_array(menu->labelWidth[n] * 8 + 0x20, 1, gHeapTagPauseMenuLabel, 1);
-                            dst = ALIGN_UP(*slot, 32);
+                            /* the tiles start at the next 0x20 boundary of the block */
+                            menu->labelGfx[n] = NEW(
+                                heap_new_array(menu->labelWidth[n] * 8 + 0x20, 1, gHeapTagPauseMenuLabel, 1));
+                            dst = ALIGN_UP(menu->labelGfx[n], 32);
                         }
                         if (n != 0)
                             text = map_place_name(read_var(VAR_MAP_GOAL));
@@ -473,8 +455,9 @@ void pause_menu_step(struct PauseMenu *menu)
         break;
     }
     case PAUSE_LOAD_MAP_PICTURE:
-        menu->mapPicture = map_picture_init(heap_new(sizeof(struct MapPicture), 0, gHeapTagPauseMenuMap, 1),
-                                            8, gHeapTagPauseMenuMap, 0x200, 7);
+        menu->mapPicture =
+            NEW(map_picture_init(heap_new(sizeof(struct MapPicture), 0, gHeapTagPauseMenuMap, 1), 8,
+                                 gHeapTagPauseMenuMap, 0x200, 7));
         menu->task.state = PAUSE_UNPACK_TILES;
         break;
     case PAUSE_UNPACK_TILES:
@@ -512,11 +495,7 @@ void pause_menu_step(struct PauseMenu *menu)
         }
         for (i = 0; i <= 10; i++, k++)
         {
-            u32 offset = i * sizeof menu->pageMaps[0];
-            u8 *slots = (u8 *)&menu->pageMaps;
-            void **slot = (void **)(slots + offset);
-
-            *slot = heap_new_array(0x800, 1, gHeapTagPauseMenuPage, 1);
+            menu->pageMaps[i] = NEW(heap_new_array(0x800, 1, gHeapTagPauseMenuPage, 1));
             if (i == 10)
             {
                 if (GAME_FLAG(FLAG_BADGES))

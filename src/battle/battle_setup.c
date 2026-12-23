@@ -60,7 +60,6 @@ struct SpriteNode;
  * the sprites. Each step is a state of World.stateTask and hands on to the next one. */
 void battle_setup_start(struct TaskNode *task)
 {
-    struct PaletteFader **slot;
     s32 i;
 
     {
@@ -68,9 +67,8 @@ void battle_setup_start(struct TaskNode *task)
 
         sys->palMask = 0;
     }
-    slot = &gWorld->fader;
-    *slot = palette_fader_init(heap_new(sizeof(struct PaletteFader), 0, gHeapTagBattleFader, 0), 8,
-                               gHeapTagBattleFader, 8);
+    gWorld->fader = NEW(palette_fader_init(heap_new(sizeof(struct PaletteFader), 0, gHeapTagBattleFader, 0),
+                                           8, gHeapTagBattleFader, 8));
     gWorld->tally = 0;
     gWorld->uploadState = 0x10;
 
@@ -105,8 +103,7 @@ void battle_setup_start(struct TaskNode *task)
         gWorld->frameHook = sys->irqCallback;
     }
     set_irq_callback(2, battle_vblank);
-    STORE_NEW(gWorld->tileWindow,
-              tile_window_init(heap_new(sizeof(struct TileWindow), 0, gHeapTagTileWindow, 0)));
+    gWorld->tileWindow = NEW(tile_window_init(heap_new(sizeof(struct TileWindow), 0, gHeapTagTileWindow, 0)));
     battle_create_sprites();
     battle_fill_palettes();
     task->fn = battle_setup_load_map;
@@ -117,18 +114,13 @@ void battle_setup_load_map(struct TaskNode *task)
 {
     if (battle_setup_busy() == 0)
     {
-        struct BattleMap **slot;
-        void *mem;
-        struct BattleMap *map;
-
         tile_window_show(gWorld->tileWindow);
         battle_clear_bg_vram();
         if (gWorld->battleMap != NULL)
             battle_map_destroy(gWorld->battleMap, 3);
-        slot = &gWorld->battleMap;
-        mem = heap_new(0x77C, 0, gHeapTagBattleMap, 0);
-        map = battle_map_init(mem, 9, gHeapTagBattleMap, gWorld->background, 0x10, 0x50, (u32)gWorld->fader);
-        *slot = map;
+        gWorld->battleMap =
+            NEW(battle_map_init(heap_new(0x77C, 0, gHeapTagBattleMap, 0), 9, gHeapTagBattleMap,
+                                gWorld->background, 0x10, 0x50, (u32)gWorld->fader));
         task->fn = battle_setup_pick_battle;
     }
 }
@@ -158,8 +150,6 @@ void battle_setup_load_map(struct TaskNode *task)
  * and loads the tiles of the enemies and of the bros. */
 void battle_setup_pick_battle(struct TaskNode *task)
 {
-    struct BattleScript **slot;
-    void *stateMem;
     const struct BattleEntry *first;
     const struct BattleEntry *entry;
     const struct BattleEnemy *enemies;
@@ -173,9 +163,8 @@ void battle_setup_pick_battle(struct TaskNode *task)
         return;
     if (gWorld->cur != NULL)
         battle_script_destroy(gWorld->cur, 3);
-    slot = &gWorld->cur;
-    stateMem = heap_new(0x34, 0, gHeapTagBattleScript, 0);
-    *slot = battle_script_init(stateMem, 7, gHeapTagBattleScript);
+    gWorld->cur =
+        NEW(battle_script_init(heap_new(0x34, 0, gHeapTagBattleScript, 0), 7, gHeapTagBattleScript));
     task_pause(&gWorld->cur->task);
     first = &gBattles[gWorld->battle];
     gWorld->pickedBattle = first;

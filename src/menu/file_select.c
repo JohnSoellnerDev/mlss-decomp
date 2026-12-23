@@ -93,8 +93,6 @@ extern const u8 gHeapTagFileSelectFader[];
 struct FileSelect *file_select_create(struct FileSelect *obj, u8 kind, const u8 *tag, u16 flags)
 {
     struct PaletteFader *fader;
-    struct Task **drawTask;
-    struct PaletteFader **faderSlot;
 
     task_insert(&obj->task, kind, tag);
     obj->task.vtable = gFileSelectClass;
@@ -104,14 +102,11 @@ struct FileSelect *file_select_create(struct FileSelect *obj, u8 kind, const u8 
     obj->savedKeyInterval = obj->keys->interval;
     obj->keys->delay = 10;
     obj->keys->interval = 8;
-    drawTask = &obj->drawTask;
-    *drawTask = file_select_draw_task_create(heap_new(sizeof(struct Task), 0, gHeapTagFileSelectDraw, 0), 8,
-                                             gHeapTagFileSelectDraw);
-    faderSlot = &obj->fader;
-    fader = palette_fader_init(heap_new(sizeof(struct PaletteFader), 0, gHeapTagFileSelectFader, 1), 8,
-                               gHeapTagFileSelectFader, 8);
-    *faderSlot = fader;
-    (*drawTask)->parent = &obj->task;
+    obj->drawTask = NEW(file_select_draw_task_create(
+        heap_new(sizeof(struct Task), 0, gHeapTagFileSelectDraw, 0), 8, gHeapTagFileSelectDraw));
+    fader = obj->fader = NEW(palette_fader_init(
+        heap_new(sizeof(struct PaletteFader), 0, gHeapTagFileSelectFader, 1), 8, gHeapTagFileSelectFader, 8));
+    obj->drawTask->parent = &obj->task;
     fader->task.parent = &obj->task;
     frame_update();
     gSys.oamSwap = 1;
@@ -169,7 +164,7 @@ void file_select_update(struct FileSelect *obj)
         obj->step = 0;
         obj->slotsUsed = obj->save->slotsUsed;
         file_select_load_infos(obj);
-        obj->textMap = heap_new_array(0x800, 1, gHeapTagFileSelectMap, 1);
+        obj->textMap = NEW(heap_new_array(0x800, 1, gHeapTagFileSelectMap, 1));
         obj->task.state = FILE_SELECT_UNPACK_TILES;
         break;
     case FILE_SELECT_UNPACK_TILES:
@@ -256,9 +251,9 @@ void file_select_update(struct FileSelect *obj)
             obj->step = 1;
             break;
         }
-        STORE_NEW(obj->script,
-                  menu_script_init(heap_new(sizeof(struct MenuScript), 0, gHeapTagFileSelectScript, 0), 7,
-                                   gHeapTagFileSelectScript));
+        obj->script =
+            NEW(menu_script_init(heap_new(sizeof(struct MenuScript), 0, gHeapTagFileSelectScript, 0), 7,
+                                 gHeapTagFileSelectScript));
         obj->script->task.parent = &obj->task;
         MEM_FILL(0, BG_TILES(2, 0), 0x20);
         obj->tileHeap =

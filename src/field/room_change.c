@@ -185,9 +185,9 @@ void room_start_circle_wipe(struct Room *obj, u32 mode, u32 duration, s16 x, s16
         pos = y;
         dist_y = pos < SCREEN_HEIGHT / 2 ? SCREEN_HEIGHT - pos : pos;
         obj->circleWipe.radius = SQRT(dist_x * dist_x + dist_y * dist_y);
-        STORE_NEW(obj->wipe, wipe_init(heap_new(sizeof(struct WipeTask), 0, gHeapTagCircleWipe, 0), 1,
-                                       gHeapTagCircleWipe, mode - FADE_CIRCLE_OPEN + WIPE_CIRCLE_OPEN,
-                                       duration, &obj->circleWipe, 3, 0x3E, room_circle_wipe_done));
+        obj->wipe = NEW(wipe_init(heap_new(sizeof(struct WipeTask), 0, gHeapTagCircleWipe, 0), 1,
+                                  gHeapTagCircleWipe, mode - FADE_CIRCLE_OPEN + WIPE_CIRCLE_OPEN, duration,
+                                  &obj->circleWipe, 3, 0x3E, room_circle_wipe_done));
         obj->fadeColour = 0;
         break;
     }

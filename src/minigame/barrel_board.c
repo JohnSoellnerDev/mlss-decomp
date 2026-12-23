@@ -84,7 +84,8 @@ struct BarrelBoard *barrel_board_init(struct BarrelBoard *board, struct MiniObjL
     s32 i;
     s32 j;
 
-    board->bink = mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagBarrelBink, 0), BARREL_OBJ_BINK);
+    board->bink =
+        NEW(mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagBarrelBink, 0), BARREL_OBJ_BINK));
     mini_obj_list_append(list, board->bink);
     mini_obj_create_sprite(board->bink, 4, SPRITE_BARREL_GAME, 0, BARREL_ANIM_BINK, 2);
     mini_obj_set_pos(board->bink, 0xD000, 0, 0x4C00);
@@ -1001,8 +1002,8 @@ struct BarrelMarks *barrel_marks_init(struct BarrelMarks *marks, struct MiniObjL
     sprite = marks->row->sprite;
     sprite->flags.hold = 1;
 
-    marks->column = mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagBarrelColumnMark, 0),
-                                  BARREL_OBJ_COLUMN_MARK);
+    marks->column = NEW(mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagBarrelColumnMark, 0),
+                                      BARREL_OBJ_COLUMN_MARK));
     mini_obj_list_append(list, marks->column);
     mini_obj_create_sprite(marks->column, 4, SPRITE_BARREL_GAME, 0, BARREL_ANIM_COLUMN_MARK, 2);
     marks->column->pos.z = 0x5C00;

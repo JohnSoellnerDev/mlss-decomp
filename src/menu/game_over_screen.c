@@ -247,10 +247,10 @@ struct GameOver *game_over_init(struct GameOver *screen, u8 kind, const u8 *tag,
         screen->signs[j]->y = gGameOverSignPositions[j][1];
         screen->signs[j]->flags.hold = 1;
     }
-    screen->textDriver = heap_new_array(GLYPH_ROUTINES_SIZE, 0, gHeapTagGameOverTextDriver, 1);
+    screen->textDriver = NEW(heap_new_array(GLYPH_ROUTINES_SIZE, 0, gHeapTagGameOverTextDriver, 1));
     text_printer_init(screen->textDriver, gFonts);
-    screen->printer = heap_new(sizeof(struct TextPrinter), 0, gHeapTagGameOverPrinter, 1);
-    screen->canvasBuf = heap_new_array(0x201F, 1, gHeapTagGameOverCanvas, 1);
+    screen->printer = NEW(heap_new(sizeof(struct TextPrinter), 0, gHeapTagGameOverPrinter, 1));
+    screen->canvasBuf = NEW(heap_new_array(0x201F, 1, gHeapTagGameOverCanvas, 1));
     screen->canvas = (void *)(((u32)screen->canvasBuf + 31) & ~31);
     text_printer_setup(screen->printer, screen->canvas, 0x10, 0x20, 0, 0, 1, 2, 5, 0);
     if (screen->flags.hasSave)

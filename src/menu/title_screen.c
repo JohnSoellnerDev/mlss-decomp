@@ -272,10 +272,9 @@ struct TitleScreen *title_init(struct TitleScreen *title, u32 prio, const u8 *ta
     gResetInfo.autoSleep = gSaveFile->opts.autoSleep;
     gResetInfo.lang = gSaveFile->opts.lang;
     gResetInfo.gbPlayer = gSys.gbPlayer;
-    gTitleScroll = heap_new(sizeof(struct TitleScroll), 0, gHeapTagTitleScroll, 1);
-    STORE_NEW(title->record,
-              title_record_init(heap_new(sizeof(struct TitleRecord), 0, gHeapTagTitleRecord, 0), 8,
-                                gHeapTagTitleRecord, gResetInfo.score, gResetInfo.phase));
+    gTitleScroll = NEW(heap_new(sizeof(struct TitleScroll), 0, gHeapTagTitleScroll, 1));
+    title->record = NEW(title_record_init(heap_new(sizeof(struct TitleRecord), 0, gHeapTagTitleRecord, 0), 8,
+                                          gHeapTagTitleRecord, gResetInfo.score, gResetInfo.phase));
     title->record->task.parent = &title->task;
     title->cursor = mode != 0 ? mode - 1 : 0;
     title->iconAnim = 0;

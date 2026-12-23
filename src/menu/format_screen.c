@@ -86,7 +86,7 @@ struct FormatScreen *format_screen_create(struct FormatScreen *screen, u8 prio, 
     screen->answerNo = 1;
     screen->nextBlock = 0;
     screen->timer = 16;
-    screen->windowMap = heap_new_array(0x800, 1, gHeapTagPopupMap, 0);
+    screen->windowMap = NEW(heap_new_array(0x800, 1, gHeapTagPopupMap, 0));
     gfx = heap_new_array(0x8000, 1, gHeapTagOptionsGfx, 0);
     gRamDecompressRoutine(gOptionsBgTiles, gfx);
     CpuFastCopy(gfx, BG_TILES(0, 0), read_packed_length(gOptionsBgTiles));
@@ -115,12 +115,12 @@ struct FormatScreen *format_screen_create(struct FormatScreen *screen, u8 prio, 
     }
     BG_PALETTE(0)[0] = 0x7FFF;
     gSys.bgPalDirty = 0xFFFF;
-    screen->printerCode = heap_new_array(GLYPH_ROUTINES_SIZE, 0, gHeapTagPrinterCode, 1);
+    screen->printerCode = NEW(heap_new_array(GLYPH_ROUTINES_SIZE, 0, gHeapTagPrinterCode, 1));
     text_printer_init(screen->printerCode, gFonts);
-    screen->printer = heap_new(sizeof(struct TextPrinter), 0, gHeapTagPrinter, 1);
-    screen->textBuf = heap_new_array(5 * FORMAT_PAGE_TILES + 0x1F, 1, gHeapTagTextTiles, 1);
+    screen->printer = NEW(heap_new(sizeof(struct TextPrinter), 0, gHeapTagPrinter, 1));
+    screen->textBuf = NEW(heap_new_array(5 * FORMAT_PAGE_TILES + 0x1F, 1, gHeapTagTextTiles, 1));
     screen->pageTiles = (void *)ALIGN_UP(screen->textBuf, 32);
-    screen->pageMaps = heap_new_array(5 * FORMAT_PAGE_MAP * 2, 1, gHeapTagTextMap, 1);
+    screen->pageMaps = NEW(heap_new_array(5 * FORMAT_PAGE_MAP * 2, 1, gHeapTagTextMap, 1));
     CpuFastFill(0, BG_TILES(1, 0), 0x20);
     text = heap_new_array(0x100, 0, gHeapTagFormatText, 0);
     for (page = 0; page < 5; page = next)
@@ -403,7 +403,7 @@ struct SaveErrorScreen *save_error_screen_create(struct SaveErrorScreen *screen,
     REG_BUF_DISPCNT = 0;
     frame_update();
     screen->timer = 0xF0;
-    screen->windowMap = heap_new_array(0x800, 1, gHeapTagPopupMap, 0);
+    screen->windowMap = NEW(heap_new_array(0x800, 1, gHeapTagPopupMap, 0));
     tiles = heap_new_array(0x8000, 1, gHeapTagOptionsGfx, 0);
     gRamDecompressRoutine(gOptionsBgTiles, tiles);
     CpuFastCopy(tiles, BG_TILES(0, 0), read_packed_length(gOptionsBgTiles));
@@ -419,12 +419,12 @@ struct SaveErrorScreen *save_error_screen_create(struct SaveErrorScreen *screen,
     }
     BG_PALETTE(0)[0] = 0x7FFF;
     gSys.bgPalDirty = 0xFFFF;
-    screen->printerCode = heap_new_array(GLYPH_ROUTINES_SIZE, 0, gHeapTagPrinterCode, 1);
+    screen->printerCode = NEW(heap_new_array(GLYPH_ROUTINES_SIZE, 0, gHeapTagPrinterCode, 1));
     text_printer_init(screen->printerCode, gFonts);
-    screen->printer = heap_new(sizeof(struct TextPrinter), 0, gHeapTagPrinter, 1);
-    screen->textBuf = heap_new_array(0x1001F, 1, gHeapTagTextTiles, 1);
+    screen->printer = NEW(heap_new(sizeof(struct TextPrinter), 0, gHeapTagPrinter, 1));
+    screen->textBuf = NEW(heap_new_array(0x1001F, 1, gHeapTagTextTiles, 1));
     screen->tiles = (void *)ALIGN_UP(screen->textBuf, 32);
-    screen->map = heap_new_array(0x2000, 1, gHeapTagTextMap, 1);
+    screen->map = NEW(heap_new_array(0x2000, 1, gHeapTagTextMap, 1));
     CpuFastFill(0, BG_TILES(1, 0), 0x20);
     lang_idx = gSys.lang == LANG_NONE ? 0 : gSys.lang;
     text_ptr = TEXT_IN(lang_idx, TEXT_SAVE_ERROR);

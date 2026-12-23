@@ -34,6 +34,12 @@ struct OldCartEndStep
     struct OldCartFinalBanner *banner;
 };
 
+/* old_cart_game_set_step, inlined */
+static inline void set_step(struct OldCartGame *game, struct CartStep *step)
+{
+    game->step = step;
+}
+
 static inline struct CartObj *find_obj(struct OldCartGame *game, s32 kind)
 {
     s32 i;
@@ -190,7 +196,7 @@ s32 old_cart_ready_step_run(struct CartReadyStep *step, struct OldCartGame *game
         if (old_cart_title_update(game->title) == BANNER_GONE)
         {
             OBJ_CALL(&step->base, destroy, 3);
-            game->step = play_step_init(heap_new(sizeof(struct CartStep), 1, gHeapTagOldCartNewStep, 0));
+            set_step(game, play_step_init(heap_new(sizeof(struct CartStep), 1, gHeapTagOldCartNewStep, 0)));
         }
         break;
     }
@@ -208,13 +214,14 @@ s32 old_cart_play_step_run(struct CartStep *step, struct OldCartGame *game)
         if (result == CART_NEXT_LEVEL)
         {
             OBJ_CALL(step, destroy, 3);
-            game->step = old_cart_next_step_init(
-                heap_new(sizeof(struct CartNextStep), 1, gHeapTagOldCartNewStep, 0), game);
+            set_step(game, old_cart_next_step_init(
+                               heap_new(sizeof(struct CartNextStep), 1, gHeapTagOldCartNewStep, 0), game));
         }
         else if (result == CART_CLEARED)
         {
             OBJ_CALL(step, destroy, 3);
-            game->step = end_step_init(heap_new(sizeof(struct OldCartEndStep), 1, gHeapTagOldCartNewStep, 0));
+            set_step(game,
+                     end_step_init(heap_new(sizeof(struct OldCartEndStep), 1, gHeapTagOldCartNewStep, 0)));
         }
     }
     return 1;
@@ -299,7 +306,7 @@ s32 old_cart_next_step_run(struct CartNextStep *step, struct OldCartGame *game)
             return 0;
         }
         OBJ_CALL(&step->base, destroy, 3);
-        game->step = old_setup_step_init(heap_new(sizeof(struct CartStep), 1, gHeapTagOldCartNewStep, 0));
+        set_step(game, old_setup_step_init(heap_new(sizeof(struct CartStep), 1, gHeapTagOldCartNewStep, 0)));
         break;
     }
     return 1;
@@ -331,8 +338,8 @@ s32 old_cart_end_step_run(struct OldCartEndStep *step, struct OldCartGame *game)
         {
             game->mario->sprite->rotation = 0;
             game->luigi->sprite->rotation = 0;
-            step->banner = old_cart_final_banner_init(
-                heap_new(sizeof(struct OldCartFinalBanner), 1, gHeapTagOldCartClearBanner, 0));
+            step->banner = NEW(old_cart_final_banner_init(
+                heap_new(sizeof(struct OldCartFinalBanner), 1, gHeapTagOldCartClearBanner, 0)));
             step->base.state = END_BANNER;
             break;
         }

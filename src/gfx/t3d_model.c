@@ -395,7 +395,7 @@ struct T3dModel *t3d_model_new(struct T3dModel *model)
     model->light = light;
 
     model->nodeCount = 0;
-    model->root = t3d_node_init(heap_new(sizeof(struct T3dNode), 1, gHeapTagT3df, 0));
+    model->root = NEW(t3d_node_init(heap_new(sizeof(struct T3dNode), 1, gHeapTagT3df, 0)));
     return model;
 }
 

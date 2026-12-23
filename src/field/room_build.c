@@ -283,6 +283,11 @@ void room_create_sprites(struct Room *obj, u16 def)
         shot_create_sprite(obj->shots[i]);
 }
 
+static inline void set_entry(struct Room *room, s32 index, struct FieldObj *entry)
+{
+    room->entries[index] = entry;
+}
+
 /* Makes the objects of object list `def`. The list has the objects of one type next to each other, so the
  * room notes where each type starts and how many it has. Entries 0 and 1 are the bros. A rock that was
  * broken before is not there any more. */
@@ -322,23 +327,24 @@ void room_build_entries(struct Room *obj, u32 def)
             else
                 obj_set_speeds(entry, 0x200, 0x200, 0x52C, 0x75);
             entry->u.bro.button = &obj->buttons[index];
-            obj->entries[index] = entry;
+            set_entry(obj, index, entry);
             break;
         case FIELD_OBJ_CHAR:
-            obj->entries[index] = obj_init(heap_new(FIELD_OBJ_SIZE, 1, gHeapTagFieldChar, 1), def, index);
+            set_entry(obj, index, obj_init(heap_new(FIELD_OBJ_SIZE, 1, gHeapTagFieldChar, 1), def, index));
             if (obj->charStart == 0)
                 obj->charStart = index;
             obj->charCount++;
             break;
         case FIELD_OBJ_BOARD:
-            obj->entries[index] = obj_init(heap_new(FIELD_OBJ_SIZE, 1, gHeapTagBoard, 1), def, index);
+            set_entry(obj, index, obj_init(heap_new(FIELD_OBJ_SIZE, 1, gHeapTagBoard, 1), def, index));
             if (obj->boardStart == 0)
                 obj->boardStart = index;
             obj->boardCount++;
             break;
         case FIELD_OBJ_ENEMY:
-            obj->entries[index] =
-                enemy_init(heap_new(FIELD_OBJ_SIZE_WITH(FieldObjEnemy), 1, gHeapTagEnemy, 1), def, index);
+            set_entry(
+                obj, index,
+                enemy_init(heap_new(FIELD_OBJ_SIZE_WITH(FieldObjEnemy), 1, gHeapTagEnemy, 1), def, index));
             if (obj->entries[index]->u.enemy.body != NULL)
                 obj->entries[index]->u.enemy.body->index = index;
             if (obj->enemyStart == 0)
@@ -346,7 +352,7 @@ void room_build_entries(struct Room *obj, u32 def)
             obj->enemyCount++;
             break;
         case FIELD_OBJ_BARREL:
-            obj->entries[index] = obj_init(heap_new(FIELD_OBJ_SIZE, 1, gHeapTagBarrel, 1), def, index);
+            set_entry(obj, index, obj_init(heap_new(FIELD_OBJ_SIZE, 1, gHeapTagBarrel, 1), def, index));
             if (obj->barrelStart == 0)
                 obj->barrelStart = index;
             obj->barrelCount++;
@@ -359,7 +365,7 @@ void room_build_entries(struct Room *obj, u32 def)
                 entry->visible = 0;
             }
             entry->stopsBuried = 1;
-            obj->entries[index] = entry;
+            set_entry(obj, index, entry);
             if (obj->rockStart == 0)
                 obj->rockStart = index;
             obj->rockCount++;
@@ -399,7 +405,7 @@ void room_build_entries(struct Room *obj, u32 def)
     obj->walkerCount = obj->charCount + obj->boardCount + obj->enemyCount;
 
     for (slot = 0; slot < ROOM_SHOTS; slot++)
-        obj->shots[slot] = shot_init(heap_new(sizeof(struct WaterShot), 1, gHeapTagWaterShot, 1), slot);
+        obj->shots[slot] = NEW(shot_init(heap_new(sizeof(struct WaterShot), 1, gHeapTagWaterShot, 1), slot));
 }
 
 extern const u8 gHeapTagMapBlock[];

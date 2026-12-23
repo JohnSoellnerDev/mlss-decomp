@@ -48,8 +48,8 @@ struct PaletteFader *palette_fader_init(struct PaletteFader *fader, u8 kind, con
 
     task_insert(&fader->task, kind, tag);
     fader->task.vtable = gPaletteFaderClass;
-    fader->palettes = heap_new_array(0x400, 0, gHeapTagFaderPalettes, 0);
-    fader->routines = heap_new_array(0x258, 0, gHeapTagFaderRoutines, 0);
+    fader->palettes = NEW(heap_new_array(0x400, 0, gHeapTagFaderPalettes, 0));
+    fader->routines = NEW(heap_new_array(0x258, 0, gHeapTagFaderRoutines, 0));
     CpuCopy32(palette_routines, fader->routines, 0x258); /* 0x96 words */
     fader->blendRows = fader->routines;
     fader->blend = fader->routines + 0x88; /* palette_blend_to_color */
@@ -57,7 +57,7 @@ struct PaletteFader *palette_fader_init(struct PaletteFader *fader, u8 kind, con
     fader->slotCount = entryCount;
     fader->takenRows = 0;
     entryWords = entryCount * 7; /* sizeof(struct PaletteSlot) / 4 per entry */
-    fader->slots = heap_new_array(entryWords << 2, 0, gHeapTagFaderSlots, 0);
+    fader->slots = NEW(heap_new_array(entryWords << 2, 0, gHeapTagFaderSlots, 0));
     zero = 0;
     cpu_set(src, fader->slots, CPU_SET_SRC_FIXED | (entryWords * 4 / 2 & 0x1FFFFF));
     fader->fadeFlags = 0;
@@ -142,7 +142,7 @@ u8 palette_anim_start(struct PaletteFader *fader, u8 mode, u16 key, u8 attr, u16
     {
         struct PaletteSlot *e = (struct PaletteSlot *)(slot * sizeof(struct PaletteSlot) + (u32)fader->slots);
 
-        e->colours = heap_new_array(0x20, 0, gHeapTagPaletteAnim, 0);
+        e->colours = NEW(heap_new_array(0x20, 0, gHeapTagPaletteAnim, 0));
     }
     fader->colourIndex = (fader->slots[slot].kind.isObj << 8) + (fader->slots[slot].rows.row << 4);
     CpuCopy32(BG_PALETTE(0) + fader->colourIndex, fader->palettes + fader->colourIndex, 0x20);
@@ -152,7 +152,7 @@ u8 palette_anim_start(struct PaletteFader *fader, u8 mode, u16 key, u8 attr, u16
         {
             struct PaletteSlot *e = &fader->slots[slot];
 
-            e->altColours = heap_new_array(0x20, 0, gHeapTagPaletteAnimAlt, 0);
+            e->altColours = NEW(heap_new_array(0x20, 0, gHeapTagPaletteAnimAlt, 0));
         }
         if (fader->slots[slot].altRow.last == fader->slots[slot].rows.row || fader->slots[slot].kind.isObj)
         {
@@ -169,7 +169,7 @@ u8 palette_anim_start(struct PaletteFader *fader, u8 mode, u16 key, u8 attr, u16
                 {
                     struct PaletteSlot *e = &fader->slots[slot];
 
-                    e->altColours2 = heap_new_array(0x20, 0, gHeapTagPaletteAnimAlt2, 0);
+                    e->altColours2 = NEW(heap_new_array(0x20, 0, gHeapTagPaletteAnimAlt2, 0));
                 }
                 if (gSys.gbPlayer == 0)
                 {
@@ -195,7 +195,7 @@ u8 palette_anim_start(struct PaletteFader *fader, u8 mode, u16 key, u8 attr, u16
                 {
                     struct PaletteSlot *e = &fader->slots[slot];
 
-                    e->altColours2 = heap_new_array(0x20, 0, gHeapTagPaletteAnimAlt2, 0);
+                    e->altColours2 = NEW(heap_new_array(0x20, 0, gHeapTagPaletteAnimAlt2, 0));
                 }
                 fader->colourIndex =
                     (fader->slots[slot].kind.isObj << 8) + (fader->slots[slot].rows.first << 4);

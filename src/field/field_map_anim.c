@@ -349,8 +349,8 @@ struct GradientTask *map_gradient_init(struct GradientTask *gradient, u8 kind, c
     gradient->task.vtable = gMapGradientClass;
     gradient->active = 0;
     lineIndex = mapId * 3;
-    gGradientColors = heap_new_array(2 * GRADIENT_LINES_SIZE, 1, gHeapTagGradientColors, 0);
-    gGradientLines = heap_new_array(2 * GRADIENT_LINES_SIZE, 0, gHeapTagGradientLines, 0);
+    gGradientColors = NEW(heap_new_array(2 * GRADIENT_LINES_SIZE, 1, gHeapTagGradientColors, 0));
+    gGradientLines = NEW(heap_new_array(2 * GRADIENT_LINES_SIZE, 0, gHeapTagGradientLines, 0));
     if (gMapGradientLineTable[lineIndex] != NO_GRADIENT)
     {
         PICK_PALETTES(palettes, offsets, gMapPalettes, gMapPalettesGbp);
@@ -399,8 +399,8 @@ struct GradientTask *map_gradient_init(struct GradientTask *gradient, u8 kind, c
 /* The buffers for the waves, still without any, and the first frame of them; i counts the lines. */
 #define INIT_WAVE_LINES(map, i)                                                                    \
     {                                                                                              \
-        gWaveLines = heap_new_array(2 * WAVE_LINES_SIZE, 1, gHeapTagWaveLines, 0);                 \
-        gWaveLinesShown = heap_new_array(2 * WAVE_LINES_SIZE, 0, gHeapTagWaveLinesShown, 0);       \
+        gWaveLines = NEW(heap_new_array(2 * WAVE_LINES_SIZE, 1, gHeapTagWaveLines, 0));            \
+        gWaveLinesShown = NEW(heap_new_array(2 * WAVE_LINES_SIZE, 0, gHeapTagWaveLinesShown, 0));  \
         for (i = 0; i < SCREEN_HEIGHT; i++)                                                        \
         {                                                                                          \
             gWaveLines[i * 2] = gWaveLinesShown[i * 2] = (map)->screenX[(map)->waveLayer];         \

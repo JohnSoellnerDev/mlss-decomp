@@ -137,12 +137,12 @@ void room_step_battle_star(struct Room *room)
             sprites_free();
             room->callbacksPending = 0;
         }
-        STORE_NEW(gBattleStarGfx, canvas_init(heap_new(sizeof(struct Canvas), 0, gPointModelAnimTag, 1),
-                                              0xB000, 0xA800, 0xF));
+        gBattleStarGfx =
+            NEW(canvas_init(heap_new(sizeof(struct Canvas), 0, gPointModelAnimTag, 1), 0xB000, 0xA800, 0xF));
         gBattleStarVerts =
             heap_new_array(STAR_VERTICES * sizeof(*gBattleStarVerts), 0, gPointModelVertsTag, 1);
-        gBattleStarFaceOrder = heap_new_array(STAR_FACES, 0, gPointModelOrderTag, 1);
-        gBattleStarFaceDepth = heap_new_array(STAR_FACES * sizeof(s16), 0, gPointModelDepthTag, 1);
+        gBattleStarFaceOrder = NEW(heap_new_array(STAR_FACES, 0, gPointModelOrderTag, 1));
+        gBattleStarFaceDepth = NEW(heap_new_array(STAR_FACES * sizeof(s16), 0, gPointModelDepthTag, 1));
         gBattleStarAngleX = 0;
         gBattleStarAngleY = 0;
         gBattleStarAngleZ = 0;

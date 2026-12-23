@@ -422,18 +422,15 @@ void swing_bros_spin_medium(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    s8 poseKind;
+    u8 depth;
 
     SWING_BROS_SPIN(self, mario, luigi, 0xF00, 0x1400, swing_bros_throw_medium);
 
     play_sound(0x116, -1);
     HERO_PLAY_LOOP(mario, 4, SPRITE_MARIO_SWING);
-    poseKind = *(u8 *)&luigi->mode & MODE_SIDE;
-    if (poseKind == 2 || poseKind == 4)
-    {
-        ACTOR_PLAY_LOOP(luigi, 4, SPRITE_LUIGI_SWING);
-    }
-    mario->drawDepth = luigi->drawDepth - 1;
+    HERO_PLAY_LOOP(luigi, 4, SPRITE_LUIGI_SWING);
+    depth = luigi->drawDepth - 1;
+    mario->drawDepth = depth;
     luigi->work.queue.turns = 5;
     luigi->work.queue.frames = 0x700;
     self->state = swing_bros_spin_fast;

@@ -114,20 +114,16 @@ void battle_script_init_text_layer(struct BattleScript *script, u8 idx, u8 layer
     text = script->texts[idx];
     script->bgText = text;
     text_layer_set_bg(text, layer, pal, gfx, 2, bgArg, &state->vars[SCRIPT_VAR(52)], NULL, NULL);
-    script->emotes = battle_emotes_init(heap_new(sizeof(struct Emotes), 0, gHeapTagBattleEmotes, 0));
+    script->emotes = NEW(battle_emotes_init(heap_new(sizeof(struct Emotes), 0, gHeapTagBattleEmotes, 0)));
 }
 
 /* Makes text idx with its own VRAM region for tiles and returns the heap of that region. */
 struct TileHeap *battle_script_create_text(struct BattleScript *script, u8 idx, u32 regionBase,
                                            u32 regionSize, u32 recordCount)
 {
-    struct TextLayer **slot;
-    u32 ofs = idx * sizeof *slot;
-
-    slot = script->texts;
-    slot = (struct TextLayer **)((u8 *)slot + ofs);
-    *slot = text_layer_init(heap_new(8, 0, gHeapTagBattleText, 0), regionBase, regionSize, recordCount);
-    return text_layer_heap(*slot);
+    script->texts[idx] =
+        NEW(text_layer_init(heap_new(8, 0, gHeapTagBattleText, 0), regionBase, regionSize, recordCount));
+    return text_layer_heap(script->texts[idx]);
 }
 
 /* The flags of a part's thread: 0 when it runs no script. */

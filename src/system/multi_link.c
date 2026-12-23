@@ -79,29 +79,28 @@ extern u8 multi_link_take_packets_end[];
 extern u8 multi_link_serial_irq[];
 extern u8 multi_link_serial_irq_end[];
 
+/* The routines that go to IWRAM */
+#define TAKE_PACKETS_SIZE ((u32)multi_link_take_packets_end - (u32)multi_link_take_packets)
+#define SERIAL_IRQ_SIZE ((u32)multi_link_serial_irq_end - (u32)multi_link_serial_irq)
+
 void multi_link_open(void)
 {
     u32 zero;
-    u32 size1;
-    u32 size2;
-    u32 **code;
 
     IRQ_OFF(IRQ_TIMER3);
     IRQ_OFF(IRQ_SERIAL);
     REG_RCNT = 0;
     REG_SIOCNT = SIO_MULTI_MODE;
     REG_SIOCNT = REG_SIOCNT | SIO_IRQ_ENABLE | SIO_115200_BPS;
-    gMultiLink = heap_new(sizeof(struct LinkState), 0, HEAP_TAG_MULTI_LINK, 0);
+    gMultiLink = NEW(heap_new(sizeof(struct LinkState), 0, HEAP_TAG_MULTI_LINK, 0));
     CpuFillFrom(zero, 0, gMultiLink, 0x188);
-    gMultiLinkBuf = heap_new(sizeof(struct LinkBuf), 0, HEAP_TAG_MULTI_LINK_BUF, 0);
+    gMultiLinkBuf = NEW(heap_new(sizeof(struct LinkBuf), 0, HEAP_TAG_MULTI_LINK_BUF, 0));
     CpuFillFrom(zero, 0, gMultiLinkBuf, 0x54);
-    code = &gMultiLink->code;
-    size1 = (u32)multi_link_take_packets_end - (u32)multi_link_take_packets;
-    size2 = (u32)multi_link_serial_irq_end - (u32)multi_link_serial_irq;
-    *code = heap_new_array((size1 + size2) / 4 * 4, 0, HEAP_TAG_MULTI_LINK_CODE, 0);
-    gMultiLink->code2 = gMultiLink->code + size1 / 4;
-    CpuCopy32(multi_link_take_packets, gMultiLink->code, size1);
-    CpuCopy32(multi_link_serial_irq, gMultiLink->code2, size2);
+    gMultiLink->code =
+        NEW(heap_new_array((TAKE_PACKETS_SIZE + SERIAL_IRQ_SIZE) / 4 * 4, 0, HEAP_TAG_MULTI_LINK_CODE, 0));
+    gMultiLink->code2 = gMultiLink->code + TAKE_PACKETS_SIZE / 4;
+    CpuCopy32(multi_link_take_packets, gMultiLink->code, TAKE_PACKETS_SIZE);
+    CpuCopy32(multi_link_serial_irq, gMultiLink->code2, SERIAL_IRQ_SIZE);
     gMultiLink->sendPos = 0x17;
     gMultiLink->recvPos = 0x17;
     gMultiLink->packet = &gMultiLink->sendBufs[0];

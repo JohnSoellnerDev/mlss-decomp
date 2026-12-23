@@ -36,14 +36,10 @@ void tile_ring_init_packed(struct TileRing *ring, const void *packedMap, s16 map
     struct RingCursor cursor;
     s32 row;
     s32 col;
-    u16 **pMapBuf;
-    struct Surface **pColTable;
 
     ring->srcMap = (u16 *)packedMap;
-    pMapBuf = &ring->mapBuf;
-    *pMapBuf = heap_new_array(mapH * mapW * sizeof(u16), 1, gHeapTagTileRing, 0);
-    pColTable = &ring->surfaces;
-    *pColTable = heap_new_array(mapW * sizeof(struct Surface), 1, gHeapTagTileRing, 0);
+    ring->mapBuf = NEW(heap_new_array(mapH * mapW * sizeof(u16), 1, gHeapTagTileRing, 0));
+    ring->surfaces = NEW(heap_new_array(mapW * sizeof(struct Surface), 1, gHeapTagTileRing, 0));
     gRamDecompressRoutine(packedMap, ring->mapBuf);
     ring->srcMap = ring->mapBuf;
     ring->vramDest = vramDest;

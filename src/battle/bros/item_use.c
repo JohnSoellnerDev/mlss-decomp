@@ -177,7 +177,7 @@ void item_throw_food(struct Actor *self)
     struct Actor *target = self->target;
     struct Actor *food;
     s32 served;
-    s32 modeBits;
+    struct ActorMode *mode;
 
     if (self->sprite->flags.animDone)
     {
@@ -209,8 +209,8 @@ void item_throw_food(struct Actor *self)
             BRO_PLAY(self, 5, SPRITE_LUIGI_ITEM);
             BRO_ANSWER(target, 9, SPRITE_LUIGI_ITEM);
         }
-        modeBits = *(u8 *)&self->mode & MODE_SIDE;
-        if (modeBits == 2 || modeBits == 4)
+        mode = &self->mode;
+        if (MODE_IS_ACTIVE(*mode))
         {
             START_PATH(self, 8);
         }

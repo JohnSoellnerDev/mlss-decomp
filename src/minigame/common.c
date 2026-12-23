@@ -559,17 +559,16 @@ void mini_obj_jump_step(struct MiniObj *obj)
 static inline void banner_part_init(struct Banner *banner, s32 i)
 {
     struct MiniObj *obj;
-    struct MiniObj **parts = banner->parts;
-    struct MiniObj **part = &(*&parts)[i];
 
-    *part = obj = mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagBannerPart, 0), 0);
+    obj = banner->parts[i] =
+        NEW(mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagBannerPart, 0), 0));
     obj->sprite = sprite_new(4, SPRITE_CART_BANNERS, 1, -1, -1, -1, -1);
     sprite_set_anim(obj->sprite, 0, -1, NULL, 0);
     sprite_turn_on(obj->sprite);
     sprite_set_priorities(obj->sprite, 0);
     obj->sprite->depth = 0;
     obj->shadow = NULL;
-    sprite_turn_off((*part)->sprite);
+    sprite_turn_off(banner->parts[i]->sprite);
 }
 
 struct Banner *banner_init(struct Banner *banner)
@@ -628,17 +627,15 @@ struct MissMarks *miss_marks_init(struct MissMarks *marks)
     {
         for (col = 0; col < 3; col++)
         {
-            struct MiniObj **children = marks->marks[0];
-
-            STORE_NEW(children[row * 3 + col],
-                      obj = mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagMissMark, 0), 0));
+            obj = marks->marks[row][col] =
+                NEW(mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagMissMark, 0), 0));
             obj->sprite = sprite_new(4, SPRITE_BORDER_BRO, 0, -1, -1, -1, -1);
             sprite_set_anim(obj->sprite, row + 0x10, -1, NULL, 0);
             sprite_turn_on(obj->sprite);
             sprite_set_priorities(obj->sprite, 1);
             obj->sprite->depth = 0;
             obj->shadow = NULL;
-            play_script(children[row * 3 + col], gMissMarkPlaceScripts[0][row * 3 + col]);
+            play_script(marks->marks[row][col], gMissMarkPlaceScripts[row][col]);
         }
     }
 
@@ -674,18 +671,17 @@ struct NumberLabel *number_label_init(struct NumberLabel *number)
     sprite_load_tiles(4, SPRITE_NUMBER_LABEL, -1, 1);
     sprite_load_tile_map(4, SPRITE_NUMBER_LABEL, -1, 1);
     obj_palettes_load(4, SPRITE_CART_WATER, 0, 0, 0, &found, -1); /* the label has the same palettes */
-    children = number->parts;
     for (i = 0; i < 4; i++)
     {
-        STORE_NEW(children[i],
-                  child = mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagNumberLabelPart, 0), 0));
+        number->parts[i] =
+            NEW(child = mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagNumberLabelPart, 0), 0));
         child->sprite = sprite_new(4, SPRITE_NUMBER_LABEL, 0, -1, -1, -1, -1);
         sprite_set_anim(child->sprite, 0, -1, NULL, 0);
         sprite_turn_on(child->sprite);
         sprite_set_priorities(child->sprite, 1);
         child->sprite->depth = 0;
         child->shadow = NULL;
-        play_script(children[i], gNumberLabelPlaceScripts[i]);
+        play_script(number->parts[i], gNumberLabelPlaceScripts[i]);
     }
 
     sprite_set_anim(number->parts[NUMBER_LABEL_TEXT]->sprite, gNumberLabelTextRecords[gSys.lang], 0, NULL, 0);

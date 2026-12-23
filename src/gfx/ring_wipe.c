@@ -37,11 +37,11 @@ u32 ring_wipe_start(struct RingWipe *wipe, u8 mode)
 
     if (wipe->active)
         return 0;
-    STORE_NEW(wipe->tiles, heap_new_array(RING_WIPE_TILES_SIZE, 1, gHeapTagRingWipeTiles, 0));
+    wipe->tiles = NEW(heap_new_array(RING_WIPE_TILES_SIZE, 1, gHeapTagRingWipeTiles, 0));
     fill = gRingWipes[mode].fill;
     cpu_fast_set(&fill, wipe->tiles, CPU_SET_SRC_FIXED | RING_WIPE_TILES_SIZE / 4);
     dma_copy_or_queue(wipe->tiles, RING_WIPE_TILES_VRAM, RING_WIPE_TILES_SIZE, 0x20, 2);
-    STORE_NEW(wipe->map, heap_new_array(RING_WIPE_MAP_SIZE, 1, gHeapTagRingWipeMap, 0));
+    wipe->map = NEW(heap_new_array(RING_WIPE_MAP_SIZE, 1, gHeapTagRingWipeMap, 0));
     fill = 0;
     cpu_fast_set(&fill, wipe->map, CPU_SET_SRC_FIXED | RING_WIPE_MAP_SIZE / 4);
     rings = gRingWipes[mode].rings;

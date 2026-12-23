@@ -190,17 +190,16 @@ struct StacheScores *stache_scores_init(struct StacheScores *scores, struct Mini
 
     for (i = 0; i < 3; i++)
     {
-        STORE_NEW(scores->digits[SCORE_NOW][i],
-                  mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagStacheScoreDigit, 0),
-                                STACHE_OBJ_SCORE_DIGIT));
+        scores->digits[SCORE_NOW][i] = NEW(mini_obj_init(
+            heap_new(sizeof(struct MiniObj), 0, gHeapTagStacheScoreDigit, 0), STACHE_OBJ_SCORE_DIGIT));
         mini_obj_list_append(list, scores->digits[SCORE_NOW][i]);
         mini_obj_create_sprite(scores->digits[SCORE_NOW][i], 4, SPRITE_STACHE_GAME, 0,
                                STACHE_ANIM_SCORE_DIGIT, 3);
-        row = scores->digits[SCORE_BEST];
-        STORE_NEW(row[i], mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagStacheScoreDigit, 0),
-                                        STACHE_OBJ_SCORE_DIGIT));
-        mini_obj_list_append(list, row[i]);
-        mini_obj_create_sprite(row[i], 4, SPRITE_STACHE_GAME, 0, STACHE_ANIM_SCORE_DIGIT, 3);
+        scores->digits[SCORE_BEST][i] = NEW(mini_obj_init(
+            heap_new(sizeof(struct MiniObj), 0, gHeapTagStacheScoreDigit, 0), STACHE_OBJ_SCORE_DIGIT));
+        mini_obj_list_append(list, scores->digits[SCORE_BEST][i]);
+        mini_obj_create_sprite(scores->digits[SCORE_BEST][i], 4, SPRITE_STACHE_GAME, 0,
+                               STACHE_ANIM_SCORE_DIGIT, 3);
         scores->digits[SCORE_NOW][i]->pos.x = 0x4000 + i * DIGIT_WIDTH;
         scores->digits[SCORE_NOW][i]->pos.y = SCORES_Y;
         scores->digits[SCORE_BEST][i]->pos.x = 0x9000 + i * DIGIT_WIDTH;
@@ -665,11 +664,11 @@ struct StacheBar *stache_bar_init(struct StacheBar *bar, struct MiniObjList *lis
 {
     mini_obj_init(&bar->base, STACHE_OBJ_BAR);
     bar->base.vtable = gClassStacheBar;
-    bar->left = bar_end_init(heap_new(sizeof(struct StacheBarEnd), 0, gHeapTagStacheLeftEnd, 0),
-                             STACHE_ANIM_LEFT_END, 0x5000);
+    bar->left = NEW(bar_end_init(heap_new(sizeof(struct StacheBarEnd), 0, gHeapTagStacheLeftEnd, 0),
+                                 STACHE_ANIM_LEFT_END, 0x5000));
     mini_obj_list_append(list, &bar->left->base);
-    bar->right = bar_end_init(heap_new(sizeof(struct StacheBarEnd), 0, gHeapTagStacheRightEnd, 0),
-                              STACHE_ANIM_RIGHT_END, 0xA000);
+    bar->right = NEW(bar_end_init(heap_new(sizeof(struct StacheBarEnd), 0, gHeapTagStacheRightEnd, 0),
+                                  STACHE_ANIM_RIGHT_END, 0xA000));
     mini_obj_list_append(list, &bar->right->base);
     mini_obj_create_sprite(&bar->base, 4, SPRITE_STACHE_GAME, 0, STACHE_ANIM_BAR, 2);
     bar->y1 = 0;
@@ -744,7 +743,8 @@ struct StacheMouth *stache_mouth_init(struct StacheMouth *mouth, struct MiniObjL
         mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagStacheLowerLip, 0), STACHE_OBJ_LOWER_LIP);
     mini_obj_list_append(list, mouth->lower);
     mini_obj_create_sprite(mouth->lower, 4, SPRITE_STACHE_GAME, 0, STACHE_ANIM_LOWER_LIP, 2);
-    mouth->eyes = mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagStacheEyes, 0), STACHE_OBJ_EYES);
+    mouth->eyes =
+        NEW(mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagStacheEyes, 0), STACHE_OBJ_EYES));
     mini_obj_list_append(list, mouth->eyes);
     if (x > 0x7800)
     {
@@ -1045,8 +1045,8 @@ static inline struct StacheClock *clock_init(struct StacheClock *clock, struct M
 
     for (i = 0; i < 2; i++)
     {
-        clock->digits[i] = mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagStacheDigit, 0),
-                                         STACHE_OBJ_CLOCK_DIGIT);
+        clock->digits[i] = NEW(mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagStacheDigit, 0),
+                                             STACHE_OBJ_CLOCK_DIGIT));
         mini_obj_list_append(list, clock->digits[i]);
         mini_obj_create_sprite(clock->digits[i], 4, SPRITE_STACHE_GAME, 0, STACHE_ANIM_CLOCK_DIGIT, 3);
         digit = clock->digits[i];
@@ -1086,11 +1086,11 @@ struct StacheGame *stache_game_init(struct StacheGame *game, u8 prio, const u8 *
     best = read_var(VAR_STACHE_RECORD);
     if (best < STACHE_FIRST_RECORD)
         best = STACHE_FIRST_RECORD;
-    game->objs = mini_obj_list_init(heap_new(sizeof(struct MiniObjList), 0, gHeapTagStacheObjs, 0));
+    game->objs = NEW(mini_obj_list_init(heap_new(sizeof(struct MiniObjList), 0, gHeapTagStacheObjs, 0)));
     game->window =
         dialog_init(heap_new(sizeof(struct DialogWindow), 0, gHeapTagStacheWindow, 0), 1, 2, 0x17, 0xD);
     dialog_set_sound(game->window, SE_STACHE_HOST_TALK);
-    game->pausePanel = scroller_init(heap_new(sizeof(struct Scroller), 0, gHeapTagStacheScroller, 0), 8);
+    game->pausePanel = NEW(scroller_init(heap_new(sizeof(struct Scroller), 0, gHeapTagStacheScroller, 0), 8));
     scroller_set_pos(game->pausePanel, 0, -SCREEN_HEIGHT_FIXED);
     scroller_step(game->pausePanel);
     REG_BUF_BG2CNT = BGCNT_PRIORITY(2) | BGCNT_SCREENBASE(13);
@@ -1134,9 +1134,10 @@ struct StacheGame *stache_game_init(struct StacheGame *game, u8 prio, const u8 *
                                heap_new(sizeof(struct StacheMouth), 0, gHeapTagStacheRightMouth, 0),
                                game->objs, 0xF000, 0x8000, -0x80))
                               ->base);
-    game->scores = stache_scores_init(heap_new(sizeof(struct StacheScores), 0, gHeapTagStacheScroller, 0),
-                                      game->objs, best);
-    game->clock = clock_init(heap_new(sizeof(struct StacheClock), 0, gHeapTagStacheClock, 0), game->objs);
+    game->scores = NEW(stache_scores_init(heap_new(sizeof(struct StacheScores), 0, gHeapTagStacheScroller, 0),
+                                          game->objs, best));
+    game->clock =
+        NEW(clock_init(heap_new(sizeof(struct StacheClock), 0, gHeapTagStacheClock, 0), game->objs));
     mini_obj_list_append(
         game->objs, game->host = mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagStacheHost, 0),
                                                STACHE_OBJ_HOST));

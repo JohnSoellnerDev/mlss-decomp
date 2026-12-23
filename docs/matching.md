@@ -9,8 +9,9 @@ As a rule the most natural form is the right one. Where strange C was needed at 
 function or a macro has nearly always replaced it.
 
 The original was probably C++, written like C: objects begin with the table of their class, a few classes have a
-virtual base (`FieldScript`), fields are read through small inline getters, and unsigned bit fields are compared
-the way only the C++ front end does it (see below). For the code it hardly matters, so this is C.
+virtual base (`FieldScript`), fields are read through small inline getters, unsigned bit fields are compared
+the way only the C++ front end does it, and objects are made with `new` (see below for both). For the code it
+hardly matters, so this is C.
 
 ## Types and fields
 
@@ -23,6 +24,11 @@ the way only the C++ front end does it (see below). For the code it hardly matte
   `((u16 *)p)[i]` and `*(u16 *)(p + (i << 1))`: the operands of the addition swap.
 - Every struct is aligned to 4 bytes on ARM. A struct smaller than a word, or one that sits at an odd offset,
   needs `__attribute__((packed))`; a struct of bit fields read through a pointer loads a word without it.
+- What is read from a `union` may have been changed by any store, so it is read again after every one. A field that the
+  original keeps reading although nothing touches it is part of a union (`union ScrollPos` in the mine cart games).
+- A global that is addressed by its number (`OBJ_LISTS`, `((struct ObjListHead *)0x0203FFB8)`) may be changed by a store
+  through any pointer, one that is addressed by its symbol may not when the pointer is the first parameter. The number
+  needs a line in `config/pool_numbers.txt`.
 - agbcc is a C89 compiler with few extensions: no anonymous unions or structs, declarations at the start of
   a block.
 
@@ -123,6 +129,10 @@ the way only the C++ front end does it (see below). For the code it hardly matte
   not, the call sits in an inline function.
 - The same field read twice in a row through an inline getter keeps its offset out of the registers;
   read directly, the offset gets one of its own.
+- `object->child = make(...)` with a plain call works out the address of `child` after the call. With `new` of C++ the
+  address comes first and is kept over the call. That is what the macro `NEW` (`include/system/heap.h`) is for: a
+  statement expression, `({ make(...); })`, is not a plain call for the compiler either. When a new object is stored
+  after the call nevertheless, it was the argument of an inline setter (`set_step(game, ...)`, `set_entry`).
 - A `static inline` and a macro with the same text do not give the same code: parameters of an inline are
   variables of their own, and their address and lifetime matter. If one form differs only in registers, try the
   other, for macros also with and without `do { } while (0)`.

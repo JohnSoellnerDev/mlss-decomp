@@ -152,8 +152,8 @@ struct DebugMenu *debug_menu_init(struct DebugMenu *menu, u8 kind, const u8 *tag
     task_insert(view, 8, gHeapTagDebugMenuView);
     view->vtable = gDebugMenuViewClass;
     menu->view = view;
-    menu->fader = palette_fader_init(heap_new(sizeof(struct PaletteFader), 0, gHeapTagDebugMenuFader, 0), 8,
-                                     gHeapTagDebugMenuFader, 1);
+    menu->fader = NEW(palette_fader_init(heap_new(sizeof(struct PaletteFader), 0, gHeapTagDebugMenuFader, 0),
+                                         8, gHeapTagDebugMenuFader, 1));
     menu->view->parent = &menu->task;
     REG_BUF_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_OBJ_ON;
     return menu;

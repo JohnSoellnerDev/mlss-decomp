@@ -29,10 +29,10 @@ struct MenuMap *menu_map_init(struct MenuMap *map, u8 kind, const u8 *tag, u16 s
     task_insert(&map->task, kind, tag);
     map->task.vtable = gMenuMapClass;
     map->menu = menu;
-    STORE_NEW(map->bgBuf, heap_new_array(MAP_BG_SIZE, 1, gHeapTagMenuMapBg, 0));
-    STORE_NEW(map->tilemap, heap_new_array(MAP_TILEMAP_SIZE, 1, gHeapTagMenuMapTilemap, 0));
-    STORE_NEW(map->metatiles, heap_new_array(MAP_METATILES_SIZE, 1, gHeapTagMenuMapMetatiles, 0));
-    STORE_NEW(map->tileBuf, heap_new_array(MAP_TILE_PART_SIZE, 1, gHeapTagMenuMapTiles, 0));
+    map->bgBuf = NEW(heap_new_array(MAP_BG_SIZE, 1, gHeapTagMenuMapBg, 0));
+    map->tilemap = NEW(heap_new_array(MAP_TILEMAP_SIZE, 1, gHeapTagMenuMapTilemap, 0));
+    map->metatiles = NEW(heap_new_array(MAP_METATILES_SIZE, 1, gHeapTagMenuMapMetatiles, 0));
+    map->tileBuf = NEW(heap_new_array(MAP_TILE_PART_SIZE, 1, gHeapTagMenuMapTiles, 0));
     CLEAR_BUFFER(map->bgBuf, MAP_BG_SIZE, zero);
     CLEAR_BUFFER(map->tilemap, MAP_TILEMAP_SIZE, zero);
     CLEAR_BUFFER(map->metatiles, MAP_METATILES_SIZE, zero);

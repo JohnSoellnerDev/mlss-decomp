@@ -209,7 +209,7 @@ struct OptionsMenu *options_menu_create(struct OptionsMenu *menu, u8 prio, const
     child->parent = &menu->task;
     menu->item = OPTION_ITEM_LANGUAGE;
     menu->timer = 16;
-    menu->windowMap = heap_new_array(0x800, 1, gHeapTagPopupMap, 0);
+    menu->windowMap = NEW(heap_new_array(0x800, 1, gHeapTagPopupMap, 0));
     menu->lang = gSys.lang;
     menu->options = gSys.easySleep | (gSys.rumble << 1) | (gSaveFile->opts.autoSleep << 2);
     menu->inputDelay = 0;
@@ -274,14 +274,14 @@ struct OptionsMenu *options_menu_create(struct OptionsMenu *menu, u8 prio, const
     }
     gSys.objPalDirty = 0xFFFF;
     gSys.bgPalDirty = 0xFFFF;
-    menu->printerCode = heap_new_array(GLYPH_ROUTINES_SIZE, 0, gHeapTagPrinterCode, 1);
+    menu->printerCode = NEW(heap_new_array(GLYPH_ROUTINES_SIZE, 0, gHeapTagPrinterCode, 1));
     text_printer_init(menu->printerCode, gFonts);
-    menu->printer = heap_new(sizeof(struct TextPrinter), 0, gHeapTagPrinter, 1);
-    menu->textBuf = heap_new_array(6 * OPTION_PAGE_TILES + 0x1F, 1, gHeapTagTextTiles, 1);
+    menu->printer = NEW(heap_new(sizeof(struct TextPrinter), 0, gHeapTagPrinter, 1));
+    menu->textBuf = NEW(heap_new_array(6 * OPTION_PAGE_TILES + 0x1F, 1, gHeapTagTextTiles, 1));
     aligned = ALIGN_UP(menu->textBuf, 32);
     menu->itemTiles = (void *)aligned;
     menu->pageTiles = (void *)(aligned + 3 * OPTION_PAGE_TILES);
-    menu->pageMaps = heap_new_array(3 * OPTION_PAGE_MAP * 2, 1, gHeapTagTextMap, 1);
+    menu->pageMaps = NEW(heap_new_array(3 * OPTION_PAGE_MAP * 2, 1, gHeapTagTextMap, 1));
     {
         u16 *row;
         s32 line;

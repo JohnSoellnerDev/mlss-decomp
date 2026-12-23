@@ -131,7 +131,7 @@ void party_load(void)
 {
     struct SaveFile *save = gSaveFile;
 
-    gParty = heap_new(sizeof(struct Party), 1, gHeapTagParty, 0);
+    gParty = NEW(heap_new(sizeof(struct Party), 1, gHeapTagParty, 0));
     CpuCopy16(&save->slots[CUR_SAVE_SLOT].data.party, gParty, sizeof(struct Party));
     gPartySpriteRecs = gParty->sprites;
 }
@@ -179,7 +179,7 @@ u8 save_init(void)
         return 0;
     if (gSaveFile != NULL)
         return 0;
-    gSaveFile = heap_new_array(sizeof(struct SaveFile), 1, gHeapTagSaveFile, 1);
+    gSaveFile = NEW(heap_new_array(sizeof(struct SaveFile), 1, gHeapTagSaveFile, 1));
     savedIe = REG_IE;
     REG_IME = 0;
     REG_IE = 0;

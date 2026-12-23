@@ -201,7 +201,7 @@ struct ShopMenu *shop_menu_init(struct ShopMenu *menu, u32 prio, const u8 *tag, 
     menu->drawTask = subTask;
     menuBlock = heap_new(sizeof(struct PaletteFader), 0, gHeapTagShopFader, 1);
     menu->fader = palette_fader_init(menuBlock, 8, gHeapTagShopFader, 8);
-    menu->spline = spline_path_clear(heap_new(0x10, 0, gHeapTagShopHandPath, 1));
+    menu->spline = NEW(spline_path_clear(heap_new(0x10, 0, gHeapTagShopHandPath, 1)));
     menu->drawTask->parent = &menu->task;
     menu->fader->task.parent = &menu->task;
     return menu;
@@ -322,9 +322,9 @@ void shop_menu_step(struct ShopMenu *menu)
         menu->rate = 0;
         if (menu->buying == 0)
         {
-            menu->entries = heap_new_array(0x100, 1, gHeapTagSellEntries, 1);
-            menu->basePrices = heap_new_array(0x200, 1, gHeapTagSellBasePrices, 1);
-            menu->prices = heap_new_array(0x200, 1, gHeapTagSellPrices, 1);
+            menu->entries = NEW(heap_new_array(0x100, 1, gHeapTagSellEntries, 1));
+            menu->basePrices = NEW(heap_new_array(0x200, 1, gHeapTagSellBasePrices, 1));
+            menu->prices = NEW(heap_new_array(0x200, 1, gHeapTagSellPrices, 1));
             shop_sell_list_fill(menu);
             shop_sell_rate_update(menu);
         }
@@ -371,10 +371,10 @@ void shop_menu_step(struct ShopMenu *menu)
                 s32 nB = 0;
                 s32 mark = 0;
 
-                menu->badges = heap_new_array(menu->count, 1, gHeapTagShopBadges, 1);
-                menu->pants = heap_new_array(menu->count, 1, gHeapTagShopPants, 1);
-                menu->badgePrices = heap_new_array(menu->count * 2, 1, gHeapTagShopBadgePrices, 1);
-                menu->pantsPrices = heap_new_array(menu->count * 2, 1, gHeapTagShopPantsPrices, 1);
+                menu->badges = NEW(heap_new_array(menu->count, 1, gHeapTagShopBadges, 1));
+                menu->pants = NEW(heap_new_array(menu->count, 1, gHeapTagShopPants, 1));
+                menu->badgePrices = NEW(heap_new_array(menu->count * 2, 1, gHeapTagShopBadgePrices, 1));
+                menu->pantsPrices = NEW(heap_new_array(menu->count * 2, 1, gHeapTagShopPantsPrices, 1));
                 for (j = 0; tables.list[menu->shop][j] != stop; j++)
                 {
                     if (tables.list[menu->shop][j] > -1)
@@ -414,8 +414,8 @@ void shop_menu_step(struct ShopMenu *menu)
                 s32 n = 0;
                 s32 mark = 0;
 
-                menu->entries = heap_new_array(menu->count, 1, gHeapTagShopItems, 1);
-                menu->prices = heap_new_array(menu->count * 2, 1, gHeapTagShopItemPrices, 1);
+                menu->entries = NEW(heap_new_array(menu->count, 1, gHeapTagShopItems, 1));
+                menu->prices = NEW(heap_new_array(menu->count * 2, 1, gHeapTagShopItemPrices, 1));
                 for (j = 0; tables.list[menu->shop][j] != stop; j++)
                 {
                     if (tables.list[menu->shop][j] > -1)
@@ -439,7 +439,7 @@ void shop_menu_step(struct ShopMenu *menu)
             }
         }
         menu->broPick = 0;
-        menu->textMap = heap_new_array(0x800, 1, gHeapTagShopTextMap, 1);
+        menu->textMap = NEW(heap_new_array(0x800, 1, gHeapTagShopTextMap, 1));
         dma_copy_or_queue(menu->textMap, BG_MAP(26), 0x800, 0x20, 1);
         menu->task.state = SHOP_LOAD_SPRITES;
         break;
@@ -469,8 +469,8 @@ void shop_menu_step(struct ShopMenu *menu)
         menu->task.state = SHOP_INIT_TEXTS;
         break;
     case SHOP_INIT_TEXTS:
-        menu->script = menu_script_init(heap_new(sizeof(struct MenuScript), 0, gHeapTagShopScript, 0), 7,
-                                        gHeapTagShopScript);
+        menu->script = NEW(menu_script_init(heap_new(sizeof(struct MenuScript), 0, gHeapTagShopScript, 0), 7,
+                                            gHeapTagShopScript));
         menu->script->task.parent = &menu->task;
         MEM_FILL(0, BG_TILES(2, 0), 0x4000);
         menu->textHeap =

@@ -32,9 +32,9 @@ struct MapPicture *map_picture_init(struct MapPicture *picture, u8 prio, const u
     picture->startX = 0;
     picture->startY = 0;
     picture->palette = palette;
-    picture->bgBuf = heap_new_array(MAP_BG_SIZE, 1, gHeapTagMapPictureBg, 0);
-    picture->tileBuf = heap_new_array(3 * MAP_TILE_PART_SIZE, 1, gHeapTagMapPictureTiles, 0);
-    picture->paletteBuf = heap_new_array(0x200, 1, gHeapTagMapPicturePalette, 0);
+    picture->bgBuf = NEW(heap_new_array(MAP_BG_SIZE, 1, gHeapTagMapPictureBg, 0));
+    picture->tileBuf = NEW(heap_new_array(3 * MAP_TILE_PART_SIZE, 1, gHeapTagMapPictureTiles, 0));
+    picture->paletteBuf = NEW(heap_new_array(0x200, 1, gHeapTagMapPicturePalette, 0));
     CLEAR_BUFFER(picture->bgBuf, MAP_BG_SIZE, zero);
     CLEAR_BUFFER(picture->tileBuf, 3 * MAP_TILE_PART_SIZE, zero);
     CLEAR_BUFFER(picture->paletteBuf, 0x200, zero);
@@ -223,8 +223,8 @@ void map_picture_draw(struct MapPicture *picture)
 {
     u32 zero;
 
-    STORE_NEW(picture->tilemap, heap_new_array(MAP_TILEMAP_SIZE, 1, gHeapTagMapPictureTilemap, 0));
-    STORE_NEW(picture->metatiles, heap_new_array(MAP_METATILES_SIZE, 1, gHeapTagMapPictureMetatiles, 0));
+    picture->tilemap = NEW(heap_new_array(MAP_TILEMAP_SIZE, 1, gHeapTagMapPictureTilemap, 0));
+    picture->metatiles = NEW(heap_new_array(MAP_METATILES_SIZE, 1, gHeapTagMapPictureMetatiles, 0));
     CLEAR_BUFFER(picture->tilemap, MAP_TILEMAP_SIZE, zero);
     CLEAR_BUFFER(picture->metatiles, MAP_METATILES_SIZE, zero);
     map_picture_load_layouts(picture);

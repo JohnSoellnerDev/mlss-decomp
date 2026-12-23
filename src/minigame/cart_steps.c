@@ -125,6 +125,12 @@ struct CartTutorialStep
     struct CartObj *guide; /* explains; the texts appear at it */
 };
 
+/* cart_game_set_step, inlined */
+static inline void set_step(struct CartGame *game, struct CartStep *step)
+{
+    game->step = step;
+}
+
 static inline s32 counter_get(struct CartCounter *counter)
 {
     return (s16)counter->value;
@@ -218,8 +224,8 @@ s32 cart_setup_step_run(struct CartStep *step, struct CartGame *game)
     {
         set_blend(game->flags & CART_FLAG_BLEND);
         cart_light_turn_off(game->light);
-        game->step = cart_tutorial_step_init(
-            heap_new(sizeof(struct CartTutorialStep), 1, gHeapTagCartTutorialStep, 0));
+        set_step(game, cart_tutorial_step_init(
+                           heap_new(sizeof(struct CartTutorialStep), 1, gHeapTagCartTutorialStep, 0)));
     }
     else
     {
@@ -292,12 +298,12 @@ s32 cart_ready_step_run(struct CartReadyStep *step, struct CartGame *game)
         if (game->level == 0)
         {
             cart_light_turn_off(game->light);
-            game->step = cart_tutorial_step_init(
-                heap_new(sizeof(struct CartTutorialStep), 1, gHeapTagCartTutorialStep, 0));
+            set_step(game, cart_tutorial_step_init(
+                               heap_new(sizeof(struct CartTutorialStep), 1, gHeapTagCartTutorialStep, 0)));
         }
         else
         {
-            game->step = play_step_init(heap_new(sizeof(struct CartPlayStep), 1, gHeapTagCartPlayStep, 0));
+            set_step(game, play_step_init(heap_new(sizeof(struct CartPlayStep), 1, gHeapTagCartPlayStep, 0)));
         }
         break;
     }
@@ -344,15 +350,16 @@ s32 cart_play_step_run(struct CartPlayStep *step, struct CartGame *game)
             else
             {
                 OBJ_CALL(&step->base, destroy, 3);
-                game->step = cart_next_step_init(
-                    heap_new(sizeof(struct CartNextStep), 1, gHeapTagCartNextStep, 0), game);
+                set_step(game, cart_next_step_init(
+                                   heap_new(sizeof(struct CartNextStep), 1, gHeapTagCartNextStep, 0), game));
             }
         }
         else if (result == CART_CLEARED)
         {
             game_var_write(CART_VAR_WON, 1);
             OBJ_CALL(&step->base, destroy, 3);
-            game->step = clear_step_init(heap_new(sizeof(struct CartClearStep), 1, gHeapTagCartClearStep, 0));
+            set_step(game,
+                     clear_step_init(heap_new(sizeof(struct CartClearStep), 1, gHeapTagCartClearStep, 0)));
             return 1;
         }
         else if (result == CART_LOST)
@@ -369,8 +376,8 @@ s32 cart_play_step_run(struct CartPlayStep *step, struct CartGame *game)
                 game_var_write(CART_VAR_WON, 0);
             }
             OBJ_CALL(&step->base, destroy, 3);
-            game->step = cart_game_over_step_init(
-                heap_new(sizeof(struct CartGameOverStep), 1, gHeapTagCartGameOverStep, 0));
+            set_step(game, cart_game_over_step_init(
+                               heap_new(sizeof(struct CartGameOverStep), 1, gHeapTagCartGameOverStep, 0)));
             return 1;
         }
         break;
@@ -384,8 +391,8 @@ s32 cart_play_step_run(struct CartPlayStep *step, struct CartGame *game)
 
     case PLAY_QUIT_OPEN:
         REG_BUF_DISPCNT |= DISPCNT_BG0_ON;
-        STORE_NEW(game->window,
-                  dialog_init(heap_new(sizeof(struct DialogWindow), 0, gHeapTagWindowObj, 0), 0, 2, 28, 13));
+        game->window =
+            NEW(dialog_init(heap_new(sizeof(struct DialogWindow), 0, gHeapTagWindowObj, 0), 0, 2, 28, 13));
         window_set_sound(game->window, SOUND_CART_WINDOW);
         dialog_open(game->window, LANG_TEXT(TEXT_CART_QUIT), 53, 61);
         step->base.state++;
@@ -478,7 +485,6 @@ static inline void window_slide_out(struct DialogWindow *window)
 s32 cart_tutorial_step_run(struct CartTutorialStep *step, struct CartGame *game)
 {
     struct CartCounter *counter;
-    struct CartStep **next;
 
     switch (step->base.state)
     {
@@ -992,12 +998,11 @@ s32 cart_tutorial_step_run(struct CartTutorialStep *step, struct CartGame *game)
             dialog_destroy(game->window, 3);
         game->window = NULL;
         counter = game->counter;
-        next = &game->step;
         if (counter != NULL)
             counter_delete(game->counter);
         game->counter = NULL;
         OBJ_CALL(&step->base, destroy, 3);
-        *next = clear_step_init(heap_new(sizeof(struct CartClearStep), 1, gHeapTagCartClearStep, 0));
+        set_step(game, clear_step_init(heap_new(sizeof(struct CartClearStep), 1, gHeapTagCartClearStep, 0)));
         return 1;
     }
     cart_game_update_objects(game);
@@ -1101,7 +1106,7 @@ u32 cart_next_step_run(struct CartNextStep *step, struct CartGame *game)
             return 0;
         }
         OBJ_CALL(&step->base, destroy, 3);
-        game->step = setup_step_init(heap_new(sizeof(struct CartStep), 1, gHeapTagCartSetupStep, 0));
+        set_step(game, setup_step_init(heap_new(sizeof(struct CartStep), 1, gHeapTagCartSetupStep, 0)));
         return 1;
     }
 

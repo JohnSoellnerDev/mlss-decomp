@@ -2668,19 +2668,14 @@ u32 command_block_put_back(void)
 /* The picked block leaves the ring and waits at the bro's side. */
 u32 command_block_take_out(void)
 {
-    s32 offset = gWorld->commandRing->index * sizeof(struct Actor *);
-    struct Actor **slot = gWorld->commandBlocks;
-    struct Actor *block, *none;
-    struct ActorPart *active;
-    s32 targetY;
+    s32 index = gWorld->commandRing->index;
+    struct Actor *block = gWorld->commandBlocks[index];
+    struct ActorPart *active = gWorld->active;
+    s32 targetY = active->body.baseY - 0x800;
+    struct Actor *none = NULL;
 
-    slot = (struct Actor **)((u8 *)slot + offset);
-    block = *slot;
-    active = gWorld->active;
-    targetY = active->body.baseY - 0x800;
-    none = NULL;
     gWorld->takenBlock[0] = block;
-    *slot = none;
+    gWorld->commandBlocks[index] = none;
     return (u32)command_block_fly(block, active->body.baseX - 0x2000, targetY, 0, 0x3800);
 }
 

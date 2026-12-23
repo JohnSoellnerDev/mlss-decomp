@@ -643,6 +643,7 @@ u32 particle_fountain_init(struct SpriteNode *node, s16 *src)
 /* The drop spirals up and out: vx is the radius, turn its growth, vz the angle. */
 void particle_spiral_step(struct SpriteNode *node, s16 *params)
 {
+    s16 angle;
     s32 radius;
 
     node->y -= node->vy;
@@ -654,10 +655,11 @@ void particle_spiral_step(struct SpriteNode *node, s16 *params)
     node->turn = (node->turn * params[5]) / 0x100;
 
     /* the tables hold 1.0 as 0x4000; >> 6 makes it 0x100 */
+    angle = node->vz;
     radius = node->vx;
-    node->x = (radius * (gCosineTable[*(u8 *)&node->vz] / 0x40)) / 0x100;
+    node->x = (radius * (gCosineTable[(u8)angle] / 0x40)) / 0x100;
 
-    node->z = (radius * (gSineTable[*(u8 *)&node->vz] / 0x40)) / 0x100;
+    node->z = (radius * (gSineTable[(u8)angle] / 0x40)) / 0x100;
     node->life--;
 }
 

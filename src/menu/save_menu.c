@@ -290,7 +290,7 @@ void save_menu_update(struct SaveMenu *obj)
         obj->unk65 = 0;
         obj->unk66 = 4;
         obj->timer = 0;
-        obj->map = heap_new_array(0x800, 1, gHeapTagSaveMenuMap, 1);
+        obj->map = NEW(heap_new_array(0x800, 1, gHeapTagSaveMenuMap, 1));
         obj->rowY[0] = 0x2E;
         obj->rowY[1] = 0x3B;
         for (i = 0; track_at(tracks, 0, i)[0] != 0 || track_at(tracks, 0, i)[-1] == 0xFF; i++)

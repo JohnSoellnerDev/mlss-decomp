@@ -318,12 +318,12 @@ struct BorderJump *border_jump_init(struct BorderJump *game, u8 prio, const u8 *
         vram_load_packed(gBorderPalettesBright, BG_PALETTE(0));
     else
         vram_load_packed(gBorderPalettes, BG_PALETTE(0));
-    game->objs = mini_obj_list_init(heap_new(sizeof(struct MiniObjList), 0, gHeapTagBorderObjs, 0));
+    game->objs = NEW(mini_obj_list_init(heap_new(sizeof(struct MiniObjList), 0, gHeapTagBorderObjs, 0)));
     game->window =
         dialog_init(heap_new(sizeof(struct DialogWindow), 0, gHeapTagBorderWindow, 0), 1, 2, 0x17, 0xD);
     dialog_set_sound(game->window, SE_BORDER_TALK);
-    game->canvas = tile_canvas_init(heap_new(sizeof(struct TileCanvas), 0, gHeapTagBorderCanvas, 0), 2, 3,
-                                    0x1D, 0xE, 0, (u8)0);
+    game->canvas = NEW(tile_canvas_init(heap_new(sizeof(struct TileCanvas), 0, gHeapTagBorderCanvas, 0), 2, 3,
+                                        0x1D, 0xE, 0, (u8)0));
     tile_canvas_set_color(game->canvas, ROPE_COLOR_SHADOW, 4, 4, 4);
     tile_canvas_set_color(game->canvas, ROPE_COLOR_DARK, 16, 6, 0);
     tile_canvas_set_color(game->canvas, ROPE_COLOR_LIGHT, 31, 26, 0);
@@ -332,8 +332,8 @@ struct BorderJump *border_jump_init(struct BorderJump *game, u8 prio, const u8 *
                               gHeapTagBorderDrawTask);
     game->drawTask = drawTask;
     drawTask->task.parent = &game->task;
-    game->banner = banner_init(heap_new(sizeof(struct Banner), 0, gHeapTagBorderBanner, 0));
-    game->view = scroller_init(heap_new(sizeof(struct Scroller), 0, gHeapTagBorderScroller, 0), 8);
+    game->banner = NEW(banner_init(heap_new(sizeof(struct Banner), 0, gHeapTagBorderBanner, 0)));
+    game->view = NEW(scroller_init(heap_new(sizeof(struct Scroller), 0, gHeapTagBorderScroller, 0), 8));
     scroller_set_pos(game->view, BORDER_VIEW_X, BORDER_VIEW_MENU);
     scroller_step(game->view);
     REG_BUF_BG3CNT = BGCNT_PRIORITY(3) | BGCNT_SCREENBASE(14);
@@ -352,9 +352,9 @@ struct BorderJump *border_jump_init(struct BorderJump *game, u8 prio, const u8 *
     obj_palettes_load(4, SPRITE_BORDER_JUMP, 0, 0, 0, &slots, -1);
     LOAD_SPRITE(4, SPRITE_BORDER_BRO);
     obj_palettes_load(4, SPRITE_BORDER_BRO, 0, 0, 0, &slots, -1);
-    game->flagpole = border_flagpole_init(
-        heap_new(sizeof(struct BorderFlagpole), 0, gHeapTagBorderFlagpole, 0), game->objs);
-    game->missMarks = miss_marks_init(heap_new(sizeof(struct MissMarks), 0, gHeapTagBorderMissMarks, 0));
+    game->flagpole = NEW(border_flagpole_init(
+        heap_new(sizeof(struct BorderFlagpole), 0, gHeapTagBorderFlagpole, 0), game->objs));
+    game->missMarks = NEW(miss_marks_init(heap_new(sizeof(struct MissMarks), 0, gHeapTagBorderMissMarks, 0)));
     if (game->flags & BORDER_JUMP_NOT_PASSED)
     {
         ADD_OBJ(game,

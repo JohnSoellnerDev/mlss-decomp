@@ -305,12 +305,12 @@ struct Credits *credits_init(struct Credits *credits, u8 kind, const u8 *tag)
     music_stop(0);
     frame_update();
     MEM_FILL(0, credits->sparks, sizeof(credits->sparks));
-    gCreditsBands = heap_new(sizeof(struct CreditsBands), 0, gHeapTagCreditsBands, 1);
+    gCreditsBands = NEW(heap_new(sizeof(struct CreditsBands), 0, gHeapTagCreditsBands, 1));
     gCreditsBands->flags.on = 1;
-    STORE_NEW(credits->textDriver, heap_new_array(GLYPH_ROUTINES_SIZE, 0, gHeapTagCreditsTextRoutine, 1));
+    credits->textDriver = NEW(heap_new_array(GLYPH_ROUTINES_SIZE, 0, gHeapTagCreditsTextRoutine, 1));
     text_printer_init(credits->textDriver, gFonts);
-    STORE_NEW(credits->printer, heap_new(sizeof(struct TextPrinter), 0, gHeapTagCreditsPrinter, 1));
-    STORE_NEW(credits->textBuf, heap_new_array(4 * CREDITS_TEXT_ROW + 0x1F, 0, gHeapTagCreditsTextTiles, 1));
+    credits->printer = NEW(heap_new(sizeof(struct TextPrinter), 0, gHeapTagCreditsPrinter, 1));
+    credits->textBuf = NEW(heap_new_array(4 * CREDITS_TEXT_ROW + 0x1F, 0, gHeapTagCreditsTextTiles, 1));
     credits->textTiles = (u8 *)ALIGN_UP(credits->textBuf, 32);
 
     tilemap = heap_new_array(0x800, 1, gHeapTagCreditsTextMap, 1);
@@ -330,14 +330,14 @@ struct Credits *credits_init(struct Credits *credits, u8 kind, const u8 *tag)
     gUnpackTask = NULL;
 
     credits->tilesSize = read_packed_length(gCreditsEndTiles[gSysLang]);
-    STORE_NEW(credits->tiles, heap_new_array(credits->tilesSize, 1, gHeapTagCreditsEndTiles, 1));
+    credits->tiles = NEW(heap_new_array(credits->tilesSize, 1, gHeapTagCreditsEndTiles, 1));
     gRamDecompressRoutine(gCreditsEndTiles[gSysLang], credits->tiles);
 
-    STORE_NEW(credits->banks[0], heap_new_array(0xA000, 1, gHeapTagCreditsBanks, 1));
-    STORE_NEW(credits->banks[1], credits->banks[0] + 0x2000);
-    STORE_NEW(credits->banks[2], credits->banks[1] + 0x2000);
-    STORE_NEW(credits->banks[3], credits->banks[2] + 0x2000);
-    STORE_NEW(credits->langMap, credits->banks[3] + 0x2000);
+    credits->banks[0] = NEW(heap_new_array(0xA000, 1, gHeapTagCreditsBanks, 1));
+    credits->banks[1] = credits->banks[0] + 0x2000;
+    credits->banks[2] = credits->banks[1] + 0x2000;
+    credits->banks[3] = credits->banks[2] + 0x2000;
+    credits->langMap = (u16 *)(credits->banks[3] + 0x2000);
     MEM_COPY(gCreditsBank0Gfx, credits->banks[0], 0x400);
     MEM_COPY(gCreditsBank1Gfx, credits->banks[1], 0x1000);
     MEM_COPY(gCreditsBank2Gfx, credits->banks[2], 0xD80);
@@ -375,16 +375,15 @@ struct Credits *credits_init(struct Credits *credits, u8 kind, const u8 *tag)
     }
     gUnpackTask = unpack_queue_run;
 
-    STORE_NEW(credits->drawTask, new_draw_task(heap_new(sizeof(struct Task), 0, gHeapTagCreditsDrawTask, 0),
-                                               8, gHeapTagCreditsDrawTask));
+    credits->drawTask = NEW(new_draw_task(heap_new(sizeof(struct Task), 0, gHeapTagCreditsDrawTask, 0), 8,
+                                          gHeapTagCreditsDrawTask));
     credits->drawTask->parent = &credits->task;
-    STORE_NEW(credits->fader,
-              palette_fader_init(heap_new(sizeof(struct PaletteFader), 0, gHeapTagCreditsFader, 0), 8,
-                                 gHeapTagCreditsFader, 8));
+    credits->fader = NEW(palette_fader_init(heap_new(sizeof(struct PaletteFader), 0, gHeapTagCreditsFader, 0),
+                                            8, gHeapTagCreditsFader, 8));
     credits->fader->task.parent = &credits->task;
     task_pause(&credits->fader->task);
-    STORE_NEW(credits->map, menu_map_init(heap_new(sizeof(struct MenuMap), 0, gHeapTagCreditsMap, 0), 8,
-                                          gHeapTagCreditsMap, 0x207, 0, 0, credits->fader));
+    credits->map = NEW(menu_map_init(heap_new(sizeof(struct MenuMap), 0, gHeapTagCreditsMap, 0), 8,
+                                     gHeapTagCreditsMap, 0x207, 0, 0, credits->fader));
     copy = MEM_ROUTINE(void (*)(const void *, void *, u32), iwram_copy);
     textPalette = gTextPalettes;
     if (gSys.gbPlayer)

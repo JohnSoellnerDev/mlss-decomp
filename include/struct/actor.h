@@ -21,9 +21,6 @@ struct ActorMode
     u8 hurt : 1; /* was hit in this turn */
 } __attribute__((packed));
 
-/* side and hold as masks of the byte */
-#define MODE_SIDE 0x06
-
 /* ActorMode.side of a battler's body */
 enum ActorSide
 {

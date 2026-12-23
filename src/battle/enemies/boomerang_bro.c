@@ -96,7 +96,8 @@ void boomerang_loop_start(struct Actor *obj)
 {
     s32 i;
 
-    gActorSplinePath = spline_path_clear(heap_new(sizeof(struct SplinePath), 0, gHeapTagBoomerangPath, 0));
+    gActorSplinePath =
+        NEW(spline_path_clear(heap_new(sizeof(struct SplinePath), 0, gHeapTagBoomerangPath, 0)));
     gBoomerangPathPoints[0][0] = obj->baseX / 0x100;
     gBoomerangPathPoints[0][1] = obj->baseZ / 0x100;
     for (i = 1; i <= 4; i++)

@@ -312,8 +312,8 @@ void field_script_init_text(struct FieldScript *script, u16 screenOfs, u16 charO
     REG_BUF_BG0HOFS = zero = 0;
     REG_BUF_BG0VOFS = zero;
     REG_BUF_BG0CNT = (((screenOfs >> 11) & 0x1F) << 8) | (((charOfs >> 14) & 3) << 2);
-    gFieldText = text_layer_init(heap_new(sizeof(struct TextLayer), 0, gHeapTagFieldText, zero),
-                                 0x06000020 + charOfs, 0x4AE0, 6);
+    gFieldText = NEW(text_layer_init(heap_new(sizeof(struct TextLayer), 0, gHeapTagFieldText, zero),
+                                     0x06000020 + charOfs, 0x4AE0, 6));
     MEM_FILL(0x01800180, (void *)(0x06000000 + screenOfs), 0x800);
     MEM_FILL(0, (void *)(0x06000000 + charOfs), 0x20);
     mapBuf = heap_alloc_block(1, 0x800, gHeapTagFieldTextMap);
@@ -603,7 +603,7 @@ void field_script_init_sprites(struct FieldScript *script, u16 timerTile, u8 tim
 {
     gScreenTimer->tile = timerTile;
     gScreenTimer->palette = timerPalette;
-    gFieldEmotes = emotes_init(heap_new(sizeof(struct Emotes), 0, gHeapTagFieldEmotes, 0));
+    gFieldEmotes = NEW(emotes_init(heap_new(sizeof(struct Emotes), 0, gHeapTagFieldEmotes, 0)));
 }
 
 /* Ends what entry idx of the room is doing for its script and starts script `pc` in its thread. */

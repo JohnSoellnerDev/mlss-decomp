@@ -106,10 +106,10 @@ struct Room *room_init(struct Room *obj, u8 kind, const u8 *tag, u32 room, ByteA
     REG_BUF_DISPCNT = 0;
     obj->keys = &gSys.keys[1];
 
-    obj->gfx = heap_new(sizeof(struct RoomGfx), 1, gHeapTagRoomGfx, 1);
-    obj->backup = heap_new(sizeof(struct RoomBackup), 1, gHeapTagRoomBackup, 1);
-    STORE_NEW(obj->queue, heap_new_array(0x1000, 1, gHeapTagRoomQueue, 1));
-    obj->palettes = heap_new_array(0x400, 1, gHeapTagRoomPalettes, 1);
+    obj->gfx = NEW(heap_new(sizeof(struct RoomGfx), 1, gHeapTagRoomGfx, 1));
+    obj->backup = NEW(heap_new(sizeof(struct RoomBackup), 1, gHeapTagRoomBackup, 1));
+    obj->queue = NEW(heap_new_array(0x1000, 1, gHeapTagRoomQueue, 1));
+    obj->palettes = NEW(heap_new_array(0x400, 1, gHeapTagRoomPalettes, 1));
 
     obj->afterGameOver = 0;
     obj->callbacksPending = 0;
@@ -283,6 +283,20 @@ static inline s32 unit_distance(struct FieldObj *a, struct FieldObj *b)
         bro_->stoppedByBros = apart;                                 \
     }
 
+static inline struct Task *sprite_task_init(struct Task *task, u8 prio, const u8 *tag)
+{
+    task_insert(task, prio, tag);
+    task->vtable = gRoomSpriteTaskClass;
+    return task;
+}
+
+static inline struct Task *trigger_task_init(struct Task *task, u8 prio, const u8 *tag)
+{
+    task_insert(task, prio, tag);
+    task->vtable = gRoomTriggerTaskClass;
+    return task;
+}
+
 /* One frame of the room's task: another step of loading, or the room itself (room_update). */
 void room_step(struct Room *obj)
 {
@@ -451,9 +465,8 @@ void room_step(struct Room *obj)
         gSys.palMask = 0;
         if (obj->map != NULL)
             task_pause(&obj->map->task);
-        STORE_NEW(obj->fader,
-                  palette_fader_init(heap_new(sizeof(struct PaletteFader), 0, gHeapTagRoomFader, 0), 8,
-                                     gHeapTagRoomFader, 8));
+        obj->fader = NEW(palette_fader_init(heap_new(sizeof(struct PaletteFader), 0, gHeapTagRoomFader, 0), 8,
+                                            gHeapTagRoomFader, 8));
         task_pause(&obj->fader->task);
         obj->task.state = ROOM_LOAD_MAP;
         break;
@@ -479,8 +492,8 @@ void room_step(struct Room *obj)
         }
         else
         {
-            obj->map = field_map_init(heap_new(sizeof(struct FieldMap), 0, gHeapTagRoomMap, 0), 8,
-                                      gHeapTagRoomMap, obj->room, 0, 0, obj->fader);
+            obj->map = NEW(field_map_init(heap_new(sizeof(struct FieldMap), 0, gHeapTagRoomMap, 0), 8,
+                                          gHeapTagRoomMap, obj->room, 0, 0, obj->fader));
         }
         sprites_init(0x15C0, 0, 1, 0xBE);
         obj->callbacksPending = 1;
@@ -489,7 +502,7 @@ void room_step(struct Room *obj)
     case ROOM_WAIT_MAP:
         if (obj->map->phase != 0)
             break;
-        STORE_NEW(obj->ringWipe, ring_wipe_init(heap_new(sizeof(struct RingWipe), 0, gHeapTagRingWipe, 0)));
+        obj->ringWipe = NEW(ring_wipe_init(heap_new(sizeof(struct RingWipe), 0, gHeapTagRingWipe, 0)));
         field_map_get_layer_size(obj->map, 2, &obj->mapWidth, &obj->mapHeight);
         obj->task.state = ROOM_LOAD_SHARED_TILES;
         break;
@@ -593,22 +606,10 @@ void room_step(struct Room *obj)
             if (e->visible)
                 OBJ_CALL(e, showSprite);
         }
-        {
-            struct Task **slot = &obj->oamTask;
-            struct Task *task = heap_new(sizeof(struct Task), 0, gHeapTagRoomSpriteTask, 0);
-
-            task_insert(task, 8, gHeapTagRoomSpriteTask);
-            task->vtable = gRoomSpriteTaskClass;
-            *slot = task;
-        }
-        {
-            struct Task **slot = &obj->entryTask;
-            struct Task *task = heap_new(sizeof(struct Task), 0, gHeapTagRoomTriggerTask, 0);
-
-            task_insert(task, 5, gHeapTagRoomTriggerTask);
-            task->vtable = gRoomTriggerTaskClass;
-            *slot = task;
-        }
+        obj->oamTask = NEW(sprite_task_init(heap_new(sizeof(struct Task), 0, gHeapTagRoomSpriteTask, 0), 8,
+                                            gHeapTagRoomSpriteTask));
+        obj->entryTask = NEW(trigger_task_init(heap_new(sizeof(struct Task), 0, gHeapTagRoomTriggerTask, 0),
+                                               5, gHeapTagRoomTriggerTask));
         obj->front = obj->entries[obj->leader];
         obj->back = obj->entries[obj->leader ^ 1];
         obj->front->u.bro.partner = obj->back;

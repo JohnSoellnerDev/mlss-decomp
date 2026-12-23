@@ -169,7 +169,7 @@ struct ScreenTimer *screen_timer_create(struct ScreenTimer *timer, u8 prio, cons
 {
     task_insert(&timer->task, prio, tag);
     timer->task.vtable = gScreenTimerClass;
-    timer->glyphs = heap_new_array(read_packed_length(gScreenTimerGlyphs), 1, gHeapTagScreenTimer, 0);
+    timer->glyphs = NEW(heap_new_array(read_packed_length(gScreenTimerGlyphs), 1, gHeapTagScreenTimer, 0));
     gRamDecompressRoutine(gScreenTimerGlyphs, timer->glyphs);
     timer->tile = 0;
     timer->minutes = 0;
@@ -194,8 +194,8 @@ void screen_timer_open(u32 prio)
 {
     if (gScreenTimer == NULL)
     {
-        gScreenTimer = screen_timer_create(heap_new(sizeof(struct ScreenTimer), 0, gHeapTagScreenTimer, 0),
-                                           prio, gHeapTagScreenTimer);
+        gScreenTimer = NEW(screen_timer_create(
+            heap_new(sizeof(struct ScreenTimer), 0, gHeapTagScreenTimer, 0), prio, gHeapTagScreenTimer));
         task_pause(&gScreenTimer->task);
     }
 }

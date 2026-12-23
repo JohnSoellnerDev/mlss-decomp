@@ -445,11 +445,11 @@ struct ChuckolaPair *chuckola_pair_init(struct ChuckolaPair *pair, struct MiniOb
     pair->score = 0;
     pair->catchable = 0;
     pair->turnSpeed = CHUCKOROKS_TURN_SPEED;
-    pair->bros[0] = bro_init_at(heap_new(sizeof(struct ChuckolaBro), 0, gHeapTagChuckolaMario, 0),
-                                CHUCKOLA_OBJ_MARIO, -PAIR_HALF_LENGTH, 0);
+    pair->bros[0] = NEW(bro_init_at(heap_new(sizeof(struct ChuckolaBro), 0, gHeapTagChuckolaMario, 0),
+                                    CHUCKOLA_OBJ_MARIO, -PAIR_HALF_LENGTH, 0));
     mini_obj_list_append(objList, &pair->bros[0]->base);
-    pair->bros[1] = bro_init_at(heap_new(sizeof(struct ChuckolaBro), 0, gHeapTagChuckolaLuigi, 0),
-                                CHUCKOLA_OBJ_LUIGI, PAIR_HALF_LENGTH, 1);
+    pair->bros[1] = NEW(bro_init_at(heap_new(sizeof(struct ChuckolaBro), 0, gHeapTagChuckolaLuigi, 0),
+                                    CHUCKOLA_OBJ_LUIGI, PAIR_HALF_LENGTH, 1));
     mini_obj_list_append(objList, &pair->bros[1]->base);
     pair->line =
         mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagChuckolaLine, 0), CHUCKOLA_OBJ_LINE);
@@ -1093,10 +1093,10 @@ u8 chuckorok_step(struct Chuckorok *chuckorok, struct ChuckolaPair *pair, u32 tu
 
 struct TimeBar *time_bar_init(struct TimeBar *bar)
 {
-    bar->icon = mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagChuckolaRock, 0), 0);
+    bar->icon = NEW(mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagChuckolaRock, 0), 0));
     mini_obj_create_sprite(bar->icon, 4, SPRITE_CHUCKOLA_BOUNCE, 0, CHUCKOLA_ANIM_HOST_WALK, 2);
     bar->icon->pos.y = 160 << 8;
-    bar->label = mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagTimeBarGoal, 0), 0);
+    bar->label = NEW(mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagTimeBarGoal, 0), 0));
     mini_obj_create_sprite(bar->label, 4, SPRITE_CHUCKOLA_BOUNCE, 0, gCounterSpriteRecordByLang[gSys.lang],
                            2);
     bar->label->pos.x = TIME_BAR_END;
@@ -1454,7 +1454,7 @@ struct ChuckolaGame *chuckola_game_init(struct ChuckolaGame *game, u8 prio, cons
     obj_palettes_load(4, SPRITE_CHUCKOLA_BOUNCE, 0, 0, 0, &slots, -1);
     LOAD_SPRITE(3, SPRITE_CHUCKOLA_TRAIL);
     obj_palettes_load(3, SPRITE_CHUCKOLA_TRAIL_COLORS, 0, 0, 0, &slots, -1);
-    game->objs = mini_obj_list_init(heap_new(sizeof(struct MiniObjList), 0, gHeapTagChuckolaObjs, 0));
+    game->objs = NEW(mini_obj_list_init(heap_new(sizeof(struct MiniObjList), 0, gHeapTagChuckolaObjs, 0)));
     game->window =
         dialog_init(heap_new(sizeof(struct DialogWindow), 0, gHeapTagChuckolaWindow, 0), 1, 2, 0x17, 0xD);
     dialog_set_sound(game->window, SE_CHUCKOLA_TALK);
@@ -1462,10 +1462,11 @@ struct ChuckolaGame *chuckola_game_init(struct ChuckolaGame *game, u8 prio, cons
                               gHeapTagChuckolaDrawTask);
     game->drawTask = task;
     task->task.parent = &game->task;
-    game->banner = banner_init(heap_new(sizeof(struct Banner), 0, gHeapTagChuckolaBanner, 0));
-    game->field = heap_new(4, 0, gHeapTagChuckolaField, 0);
-    game->timeBar = time_bar_init(heap_new(sizeof(struct TimeBar), 0, gHeapTagChuckolaTimeBar, 0));
-    game->scoreLabel = number_label_init(heap_new(sizeof(struct NumberLabel), 0, gHeapTagChuckolaScore, 0));
+    game->banner = NEW(banner_init(heap_new(sizeof(struct Banner), 0, gHeapTagChuckolaBanner, 0)));
+    game->field = NEW(heap_new(4, 0, gHeapTagChuckolaField, 0));
+    game->timeBar = NEW(time_bar_init(heap_new(sizeof(struct TimeBar), 0, gHeapTagChuckolaTimeBar, 0)));
+    game->scoreLabel =
+        NEW(number_label_init(heap_new(sizeof(struct NumberLabel), 0, gHeapTagChuckolaScore, 0)));
     vram_load_packed(gChuckolaTiles, (void *)VRAM);
     vram_load_packed(gChuckolaFieldMap, (void *)(VRAM + 0x7000));
     vram_load_packed(gChuckolaFloorMap, (void *)(VRAM + 0x7800));
@@ -1476,9 +1477,9 @@ struct ChuckolaGame *chuckola_game_init(struct ChuckolaGame *game, u8 prio, cons
     REG_BUF_BG2CNT = BGCNT_PRIORITY(2) | BGCNT_SCREENBASE(14) | BGCNT_WRAP;
     REG_BUF_BG3CNT = BGCNT_PRIORITY(3) | BGCNT_SCREENBASE(15) | BGCNT_WRAP;
     REG_BUF_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG1_ON | DISPCNT_BG2_ON | DISPCNT_BG3_ON | DISPCNT_OBJ_ON;
-    game->pair = chuckola_pair_init(heap_new(sizeof(struct ChuckolaPair), 0, gHeapTagChuckolaPair, 0),
-                                    game->objs, FIELD_CENTER, 0, FIELD_CENTER);
-    game->view = scroller_init(heap_new(sizeof(struct Scroller), 0, gHeapTagChuckolaScore, 0), 4);
+    game->pair = NEW(chuckola_pair_init(heap_new(sizeof(struct ChuckolaPair), 0, gHeapTagChuckolaPair, 0),
+                                        game->objs, FIELD_CENTER, 0, FIELD_CENTER));
+    game->view = NEW(scroller_init(heap_new(sizeof(struct Scroller), 0, gHeapTagChuckolaScore, 0), 4));
     chuckola_game_draw(game);
     for (i = 0; i < 256; i++)
     {
@@ -1704,13 +1705,8 @@ void chuckola_game_tutorial(struct ChuckolaGame *game)
         }
         else
         {
-            struct MiniObjList *list = game->objs;
-            s32 offset = game->stepTime * sizeof(struct Chuckorok *);
-            struct Chuckorok **slot = game->chuckoroks;
-
-            slot = (struct Chuckorok **)((u8 *)slot + offset);
-            *slot = NEW_CHUCKOROK(game->stepTime);
-            mini_obj_list_append(list, &(*slot)->base);
+            mini_obj_list_append(
+                game->objs, &(game->chuckoroks[game->stepTime] = NEW(NEW_CHUCKOROK(game->stepTime)))->base);
             game->stepTime++;
         }
         break;

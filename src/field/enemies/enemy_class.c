@@ -29,10 +29,9 @@ struct FieldObj *enemy_init(struct FieldObj *enemy, u32 defId, u32 index)
     enemy->climbsInAir = 0;
     if (enemy_find_body_def(defId, &bodyDef, enemy) != 0)
     {
-        struct FieldObj **body = &enemy->u.enemy.body;
-
-        *body = enemy_body_init(heap_new(FIELD_OBJ_SIZE_WITH(FieldObjEnemy), 1, gHeapTagEnemyBody, 1), -1,
-                                index, bodyDef, enemy);
+        enemy->u.enemy.body =
+            NEW(enemy_body_init(heap_new(FIELD_OBJ_SIZE_WITH(FieldObjEnemy), 1, gHeapTagEnemyBody, 1), -1,
+                                index, bodyDef, enemy));
     }
     enemy->u.enemy.behaves = 1;
     enemy->u.enemy.afterBattle = 0;

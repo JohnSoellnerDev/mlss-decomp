@@ -188,15 +188,11 @@ static inline u16 palette_half(const u16 *c)
     return (b & 0xFC00) | (g & 0x3E0) | (r & 0x1F);
 }
 
-/* Creates the task that draws the game. */
-static inline void create_draw_task(struct Task **slot, struct Task *parent)
+static inline struct Task *draw_task_init(struct Task *task, u8 prio, const u8 *tag)
 {
-    struct Task *task = heap_new(sizeof(struct Task), 1, gHeapTagOldCartDrawTask, 0);
-
-    task_insert(task, 8, gHeapTagOldCartDrawTask);
+    task_insert(task, prio, tag);
     task->vtable = gOldCartDrawTaskClass;
-    *slot = task;
-    task->parent = parent;
+    return task;
 }
 
 /* Makes the game with its three tile layers, its light, its counter and its banners. */
@@ -227,7 +223,9 @@ struct OldCartGame *old_cart_game_init(struct OldCartGame *game, u8 kind, const 
     game->title = NULL;
     game->endBanner = NULL;
     game->flags = 0;
-    create_draw_task(&game->drawTask, &game->task);
+    game->drawTask = NEW(draw_task_init(heap_new(sizeof(struct Task), 1, gHeapTagOldCartDrawTask, 0), 8,
+                                        gHeapTagOldCartDrawTask));
+    game->drawTask->parent = &game->task;
     gOldCartGame = game;
 
     REG_BUF_BLDCNT = BLDCNT_DARKEN_ALL;
@@ -260,13 +258,12 @@ struct OldCartGame *old_cart_game_init(struct OldCartGame *game, u8 kind, const 
     gSys.bgPalDirty |= 0xFF;
     for (j = 0; j < 0x40; j++)
         game->waterPalette[j] = palette_half(&gCartPalette[j]);
-    STORE_NEW(game->light,
-              old_cart_light_init(heap_new(sizeof(struct OldCartLight), 0, gHeapTagOldCartLight, 0)));
+    game->light = NEW(old_cart_light_init(heap_new(sizeof(struct OldCartLight), 0, gHeapTagOldCartLight, 0)));
     gSys.oamSwap = 1;
-    STORE_NEW(game->counter,
-              old_cart_counter_init(heap_new(sizeof(struct OldCartCounter), 1, gHeapTagOldCartCounter, 0)));
+    game->counter =
+        NEW(old_cart_counter_init(heap_new(sizeof(struct OldCartCounter), 1, gHeapTagOldCartCounter, 0)));
     gOldCartLines = heap_alloc_block(1, sizeof(struct OldCartLines), gHeapTagOldCartLines);
-    STORE_NEW(game->step, old_setup_step_init(heap_new(sizeof(struct CartStep), 1, gHeapTagOldCartStep, 0)));
+    game->step = NEW(old_setup_step_init(heap_new(sizeof(struct CartStep), 1, gHeapTagOldCartStep, 0)));
     for (k = 0; k < SCREEN_HEIGHT; k++)
     {
         gOldCartLines->lines[k].scrollX = 0;
@@ -361,10 +358,9 @@ void old_cart_game_load_level(struct OldCartGame *game)
     tile_ring_init_packed(&game->tileBufs[CART_BACK], gOldCartLevels[game->level].mapBack, 96, 32, 0, 0,
                           (u32)BG_MAP(30), NULL);
 
-    STORE_NEW(game->title,
-              old_cart_title_init(heap_new(sizeof(struct OldCartTitle), 1, gHeapTagOldCartTitle, 0)));
-    STORE_NEW(game->endBanner, old_cart_end_banner_init(heap_new(sizeof(struct OldCartEndBanner), 1,
-                                                                 gHeapTagOldCartGoalBanner, 0)));
+    game->title = NEW(old_cart_title_init(heap_new(sizeof(struct OldCartTitle), 1, gHeapTagOldCartTitle, 0)));
+    game->endBanner = NEW(
+        old_cart_end_banner_init(heap_new(sizeof(struct OldCartEndBanner), 1, gHeapTagOldCartGoalBanner, 0)));
     game->window = NULL;
 
     if (game->level >= 4)
@@ -702,8 +698,6 @@ void old_cart_draw_task_update(struct Task *task)
 {
     struct OldCartGame *game = (struct OldCartGame *)task->parent;
     u16 *oamCur;
-    s32 bg0ScrollX;
-    s32 bg0ScrollY;
 
     sprites_step_anims();
     sprites_draw();
@@ -722,10 +716,8 @@ void old_cart_draw_task_update(struct Task *task)
     REG_BUF_BG1VOFS = (game->bg1OffsetY + game->scroll.pos.y) >> 8;
     REG_BUF_BG3HOFS = (game->bg3OffsetX + game->scroll.pos.x) >> 8;
     REG_BUF_BG3VOFS = (game->bg3OffsetY + game->scroll.pos.y) >> 8;
-    bg0ScrollX = (game->bg3OffsetX + game->scroll.pos.x) / 4 >> 8;
-    REG_BUF_BG0HOFS = bg0ScrollX;
-    bg0ScrollY = (game->bg3OffsetY + game->scroll.pos.y) / 4 >> 8;
-    REG_BUF_BG0VOFS = bg0ScrollY;
+    REG_BUF_BG0HOFS = (game->bg3OffsetX + game->scroll.pos.x) / 4 >> 8;
+    REG_BUF_BG0VOFS = (game->bg3OffsetY + game->scroll.pos.y) / 4 >> 8;
     REG_BUF_BLDCNT = BLDCNT_TGT1_BG2 | BLDCNT_EFFECT_BLEND | BLDCNT_TGT2_BG0 | BLDCNT_TGT2_BG1 |
                      BLDCNT_TGT2_BG2 | BLDCNT_TGT2_BG3 | BLDCNT_TGT2_OBJ;
 }

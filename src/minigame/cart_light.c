@@ -33,7 +33,7 @@ struct CartLight *cart_light_init(struct CartLight *light)
     light->scale = CART_LIGHT_FULL_SCALE;
     light->unused2 = 0;
     light->targetScale = CART_LIGHT_FULL_SCALE;
-    light->rows = heap_new_array(CART_LINES * sizeof(u16), 1, gHeapTagCartLightRows, 0);
+    light->rows = NEW(heap_new_array(CART_LINES * sizeof(u16), 1, gHeapTagCartLightRows, 0));
     for (row = 0; row < SCREEN_HEIGHT; row++)
         light->rows[row] = SCREEN_WIDTH - 1;
     return light;

@@ -144,6 +144,13 @@ extern const u8 gHeapTagCartStep[];
         }                                                             \
     }
 
+static inline struct Task *draw_task_init(struct Task *task, u8 prio, const u8 *tag)
+{
+    task_insert(task, prio, tag);
+    task->vtable = gCartDrawTaskClass;
+    return task;
+}
+
 /* Constructor of the mine cart game: loads its graphics, makes the light and starts with the step that sets
  * the level up. */
 struct CartGame *cart_game_init(struct CartGame *game, u8 kind, const u8 *tag)
@@ -193,15 +200,9 @@ struct CartGame *cart_game_init(struct CartGame *game, u8 kind, const u8 *tag)
     game->cooldownFrames = 0;
     game->diamonds = 0;
 
-    {
-        struct Task **slot = &game->drawTask;
-        struct Task *task = heap_new(sizeof(struct Task), 1, gHeapTagCartDrawTask, 0);
-
-        task_insert(task, 8, gHeapTagCartDrawTask);
-        task->vtable = gCartDrawTaskClass;
-        *slot = task;
-        task->parent = &game->task;
-    }
+    game->drawTask = NEW(
+        draw_task_init(heap_new(sizeof(struct Task), 1, gHeapTagCartDrawTask, 0), 8, gHeapTagCartDrawTask));
+    game->drawTask->parent = &game->task;
     gCartGame = game;
     REG_BUF_BLDCNT = BLDCNT_TGT1_BG_ALL | BLDCNT_TGT1_OBJ | BLDCNT_EFFECT_DARKEN;
     REG_BLDCNT = REG_BUF_BLDCNT;
@@ -257,16 +258,11 @@ struct CartGame *cart_game_init(struct CartGame *game, u8 kind, const u8 *tag)
     }
 
     gCartLines = heap_alloc_block(0, sizeof(struct CartLines), gHeapTagCartLines);
-    STORE_NEW(game->light, cart_light_init(heap_new(sizeof(struct CartLight), 0, gHeapTagCartLight, 0)));
+    game->light = NEW(cart_light_init(heap_new(sizeof(struct CartLight), 0, gHeapTagCartLight, 0)));
     gSys.oamSwap = 1;
     game->counter = NULL;
     {
-        struct CartStep **slot = &game->step;
-        struct CartStep *step = heap_new(sizeof(struct CartStep), 1, gHeapTagCartStep, 0);
-
-        cart_step_init(step);
-        step->klass = &gCartSetupStepClass;
-        *slot = step;
+        game->step = NEW(setup_step_init(heap_new(sizeof(struct CartStep), 1, gHeapTagCartStep, 0)));
     }
     return game;
 }
@@ -350,11 +346,10 @@ void cart_game_load_level(struct CartGame *game)
                           gCartLevels[game->level].width * 32, 32, 0, 0, (u32)BG_MAP(29),
                           gCartLevels[game->level].surfacesB);
 
-    STORE_NEW(game->title, cart_title_init(heap_new(sizeof(struct CartTitle), 1, gHeapTagCartTitle, 0)));
-    STORE_NEW(game->clearBanner,
-              slide_banner_init(heap_new(sizeof(struct SlideBanner), 1, gHeapTagCartClearBanner, 0)));
-    STORE_NEW(game->counter,
-              cart_counter_init(heap_new(sizeof(struct CartCounter), 1, gHeapTagCartCounter, 0)));
+    game->title = NEW(cart_title_init(heap_new(sizeof(struct CartTitle), 1, gHeapTagCartTitle, 0)));
+    game->clearBanner =
+        NEW(slide_banner_init(heap_new(sizeof(struct SlideBanner), 1, gHeapTagCartClearBanner, 0)));
+    game->counter = NEW(cart_counter_init(heap_new(sizeof(struct CartCounter), 1, gHeapTagCartCounter, 0)));
     if (gCartMode.level >= CART_LEVEL_ENDLESS)
         cart_counter_set(game->counter, game->diamonds);
 
