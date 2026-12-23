@@ -20,11 +20,41 @@
 #include "system/ram_routines.h"
 #include "system/sound.h"
 
-#define SE_GOOMDIVER_HOP 0xD8
+/* The Goomdiver that hops (sprite 0x40C9) */
+enum GoomdiverHopAction
+{
+    GOOMDIVER_HOPS = 5,
+    GOOMDIVER_HAS_LANDED = 6,
+    GOOMDIVER_FLOATS_HOME = 7
+};
 
-#define EFFECT_GOOMDIVER_HOP 0x120A
+/* The one that swims (sprite 0x40CA). It always looks the same and only moves its feet, now fast, now slow. */
+enum GoomdiverSwimAction
+{
+    GOOMDIVER_IS_HIT = 1,
+    GOOMDIVER_KICKS_OFF = 2,
+    GOOMDIVER_SPLASHES = 3,
+    GOOMDIVER_SWIMS = 4,
+    GOOMDIVER_AIMS = 5,
+    GOOMDIVER_STRIKES = 6,
+    GOOMDIVER_PASSES = 7,
+    GOOMDIVER_SWIMS_HOME = 8,
+    GOOMDIVER_IS_HOME = 9
+};
 
-/* The arc is a parabola: the peak lies 0x1000 above the start, at half of the frames. */
+enum GoomdiverEffect
+{
+    EFFECT_GOOMDIVER_HOP = 0x120A, /* two small clouds */
+    EFFECT_GOOMDIVER_SPLASH = 0x124C /* a few particles */
+};
+
+enum GoomdiverSound
+{
+    SE_GOOMDIVER_HOP = 0xD8,
+    SE_GOOMDIVER_STRIKE = 0x11D
+};
+
+/* The arc is a parabola: the peak lies 16 pixels above the start, at half of the frames. */
 void goomdiver_hop_start(struct Actor *obj)
 {
     if (is_unpacking() == 0)
@@ -45,10 +75,10 @@ void goomdiver_hop_start(struct Actor *obj)
         distX = obj->targetX - obj->baseX;
         distY = obj->targetY - obj->baseY;
         frames = SQRT(distX * distX + distY * distY) / 0x200;
-        curve = 0x1000 / ((frames / 2) * (frames / 2));
+        curve = PIXELS(16) / ((frames / 2) * (frames / 2));
         SET_ARC(obj, curve, frames, distX, distY);
         obj->timer = 0;
-        sprite_set_action(obj, 5, 0, 0);
+        sprite_set_action(obj, GOOMDIVER_HOPS, 0, 0);
         effect_spawn_at(EFFECT_GOOMDIVER_HOP, BASE_PX(obj), obj);
         obj->state = goomdiver_hop_fly;
     }
@@ -61,7 +91,7 @@ void goomdiver_hop_fly(struct Actor *obj)
     {
         play_sound(SE_GOOMDIVER_HOP, -1);
         obj->timer = 18;
-        sprite_set_action(obj, 6, 0, 0);
+        sprite_set_action(obj, GOOMDIVER_HAS_LANDED, 0, 0);
         effect_spawn_at(EFFECT_GOOMDIVER_HOP, BASE_PX(obj), obj);
         obj->state = goomdiver_hop_land;
     }
@@ -77,7 +107,7 @@ void goomdiver_swim_set_off(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
-        sprite_set_action(obj, 4, 0, 0);
+        sprite_set_action(obj, GOOMDIVER_SWIMS, 0, 0);
         obj->work.curve.frames = 0;
         play_sound(SE_GOOMDIVER_HOP, -1);
         START_CURVE(obj, gGoomdiverPathPoints, gGoomdiverPathOffsets, gHeapTagGoomdiverPath, 0x100);
@@ -92,14 +122,14 @@ void goomdiver_swim_strike(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone && --obj->timer <= 0)
     {
-        sprite_set_action(obj, 6, 0, 0);
+        sprite_set_action(obj, GOOMDIVER_STRIKES, 0, 0);
         obj->targetX = obj->target->part->homeX;
         obj->targetY = obj->target->part->homeY;
-        obj->targetZ = PIXELS(obj->dh - 0x10);
+        obj->targetZ = PIXELS(obj->dh - 16);
         obj->dh = TO_PIXELS(obj->posZ);
         START_MOVE(obj, 0x300);
         obj->state = goomdiver_swim_pass;
-        play_sound(0x11D, -1);
+        play_sound(SE_GOOMDIVER_STRIKE, -1);
     }
 }
 
@@ -107,7 +137,7 @@ void goomdiver_swim_pass(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        sprite_set_action(obj, 7, 0, 0);
+        sprite_set_action(obj, GOOMDIVER_PASSES, 0, 0);
         MOVE_TO(obj, obj->target->part->homeX, obj->target->part->homeY, PIXELS(obj->dh), 0x100);
         obj->state = goomdiver_swim_go_home;
     }
@@ -135,7 +165,7 @@ void goomdiver_hop_land(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
-        sprite_set_action(obj, 7, 0, 0);
+        sprite_set_action(obj, GOOMDIVER_FLOATS_HOME, 0, 0);
         obj->state = enemy_go_home_when_there;
     }
 }
@@ -172,7 +202,7 @@ void goomdiver_swim_go_home(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        sprite_set_action(obj, 8, 0, 0);
+        sprite_set_action(obj, GOOMDIVER_SWIMS_HOME, 0, 0);
         MOVE_TO(obj, PIXELS(obj->u.dx), PIXELS(obj->dy), PIXELS(obj->dh), 0x200);
         obj->state = goomdiver_swim_end;
     }
@@ -182,7 +212,7 @@ void goomdiver_swim_aim(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        sprite_set_action(obj, 5, 0, 0);
+        sprite_set_action(obj, GOOMDIVER_AIMS, 0, 0);
         obj->timer = 2;
         obj->state = goomdiver_swim_strike;
     }
@@ -197,7 +227,7 @@ void goomdiver_swim_start(struct Actor *obj)
         obj->dh = TO_PIXELS(obj->posZ);
         obj->u.dx = TO_PIXELS(obj->posX);
         obj->dy = TO_PIXELS(obj->posY);
-        sprite_set_action(obj, 2, 0, 0);
+        sprite_set_action(obj, GOOMDIVER_KICKS_OFF, 0, 0);
         obj->state = goomdiver_swim_splash;
     }
 }
@@ -213,8 +243,8 @@ s32 goomdiver_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
     target = obj->target;
     bro_attack_hit(target, obj, TO_PIXELS(obj->posX), TO_PIXELS(obj->posZ),
                    HIT_BY(target) | HIT_HAMMER | HIT_COUNTER);
-    sprite_set_action(obj, 1, 0, 0);
-    obj->timer = 0x20;
+    sprite_set_action(obj, GOOMDIVER_IS_HIT, 0, 0);
+    obj->timer = 32;
     obj->state = goomdiver_hit_wait;
     return 0;
 }
@@ -223,7 +253,7 @@ void goomdiver_swim_end(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        sprite_set_action(obj, 9, 0, 0);
+        sprite_set_action(obj, GOOMDIVER_IS_HOME, 0, 0);
         obj->state = enemy_go_home_when_there;
     }
 }
@@ -232,8 +262,8 @@ void goomdiver_swim_splash(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, 3, 0, 0);
-        effect_spawn_at(0x124C, BASE_PX(obj), obj);
+        sprite_set_action(obj, GOOMDIVER_SPLASHES, 0, 0);
+        effect_spawn_at(EFFECT_GOOMDIVER_SPLASH, BASE_PX(obj), obj);
         obj->targetZ = obj->baseZ;
         obj->state = goomdiver_swim_ready;
     }
@@ -243,7 +273,7 @@ void goomdiver_hit_wait(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
-        sprite_set_action(obj, 4, 0, 0);
+        sprite_set_action(obj, GOOMDIVER_SWIMS, 0, 0);
         obj->state = enemy_go_home_when_there;
     }
 }
