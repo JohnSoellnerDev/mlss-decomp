@@ -114,7 +114,7 @@ void screen_timer_update(struct ScreenTimer *timer)
     x = timer->x;
     for (i = 0; i < 8; i++, x += 8)
     {
-        dy = (i == 2 || i == 5) ? 0xFFFF : 0;
+        dy = (i == 2 || i == 5) ? -1 : 0;
         y = timer->y;
         oam[0] = OAM_Y(y + dy) | OAM_TALL;
         oam[1] = OAM_X(x);

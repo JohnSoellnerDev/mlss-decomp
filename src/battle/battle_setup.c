@@ -70,7 +70,7 @@ void battle_setup_start(struct TaskNode *task)
     gWorld->fader = NEW(palette_fader_init(heap_new(sizeof(struct PaletteFader), 0, gHeapTagBattleFader, 0),
                                            8, gHeapTagBattleFader, 8));
     gWorld->tally = 0;
-    gWorld->uploadState = 0x10;
+    gWorld->uploadState = 16;
 
     gWorld->taskFree = gWorkBuf->tasks;
     for (i = 0; i < 71; i++)
@@ -167,7 +167,7 @@ void battle_setup_pick_battle(struct TaskNode *task)
     first = &gBattles[gWorld->battle];
     gWorld->pickedBattle = first;
     pickWeight = first->flags & BATTLE_CHANCE;
-    pickLeft = 0x64;
+    pickLeft = 100;
     while (pickWeight < rand_below(pickLeft, mt19937_next()))
     {
         gWorld->battle++;

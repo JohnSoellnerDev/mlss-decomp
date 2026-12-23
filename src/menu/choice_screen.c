@@ -101,7 +101,7 @@ struct ChoiceScreen *choice_screen_init(struct ChoiceScreen *screen, u8 kind, co
     screen->savedBldcnt = REG_BUF_BLDCNT;
     REG_BUF_BLDCNT = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_DARKEN;
     screen->savedBldy = REG_BUF_BLDY;
-    REG_BUF_BLDY = 0x10;
+    REG_BUF_BLDY = 16;
     REG_BUF_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_OBJ_ON;
     return screen;
 }

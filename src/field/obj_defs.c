@@ -54,7 +54,7 @@ struct FieldObj *obj_load_def(u16 objList, u8 index, struct FieldObj *obj)
     FIELD_OBJ_SET(obj, followsFloor, (entry[0x11] >> 5) & 1)
     FIELD_OBJ_SET(obj, activeOffscreen, (entry[0x11] >> 6) & 1)
     FIELD_OBJ_SET(obj, type, (entry[0x12] >> 3) & 7)
-    FIELD_OBJ_SET(obj, ownEntry, (entry[0x11] >> 7) & 1)
+    FIELD_OBJ_SET(obj, ownPaletteAnim, (entry[0x11] >> 7) & 1)
     obj->standable = (entry[0x12] >> 6) & 1;
     number = entry[5] & 0x7F;
     obj->spriteKindIndex = (number == 0x7F) ? 0xFF : number;
@@ -106,7 +106,7 @@ void enemy_body_load_def(u8 index, struct FieldObj *source, struct FieldObj *obj
     obj->followsFloor = source->followsFloor;
     obj->activeOffscreen = source->activeOffscreen;
     FIELD_OBJ_SET(obj, type, source->type)
-    obj->ownEntry = source->ownEntry;
+    obj->ownPaletteAnim = source->ownPaletteAnim;
     obj->standable = source->standable;
     obj->spriteKindIndex = source->spriteKindIndex;
     obj->spriteExtraIndex = source->spriteExtraIndex;

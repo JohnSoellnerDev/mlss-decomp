@@ -120,7 +120,7 @@ static inline void room_prepare_opening(struct Room *room)
     {
         gSys.objPalDirty = ALL_PALETTES;
         gSys.bgPalDirty = ALL_PALETTES;
-        gSys.palMask = 0xFFFFFFFF;
+        gSys.palMask = BG_AND_OBJ_PALETTES;
     }
     room_restore_display(room);
     room->savedColour9 = BG_PALETTE(15)[9];
@@ -229,7 +229,7 @@ static inline void trigger_task_destroy(struct Task *task, u32 flags)
 static inline void room_lower_music(struct Room *room)
 {
     room->savedVolume = gSys.musicVol[0];
-    music_set_volume(0, 0x80, 8);
+    music_set_volume(0, 128, 8);
     room->restoresVolume = 1;
 }
 

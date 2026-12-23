@@ -18,6 +18,9 @@ typedef enum
 #define ALIGN_UP(address, n) (((u32)(address) + (n) - 1) & ~((n) - 1))
 /* All bits of a u16 but these */
 #define ALL_BUT(bits) (0xFFFF & ~(bits))
+#define S16_MAX 0x7FFF
+#define S32_MAX 0x7FFFFFFF
+#define U32_MAX 0xFFFFFFFF
 #define ARRAY_COUNT(a) (sizeof(a) / sizeof((a)[0]))
 #define OFFSET_OF(type, member) ((u32) & ((type *)0)->member)
 

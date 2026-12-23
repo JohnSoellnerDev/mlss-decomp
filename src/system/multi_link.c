@@ -101,8 +101,8 @@ void multi_link_open(void)
     gMultiLink->code2 = gMultiLink->code + TAKE_PACKETS_SIZE / 4;
     CpuCopy32(multi_link_take_packets, gMultiLink->code, TAKE_PACKETS_SIZE);
     CpuCopy32(multi_link_serial_irq, gMultiLink->code2, SERIAL_IRQ_SIZE);
-    gMultiLink->sendPos = 0x17;
-    gMultiLink->recvPos = 0x17;
+    gMultiLink->sendPos = 23;
+    gMultiLink->recvPos = 23;
     gMultiLink->packet = &gMultiLink->sendBufs[0];
     gMultiLink->sending = &gMultiLink->sendBufs[1];
     gMultiLink->receiving = gMultiLink->recvBufs[0];

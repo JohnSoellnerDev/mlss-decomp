@@ -24,7 +24,7 @@ enum BattleStart
 };
 
 #define NO_MENU (-2) /* BattleParams.menu, Room.menuId */
-#define NO_BATTLE 0xFFFF /* BattleParams.nextBattle */
+#define NO_BATTLE -1 /* BattleParams.nextBattle */
 
 /* What a battle is started with (battle_task_init gets the room's copy), and its result */
 struct BattleParams
@@ -38,7 +38,7 @@ struct BattleParams
     u8 luigiLeads : 1; /* the opening is Luigi's */
     u8 unused5 : 3;
     s16 menu; /* menu to open when it is over, NO_MENU */
-    s16 nextBattle; /* the battle to go on with, 0xFFFF: none */
+    s16 nextBattle; /* the battle to go on with, or NO_BATTLE */
     u16 fadeColour;
 };
 

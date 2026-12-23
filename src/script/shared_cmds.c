@@ -992,10 +992,10 @@ u32 cmd_music(void *ctx, struct ScriptThread *thread, u32 *args)
         music_play(args[0], args[1], -1);
         break;
     case 1:
-        music_play(args[0], args[1], 0xFF);
+        music_play(args[0], args[1], FULL_VOLUME);
         break;
     case 2:
-        music_set_volume(args[0], 0xFF, args[1]);
+        music_set_volume(args[0], FULL_VOLUME, args[1]);
         break;
     case 3:
         music_set_volume(args[0], 0, args[1]);

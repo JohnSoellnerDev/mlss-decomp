@@ -74,9 +74,9 @@ static inline void resume_music(u32 players)
     if (players != 0)
     {
         if (players & 1)
-            music_resume(0, 0xFF, 30);
+            music_resume(0, FULL_VOLUME, 30);
         if (players & 2)
-            music_resume(1, 0xFF, 30);
+            music_resume(1, FULL_VOLUME, 30);
     }
 }
 
@@ -702,7 +702,7 @@ bool eeprom_fill(u32 mode, u8 fill)
     {
     case 0:
         start = 0;
-        count = 0x2A0;
+        count = 672;
         break;
     case 1:
         start = 0;
@@ -940,9 +940,9 @@ void music_resume_players(u8 slotMask, u8 *songs, u8 volume)
     if (slotMask != 0)
     {
         if (slotMask & 1)
-            music_resume(0, volume, 0x1E);
+            music_resume(0, volume, 30);
         if (slotMask & 2)
-            music_resume(1, volume, 0x1E);
+            music_resume(1, volume, 30);
     }
 }
 

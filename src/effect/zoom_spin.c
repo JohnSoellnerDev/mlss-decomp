@@ -74,7 +74,7 @@ struct TaskNode *zoom_spin_start(s32 n)
     set_irq_callback(2, zoom_spin_vblank);
     gWorld->displayFlags.lineBuffer = 0;
     task = late_task_add(zoom_spin_task, NULL);
-    task->x = (n > 0) ? 0 : ANGLE_TO_SPIN(0x40);
+    task->x = (n > 0) ? 0 : ANGLE_TO_SPIN(64);
     task->y = n;
     if (n < 0)
         task->index = PAGES(BG_LAYER(0) | BG_LAYER(1), BG_LAYER(2));

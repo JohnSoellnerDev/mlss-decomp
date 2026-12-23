@@ -9,10 +9,10 @@ struct ScriptTask;
 struct ScriptThread;
 struct Task;
 
-s8 cmd_entry_control_sprite(struct ScriptTask *script, void *unused, u32 *args);
-s8 cmd_entry_load_sprite(struct ScriptTask *script, void *unused, u32 *args);
-s8 cmd_control_sprite(void *unused0, struct FieldObj *obj, void *unused2, s32 *args);
-s8 cmd_load_sprite(void *unused0, struct FieldObj *obj, void *unused2, u16 *args);
+s8 cmd_entry_control_palette_anim(struct ScriptTask *script, void *unused, u32 *args);
+s8 cmd_entry_set_palette_anim(struct ScriptTask *script, void *unused, u32 *args);
+s8 cmd_control_palette_anim(void *unused0, struct FieldObj *obj, void *unused2, s32 *args);
+s8 cmd_set_palette_anim(void *unused0, struct FieldObj *obj, void *unused2, u16 *args);
 u32 cmd_entry_play_anim_then_idle(struct ScriptTask *script, void *unused, u32 *args);
 u32 cmd_play_anim_then_idle(struct ScriptTask *script, struct FieldObj *obj, struct ScriptThread *thread,
                             s32 *args);

@@ -33,9 +33,9 @@ done:
     {                    \
         x = 0;           \
     }                    \
-    if (x > 0x7FFF)      \
+    if (x > S16_MAX)     \
     {                    \
-        x = 0x7FFF;      \
+        x = S16_MAX;     \
     }
 
 static inline u32 step_reached(struct Actor *a, s32 x)
@@ -89,8 +89,8 @@ static inline u32 step_in_window(struct Actor *a, s32 lo, s32 hi)
         hi = 0;
     if (lo > PATH_END)
         lo = PATH_END;
-    if (hi > 0x7FFF)
-        hi = 0x7FFF;
+    if (hi > S16_MAX)
+        hi = S16_MAX;
     if (hi < lo)
         lo = hi;
     if (actor_progress(a) >= lo)

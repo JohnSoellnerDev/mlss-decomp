@@ -476,7 +476,7 @@ void starkiss_release_heart(struct Room *room, struct FieldObj *enemy, struct En
     body->scaleYStep = FIXED(1.5);
     body->rotationOffset = 0;
     body->rotationTarget = 0;
-    body->stretchXStep = 0xC0;
+    body->stretchXStep = 192;
     body->stretchYStep = FIXED(1.25);
 
     ai->waitTimer = OF_MOOD(params->swingTime, ai);
@@ -544,11 +544,11 @@ void starkiss_swing_heart(struct Room *room, struct FieldObj *enemy, struct Enem
         if (axis_length(bro->posX - body->posX) >= axis_length(bro->posY - body->posY))
         {
             body->stretchXStep = FIXED(1.25);
-            body->stretchYStep = 0xC0;
+            body->stretchYStep = 192;
         }
         else
         {
-            body->stretchXStep = 0xC0;
+            body->stretchXStep = 192;
             body->stretchYStep = FIXED(1.25);
         }
         enemy_start_move_xyz(body, bro->posX, bro->posY, targetZ, speed, relative);

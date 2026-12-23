@@ -918,15 +918,15 @@ u32 cmd_slot_scale_stat(void *unused0, void *unused1, u32 *args)
     {
     case 0:
         battler->status &= ~STATUS_POW;
-        status_change_pow(battler, *args, 0x7FFFFFFF);
+        status_change_pow(battler, *args, S32_MAX);
         break;
     case 1:
         battler->status &= ~STATUS_DEF;
-        status_change_def(battler, *args, 0x7FFFFFFF);
+        status_change_def(battler, *args, S32_MAX);
         break;
     case 2:
         battler->status &= ~STATUS_SPEED;
-        status_change_speed(battler, *args, 0x7FFFFFFF);
+        status_change_speed(battler, *args, S32_MAX);
         break;
     }
     return 1;

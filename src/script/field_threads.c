@@ -516,13 +516,13 @@ s8 field_script_run_command(struct ScriptTask *script, struct FieldObj *obj, str
     case FIELD_CMD_SET_PARTY_SPRITE:
         return cmd_set_party_sprite(script, thread, args);
     case FIELD_CMD_LOAD_SPRITE:
-        return cmd_load_sprite(script, obj, thread, (u16 *)args);
+        return cmd_set_palette_anim(script, obj, thread, (u16 *)args);
     case FIELD_CMD_CONTROL_SPRITE:
-        return cmd_control_sprite(script, obj, thread, args);
+        return cmd_control_palette_anim(script, obj, thread, args);
     case FIELD_CMD_ENTRY_LOAD_SPRITE:
-        return cmd_entry_load_sprite(script, thread, args);
+        return cmd_entry_set_palette_anim(script, thread, args);
     case FIELD_CMD_ENTRY_CONTROL_SPRITE:
-        return cmd_entry_control_sprite(script, thread, args);
+        return cmd_entry_control_palette_anim(script, thread, args);
     case FIELD_CMD_ALLOW_KEYS:
         return cmd_allow_keys(script, obj, thread, args);
     case FIELD_CMD_BRANCH_IF_ENTRY:

@@ -279,7 +279,7 @@ struct OptionsMenu *options_menu_create(struct OptionsMenu *menu, u8 prio, const
 
         for (row = menu->pageMaps + 160, line = 0, map = menu->pageMaps; line < 4; line++, row += 0x60)
         {
-            u16 tile = (line * 0x40 + 0x80) | 0xE000;
+            u16 tile = (line * 64 + 128) | TILEMAP_PALETTE(14);
 
             u16 *bottom = row + 36;
             u16 *top = row + 4;
@@ -326,7 +326,7 @@ struct OptionsMenu *options_menu_create(struct OptionsMenu *menu, u8 prio, const
     {
         REG_BUF_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG2_ON | DISPCNT_BG3_ON | DISPCNT_OBJ_ON;
         music_play(0, SONG_FILE_SELECT, -1);
-        music_set_volume(0, 0xFF, 16);
+        music_set_volume(0, FULL_VOLUME, 16);
     }
     else
     {
@@ -543,8 +543,8 @@ void options_menu_update(struct OptionsMenu *menu)
             POPUP_CLOSE(menu->window);
             REG_BUF_DISPCNT &= ~DISPCNT_BG0_ON;
             gSys.rumble = 1;
-            menu->inputDelay = 0x10;
-            rumble_start(0, 0x10, 0);
+            menu->inputDelay = 16;
+            rumble_start(0, 16, 0);
             play_sound(SE_MENU_CONFIRM, -1);
             menu->task.state = OPTIONS_SELECT;
             break;

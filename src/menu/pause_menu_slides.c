@@ -63,7 +63,7 @@ u32 pause_slider_step(struct PauseMenu *menu)
         }
         else
         {
-            menu->slideSpeed = 0x80;
+            menu->slideSpeed = 128;
             menu->layers->state = SLIDE_PAGE;
             result = SLIDE_AT_PAGE;
         }
@@ -78,7 +78,7 @@ u32 pause_slider_step(struct PauseMenu *menu)
         }
         else
         {
-            menu->slideSpeed = 0x80;
+            menu->slideSpeed = 128;
             menu->layers->state = SLIDE_OVERVIEW;
             result = SLIDE_AT_OVERVIEW;
         }

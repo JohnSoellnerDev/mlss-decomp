@@ -664,7 +664,7 @@ struct ActorPart *place_part_by_layout(s32 slot, s32 id, s32 countBeaten)
 void sprite_palette_anim_start(struct TaskNode *task)
 {
     struct Sprite *sprite;
-    u32 entryKey;
+    u32 anim;
     s32 palIndex;
     s32 i;
     s32 freeSlot;
@@ -684,7 +684,7 @@ void sprite_palette_anim_start(struct TaskNode *task)
         task->fn = NULL;
         return;
     }
-    entryKey = palette_anim_find((u32)gWorld->fader, SPRITE_ID(sprite));
+    anim = palette_anim_find(gWorld->fader, SPRITE_ID(sprite));
     palIndex = 0;
     while (BIT_IS_CLEAR(sprite->palMask, palIndex))
         palIndex++;
@@ -701,7 +701,7 @@ void sprite_palette_anim_start(struct TaskNode *task)
     while ((gWorld->paletteAnims >> freeSlot) & 1)
         freeSlot++;
     gWorld->paletteAnims |= 1 << freeSlot;
-    palette_anim_start(gWorld->fader, freeSlot, entryKey, palIndex + 16, ALL_PALETTES, ALL_PALETTES);
+    palette_anim_start(gWorld->fader, freeSlot, anim, palIndex + 16, ALL_PALETTES, ALL_PALETTES);
     task->fn = NULL;
 }
 
@@ -820,7 +820,7 @@ void sprite_show(struct Sprite *sprite)
         }
         else
         {
-            found = palette_anim_find((u32)gWorld->fader, SPRITE_ID(sprite));
+            found = palette_anim_find(gWorld->fader, SPRITE_ID(sprite));
             if ((u16)found == 0xFFFF)
                 return;
             for (other = gModelCtx->first; other != NULL; other = other->next)

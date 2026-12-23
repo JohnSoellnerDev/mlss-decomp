@@ -256,7 +256,7 @@ void pause_menu_step(struct PauseMenu *menu)
         menu->gearBro = 0;
         menu->gearState = PAUSE_BRO_SHOWN;
         menu->gearSwap = 0;
-        menu->gearCursor = 0x2D;
+        menu->gearCursor = 45;
         menu->gearScroll = 0;
         menu->gearCount[GEAR_PANTS] = gear_list_fill(GEAR_PANTS, menu->pants, 0);
         menu->gearCount[GEAR_BADGES] = gear_list_fill(GEAR_BADGES, menu->badges, 0);
@@ -514,13 +514,13 @@ void pause_menu_step(struct PauseMenu *menu)
             menu->packed = menu_gfx_get(MENU_GFX_PAUSE_PALETTES_GBPLAYER, &size);
         CpuCopy32(menu->packed, BG_PALETTE(0), size);
         gSys.bgPalDirty = ALL_PALETTES;
-        REG_BUF_BG0VOFS = 0xE0;
+        REG_BUF_BG0VOFS = 224;
         REG_BUF_BG1HOFS = menu->layers[2].x = 0;
         REG_BUF_BG1VOFS = menu->layers[2].pos = 0;
         REG_BUF_BG2HOFS = menu->layers[1].x = 0;
         REG_BUF_BG2VOFS = menu->layers[1].pos = 0;
         REG_BUF_BG3HOFS = menu->layers->x = 0;
-        REG_BUF_BG3VOFS = menu->layers->pos = 0x60;
+        REG_BUF_BG3VOFS = menu->layers->pos = 96;
         REG_BUF_BG0CNT = (menu->bgBase[2] >> 11) << 8;
         REG_BUF_BG3CNT = PAUSE_BGCNT(menu->bgBase[0], 3);
         REG_BUF_BG2CNT = PAUSE_BGCNT(menu->bgBase[1], 2);

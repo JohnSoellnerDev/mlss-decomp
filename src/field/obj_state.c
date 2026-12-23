@@ -23,17 +23,18 @@
 #include "system/heap.h"
 #include "system/sound.h"
 
-/* obj_alloc_entry, inlined */
-static inline void obj_alloc_entry_inl(struct FieldObj *obj, u8 mode)
+/* obj_palette_anim_start, inlined */
+static inline void obj_palette_anim_start_inl(struct FieldObj *obj, u8 useSlot)
 {
-    if (obj->entrySprite != NO_ENTRY_SPRITE)
+    if (obj->paletteAnim != NO_PALETTE_ANIM)
     {
         s32 firstSlot = 0;
 
         while (BIT_IS_CLEAR(obj->sprite->palMask, firstSlot))
             firstSlot++;
-        obj->entry = palette_anim_start(obj->spriteTable, mode, obj->entrySprite, firstSlot + 16, -1, -1);
-        obj->entryAllocated = 1;
+        obj->paletteSlot =
+            palette_anim_start(obj->paletteFader, useSlot, obj->paletteAnim, firstSlot + 16, -1, -1);
+        obj->paletteAnimStarted = 1;
     }
 }
 
@@ -216,8 +217,7 @@ void obj_set_palette_slot(struct FieldObj *obj, u32 slot)
         obj->sprite->palMask |= 1 << slot;
 }
 
-/* Shows or hides the object's sprite. An object with a sprite entry of its own takes the entry or gives it
- * up. */
+/* Shows or hides the object's sprite. The animation of its palette goes on or stops with it. */
 void obj_set_visible(struct FieldObj *obj, u32 visible)
 {
     if (obj->spriteKindIndex == NO_SPRITE_KIND)
@@ -231,18 +231,18 @@ void obj_set_visible(struct FieldObj *obj, u32 visible)
 
         sprite_enlist(obj->sprite);
         obj->sprite->flags.mode = mode;
-        if (obj->ownEntry)
+        if (obj->ownPaletteAnim)
         {
-            if (obj->entry != NO_ENTRY)
-                palette_anim_resume(obj->spriteTable, obj->entry);
+            if (obj->paletteSlot != NO_PALETTE_SLOT)
+                palette_anim_resume(obj->paletteFader, obj->paletteSlot);
             else
-                obj_alloc_entry_inl(obj, NO_ENTRY);
+                obj_palette_anim_start_inl(obj, NO_PALETTE_SLOT);
         }
     }
     else
     {
-        if (obj->entry != NO_ENTRY)
-            palette_anim_pause(obj->spriteTable, obj->entry);
+        if (obj->paletteSlot != NO_PALETTE_SLOT)
+            palette_anim_pause(obj->paletteFader, obj->paletteSlot);
         obj->shadow = visible;
         sprite_delist(obj->sprite);
     }
@@ -495,43 +495,44 @@ void obj_clear_contacts(struct FieldObj *obj)
 
 void obj_palette_anim_resume(struct FieldObj *obj)
 {
-    palette_anim_resume(obj->spriteTable, obj->entry);
+    palette_anim_resume(obj->paletteFader, obj->paletteSlot);
 }
 
 void obj_palette_anim_pause(struct FieldObj *obj)
 {
-    palette_anim_pause(obj->spriteTable, obj->entry);
+    palette_anim_pause(obj->paletteFader, obj->paletteSlot);
 }
 
-/* Gives up the object's sprite entry. */
-void obj_free_entry(struct FieldObj *obj, u8 restorePalette)
+/* Ends the animation of the palette; restorePalette: it gets its old colours back. */
+void obj_palette_anim_stop(struct FieldObj *obj, u8 restorePalette)
 {
-    palette_anim_stop(obj->spriteTable, obj->entry, restorePalette);
-    obj->ownEntry = 0;
-    obj->entry = NO_ENTRY;
-    obj->entrySprite = NO_ENTRY_SPRITE;
+    palette_anim_stop(obj->paletteFader, obj->paletteSlot, restorePalette);
+    obj->ownPaletteAnim = 0;
+    obj->paletteSlot = NO_PALETTE_SLOT;
+    obj->paletteAnim = NO_PALETTE_ANIM;
 }
 
-/* Takes a sprite entry for the object's own sprite; its palette is the first one the sprite uses. */
-void obj_alloc_entry(struct FieldObj *obj, u8 mode)
+/* Starts the animation of the first palette the sprite uses, in slot useSlot of the fader or a free one. */
+void obj_palette_anim_start(struct FieldObj *obj, u8 useSlot)
 {
-    if (obj->entrySprite != NO_ENTRY_SPRITE)
+    if (obj->paletteAnim != NO_PALETTE_ANIM)
     {
         s32 firstSlot = 0;
 
         while (BIT_IS_CLEAR(obj->sprite->palMask, firstSlot))
             firstSlot++;
-        obj->entry = palette_anim_start(obj->spriteTable, mode, obj->entrySprite, firstSlot + 16, -1, -1);
-        obj->entryAllocated = 1;
+        obj->paletteSlot =
+            palette_anim_start(obj->paletteFader, useSlot, obj->paletteAnim, firstSlot + 16, -1, -1);
+        obj->paletteAnimStarted = 1;
     }
 }
 
-/* Gives the object a sprite entry of its own for sprite spriteKey. */
-void obj_request_entry(struct FieldObj *obj, u32 spriteKey)
+/* Gives the palette of the object's sprite another animation. */
+void obj_palette_anim_set(struct FieldObj *obj, u32 anim)
 {
-    obj->entrySprite = spriteKey;
-    obj->ownEntry = 1;
-    obj_alloc_entry(obj, obj->entry);
+    obj->paletteAnim = anim;
+    obj->ownPaletteAnim = 1;
+    obj_palette_anim_start(obj, obj->paletteSlot);
 }
 
 /* The direction the object has moved in since the last frame, -1 if it has not. */
@@ -607,8 +608,8 @@ void obj_show_sprite(struct FieldObj *obj)
         mode = obj->sprite->flags.mode;
         sprite_enlist(obj->sprite);
         obj->sprite->flags.mode = mode;
-        if (obj->ownEntry != 0)
-            obj_alloc_entry(obj, NO_ENTRY);
+        if (obj->ownPaletteAnim != 0)
+            obj_palette_anim_start(obj, NO_PALETTE_SLOT);
     }
 }
 
@@ -629,7 +630,7 @@ struct FieldObj *bro_init(struct FieldObj *bro, s32 def, u32 index)
     bro->u.bro.contactIndex = 0x7F;
     bro->u.bro.prevContactIndex = 0x7F;
     bro->u.bro.blockIndex = 0xFF;
-    bro->u.bro.zoneWidth = 0xE;
+    bro->u.bro.zoneWidth = 14;
     bro->u.bro.zoneHeight = 7;
     bro->u.bro.contactTrigger = 0;
     bro->u.bro.busy = 0;
@@ -752,7 +753,7 @@ void bro_place_sprite(struct FieldObj *bro, s16 camX, s16 camY, void *objs)
             bro->screenY = screenY;
             bro->sprite->x = bro->screenX + bro->spriteOfsX;
             bro->sprite->y = (u16)(bro->screenY - TO_PIXELS(bro->zOffset) + (bro->spriteOfsY + 4));
-            bro->sprite->depth = 0xFFFF;
+            bro->sprite->depth = DEPTH_LAST;
             bro->screenZ = 0;
         }
     }
@@ -1067,11 +1068,11 @@ void bro_set_sprite(struct FieldObj *bro, u16 spriteId)
     if (bro->spriteKind != spriteId)
     {
         bro->spriteKind = spriteId;
-        if (bro->entry != NO_ENTRY)
+        if (bro->paletteSlot != NO_PALETTE_SLOT)
         {
-            palette_anim_stop(bro->spriteTable, bro->entry, 0);
-            bro->entrySprite = NO_ENTRY_SPRITE;
-            bro->entry = NO_ENTRY;
+            palette_anim_stop(bro->paletteFader, bro->paletteSlot, 0);
+            bro->paletteAnim = NO_PALETTE_ANIM;
+            bro->paletteSlot = NO_PALETTE_SLOT;
         }
         bro->defaultSprite = bro->spriteKind == BRO_SPRITE_MARIO || bro->spriteKind == BRO_SPRITE_LUIGI ||
                              bro->spriteKind == BRO_SPRITE_MINI_MARIO;

@@ -128,11 +128,11 @@
 
 #define SHOP_HAND_TO_BAG(menu, y0)                    \
     (menu)->handState = HAND_FLIES;                   \
-    (menu)->handPath[0][0] = 0x1C;                    \
+    (menu)->handPath[0][0] = 28;                      \
     (menu)->handPath[0][1] = (menu)->row * 11 + (y0); \
-    (menu)->handPath[2][0] = 0xC0;                    \
-    (menu)->handPath[2][1] = 0x2C;                    \
-    (menu)->handPath[1][0] = 0xC0;                    \
+    (menu)->handPath[2][0] = 192;                     \
+    (menu)->handPath[2][1] = 44;                      \
+    (menu)->handPath[1][0] = 192;                     \
     (menu)->handPath[1][1] = (menu)->row * 11 + (y0); \
     SHOP_HAND_START(menu, y0)
 
@@ -1003,21 +1003,21 @@ u8 shop_gear_input(struct ShopMenu *menu)
                         menu->bro = 0xFF;
                 }
                 menu->handState = HAND_FLIES;
-                menu->handPath[0][0] = 0x1C;
+                menu->handPath[0][0] = 28;
                 menu->handPath[0][1] = menu->row * 11 + 8;
                 if (menu->bro != 0xFF)
                 {
-                    menu->handPath[2][0] = 0x10;
-                    menu->handPath[2][1] = 0x48;
+                    menu->handPath[2][0] = 16;
+                    menu->handPath[2][1] = 72;
                     menu->handPath[1][0] = 0;
                     menu->handPath[1][1] = DIV(menu->handPath[0][1] + menu->handPath[2][1], 2);
                     play_sound(SE_MENU_CONFIRM, -1);
                 }
                 else
                 {
-                    menu->handPath[2][0] = 0xC0;
-                    menu->handPath[2][1] = 0x2C;
-                    menu->handPath[1][0] = 0xC0;
+                    menu->handPath[2][0] = 192;
+                    menu->handPath[2][1] = 44;
+                    menu->handPath[1][0] = 192;
                     menu->handPath[1][1] = menu->row * 11 + 8;
                     play_sound(SE_MENU_BACK, -1);
                 }
@@ -1622,7 +1622,7 @@ u16 *shop_menu_draw(struct ShopMenu *menu, u16 *oam)
                 s32 n;
 
                 for (n = 0; n < 2; n++)
-                    oam = draw_sprite(oam, 164, 100 + n * 0x13, 0, OAM_SHAPE_SQUARE, 0, TILE_LIST_ARROW, 0, 2,
+                    oam = draw_sprite(oam, 164, 100 + n * 19, 0, OAM_SHAPE_SQUARE, 0, TILE_LIST_ARROW, 0, 2,
                                       0, n);
             }
             if (menu->buying == 0)

@@ -61,7 +61,7 @@
         });                                  \
         zoom += zoomSpeed;                   \
         zoomSpeed = (zoomSpeed * 2) / 3;     \
-        offsetX -= 0x80;                     \
+        offsetX -= 128;                      \
         MODEL_SIZE_SPRITE(sprite, size);     \
         data = obj->data;                    \
         *data++ = zoom;                      \
@@ -104,7 +104,7 @@
         }                                      \
         turn += turnSpeed;                     \
         MODEL_TURN_SPRITE(obj, sprite, turn);  \
-        MODEL_SIZE_SPRITE(sprite, 0x172);      \
+        MODEL_SIZE_SPRITE(sprite, 370);        \
         data = obj->data;                      \
         *data++ = zoom;                        \
         *data++ = zoomSpeed;                   \
@@ -162,8 +162,8 @@ static inline void model_dust_hoop(struct PointModel *obj)
     });
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 7) / 8;
-    offsetX -= 0x80;
-    MODEL_SIZE_SPRITE(sprite, 0x130);
+    offsetX -= 128;
+    MODEL_SIZE_SPRITE(sprite, 304);
     data = obj->data;
     *data++ = zoom;
     *data++ = zoomSpeed;
@@ -178,7 +178,7 @@ static inline void point_trail(struct PointModel *obj, s32 size)
     struct Sprite *sprite = obj->sprite;
 
     MODEL_DRAW_ONE_AT(obj, sprite, data, offsetX, 0);
-    offsetX -= 0x80;
+    offsetX -= 128;
     MODEL_SIZE_SPRITE(sprite, size);
     data = obj->data;
     *data = offsetX;
@@ -243,7 +243,7 @@ static inline void point_sink(struct PointModel *obj)
     });
     offsetX += speedX;
     offsetY += speedY;
-    MODEL_SIZE_SPRITE(sprite, 0xEC);
+    MODEL_SIZE_SPRITE(sprite, 236);
     data = obj->data;
     *data++ = offsetX;
     *data++ = offsetY;
@@ -914,7 +914,7 @@ void fx_smoke_hoop8_drift_small(struct PointModel *obj)
     });
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 2) / 3;
-    offsetX -= 0x80;
+    offsetX -= 128;
     data = obj->data;
     *data++ = zoom;
     *data++ = zoomSpeed;
@@ -923,7 +923,7 @@ void fx_smoke_hoop8_drift_small(struct PointModel *obj)
 
 void fx_dust_hold(struct PointModel *obj)
 {
-    point_draw_sized(obj, 0, 0x160);
+    point_draw_sized(obj, 0, 352);
 }
 
 void fx_dust_hoop8_spread_fast(struct PointModel *obj)
@@ -1057,32 +1057,32 @@ void fx_sunburst_shrink(struct PointModel *obj)
 
 void fx_smoke_trail_small(struct PointModel *obj)
 {
-    point_trail(obj, 0xA0);
+    point_trail(obj, 160);
 }
 
 void fx_smoke_trail_large(struct PointModel *obj)
 {
-    point_trail(obj, 0x160);
+    point_trail(obj, 352);
 }
 
 void fx_dust_drift_left(struct PointModel *obj)
 {
-    POINT_DRIFT(obj, 0xC0);
+    POINT_DRIFT(obj, 192);
 }
 
 void fx_dust_drift_right(struct PointModel *obj)
 {
-    POINT_DRIFT(obj, 0xC0);
+    POINT_DRIFT(obj, 192);
 }
 
 void fx_smoke_drift_left(struct PointModel *obj)
 {
-    POINT_DRIFT(obj, 0xC0);
+    POINT_DRIFT(obj, 192);
 }
 
 void fx_smoke_drift_right(struct PointModel *obj)
 {
-    POINT_DRIFT(obj, 0xC0);
+    POINT_DRIFT(obj, 192);
 }
 
 void fx_dust_slide_left(struct PointModel *obj)
@@ -1094,7 +1094,7 @@ void fx_dust_slide_left(struct PointModel *obj)
 
     MODEL_DRAW_ONE_AT(obj, sprite, data, offsetX, 0);
     offsetX += speedX;
-    MODEL_SIZE_SPRITE(sprite, 0xC0);
+    MODEL_SIZE_SPRITE(sprite, 192);
     data = obj->data;
     *data++ = offsetX;
     *data = speedX;
@@ -1554,7 +1554,7 @@ void fx_small_star_ball8_tumble(struct PointModel *obj)
     TUMBLE_DRAW(obj, sprite, data, 8, spin, PIXELS(12));
     spin += 2;
     sprite->rotation = (obj->mirrored ? -spin : spin) << 9;
-    MODEL_SIZE_SPRITE(sprite, 0x1F0);
+    MODEL_SIZE_SPRITE(sprite, 496);
     data = obj->data;
     *data = spin;
 }
@@ -1796,14 +1796,14 @@ void fx_leaf_flutter(struct PointModel *obj)
 
     MODEL_DRAW_ONE_AT(obj, obj->sprite, data, offsetX, offsetY);
     offsetX += speedX;
-    speedY -= 0x18;
+    speedY -= 24;
     if (speedY < -FIXED(1))
     {
         speedY = FIXED(1);
         speedX = -speedX;
     }
     offsetY += speedY;
-    offsetY += 0x80;
+    offsetY += 128;
     data = obj->data;
     *data++ = offsetX;
     *data++ = speedX;
@@ -2123,7 +2123,7 @@ void fx_star_cluster_spin(struct PointModel *obj)
     MODEL_TURN_SPRITE(obj, sprite, turn);
     age++;
     if (age > 52)
-        growth = -0x10;
+        growth = -16;
     data = obj->data;
     *data++ = size;
     *data++ = growth;
@@ -2242,12 +2242,12 @@ void fx_sunburst_flat_grow(struct PointModel *obj)
 
 void fx_light_ball_half_1(struct PointModel *obj)
 {
-    point_draw_sized(obj, 0, 0x80);
+    point_draw_sized(obj, 0, 128);
 }
 
 void fx_light_ball_half_2(struct PointModel *obj)
 {
-    point_draw_sized(obj, 0, 0x80);
+    point_draw_sized(obj, 0, 128);
 }
 
 void fx_light_ball_1(struct PointModel *obj)

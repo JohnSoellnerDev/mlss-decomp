@@ -283,7 +283,7 @@ void format_screen_update(struct FormatScreen *screen)
                 break;
             save_image_format();
             gBgRequestPtr->win1On = 1;
-            WINDOW1_EDGES(0x38, frames, 0x38, 0xA0);
+            WINDOW1_EDGES(56, frames, 56, 160);
             WINDOW1_SHOWS(1, 1, 1, 1, 1, 0);
             OUTSIDE_SHOWS(1, 1, 0, 1, 1, 0);
             REG_BUF_DISPCNT |= DISPCNT_BG2_ON;
@@ -463,7 +463,7 @@ void save_error_screen_open_popup(struct SaveErrorScreen *screen)
     u8 h = gSaveErrorScreenSizes[gSys.lang * 2 + 1];
     u8 x = 15 - w / 2, y = 10 - h / 2;
 
-    popup_open(&screen->window, screen->windowMap, x, y, w, h, 0xE000);
+    popup_open(&screen->window, screen->windowMap, x, y, w, h, TILEMAP_PALETTE(14));
     gBgRequestPtr->outObj = 1;
 }
 
@@ -491,7 +491,7 @@ void format_screen_open_popup(struct FormatScreen *screen, s32 width, s32 height
 
     left = 15 - width / 2;
     top = 10 - height / 2;
-    popup_open(&screen->window, screen->windowMap, left, top, (u8)width, (u8)height, 0xE000);
+    popup_open(&screen->window, screen->windowMap, left, top, (u8)width, (u8)height, TILEMAP_PALETTE(14));
     gBgRequestPtr->outObj = 1;
 }
 

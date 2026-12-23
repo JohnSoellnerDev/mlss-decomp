@@ -212,10 +212,10 @@ u16 *draw_file_portraits(u16 *oam, u8 member0Active, u8 member1Active)
 
     for (i = 0; i < 2; i++)
     {
-        oam = draw_sprite_inline(oam, 172 - (i * 0x28), 68, 0, OAM_SHAPE_SQUARE, 2, tiles[i] + 0x20, 3,
-                                 pals[i], 0, 0);
-        oam = draw_sprite_inline(oam, 172 - (i * 0x28), 100, 0, OAM_SHAPE_WIDE, 1, tiles[i] + 0x30, 3,
-                                 pals[i], 0, 0);
+        oam = draw_sprite_inline(oam, 172 - (i * 40), 68, 0, OAM_SHAPE_SQUARE, 2, tiles[i] + 0x20, 3, pals[i],
+                                 0, 0);
+        oam = draw_sprite_inline(oam, 172 - (i * 40), 100, 0, OAM_SHAPE_WIDE, 1, tiles[i] + 0x30, 3, pals[i],
+                                 0, 0);
     }
 
     return oam;
@@ -259,7 +259,7 @@ u16 *draw_raised_stat(u16 *oam, u8 bro, u8 stat)
         oam = draw_number_sprites(NUMBER_CENTERED, gParty->bros[bro].pow, oam, x + 72, 100, 3, -1, -1);
         break;
     }
-    oam = draw_sprite_inline(oam, x + 0x40, 100, 0, OAM_SHAPE_TALL, 0, TILE_RISES, 2, 2, 0, 0);
+    oam = draw_sprite_inline(oam, x + 64, 100, 0, OAM_SHAPE_TALL, 0, TILE_RISES, 2, 2, 0, 0);
     return oam;
 }
 

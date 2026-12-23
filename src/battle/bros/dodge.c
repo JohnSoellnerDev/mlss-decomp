@@ -203,7 +203,7 @@ void dodge_hammer_mario_lower(struct Actor *self)
                 if (gWorld->busyKinds == 1)                          \
                 {                                                    \
                     PLAY_ONCE(bro, HAMMER_POSE_DOWN);                \
-                    bro->sprite->animSpeed = DIV(0xC0, speed);       \
+                    bro->sprite->animSpeed = DIV(192, speed);        \
                     bro->sprite->flags.hold = 0;                     \
                     bro->state = dodge_hammer_finish;                \
                 }                                                    \

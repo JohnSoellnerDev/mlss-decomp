@@ -44,7 +44,7 @@ enum ThrownHammerAction
     contact_list_add_enemy(child);                                                                         \
     child->handlers[CONTACT_HAMMER] = hammer_hit_by_hammer;                                                \
     pass_work(child, obj);                                                                                 \
-    child->drawGroup = 0xFF;                                                                               \
+    child->drawGroup = -1;                                                                                 \
     PLAY(child, HAMMER_SPINS);                                                                             \
     child->ground = (obj)->target->part->homeZ;                                                            \
     target = (obj)->target->part;                                                                          \

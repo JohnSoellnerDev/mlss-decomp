@@ -495,7 +495,7 @@ void part_start_script(struct ActorPart *obj)
 u32 slot_find_most_hurt(void *unused0, s32 threshold)
 {
     s32 widest = threshold;
-    u32 widestIdx = 0xFFFFFFFF;
+    u32 widestIdx = -1;
     s16 i;
 
     for (i = 0; i <= 5; i++)
@@ -520,7 +520,7 @@ u32 slot_find_most_hurt(void *unused0, s32 threshold)
 u32 slot_find_lowest_hp(void *unused0, s32 threshold)
 {
     s32 bestHp = threshold;
-    u32 bestSlot = 0xFFFFFFFF;
+    u32 bestSlot = -1;
     s16 i;
 
     for (i = 0; i <= 5; i++)
@@ -543,7 +543,7 @@ u32 slot_find_lowest_hp(void *unused0, s32 threshold)
 u32 slot_find_highest_hp(void *unused0, s32 threshold)
 {
     s32 bestHp = threshold;
-    u32 bestSlot = 0xFFFFFFFF;
+    u32 bestSlot = -1;
     s16 i;
 
     for (i = 0; i <= 5; i++)

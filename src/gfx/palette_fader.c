@@ -91,7 +91,9 @@ extern const u8 gHeapTagPaletteAnim[];
 extern const u8 gHeapTagPaletteAnimAlt[];
 extern const u8 gHeapTagPaletteAnimAlt2[];
 
-u8 palette_anim_start(struct PaletteFader *fader, u8 mode, u16 key, u8 attr, u16 unused4, u16 unused5)
+/* Starts palette animation `anim` in slot useSlot or, with NO_PALETTE_SLOT, in the first one that is free. attr:
+ * the palette it changes, + 16 for the sprites; 0xFF: its own. Returns the slot. */
+u8 palette_anim_start(struct PaletteFader *fader, u8 useSlot, u16 anim, u8 attr, u16 unused4, u16 unused5)
 {
     struct PaletteSlot *walk = fader->slots;
     struct PaletteAnimTables tables = *((const struct PaletteAnimTables *)gPaletteAnimTables);
@@ -101,7 +103,7 @@ u8 palette_anim_start(struct PaletteFader *fader, u8 mode, u16 key, u8 attr, u16
     u32 idx;
     const struct PaletteAnim *const *anims;
 
-    if (mode == 0xFF)
+    if (useSlot == NO_PALETTE_SLOT)
     {
         for (i = 0; i < fader->slotCount; i++, walk++)
         {
@@ -113,16 +115,16 @@ u8 palette_anim_start(struct PaletteFader *fader, u8 mode, u16 key, u8 attr, u16
         }
 
         if (i == fader->slotCount)
-            return 0xFF;
+            return NO_PALETTE_SLOT;
     }
     else
     {
-        slot = mode;
+        slot = useSlot;
     }
-    tbl = key >> 12;
-    idx = key & 0xFFF;
+    tbl = anim >> 12;
+    idx = anim & 0xFFF;
     if (tbl > 10)
-        return 0xFF;
+        return NO_PALETTE_SLOT;
     anims = tables.table[tbl];
     fader->slots[slot].kind.state = 1;
     fader->slots[slot].kind.mode = (anims[idx]->kind & 0x70) >> 4;
@@ -302,11 +304,11 @@ void palette_fade_start(struct PaletteFader *fader, u8 mode, u16 colour, u16 fra
     gSys.objPalDirty |= fader->fadeObjRows;
 }
 
-/* The number of the animated palette that a graphic (bank + 1 in bits 12-15, id) has, or 0xFFFF */
-u16 palette_anim_find(u32 unused, u16 key)
+/* The number of the animated palette that a graphic (bank + 1 in bits 12-15, id) has, or NO_PALETTE_ANIM */
+u16 palette_anim_find(struct PaletteFader *unused, u16 spriteId)
 {
     const struct PaletteAnim *const *entries;
-    u16 bank = (key >> 12) - 1;
+    u16 bank = (spriteId >> 12) - 1;
     s32 count;
     u32 table;
     s32 i;
@@ -366,10 +368,10 @@ u16 palette_anim_find(u32 unused, u16 key)
     }
     for (i = 0; i < count; i++)
     {
-        if (entries[i]->id == key)
+        if (entries[i]->id == spriteId)
             return (table << 12) | i;
     }
-    return 0xFFFF;
+    return NO_PALETTE_ANIM;
 }
 
 /* Frees the palettes of the slots and the buffers of the table, and takes it off task list `taskKind`. */

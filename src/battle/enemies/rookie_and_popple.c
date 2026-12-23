@@ -361,7 +361,7 @@ void rookie_slam_fall(struct Actor *obj)
         leftA = actor_spawn(obj->part, SPRITE_QUAKE_WAVE, POS_PX(obj), 1, 1);
         obj->child->child = leftA;
         leftA->drawGroup = obj->drawGroup;
-        leftA->drawDepth = 0x7F;
+        leftA->drawDepth = 127;
         leftA->work.roll.side = 0;
         leftA->work.roll.speed = 0;
         leftA->flags.noShadow = 1;
@@ -376,7 +376,7 @@ void rookie_slam_fall(struct Actor *obj)
         rightA = actor_spawn(obj->part, SPRITE_QUAKE_WAVE, POS_PX(obj), 0, 1);
         leftA->child = rightA;
         rightA->drawGroup = obj->drawGroup;
-        rightA->drawDepth = 0x7F;
+        rightA->drawDepth = 127;
         rightA->work.roll.side = 1;
         rightA->work.roll.speed = 0;
         rightA->timer = 60;
@@ -385,7 +385,7 @@ void rookie_slam_fall(struct Actor *obj)
         leftB = actor_spawn(obj->part, SPRITE_QUAKE_WAVE, POS_PX(obj), 1, 1);
         rightA->child = leftB;
         leftB->drawGroup = obj->drawGroup;
-        leftB->drawDepth = 0x7F;
+        leftB->drawDepth = 127;
         leftB->work.roll.side = 0;
         leftB->work.roll.speed = FIXED(0.2);
         leftB->sprite->scaleX = FIXED(0.5);
@@ -400,7 +400,7 @@ void rookie_slam_fall(struct Actor *obj)
         rightB = actor_spawn(obj->part, SPRITE_QUAKE_WAVE, POS_PX(obj), 0, 1);
         leftB->child = rightB;
         rightB->drawGroup = obj->drawGroup;
-        rightB->drawDepth = 0x7F;
+        rightB->drawDepth = 127;
         rightB->work.roll.side = 1;
         rightB->work.roll.speed = FIXED(0.2);
         rightB->state = quake_ripple_run;

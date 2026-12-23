@@ -781,7 +781,7 @@ void oam_node_place_at(struct OamNode *node, s32 x, s32 y, s32 h)
     pos[2] = h;
     world_to_screen(&pos[0], &pos[1], &pos[2], 0);
     oam_node_set_position(node, pos[0], pos[1]);
-    packedH = pos[2] | 0x40000000;
+    packedH = pos[2] | OAM_KEY_PRIORITY(1);
     node->key = packedH;
     node->attr2 = (node->attr2 & ~OAM_PRIORITY(3)) | OAM_PRIORITY(packedH >> 30);
 }

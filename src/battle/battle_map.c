@@ -45,7 +45,7 @@ void battle_map_place_actor_sprite(struct BattleMap *camera, struct Actor *obj)
     entry->y = screenY - camera->cameraY;
     if (!obj->flags.ownDepth)
     {
-        base = 0x1F0;
+        base = 496;
         order = obj->drawGroup + base - py + obj->drawDepth;
         if (order < 0)
             entry->depth = 0;

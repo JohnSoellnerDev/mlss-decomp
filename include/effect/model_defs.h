@@ -60,9 +60,9 @@ static inline void spin_rotate(s32 *pa, s32 *pb, s32 angle)
 /* A number of an affine matrix; a face for which it is too large is left out */
 #define AFFINE_PARAM(param, dividend, divisor) \
     param = DIV(dividend, divisor);            \
-    if (param > 0x7FFF)                        \
+    if (param > S16_MAX)                       \
         continue;                              \
-    if (param < -0x7FFF)                       \
+    if (param < -S16_MAX)                      \
     continue
 
 #define SET_AFFINE(n, a, b, c, d)                       \

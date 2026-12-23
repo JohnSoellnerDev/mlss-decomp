@@ -258,7 +258,7 @@ struct World
     u8 holdTimer;
     u8 filler11;
     u16 usedPalettes; /* OBJ palettes of the sprites shown, the only ones uploaded */
-    u16 paletteAnims; /* bit n: sprites[n] is taken */
+    u16 paletteAnims; /* bit n: slot n of the fader moves the palette of a sprite */
     u16 expGain;
     u16 coinGain;
     u8 filler1A[0x1C - 0x1A];

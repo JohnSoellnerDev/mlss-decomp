@@ -97,7 +97,7 @@ static inline void food_jump_to(struct Actor *food, struct Actor *eater, struct 
         top = eater->boxMaxZ;
     }
     top += TO_PIXELS(target->baseZ);
-    top += DIV(0x640, top * top / 64 + 40);
+    top += DIV(1600, top * top / 64 + 40);
     food->arcHeight = top;
     path_set_jump_speed(food, FIXED(4.5));
 }

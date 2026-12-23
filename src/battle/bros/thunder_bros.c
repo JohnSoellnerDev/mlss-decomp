@@ -263,7 +263,7 @@ void thunder_bros_jump_on_mario(struct Actor *self)
                 height = mario->boxMaxZ;
             }
             height += TO_PIXELS(mario->baseZ);
-            height = height + DIV(0x400, (height * height) / 64 + 32);
+            height = height + DIV(1024, (height * height) / 64 + 32);
             luigi->arcHeight = height;
             path_set_jump_speed(luigi, FIXED(4));
         }
@@ -311,7 +311,7 @@ void thunder_bros_mario_fall(struct Actor *self)
                     body_speed_100(mario, luigi, target);
                 bros_dim_background(76, 12);
             }
-            PRESS_WINDOW_ADVANCE(luigi, pressStart, pressEnd, -22, 0, 8, -0x28, mario, luigi, target);
+            PRESS_WINDOW_ADVANCE(luigi, pressStart, pressEnd, -22, 0, 8, -40, mario, luigi, target);
             if (TIMING_RESULT(luigi) == TIMING_PENDING)
             {
                 PRESS_MISSED(luigi, pressEnd, mario, A_BUTTON, 8, -40, mario, luigi, target);
@@ -423,7 +423,7 @@ void thunder_bros_weak_hop(struct Actor *self)
             path_set_end(luigi, AIM_X(luigi) - 24, AIM_Y(luigi), 0, -1);
             SET_JUMP_ARC(luigi, TO_PIXELS(luigi->baseZ) + 12, FIXED(4));
         }
-        luigi->motionStart = 0x2E8; /* PATH_END / 22 */
+        luigi->motionStart = PATH_END / 22;
         self->state = thunder_bros_weak_return;
     }
 }
@@ -887,7 +887,7 @@ void thunder_adv_toss_rise(struct Actor *self)
         if (ACTOR_ACTIVE(luigi))
         {
             path_set_end(luigi, AIM_X(target) - 24, AIM_Y(target), 0, -1);
-            luigi->arcHeight = 0x20; /* arc height */
+            luigi->arcHeight = 32;
             path_set_jump_speed(luigi, FIXED(6));
         }
         THUNDER_PLAY_ONCE(luigi, LUIGI_THUNDER_RISE_SHOCKED);

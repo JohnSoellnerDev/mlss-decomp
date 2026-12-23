@@ -161,7 +161,7 @@ s32 sharpea_dash_touch(struct Actor *obj, struct Actor *partner, s32 face)
             SEND_SHOT(child, obj);                                                                           \
             child->handlers[CONTACT_HAMMER] = lakipea_egg_hit_by_hammer;                                     \
             pass_work(child, obj);                                                                           \
-            child->drawGroup = 0xFF;                                                                         \
+            child->drawGroup = -1;                                                                           \
             PLAY(child, SHARPEA_EGG_SPINS);                                                                  \
             limitp = &child->ground;                                                                         \
             ownerPart = obj->target->part;                                                                   \

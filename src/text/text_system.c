@@ -340,7 +340,7 @@ char *copy_item_name(char *dst, u16 idx)
         out++;
     }
     *out = 0xFF;
-    out[1] = 0x0A;
+    out[1] = 10;
     out[2] = 0;
     return dst;
 }
@@ -405,7 +405,7 @@ void emote_place(struct Emotes *emotes, u8 index)
 
     sprite->x = emote->baseX + emote->offsetX;
     sprite->y = emote->baseY + emote->offsetY;
-    sprite->depth = 0x7FFF - sprite->y;
+    sprite->depth = DEPTH_BY_Y(sprite->y);
 }
 
 /* Counts an emote's frames down and hides it at the end. Returns whether it is still shown. */

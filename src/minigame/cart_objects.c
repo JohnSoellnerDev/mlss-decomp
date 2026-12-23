@@ -53,7 +53,7 @@ struct CartObj *cart_boo_init(struct CartObj *obj, const struct CartSpawn *spawn
     obj->u.boo.lightTimer = 0;
     obj->u.boo.shake = 0;
     obj->u.boo.puff = NULL;
-    obj->u.boo.phase = RANDOM(0xFF);
+    obj->u.boo.phase = RANDOM(255);
     cart_obj_create_sprite(obj, 0);
     obj->u.boo.puff = sprite_new(4, SPRITE_CART_OBJS, 0, -1, -1, -1, -1);
     sprite_set_anim(obj->u.boo.puff, CART_ANIM_PUFF, -1, NULL, 0);
@@ -210,7 +210,7 @@ struct CartObj *cart_mario_sign_init(struct CartObj *obj, const struct CartSpawn
 
     obj->u.overlay.sprite->x = cart_obj_get_sprite(obj)->x;
     obj->u.overlay.sprite->y = cart_obj_get_sprite(obj)->y;
-    obj->u.overlay.sprite->depth = 0x13;
+    obj->u.overlay.sprite->depth = 19;
 
     COPY_PRIORITIES(obj, obj->u.overlay.sprite)
     return obj;
@@ -292,7 +292,7 @@ struct CartObj *cart_cheep_init(struct CartObj *obj, const struct CartSpawn *spa
     obj->u.cheep.splash->flags.hidden = 1;
     obj->u.cheep.splash->x = SCREEN_WIDTH / 2;
     obj->u.cheep.splash->y = SCREEN_HEIGHT / 2;
-    obj->u.cheep.splash->depth = 0x13;
+    obj->u.cheep.splash->depth = 19;
 
     COPY_PRIORITIES(obj, obj->u.cheep.splash)
     return obj;

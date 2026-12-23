@@ -150,7 +150,7 @@ void area_map_update(struct AreaMapScreen *window)
         if (window->marker->loadFlags.palReady)
             break;
         gSys.palMask = -1;
-        palette_fade_start(window->fader, PALETTE_FADE_IN, RGB_BLACK, 0x10, ALL_PALETTES, ALL_PALETTES, NULL,
+        palette_fade_start(window->fader, PALETTE_FADE_IN, RGB_BLACK, 16, ALL_PALETTES, ALL_PALETTES, NULL,
                            NULL);
         REG_BUF_DISPCNT =
             DISPCNT_OBJ_ON | DISPCNT_BG3_ON | DISPCNT_BG2_ON | DISPCNT_BG1_ON | DISPCNT_OBJ_1D_MAP;
@@ -163,7 +163,7 @@ void area_map_update(struct AreaMapScreen *window)
     case AREA_MAP_SCROLL:
         if (gSys.keys[0].pressed & B_BUTTON)
         {
-            palette_fade_start(window->fader, PALETTE_FADE_OUT, RGB_BLACK, 0x10, ALL_PALETTES, ALL_PALETTES,
+            palette_fade_start(window->fader, PALETTE_FADE_OUT, RGB_BLACK, 16, ALL_PALETTES, ALL_PALETTES,
                                NULL, NULL);
             play_sound(SE_MENU_BACK, -1);
             window->task.state = AREA_MAP_FADE_OUT;

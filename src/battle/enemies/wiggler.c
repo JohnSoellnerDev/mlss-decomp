@@ -184,7 +184,7 @@ void wiggler_run_slow_come(struct Actor *self)
 
 void wiggler_run_slow_wait(struct Actor *self)
 {
-    WIGGLER_START_RUNNING(self, 0x20, wiggler_run_slow_over);
+    WIGGLER_START_RUNNING(self, 32, wiggler_run_slow_over);
 }
 
 void wiggler_run_slow_over(struct Actor *self)
@@ -217,7 +217,7 @@ void wiggler_run_come(struct Actor *self)
 
 void wiggler_run_wait(struct Actor *self)
 {
-    WIGGLER_START_RUNNING(self, 0x10, wiggler_run_over);
+    WIGGLER_START_RUNNING(self, 16, wiggler_run_over);
 }
 
 void wiggler_run_over(struct Actor *self)

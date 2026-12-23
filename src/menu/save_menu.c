@@ -294,8 +294,8 @@ void save_menu_update(struct SaveMenu *obj)
         obj->unused66 = 4;
         obj->timer = 0;
         obj->map = NEW(heap_new_array(BG_MAP_SIZE, 1, gHeapTagSaveMenuMap, 1));
-        obj->rowY[0] = 0x2E;
-        obj->rowY[1] = 0x3B;
+        obj->rowY[0] = 46;
+        obj->rowY[1] = 59;
         for (i = 0; track_at(tracks, 0, i)[0] != 0 || track_at(tracks, 0, i)[-1] == 0xFF; i++)
         {
             if (track_at(tracks, 0, i)[0] == 0 && track_at(tracks, 0, i)[-1] == 0xFF)
@@ -459,7 +459,7 @@ void save_menu_update(struct SaveMenu *obj)
                 break;
             if (obj->cover[0]->flags.animDone)
             {
-                music_resume_players(obj->songMask, obj->songs, 0xFF);
+                music_resume_players(obj->songMask, obj->songs, FULL_VOLUME);
                 obj->task.state = SAVE_MENU_FADE_OUT;
                 break;
             }
@@ -558,7 +558,7 @@ void save_menu_update(struct SaveMenu *obj)
         if (obj->timer == 0)
             gSys.soundOn = 1;
         else if (obj->timer == 10)
-            music_resume_players(obj->songMask, obj->songs, 0x7F);
+            music_resume_players(obj->songMask, obj->songs, FULL_VOLUME / 2);
         if (++obj->timer <= 180)
             break;
         if (!(obj->keys->pressed & (A_BUTTON | B_BUTTON)))
@@ -1110,11 +1110,13 @@ void save_menu_draw_text(struct SaveMenu *view)
         view->boxTiles = (u8 *)tile_heap_alloc(view->tileHeap, TEXT_BOX_SIZE) + TEXT_VRAM_BASE(view);
         MEM_FILL(0, view->boxTiles, TEXT_BOX_SIZE);
         fill_tile_rect(view->map, 32, 32, TEXT_BOX_WIDTH, TEXT_BOX_HEIGHT,
-                       vram_tile_index((u32)(view->boxTiles - TEXT_VRAM_BASE(view))) | 0xE000, 1);
+                       vram_tile_index((u32)(view->boxTiles - TEXT_VRAM_BASE(view))) | TILEMAP_PALETTE(14),
+                       1);
         view->areaTiles = (u8 *)tile_heap_alloc(view->tileHeap, AREA_NAME_SIZE) + TEXT_VRAM_BASE(view);
         MEM_FILL(0, view->areaTiles, AREA_NAME_SIZE);
         fill_tile_rect(view->map, 32, 120, AREA_NAME_WIDTH, 3,
-                       vram_tile_index((u32)(view->areaTiles - TEXT_VRAM_BASE(view))) | 0xE000, 1);
+                       vram_tile_index((u32)(view->areaTiles - TEXT_VRAM_BASE(view))) | TILEMAP_PALETTE(14),
+                       1);
     }
 
     if (view->textPos == 0)

@@ -417,7 +417,7 @@ void bros_step_surf(struct Room *room)
                     ;
                 room->exit = &way->exit;
                 bros_end_surf(room);
-                room_start_fade(room, FADE_OUT, 0x10, RGB_BLACK, ALL_PALETTES, ALL_PALETTES);
+                room_start_fade(room, FADE_OUT, 16, RGB_BLACK, ALL_PALETTES, ALL_PALETTES);
                 room->front->u.bro.busy = 1;
                 room->back->u.bro.busy = 1;
                 room->inAction = 0;
@@ -447,7 +447,7 @@ void bros_step_surf(struct Room *room)
                     obj_start_straight_move(room->back, MOVE_BY_FRAMES, 1,
                                             -(gSineTable[room->front->heading] * 24) / SINE_ONE,
                                             gCosineTable[room->front->heading] * 24 / SINE_ONE, 0, 25);
-                    obj_start_jump(room->back, 1, 0x20);
+                    obj_start_jump(room->back, 1, 32);
                     BROS_SET_ACTION(room, BRO_SURF_OFF_UP);
                     OBJ_CALL(room->back, syncFacing, 1);
                     play_sound(SOUND_BRO_JUMP, -1);

@@ -150,7 +150,7 @@ void sniper_bill_fire_fly(struct Actor *obj)
     if (obj->dy != SNIPER_SHOT_FAST)
         obj->u.dx += FIXED(0.0625);
     else
-        obj->u.dx += 0x13;
+        obj->u.dx += 19;
     obj->posX -= obj->u.dx;
     obj->posY = (obj->posX - obj->work.line.homeX) * lineDY / lineDX + obj->work.line.homeY;
     if (++obj->timer > 7)
@@ -246,7 +246,7 @@ void sniper_bill_fire_return(struct Actor *obj)
     if (obj->dy != SNIPER_SHOT_FAST)
         obj->u.dx += FIXED(0.0625);
     else
-        obj->u.dx += 0x13;
+        obj->u.dx += 19;
     obj->posX -= obj->u.dx;
     if (obj->posX < obj->work.line.homeX)
     {

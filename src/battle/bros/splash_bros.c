@@ -333,8 +333,8 @@ void splash_bros_over_target(struct Actor *self)
     {
         PRESS_SLOW_DOWN(mario, slowStart, 30, mario, luigi, target);
 
-        PRESS_WINDOW_FORK(mario, pressStart, pressEnd, 0, -0x24, 0, -0x24, 22, 0, WORD_GOOD, 22, 0, mario,
-                          luigi, target);
+        PRESS_WINDOW_FORK(mario, pressStart, pressEnd, 0, -36, 0, -36, 22, 0, WORD_GOOD, 22, 0, mario, luigi,
+                          target);
 
         if (TIMING_RESULT(mario) == TIMING_PENDING)
         {
@@ -685,7 +685,7 @@ void splash_adv_low_hit(struct Actor *self)
     s32 result;
 
     path_step(mario);
-    SPRING_BACK(luigi, 0x10);
+    SPRING_BACK(luigi, 16);
     if (mario->flags.arrived)
     {
         play_sound(SE_HIT, -1);
@@ -777,7 +777,7 @@ void splash_adv_rise(struct Actor *self)
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_step(mario);
-    SPRING_BACK(luigi, 0x10);
+    SPRING_BACK(luigi, 16);
     if (mario->flags.arrived)
     {
         HERO_PLAY_LOOP(mario, MARIO_SPLASH_SPIN, SPRITE_MARIO_SPLASH);

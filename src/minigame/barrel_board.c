@@ -89,7 +89,7 @@ struct BarrelBoard *barrel_board_init(struct BarrelBoard *board, struct MiniObjL
     mini_obj_list_append(list, board->bink);
     mini_obj_create_sprite(board->bink, 4, SPRITE_BARREL_GAME, 0, BARREL_ANIM_BINK, 2);
     mini_obj_set_pos(board->bink, CELLS(13), 0, PIXELS(76));
-    board->bink->depth = 0x100;
+    board->bink->depth = 256;
     board->cheeringBink =
         mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagBarrelView, 0), BARREL_OBJ_CHEERING_BINK);
     mini_obj_list_append(list, board->cheeringBink);
@@ -266,10 +266,10 @@ void barrel_board_refill_column(struct BarrelBoard *board, s32 col)
  * map tile (mx, my). Callers pass map coordinates so constants reach the unrolled loops. */
 static inline void grid_draw_cells(s32 mx, s32 my, s32 w, s32 h, s32 tile)
 {
-    u16 tl = tile | 0xF000;
-    u16 tr = (tile + 1) | 0xF000;
-    u16 bl = (tile + 12) | 0xF000;
-    u16 br = (tile + 13) | 0xF000;
+    u16 tl = tile | TILEMAP_PALETTE(15);
+    u16 tr = (tile + 1) | TILEMAP_PALETTE(15);
+    u16 bl = (tile + 12) | TILEMAP_PALETTE(15);
+    u16 br = (tile + 13) | TILEMAP_PALETTE(15);
     s32 i;
     s32 j;
 
@@ -605,7 +605,7 @@ void barrel_board_step(struct BarrelBoard *board, struct MiniObjList *list)
                                      (BARREL_BOARD_SIZE - col) * 16, MOVE_STEADY);
                     board->pieces[row][col]->frame = BARREL_UNDER_WAY;
                 }
-                board->timers[BARREL_ROWS][row] = 0x82;
+                board->timers[BARREL_ROWS][row] = 130;
                 board->flags |= BARREL_BOARD_CLEARING | BARREL_BOARD_ROW;
                 lines++;
                 rowsCleared++;
@@ -638,7 +638,7 @@ void barrel_board_step(struct BarrelBoard *board, struct MiniObjList *list)
                                      (BARREL_BOARD_SIZE - row) * 16, MOVE_STEADY);
                     board->pieces[row][col]->frame = BARREL_UNDER_WAY;
                 }
-                board->timers[BARREL_COLUMNS][col] = 0x82;
+                board->timers[BARREL_COLUMNS][col] = 130;
                 board->flags |= BARREL_BOARD_CLEARING | BARREL_BOARD_COLUMN;
                 lines++;
                 colsCleared++;

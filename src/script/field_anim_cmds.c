@@ -53,9 +53,8 @@ struct EntryChangeSpriteCmd
         args++;                             \
     }
 
-/* What happens to the graphics of object args[0]: 0 frees them, 1 lets others take them, 2 loads them
- * again. */
-s8 cmd_entry_control_sprite(struct ScriptTask *script, void *unused, u32 *args)
+/* The animation of the palette of object args[0]: 0 ends it, 1 stops it for a while, 2 lets it go on. */
+s8 cmd_entry_control_palette_anim(struct ScriptTask *script, void *unused, u32 *args)
 {
     struct FieldObj *obj = script_object(script, *args++);
     s32 action = *args;
@@ -63,7 +62,7 @@ s8 cmd_entry_control_sprite(struct ScriptTask *script, void *unused, u32 *args)
     switch (action)
     {
     case 0:
-        obj_free_entry(obj, 1);
+        obj_palette_anim_stop(obj, 1);
         break;
     case 1:
         obj_palette_anim_pause(obj);
@@ -75,19 +74,20 @@ s8 cmd_entry_control_sprite(struct ScriptTask *script, void *unused, u32 *args)
     return 1;
 }
 
-s8 cmd_entry_load_sprite(struct ScriptTask *script, void *unused, u32 *args)
+/* Gives the palette of object args[0] animation args[1]. */
+s8 cmd_entry_set_palette_anim(struct ScriptTask *script, void *unused, u32 *args)
 {
-    obj_request_entry(script_object(script, *args++), (u16)*args);
+    obj_palette_anim_set(script_object(script, *args++), (u16)*args);
     return 1;
 }
 
-/* The same for the own object. */
-s8 cmd_control_sprite(void *unused0, struct FieldObj *obj, void *unused2, s32 *args)
+/* The same two for the own object. */
+s8 cmd_control_palette_anim(void *unused0, struct FieldObj *obj, void *unused2, s32 *args)
 {
     switch (args[0])
     {
     case 0:
-        obj_free_entry(obj, 1);
+        obj_palette_anim_stop(obj, 1);
         break;
     case 1:
         obj_palette_anim_pause(obj);
@@ -99,9 +99,9 @@ s8 cmd_control_sprite(void *unused0, struct FieldObj *obj, void *unused2, s32 *a
     return 1;
 }
 
-s8 cmd_load_sprite(void *unused0, struct FieldObj *obj, void *unused2, u16 *args)
+s8 cmd_set_palette_anim(void *unused0, struct FieldObj *obj, void *unused2, u16 *args)
 {
-    obj_request_entry(obj, *args);
+    obj_palette_anim_set(obj, *args);
     return 1;
 }
 

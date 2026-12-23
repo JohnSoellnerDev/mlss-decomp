@@ -6,6 +6,7 @@
 void sound_init(void);
 void set_vcount_mode(u32 mode, u32 line);
 void sound_step_fades(void);
+#define FULL_VOLUME 0xFF
 void music_play(u32 slot, u32 song, s32 volume);
 void music_set_volume(u32 slot, u8 level, u8 frames);
 void music_set_tick_length(u32 slot, u8 level, u8 period);

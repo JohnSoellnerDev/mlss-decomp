@@ -237,7 +237,7 @@ void command_ring_fill(struct CommandRing *ring)
         {
             slot = actor_spawn(NULL, SPRITE_BATTLE_ICONS, TO_PIXELS(gWorld->active->body.baseX),
                                TO_PIXELS(gWorld->active->body.baseY), 48, 0, 1);
-            slot->drawGroup = 0xFF;
+            slot->drawGroup = -1;
             slot->showFlags.shadow = 1;
             gWorld->commandBlocks[i] = slot;
         }
@@ -367,7 +367,7 @@ void command_ring_close(struct CommandRing *ring)
 #define BRO_HELPLESS(bro) ((bro)->body.mode.side == SIDE_HERO && ((bro)->status & STATUS_NO_TURN) != 0)
 
 /* Size (0x1000: normal) of a block `depth` in front of the middle of the ring, or behind it (negative) */
-#define RING_SCALE(depth) DIV(0xC80000, 0xC80 - (depth) / 16)
+#define RING_SCALE(depth) DIV(0xC80000, 3200 - (depth) / 16)
 
 /* Turns the ring until the chosen block is in front, places the blocks in perspective and greys out the
  * commands that are not possible now. The chosen one bobs. */
@@ -413,7 +413,7 @@ void command_ring_update(struct CommandRing *ring)
     }
     else
     {
-        diff -= 0x100;
+        diff -= 256;
         if (diff > -step)
             angle = targetAngle;
         else
@@ -494,7 +494,7 @@ void command_ring_update(struct CommandRing *ring)
             if (ring->hopSpeed != 0)
             {
                 slot->posZ += ring->hopSpeed;
-                ring->hopSpeed -= 0x80;
+                ring->hopSpeed -= 128;
                 if (SINE(1) * 2 + RING_BLOCK_Z >= slot->posZ)
                 {
                     slot->timer = 0;
@@ -941,7 +941,7 @@ void cursor_place(s32 x, s32 y, s32 z, s32 mode, u32 picture)
         cursor = actor_spawn(NULL, (u16)picture, x, y, z, 0, 1);
         cursor->flags.noShadow = 1;
         PLAY(cursor, action);
-        cursor->drawGroup = 0x80;
+        cursor->drawGroup = -128;
         gWorld->cursor = cursor;
     }
     else
@@ -1089,7 +1089,7 @@ void hint_window_show_text(struct HintWindow *task)
     u8 *text;
     s16 more;
 
-    task->scroll = 0x40;
+    task->scroll = 64;
     task->holdTime = 0;
     tile_slot_set(gWorld->tileWindow, 4, 0, 0xf, 0x11, 0x11, 2);
     tile_slot_draw_frame(gWorld->tileWindow, 5, 4, 4);
@@ -1188,7 +1188,7 @@ void list_window_show(s32 kind)
             list->items = gWorld->items;
             break;
         }
-        list->kind = kind | 0x80000000;
+        list->kind = kind | LIST_NEW;
     }
 }
 
@@ -1362,7 +1362,7 @@ void list_window_fill(struct ListWindow *list)
                 s32 units;
                 u32 height;
 
-                list->kind &= 0x7FFFFFFF;
+                list->kind &= ~LIST_NEW;
                 list->row = 0;
                 switch (kind)
                 {
@@ -2198,7 +2198,7 @@ bool target_pick_by_dpad(struct ActorPart *actor, s32 mode)
         targetY = TO_PIXELS(target->baseY) + target->part->setup->ofsY;
 
         bestBehindScore = 0;
-        bestScore = 0x7FFFFFFF;
+        bestScore = S32_MAX;
         bestBehind = NULL;
         bestAhead = NULL;
 
@@ -2680,7 +2680,7 @@ u32 command_block_take_out(void)
 
 void command_block_hop(void)
 {
-    gWorld->commandRing->hopSpeed = 0x241;
+    gWorld->commandRing->hopSpeed = 577;
 }
 
 /* Until the picked block has flown back */

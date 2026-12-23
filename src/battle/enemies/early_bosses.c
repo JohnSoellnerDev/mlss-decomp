@@ -166,7 +166,7 @@ static inline struct Actor *beam_create(struct Actor *obj)
     shot = actor_spawn((obj)->part, SPRITE_DRAGOHOHO_SHOT, x + (mouthX), y, z + (mouthZ), 1, 1);            \
     effect_spawn_at(effect, x, y, z, obj);                                                                  \
     (obj)->child = shot;                                                                                    \
-    shot->drawGroup = 0xFF;                                                                                 \
+    shot->drawGroup = -1;                                                                                   \
     shot->showFlags.shadow = 1;                                                                             \
     pass_work(shot, obj);                                                                                   \
     shot->timer = 0;                                                                                        \
@@ -185,7 +185,7 @@ void bowser_fire_start(struct Actor *obj)
         obj->sprite->flags.mode = ANIM_LOOP;
         obj->child = actor_spawn(obj->part, SPRITE_BOWSER_FIRE, POS_PX(obj), obj->sprite->oam.flipX, 1);
         PLAY_ONCE(obj->child, BOWSER_FIRE_GROWS);
-        obj->child->drawGroup = 0xFF;
+        obj->child->drawGroup = -1;
         obj->state = bowser_fire_grow;
     }
 }
@@ -213,7 +213,7 @@ void bowser_fire_go_home(struct Actor *obj)
         shot = actor_spawn(obj->part, SPRITE_ENERGY_BALL, TO_PIXELS(obj->posX) - 12, TO_PIXELS(obj->posY), \
                            TO_PIXELS(obj->posZ) + 50, 1, 1);                                               \
         obj->child = shot;                                                                                 \
-        shot->drawGroup = 0xFF;                                                                            \
+        shot->drawGroup = -1;                                                                              \
         shot->showFlags.shadow = 1;                                                                        \
         pass_work(shot, obj);                                                                              \
         MOVE_TO(shot, target->part->homeX, target->part->homeY, target->part->homeZ, FIXED(3));            \
@@ -488,7 +488,7 @@ void sweep_beam_reach(struct Actor *obj)
     light = actor_spawn(part, SPRITE_BEAM, TO_PIXELS(part->body.targetX), TO_PIXELS(part->body.targetY),
                         TO_PIXELS(part->body.targetZ), 0, 1);
     PLAY_LOOP(light, BEAM_HITS_GROUND);
-    light->drawGroup = 0xFF;
+    light->drawGroup = -1;
     light->target = body->target;
     light->flags.noShadow = 1;
     light->attack = body->attack;
@@ -576,7 +576,7 @@ void tolstar_throw_swing(struct Actor *obj)
     play_sound(SE_SWING, -1);
     THROW_ACTION(obj, TOLSTAR_HOLDS_BALL_FOR_MARIO, TOLSTAR_HOLDS_BALL_FOR_LUIGI);
     obj->sprite->flags.mode = ANIM_LOOP;
-    BY_THROW_AT(obj, wait, 0x18, 0x18, 0x18);
+    BY_THROW_AT(obj, wait, 24, 24, 24);
     obj->timer = wait;
     obj->state = tolstar_throw_lean;
 }
@@ -603,7 +603,7 @@ void tolstar_throw_release(struct Actor *obj)
         y = TO_PIXELS(obj->posY) + yOff;
         ball = actor_spawn(obj->part, SPRITE_TOLSTAR_BALL, x, y, TO_PIXELS(obj->posZ), 1, 1);
         obj->child = ball;
-        ball->drawGroup = 0xFF;
+        ball->drawGroup = -1;
         ball->showFlags.shadow = 1;
         pass_work(ball, obj);
         ball->attack = obj->attack;
@@ -1111,7 +1111,7 @@ void fawful_ram_charge(struct Actor *obj)
     {
         sound_stop_song(SE_ENEMY_RUN);
         contact_list_add_enemy(obj);
-        PLAY_THEN(obj, FAWFUL_LAUGHS, 0x18, fawful_ram_run);
+        PLAY_THEN(obj, FAWFUL_LAUGHS, 24, fawful_ram_run);
     }
 }
 
@@ -1135,7 +1135,7 @@ void bowser_fire_arrive(struct Actor *obj)
     {
         sound_stop_song(SE_ENEMY_CHARGE);
         obj->timer = 24;
-        actor_play_timed(obj, BOWSER_STANDS_UP, 0x20);
+        actor_play_timed(obj, BOWSER_STANDS_UP, 32);
         obj->savedState = bowser_fire_inhale;
     }
 }

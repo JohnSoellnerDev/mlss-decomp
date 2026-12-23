@@ -268,11 +268,11 @@ bool status_try_down(struct ActorPart *battler, s32 value)
         {
             penalty = 0;
             if (kind == GEAR_EFFECT_DOWN_DODGE_60)
-                penalty = 0x3C;
+                penalty = 60;
         }
         else
         {
-            penalty = 0x1E;
+            penalty = 30;
         }
         stat = &world->active->stache;
         divisor = *stat;

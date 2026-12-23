@@ -252,7 +252,7 @@ struct GameOver *game_over_init(struct GameOver *screen, u8 kind, const u8 *tag,
     }
     CpuFastCopy(screen->canvas, BG_TILES(0, 0x100), 192 * TILE_SIZE_4BPP);
     map = screen->canvasBuf;
-    tile = 0xE000;
+    tile = TILEMAP_PALETTE(14);
     MEM_FILL(0, map, 0x400);
     row = 0;
     do

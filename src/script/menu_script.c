@@ -223,7 +223,7 @@ void menu_slot_save_sprite(struct MenuScript *script, u8 index)
     else
     {
         entry->savedDepth = 0x8000;
-        entry->savedAnimSpeed = 0x10;
+        entry->savedAnimSpeed = ANIM_SPEED(1);
         entry->savedPrio3 = 1;
         entry->savedPrio2 = 1;
         entry->savedPrio1 = 1;

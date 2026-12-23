@@ -371,10 +371,10 @@ struct LightCtx *light_ctx_get_or_alloc(void)
     {
         gLightShadeCtx = heap_alloc_block(1, sizeof(struct LightCtx), gTagOb3l);
         MEM_FILL(0, gLightShadeCtx, sizeof(struct LightCtx));
-        gLightShadeCtx->min = -0x10;
-        gLightShadeCtx->max = 0x10;
+        gLightShadeCtx->min = -16;
+        gLightShadeCtx->max = 16;
         gLightShadeCtx->start = 0;
-        gLightShadeCtx->end = 0x10;
+        gLightShadeCtx->end = 16;
     }
     return gLightShadeCtx;
 }

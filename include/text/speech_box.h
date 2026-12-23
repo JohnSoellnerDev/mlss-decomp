@@ -131,13 +131,13 @@
     {                                                                                    \
         if (x < 0)                                                                       \
         {                                                                                \
-            tailX = 0x20;                                                                \
+            tailX = 32;                                                                  \
             flags &= ALL_BUT(SPEECH_BOX_TAIL_LEFT);                                      \
             flags |= SPEECH_BOX_TAIL_SLANTED;                                            \
         }                                                                                \
         else if (x >= SCREEN_WIDTH)                                                      \
         {                                                                                \
-            tailX = 0xD0;                                                                \
+            tailX = 208;                                                                 \
             flags |= SPEECH_BOX_TAIL_SLANTED | SPEECH_BOX_TAIL_LEFT;                     \
         }                                                                                \
         x = x - ((cols << 2) + 16);                                                      \
@@ -150,7 +150,7 @@
             if ((u16)(flags & 0xC0) == (SPEECH_BOX_TAIL_SLANTED | SPEECH_BOX_TAIL_LEFT)) \
                 tailX = tailX + 48;                                                      \
             else                                                                         \
-                tailX = 0x18;                                                            \
+                tailX = 24;                                                              \
             x = 0;                                                                       \
             flags &= ALL_BUT(SPEECH_BOX_TAIL_LEFT);                                      \
             flags |= SPEECH_BOX_TAIL_SLANTED;                                            \

@@ -323,7 +323,7 @@ void roy_quake_jump(struct Actor *obj)
         effect_spawn_at(EFFECT_ROY_LEAPS, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY) + 2,
                         TO_PIXELS(obj->baseZ), obj);
         obj->targetZ = PIXELS(8);
-        obj->dhStep = 0x80;
+        obj->dhStep = 128;
         PLAY(obj, ROY_LEAPS);
         play_sound(SE_ENEMY_JUMP, -1);
         obj->state = roy_quake_rise;
@@ -356,7 +356,7 @@ u32 roy_quake(struct Actor *obj)
     if (obj->work.quake.waves == 0)
     {
         obj->work.quake.waves = (mt19937_next() & 3) + 1;
-        obj->work.quake.interval = 0x28;
+        obj->work.quake.interval = 40;
         obj->work.quake.x = 140;
     }
     obj->timer = 0;

@@ -44,7 +44,7 @@ struct FieldObj *obj_init(struct FieldObj *obj, s32 def, u32 index)
     obj->moveMode = 0;
     obj->pivotEntry = -1;
     obj->state = OBJ_STATE_TURN_WALK;
-    obj->depthLayer = 0xE;
+    obj->depthLayer = 14;
     obj->hasTileMap = 1;
     obj->dirMode = 0;
     obj->cellX = -1;
@@ -52,8 +52,8 @@ struct FieldObj *obj_init(struct FieldObj *obj, s32 def, u32 index)
     obj->linkIndex = -1;
     obj->animSpeed = ANIM_SPEED(1);
     obj->shadow = 0;
-    obj->entrySprite = NO_ENTRY_SPRITE;
-    obj->entry = NO_ENTRY;
+    obj->paletteAnim = NO_PALETTE_ANIM;
+    obj->paletteSlot = NO_PALETTE_SLOT;
     obj->savedGravity = -1;
     obj_set_speeds(obj, PIXELS(2), PIXELS(2), DEFAULT_JUMP_SPEED, DEFAULT_GRAVITY);
     if (def != -1)
@@ -208,7 +208,7 @@ static inline bool is_bro_sprite(struct FieldObj *obj)
 
 /* Creates the object's sprite from what obj_save_sprite has saved, else from its definition; 0x8006 is the
  * sprite of an object without one. */
-void obj_build_sprite(struct FieldObj *obj, const u16 *kinds, const u16 *extras, void *table)
+void obj_build_sprite(struct FieldObj *obj, const u16 *kinds, const u16 *extras, struct PaletteFader *fader)
 {
     struct Sprite *sprite;
 
@@ -220,18 +220,18 @@ void obj_build_sprite(struct FieldObj *obj, const u16 *kinds, const u16 *extras,
 
     obj->spriteKinds = kinds;
     obj->spriteExtras = extras;
-    obj->spriteTable = table;
+    obj->paletteFader = fader;
     if (obj->spriteSave.valid)
     {
         sprite = sprite_new(0, obj->spriteKind, obj->hasTileMap != 0, -1, -1, -1, obj->spriteExtra);
-        obj->entrySprite = palette_anim_find((u32)table, obj->spriteKind);
+        obj->paletteAnim = palette_anim_find(fader, obj->spriteKind);
     }
     else if (obj->spriteKindIndex != NO_SPRITE_KIND)
     {
         obj->spriteKind = kinds[obj->spriteKindIndex];
         obj->spriteExtra = extras[obj->spriteExtraIndex];
         sprite = sprite_new(0, obj->spriteKind, obj->hasTileMap != 0, -1, -1, -1, obj->spriteExtra);
-        obj->entrySprite = palette_anim_find((u32)table, obj->spriteKind);
+        obj->paletteAnim = palette_anim_find(fader, obj->spriteKind);
     }
     else
     {
@@ -240,7 +240,7 @@ void obj_build_sprite(struct FieldObj *obj, const u16 *kinds, const u16 *extras,
         obj->spriteExtra = ((sprite->banks.paletteBank + 1) << 12) | sprite->paletteId;
     }
     obj->defaultSprite = is_bro_sprite(obj);
-    obj->entryAllocated = 0;
+    obj->paletteAnimStarted = 0;
     entry = SPRITE_ENTRY(sprite->banks.bank, sprite->spriteId);
     obj->dirMode = entry->dirMode;
     obj->allDirsDrawn = entry->allDirsDrawn;
@@ -323,8 +323,8 @@ void obj_restart_anim(struct FieldObj *obj, u8 mode, s32 anim, s32 flip)
 
     if (mode == 0)
     {
-        obj->entrySprite = palette_anim_find((u32)obj->spriteTable, SPRITE_ID(obj->sprite));
-        obj->entryAllocated = 0;
+        obj->paletteAnim = palette_anim_find(obj->paletteFader, SPRITE_ID(obj->sprite));
+        obj->paletteAnimStarted = 0;
     }
     entry = SPRITE_ENTRY(obj->sprite->banks.bank, obj->sprite->spriteId);
 
@@ -354,8 +354,8 @@ void obj_restart_anim(struct FieldObj *obj, u8 mode, s32 anim, s32 flip)
 
         sprite_enlist(obj->sprite);
         obj->sprite->flags.mode = animMode;
-        if (mode != 0 && obj->ownEntry)
-            obj_alloc_entry(obj, NO_ENTRY);
+        if (mode != 0 && obj->ownPaletteAnim)
+            obj_palette_anim_start(obj, NO_PALETTE_SLOT);
     }
     obj_load_boxes(obj);
 }
@@ -497,16 +497,16 @@ void obj_place_sprite(struct FieldObj *obj, s16 camX, s16 camY, struct FieldObj 
             mode = obj->sprite->flags.mode;
             sprite_enlist(obj->sprite);
             obj->sprite->flags.mode = mode;
-            if (obj->entry != NO_ENTRY)
-                palette_anim_resume(obj->spriteTable, obj->entry);
+            if (obj->paletteSlot != NO_PALETTE_SLOT)
+                palette_anim_resume(obj->paletteFader, obj->paletteSlot);
         }
         return;
     }
     obj->disabled = (u8)obj->activeOffscreen ^ 1;
     if (obj->visible && !obj->sprite->flags.hidden)
     {
-        if (obj->entry != NO_ENTRY)
-            palette_anim_pause(obj->spriteTable, obj->entry);
+        if (obj->paletteSlot != NO_PALETTE_SLOT)
+            palette_anim_pause(obj->paletteFader, obj->paletteSlot);
         obj->shadow = 0;
         sprite_delist(obj->sprite);
     }

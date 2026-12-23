@@ -1204,7 +1204,7 @@ void lakipea_throw_sharpea(struct Room *room, struct FieldObj *enemy, struct Ene
         sharpea->activeOffscreen = 1;
         sharpea->airborne = 0;
         obj_place(sharpea, enemy->posX, enemy->posY + PIXELS(2), OBJ_Z(enemy) + CELLS(1), 1, 0);
-        enemy_start_leap_z(sharpea, OBJ_Z(sharpea) + rise, 0xA0, 0, 0);
+        enemy_start_leap_z(sharpea, OBJ_Z(sharpea) + rise, 160, 0, 0);
         ai->timer = i;
         speed = PIXELS(3) / 2;
 

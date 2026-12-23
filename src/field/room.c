@@ -161,12 +161,12 @@ struct Room *room_init(struct Room *room, u8 kind, const u8 *tag, u32 id, BoolAr
     room->camY = 0;
     room->prevScrollX = 0;
     room->prevScrollY = 0;
-    room->followLeft = 0x68;
-    room->followRight = 0x88;
-    room->followTop = 0x50;
-    room->followBottom = 0x6A;
-    room->jumpFollowTop = 0x26;
-    room->jumpFollowBottom = 0x6A;
+    room->followLeft = 104;
+    room->followRight = 136;
+    room->followTop = 80;
+    room->followBottom = 106;
+    room->jumpFollowTop = 38;
+    room->jumpFollowBottom = 106;
     room->leader = 0;
     room->joinsOnTouch = 1;
     room->changingPlaces = 0;
@@ -202,7 +202,7 @@ struct Room *room_init(struct Room *room, u8 kind, const u8 *tag, u32 id, BoolAr
     room->battleScrolling = 0;
     room->scrollsBack = 0;
     room->unusedArg = unused;
-    room->savedVolume = 0xFF00;
+    room->savedVolume = FULL_VOLUME << 8;
     room->map = NULL;
     room->gradient = NULL;
     room->oamTask = NULL;
@@ -787,7 +787,7 @@ void room_step(struct Room *room)
             room->front->cellX = room->front->cellY = room->back->cellX = room->back->cellY = -1;
         if (room->startsBattle)
         {
-            music_resume(0, -1, 0x10);
+            music_resume(0, -1, 16);
         }
         else if (room->newRoom || room->fromSave || room->firstLoad)
         {
@@ -809,7 +809,7 @@ void room_step(struct Room *room)
                 break;
             }
             if (room->enterMusic != 0)
-                music_set_volume(0, 0xFF, 16);
+                music_set_volume(0, FULL_VOLUME, 16);
         }
         room->firstLoad = 0;
         room->runsEnterScript = 0;
@@ -835,7 +835,7 @@ void room_step(struct Room *room)
         if (room->suspended)
         {
             if (room->menuId != NO_MENU)
-                music_set_volume(0, 0xFF, 8);
+                music_set_volume(0, FULL_VOLUME, 8);
             room->task.state = ROOM_FADE_IN;
         }
         else

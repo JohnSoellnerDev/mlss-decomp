@@ -215,14 +215,14 @@ void fawful_dive_down(struct Actor *obj)
         effect_spawn_at(EFFECT_SLIDE_TRAIL, BASE_PX(obj), obj);
         obj->targetX = 5;
     }
-    obj->sprite->rotation = -(obj->timer * ANGLE_TO_SPIN(0x40)) / obj->work.arc.frames;
+    obj->sprite->rotation = -(obj->timer * ANGLE_TO_SPIN(64)) / obj->work.arc.frames;
     ARC_MOVE(obj, obj);
     stepsLeft = obj->timer - obj->work.arc.frames;
     obj->posZ = (stepsLeft * stepsLeft) * obj->work.arc.curve;
     obj->timer++;
     if (obj->timer > obj->work.arc.frames)
     {
-        obj->timer = ANGLE_TO_SPIN(0xC0);
+        obj->timer = ANGLE_TO_SPIN(192);
         obj->work.arc.frames = 0;
         obj->work.rounds.left = obj->targetZ;
         obj->state = fawful_dive_circle;
@@ -264,9 +264,9 @@ void fawful_dive_circle(struct Actor *obj)
     obj->posX = tgtX + COSINE(obj->timer / 256) * 144;
     obj->posZ = tgtH + SINE(obj->timer / 256) * 72;
     now = obj->timer;
-    if (now > ANGLE_TO_SPIN(0x80))
+    if (now > ANGLE_TO_SPIN(128))
         obj->work.rounds.halfway = 1;
-    if (now < ANGLE_TO_SPIN(0x40) && obj->work.rounds.halfway != 0)
+    if (now < ANGLE_TO_SPIN(64) && obj->work.rounds.halfway != 0)
     {
         if (obj->target->mode.side != SIDE_HERO)
         {
@@ -297,7 +297,7 @@ void fawful_dive_knocked_up(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         PLAY(obj, FAWFUL_IS_HIT);
-        obj->sprite->rotation = ANGLE_TO_SPIN(0x80);
+        obj->sprite->rotation = ANGLE_TO_SPIN(128);
         MOVE_TO(obj, obj->part->homeX, obj->part->homeY, obj->part->homeZ + PIXELS(32), FIXED(5));
         play_sound(SE_THUD, -1);
         obj->state = fawful_dive_crash;
@@ -490,16 +490,16 @@ void fawful_beams_shoot(struct Actor *obj)
     switch (obj->work.beams.way)
     {
     case BEAMS_FROM_RIGHT:
-        BEAMS_PLACE(ANGLE_TO_SPIN(0x40), ANGLE_TO_SPIN(0xB6), 124, 132, 160, 204, 30);
+        BEAMS_PLACE(ANGLE_TO_SPIN(64), ANGLE_TO_SPIN(182), 124, 132, 160, 204, 30);
         break;
     case BEAMS_CROSS:
-        BEAMS_PLACE(ANGLE_TO_SPIN(0x50), ANGLE_TO_SPIN(0x8E), 60, 97, 97, 129, 129);
+        BEAMS_PLACE(ANGLE_TO_SPIN(80), ANGLE_TO_SPIN(142), 60, 97, 97, 129, 129);
         break;
     case BEAMS_PART:
-        BEAMS_PLACE(ANGLE_TO_SPIN(0x6E), ANGLE_TO_SPIN(0x6E), 60, 97, 97, 129, 129);
+        BEAMS_PLACE(ANGLE_TO_SPIN(110), ANGLE_TO_SPIN(110), 60, 97, 97, 129, 129);
         break;
     default:
-        BEAMS_PLACE(ANGLE_TO_SPIN(0x6E), ANGLE_TO_SPIN(0x6E), 60, 97, 97, 129, 129);
+        BEAMS_PLACE(ANGLE_TO_SPIN(110), ANGLE_TO_SPIN(110), 60, 97, 97, 129, 129);
         break;
     }
     obj->targetX = 30;
@@ -545,7 +545,7 @@ void fawful_beams_sweep(struct Actor *obj)
                 beamB->work.ring.angle += ANGLE_TO_SPIN(1);
                 break;
             case BEAMS_CROSS:
-                beamB->work.ring.angle += 0x180;
+                beamB->work.ring.angle += 384;
                 break;
             case BEAMS_PART:
                 beamB->work.ring.angle -= ANGLE_TO_SPIN(1);
@@ -569,7 +569,7 @@ void fawful_beams_sweep(struct Actor *obj)
                 beamA->work.ring.angle -= ANGLE_TO_SPIN(1);
                 break;
             case BEAMS_CROSS:
-                beamA->work.ring.angle -= 0x180;
+                beamA->work.ring.angle -= 384;
                 break;
             case BEAMS_PART:
                 beamA->work.ring.angle += ANGLE_TO_SPIN(1);
@@ -617,19 +617,19 @@ void fawful_beams_sweep(struct Actor *obj)
     switch (obj->work.beams.way)
     {
     case BEAMS_FROM_RIGHT:
-        if (beamB->work.ring.angle > ANGLE_TO_SPIN(0x6C))
+        if (beamB->work.ring.angle > ANGLE_TO_SPIN(108))
             fawful_beams_stop(obj, flashA, flashB);
         break;
     case BEAMS_CROSS:
-        if (beamB->work.ring.angle > ANGLE_TO_SPIN(0x8E))
+        if (beamB->work.ring.angle > ANGLE_TO_SPIN(142))
             fawful_beams_stop(obj, flashA, flashB);
         break;
     case BEAMS_PART:
-        if (beamB->work.ring.angle < ANGLE_TO_SPIN(0x50))
+        if (beamB->work.ring.angle < ANGLE_TO_SPIN(80))
             fawful_beams_stop(obj, flashA, flashB);
         break;
     case BEAMS_PART_AND_CROSS:
-        if (beamB->work.ring.angle < ANGLE_TO_SPIN(0x50))
+        if (beamB->work.ring.angle < ANGLE_TO_SPIN(80))
         {
             obj->work.beams.way = BEAMS_WAIT;
             obj->u.dx = 60;
@@ -640,8 +640,8 @@ void fawful_beams_sweep(struct Actor *obj)
         {
             PLAY(beamA, EYE_BEAM_IS_PINK);
             PLAY(beamB, EYE_BEAM_IS_PINK);
-            beamB->work.ring.angle = ANGLE_TO_SPIN(0x5A);
-            beamA->work.ring.angle = ANGLE_TO_SPIN(0x84);
+            beamB->work.ring.angle = ANGLE_TO_SPIN(90);
+            beamA->work.ring.angle = ANGLE_TO_SPIN(132);
             beamB->work.ring.radius = 60;
             beamA->work.ring.radius = 60;
             beamB->work.ring.centerX = 97;
@@ -738,7 +738,7 @@ static inline void ring_ball_turn(struct Actor *obj, s32 faster)
     if (faster)
         obj->work.orbs.angle += ANGLE_TO_SPIN(1);
     else
-        obj->work.orbs.angle += 0xE0;
+        obj->work.orbs.angle += 224;
 }
 
 /* A ball of the ring goes on around Fawful. */

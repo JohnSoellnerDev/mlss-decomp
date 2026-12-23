@@ -170,13 +170,13 @@ static inline u16 palette_scale2(u16 v)
     u32 r;
 
     if (b > 31)
-        b = 0x1F;
+        b = 31;
     g = ((v >> 5) & 0x1F) << 1;
     if (g > 31)
-        g = 0x1F;
+        g = 31;
     r = (v & 0x1F) << 1;
     if (r > 31)
-        r = 0x1F;
+        r = 31;
     return r | (g << 5) | (b << 10);
 }
 
@@ -214,8 +214,8 @@ struct OldCartGame *old_cart_game_init(struct OldCartGame *game, u8 kind, const 
     game->level = gCartMode.level;
     game->heroSpeed = gOldCartLevels[game->level].walkSpeed;
     game->heroSlowSpeed = gOldCartLevels[game->level].walkSpeed - 100;
-    game->startGravity = 0x12;
-    game->jumpSpeed = 0x28A;
+    game->startGravity = 18;
+    game->jumpSpeed = 650;
     game->unused2 = 0;
     game->unused3 = 0;
     game->light = NULL;
@@ -269,7 +269,7 @@ struct OldCartGame *old_cart_game_init(struct OldCartGame *game, u8 kind, const 
     for (k = 0; k < SCREEN_HEIGHT; k++)
     {
         gOldCartLines->lines[k].scrollX = 0;
-        gOldCartLines->lines[k].scrollY = 0x80;
+        gOldCartLines->lines[k].scrollY = 128;
         gOldCartLines->lines[k].blend = 0;
     }
     return game;

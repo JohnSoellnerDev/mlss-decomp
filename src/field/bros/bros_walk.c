@@ -611,7 +611,7 @@ extern const struct GlowStep gHandChargeSteps[];
             (unit)->u.bro.hasStruck = 1;                                                              \
             if (entry->type == FIELD_OBJ_ROCK)                                                        \
             {                                                                                         \
-                rumble_start(0, 0xF, 0);                                                              \
+                rumble_start(0, 15, 0);                                                               \
                 play_sound(SOUND_BARREL_BREAK, -1);                                                   \
             }                                                                                         \
         }                                                                                             \
@@ -742,7 +742,7 @@ void bro_step_action(struct Room *room, struct FieldObj *sub)
         if (bro_tool_hits_obj(sub, 1, room->entries, room->entryCount) || bro_tool_hits_tile(sub, 1))
             sub->u.bro.counter = 5;
         else
-            sub->u.bro.counter = 0x28;
+            sub->u.bro.counter = 40;
         sub->state = OBJ_STATE_STILL;
         sub->action = BRO_HAND_FLAME;
         sprite_set_anim(sub->u.bro.attached, GLOW_THROWN, 0, NULL, 0);
@@ -1649,7 +1649,7 @@ void room_switch_bro(struct Room *room, s32 mode)
         u32 step = 1;
 
         if (mode == 0)
-            step = 0x10;
+            step = 16;
         room_start_fade(room, FADE_OUT, step, RGB_BLACK, ALL_PALETTES, ALL_PALETTES);
         room->front->stoppedByTiles = 0;
         room->front->followsFloor = 0;
@@ -1705,7 +1705,7 @@ bool bro_check_exit(struct Room *room, struct FieldObj *bro, u8 engage, u8 groun
                     room->timer = 60;
                 }
 
-                room_start_fade(room, FADE_OUT, 0x10, RGB_BLACK, ALL_PALETTES, ALL_PALETTES);
+                room_start_fade(room, FADE_OUT, 16, RGB_BLACK, ALL_PALETTES, ALL_PALETTES);
                 room->front->u.bro.busy = 1;
                 room->back->u.bro.busy = 1;
                 room->phase = ROOM_CHANGE_ROOM;
@@ -1823,7 +1823,7 @@ void bros_enter_room(struct Room *room)
     else
     {
         room->front->followsFloor = 0;
-        obj_start_straight_move(room->front, MOVE_BY_FRAMES, 1, moveX, moveY, moveZ, 0x10);
+        obj_start_straight_move(room->front, MOVE_BY_FRAMES, 1, moveX, moveY, moveZ, 16);
     }
     if (room->pairMove != PAIR_MOVE_SURF)
     {
@@ -1842,7 +1842,7 @@ void bros_enter_room(struct Room *room)
             if (room->pairMove <= PAIR_MOVE_BARREL)
             {
                 room->back->followsFloor = 0;
-                obj_start_straight_move(room->back, MOVE_BY_FRAMES, 1, moveX, moveY, moveZ, 0x10);
+                obj_start_straight_move(room->back, MOVE_BY_FRAMES, 1, moveX, moveY, moveZ, 16);
             }
         }
         bros_line_up(room, 0);

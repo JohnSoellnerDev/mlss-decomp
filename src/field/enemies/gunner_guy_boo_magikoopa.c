@@ -553,7 +553,7 @@ void boo_vanish(struct Room *room, struct FieldObj *enemy, struct EnemySteps *st
 
     if (!enemy->ai.bit2)
     {
-        obj_tween_scale_x(enemy, TWEEN_TIMED, 0, 0x10, RANDOM_OF(wander->wait, 4));
+        obj_tween_scale_x(enemy, TWEEN_TIMED, 0, 16, RANDOM_OF(wander->wait, 4));
         obj_step_tweens(enemy);
         enemy->ai.bit2 = 1;
     }
@@ -1263,7 +1263,7 @@ void boo_start(struct Room *room, struct FieldObj *enemy)
 {
     enemy->u.enemy.startsWithBody = 0;
     boo_load_params(enemy);
-    obj_tween_scale_x(enemy, TWEEN_TIMED, 0, 0x10, 1);
+    obj_tween_scale_x(enemy, TWEEN_TIMED, 0, 16, 1);
     obj_step_tweens(enemy);
     obj_stop_scale_x_tween(enemy);
     obj_set_visible(enemy, 0);

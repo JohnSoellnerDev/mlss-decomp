@@ -233,7 +233,7 @@ void clumph_add_club(struct Actor *obj)
 
     child->flags.noShadow = 1;
     child->flags.attached = 1;
-    child->drawDepth = 0xFF;
+    child->drawDepth = -1;
     PLAY(obj, CLUMPH_STANDS);
     obj->state = NULL;
 }

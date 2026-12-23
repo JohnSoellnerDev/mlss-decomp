@@ -219,7 +219,7 @@
         if (bro->timer < 0)                                                      \
         {                                                                        \
             PLAY(bro, HAMMER_POSE_DOWN, 0);                                      \
-            bro->sprite->animSpeed = DIV(0xC0, speed);                           \
+            bro->sprite->animSpeed = DIV(192, speed);                            \
             bro->sprite->flags.hold = 0;                                         \
             bro->state = finishState;                                            \
             return;                                                              \
@@ -254,7 +254,7 @@
                 if (gWorld->busyKinds == 1)                           \
                 {                                                     \
                     PLAY_ONCE(bro, HAMMER_POSE_DOWN);                 \
-                    bro->sprite->animSpeed = DIV(0xC0, speed);        \
+                    bro->sprite->animSpeed = DIV(192, speed);         \
                 }                                                     \
                 else                                                  \
                 {                                                     \

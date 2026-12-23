@@ -236,7 +236,7 @@ struct ZoomBanner *zoom_banner_init(struct ZoomBanner *banner)
     banner->sprite->x = SCREEN_WIDTH / 2;
     banner->sprite->y = BANNER_Y;
     banner->timer = 0;
-    banner->angle = 0x100;
+    banner->angle = 256;
     banner->state = ZOOM_BANNER_GROW;
     return banner;
 }
@@ -256,7 +256,7 @@ u32 zoom_banner_step(struct ZoomBanner *banner)
     {
     case ZOOM_BANNER_GROW:
         zoom_banner_set_scale(banner, phase);
-        banner->angle += 0x200;
+        banner->angle += 512;
         if (phase > 64)
             banner->state++;
         break;

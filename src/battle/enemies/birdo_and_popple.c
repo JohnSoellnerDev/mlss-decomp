@@ -951,7 +951,7 @@ void popple_dash_home(struct Actor *obj)
 
 void popple_dash_run(struct Actor *obj)
 {
-    obj->work.drift.moved += 0x1CC;
+    obj->work.drift.moved += 460;
     obj->posX = obj->work.drift.x - obj->work.drift.moved;
     obj->posY = obj->work.drift.y + (obj->targetY * obj->work.drift.moved) / obj->targetX;
     if (TO_PIXELS(obj->posX) <= -32)

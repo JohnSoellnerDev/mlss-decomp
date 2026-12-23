@@ -13,7 +13,6 @@
 struct UnpackJob;
 
 #define NO_LAYOUT 0xFFFF
-#define NO_PALETTE_ANIM 0xFF
 
 /* Sizes of the buffers of a map in memory */
 #define MAP_BG_SIZE 0x3000 /* three layers of two screens */
@@ -99,7 +98,7 @@ extern const struct MapAnimEntry *const gMapTileAnims[];
 
 /* Starts animation `anim` of table 5 of the fader; the result is its slot there. */
 #define START_PALETTE_ANIM(map, anim) \
-    palette_anim_start((map)->fader, 0xFF, (anim) | 0x5000, 0xFF, ALL_PALETTES, ALL_PALETTES)
+    palette_anim_start((map)->fader, NO_PALETTE_SLOT, (anim) | 0x5000, 0xFF, ALL_PALETTES, ALL_PALETTES)
 
 /* Sets up BG1-BG3 for the map's layers, with the priorities the area asks for: 512x256 text BGs with their
  * tilemaps in the first 0x3000 bytes of VRAM and their tiles behind those. */

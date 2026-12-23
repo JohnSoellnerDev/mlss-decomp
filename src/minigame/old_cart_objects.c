@@ -577,12 +577,12 @@ u32 old_cart_homing_bat_update(struct CartObj *obj, u32 unused, u16 gravity, s32
             bobY += PIXELS(32);
             angle = atan2_angle(dx, gOldCartGame->mario->pos.y - bobY);
             if (angle >= 128)
-                angle -= 0x100;
+                angle -= 256;
             else if (angle < -127)
                 angle = 256 - angle;
             angle = ((s16)obj->accelX >> 8) - angle;
             if (angle >= 128)
-                angle -= 0x100;
+                angle -= 256;
             else if (angle < -127)
                 angle = 256 - angle;
             if (angle < 0)
@@ -907,7 +907,7 @@ struct CartObj *old_cart_mario_sign_init(struct CartObj *obj, const struct CartS
     obj->u.overlay.sprite->flags.hidden = 1;
     obj->u.overlay.sprite->x = cart_obj_get_sprite(obj)->x;
     obj->u.overlay.sprite->y = cart_obj_get_sprite(obj)->y;
-    obj->u.overlay.sprite->depth = 0x13;
+    obj->u.overlay.sprite->depth = 19;
 
     COPY_PRIORITIES(obj, obj->u.overlay.sprite)
     return obj;

@@ -146,7 +146,7 @@ void mini_obj_place_sprites(struct MiniObj *obj, u32 camX, u32 camY)
         spriteA3->y = screenY;
         spriteA3 = obj->sprite;
         if (spriteA3->y > 208)
-            spriteA3->x = 0x178;
+            spriteA3->x = 376;
         height = obj->pos.z;
         obj->sprite->depth = obj->depth - ((height >> 8) - 0x400);
     }
@@ -919,7 +919,7 @@ void timer_destroy(void *block, u32 flags)
 /* Sets the timer to count 16 frames and clears its counter. Used by objects that start a default wait. */
 void timer_init_default(struct Timer *timer)
 {
-    timer->limit = 0x10;
+    timer->limit = 16;
     timer->counter = 0;
 }
 
@@ -1265,7 +1265,7 @@ void mini_obj_create_shadow(struct MiniObj *obj, u32 bank, u32 spriteIndex, u32 
     sprite_set_anim(obj->shadow, recordId, -1, NULL, 0);
     sprite_turn_on(obj->shadow);
     obj->shadow->priority.prio0 = prio & 3;
-    obj->shadow->depth = 0xFFFF;
+    obj->shadow->depth = DEPTH_LAST;
 }
 
 void mini_obj_create_sprite(struct MiniObj *obj, u32 bank, u32 index, u32 withSize, u32 anim, u32 prio)

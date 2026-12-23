@@ -1056,7 +1056,7 @@ struct StacheGame *stache_game_init(struct StacheGame *game, u8 prio, const u8 *
                                           heap_new(sizeof(struct MiniObj), 0, gHeapTagStacheClockStop, 0),
                                           STACHE_OBJ_CLOCK_STOP)));
     mini_obj_create_sprite(game->clockStopLabel, 4, SPRITE_STACHE_GAME, 0, STACHE_ANIM_CLOCK_STOP, 2);
-    game->clockStopLabel->depth = 0x100;
+    game->clockStopLabel->depth = 256;
     game->clockStopLabel->pos.x = PIXELS(120);
     game->clockStopLabel->pos.y = CLOCK_Y;
     game->clockStopLabel->sprite->flags.hold = 1;

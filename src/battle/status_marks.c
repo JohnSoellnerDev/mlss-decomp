@@ -204,7 +204,7 @@ void status_mark_poison_short(struct ActorPart *obj)
     if (--obj->markTimer == 0)
     {
         obj->markFrame++;
-        obj->markTimer = 0xC;
+        obj->markTimer = 12;
         if (obj->markFrame > 7)
             obj->markFrame = 0;
     }
@@ -220,7 +220,7 @@ void status_mark_poison(struct ActorPart *obj)
         if (obj->markFrame == 2 || obj->markFrame == 6)
             obj->markTimer = 6;
         else
-            obj->markTimer = 0xC;
+            obj->markTimer = 12;
         if (obj->markFrame > 7)
             obj->markFrame = 0;
     }

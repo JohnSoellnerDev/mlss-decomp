@@ -298,7 +298,7 @@ void field_map_start_palette_anims(struct FieldMap *map)
     u8 i;
 
     for (i = 0; i < 4; i++)
-        map->paletteAnims[i] = NO_PALETTE_ANIM;
+        map->paletteAnims[i] = NO_PALETTE_SLOT;
 
     if (map->fader != NULL)
     {

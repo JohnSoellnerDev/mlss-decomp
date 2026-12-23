@@ -500,7 +500,7 @@ void battle_bg_start_palette_anims(struct BattleMap *map)
     u8 i;
 
     for (i = 0; i < 4; i++)
-        map->paletteAnims[i] = NO_PALETTE_ANIM;
+        map->paletteAnims[i] = NO_PALETTE_SLOT;
 
     if (map->fader != NULL)
     {

@@ -262,10 +262,10 @@ void level_number_draw_big(struct TaskNode *obj)
         affineIndex = gWorld->affine.affineNext--;
         affine = OAM_AFFINE(affineIndex);
         /* 4x zoom */
-        affine->pa = 0x40;
+        affine->pa = 64;
         affine->pb = 0;
         affine->pc = 0;
-        affine->pd = 0x40;
+        affine->pd = 64;
         /* two affine, double-size 32x32 objects sharing the affine slot */
         oam = gSys.oamCur;
         oam[4] = (68 - 32) | OAM_AFFINE_DOUBLE;
@@ -527,10 +527,10 @@ void level_up_slide_left(struct TaskNode *owner)
                               BATTLE_PICTURE(gBattlePictureIds[PICTURE_LUIGI]), TILEMAP_PALETTE(8));
     width = 168;
     i = 0;
-    gain_x = 0x2A;
-    stat_x = 0x28;
-    row_y = 0x5D;
-    row_y2 = 0x20;
+    gain_x = 42;
+    stat_x = 40;
+    row_y = 93;
+    row_y2 = 32;
     for (; i < 6; i++)
     {
         gWorld->resultCounts[i] = result_count_add(
@@ -654,7 +654,7 @@ void level_up_count_stats(struct TaskNode *owner)
         cursor_place(TO_PIXELS(lakitu->baseX), TO_PIXELS(lakitu->baseY),
                      112 - battle_map_camera_y(gWorld->battleMap), LEVEL_UP_CURSOR_COMES, SPRITE_LEVEL_UP);
         cursor = gWorld->cursor;
-        rowY = 0x1C;
+        rowY = 28;
         sprite = cursor->sprite;
         task = task_list_add(&gWorld->drawTasks, bonus_cursor_draw_rope);
         task->y = rowY;
@@ -1115,8 +1115,8 @@ void level_up_wait_key(struct TaskNode *owner)
             task = task_list_add(&gWorld->lateTasks, level_up_bro_returns);
             task->data = bro;
             battle_fade_resume(1, -1);
-            gWorld->fader->fadeFrames = 0x20;
-            gWorld->fader->fadeLevel = 0xC;
+            gWorld->fader->fadeFrames = 32;
+            gWorld->fader->fadeLevel = 12;
             owner->fn = level_up_wait_load;
         }
         else
@@ -1244,7 +1244,7 @@ void level_up_ring_start(struct TaskNode *owner)
     orbit = actor_spawn(NULL, SPRITE_LEVEL_UP, x, y, 80, 0, 1);
     PLAY(orbit, LEVEL_UP_STAR);
     SPRITE_SET_PRIORITIES(orbit->sprite, 0);
-    orbit->work.circle.radius = 0x30;
+    orbit->work.circle.radius = 48;
     orbit->posX += COSINE(0) * orbit->work.circle.radius;
     orbit->posZ += SINE(0) * orbit->work.circle.radius;
     orbitLink = draw_node_take();

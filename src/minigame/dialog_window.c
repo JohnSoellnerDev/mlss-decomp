@@ -222,10 +222,10 @@ struct DialogWindow *dialog_init(struct DialogWindow *win, u16 layer, u16 charBl
     prio = layer & 3;
     win->cursor = sprite_new(2, SPRITE_DIALOG, 0, -1, -1, -1, -1);
     win->cursor->priority.prio0 = prio;
-    win->cursor->depth = 0xFFFF;
+    win->cursor->depth = DEPTH_LAST;
     win->tail = sprite_new(2, SPRITE_DIALOG, 0, -1, -1, -1, -1);
     win->tail->priority.prio0 = prio;
-    win->tail->depth = 0xFFFF;
+    win->tail->depth = DEPTH_LAST;
     return win;
 }
 

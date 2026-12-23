@@ -259,8 +259,8 @@ void chopper_bros_fly(struct Actor *self)
     {
         PRESS_SLOW_DOWN(mario, slowStart, 40, mario, luigi, target);
 
-        PRESS_WINDOW_FORK(mario, pressStart, pressEnd, 0x18, 0, -0x18, 0, -36, 0, WORD_GOOD, 46, -8, mario,
-                          luigi, target);
+        PRESS_WINDOW_FORK(mario, pressStart, pressEnd, 24, 0, -24, 0, -36, 0, WORD_GOOD, 46, -8, mario, luigi,
+                          target);
 
         if (TIMING_RESULT(mario) == TIMING_PENDING)
         {
@@ -623,7 +623,7 @@ void chopper_adv_burrow(struct Actor *self)
     {
         PRESS_SLOW_DOWN(luigi, slowStart, 25, mario, luigi, target);
 
-        PRESS_WINDOW_QUIET(luigi, pressStart, pressEnd, luigi, B_BUTTON, 0x18, 0, mario, luigi, target);
+        PRESS_WINDOW_QUIET(luigi, pressStart, pressEnd, luigi, B_BUTTON, 24, 0, mario, luigi, target);
 
         if (TIMING_RESULT(luigi) == TIMING_PENDING)
         {
@@ -720,7 +720,7 @@ void chopper_adv_luigi_leave(struct Actor *self)
         if (ACTOR_ACTIVE(luigi))
         {
             offsetY = TO_PIXELS(luigi->baseY);
-            path_set_end(luigi, battle_map_camera_x(battle_map()) + 0x110,
+            path_set_end(luigi, battle_map_camera_x(battle_map()) + 272,
                          battle_map_camera_y(battle_map()) + offsetY, 0, -1);
             path_set_speed(luigi, FIXED(4));
         }
@@ -807,7 +807,7 @@ void chopper_bros_whirl(struct Actor *self)
 
             x = AIM_X(target);
             y = AIM_Y(target);
-            effect_spawn_at(EFFECT_WHIRL_HIT, x, y, 0x10, target);
+            effect_spawn_at(EFFECT_WHIRL_HIT, x, y, 16, target);
         }
         mario->work.dash.until = mario->progress + 0x28000;
         mario->work.dash.presses = 0;
@@ -1061,7 +1061,7 @@ void chopper_adv_luigi_walk_off(struct Actor *self)
         if (ACTOR_ACTIVE(luigi))
         {
             targetY = TO_PIXELS(luigi->baseY);
-            path_set_end(luigi, battle_map_camera_x(battle_map()) + 0x110,
+            path_set_end(luigi, battle_map_camera_x(battle_map()) + 272,
                          battle_map_camera_y(battle_map()) + targetY, 0, -1);
             path_set_speed(luigi, FIXED(4));
         }
@@ -1168,7 +1168,7 @@ void chopper_adv_wait_press(struct Actor *self)
     {
         PRESS_SLOW_DOWN(mario, pressStart, 25, mario, luigi, target);
 
-        PRESS_WINDOW_QUIET(mario, pressStart, pressEnd, luigi, B_BUTTON, 0x18, 0, mario, luigi, target);
+        PRESS_WINDOW_QUIET(mario, pressStart, pressEnd, luigi, B_BUTTON, 24, 0, mario, luigi, target);
 
         if (TIMING_RESULT(mario) == TIMING_PENDING)
         {

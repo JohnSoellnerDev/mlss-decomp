@@ -632,7 +632,7 @@ void sworm_pick_spot(struct FieldObj *enemy, struct FieldObj *center)
         sector++;
         sectorWeight = *sectorWeights;
     }
-    number = (u8)(sector * 32 - 64 + center->heading + RANDOM(0x20) - 16);
+    number = (u8)(sector * 32 - 64 + center->heading + RANDOM(32) - 16);
     radiusX = params->orbit.radii[RANDOM(4)] << 4;
     radiusY = radiusX;
     ai->vecX = TO_PIXELS(center->posX) + (gCosineTable[number & 0xFF] * radiusX) / SINE_ONE;

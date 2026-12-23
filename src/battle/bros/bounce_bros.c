@@ -141,7 +141,7 @@ void bounce_bros_over_mario(struct Actor *self)
     {
         PRESS_SLOW_DOWN(luigi, slowStart, 30, mario, luigi, target);
 
-        PRESS_WINDOW_FORK(luigi, pressStart, pressEnd, 0x18, 0, 0x18, 0, 46, 0, WORD_OK, 46, 0, mario, luigi,
+        PRESS_WINDOW_FORK(luigi, pressStart, pressEnd, 24, 0, 24, 0, 46, 0, WORD_OK, 46, 0, mario, luigi,
                           target);
 
         if (TIMING_RESULT(luigi) == TIMING_PENDING)

@@ -311,14 +311,14 @@ void pause_texts_redraw(struct PauseMenu *menu)
                         {
                             if (!((gPantsTable[id].wearers >> menu->gearBro) & 1))
                                 pal = TEXT_GREYED;
-                            draw_text_number(menu->list, 17, 0x80, row * 11 + 24, gParty->pantsCount[id], pal,
+                            draw_text_number(menu->list, 17, 128, row * 11 + 24, gParty->pantsCount[id], pal,
                                              1, NULL);
                             draw_text(menu->list, 17, 24, row * 11 + 24, gPantsTable[id].names[*lang][0],
                                       pal);
                         }
                         else if (GEAR_LIST(menu) == GEAR_BADGES)
                         {
-                            draw_text_number(menu->list, 17, 0x80, row * 11 + 24, gParty->badgeCount[id], pal,
+                            draw_text_number(menu->list, 17, 128, row * 11 + 24, gParty->badgeCount[id], pal,
                                              1, NULL);
                             draw_text(menu->list, 17, 24, row * 11 + 24, gBadgeTable[id].names[*lang][0],
                                       pal);

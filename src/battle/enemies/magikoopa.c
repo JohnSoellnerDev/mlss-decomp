@@ -168,7 +168,7 @@ void magikoopa_cast_release(struct Actor *obj)
         case RING_SWEEPING:
             ring_start_at_wand(head, obj);
             ring_goal_set(head, obj, PIXELS(48));
-            head->work.ringSweep.tilt = 0xC;
+            head->work.ringSweep.tilt = 12;
             head->work.ringSweep.speed = FIXED(1.5);
             head->timer = 0;
             head->state = ring_sweep_approach;
@@ -177,7 +177,7 @@ void magikoopa_cast_release(struct Actor *obj)
             ring_start_at_wand(head, obj);
             ring_goal_set(head, obj, PIXELS(40));
             head->work.ringLoop.tilt = ANGLE_TO_SPIN(16);
-            head->work.ringLoop.turn = 0x160;
+            head->work.ringLoop.turn = 352;
             head->timer = 0;
             head->state = ring_loop_approach;
             break;
@@ -197,7 +197,7 @@ void magikoopa_cast_release(struct Actor *obj)
         head->child = shadow;
         shadow->flags.noShadow = 1;
         shadow->drawGroup = obj->drawGroup;
-        shadow->drawDepth = 0x7F;
+        shadow->drawDepth = 127;
         shadow->state = NULL;
 
         RING_HALF_CREATE(obj, shadow, piece0, 0);
@@ -394,7 +394,7 @@ void ring_sweep_return(struct Actor *obj)
     if (obj->targetX > PIXELS(obj->u.dx - 24))
     {
         gRingNextAction = RING_FLAME_SHRINKS;
-        obj->targetZ -= 0x120;
+        obj->targetZ -= 288;
         if (obj->dh > 0)
             obj->dh--;
         else
@@ -425,7 +425,7 @@ void ring_loop_approach(struct Actor *obj)
     {
         obj->targetX = obj->work.ringLoop.x;
         obj->targetY = obj->work.ringLoop.y;
-        obj->dh = 0x96;
+        obj->dh = 150;
         obj->state = ring_loop_hold;
     }
 }

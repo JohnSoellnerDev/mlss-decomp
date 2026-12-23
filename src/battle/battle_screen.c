@@ -143,7 +143,7 @@ void battle_fade_in(void)
     n = 0;
     if (obj != NULL)
         n = obj->fadeColour;
-    palette_fade_start(gWorld->fader, PALETTE_FADE_IN, n, 0x10, ALL_PALETTES, ALL_PALETTES, NULL, NULL);
+    palette_fade_start(gWorld->fader, PALETTE_FADE_IN, n, 16, ALL_PALETTES, ALL_PALETTES, NULL, NULL);
     gSys.palMask = -1;
 }
 

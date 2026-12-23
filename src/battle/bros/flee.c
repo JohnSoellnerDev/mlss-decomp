@@ -507,8 +507,8 @@ void flee_carrying_init(struct Actor *self)
 
     FLEE_AVERAGE_ENEMIES(mario, luigi);
     *&FLEE.speedFactor = 0;
-    FLEE.speedRatio = -0x14;
-    FLEE.coinDelay = 0xB3;
+    FLEE.speedRatio = -20;
+    FLEE.coinDelay = 179;
     FLEE.coinDelayRange = self->part->level - self->vx;
     FLEE_OTHER_WAITS(self, mario, luigi, flee_carrying_other_wait_start);
     self->state = flee_carrying_hop_back;

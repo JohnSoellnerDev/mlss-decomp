@@ -262,7 +262,7 @@ void start_jump_to_point(struct Actor *obj, s32 x, s32 y, s32 z, s32 peakH)
         split_arc(&obj->dhStep, &obj->ground, obj->posZ, z, obj->targetZ);
     }
     obj->progress = PATH_END;
-    actor_set_glide_frames(obj, 0x20);
+    actor_set_glide_frames(obj, 32);
 }
 
 /* Where the hit box of the other one touches one's own (enum ContactFace). Each axis gives the gap between the

@@ -248,7 +248,7 @@ void hole_open(struct Actor *obj)
     PLAY_SPRITE_ONCE(obj, HOLE_OPENS, SPRITE_HOLE);
     obj->vx = RANDOM(0) + 20; /* flights to go */
     obj->vy = 0;
-    obj->drawGroup = 0x7F;
+    obj->drawGroup = 127;
     obj->state = hole_ready;
 }
 

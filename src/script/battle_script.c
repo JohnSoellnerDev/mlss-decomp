@@ -55,7 +55,7 @@ struct Emotes *battle_emotes_init(struct Emotes *table)
     for (i = EMOTE_COUNT; i > 0; i--, entry++)
     {
         entry->object = 0xFF;
-        entry->sprite = sprite_new(0, 0xFFFFFFFF, 1, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF);
+        entry->sprite = sprite_new(0, -1, 1, -1, -1, -1, -1);
     }
     return table;
 }

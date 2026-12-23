@@ -283,7 +283,7 @@ void sister_roll_fall(struct Actor *obj)
     obj->posX -= PIXELS(3);
     obj->posZ += obj->targetZ;
     obj->targetZ -= FIXED(0.2);
-    obj->sprite->rotation += 0x100;
+    obj->sprite->rotation += 256;
     if (obj->posZ <= PIXELS(48))
     {
         play_sound(SE_THUD, -1);
@@ -306,7 +306,7 @@ void sister_roll_run(struct Actor *obj)
     }
     obj->drawDepth = obj->target->drawDepth + 5;
     obj->posX -= PIXELS(3);
-    obj->sprite->rotation += 0x100;
+    obj->sprite->rotation += 256;
     if (obj->target->state == hero_held_wait)
         obj->target->posX -= PIXELS(3);
     if (TO_PIXELS(obj->posX) <= -64)

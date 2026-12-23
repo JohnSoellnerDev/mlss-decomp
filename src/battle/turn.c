@@ -199,7 +199,7 @@ void turn_next_battler(struct TaskNode *task)
         if (cand->gearEffect[1] != GEAR_EFFECT_FIRST)
             score = cand->speed * cand->speedScale / 256;
         else
-            score = 0x7FFFFFFF;
+            score = S32_MAX;
         if (score != bestScore || rand_below(++ties, mt19937_next()) != 0)
         {
             if (score <= bestScore)
@@ -539,15 +539,15 @@ void ko_pick_up_start(struct TaskNode *owner)
     if (gWorld->ko.hero)
     {
         body = &gWorld->heroes[0]->body;
-        dest_x = 0x28;
-        dest_y = 0x7C;
+        dest_x = 40;
+        dest_y = 124;
         images = SPRITE_MARIO_KO;
     }
     else
     {
         body = &gWorld->heroes[1]->body;
-        dest_x = 0x36;
-        dest_y = 0x5C;
+        dest_x = 54;
+        dest_y = 92;
         images = SPRITE_LUIGI_KO;
     }
     PLAY_SPRITE(body, KO_HURRY_OVER, images);
@@ -613,7 +613,7 @@ void ko_put_down_jump(struct TaskNode *owner)
         part_active = &gWorld->heroes[gWorld->ko.hero]->body;
         PLAY(part_other, KO_JUMP_HOME);
         PLAY(part_active, KO_LIE);
-        path_set_end(part_other, gWorld->ko.hero ? 0x36 : 0x28, gWorld->ko.hero ? 0x5C : 0x7C, 0, FIXED(1));
+        path_set_end(part_other, gWorld->ko.hero ? 54 : 40, gWorld->ko.hero ? 92 : 124, 0, FIXED(1));
         path_set_jump(part_other, PIXELS(4), 32);
         enter_task_state(owner, ko_put_down_land);
         play_sound(SE_BRO_JUMP, -1);
@@ -1500,6 +1500,9 @@ void turn_choose_item(struct TaskNode *owner)
     }
 }
 
+/* x of a mark that is not shown */
+#define MARK_NOWHERE 0x80000000
+
 /* Puts a mark over everybody who can be picked now, except the one the cursor is on. Marks without use wait
  * far outside the screen. */
 void target_marks_place(void)
@@ -1519,7 +1522,7 @@ void target_marks_place(void)
         if (gWorld->targetMode & TARGET_BOTH)
         {
             for (; m != NULL; m = m->next)
-                m->x = 0x80000000;
+                m->x = MARK_NOWHERE;
             return;
         }
     }
@@ -1571,7 +1574,7 @@ void target_marks_place(void)
         m = m->next;
     }
     for (; m != NULL; m = m->next)
-        m->x = 0x80000000;
+        m->x = MARK_NOWHERE;
 }
 
 /* Makes a mark for everybody on the target side. An item for both bros also gets a second cursor over the
@@ -1605,7 +1608,7 @@ void target_marks_show(struct TaskNode *owner)
             fig = *figSlot;
             if (fig->body.mode.side == side && !fig->attackFlags.untargetable)
             {
-                node = sprite_node_alloc(0x80000000, 0, 0);
+                node = sprite_node_alloc(MARK_NOWHERE, 0, 0);
                 node->next = gWorld->targetMarks->chain;
                 gWorld->targetMarks->chain = node;
             }
@@ -1614,7 +1617,7 @@ void target_marks_show(struct TaskNode *owner)
     }
     else
     {
-        node = sprite_node_alloc(0x80000000, 0, 0);
+        node = sprite_node_alloc(MARK_NOWHERE, 0, 0);
         node->next = NULL;
         gWorld->targetMarks->chain = node;
     }

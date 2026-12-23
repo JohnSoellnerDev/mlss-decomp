@@ -96,7 +96,7 @@ void rookie_hammer_throw(struct Actor *obj)
         child->targetX = TO_PIXELS(obj->baseX) - 37;
         child->targetY = TO_PIXELS(obj->baseY) - 1;
         child->targetZ = TO_PIXELS(obj->baseZ) + 38;
-        child->drawGroup = 0xFF;
+        child->drawGroup = -1;
         PLAY(child, HAMMER_SPINS);
         child->timer = 2;
         obj->attack = NULL;
@@ -129,7 +129,7 @@ void trail_hammer_spawn_next(struct Actor *obj)
         child->onEnd = actor_end_attack;
         share_attack(child, obj);
         pass_work(child, obj);
-        child->drawGroup = 0xFF;
+        child->drawGroup = -1;
         PLAY(child, HAMMER_SPINS);
         child->timer = 2;
         child->targetX = obj->targetX;
@@ -177,7 +177,7 @@ void rookie_jump_hammer_throw(struct Actor *obj)
     if (obj->dh > 0)
         return;
     ROOKIE_HAMMER_CREATE(obj, child, ghost_hammer_launch, ghost_hammer_hit_by_hammer);
-    child->drawGroup = 0xFF;
+    child->drawGroup = -1;
     PLAY(child, HAMMER_SPINS);
     child->timer = 2;
     obj->attack = NULL;
@@ -301,7 +301,7 @@ void rookie_breathe_fire(struct Actor *obj)
     child->targetX = DIV(x * FIRE_DIRECTION, dist);
     child->targetY = DIV(y * FIRE_DIRECTION, dist);
     child->u.dx = FIXED(2);
-    child->drawGroup = 0xFF;
+    child->drawGroup = -1;
     child->target = target;
     obj_child_flags(obj, child, 2);
     child->attack = obj->attack;

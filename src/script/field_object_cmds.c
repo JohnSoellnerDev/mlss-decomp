@@ -177,7 +177,7 @@ s8 cmd_set_object_flag(struct ScriptTask *script, struct FieldObj *obj, void *un
         switch (*args)
         {
         case 0:
-            obj->depthLayer = 0xE;
+            obj->depthLayer = 14;
             break;
         case 1:
             obj_set_depth_layer(obj, NULL, 0);

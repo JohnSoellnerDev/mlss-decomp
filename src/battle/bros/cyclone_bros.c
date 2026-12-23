@@ -363,7 +363,7 @@ void cyclone_bros_wind_up(struct Actor *self)
         SET_TIMING_RESULT(luigi, TIMING_PENDING);
         if (gWorld->turnFlags.brosLevel == 0)
         {
-            limit = 3 - DIV(0x3C, mario->work.press.hits + 20);
+            limit = 3 - DIV(60, mario->work.press.hits + 20);
             if (limit > 3)
                 limit = 3;
             firstMark = TURNS_FAST(3);
@@ -379,7 +379,7 @@ void cyclone_bros_wind_up(struct Actor *self)
         }
         else
         {
-            limit = 13 - DIV(0x104, mario->work.press.hits + 20);
+            limit = 13 - DIV(260, mario->work.press.hits + 20);
             if (limit > 9)
                 limit = 9;
             firstMark = TURNS_FAST(9);
@@ -637,8 +637,8 @@ void cyclone_bros_dizzy(struct Actor *self)
         {
             PRESS_SLOW_DOWN(luigi, pressStart, 20, mario, luigi, target);
 
-            PRESS_WINDOW_SHOWN(luigi, pressStart, pressEnd, luigi, PRESS_KEY_B_OR_BOTH, B_BUTTON, -0x18, -48,
-                               WORD_ADVANCE, -0x2B, -40, mario, luigi, target);
+            PRESS_WINDOW_SHOWN(luigi, pressStart, pressEnd, luigi, PRESS_KEY_B_OR_BOTH, B_BUTTON, -24, -48,
+                               WORD_ADVANCE, -43, -40, mario, luigi, target);
 
             if (TIMING_RESULT(luigi) == TIMING_PENDING)
             {
@@ -737,7 +737,7 @@ void cyclone_bros_mario_return(struct Actor *self)
     {                                                  \
         s32 i;                                         \
                                                        \
-        bestScore = 0x7FFFFFFF;                        \
+        bestScore = S32_MAX;                           \
         best = self->target;                           \
         for (i = 0; i < 6; i++)                        \
         {                                              \
@@ -798,7 +798,7 @@ void cyclone_bros_pick_target(struct Actor *self)
             return;
         fromX = TO_PIXELS(target->baseX) + target->part->setup->ofsX;
         fromY = TO_PIXELS(target->baseY) + target->part->setup->ofsY;
-        bestScore = 0x7FFFFFFF;
+        bestScore = S32_MAX;
         for (slot = 0; slot <= 5; slot++)
         {
             struct ActorPart *obj = gWorld->slots[slot];

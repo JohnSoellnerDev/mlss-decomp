@@ -220,7 +220,7 @@ void fire_bros_load(struct Actor *self)
         s32 limit;
 
         if (gWorld->turnFlags.brosLevel == 0)
-            limit = 8 - DIV(0x70, n + 15);
+            limit = 8 - DIV(112, n + 15);
         else if (gWorld->turnFlags.brosLevel == 1)
             limit = 20 - DIV(400, n + 21);
         else
@@ -631,8 +631,8 @@ void fire_bros_ball_fly(struct Actor *self)
         {
             PRESS_SLOW_DOWN(mario, slowStart, 30, mario, luigi, target);
 
-            PRESS_WINDOW_SHOWN(mario, pressStart, pressEnd, mario, PRESS_KEY_A_OR_BOTH, A_BUTTON, 0x18, -24,
-                               WORD_ADVANCE, 0x20, -32, mario, luigi, target);
+            PRESS_WINDOW_SHOWN(mario, pressStart, pressEnd, mario, PRESS_KEY_A_OR_BOTH, A_BUTTON, 24, -24,
+                               WORD_ADVANCE, 32, -32, mario, luigi, target);
 
             if (TIMING_RESULT(mario) == TIMING_PENDING)
             {
@@ -954,7 +954,7 @@ void fire_adv_missed_ball_hit(struct Actor *self)
         target->part->battleFlags.staysUp = 0;
         play_sound(SE_BUMP, -1);
         mario->child->statusArg.value = 0x46;
-        mario->child->statusExtra = 0x100;
+        mario->child->statusExtra = FIXED(1);
         bro_attack_hit(mario->child, target, 0, 0,
                        HIT_MARIO | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(3) | HIT_FIRE | HIT_PIERCES |
                            HIT_REACHES | HIT_POISONS_SHORT | HIT_POPUP_ON_BODY);
@@ -1119,7 +1119,7 @@ void fire_adv_final_swing(struct Actor *self)
     target = self->target;
     path_step(mario);
 
-    SPRING_BACK(luigi, 0x10);
+    SPRING_BACK(luigi, 16);
 
     perFrame = mario->motionStart;
     slowStart = -(perFrame << 2) + PATH_END;

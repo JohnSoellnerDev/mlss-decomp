@@ -187,10 +187,10 @@ void soul_fists_wind_up(struct Actor *obj)
     s32 pos;
     s32 count;
 
-    obj->targetX = A_FIFTH_NEARER(obj->targetX, ANGLE_TO_SPIN(0xC0));
+    obj->targetX = A_FIFTH_NEARER(obj->targetX, ANGLE_TO_SPIN(192));
     soul_fist_place(obj, owner);
     child = obj->child;
-    child->targetX = A_FIFTH_NEARER(child->targetX, ANGLE_TO_SPIN(0x40));
+    child->targetX = A_FIFTH_NEARER(child->targetX, ANGLE_TO_SPIN(64));
     soul_fist_place(child, owner);
     if (path_advance(obj))
         return;
@@ -234,8 +234,8 @@ void soul_fists_swing(struct Actor *obj)
 
     angle = obj->targetX;
     obj->targetX += obj->targetY;
-    offset = obj->targetX - ANGLE_TO_SPIN(0x20);
-    oldOffset = angle - ANGLE_TO_SPIN(0x20);
+    offset = obj->targetX - ANGLE_TO_SPIN(32);
+    oldOffset = angle - ANGLE_TO_SPIN(32);
     if ((offset < 0 && oldOffset > 0) || (offset > 0 && oldOffset < 0))
         play_sound(SE_KNOCK, -1);
 
@@ -243,22 +243,22 @@ void soul_fists_swing(struct Actor *obj)
         ;
 
     angle = obj->targetX;
-    if (angle > 0 && angle < ANGLE_TO_SPIN(0x58) && obj->dy < 0)
+    if (angle > 0 && angle < ANGLE_TO_SPIN(88) && obj->dy < 0)
     {
         LOOK_AT_FIST(head, obj);
     }
 
-    if (angle > ANGLE_TO_SPIN(0x28) && angle < ANGLE_TO_SPIN(0x80) && obj->dy > 0)
+    if (angle > ANGLE_TO_SPIN(40) && angle < ANGLE_TO_SPIN(128) && obj->dy > 0)
     {
         LOOK_AT_FIST(head, obj->child);
     }
 
-    if (angle > ANGLE_TO_SPIN(0xA8) && obj->dy > 0)
+    if (angle > ANGLE_TO_SPIN(168) && obj->dy > 0)
     {
         LOOK_AT_FIST(head, obj);
     }
 
-    if (angle > ANGLE_TO_SPIN(0x80) && angle < ANGLE_TO_SPIN(0xE8) && obj->dy < 0)
+    if (angle > ANGLE_TO_SPIN(128) && angle < ANGLE_TO_SPIN(232) && obj->dy < 0)
     {
         LOOK_AT_FIST(head, obj->child);
     }
@@ -266,7 +266,7 @@ void soul_fists_swing(struct Actor *obj)
     soul_fist_place(obj, owner);
     obj->posZ = (obj->posZ * 243 + obj->dh * PIXELS(13)) / 256;
 
-    obj->child->targetX = A_FIFTH_NEARER(obj->child->targetX, obj->targetX - ANGLE_TO_SPIN(0x80));
+    obj->child->targetX = A_FIFTH_NEARER(obj->child->targetX, obj->targetX - ANGLE_TO_SPIN(128));
     soul_fist_place(obj->child, owner);
     obj->child->posZ = (obj->child->posZ * 243 + obj->child->dh * PIXELS(13)) / 256;
 
@@ -409,7 +409,7 @@ void soul_flames_create(struct Actor *obj)
 
         flame = actor_spawn_child(obj, SPRITE_SOUL_FLAME, NULL);
         flame->flags.noShadow = 1;
-        flame->targetX = ANGLE_TO_SPIN(0x40);
+        flame->targetX = ANGLE_TO_SPIN(64);
         flame->targetZ = PIXELS(80);
         flame->posX = PIXELS(47) - (flame->targetZ * COSINE(SPIN_TO_ANGLE(flame->targetX))) / 256;
         flame->posY = PIXELS(108) - (flame->targetZ * SINE(SPIN_TO_ANGLE(flame->targetX))) / 256;
@@ -593,7 +593,7 @@ void soul_flames_follow(struct Actor *obj)
         n++;
     }
 
-    flame_place(obj, leader, 0x80);
+    flame_place(obj, leader, 128);
     obj->posZ = leader->posZ;
     obj->sprite->scaleX = obj->child->sprite->scaleX = leader->sprite->scaleX;
     obj->sprite->scaleY = obj->child->sprite->scaleY = leader->sprite->scaleY;

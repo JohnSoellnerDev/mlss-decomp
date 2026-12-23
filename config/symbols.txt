@@ -675,9 +675,9 @@
 08047CFC obj_clear_contacts thumb
 08047D58 obj_palette_anim_resume thumb
 08047D78 obj_palette_anim_pause thumb
-08047D98 obj_free_entry thumb
-08047DDC obj_alloc_entry thumb
-08047E64 obj_request_entry thumb
+08047D98 obj_palette_anim_stop thumb
+08047DDC obj_palette_anim_start thumb
+08047E64 obj_palette_anim_set thumb
 08047E90 obj_move_angle thumb
 08047ECC obj_reset_jump thumb
 08047F10 obj_set_speeds thumb
@@ -3972,10 +3972,10 @@
 080F1B04 cmd_move_to_entry thumb
 080F1B58 cmd_move_in_direction thumb
 080F1BE0 cmd_move_object thumb
-080F1C78 cmd_entry_control_sprite thumb
-080F1CB4 cmd_entry_load_sprite thumb
-080F1CCC cmd_control_sprite thumb
-080F1D00 cmd_load_sprite thumb
+080F1C78 cmd_entry_control_palette_anim thumb
+080F1CB4 cmd_entry_set_palette_anim thumb
+080F1CCC cmd_control_palette_anim thumb
+080F1D00 cmd_set_palette_anim thumb
 080F1D10 cmd_entry_play_anim_then_idle thumb
 080F1D98 cmd_play_anim_then_idle thumb
 080F1E18 cmd_entry_show_anim thumb

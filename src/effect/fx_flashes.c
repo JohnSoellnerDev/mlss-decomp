@@ -739,7 +739,7 @@ void fx_smoke_ring4_spread_small(struct PointModel *obj)
     });
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 7) / 8;
-    MODEL_SIZE_SPRITE(sprite, 0xF0);
+    MODEL_SIZE_SPRITE(sprite, 240);
     data = obj->data;
     *data++ = zoom;
     *data = zoomSpeed;

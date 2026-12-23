@@ -203,7 +203,7 @@ void battle_emote_place(struct Emotes *table, u8 idx)
 
     sprite->x = entry->baseX + entry->offsetX;
     sprite->y = entry->baseY + entry->offsetY;
-    sprite->depth = 0x7FFF - sprite->y;
+    sprite->depth = DEPTH_BY_Y(sprite->y);
 }
 
 /* Counts the time of an emote down and hides it at the end. Returns false when it isn't shown any more. */

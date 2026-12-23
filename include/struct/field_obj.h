@@ -571,7 +571,7 @@ struct FieldObj
     /* 0x20E */
     u32 activeOffscreen : 1; /* goes on moving when it is off the screen */
     u8 type : 3; /* enum FieldObjType */
-    u8 ownEntry : 1; /* has a sprite entry of its own (obj_request_entry) */
+    u8 ownPaletteAnim : 1; /* has one that its definition or a script has set (obj_palette_anim_set) */
     u8 standable : 1; /* others can stand on it */
     /* 0x20F */
     u8 interacts : 1; /* touching it can start something */
@@ -616,7 +616,7 @@ struct FieldObj
     u8 dirMode : 2; /* how many directions the sprite is drawn in */
     u8 allDirsDrawn : 1; /* no mirrored directions */
     u8 disabled : 1; /* no moves, no contacts */
-    u8 entryAllocated : 1;
+    u8 paletteAnimStarted : 1;
     u8 defaultSprite : 1; /* spriteKind is one of the bros' normal sprites */
     /* 0x217 */
     u8 updateLevels : 1; /* look at the map cell even when not moving */
@@ -656,8 +656,8 @@ struct FieldObj
     s16 defaultGravity;
     s16 savedGravity; /* defaultGravity to restore (obj_set_jump_gravity) */
     u8 filler26A[2];
-    u16 entrySprite; /* 0x26C: sprite key of entry, 0xFFFF while the entry is free */
-    u8 entry; /* sprite entry from palette_anim_start (see obj_alloc_entry), 0xFF = none */
+    u16 paletteAnim; /* 0x26C: the animation of its palette (palette_anim_find), or NO_PALETTE_ANIM */
+    u8 paletteSlot; /* where it runs (palette_anim_start), or NO_PALETTE_SLOT */
     u8 filler26F;
     s16 boxOfsY; /* 0x270: collision box with other objects: y offset from posY, sizes */
     u16 boxWidth;
@@ -739,7 +739,7 @@ struct FieldObj
     s32 rotationOffset;
     u16 rotationCount; /* frames run */
     u16 rotationFrames; /* frames to take */
-    void *spriteTable; /* 0x334: holds the sprite entry states */
+    struct PaletteFader *paletteFader; /* 0x334 */
     const struct FieldObjClass *klass;
 
     union
@@ -823,7 +823,6 @@ enum ShadowPicture
     SHADOW_PIC_LARGE_FIXED,
 };
 
-/* FieldObj.spriteKindIndex, .entry and .entrySprite: none */
 enum BlinkMode /* FieldObj.blinkMode */
 {
     BLINK_OFF,
@@ -831,9 +830,7 @@ enum BlinkMode /* FieldObj.blinkMode */
     BLINK_FASTER, /* and is gone at the end */
 };
 
-#define NO_SPRITE_KIND 0xFF
-#define NO_ENTRY 0xFF
-#define NO_ENTRY_SPRITE 0xFFFF
+#define NO_SPRITE_KIND 0xFF /* FieldObj.spriteKindIndex */
 
 #define SPRITE_PLACEHOLDER 0x8006 /* the sprite of an object without one */
 

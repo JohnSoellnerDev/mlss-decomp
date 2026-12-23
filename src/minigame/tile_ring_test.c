@@ -93,7 +93,7 @@ struct RingTest *ring_test_init(struct RingTest *scene, u8 prio, const u8 *tag)
     scene->unused = 0;
     scene->unused2 = 0;
     REG_BUF_BLDCNT = BLDCNT_TGT1_BG_ALL | BLDCNT_TGT1_OBJ | BLDCNT_EFFECT_DARKEN;
-    REG_BUF_BLDY = 0x1F;
+    REG_BUF_BLDY = 31;
     return scene;
 }
 
@@ -284,10 +284,10 @@ s32 ring_test_state_step(struct RingTestState *state, struct RingTest *scene)
         gRingTest = scene;
         scene->tilesA =
             tile_ring_clear_buffers(heap_new(sizeof(struct TileRing), 1, gHeapTagRingTestTilesA, 0));
-        tile_ring_init_packed(scene->tilesA, gCartLevel0MapA, 0xE0, 0x20, 0, 0, 0x0600B800, 0);
+        tile_ring_init_packed(scene->tilesA, gCartLevel0MapA, 224, 32, 0, 0, 0x0600B800, 0);
         scene->tilesB =
             tile_ring_clear_buffers(heap_new(sizeof(struct TileRing), 1, gHeapTagRingTestTilesB, 0));
-        tile_ring_init_packed(scene->tilesB, gCartLevel0MapB, 0xE0, 0x20, 0, 0, 0x0600E800, 0);
+        tile_ring_init_packed(scene->tilesB, gCartLevel0MapB, 224, 32, 0, 0, 0x0600E800, 0);
         ring_test_load_bg(scene);
         scene->child =
             ring_test_ground_obj_init(heap_new(sizeof(struct RingTestObj), 1, gHeapTagRingTestObj, 0),

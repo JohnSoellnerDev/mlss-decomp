@@ -122,8 +122,8 @@ void mario_jump_fly(struct Actor *self)
 
     if (x < 0)
         x = 0;
-    if (x > 0x7FFF)
-        x = 0x7FFF;
+    if (x > S16_MAX)
+        x = S16_MAX;
     if (step_reached_at(mario, x))
         battle_raise_events(BATTLE_EVENT_CUE);
     dx = mario->dhStep;

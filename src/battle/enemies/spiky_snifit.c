@@ -88,7 +88,7 @@ void spiky_snifit_throw_release(struct Actor *obj)
         child->onEnd = actor_end_attack;
         child->attack = obj->attack;
         contact_list_add_enemy(child);
-        child->drawGroup = 0xFF;
+        child->drawGroup = -1;
         pass_hit_flags(child, obj);
         pass_work(child, obj);
         child->throwKind = obj->throwKind;

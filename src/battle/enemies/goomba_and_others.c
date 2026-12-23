@@ -174,7 +174,7 @@ void bill_blaster_fire_shoot(struct Actor *obj)
     child->u.dx = -ONE_PIXEL;
     child->timer = 0;
     pass_work(child, obj);
-    child->drawGroup = 0xFF;
+    child->drawGroup = -1;
     effect_spawn_at(EFFECT_BILL_BLASTER_FIRES, BASE_PX(obj), obj);
     PLAY(obj, BILL_BLASTER_FIRES);
     obj->attack = NULL;
@@ -422,7 +422,7 @@ void fighter_fly_hop_halfway(struct Actor *obj)
         {
             /* small hop in place, 4 px high */
             obj->dh = FIXED(0.5);
-            obj->dhStep = stop_accel(0x80, PIXELS(4));
+            obj->dhStep = stop_accel(128, PIXELS(4));
             obj->state = fighter_fly_hop_in_place;
             play_sound(SE_ENEMY_FLAP, -1);
         }

@@ -39,7 +39,7 @@ u32 pause_title_wave_step(struct PauseMenu *menu)
     u16 win0v;
 
     memcpy(wave, gTitleWaveTops, sizeof(wave));
-    scroll_y = 0xE0;
+    scroll_y = 224;
     win0v = (wave[menu->pageTitle->frame] << 8) | 0xA0;
     REG_BUF_WIN0V = win0v;
     if (menu->pageTitle->frame % 5 == 0)

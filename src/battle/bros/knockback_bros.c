@@ -330,7 +330,7 @@ void knockback_bros_flatten(struct Actor *self)
                 bros_dim_background(76, 12);
             }
 
-            PRESS_WINDOW_ADVANCE(mario, pressStart, full, 0x18, 0, 0x16, 0, mario, luigi, target);
+            PRESS_WINDOW_ADVANCE(mario, pressStart, full, 24, 0, 22, 0, mario, luigi, target);
 
             if (TIMING_RESULT(mario) == TIMING_PENDING)
             {
@@ -932,8 +932,8 @@ void knockback_adv_bat_back(struct Actor *self)
     {
         PRESS_SLOW_DOWN(mario, slowStart, 20, mario, luigi, target);
 
-        PRESS_WINDOW(mario, pressStart, pressEnd, luigi, B_BUTTON, 0x18, -0x18, WORD_GREAT, 0, -0x28, mario,
-                     luigi, target);
+        PRESS_WINDOW(mario, pressStart, pressEnd, luigi, B_BUTTON, 24, -24, WORD_GREAT, 0, -40, mario, luigi,
+                     target);
 
         if (TIMING_RESULT(mario) == TIMING_PENDING)
         {

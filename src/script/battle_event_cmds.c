@@ -587,7 +587,7 @@ u32 cmd_open_menu_or_fade(void *unused0, void *unused1, u32 *args)
                 colour = RGB_WHITE;
             else
                 colour = 0;
-            palette_fade_start(fader, PALETTE_FADE_OUT, colour, 0x10, ALL_PALETTES, ALL_PALETTES, NULL, NULL);
+            palette_fade_start(fader, PALETTE_FADE_OUT, colour, 16, ALL_PALETTES, ALL_PALETTES, NULL, NULL);
         }
         else
         {

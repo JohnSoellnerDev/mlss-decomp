@@ -175,7 +175,7 @@ void popple_steal_show_loot(struct Actor *obj)
         obj->child = itemSprite;
         itemSprite->flags.noShadow = 1;
         itemSprite->target = obj->target;
-        itemSprite->drawGroup = 0xFF;
+        itemSprite->drawGroup = -1;
         PLAY(itemSprite, ONLY_ACTION);
     }
     obj->timer = 48;
@@ -282,7 +282,7 @@ void actor_toss_used_item(struct Actor *obj)
         }
         height += TO_PIXELS(receiver->baseZ);
         heightSq = height * height;
-        height += DIV(0x640, heightSq / 64 + 40);
+        height += DIV(1600, heightSq / 64 + 40);
         itemObj->arcHeight = height;
         path_set_jump_speed(itemObj, FIXED(4.5));
     }
@@ -382,7 +382,7 @@ void popple_throw_item_release(struct Actor *obj)
             item->work.args.speed = obj->work.args.speed;
             item->work.args.x = obj->work.args.x;
             item->work.args.spawnId = obj->work.args.spawnId;
-            item->drawGroup = 0xFF;
+            item->drawGroup = -1;
             PLAY(item, ONLY_ACTION);
         }
         obj->attack = NULL;

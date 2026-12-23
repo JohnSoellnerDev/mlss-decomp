@@ -1043,7 +1043,7 @@ void buried_fish_play_state(struct Room *room, struct FieldObj *enemy, u8 state)
     }
     else if (state == BURIED_FISH_SUBMERGE)
     {
-        enemy->sprite->animSpeed = 0x31;
+        enemy->sprite->animSpeed = 49;
         enemy->sprite->flags.mode = ANIM_HOLD_LAST;
         enemy->state = OBJ_STATE_PLAY;
         ENEMY_SHOW_ANIM(enemy, SAND_CHEEP_ANIM_FIN_SINKS, 0);
@@ -1111,7 +1111,7 @@ void buried_fish_play_state(struct Room *room, struct FieldObj *enemy, u8 state)
     }
     else if (state == BURIED_FISH_HOP_OFF)
     {
-        enemy->sprite->animSpeed = 0x11;
+        enemy->sprite->animSpeed = 17;
         enemy->sprite->flags.mode = ANIM_HOLD_LAST;
         enemy->state = OBJ_STATE_PLAY;
         ENEMY_SHOW_ANIM(enemy, SAND_CHEEP_ANIM_FLY_UP, 0);

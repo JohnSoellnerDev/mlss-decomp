@@ -650,8 +650,8 @@ void swing_bros_slip_hit(struct Actor *self)
         if (TIMING_RESULT(luigi) == TIMING_PENDING)                                                         \
         {                                                                                                   \
             PRESS_SLOW_DOWN(luigi, slowStart, 40, mario, luigi, target);                                    \
-            PRESS_WINDOW(luigi, pressStart, end, luigi, B_BUTTON, 0x18, 0, WORD_GREAT, 0x2E, 0, mario,      \
-                         luigi, target);                                                                    \
+            PRESS_WINDOW(luigi, pressStart, end, luigi, B_BUTTON, 24, 0, WORD_GREAT, 46, 0, mario, luigi,   \
+                         target);                                                                           \
         }                                                                                                   \
         if (TIMING_RESULT(luigi) == TIMING_PENDING)                                                         \
         {                                                                                                   \

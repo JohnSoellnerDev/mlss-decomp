@@ -10,7 +10,6 @@
 
 extern struct SoundInfo gSoundInfo;
 
-#define FULL_VOLUME 0xFF00
 #define NORMAL_TICK_LENGTH 0x4B00
 
 /* One step of a fade: true while it is still running. */
@@ -41,9 +40,9 @@ static inline bool fade_step(u16 *value, u8 *count, s16 speed, u16 target, u8 pe
 
 void sound_init(void)
 {
-    gSys.soundVol = FULL_VOLUME;
-    gSys.musicVol[0] = FULL_VOLUME;
-    gSys.musicVol[1] = FULL_VOLUME;
+    gSys.soundVol = FULL_VOLUME << 8;
+    gSys.musicVol[0] = FULL_VOLUME << 8;
+    gSys.musicVol[1] = FULL_VOLUME << 8;
     gSys.musicTickLength[0] = NORMAL_TICK_LENGTH;
     gSys.musicTickLength[1] = NORMAL_TICK_LENGTH;
     sound_driver_init();
@@ -140,12 +139,12 @@ void music_play(u32 slot, u32 song, s32 volume)
     else if (music_is_playing(slot) == 0 || gSys.musicSong[slot] != song)
     {
         queue_player_start(slot + 1, song);
-        if (volume == 0xFFFFFFFF)
+        if (volume == -1)
         {
             u16 lastVolume = gSys.musicSavedVol[slot];
 
             if (lastVolume == 0)
-                music_set_volume(slot, 0xFF, 0);
+                music_set_volume(slot, FULL_VOLUME, 0);
             else
                 gSys.musicVol[slot] = lastVolume;
         }
@@ -247,10 +246,10 @@ void sound_stop_song(u32 song)
 void play_sound(u32 id, s32 volume)
 {
     queue_song_play(id);
-    if (volume == 0xFFFFFFFF && gSys.soundVol != 0)
+    if (volume == -1 && gSys.soundVol != 0)
         return;
     if (gSys.soundVol == 0)
-        volume = 0xFF;
+        volume = FULL_VOLUME;
     sound_set_volume(volume, 0);
 }
 
@@ -277,11 +276,11 @@ void music_stop(u32 slot)
 void music_resume(u32 slot, u32 volume, u8 frames)
 {
     queue_player_resume(slot + 1);
-    if (volume == 0xFFFFFFFF)
+    if (volume == -1)
     {
         volume = gSys.musicSavedVol[slot] >> 8;
         if (volume == 0)
-            volume = 0xFF;
+            volume = FULL_VOLUME;
     }
     music_set_volume(slot, volume, frames);
 }

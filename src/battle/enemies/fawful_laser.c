@@ -203,7 +203,7 @@ void laser_block_come_down(struct Actor *obj)
 
     if (obj->work.laserBlock.rise != 0)
     {
-        obj->dh -= 0xA0;
+        obj->dh -= 160;
         obj->work.laserBlock.rise += obj->dh;
         if (!(obj->work.laserBlock.rise > 0))
         {
@@ -231,7 +231,7 @@ void laser_block_hover(struct Actor *obj)
             obj->posZ += obj->work.laserBlock.rise;
             obj->work.laserBlock.rise = 0;
         }
-        obj->dh -= 0xA0;
+        obj->dh -= 160;
         obj->posZ += obj->dh;
         if (obj->posZ <= PIXELS(PATH_TO(obj->targetZ)))
         {

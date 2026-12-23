@@ -77,7 +77,7 @@ void agb_main(void)
     gSys.dmaQueue = queue = heap_new_array(DMA_QUEUE_SIZE, 1, HEAP_TAG_DMA_QUEUE, 0);
     CpuFillFrom(fill, 0, queue, DMA_QUEUE_SIZE);
     oam = (u64 *)gSys.oam;
-    for (i = 0x100; i != 0; i--)
+    for (i = 256; i != 0; i--)
         *oam++ = OAM_HIDDEN;
 
     gSys.oamBank = 0;
@@ -115,7 +115,7 @@ void agb_main(void)
     REG_IF |= IRQ_VBLANK;
     REG_IME = 1;
     BG_PALETTE(0)[0] = RGB_WHITE;
-    gSys.palMask = 0xFFFFFFFF;
+    gSys.palMask = BG_AND_OBJ_PALETTES;
     gSys.objPalDirty = ALL_PALETTES;
     gSys.bgPalDirty = ALL_PALETTES;
     flush_palette_blocks();
@@ -211,7 +211,7 @@ void frame_update(void)
     gSys.vblankCount = 0;
     multi_link_frame();
     gSys.updateCount++;
-    if (gSys.playTime < 0xFFFFFFFF)
+    if (gSys.playTime < U32_MAX)
         gSys.playTime += gSys.tickOn;
     if (++gSys.keyTimer >= gSys.keyPeriod)
     {
@@ -225,7 +225,7 @@ void frame_update(void)
         gSys.oamCur = (u16 *)gSys.oam[gSys.oamBank];
         dst = (struct OamSlot *)gSys.oamCur;
         src = (struct OamSlot *)gSys.oam[gSys.oamBank ^ gSys.oamSwap];
-        for (i = 0x80; i != 0; i--, dst++, src++)
+        for (i = 128; i != 0; i--, dst++, src++)
         {
             dst->attr01 = OAM_HIDDEN;
             dst->attr2.half = 0;

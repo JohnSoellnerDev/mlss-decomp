@@ -166,7 +166,7 @@ struct Credits *credits_init(struct Credits *credits, u8 kind, const u8 *tag)
 
     tilemap = heap_new_array(BG_MAP_SIZE, 1, gHeapTagCreditsTextMap, 1);
     p = tilemap;
-    tile = 0xF000;
+    tile = TILEMAP_PALETTE(15);
     for (row = 32; row != 0; row--)
     {
         for (col = 30; col != 0; col--)
@@ -420,7 +420,7 @@ void credits_step(struct Credits *credits)
             WINDOW0_EDGES(0, 0, SCREEN_WIDTH, 0x50);
             WINDOW0_SHOWS(0, 0, 0, 0, 1, 0);
             gBgRequestPtr->win1On = 1;
-            WINDOW1_EDGES(0, 0x50, SCREEN_WIDTH, SCREEN_HEIGHT);
+            WINDOW1_EDGES(0, 80, SCREEN_WIDTH, SCREEN_HEIGHT);
             WINDOW1_SHOWS(0, 0, 0, 0, 1, 0);
             OUTSIDE_SHOWS(1, 1, 1, 1, 1, 1);
             task_resume(&credits->fader->task);
@@ -455,7 +455,7 @@ void credits_step(struct Credits *credits)
                             spline_path_start(&credits->path, gCreditsFlight1, 18, FIXED(1));
                             credits->sprites[idx]->y = gCreditsFlight1[1];
                             credits->spriteY[idx] = PIXELS(gCreditsFlight1[1]);
-                            credits->trailPalette = palette_anim_find((u32)credits->fader, 0xA012);
+                            credits->trailPalette = palette_anim_find(credits->fader, 0xA012);
                         }
                         else
                         {
@@ -470,7 +470,7 @@ void credits_step(struct Credits *credits)
                         gBgRequestPtr->bBg2 = 1;
                         gBgRequestPtr->effect = BLEND_ALPHA;
                         gBgRequestPtr->eva = 6;
-                        gBgRequestPtr->evb = 0xB;
+                        gBgRequestPtr->evb = 11;
                         credits->sprites[idx]->oam.objMode = OBJ_MODE_BLEND;
                         break;
                     case CREDITS_THE_END:
@@ -478,7 +478,7 @@ void credits_step(struct Credits *credits)
                         gBgRequestPtr->effect = BLEND_ALPHA;
                         BLEND_WITH(1, 1, 1, 1, 0, 0);
                         gBgRequestPtr->eva = 0;
-                        gBgRequestPtr->evb = 0x10;
+                        gBgRequestPtr->evb = 16;
                         credits->sprites[idx]->oam.objMode = OBJ_MODE_BLEND;
                         credits->blend = CREDITS_BLEND_SPRITE_IN;
                         credits->blendLeft = credits->blendFrames = 60;
@@ -489,8 +489,8 @@ void credits_step(struct Credits *credits)
                         gBgRequestPtr->bBg1 = 1;
                         gBgRequestPtr->bBg2 = 1;
                         gBgRequestPtr->effect = BLEND_ALPHA;
-                        gBgRequestPtr->eva = 0xC;
-                        gBgRequestPtr->evb = 0xA;
+                        gBgRequestPtr->eva = 12;
+                        gBgRequestPtr->evb = 10;
                         credits->sprites[idx]->oam.objMode = OBJ_MODE_BLEND;
                         break;
                     }
@@ -525,7 +525,7 @@ void credits_step(struct Credits *credits)
                     BLEND_WITH(0, 0, 1, 0, 0, 0);
                     if (credits->pictureCount & 1)
                     {
-                        gBgRequestPtr->eva = 0x10;
+                        gBgRequestPtr->eva = 16;
                         gBgRequestPtr->evb = 0;
                         REG_BUF_DISPCNT |= DISPCNT_BG2_ON;
                         credits->blend = CREDITS_BLEND_BG1_OUT;
@@ -533,7 +533,7 @@ void credits_step(struct Credits *credits)
                     else
                     {
                         gBgRequestPtr->eva = 0;
-                        gBgRequestPtr->evb = 0x10;
+                        gBgRequestPtr->evb = 16;
                         REG_BUF_DISPCNT |= DISPCNT_BG1_ON;
                         credits->blend = CREDITS_BLEND_BG2_OUT;
                     }
@@ -780,7 +780,7 @@ void credits_step(struct Credits *credits)
                     BLEND_FROM(1, 0, 0, 0, 0, 0);
                     gBgRequestPtr->effect = BLEND_ALPHA;
                     BLEND_WITH(0, 1, 1, 1, 1, 0);
-                    gBgRequestPtr->eva = 0x10;
+                    gBgRequestPtr->eva = 16;
                     gBgRequestPtr->evb = 0;
                     break;
                 }
@@ -1079,7 +1079,7 @@ void credits_step(struct Credits *credits)
                     BLEND_FROM(0, 0, 0, 0, 0, 0);
                     gBgRequestPtr->effect = BLEND_ALPHA;
                     BLEND_WITH(1, 1, 1, 1, 0, 0);
-                    gBgRequestPtr->eva = 0x10;
+                    gBgRequestPtr->eva = 16;
                     gBgRequestPtr->evb = 0;
                     credits->blend = CREDITS_BLEND_SPRITE_OUT;
                     credits->blendLeft = credits->blendFrames = 60;
@@ -1255,7 +1255,7 @@ void credits_vblank_irq(void)
     /* the names move up by half a pixel a frame */
     if (gCreditsTextStopped == 0)
     {
-        gCreditsTextScroll += 0x80;
+        gCreditsTextScroll += 128;
         REG_BUF_BG0VOFS = gCreditsTextScroll / 256 - 0x90;
     }
     REG_DMA0CNT_H = 0;
@@ -1268,10 +1268,10 @@ void credits_vblank_irq(void)
         }
         else
         {
-            gCreditsBands->scroll[0] -= 0x80;
+            gCreditsBands->scroll[0] -= 128;
             gCreditsBands->scroll[1] -= 64;
-            gCreditsBands->scroll[2] -= 0x80;
-            gCreditsBands->scroll[3] -= 0x100;
+            gCreditsBands->scroll[2] -= 128;
+            gCreditsBands->scroll[3] -= 256;
         }
     }
     scanline = 0;

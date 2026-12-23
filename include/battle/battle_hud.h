@@ -47,13 +47,16 @@ struct HintWindow
     s16 fits; /* the text is narrow enough to stay still */
 };
 
+/* ListWindow.kind: it is to be drawn anew */
+#define LIST_NEW 0x80000000
+
 /* The window with one of the lists of enum BattleList (World.listWindow) */
 struct ListWindow
 {
     struct TaskNode *next;
     void (*fn)(struct ListWindow *);
     u8 *items;
-    u32 kind; /* 0-2; bit 31 set: draw it anew */
+    u32 kind; /* 0-2; LIST_NEW */
     s16 row;
     u8 filler12[2];
     s16 scroll; /* 8.8 fixed point */

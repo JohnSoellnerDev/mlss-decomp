@@ -161,7 +161,7 @@ void tile_slot_alloc(struct TileWindow *win, u8 idx, u8 palette)
                     *p++ = attr++;
                 } while (--left != 0);
             }
-            cell += 0x20;
+            cell += 32;
         }
         tile_window_mark_changed(win, slot->pos, slot->len);
     }
@@ -234,7 +234,7 @@ void tile_slot_draw_frame(struct TileWindow *win, u8 slot, u8 rect_index, u32 ki
         h = inner_rows;
         while (--h >= 0)
         {
-            cell += 0x20;
+            cell += 32;
             cell[0] = (palette << 12) | 3;
             for (col = 1; col < w; col++)
                 cell[col] = (palette << 12) | 4;
@@ -257,7 +257,7 @@ void tile_slot_draw_frame(struct TileWindow *win, u8 slot, u8 rect_index, u32 ki
         h = inner_rows;
         while (--h >= 0)
         {
-            cell += 0x20;
+            cell += 32;
             for (col = 0; col < w; col++)
                 cell[col] = (palette << 12) | 4;
             cell[col] = (palette << 12) | 0x403;
@@ -282,7 +282,7 @@ void tile_slot_draw_frame(struct TileWindow *win, u8 slot, u8 rect_index, u32 ki
         col++;
         cell[col] = (palette << 12) | 0x412;
         w++;
-        cell += 0x20;
+        cell += 32;
         cell[0] = (palette << 12) | 0x13;
         for (col = 1; col < w; col++)
             cell[col] = (palette << 12) | 4;
@@ -290,18 +290,18 @@ void tile_slot_draw_frame(struct TileWindow *win, u8 slot, u8 rect_index, u32 ki
         h = mid_rows;
         while (--h >= 0)
         {
-            cell += 0x20;
+            cell += 32;
             cell[0] = (palette << 12) | 0xF;
             for (col = 1; col < w; col++)
                 cell[col] = (palette << 12) | 4;
             cell[col] = (palette << 12) | 0x40F;
         }
-        cell += 0x20;
+        cell += 32;
         cell[0] = (palette << 12) | 0x14;
         for (col = 1; col < w; col++)
             cell[col] = (palette << 12) | 4;
         cell[col] = (palette << 12) | 0x414;
-        cell += 0x20;
+        cell += 32;
         cell[0] = (palette << 12) | 0x15;
         cell[1] = (palette << 12) | 0x10;
         w--;
@@ -321,7 +321,7 @@ void tile_slot_draw_frame(struct TileWindow *win, u8 slot, u8 rect_index, u32 ki
         h = inner_rows;
         while (--h >= 0)
         {
-            cell += 0x20;
+            cell += 32;
             cell[0] = (palette << 12) | 9;
             for (col = 1; col < w; col++)
                 cell[col] = (palette << 12) | 0xA;

@@ -294,7 +294,7 @@ void heal_popup_fly_off(struct TaskNode *task)
     struct PopupNode *node = task->data;
     s32 life;
 
-    node->vy -= 0xB4;
+    node->vy -= 180;
     node->y += node->vy;
     life = node->life - 1;
     node->life = life;
@@ -882,7 +882,7 @@ void contact_check_hero(struct Actor *obj, struct Actor *part)
                 if (face != FACE_TOP)
                     return;
                 if (part->dhStep > -48)
-                    part->dhStep = -0x30;
+                    part->dhStep = -48;
                 part->dh = -part->dhStep * 10;
                 PLAY_SPRITE(part, HERO_STOMP, OWN_SPRITE);
                 return;

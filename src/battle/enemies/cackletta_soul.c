@@ -399,7 +399,7 @@ void soul_lightning_unfreeze(struct Actor *obj)
     }
     if (obj->child != NULL)
         return;
-    music_set_volume(1, 0xFF, 0);
+    music_set_volume(1, FULL_VOLUME, 0);
     gWorld->battleMap->animLock = 0;
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -448,7 +448,7 @@ void lightning_strike(struct Actor *obj)
                          TO_PIXELS(gLightningTargetY[obj->work.bolt.index]),
                          TO_PIXELS(gLightningTargetH[obj->work.bolt.index]), 0, 1);
     PLAY(impact, BEAM_HITS_GROUND);
-    impact->drawGroup = 0xFF;
+    impact->drawGroup = -1;
     impact->flags.noShadow = 1;
     impact->mode.side = SIDE_OUT;
     impact->target = soul->target;

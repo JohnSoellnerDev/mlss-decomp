@@ -29,7 +29,7 @@ struct CartLight *cart_light_init(struct CartLight *light)
     light->unused = 0;
     light->sprite = NULL;
     light->flags = 0;
-    light->radius = 0x50;
+    light->radius = 80;
     light->scale = CART_LIGHT_FULL_SCALE;
     light->unused2 = 0;
     light->targetScale = CART_LIGHT_FULL_SCALE;

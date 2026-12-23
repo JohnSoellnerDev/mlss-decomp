@@ -343,10 +343,10 @@ void title_irq_vblank(void)
     u8 lineNo;
     vu32 *dma;
 
-    scroll->groupPos[0] -= 0x40;
-    scroll->groupPos[1] -= 0x80;
-    scroll->groupPos[2] -= 0x40;
-    scroll->groupPos[3] -= 0x20;
+    scroll->groupPos[0] -= 64;
+    scroll->groupPos[1] -= 128;
+    scroll->groupPos[2] -= 64;
+    scroll->groupPos[3] -= 32;
     lineNo = 0;
     line = scroll->lineHofs;
     for (group = 0; group < 5; group++)
@@ -410,7 +410,7 @@ void title_update(struct TitleScreen *title)
                 {
                 case 0:
                     title->heroY += title->heroSpeedY;
-                    title->heroSpeedY += 0x20;
+                    title->heroSpeedY += 32;
                     if (title->heroY >= PIXELS(HERO_FLOOR_Y))
                     {
                         title->heroY = PIXELS(HERO_FLOOR_Y);
@@ -446,8 +446,8 @@ void title_update(struct TitleScreen *title)
                         title->zooms[0].scaleY = ZOOM_SMALL;
                         title->affSrc.texX = PIXELS(120);
                         title->affSrc.texY = PIXELS(64);
-                        title->affSrc.scrX = 0x78;
-                        title->affSrc.scrY = 0x40;
+                        title->affSrc.scrX = 120;
+                        title->affSrc.scrY = 64;
                         title->affSrc.sx = FIXED(1);
                         title->affSrc.sy = FIXED(1);
                         title->affSrc.alpha = 0;
@@ -674,7 +674,7 @@ void title_update(struct TitleScreen *title)
                 switch (title->parts[0])
                 {
                 case 6:
-                    title->heroSpeedX -= 0x66;
+                    title->heroSpeedX -= 102;
                     title->heroX += title->heroSpeedX;
                     if (title->heroX <= PIXELS(32))
                     {
@@ -717,7 +717,7 @@ void title_update(struct TitleScreen *title)
             case 4:
                 if (title->parts[4] == 2)
                 {
-                    title->promptSpeed -= 0x62;
+                    title->promptSpeed -= 98;
                     title->promptY -= title->promptSpeed;
                     if (title->promptY >= PIXELS(176))
                     {
@@ -731,7 +731,7 @@ void title_update(struct TitleScreen *title)
                 switch (title->parts[5])
                 {
                 case 0:
-                    title->cursorSpeedY -= 0x62;
+                    title->cursorSpeedY -= 98;
                     title->cursorY -= title->cursorSpeedY;
                     title->cursorX += title->cursorSpeedX;
                     if (title->cursorSpeedY < 0 && title->cursorY >= PIXELS(HERO_FLOOR_Y))
@@ -898,7 +898,7 @@ void title_record_update(struct TitleRecord *record)
             node->attr1 = 43 + i * 7;
             node->attr2 = (record->score[i] + 0x2C) | OAM_PALETTE(2) | OAM_PRIORITY(1);
             node->attr3 = 0;
-            node->key = 0x40000000;
+            node->key = OAM_KEY_PRIORITY(1);
             node = node->next;
         }
 
@@ -909,7 +909,7 @@ void title_record_update(struct TitleRecord *record)
             node->attr1 = 64 + j * 7;
             node->attr2 = (record->phase[j] + 0x2C) | OAM_PALETTE(2) | OAM_PRIORITY(1);
             node->attr3 = 0;
-            node->key = 0x40000000;
+            node->key = OAM_KEY_PRIORITY(1);
             node = node->next;
         }
 

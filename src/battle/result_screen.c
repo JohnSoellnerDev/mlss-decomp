@@ -139,7 +139,7 @@ void result_draw_rewards(struct TaskNode *owner)
         if (gWorld->status.count != 0)
         {
             icon = gWorkBuf->rewards[row];
-            draw_text_number(tiles, 15, 104, row * 0xB + 1, gWorkBuf->rewardCounts[row], 1, 0, NULL);
+            draw_text_number(tiles, 15, 104, row * 11 + 1, gWorkBuf->rewardCounts[row], 1, 0, NULL);
         }
         switch (icon >> 7)
         {
@@ -159,7 +159,7 @@ void result_draw_rewards(struct TaskNode *owner)
             text = *gNoRewardTexts[gSysLang];
             break;
         }
-        draw_text(tiles, 15, 8, row * 0xB + 1, text, 1);
+        draw_text(tiles, 15, 8, row * 11 + 1, text, 1);
         row++;
         if (rowCount <= row || (vcount_store((u8 *)&vcount) & 0xFF) > 0x8C)
         {

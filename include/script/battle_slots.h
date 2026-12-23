@@ -134,7 +134,7 @@ static inline void emote_place_inline(struct Emotes *table, u8 idx)
 
     sprite->x = entry->baseX + entry->offsetX;
     sprite->y = entry->baseY + entry->offsetY;
-    sprite->depth = 0x7FFF - sprite->y;
+    sprite->depth = DEPTH_BY_Y(sprite->y);
 }
 
 static inline void emote_hide_inline(struct Emotes *table, u8 idx)

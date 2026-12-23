@@ -1998,21 +1998,21 @@ void chuckola_game_draw(struct ChuckolaGame *game)
         {
         case CHUCKOLA_OBJ_MARIO:
         case CHUCKOLA_OBJ_LUIGI:
-            obj->sprite->depth = 0x40;
+            obj->sprite->depth = 64;
             break;
         case CHUCKOLA_OBJ_BARRIER:
-            obj->sprite->depth = 0x20;
+            obj->sprite->depth = 32;
             break;
         case CHUCKOLA_OBJ_LINE:
-            obj->sprite->depth = 0x80;
+            obj->sprite->depth = 128;
             break;
         case CHUCKOLA_OBJ_CHUCKOROK:
         case CHUCKOLA_OBJ_CHUCKOROK_AWAY:
-            obj->sprite->depth = 0x80;
+            obj->sprite->depth = 128;
             break;
         case CHUCKOLA_OBJ_ROCK:
         case CHUCKOLA_OBJ_TRAIL:
-            obj->sprite->depth = 0x10;
+            obj->sprite->depth = 16;
             break;
         }
     }

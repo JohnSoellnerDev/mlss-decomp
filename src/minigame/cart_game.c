@@ -66,14 +66,14 @@ void cart_irq_hblank_bars(void)
     if (line <= gCartLines->barLines)
     {
         REG_BLDCNT = BLDCNT_EFFECT_DARKEN | BLDCNT_TGT1_OBJ | BLDCNT_TGT1_BG_ALL;
-        REG_BLDY = 0x1F;
+        REG_BLDY = 31;
         REG_WIN0H = 0;
         REG_DISPCNT &= ~DISPCNT_WIN0_ON;
     }
     else if (line > SCREEN_HEIGHT - gCartLines->barLines)
     {
         REG_BLDCNT = BLDCNT_EFFECT_DARKEN | BLDCNT_TGT1_OBJ | BLDCNT_TGT1_BG_ALL;
-        REG_BLDY = 0x1F;
+        REG_BLDY = 31;
         REG_WIN0H = 0;
         REG_DISPCNT &= ~DISPCNT_WIN0_ON;
     }
@@ -133,13 +133,13 @@ extern const u8 gHeapTagCartStep[];
                                                                       \
             b = ((old >> 10) & 0x1F) * (num) / 2;                     \
             if (b > 31)                                               \
-                b = 0x1F;                                             \
+                b = 31;                                               \
             g = ((old >> 5) & 0x1F) * (num) / 2;                      \
             if (g > 31)                                               \
-                g = 0x1F;                                             \
+                g = 31;                                               \
             r = (old & 0x1F) * (num) / 2;                             \
             if (r > 31)                                               \
-                r = 0x1F;                                             \
+                r = 31;                                               \
             *color = r | (g << 5) | (b << 10);                        \
         }                                                             \
     }
@@ -183,7 +183,7 @@ struct CartGame *cart_game_init(struct CartGame *game, u8 kind, const u8 *tag)
 
     game->heroSpeed = gCartLevels[game->level].walkSpeed;
     game->heroSlowSpeed = gCartLevels[game->level].walkSpeed - 100;
-    game->startGravity = 0xE;
+    game->startGravity = 14;
     game->jumpSpeed = 500;
     game->unused3 = 0;
     game->unused4 = 0;
@@ -205,7 +205,7 @@ struct CartGame *cart_game_init(struct CartGame *game, u8 kind, const u8 *tag)
     gCartGame = game;
     REG_BUF_BLDCNT = BLDCNT_TGT1_BG_ALL | BLDCNT_TGT1_OBJ | BLDCNT_EFFECT_DARKEN;
     REG_BLDCNT = REG_BUF_BLDCNT;
-    REG_BUF_BLDY = 0x1F;
+    REG_BUF_BLDY = 31;
     REG_BLDY = REG_BUF_BLDY;
     REG_DISPCNT = REG_BUF_DISPCNT & ~DISPCNT_BG2_ON;
     REG_BUF_BG1CNT = BGCNT_PRIORITY(1) | BGCNT_SCREENBASE(23);
@@ -245,13 +245,13 @@ struct CartGame *cart_game_init(struct CartGame *game, u8 kind, const u8 *tag)
 
         b = ((color >> 10) & 0x1F) * 2;
         if (b > 31)
-            b = 0x1F;
+            b = 31;
         g = (color >> 5) & 0x1F;
         if (g > 31)
-            g = 0x1F;
+            g = 31;
         r = (color & 0x1F) >> 1;
         if (r > 31)
-            r = 0x1F;
+            r = 31;
         game->dimPalette[i] = r | (g << 5) | (b << 10);
     }
 
@@ -316,8 +316,8 @@ void cart_game_load_level(struct CartGame *game)
 
     red = 0x1F00;
     green = 0x1800;
-    redStep = 0x22;
-    greenStep = 0x1A;
+    redStep = 34;
+    greenStep = 26;
     for (i = 0; i < CART_LINES; i++)
     {
         gCartLines->color[i] = (red >> 8) | ((green >> 8) << 5);

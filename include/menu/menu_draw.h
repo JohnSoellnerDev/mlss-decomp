@@ -91,7 +91,7 @@ enum MenuTextColor
     MEM_FILL(0, buffer, TEXT_SIZE(width, height));                                                     \
     MEM_FILL(0, TEXT_VRAM(menu, buffer), TEXT_SIZE(width, height));                                    \
     fill_tile_rect((menu)->textMap, x, y, width, height,                                               \
-                   vram_tile_index((u32)TEXT_VRAM(menu, buffer)) | 0xE000, 1);
+                   vram_tile_index((u32)TEXT_VRAM(menu, buffer)) | TILEMAP_PALETTE(14), 1);
 
 #define TEXT_FREE(menu, buffer, area) TEXT_FREE_(menu, buffer, area)
 #define TEXT_FREE_(menu, buffer, x, y, width, height) \

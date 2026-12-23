@@ -499,7 +499,7 @@ void shadow_sprite_create_shadow(struct ShadowSprite *self, u32 bank, u32 index,
     sprite_set_anim(self->shadow, recordId, -1, NULL, 0);
     sprite_turn_on(self->shadow);
     self->shadow->priority.prio0 = flags & 3;
-    self->shadow->depth = 0xFFFF;
+    self->shadow->depth = DEPTH_LAST;
 }
 
 void shadow_sprite_clear(struct ShadowSprite *self)
@@ -561,11 +561,11 @@ s8 screen_fade_step(struct ScreenFade *obj)
     {
     case 0:
     case 2:
-        level = lerp_steps(0x10, 0, obj->duration, obj->elapsed);
+        level = lerp_steps(16, 0, obj->duration, obj->elapsed);
         break;
     case 1:
     case 3:
-        level = lerp_steps(0, 0x10, obj->duration, obj->elapsed);
+        level = lerp_steps(0, 16, obj->duration, obj->elapsed);
         break;
     }
     REG_BLDCNT = gScreenFadeBlendModes[obj->mode];
@@ -598,7 +598,7 @@ void screen_fade_reset(struct ScreenFade *obj)
 {
     obj->mode = 0;
     obj->elapsed = 0;
-    obj->duration = 0x10;
+    obj->duration = 16;
 }
 
 void screen_fade_destroy(struct ScreenFade *obj, u32 flags)

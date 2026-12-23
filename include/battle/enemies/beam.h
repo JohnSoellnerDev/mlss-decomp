@@ -54,7 +54,7 @@ enum BeamAction
                         TO_PIXELS(part->body.targetZ), 0, 1);                                    \
                                                                                                  \
         PLAY(flame, BEAM_HITS_GROUND);                                                           \
-        flame->drawGroup = 0xFF;                                                                 \
+        flame->drawGroup = -1;                                                                   \
         flame->flags.noShadow = 1;                                                               \
         flame->mode.side = SIDE_OUT;                                                             \
         flame->target = owner->target;                                                           \

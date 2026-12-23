@@ -155,7 +155,7 @@ void point_model_spawn(u32 x, u32 y, u32 z, u32 frames, void (*step)(struct Poin
             value = gSineTable[angle & 0xFF];
             out = p + 1;
             if (value < 0)
-                value += 0x3F;
+                value += 63;
             *p = value >> 6;
         }
     }
@@ -890,7 +890,7 @@ void chain_step_and_draw(struct ChainLink *links, s32 count)
 
     for (i = 0; i < count; i++)
     {
-        links[i].vz -= 0x56;
+        links[i].vz -= 86;
         if (links[i].z < 0 && links[i].vz < 0)
         {
             links[i].vx = 0;
@@ -917,7 +917,7 @@ void chain_step_and_draw(struct ChainLink *links, s32 count)
         if (pos[0] >= -4 && pos[1] >= -4 && pos[0] <= 244 && pos[1] <= 164)
         {
             spr->attr3 = zero;
-            spr->key = (pos[2] << 14) | 0x80000000;
+            spr->key = (pos[2] << 14) | OAM_KEY_PRIORITY(2);
             spr->attr0 = zero;
             spr->attr1 = zero;
             spr->attr2 = zero;
@@ -1402,24 +1402,24 @@ void build_corner_affine_inverse(void)
         d = (vy - ox) * scaleY / 256;
         det = (a * d - b * c) / 256;
         pa = DIV(d << 12, det);
-        if (pa > 0x7FFF)
+        if (pa > S16_MAX)
             return;
-        if (pa < -0x7FFF)
+        if (pa < -S16_MAX)
             return;
         pb = DIV(-c << 12, det);
-        if (pb > 0x7FFF)
+        if (pb > S16_MAX)
             return;
-        if (pb < -0x7FFF)
+        if (pb < -S16_MAX)
             return;
         pc = DIV(-b << 12, det);
-        if (pc > 0x7FFF)
+        if (pc > S16_MAX)
             return;
-        if (pc < -0x7FFF)
+        if (pc < -S16_MAX)
             return;
         pd = DIV(a << 12, det);
-        if (pd > 0x7FFF)
+        if (pd > S16_MAX)
             return;
-        if (pd < -0x7FFF)
+        if (pd < -S16_MAX)
             return;
         slot = gWorld->affine.affineNext--;
         SET_AFFINE(slot, pa, pb, pc, pd);
@@ -1590,7 +1590,7 @@ s32 particle_orbit_init(struct SpriteNode *node, s16 *params, struct EffectTask 
 {
     node->vx = FIXED(1.5625);
     node->vy = -task->timer;
-    node->life = 0x1F4;
+    node->life = 500;
     return 1;
 }
 
