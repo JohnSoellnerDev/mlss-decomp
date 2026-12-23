@@ -14,6 +14,7 @@
 #include "system/agb_main.h"
 #include "script/slot_values.h"
 #include "script/battle_slots.h"
+#include "script/var_cmds.h"
 #include "text/text_box.h"
 #include "text/text_window.h"
 #include "struct/world.h"

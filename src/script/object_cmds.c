@@ -20,6 +20,7 @@
 #include "struct/slot_entry.h"
 #include "script/object_cmds.h"
 #include "script/field_commands.h"
+#include "script/var_cmds.h"
 #include "struct/room.h"
 #include "struct/field_obj.h"
 #include "struct/sprite.h"
@@ -500,7 +501,7 @@ u32 field_script_run_thread(struct ScriptTask *script, struct FieldObj *obj, str
     while (field_script_next_command(script, obj, thread) == 0)
     {
         script_fetch_command(thread, args, gGameVars, gFieldScript->vars, gGameVars->roomFlags, NULL);
-        if ((u8)field_script_run_command(script, obj, thread, args) == 0)
+        if (field_script_run_command(script, obj, thread, args) == 0)
             return 1;
     }
     return 1;

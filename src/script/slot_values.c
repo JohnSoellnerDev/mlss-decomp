@@ -31,6 +31,7 @@
 #include "text/text_window.h"
 #include "struct/items.h"
 #include "script/slot_cmds.h"
+#include "script/var_cmds.h"
 #include "gfx/sprite_objects.h"
 #include "menu/menu_objects.h"
 

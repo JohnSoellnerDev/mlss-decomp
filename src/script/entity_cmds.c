@@ -21,6 +21,7 @@
 #include "script/field_commands.h"
 #include "scene/object_defs.h"
 #include "script/entity_cmds.h"
+#include "script/var_cmds.h"
 #include "struct/room.h"
 #include "struct/field_obj.h"
 

@@ -16,6 +16,7 @@
 #include "text/text_window.h"
 #include "scene/script_owner.h"
 #include "script/script_commands.h"
+#include "script/var_cmds.h"
 #include "gfx/sprite_parts.h"
 #include "menu/party_stats.h"
 #include "text/text_box.h"
@@ -358,7 +359,7 @@ s8 menu_script_run_command(struct MenuScript *owner, struct ScriptThread *thread
     case CMD_OTHER_SHOW_FRAME:
         return cmd_menu_slot_show_frame(owner, thread, args);
     case CMD_TEXT_BOX_AT:
-        return cmd_text_box_at(owner->ctx, owner->text, thread, (struct TextItemRec *)args);
+        return cmd_text_box_at(owner->ctx, owner->text, thread, (struct TextBoxCmd *)args);
     case CMD_SPEECH_BOX:
         return cmd_menu_speech_box(owner, owner->text, thread, args);
     case CMD_TEXT_BOX:
@@ -416,24 +417,24 @@ s8 menu_script_run_command(struct MenuScript *owner, struct ScriptThread *thread
     case CMD_SET_VAR_GOODS:
         return cmd_set_var_goods(owner->ctx, thread, args, owner->state->vars);
     case CMD_SET_VAR:
-        return cmd_set_var(owner->ctx, thread, (struct BinaryOpArgs *)args, owner->state->vars,
+        return cmd_set_var(owner->ctx, thread, (struct SetVarCmd *)args, owner->state->vars,
                            &owner->state->localFlags, NULL);
     case CMD_PRESS_KEYS:
         return cmd_press_keys(owner->ctx, thread, args);
     case CMD_SET_VAR_KEYS:
-        return cmd_set_var_keys(owner->ctx, thread, (struct KeyGroupRecord *)args, owner->state->vars);
+        return cmd_set_var_keys(owner->ctx, thread, (struct SetVarKeysCmd *)args, owner->state->vars);
     case CMD_SET_VAR_KEYS_FIRED:
         return cmd_set_var_keys_fired(owner->ctx, thread, (struct VarCmd *)args, owner->state->vars);
     case CMD_BRANCH_IF_KEYS:
-        return cmd_branch_if_keys(owner->ctx, thread, (struct KeyMatchRecord *)args);
+        return cmd_branch_if_keys(owner->ctx, thread, (struct BranchIfKeysCmd *)args);
     case CMD_BRANCH_IF_KEYS_FIRED:
-        return cmd_branch_if_keys_fired(owner->ctx, thread, (struct KeyMatchRecord *)args);
+        return cmd_branch_if_keys_fired(owner->ctx, thread, (struct BranchIfKeysCmd *)args);
     case CMD_TURN_DPAD:
         return cmd_turn_dpad(owner->ctx, thread, (u8 *)args);
     case CMD_SET_KEY_SOUNDS:
         return cmd_set_key_sounds(owner->ctx, thread, (u16 *)args);
     case CMD_BRANCH_IF:
-        return cmd_branch_if(owner->ctx, thread, (struct CmpMatchRecord *)args);
+        return cmd_branch_if(owner->ctx, thread, (struct BranchIfCmd *)args);
     case CMD_SET_VAR_RANDOM:
         return cmd_set_var_random(owner->ctx, thread, (struct VarCmd *)args, owner->state->vars);
     case CMD_BRANCH_RANDOM:
@@ -445,9 +446,9 @@ s8 menu_script_run_command(struct MenuScript *owner, struct ScriptThread *thread
     case CMD_LOOP_LEAVE:
         return cmd_loop_leave(owner->ctx, thread);
     case CMD_LOOP_NEXT:
-        return cmd_loop_next(owner->ctx, thread, (struct CounterRec *)args);
+        return cmd_loop_next(owner->ctx, thread, (struct LoopNextCmd *)args);
     case CMD_CASE:
-        return cmd_case(owner->ctx, thread, (struct CmpRecord *)args);
+        return cmd_case(owner->ctx, thread, (struct CaseCmd *)args);
     case CMD_SYSTEM:
         return cmd_system(owner->ctx, thread, args);
     case CMD_RUMBLE:

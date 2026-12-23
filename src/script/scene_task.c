@@ -23,6 +23,7 @@
 #include "script/part_cmds.h"
 #include "script/slot_values.h"
 #include "script/battle_slots.h"
+#include "script/var_cmds.h"
 #include "struct/task.h"
 #include "struct/slot_entry.h"
 #include "struct/text_obj.h"
@@ -513,7 +514,7 @@ s8 battle_script_run_command(struct BattleScript *script, struct BattleThread *t
     case CMD_OTHER_SHOW_FRAME:
         return cmd_slot_show_frame(script, &thread->thread, (struct SlotShowFrameCmd *)args);
     case CMD_TEXT_BOX_AT:
-        return cmd_text_box_at(script->ctx, script->bgText, &thread->thread, (struct TextItemRec *)args);
+        return cmd_text_box_at(script->ctx, script->bgText, &thread->thread, (struct TextBoxCmd *)args);
     case CMD_SPEECH_BOX:
         return cmd_slot_speech_box(script, script->bgText, &thread->thread, args);
     case CMD_TEXT_BOX:
@@ -575,26 +576,26 @@ s8 battle_script_run_command(struct BattleScript *script, struct BattleThread *t
     case CMD_SET_VAR_GOODS:
         return cmd_set_var_goods(script->ctx, &thread->thread, args, script->state->vars);
     case CMD_SET_VAR:
-        return cmd_set_var(script->ctx, &thread->thread, (struct BinaryOpArgs *)args, script->state->vars,
+        return cmd_set_var(script->ctx, &thread->thread, (struct SetVarCmd *)args, script->state->vars,
                            &script->state->localFlags, &thread->localFlags);
     case CMD_PRESS_KEYS:
         return cmd_press_keys(script->ctx, &thread->thread, args);
     case CMD_TURN_DPAD:
         return cmd_turn_dpad(script->ctx, &thread->thread, (u8 *)args);
     case CMD_SET_VAR_KEYS:
-        return cmd_set_var_keys(script->ctx, &thread->thread, (struct KeyGroupRecord *)args,
+        return cmd_set_var_keys(script->ctx, &thread->thread, (struct SetVarKeysCmd *)args,
                                 script->state->vars);
     case CMD_SET_VAR_KEYS_FIRED:
         return cmd_set_var_keys_fired(script->ctx, &thread->thread, (struct VarCmd *)args,
                                       script->state->vars);
     case CMD_BRANCH_IF_KEYS:
-        return cmd_branch_if_keys(script->ctx, &thread->thread, (struct KeyMatchRecord *)args);
+        return cmd_branch_if_keys(script->ctx, &thread->thread, (struct BranchIfKeysCmd *)args);
     case CMD_BRANCH_IF_KEYS_FIRED:
-        return cmd_branch_if_keys_fired(script->ctx, &thread->thread, (struct KeyMatchRecord *)args);
+        return cmd_branch_if_keys_fired(script->ctx, &thread->thread, (struct BranchIfKeysCmd *)args);
     case BATTLE_CMD_BLOCK_KEYS:
         return cmd_block_battle_keys(script, &thread->thread, args);
     case CMD_BRANCH_IF:
-        return cmd_branch_if(script->ctx, &thread->thread, (struct CmpMatchRecord *)args);
+        return cmd_branch_if(script->ctx, &thread->thread, (struct BranchIfCmd *)args);
     case CMD_SET_VAR_RANDOM:
         return cmd_set_var_random(script->ctx, &thread->thread, (struct VarCmd *)args, script->state->vars);
     case CMD_BRANCH_RANDOM:
@@ -606,9 +607,9 @@ s8 battle_script_run_command(struct BattleScript *script, struct BattleThread *t
     case CMD_LOOP_LEAVE:
         return cmd_loop_leave(script->ctx, &thread->thread);
     case CMD_LOOP_NEXT:
-        return cmd_loop_next(script->ctx, &thread->thread, (struct CounterRec *)args);
+        return cmd_loop_next(script->ctx, &thread->thread, (struct LoopNextCmd *)args);
     case CMD_CASE:
-        return cmd_case(script->ctx, &thread->thread, (struct CmpRecord *)args);
+        return cmd_case(script->ctx, &thread->thread, (struct CaseCmd *)args);
     case CMD_SYSTEM:
         return cmd_system(script->ctx, &thread->thread, args);
     case CMD_RUMBLE:

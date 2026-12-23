@@ -39,6 +39,7 @@
 #include "script/battle_slots.h"
 #include "text/text_box.h"
 #include "script/object_cmds.h"
+#include "script/var_cmds.h"
 
 /* Arguments of the commands that give a sprite an animation. "Play" commands play it `times` times while the script waits
  * (0: it goes on at once and the animation repeats), "show" commands hold it at a frame. */

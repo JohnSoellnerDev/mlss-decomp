@@ -20,6 +20,7 @@
 #include "hero/hero_follow.h"
 #include "scene/entity_update.h"
 #include "script/entity_cmds.h"
+#include "script/var_cmds.h"
 #include "system/agb_main.h"
 #include "field/obj_entry_update.h"
 #include "field/pair_setup.h"
@@ -584,7 +585,7 @@ s8 cmd_start_watch(struct ScriptTask *owner, struct FieldObj *obj, struct Script
     while (done == 0)                                                                                        \
     {                                                                                                        \
         script_fetch_command(thread, cmd, gGameVars, gFieldScript->vars, gGameVars->roomFlags, (u32 *)done); \
-        if ((u8)field_script_run_command(owner, NULL, thread, cmd) == 0)                                     \
+        if (field_script_run_command(owner, NULL, thread, cmd) == 0)                                         \
         {                                                                                                    \
             break;                                                                                           \
         }                                                                                                    \
