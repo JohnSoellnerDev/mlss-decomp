@@ -339,28 +339,28 @@
 08F60518 mb_fly_animate_pipe thumb
 08F60550 mb_fly_animate_on_back thumb
 08F605D0 mb_fly_update thumb
-08F60638 mb_enemy_stage_speed thumb
-08F60670 mb_enemy_set_pose_group thumb
-08F606A0 mb_enemy_switch_mode thumb
-08F60880 mb_enemy_probe_tile_switch thumb
-08F608C4 mb_enemy_hit_callback thumb
-08F609BC mb_enemy_probe_tile_kind thumb
-08F60A94 mb_enemy_tick_callback thumb
-08F60ACC mb_enemy_begin_walk thumb
-08F60BA0 mb_enemy_defeat_check thumb
-08F60BD8 mb_enemy_state3_walk thumb
-08F60CF0 mb_enemy_state4_turn thumb
-08F60D44 mb_enemy_state5_fall thumb
-08F60D84 mb_enemy_state6_phase thumb
-08F60E3C mb_enemy_state7_land thumb
-08F60E7C mb_enemy_state8_walk thumb
-08F60F4C mb_enemy_state9_pre_set_image thumb
-08F60F60 mb_enemy_state10_step thumb
-08F60F6C mb_enemy_state11_timer thumb
-08F60FF0 mb_enemy_step_pose thumb
-08F6104C mb_enemy_gait_cycle thumb
-08F610CC mb_anim_cycle_step thumb
-08F61124 mb_enemy_update_and_draw thumb
+08F60638 mb_sidestepper_set_speed thumb
+08F60670 mb_sidestepper_set_palette thumb
+08F606A0 mb_sidestepper_bump thumb
+08F60880 mb_sidestepper_on_bump thumb
+08F608C4 mb_sidestepper_on_pow thumb
+08F609BC mb_sidestepper_land thumb
+08F60A94 mb_sidestepper_on_last_one thumb
+08F60ACC mb_sidestepper_setup thumb
+08F60BA0 mb_sidestepper_leave_pipe thumb
+08F60BD8 mb_sidestepper_walk thumb
+08F60CF0 mb_sidestepper_enter_pipe thumb
+08F60D44 mb_sidestepper_knocked_over thumb
+08F60D84 mb_sidestepper_on_back thumb
+08F60E3C mb_sidestepper_hop thumb
+08F60E7C mb_sidestepper_turn thumb
+08F60F4C mb_sidestepper_kicked thumb
+08F60F60 mb_sidestepper_fall_out thumb
+08F60F6C mb_sidestepper_taunt thumb
+08F60FF0 mb_sidestepper_animate_walk thumb
+08F6104C mb_sidestepper_animate_on_back thumb
+08F610CC mb_sidestepper_animate_turn thumb
+08F61124 mb_sidestepper_update thumb
 08F6118C mb_enemy_state12_timer thumb
 08F611A8 mb_enemy_set_spawn_pos thumb
 08F611DC mb_enemy_state1_ready thumb
@@ -926,26 +926,24 @@
 08F9FEE0 gFlyPalettes data size=4
 08F9FEE4 gFlyRestFrames data size=6
 08F9FEEA gFlyWingTiles data size=8
-08F9FEF2 gFlyWingFrames data size=2
-08F9FEF4 gMbUnk_08F9FEF4 data size=1
-08F9FEF5 gFlyKickFrames data size=8
-08F9FEFD gMbUnk_08F9FEFD data size=7
+08F9FEF2 gFlyWingFrames data size=3
+08F9FEF5 gFlyKickFrames data size=F
 08F9FF04 gFlyStateTable data size=34
 08F9FF38 gFlyAnimateTable data size=34
-08F9FF6C gEnemyStageSpeedTable data size=20
-08F9FF8C gEnemyPoseGroupTable data size=4
-08F9FF90 gEnemyWalkTileTable data size=8
-08F9FF98 gEnemyWalkFlipTable data size=4
-08F9FF9C gEnemyRecTileTable data size=4
-08F9FFA0 gEnemyTilePairA data size=4
-08F9FFA4 gEnemyTilePairB data size=4
-08F9FFA8 gEnemyStepTileTable data size=C
-08F9FFB4 gEnemyPhaseLimitTable data size=8
-08F9FFBC gMbUnk_08F9FFBC data size=A
-08F9FFC6 gMbUnk_08F9FFC6 data size=8
-08F9FFCE gMbUnk_08F9FFCE data size=6
-08F9FFD4 gEnemyStatePreTable data size=34
-08FA0008 gEnemyGaitPostTable data size=34
+08F9FF6C gSidestepperSpeed data size=20
+08F9FF8C gSidestepperPalettes data size=4
+08F9FF90 gSidestepperTurnTiles data size=8
+08F9FF98 gSidestepperTurnFlip data size=4
+08F9FF9C gSidestepperStandTiles data size=4
+08F9FFA0 gSidestepperLaughTiles data size=4
+08F9FFA4 gSidestepperStandTiles2 data size=4
+08F9FFA8 gSidestepperWalkTiles data size=C
+08F9FFB4 gSidestepperWalkFrames data size=3
+08F9FFB7 gSidestepperKickFrames data size=F
+08F9FFC6 gSidestepperTurnTiles2 data size=8
+08F9FFCE gSidestepperTurnFlip2 data size=6
+08F9FFD4 gSidestepperStateTable data size=34
+08FA0008 gSidestepperAnimateTable data size=34
 08FA003C gEnemySpawnXTable data size=8
 08FA0044 gEnemySpawnXTableWide data size=8
 08FA004C gSceneSwitch29 data size=18

@@ -31,8 +31,6 @@ enum MbCell
     (((cell) >= CELL_POW + 2 && (cell) <= CELL_POW + 3) || (cell) == CELL_POW_HIT_ONCE + 2 || \
      (cell) == CELL_POW_HIT_ONCE + 3 || (cell) == CELL_POW_HIT_TWICE + 2 ||                   \
      (cell) == CELL_POW_HIT_TWICE + 3)
-/* For a cell that is neither air nor background: does it carry somebody? */
-#define CELL_CARRIES(cell) (CELL_IS_POW(cell) ? !CELL_IS_POW_BOTTOM(cell) : (cell) <= CELL_SOLID_LAST)
 
 /* A second form of the grid with rows of 32 */
 #define CELL32_COLUMNS 32

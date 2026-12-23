@@ -172,14 +172,27 @@ u8 mb_fly_land(struct MbActor *actor)
         mb_fly_bump(actor, cell);
         return 0;
     }
-    if (CELL_CARRIES(cell) && mb_actor_slide_y(actor, x, y, cell) != 1)
+    if (CELL_IS_POW(cell))
     {
-        actor->inAir = 0;
-        actor->vy = 0;
-        return 1;
+        if (CELL_IS_POW_BOTTOM(cell))
+        {
+            actor->inAir = 1;
+            return 0;
+        }
     }
-    actor->inAir = 1;
-    return 0;
+    else if (cell > CELL_SOLID_LAST)
+    {
+        actor->inAir = 1;
+        return 0;
+    }
+    if (mb_actor_slide_y(actor, x, y, cell) == 1)
+    {
+        actor->inAir = 1;
+        return 0;
+    }
+    actor->inAir = 0;
+    actor->vy = 0;
+    return 1;
 }
 
 void mb_fly_on_last_one(struct MbActor *actor)

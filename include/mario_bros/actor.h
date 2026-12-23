@@ -40,6 +40,12 @@ struct MbEggWork
     struct MbPlayer *player; /* who carries it or has thrown it */
 };
 
+/* MbActor.work of a Sidestepper */
+struct MbSidestepperWork
+{
+    u8 angry; /* it was hit once and is faster; the next hit knocks it over */
+};
+
 /* An enemy, a coin or another thing that moves over the playing field (gMb.actors) */
 struct MbActor
 {
@@ -84,6 +90,7 @@ struct MbActor
     {
         void *any;
         struct MbEggWork *egg;
+        struct MbSidestepperWork *sidestepper;
     } work;
 };
 
