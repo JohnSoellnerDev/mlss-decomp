@@ -436,7 +436,7 @@ void mb_actor_draw_spinning(struct MbActor *actor)
         sprite.objMode = 0;
         sprite.shape = 0;
         sprite.size = 1;
-        mb_sprite_add_obj(&sprite, 3, actor->frame + 16);
+        mb_sprite_add_affine(&sprite, 3, actor->frame + 16);
     }
 }
 

@@ -48,7 +48,7 @@ void mb_fish_bone_follow(struct MbActor *actor)
         if (player->pose == 3)
             actor->y -= 1 << 8;
         actor->x = player->x + (player->boxX << 8) - (actor->boxX << 8);
-        mb_slot_sprite_shifted(actor);
+        mb_actor_draw(actor);
     }
 }
 
@@ -65,7 +65,7 @@ void mb_fish_bone_fall(struct MbActor *actor)
         actor->vy = vy;
     }
     if (actor->y < 512 << 8)
-        mb_slot_sprite_shifted(actor);
+        mb_actor_draw(actor);
     else
         mb_slot_reset_one(actor);
 }

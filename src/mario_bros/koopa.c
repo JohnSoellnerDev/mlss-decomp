@@ -344,7 +344,7 @@ void mb_koopa_update(struct MbActor *actor)
         s32 y = actor->y;
 
         actor->y += 8 << 8;
-        mb_slot_sprite_shifted(actor);
+        mb_actor_draw(actor);
         actor->y = y;
     }
     else if (tile != 0)

@@ -3,6 +3,7 @@
 
 #include "global.h"
 #include "mario_bros/link.h"
+#include "mario_bros/sprite.h"
 
 #define TITLE_LETTER_COUNT 6
 #define TITLE_BRO_COUNT 4
@@ -79,8 +80,9 @@ struct MbTitle
 typedef void MbTitlePhaseFn(void);
 
 extern MbTitlePhaseFn *const gTitlePhaseTable[]; /* gMb.phase */
-extern const u16 *const gTitleMenuSprites[]; /* the texts, then the frames of the cursor for every choice */
-extern const u16 *const gTitleSigns[]; /* enum MbTitleSign */
+extern const struct MbOam *const
+    gTitleMenuSprites[]; /* the texts, then the frames of the cursor for every choice */
+extern const struct MbOam *const gTitleSigns[]; /* enum MbTitleSign */
 extern const u16 gTitleCursorDurations[];
 extern const u16 gTitleLetterTiles[];
 extern const u8 gTitleLetterDurations[];

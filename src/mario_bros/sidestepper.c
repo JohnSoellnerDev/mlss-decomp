@@ -589,7 +589,7 @@ void mb_sidestepper_update(struct MbActor *actor)
     if (actor->tile != 0)
     {
         if (actor->state != SIDESTEPPER_FALL_OUT)
-            mb_slot_sprite_shifted(actor);
+            mb_actor_draw(actor);
         else
             mb_actor_draw_spinning(actor);
     }

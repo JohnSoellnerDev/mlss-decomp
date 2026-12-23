@@ -25,6 +25,7 @@
 08F5CD0C 08F5D490 mario_bros/bumped_floor
 08F5D490 08F5DFC4 mario_bros/trash_can
 08F5DFC4 08F5E8B8 mario_bros/coin
+08F5E8B8 08F5EFD8 mario_bros/sprite_list
 08F5F800 08F5FC44 mario_bros/egg
 08F5FC44 08F60638 mario_bros/fighter_fly
 08F60638 08F6118C mario_bros/sidestepper

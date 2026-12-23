@@ -53,7 +53,7 @@ void mb_egg_carried(struct MbActor *actor)
         if (player->pose == 3)
             actor->y -= 0x100;
         actor->x = player->x + (player->boxX << 8) - (actor->boxX << 8);
-        mb_slot_sprite_shifted(actor);
+        mb_actor_draw(actor);
     }
 }
 
@@ -147,7 +147,7 @@ void mb_egg_thrown(struct MbActor *actor)
     cell = gMb.game->tileKindAt(x, y >> 8);
     if (cell == CELL_AIR || (cell >= 0xBF && cell <= 0xC2) || CELL_IS_BACKGROUND(cell))
     {
-        mb_slot_sprite_shifted(actor);
+        mb_actor_draw(actor);
     }
     else if (!gMb.game->frozen)
     {
@@ -156,7 +156,7 @@ void mb_egg_thrown(struct MbActor *actor)
         y += 0x100;
         if (mb_actor_slide_y(actor, x, y, cell) == 1)
         {
-            mb_slot_sprite_plain(actor);
+            mb_actor_draw_wide(actor);
         }
         else
         {
@@ -167,7 +167,7 @@ void mb_egg_thrown(struct MbActor *actor)
             actor->tile = 0x2A2;
             actor->state = EGG_BROKEN;
             m4a_song_start(62);
-            mb_slot_sprite_plain(actor);
+            mb_actor_draw_wide(actor);
             actor->priority = 2;
             switch (actor->frame)
             {
@@ -207,19 +207,19 @@ void mb_egg_broken(struct MbActor *actor)
             if (hidden)
                 hidden = 0;
             else
-                mb_slot_sprite_plain(actor);
+                mb_actor_draw_wide(actor);
         }
         else
         {
             if (!hidden)
                 hidden = 1;
             else
-                mb_slot_sprite_plain(actor);
+                mb_actor_draw_wide(actor);
         }
     }
     else
     {
-        mb_slot_sprite_plain(actor);
+        mb_actor_draw_wide(actor);
     }
     actor->frameTimer = hidden;
     if (fade >= 0x3000)

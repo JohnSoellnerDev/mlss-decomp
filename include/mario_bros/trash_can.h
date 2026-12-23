@@ -50,7 +50,7 @@ enum MbCanItem
 
 typedef void MbCanGiveFn(struct MbActor *actor, struct MbPlayer *player);
 
-extern const u16 *const gTrashCanPictures[6]; /* sprite lists: enum MbCanPicture */
+extern const struct MbOam *const gTrashCanPictures[6]; /* sprite lists: enum MbCanPicture */
 extern const u16 gTrashCanWobbles[3][4]; /* enum MbCanPicture */
 /* enum MbCanItem: for a small and a super player; when he has more coins than the other one, as many or fewer; chosen
  * by the frame counter */

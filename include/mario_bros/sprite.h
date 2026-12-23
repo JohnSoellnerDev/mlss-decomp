@@ -25,7 +25,7 @@ struct MbOam
 
 extern const struct MbOam gOamEmptyEntry;
 
-/* What mb_sprite_add_obj and the drawing routines in RAM get: one sprite of any size */
+/* What mb_sprite_add_affine and the drawing routines in RAM get: one sprite of any size */
 struct MbSprite
 {
     /* 00 */ s32 x;
@@ -40,6 +40,6 @@ struct MbSprite
     /* 11 */ u8 size;
 };
 
-void mb_sprite_add_list(const u16 *list, s32 x, s32 y);
+void mb_sprite_add_list(const struct MbOam *list, s32 x, s32 y);
 
 #endif /* GUARD_MARIO_BROS_SPRITE_H */

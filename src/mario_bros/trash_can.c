@@ -570,7 +570,7 @@ void mb_trash_can_update(struct MbActor *actor)
         sprite.objMode = 0;
         sprite.shape = 0;
         sprite.size = 1;
-        mb_oam_entry_write(&sprite);
+        mb_sprite_add(&sprite);
     }
     mb_sprite_add_list(gTrashCanPictures[actor->tile], (actor->x >> 8) - gMb.scroll[1].x,
                        (actor->y >> 8) - gMb.scroll[1].y);

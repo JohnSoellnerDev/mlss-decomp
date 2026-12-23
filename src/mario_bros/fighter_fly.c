@@ -541,7 +541,7 @@ void mb_fly_update(struct MbActor *actor)
     if (actor->tile != 0)
     {
         if (actor->state != FLY_FALL_OUT)
-            mb_slot_sprite_shifted(actor);
+            mb_actor_draw(actor);
         else
             mb_actor_draw_spinning(actor);
     }

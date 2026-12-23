@@ -386,7 +386,7 @@ void mb_fireball_draw(struct MbActor *actor)
     {
         actor->tile = gFireballTiles[frame - 1];
         actor->vFlip = actor->hFlip = gFireballFlips[frame - 1];
-        mb_slot_sprite_shifted(actor);
+        mb_actor_draw(actor);
     }
     else if (frame <= 10)
     {

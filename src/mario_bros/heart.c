@@ -122,7 +122,7 @@ void mb_heart_update(struct MbActor *actor)
             if (!(phase & 0x100))
             {
                 if (!wasOdd)
-                    mb_slot_sprite_shifted(actor);
+                    mb_actor_draw(actor);
                 else
                     wasOdd = 0;
             }
@@ -131,13 +131,13 @@ void mb_heart_update(struct MbActor *actor)
                 if (!wasOdd)
                     wasOdd = 1;
                 else
-                    mb_slot_sprite_shifted(actor);
+                    mb_actor_draw(actor);
             }
             work->wasOdd = wasOdd;
         }
         else
         {
-            mb_slot_sprite_shifted(actor);
+            mb_actor_draw(actor);
         }
     }
     else

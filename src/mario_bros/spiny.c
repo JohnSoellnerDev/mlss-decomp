@@ -569,7 +569,7 @@ void mb_spiny_update(struct MbActor *actor)
 
             if (actor->vFlip)
                 actor->y = y + (4 << 8);
-            mb_slot_sprite_shifted(actor);
+            mb_actor_draw(actor);
             actor->y = y;
         }
         else
