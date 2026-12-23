@@ -151,13 +151,13 @@ void zoom_spin_end_vblank(void)
                 y = (centre) - (dy * (slope)) / 0x100 - half;                                      \
                 if (mode != 0)                                                                     \
                 {                                                                                  \
-                    oam->attr0 = (attr0 & 0xFF00) | (y & 0xFF);                                    \
+                    oam->attr0 = (attr0 & 0xFF00) | OAM_Y(y);                                      \
                     matrix = &oamBase[((attr1.v >> 9) & 0x1F) * 4];                                \
                     matrix[3].affine = matrix[3].affine * scale / 0x100;                           \
                 }                                                                                  \
                 else                                                                               \
                 {                                                                                  \
-                    oam->attr0 = (attr0 & 0xFF00) | (y & 0xFF) | 0x100;                            \
+                    oam->attr0 = (attr0 & 0xFF00) | OAM_Y(y) | OAM_AFFINE_ON;                      \
                     size = attr1.v & 0x3000;                                                       \
                     oam->attr1.v = (attr1.v & 0xCFFF) + (size >> 3) + 0x3800 - ((size >> 12) & 1); \
                 }                                                                                  \

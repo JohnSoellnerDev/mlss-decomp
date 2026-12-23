@@ -220,7 +220,7 @@ void view_model_draw(struct ViewModel *model, u32 *colourCount)
 
     colours = *colourCount;
     matrix = colours + model->affine;
-    attr2 = colours * 16 + model->tile + (model->palette << 12) + 0x800;
+    attr2 = colours * 16 + model->tile + OAM_PALETTE(model->palette) + OAM_PRIORITY(2);
     for (i = 0; i < model->faceCount; i++)
     {
         face = &model->faces[i];
@@ -292,8 +292,8 @@ void view_model_draw(struct ViewModel *model, u32 *colourCount)
             color = (((rb * weight + addRB) >> 5) & 0x7C1F) | (((color * weight + addG) >> 5) & 0x3E0);
         }
         paletteBuf[model->palette * 16 + ++colours] = color;
-        oam->attr0 = (pos[1] & 0xFF) | 0x100;
-        oam->attr1 = (pos[0] & 0x1FF) | 0x8000 | (matrix << 9);
+        oam->attr0 = OAM_Y(pos[1]) | OAM_AFFINE_ON;
+        oam->attr1 = OAM_X(pos[0]) | OAM_SIZE(2) | OAM_MATRIX(matrix);
         matrix++;
         oam->attr2 = attr2;
         attr2 += 0x10;
@@ -402,7 +402,7 @@ void spin_model_draw(struct SpinModel *model, u32 *matrixCount)
 
     count = *matrixCount;
     matrix = count + model->affine;
-    attr2 = (model->palette << 12) + 0x800;
+    attr2 = OAM_PALETTE(model->palette) + OAM_PRIORITY(2);
     for (i = 0; i < model->faceCount; i++)
     {
         face = &model->faces[i];
@@ -436,8 +436,8 @@ void spin_model_draw(struct SpinModel *model, u32 *matrixCount)
         AFFINE_PARAM(pc, (-e1y) << 12, det);
         AFFINE_PARAM(pd, e1x << 12, det);
         SET_AFFINE(matrix, pa, pb, pc, pd);
-        oam->attr0 = (pos[1] & 0xFF) | 0x300;
-        oam->attr1 = (pos[0] & 0x1FF) | 0x4000 | (matrix << 9);
+        oam->attr0 = OAM_Y(pos[1]) | OAM_AFFINE_DOUBLE;
+        oam->attr1 = OAM_X(pos[0]) | OAM_SIZE(1) | OAM_MATRIX(matrix);
         matrix++;
         oam->attr2 = attr2 | face->tile;
         oam->key = (pos[2] << 14) | 0x80000000;
@@ -525,7 +525,7 @@ void cell_grid_step(struct CellGrid *obj)
     else
     {
         u16 *oam = gSys.oamCur;
-        u32 attr2 = (palette << 12) | tile;
+        u32 attr2 = OAM_PALETTE(palette) | tile;
         s32 row;
         s32 col;
         s32 x;
@@ -541,8 +541,8 @@ void cell_grid_step(struct CellGrid *obj)
                 if ((1 << diagonal) & visible)
                 {
                     x &= 0x1FF;
-                    oam[0] = y | 0x100;
-                    oam[1] = x | 0x8000 | (diagonal << 9);
+                    oam[0] = y | OAM_AFFINE_ON;
+                    oam[1] = x | OAM_SIZE(2) | OAM_MATRIX(diagonal);
                     oam[2] = attr2;
                     oam += 4;
                 }

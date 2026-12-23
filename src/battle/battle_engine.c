@@ -82,10 +82,10 @@ static inline void draw_digits(u32 tiles, s32 x, s32 y, u32 prio, u32 right)
     {
         s32 tile = (tiles & 0xF) * 2 + 0x49;
 
-        x = (x - 8) & 0x1FF;
-        oam[0] = y | 0x8000;
+        x = OAM_X(x - 8);
+        oam[0] = y | OAM_TALL;
         oam[1] = x;
-        oam[2] = tile | (prio << 12);
+        oam[2] = tile | OAM_PALETTE(prio);
         oam += 4;
         tiles >>= 4;
     } while (tiles != 0);
@@ -331,7 +331,7 @@ void draw_number_scaled(u32 digits, s32 x, s32 y, s32 scale, s32 rightAlign)
     params->pb = 0;
     params->pc = 0;
     params->pd = scale;
-    y = (y - 8) & 0xFF;
+    y = OAM_Y(y - 8);
     x -= 4;
     if (rightAlign != 0)
         x = number_right_edge(digits, x);
@@ -339,10 +339,10 @@ void draw_number_scaled(u32 digits, s32 x, s32 y, s32 scale, s32 rightAlign)
     {
         s32 tile = (digits & 0xF) * 2 + 0x49;
 
-        x = (x - 8) & 0x1FF;
-        oam[0] = y | 0x8300;
-        oam[1] = x | (affineSlot << 9);
-        oam[2] = tile | 0xE000;
+        x = OAM_X(x - 8);
+        oam[0] = y | (OAM_TALL | OAM_AFFINE_DOUBLE);
+        oam[1] = x | OAM_MATRIX(affineSlot);
+        oam[2] = tile | OAM_PALETTE(14);
         oam += 4;
         digits >>= 4;
     } while (digits != 0);
@@ -961,22 +961,22 @@ void contact_list_update(void)
 }
 
 /* Draws the front and the back face of a box with one stretched sprite of objW x objH pixels each */
-#define DRAW_BOX(objW, objH, widthScale, attr0, attr1) \
-    struct OamAffineParams *affine = OAM_AFFINE(slot); \
-    affine->pa = DIV(widthScale, w);                   \
-    affine->pb = 0;                                    \
-    affine->pc = 0;                                    \
-    affine->pd = DIV(0x2000, h);                       \
-    x = (x - (objW - w) / 2) & 0x1FF;                  \
-    y = (y - (objH - h) / 2) & 0xFF;                   \
-    oam[0] = y | attr0;                                \
-    oam[1] = (slot << 9) | x | attr1;                  \
-    oam[2] = 0xBBB0;                                   \
-    y = (y - depthY) & 0xFF;                           \
-    oam[4] = y | attr0;                                \
-    oam[5] = (slot << 9) | x | attr1;                  \
-    slot--;                                            \
-    oam[6] = 0xCBB0;
+#define DRAW_BOX(objW, objH, widthScale, attr0, attr1)  \
+    struct OamAffineParams *affine = OAM_AFFINE(slot);  \
+    affine->pa = DIV(widthScale, w);                    \
+    affine->pb = 0;                                     \
+    affine->pc = 0;                                     \
+    affine->pd = DIV(0x2000, h);                        \
+    x = OAM_X(x - (objW - w) / 2);                      \
+    y = OAM_Y(y - (objH - h) / 2);                      \
+    oam[0] = y | attr0;                                 \
+    oam[1] = OAM_MATRIX(slot) | x | attr1;              \
+    oam[2] = OAM_PALETTE(11) | OAM_PRIORITY(2) | 0x3B0; \
+    y = OAM_Y(y - depthY);                              \
+    oam[4] = y | attr0;                                 \
+    oam[5] = OAM_MATRIX(slot) | x | attr1;              \
+    slot--;                                             \
+    oam[6] = OAM_PALETTE(12) | OAM_PRIORITY(2) | 0x3B0;
 
 /* Draws the front and the back of the actor's box, for looking at the boxes. slot is the first free
  * affine slot; returns the next one. */
@@ -1657,10 +1657,10 @@ void draw_number(u32 digits, s32 x, s32 y, u32 prio, u32 rightAlign)
     {
         s32 tile = (digits & 0xF) * 2 + 0x49;
 
-        x = (x - 8) & 0x1FF;
-        oam[0] = y | 0x8000;
+        x = OAM_X(x - 8);
+        oam[0] = y | OAM_TALL;
         oam[1] = x;
-        oam[2] = tile | (prio << 12);
+        oam[2] = tile | OAM_PALETTE(prio);
         oam += 4;
         digits >>= 4;
     } while (digits != 0);

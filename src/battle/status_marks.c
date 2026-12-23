@@ -133,16 +133,16 @@ void status_mark_down(struct ActorPart *obj)
         other->attr3 = 0;
         star->attr3 = 0;
         yA = obj->setup->ofsY + (u16)sprite->y - obj->setup->ofsZ;
-        star->attr0 = (gDownStarY[step] + yA) & 0xFF;
+        star->attr0 = OAM_Y(gDownStarY[step] + yA);
         xA = obj->setup->ofsX + (u16)sprite->x;
-        star->attr1 = (gDownStarX[step] + xA) & 0x1FF;
-        star->attr2 = 0xB89B;
+        star->attr1 = OAM_X(gDownStarX[step] + xA);
+        star->attr2 = OAM_PALETTE(11) | OAM_PRIORITY(2) | 0x9B;
         yB = obj->setup->ofsY + (u16)sprite->y - obj->setup->ofsZ;
         otherStep = step ^ 1;
-        other->attr0 = (gDownStarY[otherStep] + yB) & 0xFF;
+        other->attr0 = OAM_Y(gDownStarY[otherStep] + yB);
         xB = obj->setup->ofsX + (u16)sprite->x;
-        other->attr1 = (gDownStarX[otherStep] + xB) & 0x1FF;
-        other->attr2 = 0xB89C;
+        other->attr1 = OAM_X(gDownStarX[otherStep] + xB);
+        other->attr2 = OAM_PALETTE(11) | OAM_PRIORITY(2) | 0x9C;
         if (obj->lowestPose == NULL)
             obj->lowestPose = enemy_front_sprite(&obj->body);
         OAM_PUT_BEFORE_SPRITE(star, other, obj->lowestPose);
@@ -173,16 +173,16 @@ static inline void draw_poison_mark(struct ActorPart *obj, u32 picture)
         if (obj->markFrame <= 4)
         {
             screenY = rest - obj->markFrame;
-            oam->attr0 = screenY & 0xFF;
+            oam->attr0 = OAM_Y(screenY);
         }
         else
         {
             s32 low = top - 0x10;
 
             screenY = low + obj->markFrame;
-            oam->attr0 = screenY & 0xFF;
+            oam->attr0 = OAM_Y(screenY);
         }
-        oam->attr1 = (obj->setup->ofsX + sprite->x - 3) & 0x1FF;
+        oam->attr1 = OAM_X(obj->setup->ofsX + sprite->x - 3);
         oam->attr2 = picture;
         if (obj->lowestPose == NULL)
             obj->lowestPose = enemy_front_sprite(&obj->body);
@@ -208,7 +208,7 @@ void status_mark_poison_short(struct ActorPart *obj)
         if (obj->markFrame > 7)
             obj->markFrame = 0;
     }
-    draw_poison_mark(obj, 0xB899);
+    draw_poison_mark(obj, OAM_PALETTE(11) | OAM_PRIORITY(2) | 0x99);
 }
 
 /* STATUS_POISON: the same with another picture, which stays shorter at both ends. */
@@ -224,7 +224,7 @@ void status_mark_poison(struct ActorPart *obj)
         if (obj->markFrame > 7)
             obj->markFrame = 0;
     }
-    draw_poison_mark(obj, 0xB89A);
+    draw_poison_mark(obj, OAM_PALETTE(11) | OAM_PRIORITY(2) | 0x9A);
 }
 
 /* The changed stats take turns, 64 frames each: the stat's name and an arrow up or down that hops. */
@@ -260,19 +260,20 @@ void status_mark_stats(struct ActorPart *obj)
         gModelCtx->oamUsed += 2;
         arrow->attr3 = 0;
         name->attr3 = 0;
-        name->attr0 = (obj->setup->markY + sprite->y - 0xC) & 0xFF;
-        name->attr1 = ((obj->setup->markX + sprite->x - 8) & 0x1FF) | 0x4000;
-        attr2 = (stat > 3 ? 0xC800 : 0xB800) | ((stat >> 1) * 4 + 0x89);
+        name->attr0 = OAM_Y(obj->setup->markY + sprite->y - 0xC);
+        name->attr1 = OAM_X(obj->setup->markX + sprite->x - 8) | OAM_SIZE(1);
+        attr2 = (stat > 3 ? OAM_PALETTE(12) | OAM_PRIORITY(2) : OAM_PALETTE(11) | OAM_PRIORITY(2)) |
+                ((stat >> 1) * 4 + 0x89);
         name->attr2 = attr2;
         stat &= 1;
         bob = 0;
         if ((gWorld->frameCount & 0x3F) < 0x20)
             bob = 1;
         arrowY = sprite->y + obj->setup->markY - 0xC + (stat ? 2 : -2) * bob;
-        arrowY = (arrowY & 0xFF) | 0x8000;
+        arrowY = OAM_Y(arrowY) | OAM_TALL;
         arrow->attr0 = arrowY;
-        arrow->attr1 = (obj->setup->markX + sprite->x + 8) & 0x1FF;
-        arrow->attr2 = (stat * 2 + 0x95) | 0xB800;
+        arrow->attr1 = OAM_X(obj->setup->markX + sprite->x + 8);
+        arrow->attr2 = (stat * 2 + 0x95) | (OAM_PALETTE(11) | OAM_PRIORITY(2));
         if (obj->lowestPose == NULL)
             obj->lowestPose = enemy_front_sprite(&obj->body);
         OAM_PUT_BEFORE_SPRITE(name, arrow, obj->lowestPose);
@@ -313,13 +314,13 @@ void status_mark_heavy(struct ActorPart *obj)
         gModelCtx->oamUsed += 2;
         right->attr3 = 0;
         left->attr3 = 0;
-        left->attr0 = y & 0xFF;
-        left->attr1 = ((x - 0xC) & 0x1FF) | 0x4000;
-        palette = bank << 12;
-        left->attr2 = palette | 0x8BA;
-        right->attr0 = (y & 0xFF) | 0x8000;
-        right->attr1 = (x + 4) & 0x1FF;
-        right->attr2 = palette | 0x8BE;
+        left->attr0 = OAM_Y(y);
+        left->attr1 = OAM_X(x - 0xC) | OAM_SIZE(1);
+        palette = OAM_PALETTE(bank);
+        left->attr2 = palette | (OAM_PRIORITY(2) | 0xBA);
+        right->attr0 = OAM_Y(y) | OAM_TALL;
+        right->attr1 = OAM_X(x + 4);
+        right->attr2 = palette | (OAM_PRIORITY(2) | 0xBE);
 
         OAM_PUT_BEFORE_SPRITE(left, right, sprite);
     }
@@ -367,10 +368,10 @@ void status_mark_light(struct ActorPart *obj)
             {
                 age = frameNow - first;
                 swayStep = (age + gFeatherPhase[i]) % 10;
-                node->attr0 = (gFeatherY[i] + y - age) & 0xFF;
+                node->attr0 = OAM_Y(gFeatherY[i] + y - age);
                 startX = gFeatherX[i] + x;
-                node->attr1 = ((gFeatherSway[swayStep] + startX) & 0x1FF) | (gFeatherFlip[swayStep] << 12);
-                node->attr2 = (((bank << 16) >> 4) | 0x800) | (gFeatherTiles[swayStep] + 0xB8);
+                node->attr1 = OAM_X(gFeatherSway[swayStep] + startX) | (gFeatherFlip[swayStep] << 12);
+                node->attr2 = (((bank << 16) >> 4) | OAM_PRIORITY(2)) | (gFeatherTiles[swayStep] + 0xB8);
                 gModelCtx->oamUsed += 1;
                 node->attr3 = 0;
                 node = node->next;

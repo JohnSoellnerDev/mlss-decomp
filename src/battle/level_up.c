@@ -266,20 +266,20 @@ void level_number_draw_big(struct TaskNode *obj)
         affine->pd = 0x40;
         /* two affine, double-size 32x32 objects sharing the affine slot */
         oam = gSys.oamCur;
-        oam[4] = (0x44 - 0x20) | 0x300;
-        oam[0] = (0x44 - 0x20) | 0x300;
+        oam[4] = (0x44 - 0x20) | OAM_AFFINE_DOUBLE;
+        oam[0] = (0x44 - 0x20) | OAM_AFFINE_DOUBLE;
         if (obj->index <= 8)
         {
-            oam[5] = (affineIndex << 9) | (0x8000 | (0x68 - 0x20));
-            oam[1] = (affineIndex << 9) | (0x8000 | (0x68 - 0x20));
+            oam[5] = OAM_MATRIX(affineIndex) | (OAM_SIZE(2) | (0x68 - 0x20));
+            oam[1] = OAM_MATRIX(affineIndex) | (OAM_SIZE(2) | (0x68 - 0x20));
         }
         else
         {
-            oam[5] = (affineIndex << 9) | (0x8000 | (0x78 - 0x20));
-            oam[1] = (affineIndex << 9) | (0x8000 | (0x78 - 0x20));
+            oam[5] = OAM_MATRIX(affineIndex) | (OAM_SIZE(2) | (0x78 - 0x20));
+            oam[1] = OAM_MATRIX(affineIndex) | (OAM_SIZE(2) | (0x78 - 0x20));
         }
-        oam[2] = 0xB390;
-        oam[6] = 0xB3A0;
+        oam[2] = OAM_PALETTE(11) | 0x390;
+        oam[6] = OAM_PALETTE(11) | 0x3A0;
         gSys.oamCur = oam + 8;
         draw_digits_mario(obj->index, obj->x + 8, obj->y - 8, 0);
     }
@@ -332,10 +332,10 @@ void level_number_shrink(struct TaskNode *obj)
 
         /* two affine, double-size 32x32 objects sharing the affine slot */
         oam = gSys.oamCur;
-        oam[0] = oam[4] = ((y - 0x20) & 0xFF) | 0x300;
-        oam[1] = oam[5] = ((x - 0x20) & 0x1FF) | (affineIndex << 9) | 0x8000;
-        oam[2] = 0xB390;
-        oam[6] = 0xB3A0;
+        oam[0] = oam[4] = OAM_Y(y - 0x20) | OAM_AFFINE_DOUBLE;
+        oam[1] = oam[5] = OAM_X(x - 0x20) | OAM_MATRIX(affineIndex) | OAM_SIZE(2);
+        oam[2] = OAM_PALETTE(11) | 0x390;
+        oam[6] = OAM_PALETTE(11) | 0x3A0;
         gSys.oamCur = oam + 8;
         draw_digits_mario(obj->index, obj->x + 8, obj->y - 8, 0);
     }
@@ -559,7 +559,7 @@ void bonus_cursor_draw_rope(struct TaskNode *owner)
         return;
     }
     sprite = owner->obj;
-    x = (sprite->x - 4) & 0x1FF;
+    x = OAM_X(sprite->x - 4);
     rowLen = sprite->y - owner->y - 0x12;
     if (sprite->anim == 4)
         rowLen = sprite->y - owner->y - 0xE;
@@ -567,9 +567,9 @@ void bonus_cursor_draw_rope(struct TaskNode *owner)
     for (i = 0; i < 7; i++)
     {
         y = owner->y + DIV(i * rowLen, 6);
-        oam[0] = (y & 0xFF) | 0x8000;
+        oam[0] = OAM_Y(y) | OAM_TALL;
         oam[1] = x;
-        oam[2] = 0xB0A5;
+        oam[2] = OAM_PALETTE(11) | 0xA5;
         oam += 4;
     }
     gSys.oamCur = oam;

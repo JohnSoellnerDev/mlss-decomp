@@ -291,24 +291,24 @@ void result_count_draw(struct ResultCount *count)
         {
             u16 *oam;
 
-            y = (gainY + 6) & 0xFF;
+            y = OAM_Y(gainY + 6);
             sys = &gSys;
             oam = sys->oamCur;
             oam[0] = y;
             oam[1] = arrowX;
-            oam[2] = 0xC0D4;
+            oam[2] = OAM_PALETTE(12) | 0xD4;
             sys->oamCur = oam + 4;
         }
         else
         {
             u16 *oam;
 
-            y = (gainY + 6) & 0xFF;
+            y = OAM_Y(gainY + 6);
             sys = &gSys;
             oam = sys->oamCur;
             oam[0] = y;
             oam[1] = arrowX;
-            oam[2] = 0xB0D4;
+            oam[2] = OAM_PALETTE(11) | 0xD4;
             sys->oamCur = oam + 4;
         }
     }

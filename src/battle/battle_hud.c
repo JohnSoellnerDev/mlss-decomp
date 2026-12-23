@@ -290,10 +290,10 @@ extern u8 gListWindowHeight[];
         {                                               \
             s32 tile = (value & 0xF) * 2 + (firstTile); \
                                                         \
-            x = (x - 8) & 0x1FF;                        \
-            oam[0] = y | 0x8000;                        \
+            x = OAM_X(x - 8);                           \
+            oam[0] = y | OAM_TALL;                      \
             oam[1] = x;                                 \
-            oam[2] = tile | ((palette) << 12);          \
+            oam[2] = tile | OAM_PALETTE(palette);       \
             oam += 4;                                   \
             value >>= 4;                                \
         } while (value != 0);                           \
@@ -561,17 +561,17 @@ void command_ring_draw_labels(void)
             tile = gCommandLabelTiles[kind] + 0x5D;
             if (kind == COMMAND_FLEE)
             {
-                attrX = (posX - 8) & 0x1FF;
-                entry->attr0 = ((posY - 4) & 0xFF) | 0x4000;
+                attrX = OAM_X(posX - 8);
+                entry->attr0 = OAM_Y(posY - 4) | OAM_WIDE;
                 entry->attr1 = attrX;
             }
             else
             {
-                attrX = (posX - 0x10) & 0x1FF;
-                entry->attr0 = ((posY - 4) & 0xFF) | 0x4000;
-                entry->attr1 = attrX | 0x4000;
+                attrX = OAM_X(posX - 0x10);
+                entry->attr0 = OAM_Y(posY - 4) | OAM_WIDE;
+                entry->attr1 = attrX | OAM_SIZE(1);
             }
-            entry->attr2 = tile | 0xD800;
+            entry->attr2 = tile | (OAM_PALETTE(13) | OAM_PRIORITY(2));
             next = entry->next;
             prev = entry->prev;
             anchor = slot->sprite->oamNodes;
@@ -772,30 +772,30 @@ void draw_big_number_rolling(u32 oldDigits, u32 newDigits, s32 x, s32 y, u32 ang
         cosine = gCosineTable[angle & 0xFF] / 64;
         affineSlot = gWorld->affine.affineNext;
         set_affine_height(affineSlot, sine);
-        y = (y - cosine * 5 / 256) & 0xFF;
+        y = OAM_Y(y - cosine * 5 / 256);
         do
         {
             s32 tile = (oldDigits & 0xF) * 2 + BIG_DIGITS;
 
-            x = (x - 8) & 0x1FF;
-            oam[0] = y | 0x8100;
-            oam[1] = x | (affineSlot << 9);
-            oam[2] = tile | (PALETTE_MARIO << 12);
+            x = OAM_X(x - 8);
+            oam[0] = y | (OAM_TALL | OAM_AFFINE_ON);
+            oam[1] = x | OAM_MATRIX(affineSlot);
+            oam[2] = tile | OAM_PALETTE(PALETTE_MARIO);
             oam += 4;
             oldDigits >>= 4;
         } while (oldDigits != 0);
         affineSlot--;
         set_affine_height(affineSlot, cosine);
-        y = (startY + sine * 5 / 256) & 0xFF;
+        y = OAM_Y(startY + sine * 5 / 256);
         x = startX;
         do
         {
             s32 tile = (newDigits & 0xF) * 2 + BIG_DIGITS;
 
-            x = (x - 8) & 0x1FF;
-            oam[0] = y | 0x8100;
-            oam[1] = x | (affineSlot << 9);
-            oam[2] = tile | (PALETTE_MARIO << 12);
+            x = OAM_X(x - 8);
+            oam[0] = y | (OAM_TALL | OAM_AFFINE_ON);
+            oam[1] = x | OAM_MATRIX(affineSlot);
+            oam[2] = tile | OAM_PALETTE(PALETTE_MARIO);
             oam += 4;
             newDigits >>= 4;
         } while (newDigits != 0);
@@ -831,7 +831,7 @@ void draw_number_rolling(u32 oldDigits, u32 newDigits, s32 x, s32 y, u32 angle)
         cosine = gCosineTable[angle & 0xFF] / 64;
         affineSlot = gWorld->affine.affineNext;
         set_affine_height(affineSlot, sine);
-        attr0 = (y - cosine * 7 / 256) & 0xFF;
+        attr0 = OAM_Y(y - cosine * 7 / 256);
         oldRest = oldDigits;
         newRest = newDigits;
         do
@@ -840,10 +840,10 @@ void draw_number_rolling(u32 oldDigits, u32 newDigits, s32 x, s32 y, u32 angle)
             {
                 s32 tile = (oldRest & 0xF) * 2 + SMALL_DIGITS;
 
-                x = (x - 8) & 0x1FF;
-                oam[0] = attr0 | 0x8100;
-                oam[1] = x | (affineSlot << 9);
-                oam[2] = tile | (PALETTE_MARIO << 12);
+                x = OAM_X(x - 8);
+                oam[0] = attr0 | (OAM_TALL | OAM_AFFINE_ON);
+                oam[1] = x | OAM_MATRIX(affineSlot);
+                oam[2] = tile | OAM_PALETTE(PALETTE_MARIO);
                 oam += 4;
             }
             oldRest >>= 4;
@@ -851,24 +851,24 @@ void draw_number_rolling(u32 oldDigits, u32 newDigits, s32 x, s32 y, u32 angle)
         } while (oldRest != 0);
         affineSlot--;
         set_affine_height(affineSlot, cosine);
-        attr0 = (startY + sine * 7 / 256) & 0xFF;
+        attr0 = OAM_Y(startY + sine * 7 / 256);
         x = startX;
         do
         {
             s32 tile = (newDigits & 0xF) * 2 + SMALL_DIGITS;
 
-            x = (x - 8) & 0x1FF;
+            x = OAM_X(x - 8);
             if ((oldDigits & 0xF) != (newDigits & 0xF))
             {
-                oam[0] = attr0 | 0x8100;
-                oam[1] = (affineSlot << 9) | x;
+                oam[0] = attr0 | (OAM_TALL | OAM_AFFINE_ON);
+                oam[1] = OAM_MATRIX(affineSlot) | x;
             }
             else
             {
-                oam[0] = startY | 0x8000;
+                oam[0] = startY | OAM_TALL;
                 oam[1] = x;
             }
-            oam[2] = tile | (PALETTE_MARIO << 12);
+            oam[2] = tile | OAM_PALETTE(PALETTE_MARIO);
             oam += 4;
             oldDigits >>= 4;
             newDigits >>= 4;
@@ -900,7 +900,7 @@ void draw_battle_number_scaled(u32 digits, s32 x, s32 y, s32 scale, s32 alignRig
     affine->pb = 0;
     affine->pc = 0;
     affine->pd = scale;
-    y = (y - 8) & 0xFF;
+    y = OAM_Y(y - 8);
     x -= 4;
     if (alignRight != 0)
         x = number_right_edge(digits, x);
@@ -908,10 +908,10 @@ void draw_battle_number_scaled(u32 digits, s32 x, s32 y, s32 scale, s32 alignRig
     {
         s32 tile = (digits & 0xF) * 2 + SMALL_DIGITS;
 
-        x = (x - 8) & 0x1FF;
-        oam[0] = y | 0x8300;
-        oam[1] = x | (slot << 9);
-        oam[2] = tile | (PALETTE_MARIO << 12);
+        x = OAM_X(x - 8);
+        oam[0] = y | (OAM_TALL | OAM_AFFINE_DOUBLE);
+        oam[1] = x | OAM_MATRIX(slot);
+        oam[2] = tile | OAM_PALETTE(PALETTE_MARIO);
         oam += 4;
         digits >>= 4;
     } while (digits != 0);
@@ -1436,9 +1436,9 @@ void list_window_draw_sprites(struct ListWindow *list)
         sel = gWorld->brosCursor & CURSOR_ENTRY;
         oam = gSys.oamCur;
         top = gListWindowY[LIST_BROS] * 8;
-        *oam++ = ((gWorld->listRow[LIST_BROS] * LIST_ROW_HEIGHT + top + 6) & 0xFF) | 0x4000;
-        *oam++ = ((gListWindowX[LIST_BROS] * 8 + 0x68) & 0x1FF) | 0x8000;
-        *oam++ = 0xD09D;
+        *oam++ = OAM_Y(gWorld->listRow[LIST_BROS] * LIST_ROW_HEIGHT + top + 6) | OAM_WIDE;
+        *oam++ = OAM_X(gListWindowX[LIST_BROS] * 8 + 0x68) | OAM_SIZE(2);
+        *oam++ = OAM_PALETTE(13) | 0x9D;
         oam++;
         gSys.oamCur = oam;
         break;
@@ -1462,9 +1462,9 @@ void list_window_draw_sprites(struct ListWindow *list)
             if (entry >= gWorld->itemCount)
                 entry -= gWorld->itemCount;
             icon = gItemTable[gWorld->items[entry]].icon;
-            *oam++ = (y + 0x21) & 0xFF;
+            *oam++ = OAM_Y(y + 0x21);
             *oam++ = 0x6E;
-            *oam = (icon + 0xA8) | (((icon == 5 || icon == 7) ? 1 : 0) + 11) << 12;
+            *oam = (icon + 0xA8) | OAM_PALETTE(((icon == 5 || icon == 7) ? 1 : 0) + 11);
             oam += 2;
         }
         gSys.oamCur = oam;
@@ -1481,13 +1481,13 @@ void list_window_draw_sprites(struct ListWindow *list)
         oam = gSys.oamCur;
         x = (gListWindowX[kind] + (gListWindowWidth[kind] >> 1)) * 8;
         y = gListWindowY[kind] * 8;
-        *oam++ = y & 0xFF;
-        *oam++ = x = (x + 8) & 0x1FF;
-        *oam++ = 0xB0A7;
+        *oam++ = OAM_Y(y);
+        *oam++ = x = OAM_X(x + 8);
+        *oam++ = OAM_PALETTE(11) | 0xA7;
         oam++;
-        *oam++ = (y + (gListWindowHeight[kind] - 1) * 8) & 0xFF;
-        *oam++ = x | 0x2000;
-        *oam++ = 0xB0A7;
+        *oam++ = OAM_Y(y + (gListWindowHeight[kind] - 1) * 8);
+        *oam++ = x | OAM_VFLIP;
+        *oam++ = OAM_PALETTE(11) | 0xA7;
         oam++;
         gSys.oamCur = oam;
         if (gWorld->listRow[kind] == 0)
@@ -1778,14 +1778,14 @@ void hp_panel_draw(struct TaskNode *panel)
             oam++;
             if ((gWorld->frameCount & 0x3F) < 0x20)
                 bob = 1;
-            bobAttr = ((y - 8 + (s8)((sel & 1) ? bob << 1 : -(bob << 1))) & 0xFF) | 0x8000;
+            bobAttr = OAM_Y(y - 8 + (s8)((sel & 1) ? bob << 1 : -(bob << 1))) | OAM_TALL;
             *p = bobAttr;
-            *oam++ = (x + 0x27) & 0x1FF;
-            *oam = ((idx & 1) * 2 + 0x95) | 0xC000;
+            *oam++ = OAM_X(x + 0x27);
+            *oam = ((idx & 1) * 2 + 0x95) | OAM_PALETTE(12);
             oam += 2;
-            *oam++ = (y - 8) & 0xFF;
-            *oam++ = ((x + 0x19) & 0x1FF) | 0x4000;
-            tileAttr = ((idx / 2) * 4 + 0x89) | (idx <= 3 ? 0xB000 : 0xC000);
+            *oam++ = OAM_Y(y - 8);
+            *oam++ = OAM_X(x + 0x19) | OAM_SIZE(1);
+            tileAttr = ((idx / 2) * 4 + 0x89) | (idx <= 3 ? OAM_PALETTE(11) : OAM_PALETTE(12));
             *oam = tileAttr;
             oam += 2;
         }
@@ -1794,9 +1794,9 @@ void hp_panel_draw(struct TaskNode *panel)
     {
         panel->step = 0xFFFF;
     }
-    *oam++ = (y & 0xFF) | 0x4000;
-    *oam++ = (x & 0x1FF) | 0xC000;
-    *oam = (pal << 12) | 0x6F;
+    *oam++ = OAM_Y(y) | OAM_WIDE;
+    *oam++ = OAM_X(x) | OAM_SIZE(3);
+    *oam = OAM_PALETTE(pal) | 0x6F;
     gSys.oamCur = oam + 2;
 }
 
@@ -1871,9 +1871,9 @@ void hp_panel_draw_with_max(struct TaskNode *panel)
     if (!gWorld->displayFlags.hidePanels)
     {
         oam = gSys.oamCur;
-        *oam++ = (y & 0xFF) | 0x4000;
-        *oam++ = (x & 0x1FF) | 0xC000;
-        *oam++ = (pal << 12) | 0x6F;
+        *oam++ = OAM_Y(y) | OAM_WIDE;
+        *oam++ = OAM_X(x) | OAM_SIZE(3);
+        *oam++ = OAM_PALETTE(pal) | 0x6F;
         oam++;
         gSys.oamCur = oam;
     }

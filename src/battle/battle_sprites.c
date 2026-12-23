@@ -1216,9 +1216,9 @@ void oam_rows_draw(union OamCursor *cursor, u32 count, s32 x, s32 y, u32 zBits, 
         {
             u16 *attrs = cursor->attrs;
 
-            coord = (*row++ + y) & 0xFF;
+            coord = OAM_Y(*row++ + y);
             attrs[0] = coord | *row++ | attr0;
-            coord = (*row++ + x) & 0x1FF;
+            coord = OAM_X(*row++ + x);
             attrs[1] = coord | *row++;
             attrs[2] = *row;
             coord = *row++ & 0xC00;
@@ -1235,19 +1235,19 @@ void oam_rows_draw(union OamCursor *cursor, u32 count, s32 x, s32 y, u32 zBits, 
             u16 *oam; /* the same */
             u32 affine;
 
-            coord = (*row++ + y) & 0xFF;
+            coord = OAM_Y(*row++ + y);
             affine = *row & 0x100;
             oam = attrs;
             if (affine)
             {
                 oam[0] = coord | *row++ | attr0;
-                coord = (x - *row++) & 0x1FF;
+                coord = OAM_X(x - *row++);
                 oam[1] = coord | *row++;
             }
             else
             {
                 oam[0] = coord | *row++ | attr0;
-                coord = (x - *row++) & 0x1FF;
+                coord = OAM_X(x - *row++);
                 oam[1] = coord | (*row++ ^ 0x1000); /* flipped */
             }
             attrs[2] = *row;

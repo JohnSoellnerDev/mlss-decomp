@@ -349,10 +349,10 @@ struct OamNode *spin_mesh_emit_oam(struct SpinMesh *mesh, struct OamNode *oam, s
                 pal = light_obj_palette_for_shade(face->palette, mesh_face_shade(face));
             else
                 pal = light_obj_palette_for_shade(face->palette, 0);
-            oam->attr0 = (y & 0xFF) | 0x300;
-            oam->attr1 = (x & 0x1FF) | (face->size << 14) | (n << 9);
+            oam->attr0 = OAM_Y(y) | OAM_AFFINE_DOUBLE;
+            oam->attr1 = OAM_X(x) | OAM_SIZE(face->size) | OAM_MATRIX(n);
             n++;
-            oam->attr2 = (pal << 12) | face->tile;
+            oam->attr2 = OAM_PALETTE(pal) | face->tile;
             oam->key = (pos.z + (a->z + b->z + c->z) / 2) >> 8;
             oam->attr3 = 0;
             oam = oam->next;

@@ -104,9 +104,9 @@ void place_layer_tile(s32 x, s32 y, s32 z, u32 layer, u32 slot)
     gObjPaletteOwners[i] = pal;
 found:
     oam = gModelCtx->oamCur;
-    oam->attr0 = (y & 0xFF) | 0x4000;
-    oam->attr1 = (x & 0x1FF) | ((tile0 & (TILEMAP_HFLIP | TILEMAP_VFLIP)) << 2);
-    oam->attr2 = (slot & 0x3FF) | (i << 12) | 0x800;
+    oam->attr0 = OAM_Y(y) | OAM_WIDE;
+    oam->attr1 = OAM_X(x) | ((tile0 & (TILEMAP_HFLIP | TILEMAP_VFLIP)) << 2);
+    oam->attr2 = (slot & 0x3FF) | OAM_PALETTE(i) | OAM_PRIORITY(2);
     oam->key = 0x8FFFFFFF;
     oam->attr3 = 0;
     gModelCtx->oamUsed += 2;

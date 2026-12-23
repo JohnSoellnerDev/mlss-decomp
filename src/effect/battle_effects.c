@@ -837,9 +837,9 @@ void fx_particles_step(struct EffectTask *task)
         }
         if (x >= -8 && y >= -8 && x <= SCREEN_WIDTH && y <= SCREEN_HEIGHT)
         {
-            oam[0] = y & 0xFF;
-            oam[1] = x & 0x1FF;
-            oam[2] = 0xF340;
+            oam[0] = OAM_Y(y);
+            oam[1] = OAM_X(x);
+            oam[2] = OAM_PALETTE(15) | 0x340;
             if (mode != 0)
             {
                 if (depth > 0x15555)
@@ -914,7 +914,7 @@ void chain_step_and_draw(struct ChainLink *links, s32 count)
             spr->attr2 = zero;
             oam_node_set_position(spr, pos[0], pos[1]);
             spr->attr2 = (spr->attr2 & 0xFC00) | 4 | bits;
-            spr->attr2 = (spr->attr2 & 0x0FFF) | (pal << 12) | bits;
+            spr->attr2 = (spr->attr2 & 0x0FFF) | OAM_PALETTE(pal) | bits;
             spr->attr2 = (spr->attr2 & 0xF3FF) | ((spr->key >> 30) << 10);
             spr = spr->next;
         }
