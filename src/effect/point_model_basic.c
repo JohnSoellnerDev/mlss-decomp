@@ -306,9 +306,7 @@ void fx_crown_drop(struct PointModel *obj)
     MODEL_DRAW_ONE_AT(obj, obj->sprite, data, 0, offsetY);
     offsetY += speedY;
     if (offsetY > 0)
-    {
         offsetY = 0;
-    }
     speedY += 0x40;
     data = obj->data;
     *data++ = offsetY;

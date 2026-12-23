@@ -610,9 +610,7 @@ static inline void mouth_shut(struct StacheMouth *mouth)
 static inline u32 mouth_is_closed(struct StacheMouth *mouth)
 {
     if (mouth->state == MOUTH_CLOSED)
-    {
         return 1;
-    }
     return 0;
 }
 
@@ -1637,9 +1635,7 @@ void stache_game_paused(struct StacheGame *game)
         break;
     case STACHE_PAUSE_PANEL_COMES:
         if (scroller_is_idle(game->pausePanel))
-        {
             game->pauseStep++;
-        }
         break;
     case STACHE_PAUSE_WAIT:
         if (gSys.keys[0].pressed & START_BUTTON)
@@ -1651,9 +1647,7 @@ void stache_game_paused(struct StacheGame *game)
         break;
     case STACHE_PAUSE_PANEL_LEAVES:
         if (scroller_is_idle(game->pausePanel))
-        {
             game->stage = game->nextStage;
-        }
         break;
     }
     scroller_step(game->pausePanel);
@@ -1670,23 +1664,15 @@ void stache_game_destroy(struct StacheGame *game, u32 flags)
 {
     game->task.vtable = gClassStacheGame;
     if (game->clock != NULL)
-    {
         heap_delete(game->clock);
-    }
     if (game->scores != NULL)
-    {
         heap_delete(game->scores);
-    }
     if (game->drawTask != NULL)
         task_delete(&game->drawTask->task);
     if (game->pausePanel != NULL)
-    {
         scroller_destroy(game->pausePanel, 3);
-    }
     if (game->window != NULL)
-    {
         dialog_destroy(game->window, 3);
-    }
     if (game->objs != NULL)
         MINI_OBJ_DELETE(game->objs);
     minigame_free_sprites();
@@ -1728,9 +1714,7 @@ u32 stache_mouth_is_closed(struct StacheMouth *mouth)
 u32 stache_mouth_is_open(struct StacheMouth *mouth)
 {
     if (mouth->state == MOUTH_OPEN)
-    {
         return 1;
-    }
     return 0;
 }
 
@@ -1830,9 +1814,7 @@ void stache_scores_add(struct StacheScores *scores, s32 points)
 void stache_scores_destroy(void *obj, u32 flags)
 {
     if (flags & 1)
-    {
         heap_delete(obj);
-    }
 }
 
 u32 stache_clock_is_done(struct StacheClock *clock)
@@ -1851,9 +1833,7 @@ void stache_clock_wind_up(struct StacheClock *clock)
 void stache_clock_destroy(void *p, u32 flags)
 {
     if (flags & 1)
-    {
         heap_delete(p);
-    }
 }
 
 struct StacheClock *stache_clock_init(struct StacheClock *clock, struct MiniObjList *list)

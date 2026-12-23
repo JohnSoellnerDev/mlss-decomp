@@ -62,41 +62,27 @@ void status_marks_update(void)
     {
         unit = *slot;
         if (unit == NULL || unit->body.mode.bits.side != SIDE_ENEMY)
-        {
             continue;
-        }
         if ((unit->status & STATUS_DOWN) != 0)
         {
             /* the cached pose is only valid while the unit is linked to itself */
             if (unit != unit->link || unit->body.sprite != unit->lowestPose)
-            {
                 unit->lowestPose = enemy_front_sprite(&unit->body);
-            }
             status_mark_down(unit);
             if (!unit->turns.b.flags.bits.poseCached)
-            {
                 continue;
-            }
         }
         else
         {
             if (!unit->turns.b.flags.bits.poseCached)
-            {
                 continue;
-            }
             if ((unit->status & STATUS_POISON_SHORT) != 0)
-            {
                 status_mark_poison_short(unit);
-            }
             else if ((unit->status & STATUS_POISON) != 0)
-            {
                 status_mark_poison(unit);
-            }
         }
         if ((unit->status & STATUS_STATS) != 0)
-        {
             status_mark_stats(unit);
-        }
     }
     /* slot now points at the heroes, slots[6] and [7] */
     for (i = 0; i < 2; i++, slot++)
@@ -105,13 +91,9 @@ void status_marks_update(void)
         if (unit != NULL && unit->body.mode.bits.side == SIDE_HERO && unit->turns.b.flags.bits.poseCached)
         {
             if ((unit->status & STATUS_HEAVY) != 0)
-            {
                 status_mark_heavy(unit);
-            }
             else if ((unit->status & STATUS_LIGHT) != 0)
-            {
                 status_mark_light(unit);
-            }
         }
     }
 }
@@ -136,9 +118,7 @@ void status_mark_down(struct ActorPart *obj)
         obj->markFrame = frame;
         obj->markTimer = (((frame ^ 1) & 1) << 1) + 2;
         if (obj->markFrame > 7)
-        {
             obj->markFrame = 0;
-        }
     }
     sprite = obj->body.sprite;
     if (SPRITE_IS_DRAWN(sprite))
@@ -162,9 +142,7 @@ void status_mark_down(struct ActorPart *obj)
         other->attr1 = (gDownStarX[otherStep] + xB) & 0x1FF;
         other->attr2 = 0xB89C;
         if (obj->lowestPose == NULL)
-        {
             obj->lowestPose = enemy_front_sprite(&obj->body);
-        }
         OAM_PUT_BEFORE_SPRITE(star, other, obj->lowestPose);
     }
 }
@@ -226,9 +204,7 @@ void status_mark_poison_short(struct ActorPart *obj)
         obj->markFrame++;
         obj->markTimer = 0xC;
         if (obj->markFrame > 7)
-        {
             obj->markFrame = 0;
-        }
     }
     draw_poison_mark(obj, 0xB899);
 }
@@ -244,9 +220,7 @@ void status_mark_poison(struct ActorPart *obj)
         else
             obj->markTimer = 0xC;
         if (obj->markFrame > 7)
-        {
             obj->markFrame = 0;
-        }
     }
     draw_poison_mark(obj, 0xB89A);
 }
@@ -267,17 +241,13 @@ void status_mark_stats(struct ActorPart *obj)
         {
             stat++;
             if (stat > 5)
-            {
                 stat = 0;
-            }
             off = ((mask >> stat) ^ 1) & 1;
         } while (off != 0);
         obj->statMark = stat;
     }
     if (stat < 0)
-    {
         return;
-    }
     sprite = obj->body.sprite;
     if (SPRITE_IS_DRAWN(sprite))
     {
@@ -297,18 +267,14 @@ void status_mark_stats(struct ActorPart *obj)
         stat &= 1;
         bob = 0;
         if ((gWorld->frameCount & 0x3F) < 0x20)
-        {
             bob = 1;
-        }
         arrowY = sprite->y + obj->setup->markY - 0xC + (stat ? 2 : -2) * bob;
         arrowY = (arrowY & 0xFF) | 0x8000;
         arrow->attr0 = arrowY;
         arrow->attr1 = (obj->setup->markX + sprite->x + 8) & 0x1FF;
         arrow->attr2 = (stat * 2 + 0x95) | 0xB800;
         if (obj->lowestPose == NULL)
-        {
             obj->lowestPose = enemy_front_sprite(&obj->body);
-        }
         OAM_PUT_BEFORE_SPRITE(name, arrow, obj->lowestPose);
     }
 }
@@ -330,9 +296,7 @@ void status_mark_heavy(struct ActorPart *obj)
     {
         obj->markFrame++;
         if (obj->markFrame > 9)
-        {
             obj->markFrame = 0;
-        }
         obj->markTimer = gHeavyMarkTimes[obj->markFrame];
     }
     sprite = obj->body.sprite;
@@ -384,9 +348,7 @@ void status_mark_light(struct ActorPart *obj)
         frame = (u8)obj->markFrame + 1;
         obj->markFrame = frame;
         if ((s8)frame > 25)
-        {
             obj->markFrame = 0;
-        }
     }
     sprite = obj->body.sprite;
     if (SPRITE_IS_DRAWN(sprite))

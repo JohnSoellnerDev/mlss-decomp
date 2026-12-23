@@ -87,9 +87,7 @@ static inline void draw_digits(u32 tiles, s32 x, s32 y, u32 prio, u32 right)
     u16 *oam;
 
     if (right != 0)
-    {
         x = number_right_edge(tiles, x);
-    }
     y &= 0xFF;
     oam = gSys.oamCur;
     do
@@ -150,9 +148,7 @@ struct TaskNode *number_popup(u32 value, s32 x, s32 y, s32 z, s32 side, s32 kind
     struct World **pworld;
 
     if (side == 1)
-    {
         return number_popup_left(value, x, y, z, kind);
-    }
     pworld = &gWorld;
     task = new_draw_task(*pworld, number_popup_wait_right);
     node = new_popup(pworld);
@@ -429,9 +425,7 @@ static inline void step_task_list(struct TaskNode **list)
         next = node->next;
 
         if (node->fn != NULL)
-        {
             node->fn(node);
-        }
         if (node->fn != NULL)
         {
             prev = node;
@@ -1686,9 +1680,7 @@ void draw_number(u32 digits, s32 x, s32 y, u32 prio, u32 rightAlign)
     u16 *oam;
 
     if (rightAlign != 0)
-    {
         x = number_right_edge(digits, x);
-    }
     y &= 0xFF;
     oam = gSys.oamCur;
     do
@@ -1864,9 +1856,7 @@ struct SpriteNode *sprite_node_alloc_empty(void)
 void hidden_sprite_release(struct Sprite *obj)
 {
     if (obj != NULL)
-    {
         release_hidden_sprite(obj);
-    }
 }
 
 /* Takes a sprite off the active list, so that it is only shown where something draws it. */
@@ -1943,10 +1933,8 @@ u32 count_targets_on_side(u32 mode)
     {
         struct ActorPart *part = world->slots[i];
 
-        if (((((u32)part->body.mode.byte << 29) >> 30) == mode) && !part->attackFlags.bits.untargetable)
-        {
+        if ((((u32)part->body.mode.byte << 29) >> 30) == mode && !part->attackFlags.bits.untargetable)
             count++;
-        }
     }
     return count;
 }
@@ -1962,13 +1950,9 @@ void part_rings_join(struct ActorPart *head_a, struct ActorPart *head_b)
     if (next_a == NULL || link_b == NULL)
     {
         if (next_a == NULL)
-        {
             next_a = head_a;
-        }
         if (link_b == NULL)
-        {
             link_b = head_b;
-        }
         head_b->link = next_a;
         head_a->link = link_b;
     }
@@ -1977,23 +1961,15 @@ void part_rings_join(struct ActorPart *head_a, struct ActorPart *head_b)
     for (;;)
     {
         if (node->setup->spriteId != 0)
-        {
             break;
-        }
         node = node->link;
         if (node == head_a)
-        {
             return;
-        }
     }
     if (head_a->setup->spriteId == 0)
-    {
         head_a->body.sprite = node->sprite;
-    }
     if (head_b->setup->spriteId == 0)
-    {
         head_b->body.sprite = node->sprite;
-    }
 }
 
 /* Takes a part out of its ring and releases its body. Parts that showed its sprite get their own back. */
@@ -2011,14 +1987,10 @@ void part_leave_ring(struct ActorPart *head)
             for (;;)
             {
                 if (node->body.sprite == head->sprite)
-                {
                     node->body.sprite = node->sprite;
-                }
                 next = node->link;
                 if (next == head)
-                {
                     break;
-                }
                 node = next;
             }
             node->link = first;
@@ -2044,17 +2016,11 @@ void actor_motion_task(struct TaskNode *task)
 
     obj->flags.bits.taskMoves = 0;
     if (obj->motionLeft != 0 && motion_step(obj) == 0)
-    {
         obj->flags.bits.taskMoves = 1;
-    }
     if (obj->dhStep != 0 && actor_fall_step(obj) == 0)
-    {
         obj->flags.bits.taskMoves = 1;
-    }
     if (!obj->flags.bits.taskMoves)
-    {
         task->fn = NULL;
-    }
 }
 
 /* Takes a node from the pool of free ones and puts it at the front of list */
@@ -2133,13 +2099,9 @@ void hero_dropped_fall(struct Actor *obj)
     if (path_step(obj) == 0)
     {
         if (obj->part->id == -1)
-        {
             anim = SPRITE_MARIO_KO;
-        }
         else
-        {
             anim = SPRITE_LUIGI_KO;
-        }
         sprite_set_action(obj, 0xC, anim, 0);
         obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         effect_spawn_at(0x33, BASE_PX(obj), obj);
@@ -2205,9 +2167,7 @@ u8 hero_hurt_fall(struct Actor *obj)
 void hero_hurt_land(struct TaskNode *task)
 {
     if (hero_hurt_fall(task->obj) == 0)
-    {
         hero_hurt_end(task);
-    }
 }
 
 void heal_popup_rise(struct TaskNode *task)
@@ -2231,13 +2191,9 @@ void hero_dropped_lie(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         if (obj->part->id == PART_ID_MARIO)
-        {
             sprite_set_action(obj, 1, SPRITE_MARIO_KO, 0);
-        }
         else
-        {
             sprite_set_action(obj, 1, SPRITE_LUIGI_KO, 0);
-        }
         obj->sprite->flags.bits.mode = ANIM_LOOP;
         obj->state = NULL;
     }
@@ -2270,6 +2226,7 @@ void battle_setup_start(struct TaskNode *task)
 
     {
         struct Sys *sys = &gSys;
+
         sys->palMask = 0;
     }
     slot = &gWorld->fader;
@@ -2305,6 +2262,7 @@ void battle_setup_start(struct TaskNode *task)
 
     {
         struct Sys *sys = &gSys;
+
         gWorld->frameHook = sys->irqCallback;
     }
     set_irq_callback(2, battle_vblank);
@@ -2327,9 +2285,7 @@ void battle_setup_load_map(struct TaskNode *task)
         tile_window_show(gWorld->tileWindow);
         battle_clear_bg_vram();
         if (gWorld->battleMap != NULL)
-        {
             battle_map_destroy(gWorld->battleMap, 3);
-        }
         slot = &gWorld->battleMap;
         mem = heap_new(0x77C, 0, gHeapTagBattleMap, 0);
         map = battle_map_init(mem, 9, gHeapTagBattleMap, gWorld->background, 0x10, 0x50, (u32)gWorld->fader);
@@ -2375,13 +2331,9 @@ void battle_setup_pick_battle(struct TaskNode *task)
     u16 objSlotOut;
 
     if (gWorld->battleMap->phase != 0)
-    {
         return;
-    }
     if (gWorld->cur != NULL)
-    {
         battle_script_destroy(gWorld->cur, 3);
-    }
     slot = &gWorld->cur;
     stateMem = heap_new(0x34, 0, gHeapTagBattleScript, 0);
     *slot = battle_script_init(stateMem, 7, gHeapTagBattleScript);
@@ -2396,9 +2348,7 @@ void battle_setup_pick_battle(struct TaskNode *task)
         gWorld->pickedBattle++;
         pickLeft -= pickWeight;
         if (pickLeft < 0)
-        {
             pickLeft = 0;
-        }
         pickWeight = gWorld->pickedBattle->flags & BATTLE_CHANCE;
     }
 
@@ -2413,13 +2363,9 @@ void battle_setup_pick_battle(struct TaskNode *task)
     LOAD_ENEMY_TILES(2)
 
     if (gWorld->party != 3)
-    {
         load_sprite_tiles(gPartSetupB.spriteId);
-    }
     if (gWorld->party != 2)
-    {
         load_sprite_tiles(gPartSetupA.spriteId);
-    }
     obj_palettes_load(0, 0x7000, 0, 0, 0, &objSlotOut, 0xB);
     task->fn = battle_setup_place_parts;
 }
@@ -2702,9 +2648,7 @@ void battle_opening_start(struct TaskNode *task)
         part = !gWorld->status.bits.luigiLeads ? gWorld->slots[SLOT_MARIO] : gWorld->slots[SLOT_LUIGI];
         partObj = &part->body;
         if (part->body.mode.bits.side == SIDE_HERO)
-        {
             task->obj = partObj;
-        }
         obj = task->obj;
         if (obj == NULL)
         {
@@ -2767,9 +2711,7 @@ void load_all_slot_effects(void)
 
             if ((part->body.mode.bits.side == SIDE_ENEMY || part->body.mode.bits.side == SIDE_HERO) &&
                 part->setup != NULL)
-            {
                 load_effect_sprites(part->setup->tileBlockList);
-            }
         }
     }
 }
@@ -2796,9 +2738,7 @@ void actor_move_above_enemies(struct Actor *obj)
             sumY += pose->baseY;
             partTop = pose->baseZ + (part->body.ofsZ << 8);
             if (top < partTop)
-            {
                 top = partTop;
-            }
             count++;
         }
     }
@@ -2930,9 +2870,7 @@ static inline void opening_count_to_hit(struct TaskNode *task, struct Actor *obj
     if (task->timer > 0)
     {
         if (--task->timer == 0)
-        {
             opening_hit_enemies(obj);
-        }
     }
 }
 
@@ -2948,9 +2886,7 @@ void opening_stun_start(struct TaskNode *task)
     variant = gWorld->status.byte & 1;
     anim = 0x2054;
     if (variant == 0)
-    {
         anim -= 0x2F;
-    }
     sprite_set_action(obj, 3, anim, 0);
     obj->sprite->flags.bits.mode = ANIM_LOOP;
     effect_spawn_at(0x1E0, BASE_PX(obj), obj);
@@ -2978,26 +2914,18 @@ void opening_hurt_start(struct TaskNode *task)
     actor_move_above_enemies(obj);
     damage = rand_below(3, mt19937_next()) + 1;
     if (gWorld->flags.bits.doubleDamage)
-    {
         damage <<= 1;
-    }
     hp = &obj->part->hp;
     if (*hp <= damage)
-    {
         hpLeft = 0;
-    }
     else
-    {
         hpLeft = (u16)*hp - damage;
-    }
     *hp = hpLeft;
     number_popup(damage, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100 + obj->ofsZ, 1, 0xB,
                  NULL);
     anim = gHeroPoseSprites[0][1][2];
     if (gWorld->status.bits.luigiLeads)
-    {
         anim++;
-    }
     sprite_set_action(obj, 0, anim, 0);
     obj->sprite->flags.bits.mode = ANIM_LOOP;
     task->timer = 4;
@@ -3020,10 +2948,9 @@ void opening_hurt_hop_home(struct TaskNode *task)
     s32 hopsLeft;
     s32 hopX;
     s32 hopY;
+
     if (path_step(obj) != 0)
-    {
         return;
-    }
     if (task->timer != 0)
     {
         hopsLeft = task->timer;
@@ -3079,9 +3006,7 @@ void opening_trip_start(struct TaskNode *task)
     flag = gWorld->status.byte & 1;
     effectType = 0x166;
     if (flag == 0)
-    {
         effectType -= 0xC;
-    }
     effect_spawn_at(effectType, BASE_PX(obj), obj);
     task->timer = 0x3C;
     task->fn = opening_trip_fade_in;
@@ -3093,9 +3018,7 @@ void opening_hurt_wait_ko(struct TaskNode *task)
     struct Actor *obj = task->obj;
 
     if (!obj->part->battleFlags.bits.goingDown)
-    {
         task->fn = battle_opening_end;
-    }
 }
 
 void opening_hurt_fade_in(struct TaskNode *task)
@@ -3167,17 +3090,13 @@ void load_template_sprites(s32 index)
     u16 entry;
 
     if (list == NULL)
-    {
         return;
-    }
     do
     {
         entry = *list;
         list++;
         if (entry == 0)
-        {
             return;
-        }
     } while (entry != 0xFFFF);
     entry = *list;
     list++;
@@ -3197,9 +3116,7 @@ void load_attack_sprites(struct Actor *obj)
     u16 item;
 
     if (cursor == NULL)
-    {
         return;
-    }
     item = base[1];
     cursor++;
     LOAD_SPRITE_LIST(cursor, item)
@@ -3212,9 +3129,7 @@ void load_actor_sprites(struct Actor *obj)
     u16 id;
 
     if (cursor == NULL)
-    {
         return;
-    }
     id = *cursor;
     cursor++;
     LOAD_SPRITE_LIST(cursor, id)
@@ -3249,9 +3164,7 @@ void load_item_sprites(u32 index)
     load_effect_sprites(gItemEffects[effectIndex]);
     preload = gItemSpriteList;
     if (preload == NULL)
-    {
         return;
-    }
     resId = *preload;
     preload++;
     LOAD_SPRITE_LIST(preload, resId)
@@ -3263,23 +3176,15 @@ void load_slot_effects(s32 slot)
     struct ActorPart *part;
 
     if (gWorld->loadedBlocks == NULL)
-    {
         return;
-    }
     if (slot < 0)
-    {
         return;
-    }
     if (slot > 5)
-    {
         return;
-    }
     part = gWorld->slots[slot];
     if ((part->body.mode.bits.side == SIDE_ENEMY || part->body.mode.bits.side == SIDE_HERO) &&
         part->setup != NULL)
-    {
         load_effect_sprites(part->setup->tileBlockList);
-    }
 }
 
 /* The scripts go on, and so does the battle. */
@@ -3339,9 +3244,7 @@ void battle_setup_make_sprites(struct TaskNode *task)
     if (!(u8)is_unpacking())
     {
         for (i = 0; i < 8; i++)
-        {
             gWorld->sprites[i] = sprite_create(0x2084, 0, 2, 1);
-        }
         sceneObj = sprite_new(0, 0x7000, 0, -1, -1, -1, -1);
         sprite_set_anim(sceneObj, 0, -1, NULL, 0);
         gWorld->screen.sprite = sceneObj;
@@ -3358,9 +3261,7 @@ void battle_setup_wait_part(struct TaskNode *task)
     {
         actor->state(actor);
         if (actor->state != NULL)
-        {
             return;
-        }
     }
     task->fn = battle_setup_init_parts;
 }
@@ -3405,13 +3306,9 @@ void opening_jump_fade_in(struct TaskNode *task)
 void opening_trip_wait(struct TaskNode *task)
 {
     if (task->timer > 0)
-    {
         task->timer = task->timer - 1;
-    }
     else
-    {
         task->fn = battle_opening_end;
-    }
 }
 
 /* Until the bro is at the top of his jump. */
@@ -3469,9 +3366,7 @@ void opening_jump_wait_numbers(struct TaskNode *task)
 
         task->timer = left;
         if ((u16)left == 0)
-        {
             opening_hit_enemies(obj);
-        }
     }
     else if (gWorld->displayFlags.bits.popupBusy)
     {
@@ -3494,6 +3389,7 @@ void battle_create_sprites(void)
     for (i = 0; i < 8; i++)
     {
         struct Sprite *sprite = sprite_new(0, -1, 1, -1, -1, -1, -1);
+
         sprite->gfx.bits.ownPalette = 1;
         parts[i].sprite = sprite;
         parts[i].body.sprite = sprite;
@@ -3503,6 +3399,7 @@ void battle_create_sprites(void)
     for (i = 0; i < 8; i++)
     {
         struct Sprite *sprite = sprite_new(0, -1, 1, -1, -1, -1, -1);
+
         objs[i].sprite = sprite;
         sprite_list_remove(sprite);
     }
@@ -3510,6 +3407,7 @@ void battle_create_sprites(void)
     for (i = 0; i < 16; i++)
     {
         struct Sprite *sprite = sprite_new(0, -1, 1, -1, -1, -1, -1);
+
         objs[i].sprite = sprite;
         sprite_list_remove(sprite);
     }
@@ -3556,9 +3454,7 @@ void battle_update_vram(u8 startLine)
         if (state != 0)
         {
             if (state == 1)
-            {
                 submit_unpack_job(&upload->job);
-            }
         }
         else
         {
@@ -3575,13 +3471,9 @@ void battle_update_vram(u8 startLine)
                 break;
             }
             if (upload == gWorkBuf->uploads)
-            {
                 gWorld->uploadTop = NULL;
-            }
             else
-            {
                 gWorld->uploadTop = gWorld->uploadTop - 1;
-            }
         }
     }
     gWorld->displayFlags.bits.unpackBusy = 0;
@@ -3608,15 +3500,11 @@ void load_listed_tile_maps(u16 *list)
     u16 id;
 
     if (list == NULL)
-    {
         return;
-    }
     code = *list;
     list++;
     if (code == 0)
-    {
         return;
-    }
     if (code != PRELOAD_GROUPS_END)
     {
         none = -1;
@@ -3634,18 +3522,14 @@ void load_listed_tile_maps(u16 *list)
                     bank = mask & id;
 
                     if (RES_BANK_PRELOADS(bank))
-                    {
                         sprite_load_tile_map(0, id, -1, 1);
-                    }
                 }
                 count--;
             }
             code = *list;
             list++;
             if (code == 0)
-            {
                 return;
-            }
         } while (code != stop);
     }
     for (;;)
@@ -3653,16 +3537,12 @@ void load_listed_tile_maps(u16 *list)
         id = *list;
         list++;
         if (id == 0)
-        {
             return;
-        }
         mask = RES_BANK_MASK;
         bank = mask & id;
 
         if (RES_BANK_PRELOADS(bank))
-        {
             sprite_load_tile_map(0, id, -1, 1);
-        }
     }
 }
 
@@ -3678,13 +3558,9 @@ void queue_tile_upload(u32 mode, void *packed, void *dst, s32 size, void *unpack
     top = &gWorld->uploadTop;
     next = *top;
     if (next != NULL)
-    {
         next = next + 1;
-    }
     else
-    {
         next = gWorkBuf->uploads;
-    }
     *top = next;
     entry = gWorld->uploadTop;
     entry->mode = mode;
@@ -3695,13 +3571,9 @@ void queue_tile_upload(u32 mode, void *packed, void *dst, s32 size, void *unpack
     if (mode != UPLOAD_NONE)
     {
         if (unpackBuf == NULL)
-        {
             entry->job.dst = gWorld->tileBank;
-        }
         else
-        {
             entry->job.dst = unpackBuf;
-        }
     }
     else
     {
@@ -3759,9 +3631,7 @@ void load_effect_tile_maps(u16 code)
             u32 kind = item & RES_BANK_MASK;
 
             if (RES_BANK_PRELOADS(kind))
-            {
                 sprite_load_tile_map(0, item, -1, 1);
-            }
         }
         count--;
     }
@@ -3777,9 +3647,7 @@ void release_added_tiles(void)
         do
         {
             if (entry->block != NULL)
-            {
                 sprite_block_free(entry->block);
-            }
             entry->unk0 = 0;
             entry->block = NULL;
             entry--;
@@ -3829,14 +3697,10 @@ s32 mark_loaded_tiles(void)
     struct BlockListEntry *freeEntry;
 
     if (gWorld->displayFlags.bits.unpackBusy)
-    {
         return 1;
-    }
     freeEntry = &gWorkBuf->blocks[47];
     while (freeEntry->unk0 != 0)
-    {
         freeEntry--;
-    }
     gWorld->loadedBlocks = freeEntry;
     return 0;
 }
@@ -3849,9 +3713,7 @@ void load_sprite_tile_map(u32 code)
         u32 kind = code & RES_BANK_MASK;
 
         if (RES_BANK_PRELOADS(kind))
-        {
             sprite_load_tile_map(0, code, -1, 1);
-        }
     }
 }
 
@@ -3866,9 +3728,7 @@ void load_sprite_tiles(u32 key)
         for (entry = &gWorkBuf->blocks[47]; entry->unk0 != 0; entry--)
         {
             if (entry->unk0 == key)
-            {
                 return;
-            }
         }
         block = (u32)sprite_load_tiles(0, key, -1, 0);
 
@@ -3887,9 +3747,7 @@ void load_sprite_tiles(u32 key)
 u32 is_unpacking(void)
 {
     if (gWorld->displayFlags.bits.unpackBusy)
-    {
         return 1;
-    }
     return 0;
 }
 
@@ -3923,9 +3781,7 @@ void battle_map_place_actor_sprite(struct BattleMap *camera, struct Actor *obj)
 
     entry = obj->sprite;
     if (entry == NULL)
-    {
         return;
-    }
     px = obj->baseX / 0x100;
     py = obj->baseY / 0x100;
     pz = obj->baseZ / 0x100;
@@ -3937,13 +3793,9 @@ void battle_map_place_actor_sprite(struct BattleMap *camera, struct Actor *obj)
         base = 0x1F0;
         order = obj->drawGroup + base - py + (s8)obj->drawDepth;
         if (order < 0)
-        {
             entry->depth = 0;
-        }
         else
-        {
             entry->depth = order;
-        }
     }
 }
 
@@ -4047,6 +3899,7 @@ struct BattleMap *battle_map_init_at_origin(struct BattleMap *obj, u8 prio, cons
 static inline void sprite_update_part(struct Sprite *p, s32 mode, u32 flags, s32 flip, s32 bit4, s32 anim)
 {
     u16 img = p->depth;
+
     sprite_set_anim(p, mode, flags, NULL, 0);
     p->depth = img;
     p->flags.bits.animDone = 0;
@@ -4077,9 +3930,7 @@ void sprite_set_action(struct Actor *obj, s32 mode, s32 image, s32 flags)
     struct ActorPart *ring;
 
     if (obj->mode.bits.hold && obj->part->id < 0)
-    {
         return;
-    }
 
     part = obj->sprite;
     poseAnim = part->animSpeed;
@@ -4098,31 +3949,24 @@ void sprite_set_action(struct Actor *obj, s32 mode, s32 image, s32 flags)
         {
             scan = obj->part->link;
             while (!scan->template->status.bits.mainPart)
-            {
                 scan = scan->link;
-            }
             headImage = scan->setup->spriteId;
         }
     }
 
     if (image < 0)
-    {
         image = headImage;
-    }
     if (image == 0)
-    {
         image = defImage;
-    }
     if (mode < 0)
-    {
         mode = defMode;
-    }
 
     if (obj == &obj->part->body)
     {
         if (obj->mode.bits.side == SIDE_HERO)
         {
             s16 anim;
+
             /* both are set again before they are used */
             if (obj->part != NULL)
             {
@@ -4150,18 +3994,12 @@ void sprite_set_action(struct Actor *obj, s32 mode, s32 image, s32 flags)
                 if (mode == 0)
                 {
                     if (obj->part->status & STATUS_TRIPPED)
-                    {
                         image = altA;
-                    }
                     else if (obj->part->status & STATUS_DOWN)
-                    {
                         image = altB;
-                    }
                 }
                 if (image == headImage && obj->part->hp * 100 < obj->part->maxHp * 15 && mode == 0)
-                {
                     mode = 0xE;
-                }
             }
 
             if (gWorld->brosFlags.bits.carrying)
@@ -4182,20 +4020,14 @@ void sprite_set_action(struct Actor *obj, s32 mode, s32 image, s32 flags)
                     break;
                 }
                 if (image != 0 && image != defImage)
-                {
                     hidden_sprite_set_id(part, image);
-                }
 
                 sprite_update_part(part, mode, flags, flip, bit4, poseAnim);
 
                 if (obj != &gWorld->slots[SLOT_MARIO]->body)
-                {
                     part = gWorld->slots[SLOT_MARIO]->body.sprite;
-                }
                 else
-                {
                     part = gWorld->slots[SLOT_LUIGI]->body.sprite;
-                }
 
                 defImage = SPRITE_ID(part);
                 switch (image)
@@ -4208,16 +4040,12 @@ void sprite_set_action(struct Actor *obj, s32 mode, s32 image, s32 flags)
                     break;
                 case 0x203C:
                     if (mode == 6)
-                    {
                         return;
-                    }
                     image = 0x206C;
                     break;
                 case 0x206B:
                     if (mode == 6)
-                    {
                         return;
-                    }
                     image = 0x203D;
                     break;
                 case SPRITE_MARIO_TRIPPED:
@@ -4316,9 +4144,7 @@ void sprite_set_action(struct Actor *obj, s32 mode, s32 image, s32 flags)
                     return;
                 }
                 if (image != defImage)
-                {
                     hidden_sprite_set_id(part, image);
-                }
                 sprite_update_part(part, mode, flags, flip, bit4, poseAnim);
                 return;
             }
@@ -4331,9 +4157,7 @@ void sprite_set_action(struct Actor *obj, s32 mode, s32 image, s32 flags)
                 {
                     mode = obj->part->setup->mode8;
                     if (mode == -1)
-                    {
                         mode = 1;
-                    }
                     bit4 = 1;
                 }
                 obj->mode.bits.hold = 0;
@@ -4342,9 +4166,7 @@ void sprite_set_action(struct Actor *obj, s32 mode, s32 image, s32 flags)
     }
 
     if (image != defImage)
-    {
         hidden_sprite_set_id(part, image);
-    }
     ring = obj->part;
     if (ring != NULL && (&ring->body == obj || obj->flags.bits.attached))
     {
@@ -4352,25 +4174,19 @@ void sprite_set_action(struct Actor *obj, s32 mode, s32 image, s32 flags)
         for (child = ring->body.child; child != NULL; child = child->child)
         {
             if (child->flags.bits.attached)
-            {
                 sprite_update_part(child->sprite, mode, flags, flip, bit4, poseAnim);
-            }
         }
 
         node = ring->link;
         if (node == NULL)
-        {
             return;
-        }
         while (node != ring)
         {
             sprite_update_part(node->body.sprite, mode, flags, flip, bit4, poseAnim);
             for (child = node->body.child; child != NULL; child = child->child)
             {
                 if (child->flags.bits.attached)
-                {
                     sprite_update_part(child->sprite, mode, flags, flip, bit4, poseAnim);
-                }
             }
             node = node->link;
         }

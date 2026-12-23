@@ -220,10 +220,11 @@ u32 bros_limit_distance(struct Room *obj)
     s32 dy;
     u32 wasHeld;
     u32 ok;
+
     result = 0;
     if (obj->together)
     {
-        if ((obj->front->posX != obj->front->prev.posX) || (obj->front->posY != obj->front->prev.posY))
+        if (obj->front->posX != obj->front->prev.posX || obj->front->posY != obj->front->prev.posY)
         {
             dx = obj->front->posX - obj->back->posX;
             dy = obj->front->posY - obj->back->posY;
@@ -252,22 +253,17 @@ u32 bros_limit_distance(struct Room *obj)
             if (obj->atDistanceLimit)
             {
                 bros_line_up(obj, 0);
-                if ((obj->front->posX == obj->front->prev.posX) &&
-                    (obj->front->posY == obj->front->prev.posY))
+                if (obj->front->posX == obj->front->prev.posX && obj->front->posY == obj->front->prev.posY)
                 {
-                    if ((((obj->front->posZ == obj->front->prev.posZ) && (obj->front->zOffset == 0)) &&
-                         (obj->back->zOffset == 0)) &&
-                        ((obj->back->posZ + 0x1000) >= obj->front->posZ))
+                    if (obj->front->posZ == obj->front->prev.posZ && obj->front->zOffset == 0 &&
+                        obj->back->zOffset == 0 && obj->back->posZ + 0x1000 >= obj->front->posZ)
                     {
                         obj->pushFrames++;
                         ok = 0;
-                        if ((((obj->pairMove == PAIR_MOVE_MINI) ||
-                              (obj->pairMove == PAIR_MOVE_UNDERGROUND)) &&
-                             obj->pushFrames == 10) &&
+                        if ((obj->pairMove == PAIR_MOVE_MINI || obj->pairMove == PAIR_MOVE_UNDERGROUND) &&
+                            obj->pushFrames == 10 &&
                             front_bro_at_passage(obj, obj->pairMove != PAIR_MOVE_MINI))
-                        {
                             ok = 1;
-                        }
                         if (ok)
                         {
                             bros_part(obj, 0, 1, 1);
@@ -908,13 +904,9 @@ void front_bro_check_button(struct Room *obj, u32 animFlag)
                 {
                     lead = obj->front;
                     if (!lead->u.bro.button->blocked)
-                    {
                         bro_press_button(obj, lead);
-                    }
                     else
-                    {
                         play_buzzer(obj);
-                    }
                 }
             }
         }
@@ -1184,7 +1176,7 @@ void bro_update_button(struct Room *obj, struct FieldObj *sub, u32 part, u32 ani
         return;
     prevFrame = frames->action;
     advanced = FALSE;
-    if ((!sub->moveMode && !sub->moveHeld) && animate != 0 &&
+    if (!sub->moveMode && !sub->moveHeld && animate != 0 &&
         room_test_keys(obj, KEYS_FRONT_SWITCH + (bro_leads(sub) ^ 1)) &&
         test_flag(gGameVars->roomFlags, NULL, gButtonSwitchFlags[sub->index * 2 + part]))
     {
@@ -1459,9 +1451,7 @@ u8 front_bro_at_passage(struct Room *obj, u32 mode)
     anchor = obj->front;
     facing = anchor->heading >> 5;
     if (((u8)(facing ^ 1) & 1) == 0)
-    {
         return 0;
-    }
     x = anchor->prev.posX;
     y = anchor->prev.posY;
     switch (facing)
@@ -1483,22 +1473,16 @@ u8 front_bro_at_passage(struct Room *obj, u32 mode)
     map = obj->map;
     roundX = x;
     if (roundX < 0)
-    {
         roundX += 0xFFF;
-    }
     tileX = (roundX << 4) >> 16;
     roundY = y;
     if (roundY < 0)
-    {
         roundY += 0xFFF;
-    }
     tile = field_map_tile_at(map, tileX, (roundY << 4) >> 16);
     if (mode == 0)
     {
         if (tile->kind == 3)
-        {
             return 1;
-        }
     }
     else if (tile->kind == 5 || tile->kind == 7)
     {
@@ -1731,10 +1715,9 @@ void bros_enter_room(struct Room *obj)
     s32 moveX;
     s32 moveY;
     s32 moveZ;
-    if ((obj->pairMove == PAIR_MOVE_SURF) && room_turned(obj))
-    {
+
+    if (obj->pairMove == PAIR_MOVE_SURF && room_turned(obj))
         return;
-    }
     moveZ = 0;
     room_back(obj)->hasShadow = obj->front->hasShadow = 0;
     if (obj->pairMove == PAIR_MOVE_DASH)
@@ -1742,6 +1725,7 @@ void bros_enter_room(struct Room *obj)
         s32 step = 0x400 >> obj->underwater;
         s32 count;
         s32 i;
+
         speed = 0;
         count = 0;
         for (i = 0; i < 16; i++)
@@ -1750,9 +1734,7 @@ void bros_enter_room(struct Room *obj)
             if ((++count) == 4)
             {
                 if (step > 0)
-                {
                     step -= 0x100 >> obj->underwater;
-                }
                 count = 0;
             }
         }
@@ -1765,33 +1747,19 @@ void bros_enter_room(struct Room *obj)
     else
     {
         if (obj->front->u.bro.mini)
-        {
             speed = 0x20;
-        }
         else if (obj->front->u.bro.waterFilled)
-        {
             speed = 0x10;
-        }
         else if (obj->front->u.bro.underground)
-        {
             speed = 0x10;
-        }
         else if (obj->front->u.bro.inBarrel)
-        {
             speed = 0x10;
-        }
         else
-        {
             speed = gEnterRoomSpeeds[obj->pairMove];
-        }
         if (obj->underwater)
-        {
             speed /= 2;
-        }
         if (speed > 0x20)
-        {
             speed = 0x20;
-        }
     }
     switch (obj->enterDir)
     {
@@ -1799,44 +1767,32 @@ void bros_enter_room(struct Room *obj)
         moveX = 0;
         moveY = -speed;
         if (obj->front->slopeDir == 3)
-        {
             moveZ = moveY;
-        }
         break;
 
     case 4:
         moveX = 0;
         moveY = speed;
         if (obj->front->slopeDir == 3)
-        {
             moveZ = moveY;
-        }
         break;
 
     case 2:
         moveX = speed;
         moveY = 0;
         if (obj->front->slopeDir == 1)
-        {
             moveZ = moveX;
-        }
         else if (obj->front->slopeDir == 2)
-        {
             moveZ = -moveX;
-        }
         break;
 
     case 6:
         moveX = -speed;
         moveY = 0;
         if (obj->front->slopeDir == 1)
-        {
             moveZ = moveX;
-        }
         else if (obj->front->slopeDir == 2)
-        {
             moveZ = -moveX;
-        }
         break;
     }
 
@@ -1844,9 +1800,7 @@ void bros_enter_room(struct Room *obj)
     obj->front->posY -= moveY * 0x100;
     obj->front->posZ -= moveZ * 0x100;
     if (obj->pairMove != PAIR_MOVE_SURF)
-    {
         bro_settle_on_tiles(obj->front, 1, 0);
-    }
     obj->front->prev.posX = obj->front->posX;
     obj->front->prev.posY = obj->front->posY;
     obj->front->prev.posZ = obj->front->posZ;
@@ -1883,18 +1837,14 @@ void bros_enter_room(struct Room *obj)
         }
         bros_line_up(obj, 0);
     }
-    if ((obj->pairMove == PAIR_MOVE_NONE) && obj->underwater && obj->front->zOffset > 0)
+    if (obj->pairMove == PAIR_MOVE_NONE && obj->underwater && obj->front->zOffset > 0)
     {
         if (obj->front->zOffset < 0x100)
         {
             if (obj->front->active)
-            {
                 obj->front->zOffset = 0;
-            }
             if (obj->together && obj->back->active)
-            {
                 obj->back->zOffset = 0;
-            }
         }
         else
         {
@@ -1911,9 +1861,7 @@ void bros_enter_room(struct Room *obj)
         }
     }
     if (obj->backWaits)
-    {
         obj->iconsForce = 2;
-    }
 }
 
 /* One frame of the walk into the room. The one behind can start later (Room.backWaits). */
@@ -2021,16 +1969,13 @@ void bros_check_on_map(struct Room *obj)
 static inline u32 bros_hammer_level(void)
 {
     u32 level;
+
     if (test_flag(gGameVars->roomFlags, 0, 0x205) == 0)
     {
         if (test_flag(gGameVars->roomFlags, 0, 0x204) == 0)
-        {
             level = test_flag(gGameVars->roomFlags, 0, 0x203) != 0;
-        }
         else
-        {
             level = 2;
-        }
     }
     else
     {

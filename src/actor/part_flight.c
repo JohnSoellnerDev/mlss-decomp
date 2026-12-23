@@ -213,9 +213,7 @@ void bean_ball_bounce(struct Actor *obj)
     obj->dh += obj->dhStep;
     add_velocity(obj);
     if (obj->posX < -4096)
-    {
         actor_release(obj);
-    }
 }
 
 void piranha_bean_boomerang_catch(struct Actor *obj)
@@ -326,22 +324,16 @@ void chomp_bro_throw_whirl(struct Actor *obj)
         {
             obj->sprite->animSpeed += 1;
             if (obj->sprite->animSpeed > 0x20)
-            {
                 obj->sprite->animSpeed = 0x20;
-            }
         }
         else
         {
             obj->sprite->animSpeed = 0x10;
             sound_stop_song(SE_ENEMY_THROW);
             if (obj->work.aim.hero == 0)
-            {
                 sprite_set_action(obj, 5, 0, 0);
-            }
             else
-            {
                 sprite_set_action(obj, 8, 0, 0);
-            }
             play_sound(0x8C, -1);
             obj->state = chomp_bro_throw_release;
         }
@@ -451,9 +443,7 @@ void chomp_bro_throw_mourn(struct Actor *obj)
     if (!obj->sprite->flags.bits.animDone)
     {
         if (obj->sprite->animTime / 16 == 0x28)
-        {
             play_sound(0x7E, -1);
-        }
     }
     else
     {
@@ -529,13 +519,9 @@ void chomp_bro_throw_take_aim(struct Actor *obj)
     {
         sound_stop_song(0x6C);
         if (obj->work.aim.hero == 0)
-        {
             sprite_set_action(obj, 4, 0, 0);
-        }
         else
-        {
             sprite_set_action(obj, 7, 0, 0);
-        }
         obj->timer = 0xA;
         obj->sprite->animSpeed = 0x10;
         play_sound(SE_ENEMY_THROW, -1);
@@ -635,9 +621,7 @@ void shock_wave_tile_task(struct ShockWaveTask *task)
         for (i = 0; i < 15; i++)
         {
             if (gModelCtx->palSlots[i] == 0x1FFF)
-            {
                 gModelCtx->palSlots[i] = 0xFFFF;
-            }
         }
         task->active = 0;
     }
@@ -681,9 +665,7 @@ void shock_wave_spread(struct Actor *obj)
     node = ACTOR_NODE(obj);
     prev = node;
     if (radius == 10)
-    {
         play_sound(0x8C, -1);
-    }
     i = 0;
     while (node != NULL)
     {
@@ -695,9 +677,7 @@ void shock_wave_spread(struct Actor *obj)
         {
             prev->next = NULL;
             while (node != NULL)
-            {
                 node = sprite_node_release(node);
-            }
             break;
         }
         i++;
@@ -714,9 +694,7 @@ void shock_wave_spread(struct Actor *obj)
         SHOCK_WAVE_HURT(obj, partner, obj->work.shockWave.hitOther);
     }
     if (radius > 0xC7)
-    {
         actor_release(obj);
-    }
 }
 
 void unused_roy_quake_end(struct Actor *obj)

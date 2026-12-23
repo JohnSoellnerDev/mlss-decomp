@@ -111,6 +111,7 @@ void bros_set_pair_move(struct Room *room, u32 mode, u32 unstick)
         BRO_SET_NEXT_ACTIONS(room->front->u.bro.button, ACTIONS_NORMAL);
         {
             struct FieldObj *sub = room->front;
+
             sub->savedMoveSpeed = room->walkSpeed;
             sub->moveSpeed = room->walkSpeed;
             sub->walkSpeed = room->walkSpeed;
@@ -168,9 +169,7 @@ void bros_set_pair_move(struct Room *room, u32 mode, u32 unstick)
         room->back->u.bro.inBarrel = 0;
         room->back->u.bro.onlyMeetsBoards = 0;
         if (room->together)
-        {
             bro_reset_speed(room, room->back);
-        }
         break;
     case PAIR_MOVE_WATER:
         if (mario->u.bro.exhausted)
@@ -529,10 +528,8 @@ void bros_step_walking(struct Room *room)
         if (room->together)
         {
             if (!(room->back->idOverridden || room->back->prevIdOverridden))
-            {
                 room->back->animSpeed = room->back->sprite->animSpeed =
                     (room->back->action == ACTION_WALK) ? (room->back->moveSpeed / 32) : room->animSpeed;
-            }
         }
         switch (room->back->action)
         {

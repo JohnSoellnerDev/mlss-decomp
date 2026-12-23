@@ -1313,6 +1313,7 @@ void credits_step(struct Credits *credits)
                     case CREDITS_BG_LAST_TEXT:
                     {
                         struct Sys *sys;
+
                         MEM_COPY((sys = &gSys, sys->gbPlayer == 0) ? gCreditsEndPalette
                                                                    : gCreditsEndPaletteBright,
                                  BG_PALETTE(1), 0x20);
@@ -2059,22 +2060,14 @@ void credits_destroy(struct Credits *credits, u32 taskKind)
     heap_delete(credits->textDriver);
     heap_delete(credits->printer);
     if (credits->textBuf != NULL)
-    {
         heap_delete_array(credits->textBuf);
-    }
     heap_delete(gCreditsBands);
     if (credits->fader != NULL)
-    {
         palette_fader_destroy(credits->fader, 3);
-    }
     if (credits->map != NULL)
-    {
         menu_map_destroy(credits->map, 3);
-    }
     if (credits->drawTask != NULL)
-    {
         task_remove(credits->drawTask, 3);
-    }
     task_remove(&credits->task, taskKind);
 }
 

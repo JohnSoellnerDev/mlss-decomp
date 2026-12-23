@@ -243,6 +243,7 @@ void bros_step_surf(struct Room *room)
                     /* most if the board has turned in the air */
                     s32 speed = room->front->moveSpeed;
                     s32 slowed;
+
                     if (obj_dir(room->front) == (room->front->heading >> 5))
                         slowed = speed - 12;
                     else
@@ -276,6 +277,7 @@ void bros_step_surf(struct Room *room)
                         else if (room->front->action >= BRO_SURF_RISE && room->front->action <= BRO_SURF_FALL)
                         {
                             u8 heading = *(gDpadHeadingTable + ((room->keys->held & DPAD_ANY) >> 4));
+
                             if (heading != 0xFF)
                                 room->front->dir = heading >> 5;
                         }
@@ -389,7 +391,7 @@ void bros_step_surf(struct Room *room)
                 break;
 
             case BRO_SURF_WHIRL:
-                if ((room->timer % 2) == 0)
+                if (room->timer % 2 == 0)
                     room->front->dir += 1;
                 if (room->timer > 0)
                     room->timer--;
@@ -516,6 +518,7 @@ void bros_step_surf(struct Room *room)
                     s32 y = room->front->posY;
                     u8 heading = DIR8_HEADING(room->front->dir ^ 4);
                     s32 distance = room->followDistance;
+
                     x += gSineTable[heading] * distance / 0x4000;
                     y -= gCosineTable[heading] * distance / 0x4000;
                     obj_start_straight_move(room->back, MOVE_BY_SPEED, 0, TO_PIXELS(x), TO_PIXELS(y), 0,
@@ -523,6 +526,7 @@ void bros_step_surf(struct Room *room)
                 }
                 {
                     struct FieldObj *mario = room->back;
+
                     mario->moveStopsAtTiles = 1;
                     mario->moveStopsAtObjs = 1;
                 }
@@ -568,6 +572,7 @@ void bros_step_surf(struct Room *room)
                         {
                             s32 tileX;
                             s32 tileY;
+
                             tileX = room->front->posX + (room->front->dir == DIR8_RIGHT
                                                              ? room->front->tileBoxWidth
                                                              : -room->front->tileBoxWidth) /
@@ -634,6 +639,7 @@ void bros_step_surf(struct Room *room)
             }
             {
                 u8 useDir = 1;
+
                 if (room->front->zOffset < 0)
                     room->front->zOffset = 0;
                 if (room->front->action == BRO_SURF)

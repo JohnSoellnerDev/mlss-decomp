@@ -336,6 +336,7 @@ struct FieldMap *field_map_init(struct FieldMap *map, u8 kind, const u8 *tag, u1
 {
     u32 zero;
     s16 i;
+
     task_insert(&map->task, kind, tag);
     map->task.vtable = gFieldMapClass;
     map->fader = fader;
@@ -449,34 +450,20 @@ void field_map_destroy(struct FieldMap *map, u32 mode)
 {
     map->task.vtable = gFieldMapClass;
     if (map->lineScrollOn != 0)
-    {
         field_map_stop_waves(map);
-    }
     dma_cancel_request(VRAM);
     if (map->tileBuf != NULL)
-    {
         heap_delete_array(map->tileBuf);
-    }
     if (map->gridTiles != NULL)
-    {
         heap_delete_array(map->gridTiles);
-    }
     if (map->grid != NULL)
-    {
         heap_delete_array(map->grid);
-    }
     if (map->metatiles != NULL)
-    {
         heap_delete_array(map->metatiles);
-    }
     if (map->tilemap != NULL)
-    {
         heap_delete_array(map->tilemap);
-    }
     if (map->bgBuf != NULL)
-    {
         heap_delete_array(map->bgBuf);
-    }
     task_remove((struct Task *)map, mode);
 }
 
@@ -591,9 +578,7 @@ void field_map_step(struct FieldMap *map)
         break;
     case MAP_PHASE_LAYERS:
         if (map->loaded == 0)
-        {
             field_map_load_layers(map);
-        }
         field_map_load_tile_anims(map);
         field_map_load_blend_anim(map);
         field_map_load_grid_tiles(map);
@@ -611,9 +596,7 @@ void field_map_step(struct FieldMap *map)
         field_map_step_blend_anim(map);
         field_map_write_scroll(map);
         if (map->lineScrollOn != 0)
-        {
             field_map_step_waves(map);
-        }
         break;
     }
 
@@ -656,6 +639,7 @@ void field_map_scroll_layers(struct FieldMap *map)
 {
     s16 i;
     s16 pos;
+
     for (i = MAP_MAIN; i >= MAP_BG1; i--)
     {
         if (LAYER_LAYOUT(map, i) != NO_LAYOUT)
@@ -675,10 +659,8 @@ void field_map_scroll_layers(struct FieldMap *map)
                     map->stepY[i] = map->stepY[MAP_MAIN];
                 }
             }
-            if ((map->stepX[i] != 0) || (map->stepY[i] != 0))
-            {
+            if (map->stepX[i] != 0 || map->stepY[i] != 0)
                 field_map_scroll_layer(map, i, map->stepX[i], map->stepY[i]);
-            }
         }
         else
         {
@@ -831,13 +813,12 @@ void field_map_draw_layers(struct FieldMap *map)
     s16 y;
     s16 col;
     s16 row;
+
     map->bgDirty = 1;
     for (layer = 0; layer <= MAP_MAIN; layer++)
     {
         if (LAYER_LAYOUT(map, layer) == NO_LAYOUT)
-        {
             continue;
-        }
         if (map->layerFlags[layer] & MAP_LAYER_WRAPS)
         {
             stride = map->stride[layer];
@@ -853,14 +834,10 @@ void field_map_draw_layers(struct FieldMap *map)
                     col = x + col0;
                     row = y + row0;
                     while (col < 0)
-                    {
                         col += map->mapCols[layer];
-                    }
 
                     while (row < 0)
-                    {
                         row += map->mapRows[layer];
-                    }
 
                     col = col % map->mapCols[layer];
                     row = row % map->mapRows[layer];
@@ -882,25 +859,19 @@ void field_map_draw_layers(struct FieldMap *map)
                 col0++;
             }
             if ((map->scrollX[layer] >> 4) + 15 > map->mapCols[layer])
-            {
                 ncols--;
-            }
             if (map->scrollY[layer] >> 4 == 0)
             {
                 nrows = 12;
                 row0++;
             }
             if ((map->scrollY[layer] >> 4) + 10 > map->mapRows[layer])
-            {
                 ncols--;
-            }
             for (y = 0; y < nrows; y++)
             {
                 for (x = 0; x < ncols; x++)
-                {
                     field_map_draw_metatile(map, layer, x + col0, y + row0,
                                             map->tilemap[(y + row0) * stride + (layer << 11) + x + col0]);
-                }
             }
         }
     }
@@ -917,14 +888,10 @@ void field_map_load_metatiles(struct FieldMap *map, u32 mode)
     u8 variant;
 
     for (i = 0; i < METATILE_SET_SIZE; i++)
-    {
         map->metatiles[0][i] = src[i];
-    }
     src = ENTRY_AT(sets, offsets, gMapMetatilePairs[pair].high);
     for (i = 0; i < METATILE_SET_SIZE; i++)
-    {
         map->metatiles[0][METATILE_SET_SIZE + i] = src[i];
-    }
     variant = gAreaLayerCfg.changeSet;
     if (variant != 0)
     {
@@ -932,9 +899,7 @@ void field_map_load_metatiles(struct FieldMap *map, u32 mode)
 
         src = ENTRY_AT(changeSets, gMapChangeMetatileSets, gMapChanges[variant].set);
         for (i = 0; i < METATILE_SET_SIZE / 2; i++)
-        {
             map->metatiles[0][2 * METATILE_SET_SIZE + i] = src[i];
-        }
     }
 }
 
@@ -991,6 +956,7 @@ void field_map_scroll_layer(struct FieldMap *map, u16 layer, s16 dx, s16 dy)
     s16 newDstRow;
     s16 newRow;
     s16 i;
+
     if (!wrap)
     {
         oldCol = map->scrollX[layer] >> 4;
@@ -1004,10 +970,8 @@ void field_map_scroll_layer(struct FieldMap *map, u16 layer, s16 dx, s16 dy)
         {
             for (i = oldCol + 1; i <= newCol; i++)
             {
-                if (i < (map->mapCols[layer] - 16))
-                {
+                if (i < map->mapCols[layer] - 16)
                     field_map_draw_column(map, layer, i + 16, newRow - 1);
-                }
             }
         }
         else if (newCol < oldCol)
@@ -1015,19 +979,15 @@ void field_map_scroll_layer(struct FieldMap *map, u16 layer, s16 dx, s16 dy)
             for (i = oldCol - 1; i >= newCol; i--)
             {
                 if (i > 0)
-                {
                     field_map_draw_column(map, layer, i - 1, newRow - 1);
-                }
             }
         }
         if (newRow > oldRow)
         {
             for (i = oldRow + 1; i <= newRow; i++)
             {
-                if (i < (map->mapRows[layer] - 11))
-                {
+                if (i < map->mapRows[layer] - 11)
                     field_map_draw_row(map, layer, newCol - 1, i + 11);
-                }
             }
         }
         else if (newRow < oldRow)
@@ -1035,9 +995,7 @@ void field_map_scroll_layer(struct FieldMap *map, u16 layer, s16 dx, s16 dy)
             for (i = oldRow - 1; i >= newRow; i--)
             {
                 if (i > 0)
-                {
                     field_map_draw_row(map, layer, newCol - 1, i - 1);
-                }
             }
         }
         map->screenX[layer] = map->scrollX[layer];
@@ -1056,58 +1014,42 @@ void field_map_scroll_layer(struct FieldMap *map, u16 layer, s16 dx, s16 dy)
         map->scrollX[layer] += dx;
         map->scrollY[layer] += dy;
         if (map->scrollX[layer] < 0)
-        {
             map->scrollX[layer] += map->pixelW[layer];
-        }
         else if (map->scrollX[layer] >= map->pixelW[layer])
-        {
             map->scrollX[layer] -= map->pixelW[layer];
-        }
         if (map->scrollY[layer] < 0)
-        {
             map->scrollY[layer] += map->pixelH[layer];
-        }
         else if (map->scrollY[layer] >= map->pixelH[layer])
-        {
             map->scrollY[layer] -= map->pixelH[layer];
-        }
         newCol = map->scrollX[layer] >> 4;
         newRow = map->scrollY[layer] >> 4;
-        if ((dx > 0) && (newDstCol != oldDstCol))
+        if (dx > 0 && newDstCol != oldDstCol)
         {
             for (i = 0; i < ((dx / 16) + 1); i++)
-            {
                 field_map_draw_wrapped_column(map, layer, ((oldCol + 16) + i) % map->mapCols[layer],
                                               newRow - 1, (oldDstCol + 16) + i, newDstRow - 1);
-            }
         }
-        else if ((dx < 0) && (newDstCol != oldDstCol))
+        else if (dx < 0 && newDstCol != oldDstCol)
         {
             dx = -dx;
             for (i = 0; i < ((dx / 16) + 1); i++)
-            {
                 field_map_draw_wrapped_column(map, layer, ((oldCol - 1) - i) % map->mapCols[layer],
                                               newRow - 1, (oldDstCol - 1) - i, newDstRow - 1);
-            }
         }
-        if ((dy > 0) && (newDstRow != oldDstRow))
+        if (dy > 0 && newDstRow != oldDstRow)
         {
             for (i = 0; i < ((dy / 16) + 1); i++)
-            {
                 ((void (*)(struct FieldMap *, u16, s16, s16, s16, s16))field_map_draw_wrapped_row)(
                     map, layer, newCol - 1, ((oldRow + 11) + i) % map->mapRows[layer], newDstCol - 1,
                     (oldDstRow + i) + 11);
-            }
         }
-        else if ((dy < 0) && (newDstRow != oldDstRow))
+        else if (dy < 0 && newDstRow != oldDstRow)
         {
             dy = -dy;
             for (i = 0; i < ((dy / 16) + 1); i++)
-            {
                 ((void (*)(struct FieldMap *, u16, s16, s16, s16, s16))field_map_draw_wrapped_row)(
                     map, layer, newCol - 1, ((oldRow - 1) - i) % map->mapRows[layer], newDstCol - 1,
                     (oldDstRow - i) - 1);
-            }
         }
     }
 }
@@ -1244,6 +1186,7 @@ void field_map_draw_wrapped_row(struct FieldMap *map, u16 layer, u16 col, u16 ro
         s32 dstRowWord = dstRow << 16;
         s32 rowStart = stride * y;
         s16 x = (s16)(i + col) % map->mapCols[layer];
+
         /* This call passes the screen position as full words. */
         ((void (*)(struct FieldMap *, u32, s32, s32, u16))field_map_draw_metatile)(
             map, layer, (s16)(i + dstCol), dstRowWord >> 16, map->tilemap[(layer << 11) + rowStart + x]);
@@ -1530,11 +1473,9 @@ void map_picture_draw_layers(struct MapPicture *picture)
         for (row = 0; row < rows; row++)
         {
             for (col = 0; col < cols; col++)
-            {
                 map_picture_draw_metatile(
                     picture, layer, col + firstCol, row + firstRow,
                     picture->tilemap[(row + firstRow) * stride + (layer << 11) + col + firstCol]);
-            }
         }
     }
 }
@@ -1589,14 +1530,10 @@ void map_picture_load_metatiles(struct MapPicture *picture, u32 unused)
     u16 i;
 
     for (i = 0; i < METATILE_SET_SIZE; i++)
-    {
         picture->metatiles[0][i] = src[i];
-    }
     src = ENTRY_AT(sets, offsets, gMapMetatilePairs[pair].high);
     for (i = 0; i < METATILE_SET_SIZE; i++)
-    {
         picture->metatiles[0][METATILE_SET_SIZE + i] = src[i];
-    }
 }
 
 /* Loads the map's palettes into the picture's buffer. */
@@ -1622,13 +1559,9 @@ void map_picture_draw(struct MapPicture *picture)
     map_picture_load_metatiles(picture, 0);
     map_picture_draw_layers(picture);
     if (picture->metatiles != NULL)
-    {
         heap_delete_array(picture->metatiles);
-    }
     if (picture->tilemap != NULL)
-    {
         heap_delete_array(picture->tilemap);
-    }
 }
 
 /* Destructor of a map's picture. */
@@ -1636,17 +1569,11 @@ void map_picture_destroy(struct MapPicture *picture, u32 kind)
 {
     picture->task.vtable = gMapPictureClass;
     if (picture->paletteBuf != NULL)
-    {
         heap_delete_array(picture->paletteBuf);
-    }
     if (picture->tileBuf != NULL)
-    {
         heap_delete_array(picture->tileBuf);
-    }
     if (picture->bgBuf != NULL)
-    {
         heap_delete_array(picture->bgBuf);
-    }
     task_remove((struct Task *)picture, kind);
 }
 
@@ -1733,9 +1660,7 @@ void field_map_load_grid(struct FieldMap *map)
     for (row = 0; row < map->gridRows; row++)
     {
         for (col = 0; col < map->gridCols; col++)
-        {
             map->grid[row * map->gridCols + col] = src[row * map->gridCols + col];
-        }
     }
 }
 
@@ -1769,9 +1694,7 @@ struct MapTile *field_map_tile_at(struct FieldMap *map, s16 x, s16 y)
     u16 cellIndex;
 
     if (x < 0 || x >= map->mapCols[MAP_MAIN] || y < 0 || y >= map->mapRows[MAP_MAIN])
-    {
         return gMapTileOutside;
-    }
     cellIndex = x + y * map->gridCols;
     return field_map_get_grid_tile(map, map->grid[cellIndex]);
 }
@@ -1795,9 +1718,7 @@ void field_map_clear_vram(struct FieldMap *map)
 {
     dma_cancel_request(VRAM);
     if (map->tileBuf != NULL)
-    {
         heap_delete_array(map->tileBuf);
-    }
     CpuFastFill(0, (void *)VRAM, 0x8000);
 }
 
@@ -1995,9 +1916,7 @@ void battle_bg_load_layouts(struct BattleMap *map)
             for (row = 0; row < 16; row++)
             {
                 for (col = 0; col < 32; col++)
-                {
                     map->tilemap[(row << 5) + ((layer << 9) + col)] = grid[(row << 5) + col];
-                }
             }
         }
         else
@@ -2005,9 +1924,7 @@ void battle_bg_load_layouts(struct BattleMap *map)
             for (row = 0; row < 16; row++)
             {
                 for (col = 0; col < 32; col++)
-                {
                     map->tilemap[(row << 5) + ((layer << 9) + col)] = 0;
-                }
             }
         }
     }
@@ -2028,10 +1945,8 @@ void battle_bg_draw_layers(struct BattleMap *map)
             for (row = 0; row < 16; row++)
             {
                 for (col = 0; col < 32; col++)
-                {
                     battle_bg_draw_metatile(map, layer, col, row,
                                             map->tilemap[(row << 5) + (layer << 9) + col]);
-                }
             }
         }
     }
@@ -2343,15 +2258,14 @@ void battle_bg_start_palette_anims(struct BattleMap *map)
     {
         u8 listIndex = gBattleBgs[map->selector].paletteAnims;
         const struct MapPaletteAnim *list = gMapPaletteAnims[listIndex];
+
         if (list != NULL)
         {
             i = 0;
             do
             {
                 if (!(list[i].flags & PALETTE_ANIM_ON_DEMAND))
-                {
                     map->paletteAnims[i] = START_PALETTE_ANIM(map, list[i].anim);
-                }
             } while (!(list[i++].flags & PALETTE_ANIM_LAST));
         }
     }
@@ -2498,20 +2412,21 @@ void field_map_put_rect(struct FieldMap *map, u16 layer, u16 *rect)
     u16 pos = 2;
     u8 row;
     u8 col;
+
     for (row = 0; row < rows; row++)
     {
         u16 rowStart = x + ((layer << 11) + ((y + row) * map->stride[layer]));
+
         for (col = 0; col < cols; col++)
         {
             u16 tile = rect[pos];
+
             if (tile != 0)
             {
                 map->tilemap[rowStart + col] = tile;
-                if (map->tilemap[rowStart + col] != 0 && (y + row) >= (topRow - 1) &&
-                    (y + row) <= (topRow + 11) && (x + col) >= (leftCol - 1) && (x + col) <= (leftCol + 16))
-                {
+                if (map->tilemap[rowStart + col] != 0 && y + row >= topRow - 1 && y + row <= topRow + 11 &&
+                    x + col >= leftCol - 1 && x + col <= leftCol + 16)
                     field_map_draw_metatile(map, layer, x + col, y + row, map->tilemap[rowStart + col]);
-                }
             }
             pos++;
         }
@@ -2607,15 +2522,14 @@ void field_map_start_palette_anims(struct FieldMap *map)
     {
         u8 listIndex = gAreaLayerCfg.spriteSet;
         const struct MapPaletteAnim *list = gMapPaletteAnims[listIndex];
+
         if (list != NULL)
         {
             i = 0;
             do
             {
                 if (!(list[i].flags & PALETTE_ANIM_ON_DEMAND))
-                {
                     map->paletteAnims[i] = START_PALETTE_ANIM(map, list[i].anim);
-                }
             } while (!(list[i++].flags & PALETTE_ANIM_LAST));
         }
     }
@@ -2823,20 +2737,16 @@ void field_map_step_waves(struct FieldMap *map)
     if (map->waveMode == WAVE_HORIZONTAL)
     {
         for (i = map->waveTop; i <= map->waveBottom; i++)
-        {
             gWaveLines[i * 2] =
                 map->screenX[map->waveLayer] + WAVE_AT(map, i + phase, map->waveFreq, map->waveAmp);
-        }
     }
     else if (map->waveMode == WAVE_VERTICAL)
     {
         u16 j;
 
         for (j = map->waveTop; j <= map->waveBottom; j++)
-        {
             gWaveLines[j * 2 + 1] =
                 map->screenY[map->waveLayer] + WAVE_AT(map, j + phase, map->waveFreq, map->waveAmp);
-        }
     }
     else if (map->waveMode == WAVE_BOTH)
     {
@@ -2952,9 +2862,7 @@ void field_map_start_palette_anim(struct FieldMap *map, u8 slot)
         const struct MapPaletteAnim *list = gMapPaletteAnims[listIndex];
 
         if (list != NULL && list[slot].flags & PALETTE_ANIM_ON_DEMAND)
-        {
             map->paletteAnims[slot] = START_PALETTE_ANIM(map, list[slot].anim);
-        }
     }
 }
 
@@ -3325,6 +3233,7 @@ void menu_map_draw_layers(struct MenuMap *map)
     u16 layer;
     s16 y;
     s16 x;
+
     for (layer = 0; layer <= MAP_MAIN; layer++)
     {
         if (LAYER_LAYOUT(map, layer) != NO_LAYOUT)
@@ -3334,6 +3243,7 @@ void menu_map_draw_layers(struct MenuMap *map)
                 for (x = 0; x < 32; x++)
                 {
                     u32 i = ((y * 0x30) + (layer << 11)) + x;
+
                     menu_map_draw_metatile(map, layer, x, y, map->tilemap[i]);
                 }
             }
@@ -3463,14 +3373,10 @@ void menu_map_load_metatiles(struct MenuMap *map, u32 unused)
     u16 i;
 
     for (i = 0; i < METATILE_SET_SIZE; i++)
-    {
         map->metatiles[0][i] = src[i];
-    }
     src = ENTRY_AT(sets, offsets, gMapMetatilePairs[pair].high);
     for (i = 0; i < METATILE_SET_SIZE; i++)
-    {
         map->metatiles[0][METATILE_SET_SIZE + i] = src[i];
-    }
 }
 
 /* Loads the layers of the map and draws them. */
@@ -3496,20 +3402,12 @@ void menu_map_destroy(struct MenuMap *map, u32 kind)
     map->task.vtable = gMenuMapClass;
     dma_cancel_request(VRAM);
     if (map->tileBuf != NULL)
-    {
         heap_delete_array(map->tileBuf);
-    }
     if (map->metatiles != NULL)
-    {
         heap_delete_array(map->metatiles);
-    }
     if (map->tilemap != NULL)
-    {
         heap_delete_array(map->tilemap);
-    }
     if (map->bgBuf != NULL)
-    {
         heap_delete_array(map->bgBuf);
-    }
     task_remove((struct Task *)map, kind);
 }

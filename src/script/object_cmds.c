@@ -92,6 +92,7 @@ s8 cmd_entry_load_sprite(struct ScriptTask *script, void *unused, u32 *block)
 s8 cmd_control_sprite(void *unused0, struct FieldObj *obj, void *unused2, s32 *args)
 {
     s32 mode = *args;
+
     switch (mode)
     {
     case 0:
@@ -136,6 +137,7 @@ u32 cmd_play_anim_then_idle(struct ScriptTask *script, struct FieldObj *obj, str
 s8 cmd_entry_show_anim(struct ScriptTask *script, void *unused, u32 *args)
 {
     struct FieldObj *obj = script_object(script, args[0]);
+
     obj_set_state(obj, 0);
     obj_save_anim(obj, 0);
     obj_set_dir_anim(obj, args[1], args[2]);
@@ -159,6 +161,7 @@ u32 cmd_entry_play_anim(struct ScriptTask *script, void *unused, u32 *block)
 s8 cmd_entry_show_sprite_anim(struct ScriptTask *script, void *unused, s32 *args)
 {
     struct FieldObj *obj = script_object(script, args[0]);
+
     obj_set_state(obj, 0);
     obj_save_anim(obj, 0);
     OBJ_CALL(obj, overrideTableSprite, (u8)args[1]);
@@ -171,6 +174,7 @@ s8 cmd_entry_show_sprite_anim(struct ScriptTask *script, void *unused, s32 *args
 u32 cmd_entry_play_sprite_anim(struct ScriptTask *script, void *unused, struct EntryChangeSpriteCmd *args)
 {
     struct FieldObj *obj = script_object(script, args->entry);
+
     obj_set_state(obj, 1);
     obj_save_anim(obj, 0);
     if (args->times != 0)
@@ -210,13 +214,9 @@ s8 cmd_set_leader(struct ScriptTask *script, void *unused, u32 *block)
         if (SCRIPT_ROOM(script)->leader != want)
         {
             if (SCRIPT_ROOM(script)->together)
-            {
                 bros_change_places(SCRIPT_ROOM(script), block[1]);
-            }
             else
-            {
                 room_switch_bro(SCRIPT_ROOM(script), block[1]);
-            }
         }
         stored = block[0];
         room_give_control(SCRIPT_ROOM(script));
@@ -333,6 +333,7 @@ s8 cmd_branch_if_last_script(struct ScriptTask *script, struct ScriptThread *thr
 {
     u32 cur = gFieldScript->scriptId;
     u32 expect = *args++;
+
     if (cur == expect)
         thread->pc = *args;
     return 1;
@@ -370,13 +371,9 @@ s8 cmd_stop_object_script(struct ScriptTask *script, struct ScriptThread *unused
     struct ScriptThread *thread = &obj->ai.thread;
 
     if (thread->flags & SCRIPT_WAIT_MOVE)
-    {
         obj_end_move(obj);
-    }
     if (thread->flags & SCRIPT_WAIT_MOTION)
-    {
         obj_end_jump(*entry);
-    }
     thread->flags = 0;
     thread->pc = thread->end;
     thread->returnPc = 0;
@@ -397,9 +394,7 @@ s8 cmd_wait_object_script(struct ScriptTask *script, struct FieldObj *objRef, st
     count = countArg;
     entry = SCRIPT_ROOM(script)->entries;
     if (objRef != NULL)
-    {
         caller = objRef->index + FIELD_THREAD_OBJECT;
-    }
     if (rec[0] == 0)
     {
         entry += rec[1];
@@ -439,21 +434,13 @@ s8 cmd_pause_object_script(struct ScriptTask *script, struct ScriptThread *unuse
 u32 obj_move_is_free(void *unused, struct FieldObj *obj)
 {
     if (obj->moveMode == 0)
-    {
         return 0;
-    }
     if (obj->moveStopsAtObjs && obj->objSides)
-    {
         return 0;
-    }
     if (!obj->moveStopsAtTiles)
-    {
         return 1;
-    }
     if (!HIT_TILE(obj))
-    {
         return 1;
-    }
     return 0;
 }
 
@@ -461,34 +448,26 @@ u32 obj_move_is_free(void *unused, struct FieldObj *obj)
 void thread_start_queued(struct ScriptTask *script, struct ScriptThread *thread)
 {
     if (thread->nextPc != 0 && SCRIPT_THREAD_IDLE(thread))
-    {
         thread_start_script(script->ctx, thread, thread->nextPc, thread->nextEnd, thread->nextFlags,
                             thread->nextCaller);
-    }
 }
 
 void field_script_check_jump(void *unused, struct FieldObj *obj, struct ScriptThread *thread)
 {
     if (obj_jump_running(obj) == 0)
-    {
         thread->flags ^= SCRIPT_WAIT_MOTION;
-    }
 }
 
 void field_script_check_move(void *unused, struct FieldObj *obj, struct ScriptThread *thread)
 {
     if (obj_move_running(obj) == 0)
-    {
         thread->flags ^= SCRIPT_WAIT_MOVE;
-    }
 }
 
 void field_script_check_scroll(struct ScriptTask *script, void *unused, struct ScriptThread *thread)
 {
     if ((u8)room_is_scrolling(SCRIPT_ROOM(script)) == 0)
-    {
         thread->flags ^= SCRIPT_WAIT_SCROLL;
-    }
 }
 
 /* Runs the commands of a thread until its script ends or waits. Returns 0 when it has no script. */
@@ -555,9 +534,7 @@ u8 battle_emote_show(struct Emotes *table, u8 objIndex, u8 record, u8 follow, s1
         {
             sprite = entry->sprite;
             if (SPRITE_ID(sprite) != 0x8004)
-            {
                 hidden_sprite_set_id(sprite, 0x8004);
-            }
             sprite_set_anim(sprite, record, -1, NULL, 0);
             entry->object = objIndex;
             entry->follow = follow;

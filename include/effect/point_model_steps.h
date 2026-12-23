@@ -114,13 +114,9 @@ static inline void point_charge(struct PointModel *obj)
     MODEL_DRAW_ONE(obj, sprite, data);
     size += growth;
     if (size > 0x180)
-    {
         growth--;
-    }
     if (growth < 0 && size <= 0xFF)
-    {
         size = 0x100;
-    }
     MODEL_SIZE_SPRITE(sprite, size);
     data = obj->data;
     *data++ = size;

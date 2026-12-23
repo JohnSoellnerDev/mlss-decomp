@@ -660,6 +660,7 @@ void bro_update_anim(struct FieldObj *bro, u8 force)
         else
         {
             u8 dirFrame = gFrameAttrTable[(bro->dirMode << 4) + (bro->allDirsDrawn << 3) + bro->dir];
+
             frameIndex = dirFrame & 0x7F;
             flipX = dirFrame >> 7;
             if (bro->defaultSprite && (bro->state == OBJ_STATE_WALK || bro->state == OBJ_STATE_TURN_WALK) &&
@@ -678,6 +679,7 @@ void bro_update_anim(struct FieldObj *bro, u8 force)
     else
     {
         u8 dirFrame = gFrameAttrTable[(bro->dirMode << 4) + (bro->allDirsDrawn << 3) + bro->dir];
+
         frameIndex = dirFrame & 0x7F;
         flipX = dirFrame >> 7;
         /* each phase of a technique has five frames of its own, one for each direction */

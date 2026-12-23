@@ -288,9 +288,7 @@ void knockback_bros_flatten(struct Actor *self)
     if (gWorld->mode.bits.advance != ADVANCE_NONE)
     {
         if (mario->progress < end)
-        {
             mario->flags.bits.absTarget = 0;
-        }
 
         if (TIMING_RESULT(mario) == TIMING_PENDING)
         {

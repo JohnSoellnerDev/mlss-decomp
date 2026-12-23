@@ -471,13 +471,9 @@ static inline s32 query_contact_inline(struct Actor *obj, struct Actor *other, s
         return 1;
     play_sound(0x2A, -1);
     if (other->part->id == PART_ID_MARIO)
-    {
         gWorld->attackKinds = 1;
-    }
     if (other->part->id == PART_ID_LUIGI)
-    {
         gWorld->attackKinds = 4;
-    }
     return 0;
 }
 
@@ -560,13 +556,9 @@ s32 hammer_contact_check(struct Actor *obj, struct Actor *partner, s32 kind)
         return -1;
     play_sound(SE_HAMMER_HIT, -1);
     if (partner->part->id == PART_ID_MARIO)
-    {
         gWorld->attackKinds = 1;
-    }
     if (partner->part->id == PART_ID_LUIGI)
-    {
         gWorld->attackKinds = 4;
-    }
     return 0;
 }
 
@@ -745,13 +737,9 @@ u32 jump_contact_check(struct Actor *obj, struct Actor *other, u32 kind)
         return 1;
     play_sound(0x2A, -1);
     if (other->part->id == PART_ID_MARIO)
-    {
         gWorld->attackKinds = 1;
-    }
     if (other->part->id == PART_ID_LUIGI)
-    {
         gWorld->attackKinds = 4;
-    }
     return 0;
 }
 
@@ -985,13 +973,9 @@ s32 actor_top_z(struct Actor *obj)
     s32 height = obj->part->setup->ofsZ;
 
     if (obj->sprite != NULL)
-    {
         height = (height * obj->sprite->scaleY * obj->sprite->stretchY) / 0x100;
-    }
     else
-    {
         height <<= 8;
-    }
     height += obj->posZ;
     return height;
 }
@@ -1017,15 +1001,11 @@ u32 actor_tick_progress(struct Actor *obj)
     u32 done;
 
     if (obj->progress > 0)
-    {
         obj->progress--;
-    }
     value = obj->progress;
     done = 1;
     if (value != 0)
-    {
         done = 0;
-    }
     return done;
 }
 
@@ -1187,13 +1167,9 @@ void heroes_in_front_start(struct TaskNode *task)
     struct ActorPart *luigiPart = gWorld->slots[SLOT_LUIGI];
 
     if (marioPart->body.mode.bits.side == SIDE_HERO)
-    {
         marioPart->body.flags.bits.ownDepth = 1;
-    }
     if (luigiPart->body.mode.bits.side == SIDE_HERO)
-    {
         luigiPart->body.flags.bits.ownDepth = 1;
-    }
     task->fn = heroes_in_front_step;
 }
 
@@ -1229,10 +1205,8 @@ void enemy_defeat_effect(struct TaskNode *task)
     struct ActorPart *part = task->obj;
 
     if (part->setup->tileBlockList != 0)
-    {
         effect_spawn_at(part->setup->tileBlockList, part->body.baseX / 0x100, part->body.baseY / 0x100,
                         part->body.baseZ / 0x100, &part->body);
-    }
     part->body.state = NULL;
     task->fn = NULL;
 }
@@ -1419,12 +1393,14 @@ void path_set_jump_speed(struct Actor *obj, u32 value)
         s32 key = obj->targetX;
         s32 keyHi = key >> 16;
         s16 keyLo = key;
+
         dx = keyHi - keyLo;
     }
     {
         s32 key = obj->targetY;
         s32 keyHi = key >> 16;
         s16 keyLo = key;
+
         dy = keyHi - keyLo;
     }
     sum = DIV(((outA * (step - th->from)) / 0x40) * outA, outB * (outB / 0x40));
@@ -2104,9 +2080,7 @@ void dry_bones_head_knocked_back(struct Actor *obj)
 void dry_bones_throw_end(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
-    {
         obj->state = enemy_go_home_when_there;
-    }
 }
 
 /* The action tells who it throws at. */
@@ -2176,17 +2150,13 @@ void bullet_bill_start(struct Actor *obj)
 {
     obj->posX = obj->baseX + obj->u.dx;
     if (--obj->timer <= 0)
-    {
         obj->state = bullet_bill_fly;
-    }
 }
 
 void bill_blaster_fire_end(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
-    {
         actor_end_attack(obj);
-    }
 }
 
 /* The Bill Blaster's attack. */
@@ -2261,13 +2231,9 @@ void dry_bones_throw_swing(struct Actor *obj)
     struct Actor *target = obj->target;
 
     if (target->part->id == PART_ID_MARIO)
-    {
         sprite_set_action(obj, 7, 0, 0);
-    }
     if (target->part->id == PART_ID_LUIGI)
-    {
         sprite_set_action(obj, 8, 0, 0);
-    }
     obj->state = dry_bones_throw_release;
 }
 
@@ -2300,13 +2266,9 @@ void bullet_bill_fall(struct Actor *obj)
     obj->dh -= 0x5E;
     get_screen_pos(obj, camPos);
     if (camPos[1] > 0x110)
-    {
         actor_release(obj);
-    }
     else if (camPos[0] < -16)
-    {
         actor_release(obj);
-    }
 }
 
 void bullet_bill_fly(struct Actor *obj)
@@ -2320,9 +2282,7 @@ void bullet_bill_fly(struct Actor *obj)
     screen[2] = obj->posZ / 0x100;
     world_to_screen(&screen[0], &screen[1], &screen[2], 0);
     if (screen[0] < -16)
-    {
         actor_release(obj);
-    }
 }
 
 void goomba_charge_approach(struct Actor *obj)

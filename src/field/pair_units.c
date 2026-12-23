@@ -28,6 +28,7 @@ void bro_step_regrow(struct Room *room, struct FieldObj *bro)
     u8 anim = bro->sprite->anim;
     u8 frame = bro->sprite->frame;
     u32 size = step & REGROW_SIZE;
+
     bro_set_sprite(bro, gRegrowSizes[size + bro->u.bro.statusIndex * 2]);
     sprite_set_anim(bro->sprite, anim, frame, NULL, 0);
     bro->sprite->scaleY = gRegrowSizes[size + bro->u.bro.statusIndex * 2 + 1];

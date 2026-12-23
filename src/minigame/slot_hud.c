@@ -411,9 +411,7 @@ void barrel_draw_task_step(void)
 void barrel_game_paused(struct BarrelGame *game)
 {
     if (gSys.keys[0].pressed & START_BUTTON)
-    {
         game->state = BARREL_GAME_PLAY;
-    }
 }
 
 /* Destroys the minigame and frees everything it made. The best score goes to the save. */
@@ -422,19 +420,13 @@ void barrel_game_destroy(struct BarrelGame *game, u32 flag)
     game->task.vtable = gClassBarrelGame;
     write_var(VAR_BARREL_RECORD, game->board->bestScore);
     if (game->board != NULL)
-    {
         heap_delete(game->board);
-    }
     if (game->view != NULL)
-    {
         scroller_destroy(game->view, 3);
-    }
     if (game->drawTask != NULL)
         task_delete(&game->drawTask->task);
     if (game->window != NULL)
-    {
         dialog_destroy(game->window, 3);
-    }
     if (game->objs != NULL)
         MINI_OBJ_DELETE(game->objs);
     minigame_free_sprites();
@@ -572,13 +564,9 @@ s32 barrel_board_level(struct BarrelBoard *board)
     s32 value = board->linesCleared;
 
     if (value <= 7)
-    {
         return 0;
-    }
     if (value <= 0xF)
-    {
         return 1;
-    }
     return 2;
 }
 
@@ -614,9 +602,7 @@ void barrel_board_set_color(u32 unused, struct MiniObj *piece, u32 value)
 void barrel_board_destroy(void *ptr, u32 flags)
 {
     if (flags & 1)
-    {
         heap_delete(ptr);
-    }
 }
 
 /* Winds the clock up. */

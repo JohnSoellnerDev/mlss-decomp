@@ -99,9 +99,7 @@ void session_restart(void)
 {
     session_free();
     if (gTextCursor != NULL)
-    {
         text_system_close();
-    }
     session_alloc(0);
 }
 
@@ -127,9 +125,7 @@ void start_logo_or_format(void)
 void key_sound_update(void)
 {
     if ((gSys.keys[0].pressed & gKeySoundMask) != 0)
-    {
         play_sound(0x50, -1);
-    }
 }
 
 void key_sound_set_mask(u32 mask)
@@ -176,9 +172,7 @@ struct MovingSprite *moving_sprite_create(struct MovingSprite *obj, u8 kind, con
     }
     CpuFastCopy(tile, OBJ_TILES(0) + tileOffset, 0x20);
     if (tile != NULL)
-    {
         heap_delete_array(tile);
-    }
     return obj;
 }
 
@@ -206,9 +200,7 @@ u8 spline_path_step(struct SplinePath *obj, s32 *out_x, s32 *out_y)
                 point = obj->count - 1;
             dist = obj->pos - (i << 16);
             if (dist < 0)
-            {
                 dist = -dist;
-            }
             if (dist <= 0xFFFF)
             {
                 near = dist >> 8;
@@ -445,9 +437,7 @@ struct FadeTask *fade_task_create(struct FadeTask *fade, u8 prio, const u8 *tag,
         fade_task_set_blend(fade, mode, 1, 1);
         copy_shadow_to_io();
         if (fade != NULL)
-        {
             fade_task_destroy(fade, 3);
-        }
     }
     else
     {
@@ -608,9 +598,7 @@ void screen_timer_destroy(struct ScreenTimer *timer, u32 prio)
 {
     timer->task.vtable = gScreenTimerClass;
     if (timer->glyphs != NULL)
-    {
         heap_delete_array(timer->glyphs);
-    }
     task_remove(&timer->task, prio);
 }
 

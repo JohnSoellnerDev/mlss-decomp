@@ -347,6 +347,7 @@ static inline void aim_past_bros(struct Actor *obj)
     struct ActorPart *part = obj->target->part;
     struct ActorPart *mario;
     struct ActorPart *luigi;
+
     register s32 *targetX asm("r3");
     s32 *last;
     s32 *targetZ;
@@ -457,13 +458,9 @@ void popple_steal_show_loot(struct Actor *obj)
     struct Actor *itemSprite;
 
     if (is_unpacking())
-    {
         return;
-    }
     if (obj->motionLeft != 0)
-    {
         return;
-    }
     if (obj->part->enemyState == STOLEN_NOTHING)
     {
         /* index is 0 here: nothing held any more */
@@ -522,27 +519,21 @@ s32 popple_steal_touch(struct Actor *obj, struct Actor *hit, s32 kind)
     {
         totalWeight = 70;
         if ((u32)rand_below(totalWeight, mt19937_next()) < 70)
-        {
             item = 0;
-        }
     }
     count = gParty->items[1];
     if (count != 0 && count != ITEM_COUNT_UNUSABLE)
     {
         totalWeight += 25;
         if ((u32)rand_below(totalWeight, mt19937_next()) < 25)
-        {
             item = 1;
-        }
     }
     count = gParty->items[2];
     if (count != 0 && count != ITEM_COUNT_UNUSABLE)
     {
         totalWeight += 5;
         if ((u32)rand_below(totalWeight, mt19937_next()) < 5)
-        {
             item = 2;
-        }
     }
     if (item != -1)
     {
@@ -554,9 +545,7 @@ s32 popple_steal_touch(struct Actor *obj, struct Actor *hit, s32 kind)
         obj->part->enemyState = STOLEN_NOTHING;
     }
     if (obj->target->onEnd != NULL)
-    {
         obj->target->onEnd(obj->target);
-    }
     hit->state = hero_robbed_sink;
     return 1;
 }
@@ -783,9 +772,7 @@ void popple_rush_step_back(struct Actor *obj)
 void popple_rush_end(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
-    {
         obj->state = enemy_go_home_when_there;
-    }
 }
 
 s32 popple_rush_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
@@ -846,13 +833,9 @@ void popple_throw_item_end(struct Actor *obj)
 void hero_robbed_sink(struct Actor *obj)
 {
     if (obj->posZ > 0x200)
-    {
         obj->posZ -= 0x200;
-    }
     else
-    {
         obj->posZ = 0;
-    }
 }
 
 void popple_steal_end(struct Actor *obj)
@@ -948,9 +931,7 @@ s32 popple_random_attack(struct Actor *obj)
 void popple_rush_wait(struct Actor *obj)
 {
     if (is_unpacking() == 0)
-    {
         obj->state = popple_rush_walk_up;
-    }
 }
 
 void thrown_item_remove(struct Actor *obj)
@@ -998,9 +979,7 @@ void popple_use_item_take(struct Actor *obj)
 void popple_steal_wait(struct Actor *obj)
 {
     if (is_unpacking() == 0)
-    {
         obj->state = popple_steal_walk_up;
-    }
 }
 
 void popple_throw_item_wind_up(struct Actor *obj)
@@ -1422,26 +1401,18 @@ void fx_spawn_list_step(struct EffectTask *fx)
             struct Actor *owner = fx->u.owner;
 
             if (owner != NULL && owner->sprite->oam.bits.flipX)
-            {
                 x -= rec[1];
-            }
             else
-            {
                 x += rec[1];
-            }
             effect_spawn_at(type, x, fx->y + rec[2], fx->z + rec[3], owner);
         }
         fx->timer = rec[4];
         fx->script = rec + 5;
     }
     if (fx->timer < 0)
-    {
         fx->fn = NULL;
-    }
     else
-    {
         fx->timer--;
-    }
 }
 
 /* Moves the owner's sprite along up to three tracks of gFxKeyframes: x is the key of its offset (dx, dy,
@@ -1479,9 +1450,7 @@ void fx_keyframes_step(struct EffectTask *fx)
         for (child = owner->child; child != NULL; child = child->child)
         {
             if (child->flags.bits.attached)
-            {
                 actor_apply_keyframes(child, offsetTrack, sizeTrack);
-            }
         }
         listHead = owner->part;
         first = listHead->link;
@@ -1490,9 +1459,7 @@ void fx_keyframes_step(struct EffectTask *fx)
             for (cur = first; cur != listHead; cur = cur->link)
             {
                 if (cur->body.sprite != owner->sprite)
-                {
                     actor_apply_keyframes(&cur->body, offsetTrack, sizeTrack);
-                }
             }
         }
     }
@@ -1501,26 +1468,18 @@ void fx_keyframes_step(struct EffectTask *fx)
         const s16 *key = &gFxKeyframes[offsetTrack];
 
         if (key[2] < 0)
-        {
             fx->x = 0;
-        }
         else if (key[2] < timer)
-        {
             fx->x += 3;
-        }
     }
     if (sizeTrack != 0)
     {
         const s16 *key = &gFxKeyframes[sizeTrack];
 
         if (key[2] < 0)
-        {
             fx->y = 0;
-        }
         else if (key[2] < timer)
-        {
             fx->y += 3;
-        }
     }
     if (actionTrack != 0)
     {
@@ -1530,26 +1489,18 @@ void fx_keyframes_step(struct EffectTask *fx)
         {
             /* key[2] is the next key's frame */
             if (key[2] < 0)
-            {
                 fx->z = 0;
-            }
             else
-            {
                 fx->z += 2;
-            }
         }
         else if (key[0] == timer)
         {
             if (!owner->sprite->flags.bits.hidden)
-            {
                 sprite_set_action(owner, key[1], 0, 0);
-            }
         }
     }
     if (fx->x == 0 && fx->y == 0 && fx->z == 0)
-    {
         fx->fn = NULL;
-    }
 }
 
 /* A star in a random direction from the middle, at least params[0] away. It flies towards the viewer or
@@ -1578,9 +1529,7 @@ u32 particle_starfield_init(struct SpriteNode *node, s16 *src)
     dist = (rnd & 0xFF) + src[0];
     rnd >>= 8;
     if ((rnd & 1) != 0)
-    {
         vert = -vert;
-    }
     node->x = (dirX * dist) / 0x2000;
     node->y = (s32)(vert * dist) / 0x2000;
     node->z = (dirY * dist) / 0x2000 + (src[1] << 8);
@@ -1656,6 +1605,7 @@ void particle_orbit_step(struct SpriteNode *node)
     s32 x;
     s32 y;
     s32 z;
+
     radius = node->vx;
     angle = node->vy;
     radius = (radius * 254) / 256;
@@ -1926,6 +1876,7 @@ void light_shape_start(u32 color)
 void light_shape_stop(void)
 {
     void (*savedIrq)(void) = gWorld->savedIrq;
+
     if (savedIrq != NULL)
     {
         REG_BUF_BLDCNT = gWorld->effectState.bldCnt;
@@ -1975,9 +1926,7 @@ void light_shape_draw_circle(s32 x, s32 y, s32 z, u32 radius)
                 continue;
             }
             if (right > 240)
-            {
                 right = 240;
-            }
             half = x - half; /* the left edge */
             if (half > 239)
             {
@@ -2414,14 +2363,10 @@ void sprite_copy_tile_strip(struct Sprite *obj, struct TileStrip *rec)
     s32 dstOfs;
 
     if (obj == NULL)
-    {
         return;
-    }
     dst = obj->tiles;
     if (dst == NULL)
-    {
         return;
-    }
     size = rec->count << 5;
     srcOfs = rec->first << 5;
     dstOfs = rec->second << 5;
@@ -2461,10 +2406,9 @@ void fx_picture_copy_tiles(struct TaskNode *task)
 void fx_picture_scroll(s32 x, s32 y)
 {
     struct TaskNode *block = gWorld->scrollBlock;
+
     if (block == NULL)
-    {
         block = blocking_task_add(fx_picture_scroll_step);
-    }
     block->x = x;
     block->y = y;
     block->timer = REG_BUF_BG2HOFS << 8;
@@ -2644,25 +2588,21 @@ void actor_apply_keyframes(struct Actor *obj, u32 offsetTrack, u32 sizeTrack)
     struct Sprite *sprite = obj->sprite;
 
     if (sprite == NULL)
-    {
         return;
-    }
     if (offsetTrack != 0)
     {
         const s16 *offset = &gFxKeyframes[offsetTrack];
+
         if (sprite->oam.bits.flipX)
-        {
             sprite->x -= offset[0];
-        }
         else
-        {
             sprite->x += offset[0];
-        }
         sprite->y += offset[1];
     }
     if (sizeTrack != 0)
     {
         const s16 *size = &gFxKeyframes[sizeTrack];
+
         sprite->scaleX = size[0];
         sprite->scaleY = size[1];
     }
@@ -2705,6 +2645,7 @@ void actor_end_fx_action(struct Sprite *sprite, struct ActorPart *part)
 {
     u32 image = part->body.returnSprite;
     u32 action = part->body.returnAction;
+
     part->body.returnSprite = 0;
     part->body.returnAction = 0;
     sprite->callback = NULL;
@@ -2735,6 +2676,7 @@ u32 fx_script_word(s32 *value, u32 index)
 {
     const u8 *table = (const u8 *)gEffectScriptTable;
     u32 offset = index << 1;
+
     *value = *(s16 *)(table + offset);
     table += 2;
     return offset + (u32)table;
@@ -2785,13 +2727,9 @@ void fx_sequence_step(struct EffectTask *task)
         task->script = cmd + 2;
     }
     if (task->timer < 0)
-    {
         task->fn = NULL;
-    }
     else
-    {
         task->timer--;
-    }
 }
 
 /* Rotates the pair (*pa, *pb) by the angle's high byte (gCosineTable/gSineTable at 1/64, 8.8 result). */
@@ -3052,9 +2990,7 @@ void view_model_free(struct ViewModel *model, u32 flags)
     heap_free(model->vertices);
     heap_free(model->faces);
     if (flags & 1)
-    {
         heap_delete(model);
-    }
 }
 
 /* Builds a model from triangles, each with a tile. The vertices they share are kept once. */
@@ -3223,9 +3159,7 @@ void spin_model_free(struct SpinModel *model, u32 flags)
     heap_free(model->vertices);
     heap_free(model->faces);
     if (flags & 1)
-    {
         heap_delete(model);
-    }
 }
 
 /* Turns the squares of the grid one diagonal after the other. The squares of a diagonal share a matrix. */
@@ -3326,9 +3260,7 @@ void cell_grid_destroy(struct CellGrid *obj, u32 kind)
 {
     obj->task.vtable = gCellVtable;
     if (obj->flag != NULL)
-    {
         *obj->flag = 0;
-    }
     task_remove(&obj->task, kind);
 }
 
@@ -3378,9 +3310,11 @@ void zoom_spin_load_bg2(s32 n)
 struct TaskNode *zoom_spin_start(s32 n)
 {
     struct TaskNode *task;
+
     zoom_spin_load_bg2(n);
     {
         void (**slot)(void) = &gWorld->savedIrq;
+
         *slot = gSys.irqCallback;
     }
     set_irq_callback(2, zoom_spin_vblank);
@@ -3695,10 +3629,8 @@ void layer_tile_find_free_palettes(void)
     s32 palette;
 
     for (palette = 0; palette < 16; palette++)
-    {
         gObjPaletteOwners[palette] =
             gModelCtx->palSlots[palette] == 0xFFFF || gModelCtx->palSlots[palette] == 0x1FFF ? -1 : -2;
-    }
 }
 
 u8 battle_fade_running(void)
@@ -3713,6 +3645,7 @@ void battle_fade_in(u32 arg)
 {
     struct BattleParams *obj;
     u32 n;
+
     obj = gWorld->params;
     n = 0;
     if (obj != NULL)
@@ -3731,6 +3664,7 @@ void battle_clear_bg_vram(void)
 u8 battle_setup_busy(void)
 {
     u8 busy = is_unpacking();
+
     if (busy != 0)
         return 1;
     gSys.palMask = busy;
@@ -3842,6 +3776,7 @@ u8 *rect_fill_load(u8 *buf)
     u32 size;
     u8 *dst;
     u8 *src;
+
     if (buf == NULL)
     {
         gRectFillRoutinePtr = rect_fill_routine;
@@ -4329,13 +4264,9 @@ struct SpinMesh *spin_mesh_remove(struct SpinMesh *head, struct SpinMesh *key)
     for (cur = head; cur != NULL; cur = cur->next)
     {
         if (key == cur->parent)
-        {
             spin_mesh_mark_children(head, cur);
-        }
         else if (key == cur)
-        {
             cur->faceCount = -1;
-        }
     }
     prev = NULL;
     for (node = head; node != NULL; node = next)
@@ -4344,13 +4275,9 @@ struct SpinMesh *spin_mesh_remove(struct SpinMesh *head, struct SpinMesh *key)
         if (node->faceCount < 0)
         {
             if (prev != NULL)
-            {
                 prev->next = next;
-            }
             else
-            {
                 head = next;
-            }
             heap_free(node);
         }
     }
@@ -4365,13 +4292,9 @@ void spin_mesh_mark_children(struct SpinMesh *head, struct SpinMesh *key)
     for (node = head; node != NULL; node = node->next)
     {
         if (key == node->parent)
-        {
             spin_mesh_mark_children(head, node);
-        }
         else if (key == node)
-        {
             node->faceCount = -1;
-        }
     }
 }
 
@@ -4487,9 +4410,7 @@ void line_window_draw_polygon(struct Vec2 *pts, s32 count)
             if (y < 0)
             {
                 for (err = dx * y; err < 0; err += dy)
-                {
                     x += step;
-                }
                 y = 0;
             }
             else
@@ -4595,13 +4516,9 @@ u8 line_window_start(s32 dmaChannel, u32 layers)
         gWindowLinePrevVBlank = gSys.irqCallback;
         set_irq_callback(2, line_window_vblank);
         if (dmaChannel > 3)
-        {
             dmaChannel = 3;
-        }
         if (dmaChannel < 0)
-        {
             dmaChannel = 0;
-        }
         gWindowLineDmaChannel = dmaChannel;
         started = 1;
     }
@@ -4667,25 +4584,15 @@ void line_scroll_stop(void)
 void line_scroll_start(s32 first, s32 last)
 {
     if (first < 0)
-    {
         first = 0;
-    }
     else if (first > 3)
-    {
         first = 3;
-    }
     if (last < 0)
-    {
         last = 0;
-    }
     else if (last > 3)
-    {
         last = 3;
-    }
     if (last < first)
-    {
         last = first;
-    }
     gLineScrollFirstCol = first;
     gLineScrollColCount = last - first + 1;
     gLineScrollBuf = heap_alloc_block(1, (gLineScrollColCount * 5) << 8, gTagYwav);

@@ -74,15 +74,11 @@ void birdo_egg_fly(struct Actor *obj)
     peakHeight = (obj->dh << 8) + 0x4000;
     obj->posZ = height + peakHeight;
     if (obj->posX <= obj->targetX)
-    {
         obj->posX = obj->targetX;
-    }
     if (obj->targetY > (obj->dy << 8))
     {
         if (obj->posY >= obj->targetY)
-        {
             obj->posY = obj->targetY;
-        }
     }
     else if (obj->posY <= obj->targetY)
     {
@@ -116,9 +112,7 @@ void birdo_inhale_pull(struct Actor *obj)
     s32 popupZ;
 
     if (!obj->target->sprite->flags.bits.hidden)
-    {
         obj->target->posX += 0x100;
-    }
     if (--obj->work.target.count <= 0)
     {
         effect_spawn_at(0x202E, BASE_PX(obj), obj);
@@ -140,9 +134,7 @@ void birdo_inhale_pull(struct Actor *obj)
         damage = damage * powScale / 0x100 - (defScale * 0x33 * defense / 0x100);
         damage /= 0x100;
         if (damage <= 0)
-        {
             damage = 1;
-        }
         heal = (damage * 60) / 100;
         newHp = points_restored(part->hp, part->maxHp, heal);
         popupZ = part_height(obj->part);
@@ -167,13 +159,9 @@ void birdo_volley_show_hero(struct Actor *obj)
     child->flags.bits.noShadow = 1;
     child->state = NULL;
     if (target->part->homeY < 0x6800)
-    {
         sprite_set_action(obj, 0xA, 0, 0);
-    }
     else
-    {
         sprite_set_action(obj, 8, 0, 0);
-    }
     obj->timer = 18;
     obj->state = birdo_volley_show_next;
 }
@@ -195,9 +183,7 @@ void birdo_volley_turn(struct Actor *obj)
         if (obj->work.sequence.frame == 0)
         {
             if (obj->work.sequence.row == 0 || obj->work.sequence.row == 2)
-            {
                 pick = 2;
-            }
         }
         else if (obj->work.sequence.frame == 2 && (u32)obj->work.sequence.row <= 1)
         {
@@ -243,21 +229,15 @@ void birdo_volley_turn(struct Actor *obj)
         {
             obj->work.sequence.frame = 0;
             if (++obj->work.sequence.loops > 1)
-            {
                 obj->state = birdo_volley_wait;
-            }
         }
     }
     else
     {
         if (--obj->work.sequence.frame < 0)
-        {
             obj->work.sequence.frame = 9;
-        }
         if (obj->work.sequence.frame == 0 && ++obj->work.sequence.loops > 1)
-        {
             obj->state = birdo_volley_wait;
-        }
     }
 }
 
@@ -299,6 +279,7 @@ void birdo_shot_burst(struct Actor *obj)
 void egg_roll_start(struct Actor *obj)
 {
     struct ActorPart *home;
+
     obj->u.dx = obj->posX / 0x100;
     obj->dy = obj->posY / 0x100;
     obj->work.arc.dx = (home = obj->target->part)->homeX - (obj->u.dx << 8);
@@ -433,13 +414,9 @@ void egg_hatch_land(struct Actor *obj)
         mario = &gWorld->slots[SLOT_MARIO]->body;
         luigi = &gWorld->slots[SLOT_LUIGI]->body;
         if (mt19937_next() & 1)
-        {
             obj->targetY = mario->part->homeY;
-        }
         else
-        {
             obj->targetY = luigi->part->homeY;
-        }
         obj->targetX = obj->target->part->homeX + 0x4000;
         obj->targetZ = obj->baseZ;
         obj->motionSpeed = 0x280;
@@ -456,13 +433,9 @@ void popple_dash_turn(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone && --obj->timer <= 0)
     {
         if (obj->target->part->id == PART_ID_MARIO)
-        {
             sprite_set_action(obj, 3, 0, 0);
-        }
         else
-        {
             sprite_set_action(obj, 0x21, 0, 0);
-        }
         obj->sprite->oam.bits.flipX = 0;
         obj->timer = 0x3C;
         obj->state = popple_dash_set_off;
@@ -749,13 +722,9 @@ void popple_throw_home(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         if (obj->work.blows.hero != 0)
-        {
             sprite_set_action(obj, 0x29, 0, 0);
-        }
         else
-        {
             sprite_set_action(obj, 0x2A, 0, 0);
-        }
         obj->state = popple_throw_end;
     }
 }
@@ -775,9 +744,7 @@ s32 popple_blows_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kin
     u32 linkResult = enemy_hit_by_hammer(obj, partner, kind);
 
     if (linkResult != 0)
-    {
         return linkResult;
-    }
     sprite_set_action(obj, 0x20, 0, 0);
     WALK_TO(obj, obj->part->homeX, obj->part->homeY, obj->part->homeZ, 0x180);
     obj->state = popple_blows_end;
@@ -839,9 +806,7 @@ s32 popple_dash_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind
     u32 result = enemy_hit_by_hammer(obj, partner, kind);
 
     if (result != 0)
-    {
         return result;
-    }
     sound_stop_song(0x11C);
     WALK_TO(obj, obj->part->homeX, obj->part->homeY, obj->part->homeZ, 0x280);
     obj->state = popple_dash_home;
@@ -882,7 +847,7 @@ void popple_dash_run(struct Actor *obj)
     obj->work.drift.moved += 0x1CC;
     obj->posX = obj->work.drift.x - obj->work.drift.moved;
     obj->posY = obj->work.drift.y + (obj->targetY * obj->work.drift.moved) / obj->targetX;
-    if ((obj->posX / 0x100) <= -0x20)
+    if (obj->posX / 0x100 <= -0x20)
     {
         sound_stop_song(0x11C);
         obj->posX = 0x12C00;
@@ -901,9 +866,7 @@ u32 popple_throw(struct Actor *obj)
 u32 popple_blows(struct Actor *obj)
 {
     if (obj->work.blows.left == 0)
-    {
         obj->work.blows.left = 5;
-    }
     obj->state = popple_blows_jump;
     return 1;
 }
@@ -929,9 +892,7 @@ s32 egg_roll_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
     u32 slotStatus = hammer_contact_check(obj, partner, kind);
 
     if (slotStatus != 0)
-    {
         return slotStatus;
-    }
     contact_list_remove(obj);
     obj->u.dx = obj->posX / 0x100;
     obj->dy = obj->posY / 0x100;
@@ -967,17 +928,13 @@ u32 egg_roll(struct Actor *obj)
 void birdo_volley_wait(struct Actor *obj)
 {
     if (--obj->timer <= 0)
-    {
         obj->state = birdo_volley_next;
-    }
 }
 
 void birdo_volley_turn_wait(struct Actor *obj)
 {
     if (--obj->timer <= 0)
-    {
         obj->state = birdo_volley_turn;
-    }
 }
 
 void birdo_volley_next(struct Actor *obj)
@@ -1033,9 +990,7 @@ void birdo_inhale_swallow(struct Actor *obj)
 void birdo_egg_landed(struct Actor *obj)
 {
     if (--obj->timer <= 0)
-    {
         actor_release(obj);
-    }
 }
 
 void birdo_lay_egg_end(struct Actor *obj)
@@ -1155,13 +1110,9 @@ void egg_roll_hop(struct Actor *obj)
         obj->posZ = 0;
         obj->work.aim.hero--;
         if (obj->work.aim.hero == 0)
-        {
             obj->targetZ = 0x300;
-        }
         else
-        {
             obj->state = egg_roll_start;
-        }
     }
 }
 
@@ -1238,9 +1189,7 @@ s32 egg_hatch_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
     u32 contact = jump_contact_check(obj);
 
     if (contact != 0)
-    {
         return contact;
-    }
     sound_stop_song(0xA7);
     sprite_set_action(obj, 4, 0x40E7, 0);
     obj->motionLeft = contact;
@@ -1332,9 +1281,7 @@ s32 birdo_inhale_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kin
     u32 slot = enemy_hit_by_hammer(obj, partner, kind);
 
     if (slot != 0)
-    {
         return slot;
-    }
     sound_stop_song(0xD2);
     sprite_set_action(obj, 1, 0, 0);
     obj->targetX = 0x3C;
@@ -1347,9 +1294,7 @@ s32 birdo_inhale_catch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     sound_stop_song(0xD2);
     if (obj->target->onEnd != NULL)
-    {
         obj->target->onEnd(obj->target);
-    }
     obj->target->state = hero_inhaled_wait;
     sprite_hide(obj->target->sprite);
     obj->state = birdo_inhale_pull;

@@ -292,35 +292,25 @@ void hammer_sprites_set_colour(void)
     if (test_flag(gGameVars->roomFlags, NULL, 0x205) == 0)
     {
         if (test_flag(gGameVars->roomFlags, NULL, 0x204) == 0)
-        {
             level = test_flag(gGameVars->roomFlags, NULL, 0x203) != 0;
-        }
         else
-        {
             level = 2;
-        }
     }
     else
     {
         level = 3;
     }
     if (level == 0)
-    {
         return;
-    }
     for (i = 0; i < 2; i++)
     {
         obj = gWorld->hammerSprites[i];
         if (obj == NULL || obj->loadFlags.bits.palReady != 0)
-        {
             continue;
-        }
         gWorld->hammerSprites[i] = NULL;
         bit = 0;
         while (((obj->palMask >> bit) & 1) == 0)
-        {
             bit++;
-        }
         pal = (u8 *)((bit << 5) + palBase);
         hero = gWorld->slots[SLOT_MARIO];
         if (hero->body.sprite != obj)
@@ -346,17 +336,11 @@ void hammer_sprites_set_colour(void)
         if (gSys.gbPlayer == 0)
         {
             if (level == 1)
-            {
                 ((u16 *)pal)[1] = 0x214A;
-            }
             else if (level == 2)
-            {
                 ((u16 *)pal)[1] = 0x56F7;
-            }
             else if (level == 3)
-            {
                 ((u16 *)pal)[1] = 0x33BF;
-            }
         }
         else if (level == 1)
         {
@@ -392,6 +376,7 @@ void model_tasks_step(void)
     for (task = gWorld->modelTasks; task != NULL; task = task->next)
     {
         s16 timer;
+
         sprite = task->obj;
         timer = --task->timer;
 
@@ -414,9 +399,7 @@ void model_tasks_step(void)
         }
         hidden_sprite_release(sprite);
         if (task->data != NULL)
-        {
             heap_free(task->data);
-        }
         task->fn = NULL;
     }
 }
@@ -660,24 +643,16 @@ void part_release(struct ActorPart *part)
         struct Actor *child;
 
         if (part->body.mode.bits.side == SIDE_HERO)
-        {
             gWorld->heroesLeft--;
-        }
         else if (part->body.mode.bits.side == SIDE_ENEMY)
-        {
             gWorld->enemiesLeft--;
-        }
         for (child = &part->body; child != NULL; child = child->child)
-        {
             contact_list_remove(child);
-        }
         battle_script_set_enemies_left(gWorld->cur, gWorld->enemiesLeft);
         part->body.mode.bits.side = SIDE_OUT;
         part->body.mode.bits.hold = 0;
         if (part->gearEffect[2] == GEAR_EFFECT_DOUBLE_DAMAGE)
-        {
             gWorld->flags.bits.doubleDamage = 0;
-        }
     }
 }
 
@@ -827,13 +802,9 @@ void sprite_palette_anim_stop(struct Sprite *sprite, s32 restore)
 void sprite_show(struct Sprite *sprite)
 {
     if (sprite == NULL)
-    {
         return;
-    }
     if (!sprite->flags.bits.hidden)
-    {
         return;
-    }
     sprite_list_push(sprite);
     if (SPRITE_PALETTE(sprite) != 0x600000)
     {
@@ -850,9 +821,7 @@ void sprite_show(struct Sprite *sprite)
 
         sprite_turn_on(sprite);
         if (slotBits != 0)
-        {
             sprite->loadFlags.bits.palReady = slotBits;
-        }
         newMask = sprite->palMask;
         if (oldMask != newMask)
         {
@@ -861,24 +830,18 @@ void sprite_show(struct Sprite *sprite)
         }
         code = sprite->paletteId;
         bankBits = sprite->banks.byte << 28;
-        if (((code | ((bankBits >> 16) + 0x1000)) - 0x2000) <= 1)
+        if ((code | ((bankBits >> 16) + 0x1000)) - 0x2000 <= 1)
         {
             if (gWorld->hammerSprites[0] == NULL)
-            {
                 gWorld->hammerSprites[0] = sprite;
-            }
             else if (gWorld->hammerSprites[0] != sprite)
-            {
                 gWorld->hammerSprites[1] = sprite;
-            }
         }
         else
         {
             found = palette_anim_find((u32)gWorld->fader, (((bankBits >> 28) + 1) << 12) | sprite->spriteId);
             if ((found << 16) == 0xFFFF0000)
-            {
                 return;
-            }
             for (other = gModelCtx->first; other != NULL; other = other->next)
             {
                 if (!other->flags.bits.hidden && other != sprite && other->palMask == sprite->palMask &&
@@ -898,9 +861,7 @@ void sprite_show(struct Sprite *sprite)
     else
     {
         if (sprite->palettes == NULL)
-        {
             return;
-        }
         sprite->flags.bits.hidden = 0;
         sprite->flags.bits.mode = ANIM_LOOP;
         sprite->palMask = 0x7800;
@@ -917,18 +878,12 @@ void sprite_release_palettes(struct Sprite *rec)
     s32 i;
 
     if (rec == NULL)
-    {
         return;
-    }
     if (rec->flags.bits.hidden)
-    {
         return;
-    }
     mask = rec->palMask;
     if (mask == 0)
-    {
         return;
-    }
     firstSlot = 0;
     while (((mask ^ 1) & 1) != 0)
     {
@@ -951,9 +906,7 @@ void sprite_release_palettes(struct Sprite *rec)
         for (i = firstSlot; mask != 0; mask >>= 1, i++)
         {
             if (((mask ^ 1) & 1) == 0)
-            {
                 gModelCtx->palSlots[i] |= 0xFFFF;
-            }
         }
         rec->palMask = 0;
     }
@@ -977,9 +930,7 @@ void sprite_release_palettes(struct Sprite *rec)
                     break;
                 }
                 if (!other->flags.bits.hidden && other != rec && ((other->palMask >> firstSlot) & 1))
-                {
                     break;
-                }
             }
             break;
         }
@@ -999,9 +950,7 @@ struct Actor *actor_spawn(struct ActorPart *parent, u32 spriteId, s32 x, s32 y, 
     id = spriteId;
     actor = gWorkBuf->objPool;
     while (actor->mode.bits.side)
-    {
         actor++;
-    }
     sprite = actor->sprite;
     MEM_FILL(0, actor, 0xD0);
     actor->sprite = sprite;
@@ -1051,9 +1000,7 @@ struct Actor *actor_spawn_child(struct Actor *src, u16 spriteId, struct Actor *a
     struct Actor *child;
 
     if (at == NULL)
-    {
         at = src;
-    }
     child = actor_spawn(src->part, spriteId, BASE_PX(at), src->sprite->oam.bits.flipX, 1);
     child->child = src->child;
     src->child = child;
@@ -1076,18 +1023,12 @@ struct Actor *fixed_actor_init(s32 slot, u32 height)
     struct Sprite *sprite;
 
     if (slot <= FIXED_ACTOR_FIRST - 1)
-    {
         return NULL;
-    }
     if (slot > FIXED_ACTOR_LAST)
-    {
         return NULL;
-    }
     actor = WORK_SLOT_ACTOR(slot);
     if (actor->mode.bits.side == SIDE_OUT)
-    {
         return NULL;
-    }
     sprite = actor->sprite;
     MEM_FILL(0, actor, sizeof(struct Actor));
     actor->sprite = sprite;
@@ -1101,9 +1042,7 @@ struct Actor *fixed_actor_init(s32 slot, u32 height)
     sprite->priority.bits.prio2 = 2;
     sprite->priority.bits.prio3 = 2;
     if (height != ACTOR_HEIGHT_NONE)
-    {
         actor->ofsZ = height;
-    }
     return actor;
 }
 
@@ -1113,6 +1052,7 @@ void actor_release(struct Actor *actor)
     struct SpriteNode *node;
     struct Sprite *sprite;
     u32 poolOfs;
+
     if (actor != NULL)
     {
         u32 onRelease;
@@ -1121,9 +1061,7 @@ void actor_release(struct Actor *actor)
         contact_list_remove(actor);
         onRelease = (u32)actor->onEnd;
         if (onRelease != 0 && onRelease != (u32)actor_release)
-        {
             ((void (*)(void *))onRelease)(actor);
-        }
         if (actor->part != NULL)
         {
             if (actor == &actor->part->body)
@@ -1135,9 +1073,7 @@ void actor_release(struct Actor *actor)
                     struct Actor *next = child->child;
 
                     if (child->flags.bits.attached)
-                    {
                         actor_release(child);
-                    }
                     child = next;
                 }
             }
@@ -1159,9 +1095,7 @@ void actor_release(struct Actor *actor)
         node = actor->nodes;
 
         while (node != NULL)
-        {
             node = sprite_node_release(node);
-        }
         if (actor->node != NULL)
         {
             actor->node->sprite = NULL;
@@ -1210,9 +1144,7 @@ void actor_release(struct Actor *actor)
         poolOfs = (u32)actor - (u32)((struct BattleWork *)0)->objPool;
 
         if (poolOfs - (u32)gWorkBuf <= sizeof(gWorkBuf->objPool) - 1)
-        {
             actor->mode.bits.side = 0;
-        }
         actor->onHit = NULL;
     }
 }

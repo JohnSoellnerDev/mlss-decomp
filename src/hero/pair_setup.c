@@ -238,9 +238,7 @@ void flee_first_run(struct Actor *self)
         self->child = child;
         draw_node_take_for_actor(child);
         if (ACTOR_ACTIVE(child))
-        {
             child->state = flee_coins_fall;
-        }
         flee_run_again(self);
     }
 }
@@ -304,13 +302,9 @@ void flee_stumble(struct Actor *self)
 {
     hero_hide_button(self);
     if (self == &gWorld->slots[SLOT_MARIO]->body)
-    {
         sprite_set_action(self, 3, 0, 0);
-    }
     else
-    {
         sprite_set_action(self, 3, 0, 0);
-    }
     self->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     play_sound(SE_BRO_FALL, -1);
     if (ACTOR_ACTIVE(self))
@@ -379,6 +373,7 @@ void flee_coins_fall(struct Actor *self)
 {
     struct SpriteNode *prev = self->node->chain;
     struct SpriteNode *particle;
+
     while (1)
     {
         particle = prev->next;
@@ -488,13 +483,9 @@ void flee_hop_land(struct Actor *self)
     if (self->flags.motion.done)
     {
         if (self == mario)
-        {
             sprite_set_action(self, 0, 0, 0);
-        }
         if (self == luigi)
-        {
             sprite_set_action(self, 0, 0, 0);
-        }
         self->state = flee_first_run;
     }
 }
@@ -553,9 +544,7 @@ void flee_carrying_first_run(struct Actor *self)
         self->child = child;
         draw_node_take_for_actor(child);
         if (ACTOR_ACTIVE(child))
-        {
             child->state = flee_coins_fall;
-        }
         flee_carrying_run_again(self);
     }
 }
@@ -570,7 +559,7 @@ void flee_carrying_run(struct Actor *self)
     gWorld->brosFlags.bits.showButtons = 1;
     FLEE_SHOW_BUTTON(self, mario);
     /* a coin every 16-19 frames */
-    if ((rand_below(4, mt19937_next()) + 0x10) < (u32)self->work.flee.frames)
+    if (rand_below(4, mt19937_next()) + 0x10 < (u32)self->work.flee.frames)
     {
         self->work.flee.frames = 0;
         flee_drop_coin(self);
@@ -612,13 +601,9 @@ void flee_carrying_stumble(struct Actor *self)
 {
     hero_hide_button(self);
     if (self == &gWorld->slots[SLOT_MARIO]->body)
-    {
         sprite_set_action(self, 3, 0, 0);
-    }
     else
-    {
         sprite_set_action(self, 3, 0, 0);
-    }
     self->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     if (ACTOR_ACTIVE(self))
     {
@@ -737,13 +722,9 @@ void flee_carrying_hop_land(struct Actor *self)
     if (self->flags.motion.done)
     {
         if (self == mario)
-        {
             sprite_set_action(self, 0, 0, 0);
-        }
         if (self == luigi)
-        {
             sprite_set_action(self, 0, 0, 0);
-        }
         self->state = flee_carrying_first_run;
     }
 }

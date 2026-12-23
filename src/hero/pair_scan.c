@@ -175,9 +175,7 @@ void cyclone_bros_missed_recoil(struct Actor *self)
         if (mario->baseZ == 0)
         {
             if (ACTOR_ACTIVE(mario))
-            {
                 mario->state = cyclone_bros_missed_return;
-            }
         }
         else
         {
@@ -521,9 +519,7 @@ void cyclone_bros_pick_next(struct Actor *self)
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     if (mario->work.vars[1] != 0)
-    {
         hero_show_button(luigi, mario->work.vars[1], 0, -0x30, 0);
-    }
     mario->u.dx = mario->u.dx * 0xE6 / 0x100;
     mario->dy = mario->dy * 0xE6 / 0x100;
     mario->posX += mario->u.dx;
@@ -537,9 +533,7 @@ void cyclone_bros_pick_next(struct Actor *self)
         {
             mario->work.vars[1] = 0;
             if (mario->target != luigi->target)
-            {
                 mario->target = luigi->target;
-            }
             hero_hide_button(luigi);
             bros_undim_background();
         }
@@ -553,9 +547,7 @@ void cyclone_bros_pick_next(struct Actor *self)
         hero_hide_button(luigi);
         bros_undim_background();
         if (ACTOR_ACTIVE(self))
-        {
             self->state = cyclone_bros_unroll;
-        }
     }
 }
 
@@ -569,9 +561,7 @@ void cyclone_bros_slow_down(struct Actor *self)
 
     mario->u.dx = mario->u.dx * 0xE6 / 0x100;
     if (pull < mario->u.dx)
-    {
         mario->u.dx = (mario->u.dx + pull) / 2;
-    }
     mario->posX += mario->u.dx;
     luigi->posX = mario->posX;
     if (mario->u.dx >= -256)
@@ -758,18 +748,14 @@ void cyclone_bros_pick_target(struct Actor *self)
             {
                 seen++;
                 if (rand_below(seen, mt19937_next()) == 0)
-                {
                     self->target = cand;
-                }
             }
         }
     }
     else
     {
         if ((gSys.keys[1].held & (DPAD_RIGHT | DPAD_LEFT | DPAD_UP | DPAD_DOWN)) == 0)
-        {
             return;
-        }
         fromX = target->baseX / 0x100 + target->part->setup->ofsX;
         fromY = target->baseY / 0x100 + target->part->setup->ofsY;
         bestScore = 0x7FFFFFFF;
@@ -959,11 +945,10 @@ void cyclone_adv_good_hit(struct Actor *self)
             s32 x = AIM_X(target);
             s32 y = AIM_Y(target);
             u32 kind = target->part->template->status.byte >> 4;
+
             effectId = 0x2F6F;
             if (kind == 0)
-            {
                 effectId -= 0xDC;
-            }
             effect_spawn_at(effectId, x, y, 0, target);
         }
         HERO_START_PATH(luigi, 20);
@@ -1019,9 +1004,7 @@ void cyclone_bros_luigi_arrive(struct Actor *self)
 
     path_step(luigi);
     if (luigi->flags.motion.done)
-    {
         self->state = cyclone_bros_wait_mario;
-    }
 }
 
 /* The first state of Fire Bros. */

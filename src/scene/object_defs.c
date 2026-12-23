@@ -145,9 +145,7 @@ u8 enemy_find_body_def(u16 objList, u8 *index, struct FieldObj *obj)
     for (*index = 0; bodySprite != 0; (*index)++)
     {
         if (bodySprite == sprite)
-        {
             return 1;
-        }
         entry += ENEMY_BODY_DEF_SIZE;
         bodySprite = entry[1] << 8 | entry[0];
     }
@@ -162,9 +160,7 @@ u32 room_objs_type(u16 objList, u8 index)
     u8 *def;
 
     if (index <= 1)
-    {
         return FIELD_OBJ_BRO;
-    }
     header = *(gRoomObjLists + objList);
     defs = ROOM_OBJS_DEFS(header);
     def = defs + index * OBJ_DEF_SIZE;

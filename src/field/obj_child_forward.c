@@ -69,6 +69,7 @@ void bro_settle_on_floor(struct FieldObj *bro, struct FieldObj **entries, u32 ce
 {
     struct FieldObj *below;
     s32 depth;
+
     bro_settle_on_tiles(bro, cellStep, force);
     below = NULL;
     if (bro->linkIndex != -1)
@@ -84,9 +85,7 @@ void bro_settle_on_floor(struct FieldObj *bro, struct FieldObj **entries, u32 ce
     }
     depth = bro->posZ;
     if (below != NULL)
-    {
         depth += below->zOffset + below->boxHeight;
-    }
     bro->depth = depth;
 }
 
@@ -110,6 +109,7 @@ void bro_update_slowdown(struct FieldObj *bro)
     if (bro->jumpFrame == -1 && bro->moveMode == 0)
     {
         u32 slowdown = gFacingTable[(bro->heading >> 5) * 4 + bro->slopeDir];
+
         bro->u.bro.slowdown = slowdown;
     }
 }
@@ -134,13 +134,9 @@ void bro_end_hammer(struct FieldObj *bro)
     if (bro->index == 0)
     {
         if (bro->u.bro.mini)
-        {
             spriteId = BRO_SPRITE_MINI_MARIO;
-        }
         else
-        {
             spriteId = BRO_SPRITE_MARIO;
-        }
     }
     else
     {
@@ -200,9 +196,7 @@ void bro_step_motion(struct FieldObj *bro, struct FieldObj **entries)
             bro->posY += bro->speedY;
         }
         if (!bro->moveHeld)
-        {
             obj_step_jump(bro);
-        }
     }
 }
 
@@ -285,6 +279,7 @@ void enemy_step_toss(struct FieldObj *enemy)
         case TOSS_SHAKE:
         {
             u32 timer = enemy->u.enemy.spinTimer - 1;
+
             enemy->u.enemy.spinTimer = timer;
             if ((s8)timer == 0)
             {
@@ -293,13 +288,9 @@ void enemy_step_toss(struct FieldObj *enemy)
                 enemy->spriteOfsX = 0;
                 enemy->u.enemy.behaves = 1;
                 if (enemy->u.enemy.statePending)
-                {
                     enemy->u.enemy.pendingState = enemy->u.enemy.savedState;
-                }
                 else
-                {
                     enemy->state = enemy->u.enemy.savedState;
-                }
                 enemy->u.enemy.stateSaved = 0;
                 enemy->u.enemy.spinStep = TOSS_NONE;
             }
@@ -423,9 +414,7 @@ u32 enemy_stop_at_tiles(struct FieldObj *enemy)
     u32 stoppedSides = obj_stop_at_tiles(enemy);
 
     if (enemy->u.enemy.body != NULL)
-    {
         stoppedSides = OBJ_CALL(enemy->u.enemy.body, stopAtTiles);
-    }
     return stoppedSides;
 }
 
@@ -450,9 +439,7 @@ struct OamNode *enemy_emit_shadow(struct FieldObj *enemy, struct OamNode *oam, s
     struct OamNode *next = obj_emit_shadow(enemy, oam, entries);
 
     if (enemy->u.enemy.body != NULL)
-    {
         next = OBJ_CALL(enemy->u.enemy.body, emitShadow, oam, entries);
-    }
     return next;
 }
 
@@ -532,9 +519,7 @@ static inline void obj_destroy_inl(struct FieldObj *obj, u32 flags)
 {
     obj->klass = &gObjBaseClass;
     if (flags & 1)
-    {
         heap_delete(obj);
-    }
 }
 
 /* Destructor, also of its body. */

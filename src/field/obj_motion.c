@@ -67,9 +67,7 @@ struct FieldObj *obj_init(struct FieldObj *obj, s32 def, u32 index)
     obj->savedGravity = -1;
     obj_set_speeds(obj, PIXELS(2), PIXELS(2), DEFAULT_JUMP_SPEED, DEFAULT_GRAVITY);
     if (def != -1)
-    {
         obj_load_def(def, index, obj);
-    }
     return obj;
 }
 
@@ -138,9 +136,7 @@ void obj_jump_to_height(struct FieldObj *obj, s32 height, s32 gravity, s32 airSp
     if (airSpeed == -1)
         obj->moveSpeed = obj->airSpeed;
     else
-    {
         obj->moveSpeed = airSpeed;
-    }
 }
 
 /* The same with the launch speed instead of the height. */
@@ -182,9 +178,7 @@ void obj_step_jump(struct FieldObj *obj)
         {
             obj_reset_jump(obj);
             if (OBJ_Z(obj) < 0)
-            {
                 obj->zOffset = -obj->posZ;
-            }
             return;
         }
         ++*jumpFrame;
@@ -878,6 +872,7 @@ void obj_resolve_contacts(struct FieldObj *obj, struct FieldObj **list, u32 coun
     s32 objBottom;
     s32 remaining;
     u32 byBros;
+
     if (!obj->active || obj->disabled)
         return;
     byBros = obj->stoppedByBros;
@@ -887,7 +882,7 @@ void obj_resolve_contacts(struct FieldObj *obj, struct FieldObj **list, u32 coun
     objLeft = obj->posX - (obj->boxWidth >> 1);
     objPosY = obj->posY;
     objBottom = obj->posZ;
-    if ((obj->zOffset > 0) || ((obj->zOffset < 0) && (obj->prev.zOffset < 0)))
+    if (obj->zOffset > 0 || (obj->zOffset < 0 && obj->prev.zOffset < 0))
         objBottom += obj->zOffset;
     if (obj->stoppedByObjs)
         remaining = count;
@@ -897,9 +892,9 @@ void obj_resolve_contacts(struct FieldObj *obj, struct FieldObj **list, u32 coun
     {
         struct FieldObj *other = *list;
 
-        if (((((obj->index != other->index) && ((buried == 0) || other->stopsBuried)) && other->active) &&
-             ((!other->disabled) || (other->index == obj->prev.standingOn))) &&
-            (other->prev.standingOn != obj->index))
+        if (obj->index != other->index && (buried == 0 || other->stopsBuried) && other->active &&
+            (!other->disabled || other->index == obj->prev.standingOn) &&
+            other->prev.standingOn != obj->index)
         {
             u8 stopsOther;
             u16 otherWidth;
@@ -925,6 +920,7 @@ void obj_resolve_contacts(struct FieldObj *obj, struct FieldObj **list, u32 coun
             s32 objOfsY;
             s32 otherOfsY;
             s32 stop;
+
             if (!other->type)
             {
                 stopsObj = obj->stoppedByBros & other->solidToObjs;
@@ -980,12 +976,12 @@ void obj_resolve_contacts(struct FieldObj *obj, struct FieldObj **list, u32 coun
             else
             {
                 objCoord = obj->prev.posZ + obj->prev.zOffset;
-                if ((objCoord + obj->boxHeight) <= otherBottom)
+                if (objCoord + obj->boxHeight <= otherBottom)
                 {
                     contact = OBJ_ABOVE;
                     otherContact = OBJ_BELOW;
                 }
-                else if (objCoord >= (otherBottom + other->boxHeight))
+                else if (objCoord >= otherBottom + other->boxHeight)
                 {
                     contact = OBJ_BELOW;
                     otherContact = OBJ_ABOVE;
@@ -1009,10 +1005,10 @@ void obj_resolve_contacts(struct FieldObj *obj, struct FieldObj **list, u32 coun
             }
             else if (contact == OBJ_ABOVE)
             {
-                if ((obj->prev.objContact != OBJ_ABOVE) && (other->prev.standingOn != obj->index))
+                if (obj->prev.objContact != OBJ_ABOVE && other->prev.standingOn != obj->index)
                 {
                     obj->zOffset -= overlapZ;
-                    if ((obj->jumpFrame >= 0) && (obj->speedZ > 0))
+                    if (obj->jumpFrame >= 0 && obj->speedZ > 0)
                         obj->speedZ = -obj->speedZ;
                 }
             }
@@ -1020,13 +1016,14 @@ void obj_resolve_contacts(struct FieldObj *obj, struct FieldObj **list, u32 coun
             {
                 s32 prevY = obj->prev.posY;
                 s32 otherPrevFront = other->prev.posY;
+
                 prevX = obj->prev.posX;
                 otherPrevX = other->prev.posX;
                 overlapZ = prevY;
                 otherPrevY = otherPrevFront;
                 /* The side: from the direction if both were at the same place. For left and right it is the wrong
                    one. */
-                if ((prevX == otherPrevX) && (overlapZ == otherPrevY))
+                if (prevX == otherPrevX && overlapZ == otherPrevY)
                 {
                     dir = (u8)((struct DirHalf *)obj)->dir & 7;
                     if (dir <= DIR8_UP_RIGHT)
@@ -1058,8 +1055,8 @@ void obj_resolve_contacts(struct FieldObj *obj, struct FieldObj **list, u32 coun
                 else
                 {
                     prevFront = prevY + objOfsY;
-                    if (((prevFront - objDepth) < (otherPrevFront += otherOfsY)) &&
-                        (prevFront > (otherPrevFront - otherDepth)))
+                    if (prevFront - objDepth < (otherPrevFront += otherOfsY) &&
+                        prevFront > otherPrevFront - otherDepth)
                     {
                         if (prevX < otherPrevX)
                         {
@@ -1505,6 +1502,7 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                                     if (FLOOR_STOPS(margin))
                                     {
                                         s32 edge = CELLS(row);
+
                                         if (edge < front)
                                         {
                                             STOP_FRONT_AT(edge);
@@ -1565,6 +1563,7 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                                     if (blockBottom == NO_HEIGHT || blockTop != obj->prev.posZ)
                                     {
                                         s32 edge = CELLS(row);
+
                                         if (edge < front)
                                         {
                                             STOP_FRONT_AT(edge);
@@ -1634,6 +1633,7 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                                     if (FLOOR_STOPS(margin))
                                     {
                                         s32 edge = CELLS(col + 1);
+
                                         if (edge > left)
                                         {
                                             STOP_LEFT_AT(edge);
@@ -1695,6 +1695,7 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                                     if (blockBottom == NO_HEIGHT || blockTop != obj->prev.posZ)
                                     {
                                         s32 edge = CELLS(col + 1);
+
                                         if (edge > left)
                                         {
                                             STOP_LEFT_AT(edge);
@@ -1764,6 +1765,7 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                                     if (FLOOR_STOPS(margin))
                                     {
                                         s32 edge = CELLS(col);
+
                                         if (edge < right)
                                         {
                                             STOP_RIGHT_AT(edge);
@@ -1825,6 +1827,7 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                                     if (blockBottom == NO_HEIGHT || blockTop != obj->prev.posZ)
                                     {
                                         s32 edge = CELLS(col);
+
                                         if (edge < right)
                                         {
                                             STOP_RIGHT_AT(edge);

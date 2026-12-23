@@ -467,8 +467,8 @@ void soul_hands_sync(struct Actor *obj)
     linkedB->state = linkedB->savedState;
     linkedA->savedState = NULL;
     linkedB->savedState = NULL;
-    obj->state = (((linkedA->state != NULL) && (linkedA->state != soul_hand_wait)) ||
-                  ((linkedB->state != NULL) && (linkedB->state != soul_hand_wait)))
+    obj->state = ((linkedA->state != NULL && linkedA->state != soul_hand_wait) ||
+                  (linkedB->state != NULL && linkedB->state != soul_hand_wait))
                      ? soul_hands_sync
                      : soul_hands_vanish;
 }

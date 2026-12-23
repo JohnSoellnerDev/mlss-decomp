@@ -89,6 +89,7 @@ u32 pause_title_wave_step(struct PauseMenu *menu)
     u8 *counter;
     u16 win0v;
     u32 step;
+
     register u32 phase asm("r0");
 
     memcpy(wave, gTitleWaveTops, 0x14);
@@ -294,10 +295,8 @@ static inline u16 *bro_levels_draw(u16 *oam)
     s32 i;
 
     for (i = 0; i < 2; i++)
-    {
         oam = draw_number_sprites(NUMBER_CENTERED, gParty->bros[i].level, oam, 0xA8 - i * 0x60, 0x38, 2, -1,
                                   -1);
-    }
     return oam;
 }
 
@@ -316,32 +315,22 @@ void pause_menu_draw(struct Task *task)
     menu = (struct PauseMenu *)task->parent;
     oam = gSys.oamCur;
     if (menu->task.state <= PAUSE_MAKE_SPRITES)
-    {
         return;
-    }
     if (menu->transActive != 0)
-    {
         pause_transition_step(menu);
-    }
     if (menu->redraw != 0)
-    {
         pause_texts_redraw(menu);
-    }
     if (!gSys.oamHold)
     {
         if (menu->layers->state == SLIDE_TO_PAGE)
         {
             if (!menu->cursor->flags.bits.hidden)
-            {
                 sprite_turn_off(menu->cursor);
-            }
             for (num = 0; num < 2; num++)
                 sprite_turn_off(menu->bros[num]);
             menu->title->y -= menu->slideStep;
             if (menu->slideMin > menu->title->y)
-            {
                 menu->title->y = menu->slideMin;
-            }
         }
         else if (menu->layers->state == SLIDE_TO_OVERVIEW)
         {
@@ -350,9 +339,7 @@ void pause_menu_draw(struct Task *task)
                 sprite_turn_off(menu->bros[num]);
             menu->title->y += menu->slideStep;
             if (menu->slideMax < menu->title->y)
-            {
                 menu->title->y = menu->slideMax;
-            }
         }
 
         if (menu->transActive != 0)
@@ -363,9 +350,7 @@ void pause_menu_draw(struct Task *task)
                 menu->cursor->x = 0x4E;
                 menu->cursor->y = menu->itemRow[menu->itemList] * 0xB + 0xC;
                 if (menu->itemCount[menu->itemList] != 0)
-                {
                     sprite_turn_on(menu->cursor);
-                }
                 menu->bros[0]->x = 0x84;
                 menu->bros[1]->x = 0x14;
                 menu->bros[0]->y = 0x7C;
@@ -388,27 +373,19 @@ void pause_menu_draw(struct Task *task)
                 for (i = 0; i < 2; i++)
                 {
                     if (menu->marks[i] != NULL)
-                    {
                         sprite_turn_on(menu->marks[i]);
-                    }
                 }
                 if (menu->mark != NULL)
-                {
                     sprite_turn_on(menu->mark);
-                }
                 for (j = 0; j < 4; j++)
                 {
                     if (menu->starPieces[j] != NULL)
-                    {
                         sprite_turn_on(menu->starPieces[j]);
-                    }
                 }
                 for (k = 0; k < 7; k++)
                 {
                     if (menu->neonEggs[k] != NULL)
-                    {
                         sprite_turn_on(menu->neonEggs[k]);
-                    }
                 }
                 if (menu->mapForm != 0xFF)
                 {
@@ -421,9 +398,7 @@ void pause_menu_draw(struct Task *task)
                 break;
             case PAUSE_PAGE_OVERVIEW:
                 if (menu->cursor->spriteId == (langTiles[gSys.lang] & 0xFFF) && menu->mapForm != 0xFF)
-                {
                     sprite_change(menu->cursor, 5, 0x6000, 1, -1, -1, -1, -1);
-                }
                 sprite_set_anim(menu->cursor, 0, -1, NULL, 0);
                 menu->cursor->x = 0x18;
                 menu->cursor->y = 0x46 - menu->rowCount * 8 + menu->row * 0x18;
@@ -442,17 +417,11 @@ void pause_menu_draw(struct Task *task)
         }
 
         if (menu->page == PAUSE_PAGE_OVERVIEW && !(menu->layers->state % 2) && menu->waveFlag == 0)
-        {
             oam = bro_levels_draw(oam);
-        }
         if (menu->page == PAUSE_PAGE_ITEMS && !(menu->layers->state % 2))
-        {
             oam = pause_items_draw_labels(menu, oam);
-        }
         if (menu->page == PAUSE_PAGE_MAP && !(menu->layers->state % 2))
-        {
             oam = pause_map_draw_labels(menu, oam);
-        }
         if (menu->mode != PAUSE_MODE_PLAYER)
         {
             for (j = 0; j < 12; j++)
@@ -460,13 +429,9 @@ void pause_menu_draw(struct Task *task)
                 if (menu->tweens[j].sprite != NULL)
                 {
                     if (menu->tweens[j].shown)
-                    {
                         sprite_turn_on(menu->tweens[j].sprite);
-                    }
                     else
-                    {
                         sprite_turn_off(menu->tweens[j].sprite);
-                    }
                 }
             }
         }
@@ -495,9 +460,7 @@ void pause_menu_draw(struct Task *task)
         gSys.oamCur = oam;
     }
     if (menu->waveFlag != 0)
-    {
         pause_title_wave_step(menu);
-    }
 }
 
 /* Fills w x h tiles of a tilemap that is 32 tiles wide, from the pixel (x, y) on: with mode 0 empty, otherwise with the
@@ -519,13 +482,9 @@ void tilemap_fill_block(void *unused, u16 *map, s32 x, s32 y, s32 w, s32 h, u16 
         {
             row = (u16 *)((i << 6) + (u32)map);
             if (mode == 0)
-            {
                 row[j] = mode;
-            }
             else
-            {
                 row[j] = start++;
-            }
         }
     }
 }
@@ -565,6 +524,7 @@ void tween_set_sprite(struct PauseMenu *menu, u8 index, s32 spriteId)
     if (sprite == NULL)
     {
         void *created = sprite_new((spriteId >> 12) - 1, spriteId, 1, -1, -1, -1, -1);
+
         entry->sprite = created;
         sprite_set_anim(created, 0, -1, NULL, (u32)sprite);
     }
@@ -577,9 +537,7 @@ void tween_set_sprite(struct PauseMenu *menu, u8 index, s32 spriteId)
 u32 unpack_queue_empty(void)
 {
     if (gUnpackQueueCount == 0)
-    {
         return 1;
-    }
     return 0;
 }
 
@@ -626,18 +584,12 @@ void window_v_follow(void *unused, s16 value, u8 index)
     u16 magnitude;
 
     if (value < 0)
-    {
         absValue = -value;
-    }
     magnitude = absValue;
     if (value <= 0)
-    {
         (&REG_BUF_WIN0V)[index] = magnitude;
-    }
     else
-    {
         (&REG_BUF_WIN0V)[index] = ((0xA0 - magnitude) << 8) | 0xA0;
-    }
 }
 
 /* Draws the levels of the bros on the overview. */
@@ -812,6 +764,7 @@ u16 *draw_file_portraits(u16 *oam, u8 member0Active, u8 member1Active)
     u8 pals[2] = { member0Active ? 3 : 2, member1Active ? 3 : 2 };
     s32 i;
     int flip;
+
     flip = 0;
     for (i = 0; i < 2; i++)
     {
@@ -960,6 +913,7 @@ u16 *draw_gear_effects(u16 *oam, u8 oldEffect, u8 newEffect)
 void label_tiles_unpack(u8 *buffer)
 {
     const void *tiles = menu_gfx_get(gSys.lang + MENU_GFX_LABELS_LANG, NULL);
+
     unpack_to(tiles, buffer + 0x840, 0);
 }
 
@@ -1001,11 +955,13 @@ void menu_open(u32 slot, u32 flag)
     if (flag == 0)
     {
         struct PauseMenu *menu = heap_new(sizeof(struct PauseMenu), 0, gHeapTagPauseMenu, 0);
+
         pause_menu_init(menu, 8, gHeapTagPauseMenu, slot, -2, flag);
     }
     else
     {
         struct SaveMenu *menu = heap_new(sizeof(struct SaveMenu), 0, gHeapTagSaveMenu, 0);
+
         save_menu_create(menu, 8, gHeapTagSaveMenu, -2);
     }
 }

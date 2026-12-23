@@ -56,9 +56,7 @@ void fx_flame_hop_grow(struct PointModel *obj)
     offsetY += speedY;
     speedY += 0x80;
     if (offsetY > 0)
-    {
         speedY = -0x600;
-    }
     size += 4;
     MODEL_SIZE_SPRITE(sprite, size);
     data = obj->data;

@@ -261,9 +261,7 @@ void splash_bros_soar(struct Actor *self)
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     if (ACTOR_ACTIVE(luigi))
-    {
         luigi->state = splash_bros_luigi_walk;
-    }
     play_sound(SE_BRO_JUMP, -1);
     if (ACTOR_ACTIVE(mario))
     {

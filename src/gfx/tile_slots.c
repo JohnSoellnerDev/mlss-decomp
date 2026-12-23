@@ -55,9 +55,7 @@ void tile_slot_set(struct TileWindow *win, u8 idx, u32 tilemap, u32 column, u32 
     struct TileSlot *slot = &win->slots[idx];
 
     if (slot->width != 0)
-    {
         tile_slot_release(win, idx);
-    }
     slot->map = tilemap & 1;
     slot->allocated = 0;
     slot->tiles = width * height;
@@ -89,9 +87,7 @@ void tile_window_mark_changed(struct TileWindow *win, s32 start, s32 len)
             prev = node;
             node = node->next;
             if (node == NULL)
-            {
                 break;
-            }
         } while (end >= node->start);
         goto alloc;
     merge:
@@ -101,22 +97,16 @@ void tile_window_mark_changed(struct TileWindow *win, s32 start, s32 len)
             node->start = start;
         }
         if (node->start + node->len < end)
-        {
             node->len = end - node->start;
-        }
         return;
     }
 alloc:
     span = win->freeSpans;
     win->freeSpans = span->next;
     if (prev != NULL)
-    {
         prev->next = span;
-    }
     else
-    {
         win->dirtySpans = span;
-    }
     span->next = node;
     span->start = start;
     span->len = len;
@@ -146,9 +136,7 @@ void tile_slot_alloc(struct TileWindow *win, u8 idx, u8 palette)
         sel = slot->map;
         size = slot->tiles;
         if (slot->spare == NULL)
-        {
             slot->spare = slot->block;
-        }
         list = win->tileHeaps[sel];
         bytes = size << 5;
         block = tile_heap_alloc(list, bytes);
@@ -498,9 +486,7 @@ void tile_slot_release(struct TileWindow *win, u8 idx)
         {
             block = slot->block;
             if (block == NULL)
-            {
                 return;
-            }
             tile_heap_free(win->tileHeaps[slot->map], (u32)block);
         }
         else
@@ -530,13 +516,9 @@ void tile_window_flush(struct TileWindow *win)
     while ((span = win->dirtySpans) != NULL)
     {
         if (span->start <= TILE_WINDOW_MAP_CELLS - 1)
-        {
             mapVram = 0x0600F000;
-        }
         else
-        {
             mapVram = 0x0600F300;
-        }
         cpu_set((u8 *)win->tilemap + span->start * 2, (void *)(mapVram + span->start * 2),
                 span->len & 0x1FFFFF);
         win->dirtySpans = span->next;
@@ -594,7 +576,5 @@ void tile_window_destroy(struct TileWindow *win, u32 flags)
     REG_BUF_DISPCNT = gTileWindowSavedDispcnt;
     heap_free(win->tilemap);
     if (flags & 1)
-    {
         heap_delete(win);
-    }
 }

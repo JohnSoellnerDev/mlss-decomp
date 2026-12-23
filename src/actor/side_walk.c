@@ -29,25 +29,17 @@ void hermie_slam_wait(struct Actor *obj)
         if (obj->work.turn.action != 0)
         {
             if (obj->work.turn.side == 0)
-            {
                 sprite_set_action(obj, 9, 0, 0);
-            }
             else
-            {
                 sprite_set_action(obj, 0xF, 0, 0);
-            }
             obj->state = hermie_slam_switch;
         }
         else
         {
             if (obj->work.turn.side == 0)
-            {
                 sprite_set_action(obj, 0x1E, 0, 0);
-            }
             else
-            {
                 sprite_set_action(obj, 0x1F, 0, 0);
-            }
             obj->timer = 3;
             obj->state = hermie_slam_strike;
         }
@@ -178,9 +170,7 @@ void hermie_shot_fly(struct Actor *obj)
         sprite_set_action(obj, 0, 0, 0);
     }
     if (obj->posX / 0x100 <= -0x20)
-    {
         actor_release(obj);
-    }
 }
 
 s32 hermie_shot_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
@@ -221,17 +211,11 @@ s32 hermie_claw_hit_by_jump(struct Actor *obj, struct Actor *other, s32 kind)
     u32 contact = jump_contact_check(obj, other, kind);
 
     if (contact != 0)
-    {
         return contact;
-    }
     if (obj->work.turn.side == 0)
-    {
         part = gWorld->slots[2];
-    }
     else
-    {
         part = gWorld->slots[1];
-    }
     claw = &part->body;
     bro_attack_hit(other, claw, claw->posX / 0x100, claw->posZ / 0x100, HIT_BY(other) | HIT_COUNTER);
     return 0;
@@ -277,13 +261,9 @@ void hermie_slam_switch(struct Actor *obj)
         obj->work.turn.time = 0;
         obj->work.turn.action = 0;
         if (obj->work.turn.side == 0)
-        {
             sprite_set_action(obj, 7, 0, 0);
-        }
         else
-        {
             sprite_set_action(obj, 0xD, 0, 0);
-        }
         obj->state = hermie_slam_raise;
     }
 }
@@ -293,13 +273,9 @@ void hermie_slam_raise(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         if (obj->work.turn.side == 0)
-        {
             sprite_set_action(obj, 8, 0, 0);
-        }
         else
-        {
             sprite_set_action(obj, 0xE, 0, 0);
-        }
         obj->timer = obj->work.turn.time;
         play_sound(0x7C, -1);
         obj->state = hermie_slam_wait;
@@ -378,13 +354,9 @@ void hermie_slam_end(struct Actor *obj)
 void hermie_slam_start(struct Actor *obj)
 {
     if (obj->work.turn.side == 0)
-    {
         sprite_set_action(obj, 7, 0, 0);
-    }
     else
-    {
         sprite_set_action(obj, 0xD, 0, 0);
-    }
     obj->state = hermie_slam_raise;
 }
 
@@ -443,13 +415,9 @@ void oho_jee_circle_set_off(struct Actor *obj)
         contact_list_add_enemy(obj);
         obj->handlers[CONTACT_BODY] = oho_jee_circle_touch;
         if (obj->u.dx != 0)
-        {
             obj->targetX = (obj->baseX - 0x5000) / 0x100;
-        }
         else
-        {
             obj->targetX = (obj->baseX - 0x3000) / 0x100;
-        }
         obj->targetY = 18;
         obj->targetZ = 0;
         obj->timer = 10;
@@ -464,24 +432,16 @@ void oho_jee_circle_run(struct Actor *obj)
     if (--obj->timer <= 0)
     {
         if (obj->targetZ > 0x80)
-        {
             effect_spawn_at(0x20F5, BASE_PX(obj), obj);
-        }
         else
-        {
             effect_spawn_at(0x20EC, BASE_PX(obj), obj);
-        }
         obj->timer = 10;
     }
 
     if (obj->u.dx != 0)
-    {
         obj->posX = (gCosineTable[(u8)obj->targetZ] / 0x40) * obj->targetX + 0x5000;
-    }
     else
-    {
         obj->posX = (gCosineTable[(u8)obj->targetZ] / 0x40) * obj->targetX + 0x3000;
-    }
     obj->posY = (gSineTable[(u8)obj->targetZ] / 0x40) * obj->targetY + 0x6C00;
 
     obj->targetZ += obj->work.sway.speed;
@@ -489,13 +449,9 @@ void oho_jee_circle_run(struct Actor *obj)
     if (obj->targetZ > limit || obj->targetZ < -limit)
     {
         if (obj->u.dx != 0)
-        {
             obj->posX = 0x7800;
-        }
         else
-        {
             obj->posX = 0x5800;
-        }
         obj->posY = 0x6C00;
         obj->timer = 0x2D;
         obj->state = oho_jee_circle_end;
@@ -526,13 +482,9 @@ void oho_jee_round_begin(struct Actor *obj)
 {
     obj->work.sway.step = 0;
     if (obj->work.sway.side != 0)
-    {
         obj->targetY = 0x5A00;
-    }
     else
-    {
         obj->targetY = 0x7E00;
-    }
     OHO_JEE_WALK_SIDE(obj, 0x4800, 0x3000);
     obj->timer = 10;
     obj->state = oho_jee_round_side_1;
@@ -557,13 +509,9 @@ void oho_jee_round_side_2(struct Actor *obj)
     {
         obj->work.sway.step = 2;
         if (obj->work.sway.side != 0)
-        {
             obj->targetY = 0x7E00;
-        }
         else
-        {
             obj->targetY = 0x5A00;
-        }
         OHO_JEE_WALK_SIDE(obj, 0x4800, 0x3000);
         obj->state = oho_jee_round_side_3;
     }
@@ -670,9 +618,7 @@ u32 oho_jee_circle(struct Actor *obj)
         obj->work.sway.speed = 2;
     }
     if (obj->work.sway.side != 0)
-    {
         obj->work.sway.speed = -obj->work.sway.speed;
-    }
     obj->state = oho_jee_circle_hop_up;
     return 1;
 }
@@ -834,9 +780,7 @@ void sister_hug_grab(struct Actor *obj)
         return;
     }
     if (obj->target->onEnd != NULL)
-    {
         obj->target->onEnd(obj->target);
-    }
     target = obj->target;
     target->state = hero_held_wait;
     poisoned = (target->part->status & STATUS_POISONED) != 0;
@@ -963,9 +907,7 @@ void sister_roll_run(struct Actor *obj)
     obj->posX -= 0x300;
     obj->sprite->rotation += 0x100;
     if (obj->target->state == hero_held_wait)
-    {
         obj->target->posX -= 0x300;
-    }
     if (obj->posX / 0x100 <= -0x40)
     {
         sound_stop_song(0x6C);
@@ -1062,9 +1004,7 @@ void sister_roll_fly_back(struct Actor *obj)
     obj->child->posZ = obj->posZ;
     obj->timer++;
     if (obj->timer >= obj->work.arc.frames / 2 && obj->posZ <= 0)
-    {
         obj->state = enemy_go_home_when_there;
-    }
 }
 
 void sister_roll_knocked_back(struct Actor *obj)
@@ -1089,9 +1029,7 @@ void sister_roll_knocked_back(struct Actor *obj)
     obj->child->drawDepth = obj->target->drawDepth + 1;
     obj->posZ -= 0x3000;
     if (obj->posZ < 0)
-    {
         obj->posZ = 0;
-    }
 
     obj->targetX = obj->part->homeX;
     obj->targetY = obj->part->homeY;
@@ -1120,14 +1058,10 @@ void jojora_freeze_strike(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         if (--obj->timer > 0)
-        {
             return;
-        }
         contact_list_remove(obj);
         if (obj->target->onEnd != NULL)
-        {
             obj->target->onEnd(obj->target);
-        }
         obj->target->state = hero_held_wait;
         sprite_set_action(obj, 6, 0, 0);
         effect_spawn_at(0x1EC0, HOME_PX(obj->target->part), obj);
@@ -1152,9 +1086,7 @@ void jojora_freeze_strike(struct Actor *obj)
 void jojora_ice_end(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
-    {
         actor_release(obj);
-    }
 }
 
 void jojora_freeze_end(struct Actor *obj)
@@ -1184,9 +1116,7 @@ s32 sister_roll_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind
     u32 missed = hammer_contact_check(obj, partner, kind);
 
     if (missed != 0)
-    {
         return missed;
-    }
     obj->state = sister_roll_knocked_back;
     sound_stop_song(0x6C);
     play_sound(0x40, -1);
@@ -1198,9 +1128,7 @@ s32 sister_roll_touch(struct Actor *obj, struct Actor *partner, s32 kind)
     void (*callback)(struct Actor *) = obj->target->onEnd;
 
     if (callback != NULL)
-    {
         callback(obj->target);
-    }
     obj->target->state = hero_held_wait;
     obj->state = sister_roll_run;
     return 0;

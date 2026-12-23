@@ -377,23 +377,15 @@ void cart_save_results(void)
     u16 level;
 
     if (gCartMode.level >= CART_LEVEL_ENDLESS)
-    {
         write_var(VAR_CART_LEVEL, CART_LEVEL_ENDLESS);
-    }
     else
-    {
         write_var(VAR_CART_LEVEL, gCartGame->level);
-    }
     level = read_var(VAR_CART_LEVEL);
     if (level > gCartGame->levelRecord)
-    {
         write_var(VAR_CART_LEVEL_RECORD, level);
-    }
     write_var(VAR_CART_DIAMONDS, cart_counter_get(gCartGame->counter));
     if (cart_counter_get(gCartGame->counter) > gCartGame->diamondRecord)
-    {
         write_var(VAR_CART_DIAMOND_RECORD, cart_counter_get(gCartGame->counter));
-    }
     game_var_write(CART_VAR_RESULT_LEVEL, gCartGame->level);
 }
 
@@ -426,9 +418,7 @@ void cart_irq_hblank_bars(void)
         REG_WIN0H = gCartLines->win0h[line];
     }
     if (!(gCartGame->flags & CART_FLAG_BG0))
-    {
         *(u16 *)BG_PLTT = gCartLines->color[line];
-    }
 }
 
 /* 1 when the boxes of two objects touch. Each box is centred on its object. */
@@ -1211,6 +1201,7 @@ void cart_draw_task_update(struct Task *task)
 u32 cart_hero_update(struct CartObj *hero, struct TileRing *ground, u16 gravity, struct Vec2 *scroll, u8 msg)
 {
     s32 notHurt;
+
     switch (msg)
     {
     case CART_MSG_CREATED:

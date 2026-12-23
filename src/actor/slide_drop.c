@@ -36,13 +36,9 @@ void gunner_guy_call_cannon(struct Actor *obj)
         child->timer = 0;
         child->state = cannon_roll_in;
         if (obj->work.charge.variant == 0)
-        {
             play_sound(SE_ENEMY_RUN, -1);
-        }
         else
-        {
             play_sound(SE_ENEMY_RUN, -1);
-        }
         obj->state = gunner_guy_wait_cannon;
     }
 }

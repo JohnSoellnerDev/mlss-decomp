@@ -56,9 +56,7 @@ void sprites_free(void)
     void *buf = gObjLists.oamNodes;
 
     if (buf != NULL)
-    {
         heap_delete_array(buf);
-    }
     sprite_routines_free();
     gModelCtx = NULL;
 }

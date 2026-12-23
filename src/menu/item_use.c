@@ -162,15 +162,11 @@ u32 bro_needing_hp(void)
     if (bros[PARTY_MARIO].hp == 0 || bros[PARTY_MARIO].hp == bros[PARTY_MARIO].maxHp)
     {
         if (bros[PARTY_LUIGI].hp == 0 || bros[PARTY_LUIGI].hp == bros[PARTY_LUIGI].maxHp)
-        {
             return ITEM_TARGET_NONE;
-        }
         return PARTY_LUIGI;
     }
     if (bros[PARTY_LUIGI].hp == 0 || bros[PARTY_LUIGI].hp == bros[PARTY_LUIGI].maxHp)
-    {
         return PARTY_MARIO;
-    }
     marioPercent = bros[PARTY_MARIO].hp * 100;
     marioPercent = DIV(marioPercent, bros[PARTY_MARIO].maxHp);
     bros = gParty->bros;

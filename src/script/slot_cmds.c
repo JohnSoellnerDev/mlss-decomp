@@ -259,6 +259,7 @@ u32 cmd_own_move(struct BattleScript *script, struct ScriptThread *thread, struc
 u32 cmd_own_set_position(struct BattleScript *script, void *unused, struct SlotPosCmd *cmd)
 {
     u8 slot;
+
     slot = OWN_SLOT(script);
     if ((cmd->flags & SLOT_POS_WHOLE) != 0)
     {
@@ -734,9 +735,7 @@ u32 cmd_slot_set_stat(void *unused0, void *unused1, u32 *cmd)
     }
     slot = gWorld->slots[cmd[0]];
     if (slot->body.mode.bits.side == SIDE_OUT)
-    {
         return 1;
-    }
     switch (field)
     {
     case SLOT_FIELD_HP:
@@ -1071,9 +1070,7 @@ u32 cmd_slot_set_hit_flags(void *unused0, struct BattleThread *thread, u32 *cmd)
     s32 on;
 
     if (cmd[0] == 0x3F)
-    {
         cmd[0] = thread->slot;
-    }
     slot = gWorld->slots[*cmd++];
     arg = *cmd;
     mode = arg >> 1;
@@ -1118,17 +1115,13 @@ u32 cmd_place_part(void *unused0, void *unused1, u32 *cmd)
             value = gWorld->gfxSizes.size2;
         old = gWorld->partGfx[args[0]];
         if (old != 0)
-        {
             sprite_block_free((void *)old);
-        }
         block = (u32)sprite_load_tiles(gPartTemplates[args[1]].setup->spriteId, value, -1, 1);
         gWorld->partGfx[args[0]] = block;
         break;
     case 1:
         if ((s32)args[0] >= 0)
-        {
             world_slot_cmd_nop();
-        }
         break;
     case 2:
         home = gWorld->slots[args[1]];
@@ -1246,13 +1239,9 @@ u32 cmd_own_pass_damage(struct BattleScript *script, struct BattleThread *thread
     s16 *field;
 
     if (script->state->curThread <= 6)
-    {
         srcIdx = thread->slot;
-    }
     else
-    {
         srcIdx = script->state->curThread - 7;
-    }
     dst = gWorld->slots[*cmd];
     dstSprite = &dst->body;
     src = gWorld->slots[srcIdx];
@@ -1281,9 +1270,7 @@ u32 cmd_battle_start_shake(struct BattleScript *script, void *unused, s32 *args)
 {
     script->state->shakeCtrl.bits.vertical = *args++;
     if (*args < 0)
-    {
         *args = -*args;
-    }
     script->state->shake.timer = script->state->shake.period = args[0] / args[1];
     args++;
     script->state->shake.amplitude = *args++;
@@ -1386,13 +1373,9 @@ u32 cmd_open_menu_or_fade(void *unused0, void *unused1, u32 *cmd)
             gWorld->turnFlags.bits.fadedOut = 1;
             fader = gWorld->fader;
             if ((*cmd & 2) != 0)
-            {
                 colour = 0x7FFF;
-            }
             else
-            {
                 colour = 0;
-            }
             palette_fade_start(fader, PALETTE_FADE_OUT, colour, 0x10, 0xFFFF, 0xFFFF, NULL, NULL);
         }
         else
@@ -1430,9 +1413,7 @@ u32 cmd_battle_turn(void *unused0, void *unused1, s32 *cmd)
         {
             fig = gWorld->heroes[i];
             if (fig != NULL && fig->hp != 0)
-            {
                 actor_walk_home(&fig->body);
-            }
         }
         gWorld->stateTask.fn = turn_run_action;
         break;
@@ -1488,9 +1469,7 @@ u32 cmd_battle_show_emote(struct BattleScript *script, void *unused, s32 *args)
         offsetY -= slot_actor(args[0])->ofsZ;
     }
     if (args[5] == 0xFF)
-    {
         args[5] = gEmoteDurations[args[1]];
-    }
     slot = battle_emote_show(script->emotes, args[0], args[1], args[2], args[3], args[4], args[5]);
     if (slot != 0x3F)
     {
@@ -1508,6 +1487,7 @@ void slot_save_anim(void *unused0, s16 idx)
 {
     struct Actor *obj;
     struct Sprite *sprite;
+
     obj = slot_actor(idx);
     sprite = obj->sprite;
     if (sprite != NULL)
@@ -1522,6 +1502,7 @@ void slot_save_anim(void *unused0, s16 idx)
 void slot_restore_anim(void *unused0, s16 idx)
 {
     struct Actor *obj;
+
     obj = slot_actor(idx);
     if (idx <= 7)
         gWorld->slots[idx]->attackFlags.bits.flip = obj->mode.bits.savedFlip;
@@ -1540,6 +1521,7 @@ void slot_set_frame(void *unused0, s16 idx, s32 recordArg)
     u16 record = recordArg;
     struct Actor *obj;
     struct Sprite *sprite;
+
     obj = slot_actor(idx);
     sprite = obj->sprite;
     if (sprite != NULL)
@@ -1549,6 +1531,7 @@ void slot_set_frame(void *unused0, s16 idx, s32 recordArg)
         SpriteCallback callback = sprite->callback;
         s32 callbackArg = sprite->callbackArg;
         u8 bit29 = sprite->gfx.bits.callAlways;
+
         sprite_set_anim(sprite, sprite->anim, (s16)record, NULL, 0);
         sprite->oam.bits.flipX = flip;
         sprite->depth = savedE;

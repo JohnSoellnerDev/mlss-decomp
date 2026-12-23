@@ -226,17 +226,11 @@ void room_load_palettes(struct Room *obj, u16 id)
 
     palId = obj->paletteList = (u16 *)room_objs_palettes(id, &obj->paletteCount);
     for (i = 0; i < obj->paletteCount; i++, palId++)
-    {
         obj_palettes_load(0, *palId, 0, 0, 0, &slotMask, -1);
-    }
     if (obj->pairMove == PAIR_MOVE_BARREL)
-    {
         obj_palettes_load(0, 0x1003, 0, 0, 0, &slotMask, 0xC);
-    }
     else if (obj->pairMove == PAIR_MOVE_WATER)
-    {
         obj_palettes_load(0, 0x1004, 0, 0, 0, &slotMask, 0xC);
-    }
     obj_palettes_load(0, 0x8003, 0, 0, 0, &slotMask, 0xD);
     obj_palettes_load(0, 0x8000, 0, 0, 0, &slotMask, 0xE);
     obj_palettes_load(0, 0x8001, 0, 0, 0, &slotMask, 0xF);

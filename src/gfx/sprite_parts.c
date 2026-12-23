@@ -989,6 +989,7 @@ struct OamNode *draw_parts_format1(struct OamNode *node, struct Sprite *obj, u8 
             {
                 s32 sizeBits = part->flags & 0x30;
                 s32 hvFlags = (part->form & 4) ^ (obj->oam.bits.flipX << 2);
+
                 hvFlags |= (part->form & 8) ^ (obj->oam.bits.flipY << 3);
                 node->attr1 = ((sizeBits | hvFlags) << 10) | (dx & 0x1FF);
             }
@@ -1053,6 +1054,7 @@ struct OamNode *draw_parts_format2(struct OamNode *node, struct Sprite *obj, u8 
             if (mode != AFFINE_OFF)
             {
                 u8 form = flags >> 2;
+
                 mirror = (form & 3) ^ (obj->oam.bits.flipX | (obj->oam.bits.flipY << 1));
                 CLAIM_AFFINE_SLOT(obj, matrices, mirror, nextMatrix)
             }
@@ -1137,6 +1139,7 @@ struct OamNode *draw_parts_format3(struct OamNode *node, struct Sprite *obj, u8 
             if (mode != AFFINE_OFF)
             {
                 u8 form = flags >> 2;
+
                 mirror = (form & 3) ^ (obj->oam.bits.flipX | (obj->oam.bits.flipY << 1));
                 CLAIM_AFFINE_SLOT(obj, matrices, mirror, nextMatrix)
             }

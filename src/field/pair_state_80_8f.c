@@ -72,6 +72,7 @@ void bros_step_squash(struct Room *room)
         s32 ownHeight;
         s32 frames = SQUASH_FRAMES;
         struct SquashSize *sizes = gSquashLuigiSizes;
+
         if (flatBro == 0)
             sizes = gSquashMarioSizes;
         ownHeight = LUIGI_HEIGHT;

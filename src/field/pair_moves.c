@@ -90,6 +90,7 @@ void bro_dig_out(struct Room *room, struct FieldObj *bro)
             if (!spot->hidden)
             {
                 struct MapTile *tile = field_map_tile_at(room->map, spot->tileX, spot->tileY);
+
                 field_map_make_change_group(room->map, tile->layers);
             }
         }
@@ -98,6 +99,7 @@ void bro_dig_out(struct Room *room, struct FieldObj *bro)
     if (bro->u.bro.blockIndex != -1)
     {
         struct FieldObj *above = room->entries[bro->u.bro.blockIndex];
+
         if (above->type == FIELD_OBJ_ENEMY)
         {
             enemy_start_toss(above);
@@ -193,6 +195,7 @@ void bros_step_bury(struct Room *room)
     case BRO_BURIED_JUMP_OFF_DOWN:
     {
         struct FieldObj *buried = room->front;
+
         if (buried->u.bro.underground)
         {
             bro_scan_objs_above(buried, &room->entries[2], room->entryCount - 2);
@@ -315,9 +318,7 @@ void bro_break_barrel(struct Room *room, struct FieldObj *bro)
     if (room->together)
     {
         if (bro->u.bro.leads)
-        {
             bros_update_buttons(room, 2);
-        }
         bro->u.bro.partner->u.bro.busy = 1;
     }
     bro_set_sprite(bro, BRO_SPRITE_LUIGI);
@@ -464,6 +465,7 @@ void bros_step_barrel_ride(struct Room *room)
     {
         u32 pad = (room->keys->held & DPAD_ANY) >> 4;
         u8 heading = gDpadHeadingTable[pad];
+
         if (heading != 0xFF)
             room->back->heading = heading;
         break;
@@ -479,6 +481,7 @@ void bros_step_barrel_ride(struct Room *room)
         u32 anim;
         u32 frame;
         u32 stopAnim;
+
         if (bro_tool_hits_obj(room->back, TOOL_HAMMER, room->entries, room->entryCount) == 0)
         {
             if (bro_tool_hits_tile(room->back, TOOL_HAMMER) != 0)

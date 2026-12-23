@@ -114,18 +114,12 @@ struct BarrelBoard *barrel_board_init(struct BarrelBoard *board, struct MiniObjL
     for (i = 0; i < BARREL_BOARD_SIZE; i++)
     {
         for (j = 0; j < BARREL_BOARD_SIZE; j++)
-        {
             board->pieces[i][j] = NULL;
-        }
     }
     for (i = 0; i < BARREL_BOARD_SIZE; i++)
-    {
         board->timers[BARREL_ROWS][i] = 0;
-    }
     for (i = 0; i < BARREL_BOARD_SIZE; i++)
-    {
         board->timers[BARREL_COLUMNS][i] = 0;
-    }
     board->flags = BARREL_BOARD_LOCKED;
     board->bestScore = 0;
     board->score = 0;
@@ -195,9 +189,7 @@ void barrel_board_deal(struct BarrelBoard *board, const u8 *src, u8 shuffle, u8 
     for (i = 0; i < BARREL_BOARD_SIZE; i++)
     {
         for (j = 0; j < BARREL_BOARD_SIZE; j++)
-        {
             board->values[i][j] = cells[i * BARREL_BOARD_SIZE + j].value;
-        }
     }
 }
 
@@ -1221,6 +1213,7 @@ struct BarrelGame *barrel_game_init(struct BarrelGame *game, u8 prio, const u8 *
         struct MiniObjList *list = game->objs;
         struct BarrelMarks *marks =
             barrel_marks_init(heap_new(sizeof(struct BarrelMarks), 0, gHeapTagBarrelMarks, 0), game->objs);
+
         game->marks = marks;
         mini_obj_list_append(list, &marks->base);
     }

@@ -103,6 +103,7 @@ u8 obj_start_straight_move(struct FieldObj *obj, s32 kind, s32 relative, s32 x, 
         if (obj->followsFloor)
         {
             s32 wideSpeed = speed;
+
             obj->moveStepX = DIV_ROUND(gSineTable[obj->heading] * wideSpeed, SINE_ONE);
             obj->moveStepY = -DIV_ROUND(gCosineTable[obj->heading] * wideSpeed, SINE_ONE);
             obj->moveStepZ = 0;
@@ -112,6 +113,7 @@ u8 obj_start_straight_move(struct FieldObj *obj, s32 kind, s32 relative, s32 x, 
         {
             /* split the speed into ground and height parts by the pitch */
             s32 wideSpeed = speed;
+
             product = gSineTable[obj->heading] * wideSpeed;
             groundX = DIV_ROUND(product, SINE_ONE);
             obj->moveStepX = DIV_ROUND(gCosineTable[obj->pitch] * groundX, SINE_ONE);
@@ -245,24 +247,18 @@ void obj_step_move(struct FieldObj *obj, struct FieldObj **entries)
                 obj->posY = obj->moveStartY +
                             DIV((obj->moveDestY - obj->moveStartY) * obj->moveTime, obj->moveDuration);
                 if (!obj->followsFloor && obj->jumpFrame == -1)
-                {
                     obj->zOffset =
                         obj->moveStartZ +
                         DIV((obj->moveDestZ - obj->moveStartZ) * obj->moveTime, obj->moveDuration) -
                         obj->prev.posZ;
-                }
                 break;
             case SWING_BY_SPEED:
             case SWING_BY_FRAMES:
             case SWING_BY_ANGLE:
                 if (obj->moveMode == SWING_BY_FRAMES)
-                {
                     obj->arcPos = DIV(obj->arcAngle * obj->moveTime, obj->moveDuration);
-                }
                 else
-                {
                     obj->arcPos += obj->arcStep;
-                }
                 if (obj->arcAngle > 0)
                 {
                     if (obj->arcPos > obj->arcAngle)
@@ -297,9 +293,7 @@ void obj_step_move(struct FieldObj *obj, struct FieldObj **entries)
                 else
                     angle = arc_tan2(obj->prev.posY - obj->posY, obj->posX - obj->prev.posX);
                 if (angle != -1)
-                {
                     obj->heading = angle / HEADING_UNIT;
-                }
                 break;
             }
             /* the height follows the slope */

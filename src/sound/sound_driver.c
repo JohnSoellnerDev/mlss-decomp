@@ -276,6 +276,7 @@ void voice_set_pitch(struct SndTrack *track)
         pitch += lfo_pitch_value(track);
     {
         u16 *voicePitch = &gSndVoiceSlots[track->voice].pitch;
+
         *voicePitch = pitch;
     }
 }
@@ -499,9 +500,7 @@ void cgb_update_pan(struct SndTrack *track)
     if (pan <= 0x80)
         v |= rightBit;
     if (pan > 0x7E)
-    {
         v |= leftBit;
-    }
     *(vu8 *)(REG_ADDR_SOUNDCNT_L + 1) = v;
 }
 
@@ -950,13 +949,9 @@ void track_step(struct SndTrack *track, struct TrackClass *cls, s32 tickLength)
     if (track->status & TRACK_NOTE_ON)
     {
         if (track->status & TRACK_PITCH_LFO)
-        {
             lfo_pitch_step(track, cls);
-        }
         if (track->status & TRACK_VOL_LFO)
-        {
             lfo_vol_step(track, cls);
-        }
     }
     acc = track->tempoSum + track->tempo;
     ticks = 0;
@@ -967,9 +962,7 @@ void track_step(struct SndTrack *track, struct TrackClass *cls, s32 tickLength)
     }
     track->tempoSum = acc;
     if (ticks == 0)
-    {
         return;
-    }
 next_tick:
     ticks -= track->wait;
     if (ticks < 0)
@@ -1005,13 +998,9 @@ next_tick:
             else
             {
                 if (track->status & TRACK_VOL_LFO)
-                {
                     lfo_vol_reset(track);
-                }
                 if (track->status & TRACK_PITCH_LFO)
-                {
                     lfo_pitch_reset(track);
-                }
                 cls->setPitch(track);
                 cls->noteOn(track);
                 track->status |= TRACK_NOTE_ON;
@@ -1027,9 +1016,7 @@ next_tick:
                 break;
             }
             if (arg & 0x80)
-            {
                 track->status |= TRACK_TIED;
-            }
             track->wait = cmd;
             goto next_tick;
 
@@ -1100,6 +1087,7 @@ next_tick:
         case TRACK_CMD_JUMP:
         {
             u32 off = NEXT_BYTE(track);
+
             track->pos += off | (NEXT_BYTE(track) << 8);
             break;
         }
@@ -1118,13 +1106,9 @@ next_tick:
             n = track->loops[cmd] + 1;
             track->loops[cmd] = n;
             if (count < n)
-            {
                 track->pos += off;
-            }
             else
-            {
                 track->loops[cmd] = 0;
-            }
             break;
         }
 
@@ -1154,9 +1138,7 @@ next_tick:
 
         case TRACK_CMD_END:
             if (track->status & TRACK_NOTE_ON)
-            {
                 cls->noteOff(track);
-            }
             track->status = 0;
             return;
         }
@@ -1292,9 +1274,11 @@ u32 sound_tracks_of_song(u32 song)
 {
     u32 mask = 0;
     struct SoundInfo *si = sound_info();
+
     if (si->playerFlags[0] & PLAYER_ACTIVE)
     {
         s32 track = 0;
+
         do
         {
             si = sound_info();

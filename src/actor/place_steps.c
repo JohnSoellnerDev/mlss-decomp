@@ -27,13 +27,9 @@ void trunkle_shoot_charge(struct Actor *obj)
     if (--obj->timer <= 0)
     {
         if (obj->u.dx == 0 || obj->u.dx == 2)
-        {
             effect_spawn_at(0x242B, BASE_PX(obj), obj);
-        }
         if ((u16)(obj->u.dx - 1) <= 1)
-        {
             effect_spawn_at(0x2434, BASE_PX(obj), obj);
-        }
         obj->timer = 8;
     }
     if (obj->sprite->flags.bits.animDone)
@@ -248,13 +244,9 @@ void trunkle_inhale_add_item(struct Actor *obj)
     s32 xStart;
 
     if (roll <= 9)
-    {
         kind = 1;
-    }
     else if (roll <= 0x45)
-    {
         kind = 2;
-    }
 
     x0 = obj->part->homeX - 0x3000;
     y0 = obj->part->homeY + 0x100;
@@ -589,9 +581,7 @@ s32 trunkle_roll_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
     s32 slot = enemy_hit_by_jump(obj, partner, kind);
 
     if (slot != 0)
-    {
         return slot;
-    }
     sound_stop_song(0x8C);
     obj->posZ = slot;
     obj->sprite->rotation = slot;
@@ -624,9 +614,7 @@ s32 trunkle_punch_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 ki
     u32 slot = enemy_hit_by_hammer(obj, partner, kind);
 
     if (slot != 0)
-    {
         return slot;
-    }
     contact_list_remove(obj);
     sprite_set_action(obj, 1, 0, 0);
     obj->timer = 0x1E;
@@ -713,27 +701,21 @@ void inhaled_item_vanish(struct Actor *obj)
         pose->scaleX = pose->scaleY = obj->work.spin.scale;
     }
     if (obj->motionLeft == 0)
-    {
         actor_release(obj);
-    }
 }
 
 void trunkle_shot_2_cross(struct Actor *obj)
 {
     TRAIL_EFFECT(obj, 0x23CC, 0xA);
     if (obj->motionLeft == 0)
-    {
         obj->state = trunkle_shot_2_pass;
-    }
 }
 
 void trunkle_shot_1_cross(struct Actor *obj)
 {
     TRAIL_EFFECT(obj, 0x23CC, 0xA);
     if (obj->motionLeft == 0)
-    {
         obj->state = trunkle_shot_1_pass;
-    }
 }
 
 s32 trunkle_shot_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
@@ -741,9 +723,7 @@ s32 trunkle_shot_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kin
     u32 missed = hammer_contact_check(obj, partner, kind);
 
     if (missed != 0)
-    {
         return missed;
-    }
     effect_spawn_at(0x2423, BASE_PX(obj), obj);
     actor_release(obj);
     sound_stop_song(0x8C);
@@ -769,9 +749,7 @@ s32 trunkle_roll(struct Actor *obj)
 s32 trunkle_punch(struct Actor *obj)
 {
     if (obj->work.blows.left == 0)
-    {
         obj->work.blows.left = 3;
-    }
     SET_ATTACKED_HERO(obj->work.blows.hero, obj);
     obj->state = trunkle_punch_start;
     return 1;
@@ -829,9 +807,7 @@ void trunkle_inhale_start(struct Actor *obj)
 void trunkle_shoot(struct Actor *obj)
 {
     if (obj->work.shoot.speed == 0)
-    {
         obj->work.shoot.speed = 0x100;
-    }
     switch (obj->u.dx)
     {
     case 0:
@@ -888,7 +864,5 @@ void trunkle_inhale_scroll_in(struct Actor *obj)
 {
     battle_map_move_camera(gWorld->battleMap, -1, 0);
     if (--obj->u.dx <= 0)
-    {
         obj->state = trunkle_inhale_pull;
-    }
 }

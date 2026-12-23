@@ -103,9 +103,7 @@ u32 cmd_branch_if_thread_busy(struct BattleScript *script, struct BattleThread *
 u8 cmd_battle_return(struct BattleScript *script, struct ScriptThread *thread, u32 *args)
 {
     if (args[0] != 0)
-    {
         gWorld->turnFlags.bits.scriptOver = 1;
-    }
     return cmd_return(script->ctx, thread);
 }
 
@@ -145,9 +143,7 @@ u32 cmd_battle_branch_if_thread_runs(struct BattleScript *script, struct BattleT
         break;
     }
     if (part->thread.flags & SCRIPT_RUNNING)
-    {
         thread->thread.pc = *args;
-    }
     return 1;
 }
 
@@ -259,17 +255,13 @@ u32 battle_script_run_thread(struct BattleScript *script, struct BattleThread *n
     u32 args[13];
 
     if (SCRIPT_THREAD_IDLE(&node->thread))
-    {
         return 0;
-    }
     while (battle_script_next_command(script, node) == 0)
     {
         script_fetch_command(&node->thread, args, gGameVars, script->state->vars, &script->state->localFlags,
                              &node->localFlags);
         if (battle_script_run_command(script, node, args) == 0)
-        {
             return 1;
-        }
     }
     return 1;
 }
@@ -317,27 +309,21 @@ void battle_script_check_level(struct BattleScript *script, struct BattleThread 
         }
     }
     if (canClear)
-    {
         node->thread.flags &= ~BATTLE_SCRIPT_WAIT_LEVEL;
-    }
 }
 
 /* BATTLE_SCRIPT_WAIT_ATTACK: the wait is over when the battle says that the attack is. */
 void battle_script_check_attack(struct BattleScript *script, struct BattleThread *node)
 {
     if (script->state->vars[SCRIPT_VAR(BATTLE_VAR_FLAGS)] & BATTLE_EVENT_ENEMY_ATTACK_OVER)
-    {
         node->thread.flags &= ~BATTLE_SCRIPT_WAIT_ATTACK;
-    }
 }
 
 /* BATTLE_SCRIPT_WAIT_SLOT: the wait is over when the linked slot's animation is. */
 void battle_script_check_slot(struct BattleScript *script, struct BattleThread *node)
 {
     if (((&script->state->slots[node->linkedSlot].thread)->flags & SCRIPT_WAIT_ANIM) == 0)
-    {
         node->thread.flags &= ~BATTLE_SCRIPT_WAIT_SLOT;
-    }
 }
 
 /* Shows text idx on a BG layer, where the scripts' text boxes then are, sets up the on-screen timer and
@@ -456,18 +442,12 @@ u32 battle_emote_countdown(struct Emotes *table, u8 idx)
     u8 left;
 
     if (entry->inUse == 0)
-    {
         return 0;
-    }
     if (entry->lifetime == 0)
-    {
         return 1;
-    }
     left = --entry->lifetime;
     if (left != 0)
-    {
         return 1;
-    }
     {
         struct Emote *entry = &table->entries[idx];
 

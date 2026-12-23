@@ -416,6 +416,7 @@ void old_cart_light_build_rows(struct OldCartLight *light, struct Vec2 *pos)
         {
             s32 dy = i - cy;
             s32 halfWidth = SQRT(r * r - dy * dy);
+
             lines[i].scrollX = 128 - cx;
             lines[i].scrollY = halfWidth - i;
         }
@@ -1253,6 +1254,7 @@ u32 old_cart_hero_update(struct CartObj *hero, struct TileRing *ground, u16 grav
                          u8 msg)
 {
     s32 notHurt;
+
     switch (msg)
     {
     case CART_MSG_CREATED:
@@ -3064,9 +3066,7 @@ void old_cart_counter_destroy(struct OldCartCounter *counter, u32 flags)
     for (i = 0; i < 3; i++)
     {
         if (counter->digits[i] != NULL)
-        {
             sprite_delete(counter->digits[i]);
-        }
     }
     sprite_delete(counter->marker);
     if (flags & 1)

@@ -56,9 +56,7 @@ s32 sworm_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
     u32 missed = enemy_hit_by_jump(link, partner, kind);
 
     if (missed == 0)
-    {
         sworm_retreat(link);
-    }
     return missed;
 }
 
@@ -80,18 +78,14 @@ u32 sworm_random(struct Actor *obj)
 {
     obj->state = sworm_bite_dig;
     if (RANDOM(2) != 0)
-    {
         obj->state = sworm_ambush_dig;
-    }
     return 1;
 }
 
 void sworm_ambush_hang(struct Actor *obj)
 {
     if (--obj->timer < 0)
-    {
         obj->state = sworm_ambush_fall;
-    }
 }
 
 void sworm_ambush_dig(struct Actor *obj)
@@ -114,9 +108,7 @@ void sworm_bite_dig(struct Actor *obj)
 void sworm_retreat(struct Actor *obj)
 {
     if (obj->part->hp != 0)
-    {
         obj->state = sworm_retreat_when_calm;
-    }
 }
 
 void sworm_ambush_fall(struct Actor *obj)
@@ -215,17 +207,13 @@ void sworm_home_go_under(struct Actor *obj)
 void sworm_ambush_surfaced(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
-    {
         obj->state = sworm_ambush_tunnel;
-    }
 }
 
 void sworm_bite_surfaced(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
-    {
         obj->state = sworm_bite_rise;
-    }
 }
 
 void sworm_home_surface(struct Actor *obj)
@@ -268,18 +256,14 @@ s32 sworm_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
     u32 result = enemy_hit_by_hammer(link, partner, kind);
 
     if (result == 0)
-    {
         sworm_retreat(link);
-    }
     return result;
 }
 
 void sworm_bite_risen(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
-    {
         obj->state = sworm_bite_stand;
-    }
 }
 
 void sworm_home_stand(struct Actor *obj)
@@ -314,9 +298,7 @@ void sworm_bite_rear_up(struct Actor *obj)
 void sworm_bite_reared_up(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
-    {
         obj->state = sworm_bite_snap;
-    }
 }
 
 void sworm_bite_snap(struct Actor *obj)
@@ -441,17 +423,13 @@ void jump_hammer_fly(struct Actor *obj)
 void hammer_bro_jump_throw_end(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
-    {
         actor_end_attack(obj);
-    }
 }
 
 void hammer_bro_throw_end(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
-    {
         actor_end_attack(obj);
-    }
 }
 
 s32 hammer_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
@@ -480,13 +458,9 @@ u32 hammer_bro_throw(struct Actor *obj)
 u32 hammer_bro_random(struct Actor *obj)
 {
     if (RANDOM(1) != 0)
-    {
         obj->state = hammer_bro_throw_wind_up;
-    }
     else
-    {
         obj->state = hammer_bro_jump_throw_crouch;
-    }
     return 1;
 }
 
@@ -609,22 +583,16 @@ u32 parabeanie_swoop(struct Actor *obj)
 u32 parabeanie_random(struct Actor *obj)
 {
     if (RANDOM(1) != 0)
-    {
         obj->state = parabeanie_swoop_start;
-    }
     else
-    {
         obj->state = parabeanie_dash_start;
-    }
     return 1;
 }
 
 void parabeanie_dash_end(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
-    {
         actor_end_attack(obj);
-    }
 }
 
 void parabeanie_dash_start(struct Actor *obj)
@@ -639,9 +607,7 @@ void parabeanie_dash_start(struct Actor *obj)
 void parabeanie_swoop_end(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
-    {
         actor_end_attack(obj);
-    }
 }
 
 void parabeanie_swoop_start(struct Actor *obj)
@@ -830,9 +796,7 @@ void super_fly_hop_home_fly(struct Actor *obj)
 {
     HOP_FRAME(obj, 0xFD);
     if (obj->dh <= 0 && obj->posZ <= obj->ground)
-    {
         actor_end_attack(obj);
-    }
 }
 
 void super_fly_hop_in_place_fly(struct Actor *obj)
@@ -864,9 +828,7 @@ u32 super_fly_hop(struct Actor *obj)
 void super_fly_hop_start(struct Actor *obj)
 {
     if (is_unpacking() == 0)
-    {
         obj->state = super_fly_hop_approach;
-    }
 }
 
 void pestnut_roll_approach(struct Actor *obj)
@@ -980,9 +942,7 @@ s32 pestnut_sneak_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind
     obj->onHit = obj->state;
     result = enemy_hit_by_jump(obj, partner, kind);
     if (result == 0)
-    {
         obj->state = pestnut_sneak_resume;
-    }
     return result;
 }
 
@@ -1032,13 +992,9 @@ u32 pestnut_roll(struct Actor *obj)
 u32 pestnut_random(struct Actor *obj)
 {
     if (RANDOM(1) != 0)
-    {
         obj->state = pestnut_roll_start;
-    }
     else
-    {
         obj->state = pestnut_sneak_start;
-    }
     return 1;
 }
 
@@ -1055,17 +1011,13 @@ void pestnut_sneak_end(struct Actor *obj)
 void pestnut_sneak_start(struct Actor *obj)
 {
     if (is_unpacking() == 0)
-    {
         obj->state = pestnut_sneak_hop;
-    }
 }
 
 void pestnut_roll_start(struct Actor *obj)
 {
     if (is_unpacking() == 0)
-    {
         obj->state = pestnut_roll_curl_up;
-    }
 }
 
 void pestnut_sneak_hop(struct Actor *obj)
@@ -1251,14 +1203,13 @@ void spiny_charge_back_off(struct Actor *obj)
 void spiny_charge_end(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
-    {
         obj->state = enemy_go_home_when_there;
-    }
 }
 
 s32 spiny_charge_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     u32 result = enemy_attack_hit(obj, partner, kind);
+
     sound_stop_song(SE_ENEMY_RUN);
     return result;
 }
@@ -1295,38 +1246,28 @@ u32 spiny_roll(struct Actor *obj)
 u32 spiny_random(struct Actor *obj)
 {
     if (RANDOM(1) != 0)
-    {
         obj->state = spiny_roll_start;
-    }
     else
-    {
         obj->state = spiny_charge_start;
-    }
     return 1;
 }
 
 void spiny_charge_start(struct Actor *obj)
 {
     if (is_unpacking() == 0)
-    {
         obj->state = spiny_charge_approach;
-    }
 }
 
 void spiny_roll_end(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
-    {
         actor_end_attack(obj);
-    }
 }
 
 void spiny_roll_start(struct Actor *obj)
 {
     if (is_unpacking() == 0)
-    {
         obj->state = spiny_roll_approach;
-    }
 }
 
 void spiny_charge_approach(struct Actor *obj)
@@ -1392,16 +1333,10 @@ void unused_shot_fly(struct Actor *obj)
 
     obj->u.dx += 4;
     if (obj->sprite->oam.bits.flipX)
-    {
         obj->posX = obj->baseX - obj->u.dx;
-    }
     else
-    {
         obj->posX = obj->baseX + obj->u.dx;
-    }
     get_screen_pos(obj, screen);
     if (screen[0] <= -0x10)
-    {
         actor_release(obj);
-    }
 }

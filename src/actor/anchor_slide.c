@@ -123,9 +123,7 @@ void fawful_dive_start(struct Actor *obj)
     steps = SQRT(distX * distX + distY * distY) / 0x300;
     arcFactor = (obj->dh << 8) / (steps * steps);
     if (arcFactor == 1)
-    {
         arcFactor = 2;
-    }
     obj->work.arc.curve = arcFactor;
     obj->work.arc.frames = steps;
     obj->work.arc.dx = distX;
@@ -199,9 +197,7 @@ void fawful_dive_circle(struct Actor *obj)
     obj->posZ = tgtH + (gSineTable[(obj->timer / 0x100) & 0xFF] / 0x40) * 72;
     now = obj->timer;
     if (now > 0x8000)
-    {
         obj->work.rounds.halfway = 1;
-    }
     if (now <= 0x3FFF && obj->work.rounds.halfway != 0)
     {
         if (obj->target->mode.bits.side != SIDE_HERO)
@@ -553,21 +549,15 @@ void fawful_beams_sweep(struct Actor *obj)
     {
     case 0:
         if (beamB->work.ring.angle > 0x6C00)
-        {
             fawful_beams_stop(obj, flashA, flashB);
-        }
         break;
     case 1:
         if (beamB->work.ring.angle > 0x8E00)
-        {
             fawful_beams_stop(obj, flashA, flashB);
-        }
         break;
     case 2:
         if (beamB->work.ring.angle < 0x5000)
-        {
             fawful_beams_stop(obj, flashA, flashB);
-        }
         break;
     case 3:
         if (beamB->work.ring.angle < 0x5000)
@@ -715,9 +705,7 @@ void ring_ball_vanish(struct Actor *obj)
     ring_ball_place(obj, 0x90);
     ring_ball_turn(obj, obj->part->body.work.orbs.faster);
     if (obj->sprite->flags.bits.animDone)
-    {
         actor_release(obj);
-    }
 }
 
 s32 ring_ball_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
@@ -728,9 +716,7 @@ s32 ring_ball_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
 void fawful_ring_close(struct Actor *obj)
 {
     if (--obj->timer <= 0)
-    {
         obj->state = fawful_ring_stop;
-    }
 }
 
 void fawful_ring_grow(struct Actor *obj)
@@ -786,6 +772,7 @@ s32 fawful_dive_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind
 {
     u32 lookup = hammer_contact_check(obj, partner, kind);
     u32 result;
+
     if (lookup == 0)
     {
         MOVE_TO(obj, obj->part->homeX, obj->part->homeY, 0xC000, 0x500);
@@ -815,9 +802,7 @@ s32 fawful_ball_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind
     u32 missed = hammer_contact_check(obj, partner, kind);
 
     if (missed != 0)
-    {
         return missed;
-    }
     obj->state = fawful_ball_thrown_back;
     play_sound(SE_SHOT_BURST, -1);
     return 0;
@@ -846,9 +831,7 @@ void fawful_ball_vanish(struct Actor *obj)
 void fawful_ball_missed(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
-    {
         actor_release(obj);
-    }
 }
 
 void fawful_ball_rise(struct Actor *obj)
@@ -880,9 +863,7 @@ u32 fawful_ring(struct Actor *obj)
 u32 fawful_beams(struct Actor *obj)
 {
     if (obj->work.beams.way == 0)
-    {
         obj->work.beams.way = mt19937_next() & 3;
-    }
     obj->state = fawful_beams_charge;
     return 1;
 }
@@ -891,9 +872,7 @@ u32 fawful_beams(struct Actor *obj)
 u32 fawful_dive(struct Actor *obj)
 {
     if (obj->work.rounds.left == 0)
-    {
         obj->work.rounds.left = 5;
-    }
     obj->state = fawful_dive_crouch;
     return 1;
 }
@@ -941,6 +920,7 @@ void fawful_beams_end(struct Actor *obj)
     struct Actor *child1 = obj->child;
     struct Actor *child2 = child1->child;
     struct Actor *child3 = child2->child;
+
     actor_release(child3->child);
     actor_release(child3);
     actor_release(child2);
@@ -959,14 +939,13 @@ void fawful_beams_charge(struct Actor *obj)
 void fawful_dive_lie(struct Actor *obj)
 {
     if (--obj->timer <= 0)
-    {
         obj->state = NULL;
-    }
 }
 
 void fawful_dive_crouch(struct Actor *obj)
 {
     u16 *timer;
+
     if (obj->target->part->id == PART_ID_MARIO)
     {
         sprite_set_action(obj, 0xC, 0, 0);
@@ -1010,9 +989,7 @@ void fawful_ring_end(struct Actor *obj)
 void fawful_ring_faster(struct Actor *obj)
 {
     if (--obj->timer <= 0)
-    {
         obj->state = fawful_ring_grow_more;
-    }
 }
 
 void fawful_ring_grow_more(struct Actor *obj)

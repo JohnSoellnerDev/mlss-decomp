@@ -33,13 +33,9 @@ static inline void shape_task_release(struct WipeTask *obj, u32 freeMem)
     {
         line_window_stop();
         if (obj->buffer != NULL)
-        {
             heap_free(obj->buffer);
-        }
         if (obj->release != NULL)
-        {
             obj->release(obj->shape);
-        }
     }
     task_remove(&obj->task, freeMem);
 }
@@ -59,9 +55,7 @@ struct WipeTask *wipe_init(struct WipeTask *obj, u8 taskKind, const u8 *tag, u8 
     {
         obj->buffer = (void *)-1;
         if (obj != NULL)
-        {
             wipe_destroy(obj, 3);
-        }
         return obj;
     }
     obj->buffer = NULL;

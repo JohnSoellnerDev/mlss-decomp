@@ -31,13 +31,9 @@ void sniper_bill_fire_aim(struct Actor *obj)
         sprite_set_action(obj, 3, 0, 0);
         play_sound(0x3A, -1);
         if (obj->dy == 0)
-        {
             effect_spawn_at(0xDCE, HOME_PX(obj->target->part), obj);
-        }
         else
-        {
             effect_spawn_at(0xE1F, HOME_PX(obj->target->part), obj);
-        }
         obj->state = sniper_bill_fire_shoot;
     }
 }
@@ -114,13 +110,9 @@ void sniper_bill_fire_fly(struct Actor *obj)
     s32 lineDY = obj->work.line.homeY - obj->targetY;
 
     if (obj->dy != 0)
-    {
         obj->u.dx += 0x10;
-    }
     else
-    {
         obj->u.dx += 0x13;
-    }
     obj->posX -= obj->u.dx;
     obj->posY = (obj->posX - obj->work.line.homeX) * lineDY / lineDX + obj->work.line.homeY;
     if (++obj->timer > 7)
@@ -174,9 +166,7 @@ s32 sniper_shot_hit_by_jump(struct Actor *obj, struct Actor *other, s32 kind)
     s32 contact = jump_contact_check(obj, other, kind);
 
     if (contact != 0)
-    {
         return contact;
-    }
     obj->u.dx /= 2;
     obj->dy = 0;
     obj->dh = 0;
@@ -209,21 +199,15 @@ s32 sniper_bill_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
 void sniper_bill_flame_wait(struct Actor *obj)
 {
     if (obj->part->body.dh == 0)
-    {
         actor_release(obj);
-    }
 }
 
 void sniper_bill_fire_return(struct Actor *obj)
 {
     if (obj->dy != 0)
-    {
         obj->u.dx += 0x10;
-    }
     else
-    {
         obj->u.dx += 0x13;
-    }
     obj->posX -= obj->u.dx;
     if (obj->posX < obj->work.line.homeX)
     {
@@ -292,9 +276,7 @@ void sniper_bill_fire_end(struct Actor *obj)
         void (*onArrive)(struct Actor *) = obj->onEnd;
 
         if (onArrive != NULL)
-        {
             onArrive(obj);
-        }
         obj->attack = NULL;
     }
 }
@@ -382,9 +364,7 @@ s32 glurp_spittle_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind
     s32 contact = jump_contact_check(obj);
 
     if (contact != 0)
-    {
         return contact;
-    }
     effect_spawn_at(0x110F, BASE_PX(obj), obj);
     actor_release(obj);
     return 0;
@@ -457,9 +437,7 @@ s32 glurp_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
     s32 slot = enemy_hit_by_hammer(obj, partner, kind);
 
     if (slot != 0)
-    {
         return slot;
-    }
     obj->motionLeft = 0;
     sprite_set_action(obj, 1, 0, 0);
     obj->timer = 0x1E;
@@ -493,9 +471,7 @@ void glurp_spittle_fly(struct Actor *obj)
 {
     obj->posX -= 0x166;
     if (obj->posX / 0x100 <= -0x20)
-    {
         actor_release(obj);
-    }
 }
 
 void glurp_cover_wind_up(struct Actor *obj)
@@ -547,9 +523,7 @@ void glurp_attack_start(struct Actor *obj)
 void glurp_hit_wait(struct Actor *obj)
 {
     if (--obj->timer <= 0)
-    {
         obj->state = enemy_go_home_when_there;
-    }
 }
 
 void glurp_cover_hit(struct Actor *obj)
@@ -807,9 +781,7 @@ s32 goomdiver_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
     struct Actor *target;
 
     if (missed != 0)
-    {
         return missed;
-    }
     heap_delete(gActorSplinePath);
     target = obj->target;
     bro_attack_hit(target, obj, obj->posX / 0x100, obj->posZ / 0x100,

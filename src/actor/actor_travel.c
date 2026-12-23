@@ -423,6 +423,7 @@ void sweep_beam_wait(struct Actor *obj)
     if (obj->timer-- <= 0)
     {
         struct ActorPart *part;
+
         if (obj->target->part->id == PART_ID_LUIGI)
             part = obj->target->part - 1;
         else
@@ -594,9 +595,7 @@ void spike_ball_second_hop(struct Actor *obj)
 void tolstar_throw_end(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
-    {
         actor_end_attack(obj);
-    }
 }
 
 void tolstar_throw_lean(struct Actor *obj)
@@ -732,9 +731,7 @@ s32 dragohoho_spit_luigi(struct Actor *obj)
 void dragohoho_spit_mario_end(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
-    {
         actor_end_attack(obj);
-    }
 }
 
 s32 dragohoho_spit_mario(struct Actor *obj)
@@ -936,9 +933,7 @@ void fawful_shoot_mario_turn(struct Actor *obj)
 void fawful_shot_burst(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
-    {
         actor_release(obj);
-    }
 }
 
 /* Hurts the hero in every one of 8 frames, unless they are up in the air or hurt already. */

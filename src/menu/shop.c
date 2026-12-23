@@ -217,72 +217,46 @@ void shop_menu_destroy(struct ShopMenu *menu, u32 mode)
     dma_cancel_request(0x0600D000);
     sprites_free();
     if (menu->script != NULL)
-    {
         menu_script_destroy(menu->script, 3);
-    }
     if (menu->textMap != NULL)
-    {
         heap_delete_array(menu->textMap);
-    }
     if (menu->buying == 0)
     {
         if (menu->prices != NULL)
-        {
             heap_delete_array(menu->prices);
-        }
         if (menu->basePrices != NULL)
-        {
             heap_delete_array(menu->basePrices);
-        }
         last = menu->entries;
         if (last != NULL)
-        {
             heap_delete_array(last);
-        }
     }
     else if (IS_GEAR_SHOP(menu))
     {
         if (menu->pantsPrices != NULL)
-        {
             heap_delete_array(menu->pantsPrices);
-        }
         if (menu->badgePrices != NULL)
-        {
             heap_delete_array(menu->badgePrices);
-        }
         if (menu->pants != NULL)
-        {
             heap_delete_array(menu->pants);
-        }
         last = menu->badges;
         if (last != NULL)
-        {
             heap_delete_array(last);
-        }
     }
     else
     {
         if (menu->prices != NULL)
-        {
             heap_delete_array(menu->prices);
-        }
         last = menu->entries;
         if (last != NULL)
-        {
             heap_delete_array(last);
-        }
     }
     heap_delete(menu->spline);
     menu->spline = NULL;
     if (menu->fader != NULL)
-    {
         palette_fader_destroy(menu->fader, 3);
-    }
     menu->fader = NULL;
     if (menu->drawTask != NULL)
-    {
         task_remove(menu->drawTask, 3);
-    }
     menu->drawTask = NULL;
     task_remove(&menu->task, mode);
 }
@@ -1357,6 +1331,7 @@ u16 *shop_menu_draw(struct ShopMenu *menu, u16 *oam)
             oam = draw_sprite(oam, 0xD2, 0xC, 0, 0, 0, TILE_PERCENT, 2, 1, 0, 0);
             {
                 s32 j;
+
                 for (j = 0; j < 2; j++)
                 {
                     s32 wears = (menu->wearers >> j) & 1;
@@ -1370,22 +1345,19 @@ u16 *shop_menu_draw(struct ShopMenu *menu, u16 *oam)
         else
         {
             if (IS_GEAR_SHOP(menu))
-            {
                 oam = draw_number_sprites(NUMBER_CENTERED | NUMBER_FONT_1,
                                           GEAR_LIST(menu) ? gBadgeTable[SHOP_ENTRY(menu)].price
                                                           : gPantsTable[SHOP_ENTRY(menu)].price,
                                           oam, 0xA8, 8, 3, -1, -1);
-            }
             else
-            {
                 oam = draw_number_sprites(NUMBER_CENTERED | NUMBER_FONT_1, gItemTable[SHOP_ENTRY(menu)].price,
                                           oam, 0xA8, 8, 3, -1, -1);
-            }
             oam = draw_number_sprites(NUMBER_RIGHT | NUMBER_FONT_2, menu->rate, oam, 0xBF, 5, 3, 6, 6);
             oam = draw_sprite(oam, 0xC8, 0x10, 0, 1, 0, TILE_MINUS, 2, 1, 0, 0);
             oam = draw_sprite(oam, 0xD2, 0xC, 0, 0, 0, TILE_PERCENT, 2, 1, 0, 0);
             {
                 s32 j;
+
                 for (j = 0; j < 2; j++)
                 {
                     s32 wears = (menu->wearers >> j) & 1;
@@ -1690,6 +1662,7 @@ u16 *shop_menu_draw(struct ShopMenu *menu, u16 *oam)
             {
                 u8 worn[2] = { gParty->bros[menu->statsBro].gear[WORN_PANTS],
                                gParty->bros[menu->statsBro].gear[WORN_BADGE] };
+
                 if (GEAR_LIST(menu) == GEAR_PANTS)
                 {
                     DRAW_GEAR_STATS(oam, TILE_HP, gParty->bros[menu->statsBro].maxHp, TILE_DEF,

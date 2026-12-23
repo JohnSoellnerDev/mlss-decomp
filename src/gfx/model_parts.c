@@ -263,14 +263,10 @@ void sprite_move_tiles(struct Sprite *sprite, u32 row)
     s32 dstOfs;
 
     if (sprite == NULL)
-    {
         return;
-    }
     tiles = sprite->tiles;
     if (tiles == NULL)
-    {
         return;
-    }
     entry = (const s16 *)((u8 *)gLightShapePoints + (row << 1));
     size = entry[0] << 5;
     srcOfs = entry[1] << 5;
@@ -376,6 +372,7 @@ s32 draw_decimal_digits(s32 value, void (*put_digit)(s32, s32, u32), u32 arg)
     s32 place = 10;
     s32 digits;
     s32 digit;
+
     while (place - 1 < value)
     {
         count++;
@@ -431,21 +428,13 @@ void sprite_list_replace(struct Sprite *node, struct Sprite *replacement)
     replacement->next = next;
     replacement->prev = prev;
     if (prev != NULL)
-    {
         prev->next = replacement;
-    }
     else
-    {
         gModelCtx->first = replacement;
-    }
     if (next != NULL)
-    {
         next->prev = replacement;
-    }
     else
-    {
         gModelCtx->last = replacement;
-    }
 }
 
 /* Puts a sprite on the active list in front of `other`. This and the two functions below do nothing when
@@ -455,26 +444,16 @@ void sprite_list_insert_before(struct Sprite *node, struct Sprite *other)
     struct Sprite *prev;
 
     if (node == NULL)
-    {
         return;
-    }
     if (node->next != node->prev)
-    {
         return;
-    }
     if (node == gModelCtx->first)
-    {
         return;
-    }
     prev = other->prev;
     if (prev != NULL)
-    {
         prev->next = node;
-    }
     else
-    {
         gModelCtx->first = node;
-    }
     other->prev = node;
     node->prev = prev;
     node->next = other;
@@ -487,26 +466,16 @@ void sprite_list_append(struct Sprite *node)
     struct Sprite *tail;
 
     if (node == NULL)
-    {
         return;
-    }
     if (node->next != node->prev)
-    {
         return;
-    }
     if (node == gModelCtx->first)
-    {
         return;
-    }
     tail = gModelCtx->last;
     if (tail != NULL)
-    {
         tail->next = node;
-    }
     else
-    {
         gModelCtx->first = node;
-    }
     node->prev = tail;
     gModelCtx->count++;
     gModelCtx->last = node;
@@ -518,26 +487,16 @@ void sprite_list_push(struct Sprite *node)
     struct Sprite *head;
 
     if (node == NULL)
-    {
         return;
-    }
     if (node->next != node->prev)
-    {
         return;
-    }
     if (node == gModelCtx->first)
-    {
         return;
-    }
     head = gModelCtx->first;
     if (head != NULL)
-    {
         head->prev = node;
-    }
     else
-    {
         gModelCtx->last = node;
-    }
     node->next = head;
     gModelCtx->count++;
     gModelCtx->first = node;
@@ -550,32 +509,20 @@ void sprite_list_remove(struct Sprite *node)
     struct Sprite *prev;
 
     if (node == NULL)
-    {
         return;
-    }
     node->flags.bits.hidden = 1;
     next = node->next;
     prev = node->prev;
     if (next == prev && node != gModelCtx->first)
-    {
         return;
-    }
     if (prev != NULL)
-    {
         prev->next = next;
-    }
     else
-    {
         gModelCtx->first = next;
-    }
     if (next != NULL)
-    {
         next->prev = prev;
-    }
     else
-    {
         gModelCtx->last = prev;
-    }
     node->oam.bits.mosaic = 0;
     node->prev = NULL;
     node->next = NULL;
@@ -595,8 +542,6 @@ struct Sprite *sprite_create(u16 id, u32 variant, u32 attr, u32 mode)
     obj->priority.bits.prio2 = attr;
     obj->priority.bits.prio3 = attr;
     if (mode == 1)
-    {
         sprite_list_remove(obj);
-    }
     return obj;
 }

@@ -433,20 +433,20 @@ void dialog_say(struct DialogWindow *win, u8 *text, s32 x, s32 y, u32 flags)
         boxX = WIN_MARGIN;
     if (boxY < WIN_MARGIN)
         boxY = WIN_MARGIN;
-    if ((boxX + widthPx) > WIN_MAX_RIGHT)
+    if (boxX + widthPx > WIN_MAX_RIGHT)
         boxX = WIN_MAX_RIGHT - widthPx;
-    if ((boxY + heightPx) > WIN_MAX_BOTTOM)
+    if (boxY + heightPx > WIN_MAX_BOTTOM)
         boxY = WIN_MAX_BOTTOM - heightPx;
-    if ((boxX + 16) > x)
+    if (boxX + 16 > x)
         boxX = x - 16;
-    else if (((boxX + widthPx) - 16) < x)
+    else if ((boxX + widthPx) - 16 < x)
         boxX = (x - widthPx) + 16;
-    if (((boxY - TAIL_HEIGHT) < y) && (((boxY + heightPx) + TAIL_HEIGHT) > y))
+    if (boxY - TAIL_HEIGHT < y && (boxY + heightPx) + TAIL_HEIGHT > y)
     {
-        if ((y - boxY) < (heightPx / 2))
+        if (y - boxY < heightPx / 2)
         {
             boxY = y + TAIL_HEIGHT;
-            if ((boxY + heightPx) > WIN_MAX_BOTTOM)
+            if (boxY + heightPx > WIN_MAX_BOTTOM)
                 boxY = (y - heightPx) - TAIL_HEIGHT;
         }
         else
@@ -464,7 +464,7 @@ void dialog_say(struct DialogWindow *win, u8 *text, s32 x, s32 y, u32 flags)
     if ((flags & 0xF00) == DIALOG_MIRROR_TAIL)
         win->tail->oam.flip.x = 1;
     sprite_turn_on(win->tail);
-    if ((win->frame.y + ((win->frame.height / 2) * 8)) >= y)
+    if (win->frame.y + ((win->frame.height / 2) * 8) >= y)
     {
         win->tail->y = win->frame.y + 4;
         win->tail->oam.flip.y = 1;
@@ -474,10 +474,10 @@ void dialog_say(struct DialogWindow *win, u8 *text, s32 x, s32 y, u32 flags)
         win->tail->y = (win->frame.y + ((win->frame.height - 1) * 8)) + 4;
         win->tail->oam.flip.y = 0;
     }
-    win->tail->x = (x <= (win->frame.x + 16)) ? (win->frame.x + 16)
-                                              : ((x >= (win->frame.x + ((win->frame.width - 2) * 8)))
-                                                     ? (win->frame.x + ((win->frame.width - 2) * 8))
-                                                     : x);
+    win->tail->x = (x <= win->frame.x + 16) ? (win->frame.x + 16)
+                                            : ((x >= win->frame.x + ((win->frame.width - 2) * 8))
+                                                   ? (win->frame.x + ((win->frame.width - 2) * 8))
+                                                   : x);
 }
 
 #define DLG_KEYS_PREVIOUS (DPAD_LEFT | DPAD_UP)
@@ -535,13 +535,9 @@ u32 dialog_step(struct DialogWindow *win)
             {
             case DLG_CHAR:
                 if (win->state == DIALOG_FAST)
-                {
                     continue;
-                }
                 if (input->pressed & A_BUTTON)
-                {
                     win->state = DIALOG_FAST;
-                }
                 if (win->soundOn == 0)
                 {
                     play_sound(win->soundId, -1);
@@ -629,13 +625,9 @@ u32 dialog_step(struct DialogWindow *win)
                 win->printer.text++;
                 win->returnText = win->printer.text;
                 if (c != 0)
-                {
                     win->printer.text = gDialogJumpTargetFlagNonzero;
-                }
                 else
-                {
                     win->printer.text = gDialogJumpTargetFlagZero;
-                }
                 continue;
             case DLG_STOP:
                 if (win->choiceCount != 0)
@@ -646,13 +638,9 @@ u32 dialog_step(struct DialogWindow *win)
                 }
                 dialog_stop_sound(win);
                 if (*win->printer.text == 1)
-                {
                     sprite_set_anim(win->cursor, DIALOG_ANIM_OTHER_ARROW, -1, NULL, 0);
-                }
                 else
-                {
                     sprite_set_anim(win->cursor, DIALOG_ANIM_ARROW, -1, NULL, 0);
-                }
                 sprite_turn_on(win->cursor);
                 /* in the bottom right corner */
                 win->cursor->x = win->frame.x + (win->frame.width << 3) - 8;
@@ -678,17 +666,13 @@ u32 dialog_step(struct DialogWindow *win)
             if (input->pressed & DLG_KEYS_PREVIOUS)
             {
                 if (--win->choice < 0)
-                {
                     win->choice = win->choiceCount - 1;
-                }
                 play_sound(SE_DIALOG_CURSOR, -1);
             }
             else if (input->pressed & DLG_KEYS_NEXT)
             {
                 if (++win->choice >= win->choiceCount)
-                {
                     win->choice = 0;
-                }
                 play_sound(SE_DIALOG_CURSOR, -1);
             }
             win->cursor->x = win->choicePos[win->choice][0];
@@ -909,10 +893,8 @@ void tile_canvas_ramp_palette(struct TileCanvas *canvas, u16 red, u16 green, u16
     s32 i;
 
     for (i = 0; i < 16; i++)
-    {
         colors[i] =
             lerp_step(0, red, 16, i) | (lerp_step(0, green, 16, i) << 5) | (lerp_step(0, blue, 16, i) << 10);
-    }
     CpuFastCopy(colors, canvas->palette, 0x20);
 }
 
@@ -2388,9 +2370,7 @@ void border_jump_move_rope(struct BorderJump *game)
 void border_jump_paused(struct BorderJump *game)
 {
     if (gSys.keys[0].pressed & START_BUTTON)
-    {
         game->phase = BORDER_JUMP_PLAY;
-    }
 }
 
 void border_jump_start_turners(struct BorderJump *game, const void *script0, const void *script1)
@@ -2418,9 +2398,7 @@ void border_flagpole_destroy(struct BorderFlagpole *flagpole, u32 flags)
 {
     flagpole->vtable = gClassBorderFlagpole;
     if (flags & 1)
-    {
         heap_delete(flagpole);
-    }
 }
 
 void border_turner_destroy(struct MiniObj *turner, u32 flags)
@@ -2470,9 +2448,7 @@ void border_emote_step(struct MiniObj *emote, struct MiniObjList *list)
 {
     mini_obj_run_script(emote);
     if (emote->sprite->flags.bits.hold && mini_obj_is_done(emote))
-    {
         mini_obj_list_delete(list, emote);
-    }
 }
 
 void border_emote_destroy(struct MiniObj *emote, u32 flags)
@@ -2956,13 +2932,9 @@ void chuckola_bro_place(struct ChuckolaBro *bro, u32 mode, u32 angle, struct Vec
             sprite_set_anim(bro->base.sprite, anim + 1, 0, NULL, 0);
         }
         if ((bro->hitTime >> 1) & 1)
-        {
             mini_obj_hide(&bro->base);
-        }
         else
-        {
             mini_obj_show(&bro->base);
-        }
         if (--bro->hitTime <= 0)
         {
             bro->hitTime = 0;
@@ -2974,9 +2946,7 @@ void chuckola_bro_place(struct ChuckolaBro *bro, u32 mode, u32 angle, struct Vec
         sprite_set_anim(bro->base.sprite, anim, 0, NULL, 0);
         bro->base.anim = mode;
         if (mode == 0)
-        {
             bro->base.sprite->flags.bits.hold = 1;
-        }
     }
 }
 

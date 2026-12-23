@@ -32,9 +32,7 @@ void choice_screen_step(struct ChoiceScreen *screen)
         cursor = screen->choice - 1;
         screen->choice = cursor;
         if ((cursor << 24) < 0)
-        {
             screen->choice = 1;
-        }
     }
     else
     {
@@ -57,15 +55,11 @@ void choice_screen_step(struct ChoiceScreen *screen)
         if (choice != 0)
         {
             if (choice == 1)
-            {
                 choice_screen_close(screen);
-            }
         }
     }
     if ((gSys.keys[0].pressed & SELECT_BUTTON) != 0)
-    {
         choice_screen_close(screen);
-    }
 }
 
 void choice_screen_view_draw(void)
@@ -91,9 +85,7 @@ void choice_screen_close(struct ChoiceScreen *screen)
     REG_BUF_BLDCNT = screen->savedBldcnt;
     REG_BUF_BLDY = screen->savedBldy;
     if (screen->drawTask != NULL)
-    {
         choice_screen_view_destroy(screen->drawTask, 3);
-    }
     screen->drawTask = NULL;
     if (screen != NULL)
     {

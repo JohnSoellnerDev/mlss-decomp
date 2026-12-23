@@ -142,9 +142,7 @@ void mini_obj_place_sprites(struct MiniObj *obj, u32 camX, u32 camY)
         spriteA3->y = screenY;
         spriteA3 = obj->sprite;
         if (spriteA3->y > 208)
-        {
             spriteA3->x = 0x178;
-        }
         height = obj->pos.z;
         obj->sprite->depth = obj->depth - ((height >> 8) - 0x400);
     }
@@ -239,9 +237,7 @@ void mini_obj_update_frame(struct MiniObj *obj)
                 sprite_set_anim(obj->sprite, record + recordTable[mode], 0, NULL, 0);
                 obj->sprite->oam.flip.x = mirror;
                 if (obj->anim == 0)
-                {
                     obj->sprite->flags.bits.hold = 1;
-                }
             }
         }
     }
@@ -670,6 +666,7 @@ struct NumberLabel *number_label_init(struct NumberLabel *number)
     u16 found;
     struct MiniObj **children;
     struct MiniObj *child;
+
     sprite_load_tiles(4, SPRITE_NUMBER_LABEL, -1, 1);
     sprite_load_tile_map(4, SPRITE_NUMBER_LABEL, -1, 1);
     obj_palettes_load(4, SPRITE_CART_WATER, 0, 0, 0, &found, -1); /* the label has the same palettes */
@@ -806,10 +803,9 @@ void scroller_apply(struct Scroller *obj)
 u8 scroller_is_idle(struct Scroller *obj)
 {
     u32 idle = 0;
+
     if (obj->state == SCROLL_IDLE)
-    {
         idle = 1;
-    }
     return idle;
 }
 
@@ -827,9 +823,7 @@ void scroller_glide_to(struct Scroller *obj, u32 x, u32 y)
     dy = (obj->y - (s32)y) >> 8;
     obj->length = SQRT(dx * dx + dy * dy);
     if (obj->length < 0)
-    {
         obj->length = 1;
-    }
     obj->time = 0;
     obj->state = SCROLL_LINEAR;
 }
@@ -843,13 +837,9 @@ void scroller_scroll_to(struct Scroller *obj, u32 x, u32 y, u32 frames, u32 phas
     obj->length = frames;
     obj->time = 0;
     if (phase2 == 0)
-    {
         obj->state = SCROLL_EASED;
-    }
     else
-    {
         obj->state = SCROLL_LINEAR;
-    }
 }
 
 void scroller_set_pos(struct Scroller *obj, u32 x, u32 y)
@@ -868,9 +858,7 @@ void scroller_set_pos(struct Scroller *obj, u32 x, u32 y)
 void scroller_destroy(void *mem, u32 flags)
 {
     if (flags & 1)
-    {
         heap_delete(mem);
-    }
 }
 
 struct Scroller *scroller_init(struct Scroller *obj, u16 flags)
@@ -893,10 +881,9 @@ struct Scroller *scroller_init(struct Scroller *obj, u16 flags)
 u32 timer_is_done(struct Timer *timer)
 {
     u32 result = 0;
+
     if (timer->counter >= timer->limit)
-    {
         result = 1;
-    }
     return result;
 }
 
@@ -906,15 +893,12 @@ u8 timer_tick(struct Timer *timer)
 {
     u16 counter = timer->counter;
     u16 limit = timer->limit;
+
     if (counter >= limit)
-    {
         return 1;
-    }
     timer->counter = counter + 1;
     if (timer->counter >= limit)
-    {
         return 1;
-    }
     return 0;
 }
 
@@ -922,20 +906,17 @@ u8 timer_tick(struct Timer *timer)
 void timer_set(struct Timer *timer, u32 frames)
 {
     u16 value = frames;
+
     timer->limit = value;
     if (value == 0)
-    {
         timer->limit = 1;
-    }
     timer->counter = 0;
 }
 
 void timer_destroy(void *block, u32 flags)
 {
     if (flags & 1)
-    {
         heap_delete(block);
-    }
 }
 
 /* Sets the timer to count 16 frames and clears its counter. Used by objects that start a default wait. */
@@ -1030,9 +1011,7 @@ void number_label_destroy(struct NumberLabel *number, u32 flags)
     for (i = 0; i < 4; i++)
         mini_obj_delete(number->parts[i]);
     if ((flags & 1) != 0)
-    {
         heap_delete(number);
-    }
 }
 
 u8 miss_marks_are_done(struct MissMarks *obj)
@@ -1058,9 +1037,7 @@ void miss_marks_hide(struct MissMarks *obj)
     for (group = 0; group < 2; group++)
     {
         for (slot = 0; slot < 3; slot++)
-        {
             play_script(obj->marks[group][slot], gMissMarkTakeScript);
-        }
     }
 }
 
@@ -1096,9 +1073,7 @@ void miss_marks_destroy(struct MissMarks *obj, u32 flags)
             mini_obj_delete(obj->marks[row][col]);
     }
     if ((flags & 1) != 0)
-    {
         heap_delete(obj);
-    }
 }
 
 u8 banner_is_done(struct Banner *banner)
@@ -1106,9 +1081,7 @@ u8 banner_is_done(struct Banner *banner)
     u32 empty = 0;
 
     if (banner->active == 0)
-    {
         empty = 1;
-    }
     return empty;
 }
 
@@ -1155,9 +1128,7 @@ void banner_destroy(struct Banner *banner, u32 flags)
     for (i = 0; i < 3; i++)
         mini_obj_delete(banner->parts[i]);
     if (flags & 1)
-    {
         heap_delete(banner);
-    }
 }
 
 void mini_obj_list_place_sprites(struct MiniObjList *list, u32 camX, u32 camY)
@@ -1165,9 +1136,7 @@ void mini_obj_list_place_sprites(struct MiniObjList *list, u32 camX, u32 camY)
     struct MiniObj *node;
 
     for (node = list->head; node != NULL; node = node->next)
-    {
         mini_obj_place_sprites(node, camX, camY);
-    }
 }
 
 void mini_obj_list_destroy(struct MiniObjList *list, u32 flags)
@@ -1175,9 +1144,7 @@ void mini_obj_list_destroy(struct MiniObjList *list, u32 flags)
     list->vtable = gMiniObjListBaseClass;
     mini_obj_list_clear(list);
     if ((flags & 1) != 0)
-    {
         heap_delete(list);
-    }
 }
 
 struct MiniObjList *mini_obj_list_init(struct MiniObjList *list)
@@ -1197,9 +1164,7 @@ void mini_obj_set_move(struct MiniObj *obj, u32 x, u32 y, u32 z, SlotFlagArg eas
     vec_copy(&obj->start, &obj->pos);
     vec_set(&obj->target, x, y, z);
     if (isEased)
-    {
         obj->jumpFlags |= MINI_OBJ_MOVE_EASED;
-    }
 }
 
 void mini_obj_set_state(struct MiniObj *obj, u32 state, u32 frames)
@@ -1270,25 +1235,17 @@ u8 mini_obj_is_done(struct MiniObj *obj)
 void mini_obj_hide(struct MiniObj *obj)
 {
     if (obj->sprite != NULL)
-    {
         sprite_turn_off(obj->sprite);
-    }
     if (obj->shadow != NULL)
-    {
         sprite_turn_off(obj->shadow);
-    }
 }
 
 void mini_obj_show(struct MiniObj *obj)
 {
     if (obj->sprite != NULL)
-    {
         sprite_turn_on(obj->sprite);
-    }
     if (obj->shadow != NULL)
-    {
         sprite_turn_on(obj->shadow);
-    }
 }
 
 void mini_obj_set_pos(struct MiniObj *obj, s32 x, s32 y, s32 z)
@@ -1333,23 +1290,18 @@ void mini_obj_destroy(struct MiniObj *obj, u32 flags)
 {
     obj->vtable = gMiniObjClass;
     if (obj->sprite != NULL)
-    {
         sprite_delete(obj->sprite);
-    }
     if (obj->shadow != NULL)
-    {
         sprite_delete(obj->shadow);
-    }
     obj->vtable = gMiniObjBaseClass;
     if ((flags & 1) != 0)
-    {
         heap_delete(obj);
-    }
 }
 
 u8 script_gate_is_closed(u16 mask)
 {
     u32 bits = gScriptGates & mask;
+
     return (-bits | bits) >> 31;
 }
 
@@ -1366,9 +1318,7 @@ s32 mini_obj_list_count_kind(struct MiniObjList *list, u32 kind)
     while (node != NULL)
     {
         if (node->kind == kind)
-        {
             count++;
-        }
         node = node->next;
     }
     return count;
@@ -1433,9 +1383,7 @@ void mini_obj_list_append(struct MiniObjList *list, struct MiniObj *obj)
     for (cur = list->head; cur != NULL; cur = cur->next)
     {
         if (cur == obj)
-        {
             return;
-        }
     }
     if (list->head == NULL)
     {
@@ -1459,9 +1407,7 @@ void mini_obj_list_base_destroy(struct MiniObjList *list, u32 flags)
     list->vtable = gMiniObjListBaseClass;
     mini_obj_list_clear(list);
     if ((flags & 1) != 0)
-    {
         heap_delete(list);
-    }
 }
 
 void mini_obj_list_base_init(struct MiniObjList *list)
@@ -1476,9 +1422,7 @@ void mini_obj_base_destroy(struct MiniObj *obj, u32 flags)
 {
     obj->vtable = gMiniObjBaseClass;
     if ((flags & 1) != 0)
-    {
         heap_delete(obj);
-    }
 }
 
 void mini_obj_base_init(struct MiniObj *obj, u32 value)

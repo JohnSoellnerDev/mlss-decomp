@@ -126,11 +126,10 @@ void agb_main(void)
     u64 *oam;
     void *p;
     u32 valid;
+
     REG_WAITCNT = 0x4014;
     if (gResetInfo.bootMode == BOOT_MARIO_BROS)
-    {
         __mb_rom_entry_branch_from_thumb();
-    }
     REG_SOUNDCNT_L = 0;
     REG_SOUNDCNT_H &= 0xCCFF;
     register_ram_reset(0xFC);
@@ -155,9 +154,7 @@ void agb_main(void)
     CpuFillFrom(tmp, 0, p, 0x800);
     oam = (u64 *)gSys.oam;
     for (i = 0x100; i != 0; i--)
-    {
         *(oam++) = 0x200;
-    }
 
     gSys.oamBank = 0;
     gSys.oamCur = (u16 *)gSys.oam[0];
@@ -171,27 +168,19 @@ void agb_main(void)
     gSys.keyPeriod = 1;
     gSys.keyTimer = 0;
     if (gSys.mathRoutines == NULL)
-    {
         gSys.mathRoutines = heap_new_array(((u32)gSineTable) - ((u32)iwram_math_start), 0, HEAP_TAG_MATH, 0);
-    }
     math_routines_init(gSys.mathRoutines);
     if (gSys.memRoutines == NULL)
-    {
         gSys.memRoutines = heap_new_array(iwram_sqrt - iwram_fill, 0, HEAP_TAG_MEMORY, 0);
-    }
     mem_routines_init(gSys.memRoutines);
     if (gSys.mt == NULL)
-    {
         gSys.mt = heap_new_array(0x9C8, 1, HEAP_TAG_RANDOM, 0);
-    }
     mt19937_seed(gSys.mt, 0x49895963);
     valid = save_init();
     gSys.saveValid = valid;
     gResetInfo.recordSaved = 0;
-    if (gSys.saveValid && (gResetInfo.bootMode == BOOT_RESTARTED))
-    {
+    if (gSys.saveValid && gResetInfo.bootMode == BOOT_RESTARTED)
         gResetInfo.recordSaved = save_mario_bros_record();
-    }
     sound_init();
     unpack_reset();
     unpack_init();
@@ -212,9 +201,7 @@ void agb_main(void)
     {
         update_key_state((u16)(~REG_KEYINPUT), 0);
         if (gSys.lang == LANG_NONE)
-        {
             gSys.lang = gResetInfo.lang;
-        }
         gResetInfo.bootMode = BOOT_NORMAL;
         if (!gResetInfo.recordSaved)
         {
@@ -743,12 +730,14 @@ void poll_keys(void)
     if (gSys.swapUpDown)
     {
         u8 tmp = dpad[0];
+
         dpad[0] = dpad[2];
         dpad[2] = tmp;
     }
     if (gSys.swapRightLeft)
     {
         u8 tmp = dpad[1];
+
         dpad[1] = dpad[3];
         dpad[3] = tmp;
     }
@@ -880,6 +869,7 @@ void set_irq_callback(u32 kind, void *handler)
     u32 h = (u32)handler;
     u32 base;
     u32 table;
+
     if (h == 0)
         h = (u32)irq_nop;
     REG_IME = 0;
@@ -1327,6 +1317,7 @@ void music_play(u32 slot, u32 song, s32 volume)
         if (volume == 0xFFFFFFFF)
         {
             u16 lastVolume = gSys.musicSavedVol[slot];
+
             if (lastVolume == 0)
                 music_set_volume(slot, 0xFF, 0);
             else
@@ -1400,6 +1391,7 @@ void sound_set_volume(u8 level, u8 period)
     else
     {
         u16 target = level << 8;
+
         gSys.soundVolTarget = target;
         gSys.soundVolPeriod = period;
         gSys.soundVolCount = 0;
@@ -1411,6 +1403,7 @@ void sound_set_volume(u8 level, u8 period)
 u8 sound_is_playing(u32 kind)
 {
     u32 trackMask = sound_tracks_of_song(kind);
+
     return ((-trackMask) | trackMask) >> 31;
 }
 
@@ -1477,9 +1470,7 @@ void sound_update(void)
 void sound_flip_buffer(void)
 {
     if (gSys.soundOn)
-    {
         sound_dma_flip();
-    }
 }
 
 /* Stops the sample timer and the two sound DMAs, the way the SDK does it: first a short DMA without
@@ -1522,6 +1513,7 @@ s16 fixed_div_8_8(s16 num, s16 den)
 s16 fixed_mul_8_8(s16 a, s16 b)
 {
     s32 product = a * b;
+
     product /= 256;
     return product;
 }
@@ -1530,6 +1522,7 @@ u32 decimal_digits(s32 x)
 {
     u32 digits = 0;
     s32 power = 1;
+
     do
     {
         digits++;
@@ -1555,9 +1548,11 @@ u32 submit_unpack_job(struct UnpackJob *job)
         {
             s32 slot = gUnpackQueueHead;
             s32 tries;
+
             for (tries = 0; tries < UNPACK_QUEUE_SIZE; tries++)
             {
                 struct UnpackJob *queued = gUnpackQueue[slot];
+
                 if (queued == NULL)
                     goto found;
                 if (queued->dst == job->dst)
@@ -1591,6 +1586,7 @@ u32 read_packed_length(const u8 *src)
     u32 extra = value >> 6;
     s32 shift;
     u32 count;
+
     value &= 0x3F;
     if (extra != 0)
     {
@@ -1612,6 +1608,7 @@ void unpack_init(void)
 {
     s32 len = (u32)decompress_routine_end;
     u8 *buf;
+
     len -= (u32)decompress_routine;
     buf = heap_new_array(len, 0, HEAP_TAG_UNPACK, 0);
     gRamDecompressRoutine = (void (*)(const void *, void *))buf;
@@ -1757,6 +1754,7 @@ void run_tasks(void)
 u8 task_is_linked(struct Task *task)
 {
     struct Task *node;
+
     for (node = gSys.listHead; node != NULL; node = node->next)
     {
         if (node == task)
@@ -1768,6 +1766,7 @@ u8 task_is_linked(struct Task *task)
 void tasks_resume_all(void)
 {
     struct Task *task;
+
     for (task = gSys.listHead; task != NULL; task = task->next)
     {
         task->active = 1;
@@ -1999,6 +1998,7 @@ void multi_link_vblank(void)
                 struct LinkPacket *packet;
                 vu16 *sio;
                 u32 sync;
+
                 gMultiLink->recvPos = 0xFFFFFFFE;
                 recv = gMultiLink->arrived;
                 gMultiLink->arrived = gMultiLink->receiving;
@@ -2035,9 +2035,7 @@ void multi_link_vblank(void)
 void multi_link_request_send(void)
 {
     if (gMultiLink->parent)
-    {
         gMultiLink->sendRequested = 1;
-    }
 }
 
 extern const u8 gGbPlayerLogoTaskDesc[];
@@ -2057,6 +2055,7 @@ struct GbPlayerLogoTask *gbplayer_logo_create(struct GbPlayerLogoTask *obj, u8 k
 {
     u32 mask;
     u32 flags;
+
     task_insert(&obj->task, kind, tag);
     obj->task.vtable = gGbPlayerLogoTaskDesc;
     gSys.resetCombo = 0;
@@ -2404,9 +2403,7 @@ void rumble_start(u16 delay, u16 frames, u32 brake)
         else
         {
             if (gSys.rumble != 0)
-            {
                 gGbPlayerLink.rumble = RUMBLE_ON;
-            }
             gRumbleTimer.phase = 2;
             gRumbleTimer.count = value;
         }
@@ -2479,9 +2476,7 @@ void rumble_start_endless(void)
     if (gSys.gbPlayer == 1)
     {
         if (gSys.rumble != 0)
-        {
             gGbPlayerLink.rumble = RUMBLE_ON;
-        }
 
         gRumbleTimer.count = 0;
         gRumbleTimer.phase = 2;

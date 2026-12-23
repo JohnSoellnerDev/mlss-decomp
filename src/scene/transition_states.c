@@ -1532,9 +1532,7 @@ void cart_tutorial_show_text(struct CartTutorialStep *step, u8 *text)
 s32 cart_tutorial_text_running(struct CartTutorialStep *step)
 {
     if (dialog_update(step->window) != 0)
-    {
         return 1;
-    }
     return 0;
 }
 
@@ -2392,6 +2390,7 @@ void cart_game_update(struct CartGame *game)
 void cart_irq_hblank(void)
 {
     u16 scanline = REG_VCOUNT;
+
     REG_BG2HOFS = 0;
     REG_BG2VOFS = 0x80 - scanline;
     REG_WIN0H = gCartLines->win0h[scanline];

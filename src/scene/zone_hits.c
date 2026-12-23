@@ -81,9 +81,7 @@ u8 cond_bro_in_area_and_view(struct Room *room, struct ScriptWatch *watch)
         if (!watch->useLeader)
         {
             if (room_find_able_bro(room, &activeIdx) == 0)
-            {
                 return 0;
-            }
         }
         else
         {
@@ -98,9 +96,7 @@ u8 cond_bro_in_area_and_view(struct Room *room, struct ScriptWatch *watch)
         entry = room_entry(room, box->entry);
     }
     if (obj_is_in_area(box->box, entry, ANY_HEIGHT, 0) == 0)
-    {
         return 0;
-    }
     box++;
     return obj_sees(box->box, obj, entry, ANY_HEIGHT, ANY_HEIGHT);
 }
@@ -182,9 +178,7 @@ u32 obj_reaches(s16 *reach, struct FieldObj *self, struct FieldObj *other, s16 a
         self->posY / 0x100 + reach[2] >= other->posY / 0x100 &&
         (self->posZ + self->zOffset) / 0x100 - below <= (other->posZ + other->zOffset) / 0x100 &&
         (self->posZ + self->zOffset) / 0x100 + above >= (other->posZ + other->zOffset) / 0x100)
-    {
         return 1;
-    }
     return 0;
 }
 
@@ -229,9 +223,7 @@ u32 obj_sees(s16 *reach, struct FieldObj *self, struct FieldObj *other, s16 abov
         self->posY / 0x100 + front >= other->posY / 0x100 &&
         (self->posZ + self->zOffset) / 0x100 - below <= (other->posZ + other->zOffset) / 0x100 &&
         (self->posZ + self->zOffset) / 0x100 + above >= (other->posZ + other->zOffset) / 0x100)
-    {
         return 1;
-    }
     return 0;
 }
 
@@ -250,14 +242,10 @@ u8 room_find_able_bro(struct Room *room, u8 *chosen)
     {
         slot = room->entries;
         if ((select & 4) == 0)
-        {
             slot++;
-        }
         entry = *slot;
         if ((entry->active & entry->u.bro.meetsEnemies) == 0)
-        {
             return 0;
-        }
         *chosen = ((select >> 2) ^ 1) & 1;
     }
     else

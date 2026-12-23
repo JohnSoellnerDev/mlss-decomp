@@ -82,9 +82,10 @@ void bros_start_sync(struct Room *room)
 void bros_step_sync(struct Room *room)
 {
     s32 change;
+
     if (room->phase > ROOM_ENTER)
     {
-        if ((room->front->action >= BRO_SYNC_STAND && room->front->action <= BRO_SYNC_WALK) &&
+        if (room->front->action >= BRO_SYNC_STAND && room->front->action <= BRO_SYNC_WALK &&
             room->back->action > BRO_SYNC_FLAME && room->back->action <= BRO_SYNC_WALK)
         {
             u16 speedX = 0;
@@ -94,6 +95,7 @@ void bros_step_sync(struct Room *room)
             if (!room->front->u.bro.busy && room->keys != NULL)
             {
                 u32 pad = (room->keys->held & DPAD_ANY) >> 4;
+
                 heading = gDpadHeadingTable[pad];
                 if (heading != 0xFF)
                 {
@@ -122,12 +124,11 @@ void bros_step_sync(struct Room *room)
         bro_step_motion(room->back, room->entries);
 
         if (room->front->u.bro.wasInZone || room->back->u.bro.wasInZone)
-        {
             room->front->u.bro.wasInZone = room->back->u.bro.wasInZone = 1;
-        }
         {
             u8 useDir = 0;
             u8 leaves = bro_check_exit(room, room->front, room->front->action == BRO_SYNC_WALK, 1, useDir);
+
             if (!leaves)
                 bro_check_exit(room, room->back, room->front->action == BRO_SYNC_WALK, 1, leaves);
         }
@@ -227,6 +228,7 @@ void bros_step_sync(struct Room *room)
             {
                 struct GlowStep *step;
                 u32 i;
+
                 room->timer++;
                 step = gSyncChargeSteps;
                 for (i = 0; i < 4; i++, step++)

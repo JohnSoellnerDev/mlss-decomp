@@ -43,13 +43,9 @@ void fuzzbush_throw_release(struct Actor *obj)
     child = actor_spawn(obj->part, 0x407F, obj->posX / 0x100 - 6, obj->posY / 0x100, obj->posZ / 0x100 + 0xC,
                         obj->sprite->oam.bits.flipX, one = 1);
     if (obj->child != NULL)
-    {
         obj_child_flags(obj, child, 1);
-    }
     else
-    {
         obj_child_flags(obj, child, 1);
-    }
     child->onEnd = actor_end_attack;
     do
     {
@@ -208,13 +204,9 @@ void fuzzbush_throw_arrive(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         if (obj->work.volley.first == 0)
-        {
             sprite_set_action(obj, 4, 0, 0);
-        }
         else
-        {
             sprite_set_action(obj, 5, 0, 0);
-        }
         obj->timer = 4;
         obj->state = fuzzbush_throw_shake;
         play_sound(0xD5, -1);
@@ -291,9 +283,7 @@ void virus_infect_step(struct Actor *obj)
             frames = SQRT(toTargetX * toTargetX + toTargetY * toTargetY) / 0x100;
             curve = 0x3000 / ((frames / 2) * (frames / 2));
             if (curve == 1)
-            {
                 curve = 2;
-            }
             obj->work.arc.curve = -curve;
             obj->targetX = obj->work.aim.variant;
             obj->work.arc.frames = frames;
@@ -322,6 +312,7 @@ static inline void virus_spawn_sparks(struct Actor *obj, struct Actor *child, u3
     s32 x = child->baseX / 0x100;
     s32 y = child->baseY / 0x100;
     s32 h = child->baseZ / 0x100;
+
     effect_spawn_at(id, x, y, h, obj);
 }
 
@@ -347,9 +338,7 @@ void virus_infect_enter(struct Actor *obj)
     if (obj->timer >= obj->work.arc.frames / 2 && obj->posZ <= 0x1000)
     {
         if (obj->target->onEnd != NULL)
-        {
             obj->target->onEnd(obj->target);
-        }
         target = obj->target;
         target->state = virus_host_wait;
         targetPart = target->part;
@@ -410,6 +399,7 @@ void virus_infect_fly_back(struct Actor *obj)
     s32 fromPeak;
     s32 drop;
     s32 peakH;
+
     ARC_MOVE(obj, obj);
     fromPeak = obj->timer - obj->work.arc.frames / 2;
     drop = fromPeak * fromPeak * obj->work.arc.curve;
@@ -433,9 +423,7 @@ s32 virus_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
     u32 contact = enemy_hit_by_hammer(obj, partner, kind);
 
     if (contact != 0)
-    {
         return contact;
-    }
     sprite_set_action(obj, 1, 0, 0);
     obj->motionLeft = 0;
     obj->targetX = 0x14;
@@ -446,9 +434,7 @@ s32 virus_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
 void virus_effect_wait(struct Actor *obj)
 {
     if (--obj->timer <= 0)
-    {
         actor_release(obj);
-    }
 }
 
 void virus_infect_leave(struct Actor *obj)
@@ -663,9 +649,7 @@ s32 ice_shot_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
     u32 result = jump_contact_check(obj, partner, kind);
 
     if (result != 0)
-    {
         return result;
-    }
     obj->state = ice_shot_fall;
     effect_spawn_at(0x10C6, BASE_PX(obj), obj);
     return 0;
@@ -682,9 +666,7 @@ void ice_shot_fly(struct Actor *obj)
 {
     obj->posX -= 0x133;
     if (obj->posX / 0x100 <= -0x20)
-    {
         actor_release(obj);
-    }
 }
 
 void ice_snifit_shoot_arrive(struct Actor *obj)
@@ -700,9 +682,7 @@ void ice_snifit_shoot_arrive(struct Actor *obj)
 s32 ice_block_hit_by_hammer(struct Actor *obj, struct Actor *other, s32 kind)
 {
     if (other != other->part->body.child)
-    {
         return 1;
-    }
     effect_spawn_at(0x10AD, BASE_PX(obj), obj);
     obj->state = ice_block_remove;
     return 0;
@@ -712,17 +692,13 @@ void ice_block_slide(struct Actor *obj)
 {
     obj->posX -= obj->targetX;
     if (obj->posX / 0x100 < -0x20)
-    {
         actor_release(obj);
-    }
 }
 
 void ice_snifit_toss_end(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
-    {
         obj->state = enemy_go_home_when_there;
-    }
 }
 
 /* The arguments: how many shots (0: 2) and the frames between them. */
@@ -748,9 +724,7 @@ void ice_shot_fall(struct Actor *obj)
     obj->posX -= 0x133;
     obj->posZ -= 0x200;
     if (obj->posX / 0x100 <= -0x20 || obj->posZ / 0x100 <= 0)
-    {
         actor_release(obj);
-    }
 }
 
 void ice_shot_burst(struct Actor *obj)

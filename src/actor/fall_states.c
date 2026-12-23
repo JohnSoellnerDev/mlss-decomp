@@ -124,29 +124,21 @@ void trail_hammer_fly(struct Actor *obj)
         if (obj->timer == 0)
         {
             if (hammer_contact_check(obj, 0, 0) != 0)
-            {
                 return;
-            }
             obj->u.dx = -obj->u.dx / 2;
             obj->dy = 0;
             obj->dh = 0;
             if (obj->child != NULL)
-            {
                 obj->child->timer = 8;
-            }
             obj->state = trail_hammer_deflected;
             sprite_set_action(obj, 0, 0, 0);
             return;
         }
     }
     if (obj->dh > 0)
-    {
         return;
-    }
     if (obj->posZ > obj->ground)
-    {
         return;
-    }
     obj->posZ = obj->ground;
     sound_stop_song(SE_ENEMY_THROW);
     actor_release(obj);
@@ -158,9 +150,7 @@ void rookie_jump_hammer_throw(struct Actor *obj)
 
     HOP_FRAME(obj, 0xFD);
     if (obj->dh > 0)
-    {
         return;
-    }
     ROOKIE_HAMMER_CREATE(obj, child, ghost_hammer_launch, ghost_hammer_hit_by_hammer);
     child->drawGroup = 0xFF;
     sprite_set_action(child, 0, 0, 0);
@@ -174,13 +164,9 @@ void rookie_jump_hammer_fall(struct Actor *obj)
 {
     HOP_FRAME(obj, 0xFD);
     if (obj->dh > 0)
-    {
         return;
-    }
     if (obj->posZ > obj->part->homeZ)
-    {
         return;
-    }
     obj->posZ = obj->part->homeZ;
     play_sound(0x69, -1);
     sprite_set_action(obj, 0, 0, 0);
@@ -222,13 +208,9 @@ void ghost_hammer_fly(struct Actor *obj)
         show_afterimage(obj, sprite_new(0, 0x417E, 1, -1, -1, -1, -1));
     }
     if (obj->dh > 0)
-    {
         return;
-    }
     if (obj->posZ > obj->ground)
-    {
         return;
-    }
     obj->posZ = obj->ground;
     sound_stop_song(SE_ENEMY_THROW);
     actor_release(obj);
@@ -320,13 +302,9 @@ void rookie_fire_fly(struct Actor *obj)
     for (node = child->node->chain; node != NULL; node = node->next)
     {
         if (node->life > 0)
-        {
             node->life--;
-        }
         if (node->life == 4)
-        {
             node->flags.bits.mode = ANIM_HOLD_LAST;
-        }
         tail = node;
     }
     screenX = obj->posX / 0x100;
@@ -440,9 +418,7 @@ s32 trail_hammer_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kin
         obj->dy = 0;
         obj->dh = 0;
         if (obj->child != NULL)
-        {
             obj->child->timer = 8;
-        }
         obj->state = trail_hammer_deflected;
         sprite_set_action(obj, 0, 0, 0);
     }
@@ -503,33 +479,25 @@ u32 rookie_random(struct Actor *obj)
 void rookie_jump_hammer_start(struct Actor *obj)
 {
     if (!is_unpacking())
-    {
         obj->state = rookie_jump_hammer_crouch;
-    }
 }
 
 void rookie_hammer_start(struct Actor *obj)
 {
     if (!is_unpacking())
-    {
         obj->state = rookie_hammer_take_out;
-    }
 }
 
 void rookie_jump_fire_start(struct Actor *obj)
 {
     if (!is_unpacking())
-    {
         obj->state = rookie_jump_fire_open_mouth;
-    }
 }
 
 void rookie_fire_start(struct Actor *obj)
 {
     if (!is_unpacking())
-    {
         obj->state = rookie_fire_open_mouth;
-    }
 }
 
 void rookie_jump_hammer_crouch(struct Actor *obj)

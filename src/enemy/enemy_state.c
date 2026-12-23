@@ -95,22 +95,15 @@ void enemy_path_start_move_reversing(struct Room *room, struct FieldObj *enemy, 
 void enemy_wander_hop(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     u8 done = 0;
+
     if (enemy_check_move(room, enemy) == 1)
-    {
         enemy_walk_step(enemy);
-    }
     else
-    {
         done = enemy->ai.hopHeight == 0;
-    }
     if (enemy->moveHeld)
-    {
         enemy_hop_step(enemy);
-    }
     else
-    {
         done |= enemy->ai.hopHeight;
-    }
     if (done != 0)
     {
         enemy->ai.waitTimer = enemy->ai.params.wander.wait[RANDOM(4)];
@@ -334,9 +327,7 @@ void beanie_start_return(struct Room *room, struct FieldObj *enemy, struct Enemy
 static inline u32 spawner_show_at(struct FieldObj *spawned, struct FieldObj *spawner)
 {
     if (spawned->active || spawned->u.enemy.afterBattle != 0)
-    {
         return 0;
-    }
     obj_set_visible(spawned, 1);
     obj_set_active(spawned, 1);
     obj_place(spawned, spawner->posX, spawner->posY + ONE_PIXEL, OBJ_Z(spawner) + ONE_CELL, 1, 0);
@@ -354,9 +345,7 @@ void enemy_spawner_spawn(struct Room *room, struct FieldObj *enemy)
         obj_undo_override_0(enemy);
         enemy->ai.state = enemy_spawner_open;
         if (!spawner_show_at(*(room->entries + enemy->index + 1), enemy))
-        {
             spawner_show_at(*(room->entries + enemy->index + 2), enemy);
-        }
         ai->waitTimer = 120;
     }
 }
@@ -665,32 +654,20 @@ void enemy_start_walk(struct FieldObj *enemy, u8 mode, s32 targetX, s32 targetY)
     enemy->moveDestY = targetY;
 
     if (targetX > enemy->posX)
-    {
         stepX = (u16)enemy->moveSpeed;
-    }
     else if (targetX < enemy->posX)
-    {
         stepX = -((u16)enemy->moveSpeed);
-    }
     else
-    {
         stepX = 0;
-    }
     enemy->speedX = stepX;
     enemy->moveStepX = stepX;
 
     if (targetY > enemy->posY)
-    {
         stepY = (u16)enemy->moveSpeed;
-    }
     else if (targetY < enemy->posY)
-    {
         stepY = -((u16)enemy->moveSpeed);
-    }
     else
-    {
         stepY = 0;
-    }
     enemy->speedY = stepY;
     enemy->moveStepY = stepY;
     enemy->moveTime = 0;

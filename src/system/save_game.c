@@ -263,9 +263,7 @@ u8 *room_area_name(u16 entry)
 void party_free(void)
 {
     if (gParty != NULL)
-    {
         heap_delete_array(gParty);
-    }
     gParty = NULL;
 }
 
@@ -318,14 +316,11 @@ u8 save_init(void)
     struct ScoreRecord *record;
     s32 i;
     s32 tries;
+
     if (eeprom_select_type_kbits(0x40) != 0)
-    {
         return 0;
-    }
     if (gSaveFile != NULL)
-    {
         return 0;
-    }
     gSaveFile = heap_new_array(sizeof(struct SaveFile), 1, gHeapTagSaveFile, 1);
     savedIe = REG_IE;
     REG_IME = 0;
@@ -336,9 +331,7 @@ u8 save_init(void)
         TRY_BLOCK(tries, eeprom_read_block(i, p->data));
 
         if (tries == SAVE_TRIES)
-        {
             break;
-        }
         p++;
     }
 
@@ -358,9 +351,7 @@ u8 save_init(void)
         {
             if (save->slots[i].index == i && save->slots[i].tag[0] == 'A' && save->slots[i].tag[1] == 'D' &&
                 save->slots[i].sum == (u8)save_byte_sum((u8 *)&save->slots[i].data, sizeof(struct SaveData)))
-            {
                 continue;
-            }
             save->damaged |= 1 << (i + 1);
         }
         else
@@ -385,9 +376,7 @@ u8 save_init(void)
         record = save_record_get();
         SET_DEFAULT_RECORD(record);
         if (tries == SAVE_TRIES)
-        {
             save_record_write(record, 1);
-        }
         gSys.lang = LANG_NONE;
         gSys.easySleep = 0;
         gSys.rumble = 0;
@@ -429,9 +418,7 @@ u8 save_init(void)
     }
     save->damaged = 0;
     if (tries == SAVE_TRIES)
-    {
         return 0;
-    }
     return 1;
 }
 
@@ -1114,6 +1101,7 @@ void music_resume_players(u8 slotMask, u8 *songs, u8 volume)
 u32 music_stop_players(u8 *saved_songs)
 {
     u32 playing = 0;
+
     if ((u8)music_is_playing(0) == 1)
         playing = 1;
     saved_songs[0] = gSys.musicSong[0];
@@ -1131,6 +1119,7 @@ u32 music_stop_players(u8 *saved_songs)
 u32 music_fade_out_players(u8 *dst, u32 value)
 {
     u32 active = 0;
+
     if ((u8)music_is_playing(0) == 1)
         active = 1;
     dst[0] = gSys.musicSong[0];
@@ -1353,9 +1342,7 @@ void file_select_update(struct FileSelect *obj)
         if (obj->action != SAVE_ACTION_NONE)
         {
             if (obj->timer == 0)
-            {
                 gSys.soundOn = 1;
-            }
             if (++obj->timer > 0x14)
             {
                 music_resume_players(obj->songMask, obj->songs, 0xFF);
@@ -1931,6 +1918,7 @@ void file_select_make_sprites(struct FileSelect *obj)
                 else
                 {
                     s32 bit = (obj->slotsUsed >> i) & 1;
+
                     if (bit != 0)
                     {
                         MISSING_HERO_SPRITE_NEW(obj->heroSprites[i * 2 + k], k, 1, &obj->palMask);
@@ -2193,10 +2181,12 @@ void file_select_draw(struct FileSelect *obj)
 {
     u16 *oam = gSys.oamCur;
     struct FileSelect *menu = (struct FileSelect *)obj->task.parent;
+
     if (menu->task.state > FILE_SELECT_INIT_SPRITES)
     {
         u8 usedSlots;
         s8 slot;
+
         if (menu->redraw != 0)
             file_select_draw_text(menu);
         usedSlots = menu->slotsUsed;
@@ -2206,6 +2196,7 @@ void file_select_draw(struct FileSelect *obj)
             u8 level0 = menu->infos[slot].level[0];
             u8 level1 = menu->infos[slot].level[1];
             u8 *secondShown = &menu->area113Slots;
+
             oam = draw_file_levels(oam, level0, level1, (1 << slot) & *secondShown);
         }
         sprites_step_anims();
@@ -2229,6 +2220,7 @@ u8 file_select_fading(struct FileSelect *screen)
 {
     u32 result;
     u8 running = palette_fade_state(screen->fader);
+
     if (running != 0)
         result = 1;
     else
@@ -2447,11 +2439,13 @@ void fill_tile_rect(u16 *map, s32 x, s32 y, s32 width, s32 height, u16 firstTile
     while (tileY < height)
     {
         s32 nextTileY;
+
         tileX = x;
         nextTileY = tileY + 1;
         if (tileX < width)
         {
             u16 *rowStart = (u16 *)((tileY << 6) + (u32)map);
+
             do
             {
                 if (flag == 0)
@@ -2478,6 +2472,7 @@ s32 unpack_to(const u8 *src, void *dst, u32 direct)
 {
     s32 size = read_packed_length(src);
     u32 copyBytes;
+
     if (direct != 0)
     {
         dst = heap_alloc_block(1, size, gHeapTagUnpack);
@@ -2487,6 +2482,7 @@ s32 unpack_to(const u8 *src, void *dst, u32 direct)
     else
     {
         void *unpacked = heap_alloc_block(1, size, gHeapTagUnpack);
+
         gRamDecompressRoutine(src, unpacked);
         copyBytes = size;
         if (size < 0)
@@ -2503,9 +2499,11 @@ const u8 *menu_gfx_get(u32 idx, u32 *len_out)
     u32 off = idx << 2;
     u32 base = (u32)gMenuGfx;
     u32 entry = *(u32 *)(base + off) + base;
+
     if (len_out != NULL)
     {
         u32 base4 = base + 4;
+
         *len_out = *(u32 *)(base4 + off) + base - entry;
     }
     return (const u8 *)entry;
@@ -2646,6 +2644,7 @@ void save_menu_update(struct SaveMenu *obj)
                     else
                     {
                         s32 next = obj->oldNameWidth + 1;
+
                         obj->oldNameWidth = next + glyph_width(fonts, font, code);
                     }
                 }
@@ -3022,6 +3021,7 @@ u32 save_menu_input(struct SaveMenu *menu)
     s32 font;
     u8 newChar;
     u8 oldChar;
+
     if (menu->row & SAVE_MENU_CONFIRM)
     {
         if (menu->keys->pressed & A_BUTTON)
@@ -3037,17 +3037,13 @@ u32 save_menu_input(struct SaveMenu *menu)
             {
                 fonts = get_font(3);
                 if ((menu->saveFile->slotsUsed >> CUR_SAVE_SLOT) & 1)
-                {
                     menu->nextBlock = SAVE_SLOT_FIRST_BLOCK(CUR_SAVE_SLOT);
-                }
                 room_write_save(room);
                 save_slot_update(0);
                 gSys.maySleep = 0;
                 gSys.resetCombo = 0;
                 if (save_area_entry(menu->saveFile) == ROOM_MARIO_ALONE)
-                {
                     menu->marioAlone |= NEW_SAVE_IN_113;
-                }
                 name = room_area_name(save_area_entry(menu->saveFile));
                 menu->newNameStart = 0;
                 menu->newNameWidth = 0;
@@ -3064,7 +3060,7 @@ u32 save_menu_input(struct SaveMenu *menu)
                 {
                     oldName = room_area_name(menu->slot.area);
                     name = room_area_name(save_area_entry(menu->saveFile));
-                    if ((oldName != NULL) && (name != NULL))
+                    if (oldName != NULL && name != NULL)
                     {
                         if (oldName == name)
                         {
@@ -3072,7 +3068,7 @@ u32 save_menu_input(struct SaveMenu *menu)
                         }
                         else
                         {
-                            while (((*name) != 0) || ((*oldName) != 0))
+                            while (*name != 0 || *oldName != 0)
                             {
                                 do
                                 {
@@ -3082,7 +3078,7 @@ u32 save_menu_input(struct SaveMenu *menu)
                                 {
                                     oldChar = *(oldName++);
                                 } while (oldChar == 0xFF);
-                                if ((newChar == 0) && (oldChar == 0))
+                                if (newChar == 0 && oldChar == 0)
                                 {
                                     menu->slotFlags |= SLOT_SAME_NAME;
                                     break;
@@ -3153,26 +3149,18 @@ u32 save_menu_input(struct SaveMenu *menu)
         else if (menu->keys->pressed & DPAD_UP)
         {
             if (menu->choice == 0)
-            {
                 menu->choice = 1;
-            }
             else
-            {
                 menu->choice--;
-            }
             menu->cursor->y = SAVE_MENU_ANSWER_Y(menu->choice);
             play_sound(SE_MENU_MOVE, -1);
         }
         else if (menu->keys->pressed & DPAD_DOWN)
         {
             if (menu->choice == 1)
-            {
                 menu->choice = 0;
-            }
             else
-            {
                 menu->choice++;
-            }
             menu->cursor->y = SAVE_MENU_ANSWER_Y(menu->choice);
             play_sound(SE_MENU_MOVE, -1);
         }
@@ -3201,26 +3189,18 @@ u32 save_menu_input(struct SaveMenu *menu)
         else if (menu->keys->pressed & DPAD_UP)
         {
             if (menu->row == SAVE_MENU_ROW_SAVE)
-            {
                 menu->row = SAVE_MENU_ROW_BACK;
-            }
             else
-            {
                 menu->row--;
-            }
             menu->cursor->y = menu->rowY[menu->row];
             play_sound(SE_MENU_MOVE, -1);
         }
         else if (menu->keys->pressed & DPAD_DOWN)
         {
             if (menu->row == SAVE_MENU_ROW_BACK)
-            {
                 menu->row = SAVE_MENU_ROW_SAVE;
-            }
             else
-            {
                 menu->row++;
-            }
             menu->cursor->y = menu->rowY[menu->row];
             play_sound(SE_MENU_MOVE, -1);
         }
@@ -3454,6 +3434,7 @@ void save_menu_draw_text(struct SaveMenu *view)
                     for (i = 0;; i++)
                     {
                         u8 *p;
+
                         if (!TRACK_MORE(tbl[SAVE_MENU_TEXT_ROWS + SAVE_MENU_ROW_SAVE], i))
                             break;
                         if (TRACK_LINE_END(tbl[SAVE_MENU_TEXT_ROWS + SAVE_MENU_ROW_SAVE], i))
@@ -3467,6 +3448,7 @@ void save_menu_draw_text(struct SaveMenu *view)
                 for (j = 0;; j++)
                 {
                     u8 *p;
+
                     if (!TRACK_MORE(tbl[SAVE_MENU_TEXT_ROWS + SAVE_MENU_ROW_TITLE], j))
                         break;
                     if (TRACK_LINE_END(tbl[SAVE_MENU_TEXT_ROWS + SAVE_MENU_ROW_TITLE], j))
@@ -3479,6 +3461,7 @@ void save_menu_draw_text(struct SaveMenu *view)
                 for (k = 0;; k++)
                 {
                     u8 *p;
+
                     if (!TRACK_MORE(tbl[SAVE_MENU_TEXT_ROWS + SAVE_MENU_ROW_BACK], k))
                         break;
                     if (TRACK_LINE_END(tbl[SAVE_MENU_TEXT_ROWS + SAVE_MENU_ROW_BACK], k))
@@ -3551,6 +3534,7 @@ void save_menu_draw_text(struct SaveMenu *view)
 void save_menu_step_name(struct SaveMenu *view)
 {
     s32 pos;
+
     switch (view->nameStep)
     {
     case NAME_WRITER_COMES:
@@ -3558,9 +3542,7 @@ void save_menu_step_name(struct SaveMenu *view)
         {
             view->writer->y -= 4;
             if (view->writer->y > PEN_Y)
-            {
                 break;
-            }
         }
         if (view->slotFlags != 0)
         {
@@ -3581,17 +3563,13 @@ void save_menu_step_name(struct SaveMenu *view)
         break;
 
     case NAME_WRITE:
-        if (view->writer->x < (view->newNameWidth + 0x28))
+        if (view->writer->x < view->newNameWidth + 0x28)
         {
             view->writer->x += 1;
-            if (view->writer->x < (view->newNameWidth + NAME_X))
-            {
+            if (view->writer->x < view->newNameWidth + NAME_X)
                 REG_BUF_WIN0H = WIN_RANGE(view->writer->x, view->newNameWidth + NAME_X);
-            }
             else
-            {
                 REG_BUF_WIN0H = WIN_RANGE(view->newNameWidth + NAME_X, view->newNameWidth + NAME_X);
-            }
             break;
         }
         view->nameWritten = 1;
@@ -3641,9 +3619,7 @@ void save_menu_step_name(struct SaveMenu *view)
         {
             view->eraser->y -= 4;
             if (view->eraser->y > PEN_Y)
-            {
                 break;
-            }
         }
         view->nameStep = NAME_ERASE;
         view->eraser->y = PEN_Y;
@@ -3656,12 +3632,12 @@ void save_menu_step_name(struct SaveMenu *view)
             pos = 0;
         if (view->slotFlags & SLOT_SAME_NAME)
         {
-            if ((view->newNameStart + NAME_X) < view->eraser->x)
+            if (view->newNameStart + NAME_X < view->eraser->x)
             {
                 view->eraser->x--;
                 REG_BUF_WIN0H = WIN_RANGE(view->eraser->x, view->oldNameWidth + NAME_X);
             }
-            else if (view->eraser->x <= (view->newNameStart + NAME_X))
+            else if (view->eraser->x <= view->newNameStart + NAME_X)
             {
                 view->nameStep = NAME_ERASER_LEAVES;
                 view->eraser->x = view->newNameStart + NAME_X;
@@ -3689,9 +3665,7 @@ void save_menu_step_name(struct SaveMenu *view)
         {
             view->eraser->y += 4;
             if (view->eraser->y < PEN_Y_HIDDEN)
-            {
                 break;
-            }
         }
         view->writer->x = view->eraser->x;
         view->eraser->y = PEN_Y_HIDDEN;

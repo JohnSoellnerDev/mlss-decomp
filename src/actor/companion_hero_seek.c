@@ -212,7 +212,7 @@ void hole_wander(struct Actor *obj)
             continue;
         dx16 = (obj->baseX - hero->baseX) / 0x10;
         dy8 = (obj->baseY - hero->baseY) / 8;
-        if ((dx16 * dx16 + dy8 * dy8) > 0x6400 || hero->baseZ != 0)
+        if (dx16 * dx16 + dy8 * dy8 > 0x6400 || hero->baseZ != 0)
             continue;
         if (hero->state == NULL || hero->dh > 0)
             hero->dh = 0;
@@ -613,9 +613,7 @@ void thunder_second_burn(struct Actor *obj)
     struct Actor *partner = obj->target;
 
     if (partner->baseZ == 0 && (partner->mode.bits.side == SIDE_HERO && partner->mode.bits.hold == 0))
-    {
         enemy_attack_hit(obj, partner, 0xFF);
-    }
     if (obj->sprite->flags.bits.animDone)
     {
         PLAY_SET_ONCE(obj, 3, ART_HERO_STRIKE);
@@ -628,9 +626,7 @@ void thunder_first_burn(struct Actor *obj)
     struct Actor *partner = obj->target;
 
     if (partner->baseZ == 0 && (partner->mode.bits.side == SIDE_HERO && partner->mode.bits.hold == 0))
-    {
         enemy_attack_hit(obj, partner, 0xFF);
-    }
     if (obj->sprite->flags.bits.animDone)
     {
         PLAY_SET_ONCE(obj, 3, 0x40C2);
@@ -641,17 +637,13 @@ void thunder_first_burn(struct Actor *obj)
 void thunder_second_vanish(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
-    {
         actor_release(obj);
-    }
 }
 
 void thunder_first_vanish(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
-    {
         actor_release(obj);
-    }
 }
 
 void cackletta_thunder_both_lower(struct Actor *obj)
@@ -703,9 +695,7 @@ void thunder_both_strike(struct Actor *obj)
         PLAY_SET_ONCE(obj, 2, ART_HERO_STRIKE);
         effect_spawn_at(0x1202, partner->posX / 0x100, partner->posY / 0x100, 0, partner);
         if (partner->baseZ == 0 && (partner->mode.bits.side == SIDE_HERO && partner->mode.bits.hold == 0))
-        {
             enemy_attack_hit(obj, partner, 0xFF);
-        }
         obj->state = thunder_both_burn;
     }
 }
@@ -737,15 +727,11 @@ void cackletta_thunder_both_end(struct Actor *obj)
     if (obj->sprite->anim != 0)
     {
         if (!obj->sprite->flags.bits.animDone)
-        {
             return;
-        }
         PLAY_SET_LOOP(obj, 0, 0x40BF);
     }
     if (obj->child == NULL)
-    {
         obj->state = NULL;
-    }
 }
 
 /* The argument: whether she raises her arms first. */
@@ -760,9 +746,7 @@ u32 cackletta_thunder_both(struct Actor *obj)
 void thunder_both_vanish(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
-    {
         actor_release(obj);
-    }
 }
 
 void thunder_both_appear(struct Actor *obj)
@@ -820,9 +804,7 @@ void cackletta_bats_prepare(struct Actor *obj)
         half = period / 2;
         phaseB = phase - half;
         if (phase < half)
-        {
             phaseB = phase + half;
-        }
         phase = phaseB;
         obj->vy = ((RANDOM(1) + 3) << 8) | (period - phase);
         obj->vz = RANDOM(15) + 35;
@@ -886,9 +868,7 @@ void cackletta_bats_send(struct Actor *obj)
             shot->state(shot);
         }
         if ((obj->vx | obj->vy | obj->vz) == 0)
-        {
             obj->state = cackletta_bats_end;
-        }
     }
 }
 
@@ -966,9 +946,7 @@ void bat_luigi_leave(struct Actor *obj)
 {
     path_coarse_step(obj);
     if (obj->sprite->x + obj->boxMaxX <= 0)
-    {
         actor_release(obj);
-    }
 }
 
 void bat_luigi_hover(struct Actor *obj)
@@ -980,9 +958,7 @@ void bat_mario_leave(struct Actor *obj)
 {
     path_coarse_step(obj);
     if (obj->sprite->x + obj->boxMaxX <= 0)
-    {
         actor_release(obj);
-    }
 }
 
 void bat_mario_hover(struct Actor *obj)
@@ -1049,7 +1025,5 @@ void bat_middle_leave(struct Actor *obj)
 {
     path_coarse_step(obj);
     if (obj->sprite->x + obj->boxMaxX <= 0)
-    {
         actor_release(obj);
-    }
 }

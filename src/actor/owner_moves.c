@@ -30,9 +30,7 @@ void thunder_adv_luigi_lands(struct Actor *obj)
     body->child->posY = body->posY;
     body->child->posZ = body->posZ;
     if (luigiPart->body.flags.motion.done)
-    {
         obj->state = thunder_adv_wait_mario;
-    }
 }
 
 void thunder_bros_luigi_back(struct Actor *obj)
@@ -328,9 +326,7 @@ void plain_egg_third_hop(struct Actor *obj)
 void lakipea_throw_plain_end(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
-    {
         actor_end_attack(obj);
-    }
 }
 
 void hatched_sharpea_uncurl(struct Actor *obj)
@@ -343,9 +339,7 @@ void hatched_sharpea_uncurl(struct Actor *obj)
 void lakipea_throw_hatching_end(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
-    {
         actor_end_attack(obj);
-    }
 }
 
 s32 lakipea_egg_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
@@ -376,22 +370,16 @@ u32 lakipea_throw_egg(struct Actor *obj)
 {
     obj->work.egg.slot = find_enemy_slot(0x16);
     if (obj->work.egg.slot >= 0)
-    {
         obj->state = lakipea_throw_hatching;
-    }
     else
-    {
         obj->state = lakipea_throw_plain;
-    }
     return 1;
 }
 
 void lakipea_throw_plain(struct Actor *obj)
 {
     if (!is_unpacking())
-    {
         obj->state = lakipea_throw_plain_look;
-    }
 }
 
 void hatched_sharpea_hop(struct Actor *obj)
@@ -411,9 +399,7 @@ void hatched_sharpea_hop(struct Actor *obj)
 void lakipea_throw_hatching(struct Actor *obj)
 {
     if (!is_unpacking())
-    {
         obj->state = lakipea_throw_hatching_look;
-    }
 }
 
 void lakipea_egg_fall(struct Actor *obj)

@@ -25,6 +25,7 @@ void obj_set_dir_anim(struct FieldObj *obj, s32 index, u32 loadFlags)
             {
                 /* 3 frames a group */
                 s32 group = index / 4;
+
                 groupStart = group * 3;
                 index -= group << 2;
                 index <<= 1;
@@ -33,6 +34,7 @@ void obj_set_dir_anim(struct FieldObj *obj, s32 index, u32 loadFlags)
             {
                 /* 5 frames a group */
                 s32 group = index / 8;
+
                 groupStart = group * 5;
                 index -= group << 3;
             }
@@ -189,7 +191,5 @@ void obj_set_palette_slot(struct FieldObj *obj, u32 slot)
     obj->sprite->paletteId = id;
     obj->sprite->palMask = 0;
     for (i = 0; i < (obj->sprite->loadFlags.byte >> 4); i++, slot++)
-    {
         obj->sprite->palMask |= 1 << slot;
-    }
 }

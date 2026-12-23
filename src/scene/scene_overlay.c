@@ -797,9 +797,7 @@ void logos_update(struct Logos *logos)
         if (logos->timer == 0)
         {
             if (logos != NULL)
-            {
                 logos_tear_down(logos, 3);
-            }
             if (gSys.lang == LANG_NONE)
             {
                 gSys.lang = 0;
@@ -1183,6 +1181,7 @@ void title_show_menu(struct TitleScreen *title, u32 entry)
     s32 y;
     const u8 *table;
     u8 *lang;
+
     sprite_turn_off(title->sprites[TITLE_ZOOM2]);
     sprite_turn_off(title->sprites[TITLE_PROMPT]);
     i = 2;
@@ -1716,9 +1715,7 @@ void title_update(struct TitleScreen *title)
         if (title->timer != 0)
             break;
         if (title != NULL)
-        {
             title_tear_down(title, 3);
-        }
         switch (title->cursor)
         {
         case 0:
@@ -1775,6 +1772,7 @@ void title_record_update(struct TitleRecord *record)
     s32 j;
     s16 top;
     s16 bottom;
+
     sprites_draw();
     oam = gSys.oamCur;
     lists = &gObjLists;

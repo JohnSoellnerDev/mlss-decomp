@@ -219,9 +219,7 @@ s32 laser_block_touch(struct Actor *obj, struct Actor *hitter, s32 kind)
 {
     hitter->dh = 0;
     if (obj->u.dx > 0)
-    {
         obj->u.dx -= 1;
-    }
     if (obj->u.dx == 0)
     {
         effect_spawn_at(0x22AB, BASE_PX(obj), NULL);
@@ -366,21 +364,15 @@ void sweep_laser_fade(struct Actor *obj)
 void sweep_laser_wait(struct Actor *obj)
 {
     if (obj->timer > 0)
-    {
         obj->timer -= 1;
-    }
     else
-    {
         obj->state = sweep_laser_sweep;
-    }
 }
 
 void laser_block_leave(struct Actor *obj)
 {
     if (path_step(obj) == 0)
-    {
         actor_release(obj);
-    }
 }
 
 void fawful_laser_watch(struct Actor *obj)
@@ -523,9 +515,7 @@ void thrown_head_stop(struct Actor *obj)
 void dry_bones_toss_head_end(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
-    {
         obj->state = enemy_go_home_when_there;
-    }
 }
 
 void dry_bones_toss_head_aim(struct Actor *obj)
@@ -551,13 +541,9 @@ void dry_bones_toss_head_swing(struct Actor *obj)
     struct Actor *partner = obj->target;
 
     if (partner->part->id == PART_ID_MARIO)
-    {
         sprite_set_action(obj, 0x14, 0, 0);
-    }
     if (partner->part->id == PART_ID_LUIGI)
-    {
         sprite_set_action(obj, 0x15, 0, 0);
-    }
     obj->state = dry_bones_toss_head_release;
 }
 
@@ -705,18 +691,14 @@ void wand_fireball_fly_back(struct Actor *obj)
 void wand_fireball_wait(struct Actor *obj)
 {
     if (obj->part->body.sprite->anim == 0)
-    {
         actor_release(obj);
-    }
 }
 
 void wand_fireball_fly(struct Actor *obj)
 {
     path_step(obj);
     if (obj->flags.motion.done)
-    {
         actor_release(obj);
-    }
 }
 
 s32 wand_fireball_hit_by_hammer(struct Actor *obj, struct Actor *other, s32 kind)
@@ -736,6 +718,7 @@ s32 wand_fireball_hit_by_hammer(struct Actor *obj, struct Actor *other, s32 kind
 s32 wand_fireball_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     s32 result = enemy_attack_hit(obj, partner, kind);
+
     effect_spawn_at(0x2651, POS_PX(obj), obj);
     actor_release(obj);
     return result;

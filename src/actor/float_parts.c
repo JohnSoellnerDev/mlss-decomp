@@ -23,6 +23,7 @@ static inline void body_push_part(struct Actor *obj)
 {
     struct SpriteNode *node = sprite_node_alloc(obj->baseX, obj->baseY, obj->baseZ);
     struct SpriteNode *head = obj->nodes;
+
     node->next = head;
     obj->nodes = node;
 }
@@ -146,9 +147,7 @@ void bullet_bill_launched(struct Actor *obj)
                 break;
             }
             if (member != obj && member->state != NULL)
-            {
                 break;
-            }
         }
         actor_release(obj);
     }
@@ -163,9 +162,7 @@ void mecha_blooper_rebuild_start(struct Actor *obj)
 u32 mecha_blooper_rebuild(struct Actor *obj)
 {
     if (obj->child != NULL)
-    {
         return 0;
-    }
     obj->state = mecha_blooper_rebuild_start;
     return 1;
 }
@@ -186,9 +183,7 @@ void bullet_bill_rise(struct Actor *obj)
 void mecha_blooper_launch_end(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
-    {
         obj->state = NULL;
-    }
 }
 
 /* The arguments go to the Bullet Bill. */
@@ -373,9 +368,7 @@ void slow_quake_dust_spread(struct Actor *obj)
 void clumph_slow_quake_end(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
-    {
         actor_end_attack(obj);
-    }
 }
 
 s32 clumph_slow_quake(struct Actor *obj)
@@ -387,9 +380,7 @@ s32 clumph_slow_quake(struct Actor *obj)
 void clumph_quake_end(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
-    {
         actor_end_attack(obj);
-    }
 }
 
 s32 clumph_quake(struct Actor *obj)
@@ -485,17 +476,11 @@ void jojora_breath_walk(struct Actor *obj)
 
     sprite_set_action(obj, 8, 0, 0);
     if (mario->mode.bits.side != SIDE_HERO)
-    {
         y = luigi->baseY / 0x100;
-    }
     else if (luigi->mode.bits.side != SIDE_HERO)
-    {
         y = mario->baseY / 0x100;
-    }
     else
-    {
         y = (mario->baseY + luigi->baseY) / 0x200;
-    }
     path_set_end(obj, obj->target->baseX / 0x100 + 0x38, y, 0, 0x100);
     path_set_speed(obj, 0x180);
     play_sound(0x99, -1);
@@ -543,13 +528,9 @@ void jojora_breath_end(struct Actor *obj)
         struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
         if (mario->mode.bits.side == SIDE_HERO && mario->child->state != NULL)
-        {
             return;
-        }
         if (luigi->mode.bits.side == SIDE_HERO && luigi->child->state != NULL)
-        {
             return;
-        }
     }
     sprite_set_action(obj, 0xB, 0, 0);
     for (slot = SLOT_MARIO; slot <= SLOT_LUIGI; slot++)
@@ -572,9 +553,7 @@ void jojora_breath_end(struct Actor *obj)
                     effect_spawn_at(0xDF, BASE_PX(attachment), hero);
                 }
                 if (hero->child != NULL)
-                {
                     actor_release(hero->child);
-                }
             }
         }
     }
@@ -603,18 +582,12 @@ void ice_block_grow(struct Actor *obj)
     hero = obj->part;
     button = HERO_BUTTON(hero);
     if ((gSys.keys[1].pressed & button) == 0)
-    {
         return;
-    }
     if ((hero->status & STATUS_NO_TURN) != 0)
-    {
         return;
-    }
     obj->sprite->scaleY = scale - 0x18;
     if (obj->sprite->scaleY <= 0)
-    {
         obj->sprite->scaleY = 2;
-    }
     effect_spawn_at(0xDF, BASE_PX(obj), obj);
     path_set_end(obj, POS_PX(obj), fullScale);
     obj->part->body.mode.bits.hold = 0;
@@ -663,9 +636,7 @@ u32 jojora_breath(struct Actor *obj)
     for (slot = SLOT_MARIO; slot <= SLOT_LUIGI; slot++)
     {
         if (gWorld->slots[slot]->body.mode.bits.side == SIDE_HERO)
-        {
             gWorld->slots[slot]->body.mode.bits.hold = 1;
-        }
     }
     obj->state = jojora_breath_walk;
 }

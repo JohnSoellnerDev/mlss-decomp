@@ -79,6 +79,7 @@ struct SlotValueCmd
 void slot_set_speed_or_time(void *unused0, s16 idx, u32 value, u8 mode)
 {
     struct Actor *obj = slot_actor(idx);
+
     if (mode != 0)
     {
         if ((value & 0x40) != 0)
@@ -199,6 +200,7 @@ s32 slot_get_value(void *unused0, s16 slotIdx, s32 field)
 u32 battle_chosen_entry(struct BattleScript *script)
 {
     struct Actor *entry;
+
     if (gWorld->commandRing == NULL)
         return -1;
     entry = gWorld->commandBlocks[gWorld->commandRing->index];
@@ -227,6 +229,7 @@ u32 battle_chosen_entry(struct BattleScript *script)
 u32 battle_chosen_bros_level(struct BattleScript *script)
 {
     struct Actor *entry;
+
     if (gWorld->commandRing == NULL)
         return -1;
     entry = gWorld->commandBlocks[gWorld->commandRing->index];
@@ -334,9 +337,10 @@ u32 battle_change_item_count(u8 index, s16 amount)
     u8 *counters = gParty->items;
     s16 left = gWorld->itemCount;
     u8 *counter;
+
     for (; left != 0; left--, entry++)
     {
-        if ((*entry) == index)
+        if (*entry == index)
         {
             break;
         }
@@ -351,7 +355,7 @@ u32 battle_change_item_count(u8 index, s16 amount)
             entry = gWorld->items + left;
             for (; left != 0; left--, entry--)
             {
-                if ((*entry) < index)
+                if (*entry < index)
                 {
                     break;
                 }
@@ -369,7 +373,7 @@ u32 battle_change_item_count(u8 index, s16 amount)
             *counter = 0;
             gWorld->itemCount++;
         }
-        if (((*counter) + amount) > 99)
+        if (*counter + amount > 99)
         {
             amount = 99 - *counter;
         }
@@ -382,7 +386,7 @@ u32 battle_change_item_count(u8 index, s16 amount)
     }
     if (left != 0)
     {
-        if ((counters[index] + amount) > 0)
+        if (counters[index] + amount > 0)
         {
             counters[index] += amount;
         }
@@ -438,6 +442,7 @@ void battle_count_beaten(struct ActorPart *slot)
 void battle_raise_events_and_pause(u32 bits)
 {
     struct BattleScriptState *state = gWorld->cur->state;
+
     state->vars[SCRIPT_VAR(BATTLE_VAR_FLAGS)] |= bits;
     state->flagsToClear |= bits;
     if ((gWorld->pendingFlags & bits) != 0)
@@ -462,6 +467,7 @@ void battle_set_events(u32 bits)
 void battle_raise_events(u32 bits)
 {
     struct BattleScriptState *state = gWorld->cur->state;
+
     state->vars[SCRIPT_VAR(BATTLE_VAR_FLAGS)] |= bits;
     state->flagsToClear |= bits;
 }
@@ -480,11 +486,13 @@ void battle_allow_dodge(u8 active)
 void slot_start_motion(s16 index, u8 moveHome)
 {
     struct Actor *obj = slot_actor(index);
+
     start_motion(obj);
     actor_start_motion_task(obj);
     if (obj->part != NULL && moveHome != 0)
     {
         struct ActorPart *part = obj->part;
+
         part->homeX = obj->targetX;
         part->homeY = obj->targetY;
         part->homeZ = obj->targetZ;
@@ -495,6 +503,7 @@ void slot_start_motion(s16 index, u8 moveHome)
 void slot_set_move_time(s16 index, u32 time)
 {
     struct Actor *obj = slot_actor(index);
+
     obj->motionStart = time;
     obj->motionSpeed = 0;
 }
@@ -504,6 +513,7 @@ void slot_set_target(s32 idxArg, s32 x, s32 y, s32 z, u8 absolute)
 {
     s16 idx = idxArg;
     struct Actor *obj = slot_actor(idx);
+
     obj->targetX = x << 8;
     obj->targetY = y << 8;
     obj->targetZ = z << 8;
@@ -541,12 +551,15 @@ u32 slot_find_most_hurt(void *unused0, s32 threshold)
     s32 widest = threshold;
     u32 widestIdx = 0xFFFFFFFF;
     s16 i;
+
     for (i = 0; i <= 5; i++)
     {
         struct ActorPart *slot = gWorld->slots[i];
+
         if (slot != NULL && slot->body.mode.bits.side == SIDE_ENEMY)
         {
             s32 span = slot->maxHp - slot->hp;
+
             if (span > widest)
             {
                 widest = span;
@@ -563,12 +576,15 @@ u32 slot_find_lowest_hp(void *unused0, s32 threshold)
     s32 bestKey = threshold;
     u32 bestIdx = 0xFFFFFFFF;
     s16 i;
+
     for (i = 0; i <= 5; i++)
     {
         struct ActorPart *slot = gWorld->slots[i];
+
         if (slot != NULL && slot->body.mode.bits.side == SIDE_ENEMY)
         {
             s32 key = slot->hp;
+
             if (key < bestKey)
             {
                 bestKey = key;
@@ -585,12 +601,15 @@ u32 slot_find_highest_hp(void *unused0, s32 threshold)
     s32 bestKey = threshold;
     u32 bestIndex = 0xFFFFFFFF;
     s16 i;
+
     for (i = 0; i <= 5; i++)
     {
         struct ActorPart *slot = gWorld->slots[i];
+
         if (slot != NULL && slot->body.mode.bits.side == SIDE_ENEMY)
         {
             s32 key = slot->hp;
+
             if (key > bestKey)
             {
                 bestKey = key;
@@ -605,6 +624,7 @@ u32 slot_find_highest_hp(void *unused0, s32 threshold)
 void slot_read_pos(void *unused0, s16 idx, s16 *outX, s16 *outY, s16 *outZ)
 {
     struct Actor *obj = slot_actor(idx);
+
     *outX = obj->posX / 0x100;
     *outY = obj->posY / 0x100;
     *outZ = obj->posZ / 0x100;
@@ -636,6 +656,7 @@ void slot_set_flip(void *unused0, s16 idx, s8 flag)
 {
     struct Actor *obj = slot_actor(idx);
     struct Sprite *sprite;
+
     sprite = obj->sprite;
     if (idx <= 7)
         gWorld->slots[idx]->attackFlags.bits.flip = flag;
@@ -648,6 +669,7 @@ void slot_set_ofs_z(void *unused0, s16 idx, s32 biasArg)
 {
     u8 bias = biasArg;
     struct Actor *obj = slot_actor(idx);
+
     obj->ofsZ = bias;
 }
 
@@ -656,6 +678,7 @@ void slot_screen_pos(void *unused0, s16 idx, s32 *outX, s32 *outY, s32 *outZ)
 {
     s32 tmp[3];
     struct Actor *slot;
+
     slot = slot_actor(idx);
     if (outX == NULL)
         outX = &tmp[0];
@@ -772,6 +795,7 @@ u32 cmd_slot_spawn_effect(void *unused0, void *unused1, s32 *args)
     s32 x;
     s32 y;
     s32 z;
+
     obj = slot_actor(index);
     effectId = args[1];
     x = obj->baseX / 0x100 + args[2];
@@ -816,6 +840,7 @@ u32 cmd_wait_unpacking(void *unused0, struct ScriptThread *thread)
 u32 cmd_set_last_target(void *unused0, void *unused1, u32 *block)
 {
     u16 idx = *block++ - 6;
+
     if (*block++ == 0)
         gWorld->lastTarget[idx] = *block;
     return 1;
@@ -825,6 +850,7 @@ u32 cmd_set_last_target(void *unused0, void *unused1, u32 *block)
 u32 cmd_set_next_battle(void *unused0, void *unused1, u32 *block)
 {
     u32 flag = *block++;
+
     if (flag == 0)
     {
         gWorld->params->nextBattle = *block;
@@ -838,6 +864,7 @@ u32 cmd_set_next_battle(void *unused0, void *unused1, u32 *block)
 u32 cmd_count_beaten_or_wait(void *unused0, struct BattleThread *thread, u32 *args)
 {
     u32 subcmd = *args++;
+
     switch (subcmd)
     {
     case 0:
@@ -875,6 +902,7 @@ u8 cmd_slot_copy_home(void *unused0, void *unused1, u32 *args)
 {
     struct ActorPart *dst = gWorld->slots[*args++];
     struct ActorPart *src = gWorld->slots[*args++];
+
     dst->homeX = src->homeX;
     dst->homeY = src->homeY;
     dst->homeZ = src->homeZ;
@@ -886,6 +914,7 @@ u32 cmd_slot_set_home(void *unused0, void *unused1, u32 *block)
 {
     struct ActorPart *slot = gWorld->slots[block[1]];
     u32 mode = *block++;
+
     switch (mode)
     {
     case 0:
@@ -906,6 +935,7 @@ u32 cmd_slot_set_home(void *unused0, void *unused1, u32 *block)
 u32 cmd_free_extra_slot(void *unused0, void *unused1, s32 *p)
 {
     s32 slot = *p;
+
     if (slot > 7)
     {
         struct Actor *obj = WORK_SLOT_ACTOR(slot);
@@ -1037,13 +1067,9 @@ u32 cmd_battle_display(void *obj, void *unused, u32 *args)
     {
     case 0:
         if (args[0] != 0)
-        {
             hp_panels_create();
-        }
         else
-        {
             hp_panels_close();
-        }
         break;
     case 1:
         battle_allow_dodge(args[0]);
@@ -1051,23 +1077,15 @@ u32 cmd_battle_display(void *obj, void *unused, u32 *args)
     case 2:
         gWorld->displayFlags.bits.hideSigns = args[0] == 0;
         if (args[0] != 0)
-        {
             dodge_signs_update();
-        }
         else
-        {
             dodge_signs_release();
-        }
         break;
     case 3:
         if (args[0] != 0)
-        {
             hint_window_open();
-        }
         else
-        {
             hint_window_close();
-        }
         break;
     case 4:
         gWorld->turnFlags.bits.noCancel = args[0];
@@ -1089,9 +1107,7 @@ u32 cmd_end_battle(void *obj, void *unused, u32 *args)
 
         result = BATTLE_LOST;
         if (bit != 0)
-        {
             result = BATTLE_FLED;
-        }
     }
     else
     {
@@ -1110,9 +1126,7 @@ u8 cmd_battle_change_goods(struct BattleScript *obj, struct ScriptThread *thread
     {
         cmd[2] &= 0x7F;
         if (cmd[3] != 0)
-        {
             cmd[4] = -cmd[4];
-        }
         battle_change_item_count(cmd[2], cmd[4]);
         return 1;
     }
@@ -1169,13 +1183,9 @@ u32 cmd_battle_event(struct BattleScript *obj, struct ScriptThread *thread, u32 
     case 2:
         hint_texts_set(p[0]);
         if (gWorld->hintWindow != NULL)
-        {
             hint_window_change_text(gWorld->hintWindow);
-        }
         else
-        {
             hint_window_open();
-        }
         break;
     }
     return 1;

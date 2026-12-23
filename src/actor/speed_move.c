@@ -101,9 +101,7 @@ void rookie_throw_release(struct Actor *obj)
         half = speed / 2;
         ratio = 0x4000 / (half * half);
         if (ratio == 1)
-        {
             ratio = 2;
-        }
         shot->work.popple.curve = -ratio;
         shot->work.popple.frames = speed;
         shot->work.popple.dx = -dx;
@@ -405,13 +403,9 @@ void quake_ripple_run(struct Actor *obj)
         posX = obj->posX - speed;
         obj->posX = posX;
         if (posX < 0)
-        {
             posX += 0xFF;
-        }
         if ((posX >> 8) > -0x20)
-        {
             return;
-        }
         contact_list_remove(obj);
     }
     else
@@ -419,9 +413,7 @@ void quake_ripple_run(struct Actor *obj)
         posX = obj->posX + speed;
         obj->posX = posX;
         if (posX / 0x100 <= 0xFF)
-        {
             return;
-        }
     }
     actor_release(obj);
 }
@@ -442,6 +434,7 @@ s32 quake_ripple_touch(struct Actor *obj, struct Actor *target, s32 kind)
 s32 quake_wave_touch(struct Actor *obj, struct Actor *part, s32 kind)
 {
     u32 result = enemy_attack_hit(obj, part, 0xFF);
+
     obj->state = quake_wave_run;
     return result;
 }
@@ -457,22 +450,16 @@ void quake_wave_run(struct Actor *obj)
         newX = obj->posX - speed;
         obj->posX = newX;
         if (newX < 0)
-        {
             newX += 0xFF;
-        }
         if ((newX >> 8) > -0x20)
-        {
             return;
-        }
     }
     else
     {
         newX = obj->posX + speed;
         obj->posX = newX;
         if (newX / 0x100 <= 0xFF)
-        {
             return;
-        }
     }
     contact_list_remove(obj);
     actor_release(obj);
@@ -481,9 +468,7 @@ void quake_wave_run(struct Actor *obj)
 void quake_wave_wait(struct Actor *obj)
 {
     if (--obj->timer <= 0)
-    {
         obj->state = quake_wave_run;
-    }
 }
 
 void rookie_slam_at_top(struct Actor *obj)
@@ -499,13 +484,9 @@ void rookie_slam_charge(struct Actor *obj)
 {
     obj->u.dx++;
     if (obj->u.dx == 0x46)
-    {
         play_sound(0xA7, -1);
-    }
     if (obj->u.dx == 0x14)
-    {
         play_sound(0x6C, -1);
-    }
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 3, 0x40B7, 0);
@@ -518,10 +499,9 @@ void rookie_slam_charge(struct Actor *obj)
 s32 popple_thrown_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     u32 slot = enemy_hit_by_hammer(obj, partner, kind);
+
     if (slot != 0)
-    {
         return slot;
-    }
     obj->targetZ = 0x300;
     obj->state = popple_thrown_drop;
     return 0;
@@ -620,9 +600,7 @@ void rookie_throw_load(struct Actor *obj)
 {
     obj->u.dx++;
     if (obj->u.dx == 0x37)
-    {
         play_sound(0x9D, -1);
-    }
     if (obj->sprite->flags.bits.animDone)
     {
         struct Actor *partner = &gWorld->slots[0]->body;

@@ -95,9 +95,7 @@ void swing_bros_grab(struct Actor *self)
     pressEnd += perFrame * 4;
 
     if (luigi->progress < pressEnd)
-    {
         luigi->flags.bits.absTarget = 0;
-    }
 
     if ((TIMING_RESULT(luigi) & 0xF) == TIMING_PENDING)
     {
@@ -135,12 +133,14 @@ void swing_bros_missed_fall(struct Actor *self)
     if (luigi->sprite->flags.bits.animDone)
     {
         s32 moved = luigi->posX - 0x1000;
+
         luigi->posX = moved;
         luigi->baseX = moved;
         HERO_PLAY_LOOP(luigi, 8, SPRITE_LUIGI_SWING);
         if (ACTOR_ACTIVE(luigi))
         {
             s32 spriteOfsY = luigi->sprite->y;
+
             path_set_end(luigi, battle_map_camera_x(battle_map()) - 0x18,
                          battle_map_camera_y(battle_map()) + spriteOfsY, 0, -1);
             SET_JUMP_ARC(luigi, 0x28, 0x600);
@@ -190,9 +190,7 @@ void swing_bros_missed_hop(struct Actor *self)
             effect_spawn_at(0x2FF9, POS_PX(luigi), luigi);
             play_sound(0x30, -1);
             if (ACTOR_ACTIVE(self))
-            {
                 self->state = swing_bros_missed_aim;
-            }
         }
         else
         {
@@ -418,6 +416,7 @@ void swing_bros_spin_fast(struct Actor *self)
     for (i = 0; i < 6; i++)
     {
         struct Actor *slot = &gWorld->slots[i]->body;
+
         if (slot->work.queue.next != -2)
         {
             occupied++;

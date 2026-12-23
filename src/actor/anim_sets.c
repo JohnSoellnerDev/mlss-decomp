@@ -218,21 +218,13 @@ u32 bowletta_add_meteor(struct Actor *obj, u32 lastKindArg)
     struct Actor *child;
 
     if (roll <= 34)
-    {
         kind = 0;
-    }
     else if (roll <= 69)
-    {
         kind = 1;
-    }
     else
-    {
         kind = mt19937_next() % 6 + 2;
-    }
     if (kind == lastKind && kind <= 1)
-    {
         kind += 2;
-    }
 
     switch (kind)
     {
@@ -272,9 +264,7 @@ s32 meteor_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
     s32 dy;
 
     if (result != 0)
-    {
         return result;
-    }
     place_effect_at_base(obj, 0x25D5);
     sprite_set_action(obj, 1, 0, 0);
 
@@ -326,9 +316,7 @@ void bowletta_meteors_rain(struct Actor *obj)
             obj->dh = bowletta_add_meteor(obj, obj->dh);
             obj->work.meteors.wait = 0x32;
             if (--obj->timer <= 0)
-            {
                 obj->state = bowletta_meteors_last;
-            }
             play_sound(0x8C, -1);
         }
         if (--obj->work.meteors.effectTimer <= 0)
@@ -400,9 +388,7 @@ void flaret_fireball_throw(struct Actor *obj)
             dist = SQRT(dx * dx + dy * dy);
             child->targetZ = dist / 0x200;
             if (child->targetZ <= 0x2F)
-            {
                 child->targetZ = 0x30;
-            }
         }
 
         child->u.dx = startX / 0x100;
@@ -461,13 +447,9 @@ void bowletta_meteors_hurt(struct Actor *obj)
         {
             sprite_set_action(obj, 0xE, 0, 0);
             if (obj->work.meteors.hit == 0x10)
-            {
                 obj->state = bowletta_meteors_rain;
-            }
             else
-            {
                 obj->state = bowletta_meteors_last;
-            }
             obj->work.meteors.hit = 0;
         }
     }
@@ -582,9 +564,7 @@ void bowletta_countdown_wait(struct Actor *obj)
         obj->work.countdown.effectTimer = 0xA;
     }
     if (obj->work.countdown.running == 0)
-    {
         obj->state = bowletta_countdown_inhale;
-    }
 }
 
 void bowletta_countdown_laugh(struct Actor *obj)
@@ -630,13 +610,9 @@ s32 bowletta_spit(struct Actor *obj)
 s32 bowletta_countdown(struct Actor *obj)
 {
     if (obj->work.countdown.hits == 0)
-    {
         obj->work.countdown.hits = 5;
-    }
     if (obj->work.countdown.seconds == 0)
-    {
         obj->work.countdown.seconds = 4;
-    }
     obj->state = bowletta_countdown_conjure;
     return 1;
 }
@@ -645,13 +621,9 @@ void flaret_fireball_start(struct Actor *obj)
 {
     obj->work.pick.variant = mt19937_next() & 1;
     if (obj->work.pick.variant == 0)
-    {
         sprite_set_action(obj, 3, 0, 0);
-    }
     else
-    {
         sprite_set_action(obj, 5, 0, 0);
-    }
     obj->state = flaret_fireball_throw;
 }
 
@@ -672,9 +644,7 @@ void bowletta_spit_start(struct Actor *obj)
 void bowletta_clear_children(struct Actor *obj)
 {
     while (obj->child != NULL)
-    {
         actor_release(obj->child);
-    }
     obj->state = NULL;
 }
 
@@ -682,7 +652,7 @@ void count_block_bounce(struct Actor *obj)
 {
     obj->posZ += obj->targetZ;
     obj->targetZ -= 0x80;
-    if ((obj->posZ / 0x100) <= 0x28)
+    if (obj->posZ / 0x100 <= 0x28)
     {
         obj->posZ = 0x2800;
         obj->state = NULL;

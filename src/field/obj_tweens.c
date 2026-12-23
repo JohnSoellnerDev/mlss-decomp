@@ -31,9 +31,7 @@ u32 obj_tween_scale_x(struct FieldObj *obj, u32 mode, u32 relative, s16 value, u
     s16 now;
 
     if (relative == 1)
-    {
         value += obj->sprite->scaleX;
-    }
     obj->scaleXStart = obj->sprite->scaleX;
     obj->scaleXTarget = value;
     now = obj->scaleXStart;
@@ -49,9 +47,7 @@ u32 obj_tween_scale_y(struct FieldObj *obj, u32 mode, u32 relative, s16 value, u
     s16 now;
 
     if (relative == 1)
-    {
         value += obj->sprite->scaleY;
-    }
     obj->scaleYStart = obj->sprite->scaleY;
     obj->scaleYTarget = value;
     now = obj->scaleYStart;

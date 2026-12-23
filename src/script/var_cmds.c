@@ -315,9 +315,7 @@ u32 cmd_change_goods(void *ctx, struct ScriptThread *thread, s32 *cmd, u32 *vars
     }
 
     if (var >= 0)
-    {
         set_var(vars, thread->vars, NULL, NULL, var, ok);
-    }
     return 1;
 }
 
@@ -362,9 +360,7 @@ u32 cmd_set_var_goods(void *ctx, struct ScriptThread *thread, u32 *args, u32 *va
         }
         }
         if (value == 0xFF)
-        {
             value = 0;
-        }
     }
     set_var(vars, thread->vars, NULL, NULL, varIndex, value);
     return 1;
@@ -401,13 +397,9 @@ u32 cmd_loop_next(void *ctx, struct ScriptThread *thread, struct LoopNextCmd *cm
     u32 again;
 
     if (step == LOOP_INC_BEFORE)
-    {
         (*counter)++;
-    }
     else if (step == LOOP_DEC_BEFORE)
-    {
         (*counter)--;
-    }
     again = script_compare(ctx, cmd->op, cmd->limit, *counter);
     if (again != 0)
     {
@@ -426,13 +418,9 @@ u32 cmd_loop_next(void *ctx, struct ScriptThread *thread, struct LoopNextCmd *cm
         return 1;
     }
     if (step == LOOP_INC_AFTER)
-    {
         (*counter)++;
-    }
     else if (step == LOOP_DEC_AFTER)
-    {
         (*counter)--;
-    }
     return 1;
 }
 
@@ -458,9 +446,7 @@ void thread_set_script(void *ctx, struct ScriptThread *thread, u32 pc, u32 end, 
 void thread_clear_queued(void *ctx, struct ScriptThread *thread, struct ScriptThread *caller)
 {
     if ((thread->flags & SCRIPT_RESUME_CALLER) != 0)
-    {
         caller->flags &= ~SCRIPT_PAUSED;
-    }
     thread->nextEnd = 0;
     thread->nextPc = 0;
     thread->nextCaller = 0;
@@ -632,9 +618,7 @@ u32 cmd_set_var_language(void *ctx, struct ScriptThread *thread, struct VarCmd *
     u32 lang;
 
     if (cmd->arg == 0)
-    {
         lang = gSys.lang;
-    }
     set_var(vars, thread->vars, NULL, NULL, cmd->var, lang);
     return 1;
 }
@@ -645,9 +629,7 @@ u32 cmd_rumble(void *ctx, void *unused, u32 *rec)
     u32 flag = *rec++;
 
     if (flag == 0)
-    {
         rumble_start(rec[0], rec[1], rec[2]);
-    }
     return 1;
 }
 
@@ -678,9 +660,7 @@ u32 cmd_system(void *ctx, void *unused, u32 *mode_ptr)
 u32 cmd_case(void *ctx, struct ScriptThread *thread, struct CaseCmd *cmd)
 {
     if (script_compare(ctx, cmd->op, cmd->value, thread->switchValue))
-    {
         thread->pc = cmd->pc;
-    }
     return 1;
 }
 
@@ -787,17 +767,11 @@ u32 cmd_set_var_keys(void *ctx, struct ScriptThread *thread, struct SetVarKeysCm
     u16 keys = cmd->which;
 
     if (keys == 0)
-    {
         keys = gSys.keys[0].pressed;
-    }
     else if (keys == 1)
-    {
         keys = gSys.keys[0].held;
-    }
     else
-    {
         keys = 0;
-    }
     set_var(vars, thread->vars, NULL, NULL, cmd->var, keys);
     return 1;
 }
@@ -842,9 +816,7 @@ u32 cmd_branch_if(void *ctx, struct ScriptThread *thread, struct BranchIfCmd *cm
     u8 matched = script_compare(ctx, cmd->op, cmd->a, cmd->b);
 
     if (matched == cmd->expect)
-    {
         thread->pc = cmd->pc;
-    }
     return 1;
 }
 
@@ -926,6 +898,7 @@ u32 cmd_set_var_bro_stat(void *ctx, struct ScriptThread *thread, u32 *args, u32 
 u32 cmd_set_var_timer(void *ctx, struct ScriptThread *thread, u32 *args, u32 *vars)
 {
     s32 field = args[1];
+
     switch (field)
     {
     case 0:
@@ -1023,9 +996,7 @@ u32 cmd_set_var_choice(void *ctx, struct ScriptThread *thread, s16 *varIndex, u3
 u32 cmd_branch_if_choice(void *ctx, struct ScriptThread *thread, u32 *args)
 {
     if (gTextCursor->choice == args[0])
-    {
         thread->pc = args[1];
-    }
     return 1;
 }
 
@@ -1033,9 +1004,7 @@ u32 cmd_branch_if_choice(void *ctx, struct ScriptThread *thread, u32 *args)
 u32 cmd_branch_if_text_open(void *ctx, struct TextLayer *text, struct ScriptThread *thread, u32 *args)
 {
     if (((text->state->openBoxes >> *args++) & 1) != 0)
-    {
         thread->pc = *args;
-    }
     return 1;
 }
 
@@ -1044,9 +1013,7 @@ u32 cmd_set_sound_volume(void *ctx, void *unused, u32 *rec)
     u32 flag = *rec++;
 
     if (flag == 0)
-    {
         sound_set_volume(rec[1], rec[0]);
-    }
     return 1;
 }
 
@@ -1062,13 +1029,9 @@ u32 cmd_sound(void *ctx, struct ScriptThread *thread, u32 *args)
         break;
     case 1:
         if (*args != 0)
-        {
             sound_stop_song(*args);
-        }
         else
-        {
             sound_stop_all();
-        }
         break;
     case 2:
         if (sound_is_playing(*args) != 0)
@@ -1091,16 +1054,12 @@ u32 cmd_music_with_volume(void *ctx, void *unused, u32 *args)
     {
     case 0:
         if (args[2] == 2)
-        {
             args[2] = -1;
-        }
         music_play(args[0], args[1], args[2]);
         break;
     case 1:
         if (args[2] == 2)
-        {
             args[2] = -1;
-        }
         music_resume(args[0], args[2], args[1]);
         break;
     case 2:
@@ -1257,9 +1216,7 @@ u32 cmd_wait(void *ctx, struct ScriptThread *thread, u32 *count)
 u32 cmd_branch_or_call(void *ctx, struct ScriptThread *thread, u32 *record)
 {
     if (record[0] == 1)
-    {
         thread->returnPc = thread->pc;
-    }
     thread->pc = record[1];
     return 1;
 }
@@ -1346,9 +1303,7 @@ void field_script_update_objects(struct ScriptTask *script)
                                       actor->u.enemy.body->active)) &&
                 (actor->type != FIELD_OBJ_ENEMY ||
                  (actor->u.enemy.behaves && actor->u.enemy.afterBattle == 0)))
-            {
                 actor->ai.state(SCRIPT_ROOM(script), actor);
-            }
         }
         else if (thread->flags & SCRIPT_WAIT_SCROLL)
         {

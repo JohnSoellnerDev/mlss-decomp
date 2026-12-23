@@ -240,17 +240,13 @@ u16 *pause_status_draw(struct PauseMenu *menu, u16 *oam)
     oam = DRAW_STAT_NAME(oam, 0xA8, 0x48, TILE_STACHE);
     oam = draw_number_sprites(NUMBER_RIGHT, gParty->bros[menu->statusBro].exp, oam, 0xB0, 0x68, 6, -1, -1);
     if (gParty->bros[menu->statusBro].level == 99)
-    {
         oam = draw_sprite(oam, 0xD8, 0x8A, 0, 0, 0, TILE_SAME, 2, 0, 0, 0);
-    }
     else
-    {
         oam =
             draw_number_sprites(NUMBER_RIGHT,
                                 gLevelExpTable[menu->statusBro][gParty->bros[menu->statusBro].level - 1].exp -
                                     gParty->bros[menu->statusBro].exp,
                                 oam, 0xB0, 0x80, 6, -1, -1);
-    }
     if (gParty->bros[menu->statusBro].gear[WORN_PANTS] != GEAR_NONE)
     {
         s32 y = 0x6C - GAME_FLAG(FLAG_BADGES) * 5 - GAME_FLAG(FLAG_ACCESSORIES) * 6;
@@ -290,11 +286,9 @@ u16 *pause_map_draw_labels(struct PauseMenu *menu, u16 *oam)
             for (row = 0; row < 2; row++)
             {
                 for (col = 0; col < menu->labelWidth[block] >> 3; col++)
-                {
                     oam =
                         draw_sprite(oam, col * 8 + menu->labelX[block], menu->labelY[block] + row * 8, 0, 0,
                                     0, (u16)(base + row * (menu->labelWidth[block] >> 3) + col), 0, 0, 0, 0);
-                }
             }
         }
     }

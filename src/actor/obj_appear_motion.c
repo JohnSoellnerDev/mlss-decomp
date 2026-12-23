@@ -89,13 +89,9 @@ static inline void koopaling_spin_dust(struct Actor *obj)
     if (--obj->timer <= 0)
     {
         if (obj->ground > 0x8000)
-        {
             effect_spawn_at(0x27A9, BASE_PX(obj), obj);
-        }
         else
-        {
             effect_spawn_at(0x27B2, BASE_PX(obj), obj);
-        }
         obj->timer = 8;
     }
 }
@@ -112,9 +108,7 @@ u32 koopaling_spin(struct Actor *obj)
     }
     obj->timer = 0;
     if (obj->work.shellSpin.x != 0)
-    {
         obj->work.shellSpin.speed = -obj->work.shellSpin.speed;
-    }
     switch (obj->work.shellSpin.path)
     {
     case 0:
@@ -225,26 +219,16 @@ s32 unused_motion_step(struct Actor *obj)
     s32 step = obj->progress;
 
     if (remaining < step)
-    {
         step = remaining;
-    }
     if (dx != 0)
-    {
         obj->posX += DIV(dx * step, remaining);
-    }
     if (dy != 0)
-    {
         obj->posY += DIV(dy * step, remaining);
-    }
     if (dh != 0)
-    {
         obj->posZ += DIV(dh * step, remaining);
-    }
     obj->motionLeft -= step;
     if (remaining != 0)
-    {
         return 0;
-    }
     return 1;
 }
 
@@ -286,9 +270,7 @@ u32 unused_fall_step(struct Actor *obj)
     obj->arcHeight += obj->dhStep;
     obj->posZ = obj->baseZ + obj->arcHeight;
     if (obj->ground < obj->posZ)
-    {
         return 0;
-    }
     obj->posZ = obj->ground;
     obj->dhStep = 0;
     return 1;
@@ -301,9 +283,7 @@ void unused_other_hero_go_home(struct Actor *obj)
     if (part->id == PART_ID_MARIO)
     {
         if (part[1].hp != 0)
-        {
             actor_walk_home(&part[1].body);
-        }
     }
     else if (part[-1].hp != 0)
     {
@@ -409,12 +389,11 @@ struct ObjListNode *node_list_head(struct ObjList *list)
 u32 node_list_contains(struct ObjList *list, struct ObjListNode *node)
 {
     struct ObjListNode *cur;
+
     for (cur = list->head; cur != NULL; cur = cur->next)
     {
         if (cur == node)
-        {
             return 1;
-        }
     }
     return 0;
 }
@@ -454,18 +433,14 @@ void node_list_clear(struct ObjList *list)
         struct ObjListNode *node = list->head;
 
         if (node_list_contains(list, node))
-        {
             node_list_unlink(list, node);
-        }
     }
 }
 
 void node_list_remove(struct ObjList *list, struct ObjListNode *node)
 {
     if (node_list_contains(list, node))
-    {
         node_list_unlink(list, node);
-    }
 }
 
 void node_list_append(struct ObjList *list, struct ObjListNode *node)
@@ -495,9 +470,7 @@ void node_list_destroy(struct ObjList *obj, u32 flags)
     obj->klass = &gNodeListClass;
     node_list_clear(obj);
     if (flags & 1)
-    {
         heap_delete(obj);
-    }
 }
 
 void node_list_init(struct ObjList *list)
@@ -511,13 +484,9 @@ void node_list_init(struct ObjList *list)
 u32 shadow_sprite_is_idle(struct ShadowSprite *self)
 {
     if (self->script == NULL)
-    {
         return 1;
-    }
     if (self->running == 0)
-    {
         return 1;
-    }
     return 0;
 }
 
@@ -693,9 +662,7 @@ void shadow_sprite_destroy(struct ShadowSprite *self, u32 flags)
     shadow_sprite_release_sprite(self);
     shadow_sprite_release_shadow(self);
     if (flags & 1)
-    {
         heap_delete(self);
-    }
 }
 
 struct ShadowSprite *shadow_sprite_init_with_sprite(struct ShadowSprite *self, u32 bank, u32 index,
@@ -720,9 +687,7 @@ s8 screen_fade_step(struct ScreenFade *obj)
     u16 level = 0x10;
 
     if (screen_fade_is_done(obj) != 0)
-    {
         return 1;
-    }
     obj->elapsed++;
     switch (obj->mode)
     {
@@ -743,18 +708,14 @@ s8 screen_fade_step(struct ScreenFade *obj)
 s8 screen_fade_is_done(struct ScreenFade *obj)
 {
     if (obj->elapsed >= obj->duration)
-    {
         return 1;
-    }
     return 0;
 }
 
 void screen_fade_start(struct ScreenFade *obj, u16 mode, u16 frames)
 {
     if (mode > 3)
-    {
         mode = 3;
-    }
     obj->mode = mode;
     obj->elapsed = 0;
     obj->duration = frames;
@@ -776,9 +737,7 @@ void screen_fade_destroy(struct ScreenFade *obj, u32 flags)
 {
     obj->vtable = gScreenFadeClass;
     if (flags & 1)
-    {
         heap_delete(obj);
-    }
 }
 
 struct ScreenFade *screen_fade_init_started(struct ScreenFade *obj, u16 mode, u16 frames)
@@ -798,17 +757,11 @@ struct ScreenFade *screen_fade_init(struct ScreenFade *obj)
 s32 lerp_steps(s32 from, s32 to, s32 steps, s32 step)
 {
     if (steps <= 0)
-    {
         steps = 1;
-    }
     if (step < 0)
-    {
         step = 0;
-    }
     if (step >= steps)
-    {
         step = steps;
-    }
     return from + DIV((to - from) * step, steps);
 }
 
@@ -822,17 +775,11 @@ s32 smoothstep_steps(s32 from, s32 to, s32 steps, s32 step)
     s32 second;
 
     if (steps <= 0)
-    {
         steps = 1;
-    }
     if (step < 0)
-    {
         step = 0;
-    }
     if (step >= steps)
-    {
         step = steps;
-    }
     divide = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div);
     from3 = from * 3;
     first = divide(divide((to * 3 - from3) * step, steps) * step, steps);

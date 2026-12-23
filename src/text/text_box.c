@@ -91,6 +91,7 @@ void text_layer_set_bg(struct TextLayer *layer, u8 bg, u8 palette, u16 *tileMap,
                        u32 *number, u16 *itemId, u32 *compare)
 {
     const u8 *src;
+
     {
         struct TextLayerState *obj = layer->state;
 
@@ -756,10 +757,12 @@ void text_layer_copy_maps(struct TextLayer *layer, u8 mask)
         for (i = 0, box = state->boxes; i < TEXT_BOX_COUNT; i++, box++)
         {
             u8 deferred = ((mask >> i) ^ 1) & 1;
+
             if (deferred == 0)
             {
                 u16 tileX = box->x >> 3;
                 u16 tileY = box->y >> 3;
+
                 register u32 row asm("r0") = tileY << 5;
                 register u32 cell asm("r1") = row + tileX;
                 u8 **pmap = (u8 **)&layer->state->tileMap;

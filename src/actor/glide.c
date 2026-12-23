@@ -125,9 +125,7 @@ void eeker_spawn_drop(struct Actor *obj)
     frames = offsetX / 0x200;
     curve = 0x3000 / ((frames / 2) * (frames / 2));
     if (curve == 1)
-    {
         curve = 2;
-    }
     child->work.arc.curve = -curve;
     child->work.arc.frames = frames;
     child->work.arc.dx = -offsetX;
@@ -229,14 +227,11 @@ s32 eeker_drop_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
 s32 eeker_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     u32 result = enemy_hit_by_hammer(obj, partner, kind);
+
     if (result != 0)
-    {
         return result;
-    }
     if (obj->child != NULL)
-    {
         actor_release(obj->child);
-    }
     sprite_set_action(obj, 1, 0, 0);
     obj->timer = 8;
     obj->state = eeker_hit_wait;
@@ -267,9 +262,7 @@ void eeker_lob_arrive(struct Actor *obj)
 s32 eeker_lunge(struct Actor *obj)
 {
     if (obj->work.eeker.step == 0)
-    {
         obj->work.eeker.step = 2;
-    }
     obj->work.eeker.count = obj->work.eeker.step;
     obj->state = eeker_lunge_start;
     return 1;
@@ -398,9 +391,7 @@ void eeker_lunge_hit(struct Actor *obj)
 void eeker_lob_done(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
-    {
         obj->state = eeker_lob_wait_drops;
-    }
 }
 
 void eeker_lob_wait_next(struct Actor *obj)
@@ -426,10 +417,9 @@ void eeker_lob_wait_drops(struct Actor *obj)
 {
     u8 childCount = 0;
     struct Actor *child;
+
     for (child = obj->child; child != NULL; child = child->child)
-    {
         childCount++;
-    }
     if (childCount == 0)
     {
         sprite_set_action(obj, 0xC, 0, 0);
@@ -442,23 +432,15 @@ void mecha_chomp_launch_approach(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         if (obj->work.aim.hero == 0)
-        {
             sprite_set_action(obj, 3, 0, 0);
-        }
         else
-        {
             sprite_set_action(obj, 4, 0, 0);
-        }
         MOVE_TO(obj, obj->target->part->homeX + 0x4000, 0x6800, obj->baseZ, 0x14C);
         obj->state = mecha_chomp_launch_arrive;
         if (obj->work.aim.variant == 0)
-        {
             play_sound(0x129, -1);
-        }
         else
-        {
             play_sound(0x12A, -1);
-        }
     }
 }
 
@@ -596,10 +578,9 @@ void chomp_chain_follow(struct Actor *obj)
 s32 chomp_head_hit_by_jump(struct Actor *obj, struct Actor *owner, s32 kind)
 {
     s32 result = jump_contact_check(obj, owner, kind);
+
     if (result != 0)
-    {
         return result;
-    }
     bro_attack_hit(owner, obj, obj->posX / 0x100, obj->posZ / 0x100,
                    HIT_BY(owner) | HIT_HAMMER | HIT_COUNTER);
     sprite_set_action(obj, 1, 0, 0);
@@ -640,24 +621,16 @@ void mecha_chomp_launch_wait(struct Actor *obj)
     struct Actor *target;
 
     if (obj->work.aim.variant == 1)
-    {
         target = obj->child->child;
-    }
     else
-    {
         target = obj->child;
-    }
     if (target == NULL)
     {
         play_sound(0x114, -1);
         if (obj->work.aim.hero == 0)
-        {
             sprite_set_action(obj, 8, 0, 0);
-        }
         else
-        {
             sprite_set_action(obj, 0xC, 0, 0);
-        }
         obj->state = mecha_chomp_launch_go_home;
     }
 }
@@ -667,30 +640,18 @@ void mecha_chomp_launch_arrive(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         if (obj->work.aim.variant == 0)
-        {
             sound_stop_song(0x129);
-        }
         else
-        {
             sound_stop_song(0x12A);
-        }
         if (obj->work.aim.hero == 0)
-        {
             sprite_set_action(obj, 5, 0, 0);
-        }
         else
-        {
             sprite_set_action(obj, 9, 0, 0);
-        }
         obj->state = mecha_chomp_launch_open;
         if (obj->work.aim.variant == 0)
-        {
             play_sound(0x123, -1);
-        }
         else
-        {
             play_sound(0x124, -1);
-        }
     }
 }
 
@@ -731,13 +692,9 @@ void mecha_chomp_launch_open(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         if (obj->work.aim.hero == 0)
-        {
             sprite_set_action(obj, 6, 0, 0);
-        }
         else
-        {
             sprite_set_action(obj, 0xA, 0, 0);
-        }
         obj->state = mecha_chomp_launch_shoot;
     }
 }
@@ -750,9 +707,7 @@ void mecha_chomp_launch_start(struct Actor *obj)
         obj->u.dx = obj->baseX / 0x100;
         obj->dy = obj->baseY / 0x100;
         if (obj->work.aim.variant != 0)
-        {
             obj->work.aim.hero = (obj->work.aim.hero + 1) & 1;
-        }
         obj->state = mecha_chomp_launch_approach;
     }
 }
@@ -760,6 +715,7 @@ void mecha_chomp_launch_start(struct Actor *obj)
 void mecha_chomp_add_part(struct Actor *obj)
 {
     struct Actor *child = actor_spawn_child(obj, 0x4095, NULL);
+
     child->flags.bits.noShadow = 1;
     child->flags.bits.attached = 1;
     child->drawDepth = obj->drawDepth - 2;

@@ -99,9 +99,7 @@ s8 cmd_start_thread(struct ScriptTask *script, struct ScriptThread *unused, u32 
     case 3:
         event2 = &gFieldScript->threads[FIELD_THREAD_EVENT_2];
         if (SCRIPT_THREAD_IDLE(event2) && gFieldScript->eventsOverlap)
-        {
             thread_start_script(script->ctx, event2, *args, 0, SCRIPT_RUNNING, 0xFF);
-        }
         break;
     }
     return 1;
@@ -200,9 +198,7 @@ s8 cmd_set_object_flag(struct ScriptTask *script, struct FieldObj *obj, void *un
     }
     case 5: /* all of them */
         if (obj->index <= 1)
-        {
             gFieldScript->brosMarked |= 1 << obj->index;
-        }
         obj->stoppedByBros = *args;
         obj->touchable = *args;
         obj->stoppedByObjs = *args;
@@ -281,9 +277,7 @@ s8 cmd_set_object_value(struct ScriptTask *script, struct FieldObj *obj, void *u
         break;
     case 2:
         if (obj->index <= 1)
-        {
             gFieldScript->brosMarked |= 1 << obj->index;
-        }
         if (ARG_BIT(operand, 4))
         {
             FIELD_OBJ_SET(obj, solidToBros, args[0])
@@ -293,9 +287,7 @@ s8 cmd_set_object_value(struct ScriptTask *script, struct FieldObj *obj, void *u
             FIELD_OBJ_SET(obj, stoppedByBros, args[0])
         }
         if (ARG_BIT(operand, 2))
-        {
             obj->touchable = args[0];
-        }
         if (ARG_BIT(operand, 1))
         {
             FIELD_OBJ_SET(obj, stoppedByObjs, args[0])
@@ -418,9 +410,7 @@ s8 cmd_entry_set_value(struct ScriptTask *script, void *unused, u32 *args)
         obj = script_object(script, *args++);
         on = ARG_BIT(args[0], 15);
         if (obj->index <= 1)
-        {
             gFieldScript->brosMarked |= 1 << obj->index;
-        }
         if (ARG_BIT(args[0], 4))
             obj->solidToBros = on;
         if (ARG_BIT(args[0], 3))
@@ -443,6 +433,7 @@ s8 cmd_set_camera_target(struct ScriptTask *script, void *unused1, u32 *args)
 {
     struct Room *room;
     u32 follow;
+
     if (args[0] != CAMERA_TARGET_LEAD)
     {
         SCRIPT_ROOM(script)->cameraTarget = args[0];
@@ -451,6 +442,7 @@ s8 cmd_set_camera_target(struct ScriptTask *script, void *unused1, u32 *args)
     else
     {
         u32 leadIndex = SCRIPT_ROOM(script)->leader;
+
         SCRIPT_ROOM(script)->cameraTarget = leadIndex;
         room = SCRIPT_ROOM(script);
         follow = args[1];
@@ -512,6 +504,7 @@ u32 cmd_entry_play_sprite_anim_then_idle(struct ScriptTask *script, void *unused
                                          struct EntryPlaySpriteCmd *args)
 {
     struct FieldObj *obj = *(SCRIPT_ROOM(script)->entries + args->entry);
+
     obj_set_state(obj, 1);
     obj_save_anim(obj, 0);
     if (args->times != 0)
@@ -539,6 +532,7 @@ s8 cmd_set_party_sprite(struct ScriptTask *script, void *unused, u32 *args)
     /* the block's bytes 2-3 hold how far back its sprite id table starts */
     u8 *spriteIds = block - ((block[3] << 8) | block[2]);
     u32 entry = *args++;
+
     rec->spriteId = ((u16 *)spriteIds)[entry];
     record = *args++;
     sprite_dir_anim((rec->spriteId >> 12) - 1, rec->spriteId & 0xFFF, record, &record, &flipped);
@@ -563,13 +557,9 @@ s8 cmd_allow_keys(struct ScriptTask *script, struct FieldObj *obj, struct Script
         if (slot == 1)
         {
             if (obj != NULL)
-            {
                 gFieldScript->keysThread = obj->index + FIELD_THREAD_OBJECT;
-            }
             else
-            {
                 gFieldScript->keysThread = gFieldScript->curThread;
-            }
         }
         gFieldScript->keysForAll = slot == 0;
         gFieldScript->keysSet = 1;
@@ -780,6 +770,7 @@ s8 cmd_turn_object(struct ScriptTask *script, struct FieldObj *obj, struct Scrip
 {
     u8 dir;
     struct FieldObj *target;
+
     if ((thread->flags & SCRIPT_WAIT_MOVE) != 0)
     {
         obj_end_move(obj);
@@ -902,6 +893,7 @@ s8 cmd_set_orbit_sectors(struct ScriptTask *script, struct FieldObj *obj, struct
                          u32 *cmds)
 {
     struct FieldObj *target;
+
     if ((*cmds++ & 2) != 0)
         target = obj->u.enemy.body;
     else
@@ -1085,16 +1077,15 @@ s8 cmd_scroll_to_entry(struct ScriptTask *script, struct ScriptThread *thread, s
 {
     s32 camX;
     s32 camY;
+
     if ((args->flags & 1) != 0)
     {
         args->x <<= 4;
         args->y <<= 4;
     }
     if (((args->flags >> 1) & 3) == 1)
-    {
         args->speed =
             (args->speed & ARG_FRACTION) ? (args->speed & ARG_FRACTION_MASK) << 4 : args->speed << 8;
-    }
     room_entry_screen_pos(SCRIPT_ROOM(script), args->entry, &camX, &camY);
     room_start_scroll(SCRIPT_ROOM(script), (args->flags >> 1) & 3, 1, camX + args->x - 0x78,
                       camY + args->y - 0x70, (s16)args->speed);
@@ -1122,6 +1113,7 @@ s8 cmd_start_motion(void *unused0, struct FieldObj *obj, void *unused2, u32 *cmd
     if (((s32)p[0] >> 1 & 3) == 1)
     {
         s32 magnitude = SQRT((p[1] * p[1] + p[2] * p[2]) << 4);
+
         if ((p[3] & ARG_FRACTION) != 0)
             p[3] = (p[3] & ARG_FRACTION_MASK) << 2;
         else

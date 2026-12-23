@@ -715,13 +715,9 @@ void light_hammer_mario_swing_end(struct Actor *self)
 void light_hammer_finish(struct Actor *self)
 {
     if (self->mode.bits.hold)
-    {
         dodge_hammer_end(self);
-    }
     else if (self->sprite->flags.bits.animDone)
-    {
         dodge_hammer_end(self);
-    }
 }
 
 s32 light_hammer_start(struct Actor *self)
@@ -739,13 +735,9 @@ s32 light_jump_start(struct Actor *self)
 void light_hammer_take(struct Actor *self)
 {
     if (self->part->id == PART_ID_MARIO)
-    {
         light_hammer_mario_start(self);
-    }
     else
-    {
         light_hammer_luigi_start(self);
-    }
 }
 
 s32 light_jump_luigi_start(struct Actor *self)

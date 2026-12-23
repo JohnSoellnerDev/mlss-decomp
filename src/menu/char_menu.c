@@ -343,15 +343,18 @@ void pause_menu_step(struct PauseMenu *menu)
         MEM_FILL(0, BG_TILES(0, 0), 0x10000);
         {
             u16 **slot = &menu->textMap;
+
             *slot = heap_new_array(0x800, 1, gHeapTagPauseMenuTextMap, 1);
         }
         {
             void **slot = &menu->lineTable;
+
             *slot = heap_new_array(SCREEN_HEIGHT * sizeof(u16), 1, gHeapTagPauseMenuLineTable, 1);
         }
         gCircleWindowLines = gCircleWindowNext = menu->lineTable;
         {
             s32 i;
+
             for (i = 0; i < SCREEN_HEIGHT; i++)
             {
                 u16 dy = i;
@@ -374,10 +377,12 @@ void pause_menu_step(struct PauseMenu *menu)
         gCircleWindowNext = gCircleWindowLines;
         {
             struct BgLayer **slot = &menu->layers;
+
             *slot = heap_new_array(PAUSE_LAYERS * sizeof(struct BgLayer), 1, gHeapTagPauseMenuLayers, 1);
         }
         {
             struct TweenEntry **slot = &menu->tweens;
+
             *slot = heap_new_array(PAUSE_TWEENS * sizeof(struct TweenEntry), 1, gHeapTagPauseMenuTweens, 1);
         }
         if (menu->mode == PAUSE_MODE_PLAYER)
@@ -412,6 +417,7 @@ void pause_menu_step(struct PauseMenu *menu)
         menu->itemList = BAG_ITEMS;
         {
             s32 i;
+
             for (i = 0; i < BAGS; i++)
             {
                 menu->itemPick[i] = 0;
@@ -420,6 +426,7 @@ void pause_menu_step(struct PauseMenu *menu)
         }
         {
             s32 i;
+
             for (i = 0; i < BAGS; i++)
             {
                 if (menu->itemCount[i] != 0)
@@ -580,6 +587,7 @@ void pause_menu_step(struct PauseMenu *menu)
         }
         {
             s32 i, j, k;
+
             for (i = 0; i < 2; i++)
                 menu->marks[i] = NULL;
             menu->mark = NULL;

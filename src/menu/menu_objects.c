@@ -108,13 +108,9 @@ static inline void debug_menu_close(struct DebugMenu *menu)
     {
         menu->task.vtable = gDebugMenuClass;
         if (menu->view != 0)
-        {
             task_remove(menu->view, 3);
-        }
         if (menu->fader != 0)
-        {
             palette_fader_destroy(menu->fader, 3);
-        }
         task_remove(&menu->task, 3);
     }
 }
@@ -166,25 +162,19 @@ void debug_menu_step(struct DebugMenu *menu)
             moved = menu->cursor - 1;
             menu->cursor = moved;
             if ((s8)moved < 0)
-            {
                 menu->cursor = DEBUG_MENU_ENTRIES - 1;
-            }
         }
         if (gSys.keys[0].fired & DPAD_DOWN)
         {
             moved = menu->cursor + 1;
             menu->cursor = moved;
             if ((s8)moved > DEBUG_MENU_ENTRIES - 1)
-            {
                 menu->cursor = 0;
-            }
         }
         break;
     case DEBUG_MENU_FADE_OUT:
         if ((u8)palette_fade_state(menu->fader) == 0)
-        {
             menu->state = DEBUG_MENU_LEAVE;
-        }
         break;
     case DEBUG_MENU_LEAVE:
         debug_menu_close(menu);
@@ -201,13 +191,9 @@ void debug_menu_destroy(struct DebugMenu *menu, u32 kind)
 {
     menu->task.vtable = gDebugMenuClass;
     if (menu->view != NULL)
-    {
         task_remove(menu->view, 3);
-    }
     if (menu->fader != NULL)
-    {
         palette_fader_destroy(menu->fader, 3);
-    }
     task_remove(&menu->task, kind);
 }
 
@@ -303,9 +289,7 @@ u8 palette_anim_start(struct PaletteFader *fader, u8 mode, u16 key, u8 attr, u16
         }
 
         if (i == fader->slotCount)
-        {
             return 0xFF;
-        }
     }
     else
     {
@@ -314,9 +298,7 @@ u8 palette_anim_start(struct PaletteFader *fader, u8 mode, u16 key, u8 attr, u16
     tbl = key >> 12;
     idx = key & 0xFFF;
     if (tbl > 10)
-    {
         return 0xFF;
-    }
     anims = tables.table[tbl];
     fader->slots[slot].kind.bits.state = 1;
     fader->slots[slot].kind.bits.mode = (anims[idx]->kind & 0x70) >> 4;
@@ -336,9 +318,7 @@ u8 palette_anim_start(struct PaletteFader *fader, u8 mode, u16 key, u8 attr, u16
     fader->slots[slot].extra.bits.a = (anims[idx]->extra & 0xF0) >> 4;
     fader->slots[slot].extra.bits.b = anims[idx]->extra & 0xF;
     if (anims[idx]->extra != 0)
-    {
         fader->slots[slot].extraFrames = anims[idx]->extraFrames;
-    }
     fader->slots[slot].timer = 0;
     fader->slots[slot].extraTimer = 0;
     fader->slots[slot].direction = 1;
@@ -416,9 +396,7 @@ u8 palette_anim_start(struct PaletteFader *fader, u8 mode, u16 key, u8 attr, u16
     }
     fader->takenRows |= (1 << fader->slots[slot].rows.bits.row) << (fader->slots[slot].kind.bits.isObj << 4);
     if (fader->slots[slot].kind.bits.mode == PAL_SLOT_CYCLE && fader->slots[slot].extraFrames != 0)
-    {
         fader->slots[slot].extraTimer = 0xFFFF;
-    }
     return slot;
 }
 
@@ -427,9 +405,7 @@ u8 palette_anim_start(struct PaletteFader *fader, u8 mode, u16 key, u8 attr, u16
 u32 palette_anim_stop(struct PaletteFader *fader, u8 slotIndex, u8 restorePalette)
 {
     if (fader->slots[slotIndex].frames == 0)
-    {
         return 0;
-    }
     fader->takenRows ^= (1 << fader->slots[slotIndex].rows.bits.row)
                         << (fader->slots[slotIndex].kind.bits.isObj << 4);
     /* first colour of the palette row: BG rows 0-15, OBJ rows 16-31 */
@@ -439,29 +415,19 @@ u32 palette_anim_stop(struct PaletteFader *fader, u8 slotIndex, u8 restorePalett
     {
         CpuCopy32(fader->slots[slotIndex].colours, BG_PALETTE(0) + fader->colourIndex, 0x20);
         if (fader->slots[slotIndex].kind.bits.isObj)
-        {
             gSys.objPalDirty |= 1 << fader->slots[slotIndex].rows.bits.row;
-        }
         else
-        {
             gSys.bgPalDirty |= 1 << fader->slots[slotIndex].rows.bits.row;
-        }
     }
     if (fader->slots[slotIndex].kind.bits.mode & 6)
     {
         if (fader->slots[slotIndex].altColours2 != NULL)
-        {
             heap_delete_array(fader->slots[slotIndex].altColours2);
-        }
         if (fader->slots[slotIndex].altColours != NULL)
-        {
             heap_delete_array(fader->slots[slotIndex].altColours);
-        }
     }
     if (fader->slots[slotIndex].colours != NULL)
-    {
         heap_delete_array(fader->slots[slotIndex].colours);
-    }
     fader->slots[slotIndex].kind.bits.state = 0;
     fader->slots[slotIndex].kind.bits.isObj = 0;
     fader->slots[slotIndex].kind.bits.mode = 0;
@@ -596,9 +562,7 @@ u16 palette_anim_find(u32 unused, u16 key)
     for (i = 0; i < count; i++)
     {
         if (entries[i]->id == id)
-        {
             return (table << 12) | i;
-        }
     }
     return 0xFFFF;
 }
@@ -1090,7 +1054,7 @@ void palette_fader_blend_rows(struct PaletteFader *fader, u16 *src, u16 *dst, u1
     inRun = FALSE;
     for (row = 0; row < 16; row++)
     {
-        if (((!((rows >> row) & 1)) && (runStart != row)) && (inRun == TRUE))
+        if ((!((rows >> row) & 1)) && runStart != row && inRun == TRUE)
         {
             if (fill)
             {
@@ -1103,19 +1067,17 @@ void palette_fader_blend_rows(struct PaletteFader *fader, u16 *src, u16 *dst, u1
             inRun = FALSE;
             runStart = row + 1;
             if (row == 15)
-            {
                 break;
-            }
         }
         bitIndex = row;
-        if (((rows >> bitIndex) & 1) && (inRun == FALSE))
+        if (((rows >> bitIndex) & 1) && inRun == FALSE)
         {
             runStart = row;
             inRun = TRUE;
         }
     }
 
-    if ((row == 16) && (inRun == TRUE))
+    if (row == 16 && inRun == TRUE)
     {
         if (fill)
         {
@@ -1126,7 +1088,7 @@ void palette_fader_blend_rows(struct PaletteFader *fader, u16 *src, u16 *dst, u1
             fader->blend(dst + runStart * 16, src + runStart * 16, colour, (row - runStart) * 16, level);
         }
     }
-    if ((fader->extraSrc != NULL) && (fader->extraDst != NULL))
+    if (fader->extraSrc != NULL && fader->extraDst != NULL)
     {
         if (fill)
         {
@@ -1170,17 +1132,11 @@ void palette_fade_hold(struct PaletteFader *fader)
 u32 palette_fade_state(struct PaletteFader *fader)
 {
     if (fader->savedFrames != 0)
-    {
         return 4;
-    }
     if (fader->fadeFrames == 0)
-    {
         return 0;
-    }
     if (fader->fadeFlags & PALETTE_FADE_OUT)
-    {
         return 2;
-    }
     return 1;
 }
 
@@ -1267,25 +1223,17 @@ void palette_test_step(struct PaletteTest *test)
         test->loaded ^= 1;
     }
     if (gSys.keys[0].pressed & R_BUTTON)
-    {
         palette_fade_start(test->fader, PALETTE_FADE_OUT, 0, 8, 0x7FFF, 0xFFFF, NULL, NULL);
-    }
     if (gSys.keys[0].pressed & B_BUTTON)
-    {
         palette_test_view_toggle(test->toggle);
-    }
     if (gSys.keys[0].pressed & START_BUTTON && test != NULL)
     {
         test->task.vtable = gPaletteTestClass;
         sprites_free();
         if (test->fader != NULL)
-        {
             palette_fader_destroy(test->fader, 3);
-        }
         if (test->toggle != NULL)
-        {
             task_remove(&test->toggle->task, 3);
-        }
         task_remove(&test->task, 3);
     }
 }
@@ -1312,13 +1260,9 @@ void palette_test_destroy(struct PaletteTest *test, u32 kind)
     test->task.vtable = gPaletteTestClass;
     sprites_free();
     if (test->fader != NULL)
-    {
         palette_fader_destroy(test->fader, 3);
-    }
     if (test->toggle != NULL)
-    {
         task_remove(&test->toggle->task, 3);
-    }
     task_remove(&test->task, kind);
 }
 

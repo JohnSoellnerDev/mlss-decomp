@@ -247,9 +247,7 @@ void mario_jump_good_hit(struct Actor *self)
     {
         target->target = self;
         if (ACTOR_ACTIVE(target))
-        {
             target->state = mario_jump_target_hit;
-        }
     }
     play_sound(SE_HIT, -1);
     SET_HIT_STATUS(mario, 0, 0x100);
@@ -258,13 +256,9 @@ void mario_jump_good_hit(struct Actor *self)
                                 HIT_LANDS_ON | HIT_POPUP_ON_BODY);
     mario->count++;
     if (result == 1)
-    {
         hero_start_return(mario);
-    }
     else
-    {
         self->state = mario_jump_good_pause;
-    }
 }
 
 void mario_jump_good_pause(struct Actor *self)
@@ -344,9 +338,7 @@ void mario_jump_target_sink(struct Actor *self)
     {
         self->posZ += self->dh;
         if (target->baseZ == target->posZ)
-        {
             target->posZ = target->baseZ + self->dh;
-        }
         return;
     }
     if (ACTOR_ACTIVE(self))
@@ -572,9 +564,7 @@ void luigi_jump_good_hit(struct Actor *self)
     {
         target->target = self;
         if (ACTOR_ACTIVE(target))
-        {
             target->state = luigi_jump_target_hit;
-        }
     }
     play_sound(SE_HIT, -1);
     SET_HIT_STATUS(luigi, 0, 0x100);
@@ -583,13 +573,9 @@ void luigi_jump_good_hit(struct Actor *self)
                                 HIT_LANDS_ON | HIT_POPUP_ON_BODY);
     luigi->count++;
     if (result == 1)
-    {
         hero_start_return(luigi);
-    }
     else
-    {
         self->state = luigi_jump_good_pause;
-    }
 }
 
 void luigi_jump_good_pause(struct Actor *self)
@@ -666,9 +652,7 @@ void luigi_jump_target_sink(struct Actor *self)
     {
         self->posZ += self->dh;
         if (target->baseZ == target->posZ)
-        {
             target->posZ = target->baseZ + self->dh;
-        }
         return;
     }
     if (ACTOR_ACTIVE(self))

@@ -82,9 +82,7 @@ void room_restore_display(struct Room *obj)
         obj->newRoom = 0;
     }
     if (obj->iconsForce == 2 || (obj->iconsForce == 0 && (gSys.keyMask & 0x33) == 0))
-    {
         obj->iconsY = -0x38;
-    }
     if (obj->phase == ROOM_IDLE)
     {
         obj->phase = ROOM_ENTER;
@@ -97,9 +95,7 @@ void room_restore_display(struct Room *obj)
         obj->restoresVolume = 0;
     }
     if (gScreenTimer->shown)
-    {
         screen_timer_set_gfx(gScreenTimer, gScreenTimer->tile, gScreenTimer->palette);
-    }
     task_resume(&gScreenTimer->task);
 }
 
@@ -739,13 +735,9 @@ void camera_jump_to_entry(struct Room *obj, s32 idx, u32 snap)
                 e = ((s16)oldY) - newY;
                 dy = e;
                 if (dx >= 32 || dx <= -32 || dy >= 32 || dy <= -32)
-                {
                     field_map_jump_to(obj->map, obj->scrollX, obj->scrollY);
-                }
                 else
-                {
                     field_map_aim_camera(obj->map, obj->scrollX, obj->scrollY);
-                }
             }
         }
         obj->focusX = relX;
@@ -930,21 +922,13 @@ void room_start_scroll(struct Room *obj, u32 mode, u32 relative, s32 targetX, s3
         targetY += (s16)obj->scrollY;
     }
     if (targetX < 0)
-    {
         targetX = 0;
-    }
     else if (targetX > obj->mapWidth - SCREEN_WIDTH)
-    {
         targetX = obj->mapWidth - SCREEN_WIDTH;
-    }
     if (targetY < 0)
-    {
         targetY = 0;
-    }
     else if (targetY > obj->mapHeight - SCREEN_HEIGHT)
-    {
         targetY = obj->mapHeight - SCREEN_HEIGHT;
-    }
     obj->scrollFromX = obj->scrollX;
     obj->scrollFromY = obj->scrollY;
     obj->scrollToX = targetX;
@@ -1045,6 +1029,7 @@ u16 room_is_scrolling(struct Room *obj)
 {
     u32 pendingAxes = ROOM_BYTE(obj, 0xF9) & 0x3;
     u8 result = pendingAxes;
+
     while (pendingAxes != 0)
     {
         result = 1;

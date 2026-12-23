@@ -43,6 +43,7 @@ u8 canvas_clip_line(struct Canvas *canvas, s16 *x0, s16 *y0, s16 *x1, s16 *y1)
         if (out0 & 1)
         {
             s32 y = (*y1 - *y0) * (0 - *x0) / (*x1 - *x0) + *y0;
+
             if (y >= 0 && y < 0xA0)
             {
                 *x0 = 0;
@@ -53,6 +54,7 @@ u8 canvas_clip_line(struct Canvas *canvas, s16 *x0, s16 *y0, s16 *x1, s16 *y1)
         else if (out0 & 2)
         {
             s32 y = (*y1 - *y0) * (0xEF - *x0) / (*x1 - *x0) + *y0;
+
             if (y >= 0 && y < 0xA0)
             {
                 *x0 = 0xEF;
@@ -63,6 +65,7 @@ u8 canvas_clip_line(struct Canvas *canvas, s16 *x0, s16 *y0, s16 *x1, s16 *y1)
         if (out0 & 4)
         {
             s32 x = (*x1 - *x0) * (0 - *y0) / (*y1 - *y0) + *x0;
+
             if (x < 0 || x >= 0xF0)
                 goto reject;
             *x0 = x;
@@ -71,6 +74,7 @@ u8 canvas_clip_line(struct Canvas *canvas, s16 *x0, s16 *y0, s16 *x1, s16 *y1)
         else if (out0 & 8)
         {
             s32 x = (*x1 - *x0) * (0x9F - *y0) / (*y1 - *y0) + *x0;
+
             if (x < 0 || x >= 0xF0)
                 goto reject;
             *x0 = x;
@@ -88,6 +92,7 @@ clip_end:
         if (out1 & 1)
         {
             s32 y = (*y1 - *y0) * (0 - *x0) / (*x1 - *x0) + *y0;
+
             if (y >= 0 && y < 0xA0)
             {
                 *x1 = 0;
@@ -98,6 +103,7 @@ clip_end:
         else if (out1 & 2)
         {
             s32 y = (*y1 - *y0) * (0xEF - *x0) / (*x1 - *x0) + *y0;
+
             if (y >= 0 && y < 0xA0)
             {
                 *x1 = 0xEF;
@@ -108,6 +114,7 @@ clip_end:
         if (out1 & 4)
         {
             s32 x = (*x1 - *x0) * (0 - *y0) / (*y1 - *y0) + *x0;
+
             if (x < 0 || x >= 0xF0)
                 goto reject;
             *x1 = x;
@@ -116,6 +123,7 @@ clip_end:
         else if (out1 & 8)
         {
             s32 x = (*x1 - *x0) * (0x9F - *y0) / (*y1 - *y0) + *x0;
+
             if (x < 0 || x >= 0xF0)
                 goto reject;
             *x1 = x;

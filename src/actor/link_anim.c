@@ -126,9 +126,7 @@ void soul_lightning_freeze(struct Actor *obj)
     struct Actor *child;
 
     if (obj->sprite->flags.bits.animDone)
-    {
         sprite_set_action(obj, 0xC, 0, 0);
-    }
     if (--obj->timer <= 0)
     {
         obj->timer = 0x20;
@@ -547,9 +545,7 @@ void dark_ball_sink(struct Actor *shot)
     }
     shot->work.fall.speed += 0x4C;
     if (shot->work.fall.speed > 0x200)
-    {
         shot->work.fall.speed = 0x200;
-    }
     shot->posZ -= shot->work.fall.speed;
     if (shot->posZ <= 0x2000)
     {
@@ -557,13 +553,9 @@ void dark_ball_sink(struct Actor *shot)
         cut = shot->dh * 3;
         cut += cut << 4;
         if (cut <= 0x100)
-        {
             shot->part->onceScale = 0x100 - cut;
-        }
         else
-        {
             shot->part->onceScale = 0;
-        }
         enemy_attack_hit(shot, shot->target, 0xFF);
         play_sound(0x3B, -1);
         shot->part->onceScale = 0x100;
@@ -776,10 +768,8 @@ void phantom_fly_back(struct Actor *obj)
         struct Actor *shooter = &gWorld->slots[gPhantomHammerHero + SLOT_MARIO]->body;
 
         if (gPhantomTarget != NULL)
-        {
             bro_attack_hit(shooter, gPhantomTarget, gPhantomTarget->posX / 0x100,
                            gPhantomTarget->posZ / 0x100, HIT_BY(shooter) | HIT_HAMMER | HIT_COUNTER);
-        }
         play_sound(0xCC, -1);
         effect_spawn_at(0x2A76, BASE_PX(obj), obj);
         obj->state = phantom_remove;
@@ -866,9 +856,7 @@ void helper_shoot_add_shot(struct Actor *obj)
     struct Actor *child;
 
     if (gSoulHelperSpot != 0)
-    {
         spot = 5 - spot;
-    }
     stepX = -0x4CC;
     stepY = 0xB33;
     destX = stepX * spot + 0x4000;
@@ -975,9 +963,7 @@ void helper_shot_land(struct Actor *obj)
 void helper_shoot_arrive(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
-    {
         obj->state = helper_shoot_turn;
-    }
 }
 
 void helper_shoot_turn(struct Actor *obj)
@@ -1040,9 +1026,7 @@ void phantom_dash(struct Actor *obj)
 {
     obj->posX -= 0x280;
     if (obj->posX / 0x100 <= -0x20)
-    {
         actor_release(obj);
-    }
 }
 
 void phantom_face_hero(struct Actor *obj)
@@ -1154,9 +1138,7 @@ void soul_lightning_shooting(struct Actor *obj)
 void lightning_hand_glow(struct Actor *obj)
 {
     if (obj->child == NULL)
-    {
         actor_release(obj);
-    }
 }
 
 void hero_frozen(struct Actor *obj)
@@ -1213,9 +1195,7 @@ s32 helper_strike_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 ki
     struct ActorPart *part;
 
     if (result != 0)
-    {
         return result;
-    }
     contact_list_remove(obj);
     play_sound(0xE3, -1);
     effect_spawn_at(0x2AA6, BASE_PX(obj), obj);
@@ -1240,9 +1220,7 @@ void soul_helper_remove(struct Actor *obj)
 void helper_shot_burst(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
-    {
         actor_release(obj);
-    }
 }
 
 void helper_shoot_charge(struct Actor *obj)
@@ -1250,13 +1228,9 @@ void helper_shoot_charge(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         if (gSoulHelperSpot == 0)
-        {
             sprite_set_action(obj, 3, 0x4029, 0);
-        }
         else
-        {
             sprite_set_action(obj, 8, 0x4029, 0);
-        }
         obj->timer = 6;
         obj->state = helper_shoot_open;
     }
@@ -1358,13 +1332,9 @@ void helper_shoot_open(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone && --obj->timer <= 0)
     {
         if (gSoulHelperSpot == 0)
-        {
             sprite_set_action(obj, 5, 0x4029, 0);
-        }
         else
-        {
             sprite_set_action(obj, 9, 0x4029, 0);
-        }
         obj->state = helper_shoot_start;
     }
 }
@@ -1428,13 +1398,9 @@ void helper_shoot_fan(struct Actor *obj)
         if (obj->work.helper.shot > 5 && obj->sprite->flags.bits.animDone)
         {
             if (gSoulHelperSpot == 0)
-            {
                 sprite_set_action(obj, 6, 0x4029, 0);
-            }
             else
-            {
                 sprite_set_action(obj, 0xA, 0x4029, 0);
-            }
             obj->state = helper_shoot_change_spot;
         }
     }

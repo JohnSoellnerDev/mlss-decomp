@@ -149,6 +149,7 @@ void bros_step_mini(struct Room *room)
                 if (room->back->speedZ < 0 && HIT_ABOVE(room->back))
                 {
                     u16 frames;
+
                     BROS_SET_ACTION(room, BRO_MINI_JUMP_BLOCKED_DOWN);
                     frames = room->back->moveTime;
                     obj_end_move(room->back);
@@ -359,6 +360,7 @@ void bros_step_mini(struct Room *room)
         {
             struct Sprite *sprite = mario->sprite;
             s8 *widths = GROW_WIDTHS;
+
             sprite->scaleX = widths[room->timer] << 4;
         }
             room->timer += 1 << room->fastMoves;

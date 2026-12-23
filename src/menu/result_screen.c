@@ -343,17 +343,11 @@ void result_count_draw(struct ResultCount *count)
     gainUntil = info->until & 0xFFF;
     totalUntil = count->until & 0xFFF;
     if (count->limit > 0)
-    {
         limit = count->limit;
-    }
     else if (count->limit == -2)
-    {
         limit = 0x9999;
-    }
     else
-    {
         limit = 0x999999;
-    }
     start = info->start;
     frames = info->frames;
     gainX = info->x;
@@ -370,13 +364,9 @@ void result_count_draw(struct ResultCount *count)
             gainBcd = to_bcd(gain - added);
             totalBcd = to_bcd(total + added);
             if (totalBcd > limit)
-            {
                 totalBcd = limit;
-            }
             if (gWorld->tally != added)
-            {
                 gWorld->tally = added;
-            }
         }
         if (now < gainUntil)
             draw_big_digits_luigi(gainBcd, gainX, gainY, (info->until >> 12) & 1);
@@ -416,9 +406,7 @@ void result_count_draw(struct ResultCount *count)
         sprite_node_release((struct SpriteNode *)info);
         totalBcd = to_bcd(total + gain);
         if (totalBcd > limit)
-        {
             totalBcd = limit;
-        }
         count->u.total = totalBcd;
         count->fn = result_count_draw_total;
         count->fn(count);
@@ -851,9 +839,7 @@ void level_number_shrink(struct TaskNode *obj)
     {
         obj->index = (u32)obj->obj;
         if (obj->index == 0x10)
-        {
             obj->x += 4;
-        }
         obj->timer = 0;
         enter_task_state(obj, level_number_draw);
     }
@@ -875,9 +861,7 @@ void level_number_shrink(struct TaskNode *obj)
         {
             x += DIV(((0x78 - x) * obj->timer) << 8, ((0x100 - obj->timer) * 3) << 8);
             if (obj->index == 9)
-            {
                 x += 4;
-            }
         }
         y = obj->y + DIV(((0x44 - obj->y) * obj->timer) << 8, ((0x100 - obj->timer) * 3) << 8);
 
@@ -1507,24 +1491,16 @@ u32 bonus_roulette_draw(struct TaskNode *owner, s32 framesPerDigit)
     {
         digit++;
         if (digit == BONUS_DIGIT_COUNT)
-        {
             digit = 0;
-        }
         owner->index = to_bcd(gWorkBuf->bonusDigits[digit]);
     }
     frame++;
     if (frame == framesPerDigit)
-    {
         frame = 0;
-    }
     if (digit != 0)
-    {
         prevBcd = to_bcd(gWorkBuf->bonusDigits[digit - 1]);
-    }
     else
-    {
         prevBcd = to_bcd(gWorkBuf->bonusDigits[BONUS_DIGIT_COUNT - 1]);
-    }
     rowY = gWorld->commandCursor * 0x10 + 0x28;
     /* roll progress: 0..63 is a quarter turn of the sine table */
     angle = UDIV(frame << 6, framesPerDigit);
@@ -1665,9 +1641,7 @@ void level_up_wait_key(struct TaskNode *owner)
     s32 index;
 
     if ((gSys.keys[1].pressed ^ A_BUTTON) & A_BUTTON)
-    {
         return;
-    }
     index = owner->x;
     stats = &gParty->bros[index];
     party_update_stats(index);
@@ -1796,20 +1770,14 @@ void level_up_ring_start(struct TaskNode *owner)
     s32 y;
 
     if (gWorld->levelNumber->timer > 0)
-    {
         return;
-    }
     bro = owner->data;
     if (bro->id == PART_ID_MARIO)
-    {
         tile_window_copy_rect(gWorld->tileWindow, 1, 8, 4, 0xE, 0xD,
                               BATTLE_PICTURE(gBattlePictureIds[PICTURE_MARIO]), 0x8000);
-    }
     else
-    {
         tile_window_copy_rect(gWorld->tileWindow, 1, 8, 4, 0xE, 0xD,
                               BATTLE_PICTURE(gBattlePictureIds[PICTURE_LUIGI]), 0x8000);
-    }
     x = battle_map_camera_x(gWorld->battleMap) + 0x78;
     y = battle_map_camera_y(gWorld->battleMap) + 0xA0;
     orbit = actor_spawn(NULL, SPRITE_LEVEL_UP, x, y, 0x50, 0, 1);
@@ -1946,9 +1914,7 @@ void battle_end_finish(struct TaskNode *owner)
 void hint_texts_set(u32 entry)
 {
     if (gWorld->hintWindow != NULL)
-    {
         gWorld->hintTextIndex = 0;
-    }
     gWorld->hintTexts[0] = gHintTexts[entry][0] != NULL ? gHintTexts[entry][0][gSys.lang] : NULL;
     gWorld->hintTexts[1] = gHintTexts[entry][1] != NULL ? gHintTexts[entry][1][gSys.lang] : NULL;
     gWorld->hintTexts[2] = gHintTexts[entry][2] != NULL ? gHintTexts[entry][2][gSys.lang] : NULL;
@@ -1966,29 +1932,19 @@ u8 *hint_text_next(void)
         index = gWorld->hintTextIndex;
         text = gWorld->hintTexts[index];
         if (index == 2)
-        {
             gWorld->hintTextIndex = 0;
-        }
         else
-        {
             gWorld->hintTextIndex = index + 1;
-        }
     } while (text == NULL);
     /* the text just taken was the second one */
     if (gWorld->hintTextIndex == 2)
     {
         if (gWorld->commandCount <= 1 && text == gHintControls[gSys.lang])
-        {
             text = gHintControlsOneBlock[gSys.lang];
-        }
         if (gWorld->active->id == ~1)
-        {
             text = ((void **)text)[gWorld->hintMode + 8];
-        }
         else
-        {
             text = ((void **)text)[gWorld->hintMode];
-        }
     }
     return text;
 }
@@ -2320,13 +2276,9 @@ void game_over_show_text(struct TaskNode *owner)
         heroMask = gWorld->heroes[0]->body.sprite->palMask;
         menuMask = menu->palMask;
         if (gWorld->heroes[1] != NULL)
-        {
             objMask = ~(gWorld->heroes[1]->body.sprite->palMask | heroMask | menuMask);
-        }
         else
-        {
             objMask = ~(heroMask | menuMask);
-        }
         battle_fade_start(4, 0, 0x40, bgMask, (u16)objMask);
         hp_panels_close();
         owner->timer = 0x10;
@@ -2579,13 +2531,9 @@ void reward_add_mushrooms(void)
 
     tier = roll >= 0;
     if (roll > 0x5B)
-    {
         tier++;
-    }
     if (roll > 0x61)
-    {
         tier++;
-    }
     reward_add(0x200, tier);
 }
 
@@ -2596,15 +2544,11 @@ void reward_add_drop(const struct PartTemplate *template, s32 bonus, s32 sure)
     u32 item;
 
     if (template == NULL)
-    {
         return;
-    }
     if (sure == 0)
     {
         if (template->dropWeight1 + bonus <= rand_below(0x1F, mt19937_next()))
-        {
             return;
-        }
         item = template->dropItem1;
     }
     else
@@ -2612,9 +2556,7 @@ void reward_add_drop(const struct PartTemplate *template, s32 bonus, s32 sure)
         item = template->dropItem0;
     }
     if (item != 0)
-    {
         reward_add(item, 1);
-    }
 }
 
 /* Has the signs under the bros show how the attack that the actor starts is dodged. */
@@ -2656,9 +2598,7 @@ void level_up_wait_pose(struct TaskNode *owner)
     struct ActorPart *bro = owner->data;
 
     if (bro->body.sprite->flags.bits.animDone)
-    {
         owner->fn = level_up_wait_key;
-    }
 }
 
 /* Shows the number until the star has burst. */
@@ -2776,9 +2716,7 @@ void battle_end_fled(struct TaskNode *owner)
 
     gWorld->params->result = BATTLE_FLED;
     for (i = 0; i < 8; i++)
-    {
         gWorld->slots[i]->turns.b.flags.bits.poseCached = 0;
-    }
     owner->fn = battle_fled_start;
     battle_raise_events_and_pause(BATTLE_EVENT_FLED);
     load_flee_sprites();
@@ -2917,9 +2855,7 @@ void ko_react_wait(struct TaskNode *owner)
 
     figIndex ^= figSide;
     if (gWorld->heroes[figIndex]->body.sprite->flags.bits.animDone)
-    {
         enter_task_state(owner, turn_act);
-    }
 }
 
 /* Runs the battler's own state (getting up) before the turn goes on with gWorkBuf->savedState. */
@@ -2960,9 +2896,7 @@ void turn_poison_wait(struct TaskNode *owner)
     else if (curObj->hp != 0)
     {
         if (curObj->body.mode.bits.hold == 0)
-        {
             owner->fn = turn_count_statuses;
-        }
     }
     else if (!(u8)is_unpacking())
     {
@@ -2973,13 +2907,9 @@ void turn_poison_wait(struct TaskNode *owner)
 void turn_regen_wait(struct TaskNode *owner)
 {
     if (gWorld->displayFlags.bits.popupBusy)
-    {
         gWorld->displayFlags.bits.popupBusy = 0;
-    }
     else
-    {
         owner->fn = gWorkBuf->savedState;
-    }
 }
 
 void turn_regen_effect(struct TaskNode *owner)
@@ -3005,9 +2935,7 @@ void turn_regen_load(struct TaskNode *owner)
     {
         effectIndex = 0xE;
         if (status == 2)
-        {
             effectIndex = 8;
-        }
     }
     else
     {
@@ -3029,9 +2957,7 @@ void level_up_darken(struct TaskNode *owner)
         hp_panels_close();
         cand = other_active_hero(target);
         if (cand != NULL)
-        {
             battle_fade_start(4, 0, 0x20, 0, cand->body.sprite->palMask);
-        }
         owner->timer = 0xC;
         owner->fn = level_up_hold_dark;
     }

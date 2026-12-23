@@ -81,6 +81,7 @@ static inline void mat4_copy_temp(struct Mat4 *m, struct Mat4 *p)
 static inline void mat4_mul_into(struct Mat4 *m, struct Mat4 *sc)
 {
     struct Mat4 out;
+
     mat4_mul(&out, m, sc);
     mat4_copy_temp(m, &out);
 }
@@ -93,6 +94,7 @@ void mat4_apply_scale(struct Mat4 *m, s32 x, s32 y, s32 z)
 {
     struct Mat4 scale;
     s32 zero = 0, one = 0x100;
+
     scale.vtable = gMat4Class;
     scale.m[0] = x;
     scale.m[1] = zero;
@@ -224,6 +226,7 @@ void mat4_apply_translate(struct Mat4 *m, s32 x, s32 y, s32 z)
 {
     struct Mat4 translate;
     s32 one = 0x100, zero = 0;
+
     translate.vtable = gMat4Class;
     translate.m[0] = one;
     translate.m[1] = zero;

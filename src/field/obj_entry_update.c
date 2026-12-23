@@ -237,6 +237,7 @@ void room_step_battle_star(struct Room *room)
                     if (gBattleStarFaceDepth[order[0]] > gBattleStarFaceDepth[order[1]])
                     {
                         u8 nearer = order[0];
+
                         order[0] = order[1];
                         order[1] = nearer;
                         swapped = TRUE;
@@ -378,6 +379,7 @@ void room_run_triggers(struct Task *task)
                 struct FieldObj *bro;
                 struct BroButtonState *button;
                 u32 zOffset;
+
                 if (i == 0)
                     bro = room->front;
                 else
@@ -406,6 +408,7 @@ void room_run_triggers(struct Task *task)
                             (always == 1 || !(room->flying || room->prevFlying)))
                         {
                             u32 endsAction = ZONE_ENDS_ACTION(zone);
+
                             if (button->actionSet > ACTIONS_LOOK && button->actionSet != ACTIONS_MINI &&
                                 endsAction == 1)
                             {
@@ -481,6 +484,7 @@ void room_run_triggers(struct Task *task)
                                 if (touched->visible)
                                 {
                                     u8 given = block_roll_drop(touched, bro->index);
+
                                     room_show_popup_above(room, touched, touched->u.block.drop, given, 0,
                                                           (u8)1);
                                     room_build_item_message(room, 0, touched->u.block.drop,
@@ -517,11 +521,9 @@ void room_run_triggers(struct Task *task)
                                 if (i == 0 && bro->u.bro.inBarrel)
                                     start = BATTLE_START_TOUCH;
                                 else if (touched->u.enemy.spiked == 1)
-                                {
                                     start = gParty->bros[bro->index].gearStat[1] == 1
                                                 ? BATTLE_START_SPIKE_GEAR
                                                 : BATTLE_START_SPIKED;
-                                }
                                 else
                                     start = BATTLE_START_STOMP;
                             }
@@ -538,9 +540,7 @@ void room_run_triggers(struct Task *task)
                             room_meet_enemy(room, start, bro, touched, notLeader);
                             room->front->speedX = room->front->speedY = 0;
                             if (room->back != NULL)
-                            {
                                 room->back->speedX = room->back->speedY = 0;
-                            }
                             bro->u.bro.contactIndex = -1;
                             return;
                         case FIELD_OBJ_ROCK:
@@ -664,13 +664,9 @@ void room_draw_sprites(struct Task *task)
             ((u16)dir <= DIR8_LEFT && (hammerBro->sprite->anim > 4 || hammerBro->sprite->frame > 4)))
         {
             if (hammerBro->action >= BRO_HAMMER_HIT_HIGH && hammerBro->action <= BRO_HAMMER_HIT_LOW)
-            {
                 target = room->entries[hammerBro->u.bro.contactIndex];
-            }
             else
-            {
                 target = front;
-            }
             if (hammerBro->action == BRO_HAMMER_HIT_HIGH)
             {
                 if (hammerBro->spriteKind == BRO_SPRITE_MINI_MARIO_HAMMER)

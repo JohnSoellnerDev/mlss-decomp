@@ -177,6 +177,7 @@ void bros_step_dash(struct Room *room)
         {
             struct ComboGlowStep *step;
             u32 i;
+
             room->timer++;
             step = gDashChargeSteps;
             for (i = 0; i < 4; i++, step++)
@@ -302,12 +303,14 @@ void bros_step_dash(struct Room *room)
              (room->front->posX == room->front->prev.posX && room->front->posY == room->front->prev.posY)))
         {
             s16 action;
+
             sound_stop_song(SOUND_DASH);
             action = room->front->action;
             if (action == BRO_DASH_RUN)
             {
                 u32 heldUp = 0; /* straight on, and not as far as the speed says */
                 s16 speedX = room->front->speedX;
+
                 if (speedX == 0)
                 {
                     s32 dy = room->front->posY - room->front->prev.posY;
@@ -382,10 +385,12 @@ void bros_step_dash(struct Room *room)
         else if (room->back->action == BRO_DASH_RUN)
         {
             u16 pad = room->keys->held & DPAD_ANY;
+
             if (pad)
             {
                 u16 *keys = &gDashSteerKeys[room->front->dir * 3];
                 s32 i;
+
                 for (i = 3; i != 0; i--, keys++)
                 {
                     if (pad == *keys)

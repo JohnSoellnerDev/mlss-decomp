@@ -99,9 +99,7 @@ void laser_beam_fly(struct Actor *obj)
     screenH = obj->posZ / 0x100;
     world_to_screen(&screenX, &screenY, &screenH, 0);
     if (screenX < -0x10)
-    {
         actor_release(obj);
-    }
 }
 
 void laser_snifit_beam_end(struct Actor *obj)
@@ -324,9 +322,7 @@ void ring_fall_rise(struct Actor *obj)
     obj->targetY +=
         obj->work.ringFall.speed / 0x100 * (gSineTable[obj->work.ringFall.direction & 0xFF] / 0x40);
     if (obj->work.ringFall.tilt <= 0x37)
-    {
         obj->work.ringFall.tilt++;
-    }
     obj->timer += 2;
     obj->timer &= 0xFF;
     if (obj->targetX <= 0x4000 && obj->targetY <= 0x4000)
@@ -343,9 +339,7 @@ void ring_fall_aim(struct Actor *obj)
     RING_MOVE(obj, 0x22, obj->work.ringFall.tilt);
     obj->timer = (obj->timer + 2) & 0xFF;
     if (obj->work.ringFall.tilt <= 0x37)
-    {
         obj->work.ringFall.tilt++;
-    }
     if (--obj->work.ringFall.wait <= 0)
     {
         obj->state = ring_fall_wind_up;
@@ -393,9 +387,7 @@ void ring_fall_drop(struct Actor *obj)
     obj->targetY += delta;
     obj->timer = (obj->timer + 4) & mask;
     if (obj->targetY > 0xF000)
-    {
         ring_release(obj);
-    }
 }
 
 /* The ring flies on a straight line from its start (u.dx, dy) to its goal: the y that belongs to its x */
@@ -511,18 +503,12 @@ void ring_sweep_return(struct Actor *obj)
         gRingNextAction = 2;
         obj->targetZ -= 0x120;
         if (obj->dh > 0)
-        {
             obj->dh--;
-        }
         else
-        {
             ring_release(obj);
-        }
     }
     if (obj->targetX > (obj->u.dx << 8))
-    {
         ring_release(obj);
-    }
 }
 
 void ring_loop_approach(struct Actor *obj)
@@ -570,13 +556,9 @@ void ring_loop_wind_up(struct Actor *obj)
     if (--obj->dh <= 0)
     {
         if (obj->targetY <= 0x5FFF)
-        {
             obj->work.ringLoop.y = 0x2000;
-        }
         else
-        {
             obj->work.ringLoop.y = -0x2000;
-        }
         obj->work.ringLoop.turn = 0x800000 / obj->work.ringLoop.y;
         obj->u.dx = 0x160;
         obj->dy = 0x22;
@@ -592,9 +574,7 @@ void ring_loop_pass(struct Actor *obj)
     RING_MOVE(obj, 0x22, obj->work.ringLoop.tilt / 0x100);
     obj->timer = (obj->timer + 4) & 0xFF;
     if (obj->targetX <= 0x7FF)
-    {
         obj->state = ring_loop_turn;
-    }
 }
 
 /* Turns around to the row of the other hero. */
@@ -606,9 +586,7 @@ void ring_loop_turn(struct Actor *obj)
         obj->work.ringLoop.tilt += obj->work.ringLoop.turn;
         obj->work.ringLoop.y -= 0x100;
         if (obj->work.ringLoop.y <= 0)
-        {
             obj->state = ring_loop_return;
-        }
     }
     else
     {
@@ -616,9 +594,7 @@ void ring_loop_turn(struct Actor *obj)
         obj->work.ringLoop.tilt += obj->work.ringLoop.turn;
         obj->work.ringLoop.y += 0x100;
         if (obj->work.ringLoop.y >= 0)
-        {
             obj->state = ring_loop_return;
-        }
     }
     RING_MOVE(obj, 0x22, obj->work.ringLoop.tilt / 0x100);
     obj->timer = (obj->timer + 2) & 0xFF;
@@ -637,18 +613,12 @@ void ring_loop_return(struct Actor *obj)
     {
         gRingNextAction = 2;
         if (obj->dy > 0)
-        {
             obj->dy--;
-        }
         else
-        {
             ring_release(obj);
-        }
     }
     if (obj->targetX > obj->work.ringLoop.x)
-    {
         ring_release(obj);
-    }
 }
 
 /* Puts the pictures on a circle around (cx, cy, ch): angle is the first one's place on it, tilt turns the
@@ -705,9 +675,7 @@ void ring_half_follow(struct Actor *obj)
     obj->posZ = obj->dh * 0x100;
     get_screen_pos(obj, screenPos);
     if (obj->work.ringHalf.released != 0)
-    {
         actor_release(obj);
-    }
 }
 
 /* The ring hits at its top and its bottom. */
@@ -734,13 +702,9 @@ void magikoopa_cast_end(struct Actor *obj)
         else
         {
             if (obj->work.pick.variant == 1)
-            {
                 obj->work.pick.frame = 0;
-            }
             else
-            {
                 obj->work.pick.frame = 0x96;
-            }
             obj->state = magikoopa_cast_end_wait;
         }
     }
@@ -773,9 +737,7 @@ s32 magikoopa_cast_falling_ring(struct Actor *obj)
 void magikoopa_cast_end_wait(struct Actor *obj)
 {
     if (--obj->work.pick.frame < 0)
-    {
         obj->state = enemy_go_home_when_there;
-    }
 }
 
 void magikoopa_cast_start(struct Actor *obj)

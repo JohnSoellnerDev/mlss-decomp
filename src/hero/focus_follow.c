@@ -190,9 +190,7 @@ void queen_bean_slow_wave_spread(struct Actor *self)
 void queen_bean_slow_end(struct Actor *self)
 {
     if (self->sprite->flags.bits.animDone)
-    {
         actor_end_attack(self);
-    }
 }
 
 u32 queen_bean_slow_start(struct Actor *self)
@@ -261,9 +259,7 @@ void queen_bean_wave_b_spread(struct Actor *self)
 void queen_bean_wave_b_end(struct Actor *self)
 {
     if (self->sprite->flags.bits.animDone)
-    {
         actor_end_attack(self);
-    }
 }
 
 u32 queen_bean_wave_b_start(struct Actor *self)
@@ -332,9 +328,7 @@ void queen_bean_wave_a_spread(struct Actor *self)
 void queen_bean_wave_a_end(struct Actor *self)
 {
     if (self->sprite->flags.bits.animDone)
-    {
         actor_end_attack(self);
-    }
 }
 
 u32 queen_bean_wave_a_start(struct Actor *self)
@@ -546,9 +540,7 @@ void wiggler_wave_draw_task(struct LayerTileTask *task)
         for (i = 0; i < 15; i++)
         {
             if (gModelCtx->palSlots[i] == 0x1FFF)
-            {
                 gModelCtx->palSlots[i] = 0xFFFF;
-            }
         }
         task->active = 0;
     }

@@ -286,9 +286,7 @@ void thunder_bros_mario_fall(struct Actor *self)
         pressEnd -= perFrame * 14;
 
         if (actor_progress(luigi) < pressEnd)
-        {
             luigi->flags.bits.absTarget = 0;
-        }
 
         if (TIMING_RESULT(luigi) == TIMING_PENDING)
         {

@@ -50,6 +50,7 @@ u32 mt19937_next(void)
             s32 offset = 0;
             u32 bit = 0;
             u32 mixed;
+
             register u32 nextWord asm("r2");
             u32 partner;
             register u32 result asm("r2");
@@ -83,6 +84,7 @@ u32 mt19937_next(void)
             s32 offset = 0;
             u32 bit = 0;
             u32 mixed;
+
             register u32 nextWord asm("r2");
             u32 partner;
             register u32 result asm("r0");

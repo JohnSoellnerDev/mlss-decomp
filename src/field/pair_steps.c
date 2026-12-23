@@ -766,6 +766,7 @@ void bros_step_water(struct Room *room)
                     {
                         struct FieldObj *back = room->back;
                         struct FieldObj *front = room->front;
+
                         back->savedMoveSpeed = front->savedMoveSpeed = room->walkSpeed;
                         back->moveSpeed = front->moveSpeed = room->walkSpeed;
                         back->walkSpeed = front->walkSpeed = room->walkSpeed;
@@ -964,12 +965,14 @@ void bros_spin_onto_peg(struct Room *room)
     /* the peg is drawn between the two */
     {
         struct Sprite *sprite = room->front->sprite;
+
         sprite->priority.bits.prio0 = sprite->priority.bits.prio1 =
             bro_touched_obj(room, room->front)->sprite->priority.bits.prio1;
     }
     room->back->autoPriority = 0;
     {
         struct Sprite *sprite = room->back->sprite;
+
         sprite->priority.bits.prio0 = sprite->priority.bits.prio1 =
             bro_touched_obj(room, room->front)->sprite->priority.bits.prio0;
     }

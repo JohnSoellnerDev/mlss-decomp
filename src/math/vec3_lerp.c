@@ -15,17 +15,11 @@ s32 lerp_step(s32 from, s32 to, s32 steps, s32 step)
     s32 count = steps;
 
     if (count <= 0)
-    {
         count = 1;
-    }
     if (step < 0)
-    {
         step = 0;
-    }
     if (step > count)
-    {
         step = count;
-    }
     return from + DIV((to - from) * step, count);
 }
 
@@ -40,17 +34,11 @@ u32 smoothstep_lerp(s32 start, s32 end, s32 steps, s32 step)
     s32 second;
 
     if (steps <= 0)
-    {
         steps = 1;
-    }
     if (step < 0)
-    {
         step = 0;
-    }
     if (step > steps)
-    {
         step = steps;
-    }
     divOff = iwram_div - iwram_sqrt;
     divide = (s32 (*)(s32, s32))gMathRoutines;
     divide = divide + divOff;

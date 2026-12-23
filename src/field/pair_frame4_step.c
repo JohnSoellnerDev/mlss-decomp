@@ -37,6 +37,7 @@ void bros_step_spin_jump(struct Room *room)
     case BRO_SPIN_READY:
     {
         u8 heading; /* the pad says where they will fly */
+
         pad = (room->keys->held & DPAD_ANY) >> 4;
         heading = gDpadHeadingTable[pad];
         if (heading == 0xFF)

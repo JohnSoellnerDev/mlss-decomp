@@ -111,9 +111,7 @@ void bounce_adv_land(struct Actor *self)
         HERO_PLAY_ONCE(luigi, 3, SPRITE_LUIGI_BOUNCE);
     }
     if (luigi->flags.motion.done)
-    {
         self->state = bounce_adv_joint_jump;
-    }
 }
 
 void bounce_adv_joint_jump(struct Actor *self)
@@ -188,9 +186,7 @@ void bounce_adv_split(struct Actor *self)
     struct Actor *target = self->target;
 
     if (ACTOR_ACTIVE(mario))
-    {
         mario->state = bounce_adv_mario_aim;
-    }
     play_sound(SE_BRO_JUMP, -1);
     gWorld->mode.bits.pressOpen = 3;
     HERO_PLAY_LOOP(luigi, 0xC, SPRITE_LUIGI);

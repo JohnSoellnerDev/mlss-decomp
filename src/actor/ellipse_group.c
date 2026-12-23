@@ -485,9 +485,7 @@ void twin_orbs_circle(struct Actor *obj)
     {
         obj->targetZ = (obj->targetZ * 0xF8 + obj->dh * 0x800) / 0x100;
         if (obj->targetZ - (obj->dh << 8) < 0x100)
-        {
             obj->targetZ = obj->dh << 8;
-        }
         if (obj->targetZ == obj->dh << 8)
         {
             contact_list_add_enemy(obj);
@@ -506,9 +504,7 @@ void twin_orbs_circle(struct Actor *obj)
     else if (obj->targetX < obj->u.dx << 8)
         return;
     if (obj->targetZ == obj->dh << 8)
-    {
         obj->dy = gTwinOrbScript[obj->work.script.pos++];
-    }
     if (obj->dy > 0)
     {
         obj->u.dx += 0x100;
@@ -551,9 +547,7 @@ void twin_orbs_follow(struct Actor *obj)
     while (node != NULL)
     {
         if (MOD(n, 5) == 0)
-        {
             node->flags.bits.hidden ^= 1;
-        }
         if (n == 9)
         {
             node->x = leader->baseX;

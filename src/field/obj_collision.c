@@ -623,6 +623,7 @@ void shot_resolve_contacts(struct WaterShot *shot, struct FieldObj **list, s32 c
     u32 dir;
     u8 side;
     u8 otherSide;
+
     left = shot->posX - (shot->boxWidth >> 1);
     front = shot->posY;
     bottom = OBJ_Z(shot);
@@ -672,7 +673,7 @@ void shot_resolve_contacts(struct WaterShot *shot, struct FieldObj **list, s32 c
                         prevMiddle = shot->prevY - (shotDepth / 2);
                         otherPrevMiddle = other->prev.posY - (otherDepth >> 1);
                         prevX = shot->prevX;
-                        if ((prevX == otherPrevX) && (prevMiddle == otherPrevMiddle))
+                        if (prevX == otherPrevX && prevMiddle == otherPrevMiddle)
                         {
                             dir = shot->dir;
                             if (dir <= DIR8_UP_RIGHT)
@@ -704,8 +705,8 @@ void shot_resolve_contacts(struct WaterShot *shot, struct FieldObj **list, s32 c
                         else
                         {
                             halfDepths = (shotDepth + otherDepth) >> 1;
-                            if ((prevMiddle < (otherPrevMiddle + halfDepths)) &&
-                                (prevMiddle > (otherPrevMiddle - halfDepths)))
+                            if (prevMiddle < otherPrevMiddle + halfDepths &&
+                                prevMiddle > otherPrevMiddle - halfDepths)
                             {
                                 if (prevX < other->posX)
                                 {
@@ -722,7 +723,7 @@ void shot_resolve_contacts(struct WaterShot *shot, struct FieldObj **list, s32 c
                                         shot->posX = other->posX + ((shot->boxWidth + other->boxWidth) >> 1);
                                 }
                             }
-                            else if (prevMiddle > (otherFront - (shotDepth / 2)))
+                            else if (prevMiddle > otherFront - (shotDepth / 2))
                             {
                                 side = OBJ_SIDE_UP;
                                 otherSide = OBJ_SIDE_DOWN;
@@ -742,7 +743,7 @@ void shot_resolve_contacts(struct WaterShot *shot, struct FieldObj **list, s32 c
                             shot->objSides |= side;
                             other->objSides |= otherSide;
                         }
-                        if ((shot->owner->u.bro.sides == 0) || (!shot->owner->u.bro.contactByShot))
+                        if (shot->owner->u.bro.sides == 0 || !shot->owner->u.bro.contactByShot)
                         {
                             shot->owner->u.bro.contactByShot = 1;
                             shot->owner->u.bro.contactIndex = other->index;

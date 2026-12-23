@@ -106,6 +106,7 @@ static inline void glyph_draw(u32 *dst, s32 pitch, u32 x, u32 y, u32 *font, u8 c
 {
     u8 hdr;
     u32 w;
+
     register u32 width asm("r10");
     u32 shift;
 
@@ -165,6 +166,7 @@ u16 text_print_char(struct TextPrinter *printer)
         u8 wadv;
         u8 adv;
         u8 hdr;
+
         register u32 x asm("r9");
 
         if (0xFF - c <= 5 && (g = printer->font[0xFF - c]) != NULL)
@@ -313,11 +315,13 @@ u32 text_measure_line(struct TextPrinter printer)
             if (printer.proportional)
             {
                 u32 adv = GLYPH_ADVANCE(glyphs, ch);
+
                 printer.x += adv << printer.wide;
             }
             else
             {
                 u32 adv = GLYPH_WIDTH(glyphHeader);
+
                 printer.x += adv << printer.wide;
             }
         }
@@ -416,6 +420,7 @@ u32 text_set_font(struct TextPrinter *printer, u32 font)
 void *text_set_string(struct TextPrinter *printer, u8 x, u8 y, void *text)
 {
     void *oldText = printer->text;
+
     printer->x = x;
     printer->y = y;
     printer->text = text;

@@ -228,13 +228,9 @@ void text_box_set_pointer(struct TextLayer *unused0, struct TextBox *rec, u32 un
                 hflip = (flags & TEXT_BOX_POINTER_HFLIP) >> 7;
                 rec->hflip = hflip;
                 if (mode == 0)
-                {
                     rec->vflip = 1;
-                }
                 else
-                {
                     rec->ofsY = row << 3;
-                }
                 rec->ofsY -= 8;
                 style = TEXT_BOX_POINTER(flags);
                 switch (style)
@@ -538,13 +534,9 @@ void text_insert_command(struct TextPrinter *printer, u32 advance)
     code = p[-1];
     arg = *p;
     if (advance == 0)
-    {
         return;
-    }
     if (code > TEXT_CODE_RETURN)
-    {
         printer->text = p + 1;
-    }
     switch (code)
     {
     case TEXT_CODE_ITEM_NAME:
@@ -783,15 +775,11 @@ void text_sound_update(struct TextLayer *unused, u32 sound, u32 mode)
     {
     case TEXT_SOUND_STOP:
         if (index != 0)
-        {
             sound_stop_song(gTextSounds[index]);
-        }
         break;
     case TEXT_SOUND_START:
         if (index != 0)
-        {
             play_sound(gTextSounds[index], -1);
-        }
         break;
     case TEXT_SOUND_HURRY:
         if (index != 0)
@@ -945,26 +933,16 @@ void tile_heap_free(struct TileHeap *heap, u32 blockStart)
         }
     }
     if (prev != NULL)
-    {
         prev->next = block->next;
-    }
     else
-    {
         heap->used = block->next;
-    }
     prev = NULL;
     for (next = heap->free; next != NULL && next->start <= blockStart; next = next->next)
-    {
         prev = next;
-    }
     if (prev != NULL)
-    {
         prev->next = block;
-    }
     else
-    {
         heap->free = block;
-    }
     block->next = next;
     if (next != NULL)
     {
@@ -1041,9 +1019,7 @@ void tile_heap_destroy(struct TileHeap *heap, u32 flags)
         heap->records = NULL;
     }
     if (flags & 1)
-    {
         heap_delete(heap);
-    }
 }
 
 extern u8 gHeapTagTileHeapBlocks[];
@@ -1121,13 +1097,9 @@ u16 vector_angle(s32 x, s32 y)
         absY >>= 1;
     }
     if (negX)
-    {
         absX = -absX;
-    }
     if (negY)
-    {
         absY = -absY;
-    }
     return arc_tan2(absX, absY) + 0x5000;
 }
 
@@ -1204,13 +1176,9 @@ u32 script_fetch_command(struct ScriptThread *thread, u32 *out, struct GameVars 
         stream->pc = (u32)(p + 1);
         count = gGameVars->cmdArgCount[stream->command];
         if (count != 0)
-        {
             mask = gScriptReadBits(&stream->pc, &bits, count);
-        }
         if (gGameVars->cmdHasExtraArg[stream->command] != 0)
-        {
             *out++ = gScriptReadBits(&stream->pc, &bits, 13);
-        }
         if (count != 0)
         {
             u16 first = gGameVars->cmdFirstArg[stream->command];
@@ -1224,20 +1192,14 @@ u32 script_fetch_command(struct ScriptThread *thread, u32 *out, struct GameVars 
                     v = gScriptReadBits(&stream->pc, &bits, *widths);
                     *out = v;
                     if ((1 << i) & mask)
-                    {
                         *out = get_var(vars, thread->vars, localFlags, threadFlags, v);
-                    }
                     else if (*signs == 1 && ((v >> (*widths - 1)) & 1))
-                    {
                         *out = v | (-1 << *widths);
-                    }
                 }
                 else
                 {
                     if (bits != 8)
-                    {
                         stream->pc++;
-                    }
                     *out = *(u8 *)stream->pc++;
                     *out |= *(u8 *)stream->pc++ << 8;
                     *out |= *(u8 *)stream->pc++ << 16;
@@ -1250,9 +1212,7 @@ u32 script_fetch_command(struct ScriptThread *thread, u32 *out, struct GameVars 
             }
         }
         if (bits != 8)
-        {
             stream->pc++;
-        }
     }
     return stream->pc;
 }
@@ -1314,9 +1274,7 @@ void set_flag(u32 *localFlags, u32 *threadFlags, u16 flag, u8 value)
     else
     {
         if (flag > THREAD_FLAG_LAST)
-        {
             return;
-        }
         if (threadFlags != NULL)
         {
             flag = flag - THREAD_FLAG_FIRST;
@@ -1436,17 +1394,11 @@ u16 var_count_up(u16 id)
 void set_script_var(u32 *vars, u32 *threadVars, s16 index, u32 value)
 {
     if (index <= VAR_THREAD_LAST)
-    {
         threadVars[index] = value;
-    }
     else if (index <= VAR_SCRIPT_LAST)
-    {
         vars[index - (VAR_THREAD_LAST + 1)] = value;
-    }
     else
-    {
         gGameVars->words[index - (VAR_SCRIPT_LAST + 1)] = value;
-    }
 }
 
 u32 get_script_var(u32 *vars, u32 *threadVars, s16 index)
@@ -1454,17 +1406,11 @@ u32 get_script_var(u32 *vars, u32 *threadVars, s16 index)
     u32 value;
 
     if (index <= VAR_THREAD_LAST)
-    {
         value = threadVars[index];
-    }
     else if (index > VAR_SCRIPT_LAST)
-    {
         value = gGameVars->words[index - (VAR_SCRIPT_LAST + 1)];
-    }
     else
-    {
         value = vars[index - (VAR_THREAD_LAST + 1)];
-    }
     return value;
 }
 
@@ -1485,9 +1431,7 @@ void set_var(u32 *vars, u32 *threadVars, u32 *localFlags, u32 *threadFlags, s16 
         return;
     }
     if (flagId <= VAR16_LAST)
-    {
         write_var(flagId, value);
-    }
 }
 
 u32 get_var(u32 *vars, u32 *threadVars, u32 *localFlags, u32 *threadFlags, s16 id)
@@ -1496,22 +1440,14 @@ u32 get_var(u32 *vars, u32 *threadVars, u32 *localFlags, u32 *threadFlags, s16 i
     u32 value;
 
     if (id <= VAR_GAME_LAST)
-    {
         return get_script_var(vars, threadVars, id);
-    }
     offset = id - (VAR_GAME_LAST + 1);
     if (offset <= THREAD_FLAG_LAST)
-    {
         return test_flag(localFlags, threadFlags, offset);
-    }
     if (offset > VAR16_LAST)
-    {
         value = 0;
-    }
     else
-    {
         value = read_var(offset);
-    }
     return value;
 }
 

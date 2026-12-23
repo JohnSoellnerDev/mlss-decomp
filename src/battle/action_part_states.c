@@ -96,6 +96,7 @@ void limbo_bro_light_appear(struct Actor *obj)
 void limbo_bro_light_burn(struct Actor *obj)
 {
     struct Actor *target = obj->target;
+
     if (!target->mode.bits.hurt && target->posZ == 0)
         enemy_attack_hit(obj, target, 0xFF);
     if (path_advance(obj) == 0)
@@ -239,6 +240,7 @@ s32 contact_no_reaction(struct Actor *obj, struct Actor *partner, s32 kind)
 s32 limbo_bro_ram_on_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     s32 slot = enemy_hit_by_hammer(obj, partner, kind);
+
     if (slot != 0)
         return slot;
     path_set_speed(obj, 0x300);
@@ -348,9 +350,7 @@ void limbo_bro_ram_end(struct Actor *obj)
 void limbo_bro_ram_wind_up(struct Actor *obj)
 {
     if (obj->sprite->frame == 1)
-    {
         obj->sprite->flags.bits.hold = 1;
-    }
     if (path_advance(obj) == 0)
     {
         PLAY_ONCE(obj, 0xB);
@@ -536,9 +536,7 @@ void boo_swoop_rise(struct Actor *obj)
         ownerKind = -obj->target->part->id;
         action = 4;
         if (ownerKind != 1)
-        {
             action = 0x15;
-        }
         sprite_set_action(obj, action, 0, 0);
         obj->posX = obj->targetX;
         obj->posY = obj->targetY;
@@ -614,13 +612,9 @@ void boo_swoop_fly(struct Actor *obj)
             /* the afterimage copies the pose the flyer is showing */
             rec = obj->sprite;
             if (SPRITE_ID(rec) == SPRITE_BOO_CARRYING)
-            {
                 anim = rec->anim + 2;
-            }
             else
-            {
                 anim = 0;
-            }
             sprite_set_action(trail, anim, 0, 0);
             trail->sprite->frame = obj->sprite->frame;
             trail->sprite->flags.bits.hold = 1;
@@ -740,13 +734,9 @@ void boo_afterimage_step(struct Actor *obj)
             obj->drawDepth = obj->part->body.drawDepth + 1; /* the flyer's timer + 1 */
             /* copy the pose the flyer is showing */
             if (SPRITE_ID(flyer->sprite) == SPRITE_BOO_CARRYING)
-            {
                 anim = flyer->sprite->anim + 2;
-            }
             else
-            {
                 anim = 0;
-            }
             sprite_set_action(obj, anim, 0, 0);
             obj->sprite->frame = flyer->sprite->frame;
             obj->sprite->flags.bits.hold = 1;
@@ -796,9 +786,7 @@ s32 boo_swoop_on_jump(struct Actor *obj, struct Actor *partner, s32 kind)
     if (result == 0)
     {
         for (node = obj->child; node != NULL; node = node->child)
-        {
             node->work.vars[3] = 1;
-        }
         obj->state = boo_fall;
         sound_stop_song(0x10F);
         result = 0;
@@ -893,6 +881,7 @@ void boo_ambush_appear(struct Actor *obj)
 s32 boo_ambush_on_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     u32 slot = enemy_hit_by_hammer(obj, partner, kind);
+
     if (slot != 0)
         return slot;
     path_set_speed(obj, 0x300);

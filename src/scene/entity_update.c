@@ -23,9 +23,11 @@ void room_step_contacts(struct Room *obj)
 {
     s32 first;
     struct FieldObj **slot;
+
     if (obj->charStart != 0)
     {
         u32 remaining;
+
         slot = &obj->entries[obj->charStart];
         for (remaining = obj->charCount; remaining != 0; remaining--)
         {
@@ -33,7 +35,7 @@ void room_step_contacts(struct Room *obj)
             {
                 if (obj->pairMove != PAIR_MOVE_UNDERGROUND)
                     OBJ_CALL(*slot, resolveContacts, &obj->entries[obj->leader], 1, 0);
-                if ((!obj->together) || (obj->pairMove == PAIR_MOVE_UNDERGROUND))
+                if (!obj->together || obj->pairMove == PAIR_MOVE_UNDERGROUND)
                 {
                     OBJ_CALL(*slot, resolveContacts, &obj->entries[obj->leader ^ 1], 1, 0);
                 }
@@ -46,10 +48,12 @@ void room_step_contacts(struct Room *obj)
     {
         struct FieldObj **slot = &obj->entries[obj->boardStart];
         u32 remaining = obj->boardCount;
+
         while (remaining != 0)
         {
             u32 sel;
             u32 count;
+
             if (obj->pairMove == PAIR_MOVE_UNDERGROUND)
             {
                 OBJ_CALL(*slot, resolveContacts, obj->entries, 1, 0);
@@ -70,10 +74,12 @@ void room_step_contacts(struct Room *obj)
     {
         struct FieldObj **slot = &obj->entries[obj->enemyStart];
         u32 remaining = obj->enemyCount;
+
         while (remaining != 0)
         {
             u32 sel;
             u32 count;
+
             if (obj->pairMove == PAIR_MOVE_BARREL)
             {
                 sel = 1;
@@ -91,26 +97,22 @@ void room_step_contacts(struct Room *obj)
         }
     }
     if (obj->barrelStart != 0)
-    {
         first = obj->barrelStart;
-    }
     else if (obj->rockStart != 0)
-    {
         first = obj->rockStart;
-    }
     else
-    {
         first = 0;
-    }
     if (first > 0)
     {
         u32 remaining;
+
         slot = &obj->entries[first];
         remaining = obj->barrelCount + obj->rockCount;
         while (remaining != 0)
         {
             struct FieldObj *e = *slot;
-            if ((e->sprite->anim == 1) && e->sprite->flags.bits.animDone)
+
+            if (e->sprite->anim == 1 && e->sprite->flags.bits.animDone)
             {
                 obj_set_visible(e, 0);
                 (*slot)->state = 0;
@@ -237,9 +239,11 @@ u8 room_test_keys(struct Room *room, u32 which)
     case KEYS_FRONT_BUTTON:
     {
         struct KeyRecord *keys = room->keys;
+
         if ((keys->held & (L_BUTTON | R_BUTTON)) == 0)
         {
             struct BroButtonState *bro = room->front->u.bro.button;
+
             if (keys->pressed & bro->key)
                 return 1;
         }
@@ -248,9 +252,11 @@ u8 room_test_keys(struct Room *room, u32 which)
     case KEYS_BACK_BUTTON:
     {
         struct KeyRecord *keys = room->keys;
+
         if ((keys->held & (L_BUTTON | R_BUTTON)) == 0)
         {
             struct BroButtonState *bro = room->back->u.bro.button;
+
             if (keys->pressed & bro->key)
                 return 1;
         }
@@ -260,6 +266,7 @@ u8 room_test_keys(struct Room *room, u32 which)
     {
         struct KeyRecord *keys = room->keys;
         struct BroButtonState *bro = room->back->u.bro.button;
+
         if (keys->held & bro->switchKey)
             break;
         bro = room->front->u.bro.button;
@@ -271,6 +278,7 @@ u8 room_test_keys(struct Room *room, u32 which)
     {
         struct KeyRecord *keys = room->keys;
         struct BroButtonState *bro = room->front->u.bro.button;
+
         if (keys->held & bro->switchKey)
             break;
         bro = room->back->u.bro.button;

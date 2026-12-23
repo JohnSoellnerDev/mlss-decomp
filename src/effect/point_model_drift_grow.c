@@ -99,9 +99,7 @@ void fx_small_star_drift_spin(struct PointModel *obj)
     MODEL_TURN_SPRITE(obj, sprite, turn);
     age++;
     if (age > 10)
-    {
         size -= 0x10;
-    }
     MODEL_SIZE_SPRITE(sprite, size);
     data = obj->data;
     *data++ = offsetX;
@@ -126,17 +124,13 @@ void fx_star_cluster_spin(struct PointModel *obj)
     MODEL_DRAW_ONE(obj, sprite, data);
     size += growth;
     if (size > 0x100)
-    {
         size = 0x100;
-    }
     turn += 3;
     MODEL_SIZE_SPRITE(sprite, size);
     MODEL_TURN_SPRITE(obj, sprite, turn);
     age++;
     if (age > 0x34)
-    {
         growth = -0x10;
-    }
     data = obj->data;
     *data++ = size;
     *data++ = growth;
@@ -189,9 +183,7 @@ void fx_fire_burst_grow(struct PointModel *obj)
     MODEL_DRAW_ONE(obj, sprite, data);
     size += 0x10;
     if (size > 0x100)
-    {
         size = 0x100;
-    }
     turn += 0x10;
     MODEL_SIZE_SPRITE(sprite, size);
     MODEL_TURN_SPRITE(obj, sprite, turn);

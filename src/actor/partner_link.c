@@ -122,15 +122,11 @@ void chuckolator_shoot_fire(struct Actor *obj)
         }
         obj->state = chuckolator_shoot_end;
         if (obj->work.turn.side == 0)
-        {
             child = actor_spawn(obj->part, 0x408B, obj->baseX / 0x100 - 0x40, obj->baseY / 0x100 + 2,
                                 obj->baseZ / 0x100 + 0x30, obj->sprite->oam.bits.flipX, 1);
-        }
         else
-        {
             child = actor_spawn(obj->part, 0x408C, obj->baseX / 0x100 - 0x3C, obj->baseY / 0x100 + 2,
                                 obj->baseZ / 0x100 + 0x1D, obj->sprite->oam.bits.flipX, 1);
-        }
         obj->child = child;
         child->showFlags.bits.shadow = 2;
         child->touchFlags.bits.hitOnce = obj->touchFlags.bits.hitOnce;
@@ -249,9 +245,7 @@ s32 chuckolator_shot_hit_by_jump(struct Actor *obj, struct Actor *other, s32 kin
     u32 result = jump_contact_check(obj, other, kind);
 
     if (result != 0)
-    {
         return result;
-    }
     actor_release(obj);
     return 0;
 }
@@ -287,9 +281,7 @@ s32 chuckolator_wave_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32
     u32 missed = hammer_contact_check(obj, partner, kind);
 
     if (missed != 0)
-    {
         return missed;
-    }
     effect_spawn_at(0xD82, BASE_PX(obj), obj);
     actor_release(obj);
     sound_stop_song(0x58);
@@ -307,9 +299,7 @@ void chuckolator_wave_roll_home(struct Actor *obj)
 {
     obj->posX -= obj->work.velocity.x;
     if (obj->posX <= obj->targetX)
-    {
         actor_release(obj);
-    }
 }
 
 void chuckolator_wave_roll(struct Actor *obj)
@@ -355,13 +345,9 @@ u32 chuckolator_charge(struct Actor *obj)
 u32 chuckolator_shoot(struct Actor *obj)
 {
     if (obj->work.turn.time == 0)
-    {
         obj->work.turn.action = 3;
-    }
     else
-    {
         obj->work.turn.action = 9;
-    }
     SET_ATTACKED_HERO(obj->work.turn.side, obj);
     obj->state = chuckolator_shoot_start;
     return 1;
@@ -371,9 +357,7 @@ u32 chuckolator_shoot(struct Actor *obj)
 u32 chuckolator_wave(struct Actor *obj)
 {
     if (obj->work.velocity.x == 0)
-    {
         obj->work.velocity.x = 0x180;
-    }
     obj->state = chuckolator_wave_start;
     return 1;
 }
@@ -387,9 +371,7 @@ void chuckolator_charge_start(struct Actor *obj)
 void chuckolator_shot_gone(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
-    {
         actor_release(obj);
-    }
 }
 
 void chuckolator_shoot_start(struct Actor *obj)
@@ -402,9 +384,7 @@ void chuckolator_shoot_start(struct Actor *obj)
 void chuckolator_wave_caught(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
-    {
         obj->state = NULL;
-    }
 }
 
 void chuckolator_wave_start(struct Actor *obj)
@@ -419,13 +399,9 @@ void chuckolator_shoot_raise(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         if (obj->work.turn.side == 0)
-        {
             sprite_set_action(obj, obj->work.turn.action + 1, 0, 0);
-        }
         else
-        {
             sprite_set_action(obj, obj->work.turn.action + 4, 0, 0);
-        }
         obj->state = chuckolator_shoot_aim;
     }
 }
@@ -537,13 +513,9 @@ void mom_piranha_lash_walk(struct Actor *obj)
     {
         sound_stop_song(0x6C);
         if (obj->work.turn.side == 0)
-        {
             sprite_set_action(obj, 6, 0, 0);
-        }
         else
-        {
             sprite_set_action(obj, 0xE, 0, 0);
-        }
         obj->timer = 0;
         obj->state = mom_piranha_lash_ready;
     }
@@ -622,13 +594,9 @@ void mom_piranha_lash_repeat(struct Actor *obj)
         if (--obj->work.turn.time > 0)
         {
             if (obj->work.turn.side == 0)
-            {
                 sprite_set_action(obj, 8, 0, 0);
-            }
             else
-            {
                 sprite_set_action(obj, 0x10, 0, 0);
-            }
             obj->timer = 8;
             obj->state = mom_piranha_lash_first;
         }
@@ -636,13 +604,9 @@ void mom_piranha_lash_repeat(struct Actor *obj)
         {
             actor_release(obj->child);
             if (obj->work.turn.side == 0)
-            {
                 sprite_set_action(obj, 0xC, 0, 0);
-            }
             else
-            {
                 sprite_set_action(obj, 0x14, 0, 0);
-            }
             obj->state = mom_piranha_lash_go_home;
         }
     }
@@ -664,13 +628,9 @@ s32 mom_piranha_lash_touch(struct Actor *obj, struct Actor *partner, s32 kind)
     effect_spawn_at(0x1C4A, BASE_PX(partner), obj);
     enemy_attack_hit(obj, partner, 0xFF);
     if (obj->targetX == 0)
-    {
         obj->state = mom_piranha_lash_swing_back;
-    }
     else
-    {
         obj->state = mom_piranha_lash_repeat;
-    }
     return 0;
 }
 
@@ -712,13 +672,9 @@ void mom_piranha_lash_wind_up(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         if (obj->work.turn.side == 0)
-        {
             sprite_set_action(obj, 8, 0, 0);
-        }
         else
-        {
             sprite_set_action(obj, 0x10, 0, 0);
-        }
         obj->timer = 8;
         obj->state = mom_piranha_lash_first;
     }
@@ -729,9 +685,7 @@ s32 mom_fireball_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kin
     u32 contact = hammer_contact_check(obj, partner, kind);
 
     if (contact != 0)
-    {
         return contact;
-    }
     obj->state = mom_fireball_fly_back;
     return 0;
 }
@@ -747,13 +701,9 @@ s32 mom_fireball_touch(struct Actor *obj, struct Actor *partner, s32 kind)
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     if (mario->mode.bits.side == SIDE_HERO)
-    {
         enemy_attack_hit(obj, mario, 0xFF);
-    }
     if (luigi->mode.bits.side == SIDE_HERO)
-    {
         enemy_attack_hit(obj, luigi, 0xFF);
-    }
     obj->state = NULL;
     actor_release(obj);
     return 0;
@@ -772,13 +722,9 @@ void mom_fireball_enemies_wait(struct Actor *obj)
             if (enemy->mode.bits.side == SIDE_ENEMY)
             {
                 if (enemy->part->hp != 0)
-                {
                     sprite_set_action(enemy, 0, 0, 0);
-                }
                 else
-                {
                     enemy_defeat(enemy);
-                }
             }
         }
         obj->state = NULL;
@@ -789,9 +735,7 @@ void mom_fireball_enemies_wait(struct Actor *obj)
 void mom_fireball_gone(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
-    {
         actor_release(obj);
-    }
 }
 
 void mom_fireball_top(struct Actor *obj)

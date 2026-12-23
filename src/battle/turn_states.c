@@ -146,13 +146,9 @@ void turn_end(struct TaskNode *owner)
     }
     release_added_tiles();
     if (gWorld->heroesLeft == 0 || gWorld->enemiesLeft == 0)
-    {
         next = battle_end_start;
-    }
     else
-    {
         next = turn_next_battler;
-    }
     owner->fn = next;
 }
 
@@ -180,9 +176,7 @@ void turn_next_battler(struct TaskNode *task)
         luigiBlocked = 0;
         if (cand->body.mode.bits.side == SIDE_HERO && ~(cand->status & STATUS_NO_TURN) != 0 &&
             !gWorld->heroes[1]->attackFlags.bits.hadTurn)
-        {
             luigiBlocked = 1;
-        }
     }
     for (i = 0; i < 8; i++)
     {
@@ -563,9 +557,7 @@ void ko_pick_up_end(struct TaskNode *obj)
     fig_active = gWorld->heroes[gWorld->ko.bits.hero];
     part_active = &fig_active->body;
     if (part_other->sprite->frame != 0)
-    {
         fig_other->body.drawDepth = fig_active->body.drawDepth + 1;
-    }
     if (part_other->sprite->flags.bits.animDone)
     {
         gWorld->brosFlags.bits.carrying = 1;
@@ -763,13 +755,9 @@ void turn_bros_step_forward(struct TaskNode *owner)
         if (i == 1)
         {
             if (gWorld->active == bro)
-            {
                 slot_set_target(bro->slot, bro->homeX / 0x100 + 0x12, bro->body.baseY / 0x100, 0, 1);
-            }
             else
-            {
                 slot_set_target(bro->slot, bro->homeX / 0x100 - 0x10, bro->body.baseY / 0x100, 0, 1);
-            }
         }
         else if (gWorld->heroes[1] != NULL)
         {
@@ -827,11 +815,13 @@ void turn_show_commands(struct TaskNode *owner)
     s32 hero;
     s32 k;
     u32 pick;
+
     cursor_point_at_active(CURSOR_ON_ACTIVE);
     hero = ~gWorld->active->id;
     gWorld->commandCursor = CURSOR_AWAY;
     {
         s32 i;
+
         pick = gWorld->lastPick[LIST_SOLO][hero];
         gWorld->soloCursor = CURSOR_AWAY;
         if (pick != 0xFF)
@@ -848,6 +838,7 @@ void turn_show_commands(struct TaskNode *owner)
     }
     {
         s32 i;
+
         pick = gWorld->lastPick[LIST_BROS][hero];
         gWorld->brosCursor = CURSOR_AWAY;
         if (pick != 0xFF)
@@ -865,12 +856,14 @@ void turn_show_commands(struct TaskNode *owner)
     gWorld->brosLevels = gParty->bros[hero].brosLevels;
     {
         s32 i;
+
         pick = gWorld->lastPick[LIST_ITEMS][hero];
         gWorld->itemCursor = CURSOR_AWAY;
         if (pick != 0xFF)
         {
             s32 sel;
             s32 row;
+
             for (i = 0; i < gWorld->itemCount; i++)
             {
                 if (gWorld->items[i] >= pick)
@@ -882,10 +875,8 @@ void turn_show_commands(struct TaskNode *owner)
 
             sel = gWorld->itemCursor & CURSOR_ENTRY;
             row = gWorld->savedRow[hero][LIST_ITEMS];
-            if ((sel - row) < 0)
-            {
+            if (sel - row < 0)
                 sel += gWorld->itemCount;
-            }
             if (gWorld->itemCount > 5)
             {
                 sel -= row;
@@ -1015,9 +1006,7 @@ void turn_choose_command(struct TaskNode *owner)
         gWorld->brosAttackRows = NULL;
     }
     if (command_block_check_hit(cursor) == 0)
-    {
         return;
-    }
     switch (command)
     {
     case COMMAND_SOLO:
@@ -1058,9 +1047,7 @@ void turn_choose_command(struct TaskNode *owner)
         command &= gWorld->ko.byte;
         next_state = ko_pick_up_start;
         if (command == 0)
-        {
             next_state = battle_end_start;
-        }
         owner->fn = next_state;
         owner->obj = battle_end_start;
         info_line_release();
@@ -1746,6 +1733,7 @@ void turn_choose_target(struct TaskNode *owner)
         {
             u32 sel = gWorld->brosAttack;
             s16 mask = 3 << (sel * 2);
+
             gWorld->lastPick[LIST_BROS][idx] = sel;
             gParty->bros[idx].brosLevels =
                 (gParty->bros[idx].brosLevels & ~mask) | (gWorld->brosLevels & mask);

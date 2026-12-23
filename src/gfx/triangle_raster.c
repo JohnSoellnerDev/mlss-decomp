@@ -188,9 +188,7 @@ void canvas_fill_spans(struct Canvas *canvas, u8 color)
                 s32 m;
 
                 for (m = n / 2; m != 0; m--)
-                {
                     *p++ = fill;
-                }
             }
 
             one = 1;
@@ -319,23 +317,13 @@ void canvas_destroy(struct Canvas *canvas, u32 flags)
     CANCEL_CHUNK(canvas, 2);
     CANCEL_CHUNK(canvas, 3);
     if (canvas->clearSpans != NULL)
-    {
         heap_delete_array(canvas->clearSpans);
-    }
     if (canvas->makeTiles != NULL)
-    {
         heap_delete_array(canvas->makeTiles);
-    }
     if (canvas->spans != NULL)
-    {
         heap_delete_array(canvas->spans);
-    }
     if (canvas->bitmap != NULL)
-    {
         heap_delete_array(canvas->bitmap);
-    }
     if (flags & 1)
-    {
         heap_delete(canvas);
-    }
 }

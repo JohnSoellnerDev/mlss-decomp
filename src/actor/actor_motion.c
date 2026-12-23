@@ -50,9 +50,7 @@ static inline s32 plan_jump(u16 *outVx, u16 *outVy, u16 *outVh, s32 dx, s32 dy, 
     frameProduct = frames * (frames + 1);
     accel = DIV(2 * (height - (s16)*outVh * frames) + frameProduct / 2, frameProduct);
     if (outLandFrame != NULL)
-    {
         *outLandFrame = fall_frames((s16)*outVh, accel, height);
-    }
     return accel;
 }
 
@@ -106,26 +104,16 @@ u8 motion_step(struct Actor *m)
     s32 step = m->progress;
 
     if (left < step)
-    {
         step = left;
-    }
     if (dx != 0)
-    {
         m->posX += DIV(dx * step, left);
-    }
     if (dy != 0)
-    {
         m->posY += DIV(dy * step, left);
-    }
     if (dh != 0)
-    {
         m->posZ += DIV(dh * step, left);
-    }
     m->motionLeft -= step;
     if (m->motionLeft != 0)
-    {
         return 0;
-    }
     return 1;
 }
 

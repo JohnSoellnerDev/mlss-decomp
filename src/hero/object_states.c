@@ -272,9 +272,7 @@ void thunder_adv_toss_rise(struct Actor *self)
     path_advance_flagged(luigi);
     if (target->work.partner.joined != 0 && (target->baseZ << 6) < luigi->ofsZ * luigi->progress &&
         ACTOR_ACTIVE(target))
-    {
         target->state = thunder_adv_enemy_tossed;
-    }
     if (luigi->flags.motion.done)
     {
         if (ACTOR_ACTIVE(luigi))
@@ -296,9 +294,7 @@ void thunder_adv_toss_fly(struct Actor *self)
     path_step(luigi);
     PUT_AT_ACTOR(luigi->child, luigi);
     if (target->work.partner.joined != 0 && target->baseZ < luigi->posZ + luigi->ofsZ && ACTOR_ACTIVE(target))
-    {
         target->state = thunder_adv_enemy_tossed;
-    }
     if (luigi->flags.motion.done)
     {
         play_sound(0x65, -1);
@@ -367,12 +363,11 @@ void thunder_adv_enemy_tossed(struct Actor *self)
     if (head->link != NULL)
     {
         struct ActorPart *root;
+
         self->state = NULL;
         root = head;
         while (!root->template->status.bits.mainPart)
-        {
             root = root->link;
-        }
         self = &root->body;
         root->body.motionSpeed = hitObj->motionSpeed;
     }
@@ -394,9 +389,7 @@ void thunder_adv_blast(struct Actor *self)
     play_sound(0x15E, -1);
     actor_release(luigi->child);
     if (ACTOR_ACTIVE(target))
-    {
         target->state = thunder_adv_enemy_blasted;
-    }
     effect_spawn_at(0x6AF, POS_PX(luigi), luigi);
     luigi->drawGroup = 0;
     luigi->drawDepth = 0;
@@ -495,12 +488,11 @@ void thunder_adv_enemy_blasted(struct Actor *self)
     if (self->part->link != NULL)
     {
         struct ActorPart *walk;
+
         self->state = NULL;
         walk = self->part;
         while (!walk->template->status.bits.mainPart)
-        {
             walk = walk->link;
-        }
         self = &walk->body;
         walk->body.motionSpeed = hitObj->motionSpeed;
     }
@@ -517,6 +509,7 @@ void thunder_adv_enemy_blasted(struct Actor *self)
 void thunder_adv_blasted_land(struct Actor *self)
 {
     struct Actor *target = self->target;
+
     path_step(self);
     if (self->flags.motion.done)
     {
@@ -524,13 +517,9 @@ void thunder_adv_blasted_land(struct Actor *self)
         self->state = NULL;
         target->part->battleFlags.bits.staysUp = 0;
         if (target->part->hp == 0)
-        {
             enemy_defeat(target);
-        }
         else
-        {
             target->state = NULL;
-        }
     }
 }
 
@@ -545,12 +534,8 @@ void thunder_adv_tossed_land(struct Actor *self)
         self->state = NULL;
         target->part->battleFlags.bits.staysUp = 0;
         if (target->part->hp == 0)
-        {
             enemy_defeat(target);
-        }
         else
-        {
             target->state = NULL;
-        }
     }
 }

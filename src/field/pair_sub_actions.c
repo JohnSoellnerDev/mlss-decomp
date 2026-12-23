@@ -57,9 +57,7 @@ u8 bros_dashing(struct Room *room)
     s8 doing = room->front->u.bro.doing;
 
     if (doing == DOING_DASH_SPEED_UP || doing == DOING_DASH)
-    {
         dashing = 1;
-    }
     return dashing;
 }
 
@@ -85,13 +83,9 @@ u8 bros_on_peg(struct Room *room)
 u8 bros_pair_jumping(struct Room *room)
 {
     if (room->front->action >= BRO_HIGH_JUMP_ON_UP && room->front->action <= BRO_HIGH_JUMP_HOP_DOWN)
-    {
         return 1;
-    }
     if (room->front->action < BRO_SPIN_ON_UP || room->front->action > BRO_SPIN_READY)
-    {
         return 0;
-    }
     return 1;
 }
 
@@ -99,13 +93,9 @@ u8 bros_pair_jumping(struct Room *room)
 u8 bros_in_technique(struct Room *room)
 {
     if (room->front->action > BRO_HAND_FLAME)
-    {
         return 1;
-    }
     if (room->back->action > BRO_HAND_FLAME)
-    {
         return 1;
-    }
     return 0;
 }
 
@@ -242,9 +232,7 @@ void bro_check_dig_out(struct Room *room, struct FieldObj *bro)
     {
         bro_scan_objs_above(bro, &room->entries[2], room->entryCount - 2);
         if (bro_in_low_passage(bro) != 0 && bro->u.bro.button->actionSet != ACTIONS_UNDERGROUND_TALK)
-        {
             bro->u.bro.button->blockReasons |= BLOCK_JUMP;
-        }
     }
 }
 
@@ -294,9 +282,7 @@ void room_start_battle_transition(struct Room *room, u32 unused, u32 toBattleArg
                 /* the second of the five animations of each direction: jumping */
                 if (bro->spriteKind == BRO_SPRITE_MARIO || bro->spriteKind == BRO_SPRITE_MINI_MARIO ||
                     bro->spriteKind == BRO_SPRITE_LUIGI)
-                {
                     sprite_set_anim(bro->sprite, (bro->sprite->anim % 5) + 5, 0, NULL, 0);
-                }
                 PLACE_HIT_STAR(bro, enemy);
                 break;
             case BATTLE_START_HAMMER:
@@ -317,13 +303,9 @@ void room_start_battle_transition(struct Room *room, u32 unused, u32 toBattleArg
         if (room->battleScrolling)
         {
             if (room->back->linkIndex != -1)
-            {
                 broZ = OBJ_Z(room->entries[room->back->linkIndex]);
-            }
             else
-            {
                 broZ = room->back->posZ;
-            }
             scrollX = TO_PIXELS(room->back->posX) - 120;
             scrollY = TO_PIXELS(room->back->posY - broZ);
             room_start_scroll(room, 1, 0, scrollX,
@@ -367,9 +349,7 @@ void room_step_battle_transition(struct Room *room)
         case BATTLE_START_STOMP:
         case BATTLE_START_SPIKE_GEAR:
             if (bro->speedZ < 0)
-            {
                 obj_reset_jump(bro);
-            }
             if (bro->u.bro.attached->flags.bits.hidden)
             {
                 room->transitionTimer = 0;
@@ -423,13 +403,9 @@ void room_step_battle_transition(struct Room *room)
             {
             case ACTIONS_WATER:
                 if (room->front->u.bro.joined)
-                {
                     bro_drop_technique(room, room->front);
-                }
                 else
-                {
                     bro_spit_out_for_battle(room, room->front);
-                }
                 break;
             case ACTIONS_UNDERGROUND:
                 if (room->front->u.bro.joined)
@@ -438,44 +414,28 @@ void room_step_battle_transition(struct Room *room)
                     break;
                 }
                 if (room->together || bro->index == 1)
-                {
                     bro_dig_out_for_battle(room, room->entries[1]);
-                }
                 else
-                {
                     room->gfxState = TRANSITION_STAR;
-                }
                 break;
             case ACTIONS_BARREL:
                 if (room->together)
-                {
                     bro_break_barrel_for_battle(room, room->entries[1]);
-                }
                 else
-                {
                     room->gfxState = TRANSITION_STAR;
-                }
                 break;
             case ACTIONS_BARREL_RIDE:
                 bros_break_barrel_for_battle(room);
                 break;
             case ACTIONS_MINI:
                 if (room->back->action > BRO_MINI_HAND_BACK)
-                {
                     bro_regrow_for_battle(room, room->entries[0]);
-                }
                 else if (room->front->u.bro.joined)
-                {
                     bro_drop_technique(room, room->entries[0]);
-                }
                 else if (room->together || bro->index == 0)
-                {
                     bro_regrow_for_battle(room, room->entries[0]);
-                }
                 else
-                {
                     room->gfxState = TRANSITION_STAR;
-                }
                 break;
             case ACTIONS_DASH:
             case ACTIONS_SYNC:

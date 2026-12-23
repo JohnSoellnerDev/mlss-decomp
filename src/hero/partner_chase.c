@@ -94,9 +94,7 @@ u32 shell_start_bouncing(struct Actor *self)
     target = self->target;
     attack = self->attack;
     if (self->onEnd != NULL)
-    {
         self->onEnd(self);
-    }
     self->target = target;
     self->attack = attack;
     contact_list_add_enemy(self);
@@ -110,13 +108,9 @@ u32 shell_start_bouncing(struct Actor *self)
     self->vx = 0x200;
     self->vy = SHELL_TO_MARIO;
     if (target->part->id == PART_ID_MARIO)
-    {
         target->dh = 0x300;
-    }
     else
-    {
         target->dh = 0x300;
-    }
     self->savedState = NULL;
     self->state = shell_wait;
     self->motionSpeed = 0x100;
@@ -130,6 +124,7 @@ void shell_kick_at_enemy(struct Actor *self)
     struct Actor *candidate;
     s32 count = 0;
     s32 slot;
+
     for (slot = 0; slot < 6; slot++)
     {
         candidate = &gWorld->slots[slot]->body;
@@ -138,20 +133,14 @@ void shell_kick_at_enemy(struct Actor *self)
         {
             count++;
             if (rand_below(count, mt19937_next()) == 0)
-            {
                 partner = candidate;
-            }
         }
     }
     self->target = partner;
     if (partner != NULL)
-    {
         path_set_end(self, partner->baseX / 0x100, partner->baseY / 0x100, 0, -1);
-    }
     else
-    {
         path_set_end(self, self->baseX / 0x100 + 100, self->baseY / 0x100, 0, -1);
-    }
     SHELL_SET_OFF(self)
     sprite_set_action(self, 0xA, 0, 0);
     self->sprite->oam.bits.flipX = 0;
@@ -182,9 +171,7 @@ void shell_fly_to_enemy(struct Actor *self)
         return;
     }
     if (actors_touch(self, target) == 0)
-    {
         return;
-    }
     hitStatus = self->hitStatus;
     enemy_take_damage(self, target, (self->work.vars[3] << 1) + 6);
     self->hitStatus = hitStatus;
@@ -192,9 +179,7 @@ void shell_fly_to_enemy(struct Actor *self)
     if (self->vy == SHELL_TO_MARIO)
     {
         if (luigi->mode.bits.side == SIDE_HERO)
-        {
             self->vy = SHELL_TO_LUIGI;
-        }
     }
     else if (mario->mode.bits.side == SIDE_HERO)
     {
@@ -203,13 +188,9 @@ void shell_fly_to_enemy(struct Actor *self)
     target = (self->vy == SHELL_TO_MARIO) ? mario : luigi;
     self->target = target;
     if (target != NULL)
-    {
         path_set_end(self, target->baseX / 0x100, target->baseY / 0x100, 0, -1);
-    }
     else
-    {
         path_set_end(self, self->baseX / 0x100 - 0x64, self->baseY / 0x100, 0, -1);
-    }
     SHELL_SET_OFF(self)
     self->sprite->oam.bits.flipX = 1;
     self->vz = SHELL_DUST_FRAMES;
@@ -243,17 +224,11 @@ s32 shell_contact_jump(struct Actor *body, struct Actor *other, s32 kind)
 
     result = jump_contact_check(body, other, kind);
     if (result != 0)
-    {
         return result;
-    }
     if (other->part->id == PART_ID_MARIO)
-    {
         body->vy = SHELL_TO_MARIO;
-    }
     else
-    {
         body->vy = SHELL_TO_LUIGI;
-    }
     if (other->baseX < body->baseX)
     {
         body->state = shell_kick_at_enemy;
@@ -745,9 +720,7 @@ void item_pour_drink(struct Actor *self)
 
         tail = self->child;
         while (tail->child != NULL)
-        {
             tail = tail->child;
-        }
         if (self == target)
         {
             BRO_PLAY(self, 3, SPRITE_LUIGI_ITEM);
@@ -775,9 +748,7 @@ void item_throw_drink(struct Actor *self)
         struct Actor *last = self->child;
 
         while (last->child != NULL)
-        {
             last = last->child;
-        }
         actor_release(last);
         play_sound(0xAE, -1);
         for (food = self->child; food != NULL; food = food->child)

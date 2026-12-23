@@ -348,14 +348,10 @@ static inline void koopaling_whirl_change_speed(struct Actor *obj, s32 way)
     if (way > (gKoopalingWhirlSpeedChanges[obj->work.whirl.level][obj->dy] << 8))
     {
         if (gKoopalingWhirlSounds[obj->dy] != 0)
-        {
             sound_stop_song(gKoopalingWhirlSounds[obj->dy]);
-        }
         obj->dy++;
         if (gKoopalingWhirlSounds[obj->dy] != 0)
-        {
             play_sound(gKoopalingWhirlSounds[obj->dy], -1);
-        }
         obj->dhStep =
             gKoopalingWhirlSpeeds[obj->work.whirl.level].step[obj->dy] * (obj->work.whirl.clockwise * 2 - 1);
     }
@@ -372,7 +368,7 @@ void koopaling_whirl_circle(struct Actor *obj)
     }
     else if (obj->dy <= 2)
         koopaling_whirl_change_speed(obj, (obj->timer << 16) - obj->ground);
-    if ((obj->ground >= 0x10000 || obj->ground <= -0x10000))
+    if (obj->ground >= 0x10000 || obj->ground <= -0x10000)
     {
         obj->ground %= 0x10000;
         if (++obj->timer >= WHIRL_LAPS)
@@ -399,7 +395,7 @@ void koopaling_whirl_circle(struct Actor *obj)
 void koopaling_whirl_carry_bros(struct Actor *obj)
 {
     koopaling_whirl_move(obj);
-    if ((obj->ground >= 0x10000 || obj->ground <= -0x10000))
+    if (obj->ground >= 0x10000 || obj->ground <= -0x10000)
     {
         obj->ground %= 0x10000;
         if (++obj->timer >= WHIRL_LAPS_WITH_BROS)

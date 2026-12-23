@@ -61,13 +61,9 @@ s32 bro_attack_hit(struct Actor *actor, struct Actor *target, s32 unusedX, s32 u
     victim = target->part;
     gWorld->hitFlags.bits.fixedDamage = 0;
     if (victim->body.mode.bits.side != SIDE_HERO && victim->body.mode.bits.side != SIDE_ENEMY)
-    {
         return -1;
-    }
     if (target->sprite == 0)
-    {
         target = &target->part->body;
-    }
     gWorld->hitFlags.bits.landedOn = (hit & HIT_LANDS_ON) != 0;
     power = -1;
     scale = 0x100;
@@ -77,9 +73,7 @@ s32 bro_attack_hit(struct Actor *actor, struct Actor *target, s32 unusedX, s32 u
         const struct Attack *attack = target->attack;
 
         if (attack != NULL && (hit & HIT_WEAPON) == HIT_JUMP && (attack->openFlags & ATTACK_OPEN) == 0)
-        {
             return 2;
-        }
     }
     if (&victim->body == target && victim->body.mode.bits.side == SIDE_ENEMY)
     {
@@ -162,13 +156,9 @@ s32 bro_attack_hit(struct Actor *actor, struct Actor *target, s32 unusedX, s32 u
             u8 n = HIT_GET_STEP(hit);
 
             if (n == 1)
-            {
                 row = 0;
-            }
             else if (n == 0)
-            {
                 row = 1;
-            }
         }
 
         switch (hit & HIT_EXTRA)
@@ -230,13 +220,9 @@ s32 bro_attack_hit(struct Actor *actor, struct Actor *target, s32 unusedX, s32 u
             roll = rand_below(0x64, mt19937_next());
             kind = attacker->stache;
             if (attacker->gearEffect[0] == GEAR_EFFECT_LUCKY_HITS)
-            {
                 power = kind * 0x133;
-            }
             else
-            {
                 power = kind << 8;
-            }
             ownLevel = attacker->level << 8;
             targetLevel = victim->level << 8;
             template = (void *)&victim->stache; /* only the registers need this variable */
@@ -274,9 +260,7 @@ s32 bro_attack_hit(struct Actor *actor, struct Actor *target, s32 unusedX, s32 u
                 {
                     luckPct += 0xF;
                     if (luckPct > 0x19)
-                    {
                         luckPct = 0x19;
-                    }
                 }
             }
 
@@ -320,9 +304,7 @@ s32 bro_attack_hit(struct Actor *actor, struct Actor *target, s32 unusedX, s32 u
         if ((kind == GEAR_EFFECT_HEAL_JUMP && (hit & HIT_WEAPON) == HIT_JUMP) ||
             (kind == GEAR_EFFECT_HEAL_HAMMER && (hit & HIT_WEAPON) == HIT_HAMMER) ||
             (kind == GEAR_EFFECT_HEAL_HAND && (hit &= HIT_WEAPON) == HIT_HAND))
-        {
             gWorld->drainDamage = target->damage;
-        }
     }
 
     if (!victim->battleFlags.bits.staysUp && victim->hp == 0)

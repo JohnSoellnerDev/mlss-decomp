@@ -99,16 +99,12 @@ void anuboo_beam_shrink(struct Actor *obj)
 /* Jumping keeps the hero out of the beam. */
 void anuboo_beam_hit(struct Actor *obj)
 {
-    if ((!obj->target->mode.bits.hurt) && obj->target->posZ == 0)
-    {
+    if (!obj->target->mode.bits.hurt && obj->target->posZ == 0)
         enemy_attack_hit(obj, obj->target, 0xFF);
-    }
     if (obj->timer-- <= 0)
     {
         if (obj->part->body.child == NULL)
-        {
             obj->part->body.timer = 0;
-        }
         actor_release(obj);
     }
 }
@@ -209,13 +205,9 @@ void anuboo_beam_series_arrive(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         if (obj->work.beam.hero == 0)
-        {
             sprite_set_action(obj, 4, 0, 0);
-        }
         else
-        {
             sprite_set_action(obj, 7, 0, 0);
-        }
         obj->state = anuboo_beam_series_point;
     }
 }
@@ -225,13 +217,9 @@ void anuboo_beam_series_point(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         if (obj->work.beam.hero == 0)
-        {
             sprite_set_action(obj, 5, 0, 0);
-        }
         else
-        {
             sprite_set_action(obj, 8, 0, 0);
-        }
         obj->timer = 0x1E;
         obj->state = anuboo_beam_series_ready;
     }
@@ -242,13 +230,9 @@ void anuboo_beam_series_ready(struct Actor *obj)
     if (--obj->timer <= 0)
     {
         if (obj->work.beam.hero == 0)
-        {
             sprite_set_action(obj, 6, 0, 0);
-        }
         else
-        {
             sprite_set_action(obj, 9, 0, 0);
-        }
         obj->state = anuboo_beam_start;
     }
 }
@@ -318,9 +302,7 @@ s32 kiss_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
     u32 contact = jump_contact_check(obj);
 
     if (contact != 0)
-    {
         return contact;
-    }
     obj->state = kiss_burst;
     sound_stop_song(0x11C);
     return 0;
@@ -392,13 +374,9 @@ void starkiss_kiss_show_hero(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         if (obj->work.curve.hero == 0)
-        {
             sprite_set_action(obj, 4, 0, 0);
-        }
         else
-        {
             sprite_set_action(obj, 5, 0, 0);
-        }
         obj->timer = 1;
         obj->state = starkiss_kiss_pucker;
     }
@@ -423,13 +401,9 @@ void sand_fish_approach(struct Actor *obj)
         MOVE_TO(obj, target->part->homeX + 0x2000, target->part->homeY + 0x100, obj->baseZ, 0x100);
         sprite_set_action(obj, 4, 0, 0);
         if (obj->work.pick.variant == 0)
-        {
             play_sound(0x58, -1);
-        }
         else
-        {
             play_sound(0x58, -1);
-        }
         obj->state = sand_fish_arrive;
     }
 }
@@ -508,9 +482,7 @@ s32 sand_cheep_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
     u32 status = hammer_contact_check(obj, partner, kind);
 
     if (status != 0)
-    {
         return status;
-    }
     bro_attack_hit(partner, obj, obj->posX / 0x100, obj->posZ / 0x100,
                    HIT_BY(partner) | HIT_HAMMER | HIT_COUNTER);
     sprite_set_action(obj, 1, 0, 0);

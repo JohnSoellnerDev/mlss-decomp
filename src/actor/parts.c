@@ -71,6 +71,7 @@ void malibut_bubble_blow(struct Actor *obj)
 void malibut_bubble_fly(struct Actor *obj)
 {
     s32 offsetX;
+
     if (obj->sprite->flags.bits.animDone && obj->u.dx != 0)
     {
         sprite_set_action(obj, 0, 0, 0);
@@ -118,9 +119,7 @@ void malibut_ball_fly(struct Actor *shot)
     shot->sprite->rotation += 0x400;
     FLY_ARC(shot, 0x4000);
     if (shot->posZ <= 0)
-    {
         actor_release(shot);
-    }
 }
 
 s32 malibut_ball_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
@@ -128,9 +127,7 @@ s32 malibut_ball_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kin
     u32 result = hammer_contact_check(obj, partner, kind);
 
     if (result != 0)
-    {
         return result;
-    }
     sprite_set_action(obj, 1, 0, 0);
     obj->state = malibut_ball_knocked_away;
     return 0;
@@ -150,9 +147,7 @@ s32 malibut_bubble_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kin
     u32 result = jump_contact_check(obj);
 
     if (result != 0)
-    {
         return result;
-    }
     obj->state = malibut_bubble_sink;
     return 0;
 }
@@ -162,9 +157,7 @@ s32 malibut_bubble_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 k
     u32 result = hammer_contact_check(obj, partner, kind);
 
     if (result != 0)
-    {
         return result;
-    }
     obj->state = malibut_bubble_burst;
     return 0;
 }
@@ -217,9 +210,7 @@ void malibut_ball_knocked_away(struct Actor *obj)
     obj->posX += 0x200;
     obj->posZ -= 0x380;
     if (obj->posZ <= 0)
-    {
         actor_release(obj);
-    }
 }
 
 void malibut_toss_start(struct Actor *obj)
@@ -244,9 +235,7 @@ void malibut_bubble_sink(struct Actor *obj)
     obj->posX -= 0x219;
     obj->posZ -= 0x100;
     if (obj->posX / 0x100 <= -0x20 || obj->posZ / 0x100 <= 0)
-    {
         actor_release(obj);
-    }
 }
 
 void malibut_bubble_burst(struct Actor *obj)
@@ -286,13 +275,9 @@ void malibut_bubble_start(struct Actor *obj)
 void malibut_gesture_wait(struct Actor *obj)
 {
     if (++obj->timer == 0xF)
-    {
         play_sound(0xB5, -1);
-    }
     if (obj->sprite->flags.bits.animDone)
-    {
         obj->state = NULL;
-    }
 }
 
 void malibut_bubble_breathe_out(struct Actor *obj)
@@ -307,9 +292,7 @@ void malibut_bubble_breathe_out(struct Actor *obj)
 void malibut_breathe_in_end(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
-    {
         obj->state = NULL;
-    }
 }
 
 void boomerang_bro_throw_show_hero(struct Actor *obj)
@@ -327,13 +310,9 @@ void boomerang_bro_throw_show_hero(struct Actor *obj)
             effect_spawn_at(0x128D, BASE_PX(obj), obj);
         }
         if (obj->work.aim.variant == 0)
-        {
             play_sound(0x28, -1);
-        }
         else
-        {
             play_sound(0x28, -1);
-        }
         obj->state = boomerang_bro_throw_swing;
     }
 }
@@ -346,13 +325,9 @@ void boomerang_bro_throw_release(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         if (obj->work.aim.variant == 0)
-        {
             sprite_set_action(obj, 6, 0, 0);
-        }
         else
-        {
             sprite_set_action(obj, 0xA, 0, 0);
-        }
         obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         obj->timer = 0;
         shot = actor_spawn(obj->part, 0x40F6, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100 + 2,
@@ -462,13 +437,9 @@ void boomerang_fly_straight(struct Actor *obj)
             obj->work.velocity.y -= 0x2C;
         }
         if (obj->posX - obj->target->part->homeX <= 0x5DFF)
-        {
             obj->work.velocity.x -= 0x19;
-        }
         if (obj->work.velocity.x < -0x280)
-        {
             obj->work.velocity.x = -0x280;
-        }
         if (obj->posX > obj->targetX)
         {
             obj->part->body.timer = 1;
@@ -487,23 +458,15 @@ void boomerang_fly_out(struct Actor *obj)
     obj->posY = (obj->dy * ((x - obj->targetX) << 8)) / (obj->u.dx << 8) + obj->targetY;
     x -= obj->target->part->homeX;
     if (x <= 0x5DFF)
-    {
         obj->work.velocity.x -= 0x11;
-    }
     if (obj->posZ > 0x800)
-    {
         obj->posZ -= 0xE6;
-    }
     if (obj->posX <= 0x3FFF)
     {
         if (obj->posY > 0x6800)
-        {
             obj->work.velocity.y = -0x60;
-        }
         else
-        {
             obj->work.velocity.y = 0x60;
-        }
         obj->state = boomerang_turn;
     }
 }
@@ -530,9 +493,7 @@ void boomerang_fly_back(struct Actor *obj)
     obj->posY = (obj->dy * ((obj->posX - obj->targetX) << 8)) / (obj->u.dx << 8) + obj->targetY;
     obj->work.velocity.x -= 0x11;
     if (obj->posZ <= 0xFFF)
-    {
         obj->posZ += 0xE6;
-    }
     if (obj->posX > obj->targetX)
     {
         obj->part->body.timer = 1;
@@ -586,13 +547,9 @@ void boomerang_bro_throw_swing(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         if (obj->work.aim.variant == 0)
-        {
             sprite_set_action(obj, 5, 0, 0);
-        }
         else
-        {
             sprite_set_action(obj, 9, 0, 0);
-        }
         obj->state = boomerang_bro_throw_release;
     }
 }
@@ -712,9 +669,7 @@ s32 glass_spout_jumped_low(struct Actor *obj, struct Actor *partner, s32 kind)
 void glass_spout_end(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
-    {
         actor_release(obj);
-    }
 }
 
 void glass_spout_grow(struct Actor *obj)
@@ -733,9 +688,7 @@ s32 glass_drop_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
     u32 slot = hammer_contact_check(obj, partner, kind);
 
     if (slot != 0)
-    {
         return slot;
-    }
     obj->state = glass_drop_burst;
     return 0;
 }
@@ -791,6 +744,7 @@ s32 oucher_glass_drop(struct Actor *obj)
 s32 glass_spout_jumped_middle(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     s32 result = jump_contact_check(obj, partner, kind);
+
     if (result == 0)
     {
         sprite_set_action(obj, 3, 0, 0);

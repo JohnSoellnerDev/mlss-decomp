@@ -263,9 +263,7 @@ void room_load_shared_tiles(struct Room *obj)
     gUnpackMode = NULL;
     id = gSharedTileSprites;
     for (i = 0; i < SHARED_SPRITES; id++, i++)
-    {
         obj->gfx->tiles[i] = sprite_load_tiles(0, *id, -1, 1);
-    }
     gUnpackMode = decompress_routine_tail;
 }
 

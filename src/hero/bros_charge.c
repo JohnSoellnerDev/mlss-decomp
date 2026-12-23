@@ -157,13 +157,9 @@ void carry_hammer_mario_swing_start(struct Actor *self)
 void carry_hammer_finish(struct Actor *self)
 {
     if (self->mode.bits.hold)
-    {
         dodge_hammer_end(self);
-    }
     else if (self->sprite->flags.bits.animDone)
-    {
         dodge_hammer_end(self);
-    }
 }
 
 u32 carry_hammer_start(struct Actor *self)
@@ -201,13 +197,9 @@ u32 carry_jump_start(struct Actor *self)
 void carry_hammer_take(struct Actor *self)
 {
     if (self->part->id == PART_ID_MARIO)
-    {
         carry_hammer_mario_start(self);
-    }
     else
-    {
         carry_hammer_luigi_start(self);
-    }
 }
 
 void carry_jump_luigi_rise(struct Actor *self)
@@ -377,13 +369,9 @@ void carry_heavy_hammer_mario_swing_start(struct Actor *self)
 void carry_heavy_hammer_finish(struct Actor *self)
 {
     if (self->mode.bits.hold)
-    {
         dodge_hammer_end(self);
-    }
     else if (self->sprite->flags.bits.animDone)
-    {
         dodge_hammer_end(self);
-    }
 }
 
 s32 carry_heavy_hammer_start(struct Actor *self)
@@ -421,13 +409,9 @@ s32 carry_heavy_jump_start(struct Actor *self)
 void carry_heavy_hammer_take(struct Actor *self)
 {
     if (self->part->id == PART_ID_MARIO)
-    {
         carry_heavy_hammer_mario_start(self);
-    }
     else
-    {
         carry_heavy_hammer_luigi_start(self);
-    }
 }
 
 void carry_heavy_jump_luigi_rise(struct Actor *self)
@@ -577,13 +561,9 @@ void carry_light_hammer_mario_swing_start(struct Actor *self)
 void carry_light_hammer_finish(struct Actor *self)
 {
     if (self->mode.bits.hold)
-    {
         dodge_hammer_end(self);
-    }
     else if (self->sprite->flags.bits.animDone)
-    {
         dodge_hammer_end(self);
-    }
 }
 
 u32 carry_light_hammer_start(struct Actor *self)
@@ -601,13 +581,9 @@ u32 carry_light_jump_start(struct Actor *self)
 void carry_light_hammer_take(struct Actor *self)
 {
     if (self->part->id == PART_ID_MARIO)
-    {
         carry_light_hammer_mario_start(self);
-    }
     else
-    {
         carry_light_hammer_luigi_start(self);
-    }
 }
 
 u32 carry_light_jump_luigi_start(struct Actor *self)

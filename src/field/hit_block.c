@@ -188,9 +188,7 @@ void block_create_sprites(struct FieldObj *block, const u16 *spriteIds, const u1
         s32 tileCount = read_packed_length(sprite->tileJob->src) >> 5;
 
         if (tileCount > sprite->gfx.bits.tileCount)
-        {
             sprite->gfx.bits.tileCount = tileCount;
-        }
     }
     if (block->spriteSave.valid)
     {

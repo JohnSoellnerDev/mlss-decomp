@@ -127,13 +127,9 @@ void tanoomba_mimic_ready(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         if (obj->work.aim.hero == 1)
-        {
             sprite_set_action(obj, HERO_WIND_UP, SPRITE_MARIO, 0);
-        }
         else
-        {
             sprite_set_action(obj, HERO_WIND_UP, SPRITE_LUIGI, 0);
-        }
         child = actor_spawn(obj->part, 0x4072, BASE_PX(obj), obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         child->flags.bits.noShadow = 1;
@@ -430,9 +426,7 @@ s32 tanoomba_tail_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 ki
     u32 missed = hammer_contact_check(obj, partner, kind);
 
     if (missed != 0)
-    {
         return missed;
-    }
     obj->work.aim.hero = 1;
     return 0;
 }
@@ -451,9 +445,7 @@ s32 tanoomba_strike_hit_by_jump(struct Actor *obj, struct Actor *other, s32 kind
     u32 result = jump_contact_check(obj, other, kind);
 
     if (result != 0)
-    {
         return result;
-    }
     obj->state = enemy_go_home_when_there;
     return 0;
 }
@@ -593,9 +585,7 @@ void paratroopea_dive_down(struct Actor *obj)
         duration = SQRT(spanX * spanX + spanY * spanY) / obj->work.fall.speed;
         curve = obj->baseZ / (duration * duration);
         if (curve == 1)
-        {
             curve = 2;
-        }
         obj->work.arc.curve = curve;
         obj->work.arc.frames = duration;
         obj->work.arc.dx = spanX;
@@ -637,9 +627,7 @@ s32 paratroopea_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
     sound_stop_song(0x111);
     result = enemy_hit_by_jump(obj, partner, kind);
     if (result != 0)
-    {
         return result;
-    }
     obj->state = paratroopea_dive_fall;
     return 0;
 }

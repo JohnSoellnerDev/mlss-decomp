@@ -101,13 +101,9 @@ void blooper_dive_stroke_3(struct Actor *obj)
         obj->targetX = target->part->homeX;
         obj->targetY = target->part->homeY;
         if (obj->work.place.moved == 0)
-        {
             obj->targetZ = (obj->work.place.z + 0x30) << 8;
-        }
         else
-        {
             obj->targetZ = (obj->work.place.z + 0x48) << 8;
-        }
         START_MOVE(obj, 0x380);
         sprite_set_action(obj, 4, 0, 0);
         obj->sprite->animSpeed = 0x10;
@@ -166,9 +162,7 @@ void blooper_dive_land(struct Actor *obj)
 void blooper_dive_wind_up_3(struct Actor *obj)
 {
     if ((u16)obj->timer <= 0x3FFF && obj->target->baseZ > 0)
-    {
         obj->work.place.moved = 1;
-    }
     obj->timer++;
     if (obj->motionLeft == 0)
     {
@@ -244,13 +238,9 @@ void cheep_spawn_trail(struct Actor *obj)
     {
         obj->work.pick.frame = 0;
         if (obj->work.pick.variant == 0)
-        {
             effect_spawn_at(0x125C, BASE_PX(obj), obj);
-        }
         else
-        {
             effect_spawn_at(0x1274, BASE_PX(obj), obj);
-        }
     }
 }
 
@@ -287,13 +277,9 @@ void cheep_leap_swim(struct Actor *obj)
         obj->work.pick.frame = 0;
         obj->work.pick.duration = gCheepLeapParams[variant].trailWait;
         if (obj->work.pick.variant == 0)
-        {
             play_sound(0xD8, -1);
-        }
         else
-        {
             play_sound(SE_ENEMY_SWIM, -1);
-        }
         obj->state = cheep_leap_arrive;
     }
 }
@@ -398,13 +384,9 @@ void piranha_plant_spit_inhale(struct Actor *obj)
     {
         play_sound(0, -1);
         if (obj->work.aim.variant == 0)
-        {
             play_sound(0x88, -1);
-        }
         else
-        {
             play_sound(0x88, -1);
-        }
         switch (obj->work.aim.hero & 1)
         {
         case 0:
@@ -430,23 +412,15 @@ void piranha_plant_spit_shoot(struct Actor *obj)
         play_sound(0, -1);
         effect_spawn_at(0xC7F, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100, obj);
         if (obj->work.aim.hero == 0)
-        {
             sprite_set_action(obj, 5, 0, 0);
-        }
         else
-        {
             sprite_set_action(obj, 9, 0, 0);
-        }
         if (obj->work.aim.variant == 0)
-        {
             shot = actor_spawn(obj->part, 0x40CB, obj->baseX / 0x100 - 0x11, obj->baseY / 0x100 + 2,
                                obj->baseZ / 0x100 + 0x13, obj->sprite->oam.bits.flipX, 1);
-        }
         else
-        {
             shot = actor_spawn(obj->part, 0x40CE, obj->baseX / 0x100 - 0x11, obj->baseY / 0x100,
                                obj->baseZ / 0x100 + 0x13, obj->sprite->oam.bits.flipX, 1);
-        }
         obj->child = shot;
         obj_child_flags(obj, shot, 1);
         SEND_SHOT(shot, obj);
@@ -480,13 +454,9 @@ void piranha_plant_spit_shoot(struct Actor *obj)
         shot->state = piranha_ball_fly;
         obj->state = piranha_plant_spit_end;
         if (obj->work.aim.variant == 0)
-        {
             play_sound(SE_FIRE_BALL, -1);
-        }
         else
-        {
             play_sound(SE_ENEMY_SHOOT, -1);
-        }
     }
 }
 
@@ -607,9 +577,7 @@ void piranha_ball_fly(struct Actor *obj)
     obj->posX = newX;
     obj->posY = ((newX - (obj->u.dx << 8)) * obj->targetY) / obj->targetX + (obj->dy << 8);
     if (newX < -0x20)
-    {
         actor_release(obj);
-    }
 }
 
 void piranha_plant_spit_end(struct Actor *obj)
@@ -626,13 +594,9 @@ void piranha_plant_spit_aim(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone && --obj->timer <= 0)
     {
         if ((obj->work.aim.hero & 1) == 0)
-        {
             sprite_set_action(obj, 4, 0, 0);
-        }
         else
-        {
             sprite_set_action(obj, 8, 0, 0);
-        }
         obj->state = piranha_plant_spit_shoot;
     }
 }
@@ -694,9 +658,7 @@ s32 piranha_plant_fire(struct Actor *obj)
 void piranha_plant_clear_sprout_now(struct Actor *obj)
 {
     if (obj->child != NULL)
-    {
         actor_release(obj->child);
-    }
     obj->state = enemy_go_home_when_there;
 }
 
@@ -716,9 +678,7 @@ void piranha_plant_sow_start(struct Actor *obj)
 void piranha_plant_spit_start(struct Actor *obj)
 {
     if (obj->child != NULL)
-    {
         actor_release(obj->child);
-    }
     if (is_unpacking() == 0)
     {
         switch (obj->work.aim.hero & 1)
@@ -770,9 +730,7 @@ s32 gritty_goomba_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 ki
     u32 missed = hammer_contact_check(obj, partner, kind);
 
     if (missed != 0)
-    {
         return missed;
-    }
     sound_stop_song(SE_ENEMY_RUN);
     bro_attack_hit(partner, obj, obj->posX / 0x100, obj->posZ / 0x100,
                    HIT_BY(partner) | HIT_HAMMER | HIT_COUNTER);
@@ -842,13 +800,9 @@ void gritty_goomba_charge_show_target(struct Actor *obj)
     {
         sound_stop_song(SE_ENEMY_RUN);
         if (obj->work.aim.hero == 0)
-        {
             sprite_set_action(obj, 5, 0, 0);
-        }
         else
-        {
             sprite_set_action(obj, 7, 0, 0);
-        }
         obj->timer = 4;
         obj->state = gritty_goomba_charge_wind_up;
     }
@@ -859,13 +813,9 @@ void gritty_goomba_charge_wind_up(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone && --obj->timer < 0)
     {
         if (obj->work.aim.hero == 0)
-        {
             sprite_set_action(obj, 6, 0, 0);
-        }
         else
-        {
             sprite_set_action(obj, 8, 0, 0);
-        }
         obj->state = gritty_goomba_charge_run;
     }
 }

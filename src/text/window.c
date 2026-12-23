@@ -177,9 +177,7 @@ void area_map_update(struct AreaMapScreen *window)
     {
     case AREA_MAP_LOAD:
         if (window->map->phase != 0)
-        {
             break;
-        }
         i = 0;
         arrows = window->arrows;
         points = gAreaMapArrowPos;
@@ -199,9 +197,7 @@ void area_map_update(struct AreaMapScreen *window)
         break;
     case AREA_MAP_PLACE:
         if (gUnpackQueueCount != 0)
-        {
             break;
-        }
         task_resume(&window->fader->task);
         sprite_turn_on(window->marker);
         window->scrollX = window->markerX - SCREEN_WIDTH / 2;
@@ -212,9 +208,7 @@ void area_map_update(struct AreaMapScreen *window)
         break;
     case AREA_MAP_PALETTES:
         if (window->marker->loadFlags.bits.palReady)
-        {
             break;
-        }
         gSys.palMask = -1;
         palette_fade_start(window->fader, 0, 0, 0x10, 0xFFFF, 0xFFFF, NULL, NULL);
         REG_BUF_DISPCNT =
@@ -223,9 +217,7 @@ void area_map_update(struct AreaMapScreen *window)
         break;
     case AREA_MAP_FADE_IN:
         if ((u8)palette_fade_state(window->fader) == 0)
-        {
             window->task.state = AREA_MAP_SCROLL;
-        }
         break;
     case AREA_MAP_SCROLL:
         if (gSys.keys[0].pressed & B_BUTTON)
@@ -245,18 +237,14 @@ void area_map_update(struct AreaMapScreen *window)
         break;
     case AREA_MAP_FADE_OUT:
         if ((u8)palette_fade_state(window->fader) != 0)
-        {
             break;
-        }
         task_resume(window->task.parent);
         if (window != NULL)
             area_map_free(window, 3);
         break;
     }
     if ((u8)(window->task.state - AREA_MAP_FADE_IN) <= AREA_MAP_FADE_OUT - AREA_MAP_FADE_IN)
-    {
         sprites_step_anims();
-    }
 }
 
 /* Places the marker and shows the arrows at the edges with more map beyond. */
@@ -265,37 +253,21 @@ void area_map_place_sprites(struct AreaMapScreen *window)
     window->marker->x = window->markerX - window->scrollX;
     window->marker->y = window->markerY - window->scrollY;
     if (window->scrollY == 0)
-    {
         sprite_turn_off(window->arrows[0]);
-    }
     else
-    {
         sprite_turn_on(window->arrows[0]);
-    }
     if (window->scrollX == window->mapWidth - SCREEN_WIDTH)
-    {
         sprite_turn_off(window->arrows[1]);
-    }
     else
-    {
         sprite_turn_on(window->arrows[1]);
-    }
     if (window->scrollY == window->mapHeight - SCREEN_HEIGHT)
-    {
         sprite_turn_off(window->arrows[2]);
-    }
     else
-    {
         sprite_turn_on(window->arrows[2]);
-    }
     if (window->scrollX == 0)
-    {
         sprite_turn_off(window->arrows[3]);
-    }
     else
-    {
         sprite_turn_on(window->arrows[3]);
-    }
 }
 
 /* The task that writes the sprites */
@@ -411,9 +383,7 @@ void popup_step(struct PopupWindow *win)
     u8 halfHeight;
 
     if (win->step == 0)
-    {
         return;
-    }
     width = win->width;
     step = win->step;
     halfWidth = (s32)(width * step) / 16;
@@ -1117,6 +1087,7 @@ void options_menu_draw_sprites(struct Task *task)
     u8 x;
     s32 i;
     u16 bit;
+
     menu = (struct OptionsMenu *)task->parent;
     oam = gSys.oamCur;
     x = 0x40;
@@ -1162,22 +1133,16 @@ void options_menu_draw_sprites(struct Task *task)
         oam += 4;
         for (i = 0; i < 3; i++, x += 0x18)
         {
-            if ((gSys.gbPlayer != 1) && (i == 1))
-            {
+            if (gSys.gbPlayer != 1 && i == 1)
                 bit = 1;
-            }
             else
-            {
                 bit = ((u8)((menu->options >> i) ^ 1)) & 1;
-            }
             oam[0] = x | 0x4000;
             oam[1] = 0x8098;
             oam[2] = ((bit << 12) | 0xC00) | gOptionsOnOffTiles[menu->lang];
             oam += 4;
-            if ((gSys.gbPlayer == 1) || (i != 1))
-            {
+            if (gSys.gbPlayer == 1 || i != 1)
                 bit ^= 1;
-            }
             oam[0] = x | 0x4000;
             oam[1] = 0x80B0;
             oam[2] = ((bit << 12) | 0xC00) | (gOptionsOnOffTiles[menu->lang] + 8);
@@ -1232,6 +1197,7 @@ struct FormatScreen *format_screen_create(struct FormatScreen *screen, u8 prio, 
     u16 tile;
     s32 row;
     s32 x;
+
     task_insert(&screen->task, prio, tag);
     screen->task.vtable = gFormatScreenClass;
     REG_BUF_BLDCNT = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_LIGHTEN;
@@ -1242,9 +1208,7 @@ struct FormatScreen *format_screen_create(struct FormatScreen *screen, u8 prio, 
     gSys.oamSwap = 1;
     gSys.cpuCopy = 1;
     if (gSys.lang == LANG_NONE)
-    {
         gSys.lang = LANG_FRENCH;
-    }
     child = heap_new(sizeof(struct Task), 0, gHeapTagFormatSprites, 0);
     task_insert(child, 8, gHeapTagFormatSprites);
     child->vtable = gFormatScreenSpriteTaskClass;
@@ -1261,9 +1225,7 @@ struct FormatScreen *format_screen_create(struct FormatScreen *screen, u8 prio, 
         heap_delete_array(gfx);
     map = heap_new_array(0x800, 1, gHeapTagFormatBarMap, 1);
     for (i = 0; i < 16; i++)
-    {
         map[0x167 + i] = 0x106C + i;
-    }
 
     CpuFastCopy(map, BG_MAP(29), 0x800);
     if (map != NULL)

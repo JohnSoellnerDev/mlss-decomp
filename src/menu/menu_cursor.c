@@ -487,7 +487,7 @@ u8 pause_items_input(struct PauseMenu *menu)
     mode = menu->reelMode;
     if (mode == 0)
     {
-        if ((++menu->reelTimer % 6) == 0)
+        if (++menu->reelTimer % 6 == 0)
         {
             menu->reelPrev = menu->reelStat;
             menu->reelStat = mt19937_next() % 6;
@@ -820,6 +820,7 @@ u8 pause_gear_input(struct PauseMenu *menu)
         else
         {
             struct Sprite *page = menu->bro;
+
             if (page->flags.bits.animDone || (page->frame == 0 && page->animSpeed < 0))
             {
                 menu->gearState = PAUSE_BRO_SHOWN;
@@ -840,6 +841,7 @@ u8 pause_gear_input(struct PauseMenu *menu)
             if (menu->keys->pressed & A_BUTTON)
             {
                 u8 cat;
+
                 tables[0] = menu->pants;
                 tables[1] = menu->badges;
                 tables[2] = menu->accessories;
@@ -879,6 +881,7 @@ u8 pause_gear_input(struct PauseMenu *menu)
             {
                 u8 row = menu->gearCursor;
                 u8 count;
+
                 if (row == menu->gearCount[GEAR_LIST(menu)] - 1)
                     menu->gearCursor = 0;
                 else
@@ -928,6 +931,7 @@ u8 pause_gear_input(struct PauseMenu *menu)
             if (menu->keys->fired & DPAD_UP)
             {
                 u8 before = menu->gearList;
+
                 if (GAME_FLAG(FLAG_BADGES))
                 {
                     if (GAME_FLAG(FLAG_ACCESSORIES) && menu->gearList == 0)
@@ -947,6 +951,7 @@ u8 pause_gear_input(struct PauseMenu *menu)
             else if (menu->keys->fired & DPAD_DOWN)
             {
                 u8 before = menu->gearList;
+
                 if (GAME_FLAG(FLAG_BADGES))
                 {
                     if (GAME_FLAG(FLAG_ACCESSORIES) && menu->gearList == 2)

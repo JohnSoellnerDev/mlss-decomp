@@ -246,6 +246,7 @@ void chopper_bros_rise(struct Actor *self)
     u16 landing;
     s16 perFrame;
     s32 result;
+
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     target = self->target;
@@ -259,9 +260,7 @@ void chopper_bros_rise(struct Actor *self)
     pressEnd = PATH_END;
     landing = PATH_END;
     if (mario->progress < pressEnd)
-    {
         mario->flags.bits.absTarget = 0;
-    }
     if ((TIMING_RESULT(mario) & 0xF) == TIMING_PENDING)
     {
         if (step_reached(mario, slowStart))
@@ -291,9 +290,7 @@ void chopper_bros_rise(struct Actor *self)
     if (GOOD_PRESS_IN(result, mario, goOnFrom, landing))
     {
         if (ACTOR_ACTIVE(mario))
-        {
             mario->state = chopper_bros_whirl_start;
-        }
         return;
     }
 
@@ -302,9 +299,7 @@ void chopper_bros_rise(struct Actor *self)
         ACTOR_PLAY_LOOP(mario, 10, SPRITE_MARIO_CHOPPER);
     }
     if (!mario->flags.motion.done)
-    {
         return;
-    }
     play_sound(0x65, -1);
     HERO_PLAY_LOOP(mario, 3, SPRITE_MARIO_CHOPPER);
     if (ACTOR_ACTIVE(mario))
@@ -638,6 +633,7 @@ void chopper_bros_whirl(struct Actor *self)
         {
             s32 x;
             s32 y;
+
             x = AIM_X(target);
             y = AIM_Y(target);
             effect_spawn_at(0x733, x, y, 0x10, target);
@@ -755,8 +751,7 @@ void chopper_adv_luigi_jump(struct Actor *self)
         }
         HERO_ACT_ONCE(luigi, HERO_FALL);
     }
-    if (target->work.partner.joined != 0 && target->baseZ < (luigi->posZ + luigi->ofsZ) &&
-        ACTOR_ACTIVE(target))
+    if (target->work.partner.joined != 0 && target->baseZ < luigi->posZ + luigi->ofsZ && ACTOR_ACTIVE(target))
         target->state = chopper_adv_target_launch;
     if (luigi->flags.motion.done)
     {
@@ -868,9 +863,7 @@ void chopper_adv_target_launch(struct Actor *self)
             self->state = NULL;
             part = self->part;
             while (!part->template->status.bits.mainPart)
-            {
                 part = part->link;
-            }
             self = &part->body;
             self->motionSpeed = owner->motionSpeed;
         }
@@ -929,13 +922,9 @@ void chopper_adv_sink(struct Actor *self)
     path_advance_flagged(mario);
     remain = 0x4000 - mario->progress;
     if (remain >= 0 && mario->posZ != 0)
-    {
         newZ = DIV(mario->posZ * remain, remain + mario->motionStart);
-    }
     else
-    {
         newZ = 0;
-    }
     mario->posZ = newZ;
     if (mario->flags.motion.done)
     {
@@ -979,7 +968,7 @@ void chopper_adv_wait_fall(struct Actor *self)
     {
         if (target->baseZ < target->posZ)
             return;
-        if (mario->dh < (target->posZ / 0x100))
+        if (mario->dh < target->posZ / 0x100)
             return;
     }
     SET_TIMING_RESULT(mario, TIMING_PENDING);
@@ -1002,9 +991,7 @@ void chopper_adv_wait_press(struct Actor *self)
     path_advance_flagged(mario);
 
     if (mario->progress < pressEnd)
-    {
         mario->flags.bits.absTarget = 0;
-    }
 
     if (TIMING_RESULT(mario) == TIMING_PENDING)
     {
@@ -1135,9 +1122,7 @@ void chopper_adv_pop_up_again(struct Actor *self)
 
     target->work.partner.joined = 1;
     if (target->baseZ == 0 && ACTOR_ACTIVE(target))
-    {
         target->state = chopper_adv_target_launch;
-    }
     effect_spawn_at(0x5DF, POS_PX(luigi), luigi);
     HERO_PLAY_ONCE(luigi, 4, SPRITE_LUIGI_CHOPPER);
     luigi->drawGroup = 0;
@@ -1197,8 +1182,7 @@ void chopper_adv_luigi_jump_again(struct Actor *self)
         }
         HERO_ACT_ONCE(luigi, HERO_FALL);
     }
-    if (target->work.partner.joined != 0 && target->baseZ < (luigi->posZ + luigi->ofsZ) &&
-        ACTOR_ACTIVE(target))
+    if (target->work.partner.joined != 0 && target->baseZ < luigi->posZ + luigi->ofsZ && ACTOR_ACTIVE(target))
         target->state = chopper_adv_target_launch;
     if ((gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)) != 0)
     {

@@ -58,17 +58,13 @@ u32 battle_actors_step(void)
             if (!obj->showFlags.bits.paused)
             {
                 if (obj->part != NULL && !obj->flags.bits.taskMoves && obj->motionLeft != 0)
-                {
                     motion_step(obj);
-                }
                 obj->state(obj);
                 if (obj->state == 0)
                 {
                     /* the state ended: stop its motion */
                     if (obj->part->id < 0)
-                    {
                         obj->sprite->animSpeed = 0x10;
-                    }
                     obj->flags.bits.absTarget = 0;
                     obj->motionStart = 0;
                     obj->progress = 0;
@@ -93,9 +89,7 @@ u32 battle_actors_step(void)
     for (obj = gWorld->layers; obj != NULL; obj = obj->next)
     {
         if (obj->state != 0)
-        {
             modes |= SIDE_BIT(obj->mode.bits.side);
-        }
     }
     gWorld->busyKinds = modes;
     return modes;
@@ -242,9 +236,7 @@ void turn_drain_start(struct TaskNode *owner)
 
     owner->fn = turn_drain_start;
     if (battle_is_idle() == 0)
-    {
         return;
-    }
     curObj = gWorld->active;
     owner->x = 0;
     switch (curObj->gearEffect[0])
@@ -268,9 +260,7 @@ void turn_drain_start(struct TaskNode *owner)
     {
         index = 0xE;
         if (owner->step == 2)
-        {
             index = 8;
-        }
     }
     else
     {
@@ -290,9 +280,7 @@ void turn_finish_action(struct TaskNode *owner)
 
     owner->fn = turn_finish_action;
     if (battle_is_idle() == 0)
-    {
         return;
-    }
     owner->fn = turn_check_sides;
     if (gWorld->active->id >= 0)
     {
@@ -306,9 +294,7 @@ void turn_finish_action(struct TaskNode *owner)
         pick = 0;
         if (mario->body.mode.bits.side == SIDE_HERO && luigi->body.mode.bits.side == SIDE_HERO &&
             !(mario->status & STATUS_NO_TURN) && !(luigi->status & STATUS_NO_TURN))
-        {
             pick = bros_move_count_perfect();
-        }
         if (pick != 0)
         {
             gWorld->soloCount = pick - 1;
@@ -338,9 +324,7 @@ void turn_check_sides(struct TaskNode *owner)
     u32 mode;
 
     if (battle_script_part_flags(gWorld->cur, gWorld->active->slot) != 0)
-    {
         return;
-    }
     if (gWorld->heroesLeft == 0 || gWorld->enemiesLeft == 0)
     {
         owner->fn = battle_end_start;
@@ -352,9 +336,7 @@ void turn_check_sides(struct TaskNode *owner)
         obj = gWorld->slots[i];
         mode = MODE_SIDE & obj->body.mode.byte;
         if (mode != SIDE_OUT << 1 && mode != 0 && !obj->attackFlags.bits.hadTurn)
-        {
             break;
-        }
     }
     if (i == 8)
     {
@@ -370,13 +352,9 @@ void battle_end_start(struct TaskNode *owner)
     s32 i;
 
     if (battle_is_idle() == 0)
-    {
         return;
-    }
     if (gWorld->displayFlags.bits.heroJumps)
-    {
         return;
-    }
     if (gWorld->brosFlags.bits.carrying && gWorld->enemiesLeft == 0 &&
         !((gWorld->heroes[0]->status | gWorld->heroes[1]->status) & STATUS_NO_TURN))
     {
@@ -407,9 +385,7 @@ void battle_end_save_bros(struct TaskNode *owner)
     hero->hp = gWorld->slots[broIndex + SLOT_MARIO]->hp;
     hero->bp = gWorld->slots[broIndex + SLOT_MARIO]->bp;
     if (hero->hp == 0)
-    {
         hero->hp = 1;
-    }
     if (gWorld->heroes[1] != NULL)
     {
         broIndex = ~gWorld->heroes[1]->id;
@@ -417,18 +393,14 @@ void battle_end_save_bros(struct TaskNode *owner)
         hero->hp = gWorld->slots[broIndex + SLOT_MARIO]->hp;
         hero->bp = gWorld->slots[broIndex + SLOT_MARIO]->bp;
         if (hero->hp == 0)
-        {
             hero->hp = 1;
-        }
     }
     byte4 = gWorld->heroesLeft;
     if (byte4 == 0 || gWorld->enemiesLeft == 0)
     {
         next = battle_end_lost;
         if (byte4 != 0)
-        {
             next = battle_end_won;
-        }
     }
     else
     {
@@ -522,21 +494,16 @@ void battle_fled_run(struct TaskNode *owner)
     u32 busyModes = battle_actors_step();
 
     if (!(busyModes & SIDE_BIT(SIDE_HERO)))
-    {
         gWorld->brosAttack = 0xFF;
-    }
     if (busyModes != 0)
     {
         struct ActorPart *fig = gWorld->heroes[0];
+
         if (fig != NULL && fig->body.state == 0)
-        {
             fig->status &= (u16)~STATUS_WEIGHT;
-        }
         fig = gWorld->heroes[1];
         if (fig != NULL && fig->body.state == 0)
-        {
             fig->status &= (u16)~STATUS_WEIGHT;
-        }
     }
     else
     {
