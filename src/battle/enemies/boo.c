@@ -311,7 +311,7 @@ void boo_afterimage_step(struct Actor *obj)
             z = flyer->posZ;
             obj->baseZ = z;
             obj->posZ = z;
-            obj->drawDepth = obj->part->body.drawDepth + 1; /* the flyer's timer + 1 */
+            obj->drawDepth = obj->part->body.drawDepth + 1;
             /* copy the pose the flyer is showing */
             if (SPRITE_ID(flyer->sprite) == SPRITE_BOO_CARRYING)
                 anim = flyer->sprite->anim + BOO_IMAGE_CARRIES_BLOCK;

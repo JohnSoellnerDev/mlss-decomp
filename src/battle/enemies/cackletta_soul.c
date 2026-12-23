@@ -132,7 +132,8 @@ enum SoulSound
     SE_HELPER_STRIKES = 0xE6
 };
 
-/* The helper's two spots: gSoulHelperSpot */
+/* The helper's two spots. gSoulHelperSpot is where he came to first: it does not change when he flies to the
+ * other one, so there he still shoots as at the first. */
 enum HelperSpot
 {
     HELPER_SPOT_FRONT = 0,

@@ -827,7 +827,7 @@ void popple_throw_home(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        /* Nothing in this attack sets work.blows.hero: it is left over from popple_blows */
+        /* Nothing in this attack sets work.blows.hero: it is left over from an earlier one. */
         if (obj->work.blows.hero != 0)
             sprite_set_action(obj, POPPLE_BAG_GRINS, 0, 0);
         else
