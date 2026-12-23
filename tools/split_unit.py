@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Split a unit into several units at function boundaries: config/units.txt gets the new
+"""Split a unit into several units at function boundaries: the unit list in config/ gets the new
 ranges and src/UNIT.c is cut into one file per new unit (each keeps the declarations at the top
 of the old file and gets prototypes for the functions it calls in the other pieces).
 
@@ -16,7 +16,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
-from symbols import load_symbols, load_units  # noqa: E402
+from symbols import load_programs  # noqa: E402
 
 
 def find_blocks(text, unit, funcs):
@@ -53,13 +53,11 @@ def main(argv):
     if len(argv) < 2:
         sys.exit(__doc__)
     unit = argv[0]
-    units = load_units(os.path.join(ROOT, "config/units.txt"))
-    syms = load_symbols(os.path.join(ROOT, "config/symbols.txt"))
     try:
-        ustart, uend, _ = next(u for u in units if u[2] == unit)
+        program, (ustart, uend, _) = next((p, u) for p in load_programs() for u in p.units if u[2] == unit)
     except StopIteration:
         sys.exit(f"unknown unit {unit}")
-    funcs = [s for a, s in sorted(syms.items()) if ustart <= a < uend and s.is_func]
+    funcs = program.funcs((ustart, uend, unit))
     src = os.path.join(ROOT, "src", unit + ".c")
     text = open(src).read()
     starts = find_blocks(text, unit, funcs)
@@ -102,7 +100,7 @@ def main(argv):
 
     for name, t in out.items():
         open(os.path.join(ROOT, "src", name + ".c"), "w").write(t)
-    lines = open(os.path.join(ROOT, "config/units.txt")).read().split("\n")
+    lines = open(program.units_path).read().split("\n")
     new = []
     for line in lines:
         f = line.split("#")[0].split()
@@ -110,7 +108,7 @@ def main(argv):
             new += [f"{a:08X} {b:08X} {name}" for a, b, name, _ in pieces]
         else:
             new.append(line)
-    open(os.path.join(ROOT, "config/units.txt"), "w").write("\n".join(new))
+    open(program.units_path, "w").write("\n".join(new))
     subprocess.run([sys.executable, os.path.join(ROOT, "configure.py")], check=True)
 
 

@@ -7,14 +7,14 @@
 	.text
 
 @ Enters the multiboot image's ARM entry point.
-	thumb_func_start __mb_rom_entry_branch_from_thumb
+	thumb_func_start __mario_bros_start_from_thumb
 	bx pc
 	mov r8, r8
-	func_end __mb_rom_entry_branch_from_thumb
+	func_end __mario_bros_start_from_thumb
 
-	arm_func_start __mb_rom_entry_branch_change_to_arm
-	b mb_rom_entry_branch
-	func_end __mb_rom_entry_branch_change_to_arm
+	arm_func_start __mario_bros_start_change_to_arm
+	b mario_bros_start
+	func_end __mario_bros_start_change_to_arm
 
 @ Calls unpack_task_resume (ARM).
 	thumb_func_start __unpack_task_resume_from_thumb

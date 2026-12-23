@@ -12,7 +12,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
-from symbols import binutil, load_symbols, load_units  # noqa: E402
+from symbols import binutil, load_programs  # noqa: E402
 
 ROM_START = 0x08000000
 
@@ -25,17 +25,19 @@ def main(path):
         print(f"{path}: OK ({got})")
         return 0
     print(f"{path}: MISMATCH (sha1 {got}, expected {want})")
-    syms = load_symbols(os.path.join(ROOT, "config/symbols.txt"))
-    elf = path[:-4] + ".elf" if not path.startswith("mlss") else "build/mlss.elf"
-    if os.path.exists(os.path.join(ROOT, elf)):
+    programs = load_programs()
+    for program in programs:
         # first function that is not at its original address
+        elf = f"build/{program.name}{'_expected' if 'expected' in path else ''}.elf"
+        if not os.path.exists(os.path.join(ROOT, elf)):
+            continue
         out = subprocess.run([binutil("nm"), elf], cwd=ROOT, capture_output=True, text=True).stdout
         placed = {}
         for line in out.split("\n"):
             p = line.split()
             if len(p) == 3 and p[1] in "Tt":
                 placed[p[2]] = int(p[0], 16) & ~1
-        for a, s in sorted(syms.items()):
+        for a, s in sorted(program.syms.items()):
             if s.is_func and s.name in placed and placed[s.name] != a:
                 print(f"  {s.name} is at 0x{placed[s.name]:08X}, original 0x{a:08X}: "
                       f"the code before it has a different size")
@@ -49,11 +51,11 @@ def main(path):
     n = min(len(data), len(orig))
     first = next((i for i in range(n) if data[i] != orig[i]), n)
     addr = ROM_START + first
-    units = load_units(os.path.join(ROOT, "config/units.txt"))
-    unit = next((u[2] for u in units if u[0] <= addr < u[1]), "data")
-    funcs = sorted(a for a, s in syms.items() if s.is_func)
+    program = [p for p in programs if p.start <= addr < p.end][-1]
+    unit = next((u[2] for u in program.units if u[0] <= addr < u[1]), "data")
+    funcs = sorted(a for a, s in program.syms.items() if s.is_func)
     i = bisect.bisect_right(funcs, addr) - 1
-    func = f"{syms[funcs[i]].name}+0x{addr - funcs[i]:X}" if i >= 0 else "?"
+    func = f"{program.syms[funcs[i]].name}+0x{addr - funcs[i]:X}" if i >= 0 else "?"
     print(f"  first difference at 0x{addr:08X} (unit {unit}, {func}): "
           f"{data[first:first + 8].hex()} vs original {orig[first:first + 8].hex()}")
     return 1

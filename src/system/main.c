@@ -50,7 +50,7 @@ void agb_main(void)
 
     REG_WAITCNT = 0x4014;
     if (gResetInfo.bootMode == BOOT_MARIO_BROS)
-        __mb_rom_entry_branch_from_thumb();
+        __mario_bros_start_from_thumb();
     REG_SOUNDCNT_L = 0;
     REG_SOUNDCNT_H &= 0xCCFF;
     register_ram_reset(0xFC);

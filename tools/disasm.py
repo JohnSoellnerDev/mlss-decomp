@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Disassemble functions of the MLSS ROM into GNU as source, one file per function.
 
-    tools/disasm.py [--rom baserom.gba] [--symbols config/symbols.txt] FUNC...   (names or addresses)
+    tools/disasm.py [--rom baserom.gba] FUNC...   (names or addresses)
     tools/disasm.py --write [UNIT...]      asm/UNIT/FUNC.s for these units (all without names)
 
 asm/ is not in the repository: configure.py runs `--write` whenever config/ or this file
-changed, so asm/ always follows config/symbols.txt and config/units.txt (edits in asm/ get
+changed, so asm/ always follows the lists in config/ and config/mario_bros/ (edits in asm/ get
 overwritten). Files only change when their text does; files of functions that no longer
 exist are removed.
 
@@ -41,7 +41,7 @@ IWRAM = (0x03000000, 0x03007E00)  # without the stack and the BIOS area at the e
 
 # ---------------------------------------------------------------------------- symbols
 
-from symbols import Sym, binutil, load_symbols, load_units, write_symbols  # noqa: E402
+from symbols import Sym, binutil, load_programs  # noqa: E402
 
 
 # ---------------------------------------------------------------------------- analysis
@@ -552,20 +552,15 @@ class Writer:
         return out
 
 
-def unit_functions(syms, unit):
-    start, end, _ = unit
-    return [syms[a] for a in sorted(syms) if start <= a < end and syms[a].is_func]
-
-
 def write_some_units(job):
     """The part of write_units one process does: (functions, texts kept raw, files written, all files)."""
     import tempfile
-    rom, syms, units, todo, outroot = job
-    dis = Disassembler(rom, syms)
-    w = Writer(dis, [(s, e) for s, e, _ in units])
+    rom, program, todo, outroot = job
+    dis = Disassembler(rom, program.syms)
+    w = Writer(dis, [(s, e) for s, e, _ in program.units])
     funcs = []
     for u in todo:
-        for s in unit_functions(dis.syms, u):
+        for s in program.funcs(u):
             funcs.append((u, dis.analyze(s, limit=min(dis.next_symbol(s.addr), u[1]))))
     items = set()
     for _, f in funcs:
@@ -587,22 +582,26 @@ def write_some_units(job):
     return len(funcs), w.raw_texts, written, wanted
 
 
-def write_units(dis, units, which, outroot):
+def write_units(rom, programs, which, outroot):
     from concurrent.futures import ProcessPoolExecutor
-    todo = [u for u in units if not which or u[2] in which]
-    # one part per process, each with about the same amount of code
     n = min(len(os.sched_getaffinity(0)), 8)
-    parts = [[] for _ in range(n)]
-    for u in sorted(todo, key=lambda u: u[0] - u[1]):
-        min(parts, key=lambda p: sum(e - s for s, e, _ in p)).append(u)
+    jobs, all_todo = [], []
+    for program in programs:
+        todo = [u for u in program.units if program.owns(u[2]) and (not which or u[2] in which)]
+        all_todo += todo
+        # one part per process, each with about the same amount of code
+        parts = [[] for _ in range(n)]
+        for u in sorted(todo, key=lambda u: u[0] - u[1]):
+            min(parts, key=lambda p: sum(e - s for s, e, _ in p)).append(u)
+        jobs += [(rom, program, p, outroot) for p in parts if p]
     with ProcessPoolExecutor(n) as pool:
-        done = list(pool.map(write_some_units, [(dis.rom, dis.syms, units, p, outroot) for p in parts if p]))
+        done = list(pool.map(write_some_units, jobs))
     raw_texts = set().union(*(d[1] for d in done))
     print(f"{sum(d[0] for d in done)} functions, {len(raw_texts)} instruction texts kept as raw bytes", file=sys.stderr)
     written, wanted = sum(d[2] for d in done), set().union(*(d[3] for d in done))
     # files of functions that were renamed, merged or moved to another unit
     removed = 0
-    for top in ([os.path.join(outroot, u[2]) for u in todo] if which else [outroot]):
+    for top in ([os.path.join(outroot, u[2]) for u in all_todo] if which else [outroot]):
         for dp, _, files in os.walk(top, topdown=False):
             for fn in files:
                 p = os.path.normpath(os.path.join(dp, fn))
@@ -617,24 +616,23 @@ def write_units(dis, units, which, outroot):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--rom", default=os.path.join(ROOT, "baserom.gba"))
-    ap.add_argument("--symbols", default=os.path.join(ROOT, "config/symbols.txt"))
-    ap.add_argument("--units", default=os.path.join(ROOT, "config/units.txt"))
     ap.add_argument("--write", nargs="*", metavar="UNIT",
                     help="write asm/UNIT/FUNC.s for these units (all without names)")
     ap.add_argument("--out", default=os.path.join(ROOT, "asm"))
     ap.add_argument("funcs", nargs="*", help="print these functions (names or addresses)")
     args = ap.parse_args()
     rom = open(args.rom, "rb").read()
-    syms = load_symbols(args.symbols)
-    dis = Disassembler(rom, syms)
-    units = load_units(args.units) if os.path.exists(args.units) else []
+    programs = load_programs()
     if args.write is not None:
-        write_units(dis, units, set(args.write), args.out)
+        write_units(rom, programs, set(args.write), args.out)
         return
-    byname = {s.name: s for s in syms.values()}
-    w = Writer(dis, [(s, e) for s, e, _ in units])
     for name in args.funcs:
-        s = byname.get(name) or syms.get(int(name, 16))
+        found = [(p, s) for p in programs for s in p.syms.values() if name in (s.name, f"{s.addr:08X}")]
+        if not found:
+            sys.exit(f"{name}: no such symbol")
+        program, s = found[0]
+        dis = Disassembler(rom, program.syms)
+        w = Writer(dis, [(s, e) for s, e, _ in program.units])
         f = dis.analyze(s)
         print(f"@ {s.name} {s.addr:08X}..{f.end:08X} (limit {f.limit:08X})")
         for warn in f.warnings:

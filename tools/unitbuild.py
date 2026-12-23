@@ -8,10 +8,11 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
-from symbols import binutil, load_symbols, load_units  # noqa: E402
+from symbols import binutil, load_programs  # noqa: E402
 
 # asm/ is written from these and baserom.gba; asm/.stamp holds their hash
-ASM_INPUTS = ["config/symbols.txt", "config/units.txt", "config/pool_numbers.txt", "config/rom.sha1", "tools/disasm.py", "tools/symbols.py"]
+ASM_INPUTS = ["config/symbols.txt", "config/units.txt", "config/mario_bros/symbols.txt",
+              "config/mario_bros/units.txt", "config/pool_numbers.txt", "config/rom.sha1", "tools/disasm.py", "tools/symbols.py"]
 ASM_STAMP = os.path.join(ROOT, "asm/.stamp")
 
 
@@ -73,8 +74,11 @@ def expected_source(name, funcs):
 
 class Project:
     def __init__(self):
-        self.syms = load_symbols(os.path.join(ROOT, "config/symbols.txt"))
-        self.units = load_units(os.path.join(ROOT, "config/units.txt"))
+        self.programs = load_programs()
+        self.units = [u for p in self.programs for u in p.units]
+
+    def program_of(self, unit):
+        return next(p for p in self.programs if unit in p.units)
 
     def unit(self, name):
         for u in self.units:
@@ -86,14 +90,13 @@ class Project:
         return next((u for u in self.units if u[0] <= addr < u[1]), None)
 
     def func(self, name):
-        s = next((s for s in self.syms.values() if s.name == name), None)
-        if s is None or not s.is_func:
-            sys.exit(f"{name} is not a function in config/symbols.txt")
+        s = next((s for p in self.programs for s in p.syms.values() if s.name == name and s.is_func), None)
+        if s is None:
+            sys.exit(f"{name} is not a function in config/")
         return s
 
     def funcs(self, unit):
-        start, end, _ = unit
-        return [self.syms[a] for a in sorted(self.syms) if start <= a < end and self.syms[a].is_func]
+        return self.program_of(unit).funcs(unit)
 
     def build_expected(self, unit, tmp):
         src = os.path.join(tmp, unit[2].replace("/", "_") + ".expected.s")

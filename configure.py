@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""Generate build.ninja, the linker script and objdiff.json from config/.
+"""Generate build.ninja, the linker scripts and objdiff.json from config/.
 
     python3 configure.py && ninja            # mlss.gba, checked against config/rom.sha1
     ninja report                             # build/report.json (progress)
 
 Layout of the ROM (config/units.txt): code units in ROM order, data in between. A code unit
 is built from src/UNIT.c or src/UNIT.s. Data still comes from baserom.gba (.incbin).
+Mario Bros. (config/mario_bros/) is a program of its own with other variables at the same RAM addresses: it is
+linked first (build/mario_bros.bin) and lies in the ROM of the game like a piece of data.
 
 asm/ is not in the repository: it is disassembled from baserom.gba here whenever
 config/symbols.txt, config/units.txt or tools/disasm.py changed (tools/unitbuild.py).
@@ -23,10 +25,10 @@ import sys
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
-from symbols import binutil, load_symbols, load_units  # noqa: E402
+from symbols import binutil, load_programs  # noqa: E402
 from unitbuild import ASM_INPUTS, expected_source, generate_asm, unit_source  # noqa: E402
 
-ROM_START, ROM_SIZE = 0x08000000, 0x01000000
+ROM_START = 0x08000000
 # Data sections of units built from library sources, at their original addresses (NOLOAD: the
 # bytes, where there are any, come with the ROM data around them)
 FIXED_SECTIONS = {
@@ -39,55 +41,50 @@ FIXED_SECTIONS = {
 }
 # Code that lies packed inside a unit and runs in IWRAM: src/FILE.s, and the unit that includes build/packed/FILE.lz
 PACKED_CODE = {"sound/mixer_iwram": "sound/mixer"}
-CATEGORIES = [("game", "Game"), ("sound", "Sound engine"), ("lib", "Library")]
-
-
-LIBRARY_CATEGORIES = {"sound": "sound", "agb": "lib", "libgcc": "lib", "libc": "lib"}
+CATEGORIES = [("game", "Game"), ("sound", "Sound engine"), ("lib", "Library"), ("mario_bros", "Mario Bros.")]
+FOLDER_CATEGORIES = {"sound": "sound", "agb": "lib", "libgcc": "lib", "libc": "lib", "mario_bros": "mario_bros"}
 
 
 def category(unit):
-    return LIBRARY_CATEGORIES.get(unit.split("/")[0], "game")
+    return FOLDER_CATEGORIES.get(unit.split("/")[0], "game")
+
+
+def segments(program, programs):
+    """The pieces of a program in ROM order: (kind, start, end, name) with the kinds code (a unit), program
+    (another program, already linked) and data."""
+    parts = [(start, end, "code", name) for start, end, name in program.units]
+    parts += [(p.start, p.end, "program", p.name) for p in programs if p is not program and program.start < p.start]
+    segs, pos = [], program.start
+    for start, end, kind, name in sorted(parts) + [(program.end, program.end, None, None)]:
+        if start < pos:
+            sys.exit(f"config: {name} overlaps the piece before it")
+        if start > pos:
+            segs.append(("data", pos, start, f"data_{pos:08X}"))
+        if kind:
+            segs.append((kind, start, end, name))
+        pos = end
+    return segs
 
 
 def main():
-    syms = load_symbols(os.path.join(ROOT, "config/symbols.txt"))
-    units = load_units(os.path.join(ROOT, "config/units.txt"))
+    programs = load_programs()
+    units = [u for p in programs for u in p.units if p.owns(u[2])]
     os.makedirs(os.path.join(ROOT, "build"), exist_ok=True)
     generate_asm()
-
-    # ROM segments: code units and the data between them
-    segs, pos = [], ROM_START
-    for start, end, name in units:
-        if start < pos:
-            sys.exit(f"config/units.txt: {name} overlaps the unit before it")
-        if start > pos:
-            segs.append(("data", pos, start, f"data_{pos:08X}"))
-        segs.append(("code", start, end, name))
-        pos = end
-    if pos < ROM_START + ROM_SIZE:
-        segs.append(("data", pos, ROM_START + ROM_SIZE, f"data_{pos:08X}"))
-
-    in_code = lambda a: any(s <= a < e for _, s, e, _n in segs if _ == "code")
-    funcs = {name: [s for a, s in sorted(syms.items()) if start <= a < end and s.is_func]
-             for start, end, name in units}
 
     gen = lambda *p: os.path.join(ROOT, "build", *p)
     write_if_changed = _write_if_changed
 
-    # data units: bytes from baserom.gba
-    for kind, start, end, name in segs:
-        if kind == "data":
-            write_if_changed(gen("data", name + ".s"),
-                             f'\t.section .rodata\n\t.incbin "baserom.gba", 0x{start - ROM_START:X}, 0x{end - start:X}\n')
-
     # expected objects: the original assembly of each function
-    for start, end, name in units:
-        write_if_changed(gen("expected", name + ".s"), expected_source(name, funcs[name]))
+    for p in programs:
+        for unit in p.units:
+            if p.owns(unit[2]):
+                write_if_changed(gen("expected", unit[2] + ".s"), expected_source(unit[2], p.funcs(unit)))
 
     # linker script: every segment at its original address; symbols that no object defines
     # (RAM, data inside incbin blobs, functions inside data) are given as absolute addresses
-    def link_script(objs):
-        out = ["OUTPUT_ARCH(arm)", "SECTIONS", "{", f"\t. = 0x{ROM_START:08X};", "\t.rom :", "\t{"]
+    def link_script(program, objs):
+        out = ["OUTPUT_ARCH(arm)", "SECTIONS", "{", f"\t. = 0x{program.start:08X};", "\t.rom :", "\t{"]
         for o in objs:
             unit = o.split("/", 2)[2][:-2]  # build/{src,expected,data}/UNIT.o
             fixed = {s for s, _ in FIXED_SECTIONS.get(unit, [])}
@@ -99,26 +96,33 @@ def main():
             for sec, addr in FIXED_SECTIONS.get(unit, []):
                 out.append(f"\t{sec.lower()}.{unit.replace('/', '_')} 0x{addr:08X} (NOLOAD) : {{ {o}({sec}) }}")
         out += ["\t/DISCARD/ : { *(.comment) *(.note.*) }", "}", ""]
-        for a, s in sorted(syms.items()):
+        in_code = lambda a: any(start <= a < end for start, end, _ in program.units)
+        for a, s in sorted(program.syms.items()):
             if s.is_func and in_code(a):
                 continue
             value = a | 1 if s.kind == "thumb" else a
             out.append(f"PROVIDE({s.name} = 0x{value:08X});")
-        for a, s in sorted(syms.items()):
+        for a, s in sorted(program.syms.items()):
             for name in s.names("dup") + s.names("end"):
                 out.append(f"PROVIDE({name} = 0x{(a | 1 if s.kind == 'thumb' else a):08X});")
         return "\n".join(out) + "\n"
 
-    rom_objs, exp_objs = [], []
-    for kind, start, end, name in segs:
-        if kind == "data":
-            rom_objs.append(f"build/data/{name}.o")
-            exp_objs.append(f"build/data/{name}.o")
-        else:
-            rom_objs.append(f"build/src/{name}.o")
-            exp_objs.append(f"build/expected/{name}.o")
-    write_if_changed(gen("ld_script.ld"), link_script(rom_objs))
-    write_if_changed(gen("ld_script_expected.ld"), link_script(exp_objs))
+    # data: bytes from baserom.gba, or a program linked before
+    segs = {p.name: segments(p, programs) for p in programs}
+    objects = {}  # (program, "src" or "expected") -> its objects in ROM order
+    for p in programs:
+        for kind, start, end, name in segs[p.name]:
+            if kind == "data":
+                write_if_changed(gen("data", name + ".s"),
+                                 f'\t.section .rodata\n\t.incbin "baserom.gba", 0x{start - ROM_START:X}, 0x{end - start:X}\n')
+            for build in ("src", "expected"):
+                if kind == "program":
+                    write_if_changed(gen("data", f"{name}_{build}.s"), f'\t.section .rodata\n\t.incbin "build/{name}_{build}.bin"\n')
+                obj = {"data": f"build/data/{name}.o", "program": f"build/data/{name}_{build}.o",
+                       "code": f"build/{build}/{name}.o"}[kind]
+                objects.setdefault((p.name, build), []).append(obj)
+        write_if_changed(gen(f"{p.name}_src.ld"), link_script(p, objects[p.name, "src"]))
+        write_if_changed(gen(f"{p.name}_expected.ld"), link_script(p, objects[p.name, "expected"]))
 
     # ninja
     n = []
@@ -148,22 +152,28 @@ def main():
     for file, unit in PACKED_CODE.items():
         n.append(f"build build/packed/{file}.lz: pack src/{file}.s | tools/lz77.py")
         packed.setdefault(unit, []).append(f"build/packed/{file}.lz")
-    for kind, start, end, name in segs:
-        if kind == "data":
-            n.append(f"build build/data/{name}.o: as build/data/{name}.s | baserom.gba")
-            continue
+    for start, end, name in units:
         n.append(f"build build/expected/{name}.o: as build/expected/{name}.s")
         src = unit_source(name)
         n.append(f"build build/src/{name}.o: {'as' if src.endswith('.s') else 'cc'} {src}"
                  + "".join(f" | {p}" for p in packed.get(name, [])))
-    unit_objs = [f"build/{kind}/{u[2]}.o" for kind in ("expected", "src") for u in units]
-    n += ["", "build build/mlss.elf: link | build/ld_script.ld " + " ".join(rom_objs),
-          "  script = build/ld_script.ld", "  map = build/mlss.map",
-          "build mlss.gba: objcopy build/mlss.elf",
+    for p in programs:
+        for kind, start, end, name in segs[p.name]:
+            if kind == "data":
+                n.append(f"build build/data/{name}.o: as build/data/{name}.s | baserom.gba")
+            for build in ("src", "expected"):
+                if kind == "program":
+                    n.append(f"build build/data/{name}_{build}.o: as build/data/{name}_{build}.s | build/{name}_{build}.bin")
+        for build, elf in (("src", f"build/{p.name}.elf"), ("expected", f"build/{p.name}_expected.elf")):
+            script = f"build/{p.name}_{build}.ld"
+            n += [f"build {elf}: link | {script} " + " ".join(objects[p.name, build]),
+                  f"  script = {script}", f"  map = {elf[:-4]}.map"]
+            if p.name != "mlss":
+                n.append(f"build build/{p.name}_{build}.bin: objcopy {elf}")
+    unit_objs = [f"build/{build}/{u[2]}.o" for build in ("expected", "src") for u in units]
+    n += ["", "build mlss.gba: objcopy build/mlss.elf",
           "build build/mlss.ok: check mlss.gba",
-          "build build/expected.elf: link | build/ld_script_expected.ld " + " ".join(exp_objs),
-          "  script = build/ld_script_expected.ld", "  map = build/expected.map",
-          "build build/expected.gba: objcopy build/expected.elf",
+          "build build/expected.gba: objcopy build/mlss_expected.elf",
           "build build/expected.ok: check build/expected.gba",
           "build build/report.json: report | objdiff.json " + " ".join(unit_objs),
           "build rom: phony build/mlss.ok",

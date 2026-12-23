@@ -24,7 +24,8 @@ ROM_START = 0x08000000
 def main(name):
     p = Project()
     unit = p.unit(name)
-    script = os.path.join(ROOT, "build/ld_script_expected.ld")
+    program = p.program_of(unit)
+    script = os.path.join(ROOT, f"build/{program.name}_expected.ld")
     if not os.path.exists(script) or not os.path.exists(os.path.join(ROOT, "baserom.gba")):
         sys.exit("needs baserom.gba and the shared objects: run tools/bin/ninja expected first")
     with tempfile.TemporaryDirectory(prefix="check-unit-") as tmp:
@@ -32,7 +33,7 @@ def main(name):
         text = open(script).read()
         key = f"build/expected/{name}.o("
         if key not in text:
-            sys.exit(f"{name} is not in build/ld_script_expected.ld: run python3 configure.py")
+            sys.exit(f"{name} is not in {script}: run python3 configure.py")
         with open(os.path.join(tmp, "ld.ld"), "w") as f:
             f.write(text.replace(key, obj + "("))
         elf, rom = os.path.join(tmp, "unit.elf"), os.path.join(tmp, "unit.gba")
@@ -40,7 +41,7 @@ def main(name):
         run([binutil("objcopy"), "-O", "binary", elf, rom])
         data = open(rom, "rb").read()
         nm = subprocess.run([binutil("nm"), obj], capture_output=True, text=True).stdout
-    orig = open(os.path.join(ROOT, "baserom.gba"), "rb").read()
+    orig = open(os.path.join(ROOT, "baserom.gba"), "rb").read()[program.start - ROM_START:program.end - ROM_START]
     if data == orig:
         print(f"OK {name}: the ROM is identical")
         return 0
@@ -48,7 +49,7 @@ def main(name):
     funcs = p.funcs(unit)
     n = min(len(data), len(orig))
     first = next((i for i in range(n) if data[i] != orig[i]), n)
-    addr = ROM_START + first
+    addr = program.start + first
     i = bisect.bisect_right([s.addr for s in funcs], addr) - 1
     where = f"{funcs[i].name}+0x{addr - funcs[i].addr:X}" if i >= 0 and start <= addr < end else "after the unit"
     print(f"MISMATCH {name}: first difference at 0x{addr:08X} ({where})")

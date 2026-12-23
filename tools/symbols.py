@@ -1,5 +1,8 @@
-"""Reading and writing config/symbols.txt and config/units.txt (standard library only)."""
+"""Reading and writing the symbol and unit lists in config/ (standard library only)."""
+import os
 import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 class Sym:
@@ -41,9 +44,37 @@ def load_symbols(path):
     return syms
 
 
+class Program:
+    """One linked program: its ROM range, its symbols and its code units."""
+
+    def __init__(self, name, start, end, config):
+        self.name, self.start, self.end = name, start, end
+        self.symbols_path = os.path.join(ROOT, config, "symbols.txt")
+        self.units_path = os.path.join(ROOT, config, "units.txt")
+        self.syms = load_symbols(self.symbols_path)
+        self.units = load_units(self.units_path)
+
+    def funcs(self, unit):
+        """The functions of a unit in ROM order."""
+        start, end, _ = unit
+        return [s for a, s in sorted(self.syms.items()) if start <= a < end and s.is_func]
+
+    def owns(self, unit_name):
+        """Whether the unit is this program's own (Mario Bros. shares the library units of the game)."""
+        return self.name == "mlss" or unit_name.startswith(self.name + "/")
+
+
+def load_programs():
+    """The game, and Mario Bros., which lies in its ROM as a program linked on its own: same RAM, other
+    variables. Its units are called mario_bros/..., apart from the libraries both use."""
+    return [Program("mlss", 0x08000000, 0x09000000, "config"),
+            Program("mario_bros", 0x08F50000, 0x08FDF73C, "config/mario_bros")]
+
+
 def write_symbols(path, syms):
     with open(path, "w") as f:
-        f.write("# Symbols of Mario & Luigi: Superstar Saga (EU, A88P): ADDR NAME KIND [size=N]\n"
+        title = "Mario Bros., the program at 08F50000" if "mario_bros" in path else "Mario & Luigi: Superstar Saga (EU, A88P)"
+        f.write(f"# Symbols of {title}: ADDR NAME KIND [size=N]\n"
                 "# KIND: thumb/arm = function, data = ROM data, ram = EWRAM/IWRAM variable,\n"
                 "# label = a place inside a function that other code refers to\n")
         for s in sorted(syms.values(), key=lambda s: s.addr):
@@ -63,7 +94,5 @@ def load_units(path):
 
 def binutil(name, root=None):
     """Path of arm-none-eabi-NAME: tools/binutils (tools/setup.sh) or the one on PATH."""
-    import os
-    root = root or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    local = os.path.join(root, "tools/binutils/bin", "arm-none-eabi-" + name)
+    local = os.path.join(root or ROOT, "tools/binutils/bin", "arm-none-eabi-" + name)
     return local if os.path.exists(local) else "arm-none-eabi-" + name

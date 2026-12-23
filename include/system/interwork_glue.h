@@ -5,7 +5,7 @@
 
 /* Thumb entries of ARM routines (the linker's interworking glue, system/interwork_glue.s). */
 
-void __mb_rom_entry_branch_from_thumb(void); /* enters the multiboot image's ARM entry point */
+void __mario_bros_start_from_thumb(void); /* starts Mario Bros., the program at the end of the ROM */
 void __unpack_task_resume_from_thumb(void); /* calls unpack_task_resume */
 s32 rand_below(s32 range, u32 seed); /* umull_high: the high word of range * seed, below range */
 
