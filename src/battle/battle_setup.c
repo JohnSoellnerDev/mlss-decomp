@@ -1427,13 +1427,13 @@ static inline void load_listed_block(u32 id)
     struct BlockListEntry *entry;
     void *block;
 
-    for (entry = &gWorkBuf->blocks[47]; entry->unk0 != 0; entry--)
-        if (entry->unk0 == id)
+    for (entry = &gWorkBuf->blocks[47]; entry->id != 0; entry--)
+        if (entry->id == id)
             return;
     block = sprite_load_tiles(0, id, -1, 0);
     if (block != NULL && (u32)block <= 0x07FFFFFF)
     {
-        entry->unk0 = id;
+        entry->id = id;
         entry->block = block;
     }
 }
@@ -1481,16 +1481,16 @@ void release_added_tiles(void)
 {
     struct BlockListEntry *entry = gWorld->loadedBlocks;
 
-    if (entry != NULL && entry->unk0 != 0)
+    if (entry != NULL && entry->id != 0)
     {
         do
         {
             if (entry->block != NULL)
                 sprite_block_free(entry->block);
-            entry->unk0 = 0;
+            entry->id = 0;
             entry->block = NULL;
             entry--;
-        } while (entry->unk0 != 0);
+        } while (entry->id != 0);
     }
 }
 
@@ -1508,17 +1508,17 @@ s32 release_sprite_tiles(u32 code)
 
     if (head != NULL)
     {
-        for (entry = head; entry->unk0 != 0; entry--)
+        for (entry = head; entry->id != 0; entry--)
         {
-            if (entry->unk0 == code)
+            if (entry->id == code)
             {
                 struct BlockListEntry *prev;
 
                 sprite_block_free(entry->block);
-                while (entry->unk0 != 0)
+                while (entry->id != 0)
                 {
                     prev = entry - 1;
-                    entry->unk0 = prev->unk0;
+                    entry->id = prev->id;
                     entry->block = prev->block;
                     entry = prev;
                 }
@@ -1538,7 +1538,7 @@ s32 mark_loaded_tiles(void)
     if (gWorld->displayFlags.bits.unpackBusy)
         return 1;
     freeEntry = &gWorkBuf->blocks[47];
-    while (freeEntry->unk0 != 0)
+    while (freeEntry->id != 0)
         freeEntry--;
     gWorld->loadedBlocks = freeEntry;
     return 0;
@@ -1564,9 +1564,9 @@ void load_sprite_tiles(u32 key)
 
     if (key != 0)
     {
-        for (entry = &gWorkBuf->blocks[47]; entry->unk0 != 0; entry--)
+        for (entry = &gWorkBuf->blocks[47]; entry->id != 0; entry--)
         {
-            if (entry->unk0 == key)
+            if (entry->id == key)
                 return;
         }
         block = (u32)sprite_load_tiles(0, key, -1, 0);
@@ -1575,7 +1575,7 @@ void load_sprite_tiles(u32 key)
         {
             if (block <= 0x07FFFFFF)
             {
-                entry->unk0 = key;
+                entry->id = key;
                 entry->block = (void *)block;
             }
         }

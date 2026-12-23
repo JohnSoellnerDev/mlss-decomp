@@ -13,7 +13,7 @@
 /* An entry of the list of the tile blocks a battle has loaded; the list grows downwards */
 struct BlockListEntry
 {
-    u16 unk0;
+    u16 id; /* of the sprite, 0: the entry is free */
     u16 unk2;
     void *block;
 };
