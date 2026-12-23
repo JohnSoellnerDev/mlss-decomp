@@ -27,6 +27,11 @@ void unpack_reset(void)
     gUnpackTask = NULL;
 }
 
+static inline struct UnpackJob *queued_job(s32 slot)
+{
+    return gUnpackQueue[slot];
+}
+
 /* Decompresses a block: queued for the time a frame has left, or at once when gUnpackTask is NULL. Returns 1 if
  * the job was queued. */
 u32 submit_unpack_job(struct UnpackJob *job)
@@ -40,15 +45,10 @@ u32 submit_unpack_job(struct UnpackJob *job)
 
             for (tries = 0; tries < UNPACK_QUEUE_SIZE; tries++)
             {
-                struct UnpackJob *queued = gUnpackQueue[slot];
-
-                if (queued == NULL)
-                    goto found;
-                if (queued->dst == job->dst)
+                if (queued_job(slot) != NULL && queued_job(slot)->dst == job->dst)
                     break; /* already waiting */
-                if (gUnpackQueue[slot] == NULL)
+                if (queued_job(slot) == NULL)
                 {
-                found:
                     gUnpackQueue[slot] = job;
                     job->state = UNPACK_QUEUED;
                     gUnpackQueueCount++;
