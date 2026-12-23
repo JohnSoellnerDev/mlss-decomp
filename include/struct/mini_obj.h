@@ -11,8 +11,7 @@ struct Sprite;
 /* The class table of the minigames' objects and lists: a destructor is all they have. */
 struct MiniObjClass
 {
-    u32 unk0;
-    u32 unk4;
+    struct ClassInfo info;
     OBJ_METHOD(void, destroy, void *obj, u32 flags);
 };
 
@@ -135,7 +134,7 @@ struct MiniObj
 /* The three miss marks of each brother in "Border Jump" */
 struct MissMarks
 {
-    u32 unk0;
+    u32 unused;
     struct MiniObj *marks[2][3];
 };
 

@@ -38,15 +38,12 @@
 struct ChangeRoomArgs
 {
     u16 room;
-    u16 unk2;
     s32 flags; /* bit 0: the bros walk in from the edge, bit 1: a bro who is on his own stays where he is */
     u8 dir;
-    u8 filler9[3];
     s32 x;
     s32 y;
     s32 z;
     s8 music; /* ENTER_MUSIC_* or a song */
-    u8 filler19[3];
     s32 script; /* -1: none */
 };
 
@@ -57,7 +54,7 @@ struct PlaceArgs
     s32 x;
     s32 y;
     s32 z;
-    s32 unk10;
+    s32 unused;
     s32 warp; /* obj_place's copy flag: the position becomes the object's base too */
     s32 relative; /* add to the object's position instead of setting it */
 };
@@ -66,7 +63,6 @@ struct PlaceArgs
 struct VarDirCmd
 {
     s16 var;
-    u16 unk2;
     u32 flag;
     u32 from;
     u32 to;

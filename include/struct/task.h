@@ -2,6 +2,7 @@
 #define GUARD_STRUCT_TASK_H
 
 #include "global.h"
+#include "struct/vtable.h"
 
 struct Actor;
 struct Sprite;
@@ -26,23 +27,18 @@ struct Task
     const void *vtable;   /* the object's class: struct TaskDesc, for most objects struct TaskClass */
 };
 
-/* The class table (GCC 2 vtable) of a plain task. Each method has the offset of its object in front. */
+/* The class table of a plain task */
 struct TaskDesc
 {
-    u32 unk0;
-    u32 unk4;
-    s16 thisOffset;
-    u16 unkA;
-    void (*run)(void *);
+    struct ClassInfo info;
+    OBJ_METHOD(void, run, void *obj);
 };
 
 /* The class table of an object that starts with a task */
 struct TaskClass
 {
     struct TaskDesc base;
-    s16 destroyOffset;
-    u16 unk12;
-    void (*destroy)(void *obj, u32 flags);
+    OBJ_METHOD(void, destroy, void *obj, u32 flags);
 };
 
 /* Destroys the object a task belongs to and frees it. */
@@ -50,7 +46,7 @@ static inline void task_delete(struct Task *task)
 {
     const struct TaskClass *vt = task->vtable;
 
-    vt->destroy((u8 *)task + vt->destroyOffset, 3);
+    vt->destroy.fn((u8 *)task + vt->destroy.thisOffset, 3);
 }
 
 /* A node of the pool World.taskFree, on one of the per-frame task lists (World.blockingTasks to

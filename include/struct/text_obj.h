@@ -62,7 +62,7 @@ struct TextBox
     u16 waitFrames; /* the text goes on after so many frames */
     u16 flags;
     u8 filler3E[3];
-    u8 unk41_lo : 3;
+    u8 : 3;
     u8 soundMode : 2; /* enum TextSoundMode */
     u8 sound : 3; /* index into gTextSounds */
     u16 fast : 1; /* print the rest of the page at once */
@@ -127,10 +127,10 @@ struct TextLayerState
 
         struct
         {
-            u8 unk0 : 1;
+            u8 : 1;
             u8 keepMap : 1; /* the tile map isn't copied to VRAM */
             u8 scrolling : 1; /* the boxes move to targetX, targetY */
-            u8 unk3 : 5;
+            u8 : 5;
         } bits;
     } flags;
 };
@@ -151,7 +151,7 @@ struct TextCursor
     u16 kind : 2;
     u32 frame : 3;
     u16 timer : 8;
-    u16 unk5_6 : 2;
+    u16 : 2;
     u8 filler6[2];
     u16 choiceX[8]; /* cursor position of each choice */
     u16 choiceY[8];

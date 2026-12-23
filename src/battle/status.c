@@ -152,7 +152,7 @@ static inline void part_show_stat_mark(struct ActorPart *battler)
         {                                                                                                  \
             STATUS_CACHE_FRONT_SPRITE(battler);                                                            \
             STATUS_SHOW_MARK(battler);                                                                     \
-            battler->unk12A = 1;                                                                           \
+            battler->hadStatus = 1;                                                                        \
             battler->status |= newStatus;                                                                  \
         }                                                                                                  \
         else if ((u8)(battler->gearEffect[1] - GEAR_EFFECT_LIGHT) > GEAR_EFFECT_HEAVY - GEAR_EFFECT_LIGHT) \
@@ -225,7 +225,7 @@ void status_copy(struct ActorPart *src, struct ActorPart *dst)
     dst->markTimer = src->markTimer;
     dst->markFrame = src->markFrame;
     dst->statMark = src->statMark;
-    dst->unk12A = src->unk12A;
+    dst->hadStatus = src->hadStatus;
 }
 
 /* Some trousers take 30 or 60 off the chance on a bro. An enemy is immune, always hit or in between by its
@@ -440,7 +440,7 @@ void status_end_weight(struct ActorPart *battler)
             battler->status = next;
             battler->markFrame = 0xFF;
             battler->markTimer = 1;
-            battler->unk12A = 1;
+            battler->hadStatus = 1;
             battler->turns.bits.poseCached = 1;
         }
         battler->turns.bits.weight = 0;

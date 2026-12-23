@@ -31,9 +31,9 @@ struct MeshFaceDef
 {
     u32 tile;
     const u16 *palette;
-    u8 unk8;
+    u8 filler8;
     u8 size : 2;
-    u8 unk9_2 : 6;
+    u8 : 6;
 };
 
 /* A triangle as spin_mesh_build gets it */

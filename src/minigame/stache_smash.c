@@ -296,7 +296,7 @@ extern const u8 gHeapTagStacheFade[];
 struct StacheBarEnd
 {
     struct MiniObj base;
-    s32 unk6C;
+    s32 unk6C; /* only cleared */
     s32 speed; /* added to the height each frame */
     s32 x;
     s32 y; /* bounces (at half the speed) between BAR_TOP and BAR_BOTTOM */
@@ -350,7 +350,7 @@ struct StacheMouth
     struct MiniObj *lower;
     struct MiniObj *eyes;
     s32 state;    /* enum StacheMouthState */
-    s32 unk7C;
+    s32 unk7C;    /* only cleared */
     s32 ySpeed;   /* turns round at MOUTH_TOP and MOUTH_BOTTOM */
     s32 upperGap; /* from the middle to the upper lip */
     s32 lowerGap; /* and to the lower one */

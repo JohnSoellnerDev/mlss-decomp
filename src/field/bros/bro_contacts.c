@@ -353,9 +353,9 @@ void bro_clear_contacts(struct FieldObj *bro)
     kinds >>= 1;
     bro->u.bro.meetsEnemies = kinds & one;
     kinds >>= 1;
-    bro->u.bro.unk352_4 = kinds & one;
+    bro->u.bro.meetsUnused1 = kinds & one;
     kinds >>= 1;
-    bro->u.bro.unk352_5 = kinds & one;
+    bro->u.bro.meetsUnused2 = kinds & one;
 }
 
 /* How far two boxes go into each other, 0 or less if they do not touch: from left to right, and from the back

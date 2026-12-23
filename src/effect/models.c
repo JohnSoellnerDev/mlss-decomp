@@ -22,7 +22,7 @@ struct CellGrid
     u32 palette : 4;
     u8 cols : 4;
     u32 rows : 4;
-    u8 unk25_4 : 4;
+    u8 unk25_4 : 4; /* only cleared */
     s16 speed; /* of the turn */
     s16 stagger; /* by how much a diagonal lags behind the one before */
 };

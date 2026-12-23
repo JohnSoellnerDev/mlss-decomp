@@ -53,7 +53,7 @@ struct MapPaletteAnim
 {
     u8 flags; /* PALETTE_ANIM_* */
     u8 anim; /* the animation in table 5 of the fader */
-    u16 unk2;
+    u8 filler2[2];
 };
 
 extern const struct MapLayoutSet gMapLayoutSets[];

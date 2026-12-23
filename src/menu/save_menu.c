@@ -523,7 +523,7 @@ void save_menu_update(struct SaveMenu *obj)
                 break;
             child = obj->drawTask;
             vt = child->vtable;
-            vt->base.run((u8 *)child + vt->base.thisOffset);
+            vt->base.run.fn((u8 *)child + vt->base.run.thisOffset);
             frame_update();
             obj->nextBlock = save_slot_write_blocks(obj->nextBlock, 8);
             if (obj->nextBlock == 0xFFFF)

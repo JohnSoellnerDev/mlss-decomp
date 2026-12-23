@@ -20,11 +20,19 @@
         method_->fn((void *)((u8 *)self_ + method_->thisOffset), ##args);        \
     })
 
+/* The first entry of every class table: the place of the type information, which the game does without. */
+struct ClassInfo
+{
+    s16 thisOffset;
+    s16 index;
+    const void *typeInfo; /* NULL */
+};
+
 struct BaseObj;
 
 struct BaseObjClass
 {
-    u32 unused0[2];
+    struct ClassInfo info;
     OBJ_METHOD(void, destroy, struct BaseObj *self, u32 flags); /* flags bit 0: free its memory too */
 };
 

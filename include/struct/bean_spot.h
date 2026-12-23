@@ -8,7 +8,7 @@ struct BeanSpot
 {
     u8 hidden : 1; /* nothing marks it on the map; mini Mario senses it */
     u8 dug : 1;
-    u8 unk0_2 : 6;
+    u8 : 6;
     u8 tileX;
     u8 tileY;
     u8 tileZ; /* height in half tiles */

@@ -198,7 +198,7 @@ struct CartObj;
 /* The class of a CartObj. All derive from gCartObjClass. */
 struct CartObjClass
 {
-    u32 unused0[2];
+    struct ClassInfo info;
     OBJ_METHOD(void, destroy, struct CartObj *self, u32 flags); /* flags bit 0: free its memory too */
     /* one frame (msg 0), or a enum CartObjMsg; what a result other than 0 means depends on the kind */
     OBJ_METHOD(u32, update, struct CartObj *self, struct TileRing *ground, s16 gravity, struct Vec2 *scroll,
@@ -359,7 +359,7 @@ struct CartStep;
 /* The class of a CartStep. */
 struct CartStepClass
 {
-    u32 unused0[2];
+    struct ClassInfo info;
     OBJ_METHOD(void, destroy, struct CartStep *self, u32 flags); /* flags bit 0: free its memory too */
     /* One frame. game is a CartGame or an OldCartGame; returns 0 when the game is over. */
     OBJ_METHOD(s32, run, struct CartStep *self, void *game);

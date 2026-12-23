@@ -100,7 +100,8 @@ struct FieldScript *field_script_init(struct FieldScript *script, u32 inCharge, 
     {
         vtblCopy = gFieldScriptClass;
         script->base->task.vtable = &vtblCopy;
-        vtblCopy.thisOffset = (u8 *)script - ((u8 *)&script->base->task - 4) + gFieldScriptClass.thisOffset;
+        vtblCopy.run.thisOffset =
+            (u8 *)script - ((u8 *)&script->base->task - 4) + gFieldScriptClass.run.thisOffset;
     }
 
     gFieldScript = heap_alloc_block(1, sizeof(struct FieldScriptState), gHeapTagFieldScript);
@@ -247,7 +248,7 @@ void field_script_start_room(struct FieldScript *script, u32 pc)
         left--;
     }
     vtbl = script->base->task.vtable;
-    vtbl->run((u8 *)script->base + vtbl->thisOffset);
+    vtbl->run.fn((u8 *)script->base + vtbl->run.thisOffset);
     thread_start_script(script->base->ctx, &gFieldScript->threads[FIELD_THREAD_ROOM], pc, 0, SCRIPT_RUNNING,
                         0xFF);
 }
@@ -658,7 +659,8 @@ void field_script_destroy(struct FieldScript *script, u32 flags)
     {
         vtblCopy = gFieldScriptClass;
         script->base->task.vtable = &vtblCopy;
-        vtblCopy.thisOffset = (u8 *)script - ((u8 *)&script->base->task - 4) + gFieldScriptClass.thisOffset;
+        vtblCopy.run.thisOffset =
+            (u8 *)script - ((u8 *)&script->base->task - 4) + gFieldScriptClass.run.thisOffset;
     }
 
     text_system_close();
@@ -692,7 +694,8 @@ void side_script_destroy(struct FieldScript *script, u32 flags)
         struct TaskDesc vtblCopy = gSideScriptClass;
 
         script->base->task.vtable = &vtblCopy;
-        vtblCopy.thisOffset = (u8 *)script - ((u8 *)&script->base->task - 4) + gSideScriptClass.thisOffset;
+        vtblCopy.run.thisOffset =
+            (u8 *)script - ((u8 *)&script->base->task - 4) + gSideScriptClass.run.thisOffset;
     }
     if (flags & 2)
     {
@@ -722,7 +725,8 @@ struct FieldScript *side_script_init(struct FieldScript *script, u32 inCharge, u
         struct TaskDesc vtblCopy = gSideScriptClass;
 
         script->base->task.vtable = &vtblCopy;
-        vtblCopy.thisOffset = (u8 *)script - ((u8 *)&script->base->task - 4) + gSideScriptClass.thisOffset;
+        vtblCopy.run.thisOffset =
+            (u8 *)script - ((u8 *)&script->base->task - 4) + gSideScriptClass.run.thisOffset;
     }
     gSideScript = script;
     return script;

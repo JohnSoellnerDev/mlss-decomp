@@ -28,7 +28,7 @@ struct ListObj;
 
 struct ListObjClass
 {
-    u32 unused0[2];
+    struct ClassInfo info;
     OBJ_METHOD(void, destroy, struct ListObj *self, u32 flags);
     OBJ_METHOD(void, update, struct ListObj *self);
 };

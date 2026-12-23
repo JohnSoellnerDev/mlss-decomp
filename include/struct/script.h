@@ -108,7 +108,7 @@ struct ScriptWatch
     u8 mode; /* on which thread, see field_script_start_on_free */
     u8 expect : 1;
     u8 useLeader : 1; /* for entry -1: the leading bro, else the active one (room_find_able_bro) */
-    u8 unkB_2 : 6;
+    u8 : 6;
     struct WatchBox boxes[2];
 };
 
@@ -156,11 +156,11 @@ struct FieldScriptState
     u16 keysForAll : 1; /* the filter in use is keys[0] */
     u16 keysThread : 3; /* the thread that set keys[1] */
     u16 brosMarked : 2; /* bit i: a script changed what bro i collides with, so that stays */
-    u16 unk55B_0 : 1;
+    u16 : 1;
     u16 motionMask : 4; /* bit i: motions[i] runs */
-    u16 unk55B_5 : 2;
-    u16 unk55B_7 : 1;
-    s8 unk55C;
+    u16 unk55B_5 : 2; /* only cleared */
+    u16 : 1;
+    u8 filler55C;
     s8 shakeStep; /* the scene swings between -shakeAmp and shakeAmp */
     u16 shakeCount : 6; /* swings left */
     u16 shakeAmp : 7;
@@ -230,7 +230,7 @@ struct BattleThread
     u8 slot : 4; /* the battle slot it belongs to */
     u8 linkedSlot : 4; /* the slot BATTLE_SCRIPT_WAIT_SLOT waits for */
     u16 level : 3;
-    u16 unkFE_3 : 13;
+    u16 : 13;
 };
 
 /* ScriptThread.flags of the battle scripts */

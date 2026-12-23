@@ -258,8 +258,7 @@ struct AnubooParams
 struct GrittyGoombaParams
 {
     struct WanderParams wander;
-    u16 unk1A;
-    u16 unk1C;
+    u16 unused1A[2];
     u8 hops[4];
     u8 hopHeight[4];
     u16 hopSpeed[4];
@@ -442,7 +441,7 @@ struct GlurpParams
     u16 homeSpeed[4];
     s8 waitAnimSpeed[4];
     s8 moveAnimSpeed[4];
-    s8 unk18[2];
+    s8 unused18[2];
     s8 homeAnimSpeed[2];
     s8 strikeAnimSpeed[4];
     s8 growSpeed[4];

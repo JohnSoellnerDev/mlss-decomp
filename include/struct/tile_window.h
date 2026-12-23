@@ -40,10 +40,11 @@ struct SpanNode
     s16 len;
 };
 
+/* Nodes of a second list, which nothing uses */
 struct TileWindowNode
 {
     struct TileWindowNode *next;
-    u32 unk4[3];
+    u32 data[3];
 };
 
 struct TileWindow
@@ -54,7 +55,7 @@ struct TileWindow
     struct SpanNode *dirtySpans; /* waiting for tile_window_flush, sorted by start */
     struct TileWindowNode nodePool[TILE_WINDOW_NODE_COUNT];
     struct TileWindowNode *freeNodes;
-    struct TileWindowNode *unk27C;
+    struct TileWindowNode *usedNodes;
     struct TileHeap *tileHeaps[2]; /* free lists of each tilemap's tile block (battle_script_create_text) */
     u16 *tilemap;       /* TILE_WINDOW_MAP_SIZE bytes */
 };

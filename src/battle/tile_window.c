@@ -34,7 +34,7 @@ struct TileWindow *tile_window_init(struct TileWindow *win)
     for (i = TILE_WINDOW_SPAN_COUNT - 2; i >= 0; i--)
         win->spanPool[i].next = &win->spanPool[i + 1];
     spans[TILE_WINDOW_SPAN_COUNT - 1].next = NULL;
-    win->unk27C = NULL;
+    win->usedNodes = NULL;
     win->freeNodes = win->nodePool;
     for (i = TILE_WINDOW_NODE_COUNT - 2; i >= 0; i--)
         win->nodePool[i].next = &win->nodePool[i + 1];

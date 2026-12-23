@@ -4,11 +4,11 @@
 #include "global.h"
 #include "struct/task.h"
 
-/* ChoiceScreen-in prompt with its two-choice cursor. */
+/* A question with two choices on a black screen (choice_screen_init) */
 struct ChoiceScreen
 {
     struct Task task;
-    u8 unk1C;
+    u8 unk1C; /* only cleared */
     u8 filler1D[0x24 - 0x1D];
     struct Task *drawTask;
     u8 choice; /* 0 or 1 */

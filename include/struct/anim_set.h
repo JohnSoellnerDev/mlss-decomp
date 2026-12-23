@@ -12,7 +12,7 @@ struct SpriteEntry
     u32 paletteId : 9;
     u32 tilesId : 9;
     u32 animSetId : 9;
-    u32 unk27 : 1;
+    u32 : 1;
     u32 allDirsDrawn : 1; /* no direction is another one mirrored */
     u32 dirMode : 2; /* directions it can face; 0: one, 1: four, 2 and 3: eight */
     u32 unpacked : 1; /* its tiles are not packed */

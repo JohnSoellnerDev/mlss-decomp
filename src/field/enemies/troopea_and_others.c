@@ -570,7 +570,7 @@ void paratroopea_start_fall(struct Room *room, struct FieldObj *enemy, struct En
 
     enemy->state = OBJ_STATE_PLAY;
     obj_set_dir_anim(enemy, OBJ_ANIM_DIR(enemy) + 4, 0);
-    enemy->u.enemy.unk33E_3 = 1;
+    enemy->u.enemy.dropped = 1;
     enemy->sprite->animSpeed = OF_MOOD(params->fallAnimSpeed, &enemy->ai);
     enemy->ai.waitTimer = *(ENEMY_PARAMS(&enemy->ai, ParatroopeaParams)->fallWait + RANDOM(4));
     enemy->moveStepZ = ENEMY_PARAMS(&enemy->ai, ParatroopeaParams)->fallSpeed[0];
@@ -2046,7 +2046,7 @@ void paratroopea_fall(struct Room *room, struct FieldObj *enemy, struct EnemySte
     }
     if (--ai->waitTimer == 0)
     {
-        enemy->u.enemy.unk33E_3 = 0;
+        enemy->u.enemy.dropped = 0;
         steps->now = steps->next;
     }
 }

@@ -659,8 +659,8 @@ struct FieldObj *bro_init(struct FieldObj *bro, s32 def, u32 index)
     bro->u.bro.meetsBoards = 0;
     bro->u.bro.meetsBlocks = 0;
     bro->u.bro.meetsEnemies = 0;
-    bro->u.bro.unk352_4 = 0;
-    bro->u.bro.unk352_5 = 0;
+    bro->u.bro.meetsUnused1 = 0;
+    bro->u.bro.meetsUnused2 = 0;
     bro->alwaysOnScreen = 1;
     bro->usesFinalPriority = 1;
     bro->u.bro.canTurn = 1;

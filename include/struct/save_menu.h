@@ -35,7 +35,7 @@ struct SaveMenu
     u16 slotMask; /* what obj_palettes_load returned, not read */
     u8 songMask;
     u8 songs[2];
-    u8 unk65;
+    u8 unk65; /* 0 and 4: nothing reads them */
     u8 unk66;
     u8 redraw; /* SAVE_MENU_REDRAW_TEXT, ...: what save_menu_draw_text has to do */
     u8 redrawPart; /* REDRAW_* */

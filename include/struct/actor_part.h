@@ -268,7 +268,7 @@ struct ActorPart
     s32 homeY;
     s32 homeZ;
     struct PartSetup *setup;
-    u32 turnScript; /* enemies: PartTemplate.unk20 */
+    u32 turnScript; /* enemies: PartTemplate.turnScript */
     s16 id; /* PART_ID_MARIO, PART_ID_LUIGI or an index in gPartTemplates */
     u8 fillerEE[0xF0 - 0xEE];
     struct PartTemplate *template; /* enemies: their copy of it (BattleWork.templates) */
@@ -302,7 +302,7 @@ struct ActorPart
     u16 markTimer; /* its status mark (status_marks_update): frames until the next picture */
     s8 markFrame;
     s8 statMark; /* which of the raised and lowered stats (STATUS_STATS) is shown, -1: none */
-    u8 unk12A;
+    u8 hadStatus; /* set with each new status; nothing reads it */
     /* heroes: enum GearEffect of the worn badge, trousers and accessory, 0 for none */
     u8 gearEffect[3];
     u8 filler12E[0x130 - 0x12E];

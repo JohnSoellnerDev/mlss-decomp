@@ -88,7 +88,7 @@ struct Sys
     u16 swapUpDown : 1;
     u16 swapRightLeft : 1;
     u16 noPoll : 1;            /* frame_update doesn't call poll_keys */
-    u16 unk78_15 : 1;
+    u16 : 1;
     u16 keysForced;            /* keys reported held at every poll */
     u16 keysOnce;              /* keys reported pressed at the next poll only */
     u8 filler7E[0x80 - 0x7E];
@@ -106,7 +106,7 @@ struct Sys
     u32 tickOn : 1; /* the play-time counter is running */
     u32 keyTimer : 4;
     u32 keyPeriod : 4;
-    u8 unk88A_1 : 1;
+    u8 : 1;
     u8 saveValid : 1; /* save_init passed */
     u8 resetCombo : 1;
     u8 easySleep : 1; /* option: L+R+Select puts the console to sleep */
@@ -114,7 +114,7 @@ struct Sys
     u8 sleepArmed : 1;
     u8 asleep : 1;
     u8 rumble : 1; /* option: rumble (Game Boy Player) */
-    u8 unk88B_1 : 7;
+    u8 : 7;
     u8 soundOn : 1;
     u8 vcountMode : 2; /* 1: the VCOUNT interrupt is on (set_vcount_mode) */
     u16 vcountLine : 7; /* its scanline */

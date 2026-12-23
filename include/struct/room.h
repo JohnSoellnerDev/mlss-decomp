@@ -25,7 +25,7 @@ struct RoomExit
     u16 upperFloor : 1; /* it is on the upper floor of its cells */
     u16 toUpperFloor : 1; /* and leads to the upper floor there */
     u16 room : 9;
-    u16 unk5_7 : 1;
+    u16 : 1;
     u8 filler6;
     u8 cellX; /* where they come in, */
     u8 cellY;
@@ -33,7 +33,7 @@ struct RoomExit
     u8 pixelY : 4;
     u8 walkIn : 1; /* they walk in from the edge */
     u8 last : 1; /* the list ends here */
-    u8 unkA_2 : 6;
+    u8 : 6;
     u8 fillerB;
 };
 
@@ -268,7 +268,7 @@ struct Room
     u16 fadeMode : 4; /* enum RoomFade, the last one started */
     s32 waveMode : 4; /* 0: the map waves (room_start_waves), -1: it does not */
     u16 restoresColour9 : 1;
-    u16 unkFD_4 : 4;
+    u16 : 4;
     u16 savedColour9; /* colour 9 of BG palette 15 while a fade uses it */
     s16 walkSpeed; /* of the bros, 8.8 */
     struct WipeCircle circleWipe; /* the fade modes 6 and 7 (room_start_circle_wipe) */
@@ -316,7 +316,7 @@ struct Room
     u8 shop : 2;
     u8 gameOver : 1;
     u8 startsEnding : 1;
-    u8 unk12D_6 : 2;
+    u8 : 2;
     s16 shakeX; /* added to the camera's position */
     s16 shakeY;
     u8 filler132[0x134 - 0x132];
@@ -390,11 +390,11 @@ struct Room
     s32 turned; /* how far they have come (8.8), */
     s16 turnSpeed; /* and how much more each frame */
     /* 0x26A */
-    u16 unk26A_0 : 1;
+    u16 : 1;
     u16 leavesByWhirlpool : 1; /* it leads into another room */
     u16 braking : 1; /* the pad points against the way they roll */
     u16 lowJump : 1; /* they jumped while braking */
-    u16 unk26A_4 : 2;
+    u16 : 2;
     u16 syncStays : 1; /* the bros stay in step until something else ends it */
     u16 barrelIndex : 6; /* entry of the barrel a bro is in */
     u16 waterShots : 3; /* how often the bro who drank can still spit */
@@ -427,7 +427,7 @@ struct Room
     u8 restoresBg0 : 1; /* the transition used BG0: savedBg0Cnt goes back into it */
     u8 transitionToBattle : 1;
     u8 unusedKind : 3;
-    u8 unk291_6 : 2;
+    u8 : 2;
     u16 transitionTimer;
     u16 savedBg0Cnt;
     u8 filler296[0x2A8 - 0x296];
@@ -451,7 +451,7 @@ struct Room
     u8 entering : 1; /* they walk in from the edge of the map */
     u8 backWaits : 1; /* the second bro waits before he follows */
     u8 cameSurfing : 1; /* they come in through a whirlpool */
-    u8 unk2B8_7 : 1;
+    u8 : 1;
     s8 enterMusic;
     u8 exitHeading; /* where the bros faced when the room before was left */
     u8 exitDir;

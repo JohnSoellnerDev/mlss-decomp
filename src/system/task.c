@@ -102,7 +102,7 @@ void run_tasks(void)
                             if (++task->periodCount >= -period)
                             {
                                 desc = task->vtable;
-                                desc->run((u8 *)task + desc->thisOffset);
+                                desc->run.fn((u8 *)task + desc->run.thisOffset);
                                 task->periodCount = 0;
                             }
                             if (gSys.current != NULL)
@@ -114,7 +114,7 @@ void run_tasks(void)
                         else
                         {
                             desc = task->vtable;
-                            desc->run((u8 *)task + desc->thisOffset);
+                            desc->run.fn((u8 *)task + desc->run.thisOffset);
                             if (gSys.current != NULL)
                             {
                                 task->runCount++;

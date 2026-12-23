@@ -39,7 +39,7 @@ struct SaveRoom
     u32 joinsOnTouch : 1;
     u32 together : 1;
     u32 waterShots : 3;
-    u32 unk9 : 1;
+    u32 : 1;
     u32 pairMove : 3;
     u32 cameraTarget : 5;
     u32 switching : 1;

@@ -16,7 +16,7 @@ struct ObjList;
 
 struct ObjListClass
 {
-    u32 unused0[2];
+    struct ClassInfo info;
     OBJ_METHOD(void, destroy, struct ObjList *self, u32 flags); /* flags bit 0: free the list too */
     OBJ_METHOD(void, append, struct ObjList *self, struct BaseObj *obj);
 };

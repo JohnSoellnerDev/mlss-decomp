@@ -120,7 +120,7 @@ struct FieldObjPose
     u8 onUpperFloor : 1; /* stands on the cell's upper floor */
     u8 slopeDir : 2;
     u32 layers : 2; /* the cell's collision layers */
-    u8 unk26_6 : 2;
+    u8 : 2;
 };
 
 /* What an enemy is told about its area and its moves (loaded from its record); the four entries
@@ -137,7 +137,7 @@ struct FieldObjWander
     u16 linkIndex;
     u8 edgeMargin; /* bit 0: keep a whole move length clear of the area's edges */
     u8 waitState : 3; /* the state it takes while it waits (obj_set_state) */
-    u8 unk37_3 : 5;
+    u8 : 5;
     s16 areaTop; /* the area it stays in, pixels */
     s16 areaBottom;
     s16 areaLeft;
@@ -171,7 +171,7 @@ struct FieldObjSeek
 struct FieldObjShot
 {
     u16 speed[4]; /* of a shot that flies straight on */
-    u16 unk8[8];
+    u16 unused8[8];
     u16 fallSpeed[4]; /* how fast the other shots start to fall */
     u16 fallingSpeed[4]; /* and how fast they fly while they do */
 };
@@ -199,7 +199,7 @@ struct FieldObjPath
     u8 mode : 2; /* enum PathMode */
     u8 random : 1; /* goes to the next or the previous point at random */
     u8 backward : 1;
-    u8 unk30_4 : 4;
+    u8 : 4;
     s8 count;
     s16 x[16];
     s16 y[16];
@@ -376,8 +376,8 @@ struct FieldObjBro
     u8 meetsBoards : 1;
     u8 meetsBlocks : 1;
     u16 meetsEnemies : 1;
-    u8 unk352_4 : 1; /* two more kinds, which nothing asks for */
-    u8 unk352_5 : 1;
+    u8 meetsUnused1 : 1; /* two more kinds, which nothing asks for */
+    u8 meetsUnused2 : 1;
     u8 drawnBelowAll : 1; /* he is below the ground */
     u8 leads : 1; /* walks in front */
     /* 0x353 */
@@ -402,14 +402,14 @@ struct FieldObjBro
     u8 insideObj : 1; /* came out inside an object and has not left it yet */
     u32 onTileCorners : 1; /* bro_hits_tile */
     u8 exhausted : 1; /* stands bent over with 1 HP or less */
-    u8 unk35A_3 : 5;
+    u8 : 5;
     /* 0x35B */
-    u8 unk35B_0 : 3;
+    u8 : 3;
     u8 mini : 1; /* hammered small */
     u8 underground : 1; /* hammered into the ground */
     u8 waterFilled : 1; /* has drunk water he can spit */
     u8 inBarrel : 1; /* walks around in a barrel */
-    u8 unk35B_7 : 1;
+    u8 : 1;
     s32 maxZ; /* 0x35C: he does not rise above it */
     u8 filler24[0x362 - 0x360];
     s16 prevSpeedX; /* 0x362 */
@@ -458,9 +458,9 @@ struct FieldObjEnemy
     /* 0x33E */
     u8 spinStep : 2; /* enum TossStep */
     u8 savedAirborne : 1; /* airborne from before the spin */
-    u8 unk33E_3 : 1;
+    u8 dropped : 1; /* a Paratroopea has dropped onto a bro; nothing asks for it */
     u8 startsWithBody : 1; /* its body is active when it comes back */
-    u8 unk33E_5 : 3;
+    u8 : 3;
     u8 savedHeading; /* 0x33F: from before the spin */
     u8 spinTimer; /* 0x340 */
     u8 filler5[3];
@@ -473,7 +473,7 @@ struct FieldObjBody
     u8 behaves : 1;
     u8 statePending : 1;
     u8 pendingState : 3; /* the same for the body */
-    u8 unk33C_5 : 3;
+    u8 : 3;
     u8 filler1[7];
     struct FieldObj *enemy; /* 0x344: the object it belongs to */
 };
@@ -483,13 +483,13 @@ struct FieldObjBlock
 {
     /* 0x33C */
     u8 hittable : 1;
-    u8 unk33C_1 : 1;
+    u8 unk33C_1 : 1; /* only cleared */
     u8 fromMap : 1; /* made from an entry of the room's block table */
     u8 look : 3; /* its sprite and animation: row of gSpriteSelectAnimTable */
     u16 drop : 4; /* what its drop looks like (drop_roll bits 0-3) */
     u32 dropCount : 7;
     s16 bumpStep : 8; /* step of the wave it makes when hit, -1: not moving */
-    u16 unk33E_9 : 7;
+    u16 : 7;
     s16 hitsLeft; /* 0x340 */
     s16 hitTimer; /* frames left for the next hit, -1: not hit yet */
     s16 blockId; /* 0x344: its story flag is 0x1360 + blockId; -1: none */
@@ -542,7 +542,7 @@ struct FieldObj
     u8 onUpperFloor : 1; /* stands on the cell's upper floor */
     u8 slopeDir : 2;
     u32 layers : 2; /* the cell's collision layers */
-    u8 unk26_6 : 2;
+    u8 : 2;
     struct FieldObjPose prev; /* 0x28: the frame before; its last word holds the sprite position */
     u16 prevSpriteX; /* 0x50 */
     u16 prevSpriteY;
@@ -575,7 +575,7 @@ struct FieldObj
     u8 interacts : 1; /* touching it can start something */
     u8 visible : 1; /* its sprite is in the draw list */
     u8 hasShadow : 1; /* draws a shadow below itself */
-    u8 unk20F_3 : 5;
+    u8 : 5;
     /* 0x210 */
     u8 climbsInAir : 1; /* treated as if on the ground while airborne */
     u8 passesHardFloor : 1; /* floors that cannot be dug through do not stop it */
@@ -587,9 +587,9 @@ struct FieldObj
     u8 usesFinalPriority : 1;
     /* 0x211 */
     u8 alwaysOnScreen : 1; /* not checked for being off the screen */
-    u8 unk211_1 : 7;
+    u8 : 7;
     /* 0x212 */
-    u8 unk212_0 : 5;
+    u8 : 5;
     u8 shapeLoaded : 1; /* obj_load_boxes has run */
     u8 shadowOnGround : 1; /* has its shadow also while it stands */
     u16 blinkMode : 2; /* enum BlinkMode */
@@ -618,7 +618,7 @@ struct FieldObj
     u8 defaultSprite : 1; /* spriteKind is one of the bros' normal sprites */
     /* 0x217 */
     u8 updateLevels : 1; /* look at the map cell even when not moving */
-    u8 unk217_1 : 7;
+    u8 : 7;
     u16 spriteKind; /* 0x218: what sprite table entry it shows */
     u16 nextSpriteKind;
     u16 prevSpriteKind;

@@ -14,7 +14,7 @@ extern void (*gRamDecompressRoutine)(const void *src, void *dst);
 
 struct RingTestObjClass
 {
-    u32 unused0[2];
+    struct ClassInfo info;
     OBJ_METHOD(void, destroy, struct RingTestObj *self, u32 flags);
     OBJ_METHOD(void, update, struct RingTestObj *self, struct Vec2 *camera);
     OBJ_METHOD(void, createSprite, struct RingTestObj *self, u32 withSize);
@@ -63,7 +63,7 @@ struct RingTest
 
 struct RingTestStateClass
 {
-    u32 unused0[2];
+    struct ClassInfo info;
     OBJ_METHOD(void, destroy, struct RingTestState *self, u32 flags);
     OBJ_METHOD(s32, step, struct RingTestState *self,
                struct RingTest *scene); /* nonzero: the scene is over */
@@ -78,7 +78,7 @@ struct ObjListOwner
 
 struct ObjListOwnerClass
 {
-    u32 unused0[2];
+    struct ClassInfo info;
     OBJ_METHOD(void, destroy, struct ObjListOwner *self, u32 flags);
 };
 

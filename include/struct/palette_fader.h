@@ -28,7 +28,7 @@ struct PaletteSlot
             u8 state : 2; /* 0 = free, 1 = running, 2 = stopped */
             u8 isObj : 1; /* 1: OBJ palette, 0: BG palette */
             u8 mode : 3; /* enum PaletteSlotMode */
-            u8 unk6 : 2;
+            u8 : 2;
         } __attribute__((packed)) bits;
     } __attribute__((packed)) kind;
 
@@ -52,7 +52,7 @@ struct PaletteSlot
         struct
         {
             u8 last : 4;
-            u8 unk4 : 4;
+            u8 : 4;
         } __attribute__((packed)) bits;
     } __attribute__((packed)) altRow;
 

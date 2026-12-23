@@ -11,7 +11,7 @@ struct OamNode;
    replace some of the methods. */
 struct FieldObjClass
 {
-    u32 unused0[2];
+    struct ClassInfo info;
     OBJ_METHOD(void, destroy, struct FieldObj *self, u32 flags); /* flags bit 0: free its memory too */
     OBJ_METHOD(void, createSprite, struct FieldObj *self, const u16 *ids, const u16 *extras, void *table);
     OBJ_METHOD(void, saveSprite, struct FieldObj *self);
