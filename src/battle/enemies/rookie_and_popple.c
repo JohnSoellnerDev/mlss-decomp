@@ -247,7 +247,7 @@ void rookie_slam_leap(struct Actor *obj)
         sprite_set_action(obj->child, 4, 0, 0);
         effect_spawn_at(0x21FB, BASE_PX(obj), obj);
         WALK_TO(obj, 0xA000, 0x6800, 0xA000, 0x500);
-        play_sound(0x69, -1);
+        play_sound(SE_ENEMY_JUMP, -1);
         obj->state = rookie_slam_at_top;
     }
 }
@@ -287,7 +287,7 @@ void rookie_slam_fall(struct Actor *obj)
     if (obj->posZ <= 0)
     {
         obj->posZ = 0;
-        play_sound(0x40, -1);
+        play_sound(SE_BLAST, -1);
         actor_release(obj->child->child);
         sprite_set_action(obj, 6, SPRITE_ROOKIE_SLAM, 0);
         sprite_set_action(obj->child, 6, 0, 0);
@@ -608,7 +608,7 @@ void rookie_throw_load(struct Actor *obj)
 {
     obj->u.dx++;
     if (obj->u.dx == 0x37)
-        play_sound(0x9D, -1);
+        play_sound(SE_FLARE, -1);
     if (obj->sprite->flags.animDone)
     {
         struct Actor *partner = &gWorld->slots[0]->body;

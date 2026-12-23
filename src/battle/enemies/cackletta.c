@@ -25,6 +25,9 @@
 
 #define SE_THUNDER_HOLE 0x15D
 #define EFFECT_THUNDER 0x1202
+#define EFFECT_THUNDER_POINT 0x11E6
+#define EFFECT_THUNDER_FLASH 0x11F0
+#define EFFECT_HOLES 0x2C7D
 
 /* A sprite's depth: SPRITE_ORDER_DEFAULT unless placed against another. */
 #define SPRITE_ORDER_DEFAULT 0x400
@@ -99,7 +102,7 @@ void cackletta_holes_create(struct Actor *obj)
         child->vz = 1;
 
         play_sound(SE_THUNDER_HOLE, -1);
-        effect_spawn_at(0x2C7D, POS_PX(obj), obj);
+        effect_spawn_at(EFFECT_HOLES, POS_PX(obj), obj);
         obj->state = cackletta_holes_laugh;
     }
 }
@@ -128,7 +131,7 @@ void cackletta_holes_watch(struct Actor *obj)
     }
     if (--obj->work.holes.effectTimer < 0)
     {
-        effect_spawn_at(0x2C7D, POS_PX(obj), obj);
+        effect_spawn_at(EFFECT_HOLES, POS_PX(obj), obj);
         obj->work.holes.effectTimer = RANDOM(10) + 50;
     }
     /* bit 0: the child was placed by its attached sprite, bit 1: the grandchild */
@@ -423,7 +426,7 @@ void cackletta_thunder_start(struct Actor *obj)
             PLAY_SET_ONCE(obj, 5, 0x40BF);
         }
     }
-    effect_spawn_at(0x11E6, POS_PX(obj), obj);
+    effect_spawn_at(EFFECT_THUNDER_POINT, POS_PX(obj), obj);
     obj->state = cackletta_thunder_point;
 }
 
@@ -452,7 +455,7 @@ void cackletta_thunder_flash(struct Actor *obj)
     path_advance_flagged(obj);
     if (obj->flags.arrived)
     {
-        effect_spawn_at(0x11F0, POS_PX(obj), obj);
+        effect_spawn_at(EFFECT_THUNDER_FLASH, POS_PX(obj), obj);
         if (obj->part->hp != 0)
         {
             obj->motionStart = UDIV(PROGRESS_FULL, 40);
@@ -671,7 +674,7 @@ void cackletta_thunder_both_strike(struct Actor *obj)
     path_advance_flagged(obj);
     if (obj->flags.arrived)
     {
-        effect_spawn_at(0x11F0, POS_PX(obj), obj);
+        effect_spawn_at(EFFECT_THUNDER_FLASH, POS_PX(obj), obj);
         if (marioPart->body.mode.side == SIDE_HERO)
         {
             obj->target = mario;
@@ -770,7 +773,7 @@ void cackletta_thunder_both_start(struct Actor *obj)
     {
         PLAY_SET_ONCE(obj, 8, 0x40BF);
     }
-    effect_spawn_at(0x11E6, POS_PX(obj), obj);
+    effect_spawn_at(EFFECT_THUNDER_POINT, POS_PX(obj), obj);
     obj->state = cackletta_thunder_both_point;
 }
 

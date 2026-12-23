@@ -23,6 +23,10 @@
 #define SPRITE_SISTER_1 0x4114
 #define SPRITE_SISTER_1_HALF 0x4115
 
+#define SE_FREEZE_WALK 0x99
+
+#define EFFECT_SISTER_BUMP 0x1FCF
+
 /* Both halves of a sister */
 #define SISTER_ACTION(obj, action)                     \
     {                                                  \
@@ -143,7 +147,7 @@ void sister_hug_grab(struct Actor *obj)
         SISTER_SHOW_CAUGHT(obj, poisoned, 0x4118);
         effect_spawn_at(0x1F74, BASE_PX(obj), obj);
     }
-    play_sound(0xAE, -1);
+    play_sound(SE_TAKE_HOLD, -1);
     obj->state = sister_hug_release;
 }
 
@@ -259,9 +263,9 @@ void sister_roll_run(struct Actor *obj)
     if (obj->posX / 0x100 <= -0x40)
     {
         sound_stop_song(SE_ENEMY_CHARGE);
-        play_sound(0x40, -1);
-        effect_spawn_at(0x1FCF, 0, obj->child->child->baseY / 0x100, obj->child->child->baseZ / 0x100 - 0x30,
-                        obj);
+        play_sound(SE_BLAST, -1);
+        effect_spawn_at(EFFECT_SISTER_BUMP, 0, obj->child->child->baseY / 0x100,
+                        obj->child->child->baseZ / 0x100 - 0x30, obj);
         obj->state = sister_roll_toss_hero;
     }
 }
@@ -357,7 +361,8 @@ void sister_roll_fly_back(struct Actor *obj)
 
 void sister_roll_knocked_back(struct Actor *obj)
 {
-    effect_spawn_at(0x1FCF, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100 - 0x30, obj);
+    effect_spawn_at(EFFECT_SISTER_BUMP, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100 - 0x30,
+                    obj);
     sprite_show(obj->child->sprite);
     obj->child->flags.attached = 1;
     if (obj->work.sister.look == 0)
@@ -395,7 +400,7 @@ void jojora_freeze_approach(struct Actor *obj)
     obj->drawDepth = obj->target->drawDepth - 5;
     sprite_set_action(obj, 3, 0, 0);
     WALK_TO(obj, obj->target->part->homeX + 0x1800, obj->target->part->homeY, obj->baseZ, 0x199);
-    play_sound(0x99, -1);
+    play_sound(SE_FREEZE_WALK, -1);
     obj->state = jojora_freeze_arrive;
 }
 
@@ -450,10 +455,10 @@ void jojora_freeze_arrive(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        sound_stop_song(0x99);
+        sound_stop_song(SE_FREEZE_WALK);
         sprite_set_action(obj, 4, 0, 0);
         contact_list_add_enemy(obj);
-        play_sound(0x118, -1);
+        play_sound(SE_CAST, -1);
         obj->state = jojora_freeze_wind_up;
     }
 }
@@ -466,7 +471,7 @@ s32 sister_roll_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind
         return missed;
     obj->state = sister_roll_knocked_back;
     sound_stop_song(SE_ENEMY_CHARGE);
-    play_sound(0x40, -1);
+    play_sound(SE_BLAST, -1);
     return 0;
 }
 

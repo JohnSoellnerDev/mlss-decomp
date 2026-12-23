@@ -19,6 +19,8 @@
 #include "system/ram_routines.h"
 #include "system/sound.h"
 
+#define EFFECT_SAND_SPRAY 0x1296
+
 void sand_fish_approach(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
@@ -48,7 +50,8 @@ void sand_fish_emerge(struct Actor *obj)
     {
         if (obj->work.pick.variant == 0)
         {
-            effect_spawn_at(0x1296, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100, obj);
+            effect_spawn_at(EFFECT_SAND_SPRAY, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100,
+                            obj);
             child = actor_spawn(obj->part, 0x40F8, BASE_PX(obj), obj->sprite->oam.flipX, 1);
             obj->child = child;
             obj_child_flags(obj, child, 1);
@@ -80,7 +83,7 @@ void sand_fish_emerge(struct Actor *obj)
             obj->posY = 0x10000;
             obj->baseY = 0x10000;
             obj->state = sand_cheep_leap_land;
-            play_sound(0x57, -1);
+            play_sound(SE_ENEMY_SPIT, -1);
         }
         else
         {
@@ -134,7 +137,8 @@ void sand_cheep_leap_land(struct Actor *obj)
     {
         obj->baseX = obj->posX = obj->targetX;
         obj->baseY = obj->posY = obj->targetY;
-        effect_spawn_at(0x1296, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100, obj);
+        effect_spawn_at(EFFECT_SAND_SPRAY, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100,
+                        obj);
         sprite_set_action(obj, 6, 0, 0);
         obj->state = sand_cheep_leap_sink;
     }

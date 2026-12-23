@@ -24,9 +24,9 @@
 #include "struct/world.h"
 #include "system/sound.h"
 
-#define SE_TRUNKLE_PUNCH 0x12B
-
 #define SPRITE_SPIKED_BALL 0x4055
+
+#define EFFECT_TRUNKLE_SHOT 0x23CC
 
 /* What he breathes in (work.spin.kind) */
 enum InhaledItem
@@ -172,7 +172,7 @@ void trunkle_shoot_fire(struct Actor *obj)
             }                                                                                            \
             else                                                                                         \
             {                                                                                            \
-                effect_spawn_at(0x23CC, BASE_PX(obj), obj);                                              \
+                effect_spawn_at(EFFECT_TRUNKLE_SHOT, BASE_PX(obj), obj);                                 \
             }                                                                                            \
             obj->timer = 10;                                                                             \
         }                                                                                                \
@@ -396,12 +396,12 @@ s32 inhaled_item_touch(struct Actor *obj, struct Actor *owner, s32 kind)
         popupZ = part_height(owner->part);
         heal_popup_spawn(newHp - owner->part->hp, owner->baseX / 0x100, owner->baseY / 0x100, popupZ, 1);
         owner->part->hp = newHp;
-        effect_spawn_at(0xF93, BASE_PX(owner), owner);
+        effect_spawn_at(EFFECT_ITEM_HEALS, BASE_PX(owner), owner);
         actor_release(obj);
         return 1;
     case INHALED_POISON_MUSHROOM:
         status_try_poison_short(owner->part, 0xC8);
-        effect_spawn_at(0x2396, BASE_PX(owner), owner);
+        effect_spawn_at(EFFECT_ITEM_POISONS, BASE_PX(owner), owner);
         actor_release(obj);
         return 1;
     default:
@@ -430,7 +430,7 @@ void trunkle_punch_run(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         sound_stop_song(SE_GROUND_WAVE);
-        play_sound(SE_TRUNKLE_PUNCH, -1);
+        play_sound(SE_HEAVY_BLOW, -1);
         sprite_set_action(obj, 4, 0, 0);
         effect_spawn_at(0x2454, BASE_PX(obj), obj);
         obj->state = trunkle_punch_raise;
@@ -467,7 +467,7 @@ void trunkle_punch_run_home(struct Actor *obj)
     TRAIL_EFFECT(obj, 0x2487, 8);
     if (obj->motionLeft == 0)
     {
-        play_sound(SE_TRUNKLE_PUNCH, -1);
+        play_sound(SE_HEAVY_BLOW, -1);
         sprite_set_action(obj, 9, 0, 0);
         effect_spawn_at(0x2462, BASE_PX(obj), obj);
         obj->state = trunkle_punch_end;
@@ -657,7 +657,7 @@ void trunkle_punch_turn(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 7, 0, 0);
-        play_sound(SE_TRUNKLE_PUNCH, -1);
+        play_sound(SE_HEAVY_BLOW, -1);
         effect_spawn_at(0x2479, BASE_PX(obj), obj);
         obj->state = trunkle_punch_leave;
     }
@@ -720,14 +720,14 @@ void inhaled_item_vanish(struct Actor *obj)
 
 void trunkle_shot_2_cross(struct Actor *obj)
 {
-    TRAIL_EFFECT(obj, 0x23CC, 0xA);
+    TRAIL_EFFECT(obj, EFFECT_TRUNKLE_SHOT, 0xA);
     if (obj->motionLeft == 0)
         obj->state = trunkle_shot_2_pass;
 }
 
 void trunkle_shot_1_cross(struct Actor *obj)
 {
-    TRAIL_EFFECT(obj, 0x23CC, 0xA);
+    TRAIL_EFFECT(obj, EFFECT_TRUNKLE_SHOT, 0xA);
     if (obj->motionLeft == 0)
         obj->state = trunkle_shot_1_pass;
 }
@@ -807,7 +807,7 @@ void trunkle_roll_crouch(struct Actor *obj)
 void trunkle_punch_start(struct Actor *obj)
 {
     sprite_set_action(obj, 2, 0, 0);
-    play_sound(SE_TRUNKLE_PUNCH, -1);
+    play_sound(SE_HEAVY_BLOW, -1);
     effect_spawn_at(0x243D, BASE_PX(obj), obj);
     obj->state = trunkle_punch_set_off;
 }

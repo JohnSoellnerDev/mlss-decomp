@@ -16,6 +16,7 @@
 #include "system/sound.h"
 
 #define SE_YOYO 0x89
+#define SE_YOYO_TURN 0x41
 
 /* The action (or the sprite) for the bro it attacks. */
 #define FOR_BRO(obj, mario, luigi) (-(obj)->target->part->id != -PART_ID_MARIO ? (luigi) : (mario))
@@ -140,7 +141,7 @@ void yoyo_fly(struct Actor *obj)
         effect_spawn_at(FOR_BRO(obj, 0x20CD, 0x20D5), BASE_PX(obj), obj);
         obj->state = yoyo_turn;
         sound_stop_song(SE_YOYO);
-        play_sound(0x41, -1);
+        play_sound(SE_YOYO_TURN, -1);
     }
 }
 
@@ -177,7 +178,7 @@ void yoyo_turn(struct Actor *obj)
         path_set_speed(obj, 0x600);
         sprite_set_action(obj, 0, 0, 0);
         obj->state = yoyo_return;
-        sound_stop_song(0x41);
+        sound_stop_song(SE_YOYO_TURN);
     }
 }
 

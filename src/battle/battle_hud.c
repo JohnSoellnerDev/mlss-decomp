@@ -41,6 +41,8 @@
 #include "system/sound.h"
 #include "text/text_printer.h"
 
+#define SE_BLOCKS_TURN 0x78
+
 /* a figure jump's vertical speed (dh, added to its height) drops by this each frame */
 #define FIGURE_JUMP_GRAVITY 0xB3
 
@@ -232,7 +234,7 @@ void command_ring_fill(struct CommandRing *ring)
         slot = gWorld->commandBlocks[i];
         if (slot == NULL)
         {
-            slot = actor_spawn(NULL, 0x7001, gWorld->active->body.baseX / 0x100,
+            slot = actor_spawn(NULL, SPRITE_BATTLE_ICONS, gWorld->active->body.baseX / 0x100,
                                gWorld->active->body.baseY / 0x100, 0x30, 0, 1);
             slot->drawGroup = 0xFF;
             slot->showFlags.shadow = 1;
@@ -678,14 +680,14 @@ s32 command_ring_move_cursor(u32 cursor, u32 count)
                 next = sel - 1;
             sel = next;
             gWorld->blockAngle -= 1;
-            play_sound(0x78, -1);
+            play_sound(SE_BLOCKS_TURN, -1);
         }
         if ((gSys.keys[1].fired & DPAD_RIGHT) != 0 && count != 1)
         {
             next = count - 1;
             sel = (sel < next) ? sel + 1 : 0;
             gWorld->blockAngle += 1;
-            play_sound(0x78, -1);
+            play_sound(SE_BLOCKS_TURN, -1);
         }
     }
     gWorld->commandRing->index = sel;
@@ -999,7 +1001,7 @@ void cursor_point_at_part(struct ActorPart *part, s32 action)
         y = part->body.baseY / 0x100 + part->setup->ofsY;
         z = part->body.baseZ / 0x100 + part_height(part);
     }
-    cursor_place(x, y, z, action, 0x7001);
+    cursor_place(x, y, z, action, SPRITE_BATTLE_ICONS);
 }
 
 #define LIST_ROW_HEIGHT 11
@@ -1048,7 +1050,7 @@ void cursor_place_in_list(s32 index, s32 list, s32 highlighted, s32 modeBase)
     x = (gListWindowX[list] << 3) + 4 + battle_map_camera_x(gWorld->battleMap);
     y = battle_map_camera_y(gWorld->battleMap);
     rowOffset = index * LIST_ROW_HEIGHT + (gListWindowY[list] << 3);
-    cursor_place(x, 0, y - rowOffset - 0x18, mode, 0x7001);
+    cursor_place(x, 0, y - rowOffset - 0x18, mode, SPRITE_BATTLE_ICONS);
 }
 
 /* A 2-frame OBJ tile animation: each frame is 8 tiles (0x100 bytes) of a 16-tile block in gWorkBuf,
@@ -1986,7 +1988,7 @@ void dodge_sign_update(u32 index)
     }
     else
     {
-        sprite = sprite_create(0x7001, 0, 2, 1);
+        sprite = sprite_create(SPRITE_BATTLE_ICONS, 0, 2, 1);
         sign->obj = sprite;
     }
     sprite_set_anim(sprite, frame, -1, NULL, 0);
@@ -2590,7 +2592,7 @@ void cursor_point_at_active(s32 frame)
     struct ActorPart *active = gWorld->active;
 
     cursor_place(active->body.baseX / 0x100 - 4, active->body.baseY / 0x100, active->homeZ / 0x100 + 0x18,
-                 frame, 0x7001);
+                 frame, SPRITE_BATTLE_ICONS);
 }
 
 void cursor_set_position(s32 x, s32 y, s32 z)

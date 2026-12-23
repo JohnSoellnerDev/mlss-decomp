@@ -16,6 +16,8 @@
 #include "struct/sprite.h"
 #include "system/sound.h"
 
+#define EFFECT_CHARGE_DUST 0xED2
+
 void gritty_goomba_charge_run(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
@@ -25,7 +27,7 @@ void gritty_goomba_charge_run(struct Actor *obj)
         obj->handlers[CONTACT_HAMMER] = gritty_goomba_hit_by_hammer;
         MOVE_TO(obj, obj->target->part->homeX, obj->target->part->homeY, obj->baseZ, 0x199);
         sprite_set_action(obj, 9, 0, 0);
-        effect_spawn_at(0xED2, BASE_PX(obj), obj);
+        effect_spawn_at(EFFECT_CHARGE_DUST, BASE_PX(obj), obj);
         obj->timer = 0;
         obj->state = gritty_goomba_charge_dust;
         play_sound(SE_ENEMY_RUN, -1);
@@ -36,7 +38,7 @@ void gritty_goomba_charge_dust(struct Actor *obj)
 {
     if (++obj->timer > 15)
     {
-        effect_spawn_at(0xED2, BASE_PX(obj), obj);
+        effect_spawn_at(EFFECT_CHARGE_DUST, BASE_PX(obj), obj);
         obj->timer = 0;
     }
     if (obj->motionLeft == 0)

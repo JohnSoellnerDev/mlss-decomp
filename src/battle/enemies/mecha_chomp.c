@@ -13,9 +13,13 @@
 #include "battle/enemies/shot.h"
 #include "struct/actor.h"
 #include "struct/actor_touch_flags.h"
+#include "struct/battle_sound.h"
 #include "struct/sprite.h"
 #include "struct/sprite_node.h"
 #include "system/sound.h"
+
+#define SE_MECHA_CHOMP_ROLL 0x129
+#define SE_MECHA_CHOMP_RATTLE 0x12A
 
 void mecha_chomp_launch_approach(struct Actor *obj)
 {
@@ -28,9 +32,9 @@ void mecha_chomp_launch_approach(struct Actor *obj)
         MOVE_TO(obj, obj->target->part->homeX + 0x4000, 0x6800, obj->baseZ, 0x14C);
         obj->state = mecha_chomp_launch_arrive;
         if (obj->work.aim.variant == 0)
-            play_sound(0x129, -1);
+            play_sound(SE_MECHA_CHOMP_ROLL, -1);
         else
-            play_sound(0x12A, -1);
+            play_sound(SE_MECHA_CHOMP_RATTLE, -1);
     }
 }
 
@@ -90,9 +94,9 @@ void mecha_chomp_launch_shoot(struct Actor *obj)
     tail->targetZ = child->baseZ;
     obj->state = mecha_chomp_launch_wait;
     if (obj->work.aim.variant == 0)
-        play_sound(0x12B, -1);
+        play_sound(SE_HEAVY_BLOW, -1);
     else
-        play_sound(0x12B, -1);
+        play_sound(SE_HEAVY_BLOW, -1);
 }
 
 void chomp_head_fly(struct Actor *obj)
@@ -216,7 +220,7 @@ void mecha_chomp_launch_wait(struct Actor *obj)
         target = obj->child;
     if (target == NULL)
     {
-        play_sound(0x114, -1);
+        play_sound(SE_LAUNCH, -1);
         if (obj->work.aim.hero == 0)
             sprite_set_action(obj, 8, 0, 0);
         else
@@ -230,9 +234,9 @@ void mecha_chomp_launch_arrive(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         if (obj->work.aim.variant == 0)
-            sound_stop_song(0x129);
+            sound_stop_song(SE_MECHA_CHOMP_ROLL);
         else
-            sound_stop_song(0x12A);
+            sound_stop_song(SE_MECHA_CHOMP_RATTLE);
         if (obj->work.aim.hero == 0)
             sprite_set_action(obj, 5, 0, 0);
         else

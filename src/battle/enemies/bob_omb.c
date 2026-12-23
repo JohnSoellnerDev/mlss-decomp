@@ -111,12 +111,12 @@ void bob_omb_run(struct Actor *obj)
         if (obj->u.dx == 0)
         {
             sound_stop_song(SE_ENEMY_RUN);
-            play_sound(0x40, -1);
+            play_sound(SE_BLAST, -1);
         }
         else
         {
             sound_stop_song(SE_ENEMY_RUN);
-            play_sound(0xCC, -1);
+            play_sound(SE_FLY_BACK, -1);
         }
     }
 }

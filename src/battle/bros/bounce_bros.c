@@ -466,7 +466,7 @@ void bounce_bros_mario_join(struct Actor *self)
     path_accel_step(mario);
     if (mario->flags.arrived)
     {
-        play_sound(0xAE, -1);
+        play_sound(SE_TAKE_HOLD, -1);
         HERO_PLAY_ONCE(mario, 2, SPRITE_MARIO_BOUNCE);
         HERO_PLAY_ONCE(luigi, 2, SPRITE_LUIGI_BOUNCE);
         self->state = bounce_bros_joint_dive;

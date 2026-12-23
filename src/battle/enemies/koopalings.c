@@ -46,6 +46,7 @@
 /* The dust of somebody who runs to the left and to the right */
 #define EFFECT_DUST_LEFT 0x2677
 #define EFFECT_DUST_RIGHT 0x2680
+#define EFFECT_TENNIS_BOUNCE 0x2700
 
 /* Ellipse around the bros on which the Koopaling circles */
 #define WHIRL_LEFT 25
@@ -213,7 +214,7 @@ void larry_tennis_bounce_ball(struct Actor *obj)
         {
             if (obj->timer == 0)
             {
-                effect_spawn_at(0x2700, BASE_PX(obj), obj);
+                effect_spawn_at(EFFECT_TENNIS_BOUNCE, BASE_PX(obj), obj);
                 obj->timer = 999;
             }
             obj->timer--;
@@ -318,7 +319,7 @@ s32 tennis_ball_on_hammer(struct Actor *ball, struct Actor *bro, s32 kind)
         path_set_end(ball, thrower->baseX / 0x100 + 4, thrower->baseY / 0x100 + 1,
                      thrower->baseZ / 0x100 + 40, -1);
         path_set_jump(ball, gTennisBallFrames[larry->body.work.tennis.count], 80);
-        effect_spawn_at(0x2661, BASE_PX(bro), bro);
+        effect_spawn_at(EFFECT_SHOT_RETURNED, BASE_PX(bro), bro);
         ball->sprite->oam.flipX = 0;
         ball->work.tennis.count = 0;
         ball->state = tennis_ball_fly;
@@ -857,7 +858,7 @@ void larry_tennis_take_ball(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 4, 0, 0);
-        effect_spawn_at(0x2700, BASE_PX(obj), obj);
+        effect_spawn_at(EFFECT_TENNIS_BOUNCE, BASE_PX(obj), obj);
         obj->timer = 0;
         obj->work.tennis.count = 4;
         obj->state = larry_tennis_bounce_ball;

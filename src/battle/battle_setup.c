@@ -370,7 +370,7 @@ void battle_setup_load_sprites(struct TaskNode *task)
             if (part->body.mode.side == SIDE_ENEMY)
                 load_template_sprites(part->id);
         }
-        load_sprite_tiles(0x7001);
+        load_sprite_tiles(SPRITE_BATTLE_ICONS);
         load_sprite_tiles(0x2083);
         if (gWorld->party != 3)
         {

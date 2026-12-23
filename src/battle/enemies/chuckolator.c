@@ -17,6 +17,10 @@
 #include "struct/sprite.h"
 #include "system/sound.h"
 
+#define SPRITE_CHUCKOLATOR_WAVE 0x408A
+
+#define EFFECT_CHUCKOLATOR_STEP 0xDB2
+
 /* No attack starts with this: the Chuckolator walks up to the hero before it sends the wave, and back
  * afterwards. */
 void chuckolator_wave_walk(struct Actor *obj)
@@ -40,8 +44,8 @@ void chuckolator_wave_release(struct Actor *obj)
     {
         sprite_set_action(obj, 6, 0, 0);
         effect_spawn_at(0xD7A, obj->baseX / 256, obj->baseY / 256, obj->baseZ / 256, obj);
-        child = actor_spawn(obj->part, 0x408A, obj->baseX / 256 - 17, obj->baseY / 256 + 2, obj->baseZ / 256,
-                            obj->sprite->oam.flipX, 1);
+        child = actor_spawn(obj->part, SPRITE_CHUCKOLATOR_WAVE, obj->baseX / 256 - 17, obj->baseY / 256 + 2,
+                            obj->baseZ / 256, obj->sprite->oam.flipX, 1);
         obj->child = child;
         child->showFlags.shadow = 4;
         child->work.velocity.x = obj->work.velocity.x;
@@ -72,7 +76,7 @@ void chuckolator_wave_walk_home(struct Actor *obj)
 
     if (--obj->timer <= 0)
     {
-        effect_spawn_at(0xDB2, obj->baseX / 256, obj->baseY / 256, obj->baseZ / 256, obj);
+        effect_spawn_at(EFFECT_CHUCKOLATOR_STEP, obj->baseX / 256, obj->baseY / 256, obj->baseZ / 256, obj);
         obj->timer = 10;
     }
     if (obj->motionLeft == 0)
@@ -80,7 +84,7 @@ void chuckolator_wave_walk_home(struct Actor *obj)
         sprite_set_action(obj, 0, 0, 0);
         if (obj->work.velocity.y != 0)
         {
-            child = actor_spawn(obj->part, 0x408A, 1, obj->baseY / 256 + 2, obj->baseZ / 256,
+            child = actor_spawn(obj->part, SPRITE_CHUCKOLATOR_WAVE, 1, obj->baseY / 256 + 2, obj->baseZ / 256,
                                 obj->sprite->oam.flipX, 1);
             obj->child = child;
             child->showFlags.shadow = 4;
@@ -160,7 +164,7 @@ void chuckolator_charge_approach(struct Actor *obj)
 
 void chuckolator_charge_walk(struct Actor *obj)
 {
-    TRAIL_EFFECT(obj, 0xDB2, 0xA);
+    TRAIL_EFFECT(obj, EFFECT_CHUCKOLATOR_STEP, 0xA);
     if (obj->motionLeft == 0)
     {
         sound_stop_song(SE_ENEMY_CHARGE);
@@ -186,7 +190,7 @@ void chuckolator_charge_strike(struct Actor *obj)
 
 void chuckolator_charge_slide(struct Actor *obj)
 {
-    TRAIL_EFFECT(obj, 0xDB2, 0xA);
+    TRAIL_EFFECT(obj, EFFECT_CHUCKOLATOR_STEP, 0xA);
     if (obj->motionLeft == 0)
     {
         obj->timer = 0x14;
@@ -323,7 +327,7 @@ void chuckolator_wave_walk_on(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
-        effect_spawn_at(0xDB2, obj->baseX / 256, obj->baseY / 256, obj->baseZ / 256, obj);
+        effect_spawn_at(EFFECT_CHUCKOLATOR_STEP, obj->baseX / 256, obj->baseY / 256, obj->baseZ / 256, obj);
         obj->timer = 10;
     }
     if (obj->motionLeft == 0)

@@ -376,7 +376,7 @@ void revive_land(struct Actor *self)
         BRO_PLAY(self, 4, SPRITE_LUIGI_REVIVE);
         PUT_AT_ACTOR(self, target);
         self->timer = 0x18;
-        play_sound(0xAE, -1);
+        play_sound(SE_TAKE_HOLD, -1);
         self->state = revive_show_mushroom;
     }
 }
@@ -521,7 +521,7 @@ void item_throw_drink(struct Actor *self)
         while (last->child != NULL)
             last = last->child;
         actor_release(last);
-        play_sound(0xAE, -1);
+        play_sound(SE_TAKE_HOLD, -1);
         for (food = self->child; food != NULL; food = food->child)
         {
             struct Actor *eater = food->target;

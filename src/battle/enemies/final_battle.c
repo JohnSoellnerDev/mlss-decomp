@@ -210,7 +210,7 @@ void chain_balls_swing(struct Actor *obj)
     offset = obj->targetX - 0x2000;
     oldOffset = angle - 0x2000;
     if ((offset < 0 && oldOffset > 0) || (offset > 0 && oldOffset < 0))
-        play_sound(0x47, -1);
+        play_sound(SE_KNOCK, -1);
 
     for (member = obj->part; !(member->template->status & IS_MAIN_PART); member = member->link)
         ;
@@ -377,7 +377,7 @@ void twin_orbs_create(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         PLAY_ONCE(obj, 0x21);
-        play_sound(0x118, -1);
+        play_sound(SE_CAST, -1);
 
         partA = actor_spawn_child(obj, 0x4034, NULL);
         partA->flags.noShadow = 1;

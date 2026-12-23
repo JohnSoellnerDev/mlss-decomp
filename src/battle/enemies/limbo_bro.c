@@ -17,6 +17,8 @@
 
 #define SE_LIMBO 0x112
 
+#define EFFECT_LIMBO_BRO_FALL 0x215C
+
 /* Where he falls over, his height is divided by 0x1000 instead of 0x100; it is 0 anyway. */
 void limbo_bro_light_limbo(struct Actor *obj)
 {
@@ -270,7 +272,7 @@ void limbo_bro_ram_fall(struct Actor *obj)
     {
         PLAY_ONCE(obj, 6);
         sound_stop_song(SE_LIMBO);
-        effect_spawn_at(0x215C, BASE_PX(obj), obj);
+        effect_spawn_at(EFFECT_LIMBO_BRO_FALL, BASE_PX(obj), obj);
         obj->state = limbo_bro_ram_lie;
     }
 }
@@ -312,7 +314,7 @@ void limbo_bro_light_fall(struct Actor *obj)
     {
         PLAY_ONCE(obj, 6);
         sound_stop_song(SE_LIMBO);
-        effect_spawn_at(0x215C, BASE_PX(obj), obj);
+        effect_spawn_at(EFFECT_LIMBO_BRO_FALL, BASE_PX(obj), obj);
         obj->state = limbo_bro_light_lie;
     }
 }

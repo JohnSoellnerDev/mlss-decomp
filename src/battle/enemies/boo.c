@@ -19,6 +19,9 @@
 /* The Boo with what it has taken from a bro, and its afterimage */
 #define SPRITE_BOO_CARRYING 0x4136
 #define SPRITE_BOO_AFTERIMAGE 0x4137
+
+#define SE_BOO_SWOOP 0x8A
+#define SE_BOO_STEAL 0xA3
 #define AFTERIMAGE_INTERVAL 3 /* frames */
 
 /* Sets how fast the height grows on a parabola: made positive, at least 2 */
@@ -61,7 +64,7 @@ void boo_swoop_fly_up(struct Actor *obj)
         obj->dy = dy / 0x100;
         obj->dh = steps;
         obj->timer = 0;
-        play_sound(0x8A, -1);
+        play_sound(SE_BOO_SWOOP, -1);
         obj->state = boo_swoop_rise;
     }
 }
@@ -85,7 +88,7 @@ void boo_swoop_rise(struct Actor *obj)
         obj->posY = obj->targetY;
         obj->posZ = obj->targetZ;
         obj->timer = 0x40; /* hover frames */
-        sound_stop_song(0x8A);
+        sound_stop_song(SE_BOO_SWOOP);
         play_sound(SE_WIND_UP, -1);
         obj->state = boo_swoop_hover;
     }
@@ -240,7 +243,7 @@ void boo_swoop_fly_home(struct Actor *obj)
         {
             PLAY_ONCE(obj, obj->sprite->anim + 4);
             obj->state = boo_swoop_end;
-            sound_stop_song(0xA3);
+            sound_stop_song(SE_BOO_STEAL);
         }
         else
         {
@@ -312,7 +315,7 @@ s32 boo_swoop_on_bro(struct Actor *obj, struct Actor *partner, s32 kind)
             action++;
         sprite_set_action(obj, action, SPRITE_BOO_CARRYING, 0);
         obj->part->enemyState = 1;
-        play_sound(0xA3, -1);
+        play_sound(SE_BOO_STEAL, -1);
     }
     return 0;
 }

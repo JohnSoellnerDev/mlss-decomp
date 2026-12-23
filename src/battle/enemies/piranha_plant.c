@@ -152,7 +152,7 @@ void piranha_plant_sow_spit(struct Actor *obj)
         child->timer = 0;
         child->state = piranha_seed_fly;
         obj->state = piranha_plant_sow_wait;
-        play_sound(0x57, -1);
+        play_sound(SE_ENEMY_SPIT, -1);
     }
 }
 
@@ -163,7 +163,7 @@ void piranha_plant_sow_grow(struct Actor *obj)
 
     if (obj->child == NULL)
     {
-        play_sound(0xAE, -1);
+        play_sound(SE_TAKE_HOLD, -1);
         effect_spawn_at(0xC95, obj->work.place.x, obj->work.place.y + 2, obj->baseZ / 256, obj);
         spawned = actor_spawn(obj->part, 0x4011, obj->work.place.x, obj->work.place.y, obj->baseZ,
                               obj->sprite->oam.flipX, 1);

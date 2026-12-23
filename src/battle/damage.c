@@ -14,6 +14,7 @@
 #include "script/script_vars.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
+#include "struct/battle_sound.h"
 #include "struct/bros_attack.h"
 #include "struct/game_vars.h"
 #include "struct/items.h"
@@ -572,14 +573,14 @@ void hit_apply_to_bro(struct Actor *attacker, struct Actor *target, s32 damage, 
     if (attack != NULL && attack->codes[0] != 0)
     {
         if (kind == PART_ID_MARIO)
-            play_sound(0x73, -1);
+            play_sound(SE_HERO_HURT_BADLY, -1);
         if (kind == PART_ID_LUIGI)
-            play_sound(0x73, -1);
+            play_sound(SE_HERO_HURT_BADLY, -1);
     }
     else if (kind == PART_ID_MARIO)
-        play_sound(0x72, -1);
+        play_sound(SE_HERO_HURT, -1);
     else if (kind == PART_ID_LUIGI)
-        play_sound(0x72, -1);
+        play_sound(SE_HERO_HURT, -1);
     before = part->status;
     if (part->hp != 0 && attacker->hitStatus != 0 &&
         status_inflict(part, attacker->hitStatus, attacker->statusArg.value, attacker->statusExtra))

@@ -43,7 +43,6 @@
 
 /* The sprites of the result screen: the icons, the level up and the game over sign (an action per
  * language) */
-#define SPRITE_RESULT 0x7002
 
 struct Actor;
 

@@ -215,7 +215,7 @@ void spiny_roll_curl_up(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 4, 0, 0);
-        play_sound(0x62, -1);
+        play_sound(SE_LIFT_OFF, -1);
         obj->timer = 0x20;
         obj->state = spiny_roll_run;
     }

@@ -702,16 +702,16 @@ s32 popple_item_touch(struct Actor *item, struct Actor *unit, s32 kind)
         heal_popup_spawn(hp - unit->part->hp, unit->baseX / 0x100, unit->baseY / 0x100,
                          part_height(unit->part), 1);
         unit->part->hp = hp;
-        effect_spawn_at(0xF93, BASE_PX(unit), unit);
+        effect_spawn_at(EFFECT_ITEM_HEALS, BASE_PX(unit), unit);
         break;
     case 1:
         gWorld->coinGain = itemKind;
         effect_spawn_at(0x2375, BASE_PX(unit), unit);
-        play_sound(0x2C, -1);
+        play_sound(SE_COIN, -1);
         break;
     case 2:
         status_try_poison_short(unit->part, 200);
-        effect_spawn_at(0x2396, BASE_PX(unit), unit);
+        effect_spawn_at(EFFECT_ITEM_POISONS, BASE_PX(unit), unit);
         play_sound(0xA0, -1);
         break;
     default:
@@ -760,7 +760,7 @@ s32 popple_blows_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kin
 
 s32 popple_blows_touch(struct Actor *obj, struct Actor *other, s32 kind)
 {
-    play_sound(0x12B, -1);
+    play_sound(SE_HEAVY_BLOW, -1);
     enemy_attack_hit(obj, other, 0xFF);
     effect_spawn_at(0x2012, BASE_PX(obj), obj);
     obj->state = popple_blows_next;

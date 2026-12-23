@@ -18,6 +18,8 @@
 #include "struct/world.h"
 #include "system/sound.h"
 
+#define EFFECT_FIREBALL_BURST 0x1C19
+
 /* Up above the hero, then straight down. */
 void mom_piranha_fireball_spit(struct Actor *obj)
 {
@@ -74,7 +76,7 @@ void mom_fireball_return(struct Actor *obj)
     FLY_ARC(obj, 0x3800);
     if (obj->timer > obj->work.arc.frames)
     {
-        effect_spawn_at(0x1C19, HOME_PX(obj->part), obj);
+        effect_spawn_at(EFFECT_FIREBALL_BURST, HOME_PX(obj->part), obj);
         body = &obj->part->body;
         hit = HIT_BY(obj->target) | HIT_HAMMER | HIT_COUNTER;
         for (i = 0; i < SLOT_MARIO; i++)
@@ -91,7 +93,7 @@ void mom_fireball_return(struct Actor *obj)
         obj->state = mom_fireball_enemies_wait;
         obj->sprite->flags.hidden = 1;
         obj->posX = 0x12C00;
-        play_sound(0x40, -1);
+        play_sound(SE_BLAST, -1);
     }
 }
 
@@ -289,8 +291,8 @@ s32 mom_fireball_touch(struct Actor *obj, struct Actor *partner, s32 kind)
     struct Actor *mario;
     struct Actor *luigi;
 
-    effect_spawn_at(0x1C19, HOME_PX(obj->target->part), obj);
-    play_sound(0x40, -1);
+    effect_spawn_at(EFFECT_FIREBALL_BURST, HOME_PX(obj->target->part), obj);
+    play_sound(SE_BLAST, -1);
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     if (mario->mode.side == SIDE_HERO)
@@ -390,7 +392,7 @@ void mom_piranha_fireball_inhale(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 3, 0, 0);
-        play_sound(0x10C, -1);
+        play_sound(SE_ENERGY_CHARGE, -1);
         effect_spawn_at(0x1BFE, BASE_PX(obj), obj);
         obj->state = mom_piranha_fireball_spit;
     }

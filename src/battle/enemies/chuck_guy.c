@@ -16,6 +16,8 @@
 #include "struct/sprite.h"
 #include "system/sound.h"
 
+#define EFFECT_CHUCK_GUY_RUN 0x1C81
+
 /* Only the ramming Chuck Guy jumps down; the other one waits for the end of its picture. */
 void chuck_guy_hop_down(struct Actor *obj)
 {
@@ -46,7 +48,7 @@ void chuck_guy_ram_run(struct Actor *obj)
 {
     if ((++obj->timer) > 0x10)
     {
-        effect_spawn_at(0x1C81, BASE_PX(obj), obj);
+        effect_spawn_at(EFFECT_CHUCK_GUY_RUN, BASE_PX(obj), obj);
         obj->timer = 0;
     }
     obj->posX -= obj->work.charge.speed;
@@ -64,7 +66,7 @@ void chuck_guy_ram_return(struct Actor *obj)
 {
     if ((++obj->timer) > 0x10)
     {
-        effect_spawn_at(0x1C81, BASE_PX(obj), obj);
+        effect_spawn_at(EFFECT_CHUCK_GUY_RUN, BASE_PX(obj), obj);
         obj->timer = 0;
     }
     obj->posX -= obj->work.charge.speed;

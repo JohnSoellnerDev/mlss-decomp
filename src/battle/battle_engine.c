@@ -697,7 +697,7 @@ void hero_hurt_start(struct Actor *obj, s32 status)
         if (ring->id == PART_ID_MARIO)
         {
             sprite_set_action(obj, 0, SPRITE_MARIO_POISONED_SHORT, 0);
-            play_sound(0x149, -1);
+            play_sound(SE_HERO_POISONED, -1);
         }
         else
         {
@@ -709,7 +709,7 @@ void hero_hurt_start(struct Actor *obj, s32 status)
         if (ring->id == PART_ID_MARIO)
         {
             sprite_set_action(obj, 0, SPRITE_MARIO_POISONED, 0);
-            play_sound(0x149, -1);
+            play_sound(SE_HERO_POISONED, -1);
         }
         else
         {
@@ -746,9 +746,9 @@ void hero_hurt_end(struct TaskNode *task)
     if (obj->part->status & STATUS_TRIPPED)
     {
         if (obj->part->id == PART_ID_MARIO)
-            play_sound(0x47, -1);
+            play_sound(SE_KNOCK, -1);
         else
-            play_sound(0x47, -1);
+            play_sound(SE_KNOCK, -1);
     }
     task->fn = NULL;
 }
@@ -764,12 +764,12 @@ void hero_ko_start(struct TaskNode *task)
     if (obj->part->id == PART_ID_MARIO)
     {
         sprite_set_action(obj, 1, SPRITE_MARIO_DOWN, 0);
-        play_sound(0x71, -1);
+        play_sound(SE_HERO_KO, -1);
     }
     else
     {
         sprite_set_action(obj, 1, SPRITE_LUIGI_DOWN, 0);
-        play_sound(0x71, -1);
+        play_sound(SE_HERO_KO, -1);
     }
     obj->sprite->flags.mode = ANIM_LOOP;
     path_set_end(obj, obj->baseX / 0x100 - 0x16, obj->baseY / 0x100, obj->baseZ / 0x100, 0x100);

@@ -22,6 +22,8 @@
 #include "system/heap.h"
 #include "system/sound.h"
 
+#define EFFECT_KISS_BURST 0x12CD
+
 void starkiss_kiss_blow(struct Actor *obj)
 {
     struct Actor *child;
@@ -121,14 +123,14 @@ u32 starkiss_kiss(struct Actor *obj)
 
 void kiss_burst(struct Actor *obj)
 {
-    effect_spawn_at(0x12CD, BASE_PX(obj), obj);
+    effect_spawn_at(EFFECT_KISS_BURST, BASE_PX(obj), obj);
     heap_delete(gActorSplinePath);
     actor_release(obj);
 }
 
 void kiss_burst_on_hero(struct Actor *obj)
 {
-    effect_spawn_at(0x12CD, BASE_PX(obj), obj);
+    effect_spawn_at(EFFECT_KISS_BURST, BASE_PX(obj), obj);
     obj->state = NULL;
     heap_delete(gActorSplinePath);
     actor_release(obj);
@@ -172,7 +174,7 @@ void starkiss_kiss_pucker(struct Actor *obj)
     if (obj->sprite->flags.animDone && --obj->timer <= 0)
     {
         sprite_set_action(obj, 6, 0, 0);
-        play_sound(0xAE, -1);
+        play_sound(SE_TAKE_HOLD, -1);
         obj->state = starkiss_kiss_blow;
     }
 }

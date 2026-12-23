@@ -292,7 +292,7 @@ void roy_quake_jump(struct Actor *obj)
         obj->targetZ = 0x800;
         obj->dhStep = 0x80;
         sprite_set_action(obj, 0xB, 0, 0);
-        play_sound(0x69, -1);
+        play_sound(SE_ENEMY_JUMP, -1);
         obj->state = roy_quake_rise;
     }
 }

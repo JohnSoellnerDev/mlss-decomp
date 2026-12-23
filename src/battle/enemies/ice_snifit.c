@@ -41,7 +41,7 @@ void ice_snifit_toss_throw(struct Actor *obj)
         child->timer = 0;
         child->state = ice_block_fly;
         child->targetZ = obj->work.iceToss.spin;
-        play_sound(0x57, -1);
+        play_sound(SE_ENEMY_SPIT, -1);
         obj->state = ice_snifit_toss_end;
     }
 }

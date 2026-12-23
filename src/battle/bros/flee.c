@@ -424,7 +424,7 @@ void flee_drop_coin(struct Actor *self)
         head = self->child->node->chain;
         coin->next = head->next;
         head->next = coin;
-        play_sound(0x2C, -1);
+        play_sound(SE_COIN, -1);
     }
 }
 

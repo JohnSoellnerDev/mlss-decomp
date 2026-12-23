@@ -96,8 +96,11 @@ enum HeroSprite
     SPRITE_SWING_MARKER = 0x2093, /* over the enemy Luigi would hit */
     SPRITE_THUNDER_GLOW = 0x2095, /* around the charged Luigi, with the same actions as he */
 
+    SPRITE_LEVEL_UP_ARROWS = 0x401F,
     SPRITE_POISON_MUSHROOM = 0x40B1,
     SPRITE_ITEM = 0x4188, /* + ItemEntry.icon */
+    SPRITE_BATTLE_ICONS = 0x7001, /* the command blocks, the cursors and the signs over the bros */
+    SPRITE_RESULT = 0x7002, /* the result screen */
     SPRITE_SHADOW = 0x700A /* + the size, 0-7 */
 };
 

@@ -15,10 +15,13 @@
 #include "math/mt19937.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
+#include "struct/battle_sound.h"
 #include "struct/sprite_node.h"
 #include "struct/world.h"
 #include "system/ram_routines.h"
 #include "system/sound.h"
+
+#define EFFECT_ANUBOO_BEAM 0x105D
 
 /* The beam: a head and 12 pictures on the line from the Anuboo to the hero. */
 void anuboo_beam_shoot(struct Actor *obj)
@@ -45,7 +48,7 @@ void anuboo_beam_shoot(struct Actor *obj)
         obj->targetX = ownerPart->homeX;
         obj->targetY = ownerPart->homeY;
         obj->targetZ = ownerPart->homeZ;
-        play_sound(0x10B, -1);
+        play_sound(SE_ENERGY_SHOT, -1);
         obj->state = anuboo_beam_wait;
     }
 }
@@ -109,7 +112,7 @@ void anuboo_beam_wait(struct Actor *obj)
 {
     if (obj->child == NULL)
     {
-        sound_stop_song(0x10B);
+        sound_stop_song(SE_ENERGY_SHOT);
         sprite_set_action(obj, 0xD, 0, 0);
         if (--obj->work.beam.shots > 0)
         {
@@ -151,7 +154,7 @@ void anuboo_beam_again(struct Actor *obj)
     if (--obj->timer <= 0)
     {
         sprite_set_action(obj, 0xA, 0, 0);
-        effect_spawn_at(0x105D, BASE_PX(obj), obj);
+        effect_spawn_at(EFFECT_ANUBOO_BEAM, BASE_PX(obj), obj);
         obj->state = anuboo_beam_charge;
     }
 }
@@ -170,8 +173,8 @@ void anuboo_beam_start(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 0xA, 0, 0);
-        effect_spawn_at(0x105D, BASE_PX(obj), obj);
-        play_sound(0x10A, -1);
+        effect_spawn_at(EFFECT_ANUBOO_BEAM, BASE_PX(obj), obj);
+        play_sound(SE_COUNT_DOWN, -1);
         obj->state = anuboo_beam_charge;
     }
 }

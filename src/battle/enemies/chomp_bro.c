@@ -201,7 +201,7 @@ void chomp_bro_throw_approach(struct Actor *obj)
     {
         MOVE_TO(obj, 0x8800, 0x6800, obj->baseZ, 0x180);
         sprite_set_action(obj, 3, 0, 0);
-        play_sound(0x6c, -1);
+        play_sound(SE_ENEMY_CHARGE, -1);
         obj->state = chomp_bro_throw_take_aim;
     }
 }

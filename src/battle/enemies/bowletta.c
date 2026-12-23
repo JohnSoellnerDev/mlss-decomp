@@ -113,7 +113,7 @@ void bowletta_countdown_blow(struct Actor *obj)
         child->child = obj->child;
         obj->child = child;
         child->flags.noShadow = 1;
-        play_sound(0x9D, -1);
+        play_sound(SE_FLARE, -1);
         obj->state = bowletta_countdown_blow_start;
     }
 }
@@ -289,7 +289,7 @@ void meteor_fly_back(struct Actor *obj)
         place_effect_at_base(obj, 0x25C7);
         actor_release(obj);
         obj->part->body.work.meteors.hit = 1;
-        play_sound(0xCC, -1);
+        play_sound(SE_FLY_BACK, -1);
     }
 }
 
@@ -498,7 +498,7 @@ s32 count_block_touch(struct Actor *obj, struct Actor *other, s32 kind)
     (*wait)--;
     if (*wait != 0)
     {
-        play_sound(0x47, -1);
+        play_sound(SE_KNOCK, -1);
         sprite_set_action(obj, *wait, 0, 0);
         obj->targetZ = 0x300;
         obj->state = count_block_bounce;
@@ -524,7 +524,7 @@ void count_clock_tick(struct Actor *obj)
         {
             obj->part->body.work.countdown.running = 0;
             actor_release(obj);
-            play_sound(0x10A, -1);
+            play_sound(SE_COUNT_DOWN, -1);
         }
         else
         {

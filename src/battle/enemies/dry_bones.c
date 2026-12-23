@@ -14,6 +14,7 @@
 #include "struct/actor.h"
 #include "struct/actor_part.h"
 #include "struct/actor_touch_flags.h"
+#include "struct/battle_sound.h"
 #include "struct/sprite.h"
 #include "system/sound.h"
 
@@ -50,7 +51,7 @@ void dry_bones_toss_head_release(struct Actor *obj)
         pass_work(child, obj);
         child->target = obj->target;
         THROW_AND_RETURN(child, obj->work.toss.speed);
-        play_sound(0x89, -1);
+        play_sound(SE_THROW_RELEASE, -1);
         sprite_set_action(obj, 0x12, 0, 0);
         obj->attack = NULL;
         obj->state = NULL;
@@ -142,7 +143,7 @@ void dry_bones_toss_head_aim(struct Actor *obj)
         struct Actor *partner = obj->target;
 
         PLAY_THEN(obj, 0xF - partner->part->id, obj->work.toss.delay, dry_bones_toss_head_swing);
-        play_sound(0x62, -1);
+        play_sound(SE_LIFT_OFF, -1);
     }
 }
 

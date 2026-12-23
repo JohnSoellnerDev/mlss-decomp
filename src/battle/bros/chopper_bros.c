@@ -392,7 +392,7 @@ void chopper_bros_lift_off(struct Actor *self)
 
     if (ACTOR_ACTIVE(luigi))
         luigi->state = chopper_bros_luigi_pop_out;
-    play_sound(0x62, -1);
+    play_sound(SE_LIFT_OFF, -1);
     HERO_PLAY_LOOP(mario, 9, SPRITE_MARIO_CHOPPER);
     if (ACTOR_ACTIVE(mario))
     {
@@ -526,7 +526,7 @@ void chopper_bros_luigi_pop_out(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    play_sound(0x62, -1);
+    play_sound(SE_LIFT_OFF, -1);
     effect_spawn_at(EFFECT_DIRT, POS_PX(luigi), luigi);
     HERO_PLAY_ONCE(luigi, 3, SPRITE_LUIGI_CHOPPER);
     luigi->drawGroup = 0;
@@ -1019,7 +1019,7 @@ void chopper_adv_target_launch(struct Actor *self)
     {
         battle_word_show(2, luigi, 0x2E, 8);
         owner = self;
-        play_sound(0x114, -1);
+        play_sound(SE_LAUNCH, -1);
 
         self->part->battleFlags.bit3 = 1;
         HIT_TARGET(mario, self,

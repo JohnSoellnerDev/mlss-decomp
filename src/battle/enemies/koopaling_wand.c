@@ -176,7 +176,7 @@ s32 wand_fireball_hit_by_hammer(struct Actor *obj, struct Actor *other, s32 kind
 
     if (slot == 0)
     {
-        effect_spawn_at(0x2661, POS_PX(obj), obj);
+        effect_spawn_at(EFFECT_SHOT_RETURNED, POS_PX(obj), obj);
         contact_list_remove(obj);
         obj->target = &obj->part->body;
         obj->state = wand_fireball_turn_back;

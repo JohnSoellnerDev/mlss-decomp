@@ -25,7 +25,12 @@
 #include "system/sound.h"
 
 #define EFFECT_SLIDE_TRAIL 0x2276 /* effect_spawn_at type left behind every 5 frames of a dive */
+#define EFFECT_BALL_BURST 0x226E
 #define SE_FAWFUL_SWOOSH 0xD3 /* leaves the ground or his circle */
+#define SE_FAWFUL_LOOP 0x10E
+
+#define SPRITE_EYE_BEAM 0x414B
+#define SPRITE_RING_ORB 0x414E
 
 extern u16 gFawfulBeamLinks1[];
 extern u16 gFawfulBeamLinks2[];
@@ -48,7 +53,7 @@ void fawful_ball_shoot(struct Actor *obj)
         MOVE_TO(child, obj->posX, obj->posY, obj->posZ + 0x8000, 0x400);
         child->drawGroup = obj->drawGroup;
         child->state = fawful_ball_rise;
-        play_sound(0x10B, -1);
+        play_sound(SE_ENERGY_SHOT, -1);
         obj->state = fawful_ball_end;
     }
 }
@@ -85,8 +90,8 @@ void fawful_ball_fly_back(struct Actor *obj)
     FLY_ARC(obj, 0x3000);
     if (obj->timer > obj->work.arc.frames)
     {
-        play_sound(0xCC, -1);
-        effect_spawn_at(0x226E, HOME_PX(obj->part), obj);
+        play_sound(SE_FLY_BACK, -1);
+        effect_spawn_at(EFFECT_BALL_BURST, HOME_PX(obj->part), obj);
         hitObj = &obj->part->body;
         hitOwner = hitObj->target;
         bro_attack_hit(hitOwner, hitObj, hitObj->posX / 0x100, hitObj->posZ / 0x100,
@@ -214,7 +219,7 @@ void fawful_dive_circle(struct Actor *obj)
             obj->work.rounds.halfway = reset;
             if (--obj->work.rounds.left > 0)
             {
-                play_sound(0x10E, none);
+                play_sound(SE_FAWFUL_LOOP, none);
                 return;
             }
             play_sound(SE_FAWFUL_SWOOSH, none);
@@ -376,8 +381,8 @@ void fawful_beams_shoot(struct Actor *obj)
     flashA = eye_flash_create(obj, obj, 8, 0x24);
     flashB = eye_flash_create(obj, flashA, 0x1C, 0x28);
 
-    beamA = actor_spawn(obj->part, 0x414B, obj->posX / 0x100 - 8, obj->posY / 0x100, obj->posZ / 0x100 + 0x24,
-                        obj->sprite->oam.flipX, 1);
+    beamA = actor_spawn(obj->part, SPRITE_EYE_BEAM, obj->posX / 0x100 - 8, obj->posY / 0x100,
+                        obj->posZ / 0x100 + 0x24, obj->sprite->oam.flipX, 1);
     eye_beam_init(obj, flashB, beamA);
     link = ACTOR_NODE(beamA);
     beamA->node = draw_node_take();
@@ -394,7 +399,7 @@ void fawful_beams_shoot(struct Actor *obj)
     beamA->state = NULL;
     beamA->timer = 0;
 
-    beamB = actor_spawn(obj->part, 0x414B, obj->posX / 0x100 - 0x1C, obj->posY / 0x100 - 8,
+    beamB = actor_spawn(obj->part, SPRITE_EYE_BEAM, obj->posX / 0x100 - 0x1C, obj->posY / 0x100 - 8,
                         obj->posZ / 0x100 + 0x24, obj->sprite->oam.flipX, 1);
     eye_beam_init(obj, beamA, beamB);
     link = ACTOR_NODE(beamB);
@@ -626,14 +631,15 @@ void fawful_ring_create(struct Actor *obj)
         effect_spawn_at(0x22E8, HOME_PX(obj->part), obj);
         chainLen = &obj->work.orbs.count;
 
-        link = actor_spawn(obj->part, 0x414E, obj->baseX / 0x100, obj->baseY / 0x100 - 0xA,
+        link = actor_spawn(obj->part, SPRITE_RING_ORB, obj->baseX / 0x100, obj->baseY / 0x100 - 0xA,
                            obj->baseZ / 0x100, obj->sprite->oam.flipX, 1);
         obj->child = link;
         RING_BALL_INIT(obj, link, 0, 0);
         for (i = 1; i < *chainLen; i++)
         {
-            link->child = actor_spawn(obj->part, 0x414E, obj->baseX / 0x100, obj->baseY / 0x100 - 0xA,
-                                      obj->baseZ / 0x100, obj->sprite->oam.flipX, 1);
+            link->child =
+                actor_spawn(obj->part, SPRITE_RING_ORB, obj->baseX / 0x100, obj->baseY / 0x100 - 0xA,
+                            obj->baseZ / 0x100, obj->sprite->oam.flipX, 1);
             link = link->child;
             RING_BALL_INIT(obj, link, i, ((i << 8) / *chainLen) << 8);
         }
@@ -795,7 +801,7 @@ void fawful_dive_in_air(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        play_sound(0x10E, -1);
+        play_sound(SE_FAWFUL_LOOP, -1);
         obj->state = fawful_dive_start;
     }
 }
@@ -814,7 +820,7 @@ s32 fawful_ball_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind
 s32 fawful_ball_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     play_sound(SE_SHOT_BURST, -1);
-    effect_spawn_at(0x226E, HOME_PX(obj->target->part), obj);
+    effect_spawn_at(EFFECT_BALL_BURST, HOME_PX(obj->target->part), obj);
     enemy_attack_hit(obj, obj->target, 0xFF);
     obj->state = NULL;
     actor_release(obj);

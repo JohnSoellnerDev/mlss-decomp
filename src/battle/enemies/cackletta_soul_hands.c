@@ -239,7 +239,7 @@ void soul_ball_spit(struct Actor *obj)
         effect_spawn_at(0x2AED, BASE_PX(ball), ball);
         obj->state = soul_ball_end;
         sound_stop_song(SOUND_SOUL_CHARGE);
-        play_sound(0x118, -1);
+        play_sound(SE_CAST, -1);
     }
 }
 

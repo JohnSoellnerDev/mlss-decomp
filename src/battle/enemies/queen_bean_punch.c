@@ -45,6 +45,8 @@
 #define EFFECT_BEAN_DUST_LEFT 0x2971
 #define EFFECT_BEAN_DUST_RIGHT 0x297A
 
+#define SE_QUEEN_BEAN_WIND_UP 0x8A
+
 void queen_bean_punch_approach(struct Actor *obj)
 {
     struct ActorPart *bro = obj->target->part;
@@ -96,7 +98,7 @@ void queen_bean_punch_strike(struct Actor *obj)
             actor_spawn_hitbox(obj, obj->part->enemyState != 0 ? 0x18BA : 0x18A6);
             obj->handlers[CONTACT_HAMMER] = queen_bean_punch_on_hammer;
             obj->state = queen_bean_punch_land;
-            sound_stop_song(0x8A);
+            sound_stop_song(SE_QUEEN_BEAN_WIND_UP);
             play_sound(SE_VANISH, -1);
         }
     }
@@ -301,7 +303,7 @@ void queen_bean_punch_wind_up(struct Actor *obj)
         sprite_set_action(obj, obj->part->enemyState + 5, 0, 0);
         obj->timer = 3;
         obj->state = queen_bean_punch_strike;
-        play_sound(0x8A, -1);
+        play_sound(SE_QUEEN_BEAN_WIND_UP, -1);
     }
 }
 

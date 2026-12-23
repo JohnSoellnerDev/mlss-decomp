@@ -253,7 +253,7 @@ void dry_bones_throw_release(struct Actor *obj)
         child->work.args.spawnId = obj->work.args.spawnId;
         child->target = obj->target;
         THROW_AND_RETURN(child, obj->work.toss.speed);
-        play_sound(0x89, -1);
+        play_sound(SE_THROW_RELEASE, -1);
         sprite_set_action(obj, 5, 0, 0);
         obj->attack = NULL;
         obj->state = NULL;
@@ -524,7 +524,7 @@ void dry_bones_throw_wind_up(struct Actor *obj)
         struct Actor *target = obj->target;
 
         PLAY_THEN(obj, 2 - target->part->id, obj->work.args.speed, dry_bones_throw_swing);
-        play_sound(0x62, -1);
+        play_sound(SE_LIFT_OFF, -1);
     }
 }
 

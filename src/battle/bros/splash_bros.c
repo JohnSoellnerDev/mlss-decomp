@@ -275,7 +275,7 @@ void splash_bros_reach_top(struct Actor *self)
     path_step(mario);
     if (arc_mark_reached(mario))
     {
-        play_sound(0x62, -1);
+        play_sound(SE_LIFT_OFF, -1);
         HERO_START_PATH(mario, 12);
         self->state = splash_bros_glide;
     }
@@ -758,7 +758,7 @@ void splash_adv_launch(struct Actor *self)
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     struct Actor *target = self->target;
 
-    play_sound(0x62, -1);
+    play_sound(SE_LIFT_OFF, -1);
     effect_spawn_at(0x2F9E, POS_PX(mario), mario);
     if (ACTOR_ACTIVE(mario))
     {

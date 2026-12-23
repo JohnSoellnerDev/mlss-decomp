@@ -204,7 +204,7 @@ s32 snifit_throw_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kin
 s32 snifit_throw_touch_item(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     battle_change_item_count(obj->work.thrown.item & 0x7F, 1);
-    effect_spawn_at(0xF93, BASE_PX(obj), obj);
+    effect_spawn_at(EFFECT_ITEM_HEALS, BASE_PX(obj), obj);
     play_sound(0x152, -1);
     actor_release(obj);
     return 0;

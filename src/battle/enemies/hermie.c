@@ -106,7 +106,7 @@ void hermie_spit_shoot(struct Actor *obj)
             shot->work.bob.speed = obj->work.spit.speed;
             sprite_set_action(shot, 1, 0, 0);
             shot->dh = 0;
-            play_sound(0x12B, -1);
+            play_sound(SE_HEAVY_BLOW, -1);
             obj->state = hermie_spit_next;
         }
     }

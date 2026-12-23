@@ -120,7 +120,7 @@ void piranha_bean_boomerang_release(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 0xB, 0, 0);
-        play_sound(0x62, -1);
+        play_sound(SE_LIFT_OFF, -1);
         effect_spawn_at(0x217F, obj->baseX / 256, obj->baseY / 256 + 2, obj->baseZ / 256, obj);
         shot = actor_spawn(obj->part, 0x4104, obj->baseX / 256 - 0x18, obj->baseY / 256 + 5,
                            obj->baseZ / 256 + 0x1D, obj->sprite->oam.flipX, 1);
@@ -176,7 +176,7 @@ void bean_boomerang_bounce(struct Actor *shot)
     add_velocity(shot);
     if (shot->posX < -0x1000)
     {
-        play_sound(0x62, -1);
+        play_sound(SE_LIFT_OFF, -1);
         shot->posX = 0x10000;
         shot->posY = shot->part->body.baseY;
         shot->posZ = shot->part->body.baseZ;
@@ -194,7 +194,7 @@ void bean_boomerang_return(struct Actor *part)
     add_velocity(part);
     if (part->posX <= part->part->body.baseX + 0x1700)
     {
-        play_sound(0xAE, -1);
+        play_sound(SE_TAKE_HOLD, -1);
         sprite_set_action(&part->part->body, 0xD, 0, 0);
         part->part->body.sprite->oam.flipX = 0;
         part->part->body.state = piranha_bean_boomerang_catch;

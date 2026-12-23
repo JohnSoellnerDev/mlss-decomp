@@ -16,6 +16,8 @@
 #include "struct/world.h"
 #include "system/sound.h"
 
+#define EFFECT_BULLET_BILL_SMOKE 0xE89
+
 extern const s8 gMechaBlooperPartOffsets[][3];
 
 /* Adds one of the five parts, which are drawn one behind the other. */
@@ -95,7 +97,7 @@ void bullet_bill_get_ready(struct Actor *obj)
     if (obj->work.wand.effectTimer++ > 5)
     {
         obj->work.wand.effectTimer = 0;
-        effect_spawn_at(0xE89, POS_PX(obj), obj);
+        effect_spawn_at(EFFECT_BULLET_BILL_SMOKE, POS_PX(obj), obj);
     }
     if (obj->flags.arrived)
     {
@@ -123,7 +125,7 @@ void bullet_bill_launched(struct Actor *obj)
     if (obj->work.wand.effectTimer++ > 5)
     {
         obj->work.wand.effectTimer = 0;
-        effect_spawn_at(0xE89, POS_PX(obj), obj);
+        effect_spawn_at(EFFECT_BULLET_BILL_SMOKE, POS_PX(obj), obj);
     }
     if (obj->flags.arrived)
     {

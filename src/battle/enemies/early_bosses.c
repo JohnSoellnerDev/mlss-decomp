@@ -81,7 +81,7 @@ void bowser_fire_start(struct Actor *obj)
     {
         battle_raise_events(BATTLE_EVENT_CUE);
         sprite_set_action(obj, 6, 0, 0);
-        play_sound(0x9D, -1);
+        play_sound(SE_FLARE, -1);
         obj->sprite->flags.mode = ANIM_LOOP;
         obj->child = actor_spawn(obj->part, 0x405A, POS_PX(obj), obj->sprite->oam.flipX, 1);
         sprite_set_action(obj->child, 0, 0, 0);
@@ -958,7 +958,7 @@ void bowser_fire_approach(struct Actor *obj)
 {
     struct Actor *target = obj->target;
 
-    play_sound(0x6c, -1);
+    play_sound(SE_ENEMY_CHARGE, -1);
     obj->targetX = target->baseX + 0x4800;
     obj->targetY = target->baseY;
     obj->targetZ = target->baseZ;

@@ -35,6 +35,8 @@
 #include "system/ram_routines.h"
 #include "system/sound.h"
 
+#define EFFECT_SWING_TURN 0x2FBA
+
 u32 swing_bros_start(struct Actor *self)
 {
     START_HERO_ATTACK(self, swing_bros_line_up);
@@ -268,7 +270,7 @@ void swing_bros_missed_recoil(struct Actor *self)
     luigi->posZ += luigi->dh;
     if (luigi->posZ <= -0x400)
     {
-        play_sound(0x47, -1);
+        play_sound(SE_KNOCK, -1);
         luigi->u.dx = 0;
         luigi->dh = 0;
         luigi->posZ = 0;
@@ -313,7 +315,7 @@ void swing_bros_spin_start(struct Actor *self)
     u32 lastPlace;
     u32 place;
 
-    effect_spawn_at(0x2FBA, POS_PX(mario) + 8, mario);
+    effect_spawn_at(EFFECT_SWING_TURN, POS_PX(mario) + 8, mario);
     luigi->posX = mario->baseX;
     luigi->posY = mario->baseY;
     luigi->posZ = mario->baseZ;
@@ -873,7 +875,7 @@ void swing_adv_catch(struct Actor *self)
     path_step(luigi);
     if (mario->posX >= luigi->posX)
     {
-        play_sound(0xAE, -1);
+        play_sound(SE_TAKE_HOLD, -1);
         HERO_PLAY_LOOP(mario, 0xB, SPRITE_MARIO_SWING);
         HERO_PLAY_LOOP(luigi, 0xF, SPRITE_LUIGI_SWING);
         mario->targetX = target->posX + target->ofsX * 0x100;
@@ -913,7 +915,7 @@ void swing_adv_hover(struct Actor *self)
         u32 highBits = 0xFFFFF000;
 
         mario->timer2 &= highBits;
-        effect_spawn_at(0x2FBA, POS_PX(mario) - 14, mario);
+        effect_spawn_at(EFFECT_SWING_TURN, POS_PX(mario) - 14, mario);
     }
     if (dist < 9)
     {

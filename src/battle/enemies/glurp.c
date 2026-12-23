@@ -85,7 +85,7 @@ void glurp_spit_shoot(struct Actor *obj)
         shot->handlers[CONTACT_BODY] = glurp_spittle_touch;
         shot->handlers[CONTACT_JUMP] = glurp_spittle_hit_by_jump;
         shot->drawGroup = obj->drawGroup;
-        play_sound(0x114, -1);
+        play_sound(SE_LAUNCH, -1);
         obj->state = glurp_attack_go_home;
     }
 }

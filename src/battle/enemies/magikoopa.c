@@ -601,7 +601,7 @@ void magikoopa_cast_start(struct Actor *obj)
     if (!is_unpacking())
     {
         sprite_set_action(obj, 2, 0, 0);
-        play_sound(0x118, -1);
+        play_sound(SE_CAST, -1);
         obj->state = magikoopa_cast_raise_wand;
     }
 }

@@ -25,6 +25,8 @@
 #include "system/ram_routines.h"
 #include "system/sound.h"
 
+#define SPRITE_HAMMER_AFTERIMAGE 0x417E
+
 /* At the top of the jump. */
 void rookie_jump_fire_breathe(struct Actor *obj)
 {
@@ -96,7 +98,7 @@ void trail_hammer_spawn_next(struct Actor *obj)
     if (obj->work.hammer.copies > 0)
     {
         obj->work.hammer.copies--;
-        child = actor_spawn(obj->part, 0x417E, obj->targetX, obj->targetY, obj->targetZ,
+        child = actor_spawn(obj->part, SPRITE_HAMMER_AFTERIMAGE, obj->targetX, obj->targetY, obj->targetZ,
                             obj->sprite->oam.flipX, 1);
         child->child = obj->child;
         obj->child = child;
@@ -170,7 +172,7 @@ void rookie_jump_hammer_fall(struct Actor *obj)
     if (obj->posZ > obj->part->homeZ)
         return;
     obj->posZ = obj->part->homeZ;
-    play_sound(0x69, -1);
+    play_sound(SE_ENEMY_JUMP, -1);
     sprite_set_action(obj, 0, 0, 0);
     actor_end_attack(obj);
 }
@@ -207,7 +209,7 @@ void ghost_hammer_fly(struct Actor *obj)
     else
     {
         obj->timer = 2;
-        show_afterimage(obj, sprite_new(0, 0x417E, 1, -1, -1, -1, -1));
+        show_afterimage(obj, sprite_new(0, SPRITE_HAMMER_AFTERIMAGE, 1, -1, -1, -1, -1));
     }
     if (obj->dh > 0)
         return;
@@ -238,7 +240,7 @@ void ghost_hammer_deflected(struct Actor *obj)
     else
     {
         obj->timer = 2;
-        show_afterimage(obj, sprite_new(0, 0x417E, 1, -1, -1, -1, -1));
+        show_afterimage(obj, sprite_new(0, SPRITE_HAMMER_AFTERIMAGE, 1, -1, -1, -1, -1));
     }
     if (screenX < -0x10 || screenY > 0x110)
     {
@@ -531,7 +533,7 @@ void rookie_jump_hammer_jump(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         obj->dhStep = jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, 0, 0, 0, 0x1400, 0x4CC, 0xFD, NULL);
-        play_sound(0x69, -1);
+        play_sound(SE_ENEMY_JUMP, -1);
         PLAY_ONCE(obj, 0xE);
         play_sound(SE_ENEMY_THROW, -1);
         obj->state = rookie_jump_hammer_throw;
@@ -554,7 +556,7 @@ void rookie_jump_fire_inhale(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         inhale_effect(obj);
-        play_sound(0x9D, -1);
+        play_sound(SE_FLARE, -1);
         PLAY_ONCE(obj, 0xA);
         obj->state = rookie_jump_fire_jump;
     }
@@ -566,7 +568,7 @@ void rookie_fire_inhale(struct Actor *obj)
     {
         inhale_effect(obj);
         sprite_set_action(obj, 0xA, 0, 0);
-        play_sound(0x9D, -1);
+        play_sound(SE_FLARE, -1);
         obj->sprite->flags.mode = ANIM_HOLD_LAST;
         obj->state = rookie_fire_aim;
     }

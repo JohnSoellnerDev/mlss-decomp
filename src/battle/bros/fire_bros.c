@@ -246,7 +246,7 @@ void fire_bros_load(struct Actor *self)
         }
         else
         {
-            play_sound(0xAE, -1);
+            play_sound(SE_TAKE_HOLD, -1);
             HERO_PLAY_ONCE(mario, 2, SPRITE_MARIO_FIRE);
             sprite_set_action(mario->child, 1, SPRITE_FIRE_BALL, 0);
             mario->child->flags.noShadow = 0;
@@ -1368,7 +1368,7 @@ void fire_adv_good_ball_hit(struct Actor *self)
     if (self->flags.arrived)
     {
         target->part->battleFlags.staysUp = 0;
-        play_sound(0x9D, -1);
+        play_sound(SE_FLARE, -1);
         SET_HIT_STATUS(self, 0x5F, 0x100);
         bro_attack_hit(self, target, 0, 0,
                        HIT_MARIO | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(5) | HIT_FIRE | HIT_PIERCES |

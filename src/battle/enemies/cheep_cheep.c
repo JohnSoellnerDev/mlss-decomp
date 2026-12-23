@@ -13,6 +13,8 @@
 #include "struct/sprite.h"
 #include "system/sound.h"
 
+#define SE_CHEEP_DASH 0xD8
+
 /* The numbers of the leap: [0] Cheep Cheep, [1] Puffer-Cheep */
 struct CheepLeapParams
 {
@@ -75,7 +77,7 @@ void cheep_leap_swim(struct Actor *obj)
         obj->work.pick.frame = 0;
         obj->work.pick.duration = gCheepLeapParams[variant].trailWait;
         if (obj->work.pick.variant == 0)
-            play_sound(0xD8, -1);
+            play_sound(SE_CHEEP_DASH, -1);
         else
             play_sound(SE_ENEMY_SWIM, -1);
         obj->state = cheep_leap_arrive;
@@ -127,7 +129,7 @@ void cheep_leap_arrive(struct Actor *obj)
         obj->timer = gCheepLeapParams[paramIdx].windUp;
         if (obj->work.pick.variant == 0)
         {
-            sound_stop_song(0xD8);
+            sound_stop_song(SE_CHEEP_DASH);
             play_sound(SE_WIND_UP, -1);
         }
         else

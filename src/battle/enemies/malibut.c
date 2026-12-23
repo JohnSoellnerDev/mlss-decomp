@@ -45,7 +45,7 @@ void malibut_bubble_blow(struct Actor *obj)
         }
         else
         {
-            play_sound(0x114, -1);
+            play_sound(SE_LAUNCH, -1);
             BUBBLE_CREATE(obj, shot, 0x10, 0x100);
             shot->handlers[CONTACT_HAMMER] = malibut_bubble_hit_by_hammer;
         }

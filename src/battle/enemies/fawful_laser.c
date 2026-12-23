@@ -21,6 +21,9 @@
 #include "system/ram_routines.h"
 #include "system/sound.h"
 
+#define SE_FAWFUL_LASER 0xD2
+#define SE_LASER_BLOCK 0xA3
+
 extern s8 gLaserBeamAngles;
 extern const s8 gLaserBeamWaits[];
 extern const s16 gLaserBeamSpeeds[];
@@ -91,7 +94,7 @@ void fawful_laser_count_down(struct Actor *obj)
         if (obj->child->sprite->anim != 0)
         {
             sprite_set_action(obj->child, obj->child->sprite->anim - 1, 0, 0);
-            play_sound(0x10A, -1);
+            play_sound(SE_COUNT_DOWN, -1);
         }
         else
         {
@@ -122,7 +125,7 @@ void fawful_laser_shoot(struct Actor *obj)
         sprite_set_action(child, 0, 0x4146, 0);
         child->sprite->flags.mode = ANIM_HOLD_LAST;
         child->state = sweep_laser_grow;
-        play_sound(0xD2, -1);
+        play_sound(SE_FAWFUL_LASER, -1);
         child = actor_spawn_child(child, 0x4145, NULL);
         child->flags.noShadow = 1;
         PLAY_ONCE(child, 0);
@@ -144,7 +147,7 @@ void laser_block_start(struct Actor *obj)
     path_set_end(obj, obj->baseX / 0x100, obj->baseY / 0x100,
                  (obj->target->part->id == PART_ID_MARIO) ? 0x22 : 0x26, 0x100);
     path_set_speed(obj, 0x300);
-    play_sound(0xA3, -1);
+    play_sound(SE_LASER_BLOCK, -1);
     contact_list_add_enemy(obj);
     obj->handlers[CONTACT_BODY] = laser_block_touch;
     obj->touchFlags.hitOnce = 0;
@@ -209,7 +212,7 @@ void laser_block_hover(struct Actor *obj)
         path_set_end(obj, obj->baseX / 0x100, obj->baseY / 0x100, 0xA0, 0x100);
         path_set_speed(obj, 0x400);
         PLAY_LOOP(obj, 2);
-        play_sound(0xA3, -1);
+        play_sound(SE_LASER_BLOCK, -1);
         obj->state = laser_block_leave;
     }
 }
@@ -229,7 +232,7 @@ s32 laser_block_touch(struct Actor *obj, struct Actor *hitter, s32 kind)
     obj->dh = 0x300;
     obj->work.laserBlock.rise = 0x300;
     PLAY_LOOP(obj, 1);
-    play_sound(0x47, -1);
+    play_sound(SE_KNOCK, -1);
     return 0;
 }
 
@@ -354,7 +357,7 @@ void sweep_laser_fade(struct Actor *obj)
     sweep_laser_stretch(obj);
     if (obj->child->sprite->flags.animDone)
     {
-        sound_stop_song(0xD2);
+        sound_stop_song(SE_FAWFUL_LASER);
         actor_release(obj->child);
         actor_release(obj);
     }

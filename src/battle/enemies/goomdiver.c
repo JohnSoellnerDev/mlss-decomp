@@ -22,6 +22,8 @@
 
 #define SE_GOOMDIVER_HOP 0xD8
 
+#define EFFECT_GOOMDIVER_HOP 0x120A
+
 /* The arc is a parabola: the peak lies 0x1000 above the start, at half of the frames. */
 void goomdiver_hop_start(struct Actor *obj)
 {
@@ -47,7 +49,7 @@ void goomdiver_hop_start(struct Actor *obj)
         SET_ARC(obj, curve, frames, distX, distY);
         obj->timer = 0;
         sprite_set_action(obj, 5, 0, 0);
-        effect_spawn_at(0x120A, BASE_PX(obj), obj);
+        effect_spawn_at(EFFECT_GOOMDIVER_HOP, BASE_PX(obj), obj);
         obj->state = goomdiver_hop_fly;
     }
 }
@@ -60,7 +62,7 @@ void goomdiver_hop_fly(struct Actor *obj)
         play_sound(SE_GOOMDIVER_HOP, -1);
         obj->timer = 18;
         sprite_set_action(obj, 6, 0, 0);
-        effect_spawn_at(0x120A, BASE_PX(obj), obj);
+        effect_spawn_at(EFFECT_GOOMDIVER_HOP, BASE_PX(obj), obj);
         obj->state = goomdiver_hop_land;
     }
 }

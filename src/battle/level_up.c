@@ -642,7 +642,7 @@ void level_up_count_stats(struct TaskNode *owner)
         hero->defBase = gWorkBuf->after.stat.def;
         hero->speedBase = gWorkBuf->after.stat.speed;
         hero->stacheBase = gWorkBuf->after.stat.stache;
-        arrows = actor_spawn(NULL, 0x401F, battle_map_camera_x(gWorld->battleMap) + 0x104,
+        arrows = actor_spawn(NULL, SPRITE_LEVEL_UP_ARROWS, battle_map_camera_x(gWorld->battleMap) + 0x104,
                              battle_map_camera_y(gWorld->battleMap) + 0xA0, 0x84, 1, 1);
         gWorld->arrowsObj = arrows;
         SPRITE_SET_PRIORITIES(arrows->sprite, 0);
@@ -737,7 +737,7 @@ void bonus_choose_stat(struct TaskNode *owner)
         z = 0xA0 - (cameraY + rowY);
         x = cursor->baseX / 0x100;
         y = cursor->baseY / 0x100;
-        cursor_place(x, y, z, 5, 0x7001);
+        cursor_place(x, y, z, 5, SPRITE_BATTLE_ICONS);
     }
     if (gSys.keys[1].pressed & DPAD_UP)
         sprite_set_action(arrows, 1, 0, 0);

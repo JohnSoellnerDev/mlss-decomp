@@ -1589,7 +1589,7 @@ void target_marks_show(struct TaskNode *owner)
         return;
     figSlot = gWorld->slots;
     gWorld->targetMarks = draw_node_take();
-    gWorld->targetMarks->sprite = sprite_create(0x7001, 0x16, 1, 1);
+    gWorld->targetMarks->sprite = sprite_create(SPRITE_BATTLE_ICONS, 0x16, 1, 1);
     sprite_show(gWorld->targetMarks->sprite);
     mode = gWorld->targetMode;
     if (mode != SIDE_OUT)
@@ -1624,7 +1624,7 @@ void target_marks_show(struct TaskNode *owner)
         cand = other_active_hero(gWorld->active);
         if (cand != NULL)
         {
-            sprite = sprite_create(0x7001, gWorld->cursor->sprite->anim, 2, 1);
+            sprite = sprite_create(SPRITE_BATTLE_ICONS, gWorld->cursor->sprite->anim, 2, 1);
             sprite_show(sprite);
             sprite->x = (cand->body.baseX / 0x100) + 0x20;
             sprite->y = (cand->body.baseY / 0x100) - 4;

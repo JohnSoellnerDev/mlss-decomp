@@ -19,6 +19,8 @@
 #include "system/ram_routines.h"
 #include "system/sound.h"
 
+#define EFFECT_CLUMPH_QUAKE 0x1E3D
+
 /* Pushes a new sprite part, placed at the object's target, onto the front of its part list. */
 static inline void body_push_part(struct Actor *obj)
 {
@@ -185,7 +187,7 @@ void clumph_slow_quake_start(struct Actor *obj)
 {
     play_sound(SE_SWING, -1);
     sprite_set_action(obj, 4, 0, 0);
-    effect_spawn_at(0x1E3D, BASE_PX(obj), obj);
+    effect_spawn_at(EFFECT_CLUMPH_QUAKE, BASE_PX(obj), obj);
     obj->state = clumph_slow_quake_raise;
 }
 
@@ -193,7 +195,7 @@ void clumph_quake_start(struct Actor *obj)
 {
     play_sound(SE_SWING, -1);
     sprite_set_action(obj, 4, 0, 0);
-    effect_spawn_at(0x1E3D, BASE_PX(obj), obj);
+    effect_spawn_at(EFFECT_CLUMPH_QUAKE, BASE_PX(obj), obj);
     obj->state = clumph_quake_raise;
 }
 

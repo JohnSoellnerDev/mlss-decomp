@@ -25,7 +25,7 @@ void oucher_glass_drop_raise(struct Actor *obj)
         effect_spawn_at(0xEEA, obj->target->part->homeX / 0x100 + 0x30, obj->target->part->homeY / 0x100,
                         obj->baseZ / 0x100 + 0x48, obj);
         obj->timer = 0x4A;
-        play_sound(0x10C, -1);
+        play_sound(SE_ENERGY_CHARGE, -1);
         obj->state = oucher_glass_drop_release;
     }
 }

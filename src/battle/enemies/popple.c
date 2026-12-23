@@ -26,6 +26,8 @@
 #include "system/ram_routines.h"
 #include "system/sound.h"
 
+#define SE_STEAL_DASH 0x126
+
 #define ITEM_COUNT_UNUSABLE 0xFF /* the count of an item that can't be used */
 
 /* What Popple stole, in his enemyState */
@@ -126,7 +128,7 @@ void popple_steal_step_back(struct Actor *obj)
 
     if (--obj->timer < 0)
     {
-        sound_stop_song(0x126);
+        sound_stop_song(SE_STEAL_DASH);
         obj->target->state = NULL;
         aim_off_bros(obj, 0x4000, 0, 0);
         obj->flags.absTarget = 1;
@@ -545,7 +547,7 @@ void popple_steal_dash_end(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         sprite_set_action(obj, 8, 0, 0);
-        play_sound(0x126, -1);
+        play_sound(SE_STEAL_DASH, -1);
         obj->timer = 0x30;
         obj->state = popple_steal_step_back;
     }
