@@ -1203,23 +1203,23 @@ void oam_rows_draw(union OamCursor *cursor, u32 count, s32 x, s32 y, u32 zBits, 
     u16 *row;
     u16 coord;
 
-    if (x < -0x40 || y < -0x40 || x > 0x130 || y > 224)
+    if (x < -64 || y < -64 || x > SCREEN_WIDTH + 64 || y > SCREEN_HEIGHT + 64)
         return;
     row = gWorkBuf->oamRows[0];
     if (flipX == 0)
     {
         while (count-- != 0)
         {
-            u16 *attrs = cursor->attrs;
+            union OamCursor oam = *cursor;
 
             coord = OAM_Y(*row++ + y);
-            attrs[0] = coord | *row++ | attr0;
+            oam.attrs[0] = coord | *row++ | attr0;
             coord = OAM_X(*row++ + x);
-            attrs[1] = coord | *row++;
-            attrs[2] = *row;
-            coord = *row++ & 0xC00;
-            ((struct OamNode *)attrs)->key = (coord << 20) | zBits;
-            attrs[3] = 0;
+            oam.attrs[1] = coord | *row++;
+            oam.attrs[2] = *row;
+            coord = *row++ & OAM_PRIORITY(3);
+            oam.node->key = (coord << 20) | zBits;
+            oam.attrs[3] = 0;
             cursor->node = cursor->node->next;
         }
     }
@@ -1228,28 +1228,28 @@ void oam_rows_draw(union OamCursor *cursor, u32 count, s32 x, s32 y, u32 zBits, 
         while (count-- != 0)
         {
             u16 *attrs = cursor->attrs;
-            u16 *oam; /* the same */
+            union OamCursor oam;
             u32 affine;
 
             coord = OAM_Y(*row++ + y);
-            affine = *row & 0x100;
-            oam = attrs;
+            affine = *row & OAM_AFFINE_ON;
+            oam.attrs = attrs;
             if (affine)
             {
-                oam[0] = coord | *row++ | attr0;
+                oam.attrs[0] = coord | *row++ | attr0;
                 coord = OAM_X(x - *row++);
-                oam[1] = coord | *row++;
+                oam.attrs[1] = coord | *row++;
             }
             else
             {
-                oam[0] = coord | *row++ | attr0;
+                oam.attrs[0] = coord | *row++ | attr0;
                 coord = OAM_X(x - *row++);
-                oam[1] = coord | (*row++ ^ OAM_HFLIP);
+                oam.attrs[1] = coord | (*row++ ^ OAM_HFLIP);
             }
             attrs[2] = *row;
-            coord = *row++ & 0xC00;
-            ((struct OamNode *)oam)->key = (coord << 20) | zBits;
-            oam[3] = 0;
+            coord = *row++ & OAM_PRIORITY(3);
+            oam.node->key = (coord << 20) | zBits;
+            oam.attrs[3] = 0;
             cursor->node = cursor->node->next;
         }
     }

@@ -21,7 +21,6 @@ struct ChainLink
     u8 filler1C[0x28 - 0x1C];
 };
 
-/* RAM copies of REG_BG0HOFS..REG_BG3VOFS (HOFS, VOFS per BG) */
 extern u8 tile_rect_fill[];
 
 /* The index of v in a model's list of distinct vertices (it is in it). */

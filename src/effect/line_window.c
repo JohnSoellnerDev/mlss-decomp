@@ -17,6 +17,10 @@
 
 extern const u8 gTagYwav[];
 extern u8 *gLineScrollBuf;
+/* A table: x and y, 4 bytes, of each layer for each line. There are two: one is filled while the other is
+ * shown. */
+#define LINE_SCROLL_TABLE_SIZE ((gLineScrollBgCount * SCREEN_HEIGHT) << 2)
+
 extern void *gWindowLinePrevVBlank; /* the VBlank callback line_window_vblank replaced (and calls first) */
 /* window line table: 2 banks of 160 lines x WIN0H/WIN1H (0x280 bytes each) */
 extern u32 (*gWindowLineTable)[SCREEN_HEIGHT];
@@ -26,8 +30,8 @@ extern const u8 gWindowBufTag[];
 /* bank of gWindowLineTable being drawn into (0 or 1); the other one is shown */
 extern u32 gWindowLineBank;
 extern const u8 gEngineBlockTag[];
-extern s32 gLineScrollFirstCol;
-extern s32 gLineScrollColCount;
+extern s32 gLineScrollFirstBg;
+extern s32 gLineScrollBgCount;
 extern u32 gLineScrollBank;
 
 void line_window_stop(void)
@@ -266,27 +270,27 @@ void line_scroll_fill_wave(s32 phase, s32 lines, s32 start, s32 amp, s32 freq)
     s32 end;
     s32 shift;
 
-    dst = (u16 *)(gLineScrollBuf + ((gLineScrollColCount * 5) << 7) * gLineScrollBank);
+    dst = (u16 *)(gLineScrollBuf + LINE_SCROLL_TABLE_SIZE * gLineScrollBank);
     if (lines > SCREEN_HEIGHT)
         lines = SCREEN_HEIGHT;
     for (i = 0; i < lines; i++)
     {
-        s32 last = gLineScrollFirstCol + gLineScrollColCount;
-        s32 col = gLineScrollFirstCol;
+        s32 last = gLineScrollFirstBg + gLineScrollBgCount;
+        s32 bg = gLineScrollFirstBg;
 
-        for (; col < last; col++)
+        for (; bg < last; bg++)
         {
-            *(u32 *)dst = *(u32 *)BG_SCROLL_BUF(col);
+            *(u32 *)dst = *(u32 *)BG_SCROLL_BUF(bg);
             dst += 2;
         }
     }
     for (depth = 0, i = lines; i < SCREEN_HEIGHT; i++)
     {
         shift = DIV(freq << 8, depth + start);
-        shift = depth * 2 + amp * (depth + start) * (SINE(shift + phase) + 0x100) / 0x10000;
+        shift = depth * 2 + amp * (depth + start) * (SINE(shift + phase) + FIXED(1)) / 0x10000;
         depth++;
-        end = gLineScrollFirstCol + gLineScrollColCount;
-        for (j = gLineScrollFirstCol; j < end; j++)
+        end = gLineScrollFirstBg + gLineScrollBgCount;
+        for (j = gLineScrollFirstBg; j < end; j++)
         {
             src = BG_SCROLL_BUF(j);
             *dst++ = *src++;
@@ -321,10 +325,10 @@ void line_scroll_start(s32 first, s32 last)
         last = 3;
     if (last < first)
         last = first;
-    gLineScrollFirstCol = first;
-    gLineScrollColCount = last - first + 1;
-    gLineScrollBuf = heap_alloc_block(1, (gLineScrollColCount * 5) << 8, gTagYwav);
-    MEM_FILL(0, gLineScrollBuf, (gLineScrollColCount * 5) << 8);
+    gLineScrollFirstBg = first;
+    gLineScrollBgCount = last - first + 1;
+    gLineScrollBuf = heap_alloc_block(1, LINE_SCROLL_TABLE_SIZE * 2, gTagYwav);
+    MEM_FILL(0, gLineScrollBuf, LINE_SCROLL_TABLE_SIZE * 2);
     gLineScrollBank = 0;
     set_irq_callback(2, line_scroll_vblank);
 }
@@ -336,9 +340,9 @@ void line_scroll_vblank(void)
     s32 size;
 
     DmaStop(0);
-    src = (u32)gLineScrollBuf + ((gLineScrollColCount * 5) << 7) * gLineScrollBank;
-    size = gLineScrollColCount * 4;
-    dst = gLineScrollFirstCol * 4 + REG_ADDR_BG0HOFS;
+    src = (u32)gLineScrollBuf + LINE_SCROLL_TABLE_SIZE * gLineScrollBank;
+    size = gLineScrollBgCount * 4;
+    dst = gLineScrollFirstBg * 4 + REG_ADDR_BG0HOFS;
     DmaSet(0, src, dst, DMA_EACH_HBLANK(DMA_32BIT | DMA_DEST_RELOAD, size / 4));
     gLineScrollBank ^= 1;
 }

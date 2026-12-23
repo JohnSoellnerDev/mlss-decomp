@@ -1258,11 +1258,12 @@ void battle_update_vram(u8 startLine)
             switch (upload->mode)
             {
             case UPLOAD_CPU:
-                MEM_COPY((u8 *)upload->job.dst + upload->srcOffset, upload->dst, upload->tiles << 5);
+                MEM_COPY((u8 *)upload->job.dst + upload->srcOffset, upload->dst,
+                         upload->tiles * TILE_SIZE_4BPP);
                 break;
             case UPLOAD_DMA: /* at the next VBlank */
-                dma_copy_or_queue((u8 *)upload->job.dst + upload->srcOffset, upload->dst, upload->tiles << 5,
-                                  32, DMA_NEXT_VBLANK);
+                dma_copy_or_queue((u8 *)upload->job.dst + upload->srcOffset, upload->dst,
+                                  upload->tiles * TILE_SIZE_4BPP, 32, DMA_NEXT_VBLANK);
                 break;
             case UPLOAD_NONE:
                 break;

@@ -70,7 +70,7 @@ void place_layer_tile(s32 x, s32 y, s32 z, u32 layer, u32 slot)
     s32 scrollY;
 
     battle_map_world_to_screen(gWorld->battleMap, &x, &y, &z, 0);
-    bgcnt = ((u16 *)&REG_BUF_BG0CNT)[layer];
+    bgcnt = BG_CNT_BUF(layer);
     scrollX = BG_SCROLL_BUF(layer)[0] + 4;
     col = (x + scrollX) / 8;
     scrollY = BG_SCROLL_BUF(layer)[1] + 4;

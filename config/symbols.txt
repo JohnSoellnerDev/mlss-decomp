@@ -102,8 +102,8 @@
 03000FA0 gWindowLineDmaChannel ram
 03000FA4 gLineScrollBuf ram
 03000FA8 gLineScrollBank ram
-03000FAC gLineScrollFirstCol ram
-03000FB0 gLineScrollColCount ram
+03000FAC gLineScrollFirstBg ram
+03000FB0 gLineScrollBgCount ram
 03000FB4 gTileDrawRoutines ram
 03000FB8 gTextCursor ram
 03000FBC gTextInsert ram

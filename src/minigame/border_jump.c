@@ -280,7 +280,6 @@ extern const u8 gBorderLuigiEnterLeftScript[];
 struct BorderJump *border_jump_init(struct BorderJump *game, u8 prio, const u8 *tag)
 {
     s32 i;
-    struct Rope *rope;
     s32 endX;
     s32 endZ;
     u16 slots;
@@ -322,7 +321,7 @@ struct BorderJump *border_jump_init(struct BorderJump *game, u8 prio, const u8 *
         dialog_init(heap_new(sizeof(struct DialogWindow), 0, gHeapTagBorderWindow, 0), 1, 2, 23, 13);
     dialog_set_sound(game->window, SE_BORDER_TALK);
     game->canvas = NEW(tile_canvas_init(heap_new(sizeof(struct TileCanvas), 0, gHeapTagBorderCanvas, 0), 2, 3,
-                                        0x1D, 0xE, 0, false));
+                                        29, 14, 0, false));
     tile_canvas_set_color(game->canvas, ROPE_COLOR_SHADOW, 4, 4, 4);
     tile_canvas_set_color(game->canvas, ROPE_COLOR_DARK, 16, 6, 0);
     tile_canvas_set_color(game->canvas, ROPE_COLOR_LIGHT, 31, 26, 0);
@@ -390,38 +389,23 @@ struct BorderJump *border_jump_init(struct BorderJump *game, u8 prio, const u8 *
                      ->base);
         border_jump_start_bros(game, gBorderMarioEnterLeftScript, gBorderLuigiEnterLeftScript);
     }
-    rope = rope_make(heap_new(sizeof(struct Rope), 0, gHeapTagRope, 0), 0x20, 0xE8, 0x600);
-    game->rope = rope;
+    game->rope = rope_make(heap_new(sizeof(struct Rope), 0, gHeapTagRope, 0), 32, 232, FIXED(6));
     startX = game->turners[0]->pos.x;
     startZ = game->turners[0]->pos.z;
     endX = game->turners[1]->pos.x;
     endZ = game->turners[1]->pos.z;
-    i = 0;
+    for (i = 0; i < ROPE_POINTS; i++)
     {
-        s32 *points;
-        s32 *pointY;
-        u32 y;
-        s32 offset;
-        struct MiniObjList *objs;
-        struct Scroller *view;
-        struct MiniObj *turner;
+        struct Rope *rope = game->rope;
+        struct MiniObj *turner = game->turners[0];
+        s32 y;
 
-        view = game->view;
-        objs = game->objs;
-        points = &rope->points[0].x;
-        turner = game->turners[0];
-        for (; i < ROPE_POINTS; i++)
-        {
-            game->rope->points[i].x = (endX - startX) * i / (ROPE_POINTS - 1) + startX;
-            y = turner->pos.y + turner->jumpY;
-            /* rope->points[i].y, which only this form of the address matches */
-            pointY = points + 1;
-            offset = i * sizeof(struct Vec3);
-            *(s32 *)((u8 *)pointY + offset) = y - ROPE_HAND_HEIGHT;
-            game->rope->points[i].z = (endZ - startZ) * i / (ROPE_POINTS - 1) + startZ;
-        }
-        mini_obj_list_place_sprites(objs, 0, view->pixelY);
+        rope->points[i].x = (endX - startX) * i / (ROPE_POINTS - 1) + startX;
+        y = turner->pos.y + turner->jumpY;
+        rope->points[i].y = y - ROPE_HAND_HEIGHT;
+        rope->points[i].z = (endZ - startZ) * i / (ROPE_POINTS - 1) + startZ;
     }
+    mini_obj_list_place_sprites(game->objs, 0, game->view->pixelY);
     BG_PALETTE(0)[0] = 0;
     gSys.bgPalDirty = ALL_PALETTES;
     return game;
