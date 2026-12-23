@@ -248,7 +248,7 @@ u8 pause_overview_input(struct PauseMenu *menu)
     }
     else if (menuKeys->pressed & A_BUTTON)
     {
-        if (menu->row == 0 && (*(u32 *)&menu->itemRow[2] & 0xFFFFFF00)) /* any menu list non-empty */
+        if (menu->row == 0 && (menu->itemCount[0] != 0 || menu->itemCount[1] != 0 || menu->itemCount[2] != 0))
         {
             PAUSE_PAGE_FADE(menu);
             menu->page = PAUSE_SLIDE_ITEMS;
@@ -342,7 +342,7 @@ u8 pause_overview_input(struct PauseMenu *menu)
         play_sound(SE_MENU_BACK, -1);
         return PAUSE_LEAVE;
     }
-    else if (*(u32 *)menuKeys == 0x40004)
+    else if (menuKeys->held == SELECT_BUTTON && menuKeys->pressed == SELECT_BUTTON)
     {
         return pause_menu_leave(0x61);
     }

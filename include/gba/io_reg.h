@@ -313,6 +313,7 @@
 
 // REG_KEYCNT, REG_JOYCNT bits
 #define KEY_IRQ_ENABLE 0x4000
+#define KEY_IRQ_ALL 0x8000 // the chosen keys have to be down together
 #define JOY_IRQ_ENABLE 0x0040
 
 // REG_TMxCNT_H bits

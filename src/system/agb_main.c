@@ -829,28 +829,28 @@ void start_play_time(u32 frames)
     gSys.tickOn = 1;
 }
 
-/* Stops the console until a key is pressed (KEYCNT 0x8304: L, R and Select together). */
+/* Stops the console until L, R and Select are pressed together. KEY_IRQ_ENABLE is not set. */
 void sleep_until_key(void)
 {
     u16 dispcnt;
     u16 ie;
 
-    dispcnt = *(vu16 *)EWRAM_START;
+    dispcnt = REG_BUF_DISPCNT;
     REG_DISPCNT = DISPCNT_FORCED_BLANK;
-    *(vu16 *)EWRAM_START = REG_DISPCNT;
-    REG_KEYCNT = 0x8304;
+    REG_BUF_DISPCNT = REG_DISPCNT;
+    REG_KEYCNT = KEY_IRQ_ALL | L_BUTTON | R_BUTTON | SELECT_BUTTON;
     REG_IME = 0;
     ie = REG_IE;
     REG_IE = IRQ_KEYPAD | IRQ_GAMEPAK;
     REG_IF = 0;
     REG_IME = 1;
     sound_bias_off();
-    SystemCall(3);
+    SystemCall(3); /* Stop */
     sound_bias_on();
     REG_IME = 0;
     REG_IE = ie;
     REG_IME = 1;
-    *(vu16 *)EWRAM_START = dispcnt;
+    REG_BUF_DISPCNT = dispcnt;
     vblank_intr_wait();
 }
 
@@ -1540,12 +1540,8 @@ u32 decimal_digits(s32 x)
 
 void unpack_reset(void)
 {
-    u32 *dst;
-    const u8 *romWord;
     gUnpackBusy = 0;
-    dst = &gIwramHeapEnd;
-    romWord = (const u8 *)gRomBootWords + 4;
-    *dst = *(const u32 *)romWord;
+    gIwramHeapEnd = IWRAM_HEAP_END;
     gUnpackMode = NULL;
 }
 
