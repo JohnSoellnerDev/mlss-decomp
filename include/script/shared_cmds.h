@@ -98,7 +98,7 @@ u8 thread_wait_for_anim(void *ctx, struct ScriptThread *thread, struct Sprite *s
 u8 direction_octant(void *root, s32 from_x, s32 from_y, s32 to_x, s32 to_y);
 void script_direction_offset(void *ctx, u32 *args, u32 *outX, u32 *outY, u32 *outZ);
 void thread_count_wait(void *ctx, struct ScriptThread *thread);
-u8 script_compare(void *ctx, u32 op, u32 a, u32 b);
+u8 script_compare(void *ctx, u8 op, u32 a, u32 b);
 u32 cmd_set_var_language(void *ctx, struct ScriptThread *thread, struct VarCmd *cmd, u32 *vars);
 u32 cmd_rumble(void *ctx, void *unused, u32 *rec);
 u32 cmd_system(void *ctx, void *unused, u32 *mode_ptr);

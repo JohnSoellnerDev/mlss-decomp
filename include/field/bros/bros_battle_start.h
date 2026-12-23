@@ -6,7 +6,7 @@
 struct FieldObj;
 struct Room;
 
-void room_start_battle_transition(struct Room *room, u32 unused, u32 toBattleArg);
+void room_start_battle_transition(struct Room *room, u32 unused, u8 toBattle);
 void room_step_battle_transition(struct Room *room);
 void bros_step_battle_start(struct Room *room);
 void bro_step_battle_start(struct Room *room, struct FieldObj *bro);

@@ -222,12 +222,10 @@ void dry_bones_throw_approach(struct Actor *obj)
 }
 
 /* The sprite of the thrown head; each kind of Dry Bones has one for either hero. */
-static inline u32 dry_bones_head_sprite(struct Actor *obj)
+static inline u16 dry_bones_head_sprite(struct Actor *obj)
 {
-    if (obj->part->id == 0x10)
-        return obj->target->part->id == PART_ID_MARIO ? 0x405F : 0x4060;
-    else
-        return obj->target->part->id == PART_ID_MARIO ? 0x4062 : 0x4063;
+    return obj->part->id == 0x10 ? (obj->target->part->id == PART_ID_MARIO ? 0x405F : 0x4060)
+                                 : (obj->target->part->id == PART_ID_MARIO ? 0x4062 : 0x4063);
 }
 
 /* Throws its head: the red one at Mario, the green one at Luigi. It slows down so that it turns around just

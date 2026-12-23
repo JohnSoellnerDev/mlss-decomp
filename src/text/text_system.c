@@ -386,7 +386,6 @@ void text_system_open(void)
     void *box;
     const u8 *gfxRecord;
     const union TileArchive *archive;
-    u32 bufSize;
     u8 *gfxBuf;
 
     load_engine_block();
@@ -398,8 +397,7 @@ void text_system_open(void)
     text_insert_alloc();
     archive = gTileArchives[7];
     gfxRecord = archive->data + archive->offsets[3];
-    bufSize = read_packed_length(gfxRecord);
-    gfxBuf = heap_alloc_block(1, bufSize, gHeapTagTextGfx);
+    gfxBuf = heap_alloc_block(1, read_packed_length(gfxRecord), gHeapTagTextGfx);
     gRamDecompressRoutine(gfxRecord, gfxBuf);
     DmaCopy32(3, gfxBuf, 0x06010000, 0x280);
     heap_free(gfxBuf);

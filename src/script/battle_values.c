@@ -452,9 +452,8 @@ void slot_set_move_time(s16 index, u32 time)
 }
 
 /* Where the next motion of the slot goes, in pixels; absolute: not relative to its base. */
-void slot_set_target(s32 idxArg, s32 x, s32 y, s32 z, u8 absolute)
+void slot_set_target(s16 idx, s32 x, s32 y, s32 z, u8 absolute)
 {
-    s16 idx = idxArg;
     struct Actor *obj = slot_actor(idx);
 
     obj->targetX = x << 8;
@@ -608,9 +607,8 @@ void slot_set_flip(void *unused0, s16 idx, s8 flag)
 }
 
 /* Sets how high above the slot its emotes and damage numbers are. */
-void slot_set_ofs_z(void *unused0, s16 idx, s32 biasArg)
+void slot_set_ofs_z(void *unused0, s16 idx, s8 bias)
 {
-    u8 bias = biasArg;
     struct Actor *obj = slot_actor(idx);
 
     obj->ofsZ = bias;

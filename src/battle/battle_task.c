@@ -199,7 +199,6 @@ void battle_frame(void)
     if (gWorld->paused == 0)
     {
         struct ActorPart **parts;
-        u16 scale;
         u32 bit;
 
         bit = gSys.keys[1].pressed & 1;
@@ -214,11 +213,10 @@ void battle_frame(void)
         }
         /* stretched anew every frame */
         parts = gWorld->slots;
-        scale = 0x100;
         for (i = 0; i < 8; i++)
         {
             if (parts[i] != NULL && parts[i]->body.sprite != NULL)
-                parts[i]->body.sprite->stretchY = scale;
+                parts[i]->body.sprite->stretchY = 0x100;
         }
         gWorld->stateTask.fn(&gWorld->stateTask);
         contact_list_update();

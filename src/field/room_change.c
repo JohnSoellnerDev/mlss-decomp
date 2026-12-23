@@ -128,21 +128,16 @@ static inline void room_prepare_opening(struct Room *obj)
 
 /* Opens or closes the picture (enum RoomFade): with a fade of the palettes in the masks to or from `colour`,
  * or with the rings. */
-void room_start_fade(struct Room *obj, u32 mode, u32 drawArgA, s32 drawArgBArg, s32 blockMaskLoArg,
-                     s32 blockMaskHiArg)
+void room_start_fade(struct Room *obj, u32 mode, u32 drawArgA, u16 colour, u16 bgRows, u16 objRows)
 {
-    u16 drawArgB = drawArgBArg;
-    u16 blockMaskLo = blockMaskLoArg;
-    u16 blockMaskHi = blockMaskHiArg;
-
     switch (mode)
     {
     case FADE_IN:
         room_restore_display(obj);
         /* fall through */
     case FADE_OUT:
-        obj->fadeColour = drawArgB;
-        room_fade_palettes(obj, (mode != FADE_IN) ? 4 : 0, drawArgA, drawArgB, blockMaskLo, blockMaskHi);
+        obj->fadeColour = colour;
+        room_fade_palettes(obj, (mode != FADE_IN) ? 4 : 0, drawArgA, colour, bgRows, objRows);
         break;
     case FADE_RINGS_OPEN:
         room_prepare_opening(obj);
@@ -388,13 +383,10 @@ void room_meet_enemy(struct Room *obj, u32 mode, struct FieldObj *lead, struct F
 
 /* Sets up the next battle, against entries[index] (its body when `body` is set): room_start_battle starts it.
  * start is an enum BattleStart, bro the index of the one who met the enemy. */
-void room_set_battle(struct Room *obj, s32 idArg, u8 index, s32 bodyArg, u32 start, u32 background, u32 music,
+void room_set_battle(struct Room *obj, u32 battle, u8 index, u8 body, u32 start, u32 background, u32 music,
                      u32 staysAfterWin, u32 staysAfterFlight, u32 mayLose, u32 bro)
 {
-    u16 id = idArg;
-    u8 body = bodyArg;
-
-    obj->battle.battle = id;
+    obj->battle.battle = battle;
     obj->battle.background = background;
     obj->battle.music = music;
     obj->staysAfterWin = staysAfterWin;

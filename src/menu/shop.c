@@ -716,9 +716,7 @@ void shop_menu_step(struct ShopMenu *menu)
         break;
     case SHOP_CLOSE:
     {
-        u8 busy = shop_is_fading(menu);
-
-        if (busy == 0)
+        if (!shop_is_fading(menu))
         {
             BG_PALETTE(0)[0] = 0;
             gSys.bgPalDirty = 1;
@@ -739,7 +737,6 @@ void shop_menu_step(struct ShopMenu *menu)
 u8 shop_sell_input(struct ShopMenu *menu)
 {
     struct KeyRecord *keys;
-    u16 up;
 
     if (menu->pick & SHOP_CHOSEN)
     {
@@ -860,8 +857,7 @@ u8 shop_sell_input(struct ShopMenu *menu)
         play_sound(SE_MENU_CONFIRM, -1);
         return 0;
     }
-    up = keys->fired & DPAD_UP;
-    if (up)
+    if (keys->fired & DPAD_UP)
     {
         SHOP_LIST_UP(menu)
     }
@@ -885,7 +881,6 @@ u8 shop_sell_input(struct ShopMenu *menu)
 u8 shop_buy_input(struct ShopMenu *menu)
 {
     struct KeyRecord *keys;
-    u16 up;
 
     if (menu->pick & SHOP_CHOSEN)
     {
@@ -946,8 +941,7 @@ u8 shop_buy_input(struct ShopMenu *menu)
             return 0;
         }
     }
-    up = keys->fired & DPAD_UP;
-    if (up)
+    if (keys->fired & DPAD_UP)
     {
         SHOP_LIST_UP(menu)
         menu->cursor->y = menu->row * 11 + SHOP_LIST_Y;
@@ -1148,7 +1142,6 @@ u8 shop_gear_input(struct ShopMenu *menu)
         else
         {
             struct KeyRecord *input;
-            u16 up;
 
             if (menu->keySettings->pressed & B_BUTTON)
             {
@@ -1182,8 +1175,7 @@ u8 shop_gear_input(struct ShopMenu *menu)
             }
             else
             {
-                up = input->fired & DPAD_UP;
-                if (up)
+                if (input->fired & DPAD_UP)
                 {
                     SHOP_LIST_UP(menu)
                     menu->cursor->y = menu->row * 11 + GEAR_LIST_Y;
@@ -1337,9 +1329,7 @@ u16 *shop_menu_draw(struct ShopMenu *menu, u16 *oam)
 
                 for (j = 0; j < 2; j++)
                 {
-                    s32 wears = (menu->wearers >> j) & 1;
-
-                    if (wears)
+                    if ((menu->wearers >> j) & 1)
                         oam = draw_sprite(oam, 0xD9 + j * 3, 8 + j * 8, 0, 1, 0, TILE_WEARER + j * 2, 2, 2, 0,
                                           0);
                 }
@@ -1657,9 +1647,7 @@ u16 *shop_menu_draw(struct ShopMenu *menu, u16 *oam)
         return oam;
     if (IS_GEAR_SHOP(menu))
     {
-        u8 hi = menu->pick & SHOP_CHOSEN;
-
-        if (hi == 0)
+        if (!(menu->pick & SHOP_CHOSEN))
         {
             if (menu->gearList & GEAR_LIST_OPEN)
             {

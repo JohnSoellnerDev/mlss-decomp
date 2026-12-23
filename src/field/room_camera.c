@@ -324,10 +324,8 @@ void room_start_obj_script(struct Room *room, struct FieldObj *bro, struct Field
 
 /* Starts to move the camera to a place on the map, or by a distance. `speed`: in 1/256 pixels per frame for
  * mode 1, else the number of frames. */
-void room_start_scroll(struct Room *obj, u32 mode, u32 relative, s32 targetX, s32 targetY, s32 speed)
+void room_start_scroll(struct Room *obj, u32 mode, u32 relative, s32 targetX, s32 targetY, s16 speed)
 {
-    s16 spd = speed;
-
     if (relative == 1)
     {
         targetX += (s16)obj->scrollX;
@@ -350,14 +348,14 @@ void room_start_scroll(struct Room *obj, u32 mode, u32 relative, s32 targetX, s3
         s32 dx = (s16)obj->scrollToX - (s16)obj->scrollFromX;
         s32 dy = (s16)obj->scrollToY - (s16)obj->scrollFromY;
         s32 dist = SQRT(dx * dx + dy * dy);
-        s32 frames = (dist << 8) / spd;
+        s32 frames = (dist << 8) / speed;
         u16 *duration = &obj->scrollDuration;
 
         *duration = frames + 1;
     }
     else
     {
-        obj->scrollDuration = spd;
+        obj->scrollDuration = speed;
     }
     obj->scrollTime = 0;
     obj->scrollAngle = arc_tan2(obj->scrollFromY - obj->scrollToY, obj->scrollToX - obj->scrollFromX) >> 8;

@@ -145,13 +145,11 @@ void screen_timer_set_time(struct ScreenTimer *timer, s8 minutes, s8 seconds, s8
 /* Sets the place in the OBJ VRAM and the palette, and copies the digits there. */
 void screen_timer_set_gfx(struct ScreenTimer *timer, u16 firstTile, u8 palette)
 {
-    u32 size;
-
     timer->tile = firstTile;
     if (firstTile != SCREEN_TIMER_NO_TILE)
     {
-        size = read_packed_length(gScreenTimerGlyphs);
-        dma_copy_or_queue(timer->glyphs, OBJ_TILES(0) + firstTile, size, 0x20, 0);
+        dma_copy_or_queue(timer->glyphs, OBJ_TILES(0) + firstTile, read_packed_length(gScreenTimerGlyphs),
+                          0x20, 0);
     }
     timer->palette = palette;
 }

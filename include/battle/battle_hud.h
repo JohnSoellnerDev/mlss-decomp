@@ -205,7 +205,7 @@ void hint_window_open(void);
 void info_line_show_centered(void *text);
 void info_line_release(void);
 void info_line_show(void *text);
-void bros_level_icon_show(u32 block);
+void bros_level_icon_show(u16 block);
 void bros_level_icon_load(void);
 void cursor_release(void);
 void cursor_glide_step(struct TaskNode *task);

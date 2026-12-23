@@ -760,12 +760,11 @@ u32 *game_flag_word(u16 flagId)
     return &gGameVars->flags[flagId >> 5];
 }
 
-u8 game_flag_get(u32 flagId)
+u8 game_flag_get(u16 flagId)
 {
-    u16 flag = flagId;
-    u32 bit = flag & 0x1F;
+    u32 bit = flagId & 0x1F;
 
-    return (gGameVars->flags[flag >> 5] >> bit) & 1;
+    return (gGameVars->flags[flagId >> 5] >> bit) & 1;
 }
 
 void game_flag_set(u16 flag, u8 value)
@@ -903,12 +902,10 @@ u8 timer_tick(struct Timer *timer)
 }
 
 /* Sets the timer to count up to limit frames (at least one) and restarts the counter at 0. */
-void timer_set(struct Timer *timer, u32 frames)
+void timer_set(struct Timer *timer, u16 frames)
 {
-    u16 value = frames;
-
-    timer->limit = value;
-    if (value == 0)
+    timer->limit = frames;
+    if (frames == 0)
         timer->limit = 1;
     timer->counter = 0;
 }

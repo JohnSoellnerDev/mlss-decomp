@@ -272,9 +272,7 @@ s8 cmd_set_object_or_room_flag(struct ScriptTask *script, void *unused, u32 *arg
     {
     case 0:
     {
-        u32 value = *args;
-
-        obj->u.bro.onlyMeetsBoards = value;
+        obj->u.bro.onlyMeetsBoards = *args;
         break;
     }
     case 1:
@@ -399,9 +397,7 @@ s8 cmd_set_var_object_property(struct ScriptTask *script, struct ScriptThread *t
 s8 cmd_set_watch_rect(void *unused0, void *unused1, u32 *args)
 {
     s32 i;
-    struct FieldScriptState **state = &gFieldScript;
-    u32 slot = *args++;
-    struct ScriptWatch *watch = &(*state)->watches[slot];
+    struct ScriptWatch *watch = &gFieldScript->watches[*args++];
     u32 flags = *args++;
     struct WatchBox *box = &watch->boxes[flags & 1];
 
@@ -421,9 +417,7 @@ s8 cmd_set_watch_rect(void *unused0, void *unused1, u32 *args)
 s8 cmd_set_watch_box(void *unused0, void *unused1, u32 *args)
 {
     s32 i;
-    struct FieldScriptState **state = &gFieldScript;
-    u32 slot = *args++;
-    struct ScriptWatch *watch = &(*state)->watches[slot];
+    struct ScriptWatch *watch = &gFieldScript->watches[*args++];
     u32 flags = *args++;
     struct WatchBox *box = &watch->boxes[flags & 1];
 

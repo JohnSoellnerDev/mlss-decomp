@@ -218,12 +218,10 @@ u16 *draw_file_portraits(u16 *oam, u8 member0Active, u8 member1Active)
     u16 tiles[2] = { member0Active ? 0xD4 : 0xC0, member1Active ? 0xD4 : 0xC0 };
     u8 pals[2] = { member0Active ? 3 : 2, member1Active ? 3 : 2 };
     s32 i;
-    int flip;
 
-    flip = 0;
     for (i = 0; i < 2; i++)
     {
-        oam = draw_sprite_inline(oam, 0xAC - (i * 0x28), 0x44, 0, flip, 2, tiles[i] + 0x20, 3, pals[i], 0, 0);
+        oam = draw_sprite_inline(oam, 0xAC - (i * 0x28), 0x44, 0, 0, 2, tiles[i] + 0x20, 3, pals[i], 0, 0);
         oam = draw_sprite_inline(oam, 0xAC - (i * 0x28), 0x64, 0, 1, 1, tiles[i] + 0x30, 3, pals[i], 0, 0);
     }
 
@@ -235,7 +233,6 @@ u16 *draw_file_levels(u16 *oam, u8 first, u8 second, u8 onlyFirst)
 {
     u8 values[2];
     s32 i;
-    u16 y;
 
     values[0] = first;
     values[1] = second;
@@ -243,8 +240,7 @@ u16 *draw_file_levels(u16 *oam, u8 first, u8 second, u8 onlyFirst)
     {
         if (i != 0 && onlyFirst)
             break;
-        y = 0x60;
-        oam = draw_sprite_inline(oam, 0xA0 - i * 0x28, y, 0, 1, 1, 0x98, 0, 0, 0, 0);
+        oam = draw_sprite_inline(oam, 0xA0 - i * 0x28, 0x60, 0, 1, 1, 0x98, 0, 0, 0, 0);
         oam = draw_number_sprites(NUMBER_RIGHT, values[i], oam, 0xB9 - i * 0x28, 0x59, 2, -1, -1);
     }
     return oam;

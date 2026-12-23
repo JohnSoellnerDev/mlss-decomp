@@ -205,11 +205,9 @@ void enemy_end_blink(struct FieldObj *enemy)
 }
 
 /* Constructor of an enemy's body. It is hidden until the enemy leaves it to it. */
-struct FieldObj *enemy_body_init(struct FieldObj *body, u32 def, u32 index, u32 bodyDefArg,
+struct FieldObj *enemy_body_init(struct FieldObj *body, u32 def, u32 index, u8 bodyDef,
                                  struct FieldObj *enemy)
 {
-    u8 bodyDef = bodyDefArg;
-
     obj_init(body, def, index);
     body->klass = &gEnemyBodyClass;
     enemy_body_load_def(bodyDef, enemy, body);
@@ -219,10 +217,8 @@ struct FieldObj *enemy_body_init(struct FieldObj *body, u32 def, u32 index, u32 
     return body;
 }
 
-void enemy_update_depth(struct FieldObj *enemy, struct FieldObj **entries, u32 cellStepArg)
+void enemy_update_depth(struct FieldObj *enemy, struct FieldObj **entries, u8 cellStep)
 {
-    u8 cellStep = cellStepArg;
-
     obj_update_depth(enemy, entries, cellStep);
     if (enemy->u.enemy.body != NULL)
         OBJ_CALL(enemy->u.enemy.body, updateDepth, entries, cellStep);
@@ -237,10 +233,8 @@ u32 enemy_stop_at_tiles(struct FieldObj *enemy)
     return stoppedSides;
 }
 
-void enemy_resolve_contacts(struct FieldObj *enemy, struct FieldObj **entries, s32 count, u32 buriedArg)
+void enemy_resolve_contacts(struct FieldObj *enemy, struct FieldObj **entries, s32 count, u8 buried)
 {
-    u8 buried = buriedArg;
-
     obj_resolve_contacts(enemy, entries, count, buried);
     if (enemy->u.enemy.body != NULL)
         OBJ_CALL(enemy->u.enemy.body, resolveContacts, entries, count, buried);
@@ -276,10 +270,10 @@ void enemy_update_priority(struct FieldObj *enemy)
         OBJ_CALL(enemy->u.enemy.body, updatePriority);
 }
 
-void enemy_place_sprite(struct FieldObj *enemy, u32 camX, u32 camY, struct FieldObj **entries)
+void enemy_place_sprite(struct FieldObj *enemy, s16 camX, s16 camY, struct FieldObj **entries)
 {
-    s32 x = (s16)camX;
-    s32 y = (s16)camY;
+    s32 x = camX;
+    s32 y = camY;
 
     obj_place_sprite(enemy, x, y, entries);
     if (enemy->u.enemy.body != NULL)

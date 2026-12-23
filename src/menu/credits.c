@@ -543,15 +543,11 @@ void credits_step(struct Credits *credits)
             }
             if (slot < 16)
             {
-                struct Sys *sys = &gSys;
-
-                sys->bgPalDirty |= 1 << slot;
+                gSys.bgPalDirty |= 1 << slot;
             }
             else
             {
-                struct Sys *sys = &gSys;
-
-                sys->objPalDirty |= 1 << (slot - 16);
+                gSys.objPalDirty |= 1 << (slot - 16);
             }
         }
     }
@@ -561,9 +557,7 @@ void credits_step(struct Credits *credits)
     case CREDITS_LOADING:
         if (credits->map->phase == 0)
         {
-            struct Sys *sys = &gSys;
-
-            sys->palMask = -1;
+            gSys.palMask = -1;
             credits->picture++;
             menu_map_change(credits->map, credits->picture);
             credits->pictureCount++;
@@ -798,7 +792,6 @@ void credits_step(struct Credits *credits)
                         if (credits->fadeLeft[k] == 0)
                         {
                             u16 a = credits->cue->a;
-                            struct Sys *sys;
                             s32 bit;
                             u8 bank;
                             u32 n;
@@ -811,10 +804,9 @@ void credits_step(struct Credits *credits)
                                     break;
                                 }
                             }
-                            sys = &gSys;
                             bank = (credits->cue->b >> 12) - 1;
                             n = credits->cue->b & 0xFFF;
-                            credits->fadeTo[k] = (sys->gbPlayer == 1 && gSpritePalettes[bank] != NULL)
+                            credits->fadeTo[k] = (gSys.gbPlayer == 1 && gSpritePalettes[bank] != NULL)
                                                      ? gSpritePalettesBright[bank][n]
                                                      : gSpritePalettes[bank][n];
                             credits->fadeLeft[k] = credits->fadeFrames[k] = credits->cue->c;
@@ -889,9 +881,7 @@ void credits_step(struct Credits *credits)
         break;
     case CREDITS_WAITING:
     {
-        struct Sys *sys = &gSys;
-
-        if (sys->keys[0].pressed & (A_BUTTON | B_BUTTON | START_BUTTON))
+        if (gSys.keys[0].pressed & (A_BUTTON | B_BUTTON | START_BUTTON))
         {
             credits->blend = CREDITS_BLEND_END;
             credits->blendLeft = credits->blendFrames = 120;
@@ -974,10 +964,8 @@ void credits_step(struct Credits *credits)
 
     if (gCreditsBands->flags.on && (REG_BUF_DISPCNT & DISPCNT_BG3_ON))
     {
-        s32 v = credits->skyX;
-
-        REG_BUF_BG3HOFS = v / 256;
-        credits->skyX = v - 0x80;
+        REG_BUF_BG3HOFS = credits->skyX / 256;
+        credits->skyX -= 0x80;
     }
 
     if (credits->scrolls)

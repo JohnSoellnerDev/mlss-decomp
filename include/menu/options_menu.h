@@ -148,7 +148,7 @@ enum OptionsState
 #define OPTION_PAGE_TILES 0x4B00
 #define OPTION_PAGE_MAP 0x280
 
-void popup_open(struct PopupWindow *window, u16 *map, u8 x, u8 y, s32 w, s32 h, s32 vram);
+void popup_open(struct PopupWindow *window, u16 *map, u8 x, u8 y, u8 w, u8 h, u16 vram);
 void popup_step(struct PopupWindow *win);
 struct OptionsMenu *options_menu_create(struct OptionsMenu *menu, u8 prio, const u8 *tag, u32 mode);
 void options_menu_update(struct OptionsMenu *menu);

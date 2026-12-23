@@ -150,9 +150,7 @@ u8 palette_anim_start(struct PaletteFader *fader, u8 mode, u16 key, u8 attr, u16
     if (fader->slots[slot].kind.mode & 6)
     {
         {
-            struct PaletteSlot *e = &fader->slots[slot];
-
-            e->altColours = NEW(heap_new_array(0x20, 0, gHeapTagPaletteAnimAlt, 0));
+            fader->slots[slot].altColours = NEW(heap_new_array(0x20, 0, gHeapTagPaletteAnimAlt, 0));
         }
         if (fader->slots[slot].altRow.last == fader->slots[slot].rows.row || fader->slots[slot].kind.isObj)
         {
@@ -167,9 +165,7 @@ u8 palette_anim_start(struct PaletteFader *fader, u8 mode, u16 key, u8 attr, u16
             if (fader->slots[slot].rows.first == fader->slots[slot].altRow.last)
             {
                 {
-                    struct PaletteSlot *e = &fader->slots[slot];
-
-                    e->altColours2 = NEW(heap_new_array(0x20, 0, gHeapTagPaletteAnimAlt2, 0));
+                    fader->slots[slot].altColours2 = NEW(heap_new_array(0x20, 0, gHeapTagPaletteAnimAlt2, 0));
                 }
                 if (gSys.gbPlayer == 0)
                 {
@@ -193,9 +189,7 @@ u8 palette_anim_start(struct PaletteFader *fader, u8 mode, u16 key, u8 attr, u16
                 fader->slots[slot].rows.first != fader->slots[slot].rows.row)
             {
                 {
-                    struct PaletteSlot *e = &fader->slots[slot];
-
-                    e->altColours2 = NEW(heap_new_array(0x20, 0, gHeapTagPaletteAnimAlt2, 0));
+                    fader->slots[slot].altColours2 = NEW(heap_new_array(0x20, 0, gHeapTagPaletteAnimAlt2, 0));
                 }
                 fader->colourIndex =
                     (fader->slots[slot].kind.isObj << 8) + (fader->slots[slot].rows.first << 4);
@@ -259,29 +253,20 @@ u32 palette_anim_stop(struct PaletteFader *fader, u8 slotIndex, u8 restorePalett
 
 /* Starts fading the given rows of the BG and the OBJ palettes to a colour (PALETTE_FADE_OUT) or from it, over
  * `frames` frames, and 160 more colours from extraSrc to extraDst. Does nothing while a fade runs. */
-void palette_fade_start(struct PaletteFader *fader, u8 mode, u16 colour, u16 frames, u32 bgRows, u32 objRows,
+void palette_fade_start(struct PaletteFader *fader, u8 mode, u16 colour, u16 frames, u16 bgRows, u16 objRows,
                         u16 *extraSrc, u16 *extraDst)
 {
-    u16 bgMask;
-    u16 objMask;
-    u16 length;
-    u32 framesHi;
-
-    framesHi = frames << 16;
-    length = framesHi >> 16;
-    bgMask = bgRows;
-    objMask = objRows;
     if (fader->fadeFrames != 0)
         return;
     fader->fadeFlags = mode;
-    if (objMask == 0)
+    if (objRows == 0)
         fader->fadeFlags = mode | PALETTE_FADE_NO_OBJ;
-    if (bgMask == 0)
+    if (bgRows == 0)
         fader->fadeFlags |= PALETTE_FADE_NO_BG;
     fader->savedFrames = 0;
     fader->fadeColour = colour;
-    fader->fadeFrames = length;
-    fader->fadeSixteenth = framesHi >> 20;
+    fader->fadeFrames = frames;
+    fader->fadeSixteenth = frames / 16;
     if ((fader->fadeFlags & PALETTE_FADE_OUT) != 0)
     {
         fader->fadeStep = 1;
@@ -290,10 +275,10 @@ void palette_fade_start(struct PaletteFader *fader, u8 mode, u16 colour, u16 fra
     else
     {
         fader->fadeStep = -1;
-        fader->fadeLevel = length;
+        fader->fadeLevel = frames;
     }
-    fader->fadeBgRows = bgMask;
-    fader->fadeObjRows = objMask;
+    fader->fadeBgRows = bgRows;
+    fader->fadeObjRows = objRows;
     fader->extraSrc = extraSrc;
     fader->extraDst = extraDst;
     CpuCopy32(BG_PALETTE(0), fader->palettes, 0x400);

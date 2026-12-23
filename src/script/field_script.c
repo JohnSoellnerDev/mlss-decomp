@@ -81,18 +81,16 @@ void side_script_update(struct FieldScript *script)
 /* Constructor of the field's script task. With inCharge set it builds its virtual base (the task) too;
  * otherwise a derived constructor owns the base, and the class gets a stack copy whose offset fits this
  * object. */
-struct FieldScript *field_script_init(struct FieldScript *script, u32 inCharge, u32 kind, const u8 *tag)
+struct FieldScript *field_script_init(struct FieldScript *script, u32 inCharge, u8 kind, const u8 *tag)
 {
     struct TaskDesc vtblCopy;
     struct Task *baseTask;
-    u8 prio;
 
-    prio = kind;
     if (inCharge != 0)
     {
         baseTask = &script->task.task;
         script->base = (struct ScriptTask *)baseTask;
-        task_insert(baseTask, prio, tag);
+        task_insert(baseTask, kind, tag);
         baseTask->vtable = &gDefaultTaskDesc;
     }
     script->base->task.vtable = &gFieldScriptClass;
@@ -496,11 +494,9 @@ void field_script_step_motions(struct FieldScript *script)
     struct MotionSlot *slot;
     s32 i;
     s16 arrived;
-    s32 pixelMask;
 
     slot = gFieldScript->motions;
     i = 0;
-    pixelMask = ~0xFF;
     for (; i <= 3; slot++, i++)
     {
         if (((gFieldScript->motionMask >> i) & 1) != 0)
@@ -510,7 +506,7 @@ void field_script_step_motions(struct FieldScript *script)
             if (slot->vx >= 0)
             {
                 if (slot->x - slot->xBase > 0xFF)
-                    slot->xBase = slot->x & pixelMask;
+                    slot->xBase = slot->x & ~0xFF;
                 slot->x = slot->x + slot->vx;
                 if ((slot->xLim << 8) <= slot->x)
                 {
@@ -521,7 +517,7 @@ void field_script_step_motions(struct FieldScript *script)
             else
             {
                 if (slot->xBase - slot->x > 0xFF)
-                    slot->xBase = slot->x & pixelMask;
+                    slot->xBase = slot->x & ~0xFF;
                 slot->x = slot->x + slot->vx;
                 if ((slot->xLim << 8) >= slot->x)
                 {
@@ -532,7 +528,7 @@ void field_script_step_motions(struct FieldScript *script)
             if (slot->vy >= 0)
             {
                 if (slot->y - slot->yBase > 0xFF)
-                    slot->yBase = slot->y & pixelMask;
+                    slot->yBase = slot->y & ~0xFF;
                 slot->y = slot->y + slot->vy;
                 if ((slot->yLim << 8) <= slot->y)
                 {
@@ -543,7 +539,7 @@ void field_script_step_motions(struct FieldScript *script)
             else
             {
                 if (slot->yBase - slot->y > 0xFF)
-                    slot->yBase = slot->y & pixelMask;
+                    slot->yBase = slot->y & ~0xFF;
                 slot->y = slot->y + slot->vy;
                 if ((slot->yLim << 8) >= slot->y)
                 {
@@ -706,16 +702,14 @@ void side_script_destroy(struct FieldScript *script, u32 flags)
 }
 
 /* Constructor of the task that runs the side thread; inCharge as for field_script_init. */
-struct FieldScript *side_script_init(struct FieldScript *script, u32 inCharge, u32 kind, const u8 *tag)
+struct FieldScript *side_script_init(struct FieldScript *script, u32 inCharge, u8 kind, const u8 *tag)
 {
-    u8 prio = kind;
-
     if (inCharge != 0)
     {
         struct Task *baseTask = &script->task.task;
 
         script->base = (struct ScriptTask *)baseTask;
-        task_insert(baseTask, prio, tag);
+        task_insert(baseTask, kind, tag);
         baseTask->vtable = &gDefaultTaskDesc;
     }
     script->base->task.vtable = &gSideScriptClass;

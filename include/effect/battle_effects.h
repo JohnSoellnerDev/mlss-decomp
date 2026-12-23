@@ -27,7 +27,7 @@ void particle_orbit_step(struct SpriteNode *node);
 void fx_particles_start(struct EffectTask *task);
 void fx_particles_step(struct EffectTask *task);
 void chain_step_and_draw(struct ChainLink *links, s32 count);
-void light_shape_start(u32 color);
+void light_shape_start(u16 color);
 void light_shape_stop(void);
 void light_shape_draw_circle(s32 x, s32 y, s32 z, u32 radius);
 void light_shape_scale(s32 scaleX, s32 scaleY, s32 scaleZ);

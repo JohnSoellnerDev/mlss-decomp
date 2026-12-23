@@ -475,17 +475,12 @@ struct ActorPart *place_part_in_slot(u32 slot, s32 id, s32 x, s32 y, s32 z, s32 
         sprite = gWorld->savedPart.sprite;
         if (stats->hp != 0)
         {
-            u32 kind;
-            u32 pick;
-
             part->body.next = gWorld->layers;
             gWorld->layers = &part->body;
             part->body.mode.side = SIDE_HERO;
             hidden_sprite_set_id(sprite, heroSetup->spriteId);
             sprite_set_anim(sprite, 0, -1, NULL, 0);
-            kind = sprite->frameCount;
-            pick = rand_below(kind, mt19937_next());
-            sprite_set_anim(sprite, 0, pick, NULL, 0);
+            sprite_set_anim(sprite, 0, rand_below(sprite->frameCount, mt19937_next()), NULL, 0);
             prio = sprite->priority;
             prio.prio0 = 2;
             prio.prio1 = 2;
@@ -558,15 +553,10 @@ struct ActorPart *place_part_in_slot(u32 slot, s32 id, s32 x, s32 y, s32 z, s32 
         if (setupH != 0)
         {
             struct Sprite *sprite;
-            u32 kind;
-            u32 pick;
-
             sprite = gWorld->savedPart.sprite;
             hidden_sprite_set_id(sprite, setupH);
             sprite_set_anim(sprite, 0, -1, NULL, 0);
-            kind = sprite->frameCount;
-            pick = rand_below(kind, mt19937_next());
-            sprite_set_anim(sprite, 0, pick, NULL, 0);
+            sprite_set_anim(sprite, 0, rand_below(sprite->frameCount, mt19937_next()), NULL, 0);
             prio = sprite->priority;
             prio.prio0 = 2;
             prio.prio1 = 2;
@@ -812,7 +802,6 @@ void sprite_show(struct Sprite *sprite)
         u32 bankBits;
         u16 code;
         u32 found;
-        u16 newMask;
         u16 dirtyMask;
         struct Sprite *other;
         struct TaskNode *task;
@@ -821,11 +810,10 @@ void sprite_show(struct Sprite *sprite)
         sprite_turn_on(sprite);
         if (slotBits != 0)
             sprite->loadFlags.palReady = slotBits;
-        newMask = sprite->palMask;
-        if (oldMask != newMask)
+        if (oldMask != sprite->palMask)
         {
             dirtyMask = gWorld->usedPalettes;
-            gWorld->usedPalettes = dirtyMask | newMask;
+            gWorld->usedPalettes = dirtyMask | sprite->palMask;
         }
         code = sprite->paletteId;
         if ((code | ((sprite->banks.bank + 1) << 12)) == 0x2000 ||
@@ -940,13 +928,11 @@ void sprite_release_palettes(struct Sprite *rec)
 
 /* Takes an actor from the pool and puts it at (x, y, z) in pixels. It belongs to `parent`, if there is
  * one, and shows sprite spriteId, if that is not 0. flipX mirrors it. */
-struct Actor *actor_spawn(struct ActorPart *parent, u32 spriteId, s32 x, s32 y, s32 z, u32 flipX, u32 extra)
+struct Actor *actor_spawn(struct ActorPart *parent, u16 spriteId, s32 x, s32 y, s32 z, u32 flipX, u32 extra)
 {
     struct Sprite *sprite;
     struct Actor *actor;
-    u16 id;
 
-    id = spriteId;
     actor = gWorkBuf->objPool;
     while (actor->mode.side != SIDE_NONE)
         actor++;
@@ -956,12 +942,12 @@ struct Actor *actor_spawn(struct ActorPart *parent, u32 spriteId, s32 x, s32 y, 
     actor->part = parent;
     actor->next = gWorld->layers;
     gWorld->layers = actor;
-    if (id != 0)
+    if (spriteId != 0)
     {
         sprite_release_palettes(sprite);
         sprite->loadFlags.ownsTiles = 0;
         sprite->loadFlags.ownsTileMap = 0;
-        sprite_change(sprite, 0, id, 1, -1, -1, -1, -1);
+        sprite_change(sprite, 0, spriteId, 1, -1, -1, -1, -1);
         sprite->loadFlags.ownsTiles = 1;
         sprite->loadFlags.ownsTileMap = 1;
         sprite_set_anim(sprite, 0, -1, NULL, 0);
@@ -1159,7 +1145,7 @@ void draw_nodes_step(void)
     u32 oamLayer;
     u32 oamCount;
     u32 anyPlaced;
-    u32 oamAttr;
+    u16 oamAttr;
     u32 hidden;
     s32 x;
     s32 y;
@@ -1225,9 +1211,8 @@ void draw_nodes_step(void)
 
 /* Draws the OBJs in BattleWork.oamRows (see oam_nodes_copy) at (x, y). oamList points to the next free
  * struct OamNode and moves on; zBits is their key without the priority. */
-void oam_rows_draw(void *oamList, u32 count, s32 x, s32 y, u32 zBits, u32 attr0Bits, u32 flipX)
+void oam_rows_draw(void *oamList, u32 count, s32 x, s32 y, u32 zBits, u16 attr0, u32 flipX)
 {
-    u16 attr0 = attr0Bits;
     u16 *pt;
     u16 coord;
 

@@ -300,15 +300,9 @@ void script_reader_free(void)
 /* Copies the routine that reads the bits of the script commands into the RAM. */
 void script_reader_alloc(void)
 {
-    void **dst = (void **)&gScriptReadBits;
-    void *block;
-    u32 size;
-
-    size = (u32)script_read_bits_end;
-    size -= (u32)script_read_bits;
-    block = heap_alloc_block(0, size, gHeapTagScriptReader);
-    *dst = block;
-    CpuCopy16(script_read_bits, block, size);
+    gScriptReadBits =
+        NEW(heap_alloc_block(0, (u32)script_read_bits_end - (u32)script_read_bits, gHeapTagScriptReader));
+    CpuCopy16(script_read_bits, gScriptReadBits, (u32)script_read_bits_end - (u32)script_read_bits);
 }
 
 /* Counts a 16-bit game variable down to 0 and returns it (not used). */
@@ -416,10 +410,6 @@ void game_vars_free(void)
 /* Allocates the flags and variables of the game, all 0. */
 void game_vars_alloc(void)
 {
-    struct GameVars **dst = &gGameVars;
-    u32 size = sizeof(struct GameVars);
-    void *block = heap_alloc_block(1, size, gHeapTagGameVars);
-
-    *dst = block;
-    MEM_FILL(0, block, size);
+    gGameVars = NEW(heap_alloc_block(1, sizeof(struct GameVars), gHeapTagGameVars));
+    MEM_FILL(0, gGameVars, sizeof(struct GameVars));
 }

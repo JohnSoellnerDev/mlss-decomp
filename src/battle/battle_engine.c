@@ -1632,21 +1632,15 @@ void battle_fade_resume(u32 fade, s32 b)
 }
 
 /* Fades the palettes in the masks to or from a colour (see palette_fade_start). */
-void battle_fade_start(u32 kind, u32 x, u32 y, u32 w, u32 h)
+void battle_fade_start(u32 kind, u16 colour, u32 frames, u16 bgRows, u16 objRows)
 {
-    u16 left = x;
-    u16 width = w;
-    u16 height = h;
-
-    palette_fade_start(gWorld->fader, kind, left, y, width, height, NULL, NULL);
+    palette_fade_start(gWorld->fader, kind, colour, frames, bgRows, objRows, NULL, NULL);
 }
 
 /* The same for all BG palettes and those of OBJ palettes 13 and 14 that are in use. */
-void battle_fade_start_background(u32 kind, u32 x, u32 y)
+void battle_fade_start_background(u32 kind, u16 x, u32 y)
 {
-    u16 px = x;
-
-    palette_fade_start(gWorld->fader, kind, px, y, 0xFF, gSys.objPalDirty & 0x6000, NULL, NULL);
+    palette_fade_start(gWorld->fader, kind, x, y, 0xFF, gSys.objPalDirty & 0x6000, NULL, NULL);
 }
 
 /* Nonzero during the HBlank. */

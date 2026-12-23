@@ -218,11 +218,9 @@ void bonus_burst_wait(struct TaskNode *owner)
 void bonus_roulette_slow_down(struct TaskNode *owner)
 {
     u32 cycle = bonus_roulette_draw(owner, owner->y * 3);
-    u32 masked;
 
     owner->timer = cycle;
-    masked = cycle & 0x7FF;
-    if (masked == 0)
+    if ((cycle & 0x7FF) == 0)
     {
         if (owner->y++ > 7)
         {

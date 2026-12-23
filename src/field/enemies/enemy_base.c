@@ -152,10 +152,8 @@ void enemy_load_box_mirrored(s16 *box, struct FieldObj *enemy, u16 flags, u16 in
 
 /* Loads an EnemyBox as pixels for obj_sees. flags (BOX_*) say where it is and the type of its
  * edges, `index` is their offset there. */
-void enemy_load_box_oriented(s16 *box, struct FieldObj *enemy, u32 flagsArg, u32 indexArg)
+void enemy_load_box_oriented(s16 *box, struct FieldObj *enemy, u16 flags, u16 index)
 {
-    u16 flags = flagsArg;
-    u16 index = indexArg;
     u32 inSensor = !(flags & BOX_IN_PARAMS);
 
     if (flags & BOX_U8)
@@ -617,13 +615,9 @@ s8 enemy_wander_diagonal(struct FieldObj *enemy, u16 dist, s32 speed)
 /* Starts a move of `dist` pixels along one axis towards `other`, with a chance per axis (enemy_dirs_to); if
  * none comes up the enemy goes to a random side. Returns the side (0 left, 1 down, 2 right, 3 up), -1 if
  * there is no room. */
-s8 enemy_wander_to(struct Room *room, struct FieldObj *enemy, struct FieldObj *other, s32 distArg,
-                   s32 speedArg, s8 chanceX, s8 chanceY, s32 boxFlagsArg, s32 boxIndexArg)
+s8 enemy_wander_to(struct Room *room, struct FieldObj *enemy, struct FieldObj *other, u16 dist, u16 speed,
+                   s8 chanceX, s8 chanceY, u16 boxFlags, u16 boxIndex)
 {
-    u16 dist = distArg;
-    u16 speed = speedArg;
-    u16 boxFlags = boxFlagsArg;
-    u16 boxIndex = boxIndexArg;
     u8 dir = enemy_dirs_to(enemy, other, dist, chanceX, chanceY, boxFlags, boxIndex);
 
     if (dir != WANDER_NOWHERE)

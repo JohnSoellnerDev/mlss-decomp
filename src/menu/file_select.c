@@ -858,9 +858,7 @@ void file_select_make_sprites(struct FileSelect *obj)
                 }
                 else
                 {
-                    s32 bit = (obj->slotsUsed >> i) & 1;
-
-                    if (bit != 0)
+                    if ((obj->slotsUsed >> i) & 1)
                     {
                         MISSING_HERO_SPRITE_NEW(obj->heroSprites[i * 2 + k], k, 1, &obj->palMask);
                         MENU_SPRITE_SHOW(obj->heroSprites[i * 2 + k], HERO_SPRITE_X(k),

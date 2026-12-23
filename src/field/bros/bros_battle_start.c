@@ -46,9 +46,8 @@ extern const u16 gRegrowSizes[];
 
 /* Begins the way into a battle (or, with `toBattle` 0, only stops the bros for a script): both bros drop what
  * they are doing, and the one who touched the enemy starts the move that opens the battle. */
-void room_start_battle_transition(struct Room *room, u32 unused, u32 toBattleArg)
+void room_start_battle_transition(struct Room *room, u32 unused, u8 toBattle)
 {
-    u8 toBattle = toBattleArg;
     s32 enemyX;
     s32 enemyY;
     s32 broZ;

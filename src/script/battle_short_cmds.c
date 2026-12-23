@@ -532,9 +532,8 @@ u32 cmd_set_var_slot_by_hp(struct BattleScript *obj, struct BattleThread *thread
 u32 cmd_set_var_slot_value(struct BattleScript *obj, struct BattleThread *thread, struct SlotValueCmd *cmd,
                            u32 *vars)
 {
-    u32 value = slot_get_value(obj, cmd->slot, cmd->field);
-
-    set_var(vars, thread->thread.vars, &obj->state->localFlags, &thread->localFlags, cmd->var, value);
+    set_var(vars, thread->thread.vars, &obj->state->localFlags, &thread->localFlags, cmd->var,
+            slot_get_value(obj, cmd->slot, cmd->field));
     return 1;
 }
 

@@ -37,7 +37,7 @@ void game_over_show_text(struct TaskNode *owner)
     u32 heroMask;
     u32 menuMask;
     s32 objMask;
-    u32 bgMask;
+    u16 bgMask;
 
     if (owner->timer != 0)
     {
@@ -62,7 +62,7 @@ void game_over_show_text(struct TaskNode *owner)
             objMask = ~(gWorld->heroes[1]->body.sprite->palMask | heroMask | menuMask);
         else
             objMask = ~(heroMask | menuMask);
-        battle_fade_start(4, 0, 0x40, bgMask, (u16)objMask);
+        battle_fade_start(4, 0, 0x40, bgMask, objMask);
         hp_panels_close();
         owner->timer = 0x10;
         owner->fn = game_over_wait_panels;
@@ -125,9 +125,7 @@ void game_over_wipe_start(struct TaskNode *owner)
  * the fallen hero's voice is heard and the circle stops for a moment. */
 void game_over_wipe_close(struct TaskNode *owner)
 {
-    s32 left = (u16)gWorld->screen.wipe->time.left - 1;
-
-    gWorld->screen.wipe->time.left = left - owner->step / 256;
+    gWorld->screen.wipe->time.left = (u16)gWorld->screen.wipe->time.left - 1 - owner->step / 256;
     owner->step += 0x19;
     if (owner->timer != 0)
     {
@@ -170,9 +168,8 @@ void game_over_end(struct TaskNode *owner)
 void game_over_wipe_finish(struct TaskNode *owner)
 {
     struct WipeTime *time = &gWorld->screen.wipe->time;
-    s32 left = (u16)time->left - 1;
 
-    time->left = left - owner->step / 256;
+    time->left = (u16)time->left - 1 - owner->step / 256;
     owner->step += 0x19;
     time = &gWorld->screen.wipe->time;
     if (time->left <= 0)

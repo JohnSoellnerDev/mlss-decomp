@@ -530,7 +530,6 @@ struct OamNode *sprite_draw(struct Sprite *sprite, struct OamNode *node, u8 *cou
                     {
                         s16 v;
                         s16 q;
-                        u16 a;
 
                         v = READ_U16(((struct CellAffine *)cur)->scaleX);
                         q = DIV(0x01000000, sprite->scaleX * v);
@@ -547,8 +546,7 @@ struct OamNode *sprite_draw(struct Sprite *sprite, struct OamNode *node, u8 *cou
                             v = -v;
                         if (sprite->oam.flipY)
                             v = -v;
-                        a = sprite->rotation - v;
-                        affA.theta = a;
+                        affA.theta = sprite->rotation - v;
                         affine_write(&affA, oam, sprite);
                         oam += 16;
                         slot++;

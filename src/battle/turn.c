@@ -1692,8 +1692,7 @@ void turn_choose_target(struct TaskNode *owner)
         }
         else
         {
-            struct ActorPart *owner28 = target->part;
-            s16 hero = owner28->id;
+            s16 hero = target->part->id;
 
             if (hero < 0)
             {
@@ -1705,7 +1704,7 @@ void turn_choose_target(struct TaskNode *owner)
             }
             else
             {
-                info_line_show_centered((void *)*owner28->template->names[gSys.lang]);
+                info_line_show_centered((void *)*target->part->template->names[gSys.lang]);
             }
             if (target->mode.side == SIDE_HERO)
                 cursor_point_at_part(target->part, CURSOR_ON_BRO);

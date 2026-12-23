@@ -484,8 +484,6 @@ static inline void window_slide_out(struct DialogWindow *window)
  * other, and repeats each exercise until it works. */
 s32 cart_tutorial_step_run(struct CartTutorialStep *step, struct CartGame *game)
 {
-    struct CartCounter *counter;
-
     switch (step->base.state)
     {
     case TUTORIAL_START:
@@ -578,15 +576,13 @@ s32 cart_tutorial_step_run(struct CartTutorialStep *step, struct CartGame *game)
     case TUTORIAL_LIGHT_LUIGI:
     {
         struct Vec2 pos;
-        struct Vec2 *ofs;
         s32 dx;
         s32 dy;
 
         dialog_slide_step(game->window);
         VEC2_COPY(&pos, &game->mario->pos);
         pos.x += cart_light_get_offset(game->light)->x;
-        ofs = cart_light_get_offset(game->light);
-        pos.y += ofs->y;
+        pos.y += cart_light_get_offset(game->light)->y;
         dx = game->luigi->pos.x - pos.x;
         dy = game->luigi->pos.y - pos.y;
         if (SQRT(dx * dx + dy * dy) >= 16 << 8)
@@ -997,8 +993,7 @@ s32 cart_tutorial_step_run(struct CartTutorialStep *step, struct CartGame *game)
         if (game->window != NULL)
             dialog_destroy(game->window, 3);
         game->window = NULL;
-        counter = game->counter;
-        if (counter != NULL)
+        if (game->counter != NULL)
             counter_delete(game->counter);
         game->counter = NULL;
         OBJ_CALL(&step->base, destroy, 3);

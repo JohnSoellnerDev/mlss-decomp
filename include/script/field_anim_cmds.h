@@ -41,7 +41,7 @@ s8 cmd_branch_if_thread_runs(struct ScriptTask *script, struct ScriptThread *thr
 s8 cmd_allow_second_event(void *unused0, void *unused1, u32 *args);
 s8 cmd_stop_object_script(struct ScriptTask *script, struct ScriptThread *unused, u32 *cmd);
 s8 cmd_wait_object_script(struct ScriptTask *script, struct FieldObj *objRef, struct ScriptThread *thread,
-                          u32 *rec, u32 callerArg, u32 countArg);
+                          u32 *rec, u8 caller, u16 count);
 s8 cmd_pause_object_script(struct ScriptTask *script, struct ScriptThread *unused, u32 *cmd);
 u32 obj_move_is_free(void *unused, struct FieldObj *obj);
 void thread_start_queued(struct ScriptTask *script, struct ScriptThread *thread);

@@ -393,10 +393,8 @@ s8 cmd_end_game(struct ScriptTask *script, void *unused, u32 *args)
 /* Script command: opens menu args[0], the save menu for -0x20. */
 s8 cmd_open_menu(struct ScriptTask *script, void *unused, s32 *args)
 {
-    s32 value = *args;
-
-    if (value != -0x20)
-        room_request_menu(SCRIPT_ROOM(script), value);
+    if (*args != -0x20)
+        room_request_menu(SCRIPT_ROOM(script), *args);
     else
         room_request_save_menu(SCRIPT_ROOM(script));
     return 0;
@@ -445,18 +443,10 @@ s8 cmd_fade_palettes_to_colour(struct ScriptTask *script, void *unused, u32 *arg
     struct Room *room = SCRIPT_ROOM(script);
     u32 flags = args[0];
     u32 mode = 1;
-    u32 drawArgA;
-    u32 drawArgB;
 
     if (flags != 0)
         mode = 2;
-    drawArgA = args[1];
-    drawArgB = args[2];
-    drawArgB |= args[3] << 5;
-    drawArgB |= args[4] << 10;
-    drawArgB <<= 16;
-    drawArgB >>= 16;
-    room_start_fade(room, mode, drawArgA, drawArgB, (u16)args[5], (u16)args[6]);
+    room_start_fade(room, mode, args[1], args[2] | (args[3] << 5) | (args[4] << 10), args[5], args[6]);
     return 1;
 }
 
@@ -466,7 +456,7 @@ s8 cmd_fade_palettes(struct ScriptTask *script, void *unused, u32 *args)
     u32 flags = args[0];
     u32 limitFlag = flags & 2;
     u32 modeFlag;
-    u32 limit = 0;
+    u16 limit = 0;
     u32 mode;
     struct Room *room;
 
@@ -477,7 +467,7 @@ s8 cmd_fade_palettes(struct ScriptTask *script, void *unused, u32 *args)
     mode = 1;
     if (modeFlag)
         mode = 2;
-    room_start_fade(room, mode, args[1], limit, (u16)args[2], (u16)args[3]);
+    room_start_fade(room, mode, args[1], limit, args[2], args[3]);
     return 1;
 }
 
@@ -486,7 +476,7 @@ s8 cmd_fade_palettes(struct ScriptTask *script, void *unused, u32 *args)
 s8 cmd_fade_screen(struct ScriptTask *script, void *unused, u32 *args)
 {
     u16 mode = 0;
-    u32 limit;
+    u16 limit;
     s32 x;
     s32 y;
 
@@ -682,7 +672,6 @@ s8 cmd_set_layer_speeds(struct ScriptTask *script, void *unused, s32 *args)
 s8 cmd_scroll_camera(struct ScriptTask *script, struct ScriptThread *thread, s32 *args)
 {
     s32 flags;
-    s32 bits;
     u32 mode;
 
     if (args[0] != 0)
@@ -690,9 +679,8 @@ s8 cmd_scroll_camera(struct ScriptTask *script, struct ScriptThread *thread, s32
         args[2] <<= 4;
         args[3] <<= 4;
     }
-    bits = args[1];
-    mode = (bits >> 1) & 3;
-    flags = bits;
+    mode = (args[1] >> 1) & 3;
+    flags = args[1];
     if (mode == 1)
         args[4] = SCRIPT_SPEED(args[4]);
     room_start_scroll(SCRIPT_ROOM(script), (flags >> 1) & 3, flags & 1, args[2], args[3], (s16)args[4]);
@@ -831,10 +819,8 @@ s8 cmd_tween_rotation(void *unused0, struct FieldObj *obj, void *unused2, s32 *a
 {
     s32 flags = args[0];
     u32 mode = ((flags >> 1) & 1) + 1;
-    u32 angle = (u16)args[1];
-    s32 dir = (flags & 1) ? -1 : 1;
 
-    obj_tween_rotation(obj, mode, angle, dir, (u16)args[2]);
+    obj_tween_rotation(obj, mode, args[1], (flags & 1) ? -1 : 1, args[2]);
     return 1;
 }
 

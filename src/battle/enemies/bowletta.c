@@ -212,9 +212,8 @@ void spit_ball_fly(struct Actor *obj)
 }
 
 /* 35 % for each hero, but not twice in a row for the same one, else one of six other spots. */
-u32 bowletta_add_meteor(struct Actor *obj, u32 lastKindArg)
+u32 bowletta_add_meteor(struct Actor *obj, s16 lastKind)
 {
-    s16 lastKind = lastKindArg;
     u8 roll = mt19937_next() % 100;
     u8 kind;
     struct Actor *child;

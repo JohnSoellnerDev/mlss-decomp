@@ -533,12 +533,10 @@ u32 cmd_battle_start_shake(struct BattleScript *script, void *unused, s32 *args)
  * happens in the thread meanwhile. */
 u32 cmd_battle_scroll_in_direction(void *unused0, struct ScriptThread *thread, u32 *cmd)
 {
-    s32 sqrt512;
     s32 scaled;
     s32 diagonal;
 
-    sqrt512 = SQRT(0x200);
-    scaled = sqrt512 * cmd[1];
+    scaled = SQRT(0x200) * cmd[1];
     diagonal = scaled / 0x20;
     gWorld->scrollDY = 0;
     gWorld->scrollDX = 0;

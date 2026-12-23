@@ -132,12 +132,9 @@ void gbplayer_logo_update(struct GbPlayerLogoTask *task)
     {
     case GBP_LOGO_FADE_IN:
     {
-        s32 t;
-
         task->timer--;
         REG_BUF_BLDY = task->timer;
-        t = task->timer;
-        if (t == 0)
+        if (task->timer == 0)
         {
             task->timer = 50;
             task->task.state++;
@@ -154,12 +151,9 @@ void gbplayer_logo_update(struct GbPlayerLogoTask *task)
         break;
     case GBP_LOGO_FADE_OUT:
     {
-        s32 t;
-
         task->timer--;
         REG_BUF_BLDY = 16 - task->timer;
-        t = task->timer;
-        if (t == 0)
+        if (task->timer == 0)
         {
             if (task != NULL)
             {

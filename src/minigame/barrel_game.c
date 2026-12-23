@@ -346,9 +346,7 @@ void barrel_game_menu(struct BarrelGame *game)
     }
     case BARREL_MENU_ANSWER:
     {
-        s32 res = dialog_update(game->window);
-
-        switch (res)
+        switch (dialog_update(game->window))
         {
         case BARREL_ANSWER_PLAY:
         {
@@ -940,11 +938,9 @@ u8 barrel_board_is_moving(struct BarrelBoard *board)
 /* The difficulty that goes with the lines cleared so far, 0 to 2. */
 s32 barrel_board_level(struct BarrelBoard *board)
 {
-    s32 value = board->linesCleared;
-
-    if (value <= 7)
+    if (board->linesCleared <= 7)
         return 0;
-    if (value <= 0xF)
+    if (board->linesCleared <= 0xF)
         return 1;
     return 2;
 }

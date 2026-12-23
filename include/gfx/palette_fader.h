@@ -8,7 +8,7 @@ struct PaletteFader;
 struct PaletteFader *palette_fader_init(struct PaletteFader *fader, u8 kind, const u8 *tag, u8 entryCount);
 u8 palette_anim_start(struct PaletteFader *fader, u8 mode, u16 key, u8 attr, u16 unused4, u16 unused5);
 u32 palette_anim_stop(struct PaletteFader *fader, u8 slotIndex, u8 restorePalette);
-void palette_fade_start(struct PaletteFader *fader, u8 mode, u16 colour, u16 frames, u32 bgRows, u32 objRows,
+void palette_fade_start(struct PaletteFader *fader, u8 mode, u16 colour, u16 frames, u16 bgRows, u16 objRows,
                         u16 *extraSrc, u16 *extraDst);
 u16 palette_anim_find(u32 unused, u16 key);
 void palette_fader_step(struct PaletteFader *fader);

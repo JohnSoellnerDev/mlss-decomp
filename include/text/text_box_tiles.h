@@ -14,7 +14,7 @@ struct TileHeap;
 extern void (*gTileRectFill)(u32, u32, u32, u32, u32, u32, u32);
 
 u32 text_tile_number(struct TextLayer *layer, u32 addr);
-void text_sound_update(struct TextLayer *unused, u32 sound, u32 mode);
+void text_sound_update(struct TextLayer *unused, u16 sound, u16 mode);
 void text_box_map_tiles(struct TextLayer *layer, struct TextBox *slot, u16 x, u16 y, u8 width, u8 height);
 void text_box_mark_dirty(struct TextLayer *unused, struct TextBox *slot, s16 left, s16 top, s16 right,
                          s16 bottom);

@@ -290,7 +290,7 @@ u16 text_layer_update(struct TextLayer *layer)
     s16 i;
     u8 count;
     s32 c;
-    u32 mode;
+    u8 mode;
     u32 w;
     u32 snd;
 

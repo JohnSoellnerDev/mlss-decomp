@@ -38,7 +38,7 @@ enum ZoneHit
 void enemy_load_wander_raw(struct FieldObj *enemy);
 void enemy_load_box(s16 *box, struct FieldObj *enemy, u16 flags, u16 index);
 void enemy_load_box_mirrored(s16 *out, struct FieldObj *enemy, u16 flags, u16 index);
-void enemy_load_box_oriented(s16 *out, struct FieldObj *enemy, u32 flagsArg, u32 offsetArg);
+void enemy_load_box_oriented(s16 *out, struct FieldObj *enemy, u16 flags, u16 index);
 s8 enemy_bros_in_home(struct Room *room, struct FieldObj *enemy, s32 margin);
 s8 enemy_bros_in_reach(struct Room *room, struct FieldObj *enemy, u32 margin);
 u8 enemy_box_hits_bros(struct Room *room, struct FieldObj *enemy, u16 boxFmt, u16 boxOffset, u16 kind);
@@ -55,8 +55,8 @@ void enemy_start_move_xyz(struct FieldObj *enemy, s32 x, s32 y, s32 z, s32 speed
 s8 enemy_wander_straight(struct FieldObj *enemy, u16 dist, s32 speed);
 s8 enemy_wander_diagonal(struct FieldObj *enemy, u16 dist, s32 speed);
 /* Old-style definition: callers pass the arguments as full words. */
-s8 enemy_wander_to(struct Room *room, struct FieldObj *enemy, struct FieldObj *other, s32 distArg,
-                   s32 speedArg, s8 chanceX, s8 chanceY, s32 boxFlagsArg, s32 boxIndexArg);
+s8 enemy_wander_to(struct Room *room, struct FieldObj *enemy, struct FieldObj *other, u16 dist, u16 speed,
+                   s8 chanceX, s8 chanceY, u16 boxFlags, u16 boxIndex);
 s8 enemy_wander_to_diagonal(struct Room *room, struct FieldObj *enemy, struct FieldObj *other, u16 dist,
                             u16 speed, s8 chanceX, s8 chanceY, u16 boxFlags, u16 boxIndex);
 u8 enemy_leap_z_step(struct FieldObj *enemy);

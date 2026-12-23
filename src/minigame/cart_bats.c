@@ -14,9 +14,9 @@
 
 /* It hangs and swings until Mario is near, dives to the ground and glides at him. The light stuns it, then
  * it flies away. Returns 1 when it is gone. */
-u32 cart_ground_bat_update(struct CartObj *obj, void *view, u16 gravity, u32 unused, u32 msg)
+u32 cart_ground_bat_update(struct CartObj *obj, void *view, u16 gravity, u32 unused, u8 msg)
 {
-    switch ((u8)msg)
+    switch (msg)
     {
     case CART_MSG_ENTER:
         OBJ_CALL(obj, showSprite);

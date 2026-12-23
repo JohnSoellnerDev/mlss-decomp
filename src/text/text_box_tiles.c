@@ -19,28 +19,23 @@ u32 text_tile_number(struct TextLayer *layer, u32 addr)
 
 /* The sound of the letters (index into gTextSounds, 0: none); mode: enum TextSoundMode. When the rest of the
  * page comes at once, it is the shorter sound of the second half of the table. */
-void text_sound_update(struct TextLayer *unused, u32 sound, u32 mode)
+void text_sound_update(struct TextLayer *unused, u16 sound, u16 mode)
 {
-    u16 index;
-    u16 modeValue;
-
-    index = sound;
-    modeValue = mode;
-    switch (modeValue)
+    switch (mode)
     {
     case TEXT_SOUND_STOP:
-        if (index != 0)
-            sound_stop_song(gTextSounds[index]);
+        if (sound != 0)
+            sound_stop_song(gTextSounds[sound]);
         break;
     case TEXT_SOUND_START:
-        if (index != 0)
-            play_sound(gTextSounds[index], -1);
+        if (sound != 0)
+            play_sound(gTextSounds[sound], -1);
         break;
     case TEXT_SOUND_HURRY:
-        if (index != 0)
+        if (sound != 0)
         {
-            sound_stop_song(gTextSounds[index]);
-            play_sound(gTextSounds[index + 7], -1);
+            sound_stop_song(gTextSounds[sound]);
+            play_sound(gTextSounds[sound + 7], -1);
         }
         break;
     }

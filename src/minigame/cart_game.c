@@ -160,7 +160,6 @@ struct CartGame *cart_game_init(struct CartGame *game, u8 kind, const u8 *tag)
     s32 i;
     u8 *unpacked;
     const u8 *packedGfx;
-    u16 *dst;
     u16 *src;
 
     task_insert(&game->task, kind, tag);
@@ -237,7 +236,6 @@ struct CartGame *cart_game_init(struct CartGame *game, u8 kind, const u8 *tag)
     CpuFastCopy(gCartDarknessMap, BG_MAP(24), 0x1000);
     gSys.bgPalDirty |= 0x7FFF;
 
-    dst = game->dimPalette;
     src = BG_PALETTE(0);
 
     for (i = 0; i < 0x40; i++)
@@ -254,7 +252,7 @@ struct CartGame *cart_game_init(struct CartGame *game, u8 kind, const u8 *tag)
         r = (color & 0x1F) >> 1;
         if (r > 0x1F)
             r = 0x1F;
-        dst[i] = r | (g << 5) | (b << 10);
+        game->dimPalette[i] = r | (g << 5) | (b << 10);
     }
 
     gCartLines = heap_alloc_block(0, sizeof(struct CartLines), gHeapTagCartLines);
@@ -594,18 +592,14 @@ s32 cart_game_update_objects(struct CartGame *game)
             {
                 if (gCartGame->flags & CART_FLAG_ENDLESS)
                 {
-                    s16 value = cart_counter_get(gCartGame->counter);
-
-                    if (value >= gCartLevels[gCartGame->level].diamondGoal)
+                    if (cart_counter_get(gCartGame->counter) >= gCartLevels[gCartGame->level].diamondGoal)
                         result = CART_NEXT_LEVEL;
                     else
                         result = CART_LOST;
                 }
                 else
                 {
-                    s16 value = cart_counter_get(gCartGame->counter);
-
-                    if (value >= gCartLevels[gCartGame->level].diamondGoal)
+                    if (cart_counter_get(gCartGame->counter) >= gCartLevels[gCartGame->level].diamondGoal)
                         result = CART_CLEARED;
                     else
                         result = CART_LOST;

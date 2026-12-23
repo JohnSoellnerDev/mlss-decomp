@@ -299,7 +299,7 @@ u32 cmd_own_set_value(struct BattleScript *script, void *unused, u32 *args)
         }
         break;
     case 3:
-        slot_set_ofs_z(script, slot, (s8)*args);
+        slot_set_ofs_z(script, slot, *args);
         break;
     case 4:
         own_slot_actor(slot)->drawGroup = (s32)*args > 1 ? 1 : (*args == 1 ? 0 : -1);
@@ -379,7 +379,7 @@ u32 cmd_slot_set_value(struct BattleScript *script, void *unused, u32 *cmd)
         }
         break;
     case 3:
-        slot_set_ofs_z(script, slot, (s8)*cmd);
+        slot_set_ofs_z(script, slot, *cmd);
         break;
     }
     return 1;
@@ -888,7 +888,6 @@ u32 cmd_slot_effect_or_join(void *unused0, void *unused1, u32 *cmd)
     struct Actor *obj;
     struct ActorPart *entry;
     s32 mode;
-    s32 value;
 
     cursor = cmd;
     entry = gWorld->slots[*cursor++];
@@ -905,8 +904,7 @@ u32 cmd_slot_effect_or_join(void *unused0, void *unused1, u32 *cmd)
         part_rings_join(entry, gWorld->slots[*cursor]);
         break;
     case 2:
-        value = *cursor;
-        entry->onceScale = value;
+        entry->onceScale = *cursor;
         break;
     }
     return 1;

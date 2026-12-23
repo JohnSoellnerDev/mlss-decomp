@@ -921,9 +921,8 @@ void chain_step_and_draw(struct ChainLink *links, s32 count)
 
 /* Starts the light: a circle or polygon in one colour is blended over the scene. It is BG2 with a full
  * tile of that colour, seen only inside window 0; an HBlank DMA gives the window its edges for each line. */
-void light_shape_start(u32 color)
+void light_shape_start(u16 color)
 {
-    u16 rgb = color;
     s32 i;
     u32 *p;
     void (*savedIrq)(void) = gWorld->savedIrq;
@@ -942,7 +941,7 @@ void light_shape_start(u32 color)
         p = (u32 *)0x06007FFC;
         for (i = 0; i < 8; i++)
             *p-- = 0xEEEEEEEE;
-        BG_PALETTE(14)[14] = rgb;
+        BG_PALETTE(14)[14] = color;
         gSys.bgPalDirty |= 0x4000;
         gWorld->displayFlags.lineBuffer = 0;
     }

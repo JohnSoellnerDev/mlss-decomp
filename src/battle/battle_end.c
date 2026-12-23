@@ -51,7 +51,6 @@ void battle_end_save_bros(struct TaskNode *owner)
 {
     s32 broIndex;
     struct BroStats *hero;
-    u32 byte4;
     void (*next)(struct TaskNode *);
 
     broIndex = ~gWorld->heroes[0]->id;
@@ -69,11 +68,10 @@ void battle_end_save_bros(struct TaskNode *owner)
         if (hero->hp == 0)
             hero->hp = 1;
     }
-    byte4 = gWorld->heroesLeft;
-    if (byte4 == 0 || gWorld->enemiesLeft == 0)
+    if (gWorld->heroesLeft == 0 || gWorld->enemiesLeft == 0)
     {
         next = battle_end_lost;
-        if (byte4 != 0)
+        if (gWorld->heroesLeft != 0)
             next = battle_end_won;
     }
     else

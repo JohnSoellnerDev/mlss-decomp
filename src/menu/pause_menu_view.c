@@ -64,17 +64,15 @@ u32 pause_title_wave_step(struct PauseMenu *menu)
     REG_BUF_BG0VOFS = scroll_y;
 }
 
-/* Starts moving a sprite to (x, y), or by (x, y). speedArg is its speed (0: its own) or, for TWEEN_IN_TIME,
- * how many frames it takes. */
-void tween_move_to(struct PauseMenu *menu, u8 index, u32 mode, u32 relative, s32 x, s32 y, s32 speedArg)
+/* Starts moving a sprite to (x, y), or by (x, y), at a speed (0: its own) or, for TWEEN_IN_TIME, in
+ * `speed` frames. */
+void tween_move_to(struct PauseMenu *menu, u8 index, u32 mode, u32 relative, s32 x, s32 y, s16 speed)
 {
-    u16 speed = speedArg;
     s32 dx;
     s32 dy;
     s32 dxPixels;
     s32 dyPixels;
     s32 angle;
-    s16 spd = speed;
 
     x <<= 8;
     y <<= 8;
@@ -104,10 +102,10 @@ void tween_move_to(struct PauseMenu *menu, u8 index, u32 mode, u32 relative, s32
         s32 vel;
         s16 v;
 
-        if (spd == 0)
+        if (speed == 0)
             s = menu->tweens[index].speed;
         else
-            s = spd;
+            s = speed;
         vel = s;
         v = (gSineTable[menu->tweens[index].angle] * vel) / 0x4000 +
             (((gSineTable[menu->tweens[index].angle] * vel) / 0x2000) & 1);
@@ -122,7 +120,7 @@ void tween_move_to(struct PauseMenu *menu, u8 index, u32 mode, u32 relative, s32
     {
         s32 vel;
 
-        menu->tweens[index].duration = spd;
+        menu->tweens[index].duration = speed;
         vel = (s16)((SQRT(dxPixels * dxPixels + dyPixels * dyPixels) << 8) / menu->tweens[index].duration);
         menu->tweens[index].stepX = (gSineTable[menu->tweens[index].angle] * vel) / 0x4000;
         menu->tweens[index].stepY = -((gCosineTable[menu->tweens[index].angle] * vel) / 0x4000);

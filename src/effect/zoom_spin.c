@@ -54,11 +54,7 @@ struct TaskNode *zoom_spin_start(s32 n)
     struct TaskNode *task;
 
     zoom_spin_load_bg2(n);
-    {
-        void (**slot)(void) = &gWorld->savedIrq;
-
-        *slot = gSys.irqCallback;
-    }
+    gWorld->savedIrq = gSys.irqCallback;
     set_irq_callback(2, zoom_spin_vblank);
     gWorld->displayFlags.lineBuffer = 0;
     task = late_task_add(zoom_spin_task, NULL);

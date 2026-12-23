@@ -63,9 +63,7 @@ void battle_setup_start(struct TaskNode *task)
     s32 i;
 
     {
-        struct Sys *sys = &gSys;
-
-        sys->palMask = 0;
+        gSys.palMask = 0;
     }
     gWorld->fader = NEW(palette_fader_init(heap_new(sizeof(struct PaletteFader), 0, gHeapTagBattleFader, 0),
                                            8, gHeapTagBattleFader, 8));
@@ -98,9 +96,7 @@ void battle_setup_start(struct TaskNode *task)
     gWorkBuf->spriteNodes[i].next = NULL;
 
     {
-        struct Sys *sys = &gSys;
-
-        gWorld->frameHook = sys->irqCallback;
+        gWorld->frameHook = gSys.irqCallback;
     }
     set_irq_callback(2, battle_vblank);
     gWorld->tileWindow = NEW(tile_window_init(heap_new(sizeof(struct TileWindow), 0, gHeapTagTileWindow, 0)));
@@ -669,14 +665,12 @@ static inline void show_part_scaled(struct Actor *obj, s32 index)
     s32 slotSize;
     s32 scale;
     s32 ratio;
-    s16 kind;
 
     if (part->body.mode.side == SIDE_ENEMY)
     {
         objSize = obj->part->stache;
         slotSize = slotObj->part->stache;
-        kind = obj->part->id;
-        scale = (kind == -1) ? 0x78 : 0x8C;
+        scale = (obj->part->id == -1) ? 0x78 : 0x8C;
         ratio = (scale * objSize) / slotSize;
         status_try_down(slotObj->part, ratio);
         sprite_set_action(slotObj, 0, -1, 0);
@@ -1449,9 +1443,7 @@ void load_effect_tile_maps(u16 code)
 
         if (item != 0)
         {
-            u32 kind = item & RES_BANK_MASK;
-
-            if (RES_BANK_PRELOADS(kind))
+            if (RES_BANK_PRELOADS(item & RES_BANK_MASK))
                 sprite_load_tile_map(0, item, -1, 1);
         }
         count--;
@@ -1531,9 +1523,7 @@ void load_sprite_tile_map(u32 code)
 {
     if (code != 0)
     {
-        u32 kind = code & RES_BANK_MASK;
-
-        if (RES_BANK_PRELOADS(kind))
+        if (RES_BANK_PRELOADS(code & RES_BANK_MASK))
             sprite_load_tile_map(0, code, -1, 1);
     }
 }

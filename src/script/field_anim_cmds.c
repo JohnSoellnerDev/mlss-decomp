@@ -376,15 +376,11 @@ s8 cmd_stop_object_script(struct ScriptTask *script, struct ScriptThread *unused
 /* Waits while a script this thread started runs on object rec[1] (rec[0] = 0) or on any of the `count`
  * objects of the room. objRef is the object whose thread it is, otherwise `caller` is its number. */
 s8 cmd_wait_object_script(struct ScriptTask *script, struct FieldObj *objRef, struct ScriptThread *thread,
-                          u32 *rec, u32 callerArg, u32 countArg)
+                          u32 *rec, u8 caller, u16 count)
 {
-    u8 caller;
-    u16 count;
     struct FieldObj **entry;
     s16 n;
 
-    caller = callerArg;
-    count = countArg;
     entry = SCRIPT_ROOM(script)->entries;
     if (objRef != NULL)
         caller = objRef->index + FIELD_THREAD_OBJECT;

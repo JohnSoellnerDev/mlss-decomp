@@ -480,10 +480,8 @@ s32 text_printer_setup(struct TextPrinter *printer, void *buf, u32 width, u8 lef
 
 /* Draws glyph `chArg` of a set, its lower left corner at (x, y), into a buffer that is `pitch` tiles wide.
  * flags bit 0: twice as high, bit 1: twice as wide. */
-void text_draw_glyph(u32 *dst, s32 pitch, u32 x, u32 y, u32 *font, s32 chArg, u32 color, s32 flagsArg)
+void text_draw_glyph(u32 *dst, s32 pitch, u32 x, u32 y, u32 *font, u8 ch, u32 color, u8 flags)
 {
-    u8 ch = chArg;
-    u8 flags = flagsArg;
     u8 hdr;
     u8 w;
     u32 shift;

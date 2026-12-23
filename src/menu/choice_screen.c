@@ -18,7 +18,6 @@ void choice_screen_step(struct ChoiceScreen *screen)
 {
     s32 down;
     u16 newKeys;
-    u16 up;
     s32 cursor;
     s8 choice;
 
@@ -28,8 +27,7 @@ void choice_screen_step(struct ChoiceScreen *screen)
         REG_BUF_BLDY = screen->darkness / 0x100;
     }
     newKeys = gSys.keys[0].pressed;
-    up = newKeys & DPAD_UP;
-    if (up != 0)
+    if (newKeys & DPAD_UP)
     {
         cursor = screen->choice - 1;
         screen->choice = cursor;

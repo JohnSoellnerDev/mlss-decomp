@@ -2548,16 +2548,15 @@ void info_line_show(void *text)
 }
 
 /* At once, when the level changes */
-void bros_level_icon_show(u32 block)
+void bros_level_icon_show(u16 block)
 {
-    u16 blockIdx = block;
     u8 countdown = gWorld->uploadState;
 
     if (countdown > ANIM_SECOND_HALF)
-        dma_copy_or_queue(gWorkBuf->lines.tiles.animTiles[blockIdx * 16], (void *)ANIM_TILES_VRAM,
+        dma_copy_or_queue(gWorkBuf->lines.tiles.animTiles[block * 16], (void *)ANIM_TILES_VRAM,
                           ANIM_FRAME_BYTES, 0x20, 0);
     else if ((u8)(countdown - 1) <= 0x11)
-        dma_copy_or_queue((u8 *)gWorkBuf->lines.tiles.animTiles + (((blockIdx << 4) + 8) << 5),
+        dma_copy_or_queue((u8 *)gWorkBuf->lines.tiles.animTiles + (((block << 4) + 8) << 5),
                           (void *)ANIM_TILES_VRAM, ANIM_FRAME_BYTES, 0x20, 0);
 }
 

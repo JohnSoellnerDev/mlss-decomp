@@ -525,9 +525,7 @@ s8 cmd_set_party_sprite(struct ScriptTask *script, void *unused, u32 *args)
 {
     u8 record;
     u8 flipped;
-    struct PartySpriteRec **recordsPtr = &gPartySpriteRecs;
-    u32 slot = *args++;
-    struct PartySpriteRec *rec = &(*recordsPtr)[slot];
+    struct PartySpriteRec *rec = &gPartySpriteRecs[*args++];
     u16 recordSet = SCRIPT_ROOM(script)->objList;
     u8 *block = *(gRoomObjLists + recordSet);
     /* the block's bytes 2-3 hold how far back its sprite id table starts */

@@ -18,7 +18,6 @@ extern const u8 gTeeheeValleyRodsAndOrbsAnim[];
  * offset in pixels. */
 struct FieldObj *obj_load_def(u16 objList, u8 index, struct FieldObj *obj)
 {
-    u8 *list;
     u8 *entry;
     s32 frac_x;
     s32 frac_y;
@@ -29,8 +28,7 @@ struct FieldObj *obj_load_def(u16 objList, u8 index, struct FieldObj *obj)
     u32 enabled;
     u32 v;
 
-    list = *(gRoomObjLists + objList);
-    entry = ROOM_OBJS_DEFS(list) + index * OBJ_DEF_SIZE;
+    entry = ROOM_OBJS_DEFS(*(gRoomObjLists + objList)) + index * OBJ_DEF_SIZE;
     frac_x = entry[3] & 0x1F;
     x = ((entry[0] << 4) + ((entry[3] & 0x10) ? (frac_x | ~0x1F) : frac_x)) << 8;
     frac_y = entry[4] & 0x1F;
@@ -134,14 +132,12 @@ extern u8 *const gRoomBlockTables[];
  * one. */
 u8 enemy_find_body_def(u16 objList, u8 *index, struct FieldObj *obj)
 {
-    u8 *header;
     u16 *sprites;
     u8 *entry;
     u16 sprite;
     u16 bodySprite;
 
-    header = *(gRoomObjLists + objList);
-    sprites = (u16 *)ROOM_OBJS_SPRITES(header);
+    sprites = (u16 *)ROOM_OBJS_SPRITES(*(gRoomObjLists + objList));
     entry = (u8 *)(ENEMY_BODY_DEFS);
     sprite = sprites[obj->spriteKindIndex];
     bodySprite = entry[1] << 8 | entry[0];
@@ -158,14 +154,12 @@ u8 enemy_find_body_def(u16 objList, u8 *index, struct FieldObj *obj)
 /* The enum FieldObjType of entry `index` of a room's list; the first two are the bros. */
 u32 room_objs_type(u16 objList, u8 index)
 {
-    u8 *header;
     u8 *defs;
     u8 *def;
 
     if (index <= 1)
         return FIELD_OBJ_BRO;
-    header = *(gRoomObjLists + objList);
-    defs = ROOM_OBJS_DEFS(header);
+    defs = ROOM_OBJS_DEFS(*(gRoomObjLists + objList));
     def = defs + index * OBJ_DEF_SIZE;
     return (def[0x12] >> 3) & 7;
 }

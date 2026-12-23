@@ -492,9 +492,9 @@ void thread_count_wait(void *ctx, struct ScriptThread *thread)
 }
 
 /* Whether the comparison (enum CompareOp) holds. */
-u8 script_compare(void *ctx, u32 op, u32 a, u32 b)
+u8 script_compare(void *ctx, u8 op, u32 a, u32 b)
 {
-    switch ((u8)op)
+    switch (op)
     {
     case CMP_EQ:
         return a == b;
@@ -722,9 +722,7 @@ u32 cmd_press_keys(void *ctx, void *unused, u32 *src)
 
 u32 cmd_branch_if(void *ctx, struct ScriptThread *thread, struct BranchIfCmd *cmd)
 {
-    u8 matched = script_compare(ctx, cmd->op, cmd->a, cmd->b);
-
-    if (matched == cmd->expect)
+    if (script_compare(ctx, cmd->op, cmd->a, cmd->b) == cmd->expect)
         thread->pc = cmd->pc;
     return 1;
 }
