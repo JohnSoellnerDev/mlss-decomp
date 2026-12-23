@@ -10,6 +10,7 @@
 #include "mario_bros/main.h"
 #include "mario_bros/player_collision.h"
 #include "mario_bros/player_setup.h"
+#include "mario_bros/shell.h"
 #include "mario_bros/song.h"
 
 #define KICK_FRAMES 20
@@ -590,7 +591,7 @@ void mb_player_touch_thing(struct MbPlayer *player, struct MbActor *actor)
                     actor->vx = 0;
                     actor->priority = 0;
                     actor->work.shell->player = player;
-                    actor->state = 3;
+                    actor->state = SHELL_CARRIED;
                 }
             }
         }

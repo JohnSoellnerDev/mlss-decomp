@@ -331,7 +331,7 @@ void mb_player_draw_messages(struct MbPlayer *player)
     {
         s32 y;
 
-        if (player->state == 24 || player->signFalls == 3)
+        if (player->state == PLAYER_SIGN_DROP || player->signFalls == 3)
         {
             y = player->signY + player->signVy;
             player->signY = y;

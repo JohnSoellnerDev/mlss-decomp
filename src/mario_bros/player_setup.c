@@ -5,6 +5,7 @@
 #include "mario_bros/main.h"
 #include "mario_bros/song.h"
 #include "mario_bros/star_sparkle.h"
+#include "mario_bros/trash_can.h"
 
 void mb_player_load_palette(u8 player)
 {
@@ -272,7 +273,7 @@ u8 mb_player_find_actor(struct MbPlayer *player)
                         s16 middle = (player->y >> 8) + player->boxY;
                         s16 canMiddle = top + actor->boxY;
 
-                        if (actor->tile != 1)
+                        if (actor->tile != CAN_OPEN)
                         {
                             player->airMode = AIR_JUMP;
                             player->y = (player->y + (dy << 8)) & ~0xFF;
@@ -289,7 +290,7 @@ u8 mb_player_find_actor(struct MbPlayer *player)
                                 work->onLid = player;
                             }
                         }
-                        else if (actor->state == 1 && middle < canMiddle + boxH)
+                        else if (actor->state == CAN_WAIT && middle < canMiddle + boxH)
                         {
                             if (player->holds == HOLDS_PLAYER)
                             {
@@ -304,7 +305,7 @@ u8 mb_player_find_actor(struct MbPlayer *player)
                             player->vx = 0;
                             player->priority = 3;
                             player->state = PLAYER_IN_CAN;
-                            actor->state = 2;
+                            actor->state = CAN_CATCH;
                             work->inside = player;
                         }
                         break;

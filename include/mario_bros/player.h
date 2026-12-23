@@ -30,6 +30,7 @@ enum MbPlayerState
     PLAYER_OVER = 19,
     PLAYER_SIGN_FALL = 20, /* battle: the sign that he is out falls onto the screen */
     PLAYER_WATCH = 21, /* battle: out, moves the camera over the field */
+    PLAYER_SIGN_DROP = 24, /* never set, like signFalls: his sign falls off the screen again */
     PLAYER_NONE = 26 /* this console does not take part */
 };
 
