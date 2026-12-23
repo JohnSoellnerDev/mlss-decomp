@@ -9,15 +9,15 @@
 #include "system/ram_routines.h"
 #include "system/task.h"
 
-/* Turns the point (*pa, *pb) by a / 256 of a full turn. */
-static inline void wipe_rotate(s32 *pa, s32 *pb, u8 a)
+/* Turns the point (*x, *y) by angle / 256 of a full turn. */
+static inline void wipe_rotate(s32 *x, s32 *y, u8 angle)
 {
-    if (a != 0)
+    if (angle != 0)
     {
-        s32 a0 = *pa;
+        s32 oldX = *x;
 
-        *pa = (a0 * (gCosineTable[a] / 64) - *pb * (gSineTable[a] / 64)) / 256;
-        *pb = (*pb * (gCosineTable[a] / 64) + a0 * (gSineTable[a] / 64)) / 256;
+        *x = (oldX * (gCosineTable[angle] / 64) - *y * (gSineTable[angle] / 64)) / 256;
+        *y = (*y * (gCosineTable[angle] / 64) + oldX * (gSineTable[angle] / 64)) / 256;
     }
 }
 
@@ -148,18 +148,23 @@ struct WipeTask *wipe_init(struct WipeTask *obj, u8 taskKind, const u8 *tag, u8 
 
 extern s16 gWipeStarPoints[];
 
-/* The corner (a, b) turned by ang / 256 of a full turn, in 1/256 pixels */
-#define WIPE_ROT_X(a, b, ang) \
-    ((a) * (gCosineTable[(ang) & 0xFF] / 64) - (b) * (gSineTable[(ang) & 0xFF] / 64))
-#define WIPE_ROT_Y(a, b, ang) \
-    ((b) * (gCosineTable[(ang) & 0xFF] / 64) + (a) * (gSineTable[(ang) & 0xFF] / 64))
+/* The corner (x, y) turned by angle / 256 of a full turn, in 1/256 pixels */
+#define WIPE_ROT_X(x, y, angle) \
+    ((x) * (gCosineTable[(angle) & 0xFF] / 64) - (y) * (gSineTable[(angle) & 0xFF] / 64))
+#define WIPE_ROT_Y(x, y, angle) \
+    ((y) * (gCosineTable[(angle) & 0xFF] / 64) + (x) * (gSineTable[(angle) & 0xFF] / 64))
+
+/* More than half of the screen's diagonal (144 pixels): an ellipse of this radius covers the screen. */
+#define WIPE_FULL_RADIUS 150
+/* More than the diagonal: the arm of the sweep always ends beyond the screen. */
+#define WIPE_ARM_LENGTH 290
 
 /* The frames that have passed, or the frames left for the wipes of kind `backwards` */
-#define GET_WIPE_TIME(t, task, backwards) \
-    if ((task)->kind == (backwards))      \
-        t = (task)->time.left;            \
-    else                                  \
-        t = (task)->time.duration - (task)->time.left;
+#define GET_WIPE_TIME(frames, task, backwards) \
+    if ((task)->kind == (backwards))           \
+        frames = (task)->time.left;            \
+    else                                       \
+        frames = (task)->time.duration - (task)->time.left;
 
 /* Draws the shape for the next frame. The task ends after the last one. */
 void wipe_step(struct WipeTask *task)
@@ -178,26 +183,26 @@ void wipe_step(struct WipeTask *task)
     case WIPE_STAR_OPEN:
     case WIPE_STAR_CLOSE:
     {
-        s32 t;
+        s32 frames;
         s32 scale;
 
-        GET_WIPE_TIME(t, task, WIPE_STAR_CLOSE)
-        scale = DIV(t << 6, task->time.duration);
+        GET_WIPE_TIME(frames, task, WIPE_STAR_CLOSE)
+        scale = DIV(frames << 6, task->time.duration);
         if (task->kind == WIPE_STAR_OPEN)
-            t = -t;
+            frames = -frames;
         for (i = 0; i < task->vertexCount; i++)
         {
-            s32 px, py;
+            s32 x, y;
 
-            px = gWipeStarPoints[i * 2];
-            py = gWipeStarPoints[i * 2 + 1];
-            wipe_rotate(&px, &py, t * 3);
-            px *= scale;
-            py *= scale;
-            px += FX8(SCREEN_WIDTH / 2);
-            py += FX8(SCREEN_HEIGHT / 2);
-            WIPE_VERTS(task)[i].x = px;
-            WIPE_VERTS(task)[i].y = py;
+            x = gWipeStarPoints[i * 2];
+            y = gWipeStarPoints[i * 2 + 1];
+            wipe_rotate(&x, &y, frames * 3);
+            x *= scale;
+            y *= scale;
+            x += FX8(SCREEN_WIDTH / 2);
+            y += FX8(SCREEN_HEIGHT / 2);
+            WIPE_VERTS(task)[i].x = x;
+            WIPE_VERTS(task)[i].y = y;
         }
         line_window_draw_polygon(WIPE_VERTS(task), task->vertexCount);
         break;
@@ -205,145 +210,145 @@ void wipe_step(struct WipeTask *task)
     case WIPE_CROSS_OPEN:
     case WIPE_CROSS_CLOSE:
     {
-        s32 t;
+        s32 frames;
         s32 x, y;
-        struct Vec2 *v;
+        struct Vec2 *verts;
 
-        GET_WIPE_TIME(t, task, WIPE_CROSS_OPEN)
-        x = DIV(t * FX8(SCREEN_WIDTH / 2), task->time.duration);
-        y = DIV(t * FX8(SCREEN_HEIGHT / 2), task->time.duration);
-        v = WIPE_VERTS(task);
-        v[0].x = x;
-        v[0].y = y;
-        v[2].x = FX8(SCREEN_WIDTH) - x;
-        v[2].y = y;
-        v[4].x = FX8(SCREEN_WIDTH) - x;
-        v[4].y = FX8(SCREEN_HEIGHT) - y;
-        v[6].x = x;
-        v[6].y = FX8(SCREEN_HEIGHT) - y;
-        line_window_draw_polygon(v, task->vertexCount);
+        GET_WIPE_TIME(frames, task, WIPE_CROSS_OPEN)
+        x = DIV(frames * FX8(SCREEN_WIDTH / 2), task->time.duration);
+        y = DIV(frames * FX8(SCREEN_HEIGHT / 2), task->time.duration);
+        verts = WIPE_VERTS(task);
+        verts[0].x = x;
+        verts[0].y = y;
+        verts[2].x = FX8(SCREEN_WIDTH) - x;
+        verts[2].y = y;
+        verts[4].x = FX8(SCREEN_WIDTH) - x;
+        verts[4].y = FX8(SCREEN_HEIGHT) - y;
+        verts[6].x = x;
+        verts[6].y = FX8(SCREEN_HEIGHT) - y;
+        line_window_draw_polygon(verts, task->vertexCount);
         break;
     }
     case WIPE_DIAGONAL_OPEN:
     case WIPE_DIAGONAL_CLOSE:
     {
-        s32 t;
+        s32 frames;
         s32 x, y;
-        struct Vec2 *v;
+        struct Vec2 *verts;
 
-        GET_WIPE_TIME(t, task, WIPE_DIAGONAL_OPEN)
-        x = DIV(t * FX8(SCREEN_WIDTH / 2), task->time.duration);
-        y = DIV(t * FX8(SCREEN_HEIGHT / 2), task->time.duration);
-        v = WIPE_VERTS(task);
-        v[1].y = y;
-        v[3].x = FX8(SCREEN_WIDTH) - x;
-        v[5].y = FX8(SCREEN_HEIGHT) - y;
-        v[7].x = x;
-        line_window_draw_polygon(v, task->vertexCount);
+        GET_WIPE_TIME(frames, task, WIPE_DIAGONAL_OPEN)
+        x = DIV(frames * FX8(SCREEN_WIDTH / 2), task->time.duration);
+        y = DIV(frames * FX8(SCREEN_HEIGHT / 2), task->time.duration);
+        verts = WIPE_VERTS(task);
+        verts[1].y = y;
+        verts[3].x = FX8(SCREEN_WIDTH) - x;
+        verts[5].y = FX8(SCREEN_HEIGHT) - y;
+        verts[7].x = x;
+        line_window_draw_polygon(verts, task->vertexCount);
         break;
     }
     case WIPE_SWEEP_OPEN:
     case WIPE_SWEEP_CLOSE:
     {
-        s32 t;
+        s32 frames;
         u32 angle;
-        struct Vec2 *v;
+        struct Vec2 *verts;
 
-        GET_WIPE_TIME(t, task, WIPE_SWEEP_OPEN)
-        angle = UDIV(t << 6, task->time.duration);
-        v = WIPE_VERTS(task);
-        v[1].x = gCosineTable[angle & 0xFF] / 64 * 0x122;
-        v[1].y = gSineTable[angle & 0xFF] / 64 * 0x122;
-        line_window_draw_polygon(v, task->vertexCount);
+        GET_WIPE_TIME(frames, task, WIPE_SWEEP_OPEN)
+        angle = UDIV(frames << 6, task->time.duration);
+        verts = WIPE_VERTS(task);
+        verts[1].x = gCosineTable[angle & 0xFF] / 64 * WIPE_ARM_LENGTH;
+        verts[1].y = gSineTable[angle & 0xFF] / 64 * WIPE_ARM_LENGTH;
+        line_window_draw_polygon(verts, task->vertexCount);
         break;
     }
     case WIPE_SPIN_OPEN:
     case WIPE_SPIN_CLOSE:
     {
-        s32 t;
-        s32 a, b;
+        s32 frames;
+        s32 cornerX, cornerY;
 
-        GET_WIPE_TIME(t, task, WIPE_SPIN_CLOSE)
-        /* t becomes the progress in 1/1024: it sizes the corners, and t / 8 is the angle */
-        t = DIV(t << 10, task->time.duration);
-        a = t * -120 / 1024;
-        b = t * -80 / 1024;
+        GET_WIPE_TIME(frames, task, WIPE_SPIN_CLOSE)
+        /* frames becomes the progress in 1/1024: it sizes the corners, and frames / 8 is the angle */
+        frames = DIV(frames << 10, task->time.duration);
+        cornerX = frames * -(SCREEN_WIDTH / 2) / 1024;
+        cornerY = frames * -(SCREEN_HEIGHT / 2) / 1024;
         if (task->kind == WIPE_SPIN_OPEN)
-            t = -t;
-        WIPE_VERTS(task)[0].x = WIPE_ROT_X(a, b, t / 8) + FX8(SCREEN_WIDTH / 2);
-        WIPE_VERTS(task)[0].y = WIPE_ROT_Y(a, b, t / 8) + FX8(SCREEN_HEIGHT / 2);
-        a = -a;
-        WIPE_VERTS(task)[1].x = WIPE_ROT_X(a, b, t / 8) + FX8(SCREEN_WIDTH / 2);
-        WIPE_VERTS(task)[1].y = WIPE_ROT_Y(a, b, t / 8) + FX8(SCREEN_HEIGHT / 2);
-        b = -b;
-        WIPE_VERTS(task)[2].x = WIPE_ROT_X(a, b, t / 8) + FX8(SCREEN_WIDTH / 2);
-        WIPE_VERTS(task)[2].y = WIPE_ROT_Y(a, b, t / 8) + FX8(SCREEN_HEIGHT / 2);
-        a = -a;
-        WIPE_VERTS(task)[3].x = WIPE_ROT_X(a, b, t / 8) + FX8(SCREEN_WIDTH / 2);
-        WIPE_VERTS(task)[3].y = WIPE_ROT_Y(a, b, t / 8) + FX8(SCREEN_HEIGHT / 2);
+            frames = -frames;
+        WIPE_VERTS(task)[0].x = WIPE_ROT_X(cornerX, cornerY, frames / 8) + FX8(SCREEN_WIDTH / 2);
+        WIPE_VERTS(task)[0].y = WIPE_ROT_Y(cornerX, cornerY, frames / 8) + FX8(SCREEN_HEIGHT / 2);
+        cornerX = -cornerX;
+        WIPE_VERTS(task)[1].x = WIPE_ROT_X(cornerX, cornerY, frames / 8) + FX8(SCREEN_WIDTH / 2);
+        WIPE_VERTS(task)[1].y = WIPE_ROT_Y(cornerX, cornerY, frames / 8) + FX8(SCREEN_HEIGHT / 2);
+        cornerY = -cornerY;
+        WIPE_VERTS(task)[2].x = WIPE_ROT_X(cornerX, cornerY, frames / 8) + FX8(SCREEN_WIDTH / 2);
+        WIPE_VERTS(task)[2].y = WIPE_ROT_Y(cornerX, cornerY, frames / 8) + FX8(SCREEN_HEIGHT / 2);
+        cornerX = -cornerX;
+        WIPE_VERTS(task)[3].x = WIPE_ROT_X(cornerX, cornerY, frames / 8) + FX8(SCREEN_WIDTH / 2);
+        WIPE_VERTS(task)[3].y = WIPE_ROT_Y(cornerX, cornerY, frames / 8) + FX8(SCREEN_HEIGHT / 2);
         line_window_draw_polygon(WIPE_VERTS(task), task->vertexCount);
         break;
     }
     case WIPE_ROUND_OPEN:
     case WIPE_ROUND_CLOSE:
     {
-        s32 t;
-        s32 scale, radius;
-        s32 size = 0x96;
+        s32 frames;
+        s32 radiusX, radiusY;
+        s32 size = WIPE_FULL_RADIUS;
 
-        GET_WIPE_TIME(t, task, WIPE_ROUND_CLOSE)
-        scale = DIV(size * t, task->time.duration);
-        radius = DIV(size * t, task->time.duration);
-        line_window_draw_ellipse(SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2, scale, radius);
+        GET_WIPE_TIME(frames, task, WIPE_ROUND_CLOSE)
+        radiusX = DIV(size * frames, task->time.duration);
+        radiusY = DIV(size * frames, task->time.duration);
+        line_window_draw_ellipse(SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2, radiusX, radiusY);
         break;
     }
     case WIPE_EYE_OPEN:
     case WIPE_EYE_CLOSE:
     {
-        s32 t;
+        s32 frames;
         s32 radius;
 
-        GET_WIPE_TIME(t, task, WIPE_EYE_CLOSE)
-        radius = DIV(t * 0x96, task->time.duration);
-        line_window_draw_ellipse(SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2, 0x96, radius);
+        GET_WIPE_TIME(frames, task, WIPE_EYE_CLOSE)
+        radius = DIV(frames * WIPE_FULL_RADIUS, task->time.duration);
+        line_window_draw_ellipse(SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2, WIPE_FULL_RADIUS, radius);
         break;
     }
     case WIPE_CIRCLE_OPEN:
     case WIPE_CIRCLE_CLOSE:
     {
-        s32 cx = SCREEN_WIDTH / 2;
-        s32 cy = SCREEN_HEIGHT / 2;
-        s32 size = 0x96;
+        s32 centerX = SCREEN_WIDTH / 2;
+        s32 centerY = SCREEN_HEIGHT / 2;
+        s32 size = WIPE_FULL_RADIUS;
         struct WipeCircle *circle = task->shape;
-        s32 t;
-        s32 scale, radius;
+        s32 frames;
+        s32 radiusX, radiusY;
 
         if (circle != NULL)
         {
-            cx = circle->x;
-            cy = circle->y;
+            centerX = circle->x;
+            centerY = circle->y;
             size = circle->radius;
         }
-        GET_WIPE_TIME(t, task, WIPE_CIRCLE_CLOSE)
-        scale = DIV(t * size, task->time.duration);
-        radius = DIV(t * size, task->time.duration);
-        line_window_draw_ellipse(cx, cy, scale, radius);
+        GET_WIPE_TIME(frames, task, WIPE_CIRCLE_CLOSE)
+        radiusX = DIV(frames * size, task->time.duration);
+        radiusY = DIV(frames * size, task->time.duration);
+        line_window_draw_ellipse(centerX, centerY, radiusX, radiusY);
         break;
     }
     case WIPE_FUNCTION_BACKWARDS:
     case WIPE_FUNCTION:
     {
-        s32 t;
-        s16 *pts;
-        struct Vec2 *v;
+        s32 frames;
+        s16 *coords;
+        struct Vec2 *verts;
 
-        GET_WIPE_TIME(t, task, WIPE_FUNCTION_BACKWARDS)
-        pts = ((s16 * (*)(s32)) task->shape)(t);
+        GET_WIPE_TIME(frames, task, WIPE_FUNCTION_BACKWARDS)
+        coords = ((s16 * (*)(s32)) task->shape)(frames);
         for (i = 0; i < task->vertexCount; i++)
         {
-            v = &WIPE_VERTS(task)[i];
-            v->x = *++pts << 8;
-            v->y = *++pts << 8;
+            verts = &WIPE_VERTS(task)[i];
+            verts->x = FX8(*++coords);
+            verts->y = FX8(*++coords);
         }
         line_window_draw_polygon(WIPE_VERTS(task), task->vertexCount);
         break;

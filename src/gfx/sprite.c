@@ -710,7 +710,8 @@ struct OamNode *sprite_draw(struct Sprite *sprite, struct OamNode *node, u8 *dra
         dy += (obj)->y;                                           \
     }
 
-#define PART_ON_SCREEN(x, y, w, h) ((x) >= -(w) && (x) <= 0xEF && (y) >= -(h) && (y) <= 0x9F)
+#define PART_ON_SCREEN(x, y, w, h) \
+    ((x) >= -(w) && (x) <= SCREEN_WIDTH - 1 && (y) >= -(h) && (y) <= SCREEN_HEIGHT - 1)
 
 /* The affine mode of the parts: AFFINE_DOUBLE as soon as the sprite gets larger or is turned */
 #define NEEDS_DOUBLE(obj)                                                                                    \
@@ -943,7 +944,7 @@ struct OamNode *draw_parts_format1(struct OamNode *node, struct Sprite *obj, u8 
             if ((part->flags >> 1) & 1)
                 prio = obj->priority.prio1 << 10;
             else
-                prio = ((u32) * (u8 *)&obj->priority << 30) >> 20;
+                prio = FIRST_PRIORITY(obj) << 10;
             node->key = (prio << 20) | (obj->depth << 14) | (*drawn << 7) | i;
             (*drawn)++;
 
@@ -1175,8 +1176,8 @@ struct OamNode *draw_parts_format4(struct OamNode *node, struct Sprite *obj, u8 
     u8 y;
     u8 tileBits;
     s32 w, h, dx, dy;
-    s32 offMask;
-    s32 offSign;
+    s32 offsetMask;
+    s32 offsetSign;
     const u8 *size;
     s32 tile;
 
@@ -1184,8 +1185,8 @@ struct OamNode *draw_parts_format4(struct OamNode *node, struct Sprite *obj, u8 
     FIND_AFFINE_MODE_TURNED(mode, obj)
     prio = obj->priority.prio0 << 10;
     part = (struct PartFormat4 *)*cells;
-    offMask = 0x3F;
-    offSign = 0x20;
+    offsetMask = 0x3F;
+    offsetSign = 0x20;
     for (i = 0; i < count; i++, part++)
     {
         x = part->x;
@@ -1194,11 +1195,11 @@ struct OamNode *draw_parts_format4(struct OamNode *node, struct Sprite *obj, u8 
         size = gOamSizeTable + (((x >> 6) << 3) + ((y >> 6) << 1));
         w = size[0];
         h = size[1];
-        dx = x & offMask;
-        if (dx & offSign)
+        dx = x & offsetMask;
+        if (dx & offsetSign)
             dx |= ~0x3F;
-        dy = y & offMask;
-        if (dy & offSign)
+        dy = y & offsetMask;
+        if (dy & offsetSign)
             dy |= ~0x3F;
         PLACE_PART(obj, dx, dy, w, h, mode)
         if (PART_ON_SCREEN(dx, dy, w, h))
@@ -1247,8 +1248,8 @@ struct OamNode *draw_parts_format5(struct OamNode *node, struct Sprite *obj, u8 
     u8 y;
     u8 tileBits;
     s32 w, h, dx, dy;
-    s32 offMask;
-    s32 offSign;
+    s32 offsetMask;
+    s32 offsetSign;
     const u8 *size;
     s32 tile;
 
@@ -1256,8 +1257,8 @@ struct OamNode *draw_parts_format5(struct OamNode *node, struct Sprite *obj, u8 
     FIND_AFFINE_MODE_TURNED(mode, obj)
     prio = obj->priority.prio0 << 10;
     part = (struct PartFormat4 *)*cells;
-    offMask = 0x3F;
-    offSign = 0x20;
+    offsetMask = 0x3F;
+    offsetSign = 0x20;
     for (i = 0; i < count; i++, part++)
     {
         x = part->x;
@@ -1266,11 +1267,11 @@ struct OamNode *draw_parts_format5(struct OamNode *node, struct Sprite *obj, u8 
         size = gOamSizeTable + (((x >> 6) << 3) + ((y >> 6) << 1));
         w = size[0];
         h = size[1];
-        dx = x & offMask;
-        if (dx & offSign)
+        dx = x & offsetMask;
+        if (dx & offsetSign)
             dx |= ~0x3F;
-        dy = y & offMask;
-        if (dy & offSign)
+        dy = y & offsetMask;
+        if (dy & offsetSign)
             dy |= ~0x3F;
         PLACE_PART(obj, dx, dy, w, h, mode)
         if (PART_ON_SCREEN(dx, dy, w, h))

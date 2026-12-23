@@ -14,52 +14,61 @@ extern const u8 gHeapTagCanvasSpans[];
 extern const u8 gHeapTagCanvasTilesRoutine[];
 extern const u8 gHeapTagCanvasClearRoutine[];
 
+/* The sides of the screen a point lies beyond. */
+enum
+{
+    OUT_LEFT = 1,
+    OUT_RIGHT = 2,
+    OUT_TOP = 4,
+    OUT_BOTTOM = 8,
+};
+
 /* Cuts off what is above or below the screen. Returns 0 when nothing of the line is left. */
 static inline bool clip_edge_rows(s16 *x0, s16 *y0, s16 *x1, s16 *y1)
 {
-    u8 code0;
-    u8 code1;
+    u8 out0;
+    u8 out1;
 
-    code0 = 0;
-    code1 = 0;
+    out0 = 0;
+    out1 = 0;
     if (*y0 < 0)
-        code0 |= 4;
-    else if (*y0 > 0x9F)
-        code0 |= 8;
+        out0 |= OUT_TOP;
+    else if (*y0 > SCREEN_HEIGHT - 1)
+        out0 |= OUT_BOTTOM;
     if (*y1 < 0)
-        code1 |= 4;
-    else if (*y1 > 0x9F)
-        code1 |= 8;
+        out1 |= OUT_TOP;
+    else if (*y1 > SCREEN_HEIGHT - 1)
+        out1 |= OUT_BOTTOM;
 
-    if (code0 == 0 && code1 == 0)
+    if (out0 == 0 && out1 == 0)
         return true;
-    if (code0 & code1)
+    if (out0 & out1)
         return false;
 
-    if (code0 != 0)
+    if (out0 != 0)
     {
-        if (code0 & 4)
+        if (out0 & OUT_TOP)
         {
             *x0 += (*x1 - *x0) * (0 - *y0) / (*y1 - *y0);
             *y0 = 0;
         }
-        else if (code0 & 8)
+        else if (out0 & OUT_BOTTOM)
         {
-            *x0 += (*x1 - *x0) * (0x9F - *y0) / (*y1 - *y0);
-            *y0 = 0x9F;
+            *x0 += (*x1 - *x0) * (SCREEN_HEIGHT - 1 - *y0) / (*y1 - *y0);
+            *y0 = SCREEN_HEIGHT - 1;
         }
     }
-    if (code1 != 0)
+    if (out1 != 0)
     {
-        if (code1 & 4)
+        if (out1 & OUT_TOP)
         {
             *x1 = *x0 + (*x1 - *x0) * (0 - *y0) / (*y1 - *y0);
             *y1 = 0;
         }
-        else if (code1 & 8)
+        else if (out1 & OUT_BOTTOM)
         {
-            *x1 = *x0 + (*x1 - *x0) * (0x9F - *y0) / (*y1 - *y0);
-            *y1 = 0x9F;
+            *x1 = *x0 + (*x1 - *x0) * (SCREEN_HEIGHT - 1 - *y0) / (*y1 - *y0);
+            *y1 = SCREEN_HEIGHT - 1;
         }
     }
     return true;
@@ -101,15 +110,6 @@ struct Canvas *canvas_init(struct Canvas *canvas, u16 tilesVram, u16 mapVram, u8
     dma_copy_or_queue(canvas->tiles, (void *)(VRAM + tilesVram), CANVAS_TILES_SIZE, 0x20, 0);
     return canvas;
 }
-
-/* The sides of the screen a point lies beyond. */
-enum
-{
-    OUT_LEFT = 1,
-    OUT_RIGHT = 2,
-    OUT_TOP = 4,
-    OUT_BOTTOM = 8,
-};
 
 /* Moves the end x, y of the line from x0, y0 to x1, y1 to the edge of the screen. Returns 0 when the line
  * does not meet the screen at the sides the end lies beyond. */
@@ -637,49 +637,51 @@ void canvas_draw_edge(struct Canvas *canvas, s16 x0, s16 y0, s16 x1, s16 y1)
     }
 }
 
+static inline s32 is_odd(s32 n)
+{
+    return n & 1;
+}
+
 /* Fills the rows of the span table with a colour. */
 void canvas_fill_spans(struct Canvas *canvas, u8 color)
 {
     s16 *span = canvas->spans;
     u8 *line = canvas->bitmap;
     s32 row;
-    s32 one;
 
-    for (row = 0; row < 160; row++, span += 2, line += 0x80)
+    for (row = 0; row < SCREEN_HEIGHT; row++, span += 2, line += 0x80)
     {
         s16 x0 = span[0];
         s16 x1 = span[1];
 
         if (x0 <= x1)
         {
-            u8 *p;
-            s16 n;
+            u8 *dst;
+            s16 pixels;
 
             if (x0 < 0)
                 x0 = 0;
-            if (x1 > 239)
-                x1 = 239;
-            p = line + x0 / 2;
-            n = x1 - x0 + 1;
+            if (x1 > SCREEN_WIDTH - 1)
+                x1 = SCREEN_WIDTH - 1;
+            dst = line + x0 / 2;
+            pixels = x1 - x0 + 1;
             if (x0 & 1)
             {
-                *p = (*p & 0xF) | (color << 4);
-                p++;
-                n--;
+                *dst = (*dst & 0xF) | (color << 4);
+                dst++;
+                pixels--;
             }
-            if (n > 1)
+            if (pixels > 1)
             {
                 u8 fill = color | (color << 4);
-                s32 m;
+                s32 pairs;
 
-                for (m = n / 2; m != 0; m--)
-                    *p++ = fill;
+                for (pairs = pixels / 2; pairs != 0; pairs--)
+                    *dst++ = fill;
             }
 
-            one = 1;
-
-            if (n & one)
-                *p = (*p & 0xF0) | color;
+            if (is_odd(pixels))
+                *dst = (*dst & 0xF0) | color;
         }
     }
 }

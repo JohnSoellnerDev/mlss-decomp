@@ -701,36 +701,40 @@ void sprite_free_blocks(struct Sprite *obj)
     }
 }
 
+/* The record `size` bytes below another one, and the payload of a block */
+#define BLOCK_BELOW(block, size) ((struct BlockRec *)((u8 *)(block) - (size)))
+#define BLOCK_PAYLOAD(block) ((u8 *)(block) - ((block)->size - sizeof(struct BlockRec)))
+
 /* Takes the first free block that is big enough from the sprite heap, which grows downwards from gObjLists:
  * each record lies above its payload. */
-void *sprite_block_alloc(s32 kind, u32 payloadSize, u8 sub, u16 id)
+void *sprite_block_alloc(s32 kind, u32 size, u8 sub, u16 id)
 {
     struct BlockRec *block = gObjLists.firstBlock;
-    struct BlockRec *freeBlk;
-    struct BlockRec *nextBlk;
+    struct BlockRec *rest;
+    struct BlockRec *next;
     u8 *payload;
     s32 blockSize;
 
-    payloadSize += 0xF;
-    payloadSize &= ~0xF;
-    payloadSize += 0x10;
+    size += 15;
+    size &= ~15;
+    size += sizeof(struct BlockRec);
     do
     {
         blockSize = block->size;
-        if (block->kind == BLOCK_FREE && blockSize >= (s32)payloadSize)
+        if (block->kind == BLOCK_FREE && blockSize >= (s32)size)
         {
-            if (blockSize >= payloadSize + 0x10)
+            if (blockSize >= size + sizeof(struct BlockRec))
             {
-                freeBlk = (struct BlockRec *)((u8 *)block - payloadSize);
-                freeBlk->prev = block;
-                nextBlk = block->next;
-                freeBlk->next = nextBlk;
-                if (nextBlk != NULL)
-                    nextBlk->prev = freeBlk;
-                freeBlk->size = block->size - payloadSize;
-                freeBlk->kind = BLOCK_FREE;
-                block->next = freeBlk;
-                block->size = payloadSize;
+                rest = BLOCK_BELOW(block, size);
+                rest->prev = block;
+                next = block->next;
+                rest->next = next;
+                if (next != NULL)
+                    next->prev = rest;
+                rest->size = block->size - size;
+                rest->kind = BLOCK_FREE;
+                block->next = rest;
+                block->size = size;
             }
             else
             {
@@ -739,7 +743,7 @@ void *sprite_block_alloc(s32 kind, u32 payloadSize, u8 sub, u16 id)
             block->kind = kind;
             block->sub = sub;
             block->id = id;
-            payload = (u8 *)block - (block->size - 0x10);
+            payload = BLOCK_PAYLOAD(block);
             switch (kind)
             {
             case BLOCK_SPRITE:

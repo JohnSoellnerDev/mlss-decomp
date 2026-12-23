@@ -15,6 +15,8 @@ extern const u8 gHeapTagSpriteNodes[];
 
 #define SPRITE_HEAP_SIZE 0x3FFB8 /* all of EWRAM below gObjLists */
 
+#define NODE_ATTR01(node) (*(u32 *)&(node)->attr0) /* the attributes 0 and 1 together */
+
 /* Copies the nodes in use after head to the OAM entries from dst on and returns the end. This is the C
  * version of oam_nodes_write_arm, which the game runs from RAM. */
 struct OamSlot *oam_nodes_write(struct OamNode *head, struct OamSlot *dst)
@@ -25,7 +27,7 @@ struct OamSlot *oam_nodes_write(struct OamNode *head, struct OamSlot *dst)
     {
         if (head->attr3 == 0)
         {
-            u32 attr01 = *(u32 *)&head->attr0;
+            u32 attr01 = NODE_ATTR01(head);
             u16 attr2 = head->attr2;
 
             out->attr01 = attr01;
@@ -112,6 +114,9 @@ void sprite_init_unpack_job(struct Sprite *src)
     job->onDone = NULL;
 }
 
+/* Where the code of a Thumb routine starts */
+#define THUMB_CODE(routine) ((DrawPartsFn *)((u8 *)(routine) - THUMB_BIT))
+
 /* Frees the drawing routines that sprite_routines_init copied to RAM. */
 void sprite_routines_free(void)
 {
@@ -127,7 +132,7 @@ void sprite_routines_free(void)
         {
             DrawPartsFn **handler = &gDrawPartsRoutines[i];
 
-            *handler = (DrawPartsFn *)((u8 *)*handler - THUMB_BIT);
+            *handler = THUMB_CODE(*handler);
             heap_free(*handler);
             *handler = NULL;
         }
@@ -144,7 +149,6 @@ struct IdBytes
 
 #define ANIM_SET_ID(sprite) ((struct IdBytes *)&(sprite)->animSetId)
 
-/* A start value and the copy that is never changed */
 /* A start value and the copy that is never changed */
 #define SET_FIRST(first, initial, v) \
     do                               \

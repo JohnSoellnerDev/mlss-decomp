@@ -73,6 +73,14 @@ struct SpritePriorities
     u8 prio3 : 2;
 } __attribute__((packed));
 
+/* Sprite.priority: the first one, read through an int field as SPRITE_FLIP does */
+struct FirstPriority
+{
+    u32 value : 2;
+} __attribute__((packed));
+
+#define FIRST_PRIORITY(sprite) (((struct FirstPriority *)&(sprite)->priority)->value)
+
 struct SpriteBanks
 {
     u8 bank : 4; /* of spriteId, tilesId and animSetId */

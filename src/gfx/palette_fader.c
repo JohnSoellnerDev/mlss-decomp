@@ -38,6 +38,15 @@ extern const struct PaletteAnim *const gPaletteAnims8[];
 extern const struct PaletteAnim *const gPaletteAnims9[];
 extern const struct PaletteAnim *const gPaletteAnimsA[];
 
+#define CLEAR_FADE(fader)           \
+    {                               \
+        (fader)->fadeFlags = 0;     \
+        (fader)->fadeColour = 0;    \
+        (fader)->fadeFrames = 0;    \
+        (fader)->fadeSixteenth = 0; \
+        (fader)->fadeStep = 0;      \
+    }
+
 /* Sets up a palette fader: it fades all palettes and keeps `entryCount` palettes that animate. The blend
  * routines are copied to RAM. */
 struct PaletteFader *palette_fader_init(struct PaletteFader *fader, u8 kind, const u8 *tag, u8 entryCount)
@@ -60,11 +69,7 @@ struct PaletteFader *palette_fader_init(struct PaletteFader *fader, u8 kind, con
     fader->slots = NEW(heap_new_array(entryWords << 2, 0, gHeapTagFaderSlots, 0));
     zero = 0;
     cpu_set(src, fader->slots, CPU_SET_SRC_FIXED | (entryWords * 4 / 2 & 0x1FFFFF));
-    fader->fadeFlags = 0;
-    fader->fadeColour = 0;
-    fader->fadeFrames = 0;
-    fader->fadeSixteenth = 0;
-    fader->fadeStep = 0;
+    CLEAR_FADE(fader)
     fader->fadeLevel = 0;
     fader->fadeBgRows = 0;
     fader->fadeObjRows = 0;
@@ -295,9 +300,7 @@ void palette_fade_start(struct PaletteFader *fader, u8 mode, u16 colour, u16 fra
 u16 palette_anim_find(u32 unused, u16 key)
 {
     const struct PaletteAnim *const *entries;
-    u32 shifted = key << 16;
-    u16 id = shifted >> 16;
-    u16 bank = (shifted >> 28) - 1;
+    u16 bank = (key >> 12) - 1;
     s32 count;
     u32 table;
     s32 i;
@@ -357,7 +360,7 @@ u16 palette_anim_find(u32 unused, u16 key)
     }
     for (i = 0; i < count; i++)
     {
-        if (entries[i]->id == id)
+        if (entries[i]->id == key)
             return (table << 12) | i;
     }
     return 0xFFFF;
@@ -393,390 +396,389 @@ static inline void fader_free(struct PaletteFader *fader, u32 taskKind)
     task_remove(&fader->task, taskKind);
 }
 
+/* The palette of the slot being worked on: the fader's copy of it, and the one that goes to the screen */
+#define SLOT_PALETTE(fader) ((fader)->palettes + (fader)->colourIndex)
+#define SHOWN_PALETTE(fader) (BG_PALETTE(0) + (fader)->colourIndex)
+
+#define MARK_SLOT_DIRTY(slot)                      \
+    if ((slot)->kind.isObj)                        \
+        gSys.objPalDirty |= 1 << (slot)->rows.row; \
+    else                                           \
+        gSys.bgPalDirty |= 1 << (slot)->rows.row;
+
+/* PaletteSlot.timer and extraTimer: that half of a slot that runs once is over; the slot is freed when both
+ * are. In extraTimer of the cycle modes: not started yet. */
+#define SLOT_TIMER_OFF 0xFFFF
+
+/* A blend goes through the levels 0-32 in the given time. */
+#define BLEND_LEVEL(timer, frames) DIV((timer) << 5, frames)
+#define BLEND_LEVEL_CHANGES(timer, frames) (MOD((timer) << 5, frames) == 0)
+
+/* One frame: moves the palettes in the slots on by their modes (enum PaletteSlotMode), then the fade. */
 void palette_fader_step(struct PaletteFader *fader)
 {
-    struct PaletteSlot *e;
+    struct PaletteSlot *slot;
     s32 i;
     s32 release;
     u16 colors[2];
 
-    release = 0;
-    e = fader->slots;
+    release = false;
+    slot = fader->slots;
     if (fader->fadeFrames == 0 && fader->takenRows == 0)
         return;
-    for (i = 0; i < fader->slotCount; i++, e++)
+    for (i = 0; i < fader->slotCount; i++, slot++)
     {
-        if (e->direction == 0)
+        if (slot->direction == 0)
             continue;
-        if (e->kind.state != 1)
+        if (slot->kind.state != 1)
             continue;
-        fader->colourIndex = (e->kind.isObj << 8) + (e->rows.row << 4);
-        switch (e->kind.mode)
+        fader->colourIndex = (slot->kind.isObj << 8) + (slot->rows.row << 4);
+        switch (slot->kind.mode)
         {
         case PAL_SLOT_CYCLE:
         {
             s32 rem;
 
-            if (e->extraTimer == 0xFFFF)
+            if (slot->extraTimer == SLOT_TIMER_OFF)
             {
-                e->extraTimer = e->rows.first + 1;
+                slot->extraTimer = slot->rows.first + 1;
                 break;
             }
-            if (e->extraFrames != 0 && (e->extraTimer == e->extra.a || e->extraTimer == e->extra.b - 1))
-                colors[0] = e->extraFrames;
+            if (slot->extraFrames != 0 &&
+                (slot->extraTimer == slot->extra.a || slot->extraTimer == slot->extra.b - 1))
+                colors[0] = slot->extraFrames;
             else
-                colors[0] = e->frames;
-            rem = MOD(e->timer, colors[0]);
+                colors[0] = slot->frames;
+            rem = MOD(slot->timer, colors[0]);
             if (rem != 0)
                 break;
-            fader->rotate(fader->palettes + fader->colourIndex, e->colours, e->rows.first, e->altRow.last,
-                          0x10, e->extraTimer);
-            e->extraTimer++;
-            if (e->altRow.last < e->extraTimer)
-                e->extraTimer = e->rows.first;
-            e->timer = rem;
-            CpuCopy32(fader->palettes + fader->colourIndex, BG_PALETTE(0) + fader->colourIndex, 0x20);
-            if (e->kind.isObj)
-                gSys.objPalDirty |= 1 << e->rows.row;
-            else
-                gSys.bgPalDirty |= 1 << e->rows.row;
+            fader->rotate(SLOT_PALETTE(fader), slot->colours, slot->rows.first, slot->altRow.last, 0x10,
+                          slot->extraTimer);
+            slot->extraTimer++;
+            if (slot->altRow.last < slot->extraTimer)
+                slot->extraTimer = slot->rows.first;
+            slot->timer = rem;
+            CpuCopy32(SLOT_PALETTE(fader), SHOWN_PALETTE(fader), 0x20);
+            MARK_SLOT_DIRTY(slot)
             break;
         }
         case PAL_SLOT_CYCLE_BOTH_WAYS:
-            if (e->extraTimer == 0xFFFF)
+            if (slot->extraTimer == SLOT_TIMER_OFF)
             {
-                e->extraTimer = e->rows.first + 1;
+                slot->extraTimer = slot->rows.first + 1;
                 break;
             }
-            if (e->extraFrames != 0 && (e->extraTimer == e->extra.a || e->extraTimer == e->extra.b - 1))
-                colors[0] = e->extraFrames;
+            if (slot->extraFrames != 0 &&
+                (slot->extraTimer == slot->extra.a || slot->extraTimer == slot->extra.b - 1))
+                colors[0] = slot->extraFrames;
             else
-                colors[0] = e->frames;
-            if (MOD(e->timer, colors[0]) != 0)
+                colors[0] = slot->frames;
+            if (MOD(slot->timer, colors[0]) != 0)
                 break;
-            fader->rotate(fader->palettes + fader->colourIndex, e->colours, e->rows.first, e->altRow.last,
-                          0x10, e->extraTimer);
-            if (e->direction == -1 && e->extraTimer == 0)
-                e->direction = 1;
-            else if (e->direction == 1 && e->extraTimer == e->altRow.last - e->rows.first)
-                e->direction = -1;
-            e->extraTimer += e->direction;
-            e->timer = 0;
-            CpuCopy32(fader->palettes + fader->colourIndex, BG_PALETTE(0) + fader->colourIndex, 0x20);
-            if (e->kind.isObj)
-                gSys.objPalDirty |= 1 << e->rows.row;
-            else
-                gSys.bgPalDirty |= 1 << e->rows.row;
+            fader->rotate(SLOT_PALETTE(fader), slot->colours, slot->rows.first, slot->altRow.last, 0x10,
+                          slot->extraTimer);
+            if (slot->direction == -1 && slot->extraTimer == 0)
+                slot->direction = 1;
+            else if (slot->direction == 1 && slot->extraTimer == slot->altRow.last - slot->rows.first)
+                slot->direction = -1;
+            slot->extraTimer += slot->direction;
+            slot->timer = 0;
+            CpuCopy32(SLOT_PALETTE(fader), SHOWN_PALETTE(fader), 0x20);
+            MARK_SLOT_DIRTY(slot)
             break;
         case PAL_SLOT_SWAP:
         case PAL_SLOT_SWAP_ONCE:
-            if (MOD(e->timer, e->frames) == 0)
+            if (MOD(slot->timer, slot->frames) == 0)
             {
-                if (e->extraFrames != 0)
+                if (slot->extraFrames != 0)
                 {
-                    if (e->extra.a != 0)
-                        colors[0] = (fader->palettes + fader->colourIndex)[e->extra.a];
-                    if (e->extra.b != 0)
-                        colors[1] = (fader->palettes + fader->colourIndex)[e->extra.b];
+                    if (slot->extra.a != 0)
+                        colors[0] = SLOT_PALETTE(fader)[slot->extra.a];
+                    if (slot->extra.b != 0)
+                        colors[1] = SLOT_PALETTE(fader)[slot->extra.b];
                 }
-                switch (DIV(e->timer, e->frames))
+                switch (DIV(slot->timer, slot->frames))
                 {
                 case 1:
-                    CpuCopy32(e->altColours, fader->palettes + fader->colourIndex, 0x20);
+                    CpuCopy32(slot->altColours, SLOT_PALETTE(fader), 0x20);
                     break;
                 case 2:
-                    if (e->altColours2 == NULL)
-                        CpuCopy32(e->colours, fader->palettes + fader->colourIndex, 0x20);
+                    if (slot->altColours2 == NULL)
+                        CpuCopy32(slot->colours, SLOT_PALETTE(fader), 0x20);
                     else
-                        CpuCopy32(e->altColours2, fader->palettes + fader->colourIndex, 0x20);
+                        CpuCopy32(slot->altColours2, SLOT_PALETTE(fader), 0x20);
                     break;
                 case 0:
                 case 3:
-                    CpuCopy32(e->colours, fader->palettes + fader->colourIndex, 0x20);
-                    e->timer = 0;
+                    CpuCopy32(slot->colours, SLOT_PALETTE(fader), 0x20);
+                    slot->timer = 0;
                     break;
                 }
-                if (e->extraFrames != 0)
+                if (slot->extraFrames != 0)
                 {
-                    if (e->extra.a != 0)
-                        (fader->palettes + fader->colourIndex)[e->extra.a] = colors[0];
-                    if (e->extra.b != 0)
-                        (fader->palettes + fader->colourIndex)[e->extra.b] = colors[1];
+                    if (slot->extra.a != 0)
+                        SLOT_PALETTE(fader)[slot->extra.a] = colors[0];
+                    if (slot->extra.b != 0)
+                        SLOT_PALETTE(fader)[slot->extra.b] = colors[1];
                 }
-                CpuCopy32(fader->palettes + fader->colourIndex, BG_PALETTE(0) + fader->colourIndex, 0x20);
-                if (e->kind.isObj)
-                    gSys.objPalDirty |= 1 << e->rows.row;
-                else
-                    gSys.bgPalDirty |= 1 << e->rows.row;
-                if (DIV(e->timer, e->frames) == 1)
+                CpuCopy32(SLOT_PALETTE(fader), SHOWN_PALETTE(fader), 0x20);
+                MARK_SLOT_DIRTY(slot)
+                if (DIV(slot->timer, slot->frames) == 1)
                 {
-                    if (e->kind.mode == PAL_SLOT_SWAP_ONCE && e->altColours2 == NULL)
+                    if (slot->kind.mode == PAL_SLOT_SWAP_ONCE && slot->altColours2 == NULL)
                     {
-                        if (e->extraFrames != 0)
+                        if (slot->extraFrames != 0)
                         {
-                            if (e->extraTimer != 0xFFFF)
-                                e->timer = 0xFFF;
+                            if (slot->extraTimer != SLOT_TIMER_OFF)
+                                slot->timer = 0xFFF; /* sic, not SLOT_TIMER_OFF */
                         }
                         else
                         {
-                            release = 1;
+                            release = true;
                         }
                     }
                 }
-                else if (DIV(e->timer, e->frames) == 2)
+                else if (DIV(slot->timer, slot->frames) == 2)
                 {
-                    if (e->altColours2 == NULL)
+                    if (slot->altColours2 == NULL)
                     {
-                        e->timer = 0;
+                        slot->timer = 0;
                     }
-                    else if (e->kind.mode == PAL_SLOT_SWAP_ONCE)
+                    else if (slot->kind.mode == PAL_SLOT_SWAP_ONCE)
                     {
-                        if (e->extraFrames != 0 && e->extraTimer != 0xFFFF)
-                            e->timer |= 0xFFFF;
+                        if (slot->extraFrames != 0 && slot->extraTimer != SLOT_TIMER_OFF)
+                            slot->timer |= SLOT_TIMER_OFF;
                         else
-                            release = 1;
+                            release = true;
                     }
                 }
             }
-            if (e->extraFrames == 0)
+            if (slot->extraFrames == 0)
                 break;
-            if (MOD(e->extraTimer, e->extraFrames) != 0)
+            if (MOD(slot->extraTimer, slot->extraFrames) != 0)
                 break;
-            switch (DIV(e->extraTimer, e->extraFrames))
+            switch (DIV(slot->extraTimer, slot->extraFrames))
             {
             case 1:
-                if (e->extra.a != 0)
-                    (fader->palettes + fader->colourIndex)[e->extra.a] = e->altColours[e->extra.a];
-                if (e->extra.b != 0)
-                    (fader->palettes + fader->colourIndex)[e->extra.b] = e->altColours[e->extra.b];
+                if (slot->extra.a != 0)
+                    SLOT_PALETTE(fader)[slot->extra.a] = slot->altColours[slot->extra.a];
+                if (slot->extra.b != 0)
+                    SLOT_PALETTE(fader)[slot->extra.b] = slot->altColours[slot->extra.b];
                 break;
             case 2:
-                if (e->altColours2 == NULL)
+                if (slot->altColours2 == NULL)
                 {
-                    if (e->extra.a != 0)
-                        (fader->palettes + fader->colourIndex)[e->extra.a] = e->colours[e->extra.a];
-                    if (e->extra.b != 0)
-                        (fader->palettes + fader->colourIndex)[e->extra.b] = e->colours[e->extra.b];
+                    if (slot->extra.a != 0)
+                        SLOT_PALETTE(fader)[slot->extra.a] = slot->colours[slot->extra.a];
+                    if (slot->extra.b != 0)
+                        SLOT_PALETTE(fader)[slot->extra.b] = slot->colours[slot->extra.b];
                 }
                 else
                 {
-                    if (e->extra.a != 0)
-                        (fader->palettes + fader->colourIndex)[e->extra.a] = e->altColours2[e->extra.a];
-                    if (e->extra.b != 0)
-                        (fader->palettes + fader->colourIndex)[e->extra.b] = e->altColours2[e->extra.b];
+                    if (slot->extra.a != 0)
+                        SLOT_PALETTE(fader)[slot->extra.a] = slot->altColours2[slot->extra.a];
+                    if (slot->extra.b != 0)
+                        SLOT_PALETTE(fader)[slot->extra.b] = slot->altColours2[slot->extra.b];
                 }
                 break;
             case 0:
             case 3:
-                if (e->extra.a != 0)
-                    (fader->palettes + fader->colourIndex)[e->extra.a] = e->colours[e->extra.a];
-                if (e->extra.a != 0)
-                    (fader->palettes + fader->colourIndex)[e->extra.b] = e->colours[e->extra.b];
-                e->extraTimer = 0;
+                if (slot->extra.a != 0)
+                    SLOT_PALETTE(fader)[slot->extra.a] = slot->colours[slot->extra.a];
+                if (slot->extra.a != 0) /* sic, not b */
+                    SLOT_PALETTE(fader)[slot->extra.b] = slot->colours[slot->extra.b];
+                slot->extraTimer = 0;
                 break;
             }
-            if (e->extra.a != 0)
-                (BG_PALETTE(0) + fader->colourIndex)[e->extra.a] =
-                    (fader->palettes + fader->colourIndex)[e->extra.a];
-            if (e->extra.b != 0)
-                (BG_PALETTE(0) + fader->colourIndex)[e->extra.b] =
-                    (fader->palettes + fader->colourIndex)[e->extra.b];
-            if (e->kind.isObj)
-                gSys.objPalDirty |= 1 << e->rows.row;
-            else
-                gSys.bgPalDirty |= 1 << e->rows.row;
-            if (DIV(e->extraTimer, e->extraFrames) == 1)
+            if (slot->extra.a != 0)
+                SHOWN_PALETTE(fader)[slot->extra.a] = SLOT_PALETTE(fader)[slot->extra.a];
+            if (slot->extra.b != 0)
+                SHOWN_PALETTE(fader)[slot->extra.b] = SLOT_PALETTE(fader)[slot->extra.b];
+            MARK_SLOT_DIRTY(slot)
+            if (DIV(slot->extraTimer, slot->extraFrames) == 1)
             {
-                if (e->kind.mode == PAL_SLOT_SWAP_ONCE && e->altColours2 == NULL)
+                if (slot->kind.mode == PAL_SLOT_SWAP_ONCE && slot->altColours2 == NULL)
                 {
-                    if (e->timer != 0xFFFF)
-                        e->extraTimer = 0xFFF;
+                    if (slot->timer != SLOT_TIMER_OFF)
+                        slot->extraTimer = 0xFFF; /* sic */
                     else
-                        release = 1;
+                        release = true;
                 }
             }
-            else if (DIV(e->extraTimer, e->extraFrames) == 2)
+            else if (DIV(slot->extraTimer, slot->extraFrames) == 2)
             {
-                if (e->altColours2 == NULL)
+                if (slot->altColours2 == NULL)
                 {
-                    e->extraTimer = 0;
+                    slot->extraTimer = 0;
                 }
-                else if (e->kind.mode == PAL_SLOT_SWAP_ONCE)
+                else if (slot->kind.mode == PAL_SLOT_SWAP_ONCE)
                 {
-                    if (e->timer != 0xFFFF)
-                        e->extraTimer |= 0xFFFF;
+                    if (slot->timer != SLOT_TIMER_OFF)
+                        slot->extraTimer |= SLOT_TIMER_OFF;
                     else
-                        release = 1;
+                        release = true;
                 }
             }
             break;
         case PAL_SLOT_BLEND:
         case PAL_SLOT_BLEND_ONCE:
-            if (MOD(e->timer << 5, e->frames) == 0)
+            if (BLEND_LEVEL_CHANGES(slot->timer, slot->frames))
             {
-                if (e->extraFrames != 0)
+                if (slot->extraFrames != 0)
                 {
-                    if (e->extra.a != 0)
-                        colors[0] = (fader->palettes + fader->colourIndex)[e->extra.a];
-                    if (e->extra.b != 0)
-                        colors[1] = (fader->palettes + fader->colourIndex)[e->extra.b];
+                    if (slot->extra.a != 0)
+                        colors[0] = SLOT_PALETTE(fader)[slot->extra.a];
+                    if (slot->extra.b != 0)
+                        colors[1] = SLOT_PALETTE(fader)[slot->extra.b];
                 }
-                switch (e->phase.step)
+                switch (slot->phase.step)
                 {
                 case 0:
-                    fader->blendRows(fader->palettes + fader->colourIndex, e->colours, e->altColours, 0x10,
-                                     DIV(e->timer << 5, e->frames));
+                    fader->blendRows(SLOT_PALETTE(fader), slot->colours, slot->altColours, 0x10,
+                                     BLEND_LEVEL(slot->timer, slot->frames));
                     break;
                 case 1:
-                    fader->blendRows(fader->palettes + fader->colourIndex, e->altColours, e->altColours2,
-                                     0x10, DIV(e->timer << 5, e->frames));
+                    fader->blendRows(SLOT_PALETTE(fader), slot->altColours, slot->altColours2, 0x10,
+                                     BLEND_LEVEL(slot->timer, slot->frames));
                     break;
                 case 2:
-                    fader->blendRows(fader->palettes + fader->colourIndex, e->altColours2, e->colours, 0x10,
-                                     DIV(e->timer << 5, e->frames));
+                    fader->blendRows(SLOT_PALETTE(fader), slot->altColours2, slot->colours, 0x10,
+                                     BLEND_LEVEL(slot->timer, slot->frames));
                     break;
                 case 3:
-                    fader->blendRows(fader->palettes + fader->colourIndex, e->altColours, e->colours, 0x10,
-                                     DIV(e->timer << 5, e->frames));
+                    fader->blendRows(SLOT_PALETTE(fader), slot->altColours, slot->colours, 0x10,
+                                     BLEND_LEVEL(slot->timer, slot->frames));
                     break;
                 }
-                if (e->extraFrames != 0)
+                if (slot->extraFrames != 0)
                 {
-                    if (e->extra.a != 0)
-                        (fader->palettes + fader->colourIndex)[e->extra.a] = colors[0];
-                    if (e->extra.b != 0)
-                        (fader->palettes + fader->colourIndex)[e->extra.b] = colors[1];
+                    if (slot->extra.a != 0)
+                        SLOT_PALETTE(fader)[slot->extra.a] = colors[0];
+                    if (slot->extra.b != 0)
+                        SLOT_PALETTE(fader)[slot->extra.b] = colors[1];
                 }
-                CpuCopy32(fader->palettes + fader->colourIndex, BG_PALETTE(0) + fader->colourIndex, 0x20);
-                if (e->kind.isObj)
-                    gSys.objPalDirty |= 1 << e->rows.row;
-                else
-                    gSys.bgPalDirty |= 1 << e->rows.row;
-                if (e->frames <= e->timer)
+                CpuCopy32(SLOT_PALETTE(fader), SHOWN_PALETTE(fader), 0x20);
+                MARK_SLOT_DIRTY(slot)
+                if (slot->frames <= slot->timer)
                 {
-                    e->timer = 0;
-                    if (e->kind.mode == PAL_SLOT_BLEND_ONCE)
+                    slot->timer = 0;
+                    if (slot->kind.mode == PAL_SLOT_BLEND_ONCE)
                     {
-                        if (e->altColours2 == NULL || ++e->phase.step > 1)
+                        if (slot->altColours2 == NULL || ++slot->phase.step > 1)
                         {
-                            if (e->extraTimer == 0xFFFF || e->extraFrames == 0)
-                                release = 1;
+                            if (slot->extraTimer == SLOT_TIMER_OFF || slot->extraFrames == 0)
+                                release = true;
                             else
-                                e->timer |= 0xFFFF;
+                                slot->timer |= SLOT_TIMER_OFF;
                         }
                     }
-                    else if (e->altColours2 == NULL)
+                    else if (slot->altColours2 == NULL)
                     {
-                        e->phase.step ^= 3;
+                        slot->phase.step ^= 3;
                     }
-                    else if (++e->phase.step > 2)
+                    else if (++slot->phase.step > 2)
                     {
-                        e->phase.step = 0;
+                        slot->phase.step = 0;
                     }
                 }
             }
-            if (e->extraFrames == 0)
+            if (slot->extraFrames == 0)
                 break;
-            if (MOD(e->extraTimer << 5, e->extraFrames) == 0)
+            if (BLEND_LEVEL_CHANGES(slot->extraTimer, slot->extraFrames))
             {
-                switch (e->phase.extraStep)
+                switch (slot->phase.extraStep)
                 {
                 case 0:
-                    if (e->extra.a != 0)
-                        fader->blendRows(fader->palettes + fader->colourIndex + e->extra.a,
-                                         e->colours + e->extra.a, e->altColours + e->extra.a, 1,
-                                         DIV(e->extraTimer << 5, e->extraFrames));
-                    if (e->extra.b != 0)
-                        fader->blendRows(fader->palettes + fader->colourIndex + e->extra.b,
-                                         e->colours + e->extra.b, e->altColours + e->extra.b, 1,
-                                         DIV(e->extraTimer << 5, e->extraFrames));
+                    if (slot->extra.a != 0)
+                        fader->blendRows(SLOT_PALETTE(fader) + slot->extra.a, slot->colours + slot->extra.a,
+                                         slot->altColours + slot->extra.a, 1,
+                                         BLEND_LEVEL(slot->extraTimer, slot->extraFrames));
+                    if (slot->extra.b != 0)
+                        fader->blendRows(SLOT_PALETTE(fader) + slot->extra.b, slot->colours + slot->extra.b,
+                                         slot->altColours + slot->extra.b, 1,
+                                         BLEND_LEVEL(slot->extraTimer, slot->extraFrames));
                     break;
                 case 1:
-                    if (e->extra.a != 0)
-                        fader->blendRows(fader->palettes + fader->colourIndex + e->extra.a,
-                                         e->altColours + e->extra.a, e->altColours2 + e->extra.a, 1,
-                                         DIV(e->extraTimer << 5, e->extraFrames));
-                    if (e->extra.b != 0)
-                        fader->blendRows(fader->palettes + fader->colourIndex + e->extra.b,
-                                         e->altColours + e->extra.b, e->altColours2 + e->extra.b, 1,
-                                         DIV(e->extraTimer << 5, e->extraFrames));
+                    if (slot->extra.a != 0)
+                        fader->blendRows(SLOT_PALETTE(fader) + slot->extra.a,
+                                         slot->altColours + slot->extra.a, slot->altColours2 + slot->extra.a,
+                                         1, BLEND_LEVEL(slot->extraTimer, slot->extraFrames));
+                    if (slot->extra.b != 0)
+                        fader->blendRows(SLOT_PALETTE(fader) + slot->extra.b,
+                                         slot->altColours + slot->extra.b, slot->altColours2 + slot->extra.b,
+                                         1, BLEND_LEVEL(slot->extraTimer, slot->extraFrames));
                     break;
                 case 2:
-                    if (e->extra.a != 0)
-                        fader->blendRows(fader->palettes + fader->colourIndex + e->extra.a,
-                                         e->altColours2 + e->extra.a, e->colours + e->extra.a, 1,
-                                         DIV(e->extraTimer << 5, e->extraFrames));
-                    if (e->extra.b != 0)
-                        fader->blendRows(fader->palettes + fader->colourIndex + e->extra.b,
-                                         e->altColours2 + e->extra.b, e->colours + e->extra.b, 1,
-                                         DIV(e->extraTimer << 5, e->extraFrames));
+                    if (slot->extra.a != 0)
+                        fader->blendRows(SLOT_PALETTE(fader) + slot->extra.a,
+                                         slot->altColours2 + slot->extra.a, slot->colours + slot->extra.a, 1,
+                                         BLEND_LEVEL(slot->extraTimer, slot->extraFrames));
+                    if (slot->extra.b != 0)
+                        fader->blendRows(SLOT_PALETTE(fader) + slot->extra.b,
+                                         slot->altColours2 + slot->extra.b, slot->colours + slot->extra.b, 1,
+                                         BLEND_LEVEL(slot->extraTimer, slot->extraFrames));
                     break;
                 case 3:
-                    if (e->extra.a != 0)
-                        fader->blendRows(fader->palettes + fader->colourIndex + e->extra.a,
-                                         e->altColours + e->extra.a, e->colours + e->extra.a, 1,
-                                         DIV(e->extraTimer << 5, e->extraFrames));
-                    if (e->extra.b != 0)
-                        fader->blendRows(fader->palettes + fader->colourIndex + e->extra.b,
-                                         e->altColours + e->extra.b, e->colours + e->extra.b, 1,
-                                         DIV(e->extraTimer << 5, e->extraFrames));
+                    if (slot->extra.a != 0)
+                        fader->blendRows(SLOT_PALETTE(fader) + slot->extra.a,
+                                         slot->altColours + slot->extra.a, slot->colours + slot->extra.a, 1,
+                                         BLEND_LEVEL(slot->extraTimer, slot->extraFrames));
+                    if (slot->extra.b != 0)
+                        fader->blendRows(SLOT_PALETTE(fader) + slot->extra.b,
+                                         slot->altColours + slot->extra.b, slot->colours + slot->extra.b, 1,
+                                         BLEND_LEVEL(slot->extraTimer, slot->extraFrames));
                     break;
                 }
-                if (e->extra.a != 0)
-                    (BG_PALETTE(0) + fader->colourIndex)[e->extra.a] =
-                        (fader->palettes + fader->colourIndex)[e->extra.a];
-                if (e->extra.b != 0)
-                    (BG_PALETTE(0) + fader->colourIndex)[e->extra.b] =
-                        (fader->palettes + fader->colourIndex)[e->extra.b];
-                if (e->kind.isObj)
-                    gSys.objPalDirty |= 1 << e->rows.row;
-                else
-                    gSys.bgPalDirty |= 1 << e->rows.row;
+                if (slot->extra.a != 0)
+                    SHOWN_PALETTE(fader)[slot->extra.a] = SLOT_PALETTE(fader)[slot->extra.a];
+                if (slot->extra.b != 0)
+                    SHOWN_PALETTE(fader)[slot->extra.b] = SLOT_PALETTE(fader)[slot->extra.b];
+                MARK_SLOT_DIRTY(slot)
             }
-            if (e->extraFrames <= e->extraTimer)
+            if (slot->extraFrames <= slot->extraTimer)
             {
-                e->extraTimer = 0;
-                if (e->kind.mode == PAL_SLOT_BLEND_ONCE)
+                slot->extraTimer = 0;
+                if (slot->kind.mode == PAL_SLOT_BLEND_ONCE)
                 {
-                    if (e->altColours2 == NULL || ++e->phase.step > 1)
+                    if (slot->altColours2 == NULL || ++slot->phase.step > 1)
                     {
-                        if (e->timer == 0xFFFF)
-                            release = 1;
+                        if (slot->timer == SLOT_TIMER_OFF)
+                            release = true;
                         else
-                            e->extraTimer |= 0xFFFF;
+                            slot->extraTimer |= SLOT_TIMER_OFF;
                     }
                 }
-                else if (e->altColours2 == NULL)
+                else if (slot->altColours2 == NULL)
                 {
-                    e->phase.extraStep ^= 3;
+                    slot->phase.extraStep ^= 3;
                 }
-                else if (++e->phase.extraStep > 2)
+                else if (++slot->phase.extraStep > 2)
                 {
-                    e->phase.extraStep = 0;
+                    slot->phase.extraStep = 0;
                 }
             }
             break;
         }
-        if (e->kind.mode != 0 && e->extraFrames != 0 && e->extraTimer != 0xFFFF)
-            e->extraTimer++;
-        if (e->timer != 0xFFFF)
-            e->timer++;
+        if (slot->kind.mode != 0 && slot->extraFrames != 0 && slot->extraTimer != SLOT_TIMER_OFF)
+            slot->extraTimer++;
+        if (slot->timer != SLOT_TIMER_OFF)
+            slot->timer++;
         if (release)
         {
             palette_anim_stop(fader, i, 0);
-            release = 0;
+            release = false;
         }
     }
     if (fader->fadeFrames == 0)
         return;
     fader->fadeLevel += fader->fadeStep;
-    if (MOD(fader->fadeLevel << 5, fader->fadeFrames) == 0)
+    if (BLEND_LEVEL_CHANGES(fader->fadeLevel, fader->fadeFrames))
     {
         palette_fader_blend_rows(fader, fader->palettes, BG_PALETTE(0),
-                                 DIV(fader->fadeLevel << 5, fader->fadeFrames), fader->fadeBgRows,
+                                 BLEND_LEVEL(fader->fadeLevel, fader->fadeFrames), fader->fadeBgRows,
                                  fader->fadeColour, 0);
         palette_fader_blend_rows(fader, fader->palettes + 16 * 16, OBJ_PALETTE(0),
-                                 DIV(fader->fadeLevel << 5, fader->fadeFrames), fader->fadeObjRows,
+                                 BLEND_LEVEL(fader->fadeLevel, fader->fadeFrames), fader->fadeObjRows,
                                  fader->fadeColour, 0);
         gSys.bgPalDirty |= fader->fadeBgRows;
         gSys.objPalDirty |= fader->fadeObjRows;
@@ -798,11 +800,7 @@ void palette_fader_step(struct PaletteFader *fader)
         }
         else
         {
-            fader->fadeFlags = 0;
-            fader->fadeColour = 0;
-            fader->fadeFrames = 0;
-            fader->fadeSixteenth = 0;
-            fader->fadeStep = 0;
+            CLEAR_FADE(fader)
         }
     }
     else if ((fader->fadeFlags & PALETTE_FADE_OUT) ? fader->fadeFrames <= fader->fadeLevel
@@ -815,11 +813,7 @@ void palette_fader_step(struct PaletteFader *fader)
         }
         else
         {
-            fader->fadeFlags = 0;
-            fader->fadeColour = 0;
-            fader->fadeFrames = 0;
-            fader->fadeSixteenth = 0;
-            fader->fadeStep = 0;
+            CLEAR_FADE(fader)
         }
     }
 }
@@ -829,7 +823,7 @@ void palette_fader_blend_rows(struct PaletteFader *fader, u16 *src, u16 *dst, u1
                               u8 fill)
 {
     u16 runStart;
-    s32 inRun;
+    bool inRun;
     s32 bitIndex;
     s32 row;
 
@@ -837,7 +831,7 @@ void palette_fader_blend_rows(struct PaletteFader *fader, u16 *src, u16 *dst, u1
     inRun = false;
     for (row = 0; row < 16; row++)
     {
-        if ((!((rows >> row) & 1)) && runStart != row && inRun == true)
+        if (!((rows >> row) & 1) && runStart != row && inRun == true)
         {
             if (fill)
             {

@@ -56,9 +56,15 @@ struct MovingSprite *moving_sprite_create(struct MovingSprite *obj, u8 kind, con
     return obj;
 }
 
+/* The coordinates of the last control point */
+#define LAST_POINT(path) ((s16 *)(path)->points + ((path)->count - 1) * 2)
+
+/* A place on a path: 16.16 fixed point, one segment is 1 */
+#define PATH_POS(segments) ((segments) << 16)
+
 /* Moves a path on and writes the position, in 1/256 pixels. Each control point (the first and the last count
    for those beyond the ends) is weighted with the cubic B-spline of its distance. Returns 0 at the end. */
-bool spline_path_step(struct SplinePath *obj, s32 *out_x, s32 *out_y)
+bool spline_path_step(struct SplinePath *path, s32 *outX, s32 *outY)
 {
     s32 sumX;
     s32 sumY;
@@ -69,44 +75,44 @@ bool spline_path_step(struct SplinePath *obj, s32 *out_x, s32 *out_y)
     s32 near;
     s32 far;
 
-    if (obj->points != NULL)
+    if (path->points != NULL)
     {
         sumX = 0;
         sumY = 0;
-        for (i = -2; i <= obj->count + 1; i++)
+        for (i = -2; i <= path->count + 1; i++)
         {
             point = i < 0 ? 0 : i;
-            if (i > obj->count - 1)
-                point = obj->count - 1;
-            dist = obj->pos - (i << 16);
+            if (i > path->count - 1)
+                point = path->count - 1;
+            dist = path->pos - PATH_POS(i);
             if (dist < 0)
                 dist = -dist;
-            if (dist <= 0xFFFF)
+            if (dist < PATH_POS(1))
             {
                 near = dist >> 8;
                 weight = ((3 * near * near * near >> 8) - 6 * near * near + 0x40000) / 6;
             }
-            else if (dist <= 0x1FFFF)
+            else if (dist < PATH_POS(2))
             {
-                far = (dist - 0x20000) >> 8;
+                far = (dist - PATH_POS(2)) >> 8;
                 weight = (-far * far * far) / 6 >> 8;
             }
             else
             {
                 weight = 0;
             }
-            sumX += weight * obj->points[point].x;
-            sumY += weight * obj->points[point].y;
+            sumX += weight * path->points[point].x;
+            sumY += weight * path->points[point].y;
         }
-        *out_x = sumX / 256;
-        *out_y = sumY / 256;
-        obj->pos += obj->count * obj->speed;
-        if (obj->pos >= (obj->count << 16))
+        *outX = sumX / 256;
+        *outY = sumY / 256;
+        path->pos += path->count * path->speed;
+        if (path->pos >= PATH_POS(path->count))
         {
-            obj->pos = obj->count << 16;
-            *out_x = obj->points[obj->count - 1].x << 8;
-            *out_y = ((s16 *)obj->points)[obj->count * 2 - 1] << 8;
-            obj->points = NULL;
+            path->pos = PATH_POS(path->count);
+            *outX = LAST_POINT(path)[0] << 8;
+            *outY = LAST_POINT(path)[1] << 8;
+            path->points = NULL;
             return false;
         }
         return true;
@@ -115,52 +121,52 @@ bool spline_path_step(struct SplinePath *obj, s32 *out_x, s32 *out_y)
 }
 
 /* Quaternions are x, y, z, w in 8.8 fixed point. A zero one stays as it is. */
-void quat_normalize(s32 *v)
+void quat_normalize(s32 *quat)
 {
     s32 i;
     s32 len;
 
-    len = SQRT(v[0] * v[0] + v[1] * v[1] + v[2] * v[2] + v[3] * v[3]);
+    len = SQRT(quat[0] * quat[0] + quat[1] * quat[1] + quat[2] * quat[2] + quat[3] * quat[3]);
     if (len != 0)
     {
         for (i = 0; i < 4; i++)
-            v[i] = (v[i] << 16) / len / 0x100;
+            quat[i] = (quat[i] << 16) / len / 0x100;
     }
 }
 
 /* Turns the arm by an angle (0x100: a full turn) around the axis, as q^-1 * arm * q with the quaternion of
- * half the angle. */
-void swing_rotate(struct Swing *v, u8 angle, s32 *outX, s32 *outY, s32 *outZ)
+ * half the angle. mid is q^-1 * arm. */
+void swing_rotate(struct Swing *swing, u8 angle, s32 *outX, s32 *outY, s32 *outZ)
 {
-    s32 c;
+    s32 cosine;
     s32 ax;
     s32 ay;
     s32 az;
     s32 x;
     s32 y;
     s32 z;
-    s32 w;
-    s32 t0;
-    s32 t1;
-    s32 t2;
+    s32 midW;
+    s32 midX;
+    s32 midY;
+    s32 midZ;
 
-    ax = (v->axis[0] * (gSineTable[angle >> 1] / 0x40)) / 0x100;
-    ay = (v->axis[1] * (gSineTable[angle >> 1] / 0x40)) / 0x100;
-    az = (v->axis[2] * (gSineTable[angle >> 1] / 0x40)) / 0x100;
-    c = gCosineTable[angle >> 1] / 0x40;
+    ax = (swing->axis[0] * (gSineTable[angle >> 1] / 0x40)) / 0x100;
+    ay = (swing->axis[1] * (gSineTable[angle >> 1] / 0x40)) / 0x100;
+    az = (swing->axis[2] * (gSineTable[angle >> 1] / 0x40)) / 0x100;
+    cosine = gCosineTable[angle >> 1] / 0x40;
     x = -ax;
     y = -ay;
     z = -az;
-    t0 = c * v->arm[0] + y * v->arm[2] - z * v->arm[1];
-    t1 = c * v->arm[1] - x * v->arm[2] + z * v->arm[0];
-    t2 = c * v->arm[2] + x * v->arm[1] - y * v->arm[0];
-    w = -x * v->arm[0] - y * v->arm[1] - z * v->arm[2];
-    x = (w * ax + t0 * c + t1 * az - t2 * ay) / 0x100;
-    y = (w * ay - t0 * az + t1 * c + t2 * ax) / 0x100;
-    z = (w * az + t0 * ay - t1 * ax + t2 * c) / 0x100;
-    *outX = (x * v->scale[0]) / 0x10000;
-    *outY = (y * v->scale[1]) / 0x10000;
-    *outZ = (z * v->scale[2]) / 0x10000;
+    midX = cosine * swing->arm[0] + y * swing->arm[2] - z * swing->arm[1];
+    midY = cosine * swing->arm[1] - x * swing->arm[2] + z * swing->arm[0];
+    midZ = cosine * swing->arm[2] + x * swing->arm[1] - y * swing->arm[0];
+    midW = -x * swing->arm[0] - y * swing->arm[1] - z * swing->arm[2];
+    x = (midW * ax + midX * cosine + midY * az - midZ * ay) / 0x100;
+    y = (midW * ay - midX * az + midY * cosine + midZ * ax) / 0x100;
+    z = (midW * az + midX * ay - midY * ax + midZ * cosine) / 0x100;
+    *outX = (x * swing->scale[0]) / 0x10000;
+    *outY = (y * swing->scale[1]) / 0x10000;
+    *outZ = (z * swing->scale[2]) / 0x10000;
 }
 
 void vec3_normalize(s32 *vec)
