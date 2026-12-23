@@ -138,7 +138,8 @@ enum FieldThreadId
 #define FIELD_VAR_LEAD_HERO 46 /* which bro leads */
 #define FIELD_VAR_START_ARG 47 /* the object an event script was started for */
 #define FIELD_VAR_CAMERA_TARGET 48 /* entry index of the object the camera follows */
-#define FIELD_VAR_STAGE 49 /* how the bro touched the object */
+#define FIELD_VAR_TOUCH 49 /* from where the bro touched the object: enum Dir8, or as follows */
+#define TOUCH_CONTACT 7 /* plus OBJ_ABOVE or OBJ_BELOW: that is where the bro is */
 #define FIELD_VAR_OBJECT 51 /* entry index of the object whose thread runs */
 
 /* How the screen shakes (FieldScriptState.shakeMode) */
@@ -165,10 +166,10 @@ struct FieldScriptState
     u16 watchMask; /* bit i: watches[i] is on */
     u16 scriptId; /* the last script an object started */
     u32 heldMask; /* bit i: heldObj[i] is set */
-    u16 keys[3]; /* key filters: [0] for everything, [1] for one thread */
+    u16 keys[3]; /* the keys that are blocked: [0] for everything, [1] by one thread */
     u16 eventsOverlap : 1; /* event thread 2 takes a script while thread 1 runs */
     u16 keysSet : 1;
-    u16 keysForAll : 1; /* the filter in use is keys[0] */
+    u16 keysForAll : 1; /* keys[0] is in use */
     u16 keysThread : 3; /* the thread that set keys[1] */
     u16 brosMarked : 2; /* bit i: a script changed what bro i collides with, so that stays */
     u16 : 1;

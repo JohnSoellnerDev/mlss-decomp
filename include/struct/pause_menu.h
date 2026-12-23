@@ -13,19 +13,28 @@ struct MenuScript;
 struct PaletteFader;
 struct Sprite;
 
+/* A layer slides out, gets another picture and slides in again. */
+enum LayerState
+{
+    LAYER_RESTS,
+    LAYER_LEAVES,
+    LAYER_CHANGES,
+    LAYER_RETURNS
+};
+
 /* A background layer of the pause menu. The first one is its slider, which uses pos and state the same
  * way. */
 struct BgLayer
 {
     s16 x;        /* horizontal scroll */
     s16 pos;      /* vertical scroll */
-    u16 charBase; /* above 0x8000: second character bank; bits 11-15: screen block */
-    s16 target;   /* where state 1 stops (0: no target) */
-    s16 end;      /* position set by state 2, state 3 runs back from it */
+    u16 mapBase; /* VRAM offset of its tilemap; above 0x8000 its tiles are in character block 2, else in 0 */
+    s16 target; /* where LAYER_LEAVES stops (0: no target) */
+    s16 end; /* LAYER_CHANGES puts it here, LAYER_RETURNS moves it back to 0 */
     s8 step;
     s8 stepBack;
-    u8 state;
-    u8 on;        /* set once the layer was switched on in DISPCNT */
+    u8 state; /* enum LayerState, of the slider SLIDE_... */
+    u8 on; /* set once the layer was switched on in DISPCNT */
     u8 fillerE[2];
 };
 
@@ -190,7 +199,7 @@ struct PauseMenu
     u8 row; /* overview: entry under the cursor */
     u8 rowCount;
     u8 itemPick[3]; /* per item list: entry under the cursor, bit 7: ITEM_CHOSEN */
-    u8 itemRow[3]; /* per item list: rows it is scrolled by */
+    u8 itemRow[3]; /* per item list: screen row of the cursor, 0-5 */
     u8 itemCount[3]; /* per item list: number of entries */
     u8 itemList; /* enum Bag: the one shown */
     u8 filler195;
@@ -206,7 +215,7 @@ struct PauseMenu
     u8 gearState; /* enum PauseBroState */
     u8 gearCount[3]; /* entries per gear list */
     u8 gearCursor;
-    u8 gearScroll;
+    u8 gearRow; /* screen row of the cursor, 0-5 */
     u8 gearSwap; /* 1: the icon of the changed gear flies to its place, 2: it lands */
     u8 filler1A7;
     s32 iconX; /* 24.8 fixed point */
@@ -214,7 +223,7 @@ struct PauseMenu
     s16 iconPath[3][2];
     u8 statusBro; /* the bro whose status is shown */
     u8 statusState; /* enum PauseBroState */
-    u8 mapForm; /* frame of the bros' mark, NO_MAP */
+    u8 mapNames; /* 1: the names of the places are shown, NO_MAP: the bros are not on the map */
     u8 area[2]; /* area ids of the two map labels */
     u8 labelWidth[2]; /* pixel width of each label, rounded up */
     u8 labelX[2];
@@ -289,7 +298,7 @@ enum PauseRedraw
     PAUSE_REDRAW_ALLOC
 };
 
-#define NO_MAP 0xFF /* PauseMenu.mapForm */
+#define NO_MAP 0xFF /* PauseMenu.mapNames */
 
 /* VAR_MAP_GOAL and AreaEntry.layout, which are rows of gMapPlaces: some of the places */
 enum MapPlaceId

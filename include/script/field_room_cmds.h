@@ -20,13 +20,13 @@ s8 cmd_set_var_contact_keys(struct ScriptTask *script, struct ScriptThread *thre
 s8 cmd_set_var_map_cell(struct ScriptTask *script, struct ScriptThread *thread, s32 *args, u32 *vars);
 s8 cmd_set_var_direction(struct ScriptTask *script, struct ScriptThread *thread, struct VarDirCmd *cmd,
                          u32 *vars);
-s8 cmd_update_enemies(struct ScriptTask *script, void *unused, u32 *args);
+s8 cmd_revive_enemies(struct ScriptTask *script, void *unused, u32 *args);
 s8 cmd_wait_bros_action(struct ScriptTask *script, struct ScriptThread *thread);
 s8 cmd_wait_room_transition(struct ScriptTask *script, struct ScriptThread *thread);
 s8 cmd_room_display(struct ScriptTask *script, void *unused, u32 *args);
 s8 cmd_set_pair_move(struct ScriptTask *script, void *unused, u32 *args);
 s8 cmd_control_pair(struct ScriptTask *script, void *unused, u32 *args);
-s8 cmd_pair_land_on_entry(struct ScriptTask *script, struct ScriptThread *thread, s32 *args);
+s8 cmd_control_spin(struct ScriptTask *script, struct ScriptThread *thread, s32 *args);
 s8 cmd_wait_bros_together(struct ScriptTask *script, struct ScriptThread *thread, u32 *args);
 s8 cmd_allow_switch(struct ScriptTask *script, void *unused, u32 *args);
 s8 cmd_branch_if_inventory_empty(void *unused0, struct ScriptThread *thread, u32 *args);

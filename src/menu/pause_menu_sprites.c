@@ -73,7 +73,7 @@ void pause_menu_create_sprites(struct PauseMenu *menu)
     MENU_SPRITE_PLACE(menu->badge, 108, 16, 0)
     menu->badge->flags.mode = ANIM_VANISH;
 
-    if (GAME_FLAG(FLAG_MAP) && menu->mode == PAUSE_MODE_PLAYER && menu->mapForm != NO_MAP)
+    if (GAME_FLAG(FLAG_MAP) && menu->mode == PAUSE_MODE_PLAYER && menu->mapNames != NO_MAP)
     {
         obj_palettes_load(7, PALETTES_MAP_BROS, 0, 0, 0, &menu->slotMask, -1);
         for (i = 0; i < 2; i++)

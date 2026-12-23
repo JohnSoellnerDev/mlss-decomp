@@ -231,7 +231,7 @@ struct GoomdiverParams
 struct VirusParams
 {
     struct WanderParams wander;
-    s16 mode; /* 0: collides, 1: collides or wanders, else wanders */
+    s16 mode; /* how it wanders: 0 along one axis, 1 along one or diagonally, else diagonally */
     u16 lookInterval;
     struct EnemyBox sight;
     u8 noticeTime[4];

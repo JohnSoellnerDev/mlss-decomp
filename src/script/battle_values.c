@@ -23,16 +23,16 @@
 #include "struct/world.h"
 #include "system/party.h"
 
-/* Sets how the slot moves next: by mode 0 it takes `value` frames, otherwise value is its speed (see
- * ARG_FRACTION; 0: its walking speed). */
-void slot_set_speed_or_time(void *unused0, s16 idx, u32 value, u8 mode)
+/* Sets how the slot moves next: `value` is its speed (see ARG_FRACTION; 0: its walking speed) or the
+ * number of frames. */
+void slot_set_speed_or_time(void *unused0, s16 idx, u32 value, u8 isSpeed)
 {
     struct Actor *obj = slot_actor(idx);
 
-    if (mode != 0)
+    if (isSpeed != 0)
     {
-        if ((value & 0x40) != 0)
-            obj->motionSpeed = (value & 0xF) << 4;
+        if ((value & ARG_FRACTION) != 0)
+            obj->motionSpeed = (value & ARG_FRACTION_MASK) << 4;
         else if (value != 0)
             obj->motionSpeed = PIXELS(value);
         else

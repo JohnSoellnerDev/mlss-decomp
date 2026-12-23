@@ -1288,17 +1288,17 @@ void enemy_load_path(struct FieldObj *enemy, s16 index)
 /* Loads where the Sworm may come up: hold times, radii and the chances of the eight sectors. */
 void sworm_load_orbit(struct FieldObj *enemy, s16 index)
 {
-    struct FieldObjParts *parts = &enemy->ai.params.parts;
-    u16 *ids = enemy->ai.rec + index * 2;
-    s8 *bytes = (s8 *)(ids + 4);
+    struct FieldObjOrbit *orbit = &enemy->ai.params.orbit;
+    u16 *holdTime = enemy->ai.rec + index * 2;
+    s8 *bytes = (s8 *)(holdTime + 4);
     s16 i;
 
     for (i = 0; i < 4; i++, bytes++)
     {
-        parts->ids[i] = *ids++;
-        parts->offsZ[i] = bytes[0];
-        parts->offsXY[i] = bytes[4];
-        parts->offsXY[i + 4] = bytes[8];
+        orbit->holdTimes[i] = *holdTime++;
+        orbit->radii[i] = bytes[0];
+        orbit->sectorWeights[i] = bytes[4];
+        orbit->sectorWeights[i + 4] = bytes[8];
     }
 }
 

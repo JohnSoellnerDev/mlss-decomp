@@ -704,8 +704,8 @@ s8 battle_script_run_command(struct BattleScript *script, struct BattleThread *t
         return cmd_battle_display(script, &thread->thread, args);
     case BATTLE_CMD_SWAP_SLOTS:
         return cmd_swap_slots(script, &thread->thread, args);
-    case BATTLE_CMD_ALLOW_BATTLE_KEYS:
-        return cmd_allow_battle_keys(script, &thread->thread, args);
+    case BATTLE_CMD_BLOCK_ALL_KEYS:
+        return cmd_block_all_battle_keys(script, &thread->thread, args);
     case BATTLE_CMD_OWN_ATTACK:
         return cmd_own_attack(script, thread, args);
     case BATTLE_CMD_SLOT_ATTACK:

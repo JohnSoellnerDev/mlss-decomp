@@ -113,7 +113,7 @@ u32 cmd_branch_if_keys_fired(void *ctx, struct ScriptThread *thread, struct Bran
 u32 cmd_branch_if_keys(void *ctx, struct ScriptThread *thread, struct BranchIfKeysCmd *cmd);
 u32 cmd_set_var_keys_fired(void *ctx, struct ScriptThread *thread, struct VarCmd *cmd, u32 *vars);
 u32 cmd_set_var_keys(void *ctx, struct ScriptThread *thread, struct SetVarKeysCmd *cmd, u32 *vars);
-u32 cmd_menu_allow_keys(void *ctx, void *unused, u32 *src);
+u32 cmd_menu_block_keys(void *ctx, void *unused, u32 *src);
 u32 cmd_turn_dpad(void *ctx, void *unused, u8 *mode);
 u32 cmd_press_keys(void *ctx, void *unused, u32 *src);
 u32 cmd_branch_if(void *ctx, struct ScriptThread *thread, struct BranchIfCmd *cmd);

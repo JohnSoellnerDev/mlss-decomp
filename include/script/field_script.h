@@ -16,8 +16,8 @@ void field_script_update(struct FieldScript *script);
 void field_script_show_window(u32 unused, u16 y, u8 *text, u16 width);
 void field_script_update_sprites(struct FieldScript *script);
 void field_script_start_room(struct FieldScript *script, u32 pc);
-void field_script_start_object_event(struct FieldScript *script, u8 index, u32 pc, u8 stage, u8 varArg,
-                                     u8 stageMask, u16 scriptId);
+void field_script_start_object_event(struct FieldScript *script, u8 index, u32 pc, u8 dir, u8 contact,
+                                     u8 turns, u16 scriptId);
 void field_script_init_text(struct FieldScript *script, u16 screenOfs, u16 charOfs);
 void field_script_reset(struct FieldScript *script);
 void field_script_update_waits(struct FieldScript *script);

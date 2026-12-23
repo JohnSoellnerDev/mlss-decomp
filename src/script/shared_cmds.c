@@ -686,8 +686,8 @@ u32 cmd_set_var_keys(void *ctx, struct ScriptThread *thread, struct SetVarKeysCm
     return 1;
 }
 
-/* Only the keys in *src work. */
-u32 cmd_menu_allow_keys(void *ctx, void *unused, u32 *src)
+/* The keys in *src do nothing. */
+u32 cmd_menu_block_keys(void *ctx, void *unused, u32 *src)
 {
     gSys.keyMask = ~*src & KEYS_ALL;
     poll_keys();

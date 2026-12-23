@@ -262,36 +262,36 @@ void camera_update(struct Room *room, s32 focusIndex)
         room->scrollY = room->mapHeight - SCREEN_HEIGHT;
 }
 
-/* Runs the script of `other`, which the bro touched: the script's object is the bro's contact entry, it
- * gets the side of the contact as a facing (and whether it was above or below), and what the bro is doing. */
+/* Runs the script of `other`, which the bro touched. The script learns from which side the bro touched the
+ * object, and what the bro is doing. */
 void room_start_obj_script(struct Room *room, struct FieldObj *bro, struct FieldObj *other)
 {
-    u8 facing = 0;
-    u8 altFacing = 0;
+    u8 dir = 0;
+    u8 contact = 0;
     u32 sides = bro->u.bro.sides;
 
     switch (sides)
     {
     case OBJ_SIDE_UP:
-        facing = DIR8_DOWN;
+        dir = DIR8_DOWN;
         break;
     case OBJ_SIDE_RIGHT:
-        facing = DIR8_LEFT;
+        dir = DIR8_LEFT;
         break;
     case OBJ_SIDE_DOWN:
         break;
     case OBJ_SIDE_LEFT:
-        facing = DIR8_RIGHT;
+        dir = DIR8_RIGHT;
         break;
     }
 
     switch (bro->u.bro.contact)
     {
     case OBJ_ABOVE:
-        altFacing = 2;
+        contact = OBJ_BELOW; /* seen from the object */
         break;
     case OBJ_BELOW:
-        altFacing = 1;
+        contact = OBJ_ABOVE;
         break;
     }
 
@@ -306,19 +306,19 @@ void room_start_obj_script(struct Room *room, struct FieldObj *bro, struct Field
         case DOING_HAMMER - DOING_HAMMER:
         case DOING_FIREBRAND - DOING_HAMMER:
         case DOING_THUNDERHAND - DOING_HAMMER:
-            if (bro->u.bro.contactTool == -1)
+            if (bro->u.bro.contactTool == TOOL_NONE)
                 bro->u.bro.doing = DOING_NOTHING;
             break;
         case DOING_MINI_HAMMER - DOING_HAMMER:
         case DOING_MINI_FIREBRAND - DOING_HAMMER:
-            if (bro->u.bro.contactTool == -1)
+            if (bro->u.bro.contactTool == TOOL_NONE)
                 bro->u.bro.doing = DOING_MINI;
             break;
         }
     }
 
-    field_script_start_object_event(room->script, bro->u.bro.contactIndex, other->defWord1.word, facing,
-                                    altFacing, bro->u.bro.doing != DOING_BURIED, bro->u.bro.doing);
+    field_script_start_object_event(room->script, bro->u.bro.contactIndex, other->defWord1.word, dir, contact,
+                                    bro->u.bro.doing != DOING_BURIED, bro->u.bro.doing);
 }
 
 /* Starts to move the camera to a place on the map, or by a distance. `speed`: in 1/256 pixels per frame for

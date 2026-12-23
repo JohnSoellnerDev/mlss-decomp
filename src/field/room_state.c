@@ -243,18 +243,18 @@ void room_keep_palettes(struct Room *room, u32 maskHi, u16 maskLo)
     }
 }
 
-/* The palettes fade on from where they are: `opens` to the picture, else to the colour. */
-void room_resume_fade(struct Room *room, s32 opens)
+/* Goes on with the fade that room_hold_fade stopped, with `reverse` in the other direction. */
+void room_resume_fade(struct Room *room, s32 reverse)
 {
     switch (room->fadeMode)
     {
     case FADE_IN:
-        palette_fade_resume(room->fader, opens);
-        room->fadeMode = opens + 1;
+        palette_fade_resume(room->fader, reverse);
+        room->fadeMode = reverse + 1;
         break;
     case FADE_OUT:
-        palette_fade_resume(room->fader, opens);
-        room->fadeMode = 2 - opens;
+        palette_fade_resume(room->fader, reverse);
+        room->fadeMode = 2 - reverse;
         break;
     }
 }

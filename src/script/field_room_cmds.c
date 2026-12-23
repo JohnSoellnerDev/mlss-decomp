@@ -167,8 +167,8 @@ s8 cmd_set_var_direction(struct ScriptTask *script, struct ScriptThread *thread,
     return 1;
 }
 
-/* Script command: updates the enemies' children at once when *mode is 0. */
-s8 cmd_update_enemies(struct ScriptTask *script, void *unused, u32 *args)
+/* Script command: brings the defeated enemies of the room back if args[0] is 0. */
+s8 cmd_revive_enemies(struct ScriptTask *script, void *unused, u32 *args)
 {
     if (*args == 0)
         room_revive_enemies(SCRIPT_ROOM(script));
@@ -197,7 +197,7 @@ s8 cmd_wait_room_transition(struct ScriptTask *script, struct ScriptThread *thre
     return 1;
 }
 
-/* Script command: 0 starts the end of a room transition, 1 starts the map's line scroll, 2 stops it. */
+/* Script command: 0 stops the bros for the script, 1 starts the waves of the map, 2 ends them. */
 s8 cmd_room_display(struct ScriptTask *script, void *unused, u32 *args)
 {
     s32 op = *args++;
@@ -263,9 +263,9 @@ s8 cmd_control_pair(struct ScriptTask *script, void *unused, u32 *args)
     return 1;
 }
 
-/* Script command: lets the spinning bros land on the object below them (0), or rise from it (2). 1 and 3
- * wait until that is over. */
-s8 cmd_pair_land_on_entry(struct ScriptTask *script, struct ScriptThread *thread, s32 *args)
+/* Script command: lets the spinning bros turn on the peg they touch (0), or be carried up by the whirlwind
+ * (2). 1 and 3 wait until that is over. */
+s8 cmd_control_spin(struct ScriptTask *script, struct ScriptThread *thread, s32 *args)
 {
     s32 mode = (*args >> 1) & 0xF;
 
@@ -278,7 +278,6 @@ s8 cmd_pair_land_on_entry(struct ScriptTask *script, struct ScriptThread *thread
             bros_spin_onto_peg(SCRIPT_ROOM(script));
             break;
         case 1:
-            /* 1 while the pair is still in state 0x27/0x28 */
             if (bros_on_peg(SCRIPT_ROOM(script)))
             {
                 thread->pc = thread->cmdStart;
@@ -294,7 +293,6 @@ s8 cmd_pair_land_on_entry(struct ScriptTask *script, struct ScriptThread *thread
             bros_spin_into_whirl(SCRIPT_ROOM(script));
             break;
         case 1:
-            /* 1 while the pair is still in state 0x2A/0x2B */
             if (bros_in_whirl(SCRIPT_ROOM(script)))
             {
                 thread->pc = thread->cmdStart;
@@ -493,14 +491,15 @@ s8 cmd_stop_shake(void *unused0, void *unused1, u32 *args)
     return 1;
 }
 
-/* Script command: gives map sprite args[0] the value args[4]. */
+/* Script command: stops palette animation args[0] of the map; with args[4] the palette gets its old colours
+ * back. */
 s8 cmd_stop_map_palette_anim(struct ScriptTask *script, void *unused, u8 *args)
 {
     field_map_stop_palette_anim(SCRIPT_ROOM(script)->map, args[0], args[4]);
     return 1;
 }
 
-/* Script command: makes map sprite args[0]. */
+/* Script command: starts palette animation args[0] of the map, one that does not run by itself. */
 s8 cmd_start_map_palette_anim(struct ScriptTask *script, void *unused, u8 *args)
 {
     field_map_start_palette_anim(SCRIPT_ROOM(script)->map, args[0]);

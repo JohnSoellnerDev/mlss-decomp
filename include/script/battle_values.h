@@ -6,7 +6,7 @@
 struct ActorPart;
 struct BattleScript;
 
-void slot_set_speed_or_time(void *unused0, s16 idx, u32 value, u8 mode);
+void slot_set_speed_or_time(void *unused0, s16 idx, u32 value, u8 isSpeed);
 s32 slot_get_value(void *unused0, s16 slotIdx, s32 field);
 u32 battle_chosen_entry(struct BattleScript *script);
 u32 battle_chosen_bros_level(struct BattleScript *script);

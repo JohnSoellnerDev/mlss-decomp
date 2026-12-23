@@ -302,8 +302,8 @@ u32 cmd_pause_active(void *unused0, void *unused1, u32 *args)
     return 1;
 }
 
-/* args[1] bit 0 is what to set for slot args[0] (SCRIPT_OWN_OBJECT: that of the thread): with bit 1 whether hits change its
- * pose, else whether it takes damage and shows it. */
+/* args[1] bit 0 is what to set for slot args[0] (SCRIPT_OWN_OBJECT: that of the thread): with bit 1 whether hits
+ * leave its pose alone, else whether it takes no damage and shows none. */
 u32 cmd_slot_set_hit_flags(void *unused0, struct BattleThread *thread, u32 *args)
 {
     struct ActorPart *slot;

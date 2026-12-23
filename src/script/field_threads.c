@@ -523,8 +523,8 @@ s8 field_script_run_command(struct ScriptTask *script, struct FieldObj *obj, str
         return cmd_entry_set_palette_anim(script, thread, args);
     case FIELD_CMD_ENTRY_CONTROL_SPRITE:
         return cmd_entry_control_palette_anim(script, thread, args);
-    case FIELD_CMD_ALLOW_KEYS:
-        return cmd_allow_keys(script, obj, thread, args);
+    case FIELD_CMD_BLOCK_KEYS:
+        return cmd_block_keys(script, obj, thread, args);
     case FIELD_CMD_BRANCH_IF_ENTRY:
         return cmd_branch_if_entry(script, thread, args);
     case FIELD_CMD_MOVE_OBJECT:
@@ -638,8 +638,8 @@ s8 field_script_run_command(struct ScriptTask *script, struct FieldObj *obj, str
         return cmd_bros_formation(script, thread, args);
     case FIELD_CMD_WAIT_BROS_TOGETHER:
         return cmd_wait_bros_together(script, thread, args);
-    case FIELD_CMD_PAIR_LAND_ON_ENTRY:
-        return cmd_pair_land_on_entry(script, thread, args);
+    case FIELD_CMD_CONTROL_SPIN:
+        return cmd_control_spin(script, thread, args);
     case FIELD_CMD_CONTROL_PAIR:
         return cmd_control_pair(script, thread, args);
     case FIELD_CMD_SET_PAIR_MOVE:
@@ -651,8 +651,8 @@ s8 field_script_run_command(struct ScriptTask *script, struct FieldObj *obj, str
         return cmd_room_display(script, thread, args);
     case FIELD_CMD_WAIT_ROOM_TRANSITION:
         return cmd_wait_room_transition(script, thread);
-    case FIELD_CMD_SET_RECORD_DONE:
-        return cmd_set_record_done(script, thread, args);
+    case FIELD_CMD_SET_ENEMY_DEFEATED:
+        return cmd_set_enemy_defeated(script, thread, args);
     case FIELD_CMD_SELECT_BUTTON:
         bro_select_button(SCRIPT_ROOM(script), args[0], args[1]);
         break;
@@ -669,8 +669,8 @@ s8 field_script_run_command(struct ScriptTask *script, struct FieldObj *obj, str
         return cmd_wait_bros_action(script, thread);
     case FIELD_CMD_SET_ENTITY_OR_ROOM_FLAG:
         return cmd_set_object_or_room_flag(script, thread, args);
-    case FIELD_CMD_UPDATE_ENEMIES:
-        return cmd_update_enemies(script, thread, args);
+    case FIELD_CMD_REVIVE_ENEMIES:
+        return cmd_revive_enemies(script, thread, args);
     case FIELD_CMD_SET_BLEND_WEIGHTS:
         REG_BUF_BLDALPHA = (args[1] << 8) | args[0];
         return 1;

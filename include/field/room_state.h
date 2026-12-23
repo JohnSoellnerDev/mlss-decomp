@@ -12,7 +12,7 @@
 
 extern const u8 gHeapTagBattle[];
 
-void room_block_keys(struct Room *room, u16 keepMask);
+void room_block_keys(struct Room *room, u16 blocked);
 void room_replace_palette(s32 unused, u32 bank, u32 index, s32 slot);
 void room_stop_scroll(struct Room *room);
 bool room_is_scrolling(struct Room *room);
@@ -33,7 +33,7 @@ void room_open_menu_after_battle(struct Room *room);
 void room_request_menu(struct Room *room, u32 menuId);
 void room_restore_palettes(struct Room *room);
 void room_keep_palettes(struct Room *room, u32 maskHi, u16 maskLo);
-void room_resume_fade(struct Room *room, s32 value);
+void room_resume_fade(struct Room *room, s32 reverse);
 void room_hold_fade(struct Room *room);
 void room_fade_palettes(struct Room *room, u32 closes, u32 frames, u16 colour, u16 bgMask, u16 objMask);
 void room_circle_wipe_done(void *shape);

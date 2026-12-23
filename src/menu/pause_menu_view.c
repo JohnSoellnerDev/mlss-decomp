@@ -332,10 +332,10 @@ void pause_menu_draw(struct Task *task)
                     if (menu->neonEggs[k] != NULL)
                         sprite_turn_on(menu->neonEggs[k]);
                 }
-                if (menu->mapForm != NO_MAP)
+                if (menu->mapNames != NO_MAP)
                 {
                     sprite_change(menu->cursor, 7, langTiles[gSys.lang], 1, -1, -1, -1, -1);
-                    sprite_set_anim(menu->cursor, menu->mapForm, -1, NULL, 0);
+                    sprite_set_anim(menu->cursor, menu->mapNames, -1, NULL, 0);
                     sprite_turn_on(menu->cursor);
                     menu->cursor->x = 218;
                     menu->cursor->y = 10;
@@ -343,7 +343,7 @@ void pause_menu_draw(struct Task *task)
                 break;
             case PAUSE_PAGE_OVERVIEW:
                 if (menu->cursor->spriteId == SPRITE_ID_NUMBER(langTiles[gSys.lang]) &&
-                    menu->mapForm != NO_MAP)
+                    menu->mapNames != NO_MAP)
                     sprite_change(menu->cursor, 5, SPRITE_PAUSE_MENU, 1, -1, -1, -1, -1);
                 sprite_set_anim(menu->cursor, 0, -1, NULL, 0);
                 menu->cursor->x = 24;

@@ -38,7 +38,7 @@ u32 cmd_own_set_hit_status(struct BattleScript *script, struct BattleThread *thr
 u32 cmd_slot_go_home(void *obj, void *unused, s32 *args);
 u32 cmd_own_wait_attack(struct BattleScript *script, struct BattleThread *thread, u32 *args);
 u32 cmd_block_battle_keys(void *obj, void *unused, u32 *args);
-u32 cmd_allow_battle_keys(void *obj, void *unused, u32 *args);
+u32 cmd_block_all_battle_keys(void *obj, void *unused, u32 *args);
 u32 cmd_swap_slots(void *obj, void *unused, u32 *args);
 u32 cmd_battle_display(void *obj, void *unused, u32 *args);
 u32 cmd_end_battle(void *obj, void *unused, u32 *args);

@@ -438,8 +438,8 @@ s8 menu_script_run_command(struct MenuScript *script, struct ScriptThread *threa
         return cmd_menu_slot_play_sprite_anim(script, thread, args);
     case MENU_CMD_SLOT_SHOW_SPRITE_ANIM:
         return cmd_menu_slot_show_sprite_anim(script, thread, args);
-    case MENU_CMD_ALLOW_KEYS:
-        return cmd_menu_allow_keys(script->ctx, thread, args);
+    case MENU_CMD_BLOCK_KEYS:
+        return cmd_menu_block_keys(script->ctx, thread, args);
     case MENU_CMD_LOAD_SPRITE:
         return cmd_menu_load_sprite(script, thread, args);
     case MENU_CMD_WAIT_UNPACKING:

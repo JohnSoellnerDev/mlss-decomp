@@ -258,14 +258,14 @@ void pause_menu_step(struct PauseMenu *menu)
         menu->gearState = PAUSE_BRO_SHOWN;
         menu->gearSwap = 0;
         menu->gearCursor = 45;
-        menu->gearScroll = 0;
+        menu->gearRow = 0;
         menu->gearCount[GEAR_PANTS] = gear_list_fill(GEAR_PANTS, menu->pants, 0);
         menu->gearCount[GEAR_BADGES] = gear_list_fill(GEAR_BADGES, menu->badges, 0);
         menu->gearCount[GEAR_ACCESSORIES] = gear_list_fill(GEAR_ACCESSORIES, menu->accessories, 0);
         menu->statusBro = 0;
         menu->statusState = PAUSE_BRO_SHOWN;
         menu->busy = 0;
-        menu->mapForm = 0;
+        menu->mapNames = 0;
         if (GAME_FLAG(FLAG_MAP) && menu->mode == PAUSE_MODE_PLAYER)
         {
             u32 **fonts = get_font(1);
@@ -281,7 +281,7 @@ void pause_menu_step(struct PauseMenu *menu)
                 menu->area[1 - room->leader] = gAreaEntryTable[room->leftBroRoom].layout;
             if (menu->area[room->leader] == 0)
             {
-                menu->mapForm = NO_MAP;
+                menu->mapNames = NO_MAP;
             }
             else
             {

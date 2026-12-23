@@ -24,15 +24,12 @@ struct PauseMenuTexts
 
 extern struct PauseMenuTexts *gPauseMenuTexts[];
 
-/* How far the badge moves up as long as there are no accessories */
+/* The name of the badge stands 6 pixels lower as long as there are no accessories. */
 static inline s32 status_row_shift(u8 set)
 {
     return set * 6 - 6;
 }
 
-/* Redraws a part of a menu screen per frame while redraw is set: 2 frees the text buffers of
- * the page, 3 allocates them and maps them into the tilemap, 1 draws the page's texts
- * into them (redrawStep counts the frames of that). Then queues the tilemap for VRAM. */
 /* The texts of a page are drawn in two frames. */
 #define REDRAW_NEXT_STEP(menu)                              \
     if ((menu)->redrawStep == 0 || (menu)->redrawStep == 2) \
@@ -285,10 +282,10 @@ void pause_texts_redraw(struct PauseMenu *menu)
                     u8 *lang;
                     u8 id;
 
-                    if (menu->gearCursor + menu->gearScroll < menu->gearCount[GEAR_LIST(menu)])
-                        idx = menu->gearCursor + menu->gearScroll;
+                    if (menu->gearCursor + menu->gearRow < menu->gearCount[GEAR_LIST(menu)])
+                        idx = menu->gearCursor + menu->gearRow;
                     else
-                        idx = menu->gearScroll - (menu->gearCount[GEAR_LIST(menu)] - menu->gearCursor);
+                        idx = menu->gearRow - (menu->gearCount[GEAR_LIST(menu)] - menu->gearCursor);
                     if (IS_GEAR(worn[GEAR_LIST(menu)]))
                         draw_text(menu->list, 17, 32, 7, names[GEAR_LIST(menu)], TEXT_ON_BOX);
                     for (row = 0, lang = &gSysLang;

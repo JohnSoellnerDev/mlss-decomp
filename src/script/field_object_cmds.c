@@ -546,9 +546,9 @@ s8 cmd_set_party_sprite(struct ScriptTask *script, void *unused, u32 *args)
     return 1;
 }
 
-/* Only the keys in args[0] work (0: all again), for everything (args[1] = 0) or until this thread ends
- * (1). */
-s8 cmd_allow_keys(struct ScriptTask *script, struct FieldObj *obj, struct ScriptThread *thread, u32 *args)
+/* The keys in args[0] do nothing (0: all work again), for everything (args[1] = 0) or until this thread
+ * ends (1). */
+s8 cmd_block_keys(struct ScriptTask *script, struct FieldObj *obj, struct ScriptThread *thread, u32 *args)
 {
     u32 slot = args[1];
 

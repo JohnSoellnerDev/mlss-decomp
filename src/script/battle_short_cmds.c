@@ -409,7 +409,7 @@ u32 cmd_block_battle_keys(void *obj, void *unused, u32 *args)
 }
 
 /* The keys in *args do nothing at all. */
-u32 cmd_allow_battle_keys(void *obj, void *unused, u32 *args)
+u32 cmd_block_all_battle_keys(void *obj, void *unused, u32 *args)
 {
     gSys.keyMask = ~*args & KEYS_ALL;
     return 1;

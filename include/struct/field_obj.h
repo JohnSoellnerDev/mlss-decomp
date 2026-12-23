@@ -43,7 +43,6 @@ enum ObjMoved
     OBJ_MOVED_UP_DOWN = OBJ_MOVED_Z | OBJ_MOVED_OFFSET
 };
 
-/* FieldObj.type */
 enum ObjContact /* FieldObj.objContact, FieldObjBro.contact */
 {
     OBJ_ABOVE = 1,
@@ -179,15 +178,6 @@ struct FieldObjShot
     u16 fallingSpeed[4]; /* and how fast they fly while they do */
 };
 
-/* The parts of an enemy that is made of several objects. */
-struct FieldObjParts
-{
-    u8 filler0[0x36];
-    u16 ids[4]; /* sprite ids */
-    s16 offsZ[4];
-    s16 offsXY[8]; /* offsets of parts 0-3, then of parts 0-3 again in a second set */
-};
-
 enum PathMode /* what an enemy does at the last point of its path */
 {
     PATH_WRAPS, /* goes on with the first */
@@ -217,7 +207,6 @@ union FieldObjAiParams
     struct FieldObjWander wander;
     struct FieldObjPath path;
     struct FieldObjOrbit orbit;
-    struct FieldObjParts parts;
     struct FieldObjSeek seek;
     struct FieldObjShot shot;
 };

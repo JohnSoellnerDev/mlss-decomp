@@ -18,18 +18,6 @@
 /* Where the slider rests on the overview */
 #define SLIDER_REST 0x60
 
-/* BgLayer.state of the other layers: a layer slides out, gets another picture and slides in again. */
-enum LayerState
-{
-    LAYER_RESTS,
-    LAYER_LEAVES,
-    LAYER_CHANGES,
-    LAYER_RETURNS
-};
-
-/* One step of the screen's slider. State 1 moves it down to 0 (then state 2, result 1),
- * state 3 moves it up to 0x60 (past 0x5F: state 0, result 2). The speed grows by one per
- * step while the phase is 0, shrinks while it is 6; reaching 8 advances the phase. */
 /* The slider gets faster, moves on at 8 pixels per frame, and slows down again. */
 #define SLIDER_CHANGE_SPEED(menu)                                  \
     if ((menu)->slidePhase == 0)                                   \
@@ -115,7 +103,7 @@ u32 pause_layer_step(struct PauseMenu *menu, struct BgLayer *layer, u8 bg)
         break;
     case LAYER_CHANGES:
     {
-        u16 bank = layer->charBase > 2 * BG_CHAR_SIZE ? 2 * BG_CHAR_SIZE : 0;
+        u16 bank = layer->mapBase > 2 * BG_CHAR_SIZE ? 2 * BG_CHAR_SIZE : 0;
         u16 *disp;
 
         layer->state = LAYER_RETURNS;
@@ -136,7 +124,7 @@ u32 pause_layer_step(struct PauseMenu *menu, struct BgLayer *layer, u8 bg)
             *disp |= DISPCNT_BG0_ON << bg;
             layer->on = 1;
         }
-        (&REG_BUF_BG0CNT)[bg] = ((layer->charBase >> 11) << 8) | 2 | ((bank >> 14) << 2);
+        (&REG_BUF_BG0CNT)[bg] = ((layer->mapBase >> 11) << 8) | 2 | ((bank >> 14) << 2);
         break;
     }
     case LAYER_RETURNS:
@@ -156,8 +144,8 @@ u32 pause_layer_step(struct PauseMenu *menu, struct BgLayer *layer, u8 bg)
     return result;
 }
 
-/* WIN0V follows the BG2 layer: it opens from the top while the layer is above its rest
- * position and from the bottom while it is below. */
+/* WIN0 covers the lines that the layer of BG2 has left: the upper ones while it is moved down (pos < 0), the
+ * lower ones while it is moved up. */
 static inline void win0v_follow_layer(struct PauseMenu *menu)
 {
     s32 pos = menu->layers[1].pos;
@@ -166,12 +154,9 @@ static inline void win0v_follow_layer(struct PauseMenu *menu)
     if (pos <= 0)
         REG_BUF_WIN0V = h;
     else
-        REG_BUF_WIN0V = ((0xA0 - h) << 8) | 0xA0;
+        REG_BUF_WIN0V = WIN_RANGE(SCREEN_HEIGHT - h, SCREEN_HEIGHT);
 }
 
-/* Opens and closes the pages of the menu (PAUSE_SLIDE_...): slides the slider and the
- * BG1/BG2 layers in or out, opens the windows and sets up the background registers, then copies
- * the layers' scroll values and the screen's DISPCNT into the shadows. */
 /* All layers stand where they belong; the slider hides BG3 on the overview. */
 #define LAYERS_TO_REST(menu, slider) \
     (menu)->layers[2].x = 0;         \
@@ -238,8 +223,8 @@ void pause_transition_step(struct PauseMenu *menu)
     case PAUSE_PAGE_ITEMS:
         LAYERS_TO_REST(menu, 0);
         REG_BUF_BG3CNT = PAUSE_BGCNT(menu->bgBase[0], 3);
-        REG_BUF_BG2CNT = PAUSE_BGCNT(menu->layers[1].charBase, 2);
-        REG_BUF_BG1CNT = PAUSE_BGCNT(menu->layers[2].charBase, 2);
+        REG_BUF_BG2CNT = PAUSE_BGCNT(menu->layers[1].mapBase, 2);
+        REG_BUF_BG1CNT = PAUSE_BGCNT(menu->layers[2].mapBase, 2);
         menu->dispcnt = PAUSE_DISPCNT(DISPCNT_BG0_ON | DISPCNT_BG1_ON | DISPCNT_BG2_ON);
         menu->transActive = 0;
         break;
@@ -283,8 +268,8 @@ void pause_transition_step(struct PauseMenu *menu)
     case PAUSE_PAGE_STATUS:
         LAYERS_TO_REST(menu, 0);
         REG_BUF_BG3CNT = PAUSE_BGCNT(menu->bgBase[0], 3);
-        REG_BUF_BG2CNT = PAUSE_BGCNT(menu->layers[1].charBase, 2);
-        REG_BUF_BG1CNT = PAUSE_BGCNT(menu->layers[2].charBase, 2);
+        REG_BUF_BG2CNT = PAUSE_BGCNT(menu->layers[1].mapBase, 2);
+        REG_BUF_BG1CNT = PAUSE_BGCNT(menu->layers[2].mapBase, 2);
         menu->dispcnt = PAUSE_DISPCNT(DISPCNT_BG0_ON | DISPCNT_BG1_ON | DISPCNT_BG2_ON | DISPCNT_WIN0_ON |
                                       DISPCNT_WIN1_ON);
         menu->transActive = 0;
@@ -314,13 +299,13 @@ void pause_transition_step(struct PauseMenu *menu)
     case PAUSE_PAGE_MAP:
         LAYERS_TO_REST(menu, 0);
         REG_BUF_BG3CNT = PAUSE_BGCNT(menu->bgBase[0], 3);
-        REG_BUF_BG2CNT = PAUSE_BGCNT(menu->layers[1].charBase, BGCNT_PRIORITY(2) | BGCNT_CHARBASE(2));
+        REG_BUF_BG2CNT = PAUSE_BGCNT(menu->layers[1].mapBase, BGCNT_PRIORITY(2) | BGCNT_CHARBASE(2));
         REG_BUF_BG1CNT =
-            (((menu->layers[2].charBase >> 11) & 0x1F) << 8) | BGCNT_PRIORITY(2) | BGCNT_CHARBASE(2);
+            (((menu->layers[2].mapBase >> 11) & 0x1F) << 8) | BGCNT_PRIORITY(2) | BGCNT_CHARBASE(2);
         if (GAME_FLAG(FLAG_MAP_BG0))
         {
             REG_BUF_BG0CNT =
-                (((menu->layers[3].charBase >> 11) & 0x1F) << 8) | BGCNT_PRIORITY(2) | BGCNT_CHARBASE(2);
+                (((menu->layers[3].mapBase >> 11) & 0x1F) << 8) | BGCNT_PRIORITY(2) | BGCNT_CHARBASE(2);
             menu->dispcnt = PAUSE_DISPCNT(DISPCNT_BG0_ON | DISPCNT_BG1_ON | DISPCNT_BG2_ON);
         }
         else

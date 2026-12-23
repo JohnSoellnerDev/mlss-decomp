@@ -249,9 +249,9 @@ void field_script_start_room(struct FieldScript *script, u32 pc)
 #define START_THREAD_1_OR_2 2
 
 /* Starts script `pc` for entry `index` of the room on a free event thread. The object waits meanwhile,
- * and FIELD_VAR_STAGE tells the script how it was touched (stage, or varArg + 7). */
-void field_script_start_object_event(struct FieldScript *script, u8 index, u32 pc, u8 stage, u8 varArg,
-                                     u8 stageMask, u16 scriptId)
+ * and FIELD_VAR_TOUCH tells the script from where it was touched: from `dir`, or from above or below. */
+void field_script_start_object_event(struct FieldScript *script, u8 index, u32 pc, u8 dir, u8 contact,
+                                     u8 turns, u16 scriptId)
 {
     struct FieldObj *obj;
     u32 startArgs[2];
@@ -277,15 +277,16 @@ void field_script_start_object_event(struct FieldScript *script, u8 index, u32 p
     obj->ai.thread.flags = SCRIPT_SUSPENDED | obj->ai.thread.flags;
     obj->speedY = 0;
     obj->speedX = 0;
-    if (varArg != 0)
+    if (contact != 0)
     {
-        set_var(gFieldScript->vars, NULL, gGameVars->roomFlags, NULL, FIELD_VAR_STAGE, varArg + 7);
+        set_var(gFieldScript->vars, NULL, gGameVars->roomFlags, NULL, FIELD_VAR_TOUCH,
+                contact + TOUCH_CONTACT);
     }
     else
     {
-        if (obj->turnsToBro & stageMask)
-            obj_set_dir(obj, stage);
-        set_var(gFieldScript->vars, NULL, gGameVars->roomFlags, NULL, FIELD_VAR_STAGE, stage);
+        if (obj->turnsToBro & turns)
+            obj_set_dir(obj, dir);
+        set_var(gFieldScript->vars, NULL, gGameVars->roomFlags, NULL, FIELD_VAR_TOUCH, dir);
     }
     set_var(gFieldScript->vars, NULL, gGameVars->roomFlags, NULL, FIELD_VAR_START_ARG, index);
     cmd_start_thread(script->base, &gFieldScript->threads[FIELD_THREAD_EVENT_1], startArgs);

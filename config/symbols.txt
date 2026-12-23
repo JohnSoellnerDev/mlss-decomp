@@ -3825,7 +3825,7 @@
 080EB240 cmd_branch_if_keys thumb
 080EB298 cmd_set_var_keys_fired thumb
 080EB2C0 cmd_set_var_keys thumb
-080EB308 cmd_menu_allow_keys thumb
+080EB308 cmd_menu_block_keys thumb
 080EB33C cmd_turn_dpad thumb
 080EB35C cmd_press_keys thumb
 080EB3AC cmd_branch_if thumb
@@ -3873,7 +3873,7 @@
 080EE010 cmd_play_sprite_anim_then_idle thumb
 080EE0A8 cmd_entry_play_sprite_anim_then_idle thumb
 080EE148 cmd_set_party_sprite thumb
-080EE1E0 cmd_allow_keys thumb
+080EE1E0 cmd_block_keys thumb
 080EE2EC cmd_branch_if_entry thumb
 080EE400 cmd_swing_to_point thumb
 080EE584 cmd_swing_to_entry thumb
@@ -3892,7 +3892,7 @@
 080EF3BC cmd_show_emote thumb
 080EF454 cmd_bros_formation thumb
 080EF50C cmd_branch_if_bros thumb
-080EF644 cmd_set_record_done thumb
+080EF644 cmd_set_enemy_defeated thumb
 080EF708 cmd_set_object_or_room_flag thumb
 080EF790 cmd_set_var_room_value thumb
 080EF8EC cmd_set_var_object_property thumb
@@ -3927,13 +3927,13 @@
 080F0E18 cmd_set_var_contact_keys thumb
 080F0E54 cmd_set_var_map_cell thumb
 080F0EB4 cmd_set_var_direction thumb
-080F0F28 cmd_update_enemies thumb
+080F0F28 cmd_revive_enemies thumb
 080F0F40 cmd_wait_bros_action thumb
 080F0F60 cmd_wait_room_transition thumb
 080F0F80 cmd_room_display thumb
 080F0FBC cmd_set_pair_move thumb
 080F0FD0 cmd_control_pair thumb
-080F1050 cmd_pair_land_on_entry thumb
+080F1050 cmd_control_spin thumb
 080F10B8 cmd_wait_bros_together thumb
 080F10DC cmd_allow_switch thumb
 080F10FC cmd_branch_if_inventory_empty thumb
@@ -4121,7 +4121,7 @@
 080F89D4 cmd_slot_go_home thumb
 080F8A10 cmd_own_wait_attack thumb
 080F8A90 cmd_block_battle_keys thumb
-080F8AB8 cmd_allow_battle_keys thumb
+080F8AB8 cmd_block_all_battle_keys thumb
 080F8AE4 cmd_swap_slots thumb
 080F8B24 cmd_battle_display thumb
 080F8BDC cmd_end_battle thumb

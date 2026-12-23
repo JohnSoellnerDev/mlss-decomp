@@ -334,10 +334,10 @@ u16 *pause_gear_draw(struct PauseMenu *menu, u16 *oam)
 
     if (menu->gearList & GEAR_LIST_OPEN)
     {
-        if (menu->gearCursor + menu->gearScroll < menu->gearCount[GEAR_LIST(menu)])
-            slot = menu->gearCursor + menu->gearScroll;
+        if (menu->gearCursor + menu->gearRow < menu->gearCount[GEAR_LIST(menu)])
+            slot = menu->gearCursor + menu->gearRow;
         else
-            slot = menu->gearScroll - (menu->gearCount[GEAR_LIST(menu)] - menu->gearCursor);
+            slot = menu->gearRow - (menu->gearCount[GEAR_LIST(menu)] - menu->gearCursor);
         if (menu->gearCount[GEAR_LIST(menu)] > 6)
         {
             for (i = 0; i < 2; i++)
@@ -492,7 +492,7 @@ u16 *pause_map_draw_labels(struct PauseMenu *menu, u16 *oam)
     s32 col;
     u16 base;
 
-    if (menu->mapForm != 0 && menu->mapForm != 255)
+    if (menu->mapNames != 0 && menu->mapNames != NO_MAP)
     {
         for (block = 0; block < 2; block++)
         {

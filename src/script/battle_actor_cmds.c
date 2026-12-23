@@ -104,7 +104,7 @@ struct SlotShowSpriteCmd
 struct SlotMoveCmd
 {
     u32 wholePixels; /* the position is in pixels, else in 1/16 pixels */
-    s32 flags;       /* bit 0: relative to the slot's position, bits 1-2 == 1: speed is a time */
+    s32 flags; /* bit 0: relative to the slot's position, bits 1-2 == 1: speed is a speed, else frames */
     s32 x;
     s32 y;
     s32 z;
@@ -137,9 +137,9 @@ struct DistanceVarCmd
 enum BattleSource
 {
     SOURCE_ROUND,
-    SOURCE_ACTIVE_ID,     /* an enemy's id, or a bro's index + 6 */
+    SOURCE_ACTIVE_ID, /* an enemy's id, or a bro's index + 6 */
     SOURCE_ACTIVE_ATTACK, /* of a bro, -1 for an enemy */
-    SOURCE_TARGET_SLOT,    /* of the active actor's script, or -1 */
+    SOURCE_TARGET_SLOT, /* of the active actor's script, or -1 */
     SOURCE_ACTIVE_SLOT,
     SOURCE_BATTLE,
     SOURCE_CHOSEN_ENTRY, /* battle_chosen_entry */
@@ -389,7 +389,7 @@ u32 cmd_slot_set_value(struct BattleScript *script, void *unused, u32 *args)
 u32 cmd_own_move(struct BattleScript *script, struct ScriptThread *thread, struct SlotMoveCmd *cmd)
 {
     u8 idx;
-    u32 valueFlag;
+    u32 isSpeed;
     s32 value;
 
     idx = OWN_SLOT(script);
@@ -400,10 +400,10 @@ u32 cmd_own_move(struct BattleScript *script, struct ScriptThread *thread, struc
         cmd->z = cmd->z << 4;
     }
     value = cmd->speed;
-    valueFlag = 0;
+    isSpeed = 0;
     if (((cmd->flags >> 1) & 3) == 1)
-        valueFlag = 1;
-    slot_set_speed_or_time(script, idx, value, valueFlag);
+        isSpeed = 1;
+    slot_set_speed_or_time(script, idx, value, isSpeed);
     slot_set_target(idx, cmd->x, cmd->y, cmd->z, ((u8)cmd->flags ^ 1) & 1);
     slot_start_motion(idx, 1);
     thread->flags |= SCRIPT_WAIT_MOVE;

@@ -43,8 +43,8 @@
 /* Moves a layer to `to` and back from `from` with the new tilemap at `base` */
 #define PAUSE_LAYER_START(layer, base, to, stepTo, from, stepFrom, visible) \
     {                                                                       \
-        (layer).charBase = (base);                                          \
-        (layer).state = 1;                                                  \
+        (layer).mapBase = (base);                                           \
+        (layer).state = LAYER_LEAVES;                                       \
         (layer).target = (to);                                              \
         (layer).step = (stepTo);                                            \
         (layer).end = (from);                                               \
@@ -55,8 +55,8 @@
 /* The same, written in another order */
 #define PAUSE_LAYER_BACK(layer, base, to, stepTo, from, stepFrom, visible) \
     {                                                                      \
-        (layer).charBase = (base);                                         \
-        (layer).state = 1;                                                 \
+        (layer).mapBase = (base);                                          \
+        (layer).state = LAYER_LEAVES;                                      \
         (layer).end = (from);                                              \
         (layer).stepBack = (stepFrom);                                     \
         (layer).target = (to);                                             \
@@ -831,14 +831,14 @@ u8 pause_gear_input(struct PauseMenu *menu)
                 {
                     menu->gearSwap = 1;
                     menu->iconPath[0][0] = 100;
-                    menu->iconPath[0][1] = menu->gearScroll * 11 + 24;
+                    menu->iconPath[0][1] = menu->gearRow * 11 + 24;
                     menu->iconPath[2][0] = 100;
                     menu->iconPath[2][1] = 8;
                     menu->iconPath[1][0] = 80;
                     menu->iconPath[1][1] = DIV(menu->iconPath[0][1] + menu->iconPath[2][1], 2);
                     spline_path_start(menu->spline, menu->iconPath[0], 3, FIXED(16));
                     menu->iconX = PIXELS(100);
-                    menu->iconY = PIXELS(menu->gearScroll * 11 + 24);
+                    menu->iconY = PIXELS(menu->gearRow * 11 + 24);
                     play_sound(SE_MENU_CONFIRM, -1);
                 }
                 else
@@ -865,11 +865,11 @@ u8 pause_gear_input(struct PauseMenu *menu)
                     menu->gearCursor = row + 1;
                 count = menu->gearCount[GEAR_LIST(menu)];
                 if (count <= 6 && menu->gearCursor == 0)
-                    menu->gearScroll = count - 1;
-                else if (menu->gearScroll != 0)
-                    menu->gearScroll--;
+                    menu->gearRow = count - 1;
+                else if (menu->gearRow != 0)
+                    menu->gearRow--;
                 play_sound(SE_MENU_MOVE, -1);
-                menu->cursor->y = menu->gearScroll * 11 + 28;
+                menu->cursor->y = menu->gearRow * 11 + 28;
                 PAUSE_REDRAW(menu);
             }
             else if (menu->keys->fired & DPAD_DOWN)
@@ -880,20 +880,20 @@ u8 pause_gear_input(struct PauseMenu *menu)
                     menu->gearCursor--;
                 if (menu->gearCount[GEAR_LIST(menu)] <= 6 &&
                     menu->gearCursor == menu->gearCount[GEAR_LIST(menu)] - 1)
-                    menu->gearScroll = 0;
-                else if (menu->gearScroll != 5)
-                    menu->gearScroll++;
+                    menu->gearRow = 0;
+                else if (menu->gearRow != 5)
+                    menu->gearRow++;
                 play_sound(SE_MENU_MOVE, -1);
-                menu->cursor->y = menu->gearScroll * 11 + 28;
+                menu->cursor->y = menu->gearRow * 11 + 28;
                 PAUSE_REDRAW(menu);
             }
         }
         else if (menu->keys->pressed & A_BUTTON)
         {
             menu->gearCursor = menu->gearCount[menu->gearList] - 1;
-            menu->gearScroll = 0;
+            menu->gearRow = 0;
             menu->gearList |= GEAR_LIST_OPEN;
-            menu->cursor->y = menu->gearScroll * 11 + 28;
+            menu->cursor->y = menu->gearRow * 11 + 28;
             REG_BUF_BG1CNT = PAUSE_BGCNT(menu->bgBase[5], 2);
             PAUSE_REDRAW(menu);
             play_sound(SE_MENU_MOVE, -1);
@@ -1078,11 +1078,11 @@ s32 pause_map_input(struct PauseMenu *menu)
     }
     else if (menu->keys->pressed & A_BUTTON)
     {
-        if (menu->mapForm != 0xFF)
+        if (menu->mapNames != NO_MAP)
         {
             play_sound(SE_MENU_MOVE, -1);
-            menu->mapForm ^= 1;
-            sprite_set_anim(menu->cursor, menu->mapForm, -1, NULL, 0);
+            menu->mapNames ^= 1;
+            sprite_set_anim(menu->cursor, menu->mapNames, -1, NULL, 0);
             sprite_turn_on(menu->cursor);
         }
     }
