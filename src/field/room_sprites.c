@@ -93,8 +93,6 @@ void room_step_battle_star(struct Room *room)
     const u8 *face;
     u8 faceNumDrawn;
     u8 swapped;
-    struct CullFlag triangleCull;
-    struct CullFlag quadCull;
 
     switch (room->gfxState)
     {
@@ -256,28 +254,23 @@ void room_step_battle_star(struct Room *room)
                 }
             } while (swapped);
             order = gBattleStarFaceOrder;
-            drawn = 0;
-        draw:
-            faceNumDrawn = *order++;
-            face = gBattleStarFaces[faceNumDrawn];
-            /* both kinds of faces are left out where they show their back */
-            quadCull.enabled = TRUE;
-            triangleCull.enabled = TRUE;
-            if (face[0] == 0)
+            for (drawn = 0; drawn < STAR_FACES; drawn++)
             {
-                quadCull.enabled = FALSE;
-                canvas_draw_triangle(gBattleStarGfx, gBattleStarVerts[face[1]][0],
-                                     gBattleStarVerts[face[1]][1], gBattleStarVerts[face[2]][0],
-                                     gBattleStarVerts[face[2]][1], gBattleStarVerts[face[3]][0],
-                                     gBattleStarVerts[face[3]][1], 0xF, triangleCull);
+                faceNumDrawn = *order++;
+                face = gBattleStarFaces[faceNumDrawn];
+                /* both kinds of faces are left out where they show their back */
+                if (face[0] == 0)
+                    CANVAS_DRAW_TRIANGLE_CONST(gBattleStarGfx, gBattleStarVerts[face[1]][0],
+                                               gBattleStarVerts[face[1]][1], gBattleStarVerts[face[2]][0],
+                                               gBattleStarVerts[face[2]][1], gBattleStarVerts[face[3]][0],
+                                               gBattleStarVerts[face[3]][1], 0xF, (u8)TRUE);
+                else
+                    CANVAS_DRAW_QUAD_CONST(gBattleStarGfx, gBattleStarVerts[face[1]][0],
+                                           gBattleStarVerts[face[1]][1], gBattleStarVerts[face[2]][0],
+                                           gBattleStarVerts[face[2]][1], gBattleStarVerts[face[3]][0],
+                                           gBattleStarVerts[face[3]][1], gBattleStarVerts[face[4]][0],
+                                           gBattleStarVerts[face[4]][1], 8, (u8)TRUE);
             }
-            else
-                canvas_draw_quad(gBattleStarGfx, gBattleStarVerts[face[1]][0], gBattleStarVerts[face[1]][1],
-                                 gBattleStarVerts[face[2]][0], gBattleStarVerts[face[2]][1],
-                                 gBattleStarVerts[face[3]][0], gBattleStarVerts[face[3]][1],
-                                 gBattleStarVerts[face[4]][0], gBattleStarVerts[face[4]][1], 8, quadCull);
-            if (++drawn < STAR_FACES)
-                goto draw;
             /* the longer the picture took, the further it goes on */
             canvas_make_tiles(gBattleStarGfx);
             canvas_upload_tiles(gBattleStarGfx);

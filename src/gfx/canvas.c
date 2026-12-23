@@ -723,9 +723,9 @@ void canvas_make_tiles(struct Canvas *canvas)
 
 /* Fills the quad 0-1-3-2. With cull set, nothing is drawn when it shows its back. */
 void canvas_draw_quad(struct Canvas *canvas, s16 x0, s16 y0, s16 x1, s16 y1, s16 x2, s16 y2, s16 x3, s16 y3,
-                      u8 color, struct CullFlag cull)
+                      u8 color, ByteArg cull)
 {
-    if (cull.enabled)
+    if (cull.value)
     {
         s16 dx1 = x1 - x0;
         s16 dx2 = x2 - x1;
@@ -745,9 +745,9 @@ void canvas_draw_quad(struct Canvas *canvas, s16 x0, s16 y0, s16 x1, s16 y1, s16
 
 /* Fills a triangle, with the same rule for its back. */
 void canvas_draw_triangle(struct Canvas *canvas, s16 x0, s16 y0, s16 x1, s16 y1, s16 x2, s16 y2, u8 color,
-                          struct CullFlag cull)
+                          ByteArg cull)
 {
-    if (cull.enabled)
+    if (cull.value)
     {
         s16 dx1 = x1 - x0;
         s16 dx2 = x2 - x1;
