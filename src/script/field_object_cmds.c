@@ -67,8 +67,8 @@
     else                                              \
         (speed) = (speed) << 8;
 
-/* Starts script args[1] in the room's thread (args[0] = 0), the side thread (1) or the first event thread
- * (2). If that is busy or with 3 it is the second event thread, if scripts may overlap. */
+/* Starts script args[1] in a thread (args[0]: enum ScriptPlace). If the first event thread is busy, it is the
+ * second one. */
 s8 cmd_start_thread(struct ScriptTask *script, struct ScriptThread *unused, u32 *args)
 {
     s32 kind = *args++;
@@ -77,15 +77,15 @@ s8 cmd_start_thread(struct ScriptTask *script, struct ScriptThread *unused, u32 
 
     switch (kind)
     {
-    case 0:
+    case PLACE_ROOM:
         thread = &gFieldScript->threads[FIELD_THREAD_ROOM];
         thread_start_script(script->ctx, thread, *args, 0, SCRIPT_RUNNING, NO_CALLER);
         break;
-    case 1:
+    case PLACE_SIDE:
         thread = &gFieldScript->threads[FIELD_THREAD_SIDE];
         thread_start_script(script->ctx, thread, *args, 0, SCRIPT_RUNNING, NO_CALLER);
         break;
-    case 2:
+    case PLACE_EVENT_1:
         thread = &gFieldScript->threads[FIELD_THREAD_EVENT_1];
         if (SCRIPT_THREAD_IDLE(thread))
         {
@@ -96,7 +96,7 @@ s8 cmd_start_thread(struct ScriptTask *script, struct ScriptThread *unused, u32 
             break;
         }
         /* fall through */
-    case 3:
+    case PLACE_EVENT_2:
         second = &gFieldScript->threads[FIELD_THREAD_EVENT_2];
         if (SCRIPT_THREAD_IDLE(second) && gFieldScript->eventsOverlap)
             thread_start_script(script->ctx, second, *args, 0, SCRIPT_RUNNING, NO_CALLER);
@@ -105,7 +105,7 @@ s8 cmd_start_thread(struct ScriptTask *script, struct ScriptThread *unused, u32 
     return 1;
 }
 
-/* Ends the script of thread args[0] (as in cmd_start_thread) and those it has started. Objects it has started
+/* Ends the script of thread args[0] (enum ScriptPlace) and those it has started. Objects it has started
  * a script on no longer tell it when they are done. */
 s8 cmd_stop_thread(struct ScriptTask *script, struct ScriptThread *thread, s32 *args)
 {
@@ -117,19 +117,19 @@ s8 cmd_stop_thread(struct ScriptTask *script, struct ScriptThread *thread, s32 *
 
     switch (*args)
     {
-    case 0:
+    case PLACE_ROOM:
         id = FIELD_THREAD_ROOM;
         thread = &gFieldScript->threads[FIELD_THREAD_ROOM];
         break;
-    case 1:
+    case PLACE_SIDE:
         id = FIELD_THREAD_SIDE;
         thread = &gFieldScript->threads[FIELD_THREAD_SIDE];
         break;
-    case 2:
+    case PLACE_EVENT_1:
         id = FIELD_THREAD_EVENT_1;
         thread = &gFieldScript->threads[FIELD_THREAD_EVENT_1];
         break;
-    case 3:
+    case PLACE_EVENT_2:
         id = FIELD_THREAD_EVENT_2;
         thread = &gFieldScript->threads[FIELD_THREAD_EVENT_2];
         break;
@@ -160,21 +160,44 @@ s8 cmd_stop_thread(struct ScriptTask *script, struct ScriptThread *thread, s32 *
     return 1;
 }
 
-/* Sets flag args[0] of the object to args[1]. 3 is its depth layer (0: the usual, 1, 2: below or above that
- * of the leading bro), 12 the mode of its sprite. */
+enum ObjectFlag
+{
+    OBJECT_FLAG_VISIBLE,
+    OBJECT_FLAG_ACTIVE_AND_VISIBLE,
+    OBJECT_FLAG_STOPPED_BY_TILES,
+    OBJECT_FLAG_DEPTH, /* 1, 2: below or above the leading bro, 0: the usual layer */
+    OBJECT_FLAG_RECORD_COLLISION, /* the collision flags of its record, or none */
+    OBJECT_FLAG_ALL_COLLISION,
+    OBJECT_FLAG_INTERACTS,
+    OBJECT_FLAG_FOLLOWS_FLOOR,
+    OBJECT_FLAG_AIRBORNE,
+    OBJECT_FLAG_HAS_SHADOW,
+    OBJECT_FLAG_ACTIVE_OFFSCREEN,
+    OBJECT_FLAG_ACTIVE,
+    OBJECT_FLAG_SPRITE_MODE, /* OBJ_MODE_* */
+    OBJECT_FLAG_CLIMBS_IN_AIR,
+    OBJECT_FLAG_SOLID_TO_BROS_SAVED,
+    OBJECT_FLAG_TURNS_TO_BRO,
+    OBJECT_FLAG_BLOCKED_BY_OPEN_TOP,
+    OBJECT_FLAG_ALWAYS_ON_SCREEN,
+    OBJECT_FLAG_SPIKED /* jumping on it hurts */
+};
+
+/* Sets a flag (args[0]: enum ObjectFlag) of the object to args[1]. */
 s8 cmd_set_object_flag(struct ScriptTask *script, struct FieldObj *obj, void *unused, s32 *args)
 {
     switch (*args++)
     {
-    case 1: /* active and visible */
+    case OBJECT_FLAG_ACTIVE_AND_VISIBLE:
         obj_set_active(obj, *args);
-    case 0:
+        /* fall through */
+    case OBJECT_FLAG_VISIBLE:
         obj_set_visible(obj, *args);
         break;
-    case 2:
+    case OBJECT_FLAG_STOPPED_BY_TILES:
         FIELD_OBJ_SET(obj, stoppedByTiles, *args)
         break;
-    case 3:
+    case OBJECT_FLAG_DEPTH:
         switch (*args)
         {
         case 0:
@@ -188,7 +211,7 @@ s8 cmd_set_object_flag(struct ScriptTask *script, struct FieldObj *obj, void *un
             break;
         }
         break;
-    case 4: /* the collision flags of its record, or none */
+    case OBJECT_FLAG_RECORD_COLLISION:
     {
         u8 *table = *(gRoomObjLists + SCRIPT_ROOM(script)->objList);
         const struct ObjDef *def = ROOM_OBJS_DEFS(table) + obj->index;
@@ -196,7 +219,7 @@ s8 cmd_set_object_flag(struct ScriptTask *script, struct FieldObj *obj, void *un
         OBJ_RESET_COLLISION(obj, def, *args)
         break;
     }
-    case 5: /* all of them */
+    case OBJECT_FLAG_ALL_COLLISION:
         if (obj->index <= 1)
             gFieldScript->brosMarked |= 1 << obj->index;
         obj->stoppedByBros = *args;
@@ -204,62 +227,69 @@ s8 cmd_set_object_flag(struct ScriptTask *script, struct FieldObj *obj, void *un
         obj->stoppedByObjs = *args;
         obj->solidToObjs = *args;
         break;
-    case 6:
+    case OBJECT_FLAG_INTERACTS:
         FIELD_OBJ_SET(obj, interacts, *args)
         break;
-    case 7:
+    case OBJECT_FLAG_FOLLOWS_FLOOR:
         FIELD_OBJ_SET(obj, followsFloor, *args)
         break;
-    case 8:
+    case OBJECT_FLAG_AIRBORNE:
         FIELD_OBJ_SET(obj, airborne, *args)
         break;
-    case 9:
+    case OBJECT_FLAG_HAS_SHADOW:
         FIELD_OBJ_SET(obj, hasShadow, *args)
         break;
-    case 10:
+    case OBJECT_FLAG_ACTIVE_OFFSCREEN:
         FIELD_OBJ_SET(obj, activeOffscreen, *args)
         break;
-    case 11:
+    case OBJECT_FLAG_ACTIVE:
         obj_set_active(obj, *args);
         break;
-    case 12:
+    case OBJECT_FLAG_SPRITE_MODE:
         SPRITE_SET_OBJ_MODE(obj->sprite, *args)
         break;
-    case 13:
+    case OBJECT_FLAG_CLIMBS_IN_AIR:
         FIELD_OBJ_SET(obj, climbsInAir, *args)
         break;
-    case 14:
+    case OBJECT_FLAG_SOLID_TO_BROS_SAVED:
         FIELD_OBJ_SET(obj, savedSolidToBros, *args)
         break;
-    case 15:
+    case OBJECT_FLAG_TURNS_TO_BRO:
         FIELD_OBJ_SET(obj, turnsToBro, *args)
         break;
-    case 16:
+    case OBJECT_FLAG_BLOCKED_BY_OPEN_TOP:
         FIELD_OBJ_SET(obj, blockedByOpenTop, *args)
         break;
-    case 17:
+    case OBJECT_FLAG_ALWAYS_ON_SCREEN:
         FIELD_OBJ_SET(obj, alwaysOnScreen, *args)
         break;
-    case 18:
+    case OBJECT_FLAG_SPIKED:
         OBJ_SET_SPIKED(obj, *args)
         break;
     }
     return 1;
 }
 
-/* args[0]: 0: the depth layer below or above (args[1]) that of object args[2], 1: its walking speed (args[1]
- * = 0) or that of its animation (1), 2: the collision flags with a bit in args[2] become args[1], 3: its
- * trigger, 4: how far its box is moved along y. */
+enum ObjectValue
+{
+    OBJECT_DEPTH, /* the depth layer below or above (args[1]) that of object args[2] */
+    OBJECT_SPEED, /* its walking speed (args[1] = 0) or that of its animation */
+    OBJECT_COLLISION, /* the collision flags with a bit in args[2] become args[1] */
+    OBJECT_TRIGGER,
+    OBJECT_BOX_Y /* how far its box is moved along y */
+};
+
+/* Sets a value (args[0]: enum ObjectValue) of the object. */
 s8 cmd_set_object_value(struct ScriptTask *script, struct FieldObj *obj, void *unused, u32 *args)
 {
     s32 operand = args[2];
 
     switch (*args++)
     {
-    case 0:
+    case OBJECT_DEPTH:
         obj_set_depth_layer(obj, script_object(script, operand), args[0]);
         break;
-    case 1:
+    case OBJECT_SPEED:
         if (*args++ != 0)
         {
             if (args[0] & ARG_FRACTION)
@@ -275,7 +305,7 @@ s8 cmd_set_object_value(struct ScriptTask *script, struct FieldObj *obj, void *u
                 obj_set_move_speed(obj, PIXELS(args[0]));
         }
         break;
-    case 2:
+    case OBJECT_COLLISION:
         if (obj->index <= 1)
             gFieldScript->brosMarked |= 1 << obj->index;
         if (ARG_BIT(operand, 4))
@@ -297,10 +327,10 @@ s8 cmd_set_object_value(struct ScriptTask *script, struct FieldObj *obj, void *u
             FIELD_OBJ_SET(obj, solidToObjs, args[0])
         }
         break;
-    case 3:
+    case OBJECT_TRIGGER:
         obj->trigger = operand;
         break;
-    case 4:
+    case OBJECT_BOX_Y:
         obj->boxOfsY = operand;
         break;
     }
@@ -344,24 +374,32 @@ extern void *const gFieldBehaviours[];
 /* obj_start_swing_move: how the last argument but one is meant; the scripts count from here */
 #define MOTION_BY_SPEED 3
 
-/* args[1]: 0 is object args[0] visible, 1 active off the screen, 3 does it have the collision flags of its
- * record, 4 does jumping on it hurt. */
+enum EntryFlag
+{
+    ENTRY_VISIBLE,
+    ENTRY_ACTIVE_OFFSCREEN,
+    ENTRY_TURNS_TO_BRO,
+    ENTRY_COLLIDES, /* it has the collision flags of its record */
+    ENTRY_SPIKED /* jumping on it hurts */
+};
+
+/* Sets a flag (args[1]: enum EntryFlag) of object args[0]. */
 s8 cmd_entry_set_flag(struct ScriptTask *script, void *unused, u32 *args)
 {
     struct FieldObj *obj = script_object(script, *args++);
 
     switch (*args++)
     {
-    case 0:
+    case ENTRY_VISIBLE:
         obj_set_visible(obj, *args);
         break;
-    case 1:
+    case ENTRY_ACTIVE_OFFSCREEN:
         FIELD_OBJ_SET(obj, activeOffscreen, *args)
         break;
-    case 2:
+    case ENTRY_TURNS_TO_BRO:
         FIELD_OBJ_SET(obj, turnsToBro, *args)
         break;
-    case 3:
+    case ENTRY_COLLIDES:
     {
         u8 *table = *(gRoomObjLists + SCRIPT_ROOM(script)->objList);
         const struct ObjDef *def = ROOM_OBJS_DEFS(table) + obj->index;
@@ -369,16 +407,23 @@ s8 cmd_entry_set_flag(struct ScriptTask *script, void *unused, u32 *args)
         OBJ_RESET_COLLISION(obj, def, *args)
         break;
     }
-    case 4:
+    case ENTRY_SPIKED:
         OBJ_SET_SPIKED(obj, *args)
         break;
     }
     return 1;
 }
 
-/* args[0]: 0: walking speed of object args[1] (ENTRY_LEADER: the leading bro), 1: mode of its sprite, 2: its
- * trigger, 3: how far its box is moved along y, 4: the collision flags with a bit in args[2] become bit
- * 15. */
+enum EntryValue
+{
+    ENTRY_WALK_SPEED, /* ENTRY_LEADER: of the leading bro */
+    ENTRY_SPRITE_MODE,
+    ENTRY_TRIGGER,
+    ENTRY_BOX_Y, /* how far its box is moved along y */
+    ENTRY_COLLISION /* the collision flags with a bit in args[2] become bit 15 */
+};
+
+/* Sets a value (args[0]: enum EntryValue) of object args[1]. */
 s8 cmd_entry_set_value(struct ScriptTask *script, void *unused, u32 *args)
 {
     struct FieldObj *obj;
@@ -386,7 +431,7 @@ s8 cmd_entry_set_value(struct ScriptTask *script, void *unused, u32 *args)
 
     switch (*args++)
     {
-    case 0:
+    case ENTRY_WALK_SPEED:
         if (args[0] & ENTRY_LEADER)
             obj = script_object(script, SCRIPT_ROOM(script)->leader);
         else
@@ -396,19 +441,19 @@ s8 cmd_entry_set_value(struct ScriptTask *script, void *unused, u32 *args)
         else
             obj_set_move_speed(obj, PIXELS(args[1]));
         break;
-    case 1:
+    case ENTRY_SPRITE_MODE:
         obj = script_object(script, *args++);
         SPRITE_SET_OBJ_MODE(obj->sprite, args[0])
         break;
-    case 2:
+    case ENTRY_TRIGGER:
         obj = script_object(script, *args++);
         FIELD_OBJ_SET(obj, trigger, args[0])
         break;
-    case 3:
+    case ENTRY_BOX_Y:
         obj = script_object(script, *args++);
         obj->boxOfsY = args[0];
         break;
-    case 4:
+    case ENTRY_COLLISION:
         obj = script_object(script, *args++);
         on = ARG_BIT(args[0], 15);
         if (obj->index <= 1)
@@ -573,8 +618,18 @@ s8 cmd_block_keys(struct ScriptTask *script, struct FieldObj *obj, struct Script
     return 1;
 }
 
-/* Jumps to args[2] if the answer to question args[1] >> 1 about object args[0] is bit 0 of it. 0: is it
- * visible, 1: does it run a script, 2: does it touch an object, 3: a wall, 4: a bro, 5: is it active. */
+enum EntryQuestion
+{
+    IS_ENTRY_VISIBLE,
+    IS_ENTRY_BUSY, /* it runs a script */
+    IS_ENTRY_AT_OBJECT, /* it touches one */
+    IS_ENTRY_AT_WALL,
+    IS_ENTRY_AT_BRO,
+    IS_ENTRY_ACTIVE
+};
+
+/* Jumps to args[2] if the answer to question args[1] >> 1 (enum EntryQuestion) about object args[0] is bit 0
+ * of it. */
 s8 cmd_branch_if_entry(struct ScriptTask *script, struct ScriptThread *thread, u32 *args)
 {
     struct FieldObj *obj;
@@ -586,25 +641,25 @@ s8 cmd_branch_if_entry(struct ScriptTask *script, struct ScriptThread *thread, u
     objThread = &obj->ai.thread;
     switch ((s32)args[0] >> 1)
     {
-    case 0:
+    case IS_ENTRY_VISIBLE:
         passed = (args[0] & 1) == obj->visible;
         break;
-    case 1:
+    case IS_ENTRY_BUSY:
         passed = (objThread->flags & SCRIPT_RUNNING) ? args[0] & 1 : BIT_IS_CLEAR(args[0], 0);
         break;
-    case 2:
+    case IS_ENTRY_AT_OBJECT:
         passed = (obj->objSides | obj->objContact) ? args[0] & 1 : BIT_IS_CLEAR(args[0], 0);
         break;
-    case 3:
+    case IS_ENTRY_AT_WALL:
         passed = HIT_TILE(obj) ? args[0] & 1 : BIT_IS_CLEAR(args[0], 0);
         break;
-    case 4:
+    case IS_ENTRY_AT_BRO:
         passed = (SCRIPT_ROOM(script)->front->u.bro.contactIndex == obj->index ||
                   SCRIPT_ROOM(script)->back->u.bro.contactIndex == obj->index)
                      ? args[0] & 1
                      : BIT_IS_CLEAR(args[0], 0);
         break;
-    case 5:
+    case IS_ENTRY_ACTIVE:
         passed = (args[0] & 1) == obj->active;
         break;
     }
@@ -631,7 +686,14 @@ static inline bool swing_is_absolute(u32 flags)
     return BIT_IS_CLEAR(flags, 1);
 }
 
-/* The object moves on a circle to a point and the thread waits for it. */
+enum SwingAxis
+{
+    SWING_KEEPS_X,
+    SWING_KEEPS_Y,
+    SWING_KEEPS_Z
+};
+
+/* The object moves on a circle to a point and the thread waits for it. One coordinate stays (enum SwingAxis). */
 s8 cmd_swing_to_point(struct ScriptTask *script, struct FieldObj *obj, struct ScriptThread *thread,
                       struct SwingToPointCmd *args)
 {
@@ -651,7 +713,7 @@ s8 cmd_swing_to_point(struct ScriptTask *script, struct FieldObj *obj, struct Sc
     }
     switch (args->keptAxis)
     {
-    case 0:
+    case SWING_KEEPS_X:
         x = swing_is_absolute(args->flags) ? TO_PIXELS(obj->posX) : 0;
         y = args->first;
         z = args->second;
@@ -659,7 +721,7 @@ s8 cmd_swing_to_point(struct ScriptTask *script, struct FieldObj *obj, struct Sc
         keepY = 0;
         keepZ = 0;
         break;
-    case 1:
+    case SWING_KEEPS_Y:
         x = args->first;
         y = swing_is_absolute(args->flags) ? TO_PIXELS(obj->posY) : 0;
         z = args->second;
@@ -667,7 +729,7 @@ s8 cmd_swing_to_point(struct ScriptTask *script, struct FieldObj *obj, struct Sc
         keepY = 1;
         keepZ = 0;
         break;
-    case 2:
+    case SWING_KEEPS_Z:
         x = args->first;
         y = args->second;
         z = swing_is_absolute(args->flags) ? TO_PIXELS(obj->posZ + obj->zOffset) : 0;
@@ -721,7 +783,7 @@ s8 cmd_swing_to_entry(struct ScriptTask *script, struct FieldObj *obj, struct Sc
     target = script_object(script, args->entry);
     switch (args->keptAxis)
     {
-    case 0:
+    case SWING_KEEPS_X:
         x = TO_PIXELS(obj->posX);
         y = TO_PIXELS(target->posY);
         z = TO_PIXELS(target->posZ + target->zOffset);
@@ -729,7 +791,7 @@ s8 cmd_swing_to_entry(struct ScriptTask *script, struct FieldObj *obj, struct Sc
         keepY = 0;
         keepZ = 0;
         break;
-    case 1:
+    case SWING_KEEPS_Y:
         x = TO_PIXELS(target->posX);
         y = TO_PIXELS(obj->posY);
         z = TO_PIXELS(target->posZ + target->zOffset);
@@ -737,7 +799,7 @@ s8 cmd_swing_to_entry(struct ScriptTask *script, struct FieldObj *obj, struct Sc
         keepY = 1;
         keepZ = 0;
         break;
-    case 2:
+    case SWING_KEEPS_Z:
         x = TO_PIXELS(target->posX);
         y = TO_PIXELS(target->posY);
         z = TO_PIXELS(obj->posZ + obj->zOffset);
@@ -764,8 +826,15 @@ s8 cmd_swing_to_entry(struct ScriptTask *script, struct FieldObj *obj, struct Sc
     return 1;
 }
 
-/* The object stops and turns to direction args[1] (args[0] = 0), by args[1] (1), to object args[1] or the
- * leading bro (-1) (2), or anywhere (3). */
+enum TurnObject
+{
+    TURN_TO_DIRECTION, /* args[1] */
+    TURN_BY, /* args[1] eighths of a turn */
+    TURN_TO_OBJECT, /* args[1], -1: the leading bro */
+    TURN_ANYWHERE
+};
+
+/* The object stops and turns (args[0]: enum TurnObject). */
 s8 cmd_turn_object(struct ScriptTask *script, struct FieldObj *obj, struct ScriptThread *thread, u32 *args)
 {
     u8 dir;
@@ -783,19 +852,19 @@ s8 cmd_turn_object(struct ScriptTask *script, struct FieldObj *obj, struct Scrip
     }
     switch ((s32)*args++)
     {
-    case 0:
+    case TURN_TO_DIRECTION:
         dir = *args;
         break;
-    case 1:
+    case TURN_BY:
         dir = (obj->dir + *args) & 7;
         break;
-    case 2:
+    case TURN_TO_OBJECT:
         if (*args == -1)
             *args = SCRIPT_ROOM(script)->leader;
         target = script_object(script, *args);
         dir = direction_octant(script->ctx, obj->posX, obj->posY, target->posX, target->posY);
         break;
-    case 3:
+    case TURN_ANYWHERE:
         dir = rand_below(8, mt19937_next());
         break;
     }
@@ -909,35 +978,47 @@ s8 cmd_set_orbit_sectors(struct ScriptTask *script, struct FieldObj *obj, struct
     return 1;
 }
 
-/* Sets one value of what the object, or the body of the enemy (args[0] != 0), does on its own. */
+enum BehaviourValue
+{
+    BEHAVIOUR_PATH_COUNT,
+    BEHAVIOUR_ARC_POS,
+    BEHAVIOUR_ARC_STEP,
+    BEHAVIOUR_EDGE_MARGIN,
+    BEHAVIOUR_WAIT_STATE,
+    BEHAVIOUR_PATH_MODE,
+    BEHAVIOUR_PATH_RANDOM,
+    BEHAVIOUR_LINK
+};
+
+/* Sets one value (args[1]: enum BehaviourValue) of what the object, or the body of the enemy (args[0] != 0), does on its own. */
 s8 cmd_set_behaviour_value(void *unused0, struct FieldObj *obj, void *unused2, u32 *args)
 {
     if (*args++ != 0)
         obj = obj->u.enemy.body;
     switch (*args++)
     {
-    case 0:
+    case BEHAVIOUR_PATH_COUNT:
         obj->ai.params.path.count = *args;
         break;
-    case 1:
+    case BEHAVIOUR_ARC_POS:
         obj->arcPos = *args;
         break;
-    case 2:
+    case BEHAVIOUR_ARC_STEP:
         obj->arcStep = *args;
         break;
-    case 3:
+    case BEHAVIOUR_EDGE_MARGIN:
         obj->ai.params.wander.edgeMargin = *args;
         break;
-    case 4:
+    case BEHAVIOUR_WAIT_STATE:
         obj->ai.params.wander.waitState = *args;
         break;
-    case 5:
+    case BEHAVIOUR_PATH_MODE:
         obj->ai.params.path.mode = *args;
         break;
-    case 6:
+    case BEHAVIOUR_PATH_RANDOM:
         obj->ai.params.path.random = *args;
         break;
-    case 7:
+    case BEHAVIOUR_LINK:
         obj->ai.params.wander.linkIndex = *args;
         break;
     }
@@ -961,7 +1042,23 @@ s8 cmd_set_behaviour_value(void *unused0, struct FieldObj *obj, void *unused2, u
     TAKE_SPEED((field)[2], *(arg), shift)         \
     TAKE_SPEED((field)[3], (arg)[1], shift)
 
-/* Sets a group of four values it picks from at random, see cmd_set_behaviour_value. */
+enum BehaviourValues
+{
+    BEHAVIOUR_ANIM_SPEEDS,
+    BEHAVIOUR_SPEEDS,
+    BEHAVIOUR_WAITS,
+    BEHAVIOUR_HOPS_IN_CELLS,
+    BEHAVIOUR_HOP_HEIGHTS,
+    BEHAVIOUR_JUMP_SPEEDS,
+    BEHAVIOUR_JUMP_GRAVITIES,
+    BEHAVIOUR_ORBIT_RADII,
+    BEHAVIOUR_ORBIT_TIMES,
+    BEHAVIOUR_RAW_ANIM_SPEEDS, /* as they are, without fractions */
+    BEHAVIOUR_RAW_SPEEDS
+};
+
+/* Sets four values (args[1]: enum BehaviourValues) the object, or the body of the enemy (args[0] != 0), picks from
+ * at random. */
 s8 cmd_set_behaviour_values(void *unused0, struct FieldObj *obj, void *unused2, u32 *args)
 {
     struct FieldObj *target;
@@ -973,40 +1070,40 @@ s8 cmd_set_behaviour_values(void *unused0, struct FieldObj *obj, void *unused2, 
     orbit = &target->ai.params.orbit;
     switch (*args++)
     {
-    case 0:
+    case BEHAVIOUR_ANIM_SPEEDS:
         TAKE_FOUR_SPEEDS(wander->animSpeed, args, 0)
         break;
-    case 1:
+    case BEHAVIOUR_SPEEDS:
         TAKE_FOUR_SPEEDS(wander->speed, args, 4)
         break;
-    case 2:
+    case BEHAVIOUR_WAITS:
         TAKE_FOUR(wander->wait, args)
         break;
-    case 3:
+    case BEHAVIOUR_HOPS_IN_CELLS:
         args[0] <<= 4;
         args[1] <<= 4;
         args[2] <<= 4;
         args[3] <<= 4;
         /* fall through */
-    case 4:
+    case BEHAVIOUR_HOP_HEIGHTS:
         TAKE_FOUR(wander->hopHeight, args)
         break;
-    case 5:
+    case BEHAVIOUR_JUMP_SPEEDS:
         TAKE_FOUR(wander->jumpSpeed, args)
         break;
-    case 6:
+    case BEHAVIOUR_JUMP_GRAVITIES:
         TAKE_FOUR(wander->jumpGravity, args)
         break;
-    case 7:
+    case BEHAVIOUR_ORBIT_RADII:
         TAKE_FOUR(orbit->radii, args)
         break;
-    case 8:
+    case BEHAVIOUR_ORBIT_TIMES:
         TAKE_FOUR(orbit->holdTimes, args)
         break;
-    case 9:
+    case BEHAVIOUR_RAW_ANIM_SPEEDS:
         TAKE_FOUR(wander->animSpeed, args)
         break;
-    case 10:
+    case BEHAVIOUR_RAW_SPEEDS:
         TAKE_FOUR(wander->speed, args)
         break;
     }

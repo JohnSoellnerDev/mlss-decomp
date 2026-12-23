@@ -121,19 +121,18 @@ void field_script_count_anim(void *ctx, struct FieldObj *obj, struct ScriptThrea
     }
 }
 
-/* Starts a script on a thread that is free. mode: 0 the room's, 1 the side thread, 2 the first event thread
- * or, when that is busy, 3 the second, 4 that of obj, any other: the first of all these that is free. */
+/* Starts a script on a thread that is free (mode: enum ScriptPlace). */
 void field_script_start_on_free(struct ScriptTask *script, struct FieldObj *obj, u8 mode, u32 pc)
 {
     struct ScriptThread *thread;
 
     switch (mode)
     {
-    case 4:
+    case PLACE_OBJECT:
         if (obj != NULL && SCRIPT_THREAD_IDLE(&obj->ai.thread))
             thread_start_script(script->ctx, &obj->ai.thread, pc, 0, SCRIPT_RUNNING, NO_CALLER);
         break;
-    case 2:
+    case PLACE_EVENT_1:
         thread = &gFieldScript->threads[FIELD_THREAD_EVENT_1];
         if (SCRIPT_THREAD_IDLE(thread))
         {
@@ -144,17 +143,17 @@ void field_script_start_on_free(struct ScriptTask *script, struct FieldObj *obj,
             break;
         }
         /* fall through */
-    case 3:
+    case PLACE_EVENT_2:
         thread = &gFieldScript->threads[FIELD_THREAD_EVENT_2];
         if (SCRIPT_THREAD_IDLE(thread) && gFieldScript->eventsOverlap)
             thread_start_script(script->ctx, thread, pc, 0, SCRIPT_RUNNING, NO_CALLER);
         break;
-    case 0:
+    case PLACE_ROOM:
         thread = &gFieldScript->threads[FIELD_THREAD_ROOM];
         if (SCRIPT_THREAD_IDLE(thread))
             thread_start_script(script->ctx, thread, pc, 0, SCRIPT_RUNNING, NO_CALLER);
         break;
-    case 1:
+    case PLACE_SIDE:
         thread = &gFieldScript->threads[FIELD_THREAD_SIDE];
         if (SCRIPT_THREAD_IDLE(thread))
             thread_start_script(script->ctx, thread, pc, 0, SCRIPT_RUNNING, NO_CALLER);
@@ -718,8 +717,7 @@ s8 field_script_run_command(struct ScriptTask *script, struct FieldObj *obj, str
     if ((thread)->flags & SCRIPT_WAIT_ANIM)   \
         obj_undo_override_0(obj);
 
-/* Starts a script on object args[1]: that at args[2] (bit 1 of args[0]) or what comes from here to args[2],
- * which this thread skips. Bit 0: this thread waits for it, bit 2: it is queued if the object runs one. */
+/* Starts a script on object args[1] (args[0]: enum ScriptStart, args[2]: its address, or the end of what is here). */
 s8 cmd_start_object_script(struct ScriptTask *script, struct FieldObj *own, struct ScriptThread *thread,
                            u32 *args, u8 caller)
 {
@@ -730,26 +728,26 @@ s8 cmd_start_object_script(struct ScriptTask *script, struct FieldObj *own, stru
 
     if (own != NULL)
         caller = own->index + FIELD_THREAD_OBJECT;
-    if (args[0] & 1)
+    if (args[0] & START_AND_WAIT)
     {
         thread->flags |= SCRIPT_PAUSED;
         flags = SCRIPT_RUNNING | SCRIPT_RESUME_CALLER;
     }
     switch (args[0])
     {
-    case 0:
-    case 1:
+    case START_HERE:
+    case START_HERE | START_AND_WAIT:
         OBJECT_STOP_WAITING(obj, other)
         thread_start_script(script->ctx, other, thread->pc, args[2], flags, caller);
         thread->pc = args[2];
         break;
-    case 2:
-    case 3:
+    case START_AT_ADDRESS:
+    case START_AT_ADDRESS | START_AND_WAIT:
         OBJECT_STOP_WAITING(obj, other)
         thread_start_script(script->ctx, other, args[2], 0, flags, caller);
         break;
-    case 4:
-    case 5:
+    case START_QUEUED:
+    case START_QUEUED | START_AND_WAIT:
         idle = (other->flags ^ SCRIPT_RUNNING) & SCRIPT_RUNNING;
         if (idle)
         {
@@ -760,8 +758,8 @@ s8 cmd_start_object_script(struct ScriptTask *script, struct FieldObj *own, stru
             thread_queue_script(script->ctx, other, thread->pc, args[2], flags, caller);
         thread->pc = args[2];
         break;
-    case 6:
-    case 7:
+    case START_QUEUED | START_AT_ADDRESS:
+    case START_QUEUED | START_AT_ADDRESS | START_AND_WAIT:
         idle = (other->flags ^ SCRIPT_RUNNING) & SCRIPT_RUNNING;
         if (idle)
         {

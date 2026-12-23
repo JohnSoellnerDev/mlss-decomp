@@ -96,6 +96,25 @@ struct MotionSlot
     u8 filler1D[0x20 - 0x1D];
 };
 
+/* How a command starts a script in another thread: the numbers are bits */
+enum ScriptStart
+{
+    START_HERE = 0, /* the script follows here; this thread goes on behind it */
+    START_AND_WAIT = 1, /* this thread waits for its end */
+    START_AT_ADDRESS = 2,
+    START_QUEUED = 4 /* it comes later if the other thread runs one */
+};
+
+/* Which thread a script gets (cmd_start_thread, ScriptWatch.mode) */
+enum ScriptPlace
+{
+    PLACE_ROOM,
+    PLACE_SIDE,
+    PLACE_EVENT_1, /* the second one if it is busy */
+    PLACE_EVENT_2, /* if scripts may overlap */
+    PLACE_OBJECT /* (ScriptWatch) that of the object; any higher number: the first one of all that is free */
+};
+
 #define WATCH_BRO (-1) /* WatchBox.entry: the bro picked by ScriptWatch.useLeader */
 
 /* A box a watch checks, and what has to be in it */

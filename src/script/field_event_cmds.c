@@ -121,8 +121,16 @@ s8 cmd_show_emote(struct ScriptTask *script, void *unused, u32 *args)
     return 1;
 }
 
-/* Script command: how the bros go on together. It waits while one of them is on his way to the other. 0-3
- * let them part (bit 0 with a switch of the leader), 4 lines them up at once and 7 with a walk. */
+enum Formation
+{
+    BROS_JOIN_AT_ONCE = 4,
+    BROS_PART_HERE, /* they are apart where they stand */
+    BROS_JOIN_ON_TOUCH,
+    BROS_JOIN_WALKING
+};
+
+/* Script command: how the bros go on together. It waits while one of them is on his way to the other. Below
+ * BROS_JOIN_AT_ONCE they part, bit 0 with a switch of the leader. */
 s8 cmd_bros_formation(struct ScriptTask *script, struct ScriptThread *thread, u32 *args)
 {
     struct Room *room = SCRIPT_ROOM(script);
@@ -134,7 +142,7 @@ s8 cmd_bros_formation(struct ScriptTask *script, struct ScriptThread *thread, u3
         return 0;
     }
     cmd = args[0];
-    if (cmd > 7)
+    if (cmd > BROS_JOIN_WALKING)
         return 1;
     switch (cmd)
     {
@@ -144,24 +152,39 @@ s8 cmd_bros_formation(struct ScriptTask *script, struct ScriptThread *thread, u3
     case 3:
         bros_part(SCRIPT_ROOM(script), cmd & 1, ((s32)cmd >> 1) & 1, 0);
         break;
-    case 4:
+    case BROS_JOIN_AT_ONCE:
         bros_join(SCRIPT_ROOM(script), 0);
         break;
-    case 5:
+    case BROS_PART_HERE:
         SCRIPT_ROOM(script)->together = 0;
         /* fall through */
-    case 6:
-        SCRIPT_ROOM(script)->joinsOnTouch = args[0] - 5;
+    case BROS_JOIN_ON_TOUCH:
+        SCRIPT_ROOM(script)->joinsOnTouch = args[0] - BROS_PART_HERE;
         break;
-    case 7:
+    case BROS_JOIN_WALKING:
         bros_join(SCRIPT_ROOM(script), 1);
         break;
     }
     return 1;
 }
 
-/* Script command: jumps to args[1] if condition args[0] about the bros holds. 0-4 ask which shots are in
- * the air, 6 whether the game was just loaded (which it then forgets), 9 whether they are in mid jump. */
+enum BrosQuestion
+{
+    BROS_USE_SHOT, /* the action or a shot of it goes on */
+    BROS_SHOT_FLIES, /* any */
+    BROS_SPRAY_FLIES,
+    BROS_SPIT_ALL_FLIES,
+    BROS_SPIT_FLIES,
+    BROS_IN_BARREL,
+    BROS_FROM_SAVE, /* the game was just loaded; it is forgotten then */
+    BROS_CAME_SURFING,
+    BROS_DASHING,
+    BROS_PAIR_JUMPING, /* in mid jump */
+    BROS_AFTER_GAME_OVER,
+    BROS_NOT_AFTER_GAME_OVER
+};
+
+/* Script command: jumps to args[1] if condition args[0] (enum BrosQuestion) about the bros holds. */
 s8 cmd_branch_if_bros(struct ScriptTask *script, struct ScriptThread *thread, u32 *args)
 {
     u32 cond = *args++;
@@ -170,53 +193,53 @@ s8 cmd_branch_if_bros(struct ScriptTask *script, struct ScriptThread *thread, u3
         return 1;
     switch (cond)
     {
-    case 0:
-        if (bros_shot_state(SCRIPT_ROOM(script)) != 0)
+    case BROS_USE_SHOT:
+        if (bros_shot_state(SCRIPT_ROOM(script)) != SHOT_NONE)
             thread->pc = *args;
         break;
-    case 1:
-        if (bros_shot_state(SCRIPT_ROOM(script)) > 1)
+    case BROS_SHOT_FLIES:
+        if (bros_shot_state(SCRIPT_ROOM(script)) > SHOT_ONLY_ACTION)
             thread->pc = *args;
         break;
-    case 2:
-        if (bros_shot_state(SCRIPT_ROOM(script)) == 2)
+    case BROS_SPRAY_FLIES:
+        if (bros_shot_state(SCRIPT_ROOM(script)) == TOOL_SPRAY)
             thread->pc = *args;
         break;
-    case 3:
-        if (bros_shot_state(SCRIPT_ROOM(script)) == 4)
+    case BROS_SPIT_ALL_FLIES:
+        if (bros_shot_state(SCRIPT_ROOM(script)) == TOOL_SPIT_ALL)
             thread->pc = *args;
         break;
-    case 4:
-        if (bros_shot_state(SCRIPT_ROOM(script)) == 3)
+    case BROS_SPIT_FLIES:
+        if (bros_shot_state(SCRIPT_ROOM(script)) == TOOL_SPIT)
             thread->pc = *args;
         break;
-    case 5:
+    case BROS_IN_BARREL:
         if (SCRIPT_ROOM(script)->front->u.bro.button->actionSet == ACTIONS_BARREL ||
             SCRIPT_ROOM(script)->back->u.bro.button->actionSet == ACTIONS_BARREL)
             thread->pc = *args;
         break;
-    case 6:
+    case BROS_FROM_SAVE:
         if (SCRIPT_ROOM(script)->fromSave)
             thread->pc = *args;
         SCRIPT_ROOM(script)->fromSave = 0;
         break;
-    case 7:
+    case BROS_CAME_SURFING:
         if (SCRIPT_ROOM(script)->cameSurfing)
             thread->pc = *args;
         break;
-    case 8:
+    case BROS_DASHING:
         if (bros_dashing(SCRIPT_ROOM(script)))
             thread->pc = *args;
         break;
-    case 9:
+    case BROS_PAIR_JUMPING:
         if (bros_pair_jumping(SCRIPT_ROOM(script)))
             thread->pc = *args;
         break;
-    case 10:
+    case BROS_AFTER_GAME_OVER:
         if (SCRIPT_ROOM(script)->afterGameOver)
             thread->pc = *args;
         break;
-    case 11:
+    case BROS_NOT_AFTER_GAME_OVER:
         if (!SCRIPT_ROOM(script)->afterGameOver)
             thread->pc = *args;
         break;
@@ -293,28 +316,37 @@ s8 cmd_set_object_or_room_flag(struct ScriptTask *script, void *unused, u32 *arg
     return 1;
 }
 
-/* Script command: stores one value of the room in script variable args[0]. */
+enum RoomValue
+{
+    ROOM_VALUE_NUMBER,
+    ROOM_VALUE_CAMERA_X,
+    ROOM_VALUE_CAMERA_Y,
+    ROOM_VALUE_WATER_SHOTS,
+    ROOM_VALUE_TIMER
+};
+
+/* Script command: stores one value (args[1]: enum RoomValue) of the room in script variable args[0]. */
 s8 cmd_set_var_room_value(struct ScriptTask *script, struct ScriptThread *thread, s32 *args, u32 *vars)
 {
     switch (args[1])
     {
-    case 0:
+    case ROOM_VALUE_NUMBER:
         set_var(gFieldScript->vars, thread->vars, gGameVars->roomFlags, NULL, args[0],
                 SCRIPT_ROOM(script)->room);
         break;
-    case 1:
+    case ROOM_VALUE_CAMERA_X:
         set_var(gFieldScript->vars, thread->vars, gGameVars->roomFlags, NULL, args[0],
                 SCRIPT_ROOM(script)->camX);
         break;
-    case 2:
+    case ROOM_VALUE_CAMERA_Y:
         set_var(gFieldScript->vars, thread->vars, gGameVars->roomFlags, NULL, args[0],
                 SCRIPT_ROOM(script)->camY);
         break;
-    case 3:
+    case ROOM_VALUE_WATER_SHOTS:
         set_var(gFieldScript->vars, thread->vars, gGameVars->roomFlags, NULL, args[0],
                 SCRIPT_ROOM(script)->waterShots);
         break;
-    case 4:
+    case ROOM_VALUE_TIMER:
         set_var(gFieldScript->vars, thread->vars, gGameVars->roomFlags, NULL, args[0],
                 SCRIPT_ROOM(script)->timer);
         break;

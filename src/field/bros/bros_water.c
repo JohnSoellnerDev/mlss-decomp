@@ -84,8 +84,7 @@ void bro_start_spit_out(struct Room *room, struct FieldObj *bro)
     play_sound(SOUND_SPRAY, -1);
 }
 
-/* For the scripts: what comes out of the bros' shot now. 0 nothing, 1 only the action runs, else the
- * kind of the first shot that flies. */
+/* For the scripts: what comes out of the bros' shot now. The first shot that flies counts. */
 u32 bros_shot_state(struct Room *room)
 {
     s32 slot;

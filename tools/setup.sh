@@ -29,6 +29,7 @@ if [ ! -x tools/binutils/bin/arm-none-eabi-as ]; then
     echo "== binutils $BINUTILS_VERSION"
     curl -fsSL "https://ftp.gnu.org/gnu/binutils/binutils-$BINUTILS_VERSION.tar.xz" | tar xJ -C "$WORK"
     mkdir "$WORK/binutils-build"
+    export LEXLIB=  # not needed, and some systems have no static libfl
     (cd "$WORK/binutils-build" &&
         "$WORK/binutils-$BINUTILS_VERSION/configure" --target=arm-none-eabi --prefix="$ROOT/tools/binutils" \
             --disable-nls --disable-werror --disable-gdb --disable-gdbserver --disable-sim --disable-gprof \

@@ -53,7 +53,14 @@ struct EntryChangeSpriteCmd
         args++;                             \
     }
 
-/* The animation of the palette of object args[0]: 0 ends it, 1 stops it for a while, 2 lets it go on. */
+enum PaletteAnimControl
+{
+    PALETTE_ANIM_END,
+    PALETTE_ANIM_STOP, /* for a while */
+    PALETTE_ANIM_GO_ON
+};
+
+/* The animation of the palette of object args[0] (args[1]: enum PaletteAnimControl). */
 s8 cmd_entry_control_palette_anim(struct ScriptTask *script, void *unused, u32 *args)
 {
     struct FieldObj *obj = script_object(script, *args++);
@@ -61,13 +68,13 @@ s8 cmd_entry_control_palette_anim(struct ScriptTask *script, void *unused, u32 *
 
     switch (action)
     {
-    case 0:
+    case PALETTE_ANIM_END:
         obj_palette_anim_stop(obj, 1);
         break;
-    case 1:
+    case PALETTE_ANIM_STOP:
         obj_palette_anim_pause(obj);
         break;
-    case 2:
+    case PALETTE_ANIM_GO_ON:
         obj_palette_anim_resume(obj);
         break;
     }
@@ -86,13 +93,13 @@ s8 cmd_control_palette_anim(void *unused0, struct FieldObj *obj, void *unused2, 
 {
     switch (args[0])
     {
-    case 0:
+    case PALETTE_ANIM_END:
         obj_palette_anim_stop(obj, 1);
         break;
-    case 1:
+    case PALETTE_ANIM_STOP:
         obj_palette_anim_pause(obj);
         break;
-    case 2:
+    case PALETTE_ANIM_GO_ON:
         obj_palette_anim_resume(obj);
         break;
     }

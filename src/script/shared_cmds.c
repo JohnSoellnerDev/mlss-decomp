@@ -5,6 +5,7 @@
 #include "math/mt19937.h"
 #include "script/script_vars.h"
 #include "script/shared_cmds.h"
+#include "struct/dir.h"
 #include "struct/emote.h"
 #include "struct/items.h"
 #include "struct/party.h"
@@ -108,9 +109,15 @@ u32 cmd_set_bros_attack(void *ctx, void *unused, u32 *args)
     return 1;
 }
 
-/* Gives the party something or takes it away. args[1]: 0: thing args[2] (enum Goods << 7 | its number), 1:
- * coins, 2: key item args[2]; args[3] is 0 to give and 1 to take, args[4] how many. Variable args[0] gets
- * whether it worked. */
+enum GoodsChange
+{
+    CHANGE_THING, /* args[2]: enum Goods << 7 | its number */
+    CHANGE_COINS,
+    CHANGE_KEY_ITEM /* args[2] */
+};
+
+/* Gives the party something or takes it away. args[1]: enum GoodsChange; args[3] is 0 to give and 1
+ * to take, args[4] how many. Variable args[0] gets whether it worked. */
 u32 cmd_change_goods(void *ctx, struct ScriptThread *thread, s32 *args, u32 *vars)
 {
     s32 var;
@@ -124,7 +131,7 @@ u32 cmd_change_goods(void *ctx, struct ScriptThread *thread, s32 *args, u32 *var
     op = *args++;
     switch (op)
     {
-    case 0:
+    case CHANGE_THING:
         sel = *args++;
         switch (GOODS_KIND(sel))
         {
@@ -171,7 +178,7 @@ u32 cmd_change_goods(void *ctx, struct ScriptThread *thread, s32 *args, u32 *var
             break;
         }
         break;
-    case 1:
+    case CHANGE_COINS:
         args++;
         switch (*args++)
         {
@@ -202,7 +209,7 @@ u32 cmd_change_goods(void *ctx, struct ScriptThread *thread, s32 *args, u32 *var
         }
         gParty->coins = value;
         break;
-    case 2:
+    case CHANGE_KEY_ITEM:
     key_item:
         field = &gParty->keyItems[GOODS_NUMBER(args[0]) / 8];
         value = 1 << (args[0] % 8);
@@ -432,7 +439,11 @@ u8 direction_octant(void *root, s32 from_x, s32 from_y, s32 to_x, s32 to_y)
     return angle / 0x20 & 7;
 }
 
-/* The offset for a direction (args[0]: 0-7 clockwise from up, 8 higher, 9 lower) and a distance (args[1], in
+/* After the numbers of enum Dir8 */
+#define OFFSET_HIGHER 8
+#define OFFSET_LOWER 9
+
+/* The offset for a direction (args[0]) and a distance (args[1], in
  * cells if args[2] is set). */
 void script_direction_offset(void *ctx, u32 *args, u32 *outX, u32 *outY, u32 *outZ)
 {
@@ -444,38 +455,38 @@ void script_direction_offset(void *ctx, u32 *args, u32 *outX, u32 *outY, u32 *ou
     direction = *args++;
     switch (direction)
     {
-    case 0:
+    case DIR8_UP:
         *outY = -*args;
         break;
-    case 1:
+    case DIR8_UP_RIGHT:
         *outX = *args;
         *outY = -*args;
         break;
-    case 2:
+    case DIR8_RIGHT:
         *outX = *args;
         break;
-    case 3:
+    case DIR8_DOWN_RIGHT:
         *outX = *args;
         *outY = *args;
         break;
-    case 4:
+    case DIR8_DOWN:
         *outY = *args;
         break;
-    case 5:
+    case DIR8_DOWN_LEFT:
         *outX = -*args;
         *outY = *args;
         break;
-    case 6:
+    case DIR8_LEFT:
         *outX = -*args;
         break;
-    case 7:
+    case DIR8_UP_LEFT:
         *outX = -*args;
         *outY = -*args;
         break;
-    case 8:
+    case OFFSET_HIGHER:
         *outZ = *args;
         break;
-    case 9:
+    case OFFSET_LOWER:
         *outZ = -*args;
         break;
     }
@@ -545,23 +556,31 @@ u32 cmd_rumble(void *ctx, void *unused, u32 *rec)
     return 1;
 }
 
-/* 0 restarts the game, 1-3 start, stop and brake the rumble. */
+enum SystemCmd
+{
+    SYSTEM_RESTART,
+    SYSTEM_RUMBLE,
+    SYSTEM_RUMBLE_STOP,
+    SYSTEM_RUMBLE_BRAKE
+};
+
+/* Restarts the game or controls the rumble (enum SystemCmd). */
 u32 cmd_system(void *ctx, void *unused, u32 *mode_ptr)
 {
     s32 mode = *mode_ptr;
 
     switch (mode)
     {
-    case 0:
+    case SYSTEM_RESTART:
         restart_game();
         break;
-    case 1:
+    case SYSTEM_RUMBLE:
         rumble_start_endless();
         break;
-    case 2:
+    case SYSTEM_RUMBLE_STOP:
         rumble_stop();
         break;
-    case 3:
+    case SYSTEM_RUMBLE_BRAKE:
         rumble_brake();
         break;
     }
@@ -703,20 +722,27 @@ u32 cmd_turn_dpad(void *ctx, void *unused, u8 *mode)
     return 1;
 }
 
-/* The game presses the keys src[1]: for a frame (src[0] = 0), from now on (1), or lets go of them (2). */
+enum PressKeys
+{
+    KEYS_FOR_A_FRAME,
+    KEYS_FROM_NOW_ON,
+    KEYS_LET_GO
+};
+
+/* The game presses the keys src[1] or lets go of them (src[0]: enum PressKeys). */
 u32 cmd_press_keys(void *ctx, void *unused, u32 *src)
 {
     s32 op = *src++;
 
     switch (op)
     {
-    case 0:
+    case KEYS_FOR_A_FRAME:
         gSys.keysOnce |= *src;
         break;
-    case 1:
+    case KEYS_FROM_NOW_ON:
         gSys.keysForced |= *src;
         break;
-    case 2:
+    case KEYS_LET_GO:
         gSys.keysForced &= ~*src;
         break;
     }
@@ -778,7 +804,15 @@ u32 cmd_set_var(void *ctx, struct ScriptThread *thread, struct SetVarCmd *cmd, u
     return 1;
 }
 
-/* args[2]: 0 HP, 1 maximum HP, 2 BP, 3 maximum BP of bro args[1]. */
+enum BroStatVar
+{
+    BRO_VAR_HP,
+    BRO_VAR_MAX_HP,
+    BRO_VAR_BP,
+    BRO_VAR_MAX_BP
+};
+
+/* Variable args[0] gets a stat (args[2]: enum BroStatVar) of bro args[1]. */
 u32 cmd_set_var_bro_stat(void *ctx, struct ScriptThread *thread, u32 *args, u32 *vars)
 {
     u32 varIndex = *args++;
@@ -787,16 +821,16 @@ u32 cmd_set_var_bro_stat(void *ctx, struct ScriptThread *thread, u32 *args, u32 
 
     switch ((s32)*args)
     {
-    case 0:
+    case BRO_VAR_HP:
         value = partyMember->hp;
         break;
-    case 1:
+    case BRO_VAR_MAX_HP:
         value = partyMember->maxHp;
         break;
-    case 2:
+    case BRO_VAR_BP:
         value = partyMember->bp;
         break;
-    case 3:
+    case BRO_VAR_MAX_BP:
         value = partyMember->maxBp;
         break;
     }
@@ -804,23 +838,31 @@ u32 cmd_set_var_bro_stat(void *ctx, struct ScriptThread *thread, u32 *args, u32 
     return 1;
 }
 
-/* args[1]: 0 minutes, 1 seconds, 2 hundredths, 3 frames of the on-screen timer. */
+enum TimerVar
+{
+    TIMER_VAR_MINUTES,
+    TIMER_VAR_SECONDS,
+    TIMER_VAR_HUNDREDTHS,
+    TIMER_VAR_FRAMES
+};
+
+/* Variable args[0] gets a part (args[1]: enum TimerVar) of the on-screen timer. */
 u32 cmd_set_var_timer(void *ctx, struct ScriptThread *thread, u32 *args, u32 *vars)
 {
     s32 field = args[1];
 
     switch (field)
     {
-    case 0:
+    case TIMER_VAR_MINUTES:
         set_var(vars, thread->vars, NULL, NULL, *args, gScreenTimer->minutes);
         break;
-    case 1:
+    case TIMER_VAR_SECONDS:
         set_var(vars, thread->vars, NULL, NULL, *args, gScreenTimer->seconds);
         break;
-    case 2:
+    case TIMER_VAR_HUNDREDTHS:
         set_var(vars, thread->vars, NULL, NULL, *args, gScreenTimer->hundredths);
         break;
-    case 3:
+    case TIMER_VAR_FRAMES:
         set_var(vars, thread->vars, NULL, NULL, *args, gScreenTimer->frames);
         break;
     }
@@ -927,23 +969,30 @@ u32 cmd_set_sound_volume(void *ctx, void *unused, u32 *rec)
     return 1;
 }
 
-/* args[0]: 0 plays sound args[1], 1 stops it (0: all), 2 waits for its end. */
+enum SoundCmd
+{
+    SOUND_PLAY,
+    SOUND_STOP, /* 0: all */
+    SOUND_WAIT /* for its end */
+};
+
+/* args[0]: what to do (enum SoundCmd) with sound args[1]. */
 u32 cmd_sound(void *ctx, struct ScriptThread *thread, u32 *args)
 {
     s32 op = *args++;
 
     switch (op)
     {
-    case 0:
+    case SOUND_PLAY:
         play_sound(*args, -1);
         break;
-    case 1:
+    case SOUND_STOP:
         if (*args != 0)
             sound_stop_song(*args);
         else
             sound_stop_all();
         break;
-    case 2:
+    case SOUND_WAIT:
         if (sound_is_playing(*args) != 0)
         {
             thread->pc = thread->cmdStart;
@@ -954,65 +1003,88 @@ u32 cmd_sound(void *ctx, struct ScriptThread *thread, u32 *args)
     return 1;
 }
 
-/* args[0]: 0 plays song args[2] on player args[1], 1 lets it go on, 2 changes its volume and 3 its speed.
- * args[3] is the volume (2: the last one) or speed, args[2] with 1-3 the frames that takes. */
+enum MusicVolumeCmd
+{
+    MUSIC_VOLUME_PLAY, /* song args[2] */
+    MUSIC_VOLUME_RESUME,
+    MUSIC_VOLUME_SET,
+    MUSIC_SPEED_SET
+};
+
+/* args[0]: what to do (enum MusicVolumeCmd) with player args[1]. args[3] is the volume (2: the last one) or
+ * speed, args[2] the frames that takes, but with MUSIC_VOLUME_PLAY the song. */
 u32 cmd_music_with_volume(void *ctx, void *unused, u32 *args)
 {
     s32 op = *args++;
 
     switch (op)
     {
-    case 0:
+    case MUSIC_VOLUME_PLAY:
         if (args[2] == 2)
             args[2] = -1;
         music_play(args[0], args[1], args[2]);
         break;
-    case 1:
+    case MUSIC_VOLUME_RESUME:
         if (args[2] == 2)
             args[2] = -1;
         music_resume(args[0], args[2], args[1]);
         break;
-    case 2:
+    case MUSIC_VOLUME_SET:
         music_set_volume(args[0], args[2], args[1]);
         break;
-    case 3:
+    case MUSIC_SPEED_SET:
         music_set_tick_length(args[0], args[2], args[1]);
         break;
     }
     return 1;
 }
 
-/* args[0]: 0 plays song args[2] on player args[1], 1 the same at full volume, 2 and 3 fade it in and out in
- * args[2] frames, 4 stops player args[2] (args[1] = 0, 1) or waits for its end (2). */
+enum MusicCmd
+{
+    MUSIC_PLAY, /* song args[2] */
+    MUSIC_PLAY_FULL, /* the same at full volume */
+    MUSIC_FADE_IN, /* in args[2] frames */
+    MUSIC_FADE_OUT,
+    MUSIC_END /* args[1]: enum MusicEnd, args[2]: the player */
+};
+
+enum MusicEnd
+{
+    MUSIC_STOP,
+    MUSIC_STOP_TOO,
+    MUSIC_WAIT_END
+};
+
+/* args[0]: what to do (enum MusicCmd) with player args[1]. */
 u32 cmd_music(void *ctx, struct ScriptThread *thread, u32 *args)
 {
     u32 op = *args++;
 
     switch (op)
     {
-    case 0:
+    case MUSIC_PLAY:
         music_play(args[0], args[1], -1);
         break;
-    case 1:
+    case MUSIC_PLAY_FULL:
         music_play(args[0], args[1], FULL_VOLUME);
         break;
-    case 2:
+    case MUSIC_FADE_IN:
         music_set_volume(args[0], FULL_VOLUME, args[1]);
         break;
-    case 3:
+    case MUSIC_FADE_OUT:
         music_set_volume(args[0], 0, args[1]);
         break;
-    case 4:
+    case MUSIC_END:
     {
         s32 subOp = *args++;
 
         switch (subOp)
         {
-        case 0:
-        case 1:
+        case MUSIC_STOP:
+        case MUSIC_STOP_TOO:
             music_stop(*args);
             break;
-        case 2:
+        case MUSIC_WAIT_END:
             if (music_is_playing(*args) != 0)
             {
                 thread->pc = thread->cmdStart;

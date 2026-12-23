@@ -4,9 +4,6 @@
 # number = not an address: a number the linker gives (the C takes the address of the symbol)
 00000000 gMaxLines number
 00000020 gNumMusicPlayers number
-020000D0 gMbBootFlags ram
-020000D2 gMbBootOptions ram
-0203FFF8 gResetInfo ram
 03000000 gMultiBootRequiredData ram
 03000B48 gSoundMainRam ram
 03000F50 gMb ram size=49A4

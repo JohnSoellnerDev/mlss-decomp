@@ -101,18 +101,25 @@ u32 cmd_battle_hide_emote(struct BattleScript *script, void *unused1, u32 *key)
     return 1;
 }
 
-/* A fade goes on in (0) or out (1), or is held (2). */
+enum BattleFadeControl
+{
+    BATTLE_FADE_IN_GOES_ON,
+    BATTLE_FADE_OUT_GOES_ON,
+    BATTLE_FADE_ON_HOLD
+};
+
+/* A fade goes on or is held (enum BattleFadeControl). */
 u32 cmd_battle_control_fade(void *unused0, void *unused1, u32 *args)
 {
     switch ((s32)args[0])
     {
-    case 0:
+    case BATTLE_FADE_IN_GOES_ON:
         battle_fade_resume(0, -1);
         break;
-    case 1:
+    case BATTLE_FADE_OUT_GOES_ON:
         battle_fade_resume(1, -1);
         break;
-    case 2:
+    case BATTLE_FADE_ON_HOLD:
         battle_fade_hold();
         break;
     }
@@ -427,35 +434,43 @@ u32 cmd_swap_slots(void *obj, void *unused, u32 *args)
     return 1;
 }
 
-/* Shows or hides (args[1]): 0 the HP panels, 1 the dodge signs, with whether the bros can dodge, 2 only the
- * signs, 3 the hint window; 4: whether a choice can't be cancelled. */
+enum BattleDisplay
+{
+    SHOW_HP_PANELS,
+    SHOW_DODGE_SIGNS, /* with whether the bros can dodge */
+    SHOW_ONLY_SIGNS,
+    SHOW_HINT_WINDOW,
+    CHOICE_IS_FORCED /* it cannot be cancelled */
+};
+
+/* Shows or hides (args[1]) something (args[0]: enum BattleDisplay). */
 u32 cmd_battle_display(void *obj, void *unused, u32 *args)
 {
     switch (*args++)
     {
-    case 0:
+    case SHOW_HP_PANELS:
         if (args[0] != 0)
             hp_panels_create();
         else
             hp_panels_close();
         break;
-    case 1:
+    case SHOW_DODGE_SIGNS:
         battle_allow_dodge(args[0]);
         break;
-    case 2:
+    case SHOW_ONLY_SIGNS:
         gWorld->displayFlags.hideSigns = args[0] == 0;
         if (args[0] != 0)
             dodge_signs_update();
         else
             dodge_signs_release();
         break;
-    case 3:
+    case SHOW_HINT_WINDOW:
         if (args[0] != 0)
             hint_window_open();
         else
             hint_window_close();
         break;
-    case 4:
+    case CHOICE_IS_FORCED:
         gWorld->turnFlags.noCancel = args[0];
         break;
     }
@@ -499,6 +514,13 @@ u8 cmd_battle_change_goods(struct BattleScript *obj, struct ScriptThread *thread
     return cmd_change_goods(obj->ctx, thread, args, vars);
 }
 
+enum SlotByHp
+{
+    SLOT_WITH_MOST_HP,
+    SLOT_WITH_LEAST_HP,
+    SLOT_MOST_HURT
+};
+
 u32 cmd_set_var_slot_by_hp(struct BattleScript *obj, struct BattleThread *thread, struct SlotByHpCmd *cmd,
                            u32 *vars)
 {
@@ -506,13 +528,13 @@ u32 cmd_set_var_slot_by_hp(struct BattleScript *obj, struct BattleThread *thread
 
     switch (cmd->kind)
     {
-    case 0:
+    case SLOT_WITH_MOST_HP:
         value = slot_find_highest_hp(obj, cmd->limit);
         break;
-    case 1:
+    case SLOT_WITH_LEAST_HP:
         value = slot_find_lowest_hp(obj, cmd->limit);
         break;
-    case 2:
+    case SLOT_MOST_HURT:
         value = slot_find_most_hurt(obj, cmd->limit);
         break;
     }
@@ -528,24 +550,30 @@ u32 cmd_set_var_slot_value(struct BattleScript *obj, struct BattleThread *thread
     return 1;
 }
 
-/* args[0]: 0 asks for a pause of the battle at events args[1], 1 waits for one of events args[1], 2 shows hint
- * args[1]. */
+enum BattleEventCmd
+{
+    EVENT_ASK_PAUSE, /* of the battle at events args[1] */
+    EVENT_WAIT, /* for one of events args[1] */
+    EVENT_HINT /* shows hint args[1] */
+};
+
+/* args[0]: enum BattleEventCmd */
 u32 cmd_battle_event(struct BattleScript *obj, struct ScriptThread *thread, u32 *args)
 {
     switch ((s32)*args++)
     {
-    case 0:
+    case EVENT_ASK_PAUSE:
         if (gWorld->paused == 0)
             gWorld->pendingFlags |= args[0];
         break;
-    case 1:
+    case EVENT_WAIT:
         if ((obj->state->vars[SCRIPT_VAR(BATTLE_VAR_FLAGS)] & args[0]) == 0)
         {
             thread->pc = thread->cmdStart;
             return 0;
         }
         break;
-    case 2:
+    case EVENT_HINT:
         hint_texts_set(args[0]);
         if (gWorld->hintWindow != NULL)
             hint_window_change_text(gWorld->hintWindow);
@@ -636,22 +664,28 @@ u32 cmd_own_move_in_direction(struct BattleScript *owner, struct BattleThread *n
     return 0;
 }
 
-/* Waits while tasks hold the battle up (args[0] = 0), damage numbers are shown (1) or the perfect sign is up
- * (2). */
+enum WaitBattle
+{
+    WAIT_TASKS, /* that hold the battle up */
+    WAIT_DAMAGE_NUMBERS,
+    WAIT_PERFECT_SIGN
+};
+
+/* Waits while something goes on (args[0]: enum WaitBattle). */
 u32 cmd_wait_battle(struct BattleScript *script, struct BattleThread *thread, u32 *args)
 {
     u32 busy;
 
     switch ((s32)args[0])
     {
-    case 0:
+    case WAIT_TASKS:
         busy = (u32)gWorld->blockingTasks;
         break;
-    case 1:
+    case WAIT_DAMAGE_NUMBERS:
         busy = gWorld->displayFlags.popupBusy;
         gWorld->displayFlags.popupBusy = 0;
         break;
-    case 2:
+    case WAIT_PERFECT_SIGN:
         busy = gWorld->displayFlags.perfect;
         break;
     }

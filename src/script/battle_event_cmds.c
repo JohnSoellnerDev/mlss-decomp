@@ -22,6 +22,7 @@
 #include "struct/actor.h"
 #include "struct/actor_part.h"
 #include "struct/battle_work.h"
+#include "struct/dir.h"
 #include "struct/emote.h"
 #include "struct/map_units.h"
 #include "struct/palette_fader.h"
@@ -169,9 +170,17 @@ u32 cmd_slot_attack(struct BattleScript *script, struct ScriptThread *thread, u3
     return 0;
 }
 
-/* args[0] picks what happens to slot args[1]: 0 it starts again at its place, 1 it is defeated, 2 taken away
- * and out of its group, 3 part_remove, 4 part_release, 5 it and its group are defeated. Waits while it must
- * not fall. */
+enum SlotRemove
+{
+    SLOT_STARTS_AGAIN, /* at its place */
+    SLOT_DEFEATED,
+    SLOT_LEAVES_GROUP, /* it is taken away */
+    SLOT_REMOVED, /* part_remove */
+    SLOT_RELEASED, /* part_release */
+    SLOT_GROUP_DEFEATED /* it and its group */
+};
+
+/* args[0] picks what happens to slot args[1] (enum SlotRemove). Waits while it must not fall. */
 u32 cmd_slot_remove(void *unused0, struct ScriptThread *thread, u32 *args)
 {
     struct ActorPart *slot;
@@ -179,13 +188,13 @@ u32 cmd_slot_remove(void *unused0, struct ScriptThread *thread, u32 *args)
 
     switch (*args++)
     {
-    case 0:
+    case SLOT_STARTS_AGAIN:
         home = gWorld->slots[args[0]];
         place_part_in_slot(args[0], home->id, HOME_PX(home), home->attackFlags.flip, 0);
         load_slot_effects(args[0]);
         sprite_show(home->body.sprite);
         break;
-    case 1:
+    case SLOT_DEFEATED:
         slot = gWorld->slots[args[0]];
         if (slot->battleFlags.staysUp)
         {
@@ -195,18 +204,18 @@ u32 cmd_slot_remove(void *unused0, struct ScriptThread *thread, u32 *args)
         enemy_defeat(&slot->body);
         slot->status = 0;
         break;
-    case 3:
+    case SLOT_REMOVED:
         part_remove(gWorld->slots[args[0]]);
         break;
-    case 2:
+    case SLOT_LEAVES_GROUP:
         slot = gWorld->slots[args[0]];
         part_release(slot);
         part_leave_ring(slot);
         break;
-    case 4:
+    case SLOT_RELEASED:
         part_release(gWorld->slots[args[0]]);
         break;
-    case 5:
+    case SLOT_GROUP_DEFEATED:
         slot = gWorld->slots[args[0]];
         if (slot->battleFlags.staysUp)
         {
@@ -333,8 +342,14 @@ u32 cmd_slot_set_hit_flags(void *unused0, struct BattleThread *thread, u32 *args
     return 1;
 }
 
-/* args[0]: 0 loads the graphics of part args[2] into one of three places (args[1]), 1 does nothing, 2 puts
- * part args[1] into slot args[2]. */
+enum PlacePart
+{
+    PART_LOAD_GRAPHICS, /* of part args[2] into one of three places (args[1]) */
+    PART_DO_NOTHING,
+    PART_PUT_IN_SLOT /* part args[1] into slot args[2] */
+};
+
+/* args[0]: enum PlacePart */
 u32 cmd_place_part(void *unused0, void *unused1, u32 *args)
 {
     s32 value;
@@ -342,7 +357,7 @@ u32 cmd_place_part(void *unused0, void *unused1, u32 *args)
 
     switch ((s32)*args++)
     {
-    case 0:
+    case PART_LOAD_GRAPHICS:
         if (args[0] == 0)
             value = gWorld->gfxSizes.size0;
         else if (args[0] == 1)
@@ -354,11 +369,11 @@ u32 cmd_place_part(void *unused0, void *unused1, u32 *args)
         gWorld->partGfx[args[0]] =
             (u32)sprite_load_tiles(gPartTemplates[args[1]].setup->spriteId, value, -1, 1);
         break;
-    case 1:
+    case PART_DO_NOTHING:
         if ((s32)args[0] >= 0)
             world_slot_cmd_nop();
         break;
-    case 2:
+    case PART_PUT_IN_SLOT:
         home = gWorld->slots[args[1]];
         /* value: the place flag */
         place_part_in_slot(args[1], args[0], HOME_PX(home), 1, value = args[2] == 0);
@@ -376,8 +391,15 @@ u32 cmd_place_part(void *unused0, void *unused1, u32 *args)
         b = (__typeof__(b))(old); \
     }
 
-/* args[0]: 0 loads the graphics of sprite args[1], 1 those of effect args[1], 2 makes slots args[1] and
- * args[2] change places, 3 gives slot args[1] the setup of part args[2]. */
+enum LoadOrSwap
+{
+    LOAD_SPRITE, /* the graphics of sprite args[1] */
+    LOAD_EFFECT, /* those of effect args[1] */
+    SWAP_SLOTS, /* args[1] and args[2] change places */
+    CHANGE_SETUP /* slot args[1] gets the setup of part args[2] */
+};
+
+/* args[0]: enum LoadOrSwap */
 u32 cmd_load_or_swap_parts(void *unused0, void *unused1, u32 *args)
 {
     struct ActorPart *a;
@@ -392,15 +414,15 @@ u32 cmd_load_or_swap_parts(void *unused0, void *unused1, u32 *args)
 
     switch ((s32)*args++)
     {
-    case 0:
+    case LOAD_SPRITE:
         load_sprite_tiles(args[0]);
         load_sprite_tile_map(args[0]);
         break;
-    case 1:
+    case LOAD_EFFECT:
         load_effect_sprites(args[0]);
         load_effect_tile_maps(args[0]);
         break;
-    case 2:
+    case SWAP_SLOTS:
         a = gWorld->slots[args[0]];
         b = gWorld->slots[args[1]];
         SWAP(old, a->setup, b->setup)
@@ -437,7 +459,7 @@ u32 cmd_load_or_swap_parts(void *unused0, void *unused1, u32 *args)
         SWAP(pos, a->body.posY, b->body.posY)
         SWAP(pos, a->body.posZ, b->body.posZ)
         break;
-    case 3:
+    case CHANGE_SETUP:
         obj = gWorld->slots[args[0]];
         obj->setup = gPartTemplates[args[1]].setup;
         obj->body.ofsX = obj->setup->ofsX;
@@ -500,7 +522,7 @@ u32 cmd_battle_start_shake(struct BattleScript *script, void *unused, s32 *args)
     return 1;
 }
 
-/* Scrolls the camera args[1] pixels in one of 8 directions (args[0]) at speed args[2]. With args[3] nothing else
+/* Scrolls the camera args[1] pixels in a direction (args[0]: enum Dir8) at speed args[2]. With args[3] nothing else
  * happens in the thread meanwhile. */
 u32 cmd_battle_scroll_in_direction(void *unused0, struct ScriptThread *thread, u32 *args)
 {
@@ -513,31 +535,31 @@ u32 cmd_battle_scroll_in_direction(void *unused0, struct ScriptThread *thread, u
     gWorld->scrollDX = 0;
     switch (args[0])
     {
-    case 0:
+    case DIR8_UP:
         gWorld->scrollDY = -args[1];
         break;
-    case 1:
+    case DIR8_UP_RIGHT:
         gWorld->scrollDX = diagonal;
         gWorld->scrollDY = -diagonal;
         break;
-    case 2:
+    case DIR8_RIGHT:
         gWorld->scrollDX = args[1];
         break;
-    case 3:
+    case DIR8_DOWN_RIGHT:
         gWorld->scrollDX = diagonal;
         gWorld->scrollDY = diagonal;
         break;
-    case 4:
+    case DIR8_DOWN:
         gWorld->scrollDY = args[1];
         break;
-    case 5:
+    case DIR8_DOWN_LEFT:
         gWorld->scrollDX = -diagonal;
         gWorld->scrollDY = diagonal;
         break;
-    case 6:
+    case DIR8_LEFT:
         gWorld->scrollDX = -args[1];
         break;
-    case 7:
+    case DIR8_UP_LEFT:
         gWorld->scrollDX = -diagonal;
         gWorld->scrollDY = -diagonal;
         break;
@@ -600,8 +622,14 @@ u32 cmd_open_menu_or_fade(void *unused0, void *unused1, u32 *args)
     return 1;
 }
 
-/* 0 forgets whom the bros attacked last, 1 ends the choice of a command and starts the action, 2 gives all
- * keys back. */
+enum TurnCmd
+{
+    TURN_FORGET_TARGETS, /* whom the bros attacked last */
+    TURN_START_ACTION, /* the choice of a command ends */
+    TURN_FREE_KEYS
+};
+
+/* args[0]: enum TurnCmd */
 u32 cmd_battle_turn(void *unused0, void *unused1, s32 *args)
 {
     s32 i;
@@ -609,10 +637,10 @@ u32 cmd_battle_turn(void *unused0, void *unused1, s32 *args)
 
     switch (*args)
     {
-    case 0:
+    case TURN_FORGET_TARGETS:
         gWorld->lastTarget[0] = gWorld->lastTarget[1] = NO_LAST_TARGET;
         break;
-    case 1:
+    case TURN_START_ACTION:
         command_ring_close(gWorld->commandRing);
         cursor_release();
         info_line_start_slide_out();
@@ -627,7 +655,7 @@ u32 cmd_battle_turn(void *unused0, void *unused1, s32 *args)
         }
         gWorld->stateTask.fn = turn_run_action;
         break;
-    case 2:
+    case TURN_FREE_KEYS:
         gWorld->blockedKeys = 0;
         gWorld->hitFlags.blocksKeys = 0;
         break;

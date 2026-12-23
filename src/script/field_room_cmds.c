@@ -197,20 +197,27 @@ s8 cmd_wait_room_transition(struct ScriptTask *script, struct ScriptThread *thre
     return 1;
 }
 
-/* Script command: 0 stops the bros for the script, 1 starts the waves of the map, 2 ends them. */
+enum RoomDisplay
+{
+    DISPLAY_BATTLE_TRANSITION, /* the one before a battle */
+    DISPLAY_WAVES, /* of the map */
+    DISPLAY_NO_WAVES
+};
+
+/* Script command: an effect of the whole screen (enum RoomDisplay). */
 s8 cmd_room_display(struct ScriptTask *script, void *unused, u32 *args)
 {
     s32 op = *args++;
 
     switch (op)
     {
-    case 0:
+    case DISPLAY_BATTLE_TRANSITION:
         room_start_battle_transition(SCRIPT_ROOM(script), *args, 0);
         break;
-    case 1:
+    case DISPLAY_WAVES:
         room_start_waves(SCRIPT_ROOM(script), 0);
         break;
-    case 2:
+    case DISPLAY_NO_WAVES:
         room_stop_waves(SCRIPT_ROOM(script));
         break;
     }
@@ -227,33 +234,44 @@ s8 cmd_set_pair_move(struct ScriptTask *script, void *unused, u32 *args)
     return 1;
 }
 
-/* Script command: starts one of the bros' special poses and moves; numbers below 5 are pair moves as in
- * cmd_set_pair_move. */
+enum PairControl
+{
+    PAIR_READY_SURF = 5,
+    PAIR_START_SURF,
+    PAIR_END_SURF,
+    PAIR_SURF_INTO_WHIRLPOOL,
+    PAIR_HAMMER_COLOUR,
+    PAIR_END_TOOL,
+    PAIR_STOP_SURF
+};
+
+/* Script command: starts one of the bros' special poses and moves; numbers below
+ * PAIR_READY_SURF are pair moves as in cmd_set_pair_move. */
 s8 cmd_control_pair(struct ScriptTask *script, void *unused, u32 *args)
 {
     u32 mode = *args;
 
     switch (mode)
     {
-    case 5:
+    case PAIR_READY_SURF:
         bros_ready_surf(SCRIPT_ROOM(script));
         break;
-    case 6:
+    case PAIR_START_SURF:
         bros_start_surf(SCRIPT_ROOM(script));
         break;
-    case 7:
+    case PAIR_END_SURF:
         bros_end_surf(SCRIPT_ROOM(script));
         break;
-    case 8:
+    case PAIR_SURF_INTO_WHIRLPOOL:
         bros_surf_into_whirlpool(SCRIPT_ROOM(script), 1);
         break;
-    case 9:
+    case PAIR_HAMMER_COLOUR:
         room_set_hammer_color(SCRIPT_ROOM(script));
         break;
-    case 10:
+    case PAIR_END_TOOL:
         front_bro_end_tool(SCRIPT_ROOM(script));
         break;
-    case 11:
+    case PAIR_STOP_SURF:
         bros_stop_surf(SCRIPT_ROOM(script));
         break;
     default:
@@ -364,19 +382,25 @@ s8 cmd_open_menu(struct ScriptTask *script, void *unused, s32 *args)
     return 0;
 }
 
-/* Script command: 0 goes on with a fade that is on hold, 1 does so in the other direction, 2 puts the
- * running one on hold. */
+enum FadeControl
+{
+    FADE_GO_ON,
+    FADE_GO_BACK, /* in the other direction */
+    FADE_ON_HOLD
+};
+
+/* Script command: puts the running fade on hold or goes on with it (enum FadeControl). */
 s8 cmd_control_fade(struct ScriptTask *script, void *unused, s32 *args)
 {
     s32 mode = *args;
 
     switch (mode)
     {
-    case 0:
-    case 1:
+    case FADE_GO_ON:
+    case FADE_GO_BACK:
         room_resume_fade(SCRIPT_ROOM(script), mode);
         break;
-    case 2:
+    case FADE_ON_HOLD:
         room_hold_fade(SCRIPT_ROOM(script));
         break;
     }
@@ -413,8 +437,17 @@ s8 cmd_fade_palettes(struct ScriptTask *script, void *unused, u32 *args)
     return 1;
 }
 
-/* Script command: fades the whole screen in or out from black (0, 1) or white (2, 3), or starts a circle
- * wipe around the first bro (4, 5). */
+enum ScreenFade
+{
+    SCREEN_FROM_BLACK,
+    SCREEN_TO_BLACK,
+    SCREEN_FROM_WHITE,
+    SCREEN_TO_WHITE,
+    SCREEN_CIRCLE_OPENS, /* around the first bro */
+    SCREEN_CIRCLE_CLOSES
+};
+
+/* Script command: fades the whole screen or starts a circle wipe (enum ScreenFade). */
 s8 cmd_fade_screen(struct ScriptTask *script, void *unused, u32 *args)
 {
     u16 mode = 0;
@@ -424,25 +457,25 @@ s8 cmd_fade_screen(struct ScriptTask *script, void *unused, u32 *args)
 
     switch (*args++)
     {
-    case 0:
+    case SCREEN_FROM_BLACK:
         mode = FADE_IN;
         colour = RGB_BLACK;
         break;
-    case 1:
+    case SCREEN_TO_BLACK:
         mode = FADE_OUT;
         colour = RGB_BLACK;
         break;
-    case 2:
+    case SCREEN_FROM_WHITE:
         mode = FADE_IN;
         colour = FADE_WHITE;
         break;
-    case 3:
+    case SCREEN_TO_WHITE:
         mode = FADE_OUT;
         colour = FADE_WHITE;
         break;
-    case 5:
+    case SCREEN_CIRCLE_CLOSES:
         mode = 1;
-    case 4:
+    case SCREEN_CIRCLE_OPENS:
         room_entry_screen_pos(SCRIPT_ROOM(script), SCRIPT_ROOM(script)->front->index, &x, &y);
         room_start_circle_wipe(SCRIPT_ROOM(script), FADE_CIRCLE_OPEN + mode, *args, x, y - 16);
         return 1;
@@ -659,13 +692,20 @@ s8 cmd_change_room_cells(struct ScriptTask *owner, void *unused, struct ChangeRo
     return 0;
 }
 
-/* Script command: sets the start (kinds 0, 1) or the destination (2, 3) of the enemy's walk, in tiles for
- * the odd kinds. With args[0] set it is that of its body. */
+enum MovePoint
+{
+    MOVE_POINT_START = 0,
+    MOVE_POINT_IN_TILES = 1,
+    MOVE_POINT_DEST = 2
+};
+
+/* Script command: sets the start or the destination (args[1]: bits of enum MovePoint) of the enemy's walk. With
+ * args[0] set it is that of its body. */
 s8 cmd_set_move_points(void *unused0, struct FieldObj *obj, void *unused2, u32 *args)
 {
     if (*args++ != 0)
         obj = obj->u.enemy.body;
-    if ((*args & 1) != 0)
+    if ((*args & MOVE_POINT_IN_TILES) != 0)
     {
         args[1] <<= 4;
         args[2] <<= 4;
@@ -673,14 +713,14 @@ s8 cmd_set_move_points(void *unused0, struct FieldObj *obj, void *unused2, u32 *
     }
     switch ((s32)*args++)
     {
-    case 0:
-    case 1:
+    case MOVE_POINT_START:
+    case MOVE_POINT_START | MOVE_POINT_IN_TILES:
         obj->moveStartX = *args++;
         obj->moveStartY = *args++;
         obj->moveStartOffset = *args;
         break;
-    case 2:
-    case 3:
+    case MOVE_POINT_DEST:
+    case MOVE_POINT_DEST | MOVE_POINT_IN_TILES:
         obj->moveDestX = *args++;
         obj->moveDestY = *args;
         break;
@@ -709,41 +749,52 @@ s8 cmd_set_wander_lengths(void *unused0, struct FieldObj *obj, void *unused2, u3
     return 1;
 }
 
-/* Script command: ends the object's scale tweens (2: x, 4: y, 6: both) or its rotation (16), or waits for
- * them (3, 5, 7, 17). */
+enum TweenControl
+{
+    TWEEN_END_SCALE_X = 2,
+    TWEEN_WAIT_SCALE_X,
+    TWEEN_END_SCALE_Y,
+    TWEEN_WAIT_SCALE_Y,
+    TWEEN_END_SCALE,
+    TWEEN_WAIT_SCALE,
+    TWEEN_END_ROTATION = 16,
+    TWEEN_WAIT_ROTATION
+};
+
+/* Script command: ends the tweens of the object's size or rotation, or waits for them (enum TweenControl). */
 s8 cmd_control_tweens(struct ScriptTask *script, struct FieldObj *obj, struct ScriptThread *thread, s32 *args)
 {
     switch (args[0])
     {
-    case 6:
+    case TWEEN_END_SCALE:
         obj_stop_scale_y_tween(obj);
-    case 2:
+    case TWEEN_END_SCALE_X:
         obj_stop_scale_x_tween(obj);
         break;
-    case 4:
+    case TWEEN_END_SCALE_Y:
         obj_stop_scale_y_tween(obj);
         break;
-    case 16:
+    case TWEEN_END_ROTATION:
         obj_stop_rotation_tween(obj);
         break;
-    case 7:
+    case TWEEN_WAIT_SCALE:
         if (!obj_scale_y_tween_running(obj))
             break;
-    case 3:
+    case TWEEN_WAIT_SCALE_X:
         if (obj_scale_x_tween_running(obj))
         {
             thread->pc = thread->cmdStart;
             return 0;
         }
         break;
-    case 5:
+    case TWEEN_WAIT_SCALE_Y:
         if (obj_scale_y_tween_running(obj))
         {
             thread->pc = thread->cmdStart;
             return 0;
         }
         break;
-    case 17:
+    case TWEEN_WAIT_ROTATION:
         if (obj_rotation_tween_running(obj))
         {
             thread->pc = thread->cmdStart;

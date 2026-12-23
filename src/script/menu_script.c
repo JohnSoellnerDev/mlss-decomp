@@ -453,40 +453,39 @@ s8 menu_script_run_command(struct MenuScript *script, struct ScriptThread *threa
     }
 }
 
-/* Starts a script in the thread of sprite args[1]. Bit 0 of args[0]: this thread waits for it; bit 1: it is
- * at args[2], else it follows here and this thread goes on at args[2]; bit 2: it is queued if the sprite's
- * thread runs one. */
+/* Starts a script in the thread of sprite args[1] (args[0]: enum ScriptStart, args[2]: its address, or the end of
+ * what is here). */
 u32 cmd_menu_start_slot_script(struct MenuScript *script, struct ScriptThread *thread, u32 *args, u8 caller)
 {
     struct ScriptThread *slot = &(script->state->threads + args[1])[1];
     u32 flags = SCRIPT_RUNNING;
 
-    if (args[0] & 1)
+    if (args[0] & START_AND_WAIT)
     {
         thread->flags = thread->flags | SCRIPT_PAUSED;
         flags = SCRIPT_RUNNING | SCRIPT_RESUME_CALLER;
     }
     switch (args[0])
     {
-    case 0:
-    case 1:
+    case START_HERE:
+    case START_HERE | START_AND_WAIT:
         thread_start_script(script->ctx, slot, thread->pc, args[2], flags, caller);
         thread->pc = args[2];
         break;
-    case 2:
-    case 3:
+    case START_AT_ADDRESS:
+    case START_AT_ADDRESS | START_AND_WAIT:
         thread_start_script(script->ctx, slot, args[2], 0, flags, caller);
         break;
-    case 4:
-    case 5:
+    case START_QUEUED:
+    case START_QUEUED | START_AND_WAIT:
         if (SCRIPT_THREAD_IDLE(slot))
             thread_start_script(script->ctx, slot, thread->pc, args[2], flags, caller);
         else
             thread_queue_script(script->ctx, slot, thread->pc, args[2], flags, caller);
         thread->pc = args[2];
         break;
-    case 6:
-    case 7:
+    case START_QUEUED | START_AT_ADDRESS:
+    case START_QUEUED | START_AT_ADDRESS | START_AND_WAIT:
         if (SCRIPT_THREAD_IDLE(slot))
             thread_start_script(script->ctx, slot, args[2], 0, flags, caller);
         else
@@ -498,22 +497,31 @@ u32 cmd_menu_start_slot_script(struct MenuScript *script, struct ScriptThread *t
     return !(thread->flags & SCRIPT_PAUSED);
 }
 
-/* args[0]: 0 hides the sprite, 1 shows it, 2-4 put it in front of all others, behind them or between. */
+enum MenuSpriteShow
+{
+    MENU_SPRITE_HIDDEN,
+    MENU_SPRITE_SHOWN,
+    MENU_SPRITE_FRONT, /* in front of all others */
+    MENU_SPRITE_BACK,
+    MENU_SPRITE_MIDDLE
+};
+
+/* Shows or hides the sprite, or puts it in front of others (args[0]: enum MenuSpriteShow). */
 u32 cmd_menu_own_set_shown(struct MenuScript *script, void *unused, u32 *args)
 {
     switch (args[0])
     {
-    case 0:
-    case 1:
+    case MENU_SPRITE_HIDDEN:
+    case MENU_SPRITE_SHOWN:
         SCRIPT_TWEEN(script, OWN_TWEEN(script)).shown = args[0] & 1;
         break;
-    case 2:
+    case MENU_SPRITE_FRONT:
         SCRIPT_TWEEN(script, OWN_TWEEN(script)).sprite->depth = 0;
         break;
-    case 3:
+    case MENU_SPRITE_BACK:
         SCRIPT_TWEEN(script, OWN_TWEEN(script)).sprite->depth = DEPTH_BACK;
         break;
-    case 4:
+    case MENU_SPRITE_MIDDLE:
         SCRIPT_TWEEN(script, OWN_TWEEN(script)).sprite->depth = DEPTH_MIDDLE;
         break;
     }
@@ -538,8 +546,17 @@ static inline void tween_set_anim_speed(struct MenuScript *script, u8 index, u32
         SCRIPT_TWEEN(script, index).sprite->animSpeed = speed << 4;
 }
 
-/* args[0]: 0 speed of its moves, 1 speed of its animation, 2 in front of sprite args[1], 3 behind it, 4 its
- * height, 5 its priority. */
+enum MenuSpriteValue
+{
+    MENU_SPRITE_SPEED, /* of its moves */
+    MENU_SPRITE_ANIM_SPEED,
+    MENU_SPRITE_BEFORE, /* in front of sprite args[1] */
+    MENU_SPRITE_BEHIND, /* sprite args[1] */
+    MENU_SPRITE_HEIGHT,
+    MENU_SPRITE_PRIORITY
+};
+
+/* Sets a value (args[0]: enum MenuSpriteValue) of the sprite. */
 u32 cmd_menu_own_set_value(struct MenuScript *script, void *unused, u32 *args)
 {
     u8 index = OWN_TWEEN(script);
@@ -547,13 +564,13 @@ u32 cmd_menu_own_set_value(struct MenuScript *script, void *unused, u32 *args)
 
     switch (*args++)
     {
-    case 0:
+    case MENU_SPRITE_SPEED:
         tween_set_speed(script, index, *args);
         break;
-    case 1:
+    case MENU_SPRITE_ANIM_SPEED:
         tween_set_anim_speed(script, index, *args);
         break;
-    case 2:
+    case MENU_SPRITE_BEFORE:
     {
         struct Sprite *sprite = SCRIPT_TWEEN(script, index).sprite;
 
@@ -562,7 +579,7 @@ u32 cmd_menu_own_set_value(struct MenuScript *script, void *unused, u32 *args)
             sprite->depth = depth - 1;
         break;
     }
-    case 3:
+    case MENU_SPRITE_BEHIND:
     {
         struct Sprite *sprite = SCRIPT_TWEEN(script, index).sprite;
 
@@ -571,10 +588,10 @@ u32 cmd_menu_own_set_value(struct MenuScript *script, void *unused, u32 *args)
             sprite->depth = depth + 1;
         break;
     }
-    case 4:
+    case MENU_SPRITE_HEIGHT:
         SCRIPT_TWEEN(script, index).height = *args;
         break;
-    case 5:
+    case MENU_SPRITE_PRIORITY:
     {
         struct Sprite *sprite = SCRIPT_TWEEN(script, index).sprite;
 
