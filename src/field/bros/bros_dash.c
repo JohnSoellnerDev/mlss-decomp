@@ -449,7 +449,7 @@ void bros_step_dash(struct Room *room)
     if (room->front->action <= BRO_DASH_CRASH_PAUSE && room->back->action <= BRO_DASH_CRASH_PAUSE)
     {
         bro_check_exit(room, room->front, 1, 1, useDir);
-        if (BRO_ON_TILE_CORNERS(room->back))
+        if (room->back->u.bro.onTileCorners != 0u)
         {
             room->back->u.bro.onTileCorners = bro_hits_tile(room->back);
             room->back->airborne = room->back->u.bro.onTileCorners;

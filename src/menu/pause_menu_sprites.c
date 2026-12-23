@@ -189,7 +189,7 @@ void pause_menu_create_sprites(struct PauseMenu *menu)
     obj_palettes_load(5, 0x6002, 0, 0, 0, &menu->slotMask, -1);
     if (!room->together && !room->switching)
     {
-        if (!ROOM_LUIGI_LEADS(room))
+        if (room->leader == LEADER_MARIO)
             menu->bro = sprite_new(5, 0x6003, 1, -1, -1, -1, -1);
         else
             menu->bro = sprite_new(5, 0x6004, 1, -1, -1, -1, -1);

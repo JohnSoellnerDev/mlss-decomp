@@ -206,7 +206,7 @@ void room_update(struct Room *obj)
         break;
     case ROOM_SWITCH_LEADER:
         room_step_scroll(obj);
-        if ((u8)room_is_scrolling(obj))
+        if (room_is_scrolling(obj))
             break;
         if (obj->back->u.bro.button->savedPosB[0] != -1)
         {

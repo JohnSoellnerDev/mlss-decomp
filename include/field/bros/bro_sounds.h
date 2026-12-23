@@ -46,7 +46,7 @@ enum BroSound
 };
 
 /* When the player tries to switch from one bro to the other */
-#define SOUND_SWITCH_BRO(room) (!ROOM_LUIGI_LEADS(room) ? 0x1B : 9)
+#define SOUND_SWITCH_BRO(room) (room->leader == LEADER_MARIO ? 0x1B : 9)
 
 #define HAND_SOUND_CHARGE(bro) ((bro)->index == 0 ? SOUND_FIRE_CHARGE : SOUND_THUNDER_CHARGE)
 #define HAND_SOUND_READY(bro) ((bro)->index == 0 ? SOUND_FIRE_READY : SOUND_THUNDER_READY)

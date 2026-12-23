@@ -144,6 +144,10 @@ enum RoomStep
     ROOM_RUN
 };
 
+/* Room.leader while Mario walks in front. Unsigned like the field: compared with a signed number the field is
+ * read as a whole word first (docs/matching.md). */
+#define LEADER_MARIO 0u
+
 /* How the picture of the room comes and goes (Room.fadeMode) */
 enum RoomFade
 {
@@ -332,8 +336,9 @@ struct Room
     struct FieldObj *back; /* the one who follows */
     /* 0x208 */
     u8 maySwitch : 1; /* Start switches the leading bro */
-    u32 playerSteers : 1; /* 0: a script has the bros; enemies take it for the index of a bro to go for */
-    u32 leader : 1; /* index of the bro that walks in front (front) */
+    unsigned playerSteers
+        : 1; /* 0: a script has the bros; enemies take it for the index of a bro to go for */
+    unsigned leader : 1; /* index of the bro that walks in front (front) */
     u8 joinsOnTouch : 1; /* bros who are apart walk together again when they touch; 0: a script runs then */
     u16 together : 1; /* the two walk together; 0: only the leader moves */
     u8 catchUp : 1; /* the second bro is still above the first one and walks on */
@@ -441,7 +446,7 @@ struct Room
     u8 staysAfterFlight : 1; /* the enemy is not stopped when the bros fled */
     u8 battleStart : 3; /* enum BattleStart */
     u8 battleBro : 1; /* index of the bro who met the enemy */
-    u8 battleScrolling : 1; /* the camera moves to the bros */
+    u16 battleScrolling : 1; /* the camera moves to the bros */
     u8 scrollsBack : 1; /* and again after the battle */
     u16 touchedBattleId; /* the battle of the enemy that was touched */
     struct BattleParams battle; /* 0x2AC: the next battle, and how the last one ended */
@@ -548,12 +553,6 @@ static inline u32 room_saved_camera_follows(struct Room *room)
 {
     return room->savedCameraFollows;
 }
-
-/* The leader field as a condition (entries[0] is Mario, entries[1] Luigi) */
-#define ROOM_LUIGI_LEADS(room) (ROOM_BYTE(room, 0x208) & 4)
-
-/* playerSteers as a condition */
-#define ROOM_PLAYER_STEERS(room) (ROOM_BYTE(room, 0x208) & 2)
 
 extern const u8 gRoomTriggerTaskClass[];
 extern const u8 gRoomSpriteTaskClass[];

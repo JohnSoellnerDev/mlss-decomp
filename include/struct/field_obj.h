@@ -119,7 +119,7 @@ struct FieldObjPose
     enum TileContact tileContact : 2;
     u8 onUpperFloor : 1; /* stands on the cell's upper floor */
     u8 slopeDir : 2;
-    u32 layers : 2; /* the cell's collision layers */
+    unsigned layers : 2; /* the cell's collision layers */
     u8 : 2;
 };
 
@@ -400,7 +400,7 @@ struct FieldObjBro
     u8 statusIndex : 3;
     /* 0x35A */
     u8 insideObj : 1; /* came out inside an object and has not left it yet */
-    u32 onTileCorners : 1; /* bro_hits_tile */
+    unsigned onTileCorners : 1; /* bro_hits_tile */
     u8 exhausted : 1; /* stands bent over with 1 HP or less */
     u8 : 5;
     /* 0x35B */
@@ -541,7 +541,7 @@ struct FieldObj
     enum TileContact tileContact : 2;
     u8 onUpperFloor : 1; /* stands on the cell's upper floor */
     u8 slopeDir : 2;
-    u32 layers : 2; /* the cell's collision layers */
+    unsigned layers : 2; /* the cell's collision layers */
     u8 : 2;
     struct FieldObjPose prev; /* 0x28: the frame before; its last word holds the sprite position */
     u16 prevSpriteX; /* 0x50 */
@@ -767,9 +767,6 @@ enum FieldObjSide
 
 /* The byte of tileSides (bits 3-6) */
 #define TILE_SIDES_BYTE(obj) FIELD_OBJ_BYTE(obj, 0x25)
-
-/* u.bro.onTileCorners, where the code reads the whole byte */
-#define BRO_ON_TILE_CORNERS(bro) (FIELD_OBJ_BYTE(bro, 0x35A) & 2)
 
 /* 0 for the bro in front (u.bro.leads), 1 for the one behind him */
 #define BRO_PLACE(bro) ((FIELD_OBJ_BYTE(bro, 0x352) >> 7) ^ 1)

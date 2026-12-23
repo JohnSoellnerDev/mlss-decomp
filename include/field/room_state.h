@@ -15,7 +15,7 @@ extern const u8 gHeapTagBattle[];
 void room_block_keys(struct Room *obj, u16 keepMask);
 void room_replace_palette(s32 unused, u32 bank, u32 index, s32 slot);
 void room_stop_scroll(struct Room *obj);
-u16 room_is_scrolling(struct Room *obj);
+bool room_is_scrolling(struct Room *obj);
 void room_entry_screen_pos(struct Room *obj, u32 index, s32 *screenX, s32 *screenY);
 void camera_stop_following(struct Room *obj);
 void camera_start_following(struct Room *obj);

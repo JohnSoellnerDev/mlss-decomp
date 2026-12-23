@@ -52,7 +52,7 @@ u8 bro_stop_at_tiles(struct FieldObj *bro)
 {
     u8 stoppedSides = 0;
 
-    if (bro->active && bro->stoppedByTiles && !BRO_ON_TILE_CORNERS(bro))
+    if (bro->active && bro->stoppedByTiles && bro->u.bro.onTileCorners == 0u)
     {
         bro->u.bro.slideX = bro->posX;
         bro->u.bro.slideY = bro->posY;

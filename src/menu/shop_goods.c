@@ -244,7 +244,7 @@ void shop_texts_step(struct ShopMenu *menu)
                         {
                             if (!room->together && !room->switching)
                             {
-                                if (!ROOM_LUIGI_LEADS(room))
+                                if (room->leader == LEADER_MARIO)
                                     draw_text(menu->question, 0x1A, n++ * 0x3E + 3, 0x12,
                                               texts[menu->shop]->texts[SHOP_TEXT_MARIO], TEXT_ON_BOX);
                                 else

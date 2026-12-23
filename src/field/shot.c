@@ -137,9 +137,6 @@ void shot_start(struct WaterShot *shot, u32 kind, struct FieldObj *bro, s32 fram
     shot->owner = bro;
 }
 
-/* WaterShot.objSides as a byte */
-#define SHOT_OBJ_SIDES(shot) (((u8 *)(shot))[2] & 0xF)
-
 /* One frame of a shot. Animation n + 5 is the splash of animation n; when it has ended the shot is no longer
  * active. Kind 4 splashes at once, the others fly until they hit something or reach their range. */
 void shot_step(struct WaterShot *shot, struct FieldObj **list, u32 count)
@@ -168,7 +165,7 @@ void shot_step(struct WaterShot *shot, struct FieldObj **list, u32 count)
             else
             {
                 shot_resolve_contacts(shot, list, count);
-                if (shot_stop_at_tiles(shot) != 0 || SHOT_OBJ_SIDES(shot) != 0)
+                if (shot_stop_at_tiles(shot) != 0 || shot->objSides != 0u)
                 {
                     sprite_set_anim(shot->sprite, shot->sprite->anim + SHOT_SPLASH, 0, NULL, 0);
                     if (shot->startFrame != 0)

@@ -20,7 +20,7 @@ struct WaterShot
     u8 onUpperFloor : 1;
     u8 solid : 1; /* objects and walls push it back out */
     /* 0x02 */
-    u32 objSides : 4; /* the sides an object was hit on */
+    unsigned objSides : 4; /* the sides an object was hit on */
     u8 tileSides : 4; /* and a wall */
     u8 filler3[5];
     s32 posX; /* 0x08 */

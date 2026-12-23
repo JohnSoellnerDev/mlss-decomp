@@ -31,9 +31,6 @@
 #define OBJ_SHADOW_KIND (7 << 15)
 #define OBJ_FLAG_VISIBLE (1 << 25)
 
-/* SpriteEntry.dirMode is not 0. */
-#define SPRITE_HAS_DIRS(entry) (((u8 *)entry)[3] & 0x60)
-
 /* FieldObj.dir as obj_resolve_contacts reads it: from a halfword */
 struct DirHalf
 {
@@ -267,7 +264,7 @@ void obj_build_sprite(struct FieldObj *obj, const u16 *kinds, const u16 *extras,
         frame = obj->spriteSave.frame;
         flip = obj->spriteSave.flipX;
     }
-    else if ((SPRITE_HAS_DIRS(entry)) && obj->defaultRecord <= 7)
+    else if (entry->dirMode != 0u && obj->defaultRecord <= 7)
     {
         u32 dir = obj->defaultRecord; /* without a direction: the animation */
 

@@ -353,45 +353,29 @@ void obj_stop_scale_x_tween(struct FieldObj *obj)
     obj->scaleXMode = 0;
 }
 
-/* Returns whether any of the bits is set */
-#define RETURN_ANY(bits) \
-    u32 set = bits;      \
-    u8 any = set;        \
-                         \
-    while (set != 0)     \
-    {                    \
-        any = 1;         \
-        break;           \
-    }                    \
-    return any
-
-/* The two bytes from moveMode to moveStopsAtTiles. The masks below are its fields: moveMode, scaleXMode and
- * scaleYMode in the first byte, stretchXMode, stretchYMode and rotationMode in the second. */
-#define MOVE_BYTE(obj, n) (&(obj)->blinkTimer)[1 + (n)]
-
-u8 obj_rotation_tween_running(struct FieldObj *obj)
+bool obj_rotation_tween_running(struct FieldObj *obj)
 {
-    RETURN_ANY(MOVE_BYTE(obj, 1) & 0x30);
+    return obj->rotationMode != 0;
 }
 
-s32 obj_stretch_y_tween_running(struct FieldObj *obj)
+bool obj_stretch_y_tween_running(struct FieldObj *obj)
 {
-    RETURN_ANY(MOVE_BYTE(obj, 1) & 0xC);
+    return obj->stretchYMode != 0;
 }
 
-s32 obj_stretch_x_tween_running(struct FieldObj *obj)
+bool obj_stretch_x_tween_running(struct FieldObj *obj)
 {
-    RETURN_ANY(MOVE_BYTE(obj, 1) & 0x3);
+    return obj->stretchXMode != 0;
 }
 
-u8 obj_scale_y_tween_running(struct FieldObj *obj)
+bool obj_scale_y_tween_running(struct FieldObj *obj)
 {
-    RETURN_ANY(MOVE_BYTE(obj, 0) & 0xC0);
+    return obj->scaleYMode != 0;
 }
 
-u8 obj_scale_x_tween_running(struct FieldObj *obj)
+bool obj_scale_x_tween_running(struct FieldObj *obj)
 {
-    RETURN_ANY(MOVE_BYTE(obj, 0) & 0x30);
+    return obj->scaleXMode != 0;
 }
 
 /* Starts to turn the sprite by angleArg (0x100 = a full turn); the sign of turn is the way round. TWEEN_STEP
@@ -442,9 +426,9 @@ void obj_set_jump_gravity(struct FieldObj *obj, s32 gravity)
     obj->defaultGravity = gravity;
 }
 
-u8 obj_move_running(struct FieldObj *obj)
+bool obj_move_running(struct FieldObj *obj)
 {
-    RETURN_ANY(MOVE_BYTE(obj, 0) & 0x7);
+    return obj->moveMode != 0;
 }
 
 extern const u8 gObjMoveTableMode1[];

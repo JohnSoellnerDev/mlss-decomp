@@ -90,17 +90,9 @@ void room_stop_scroll(struct Room *obj)
 }
 
 /* Whether room_start_scroll still moves the camera. */
-u16 room_is_scrolling(struct Room *obj)
+bool room_is_scrolling(struct Room *obj)
 {
-    u32 pendingAxes = ROOM_BYTE(obj, 0xF9) & 0x3;
-    u8 result = pendingAxes;
-
-    while (pendingAxes != 0)
-    {
-        result = 1;
-        break;
-    }
-    return result;
+    return obj->cameraAxes != 0;
 }
 
 /* Where object `index` is on the screen. */

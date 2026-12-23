@@ -339,7 +339,7 @@ void bros_step_sync(struct Room *room)
 
             if (room->back->zOffset == 0)
                 room->back->followsFloor = 1;
-            if (BRO_ON_TILE_CORNERS(room->back))
+            if (room->back->u.bro.onTileCorners != 0u)
             {
                 room->back->u.bro.onTileCorners = bro_hits_tile(room->back);
                 room->back->airborne = room->back->u.bro.onTileCorners;

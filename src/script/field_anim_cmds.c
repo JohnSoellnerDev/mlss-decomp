@@ -455,7 +455,7 @@ void field_script_check_move(void *unused, struct FieldObj *obj, struct ScriptTh
 
 void field_script_check_scroll(struct ScriptTask *script, void *unused, struct ScriptThread *thread)
 {
-    if ((u8)room_is_scrolling(SCRIPT_ROOM(script)) == 0)
+    if (room_is_scrolling(SCRIPT_ROOM(script)) == 0)
         thread->flags ^= SCRIPT_WAIT_SCROLL;
 }
 

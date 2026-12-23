@@ -619,12 +619,12 @@ void glurp_grow(struct Room *room, struct FieldObj *enemy, struct EnemySteps *st
 {
     struct FieldObjAi *ai = &enemy->ai;
 
-    if (!(u8)obj_scale_x_tween_running(enemy))
+    if (!obj_scale_x_tween_running(enemy))
     {
         obj_stop_scale_x_tween(enemy);
         ai->bit2 = 1;
     }
-    if (!(u8)obj_scale_y_tween_running(enemy))
+    if (!obj_scale_y_tween_running(enemy))
     {
         obj_stop_scale_y_tween(enemy);
         ai->bit3 = 1;

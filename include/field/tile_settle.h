@@ -255,7 +255,7 @@ enum FloorProbe
     if (obj->zOffset > 0 && obj->jumpFrame == -1 && obj->followsFloor && obj->standingOn == -1 && \
         cellStep == 0)                                                                            \
     {                                                                                             \
-        if (obj->zOffset <= obj->moveSpeed && (FIELD_OBJ_BYTE(obj, 0x26) & 0x30) /* layers */)    \
+        if (obj->zOffset <= obj->moveSpeed && obj->layers != 0u)                                  \
             obj->zOffset = 0;                                                                     \
         else                                                                                      \
             obj_jump_at_speed(obj, 0, -1, obj->moveSpeed);                                        \

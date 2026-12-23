@@ -367,7 +367,7 @@ void field_script_update_waits(struct FieldScript *script)
 
     for (; i > 0; i--, flags += sizeof(struct ScriptThread) / 2, thread++)
     {
-        if ((*flags & SCRIPT_WAIT_SCROLL) && (u8)room_is_scrolling(SCRIPT_ROOM(script->base)) == 0)
+        if ((*flags & SCRIPT_WAIT_SCROLL) && room_is_scrolling(SCRIPT_ROOM(script->base)) == 0)
             *flags ^= SCRIPT_WAIT_SCROLL;
         if (*flags & SCRIPT_WAIT_TIMER)
             thread_count_wait(script->base->ctx, thread);
@@ -387,8 +387,7 @@ void field_script_update_waits(struct FieldScript *script)
                 objThread->flags ^= SCRIPT_WAIT_MOTION;
             if (objThread->flags & SCRIPT_WAIT_ANIM)
                 field_script_count_anim(script->base, *entry, objThread);
-            if ((objThread->flags & SCRIPT_WAIT_SCROLL) &&
-                (u8)room_is_scrolling(SCRIPT_ROOM(script->base)) == 0)
+            if ((objThread->flags & SCRIPT_WAIT_SCROLL) && room_is_scrolling(SCRIPT_ROOM(script->base)) == 0)
                 objThread->flags ^= SCRIPT_WAIT_SCROLL;
             if (objThread->flags & SCRIPT_WAIT_TIMER)
                 thread_count_wait(script->base->ctx, objThread);
@@ -674,7 +673,7 @@ void side_script_update_waits(struct FieldScript *script)
 {
     struct ScriptThread *thread = &gFieldScript->threads[FIELD_THREAD_SIDE];
 
-    if ((thread->flags & SCRIPT_WAIT_SCROLL) && (u8)room_is_scrolling(SCRIPT_ROOM(script->base)) == 0)
+    if ((thread->flags & SCRIPT_WAIT_SCROLL) && room_is_scrolling(SCRIPT_ROOM(script->base)) == 0)
         thread->flags ^= SCRIPT_WAIT_SCROLL;
     if (thread->flags & SCRIPT_WAIT_TIMER)
         thread_count_wait(script->base->ctx, thread);

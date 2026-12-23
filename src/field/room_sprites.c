@@ -372,7 +372,7 @@ void room_run_triggers(struct Task *task)
                 room->pendingZone = 0;
             }
         }
-        if (ROOM_PLAYER_STEERS(room) && !stopped && !room->changingPlaces && !front->moveMode &&
+        if (room->playerSteers != 0u && !stopped && !room->changingPlaces && !front->moveMode &&
             !back->moveMode)
         {
             struct RoomZone **zones;

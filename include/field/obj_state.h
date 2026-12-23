@@ -30,18 +30,18 @@ void obj_stop_stretch_x_tween(struct FieldObj *obj);
 void obj_stop_scale_y_tween(struct FieldObj *obj);
 /* Stops the horizontal scale tween */
 void obj_stop_scale_x_tween(struct FieldObj *obj);
-u8 obj_rotation_tween_running(struct FieldObj *obj);
-s32 obj_stretch_y_tween_running(struct FieldObj *obj);
-s32 obj_stretch_x_tween_running(struct FieldObj *obj);
-u8 obj_scale_y_tween_running(struct FieldObj *obj);
+bool obj_rotation_tween_running(struct FieldObj *obj);
+bool obj_stretch_y_tween_running(struct FieldObj *obj);
+bool obj_stretch_x_tween_running(struct FieldObj *obj);
+bool obj_scale_y_tween_running(struct FieldObj *obj);
 /* Nonzero while the horizontal scale tween runs */
-u8 obj_scale_x_tween_running(struct FieldObj *obj);
+bool obj_scale_x_tween_running(struct FieldObj *obj);
 /* Old-style definition: callers pass the arguments as full words. */
 u32 obj_tween_rotation(struct FieldObj *obj, u32 mode, u16 angle, s32 turn, u16 stepOrFrames);
 bool obj_jump_running(struct FieldObj *obj);
 void obj_start_jump(struct FieldObj *obj, u32 mode, u32 speedOrHeight);
 void obj_set_jump_gravity(struct FieldObj *obj, s32 gravity);
-u8 obj_move_running(struct FieldObj *obj);
+bool obj_move_running(struct FieldObj *obj);
 void obj_start_blink(struct FieldObj *obj, u32 blinkMode);
 s32 obj_compare_depth(struct FieldObj *a, struct FieldObj *b);
 void obj_update_depth(struct FieldObj *obj, struct FieldObj **list, u8 index);

@@ -99,7 +99,7 @@
     {                                                    \
         if (!(room->together || room->switching))        \
         {                                                \
-            if (!ROOM_LUIGI_LEADS(room))                 \
+            if (room->leader == LEADER_MARIO)            \
                 play_sound(onlyMario, -1);               \
             else                                         \
                 play_sound(onlyLuigi, -1);               \

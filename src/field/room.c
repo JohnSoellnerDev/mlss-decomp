@@ -814,14 +814,14 @@ void room_step(struct Room *obj)
         obj->firstLoad = 0;
         obj->runsEnterScript = 0;
         obj->fadedOut = 0;
-        obj->buttons[0].key = !ROOM_LUIGI_LEADS(obj) ? 1 : 2;
-        obj->buttons[0].switchKey = !ROOM_LUIGI_LEADS(obj) ? 0x100 : 0x200;
+        obj->buttons[0].key = obj->leader == LEADER_MARIO ? 1 : 2;
+        obj->buttons[0].switchKey = obj->leader == LEADER_MARIO ? 0x100 : 0x200;
         bro_load_button_icon(obj, obj->front);
         if (obj->front->u.bro.button->prevBlocked)
             dma_copy_or_queue(obj->gfx->tiles[4]->dst + 0x1100,
                               (void *)(obj->front->index * 0x400 + 0x06010FC0), 0x80, 0x20, 0);
-        obj->buttons[1].key = !ROOM_LUIGI_LEADS(obj) ? 2 : 1;
-        obj->buttons[1].switchKey = !ROOM_LUIGI_LEADS(obj) ? 0x200 : 0x100;
+        obj->buttons[1].key = obj->leader == LEADER_MARIO ? 2 : 1;
+        obj->buttons[1].switchKey = obj->leader == LEADER_MARIO ? 0x200 : 0x100;
         bro_load_button_icon(obj, obj->back);
         if (obj->back->u.bro.button->prevBlocked)
             dma_copy_or_queue(obj->gfx->tiles[4]->dst + 0x1100,
