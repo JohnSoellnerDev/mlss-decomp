@@ -94,6 +94,10 @@ struct BarrelClock
     u8 visible;
 };
 
+/* BarrelMarks.base.anim: whether A is held */
+#define MARKS_IDLE 0
+#define MARKS_PRESSED 5
+
 /* The two bars that mark the row and the column of the cursors while A is held */
 struct BarrelMarks
 {

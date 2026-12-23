@@ -545,7 +545,7 @@ struct OptionsMenu *options_menu_create(struct OptionsMenu *menu, u8 prio, const
     child->vtable = gOptionsMenuSpriteTaskClass;
     menu->oamTask = child;
     child->parent = &menu->task;
-    menu->item = 0;
+    menu->item = OPTION_ITEM_LANGUAGE;
     menu->timer = 16;
     menu->windowMap = heap_new_array(0x800, 1, gHeapTagPopupMap, 0);
     menu->lang = gSys.lang;
@@ -711,7 +711,7 @@ void options_menu_update(struct OptionsMenu *menu)
             break;
         if (gSys.keys[0].pressed & A_BUTTON)
         {
-            if (menu->item != 0)
+            if (menu->item != OPTION_ITEM_LANGUAGE)
                 break;
             popup_open(&menu->window, menu->windowMap, 9, 4, 0xC, 0xD, 0xC800);
             menu->langItem = menu->lang;
@@ -735,22 +735,22 @@ void options_menu_update(struct OptionsMenu *menu)
         {
             menu->item--;
             if (menu->item < 0)
-                menu->item = 3;
+                menu->item = OPTION_ITEMS - 1;
             play_sound(SE_MENU_MOVE, -1);
         }
         else if (gSys.keys[0].fired & DPAD_DOWN)
         {
             menu->item++;
-            if (menu->item > 3)
+            if (menu->item >= OPTION_ITEMS)
                 menu->item = 0;
             play_sound(SE_MENU_MOVE, -1);
         }
         menu->cursor->y = menu->item * 24 + 0x2F;
         switch (menu->item)
         {
-        case 0:
+        case OPTION_ITEM_LANGUAGE:
             break;
-        case 1:
+        case OPTION_ITEM_EASY_SLEEP:
             if ((menu->options ^ 1) & 1)
             {
                 if ((gSys.keys[0].pressed & DPAD_LEFT) == 0)
@@ -767,7 +767,7 @@ void options_menu_update(struct OptionsMenu *menu)
             menu->options &= ~OPTION_EASY_SLEEP;
             play_sound(SE_MENU_MOVE, -1);
             break;
-        case 2:
+        case OPTION_ITEM_RUMBLE:
             if (gSys.gbPlayer != 1)
                 break;
             if (!(menu->options & OPTION_RUMBLE))
@@ -787,7 +787,7 @@ void options_menu_update(struct OptionsMenu *menu)
             gSys.rumble = 0;
             play_sound(SE_MENU_MOVE, -1);
             break;
-        case 3:
+        case OPTION_ITEM_AUTO_SLEEP:
             if (!(menu->options & OPTION_AUTO_SLEEP))
             {
                 if ((gSys.keys[0].pressed & DPAD_LEFT) == 0)
@@ -995,9 +995,9 @@ void options_menu_draw_items(struct OptionsMenu *menu, u32 queue)
     s32 item;
 
     MEM_FILL(0, menu->itemTiles, OPTION_ITEM_TILES);
-    for (item = 0; item < 4; item++)
+    for (item = 0; item < OPTION_ITEMS; item++)
     {
-        if (gSys.gbPlayer != 1 && item == 2)
+        if (gSys.gbPlayer != 1 && item == OPTION_ITEM_RUMBLE)
             text_printer_setup(menu->printer, menu->itemTiles, 32, 4, 0, 0, 1, 2, 7, 0);
         else
             text_printer_setup(menu->printer, menu->itemTiles, 32, 4, 0, 0, 1, 2, 5, 0);

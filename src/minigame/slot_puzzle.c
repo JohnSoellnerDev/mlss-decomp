@@ -851,16 +851,16 @@ void barrel_board_draw_scores(struct BarrelBoard *board)
     draw_hud_number(board->bestScore, 2, 15);
 }
 
-/* Shows the score and the best score with their labels. In the languages 2 to 4 the best score has a label
+/* Shows the score and the best score with their labels. In German, Italian and Spanish the best score has a label
    of its own; in the others it is a word above the score's label. */
 void barrel_board_show_scores(struct BarrelBoard *board)
 {
     board->flags |= BARREL_BOARD_SCORE_SHOWN;
     switch (gSys.lang)
     {
-    case 2:
-    case 3:
-    case 4:
+    case LANG_GERMAN:
+    case LANG_ITALIAN:
+    case LANG_SPANISH:
         copy_map_tiles_4x2(HUD_MAP, 12, gBarrelLabelRows[gSys.lang], 0, 3);
         copy_map_tiles_4x2(HUD_MAP, 8, gBarrelLabelRows[gSys.lang], 0, 13);
         break;
@@ -1042,20 +1042,20 @@ void barrel_marks_step(struct BarrelMarks *marks, struct BarrelBoard *board, u32
 {
     mini_obj_keep_frame(&marks->base);
     if ((gSys.keys[0].held & A_BUTTON) && !(board->flags & BARREL_BOARD_LOCKED))
-        marks->base.anim = 5;
+        marks->base.anim = MARKS_PRESSED;
     else
-        marks->base.anim = 0;
+        marks->base.anim = MARKS_IDLE;
     if (marks->base.prevAnim != marks->base.anim)
     {
         switch (marks->base.anim)
         {
-        case 5:
+        case MARKS_PRESSED:
             marks->row->sprite->flags.bits.hold = 0;
             marks->column->sprite->flags.bits.hold = 0;
             marks->row->sprite->flags.bits.mode = ANIM_LOOP;
             marks->column->sprite->flags.bits.mode = ANIM_LOOP;
             break;
-        case 0:
+        case MARKS_IDLE:
             marks->row->sprite->flags.bits.mode = ANIM_HOLD_LAST;
             marks->column->sprite->flags.bits.mode = ANIM_HOLD_LAST;
             break;

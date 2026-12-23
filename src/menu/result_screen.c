@@ -231,16 +231,16 @@ void result_draw_rewards(struct TaskNode *owner)
         }
         switch (icon >> 7)
         {
-        case 1:
+        case GOODS_BADGE:
             text = *gBadgeTable[0x7F & icon].names[gSysLang];
             break;
-        case 2:
+        case GOODS_PANTS:
             text = *gPantsTable[0x7F & icon].names[gSysLang];
             break;
-        case 3:
+        case GOODS_BEAN:
             text = *gBeanTable[0x7F & icon].names[gSysLang];
             break;
-        case 4:
+        case GOODS_ITEM:
             text = *gItemTable[0x7F & icon].names[gSysLang];
             break;
         default:
@@ -1306,6 +1306,11 @@ void bonus_choose_stat(struct TaskNode *owner)
     }
 }
 
+/* 8.8 fixed point */
+#define FACTOR_1_1 0x119
+#define FACTOR_1_2 0x133
+#define FACTOR_1_3 0x14C
+
 /* Rolls the ten numbers (1-5) of the bonus roulette from two random rows of gBonusDigitTable. The table is chosen by how
  * far the stat is behind (or ahead of) what the bro should have at his level, so a neglected stat gets more, and the
  * numbers grow with the level. */
@@ -1338,24 +1343,24 @@ void bonus_digits_roll(u8 *digits, u32 level, u16 *statList, u16 *gains, u32 sta
     {
         switch (stat)
         {
-        case 0:
-            classScale = 0x14C;
-            scale = 0x133;
+        case LEVEL_HP:
+            classScale = FACTOR_1_3;
+            scale = FACTOR_1_2;
             break;
-        case 1:
-            classScale = scale = 0x133;
+        case LEVEL_BP:
+            classScale = scale = FACTOR_1_2;
             break;
-        case 2:
-            classScale = scale = 0x133;
+        case LEVEL_POW:
+            classScale = scale = FACTOR_1_2;
             break;
-        case 3:
-            classScale = scale = 0x133;
+        case LEVEL_SPEED:
+            classScale = scale = FACTOR_1_2;
             break;
-        case 4:
-            classScale = scale = 0x133;
+        case LEVEL_STACHE:
+            classScale = scale = FACTOR_1_2;
             break;
-        case 5:
-            classScale = scale = 0x14C;
+        case LEVEL_DEF:
+            classScale = scale = FACTOR_1_3;
             break;
         }
     }
@@ -1363,24 +1368,24 @@ void bonus_digits_roll(u8 *digits, u32 level, u16 *statList, u16 *gains, u32 sta
     {
         switch (stat)
         {
-        case 0:
-            classScale = 0x119;
-            scale = 0x133;
+        case LEVEL_HP:
+            classScale = FACTOR_1_1;
+            scale = FACTOR_1_2;
             break;
-        case 1:
-            classScale = scale = 0x133;
+        case LEVEL_BP:
+            classScale = scale = FACTOR_1_2;
             break;
-        case 2:
-            classScale = scale = 0x133;
+        case LEVEL_POW:
+            classScale = scale = FACTOR_1_2;
             break;
-        case 3:
-            classScale = scale = 0x119;
+        case LEVEL_SPEED:
+            classScale = scale = FACTOR_1_1;
             break;
-        case 4:
-            classScale = scale = 0x133;
+        case LEVEL_STACHE:
+            classScale = scale = FACTOR_1_2;
             break;
-        case 5:
-            classScale = scale = 0x14C;
+        case LEVEL_DEF:
+            classScale = scale = FACTOR_1_3;
             break;
         }
     }
@@ -2063,16 +2068,16 @@ void reward_icons_draw(void)
     {
         switch (gWorkBuf->rewards[i] >> 7)
         {
-        case 1:
+        case GOODS_BADGE:
             icon = 0xC;
             break;
-        case 2:
+        case GOODS_PANTS:
             icon = (gPantsTable + (gWorkBuf->rewards[i] & 0x7F))->wearers + 0xC;
             break;
-        case 3:
+        case GOODS_BEAN:
             icon = (gWorkBuf->rewards[i] & 0x7F) + 8;
             break;
-        case 4:
+        case GOODS_ITEM:
             icon = (gItemTable + (gWorkBuf->rewards[i] & 0x7F))->icon;
             break;
         }
@@ -2180,19 +2185,19 @@ void hint_scene_tell(struct TaskNode *owner)
         body->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         switch (gSys.lang)
         {
-        case 0:
+        case LANG_ENGLISH:
             hidden_sprite_set_id(emote, 0x2088);
             break;
-        case 1:
+        case LANG_FRENCH:
             hidden_sprite_set_id(emote, 0x20A2);
             break;
-        case 2:
+        case LANG_GERMAN:
             hidden_sprite_set_id(emote, 0x209E);
             break;
-        case 3:
+        case LANG_ITALIAN:
             hidden_sprite_set_id(emote, 0x209A);
             break;
-        case 4:
+        case LANG_SPANISH:
             hidden_sprite_set_id(emote, 0x20A6);
             break;
         }

@@ -4,6 +4,19 @@
 #include "global.h"
 #include "struct/file_select.h"
 
+/* SaveMenu.nameStep: the eraser takes the old name of the area away, then the writer writes the new one. */
+enum SaveNameStep
+{
+    NAME_WRITER_COMES = 1,
+    NAME_WRITE,
+    NAME_WRITER_RESTS,
+    NAME_WRITER_LEAVES,
+    NAME_ERASER_COMES,
+    NAME_ERASE,
+    NAME_ERASER_LEAVES,
+    NAME_ERASED
+};
+
 /* The save menu in the game (save_menu_create) */
 struct SaveMenu
 {
@@ -53,7 +66,7 @@ struct SaveMenu
     u8 newNameWidth;
     u8 newNameStart; /* width of the new name's first part */
     u8 nameWritten; /* the writer is at the end of the name */
-    u8 nameStep; /* save_menu_step_name's step, 1-8 */
+    u8 nameStep; /* enum SaveNameStep, 0: nothing to do */
     u8 fillerB9;
     u16 nextBlock; /* EEPROM block to write next, 0xFFFF: a write failed */
     u16 textPos; /* characters of the text while saving printed so far, 0: a new text */

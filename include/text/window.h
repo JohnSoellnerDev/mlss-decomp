@@ -68,6 +68,16 @@ enum OptionBits
     OPTION_AUTO_SLEEP = 4
 };
 
+/* OptionsMenu.item */
+enum OptionsItem
+{
+    OPTION_ITEM_LANGUAGE,
+    OPTION_ITEM_EASY_SLEEP,
+    OPTION_ITEM_RUMBLE,
+    OPTION_ITEM_AUTO_SLEEP,
+    OPTION_ITEMS
+};
+
 /* Task.state of the options menu */
 enum OptionsState
 {

@@ -1241,7 +1241,7 @@ void file_select_update(struct FileSelect *obj)
     {
     case FILE_SELECT_INIT:
         obj->save = gSaveFile;
-        obj->row = 0;
+        obj->row = SAVE_ROW_SLOTS;
         obj->slot = 0;
         obj->choice = 0;
         obj->noFreeSlotTimer = 0;
@@ -1406,7 +1406,7 @@ void file_select_update(struct FileSelect *obj)
                 CUR_SAVE_SLOT = 0;
                 obj->slotsUsed = obj->save->slotsUsed;
                 obj->save->slots[obj->slot].index = 0xFF;
-                obj->row = 0;
+                obj->row = SAVE_ROW_SLOTS;
                 obj->choice = 0;
                 obj->redraw = SAVE_REDRAW_TEXT;
                 file_select_load_infos(obj);
@@ -1428,7 +1428,7 @@ void file_select_update(struct FileSelect *obj)
                     sprite_delete(obj->heroSprites[obj->slot * 2 + i]);
                 CUR_SAVE_SLOT = 0;
                 obj->slotsUsed = obj->save->slotsUsed;
-                obj->row = 0;
+                obj->row = SAVE_ROW_SLOTS;
                 obj->choice = 0;
                 sprite_turn_on(obj->cursor);
                 CURSOR_TO_TAB(obj, obj->slot);
@@ -1470,7 +1470,7 @@ void file_select_update(struct FileSelect *obj)
                 }
                 CUR_SAVE_SLOT = 0;
                 obj->slotsUsed = obj->save->slotsUsed;
-                obj->row = 0;
+                obj->row = SAVE_ROW_SLOTS;
                 obj->choice = 0;
                 sprite_turn_on(obj->cursor);
                 CURSOR_TO_TAB(obj, obj->slot);
@@ -1646,7 +1646,7 @@ u8 file_select_input(struct FileSelect *obj)
 
     if ((obj->keys->pressed & A_BUTTON) != 0)
     {
-        if (obj->row != 0)
+        if (obj->row != SAVE_ROW_SLOTS)
         {
             choice = &obj->choice;
             if (*choice != 0)
@@ -1710,10 +1710,10 @@ u8 file_select_input(struct FileSelect *obj)
                 rowVal = obj->row;
                 switch (rowVal - 1)
                 {
-                case 0:
+                case SAVE_ROW_PLAY - 1:
                     play_sound(SE_MENU_CONFIRM, -1);
                     return 2;
-                case 1:
+                case SAVE_ROW_COPY - 1:
                     if (obj->freeCount == 0)
                     {
                         obj->noFreeSlotTimer = 1;
@@ -1727,16 +1727,16 @@ u8 file_select_input(struct FileSelect *obj)
                     }
                     obj->redraw = SAVE_REDRAW_TEXT;
                     break;
-                case 2:
+                case SAVE_ROW_ERASE - 1:
                     play_sound(SE_MENU_CONFIRM, -1);
                     obj->redraw = SAVE_REDRAW_TEXT;
                     *choice = SAVE_ASK_ERASE;
                     CURSOR_TO_ANSWER(obj, 0);
                     break;
-                case 3:
+                case SAVE_ROW_BACK - 1:
                     play_sound(SE_MENU_BACK, -1);
                     CURSOR_TO_TAB(obj, obj->slot);
-                    obj->row = 0;
+                    obj->row = SAVE_ROW_SLOTS;
                     obj->redraw = SAVE_REDRAW_TEXT;
                     break;
                 }
@@ -1752,7 +1752,7 @@ u8 file_select_input(struct FileSelect *obj)
     }
     else if ((obj->keys->pressed & B_BUTTON) != 0)
     {
-        if (obj->row != 0)
+        if (obj->row != SAVE_ROW_SLOTS)
         {
             play_sound(SE_MENU_BACK, -1);
             if (obj->choice != 0)
@@ -1762,7 +1762,7 @@ u8 file_select_input(struct FileSelect *obj)
             }
             else
             {
-                obj->row = 0;
+                obj->row = SAVE_ROW_SLOTS;
                 CURSOR_TO_TAB(obj, obj->slot);
             }
             obj->redraw = SAVE_REDRAW_TEXT;
@@ -1802,7 +1802,7 @@ u8 file_select_input(struct FileSelect *obj)
         }
         else if ((obj->keys->fired & DPAD_LEFT) != 0)
         {
-            if (obj->row == 0)
+            if (obj->row == SAVE_ROW_SLOTS)
             {
                 play_sound(SE_MENU_MOVE, -1);
                 if (((obj->slotsUsed >> obj->slot) & 1) != 0)
@@ -1831,7 +1831,7 @@ u8 file_select_input(struct FileSelect *obj)
         }
         else if ((obj->keys->fired & DPAD_RIGHT) != 0)
         {
-            if (obj->row == 0)
+            if (obj->row == SAVE_ROW_SLOTS)
             {
                 play_sound(SE_MENU_MOVE, -1);
                 if (((obj->slotsUsed >> obj->slot) & 1) != 0)
@@ -1863,35 +1863,35 @@ u8 file_select_input(struct FileSelect *obj)
         }
         else if ((obj->keys->fired & DPAD_UP) != 0)
         {
-            if (obj->row != 0 && *choice2 == 0)
+            if (obj->row != SAVE_ROW_SLOTS && *choice2 == 0)
             {
                 play_sound(SE_MENU_MOVE, -1);
                 if (((obj->slotsUsed >> obj->slot) & 1) != 0)
                 {
-                    if (--obj->row <= 0)
-                        obj->row = 4;
+                    if (--obj->row <= SAVE_ROW_SLOTS)
+                        obj->row = SAVE_ROW_BACK;
                 }
-                else if (obj->row == 1)
-                    obj->row = 4;
+                else if (obj->row == SAVE_ROW_PLAY)
+                    obj->row = SAVE_ROW_BACK;
                 else
-                    obj->row = 1;
+                    obj->row = SAVE_ROW_PLAY;
                 CURSOR_TO_ROW(obj);
             }
         }
         else if ((obj->keys->fired & DPAD_DOWN) != 0)
         {
-            if (obj->row != 0 && *choice2 == 0)
+            if (obj->row != SAVE_ROW_SLOTS && *choice2 == 0)
             {
                 play_sound(SE_MENU_MOVE, -1);
                 if (((obj->slotsUsed >> obj->slot) & 1) != 0)
                 {
-                    if (++obj->row > 4)
-                        obj->row = 1;
+                    if (++obj->row > SAVE_ROW_BACK)
+                        obj->row = SAVE_ROW_PLAY;
                 }
-                else if (obj->row == 4)
-                    obj->row = 1;
+                else if (obj->row == SAVE_ROW_BACK)
+                    obj->row = SAVE_ROW_PLAY;
                 else
-                    obj->row = 4;
+                    obj->row = SAVE_ROW_BACK;
                 CURSOR_TO_ROW(obj);
             }
         }
@@ -2421,6 +2421,7 @@ enum SaveMenuRow
 
 /* The name of the area, uncovered and covered by two pens */
 #define NAME_X 32
+#define NAME_X 32 /* where the names of the area begin */
 #define PEN_Y 136
 #define PEN_Y_HIDDEN 192
 
@@ -2791,7 +2792,7 @@ void save_menu_update(struct SaveMenu *obj)
         REG_BUF_BG3VOFS = 0;
         REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(26);
         REG_BUF_BG3CNT = SLOT_MAP_BGCNT(obj->maps[0]);
-        REG_BUF_WIN0H = WIN_RANGE(32, 32);
+        REG_BUF_WIN0H = WIN_RANGE(NAME_X, NAME_X);
         REG_BUF_WIN0V = WIN_RANGE(128, 144);
         REG_BUF_WININ = (WIN_BG_ALL & ~WIN_BG0) | WIN_OBJ;
         REG_BUF_WINOUT = WIN_BG_ALL | WIN_OBJ;
@@ -3124,36 +3125,36 @@ u32 save_menu_input(struct SaveMenu *menu)
                     if (menu->slot.area == 0xFFFF)
                     {
                         menu->slot.area = 0;
-                        REG_BUF_WIN0H = (0x20 << 8) | (menu->oldNameWidth + 0x20);
+                        REG_BUF_WIN0H = WIN_RANGE(NAME_X, menu->oldNameWidth + NAME_X);
                         REG_BUF_WIN0V = WIN_RANGE(128, 144);
-                        REG_WIN0H = (0x20 << 8) | (menu->oldNameWidth + 0x20);
+                        REG_WIN0H = WIN_RANGE(NAME_X, menu->oldNameWidth + NAME_X);
                         REG_WIN0V = WIN_RANGE(128, 144);
                     }
                     else
                     {
-                        REG_BUF_WIN0H = (0x20 << 8) | (menu->newNameWidth + 0x20);
+                        REG_BUF_WIN0H = WIN_RANGE(NAME_X, menu->newNameWidth + NAME_X);
                         REG_BUF_WIN0V = WIN_RANGE(128, 144);
-                        REG_WIN0H = (0x20 << 8) | (menu->newNameWidth + 0x20);
+                        REG_WIN0H = WIN_RANGE(NAME_X, menu->newNameWidth + NAME_X);
                         REG_WIN0V = WIN_RANGE(128, 144);
                     }
                     REG_BUF_WININ = (WIN_BG_ALL & ~WIN_BG0) | WIN_OBJ;
                     REG_BUF_WINOUT = WIN_BG_ALL | WIN_OBJ;
-                    menu->nameStep = 1;
+                    menu->nameStep = NAME_WRITER_COMES;
                     menu->nameReady = 1;
                 }
                 else if (menu->slotFlags & (SLOT_SAME_NAME | SLOT_OTHER_NAME))
                 {
-                    REG_BUF_WIN0H = ((menu->oldNameWidth + 0x20) << 8) | (menu->oldNameWidth + 0x20);
+                    REG_BUF_WIN0H = WIN_RANGE(menu->oldNameWidth + NAME_X, menu->oldNameWidth + NAME_X);
                     REG_BUF_WIN0V = WIN_RANGE(128, 144);
                     REG_BUF_WININ = (WIN_BG_ALL & ~WIN_BG0) | WIN_OBJ;
                     REG_BUF_WINOUT = WIN_BG_ALL | WIN_OBJ;
-                    menu->eraser->x = menu->oldNameWidth + 0x20;
-                    menu->nameStep = 5;
+                    menu->eraser->x = menu->oldNameWidth + NAME_X;
+                    menu->nameStep = NAME_ERASER_COMES;
                 }
                 else
                 {
                     menu->writer->x = menu->newNameWidth + 0x28;
-                    menu->nameStep = 1;
+                    menu->nameStep = NAME_WRITER_COMES;
                     menu->nameReady = 1;
                 }
                 play_sound(SE_MENU_CONFIRM, -1);
@@ -3518,7 +3519,7 @@ void save_menu_draw_text(struct SaveMenu *view)
             MEM_FILL(0, view->areaTiles, AREA_NAME_SIZE);
             if (view->nextBlock == 0xFFFF || view->slot.area == 0xFFFF)
                 area = tbl[SAVE_MENU_TEXT_NO_SAVE];
-            else if (view->nameStep == 1 || view->nameWritten != 0)
+            else if (view->nameStep == NAME_WRITER_COMES || view->nameWritten != 0)
             {
                 area = room_area_name(save_area_entry(view->saveFile));
                 view->nameReady = 1;
@@ -3570,7 +3571,7 @@ void save_menu_step_name(struct SaveMenu *view)
     s32 pos;
     switch (view->nameStep)
     {
-    case 1:
+    case NAME_WRITER_COMES:
         if (view->writer->y > PEN_Y)
         {
             view->writer->y -= 4;
@@ -3581,14 +3582,14 @@ void save_menu_step_name(struct SaveMenu *view)
         }
         if (view->slotFlags != 0)
         {
-            view->nameStep = 2;
+            view->nameStep = NAME_WRITE;
             view->writer->y = PEN_Y;
             view->writer->flags.bits.hold = 0;
         }
         else
         {
             view->nameWritten = 1;
-            view->nameStep = 3;
+            view->nameStep = NAME_WRITER_RESTS;
             view->writer->y = PEN_Y_HIDDEN;
             view->writer->flags.bits.hold = 1;
             view->writerDone->x = view->writer->x;
@@ -3597,17 +3598,17 @@ void save_menu_step_name(struct SaveMenu *view)
         }
         break;
 
-    case 2:
+    case NAME_WRITE:
         if (view->writer->x < (view->newNameWidth + 0x28))
         {
             view->writer->x += 1;
-            if (view->writer->x < (view->newNameWidth + 0x20))
+            if (view->writer->x < (view->newNameWidth + NAME_X))
             {
-                REG_BUF_WIN0H = (view->writer->x << 8) | (view->newNameWidth + 0x20);
+                REG_BUF_WIN0H = WIN_RANGE(view->writer->x, view->newNameWidth + NAME_X);
             }
             else
             {
-                REG_BUF_WIN0H = ((view->newNameWidth + 0x20) << 8) | (view->newNameWidth + 0x20);
+                REG_BUF_WIN0H = WIN_RANGE(view->newNameWidth + NAME_X, view->newNameWidth + NAME_X);
             }
             break;
         }
@@ -3615,7 +3616,7 @@ void save_menu_step_name(struct SaveMenu *view)
         view->writer->x = view->newNameWidth + 0x28;
         if (view->timer != 0)
         {
-            view->nameStep = 3;
+            view->nameStep = NAME_WRITER_RESTS;
             view->writer->y = PEN_Y_HIDDEN;
             view->writer->flags.bits.hold = 1;
             view->writerDone->x = view->writer->x;
@@ -3629,31 +3630,31 @@ void save_menu_step_name(struct SaveMenu *view)
             view->writerDone->x = view->writer->x;
             view->writerDone->y = PEN_Y;
             view->writerDone->flags.bits.hold = 1;
-            view->nameStep = 4;
+            view->nameStep = NAME_WRITER_LEAVES;
         }
         break;
 
-    case 3:
+    case NAME_WRITER_RESTS:
         if (view->timer == 0)
         {
-            view->nameStep = 4;
+            view->nameStep = NAME_WRITER_LEAVES;
             view->writerDone->flags.bits.hold = 1;
         }
         break;
 
-    case 4:
+    case NAME_WRITER_LEAVES:
         if (view->writerDone->y < PEN_Y_HIDDEN)
         {
             view->writerDone->y += 4;
         }
         else
         {
-            view->nameStep = 4;
+            view->nameStep = NAME_WRITER_LEAVES;
             view->writerDone->y = PEN_Y_HIDDEN;
         }
         break;
 
-    case 5:
+    case NAME_ERASER_COMES:
         if (view->eraser->y > PEN_Y)
         {
             view->eraser->y -= 4;
@@ -3662,46 +3663,46 @@ void save_menu_step_name(struct SaveMenu *view)
                 break;
             }
         }
-        view->nameStep = 6;
+        view->nameStep = NAME_ERASE;
         view->eraser->y = PEN_Y;
         view->eraser->flags.bits.hold = 0;
         break;
 
-    case 6:
+    case NAME_ERASE:
         pos = view->eraser->animTime;
         if (pos < 0)
             pos = 0;
         if (view->slotFlags & SLOT_SAME_NAME)
         {
-            if ((view->newNameStart + 0x20) < view->eraser->x)
+            if ((view->newNameStart + NAME_X) < view->eraser->x)
             {
                 view->eraser->x--;
-                REG_BUF_WIN0H = (view->eraser->x << 8) | (view->oldNameWidth + 0x20);
+                REG_BUF_WIN0H = WIN_RANGE(view->eraser->x, view->oldNameWidth + NAME_X);
             }
-            else if (view->eraser->x <= (view->newNameStart + 0x20))
+            else if (view->eraser->x <= (view->newNameStart + NAME_X))
             {
-                view->nameStep = 7;
-                view->eraser->x = view->newNameStart + 0x20;
+                view->nameStep = NAME_ERASER_LEAVES;
+                view->eraser->x = view->newNameStart + NAME_X;
                 view->eraser->flags.bits.hold = 1;
             }
         }
         else if (view->slotFlags & SLOT_OTHER_NAME)
         {
-            if (view->eraser->x > 0x20)
+            if (view->eraser->x > NAME_X)
             {
                 view->eraser->x--;
-                REG_BUF_WIN0H = (view->eraser->x << 8) | (view->oldNameWidth + 0x20);
+                REG_BUF_WIN0H = WIN_RANGE(view->eraser->x, view->oldNameWidth + NAME_X);
             }
             else
             {
-                view->nameStep = 7;
-                view->eraser->x = 0x20;
+                view->nameStep = NAME_ERASER_LEAVES;
+                view->eraser->x = NAME_X;
                 view->eraser->flags.bits.hold = 1;
             }
         }
         break;
 
-    case 7:
+    case NAME_ERASER_LEAVES:
         if (view->eraser->y < PEN_Y_HIDDEN)
         {
             view->eraser->y += 4;
@@ -3716,31 +3717,31 @@ void save_menu_step_name(struct SaveMenu *view)
         {
             if (view->oldNameWidth < view->newNameWidth)
             {
-                REG_WIN0H = ((view->newNameStart + 0x20) << 8) | (view->newNameWidth + 0x20);
-                REG_BUF_WIN0H = ((view->newNameStart + 0x20) << 8) | (view->newNameWidth + 0x20);
+                REG_WIN0H = WIN_RANGE(view->newNameStart + NAME_X, view->newNameWidth + NAME_X);
+                REG_BUF_WIN0H = WIN_RANGE(view->newNameStart + NAME_X, view->newNameWidth + NAME_X);
             }
             else
             {
-                REG_WIN0H = ((view->newNameStart + 0x20) << 8) | (view->oldNameWidth + 0x20);
-                REG_BUF_WIN0H = ((view->newNameStart + 0x20) << 8) | (view->oldNameWidth + 0x20);
+                REG_WIN0H = WIN_RANGE(view->newNameStart + NAME_X, view->oldNameWidth + NAME_X);
+                REG_BUF_WIN0H = WIN_RANGE(view->newNameStart + NAME_X, view->oldNameWidth + NAME_X);
             }
         }
         else if (view->slotFlags & SLOT_OTHER_NAME)
         {
             if (view->oldNameWidth < view->newNameWidth)
             {
-                REG_WIN0H = (0x20 << 8) | (view->newNameWidth + 0x20);
-                REG_BUF_WIN0H = (0x20 << 8) | (view->newNameWidth + 0x20);
+                REG_WIN0H = WIN_RANGE(NAME_X, view->newNameWidth + NAME_X);
+                REG_BUF_WIN0H = WIN_RANGE(NAME_X, view->newNameWidth + NAME_X);
             }
             else
             {
-                REG_WIN0H = (0x20 << 8) | (view->oldNameWidth + 0x20);
-                REG_BUF_WIN0H = (0x20 << 8) | (view->oldNameWidth + 0x20);
+                REG_WIN0H = WIN_RANGE(NAME_X, view->oldNameWidth + NAME_X);
+                REG_BUF_WIN0H = WIN_RANGE(NAME_X, view->oldNameWidth + NAME_X);
             }
         }
 
-    case 8:
-        view->nameStep = 1;
+    case NAME_ERASED:
+        view->nameStep = NAME_WRITER_COMES;
         SAVE_MENU_REDRAW(view, REDRAW_BOX);
         break;
     }
