@@ -737,7 +737,7 @@ void fx_particles_step(struct EffectTask *task)
     u16 *script;
     s16 kind;
     s16 mode;
-    s32 pos[3];
+    struct Vec3 origin;
     s32 ret;
     struct SpriteNode *node;
     struct SpriteNode *prev;
@@ -771,11 +771,11 @@ void fx_particles_step(struct EffectTask *task)
     script += 4;
 
     mode = kind & 0xC0;
-    kind = kind & 0x3F;
-    pos[0] = task->x;
-    pos[1] = task->y;
-    pos[2] = task->z;
-    world_to_screen(&pos[0], &pos[1], &pos[2], 0);
+    kind &= 0x3F;
+    origin.x = task->x;
+    origin.y = task->y;
+    origin.z = task->z;
+    world_to_screen(&origin.x, &origin.y, &origin.z, 0);
     ret = -1;
     while (task->timer != 0)
     {
@@ -821,16 +821,16 @@ void fx_particles_step(struct EffectTask *task)
         y = node->y;
         if (mode != 0)
         {
-            x = DIV(x << 8, depth) + pos[0];
+            x = DIV(x << 8, depth) + origin.x;
             if (mode == 0x40)
-                y = DIV(y << 8, depth) + pos[1];
+                y = DIV(y << 8, depth) + origin.y;
             else
-                y = DIV((y + 0x3000) << 8, depth) + pos[1] - 0x60;
+                y = DIV((y + 0x3000) << 8, depth) + origin.y - 0x60;
         }
         else
         {
-            x = x / 128 + pos[0];
-            y = y / 128 + pos[1];
+            x = x / 128 + origin.x;
+            y = y / 128 + origin.y;
         }
         if (x >= -8 && y >= -8 && x <= 0xF0 && y <= 0xA0)
         {
@@ -979,12 +979,10 @@ void light_shape_draw_circle(s32 x, s32 y, s32 z, u32 radius)
         radiusSq = radius * radius;
         for (row = 0; row < SCREEN_HEIGHT; row++)
         {
-            s32 half;
+            s32 half = y - row;
             s32 right;
-            u32 span;
 
-            /* half width of the circle on this row: sqrt(r^2 - dy^2) */
-            half = y - row;
+            /* half the width of the circle on this line */
             half *= half;
             half = radiusSq - half;
             if (half <= 0)
@@ -1008,14 +1006,9 @@ void light_shape_draw_circle(s32 x, s32 y, s32 z, u32 radius)
                 continue;
             }
             if (half < 0)
-            {
-                *out++ = right | (right << 16);
-            }
+                *out++ = WIN_BOTH(right);
             else
-            {
-                span = (half << 8) | right;
-                *out++ = span | (span << 16);
-            }
+                *out++ = WIN_BOTH(WIN_RANGE(half, right));
         }
     }
 }
@@ -1304,7 +1297,7 @@ void fx_picture_show(u32 index)
     s32 palSize;
 
     gWorld->effectState.picture = index;
-    queue_tile_upload(2, picture_entry(gPictureOffsets[index]), (void *)0x06004000, -1, NULL, 0);
+    queue_tile_upload(2, picture_entry(gPictureOffsets[index]), BG_TILES(1, 0), -1, NULL, 0);
     palSize = picture_palette_size(index);
     MEM_COPY(BG_PALETTE(8), gWorkBuf->savedPalettes[24], palSize);
     MEM_COPY(picture_palette(index + 2), BG_PALETTE(8), palSize);
@@ -1460,11 +1453,11 @@ void fx_picture_copy_tiles(struct TaskNode *task)
     second = rec->second << 5;
     if (first < 0)
     {
-        MEM_FILL(0, (u8 *)(second + 0x06004000), count);
+        MEM_FILL(0, (u8 *)BG_TILES(1, 0) + second, count);
     }
     else
     {
-        MEM_COPY((u8 *)(first + 0x06004000), (u8 *)(second + 0x06004000), count);
+        MEM_COPY((u8 *)BG_TILES(1, 0) + first, (u8 *)BG_TILES(1, 0) + second, count);
     }
     task->fn = NULL;
 }

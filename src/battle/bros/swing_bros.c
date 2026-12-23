@@ -1177,7 +1177,7 @@ void swing_adv_shake(struct Actor *self)
             itemKind = itemId >> 7;
             if (itemKind == 4)
             {
-                fxId = gItemTable[itemId & 0x7F].icon + 0x4188;
+                fxId = gItemTable[itemId & 0x7F].icon + SPRITE_ITEM;
                 info_line_show(*gItemTable[itemId & 0x7F].names[gSys.lang]);
                 play_sound(SE_ITEM_USED, -1);
             }

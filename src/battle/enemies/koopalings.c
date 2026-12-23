@@ -131,10 +131,13 @@ void koopaling_whirl_circle(struct Actor *obj)
     if (obj->work.whirl.clockwise != 0)
     {
         if (obj->dy <= 2)
-            koopaling_whirl_change_speed(obj, (obj->timer << 16) + obj->ground);
+            koopaling_whirl_change_speed(obj, obj->timer * 0x10000 + obj->ground);
     }
-    else if (obj->dy <= 2)
-        koopaling_whirl_change_speed(obj, (obj->timer << 16) - obj->ground);
+    else
+    {
+        if (obj->dy <= 2)
+            koopaling_whirl_change_speed(obj, obj->timer * 0x10000 - obj->ground);
+    }
     if (obj->ground >= 0x10000 || obj->ground <= -0x10000)
     {
         obj->ground %= 0x10000;

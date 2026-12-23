@@ -94,7 +94,11 @@ enum HeroSprite
     SPRITE_DRINK = 0x208D,
     SPRITE_FIRE_BALL = 0x2092,
     SPRITE_SWING_MARKER = 0x2093, /* over the enemy Luigi would hit */
-    SPRITE_THUNDER_GLOW = 0x2095 /* around the charged Luigi, with the same actions as he */
+    SPRITE_THUNDER_GLOW = 0x2095, /* around the charged Luigi, with the same actions as he */
+
+    SPRITE_POISON_MUSHROOM = 0x40B1,
+    SPRITE_ITEM = 0x4188, /* + ItemEntry.icon */
+    SPRITE_SHADOW = 0x700A /* + the size, 0-7 */
 };
 
 /* The sprites of a hurt hero (gHeroPoseSprites) by the kind of the attack (Attack.codes[0]: 0, 1, 3 or 4) and how it

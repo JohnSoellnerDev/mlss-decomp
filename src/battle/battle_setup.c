@@ -270,7 +270,7 @@ void battle_setup_init_parts(struct TaskNode *task)
             return;
         }
     }
-    gWorld->screen.tiles = sprite_load_tiles(0, 0x700A, -1, 1);
+    gWorld->screen.tiles = sprite_load_tiles(0, SPRITE_SHADOW, -1, 1);
     task->fn = battle_setup_make_shadows;
     task->timer = 0;
     queue_tile_upload(2, picture_entry(gPictureOffsets[54]), (void *)0x06016800, 0x200, NULL, 0);
@@ -298,7 +298,7 @@ void battle_setup_make_shadows(struct TaskNode *task)
         out = gWorkBuf->frameLists;
         for (i = 0; i < 8; i++)
         {
-            struct Sprite *obj = sprite_new(0, i + 0x700A, 0, -1, -1, -1, -1);
+            struct Sprite *obj = sprite_new(0, i + SPRITE_SHADOW, 0, -1, -1, -1, -1);
 
             sprite_set_anim(obj, 0, -1, NULL, 0);
             sprite_turn_on(obj);
@@ -967,7 +967,7 @@ void load_item_sprites(u32 index)
     u16 resId;
 
     effectIndex = gWorld->usedItem->icon;
-    load_sprite_tiles(effectIndex + 0x4188);
+    load_sprite_tiles(effectIndex + SPRITE_ITEM);
     effectIndex = gWorld->item;
     load_effect_sprites(gItemEffects[effectIndex]);
     load_effect_sprites(gItemEffects[effectIndex]);

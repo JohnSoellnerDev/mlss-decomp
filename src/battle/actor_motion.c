@@ -153,35 +153,37 @@ void start_motion(struct Actor *m)
     m->progress = 0x100;
 }
 
-static inline s32 jump_height_at(struct Actor *o, s32 tm)
+/* How high a jump is with `left` of its 0x4000 still to go: with dhStep on a curve, measured from its peak,
+ * else on a straight line. */
+static inline s32 jump_height_at(struct Actor *obj, s32 left)
 {
-    s32 h;
+    s32 height;
 
-    if (o->dhStep != 0)
+    if (obj->dhStep != 0)
     {
-        s32 inv = 0x4000 - tm;
-        s32 u = o->ground;
-        s32 bh = o->targetZ;
+        s32 passed = 0x4000 - left;
+        s32 ground = obj->ground;
+        s32 base = obj->targetZ;
 
-        if (u < 0)
+        if (ground < 0)
         {
-            s32 a = (o->dhStep * (0x4000 - inv)) / 0x4000 - u;
-            s32 b = o->dhStep - u;
+            s32 now = (obj->dhStep * (0x4000 - passed)) / 0x4000 - ground;
+            s32 full = obj->dhStep - ground;
 
-            h = bh - (u * u) / 0x100 - (b * b) / 0x100 + (a * a) / 0x100;
+            height = base - (ground * ground) / 0x100 - (full * full) / 0x100 + (now * now) / 0x100;
         }
         else
         {
-            s32 x = (o->dhStep * inv) / 0x4000 - u;
+            s32 now = (obj->dhStep * passed) / 0x4000 - ground;
 
-            h = bh - (x * x) / 0x100;
+            height = base - (now * now) / 0x100;
         }
     }
     else
     {
-        h = o->targetZ - (o->dh * tm) / 0x1000;
+        height = obj->targetZ - (obj->dh * left) / 0x1000;
     }
-    return h;
+    return height;
 }
 
 /* One frame of a jump that start_jump_to_point has set up; progress counts down from 0x4000. Returns 1 at its

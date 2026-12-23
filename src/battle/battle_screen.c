@@ -23,7 +23,7 @@ extern s8 gObjPaletteOwners[];
 
 void shadow_upload_tiles(void)
 {
-    queue_tile_upload(2, gShadowShapeTiles, (void *)0x06004000, -1, NULL, 0);
+    queue_tile_upload(2, gShadowShapeTiles, BG_TILES(1, 0), -1, NULL, 0);
 }
 
 /* Copies a palette with a little added to every colour. Two colours are added at once; a channel that
@@ -146,7 +146,7 @@ void battle_fade_in(u32 arg)
 
 void battle_clear_bg_vram(void)
 {
-    MEM_FILL(0, (void *)0x06004000, 0x9000);
+    MEM_FILL(0, BG_TILES(1, 0), 0x9000);
     MEM_FILL(0, (void *)0x0600F000, 0x1000);
 }
 

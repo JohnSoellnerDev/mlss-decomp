@@ -563,14 +563,15 @@ void popple_throw_release(struct Actor *obj)
         switch (kind)
         {
         case 0:
-            launched = actor_spawn(obj->part, 0x4188, BASE_PX(obj), obj->sprite->oam.flipX, 1);
+            launched = actor_spawn(obj->part, SPRITE_ITEM, BASE_PX(obj), obj->sprite->oam.flipX, 1);
             break;
         case 1:
-            launched = actor_spawn(obj->part, 0x2089, BASE_PX(obj), obj->sprite->oam.flipX, 1);
+            launched = actor_spawn(obj->part, SPRITE_COIN, BASE_PX(obj), obj->sprite->oam.flipX, 1);
             break;
         case 2:
         case 4:
-            launched = actor_spawn(obj->part, 0x40B1, BASE_PX(obj), obj->sprite->oam.flipX, 1);
+            launched =
+                actor_spawn(obj->part, SPRITE_POISON_MUSHROOM, BASE_PX(obj), obj->sprite->oam.flipX, 1);
             break;
         case 3:
         case 5:

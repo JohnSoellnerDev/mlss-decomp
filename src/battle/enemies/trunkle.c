@@ -26,6 +26,16 @@
 
 #define SE_TRUNKLE_PUNCH 0x12B
 
+#define SPRITE_SPIKED_BALL 0x4055
+
+/* What he breathes in (work.spin.kind) */
+enum InhaledItem
+{
+    INHALED_MUSHROOM,
+    INHALED_POISON_MUSHROOM,
+    INHALED_SPIKED_BALL
+};
+
 void trunkle_shoot_charge(struct Actor *obj)
 {
     if (--obj->timer <= 0)
@@ -230,65 +240,65 @@ void trunkle_shot_2_pass(struct Actor *obj)
     }
 }
 
-/* 30 % mushrooms, 10 % peppers, 60 % spiked balls. They come from the left edge, on a line that starts in one
- * of three rows and ends in Trunkle's mouth. */
+/* 30 % mushrooms, 10 % poison mushrooms, 60 % spiked balls. They come from the left edge, on a line that
+ * starts in one of three rows and ends in Trunkle's mouth. */
 void trunkle_inhale_add_item(struct Actor *obj)
 {
     u8 roll = mt19937_next() % 100;
-    s32 kind = 0;
+    s32 kind = INHALED_MUSHROOM;
     struct Actor *child;
-    u8 idx;
-    s32 dx;
-    s32 dy;
-    s32 x0;
-    s32 y0;
-    s32 sx;
-    s32 sy;
-    s32 y;
-    s32 xStart;
+    u8 row;
+    s32 rowX;
+    s32 rowY;
+    s32 mouthX;
+    s32 mouthY;
+    s32 lineX;
+    s32 lineY;
+    s32 startY;
+    s32 startX;
 
-    if (roll <= 9)
-        kind = 1;
-    else if (roll <= 0x45)
-        kind = 2;
+    if (roll < 10)
+        kind = INHALED_POISON_MUSHROOM;
+    else if (roll < 70)
+        kind = INHALED_SPIKED_BALL;
 
-    x0 = obj->part->homeX - 0x3000;
-    y0 = obj->part->homeY + 0x100;
+    mouthX = obj->part->homeX - 0x3000;
+    mouthY = obj->part->homeY + 0x100;
 
-    idx = mt19937_next() & 3;
-    xStart = -0x4000;
-    switch (idx)
+    row = mt19937_next() & 3;
+    startX = -0x4000;
+    switch (row)
     {
     case 0:
     case 1:
-        dx = 0x3600;
-        dy = 0x5C00;
+        rowX = 0x3600;
+        rowY = 0x5C00;
         break;
     case 2:
     case 3:
-        dx = 0x2800;
-        dy = 0x7C00;
+        rowX = 0x2800;
+        rowY = 0x7C00;
         break;
     default:
-        dx = 0x3000;
-        dy = 0x6C00;
+        rowX = 0x3000;
+        rowY = 0x6C00;
         break;
     }
 
-    sx = x0 - dx;
-    sy = y0 - dy;
-    y = y0 + ((x0 - xStart) * sy) / sx;
+    lineX = mouthX - rowX;
+    lineY = mouthY - rowY;
+    startY = mouthY + ((mouthX - startX) * lineY) / lineX;
 
     switch (kind)
     {
-    case 0:
-        child = actor_spawn(obj->part, 0x4188, xStart / 0x100, y / 0x100, 0, 0, 1);
+    case INHALED_MUSHROOM:
+        child = actor_spawn(obj->part, SPRITE_ITEM, startX / 0x100, startY / 0x100, 0, 0, 1);
         break;
-    case 1:
-        child = actor_spawn(obj->part, 0x40B1, xStart / 0x100, y / 0x100, 0, 0, true);
+    case INHALED_POISON_MUSHROOM:
+        child = actor_spawn(obj->part, SPRITE_POISON_MUSHROOM, startX / 0x100, startY / 0x100, 0, 0, 1);
         break;
     default:
-        child = actor_spawn(obj->part, 0x4055, xStart / 0x100, y / 0x100, 0, 0, 1);
+        child = actor_spawn(obj->part, SPRITE_SPIKED_BALL, startX / 0x100, startY / 0x100, 0, 0, 1);
         break;
     }
 
@@ -299,10 +309,10 @@ void trunkle_inhale_add_item(struct Actor *obj)
     SEND_SHOT(child, obj);
     child->handlers[CONTACT_BODY] = inhaled_item_touch;
     child->state = inhaled_item_hop;
-    child->targetX = sx;
-    child->targetY = sy;
-    child->u.dx = x0 / 0x100;
-    child->dy = y0 / 0x100;
+    child->targetX = lineX;
+    child->targetY = lineY;
+    child->u.dx = mouthX / 0x100;
+    child->dy = mouthY / 0x100;
     child->targetZ = 0x200;
     child->work.spin.kind = kind;
     child->sprite->rotation = child->work.spin.rotation = 0;
@@ -311,7 +321,7 @@ void trunkle_inhale_add_item(struct Actor *obj)
 
 void inhaled_item_hop(struct Actor *obj)
 {
-    if (obj->work.spin.kind == 2)
+    if (obj->work.spin.kind == INHALED_SPIKED_BALL)
     {
         obj->work.spin.rotation -= 0x600;
         obj->sprite->rotation = obj->work.spin.rotation;
@@ -320,7 +330,7 @@ void inhaled_item_hop(struct Actor *obj)
     obj->posY = (obj->dy << 8) + (((obj->u.dx << 8) - obj->posX) * obj->targetY) / obj->targetX;
     obj->posZ += obj->targetZ;
     obj->targetZ -= 0x80;
-    if (obj->work.spin.kind == 2)
+    if (obj->work.spin.kind == INHALED_SPIKED_BALL)
     {
         if (obj->posZ <= 0x7FF)
         {
@@ -381,7 +391,7 @@ s32 inhaled_item_touch(struct Actor *obj, struct Actor *owner, s32 kind)
 
     switch (obj->work.spin.kind)
     {
-    case 0:
+    case INHALED_MUSHROOM:
         newHp = points_restored(owner->part->hp, owner->part->maxHp, 5);
         popupZ = part_height(owner->part);
         heal_popup_spawn(newHp - owner->part->hp, owner->baseX / 0x100, owner->baseY / 0x100, popupZ, 1);
@@ -389,7 +399,7 @@ s32 inhaled_item_touch(struct Actor *obj, struct Actor *owner, s32 kind)
         effect_spawn_at(0xF93, BASE_PX(owner), owner);
         actor_release(obj);
         return 1;
-    case 1:
+    case INHALED_POISON_MUSHROOM:
         status_try_poison_short(owner->part, 0xC8);
         effect_spawn_at(0x2396, BASE_PX(owner), owner);
         actor_release(obj);
@@ -693,7 +703,7 @@ void inhaled_item_vanish(struct Actor *obj)
 {
     struct Sprite *pose;
 
-    if (obj->work.spin.kind == 2)
+    if (obj->work.spin.kind == INHALED_SPIKED_BALL)
     {
         obj->work.spin.rotation -= 0x600;
         obj->sprite->rotation = obj->work.spin.rotation;

@@ -25,8 +25,6 @@
 /* From a picture of Mario to the same one of Luigi */
 #define LUIGI_PICTURES (SPRITE_LUIGI_ITEM - SPRITE_MARIO_ITEM)
 
-#define FOOD_PICTURE 0x4188 /* + ItemEntry.icon */
-
 /* An action of a bro, with the picture as Luigi has it. If the bro is in play, or (BRO_ANSWER) can move,
  * too */
 #define BRO_PLAY(bro, action, luigiPicture)    \
@@ -181,7 +179,7 @@ void item_throw_food(struct Actor *self)
 
     if (self->sprite->flags.animDone)
     {
-        ITEM_SERVE(self, target, mario, luigi, FOOD_PICTURE + gWorld->usedItem->icon);
+        ITEM_SERVE(self, target, mario, luigi, SPRITE_ITEM + gWorld->usedItem->icon);
 
         switch (gWorld->usedItem->icon)
         {
@@ -528,7 +526,7 @@ void item_throw_drink(struct Actor *self)
         {
             struct Actor *eater = food->target;
 
-            HERO_PLAY_ONCE(food, 1, gWorld->usedItem->icon + FOOD_PICTURE);
+            HERO_PLAY_ONCE(food, 1, gWorld->usedItem->icon + SPRITE_ITEM);
             FOOD_FLY_ON(self, food, eater);
             food->state = item_drink_arrive;
         }

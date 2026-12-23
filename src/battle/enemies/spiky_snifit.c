@@ -43,8 +43,8 @@ void spiky_snifit_throw_release(struct Actor *obj)
         if (obj->work.thrown.item < 0)
             child = actor_spawn(obj->part, 0x40D7, spawnX, spawnY, spawnZ, 1, 1);
         else
-            child =
-                actor_spawn(obj->part, (obj->work.thrown.item & 0x7F) + 0x4188, spawnX, spawnY, spawnZ, 1, 1);
+            child = actor_spawn(obj->part, (obj->work.thrown.item & 0x7F) + SPRITE_ITEM, spawnX, spawnY,
+                                spawnZ, 1, 1);
         obj->child = child;
         child->target = obj->target;
         child->onEnd = actor_end_attack;

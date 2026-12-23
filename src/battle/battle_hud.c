@@ -2455,7 +2455,6 @@ void hint_window_close(void)
     }
 }
 
-#define WIN_BOTH(range) ((range) | ((range) << 16))
 #define HINT_WINDOW_LINES ((REG_BUF_BG2VOFS + 0x99) | ((REG_BUF_BG2VOFS + 0x8E) << 8))
 
 /* At the line where the window starts: it is a part of BG2, moved there and cut out with window 0 and 1. */
@@ -2467,7 +2466,7 @@ void hint_window_set_registers(struct RasterNode *line)
         scroll = 8;
     else
         scroll = gWorld->hintWindow->scroll / 0x100;
-    REG_BG2OFS = ((u16)(scroll - 7)) | ((line->scroll - 6) << 16);
+    REG_BG2OFS = (u16)(scroll - 7) | ((line->scroll - 6) * 0x10000);
     REG_WININOUT = (WIN_ALL_LAYERS | WIN_OTHER(WIN_ALL_LAYERS)) |
                    (((WIN_ALL_LAYERS & ~WIN_BG2) | WIN_OTHER(WIN_ALL_LAYERS)) << 16);
     REG_WINH = WIN_BOTH(WIN_RANGE(127, SCREEN_WIDTH));

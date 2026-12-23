@@ -307,6 +307,7 @@
 
 // REG_WINxH / REG_WINxV: first pixel/line in the high byte, the one after the last in the low byte
 #define WIN_RANGE(start, end) (((start) << 8) | (end))
+#define WIN_BOTH(range) ((range) | ((range) << 16)) // the same range for window 0 and 1
 // REG_WININ / REG_WINOUT: what shows in a window (bits 0-5 one window, bits 8-13 the other)
 #define WIN_BG0 0x0001
 #define WIN_BG1 0x0002

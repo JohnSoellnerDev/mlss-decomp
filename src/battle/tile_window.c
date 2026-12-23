@@ -45,7 +45,7 @@ struct TileWindow *tile_window_init(struct TileWindow *win)
 /* Clears the VRAM of the text layer and loads the tiles and palettes of the window frames. */
 void tile_window_load_frames(struct TileWindow *win)
 {
-    MEM_FILL(0, (u8 *)0x06004000, 0x9000);
+    MEM_FILL(0, BG_TILES(1, 0), 0x9000);
     MEM_FILL(0, (u8 *)0x0600F000, 0x1000);
     queue_tile_upload(2, battle_picture(gBattlePictureIds[0]), (u8 *)0x06008000, 0x2C0, NULL, 0);
     MEM_COPY(battle_picture_palette(9), BG_PALETTE(8), 0xC0);
@@ -126,8 +126,7 @@ void tile_slot_alloc(struct TileWindow *win, u8 idx, u8 palette)
     u32 sel;
     u32 size;
     u32 bytes;
-    u32 block;
-    u32 tile;
+    u16 tile;
     u32 attr;
     u32 width;
     s32 rows;
@@ -144,10 +143,9 @@ void tile_slot_alloc(struct TileWindow *win, u8 idx, u8 palette)
             slot->spare = slot->block;
         list = win->tileHeaps[sel];
         bytes = size << 5;
-        block = tile_heap_alloc(list, bytes);
-        slot->block = (u8 *)block;
-        tile = ((block - 0x06004000) << 11) >> 16;
-        MEM_FILL(0, (u8 *)block, bytes);
+        slot->block = (u8 *)tile_heap_alloc(list, bytes);
+        tile = ((u32)slot->block - (u32)BG_TILES(1, 0)) / 0x20;
+        MEM_FILL(0, slot->block, bytes);
         width = slot->width;
         rows = slot->height;
         cell = win->tilemap + slot->pos;

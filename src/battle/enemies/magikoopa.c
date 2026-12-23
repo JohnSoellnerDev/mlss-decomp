@@ -20,18 +20,21 @@
 #include "system/ram_routines.h"
 #include "system/sound.h"
 
+#define SPRITE_RING 0x412E
+#define SPRITE_RING_HALF 0x412F
+
 extern u8 gRingAction;
 extern u8 gRingNextAction;
 
 /* Lets the ring go; its halves see the flag and go by themselves */
 static inline void ring_release(struct Actor *ring)
 {
-    struct Actor *holder = ring->child;
-    struct Actor *half = holder->child;
+    struct Actor *shadow = ring->child;
+    struct Actor *half = shadow->child;
 
     half->work.ringHalf.released = 1;
     half->child->work.ringHalf.released = 1;
-    actor_release(holder);
+    actor_release(shadow);
     actor_release(ring);
 }
 
@@ -43,21 +46,22 @@ static inline void ring_release(struct Actor *ring)
     }
 
 /* One of the two halves of the ring; half is 0 or 1. */
-#define RING_HALF_CREATE(obj, holder, piece, half)                                                         \
-    {                                                                                                      \
-        piece = actor_spawn((holder)->part, 0x412F, (obj)->baseX / 0x100 - 0x10, (obj)->baseY / 0x100 + 2, \
-                            (obj)->baseZ / 0x100 + 0x30, (obj)->sprite->oam.flipX, 1);                     \
-        (holder)->child = piece;                                                                           \
-        (piece)->flags.noShadow = 1;                                                                       \
-        pass_hit_flags(piece, obj);                                                                        \
-        SEND_SHOT(piece, obj);                                                                             \
-        (piece)->drawGroup = (obj)->drawGroup;                                                             \
-        (piece)->work.ringHalf.released = 0;                                                               \
-        (piece)->u.dx = (obj)->baseX / 0x100 - 0x10;                                                       \
-        (piece)->dy = (obj)->baseY / 0x100 + 2;                                                            \
-        (piece)->dh = (obj)->baseZ / 0x100 + 0x30;                                                         \
-        (piece)->timer = half;                                                                             \
-        (piece)->state = ring_half_follow;                                                                 \
+#define RING_HALF_CREATE(obj, parent, piece, half)                                                           \
+    {                                                                                                        \
+        piece =                                                                                              \
+            actor_spawn((parent)->part, SPRITE_RING_HALF, (obj)->baseX / 0x100 - 0x10,                       \
+                        (obj)->baseY / 0x100 + 2, (obj)->baseZ / 0x100 + 0x30, (obj)->sprite->oam.flipX, 1); \
+        (parent)->child = piece;                                                                             \
+        (piece)->flags.noShadow = 1;                                                                         \
+        pass_hit_flags(piece, obj);                                                                          \
+        SEND_SHOT(piece, obj);                                                                               \
+        (piece)->drawGroup = (obj)->drawGroup;                                                               \
+        (piece)->work.ringHalf.released = 0;                                                                 \
+        (piece)->u.dx = (obj)->baseX / 0x100 - 0x10;                                                         \
+        (piece)->dy = (obj)->baseY / 0x100 + 2;                                                              \
+        (piece)->dh = (obj)->baseZ / 0x100 + 0x30;                                                           \
+        (piece)->timer = half;                                                                               \
+        (piece)->state = ring_half_follow;                                                                   \
     }
 
 /* The ring starts at the tip of the wand; it keeps the place in pixels. */
@@ -71,12 +75,22 @@ static inline void ring_start_at_wand(struct Actor *head, struct Actor *obj)
     head->targetZ = head->dh << 8;
 }
 
-/* Makes the ring: 12 pictures (the head and its nodes) turn around the middle. An empty holder and two halves
+/* The ring flies to the place dx in front of the hero. (ringLoop has it in the same fields.) */
+static inline void ring_goal_set(struct Actor *head, struct Actor *obj, s32 dx)
+{
+    s32 *x = &head->work.ringSweep.x;
+    struct ActorPart *home = obj->target->part;
+
+    *x = home->homeX + dx;
+    head->work.ringSweep.y = home->homeY;
+}
+
+/* Makes the ring: 12 pictures (the head and its nodes) turn around the middle. Its shadow and two halves
  * that hit follow it (ring_half_follow). */
 void magikoopa_cast_release(struct Actor *obj)
 {
     struct Actor *head;
-    struct Actor *holder;
+    struct Actor *shadow;
     struct Actor *piece0;
     struct Actor *piece1;
     struct DrawNode *node;
@@ -87,7 +101,7 @@ void magikoopa_cast_release(struct Actor *obj)
     {
         sprite_set_action(obj, 5, 0, 0);
         effect_spawn_at(0x12E2, BASE_PX(obj), obj);
-        head = actor_spawn(obj->part, 0x412E, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100 + 2,
+        head = actor_spawn(obj->part, SPRITE_RING, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100 + 2,
                            obj->baseZ / 0x100 + 0x30, obj->sprite->oam.flipX, 1);
         sprite_set_action(head, 1, 0, 0);
         gRingAction = 1;
@@ -113,31 +127,21 @@ void magikoopa_cast_release(struct Actor *obj)
             head->state = ring_fall_rise;
             break;
         case 1:
-        {
-            struct ActorPart *home;
-
             ring_start_at_wand(head, obj);
-            head->work.ringSweep.x = (home = obj->target->part)->homeX + 0x3000;
-            head->work.ringSweep.y = home->homeY;
+            ring_goal_set(head, obj, 0x3000);
             head->work.ringSweep.tilt = 0xC;
             head->work.ringSweep.speed = 0x180;
             head->timer = 0;
             head->state = ring_sweep_approach;
             break;
-        }
         case 2:
-        {
-            struct ActorPart *home;
-
             ring_start_at_wand(head, obj);
-            head->work.ringLoop.x = (home = obj->target->part)->homeX + 0x2800;
-            head->work.ringLoop.y = home->homeY;
+            ring_goal_set(head, obj, 0x2800);
             head->work.ringLoop.tilt = 0x1000;
             head->work.ringLoop.turn = 0x160;
             head->timer = 0;
             head->state = ring_loop_approach;
             break;
-        }
         }
 
         tail = ACTOR_NODE(head);
@@ -149,15 +153,15 @@ void magikoopa_cast_release(struct Actor *obj)
         }
         tail->next = NULL;
 
-        holder = actor_spawn(head->part, 0x700C, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100 + 2, 0,
-                             obj->sprite->oam.flipX, 1);
-        head->child = holder;
-        holder->flags.noShadow = 1;
-        holder->drawGroup = obj->drawGroup;
-        holder->drawDepth = 0x7F;
-        holder->state = NULL;
+        shadow = actor_spawn(head->part, SPRITE_SHADOW + 2, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100 + 2,
+                             0, obj->sprite->oam.flipX, 1);
+        head->child = shadow;
+        shadow->flags.noShadow = 1;
+        shadow->drawGroup = obj->drawGroup;
+        shadow->drawDepth = 0x7F;
+        shadow->state = NULL;
 
-        RING_HALF_CREATE(obj, holder, piece0, 0);
+        RING_HALF_CREATE(obj, shadow, piece0, 0);
         RING_HALF_CREATE(obj, piece0, piece1, 1);
 
         obj->state = magikoopa_cast_end;

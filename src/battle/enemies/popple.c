@@ -27,7 +27,6 @@
 #include "system/sound.h"
 
 #define ITEM_COUNT_UNUSABLE 0xFF /* the count of an item that can't be used */
-#define SPRITE_ITEM 0x4188 /* the first of the item pictures (ItemEntry.icon) */
 
 /* What Popple stole, in his enemyState */
 #define STOLEN_ITEM 0x80 /* | the item */

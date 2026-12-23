@@ -297,20 +297,18 @@ void boo_afterimage_step(struct Actor *obj)
 s32 boo_swoop_on_bro(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     struct Actor *target = obj->target;
-    u16 *partFlags = &target->part->status;
-    s32 newBits = (*partFlags & 0xF000) ^ 0xFFFF;
-    u32 hit;
+    u16 *status = &target->part->status;
+    u16 newSeals = ~(*status & STATUS_SEALED);
     s16 action;
 
     enemy_attack_hit(obj, target, 0xFF);
     obj->state = boo_swoop_fly;
-    newBits &= *partFlags & 0xF000;
-    hit = newBits << 16;
-    if (hit != 0)
+    newSeals &= *status & STATUS_SEALED;
+    if (newSeals != 0)
     {
-        newBits = hit >> 28;
+        newSeals >>= STATUS_SEALED_SHIFT;
         action = 0;
-        while (BIT_IS_CLEAR(newBits, action))
+        while (BIT_IS_CLEAR(newSeals, action))
             action++;
         sprite_set_action(obj, action, SPRITE_BOO_CARRYING, 0);
         obj->part->enemyState = 1;
