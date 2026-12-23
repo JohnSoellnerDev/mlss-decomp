@@ -5,6 +5,7 @@
 #include "field/obj_defs.h"
 #include "field/obj.h"
 #include "field/obj_state.h"
+#include "field/room_build.h"
 #include "gfx/sprite.h"
 #include "gfx/sprite_alloc.h"
 #include "menu/items.h"
@@ -60,7 +61,7 @@ struct FieldObj *block_init(struct FieldObj *block, u32 def, u32 index)
     block->u.block.look = 0;
     block->u.block.unusedFlag = 0;
     block->u.block.fromMap = 0;
-    block->u.block.drop = 0;
+    block->u.block.drop = DROP_NOTHING;
     block_reset_hits(block);
     block->u.block.blockId = -1;
     block->u.block.mapEntry = NULL;
@@ -129,7 +130,7 @@ struct FieldObj *block_init_from_map(struct FieldObj *block, u8 *entry, u16 bloc
     }
     block->u.block.unusedFlag = 0;
     block->u.block.fromMap = 1;
-    block->u.block.drop = 0;
+    block->u.block.drop = DROP_NOTHING;
     block_reset_hits(block);
     block->u.block.blockId = blockId;
     block->u.block.mapEntry = entry;
@@ -209,23 +210,23 @@ void block_save_sprite(struct FieldObj *block)
     obj_save_sprite(block);
 }
 
-/* The block has been hit: rolls what comes out. 1 or 2 with a count above 1 is a block that can be hit that
+/* The block has been hit: rolls what comes out. Coins with a count above 1 are a block that can be hit that
  * many times within 17 frames each. Returns 0 if nothing comes out. */
 bool block_roll_drop(struct FieldObj *block, u32 broIndex)
 {
     u8 *mapEntry = block->u.block.mapEntry;
     u16 drop;
     u32 count;
-    u32 look;
+    u32 kind;
 
-    /* what it looks like in bits 0-3, bit 4: something comes out, how many in bits 5-11 */
+    /* what it is (enum DropKind) in bits 0-3, bit 4: something comes out, how many in bits 5-11 */
     drop = drop_roll((mapEntry[7] << 8) | mapEntry[6], mapEntry[0], broIndex);
     count = (drop >> 5) & 0x7F;
-    look = drop & 0xF;
-    block->u.block.drop = look;
+    kind = drop & 0xF;
+    block->u.block.drop = kind;
     if (drop & 0x10)
     {
-        if (block->u.block.drop != 0 && block->u.block.drop <= 2)
+        if (block->u.block.drop != DROP_NOTHING && block->u.block.drop <= DROP_COINS)
         {
             if (count > 1)
             {
@@ -285,7 +286,7 @@ void block_refill(struct FieldObj *block)
     {
         sprite_set_anim(block->sprite, LOOK_ANIM(block->u.block.look), 1, NULL, 0);
         set_flag(GAME_FLAGS, NULL, BLOCK_HIT_FLAG(block->u.block.blockId), 0);
-        block->u.block.drop = 0;
+        block->u.block.drop = DROP_NOTHING;
         block_reset_hits(block);
     }
 }

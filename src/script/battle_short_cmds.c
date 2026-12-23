@@ -21,10 +21,10 @@
 #include "struct/actor_part.h"
 #include "struct/battle_params.h"
 #include "struct/battle_work.h"
+#include "struct/emote.h"
 #include "struct/items.h"
 #include "struct/palette_fader.h"
 #include "struct/script.h"
-#include "struct/slot_entry.h"
 #include "struct/sys.h"
 #include "struct/world.h"
 

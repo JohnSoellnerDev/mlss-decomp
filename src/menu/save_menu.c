@@ -87,6 +87,8 @@ enum SaveMenuRow
 #define OLD_SAVE_IN_113 1
 #define NEW_SAVE_IN_113 2
 
+#define SE_NEW_SAVE_SHOWN 0xA2 /* the picture of the old one is covered, then the new one is there */
+
 /* SaveMenu.redraw */
 #define SAVE_MENU_REDRAW_TEXT 1
 #define SAVE_MENU_FREE_TEXT 2
@@ -463,7 +465,7 @@ void save_menu_update(struct SaveMenu *obj)
             }
             if (obj->cover[0]->frame == 9 && obj->showNew == 0)
             {
-                play_sound(0xA2, -1);
+                play_sound(SE_NEW_SAVE_SHOWN, -1);
                 obj->showNew = 1;
                 if (obj->slotFlags & SLOT_EMPTY)
                 {

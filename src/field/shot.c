@@ -50,7 +50,7 @@ void shot_create_sprite(struct WaterShot *shot)
         return;
     }
     spriteId = gAttachedSpriteProtoTable[shot->kind - TOOL_SPRAY];
-    obj_palettes_load(0, 0x1004, 0, 0, 0, &paletteSlots, 0xc);
+    obj_palettes_load(0, PALETTES_WATER, 0, 0, 0, &paletteSlots, 0xc);
     sprite = sprite_new(0, spriteId, 1, -1, -1, -1, -1);
     shot->sprite = sprite;
     attr = gFrameAttrTable[FRAME_ATTR_8DIR_MIRRORED + shot->dir];

@@ -7,6 +7,7 @@
 #include "menu/format_screen.h"
 #include "menu/logos.h"
 #include "script/script_vars.h"
+#include "struct/menu_sound.h"
 #include "struct/room.h"
 #include "struct/save_file.h"
 #include "struct/stack_arg.h"
@@ -103,7 +104,7 @@ void start_logo_or_format(void)
 void key_sound_update(void)
 {
     if ((gSys.keys[0].pressed & gKeySoundMask) != 0)
-        play_sound(0x50, -1);
+        play_sound(SE_MENU_INVALID, -1);
 }
 
 void key_sound_set_mask(u32 mask)

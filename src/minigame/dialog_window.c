@@ -218,7 +218,7 @@ struct DialogWindow *dialog_init(struct DialogWindow *win, u16 layer, u16 charBl
     CpuCopy32(dialog_frame_routine, code, codeSize);
     win->code = code;
     LOAD_SPRITE(2, SPRITE_DIALOG);
-    obj_palettes_load(2, 0x8001, 0, 0, 0, (u16 *)&slot, -1);
+    obj_palettes_load(2, PALETTES_BUBBLES, 0, 0, 0, (u16 *)&slot, -1);
     prio = layer & 3;
     win->cursor = sprite_new(2, SPRITE_DIALOG, 0, -1, -1, -1, -1);
     win->cursor->priority.prio0 = prio;

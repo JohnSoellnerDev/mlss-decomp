@@ -26,6 +26,7 @@
 #include "struct/battle_params.h"
 #include "struct/battle_work.h"
 #include "struct/bros_attack.h"
+#include "struct/emote.h"
 #include "struct/items.h"
 #include "struct/obj_list_head.h"
 #include "struct/palette_fader.h"
@@ -190,7 +191,7 @@ void battle_setup_pick_battle(struct TaskNode *task)
         load_sprite_tiles(gPartSetupB.spriteId);
     if (gWorld->party != 2)
         load_sprite_tiles(gPartSetupA.spriteId);
-    obj_palettes_load(0, 0x7000, 0, 0, 0, &objSlotOut, 0xB);
+    obj_palettes_load(0, PALETTES_BATTLE_MARKS, 0, 0, 0, &objSlotOut, 0xB);
     task->fn = battle_setup_place_parts;
 }
 
@@ -430,7 +431,7 @@ void battle_setup_load_sprites(struct TaskNode *task)
         }
         load_effect_sprites(0x17B);
         load_effect_sprites(0x172);
-        sprite_load_tile_map(0, 0x8004, -1, 1);
+        sprite_load_tile_map(0, SPRITE_EMOTES, -1, 1);
         task->fn = battle_setup_make_sprites;
     }
 }

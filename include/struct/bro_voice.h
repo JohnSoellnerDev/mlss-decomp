@@ -6,6 +6,7 @@ enum BroVoice
 {
     SE_MARIO_MISSES_LUIGI = 0x3, /* the other is KO, or the menu cannot turn to him */
     SE_MARIO_HERE = 0x6, /* is back on his feet, or the menu turns to him */
+    SE_MARIO_CONFIRMS = 0xA, /* what is chosen after a game over */
     SE_LUIGI_MISSES_MARIO = 0x15,
     SE_LUIGI_REVIVED = 0x18,
     SE_LUIGI_HERE = 0x19,

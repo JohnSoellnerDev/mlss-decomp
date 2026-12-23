@@ -23,9 +23,9 @@
 #include "struct/actor.h"
 #include "struct/battle_params.h"
 #include "struct/battle_work.h"
+#include "struct/emote.h"
 #include "struct/game_vars.h"
 #include "struct/script.h"
-#include "struct/slot_entry.h"
 #include "struct/sprite.h"
 #include "struct/text_obj.h"
 #include "struct/world.h"
@@ -49,9 +49,9 @@ struct Emotes *battle_emotes_init(struct Emotes *table)
 
     entry = table->entries = heap_alloc_block(1, 0x40, gHeapTagBattleEmoteList);
     MEM_FILL(0, table->entries, 0x40);
-    obj_palettes_load(7, 0x8001, 1, 0, 0, &slotMask, 0xF);
-    load_sprite_tiles(0x8004);
-    load_sprite_tile_map(0x8004);
+    obj_palettes_load(7, PALETTES_BUBBLES, 1, 0, 0, &slotMask, 0xF);
+    load_sprite_tiles(SPRITE_EMOTES);
+    load_sprite_tile_map(SPRITE_EMOTES);
     for (i = EMOTE_COUNT; i > 0; i--, entry++)
     {
         entry->object = 0xFF;
@@ -74,8 +74,8 @@ u8 battle_emote_show(struct Emotes *table, u8 objIndex, u8 record, u8 follow, s1
         if (entry->inUse == 0)
         {
             sprite = entry->sprite;
-            if (SPRITE_ID(sprite) != 0x8004)
-                hidden_sprite_set_id(sprite, 0x8004);
+            if (SPRITE_ID(sprite) != SPRITE_EMOTES)
+                hidden_sprite_set_id(sprite, SPRITE_EMOTES);
             sprite_set_anim(sprite, record, -1, NULL, 0);
             entry->object = objIndex;
             entry->follow = follow;

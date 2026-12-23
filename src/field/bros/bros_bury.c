@@ -99,7 +99,7 @@ void bro_dig_out(struct Room *room, struct FieldObj *bro)
     {
         spot = &room->beanSpots[spotIndex];
         spot->dug = 1;
-        /* the item in bits 0-3, bit 4: he gets it, how many in bits 5-11 */
+        /* the item (enum DropKind) in bits 0-3, bit 4: he gets it, how many in bits 5-11 */
         tableHigh = spot->data[7] << 8;
         drop = DROP_ROLL(spot->data[6] | tableHigh, spot->data[0], bro->index);
         item = drop & 0xF;

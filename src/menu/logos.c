@@ -25,7 +25,13 @@
 #include "system/task.h"
 #include "system/unpack.h"
 
+/* The bros have landed on the logo and strike a pose. */
+#define BRO_SPRITE_MARIO_POSE 0x100D
+#define BRO_SPRITE_LUIGI_POSE 0x100E
 #define SPRITE_DEVELOPER_LOGO 0x814F
+
+#define SE_LOGO_LANDS 0x86
+#define SE_LOGO 0xDD /* the word is spoken */
 
 /* Logos.task.state */
 enum LogoState
@@ -73,23 +79,23 @@ struct Logos *logos_init(struct Logos *logos, u32 prio, const u8 *tag)
         ->b2 = 1;
     logos->mario = sprite_new(2, BRO_SPRITE_MARIO, 1, -1, -1, -1, -1);
     sprite_set_anim(logos->mario, 0xC, -1, NULL, 0);
-    logos->mario->x = 0x50;
-    logos->mario->y = 0xFFDD;
+    logos->mario->x = 80;
+    logos->mario->y = -35;
     logos->mario->oam.flipX = 1;
     logos->luigi = sprite_new(2, BRO_SPRITE_LUIGI, 1, -1, -1, -1, -1);
     sprite_set_anim(logos->luigi, 0xC, -1, NULL, 0);
-    logos->luigi->x = 0xA0;
-    logos->luigi->y = 0xFFDD;
+    logos->luigi->x = 160;
+    logos->luigi->y = -35;
     logos->developer = sprite_new(7, SPRITE_DEVELOPER_LOGO, 1, -1, -1, -1, -1);
     sprite_set_anim(logos->developer, 0, -1, NULL, 0);
-    logos->developer->x = 0x78;
-    logos->developer->y = 0x4A;
-    sprite_load_tiles(0, 0x100D, -1, 1);
-    sprite_load_tiles(0, 0x100E, -1, 1);
-    logos->marioX = 0x5000;
-    logos->marioY = 0xFFFFDD00;
-    logos->luigiX = 0xA000;
-    logos->luigiY = 0xFFFFDD00;
+    logos->developer->x = 120;
+    logos->developer->y = 74;
+    sprite_load_tiles(0, BRO_SPRITE_MARIO_POSE, -1, 1);
+    sprite_load_tiles(0, BRO_SPRITE_LUIGI_POSE, -1, 1);
+    logos->marioX = PIXELS(80);
+    logos->marioY = PIXELS(-35);
+    logos->luigiX = PIXELS(160);
+    logos->luigiY = PIXELS(-35);
     block = heap_new_array(0x8000, 1, gHeapTagTitleUnpack, 0);
     gRamDecompressRoutine(gNintendoLogo, block);
     CpuFastCopy(block, BG_TILES(2, 0), read_packed_length(gNintendoLogo));
@@ -111,7 +117,7 @@ struct Logos *logos_init(struct Logos *logos, u32 prio, const u8 *tag)
     REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(28);
     REG_BUF_BG0HOFS = 0;
     REG_BUF_BG0VOFS = 99;
-    logos->logoY = 0x6300;
+    logos->logoY = PIXELS(99);
     CpuFastCopy(gNintendoLogoPalette, BG_PALETTE(0), 0x20);
     BG_PALETTE(0)[0] = RGB_WHITE;
     gSys.bgPalDirty = ALL_PALETTES;
@@ -144,15 +150,15 @@ void logos_update(struct Logos *logos)
             logos->timer = FADE_FRAMES;
             logos->logoY = 0;
             logos->speedY = -0x52C;
-            play_sound(0x86, -1);
+            play_sound(SE_LOGO_LANDS, -1);
             logos->task.state = LOGO_SHAKE;
         }
         break;
     case LOGO_SHAKE:
         if (logos->timer > 10)
-            logos->logoY ^= 0x200;
+            logos->logoY ^= PIXELS(2);
         else
-            logos->logoY ^= 0x100;
+            logos->logoY ^= PIXELS(1);
         if (--logos->timer == 0)
         {
             logos->timer = 100;
@@ -162,7 +168,7 @@ void logos_update(struct Logos *logos)
         break;
     case LOGO_HOLD:
         if (logos->timer == 80)
-            play_sound(0xDD, -1);
+            play_sound(SE_LOGO, -1);
         if (--logos->timer == 0)
         {
             logos->timer = FADE_FRAMES;
@@ -245,27 +251,27 @@ void logos_update(struct Logos *logos)
             logos->marioY += logos->speedY;
             logos->luigiY += logos->speedY;
             logos->speedY += logos->gravity;
-            if (logos->marioY > 0x5DFF)
+            if (logos->marioY >= PIXELS(94))
             {
-                logos->marioY = 0x5E00;
-                logos->luigiY = 0x5E00;
-                sprite_change(logos->mario, 2, 0x100D, 1, -1, -1, -1, -1);
+                logos->marioY = PIXELS(94);
+                logos->luigiY = PIXELS(94);
+                sprite_change(logos->mario, 2, BRO_SPRITE_MARIO_POSE, 1, -1, -1, -1, -1);
                 sprite_set_anim(logos->mario, 0, -1, NULL, 0);
                 sprite_turn_on(logos->mario);
                 sprite_toggle_flip_x(logos->mario);
                 logos->mario->flags.mode = ANIM_HOLD_LAST;
-                sprite_change(logos->luigi, 2, 0x100E, 1, -1, -1, -1, -1);
+                sprite_change(logos->luigi, 2, BRO_SPRITE_LUIGI_POSE, 1, -1, -1, -1, -1);
                 sprite_set_anim(logos->luigi, 0, -1, NULL, 0);
                 sprite_turn_on(logos->luigi);
                 logos->luigi->flags.mode = ANIM_HOLD_LAST;
                 logos->brosMove = 0;
             }
         }
-        REG_BUF_BG0VOFS = logos->logoY / 256;
-        logos->mario->x = logos->marioX / 256;
-        logos->mario->y = logos->marioY / 256;
-        logos->luigi->x = logos->luigiX / 256;
-        logos->luigi->y = logos->luigiY / 256;
+        REG_BUF_BG0VOFS = TO_PIXELS(logos->logoY);
+        logos->mario->x = TO_PIXELS(logos->marioX);
+        logos->mario->y = TO_PIXELS(logos->marioY);
+        logos->luigi->x = TO_PIXELS(logos->luigiX);
+        logos->luigi->y = TO_PIXELS(logos->luigiY);
     }
     sprites_step_anims();
 }

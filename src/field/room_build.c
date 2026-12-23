@@ -146,9 +146,8 @@ u32 room_find_bean_spot(struct Room *room, struct FieldObj *entry)
 
 extern u8 gPopupSounds[];
 
-/* Shows picture `count` (1-4, 0: none) rising from a place in the room, such as the number of coins from a
- * block. If all popups are in use, the one that is furthest on is replaced. */
-void room_show_popup(struct Room *room, s32 x, s32 y, s32 z, s32 h, s32 count, BoolArg unused, BoolArg sound)
+/* Shows what comes out of a block or the ground (enum DropKind) rising from a place in the room. If all popups are in use, the one that is furthest on is replaced. */
+void room_show_popup(struct Room *room, s32 x, s32 y, s32 z, s32 h, s32 drop, BoolArg unused, BoolArg sound)
 {
     struct RoomPopup *slot;
     s32 i;
@@ -156,10 +155,10 @@ void room_show_popup(struct Room *room, s32 x, s32 y, s32 z, s32 h, s32 count, B
     s32 picture;
     u8 withSound = sound.value;
 
-    if (count == 0)
+    if (drop == DROP_NOTHING)
         return;
     slot = NULL;
-    picture = count - 1;
+    picture = drop - 1;
     for (i = 0; i < ROOM_POPUPS; i++)
     {
         if (room->gfx->popups[i].sprite->flags.hidden)
@@ -180,8 +179,8 @@ void room_show_popup(struct Room *room, s32 x, s32 y, s32 z, s32 h, s32 count, B
             }
         }
     }
-    x /= 256;
-    y = (y - z - h) / 256;
+    x = TO_PIXELS(x);
+    y = TO_PIXELS(y - z - h);
     sprite_set_anim(slot->sprite, picture, 0, NULL, 0);
     sprite_enlist(slot->sprite);
     slot->sprite->flags.mode = ANIM_VANISH;
@@ -190,13 +189,13 @@ void room_show_popup(struct Room *room, s32 x, s32 y, s32 z, s32 h, s32 count, B
     slot->x = x;
     slot->y = y;
     if (withSound)
-        play_sound(gPopupSounds[count], -1);
+        play_sound(gPopupSounds[drop], -1);
 }
 
 extern u8 *gItemMessageStart;
 
-/* Writes the message that names an item from a block and shows it in a moment. Coins and the like (kinds
- * 0-3) have none. */
+/* Writes the message that names an item from a block and shows it in a moment. Coins
+ * have none. */
 void room_build_item_message(struct Room *room, u32 unused, u32 kind, u32 id, u32 flag)
 {
     u8 *name = NULL;
@@ -205,7 +204,7 @@ void room_build_item_message(struct Room *room, u32 unused, u32 kind, u32 id, u3
     u32 offset;
     u32 names;
 
-    if (kind - 4 <= 7)
+    if (kind >= DROP_MUSHROOM && kind <= DROP_GREEN_PEPPER)
     {
         /* gItemTable[id].names[gSys.lang][0], which loads the address of the table before the offset */
         offset = id * sizeof(struct ItemEntry);
@@ -213,7 +212,7 @@ void room_build_item_message(struct Room *room, u32 unused, u32 kind, u32 id, u3
         names += 0xC;
         name = *(*(u8 ****)(offset + names))[gSys.lang];
     }
-    else if ((s32)kind > 11)
+    else if ((s32)kind >= DROP_BEAN)
     {
         name = *(&gBeanTable->names)[id * 3][gSys.lang];
     }
@@ -251,12 +250,12 @@ void room_load_palettes(struct Room *room, u16 id)
     for (i = 0; i < room->paletteCount; i++, palId++)
         obj_palettes_load(0, *palId, 0, 0, 0, &slotMask, -1);
     if (room->pairMove == PAIR_MOVE_BARREL)
-        obj_palettes_load(0, 0x1003, 0, 0, 0, &slotMask, 0xC);
+        obj_palettes_load(0, PALETTES_BARREL, 0, 0, 0, &slotMask, 0xC);
     else if (room->pairMove == PAIR_MOVE_WATER)
-        obj_palettes_load(0, 0x1004, 0, 0, 0, &slotMask, 0xC);
-    obj_palettes_load(0, 0x8003, 0, 0, 0, &slotMask, 0xD);
-    obj_palettes_load(0, 0x8000, 0, 0, 0, &slotMask, 0xE);
-    obj_palettes_load(0, 0x8001, 0, 0, 0, &slotMask, 0xF);
+        obj_palettes_load(0, PALETTES_WATER, 0, 0, 0, &slotMask, 0xC);
+    obj_palettes_load(0, PALETTES_POPUPS, 0, 0, 0, &slotMask, 0xD);
+    obj_palettes_load(0, PALETTES_SIGNS, 0, 0, 0, &slotMask, 0xE);
+    obj_palettes_load(0, PALETTES_BUBBLES, 0, 0, 0, &slotMask, 0xF);
 }
 
 /* Creates the sprites of the popups and of all objects, the leading bro first. */
@@ -268,7 +267,7 @@ void room_create_sprites(struct Room *room, u16 def)
 
     for (i = 0; i < ROOM_POPUPS; i++)
     {
-        sprite = sprite_new(0, 0x8009, 1, -1, -1, -1, -1);
+        sprite = sprite_new(0, SPRITE_POPUPS, 1, -1, -1, -1, -1);
         room->gfx->popups[i].sprite = sprite;
         sprite_set_anim(sprite, 0, -1, NULL, 0);
     }

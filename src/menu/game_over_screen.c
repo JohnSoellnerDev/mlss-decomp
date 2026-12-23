@@ -17,6 +17,7 @@
 #include "menu/menu_sprites.h"
 #include "minigame/tile_ring.h"
 #include "struct/bro_sprite.h"
+#include "struct/bro_voice.h"
 #include "struct/game_vars.h"
 #include "struct/io_shadow.h"
 #include "struct/lang_text.h"
@@ -357,7 +358,7 @@ void game_over_update(struct GameOver *screen)
         {
             screen->timer = FADE_FRAMES;
             music_set_volume(1, 0, 0x20);
-            play_sound(10, -1);
+            play_sound(SE_MARIO_CONFIRMS, -1);
             screen->task.state = screen->cursor == 0 ? GAME_OVER_LOAD_SAVE : GAME_OVER_GO_ON;
         }
         else

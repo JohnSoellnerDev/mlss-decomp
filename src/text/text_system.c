@@ -6,8 +6,8 @@
 #include "gfx/sprite.h"
 #include "gfx/sprite_alloc.h"
 #include "struct/anim_set.h"
+#include "struct/emote.h"
 #include "struct/items.h"
-#include "struct/slot_entry.h"
 #include "struct/sprite.h"
 #include "struct/sys.h"
 #include "struct/text_obj.h"
@@ -41,11 +41,11 @@ void *emotes_init(struct Emotes *emotes)
 
     emote = emotes->entries = heap_alloc_block(1, 0x40, gHeapTagEmotes);
     MEM_FILL(0, emote, 0x40);
-    obj_palettes_load(7, 0x8001, 1, 0, 0, &slotMask, 0xF);
+    obj_palettes_load(7, PALETTES_BUBBLES, 1, 0, 0, &slotMask, 0xF);
     for (i = EMOTE_COUNT; i > 0; i--, emote++)
     {
         emote->object = 0xFF;
-        emote->sprite = sprite = sprite_new(0, 0x8004, 1, -1, -1, -1, -1);
+        emote->sprite = sprite = sprite_new(0, SPRITE_EMOTES, 1, -1, -1, -1, -1);
         SPRITE_SET_PRIORITIES(sprite, 0);
         sprite_set_anim(sprite, 0, -1, NULL, 0);
     }

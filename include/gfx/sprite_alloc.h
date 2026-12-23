@@ -18,7 +18,18 @@ enum SpriteShare
     SHARES_FIXED_VRAM /* the same tiles, all of them in VRAM */
 };
 
-/* obj_palettes_load */
+/* Palettes of sprites that are loaded by themselves (obj_palettes_load) */
+enum ObjPalettes
+{
+    PALETTES_BARREL = 0x1003,
+    PALETTES_WATER = 0x1004,
+    PALETTES_BATTLE_MARKS = 0x7000,
+    PALETTES_SIGNS = 0x8000, /* blocks, arrows, buttons */
+    PALETTES_BUBBLES = 0x8001, /* what is over somebody's head */
+    PALETTES_POPUPS = 0x8003
+};
+
+/* what obj_palettes_load returns */
 enum PaletteLoad
 {
     PALETTES_LOADED,

@@ -11,6 +11,7 @@
 #include "field/obj.h"
 #include "field/obj_move.h"
 #include "field/obj_state.h"
+#include "field/room_build.h"
 #include "field/room_state.h"
 #include "field/room_update.h"
 #include "gfx/sprite.h"
@@ -196,7 +197,7 @@ void bros_step_mini(struct Room *room)
                         if (gParty->coins < 9999)
                             gParty->coins++;
                         gParty->bros[1].hp--;
-                        room_show_popup_above(room, room->front, 1, true, 0, false);
+                        room_show_popup_above(room, room->front, DROP_COIN, true, 0, false);
                         play_sound(SOUND_BOUNCE_COIN, -1);
                     }
                     else
