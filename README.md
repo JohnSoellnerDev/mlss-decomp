@@ -11,11 +11,10 @@ byte-for-byte identical to the original.
 
 ![Progress over time: the share of matched code and the fuzzy match after every push](https://git.johnsoellner.me/swoopy/mlss/raw/branch/progress/history.svg)
 
-The bar and the map split the code three ways: green is C that compiles to the original
-instructions, blue is C that does the same but does not match yet (a `NONMATCH` draft; the ROM
-still gets the original assembly for it), gray is code nobody has started. Every block of the
-map is one code unit, its area the size of its code. CI redraws the pictures after every push
-and adds a point to the history.
+The code of the game is complete: all of it is C, or assembly where the original was assembly. The work now is to
+make it read the way its developers would have written it. What still comes from the ROM is data, and one program of
+its own: the *Mario Bros.* that the game sends to other systems over the link cable. CI rebuilds the ROM and
+redraws the pictures after every push; every block of the map is one source file, its area the size of its code.
 
 This repository contains **nothing of the game**: no ROM, no graphics, music or text, and none of
 its code. The original assembly that the C is compared against is generated from your own copy
@@ -44,28 +43,43 @@ OK), `tools/bin/ninja report` writes the progress report `build/report.json`,
 
 | Path | Contents |
 |---|---|
-| `src/UNIT.c` | Decompiled C. Functions that are not decompiled yet are pulled in from `asm/` with `ASM_FUNC`; C that does not match yet sits in a `NONMATCH` block, and the ROM gets the original assembly for it. |
-| `asm/UNIT/FUNC.s` | The original assembly of every function, one file each: the target the C is compared against. Generated from `baserom.gba` by `configure.py` and not part of the repository. |
-| `include/` | Headers (`global.h`, GBA hardware in `gba/`). |
-| `config/units.txt` | The code units (one object file / source file each) with their ROM ranges. Everything between them is data and still comes from `baserom.gba`. |
+| `src/battle/` | The battles: their task and turns, the HUD, damage and statuses, backgrounds, results and level ups |
+| `src/battle/bros/` | What the bros do in a battle: dodging, solo attacks, bros attacks, items, running away |
+| `src/battle/enemies/` | The attacks of the enemies and bosses, one file for each or for a few related ones |
+| `src/field/` | The field: rooms, maps, objects, blocks, the camera |
+| `src/field/bros/` | Mario and Luigi on the map: walking, jumping, their hands and hammers, the moves they make together |
+| `src/field/enemies/` | The enemies that walk about on the map |
+| `src/effect/` | Effects made of points and models: stars, dust, flames, flashes |
+| `src/gfx/` | Sprites, the canvas, palettes, screen wipes, tiles, 3D models |
+| `src/menu/` | Title screen, file select, pause menu, shops, options, save menu, credits, debug menu |
+| `src/text/` | Text boxes and layers, emotes, the text printer |
+| `src/script/` | The script interpreters of field, battle and menu, and their commands |
+| `src/minigame/` | The mine cart game (and an older version nothing starts), Barrel, Border Jump, Chuckola Bounce, The Star 'Stache Smash |
+| `src/system/` | Start, main loop, interrupts, hardware, heap, tasks, link cable, saving, sound as the game uses it |
+| `src/math/` | Fixed point, vectors and matrices, splines, random numbers |
+| `src/sound/` | The sound driver |
+| `src/agb/`, `src/libc/`, `src/libgcc/` | Libraries: BIOS calls, newlib, the compiler's helpers |
+| `include/` | One header per source file at the same path; `include/struct/` has the structs that many of them share, `include/gba/` the hardware. |
+| `config/units.txt` | The source files in ROM order with their address ranges. Everything between them is data (graphics, text, tables, music) and comes from `baserom.gba`. |
 | `config/symbols.txt` | Names of functions, data and RAM variables with their addresses. |
 | `configure.py` | Writes `build.ninja`, the linker script and `objdiff.json`, and `asm/` when `config/` changed. |
-| `tools/` | Toolchain setup, compiler wrapper, ROM check, `asmdiff.py`, `rename.py`, `new_c_unit.py`, the disassembler that generates `asm/`. |
+| `asm/UNIT/FUNC.s` | The original assembly of every function: what the C is compared against. Generated from `baserom.gba` by `configure.py` and not part of the repository. |
+| `tools/` | Toolchain setup, compiler wrapper, ROM check, `asmdiff.py`, `rename.py`, the disassembler that generates `asm/`. |
 
-The units are named after their start address (`code_08017A00`) for now: the game's real source
-files are not known yet, so the code is cut into pieces of about 6 KB. When the original file
-boundaries are found, units get split and renamed.
+The original names of files, functions and variables are not known. The code lies in the ROM in the order of the
+original files, but nothing says where one ends; the borders here are drawn where the subject changes. One hint
+helps: many stretches end with their shortest functions, in the reverse order of the code they belong to. Those
+were probably inline functions, which the compiler puts at the end of a file.
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for the workflow:
-pick a function in `asm/`, write C in `src/` until `tools/asmdiff.py FUNC` says `MATCH`, then
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the workflow and the style, and [docs/matching.md](docs/matching.md)
+for the habits of the compiler: change something in `src/`, check it with `tools/asmdiff.py FUNC` (`MATCH`), then
 check that the ROM is still identical.
 
-Progress is measured with [objdiff](https://github.com/encounter/objdiff):
-`tools/bin/ninja report` writes `build/report.json`, `tools/progress.py` summarises it and
-`tools/progress_svg.py` draws the pictures and badges at the top of this page (the Gitea
-workflow `.gitea/workflows/progress.yml` publishes them on the `progress` branch, together with
+The numbers and pictures come from [objdiff](https://github.com/encounter/objdiff): `tools/bin/ninja report`
+writes `build/report.json`, `tools/progress.py` summarises it and `tools/progress_svg.py` draws the pictures (the
+Gitea workflow `.gitea/workflows/progress.yml` publishes them on the `progress` branch, together with
 `history.json`, the numbers of every run).
 
 ## Use of AI

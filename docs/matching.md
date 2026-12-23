@@ -1,0 +1,96 @@
+# How agbcc turns C into code
+
+The game was compiled with agbcc, GCC 2.95 for Thumb (`-O2 -mthumb-interwork -funroll-loops`). The C here
+has to come out of it as exactly the original instructions, so some lines are written the way they are for
+the compiler's sake. This page lists what we learned about its habits: read it when a change you made should
+do the same thing but `tools/asmdiff.py` shows a difference.
+
+As a rule the most natural form is the right one. The original was ordinary C (with a C++ flavour: class
+tables, small inline getters), and where strange C was needed at first, a better type, an inline function or
+a macro has nearly always replaced it.
+
+## Types and fields
+
+- A `u8`/`u16`/`s8`/`s16` parameter is narrowed at the start of the function (`lsls #24; lsrs #24` unsigned,
+  `asrs` signed), a narrow return value before the return. An `s32` never is.
+- `ldrsh`/`ldrsb` means the field is signed, `ldrh`/`ldrb` unsigned.
+- A halfword that is tested sign-extended and later read again for an update: `s32 t = obj->timer; if (t != 0)
+  obj->timer--;`. With an `s16` local or a direct `if (obj->timer)` the narrow value is used again.
+- Indexing an array of structs (`&entries[i]`) and `base + i * size` give different code. The same for
+  `((u16 *)p)[i]` and `*(u16 *)(p + (i << 1))`: the operands of the addition swap.
+- Every struct is aligned to 4 bytes on ARM. A struct smaller than a word, or one that sits at an odd offset,
+  needs `__attribute__((packed))`; a struct of bit fields read through a pointer loads a word without it.
+- agbcc is a C89 compiler with few extensions: no anonymous unions or structs, declarations at the start of
+  a block.
+
+## Bit fields
+
+- Bit fields are laid out from bit 0 upwards. The base type decides about the code: `u32 x : 3` is read
+  with two shifts, `u8 x : 3` with a mask.
+- `flags &= ~8` on a `u8` narrows the constant (0xF7), an assignment to a bit field keeps it as an int
+  (`movs r0, #9; rsbs r0, r0, #0`, that is -9).
+- Two masks in a row on one byte are two assignments to bit fields.
+- `((x & 6) == 2)` on a loaded byte and `bits->mode == 1` differ in the register that gets the result: the
+  original nearly always compares the bit field.
+- A bit set from a comparison is assigned directly: `sprite->mirror = span[0] >= span[1];`.
+- A bit copied from object to object: both sides as bit fields of the whole struct, not of a struct cast onto
+  the byte.
+
+## Constants
+
+- A constant that is loaded into its own register although it could be folded sits in a local
+  (`s32 zOffset = 0x500;`) or is the argument of an inline function.
+- A literal is always the second operand of `&` and `|`. When the mask's register gets the result, the mask is
+  a variable.
+- Tables in ROM that are read again after a call are declared without `const`: agbcc keeps the first value of
+  a `const` object across the call.
+- `extern u8 gSys[]` with an offset folds the offset into the address (`.4byte gSys+0x2A`), a member of a
+  struct keeps it in the load (`ldrh r1, [r0, #0x2A]`).
+- `x / 0x100` and `(x < 0 ? x + 0xFF : x) >> 8` do the same with other temporaries. Division is what the
+  original uses for its 24.8 fixed-point numbers.
+- `A - (B + 0x500)` is folded into `(A - 0x500) - B`. `x <= -y` gives `cmn`, `x + y <= 0` an addition.
+
+## Loops
+
+- `-funroll-loops` is on: a loop with a constant count shows up as copies of its body, one with a variable
+  count as four copies with a jump into the middle. Write the plain loop
+  (`rope_middle_z` in `src/minigame/border_jump.c`, `tile_window_clear_rect` in `src/battle/tile_window.c`); never unroll by hand. Entry-by-entry code is usually a `for` over an array.
+- A loop whose counter agbcc cannot analyse is not unrolled: `u8 i` stays one body, `s32 i` becomes copies.
+- A counter that runs down to 0 and is not used in the body is a loop that counts up, reversed by the
+  compiler.
+- Counters declared in the block of each loop get other registers than one counter for the whole function.
+
+## Branches
+
+- `switch` with neighbouring cases compares with the outer bounds, an `if` chain does not; with enough
+  cases it becomes a jump table. Nested `if`s that will not match are often a `switch`.
+- The same last statement in both branches is written out twice; the compiler merges it.
+- `a ? x & A : x & B` for a button that depends on something matches where `x & (a ? A : B)` does not.
+
+## Functions, inlines, macros
+
+- Arguments are evaluated in order, except that an expensive constant such as -1 comes first. When it does
+  not, the call sits in an inline function.
+- The same field read twice in a row through an inline getter keeps its offset out of the registers;
+  read directly, the offset gets one of its own.
+- A `static inline` and a macro with the same text do not give the same code: parameters of an inline are
+  variables of their own, and their address and lifetime matter. If one form differs only in registers, try the
+  other, for macros also with and without `do { } while (0)`.
+- A small argument that is passed on the stack as a byte or halfword has a union type
+  (`include/struct/stack_arg.h`).
+- Routines that are copied to IWRAM are called as `base + (routine - start of the block)`:
+  `MATH_ROUTINE` and `MEM_ROUTINE` in `include/system/ram_routines.h`.
+- `bl _call_via_rN` is a call through a function pointer, `__divsi3`, `__modsi3` and the like are `/` and `%`,
+  `__muldf3` and friends `double` arithmetic, `__muldi3` and `__lshrdi3` `long long`.
+
+## Locals and registers
+
+- The order of the declarations decides which of two equally important variables gets a register first.
+- One variable used for two values, or two variables: the result of the second value lands in the register of
+  the first or it does not.
+- A pointer to a field in a variable of its own is loaded once; the field written out at every use lets the
+  compiler share the address.
+- A local array that nothing uses still gets space on the stack (`s32 unused[4]` in `virus_wander` in `src/field/enemies/laser_snifit_virus.c`).
+- A register that is read on a path that never set it is an uninitialised variable in the original.
+- What stays is in the code with a short comment: a few `goto`s, `register` variables and `do { } while (0)`
+  for which nobody has found the natural form yet. Corrections are welcome.

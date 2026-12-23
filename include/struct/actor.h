@@ -20,7 +20,7 @@ union ActorStatusArgByte
 /* Actor.mode as bits */
 struct ActorModeBits
 {
-    u8 savedFlip : 1; /* the sprite's flip while a script turns it (slot_cmds) */
+    u8 savedFlip : 1; /* the sprite's flip while a script turns it */
     u8 side : 2; /* enum ActorSide */
     u8 hold : 3; /* not 0: the action is to be broken off */
     u8 noContact : 1; /* touches nothing (actor_load_touch_box) */

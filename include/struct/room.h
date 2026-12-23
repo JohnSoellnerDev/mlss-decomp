@@ -300,7 +300,7 @@ struct Room
     u16 savedSwapUpDown : 1;
     u16 savedSwapRightLeft : 1;
     u16 unused;
-    u16 room; /* room id (enemy_motion picks per-room edge rules by it: 0x81, 0x83, 0x157, ...) */
+    u16 room; /* room id; some enemies have edge rules of their own in single rooms */
     u16 objList; /* of AreaEntry */
     u16 fadeColour; /* the backdrop while the room is faded out */
     u8 phase; /* enum RoomPhase */

@@ -620,7 +620,7 @@ struct FieldObj
     u8 spriteKindIndex; /* index into spriteKinds, 0xFF: sprite 0x8006 */
     u8 spriteExtraIndex; /* index into spriteExtras */
     struct MapTile *hitTile; /* the map cell obj_stop_at_tiles was last stopped by */
-    u32 defWord0; /* two words of its definition (object_defs) */
+    u32 defWord0; /* two words of its definition */
     union FieldObjDefWord1 defWord1;
     s32 cellX; /* 0x230: the position its map cell is read at, -1: posX */
     s32 cellY;
