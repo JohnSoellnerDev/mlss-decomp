@@ -6,6 +6,8 @@
 #include "system/dma_queue.h"
 #include "system/ram_routines.h"
 
+#define IN_VBLANK() (!((REG_DISPSTAT ^ DISPSTAT_VBLANK_FLAG) & DISPSTAT_VBLANK_FLAG))
+
 /* Copies len bytes, 16 or 32 bits at a time. Returns 0 if the queue is full. */
 u32 dma_copy_or_queue(const void *src, void *dst, u32 len, u32 bits, u32 when)
 {
@@ -199,7 +201,7 @@ void dma_queue_drain(void)
         u32 n;
 
         e = gSys.dmaQueue;
-        for (n = gSys.dmaCount; n != 0 && !((REG_DISPSTAT ^ 1) & 1); n--, e++)
+        for (n = gSys.dmaCount; n != 0 && IN_VBLANK(); n--, e++)
         {
             if (e->isFill == 0)
             {
@@ -225,7 +227,7 @@ void dma_queue_drain(void)
         u32 n;
 
         e = gSys.dmaQueue;
-        for (n = gSys.dmaCount; n != 0 && !((REG_DISPSTAT ^ 1) & 1); n--, e++)
+        for (n = gSys.dmaCount; n != 0 && IN_VBLANK(); n--, e++)
         {
             if (e->isFill == 0)
             {

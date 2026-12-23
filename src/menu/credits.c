@@ -1332,7 +1332,5 @@ void credits_destroy(struct Credits *credits, u32 flags)
 
 struct Task *credits_draw_task_init(struct Task *task, u8 prio, const u8 *tag)
 {
-    task_insert(task, prio, tag);
-    task->vtable = gClassCreditsDrawTask;
-    return task;
+    return new_draw_task(task, prio, tag);
 }

@@ -734,14 +734,7 @@ struct CartObj *old_cart_game_spawn(struct OldCartGame *game, const struct CartS
 
 s32 old_cart_game_find_free_slot(struct OldCartGame *game)
 {
-    s32 slot;
-
-    for (slot = 0; slot < CART_OBJS; slot++)
-    {
-        if (game->objects[slot] == NULL)
-            return slot;
-    }
-    return -1;
+    return find_free_slot(game);
 }
 
 /* Has DMA3 copy the light's lines for the interrupts, then runs the current step. The last step returns 0,

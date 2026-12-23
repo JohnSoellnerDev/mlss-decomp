@@ -610,11 +610,7 @@ s32 status_try_no_jump(struct ActorPart *battler, s32 chance)
 /* Remembers which sprite of the battler is in front: its marks go before that one. */
 void part_cache_front_sprite(struct ActorPart *battler)
 {
-    if (battler->turns.frontCached == 0u)
-    {
-        battler->frontSprite = enemy_front_sprite(&battler->body);
-        battler->turns.frontCached = 1;
-    }
+    status_find_front_sprite(battler);
 }
 
 /* `mask`: STATUS_POW, STATUS_DEF, STATUS_SPEED */

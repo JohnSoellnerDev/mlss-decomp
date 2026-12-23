@@ -112,12 +112,8 @@ void mb_pow_hit(struct MbPlayer *player, s16 x, s16 y, u8 cell)
 
         x = actor->x >> 8;
         y = actor->y >> 8;
-        column = ((x >> 3) * 2) & 0x3E;
-        if (x > 255)
-            column |= FIELD_MAP_BLOCK_RIGHT;
-        row = (y & 0xF8) << 3;
-        if (y > 255)
-            row |= FIELD_MAP_BLOCK_DOWN;
+        GET_MAP_COLUMN(column, x);
+        GET_MAP_ROW(row, y);
         variant = actor->frame;
         for (i = 0; i < 4; i++)
             cells[i] = gPowCells[variant][i];
@@ -132,8 +128,8 @@ void mb_pow_hit(struct MbPlayer *player, s16 x, s16 y, u8 cell)
         map += 32;
         *map = gCellTiles[cells[1]];
         column = (column + 2) & (FIELD_MAP_BLOCK_RIGHT | 0x3E);
-        if (!(column &
-              0x3E)) /* BUG: `+=` as in mb_next_map_column is missing, so it stays in the same block */
+        /* BUG: `+=` as in mb_next_map_column is missing, so it stays in the same block */
+        if (!(column & 0x3E))
             column &= FIELD_MAP_BLOCK_RIGHT;
         address = VRAM + FIELD_MAP_OFFSET + column;
         map = (u16 *)(row + address);

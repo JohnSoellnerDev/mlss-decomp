@@ -1246,9 +1246,7 @@ void mini_obj_show(struct MiniObj *obj)
 
 void mini_obj_set_pos(struct MiniObj *obj, s32 x, s32 y, s32 z)
 {
-    obj->pos.x = x;
-    obj->pos.y = y;
-    obj->pos.z = z;
+    set_pos(obj, x, y, z);
 }
 
 void mini_obj_keep_frame(struct MiniObj *obj)

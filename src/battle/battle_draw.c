@@ -428,8 +428,8 @@ void oam_node_set_position(struct OamNode *node, s32 x, s32 y)
     node->attr0 = (y & yMask) | OAM_WITHOUT_Y(node->attr0);
 }
 
-/* The width of a character: a font begins with four bits for each */
-#define GLYPH_WIDTH(font, ch) (((font)[(ch) / 8 + 1] >> (((ch) & 7) * 4)) & 0xF)
+/* The last column of a character, its width - 1: a font begins with four bits for each */
+#define GLYPH_LAST_COLUMN(font, ch) (((font)[(ch) / 8 + 1] >> (((ch) & 7) * 4)) & 0xF)
 
 /* Draws a text into a block of tiles that is maxTiles wide, until it reaches the right end. 0xFE takes
  * the next character from the second font; 0xFF is skipped. */
@@ -463,7 +463,7 @@ void draw_text(u8 *base, u8 maxTiles, u16 x, u16 y, u8 *text, u8 palette)
         }
         text_draw_glyph((u32 *)base, maxTiles, x, y, fonts[fontIdx], glyph, palette, 0);
         nextX = x + 1;
-        x = nextX + GLYPH_WIDTH(fonts[fontIdx], glyph);
+        x = nextX + GLYPH_LAST_COLUMN(fonts[fontIdx], glyph);
     }
 }
 
@@ -505,8 +505,8 @@ void draw_text_number(u8 *base, u8 maxTiles, u16 x, u16 y, s32 value, u8 palette
         value *= 10;
         digit = DIV(value, place);
         glyph = digit + '0';
-        text_draw_glyph((u32 *)base, maxTiles, x + ((6 - GLYPH_WIDTH(font, glyph)) >> 1), y, font, (u8)glyph,
-                        palette, 0);
+        text_draw_glyph((u32 *)base, maxTiles, x + ((6 - GLYPH_LAST_COLUMN(font, glyph)) >> 1), y, font,
+                        (u8)glyph, palette, 0);
         x += 7;
         value -= digit * place;
     }
@@ -709,11 +709,11 @@ s32 measure_text(u32 index, const u8 *text, s32 spacing)
         }
         if (c >= GLYPH_SET_BYTE(3))
         {
-            total += glyph_advance(GLYPH_WIDTH(font + (GLYPH_SET(c)), *text), spacing);
+            total += glyph_advance(GLYPH_LAST_COLUMN(font + (GLYPH_SET(c)), *text), spacing);
         }
         else if (c != 0)
         {
-            total += glyph_advance(GLYPH_WIDTH(font, c), spacing);
+            total += glyph_advance(GLYPH_LAST_COLUMN(font, c), spacing);
         }
         else
         {

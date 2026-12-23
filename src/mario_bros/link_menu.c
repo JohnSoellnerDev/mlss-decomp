@@ -26,6 +26,13 @@
 #define BG0_MAP(offset) ((u16 *)(((REG_BG0CNT & BGCNT_SCREENBASE(31)) << 3) + (offset) + VRAM))
 #define TILE_AT(x, y) (((y) * 32 + (x)) * 2)
 
+/* The parent sends a word and starts the transfer. */
+#define LINK_SEND(word)           \
+    {                             \
+        REG_SIOMLT_SEND = (word); \
+        REG_SIOCNT |= SIO_START;  \
+    }
+
 /* Leaves the link menu: back to the title screen */
 void mb_link_to_title(void)
 {
@@ -355,8 +362,7 @@ void mb_link_check_cable(void)
     {
         if (!REG_SIO_MULTI->si)
         {
-            REG_SIOMLT_SEND = LINK_WORD_IDLE;
-            REG_SIOCNT |= SIO_START;
+            LINK_SEND(LINK_WORD_IDLE);
             gMb.phase = LINK_PHASE_PARENT_BEGIN;
             gMb.waitTimer = CABLE_WAIT_FRAMES;
         }
@@ -400,8 +406,7 @@ void mb_link_wait_for_cable(void)
     {
         if (!REG_SIO_MULTI->si)
         {
-            REG_SIOMLT_SEND = LINK_WORD_IDLE;
-            REG_SIOCNT |= SIO_START;
+            LINK_SEND(LINK_WORD_IDLE);
             gMb.phase = LINK_PHASE_PARENT_BEGIN;
             gMb.waitTimer = CABLE_WAIT_FRAMES;
         }
@@ -429,8 +434,7 @@ void mb_link_parent_begin(void)
     {
         gMb.waitTimer = 0;
         gMb.phase = LINK_PHASE_FIND_PLAYERS;
-        REG_SIOMLT_SEND = LINK_WORD_IDLE;
-        REG_SIOCNT |= SIO_START;
+        LINK_SEND(LINK_WORD_IDLE);
     }
 }
 
@@ -445,8 +449,7 @@ void mb_link_find_players(void)
     mb_title_draw_letters();
     if (gMb.pressedKeys & B_BUTTON)
     {
-        REG_SIOMLT_SEND = 0;
-        REG_SIOCNT |= SIO_START;
+        LINK_SEND(0);
         gMb.bldcnt = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_LIGHTEN;
         gMb.bldy = 0;
         gMb.phase = LINK_PHASE_LEAVE;
@@ -667,8 +670,7 @@ void mb_link_parent_handshake(void)
         else
         {
             gMbPlayerCount = i + 1;
-            REG_SIOMLT_SEND = LINK_WORD_START;
-            REG_SIOCNT |= SIO_START;
+            LINK_SEND(LINK_WORD_START);
             gMb.phase++;
         }
     }
@@ -676,8 +678,7 @@ void mb_link_parent_handshake(void)
 
 void mb_link_ask_game_code(void)
 {
-    REG_SIOMLT_SEND = LINK_WORD_ASK_GAME_CODE;
-    REG_SIOCNT |= SIO_START;
+    LINK_SEND(LINK_WORD_ASK_GAME_CODE);
     gMb.waitTimer = 0;
     gMb.phase++;
     mb_title_draw_letters();
@@ -866,8 +867,7 @@ void mb_link_choose_options(void)
     else if (--gMb.waitTimer == 0)
     {
         gMbGameKind &= 1;
-        REG_SIOMLT_SEND = gMbGameKind | LINK_WORD_MODE;
-        REG_SIOCNT |= SIO_START;
+        LINK_SEND(gMbGameKind | LINK_WORD_MODE);
         gMb.phase++;
         if (gMbGameKind != GAME_CLASSIC)
         {
@@ -898,8 +898,7 @@ void mb_link_send_options(void)
     options |= title->level << BOOT_OPTION_LEVEL_SHIFT;
     options |= title->fireballs << BOOT_OPTION_FIREBALLS_SHIFT;
     BOOT_OPTIONS = options;
-    REG_SIOMLT_SEND = options;
-    REG_SIOCNT |= SIO_START;
+    LINK_SEND(options);
     gMb.phase++;
 }
 
@@ -1046,8 +1045,7 @@ void mb_link_child_leave_menu(void)
 /* "ERROR": the other consoles are told; a key goes back to the title. */
 void mb_link_error(void)
 {
-    REG_SIOMLT_SEND = LINK_WORD_ERROR;
-    REG_SIOCNT |= SIO_START;
+    LINK_SEND(LINK_WORD_ERROR);
     mb_link_blink_message(LINK_MESSAGE_ERROR, 100);
     mb_title_draw_letters();
     if (gMb.waitTimer != 0)

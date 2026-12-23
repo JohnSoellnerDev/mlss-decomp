@@ -58,6 +58,20 @@ enum MbCell
 #define FIELD_MAP_BLOCK_RIGHT 0x800
 #define FIELD_MAP_BLOCK_DOWN 0x1000
 
+/* The byte offset of the column and of the line of a tile in the tilemap of the field, for a place in pixels */
+#define GET_MAP_COLUMN(column, x)            \
+    {                                        \
+        column = (((x) >> 3) * 2) & 0x3E;    \
+        if ((x) > 255)                       \
+            column |= FIELD_MAP_BLOCK_RIGHT; \
+    }
+#define GET_MAP_ROW(row, y)              \
+    {                                    \
+        row = ((y) & 0xF8) << 3;         \
+        if ((y) > 255)                   \
+            row |= FIELD_MAP_BLOCK_DOWN; \
+    }
+
 /* A second form of the grid with rows of 32 */
 #define CELL32_COLUMNS 32
 

@@ -580,6 +580,10 @@ struct Sprite *sprite_find_sharer(struct Sprite *obj, u32 mode)
     return NULL;
 }
 
+/* The record `size` bytes below another one, and the payload of a block */
+#define BLOCK_BELOW(block, size) ((struct BlockRec *)((u8 *)(block) - (size)))
+#define BLOCK_PAYLOAD(block) ((u8 *)(block) - ((block)->size - sizeof(struct BlockRec)))
+
 static inline void *find_block_kind(u32 kind, u8 sub, u16 id)
 {
     struct BlockRec *rec = gObjLists.firstBlock;
@@ -587,7 +591,7 @@ static inline void *find_block_kind(u32 kind, u8 sub, u16 id)
     do
     {
         if (rec->kind == kind && rec->sub == sub && rec->id == id)
-            return (u8 *)rec - (rec->size - 16);
+            return BLOCK_PAYLOAD(rec);
         rec = rec->next;
     } while (rec != NULL);
     return NULL;
@@ -703,10 +707,6 @@ void sprite_free_blocks(struct Sprite *obj)
     }
 }
 
-/* The record `size` bytes below another one, and the payload of a block */
-#define BLOCK_BELOW(block, size) ((struct BlockRec *)((u8 *)(block) - (size)))
-#define BLOCK_PAYLOAD(block) ((u8 *)(block) - ((block)->size - sizeof(struct BlockRec)))
-
 /* Takes the first free block that is big enough from the sprite heap, which grows downwards from gObjLists:
  * each record lies above its payload. */
 void *sprite_block_alloc(s32 kind, u32 size, u8 sub, u16 id)
@@ -800,15 +800,7 @@ void sprite_block_free(void *node)
 /* Finds the block of a kind with this bank and id. */
 void *sprite_block_find(u32 kind, u8 sub, u16 id)
 {
-    struct BlockRec *block = gObjLists.firstBlock;
-
-    do
-    {
-        if (block->kind == kind && block->sub == sub && block->id == id)
-            return (u8 *)block - (block->size - 16);
-        block = block->next;
-    } while (block != NULL);
-    return NULL;
+    return find_block_kind(kind, sub, id);
 }
 
 /* Frees the OBJ palettes that hold palette `id` of `bank`; returns their mask. */

@@ -1441,14 +1441,12 @@ void border_jump_paused(struct BorderJump *game)
 
 void border_jump_start_turners(struct BorderJump *game, const void *script0, const void *script1)
 {
-    mini_obj_start_script(game->turners[0], script0);
-    mini_obj_start_script(game->turners[1], script1);
+    start_turners(game, script0, script1);
 }
 
 void border_jump_start_bros(struct BorderJump *game, const void *marioScript, const void *luigiScript)
 {
-    mini_obj_start_script(&game->bros[0]->base, marioScript);
-    mini_obj_start_script(&game->bros[1]->base, luigiScript);
+    start_bros(game, marioScript, luigiScript);
 }
 
 /* Shows the score of a level (2 to 6) on its way up, with the fireworks for it. */
@@ -1486,8 +1484,7 @@ struct MiniObj *border_turner_init(struct MiniObj *turner, const void *script)
 
 void border_bro_reset(struct BorderBro *bro)
 {
-    bro->hitTime = 0;
-    bro->misses = 0;
+    bro_reset(bro);
 }
 
 void border_bro_destroy(struct BorderBro *bro, u32 flags)
@@ -1512,9 +1509,7 @@ struct BorderBro *border_bro_init(struct BorderBro *bro, u32 sprite, const void 
 /* One frame of an emote: it goes once its animation is over and its time is up. */
 void border_emote_step(struct MiniObj *emote, struct MiniObjList *list)
 {
-    mini_obj_run_script(emote);
-    if (emote->sprite->flags.hold && mini_obj_is_done(emote))
-        mini_obj_list_delete(list, emote);
+    emote_step(emote, list);
 }
 
 void border_emote_destroy(struct MiniObj *emote, u32 flags)
@@ -1537,23 +1532,13 @@ struct MiniObj *border_emote_init(struct MiniObj *emote, u32 anim, u32 x, u32 y,
 /* The mean z of the points */
 s32 rope_middle_z(struct Rope *rope)
 {
-    s32 sum = 0;
-    s32 i;
-
-    for (i = 0; i < ROPE_POINTS; i++)
-        sum += rope->points[i].z;
-    return sum / ROPE_POINTS;
+    return rope_center_z(rope);
 }
 
 /* The mean x of the points */
 s32 rope_middle_x(struct Rope *rope)
 {
-    s32 sum = 0;
-    s32 i;
-
-    for (i = 0; i < ROPE_POINTS; i++)
-        sum += rope->points[i].x;
-    return sum / ROPE_POINTS;
+    return rope_center_x(rope);
 }
 
 /* Whether the rope comes within dist of the point (x, y, z) */
@@ -1585,26 +1570,7 @@ void rope_destroy(struct Rope *rope, u32 flags)
 
 struct Rope *rope_init(struct Rope *rope, u32 gravity, u32 damping, u32 segmentLength)
 {
-    u32 size = (u32)rope_routines_end - (u32)rope_routines;
-    void *block;
-    u8 *code;
-    s32 i;
-
-    block = heap_alloc_block(0, size + 3, gHeapTagRopeCode);
-    rope->codeBlock = block;
-    code = (u8 *)ALIGN_UP(block, 4);
-    CpuCopy32(rope_routines, code, size);
-    rope->code = code;
-    for (i = 0; i < ROPE_POINTS; i++)
-    {
-        vec3_set(&rope->points[i], 0, 0, 0);
-        vec3_set(&rope->velocities[i], 0, 0, 0);
-        vec3_set(&rope->prevPoints[i], 0, 0, 0);
-    }
-    rope->gravity = gravity;
-    rope->damping = damping;
-    rope->segmentLength = segmentLength;
-    return rope;
+    return rope_make(rope, gravity, damping, segmentLength);
 }
 
 void border_draw_task_destroy(struct MiniDrawTask *drawTask, u32 flags)
@@ -1615,9 +1581,5 @@ void border_draw_task_destroy(struct MiniDrawTask *drawTask, u32 flags)
 
 struct MiniDrawTask *border_draw_task_init(struct MiniDrawTask *drawTask, u8 prio, const u8 *tag)
 {
-    task_insert(&drawTask->task, prio, tag);
-    drawTask->task.vtable = gClassBorderDrawTask;
-    drawTask->scrollY = 0;
-    drawTask->scrollX = 0;
-    return drawTask;
+    return draw_task_init(drawTask, prio, tag);
 }

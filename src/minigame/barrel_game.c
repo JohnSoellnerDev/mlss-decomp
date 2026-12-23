@@ -1003,11 +1003,7 @@ void barrel_clock_destroy(struct BarrelClock *clock, u32 flags)
 /* Makes the clock, not visible yet. */
 struct BarrelClock *barrel_clock_init(struct BarrelClock *clock)
 {
-    mini_obj_init(&clock->base, BARREL_OBJ_CLOCK);
-    clock->base.vtable = gClassBarrelClock;
-    barrel_clock_wind_up(clock);
-    barrel_clock_hide(clock);
-    return clock;
+    return clock_init(clock);
 }
 
 /* Destroys the draw task. */
@@ -1020,9 +1016,5 @@ void barrel_draw_task_destroy(struct MiniDrawTask *drawTask, u32 flags)
 /* Makes the draw task. */
 struct MiniDrawTask *barrel_draw_task_init(struct MiniDrawTask *drawTask, u8 prio, const u8 *tag)
 {
-    task_insert(&drawTask->task, prio, tag);
-    drawTask->task.vtable = gClassBarrelDrawTask;
-    drawTask->scrollY = 0;
-    drawTask->scrollX = 0;
-    return drawTask;
+    return draw_task_init(drawTask, prio, tag);
 }

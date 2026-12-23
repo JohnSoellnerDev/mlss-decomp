@@ -950,18 +950,7 @@ void music_resume_players(u8 slotMask, u8 *songs, u8 volume)
  * that were playing. */
 u32 music_stop_players(u8 *savedSongs)
 {
-    u32 playing = 0;
-
-    if (music_is_playing(0) == 1)
-        playing = 1;
-    savedSongs[0] = gSys.musicSong[0];
-    music_stop(0);
-    if (music_is_playing(1) == 1)
-        playing |= 2;
-    savedSongs[1] = gSys.musicSong[1];
-    music_stop(1);
-    sound_dma_reset();
-    return playing;
+    return stop_music(savedSongs);
 }
 
 /* Fades both music players out within `frames` frames and keeps their songs in savedSongs. Returns the mask of

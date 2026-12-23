@@ -4,6 +4,25 @@
 #include "global.h"
 #include "struct/text_printer.h"
 
+/* A set of glyphs: a word with their size in units of 4 pixels, the width - 1 of each one that a proportional
+ * text uses (4 bits) and from word 0x21 on the bitmaps. */
+#define GLYPH_HEIGHT(header) (((header) & 0xF) << 2)
+#define GLYPH_WIDTH(header) (((header) >> 4) << 2)
+#define GLYPH_ADVANCE(glyphs, ch) ((((glyphs)[((ch) >> 3) + 1] >> (((ch) & 7) << 2)) & 0xF) + 1)
+#define GLYPH_BITMAPS 0x21
+
+/* Bytes above 0xF9 stand for a glyph of another set, whose number is the next byte. */
+#define NEXT_GLYPH_SET(glyphs, printer, ch)                                     \
+    if (GLYPH_SET(ch) <= GLYPH_SET_LAST && printer.font[GLYPH_SET(ch)] != NULL) \
+    {                                                                           \
+        printer.text = printer.text + 1;                                        \
+        glyphs = printer.font[GLYPH_SET(ch)];                                   \
+    }                                                                           \
+    else                                                                        \
+    {                                                                           \
+        glyphs = printer.font[0];                                               \
+    }
+
 /* The size of a text as the text_measure functions return it, in pixels */
 #define TEXT_MEASURED(width, height) (((height) & 0xFFFF) | ((width) << 16))
 #define TEXT_WIDTH(size) ((size) >> 16)

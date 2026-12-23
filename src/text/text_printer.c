@@ -21,13 +21,6 @@ typedef void (*GlyphRoutine)(u32 *dst, u32 height, u32 color, u32 shift, u32 nex
 #define GLYPH_ROUTINE(header, flags) \
     ((GlyphRoutine)gTextRoutines[(((flags) << 2) | (((header) & 0xF0) - 0x20)) >> 2])
 
-/* A set of glyphs: a word with their size in units of 4 pixels, the width - 1 of each one that a proportional
- * text uses (4 bits) and from word 0x21 on the bitmaps. */
-#define GLYPH_HEIGHT(header) (((header) & 0xF) << 2)
-#define GLYPH_WIDTH(header) (((header) >> 4) << 2)
-#define GLYPH_ADVANCE(glyphs, ch) ((((glyphs)[((ch) >> 3) + 1] >> (((ch) & 7) << 2)) & 0xF) + 1)
-#define GLYPH_BITMAPS 0x21
-
 static inline u32 glyph_width(const u32 *font)
 {
     u8 size = *font;
@@ -41,18 +34,6 @@ static inline u32 glyph_advance(const u32 *font, u8 ch)
 
     return advance + 1;
 }
-
-/* Bytes above 0xF9 stand for a glyph of another set, whose number is the next byte. */
-#define NEXT_GLYPH_SET(glyphs, printer, ch)                                     \
-    if (GLYPH_SET(ch) <= GLYPH_SET_LAST && printer.font[GLYPH_SET(ch)] != NULL) \
-    {                                                                           \
-        printer.text = printer.text + 1;                                        \
-        glyphs = printer.font[GLYPH_SET(ch)];                                   \
-    }                                                                           \
-    else                                                                        \
-    {                                                                           \
-        glyphs = printer.font[0];                                               \
-    }
 
 /* Puts the cursor where a line that is `width` pixels wide starts */
 #define ALIGN_LINE(printer, width)                                                                   \

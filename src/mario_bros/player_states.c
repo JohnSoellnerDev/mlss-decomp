@@ -14,6 +14,15 @@
 #include "mario_bros/player_setup.h"
 #include "mario_bros/song.h"
 
+/* Another player is asked whether he continues */
+static inline void continue_queue_next(void)
+{
+    gMb.game->continueQueue[0] = gMb.game->continueQueue[1];
+    gMb.game->continueQueue[1] = gMb.game->continueQueue[2];
+    gMb.game->continueQueue[2] = gMb.game->continueQueue[3];
+    gMb.game->continueQueue[3] = 0;
+}
+
 #define CHARGE_FRAMES 48
 #define PLATFORM_FRAMES 64
 #define GROW_FRAMES 24
@@ -818,10 +827,7 @@ void mb_player_state_lost(struct MbPlayer *player)
                     player->overTimer = 0;
                     player->state = PLAYER_OVER;
                     player->out = 1;
-                    gMb.game->continueQueue[0] = gMb.game->continueQueue[1];
-                    gMb.game->continueQueue[1] = gMb.game->continueQueue[2];
-                    gMb.game->continueQueue[2] = gMb.game->continueQueue[3];
-                    gMb.game->continueQueue[3] = 0;
+                    continue_queue_next();
                     mb_player_load_palette(id);
                     if (id == gMb.game->localPlayer)
                         m4a_song_start(SONG_GAME_OVER);
@@ -1171,10 +1177,7 @@ void mb_player_state_continue(struct MbPlayer *player)
         player->state = PLAYER_OVER;
         player->size = SIZE_OUT;
         player->out = 1;
-        gMb.game->continueQueue[0] = gMb.game->continueQueue[1];
-        gMb.game->continueQueue[1] = gMb.game->continueQueue[2];
-        gMb.game->continueQueue[2] = gMb.game->continueQueue[3];
-        gMb.game->continueQueue[3] = 0;
+        continue_queue_next();
         mb_player_load_palette(id);
         if (id == gMb.game->localPlayer)
             m4a_song_start(SONG_GAME_OVER);
@@ -1243,10 +1246,7 @@ void mb_player_state_continue(struct MbPlayer *player)
     }
     player->frameTimer = 0;
     player->hidden = false;
-    gMb.game->continueQueue[0] = gMb.game->continueQueue[1];
-    gMb.game->continueQueue[1] = gMb.game->continueQueue[2];
-    gMb.game->continueQueue[2] = gMb.game->continueQueue[3];
-    gMb.game->continueQueue[3] = 0;
+    continue_queue_next();
     if (gMb.game->targetsLeft == 0 && gMb.game->continueQueue[0] == 0)
         gMb.phase = CLASSIC_CLEARED;
 }

@@ -321,6 +321,7 @@
 #define WIN_OTHER(layers) ((layers) << 8) // window 1 in REG_WININ, the sprite window in REG_WINOUT
 
 // REG_DISPSTAT bits
+#define DISPSTAT_VBLANK_FLAG 0x1 // read-only: set while the LCD is in vertical blank
 #define DISPSTAT_HBLANK_FLAG 0x2 // read-only: set while the LCD is in horizontal blank
 #define DISPSTAT_VBLANK_IRQ 0x08
 #define DISPSTAT_HBLANK_IRQ 0x10

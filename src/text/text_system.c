@@ -112,7 +112,7 @@ u32 text_measure_pages(struct TextPrinter printer, u32 mode)
     maxRight = 0;
     height = 0;
     width = 0;
-    lineHeight = (**printer.font & 0xF) << 2;
+    lineHeight = GLYPH_HEIGHT(**printer.font);
     printer.y = 32;
     lineStartX = printer.x;
     lineStartY = printer.y;
@@ -126,7 +126,7 @@ u32 text_measure_pages(struct TextPrinter printer, u32 mode)
         {
             printer.x = 0;
             printer.y += printer.lineGap + lineHeight;
-            lineHeight = (**printer.font & 0xF) << 2;
+            lineHeight = GLYPH_HEIGHT(**printer.font);
             printer.inLine = 1;
         }
         if (maxBottom < printer.y + lineHeight)
@@ -180,25 +180,17 @@ u32 text_measure_pages(struct TextPrinter printer, u32 mode)
             }
             else
             {
-                if (GLYPH_SET(ch) <= GLYPH_SET_LAST && printer.font[GLYPH_SET(ch)] != NULL)
-                {
-                    printer.text = printer.text + 1;
-                    glyphs = printer.font[GLYPH_SET(ch)];
-                }
-                else
-                {
-                    glyphs = printer.font[0];
-                }
+                NEXT_GLYPH_SET(glyphs, printer, ch);
                 glyphHeader = glyphs[0];
                 ch = *printer.text;
-                glyphH = (glyphHeader & 0xF) << 2;
+                glyphH = GLYPH_HEIGHT(glyphHeader);
                 if (printer.tall)
-                    glyphH = (glyphHeader & 0xF) << 3;
+                    glyphH = GLYPH_HEIGHT(glyphHeader) * 2;
                 if (lineHeight < glyphH)
                     lineHeight = glyphH;
                 printer.x += printer.charGap;
                 if (printer.proportional)
-                    printer.x += (((glyphs[(ch >> 3) + 1] >> ((ch & 7) * 4)) & 0xF) + 1) << printer.wide;
+                    printer.x += GLYPH_ADVANCE(glyphs, ch) << printer.wide;
                 else
                     printer.x += ((glyphHeader >> 2) & 0xFC) << printer.wide;
             }

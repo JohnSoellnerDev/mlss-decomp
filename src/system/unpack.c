@@ -95,15 +95,11 @@ u32 read_packed_length(const u8 *src)
 /* Copies the decompression routine to RAM and starts the queue. */
 void unpack_init(void)
 {
-    s32 len = (u32)decompress_end;
-    u8 *buf;
+    s32 len = decompress_end - decompress;
+    u8 *buf = heap_new_array(len, 0, HEAP_TAG_UNPACK, 0);
 
-    len -= (u32)decompress;
-    buf = heap_new_array(len, 0, HEAP_TAG_UNPACK, 0);
     gRamDecompressRoutine = (void (*)(const void *, void *))buf;
-    if (len < 0)
-        len += 3;
-    CpuCopy32(decompress, buf, (u32)len);
+    CpuCopy32(decompress, buf, len);
     gUnpackTask = unpack_queue_run;
     gUnpackQueueHead = 0;
     gUnpackQueueCount = 0;
