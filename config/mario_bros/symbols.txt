@@ -574,18 +574,18 @@
 08F6A748 mb_player_state_23 thumb
 08F6A74C mb_player_state_24 thumb
 08F6A750 mb_player_state_25 thumb
-08F6A754 mb_figure_pose_update thumb
-08F6AA78 mb_figure_hop_height thumb
-08F6ABA0 mb_figure_pair_entry thumb
-08F6AC20 mb_figure_part_trio thumb
-08F6AC98 mb_figure_draw_active thumb
-08F6ACBC mb_figure_draw_by_sel thumb
-08F6AD10 mb_draw_seven_row thumb
-08F6AD7C mb_figure_display_step thumb
-08F6AE20 mb_figure_draw_points thumb
-08F6AF54 mb_figure_oam_all thumb
-08F6B054 mb_figure_oam_draw thumb
-08F6B438 mb_figures_frame thumb
+08F6A754 mb_player_choose_pose thumb
+08F6AA78 mb_player_look thumb
+08F6ABA0 mb_draw_sign_player thumb
+08F6AC20 mb_draw_sign_out thumb
+08F6AC98 mb_player_draw_falling_sign thumb
+08F6ACBC mb_player_draw_own_sign thumb
+08F6AD10 mb_draw_clear thumb
+08F6AD7C mb_player_draw_messages thumb
+08F6AE20 mb_player_draw_lives thumb
+08F6AF54 mb_players_draw_caps thumb
+08F6B054 mb_player_draw thumb
+08F6B438 mb_players_step thumb
 08F6B6D8 mb_effect_start thumb
 08F6B73C mb_effect_rise thumb
 08F6B860 mb_stage_dispatch thumb
@@ -1014,19 +1014,17 @@
 08FA0F8C gLowerPipeImages data size=10
 08FA0F9C gPipeStateTable data size=C
 08FA0FA8 gPlayerInit data size=64
-08FA100C gFigurePosePartTableB data size=78
-08FA1084 gFigurePosePartTableA data size=78
-08FA10FC gFigureOamXNormal data size=10
-08FA110C gFigureOamXAlt data size=10
-08FA111C gPosesState46 data size=6
-08FA1122 gPosesAfterCounter56 data size=5
-08FA1127 gMbUnk_08FA1127 data size=1
-08FA1128 gPosesState811 data size=4
-08FA112C gMbUnk_08FA112C data size=2
-08FA112E gWalkPoseA data size=3
-08FA1131 gWalkPoseB data size=3
-08FA1134 gWalkPoseC data size=4
-08FA1138 gFigureSfxIds data size=10
+08FA100C gPoseSprites data size=78
+08FA1084 gPoseSpritesSmall data size=78
+08FA10FC gCapX data size=10
+08FA110C gBattleCapX data size=10
+08FA111C gLiftPoses data size=6
+08FA1122 gSpinPoses data size=6
+08FA1128 gLostPoses data size=6
+08FA112E gWalkPoses data size=3
+08FA1131 gCarriedPoses data size=3
+08FA1134 gCarryPoses data size=4
+08FA1138 gStepSongs data size=10
 08FA1148 gPosePalettes data size=100
 08FA1248 gPlayerFlashPalettes data size=40
 08FA1288 gFigurePalettes data size=60
@@ -1041,16 +1039,16 @@
 08FA13B0 gPlayerStartCameraX data size=8
 08FA13B8 gCoinTurnTiles data size=50
 08FA1408 gPlatformTiles data size=6
-08FA140E gBlinkMaskTable data size=10
+08FA140E gSafeBlinkMasks data size=10
 08FA141E gKickPoints data size=A
 08FA1428 gKickSongs data size=A
-08FA1432 gSpriteXOffsets data size=A
-08FA143C gFixedSprites data size=3C
+08FA1432 gSignNumberX data size=A
+08FA143C gCloseSprites data size=3C
 08FA1478 gPlayerStartFacesRight data size=4
 08FA147C gGrowPoses data size=8
 08FA1484 gPlayerStateHandlers data size=68
-08FA14EC gRowTileIds data size=E
-08FA14FA gRowXOffsets data size=E
+08FA14EC gClearTiles data size=E
+08FA14FA gClearX data size=E
 08FA1508 gEffectStageTiles data size=14
 08FA151C gEffectStageDurations data size=C
 08FA1528 gEffectStageHandlers data size=8

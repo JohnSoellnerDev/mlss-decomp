@@ -597,7 +597,7 @@ void mb_player_state_carried(struct MbPlayer *player)
     player->helpless = TRUE;
     player->x = carrier->x;
     player->y = carrier->y - height;
-    if (carrier->pose == 3)
+    if (carrier->pose == POSE_CARRY_1)
         player->y -= 0x100;
     player->vx = WALK_SPEED;
     player->cameraX = carrier->cameraX;
@@ -1131,7 +1131,7 @@ void mb_player_state_winner(struct MbPlayer *player)
         if (!player->airMode || (gMbNoCartridge == TRUE && player->standsOn))
         {
             player->facesRight = FALSE;
-            player->pose = 24;
+            player->pose = POSE_WIN;
         }
         gMb.game->timer = 0;
         gMb.phase = BATTLE_END;
@@ -1405,8 +1405,8 @@ void mb_player_state_watch(struct MbPlayer *player)
         }
         if ((!other->airMode || (gMbNoCartridge == TRUE && other->standsOn)) && state <= PLAYER_CARRIED)
         {
-            player->unk50_3 = 0;
-            other->unk50_3 = 0;
+            player->signFalls = 0;
+            other->signFalls = 0;
             other->out = 0;
             other->signX = (other->cameraX << 8) + (64 << 8);
             other->signY = (other->cameraY << 8) + (64 << 8);

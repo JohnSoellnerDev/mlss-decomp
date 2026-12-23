@@ -42,6 +42,7 @@
 08F669A4 08F67DE8 mario_bros/player_collision
 08F67DE8 08F6883C mario_bros/player_motion
 08F6883C 08F6A754 mario_bros/player_states
+08F6A754 08F6B6D8 mario_bros/player_draw
 08F6D160 08F6DD7C mario_bros/m4a_1
 08F6DD7C 08F6F314 mario_bros/m4a
 08F6F314 08F6F35C mario_bros/libagbsyscall

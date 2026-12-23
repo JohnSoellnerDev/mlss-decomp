@@ -50,7 +50,7 @@ void mb_egg_carried(struct MbActor *actor)
     {
         actor->y =
             player->y + (player->boxY << 8) - (player->boxH << 8) - ((actor->boxH + 1) * 2 << 8) + 0x200;
-        if (player->pose == 3)
+        if (player->pose == POSE_CARRY_1)
             actor->y -= 0x100;
         actor->x = player->x + (player->boxX << 8) - (actor->boxX << 8);
         mb_actor_draw(actor);

@@ -34,6 +34,7 @@ enum MbSong
     SONG_CURSOR = 53,
     SONG_CONTINUE_OFFER = 56,
     SONG_SIGN = 58, /* battle: the sign that a player is out */
+    SONG_LOOK = 59, /* L moves the camera */
     SONG_CHANGE = 62,
     SONG_REFUSED = 67,
     SONG_NO_BONUS = 124,

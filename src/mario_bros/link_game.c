@@ -158,7 +158,7 @@ u8 mb_link_classic_can_pause(u16 keys)
             return FALSE;
         for (i = 0; i < gMbPlayerCount; i++)
         {
-            if (gMb.players[i]->unk50_3)
+            if (gMb.players[i]->signFalls)
                 return FALSE;
         }
     }
@@ -429,7 +429,7 @@ u8 mb_link_battle_can_pause(u16 keys)
         return FALSE;
     for (i = 0; i < gMbPlayerCount; i++)
     {
-        if (gMb.players[i]->unk50_3)
+        if (gMb.players[i]->signFalls)
             return FALSE;
     }
     return TRUE;

@@ -26,8 +26,6 @@
 #define RESULT_DIGIT 0x140
 
 #define PLAYER_X (12 << 8)
-#define POSE_BONUS_RESULT 29
-#define POSE_BONUS_PERFECT 24
 
 #define COIN_FRAMES 11 /* until the next coin appears */
 #define BONUS_LEAVE_FRAMES 300
@@ -106,7 +104,7 @@ void mb_bonus_result_load(void)
         {
             player->x = (gMb.scroll[1].x << 8) + PLAYER_X;
             player->y = gBonusPlayerY[gMb.game->playerMax][gMb.game->localPlayer] + (gMb.scroll[1].y << 8);
-            player->pose = POSE_BONUS_RESULT;
+            player->pose = POSE_FRONT;
             player->facesRight = FALSE;
             player->helpless = FALSE;
             mb_player_load_palette(player->id);
@@ -124,7 +122,7 @@ void mb_bonus_draw_players(void)
     struct MbPlayer *player;
     u8 i;
 
-    mb_figure_oam_all();
+    mb_players_draw_caps();
     for (i = 0; i <= gMb.game->playerMax; i++)
     {
         player = gMb.players[i];
@@ -280,7 +278,7 @@ void mb_bonus_verdict(void)
                 if (!player->out)
                 {
                     if (i == gMb.game->localPlayer)
-                        player->pose = POSE_BONUS_PERFECT;
+                        player->pose = POSE_WIN;
                     mb_add_score(i, POINTS_1000);
                     mb_add_score(i, POINTS_1000);
                     mb_add_score(i, POINTS_1000);
@@ -302,7 +300,7 @@ void mb_bonus_verdict(void)
                 if (!player->out)
                 {
                     if (i == gMb.game->localPlayer)
-                        player->pose = POSE_BONUS_PERFECT;
+                        player->pose = POSE_WIN;
                     mb_add_score(i, POINTS_1000);
                     mb_add_score(i, POINTS_1600);
                     mb_add_score(i, POINTS_2400);

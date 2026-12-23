@@ -168,18 +168,18 @@ void mb_battle_draw_players(void)
 {
     u8 i;
 
-    mb_figure_oam_all();
+    mb_players_draw_caps();
     for (i = 0; i <= gMb.game->playerMax; i++)
     {
         struct MbPlayer *player = gMb.players[i];
 
         gMb.game->drawPlayer(player);
-        mb_figure_draw_points(player);
+        mb_player_draw_lives(player);
         if (player->signTimer != 0 && !player->holds)
         {
             player->signTimer--;
             mb_draw_player_sign(player, 0);
         }
-        mb_figure_display_step(player);
+        mb_player_draw_messages(player);
     }
 }

@@ -45,7 +45,7 @@ void mb_fish_bone_follow(struct MbActor *actor)
     if (player->state < PLAYER_FINISHED)
     {
         actor->y = player->y + (player->boxY << 8) - (player->boxH << 8) - ((actor->boxH + 1) << 9);
-        if (player->pose == 3)
+        if (player->pose == POSE_CARRY_1)
             actor->y -= 1 << 8;
         actor->x = player->x + (player->boxX << 8) - (actor->boxX << 8);
         mb_actor_draw(actor);

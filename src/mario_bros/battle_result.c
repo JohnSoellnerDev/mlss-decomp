@@ -36,7 +36,7 @@ void mb_battle_title(void)
 void mb_battle_play(void)
 {
     mb_effects_update();
-    mb_figures_frame();
+    mb_players_step();
     mb_update_actors();
     if (!gMb.game->frozen && !gMb.game->bonusCoins)
     {

@@ -422,7 +422,7 @@ void mb_classic_play(void)
     if (gMb.pause == PAUSE_OFF)
     {
         mb_effects_update();
-        mb_figures_frame();
+        mb_players_step();
         mb_update_actors();
     }
     mb_redraw_panel();
@@ -663,7 +663,7 @@ void mb_classic_play_on(void)
                 mb_draw_game_over(player);
         }
         mb_effects_update();
-        mb_figures_frame();
+        mb_players_step();
         mb_update_actors();
     }
     mb_redraw_panel();

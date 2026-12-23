@@ -798,7 +798,7 @@ void mb_battle_end_round(void)
                 if (player->airMode == AIR_HIGH_JUMP)
                 {
                     player->airMode = AIR_JUMP;
-                    player->pose = 14;
+                    player->pose = POSE_JUMP;
                 }
             }
         }

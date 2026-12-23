@@ -65,6 +65,36 @@ enum MbPlayerLook
     LOOK_DOWN = 2
 };
 
+/* MbPlayer.pose: his picture, index into gPoseSprites */
+enum MbPlayerPose
+{
+    POSE_WALK_1 = 0,
+    POSE_WALK_2 = 1,
+    POSE_STAND = 2, /* also a step */
+    POSE_CARRY_1 = 3, /* with something in his hands */
+    POSE_CARRY_2 = 4,
+    POSE_CARRY_STAND = 5,
+    POSE_ANGEL = 6, /* battle: PLAYER_BUBBLE */
+    POSE_LIFT = 8,
+    POSE_CARRY_CROUCH = 9,
+    POSE_THROW = 10,
+    POSE_CROUCH = 11,
+    POSE_DROP = 12,
+    POSE_SKID = 13,
+    POSE_JUMP = 14,
+    POSE_HIT = 16,
+    POSE_GROW_SMALL = 17,
+    POSE_GROW_BIG = 18,
+    POSE_SQUASHED = 19,
+    POSE_SPIN_1 = 20,
+    POSE_SPIN_4 = 23,
+    POSE_WIN = 24,
+    POSE_CARRIED_1 = 25, /* upside down */
+    POSE_CARRIED_2 = 26,
+    POSE_CARRIED_3 = 27,
+    POSE_FRONT = 29 /* PLAYER_ON_PLATFORM */
+};
+
 /* MbPlayer.holds */
 enum MbPlayerHolds
 {
@@ -78,7 +108,7 @@ struct MbPlayer
 {
     /* 00 */ u8 id;
     /* 01 */ u8 state; /* enum MbPlayerState */
-    /* 02 */ u8 pose; /* his picture */
+    /* 02 */ u8 pose; /* enum MbPlayerPose */
     /* 03 */ u8 size; /* enum MbPlayerSize */
     /* 04 */ u8 coins; /* of a bonus stage or a round */
     /* 05 */ u8 priority : 2;
@@ -101,7 +131,7 @@ struct MbPlayer
     /* 20 */ s32 pushX; /* a wall pushes him back once by this way */
     /* 24 */ s32 signX; /* battle: the sign that he is out or has won */
     /* 28 */ s32 signY;
-    /* 2C */ s32 signVy;
+    /* 2C */ s32 signVy; /* for signFalls */
     /* 30 */ u8 boxX; /* its touch box: the middle relative to the position and the half size */
     /* 31 */ u8 boxY;
     /* 32 */ u8 boxW;
@@ -140,7 +170,7 @@ struct MbPlayer
     /* 4F */ u8 out : 2; /* not 0: he does not play any more */
     /* 50 */ u8 declines : 1; /* the cursor of "CONTINUE?" is on "NO" */
     /* 50 */ u8 look : 2; /* enum MbPlayerLook: L moves the camera */
-    /* 50 */ u8 unk50_3 : 2;
+    /* 50 */ u8 signFalls : 2; /* never set: 3 would let his sign fall off the screen, 1 would stop him */
     /* 50 */ u8 missedEnd : 1; /* he was not on the field when the last enemy was defeated */
     /* 51 */ u8 nextState; /* after growing or shrinking */
     /* 52 */ u8 growTimer;
