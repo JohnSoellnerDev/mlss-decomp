@@ -564,7 +564,8 @@ struct Sprite *sprite_find_sharer(struct Sprite *obj, u32 mode)
         do
         {
             if (other != obj && !other->flags.bits.hidden && !other->gfx.bits.ownPalette &&
-                SPRITE_PALETTE(other) == SPRITE_PALETTE(obj))
+                other->paletteId == obj->paletteId &&
+                other->banks.bits.paletteBank == obj->banks.bits.paletteBank)
                 return other;
             other = other->next;
         } while (other != NULL);
@@ -707,7 +708,7 @@ void sprite_free_blocks(struct Sprite *obj)
 }
 
 /* Takes the first free block that is big enough from the sprite heap, which grows downwards from gObjLists:
- * each header lies above its payload. */
+ * each record lies above its payload. */
 void *sprite_block_alloc(s32 kind, u32 payloadSize, u8 sub, u16 id)
 {
     struct BlockRec *block = gObjLists.firstBlock;
@@ -773,7 +774,7 @@ void sprite_block_free(void *node)
 
     if (node != NULL)
     {
-        rec = *(struct BlockRec **)(node - 0x10);
+        rec = ((struct BlockRec *)node - 1)->prev; /* from the record of the block below */
         prev = rec->prev;
         next = rec->next;
         rec->kind = BLOCK_FREE;

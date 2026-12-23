@@ -640,10 +640,6 @@ static inline u32 low_byte_bit_clear(s32 v)
     return ((u8)v ^ 1) & 1;
 }
 
-/* Both factors of a pair (scaleX and scaleY, stretchX and stretchY) in one compare */
-#define FACTORS(x) (*(u32 *)&(x))
-#define FACTORS_ONE 0x01000100
-
 /* Affine mode of a part (attribute 0) */
 #define AFFINE_OFF 0
 #define AFFINE_ON 1
@@ -680,35 +676,35 @@ static inline u32 low_byte_bit_clear(s32 v)
 
 /* The place of a part on the screen: scaled, mirrored, turned and stretched like its sprite.
  * w and h become those of the box it is drawn in. */
-#define PLACE_PART(obj, dx, dy, w, h, affine)        \
-    {                                                \
-        SCALE_OFFSET(dx, w, (obj)->scaleX)           \
-        if ((obj)->oam.bits.flipX)                   \
-            dx = -dx - w;                            \
-        SCALE_OFFSET(dy, h, (obj)->scaleY)           \
-        if ((obj)->oam.bits.flipY)                   \
-            dy = -dy - h;                            \
-        ROTATE_OFFSET(dx, dy, w, h, (obj)->rotation) \
-        if (FACTORS((obj)->stretchX) != FACTORS_ONE) \
-        {                                            \
-            s32 stretch = (obj)->stretchX;           \
-            s32 stretchV;                            \
-                                                     \
-            dx = dx * stretch / 0x100;               \
-            dx -= (w - w * stretch / 0x100) / 2;     \
-            stretchV = (obj)->stretchY;              \
-            dy = dy * stretchV / 0x100;              \
-            dy -= (h - h * stretchV / 0x100) / 2;    \
-        }                                            \
-        if ((affine) == AFFINE_DOUBLE)               \
-        {                                            \
-            dx -= w / 2;                             \
-            dy -= h / 2;                             \
-            w <<= 1;                                 \
-            h <<= 1;                                 \
-        }                                            \
-        dx += (obj)->x;                              \
-        dy += (obj)->y;                              \
+#define PLACE_PART(obj, dx, dy, w, h, affine)                     \
+    {                                                             \
+        SCALE_OFFSET(dx, w, (obj)->scaleX)                        \
+        if ((obj)->oam.bits.flipX)                                \
+            dx = -dx - w;                                         \
+        SCALE_OFFSET(dy, h, (obj)->scaleY)                        \
+        if ((obj)->oam.bits.flipY)                                \
+            dy = -dy - h;                                         \
+        ROTATE_OFFSET(dx, dy, w, h, (obj)->rotation)              \
+        if ((obj)->stretchX != 0x100 || (obj)->stretchY != 0x100) \
+        {                                                         \
+            s32 stretch = (obj)->stretchX;                        \
+            s32 stretchV;                                         \
+                                                                  \
+            dx = dx * stretch / 0x100;                            \
+            dx -= (w - w * stretch / 0x100) / 2;                  \
+            stretchV = (obj)->stretchY;                           \
+            dy = dy * stretchV / 0x100;                           \
+            dy -= (h - h * stretchV / 0x100) / 2;                 \
+        }                                                         \
+        if ((affine) == AFFINE_DOUBLE)                            \
+        {                                                         \
+            dx -= w / 2;                                          \
+            dy -= h / 2;                                          \
+            w <<= 1;                                              \
+            h <<= 1;                                              \
+        }                                                         \
+        dx += (obj)->x;                                           \
+        dy += (obj)->y;                                           \
     }
 
 #define PART_ON_SCREEN(x, y, w, h) ((x) >= -(w) && (x) <= 0xEF && (y) >= -(h) && (y) <= 0x9F)
@@ -718,23 +714,23 @@ static inline u32 low_byte_bit_clear(s32 v)
     (((obj)->rotation != 0 && !(obj)->gfx.bits.noDoubleSize) || (obj)->scaleX > 0x100 || \
      (obj)->scaleY > 0x100 || (obj)->stretchX > 0x100 || (obj)->stretchY > 0x100)
 
-#define FIND_AFFINE_MODE(mode, obj)                 \
-    if (NEEDS_DOUBLE(obj))                          \
-        mode = AFFINE_DOUBLE;                       \
-    else if (FACTORS((obj)->scaleX) != FACTORS_ONE) \
-        mode = AFFINE_ON;                           \
-    else                                            \
-        mode = FACTORS((obj)->stretchX) != FACTORS((obj)->scaleX);
+#define FIND_AFFINE_MODE(mode, obj)                            \
+    if (NEEDS_DOUBLE(obj))                                     \
+        mode = AFFINE_DOUBLE;                                  \
+    else if ((obj)->scaleX != 0x100 || (obj)->scaleY != 0x100) \
+        mode = AFFINE_ON;                                      \
+    else                                                       \
+        mode = (obj)->stretchX != (obj)->scaleX || (obj)->stretchY != (obj)->scaleY;
 
 /* FIND_AFFINE_MODE that also makes the parts of a turned sprite affine */
-#define FIND_AFFINE_MODE_TURNED(mode, obj)                                 \
-    if (NEEDS_DOUBLE(obj))                                                 \
-        mode = AFFINE_DOUBLE;                                              \
-    else                                                                   \
-    {                                                                      \
-        mode = AFFINE_ON;                                                  \
-        if ((obj)->rotation == 0 && FACTORS((obj)->scaleX) == FACTORS_ONE) \
-            mode = FACTORS((obj)->stretchX) != FACTORS((obj)->scaleX);     \
+#define FIND_AFFINE_MODE_TURNED(mode, obj)                                               \
+    if (NEEDS_DOUBLE(obj))                                                               \
+        mode = AFFINE_DOUBLE;                                                            \
+    else                                                                                 \
+    {                                                                                    \
+        mode = AFFINE_ON;                                                                \
+        if ((obj)->rotation == 0 && (obj)->scaleX == 0x100 && (obj)->scaleY == 0x100)    \
+            mode = (obj)->stretchX != (obj)->scaleX || (obj)->stretchY != (obj)->scaleY; \
     }
 
 /* Gives a mirroring (bit 0 left-right, bit 1 upside down) its affine matrix, if it has none yet. */

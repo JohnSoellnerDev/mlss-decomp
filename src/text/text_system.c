@@ -276,8 +276,8 @@ void *format_decimal(void *dst, u16 width, s32 value)
         }
         else
         {
-            *(u8 *)dst = '-';
-            p = dst + 1;
+            p = dst;
+            *p++ = '-';
         }
         value = -value;
     }

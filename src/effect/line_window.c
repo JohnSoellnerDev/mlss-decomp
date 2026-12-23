@@ -278,8 +278,7 @@ void line_scroll_fill_wave(s32 phase, s32 lines, s32 start, s32 amp, s32 freq)
 
         for (; col < last; col++)
         {
-            *(u32 *)dst = ((u32 *)&REG_BUF_BG0HOFS)[col];
-            dst += 2;
+            *((u32 *)dst)++ = ((u32 *)&REG_BUF_BG0HOFS)[col];
         }
     }
     for (k = 0, i = lines; i < 0xA0; i++)

@@ -1446,7 +1446,7 @@ void credits_vblank_irq(void)
     if (gCreditsTextStopped == 0)
     {
         gCreditsTextScroll += 0x80;
-        REG_BUF_BG0VOFS = (*(vu16 *)&gCreditsTextScroll >> 8) - 0x90;
+        REG_BUF_BG0VOFS = gCreditsTextScroll / 0x100 - 0x90;
     }
     REG_DMA0CNT_H = 0;
     if (gCreditsBands->flags.on)

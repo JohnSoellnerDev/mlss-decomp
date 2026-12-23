@@ -306,7 +306,7 @@ u16 text_layer_update(struct TextLayer *layer)
     else if (layer->state->waitsForKey)
     {
         cursor = gTextCursor;
-        if ((count = cursor->count) > 1)
+        if (cursor->count > 1)
         {
             if (gSys.keys[0].held & DPAD_UP)
             {
@@ -315,7 +315,7 @@ u16 text_layer_update(struct TextLayer *layer)
                     if (cursor->choice != 0)
                         cursor->choice--;
                     else
-                        cursor->choice = count - 1;
+                        cursor->choice = cursor->count - 1;
                     play_sound(SE_CHOICE_MOVE, -1);
                 }
             }
@@ -326,7 +326,7 @@ u16 text_layer_update(struct TextLayer *layer)
                     if (cursor->choice != 0)
                         cursor->choice--;
                     else
-                        cursor->choice = count - 1;
+                        cursor->choice = cursor->count - 1;
                     play_sound(SE_CHOICE_MOVE, -1);
                 }
             }
@@ -334,7 +334,7 @@ u16 text_layer_update(struct TextLayer *layer)
             {
                 if (gSys.keys[0].fired & DPAD_DOWN)
                 {
-                    if (cursor->choice < *(vu8 *)&cursor->count - 1)
+                    if (cursor->choice < cursor->count - 1)
                         cursor->choice++;
                     else
                         cursor->choice = 0;
@@ -345,7 +345,7 @@ u16 text_layer_update(struct TextLayer *layer)
             {
                 if (gSys.keys[0].fired & DPAD_RIGHT)
                 {
-                    if (cursor->choice < *(vu8 *)&cursor->count - 1)
+                    if (cursor->choice < cursor->count - 1)
                         cursor->choice++;
                     else
                         cursor->choice = 0;

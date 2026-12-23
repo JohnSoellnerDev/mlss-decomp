@@ -377,7 +377,7 @@ void cart_game_load_level(struct CartGame *game)
         game->flags |= CART_FLAG_BLEND;
 
     spawn = gCartLevels[game->level].spawns;
-    for (objIndex = 0; objIndex < CART_OBJS && *(u32 *)spawn != 0; objIndex++)
+    for (objIndex = 0; objIndex < CART_OBJS && (spawn->x != 0 || spawn->y != 0); objIndex++)
     {
         game->objects[objIndex] = cart_obj_create(game, spawn);
         spawn++;

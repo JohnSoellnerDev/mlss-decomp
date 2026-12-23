@@ -808,7 +808,7 @@ void sprite_show(struct Sprite *sprite)
     if (!sprite->flags.bits.hidden)
         return;
     sprite_list_push(sprite);
-    if (SPRITE_PALETTE(sprite) != 0x600000)
+    if ((sprite->paletteId != 0 || sprite->banks.bits.paletteBank != 6))
     {
         u16 oldMask = sprite->palMask;
         u32 slotBits = sprite->loadFlags.bits.palReady;
@@ -913,7 +913,7 @@ void sprite_release_palettes(struct Sprite *rec)
         rec->palMask = 0;
     }
 
-    if (SPRITE_PALETTE(rec) == 0x600000)
+    if (rec->paletteId == 0 && rec->banks.bits.paletteBank == 6)
     {
         rec->flags.bits.hidden = 1;
         return;

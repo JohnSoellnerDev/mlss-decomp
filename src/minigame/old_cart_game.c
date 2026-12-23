@@ -341,7 +341,7 @@ void old_cart_game_load_level(struct OldCartGame *game)
     game->waterLine = gOldCartLevels[game->level].waterLine;
 
     spawn = gOldCartLevels[game->level].spawns;
-    for (i = 0; i < CART_OBJS && *(u32 *)spawn != 0; i++)
+    for (i = 0; i < CART_OBJS && (spawn->x != 0 || spawn->y != 0); i++)
     {
         game->objects[i] = old_cart_obj_create(game, spawn);
         spawn++;

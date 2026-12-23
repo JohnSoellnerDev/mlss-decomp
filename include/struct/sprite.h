@@ -215,9 +215,6 @@ static inline void sprite_set_priorities(struct Sprite *sprite, u32 prio)
 
 #define SPRITE_ID_NONE 0xFFFF
 
-/* The sprite's palette and its bank in one number */
-#define SPRITE_PALETTE(sprite) (*(u32 *)&(sprite)->paletteId & 0x00F0FFFF)
-
 /* The id that sprite_new takes: the bank + 1 in the top 4 bits, then the entry of its sprite table */
 #define SPRITE_ID(sprite) ((sprite)->spriteId | (((sprite)->banks.bits.bank + 1) << 12))
 

@@ -1738,7 +1738,7 @@ void oam_nodes_copy_affine(struct OamNode *row, u32 count, u32 layer)
     while (--count != -1)
     {
         yAttr = row->attr0;
-        *out++ = *(u8 *)row - 0x50;
+        *out++ = (u8)row->attr0 - 0x50;
         *out++ = (yAttr & 0xFF00) | 0x100;
         xAttr = row->attr1;
         *out++ = (xAttr & 0x1FF) - 0x78;

@@ -25,7 +25,7 @@ void choice_screen_step(struct ChoiceScreen *screen)
     if (screen->darkness != 0)
     {
         screen->darkness -= 0x10;
-        REG_BUF_BLDY = *(vu16 *)&screen->darkness >> 8;
+        REG_BUF_BLDY = screen->darkness / 0x100;
     }
     newKeys = gSys.keys[0].pressed;
     up = newKeys & DPAD_UP;

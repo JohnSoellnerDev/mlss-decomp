@@ -139,7 +139,7 @@ void multi_link_frame(void)
 
     if (gMultiLink == NULL)
         return;
-    sio = *(struct SioMultiCnt *)REG_ADDR_SIOCNT;
+    sio = *REG_SIO_MULTI;
     switch (gMultiLink->phase)
     {
     case LINK_HANDSHAKE:
@@ -182,7 +182,7 @@ void multi_link_frame(void)
         gSys.waitIntr = 1;
     if (!gMultiLinkBuf->idValid && ((u8)gMultiLinkBuf->connected & 1))
     {
-        gMultiLinkBuf->id = ((*(vu32 *)REG_ADDR_SIOCNT) << 26) >> 30;
+        gMultiLinkBuf->id = REG_SIO_MULTI->id;
         gMultiLinkBuf->idValid = 1;
     }
 }
@@ -265,7 +265,7 @@ void multi_link_vblank(void)
                     gMultiLink->packetReady = 0;
                     gMultiLink->sendPos = 0;
                 }
-                gMultiLink->error = ((*(vu32 *)REG_ADDR_SIOCNT) << 25) >> 31; /* SIOCNT bit 6: error */
+                gMultiLink->error = REG_SIO_MULTI->error;
                 sio = (vu16 *)REG_ADDR_SIOCNT;
                 sync = 0xFEFE;
                 sio[1] = sync; /* REG_SIOMLT_SEND */
@@ -278,7 +278,7 @@ void multi_link_vblank(void)
             if (gMultiLink->serialRan == 0)
             {
                 REG_IME = 0;
-                *(vu16 *)&INTR_CHECK = *(vu16 *)&INTR_CHECK | IRQ_SERIAL;
+                INTR_CHECK |= IRQ_SERIAL;
                 REG_IME = 1;
             }
             gMultiLink->serialRan = 0;

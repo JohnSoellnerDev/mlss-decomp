@@ -19,12 +19,13 @@ struct OamNode
     struct OamNode *next;
 };
 
-/* Header in front of every block of the heap; the block's payload starts 0x10 bytes in. */
+/* The record of a block of the sprite heap. The heap grows downwards: the payload lies below its record, and
+ * right below the payload is the record of the next block. */
 struct BlockRec
 {
-    struct BlockRec *prev; /* previous block in address order */
-    struct BlockRec *next; /* next block in address order */
-    u32 size; /* header + payload bytes */
+    struct BlockRec *prev; /* the block above */
+    struct BlockRec *next; /* the block below */
+    u32 size; /* record + payload bytes */
     u8 kind; /* BLOCK_* */
     u8 sub; /* bank the block belongs to */
     u16 id; /* record index within that bank */

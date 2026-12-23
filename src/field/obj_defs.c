@@ -143,7 +143,7 @@ u8 enemy_find_body_def(u16 objList, u8 *index, struct FieldObj *obj)
     header = *(gRoomObjLists + objList);
     sprites = ROOM_OBJS_SPRITES(header);
     entry = (u8 *)(ENEMY_BODY_DEFS);
-    sprite = *(u16 *)(sprites + obj->spriteKindIndex * 2);
+    sprite = ((u16 *)sprites)[obj->spriteKindIndex];
     bodySprite = entry[1] << 8 | entry[0];
     for (*index = 0; bodySprite != 0; (*index)++)
     {
