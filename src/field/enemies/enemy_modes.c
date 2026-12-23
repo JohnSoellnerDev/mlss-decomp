@@ -1270,46 +1270,29 @@ void enemy_load_area(struct FieldObj *enemy, s16 index)
     box = NULL;
 }
 
-/* Takes one off a counter and returns it. */
-static inline u16 count_down(u16 count)
-{
-    return ((count << 16) + 0xFFFF0000u) >> 16;
-}
-
 /* Loads the enemy's path from its sensor: mode, flag, number of points and the points. */
 void enemy_load_path(struct FieldObj *enemy, s16 index)
 {
-    u8 *params = (u8 *)(((s16 *)enemy->ai.sensor) + index);
-
-    register u16 *point asm("r5") = (u16 *)(params + 2);
+    struct FieldObjPath *path = &enemy->ai.params.path;
+    u8 *params = (u8 *)((s16 *)enemy->ai.sensor + index);
+    u16 *point = (u16 *)&params[2];
     s16 *x;
     s16 *y;
     s16 count;
-    s8 *pointCount;
-    s32 zero;
 
-    enemy->ai.params.path.mode = params[0];
-    enemy->ai.params.path.random = params[1];
-    x = enemy->ai.params.path.x;
-    y = enemy->ai.params.path.y;
-    count = *point;
-    pointCount = &enemy->ai.params.path.count;
-    zero = 0;
-    *pointCount = count;
-    point++;
-    enemy->ai.params.path.next = zero;
-    enemy->ai.params.path.cur = zero;
-    enemy->ai.params.path.backward = 0;
+    path->mode = *params++;
+    path->random = *params;
+    x = path->x;
+    y = path->y;
+    path->count = count = *point++;
+    path->next = 0;
+    path->cur = 0;
+    path->backward = 0;
     do
     {
-        *x = *point;
-        point++;
-        x++;
-        *y = *point;
-        point++;
-        y++;
-        count = count_down(count);
-    } while (count > 0);
+        *x++ = *point++;
+        *y++ = *point++;
+    } while (--count > 0);
 }
 
 /* Loads where the Sworm may come up: hold times, radii and the chances of the eight sectors. */
