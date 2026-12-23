@@ -43,11 +43,17 @@ struct GameVars
 #define FLAG_HAMMERS 0x203 /* the bros have their hammers */
 #define FLAG_SUPER_HAMMERS 0x204
 #define FLAG_ULTRA_HAMMERS 0x205
+/* techniques with the hammer and the hand of the bro behind */
+#define FLAG_BURY 0x206
+#define FLAG_RESIZE 0x207
 #define FLAG_FIREBRAND 0x208
 #define FLAG_THUNDERHAND 0x209
 #define FLAG_HAND(bro) ((bro) + FLAG_FIREBRAND)
+#define FLAG_DASH 0x20A
+#define FLAG_SYNC 0x20B
 #define FLAG_BADGES 0x220 /* the bros can wear badges */
 #define FLAG_ACCESSORIES 0x222
+#define FLAG_MENU_ON 0x224 /* the menu can be opened */
 #define FLAG_MAP 0x225 /* the menu has a map */
 #define FLAG_MAP_BG0 0x226 /* the map uses a third background layer */
 #define FLAG_ADVANCED_HINTS 0x22F /* perfect Bros. Attacks lead to hints at their advanced forms */
@@ -55,7 +61,7 @@ struct GameVars
 #define FLAG_BROS_ATTACKS 0x232 /* the commands of a battle that can be chosen */
 #define FLAG_ITEMS 0x233
 #define FLAG_FLEE 0x234
-#define FLAG_MENU_ON 0x224 /* the menu can be opened */
+#define FLAG_HERMIE_STAR 0x297 /* Hermie has got a star for his decoration */
 #define FLAG_ACTIONS_OFF 0x2A2 /* the bros can do nothing with their buttons */
 #define FLAG_ENEMY_DEFEATED(id) ((id) + 0x960)
 #define FLAG_ROCK_BROKEN(id) ((id) + 0x1160)

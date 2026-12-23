@@ -21,6 +21,7 @@
 #include "struct/battle_work.h"
 #include "struct/game_vars.h"
 #include "struct/items.h"
+#include "struct/map_units.h"
 #include "struct/obj_list_head.h"
 #include "struct/palette_fader.h"
 #include "struct/part_template.h"
@@ -279,8 +280,7 @@ void battle_update_sprites(void)
     }
 }
 
-/* Colours the hammer in the palettes of the two bros' sprites after the hammer they own (flags 0x203 to
- * 0x205), brighter on a Game Boy Player. A poisoned bro gets a poisoned palette first. */
+/* Colours the hammer in the palettes of the two bros' sprites after the hammer they own, brighter on a Game Boy Player. A poisoned bro gets a poisoned palette first. */
 void hammer_sprites_set_colour(void)
 {
     u32 palBase = (u32)OBJ_PALETTE(0);
@@ -291,17 +291,7 @@ void hammer_sprites_set_colour(void)
     u16 *pal;
     struct ActorPart *hero;
 
-    if (test_flag(gGameVars->roomFlags, NULL, 0x205) == 0)
-    {
-        if (test_flag(gGameVars->roomFlags, NULL, 0x204) == 0)
-            level = test_flag(gGameVars->roomFlags, NULL, 0x203) != 0;
-        else
-            level = 2;
-    }
-    else
-    {
-        level = 3;
-    }
+    GET_BEST_HAMMERS(level)
     if (level == 0)
         return;
     for (i = 0; i < 2; i++)
@@ -403,25 +393,26 @@ void model_tasks_step(void)
     }
 }
 
-/* GEAR_EFFECT_MUSHROOM_LUCK: raises the stache of a hero by 0x33, 0x33, 0x4C and 0x66 / 0x100 for each of the
- * first four items (the Mushrooms) carried (0xFF: never had one), at most 999. */
+/* GEAR_EFFECT_MUSHROOM_LUCK: raises the stache of a hero by 0.2, 0.2, 0.3 and 0.4 for each of the four
+ * kinds of Mushrooms carried, at most 999. */
 static inline void part_add_bonus(struct ActorPart *h)
 {
     if (h != NULL && h->gearEffect[1] == GEAR_EFFECT_MUSHROOM_LUCK)
     {
         s32 acc =
-            ((gParty->items[ITEM_MUSHROOM] != ITEM_NEVER_HAD) ? gParty->items[ITEM_MUSHROOM] * 0x33 : 0) +
+            ((gParty->items[ITEM_MUSHROOM] != ITEM_NEVER_HAD) ? gParty->items[ITEM_MUSHROOM] * FIXED(0.2)
+                                                              : 0) +
             ((gParty->items[ITEM_SUPER_MUSHROOM] != ITEM_NEVER_HAD)
-                 ? gParty->items[ITEM_SUPER_MUSHROOM] * 0x33
+                 ? gParty->items[ITEM_SUPER_MUSHROOM] * FIXED(0.2)
                  : 0) +
             ((gParty->items[ITEM_ULTRA_MUSHROOM] != ITEM_NEVER_HAD)
-                 ? gParty->items[ITEM_ULTRA_MUSHROOM] * 0x4C
+                 ? gParty->items[ITEM_ULTRA_MUSHROOM] * FIXED(0.3)
                  : 0);
         s32 val;
         u32 base = gParty->bros[~h->id].stache;
 
         if (gParty->items[ITEM_MAX_MUSHROOM] != ITEM_NEVER_HAD)
-            val = acc + gParty->items[ITEM_MAX_MUSHROOM] * 0x66;
+            val = acc + gParty->items[ITEM_MAX_MUSHROOM] * FIXED(0.4);
         else
             val = acc;
         h->stache = base + val / 256;

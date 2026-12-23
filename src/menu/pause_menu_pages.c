@@ -78,7 +78,7 @@ u16 *pause_overview_draw(struct PauseMenu *menu, u16 *oam)
     row = 0;
     for (item = 0; item < menu->rowCount; item++, row++)
     {
-        if (item == 0 && GAME_FLAG(FLAG_MAP) == 0)
+        if (item == 0 && !GAME_FLAG(FLAG_MAP))
             row++;
         if (menu->row != menu->rowCount - (nextItem = item + 1))
             oam = draw_sprite(oam, 8, menu->rowCount * 16 + 0x20 - item * 24, 0, OAM_SHAPE_SQUARE, 2,
@@ -467,7 +467,7 @@ u16 *pause_status_draw(struct PauseMenu *menu, u16 *oam)
                               -1);
     oam = DRAW_STAT_NAME(oam, 0xA8, 0x48, TILE_STACHE);
     oam = draw_number_sprites(NUMBER_RIGHT, gParty->bros[menu->statusBro].exp, oam, 0xB0, 0x68, 6, -1, -1);
-    if (gParty->bros[menu->statusBro].level == 99)
+    if (gParty->bros[menu->statusBro].level == LEVEL_MAX)
         oam = draw_sprite(oam, 0xD8, 0x8A, 0, OAM_SHAPE_SQUARE, 0, TILE_SAME, 2, 0, 0, 0);
     else
         oam =

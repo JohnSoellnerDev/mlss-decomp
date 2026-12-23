@@ -87,30 +87,43 @@ enum CreditsCommand
 /* The sprites of the credits that the code treats in a way of their own (places in gCreditsSprites) */
 enum CreditsSprite
 {
-    CREDITS_TITLE,
-    CREDITS_FLYER, /* flies along a path and leaves sparks */
-    CREDITS_BRO1, /* the two that glide through most of the pictures */
-    CREDITS_BRO2,
-    CREDITS_CLOUD = 6, /* half transparent, like the shadows */
-    CREDITS_FLAG_TOP = 8, /* flags that come in from the edges */
-    CREDITS_FLAG_LEFT1,
-    CREDITS_FLAG_LEFT2,
-    CREDITS_FLAG_RIGHT1,
-    CREDITS_FLAG_RIGHT2,
-    CREDITS_WAGON = 17, /* how it looks depends on a flag of the story */
-    CREDITS_ROW_FIRST = 21, /* five of the same kind, one behind the other */
-    CREDITS_ROW_LAST = 25,
-    CREDITS_RUNNER1 = 29, /* they cross the picture at twice the speed, each with a shadow */
-    CREDITS_SHADOW1,
-    CREDITS_RUNNER2,
-    CREDITS_SHADOW2,
-    CREDITS_RUNNER3,
-    CREDITS_SHADOW3,
+    CREDITS_THE_END,
+    CREDITS_STAR, /* the Beanstar flies along a path and leaves sparks */
+    CREDITS_AIRPLANE,
+    CREDITS_BOWSER, /* packed as a present; the airplane takes him along on a chain */
+    CREDITS_CASTLE,
+    CREDITS_SUN, /* half of it is over the sea */
+    CREDITS_SUN_IN_SEA, /* half transparent, like the beams */
+    CREDITS_MOON,
+    CREDITS_CLOUDS_TOP, /* clouds that come in from the edges */
+    CREDITS_CLOUDS_LEFT1,
+    CREDITS_CLOUDS_LEFT2,
+    CREDITS_CLOUDS_RIGHT1,
+    CREDITS_CLOUDS_RIGHT2,
+    CREDITS_BIRD,
+    CREDITS_PEASLEY, /* on his cushion */
+    CREDITS_TOAD,
+    CREDITS_TOADS,
+    CREDITS_HERMIE, /* comes out of the water, with his star or without it */
+    CREDITS_SURFER1,
+    CREDITS_SURFER2,
+    CREDITS_SURFER3,
+    CREDITS_FISH_FIRST, /* they jump out of the water, one behind the other */
+    CREDITS_FISH_LAST = 25,
+    CREDITS_WALKERS1,
+    CREDITS_WALKERS2,
+    CREDITS_BOO, /* scares the walkers */
+    CREDITS_LAMP1, /* the lamps cross the picture at twice the speed, each with its beam */
+    CREDITS_BEAM1,
+    CREDITS_LAMP2,
+    CREDITS_BEAM2,
+    CREDITS_LAMP3,
+    CREDITS_BEAM3,
     CREDITS_FIREWORK_FIRST, /* they rise and burst */
     CREDITS_FIREWORK_LAST = 38,
-    CREDITS_CROWD_FIRST,
-    CREDITS_CROWD_LAST = 54,
-    CREDITS_TITLE2,
+    CREDITS_YOSHI_FIRST, /* the audience */
+    CREDITS_YOSHI_LAST = 54,
+    CREDITS_THE_END2,
     CREDITS_SPRITES
 };
 
@@ -149,7 +162,7 @@ struct CreditsSpriteDef
     u16 paletteShift; /* its palettes are moved up by so many rows */
 };
 
-/* A spark of the trail behind sprite 1 */
+/* A spark of the trail behind the star */
 struct CreditsSpark
 {
     u8 x;
@@ -211,9 +224,9 @@ struct Credits
     struct Task task;
     u16 scrolls : 1; /* the picture moves up */
     u16 printsText : 1;
-    u16 secondFlight : 1; /* sprite 1 has flown its first path */
-    u16 windowFollowsX : 1; /* window 0 opens behind sprite 1 */
-    u16 windowsFollowY : 1; /* the windows' edges follow sprite 1 */
+    u16 secondFlight : 1; /* the star has flown its first path */
+    u16 windowFollowsX : 1; /* window 0 opens behind the star */
+    u16 windowsFollowY : 1; /* the windows' edges follow the star */
     u16 trailPaletteLoaded : 1;
     u16 nextSpark : 6;
     u16 rest12 : 4;
@@ -223,7 +236,7 @@ struct Credits
     u8 blend; /* enum CreditsBlend */
     s16 blendLeft; /* frames */
     u16 blendFrames;
-    u16 trailPalette; /* code of the moving palette of sprite 1 (palette_anim_find) */
+    u16 trailPalette; /* code of the moving palette of the star (palette_anim_find) */
     u16 spriteAction[CREDITS_SPRITES]; /* what it does now; a number of its own for each sprite */
     u8 filler9A[0x9C - 0x9A];
     s32 spriteX[CREDITS_SPRITES]; /* 24.8 */
@@ -247,7 +260,7 @@ struct Credits
     u16 fadeFrames[2];
     u8 filler29E[0x2A0 - 0x29E];
     u16 *fadeTo[2];
-    struct SplinePath path; /* the flight of sprite 1 */
+    struct SplinePath path; /* the flight of the star */
     struct PaletteFader *fader;
     struct MenuMap *map;
     struct Task *drawTask; /* draws the sparks and the sprites (credits_draw_task_step) */
@@ -605,14 +618,14 @@ void credits_step(struct Credits *credits)
                 {
                     u32 idx = credits->cue->a;
 
-                    if (idx == CREDITS_WAGON)
-                        sprite_set_anim(credits->sprites[CREDITS_WAGON], (1 - GAME_FLAG(0x297)) * 3, 0, NULL,
-                                        0);
+                    if (idx == CREDITS_HERMIE)
+                        sprite_set_anim(credits->sprites[CREDITS_HERMIE],
+                                        (1 - GAME_FLAG(FLAG_HERMIE_STAR)) * 3, 0, NULL, 0);
                     sprite_turn_on(credits->sprites[idx]);
                     credits->sprites[idx]->palMask <<= CREDITS_PALETTE_SHIFT(idx);
                     switch (idx)
                     {
-                    case CREDITS_FLYER:
+                    case CREDITS_STAR:
                         if (!credits->secondFlight)
                         {
                             spline_path_start(&credits->path, gCreditsFlight1, 0x12, 0x100);
@@ -628,7 +641,7 @@ void credits_step(struct Credits *credits)
                             palette_anim_resume(credits->fader, 0);
                         }
                         break;
-                    case CREDITS_CLOUD:
+                    case CREDITS_SUN_IN_SEA:
                         gBgRequestPtr->bBg1 = 1;
                         gBgRequestPtr->bBg2 = 1;
                         gBgRequestPtr->effect = BLEND_ALPHA;
@@ -636,7 +649,7 @@ void credits_step(struct Credits *credits)
                         gBgRequestPtr->evb = 0xB;
                         credits->sprites[idx]->oam.objMode = OBJ_MODE_BLEND;
                         break;
-                    case CREDITS_TITLE:
+                    case CREDITS_THE_END:
                         BLEND_FROM(0, 0, 0, 0, 0, 0);
                         gBgRequestPtr->effect = BLEND_ALPHA;
                         BLEND_WITH(1, 1, 1, 1, 0, 0);
@@ -646,9 +659,9 @@ void credits_step(struct Credits *credits)
                         credits->blend = CREDITS_BLEND_SPRITE_IN;
                         credits->blendLeft = credits->blendFrames = 60;
                         break;
-                    case CREDITS_SHADOW1:
-                    case CREDITS_SHADOW2:
-                    case CREDITS_SHADOW3:
+                    case CREDITS_BEAM1:
+                    case CREDITS_BEAM2:
+                    case CREDITS_BEAM3:
                         gBgRequestPtr->bBg1 = 1;
                         gBgRequestPtr->bBg2 = 1;
                         gBgRequestPtr->effect = BLEND_ALPHA;
@@ -971,13 +984,13 @@ void credits_step(struct Credits *credits)
     if (gCreditsBands->flags.on && (REG_BUF_DISPCNT & DISPCNT_BG3_ON))
     {
         REG_BUF_BG3HOFS = credits->skyX / 256;
-        credits->skyX -= 0x80;
+        credits->skyX -= FIXED(0.5);
     }
 
     if (credits->scrolls)
     {
         /* The picture and all that belongs to it move up a pixel a frame, for one screen. */
-        credits->scrollY += 0x100;
+        credits->scrollY += ONE_PIXEL;
         REG_BUF_BG0VOFS = credits->scrollY / 256;
         REG_BUF_BG1VOFS = credits->scrollY / 256;
         REG_BUF_BG2VOFS = credits->scrollY / 256;
@@ -1001,9 +1014,9 @@ void credits_step(struct Credits *credits)
         dy = 0;
         switch (i)
         {
-        case CREDITS_TITLE:
+        case CREDITS_THE_END:
             break;
-        case CREDITS_FLYER:
+        case CREDITS_STAR:
         {
             s32 k;
 
@@ -1013,16 +1026,16 @@ void credits_step(struct Credits *credits)
                                    ALL_PALETTES);
                 credits->trailPaletteLoaded = 1;
             }
-            if (!spline_path_step(&credits->path, &credits->spriteX[CREDITS_FLYER],
-                                  &credits->spriteY[CREDITS_FLYER]))
+            if (!spline_path_step(&credits->path, &credits->spriteX[CREDITS_STAR],
+                                  &credits->spriteY[CREDITS_STAR]))
             {
                 palette_anim_pause(credits->fader, 0);
-                sprite_turn_off(credits->sprites[CREDITS_FLYER]);
+                sprite_turn_off(credits->sprites[CREDITS_STAR]);
                 credits->secondFlight = 1;
             }
-            if (credits->windowFollowsX && credits->spriteX[CREDITS_FLYER] >= 0)
+            if (credits->windowFollowsX && credits->spriteX[CREDITS_STAR] >= 0)
             {
-                gBgRequestPtr->win0Left = credits->spriteX[CREDITS_FLYER] >> 8;
+                gBgRequestPtr->win0Left = credits->spriteX[CREDITS_STAR] >> 8;
                 if (gBgRequestPtr->win0Left > 0xE5)
                 {
                     gBgRequestPtr->win0Left = SCREEN_WIDTH;
@@ -1033,9 +1046,9 @@ void credits_step(struct Credits *credits)
             {
                 if (!credits->secondFlight)
                 {
-                    if (credits->spriteY[CREDITS_FLYER] <= PIXELS(92))
+                    if (credits->spriteY[CREDITS_STAR] <= PIXELS(92))
                     {
-                        gBgRequestPtr->win0Bottom = credits->spriteY[CREDITS_FLYER] / 256 - 12;
+                        gBgRequestPtr->win0Bottom = credits->spriteY[CREDITS_STAR] / 256 - 12;
                         if (gBgRequestPtr->win0Bottom <= 0x10)
                         {
                             gBgRequestPtr->win0Bottom = 0x10;
@@ -1044,9 +1057,9 @@ void credits_step(struct Credits *credits)
                         gBgRequestPtr->win1Top = SCREEN_HEIGHT - gBgRequestPtr->win0Bottom;
                     }
                 }
-                else if (credits->spriteY[CREDITS_FLYER] > 0xBFF)
+                else if (credits->spriteY[CREDITS_STAR] >= PIXELS(12))
                 {
-                    gBgRequestPtr->win0Bottom = credits->spriteY[CREDITS_FLYER] / 256 - 12;
+                    gBgRequestPtr->win0Bottom = credits->spriteY[CREDITS_STAR] / 256 - 12;
                     if (gBgRequestPtr->win0Bottom > 0x4F)
                     {
                         gBgRequestPtr->win0Bottom = 0x50;
@@ -1059,8 +1072,8 @@ void credits_step(struct Credits *credits)
                 break;
             for (k = 1; k >= 0; k--)
             {
-                s16 gx = credits->spriteX[CREDITS_FLYER] / 256 - 12 + (u32)rand_below(16, mt19937_next());
-                s16 gy = credits->spriteY[CREDITS_FLYER] / 256 - 28 + (u32)rand_below(16, mt19937_next());
+                s16 gx = credits->spriteX[CREDITS_STAR] / 256 - 12 + (u32)rand_below(16, mt19937_next());
+                s16 gy = credits->spriteY[CREDITS_STAR] / 256 - 28 + (u32)rand_below(16, mt19937_next());
 
                 if (gx >= -7 && gx < SCREEN_WIDTH && gy > -8 && gy < SCREEN_HEIGHT)
                 {
@@ -1073,11 +1086,11 @@ void credits_step(struct Credits *credits)
             }
             break;
         }
-        case CREDITS_BRO1:
+        case CREDITS_AIRPLANE:
             switch (credits->spriteAction[i])
             {
             case 0:
-                credits->spriteX[i] -= 0x40;
+                credits->spriteX[i] -= FIXED(0.25);
                 break;
             case 1:
                 SPRITE_ANIM_AFTER(i, 3, 0);
@@ -1087,12 +1100,12 @@ void credits_step(struct Credits *credits)
                     SPRITE_ANIM(i, 3);
                 break;
             case 3:
-                credits->spriteX[i] -= 0x40;
-                credits->spriteY[i] += 0x19;
+                credits->spriteX[i] -= FIXED(0.25);
+                credits->spriteY[i] += FIXED(0.1);
                 break;
             case 4:
-                credits->spriteX[i] += 0x80;
-                credits->spriteY[i] -= 0x33;
+                credits->spriteX[i] += FIXED(0.5);
+                credits->spriteY[i] -= FIXED(0.2);
                 break;
             case 5:
                 break;
@@ -1108,20 +1121,20 @@ void credits_step(struct Credits *credits)
                     break;
                 case 4:
                     if (!gCreditsBands->flags.on)
-                        credits->spriteX[i] -= 0x80;
-                    credits->spriteY[i] += 0x40;
-                    if (credits->spriteY[i] > 0x77FF)
+                        credits->spriteX[i] -= FIXED(0.5);
+                    credits->spriteY[i] += FIXED(0.25);
+                    if (credits->spriteY[i] >= PIXELS(120))
                         sprite_turn_off(credits->sprites[i]);
                     break;
                 }
                 break;
             }
             break;
-        case CREDITS_BRO2:
+        case CREDITS_BOWSER:
             switch (credits->spriteAction[i])
             {
             case 0:
-                credits->spriteX[i] -= 0x40;
+                credits->spriteX[i] -= FIXED(0.25);
                 break;
             case 1:
                 SPRITE_ANIM_AFTER(i, 3, 0);
@@ -1131,12 +1144,12 @@ void credits_step(struct Credits *credits)
                     SPRITE_ANIM(i, 3);
                 break;
             case 3:
-                credits->spriteX[i] -= 0x40;
-                credits->spriteY[i] += 0x19;
+                credits->spriteX[i] -= FIXED(0.25);
+                credits->spriteY[i] += FIXED(0.1);
                 break;
             case 4:
-                credits->spriteX[i] += 0x80;
-                credits->spriteY[i] -= 0x33;
+                credits->spriteX[i] += FIXED(0.5);
+                credits->spriteY[i] -= FIXED(0.2);
                 break;
             case 5:
                 switch (credits->sprites[i]->anim)
@@ -1154,73 +1167,73 @@ void credits_step(struct Credits *credits)
                     break;
                 case 5:
                     credits->spriteY[i] += ONE_PIXEL;
-                    if (credits->spriteY[i] > 0x77FF)
+                    if (credits->spriteY[i] >= PIXELS(120))
                     {
                         SPRITE_ANIM(i, 6);
                         credits->sprites[i]->flags.mode = ANIM_VANISH;
                     }
                     break;
                 case 6:
-                    credits->spriteX[i] += 0x80;
-                    if (credits->spriteX[i] > 0xF7FF)
+                    credits->spriteX[i] += FIXED(0.5);
+                    if (credits->spriteX[i] >= PIXELS(248))
                         sprite_turn_off(credits->sprites[i]);
                     break;
                 }
                 break;
             }
             break;
-        case 4:
-            credits->spriteX[i] += 0x80;
+        case CREDITS_CASTLE:
+            credits->spriteX[i] += FIXED(0.5);
             break;
-        case 5:
-            credits->spriteX[i] += 0x80;
+        case CREDITS_SUN:
+            credits->spriteX[i] += FIXED(0.5);
             break;
-        case 6:
-            credits->spriteX[i] += 0x80;
+        case CREDITS_SUN_IN_SEA:
+            credits->spriteX[i] += FIXED(0.5);
             break;
-        case 7:
-            credits->spriteX[i] += 0x80;
+        case CREDITS_MOON:
+            credits->spriteX[i] += FIXED(0.5);
             break;
-        case CREDITS_FLAG_TOP:
-            if (credits->spriteY[i] <= 0x17FF)
-                credits->spriteY[i] += 0x40;
+        case CREDITS_CLOUDS_TOP:
+            if (credits->spriteY[i] < PIXELS(24))
+                credits->spriteY[i] += FIXED(0.25);
             dy = -credits->scrollY;
             break;
-        case CREDITS_FLAG_LEFT1:
-        case CREDITS_FLAG_LEFT2:
-            if (credits->spriteX[i] <= 0x7FF)
-                credits->spriteX[i] += 0x40;
+        case CREDITS_CLOUDS_LEFT1:
+        case CREDITS_CLOUDS_LEFT2:
+            if (credits->spriteX[i] < PIXELS(8))
+                credits->spriteX[i] += FIXED(0.25);
             dy = -credits->scrollY;
             break;
-        case CREDITS_FLAG_RIGHT1:
-        case CREDITS_FLAG_RIGHT2:
+        case CREDITS_CLOUDS_RIGHT1:
+        case CREDITS_CLOUDS_RIGHT2:
             if (credits->spriteX[i] > PIXELS(232))
-                credits->spriteX[i] -= 0x40;
+                credits->spriteX[i] -= FIXED(0.25);
             dy = -credits->scrollY;
             break;
-        case 15:
-            credits->spriteX[i] += 0x80;
+        case CREDITS_TOAD:
+            credits->spriteX[i] += FIXED(0.5);
             if (credits->spriteAction[i] == 1)
                 credits->spriteX[i] += ONE_PIXEL;
             break;
-        case 16:
-            credits->spriteX[i] += 0x80;
+        case CREDITS_TOADS:
+            credits->spriteX[i] += FIXED(0.5);
             break;
-        case CREDITS_ROW_FIRST ... CREDITS_ROW_LAST:
-            credits->spriteX[i] += 0x80;
+        case CREDITS_FISH_FIRST ... CREDITS_FISH_LAST:
+            credits->spriteX[i] += FIXED(0.5);
             break;
-        case 26:
-        case 27:
-            credits->spriteX[i] += 0x80;
+        case CREDITS_WALKERS1:
+        case CREDITS_WALKERS2:
+            credits->spriteX[i] += FIXED(0.5);
             break;
-        case 28:
+        case CREDITS_BOO:
             switch (credits->spriteAction[i])
             {
             case 0:
-                credits->spriteX[i] += 0x80;
+                credits->spriteX[i] += FIXED(0.5);
                 break;
             case 1:
-                credits->spriteX[i] += 0x80;
+                credits->spriteX[i] += FIXED(0.5);
                 if (credits->sprites[i]->anim == 0)
                     SPRITE_ANIM(i, 1);
                 else if (credits->sprites[i]->anim == 1)
@@ -1229,7 +1242,7 @@ void credits_step(struct Credits *credits)
                         SPRITE_ANIM(i, 2);
                 }
                 else if (credits->sprites[i]->anim == 2)
-                    credits->spriteX[i] += 0x80;
+                    credits->spriteX[i] += FIXED(0.5);
                 break;
             case 2:
                 if (credits->sprites[i]->anim == 2)
@@ -1249,19 +1262,19 @@ void credits_step(struct Credits *credits)
                 break;
             }
             break;
-        case CREDITS_CROWD_FIRST ... CREDITS_CROWD_LAST:
+        case CREDITS_YOSHI_FIRST ... CREDITS_YOSHI_LAST:
             dy = -credits->scrollY;
             break;
-        case CREDITS_TITLE2:
+        case CREDITS_THE_END2:
             break;
-        case CREDITS_RUNNER1:
-        case CREDITS_RUNNER2:
-        case CREDITS_RUNNER3:
+        case CREDITS_LAMP1:
+        case CREDITS_LAMP2:
+        case CREDITS_LAMP3:
             credits->spriteX[i] += ONE_PIXEL;
             break;
-        case CREDITS_SHADOW1:
-        case CREDITS_SHADOW2:
-        case CREDITS_SHADOW3:
+        case CREDITS_BEAM1:
+        case CREDITS_BEAM2:
+        case CREDITS_BEAM3:
             credits->spriteX[i] += ONE_PIXEL;
             break;
         case CREDITS_FIREWORK_FIRST ... CREDITS_FIREWORK_LAST:
@@ -1277,8 +1290,8 @@ void credits_step(struct Credits *credits)
             }
             dy = -credits->scrollY;
             break;
-        case CREDITS_WAGON:
-            credits->spriteX[i] += 0x80;
+        case CREDITS_HERMIE:
+            credits->spriteX[i] += FIXED(0.5);
             if (credits->spriteAction[i] == 1)
             {
                 struct Sprite *s = credits->sprites[i];
@@ -1289,10 +1302,10 @@ void credits_step(struct Credits *credits)
                     sprite_set_anim(s, s->anim + 1, 0, NULL, 0);
             }
             break;
-        case 18:
-        case 19:
-        case 20:
-            credits->spriteX[i] += 0x80;
+        case CREDITS_SURFER1:
+        case CREDITS_SURFER2:
+        case CREDITS_SURFER3:
+            credits->spriteX[i] += FIXED(0.5);
             switch (credits->spriteAction[i])
             {
             case 0:
@@ -1307,7 +1320,7 @@ void credits_step(struct Credits *credits)
                     sprite_set_anim(s, s->anim + 1, 0, NULL, 0);
                 else if (phase == 1)
                 {
-                    credits->spriteY[i] += 0x40;
+                    credits->spriteY[i] += FIXED(0.25);
                     if (s->flags.animDone)
                     {
                         sprite_set_anim(s, s->anim + 1, 0, NULL, 0);
@@ -1320,16 +1333,16 @@ void credits_step(struct Credits *credits)
             }
             }
             break;
-        case 13:
+        case CREDITS_BIRD:
             switch (credits->spriteAction[i])
             {
             case 1:
                 break;
             case 0:
-                credits->spriteX[i] -= 0x40;
+                credits->spriteX[i] -= FIXED(0.25);
                 break;
             case 2:
-                credits->spriteX[i] += 0x80;
+                credits->spriteX[i] += FIXED(0.5);
                 if (credits->sprites[i]->anim == 0)
                     SPRITE_ANIM(i, 1);
                 else
@@ -1337,11 +1350,11 @@ void credits_step(struct Credits *credits)
                 break;
             }
             break;
-        case 14:
+        case CREDITS_PEASLEY:
             switch (credits->spriteAction[i])
             {
             case 0:
-                credits->spriteX[i] += 0xC0;
+                credits->spriteX[i] += FIXED(0.75);
                 break;
             case 1:
                 if (credits->sprites[i]->anim == 0)
@@ -1354,7 +1367,7 @@ void credits_step(struct Credits *credits)
                 SPRITE_ANIM_AFTER(i, 3, 0);
                 break;
             case 3:
-                credits->spriteX[i] += 0x80;
+                credits->spriteX[i] += FIXED(0.5);
                 if (credits->sprites[i]->anim == 0)
                     SPRITE_ANIM(i, 4);
                 break;

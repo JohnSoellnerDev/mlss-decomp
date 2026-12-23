@@ -558,8 +558,7 @@ void room_run_triggers(struct Task *task)
                             sprite_set_anim(touched->sprite, ANIM_BREAKS, 0, NULL, 0);
                             touched->sprite->flags.mode = ANIM_VANISH;
                             obj_set_active(touched, 0);
-                            set_flag(gGameVars->roomFlags, NULL,
-                                     FLAG_ROCK_BROKEN(touched->defWord1.bits.flagId), 1);
+                            SET_GAME_FLAG(FLAG_ROCK_BROKEN(touched->defWord1.bits.flagId), true);
                             break;
                         case FIELD_OBJ_BARREL:
                             if (bro->u.bro.contactTool != TOOL_HAMMER)

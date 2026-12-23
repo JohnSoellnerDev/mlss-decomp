@@ -79,22 +79,11 @@ void bros_end_pair_move_unstuck(struct Room *room, u32 miniOnly)
     bros_end_pair_move(room, miniOnly, 1);
 }
 
-/* The hammers the bros have: 0 none, 1 normal, 2 super, 3 ultra. */
 u32 hammer_level(void *obj)
 {
     u32 level;
 
-    if (test_flag(gGameVars->roomFlags, NULL, FLAG_ULTRA_HAMMERS) == 0)
-    {
-        if (test_flag(gGameVars->roomFlags, NULL, FLAG_SUPER_HAMMERS) == 0)
-            level = test_flag(gGameVars->roomFlags, NULL, FLAG_HAMMERS) != 0;
-        else
-            level = 2;
-    }
-    else
-    {
-        level = 3;
-    }
+    GET_BEST_HAMMERS(level)
     return level;
 }
 

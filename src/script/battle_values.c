@@ -15,6 +15,7 @@
 #include "struct/actor_part.h"
 #include "struct/battle_work.h"
 #include "struct/items.h"
+#include "struct/map_units.h"
 #include "struct/part_template.h"
 #include "struct/party.h"
 #include "struct/script.h"
@@ -243,25 +244,24 @@ u32 battle_change_goods(u16 id, u16 amount)
 }
 
 /* GEAR_EFFECT_MUSHROOM_LUCK: the stache of a bro who wears it is his own value
-   plus 0x33, 0x33, 0x4C or 0x66 / 0x100 for each of the first four items carried (0xFF: never had one),
-   at most 999. */
+   plus 0.2, 0.2, 0.3 and 0.4 for each of the four kinds of Mushrooms carried, at most 999. */
 static inline void bro_recalc(struct ActorPart *bro)
 {
     if (bro != 0 && bro->gearEffect[1] == GEAR_EFFECT_MUSHROOM_LUCK)
     {
         s32 first =
-            (gParty->items[ITEM_MUSHROOM] != ITEM_NEVER_HAD) ? gParty->items[ITEM_MUSHROOM] * 0x33 : 0;
+            (gParty->items[ITEM_MUSHROOM] != ITEM_NEVER_HAD) ? gParty->items[ITEM_MUSHROOM] * FIXED(0.2) : 0;
         s32 sum = first;
         struct BroStats *member;
         u32 stat;
 
         if (gParty->items[ITEM_SUPER_MUSHROOM] != ITEM_NEVER_HAD)
-            sum += (u16)(gParty->items[ITEM_SUPER_MUSHROOM] * 0x33);
+            sum += (u16)(gParty->items[ITEM_SUPER_MUSHROOM] * FIXED(0.2));
         if (gParty->items[ITEM_ULTRA_MUSHROOM] != ITEM_NEVER_HAD)
-            sum += (u16)(gParty->items[ITEM_ULTRA_MUSHROOM] * 0x4C);
+            sum += (u16)(gParty->items[ITEM_ULTRA_MUSHROOM] * FIXED(0.3));
         member = gParty->bros + ~bro->id;
         stat = member->stache + ((gParty->items[ITEM_MAX_MUSHROOM] != ITEM_NEVER_HAD)
-                                     ? sum + gParty->items[ITEM_MAX_MUSHROOM] * 0x66
+                                     ? sum + gParty->items[ITEM_MAX_MUSHROOM] * FIXED(0.4)
                                      : sum) /
                                     0x100;
         bro->stache = stat;

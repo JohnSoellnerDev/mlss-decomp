@@ -412,7 +412,7 @@ void bros_step_walking(struct Room *room)
     s32 link;
     struct FieldObj **entries;
 
-    if (test_flag(gGameVars->roomFlags, NULL, FLAG_ACTIONS_OFF))
+    if (GAME_FLAG(FLAG_ACTIONS_OFF))
     {
         room->front->u.bro.button->blockReasons |= BLOCK_ALL;
         room->back->u.bro.button->blockReasons |= BLOCK_ALL;

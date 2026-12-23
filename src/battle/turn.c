@@ -692,24 +692,23 @@ void turn_build_commands(struct TaskNode *obj)
     gWorld->ko.marksHeld = 0;
     i = 0;
     gWorld->commands[i++] = COMMAND_SOLO;
-    if (gWorld->heroes[0] != NULL && gWorld->heroes[1] != NULL &&
-        test_flag(gGameVars->roomFlags, NULL, FLAG_BROS_ATTACKS))
+    if (gWorld->heroes[0] != NULL && gWorld->heroes[1] != NULL && GAME_FLAG(FLAG_BROS_ATTACKS))
         gWorld->commands[i++] = COMMAND_BROS;
-    if (test_flag(gGameVars->roomFlags, NULL, FLAG_FLEE))
+    if (GAME_FLAG(FLAG_FLEE))
         gWorld->commands[i++] = COMMAND_FLEE;
-    if (test_flag(gGameVars->roomFlags, NULL, FLAG_ITEMS))
+    if (GAME_FLAG(FLAG_ITEMS))
         gWorld->commands[i++] = COMMAND_ITEM;
     gWorld->commandCount = i;
     i = 0;
     gWorld->soloAttacks[i++] = SOLO_JUMP;
-    if (test_flag(gGameVars->roomFlags, NULL, FLAG_HAMMERS))
+    if (GAME_FLAG(FLAG_HAMMERS))
         gWorld->soloAttacks[i++] = SOLO_HAMMER;
     if (side == 0)
     {
-        if (test_flag(gGameVars->roomFlags, NULL, FLAG_FIREBRAND))
+        if (GAME_FLAG(FLAG_FIREBRAND))
             gWorld->soloAttacks[i++] = SOLO_HAND;
     }
-    else if (test_flag(gGameVars->roomFlags, NULL, FLAG_THUNDERHAND))
+    else if (GAME_FLAG(FLAG_THUNDERHAND))
         gWorld->soloAttacks[i++] = SOLO_HAND;
     gWorld->soloCount = i;
     stats = &gParty->bros[side];
@@ -2128,8 +2127,7 @@ void turn_run_action(struct TaskNode *owner)
                 }
                 break;
             case DODGE_HAMMER:
-                if (test_flag(gGameVars->roomFlags, NULL, FLAG_DODGE_WITH_HAMMERS) &&
-                    !(hero->status & STATUS_NO_HAMMER))
+                if (GAME_FLAG(FLAG_DODGE_WITH_HAMMERS) && !(hero->status & STATUS_NO_HAMMER))
                 {
                     if (gWorld->attackKinds == ATTACK_KIND_NONE)
                         gWorld->attackKinds = MARIO_ATTACKS(ATTACK_KIND_HAMMER);
@@ -2161,8 +2159,7 @@ void turn_run_action(struct TaskNode *owner)
                 }
                 break;
             case DODGE_HAMMER:
-                if (test_flag(gGameVars->roomFlags, NULL, FLAG_DODGE_WITH_HAMMERS) &&
-                    !(hero->status & STATUS_NO_HAMMER))
+                if (GAME_FLAG(FLAG_DODGE_WITH_HAMMERS) && !(hero->status & STATUS_NO_HAMMER))
                 {
                     if (gWorld->attackKinds == ATTACK_KIND_NONE)
                         gWorld->attackKinds = LUIGI_ATTACKS(ATTACK_KIND_HAMMER);

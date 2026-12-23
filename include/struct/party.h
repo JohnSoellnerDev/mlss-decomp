@@ -58,6 +58,7 @@ struct BroStats
 #define GEAR_NONE 0xFF
 
 #define STAT_MAX 999
+#define LEVEL_MAX 99
 
 /* One level of gLevelExpTable (99 per bro, 12 bytes): the stat gains of reaching it and the
    experience the next level needs. */

@@ -18,6 +18,7 @@
 #include "struct/bros_attack.h"
 #include "struct/game_vars.h"
 #include "struct/items.h"
+#include "struct/map_units.h"
 #include "struct/part_template.h"
 #include "struct/party.h"
 #include "struct/script.h"
@@ -77,7 +78,7 @@ s32 bro_attack_hit(struct Actor *actor, struct Actor *target, s32 unusedX, s32 u
         target = &target->part->body;
     gWorld->hitFlags.landedOn = (hit & HIT_LANDS_ON) != 0;
     power = -1;
-    scale = 0x100;
+    scale = FIXED(1);
     row = 0;
     if (target->mode.side == SIDE_ENEMY)
     {
@@ -105,7 +106,7 @@ s32 bro_attack_hit(struct Actor *actor, struct Actor *target, s32 unusedX, s32 u
                 }
                 else
                 {
-                    scale = 0x200;
+                    scale = FIXED(2);
                     code = 0;
                 }
             }
@@ -224,10 +225,10 @@ s32 bro_attack_hit(struct Actor *actor, struct Actor *target, s32 unusedX, s32 u
             s32 margin;
             s32 chance;
 
-            roll = rand_below(0x64, mt19937_next());
+            roll = rand_below(100, mt19937_next());
             kind = attacker->stache;
             if (attacker->gearEffect[0] == GEAR_EFFECT_LUCKY_HITS)
-                power = kind * 0x133;
+                power = kind * FIXED(1.2);
             else
                 power = kind << 8;
             ownLevel = attacker->level << 8;
@@ -235,7 +236,7 @@ s32 bro_attack_hit(struct Actor *actor, struct Actor *target, s32 unusedX, s32 u
             template = (void *)&victim->stache; /* only the registers need this variable */
             targetStache = *(s16 *)template << 8;
             ownStache = strength_8_8(attacker);
-            if (targetLevel == 0x6300)
+            if (targetLevel == FIXED(LEVEL_MAX))
             {
                 luckPct = 0;
             }
@@ -245,29 +246,29 @@ s32 bro_attack_hit(struct Actor *actor, struct Actor *target, s32 unusedX, s32 u
                 code = margin / 256;
                 if (ownLevel <= code + targetLevel + 1 && ownLevel >= targetLevel - code - 1)
                 {
-                    chance = (ownStache * 0xA00 / targetStache) / 0x100;
-                    LUCK_LIMITS(chance, 6, 16, 0xF);
+                    chance = (ownStache * FIXED(10) / targetStache) / 0x100;
+                    LUCK_LIMITS(chance, 6, 16, 15);
                 }
                 else
                 {
                     margin = targetLevel / 4;
                     if (ownLevel <= margin + targetLevel + 2 && ownLevel >= targetLevel - margin - 2)
                     {
-                        chance = (ownStache * 0xC00 / targetStache) / 0x100;
-                        LUCK_LIMITS(chance, 10, 20, 0x14);
+                        chance = (ownStache * FIXED(12) / targetStache) / 0x100;
+                        LUCK_LIMITS(chance, 10, 20, 20);
                     }
                     else
                     {
-                        chance = (ownStache * 0x600 / targetStache) / 0x100;
+                        chance = (ownStache * FIXED(6) / targetStache) / 0x100;
                         LUCK_LIMITS(chance, 4, 10, 10);
                     }
                 }
                 luckPct = chance;
                 if (power != ownStache)
                 {
-                    luckPct += 0xF;
-                    if (luckPct > 0x19)
-                        luckPct = 0x19;
+                    luckPct += 15;
+                    if (luckPct > 25)
+                        luckPct = 25;
                 }
             }
 
@@ -342,9 +343,9 @@ s32 enemy_attack_hit(struct Actor *enemy, struct Actor *target, s32 face)
     powerScale = enemy->part->powScale;
     resist = target->part->def;
     resistScale = target->part->defScale;
-    amount = power * 0x66;
+    amount = power * FIXED(0.4);
     amount = (amount * powerScale) / 0x100;
-    reduced = resist * 0x33;
+    reduced = resist * FIXED(0.2);
     amount -= (reduced * resistScale) / 0x100;
     amount /= 0x100;
     if (amount <= 0)
@@ -428,25 +429,25 @@ u32 poison_hurt(struct Actor *actor)
     return 1;
 }
 
-/* GEAR_EFFECT_MUSHROOM_POW: `value` plus 0x33, 0x33, 0x40 and 0x4C / 0x100 for each of the first four items
- * (the Mushrooms) carried (0xFF: never had one); minus it when `sub` is set. */
+/* GEAR_EFFECT_MUSHROOM_POW: `value` plus 0.2, 0.2, 0.25 and 0.3 for each of the four kinds of Mushrooms carried; minus it when `sub` is set. */
 static inline s32 mushroom_bonus(s32 value, s32 sub)
 {
-    s32 first = (gParty->items[ITEM_MUSHROOM] != ITEM_NEVER_HAD) ? gParty->items[ITEM_MUSHROOM] * 0x33 : 0;
+    s32 first =
+        (gParty->items[ITEM_MUSHROOM] != ITEM_NEVER_HAD) ? gParty->items[ITEM_MUSHROOM] * FIXED(0.2) : 0;
     s32 sum = first;
 
     if (gParty->items[ITEM_SUPER_MUSHROOM] != ITEM_NEVER_HAD)
-        sum += gParty->items[ITEM_SUPER_MUSHROOM] * 0x33;
+        sum += gParty->items[ITEM_SUPER_MUSHROOM] * FIXED(0.2);
     if (gParty->items[ITEM_ULTRA_MUSHROOM] != ITEM_NEVER_HAD)
-        sum += gParty->items[ITEM_ULTRA_MUSHROOM] * 0x40;
+        sum += gParty->items[ITEM_ULTRA_MUSHROOM] * FIXED(0.25);
     if (sub)
     {
         if (gParty->items[ITEM_MAX_MUSHROOM] != ITEM_NEVER_HAD)
-            return value - (sum + gParty->items[ITEM_MAX_MUSHROOM] * 0x4C) / 0x100;
+            return value - (sum + gParty->items[ITEM_MAX_MUSHROOM] * FIXED(0.3)) / 0x100;
         return value - sum / 0x100;
     }
     if (gParty->items[ITEM_MAX_MUSHROOM] != ITEM_NEVER_HAD)
-        return value + (sum + gParty->items[ITEM_MAX_MUSHROOM] * 0x4C) / 0x100;
+        return value + (sum + gParty->items[ITEM_MAX_MUSHROOM] * FIXED(0.3)) / 0x100;
     return value + sum / 0x100;
 }
 
@@ -613,8 +614,8 @@ void hit_apply_to_bro(struct Actor *attacker, struct Actor *target, s32 damage, 
     battle_raise_events(BATTLE_EVENT_BRO_HIT);
 }
 
-/* Damage of a plain attack: attack minus defense (both 8.8-scaled), times mult (8.8), at least
-   2.0 for mult above 0x99, 4.0 for mult above 0x1FF and always 1.0; returned in whole points. */
+/* Damage of a plain attack: 0.4 of the attacker's POW less 0.2 of the target's DEF, times `mult` (8.8). It is at
+ * least 4 for a mult from 2 on, at least 2 for one above 0.6, and always at least 1. */
 static inline s32 plain_damage(struct Actor *obj, struct Actor *target, s32 mult)
 {
     s32 attack = obj->part->pow;
@@ -624,16 +625,16 @@ static inline s32 plain_damage(struct Actor *obj, struct Actor *target, s32 mult
     u16 defenseScale = target->part->defScale;
     s32 damage;
 
-    damage = attack * 0x66;
+    damage = attack * FIXED(0.4);
     damage = damage * attackScale / 0x100;
-    damage -= defenseScale * 0x33 * defense / 0x100;
+    damage -= defenseScale * FIXED(0.2) * defense / 0x100;
     damage = damage * m / 0x100;
-    if (m > 0x99 && damage <= 0x1FF)
-        damage = 0x200;
-    if (m > 0x1FF && damage <= 0x3FF)
-        damage = 0x400;
-    if (damage <= 0x100)
-        damage = 0x100;
+    if (m > FIXED(0.6) && damage < FIXED(2))
+        damage = FIXED(2);
+    if (m >= FIXED(2) && damage < FIXED(4))
+        damage = FIXED(4);
+    if (damage <= FIXED(1))
+        damage = FIXED(1);
     damage /= 0x100;
     return damage;
 }
@@ -641,37 +642,37 @@ static inline s32 plain_damage(struct Actor *obj, struct Actor *target, s32 mult
 /* Starts the damage of a Bros. Attack: declares `kind` (which hit of the attack it is), the factor for the
  * level the player picked (8.8), the damage of the two battlers' stats, and `scale`, which the attack sets
  * for the hit. */
-#define BROS_ATTACK_BASE(slow, normal, expert)       \
-    s32 kind = HIT_GET_STEP(hit);                    \
-    s32 attack = obj->part->pow;                     \
-    u16 attackScale = obj->part->powScale;           \
-    s32 defense = target->part->def;                 \
-    u16 defenseScale = target->part->defScale;       \
-    s32 factor;                                      \
-    s32 damage;                                      \
-    s32 scale;                                       \
-                                                     \
-    switch (gWorld->turnFlags.brosLevel + 1)         \
-    {                                                \
-    case 1:                                          \
-        factor = slow;                               \
-        break;                                       \
-    case 2:                                          \
-        factor = normal;                             \
-        break;                                       \
-    case 3:                                          \
-        factor = expert;                             \
-        break;                                       \
-    default:                                         \
-        factor = 1;                                  \
-        break;                                       \
-    }                                                \
-    damage = attack * 0x66;                          \
-    damage = damage * attackScale / 0x100;           \
-    damage -= defenseScale * 0x33 * defense / 0x100; \
-    if (damage <= 0x1FF)                             \
-    {                                                \
-        damage = 0x200;                              \
+#define BROS_ATTACK_BASE(slow, normal, expert)             \
+    s32 kind = HIT_GET_STEP(hit);                          \
+    s32 attack = obj->part->pow;                           \
+    u16 attackScale = obj->part->powScale;                 \
+    s32 defense = target->part->def;                       \
+    u16 defenseScale = target->part->defScale;             \
+    s32 factor;                                            \
+    s32 damage;                                            \
+    s32 scale;                                             \
+                                                           \
+    switch (gWorld->turnFlags.brosLevel + 1)               \
+    {                                                      \
+    case 1:                                                \
+        factor = FIXED(slow);                              \
+        break;                                             \
+    case 2:                                                \
+        factor = FIXED(normal);                            \
+        break;                                             \
+    case 3:                                                \
+        factor = FIXED(expert);                            \
+        break;                                             \
+    default:                                               \
+        factor = 1;                                        \
+        break;                                             \
+    }                                                      \
+    damage = attack * FIXED(0.4);                          \
+    damage = damage * attackScale / 0x100;                 \
+    damage -= defenseScale * FIXED(0.2) * defense / 0x100; \
+    if (damage < FIXED(2))                                 \
+    {                                                      \
+        damage = FIXED(2);                                 \
     }
 
 /* The end of it: the damage in whole points, at least 1 */
@@ -685,11 +686,11 @@ static inline s32 plain_damage(struct Actor *obj, struct Actor *target, s32 mult
 /* The factor of a Bros. Attack's hit number `step` */
 #define STEP_SCALE(step, value) \
     case step:                  \
-        scale = value;          \
+        scale = FIXED(value);   \
         break
 #define OTHER_STEPS_SCALE(value) \
     default:                     \
-        scale = value;           \
+        scale = FIXED(value);    \
         break
 
 /* A hit of an advanced form gets weaker with the hits before it (Actor.count): the first one, up to the
@@ -697,26 +698,33 @@ static inline s32 plain_damage(struct Actor *obj, struct Actor *target, s32 mult
 #define TIRING_STEP_SCALE(step, first, third, fifth, seventh, later) \
     case step:                                                       \
         if ((s16)obj->count == 0)                                    \
-            scale = first;                                           \
+            scale = FIXED(first);                                    \
         else if ((s16)obj->count <= 2)                               \
-            scale = third;                                           \
+            scale = FIXED(third);                                    \
         else if ((s16)obj->count <= 4)                               \
-            scale = fifth;                                           \
+            scale = FIXED(fifth);                                    \
         else if ((s16)obj->count <= 6)                               \
-            scale = seventh;                                         \
+            scale = FIXED(seventh);                                  \
         else                                                         \
-            scale = later;                                           \
+            scale = FIXED(later);                                    \
         break
 
 /* The factor of a solo attack, by hero, weapon and timing */
 #define SOLO_SCALE(attack, value) \
     case attack:                  \
-        mult = value;             \
+        mult = FIXED(value);      \
         break
 
-/* One factor if both bros have the same target, another if not */
-#define IF_SAME_TARGET(same, apart) \
-    (gWorld->slots[SLOT_MARIO]->body.target == gWorld->slots[SLOT_LUIGI]->body.target ? (same) : (apart))
+/* The factor of a hit is another one if the bros have different targets */
+#define STEP_SCALE_BY_TARGET(step, same, apart)                                                  \
+    case step:                                                                                   \
+        scale = gWorld->slots[SLOT_MARIO]->body.target == gWorld->slots[SLOT_LUIGI]->body.target \
+                    ? FIXED(same)                                                                \
+                    : FIXED(apart);                                                              \
+        break
+
+/* One of three factors by chance, from `least` on by `step` */
+#define ONE_OF_THREE(least, step) ((u32)rand_below(3, mt19937_next()) * (step) + (least))
 
 /* The damage of a bro's attack: 0.4 of his POW less 0.2 of the target's DEF, times a factor for the attack
  * and how well it was timed. A Bros. Attack has one more for its level (slow, normal, expert) and does at
@@ -736,137 +744,141 @@ s32 bro_attack_damage(struct Actor *obj, struct Actor *target, s32 hit)
         {
         case HIT_MARIO | HIT_JUMP | HIT_BROS: /* Splash Bros. */
         {
-            BROS_ATTACK_BASE(0xF5, 0x133, 0x170);
+            BROS_ATTACK_BASE(0.96, 1.2, 1.44);
             switch (kind)
             {
-                STEP_SCALE(0, 0x80);
-                STEP_SCALE(1, 0x100);
-                STEP_SCALE(2, 0x100);
-                STEP_SCALE(3, 0x180);
-                STEP_SCALE(4, 0x200);
-                STEP_SCALE(5, 0x280);
-                STEP_SCALE(6, 0x100);
-                STEP_SCALE(7, 0x180);
-                STEP_SCALE(8, 0x233);
-                OTHER_STEPS_SCALE(0x100);
+                STEP_SCALE(0, 0.5);
+                STEP_SCALE(1, 1.0);
+                STEP_SCALE(2, 1.0);
+                STEP_SCALE(3, 1.5);
+                STEP_SCALE(4, 2.0);
+                STEP_SCALE(5, 2.5);
+                STEP_SCALE(6, 1.0);
+                STEP_SCALE(7, 1.5);
+                STEP_SCALE(8, 2.2);
+                OTHER_STEPS_SCALE(1.0);
             }
             RETURN_BROS_DAMAGE(scale);
         }
         case HIT_MARIO | HIT_JUMP | HIT_BROS | HIT_SECOND: /* Swing Bros. */
         {
-            BROS_ATTACK_BASE(0xF5, 0x133, 0x170);
+            BROS_ATTACK_BASE(0.96, 1.2, 1.44);
             switch (kind)
             {
-                STEP_SCALE(0, 0x80);
-                STEP_SCALE(1, 0x80);
-                STEP_SCALE(2, IF_SAME_TARGET(0x180, 0x100));
-                STEP_SCALE(3, IF_SAME_TARGET(0x280, 0x180));
-                STEP_SCALE(4, IF_SAME_TARGET(0x180, 0x100));
-                STEP_SCALE(5, IF_SAME_TARGET(0x300, 0x200));
-                STEP_SCALE(6, IF_SAME_TARGET(0x180, 0x100));
-                STEP_SCALE(7, IF_SAME_TARGET(0x400, 0x280));
-                STEP_SCALE(8, 0x33);
-                OTHER_STEPS_SCALE(0x100);
+                STEP_SCALE(0, 0.5);
+                STEP_SCALE(1, 0.5);
+                STEP_SCALE_BY_TARGET(2, 1.5, 1.0);
+                STEP_SCALE_BY_TARGET(3, 2.5, 1.5);
+                STEP_SCALE_BY_TARGET(4, 1.5, 1.0);
+                STEP_SCALE_BY_TARGET(5, 3.0, 2.0);
+                STEP_SCALE_BY_TARGET(6, 1.5, 1.0);
+                STEP_SCALE_BY_TARGET(7, 4.0, 2.5);
+                STEP_SCALE(8, 0.2);
+                OTHER_STEPS_SCALE(1.0);
             }
             RETURN_BROS_DAMAGE(scale);
         }
         case HIT_MARIO | HIT_HAMMER | HIT_BROS: /* Chopper Bros. */
         {
-            BROS_ATTACK_BASE(0xCC, 0x100, 0x133);
+            BROS_ATTACK_BASE(0.8, 1.0, 1.2);
             switch (kind)
             {
-                STEP_SCALE(0, 0x80);
-                STEP_SCALE(1, 0x100);
-                STEP_SCALE(2, 0x180);
-                STEP_SCALE(3, 0x1A6);
-                TIRING_STEP_SCALE(4, 0x180, 0x66, 0x33, 0x19, 0xC);
-                TIRING_STEP_SCALE(5, 0x200, 0x99, 0x4C, 0x33, 0x19);
-                OTHER_STEPS_SCALE(0x100);
+                STEP_SCALE(0, 0.5);
+                STEP_SCALE(1, 1.0);
+                STEP_SCALE(2, 1.5);
+                STEP_SCALE(3, 1.65);
+                TIRING_STEP_SCALE(4, 1.5, 0.4, 0.2, 0.1, 0.05);
+                TIRING_STEP_SCALE(5, 2.0, 0.6, 0.3, 0.2, 0.1);
+                OTHER_STEPS_SCALE(1.0);
             }
             RETURN_BROS_DAMAGE(scale);
         }
         case HIT_MARIO | HIT_HAND | HIT_BROS: /* Fire Bros. */
         {
-            BROS_ATTACK_BASE(0xCC, 0xE6, 0x100);
+            BROS_ATTACK_BASE(0.8, 0.9, 1.0);
             switch (kind)
             {
-                STEP_SCALE(0, 0x80);
-                STEP_SCALE(1, 0x80);
-                STEP_SCALE(2, 0x40);
-                STEP_SCALE(3, obj->work.press.hits * 0.1 * 256.0);
-                STEP_SCALE(4, obj->work.press.hits * 0.25 * 256.0);
-                STEP_SCALE(5, obj->work.press.hits * 0.45 * 256.0);
-                OTHER_STEPS_SCALE(0x100);
+                STEP_SCALE(0, 0.5);
+                STEP_SCALE(1, 0.5);
+                STEP_SCALE(2, 0.25);
+                STEP_SCALE(3, obj->work.press.hits * 0.1);
+                STEP_SCALE(4, obj->work.press.hits * 0.25);
+                STEP_SCALE(5, obj->work.press.hits * 0.45);
+                OTHER_STEPS_SCALE(1.0);
             }
             RETURN_BROS_DAMAGE(scale);
         }
         case HIT_LUIGI | HIT_JUMP | HIT_BROS: /* Bounce Bros. */
         {
-            BROS_ATTACK_BASE(0xCC, 0x100, 0x133);
+            BROS_ATTACK_BASE(0.8, 1.0, 1.2);
             kind &= 0xF;
             switch (kind)
             {
-                STEP_SCALE(0, 0x80);
-                STEP_SCALE(1, 0x100);
-                STEP_SCALE(2, 0x100);
-                STEP_SCALE(3, 0x180);
-                STEP_SCALE(4, 0x200);
-                STEP_SCALE(5, 0x280);
-                STEP_SCALE(6, 0x180);
-                STEP_SCALE(7, 0x80);
-                STEP_SCALE(8, 0x100);
-                STEP_SCALE(9, 0x80);
-                STEP_SCALE(10, 0x100);
-                OTHER_STEPS_SCALE(0x100);
+                STEP_SCALE(0, 0.5);
+                STEP_SCALE(1, 1.0);
+                STEP_SCALE(2, 1.0);
+                STEP_SCALE(3, 1.5);
+                STEP_SCALE(4, 2.0);
+                STEP_SCALE(5, 2.5);
+                STEP_SCALE(6, 1.5);
+                STEP_SCALE(7, 0.5);
+                STEP_SCALE(8, 1.0);
+                STEP_SCALE(9, 0.5);
+                STEP_SCALE(10, 1.0);
+                OTHER_STEPS_SCALE(1.0);
             }
             RETURN_BROS_DAMAGE(scale);
         }
         case HIT_LUIGI | HIT_HAMMER | HIT_BROS: /* Knockback Bros. */
         {
-            BROS_ATTACK_BASE(0xF5, 0x133, 0x170);
+            BROS_ATTACK_BASE(0.96, 1.2, 1.44);
             switch (kind)
             {
-                STEP_SCALE(0, 0x80);
-                STEP_SCALE(1, 0x100);
-                STEP_SCALE(2, 0x180);
-                STEP_SCALE(3, 0x200);
+                STEP_SCALE(0, 0.5);
+                STEP_SCALE(1, 1.0);
+                STEP_SCALE(2, 1.5);
+                STEP_SCALE(3, 2.0);
             case 4:
                 if (obj->count == 0)
-                    scale = 0x180;
+                    scale = FIXED(1.5);
                 else
-                    scale = 7;
+                    scale = FIXED(0.03);
                 break;
-                TIRING_STEP_SCALE(5, 0x233, 0x66, 0x33, 0x19, 0xC);
-                OTHER_STEPS_SCALE(0x100);
+                TIRING_STEP_SCALE(5, 2.2, 0.4, 0.2, 0.1, 0.05);
+                OTHER_STEPS_SCALE(1.0);
             }
             RETURN_BROS_DAMAGE(scale);
         }
         case HIT_LUIGI | HIT_HAMMER | HIT_BROS | HIT_SECOND: /* Cyclone Bros. */
         {
-            BROS_ATTACK_BASE(0xF5, 0x133, 0x170);
+            BROS_ATTACK_BASE(0.96, 1.2, 1.44);
             switch (kind)
             {
-                STEP_SCALE(0, 0x80);
-                STEP_SCALE(1, 0x4C);
-                STEP_SCALE(2, (rand_below(4, mt19937_next()) + 1) * 0x40);
-                STEP_SCALE(3, (rand_below(4, mt19937_next()) + 1) * 0x40);
-                OTHER_STEPS_SCALE(0x100);
+                STEP_SCALE(0, 0.5);
+                STEP_SCALE(1, 0.3);
+            case 2:
+                scale = (rand_below(4, mt19937_next()) + 1) * FIXED(0.25);
+                break;
+            case 3:
+                scale = (rand_below(4, mt19937_next()) + 1) * FIXED(0.25);
+                break;
+                OTHER_STEPS_SCALE(1.0);
             }
             RETURN_BROS_DAMAGE(scale);
         }
         case HIT_LUIGI | HIT_HAND | HIT_BROS: /* Thunder Bros. */
         {
-            BROS_ATTACK_BASE(0xCC, 0x100, 0x133);
+            BROS_ATTACK_BASE(0.8, 1.0, 1.2);
             switch (kind)
             {
-                STEP_SCALE(0, 0x80);
-                STEP_SCALE(1, 0x100);
-                STEP_SCALE(2, 0x33);
-                STEP_SCALE(3, 0x80);
-                STEP_SCALE(4, 0x100);
-                STEP_SCALE(5, 0x133);
-                STEP_SCALE(6, 0x1C0);
-                OTHER_STEPS_SCALE(0x100);
+                STEP_SCALE(0, 0.5);
+                STEP_SCALE(1, 1.0);
+                STEP_SCALE(2, 0.2);
+                STEP_SCALE(3, 0.5);
+                STEP_SCALE(4, 1.0);
+                STEP_SCALE(5, 1.2);
+                STEP_SCALE(6, 1.75);
+                OTHER_STEPS_SCALE(1.0);
             }
             RETURN_BROS_DAMAGE(scale);
         }
@@ -888,7 +900,7 @@ s32 bro_attack_damage(struct Actor *obj, struct Actor *target, s32 hit)
         s32 mult;
 
         if (part->gearEffect[0] == GEAR_EFFECT_COUNTER)
-            mult = 0x1C0;
+            mult = FIXED(1.75);
         else
             mult = 0;
         return counter_damage(obj, target, mult);
@@ -899,42 +911,35 @@ s32 bro_attack_damage(struct Actor *obj, struct Actor *target, s32 hit)
 
         switch (hit & (HIT_LUIGI | HIT_WEAPON | HIT_STEP(3)))
         {
-            SOLO_SCALE(HIT_MARIO | HIT_JUMP | HIT_STEP(0), 0x99);
-            SOLO_SCALE(HIT_MARIO | HIT_JUMP | HIT_STEP(1), 0x133);
-            SOLO_SCALE(HIT_MARIO | HIT_JUMP | HIT_STEP(2), 0x24C);
-            SOLO_SCALE(HIT_LUIGI | HIT_JUMP | HIT_STEP(0), 0x99);
-            SOLO_SCALE(HIT_LUIGI | HIT_JUMP | HIT_STEP(1), 0x100);
-            SOLO_SCALE(HIT_LUIGI | HIT_JUMP | HIT_STEP(2), 0x200);
-            SOLO_SCALE(HIT_MARIO | HIT_HAMMER | HIT_STEP(0), 0x66);
+            SOLO_SCALE(HIT_MARIO | HIT_JUMP | HIT_STEP(0), 0.6);
+            SOLO_SCALE(HIT_MARIO | HIT_JUMP | HIT_STEP(1), 1.2);
+            SOLO_SCALE(HIT_MARIO | HIT_JUMP | HIT_STEP(2), 2.3);
+            SOLO_SCALE(HIT_LUIGI | HIT_JUMP | HIT_STEP(0), 0.6);
+            SOLO_SCALE(HIT_LUIGI | HIT_JUMP | HIT_STEP(1), 1.0);
+            SOLO_SCALE(HIT_LUIGI | HIT_JUMP | HIT_STEP(2), 2.0);
+            SOLO_SCALE(HIT_MARIO | HIT_HAMMER | HIT_STEP(0), 0.4);
+            /* it goes by the best hammers the bros have */
         case HIT_MARIO | HIT_HAMMER | HIT_STEP(1):
-            mult = (((u32)rand_below(3, mt19937_next()) * 0.1 + 0.9) *
-                        (1 - test_flag(gGameVars->roomFlags, NULL, FLAG_SUPER_HAMMERS)) +
-                    ((u32)rand_below(3, mt19937_next()) * 0.2 + 0.8) *
-                        (test_flag(gGameVars->roomFlags, NULL, FLAG_SUPER_HAMMERS) -
-                         test_flag(gGameVars->roomFlags, NULL, FLAG_ULTRA_HAMMERS)) +
-                    ((u32)rand_below(3, mt19937_next()) * 0.25 + 0.8) *
-                        test_flag(gGameVars->roomFlags, NULL, FLAG_ULTRA_HAMMERS)) *
-                   256.0;
+            mult = FIXED(
+                (ONE_OF_THREE(0.9, 0.1) * (1 - GAME_FLAG(FLAG_SUPER_HAMMERS)) +
+                 ONE_OF_THREE(0.8, 0.2) * (GAME_FLAG(FLAG_SUPER_HAMMERS) - GAME_FLAG(FLAG_ULTRA_HAMMERS)) +
+                 ONE_OF_THREE(0.8, 0.25) * GAME_FLAG(FLAG_ULTRA_HAMMERS)));
             break;
-            SOLO_SCALE(HIT_MARIO | HIT_HAMMER | HIT_STEP(2), 0x219);
-            SOLO_SCALE(HIT_LUIGI | HIT_HAMMER | HIT_STEP(0), 0x66);
+            SOLO_SCALE(HIT_MARIO | HIT_HAMMER | HIT_STEP(2), 2.1);
+            SOLO_SCALE(HIT_LUIGI | HIT_HAMMER | HIT_STEP(0), 0.4);
         case HIT_LUIGI | HIT_HAMMER | HIT_STEP(1):
-            mult = (((u32)rand_below(3, mt19937_next()) * 0.15 + 1.0) *
-                        (1 - test_flag(gGameVars->roomFlags, NULL, FLAG_SUPER_HAMMERS)) +
-                    ((u32)rand_below(3, mt19937_next()) * 0.23 + 0.9) *
-                        (test_flag(gGameVars->roomFlags, NULL, FLAG_SUPER_HAMMERS) -
-                         test_flag(gGameVars->roomFlags, NULL, FLAG_ULTRA_HAMMERS)) +
-                    ((u32)rand_below(3, mt19937_next()) * 0.3 + 0.8) *
-                        test_flag(gGameVars->roomFlags, NULL, FLAG_ULTRA_HAMMERS)) *
-                   256.0;
+            mult = FIXED(
+                (ONE_OF_THREE(1.0, 0.15) * (1 - GAME_FLAG(FLAG_SUPER_HAMMERS)) +
+                 ONE_OF_THREE(0.9, 0.23) * (GAME_FLAG(FLAG_SUPER_HAMMERS) - GAME_FLAG(FLAG_ULTRA_HAMMERS)) +
+                 ONE_OF_THREE(0.8, 0.3) * GAME_FLAG(FLAG_ULTRA_HAMMERS)));
             break;
-            SOLO_SCALE(HIT_LUIGI | HIT_HAMMER | HIT_STEP(2), 0x280);
-            SOLO_SCALE(HIT_MARIO | HIT_HAND | HIT_STEP(0), 0x4C);
-            SOLO_SCALE(HIT_MARIO | HIT_HAND | HIT_STEP(1), 0x126);
-            SOLO_SCALE(HIT_MARIO | HIT_HAND | HIT_STEP(2), 0x233);
-            SOLO_SCALE(HIT_LUIGI | HIT_HAND | HIT_STEP(0), 0x4C);
-            SOLO_SCALE(HIT_LUIGI | HIT_HAND | HIT_STEP(1), 0x126);
-            SOLO_SCALE(HIT_LUIGI | HIT_HAND | HIT_STEP(2), 0x233);
+            SOLO_SCALE(HIT_LUIGI | HIT_HAMMER | HIT_STEP(2), 2.5);
+            SOLO_SCALE(HIT_MARIO | HIT_HAND | HIT_STEP(0), 0.3);
+            SOLO_SCALE(HIT_MARIO | HIT_HAND | HIT_STEP(1), 1.15);
+            SOLO_SCALE(HIT_MARIO | HIT_HAND | HIT_STEP(2), 2.2);
+            SOLO_SCALE(HIT_LUIGI | HIT_HAND | HIT_STEP(0), 0.3);
+            SOLO_SCALE(HIT_LUIGI | HIT_HAND | HIT_STEP(1), 1.15);
+            SOLO_SCALE(HIT_LUIGI | HIT_HAND | HIT_STEP(2), 2.2);
         default:
             return 0;
         }

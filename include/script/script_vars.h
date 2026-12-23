@@ -13,10 +13,26 @@ u32 script_fetch_command(struct ScriptThread *thread, u32 *out, struct GameVars 
                          u32 *localFlags, u32 *threadFlags);
 u8 test_flag(u32 *localFlags, u32 *threadFlags, u16 flag);
 
-/* A flag of the game */
-#define GAME_FLAG(flag) test_flag(gGameVars->roomFlags, NULL, flag)
-
 void set_flag(u32 *localFlags, u32 *threadFlags, u16 flag, u8 value);
+
+/* A flag of the game or of the room */
+#define GAME_FLAG(flag) test_flag(gGameVars->roomFlags, NULL, flag)
+#define SET_GAME_FLAG(flag, value) set_flag(gGameVars->roomFlags, NULL, flag, value)
+
+/* The hammers the bros have: 0 none, 1 normal, 2 super, 3 ultra. */
+#define GET_BEST_HAMMERS(level)                   \
+    if (!GAME_FLAG(FLAG_ULTRA_HAMMERS))           \
+    {                                             \
+        if (!GAME_FLAG(FLAG_SUPER_HAMMERS))       \
+            level = GAME_FLAG(FLAG_HAMMERS) != 0; \
+        else                                      \
+            level = 2;                            \
+    }                                             \
+    else                                          \
+    {                                             \
+        level = 3;                                \
+    }
+
 u16 read_var(u16 id);
 void write_var(u16 id, u16 value);
 void script_reader_free(void);

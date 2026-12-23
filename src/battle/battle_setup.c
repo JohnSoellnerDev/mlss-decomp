@@ -28,6 +28,7 @@
 #include "struct/bros_attack.h"
 #include "struct/emote.h"
 #include "struct/items.h"
+#include "struct/map_units.h"
 #include "struct/obj_list_head.h"
 #include "struct/palette_fader.h"
 #include "struct/part_template.h"
@@ -582,19 +583,20 @@ void actor_move_above_enemies(struct Actor *obj)
 /* Ends the single ids of a preload list. */
 #define PRELOAD_LIST_END 0
 
-/* The bonus from the party's four gear slots (0xFF: empty), weighted 0x33, 0x33, 0x40, 0x4C, / 0x100. */
-static inline s32 party_gear_bonus(void)
+/* The bonus for the Mushrooms the bros carry: 0.2, 0.2, 0.25 and 0.3 for each of the four kinds. */
+static inline s32 mushrooms_bonus(void)
 {
-    s32 first = (gParty->items[ITEM_MUSHROOM] != ITEM_NEVER_HAD) ? gParty->items[ITEM_MUSHROOM] * 0x33 : 0;
+    s32 first =
+        (gParty->items[ITEM_MUSHROOM] != ITEM_NEVER_HAD) ? gParty->items[ITEM_MUSHROOM] * FIXED(0.2) : 0;
     s32 sum = first;
     s32 total;
 
     if (gParty->items[ITEM_SUPER_MUSHROOM] != ITEM_NEVER_HAD)
-        sum += gParty->items[ITEM_SUPER_MUSHROOM] * 0x33;
+        sum += gParty->items[ITEM_SUPER_MUSHROOM] * FIXED(0.2);
     if (gParty->items[ITEM_ULTRA_MUSHROOM] != ITEM_NEVER_HAD)
-        sum += gParty->items[ITEM_ULTRA_MUSHROOM] * 0x40;
+        sum += gParty->items[ITEM_ULTRA_MUSHROOM] * FIXED(0.25);
     if (gParty->items[ITEM_MAX_MUSHROOM] != ITEM_NEVER_HAD)
-        total = sum + gParty->items[ITEM_MAX_MUSHROOM] * 0x4C;
+        total = sum + gParty->items[ITEM_MAX_MUSHROOM] * FIXED(0.3);
     else
         total = sum;
     return total / 0x100;
@@ -631,7 +633,7 @@ void opening_hit_enemies(struct Actor *obj)
             if (obj->work.vars[0] != 0)
                 damage *= 2;
             if (obj->part->gearEffect[0] == GEAR_EFFECT_MUSHROOM_POW)
-                damage = (damage > 0) ? damage + party_gear_bonus() : damage - party_gear_bonus();
+                damage = (damage > 0) ? damage + mushrooms_bonus() : damage - mushrooms_bonus();
             if (gWorld->flags.doubleDamage)
                 damage *= 2;
             if (target->part->hp <= damage)

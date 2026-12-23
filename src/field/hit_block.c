@@ -18,9 +18,6 @@
 #include "system/unpack.h"
 
 /* the game's flags (test_flag, set_flag) */
-#define GAME_FLAGS (gGameVars->roomFlags)
-
-#define BLOCK_HIT_FLAG(id) ((u16)FLAG_BLOCK_HIT(id))
 
 /* pairs of sprite and animation, by FieldObjBlock.look */
 extern const u16 gSpriteSelectAnimTable[];
@@ -117,7 +114,7 @@ struct FieldObj *block_init_from_map(struct FieldObj *block, u8 *entry, u16 bloc
     block->interacts = 0;
     block->state = OBJ_STATE_PLAY;
 
-    if (test_flag(GAME_FLAGS, NULL, BLOCK_HIT_FLAG(blockId)) == 0)
+    if (!GAME_FLAG(FLAG_BLOCK_HIT(blockId)))
     {
         /* not hit yet */
         look = entry[0] == BLOCK_PER_BRO ? 2 : entry[0] == BLOCK_SECOND_LOOK;
@@ -253,7 +250,7 @@ bool block_roll_drop(struct FieldObj *block, u32 broIndex)
             block->u.block.hitsLeft = 0;
             block->u.block.hitTimer = 0;
         }
-        set_flag(GAME_FLAGS, NULL, BLOCK_HIT_FLAG(block->u.block.blockId), 1);
+        SET_GAME_FLAG(FLAG_BLOCK_HIT(block->u.block.blockId), true);
         return 1;
     }
     return 0;
@@ -285,7 +282,7 @@ void block_refill(struct FieldObj *block)
     else
     {
         sprite_set_anim(block->sprite, LOOK_ANIM(block->u.block.look), 1, NULL, 0);
-        set_flag(GAME_FLAGS, NULL, BLOCK_HIT_FLAG(block->u.block.blockId), 0);
+        SET_GAME_FLAG(FLAG_BLOCK_HIT(block->u.block.blockId), false);
         block->u.block.drop = DROP_NOTHING;
         block_reset_hits(block);
     }
@@ -346,7 +343,7 @@ void block_step_anim(struct FieldObj *block, u32 frame)
     }
     else if (block->u.block.fromMap)
     {
-        if (test_flag(GAME_FLAGS, NULL, BLOCK_HIT_FLAG(block->u.block.blockId)) == 0)
+        if (!GAME_FLAG(FLAG_BLOCK_HIT(block->u.block.blockId)))
             sprite_set_anim(block->sprite, LOOK_ANIM(block->u.block.look), 0, NULL, 0);
     }
 }

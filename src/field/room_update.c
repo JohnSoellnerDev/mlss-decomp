@@ -397,7 +397,7 @@ void room_update(struct Room *room)
             else
                 play_buzzer(room);
         }
-        if (room_test_keys(room, KEYS_MENU) && test_flag(gGameVars->roomFlags, NULL, FLAG_MENU_ON))
+        if (room_test_keys(room, KEYS_MENU) && GAME_FLAG(FLAG_MENU_ON))
         {
             if (!room->inAction)
             {

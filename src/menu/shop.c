@@ -312,7 +312,7 @@ void shop_menu_step(struct ShopMenu *menu)
         if (GAME_FLAG(FLAG_SHOP_NEW_GOODS(menu->shop)))
         {
             menu->newGoods = 1;
-            set_flag(gGameVars->roomFlags, NULL, FLAG_SHOP_NEW_GOODS(menu->shop), 0);
+            SET_GAME_FLAG(FLAG_SHOP_NEW_GOODS(menu->shop), false);
         }
         else
         {

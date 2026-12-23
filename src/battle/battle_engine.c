@@ -1432,7 +1432,7 @@ u16 bros_move_count_perfect(void)
             break;
         }
     }
-    if (!test_flag(gGameVars->roomFlags, NULL, FLAG_ADVANCED_HINTS))
+    if (!GAME_FLAG(FLAG_ADVANCED_HINTS))
         return 0;
     if (gWorld->active->id == PART_ID_MARIO)
     {

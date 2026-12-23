@@ -1079,13 +1079,13 @@ void bros_start_tool_technique(struct Room *room)
         {
             if (room->back->index == 0)
             {
-                if (test_flag(gGameVars->roomFlags, NULL, 0x206))
+                if (GAME_FLAG(FLAG_BURY))
                 {
                     bros_start_bury(room);
                     break;
                 }
             }
-            else if (test_flag(gGameVars->roomFlags, NULL, 0x207))
+            else if (GAME_FLAG(FLAG_RESIZE))
             {
                 bros_start_resize(room);
                 break;
@@ -1104,12 +1104,12 @@ void bros_start_tool_technique(struct Room *room)
         {
             if (room->back->index == 0)
             {
-                if (test_flag(gGameVars->roomFlags, NULL, 0x20A))
+                if (GAME_FLAG(FLAG_DASH))
                     bros_start_dash(room);
                 else
                     bros_start_burn(room);
             }
-            else if (test_flag(gGameVars->roomFlags, NULL, 0x20B))
+            else if (GAME_FLAG(FLAG_SYNC))
                 bros_start_sync(room);
             else
                 bros_start_zap(room);
@@ -1196,7 +1196,7 @@ void bro_update_button(struct Room *room, struct FieldObj *bro, u32 list, u32 sw
     advanced = false;
     if (!bro->moveMode && !bro->moveHeld && switchable &&
         room_test_keys(room, KEYS_FRONT_SWITCH + bro_is_behind(bro)) &&
-        test_flag(gGameVars->roomFlags, NULL, gButtonSwitchFlags[bro->index * 2 + list]))
+        GAME_FLAG(gButtonSwitchFlags[bro->index * 2 + list]))
     {
         do
         {
@@ -1208,7 +1208,7 @@ void bro_update_button(struct Room *room, struct FieldObj *bro, u32 list, u32 sw
                 action = actions[0];
             }
             learntFlag = gButtonActionFlags[BUTTON_ACTION(bro, list, action)];
-        } while (learntFlag != 0 && !test_flag(gGameVars->roomFlags, NULL, learntFlag));
+        } while (learntFlag != 0 && !GAME_FLAG(learntFlag));
         advanced = true;
     }
     button->action = actions[button->listPos[list]];
@@ -1978,22 +1978,11 @@ void bros_check_on_map(struct Room *room)
     }
 }
 
-/* The same as hammer_level. */
-static inline u32 bros_hammer_level(void)
+static inline u32 best_hammers(void)
 {
     u32 level;
 
-    if (test_flag(gGameVars->roomFlags, 0, 0x205) == 0)
-    {
-        if (test_flag(gGameVars->roomFlags, 0, 0x204) == 0)
-            level = test_flag(gGameVars->roomFlags, 0, 0x203) != 0;
-        else
-            level = 2;
-    }
-    else
-    {
-        level = 3;
-    }
+    GET_BEST_HAMMERS(level)
     return level;
 }
 
@@ -2004,7 +1993,7 @@ void room_set_hammer_color(struct Room *room)
     u16 entry;
     struct ObjListHead *ctx;
 
-    index = bros_hammer_level();
+    index = best_hammers();
     if (index > 0)
     {
         index--;
