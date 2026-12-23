@@ -114,6 +114,16 @@ struct MbShellWork
     u8 hits; /* what it has run into since it slides, every time the sound is higher */
 };
 
+/* MbActor.work of Bowser */
+struct MbBowserWork
+{
+    u8 unk0; /* 1, not used */
+    u8 unk1;
+    u8 unk2; /* 3, not used */
+    u32 unk4[3]; /* not used */
+    u16 flame; /* index in gMb.actors while he breathes fire, otherwise NO_ACTOR */
+};
+
 /* An enemy, a coin or another thing that moves over the playing field (gMb.actors) */
 struct MbActor
 {
@@ -168,6 +178,7 @@ struct MbActor
         struct MbHeartWork *heart;
         struct MbBumpWork *bump;
         struct MbFreezieWork *freezie;
+        struct MbBowserWork *bowser;
     } work;
 };
 

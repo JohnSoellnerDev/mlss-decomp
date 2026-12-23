@@ -474,27 +474,27 @@
 08F64FF4 mb_shell_enter_pipe thumb
 08F65054 mb_shell_animate thumb
 08F650B8 mb_shell_update thumb
-08F65118 mb_mover_set_vx_by_dir thumb
-08F6512C mb_mover_begin_bump thumb
-08F65194 mb_mover_probe_and_bump thumb
-08F651E4 mb_mover_hit_reset_partner thumb
-08F65254 mb_mover_move_step thumb
-08F65358 mb_mover_state0_init thumb
-08F65450 mb_mover_state1_fall thumb
-08F654D0 mb_mover_state2_walk thumb
-08F65510 mb_mover_state3_wait thumb
-08F65544 mb_mover_spawn_and_fall thumb
-08F655EC mb_mover_resume_walk thumb
-08F65624 mb_mover_walk_step thumb
-08F65690 mb_mover_toggle_frame thumb
-08F656B8 mb_mover_emit_frame_sprites thumb
-08F65838 mb_mover_draw_figure thumb
-08F658F4 mb_mover_appear thumb
-08F6598C mb_mover_advance_counter thumb
-08F659CC mb_mover_emit_item_sprites thumb
-08F65B9C mb_mover_draw_item thumb
-08F65BE4 mb_mover_spawn_effect thumb
-08F65C5C mb_mover_effect_anim thumb
+08F65118 mb_bowser_set_speed thumb
+08F6512C mb_bowser_hop thumb
+08F65194 mb_bowser_on_bump thumb
+08F651E4 mb_bowser_on_pow thumb
+08F65254 mb_bowser_land thumb
+08F65358 mb_bowser_setup thumb
+08F65450 mb_bowser_walk thumb
+08F654D0 mb_bowser_thrown thumb
+08F65510 mb_bowser_rest thumb
+08F65544 mb_bowser_breathe_fire thumb
+08F655EC mb_bowser_kicked thumb
+08F65624 mb_bowser_animate_walk thumb
+08F65690 mb_bowser_animate_kicked thumb
+08F656B8 mb_bowser_draw thumb
+08F65838 mb_bowser_update thumb
+08F658F4 mb_flame_setup thumb
+08F6598C mb_flame_burn thumb
+08F659CC mb_flame_draw thumb
+08F65B9C mb_flame_update thumb
+08F65BE4 mb_star_sparkle_spawn thumb
+08F65C5C mb_star_sparkle_update thumb
 08F65D78 mb_pipe_draw_upper thumb
 08F65E0C mb_pipe_draw_lower thumb
 08F65EA0 mb_pipe_open_upper thumb
@@ -995,19 +995,19 @@
 08FA041C gShellBumpSpeed data size=8
 08FA0424 gShellFrameTimes data size=6
 08FA042C gShellStateTable data size=18
-08FA0444 gRunVx data size=8
-08FA044C gWalkLimits data size=8
-08FA0454 gMoverPartRecords data size=298
-08FA06EC gMoverFrameListTable data size=2C
-08FA0718 gMoverStateDrawPreJumpTable data size=18
-08FA0730 gMoverStateDrawPostJumpTable data size=18
-08FA0748 gItemPartRecords data size=668
-08FA0DB0 gItemFrameListTable data size=74
-08FA0E24 gItemHitbox data size=74
-08FA0E98 gItemStateDrawJumpTable data size=8
-08FA0EA0 gEffectSteps data size=5
-08FA0EA6 gEffectFrames data size=A
-08FA0EB0 gEffectInit data size=C
+08FA0444 gBowserVx data size=8
+08FA044C gBowserStepTimes data size=8
+08FA0454 gBowserSpriteParts data size=298
+08FA06EC gBowserFrames data size=2C
+08FA0718 gBowserStateTable data size=18
+08FA0730 gBowserAnimTable data size=18
+08FA0748 gFlameSpriteParts data size=668
+08FA0DB0 gFlameFrames data size=74
+08FA0E24 gFlameBoxes data size=74
+08FA0E98 gFlameStateTable data size=8
+08FA0EA0 gStarSparkleTimes data size=5
+08FA0EA6 gStarSparkleTiles data size=A
+08FA0EB0 gStarSparkleRates data size=C
 08FA0EBC gUpperPipeTiles data size=60
 08FA0F1C gUpperPipeImages data size=10
 08FA0F2C gLowerPipeTiles data size=60

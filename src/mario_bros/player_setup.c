@@ -184,7 +184,7 @@ void mb_player_star_step(struct MbPlayer *player)
     }
     else
     {
-        mb_mover_spawn_effect(player);
+        mb_star_sparkle_spawn(player);
     }
     frame = (timer >> 1) & 3;
     colors = gPlayerPalettes[bank][frame];

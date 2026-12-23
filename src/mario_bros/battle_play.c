@@ -155,7 +155,7 @@ void mb_battle_load(void)
     if (sceneNumber == SCENE_BOWSER_1 || sceneNumber == SCENE_BOWSER_2 || sceneNumber == SCENE_BOWSER_3)
     {
         i = mb_actor_spawn(ACTOR_BOWSER, 0, 0);
-        mb_mover_draw_figure(gMb.actors[i]);
+        mb_bowser_update(gMb.actors[i]);
     }
     gMb.game->frozen = TRUE;
     if (gMb.game->playerMax <= 1)
