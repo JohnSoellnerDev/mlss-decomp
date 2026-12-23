@@ -107,26 +107,26 @@ u8 gear_list_fill(u8 kind, u8 *out, u8 skipWorn)
     return count;
 }
 
-/* What the first bonus of the gear a bro wears does (GearRow.stat1), or GEAR_STAT_NONE */
-u8 gear_first_bonus_stat(u8 kind, u8 idx)
+/* What the first bonus of the gear of a kind (enum GearList) that a bro wears does (GearRow.stat1), or GEAR_STAT_NONE */
+u8 gear_first_bonus_stat(u8 kind, u8 bro)
 {
     u8 statKind;
 
     switch (kind)
     {
-    case 0:
-        if (BRO(idx).gear[WORN_PANTS] == GEAR_NONE)
+    case GEAR_PANTS:
+        if (BRO(bro).gear[WORN_PANTS] == GEAR_NONE)
             statKind = GEAR_STAT_NONE;
         else
-            statKind = gPantsTable[BRO(idx).gear[WORN_PANTS]].stat1;
+            statKind = gPantsTable[BRO(bro).gear[WORN_PANTS]].stat1;
         break;
-    case 1:
-        if (BRO(idx).gear[WORN_BADGE] == GEAR_NONE)
+    case GEAR_BADGES:
+        if (BRO(bro).gear[WORN_BADGE] == GEAR_NONE)
             statKind = GEAR_STAT_NONE;
         else
-            statKind = gBadgeTable[BRO(idx).gear[WORN_BADGE]].stat1;
+            statKind = gBadgeTable[BRO(bro).gear[WORN_BADGE]].stat1;
         break;
-    case 2:
+    case GEAR_ACCESSORIES:
         statKind = GEAR_STAT_NONE;
         break;
     }
@@ -134,25 +134,25 @@ u8 gear_first_bonus_stat(u8 kind, u8 idx)
 }
 
 /* The same for the second bonus; accessories have only this one. */
-u8 gear_second_bonus_stat(u8 slot, u8 bro)
+u8 gear_second_bonus_stat(u8 kind, u8 bro)
 {
     u8 statKind;
 
-    switch (slot)
+    switch (kind)
     {
-    case 0:
+    case GEAR_PANTS:
         if (BRO(bro).gear[WORN_PANTS] == GEAR_NONE)
             statKind = GEAR_STAT_NONE;
         else
             statKind = gPantsTable[BRO(bro).gear[WORN_PANTS]].stat2;
         break;
-    case 1:
+    case GEAR_BADGES:
         if (BRO(bro).gear[WORN_BADGE] == GEAR_NONE)
             statKind = GEAR_STAT_NONE;
         else
             statKind = gBadgeTable[BRO(bro).gear[WORN_BADGE]].stat2;
         break;
-    case 2:
+    case GEAR_ACCESSORIES:
         if (BRO(bro).gear[WORN_ACCESSORY] == GEAR_NONE)
             statKind = GEAR_STAT_NONE;
         else

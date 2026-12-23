@@ -236,7 +236,8 @@ void logos_update(struct Logos *logos)
                                     gHeapTagOptionsMenu, 1);
             }
             else
-                title_init(heap_new(sizeof(struct TitleScreen), 0, gHeapTagTitle, 0), 8, gHeapTagTitle, 0);
+                title_init(heap_new(sizeof(struct TitleScreen), 0, gHeapTagTitle, 0), 8, gHeapTagTitle,
+                           TITLE_WITH_INTRO);
             return;
         }
         break;

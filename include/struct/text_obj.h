@@ -20,8 +20,8 @@ struct TileHeap
     struct TileHeapBlock *records;
 };
 
-/* TextBox.flags: bits 0-2 the frame style, bits 3-6 the pointer sprite's style (none when bits 3-5 are
- * clear), bits 8-10 how it is placed (0: flipped vertically, 1: at a tile row). */
+/* TextBox.flags: bits 0-2 the frame style, bits 3-6 the pointer (none when bits 3-5 are clear), bit 7
+ * whether it is mirrored, bits 8-10 its place (enum TextPointerPlace). */
 #define TEXT_BOX_FRAME(flags) ((flags) & 7)
 
 enum TextFrame
@@ -43,6 +43,23 @@ enum TextSoundMode
 #define TEXT_BOX_POINTER_SHOWN 0x38
 #define TEXT_BOX_POINTER(flags) (((flags) & 0x78) >> 3)
 #define TEXT_BOX_POINTER_HFLIP 0x80
+#define TEXT_BOX_POINTER_PLACE(flags) (((flags) & 0x700) >> 8)
+
+/* TEXT_BOX_POINTER */
+enum TextPointer
+{
+    TEXT_POINTER_SPEECH = 1,
+    TEXT_POINTER_SHOUT = 2, /* a jagged one */
+    TEXT_POINTER_SPEECH_TOO = 3,
+    TEXT_POINTER_LARGE = 8 /* with one of the others: 16 pixels wide, not 8 */
+};
+
+enum TextPointerPlace
+{
+    TEXT_POINTER_ABOVE, /* the box, upside down */
+    TEXT_POINTER_BELOW
+};
+
 #define TEXT_BOX_AUTO_CLOSE 0x800 /* the box closes when its text ends */
 
 /* One of the 5 text boxes of a TextLayerState (text_box_open_text sets it up); starts with its text

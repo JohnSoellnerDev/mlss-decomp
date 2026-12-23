@@ -26,6 +26,17 @@ void tile_window_load_frames(struct TileWindow *win);
 void tile_slot_set(struct TileWindow *win, u8 idx, u32 tilemap, u32 column, u32 row, u32 width, u32 height);
 void tile_window_mark_changed(struct TileWindow *win, s32 start, s32 len);
 void tile_slot_alloc(struct TileWindow *win, u8 idx, u8 palette);
+
+/* The frames of the battle's windows */
+enum WindowFrame
+{
+    WINDOW_FRAME_OPEN_RIGHT, /* up to the right edge of the screen */
+    WINDOW_FRAME_OPEN_LEFT,
+    WINDOW_FRAME_WHOLE, /* one tile larger than the rectangle */
+    WINDOW_FRAME_WHOLE_TOO,
+    WINDOW_FRAME_PANEL /* at the bottom of the screen */
+};
+
 void tile_slot_draw_frame(struct TileWindow *win, u8 slot, u8 rect_index, u32 kind);
 void *tile_slot_tiles(struct TileWindow *win, u8 idx);
 void tile_window_clear_rect(struct TileWindow *win, u32 map, u32 x, u32 y, s32 width, s32 height);

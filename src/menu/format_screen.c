@@ -453,7 +453,7 @@ void save_error_screen_update(struct SaveErrorScreen *screen)
         if (screen != NULL)
             save_error_screen_free(screen, 3);
         title_init(heap_new(sizeof(struct TitleScreen), 0, gHeapTagTitleScreen, 0), 8, gHeapTagTitleScreen,
-                   2);
+                   TITLE_AT_ENTRY(TITLE_MENU_MARIO_BROS));
         break;
     }
 }

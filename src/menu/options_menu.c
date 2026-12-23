@@ -611,7 +611,7 @@ void options_menu_update(struct OptionsMenu *menu)
             if (menu != NULL)
                 options_menu_free(menu, 3);
             title_init(heap_new(sizeof(struct TitleScreen), 0, gHeapTagTitleScreen, 0), 8,
-                       gHeapTagTitleScreen, 3);
+                       gHeapTagTitleScreen, TITLE_AT_ENTRY(TITLE_MENU_OPTIONS));
             return;
         }
         popup_step(&menu->window);
@@ -620,7 +620,7 @@ void options_menu_update(struct OptionsMenu *menu)
         if (menu != NULL)
             options_menu_free(menu, 3);
         title_init(heap_new(sizeof(struct TitleScreen), 0, gHeapTagTitleScreen, 0), 8, gHeapTagTitleScreen,
-                   0);
+                   TITLE_WITH_INTRO);
         return;
     }
     sprites_step_anims();

@@ -1230,19 +1230,19 @@ void turn_choose_bros_attack(struct TaskNode *owner)
         gWorld->brosCursor = cursor;
         gWorld->turnFlags.brosLevel = level;
         hero = &gParty->bros[~active->id];
-        kind = sel > 2 ? (sel <= 5 ? 1 : 2) : 0;
+        kind = sel > 2 ? (sel <= 5 ? SOLO_HAMMER : SOLO_HAND) : SOLO_JUMP;
         cursorAnim = 0;
         switch (kind)
         {
-        case 0:
+        case SOLO_JUMP:
             if (flag_bit(hero->hintJump | hero->advancedJump, sel))
                 cursorAnim = CURSOR_ADVANCED - CURSOR_LIST;
             break;
-        case 1:
+        case SOLO_HAMMER:
             if (flag_bit(hero->hintHammer | hero->advancedHammer, sel - 3))
                 cursorAnim = CURSOR_ADVANCED - CURSOR_LIST;
             break;
-        case 2:
+        case SOLO_HAND:
             if (flag_bit(hero->hintHand | hero->advancedHand, sel - 6))
                 cursorAnim = CURSOR_ADVANCED - CURSOR_LIST;
             break;

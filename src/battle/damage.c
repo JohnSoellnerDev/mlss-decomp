@@ -407,7 +407,7 @@ u32 poison_hurt(struct Actor *actor)
         battler->status = 0;
     }
     actor->damage = amount;
-    actor->popupKind = 4;
+    actor->popupKind = POPUP_POISON;
     actor->popupX = TO_PIXELS(actor->posX) + actor->part->setup->ofsX;
     actor->popupY.start = TO_PIXELS(actor->posY) + actor->part->setup->ofsY;
     actor->popupZ = TO_PIXELS(actor->posZ) + actor->part->setup->ofsZ;

@@ -167,9 +167,7 @@ void tile_slot_alloc(struct TileWindow *win, u8 idx, u8 palette)
     }
 }
 
-/* Draws the frame of a window around the rectangle of slot rect_index, on tile map 1. Kind 0 has no right
- * edge and kind 1 no left edge, as they reach the edge of the screen; 2 and 3 are whole frames, one tile
- * larger than the rectangle, and 4 is a panel at the bottom. */
+/* Draws the frame (kind: enum WindowFrame) of a window around the rectangle of slot rect_index, on tile map 1. */
 void tile_slot_draw_frame(struct TileWindow *win, u8 slot, u8 rect_index, u32 kind)
 {
     struct TileSlot *rect;
@@ -188,26 +186,26 @@ void tile_slot_draw_frame(struct TileWindow *win, u8 slot, u8 rect_index, u32 ki
     rect = &win->slots[rect_index];
     switch (kind)
     {
-    case 0:
+    case WINDOW_FRAME_OPEN_RIGHT:
         x = rect->column;
         y = rect->row;
         w = rect->width;
         h = rect->height;
         break;
-    case 1:
+    case WINDOW_FRAME_OPEN_LEFT:
         x = rect->column;
         y = rect->row;
         w = rect->width - 1;
         h = rect->height;
         break;
-    case 2:
-    case 3:
+    case WINDOW_FRAME_WHOLE:
+    case WINDOW_FRAME_WHOLE_TOO:
         x = rect->column - 1;
         y = rect->row - 1;
         w = rect->width + 2;
         h = rect->height;
         break;
-    case 4:
+    case WINDOW_FRAME_PANEL:
         x = rect->column;
         y = rect->row;
         w = rect->width;
@@ -224,7 +222,7 @@ void tile_slot_draw_frame(struct TileWindow *win, u8 slot, u8 rect_index, u32 ki
 
     switch (kind)
     {
-    case 0:
+    case WINDOW_FRAME_OPEN_RIGHT:
         palette = 8;
         cell[0] = TILEMAP_PALETTE(palette) | 1;
         inner_rows = h - 2;
@@ -245,7 +243,7 @@ void tile_slot_draw_frame(struct TileWindow *win, u8 slot, u8 rect_index, u32 ki
         for (col = 1; col < w; col++)
             cell[col] = TILEMAP_PALETTE(palette) | 6;
         break;
-    case 1:
+    case WINDOW_FRAME_OPEN_LEFT:
         palette = 8;
         w--;
         col = 0;
@@ -268,8 +266,8 @@ void tile_slot_draw_frame(struct TileWindow *win, u8 slot, u8 rect_index, u32 ki
             cell[col] = TILEMAP_PALETTE(palette) | 6;
         cell[col] = TILEMAP_PALETTE(palette) | TILEMAP_HFLIP | 5;
         break;
-    case 2:
-    case 3:
+    case WINDOW_FRAME_WHOLE:
+    case WINDOW_FRAME_WHOLE_TOO:
         palette = 8;
         cell[0] = TILEMAP_PALETTE(palette) | 0x12;
         cell[1] = TILEMAP_PALETTE(palette) | 0xD;
@@ -311,7 +309,7 @@ void tile_slot_draw_frame(struct TileWindow *win, u8 slot, u8 rect_index, u32 ki
         col++;
         cell[col] = TILEMAP_PALETTE(palette) | TILEMAP_HFLIP | 0x15;
         break;
-    case 4:
+    case WINDOW_FRAME_PANEL:
         palette = 8;
         cell[0] = TILEMAP_PALETTE(palette) | 7;
         inner_rows = h - 2;

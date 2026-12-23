@@ -1095,7 +1095,7 @@ void hint_window_show_text(struct HintWindow *task)
     task->scroll = 64;
     task->holdTime = 0;
     tile_slot_set(gWorld->tileWindow, 4, 0, 15, 17, 17, 2);
-    tile_slot_draw_frame(gWorld->tileWindow, 5, 4, 4);
+    tile_slot_draw_frame(gWorld->tileWindow, 5, 4, WINDOW_FRAME_PANEL);
     tile_slot_fill(gWorld->tileWindow, 4, SLOT_COLOR(9, 0));
     tiles = tile_slot_tiles(gWorld->tileWindow, 4);
     printer = &gWorld->hintText;
@@ -1399,7 +1399,7 @@ void list_window_fill(struct ListWindow *list)
                 }
                 tile_slot_set(gWorld->tileWindow, 2, 0, gListWindowX[kind] + 1, gListWindowY[kind] + 1,
                               gListWindowWidth[kind], gListWindowHeight[kind] - 2 < units ? 9 : units + 2);
-                tile_slot_draw_frame(gWorld->tileWindow, 3, 2, 2);
+                tile_slot_draw_frame(gWorld->tileWindow, 3, 2, WINDOW_FRAME_WHOLE);
                 tile_slot_fill(gWorld->tileWindow, 2, SLOT_COLOR(9, 0));
                 list->fn = list_window_upload;
             }
@@ -1582,7 +1582,7 @@ void info_line_open(void)
     zero = 0;
     info_line_release();
     tile_slot_set(tile_window(), 0, zero, 13, zero, 18, 3);
-    tile_slot_draw_frame(tile_window(), 1, 0, 0);
+    tile_slot_draw_frame(tile_window(), 1, 0, WINDOW_FRAME_OPEN_RIGHT);
     tile_slot_draw_text(tile_window(), 0, 7, 6, (void *)zero, SLOT_COLOR(9, 1));
     slideOut = raster_line_add(info_line_slide_in, 0, NULL);
     slideOut->slide = 24;
@@ -2532,7 +2532,7 @@ void info_line_show_centered(void *text)
 
     info_line_free_tiles();
     tile_slot_set(gWorld->tileWindow, 0, 0, 0, 0, 14, 3);
-    tile_slot_draw_frame(gWorld->tileWindow, 1, 0, 1);
+    tile_slot_draw_frame(gWorld->tileWindow, 1, 0, WINDOW_FRAME_OPEN_LEFT);
     width = measure_text(3, text, 0);
     tile_slot_draw_text(gWorld->tileWindow, 0, 96 - width, 6, text, SLOT_COLOR(9, 1));
 }
@@ -2547,7 +2547,7 @@ void info_line_show(void *text)
 {
     info_line_release();
     tile_slot_set(gWorld->tileWindow, 0, 0, 13, 0, 18, 3);
-    tile_slot_draw_frame(gWorld->tileWindow, 1, 0, 0);
+    tile_slot_draw_frame(gWorld->tileWindow, 1, 0, WINDOW_FRAME_OPEN_RIGHT);
     tile_slot_draw_text(gWorld->tileWindow, 0, 7, 6, text, SLOT_COLOR(9, 1));
 }
 

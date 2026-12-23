@@ -134,19 +134,19 @@ void cart_title_start(struct CartTitle *title)
     title->sprite = sprite_new(4, SPRITE_CART_BANNERS, 1, -1, -1, -1, -1);
     switch (gSys.lang)
     {
-    case 0:
+    case LANG_ENGLISH:
         sprite_set_anim(title->sprite, 28, -1, NULL, 0);
         break;
-    case 1:
+    case LANG_FRENCH:
         sprite_set_anim(title->sprite, 29, -1, NULL, 0);
         break;
-    case 2:
+    case LANG_GERMAN:
         sprite_set_anim(title->sprite, 30, -1, NULL, 0);
         break;
-    case 3:
+    case LANG_ITALIAN:
         sprite_set_anim(title->sprite, 31, -1, NULL, 0);
         break;
-    case 4:
+    case LANG_SPANISH:
         sprite_set_anim(title->sprite, 32, -1, NULL, 0);
         break;
     default:

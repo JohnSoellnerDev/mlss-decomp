@@ -642,17 +642,17 @@ void actor_show_hit(struct Actor *obj)
     }
     switch (kind)
     {
-    case 0:
+    case POPUP_NORMAL:
         break;
-    case 1:
+    case POPUP_LUCKY:
         battle_word_show(WORD_LUCKY, obj, -32, -19);
         break;
-    case 2:
+    case POPUP_CRITICAL:
         battle_word_show(WORD_CRITICAL, obj, -32, -19);
         break;
-    case 3:
+    case POPUP_HEALS:
         break;
-    case 4:
+    case POPUP_POISON:
         break;
     }
     obj->showFlags.noPopup = obj->showFlags.noPopupNext;

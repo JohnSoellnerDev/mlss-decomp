@@ -180,12 +180,15 @@ enum RoomFade
     FADE_CIRCLE_CLOSE
 };
 
-/* What comes before the star that breaks up the picture (Room.gfxState) */
+/* The start of a battle: the star that breaks up the picture and what comes before it (Room.gfxState) */
 enum TransitionStep
 {
     TRANSITION_HIT = -2, /* the move that opens the battle hits the enemy */
     TRANSITION_END_ACTIONS = -1, /* the bros end what they are doing */
-    TRANSITION_STAR = 0
+    TRANSITION_STAR = 0, /* what else is on the screen stops */
+    TRANSITION_STAR_SPRITES, /* memory for the star, and all sprites go below it */
+    TRANSITION_STAR_GRAPHICS,
+    TRANSITION_STAR_GROWS
 };
 
 /* The minigames a script can start (Room.minigame, minigame_start) */
@@ -447,7 +450,7 @@ struct Room
     u8 followBottom;
     u8 jumpFollowTop; /* the same while he jumps */
     u8 jumpFollowBottom;
-    s8 gfxState; /* enum TransitionStep, then the step of room_step_battle_star */
+    s8 gfxState; /* enum TransitionStep */
     /* 0x291 */
     u8 inTransition : 1; /* the room fades out or in (room_step_battle_star) */
     u8 restoresBg0 : 1; /* the transition used BG0: savedBg0Cnt goes back into it */

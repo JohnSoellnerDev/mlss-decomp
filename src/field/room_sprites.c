@@ -98,8 +98,7 @@ void room_step_battle_star(struct Room *room)
 
     switch (room->gfxState)
     {
-    /* what else is on the screen stops */
-    case 0:
+    case TRANSITION_STAR:
         gSys.oamHold = 1;
         gBgRequestPtr->bg0On = 0;
         task_pause(&room->script->base->task);
@@ -124,8 +123,7 @@ void room_step_battle_star(struct Room *room)
         DmaStop(0);
         room->gfxState++;
         break;
-    /* memory for the star, and all sprites go below it */
-    case 1:
+    case TRANSITION_STAR_SPRITES:
         if (room->oamTask != NULL)
             task_remove(room->oamTask, 3);
         room->oamTask = NULL;
@@ -151,7 +149,7 @@ void room_step_battle_star(struct Room *room)
         gBattleStarScale = 0;
         room->gfxState++;
         break;
-    case 2:
+    case TRANSITION_STAR_GRAPHICS:
         canvas_upload_map(gBattleStarGfx);
         gBgRequestPtr->bg0Vofs = 0;
         gBgRequestPtr->bg0Hofs = 0;
@@ -167,7 +165,7 @@ void room_step_battle_star(struct Room *room)
             play_sound(gRoomBattleStartSounds[(room->leader + 1) * 6 + room->battleStart], -1);
         room->gfxState++;
         break;
-    case 3:
+    case TRANSITION_STAR_GROWS:
         if (gBattleStarScale >= STAR_FULL_SCALE)
         {
             gSys.palMask = 0;

@@ -469,7 +469,7 @@ void file_select_update(struct FileSelect *obj)
                 file_select_destroy(obj, 3);
             session_free();
             title_init(heap_new(sizeof(struct TitleScreen), 0, gHeapTagFileSelectTitle, 0), 8,
-                       gHeapTagFileSelectTitle, 1);
+                       gHeapTagFileSelectTitle, TITLE_AT_ENTRY(TITLE_MENU_PLAY));
             break;
         }
         if ((obj->slotsUsed >> obj->slot) & 1)

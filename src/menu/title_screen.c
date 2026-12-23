@@ -143,8 +143,7 @@ static inline void title_window_open(void)
     (zoom).scaleY = table[(zoom).t * 2 + 1]; \
     if ((u16)++(zoom).t == WOBBLE_STEPS)
 
-/* Starts the title screen: with its intro when mode is 0, else at the menu with the cursor on entry mode -
- * 1. */
+/* Starts the title screen (mode: TITLE_WITH_INTRO or TITLE_AT_ENTRY). */
 struct TitleScreen *title_init(struct TitleScreen *title, u32 prio, const u8 *tag, u32 mode)
 {
     struct ScoreRecord *record;
@@ -174,8 +173,8 @@ struct TitleScreen *title_init(struct TitleScreen *title, u32 prio, const u8 *ta
     title->record = NEW(title_record_init(heap_new(sizeof(struct TitleRecord), 0, gHeapTagTitleRecord, 0), 8,
                                           gHeapTagTitleRecord, gResetInfo.score, gResetInfo.phase));
     title->record->task.parent = &title->task;
-    title->cursor = mode != 0 ? mode - 1 : 0;
-    title->iconAnim = 0;
+    title->cursor = mode != TITLE_WITH_INTRO ? mode - 1 : TITLE_MENU_PLAY;
+    title->iconAnim = TITLE_ICON_COMES;
     title->timer = FADE_FRAMES;
     title->skipping = 0;
     title->canSkip = 1;
@@ -204,7 +203,7 @@ struct TitleScreen *title_init(struct TitleScreen *title, u32 prio, const u8 *ta
         sprite_set_anim(*(title->sprites + i), 0, -1, NULL, 0);
     }
 
-    if (mode == 0)
+    if (mode == TITLE_WITH_INTRO)
     {
         title->heroX = PIXELS(SCREEN_WIDTH / 2);
         title->heroY = 0;
@@ -240,7 +239,7 @@ struct TitleScreen *title_init(struct TitleScreen *title, u32 prio, const u8 *ta
     gSys.objPalDirty = ALL_PALETTES;
     set_irq_callback(IRQ_SLOT_VBLANK, title_irq_vblank);
     music_play(0, SONG_TITLE, -1);
-    if (mode == 0)
+    if (mode == TITLE_WITH_INTRO)
     {
         title->fadeNext = 0;
         REG_BUF_DISPCNT |= DISPCNT_MODE_1 | DISPCNT_OBJ_1D_MAP | DISPCNT_BG1_ON | DISPCNT_OBJ_ON;
@@ -283,7 +282,7 @@ void title_end_intro(struct TitleScreen *title)
 
 extern const u8 gTitleEntryAnims[];
 
-/* Shows the menu at once, with the cursor on `entry` (1-3), when one comes back to the title. */
+/* Shows the menu at once, with the cursor on `entry` (TITLE_AT_ENTRY), when one comes back to the title. */
 void title_show_menu(struct TitleScreen *title, u32 entry)
 {
     u8 i;
@@ -318,13 +317,13 @@ void title_show_menu(struct TitleScreen *title, u32 entry)
     title->sprites[TITLE_HERO]->priority.prio1 = 1;
     title->sprites[TITLE_HERO]->depth = 2;
     sprite_turn_on(title->sprites[TITLE_HERO]);
-    sprite_set_anim(title->sprites[TITLE_ICON], (entry - 1) * 3 + 1, 0, NULL, 0);
+    sprite_set_anim(title->sprites[TITLE_ICON], TITLE_ICON_ANIM(entry - 1, TITLE_ICON_STAYS), 0, NULL, 0);
     title->sprites[TITLE_ICON]->x = HERO_MENU_X;
     title->sprites[TITLE_ICON]->y = HERO_FLOOR_Y;
     title->sprites[TITLE_ICON]->priority.prio0 = 1;
     title->sprites[TITLE_ICON]->depth = 1;
     sprite_turn_on(title->sprites[TITLE_ICON]);
-    title->iconAnim = 1;
+    title->iconAnim = TITLE_ICON_STAYS;
     title_window_open();
     bg2_reset();
     title->zooms[0].y = 0;
@@ -771,7 +770,7 @@ void title_update(struct TitleScreen *title)
                         title->sprites[TITLE_ICON]->priority.prio0 = 1;
                         title->sprites[TITLE_ICON]->depth = 1;
                         sprite_turn_on(title->sprites[TITLE_ICON]);
-                        title->iconAnim = 0;
+                        title->iconAnim = TITLE_ICON_COMES;
                         title_window_open();
                         sio_start_multi();
                         title->task.state = TITLE_MENU;
@@ -802,20 +801,21 @@ void title_update(struct TitleScreen *title)
             if (gSys.keys[0].fired & DPAD_UP)
             {
                 if (--title->cursor < 0)
-                    title->cursor = 2;
+                    title->cursor = TITLE_MENU_OPTIONS;
                 play_sound(SE_MENU_MOVE, -1);
             }
             else if (gSys.keys[0].fired & DPAD_DOWN)
             {
-                if (++title->cursor > 2)
-                    title->cursor = 0;
+                if (++title->cursor > TITLE_MENU_OPTIONS)
+                    title->cursor = TITLE_MENU_PLAY;
                 play_sound(SE_MENU_MOVE, -1);
             }
             if (title->cursor != prev)
             {
-                if (title->iconAnim != 2)
-                    sprite_set_anim(title->sprites[TITLE_ICON], prev * 3 + 2, 0, NULL, 0);
-                title->iconAnim = 2;
+                if (title->iconAnim != TITLE_ICON_GOES)
+                    sprite_set_anim(title->sprites[TITLE_ICON], TITLE_ICON_ANIM(prev, TITLE_ICON_GOES), 0,
+                                    NULL, 0);
+                title->iconAnim = TITLE_ICON_GOES;
                 title->sprites[TITLE_CURSOR]->y = CURSOR_Y(title->cursor);
             }
         }
@@ -831,19 +831,19 @@ void title_update(struct TitleScreen *title)
         /* BUG: read after the screen was freed */
         switch (title->cursor)
         {
-        case 0:
+        case TITLE_MENU_PLAY:
             sio_stop();
             session_alloc(0);
             REG_BUF_BLDCNT = 0;
             file_select_create(heap_new(sizeof(struct FileSelect), 0, gHeapTagFileSelect, 0), 8,
                                gHeapTagFileSelect, FADE_WHITE);
             break;
-        case 1:
+        case TITLE_MENU_MARIO_BROS:
             gResetInfo.bootMode = BOOT_MARIO_BROS;
             REG_BUF_BLDCNT = 0;
             soft_reset(RESET_SOUND_REGS);
             break;
-        case 2:
+        case TITLE_MENU_OPTIONS:
             sio_stop();
             options_menu_create(heap_new(sizeof(struct OptionsMenu), 0, gHeapTagOptionsMenu, 0), 8,
                                 gHeapTagOptionsMenu, 0);
@@ -854,18 +854,20 @@ void title_update(struct TitleScreen *title)
     }
     switch (title->iconAnim)
     {
-    case 0:
+    case TITLE_ICON_COMES:
         if (title->sprites[TITLE_ICON]->flags.animDone)
         {
-            sprite_set_anim(title->sprites[TITLE_ICON], title->cursor * 3 + 1, 0, NULL, 0);
-            title->iconAnim = 1;
+            sprite_set_anim(title->sprites[TITLE_ICON], TITLE_ICON_ANIM(title->cursor, TITLE_ICON_STAYS), 0,
+                            NULL, 0);
+            title->iconAnim = TITLE_ICON_STAYS;
         }
         break;
-    case 2:
+    case TITLE_ICON_GOES:
         if (title->sprites[TITLE_ICON]->flags.animDone)
         {
-            sprite_set_anim(title->sprites[TITLE_ICON], title->cursor * 3, 0, NULL, 0);
-            title->iconAnim = 0;
+            sprite_set_anim(title->sprites[TITLE_ICON], TITLE_ICON_ANIM(title->cursor, TITLE_ICON_COMES), 0,
+                            NULL, 0);
+            title->iconAnim = TITLE_ICON_COMES;
         }
         break;
     }

@@ -135,6 +135,40 @@ enum CreditsBgSetupId
     CREDITS_BG_LAST_TEXT /* in the lower third, in the language */
 };
 
+/* Credits.spriteAction: what a sprite does until the next cue. The numbers count for each kind of sprite. */
+enum CreditsAction
+{
+    /* the airplane and Bowser's flying machine */
+    FLYER_LEFT = 0,
+    FLYER_STOPS_ACTING = 1,
+    FLYER_ACTS = 2,
+    FLYER_LEFT_DOWN = 3,
+    FLYER_RIGHT_UP = 4,
+    AIRPLANE_STAYS = 5,
+    AIRPLANE_FALLS = 6,
+    BOWSER_FALLS = 5,
+
+    BOO_FLIES = 0,
+    BOO_TURNS = 1,
+    BOO_VANISHES = 2,
+
+    TOAD_FASTER = 1,
+
+    HERMIE_ACTS = 1,
+
+    SURFER_AHEAD = 0,
+    SURFER_FALLS = 1,
+
+    BIRD_LEFT = 0,
+    BIRD_STAYS = 1,
+    BIRD_TURNS_BACK = 2,
+
+    PEASLEY_FLIES = 0,
+    PEASLEY_POSES = 1,
+    PEASLEY_POSE_ENDS = 2,
+    PEASLEY_LEAVES = 3
+};
+
 /* The credits after the end of the game: pictures with moving sprites, run by a script (gCreditsScript), and
  * the names that scroll over them */
 struct Credits
@@ -155,7 +189,7 @@ struct Credits
     s16 blendLeft; /* frames */
     u16 blendFrames;
     u16 trailPalette; /* code of the moving palette of the star (palette_anim_find) */
-    u16 spriteAction[CREDITS_SPRITES]; /* what it does now; a number of its own for each sprite */
+    u16 spriteAction[CREDITS_SPRITES]; /* what it does now: enum CreditsAction */
     u8 filler9A[0x9C - 0x9A];
     s32 spriteX[CREDITS_SPRITES]; /* 24.8 */
     s32 spriteY[CREDITS_SPRITES];

@@ -99,6 +99,28 @@ enum TitleState
     TITLE_LEAVE
 };
 
+/* TitleScreen.cursor: the entries of the menu */
+enum TitleMenu
+{
+    TITLE_MENU_PLAY,
+    TITLE_MENU_MARIO_BROS,
+    TITLE_MENU_OPTIONS
+};
+
+/* TitleScreen.iconAnim: what the picture of the entry does; it has an animation for each of these. */
+enum TitleIconAnim
+{
+    TITLE_ICON_COMES,
+    TITLE_ICON_STAYS,
+    TITLE_ICON_GOES /* another entry was chosen, whose picture comes next */
+};
+
+#define TITLE_ICON_ANIM(entry, step) ((entry) * 3 + (step))
+
+/* title_init: with the intro, or at the menu with the cursor on an entry (enum TitleMenu) */
+#define TITLE_WITH_INTRO 0
+#define TITLE_AT_ENTRY(entry) ((entry) + 1)
+
 /* The title screen with the main menu: the game, Mario Bros. and the options (title_init). */
 struct TitleScreen
 {

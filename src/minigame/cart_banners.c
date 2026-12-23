@@ -24,19 +24,19 @@
 #define BANNER_SET_LANGUAGE(shown, made, first, other)    \
     switch (gSys.lang)                                    \
     {                                                     \
-    case 0:                                               \
+    case LANG_ENGLISH:                                    \
         sprite_set_anim(shown, (first), -1, NULL, 0);     \
         break;                                            \
-    case 1:                                               \
+    case LANG_FRENCH:                                     \
         sprite_set_anim(shown, (first) + 1, -1, NULL, 0); \
         break;                                            \
-    case 2:                                               \
+    case LANG_GERMAN:                                     \
         sprite_set_anim(shown, (first) + 2, -1, NULL, 0); \
         break;                                            \
-    case 3:                                               \
+    case LANG_ITALIAN:                                    \
         sprite_set_anim(shown, (first) + 3, -1, NULL, 0); \
         break;                                            \
-    case 4:                                               \
+    case LANG_SPANISH:                                    \
         sprite_set_anim(shown, (first) + 4, -1, NULL, 0); \
         break;                                            \
     default:                                              \

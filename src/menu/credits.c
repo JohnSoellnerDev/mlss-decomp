@@ -919,27 +919,27 @@ void credits_step(struct Credits *credits)
         case CREDITS_AIRPLANE:
             switch (credits->spriteAction[i])
             {
-            case 0:
+            case FLYER_LEFT:
                 credits->spriteX[i] -= FIXED(0.25);
                 break;
-            case 1:
+            case FLYER_STOPS_ACTING:
                 SPRITE_ANIM_AFTER(i, 3, 0);
                 break;
-            case 2:
+            case FLYER_ACTS:
                 if (credits->sprites[i]->anim == 0)
                     SPRITE_ANIM(i, 3);
                 break;
-            case 3:
+            case FLYER_LEFT_DOWN:
                 credits->spriteX[i] -= FIXED(0.25);
                 credits->spriteY[i] += FIXED(0.1);
                 break;
-            case 4:
+            case FLYER_RIGHT_UP:
                 credits->spriteX[i] += FIXED(0.5);
                 credits->spriteY[i] -= FIXED(0.2);
                 break;
-            case 5:
+            case AIRPLANE_STAYS:
                 break;
-            case 6:
+            case AIRPLANE_FALLS:
                 switch (credits->sprites[i]->anim)
                 {
                 case 0:
@@ -963,25 +963,25 @@ void credits_step(struct Credits *credits)
         case CREDITS_BOWSER:
             switch (credits->spriteAction[i])
             {
-            case 0:
+            case FLYER_LEFT:
                 credits->spriteX[i] -= FIXED(0.25);
                 break;
-            case 1:
+            case FLYER_STOPS_ACTING:
                 SPRITE_ANIM_AFTER(i, 3, 0);
                 break;
-            case 2:
+            case FLYER_ACTS:
                 if (credits->sprites[i]->anim == 0)
                     SPRITE_ANIM(i, 3);
                 break;
-            case 3:
+            case FLYER_LEFT_DOWN:
                 credits->spriteX[i] -= FIXED(0.25);
                 credits->spriteY[i] += FIXED(0.1);
                 break;
-            case 4:
+            case FLYER_RIGHT_UP:
                 credits->spriteX[i] += FIXED(0.5);
                 credits->spriteY[i] -= FIXED(0.2);
                 break;
-            case 5:
+            case BOWSER_FALLS:
                 switch (credits->sprites[i]->anim)
                 {
                 case 0:
@@ -1043,7 +1043,7 @@ void credits_step(struct Credits *credits)
             break;
         case CREDITS_TOAD:
             credits->spriteX[i] += FIXED(0.5);
-            if (credits->spriteAction[i] == 1)
+            if (credits->spriteAction[i] == TOAD_FASTER)
                 credits->spriteX[i] += ONE_PIXEL;
             break;
         case CREDITS_TOADS:
@@ -1059,10 +1059,10 @@ void credits_step(struct Credits *credits)
         case CREDITS_BOO:
             switch (credits->spriteAction[i])
             {
-            case 0:
+            case BOO_FLIES:
                 credits->spriteX[i] += FIXED(0.5);
                 break;
-            case 1:
+            case BOO_TURNS:
                 credits->spriteX[i] += FIXED(0.5);
                 if (credits->sprites[i]->anim == 0)
                     SPRITE_ANIM(i, 1);
@@ -1074,7 +1074,7 @@ void credits_step(struct Credits *credits)
                 else if (credits->sprites[i]->anim == 2)
                     credits->spriteX[i] += FIXED(0.5);
                 break;
-            case 2:
+            case BOO_VANISHES:
                 if (credits->sprites[i]->anim == 2)
                     SPRITE_ANIM(i, 3);
                 else if (credits->sprites[i]->anim == 3 && credits->sprites[i]->flags.animDone)
@@ -1122,7 +1122,7 @@ void credits_step(struct Credits *credits)
             break;
         case CREDITS_HERMIE:
             credits->spriteX[i] += FIXED(0.5);
-            if (credits->spriteAction[i] == 1)
+            if (credits->spriteAction[i] == HERMIE_ACTS)
             {
                 struct Sprite *s = credits->sprites[i];
 
@@ -1138,10 +1138,10 @@ void credits_step(struct Credits *credits)
             credits->spriteX[i] += FIXED(0.5);
             switch (credits->spriteAction[i])
             {
-            case 0:
+            case SURFER_AHEAD:
                 credits->spriteX[i] -= ONE_PIXEL;
                 break;
-            case 1:
+            case SURFER_FALLS:
             {
                 struct Sprite *s = credits->sprites[i];
                 u8 phase = s->anim % 3u;
@@ -1166,12 +1166,12 @@ void credits_step(struct Credits *credits)
         case CREDITS_BIRD:
             switch (credits->spriteAction[i])
             {
-            case 1:
+            case BIRD_STAYS:
                 break;
-            case 0:
+            case BIRD_LEFT:
                 credits->spriteX[i] -= FIXED(0.25);
                 break;
-            case 2:
+            case BIRD_TURNS_BACK:
                 credits->spriteX[i] += FIXED(0.5);
                 if (credits->sprites[i]->anim == 0)
                     SPRITE_ANIM(i, 1);
@@ -1183,20 +1183,20 @@ void credits_step(struct Credits *credits)
         case CREDITS_PEASLEY:
             switch (credits->spriteAction[i])
             {
-            case 0:
+            case PEASLEY_FLIES:
                 credits->spriteX[i] += FIXED(0.75);
                 break;
-            case 1:
+            case PEASLEY_POSES:
                 if (credits->sprites[i]->anim == 0)
                     SPRITE_ANIM(i, 1);
                 SPRITE_ANIM_AFTER(i, 1, 2);
                 break;
-            case 2:
+            case PEASLEY_POSE_ENDS:
                 if (credits->sprites[i]->anim == 2)
                     SPRITE_ANIM(i, 3);
                 SPRITE_ANIM_AFTER(i, 3, 0);
                 break;
-            case 3:
+            case PEASLEY_LEAVES:
                 credits->spriteX[i] += FIXED(0.5);
                 if (credits->sprites[i]->anim == 0)
                     SPRITE_ANIM(i, 4);

@@ -202,15 +202,15 @@ void text_box_set_pointer(struct TextLayer *unused0, struct TextBox *rec, u32 un
 
     if ((flags & TEXT_BOX_POINTER_SHOWN) != 0)
     {
-        mode = (flags & 0x700) >> 8;
-        if (mode <= 1)
+        mode = TEXT_BOX_POINTER_PLACE(flags);
+        if (mode <= TEXT_POINTER_BELOW)
         {
-            if (mode >= 0)
+            if (mode >= TEXT_POINTER_ABOVE)
             {
                 rec->ofsX = x;
                 hflip = (flags & TEXT_BOX_POINTER_HFLIP) >> 7;
                 rec->hflip = hflip;
-                if (mode == 0)
+                if (mode == TEXT_POINTER_ABOVE)
                     rec->vflip = 1;
                 else
                     rec->ofsY = row << 3;
@@ -218,24 +218,24 @@ void text_box_set_pointer(struct TextLayer *unused0, struct TextBox *rec, u32 un
                 style = TEXT_BOX_POINTER(flags);
                 switch (style)
                 {
-                case 1:
-                case 3:
+                case TEXT_POINTER_SPEECH:
+                case TEXT_POINTER_SPEECH_TOO:
                     rec->tile = 5;
                     rec->tall = 1;
                     rec->ofsX -= 4;
                     break;
-                case 9:
-                case 11:
+                case TEXT_POINTER_LARGE | TEXT_POINTER_SPEECH:
+                case TEXT_POINTER_LARGE | TEXT_POINTER_SPEECH_TOO:
                     rec->tile = 9;
                     rec->size16 = 1;
                     rec->ofsX -= 8;
                     break;
-                case 2:
+                case TEXT_POINTER_SHOUT:
                     rec->tile = 7;
                     rec->tall = 1;
                     rec->ofsX -= 4;
                     break;
-                case 10:
+                case TEXT_POINTER_LARGE | TEXT_POINTER_SHOUT:
                     rec->tile = 13;
                     rec->size16 = 1;
                     rec->ofsX -= 8;

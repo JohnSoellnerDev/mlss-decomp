@@ -347,9 +347,9 @@ s8 cmd_branch_if_inventory_empty(void *unused0, struct ScriptThread *thread, u32
     u32 count = item_list_fill(NULL, ITEM_ANYWHERE, BAG_ITEMS);
 
     if (count == 0)
-        count = gear_list_fill(0, NULL, 1);
+        count = gear_list_fill(GEAR_PANTS, NULL, 1);
     if (count == 0)
-        count = gear_list_fill(1, NULL, 1);
+        count = gear_list_fill(GEAR_BADGES, NULL, 1);
     if ((count == 0) == *args++)
         thread->pc = *args;
     return 1;
