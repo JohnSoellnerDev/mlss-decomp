@@ -4,14 +4,14 @@
 020000D0 gMbBootFlags ram
 020000D2 gMbBootOptions ram
 0203FFF8 gResetInfo ram
-03000000 gMbLinkUpdateCode ram
+03000000 gMultiBootRequiredData ram
 03000B48 gMbSoundUnk0B48 ram
 03000F50 gMb ram size=49A4
 03005900 gIrqHandlerTable ram
 03005940 gMbLink ram size=D8
 03005A20 gMbUnk_03005A20 ram
 03005A24 gMbUnk_03005A24 ram
-03005A30 gMbMenu ram size=50
+03005A30 gMbMultiBoot ram size=50
 03005A80 gMbLinkWordOut ram
 03005A84 gMbLinkState ram
 03005A88 gMbLinkResult ram
@@ -51,27 +51,27 @@
 08F51010 mb_heap_free thumb
 08F51044 mb_heap_coalesce thumb
 08F510CC mb_stop_irqs thumb
-08F510E4 mb_display_off_irq_disable thumb
+08F510E4 mb_screen_off thumb
 08F51100 mb_rand_step thumb
-08F5114C mb_clear_scroll_pairs thumb
-08F51194 mb_fade_to_mode thumb
+08F5114C mb_reset_scroll thumb
+08F51194 mb_fade_to_stage thumb
 08F511D8 mb_link_init thumb
-08F512A0 mb_link_exchange thumb
-08F51344 mb_link_queue_send thumb
-08F5137C mb_link_collect thumb
-08F51410 mb_link_serial_irq thumb
-08F5158C mb_sio_init_code thumb
-08F515F4 mb_link_partners_ready thumb
-08F51658 mb_link_handshake_step_1 thumb
-08F51834 mb_link_reset thumb
-08F5187C mb_link_update thumb
-08F51C6C mb_link_send_word thumb
-08F51CB8 mb_link_arm thumb
-08F51CDC mb_link_begin_transfer thumb
-08F51DA0 mb_link_is_ready thumb
-08F51DB4 mb_link_handshake_step_2 thumb
-08F51EA0 mb_busy_wait thumb
-08F51EB8 mb_link_wait_sio_idle thumb
+08F512A0 mb_link_main thumb
+08F51344 mb_link_send_data_set thumb
+08F5137C mb_link_recv_data_check thumb
+08F51410 mb_link_intr thumb
+08F5158C mb_link_handshake_init thumb
+08F515F4 mb_link_words_valid thumb
+08F51658 mb_link_handshake_intr thumb
+08F51834 multi_boot_init thumb
+08F5187C multi_boot_main thumb
+08F51C6C multi_boot_send thumb
+08F51CB8 multi_boot_start_probe thumb
+08F51CDC multi_boot_start_master thumb
+08F51DA0 multi_boot_check_complete thumb
+08F51DB4 multi_boot_hand_shake thumb
+08F51EA0 multi_boot_wait_cycles thumb
+08F51EB8 multi_boot_wait_send_done thumb
 08F51EF4 mb_free_cell_grid thumb
 08F51F20 mb_cell_get thumb
 08F51F88 mb_cell32_put thumb
@@ -755,9 +755,9 @@
 08F9EBC0 gVblankCallbackTable data size=8
 08F9EBC8 gOamEmptyEntry data size=8
 08F9EBD0 gDispatchStepTable data size=8
-08F9EBD8 gLinkHelloWords data size=4
-08F9EBDC gLineOffsetTable data size=8
-08F9EBE4 gDigitTileTable data size=14
+08F9EBD8 gLinkGameCode data size=4
+08F9EBDC gPanelPlaces data size=8
+08F9EBE4 gDigitTiles data size=14
 08F9EBF8 gSpriteTemplateList data size=1B8
 08F9EDB0 gSpriteFrameTable data size=1C
 08F9EDCC gFrameDurationTable data size=6

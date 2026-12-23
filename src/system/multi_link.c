@@ -2,6 +2,7 @@
 
 #include "global.h"
 #include "agb/libagbsyscall.h"
+#include "struct/sio_multi_cnt.h"
 #include "struct/sys.h"
 #include "system/hardware.h"
 #include "system/heap.h"
@@ -71,24 +72,6 @@ struct LinkBuf
 };
 
 extern struct LinkBuf *gMultiLinkBuf;
-
-#define SIO_MULTI_SD 8 /* SioMultiCnt.sd */
-
-/* REG_SIOCNT in multiplayer mode, with REG_SIOMLT_SEND after it */
-struct SioMultiCnt
-{
-    u16 baudRate : 2;
-    u16 si : 1; /* 0 on the parent GBA */
-    u16 sd : 1; /* 1 once every GBA is ready */
-    u16 id : 2; /* this GBA's multiplayer ID */
-    u16 error : 1;
-    u16 busy : 1; /* SIO_START: a transfer is running */
-    u16 unused8 : 4;
-    u16 mode : 2;
-    u16 irqEnable : 1;
-    u16 unused15 : 1;
-    u16 send; /* REG_SIOMLT_SEND */
-};
 
 /* The routines that run in RAM (system/multi_link_irq.s) */
 extern u8 multi_link_take_packets[];

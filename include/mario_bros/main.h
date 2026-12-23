@@ -7,6 +7,7 @@
 #include "mario_bros/game.h"
 #include "mario_bros/heap.h"
 #include "mario_bros/player.h"
+#include "mario_bros/scene.h"
 #include "mario_bros/sprite.h"
 
 /* The variables of Mario Bros., a program of its own inside the ROM (config/mario_bros): the version for one to
@@ -145,7 +146,7 @@ extern u8 gMbPanelLock;
 extern u8 gMbPlayerCount;
 extern u8 gMbEffectSwitch;
 extern u8 gMbFigureMask;
-extern u8 gMbLinkState;
+extern u16 gMbBootOptions;
 
 typedef void MbFn(void);
 
@@ -174,11 +175,9 @@ void mb_setup_screen(void);
 void mb_fade_tick(void);
 void mb_dispatch_stage(void);
 u8 mb_shift_bit_row(void);
-void mb_rand_step(void);
 
 void mb_panel_draw(u16 keys);
 void mb_subphase3_blend(void);
-void mb_redraw_panel(void);
 void mb_anim_pair_tiles(void);
 void mb_mode_anim_step(void);
 void mb_anim_frame_tiles(void);

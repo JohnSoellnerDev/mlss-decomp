@@ -42,11 +42,8 @@ struct MbGame
     /* 3D */ u8 unk3D_4 : 4;
     /* 3E */ u8 unk3E[4];
     /* 42 */ u8 unk42;
-    /* 43 */ u8 tensCounts[4];
-    /* 47 */ u8 unk47;
-    /* 48 */ u8 unk48;
-    /* 49 */ u8 unk49;
-    /* 4A */ u8 unk4A;
+    /* 43 */ u8 lives[4];
+    /* 47 */ u8 unk47[4];
     /* 4B */ u8 unk4B;
     /* 4C */ u8 unk4C;
     /* 50 */ u32 unk50;

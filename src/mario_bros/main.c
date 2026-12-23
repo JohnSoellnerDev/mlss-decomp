@@ -2,6 +2,8 @@
 
 #include "mario_bros/main.h"
 #include "agb/libagbsyscall.h"
+#include "mario_bros/link.h"
+#include "mario_bros/score_panel.h"
 #include "mario_bros/sound.h"
 #include "struct/reset_info.h"
 
@@ -151,7 +153,7 @@ void mb_agb_main(void)
     REG_SIOCNT = SIO_MULTI_MODE;
     REG_SIOCNT |= SIO_IRQ_ENABLE | SIO_115200_BPS;
     REG_SIOMLT_SEND = 0xFEFE;
-    gMbLinkState = 0xF0;
+    gMbLinkState = LINK_STATE_OFF;
     gMb.language = RESET_LANGUAGE;
     REG_IME = 1;
     while (1)

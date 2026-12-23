@@ -17,7 +17,7 @@ struct MbHeap
     /* 08 */ u16 blocks[2];
 };
 
-void mb_heap_init(struct MbHeap *heap, s32 size);
+void mb_heap_init(struct MbHeap *heap, u32 size);
 void *mb_heap_alloc(struct MbHeap *heap, u32 size);
 void mb_heap_free(struct MbHeap *heap, void *memory);
 void mb_heap_coalesce(struct MbHeap *heap);
