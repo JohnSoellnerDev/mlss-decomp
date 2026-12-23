@@ -99,8 +99,7 @@ void bros_step_hand_no_effect(struct Room *room)
         else
         {
             sound_stop_song(HAND_SOUND_READY(room->back));
-            room->back->action++;
-            room->front->action++;
+            BROS_NEXT_ACTION(room->back, room->front);
             OBJ_CALL(room->back, syncFacing, 1);
             room->back->sprite->flags.bits.mode = ANIM_HOLD_LAST;
             play_sound(HAND_SOUND_THROW(room->back), -1);
@@ -112,8 +111,7 @@ void bros_step_hand_no_effect(struct Room *room)
         {
             room->timer = 40;
             room->back->state = OBJ_STATE_STILL;
-            room->back->action++;
-            room->front->action++;
+            BROS_NEXT_ACTION(room->back, room->front);
             BRO_THROW_GLOW(room->back);
         }
         break;
@@ -128,8 +126,7 @@ void bros_step_hand_no_effect(struct Room *room)
             room->back->state = OBJ_STATE_TURN_WALK;
             bro_set_sprite(room->back, room->front->index == 0 ? BRO_SPRITE_LUIGI : BRO_SPRITE_MARIO);
             BACK_BRO_WALK_TO_FRONT(room, 0, room->back->moveSpeed);
-            room->back->action++;
-            room->front->action++;
+            BROS_NEXT_ACTION(room->back, room->front);
             sound_stop_song(HAND_SOUND_CHARGE(room->back));
         }
         break;

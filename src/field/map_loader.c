@@ -958,6 +958,14 @@ void field_map_load_metatiles(struct FieldMap *map, u32 mode)
         bottom = layer * 0x800 + (y * 2 + 1) * 0x20 + x * 2 + 0x400; \
     }
 
+#define PUT_METATILE(bgBuf, top, bottom, tiles) \
+    {                                           \
+        (bgBuf)[top] = (tiles)[0];              \
+        (bgBuf)[top + 1] = (tiles)[1];          \
+        (bgBuf)[bottom] = (tiles)[2];           \
+        (bgBuf)[bottom + 1] = (tiles)[3];       \
+    }
+
 /* Draws a metatile (four tiles) at (col, row) of a layer. */
 void field_map_draw_metatile(struct FieldMap *map, u16 layer, s16 col, s16 row, u16 tile)
 {
@@ -966,10 +974,7 @@ void field_map_draw_metatile(struct FieldMap *map, u16 layer, s16 col, s16 row, 
     u16 bottom;
 
     FIND_METATILE(top, bottom, layer, col, row);
-    map->bgBuf[top] = metatiles[tile][0];
-    map->bgBuf[top + 1] = metatiles[tile][1];
-    map->bgBuf[bottom] = metatiles[tile][2];
-    map->bgBuf[bottom + 1] = metatiles[tile][3];
+    PUT_METATILE(map->bgBuf, top, bottom, metatiles[tile]);
 }
 
 /* Scrolls a layer by (dx, dy) pixels and draws the rows and columns that come into view. A layer that
@@ -2043,10 +2048,7 @@ void battle_bg_draw_metatile(struct BattleMap *map, u16 layer, s16 col, s16 row,
     metatiles = map->metatiles;
 
     FIND_METATILE(top, bottom, layer, col, row);
-    map->bgBuf[top] = metatiles[tile][0];
-    map->bgBuf[top + 1] = metatiles[tile][1];
-    map->bgBuf[bottom] = metatiles[tile][2];
-    map->bgBuf[bottom + 1] = metatiles[tile][3];
+    PUT_METATILE(map->bgBuf, top, bottom, metatiles[tile]);
 }
 
 /* Loads the metatiles of the background. */
@@ -3351,10 +3353,7 @@ void menu_map_draw_metatile(struct MenuMap *map, u16 layer, s16 col, s16 row, u1
     u16 bottom;
 
     FIND_METATILE(top, bottom, layer, col, row);
-    map->bgBuf[top] = metatiles[tile][0];
-    map->bgBuf[top + 1] = metatiles[tile][1];
-    map->bgBuf[bottom] = metatiles[tile][2];
-    map->bgBuf[bottom + 1] = metatiles[tile][3];
+    PUT_METATILE(map->bgBuf, top, bottom, metatiles[tile]);
 }
 
 /* One frame of the tile animations. */

@@ -227,8 +227,7 @@ void bros_step_mini(struct Room *room)
 
                 if (room->back->speedZ < 0)
                 {
-                    room->back->action++;
-                    room->front->action++;
+                    BROS_NEXT_ACTION(room->back, room->front);
                 }
             case BRO_MINI_JUMP_BLOCKED_DOWN:
             case BRO_MINI_JUMP_OFF_DOWN:

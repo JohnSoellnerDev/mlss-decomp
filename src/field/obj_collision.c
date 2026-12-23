@@ -777,6 +777,14 @@ extern const s8 gWallSnapCommandTable[];
 
 #define SHOT_OLD_TOP (obj->prevZ + obj->prevZOffset + obj->tileBoxHeight)
 
+/* The shot is or was below or above the block of the cell. */
+#define SHOT_CLEARS_BLOCK                                                                          \
+    (blockBottom < 0 || blockBottom >= top || blockTop <= bottom || blockBottom >= SHOT_OLD_TOP || \
+     blockTop <= obj->prevZ)
+
+#define TILE_STOPS_SHOTS(tile) \
+    ((tile)->kind != TILE_KIND_SHOTS_PASS && (tile)->kind != TILE_KIND_LEDGE_SHOTS_PASS)
+
 /* Stops the shot at the walls it has flown into since the last frame, or lets it slide along slanted corners, and notes
  * the sides in tileSides, which it returns. It works like obj_stop_at_tiles. */
 u8 shot_stop_at_tiles(struct WaterShot *obj)
@@ -851,8 +859,7 @@ u8 shot_stop_at_tiles(struct WaterShot *obj)
                     }
                     if (!pass && MAP_TILE_BLOCK_SHAPE(tile) < BLOCK_BACK_HALF)
                         continue;
-                    if (blockBottom < 0 || blockBottom >= top || blockTop <= bottom ||
-                        blockBottom >= SHOT_OLD_TOP || blockTop <= obj->prevZ)
+                    if (SHOT_CLEARS_BLOCK)
                         continue;
                     x0 = CELLS(i);
                     x1 = CELLS(i + 1);
@@ -865,7 +872,7 @@ u8 shot_stop_at_tiles(struct WaterShot *obj)
                     {
                         SLIDE_BACK_AT_RIGHT();
                     }
-                    else if (tile->kind != TILE_KIND_SHOTS_PASS && tile->kind != TILE_KIND_LEDGE_SHOTS_PASS)
+                    else if (TILE_STOPS_SHOTS(tile))
                     {
                         solid = pass;
                         switch (MAP_TILE_BLOCK_SHAPE(tile))
@@ -914,8 +921,7 @@ u8 shot_stop_at_tiles(struct WaterShot *obj)
                     }
                     if (!pass && MAP_TILE_BLOCK_SHAPE(tile) < BLOCK_BACK_HALF)
                         continue;
-                    if (blockBottom < 0 || blockBottom >= top || blockTop <= bottom ||
-                        blockBottom >= SHOT_OLD_TOP || blockTop <= obj->prevZ)
+                    if (SHOT_CLEARS_BLOCK)
                         continue;
                     x0 = CELLS(i);
                     x1 = CELLS(i + 1);
@@ -928,7 +934,7 @@ u8 shot_stop_at_tiles(struct WaterShot *obj)
                     {
                         SLIDE_FRONT_AT_RIGHT();
                     }
-                    else if (tile->kind != TILE_KIND_SHOTS_PASS && tile->kind != TILE_KIND_LEDGE_SHOTS_PASS)
+                    else if (TILE_STOPS_SHOTS(tile))
                     {
                         solid = pass;
                         switch (MAP_TILE_BLOCK_SHAPE(tile))
@@ -977,8 +983,7 @@ u8 shot_stop_at_tiles(struct WaterShot *obj)
                     }
                     if (!pass && MAP_TILE_BLOCK_SHAPE(tile) < BLOCK_BACK_HALF)
                         continue;
-                    if (blockBottom < 0 || blockBottom >= top || blockTop <= bottom ||
-                        blockBottom >= SHOT_OLD_TOP || blockTop <= obj->prevZ)
+                    if (SHOT_CLEARS_BLOCK)
                         continue;
                     y0 = CELLS(i);
                     y1 = CELLS(i + 1);
@@ -991,7 +996,7 @@ u8 shot_stop_at_tiles(struct WaterShot *obj)
                     {
                         SLIDE_LEFT_AT_FRONT();
                     }
-                    else if (tile->kind != TILE_KIND_SHOTS_PASS && tile->kind != TILE_KIND_LEDGE_SHOTS_PASS)
+                    else if (TILE_STOPS_SHOTS(tile))
                     {
                         solid = pass;
                         switch (MAP_TILE_BLOCK_SHAPE(tile))
@@ -1040,8 +1045,7 @@ u8 shot_stop_at_tiles(struct WaterShot *obj)
                     }
                     if (!pass && MAP_TILE_BLOCK_SHAPE(tile) < BLOCK_BACK_HALF)
                         continue;
-                    if (blockBottom < 0 || blockBottom >= top || blockTop <= bottom ||
-                        blockBottom >= SHOT_OLD_TOP || blockTop <= obj->prevZ)
+                    if (SHOT_CLEARS_BLOCK)
                         continue;
                     y0 = CELLS(i);
                     y1 = CELLS(i + 1);
@@ -1054,7 +1058,7 @@ u8 shot_stop_at_tiles(struct WaterShot *obj)
                     {
                         SLIDE_RIGHT_AT_FRONT();
                     }
-                    else if (tile->kind != TILE_KIND_SHOTS_PASS && tile->kind != TILE_KIND_LEDGE_SHOTS_PASS)
+                    else if (TILE_STOPS_SHOTS(tile))
                     {
                         solid = pass;
                         switch (MAP_TILE_BLOCK_SHAPE(tile))

@@ -553,19 +553,12 @@ void bros_step_high_jump(struct Room *room)
         play_sound(SOUND_BRO_JUMP, -1);
         break;
     case BRO_HIGH_JUMP_BLOCKED_UP:
-        if (room->back->speedZ < 0)
-        {
-            obj_end_move(room->back);
-            obj_start_straight_move(room->back, MOVE_BY_FRAMES, 0, room->returnX, room->returnY, 0,
-                                    JUMP_FRAMES(room, 8));
-            room->back->state = OBJ_STATE_WALK;
-        }
+        BACK_BRO_FALL_BACK(room);
     /* fall through */
     case BRO_HIGH_JUMP_OFF_UP:
         if (room->back->speedZ < 0)
         {
-            room->back->action++;
-            room->front->action++;
+            BROS_NEXT_ACTION(room->back, room->front);
         }
     /* fall through */
     case BRO_HIGH_JUMP_BLOCKED_DOWN:
@@ -865,19 +858,12 @@ void bros_step_water(struct Room *room)
         BROS_SET_ACTION(room, BRO_SPRAY_OFF_UP);
         break;
     case BRO_SPRAY_BLOCKED_UP:
-        if (room->back->speedZ < 0)
-        {
-            obj_end_move(room->back);
-            obj_start_straight_move(room->back, MOVE_BY_FRAMES, 0, room->returnX, room->returnY, 0,
-                                    JUMP_FRAMES(room, 8));
-            room->back->state = OBJ_STATE_WALK;
-        }
+        BACK_BRO_FALL_BACK(room);
     /* fall through */
     case BRO_SPRAY_OFF_UP:
         if (room->back->speedZ < 0)
         {
-            room->back->action++;
-            room->front->action++;
+            BROS_NEXT_ACTION(room->back, room->front);
         }
     /* fall through */
     case BRO_SPRAY_BLOCKED_DOWN:

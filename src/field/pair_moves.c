@@ -239,8 +239,7 @@ void bros_step_bury(struct Room *room)
         case BRO_BURIED_JUMP_OFF_UP:
             if (room->back->speedZ < 0)
             {
-                room->back->action++;
-                room->front->action++;
+                BROS_NEXT_ACTION(room->back, room->front);
             }
         case BRO_BURIED_JUMP_BLOCKED_DOWN:
         case BRO_BURIED_JUMP_OFF_DOWN:
@@ -644,8 +643,7 @@ void bros_step_barrel_ride(struct Room *room)
     case BRO_BARREL_DISMOUNT_UP:
         if (room->back->speedZ < 0)
         {
-            room->back->action++;
-            room->front->action++;
+            BROS_NEXT_ACTION(room->back, room->front);
         }
     case BRO_BARREL_BLOCKED_DOWN:
     case BRO_BARREL_DISMOUNT_DOWN:

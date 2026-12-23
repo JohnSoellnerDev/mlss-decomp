@@ -219,18 +219,11 @@ void bros_step_spin_jump(struct Room *room)
         break;
     }
     case BRO_SPIN_BLOCKED_UP:
-        if (room->back->speedZ < 0)
-        {
-            obj_end_move(room->back);
-            obj_start_straight_move(room->back, MOVE_BY_FRAMES, 0, room->returnX, room->returnY, 0,
-                                    JUMP_FRAMES(room, 8));
-            room->back->state = OBJ_STATE_WALK;
-        }
+        BACK_BRO_FALL_BACK(room);
     case BRO_SPIN_OFF_UP:
         if (room->back->speedZ < 0)
         {
-            room->back->action++;
-            room->front->action++;
+            BROS_NEXT_ACTION(room->back, room->front);
         }
     case BRO_SPIN_BLOCKED_DOWN:
     case BRO_SPIN_OFF_DOWN:

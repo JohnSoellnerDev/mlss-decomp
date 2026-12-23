@@ -105,6 +105,8 @@ static inline void back_bro_step_jump(struct Room *room)
 
 /* What both do now (enum BroAction), and which lists of actions their buttons go through (enum BroActionSet) */
 #define BROS_SET_ACTION(room, what) ((room)->back->action = (room)->front->action = (what))
+/* Both go on with the next action, `bro` first. */
+#define BROS_NEXT_ACTION(bro, other) ((bro)->action++, (other)->action++)
 #define BROS_SET_BUTTONS(room, set) \
     ((room)->back->u.bro.button->actionSet = (room)->front->u.bro.button->actionSet = (set))
 
@@ -186,6 +188,16 @@ static inline void back_bro_step_jump(struct Room *room)
         obj_jump_to_height((room)->back, height, BRO_JUMP_GRAVITY >> (room)->underwater, (room)->walkSpeed); \
         obj_start_straight_move((room)->back, MOVE_BY_FRAMES, 0, (room)->returnX, (room)->returnY, 0,        \
                                 JUMP_FRAMES(room, frames));                                                  \
+    }
+
+/* From the highest point of a jump that was blocked on he goes back to where he came from. */
+#define BACK_BRO_FALL_BACK(room)                                                                      \
+    if ((room)->back->speedZ < 0)                                                                     \
+    {                                                                                                 \
+        obj_end_move((room)->back);                                                                   \
+        obj_start_straight_move((room)->back, MOVE_BY_FRAMES, 0, (room)->returnX, (room)->returnY, 0, \
+                                JUMP_FRAMES(room, 8));                                                \
+        (room)->back->state = OBJ_STATE_WALK;                                                         \
     }
 
 /* He hits his head on the way to the other, or runs into something: he turns back. From the highest point on
