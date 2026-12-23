@@ -136,6 +136,7 @@ void camera_jump_to_entry(struct Room *room, s32 idx, u32 snap)
             newX = room->scrollX;
             if ((s16)prevX != room->scrollX || (s16)prevY != room->scrollY)
             {
+                /* in words first: straight into dx and dy the registers differ */
                 s32 movedX = (s16)prevX - newX;
                 u16 newY;
                 s32 movedY;

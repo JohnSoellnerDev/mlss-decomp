@@ -230,6 +230,7 @@ void room_step_battle_star(struct Room *room)
                     s32 sum = gBattleStarVerts[face[1]][2] + gBattleStarVerts[face[2]][2] +
                               gBattleStarVerts[face[3]][2] + gBattleStarVerts[face[4]][2];
 
+                    /* sum / 4, but with the step of depth in front of it */
                     depth = quadDepth + 1;
                     if (sum < 0)
                         sum += 3;
