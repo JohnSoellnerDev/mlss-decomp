@@ -60,6 +60,21 @@ enum TitleHeroStep
     TITLE_HERO_THROWS_CURSOR
 };
 
+/* Animations of the hero and the cursor */
+enum TitleAnim
+{
+    TITLE_ANIM_HERO_FALL,
+    TITLE_ANIM_HERO_LAND,
+    TITLE_ANIM_HERO_STAND,
+    TITLE_ANIM_HERO_SWING, /* then the title flies up */
+    TITLE_ANIM_HERO_HOLD, /* after a throw */
+    TITLE_ANIM_HERO_BACK, /* from there to TITLE_ANIM_HERO_STAND */
+    TITLE_ANIM_HERO_THROW_CURSOR,
+    TITLE_ANIM_CURSOR_THROWN = 11,
+    TITLE_ANIM_CURSOR_ARRIVES,
+    TITLE_ANIM_CURSOR_RESTS
+};
+
 /* TitleScreen.sprites */
 enum TitleSprite
 {

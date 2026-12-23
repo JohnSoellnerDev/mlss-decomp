@@ -237,7 +237,7 @@ void mb_link_classic_loop(void)
                     RESET_TOP_SCORE = 0;
                     RESET_TOP_LEVEL = 0;
                     RESET_FLAGS = (RESET_FLAGS & ~RESET_BOOT_MODE) | BOOT_RESTARTED;
-                    soft_reset(0x9C);
+                    soft_reset(RESET_PALETTE | RESET_VRAM | RESET_OAM | RESET_REGS);
                     return;
                 }
             }
@@ -394,7 +394,7 @@ void mb_link_restart(void)
     RESET_TOP_SCORE = 0;
     RESET_TOP_LEVEL = 0;
     RESET_FLAGS = (RESET_FLAGS & ~RESET_BOOT_MODE) | BOOT_RESTARTED;
-    soft_reset(0x9C);
+    soft_reset(RESET_PALETTE | RESET_VRAM | RESET_OAM | RESET_REGS);
 }
 
 /* "ERROR": a key restarts the console; without the cartridge it has to be switched off. */

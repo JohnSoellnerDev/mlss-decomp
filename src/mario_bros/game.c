@@ -93,7 +93,7 @@ void mb_field_anim_step(void)
         if (style == FIELD_STYLE_LAVA && !(gMb.frameCounter & 7))
         {
             picture = (gMb.frameCounter & 0x18) >> 3;
-            CpuFastCopy(&gFieldAnimTiles[gLavaAnimPlaces[picture]], LAVA_GLOW_TILES, 0x180);
+            CpuFastCopy(&gFieldAnimTiles[gLavaAnimPlaces[picture]], LAVA_GLOW_TILES, 12 * TILE_SIZE_4BPP);
         }
     }
 }
@@ -205,14 +205,15 @@ void mb_floors_show(void)
 {
     const struct MbSceneRecord *scene = gSceneRecords[gMb.game->sceneNumber];
 
-    CpuFastCopy((void *)(FIELD_TILES_COPY + gFieldFirstTiles[scene->style]), BG_TILES(0, 1), 0x20);
-    CpuFastCopy((void *)(FIELD_TILES_COPY + gFieldSecondTiles[scene->style]), BG_TILES(0, 16), 0x240);
+    CpuFastCopy((void *)(FIELD_TILES_COPY + gFieldFirstTiles[scene->style]), BG_TILES(0, 1), TILE_SIZE_4BPP);
+    CpuFastCopy((void *)(FIELD_TILES_COPY + gFieldSecondTiles[scene->style]), BG_TILES(0, 16),
+                18 * TILE_SIZE_4BPP);
 }
 
 void mb_floors_hide(void)
 {
-    CpuFastFill(0, BG_TILES(0, 1), 0x20);
-    CpuFastFill(0, BG_TILES(0, 16), 0x240);
+    CpuFastFill(0, BG_TILES(0, 1), TILE_SIZE_4BPP);
+    CpuFastFill(0, BG_TILES(0, 16), 18 * TILE_SIZE_4BPP);
 }
 
 /* In two stages nobody sees the floors: they blink before the start, faster and faster, and are gone after two

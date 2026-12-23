@@ -106,7 +106,7 @@ enum CartObjResult
 
 #define HERO_NOT_HURT(bro) ((((bro)->u.hero.flags ^ HERO_FLAG_HURT) & HERO_FLAG_HURT) != 0)
 
-/* CartObj.state of the heroes */
+/* CartObj.state of the invisible goal line */
 enum CartGoalState
 {
     GOAL_OFF,
@@ -114,6 +114,7 @@ enum CartGoalState
     GOAL_PASSED /* by both */
 };
 
+/* CartObj.state of the heroes */
 enum CartHeroState
 {
     HERO_STATE_NONE = 0,

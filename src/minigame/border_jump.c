@@ -325,7 +325,7 @@ struct BorderJump *border_jump_init(struct BorderJump *game, u8 prio, const u8 *
     tile_canvas_set_color(game->canvas, ROPE_COLOR_SHADOW, 4, 4, 4);
     tile_canvas_set_color(game->canvas, ROPE_COLOR_DARK, 16, 6, 0);
     tile_canvas_set_color(game->canvas, ROPE_COLOR_LIGHT, 31, 26, 0);
-    tile_canvas_set_color(game->canvas, 4, 0, 0, 31);
+    tile_canvas_set_color(game->canvas, 4, 0, 0, 31); /* not used */
     drawTask = draw_task_init(heap_new(sizeof(struct MiniDrawTask), 0, gHeapTagBorderDrawTask, 0), 8,
                               gHeapTagBorderDrawTask);
     game->drawTask = drawTask;

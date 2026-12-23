@@ -335,7 +335,7 @@ void mb_battle_players_slide_out(void)
         gMb.phase++;
         gMb.dispcnt &= ~DISPCNT_BG0_ON;
         REG_DISPCNT = gMb.dispcnt;
-        CpuFastFill(0, BG_TILES(0, 7), 0x20);
+        CpuFastFill(0, BG_TILES(0, 7), TILE_SIZE_4BPP);
         mb_fill_map(0xE007, BG_MAP(22));
         gMb.game->wallTimer = 0xFF;
         gMb.bgPalette[0] = 0;

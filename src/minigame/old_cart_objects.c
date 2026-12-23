@@ -64,9 +64,9 @@ u32 old_cart_hero_update(struct CartObj *hero, struct TileRing *ground, u16 grav
             old_cart_counter_add(gOldCartGame->counter, -3);
             hero->u.hero.savedAnim = cart_obj_get_sprite(hero)->anim;
             if (hero->kind == CART_OBJ_MARIO)
-                cart_obj_set_anim(hero, 40);
+                cart_obj_set_anim(hero, CART_ANIM_MARIO_HURT);
             else
-                cart_obj_set_anim(hero, 41);
+                cart_obj_set_anim(hero, CART_ANIM_LUIGI_HURT);
         }
         break;
 

@@ -113,7 +113,7 @@ void battle_script_init_text_layer(struct BattleScript *script, u8 idx, u8 layer
     gScreenTimer->palette = timerPalette;
     text = script->texts[idx];
     script->bgText = text;
-    text_layer_set_bg(text, layer, pal, gfx, 2, bgArg, &state->vars[SCRIPT_VAR(52)], NULL, NULL);
+    text_layer_set_bg(text, layer, pal, gfx, 2, bgArg, &state->vars[SCRIPT_VAR(VAR_TEXT_NUMBER)], NULL, NULL);
     script->emotes = NEW(battle_emotes_init(heap_new(sizeof(struct Emotes), 0, gHeapTagBattleEmotes, 0)));
 }
 

@@ -26,6 +26,7 @@ enum MbClassicPhase
 };
 
 #define FIELD_TILES_COPY (VRAM + 0xE800) /* a copy of the tiles that depend on the style of the field */
+#define FIELD_TILES_SIZE 0x1800
 
 extern const u16 gFieldFirstTiles[]; /* for every MbFieldStyle: where the first tiles come from */
 extern const u16 gFieldSecondTiles[];

@@ -34,6 +34,7 @@ enum ScriptThreadFlags
  * save block. */
 #define SCRIPT_VAR(id) ((id) - 16)
 #define SCRIPT_STATE_VARS 37
+#define VAR_TEXT_NUMBER 52 /* the number that a text inserts */
 
 /* One script thread. Script addresses are kept as words, as the commands hold them. */
 struct ScriptThread
@@ -136,6 +137,7 @@ enum FieldThreadId
 
 /* Script variables the field sets */
 #define FIELD_VAR_LEAD_HERO 46 /* which bro leads */
+#define FIELD_VAR_TEXT_ITEM 50 /* the item whose name a text inserts */
 #define FIELD_VAR_START_ARG 47 /* the object an event script was started for */
 #define FIELD_VAR_CAMERA_TARGET 48 /* entry index of the object the camera follows */
 #define FIELD_VAR_TOUCH 49 /* from where the bro touched the object: enum Dir8, or as follows */

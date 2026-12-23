@@ -40,4 +40,14 @@
         MENU_SPRITE_PLACE(sprite, posX, posY, prio) \
     }
 
+/* Animations of SPRITE_SAVE_MENU */
+enum SaveMenuAnim
+{
+    SAVE_ANIM_CURSOR = 0,
+    SAVE_ANIM_WRITER = 1,
+    SAVE_ANIM_COVER = 2, /* five parts; the file selection leaves the first one out */
+    SAVE_ANIM_ERASER = 7,
+    SAVE_ANIM_WRITER_DONE = 8
+};
+
 #endif /* GUARD_MENU_MENU_SPRITES_H */

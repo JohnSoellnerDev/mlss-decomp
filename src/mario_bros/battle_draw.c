@@ -160,7 +160,7 @@ void mb_battle_anim_wall(void)
     default:
         return;
     }
-    CpuFastCopy(tile, BG_TILES(0, 7), 0x20);
+    CpuFastCopy(tile, BG_TILES(0, 7), TILE_SIZE_4BPP);
 }
 
 /* The players while the result slides in and out again */

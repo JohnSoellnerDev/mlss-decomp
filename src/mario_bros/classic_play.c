@@ -105,12 +105,13 @@ void mb_classic_load(void)
     if (!gMb.game->tilesLoaded)
     {
         huff_uncomp(gFieldBgTiles, BG_TILES(0, 0));
-        CpuFastCopy(BG_TILES(0, 0), (void *)FIELD_TILES_COPY, 0x1800);
+        CpuFastCopy(BG_TILES(0, 0), (void *)FIELD_TILES_COPY, FIELD_TILES_SIZE);
         huff_uncomp(gFieldObjTiles, OBJ_TILES(0));
         gMb.game->tilesLoaded = true;
     }
-    CpuCopy32((void *)(FIELD_TILES_COPY + gFieldFirstTiles[scene->style]), BG_TILES(0, 1), 0x20);
-    CpuCopy32((void *)(FIELD_TILES_COPY + gFieldSecondTiles[scene->style]), BG_TILES(0, 16), 0x240);
+    CpuCopy32((void *)(FIELD_TILES_COPY + gFieldFirstTiles[scene->style]), BG_TILES(0, 1), TILE_SIZE_4BPP);
+    CpuCopy32((void *)(FIELD_TILES_COPY + gFieldSecondTiles[scene->style]), BG_TILES(0, 16),
+              18 * TILE_SIZE_4BPP);
     CpuCopy16(gFieldBgPalette, gMb.bgPalette, sizeof(gMb.bgPalette));
     CpuCopy16(gFieldObjPalette, gMb.objPalette, sizeof(gMb.objPalette));
     if (scene->style == FIELD_STYLE_LAVA)

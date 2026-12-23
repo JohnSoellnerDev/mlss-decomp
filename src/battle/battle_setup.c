@@ -125,24 +125,24 @@ void battle_setup_load_map(struct TaskNode *task)
 }
 
 /* the tiles of the first enemy that uses tile set `set`, or an empty block when there is none */
-#define LOAD_ENEMY_TILES(set)                                                                             \
-    {                                                                                                     \
-        s32 i = 0;                                                                                        \
-        while (1)                                                                                         \
-        {                                                                                                 \
-            if (enemies[i].gfx == set)                                                                    \
-            {                                                                                             \
-                partTiles[set] = (u32)sprite_load_tiles(0, gPartTemplates[enemies[i].id].setup->spriteId, \
-                                                        sizes->size##set, 1);                             \
-                break;                                                                                    \
-            }                                                                                             \
-            if (i == 5)                                                                                   \
-            {                                                                                             \
-                partTiles[set] = (u32)sprite_block_alloc(2, (sizes->size##set << 5) + 16, 0, 0);          \
-                break;                                                                                    \
-            }                                                                                             \
-            i++;                                                                                          \
-        }                                                                                                 \
+#define LOAD_ENEMY_TILES(set)                                                                              \
+    {                                                                                                      \
+        s32 i = 0;                                                                                         \
+        while (1)                                                                                          \
+        {                                                                                                  \
+            if (enemies[i].gfx == set)                                                                     \
+            {                                                                                              \
+                partTiles[set] = (u32)sprite_load_tiles(0, gPartTemplates[enemies[i].id].setup->spriteId,  \
+                                                        sizes->size##set, 1);                              \
+                break;                                                                                     \
+            }                                                                                              \
+            if (i == 5)                                                                                    \
+            {                                                                                              \
+                partTiles[set] = (u32)sprite_block_alloc(BLOCK_TILES, (sizes->size##set << 5) + 16, 0, 0); \
+                break;                                                                                     \
+            }                                                                                              \
+            i++;                                                                                           \
+        }                                                                                                  \
     }
 
 /* Picks one of the battles that follow World.battle in gBattles by their chances, starts the script task

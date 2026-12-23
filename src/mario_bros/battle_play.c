@@ -50,11 +50,11 @@ void mb_battle_load(void)
     mb_field_setup(scene);
     if (!gMb.game->tilesLoaded)
     {
-        CpuFastCopy(BG_TILES(0, 0), (void *)FIELD_TILES_COPY, 0x1800);
+        CpuFastCopy(BG_TILES(0, 0), (void *)FIELD_TILES_COPY, FIELD_TILES_SIZE);
         gMb.game->tilesLoaded = true;
     }
-    DmaCopy32(3, FIELD_TILES_COPY + gFieldFirstTiles[scene->style], BG_TILES(0, 1), 0x20);
-    DmaCopy32(3, FIELD_TILES_COPY + gFieldSecondTiles[scene->style], BG_TILES(0, 16), 0x240);
+    DmaCopy32(3, FIELD_TILES_COPY + gFieldFirstTiles[scene->style], BG_TILES(0, 1), TILE_SIZE_4BPP);
+    DmaCopy32(3, FIELD_TILES_COPY + gFieldSecondTiles[scene->style], BG_TILES(0, 16), 18 * TILE_SIZE_4BPP);
 
     field = &gMb.scene->field;
     cells = field->cells;
@@ -253,7 +253,7 @@ void mb_battle_next_round(void)
             else
                 gMb.game->sceneNumber = 8;
         }
-        CpuFastFill(0, BG_TILES(0, 7), 0x20);
+        CpuFastFill(0, BG_TILES(0, 7), TILE_SIZE_4BPP);
         mb_actors_remove_all();
     }
     else

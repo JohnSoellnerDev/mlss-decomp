@@ -825,7 +825,7 @@ void file_select_make_sprites(struct FileSelect *obj)
     {
         obj_palettes_load(5, PALETTES_SAVE_MENU, 0, 0, 0, &obj->palMask, -1);
         obj->cursor = sprite_new(5, SPRITE_SAVE_MENU, 0, -1, -1, -1, -1);
-        sprite_set_anim(obj->cursor, 0, -1, NULL, 0);
+        sprite_set_anim(obj->cursor, SAVE_ANIM_CURSOR, -1, NULL, 0);
         sprite_turn_on(obj->cursor);
         CURSOR_TO_TAB(obj, obj->slot);
         obj->cursor->depth = MENU_SPRITE_DEPTH;
@@ -836,7 +836,7 @@ void file_select_make_sprites(struct FileSelect *obj)
     else if (obj->step == 1)
     {
         obj->cover[obj->timer] = sprite_new(5, SPRITE_SAVE_MENU, 0, -1, -1, -1, -1);
-        sprite_set_anim(obj->cover[obj->timer], obj->timer + 3, -1, NULL, 0);
+        sprite_set_anim(obj->cover[obj->timer], SAVE_ANIM_COVER + 1 + obj->timer, -1, NULL, 0);
         MENU_SPRITE_SHOW(obj->cover[obj->timer], coverX.w[obj->timer], coverY.w[obj->timer], 1);
         SPRITE_HOLD_LAST(obj->cover[obj->timer]);
         if (++obj->timer == 4)
@@ -971,14 +971,14 @@ void file_select_draw_text(struct FileSelect *obj)
             if (obj->choice & SAVE_ASK_ERASE_AGAIN)
             {
                 BOX_PRINT(&obj->boxPrinter, obj->boxTiles, 9, 4, tbl[SAVE_TEXT_ERASE_AGAIN])
-                draw_text(obj->boxTiles, TEXT_BOX_WIDTH, 12, 48, tbl[SAVE_TEXT_YES], 5);
-                draw_text(obj->boxTiles, TEXT_BOX_WIDTH, 12, 60, tbl[SAVE_TEXT_NO], 5);
+                draw_text(obj->boxTiles, TEXT_BOX_WIDTH, 12, 48, tbl[SAVE_TEXT_YES], TEXT_ON_BOX);
+                draw_text(obj->boxTiles, TEXT_BOX_WIDTH, 12, 60, tbl[SAVE_TEXT_NO], TEXT_ON_BOX);
             }
             else if (obj->choice & SAVE_ASK_ERASE)
             {
                 BOX_PRINT(&obj->boxPrinter, obj->boxTiles, 5, 4, tbl[SAVE_TEXT_ERASE])
-                draw_text(obj->boxTiles, TEXT_BOX_WIDTH, 12, 48, tbl[SAVE_TEXT_YES], 5);
-                draw_text(obj->boxTiles, TEXT_BOX_WIDTH, 12, 60, tbl[SAVE_TEXT_NO], 5);
+                draw_text(obj->boxTiles, TEXT_BOX_WIDTH, 12, 48, tbl[SAVE_TEXT_YES], TEXT_ON_BOX);
+                draw_text(obj->boxTiles, TEXT_BOX_WIDTH, 12, 60, tbl[SAVE_TEXT_NO], TEXT_ON_BOX);
             }
             else if (obj->choice != 0)
             {
@@ -992,7 +992,7 @@ void file_select_draw_text(struct FileSelect *obj)
                 {
                     if (((obj->slotsUsed >> obj->slot) & 1) != 0 || row == 0 || row == 3)
                         draw_text(obj->boxTiles, TEXT_BOX_WIDTH, 0, row * 12 + 4, tbl[SAVE_TEXT_ROWS + row],
-                                  5);
+                                  TEXT_ON_BOX);
                 }
             }
         }

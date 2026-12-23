@@ -851,7 +851,7 @@ void save_menu_make_sprites(struct SaveMenu *obj)
     obj_palettes_load(5, PALETTES_SAVE_MENU, 0, 0, 0, &obj->slotMask, -1);
 
     obj->cursor = sprite_new(5, SPRITE_SAVE_MENU, 0, -1, -1, -1, -1);
-    sprite_set_anim(obj->cursor, 0, -1, NULL, 0);
+    sprite_set_anim(obj->cursor, SAVE_ANIM_CURSOR, -1, NULL, 0);
     sprite_turn_on(obj->cursor);
     obj->cursor->x = 36;
     obj->cursor->y = obj->rowY[obj->row];
@@ -860,24 +860,24 @@ void save_menu_make_sprites(struct SaveMenu *obj)
     SPRITE_PLAIN(obj->cursor);
 
     obj->writer = sprite_new(5, SPRITE_SAVE_MENU, 0, -1, -1, -1, -1);
-    sprite_set_anim(obj->writer, 1, -1, NULL, 0);
+    sprite_set_anim(obj->writer, SAVE_ANIM_WRITER, -1, NULL, 0);
     MENU_SPRITE_SHOW(obj->writer, NAME_X, PEN_Y_HIDDEN, 0);
     obj->writer->flags.hold = 1;
 
     obj->eraser = sprite_new(5, SPRITE_SAVE_MENU, 0, -1, -1, -1, -1);
-    sprite_set_anim(obj->eraser, 7, -1, NULL, 0);
+    sprite_set_anim(obj->eraser, SAVE_ANIM_ERASER, -1, NULL, 0);
     MENU_SPRITE_SHOW(obj->eraser, NAME_X, PEN_Y_HIDDEN, 0);
     obj->eraser->flags.hold = 1;
 
     obj->writerDone = sprite_new(5, SPRITE_SAVE_MENU, 0, -1, -1, -1, -1);
-    sprite_set_anim(obj->writerDone, 8, -1, NULL, 0);
+    sprite_set_anim(obj->writerDone, SAVE_ANIM_WRITER_DONE, -1, NULL, 0);
     MENU_SPRITE_SHOW(obj->writerDone, NAME_X, PEN_Y_HIDDEN, 0);
     obj->writerDone->flags.hold = 1;
 
     for (i = 0; i < 4; i++)
     {
         obj->cover[i] = sprite_new(5, SPRITE_SAVE_MENU, 0, -1, -1, -1, -1);
-        sprite_set_anim(obj->cover[i], i + 2, -1, NULL, 0);
+        sprite_set_anim(obj->cover[i], SAVE_ANIM_COVER + i, -1, NULL, 0);
         sprite_turn_on(obj->cover[i]);
         obj->cover[i]->x = coverX.w[i];
         obj->cover[i]->y = coverY.w[i];

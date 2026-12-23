@@ -230,7 +230,7 @@ static inline void trigger_task_destroy(struct Task *task, u32 flags)
 static inline void room_lower_music(struct Room *room)
 {
     room->savedVolume = gSys.musicVol[0];
-    music_set_volume(0, 128, 8);
+    music_set_volume(0, (FULL_VOLUME + 1) / 2, 8);
     room->restoresVolume = 1;
 }
 

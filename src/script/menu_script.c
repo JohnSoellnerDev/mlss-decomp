@@ -141,7 +141,7 @@ struct TileHeap *menu_script_init_text(struct MenuScript *script, u8 layer, u8 p
     text =
         text_layer_init(heap_new(sizeof(struct TextLayer), 0, gHeapTagMenuText, 0), vramAddr, textSize, 10);
     script->text = text;
-    text_layer_set_bg(text, layer, pal, gfx, 2, bgArg, &state->vars[SCRIPT_VAR(52)], NULL, NULL);
+    text_layer_set_bg(text, layer, pal, gfx, 2, bgArg, &state->vars[SCRIPT_VAR(VAR_TEXT_NUMBER)], NULL, NULL);
     script->text->state->flags.keepMap = 0;
     script->emotes = NEW(emotes_init(heap_new(sizeof(struct Emotes), 0, gHeapTagMenuEmotes, 0)));
     script->state->usesTweens = keepTweens == 0;
