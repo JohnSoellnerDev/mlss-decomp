@@ -639,14 +639,10 @@ void bros_step_surf(struct Room *room)
                 else
                     room->front->moveSpeed = SURF_ACCEL;
             }
-            {
-                u8 useDir = 1;
-
-                if (room->front->zOffset < 0)
-                    room->front->zOffset = 0;
-                if (room->front->action == BRO_SURF)
-                    bro_check_exit(room, room->front, 1, 1, useDir);
-            }
+            if (room->front->zOffset < 0)
+                room->front->zOffset = 0;
+            if (room->front->action == BRO_SURF)
+                BRO_CHECK_EXIT(room, room->front, true, true, true);
         }
         if (room->back->action <= BRO_SURF_ASHORE)
         {

@@ -397,8 +397,9 @@ void bros_update_exhausted(struct Room *room)
     else                            \
         first = 0;
 
-/* bro_check_exit, called here as if its third argument were a ByteArg too (stack_arg.h) */
-#define BRO_CHECK_EXIT ((u8 (*)(struct Room *, struct FieldObj *, ByteArg, u8, ByteArg))bro_check_exit)
+/* bro_check_exit with every truth value as a byte, as C++ passes a bool (struct/stack_arg.h) */
+#define BRO_CHECK_EXIT_BOOLS \
+    ((u8 (*)(struct Room *, struct FieldObj *, BoolArg, BoolArg, BoolArg))bro_check_exit)
 
 /* One frame of the bros while they do nothing together: buttons, walking, following and what they touch. */
 void bros_step_walking(struct Room *room)
@@ -428,9 +429,9 @@ void bros_step_walking(struct Room *room)
         {
             bros_step_entering(room);
             if (!room->front->u.bro.offMap)
-                bro_settle_on_floor(room->front, room->entries, 0, ROOM_ABOVE_WATER(room));
+                bro_settle_on_floor(room->front, room->entries, 0, room_above_water(room));
             if (room->together && !room->back->u.bro.offMap)
-                bro_settle_on_floor(room->back, room->entries, 0, ROOM_ABOVE_WATER(room));
+                bro_settle_on_floor(room->back, room->entries, 0, room_above_water(room));
             if (room->back->prev.zOffset < 0 && room->back->zOffset == 0)
                 room->back->zOffset = room->front->zOffset;
         }
@@ -623,7 +624,8 @@ void bros_step_walking(struct Room *room)
                 bros_join(room, 0);
             }
         }
-        if (!room->changingPlaces && BRO_CHECK_EXIT(room, room->front, (u8)1, ROOM_ABOVE_WATER(room), (u8)0))
+        if (!room->changingPlaces &&
+            BRO_CHECK_EXIT_BOOLS(room, room->front, true, (bool)!room->underwater, false))
         {
             room->front->speedX = room->front->speedY = 0;
             room->back->speedX = room->back->speedY = 0;

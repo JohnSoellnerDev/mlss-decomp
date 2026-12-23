@@ -294,7 +294,7 @@ void anuboo_appear(struct Room *room, struct FieldObj *enemy, struct EnemySteps 
             }
             break;
         }
-        if (!TILE_QUERY_CONST(enemy->map, enemy->posX, enemy->posY, &floor, &underside, &top, (u8)0, (u8)1)
+        if (!TILE_QUERY_CONST(enemy->map, enemy->posX, enemy->posY, &floor, &underside, &top, false, true)
                  ->openTop &&
             !enemy_body_blocked(room, enemy, enemy->posX, enemy->posY, OBJ_Z(enemy), 1, NULL))
         {

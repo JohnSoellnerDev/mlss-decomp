@@ -198,7 +198,7 @@ enum FeetCorner
 };
 
 #define TEST_CORNER(x, y, corner)                                                         \
-    map_tile_heights(bro->map, x, y, &floor, &blockBottom, &blockTop, (u8)0,              \
+    map_tile_heights(bro->map, x, y, &floor, &blockBottom, &blockTop, false,              \
                      (u8)(bro->stoppedByTiles != 0));                                     \
     if (cellZ == TO_CELL(floor) || (blockTop != NO_HEIGHT && cellZ == TO_CELL(blockTop))) \
         corners |= corner;
@@ -206,7 +206,7 @@ enum FeetCorner
 /* Finds the exit the bro stands in with his whole width, on the floor if `grounded` and facing its way if
  * useDir; offsetX and offsetY get his place in it. (`back` is tested before it is set.) */
 struct RoomExit *bro_find_exit(struct FieldObj *bro, struct RoomExit *exit, s32 *offsetX, s32 *offsetY,
-                               ByteArg groundedArg, ByteArg useDirArg)
+                               BoolArg groundedArg, BoolArg useDirArg)
 {
     u32 grounded = groundedArg.value;
     u32 useDir = useDirArg.value;
@@ -734,7 +734,7 @@ u8 bro_touches_obj(struct FieldObj *bro, struct FieldObj *other)
     s32 otherLeft, left, overlapX, otherFront, front, overlapY, otherBottom, zOffset, bottom, overlapZ;
     s32 contact, prevBottom, otherPrevX, prevMiddle, otherPrevMiddle, reach;
 
-    if (other->active && !other->disabled && other->touchable)
+    if (other->active && !other->disabled && other->touchable != 0u)
     {
         width = bro->boxWidth;
         depth = bro->boxDepth;

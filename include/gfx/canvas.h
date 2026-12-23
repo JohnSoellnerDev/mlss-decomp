@@ -18,15 +18,15 @@ void canvas_upload_tiles(struct Canvas *canvas);
 void canvas_fill(struct Canvas *canvas, u32 value);
 void canvas_make_tiles(struct Canvas *canvas);
 void canvas_draw_quad(struct Canvas *canvas, s16 x0, s16 y0, s16 x1, s16 y1, s16 x2, s16 y2, s16 x3, s16 y3,
-                      u8 color, ByteArg cull);
+                      u8 color, BoolArg cull);
 void canvas_draw_triangle(struct Canvas *canvas, s16 x0, s16 y0, s16 x1, s16 y1, s16 x2, s16 y2, u8 color,
-                          ByteArg cull);
+                          BoolArg cull);
 
 /* The same two for calls whose flag is a constant (see struct/stack_arg.h) */
 #define CANVAS_DRAW_QUAD_CONST \
-    ((void (*)(struct Canvas *, s16, s16, s16, s16, s16, s16, s16, s16, u8, SlotFlagArg))canvas_draw_quad)
+    ((void (*)(struct Canvas *, s16, s16, s16, s16, s16, s16, s16, s16, u8, BoolSlotArg))canvas_draw_quad)
 #define CANVAS_DRAW_TRIANGLE_CONST \
-    ((void (*)(struct Canvas *, s16, s16, s16, s16, s16, s16, u8, SlotFlagArg))canvas_draw_triangle)
+    ((void (*)(struct Canvas *, s16, s16, s16, s16, s16, s16, u8, BoolSlotArg))canvas_draw_triangle)
 
 void canvas_upload_map(struct Canvas *canvas);
 void canvas_destroy(struct Canvas *canvas, u32 flags);

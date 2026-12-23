@@ -60,7 +60,7 @@ void goomdiver_mark(struct Room *room, struct FieldObj *enemy, struct EnemySteps
     if (room->front->action == BRO_SWIM && room->back->action == BRO_SWIM)
     {
         if (TILE_QUERY_CONST(enemy->map, bro->posX + bro->speedX * 57, bro->posY + bro->speedY * 57, &floor,
-                             &underside, &top, (u8)0, (u8)1)
+                             &underside, &top, false, true)
                 ->openTop)
             return;
         if (enemy_body_blocked(room, enemy, bro->posX + bro->speedX * 57, bro->posY + bro->speedY * 57, floor,
@@ -71,7 +71,7 @@ void goomdiver_mark(struct Room *room, struct FieldObj *enemy, struct EnemySteps
     else
     {
         if (TILE_QUERY_CONST(enemy->map, bro->posX + bro->speedX * 32, bro->posY + bro->speedY * 32, &floor,
-                             &underside, &top, (u8)0, (u8)1)
+                             &underside, &top, false, true)
                 ->openTop)
             return;
         if (enemy_body_blocked(room, enemy, bro->posX + bro->speedX * 32, bro->posY + bro->speedY * 32, floor,

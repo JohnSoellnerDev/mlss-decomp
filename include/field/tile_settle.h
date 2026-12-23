@@ -171,7 +171,7 @@ enum FloorProbe
         }                                                                     \
         else if (shape == TILE_RISES_BACK)                                    \
         {                                                                     \
-            HEIGHTS_AT(obj->posX + TO_RIGHT(obj), obj->posY, (u8)1);          \
+            HEIGHTS_AT(obj->posX + TO_RIGHT(obj), obj->posY, true);           \
             best = heightThere;                                               \
         }                                                                     \
         break;                                                                \
@@ -196,35 +196,35 @@ enum FloorProbe
     else                                                     \
         best = blockTop
 
-#define FOLLOW_SLOPE_ALONG_BACK(best, slopeTile, shape, upwards)       \
-    {                                                                  \
-        tile = HEIGHTS_AT(obj->posX, obj->posY - TO_BACK(obj), (u8)1); \
-        if (slopeTile->layers & tile->layers)                          \
-        {                                                              \
-            TAKE_HEIGHT_NEAR(best);                                    \
-        }                                                              \
-        else                                                           \
-        {                                                              \
-            if (shape == upwards)                                      \
-                best += ONE_CELL - 1;                                  \
-            best &= -ONE_CELL;                                         \
-        }                                                              \
+#define FOLLOW_SLOPE_ALONG_BACK(best, slopeTile, shape, upwards)      \
+    {                                                                 \
+        tile = HEIGHTS_AT(obj->posX, obj->posY - TO_BACK(obj), true); \
+        if (slopeTile->layers & tile->layers)                         \
+        {                                                             \
+            TAKE_HEIGHT_NEAR(best);                                   \
+        }                                                             \
+        else                                                          \
+        {                                                             \
+            if (shape == upwards)                                     \
+                best += ONE_CELL - 1;                                 \
+            best &= -ONE_CELL;                                        \
+        }                                                             \
     }
 
-#define TOP_AT_SIDE(best, slopeTile, x)         \
-    {                                           \
-        tile = HEIGHTS_AT(x, obj->posY, (u8)1); \
-        if (slopeTile->layers & tile->layers)   \
-        {                                       \
-            TAKE_HEIGHT_NEAR(best);             \
-        }                                       \
-        else                                    \
-            best &= -ONE_CELL;                  \
+#define TOP_AT_SIDE(best, slopeTile, x)        \
+    {                                          \
+        tile = HEIGHTS_AT(x, obj->posY, true); \
+        if (slopeTile->layers & tile->layers)  \
+        {                                      \
+            TAKE_HEIGHT_NEAR(best);            \
+        }                                      \
+        else                                   \
+            best &= -ONE_CELL;                 \
     }
 
 #define FLOOR_AT_SIDE(best, slopeTile, x) \
     {                                     \
-        HEIGHTS_AT(x, obj->posY, (u8)1);  \
+        HEIGHTS_AT(x, obj->posY, true);   \
         best = floor;                     \
     }
 

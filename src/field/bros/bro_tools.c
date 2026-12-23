@@ -213,8 +213,8 @@ bool bro_tool_hits_tile(struct FieldObj *bro, u32 tool)
         s32 x = bro->posX + offsets[gShotProbePoints[i * 2]];
         s32 y = bro->posY + offsets[gShotProbePoints[i * 2 + 1]];
 
-        tile = TILE_QUERY(bro->map, x, y, &floor, &blockBottom, &blockTop, (u8)1,
-                          (u8)(bro->stoppedByTiles != 0));
+        tile =
+            TILE_QUERY(bro->map, x, y, &floor, &blockBottom, &blockTop, true, (u8)(bro->stoppedByTiles != 0));
         if (reachBottom <= floor)
         {
             /* Byte-wide "flip then mask" test of the first layer bit: its 1 shares one hoisted register with

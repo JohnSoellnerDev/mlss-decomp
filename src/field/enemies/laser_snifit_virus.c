@@ -572,7 +572,7 @@ bool virus_sees_bro(struct Room *room, struct FieldObj *enemy)
 }
 
 /* Starts a move through the air; `next` follows on it. */
-void virus_start_move(struct FieldObj *enemy, s32 x, s32 y, s32 z, u32 speed, ByteArg relative,
+void virus_start_move(struct FieldObj *enemy, s32 x, s32 y, s32 z, u32 speed, BoolArg relative,
                       struct EnemySteps *steps, EnemyStep next)
 {
     struct FieldObjAi *ai = &enemy->ai;

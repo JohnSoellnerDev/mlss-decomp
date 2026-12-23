@@ -6,8 +6,8 @@
 #include "struct/sensor.h"
 
 /* The last argument of the functions that start a move: is the target a place on the map or a distance? */
-#define MOVE_ABSOLUTE ((u8)0)
-#define MOVE_RELATIVE ((u8)1)
+#define MOVE_ABSOLUTE false
+#define MOVE_RELATIVE true
 
 /* The parameters of the field enemies' behaviours in the ROM (FieldObjAi.rec): one struct per species.
  * The four entries of an array belong to the four moods in FieldObjAi.index. */

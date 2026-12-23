@@ -344,7 +344,7 @@ bool bro_in_low_passage(struct FieldObj *obj)
     {
         struct MapTile *tile =
             map_tile_heights(obj->map, obj->posX + gTableLedge[i * 2], obj->posY + gTableLedge[i * 2 + 1],
-                             &floor, &blockBottom, &blockTop, (u8)0, (u8)(obj->stoppedByTiles != 0));
+                             &floor, &blockBottom, &blockTop, false, (u8)(obj->stoppedByTiles != 0));
 
         if ((tile->kind == TILE_KIND_LEDGE || tile->kind == TILE_KIND_LEDGE_SHOTS_PASS) &&
             blockTop > obj->posZ && blockBottom <= obj->posZ + obj->tileBoxHeight)

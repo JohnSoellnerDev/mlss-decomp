@@ -336,7 +336,7 @@ void room_update(struct Room *obj)
                 obj->leftBroZOffset = obj->back->zOffset;
                 obj->front->u.bro.busy = 0;
                 obj->back->u.bro.busy = 0;
-                room_change_room(obj, id, 0, dir, x, y, z + zb, 0, 0, -1, (u8)1);
+                room_change_room(obj, id, 0, dir, x, y, z + zb, 0, 0, -1, true);
                 obj->front->u.bro.leads = 1;
                 obj->back->u.bro.leads = 0;
             }

@@ -103,7 +103,7 @@ void sworm_try_appear(struct Room *room, struct FieldObj *enemy, struct EnemySte
     enemy->posZ = -1;
     enemy->zOffset = 0;
 
-    TILE_QUERY_CONST(room->map, x, y, &floor, &underside, &top, (u8)0, (u8)1);
+    TILE_QUERY_CONST(room->map, x, y, &floor, &underside, &top, false, true);
     enemy->posZ = floor;
     if (!enemy_body_blocked(room, enemy, enemy->posX, enemy->posY, floor + enemy->zOffset, 1, &hitFlags))
     {

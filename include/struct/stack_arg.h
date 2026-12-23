@@ -3,28 +3,27 @@
 
 #include "global.h"
 
-/* Byte arguments the original passes in memory as a byte (strb), not promoted to int. Callers
- * pass a u8 value; the callee reads `.value`. Both are transparent unions, so they are passed
+/* Parameters of type bool. C++ passes them as a byte (strb on the stack), C would widen them to an int first.
+ * The caller passes a bool, the function reads `.value`; both types are transparent unions, which are passed
  * like their first member:
- * - ByteArg: a u8, so a stack slot gets its value first and then the slot address.
- * - SlotFlagArg: a BLKmode one-byte aggregate, built straight in its stack slot (slot address
- *   first, then the value), as map_tile_heights's `withSlopes` is. */
-struct SlotFlag
+ * - BoolArg: the value is worked out before the address of its place on the stack.
+ * - BoolSlotArg: the other way round, the value is written straight to its place. */
+typedef union __attribute__((packed))
 {
-    u8 value;
+    bool value;
+} BoolArg __attribute__((transparent_union));
+
+struct BoolSlot
+{
+    bool value;
     u8 end[0];
 } __attribute__((packed));
 
 typedef union __attribute__((packed))
 {
-    u8 value;
-} ByteArg __attribute__((transparent_union));
-
-typedef union __attribute__((packed))
-{
-    struct SlotFlag flag;
-    u8 value;
-} SlotFlagArg __attribute__((transparent_union));
+    struct BoolSlot slot;
+    bool value;
+} BoolSlotArg __attribute__((transparent_union));
 
 /* A halfword stack argument: callers pass an int (stored as a word), the callee reads the low
  * halfword `.value` straight from the stack slot (ldrh) instead of narrowing a copy. */

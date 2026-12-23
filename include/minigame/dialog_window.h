@@ -15,7 +15,7 @@ extern u8 tile_canvas_routines_end[];
 #define CANVAS_SIZE (16 * 16 * 0x20)
 
 struct TileCanvas *tile_canvas_init(struct TileCanvas *canvas, u16 layer, u16 charBlock, u16 screenBlock,
-                                    u16 palette, s32 heap, ByteArg hasSpans);
+                                    u16 palette, s32 heap, BoolArg hasSpans);
 struct DialogWindow *dialog_init(struct DialogWindow *win, u16 layer, u16 charBlock, u16 screenBlock,
                                  u16 palette);
 void dialog_build_frame_tiles(struct DialogWindow *win, u32 (*gfx)[8]);

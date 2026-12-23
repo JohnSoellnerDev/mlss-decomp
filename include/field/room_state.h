@@ -46,8 +46,8 @@ void room_load_shared_tile_maps(struct Room *obj);
 void room_load_shared_tiles(struct Room *obj);
 void room_place_popups(struct Room *obj);
 void room_hide_popups(struct Room *obj);
-void room_show_popup_above(struct Room *obj, struct FieldObj *entry, u32 count, ByteArg unused, s32 offset,
-                           ByteArg sound);
+void room_show_popup_above(struct Room *obj, struct FieldObj *entry, u32 count, BoolArg unused, s32 offset,
+                           BoolArg sound);
 void room_stop_waves(struct Room *obj);
 void room_restart_waves(struct Room *obj);
 void room_start_waves(struct Room *obj, s32 flag);

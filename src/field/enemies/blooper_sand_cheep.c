@@ -518,8 +518,7 @@ void hidden_blooper_start_chase(struct Room *room, struct FieldObj *enemy, struc
     dx = DIV(dx, distance) * length;
     dy = DIV(dy, distance) * length;
     speed = OF_MOOD(params->chaseSpeed, ai);
-    if (TILE_QUERY_CONST(room->map, enemy->posX, enemy->posY, &floor, &underside, &top, (u8)0, (u8)1)
-            ->openTop)
+    if (TILE_QUERY_CONST(room->map, enemy->posX, enemy->posY, &floor, &underside, &top, false, true)->openTop)
         enemy_start_move_xyz(enemy, bro->posX, bro->posY, bro->posZ + height, speed, MOVE_ABSOLUTE);
     else
         enemy_start_move_xyz(enemy, dx, dy, dz, speed, MOVE_RELATIVE);

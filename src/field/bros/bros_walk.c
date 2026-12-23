@@ -1092,7 +1092,7 @@ void bros_start_tool_technique(struct Room *obj)
         else if (obj->pairMove == PAIR_MOVE_BARREL)
             bros_start_barrel_hammer(obj);
         else
-            bro_swing_hammer(obj->back, ROOM_UNDERWATER(obj));
+            bro_swing_hammer(obj->back, room_is_underwater(obj));
         break;
     case BUTTON_HAND:
         if (obj->pairMove == PAIR_MOVE_NONE)
@@ -1683,20 +1683,21 @@ static inline void bro_set_swim_sprite(struct FieldObj *sub)
 }
 
 /* Leaves the room when the bro steps into an exit (and has not just come out of it). Returns 1 if so. */
-u8 bro_check_exit(struct Room *room, struct FieldObj *bro, u8 engage, u8 grounded, ByteArg useDirArg)
+u8 bro_check_exit(struct Room *room, struct FieldObj *bro, u8 engage, u8 grounded, BoolArg useDirArg)
 {
     struct RoomExit *exit;
-    u8 useDir = useDirArg.value;
+    bool useDir = useDirArg.value;
 
     if ((u8)(room->phase - ROOM_ENTER) <= ROOM_PLAY - ROOM_ENTER && (!room->suspended && !room->noContacts) &&
         bro->moveMode == 0)
     {
-        exit = bro_find_exit(bro, room->exits, &room->exitOffsetX, &room->exitOffsetY, grounded, useDir);
+        exit =
+            bro_find_exit(bro, room->exits, &room->exitOffsetX, &room->exitOffsetY, (bool)grounded, useDir);
         room->exit = exit;
         if (exit != NULL)
         {
             bro->u.bro.inZone = 1;
-            if (!bro->u.bro.wasInZone && engage != 0 && room->phase == ROOM_PLAY)
+            if (!bro->u.bro.wasInZone && engage && room->phase == ROOM_PLAY)
             {
                 bro_restore_action_set(room->front);
                 bro_restore_action_set(room->back);

@@ -917,7 +917,7 @@ void shot_settle_on_tiles(struct WaterShot *shot)
     ceilZ = MAX_HEIGHT;
     blockZ = 0;
     shotZ = OBJ_Z(shot);
-    tile = *TILE_QUERY(shot->map, shot->posX, shot->posY, &floor, &blockBottom, &blockTop, (u8)1, (u8)1);
+    tile = *TILE_QUERY(shot->map, shot->posX, shot->posY, &floor, &blockBottom, &blockTop, true, true);
     if (blockTop >= 0)
     {
         u32 shape = tile.blockShape;
@@ -929,7 +929,7 @@ void shot_settle_on_tiles(struct WaterShot *shot)
     if (blockZ < blockTop)
         blockZ = blockTop;
     TILE_QUERY(shot->map, shot->posX + ((shot->tileBoxWidth >> 1) - ONE_PIXEL),
-               shot->posY - (shot->tileBoxDepth - ONE_PIXEL), &floor, &blockBottom, &blockTop, (u8)0, (u8)1);
+               shot->posY - (shot->tileBoxDepth - ONE_PIXEL), &floor, &blockBottom, &blockTop, false, true);
     if (blockBottom >= 0 && ceilZ > blockBottom)
         ceilZ = blockBottom;
     if (ceilZ == MAX_HEIGHT)

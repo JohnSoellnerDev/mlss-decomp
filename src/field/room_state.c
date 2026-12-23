@@ -412,8 +412,8 @@ void room_hide_popups(struct Room *obj)
 }
 
 /* Shows a popup above an object, `offset` pixels higher than usual. */
-void room_show_popup_above(struct Room *obj, struct FieldObj *entry, u32 count, ByteArg unused, s32 offset,
-                           ByteArg sound)
+void room_show_popup_above(struct Room *obj, struct FieldObj *entry, u32 count, BoolArg unused, s32 offset,
+                           BoolArg sound)
 {
     room_show_popup(obj, entry->posX, entry->posY, entry->posZ,
                     (s32)((u8 *)entry->zOffset + ((offset << 8) + 0xF00)), count, unused, sound);

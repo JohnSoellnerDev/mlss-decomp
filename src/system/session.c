@@ -23,9 +23,9 @@ extern const u8 gHeapTagFieldStart[];
 extern const u8 gHeapTagFormatScreen[];
 extern const u8 gHeapTagLogoScene[];
 
-/* room_init, with its last two arguments written to the stack as structs of one byte */
+/* room_init for a call whose last two arguments are constants (struct/stack_arg.h) */
 #define ROOM_INIT(room, prio, tag, id, arg5, arg6)                                       \
-    (((struct Room * (*)(struct Room *, u32, const u8 *, u32, SlotFlagArg, SlotFlagArg)) \
+    (((struct Room * (*)(struct Room *, u32, const u8 *, u32, BoolSlotArg, BoolSlotArg)) \
           room_init)(room, prio, tag, id, arg5, arg6))
 
 #define FIRST_ROOM 0x73 /* where a new game starts */
@@ -45,7 +45,7 @@ void field_start(u32 fromSave)
 
     if (!fromSave)
         id = FIRST_ROOM;
-    ROOM_INIT(room, 8, gHeapTagFieldStart, id, (u8)1, (u8)0);
+    ROOM_INIT(room, 8, gHeapTagFieldStart, id, true, false);
 }
 
 /* Frees what lasts from the start of a game to its end: the variables and flags of the scripts and the

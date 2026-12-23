@@ -126,13 +126,8 @@ void bros_step_sync(struct Room *room)
 
         if (room->front->u.bro.wasInZone || room->back->u.bro.wasInZone)
             room->front->u.bro.wasInZone = room->back->u.bro.wasInZone = 1;
-        {
-            u8 useDir = 0;
-            u8 leaves = bro_check_exit(room, room->front, room->front->action == BRO_SYNC_WALK, 1, useDir);
-
-            if (!leaves)
-                bro_check_exit(room, room->back, room->front->action == BRO_SYNC_WALK, 1, leaves);
-        }
+        if (!BRO_CHECK_EXIT(room, room->front, room->front->action == BRO_SYNC_WALK, true, false))
+            BRO_CHECK_EXIT(room, room->back, room->front->action == BRO_SYNC_WALK, true, false);
         { /* what stops one of them holds the other back as far; first the one who walks in front */
             struct FieldObj *first;
             struct FieldObj *second;

@@ -329,7 +329,7 @@ extern const u16 gBattleStartSounds[];
 
 /* A battle begins because `lead` met the enemy `other` (mode: enum BattleStart): stops the enemy and the
  * bros, plays the sound for it and starts the transition. flag: the camera first moves to the bros. */
-void room_meet_enemy(struct Room *obj, u32 mode, struct FieldObj *lead, struct FieldObj *other, ByteArg flag)
+void room_meet_enemy(struct Room *obj, u32 mode, struct FieldObj *lead, struct FieldObj *other, BoolArg flag)
 {
     struct RoomPopup *popup;
 
@@ -496,7 +496,7 @@ void room_take_exit(struct Room *obj)
     room_change_room(obj, obj->exit->room, obj->exit->walkIn, obj->exit->dir, posX, posY,
                      obj->exit->toUpperFloor == 0 ? ENTER_ON_FLOOR : ENTER_ON_UPPER_FLOOR,
                      obj->front->zOffset > 0x1E00 ? 0x1E00 : obj->front->zOffset, 0, ENTER_MUSIC_IF_OTHER,
-                     (u8)1);
+                     true);
     obj->exit = NULL;
 }
 
@@ -504,7 +504,7 @@ void room_take_exit(struct Room *obj)
  * room's task then loads the new room. If the bros are apart, the other one stays behind, unless the script
  * says he comes along. */
 void room_change_room(struct Room *obj, u16 id, u16 walkIn, u8 dir, s32 x, s32 y, s32 z, s32 zOffset,
-                      s32 script, s8 music, ByteArg leavesBro)
+                      s32 script, s8 music, BoolArg leavesBro)
 {
     u32 leaves = leavesBro.value;
 

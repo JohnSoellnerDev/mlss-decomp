@@ -74,7 +74,7 @@ extern const u32 gDialogEmptyTile[];
 /* Makes a canvas of 16x16 tiles on a BG layer, with a palette that goes from black to white. Its tiles are
    in the heap `heap`; with hasSpans it can fill polygons. */
 struct TileCanvas *tile_canvas_init(struct TileCanvas *canvas, u16 layer, u16 charBlock, u16 screenBlock,
-                                    u16 palette, s32 heap, ByteArg hasSpans)
+                                    u16 palette, s32 heap, BoolArg hasSpans)
 {
     u32 spans = hasSpans.value;
     s32 i;

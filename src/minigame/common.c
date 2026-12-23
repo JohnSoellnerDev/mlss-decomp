@@ -303,7 +303,7 @@ u32 mini_obj_run_script(struct MiniObj *obj)
                 obj->anim = 1;
                 if (cmd == MINI_OBJ_CMD_MOVE_BY)
                     mini_obj_set_move(obj, obj->pos.x + (ARG(obj, 0) << 8), obj->pos.y + (ARG(obj, 1) << 8),
-                                      obj->pos.z + (ARG(obj, 2) << 8), (u8)1);
+                                      obj->pos.z + (ARG(obj, 2) << 8), true);
                 else
                 {
                     s32 x = ARG(obj, 0) << 8;
@@ -319,14 +319,14 @@ u32 mini_obj_run_script(struct MiniObj *obj)
                 break;
             case MINI_OBJ_CMD_MOVE_X:
                 obj->anim = 1;
-                mini_obj_set_move(obj, ARG(obj, 0) << 8, obj->pos.y, obj->pos.z, (u8)1);
+                mini_obj_set_move(obj, ARG(obj, 0) << 8, obj->pos.y, obj->pos.z, true);
                 obj->duration = ARG(obj, 1);
                 obj->scriptPos += 2;
                 obj->state = MINI_OBJ_MOVE;
                 break;
             case MINI_OBJ_CMD_JUMP_TO:
             case MINI_OBJ_CMD_JUMP_TO_ONE_WAY:
-                mini_obj_set_move(obj, ARG(obj, 0) << 8, obj->pos.y, ARG(obj, 1) << 8, (u8)0);
+                mini_obj_set_move(obj, ARG(obj, 0) << 8, obj->pos.y, ARG(obj, 1) << 8, false);
                 mini_obj_start_jump(obj, ARG(obj, 2), ARG(obj, 3), cmd == MINI_OBJ_CMD_JUMP_TO_ONE_WAY);
                 obj->scriptPos += 4;
                 obj->state = MINI_OBJ_JUMP_AND_MOVE;
@@ -1153,7 +1153,7 @@ struct MiniObjList *mini_obj_list_init(struct MiniObjList *list)
     return list;
 }
 
-void mini_obj_set_move(struct MiniObj *obj, u32 x, u32 y, u32 z, SlotFlagArg eased)
+void mini_obj_set_move(struct MiniObj *obj, u32 x, u32 y, u32 z, BoolSlotArg eased)
 {
     u32 isEased = eased.value;
 
@@ -1173,8 +1173,8 @@ void mini_obj_set_state(struct MiniObj *obj, u32 state, u32 frames)
     obj->state = state;
 }
 
-void mini_obj_jump_to(struct MiniObj *obj, u32 x, u32 y, u32 z, u32 height, u32 frames, ByteArg eased,
-                      ByteArg oneWay)
+void mini_obj_jump_to(struct MiniObj *obj, u32 x, u32 y, u32 z, u32 height, u32 frames, BoolArg eased,
+                      BoolArg oneWay)
 {
     u8 isEased = eased.value;
     u32 isOneWay = oneWay.value;
@@ -1184,7 +1184,7 @@ void mini_obj_jump_to(struct MiniObj *obj, u32 x, u32 y, u32 z, u32 height, u32 
     mini_obj_set_state(obj, MINI_OBJ_JUMP_AND_MOVE, frames);
 }
 
-void mini_obj_move_to(struct MiniObj *obj, u32 x, u32 y, u32 z, u32 frames, SlotFlagArg eased)
+void mini_obj_move_to(struct MiniObj *obj, u32 x, u32 y, u32 z, u32 frames, BoolSlotArg eased)
 {
     u8 isEased = eased.value;
 

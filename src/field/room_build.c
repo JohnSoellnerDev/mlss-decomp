@@ -145,7 +145,7 @@ extern u8 gPopupSounds[];
 
 /* Shows picture `count` (1-4, 0: none) rising from a place in the room, such as the number of coins from a
  * block. If all popups are in use, the one that is furthest on is replaced. */
-void room_show_popup(struct Room *obj, s32 x, s32 y, s32 z, s32 h, s32 count, ByteArg unused, ByteArg sound)
+void room_show_popup(struct Room *obj, s32 x, s32 y, s32 z, s32 h, s32 count, BoolArg unused, BoolArg sound)
 {
     struct RoomPopup *slot;
     s32 i;

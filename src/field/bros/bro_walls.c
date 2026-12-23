@@ -24,14 +24,14 @@ extern const u8 gTileFacingDirDTable[];
 #define PROBE_AT(x, y) \
     probeX = x;        \
     probeY = y;        \
-    tile = HEIGHTS_AT(probeX, probeY, (u8)1)
+    tile = HEIGHTS_AT(probeX, probeY, true)
 
 /* No ceiling found yet */
 #define NO_CEILING 0x00FFFFFF
 
 /* The lowest bottom of a block above him, at an edge of the box that the tiles stop */
 #define NOTE_CEILING_AT(x, y)                      \
-    HEIGHTS_AT(x, y, (u8)0);                       \
+    HEIGHTS_AT(x, y, false);                       \
     if (blockBottom >= 0 && ceiling > blockBottom) \
     ceiling = blockBottom
 
@@ -158,7 +158,7 @@ void bro_settle_on_tiles(struct FieldObj *obj, u8 cellStep, u8 force)
             if (x != oldX || y != obj->prev.posY || obj->posZ != obj->prev.posZ ||
                 (zOffset = obj->zOffset) != (oldOffset = obj->prev.zOffset))
             {
-                obj->tile = HEIGHTS_AT(x, y, (u8)0);
+                obj->tile = HEIGHTS_AT(x, y, false);
                 HANG_OVER_TILE(obj);
             }
         }
@@ -187,7 +187,7 @@ void bro_settle_on_tiles(struct FieldObj *obj, u8 cellStep, u8 force)
                 bottom = posZ + obj->zOffset;
                 top = bottom + obj->tileBoxHeight;
 
-                tile = HEIGHTS_AT(obj->posX, obj->posY, (u8)1);
+                tile = HEIGHTS_AT(obj->posX, obj->posY, true);
                 floorLimit = floor;
                 if (FLOOR_SLOPES(tile))
                     floorLimit += ONE_CELL;
@@ -447,19 +447,19 @@ void bro_settle_on_tiles(struct FieldObj *obj, u8 cellStep, u8 force)
             slantedBlock = 0;
             onSlopes = 0;
             corners = 0;
-            backLeft = HEIGHTS_AT(left, back, (u8)1);
+            backLeft = HEIGHTS_AT(left, back, true);
             LOOK_AT_CORNER(backLeft, CORNER_BACK_LEFT, TILE_RISES_LEFT, BLOCK_BACK_LEFT);
             if (slantedBlock == 0)
             {
-                backRight = HEIGHTS_AT(right, back, (u8)1);
+                backRight = HEIGHTS_AT(right, back, true);
                 LOOK_AT_CORNER(backRight, CORNER_BACK_RIGHT, TILE_RISES_RIGHT, BLOCK_BACK_RIGHT);
                 if (slantedBlock == 0)
                 {
-                    frontLeft = HEIGHTS_AT(left, front, (u8)1);
+                    frontLeft = HEIGHTS_AT(left, front, true);
                     LOOK_AT_CORNER(frontLeft, CORNER_FRONT_LEFT, TILE_RISES_LEFT, BLOCK_FRONT_LEFT);
                     if (slantedBlock == 0)
                     {
-                        frontRight = HEIGHTS_AT(right, front, (u8)1);
+                        frontRight = HEIGHTS_AT(right, front, true);
                         LOOK_AT_CORNER(frontRight, CORNER_FRONT_RIGHT, TILE_RISES_RIGHT, BLOCK_FRONT_RIGHT);
                     }
                 }
@@ -568,11 +568,11 @@ bool bro_in_mini_passage(struct FieldObj *obj)
 }
 
 /* The corner of the box at (x, y) is in the floor or in a block */
-#define RETURN_IF_CORNER_HITS(x, y)                                            \
-    TILE_QUERY(obj->map, x, y, &floor, &blockBottom, &blockTop, (u8)1, (u8)1); \
-    if (bottom < floor)                                                        \
-        return 1;                                                              \
-    if (bottom < blockTop && top >= blockBottom)                               \
+#define RETURN_IF_CORNER_HITS(x, y)                                          \
+    TILE_QUERY(obj->map, x, y, &floor, &blockBottom, &blockTop, true, true); \
+    if (bottom < floor)                                                      \
+        return 1;                                                            \
+    if (bottom < blockTop && top >= blockBottom)                             \
     return 1
 
 /* Is one of the bro's four corners inside a tile? */
@@ -690,11 +690,11 @@ s32 bro_slip_around_corner(struct FieldObj *obj)
         backY = y - obj->tileBoxDepth;
         frontY = ((y + 0xFF) & -ONE_PIXEL) - ONE_PIXEL;
 
-        HEIGHTS_AT(aheadX, backY, (u8)1);
+        HEIGHTS_AT(aheadX, backY, true);
         if (TILE_STOPS_BRO)
             stopped = 1;
 
-        HEIGHTS_AT(aheadX, frontY, (u8)1);
+        HEIGHTS_AT(aheadX, frontY, true);
         if (TILE_STOPS_BRO)
             stopped |= 8;
 
@@ -724,20 +724,20 @@ s32 bro_slip_around_corner(struct FieldObj *obj)
         posX = obj->posX;
         rightX = (x + width + 0xFF) & -ONE_PIXEL;
 
-        HEIGHTS_AT(x, aheadY, (u8)1);
+        HEIGHTS_AT(x, aheadY, true);
     }
     if (TILE_STOPS_BRO)
         stopped = 1;
 
-    HEIGHTS_AT(posX - ONE_PIXEL, aheadY, (u8)1);
+    HEIGHTS_AT(posX - ONE_PIXEL, aheadY, true);
     if (TILE_STOPS_BRO)
         stopped |= 2;
 
-    HEIGHTS_AT(posX, aheadY, (u8)1);
+    HEIGHTS_AT(posX, aheadY, true);
     if (TILE_STOPS_BRO)
         stopped |= 4;
 
-    HEIGHTS_AT(rightX, aheadY, (u8)1);
+    HEIGHTS_AT(rightX, aheadY, true);
     if (TILE_STOPS_BRO)
         stopped |= 8;
 

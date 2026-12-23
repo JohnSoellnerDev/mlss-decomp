@@ -66,7 +66,7 @@ extern void *gRoom;
 extern void *gRoomScript;
 
 /* Makes the room object for room `room`, or with -1 for the one in the save slot. */
-struct Room *room_init(struct Room *obj, u8 kind, const u8 *tag, u32 room, ByteArg arg5, ByteArg arg6)
+struct Room *room_init(struct Room *obj, u8 kind, const u8 *tag, u32 room, BoolArg arg5, BoolArg arg6)
 {
     u32 a5;
     u32 a6;
@@ -273,14 +273,12 @@ static inline s32 unit_distance(struct FieldObj *a, struct FieldObj *b)
 #define ROOM_WITH_PICTURE 0x1C1 /* BG0 shows a picture there instead of text */
 
 /* A bro who walks with the other one is not touched */
-#define SET_TOUCHABLE_IF_APART(room, bro)                            \
-    {                                                                \
-        struct FieldObj *bro_ = (bro);                               \
-        u32 apart = (((u32)ROOM_BYTE(room, 0x208) << 27) >> 31) ^ 1; \
-                                                                     \
-        bro_->touchable = apart;                                     \
-        apart &= 1;                                                  \
-        bro_->stoppedByBros = apart;                                 \
+#define SET_TOUCHABLE_IF_APART(room, bro)                         \
+    {                                                             \
+        struct FieldObj *bro_ = (bro);                            \
+        u8 together = (room)->together;                           \
+                                                                  \
+        bro_->stoppedByBros = bro_->touchable = together != true; \
     }
 
 static inline struct Task *sprite_task_init(struct Task *task, u8 prio, const u8 *tag)

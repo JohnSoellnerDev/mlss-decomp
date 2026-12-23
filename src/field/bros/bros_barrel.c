@@ -376,7 +376,7 @@ void bros_step_barrel_ride(struct Room *room)
         switch (room->back->u.bro.button->action)
         {
         case BUTTON_HAMMER:
-            bro_swing_hammer(room->back, ROOM_UNDERWATER(room));
+            bro_swing_hammer(room->back, room_is_underwater(room));
             room->front->u.bro.busy = 1;
             break;
         case BUTTON_HAND:

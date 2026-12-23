@@ -277,7 +277,7 @@ void bros_check_buttons(struct Room *room)
     {
         tile = map_tile_heights(room->map, room->front->posX + gFrontBroCorners[corner * 2],
                                 room->front->posY + gFrontBroCorners[corner * 2 + 1], &floor, &blockBottom,
-                                &blockTop, (u8)0, (u8)(room->front->stoppedByTiles != 0));
+                                &blockTop, false, (u8)(room->front->stoppedByTiles != 0));
         if (room->front->posZ == floor)
         {
             if (MAP_TILE_FLOOR_SLOPE(tile) >= TILE_RISES_RIGHT)

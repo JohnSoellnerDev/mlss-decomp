@@ -66,7 +66,6 @@ void bros_step_dash(struct Room *room)
 {
     u32 moved = 0;
     u32 change;
-    u8 useDir;
 
     if (room->entering)
     {
@@ -445,10 +444,9 @@ void bros_step_dash(struct Room *room)
         break;
     }
 
-    useDir = 0;
     if (room->front->action <= BRO_DASH_CRASH_PAUSE && room->back->action <= BRO_DASH_CRASH_PAUSE)
     {
-        bro_check_exit(room, room->front, 1, 1, useDir);
+        BRO_CHECK_EXIT(room, room->front, true, true, false);
         if (room->back->u.bro.onTileCorners != 0u)
         {
             room->back->u.bro.onTileCorners = bro_hits_tile(room->back);

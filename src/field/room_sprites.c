@@ -489,7 +489,7 @@ void room_run_triggers(struct Task *task)
                                     u8 given = block_roll_drop(touched, bro->index);
 
                                     room_show_popup_above(room, touched, touched->u.block.drop, given, 0,
-                                                          (u8)1);
+                                                          true);
                                     room_build_item_message(room, 0, touched->u.block.drop,
                                                             touched->u.block.dropCount,
                                                             touched->sprite->y < 0x40);
@@ -793,7 +793,7 @@ u16 *room_draw_button(struct Task *task, u16 *oam, u32 broIndex, u32 small)
  * without one). A block whose top is open has no end there if `openTops` is set. Blocks that fill only a part
  * of the cell count in that part; `withSlopes` adds the height of the slopes. */
 struct MapTile *map_tile_heights(struct FieldMap *map, s32 x, s32 y, s32 *floor, s32 *blockBottom,
-                                 s32 *blockTop, ByteArg withSlopesArg, ByteArg openTopsArg)
+                                 s32 *blockTop, BoolArg withSlopesArg, BoolArg openTopsArg)
 {
     struct MapTile *tile;
     u32 withSlopes = withSlopesArg.value;

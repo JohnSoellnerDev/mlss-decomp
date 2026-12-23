@@ -3,13 +3,16 @@
 
 #include "gba/gba.h"
 
-/* A truth value in one byte, like the bool of C++: a function that returns one does not narrow it to a byte
- * first, as it does with a u8. */
+/* The bool of C++, in which the game was written: a truth value in one byte. A function that returns one does
+ * not narrow it to a byte first, as it does with a u8. As a parameter it is a BoolArg (struct/stack_arg.h). */
 typedef enum
 {
-    false,
-    true
+    BOOL_FALSE,
+    BOOL_TRUE
 } __attribute__((packed)) bool;
+
+#define false ((bool)0)
+#define true ((bool)1)
 
 #define ALIGNED(n) __attribute__((aligned(n)))
 #define ALIGN_UP(address, n) (((u32)(address) + (n) - 1) & ~((n) - 1))

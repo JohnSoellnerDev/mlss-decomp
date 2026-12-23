@@ -528,9 +528,17 @@ static inline struct FieldObj *room_entry(struct Room *room, s32 index)
 /* A byte of the room, for code that handles several of its bit fields at once */
 #define ROOM_BYTE(room, offset) (((u8 *)(room))[offset])
 
-/* underwater read from its byte, where the code of the game does so */
-#define ROOM_UNDERWATER(room) ((ROOM_BYTE(room, 0xFB) >> 2) & 1)
-#define ROOM_ABOVE_WATER(room) (((ROOM_BYTE(room, 0xFB) >> 2) ^ 1) & 1)
+static inline bool room_is_underwater(struct Room *room)
+{
+    return room->underwater != 0;
+}
+
+static inline bool room_above_water(struct Room *room)
+{
+    return !room->underwater;
+}
+
+/* underwater as a whole word, read from its byte, where the code of the game does so */
 #define ROOM_UNDERWATER_U32(room) (((u32)ROOM_BYTE(room, 0xFB) << 29) >> 31)
 
 /* Flags as whole words */

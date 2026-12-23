@@ -556,7 +556,7 @@ struct FieldObj
     u16 turnsToBro : 1; /* when a bro starts its script (field_script_start_object_event) */
     u8 solidToBros : 1; /* stops a bro who walks into it */
     u8 stoppedByBros : 1;
-    u8 touchable : 1; /* a bro notices touching it (bro_touches_obj) */
+    unsigned touchable : 1; /* a bro notices touching it (bro_touches_obj) */
     /* 0x20D */
     u8 stoppedByObjs : 1;
     u8 solidToObjs : 1;

@@ -61,16 +61,16 @@ void banner_destroy(struct Banner *banner, u32 flags);
 void mini_obj_list_place_sprites(struct MiniObjList *list, u32 camX, u32 camY);
 void mini_obj_list_destroy(struct MiniObjList *list, u32 flags);
 struct MiniObjList *mini_obj_list_init(struct MiniObjList *list);
-void mini_obj_set_move(struct MiniObj *obj, u32 x, u32 y, u32 z, SlotFlagArg eased);
+void mini_obj_set_move(struct MiniObj *obj, u32 x, u32 y, u32 z, BoolSlotArg eased);
 void mini_obj_set_state(struct MiniObj *obj, u32 state, u32 frames);
-void mini_obj_jump_to(struct MiniObj *obj, u32 x, u32 y, u32 z, u32 height, u32 frames, ByteArg eased,
-                      ByteArg oneWay);
+void mini_obj_jump_to(struct MiniObj *obj, u32 x, u32 y, u32 z, u32 height, u32 frames, BoolArg eased,
+                      BoolArg oneWay);
 
 /* How mini_obj_move_to moves: at one speed, or starting and ending slowly */
-#define MOVE_STEADY ((u8)0)
-#define MOVE_EASED ((u8)1)
+#define MOVE_STEADY false
+#define MOVE_EASED true
 
-void mini_obj_move_to(struct MiniObj *obj, u32 x, u32 y, u32 z, u32 frames, SlotFlagArg eased);
+void mini_obj_move_to(struct MiniObj *obj, u32 x, u32 y, u32 z, u32 frames, BoolSlotArg eased);
 void mini_obj_jump(struct MiniObj *obj, u32 height, u32 frames, u8 oneWay);
 void mini_obj_wait(struct MiniObj *obj, u32 frames);
 void mini_obj_set_script(struct MiniObj *obj, const void *script);

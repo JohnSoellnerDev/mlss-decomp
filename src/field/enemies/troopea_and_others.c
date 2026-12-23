@@ -741,7 +741,7 @@ void sharpea_fly(struct Room *room, struct FieldObj *enemy, struct EnemySteps *s
     cornerY = enemy->posY + enemy->speedY + cornerDy;
     vxBits = enemy->speedX;
     if ((vxBits | (u16)enemy->speedY) != 0 &&
-        TILE_QUERY_CONST(enemy->map, cornerX, cornerY, &floor, &underside, &top, (u8)0, (u8)1)->openTop)
+        TILE_QUERY_CONST(enemy->map, cornerX, cornerY, &floor, &underside, &top, false, true)->openTop)
     {
         enemy->speedX = 0;
         enemy->speedY = 0;
@@ -952,7 +952,7 @@ void lakipea_run(struct Room *room, struct FieldObj *enemy)
     room_find_able_bro(room, &broIndex);
     ai->steps.extra(room, enemy, &ai->steps);
     ENEMY_BOB(enemy, params->hover);
-    if (!TILE_QUERY_CONST(enemy->map, enemy->posX, enemy->posY, &floor, &underside, &top, (u8)0, (u8)1)
+    if (!TILE_QUERY_CONST(enemy->map, enemy->posX, enemy->posY, &floor, &underside, &top, false, true)
              ->openTop)
         ENEMY_KEEP_HEIGHT(enemy, params->hover);
 
@@ -1150,8 +1150,8 @@ void lakipea_throw_sharpea(struct Room *room, struct FieldObj *enemy, struct Ene
         if (bro->speedY != 0)
             dy *= 4;
 
-        tile = TILE_QUERY_CONST(enemy->map, bro->posX + dx, bro->posY + dy, &floor, &underside, &top, (u8)0,
-                                (u8)1);
+        tile = TILE_QUERY_CONST(enemy->map, bro->posX + dx, bro->posY + dy, &floor, &underside, &top, false,
+                                true);
         if (enemy_body_blocked(room, sharpea, bro->posX + dx, bro->posY + dy, 0, 1, NULL))
             return;
         if (tile->openTop)

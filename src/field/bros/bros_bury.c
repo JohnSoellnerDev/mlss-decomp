@@ -106,7 +106,7 @@ void bro_dig_out(struct Room *room, struct FieldObj *bro)
         given = (drop >> 4) & 1;
         count = (drop >> 5) & 0x7F;
         room_show_popup(room, CELLS(spot->tileX) + PIXELS(8), CELLS(spot->tileY) - PIXELS(8),
-                        spot->tileZ << 11, PIXELS(12), item, given, (u8)1);
+                        spot->tileZ << 11, PIXELS(12), item, given, true);
         room_build_item_message(room, 1, item, count, bro->sprite->y <= 0x3F);
         if (given)
         {

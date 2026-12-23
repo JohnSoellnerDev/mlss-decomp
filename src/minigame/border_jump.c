@@ -323,7 +323,7 @@ struct BorderJump *border_jump_init(struct BorderJump *game, u8 prio, const u8 *
         dialog_init(heap_new(sizeof(struct DialogWindow), 0, gHeapTagBorderWindow, 0), 1, 2, 0x17, 0xD);
     dialog_set_sound(game->window, SE_BORDER_TALK);
     game->canvas = NEW(tile_canvas_init(heap_new(sizeof(struct TileCanvas), 0, gHeapTagBorderCanvas, 0), 2, 3,
-                                        0x1D, 0xE, 0, (u8)0));
+                                        0x1D, 0xE, 0, false));
     tile_canvas_set_color(game->canvas, ROPE_COLOR_SHADOW, 4, 4, 4);
     tile_canvas_set_color(game->canvas, ROPE_COLOR_DARK, 16, 6, 0);
     tile_canvas_set_color(game->canvas, ROPE_COLOR_LIGHT, 31, 26, 0);

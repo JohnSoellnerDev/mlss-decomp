@@ -362,7 +362,7 @@ static inline void set_target_xy(struct FieldObj *enemy, s32 x, s32 y)
 
 /* Starts a move to (x, y), relative to the enemy if `relative`, with `speed` along the way; enemy_move_step_1
  * and its copies run it. */
-void enemy_start_move(struct FieldObj *enemy, s32 x, s32 y, s32 speed, SlotFlagArg relative)
+void enemy_start_move(struct FieldObj *enemy, s32 x, s32 y, s32 speed, BoolSlotArg relative)
 {
     s32 frames;
 
@@ -395,7 +395,7 @@ void enemy_start_move(struct FieldObj *enemy, s32 x, s32 y, s32 speed, SlotFlagA
 }
 
 /* Starts a vertical move to the height z, relative to the current one if `relative`. */
-void enemy_start_move_z(struct FieldObj *enemy, s32 z, s32 speed, ByteArg relative)
+void enemy_start_move_z(struct FieldObj *enemy, s32 z, s32 speed, BoolArg relative)
 {
     s32 frames;
 
@@ -417,7 +417,7 @@ void enemy_start_move_z(struct FieldObj *enemy, s32 z, s32 speed, ByteArg relati
 }
 
 /* Starts a straight move through the air to (x, y, z), relative to the enemy if `relative`. */
-void enemy_start_move_xyz(struct FieldObj *enemy, s32 x, s32 y, s32 z, s32 speed, ByteArg relative)
+void enemy_start_move_xyz(struct FieldObj *enemy, s32 x, s32 y, s32 z, s32 speed, BoolArg relative)
 {
     s32 frames;
 
@@ -1101,7 +1101,7 @@ u32 enemy_move_step_6(struct FieldObj *enemy)
 }
 
 /* Starts a move to (x, y), relative to the enemy if `relative`, that takes `frames` frames. */
-void enemy_start_timed_move(struct FieldObj *enemy, s32 x, s32 y, u16 frames, ByteArg relative)
+void enemy_start_timed_move(struct FieldObj *enemy, s32 x, s32 y, u16 frames, BoolArg relative)
 {
     if (relative.value != 0)
     {
@@ -1153,7 +1153,7 @@ bool enemy_cell_blocks(struct Room *obj, s32 x, s32 y, s32 z, s32 span, u8 dir, 
     s32 ceilZ;
     struct MapTile *tile;
 
-    tile = TILE_QUERY(obj->map, x, y, &floorZ, &stepZ, &ceilZ, (u8)1, (u8)(dir != 0));
+    tile = TILE_QUERY(obj->map, x, y, &floorZ, &stepZ, &ceilZ, true, (u8)(dir != 0));
     if (hitFlags != NULL && (tile->kind == TILE_KIND_HARD || tile->kind == TILE_KIND_SHOTS_PASS))
         *hitFlags |= 1;
     if (!tile->openTop)

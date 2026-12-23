@@ -314,9 +314,9 @@ static inline void barrel_set_color(struct MiniObj *piece, u8 value)
     }
 }
 
-/* mini_obj_jump_to, with its last two arguments written to the stack as structs of one byte */
+/* mini_obj_jump_to for a call whose last two arguments are constants (struct/stack_arg.h) */
 #define JUMP_TO(obj, x, y, z, height, frames, eased, oneWay)                                            \
-    (((void (*)(struct MiniObj *, u32, u32, u32, u32, u32, SlotFlagArg, SlotFlagArg))mini_obj_jump_to)( \
+    (((void (*)(struct MiniObj *, u32, u32, u32, u32, u32, BoolSlotArg, BoolSlotArg))mini_obj_jump_to)( \
         obj, x, y, z, height, frames, (u8)(eased), (u8)(oneWay)))
 
 /* Bink's throw ends in a cell */

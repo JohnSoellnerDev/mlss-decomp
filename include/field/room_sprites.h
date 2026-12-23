@@ -19,14 +19,14 @@ void room_trigger_task_destroy(struct Task *task, u32 kind);
 struct Task *room_trigger_task_init(struct Task *task, u8 kind, const u8 *tag);
 struct Task *room_sprite_task_init(struct Task *task, u8 kind, const u8 *tag);
 struct MapTile *map_tile_heights(struct FieldMap *map, s32 x, s32 y, s32 *floor, s32 *blockBottom,
-                                 s32 *blockTop, ByteArg withSlopesArg, ByteArg openTopsArg);
+                                 s32 *blockTop, BoolArg withSlopesArg, BoolArg openTopsArg);
 
 /* The same for calls whose first flag, or both, are constants (see struct/stack_arg.h) */
 #define TILE_QUERY                                                                                  \
-    ((struct MapTile * (*)(struct FieldMap *, s32, s32, s32 *, s32 *, s32 *, SlotFlagArg, ByteArg)) \
+    ((struct MapTile * (*)(struct FieldMap *, s32, s32, s32 *, s32 *, s32 *, BoolSlotArg, BoolArg)) \
          map_tile_heights)
 #define TILE_QUERY_CONST                                                                                \
-    ((struct MapTile * (*)(struct FieldMap *, s32, s32, s32 *, s32 *, s32 *, SlotFlagArg, SlotFlagArg)) \
+    ((struct MapTile * (*)(struct FieldMap *, s32, s32, s32 *, s32 *, s32 *, BoolSlotArg, BoolSlotArg)) \
          map_tile_heights)
 
 #endif /* GUARD_FIELD_ROOM_SPRITES_H */

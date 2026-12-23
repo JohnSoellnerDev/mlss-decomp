@@ -44,13 +44,13 @@ s8 enemy_bros_in_reach(struct Room *room, struct FieldObj *enemy, u32 margin);
 bool enemy_box_hits_bros(struct Room *room, struct FieldObj *enemy, u16 boxFmt, u16 boxOffset, u16 kind);
 u8 enemy_body_blocked(struct Room *room, struct FieldObj *enemy, s32 x, s32 y, s32 z, u8 dir, u16 *flags);
 bool objs_overlap(struct FieldObj *a, struct FieldObj *b);
-void enemy_start_move(struct FieldObj *enemy, s32 x, s32 y, s32 speed, SlotFlagArg relative);
-void enemy_start_move_z(struct FieldObj *enemy, s32 z, s32 speed, ByteArg relative);
-void enemy_start_move_xyz(struct FieldObj *enemy, s32 x, s32 y, s32 z, s32 speed, ByteArg relative);
+void enemy_start_move(struct FieldObj *enemy, s32 x, s32 y, s32 speed, BoolSlotArg relative);
+void enemy_start_move_z(struct FieldObj *enemy, s32 z, s32 speed, BoolArg relative);
+void enemy_start_move_xyz(struct FieldObj *enemy, s32 x, s32 y, s32 z, s32 speed, BoolArg relative);
 
 /* The same for a call that puts the constant `relative` into its stack slot (see struct/stack_arg.h) */
 #define ENEMY_START_MOVE_XYZ_CONST \
-    ((void (*)(struct FieldObj *, s32, s32, s32, s32, SlotFlagArg))enemy_start_move_xyz)
+    ((void (*)(struct FieldObj *, s32, s32, s32, s32, BoolSlotArg))enemy_start_move_xyz)
 
 s8 enemy_wander_straight(struct FieldObj *enemy, u16 dist, s32 speed);
 s8 enemy_wander_diagonal(struct FieldObj *enemy, u16 dist, s32 speed);
@@ -89,7 +89,7 @@ bool enemy_move_step_5(struct FieldObj *enemy);
 bool enemy_move_step_z_2(struct FieldObj *enemy);
 void enemy_start_timed_move_z(struct FieldObj *enemy, s32 target, u16 frames, u8 rel);
 u32 enemy_move_step_6(struct FieldObj *enemy);
-void enemy_start_timed_move(struct FieldObj *enemy, s32 x, s32 y, u16 frames, ByteArg relative);
+void enemy_start_timed_move(struct FieldObj *enemy, s32 x, s32 y, u16 frames, BoolArg relative);
 bool objs_overlap_z_1(struct FieldObj *a, struct FieldObj *b);
 bool objs_overlap_y_1(struct FieldObj *enemy, struct FieldObj *other);
 bool objs_overlap_x_1(struct FieldObj *a, struct FieldObj *b);

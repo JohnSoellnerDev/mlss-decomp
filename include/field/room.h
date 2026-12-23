@@ -6,7 +6,7 @@
 
 struct Room;
 
-struct Room *room_init(struct Room *obj, u8 kind, const u8 *tag, u32 room, ByteArg arg5, ByteArg arg6);
+struct Room *room_init(struct Room *obj, u8 kind, const u8 *tag, u32 room, BoolArg arg5, BoolArg arg6);
 void room_destroy(struct Room *obj, u32 flags);
 void room_step(struct Room *obj);
 

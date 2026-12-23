@@ -196,7 +196,7 @@ void bros_step_mini(struct Room *room)
                         if (gParty->coins < 9999)
                             gParty->coins++;
                         gParty->bros[1].hp--;
-                        room_show_popup_above(room, room->front, 1, (u8)1, 0, (u8)0);
+                        room_show_popup_above(room, room->front, 1, true, 0, false);
                         play_sound(SOUND_BOUNCE_COIN, -1);
                     }
                     else

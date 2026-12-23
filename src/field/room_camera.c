@@ -43,7 +43,7 @@ void room_place_bros(struct Room *obj)
         struct MapTile *tile;
 
         front->map = obj->map;
-        tile = TILE_QUERY_CONST(obj->map, x, y, &lowerZ, &middleZ, &upperZ, (u8)1, (u8)1);
+        tile = TILE_QUERY_CONST(obj->map, x, y, &lowerZ, &middleZ, &upperZ, true, true);
         if (obj->enterZ == ENTER_ON_UPPER_FLOOR)
         {
             height = upperZ;
