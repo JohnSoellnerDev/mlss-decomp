@@ -112,11 +112,11 @@ u16 *draw_number_sprites(u8 flags, u32 value, u16 *oam, u16 x, u16 y, u16 width,
         }
         for (j = 0; j < count - i - 1; j++)
             place *= 10;
-        tile = bases.tile[flags & 3] + DIV(value, place) * 2 + 32;
+        tile = bases.tile[flags & NUMBER_FONT_MASK] + DIV(value, place) * 2 + 32;
         value -= DIV(value, place) * place;
         if (palette != -1)
             pal = palette;
-        else if (flags & 4)
+        else if (flags & NUMBER_PALETTE_4)
             pal = 4;
         else
         {
@@ -169,7 +169,7 @@ u8 draw_number_attrs(u8 flags, s32 value, struct OamAttrs *oam, u16 x, u16 y, u1
             oam->tileNum = DIV(value, placeValue) * 2 + 33;
         value -= DIV(value, placeValue) * placeValue;
         oam->priority = 1;
-        if (flags & 4)
+        if (flags & NUMBER_PALETTE_4)
             oam->paletteNum = 4;
         else
             oam->paletteNum = 0;

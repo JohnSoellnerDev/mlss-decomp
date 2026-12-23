@@ -184,7 +184,7 @@ struct Room *room_init(struct Room *room, u8 prio, const u8 *tag, u32 id, BoolAr
     room->pendingZone = 0;
     room->leftBro = NO_BRO_LEFT;
     room->followDistance = ONE_CELL;
-    room->iconsForce = 0;
+    room->iconsForce = ICONS_WITH_KEYS;
     room->iconsX = 0;
     room->iconsY = 0;
     room->resumesPairMove = 0;

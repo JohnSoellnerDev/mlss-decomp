@@ -159,7 +159,7 @@ u8 palette_anim_start(struct PaletteFader *fader, u8 useSlot, u16 anim, u8 attr,
     fader->colourIndex = (fader->slots[slot].kind.isObj << 8) + (fader->slots[slot].rows.row << 4);
     CpuCopy32(BG_PALETTE(0) + fader->colourIndex, fader->palettes + fader->colourIndex, PALETTE_SIZE);
     CpuCopy32(BG_PALETTE(0) + fader->colourIndex, fader->slots[slot].colours, PALETTE_SIZE);
-    if (fader->slots[slot].kind.mode & 6)
+    if (fader->slots[slot].kind.mode & PAL_SLOT_HAS_ALTERNATES)
     {
         {
             fader->slots[slot].altColours = NEW(heap_new_array(PALETTE_SIZE, 0, gHeapTagPaletteAnimAlt, 0));
@@ -238,7 +238,7 @@ bool palette_anim_stop(struct PaletteFader *fader, u8 slotIndex, u8 restorePalet
         else
             gSys.bgPalDirty |= 1 << fader->slots[slotIndex].rows.row;
     }
-    if (fader->slots[slotIndex].kind.mode & 6)
+    if (fader->slots[slotIndex].kind.mode & PAL_SLOT_HAS_ALTERNATES)
     {
         if (fader->slots[slotIndex].altColours2 != NULL)
             heap_delete_array(fader->slots[slotIndex].altColours2);
@@ -388,7 +388,7 @@ static inline void fader_free(struct PaletteFader *fader, u32 flags)
     {
         if (entry->kind.state != FADER_SLOT_FREE)
         {
-            if (entry->kind.mode & 6)
+            if (entry->kind.mode & PAL_SLOT_HAS_ALTERNATES)
             {
                 if (entry->altColours2 != NULL)
                     heap_delete(entry->altColours2);

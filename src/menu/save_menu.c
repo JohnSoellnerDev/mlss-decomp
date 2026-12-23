@@ -1057,8 +1057,8 @@ void save_menu_draw_text(struct SaveMenu *view)
                 text_printer_setup(&view->printers[0], view->boxTiles, TEXT_BOX_WIDTH, 0, 0, 0, 0, 2, 5, 4);
                 text_set_string(&view->printers[0], 0, 11, QUESTION_TEXT(view, tbl));
                 PRINT_TRACK(&view->printers[0], QUESTION_TEXT(view, tbl))
-                draw_text(view->boxTiles, TEXT_BOX_WIDTH, 0, 50, tbl[SAVE_MENU_TEXT_YES], 5);
-                draw_text(view->boxTiles, TEXT_BOX_WIDTH, 0, 63, tbl[SAVE_MENU_TEXT_NO], 5);
+                draw_text(view->boxTiles, TEXT_BOX_WIDTH, 0, 50, tbl[SAVE_MENU_TEXT_YES], TEXT_ON_BOX);
+                draw_text(view->boxTiles, TEXT_BOX_WIDTH, 0, 63, tbl[SAVE_MENU_TEXT_NO], TEXT_ON_BOX);
             }
             else
             {

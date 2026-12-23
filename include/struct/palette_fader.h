@@ -12,8 +12,10 @@ enum PaletteSlotMode
     PAL_SLOT_SWAP, /* shows the alternate palettes in turn */
     PAL_SLOT_SWAP_ONCE,
     PAL_SLOT_BLEND, /* fades from one alternate palette to the next */
-    PAL_SLOT_BLEND_ONCE,
+    PAL_SLOT_BLEND_ONCE
 };
+
+#define PAL_SLOT_HAS_ALTERNATES 6 /* the bits that only the modes from PAL_SLOT_SWAP on have */
 
 /* One moving palette of a PaletteFader (slots); filled by palette_anim_start,
  * cleared by palette_anim_stop. */

@@ -212,11 +212,13 @@ u16 *pause_items_draw(struct PauseMenu *menu, u16 *oam)
         {
             oam =
                 draw_number_sprites(NUMBER_RIGHT, gParty->bros[bro].hp, oam, 168 - bro * 112, 100, 3, -1, -1);
-            oam = draw_number_sprites(1, gParty->bros[bro].maxHp, oam, 200 - bro * 112, 100, 3, -1, -1);
+            oam = draw_number_sprites(NUMBER_FONT_1, gParty->bros[bro].maxHp, oam, 200 - bro * 112, 100, 3,
+                                      -1, -1);
             oam = draw_sprite(oam, 194 - bro * 112, 108, 0, OAM_SHAPE_SQUARE, 0, TILE_SLASH, 1, 0, 0, 0);
             oam =
                 draw_number_sprites(NUMBER_RIGHT, gParty->bros[bro].bp, oam, 168 - bro * 112, 116, 3, -1, -1);
-            oam = draw_number_sprites(1, gParty->bros[bro].maxBp, oam, 200 - bro * 112, 116, 3, -1, -1);
+            oam = draw_number_sprites(NUMBER_FONT_1, gParty->bros[bro].maxBp, oam, 200 - bro * 112, 116, 3,
+                                      -1, -1);
             oam = draw_sprite(oam, 194 - bro * 112, 124, 0, OAM_SHAPE_SQUARE, 0, TILE_SLASH, 1, 0, 0, 0);
         }
         oam = draw_sprite(oam, 120 - bro * 112, 88, 0, OAM_SHAPE_SQUARE, 2, (u16)(tileBases[bro] + 32), 3,

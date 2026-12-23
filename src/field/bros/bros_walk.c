@@ -468,17 +468,19 @@ void back_bro_follow_trail(struct Room *room)
 }
 
 /* Slides the button icons off the screen while the bros' buttons and left and right do nothing, and back;
- * iconsForce 1 and 2 show or hide them anyway. */
+ * iconsForce can show or hide them anyway. */
 void room_slide_buttons(struct Room *room)
 {
-    if (room->iconsForce == 2 ||
-        (room->iconsForce == 0 && (gSys.keyMask & (A_BUTTON | B_BUTTON | DPAD_RIGHT | DPAD_LEFT)) == 0))
+    if (room->iconsForce == ICONS_STAY_AWAY ||
+        (room->iconsForce == ICONS_WITH_KEYS &&
+         (gSys.keyMask & (A_BUTTON | B_BUTTON | DPAD_RIGHT | DPAD_LEFT)) == 0))
     {
         if (room->iconsY > ICONS_HIDDEN_Y)
             room->iconsY -= 8;
     }
-    else if (room->iconsForce == 1 ||
-             (room->iconsForce == 0 && (gSys.keyMask & (A_BUTTON | B_BUTTON | DPAD_RIGHT | DPAD_LEFT)) != 0))
+    else if (room->iconsForce == ICONS_STAY ||
+             (room->iconsForce == ICONS_WITH_KEYS &&
+              (gSys.keyMask & (A_BUTTON | B_BUTTON | DPAD_RIGHT | DPAD_LEFT)) != 0))
     {
         if (room->iconsY < 0)
             room->iconsY += 8;
@@ -1872,7 +1874,7 @@ void bros_enter_room(struct Room *room)
         }
     }
     if (room->backWaits)
-        room->iconsForce = 2;
+        room->iconsForce = ICONS_STAY_AWAY;
 }
 
 /* One frame of the walk into the room. The one behind can start later (Room.backWaits). */
@@ -1932,7 +1934,7 @@ void bros_step_entering(struct Room *room)
             bros_line_up(room, 0);
         }
         room->back->hasShadow = room->front->hasShadow = 1;
-        room->iconsForce = 0;
+        room->iconsForce = ICONS_WITH_KEYS;
     }
     else
     {

@@ -151,6 +151,14 @@ enum RoomStep
 /* Room.iconsY: the icons of the buttons are above the screen */
 #define ICONS_HIDDEN_Y (-56)
 
+/* Room.iconsForce: when they are there */
+enum IconsForce
+{
+    ICONS_WITH_KEYS, /* while the bros can be controlled */
+    ICONS_STAY,
+    ICONS_STAY_AWAY
+};
+
 /* How room_start_scroll moves the camera to a place */
 enum ScrollMode
 {
@@ -370,7 +378,7 @@ struct Room
         : 1; /* the bros are carried through the air by a technique: zones on the ground do not count */
     u16 prevFlying : 1;
     u8 pendingZone : 2; /* 1, 2: the script of the zone the bro stands in runs once the action is over */
-    u16 iconsForce : 2; /* the action icons: 1 stay on the screen, 2 stay away */
+    u16 iconsForce : 2; /* enum IconsForce */
     u16 shrinksOtherButton : 1; /* apart: the icon of the bro behind is small */
     u8 backLeads : 1; /* the queue is walked from back to front */
     u8 forceQueue : 1; /* queue a point although the bro has not moved */

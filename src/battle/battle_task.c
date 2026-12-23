@@ -143,8 +143,8 @@ void battle_init(void)
     gWorld->opening = params->opening;
     gWorld->status.luigiLeads = params->luigiLeads;
     sprites_init(32 * TILE_SIZE_4BPP, 0, 0, 170);
-    gObjLists.mode |= 1;
-    gObjLists.mode |= 2;
+    gObjLists.mode |= LIST_SHARES_TILES;
+    gObjLists.mode |= LIST_SHARES_AFFINE;
 }
 
 /* One frame of the battle. It is over when its state function is NULL. */

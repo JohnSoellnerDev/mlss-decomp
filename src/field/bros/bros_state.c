@@ -41,7 +41,7 @@ bool bros_in_whirl(struct Room *room)
 {
     if (room->front->action >= BRO_SPIN_TO_WHIRL && room->front->action <= BRO_SPIN_WHIRL_UP)
         return true;
-    room->iconsForce = 0;
+    room->iconsForce = ICONS_WITH_KEYS;
     return false;
 }
 
@@ -50,7 +50,7 @@ bool bros_on_peg(struct Room *room)
 {
     if (room->front->action >= BRO_SPIN_TO_PEG && room->front->action <= BRO_SPIN_ON_PEG)
         return true;
-    room->iconsForce = 0;
+    room->iconsForce = ICONS_WITH_KEYS;
     return false;
 }
 

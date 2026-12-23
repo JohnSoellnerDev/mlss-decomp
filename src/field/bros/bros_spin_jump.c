@@ -84,7 +84,7 @@ void bros_spin_onto_peg(struct Room *room)
     peg = bro_touched_obj(room, room->front);
     obj_start_straight_move(room->front, MOVE_BY_SPEED, 0, TO_PIXELS(peg->posX), TO_PIXELS(peg->posY),
                             TO_PIXELS(OBJ_Z(room->front)), 0);
-    room->iconsForce = 1;
+    room->iconsForce = ICONS_STAY;
     room->front->stoppedByObjs = 1;
     room->front->autoPriority = 0;
     /* the peg is drawn between the two */
@@ -120,7 +120,7 @@ void bros_spin_into_whirl(struct Room *room)
     room->back->u.bro.busy = room->front->u.bro.busy = 1;
     obj_start_straight_move(room->front, MOVE_BY_SPEED, 0, TO_PIXELS(whirlwind->posX),
                             TO_PIXELS(whirlwind->posY), TO_PIXELS(OBJ_Z(room->front)), 0);
-    room->iconsForce = 1;
+    room->iconsForce = ICONS_STAY;
     room->spinTimer = 2;
     room->front->stoppedByObjs = 1;
     room->front->autoPriority = 0;

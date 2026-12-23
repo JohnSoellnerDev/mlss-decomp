@@ -41,9 +41,11 @@ enum MenuTile
     TILE_GEAR_LISTS = 0x260 /* 8 for each kind of gear */
 };
 
-/* Flags of draw_number_sprites: bits 0-1 the font */
+/* Flags of draw_number_sprites and draw_number_attrs */
+#define NUMBER_FONT_MASK 3
 #define NUMBER_FONT_1 1
 #define NUMBER_FONT_2 2 /* in palette 1 */
+#define NUMBER_PALETTE_4 4
 #define NUMBER_CENTERED 8
 #define NUMBER_RIGHT 0x10
 

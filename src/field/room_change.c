@@ -87,9 +87,10 @@ void room_restore_display(struct Room *room)
         }
         room->newRoom = 0;
     }
-    if (room->iconsForce == 2 ||
-        (room->iconsForce == 0 && (gSys.keyMask & (A_BUTTON | B_BUTTON | DPAD_RIGHT | DPAD_LEFT)) == 0))
-        room->iconsY = -56;
+    if (room->iconsForce == ICONS_STAY_AWAY ||
+        (room->iconsForce == ICONS_WITH_KEYS &&
+         (gSys.keyMask & (A_BUTTON | B_BUTTON | DPAD_RIGHT | DPAD_LEFT)) == 0))
+        room->iconsY = ICONS_HIDDEN_Y;
     if (room->phase == ROOM_IDLE)
     {
         room->phase = ROOM_ENTER;
@@ -571,7 +572,7 @@ void room_start_game_over(struct Room *room)
     if (gameOverKind != 0)
     {
         task_pause(&room->task);
-        room->task.state = 2;
+        room->task.state = ROOM_LOAD_FADER;
         game_over_init(heap_new(sizeof(struct GameOver), 0, gHeapTagGameOver, 0), 8, gHeapTagGameOver,
                        gameOverKind);
     }
