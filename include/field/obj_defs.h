@@ -14,6 +14,10 @@ struct RoomZoneTable;
 #define ROOM_OBJS_DEFS(header) ((header) - (((header)[7] << 8) | (header)[6]))
 #define OBJ_DEF_SIZE 20
 
+/* Parts of a definition: enum FieldObjType, and what becomes FieldObj.defWord1 */
+#define OBJ_DEF_TYPE(def) (((def)[0x12] >> 3) & 7)
+#define OBJ_DEF_WORD1(def) (((def)[0xF] << 24) | ((def)[0xE] << 16) | ((def)[0xD] << 8) | (def)[0xC])
+
 struct FieldObj *obj_load_def(u16 objList, u8 index, struct FieldObj *obj);
 void enemy_body_load_def(u8 index, struct FieldObj *source, struct FieldObj *obj);
 bool enemy_find_body_def(u16 objList, u8 *index, struct FieldObj *obj);

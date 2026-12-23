@@ -348,8 +348,6 @@ u32 cmd_place_part(void *unused0, void *unused1, u32 *cmd)
     s32 value;
     u32 *args;
     s32 action;
-    u32 old;
-    u32 block;
     struct ActorPart *home;
 
     args = cmd;
@@ -363,11 +361,10 @@ u32 cmd_place_part(void *unused0, void *unused1, u32 *cmd)
             value = gWorld->gfxSizes.size1;
         else
             value = gWorld->gfxSizes.size2;
-        old = gWorld->partGfx[args[0]];
-        if (old != 0)
-            sprite_block_free((void *)old);
-        block = (u32)sprite_load_tiles(gPartTemplates[args[1]].setup->spriteId, value, -1, 1);
-        gWorld->partGfx[args[0]] = block;
+        if (gWorld->partGfx[args[0]] != 0)
+            sprite_block_free((void *)gWorld->partGfx[args[0]]);
+        gWorld->partGfx[args[0]] =
+            (u32)sprite_load_tiles(gPartTemplates[args[1]].setup->spriteId, value, -1, 1);
         break;
     case 1:
         if ((s32)args[0] >= 0)
@@ -382,6 +379,14 @@ u32 cmd_place_part(void *unused0, void *unused1, u32 *cmd)
     }
     return 1;
 }
+
+/* Swaps two values by way of `old`, a word */
+#define SWAP(old, a, b)           \
+    {                             \
+        old = (s32)(a);           \
+        a = b;                    \
+        b = (__typeof__(b))(old); \
+    }
 
 /* 0 loads the graphics of sprite args[0], 1 those of effect args[0], 2 makes slots args[0] and args[1]
  * change places, 3 gives slot args[0] the setup of part args[1]. */
@@ -414,24 +419,12 @@ u32 cmd_load_or_swap_parts(void *unused0, void *unused1, u32 *cmd)
     case 2:
         a = gWorld->slots[args[0]];
         b = gWorld->slots[args[1]];
-        tmp = (s32)a->setup;
-        a->setup = b->setup;
-        b->setup = (struct PartSetup *)tmp;
-        tmp = a->id;
-        a->id = b->id;
-        b->id = tmp;
-        tmp = a->body.ofsX;
-        a->body.ofsX = b->body.ofsX;
-        b->body.ofsX = tmp;
-        tmp = a->body.ofsY;
-        a->body.ofsY = b->body.ofsY;
-        b->body.ofsY = tmp;
-        tmp = a->body.ofsZ;
-        a->body.ofsZ = b->body.ofsZ;
-        b->body.ofsZ = tmp;
-        tmp = (u32)a->template;
-        a->template = b->template;
-        b->template = (struct PartTemplate *)tmp;
+        SWAP(tmp, a->setup, b->setup)
+        SWAP(tmp, a->id, b->id)
+        SWAP(tmp, a->body.ofsX, b->body.ofsX)
+        SWAP(tmp, a->body.ofsY, b->body.ofsY)
+        SWAP(tmp, a->body.ofsZ, b->body.ofsZ)
+        SWAP(tmp, a->template, b->template)
         spriteA = a->body.sprite;
         spriteB = b->body.sprite;
         a->body.sprite = spriteB;

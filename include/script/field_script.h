@@ -6,7 +6,7 @@
 #include "struct/script.h"
 
 /* Tests one kind of condition for a watch */
-typedef u32 (*ScriptCondition)(struct Room *room, struct ScriptWatch *watch);
+typedef u8 (*ScriptCondition)(struct Room *room, struct ScriptWatch *watch);
 
 extern const ScriptCondition gScriptConditions[];
 

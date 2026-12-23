@@ -1057,7 +1057,7 @@ u32 cmd_close_text(void *ctx, struct TextLayer *text, void *unused, u32 *slotArg
     if ((s32)*slotArg <= 4)
     {
         text_box_close(text, *slotArg);
-        text_layer_copy_maps(text, (0x1000000 << *slotArg) >> 24);
+        text_layer_copy_maps(text, 1 << *slotArg);
     }
     else
     {

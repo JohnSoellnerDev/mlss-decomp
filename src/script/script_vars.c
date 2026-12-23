@@ -103,6 +103,9 @@ void bros_attack_disable(s16 index, s16 kind, u16 attack)
     }
 }
 
+/* The next byte of a script */
+#define SCRIPT_BYTE(thread) (*(u8 *)(thread)->pc++)
+
 /* Reads the next command of a script: its number into thread->command, its arguments into out. The command
  * tables say how many arguments it has, how many bits each takes (0x80: 4 whole bytes) and which are signed.
  * An argument whose bit is set in the mask before them is the number of a variable (get_var). Returns the new
@@ -112,8 +115,6 @@ u32 script_fetch_command(struct ScriptThread *thread, u32 *out, struct GameVars 
 {
     struct ScriptThread *stream;
     s16 bits;
-    u8 *p;
-    u8 op;
     u8 count;
     u32 mask;
     u8 *widths;
@@ -123,13 +124,10 @@ u32 script_fetch_command(struct ScriptThread *thread, u32 *out, struct GameVars 
 
     stream = thread;
     bits = 8;
-    p = (u8 *)stream->pc;
-    if (p != NULL)
+    if (stream->pc != 0)
     {
-        stream->cmdStart = (u32)p;
-        op = *p;
-        stream->command = op;
-        stream->pc = (u32)(p + 1);
+        stream->cmdStart = stream->pc;
+        stream->command = SCRIPT_BYTE(stream);
         count = gGameVars->cmdArgCount[stream->command];
         if (count != 0)
             mask = gScriptReadBits(&stream->pc, &bits, count);
@@ -145,8 +143,7 @@ u32 script_fetch_command(struct ScriptThread *thread, u32 *out, struct GameVars 
             {
                 if ((*widths & 0x80) == 0)
                 {
-                    v = gScriptReadBits(&stream->pc, &bits, *widths);
-                    *out = v;
+                    v = *out = gScriptReadBits(&stream->pc, &bits, *widths);
                     if ((1 << i) & mask)
                         *out = get_var(vars, thread->vars, localFlags, threadFlags, v);
                     else if (*signs == 1 && ((v >> (*widths - 1)) & 1))
@@ -156,10 +153,10 @@ u32 script_fetch_command(struct ScriptThread *thread, u32 *out, struct GameVars 
                 {
                     if (bits != 8)
                         stream->pc++;
-                    *out = *(u8 *)stream->pc++;
-                    *out |= *(u8 *)stream->pc++ << 8;
-                    *out |= *(u8 *)stream->pc++ << 16;
-                    *out |= *(u8 *)stream->pc++ << 24;
+                    *out = SCRIPT_BYTE(stream);
+                    *out |= SCRIPT_BYTE(stream) << 8;
+                    *out |= SCRIPT_BYTE(stream) << 16;
+                    *out |= SCRIPT_BYTE(stream) << 24;
                     bits = 8;
                 }
                 widths++;

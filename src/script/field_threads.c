@@ -220,22 +220,20 @@ bool field_script_next_command(struct ScriptTask *script, struct FieldObj *obj, 
     }
     if (obj == NULL)
     {
-        struct FieldScriptState *es = gFieldScript;
-        u16 n = es->curThread - 1;
-        u32 *mask = &es->heldMask;
-        u32 bit = 1 << n;
+        struct FieldScriptState *state = gFieldScript;
+        u16 event = state->curThread - 1;
 
-        if (*mask & bit)
+        if (state->heldMask & (1 << event))
         {
             struct FieldObj *held;
 
-            *mask &= ~bit;
-            held = script_object(script, es->heldObj[n]);
+            state->heldMask &= ~(1 << event);
+            held = script_object(script, state->heldObj[event]);
             held->ai.thread.flags &= ~SCRIPT_SUSPENDED;
-            held->prev.heading = es->heldHeading[n];
-            held->heading = es->heldHeading[n];
+            held->prev.heading = state->heldHeading[event];
+            held->heading = state->heldHeading[event];
             if (held->turnsToBro || held->state == 3 || held->state == 4)
-                held->dir = gFieldScript->heldHeading[n] >> 5;
+                held->dir = gFieldScript->heldHeading[event] >> 5;
         }
     }
     if (thread->flags & ~(FIELD_SCRIPT_BEHAVE | SCRIPT_WAIT_MOVE | SCRIPT_RUNNING))

@@ -324,10 +324,7 @@ s8 cmd_branch(void *unused, struct ScriptThread *thread, u32 *src)
 /* Jumps to args[1] if the last script an object started is args[0]. */
 s8 cmd_branch_if_last_script(struct ScriptTask *script, struct ScriptThread *thread, u32 *args)
 {
-    u32 cur = gFieldScript->scriptId;
-    u32 expect = *args++;
-
-    if (cur == expect)
+    if (gFieldScript->scriptId == *args++)
         thread->pc = *args;
     return 1;
 }

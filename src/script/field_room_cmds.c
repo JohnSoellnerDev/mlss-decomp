@@ -81,13 +81,9 @@ s8 cmd_branch_if_condition(struct ScriptTask *script, struct FieldObj *obj, stru
 {
     struct ScriptWatch *watch = &gFieldScript->query;
 
-    ScriptCondition *table;
-    u8 result;
     if (obj != NULL)
         watch->obj = obj;
-    table = (ScriptCondition *)gScriptConditions;
-    result = table[args[0]](SCRIPT_ROOM(script), watch);
-    if (result == args[1])
+    if (gScriptConditions[args[0]](SCRIPT_ROOM(script), watch) == args[1])
         thread->pc = args[2];
     return 1;
 }
@@ -184,35 +180,23 @@ s8 cmd_update_enemies(struct ScriptTask *script, void *unused, u32 *args)
 /* Script command: waits until neither bro is in the middle of an action. */
 s8 cmd_wait_bros_action(struct ScriptTask *script, struct ScriptThread *thread)
 {
-    u32 result;
-
-    if (!bros_in_technique(SCRIPT_ROOM(script)))
-    {
-        result = 1;
-    }
-    else
+    if (bros_in_technique(SCRIPT_ROOM(script)))
     {
         thread->pc = thread->cmdStart;
-        result = 0;
+        return 0;
     }
-    return result;
+    return 1;
 }
 
 /* Script command: waits until the room's transition is over. */
 s8 cmd_wait_room_transition(struct ScriptTask *script, struct ScriptThread *thread)
 {
-    u32 result;
-
-    if (!room_in_transition(SCRIPT_ROOM(script)))
-    {
-        result = 1;
-    }
-    else
+    if (room_in_transition(SCRIPT_ROOM(script)))
     {
         thread->pc = thread->cmdStart;
-        result = 0;
+        return 0;
     }
-    return result;
+    return 1;
 }
 
 /* Script command: 0 starts the end of a room transition, 1 starts the map's line scroll, 2 stops it. */
@@ -328,18 +312,12 @@ s8 cmd_pair_land_on_entry(struct ScriptTask *script, struct ScriptThread *thread
 /* Script command: waits until the bros are together. */
 s8 cmd_wait_bros_together(struct ScriptTask *script, struct ScriptThread *thread, u32 *args)
 {
-    u32 result;
-
-    if (SCRIPT_ROOM(script)->together)
-    {
-        result = 1;
-    }
-    else
+    if (!SCRIPT_ROOM(script)->together)
     {
         thread->pc = thread->cmdStart;
-        result = 0;
+        return 0;
     }
-    return result;
+    return 1;
 }
 
 /* Script command: whether the player may switch the leader. */
@@ -355,21 +333,13 @@ s8 cmd_allow_switch(struct ScriptTask *script, void *unused, u32 *flag)
 /* Script command: jumps to args[1] if the bros have no items and no gear (args[0] = 1), or some (0). */
 s8 cmd_branch_if_inventory_empty(void *unused0, struct ScriptThread *thread, u32 *args)
 {
-    u32 found = item_list_fill(NULL, ITEM_ANYWHERE, BAG_ITEMS);
-    u32 match;
-    u32 expect;
+    u32 count = item_list_fill(NULL, ITEM_ANYWHERE, BAG_ITEMS);
 
-    if (found == 0)
-    {
-        found = gear_list_fill(0, NULL, 1);
-        if (found == 0)
-            found = gear_list_fill(1, NULL, 1);
-    }
-    match = 0;
-    if (found == 0)
-        match = 1;
-    expect = *args++;
-    if (match == expect)
+    if (count == 0)
+        count = gear_list_fill(0, NULL, 1);
+    if (count == 0)
+        count = gear_list_fill(1, NULL, 1);
+    if ((count == 0) == *args++)
         thread->pc = *args;
     return 1;
 }
@@ -421,52 +391,29 @@ s8 cmd_control_fade(struct ScriptTask *script, void *unused, s32 *args)
 /* Script command: waits until the running fade or wipe is over. */
 s8 cmd_wait_fade(struct ScriptTask *script, struct ScriptThread *thread)
 {
-    u32 result;
-
-    if ((u8)room_fade_running(SCRIPT_ROOM(script)) != 1)
-    {
-        result = 1;
-    }
-    else
+    if ((u8)room_fade_running(SCRIPT_ROOM(script)) == 1)
     {
         thread->pc = thread->cmdStart;
-        result = 0;
+        return 0;
     }
-    return result;
+    return 1;
 }
 
 /* Script command: fades the palettes of two masks (block[5], block[6]) to or from a colour of red, green
  * and blue parts in block[1] frames. */
 s8 cmd_fade_palettes_to_colour(struct ScriptTask *script, void *unused, u32 *args)
 {
-    struct Room *room = SCRIPT_ROOM(script);
-    u32 flags = args[0];
-    u32 mode = 1;
-
-    if (flags != 0)
-        mode = 2;
-    room_start_fade(room, mode, args[1], args[2] | (args[3] << 5) | (args[4] << 10), args[5], args[6]);
+    room_start_fade(SCRIPT_ROOM(script), args[0] != 0 ? 2 : 1, args[1],
+                    args[2] | (args[3] << 5) | (args[4] << 10), args[5], args[6]);
     return 1;
 }
 
 /* Script command: like cmd_fade_palettes_to_colour with black, or white with bit 1 of the flags. */
 s8 cmd_fade_palettes(struct ScriptTask *script, void *unused, u32 *args)
 {
-    u32 flags = args[0];
-    u32 limitFlag = flags & 2;
-    u32 modeFlag;
-    u16 limit = 0;
-    u32 mode;
-    struct Room *room;
+    u16 colour = args[0] & 2 ? 0x7FFF : 0;
 
-    if (limitFlag)
-        limit = 0x7FFF;
-    room = SCRIPT_ROOM(script);
-    modeFlag = flags & 1;
-    mode = 1;
-    if (modeFlag)
-        mode = 2;
-    room_start_fade(room, mode, args[1], limit, args[2], args[3]);
+    room_start_fade(SCRIPT_ROOM(script), args[0] & 1 ? 2 : 1, args[1], colour, args[2], args[3]);
     return 1;
 }
 
@@ -889,20 +836,15 @@ s8 cmd_move_beside_entry(struct ScriptTask *script, struct FieldObj *obj, struct
                          s32 *args)
 {
     struct FieldObj *entry = *(SCRIPT_ROOM(script)->entries + args[0]);
-    u32 result;
-    u32 started = obj_start_straight_move(obj, MOVE_BY_FRAMES, 0, (entry->posX >> 8) + args[1],
-                                          (entry->posY >> 8) + args[2], (entry->posZ >> 8) + args[3], 1);
+    bool moves = obj_start_straight_move(obj, MOVE_BY_FRAMES, 0, (entry->posX >> 8) + args[1],
+                                         (entry->posY >> 8) + args[2], (entry->posZ >> 8) + args[3], 1);
 
-    if (started == 0)
-    {
-        result = 1;
-    }
-    else
+    if (moves)
     {
         script_wait_for_move(script, obj, thread, 0);
-        result = 0;
+        return 0;
     }
-    return result;
+    return 1;
 }
 
 /* Script command: puts the object where entry args[0] of the room is. The camera goes along if it
@@ -910,17 +852,10 @@ s8 cmd_move_beside_entry(struct ScriptTask *script, struct FieldObj *obj, struct
 s8 cmd_place_at_entry(struct ScriptTask *script, struct FieldObj *obj, void *unused2, s32 *args)
 {
     struct FieldObj *entry = *(SCRIPT_ROOM(script)->entries + args[0]);
-    struct Room *room;
 
     obj_place(obj, entry->posX, entry->posY, entry->posZ + entry->zOffset, 1, 0);
-    room = SCRIPT_ROOM(script);
-    if (room->cameraFollows)
-    {
-        u32 field = room->cameraTarget;
-
-        if (field == obj->index)
-            camera_jump_to_entry(room, field, 0);
-    }
+    if (SCRIPT_ROOM(script)->cameraFollows && SCRIPT_ROOM(script)->cameraTarget == obj->index)
+        camera_jump_to_entry(SCRIPT_ROOM(script), SCRIPT_ROOM(script)->cameraTarget, 0);
     return 0;
 }
 
@@ -934,14 +869,12 @@ s8 cmd_place_at_point(struct ScriptTask *script, struct FieldObj *obj, void *unu
 
     if (flags != 0)
     {
-        s32 x = args->x << 4;
-
-        args->x = x;
+        args->x <<= 4;
         args->y <<= 4;
         args->z <<= 4;
         if ((flags & 0xF) == 0)
         {
-            args->x = x + 8;
+            args->x += 8;
             args->y = (args->y >> 4 << 4) + 8;
         }
     }
@@ -961,20 +894,15 @@ s8 cmd_place_at_point(struct ScriptTask *script, struct FieldObj *obj, void *unu
 s8 cmd_move_to_entry(struct ScriptTask *script, struct FieldObj *obj, struct ScriptThread *thread, s32 *args)
 {
     struct FieldObj *entry = *(SCRIPT_ROOM(script)->entries + args[0]);
-    u32 result;
-    u32 started = obj_start_straight_move(obj, MOVE_BY_SPEED, 0, entry->posX >> 8, entry->posY >> 8,
-                                          entry->posZ >> 8, 0);
+    bool moves = obj_start_straight_move(obj, MOVE_BY_SPEED, 0, entry->posX >> 8, entry->posY >> 8,
+                                         entry->posZ >> 8, 0);
 
-    if (started == 0)
-    {
-        result = 1;
-    }
-    else
+    if (moves)
     {
         script_wait_for_move(script, obj, thread, 0);
-        result = 0;
+        return 0;
     }
-    return result;
+    return 1;
 }
 
 /* Script command: moves the object args[1] pixels in direction args[0] (0-7 clockwise from the back, 8
@@ -1007,7 +935,7 @@ s8 cmd_move_in_direction(struct ScriptTask *script, struct FieldObj *obj, struct
  * for it. args[1] bit 0: relative, bits 1-2: how args[5] is meant (1: a speed). */
 s8 cmd_move_object(struct ScriptTask *script, struct FieldObj *obj, struct ScriptThread *thread, s32 *args)
 {
-    u32 hit;
+    bool moves;
     u32 result;
 
     if (args[0] != 0)
@@ -1024,8 +952,8 @@ s8 cmd_move_object(struct ScriptTask *script, struct FieldObj *obj, struct Scrip
         if (args[5] != 0)
             obj_set_move_speed(obj, args[5]);
     }
-    hit = obj_start_straight_move(obj, (args[1] >> 1) & 3, args[1] & 1, args[2], args[3], args[4], args[5]);
-    if (hit == 0)
+    moves = obj_start_straight_move(obj, (args[1] >> 1) & 3, args[1] & 1, args[2], args[3], args[4], args[5]);
+    if (!moves)
     {
         result = 1;
     }

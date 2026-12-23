@@ -72,7 +72,7 @@ s8 cmd_start_thread(struct ScriptTask *script, struct ScriptThread *unused, u32 
 {
     s32 kind = *args++;
     struct ScriptThread *thread;
-    struct ScriptThread *event2;
+    struct ScriptThread *second;
 
     switch (kind)
     {
@@ -96,9 +96,9 @@ s8 cmd_start_thread(struct ScriptTask *script, struct ScriptThread *unused, u32 
         }
         /* fall through */
     case 3:
-        event2 = &gFieldScript->threads[FIELD_THREAD_EVENT_2];
-        if (SCRIPT_THREAD_IDLE(event2) && gFieldScript->eventsOverlap)
-            thread_start_script(script->ctx, event2, *args, 0, SCRIPT_RUNNING, 0xFF);
+        second = &gFieldScript->threads[FIELD_THREAD_EVENT_2];
+        if (SCRIPT_THREAD_IDLE(second) && gFieldScript->eventsOverlap)
+            thread_start_script(script->ctx, second, *args, 0, SCRIPT_RUNNING, 0xFF);
         break;
     }
     return 1;
@@ -190,7 +190,7 @@ s8 cmd_set_object_flag(struct ScriptTask *script, struct FieldObj *obj, void *un
     case 4: /* the collision flags of its record, or none */
     {
         u8 *table = *(gRoomObjLists + SCRIPT_ROOM(script)->objList);
-        u8 *def = ROOM_OBJS_DEFS(table) + obj->index * 0x14;
+        u8 *def = ROOM_OBJS_DEFS(table) + obj->index * OBJ_DEF_SIZE;
 
         OBJ_RESET_COLLISION(obj, def, *args)
         break;
@@ -363,7 +363,7 @@ s8 cmd_entry_set_flag(struct ScriptTask *script, void *unused, u32 *args)
     case 3:
     {
         u8 *table = *(gRoomObjLists + SCRIPT_ROOM(script)->objList);
-        u8 *def = ROOM_OBJS_DEFS(table) + obj->index * 0x14;
+        u8 *def = ROOM_OBJS_DEFS(table) + obj->index * OBJ_DEF_SIZE;
 
         OBJ_RESET_COLLISION(obj, def, *args)
         break;
@@ -944,11 +944,11 @@ s8 cmd_set_behaviour_value(void *unused0, struct FieldObj *obj, void *unused2, u
 }
 
 /* The four values of a group are the next four arguments. Speeds are in 1/(16 << shift) of a pixel. */
-#define TAKE_SPEED(field, arg, shift)               \
-    if ((v = (arg)) & ARG_FRACTION)                 \
-        field = (v & ARG_FRACTION_MASK) << (shift); \
-    else                                            \
-        field = v << ((shift) + 4);
+#define TAKE_SPEED(field, arg, shift)                   \
+    if ((arg) & ARG_FRACTION)                           \
+        field = ((arg) & ARG_FRACTION_MASK) << (shift); \
+    else                                                \
+        field = (arg) << ((shift) + 4);
 #define TAKE_FOUR(field, arg) \
     (field)[0] = *(arg)++;    \
     (field)[1] = *(arg)++;    \
@@ -961,31 +961,25 @@ s8 cmd_set_behaviour_value(void *unused0, struct FieldObj *obj, void *unused2, u
     TAKE_SPEED((field)[3], (arg)[1], shift)
 
 /* Sets a group of four values it picks from at random, see cmd_set_behaviour_value. */
-s8 cmd_set_behaviour_values(void *unused0, struct FieldObj *obj, void *unused2, u32 *cmds)
+s8 cmd_set_behaviour_values(void *unused0, struct FieldObj *obj, void *unused2, u32 *arg)
 {
     struct FieldObj *target;
-    struct FieldObjWander *params;
-    struct FieldObjOrbit *paramsAlt;
-    u32 *arg = cmds;
-    u32 v;
-    u32 w;
+    struct FieldObjWander *wander;
+    struct FieldObjOrbit *orbit;
 
-    if (*arg++ != 0)
-        target = obj->u.enemy.body;
-    else
-        target = obj;
-    params = &target->ai.params.wander;
-    paramsAlt = &target->ai.params.orbit;
+    target = *arg++ != 0 ? obj->u.enemy.body : obj;
+    wander = &target->ai.params.wander;
+    orbit = &target->ai.params.orbit;
     switch (*arg++)
     {
     case 0:
-        TAKE_FOUR_SPEEDS(params->animSpeed, arg, 0)
+        TAKE_FOUR_SPEEDS(wander->animSpeed, arg, 0)
         break;
     case 1:
-        TAKE_FOUR_SPEEDS(params->speed, arg, 4)
+        TAKE_FOUR_SPEEDS(wander->speed, arg, 4)
         break;
     case 2:
-        TAKE_FOUR(params->wait, arg)
+        TAKE_FOUR(wander->wait, arg)
         break;
     case 3:
         arg[0] <<= 4;
@@ -994,25 +988,25 @@ s8 cmd_set_behaviour_values(void *unused0, struct FieldObj *obj, void *unused2, 
         arg[3] <<= 4;
         /* fall through */
     case 4:
-        TAKE_FOUR(params->hopHeight, arg)
+        TAKE_FOUR(wander->hopHeight, arg)
         break;
     case 5:
-        TAKE_FOUR(params->jumpSpeed, arg)
+        TAKE_FOUR(wander->jumpSpeed, arg)
         break;
     case 6:
-        TAKE_FOUR(params->jumpGravity, arg)
+        TAKE_FOUR(wander->jumpGravity, arg)
         break;
     case 7:
-        TAKE_FOUR(paramsAlt->radii, arg)
+        TAKE_FOUR(orbit->radii, arg)
         break;
     case 8:
-        TAKE_FOUR(paramsAlt->holdTimes, arg)
+        TAKE_FOUR(orbit->holdTimes, arg)
         break;
     case 9:
-        TAKE_FOUR(params->animSpeed, arg)
+        TAKE_FOUR(wander->animSpeed, arg)
         break;
     case 10:
-        TAKE_FOUR(params->speed, arg)
+        TAKE_FOUR(wander->speed, arg)
         break;
     }
     return 1;
@@ -1092,38 +1086,37 @@ s8 cmd_scroll_to_entry(struct ScriptTask *script, struct ScriptThread *thread, s
     return 0;
 }
 
-/* Background motion cmd[0] starts by (cmd[2], cmd[3]), in cells with bit 0 of cmd[1]. cmd[4] is its time in
+/* Background motion args[0] starts by (args[2], args[3]), in cells with bit 0 of args[1]. args[4] is its time in
  * frames, or its speed when the bits above are 1. */
-s8 cmd_start_motion(void *unused0, struct FieldObj *obj, void *unused2, u32 *cmd)
+s8 cmd_start_motion(void *unused0, struct FieldObj *obj, void *unused2, u32 *args)
 {
-    u32 *p = cmd;
-    struct MotionSlot *slot = &gFieldScript->motions[*p];
-    u32 k = *p++;
+    struct MotionSlot *slot = &gFieldScript->motions[*args];
+    u32 index = *args++;
 
-    gFieldScript->motionMask |= 1 << k;
+    gFieldScript->motionMask |= 1 << index;
 
-    p[1] = -p[1];
-    p[2] = -p[2];
-    if ((p[0] & 1) != 0)
+    args[1] = -args[1];
+    args[2] = -args[2];
+    if ((args[0] & 1) != 0)
     {
-        p[1] = p[1] << 4;
-        p[2] = p[2] << 4;
+        args[1] = args[1] << 4;
+        args[2] = args[2] << 4;
     }
-    if (((s32)p[0] >> 1 & 3) == 1)
+    if (((s32)args[0] >> 1 & 3) == 1)
     {
-        s32 magnitude = SQRT((p[1] * p[1] + p[2] * p[2]) << 4);
+        s32 magnitude = SQRT((args[1] * args[1] + args[2] * args[2]) << 4);
 
-        if ((p[3] & ARG_FRACTION) != 0)
-            p[3] = (p[3] & ARG_FRACTION_MASK) << 2;
+        if ((args[3] & ARG_FRACTION) != 0)
+            args[3] = (args[3] & ARG_FRACTION_MASK) << 2;
         else
-            p[3] = p[3] << 6;
-        slot->vx = (s32)((p[3] * p[1]) << 4) / magnitude;
-        slot->vy = (s32)((p[3] * p[2]) << 4) / magnitude;
+            args[3] = args[3] << 6;
+        slot->vx = (s32)((args[3] * args[1]) << 4) / magnitude;
+        slot->vy = (s32)((args[3] * args[2]) << 4) / magnitude;
     }
     else
     {
-        slot->vx = (s32)(p[1] << 8) / (s32)p[3];
-        slot->vy = (s32)(p[2] << 8) / (s32)p[3];
+        slot->vx = (s32)(args[1] << 8) / (s32)args[3];
+        slot->vy = (s32)(args[2] << 8) / (s32)args[3];
     }
     slot->yBase = 0;
     slot->xBase = 0;
@@ -1133,8 +1126,8 @@ s8 cmd_start_motion(void *unused0, struct FieldObj *obj, void *unused2, u32 *cmd
         slot->owner = obj->index + FIELD_THREAD_OBJECT;
     else
         slot->owner = gFieldScript->curThread;
-    slot->xLim = p[1];
-    slot->yLim = p[2];
+    slot->xLim = args[1];
+    slot->yLim = args[2];
     return 1;
 }
 

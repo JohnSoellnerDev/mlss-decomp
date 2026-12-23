@@ -41,6 +41,14 @@ struct TaskClass
     OBJ_METHOD(void, destroy, void *obj, u32 flags);
 };
 
+/* Runs a task at once. */
+static inline void task_run(struct Task *task)
+{
+    const struct TaskDesc *vt = task->vtable;
+
+    vt->run.fn((u8 *)task + vt->run.thisOffset);
+}
+
 /* Destroys the object a task belongs to and frees it. */
 static inline void task_delete(struct Task *task)
 {

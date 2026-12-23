@@ -374,7 +374,6 @@ void battle_script_step_scroll(struct BattleScript *script, struct BattleThread 
 void battle_script_step_shake(struct BattleScript *script)
 {
     struct BattleScriptState *state = script->state;
-    struct BattleScriptState *cur;
     s16 dx;
     s16 dy;
 
@@ -404,9 +403,8 @@ void battle_script_step_shake(struct BattleScript *script)
         script->state->shake.timer = script->state->shake.period;
         script->state->shake.amplitude = -script->state->shake.amplitude;
     }
-    cur = script->state;
     /* stopping, and a swing has just ended */
-    if (cur->shakeCtrl.stop == 1 && cur->shake.timer == cur->shake.period)
+    if (script->state->shakeCtrl.stop == 1 && script->state->shake.timer == script->state->shake.period)
     {
         battle_map_set_camera(gWorld->battleMap, 0, 0);
         script->state->shakeCtrl.stop = 0;

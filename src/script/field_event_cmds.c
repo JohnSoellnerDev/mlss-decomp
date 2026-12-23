@@ -147,13 +147,8 @@ s8 cmd_bros_formation(struct ScriptTask *script, struct ScriptThread *thread, u3
         SCRIPT_ROOM(script)->together = 0;
         /* fall through */
     case 6:
-    {
-        struct Room *target = SCRIPT_ROOM(script);
-        u32 bit = args[0] - 5;
-
-        target->joinsOnTouch = bit;
+        SCRIPT_ROOM(script)->joinsOnTouch = args[0] - 5;
         break;
-    }
     case 7:
         bros_join(SCRIPT_ROOM(script), 1);
         break;
@@ -235,11 +230,9 @@ s8 cmd_set_record_done(void *unused0, void *unused1, u32 *args)
         u8 *header = *(gRoomObjLists + area->objList);
         u8 *def = ROOM_OBJS_DEFS(header) + *args++ * OBJ_DEF_SIZE;
 
-        if (((def[0x12] >> 3) & 7) == FIELD_OBJ_ENEMY)
+        if (OBJ_DEF_TYPE(def) == FIELD_OBJ_ENEMY)
         {
-            u32 word = (def[0xF] << 24) | (def[0xE] << 16) | (def[0xD] << 8) | def[0xC];
-
-            set_flag(NULL, NULL, FLAG_ENEMY_DEFEATED(word >> 10), *args);
+            set_flag(NULL, NULL, FLAG_ENEMY_DEFEATED((u32)OBJ_DEF_WORD1(def) >> 10), *args);
         }
     }
     else

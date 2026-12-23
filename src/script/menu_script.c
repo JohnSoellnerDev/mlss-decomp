@@ -101,14 +101,14 @@ void menu_script_speech_box_at(struct MenuScript *script, s32 x, s32 y, u32 text
 {
     s16 tailX = x;
     u32 flags = 9; /* frame style 1, tail style 1 */
-    u32 number = ((struct Room *)SCRIPT_SCREEN(script))->leader;
-    struct FieldObj *leader = *(((struct Room *)SCRIPT_SCREEN(script))->entries + number);
+    u32 number = (SCRIPT_ROOM(script))->leader;
+    struct FieldObj *leader = *((SCRIPT_ROOM(script))->entries + number);
     s32 leadX;
     s32 leadY;
     s32 cols;
     s32 tailOfs;
 
-    room_entry_screen_pos((struct Room *)SCRIPT_SCREEN(script), number, &leadX, &leadY);
+    room_entry_screen_pos(SCRIPT_ROOM(script), number, &leadX, &leadY);
     SPEECH_BOX_AVOID_LEADER(x, y, 3, 8, leadX, leadY, leader->spriteHeight, tailX, flags);
     SPEECH_BOX_PLACE_Y(y, 3, 8, flags, (u16)(flags & SPEECH_BOX_SIDE));
     cols = (lang_text_size(script->text, (u8 **)text) >> 16) & 0xFF;
