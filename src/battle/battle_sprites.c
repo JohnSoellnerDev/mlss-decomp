@@ -1248,7 +1248,7 @@ void oam_rows_draw(union OamCursor *cursor, u32 count, s32 x, s32 y, u32 zBits, 
             {
                 oam[0] = coord | *row++ | attr0;
                 coord = OAM_X(x - *row++);
-                oam[1] = coord | (*row++ ^ 0x1000); /* flipped */
+                oam[1] = coord | (*row++ ^ OAM_HFLIP);
             }
             attrs[2] = *row;
             coord = *row++ & 0xC00;

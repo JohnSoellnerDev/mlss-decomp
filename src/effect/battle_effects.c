@@ -915,7 +915,7 @@ void chain_step_and_draw(struct ChainLink *links, s32 count)
             oam_node_set_position(spr, pos[0], pos[1]);
             spr->attr2 = (spr->attr2 & 0xFC00) | 4 | bits;
             spr->attr2 = (spr->attr2 & 0x0FFF) | OAM_PALETTE(pal) | bits;
-            spr->attr2 = (spr->attr2 & 0xF3FF) | ((spr->key >> 30) << 10);
+            spr->attr2 = (spr->attr2 & ~OAM_PRIORITY(3)) | OAM_PRIORITY(spr->key >> 30);
             spr = spr->next;
         }
     }

@@ -26,6 +26,8 @@ below for all of them). For the code it hardly matters, so this is C.
   needs `__attribute__((packed))`, or its `sizeof` is rounded up (`struct CellAffine`); a struct of bit fields read through a pointer loads a word without it.
 - What is read from a `union` may have been changed by any store, so it is read again after every one. A field that the
   original keeps reading although nothing touches it is part of a union (`union ScrollPos` in the mine cart games).
+- A store to a `u16` field of a struct makes a zero of its own, which a later `x = 0` then shares; a store through a
+  `u16 *` does not.
 - A global that is addressed by its number (`OBJ_LISTS`, `((struct ObjListHead *)0x0203FFB8)`) may be changed by a store
   through any pointer, one that is addressed by its symbol may not when the pointer is the first parameter. The number
   needs a line in `config/pool_numbers.txt`.
@@ -108,6 +110,7 @@ below for all of them). For the code it hardly matters, so this is C.
 - `A - (B + 0x500)` is folded into `(A - 0x500) - B`. `x <= -y` gives `cmn`, `x + y <= 0` an addition.
 - The terms of a sum keep their order, a constant in the middle as well: `z + PIXELS(15) + PIXELS(offset)`
   (`room_show_popup_above`).
+- `angle > 0 && angle < 0x5800` on a `u16` is the original of `(u16)(angle - 1) <= 0x57FE`.
 
 - `cond ? A : B` with two constants loads the one for "false", tests, and adds the difference. If the constants
   come out the other way around, the condition was negated.
@@ -143,7 +146,10 @@ below for all of them). For the code it hardly matters, so this is C.
   instructions to that count which are gone in the end.
 - Variables used in a loop count more in the choice of registers, the deeper the loop. A function that matches with
   `goto` and differs with loops only in its registers was probably written with `goto` (`track_step` in
-  `src/sound/sound_driver.c`, `text_layer_update` in `src/text/text_layer.c`).
+  `src/sound/sound_driver.c`, `text_layer_update` in `src/text/text_layer.c`). The same when an address is worked out
+  again in every pass although it never changes (`tile_draw_rle_rows` in `src/battle/battle_screen.c`).
+- A pointer to an array of a struct in a local (`slots = gWorld->slots;`) puts its address in front of the constants of the
+  loop; the array written out in the loop comes after them (`count_targets_on_side`).
 
 ## Branches
 
@@ -170,6 +176,10 @@ below for all of them). For the code it hardly matters, so this is C.
 - A `static inline` and a macro with the same text do not give the same code: parameters of an inline are
   variables of their own, and their address and lifetime matter. If one form differs only in registers, try the
   other, for macros also with and without `do { } while (0)`.
+- An inline function that gets the object and reads the field itself, and one that gets the value, differ in what is worked
+  out first (`bp_right_edge` in `src/battle/battle_hud.c`). Try both before a variable of the caller.
+- `a->x = (p = b->part)->homeX` works out the address of `a->x` before `p`. In an inline function two locals in that order
+  do the same: `s32 *x = &a->x; struct ActorPart *p = b->part;` (`ring_goal_set` in `src/battle/enemies/magikoopa.c`).
 - An offset of 0 that is passed to an inline function (`obj->targetY += dy`) leaves no instruction, but the
   address counts as used and moves the other registers (`aim_off_bros` in `src/battle/enemies/popple.c`).
 - `object->flags |= c ? A : B` and a setter that gets `object->flags | (c ? A : B)` differ in the registers of

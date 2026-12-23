@@ -783,7 +783,7 @@ void oam_node_place_at(struct OamNode *node, s32 x, s32 y, s32 h)
     oam_node_set_position(node, pos[0], pos[1]);
     packedH = pos[2] | 0x40000000;
     node->key = packedH;
-    node->attr2 = (node->attr2 & 0xF3FF) | ((packedH >> 30) << 10);
+    node->attr2 = (node->attr2 & ~OAM_PRIORITY(3)) | OAM_PRIORITY(packedH >> 30);
 }
 
 /* How many OBJs the current picture of a sprite has. */

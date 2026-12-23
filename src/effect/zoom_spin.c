@@ -141,10 +141,10 @@ void zoom_spin_end_vblank(void)
             attr1 = oam->attr1;                                                                    \
             half = halfSizes[(attr1.v >> 14) | ((oam->attr0 >> 14) << 2)];                         \
             attr0 = oam->attr0;                                                                    \
-            mode = oam->attr0 & 0x300;                                                             \
-            if (mode != 0x200)                                                                     \
+            mode = oam->attr0 & OAM_AFFINE_DOUBLE;                                                 \
+            if (mode != OAM_HIDDEN)                                                                \
             {                                                                                      \
-                if (mode == 0x300)                                                                 \
+                if (mode == OAM_AFFINE_DOUBLE)                                                     \
                     half *= 2;                                                                     \
                 oldY = attr0 & 0xFF;                                                               \
                 dy = 0x50 - ((attr0 & 0xFF) + half);                                               \
