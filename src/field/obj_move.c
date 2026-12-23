@@ -407,13 +407,13 @@ void obj_check_move_end(struct FieldObj *obj)
     }
     if (obj->visible)
     {
-        if (obj->scaleXMode && obj->sprite->scaleX == (s16)obj->scaleXTarget)
+        if (obj->scaleXMode && obj->sprite->scaleX == obj->scaleXTarget)
             obj->scaleXMode = 0;
-        if (obj->scaleYMode && obj->sprite->scaleY == (s16)obj->scaleYTarget)
+        if (obj->scaleYMode && obj->sprite->scaleY == obj->scaleYTarget)
             obj->scaleYMode = 0;
-        if (obj->stretchXMode && obj->sprite->stretchX == (s16)obj->scaleXTarget)
+        if (obj->stretchXMode && obj->sprite->stretchX == obj->scaleXTarget)
             obj->stretchXMode = 0;
-        if (obj->stretchYMode && obj->sprite->stretchY == (s16)obj->scaleYTarget)
+        if (obj->stretchYMode && obj->sprite->stretchY == obj->scaleYTarget)
             obj->stretchYMode = 0;
         if (obj->rotationMode && obj->rotationStart + obj->rotationOffset == obj->rotationTarget)
             obj->rotationMode = 0;
@@ -448,7 +448,7 @@ void obj_end_jump(struct FieldObj *obj)
         obj->rising = 0;
         obj->jumpStartZ = obj->jumpStartOffset = -1;
         obj->moveSpeed = obj->savedMoveSpeed;
-        if ((s16)obj->savedGravity != -1)
+        if (obj->savedGravity != -1)
         {
             obj->defaultGravity = obj->savedGravity;
             obj->savedGravity = -1;

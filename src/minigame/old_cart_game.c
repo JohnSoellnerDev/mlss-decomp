@@ -111,12 +111,12 @@ void old_cart_irq_hblank_bars(void)
             DmaCopy32(0, gOldCartGame->waterPalette, BG_PLTT, sizeof(gOldCartGame->waterPalette));
             REG_BG1HOFS = (gOldCartGame->scroll.pos.x >> 8) + gOldCartGame->waveOffsets[scanline];
         }
-        if (scanline <= (s16)gOldCartLines->barLines)
+        if (scanline <= gOldCartLines->barLines)
         {
             REG_BLDCNT = BLDCNT_DARKEN_ALL;
             REG_BLDY = BLDY_BLACK;
         }
-        else if (scanline > SCREEN_HEIGHT - (s16)gOldCartLines->barLines)
+        else if (scanline > SCREEN_HEIGHT - gOldCartLines->barLines)
         {
             REG_BLDCNT = BLDCNT_DARKEN_ALL;
             REG_BLDY = BLDY_BLACK;

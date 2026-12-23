@@ -345,8 +345,8 @@ void room_start_scroll(struct Room *room, u32 mode, u32 relative, s32 targetX, s
     room->scrollToY = targetY;
     if (mode == 1)
     {
-        s32 dx = (s16)room->scrollToX - (s16)room->scrollFromX;
-        s32 dy = (s16)room->scrollToY - (s16)room->scrollFromY;
+        s32 dx = room->scrollToX - room->scrollFromX;
+        s32 dy = room->scrollToY - room->scrollFromY;
         s32 dist = SQRT(dx * dx + dy * dy);
         s32 frames = (dist << 8) / speed;
         u16 *duration = &room->scrollDuration;
@@ -371,19 +371,19 @@ void room_step_scroll(struct Room *room)
     if (room->cameraAxes)
     {
         room->scrollTime++;
-        room->scrollX = room->scrollFromX + ((s16)room->scrollToX - (s16)room->scrollFromX) *
-                                                room->scrollTime / room->scrollDuration;
-        room->scrollY = room->scrollFromY + ((s16)room->scrollToY - (s16)room->scrollFromY) *
-                                                room->scrollTime / room->scrollDuration;
+        room->scrollX = room->scrollFromX +
+                        (room->scrollToX - room->scrollFromX) * room->scrollTime / room->scrollDuration;
+        room->scrollY = room->scrollFromY +
+                        (room->scrollToY - room->scrollFromY) * room->scrollTime / room->scrollDuration;
         arrived = 0;
-        if (((s16)room->scrollToX >= (s16)room->scrollFromX && (s16)room->scrollToX <= (s16)room->scrollX) ||
-            ((s16)room->scrollToX <= (s16)room->scrollFromX && (s16)room->scrollToX >= (s16)room->scrollX))
+        if ((room->scrollToX >= room->scrollFromX && room->scrollToX <= (s16)room->scrollX) ||
+            (room->scrollToX <= room->scrollFromX && room->scrollToX >= (s16)room->scrollX))
         {
             room->scrollX = room->scrollToX;
             arrived = 1;
         }
-        if (((s16)room->scrollToY >= (s16)room->scrollFromY && (s16)room->scrollToY <= (s16)room->scrollY) ||
-            ((s16)room->scrollToY <= (s16)room->scrollFromY && (s16)room->scrollToY >= (s16)room->scrollY))
+        if ((room->scrollToY >= room->scrollFromY && room->scrollToY <= (s16)room->scrollY) ||
+            (room->scrollToY <= room->scrollFromY && room->scrollToY >= (s16)room->scrollY))
         {
             room->scrollY = room->scrollToY;
             arrived |= 2;

@@ -392,9 +392,9 @@ void command_ring_update(struct CommandRing *ring)
     activeX = active->body.posX;
     activeY = active->body.posY;
     count = ring->shown;
-    ringRadius = (s16)gWorld->blockRadius;
+    ringRadius = gWorld->blockRadius;
     index = gWorld->commandRing->index;
-    angle = (s16)gWorld->blockAngle;
+    angle = gWorld->blockAngle;
 
     targetAngle = DIV(index << 8, count);
     diff = (targetAngle - angle) & 0xFF;
@@ -1561,7 +1561,7 @@ void hint_window_slide_out(struct RasterNode *line)
         }
         line->handler = hint_window_slid_out;
     }
-    panelY = (s16)gWorld->hintWindow->windowLine->scroll;
+    panelY = gWorld->hintWindow->windowLine->scroll;
     REG_BG2VOFS = panelY - ((h = line->slide) + 6);
     REG_BG3VOFS = REG_BUF_BG3VOFS - line->slide;
     HINT_WINDOW_SET_EDGES(line);
@@ -1624,7 +1624,7 @@ void hint_window_slide_in(struct RasterNode *line)
     }
     else
     {
-        bgBase = (s16)gWorld->hintWindow->windowLine->scroll;
+        bgBase = gWorld->hintWindow->windowLine->scroll;
         REG_BG2VOFS = bgBase - (prevPlus3 = prevHeight + 3);
         REG_BG3VOFS = REG_BUF_BG3VOFS - line->slide;
         HINT_WINDOW_SET_EDGES(line);
@@ -2468,7 +2468,7 @@ void hint_window_set_registers(struct RasterNode *line)
         scroll = 8;
     else
         scroll = gWorld->hintWindow->scroll / 0x100;
-    REG_BG2OFS = ((u16)(scroll - 7)) | (((s16)line->scroll - 6) << 16);
+    REG_BG2OFS = ((u16)(scroll - 7)) | ((line->scroll - 6) << 16);
     REG_WININOUT = (WIN_ALL_LAYERS | WIN_OTHER(WIN_ALL_LAYERS)) |
                    (((WIN_ALL_LAYERS & ~WIN_BG2) | WIN_OTHER(WIN_ALL_LAYERS)) << 16);
     REG_WINH = WIN_RANGE(127, SCREEN_WIDTH) | (WIN_RANGE(127, SCREEN_WIDTH) << 16);
@@ -2482,7 +2482,7 @@ void hint_window_change_text(struct HintWindow *window)
     struct RasterNode *windowLine = window->windowLine;
 
     windowLine->scroll -= 3;
-    if (REG_BUF_BG2VOFS - 0xF > (s16)windowLine->scroll)
+    if (REG_BUF_BG2VOFS - 0xF > windowLine->scroll)
     {
         windowLine->scroll = REG_BUF_BG2VOFS - 0xF;
         hint_window_show_text(window);
@@ -2763,7 +2763,7 @@ void hint_window_slide_back(struct HintWindow *line)
     struct RasterNode *windowLine = line->windowLine;
 
     windowLine->scroll += 3;
-    if ((s16)windowLine->scroll > REG_BUF_BG2VOFS)
+    if (windowLine->scroll > REG_BUF_BG2VOFS)
     {
         windowLine->scroll = REG_BUF_BG2VOFS;
         line->fn = hint_window_step;

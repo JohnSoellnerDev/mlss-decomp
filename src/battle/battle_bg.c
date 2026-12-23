@@ -142,8 +142,8 @@ struct BattleMap *battle_bg_init(struct BattleMap *map, u8 kind, const u8 *tag, 
     else if ((gBattleBgs[map->selector].backMode & 3) == BATTLE_BG_ONLY_Y)
         map->scaleX = 4;
     map->driftPhase = 0;
-    map->backX = (((s16)map->groundX * map->scaleX) >> 2) + map->baseX;
-    map->backY = (((s16)map->groundY * map->scaleY) >> 2) + map->baseY;
+    map->backX = ((map->groundX * map->scaleX) >> 2) + map->baseX;
+    map->backY = ((map->groundY * map->scaleY) >> 2) + map->baseY;
     backPriority = gBattleBgs[map->selector].priorities >> 4;
     groundPriority = gBattleBgs[map->selector].priorities & 0xF;
     REG_BUF_BG0CNT = gBattleBgPriorities[backPriority] | (BGCNT_TXT512x256 | BGCNT_SCREENBASE(26));
@@ -207,8 +207,8 @@ void battle_bg_step(struct BattleMap *map)
         }
         else
         {
-            map->backX = (((s16)map->groundX * map->scaleX) >> 2) + map->baseX;
-            map->backY = (((s16)map->groundY * map->scaleY) >> 2) + map->baseY;
+            map->backX = ((map->groundX * map->scaleX) >> 2) + map->baseX;
+            map->backY = ((map->groundY * map->scaleY) >> 2) + map->baseY;
         }
         map->moveY = 0;
         map->moveX = 0;

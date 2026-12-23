@@ -801,7 +801,7 @@ struct CartObj *cart_hero_init(struct CartObj *obj, const struct CartSpawn *spaw
 /* Counts down until the last sound can be played again. */
 void cart_game_update_sound(struct CartGame *game)
 {
-    if ((s16)--game->cooldownFrames < 0)
+    if (--game->cooldownFrames < 0)
         game->cooldownSound = 0;
 }
 

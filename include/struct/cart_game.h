@@ -81,7 +81,7 @@ struct CartGame
     s16 levelRecord; /* the records read at setup (script vars 0x1CDF / 0x1CE0) */
     s16 diamondRecord;
     s16 cooldownSound;  /* sound id last started by cart_game_play_sound; 0 once its cooldown ends */
-    u16 cooldownFrames; /* frames left on that sound's cooldown (cart_game_play_sound sets 0x5A) */
+    s16 cooldownFrames; /* frames left on that sound's cooldown (cart_game_play_sound sets 0x5A) */
     s16 diamonds;          /* the counter's value at the end of the last level */
     u8 filler1F2E[2];
     struct Task *drawTask; /* runs cart_draw_task_update */

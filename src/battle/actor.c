@@ -604,8 +604,8 @@ void heroes_in_front_step(struct TaskNode *task)
     {
         if (luigi->mode.side == SIDE_HERO)
         {
-            s32 marioDepth = mario->drawGroup + (s8)mario->drawDepth;
-            s32 luigiDepth = luigi->drawGroup + (s8)luigi->drawDepth;
+            s32 marioDepth = mario->drawGroup + mario->drawDepth;
+            s32 luigiDepth = luigi->drawGroup + luigi->drawDepth;
 
             if (marioDepth < luigiDepth)
                 luigi->sprite->depth++;

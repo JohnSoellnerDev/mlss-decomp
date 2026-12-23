@@ -192,7 +192,7 @@ u32 old_cart_hero_move(struct CartObj *hero, struct TileRing *ground, s16 gravit
             else
                 OBJ_CALL(hero->u.hero.child, placeSprite, scroll);
         }
-        timer = (s16)--hero->u.hero.hurtTimer;
+        timer = --hero->u.hero.hurtTimer;
         if (timer < 0)
         {
             hero->u.hero.flags &= ~HERO_FLAG_HURT;
@@ -835,7 +835,7 @@ u32 old_cart_boo_update(struct CartObj *obj, struct TileRing *ground, u16 gravit
             }
         }
         obj->u.boo.shake = 4 - obj->u.boo.shake;
-        obj->pos.x += ((s8)obj->u.boo.shake - 2) << 8;
+        obj->pos.x += (obj->u.boo.shake - 2) << 8;
         return 0;
     case BOO_CHASE:
     {

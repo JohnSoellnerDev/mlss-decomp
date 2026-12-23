@@ -1544,7 +1544,7 @@ void dry_bones_wait_throw(struct Room *room, struct FieldObj *enemy, struct Enem
 void enemy_bob_step(struct FieldObj *enemy)
 {
     enemy->zOffset += gSineTable[enemy->arcPos & 0xFF] / 0x80;
-    enemy->arcPos = (((enemy->arcStep * (s8)enemy->animSpeed) + 8) / 0x10 + enemy->arcPos) & 0xFF;
+    enemy->arcPos = (((enemy->arcStep * enemy->animSpeed) + 8) / 0x10 + enemy->arcPos) & 0xFF;
 }
 
 /* One frame of a jump, until the enemy is on the ground again. */

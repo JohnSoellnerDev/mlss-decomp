@@ -311,7 +311,7 @@ void room_step(struct Room *room)
 
     if (room->startsBattle && room->task.state == ROOM_LOAD_FADER)
     {
-        if ((s16)room->battle.nextBattle >= 0)
+        if (room->battle.nextBattle >= 0)
         {
             room_start_next_battle(room);
         }

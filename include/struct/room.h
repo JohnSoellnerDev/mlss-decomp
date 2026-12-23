@@ -327,7 +327,7 @@ struct Room
     struct BeanSpot beanSpots[16];
     u8 beanSpotCount;
     u8 filler1F5;
-    u16 konamiTimer;
+    s16 konamiTimer;
     s8 konamiPos;
     u8 filler1F9;
     u16 savedVolume;
@@ -381,7 +381,7 @@ struct Room
     s16 mountX; /* from the barrel to there */
     s16 mountY;
     s8 curveStep; /* of the one below, who goes down like a spring */
-    u8 flightTime; /* frames left of the spin jump */
+    s8 flightTime; /* frames left of the spin jump */
     u8 spinTimer; /* frames until the spinning bros turn on */
     u8 filler253;
     s32 spinZ; /* height the spinning bros stay at */
@@ -433,7 +433,7 @@ struct Room
     u8 transitionToBattle : 1;
     u8 unusedKind : 3;
     u8 : 2;
-    u16 transitionTimer;
+    s16 transitionTimer;
     u16 savedBg0Cnt;
     u8 filler296[0x2A8 - 0x296];
     /* 0x2A8 */
@@ -476,11 +476,11 @@ struct Room
     s32 leftBroY;
     s32 leftBroZ;
     s32 leftBroZOffset;
-    u16 scrollFromX;
-    u16 scrollFromY;
+    s16 scrollFromX;
+    s16 scrollFromY;
     u8 filler2F0[0x2F2 - 0x2F0];
-    u16 scrollToX;
-    u16 scrollToY;
+    s16 scrollToX;
+    s16 scrollToY;
     u8 filler2F6[0x2F8 - 0x2F6];
     u16 scrollUnused;
     u16 scrollTime;

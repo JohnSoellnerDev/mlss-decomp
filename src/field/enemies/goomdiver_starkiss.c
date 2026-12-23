@@ -520,11 +520,11 @@ void starkiss_swing_star(struct Room *room, struct FieldObj *enemy, struct Enemy
         }
         /* the radius rates follow the speed and keep their sign */
         rateX = speed;
-        if ((s16)body->scaleXStep < 0)
+        if (body->scaleXStep < 0)
             rateX = -rateX;
         body->scaleXStep = rateX;
         rateY = speed + 0x80;
-        if ((s16)body->scaleYStep < 0)
+        if (body->scaleYStep < 0)
             rateY = -rateY;
         body->scaleYStep = rateY;
 
@@ -556,13 +556,13 @@ void starkiss_swing_star(struct Room *room, struct FieldObj *enemy, struct Enemy
             body->posY = body->pivotY + sinY * DIV(body->arcAngle, 0x100);
         }
         body->zOffset += body->gravity;
-        body->rotationOffset = (((body->rotationOffset + (s16)body->stretchXStep) / 0x100) & 0xFF) << 8;
-        body->rotationTarget = (((body->rotationTarget + (s16)body->stretchYStep) / 0x100) & 0xFF) << 8;
+        body->rotationOffset = (((body->rotationOffset + body->stretchXStep) / 0x100) & 0xFF) << 8;
+        body->rotationTarget = (((body->rotationTarget + body->stretchYStep) / 0x100) & 0xFF) << 8;
         /* the radii bounce between 0 and 22 * speed */
-        body->arcPos += (s16)body->scaleXStep;
+        body->arcPos += body->scaleXStep;
         if (body->arcPos < 0 || body->arcPos > speed * 22)
             body->scaleXMode = 1;
-        body->arcAngle += (s16)body->scaleYStep;
+        body->arcAngle += body->scaleYStep;
         if (body->arcAngle < 0 || body->arcAngle > speed * 22)
             body->scaleYMode = 1;
         if (body->scaleXMode != 0)
@@ -617,16 +617,16 @@ void starkiss_star_rise(struct Room *room, struct FieldObj *enemy, struct EnemyS
     body->zOffset += step;
     body->scaleXStep = step;
     body->scaleYStep = step + 0x80;
-    body->arcPos += (s16)body->scaleXStep;
+    body->arcPos += body->scaleXStep;
     if (body->arcPos < 0 || body->arcPos > step + PIXELS(12))
         body->arcPos = step + PIXELS(12);
-    body->arcAngle += (s16)body->scaleYStep;
+    body->arcAngle += body->scaleYStep;
     if (body->arcAngle < 0 || body->arcAngle > step + PIXELS(12))
         body->arcAngle = step + PIXELS(12);
-    body->rotationOffset += (s16)body->stretchXStep;
+    body->rotationOffset += body->stretchXStep;
     if (body->rotationOffset > 0xFF00)
         body->rotationOffset = 0;
-    body->rotationTarget += (s16)body->stretchYStep;
+    body->rotationTarget += body->stretchYStep;
     if (body->rotationTarget > 0xFF00)
         body->rotationTarget = 0;
     body->speedX = body->posX - body->prev.posX;

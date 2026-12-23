@@ -21,15 +21,15 @@ extern s8 gHeavyMarkTimes[];
 
 /* The five feathers of STATUS_LIGHT: when each appears and goes, where it starts and where in its swaying */
 extern s8 gFeatherFirstFrame[];
-extern u8 gFeatherLastFrame[];
+extern s8 gFeatherLastFrame[];
 extern s8 gFeatherX[];
-extern u8 gFeatherY[];
-extern u8 gFeatherPhase[];
+extern s8 gFeatherY[];
+extern s8 gFeatherPhase[];
 
 /* The swaying in ten steps: picture, distance to the side and flip */
-extern u8 gFeatherTiles[];
+extern s8 gFeatherTiles[];
 extern s8 gFeatherSway[];
-extern u8 gFeatherFlip[];
+extern s8 gFeatherFlip[];
 
 /* Whether the sprite is drawn in this frame, so a mark can join it */
 #define SPRITE_IS_DRAWN(sprite) \
@@ -363,15 +363,14 @@ void status_mark_light(struct ActorPart *obj)
         {
             frameNow = obj->markFrame;
             first = gFeatherFirstFrame[i];
-            if (frameNow >= first && frameNow <= (s8)gFeatherLastFrame[i])
+            if (frameNow >= first && frameNow <= gFeatherLastFrame[i])
             {
                 age = frameNow - first;
-                swayStep = (age + (s8)gFeatherPhase[i]) % 10;
-                node->attr0 = ((s8)gFeatherY[i] + y - age) & 0xFF;
+                swayStep = (age + gFeatherPhase[i]) % 10;
+                node->attr0 = (gFeatherY[i] + y - age) & 0xFF;
                 startX = gFeatherX[i] + x;
-                node->attr1 =
-                    ((gFeatherSway[swayStep] + startX) & 0x1FF) | ((s8)gFeatherFlip[swayStep] << 12);
-                node->attr2 = (((bank << 16) >> 4) | 0x800) | ((s8)gFeatherTiles[swayStep] + 0xB8);
+                node->attr1 = ((gFeatherSway[swayStep] + startX) & 0x1FF) | (gFeatherFlip[swayStep] << 12);
+                node->attr2 = (((bank << 16) >> 4) | 0x800) | (gFeatherTiles[swayStep] + 0xB8);
                 gModelCtx->oamUsed += 1;
                 node->attr3 = 0;
                 node = node->next;

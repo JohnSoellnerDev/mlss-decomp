@@ -807,7 +807,7 @@ struct Actor
     u16 returnSprite;
     u16 returnAction;
     s8 drawGroup;
-    u8 drawDepth; /* within the group */
+    s8 drawDepth; /* within the group */
     struct ActorMode mode;
     struct ActorTouchFlags touchFlags;
     struct ActorShowFlags showFlags;

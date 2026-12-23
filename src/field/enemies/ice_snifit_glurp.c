@@ -471,8 +471,8 @@ void ice_snifit_shot_rise(struct Room *room, struct FieldObj *enemy, struct Enem
         }
     }
     if (shot->disabled || HIT_TILE(shot) || !shot->active || !shot->visible ||
-        OBJ_Z(shot) >= OBJ_Z(higher) + PIXELS(240) || (s16)shot->prevSpriteY < 0 ||
-        (s16)shot->prevSpriteY >= SCREEN_HEIGHT)
+        OBJ_Z(shot) >= OBJ_Z(higher) + PIXELS(240) || shot->prevSpriteY < 0 ||
+        shot->prevSpriteY >= SCREEN_HEIGHT)
     {
         obj_set_visible(shot, 0);
         ai->waitTimer = RANDOM_OF(ENEMY_PARAMS(ai, IceSnifitParams)->riseWait, 2);

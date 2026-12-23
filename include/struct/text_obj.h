@@ -97,12 +97,12 @@ struct TextLayerState
     u32 bufferOffset; /* added to an address in the record region to get its copy in tileBlock */
     u16 scrollX; /* scroll of the moving box (text_layer_scroll_start), in pixels */
     u16 scrollY;
-    u16 targetX; /* where the move ends, in 1/16 pixels, as the speed and the position */
+    s16 targetX; /* where the move ends, in 1/16 pixels, as the speed and the position */
     u16 targetY;
-    u16 velX;
-    u16 velY;
-    u16 posX;
-    u16 posY;
+    s16 velX;
+    s16 velY;
+    s16 posX;
+    s16 posY;
     s16 boxX0; /* window around the moving boxes */
     s16 boxY0;
     s16 boxX1;

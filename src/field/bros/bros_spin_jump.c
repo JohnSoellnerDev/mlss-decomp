@@ -294,7 +294,7 @@ void bros_step_spin_jump(struct Room *room)
             room->front->autoPriority = 1;
         }
     case BRO_SPIN_FLY:
-        if (!room->fastMoves && (s8)room->flightTime != 0)
+        if (!room->fastMoves && room->flightTime != 0)
             break;
         room->front->followsFloor = 1;
         room->front->moveSpeed = room->walkSpeed;

@@ -310,8 +310,8 @@ struct World
     struct Actor *commandBlocks[4]; /* the blocks of the battle menu, on a ring over the hero */
     struct Actor *takenBlock[1]; /* the one the hero picked, off the ring */
     struct CommandRing *commandRing;
-    u16 blockRadius;
-    u16 blockAngle;
+    s16 blockRadius;
+    s16 blockAngle;
     u32 brosLevels; /* 2 bits per bros attack: the level picked for it */
     /* the entries of the battle menu and of its lists */
     u8 commands[4]; /* enum BattleCommand */
@@ -341,7 +341,7 @@ struct World
     s16 scrollDX;
     s16 scrollDY;
     u16 scrollSpeed;
-    u16 scrollProgress;
+    s16 scrollProgress;
     u8 filler360[0x364 - 0x360];
     struct DrawNode *targetMarks;
     struct Sprite *nameSign;

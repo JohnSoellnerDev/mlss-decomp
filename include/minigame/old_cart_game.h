@@ -141,7 +141,7 @@ extern struct OldCartGame *gOldCartGame;
 struct OldCartLines
 {
     s16 waterLine; /* first line of the water, with the waves */
-    u16 barLines; /* height of the black bars at the top and bottom of the screen, scanlines */
+    s16 barLines; /* height of the black bars at the top and bottom of the screen, scanlines */
     struct OldCartLine lines[0xA0]; /* per scanline: BG2HOFS, BG2VOFS, BLDALPHA */
 };
 

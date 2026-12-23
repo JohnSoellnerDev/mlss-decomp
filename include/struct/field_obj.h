@@ -544,7 +544,7 @@ struct FieldObj
     u8 : 2;
     struct FieldObjPose prev; /* 0x28: the frame before; its last word holds the sprite position */
     u16 prevSpriteX; /* 0x50 */
-    u16 prevSpriteY;
+    s16 prevSpriteY;
     u8 index; /* its place in Room.entries */
     u8 defaultRecord; /* 0x55 */
     u8 filler56[2];
@@ -631,7 +631,7 @@ struct FieldObj
     s32 cellX; /* 0x230: the position its map cell is read at, -1: posX */
     s32 cellY;
     s8 linkIndex; /* 0x238: entry of the object it is linked to, -1: none */
-    u8 animSpeed;
+    s8 animSpeed;
     s8 spriteOfsX; /* pixels added to the sprite's position */
     s8 spriteOfsY;
     u8 shadowPriority; /* 0x23C: OAM priority of the shadow */
@@ -651,7 +651,7 @@ struct FieldObj
     u16 airSpeed;
     s16 defaultJumpSpeed;
     s16 defaultGravity;
-    u16 savedGravity; /* defaultGravity to restore (obj_set_jump_gravity) */
+    s16 savedGravity; /* defaultGravity to restore (obj_set_jump_gravity) */
     u8 filler26A[2];
     u16 entrySprite; /* 0x26C: sprite key of entry, 0xFFFF while the entry is free */
     u8 entry; /* sprite entry from palette_anim_start (see obj_alloc_entry), 0xFF = none */
@@ -676,7 +676,7 @@ struct FieldObj
     const u16 *spriteKinds; /* 0x2A8 */
     const u16 *spriteExtras;
     u8 *blinkPtr; /* 0x2B0: next {hidden, visible} frames of the blink sequence */
-    u8 blinkTimer;
+    s8 blinkTimer;
     /* 0x2B5 */
     u8 moveMode : 3; /* enum MoveKind: the move that runs, 0: none */
     u8 moveHeld : 1;
@@ -709,18 +709,18 @@ struct FieldObj
     s32 arcAngle; /* 0x2F0: how far to swing, 8.8 angle units */
     s32 arcPos; /* how far it has swung */
     s16 arcStep;
-    u16 scaleXStart; /* 0x2FA */
+    s16 scaleXStart; /* 0x2FA */
     u16 scaleYStart;
     u16 stretchXStart;
     u16 stretchYStart;
-    u16 scaleXTarget;
-    u16 scaleYTarget;
+    s16 scaleXTarget;
+    s16 scaleYTarget;
     u16 stretchXTarget;
     u16 stretchYTarget;
-    u16 scaleXStep; /* 0x30A */
-    u16 scaleYStep;
-    u16 stretchXStep;
-    u16 stretchYStep;
+    s16 scaleXStep; /* 0x30A */
+    s16 scaleYStep;
+    s16 stretchXStep;
+    s16 stretchYStep;
     u16 scaleXCount;
     u16 scaleYCount;
     u16 stretchXCount;

@@ -57,7 +57,7 @@ struct Task *battle_task_init(struct Task *task, u32 kind, const u8 *tag, struct
     gSys.keys[1].delay = 10;
     gSys.keys[1].interval = 8;
     gBattleFrameFunc = battle_init;
-    if ((s8)params->background <= 0)
+    if (params->background <= 0)
     {
         background = gBattles[params->battle].background;
         params->background = background;

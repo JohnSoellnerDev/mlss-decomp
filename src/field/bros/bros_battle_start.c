@@ -162,7 +162,7 @@ void room_step_battle_transition(struct Room *room)
             }
             break;
         case BATTLE_START_HAMMER:
-            if ((s16)++room->transitionTimer == 30)
+            if (++room->transitionTimer == 30)
             {
                 room->transitionTimer = 0;
                 room->gfxState = TRANSITION_END_ACTIONS;
@@ -173,7 +173,7 @@ void room_step_battle_transition(struct Room *room)
             }
             break;
         case BATTLE_START_CAUGHT:
-            if ((s16)++room->transitionTimer == 15)
+            if (++room->transitionTimer == 15)
             {
                 room->transitionTimer = 0;
                 room->gfxState = TRANSITION_END_ACTIONS;
@@ -461,7 +461,7 @@ void bro_step_battle_start(struct Room *room, struct FieldObj *bro)
         }
         break;
     case BRO_BLINK:
-        if ((s8)bro->blinkTimer == 0)
+        if (bro->blinkTimer == 0)
         {
             BRO_ACTIONS_ENDED(room);
         }
@@ -568,7 +568,7 @@ void bros_step_joined_battle_start(struct Room *room)
         break;
     case BRO_BLINK:
         room->back->sprite->flags.hold = 1;
-        if ((s8)room->front->blinkTimer == -1)
+        if (room->front->blinkTimer == -1)
         {
             room->back->stoppedByTiles = 1;
             room->back->airborne = 0;

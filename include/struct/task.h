@@ -108,7 +108,7 @@ struct RasterNode
     s16 line;
     s16 ticks;                            /* since the voice message ended */
     u16 slide;                            /* how far the background or the window has slid, in lines */
-    u16 scroll;                           /* BG2's vertical scroll in the timer window */
+    s16 scroll;                           /* BG2's vertical scroll in the timer window */
 };
 
 extern const struct TaskDesc gDefaultTaskDesc;

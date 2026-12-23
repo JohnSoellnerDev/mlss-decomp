@@ -403,7 +403,7 @@ bool mini_obj_run_script(struct MiniObj *obj)
         case MINI_OBJ_STOPPED:
             return true;
         case MINI_OBJ_JUMP:
-            if ((s16)++obj->time > (s16)obj->duration)
+            if (++obj->time > obj->duration)
             {
                 obj->anim = 0;
                 obj->jumpY = 0;
@@ -416,7 +416,7 @@ bool mini_obj_run_script(struct MiniObj *obj)
             return false;
         case MINI_OBJ_MOVE:
         case MINI_OBJ_JUMP_AND_MOVE:
-            if ((s16)++obj->time > (s16)obj->duration)
+            if (++obj->time > obj->duration)
             {
                 obj->anim = 0;
                 obj->jumpY = 0;
@@ -428,26 +428,26 @@ bool mini_obj_run_script(struct MiniObj *obj)
             }
             if (obj->jumpFlags & MINI_OBJ_MOVE_EASED)
             {
-                obj->pos.x = tween_ease(obj->start.x, obj->target.x, (s16)obj->duration, (s16)obj->time);
-                obj->pos.y = tween_ease(obj->start.y, obj->target.y, (s16)obj->duration, (s16)obj->time);
-                obj->pos.z = tween_ease(obj->start.z, obj->target.z, (s16)obj->duration, (s16)obj->time);
+                obj->pos.x = tween_ease(obj->start.x, obj->target.x, obj->duration, obj->time);
+                obj->pos.y = tween_ease(obj->start.y, obj->target.y, obj->duration, obj->time);
+                obj->pos.z = tween_ease(obj->start.z, obj->target.z, obj->duration, obj->time);
             }
             else
             {
-                obj->pos.x = tween_lerp(obj->start.x, obj->target.x, (s16)obj->duration, (s16)obj->time);
-                obj->pos.y = tween_lerp(obj->start.y, obj->target.y, (s16)obj->duration, (s16)obj->time);
-                obj->pos.z = tween_lerp(obj->start.z, obj->target.z, (s16)obj->duration, (s16)obj->time);
+                obj->pos.x = tween_lerp(obj->start.x, obj->target.x, obj->duration, obj->time);
+                obj->pos.y = tween_lerp(obj->start.y, obj->target.y, obj->duration, obj->time);
+                obj->pos.z = tween_lerp(obj->start.z, obj->target.z, obj->duration, obj->time);
             }
             if (obj->jumpFlags & MINI_OBJ_JUMP_ACTIVE)
                 mini_obj_jump_step(obj);
             return false;
         case MINI_OBJ_CIRCLE:
-            if ((s16)++obj->time > (s16)obj->duration)
+            if (++obj->time > obj->duration)
             {
                 obj->state = MINI_OBJ_NEXT_COMMAND;
                 continue;
             }
-            angle = tween_ease(0, (s16)obj->angle, (s16)obj->duration, (s16)obj->time);
+            angle = tween_ease(0, obj->angle, obj->duration, obj->time);
             sin = gSineTable[angle & 0xFF] / 64;
             cos = gCosineTable[angle & 0xFF] / 64;
             obj->pos.x = (obj->start.x * cos + obj->start.z * sin) >> 8;
@@ -455,7 +455,7 @@ bool mini_obj_run_script(struct MiniObj *obj)
             vec3_add(&obj->pos, &obj->target);
             return false;
         case MINI_OBJ_WAIT:
-            if ((s16)++obj->time > (s16)obj->duration)
+            if (++obj->time > obj->duration)
             {
                 obj->state = MINI_OBJ_NEXT_COMMAND;
                 continue;
@@ -470,7 +470,7 @@ bool mini_obj_run_script(struct MiniObj *obj)
         case MINI_OBJ_ANIM_REPEAT:
             if (obj->sprite->flags.hold)
             {
-                if ((s16)++obj->time >= (s16)obj->duration)
+                if (++obj->time >= obj->duration)
                 {
                     obj->state = MINI_OBJ_NEXT_COMMAND;
                     continue;
@@ -493,7 +493,7 @@ void mini_obj_start_jump(struct MiniObj *obj, s32 height, s32 length, u8 oneWay)
     obj->duration = length;
     if (oneWay)
     {
-        obj->jumpCurve = DIV(((s16)obj->duration * (s16)obj->duration) << 8, height);
+        obj->jumpCurve = DIV((obj->duration * obj->duration) << 8, height);
         if (height < 0)
         {
             obj->jumpPeak = height << 8;
@@ -532,25 +532,25 @@ void mini_obj_jump_step(struct MiniObj *obj)
     {
         if (obj->jumpFlags & MINI_OBJ_JUMP_RISING)
         {
-            fromTop = (s16)obj->time - (s16)obj->duration;
+            fromTop = obj->time - obj->duration;
         }
         else
         {
-            fromTop = (s16)obj->time;
+            fromTop = obj->time;
             obj->jumpY = obj->jumpPeak + DIV((fromTop * fromTop) << 16, obj->jumpCurve);
             return;
         }
     }
     else
     {
-        s32 halfLength = (s16)obj->duration / 2;
+        s32 halfLength = obj->duration / 2;
 
-        if (obj->jumpFlags & MINI_OBJ_JUMP_RISING && halfLength < (s16)obj->time)
+        if (obj->jumpFlags & MINI_OBJ_JUMP_RISING && halfLength < obj->time)
         {
             obj->jumpFlags &= ~MINI_OBJ_JUMP_RISING;
             obj->anim = MINI_OBJ_ANIM_JUMP_DOWN;
         }
-        fromTop = (s16)obj->time - halfLength;
+        fromTop = obj->time - halfLength;
     }
     obj->jumpY = obj->jumpPeak - DIV((fromTop * fromTop) << 16, obj->jumpCurve);
 }

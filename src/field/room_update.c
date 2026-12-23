@@ -917,7 +917,7 @@ bool room_step_konami_code(struct Room *room)
         }
     }
     room->konamiTimer--;
-    if ((s16)room->konamiTimer <= 0)
+    if (room->konamiTimer <= 0)
     {
         room->konamiPos = 0;
         room->konamiTimer = -1;

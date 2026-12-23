@@ -124,7 +124,7 @@ struct CartHeroData
 {
     s16 param; /* the constructor's last argument, always 0 (so in the others) */
     u16 flags; /* HERO_FLAG_* */
-    u16 hurtTimer;
+    s16 hurtTimer;
     u8 filler6[2];
     struct CartObj *child; /* moves with the hero while he is hurt */
     u16 unused;
@@ -156,7 +156,7 @@ struct CartBooData
     u16 param;
     u16 phase;           /* gSineTable index of the up-and-down bob */
     u8 lightTimer;       /* frames spent in the light */
-    u8 shake;            /* 0 or 4: x jitter while in the light */
+    s8 shake;            /* 0 or 4: x jitter while in the light */
 };
 
 struct CartOverlayData

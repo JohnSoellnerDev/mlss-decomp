@@ -862,15 +862,15 @@ void text_layer_scroll_step(struct TextLayer *layer)
     {
         layer->state->posX += layer->state->velX;
         layer->state->posY += layer->state->velY;
-        dx = (s16)layer->state->posX / 16 - layer->state->scrollX;
-        dy = (s16)layer->state->posY / 16 - layer->state->scrollY;
+        dx = layer->state->posX / 16 - layer->state->scrollX;
+        dy = layer->state->posY / 16 - layer->state->scrollY;
         layer->state->boxX0 += dx;
         layer->state->boxY0 += dy;
         layer->state->boxX1 += dx;
         layer->state->boxY1 += dy;
-        if ((s16)layer->state->velX >= 0)
+        if (layer->state->velX >= 0)
         {
-            if ((s16)layer->state->posX >= (s16)layer->state->targetX)
+            if (layer->state->posX >= layer->state->targetX)
             {
                 layer->state->posX = layer->state->targetX;
                 layer->state->velX = 0;
@@ -882,7 +882,7 @@ void text_layer_scroll_step(struct TextLayer *layer)
         }
         else
         {
-            if ((s16)layer->state->posX <= (s16)layer->state->targetX)
+            if (layer->state->posX <= layer->state->targetX)
             {
                 layer->state->posX = layer->state->targetX;
                 layer->state->velX = 0;
@@ -892,9 +892,9 @@ void text_layer_scroll_step(struct TextLayer *layer)
             if (layer->state->boxX1 < 0)
                 layer->state->boxX1 = 0;
         }
-        if ((s16)layer->state->velY >= 0)
+        if (layer->state->velY >= 0)
         {
-            if ((s16)layer->state->posY >= (s16)layer->state->targetY)
+            if (layer->state->posY >= (s16)layer->state->targetY)
             {
                 layer->state->posY = layer->state->targetY;
                 layer->state->velY = 0;
@@ -906,7 +906,7 @@ void text_layer_scroll_step(struct TextLayer *layer)
         }
         else
         {
-            if ((s16)layer->state->posY <= (s16)layer->state->targetY)
+            if (layer->state->posY <= (s16)layer->state->targetY)
             {
                 layer->state->posY = layer->state->targetY;
                 layer->state->velY = 0;
@@ -916,11 +916,11 @@ void text_layer_scroll_step(struct TextLayer *layer)
             if (layer->state->boxY1 < 0)
                 layer->state->boxY1 = 0;
         }
-        scrollX = (s16)layer->state->posX / 16;
+        scrollX = layer->state->posX / 16;
         layer->state->scrollX = scrollX;
         scrollX = -scrollX;
         REG_BUF_BG0HOFS = scrollX;
-        scrollY = (s16)layer->state->posY / 16;
+        scrollY = layer->state->posY / 16;
         layer->state->scrollY = scrollY;
         scrollY = -scrollY;
         REG_BUF_BG0VOFS = scrollY;

@@ -380,7 +380,7 @@ void obj_step_blink(struct FieldObj *obj)
                 obj->blinkTimer = obj->blinkPtr[1];
             }
         }
-        if ((s8)obj->blinkTimer == BLINK_END)
+        if (obj->blinkTimer == BLINK_END)
         {
             obj_set_visible(obj, obj->blinkMode == BLINK_SLOWER);
             obj->blinkMode = BLINK_OFF;

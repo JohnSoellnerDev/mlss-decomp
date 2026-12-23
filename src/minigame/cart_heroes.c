@@ -174,7 +174,7 @@ u32 cart_hero_move(struct CartObj *hero, struct TileRing *ground, s16 gravity, s
             else
                 OBJ_CALL(hero->u.hero.child, placeSprite, scroll);
         }
-        timer = (s16)--hero->u.hero.hurtTimer;
+        timer = --hero->u.hero.hurtTimer;
         if (timer < 0)
         {
             hero->u.hero.flags &= ~HERO_FLAG_HURT;

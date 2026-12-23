@@ -1749,7 +1749,7 @@ void bob_omb_lost_bro(struct Room *room, struct FieldObj *enemy, struct EnemySte
 {
     s16 box[BOX_SIZE];
 
-    enemy->sprite->animSpeed = DIV((s16)enemy->scaleXStart, 0x100);
+    enemy->sprite->animSpeed = DIV(enemy->scaleXStart, 0x100);
     enemy->scaleXStart += enemy->scaleXStep;
     if (--enemy->ai.waitTimer == 0)
     {

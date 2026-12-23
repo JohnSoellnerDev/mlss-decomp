@@ -30,7 +30,7 @@ enum BattleStart
 struct BattleParams
 {
     u16 battle; /* entry of gBattles */
-    u8 background;
+    s8 background;
     s8 music; /* > 0: a song, -1: the usual one (battle_start_music) */
     u8 opening; /* enum BattleStart */
     u8 result : 2; /* enum BattleResult */
@@ -38,7 +38,7 @@ struct BattleParams
     u8 luigiLeads : 1; /* the opening is Luigi's */
     u8 unused5 : 3;
     s16 menu; /* menu to open when it is over, NO_MENU */
-    u16 nextBattle; /* the battle to go on with, 0xFFFF: none */
+    s16 nextBattle; /* the battle to go on with, 0xFFFF: none */
     u16 fadeColour;
 };
 
@@ -123,9 +123,9 @@ struct BattleMap
     u8 driftRate; /* quarter steps a frame */
     u8 filler2F;
     u16 backX; /* scroll of BG0 */
-    u16 groundX; /* scroll of BG1 */
+    s16 groundX; /* scroll of BG1 */
     u16 backY;
-    u16 groundY;
+    s16 groundY;
     u16 *bgBuf; /* tilemap of BG0 and BG1 */
     u16 *tilemap; /* 0x200 metatile numbers a layer */
     void *tileBuf;

@@ -115,9 +115,9 @@ struct MiniObj
     u32 state;            /* enum MiniObjState */
     const s16 *script;    /* what mini_obj_run_script runs, NULL: nothing */
     u16 scriptPos;        /* the next word of it */
-    u16 duration;
-    u16 time;             /* frames done of `duration` */
-    u16 angle;            /* the arc of the circle */
+    s16 duration;
+    s16 time;             /* frames done of `duration` */
+    s16 angle;            /* the arc of the circle */
     u16 depth;
     u16 frame;            /* step of the animation */
     u16 prevFrame;

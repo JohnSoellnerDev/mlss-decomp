@@ -1373,7 +1373,7 @@ void stache_game_intro(struct StacheGame *game)
         {
             game->leftMouth->upperGap = game->leftMouth->lowerGap = game->rightMouth->upperGap =
                 game->rightMouth->lowerGap =
-                    __builtin_abs(gSineTable[((s16)game->leftMouth->base.time * 4) & 0xFF] / 64 * 16);
+                    __builtin_abs(gSineTable[(game->leftMouth->base.time * 4) & 0xFF] / 64 * 16);
         }
         break;
     case STACHE_INTRO_LAST_WAIT:

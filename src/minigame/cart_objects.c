@@ -125,7 +125,7 @@ u32 cart_boo_update(struct CartObj *obj, struct TileRing *ground, u16 gravity, s
             }
         }
         obj->u.boo.shake = 4 - obj->u.boo.shake;
-        obj->pos.x += ((s8)obj->u.boo.shake - 2) << 8;
+        obj->pos.x += (obj->u.boo.shake - 2) << 8;
         return 0;
     case BOO_CHASE:
     {

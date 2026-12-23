@@ -362,7 +362,7 @@ void wendy_ring_fly(struct Actor *obj)
         contact_list_add_enemy(obj);
         obj->handlers[CONTACT_JUMP] = enemy_attack_hit;
     }
-    broDepth = (s8)obj->target->drawDepth;
+    broDepth = obj->target->drawDepth;
     if (obj->work.wendyRing.behind != 0)
         depth = broDepth - 2;
     else
