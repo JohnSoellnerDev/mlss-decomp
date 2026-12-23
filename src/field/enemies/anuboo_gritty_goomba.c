@@ -19,6 +19,12 @@
 #include "struct/vtable.h"
 #include "system/ram_routines.h"
 
+/* The bits of FieldObjAi that the two use in their own way */
+#define GRITTY_GOOMBA_ON_GROUND(ai) ((ai)->bit4) /* between two hops */
+#define ANUBOO_SEES_BRO(ai) ((ai)->bit2)
+#define ANUBOO_SHAKES_LEFT(ai) ((ai)->bit2) /* while it vanishes or comes up; it cannot be seen then */
+#define ANUBOO_THROW_OVER(ai) ((ai)->bit4) /* it stands as usual again */
+
 struct Room;
 
 struct FieldObj;
@@ -68,7 +74,7 @@ void gritty_goomba_hop(struct Room *room, struct FieldObj *enemy, struct EnemySt
     u8 facing;
     u8 height;
 
-    if (enemy->ai.bit4)
+    if (GRITTY_GOOMBA_ON_GROUND(&enemy->ai))
     {
         if (enemy->ai.timer != 0)
         {
@@ -81,7 +87,7 @@ void gritty_goomba_hop(struct Room *room, struct FieldObj *enemy, struct EnemySt
             height = RANDOM_OF(params->hopHeight, 4);
             enemy_start_leap_z(enemy, PIXELS(height), RANDOM_OF(params->hopSpeed, 4), 0, 0);
             ai->timer--;
-            ai->bit4 = 0;
+            GRITTY_GOOMBA_ON_GROUND(ai) = 0;
         }
         else
         {
@@ -90,7 +96,7 @@ void gritty_goomba_hop(struct Room *room, struct FieldObj *enemy, struct EnemySt
         }
     }
     else if (!enemy_leap_z_step(enemy))
-        enemy->ai.bit4 = 1;
+        GRITTY_GOOMBA_ON_GROUND(&enemy->ai) = 1;
 }
 
 /* Behaviour 31: an Anuboo. */
@@ -113,9 +119,9 @@ void anuboo_look(struct Room *room, struct FieldObj *enemy, struct EnemySteps *s
 {
     struct FieldObjAi *ai = &enemy->ai;
 
-    if (enemy->ai.bit2)
+    if (ANUBOO_SEES_BRO(&enemy->ai))
     {
-        enemy->ai.bit2 = 0;
+        ANUBOO_SEES_BRO(&enemy->ai) = 0;
         steps->now = anuboo_start_vanish;
         steps->extra = anuboo_appear;
         return;
@@ -136,7 +142,7 @@ void anuboo_look(struct Room *room, struct FieldObj *enemy, struct EnemySteps *s
 
         if (UDIV(enemy->dir, 2) != facing)
             obj_set_dir_anim(enemy, facing, 0);
-        ai->bit2 = 1;
+        ANUBOO_SEES_BRO(ai) = 1;
     }
 }
 
@@ -163,7 +169,7 @@ void anuboo_start_vanish(struct Room *room, struct FieldObj *enemy, struct Enemy
         s32 step;                                  \
                                                    \
         (enemy)->ai.waitTimer++;                   \
-        if ((enemy)->ai.bit2)                      \
+        if (ANUBOO_SHAKES_LEFT(&(enemy)->ai))      \
         {                                          \
             obj_set_visible(enemy, 0);             \
             (enemy)->speedX = (enemy)->moveStepZ;  \
@@ -179,10 +185,10 @@ void anuboo_start_vanish(struct Room *room, struct FieldObj *enemy, struct Enemy
         /* turns round */                          \
         if ((ai)->waitTimer > 1)                   \
         {                                          \
-            if ((ai)->bit2)                        \
-                (ai)->bit2 = 0;                    \
+            if (ANUBOO_SHAKES_LEFT(ai))            \
+                ANUBOO_SHAKES_LEFT(ai) = 0;        \
             else                                   \
-                (ai)->bit2 = 1;                    \
+                ANUBOO_SHAKES_LEFT(ai) = 1;        \
             (ai)->waitTimer = 0;                   \
         }                                          \
         (ai)->timer = 0;                           \
@@ -475,7 +481,7 @@ void anuboo_throw(struct Room *room, struct FieldObj *enemy, struct EnemySteps *
 
     sprite_step_anim(body->sprite);
     ai->waitTimer = 15;
-    ai->bit4 = 0;
+    ANUBOO_THROW_OVER(ai) = 0;
     enemy->allowsActions = 0;
     steps->now = anuboo_fly_body;
 }
@@ -487,10 +493,10 @@ void anuboo_fly_body(struct Room *room, struct FieldObj *enemy, struct EnemyStep
     struct FieldObjAi *ai = &enemy->ai;
     struct FieldObj *body = enemy->u.enemy.body;
 
-    if (!enemy->ai.bit4 && --enemy->ai.waitTimer == 0)
+    if (!ANUBOO_THROW_OVER(&enemy->ai) && --enemy->ai.waitTimer == 0)
     {
         obj_set_dir_anim(enemy, DIV(enemy->dir, 2), 0);
-        enemy->ai.bit4 = 1;
+        ANUBOO_THROW_OVER(&enemy->ai) = 1;
     }
     body->posX += body->speedX;
     body->posY += body->speedY;
@@ -574,7 +580,7 @@ void gritty_goomba_start_hop(struct Room *room, struct FieldObj *enemy, struct E
     const struct GrittyGoombaParams *params = enemy->ai.rec;
 
     enemy->ai.timer = RANDOM_OF(params->hops, 4);
-    enemy->ai.bit4 = 1;
+    GRITTY_GOOMBA_ON_GROUND(&enemy->ai) = 1;
     enemy->shadowKind = SHADOW_SMALL;
     enemy->hasShadow = 1;
     enemy->state = OBJ_STATE_PLAY;

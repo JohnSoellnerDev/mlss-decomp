@@ -281,9 +281,10 @@ bool cond_obj_ready(struct Room *room, struct ScriptWatch *watch)
     return false;
 }
 
-bool cond_obj_ai_bits_unset(struct Room *room, struct ScriptWatch *watch)
+/* A dash has not run into something. */
+bool cond_obj_not_stuck(struct Room *room, struct ScriptWatch *watch)
 {
-    if (watch->obj->ai.bit2 & watch->obj->ai.bit3)
+    if (AI_STOPPED_X(&watch->obj->ai) & AI_STOPPED_Y(&watch->obj->ai))
         return false;
     return true;
 }

@@ -16,6 +16,7 @@
 #include "struct/dialog_window.h"
 #include "struct/lang_text.h"
 #include "struct/mini_obj.h"
+#include "struct/party.h"
 #include "struct/rope_jump.h"
 #include "struct/songs.h"
 #include "struct/sprite.h"
@@ -351,12 +352,14 @@ struct ChuckolaPair *chuckola_pair_init(struct ChuckolaPair *pair, struct MiniOb
     pair->score = 0;
     pair->catchable = 0;
     pair->turnSpeed = CHUCKOROKS_TURN_SPEED;
-    pair->bros[0] = NEW(bro_init_at(heap_new(sizeof(struct ChuckolaBro), 0, gHeapTagChuckolaMario, 0),
-                                    CHUCKOLA_OBJ_MARIO, -PAIR_HALF_LENGTH, 0));
-    mini_obj_list_append(objList, &pair->bros[0]->base);
-    pair->bros[1] = NEW(bro_init_at(heap_new(sizeof(struct ChuckolaBro), 0, gHeapTagChuckolaLuigi, 0),
-                                    CHUCKOLA_OBJ_LUIGI, PAIR_HALF_LENGTH, 1));
-    mini_obj_list_append(objList, &pair->bros[1]->base);
+    pair->bros[PARTY_MARIO] =
+        NEW(bro_init_at(heap_new(sizeof(struct ChuckolaBro), 0, gHeapTagChuckolaMario, 0), CHUCKOLA_OBJ_MARIO,
+                        -PAIR_HALF_LENGTH, 0));
+    mini_obj_list_append(objList, &pair->bros[PARTY_MARIO]->base);
+    pair->bros[PARTY_LUIGI] =
+        NEW(bro_init_at(heap_new(sizeof(struct ChuckolaBro), 0, gHeapTagChuckolaLuigi, 0), CHUCKOLA_OBJ_LUIGI,
+                        PAIR_HALF_LENGTH, 1));
+    mini_obj_list_append(objList, &pair->bros[PARTY_LUIGI]->base);
     pair->line =
         mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagChuckolaLine, 0), CHUCKOLA_OBJ_LINE);
     mini_obj_list_append(objList, pair->line);
@@ -461,8 +464,8 @@ static inline void pair_reset(struct ChuckolaPair *pair)
 {
     pair->turnSpeed = CHUCKOROKS_TURN_SPEED;
     pair->catchable = 0;
-    bro_clear_flag(pair->bros[0], CHUCKOLA_BRO_HIT | CHUCKOLA_BRO_BARRIER);
-    bro_clear_flag(pair->bros[1], CHUCKOLA_BRO_HIT | CHUCKOLA_BRO_BARRIER);
+    bro_clear_flag(pair->bros[PARTY_MARIO], CHUCKOLA_BRO_HIT | CHUCKOLA_BRO_BARRIER);
+    bro_clear_flag(pair->bros[PARTY_LUIGI], CHUCKOLA_BRO_HIT | CHUCKOLA_BRO_BARRIER);
 }
 
 static inline void trail_step(struct MiniObj *trail, struct MiniObjList *list)
@@ -528,11 +531,11 @@ void chuckola_pair_step(struct ChuckolaPair *pair, void *region, struct MiniObjL
             stepX = gChuckolaDirectionSteps[dpad][0];
             stepZ = gChuckolaDirectionSteps[dpad][1];
         }
-        if (pair->bros[0]->hitTime + pair->bros[1]->hitTime > 0)
+        if (pair->bros[PARTY_MARIO]->hitTime + pair->bros[PARTY_LUIGI]->hitTime > 0)
         {
-            if (pair->bros[0]->hitTime != 0)
+            if (pair->bros[PARTY_MARIO]->hitTime != 0)
                 turn = 4;
-            if (pair->bros[1]->hitTime != 0)
+            if (pair->bros[PARTY_LUIGI]->hitTime != 0)
                 turn -= 4;
         }
         else
@@ -544,24 +547,24 @@ void chuckola_pair_step(struct ChuckolaPair *pair, void *region, struct MiniObjL
         }
         if (stepX != 0 || stepZ != 0 || turn != 0)
             moved = 1;
-        if ((keys->pressed & R_BUTTON) && bro_has_flag(pair->bros[0], CHUCKOLA_BRO_BARRIER))
+        if ((keys->pressed & R_BUTTON) && bro_has_flag(pair->bros[PARTY_MARIO], CHUCKOLA_BRO_BARRIER))
         {
             rock = chuckola_rock_init(heap_new(sizeof(struct ChuckolaRock), 0, gHeapTagChuckolaRock, 0),
-                                      &pair->bros[0]->base.pos, &pair->pos, ROCK_THROWN);
+                                      &pair->bros[PARTY_MARIO]->base.pos, &pair->pos, ROCK_THROWN);
             mini_obj_list_append(list, &rock->base);
-            chuckola_rock_fire(rock, pair->bros[0]);
+            chuckola_rock_fire(rock, pair->bros[PARTY_MARIO]);
         }
-        else if ((keys->pressed & L_BUTTON) && bro_has_flag(pair->bros[1], CHUCKOLA_BRO_BARRIER))
+        else if ((keys->pressed & L_BUTTON) && bro_has_flag(pair->bros[PARTY_LUIGI], CHUCKOLA_BRO_BARRIER))
         {
             rock = chuckola_rock_init(heap_new(sizeof(struct ChuckolaRock), 0, gHeapTagChuckolaRock, 0),
-                                      &pair->bros[1]->base.pos, &pair->pos, ROCK_THROWN);
+                                      &pair->bros[PARTY_LUIGI]->base.pos, &pair->pos, ROCK_THROWN);
             mini_obj_list_append(list, &rock->base);
-            chuckola_rock_fire(rock, pair->bros[1]);
+            chuckola_rock_fire(rock, pair->bros[PARTY_LUIGI]);
         }
     }
     pair->angle = (pair->angle + turn) & 0xFF;
-    pair->bros[0]->sine = pair->bros[1]->sine = pair->sine = SINE(pair->angle);
-    pair->bros[0]->cosine = pair->bros[1]->cosine = pair->cosine = COSINE(pair->angle);
+    pair->bros[PARTY_MARIO]->sine = pair->bros[PARTY_LUIGI]->sine = pair->sine = SINE(pair->angle);
+    pair->bros[PARTY_MARIO]->cosine = pair->bros[PARTY_LUIGI]->cosine = pair->cosine = COSINE(pair->angle);
     pair->step.x = stepX;
     pair->step.z = stepZ;
     chuckola_field_keep_inside(region, &pair->pos, &pair->step);
@@ -658,8 +661,8 @@ void chuckola_rock_step(struct ChuckolaRock *rock, struct ChuckolaPair *pair, st
     switch (rock->state)
     {
     case ROCK_BARRIER_MUSHROOM:
-        if (!chuckola_rock_try_catch(rock, pair->bros[0]))
-            chuckola_rock_try_catch(rock, pair->bros[1]);
+        if (!chuckola_rock_try_catch(rock, pair->bros[PARTY_MARIO]))
+            chuckola_rock_try_catch(rock, pair->bros[PARTY_LUIGI]);
         if (--rock->time <= 0)
             rock->state = ROCK_VANISH;
         break;
@@ -714,8 +717,8 @@ void chuckola_rock_step(struct ChuckolaRock *rock, struct ChuckolaPair *pair, st
         }
         else if (dist <= 6)
         {
-            if (!chuckola_rock_touches(rock, pair->bros[0]))
-                chuckola_rock_touches(rock, pair->bros[1]);
+            if (!chuckola_rock_touches(rock, pair->bros[PARTY_MARIO]))
+                chuckola_rock_touches(rock, pair->bros[PARTY_LUIGI]);
         }
         if (--rock->time <= 0)
             rock->state = ROCK_VANISH;
@@ -1659,7 +1662,7 @@ void chuckola_game_tutorial(struct ChuckolaGame *game)
         if (++game->stepTime <= 60)
             break;
         game->stepTime = 0;
-        chuckorok_throw(game->chuckoroks[4], &game->pair->bros[0]->base.pos, ROCK_BARRIER_MUSHROOM);
+        chuckorok_throw(game->chuckoroks[4], &game->pair->bros[PARTY_MARIO]->base.pos, ROCK_BARRIER_MUSHROOM);
         game->step = LESSON_MUSHROOM_STOPS;
         break;
     case LESSON_MUSHROOM_STOPS:
@@ -1678,7 +1681,7 @@ void chuckola_game_tutorial(struct ChuckolaGame *game)
         game->stepTime = 0;
         break;
     case LESSON_CATCH_MUSHROOM:
-        if (!bro_has_flag(game->pair->bros[0], CHUCKOLA_BRO_BARRIER))
+        if (!bro_has_flag(game->pair->bros[PARTY_MARIO], CHUCKOLA_BRO_BARRIER))
             break;
         if (++game->stepTime < 60)
             break;
@@ -1689,7 +1692,7 @@ void chuckola_game_tutorial(struct ChuckolaGame *game)
         if (dialog_update(game->window) != 0)
             break;
         dialog_close(game->window, 0);
-        chuckorok_throw(game->chuckoroks[1], &game->pair->bros[0]->base.pos, ROCK_THROWN);
+        chuckorok_throw(game->chuckoroks[1], &game->pair->bros[PARTY_MARIO]->base.pos, ROCK_THROWN);
         game->step = LESSON_WAIT_FOR_FIRE;
         break;
     case LESSON_WAIT_FOR_FIRE:
@@ -1949,9 +1952,9 @@ void chuckola_game_play(struct ChuckolaGame *game)
             kind = ROCK_THROWN;
         }
         if (rand_between(0, 1) == 0)
-            chuckorok_throw(thrower, &game->pair->bros[0]->base.pos, kind);
+            chuckorok_throw(thrower, &game->pair->bros[PARTY_MARIO]->base.pos, kind);
         else
-            chuckorok_throw(thrower, &game->pair->bros[1]->base.pos, kind);
+            chuckorok_throw(thrower, &game->pair->bros[PARTY_LUIGI]->base.pos, kind);
     }
 
     chuckola_pair_step(game->pair, game->field, game->objs);
@@ -1959,14 +1962,14 @@ void chuckola_game_play(struct ChuckolaGame *game)
     number_label_update(game->scoreLabel);
     if (game->pair->mode == PAIR_PLAY)
     {
-        if (bro_has_flag(game->pair->bros[0], CHUCKOLA_BRO_HIT))
+        if (bro_has_flag(game->pair->bros[PARTY_MARIO], CHUCKOLA_BRO_HIT))
         {
-            bro_clear_flag(game->pair->bros[0], CHUCKOLA_BRO_HIT);
+            bro_clear_flag(game->pair->bros[PARTY_MARIO], CHUCKOLA_BRO_HIT);
             time_boost(game->timeBar, CHUCKOLA_HIT_BOOST);
         }
-        else if (bro_has_flag(game->pair->bros[1], CHUCKOLA_BRO_HIT))
+        else if (bro_has_flag(game->pair->bros[PARTY_LUIGI], CHUCKOLA_BRO_HIT))
         {
-            bro_clear_flag(game->pair->bros[1], CHUCKOLA_BRO_HIT);
+            bro_clear_flag(game->pair->bros[PARTY_LUIGI], CHUCKOLA_BRO_HIT);
             time_boost(game->timeBar, CHUCKOLA_HIT_BOOST);
         }
         time_bar_step(game->timeBar);

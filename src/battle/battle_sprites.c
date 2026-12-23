@@ -461,12 +461,12 @@ struct ActorPart *place_part_in_slot(u32 slot, s32 id, s32 x, s32 y, s32 z, s32 
 
         if (id == -2)
         {
-            stats = &gParty->bros[1];
+            stats = &gParty->bros[PARTY_LUIGI];
             heroSetup = &gLuigiSetup;
         }
         if (id == -1)
         {
-            stats = &gParty->bros[0];
+            stats = &gParty->bros[PARTY_MARIO];
             heroSetup = &gMarioSetup;
         }
         sprite = gWorld->savedPart.sprite;

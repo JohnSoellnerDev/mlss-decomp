@@ -66,10 +66,12 @@ extern const u8 gGearListSizes[];
 u8 gear_list_fill(u8 kind, u8 *out, u8 skipWorn)
 {
     u8 count = 0;
-    u8 marioGear[3] = { gParty->bros[0].gear[WORN_PANTS], gParty->bros[0].gear[WORN_BADGE],
-                        gParty->bros[0].gear[WORN_ACCESSORY] };
-    u8 luigiGear[3] = { gParty->bros[1].gear[WORN_PANTS], gParty->bros[1].gear[WORN_BADGE],
-                        gParty->bros[1].gear[WORN_ACCESSORY] };
+    u8 marioGear[3] = { gParty->bros[PARTY_MARIO].gear[WORN_PANTS],
+                        gParty->bros[PARTY_MARIO].gear[WORN_BADGE],
+                        gParty->bros[PARTY_MARIO].gear[WORN_ACCESSORY] };
+    u8 luigiGear[3] = { gParty->bros[PARTY_LUIGI].gear[WORN_PANTS],
+                        gParty->bros[PARTY_LUIGI].gear[WORN_BADGE],
+                        gParty->bros[PARTY_LUIGI].gear[WORN_ACCESSORY] };
     u8 *itemLists[3] = { gParty->pantsOrder, gParty->badgeOrder, gParty->accessoryOrder };
     u8 *itemState[3] = { gParty->pantsCount, gParty->badgeCount, gParty->accessoryCount };
     u8 entryCounts[3];

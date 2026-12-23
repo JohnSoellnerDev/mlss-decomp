@@ -269,7 +269,7 @@ struct FieldObjAi
     u16 waitTimer; /* counts down to the next step of a move */
     u16 timer;
 
-    /* 0x1D6: bits 2 to 5 mean something else for each enemy */
+    /* 0x1D6: bits 2 to 5 mean something else for each enemy, see the macros in their files */
     u8 ready : 1; /* between two moves: the state may go on */
     u8 busy : 1; /* in the middle of a move */
     u8 bit2 : 1;
@@ -287,6 +287,10 @@ struct FieldObjAi
     s32 homeZOffset;
     struct Swing swing; /* 0x1EC */
 };
+
+/* A move or a change of size is over along x or y; a dash ends when both are, since the enemy ran into something */
+#define AI_STOPPED_X(ai) ((ai)->bit2)
+#define AI_STOPPED_Y(ai) ((ai)->bit3)
 
 /* State of a sprite, kept while the sprite is gone. */
 struct SpriteSave

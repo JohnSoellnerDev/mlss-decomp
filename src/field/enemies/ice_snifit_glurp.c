@@ -112,7 +112,7 @@ void ice_snifit_start_chase(struct Room *room, struct FieldObj *enemy, struct En
     s32 aimX;
     s32 aimY;
 
-    if (ai->bit2 || ai->bit3)
+    if (AI_STOPPED_X(ai) || AI_STOPPED_Y(ai))
     {
         u32 seed = mt19937_next();
 
@@ -144,8 +144,8 @@ void ice_snifit_start_chase(struct Room *room, struct FieldObj *enemy, struct En
         aimX = DIV(aimX - enemy->posX, 2);
         aimY = DIV(aimY - enemy->posY, 2);
     }
-    ai->bit2 = 0;
-    ai->bit3 = 0;
+    AI_STOPPED_X(ai) = 0;
+    AI_STOPPED_Y(ai) = 0;
     enemy_start_move(enemy, aimX, aimY, RANDOM_OF(ENEMY_PARAMS(ai, IceSnifitParams)->walkSpeed, 2),
                      MOVE_RELATIVE);
     ICE_SNIFIT_SHOW_WALK(enemy, wander);
@@ -174,10 +174,10 @@ void ice_snifit_chase(struct Room *room, struct FieldObj *enemy, struct EnemySte
         }
     }
     if (enemy->prev.tileSides & OBJ_SIDES_X)
-        ai->bit2 = 1;
+        AI_STOPPED_X(ai) = 1;
     if (enemy->prev.tileSides & OBJ_SIDES_Y)
-        ai->bit3 = 1;
-    if (ai->bit2 || ai->bit3)
+        AI_STOPPED_Y(ai) = 1;
+    if (AI_STOPPED_X(ai) || AI_STOPPED_Y(ai))
     {
         steps->now = ice_snifit_start_stroll;
         return;
@@ -614,7 +614,7 @@ void glurp_lurk(struct Room *room, struct FieldObj *enemy, struct EnemySteps *st
     }
 }
 
-/* ai.bit2 and ai.bit3: it has its full width and height. */
+/* AI_STOPPED_X, AI_STOPPED_Y: it has its full width and height. */
 void glurp_grow(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     struct FieldObjAi *ai = &enemy->ai;
@@ -622,21 +622,21 @@ void glurp_grow(struct Room *room, struct FieldObj *enemy, struct EnemySteps *st
     if (!obj_scale_x_tween_running(enemy))
     {
         obj_stop_scale_x_tween(enemy);
-        ai->bit2 = 1;
+        AI_STOPPED_X(ai) = 1;
     }
     if (!obj_scale_y_tween_running(enemy))
     {
         obj_stop_scale_y_tween(enemy);
-        ai->bit3 = 1;
+        AI_STOPPED_Y(ai) = 1;
     }
-    if (ai->bit2 & ai->bit3)
+    if (AI_STOPPED_X(ai) & AI_STOPPED_Y(ai))
     {
         enemy->solidToBros = 1;
         enemy->stoppedByBros = 1;
         enemy->touchable = 1;
         enemy->allowsActions = 1;
-        ai->bit3 = 0;
-        ai->bit2 = 0;
+        AI_STOPPED_Y(ai) = 0;
+        AI_STOPPED_X(ai) = 0;
         SET_BOX(enemy, PIXELS(14), PIXELS(1), PIXELS(8));
         steps->now = glurp_start_crawl;
     }

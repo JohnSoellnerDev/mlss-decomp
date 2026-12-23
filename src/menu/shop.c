@@ -106,18 +106,19 @@
     play_sound(SE_MENU_BACK, -1);
 
 /* All the pieces of gear `id` that are left are worn. */
-#define NONE_TO_SELL(owned, worn, id)                              \
-    ((owned)[id] == 0 ||                                           \
-     ((owned)[id] == 2 && gParty->bros[0].gear[worn] == (id) &&    \
-      gParty->bros[0].gear[worn] == gParty->bros[1].gear[worn]) || \
-     ((owned)[id] == 1 && (gParty->bros[0].gear[worn] == (id) || gParty->bros[1].gear[worn] == (id))))
+#define NONE_TO_SELL(owned, worn, id)                                                  \
+    ((owned)[id] == 0 ||                                                               \
+     ((owned)[id] == 2 && gParty->bros[PARTY_MARIO].gear[worn] == (id) &&              \
+      gParty->bros[PARTY_MARIO].gear[worn] == gParty->bros[PARTY_LUIGI].gear[worn]) || \
+     ((owned)[id] == 1 &&                                                              \
+      (gParty->bros[PARTY_MARIO].gear[worn] == (id) || gParty->bros[PARTY_LUIGI].gear[worn] == (id))))
 
 /* What is worn is not for sale. */
-#define SHOP_MAY_SELL(menu, owned, worn, id) \
-    (menu)->amountMax = (owned)[id];         \
-    if (gParty->bros[0].gear[worn] == (id))  \
-        (menu)->amountMax--;                 \
-    if (gParty->bros[1].gear[worn] == (id))  \
+#define SHOP_MAY_SELL(menu, owned, worn, id)          \
+    (menu)->amountMax = (owned)[id];                  \
+    if (gParty->bros[PARTY_MARIO].gear[worn] == (id)) \
+        (menu)->amountMax--;                          \
+    if (gParty->bros[PARTY_LUIGI].gear[worn] == (id)) \
     (menu)->amountMax--
 
 /* The hand flies in a curve; it starts at the row of the entry. */
@@ -1426,24 +1427,25 @@ u16 *shop_menu_draw(struct ShopMenu *menu, u16 *oam)
             }
             else if (IS_PANTS_ENTRY(menu, idx))
             {
-                if (item == gParty->bros[0].gear[WORN_PANTS] && item == gParty->bros[1].gear[WORN_PANTS])
+                if (item == gParty->bros[PARTY_MARIO].gear[WORN_PANTS] &&
+                    item == gParty->bros[PARTY_LUIGI].gear[WORN_PANTS])
                     wornBy = 3;
-                else if (item == gParty->bros[0].gear[WORN_PANTS])
+                else if (item == gParty->bros[PARTY_MARIO].gear[WORN_PANTS])
                     wornBy = 1;
-                else if (item == gParty->bros[1].gear[WORN_PANTS])
+                else if (item == gParty->bros[PARTY_LUIGI].gear[WORN_PANTS])
                     wornBy = 2;
                 rowTile = TILE_PANTS + gPantsTable[item].wearers;
             }
             else if (IS_BADGE_ENTRY(menu, idx))
             {
-                if (item == gParty->bros[0].gear[WORN_BADGE])
+                if (item == gParty->bros[PARTY_MARIO].gear[WORN_BADGE])
                 {
-                    if (item == gParty->bros[1].gear[WORN_BADGE])
+                    if (item == gParty->bros[PARTY_LUIGI].gear[WORN_BADGE])
                         wornBy = 3;
                     else
                         wornBy = 1;
                 }
-                else if (item == gParty->bros[1].gear[WORN_BADGE])
+                else if (item == gParty->bros[PARTY_LUIGI].gear[WORN_BADGE])
                     wornBy = 2;
                 rowTile = TILE_BADGE;
             }
@@ -1486,25 +1488,26 @@ u16 *shop_menu_draw(struct ShopMenu *menu, u16 *oam)
                 wornBy = 0;
                 if (GEAR_LIST(menu) != GEAR_PANTS)
                 {
-                    if (item == gParty->bros[0].gear[WORN_BADGE] && item == gParty->bros[1].gear[WORN_BADGE])
+                    if (item == gParty->bros[PARTY_MARIO].gear[WORN_BADGE] &&
+                        item == gParty->bros[PARTY_LUIGI].gear[WORN_BADGE])
                         wornBy = 3;
-                    else if (item == gParty->bros[0].gear[WORN_BADGE])
+                    else if (item == gParty->bros[PARTY_MARIO].gear[WORN_BADGE])
                         wornBy = 1;
-                    else if (item == gParty->bros[1].gear[WORN_BADGE])
+                    else if (item == gParty->bros[PARTY_LUIGI].gear[WORN_BADGE])
                         wornBy = 2;
                     price = menu->prices[idx];
                     icon = TILE_BADGE;
                 }
                 else
                 {
-                    if (item == gParty->bros[0].gear[WORN_PANTS])
+                    if (item == gParty->bros[PARTY_MARIO].gear[WORN_PANTS])
                     {
-                        if (item == gParty->bros[1].gear[WORN_PANTS])
+                        if (item == gParty->bros[PARTY_LUIGI].gear[WORN_PANTS])
                             wornBy = 3;
                         else
                             wornBy = 1;
                     }
-                    else if (item == gParty->bros[1].gear[WORN_PANTS])
+                    else if (item == gParty->bros[PARTY_LUIGI].gear[WORN_PANTS])
                         wornBy = 2;
                     price = menu->prices[idx];
                     icon = TILE_PANTS + gPantsTable[item].wearers;

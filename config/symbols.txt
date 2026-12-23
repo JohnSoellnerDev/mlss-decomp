@@ -4237,7 +4237,7 @@
 080FC580 room_find_able_bro thumb
 080FC61C obj_is_in_area thumb
 080FC698 cond_obj_ready thumb
-080FC6B8 cond_obj_ai_bits_unset thumb
+080FC6B8 cond_obj_not_stuck thumb
 080FC6DC cond_bro_in_view_z thumb
 080FC74C cond_bro_in_view thumb
 080FC7B8 cond_bro_near_z thumb

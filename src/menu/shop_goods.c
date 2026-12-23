@@ -379,7 +379,7 @@ u16 shop_price(struct ShopMenu *menu, u16 price, u8 rateClass, u8 wearers, u8 se
 
     if (wearers == WEARERS_BOTH)
     {
-        stache = UDIV(gParty->bros[0].stache + gParty->bros[1].stache, 2);
+        stache = UDIV(gParty->bros[PARTY_MARIO].stache + gParty->bros[PARTY_LUIGI].stache, 2);
     }
     else
     {

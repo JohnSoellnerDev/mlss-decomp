@@ -1324,8 +1324,8 @@ void save_menu_draw(struct Task *task)
 
                 if (view->showNew != 0)
                 {
-                    first = gParty->bros[0].level;
-                    second = gParty->bros[1].level;
+                    first = gParty->bros[PARTY_MARIO].level;
+                    second = gParty->bros[PARTY_LUIGI].level;
                     next = draw_file_levels(oam, first, second, NEW_SAVE_IN_113 & view->marioAlone);
                 }
                 else
@@ -1380,8 +1380,8 @@ u16 *save_menu_draw_levels(struct SaveMenu *view, u16 *oam)
 
     if (view->showNew != 0)
     {
-        first = gParty->bros[0].level;
-        second = gParty->bros[1].level;
+        first = gParty->bros[PARTY_MARIO].level;
+        second = gParty->bros[PARTY_LUIGI].level;
         oam = draw_file_levels(oam, first, second, NEW_SAVE_IN_113 & view->marioAlone);
     }
     else

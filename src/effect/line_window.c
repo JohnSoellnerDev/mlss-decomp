@@ -221,7 +221,7 @@ void line_window_draw_ellipse(s32 cx, s32 cy, s32 radiusX, s32 radiusY)
             line[1] = left;
         right = cx + half;
         if (right < 0)
-            line[0] = 0;
+            line[0] = 0; /* BUG: without an else, right is stored below all the same */
         if (right >= SCREEN_WIDTH)
             continue;
         line[0] = right;

@@ -15,6 +15,7 @@
 #include "struct/dialog_window.h"
 #include "struct/lang_text.h"
 #include "struct/mini_obj.h"
+#include "struct/party.h"
 #include "struct/rope_jump.h"
 #include "struct/songs.h"
 #include "struct/sprite.h"
@@ -361,14 +362,14 @@ struct BorderJump *border_jump_init(struct BorderJump *game, u8 prio, const u8 *
         ADD_OBJ(game,
                 game->turners[1] = turner_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagBorderTurner1, 0),
                                                gBorderTurner1PlaceLeftScript));
-        ADD_OBJ(game,
-                &(game->bros[0] = bro_init(heap_new(sizeof(struct BorderBro), 0, gHeapTagBorderMario, 0),
-                                           SPRITE_MINI_MARIO, gBorderMarioPlaceRightScript))
-                     ->base);
-        ADD_OBJ(game,
-                &(game->bros[1] = bro_init(heap_new(sizeof(struct BorderBro), 0, gHeapTagBorderLuigi, 0),
-                                           SPRITE_MINI_LUIGI, gBorderLuigiPlaceRightScript))
-                     ->base);
+        ADD_OBJ(game, &(game->bros[PARTY_MARIO] =
+                            bro_init(heap_new(sizeof(struct BorderBro), 0, gHeapTagBorderMario, 0),
+                                     SPRITE_MINI_MARIO, gBorderMarioPlaceRightScript))
+                           ->base);
+        ADD_OBJ(game, &(game->bros[PARTY_LUIGI] =
+                            bro_init(heap_new(sizeof(struct BorderBro), 0, gHeapTagBorderLuigi, 0),
+                                     SPRITE_MINI_LUIGI, gBorderLuigiPlaceRightScript))
+                           ->base);
         border_jump_start_bros(game, gBorderMarioEnterRightScript, gBorderLuigiEnterRightScript);
     }
     else
@@ -379,14 +380,14 @@ struct BorderJump *border_jump_init(struct BorderJump *game, u8 prio, const u8 *
         ADD_OBJ(game,
                 game->turners[1] = turner_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagBorderTurner1, 0),
                                                gBorderTurner1PlaceRightScript));
-        ADD_OBJ(game,
-                &(game->bros[0] = bro_init(heap_new(sizeof(struct BorderBro), 0, gHeapTagBorderMario, 0),
-                                           SPRITE_MINI_MARIO, gBorderMarioPlaceLeftScript))
-                     ->base);
-        ADD_OBJ(game,
-                &(game->bros[1] = bro_init(heap_new(sizeof(struct BorderBro), 0, gHeapTagBorderLuigi, 0),
-                                           SPRITE_MINI_LUIGI, gBorderLuigiPlaceLeftScript))
-                     ->base);
+        ADD_OBJ(game, &(game->bros[PARTY_MARIO] =
+                            bro_init(heap_new(sizeof(struct BorderBro), 0, gHeapTagBorderMario, 0),
+                                     SPRITE_MINI_MARIO, gBorderMarioPlaceLeftScript))
+                           ->base);
+        ADD_OBJ(game, &(game->bros[PARTY_LUIGI] =
+                            bro_init(heap_new(sizeof(struct BorderBro), 0, gHeapTagBorderLuigi, 0),
+                                     SPRITE_MINI_LUIGI, gBorderLuigiPlaceLeftScript))
+                           ->base);
         border_jump_start_bros(game, gBorderMarioEnterLeftScript, gBorderLuigiEnterLeftScript);
     }
     game->rope = rope_make(heap_new(sizeof(struct Rope), 0, gHeapTagRope, 0), 32, 232, FIXED(6));
@@ -507,8 +508,8 @@ static inline struct MiniObj *emote_init(struct MiniObj *emote, u32 anim, u32 x,
 /* border_jump_start_bros and border_jump_start_turners, inline */
 static inline void start_bros(struct BorderJump *game, const void *marioScript, const void *luigiScript)
 {
-    mini_obj_start_script(&game->bros[0]->base, marioScript);
-    mini_obj_start_script(&game->bros[1]->base, luigiScript);
+    mini_obj_start_script(&game->bros[PARTY_MARIO]->base, marioScript);
+    mini_obj_start_script(&game->bros[PARTY_LUIGI]->base, luigiScript);
 }
 
 static inline void start_turners(struct BorderJump *game, const void *script0, const void *script1)
@@ -705,14 +706,14 @@ void border_jump_menu(struct BorderJump *game)
     {
         if (dialog_update(game->window) != 0)
             break;
-        if (!mini_obj_is_done(&game->bros[0]->base))
+        if (!mini_obj_is_done(&game->bros[PARTY_MARIO]->base))
             break;
         game->flags &= ~BORDER_JUMP_ROPE_FOLLOWS;
         if (game->flags & BORDER_JUMP_GREETING)
         {
-            ADD_EMOTE(game, game->bros[0], 0);
-            ADD_EMOTE(game, game->bros[1], 0);
-            mini_obj_wait(&game->bros[0]->base, 60);
+            ADD_EMOTE(game, game->bros[PARTY_MARIO], 0);
+            ADD_EMOTE(game, game->bros[PARTY_LUIGI], 0);
+            mini_obj_wait(&game->bros[PARTY_MARIO]->base, 60);
             game->step = MENU_GREETING;
             break;
         }
@@ -751,7 +752,7 @@ void border_jump_menu(struct BorderJump *game)
         break;
     }
     case MENU_GREETING:
-        if (!mini_obj_is_done(&game->bros[0]->base))
+        if (!mini_obj_is_done(&game->bros[PARTY_MARIO]->base))
             break;
         TURNER_SAYS(game, 1, TEXT_BORDER_SURPRISE, spot1, flags1);
         game->step = MENU_GREETING_2;
@@ -768,8 +769,8 @@ void border_jump_menu(struct BorderJump *game)
         TURNER_SAYS(game, 1, TEXT_BORDER_LET_YOU_PASS, spot1, flags1);
         for (i = 0; i < 2; i++)
             mini_obj_wait(&game->bros[i]->base, 60);
-        mini_obj_set_script(&game->bros[0]->base, gBorderMarioYesScript);
-        mini_obj_set_script(&game->bros[1]->base, gBorderLuigiYesScript);
+        mini_obj_set_script(&game->bros[PARTY_MARIO]->base, gBorderMarioYesScript);
+        mini_obj_set_script(&game->bros[PARTY_LUIGI]->base, gBorderLuigiYesScript);
         game->step = MENU_GREETING_4;
         break;
     case MENU_GREETING_4:
@@ -806,7 +807,7 @@ void border_jump_menu(struct BorderJump *game)
         break;
     }
     case MENU_RULES:
-        if (!mini_obj_is_done(&game->bros[0]->base))
+        if (!mini_obj_is_done(&game->bros[PARTY_MARIO]->base))
             break;
         TURNER_SAYS(game, 0, TEXT_BORDER_RULES, spot0, flags0);
         game->step = MENU_RULES_FLAG;
@@ -826,7 +827,7 @@ void border_jump_menu(struct BorderJump *game)
     case MENU_GO_TO_ROPE:
         if (dialog_update(game->window) != 0)
             break;
-        if (!mini_obj_is_done(&game->bros[0]->base))
+        if (!mini_obj_is_done(&game->bros[PARTY_MARIO]->base))
             break;
         if (game->flags & BORDER_JUMP_NOT_PASSED)
         {
@@ -848,7 +849,7 @@ void border_jump_menu(struct BorderJump *game)
         game->step = 0; /* PRACTICE_GET_READY or PLAY_GET_READY */
         break;
     case MENU_SAY_LATER:
-        if (!mini_obj_is_done(&game->bros[0]->base))
+        if (!mini_obj_is_done(&game->bros[PARTY_MARIO]->base))
             break;
         TURNER_SAYS(game, 0, TEXT_BORDER_LATER, spot0, flags0);
         game->step = MENU_LEAVE;
@@ -864,7 +865,7 @@ void border_jump_menu(struct BorderJump *game)
         game->step = MENU_LEAVING;
         break;
     case MENU_LEAVING:
-        if (mini_obj_is_done(&game->bros[0]->base))
+        if (mini_obj_is_done(&game->bros[PARTY_MARIO]->base))
         {
             MINIGAME_FADE(&game->wait, FADE_TO_BLACK, gHeapTagBorderFade);
             game->phase = BORDER_JUMP_FADE_OUT;
@@ -891,7 +892,7 @@ void border_jump_menu(struct BorderJump *game)
         }
         break;
     case MENU_ASK_LEVEL5:
-        if (!mini_obj_is_done(&game->bros[0]->base))
+        if (!mini_obj_is_done(&game->bros[PARTY_MARIO]->base))
             break;
         TURNER_SAYS(game, 1, TEXT_BORDER_ASK_LEVEL5, spot1, flags0);
         game->step = MENU_ANSWER;
@@ -983,23 +984,23 @@ void border_jump_tutorial(struct BorderJump *game)
             break;
         if (keys->pressed & A_BUTTON)
         {
-            mini_obj_start_script(&game->bros[0]->base, gBorderJumpScript);
+            mini_obj_start_script(&game->bros[PARTY_MARIO]->base, gBorderJumpScript);
             game->step = PRACTICE_MARIO_RIGHT;
         }
         else if (keys->pressed & B_BUTTON)
         {
-            mini_obj_start_script(&game->bros[1]->base, gBorderJumpScript);
+            mini_obj_start_script(&game->bros[PARTY_LUIGI]->base, gBorderJumpScript);
             game->step = PRACTICE_MARIO_WRONG;
         }
         break;
     case PRACTICE_MARIO_RIGHT:
-        if (!mini_obj_is_done(&game->bros[0]->base))
+        if (!mini_obj_is_done(&game->bros[PARTY_MARIO]->base))
             break;
         TURNER_SAYS(game, 1, TEXT_BORDER_OK, spot1, DIALOG_AT_LEFT);
         game->step = PRACTICE_LUIGI;
         break;
     case PRACTICE_MARIO_WRONG:
-        if (!mini_obj_is_done(&game->bros[1]->base))
+        if (!mini_obj_is_done(&game->bros[PARTY_LUIGI]->base))
             break;
         TURNER_SAYS(game, 1, TEXT_BORDER_NOT_YOUR_TURN, spot1, DIALOG_AT_RIGHT);
         game->step = PRACTICE_MARIO;
@@ -1021,23 +1022,23 @@ void border_jump_tutorial(struct BorderJump *game)
             break;
         if (keys->pressed & B_BUTTON)
         {
-            mini_obj_start_script(&game->bros[1]->base, gBorderJumpScript);
+            mini_obj_start_script(&game->bros[PARTY_LUIGI]->base, gBorderJumpScript);
             game->step = PRACTICE_LUIGI_RIGHT;
         }
         else if (keys->pressed & A_BUTTON)
         {
-            mini_obj_start_script(&game->bros[0]->base, gBorderJumpScript);
+            mini_obj_start_script(&game->bros[PARTY_MARIO]->base, gBorderJumpScript);
             game->step = PRACTICE_LUIGI_WRONG;
         }
         break;
     case PRACTICE_LUIGI_RIGHT:
-        if (!mini_obj_is_done(&game->bros[1]->base))
+        if (!mini_obj_is_done(&game->bros[PARTY_LUIGI]->base))
             break;
         TURNER_SAYS(game, 1, TEXT_BORDER_OK, spot1, DIALOG_AT_RIGHT);
         game->step = PRACTICE_MARIO_ROPE;
         break;
     case PRACTICE_LUIGI_WRONG:
-        if (!mini_obj_is_done(&game->bros[0]->base))
+        if (!mini_obj_is_done(&game->bros[PARTY_MARIO]->base))
             break;
         TURNER_SAYS(game, 1, TEXT_BORDER_TAKE_A_BREAK, spot1, DIALOG_AT_LEFT);
         game->step = PRACTICE_LUIGI;
@@ -1060,7 +1061,7 @@ void border_jump_tutorial(struct BorderJump *game)
         if (!mini_obj_is_done(game->turners[0]))
             break;
         game->flags &= ~(BORDER_JUMP_ROPE_FOLLOWS | BORDER_JUMP_JUMP_INPUT);
-        if (game->bros[0]->misses != 0)
+        if (game->bros[PARTY_MARIO]->misses != 0)
         {
             TURNER_SAYS(game, 1, TEXT_BORDER_FAILURE, spot1, DIALOG_AT_LEFT);
             game->step = PRACTICE_MARIO_SWING;
@@ -1070,7 +1071,7 @@ void border_jump_tutorial(struct BorderJump *game)
             TURNER_SAYS(game, 1, TEXT_BORDER_INCREDIBLE, spot1, DIALOG_AT_LEFT);
             game->step = PRACTICE_LUIGI_ROPE;
         }
-        bro_reset(game->bros[0]);
+        bro_reset(game->bros[PARTY_MARIO]);
         break;
     case PRACTICE_LUIGI_ROPE:
         if (dialog_update(game->window) != 0)
@@ -1090,7 +1091,7 @@ void border_jump_tutorial(struct BorderJump *game)
         if (!mini_obj_is_done(game->turners[0]))
             break;
         game->flags &= ~(BORDER_JUMP_ROPE_FOLLOWS | BORDER_JUMP_JUMP_INPUT);
-        if (game->bros[1]->misses != 0)
+        if (game->bros[PARTY_LUIGI]->misses != 0)
         {
             TURNER_SAYS(game, 1, TEXT_BORDER_FAILURE, spot1, DIALOG_AT_RIGHT);
             game->step = PRACTICE_LUIGI_SWING;
@@ -1100,7 +1101,7 @@ void border_jump_tutorial(struct BorderJump *game)
             TURNER_SAYS(game, 1, TEXT_BORDER_INCREDIBLE, spot1, DIALOG_AT_RIGHT);
             game->step = PRACTICE_BOTH_ROPE;
         }
-        bro_reset(game->bros[1]);
+        bro_reset(game->bros[PARTY_LUIGI]);
         break;
     case PRACTICE_BOTH_ROPE:
         if (dialog_update(game->window) != 0)
@@ -1120,7 +1121,7 @@ void border_jump_tutorial(struct BorderJump *game)
         if (!mini_obj_is_done(game->turners[0]))
             break;
         game->flags &= ~(BORDER_JUMP_ROPE_FOLLOWS | BORDER_JUMP_JUMP_INPUT | BORDER_JUMP_FACE_ROPE);
-        if (game->bros[0]->misses != 0 || game->bros[1]->misses != 0)
+        if (game->bros[PARTY_MARIO]->misses != 0 || game->bros[PARTY_LUIGI]->misses != 0)
         {
             TURNER_SAYS(game, 1, TEXT_BORDER_FAILURE, spot1, 0);
             game->step = PRACTICE_BOTH_SWING;
@@ -1130,8 +1131,8 @@ void border_jump_tutorial(struct BorderJump *game)
             TURNER_SAYS(game, 1, TEXT_BORDER_INCREDIBLE, spot1, 0);
             game->step = PRACTICE_OVER;
         }
-        bro_reset(game->bros[0]);
-        bro_reset(game->bros[1]);
+        bro_reset(game->bros[PARTY_MARIO]);
+        bro_reset(game->bros[PARTY_LUIGI]);
         break;
     case PRACTICE_OVER:
         if (dialog_update(game->window) != 0)
@@ -1173,8 +1174,8 @@ void border_jump_play(struct BorderJump *game)
     spot1.y = game->turners[1]->sprite->y - 16;
     border_jump_step_objs(game);
 
-    if (!(game->flags & BORDER_JUMP_NO_HITS) &&
-        (game->bros[0]->misses > BORDER_JUMP_MAX_MISSES || game->bros[1]->misses > BORDER_JUMP_MAX_MISSES))
+    if (!(game->flags & BORDER_JUMP_NO_HITS) && (game->bros[PARTY_MARIO]->misses > BORDER_JUMP_MAX_MISSES ||
+                                                 game->bros[PARTY_LUIGI]->misses > BORDER_JUMP_MAX_MISSES))
     {
         play_sound(SE_BORDER_GAME_OVER, -1);
         start_turners(game, gBorderTurner0ReadyScript, gBorderTurner1ReadyScript);
@@ -1241,8 +1242,8 @@ void border_jump_play(struct BorderJump *game)
         if (!mini_obj_is_done(game->turners[0]))
             break;
         TURNER_SAYS(game, 1, TEXT_GAME_OVER, spot1, 0);
-        bro_reset(game->bros[0]);
-        bro_reset(game->bros[1]);
+        bro_reset(game->bros[PARTY_MARIO]);
+        bro_reset(game->bros[PARTY_LUIGI]);
         game->step = PLAY_ASK_AGAIN;
         break;
     case PLAY_ASK_AGAIN:
@@ -1270,12 +1271,12 @@ void border_jump_play(struct BorderJump *game)
         }
         break;
     case PLAY_AGAIN:
-        if (!mini_obj_is_done(&game->bros[0]->base))
+        if (!mini_obj_is_done(&game->bros[PARTY_MARIO]->base))
             break;
         game->step = PLAY_GET_READY;
         break;
     case PLAY_GIVE_UP:
-        if (!mini_obj_is_done(&game->bros[0]->base))
+        if (!mini_obj_is_done(&game->bros[PARTY_MARIO]->base))
             break;
         if (game->flags & BORDER_JUMP_NOT_PASSED)
         {
@@ -1312,7 +1313,8 @@ void border_jump_play(struct BorderJump *game)
         if (!banner_is_done(game->banner))
             break;
         start_bros(game, gBorderLookUpScript, gBorderLookUpScript);
-        game->score = 2 * (BORDER_JUMP_MAX_MISSES + 1) - game->bros[0]->misses - game->bros[1]->misses;
+        game->score = 2 * (BORDER_JUMP_MAX_MISSES + 1) - game->bros[PARTY_MARIO]->misses -
+                      game->bros[PARTY_LUIGI]->misses;
         flagpole_show_score(game->flagpole, game->score);
         write_var(VAR_BORDER_JUMP_LEVEL, game->level);
         game_var_write(GAME_VAR_BORDER_JUMP_SCORE, game->score);

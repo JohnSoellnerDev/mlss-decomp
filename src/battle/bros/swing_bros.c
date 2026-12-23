@@ -51,8 +51,8 @@ void swing_bros_line_up(struct Actor *self)
     struct Actor *luigi;
 
     gWorld->brosMove = BROS_SWING;
-    gWorld->mode.advance =
-        ((gParty->bros[0].hintJump >> 1) & 1) + (((u32)gParty->bros[0].advancedJump >> 1) & 1) * 2;
+    gWorld->mode.advance = ((gParty->bros[PARTY_MARIO].hintJump >> 1) & 1) +
+                           (((u32)gParty->bros[PARTY_MARIO].advancedJump >> 1) & 1) * 2;
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     play_sound(SE_BRO_HURRY, -1);

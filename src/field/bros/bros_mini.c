@@ -192,11 +192,11 @@ void bros_step_mini(struct Room *room)
                     bro_set_sprite(room->back, BRO_SPRITE_LUIGI_BOUNCE);
                     obj_jump_to_height(room->back, height, room->underwater ? 48 : 97, room->walkSpeed);
                     room->front->speedZ = 0;
-                    if (gParty->bros[1].hp > 1)
+                    if (gParty->bros[PARTY_LUIGI].hp > 1)
                     {
                         if (gParty->coins < MAX_COINS)
                             gParty->coins++;
-                        gParty->bros[1].hp--;
+                        gParty->bros[PARTY_LUIGI].hp--;
                         room_show_popup_above(room, room->front, DROP_COIN, true, 0, false);
                         play_sound(SOUND_BOUNCE_COIN, -1);
                     }

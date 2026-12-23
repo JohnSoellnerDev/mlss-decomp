@@ -84,7 +84,7 @@ struct BattlePlace
     s32 y : 10;
     s32 z : 10;
     u32 flipX : 1;
-    u32 bit31 : 1;
+    u32 : 1;
 };
 
 /* One of a battle map's tile rectangle animations: every durations[frame] frames the next frame's

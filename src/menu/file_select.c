@@ -1151,8 +1151,8 @@ void save_slot_get_info(struct SaveSlotInfo *info, u8 slotIndex)
     struct SaveFile *save = gSaveFile;
     u32 t;
 
-    info->level[0] = save->slots[slotIndex].data.party.bros[0].level;
-    info->level[1] = save->slots[slotIndex].data.party.bros[1].level;
+    info->level[0] = save->slots[slotIndex].data.party.bros[PARTY_MARIO].level;
+    info->level[1] = save->slots[slotIndex].data.party.bros[PARTY_LUIGI].level;
     info->sprites[0] = *save->slots[slotIndex].data.party.sprites;
     info->sprites[1] = *(save->slots[slotIndex].data.party.sprites + 1);
     info->coins = save->slots[slotIndex].data.party.coins;

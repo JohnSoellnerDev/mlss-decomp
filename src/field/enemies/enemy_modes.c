@@ -1317,8 +1317,8 @@ bool enemy_check_move(struct Room *room, struct FieldObj *enemy)
         enemy->ai.thread.flags ^= FIELD_SCRIPT_ENEMY_MOVES;
         return false;
     }
-    ai->bit2 = 0;
-    ai->bit3 = 0;
+    AI_STOPPED_X(ai) = 0;
+    AI_STOPPED_Y(ai) = 0;
     ai->bit4 = 0;
     ai->bit5 = 0;
     if (enemy->objSides)
@@ -1601,8 +1601,8 @@ void enemy_start_dash(struct Room *room, struct FieldObj *enemy, struct EnemySte
     enemy_straight_move_step(enemy);
     enemy->ai.busy = 1;
     enemy->ai.ready = 0;
-    enemy->ai.bit3 = 0;
-    enemy->ai.bit2 = 0;
+    AI_STOPPED_Y(&enemy->ai) = 0;
+    AI_STOPPED_X(&enemy->ai) = 0;
     steps->now = enemy_dash;
 }
 

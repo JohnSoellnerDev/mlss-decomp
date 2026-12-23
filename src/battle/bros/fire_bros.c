@@ -102,7 +102,8 @@ void fire_bros_line_up(struct Actor *self)
     struct Actor *target;
 
     gWorld->brosMove = BROS_FIRE;
-    gWorld->mode.advance = (gParty->bros[0].hintHand & 1) + (gParty->bros[0].advancedHand & 1) * 2;
+    gWorld->mode.advance =
+        (gParty->bros[PARTY_MARIO].hintHand & 1) + (gParty->bros[PARTY_MARIO].advancedHand & 1) * 2;
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     target = self->target;

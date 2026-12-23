@@ -331,9 +331,9 @@ void result_count_draw(struct ResultCount *count)
 static inline u32 bro_exp(struct ActorPart *bro)
 {
     if (bro->id == PART_ID_MARIO)
-        return gParty->bros[0].exp;
+        return gParty->bros[PARTY_MARIO].exp;
     else
-        return gParty->bros[1].exp;
+        return gParty->bros[PARTY_LUIGI].exp;
 }
 
 /* Starts the counts of the EXP of each bro who is up and of the coins. */

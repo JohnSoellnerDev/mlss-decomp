@@ -296,10 +296,10 @@ void pause_menu_draw(struct Task *task)
                 menu->cursor->y = LIST_ROW_Y(menu->itemRow[menu->itemList], 12);
                 if (menu->itemCount[menu->itemList] != 0)
                     sprite_turn_on(menu->cursor);
-                menu->bros[0]->x = 132;
-                menu->bros[1]->x = 20;
-                menu->bros[0]->y = 124;
-                menu->bros[1]->y = 124;
+                menu->bros[PARTY_MARIO]->x = 132;
+                menu->bros[PARTY_LUIGI]->x = 20;
+                menu->bros[PARTY_MARIO]->y = 124;
+                menu->bros[PARTY_LUIGI]->y = 124;
                 for (num = 0; num < 2; num++)
                     sprite_turn_on(menu->bros[num]);
                 break;
@@ -351,10 +351,10 @@ void pause_menu_draw(struct Task *task)
                 sprite_turn_on(menu->cursor);
                 menu->cursor->flags.hold = 0;
                 menu->cursor->flags.mode = ANIM_LOOP;
-                menu->bros[0]->x = 204;
-                menu->bros[1]->x = 108;
-                menu->bros[0]->y = 80;
-                menu->bros[1]->y = 80;
+                menu->bros[PARTY_MARIO]->x = 204;
+                menu->bros[PARTY_LUIGI]->x = 108;
+                menu->bros[PARTY_MARIO]->y = 80;
+                menu->bros[PARTY_LUIGI]->y = 80;
                 for (num = 0; num < 2; num++)
                     sprite_turn_on(menu->bros[num]);
                 menu->title->flags.hold = 0;

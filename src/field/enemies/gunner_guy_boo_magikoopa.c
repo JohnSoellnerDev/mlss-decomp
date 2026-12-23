@@ -30,6 +30,9 @@ static inline void gunner_shot_stop(struct FieldObj *shot)
     shot->ai.steps.now = NULL;
 }
 
+/* The bit of FieldObjAi a Boo uses while it appears or vanishes: the change of its width has begun */
+#define BOO_CHANGES_WIDTH(ai) ((ai)->bit2)
+
 /* The first picture of the four of a pose (obj_set_dir_anim) */
 enum BooPose
 {
@@ -528,12 +531,12 @@ void boo_appear(struct Room *room, struct FieldObj *enemy, struct EnemySteps *st
     struct FieldObjAi *ai = &enemy->ai;
     struct FieldObjWander *wander = &ai->params.wander;
 
-    if (!enemy->ai.bit2)
+    if (!BOO_CHANGES_WIDTH(&enemy->ai))
     {
         obj_set_visible(enemy, 1);
         obj_tween_scale_x(enemy, TWEEN_TIMED, 0, FIXED(1), RANDOM_OF(wander->wait, 4));
         obj_step_tweens(enemy);
-        enemy->ai.bit2 = 1;
+        BOO_CHANGES_WIDTH(&enemy->ai) = 1;
     }
     if (obj_scale_x_tween_running(enemy) == 0)
     {
@@ -541,7 +544,7 @@ void boo_appear(struct Room *room, struct FieldObj *enemy, struct EnemySteps *st
         enemy->touchable = 1;
         enemy->stoppedByBros = 1;
         enemy->solidToBros = 1;
-        enemy->ai.bit2 = 0;
+        BOO_CHANGES_WIDTH(&enemy->ai) = 0;
         steps->now = boo_chase;
     }
 }
@@ -551,11 +554,11 @@ void boo_vanish(struct Room *room, struct FieldObj *enemy, struct EnemySteps *st
     struct FieldObjWander *wander = &enemy->ai.params.wander;
     const struct BooParams *params;
 
-    if (!enemy->ai.bit2)
+    if (!BOO_CHANGES_WIDTH(&enemy->ai))
     {
         obj_tween_scale_x(enemy, TWEEN_TIMED, 0, 16, RANDOM_OF(wander->wait, 4));
         obj_step_tweens(enemy);
-        enemy->ai.bit2 = 1;
+        BOO_CHANGES_WIDTH(&enemy->ai) = 1;
     }
     if (obj_scale_x_tween_running(enemy) == 0)
     {
@@ -570,7 +573,7 @@ void boo_vanish(struct Room *room, struct FieldObj *enemy, struct EnemySteps *st
         enemy->touchable = 0;
         enemy->stoppedByBros = 0;
         enemy->solidToBros = 0;
-        enemy->ai.bit2 = 0;
+        BOO_CHANGES_WIDTH(&enemy->ai) = 0;
         steps->now = boo_lurk;
     }
 }
@@ -813,6 +816,8 @@ void magikoopa_wave_wand(struct Room *room, struct FieldObj *enemy, struct Enemy
 
 /* What the Magikoopa conjures up: its body */
 #define SPELL(enemy) ((enemy)->u.enemy.body)
+/* The bro was away from the Magikoopa since the spell was sent */
+#define SPELL_LEFT_BEHIND(ai) ((ai)->bit4)
 
 /* Sends the spell from the place of `from` straight at the target, a pixel a frame */
 #define SPELL_FLY_AT(enemy, target, from) \
@@ -825,27 +830,27 @@ void magikoopa_wave_wand(struct Room *room, struct FieldObj *enemy, struct Enemy
 /* Below this scale the spell stops shrinking and ends */
 #define SPELL_LAST_SCALE 0xA0
 
-/* bit2 and bit3: the spell is as narrow and as low as it gets */
+/* AI_STOPPED_X, AI_STOPPED_Y: the spell is as narrow and as low as it gets */
 #define SPELL_STOP_SHRINKING(enemy, ai)                   \
     if (SPELL(enemy)->sprite->scaleX <= SPELL_LAST_SCALE) \
     {                                                     \
         obj_stop_scale_x_tween(SPELL(enemy));             \
-        (ai)->bit2 = 1;                                   \
+        AI_STOPPED_X(ai) = 1;                             \
     }                                                     \
     if (SPELL(enemy)->sprite->scaleY <= SPELL_LAST_SCALE) \
     {                                                     \
         obj_stop_scale_y_tween(SPELL(enemy));             \
-        (ai)->bit3 = 1;                                   \
+        AI_STOPPED_Y(ai) = 1;                             \
     }
 
 /* It hit something or has shrunk */
 #define SPELL_IS_OVER(enemy, ai) \
-    (!SPELL(enemy)->active || SPELL(enemy)->disabled || ((ai)->bit2 && (ai)->bit3))
+    (!SPELL(enemy)->active || SPELL(enemy)->disabled || (AI_STOPPED_X(ai) && AI_STOPPED_Y(ai)))
 
 /* The spell is over: the Magikoopa waits, then strolls on */
 #define SPELL_END(enemy, ai, wander, steps)                                    \
-    (ai)->bit3 = 0;                                                            \
-    (ai)->bit2 = 0;                                                            \
+    AI_STOPPED_Y(ai) = 0;                                                      \
+    AI_STOPPED_X(ai) = 0;                                                      \
     obj_place(SPELL(enemy), (enemy)->posX, (enemy)->posY, OBJ_Z(enemy), 1, 0); \
     obj_set_active(SPELL(enemy), 0);                                           \
     obj_set_visible(SPELL(enemy), 0);                                          \
@@ -962,19 +967,18 @@ void magikoopa_run_spell(struct Room *room, struct FieldObj *enemy, struct Enemy
         }
         ai->timer++;
     case SPELL_FOLLOWS:
-        /* bit4: the bro was away from the Magikoopa */
         enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_S16, OFFSET_OF(struct BooSensor, nearReach));
         box[BOX_LEFT] = -box[BOX_LEFT];
         box[BOX_TOP] = -box[BOX_TOP];
-        if (!ai->bit4)
+        if (!SPELL_LEFT_BEHIND(ai))
         {
             if (!obj_reaches(box, enemy, target, BOX_ANY_HEIGHT, BOX_ANY_HEIGHT))
-                ai->bit4 = 1;
+                SPELL_LEFT_BEHIND(ai) = 1;
         }
         else if (obj_reaches(box, enemy, target, BOX_ANY_HEIGHT, BOX_ANY_HEIGHT) && ai->index == 0)
         {
             SPELL_FLY_AT(enemy, target, SPELL(enemy));
-            ai->bit4 = 0;
+            SPELL_LEFT_BEHIND(ai) = 0;
             ai->timer++;
             return;
         }

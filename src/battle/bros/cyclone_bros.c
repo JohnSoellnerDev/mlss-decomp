@@ -40,8 +40,8 @@ void cyclone_bros_line_up(struct Actor *self)
     struct Actor *luigi;
 
     gWorld->brosMove = BROS_CYCLONE;
-    gWorld->mode.advance =
-        ((gParty->bros[1].hintHammer >> 1) & 1) + ((gParty->bros[1].advancedHammer >> 1) & 1) * 2;
+    gWorld->mode.advance = ((gParty->bros[PARTY_LUIGI].hintHammer >> 1) & 1) +
+                           ((gParty->bros[PARTY_LUIGI].advancedHammer >> 1) & 1) * 2;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;

@@ -40,7 +40,8 @@ void bounce_bros_line_up(struct Actor *self)
     struct Actor *luigi;
 
     gWorld->brosMove = BROS_BOUNCE;
-    gWorld->mode.advance = (gParty->bros[1].hintJump & 1) + (gParty->bros[1].advancedJump & 1) * 2;
+    gWorld->mode.advance =
+        (gParty->bros[PARTY_LUIGI].hintJump & 1) + (gParty->bros[PARTY_LUIGI].advancedJump & 1) * 2;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;

@@ -17,12 +17,12 @@
 #define MAX_PLAY_TIME ((99 * 60 + 59) * 60 * 60)
 
 /* Who wears a piece of gear: 1 Mario, 2 Luigi, 3 both */
-#define WORN_BY(who, id, worn)                                                    \
-    if ((id) == gParty->bros[0].gear[worn] && (id) == gParty->bros[1].gear[worn]) \
-        (who) = 3;                                                                \
-    else if ((id) == gParty->bros[0].gear[worn])                                  \
-        (who) = 1;                                                                \
-    else if ((id) == gParty->bros[1].gear[worn])                                  \
+#define WORN_BY(who, id, worn)                                                                        \
+    if ((id) == gParty->bros[PARTY_MARIO].gear[worn] && (id) == gParty->bros[PARTY_LUIGI].gear[worn]) \
+        (who) = 3;                                                                                    \
+    else if ((id) == gParty->bros[PARTY_MARIO].gear[worn])                                            \
+        (who) = 1;                                                                                    \
+    else if ((id) == gParty->bros[PARTY_LUIGI].gear[worn])                                            \
     (who) = 2
 
 /* The gear raises this stat (otherwise it has another effect, or none) */

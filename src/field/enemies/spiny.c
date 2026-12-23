@@ -72,7 +72,7 @@ void spiny_chase(struct Room *room, struct FieldObj *enemy)
 void spiny_dash(struct Room *room, struct FieldObj *enemy)
 {
     enemy->ai.steps.now(room, enemy, &enemy->ai.steps);
-    if (enemy->ai.ready || (enemy->ai.bit2 & enemy->ai.bit3))
+    if (enemy->ai.ready || (AI_STOPPED_X(&enemy->ai) & AI_STOPPED_Y(&enemy->ai)))
         enemy->ai.state = enemy->ai.nextState;
 }
 

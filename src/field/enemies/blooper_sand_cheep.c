@@ -410,8 +410,9 @@ bool drifter_bro_in_reach(struct Room *room, struct FieldObj *enemy)
 }
 
 /* The hidden Blooper: it lurks unseen at its home, appears when a bro comes near and dives at them, sinks
- * down on them and starts again; away from its home it returns, sinking now and then, and hides. ai.bit4: it
- * still appears. */
+ * down on them and starts again; away from its home it returns, sinking now and then, and hides. */
+#define HIDDEN_BLOOPER_APPEARS(ai) ((ai)->bit4) /* its picture still changes */
+
 void hidden_blooper_appear(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     const struct DiveParams *params = enemy->ai.rec;
@@ -425,7 +426,7 @@ void hidden_blooper_appear(struct Room *room, struct FieldObj *enemy, struct Ene
     enemy->touchable = 0;
     enemy->stoppedByBros = 0;
     enemy->solidToBros = 0;
-    enemy->ai.bit4 = 1;
+    HIDDEN_BLOOPER_APPEARS(&enemy->ai) = 1;
     steps->now = hidden_blooper_first_dive;
     steps->next = hidden_blooper_first_chase;
 }
@@ -442,7 +443,7 @@ void hidden_blooper_first_dive(struct Room *room, struct FieldObj *enemy, struct
     s32 dz;
     u8 length;
 
-    if (enemy->ai.bit4)
+    if (HIDDEN_BLOOPER_APPEARS(&enemy->ai))
     {
         if (enemy->sprite->flags.animDone)
         {
@@ -462,7 +463,7 @@ void hidden_blooper_first_dive(struct Room *room, struct FieldObj *enemy, struct
             enemy->touchable = 1;
             enemy->stoppedByBros = 1;
             enemy->solidToBros = 1;
-            ai->bit4 = 0;
+            HIDDEN_BLOOPER_APPEARS(ai) = 0;
         }
     }
     else
@@ -663,6 +664,10 @@ enum BuriedFishState
     BURIED_FISH_HOP_OFF,
 };
 
+/* The bits of FieldObjAi that it uses */
+#define BURIED_FISH_SHAKES_RIGHT(ai) ((ai)->bit2)
+#define BURIED_FISH_RISES(ai) ((ai)->bit4) /* in a leap: its picture is still the one for the way up */
+
 /* The fish can be touched only while it is out of the sand. */
 #define BURIED_FISH_SET_SOLID(enemy, on) \
     {                                    \
@@ -749,10 +754,10 @@ void buried_fish_leap(struct Room *room, struct FieldObj *enemy, struct EnemySte
     enemy->moveStepZ -= enemy->gravity;
     if (enemy->moveStepZ < 0)
     {
-        if (enemy->ai.bit4)
+        if (BURIED_FISH_RISES(&enemy->ai))
         {
             buried_fish_play_state(room, enemy, BURIED_FISH_FALL);
-            enemy->ai.bit4 = 0;
+            BURIED_FISH_RISES(&enemy->ai) = 0;
         }
         if (enemy->zOffset <= PIXELS(4))
         {
@@ -877,7 +882,7 @@ void buried_fish_shake(struct Room *room, struct FieldObj *enemy, struct EnemySt
 
     if (++enemy->moveTime > 3)
     {
-        if (enemy->ai.bit2)
+        if (BURIED_FISH_SHAKES_RIGHT(&enemy->ai))
             enemy->posX += PIXELS(4);
         else
             enemy->posX -= PIXELS(4);
@@ -885,7 +890,7 @@ void buried_fish_shake(struct Room *room, struct FieldObj *enemy, struct EnemySt
         enemy->moveTime = 0;
         if (ai->timer < U16_MAX)
             ai->timer++;
-        ai->bit2 = !ai->bit2;
+        BURIED_FISH_SHAKES_RIGHT(ai) = !BURIED_FISH_SHAKES_RIGHT(ai);
     }
     if (ai->timer >= 30 && !enemy_on_buried_luigi(room, enemy, enemy->posX, enemy->posY, OBJ_Z(enemy)))
         buried_fish_set_state(room, enemy, BURIED_FISH_HOP_OFF);
@@ -1138,7 +1143,7 @@ void buried_fish_set_timers(struct Room *room, struct FieldObj *enemy, u8 state)
     }
     else if (state == BURIED_FISH_LEAP)
     {
-        enemy->ai.bit4 = 1;
+        BURIED_FISH_RISES(&enemy->ai) = 1;
     }
     else if (state == BURIED_FISH_5)
     {

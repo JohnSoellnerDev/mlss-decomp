@@ -28,7 +28,7 @@ static inline struct FieldObj *enemy_target_bro(struct Room *room)
 
 bool obj_is_in_area(s16 *area, struct FieldObj *obj, s16 above, s16 below);
 bool cond_obj_ready(struct Room *room, struct ScriptWatch *watch);
-bool cond_obj_ai_bits_unset(struct Room *room, struct ScriptWatch *watch);
+bool cond_obj_not_stuck(struct Room *room, struct ScriptWatch *watch);
 u8 cond_bro_in_view_z(struct Room *room, struct ScriptWatch *watch);
 u8 cond_bro_in_view(struct Room *room, struct ScriptWatch *watch);
 u8 cond_bro_near_z(struct Room *room, struct ScriptWatch *watch);

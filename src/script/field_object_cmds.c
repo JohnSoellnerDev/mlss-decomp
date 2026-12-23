@@ -540,7 +540,7 @@ s8 cmd_set_party_sprite(struct ScriptTask *script, void *unused, u32 *args)
     rec->frame = *args++;
     rec->otherFace = *args++;
     rec->flipped = (*args ^ flipped) & 1;
-    rec->bit1 = 0;
+    rec->upsideDown = 0;
     return 1;
 }
 

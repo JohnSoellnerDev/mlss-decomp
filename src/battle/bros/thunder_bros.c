@@ -59,7 +59,8 @@ void thunder_bros_line_up(struct Actor *self)
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     gWorld->brosMove = BROS_THUNDER;
-    gWorld->mode.advance = (gParty->bros[1].hintHand & 1) + (gParty->bros[1].advancedHand & 1) * 2;
+    gWorld->mode.advance =
+        (gParty->bros[PARTY_LUIGI].hintHand & 1) + (gParty->bros[PARTY_LUIGI].advancedHand & 1) * 2;
     play_sound(SE_BRO_HURRY, -1);
 
     if (ACTOR_ACTIVE(mario))

@@ -189,7 +189,7 @@ struct GameOver *game_over_init(struct GameOver *screen, u8 prio, const u8 *tag,
         sprite_set_anim(screen->broSprites[i], screen->broSprites[i]->anim,
                         !hide ? party->sprites[i & 1].frame : 0, NULL, 0);
         screen->broSprites[i]->oam.flipX = party->sprites[i & 1].flipped;
-        screen->broSprites[i]->oam.flipY = party->sprites[i & 1].bit1;
+        screen->broSprites[i]->oam.flipY = party->sprites[i & 1].upsideDown;
         SPRITE_SET_POS(screen->broSprites[i], (i & 1) ? 148 : 188, 104);
         screen->broSprites[i]->flags.hold = 1;
         {
@@ -409,10 +409,10 @@ void game_over_update(struct GameOver *screen)
             room_take_exit(owner);
             owner->afterGameOver = 1;
             gSys.tickOn = 1;
-            gParty->bros[0].hp = gParty->bros[0].maxHp;
-            gParty->bros[0].bp = gParty->bros[0].maxBp;
-            gParty->bros[1].hp = gParty->bros[1].maxHp;
-            gParty->bros[1].bp = gParty->bros[1].maxBp;
+            gParty->bros[PARTY_MARIO].hp = gParty->bros[PARTY_MARIO].maxHp;
+            gParty->bros[PARTY_MARIO].bp = gParty->bros[PARTY_MARIO].maxBp;
+            gParty->bros[PARTY_LUIGI].hp = gParty->bros[PARTY_LUIGI].maxHp;
+            gParty->bros[PARTY_LUIGI].bp = gParty->bros[PARTY_LUIGI].maxBp;
             return;
         }
         gBgRequestPtr->evy = FADE_FRAMES - timer;
@@ -459,7 +459,7 @@ void game_over_draw_task_update(struct Task *task)
     otherFaces = screen->otherFaces;
     if (screen->flags.showsParty)
         otherFaces = &screen->otherFaces[2];
-    oam = draw_file_levels(oam, party->bros[0].level, party->bros[1].level, 0);
+    oam = draw_file_levels(oam, party->bros[PARTY_MARIO].level, party->bros[PARTY_LUIGI].level, 0);
     seconds = UDIV(playTime, 60 * 60);
     oam = draw_coins_and_time(oam, UDIV(seconds, 60), UMOD(seconds, 60), party->coins);
     sprites_draw();
