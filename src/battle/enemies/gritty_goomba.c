@@ -54,7 +54,7 @@ void gritty_goomba_charge_run(struct Actor *obj)
 
 void gritty_goomba_charge_dust(struct Actor *obj)
 {
-    if (++obj->timer > 15)
+    if (++obj->timer >= 16)
     {
         effect_spawn_at(EFFECT_CHARGE_DUST, BASE_PX(obj), obj);
         obj->timer = 0;

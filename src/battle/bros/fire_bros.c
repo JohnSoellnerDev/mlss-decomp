@@ -222,9 +222,9 @@ void fire_bros_load(struct Actor *self)
         if (gWorld->turnFlags.brosLevel == 0)
             limit = 8 - DIV(0x70, n + 15);
         else if (gWorld->turnFlags.brosLevel == 1)
-            limit = 0x14 - DIV(400, n + 21);
+            limit = 20 - DIV(400, n + 21);
         else
-            limit = 0x1E - DIV(900, n + 31);
+            limit = 30 - DIV(900, n + 31);
         if (mario->work.press.shots < limit)
         {
             mario->work.press.shots++;
@@ -694,7 +694,7 @@ void fire_adv_ball_join(struct Actor *self)
     self->posX = A_TENTH_NEARER(self->posX, node->posX);
     self->posY = A_TENTH_NEARER(self->posY, node->posY);
     self->posZ = A_TENTH_NEARER(self->posZ, PIXELS(80));
-    if (self->baseZ + 0x80 < self->posZ)
+    if (self->baseZ + 128 < self->posZ)
         return;
     play_sound(SE_CHARGE_UP, -1);
     self->posZ -= PIXELS(3);
@@ -1223,7 +1223,7 @@ void fire_adv_weak_ball_bounce(struct Actor *self)
 
             path_set_end(self, (TO_PIXELS(target->baseX + self->baseX) + target->ofsX) / 2,
                          (TO_PIXELS(target->baseY + self->baseY) + target->ofsY) / 2, 0, -1);
-            clearance = (0x50 - (TO_PIXELS(target->posZ) + target->ofsZ)) / 2;
+            clearance = (80 - (TO_PIXELS(target->posZ) + target->ofsZ)) / 2;
             JUMP_ON_TOP(self, target, clearance, FIXED(5));
         }
         self->state = fire_adv_weak_ball_hit;

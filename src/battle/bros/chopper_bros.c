@@ -1247,7 +1247,7 @@ void chopper_adv_slip_carry(struct Actor *self)
         if (ACTOR_ACTIVE(mario))
         {
             data = mario->part;
-            path_set_end(mario, TO_PIXELS(data->homeX) + 0x10, TO_PIXELS(data->homeY) + 0x18,
+            path_set_end(mario, TO_PIXELS(data->homeX) + 16, TO_PIXELS(data->homeY) + 24,
                          TO_PIXELS(data->homeZ) + 8, -1);
             path_set_speed(mario, FIXED(1.5));
         }

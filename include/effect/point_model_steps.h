@@ -115,7 +115,7 @@ static inline void point_charge(struct PointModel *obj)
     size += growth;
     if (size > FIXED(1.5))
         growth--;
-    if (growth < 0 && size <= 0xFF)
+    if (growth < 0 && size < 256)
         size = FIXED(1);
     MODEL_SIZE_SPRITE(sprite, size);
     data = obj->data;
@@ -514,7 +514,7 @@ static inline void point_fly_turning(struct PointModel *obj, s32 gravity, s32 tu
             y += spin;                          \
         });                                     \
         spin += spinSpeed;                      \
-        spinSpeed -= spin / 0x80;               \
+        spinSpeed -= spin / 128;                \
         data = obj->data;                       \
         *data++ = zoom;                         \
         *data++ = spin;                         \
@@ -544,7 +544,7 @@ static inline void model_spray(struct PointModel *obj)
     speedY += FIXED(0.375);
     shrink += shrinkSpeed;
     shrinkSpeed++;
-    MODEL_SIZE_SPRITE(sprite, 0xA0 - shrink);
+    MODEL_SIZE_SPRITE(sprite, 160 - shrink);
     data = obj->data;
     *data++ = zoom;
     *data++ = shrink;

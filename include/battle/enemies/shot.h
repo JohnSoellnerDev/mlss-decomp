@@ -95,7 +95,7 @@ static inline void shot_drop(struct Actor *obj)
     world_to_screen(&screenX, &screenY, &screenZ, 0);
     if (screenY > 0x110)
         actor_release(obj);
-    else if (screenX < -0x10)
+    else if (screenX < -16)
         actor_release(obj);
 }
 

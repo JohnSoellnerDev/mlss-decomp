@@ -293,7 +293,7 @@ void cyclone_bros_flatten(struct Actor *self)
 
     path_advance_flagged(mario);
     /* FIXED(1) is normal size */
-    mario->sprite->scaleY = FIXED(1.0625) - mario->progress / 0x40;
+    mario->sprite->scaleY = FIXED(1.0625) - mario->progress / 64;
     if (mario->flags.arrived)
     {
         play_sound(SE_BRO_JUMP, -1);
@@ -338,7 +338,7 @@ void cyclone_bros_wind_up(struct Actor *self)
     pressEnd = PATH_END;
     path_step(luigi);
 
-    if (luigi->posZ < luigi->baseZ && TO_PIXELS(luigi->posZ) < 0x10)
+    if (luigi->posZ < luigi->baseZ && TO_PIXELS(luigi->posZ) < 16)
         mario->sprite->scaleY = DIV(luigi->posZ, 16);
 
     if (luigi->progress < pressEnd)
@@ -379,7 +379,7 @@ void cyclone_bros_wind_up(struct Actor *self)
         }
         else
         {
-            limit = 13 - DIV(0x104, mario->work.press.hits + 0x14);
+            limit = 13 - DIV(0x104, mario->work.press.hits + 20);
             if (limit > 9)
                 limit = 9;
             firstMark = TURNS_FAST(9);
@@ -420,7 +420,7 @@ void cyclone_bros_unroll(struct Actor *self)
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     struct Actor *target = self->target;
 
-    if (mario->sprite->scaleY <= 0xFF)
+    if (mario->sprite->scaleY < FIXED(1))
     {
         mario->sprite->scaleY += FIXED(0.0625);
         luigi->posZ += ONE_PIXEL; /* 1 pixel */
@@ -558,8 +558,8 @@ void cyclone_bros_pick_next(struct Actor *self)
 
     if (mario->work.vars[1] != 0)
         hero_show_button(luigi, mario->work.vars[1], 0, -48, BUTTON_TAP);
-    mario->u.dx = mario->u.dx * 0xE6 / 256;
-    mario->dy = mario->dy * 0xE6 / 256;
+    mario->u.dx = mario->u.dx * 230 / 256;
+    mario->dy = mario->dy * 230 / 256;
     mario->posX += mario->u.dx;
     luigi->posX = mario->posX;
     mario->posY += mario->dy;
@@ -597,7 +597,7 @@ void cyclone_bros_slow_down(struct Actor *self)
     s32 stopX = mario->baseX + PIXELS(60);
     s32 pull = (target->baseX - stopX) * 25 / 256;
 
-    mario->u.dx = mario->u.dx * 0xE6 / 256;
+    mario->u.dx = mario->u.dx * 230 / 256;
     if (pull < mario->u.dx)
         mario->u.dx = (mario->u.dx + pull) / 2;
     mario->posX += mario->u.dx;

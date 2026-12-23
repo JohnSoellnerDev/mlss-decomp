@@ -351,10 +351,10 @@ void bounce_bros_high_rise(struct Actor *self)
     target = self->target;
     path_step(luigi);
 
-    if (mario->sprite->scaleY <= 0xFF)
+    if (mario->sprite->scaleY < FIXED(1))
     {
         mario->sprite->scaleY += FIXED(0.0625);
-        if (mario->sprite->scaleY > 0xFF)
+        if (mario->sprite->scaleY >= FIXED(1))
         {
             mario->sprite->scaleY = FIXED(1);
             if (ACTOR_ACTIVE(mario))

@@ -80,8 +80,8 @@ enum GoombaAndOthersSprite
 static inline s32 came_closer(const struct Actor *obj, const struct ActorPart *goal)
 {
     s32 posDX = (obj->posX - goal->homeX) / 16;
-    s32 posDY = (obj->posY - goal->homeY) / 0x10;
-    s32 posDH = (obj->posZ - goal->homeZ) / 0x10;
+    s32 posDY = (obj->posY - goal->homeY) / 16;
+    s32 posDH = (obj->posZ - goal->homeZ) / 16;
     s32 baseDX = (obj->baseX - goal->homeX) / 16;
     s32 baseDY = (obj->baseY - goal->homeY) / 16;
     s32 baseDH = (obj->baseZ - goal->homeZ) / 16;
@@ -109,8 +109,8 @@ void attack_ram_fly(struct Actor *obj)
 static inline bool part_came_closer(const struct ActorPart *part)
 {
     s32 posDX = (part->body.posX - part->homeX) / 16;
-    s32 posDY = (part->body.posY - part->homeY) / 0x10;
-    s32 posDH = (part->body.posZ - part->homeZ) / 0x10;
+    s32 posDY = (part->body.posY - part->homeY) / 16;
+    s32 posDH = (part->body.posZ - part->homeZ) / 16;
     s32 baseDX = (part->body.baseX - part->homeX) / 16;
     s32 baseDY = (part->body.baseY - part->homeY) / 16;
     s32 baseDH = (part->body.baseZ - part->homeZ) / 16;

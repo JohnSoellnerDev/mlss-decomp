@@ -190,8 +190,8 @@ void drifter_check_reach(struct Room *room, struct FieldObj *enemy, struct Enemy
         home++;
         box[BOX_TOP] = CELL_PIXELS(*home) - 32;
         home++;
-        box[BOX_RIGHT] = *home * 16 + 0x20;
-        box[BOX_BOTTOM] = home[1] * 16 + 0x20;
+        box[BOX_RIGHT] = *home * 16 + 32;
+        box[BOX_BOTTOM] = home[1] * 16 + 32;
         if (!obj_is_in_area(box, bro, BOX_ANY_HEIGHT, 0))
             enemy->ai.broInReach = 0;
         else
@@ -466,7 +466,7 @@ void hidden_blooper_first_dive(struct Room *room, struct FieldObj *enemy, struct
     }
     else
     {
-        if (enemy->sprite->animTime > 0xFF)
+        if (enemy->sprite->animTime >= 256)
             enemy->state = OBJ_STATE_TURN_STILL;
         if (!enemy_move_step_xyz(enemy))
             steps->now = hidden_blooper_first_drop;

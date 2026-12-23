@@ -124,7 +124,7 @@ void result_draw_rewards(struct TaskNode *owner)
 
     tiles = gWorld->tileBank;
     row = owner->timer;
-    firstTile = (row * 0xB + 1) / 8;
+    firstTile = (row * 11 + 1) / 8;
     rowCount = 1;
     if (gWorld->status.count != 0)
         rowCount = gWorld->status.count;
@@ -164,7 +164,7 @@ void result_draw_rewards(struct TaskNode *owner)
         if (rowCount <= row || (vcount_store((u8 *)&vcount) & 0xFF) > 0x8C)
         {
             tile_slot_queue_tiles(gWorld->tileWindow, 2, tiles + firstTile * 0xF * 0x20, firstTile * 0xF,
-                                  ((row * 0xB + 8) / 8 - firstTile) * 0xF);
+                                  ((row * 11 + 8) / 8 - firstTile) * 15);
             if (row < rowCount)
                 owner->timer = row;
             else
@@ -470,7 +470,7 @@ void result_count_up(struct TaskNode *owner)
             }
             else
             {
-                if (owner->timer <= 39)
+                if (owner->timer < 40)
                 {
                     result_bro_pose(gWorld->heroes[0]);
                     if (gWorld->heroes[0]->id == PART_ID_MARIO)

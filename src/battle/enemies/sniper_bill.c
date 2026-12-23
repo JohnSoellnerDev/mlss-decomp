@@ -159,7 +159,7 @@ void sniper_bill_fire_fly(struct Actor *obj)
         effect_spawn_at(EFFECT_SNIPER_BILL_TRAIL, BASE_PX(obj), obj);
     }
     /* a position against a number of pixels: true as soon as it is at the left edge */
-    if (obj->posX < -0x20)
+    if (obj->posX < -32)
     {
         contact_list_remove(obj);
         obj->posX = PIXELS(272);

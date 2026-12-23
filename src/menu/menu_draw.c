@@ -233,7 +233,7 @@ u16 *draw_file_levels(u16 *oam, u8 first, u8 second, u8 onlyFirst)
     {
         if (i != 0 && onlyFirst)
             break;
-        oam = draw_sprite_inline(oam, 160 - i * 0x28, 96, 0, OAM_SHAPE_WIDE, 1, 0x98, 0, 0, 0, 0);
+        oam = draw_sprite_inline(oam, 160 - i * 40, 96, 0, OAM_SHAPE_WIDE, 1, 0x98, 0, 0, 0, 0);
         oam = draw_number_sprites(NUMBER_RIGHT, values[i], oam, 185 - i * 40, 89, 2, -1, -1);
     }
     return oam;

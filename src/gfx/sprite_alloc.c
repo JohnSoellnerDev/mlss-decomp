@@ -586,7 +586,7 @@ static inline void *find_block_kind(u32 kind, u8 sub, u16 id)
     do
     {
         if (rec->kind == kind && rec->sub == sub && rec->id == id)
-            return (u8 *)rec - (rec->size - 0x10);
+            return (u8 *)rec - (rec->size - 16);
         rec = rec->next;
     } while (rec != NULL);
     return NULL;
@@ -685,7 +685,7 @@ void sprite_free_blocks(struct Sprite *obj)
     }
     if (obj->tileMap != NULL)
     {
-        if ((u32)obj->tileMap <= 0x07FFFFFF && obj->loadFlags.ownsTileMap)
+        if ((u32)obj->tileMap < ROM_START && obj->loadFlags.ownsTileMap)
         {
             sharer = sprite_find_sharer(obj, SHARES_TILE_MAP);
             if (sharer == NULL)
@@ -804,7 +804,7 @@ void *sprite_block_find(u32 kind, u8 sub, u16 id)
     do
     {
         if (block->kind == kind && block->sub == sub && block->id == id)
-            return (u8 *)block - (block->size - 0x10);
+            return (u8 *)block - (block->size - 16);
         block = block->next;
     } while (block != NULL);
     return NULL;

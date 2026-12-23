@@ -336,7 +336,7 @@ void rookie_fire_fly(struct Actor *obj)
     screenY = TO_PIXELS(obj->posY);
     screenH = TO_PIXELS(obj->posZ);
     world_to_screen(&screenX, &screenY, &screenH, 0);
-    if (child->timer <= 15 && screenX > 0)
+    if (child->timer < 16 && screenX > 0)
     {
         if (child->work.fire.puffWait != 0)
         {

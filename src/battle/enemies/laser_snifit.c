@@ -92,7 +92,7 @@ void laser_beam_grow(struct Actor *obj)
     {
         obj->sprite->scaleX += FIXED(0.05);
         obj->sprite->scaleY += FIXED(0.05);
-        obj->posX = obj->baseX - 0x80;
+        obj->posX = obj->baseX - 128;
         screenX = TO_PIXELS(obj->posX);
         screenY = TO_PIXELS(obj->posY);
         screenH = TO_PIXELS(obj->posZ);
@@ -123,7 +123,7 @@ void laser_beam_fly(struct Actor *obj)
     screenY = TO_PIXELS(obj->posY);
     screenH = TO_PIXELS(obj->posZ);
     world_to_screen(&screenX, &screenY, &screenH, 0);
-    if (screenX < -0x10)
+    if (screenX < -16)
         actor_release(obj);
 }
 

@@ -171,7 +171,7 @@ static inline void free_popup(struct PopupNode *node)
 /* Moves and draws a flying number: it slows down sideways and falls ever faster. */
 static inline void number_popup_fly(struct TaskNode *task, struct PopupNode *node)
 {
-    node->vx = (node->vx * 0xFA) / 256;
+    node->vx = (node->vx * 250) / 256;
     node->vy += FIXED(0.24);
     node->x += node->vx;
     node->y += node->vy;
@@ -319,7 +319,7 @@ void draw_number_scaled(u32 digits, s32 x, s32 y, s32 scale, s32 rightAlign)
 
     if (scale <= 0)
         return;
-    if (scale > 0xFF)
+    if (scale >= FIXED(1))
     {
         draw_digits(digits, x, y, 0xE, 0);
         return;
@@ -881,7 +881,7 @@ void contact_check_hero(struct Actor *obj, struct Actor *part)
             {
                 if (face != FACE_TOP)
                     return;
-                if (part->dhStep > -0x30)
+                if (part->dhStep > -48)
                     part->dhStep = -0x30;
                 part->dh = -part->dhStep * 10;
                 PLAY_SPRITE(part, HERO_STOMP, OWN_SPRITE);
@@ -1071,7 +1071,7 @@ static inline void part_copy_flags(struct Actor *body, struct Sprite *part)
     part->priority.prio1 = body->sprite->priority.prio1;
     part->priority.prio2 = body->sprite->priority.prio2;
     part->priority.prio3 = body->sprite->priority.prio3;
-    part->depth = body->sprite->depth + 0xFF;
+    part->depth = body->sprite->depth + 255;
 }
 
 /* Gives a sprite that is not on the active list another sprite id (all is -1) */
@@ -1315,7 +1315,7 @@ void battle_word_show(u32 word, struct Actor *body, s32 x, s32 y)
     battle_map_world_to_screen(gWorld->battleMap, &x, &y, &z, 0);
     if (x < halfWidth)
         x = halfWidth;
-    else if (0xF0 - halfWidth < x)
+    else if (240 - halfWidth < x)
         x = 240 - halfWidth;
     if (y < 28)
         y = 28;

@@ -473,7 +473,7 @@ void cell_grid_step(struct CellGrid *obj)
 
     if (speed != 0)
         obj->frame = frame + 1;
-    for (k = 33 - (cols + rows); k <= 31; k++)
+    for (k = 33 - (cols + rows); k < 32; k++)
     {
         s32 angle = frame * speed + k * stagger - stagger * 32;
 
@@ -487,7 +487,7 @@ void cell_grid_step(struct CellGrid *obj)
             affine->pd = DIV(FIXED(32), cellH);
             visible |= 1 << k;
         }
-        else if (angle < 0x40)
+        else if (angle < 64)
         {
             struct OamAffineParams *affine;
             s32 t = COSINE(angle);

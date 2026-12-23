@@ -218,7 +218,7 @@ struct OptionsMenu *options_menu_create(struct OptionsMenu *menu, u8 prio, const
 
         CpuFastCopy(gOptionsMenuTilemap, buf, BG_MAP_SIZE);
         /* the boxes of the four items */
-        for (row = buf + 0xA0, count = 4; count != 0; count--, row += 0x60)
+        for (row = buf + 160, count = 4; count != 0; count--, row += 0x60)
         {
             u16 *a;
             s32 k;
@@ -277,11 +277,11 @@ struct OptionsMenu *options_menu_create(struct OptionsMenu *menu, u8 prio, const
         s32 line;
         s32 k;
 
-        for (row = menu->pageMaps + 0xA0, line = 0, map = menu->pageMaps; line < 4; line++, row += 0x60)
+        for (row = menu->pageMaps + 160, line = 0, map = menu->pageMaps; line < 4; line++, row += 0x60)
         {
             u16 tile = (line * 0x40 + 0x80) | 0xE000;
 
-            u16 *bottom = row + 0x24;
+            u16 *bottom = row + 36;
             u16 *top = row + 4;
 
             for (k = 0; k < 22; k++, tile++)

@@ -246,7 +246,7 @@ void koopaling_whirl_move(struct Actor *obj)
 
     angle = SPIN_TO_ANGLE(obj->spinPos) & 0xFF;
     centerX = (angle - 0x40) & 0xFF;
-    if (centerX <= 0x7F)
+    if (centerX < 128)
         centerX = (obj->u.dx * (centerX & 0xFF)) / 0x80 + WHIRL_LEFT;
     else
         centerX = WHIRL_RIGHT - (obj->u.dx * ((centerX - 0x80) & 0xFF)) / 0x80;
@@ -521,13 +521,11 @@ bool wendy_ring_step_curve(struct Actor *obj)
     obj->progress = progress;
     if (progress < PATH_END)
     {
-        obj->posX =
-            (PATH_TO(obj->targetX) * progress + PATH_FROM(obj->targetX) * (PATH_END - progress)) / 0x40;
-        obj->posZ =
-            (PATH_TO(obj->targetZ) * progress + PATH_FROM(obj->targetZ) * (PATH_END - progress)) / 0x40;
+        obj->posX = (PATH_TO(obj->targetX) * progress + PATH_FROM(obj->targetX) * (PATH_END - progress)) / 64;
+        obj->posZ = (PATH_TO(obj->targetZ) * progress + PATH_FROM(obj->targetZ) * (PATH_END - progress)) / 64;
         if (obj->arcBend == 0)
             obj->posY =
-                (PATH_TO(obj->targetY) * progress + PATH_FROM(obj->targetY) * (PATH_END - progress)) / 0x40;
+                (PATH_TO(obj->targetY) * progress + PATH_FROM(obj->targetY) * (PATH_END - progress)) / 64;
         else
             obj->posY = parabola_height(progress, obj->dhStep, obj->arcBend, PIXELS(obj->arcHeight));
         return true;

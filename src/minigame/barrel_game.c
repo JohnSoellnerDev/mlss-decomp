@@ -940,7 +940,7 @@ s32 barrel_board_level(struct BarrelBoard *board)
 {
     if (board->linesCleared <= 7)
         return 0;
-    if (board->linesCleared <= 0xF)
+    if (board->linesCleared < 16)
         return 1;
     return 2;
 }

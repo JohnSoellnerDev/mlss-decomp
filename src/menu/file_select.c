@@ -520,7 +520,7 @@ u8 file_select_input(struct FileSelect *obj)
 
     if (obj->noFreeSlotTimer != 0)
     {
-        if (++obj->noFreeSlotTimer > 0xB4)
+        if (++obj->noFreeSlotTimer > 180)
         {
             if ((obj->keys->pressed & (A_BUTTON | B_BUTTON)) != 0)
             {
@@ -912,8 +912,7 @@ u16 *file_select_draw_tabs(struct FileSelect *obj, u16 *oam)
         }
         else
         {
-            oam = draw_sprite(oam, i * 0x20 + 0x20, rowY, 0, OAM_SHAPE_WIDE, 0, (u16)(0x92 + i * 2), 2, 3, 0,
-                              0);
+            oam = draw_sprite(oam, i * 32 + 32, rowY, 0, OAM_SHAPE_WIDE, 0, (u16)(146 + i * 2), 2, 3, 0, 0);
             oam = draw_sprite(oam, i * 0x20 + 0x18, y, 0, shape, 2, (u16)(tile + 0x38), 2, 3, 0, 0);
         }
     }

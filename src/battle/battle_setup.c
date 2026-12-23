@@ -137,7 +137,7 @@ void battle_setup_load_map(struct TaskNode *task)
             }                                                                                             \
             if (i == 5)                                                                                   \
             {                                                                                             \
-                partTiles[set] = (u32)sprite_block_alloc(2, (sizes->size##set << 5) + 0x10, 0, 0);        \
+                partTiles[set] = (u32)sprite_block_alloc(2, (sizes->size##set << 5) + 16, 0, 0);          \
                 break;                                                                                    \
             }                                                                                             \
             i++;                                                                                          \
@@ -1390,7 +1390,7 @@ static inline void load_listed_block(u32 id)
         if (entry->id == id)
             return;
     block = sprite_load_tiles(0, id, -1, 0);
-    if (block != NULL && (u32)block <= 0x07FFFFFF)
+    if (block != NULL && (u32)block < ROM_START)
     {
         entry->id = id;
         entry->block = block;
@@ -1528,7 +1528,7 @@ void load_sprite_tiles(u32 key)
 
         if (block != 0)
         {
-            if (block <= 0x07FFFFFF)
+            if (block < ROM_START)
             {
                 entry->id = key;
                 entry->block = (void *)block;

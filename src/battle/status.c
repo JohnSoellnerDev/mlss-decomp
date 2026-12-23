@@ -115,7 +115,7 @@ static inline void part_show_stat_mark(struct ActorPart *battler)
 
 #define STATUS_CHANGE_STAT(battler, factor, chance, stat, up, down, scaleField, turnsField)         \
     {                                                                                               \
-        if (factor <= 0xFF)                                                                         \
+        if (factor < 256)                                                                           \
         {                                                                                           \
             if (battler->id < 0)                                                                    \
             {                                                                                       \

@@ -21,7 +21,7 @@
             p->motionSpeed = FIXED(percent) / 100;                                   \
         for (p = gWorld->layers; p != NULL; p = p->next)                             \
             if (p->sprite != NULL)                                                   \
-                p->sprite->animSpeed = (percent) * 0x10 / 100;                       \
+                p->sprite->animSpeed = (percent) * 16 / 100;                         \
     }
 
 DEFINE_BODY_SPEED(body_speed_100, 100)

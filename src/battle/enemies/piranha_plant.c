@@ -185,7 +185,7 @@ void piranha_plant_sow_spit(struct Actor *obj)
         /* height = targetZ - curve * (frames from the top)^2 */
         if (dist < PIXELS(48))
         {
-            duration = dist / 0x80;
+            duration = dist / 128;
             half = duration / 2 - 5;
             curve = PIXELS(30) / (half * half);
             seed->targetZ = 30;
@@ -267,7 +267,7 @@ void piranha_ball_fly(struct Actor *obj)
     obj->posX = newX;
     obj->posY = ((newX - PIXELS(obj->u.dx)) * obj->targetY) / obj->targetX + PIXELS(obj->dy);
     /* a position against a number of pixels: true as soon as it is at the left edge */
-    if (newX < -0x20)
+    if (newX < -32)
         actor_release(obj);
 }
 

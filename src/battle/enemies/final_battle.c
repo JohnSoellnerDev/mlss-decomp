@@ -207,9 +207,9 @@ void soul_fists_wind_up(struct Actor *obj)
     obj->dy = gSoulFistScript[obj->work.script.pos] << 4;
     obj->work.script.pos += 2;
     if (obj->dy < 0)
-        obj->u.dx = (u8)(SPIN_TO_ANGLE(obj->targetX)) <= 0xC0 ? -0x40 : 0xC0;
+        obj->u.dx = (u8)(SPIN_TO_ANGLE(obj->targetX)) <= 192 ? -0x40 : 0xC0;
     else
-        obj->u.dx = (u8)(SPIN_TO_ANGLE(obj->targetX)) > 0xBF ? 0x1C0 : 0xC0;
+        obj->u.dx = (u8)(SPIN_TO_ANGLE(obj->targetX)) >= 192 ? 0x1C0 : 0xC0;
     obj->state = soul_fists_swing;
 }
 
@@ -264,11 +264,11 @@ void soul_fists_swing(struct Actor *obj)
     }
 
     soul_fist_place(obj, owner);
-    obj->posZ = (obj->posZ * 0xF3 + obj->dh * PIXELS(13)) / 256;
+    obj->posZ = (obj->posZ * 243 + obj->dh * PIXELS(13)) / 256;
 
     obj->child->targetX = A_FIFTH_NEARER(obj->child->targetX, obj->targetX - ANGLE_TO_SPIN(0x80));
     soul_fist_place(obj->child, owner);
-    obj->child->posZ = (obj->child->posZ * 0xF3 + obj->child->dh * PIXELS(13)) / 256;
+    obj->child->posZ = (obj->child->posZ * 243 + obj->child->dh * PIXELS(13)) / 256;
 
     if (obj->dy < 0)
     {
@@ -421,8 +421,8 @@ void soul_flames_create(struct Actor *obj)
 
         other = actor_spawn_child(flame, SPRITE_SOUL_FLAME, NULL);
         other->flags.noShadow = 1;
-        other->posX = PIXELS(47) - (flame->targetZ * COSINE(SPIN_TO_ANGLE(flame->targetX) + 0x80)) / 256;
-        other->posY = PIXELS(108) - (flame->targetZ * SINE(SPIN_TO_ANGLE(flame->targetX) + 0x80)) / 256;
+        other->posX = PIXELS(47) - (flame->targetZ * COSINE(SPIN_TO_ANGLE(flame->targetX) + 128)) / 256;
+        other->posY = PIXELS(108) - (flame->targetZ * SINE(SPIN_TO_ANGLE(flame->targetX) + 128)) / 256;
         other->posZ = 0;
         sprite = other->sprite;
         sprite->scaleY = 4;
@@ -471,7 +471,7 @@ void soul_flames_start(struct Actor *obj)
     {
         u8 angle = SPIN_TO_ANGLE(obj->targetX);
 
-        obj->u.dx = angle <= 0x80 ? -0x80 : 0x80;
+        obj->u.dx = angle <= 128 ? -0x80 : 0x80;
     }
     else
     {
@@ -506,10 +506,10 @@ static inline void flame_move(struct Actor *flame)
  * hurt and follow the script. */
 void soul_flames_circle(struct Actor *obj)
 {
-    obj->targetY = (obj->targetY * 0xF8 + obj->dy * 0x80) / 256;
+    obj->targetY = (obj->targetY * 248 + obj->dy * 128) / 256;
     if (obj->targetZ != PIXELS(obj->dh))
     {
-        obj->targetZ = (obj->targetZ * 0xF8 + obj->dh * PIXELS(8)) / 256;
+        obj->targetZ = (obj->targetZ * 248 + obj->dh * PIXELS(8)) / 256;
         if (obj->targetZ - PIXELS(obj->dh) < ONE_PIXEL)
             obj->targetZ = PIXELS(obj->dh);
         if (obj->targetZ == PIXELS(obj->dh))

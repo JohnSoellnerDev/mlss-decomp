@@ -228,7 +228,7 @@ void tile_slot_draw_frame(struct TileWindow *win, u8 slot, u8 rect_index, u32 ki
         palette = 8;
         cell[0] = (palette << 12) | 1;
         inner_rows = h - 2;
-        next_row = cell + 0x20;
+        next_row = cell + 32;
         for (col = 1; col < w; col++)
             cell[col] = (palette << 12) | 2;
         h = inner_rows;
@@ -238,7 +238,7 @@ void tile_slot_draw_frame(struct TileWindow *win, u8 slot, u8 rect_index, u32 ki
             cell[0] = (palette << 12) | 3;
             for (col = 1; col < w; col++)
                 cell[col] = (palette << 12) | 4;
-            next_row = cell + 0x20;
+            next_row = cell + 32;
         }
         cell = next_row;
         cell[0] = (palette << 12) | 5;
@@ -250,7 +250,7 @@ void tile_slot_draw_frame(struct TileWindow *win, u8 slot, u8 rect_index, u32 ki
         w--;
         col = 0;
         inner_rows = h - 2;
-        next_row = cell + 0x20;
+        next_row = cell + 32;
         for (; col < w; col++)
             cell[col] = (palette << 12) | 2;
         cell[col] = (palette << 12) | 0x401;
@@ -261,7 +261,7 @@ void tile_slot_draw_frame(struct TileWindow *win, u8 slot, u8 rect_index, u32 ki
             for (col = 0; col < w; col++)
                 cell[col] = (palette << 12) | 4;
             cell[col] = (palette << 12) | 0x403;
-            next_row = cell + 0x20;
+            next_row = cell + 32;
         }
         cell = next_row;
         for (col = 0; col < w; col++)
@@ -315,7 +315,7 @@ void tile_slot_draw_frame(struct TileWindow *win, u8 slot, u8 rect_index, u32 ki
         palette = 8;
         cell[0] = (palette << 12) | 7;
         inner_rows = h - 2;
-        next_row = cell + 0x20;
+        next_row = cell + 32;
         for (col = 1; col < w; col++)
             cell[col] = (palette << 12) | 8;
         h = inner_rows;
@@ -325,7 +325,7 @@ void tile_slot_draw_frame(struct TileWindow *win, u8 slot, u8 rect_index, u32 ki
             cell[0] = (palette << 12) | 9;
             for (col = 1; col < w; col++)
                 cell[col] = (palette << 12) | 0xA;
-            next_row = cell + 0x20;
+            next_row = cell + 32;
         }
         cell = next_row;
         cell[0] = (palette << 12) | 0xB;

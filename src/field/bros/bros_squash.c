@@ -82,7 +82,7 @@ void bros_step_squash(struct Room *room)
             ownHeight = MARIO_HEIGHT;
         room->front->sprite->scaleX = sizes[room->timer].width << 4;
         room->front->sprite->scaleY = (sizes[room->timer].height << 8) / ownHeight;
-        room->front->spriteOfsY = room->front->sprite->scaleY > 0xFF ? 0 : -1;
+        room->front->spriteOfsY = room->front->sprite->scaleY >= FIXED(1) ? 0 : -1;
         if (room->timer < frames)
             room->timer++;
     }

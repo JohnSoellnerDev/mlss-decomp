@@ -198,15 +198,15 @@ u32 cart_homing_bat_update(struct CartObj *obj, u32 unused, u16 gravity, s32 *sc
             dx = gCartGame->mario->pos.x - obj->pos.x;
             bobY += PIXELS(32);
             angle = atan2_angle(dx, gCartGame->mario->pos.y - bobY);
-            if (angle > 0x7F)
+            if (angle >= 128)
                 angle -= 0x100;
-            else if (angle < -0x7F)
-                angle = 0x100 - angle;
+            else if (angle < -127)
+                angle = 256 - angle;
             angle = ((s16)obj->accelX >> 8) - angle;
-            if (angle > 0x7F)
+            if (angle >= 128)
                 angle -= 0x100;
-            else if (angle < -0x7F)
-                angle = 0x100 - angle;
+            else if (angle < -127)
+                angle = 256 - angle;
             if (angle < 0)
                 obj->accelX += 150;
             else

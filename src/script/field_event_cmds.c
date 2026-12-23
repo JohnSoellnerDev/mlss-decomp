@@ -162,7 +162,7 @@ s8 cmd_branch_if_bros(struct ScriptTask *script, struct ScriptThread *thread, u3
 {
     u32 cond = *args++;
 
-    if (cond > 0xB)
+    if (cond > 11)
         return 1;
     switch (cond)
     {

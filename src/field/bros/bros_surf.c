@@ -242,7 +242,7 @@ void bros_step_surf(struct Room *room)
                     if (obj_dir(room->front) == (room->front->heading >> 5))
                         slowed = speed - 12;
                     else
-                        slowed = speed - 0x80;
+                        slowed = speed - 128;
                     room->front->moveSpeed = slowed;
                     if (room->front->moveSpeed < 0)
                         room->front->moveSpeed = 0;

@@ -107,7 +107,7 @@ void bro_dig_out(struct Room *room, struct FieldObj *bro)
         count = (drop >> 5) & 0x7F;
         room_show_popup(room, CELLS(spot->tileX) + PIXELS(8), CELLS(spot->tileY) - PIXELS(8),
                         spot->tileZ << 11, PIXELS(12), item, given, true);
-        room_build_item_message(room, 1, item, count, bro->sprite->y <= 63);
+        room_build_item_message(room, 1, item, count, bro->sprite->y < 64);
         if (given)
         {
             SET_GAME_FLAG(FLAG_BLOCK_HIT(spot->flagId), true);

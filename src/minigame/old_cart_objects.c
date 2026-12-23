@@ -150,7 +150,7 @@ u32 old_cart_hero_move(struct CartObj *hero, struct TileRing *ground, s16 gravit
         }
         break;
     case HERO_STATE_SLOPE:
-        if ((hero->pos.y >> 8) > 0xFF)
+        if ((hero->pos.y >> 8) >= 256)
         {
             hero->state = HERO_STATE_FELL;
             hero->speedY = 0;
@@ -158,7 +158,7 @@ u32 old_cart_hero_move(struct CartObj *hero, struct TileRing *ground, s16 gravit
         hero->speedX = 0;
         hero->accelX = 0;
         hero->accelY = 0;
-        cart_obj_get_sprite(hero)->rotation = hero->sprite->rotation - 0x100;
+        cart_obj_get_sprite(hero)->rotation = hero->sprite->rotation - 256;
         break;
     case HERO_STATE_FELL:
         hero->state = HERO_STATE_GONE;
@@ -576,15 +576,15 @@ u32 old_cart_homing_bat_update(struct CartObj *obj, u32 unused, u16 gravity, s32
             dx = gOldCartGame->mario->pos.x - obj->pos.x;
             bobY += PIXELS(32);
             angle = atan2_angle(dx, gOldCartGame->mario->pos.y - bobY);
-            if (angle > 0x7F)
+            if (angle >= 128)
                 angle -= 0x100;
-            else if (angle < -0x7F)
-                angle = 0x100 - angle;
+            else if (angle < -127)
+                angle = 256 - angle;
             angle = ((s16)obj->accelX >> 8) - angle;
-            if (angle > 0x7F)
+            if (angle >= 128)
                 angle -= 0x100;
-            else if (angle < -0x7F)
-                angle = 0x100 - angle;
+            else if (angle < -127)
+                angle = 256 - angle;
             if (angle < 0)
                 obj->accelX += 150;
             else
@@ -853,7 +853,7 @@ u32 old_cart_boo_update(struct CartObj *obj, struct TileRing *ground, s16 gravit
         }
         if (old_cart_obj_overlap(obj, gOldCartGame->mario))
             OBJ_CALL(gOldCartGame->mario, update, ground, gravity, scroll, CART_MSG_HURT);
-        if (obj->sprite->scaleX > 0xFF)
+        if (obj->sprite->scaleX >= FIXED(1))
         {
             /* full size: move half a pixel a frame towards Mario */
             obj->sprite->scaleX = FIXED(1);
@@ -887,7 +887,7 @@ u32 old_cart_boo_update(struct CartObj *obj, struct TileRing *ground, s16 gravit
 }
 
 /* The number of the level on the sign */
-#define SIGN_ANIM_CAPTION(level) (0x30 + (level))
+#define SIGN_ANIM_CAPTION(level) (48 + (level))
 
 /* The sign at the end of Mario's track has the level's number on it. */
 struct CartObj *old_cart_mario_sign_init(struct CartObj *obj, const struct CartSpawn *spawn, u16 param)

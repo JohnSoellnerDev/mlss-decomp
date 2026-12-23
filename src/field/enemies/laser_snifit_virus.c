@@ -182,7 +182,7 @@ void laser_snifit_charge(struct Room *room, struct FieldObj *enemy)
     s32 z;
     u8 facing;
 
-    if (enemy->ai.timer == 7 && enemy->sprite->animTime > 0xE0)
+    if (enemy->ai.timer == 7 && enemy->sprite->animTime > 224)
         enemy->ai.timer++;
     if (ai->timer < 6 && enemy->sprite->flags.animDone && ++ai->timer == 6)
     {

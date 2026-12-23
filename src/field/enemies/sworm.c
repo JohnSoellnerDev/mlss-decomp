@@ -185,9 +185,9 @@ void sworm_stand(struct Room *room, struct FieldObj *enemy, struct EnemySteps *s
         }
         else
         {
-            if (sprite->animTime > 0x7F)
+            if (sprite->animTime >= 128)
                 enemy->boxHeight = 20;
-            else if (sprite->animTime > 0x3F)
+            else if (sprite->animTime >= 64)
                 enemy->boxHeight = 12;
             return;
         }
@@ -223,7 +223,7 @@ void sworm_sink(struct Room *room, struct FieldObj *enemy, struct EnemySteps *st
             enemy->ai.busy = 0;
         }
     }
-    else if (enemy->sprite->animTime > 0x7F)
+    else if (enemy->sprite->animTime >= 128)
     {
         enemy->solidToBros = 0;
         enemy->stoppedByBros = 0;
@@ -231,7 +231,7 @@ void sworm_sink(struct Room *room, struct FieldObj *enemy, struct EnemySteps *st
         enemy->savedSolidToBros = 0;
         enemy->boxHeight = 4;
     }
-    else if (enemy->sprite->animTime > 0x3F)
+    else if (enemy->sprite->animTime >= 64)
     {
         enemy->boxHeight = 12;
     }

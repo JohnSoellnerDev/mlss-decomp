@@ -402,8 +402,8 @@ void egg_roll_start(struct Actor *obj)
 /* An egg is not round: it rolls faster on its long side. */
 void egg_roll_left(struct Actor *obj)
 {
-    obj->posZ = PIXELS(14) - SINE(SPIN_TO_ANGLE(obj->targetZ) - 0x40) * 2;
-    if ((u32)(SPIN_TO_ANGLE(obj->targetZ) & 0x7F) <= 0x3F)
+    obj->posZ = PIXELS(14) - SINE(SPIN_TO_ANGLE(obj->targetZ) - 64) * 2;
+    if ((u32)(SPIN_TO_ANGLE(obj->targetZ) & 0x7F) < 64)
     {
         obj->posX -= FIXED(1.6);
         obj->targetZ += ANGLE_TO_SPIN(4);
@@ -415,7 +415,7 @@ void egg_roll_left(struct Actor *obj)
     }
     obj->posY = obj->work.arc.dy * (obj->posX - PIXELS(obj->u.dx)) / obj->work.arc.dx + PIXELS(obj->dy);
     obj->sprite->rotation = obj->targetZ;
-    if (TO_PIXELS(obj->posX) <= -0x20)
+    if (TO_PIXELS(obj->posX) <= -32)
     {
         contact_list_remove(obj);
         obj->posX = PIXELS(256);
@@ -427,8 +427,8 @@ void egg_roll_left(struct Actor *obj)
 
 void egg_roll_return(struct Actor *obj)
 {
-    obj->posZ = PIXELS(14) - SINE(SPIN_TO_ANGLE(obj->targetZ) - 0x40) * 2;
-    if ((u32)(SPIN_TO_ANGLE(obj->targetZ) & 0x7F) <= 0x3F)
+    obj->posZ = PIXELS(14) - SINE(SPIN_TO_ANGLE(obj->targetZ) - 64) * 2;
+    if ((u32)(SPIN_TO_ANGLE(obj->targetZ) & 0x7F) < 64)
     {
         obj->posX -= FIXED(1.6);
         obj->targetZ += ANGLE_TO_SPIN(4);
@@ -467,8 +467,8 @@ void egg_roll_stop(struct Actor *obj)
 
 void egg_roll_back(struct Actor *obj)
 {
-    obj->posZ = PIXELS(14) - SINE(SPIN_TO_ANGLE(obj->targetZ) - 0x40) * 2;
-    if ((u32)(SPIN_TO_ANGLE(obj->targetZ) & 0x7F) <= 0x3F)
+    obj->posZ = PIXELS(14) - SINE(SPIN_TO_ANGLE(obj->targetZ) - 64) * 2;
+    if ((u32)(SPIN_TO_ANGLE(obj->targetZ) & 0x7F) < 64)
     {
         obj->posX += PIXELS(6);
         obj->targetZ -= ANGLE_TO_SPIN(12);
@@ -954,7 +954,7 @@ void popple_dash_run(struct Actor *obj)
     obj->work.drift.moved += 0x1CC;
     obj->posX = obj->work.drift.x - obj->work.drift.moved;
     obj->posY = obj->work.drift.y + (obj->targetY * obj->work.drift.moved) / obj->targetX;
-    if (TO_PIXELS(obj->posX) <= -0x20)
+    if (TO_PIXELS(obj->posX) <= -32)
     {
         sound_stop_song(SE_ENEMY_SCURRY);
         obj->posX = PIXELS(300);

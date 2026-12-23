@@ -1092,7 +1092,7 @@ void lakipea_throw_sharpea(struct Room *room, struct FieldObj *enemy, struct Ene
     s32 rise = PIXELS(3) / 2;
     s32 speed;
 
-    if (enemy->sprite->animTime <= 0x5F)
+    if (enemy->sprite->animTime < 96)
         return;
     if (active_bro(room, &broIndex))
         bro = room_entry(room, broIndex);
@@ -2231,7 +2231,7 @@ void troopea_leave_shell(struct Room *room, struct FieldObj *enemy, struct Enemy
 /* Waits until it stands again; it is 18 pixels high then. */
 void troopea_leave_shell_wait(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
-    if (enemy->sprite->animTime > 0x18F)
+    if (enemy->sprite->animTime >= 400)
     {
         enemy->boxHeight = PIXELS(18);
         ENEMY_SHOW_ANIM(enemy, TROOPEA_ANIM_COME_OUT, 7);

@@ -800,7 +800,7 @@ void magikoopa_wave_wand(struct Room *room, struct FieldObj *enemy, struct Enemy
         }
         break;
     case CAST_HOLDS_WAND:
-        if (enemy->sprite->animTime > 95)
+        if (enemy->sprite->animTime >= 96)
         {
             enemy->allowsActions = 0;
             enemy->u.enemy.body->allowsActions = 0;

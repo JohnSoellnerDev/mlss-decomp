@@ -120,7 +120,7 @@ void malibut_bubble_fly(struct Actor *obj)
         obj->posX -= FIXED(1.2);
     offsetX = obj->baseX - obj->work.bubble.x;
     obj->posY = obj->work.bubble.y + offsetX * obj->targetY / obj->targetX;
-    if (TO_PIXELS(obj->posX) < -0x20)
+    if (TO_PIXELS(obj->posX) < -32)
         actor_release(obj);
 }
 

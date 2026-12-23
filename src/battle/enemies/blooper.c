@@ -159,7 +159,7 @@ void blooper_dive_land(struct Actor *obj)
 /* Notes in place.moved whether the hero has jumped, and in timer how long it took. */
 void blooper_dive_wind_up_3(struct Actor *obj)
 {
-    if ((u16)obj->timer <= 0x3FFF && obj->target->baseZ > 0)
+    if ((u16)obj->timer < 0x4000 && obj->target->baseZ > 0)
         obj->work.place.moved = 1;
     obj->timer++;
     if (obj->motionLeft == 0)

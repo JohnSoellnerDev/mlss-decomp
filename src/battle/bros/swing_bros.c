@@ -202,7 +202,7 @@ void swing_bros_missed_aim(struct Actor *self)
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     struct Actor *target = self->target;
 
-    if ((target->posX - luigi->posX) / 0x10 < -0x2D0)
+    if ((target->posX - luigi->posX) / 16 < -0x2D0)
     {
         if (ACTOR_ACTIVE(luigi))
         {
@@ -266,7 +266,7 @@ void swing_bros_missed_recoil(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    luigi->u.dx = (luigi->u.dx * 0xDE) / 256;
+    luigi->u.dx = (luigi->u.dx * 222) / 256;
     luigi->dh -= FIXED(0.5);
     luigi->posX += luigi->u.dx;
     luigi->posZ += luigi->dh;
@@ -508,7 +508,7 @@ void swing_bros_slip_aim(struct Actor *self)
     HERO_PLAY_ONCE(luigi, LUIGI_SWING_SLIP_DOWN, SPRITE_LUIGI_SWING);
     /* distances in 1/16 px */
     dx = (target->posX - luigi->posX) / 16;
-    dy = (target->posY - luigi->posY) / 0x10;
+    dy = (target->posY - luigi->posY) / 16;
     dist = SQRT(dx * dx + dy * dy);
     if (dist > 0x2D0)
     {
@@ -543,7 +543,7 @@ void swing_bros_slip_hop(struct Actor *self)
     {
         PLAY_SPRITE_ONCE(luigi, LUIGI_SWING_SLIP_LEVEL, SPRITE_LUIGI_SWING);
     }
-    if (luigi->sprite->anim == LUIGI_SWING_SLIP_LEVEL && luigi->posZ <= 0x25FF && ACTOR_ACTIVE(luigi))
+    if (luigi->sprite->anim == LUIGI_SWING_SLIP_LEVEL && luigi->posZ < PIXELS(38) && ACTOR_ACTIVE(luigi))
     {
         PLAY_SPRITE_ONCE(luigi, LUIGI_SWING_SLIP_UP, SPRITE_LUIGI_SWING);
     }
@@ -569,7 +569,7 @@ void swing_bros_slip_hit(struct Actor *self)
     {
         PLAY_SPRITE_ONCE(luigi, LUIGI_SWING_SLIP_LEVEL, SPRITE_LUIGI_SWING);
     }
-    if (luigi->sprite->anim == LUIGI_SWING_SLIP_LEVEL && luigi->posZ <= 0x25FF && ACTOR_ACTIVE(luigi))
+    if (luigi->sprite->anim == LUIGI_SWING_SLIP_LEVEL && luigi->posZ < PIXELS(38) && ACTOR_ACTIVE(luigi))
     {
         PLAY_SPRITE_ONCE(luigi, LUIGI_SWING_SLIP_UP, SPRITE_LUIGI_SWING);
     }
@@ -984,7 +984,7 @@ void swing_adv_squash(struct Actor *self)
     if (target->sprite->scaleY < FIXED(0.625))
         newVel = vel / 2;
     else
-        newVel = vel * 0xF3 / 256;
+        newVel = vel * 243 / 256;
     mario->dh = newVel;
     mario->posZ += mario->dh;
     luigi->posZ = mario->posZ;
@@ -1083,7 +1083,7 @@ void swing_adv_weak_hit(struct Actor *self)
         struct Actor *target = (self)->target;                     \
                                                                    \
         path_step(luigi);                                          \
-        if (target->sprite->scaleY <= 0xFF)                        \
+        if (target->sprite->scaleY < FIXED(1))                     \
         {                                                          \
             target->sprite->scaleY += 8;                           \
             if (target->sprite->scaleY > FIXED(1))                 \

@@ -122,7 +122,7 @@ void old_cart_light_follow_mario(struct OldCartLight *light, struct Vec2 *target
     if (light->wobblePhase > 0)
     {
         light->wobblePhase += 12;
-        if (light->wobblePhase > 0xFF)
+        if (light->wobblePhase >= 256)
             light->wobblePhase = 0;
         wobble = COSINE((u8)light->wobblePhase) * 3;
         light->lastWobbleY = wobble;

@@ -401,7 +401,7 @@ void bros_step_spin_jump(struct Room *room)
             room->back->u.bro.busy = room->front->u.bro.busy = 0;
             break;
         }
-        if (room->whirlSpeed > 0x1FF)
+        if (room->whirlSpeed >= 512)
             break;
         if (--room->timer != 0)
             break;

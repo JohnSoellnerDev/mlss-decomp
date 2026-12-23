@@ -325,7 +325,7 @@ void fawful_dive_knocked_up(struct Actor *obj)
                 node->z = obj->targetZ + (links[i] * dH) / unit; \
                 progress = links[i] + 12;                        \
                 links[i] = progress;                             \
-                if ((u16)progress > 0xFF)                        \
+                if ((u16)progress >= 256)                        \
                 {                                                \
                     links[i] = 0;                                \
                     obj->timer = 1;                              \

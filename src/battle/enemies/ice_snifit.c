@@ -195,7 +195,7 @@ s32 ice_shot_touch(struct Actor *obj, struct Actor *partner, s32 face)
 void ice_shot_fly(struct Actor *obj)
 {
     obj->posX -= FIXED(1.2);
-    if (TO_PIXELS(obj->posX) <= -0x20)
+    if (TO_PIXELS(obj->posX) <= -32)
         actor_release(obj);
 }
 
@@ -221,7 +221,7 @@ s32 ice_block_hit_by_hammer(struct Actor *obj, struct Actor *other, s32 face)
 void ice_block_slide(struct Actor *obj)
 {
     obj->posX -= obj->targetX;
-    if (TO_PIXELS(obj->posX) < -0x20)
+    if (TO_PIXELS(obj->posX) < -32)
         actor_release(obj);
 }
 

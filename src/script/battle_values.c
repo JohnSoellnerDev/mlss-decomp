@@ -370,7 +370,7 @@ void battle_count_beaten(struct ActorPart *slot)
     {
         if (slot->id == gWorkBuf->beatenIds[i])
         {
-            if (gWorkBuf->beatenCounts[i] < 0xFF)
+            if (gWorkBuf->beatenCounts[i] < 255)
                 gWorkBuf->beatenCounts[i]++;
             return;
         }

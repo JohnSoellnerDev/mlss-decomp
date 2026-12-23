@@ -55,7 +55,7 @@
             if (y - height + leadHeight > leadY)                                            \
             {                                                                               \
                 side = 0x82;                                                                \
-                if (0xA0 - y > (rows + 3) << 3)                                             \
+                if (160 - y > (rows + 3) << 3)                                              \
                     side = 1;                                                               \
             }                                                                               \
         }                                                                                   \
@@ -114,7 +114,7 @@
                 flags = (u16)(flags | SPEECH_BOX_TAIL_SLANTED); \
             }                                                   \
         }                                                       \
-        else if (y + (rows << 3) + 20 > 0x9F)                   \
+        else if (y + (rows << 3) + 20 >= SCREEN_HEIGHT)         \
         {                                                       \
             y = 144 - (rows << 3);                              \
             if (flags & SPEECH_BOX_ABOVE)                       \
@@ -135,7 +135,7 @@
             flags &= ALL_BUT(SPEECH_BOX_TAIL_LEFT);                                      \
             flags |= SPEECH_BOX_TAIL_SLANTED;                                            \
         }                                                                                \
-        else if (x > 239)                                                                \
+        else if (x >= SCREEN_WIDTH)                                                      \
         {                                                                                \
             tailX = 0xD0;                                                                \
             flags |= SPEECH_BOX_TAIL_SLANTED | SPEECH_BOX_TAIL_LEFT;                     \
@@ -145,7 +145,7 @@
             x = tailX - 24;                                                              \
         else if (x + (cols << 3) + 8 < tailX)                                            \
             x = tailX - ((cols << 3) + 8);                                               \
-        if (tailX <= 0x17)                                                               \
+        if (tailX < 24)                                                                  \
         {                                                                                \
             if ((u16)(flags & 0xC0) == (SPEECH_BOX_TAIL_SLANTED | SPEECH_BOX_TAIL_LEFT)) \
                 tailX = tailX + 48;                                                      \
@@ -157,7 +157,7 @@
             if (x < tailX - (cols << 1) - 24)                                            \
                 x = tailX - (cols << 1) - 24;                                            \
         }                                                                                \
-        else if (tailX > 0xD7)                                                           \
+        else if (tailX >= 216)                                                           \
         {                                                                                \
             if ((u16)(flags & 0xC0) == SPEECH_BOX_TAIL_SLANTED)                          \
                 tailX = tailX - 48;                                                      \
@@ -212,7 +212,7 @@
             s32 right = cols << 3;                                                                          \
             s32 maxX;                                                                                       \
                                                                                                             \
-            if (x + right + 32 > 0xF0)                                                                      \
+            if (x + right + 32 > 240)                                                                       \
             {                                                                                               \
                 right = 208 - right;                                                                        \
                 if (SPEECH_BOX_BIG_FRAME(flags))                                                            \

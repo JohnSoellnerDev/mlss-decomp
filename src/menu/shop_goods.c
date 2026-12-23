@@ -238,17 +238,17 @@ void shop_texts_step(struct ShopMenu *menu)
                             if (!room->together && !room->switching)
                             {
                                 if (room->leader == LEADER_MARIO)
-                                    draw_text(menu->question, 26, n++ * 0x3E + 3, 18,
+                                    draw_text(menu->question, 26, n++ * 62 + 3, 18,
                                               texts[menu->shop]->texts[SHOP_TEXT_MARIO], TEXT_ON_BOX);
                                 else
-                                    draw_text(menu->question, 26, n++ * 0x3E + 3, 18,
+                                    draw_text(menu->question, 26, n++ * 62 + 3, 18,
                                               texts[menu->shop]->texts[SHOP_TEXT_LUIGI], TEXT_ON_BOX);
                             }
                             else
                             {
-                                draw_text(menu->question, 26, n++ * 0x3E + 3, 18,
+                                draw_text(menu->question, 26, n++ * 62 + 3, 18,
                                           texts[menu->shop]->texts[SHOP_TEXT_MARIO], TEXT_ON_BOX);
-                                draw_text(menu->question, 26, n++ * 0x3E + 3, 18,
+                                draw_text(menu->question, 26, n++ * 62 + 3, 18,
                                           texts[menu->shop]->texts[SHOP_TEXT_LUIGI], TEXT_ON_BOX);
                             }
                         }
@@ -256,11 +256,11 @@ void shop_texts_step(struct ShopMenu *menu)
                         {
                             if ((gPantsTable[SHOP_ENTRY(menu)].wearers & 1) &&
                                 (room->together || room->switching || !room->leader))
-                                draw_text(menu->question, 26, n++ * 0x3E + 3, 18,
+                                draw_text(menu->question, 26, n++ * 62 + 3, 18,
                                           texts[menu->shop]->texts[SHOP_TEXT_MARIO], TEXT_ON_BOX);
                             if ((gPantsTable[SHOP_ENTRY(menu)].wearers & 2) &&
                                 (room->together || room->switching || room->leader))
-                                draw_text(menu->question, 26, n++ * 0x3E + 3, 18,
+                                draw_text(menu->question, 26, n++ * 62 + 3, 18,
                                           texts[menu->shop]->texts[SHOP_TEXT_LUIGI], TEXT_ON_BOX);
                         }
                         draw_text(

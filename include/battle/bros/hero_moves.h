@@ -231,7 +231,7 @@
 
 /* Somebody who was pressed flat grows back, by `step` of 0x100 each frame. */
 #define SPRING_BACK(actor, step)                \
-    if ((actor)->sprite->scaleY <= 0xFF)        \
+    if ((actor)->sprite->scaleY < FIXED(1))     \
     {                                           \
         (actor)->sprite->scaleY += step;        \
         if ((actor)->sprite->scaleY > FIXED(1)) \
@@ -269,18 +269,18 @@ static inline s32 hit_target(struct Actor *actor, struct Actor *target, u32 hits
     }
 
 /* Heavy or light gravity (Red and Green Peppers) changes how fast a solo attack goes, in percent */
-#define SET_SPEED_BY_WEIGHT(hero, heavy, light)               \
-    {                                                         \
-        if ((hero)->part->status & STATUS_HEAVY)              \
-        {                                                     \
-            (hero)->motionSpeed = FIXED(heavy) / 100;         \
-            (hero)->sprite->animSpeed = (heavy) * 0x10 / 100; \
-        }                                                     \
-        if ((hero)->part->status & STATUS_LIGHT)              \
-        {                                                     \
-            (hero)->motionSpeed = FIXED(light) / 100;         \
-            (hero)->sprite->animSpeed = (light) * 0x10 / 100; \
-        }                                                     \
+#define SET_SPEED_BY_WEIGHT(hero, heavy, light)             \
+    {                                                       \
+        if ((hero)->part->status & STATUS_HEAVY)            \
+        {                                                   \
+            (hero)->motionSpeed = FIXED(heavy) / 100;       \
+            (hero)->sprite->animSpeed = (heavy) * 16 / 100; \
+        }                                                   \
+        if ((hero)->part->status & STATUS_LIGHT)            \
+        {                                                   \
+            (hero)->motionSpeed = FIXED(light) / 100;       \
+            (hero)->sprite->animSpeed = (light) * 16 / 100; \
+        }                                                   \
     }
 
 #endif /* GUARD_BATTLE_BROS_HERO_MOVES_H */

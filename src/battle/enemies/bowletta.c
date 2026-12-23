@@ -507,7 +507,7 @@ void flaret_fireball_throw(struct Actor *obj)
             dy = child->targetY;
             dist = SQRT(dx * dx + dy * dy);
             child->targetZ = dist / FIXED(2);
-            if (child->targetZ <= 0x2F)
+            if (child->targetZ < 48)
                 child->targetZ = FIXED(0.19);
         }
 
@@ -527,7 +527,7 @@ void flaret_fireball_throw(struct Actor *obj)
 
 void flaret_fireball_hop(struct Actor *obj)
 {
-    if (TO_PIXELS(obj->posX) < -0x20)
+    if (TO_PIXELS(obj->posX) < -32)
     {
         actor_release(obj);
     }

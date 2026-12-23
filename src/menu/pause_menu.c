@@ -357,7 +357,7 @@ void pause_menu_step(struct PauseMenu *menu)
                 {
                     menu->labelX[0] = gMapPlaces[menu->area[room->leader]].x;
                     if (menu->labelX[0] + menu->labelWidth[0] >= SCREEN_WIDTH)
-                        menu->labelX[0] = 0xEF - menu->labelWidth[0];
+                        menu->labelX[0] = 239 - menu->labelWidth[0];
                     menu->labelY[0] = gMapPlaces[menu->area[room->leader]].y + 4;
                     if (menu->labelY[0] + 16 >= SCREEN_HEIGHT)
                         menu->labelY[0] = gMapPlaces[menu->area[room->leader]].y - 4;
@@ -366,7 +366,7 @@ void pause_menu_step(struct PauseMenu *menu)
                 {
                     menu->labelX[1] = gMapPlaces[read_var(VAR_MAP_GOAL)].x;
                     if (menu->labelX[1] + menu->labelWidth[1] >= SCREEN_WIDTH)
-                        menu->labelX[1] = 0xEF - menu->labelWidth[1];
+                        menu->labelX[1] = 239 - menu->labelWidth[1];
                     menu->labelY[1] = gMapPlaces[read_var(VAR_MAP_GOAL)].y + 4;
                     if (menu->labelY[1] + 12 >= SCREEN_HEIGHT)
                         menu->labelY[1] = gMapPlaces[read_var(VAR_MAP_GOAL)].y - 4;

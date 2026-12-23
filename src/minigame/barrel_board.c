@@ -135,7 +135,7 @@ static inline s32 board_level(struct BarrelBoard *board)
 {
     if (board->linesCleared <= 7)
         return 0;
-    if (board->linesCleared <= 15)
+    if (board->linesCleared < 16)
         return 1;
     return 2;
 }
@@ -394,7 +394,7 @@ void barrel_board_step(struct BarrelBoard *board, struct MiniObjList *list)
     }
     else if (board->flags & BARREL_BOARD_DEALING)
     {
-        if (DEAL_ROW(board) < BARREL_BOARD_SIZE && ++DEAL_TIME(board) > 15)
+        if (DEAL_ROW(board) < BARREL_BOARD_SIZE && ++DEAL_TIME(board) >= 16)
         {
             row = DEAL_ROW(board);
             col = DEAL_COLUMN(board);

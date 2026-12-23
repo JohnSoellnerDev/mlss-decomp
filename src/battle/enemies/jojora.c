@@ -145,7 +145,7 @@ void ice_block_grow(struct Actor *obj)
         return;
     if ((hero->status & STATUS_NO_TURN) != 0)
         return;
-    obj->sprite->scaleY = scale - 0x18;
+    obj->sprite->scaleY = scale - 24;
     if (obj->sprite->scaleY <= 0)
         obj->sprite->scaleY = 2;
     effect_spawn_at(EFFECT_ICE_CHIPPED, BASE_PX(obj), obj);

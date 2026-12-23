@@ -388,7 +388,7 @@ void chuckola_pair_place(struct ChuckolaPair *pair, u32 mode)
 
     for (side = 0; side < 2; side++)
     {
-        chuckola_bro_place(pair->bros[side], mode, pair->angle + 0x80, &pair->pos,
+        chuckola_bro_place(pair->bros[side], mode, pair->angle + 128, &pair->pos,
                            CHUCKOLA_ANIM_MARIO + side * 2);
         vec3_copy(&pair->barriers[side]->pos, &pair->bros[side]->base.pos);
         if (pair->bros[side]->flags & barrier)
@@ -2020,7 +2020,7 @@ void chuckola_game_draw(struct ChuckolaGame *game)
         number_label_set_value(game->scoreLabel, game->pair->score);
     game->wavePhase = (game->wavePhase + 1) & 0xFF;
     row = (SINE(game->wavePhase) >> 4) + 16;
-    gHBlankScrollRows = &game->scroll[row > 1 ? (row > 31 ? 31 : row) : 1];
+    gHBlankScrollRows = &game->scroll[row > 1 ? (row >= 32 ? 31 : row) : 1];
 }
 
 /* Draws the sprites of the frame: sorts them, then writes them to the OAM buffer. */

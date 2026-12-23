@@ -81,9 +81,9 @@ u16 *pause_overview_draw(struct PauseMenu *menu, u16 *oam)
         if (item == 0 && !GAME_FLAG(FLAG_MAP))
             row++;
         if (menu->row != menu->rowCount - (nextItem = item + 1))
-            oam = draw_sprite(oam, 8, menu->rowCount * 16 + 0x20 - item * 24, 0, OAM_SHAPE_SQUARE, 2,
-                              (u16)(0xB0 - row * 16), 2, 3, 0, 0);
-        oam = draw_sprite(oam, 16, menu->rowCount * 16 + 0x30 - item * 24, 0, OAM_SHAPE_SQUARE, 1, 0x68, 2, 5,
+            oam = draw_sprite(oam, 8, menu->rowCount * 16 + 32 - item * 24, 0, OAM_SHAPE_SQUARE, 2,
+                              (u16)(176 - row * 16), 2, 3, 0, 0);
+        oam = draw_sprite(oam, 16, menu->rowCount * 16 + 48 - item * 24, 0, OAM_SHAPE_SQUARE, 1, 0x68, 2, 5,
                           0, 0);
     }
     {
@@ -167,10 +167,9 @@ u16 *pause_items_draw(struct PauseMenu *menu, u16 *oam)
 
         if (mark > 2)
             mark -= 3;
-        oam =
-            draw_sprite(oam, 32 - i * 0x18, 48, 0, OAM_SHAPE_SQUARE, 1, (u16)(mark * 4 + 0x250), 1, 2, 0, 0);
-        oam = draw_sprite(oam, 32 - i * 0x18, 64, 0, OAM_SHAPE_SQUARE, 1, (u16)(0x152 - i * 4), 1, 0, 0, 0);
-        oam = draw_sprite(oam, 24 - i * 0x18, 40, 0, OAM_SHAPE_SQUARE, 2, 0x70, 1, 0, 0, 0);
+        oam = draw_sprite(oam, 32 - i * 24, 48, 0, OAM_SHAPE_SQUARE, 1, (u16)(mark * 4 + 0x250), 1, 2, 0, 0);
+        oam = draw_sprite(oam, 32 - i * 24, 64, 0, OAM_SHAPE_SQUARE, 1, (u16)(0x152 - i * 4), 1, 0, 0, 0);
+        oam = draw_sprite(oam, 24 - i * 24, 40, 0, OAM_SHAPE_SQUARE, 2, 0x70, 1, 0, 0, 0);
     }
     for (bro = 0; bro < 2; bro++)
     {
@@ -365,7 +364,7 @@ u16 *pause_gear_draw(struct PauseMenu *menu, u16 *oam)
                 rowTile = TILE_ACCESSORY;
                 WORN_BY(wornBy, menu->accessories[slot], WORN_ACCESSORY);
             }
-            oam = DRAW_ICON(oam, 100, row * 11 + 0x18, rowTile);
+            oam = DRAW_ICON(oam, 100, row * 11 + 24, rowTile);
             if (wornBy == 3)
             {
                 slot--;

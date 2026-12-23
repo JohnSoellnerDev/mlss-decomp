@@ -86,7 +86,7 @@ s32 plan_jump_axis(s32 *outLandFrame, s32 *outVelH, s32 distance, s32 height, s3
     s32 gravity;
     s32 frameProduct;
 
-    *outVelH = DIV(speed * apex * 0x10 + path / 2, path) << 3;
+    *outVelH = DIV(speed * apex * 16 + path / 2, path) << 3;
     frames = DIV(path * 4 + speed / 2, speed);
     frameProduct = frames * (frames + 1);
     gravity = DIV(((height << 8) - *outVelH * frames) * 2 + frameProduct / 2, frameProduct);

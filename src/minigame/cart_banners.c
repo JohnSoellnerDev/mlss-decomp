@@ -257,13 +257,13 @@ u32 zoom_banner_step(struct ZoomBanner *banner)
     case ZOOM_BANNER_GROW:
         zoom_banner_set_scale(banner, phase);
         banner->angle += 0x200;
-        if (phase > 0x40)
+        if (phase > 64)
             banner->state++;
         break;
     case ZOOM_BANNER_SHRINK:
         zoom_banner_set_scale(banner, phase);
         banner->angle += 0x400;
-        if (phase > 0x60)
+        if (phase > 96)
         {
             banner->timer = BANNER_HOLD_FRAMES;
             banner->state++;

@@ -115,7 +115,7 @@ void menu_script_speech_box_at(struct MenuScript *script, s32 x, s32 y, u32 text
     SPEECH_BOX_PLACE_X(x, tailX, cols, flags, 0xC8);
     if (x < 0)
         x = 0;
-    else if (x + cols * 8 + 32 > 0xF0)
+    else if (x + cols * 8 + 32 > 240)
         x = 208 - cols * 8;
     tailOfs = tailX - x;
     flags = (u16)(flags - SPEECH_BOX_BELOW);

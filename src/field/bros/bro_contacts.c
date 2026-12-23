@@ -160,7 +160,7 @@ struct RoomZone *bro_find_zone(struct FieldObj *bro, struct RoomZoneTable *table
             lastY = bottom - 1;
             zoneBottom = (zone->z & ZONE_SIZE_MASK) * 8;
             height = zone->height & ZONE_SIZE_MASK;
-            zoneHeight = 0xFF * 8;
+            zoneHeight = 255 * 8;
             if (height != ZONE_ENDLESS)
                 zoneHeight = height * 8;
             zoneTop = zoneBottom + zoneHeight;

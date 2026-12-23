@@ -354,7 +354,7 @@ void status_mark_light(struct ActorPart *obj)
     sprite = obj->body.sprite;
     if (SPRITE_IS_DRAWN(sprite))
     {
-        for (bank = 0; bank <= 15 && ((sprite->palMask >> bank) & 1) == 0; bank++)
+        for (bank = 0; bank < 16 && ((sprite->palMask >> bank) & 1) == 0; bank++)
             ;
         firstNode = gModelCtx->oamCur;
         node = firstNode;

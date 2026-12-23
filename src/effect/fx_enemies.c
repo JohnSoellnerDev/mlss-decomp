@@ -779,7 +779,7 @@ void fx_purple_rock_spray6(struct PointModel *obj)
     speedY += FIXED(0.375);
     shrink += shrinkSpeed;
     shrinkSpeed++;
-    MODEL_SIZE_SPRITE(sprite, 0xA0 - shrink);
+    MODEL_SIZE_SPRITE(sprite, 160 - shrink);
     data = obj->data;
     *data++ = zoom;
     *data++ = shrink;
@@ -1397,7 +1397,7 @@ void fx_small_star_circle8_pulse(struct PointModel *obj)
         y -= PIXELS(16);
     });
     zoom += zoomSpeed;
-    zoomSpeed -= zoom / 0x80;
+    zoomSpeed -= zoom / 128;
     spin += 4;
     data = obj->data;
     *data++ = zoom;
@@ -1420,7 +1420,7 @@ void fx_small_star_ring8_pulse(struct PointModel *obj)
         y += spin;
     });
     zoom += zoomSpeed;
-    zoomSpeed -= zoom / 0x80;
+    zoomSpeed -= zoom / 128;
     spin += 4;
     data = obj->data;
     *data++ = zoom;
@@ -1821,7 +1821,7 @@ void fx_leaf_swing(struct PointModel *obj)
     s32 speedY = *data++;
 
     MODEL_DRAW_ONE_AT(obj, obj->sprite, data, offsetX, offsetY);
-    speedX -= offsetX / 0x40;
+    speedX -= offsetX / 64;
     offsetX += speedX;
     speedY -= TO_PIXELS(offsetX);
     offsetY += speedY;
@@ -2122,7 +2122,7 @@ void fx_star_cluster_spin(struct PointModel *obj)
     MODEL_SIZE_SPRITE(sprite, size);
     MODEL_TURN_SPRITE(obj, sprite, turn);
     age++;
-    if (age > 0x34)
+    if (age > 52)
         growth = -0x10;
     data = obj->data;
     *data++ = size;
@@ -2235,7 +2235,7 @@ void fx_sunburst_flat_grow(struct PointModel *obj)
     MODEL_DRAW_ONE(obj, sprite, data);
     size += FIXED(0.125);
     sprite->scaleX = size;
-    sprite->scaleY = size - 0xC0;
+    sprite->scaleY = size - 192;
     data = obj->data;
     *data = size;
 }

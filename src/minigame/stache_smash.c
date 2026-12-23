@@ -740,7 +740,7 @@ void stache_mouth_place(struct StacheMouth *mouth)
     if (mouth->wobble != 0)
     {
         mouth->wobble += 3;
-        if (mouth->wobble > 0x80)
+        if (mouth->wobble > 128)
             mouth->wobble = 0;
     }
 
@@ -1317,7 +1317,7 @@ void stache_game_play(struct StacheGame *game)
         game->rightIsOpen = 0;
         break;
     case STACHE_PLAY_RUN:
-        if (mini_obj_list_count_kind(game->objs, STACHE_OBJ_STAR) <= 15)
+        if (mini_obj_list_count_kind(game->objs, STACHE_OBJ_STAR) < 16)
         {
             game->spawnTime++;
             if ((game->spawnTime & 3) == 0)
@@ -1338,7 +1338,7 @@ void stache_game_play(struct StacheGame *game)
                     kind = STAR_BOMB;
                     break;
                 }
-                if (++game->spawnCount > 15)
+                if (++game->spawnCount >= 16)
                     game->spawnCount = 0;
                 mini_obj_list_append(
                     game->objs,

@@ -107,7 +107,7 @@ void thrown_chomp_fly(struct Actor *obj)
     obj->posX -= obj->u.dx;
     obj->posY = (obj->posX - obj->work.line.x) * spanY / spanX + obj->work.line.y;
     get_screen_pos(obj, screen);
-    if (screen[0] < -0x20)
+    if (screen[0] < -32)
     {
         obj->posX = PIXELS(246);
         obj->posY = obj->part->body.baseY - PIXELS(6);

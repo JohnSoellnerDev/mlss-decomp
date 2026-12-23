@@ -268,17 +268,17 @@ void level_number_draw_big(struct TaskNode *obj)
         affine->pd = 0x40;
         /* two affine, double-size 32x32 objects sharing the affine slot */
         oam = gSys.oamCur;
-        oam[4] = (0x44 - 0x20) | OAM_AFFINE_DOUBLE;
-        oam[0] = (0x44 - 0x20) | OAM_AFFINE_DOUBLE;
+        oam[4] = (68 - 32) | OAM_AFFINE_DOUBLE;
+        oam[0] = (68 - 32) | OAM_AFFINE_DOUBLE;
         if (obj->index <= 8)
         {
-            oam[5] = OAM_MATRIX(affineIndex) | (OAM_SIZE(2) | (0x68 - 0x20));
-            oam[1] = OAM_MATRIX(affineIndex) | (OAM_SIZE(2) | (0x68 - 0x20));
+            oam[5] = OAM_MATRIX(affineIndex) | (OAM_SIZE(2) | (104 - 32));
+            oam[1] = OAM_MATRIX(affineIndex) | (OAM_SIZE(2) | (104 - 32));
         }
         else
         {
-            oam[5] = OAM_MATRIX(affineIndex) | (OAM_SIZE(2) | (0x78 - 0x20));
-            oam[1] = OAM_MATRIX(affineIndex) | (OAM_SIZE(2) | (0x78 - 0x20));
+            oam[5] = OAM_MATRIX(affineIndex) | (OAM_SIZE(2) | (120 - 32));
+            oam[1] = OAM_MATRIX(affineIndex) | (OAM_SIZE(2) | (120 - 32));
         }
         oam[2] = OAM_PALETTE(11) | 0x390;
         oam[6] = OAM_PALETTE(11) | 0x3A0;
@@ -322,20 +322,20 @@ void level_number_shrink(struct TaskNode *obj)
         x = obj->x;
         if (obj->index <= 8)
         {
-            x += DIV(PIXELS((0x68 - x) * obj->timer), PIXELS((0x100 - obj->timer) * 3));
+            x += DIV(PIXELS((104 - x) * obj->timer), PIXELS((256 - obj->timer) * 3));
         }
         else
         {
-            x += DIV(PIXELS((0x78 - x) * obj->timer), PIXELS((0x100 - obj->timer) * 3));
+            x += DIV(PIXELS((120 - x) * obj->timer), PIXELS((256 - obj->timer) * 3));
             if (obj->index == 9)
                 x += 4;
         }
-        y = obj->y + DIV(((0x44 - obj->y) * obj->timer) << 8, ((0x100 - obj->timer) * 3) << 8);
+        y = obj->y + DIV(((68 - obj->y) * obj->timer) << 8, ((256 - obj->timer) * 3) << 8);
 
         /* two affine, double-size 32x32 objects sharing the affine slot */
         oam = gSys.oamCur;
-        oam[0] = oam[4] = OAM_Y(y - 0x20) | OAM_AFFINE_DOUBLE;
-        oam[1] = oam[5] = OAM_X(x - 0x20) | OAM_MATRIX(affineIndex) | OAM_SIZE(2);
+        oam[0] = oam[4] = OAM_Y(y - 32) | OAM_AFFINE_DOUBLE;
+        oam[1] = oam[5] = OAM_X(x - 32) | OAM_MATRIX(affineIndex) | OAM_SIZE(2);
         oam[2] = OAM_PALETTE(11) | 0x390;
         oam[6] = OAM_PALETTE(11) | 0x3A0;
         gSys.oamCur = oam + 8;
@@ -598,7 +598,7 @@ void level_up_count_stats(struct TaskNode *owner)
             tile_window_copy_rect(gWorld->tileWindow, 0, 12, layer, 6, 2,
                                   (void *)(gBattlePictures[*cell] + row), 0x8200);
         layer += 2;
-        next = row + 0x80;
+        next = row + 128;
         row = next;
     }
     timer = owner->timer;
@@ -645,14 +645,14 @@ void level_up_count_stats(struct TaskNode *owner)
         hero->speedBase = gWorkBuf->after.stat.speed;
         hero->stacheBase = gWorkBuf->after.stat.stache;
         lakitu = actor_spawn(NULL, SPRITE_LEVEL_UP_LAKITU, battle_map_camera_x(gWorld->battleMap) + 0x104,
-                             battle_map_camera_y(gWorld->battleMap) + 0xA0, 132, 1, 1);
+                             battle_map_camera_y(gWorld->battleMap) + 160, 132, 1, 1);
         gWorld->lakitu = lakitu;
         SPRITE_SET_PRIORITIES(lakitu->sprite, 0);
         lakitu->mode.noContact = 1;
         lakitu->mode.side = SIDE_OUT;
         gWorld->active = NULL;
         cursor_place(TO_PIXELS(lakitu->baseX), TO_PIXELS(lakitu->baseY),
-                     0x70 - battle_map_camera_y(gWorld->battleMap), LEVEL_UP_CURSOR_COMES, SPRITE_LEVEL_UP);
+                     112 - battle_map_camera_y(gWorld->battleMap), LEVEL_UP_CURSOR_COMES, SPRITE_LEVEL_UP);
         cursor = gWorld->cursor;
         rowY = 0x1C;
         sprite = cursor->sprite;
@@ -683,7 +683,7 @@ void bonus_cursor_slide_in(struct TaskNode *owner)
     screenY = 0;
     screenZ = 0;
     battle_map_world_to_screen(gWorld->battleMap, &screenX, &screenY, &screenZ, 0);
-    if (screenX <= 0xD0)
+    if (screenX <= 208)
     {
         stopX = PIXELS(battle_map_camera_x(gWorld->battleMap)) + PIXELS(208);
         lakitu->posX = stopX;
@@ -715,13 +715,13 @@ void bonus_choose_stat(struct TaskNode *owner)
     {
         row = 5;
         cursor_set_position(TO_PIXELS(cursor->baseX), TO_PIXELS(cursor->baseY),
-                            0x20 - battle_map_camera_y(gWorld->battleMap));
+                            32 - battle_map_camera_y(gWorld->battleMap));
     }
     if (row > 5)
     {
         row = 0;
         cursor_set_position(TO_PIXELS(cursor->baseX), TO_PIXELS(cursor->baseY),
-                            0x70 - battle_map_camera_y(gWorld->battleMap));
+                            112 - battle_map_camera_y(gWorld->battleMap));
     }
     if (row != gWorld->commandCursor)
     {
@@ -736,7 +736,7 @@ void bonus_choose_stat(struct TaskNode *owner)
         cameraY = battle_map_camera_y(gWorld->battleMap);
         rowY = row << 4;
         rowY += 48;
-        z = 0xA0 - (cameraY + rowY);
+        z = 160 - (cameraY + rowY);
         x = TO_PIXELS(cursor->baseX);
         y = TO_PIXELS(cursor->baseY);
         cursor_place(x, y, z, LEVEL_UP_CURSOR_POINTS, SPRITE_BATTLE_ICONS);
@@ -856,7 +856,7 @@ void bonus_digits_roll(u8 *digits, u32 level, u16 *statList, u16 *gains, u32 sta
     }
 
     quotient = (s32)(level << 8) / 5;
-    if (quotient <= 0xFF)
+    if (quotient < 256)
         quotient = FIXED(1);
     scale = (scale * quotient) / 256;
     if (j == 1)
@@ -915,7 +915,7 @@ void bonus_digits_roll(u8 *digits, u32 level, u16 *statList, u16 *gains, u32 sta
                         digits[i] /= 2;
                         j = 100;
                     }
-                } while (j <= 31);
+                } while (j < 32);
                 adjusted--;
             } while (adjusted > 0);
         }
@@ -967,7 +967,7 @@ u32 bonus_roulette_draw(struct TaskNode *owner, s32 framesPerDigit)
         prevBcd = to_bcd(gWorkBuf->bonusDigits[digit - 1]);
     else
         prevBcd = to_bcd(gWorkBuf->bonusDigits[BONUS_DIGIT_COUNT - 1]);
-    rowY = gWorld->commandCursor * 16 + 0x28;
+    rowY = gWorld->commandCursor * 16 + 40;
     /* roll progress: 0..63 is a quarter turn of the sine table */
     angle = UDIV(frame << 6, framesPerDigit);
     draw_big_number_rolling(owner->index, prevBcd, number_right_edge(owner->index, 184), rowY, angle);
@@ -1239,8 +1239,8 @@ void level_up_ring_start(struct TaskNode *owner)
     else
         tile_window_copy_rect(gWorld->tileWindow, 1, 8, 4, 14, 13,
                               BATTLE_PICTURE(gBattlePictureIds[PICTURE_LUIGI]), TILEMAP_PALETTE(8));
-    x = battle_map_camera_x(gWorld->battleMap) + 0x78;
-    y = battle_map_camera_y(gWorld->battleMap) + 0xA0;
+    x = battle_map_camera_x(gWorld->battleMap) + 120;
+    y = battle_map_camera_y(gWorld->battleMap) + 160;
     orbit = actor_spawn(NULL, SPRITE_LEVEL_UP, x, y, 80, 0, 1);
     PLAY(orbit, LEVEL_UP_STAR);
     SPRITE_SET_PRIORITIES(orbit->sprite, 0);
@@ -1285,7 +1285,7 @@ void level_up_ring_grow(struct TaskNode *owner)
         node->z = SINE(angle) * *scale + PIXELS(80);
         node = node->next;
     }
-    if (chain->work.circle.radius > 159)
+    if (chain->work.circle.radius >= SCREEN_HEIGHT)
     {
         actor_release(chain);
         gWorld->ringObj = NULL;

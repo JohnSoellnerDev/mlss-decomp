@@ -213,7 +213,7 @@ void line_window_draw_ellipse(s32 cx, s32 cy, s32 scale, s32 radius)
             continue;
         half = scale * SQRT(0x4000 - dySq * rcp / 0x10000) / 128;
         left = cx - half;
-        if (left > 239)
+        if (left >= SCREEN_WIDTH)
             continue;
         if (left < 0)
             line[1] = 0;
@@ -222,7 +222,7 @@ void line_window_draw_ellipse(s32 cx, s32 cy, s32 scale, s32 radius)
         right = cx + half;
         if (right < 0)
             line[0] = 0;
-        if (right > 239)
+        if (right >= SCREEN_WIDTH)
             continue;
         line[0] = right;
     }

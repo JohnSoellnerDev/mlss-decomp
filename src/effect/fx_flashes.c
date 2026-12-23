@@ -754,8 +754,8 @@ void fx_splash_wide_grow(struct PointModel *obj)
 
     MODEL_DRAW_ONE(obj, sprite, data);
     size += growth;
-    sprite->scaleX = size + 0x20;
-    sprite->scaleY = size - 0x20;
+    sprite->scaleX = size + 32;
+    sprite->scaleY = size - 32;
     data = obj->data;
     *data++ = growth;
     *data = size;
@@ -770,8 +770,8 @@ void fx_splash_tall_grow(struct PointModel *obj)
 
     MODEL_DRAW_ONE(obj, sprite, data);
     size += growth;
-    sprite->scaleX = size - 0x20;
-    sprite->scaleY = size + 0x20;
+    sprite->scaleX = size - 32;
+    sprite->scaleY = size + 32;
     data = obj->data;
     *data++ = growth;
     *data = size;

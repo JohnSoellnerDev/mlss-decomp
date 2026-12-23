@@ -169,13 +169,13 @@ static inline u16 palette_scale2(u16 v)
     u32 g;
     u32 r;
 
-    if (b > 0x1F)
+    if (b > 31)
         b = 0x1F;
     g = ((v >> 5) & 0x1F) << 1;
-    if (g > 0x1F)
+    if (g > 31)
         g = 0x1F;
     r = (v & 0x1F) << 1;
-    if (r > 0x1F)
+    if (r > 31)
         r = 0x1F;
     return r | (g << 5) | (b << 10);
 }
@@ -249,7 +249,7 @@ struct OldCartGame *old_cart_game_init(struct OldCartGame *game, u8 kind, const 
         heap_delete_array(buf);
     CpuFastCopy(gCartPalette, BG_PALETTE(0), BG_PLTT_SIZE);
     BG_PALETTE(0)[0] = 0;
-    for (i = 0; i < 0x80; i++)
+    for (i = 0; i < 128; i++)
     {
         u16 *color = &BG_PALETTE(0)[i];
 

@@ -733,6 +733,14 @@ void fx_particles_start(struct EffectTask *task)
             MEM_COPY(pal, gWorld->fader->palettes + 31 * 16, PALETTE_SIZE); \
     }
 
+/* The two highest bits of NodeEffectScript.kind: how the particles are seen */
+#define PARTICLE_VIEW(kind) ((kind) & 0xC0)
+#define VIEW_FLAT 0
+#define VIEW_LEVEL \
+    0x40 /* the farther the smaller; every other value: seen from PARTICLE_EYE_HEIGHT above as well */
+#define PARTICLE_EYE_HEIGHT PIXELS(48)
+#define PARTICLE_FARTHEST PIXELS(1024)
+
 /* Adds new particles, moves all of them and draws the ones on the screen. With a depth, the farther ones
  * are drawn smaller. */
 void fx_particles_step(struct EffectTask *task)
@@ -740,7 +748,7 @@ void fx_particles_step(struct EffectTask *task)
     u16 *oam;
     u16 *script;
     s16 kind;
-    s16 mode;
+    s16 view;
     struct Vec3 origin;
     s32 ret;
     struct SpriteNode *node;
@@ -774,7 +782,7 @@ void fx_particles_step(struct EffectTask *task)
     }
     script += 4;
 
-    mode = kind & 0xC0;
+    view = PARTICLE_VIEW(kind);
     kind &= 0x3F;
     origin.x = task->x;
     origin.y = task->y;
@@ -819,17 +827,17 @@ void fx_particles_step(struct EffectTask *task)
         /* skip nodes behind the camera or too far away */
         if (depth <= 0)
             continue;
-        if (depth > 0x40000)
+        if (depth > PARTICLE_FARTHEST)
             continue;
         x = node->x;
         y = node->y;
-        if (mode != 0)
+        if (view != VIEW_FLAT)
         {
             x = DIV(x << 8, depth) + origin.x;
-            if (mode == 0x40)
+            if (view == VIEW_LEVEL)
                 y = DIV(y << 8, depth) + origin.y;
             else
-                y = DIV((y + 0x3000) << 8, depth) + origin.y - 0x60;
+                y = DIV((y + PARTICLE_EYE_HEIGHT) << 8, depth) + origin.y - PARTICLE_EYE_HEIGHT / 128;
         }
         else
         {
@@ -841,21 +849,21 @@ void fx_particles_step(struct EffectTask *task)
             oam[0] = OAM_Y(y);
             oam[1] = OAM_X(x);
             oam[2] = OAM_PALETTE(15) | 0x340;
-            if (mode != 0)
+            if (view != VIEW_FLAT)
             {
-                if (depth > 0x15555)
+                if (depth > PARTICLE_FARTHEST / 3)
                     oam[2] += 7;
-                else if (depth > 0xCCCC)
+                else if (depth > PARTICLE_FARTHEST / 5)
                     oam[2] += 6;
-                else if (depth > 0x9249)
+                else if (depth > PARTICLE_FARTHEST / 7)
                     oam[2] += 5;
-                else if (depth > 0x71C7)
+                else if (depth > PARTICLE_FARTHEST / 9)
                     oam[2] += 4;
-                else if (depth > 0x5D17)
+                else if (depth > PARTICLE_FARTHEST / 11)
                     oam[2] += 3;
-                else if (depth > 0x4EC4)
+                else if (depth > PARTICLE_FARTHEST / 13)
                     oam[2] += 2;
-                else if (depth > 0x4444)
+                else if (depth > PARTICLE_FARTHEST / 15)
                     oam[2] += 1;
             }
             oam += 4;
@@ -1431,7 +1439,7 @@ void sprite_copy_tile_strip(struct Sprite *obj, struct TileStrip *strip)
     dst = obj->tiles;
     if (dst == NULL)
         return;
-    size = strip->count * 0x20;
+    size = strip->count * 32;
     first = strip->first * 32;
     second = strip->second * 32;
     if (first < 0)

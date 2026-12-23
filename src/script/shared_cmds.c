@@ -426,7 +426,7 @@ u8 direction_octant(void *root, s32 from_x, s32 from_y, s32 to_x, s32 to_y)
         from_x = -from_x;
     if (neg_y)
         from_y = -from_y;
-    angle = atan2_angle(from_x, from_y) + 0x50;
+    angle = atan2_angle(from_x, from_y) + 80;
     return angle / 0x20 & 7;
 }
 

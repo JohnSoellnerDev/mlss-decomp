@@ -221,7 +221,7 @@ void shock_wave_spread(struct Actor *obj)
     i = 0;
     while (node != NULL)
     {
-        s32 angle = DIV(i * 0x60, 20) + 0x50;
+        s32 angle = DIV(i * 96, 20) + 80;
 
         node->x = obj->targetX + radius * COSINE(angle);
         node->y = obj->targetY + (radius * SINE(angle)) / 2;
@@ -245,7 +245,7 @@ void shock_wave_spread(struct Actor *obj)
         partner = &cand->body;
         SHOCK_WAVE_HURT(obj, partner, obj->work.shockWave.hitOther);
     }
-    if (radius > 0xC7)
+    if (radius >= 200)
         actor_release(obj);
 }
 
@@ -430,7 +430,7 @@ void koopaling_spin_there_and_back(struct Actor *obj)
     obj->posX -= obj->work.shellSpin.speed;
     obj->posY = lineDy * (obj->posX - obj->work.shellSpin.x) / lineDx + obj->work.shellSpin.y;
 
-    if (TO_PIXELS(obj->posX) < -0x20)
+    if (TO_PIXELS(obj->posX) < -32)
     {
         contact_list_remove(obj);
         obj->work.shellSpin.speed = -obj->work.shellSpin.speed;
@@ -450,7 +450,7 @@ void koopaling_spin_round_heroes(struct Actor *obj)
 
     koopaling_spin_dust(obj);
     obj->posX = COSINE(angle) * obj->targetZ + obj->targetX;
-    obj->posY = SINE(angle) * 0x10 + obj->targetY;
+    obj->posY = SINE(angle) * 16 + obj->targetY;
     obj->spinPos += obj->work.shellSpin.speed;
     /* the angle left -0x10000 .. 0x10000: a full turn is done */
     if ((u32)(obj->spinPos + FULL_SPIN) > 2 * FULL_SPIN)
@@ -467,7 +467,7 @@ void koopaling_spin_round_field(struct Actor *obj)
 
     koopaling_spin_dust(obj);
     obj->posX = COSINE(angle) * obj->targetX + PIXELS(84);
-    obj->posY = SINE(angle) * 0x20 + PIXELS(108);
+    obj->posY = SINE(angle) * 32 + PIXELS(108);
     obj->spinPos += obj->work.shellSpin.speed;
     /* the angle left -0x10000 .. 0x10000: a full turn is done */
     if ((u32)(obj->spinPos + FULL_SPIN) > 2 * FULL_SPIN)

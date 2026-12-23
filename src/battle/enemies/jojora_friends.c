@@ -309,7 +309,7 @@ void sister_roll_run(struct Actor *obj)
     obj->sprite->rotation += 0x100;
     if (obj->target->state == hero_held_wait)
         obj->target->posX -= PIXELS(3);
-    if (TO_PIXELS(obj->posX) <= -0x40)
+    if (TO_PIXELS(obj->posX) <= -64)
     {
         sound_stop_song(SE_ENEMY_CHARGE);
         play_sound(SE_BLAST, -1);

@@ -233,7 +233,7 @@ void zoom_spin_task(struct TaskNode *task)
     speed = task->y;
     task->x += speed;
     angle = TO_PIXELS(task->x);
-    if ((speed > 0 && angle >= 0x40) || (speed < 0 && angle <= 0))
+    if ((speed > 0 && angle >= 64) || (speed < 0 && angle <= 0))
     {
         set_irq_callback(2, zoom_spin_end_vblank);
         task->fn = NULL;

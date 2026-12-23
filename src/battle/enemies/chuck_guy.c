@@ -75,7 +75,7 @@ void chuck_guy_hop_down(struct Actor *obj)
 
 void chuck_guy_ram_run(struct Actor *obj)
 {
-    if ((++obj->timer) > 0x10)
+    if ((++obj->timer) > 16)
     {
         effect_spawn_at(EFFECT_CHUCK_GUY_RUN, BASE_PX(obj), obj);
         obj->timer = 0;
@@ -93,7 +93,7 @@ void chuck_guy_ram_run(struct Actor *obj)
 /* In again from the right. */
 void chuck_guy_ram_return(struct Actor *obj)
 {
-    if ((++obj->timer) > 0x10)
+    if ((++obj->timer) > 16)
     {
         effect_spawn_at(EFFECT_CHUCK_GUY_RUN, BASE_PX(obj), obj);
         obj->timer = 0;

@@ -263,7 +263,7 @@ void thunder_bros_jump_on_mario(struct Actor *self)
                 height = mario->boxMaxZ;
             }
             height += TO_PIXELS(mario->baseZ);
-            height = height + DIV(0x400, (height * height) / 64 + 0x20);
+            height = height + DIV(0x400, (height * height) / 64 + 32);
             luigi->arcHeight = height;
             path_set_jump_speed(luigi, FIXED(4));
         }
@@ -388,10 +388,10 @@ void thunder_bros_weak_hit(struct Actor *self)
 
     path_step(luigi);
     PUT_AT_ACTOR(luigi->child, luigi);
-    if (mario->sprite->scaleY <= 0xFF)
+    if (mario->sprite->scaleY < FIXED(1))
     {
         mario->sprite->scaleY += FIXED(0.0625);
-        if (mario->sprite->scaleY > 0xFF)
+        if (mario->sprite->scaleY >= FIXED(1))
         {
             mario->sprite->scaleY = FIXED(1);
             HERO_STAND(mario);
@@ -475,10 +475,10 @@ void thunder_bros_high_rise(struct Actor *self)
     path_step(luigi);
     PUT_AT_ACTOR(luigi->child, luigi);
 
-    if (mario->sprite->scaleY <= 0xFF)
+    if (mario->sprite->scaleY < FIXED(1))
     {
         mario->sprite->scaleY += FIXED(0.0625);
-        if (mario->sprite->scaleY > 0xFF)
+        if (mario->sprite->scaleY >= FIXED(1))
         {
             mario->sprite->scaleY = FIXED(1);
             HERO_STAND(mario);

@@ -39,12 +39,12 @@ void mario_hand_walk(struct Actor *self)
 
     if (self->part->status & STATUS_HEAVY)
     {
-        self->motionSpeed = ((u32)rand_below(4, mt19937_next()) * 0.1 + 0.4) * 0x100;
+        self->motionSpeed = ((u32)rand_below(4, mt19937_next()) * 0.1 + 0.4) * 256;
         self->sprite->animSpeed = ((u32)rand_below(4, mt19937_next()) * 0.1 + 0.4) * ANIM_SPEED(1);
     }
     if (self->part->status & STATUS_LIGHT)
     {
-        self->motionSpeed = ((u32)rand_below(4, mt19937_next()) * 0.1 + 1.5) * 0x100;
+        self->motionSpeed = ((u32)rand_below(4, mt19937_next()) * 0.1 + 1.5) * 256;
         self->sprite->animSpeed = ((u32)rand_below(4, mt19937_next()) * 0.1 + 1.5) * ANIM_SPEED(1);
     }
     play_sound(SE_BRO_RUN, -1);
@@ -272,12 +272,12 @@ void luigi_hand_walk(struct Actor *self)
 
     if (self->part->status & STATUS_HEAVY)
     {
-        self->motionSpeed = ((u32)rand_below(4, mt19937_next()) * 0.1 + 0.4) * 0x100;
+        self->motionSpeed = ((u32)rand_below(4, mt19937_next()) * 0.1 + 0.4) * 256;
         self->sprite->animSpeed = ((u32)rand_below(4, mt19937_next()) * 0.1 + 0.4) * ANIM_SPEED(1);
     }
     if (self->part->status & STATUS_LIGHT)
     {
-        self->motionSpeed = ((u32)rand_below(4, mt19937_next()) * 0.1 + 1.5) * 0x100;
+        self->motionSpeed = ((u32)rand_below(4, mt19937_next()) * 0.1 + 1.5) * 256;
         self->sprite->animSpeed = ((u32)rand_below(4, mt19937_next()) * 0.1 + 1.5) * ANIM_SPEED(1);
     }
     play_sound(SE_BRO_RUN, -1);

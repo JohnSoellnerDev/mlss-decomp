@@ -652,7 +652,7 @@ void credits_step(struct Credits *credits)
                             {
                                 if ((credits->sprites[a]->palMask >> bit) & 1)
                                 {
-                                    credits->fadeRow[k] = bit + 0x10;
+                                    credits->fadeRow[k] = bit + 16;
                                     break;
                                 }
                             }
@@ -885,7 +885,7 @@ void credits_step(struct Credits *credits)
                 else if (credits->spriteY[CREDITS_STAR] >= PIXELS(12))
                 {
                     gBgRequestPtr->win0Bottom = TO_PIXELS(credits->spriteY[CREDITS_STAR]) - 12;
-                    if (gBgRequestPtr->win0Bottom > 79)
+                    if (gBgRequestPtr->win0Bottom >= 80)
                     {
                         gBgRequestPtr->win0Bottom = 80;
                         credits->windowsFollowY = 0;

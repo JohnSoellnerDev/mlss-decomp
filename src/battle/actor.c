@@ -30,6 +30,9 @@
 #include "system/ram_routines.h"
 #include "system/sound.h"
 
+/* Actor.motionStart of a path is at most this: 11 frames at normal speed */
+#define PATH_FASTEST 0x600
+
 #define POSE_FREE 0x20 /* Sprite.flags: it has been released */
 
 /* Swings back to its home position (x and height) on a damped spring. */
@@ -41,8 +44,8 @@ void actor_spring_home(struct Actor *obj)
 
     obj->u.dx += pullX;
     obj->dh += pullH;
-    obj->u.dx = (obj->u.dx * 0xF2) / 256;
-    obj->dh = (obj->dh * 0xF2) / 256;
+    obj->u.dx = (obj->u.dx * 242) / 256;
+    obj->dh = (obj->dh * 242) / 256;
     obj->posX += obj->u.dx;
     obj->posZ += obj->dh;
     if (obj->u.dx * obj->u.dx + pullX * pullX <= 0x40 && obj->dh * obj->dh + pullH * pullH <= 0x40)
@@ -810,7 +813,7 @@ void actor_play_timed(struct Actor *obj, s32 action, s32 duration)
         duration = DIV(duration << 4, obj->timer);
         if (duration <= 0)
             duration = 1;
-        if (duration > 0x7E)
+        if (duration > 126)
             duration = 0x7F;
         pose->animSpeed = duration;
         pose->flags.mode = ANIM_HOLD_LAST;
@@ -1249,13 +1252,11 @@ bool path_step(struct Actor *obj)
     obj->progress = progress;
     if (progress < PATH_END && obj->motionStart != 0)
     {
-        obj->posX =
-            (PATH_TO(obj->targetX) * progress + PATH_FROM(obj->targetX) * (PATH_END - progress)) / 0x40;
-        obj->posY =
-            (PATH_TO(obj->targetY) * progress + PATH_FROM(obj->targetY) * (PATH_END - progress)) / 0x40;
+        obj->posX = (PATH_TO(obj->targetX) * progress + PATH_FROM(obj->targetX) * (PATH_END - progress)) / 64;
+        obj->posY = (PATH_TO(obj->targetY) * progress + PATH_FROM(obj->targetY) * (PATH_END - progress)) / 64;
         if (obj->arcBend == 0)
             height =
-                (PATH_TO(obj->targetZ) * progress + PATH_FROM(obj->targetZ) * (PATH_END - progress)) / 0x40;
+                (PATH_TO(obj->targetZ) * progress + PATH_FROM(obj->targetZ) * (PATH_END - progress)) / 64;
         else
             height = parabola_height(progress, obj->dhStep, obj->arcBend, PIXELS(obj->arcHeight));
         obj->posZ = height;
@@ -1277,10 +1278,8 @@ u32 path_jump_step(struct Actor *obj)
     obj->progress = progress;
     if (progress < PATH_END)
     {
-        obj->posX =
-            (PATH_TO(obj->targetX) * progress + PATH_FROM(obj->targetX) * (PATH_END - progress)) / 0x40;
-        obj->posY =
-            (PATH_TO(obj->targetY) * progress + PATH_FROM(obj->targetY) * (PATH_END - progress)) / 0x40;
+        obj->posX = (PATH_TO(obj->targetX) * progress + PATH_FROM(obj->targetX) * (PATH_END - progress)) / 64;
+        obj->posY = (PATH_TO(obj->targetY) * progress + PATH_FROM(obj->targetY) * (PATH_END - progress)) / 64;
         obj->posZ = parabola_height(progress, obj->dhStep, obj->arcBend, PIXELS(obj->arcHeight));
         return 1;
     }
@@ -1311,7 +1310,7 @@ u32 path_accel_step(struct Actor *obj)
     {
         s32 quadWeight = obj->arcBend;
         s32 linWeight = obj->dhStep;
-        s32 dist = ((quadWeight * p) / 256 * p) / 0x40 + linWeight * p;
+        s32 dist = ((quadWeight * p) / 256 * p) / 64 + linWeight * p;
         s32 dx = PATH_TO(obj->targetX) - PATH_FROM(obj->targetX);
         s32 dy = PATH_TO(obj->targetY) - PATH_FROM(obj->targetY);
         s32 dh = PATH_TO(obj->targetZ) - PATH_FROM(obj->targetZ);
@@ -1336,13 +1335,13 @@ u32 path_coarse_step(struct Actor *obj)
     obj->timer = obj->progress;
     obj->progress = progress;
 
-    obj->posX = (PATH_TO(obj->targetX) * progress + PATH_FROM(obj->targetX) * (0x800 - progress)) / 8;
+    obj->posX = (PATH_TO(obj->targetX) * progress + PATH_FROM(obj->targetX) * (PATH_END / 8 - progress)) / 8;
 
-    obj->posY = (PATH_TO(obj->targetY) * progress + PATH_FROM(obj->targetY) * (0x800 - progress)) / 8;
+    obj->posY = (PATH_TO(obj->targetY) * progress + PATH_FROM(obj->targetY) * (PATH_END / 8 - progress)) / 8;
 
-    obj->posZ = (PATH_TO(obj->targetZ) * progress + PATH_FROM(obj->targetZ) * (0x800 - progress)) / 8;
+    obj->posZ = (PATH_TO(obj->targetZ) * progress + PATH_FROM(obj->targetZ) * (PATH_END / 8 - progress)) / 8;
 
-    if (progress <= 0x7FF)
+    if (progress < PATH_END / 8)
         return 1;
     return 0;
 }
@@ -1432,8 +1431,8 @@ void path_set_accel(struct Actor *obj, u32 startSpeed, u32 accel)
         else
             step = PATH_END;
     }
-    if (step > 0x600)
-        step = 0x600;
+    if (step > PATH_FASTEST)
+        step = PATH_FASTEST;
     obj->motionStart = step;
     obj->flags.absTarget = 0;
 }

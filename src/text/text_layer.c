@@ -52,7 +52,7 @@ struct TextLayer *text_layer_init(struct TextLayer *layer, u32 regionBase, u32 r
     MEM_FILL(0, layer->state, sizeof(struct TextLayerState));
     table = heap_new(sizeof(struct TileHeap), 1, gHeapTagTextTileHeap, 0);
     layer->heap = tile_heap_init(table, regionBase, regionSize, recordCount);
-    block = (u32)heap_alloc_block(1, regionSize + 0x20, gHeapTagTextTileBuffer);
+    block = (u32)heap_alloc_block(1, regionSize + 32, gHeapTagTextTileBuffer);
     layer->state->tileBlock = (u8 *)block;
     aligned = (block + 0x1F) & 0xFFFFFFE0;
     layer->state->bufferOffset = aligned - regionBase;

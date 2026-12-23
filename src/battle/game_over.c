@@ -85,7 +85,7 @@ void game_over_text_falls(struct TaskNode *owner)
 
         newY = (u16)menu->y + 16;
         menu->y = newY;
-        if ((s16)newY > 0x5F)
+        if ((s16)newY >= 96)
         {
             menu->y = 96;
             menu->flags.hold = 0;

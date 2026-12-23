@@ -96,7 +96,7 @@ static inline void ring_release(struct Actor *ring)
         SEND_SHOT(piece, obj);                                                              \
         (piece)->drawGroup = (obj)->drawGroup;                                              \
         (piece)->work.ringHalf.released = 0;                                                \
-        (piece)->u.dx = TO_PIXELS((obj)->baseX) - 0x10;                                     \
+        (piece)->u.dx = TO_PIXELS((obj)->baseX) - 16;                                       \
         (piece)->dy = TO_PIXELS((obj)->baseY) + 2;                                          \
         (piece)->dh = TO_PIXELS((obj)->baseZ) + 48;                                         \
         (piece)->timer = half;                                                              \
@@ -106,7 +106,7 @@ static inline void ring_release(struct Actor *ring)
 /* The ring starts at the tip of the wand; it keeps the place in pixels. */
 static inline void ring_start_at_wand(struct Actor *head, struct Actor *obj)
 {
-    head->u.dx = TO_PIXELS(obj->baseX) - 0x10;
+    head->u.dx = TO_PIXELS(obj->baseX) - 16;
     head->dy = TO_PIXELS(obj->baseY) + 2;
     head->dh = TO_PIXELS(obj->baseZ) + 48;
     head->targetX = PIXELS(head->u.dx);
@@ -274,7 +274,7 @@ void ring_fall_drop(struct Actor *obj)
     cosTable = gCosineTable;
     anglePtr = &obj->work.ringFall.direction;
     mask = 0xFF;
-    delta = speed * (cosTable[(u8)*anglePtr] / 0x40);
+    delta = speed * (cosTable[(u8)*anglePtr] / 64);
     obj->targetX += delta;
     delta = (*speedPtr / 256) * SINE(*anglePtr & mask);
     obj->targetY += delta;
@@ -391,7 +391,7 @@ void ring_sweep_return(struct Actor *obj)
     obj->targetY = endY - ((lift * remX) / span);
     RING_MOVE(obj, obj->dh, obj->work.ringSweep.tilt);
     obj->timer = (obj->timer + 4) & 0xFF;
-    if (obj->targetX > PIXELS(obj->u.dx - 0x18))
+    if (obj->targetX > PIXELS(obj->u.dx - 24))
     {
         gRingNextAction = RING_FLAME_SHRINKS;
         obj->targetZ -= 0x120;

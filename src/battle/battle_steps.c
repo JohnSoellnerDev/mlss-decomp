@@ -126,9 +126,9 @@ void reward_add_mushrooms(void)
     s32 tier;
 
     tier = roll >= 0;
-    if (roll > 0x5B)
+    if (roll > 91)
         tier++;
-    if (roll > 0x61)
+    if (roll > 97)
         tier++;
     reward_add(0x200, tier);
 }

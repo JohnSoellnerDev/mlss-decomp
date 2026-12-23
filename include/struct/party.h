@@ -106,10 +106,10 @@ struct Party
     struct BroStats bros[2];
     struct PartySpriteRec sprites[2]; /* gPartySpriteRecs points at them */
     u16 coins; /* 9999 max */
-    u8 items[0xAA - 138]; /* per gItemTable entry: the amount carried (99 max, 0xFF: never had one) */
-    u8 beans[0xB2 - 170]; /* per gBeanTable entry (99 max, 0xFF: never had one) */
-    u8 keyItems[0xBA - 178]; /* one bit per GOODS_KEY_ITEM */
-    u8 badgeCount[0xF2 - 186]; /* per gBadgeTable row (9 max, 0xFF: never had one) */
+    u8 items[170 - 138]; /* per gItemTable entry: the amount carried (99 max, 0xFF: never had one) */
+    u8 beans[178 - 170]; /* per gBeanTable entry (99 max, 0xFF: never had one) */
+    u8 keyItems[186 - 178]; /* one bit per GOODS_KEY_ITEM */
+    u8 badgeCount[242 - 186]; /* per gBadgeTable row (9 max, 0xFF: never had one) */
     u8 pantsCount[0x12A - 0xF2]; /* per gPantsTable row */
     u8 accessoryCount[0x13A - 0x12A]; /* per gAccessoryTable row */
     u8 badgeOrder[0x172 - 0x13A]; /* the gBadgeTable rows in the order they were got (0xFF: none yet) */

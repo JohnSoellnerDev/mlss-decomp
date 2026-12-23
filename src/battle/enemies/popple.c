@@ -282,7 +282,7 @@ void actor_toss_used_item(struct Actor *obj)
         }
         height += TO_PIXELS(receiver->baseZ);
         heightSq = height * height;
-        height += DIV(0x640, heightSq / 0x40 + 0x28);
+        height += DIV(0x640, heightSq / 64 + 40);
         itemObj->arcHeight = height;
         path_set_jump_speed(itemObj, FIXED(4.5));
     }

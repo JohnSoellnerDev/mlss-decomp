@@ -79,7 +79,7 @@ void place_layer_tile(s32 x, s32 y, s32 z, u32 layer, u32 slot)
     if (bgcnt & BGCNT_TXT512x256)
     {
         col &= 0x3F;
-        if (col > 0x1F)
+        if (col >= 32)
             idx += 0x400;
     }
     idx += (row & ((bgcnt & BGCNT_TXT256x512) ? 0x3F : 0x1F)) * 32;

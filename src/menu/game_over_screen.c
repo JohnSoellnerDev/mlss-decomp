@@ -272,7 +272,7 @@ struct GameOver *game_over_init(struct GameOver *screen, u8 kind, const u8 *tag,
     for (row = 0; row < 6; row++)
         for (x = 0; x < 32; x++)
             *map++ = tile++;
-    CpuFastCopy(screen->canvasBuf + screen->cursor * 0x80, PLACE_NAME_MAP, 0x80);
+    CpuFastCopy(screen->canvasBuf + screen->cursor * 128, PLACE_NAME_MAP, 0x80);
     gUnpackTask = unpack_queue_run;
     CpuFastCopy(gSys.gbPlayer == 0 ? gGameOverObjPalette : gGameOverObjPaletteGbPlayer, OBJ_PALETTE(12),
                 PALETTE_SIZE);
@@ -348,7 +348,7 @@ void game_over_update(struct GameOver *screen)
                 sprite_turn_off(screen->broSprites[old * 2 + 1]);
             }
             if (prev != screen->cursor)
-                dma_copy_or_queue(screen->canvasBuf + (screen->cursor * 0x80), PLACE_NAME_MAP, 0x80, 32,
+                dma_copy_or_queue(screen->canvasBuf + (screen->cursor * 128), PLACE_NAME_MAP, 0x80, 32,
                                   DMA_NEXT_VBLANK);
             screen->cursorSprite->y = (screen->cursor * 26) + 49;
         }

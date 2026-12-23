@@ -761,7 +761,7 @@ void room_step(struct Room *room)
             }
             else
             {
-                script = (u32)(gRoomScripts + 0x5D);
+                script = (u32)(gRoomScripts + 93);
             }
             field_script_start_room(runner, script);
         }

@@ -96,7 +96,7 @@ bool ring_wipe_step(struct RingWipe *wipe)
         {
             u16 step = wipe->step - ring;
 
-            if (step > 15)
+            if (step >= 16)
                 step = 15;
             for (i = 0; i < 32; i++)
             {

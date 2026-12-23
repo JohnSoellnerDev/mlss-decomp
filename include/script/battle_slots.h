@@ -80,7 +80,7 @@ static inline struct Actor *own_slot_actor(u8 slot)
  * 19 is the sign with a name. */
 static inline struct Sprite *slot_sprite(s32 slot)
 {
-    if (slot <= 15)
+    if (slot < 16)
         return slot_actor(slot)->sprite;
     if (slot == 16)
         return gWorld->cursor->sprite;
@@ -93,7 +93,7 @@ static inline struct Sprite *slot_sprite(s32 slot)
 
 static inline struct Sprite *own_slot_sprite(u8 slot)
 {
-    if (slot <= 15)
+    if (slot < 16)
         return own_slot_actor(slot)->sprite;
     if (slot == 16)
         return gWorld->cursor->sprite;

@@ -415,7 +415,7 @@ void oam_node_set_position(struct OamNode *node, s32 x, s32 y)
 
     w = gObjWidths[(node->attr1 >> 14) + ((node->attr0 >> 14) << 2)];
     h = gObjHeights[(node->attr1 >> 14) + ((node->attr0 >> 14) << 2)];
-    if (x < -w || x > 0xEF || y < -h || y > 159)
+    if (x < -w || x >= SCREEN_WIDTH || y < -h || y >= SCREEN_HEIGHT)
     {
         node->attr3 = 1;
         return;
@@ -648,7 +648,7 @@ void sprite_move_tiles(struct Sprite *sprite, u32 row)
     if (tiles == NULL)
         return;
     entry = &gLightShapePoints[row];
-    size = entry[0] * 0x20;
+    size = entry[0] * 32;
     srcOfs = entry[1] * 32;
     dstOfs = entry[2] * 32;
     if (srcOfs < 0)
@@ -705,7 +705,7 @@ s32 measure_text(u32 index, const u8 *text, s32 spacing)
             text++;
             continue;
         }
-        if (c > 0xFB)
+        if (c > 251)
         {
             total += glyph_advance(GLYPH_WIDTH(font + (0xFF - c), *text), spacing);
         }

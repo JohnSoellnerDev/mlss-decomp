@@ -123,7 +123,7 @@ void clumph_quake_hit(struct Actor *obj)
     visible = 0;                                                                \
     for (i = 0; node != NULL; i++, prev = node, node = node->next)              \
     {                                                                           \
-        s32 angle = DIV(i * 0x60, count) + 0x50;                                \
+        s32 angle = DIV(i * 96, count) + 80;                                    \
         s32 x = (obj)->targetX + COSINE(angle) * radius;                        \
         s32 y = (obj)->targetY + (SINE(angle) * radius) / 2;                    \
         if (PIXELS(battle_map_camera_x(gWorld->battleMap)) - PIXELS(16) < x &&  \

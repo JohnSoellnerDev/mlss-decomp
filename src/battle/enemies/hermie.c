@@ -225,7 +225,7 @@ void hermie_shot_fly(struct Actor *obj)
         obj->dh++;
         PLAY(obj, HERMIE_SHOT_FLIES);
     }
-    if (TO_PIXELS(obj->posX) <= -0x20)
+    if (TO_PIXELS(obj->posX) <= -32)
         actor_release(obj);
 }
 

@@ -447,7 +447,7 @@ void back_bro_follow_trail(struct Room *room)
     if (!moving->u.bro.busy && room->together && (partner->u.bro.queueing || room->catchUp))
     {
         index = moving->u.bro.queuePos;
-        moving->u.bro.queuePos = index + (moving->moveSpeed >> moving->u.bro.slowdown) / 0x40;
+        moving->u.bro.queuePos = index + (moving->moveSpeed >> moving->u.bro.slowdown) / 64;
         moving->speedX = room->queue[moving->u.bro.queuePos].x - moving->posX;
         dy = room->queue[moving->u.bro.queuePos].y - moving->posY;
         moving->speedY = dy;
@@ -473,7 +473,7 @@ void room_slide_buttons(struct Room *room)
     if (room->iconsForce == 2 ||
         (room->iconsForce == 0 && (gSys.keyMask & (A_BUTTON | B_BUTTON | DPAD_RIGHT | DPAD_LEFT)) == 0))
     {
-        if (room->iconsY > -0x38)
+        if (room->iconsY > -56)
             room->iconsY -= 8;
     }
     else if (room->iconsForce == 1 ||
@@ -1805,9 +1805,9 @@ void bros_enter_room(struct Room *room)
         break;
     }
 
-    room->front->posX -= moveX * 0x100;
-    room->front->posY -= moveY * 0x100;
-    room->front->posZ -= moveZ * 0x100;
+    room->front->posX -= moveX * 256;
+    room->front->posY -= moveY * 256;
+    room->front->posZ -= moveZ * 256;
     if (room->pairMove != PAIR_MOVE_SURF)
         bro_settle_on_tiles(room->front, 1, 0);
     room->front->prev.posX = room->front->posX;
@@ -1829,9 +1829,9 @@ void bros_enter_room(struct Room *room)
     {
         if (room->together)
         {
-            room->back->posX -= moveX * 0x100;
-            room->back->posY -= moveY * 0x100;
-            room->back->posZ -= moveZ * 0x100;
+            room->back->posX -= moveX * 256;
+            room->back->posY -= moveY * 256;
+            room->back->posZ -= moveZ * 256;
             bro_settle_on_tiles(room->back, 1, 0);
             room->back->prev.posX = room->back->posX;
             room->back->prev.posY = room->back->posY;

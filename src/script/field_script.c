@@ -495,7 +495,7 @@ void field_script_step_motions(struct FieldScript *script)
             arrived = 0;
             if (slot->vx >= 0)
             {
-                if (slot->x - slot->xBase > 0xFF)
+                if (slot->x - slot->xBase >= PIXELS(1))
                     slot->xBase = slot->x & ~0xFF;
                 slot->x = slot->x + slot->vx;
                 if (PIXELS(slot->xLim) <= slot->x)
@@ -506,7 +506,7 @@ void field_script_step_motions(struct FieldScript *script)
             }
             else
             {
-                if (slot->xBase - slot->x > 0xFF)
+                if (slot->xBase - slot->x >= PIXELS(1))
                     slot->xBase = slot->x & ~0xFF;
                 slot->x = slot->x + slot->vx;
                 if (PIXELS(slot->xLim) >= slot->x)
@@ -517,7 +517,7 @@ void field_script_step_motions(struct FieldScript *script)
             }
             if (slot->vy >= 0)
             {
-                if (slot->y - slot->yBase > 0xFF)
+                if (slot->y - slot->yBase >= PIXELS(1))
                     slot->yBase = slot->y & ~0xFF;
                 slot->y = slot->y + slot->vy;
                 if (PIXELS(slot->yLim) <= slot->y)
@@ -528,7 +528,7 @@ void field_script_step_motions(struct FieldScript *script)
             }
             else
             {
-                if (slot->yBase - slot->y > 0xFF)
+                if (slot->yBase - slot->y >= PIXELS(1))
                     slot->yBase = slot->y & ~0xFF;
                 slot->y = slot->y + slot->vy;
                 if (PIXELS(slot->yLim) >= slot->y)

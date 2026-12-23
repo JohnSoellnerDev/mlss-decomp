@@ -132,7 +132,7 @@ u32 cart_hero_move(struct CartObj *hero, struct TileRing *ground, s16 gravity, s
         }
         break;
     case HERO_STATE_SLOPE:
-        if ((hero->pos.y >> 8) > 0xFF)
+        if ((hero->pos.y >> 8) >= 256)
         {
             hero->state = HERO_STATE_FELL;
             hero->speedY = 0;
@@ -140,7 +140,7 @@ u32 cart_hero_move(struct CartObj *hero, struct TileRing *ground, s16 gravity, s
         hero->speedX = 0;
         hero->accelX = 0;
         hero->accelY = 0;
-        cart_obj_get_sprite(hero)->rotation = hero->sprite->rotation - 0x100;
+        cart_obj_get_sprite(hero)->rotation = hero->sprite->rotation - 256;
         break;
     case HERO_STATE_FELL:
         hero->state = HERO_STATE_GONE;

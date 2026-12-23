@@ -172,10 +172,10 @@ void splash_bros_spring(struct Actor *self)
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     struct Actor *target = self->target;
 
-    if (luigi->sprite->scaleY <= 255)
+    if (luigi->sprite->scaleY < FIXED(1))
     {
         luigi->sprite->scaleY += FIXED(0.0625);
-        if (luigi->sprite->scaleY <= 255)
+        if (luigi->sprite->scaleY < FIXED(1))
             return;
         luigi->sprite->scaleY = FIXED(1);
     }
@@ -596,7 +596,7 @@ void splash_adv_turn_back(struct Actor *self)
     {
         u16 *progress = &mario->progress;
 
-        *progress -= (mario->motionStart * mario->motionSpeed) / 0x80;
+        *progress -= (mario->motionStart * mario->motionSpeed) / 128;
     }
     path_step(mario);
     if ((mario->posX - luigi->baseX) * (mario->baseX - luigi->baseX) <= 0)
@@ -926,7 +926,7 @@ void splash_bros_luigi_stop(struct Actor *self)
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_step(luigi);
-    if (luigi->progress > 0x1FFF)
+    if (luigi->progress >= PATH_END / 2)
     {
         play_sound(SE_BRO_HURRY, -1);
         HERO_PLAY_LOOP(luigi, LUIGI_SPLASH_BRACE, SPRITE_LUIGI_SPLASH);

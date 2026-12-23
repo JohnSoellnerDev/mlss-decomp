@@ -312,7 +312,7 @@ void knockback_bros_flatten(struct Actor *self)
     pressStart = 0;
     full = PATH_END;
     path_advance_flagged(mario);
-    mario->sprite->scaleY = FIXED(1.0625) - mario->progress / 0x40;
+    mario->sprite->scaleY = FIXED(1.0625) - mario->progress / 64;
 
     if (gWorld->mode.advance != ADVANCE_NONE)
     {

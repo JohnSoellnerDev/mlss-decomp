@@ -316,7 +316,7 @@ static inline void draw_big_digits(u32 value, s32 x, s32 y)
 void command_ring_open(struct CommandRing *ring)
 {
     command_ring_update(ring);
-    if (((gWorld->blockRadius += FIXED(4)) << 16) > 0x1FFF0000)
+    if ((s16)(gWorld->blockRadius += FIXED(4)) >= RING_RADIUS)
     {
         gWorld->blockRadius = RING_RADIUS;
         if (gWorld->commandBlocks[gWorld->commandRing->index]->state != NULL)
@@ -404,7 +404,7 @@ void command_ring_update(struct CommandRing *ring)
     targetAngle = DIV(index << 8, count);
     diff = (targetAngle - angle) & 0xFF;
     step = DIV((count / 2) + 32, count);
-    if (diff <= 0x7F)
+    if (diff < 128)
     {
         if (diff < step)
             angle = targetAngle;
@@ -520,8 +520,8 @@ void command_ring_update(struct CommandRing *ring)
         else
         {
             slot->sprite->oam.objMode = 0;
-            slot->sprite->scaleX = scale / 0x10;
-            slot->sprite->scaleY = scale / 0x10;
+            slot->sprite->scaleX = scale / 16;
+            slot->sprite->scaleY = scale / 16;
         }
         if (i != index)
             slot->sprite->oam.objMode = OBJ_MODE_BLEND;
@@ -568,7 +568,7 @@ void command_ring_draw_labels(void)
             }
             else
             {
-                attrX = OAM_X(posX - 0x10);
+                attrX = OAM_X(posX - 16);
                 entry->attr0 = OAM_Y(posY - 4) | OAM_WIDE;
                 entry->attr1 = attrX | OAM_SIZE(1);
             }
@@ -888,7 +888,7 @@ void draw_battle_number_scaled(u32 digits, s32 x, s32 y, s32 scale, s32 alignRig
 
     if (scale <= 0)
         return;
-    if (scale > 0xFF)
+    if (scale >= FIXED(1))
     {
         draw_small_digits(digits, x, y, 0);
         return;
@@ -1098,7 +1098,7 @@ void hint_window_show_text(struct HintWindow *task)
     printer = &gWorld->hintText;
     text_printer_setup(printer, tiles, 17, 0, 0, 0, 1, 2, 1, 3);
     text = hint_text_next();
-    task->fits = measure_text(3, text, 0) < 0x68;
+    task->fits = measure_text(3, text, 0) < 104;
     /* gMemRoutines + 0: the IWRAM fill routine (value, dst, bytes) */
     MEM_FILL(0, tiles, 34 * TILE_SIZE_4BPP);
     printer->text = text;
@@ -1202,7 +1202,7 @@ void list_window_set_registers(void)
 
     list = gWorld->listWindow;
     kind = list->kind & 0xF;
-    if (list->scroll <= 0x3F)
+    if (list->scroll < 64)
         scrollY = 8;
     else
         scrollY = list->scroll / 256;
@@ -1406,7 +1406,7 @@ void list_window_fill(struct ListWindow *list)
             }
             break;
         }
-        if (vcount_store((u8 *)&line) > 0x46)
+        if (vcount_store((u8 *)&line) > 70)
         {
             list->row = row;
             break;
@@ -1438,7 +1438,7 @@ void list_window_draw_sprites(struct ListWindow *list)
         oam = gSys.oamCur;
         top = gListWindowY[LIST_BROS] * 8;
         *oam++ = OAM_Y(gWorld->listRow[LIST_BROS] * LIST_ROW_HEIGHT + top + 6) | OAM_WIDE;
-        *oam++ = OAM_X(gListWindowX[LIST_BROS] * 8 + 0x68) | OAM_SIZE(2);
+        *oam++ = OAM_X(gListWindowX[LIST_BROS] * 8 + 104) | OAM_SIZE(2);
         *oam++ = OAM_PALETTE(13) | 0x9D;
         oam++;
         gSys.oamCur = oam;
@@ -1463,7 +1463,7 @@ void list_window_draw_sprites(struct ListWindow *list)
             if (entry >= gWorld->itemCount)
                 entry -= gWorld->itemCount;
             icon = gItemTable[gWorld->items[entry]].icon;
-            *oam++ = OAM_Y(y + 0x21);
+            *oam++ = OAM_Y(y + 33);
             *oam++ = 0x6E;
             *oam = (icon + 0xA8) | OAM_PALETTE(((icon == 5 || icon == 7) ? 1 : 0) + 11);
             oam += 2;
@@ -1781,11 +1781,11 @@ void hp_panel_draw(struct TaskNode *panel)
                 bob = 1;
             bobAttr = OAM_Y(y - 8 + (s8)((sel & 1) ? bob << 1 : -(bob << 1))) | OAM_TALL;
             *p = bobAttr;
-            *oam++ = OAM_X(x + 0x27);
+            *oam++ = OAM_X(x + 39);
             *oam = ((idx & 1) * 2 + 0x95) | OAM_PALETTE(12);
             oam += 2;
             *oam++ = OAM_Y(y - 8);
-            *oam++ = OAM_X(x + 0x19) | OAM_SIZE(1);
+            *oam++ = OAM_X(x + 25) | OAM_SIZE(1);
             tileAttr = ((idx / 2) * 4 + 0x89) | (idx <= 3 ? OAM_PALETTE(11) : OAM_PALETTE(12));
             *oam = tileAttr;
             oam += 2;
@@ -1910,13 +1910,13 @@ void hp_panel_slide_out(struct TaskNode *panel)
 
     hp_panel_draw(panel);
     y0 = panel->y;
-    if (panel->y <= 159)
+    if (panel->y < SCREEN_HEIGHT)
     {
         panel->y = y0 + 4;
         bro = panel->obj;
         if (bro != NULL && bro->body.mode.side != SIDE_HERO)
             bro->body.sprite->y = y0 + 28;
-        if (panel->y <= 159)
+        if (panel->y < SCREEN_HEIGHT)
             return;
     }
     if (panel->obj == gWorld->hpPanels[0]->obj)
@@ -2361,10 +2361,10 @@ void info_line_slide_in_end(struct RasterNode *line)
 
 void info_line_slide_in_gap(struct RasterNode *line)
 {
-    s32 remaining = 0x19 - line->link->slide;
+    s32 remaining = 25 - line->link->slide;
 
     line->line = remaining;
-    if ((s16)remaining > 0x17)
+    if ((s16)remaining >= 24)
     {
         line->fn = NULL;
     }
@@ -2465,7 +2465,7 @@ void hint_window_set_registers(struct RasterNode *line)
 {
     s32 scroll;
 
-    if (gWorld->hintWindow->scroll <= 0x3F)
+    if (gWorld->hintWindow->scroll < 64)
         scroll = 8;
     else
         scroll = gWorld->hintWindow->scroll / 256;
@@ -2555,7 +2555,7 @@ void bros_level_icon_show(u16 block)
     if (countdown > ANIM_SECOND_HALF)
         dma_copy_or_queue(gWorkBuf->lines.tiles.animTiles[block * 16], ANIM_TILES_VRAM, ANIM_FRAME_BYTES, 32,
                           DMA_NEXT_VBLANK);
-    else if (countdown > 0 && countdown <= 0x12)
+    else if (countdown > 0 && countdown <= 18)
         dma_copy_or_queue((u8 *)gWorkBuf->lines.tiles.animTiles + (((block << 4) + 8) << 5), ANIM_TILES_VRAM,
                           ANIM_FRAME_BYTES, 32, DMA_NEXT_VBLANK);
 }
@@ -2748,7 +2748,7 @@ void info_line_slide_out_end(struct RasterNode *line)
 
 void info_line_slide_out(struct RasterNode *line)
 {
-    if ((s16)(line->slide += 3) > 0x18)
+    if ((s16)(line->slide += 3) > 24)
     {
         line->slide = 24;
         info_line_free_tiles();

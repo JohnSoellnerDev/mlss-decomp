@@ -143,7 +143,7 @@ u32 cart_boo_update(struct CartObj *obj, struct TileRing *ground, s16 gravity, s
         }
         if (cart_obj_overlap(obj, gCartGame->mario))
             OBJ_CALL(gCartGame->mario, update, ground, gravity, scroll, CART_MSG_HURT);
-        if (obj->sprite->scaleX > 0xFF)
+        if (obj->sprite->scaleX >= FIXED(1))
         {
             /* full size: move half a pixel a frame towards Mario */
             obj->sprite->scaleX = FIXED(1);
@@ -177,7 +177,7 @@ u32 cart_boo_update(struct CartObj *obj, struct TileRing *ground, s16 gravity, s
 }
 
 /* Animations of the sign; the ones of CART_LEVEL_ENDLESS say nothing about the next level */
-#define SIGN_ANIM_CAPTION(level) (0x2F + (level))
+#define SIGN_ANIM_CAPTION(level) (47 + (level))
 #define SIGN_ANIM_CAPTION_5 0xA
 
 /* Makes the sign with the caption of the level; the endless level has none. */

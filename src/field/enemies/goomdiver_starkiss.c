@@ -535,7 +535,7 @@ void starkiss_swing_heart(struct Room *room, struct FieldObj *enemy, struct Enem
         if (body->scaleXStep < 0)
             rateX = -rateX;
         body->scaleXStep = rateX;
-        rateY = speed + 0x80;
+        rateY = speed + 128;
         if (body->scaleYStep < 0)
             rateY = -rateY;
         body->scaleYStep = rateY;
@@ -628,7 +628,7 @@ void starkiss_star_rise(struct Room *room, struct FieldObj *enemy, struct EnemyS
     step = *(ENEMY_PARAMS(&body->ai, StarkissParams)->shrinkStep + body->ai.index);
     body->zOffset += step;
     body->scaleXStep = step;
-    body->scaleYStep = step + 0x80;
+    body->scaleYStep = step + 128;
     body->arcPos += body->scaleXStep;
     if (body->arcPos < 0 || body->arcPos > step + PIXELS(12))
         body->arcPos = step + PIXELS(12);

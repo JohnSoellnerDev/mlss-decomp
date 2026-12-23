@@ -296,7 +296,7 @@ void bros_step_mini(struct Room *room)
                 room->back->linkIndex = room->back->u.bro.prevLinkIndex;
             if (room->back->sprite->frameTime == room->animSpeed)
                 room->front->sprite->scaleY = gShrinkHammerHeights[room->back->sprite->frame];
-            if (room->front->sprite->scaleY <= 0xFF)
+            if (room->front->sprite->scaleY < FIXED(1))
                 room->front->spriteOfsY = 0xFF;
             if (!room->back->sprite->flags.animDone)
                 break;
@@ -344,7 +344,7 @@ void bros_step_mini(struct Room *room)
                 luigi->linkIndex = luigi->u.bro.prevLinkIndex;
             if (luigi->sprite->frameTime == room->animSpeed << room->fastMoves)
                 mario->sprite->scaleY = gGrowHammerHeights[room->back->sprite->frame];
-            if (mario->sprite->scaleY <= 0xFF)
+            if (mario->sprite->scaleY < FIXED(1))
                 mario->spriteOfsY = 0xFF;
             if (!luigi->sprite->flags.animDone)
                 break;
@@ -377,7 +377,7 @@ void bros_step_mini(struct Room *room)
             break;
         case BRO_GROW_STRETCH:
             mario->sprite->scaleY = gGrowHeights[room->timer] << 4;
-            if (mario->sprite->scaleY > 0xFF)
+            if (mario->sprite->scaleY >= FIXED(1))
                 mario->spriteOfsY = 0;
             if ((u16)room->timer < GROW_FRAMES)
                 room->timer += 1 << room->fastMoves;
@@ -391,7 +391,7 @@ void bros_step_mini(struct Room *room)
             break;
         case BRO_GROW_SETTLE:
             mario->sprite->scaleY = gGrowHeights[room->timer] << 4;
-            if (mario->sprite->scaleY > 0xFF)
+            if (mario->sprite->scaleY >= FIXED(1))
                 mario->spriteOfsY = 0;
             if (luigi->state == OBJ_STATE_STILL)
             {

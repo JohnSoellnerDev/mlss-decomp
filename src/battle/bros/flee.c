@@ -386,7 +386,7 @@ void flee_coins_fall(struct Actor *self)
         particle->vx /= 2;
         particle->vy /= 2;
         particle->vz = -particle->vz / 2;
-        if (particle->vz <= 0xFF)
+        if (particle->vz < PIXELS(1))
         {
             particle->z = 0;
             prev->next = sprite_node_release(particle);

@@ -50,7 +50,7 @@ u32 pause_title_wave_step(struct PauseMenu *menu)
         REG_BUF_BLDALPHA = (*counter << 8) | menu->blendLo;
     }
     counter = &menu->waveTimer;
-    if (++*counter > 0x10)
+    if (++*counter > 16)
     {
         scroll_y = (*counter - 16) * (*counter - 16) + 224;
         if (scroll_y > 0x60 && *counter > 0x1A)
@@ -292,7 +292,7 @@ void pause_menu_draw(struct Task *task)
             {
             case PAUSE_PAGE_ITEMS:
                 menu->cursor->x = 78;
-                menu->cursor->y = menu->itemRow[menu->itemList] * 11 + 0xC;
+                menu->cursor->y = menu->itemRow[menu->itemList] * 11 + 12;
                 if (menu->itemCount[menu->itemList] != 0)
                     sprite_turn_on(menu->cursor);
                 menu->bros[0]->x = 132;
