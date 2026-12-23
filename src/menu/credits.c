@@ -90,12 +90,27 @@ enum CreditsSprite
     CREDITS_FLYER, /* flies along a path and leaves sparks */
     CREDITS_BRO1, /* the two that glide through most of the pictures */
     CREDITS_BRO2,
-    CREDITS_CLOUD = 6, /* half transparent, like the next three */
-    CREDITS_SHADOW1 = 30,
-    CREDITS_SHADOW2 = 32,
-    CREDITS_SHADOW3 = 34,
+    CREDITS_CLOUD = 6, /* half transparent, like the shadows */
+    CREDITS_FLAG_TOP = 8, /* flags that come in from the edges */
+    CREDITS_FLAG_LEFT1,
+    CREDITS_FLAG_LEFT2,
+    CREDITS_FLAG_RIGHT1,
+    CREDITS_FLAG_RIGHT2,
     CREDITS_WAGON = 17, /* how it looks depends on a flag of the story */
-    CREDITS_SPRITES = 56
+    CREDITS_ROW_FIRST = 21, /* five of the same kind, one behind the other */
+    CREDITS_ROW_LAST = 25,
+    CREDITS_RUNNER1 = 29, /* they cross the picture at twice the speed, each with a shadow */
+    CREDITS_SHADOW1,
+    CREDITS_RUNNER2,
+    CREDITS_SHADOW2,
+    CREDITS_RUNNER3,
+    CREDITS_SHADOW3,
+    CREDITS_FIREWORK_FIRST, /* they rise and burst */
+    CREDITS_FIREWORK_LAST = 38,
+    CREDITS_CROWD_FIRST,
+    CREDITS_CROWD_LAST = 54,
+    CREDITS_TITLE2,
+    CREDITS_SPRITES
 };
 
 /* Credits.blend: the blend that is running */
@@ -292,8 +307,6 @@ struct Credits *credits_init(struct Credits *credits, u8 kind, const u8 *tag)
     u32 k;
     u32 i;
     u16 loadedRows;
-    const u8 *textPalette;
-    void (*copy)(const void *, void *, u32);
 
     task_insert(&credits->task, kind, tag);
     credits->task.vtable = gClassCredits;
@@ -384,11 +397,7 @@ struct Credits *credits_init(struct Credits *credits, u8 kind, const u8 *tag)
     task_pause(&credits->fader->task);
     credits->map = NEW(menu_map_init(heap_new(sizeof(struct MenuMap), 0, gHeapTagCreditsMap, 0), 8,
                                      gHeapTagCreditsMap, 0x207, 0, 0, credits->fader));
-    copy = MEM_ROUTINE(void (*)(const void *, void *, u32), iwram_copy);
-    textPalette = gTextPalettes;
-    if (gSys.gbPlayer)
-        textPalette += 0x20;
-    copy(textPalette, BG_PALETTE(15), 0x20);
+    MEM_COPY(gSys.gbPlayer ? gTextPalettes + 0x20 : gTextPalettes, BG_PALETTE(15), 0x20);
     gSys.bgPalDirty |= 0x8000;
     credits->scrolls = 0;
     credits->printsText = 0;
@@ -435,6 +444,11 @@ extern const u8 gCreditsFireworkBursts[]; /* the step of each animation in which
 
 /* The line of the names that is printed next */
 #define CREDITS_LINE(credits) gCreditsNames[(credits)->textLine]
+
+static inline u32 fade_channel(u32 from, u32 to, u32 steps, u32 len)
+{
+    return to - UDIV((to - from) * steps, len);
+}
 
 #define SE_FIREWORK_RISE 0xC6
 #define SE_FIREWORK_BURST 0xC7
@@ -531,18 +545,17 @@ void credits_step(struct Credits *credits)
             len = credits->fadeFrames[j];
             for (k = 0; k < 16; k++, src++, cur++)
             {
-                u32 r1 = *cur & 0x1F;
-                u32 g1 = (*cur >> 5) & 0x1F;
-                u32 b1 = (*cur >> 10) & 0x1F;
-                u32 r2 = *src & 0x1F;
-                u32 g2 = (*src >> 5) & 0x1F;
-                u32 b2 = (*src >> 10) & 0x1F;
-                u32 r;
+                u32 fromR = *cur & 0x1F;
+                u32 fromG = (*cur >> 5) & 0x1F;
+                u32 fromB = (*cur >> 10) & 0x1F;
+                u32 toR = *src & 0x1F;
+                u32 toG = (*src >> 5) & 0x1F;
+                u32 toB = (*src >> 10) & 0x1F;
+                u32 r = fade_channel(fromR, toR, steps, len);
+                u32 g = fade_channel(fromG, toG, steps, len);
+                u32 b = fade_channel(fromB, toB, steps, len);
 
-                r = r2 - UDIV((r2 - r1) * steps, len);
-                g2 = g2 - UDIV((g2 - g1) * steps, len);
-                b2 = b2 - UDIV((b2 - b1) * steps, len);
-                ((u16(*)[16])BG_PLTT_BUF)[slot][k] = r | (g2 << 5) | (b2 << 10);
+                BG_PALETTE(slot)[k] = r | (g << 5) | (b << 10);
             }
             if (slot < 16)
             {
@@ -752,12 +765,9 @@ void credits_step(struct Credits *credits)
                         break;
                     case CREDITS_BG_LAST_TEXT:
                     {
-                        struct Sys *sys;
-
-                        MEM_COPY((sys = &gSys, sys->gbPlayer == 0) ? gCreditsEndPalette
-                                                                   : gCreditsEndPaletteBright,
+                        MEM_COPY(gSys.gbPlayer == 0 ? gCreditsEndPalette : gCreditsEndPaletteBright,
                                  BG_PALETTE(1), 0x20);
-                        sys->bgPalDirty |= 2;
+                        gSys.bgPalDirty |= 2;
                         gBgRequestPtr->win0On = 1;
                         WINDOW0_EDGES(0, 0x68, SCREEN_WIDTH, SCREEN_HEIGHT);
                         WINDOW0_SHOWS(0, 0, 0, 0, 1, 0);
@@ -823,10 +833,8 @@ void credits_step(struct Credits *credits)
                     {
                         if (credits->fadeLeft[j] == 0)
                         {
-                            struct Sys *sys;
-
                             credits->fadeRow[j] = credits->cue->a;
-                            credits->fadeTo[j] = (sys = &gSys, sys->gbPlayer == 1)
+                            credits->fadeTo[j] = gSys.gbPlayer == 1
                                                      ? gCreditsFadePalettesBright[credits->cue->b]
                                                      : gCreditsFadePalettes[credits->cue->b];
                             credits->fadeLeft[j] = credits->fadeFrames[j] = credits->cue->c;
@@ -1171,19 +1179,19 @@ void credits_step(struct Credits *credits)
         case 7:
             credits->spriteX[i] += 0x80;
             break;
-        case 8: /* flags that come in from the edges */
+        case CREDITS_FLAG_TOP:
             if (credits->spriteY[i] <= 0x17FF)
                 credits->spriteY[i] += 0x40;
             dy = -credits->scrollY;
             break;
-        case 9:
-        case 10:
+        case CREDITS_FLAG_LEFT1:
+        case CREDITS_FLAG_LEFT2:
             if (credits->spriteX[i] <= 0x7FF)
                 credits->spriteX[i] += 0x40;
             dy = -credits->scrollY;
             break;
-        case 11:
-        case 12:
+        case CREDITS_FLAG_RIGHT1:
+        case CREDITS_FLAG_RIGHT2:
             if (credits->spriteX[i] > 0xE800)
                 credits->spriteX[i] -= 0x40;
             dy = -credits->scrollY;
@@ -1196,11 +1204,7 @@ void credits_step(struct Credits *credits)
         case 16:
             credits->spriteX[i] += 0x80;
             break;
-        case 21:
-        case 22:
-        case 23:
-        case 24:
-        case 25:
+        case CREDITS_ROW_FIRST ... CREDITS_ROW_LAST:
             credits->spriteX[i] += 0x80;
             break;
         case 26:
@@ -1243,40 +1247,22 @@ void credits_step(struct Credits *credits)
                 break;
             }
             break;
-        case 39: /* the crowd */
-        case 40:
-        case 41:
-        case 42:
-        case 43:
-        case 44:
-        case 45:
-        case 46:
-        case 47:
-        case 48:
-        case 49:
-        case 50:
-        case 51:
-        case 52:
-        case 53:
-        case 54:
+        case CREDITS_CROWD_FIRST ... CREDITS_CROWD_LAST:
             dy = -credits->scrollY;
             break;
-        case 55:
+        case CREDITS_TITLE2:
             break;
-        case 29:
-        case 31:
-        case 33:
+        case CREDITS_RUNNER1:
+        case CREDITS_RUNNER2:
+        case CREDITS_RUNNER3:
             credits->spriteX[i] += 0x100;
             break;
-        case 30:
-        case 32:
-        case 34:
+        case CREDITS_SHADOW1:
+        case CREDITS_SHADOW2:
+        case CREDITS_SHADOW3:
             credits->spriteX[i] += 0x100;
             break;
-        case 35: /* fireworks: they rise and burst */
-        case 36:
-        case 37:
-        case 38:
+        case CREDITS_FIREWORK_FIRST ... CREDITS_FIREWORK_LAST:
             if (credits->sprites[i]->anim != 0)
             {
                 if (credits->sprites[i]->animTime / 16 == 1)
@@ -1289,7 +1275,7 @@ void credits_step(struct Credits *credits)
             }
             dy = -credits->scrollY;
             break;
-        case 17:
+        case CREDITS_WAGON:
             credits->spriteX[i] += 0x80;
             if (credits->spriteAction[i] == 1)
             {
@@ -1313,11 +1299,11 @@ void credits_step(struct Credits *credits)
             case 1:
             {
                 struct Sprite *s = credits->sprites[i];
-                u8 m = s->anim % 3u;
+                u8 phase = s->anim % 3u;
 
-                if (m == 0)
+                if (phase == 0)
                     sprite_set_anim(s, s->anim + 1, 0, NULL, 0);
-                else if (m == 1)
+                else if (phase == 1)
                 {
                     credits->spriteY[i] += 0x40;
                     if (s->flags.animDone)
@@ -1326,7 +1312,7 @@ void credits_step(struct Credits *credits)
                         credits->sprites[i]->depth = 0;
                     }
                 }
-                else if (m == 2)
+                else if (phase == 2)
                     credits->spriteX[i] += 0x100;
                 break;
             }

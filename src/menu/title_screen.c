@@ -287,12 +287,12 @@ struct TitleScreen *title_init(struct TitleScreen *title, u32 prio, const u8 *ta
     gUnpackTask = NULL;
     block = heap_new_array(0x8000, 1, gHeapTagTitleUnpack, 0);
     gRamDecompressRoutine(gTitleSkyCopyright, block);
-    CpuFastCopy(block, (void *)0x06000000, read_packed_length(gTitleSkyCopyright));
+    CpuFastCopy(block, BG_TILES(0, 0), read_packed_length(gTitleSkyCopyright));
     gRamDecompressRoutine(gTitleLogoTiles, block);
-    CpuFastCopy(block, (void *)0x06004000, read_packed_length(gTitleLogoTiles));
-    CpuFastCopy(gTitleCopyrightMap, (void *)0x0600C000, 0x500);
-    CpuFastCopy(gTitleSkyMap, (void *)0x0600D000, 0x1000);
-    CpuFastCopy(gTitleLogoMap, (void *)0x0600C800, 0x4E0);
+    CpuFastCopy(block, BG_TILES(1, 0), read_packed_length(gTitleLogoTiles));
+    CpuFastCopy(gTitleCopyrightMap, BG_MAP(24), 0x500);
+    CpuFastCopy(gTitleSkyMap, BG_MAP(26), 0x1000);
+    CpuFastCopy(gTitleLogoMap, BG_MAP(25), 0x4E0);
     heap_delete(block);
     sprites_init(0, 0, 0, 0);
     first = (u16 *)gTitlePromptSprites;
@@ -1026,9 +1026,9 @@ struct TitleRecord *title_record_init(struct TitleRecord *record, u8 kind, const
 
     task_insert(&record->task, kind, tag);
     record->task.vtable = gTitleRecordClass;
-    for (i = 0; i < 6; i++)
+    for (i = 5; i >= 0; i--)
     {
-        ((u8 *)record)[0x21 - i] = score % 10;
+        record->score[i] = score % 10;
         score /= 10;
     }
     for (i = 0; i < 2; i++)

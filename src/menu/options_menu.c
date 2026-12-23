@@ -724,7 +724,7 @@ void options_menu_draw_save_error(struct OptionsMenu *menu)
     u32 lang;
     u16 yOffset;
     s16 boxWidth;
-    const u8 *margin;
+    const u8 *x;
     u16 y;
     u8 *text;
     u16 *map;
@@ -733,11 +733,12 @@ void options_menu_draw_save_error(struct OptionsMenu *menu)
     MEM_FILL(0, menu->pageMaps, OPTION_PAGE_MAP * 2);
     lang = menu->lang;
     boxWidth = gOptionsSaveErrorSizes[lang * 2];
+    /* gOptionsSaveErrorTextPos: a pair of u16, x and y, for each language */
     yOffset = (lang * 2 + 1) * 2;
-    margin = &gOptionsSaveErrorTextPos[lang * 4];
+    x = &gOptionsSaveErrorTextPos[lang * 4];
     y = *(u16 *)(gOptionsSaveErrorTextPos + yOffset);
     text = TEXT_IN(lang, TEXT_OPTIONS_SAVE_ERROR);
-    text_printer_setup(menu->printer, menu->pageTiles, boxWidth, *margin, 0, 0, 1, 2, 5, 3);
+    text_printer_setup(menu->printer, menu->pageTiles, boxWidth, *x, 0, 0, 1, 2, 5, 3);
     text_set_string(menu->printer, 0, y + 1, text + 2);
     TEXT_PRINT_ALL(menu->printer);
     map = menu->pageMaps;
@@ -754,19 +755,27 @@ void options_menu_open_save_error(struct OptionsMenu *menu)
     popup_open(&menu->window, menu->windowMap, x, y, w, h, 0xC800);
 }
 
+#define LANGUAGE_TILES(lang) ((lang) * 16 + 0x28)
+
+/* Writes a wide sprite, 32x8 (size 1) or 32x16 (size 2) pixels, and goes on to the next OAM entry */
+#define PUT_WIDE_SPRITE(oam, x, y, size, tile, prio, palette) \
+    {                                                         \
+        (oam)[0] = (y) | 1 << 14;                             \
+        (oam)[1] = (x) | (size) << 14;                        \
+        (oam)[2] = (palette) << 12 | (prio) << 10 | (tile);   \
+        (oam) += 4;                                           \
+    }
+
 /* The task that writes the sprites: the A button of an info page or the flags of the languages, then the
    headings, the chosen language and the buttons "on" and "off". */
 void options_menu_draw_sprites(struct Task *task)
 {
-    struct OptionsMenu *menu;
-    u16 *oam;
-    u8 x;
+    struct OptionsMenu *menu = (struct OptionsMenu *)task->parent;
+    u16 *oam = gSys.oamCur;
+    u8 y = 0x40;
     s32 i;
-    u16 bit;
+    u16 palette;
 
-    menu = (struct OptionsMenu *)task->parent;
-    oam = gSys.oamCur;
-    x = 0x40;
     if (menu->window.step == 0)
     {
         switch (menu->task.state)
@@ -774,23 +783,14 @@ void options_menu_draw_sprites(struct Task *task)
         case OPTIONS_EASY_SLEEP_INFO:
         case OPTIONS_RUMBLE_INFO:
         case OPTIONS_AUTO_SLEEP_INFO:
-            oam[0] = menu->promptY | 0x4000;
-            oam[1] = menu->promptX | 0x8000;
-            oam[2] = 0x78;
-            oam += 4;
+            PUT_WIDE_SPRITE(oam, menu->promptX, menu->promptY, 2, 0x78, 0, 0);
             break;
 
         case OPTIONS_LANGUAGE:
             for (i = 0; i < 5; i++)
             {
-                oam[0] = (0x28 + (i * 0x12)) | 0x4000;
-                oam[1] = 0x8058;
-                oam[2] = 0x28 + (i * 0x10);
-                oam += 4;
-                oam[0] = (0x28 + (i * 0x12)) | 0x4000;
-                oam[1] = 0x8078;
-                oam[2] = 0x30 + (i * 0x10);
-                oam += 4;
+                PUT_WIDE_SPRITE(oam, 0x58, 0x28 + i * 18, 2, LANGUAGE_TILES(i), 0, 0);
+                PUT_WIDE_SPRITE(oam, 0x78, 0x28 + i * 18, 2, LANGUAGE_TILES(i) + 8, 0, 0);
             }
             break;
         }
@@ -799,56 +799,27 @@ void options_menu_draw_sprites(struct Task *task)
     WRITE_OAM_NODES(oam);
     if (!menu->languageOnly)
     {
-        oam[0] = 0x4028;
-        oam[1] = gOptionsLanguageX[menu->lang] | 0x8000;
-        oam[2] = ((menu->lang * 16) + 0x28) | 0xC00;
-        oam += 4;
-        oam[0] = 0x4028;
-        oam[1] = ((u16)(gOptionsLanguageX[menu->lang] + 0x20)) | 0x8000;
-        oam[2] = ((menu->lang * 16) + 0x30) | 0xC00;
-        oam += 4;
-        for (i = 0; i < 3; i++, x += 0x18)
+        PUT_WIDE_SPRITE(oam, gOptionsLanguageX[menu->lang], 0x28, 2, LANGUAGE_TILES(menu->lang), 3, 0);
+        PUT_WIDE_SPRITE(oam, (u16)(gOptionsLanguageX[menu->lang] + 0x20), 0x28, 2,
+                        LANGUAGE_TILES(menu->lang) + 8, 3, 0);
+        for (i = 0; i < 3; i++, y += 0x18)
         {
             if (gSys.gbPlayer != 1 && i == 1)
-                bit = 1;
+                palette = 1;
             else
-                bit = ((u8)((menu->options >> i) ^ 1)) & 1;
-            oam[0] = x | 0x4000;
-            oam[1] = 0x8098;
-            oam[2] = ((bit << 12) | 0xC00) | gOptionsOnOffTiles[menu->lang];
-            oam += 4;
+                palette = ((u8)((menu->options >> i) ^ 1)) & 1;
+            PUT_WIDE_SPRITE(oam, 0x98, y, 2, gOptionsOnOffTiles[menu->lang], 3, palette);
             if (gSys.gbPlayer == 1 || i != 1)
-                bit ^= 1;
-            oam[0] = x | 0x4000;
-            oam[1] = 0x80B0;
-            oam[2] = ((bit << 12) | 0xC00) | (gOptionsOnOffTiles[menu->lang] + 8);
-            oam += 4;
+                palette ^= 1;
+            PUT_WIDE_SPRITE(oam, 0xB0, y, 2, gOptionsOnOffTiles[menu->lang] + 8, 3, palette);
         }
 
-        oam[0] = 0x4052;
-        oam[1] = 0x4020;
-        oam[2] = 0xC20;
-        oam += 4;
-        oam[0] = 0x4052;
-        oam[1] = 0x4040;
-        oam[2] = 0xC24;
-        oam += 4;
-        oam[0] = 0x406A;
-        oam[1] = 0x4020;
-        oam[2] = 0xCC0;
-        oam += 4;
-        oam[0] = 0x406A;
-        oam[1] = 0x4040;
-        oam[2] = 0xCC4;
-        oam += 4;
-        oam[0] = 0x4000;
-        oam[1] = 0x8010;
-        oam[2] = gOptionsTitleTiles[menu->lang] | 0x1C00;
-        oam += 4;
-        oam[0] = 0x4000;
-        oam[1] = 0x8030;
-        oam[2] = (gOptionsTitleTiles[menu->lang] + 8) | 0x1C00;
-        oam += 4;
+        PUT_WIDE_SPRITE(oam, 0x20, 0x52, 1, 0x20, 3, 0);
+        PUT_WIDE_SPRITE(oam, 0x40, 0x52, 1, 0x24, 3, 0);
+        PUT_WIDE_SPRITE(oam, 0x20, 0x6A, 1, 0xC0, 3, 0);
+        PUT_WIDE_SPRITE(oam, 0x40, 0x6A, 1, 0xC4, 3, 0);
+        PUT_WIDE_SPRITE(oam, 0x10, 0, 2, gOptionsTitleTiles[menu->lang], 3, 1);
+        PUT_WIDE_SPRITE(oam, 0x30, 0, 2, gOptionsTitleTiles[menu->lang] + 8, 3, 1);
     }
     gSys.oamCur = oam;
 }

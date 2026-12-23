@@ -8,7 +8,7 @@
 struct ChoiceScreen
 {
     struct Task task;
-    u8 unk1C; /* only cleared */
+    u8 unused1C; /* only cleared */
     u8 filler1D[0x24 - 0x1D];
     struct Task *drawTask;
     s8 choice; /* 0 or 1 */

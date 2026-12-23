@@ -33,8 +33,8 @@ struct PaletteTest *palette_test_init(struct PaletteTest *test, u8 prio, const u
     test->task.vtable = gPaletteTestClass;
     test->loaded = 0;
     test->cursor = 0;
-    test->unk24 = 0;
-    test->unk22 = 0;
+    test->unused24 = 0;
+    test->unused22 = 0;
     child = heap_new(sizeof(struct PaletteTestView), 0, gHeapTagPaletteTestView, 0);
     task_insert(&child->task, 8, gTaskTagPaletteTestView);
     child->task.vtable = gPaletteTestViewClass;

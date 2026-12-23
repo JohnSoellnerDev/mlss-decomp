@@ -117,6 +117,9 @@ static inline void game_over_tear_down(struct GameOver *obj, u32 flags)
     task_remove(&obj->task, flags);
 }
 
+/* The two rows of the map in which the name of the chosen place is shown */
+#define PLACE_NAME_MAP (BG_MAP(24) + 0x400)
+
 /* Starts the Game Over screen over a room; style selects where one can go on (gGameOverChoices). */
 struct GameOver *game_over_init(struct GameOver *screen, u8 kind, const u8 *tag, u8 style)
 {
@@ -139,8 +142,6 @@ struct GameOver *game_over_init(struct GameOver *screen, u8 kind, const u8 *tag,
     s32 x;
     void *text;
     u8 *lang;
-    u16 *palette = BG_PALETTE(0);
-    u32 zero;
 
     task_insert(&screen->task, kind, tag);
     screen->task.vtable = gGameOverClass;
@@ -167,21 +168,21 @@ struct GameOver *game_over_init(struct GameOver *screen, u8 kind, const u8 *tag,
     drawTask->parent = &screen->task;
     unpacked = heap_new_array(0x8000, 1, gHeapTagGameOverUnpack, 0);
     slots = 0;
-    src = menu_gfx_get(0x25, NULL);
+    src = menu_gfx_get(MENU_GFX_SAVE_BG, NULL);
     gRamDecompressRoutine(src, unpacked);
-    CpuFastCopy(unpacked, (void *)0x06004000, read_packed_length(src));
-    src = menu_gfx_get(0x2D, NULL);
+    CpuFastCopy(unpacked, BG_TILES(1, 0), read_packed_length(src));
+    src = menu_gfx_get(MENU_GFX_GAME_OVER_MAP, NULL);
     gRamDecompressRoutine(src, unpacked);
-    CpuFastCopy(unpacked, (void *)0x0600C800, read_packed_length(src));
-    src = menu_gfx_get(gSys.gbPlayer == 0 ? 0x2B : 0x2C, &size);
-    CpuFastCopy(src, palette, size);
+    CpuFastCopy(unpacked, BG_MAP(25), read_packed_length(src));
+    src = menu_gfx_get(gSys.gbPlayer == 0 ? MENU_GFX_SAVE_PALETTES : MENU_GFX_SAVE_PALETTES_GBPLAYER, &size);
+    CpuFastCopy(src, BG_PALETTE(0), size);
     gSys.bgPalDirty = 0xFFFF;
     gRamDecompressRoutine(gGameOverTextEnEs, unpacked);
-    CpuFastCopy(unpacked, (void *)0x06010000, read_packed_length(gGameOverTextEnEs));
-    src = menu_gfx_get(6, NULL);
+    CpuFastCopy(unpacked, OBJ_TILES(0), read_packed_length(gGameOverTextEnEs));
+    src = menu_gfx_get(MENU_GFX_SAVE_SPRITES, NULL);
     gRamDecompressRoutine(src, unpacked);
     label_tiles_unpack(unpacked);
-    CpuFastCopy(unpacked, (void *)0x06010400, read_packed_length(src));
+    CpuFastCopy(unpacked, OBJ_TILES(0x20), read_packed_length(src));
     gUnpackTask = NULL;
     if (unpacked != NULL)
         heap_delete_array(unpacked);
@@ -251,7 +252,7 @@ struct GameOver *game_over_init(struct GameOver *screen, u8 kind, const u8 *tag,
     text_printer_init(screen->textDriver, gFonts);
     screen->printer = NEW(heap_new(sizeof(struct TextPrinter), 0, gHeapTagGameOverPrinter, 1));
     screen->canvasBuf = NEW(heap_new_array(0x201F, 1, gHeapTagGameOverCanvas, 1));
-    screen->canvas = (void *)(((u32)screen->canvasBuf + 31) & ~31);
+    screen->canvas = (void *)ALIGN_UP(screen->canvasBuf, 32);
     text_printer_setup(screen->printer, screen->canvas, 0x10, 0x20, 0, 0, 1, 2, 5, 0);
     if (screen->flags.hasSave)
     {
@@ -270,7 +271,7 @@ struct GameOver *game_over_init(struct GameOver *screen, u8 kind, const u8 *tag,
         choice++;
         textId += 0x1A;
     }
-    CpuFastCopy(screen->canvas, (void *)0x06000000, 0x2000);
+    CpuFastCopy(screen->canvas, BG_TILES(0, 0), 0x2000);
     MEM_FILL(0, screen->canvas, 0x1800);
     text_printer_setup(screen->printer, screen->canvas, 0x20, 0x20, 0, 0, 1, 2, 0xB, 3);
     if (screen->flags.hasSave)
@@ -281,13 +282,13 @@ struct GameOver *game_over_init(struct GameOver *screen, u8 kind, const u8 *tag,
         text_set_string(screen->printer, 0, 0, text);
         TEXT_PRINT_IN_LINE(screen->printer);
     }
-    for (k = 0; k < screen->lastChoice;)
+    for (k = 0; k < screen->lastChoice; k++)
     {
         text = room_area_name(gGameOverChoices[screen->style][k].exit.room);
-        text_set_string(screen->printer, 0, ++k << 4, text);
+        text_set_string(screen->printer, 0, (k + 1) * 16, text);
         TEXT_PRINT_IN_LINE(screen->printer);
     }
-    CpuFastCopy(screen->canvas, (void *)0x06002000, 0x1800);
+    CpuFastCopy(screen->canvas, BG_TILES(0, 0x100), 0x1800);
     map = screen->canvasBuf;
     tile = 0xE000;
     MEM_FILL(0, map, 0x400);
@@ -302,14 +303,14 @@ struct GameOver *game_over_init(struct GameOver *screen, u8 kind, const u8 *tag,
         map += 16;
         row = nextRow;
     } while (row < 16);
-    CpuFastCopy(screen->canvasBuf, (void *)0x0600C000, 0x400);
+    CpuFastCopy(screen->canvasBuf, BG_MAP(24), 0x400);
     map = screen->canvasBuf;
     tile = 0xE100;
     MEM_FILL(0, map, 0x180);
     for (row = 0; row < 6; row++)
         for (x = 0; x < 32; x++)
             *map++ = tile++;
-    CpuFastCopy(screen->canvasBuf + screen->cursor * 0x80, (void *)0x0600C400, 0x80);
+    CpuFastCopy(screen->canvasBuf + screen->cursor * 0x80, PLACE_NAME_MAP, 0x80);
     gUnpackTask = unpack_queue_run;
     CpuFastCopy(gSys.gbPlayer == 0 ? gGameOverObjPalette : gGameOverObjPaletteGbPlayer, OBJ_PALETTE(12),
                 0x20);
@@ -385,8 +386,7 @@ void game_over_update(struct GameOver *screen)
                 sprite_turn_off(screen->broSprites[old * 2 + 1]);
             }
             if (prev != screen->cursor)
-                dma_copy_or_queue(screen->canvasBuf + (screen->cursor * 0x80), (void *)0x0600C400, 0x80, 0x20,
-                                  0);
+                dma_copy_or_queue(screen->canvasBuf + (screen->cursor * 0x80), PLACE_NAME_MAP, 0x80, 0x20, 0);
             screen->cursorSprite->y = (screen->cursor * 0x1A) + 0x31;
         }
         break;

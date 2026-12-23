@@ -90,12 +90,12 @@ struct Logos *logos_init(struct Logos *logos, u32 prio, const u8 *tag)
     logos->luigiY = 0xFFFFDD00;
     block = heap_new_array(0x8000, 1, gHeapTagTitleUnpack, 0);
     gRamDecompressRoutine(gNintendoLogo, block);
-    CpuFastCopy(block, (void *)0x06008000, read_packed_length(gNintendoLogo));
-    CpuFastCopy(gNintendoLogoMap, (void *)0x0600E000, 0x500);
-    CpuFastFill(0, (void *)0x0600E500, 0x300);
+    CpuFastCopy(block, BG_TILES(2, 0), read_packed_length(gNintendoLogo));
+    CpuFastCopy(gNintendoLogoMap, BG_MAP(28), 0x500);
+    CpuFastFill(0, BG_MAP(28) + 0x500, 0x300);
     gRamDecompressRoutine(gDeveloperLogoTiles, block);
-    CpuFastCopy(block, (void *)0x0600C000, read_packed_length(gDeveloperLogoTiles));
-    CpuFastCopy(gDeveloperLogoMap, (void *)0x0600E800, 0x500);
+    CpuFastCopy(block, BG_TILES(3, 0), read_packed_length(gDeveloperLogoTiles));
+    CpuFastCopy(gDeveloperLogoMap, BG_MAP(29), 0x500);
     heap_delete(block);
     gUnpackTask = unpack_queue_run;
     record = save_record_get();

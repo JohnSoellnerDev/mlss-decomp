@@ -256,8 +256,8 @@ void file_select_update(struct FileSelect *obj)
                                  gHeapTagFileSelectScript));
         obj->script->task.parent = &obj->task;
         MEM_FILL(0, BG_TILES(2, 0), 0x20);
-        obj->tileHeap =
-            menu_script_init_text(obj->script, 0, 0xF, 0x06008000, 0x4B00, obj->textMap, 0, 0x7000, 0xF, 1);
+        obj->tileHeap = menu_script_init_text(obj->script, 0, 0xF, (u32)BG_TILES(2, 0), 0x4B00, obj->textMap,
+                                              0, 0x7000, 0xF, 1);
         obj->redraw = SAVE_ALLOC_TEXT;
         file_select_draw_text(obj);
         obj->step = 0;
@@ -1083,11 +1083,8 @@ void file_select_draw(struct FileSelect *obj)
         slot = menu->slot;
         if ((usedSlots >> slot) & 1)
         {
-            u8 level0 = menu->infos[slot].level[0];
-            u8 level1 = menu->infos[slot].level[1];
-            u8 *secondShown = &menu->area113Slots;
-
-            oam = draw_file_levels(oam, level0, level1, (1 << slot) & *secondShown);
+            oam = draw_file_levels(oam, menu->infos[slot].level[0], menu->infos[slot].level[1],
+                                   menu->area113Slots & (1 << slot));
         }
         sprites_step_anims();
         sprites_draw();
@@ -1138,11 +1135,10 @@ void file_select_fade_in(struct FileSelect *obj)
 /* Draws the levels of the bros in the selected slot (not called; file_select_draw has the same lines). */
 u16 *file_select_draw_levels(struct FileSelect *obj, u16 *oam)
 {
-    s8 idx = obj->slot;
-    u8 a1 = obj->infos[idx].level[0];
-    u8 a2 = obj->infos[idx].level[1];
-    u8 *flags = &obj->area113Slots;
-    return draw_file_levels(oam, a1, a2, (1 << idx) & *flags);
+    s8 slot = obj->slot;
+
+    return draw_file_levels(oam, obj->infos[slot].level[0], obj->infos[slot].level[1],
+                            obj->area113Slots & (1 << slot));
 }
 
 /* Fills info with what the menus show of a save slot. */
@@ -1185,7 +1181,7 @@ void draw_text_line(u8 *base, u8 maxTiles, u16 x, u16 y, u8 *text, u8 palette)
     s32 nextX;
 
     fonts = get_font(1);
-    y = ((fonts[0][0] & 0xF) << 2) + y;
+    y += (fonts[0][0] & 0xF) << 2;
     y++;
     palette &= 0xF;
     while (*text != 0)
@@ -1227,27 +1223,15 @@ void fill_tile_rect(u16 *map, s32 x, s32 y, s32 width, s32 height, u16 firstTile
     y >>= 3;
     width += x;
     height += y;
-    tileY = y;
-    while (tileY < height)
+    for (tileY = y; tileY < height; tileY++)
     {
-        s32 nextTileY;
-
-        tileX = x;
-        nextTileY = tileY + 1;
-        if (tileX < width)
+        for (tileX = x; tileX < width; tileX++)
         {
-            u16 *rowStart = (u16 *)((tileY << 6) + (u32)map);
-
-            do
-            {
-                if (flag == 0)
-                    rowStart[tileX] = flag;
-                else
-                    rowStart[tileX] = firstTile++;
-                tileX++;
-            } while (tileX < width);
+            if (flag == 0)
+                (map + tileY * 32)[tileX] = flag;
+            else
+                (map + tileY * 32)[tileX] = firstTile++;
         }
-        tileY = nextTileY;
     }
 }
 
@@ -1263,23 +1247,18 @@ u32 vram_tile_index(u32 addr)
 s32 unpack_to(const u8 *src, void *dst, u32 direct)
 {
     s32 size = read_packed_length(src);
-    u32 copyBytes;
 
     if (direct != 0)
     {
         dst = heap_alloc_block(1, size, gHeapTagUnpack);
         gRamDecompressRoutine(src, dst);
-        return size;
     }
     else
     {
         void *unpacked = heap_alloc_block(1, size, gHeapTagUnpack);
 
         gRamDecompressRoutine(src, unpacked);
-        copyBytes = size;
-        if (size < 0)
-            copyBytes = size + 3;
-        CpuCopy32(unpacked, dst, copyBytes);
+        CpuCopy32(unpacked, dst, size);
         heap_free(unpacked);
     }
     return size;

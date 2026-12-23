@@ -64,6 +64,15 @@ u32 pause_title_wave_step(struct PauseMenu *menu)
     REG_BUF_BG0VOFS = scroll_y;
 }
 
+/* Divides by n, a power of two, and rounds up from a half on */
+#define ROUND_DIV(x, n) ((x) / (n) + (((x) / ((n) / 2)) & 1))
+
+#define TWEEN_RESTART(tween) \
+    do                       \
+    {                        \
+        (tween).frame = 0;   \
+    } while (0)
+
 /* Starts moving a sprite to (x, y), or by (x, y), at a speed (0: its own) or, for TWEEN_IN_TIME, in
  * `speed` frames. */
 void tween_move_to(struct PauseMenu *menu, u8 index, u32 mode, u32 relative, s32 x, s32 y, s16 speed)
@@ -95,24 +104,22 @@ void tween_move_to(struct PauseMenu *menu, u8 index, u32 mode, u32 relative, s32
         dy = dyPixels;
     }
     angle = arc_tan2(dy, dx);
-    menu->tweens[index].angle = angle / 0x100 + ((angle / 0x80) & 1);
+    menu->tweens[index].angle = ROUND_DIV(angle, 0x100);
     if (mode == TWEEN_AT_SPEED)
     {
-        s16 s;
+        s16 moveSpeed;
         s32 vel;
-        s16 v;
+        s16 part;
 
         if (speed == 0)
-            s = menu->tweens[index].speed;
+            moveSpeed = menu->tweens[index].speed;
         else
-            s = speed;
-        vel = s;
-        v = (gSineTable[menu->tweens[index].angle] * vel) / 0x4000 +
-            (((gSineTable[menu->tweens[index].angle] * vel) / 0x2000) & 1);
-        menu->tweens[index].velX = v;
-        v = -((gCosineTable[menu->tweens[index].angle] * vel) / 0x4000 +
-              (((gCosineTable[menu->tweens[index].angle] * vel) / 0x2000) & 1));
-        menu->tweens[index].velY = v;
+            moveSpeed = speed;
+        vel = moveSpeed;
+        part = ROUND_DIV(gSineTable[menu->tweens[index].angle] * vel, 0x4000);
+        menu->tweens[index].velX = part;
+        part = -(ROUND_DIV(gCosineTable[menu->tweens[index].angle] * vel, 0x4000));
+        menu->tweens[index].velY = part;
         menu->tweens[index].stepX = menu->tweens[index].velX;
         menu->tweens[index].stepY = menu->tweens[index].velY;
     }
@@ -125,10 +132,7 @@ void tween_move_to(struct PauseMenu *menu, u8 index, u32 mode, u32 relative, s32
         menu->tweens[index].stepX = (gSineTable[menu->tweens[index].angle] * vel) / 0x4000;
         menu->tweens[index].stepY = -((gCosineTable[menu->tweens[index].angle] * vel) / 0x4000);
     }
-    do
-    {
-        menu->tweens[index].frame = 0;
-    } while (0);
+    TWEEN_RESTART(menu->tweens[index]);
     menu->tweens[index].mode = mode;
 }
 

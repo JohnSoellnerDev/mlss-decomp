@@ -50,22 +50,15 @@ extern const u16 gSaveErrorScreenSizes[];
 struct FormatScreen *format_screen_create(struct FormatScreen *screen, u8 prio, const u8 *tag)
 {
     u8 *text;
-    s32 rowAdd;
-    s32 next;
     struct Task *child;
     void *gfx;
     u16 *map;
-    u8 *mapPos;
     s32 i;
     s32 page;
     u32 lang;
     u8 *source;
-    u32 offset;
     u16 y;
     s16 boxW;
-    u16 tile;
-    s32 row;
-    s32 x;
 
     task_insert(&screen->task, prio, tag);
     screen->task.vtable = gFormatScreenClass;
@@ -123,7 +116,7 @@ struct FormatScreen *format_screen_create(struct FormatScreen *screen, u8 prio, 
     screen->pageMaps = NEW(heap_new_array(5 * FORMAT_PAGE_MAP * 2, 1, gHeapTagTextMap, 1));
     CpuFastFill(0, BG_TILES(1, 0), 0x20);
     text = heap_new_array(0x100, 0, gHeapTagFormatText, 0);
-    for (page = 0; page < 5; page = next)
+    for (page = 0; page < 5; page++)
     {
         lang = gSys.lang;
         y = gFormatTextY[(lang * 5) + page];
@@ -135,22 +128,9 @@ struct FormatScreen *format_screen_create(struct FormatScreen *screen, u8 prio, 
         text_printer_setup(screen->printer, screen->pageTiles + (page * FORMAT_PAGE_TILES), boxW, 0, 0, 0, 1,
                            2, 5, 3);
         text_set_string(screen->printer, 0, y, text);
-        offset = page * 0x800;
-        next = page + 1;
         TEXT_PRINT_ALL(screen->printer);
-        mapPos = (u8 *)screen->pageMaps + offset;
-        tile = 0xE001;
-        for (row = 0; row < 16; row++)
-        {
-            mapPos += (30 - boxW) / 2 * 2;
-            for (x = 0; x < boxW; x++)
-            {
-                *((u16 *)mapPos) = tile++;
-                mapPos += 2;
-            }
-            rowAdd = (30 - boxW) / 2 * 2 + 4;
-            mapPos += rowAdd;
-        }
+        map = screen->pageMaps + page * FORMAT_PAGE_MAP;
+        CENTRE_TEXT_MAP(map, boxW)
     }
 
     heap_delete_array(text);

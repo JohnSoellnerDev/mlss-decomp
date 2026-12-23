@@ -187,7 +187,8 @@ enum MenuGfx
     MENU_GFX_SAVE_BG_LANG,
     MENU_GFX_SAVE_PALETTES = 0x2B,
     MENU_GFX_SAVE_PALETTES_GBPLAYER,
-    MENU_GFX_SAVE_SLOT_MAP = 0x2E, /* the box of a slot without bros */
+    MENU_GFX_GAME_OVER_MAP, /* of the background, which is that of the save menu */
+    MENU_GFX_SAVE_SLOT_MAP, /* the box of a slot without bros */
     MENU_GFX_SAVE_FRAME_MAP,
     MENU_GFX_SHOP_BG = 0x31,
     MENU_GFX_SHOP_PALETTES,

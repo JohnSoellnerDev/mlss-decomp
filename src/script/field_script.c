@@ -303,9 +303,9 @@ void field_script_init_text(struct FieldScript *script, u16 screenOfs, u16 charO
     REG_BUF_BG0VOFS = zero;
     REG_BUF_BG0CNT = (((screenOfs >> 11) & 0x1F) << 8) | (((charOfs >> 14) & 3) << 2);
     gFieldText = NEW(text_layer_init(heap_new(sizeof(struct TextLayer), 0, gHeapTagFieldText, 0),
-                                     0x06000020 + charOfs, 0x4AE0, 6));
-    MEM_FILL(0x01800180, (void *)(0x06000000 + screenOfs), 0x800);
-    MEM_FILL(0, (void *)(0x06000000 + charOfs), 0x20);
+                                     VRAM + 0x20 + charOfs, 0x4AE0, 6));
+    MEM_FILL(0x01800180, (void *)(VRAM + screenOfs), 0x800);
+    MEM_FILL(0, (void *)(VRAM + charOfs), 0x20);
     mapBuf = heap_alloc_block(1, 0x800, gHeapTagFieldTextMap);
     gFieldScript->mapBuf = mapBuf;
     MEM_FILL(0x01800180, mapBuf, 0x800);

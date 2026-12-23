@@ -19,8 +19,8 @@ struct PaletteTest
     struct Task task;
     struct Sprite *sprite;
     u16 loaded; /* 1 while the palette `shown` is loaded into slot 0 of the fader */
-    u16 unk22; /* these two are only cleared */
-    u16 unk24;
+    u16 unused22; /* these two are only cleared */
+    u16 unused24;
     u8 filler26[0x46 - 0x26];
     u8 cursor; /* palette 0-7 to load */
     u8 shown; /* the palette that was loaded */

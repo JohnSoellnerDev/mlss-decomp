@@ -287,8 +287,8 @@ void save_menu_update(struct SaveMenu *obj)
         obj->nameStep = 0;
         obj->nextBlock = 0;
         obj->fading = 0;
-        obj->unk65 = 0;
-        obj->unk66 = 4;
+        obj->unused65 = 0;
+        obj->unused66 = 4;
         obj->timer = 0;
         obj->map = NEW(heap_new_array(0x800, 1, gHeapTagSaveMenuMap, 1));
         obj->rowY[0] = 0x2E;
@@ -332,15 +332,12 @@ void save_menu_update(struct SaveMenu *obj)
         break;
     case SAVE_MENU_MAKE_TEXT:
     {
-        struct MenuScript *owner;
-
-        owner = menu_script_init(heap_new(sizeof(struct MenuScript), 0, gHeapTagSaveMenuScript, 0), 7,
-                                 gHeapTagSaveMenuScript);
-        obj->script = owner;
-        owner->task.parent = &obj->task;
+        obj->script = menu_script_init(heap_new(sizeof(struct MenuScript), 0, gHeapTagSaveMenuScript, 0), 7,
+                                       gHeapTagSaveMenuScript);
+        obj->script->task.parent = &obj->task;
         MEM_FILL(0, BG_TILES(2, 0), 0x4000);
-        obj->tileHeap =
-            menu_script_init_text(obj->script, 0, 0xF, 0x06008000, 0x4B00, obj->map, 0, 0x7000, 0xF, 1);
+        obj->tileHeap = menu_script_init_text(obj->script, 0, 0xF, (u32)BG_TILES(2, 0), 0x4B00, obj->map, 0,
+                                              0x7000, 0xF, 1);
         obj->redraw = SAVE_MENU_ALLOC_TEXT;
         save_menu_draw_text(obj);
         obj->task.state = SAVE_MENU_UNPACK_BG;
@@ -516,14 +513,9 @@ void save_menu_update(struct SaveMenu *obj)
         }
         else if (obj->timer == SAVE_TIMER_WRITING)
         {
-            struct Task *child;
-            const struct TaskClass *vt;
-
             if (obj->nameReady == 0)
                 break;
-            child = obj->drawTask;
-            vt = child->vtable;
-            vt->base.run.fn((u8 *)child + vt->base.run.thisOffset);
+            task_run(obj->drawTask);
             frame_update();
             obj->nextBlock = save_slot_write_blocks(obj->nextBlock, 8);
             if (obj->nextBlock == 0xFFFF)
@@ -980,13 +972,35 @@ u16 *save_menu_draw_info(struct SaveMenu *view, u16 *oam)
     return oam;
 }
 
+/* The question about the chosen row. The address is added up by hand: texts[...] has the operands the
+ * other way round. */
+#define QUESTION_TEXT(view, texts) \
+    *(u8 **)((u32)(texts) + ((((view)->row & SAVE_MENU_ROW) + SAVE_MENU_TEXT_QUESTIONS) << 2))
+
+/* prints a row of the menu and adds its line breaks to lines (p is not used) */
+#define BOX_PRINT_ROW(view, n, y, texts, lines)                                                          \
+    {                                                                                                    \
+        u32 i;                                                                                           \
+                                                                                                         \
+        text_printer_setup(&(view)->printers[n], (view)->boxTiles, TEXT_BOX_WIDTH, 0, 0, 0, 0, 2, 5, 4); \
+        text_set_string(&(view)->printers[n], 0, y, (texts)[SAVE_MENU_TEXT_ROWS + (n)]);                 \
+        for (i = 0;; i++)                                                                                \
+        {                                                                                                \
+            u8 *p;                                                                                       \
+                                                                                                         \
+            if (!TRACK_MORE((texts)[SAVE_MENU_TEXT_ROWS + (n)], i))                                      \
+                break;                                                                                   \
+            if (TRACK_LINE_END((texts)[SAVE_MENU_TEXT_ROWS + (n)], i))                                   \
+                (lines)++;                                                                               \
+            text_print_char(&(view)->printers[n]);                                                       \
+        }                                                                                                \
+    }
+
 /* Redraws, frees or allocates the two texts, as redraw and redrawPart say. While the game is saved the text
  * in the box appears two lines per frame. */
 void save_menu_draw_text(struct SaveMenu *view)
 {
     u32 mode = view->redraw;
-    u32 j;
-    u32 k;
 
     if (mode == SAVE_MENU_REDRAW_TEXT)
     {
@@ -1037,12 +1051,8 @@ void save_menu_draw_text(struct SaveMenu *view)
             else if (view->row & SAVE_MENU_CONFIRM)
             {
                 text_printer_setup(&view->printers[0], view->boxTiles, TEXT_BOX_WIDTH, 0, 0, 0, 0, 2, 5, 4);
-                text_set_string(
-                    &view->printers[0], 0, 0xB,
-                    *(u8 **)((u32)tbl + (((view->row & SAVE_MENU_ROW) + SAVE_MENU_TEXT_QUESTIONS) << 2)));
-                PRINT_TRACK(
-                    &view->printers[0],
-                    *(u8 **)((u32)tbl + (((view->row & SAVE_MENU_ROW) + SAVE_MENU_TEXT_QUESTIONS) << 2)))
+                text_set_string(&view->printers[0], 0, 0xB, QUESTION_TEXT(view, tbl));
+                PRINT_TRACK(&view->printers[0], QUESTION_TEXT(view, tbl))
                 draw_text(view->boxTiles, TEXT_BOX_WIDTH, 0, 0x32, tbl[SAVE_MENU_TEXT_YES], 5);
                 draw_text(view->boxTiles, TEXT_BOX_WIDTH, 0, 0x3F, tbl[SAVE_MENU_TEXT_NO], 5);
             }
@@ -1050,48 +1060,9 @@ void save_menu_draw_text(struct SaveMenu *view)
             {
                 s32 lines = 0;
 
-                text_printer_setup(&view->printers[0], view->boxTiles, TEXT_BOX_WIDTH, 0, 0, 0, 0, 2, 5, 4);
-                text_set_string(&view->printers[0], 0, 0xB, tbl[SAVE_MENU_TEXT_ROWS + SAVE_MENU_ROW_SAVE]);
-                {
-                    u32 i;
-
-                    for (i = 0;; i++)
-                    {
-                        u8 *p;
-
-                        if (!TRACK_MORE(tbl[SAVE_MENU_TEXT_ROWS + SAVE_MENU_ROW_SAVE], i))
-                            break;
-                        if (TRACK_LINE_END(tbl[SAVE_MENU_TEXT_ROWS + SAVE_MENU_ROW_SAVE], i))
-                            lines++;
-                        text_print_char(&view->printers[0]);
-                    }
-                }
-                text_printer_setup(&view->printers[1], view->boxTiles, TEXT_BOX_WIDTH, 0, 0, 0, 0, 2, 5, 4);
-                text_set_string(&view->printers[1], 0, lines * 13 + 0x18,
-                                tbl[SAVE_MENU_TEXT_ROWS + SAVE_MENU_ROW_TITLE]);
-                for (j = 0;; j++)
-                {
-                    u8 *p;
-
-                    if (!TRACK_MORE(tbl[SAVE_MENU_TEXT_ROWS + SAVE_MENU_ROW_TITLE], j))
-                        break;
-                    if (TRACK_LINE_END(tbl[SAVE_MENU_TEXT_ROWS + SAVE_MENU_ROW_TITLE], j))
-                        lines++;
-                    text_print_char(&view->printers[1]);
-                }
-                text_printer_setup(&view->printers[2], view->boxTiles, TEXT_BOX_WIDTH, 0, 0, 0, 0, 2, 5, 4);
-                text_set_string(&view->printers[2], 0, lines * 13 + 0x25,
-                                tbl[SAVE_MENU_TEXT_ROWS + SAVE_MENU_ROW_BACK]);
-                for (k = 0;; k++)
-                {
-                    u8 *p;
-
-                    if (!TRACK_MORE(tbl[SAVE_MENU_TEXT_ROWS + SAVE_MENU_ROW_BACK], k))
-                        break;
-                    if (TRACK_LINE_END(tbl[SAVE_MENU_TEXT_ROWS + SAVE_MENU_ROW_BACK], k))
-                        lines++;
-                    text_print_char(&view->printers[2]);
-                }
+                BOX_PRINT_ROW(view, SAVE_MENU_ROW_SAVE, 0xB, tbl, lines)
+                BOX_PRINT_ROW(view, SAVE_MENU_ROW_TITLE, lines * 13 + 0x18, tbl, lines)
+                BOX_PRINT_ROW(view, SAVE_MENU_ROW_BACK, lines * 13 + 0x25, tbl, lines)
             }
             if (view->textPos == 0)
                 MEM_COPY(view->boxTiles, view->boxTiles - TEXT_VRAM_BASE(view), TEXT_BOX_SIZE);

@@ -361,5 +361,5 @@ void menu_map_destroy(struct MenuMap *map, u32 kind)
         heap_delete_array(map->tilemap);
     if (map->bgBuf != NULL)
         heap_delete_array(map->bgBuf);
-    task_remove((struct Task *)map, kind);
+    task_remove(&map->task, kind);
 }

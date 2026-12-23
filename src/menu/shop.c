@@ -216,7 +216,7 @@ void shop_menu_destroy(struct ShopMenu *menu, u32 mode)
     REG_BUF_WININ = 0;
     REG_BUF_WINOUT = 0;
     REG_BUF_BLDCNT = 0;
-    dma_cancel_request(0x0600D000);
+    dma_cancel_request((u32)BG_MAP(26));
     sprites_free();
     if (menu->script != NULL)
         menu_script_destroy(menu->script, 3);
@@ -473,8 +473,8 @@ void shop_menu_step(struct ShopMenu *menu)
                                             gHeapTagShopScript));
         menu->script->task.parent = &menu->task;
         MEM_FILL(0, BG_TILES(2, 0), 0x4000);
-        menu->textHeap =
-            menu_script_init_text(menu->script, 0, 0xF, 0x06008000, 0x4B00, menu->textMap, 0, 0x7000, 0xF, 1);
+        menu->textHeap = menu_script_init_text(menu->script, 0, 0xF, (u32)BG_TILES(2, 0), 0x4B00,
+                                               menu->textMap, 0, 0x7000, 0xF, 1);
         menu->redraw = SHOP_TEXTS_ALLOC;
         shop_texts_step(menu);
         menu->task.state = SHOP_LOAD_TILES;

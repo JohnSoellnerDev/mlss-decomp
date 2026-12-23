@@ -16,41 +16,30 @@ extern const u8 gTaskTagChoiceScreenView[];
  * answer or SELECT closes it. */
 void choice_screen_step(struct ChoiceScreen *screen)
 {
-    s32 down;
-    u16 newKeys;
-    s8 choice;
-
     if (screen->darkness != 0)
     {
         screen->darkness -= 0x10;
         REG_BUF_BLDY = screen->darkness / 0x100;
     }
-    newKeys = gSys.keys[0].pressed;
-    if (newKeys & DPAD_UP)
+    if (gSys.keys[0].pressed & DPAD_UP)
     {
         if (--screen->choice < 0)
             screen->choice = 1;
     }
-    else
+    else if (gSys.keys[0].pressed & DPAD_DOWN)
     {
-        down = DPAD_DOWN;
-        down &= newKeys;
-        if (down)
-        {
-            if (++screen->choice > 1)
-            {
-                /* up is 0 here: wrap round to the first choice */
-                screen->choice = 0;
-            }
-        }
+        if (++screen->choice > 1)
+            screen->choice = 0;
     }
     if ((gSys.keys[0].pressed & A_BUTTON) != 0)
     {
-        choice = screen->choice;
-        if (choice != 0)
+        switch (screen->choice)
         {
-            if (choice == 1)
-                choice_screen_close(screen);
+        case 0:
+            break;
+        case 1:
+            choice_screen_close(screen);
+            break;
         }
     }
     if ((gSys.keys[0].pressed & SELECT_BUTTON) != 0)
@@ -102,7 +91,7 @@ struct ChoiceScreen *choice_screen_init(struct ChoiceScreen *screen, u8 kind, co
 
     task_insert(&screen->task, kind, tag);
     screen->task.vtable = gChoiceScreenClass;
-    screen->unk1C = 0;
+    screen->unused1C = 0;
     task = choice_screen_view_init(heap_new(sizeof(struct Task), 0, gHeapTagChoiceScreenView, 0), 8,
                                    gTaskTagChoiceScreenView);
     screen->drawTask = task;
