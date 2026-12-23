@@ -17,13 +17,13 @@ void room_step_battle_star(struct Room *room);
 u8 room_in_transition(struct Room *room);
 void room_run_triggers(struct Task *task);
 void room_draw_sprites(struct Task *task);
-u16 *room_draw_button(struct Task *task, u16 *oam, u32 part_index, u32 flip);
+u16 *room_draw_button(struct Task *task, u16 *oam, u32 broIndex, u32 small);
 void sprite_dir_anim(u32 bank, u32 index, s32 frame, u8 *outRecord, u8 *outFlip);
 void room_trigger_task_destroy(struct Task *task, u32 kind);
 struct Task *room_trigger_task_init(struct Task *task, u8 kind, const u8 *tag);
 struct Task *room_sprite_task_init(struct Task *task, u8 kind, const u8 *tag);
-struct MapTile *map_tile_heights(struct FieldMap *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC,
-                                 ByteArg adjustArg, ByteArg flagArg);
+struct MapTile *map_tile_heights(struct FieldMap *map, s32 x, s32 y, s32 *floor, s32 *blockBottom,
+                                 s32 *blockTop, ByteArg withSlopesArg, ByteArg openTopsArg);
 /* The same for calls whose first flag, or both, are constants (see struct/stack_arg.h) */
 #define TILE_QUERY                                                                                  \
     ((struct MapTile * (*)(struct FieldMap *, s32, s32, s32 *, s32 *, s32 *, SlotFlagArg, ByteArg)) \

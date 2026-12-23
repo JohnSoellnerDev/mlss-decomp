@@ -51,6 +51,7 @@ struct RoomZone
 } __attribute__((packed));
 
 #define ZONE_SIZE_MASK 0x7F
+#define ZONE_ENDLESS 0x7F /* height: no upper end */
 #define ZONE_ALWAYS(zone) ((zone)->z >> 7) /* also while he stays in it or flies over it */
 #define ZONE_ENDS_ACTION(zone) ((zone)->height >> 7) /* an action of both bros is ended first */
 
@@ -545,6 +546,9 @@ static inline u32 room_saved_camera_follows(struct Room *room)
 
 /* The leader field as a condition (entries[0] is Mario, entries[1] Luigi) */
 #define ROOM_LUIGI_LEADS(room) (ROOM_BYTE(room, 0x208) & 4)
+
+/* playerSteers as a condition */
+#define ROOM_PLAYER_STEERS(room) (ROOM_BYTE(room, 0x208) & 2)
 
 extern const u8 gRoomTriggerTaskClass[];
 extern const u8 gRoomSpriteTaskClass[];

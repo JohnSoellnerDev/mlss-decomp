@@ -29,16 +29,6 @@
 /* SpriteEntry.dirMode is not 0. */
 #define SPRITE_HAS_DIRS(entry) (((u8 *)entry)[3] & 0x60)
 
-/* FieldObj.shadow. The first two are three pictures each, for heights up to 10, up to 20 and above 20 pixels. */
-enum ShadowPicture
-{
-    SHADOW_PIC_NONE,
-    SHADOW_PIC_SMALL,
-    SHADOW_PIC_LARGE = SHADOW_PIC_SMALL + 3,
-    SHADOW_PIC_SMALL_FIXED = SHADOW_PIC_LARGE + 3,
-    SHADOW_PIC_LARGE_FIXED,
-};
-
 /* FieldObj.dir as obj_resolve_contacts reads it: from a halfword */
 struct DirHalf
 {
@@ -404,7 +394,8 @@ void obj_refresh_motion(struct FieldObj *obj, u32 force)
     {
         if (obj->state >= OBJ_STATE_TURN_WALK)
         {
-            /* the closest of the drawn directions for each of 16 headings: four of them (dirMode 1), then eight */
+            /* the closest of the drawn directions for each of 16 headings: four of them (dirMode 1),
+             * then eight */
             const u8 *closestDirs = gSpriteFacingTable;
             u32 heading = obj->heading >> 4;
 

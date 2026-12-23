@@ -50,6 +50,7 @@ struct GameVars
 #define FLAG_MAP_BG0 0x226 /* the map uses a third background layer */
 #define FLAG_MENU_ON 0x224 /* the menu can be opened */
 #define FLAG_ACTIONS_OFF 0x2A2 /* the bros can do nothing with their buttons */
+#define FLAG_ENEMY_DEFEATED(id) ((id) + 0x960)
 #define FLAG_ROCK_BROKEN(id) ((id) + 0x1160)
 #define FLAG_BLOCK_HIT(id) ((id) + 0x1360) /* blocks and bean spots */
 #define VAR_STAR_PIECES \

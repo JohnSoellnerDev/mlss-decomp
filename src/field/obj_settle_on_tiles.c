@@ -303,15 +303,15 @@ struct MapTile *obj_tile_heights(struct FieldObj *obj, s32 x, s32 y, s32 *floor,
 
     if (tile->kind != TILE_KIND_NONE)
     {
-        s32 z = (tile->floor << 11) << tile->doubled;
+        s32 z = TILE_HEIGHT(tile, floor);
 
         *floor = z;
         if (obj->usesUpperFloor && (tile->top != 0 || (tile_open_top(tile) & obj->blockedByOpenTop)))
         {
-            z += (tile->height << 11) << tile->doubled;
+            z += TILE_HEIGHT(tile, height);
             *blockBottom = z;
             if (!(tile_open_top(tile) & obj->blockedByOpenTop))
-                top = z + ((tile->top << 11) << tile->doubled);
+                top = z + TILE_HEIGHT(tile, top);
             else
                 top = ENDLESS_HEIGHT;
             *blockTop = top;

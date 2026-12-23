@@ -7,7 +7,10 @@
 #include "struct/map_tile.h"
 #include "struct/water_shot.h"
 #include "struct/vtable.h"
+#include "struct/bro_action.h"
 #include "struct/bro_sprite.h"
+#include "struct/game_vars.h"
+#include "field/bros.h"
 #include "field/obj_child_forward.h"
 #include "field/obj_flags.h"
 #include "field/obj_tile_collide.h"
@@ -19,7 +22,7 @@
 #include "field/obj_settle_on_tiles.h"
 
 extern const u8 gHeapTagEnemyBody[];
-extern const u8 gFacingTable[];
+extern const u8 gFacingTable[]; /* FieldObjBro.slowdown by direction and FieldObj.slopeDir */
 
 /* Places the shot's sprite on the screen. */
 void shot_place_sprite(struct WaterShot *shot, s16 camX, s16 camY)
@@ -46,46 +49,45 @@ void shot_store_previous(struct WaterShot *shot)
 }
 
 /* Constructor of shot number `slot`. */
-struct WaterShot *shot_init(struct WaterShot *shot, u32 lo3)
+struct WaterShot *shot_init(struct WaterShot *shot, u32 slot)
 {
-    shot->slot = lo3;
+    shot->slot = slot;
     return shot;
 }
 
-/* The number of the link the object stands on (its tile has shape 3), -1 if none. */
+/* The number of the link the object stands on (TILE_SECRET), -1 if none. */
 s32 obj_link_on_floor(struct FieldObj *obj)
 {
-    if (obj->tile->floorSlope == 3 || obj->tile->blockShape == 3)
+    if (obj->tile->floorSlope == TILE_SECRET || obj->tile->blockShape == TILE_SECRET)
         return obj->tile->layers;
     return -1;
 }
 
 /* Puts the bro on the floor, then works out his height in the draw order: on top of what he stands on, until
  * he is above it. */
-void bro_settle_on_floor(struct FieldObj *bro, struct FieldObj **entries, u32 a, u32 b)
+void bro_settle_on_floor(struct FieldObj *bro, struct FieldObj **entries, u32 cellStep, u32 force)
 {
-    struct FieldObj *link;
-    s32 pos;
-
-    bro_settle_on_tiles(bro, a, b);
-    link = NULL;
+    struct FieldObj *below;
+    s32 depth;
+    bro_settle_on_tiles(bro, cellStep, force);
+    below = NULL;
     if (bro->linkIndex != -1)
     {
-        link = entries[bro->linkIndex];
-        if (bro->posZ >= OBJ_Z(link) + link->boxHeight)
+        below = entries[bro->linkIndex];
+        if (bro->posZ >= OBJ_Z(below) + below->boxHeight)
         {
-            bro->prev.standingOn = 0xFF;
+            bro->prev.standingOn = -1;
             bro->standingOn = -1;
             bro->linkIndex = -1;
-            link = NULL;
+            below = NULL;
         }
     }
-    pos = bro->posZ;
-    if (link != NULL)
+    depth = bro->posZ;
+    if (below != NULL)
     {
-        pos += link->zOffset + link->boxHeight;
+        depth += below->zOffset + below->boxHeight;
     }
-    bro->depth = pos;
+    bro->depth = depth;
 }
 
 /* obj_stop_at_tiles for a bro, who can stand on the corners of tiles during a technique. */
@@ -107,8 +109,8 @@ void bro_update_slowdown(struct FieldObj *bro)
 {
     if (bro->jumpFrame == -1 && bro->moveMode == 0)
     {
-        u32 facing = gFacingTable[((bro->heading >> 5) << 2) + bro->slopeDir];
-        bro->u.bro.slowdown = facing;
+        u32 slowdown = gFacingTable[(bro->heading >> 5) * 4 + bro->slopeDir];
+        bro->u.bro.slowdown = slowdown;
     }
 }
 
@@ -155,55 +157,36 @@ void bro_start_exhausted(struct FieldObj *bro)
     u32 spriteId;
 
     bro->state = OBJ_STATE_TURN_PLAY;
-    if (bro->index != 0)
-    {
-        spriteId = BRO_SPRITE_LUIGI_EXHAUSTED;
-    }
+    if (bro->index == 0)
+        spriteId = BRO_SPRITE_MARIO_EXHAUSTED;
     else
-    {
         spriteId = BRO_SPRITE_LUIGI_EXHAUSTED;
-        spriteId -= 0x15;
-    }
     bro_set_sprite(bro, spriteId);
     bro->u.bro.exhausted = 1;
 }
 
 /* obj_set_table_sprite for a bro, who puts away the tool he is using. */
-void bro_set_table_sprite(struct FieldObj *bro, u8 table_id)
-{
-    u32 stage = bro->state;
-    u32 facing = bro->dir;
-
-    if (bro->action >= BRO_HAMMER_SWING && bro->action <= BRO_HAMMER_HIT_LOW)
-    {
-        bro_end_hammer(bro);
-    }
-    else if (bro->action >= BRO_HAND_CHARGE && bro->action <= BRO_HAND_FLAME)
-    {
-        bro_end_hand(bro);
-    }
-    bro->state = stage;
-    bro->dir = facing;
-    obj_set_table_sprite(bro, table_id);
-}
-
-/* The same for obj_override_table_sprite. */
-void bro_override_table_sprite(struct FieldObj *bro, u8 value)
+void bro_set_table_sprite(struct FieldObj *bro, u8 tableIndex)
 {
     u32 state = bro->state;
     u32 dir = bro->dir;
 
-    if (bro->action >= BRO_HAMMER_SWING && bro->action <= BRO_HAMMER_HIT_LOW)
-    {
-        bro_end_hammer(bro);
-    }
-    else if (bro->action >= BRO_HAND_CHARGE && bro->action <= BRO_HAND_FLAME)
-    {
-        bro_end_hand(bro);
-    }
+    BRO_END_TOOL(bro);
     bro->state = state;
     bro->dir = dir;
-    obj_override_table_sprite(bro, value);
+    obj_set_table_sprite(bro, tableIndex);
+}
+
+/* The same for obj_override_table_sprite. */
+void bro_override_table_sprite(struct FieldObj *bro, u8 tableIndex)
+{
+    u32 state = bro->state;
+    u32 dir = bro->dir;
+
+    BRO_END_TOOL(bro);
+    bro->state = state;
+    bro->dir = dir;
+    obj_override_table_sprite(bro, tableIndex);
 }
 
 /* Moves the bro by his speed, and up or down if he jumps. */
@@ -225,23 +208,23 @@ void bro_step_motion(struct FieldObj *bro, struct FieldObj **entries)
 
 /* Constructor of an enemy, with its body if its definition has one. It stays away once it has been
  * defeated. */
-struct FieldObj *enemy_init(struct FieldObj *enemy, u32 defId, u32 childArg)
+struct FieldObj *enemy_init(struct FieldObj *enemy, u32 defId, u32 index)
 {
-    u8 defIndex;
+    u8 bodyDef;
 
-    obj_init(enemy, defId, childArg);
+    obj_init(enemy, defId, index);
     enemy->klass = &gEnemyClass;
     enemy->climbsInAir = 0;
-    if (enemy_find_body_def(defId, &defIndex, enemy) != 0)
+    if (enemy_find_body_def(defId, &bodyDef, enemy) != 0)
     {
-        struct FieldObj **childSlot = &enemy->u.enemy.body;
+        struct FieldObj **body = &enemy->u.enemy.body;
 
-        *childSlot = enemy_body_init(heap_new(FIELD_OBJ_SIZE_WITH(FieldObjEnemy), 1, gHeapTagEnemyBody, 1),
-                                     -1, childArg, defIndex, enemy);
+        *body = enemy_body_init(heap_new(FIELD_OBJ_SIZE_WITH(FieldObjEnemy), 1, gHeapTagEnemyBody, 1), -1,
+                                index, bodyDef, enemy);
     }
     enemy->u.enemy.behaves = 1;
     enemy->u.enemy.afterBattle = 0;
-    if (test_flag(gGameVars->roomFlags, NULL, enemy->defWord1.bits.flagId + 0x960) == 1)
+    if (test_flag(gGameVars->roomFlags, NULL, FLAG_ENEMY_DEFEATED(enemy->defWord1.bits.flagId)) == 1)
     {
         enemy->active = 0;
         enemy->visible = 0;
@@ -257,7 +240,7 @@ struct FieldObj *enemy_init(struct FieldObj *enemy, u32 defId, u32 childArg)
 /* A bro comes out of the ground below the enemy: it is thrown up. */
 void enemy_start_toss(struct FieldObj *enemy)
 {
-    enemy->u.enemy.spinStep = 1;
+    enemy->u.enemy.spinStep = TOSS_SPIN;
     enemy->u.enemy.savedAirborne = enemy->airborne & 1;
     enemy->airborne = 0;
     enemy->u.enemy.behaves = 0;
@@ -268,7 +251,7 @@ void enemy_start_toss(struct FieldObj *enemy)
         enemy->u.enemy.savedState = enemy->state;
     }
     enemy->state = OBJ_STATE_TURN_STILL;
-    obj_jump_to_height(enemy, 0x40, 0x20, -1);
+    obj_jump_to_height(enemy, 64, 32, -1);
 }
 
 /* One frame of it: spinning up and down again, a pause, then shaking its head for a second before it goes
@@ -277,43 +260,35 @@ void enemy_step_toss(struct FieldObj *enemy)
 {
     if (enemy->active && enemy->visible)
     {
-        u32 mode = enemy->u.enemy.spinStep;
+        u32 step = enemy->u.enemy.spinStep;
 
-        switch (mode)
+        switch (step)
         {
-        case 1:
+        case TOSS_SPIN:
             if (enemy->zOffset <= 0)
             {
-                enemy->heading = 0x80;
+                enemy->heading = DIR8_HEADING(DIR8_DOWN);
                 enemy->zOffset = 0;
                 enemy->u.enemy.spinTimer = 3;
-                enemy->u.enemy.spinStep = 2;
+                enemy->u.enemy.spinStep = TOSS_PAUSE;
             }
             else
             {
-                enemy->heading += 0x10;
+                enemy->heading += DIR8_HEADING(1) / 2;
             }
             break;
-        case 2:
-        {
-            u32 timer = enemy->u.enemy.spinTimer - 1;
-
-            enemy->u.enemy.spinTimer = timer;
-            if ((timer << 24) == 0)
+        case TOSS_PAUSE:
+            if (--enemy->u.enemy.spinTimer == 0)
             {
                 enemy->u.enemy.spinTimer = 60;
-                enemy->u.enemy.spinStep = 3;
+                enemy->u.enemy.spinStep = TOSS_SHAKE;
             }
             break;
-        }
-        case 3:
+        case TOSS_SHAKE:
         {
             u32 timer = enemy->u.enemy.spinTimer - 1;
-            s8 left;
-
             enemy->u.enemy.spinTimer = timer;
-            left = timer;
-            if (left == 0)
+            if ((s8)timer == 0)
             {
                 enemy->airborne = enemy->u.enemy.savedAirborne;
                 enemy->heading = enemy->u.enemy.savedHeading;
@@ -328,20 +303,20 @@ void enemy_step_toss(struct FieldObj *enemy)
                     enemy->state = enemy->u.enemy.savedState;
                 }
                 enemy->u.enemy.stateSaved = 0;
-                enemy->u.enemy.spinStep = 0;
+                enemy->u.enemy.spinStep = TOSS_NONE;
             }
             else
             {
-                s32 wobble = timer & mode; /* mode is 3 here */
+                s32 phase = timer & step; /* step is 3 here */
 
-                switch (wobble)
+                switch (phase)
                 {
                 case 0:
                 case 2:
                     enemy->spriteOfsX = 0;
                     break;
                 case 1:
-                    enemy->spriteOfsX = 0xFF;
+                    enemy->spriteOfsX = -1;
                     break;
                 case 3:
                     enemy->spriteOfsX = 1;
@@ -360,14 +335,14 @@ void enemy_start_defeat(struct FieldObj *enemy)
     enemy->active = 0;
     enemy->u.enemy.afterBattle = ENEMY_DEFEATED;
     enemy->sprite->flags.bits.hold = 1;
-    OBJ_CALL(enemy, startBlink, 2);
+    OBJ_CALL(enemy, startBlink, BLINK_FASTER);
     if (enemy->u.enemy.body != NULL && enemy->u.enemy.body->visible)
     {
         enemy->u.enemy.body->active = 0;
         enemy->u.enemy.body->sprite->flags.bits.hold = 1;
-        OBJ_CALL(enemy->u.enemy.body, startBlink, 2);
+        OBJ_CALL(enemy->u.enemy.body, startBlink, BLINK_FASTER);
     }
-    set_flag(gGameVars->roomFlags, NULL, enemy->defWord1.bits.flagId + 0x960, 1);
+    set_flag(gGameVars->roomFlags, NULL, FLAG_ENEMY_DEFEATED(enemy->defWord1.bits.flagId), 1);
 }
 
 /* The bros have fled: the enemy blinks and does nothing until enemy_end_blink. */
@@ -375,9 +350,9 @@ void enemy_start_recovery(struct FieldObj *enemy)
 {
     enemy->active = 0;
     enemy->u.enemy.afterBattle = ENEMY_ESCAPED_FROM;
-    if (enemy->u.enemy.spinStep != 0)
+    if (enemy->u.enemy.spinStep != TOSS_NONE)
     {
-        enemy->u.enemy.spinStep = 0;
+        enemy->u.enemy.spinStep = TOSS_NONE;
         enemy->zOffset = 0;
         enemy->airborne = enemy->u.enemy.savedAirborne;
         enemy->heading = enemy->u.enemy.savedHeading;
@@ -385,18 +360,18 @@ void enemy_start_recovery(struct FieldObj *enemy)
         enemy->u.enemy.pendingState = enemy->u.enemy.savedState;
         enemy->u.enemy.stateSaved = 0;
     }
-    OBJ_CALL(enemy, startBlink, 1);
+    OBJ_CALL(enemy, startBlink, BLINK_SLOWER);
     if (enemy->u.enemy.body != NULL && enemy->u.enemy.body->visible)
     {
         enemy->u.enemy.body->active = 0;
-        OBJ_CALL(enemy->u.enemy.body, startBlink, 1);
+        OBJ_CALL(enemy->u.enemy.body, startBlink, BLINK_SLOWER);
     }
 }
 
 /* Lets the enemy go on once it has stopped blinking. */
 void enemy_end_blink(struct FieldObj *enemy)
 {
-    if (enemy->u.enemy.afterBattle != 0 && enemy->blinkMode == 0)
+    if (enemy->u.enemy.afterBattle != 0 && enemy->blinkMode == BLINK_OFF)
     {
         if (enemy->u.enemy.afterBattle == ENEMY_ESCAPED_FROM)
         {
@@ -422,47 +397,47 @@ void enemy_end_blink(struct FieldObj *enemy)
 }
 
 /* Constructor of an enemy's body. It is hidden until the enemy leaves it to it. */
-struct FieldObj *enemy_body_init(struct FieldObj *enemy, u32 def, u32 index, u32 defIndex,
-                                 struct FieldObj *linked)
+struct FieldObj *enemy_body_init(struct FieldObj *body, u32 def, u32 index, u32 bodyDefArg,
+                                 struct FieldObj *enemy)
 {
-    u8 d8 = defIndex;
+    u8 bodyDef = bodyDefArg;
 
-    obj_init(enemy, def, index);
-    enemy->klass = &gEnemyBodyClass;
-    enemy_body_load_def(d8, linked, enemy);
-    enemy->active = 0;
-    enemy->visible = 0;
-    enemy->u.body.enemy = linked;
-    return enemy;
+    obj_init(body, def, index);
+    body->klass = &gEnemyBodyClass;
+    enemy_body_load_def(bodyDef, enemy, body);
+    body->active = 0;
+    body->visible = 0;
+    body->u.body.enemy = enemy;
+    return body;
 }
 
-void enemy_update_depth(struct FieldObj *enemy, struct FieldObj **entries, u32 cellStep)
+void enemy_update_depth(struct FieldObj *enemy, struct FieldObj **entries, u32 cellStepArg)
 {
-    u8 step = cellStep;
+    u8 cellStep = cellStepArg;
 
-    obj_update_depth(enemy, entries, step);
+    obj_update_depth(enemy, entries, cellStep);
     if (enemy->u.enemy.body != NULL)
-        OBJ_CALL(enemy->u.enemy.body, updateDepth, entries, step);
+        OBJ_CALL(enemy->u.enemy.body, updateDepth, entries, cellStep);
 }
 
 u32 enemy_stop_at_tiles(struct FieldObj *enemy)
 {
-    u32 result = obj_stop_at_tiles(enemy);
+    u32 stoppedSides = obj_stop_at_tiles(enemy);
 
     if (enemy->u.enemy.body != NULL)
     {
-        result = OBJ_CALL(enemy->u.enemy.body, stopAtTiles);
+        stoppedSides = OBJ_CALL(enemy->u.enemy.body, stopAtTiles);
     }
-    return result;
+    return stoppedSides;
 }
 
-void enemy_resolve_contacts(struct FieldObj *enemy, struct FieldObj **entries, s32 count, u32 flag)
+void enemy_resolve_contacts(struct FieldObj *enemy, struct FieldObj **entries, s32 count, u32 buriedArg)
 {
-    u8 flag8 = flag;
+    u8 buried = buriedArg;
 
-    obj_resolve_contacts(enemy, entries, count, flag8);
+    obj_resolve_contacts(enemy, entries, count, buried);
     if (enemy->u.enemy.body != NULL)
-        OBJ_CALL(enemy->u.enemy.body, resolveContacts, entries, count, flag8);
+        OBJ_CALL(enemy->u.enemy.body, resolveContacts, entries, count, buried);
 }
 
 void enemy_clear_contacts(struct FieldObj *enemy)
@@ -547,7 +522,7 @@ void enemy_create_sprites(struct FieldObj *enemy, const u16 *ids, const u16 *ext
 /* Brings a defeated enemy back: clears its game flag. */
 void enemy_revive(struct FieldObj *enemy)
 {
-    set_flag(gGameVars->roomFlags, NULL, enemy->defWord1.bits.flagId + 0x960, 0);
+    set_flag(gGameVars->roomFlags, NULL, FLAG_ENEMY_DEFEATED(enemy->defWord1.bits.flagId), 0);
     if (enemy->u.enemy.startsWithBody)
     {
         enemy->u.enemy.body->active = 1;

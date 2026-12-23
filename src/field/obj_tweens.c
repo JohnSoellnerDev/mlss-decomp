@@ -6,6 +6,23 @@
 #include "system/ram_routines.h"
 #include "field/obj_tweens.h"
 
+/* Sets off the tween of a value of the sprite (see STEP_TWEEN) from `from` to `to`. */
+#define START_TWEEN(value, from, to) \
+    if (mode == TWEEN_STEP)          \
+    {                                \
+        s32 step = speed;            \
+                                     \
+        if ((from) >= (to))          \
+            step = -speed;           \
+        obj->value##Step = step;     \
+    }                                \
+    else                             \
+    {                                \
+        obj->value##Frames = speed;  \
+    }                                \
+    obj->value##Count = 0;           \
+    obj->value##Mode = mode;
+
 /* Starts the scaleX tween toward value (added to the current scale when relative is 1): TWEEN_STEP moves by
  * speed each frame, TWEEN_TIMED takes speed frames. Returns 0 (and starts nothing) if the scale is already
  * there, else 1. */
@@ -22,20 +39,7 @@ u32 obj_tween_scale_x(struct FieldObj *obj, u32 mode, u32 relative, s16 value, u
     now = obj->scaleXStart;
     if (now == value)
         return 0;
-    if (mode == TWEEN_STEP)
-    {
-        s32 step = speed;
-
-        if (now >= value)
-            step = -speed;
-        obj->scaleXStep = step;
-    }
-    else
-    {
-        obj->scaleXFrames = speed;
-    }
-    obj->scaleXCount = 0;
-    obj->scaleXMode = mode;
+    START_TWEEN(scaleX, now, value);
     return 1;
 }
 
@@ -53,20 +57,7 @@ u32 obj_tween_scale_y(struct FieldObj *obj, u32 mode, u32 relative, s16 value, u
     now = obj->scaleYStart;
     if (now == value)
         return 0;
-    if (mode == TWEEN_STEP)
-    {
-        s32 step = speed;
-
-        if (now >= value)
-            step = -speed;
-        obj->scaleYStep = step;
-    }
-    else
-    {
-        obj->scaleYFrames = speed;
-    }
-    obj->scaleYCount = 0;
-    obj->scaleYMode = mode;
+    START_TWEEN(scaleY, now, value);
     return 1;
 }
 
@@ -76,7 +67,7 @@ u32 obj_tween_stretch_x(struct FieldObj *obj, u32 mode, u32 relative, u16 value,
 {
     s32 now;
     s32 goal;
-    s16 *cur;
+    s16 *start;
     s16 *target;
 
     if (relative == 1)
@@ -87,26 +78,13 @@ u32 obj_tween_stretch_x(struct FieldObj *obj, u32 mode, u32 relative, u16 value,
     }
     obj->scaleXStart = obj->sprite->stretchX;
     obj->scaleXTarget = value;
-    cur = &obj->stretchXStart;
+    start = &obj->stretchXStart;
     target = &obj->stretchXTarget;
-    now = *cur;
+    now = *start;
     goal = *target;
     if (now == goal)
         return 0;
-    if (mode == TWEEN_STEP)
-    {
-        s32 step = speed;
-
-        if (now >= goal)
-            step = -speed;
-        obj->stretchXStep = step;
-    }
-    else
-    {
-        obj->stretchXFrames = speed;
-    }
-    obj->stretchXCount = 0;
-    obj->stretchXMode = mode;
+    START_TWEEN(stretchX, now, goal);
     return 1;
 }
 
@@ -128,22 +106,31 @@ u32 obj_tween_stretch_y(struct FieldObj *obj, u32 mode, u32 relative, u16 value,
     goal = value;
     if (now == goal)
         return 0;
-    if (mode == TWEEN_STEP)
-    {
-        s32 step = speed;
-
-        if (now >= goal)
-            step = -speed;
-        obj->stretchYStep = step;
-    }
-    else
-    {
-        obj->stretchYFrames = speed;
-    }
-    obj->stretchYCount = 0;
-    obj->stretchYMode = mode;
+    START_TWEEN(stretchY, now, goal);
     return 1;
 }
+
+/* One frame of the tween of a value of the sprite; `value` is the start of the names of its fields, too. */
+#define STEP_TWEEN(value)                                                                                    \
+    if (obj->value##Mode == TWEEN_STEP)                                                                      \
+    {                                                                                                        \
+        obj->value##Count++;                                                                                 \
+        obj->sprite->value += obj->value##Step;                                                              \
+        if ((s16)obj->value##Step > 0)                                                                       \
+        {                                                                                                    \
+            if (obj->sprite->value > (s16)obj->value##Target)                                                \
+                obj->sprite->value = obj->value##Target;                                                     \
+        }                                                                                                    \
+        else if (obj->sprite->value < (s16)obj->value##Target)                                               \
+            obj->sprite->value = obj->value##Target;                                                         \
+    }                                                                                                        \
+    else if (obj->value##Mode == TWEEN_TIMED)                                                                \
+    {                                                                                                        \
+        obj->value##Count++;                                                                                 \
+        obj->sprite->value =                                                                                 \
+            obj->value##Start +                                                                              \
+            DIV(((s16)obj->value##Target - (s16)obj->value##Start) * obj->value##Count, obj->value##Frames); \
+    }
 
 /* One frame of all the running tweens of the sprite. */
 void obj_step_tweens(struct FieldObj *obj)
@@ -153,84 +140,10 @@ void obj_step_tweens(struct FieldObj *obj)
 
     if (obj->visible)
     {
-        if (obj->scaleXMode == TWEEN_STEP)
-        {
-            obj->scaleXCount++;
-            obj->sprite->scaleX += obj->scaleXStep;
-            if ((s16)obj->scaleXStep > 0)
-            {
-                if (obj->sprite->scaleX > (s16)obj->scaleXTarget)
-                    obj->sprite->scaleX = obj->scaleXTarget;
-            }
-            else if (obj->sprite->scaleX < (s16)obj->scaleXTarget)
-                obj->sprite->scaleX = obj->scaleXTarget;
-        }
-        else if (obj->scaleXMode == TWEEN_TIMED)
-        {
-            obj->scaleXCount++;
-            obj->sprite->scaleX =
-                obj->scaleXStart +
-                DIV(((s16)obj->scaleXTarget - (s16)obj->scaleXStart) * obj->scaleXCount, obj->scaleXFrames);
-        }
-        if (obj->scaleYMode == TWEEN_STEP)
-        {
-            obj->scaleYCount++;
-            obj->sprite->scaleY += obj->scaleYStep;
-            if ((s16)obj->scaleYStep > 0)
-            {
-                if (obj->sprite->scaleY > (s16)obj->scaleYTarget)
-                    obj->sprite->scaleY = obj->scaleYTarget;
-            }
-            else if (obj->sprite->scaleY < (s16)obj->scaleYTarget)
-                obj->sprite->scaleY = obj->scaleYTarget;
-        }
-        else if (obj->scaleYMode == TWEEN_TIMED)
-        {
-            obj->scaleYCount++;
-            obj->sprite->scaleY =
-                obj->scaleYStart +
-                DIV(((s16)obj->scaleYTarget - (s16)obj->scaleYStart) * obj->scaleYCount, obj->scaleYFrames);
-        }
-        if (obj->stretchXMode == TWEEN_STEP)
-        {
-            obj->stretchXCount++;
-            obj->sprite->stretchX += obj->stretchXStep;
-            if ((s16)obj->stretchXStep > 0)
-            {
-                if (obj->sprite->stretchX > (s16)obj->stretchXTarget)
-                    obj->sprite->stretchX = obj->stretchXTarget;
-            }
-            else if (obj->sprite->stretchX < (s16)obj->stretchXTarget)
-                obj->sprite->stretchX = obj->stretchXTarget;
-        }
-        else if (obj->stretchXMode == TWEEN_TIMED)
-        {
-            obj->stretchXCount++;
-            obj->sprite->stretchX =
-                obj->stretchXStart +
-                DIV(((s16)obj->stretchXTarget - (s16)obj->stretchXStart) * obj->stretchXCount,
-                    obj->stretchXFrames);
-        }
-        if (obj->stretchYMode == TWEEN_STEP)
-        {
-            obj->stretchYCount++;
-            obj->sprite->stretchY += obj->stretchYStep;
-            if ((s16)obj->stretchYStep > 0)
-            {
-                if (obj->sprite->stretchY > (s16)obj->stretchYTarget)
-                    obj->sprite->stretchY = obj->stretchYTarget;
-            }
-            else if (obj->sprite->stretchY < (s16)obj->stretchYTarget)
-                obj->sprite->stretchY = obj->stretchYTarget;
-        }
-        else if (obj->stretchYMode == TWEEN_TIMED)
-        {
-            obj->stretchYCount++;
-            obj->sprite->stretchY =
-                obj->stretchYStart +
-                DIV(((s16)obj->stretchYTarget - (s16)obj->stretchYStart) * obj->stretchYCount,
-                    obj->stretchYFrames);
-        }
+        STEP_TWEEN(scaleX);
+        STEP_TWEEN(scaleY);
+        STEP_TWEEN(stretchX);
+        STEP_TWEEN(stretchY);
         if (obj->rotationMode == TWEEN_STEP)
         {
             obj->rotationCount++;

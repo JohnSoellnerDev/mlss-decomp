@@ -12,7 +12,10 @@
 #include "field/obj_boxes.h"
 #include "struct/room.h"
 
+/* What a bro can touch during each action (enum BroAction), for the one in front and the one behind: bits for
+ * FieldObjBro.meetsChars and the ones after it */
 extern u8 *gAttachedSpriteCodePtrTable[];
+#define MEETS_BOARDS 2
 
 /* The bottom of the unit's box: posZ, moved by zOffset while that is above 0 (or below 0 while it was in the
  * last frame too). */
@@ -28,6 +31,9 @@ static inline s32 obj_box_bottom(struct FieldObj *obj)
 extern const u16 gTableCornerMask;
 extern const u8 gTableDirClass[];
 
+/* The height of the lower part of a sprite, which has a priority of its own (prio1) */
+#define LOWER_PART 16
+
 /* Brings the object's sprite into the right order with those it covers: both halves take the priority of the
  * one they stand behind or in front of. */
 void obj_sort_among(struct FieldObj *obj, struct FieldObj **list, s32 count)
@@ -42,7 +48,7 @@ void obj_sort_among(struct FieldObj *obj, struct FieldObj **list, s32 count)
     {
         struct FieldObj *other = *list;
         s32 x;
-        s32 halfW;
+        s32 halfWidth;
         s32 y;
 
         if (obj->index == other->index)
@@ -52,10 +58,10 @@ void obj_sort_among(struct FieldObj *obj, struct FieldObj **list, s32 count)
         if (!other->autoPriority || !other->visible)
             continue;
         x = obj->screenX;
-        halfW = obj->spriteWidth >> 1;
-        if (x - halfW >= other->screenX + (other->spriteWidth >> 1))
+        halfWidth = obj->spriteWidth >> 1;
+        if (x - halfWidth >= other->screenX + (other->spriteWidth >> 1))
             continue;
-        if (x + halfW <= other->screenX - (other->spriteWidth >> 1))
+        if (x + halfWidth <= other->screenX - (other->spriteWidth >> 1))
             continue;
         y = obj->sprite->y;
         if (y >= other->sprite->y + other->spriteHeight)
@@ -66,13 +72,13 @@ void obj_sort_among(struct FieldObj *obj, struct FieldObj **list, s32 count)
              OBJ_Z(obj) >= OBJ_Z(other) + other->boxHeight) &&
             !obj->u.bro.drawnBelowAll)
         {
-            if (y - 0x10 < other->sprite->y &&
+            if (y - LOWER_PART < other->sprite->y &&
                 obj->sprite->priority.bits.prio1 > other->sprite->priority.bits.prio1)
                 obj->sprite->priority.bits.prio1 = other->sprite->priority.bits.prio1;
-            if (obj->sprite->y - obj->spriteHeight < other->sprite->y - 0x10 &&
+            if (obj->sprite->y - obj->spriteHeight < other->sprite->y - LOWER_PART &&
                 obj->sprite->priority.bits.prio0 > other->sprite->priority.bits.prio0)
                 obj->sprite->priority.bits.prio0 = other->sprite->priority.bits.prio0;
-            if (obj->sprite->y - 0x10 > other->sprite->y &&
+            if (obj->sprite->y - LOWER_PART > other->sprite->y &&
                 obj->sprite->priority.bits.prio0 > other->sprite->priority.bits.prio1)
                 obj->sprite->priority.bits.prio0 = other->sprite->priority.bits.prio1;
             if (obj->sprite->y < other->sprite->y &&
@@ -83,19 +89,19 @@ void obj_sort_among(struct FieldObj *obj, struct FieldObj **list, s32 count)
         }
         else
         {
-            if (other->sprite->y - 0x10 < obj->sprite->y &&
+            if (other->sprite->y - LOWER_PART < obj->sprite->y &&
                 other->sprite->priority.bits.prio1 > obj->sprite->priority.bits.prio1)
             {
                 other->sprite->priority.bits.prio1 = obj->sprite->priority.bits.prio1;
                 other->updateLevels = 1;
             }
-            if (other->sprite->y - other->spriteHeight < obj->sprite->y - 0x10 &&
+            if (other->sprite->y - other->spriteHeight < obj->sprite->y - LOWER_PART &&
                 other->sprite->priority.bits.prio0 > obj->sprite->priority.bits.prio0)
             {
                 other->sprite->priority.bits.prio0 = obj->sprite->priority.bits.prio0;
                 other->updateLevels = 1;
             }
-            if (other->sprite->y - 0x10 > obj->sprite->y &&
+            if (other->sprite->y - LOWER_PART > obj->sprite->y &&
                 other->sprite->priority.bits.prio0 > obj->sprite->priority.bits.prio1)
             {
                 other->sprite->priority.bits.prio0 = obj->sprite->priority.bits.prio1;
@@ -117,61 +123,61 @@ void obj_sort_among(struct FieldObj *obj, struct FieldObj **list, s32 count)
  * feet. Returns NULL when he is in none. */
 struct RoomZone *bro_find_zone(struct FieldObj *bro, struct RoomZoneTable *table)
 {
-    s32 unitX;
-    s32 unitY;
-    s32 unitZ;
-    u16 unitW;
-    s32 unitH;
+    s32 x;
+    s32 y;
+    s32 z;
+    u16 width;
+    s32 depth;
     s32 zoneCount;
     s32 i;
     s32 lastY;
-    s32 zBase;
-    s32 zTop;
-    s32 zSpan;
-    s32 zHeight;
+    s32 zoneBottom;
+    s32 zoneTop;
+    s32 zoneHeight;
+    s32 height;
     struct RoomZone *zone;
 
     if (bro->active && bro->interacts)
     {
-        unitX = TO_PIXELS(bro->posX);
-        unitY = TO_PIXELS(bro->posY);
-        unitZ = TO_PIXELS(OBJ_Z(bro));
-        unitW = bro->tileBoxWidth >> 8;
-        unitH = bro->tileBoxDepth >> 8;
+        x = TO_PIXELS(bro->posX);
+        y = TO_PIXELS(bro->posY);
+        z = TO_PIXELS(OBJ_Z(bro));
+        width = bro->tileBoxWidth >> 8;
+        depth = bro->tileBoxDepth >> 8;
         zoneCount = table->count;
+        /* the zones are before the table */
         zone = (struct RoomZone *)((u8 *)table - ((table->offset[1] << 8) | table->offset[0]));
         for (i = 0; i < zoneCount; i++, zone++)
         {
-            s32 left = CELL_PIXELS(zone->cellX);
-            s32 right = left + CELL_PIXELS(zone->width);
+            s32 firstX = CELL_PIXELS(zone->cellX);
+            s32 right = firstX + CELL_PIXELS(zone->width);
             s32 lastX = right - 1;
-            s32 top = CELL_PIXELS(zone->cellY);
-            s32 bottom = top + CELL_PIXELS(zone->depth);
+            s32 firstY = CELL_PIXELS(zone->cellY);
+            s32 bottom = firstY + CELL_PIXELS(zone->depth);
 
             lastY = bottom - 1;
-            zBase = (zone->z & ZONE_SIZE_MASK) << 3;
-            zHeight = zone->height & ZONE_SIZE_MASK;
-            zSpan = 0xFF << 3;
-            if (zHeight != 0x7F)
-                zSpan = zHeight << 3;
-            zTop = zBase + zSpan;
+            zoneBottom = (zone->z & ZONE_SIZE_MASK) * 8;
+            height = zone->height & ZONE_SIZE_MASK;
+            zoneHeight = 0xFF * 8;
+            if (height != ZONE_ENDLESS)
+                zoneHeight = height * 8;
+            zoneTop = zoneBottom + zoneHeight;
             if (ZONE_TRIGGER(zone) == ZONE_TOUCH)
             {
-                left -= unitW >> 1;
-                lastX += unitW >> 1;
-                top -= 1;
-                lastY = bottom + (unitH - 2);
+                firstX -= width >> 1;
+                lastX += width >> 1;
+                firstY -= 1;
+                lastY = bottom + (depth - 2);
             }
             else
             {
-                left += 4;
+                firstX += 4;
                 lastX = right - 5;
-                top += 7;
+                firstY += 7;
             }
-            if (unitX < left || unitX > lastX || unitY < top || unitY > lastY || unitZ < zBase ||
-                unitZ > zTop)
+            if (x < firstX || x > lastX || y < firstY || y > lastY || z < zoneBottom || z > zoneTop)
                 continue;
-            if (zSpan == 0 && bro->zOffset > 0)
+            if (zoneHeight == 0 && bro->zOffset > 0)
                 continue;
             return zone;
         }
@@ -179,125 +185,136 @@ struct RoomZone *bro_find_zone(struct FieldObj *bro, struct RoomZoneTable *table
     return NULL;
 }
 
+/* The corners of the bro's feet that are on the ground */
+enum FeetCorner
+{
+    CORNER_BACK_LEFT = 1,
+    CORNER_BACK_RIGHT = 2,
+    CORNER_FRONT_LEFT = 4,
+    CORNER_FRONT_RIGHT = 8,
+    ALL_CORNERS = 15
+};
+
+#define TEST_CORNER(x, y, corner)                                                         \
+    map_tile_heights(bro->map, x, y, &floor, &blockBottom, &blockTop, (u8)0,              \
+                     (u8)(bro->stoppedByTiles != 0));                                     \
+    if (cellZ == TO_CELL(floor) || (blockTop != NO_HEIGHT && cellZ == TO_CELL(blockTop))) \
+        corners |= corner;
+
 /* Finds the exit the bro stands in with his whole width, on the floor if `grounded` and facing its way if
- * useDir; outX and outY get his place in it. (y0 is tested before it is set.) */
-struct RoomExit *bro_find_exit(struct FieldObj *bro, struct RoomExit *e, s32 *outX, s32 *outY,
+ * useDir; offsetX and offsetY get his place in it. (`back` is tested before it is set.) */
+struct RoomExit *bro_find_exit(struct FieldObj *bro, struct RoomExit *exit, s32 *offsetX, s32 *offsetY,
                                ByteArg groundedArg, ByteArg useDirArg)
 {
     u32 grounded = groundedArg.value;
     u32 useDir = useDirArg.value;
-    s32 outA;
-    s32 outB;
-    s32 outC;
-    s32 x0;
-    s32 x1;
-    s32 y0;
-    s32 y1;
-    u8 mask;
-    s32 z;
-    const u8 *dir;
-    s32 j;
-    u32 w;
+    s32 floor;
+    s32 blockBottom;
+    s32 blockTop;
+    s32 left;
+    s32 right;
+    s32 back;
+    s32 front;
+    u8 corners;
+    s32 cellZ;
+    const u8 *dirs;
+    s32 i;
+    u32 width;
 
     if (grounded && bro->zOffset != 0)
         return NULL;
-    if (e == NULL)
+    if (exit == NULL)
         return NULL;
-    w = bro->u.bro.zoneWidth;
-    x0 = bro->posX - PIXELS(w >> 1);
-    x1 = x0 + PIXELS(w - 1);
-    if (x0 < 0 || y0 < 0)
+    width = bro->u.bro.zoneWidth;
+    left = bro->posX - PIXELS(width >> 1);
+    right = left + PIXELS(width - 1);
+    if (left < 0 || back < 0)
         return NULL;
-    y0 = bro->posY - PIXELS(bro->u.bro.zoneHeight - 1);
-    y1 = y0 + PIXELS(bro->u.bro.zoneHeight - 1);
-    mask = 0;
-    z = TO_CELL(bro->posZ);
+    back = bro->posY - PIXELS(bro->u.bro.zoneHeight - 1);
+    front = back + PIXELS(bro->u.bro.zoneHeight - 1);
+    corners = 0;
+    /* which corners are on the height he is at */
+    cellZ = TO_CELL(bro->posZ);
 
-    map_tile_heights(bro->map, x0, y0, &outA, &outB, &outC, (u8)0, (u8)(bro->stoppedByTiles != 0));
-    if (z == TO_CELL(outA) || (outC != -1 && z == TO_CELL(outC)))
-        mask |= 1;
-    map_tile_heights(bro->map, x1, y0, &outA, &outB, &outC, (u8)0, (u8)(bro->stoppedByTiles != 0));
-    if (z == TO_CELL(outA) || (outC != -1 && z == TO_CELL(outC)))
-        mask |= 2;
-    map_tile_heights(bro->map, x0, y1, &outA, &outB, &outC, (u8)0, (u8)(bro->stoppedByTiles != 0));
-    if (z == TO_CELL(outA) || (outC != -1 && z == TO_CELL(outC)))
-        mask |= 4;
-    map_tile_heights(bro->map, x1, y1, &outA, &outB, &outC, (u8)0, (u8)(bro->stoppedByTiles != 0));
-    if (z == TO_CELL(outA) || (outC != -1 && z == TO_CELL(outC)))
-        mask |= 8;
+    TEST_CORNER(left, back, CORNER_BACK_LEFT);
+    TEST_CORNER(right, back, CORNER_BACK_RIGHT);
+    TEST_CORNER(left, front, CORNER_FRONT_LEFT);
+    TEST_CORNER(right, front, CORNER_FRONT_RIGHT);
 
-    if (!((gTableCornerMask >> mask) & 1))
+    /* not only two corners across from each other, or three */
+    if (!((gTableCornerMask >> corners) & 1))
         return NULL;
 
-    x0 /= 0x1000;
-    x1 /= 0x1000;
-    y0 /= 0x1000;
-    y1 /= 0x1000;
-    switch (mask)
+    /* the cells he stands on */
+    left /= ONE_CELL;
+    right /= ONE_CELL;
+    back /= ONE_CELL;
+    front /= ONE_CELL;
+    switch (corners)
     {
-    case 1:
-        x1 = x0;
-        y1 = y0;
+    case CORNER_BACK_LEFT:
+        right = left;
+        front = back;
         break;
-    case 2:
-        x0 = x1;
-        y0 = y1;
+    case CORNER_BACK_RIGHT:
+        left = right;
+        back = front;
         break;
-    case 3:
-        y1 = y0;
+    case CORNER_BACK_LEFT | CORNER_BACK_RIGHT:
+        front = back;
         break;
-    case 4:
-        x1 = x0;
-        y0 = y1;
+    case CORNER_FRONT_LEFT:
+        right = left;
+        back = front;
         break;
-    case 5:
-        x1 = x0;
+    case CORNER_BACK_LEFT | CORNER_FRONT_LEFT:
+        right = left;
         break;
-    case 8:
-        x0 = x1;
-        y0 = y1;
+    case CORNER_FRONT_RIGHT:
+        left = right;
+        back = front;
         break;
-    case 10:
-        x0 = x1;
+    case CORNER_BACK_RIGHT | CORNER_FRONT_RIGHT:
+        left = right;
         break;
-    case 12:
-        y0 = y1;
+    case CORNER_FRONT_LEFT | CORNER_FRONT_RIGHT:
+        back = front;
         break;
-    case 15:
+    case ALL_CORNERS:
         break;
     }
 
     if (useDir)
-        dir = &gTableDirClass[bro->dir];
+        dirs = &gTableDirClass[bro->dir];
     for (;;)
     {
-        if ((u32)x0 >= e->left && (u32)x1 <= e->right && (u32)y0 >= e->top && (u32)y1 <= e->bottom &&
-            obj_on_upper_floor(bro) == e->upperFloor)
+        if ((u32)left >= exit->left && (u32)right <= exit->right && (u32)back >= exit->top &&
+            (u32)front <= exit->bottom && obj_on_upper_floor(bro) == exit->upperFloor)
         {
             if (useDir)
             {
-                u32 k = e->dir;
+                u32 exitDir = exit->dir;
 
-                for (j = 0; j < 3; j++)
+                for (i = 0; i < 3; i++)
                 {
-                    if (dir[j] == k)
+                    if (dirs[i] == exitDir)
                     {
-                        *outX = bro->posX - CELLS(e->left);
-                        *outY = bro->posY - CELLS(e->top);
-                        return e;
+                        *offsetX = bro->posX - CELLS(exit->left);
+                        *offsetY = bro->posY - CELLS(exit->top);
+                        return exit;
                     }
                 }
             }
             else
             {
-                *outX = bro->posX - CELLS(e->left);
-                *outY = bro->posY - CELLS(e->top);
-                return e;
+                *offsetX = bro->posX - CELLS(exit->left);
+                *offsetY = bro->posY - CELLS(exit->top);
+                return exit;
             }
         }
-        if (!e->last)
+        if (!exit->last)
         {
-            e++;
+            exit++;
             continue;
         }
         break;
@@ -308,45 +325,85 @@ struct RoomExit *bro_find_exit(struct FieldObj *bro, struct RoomExit *e, s32 *ou
 /* Forgets what the bro touches, and looks up what he can touch while he does what he does now. */
 void bro_clear_contacts(struct FieldObj *bro)
 {
-    u8 code;
+    u8 kinds;
     u8 one;
 
     obj_clear_contacts(bro);
-    bro->u.bro.contactIndex = 0x7F;
+    bro->u.bro.contactIndex = -1;
     bro->u.bro.contactByShot = 0;
-    bro->u.enemy.statePending = 0;
+    bro->u.bro.contactChild = 0;
     bro->u.bro.sides = 0;
     bro->u.bro.kind = 0;
-    bro->u.bro.blockIndex = 0xFF;
+    bro->u.bro.blockIndex = -1;
     bro->u.bro.contactTrigger = 0;
-    bro->u.bro.contactTool = 0xFF;
+    bro->u.bro.contactTool = TOOL_NONE;
     bro->u.bro.inZone = 0;
     if (bro->u.bro.onlyMeetsBoards)
-        code = 2;
+        kinds = MEETS_BOARDS;
     else
-        code = gAttachedSpriteCodePtrTable[(FIELD_OBJ_BYTE(bro, 0x352) >> 7) ^ 1][bro->action];
+        kinds = gAttachedSpriteCodePtrTable[BRO_PLACE(bro)][bro->action];
     one = 1;
-    bro->u.bro.meetsChars = code & one;
-    code >>= 1;
-    bro->u.bro.meetsBoards = code & one;
-    code >>= 1;
-    bro->u.bro.meetsBlocks = code & one;
-    code >>= 1;
-    bro->u.bro.meetsEnemies = code & one;
-    code >>= 1;
-    bro->u.bro.unk352_4 = code & one;
-    code >>= 1;
-    bro->u.bro.unk352_5 = code & one;
+    bro->u.bro.meetsChars = kinds & one;
+    kinds >>= 1;
+    bro->u.bro.meetsBoards = kinds & one;
+    kinds >>= 1;
+    bro->u.bro.meetsBlocks = kinds & one;
+    kinds >>= 1;
+    bro->u.bro.meetsEnemies = kinds & one;
+    kinds >>= 1;
+    bro->u.bro.unk352_4 = kinds & one;
+    kinds >>= 1;
+    bro->u.bro.unk352_5 = kinds & one;
 }
+
+/* How far two boxes go into each other, 0 or less if they do not touch: from left to right, and from the back to
+ * the front, which is where the position of an object is */
+#define OVERLAP_X(overlap, left, width, otherLeft, otherWidth) \
+    if ((otherLeft) < (left))                                  \
+        overlap = (otherLeft) + (otherWidth) - (left);         \
+    else                                                       \
+        overlap = (left) + (width) - (otherLeft);
+
+#define OVERLAP_Y(overlap, front, depth, otherFront, otherDepth) \
+    if ((otherFront) > (front))                                  \
+        overlap = (front) - ((otherFront) - (otherDepth));       \
+    else                                                         \
+        overlap = (otherFront) - ((front) - (depth));
+
+/* Whose box is smaller the higher the other one touches it */
+enum Tapers
+{
+    TAPERS_NONE,
+    TAPERS_OTHER,
+    TAPERS_BRO
+};
+
+/* Puts the bro who went that way (LESS: `<` to the left and the back) back to `edge`: no further than where he
+ * came from, unless he pushes the other one as well or is in the air, then up to `limit`. */
+#define STOP_BRO_AT(pos, LESS, MORE, limit, edge)                                             \
+    if (bro->pos LESS bro->prev.pos || (tapers == TAPERS_OTHER && bro->prev.zOffset > 0))     \
+    {                                                                                         \
+        s32 furthest, stop;                                                                   \
+                                                                                              \
+        if (stopsOther || (bro->followsFloor && (bro->zOffset > 0 || bro->prev.zOffset > 0))) \
+            furthest = limit;                                                                 \
+        else                                                                                  \
+            furthest = bro->prev.pos;                                                         \
+        stop = edge;                                                                          \
+        if (stop MORE furthest)                                                               \
+            stop = furthest;                                                                  \
+        if (stop MORE bro->pos)                                                               \
+            bro->pos = stop;                                                                  \
+    }
 
 /* obj_resolve_contacts for a bro. Also goes through the bodies of the enemies, and notes who he touches and
  * how. */
-void bro_resolve_contacts(struct FieldObj *bro, struct FieldObj **list, s32 count, u8 flag)
+void bro_resolve_contacts(struct FieldObj *bro, struct FieldObj **list, s32 count, u8 buried)
 {
-    s32 left;
-    s32 top;
-    s32 z;
-    s16 best;
+    s32 boxLeft;
+    s32 posY;
+    s32 bottom;
+    s16 nearestBelow;
     u32 byBros;
 
     if (!bro->active)
@@ -357,361 +414,321 @@ void bro_resolve_contacts(struct FieldObj *bro, struct FieldObj **list, s32 coun
 
     if (!(byBros | bro->stoppedByObjs))
         return;
-    left = bro->posX - (bro->boxWidth >> 1);
-    top = bro->posY;
-    z = bro->posZ;
+    boxLeft = bro->posX - (bro->boxWidth >> 1);
+    posY = bro->posY;
+    bottom = bro->posZ;
     if (bro->zOffset > 0 || (bro->zOffset < 0 && bro->prev.zOffset < 0))
-        z += bro->zOffset;
-    best = (bro->linkIndex != -1) ? OBJ_Z(bro) - (OBJ_Z(list[bro->linkIndex])) : 0;
+        bottom += bro->zOffset;
+    /* how far below him the object is that he would land on */
+    nearestBelow = bro->linkIndex != -1 ? OBJ_Z(bro) - OBJ_Z(list[bro->linkIndex]) : 0;
     {
-        s32 n = bro->stoppedByObjs ? count : 2;
-        struct FieldObj *e;
+        s32 remaining = bro->stoppedByObjs ? count : 2;
+        struct FieldObj *other;
 
-        for (; n != 0; n--, list++)
+        for (; remaining != 0; remaining--, list++)
         {
-            e = *list;
-            if (bro->index != e->index && (flag == 0 || e->stopsBuried))
+            other = *list;
+            if (bro->index != other->index && (buried == 0 || other->stopsBuried))
             {
-                s32 hops = 0;
-                u32 push;
-                u32 pushed;
+                s32 bodies = 0;
+                u32 stopsBro;
+                u32 stopsOther;
 
                 while (1)
                 {
-                    if (e->active && (!e->disabled || e->index == bro->prev.standingOn) &&
-                        e->prev.standingOn != bro->index)
+                    if (other->active && (!other->disabled || other->index == bro->prev.standingOn) &&
+                        other->prev.standingOn != bro->index)
                     {
-                        if (!e->type)
+                        if (other->type == FIELD_OBJ_BRO)
                         {
-                            push = bro->stoppedByBros & e->solidToBros;
-                            pushed = e->stoppedByBros & bro->solidToBros;
+                            stopsBro = bro->stoppedByBros & other->solidToBros;
+                            stopsOther = other->stoppedByBros & bro->solidToBros;
                         }
                         else
                         {
-                            push = bro->stoppedByObjs & e->solidToBros;
-                            pushed = e->stoppedByBros & bro->solidToObjs;
+                            stopsBro = bro->stoppedByObjs & other->solidToBros;
+                            stopsOther = other->stoppedByBros & bro->solidToObjs;
                         }
-                        if (push)
+                        if (stopsBro)
                         {
-                            s32 ew, eh, eyo, ow, oh, oyo;
-                            s32 ex, ey, ez, ox, oy, oz;
-                            s32 dx, dy, dz;
+                            s32 otherWidth, otherDepth, otherOfsY, broWidth, broDepth, broOfsY;
+                            s32 otherLeft, otherFront, otherBottom, broLeft, broFront, broBottom;
+                            s32 overlapX, overlapY, overlapZ;
 
-                            ew = e->boxWidth;
-                            ex = e->posX - (e->boxWidth >> 1);
-                            ow = bro->boxWidth;
-                            ox = left;
-                            if (ex < ox)
-                                dx = ex + ew - ox;
-                            else
-                                dx = ow + ox - ex;
-                            if (dx > 0)
+                            otherWidth = other->boxWidth;
+                            otherLeft = other->posX - (other->boxWidth >> 1);
+                            broWidth = bro->boxWidth;
+                            broLeft = boxLeft;
+                            OVERLAP_X(overlapX, broLeft, broWidth, otherLeft, otherWidth);
+                            if (overlapX > 0)
                             {
-                                eyo = e->boxOfsY;
-                                eh = e->boxDepth;
-                                ey = e->posY + eyo;
-                                oyo = bro->boxOfsY;
-                                oh = bro->boxDepth;
-                                oy = top + oyo;
-                                if (ey > oy)
-                                    dy = oy - (ey - eh);
-                                else
-                                    dy = ey - (oy - oh);
-                                if (dy > 0)
+                                otherOfsY = other->boxOfsY;
+                                otherDepth = other->boxDepth;
+                                otherFront = other->posY + otherOfsY;
+                                broOfsY = bro->boxOfsY;
+                                broDepth = bro->boxDepth;
+                                broFront = posY + broOfsY;
+                                OVERLAP_Y(overlapY, broFront, broDepth, otherFront, otherDepth);
+                                if (overlapY > 0)
                                 {
-                                    oz = z;
-                                    ez = obj_box_bottom(e);
-                                    if (ez <= oz)
+                                    broBottom = bottom;
+                                    otherBottom = obj_box_bottom(other);
+                                    if (otherBottom <= broBottom)
                                     {
-                                        dz = ez + e->boxHeight - oz;
-                                        if (dz <= 0 && ez + e->boxHeight >= bro->posZ &&
-                                            (bro->linkIndex == -1 || -dz < best))
+                                        overlapZ = otherBottom + other->boxHeight - broBottom;
+                                        if (overlapZ <= 0 && otherBottom + other->boxHeight >= bro->posZ &&
+                                            (bro->linkIndex == -1 || -overlapZ < nearestBelow))
                                         {
-                                            best = -dz;
-                                            bro->linkIndex = e->index;
+                                            nearestBelow = -overlapZ;
+                                            bro->linkIndex = other->index;
                                         }
                                     }
                                     else
                                     {
-                                        dz = oz + bro->boxHeight - ez;
+                                        overlapZ = broBottom + bro->boxHeight - otherBottom;
                                     }
-                                    if (dz >= 0)
+                                    if (overlapZ >= 0)
                                     {
-                                        s32 side, eside, vert, evert, kind;
-                                        s32 sx, esx, sy, esy;
+                                        s32 broSide, otherSide, contact, otherContact, tapers;
+                                        s32 prevX, otherPrevX, prevY, otherPrevY;
                                         u32 dir;
 
-                                        side = 0;
-                                        eside = 0;
-                                        vert = 0;
-                                        evert = 0;
-                                        if (bro->prev.standingOn == e->index)
+                                        /* above or below: as it was in the last frame */
+                                        broSide = 0;
+                                        otherSide = 0;
+                                        contact = 0;
+                                        otherContact = 0;
+                                        if (bro->prev.standingOn == other->index)
                                         {
-                                            vert = 2;
-                                            evert = 1;
+                                            contact = OBJ_BELOW;
+                                            otherContact = OBJ_ABOVE;
                                         }
-                                        else if (bro->prev.posZ + bro->prev.zOffset + bro->boxHeight <= ez)
+                                        else if (bro->prev.posZ + bro->prev.zOffset + bro->boxHeight <=
+                                                 otherBottom)
                                         {
-                                            vert = 1;
-                                            evert = 2;
+                                            contact = OBJ_ABOVE;
+                                            otherContact = OBJ_BELOW;
                                         }
-                                        else if (bro->prev.posZ + bro->prev.zOffset >= ez + e->boxHeight)
+                                        else if (bro->prev.posZ + bro->prev.zOffset >=
+                                                 otherBottom + other->boxHeight)
                                         {
-                                            vert = 2;
-                                            evert = 1;
+                                            contact = OBJ_BELOW;
+                                            otherContact = OBJ_ABOVE;
                                         }
-                                        if (e->standable && vert == 2)
+                                        if (other->standable && contact == OBJ_BELOW)
                                         {
-                                            if (bro->prev.standingOn != e->index)
-                                                bro->zOffset = (bro->zOffset + dz) & ~0xFF;
-                                            bro->linkIndex = e->index;
-                                            bro->standingOn = e->index;
-                                            best = 0;
+                                            if (bro->prev.standingOn != other->index)
+                                                bro->zOffset = WHOLE_PIXELS(bro->zOffset + overlapZ);
+                                            bro->linkIndex = other->index;
+                                            bro->standingOn = other->index;
+                                            nearestBelow = 0;
                                             if (bro->moveHeld)
                                                 obj_end_jump(bro);
                                             else if (bro->jumpFrame >= 0)
                                                 obj_reset_jump(bro);
                                         }
-                                        else if (vert == 1)
+                                        else if (contact == OBJ_ABOVE)
                                         {
-                                            if (bro->prev.objContact != 1 && e->prev.standingOn != bro->index)
+                                            if (bro->prev.objContact != OBJ_ABOVE &&
+                                                other->prev.standingOn != bro->index)
                                             {
-                                                bro->zOffset -= dz;
+                                                bro->zOffset -= overlapZ;
                                                 if (bro->jumpFrame >= 0 && bro->speedZ > 0)
                                                     bro->speedZ = -bro->speedZ;
                                             }
                                         }
                                         else
                                         {
-                                            kind = 0;
-                                            if (!e->standable)
+                                            /* beside it. What cannot be stood on tapers off towards its
+                                             * top when one of the two comes from above */
+                                            tapers = TAPERS_NONE;
+                                            if (!other->standable)
                                             {
-                                                if (ez <= oz && bro->prev.zOffset > 0)
+                                                if (otherBottom <= broBottom && bro->prev.zOffset > 0)
                                                 {
-                                                    ew = DIV(ew * dz, e->boxHeight);
-                                                    ex = e->posX - ew / 2;
-                                                    eh = DIV(eh * dz, e->boxHeight);
-                                                    eyo = DIV(eyo * dz, e->boxHeight);
-                                                    ey = e->posY + eyo;
-                                                    kind = 1;
+                                                    otherWidth = DIV(otherWidth * overlapZ, other->boxHeight);
+                                                    otherLeft = other->posX - otherWidth / 2;
+                                                    otherDepth = DIV(otherDepth * overlapZ, other->boxHeight);
+                                                    otherOfsY = DIV(otherOfsY * overlapZ, other->boxHeight);
+                                                    otherFront = other->posY + otherOfsY;
+                                                    tapers = TAPERS_OTHER;
                                                 }
-                                                else if (vert == 0 && oz <= ez && e->prev.zOffset > 0)
+                                                else if (contact == 0 && broBottom <= otherBottom &&
+                                                         other->prev.zOffset > 0)
                                                 {
-                                                    ow = DIV(ow * dz, bro->boxHeight);
-                                                    ox = bro->posX - ow / 2;
-                                                    oh = DIV(oh * dz, bro->boxHeight);
-                                                    oyo = DIV(oyo * dz, bro->boxHeight);
-                                                    oy = bro->posY + oyo;
-                                                    kind = 2;
+                                                    broWidth = DIV(broWidth * overlapZ, bro->boxHeight);
+                                                    broLeft = bro->posX - broWidth / 2;
+                                                    broDepth = DIV(broDepth * overlapZ, bro->boxHeight);
+                                                    broOfsY = DIV(broOfsY * overlapZ, bro->boxHeight);
+                                                    broFront = bro->posY + broOfsY;
+                                                    tapers = TAPERS_BRO;
                                                 }
-                                                if (kind != 0)
+                                                if (tapers != TAPERS_NONE)
                                                 {
-                                                    if (ex < ox)
-                                                        dx = ex + ew - ox;
-                                                    else
-                                                        dx = ow + ox - ex;
-                                                    if (dx <= 0)
+                                                    OVERLAP_X(overlapX, broLeft, broWidth, otherLeft,
+                                                              otherWidth);
+                                                    if (overlapX <= 0)
                                                         goto skip;
-                                                    if (ey > oy)
-                                                        dy = oy - (ey - eh);
-                                                    else
-                                                        dy = ey - (oy - oh);
-                                                    if (dy <= 0)
+                                                    OVERLAP_Y(overlapY, broFront, broDepth, otherFront,
+                                                              otherDepth);
+                                                    if (overlapY <= 0)
                                                         goto skip;
                                                 }
                                             }
-                                            sx = bro->prev.posX;
-                                            esx = e->prev.posX;
-                                            sy = bro->prev.posY;
-                                            esy = e->prev.posY;
-                                            if (sx == esx && sy == esy)
+                                            /* the side: from where they were in the last frame, or from
+                                             * the direction if that was the same place (for left and
+                                             * right it is the wrong one) */
+                                            prevX = bro->prev.posX;
+                                            otherPrevX = other->prev.posX;
+                                            prevY = bro->prev.posY;
+                                            otherPrevY = other->prev.posY;
+                                            if (prevX == otherPrevX && prevY == otherPrevY)
                                             {
                                                 dir = bro->dir;
-                                                if (dir < 2)
+                                                if (dir <= DIR8_UP_RIGHT)
                                                 {
-                                                    side = 1;
-                                                    eside = 4;
+                                                    broSide = OBJ_SIDE_UP;
+                                                    otherSide = OBJ_SIDE_DOWN;
                                                 }
-                                                else if (dir < 3)
+                                                else if (dir <= DIR8_RIGHT)
                                                 {
-                                                    side = 8;
-                                                    eside = 2;
+                                                    broSide = OBJ_SIDE_LEFT;
+                                                    otherSide = OBJ_SIDE_RIGHT;
                                                 }
-                                                else if (dir < 6)
+                                                else if (dir <= DIR8_DOWN_LEFT)
                                                 {
-                                                    side = 4;
-                                                    eside = 1;
+                                                    broSide = OBJ_SIDE_DOWN;
+                                                    otherSide = OBJ_SIDE_UP;
                                                 }
-                                                else if (dir < 7)
+                                                else if (dir <= DIR8_LEFT)
                                                 {
-                                                    side = 2;
-                                                    eside = 8;
+                                                    broSide = OBJ_SIDE_RIGHT;
+                                                    otherSide = OBJ_SIDE_LEFT;
                                                 }
                                                 else
                                                 {
-                                                    side = 1;
-                                                    eside = 4;
+                                                    broSide = OBJ_SIDE_UP;
+                                                    otherSide = OBJ_SIDE_DOWN;
                                                 }
                                             }
                                             else
                                             {
-                                                s32 oh2 = oh;
-                                                s32 eh2 = eh;
-                                                s32 oyo2 = oyo;
-                                                s32 eyo2 = eyo;
+                                                s32 prevDepth = broDepth;
+                                                s32 otherPrevDepth = otherDepth;
+                                                s32 prevOfsY = broOfsY;
+                                                s32 otherPrevOfsY = otherOfsY;
 
-                                                if (kind == 1)
+                                                if (tapers == TAPERS_OTHER)
                                                 {
-                                                    s32 ob = bro->prev.posZ + bro->prev.zOffset;
-                                                    s32 d =
-                                                        e->prev.posZ + e->prev.zOffset + e->boxHeight - ob;
+                                                    s32 prevBottom = bro->prev.posZ + bro->prev.zOffset;
+                                                    s32 prevOverlapZ = other->prev.posZ +
+                                                                       other->prev.zOffset +
+                                                                       other->boxHeight - prevBottom;
 
-                                                    eh2 = DIV(e->boxDepth * d, e->boxHeight);
-                                                    eyo2 = DIV(e->boxOfsY * d, e->boxHeight);
+                                                    otherPrevDepth =
+                                                        DIV(other->boxDepth * prevOverlapZ, other->boxHeight);
+                                                    otherPrevOfsY =
+                                                        DIV(other->boxOfsY * prevOverlapZ, other->boxHeight);
                                                 }
-                                                else if (kind == 2)
+                                                else if (tapers == TAPERS_BRO)
                                                 {
-                                                    s32 ob = bro->prev.posZ + bro->prev.zOffset;
-                                                    s32 eb = e->prev.posZ + e->prev.zOffset;
-                                                    s32 d = ob + bro->boxHeight - eb;
+                                                    s32 prevBottom = bro->prev.posZ + bro->prev.zOffset;
+                                                    s32 otherPrevBottom =
+                                                        other->prev.posZ + other->prev.zOffset;
+                                                    s32 prevOverlapZ =
+                                                        prevBottom + bro->boxHeight - otherPrevBottom;
 
-                                                    oh2 = DIV(bro->boxDepth * d, bro->boxHeight);
-                                                    oyo2 = DIV(bro->boxOfsY * d, bro->boxHeight);
+                                                    prevDepth =
+                                                        DIV(bro->boxDepth * prevOverlapZ, bro->boxHeight);
+                                                    prevOfsY =
+                                                        DIV(bro->boxOfsY * prevOverlapZ, bro->boxHeight);
                                                 }
-                                                if (sy + oyo2 - oh2 < esy + eyo2 &&
-                                                    sy + oyo2 > esy + eyo2 - eh2)
+                                                if (prevY + prevOfsY - prevDepth <
+                                                        otherPrevY + otherPrevOfsY &&
+                                                    prevY + prevOfsY >
+                                                        otherPrevY + otherPrevOfsY - otherPrevDepth)
                                                 {
-                                                    if (bro->prev.posX < e->prev.posX)
+                                                    if (bro->prev.posX < other->prev.posX)
                                                     {
-                                                        side = 2;
-                                                        eside = 8;
+                                                        broSide = OBJ_SIDE_RIGHT;
+                                                        otherSide = OBJ_SIDE_LEFT;
                                                     }
                                                     else
                                                     {
-                                                        side = 8;
-                                                        eside = 2;
+                                                        broSide = OBJ_SIDE_LEFT;
+                                                        otherSide = OBJ_SIDE_RIGHT;
                                                     }
                                                 }
-                                                else if (bro->prev.posY > e->prev.posY)
+                                                else if (bro->prev.posY > other->prev.posY)
                                                 {
-                                                    side = 1;
-                                                    eside = 4;
+                                                    broSide = OBJ_SIDE_UP;
+                                                    otherSide = OBJ_SIDE_DOWN;
                                                 }
                                                 else
                                                 {
-                                                    side = 4;
-                                                    eside = 1;
+                                                    broSide = OBJ_SIDE_DOWN;
+                                                    otherSide = OBJ_SIDE_UP;
                                                 }
                                             }
-                                            if (side == 8)
+                                            /* back to the edge of the other */
+                                            if (broSide == OBJ_SIDE_LEFT)
                                             {
-                                                if (bro->posX < bro->prev.posX ||
-                                                    (kind == 1 && bro->prev.zOffset > 0))
-                                                {
-                                                    s32 lim, pos;
-
-                                                    if (pushed ||
-                                                        (bro->followsFloor &&
-                                                         (bro->zOffset > 0 || bro->prev.zOffset > 0)))
-                                                        lim = e->posX + ((e->boxWidth + bro->boxWidth) >> 1);
-                                                    else
-                                                        lim = bro->prev.posX;
-                                                    pos = e->posX + (ew + ow) / 2;
-                                                    if (pos > lim)
-                                                        pos = lim;
-                                                    if (pos > bro->posX)
-                                                        bro->posX = pos;
-                                                }
+                                                STOP_BRO_AT(posX, <, >,
+                                                            other->posX +
+                                                                ((other->boxWidth + bro->boxWidth) >> 1),
+                                                            other->posX + (otherWidth + broWidth) / 2);
                                             }
-                                            else if (side == 2)
+                                            else if (broSide == OBJ_SIDE_RIGHT)
                                             {
-                                                if (bro->posX > bro->prev.posX ||
-                                                    (kind == 1 && bro->prev.zOffset > 0))
-                                                {
-                                                    s32 lim, pos;
-
-                                                    if (pushed ||
-                                                        (bro->followsFloor &&
-                                                         (bro->zOffset > 0 || bro->prev.zOffset > 0)))
-                                                        lim = e->posX - ((e->boxWidth + bro->boxWidth) >> 1);
-                                                    else
-                                                        lim = bro->prev.posX;
-                                                    pos = e->posX - (ew + ow) / 2;
-                                                    if (pos < lim)
-                                                        pos = lim;
-                                                    if (pos < bro->posX)
-                                                        bro->posX = pos;
-                                                }
+                                                STOP_BRO_AT(posX, >, <,
+                                                            other->posX -
+                                                                ((other->boxWidth + bro->boxWidth) >> 1),
+                                                            other->posX - (otherWidth + broWidth) / 2);
                                             }
-                                            else if (side == 1)
+                                            else if (broSide == OBJ_SIDE_UP)
                                             {
-                                                if (bro->posY < bro->prev.posY ||
-                                                    (kind == 1 && bro->prev.zOffset > 0))
-                                                {
-                                                    s32 lim, pos;
-
-                                                    if (pushed ||
-                                                        (bro->followsFloor &&
-                                                         (bro->zOffset > 0 || bro->prev.zOffset > 0)))
-                                                        lim = e->posY +
-                                                              (e->boxOfsY + bro->boxDepth - bro->boxOfsY);
-                                                    else
-                                                        lim = bro->prev.posY;
-                                                    pos = e->posY + (eyo + oh - oyo);
-                                                    if (pos > lim)
-                                                        pos = lim;
-                                                    if (pos > bro->posY)
-                                                        bro->posY = pos;
-                                                }
+                                                STOP_BRO_AT(posY, <, >,
+                                                            other->posY + (other->boxOfsY + bro->boxDepth -
+                                                                           bro->boxOfsY),
+                                                            other->posY + (otherOfsY + broDepth - broOfsY));
                                             }
-                                            else if (bro->posY > bro->prev.posY ||
-                                                     (kind == 1 && bro->prev.zOffset > 0))
-                                            {
-                                                s32 lim, pos;
-
-                                                if (pushed || (bro->followsFloor &&
-                                                               (bro->zOffset > 0 || bro->prev.zOffset > 0)))
-                                                    lim = e->posY + (e->boxOfsY - e->boxDepth - bro->boxOfsY);
-                                                else
-                                                    lim = bro->prev.posY;
-                                                pos = e->posY + (eyo - eh - oyo);
-                                                if (pos < lim)
-                                                    pos = lim;
-                                                if (pos < bro->posY)
-                                                    bro->posY = pos;
-                                            }
+                                            else
+                                                STOP_BRO_AT(posY, >, <,
+                                                            other->posY + (other->boxOfsY - other->boxDepth -
+                                                                           bro->boxOfsY),
+                                                            other->posY + (otherOfsY - otherDepth - broOfsY));
                                         }
-                                        if (push)
+                                        if (stopsBro)
                                         {
-                                            bro->objSides |= side;
-                                            bro->objContact |= vert;
+                                            bro->objSides |= broSide;
+                                            bro->objContact |= contact;
                                             if (bro->touchedIndex == -1)
-                                                bro->touchedIndex = e->index;
-                                            if (!e->type)
+                                                bro->touchedIndex = other->index;
+                                            if (other->type == FIELD_OBJ_BRO)
                                                 bro->touchedBro = 1;
                                             else
                                                 bro->touchedObj = 1;
                                         }
-                                        if (pushed)
+                                        if (stopsOther)
                                         {
-                                            e->objSides |= eside;
-                                            e->objContact |= evert;
+                                            other->objSides |= otherSide;
+                                            other->objContact |= otherContact;
                                             if (bro->touchedIndex == -1)
-                                                bro->touchedIndex = e->index;
-                                            e->touchedBro = 1;
+                                                bro->touchedIndex = other->index;
+                                            other->touchedBro = 1;
                                         }
                                     }
                                 }
                             }
                         }
                     }
-                skip:
-                    if (e->type != FIELD_OBJ_ENEMY)
+                skip: /* then the body of the enemy */
+                    if (other->type != FIELD_OBJ_ENEMY)
                         break;
-                    if (e->u.enemy.body == NULL || !e->u.enemy.body->active)
+                    if (other->u.enemy.body == NULL || !other->u.enemy.body->active)
                         break;
-                    e = e->u.enemy.body;
-                    if (++hops > 1)
+                    other = other->u.enemy.body;
+                    if (++bodies > 1)
                         break;
                 }
             }
@@ -724,103 +741,97 @@ void bro_resolve_contacts(struct FieldObj *bro, struct FieldObj **list, s32 coun
     }
 }
 
-/* Works out on which side the bro touches `other` (1, 2, 4, 8) and whether from below or above (0x10, 0x20),
- * keeps both and returns them; 0 when the boxes do not touch. */
+/* Works out on which side the bro touches `other` (enum FieldObjSide) and whether he is below or above it (enum
+ * ObjContact, in bits 4 and 5), keeps both and returns them; 0 when the boxes do not touch. */
 u8 bro_touches_obj(struct FieldObj *bro, struct FieldObj *other)
 {
-    s32 aw, ad, ah;
-    u16 bw, bd, bh;
-    s32 left, limX, ox, top, limY, oy, z, zd, limZ, oz;
-    s32 kind, zlo, bx34, yA, yB, sum;
+    s32 width, depth, height;
+    u16 otherWidth, otherDepth, otherHeight;
+    s32 otherLeft, left, overlapX, otherFront, front, overlapY, otherBottom, zOffset, bottom, overlapZ;
+    s32 contact, prevBottom, otherPrevX, prevMiddle, otherPrevMiddle, reach;
 
     if (other->active && !other->disabled && other->touchable)
     {
-        aw = bro->boxWidth;
-        ad = bro->boxDepth;
-        ah = bro->boxHeight;
-        bw = other->boxWidth;
-        bd = other->boxDepth;
-        bh = other->boxHeight;
+        width = bro->boxWidth;
+        depth = bro->boxDepth;
+        height = bro->boxHeight;
+        otherWidth = other->boxWidth;
+        otherDepth = other->boxDepth;
+        otherHeight = other->boxHeight;
 
-        left = other->posX - (bw >> 1);
-        limX = bro->boxX;
-        if (left < limX)
-            ox = left + bw - limX;
-        else
-            ox = limX + aw - left;
-        if (ox >= 0)
+        otherLeft = other->posX - (otherWidth >> 1);
+        left = bro->boxX;
+        OVERLAP_X(overlapX, left, width, otherLeft, otherWidth);
+        if (overlapX >= 0)
         {
-            top = other->posY + other->boxOfsY;
-            limY = bro->boxY;
-            if (top > limY)
-                oy = limY - (top - bd);
-            else
-                oy = top - (limY - ad);
-            if (oy >= 0 && (oy != 0 || ox != 0))
+            otherFront = other->posY + other->boxOfsY;
+            front = bro->boxY;
+            OVERLAP_Y(overlapY, front, depth, otherFront, otherDepth);
+            if (overlapY >= 0 && (overlapY != 0 || overlapX != 0))
             {
-                z = other->posZ;
-                zd = other->zOffset;
-                if (zd > 0 || (zd < 0 && other->prev.zOffset < 0))
-                    z += zd;
-                limZ = bro->boxZ;
-                if (z <= limZ)
-                    oz = z + bh - limZ;
+                otherBottom = other->posZ;
+                zOffset = other->zOffset;
+                if (zOffset > 0 || (zOffset < 0 && other->prev.zOffset < 0))
+                    otherBottom += zOffset;
+                bottom = bro->boxZ;
+                if (otherBottom <= bottom)
+                    overlapZ = otherBottom + otherHeight - bottom;
                 else
-                    oz = limZ + ah - z;
-                if (oz >= 0)
+                    overlapZ = bottom + height - otherBottom;
+                if (overlapZ >= 0)
                 {
-                    u8 bits = 0;
+                    u8 sides = 0;
 
-                    kind = 0;
+                    contact = 0;
                     if (bro->prev.standingOn == other->index)
-                        kind = 2;
-                    else if (ox > 0 && oy > 0)
+                        contact = OBJ_BELOW;
+                    else if (overlapX > 0 && overlapY > 0)
                     {
-                        zlo = bro->prev.posZ + bro->prev.zOffset;
-                        if (zlo + ah <= z)
-                            kind = 1;
-                        else if (zlo >= z + bh)
-                            kind = 2;
+                        prevBottom = bro->prev.posZ + bro->prev.zOffset;
+                        if (prevBottom + height <= otherBottom)
+                            contact = OBJ_ABOVE;
+                        else if (prevBottom >= otherBottom + otherHeight)
+                            contact = OBJ_BELOW;
                     }
 
-                    bx34 = other->prev.posX;
-                    yA = bro->prev.posY + bro->boxOfsY - ad / 2;
-                    yB = other->prev.posY + other->boxOfsY - (bd >> 1);
-                    if (bro->prev.posX == bx34 && yA == yB)
+                    otherPrevX = other->prev.posX;
+                    prevMiddle = bro->prev.posY + bro->boxOfsY - depth / 2;
+                    otherPrevMiddle = other->prev.posY + other->boxOfsY - (otherDepth >> 1);
+                    if (bro->prev.posX == otherPrevX && prevMiddle == otherPrevMiddle)
                     {
                         u32 facing = bro->dir;
 
-                        if (facing <= 1)
-                            bits |= 1;
-                        else if (facing <= 2)
-                            bits |= 8;
-                        else if (facing <= 5)
-                            bits |= 4;
-                        else if (facing <= 6)
-                            bits |= 2;
+                        if (facing <= DIR8_UP_RIGHT)
+                            sides |= OBJ_SIDE_UP;
+                        else if (facing <= DIR8_RIGHT)
+                            sides |= OBJ_SIDE_LEFT;
+                        else if (facing <= DIR8_DOWN_LEFT)
+                            sides |= OBJ_SIDE_DOWN;
+                        else if (facing <= DIR8_LEFT)
+                            sides |= OBJ_SIDE_RIGHT;
                         else
-                            bits |= 1;
+                            sides |= OBJ_SIDE_UP;
                     }
                     else
                     {
-                        sum = (ad + bd) >> 1;
-                        if (yA < yB + sum && yA > yB - sum)
+                        reach = (depth + otherDepth) >> 1;
+                        if (prevMiddle < otherPrevMiddle + reach && prevMiddle > otherPrevMiddle - reach)
                         {
                             if (bro->prev.posX < other->posX)
-                                bits |= 2;
+                                sides |= OBJ_SIDE_RIGHT;
                             else
-                                bits |= 8;
+                                sides |= OBJ_SIDE_LEFT;
                         }
-                        else if (yA > top - ad / 2)
-                            bits |= 1;
+                        else if (prevMiddle > otherFront - depth / 2)
+                            sides |= OBJ_SIDE_UP;
                         else
-                            bits |= 4;
+                            sides |= OBJ_SIDE_DOWN;
                     }
 
                     bro->u.bro.contactIndex = other->index;
-                    bro->u.bro.sides = bits;
-                    bro->u.bro.kind = kind;
-                    return bits | (kind << 4);
+                    bro->u.bro.sides = sides;
+                    bro->u.bro.kind = contact;
+                    return sides | (contact << 4);
                 }
             }
         }
@@ -831,9 +842,9 @@ u8 bro_touches_obj(struct FieldObj *bro, struct FieldObj *other)
 /* Is the bro inside the box of `other`, which stops him? */
 u8 bro_overlaps_obj(struct FieldObj *bro, struct FieldObj *other)
 {
-    s32 aw, ad, ah, bd, bh;
-    u32 bw;
-    s32 left, limX, ox, top, limY, oy, z, zd, limZ, oz;
+    s32 width, depth, height, otherDepth, otherHeight;
+    u32 otherWidth;
+    s32 otherLeft, left, overlapX, otherFront, front, overlapY, otherBottom, zOffset, bottom, overlapZ;
 
     if (!other->active)
         return 0;
@@ -844,41 +855,35 @@ u8 bro_overlaps_obj(struct FieldObj *bro, struct FieldObj *other)
     if (bro->standingOn == other->index)
         return 0;
 
-    aw = bro->boxWidth;
-    ad = bro->boxDepth;
-    ah = bro->boxHeight;
-    bw = other->boxWidth;
-    bd = other->boxDepth;
-    bh = other->boxHeight;
+    width = bro->boxWidth;
+    depth = bro->boxDepth;
+    height = bro->boxHeight;
+    otherWidth = other->boxWidth;
+    otherDepth = other->boxDepth;
+    otherHeight = other->boxHeight;
 
-    left = other->posX - (bw >> 1);
-    limX = bro->boxX;
-    if (left < limX)
-        ox = left + bw - limX;
-    else
-        ox = limX + aw - left;
-    if (ox <= 0)
+    otherLeft = other->posX - (otherWidth >> 1);
+    left = bro->boxX;
+    OVERLAP_X(overlapX, left, width, otherLeft, otherWidth);
+    if (overlapX <= 0)
         return 0;
 
-    top = other->posY + other->boxOfsY;
-    limY = bro->boxY;
-    if (top > limY)
-        oy = limY - (top - bd);
-    else
-        oy = top - (limY - ad);
-    if (oy <= 0)
+    otherFront = other->posY + other->boxOfsY;
+    front = bro->boxY;
+    OVERLAP_Y(overlapY, front, depth, otherFront, otherDepth);
+    if (overlapY <= 0)
         return 0;
 
-    z = other->posZ;
-    zd = other->zOffset;
-    if (zd > 0 || (zd < 0 && other->prev.zOffset < 0))
-        z += zd;
-    limZ = bro->boxZ;
-    if (z <= limZ)
-        oz = z + bh - limZ;
+    otherBottom = other->posZ;
+    zOffset = other->zOffset;
+    if (zOffset > 0 || (zOffset < 0 && other->prev.zOffset < 0))
+        otherBottom += zOffset;
+    bottom = bro->boxZ;
+    if (otherBottom <= bottom)
+        overlapZ = otherBottom + otherHeight - bottom;
     else
-        oz = limZ + ah - z;
-    if (oz <= 0)
+        overlapZ = bottom + height - otherBottom;
+    if (overlapZ <= 0)
         return 0;
     return 1;
 }

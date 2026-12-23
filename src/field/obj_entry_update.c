@@ -41,46 +41,54 @@
 #include "struct/map_tile.h"
 #include "struct/bro_sprite.h"
 
-extern struct Canvas *gBattleStarGfx; /* the point model's bitmap */
-extern s16 (*gBattleStarVerts)[3];   /* its 20 vertices, x y z */
-extern u8 *gBattleStarFaceOrder;         /* its 26 faces, sorted by depth */
-extern s16 *gBattleStarFaceDepth;        /* the depth of each face */
-extern u8 gBattleStarAngleX;          /* rotation angles about x, y and z */
+#define STAR_VERTICES 20
+#define STAR_FACES 26
+#define STAR_FACE_BYTES 5
+#define STAR_DISTANCE 0x800 /* from the eye to its middle */
+#define STAR_FULL_SCALE 240 /* it fills the screen */
+#define STAR_COLOUR 0x3DE /* yellow: what the screen is filled with at the end */
+
+extern struct Canvas *gBattleStarGfx; /* the bitmap it is drawn into */
+extern s16 (*gBattleStarVerts)[3]; /* its vertices, turned: x and y on the screen, z */
+extern u8 *gBattleStarFaceOrder; /* its faces, the furthest first */
+extern s16 *gBattleStarFaceDepth; /* the depth of each face */
+extern u8 gBattleStarAngleX; /* how far it has turned about each axis */
 extern u8 gBattleStarAngleY;
 extern u8 gBattleStarAngleZ;
-extern s16 gBattleStarScale;         /* scale */
-extern u8 gBattleStarVblankSnap;
+extern s16 gBattleStarScale; /* in 1/16 */
+extern u8 gBattleStarVblankSnap; /* frames the last picture took */
 extern const u8 gPointModelAnimTag[];
 extern const u8 gPointModelVertsTag[];
 extern const u8 gPointModelOrderTag[];
 extern const u8 gPointModelDepthTag[];
 extern const u16 gGradientPaletteTable[];
-extern const u16 gSlotValueTable[]; /* rows of 6 */
+extern const u16 gSlotValueTable[]; /* sounds by enum BattleStart: for both bros, Mario and Luigi */
 extern const s16 gBattleStarVertices[][3];
-extern const u8 gBattleStarFaces[][5]; /* kind (0: triangle, else quad), then the vertex indices */
+extern const u8 gBattleStarFaces[][STAR_FACE_BYTES]; /* 0: triangle, else quad; then its vertices */
 
 /* One frame of the star that turns out of the picture before a battle: a solid with 20 corners and 26 faces,
  * drawn by hand into a bitmap, until it fills the screen. */
 void room_step_battle_star(struct Room *room)
 {
     s32 n;
-    u32 vtx;
-    u32 fc;
+    u32 vertexNum;
+    u32 faceNum;
     u32 pos;
-    u32 cnt;
-    s16 *v;
-    s32 a;
-    s32 b;
+    u32 drawn;
+    s16 *vertex;
+    s32 first;
+    s32 second;
     u8 *order;
     s16 *depth;
     const u8 *face;
-    u8 idx;
+    u8 faceNumDrawn;
     u8 swapped;
-    struct CullFlag cull;
-    struct CullFlag cull2;
+    struct CullFlag triangleCull;
+    struct CullFlag quadCull;
 
     switch (room->gfxState)
     {
+    /* what else is on the screen stops */
     case 0:
         gSys.oamHold = 1;
         gBgRequestPtr->bg0On = 0;
@@ -106,6 +114,7 @@ void room_step_battle_star(struct Room *room)
         DmaStop(0);
         room->gfxState++;
         break;
+    /* memory for the star, and all sprites go below it */
     case 1:
         if (room->oamTask != NULL)
             task_remove(room->oamTask, 3);
@@ -122,9 +131,10 @@ void room_step_battle_star(struct Room *room)
         }
         STORE_NEW(gBattleStarGfx, canvas_init(heap_new(sizeof(struct Canvas), 0, gPointModelAnimTag, 1),
                                               0xB000, 0xA800, 0xF));
-        gBattleStarVerts = heap_new_array(0x78, 0, gPointModelVertsTag, 1);
-        gBattleStarFaceOrder = heap_new_array(0x1A, 0, gPointModelOrderTag, 1);
-        gBattleStarFaceDepth = heap_new_array(0x34, 0, gPointModelDepthTag, 1);
+        gBattleStarVerts =
+            heap_new_array(STAR_VERTICES * sizeof(*gBattleStarVerts), 0, gPointModelVertsTag, 1);
+        gBattleStarFaceOrder = heap_new_array(STAR_FACES, 0, gPointModelOrderTag, 1);
+        gBattleStarFaceDepth = heap_new_array(STAR_FACES * sizeof(s16), 0, gPointModelDepthTag, 1);
         gBattleStarAngleX = 0;
         gBattleStarAngleY = 0;
         gBattleStarAngleZ = 0;
@@ -148,11 +158,11 @@ void room_step_battle_star(struct Room *room)
         room->gfxState++;
         break;
     case 3:
-        if (gBattleStarScale > 0xEF)
+        if (gBattleStarScale >= STAR_FULL_SCALE)
         {
             gSys.palMask = 0;
-            MEM_FILL(0x03DE03DE, BG_PALETTE(0), 0x400);
-            MEM_FILL(0x03DE03DE, (void *)0x05000000, 0x400);
+            MEM_FILL(STAR_COLOUR << 16 | STAR_COLOUR, BG_PALETTE(0), 0x400);
+            MEM_FILL(STAR_COLOUR << 16 | STAR_COLOUR, (void *)PLTT, 0x400);
             room->gfxState++;
             gBattleStarScale = 0;
             gBattleStarAngleX = 0;
@@ -162,35 +172,43 @@ void room_step_battle_star(struct Room *room)
         else
         {
             canvas_fill(gBattleStarGfx, 0);
-            CpuCopy16(gBattleStarVertices, gBattleStarVerts, 0x78);
-            v = gBattleStarVerts[0];
-            for (vtx = 0; vtx < 20; vtx++)
+            CpuCopy16(gBattleStarVertices, gBattleStarVerts, STAR_VERTICES * sizeof(*gBattleStarVerts));
+            /* turned about x, y and z, then seen in perspective */
+            vertex = gBattleStarVerts[0];
+            for (vertexNum = 0; vertexNum < STAR_VERTICES; vertexNum++)
             {
-                v[1] = (gCosineTable[gBattleStarAngleX] * (a = v[1]) +
-                        gSineTable[gBattleStarAngleX] * (b = v[2])) /
-                       0x4000;
-                v[2] = (gSineTable[gBattleStarAngleX] * -a + gCosineTable[gBattleStarAngleX] * b) / 0x4000;
-                v[0] = (gCosineTable[gBattleStarAngleY] * (a = v[0]) -
-                        gSineTable[gBattleStarAngleY] * (b = v[2])) /
-                       0x4000;
-                v[2] = (gSineTable[gBattleStarAngleY] * a + gCosineTable[gBattleStarAngleY] * b) / 0x4000;
-                v[0] = (gCosineTable[gBattleStarAngleZ] * (a = v[0]) -
-                        gSineTable[gBattleStarAngleZ] * (b = v[1])) /
-                       0x4000;
-                v[1] = (gSineTable[gBattleStarAngleZ] * a + gCosineTable[gBattleStarAngleZ] * b) / 0x4000;
-                v[2] -= 0x800;
-                v[0] = DIV(-(v[0] << 11), v[2]) * gBattleStarScale / 16;
-                v[1] = DIV(-(v[1] << 11), v[2]) * gBattleStarScale / 16;
-                v[0] += 0x78;
-                v[1] += 0x50;
-                v += 3;
+                vertex[1] = (gCosineTable[gBattleStarAngleX] * (first = vertex[1]) +
+                             gSineTable[gBattleStarAngleX] * (second = vertex[2])) /
+                            0x4000;
+                vertex[2] =
+                    (gSineTable[gBattleStarAngleX] * -first + gCosineTable[gBattleStarAngleX] * second) /
+                    0x4000;
+                vertex[0] = (gCosineTable[gBattleStarAngleY] * (first = vertex[0]) -
+                             gSineTable[gBattleStarAngleY] * (second = vertex[2])) /
+                            0x4000;
+                vertex[2] =
+                    (gSineTable[gBattleStarAngleY] * first + gCosineTable[gBattleStarAngleY] * second) /
+                    0x4000;
+                vertex[0] = (gCosineTable[gBattleStarAngleZ] * (first = vertex[0]) -
+                             gSineTable[gBattleStarAngleZ] * (second = vertex[1])) /
+                            0x4000;
+                vertex[1] =
+                    (gSineTable[gBattleStarAngleZ] * first + gCosineTable[gBattleStarAngleZ] * second) /
+                    0x4000;
+                vertex[2] -= STAR_DISTANCE;
+                vertex[0] = DIV(-(vertex[0] * STAR_DISTANCE), vertex[2]) * gBattleStarScale / 16;
+                vertex[1] = DIV(-(vertex[1] * STAR_DISTANCE), vertex[2]) * gBattleStarScale / 16;
+                vertex[0] += 120;
+                vertex[1] += 80;
+                vertex += 3;
             }
+            /* the faces are drawn from the back to the front, by the mean depth of their corners */
             order = gBattleStarFaceOrder;
             depth = gBattleStarFaceDepth;
             face = gBattleStarFaces[0];
-            for (fc = 0; fc < 26; fc++)
+            for (faceNum = 0; faceNum < STAR_FACES; faceNum++)
             {
-                *order++ = fc;
+                *order++ = faceNum;
                 if (face[0] == 0)
                 {
                     *depth++ = (gBattleStarVerts[face[1]][2] + gBattleStarVerts[face[2]][2] +
@@ -208,48 +226,48 @@ void room_step_battle_star(struct Room *room)
                         sum += 3;
                     *d = sum >> 2;
                 }
-                face += 5;
+                face += STAR_FACE_BYTES;
             }
             do
             {
                 swapped = FALSE;
                 order = gBattleStarFaceOrder;
-                for (pos = 0; pos < 25; pos++)
+                for (pos = 0; pos < STAR_FACES - 1; pos++)
                 {
                     if (gBattleStarFaceDepth[order[0]] > gBattleStarFaceDepth[order[1]])
                     {
-                        u8 tmp = order[0];
-
+                        u8 nearer = order[0];
                         order[0] = order[1];
-                        order[1] = tmp;
+                        order[1] = nearer;
                         swapped = TRUE;
                     }
                     order++;
                 }
             } while (swapped);
             order = gBattleStarFaceOrder;
-            cnt = 0;
+            drawn = 0;
         draw:
-            idx = *order++;
-            face = gBattleStarFaces[idx];
-            /* Both faces are drawn with culling on; a triangle face also clears the quad flag. */
-            cull2.enabled = TRUE;
-            cull.enabled = TRUE;
+            faceNumDrawn = *order++;
+            face = gBattleStarFaces[faceNumDrawn];
+            /* both kinds of faces are left out where they show their back */
+            quadCull.enabled = TRUE;
+            triangleCull.enabled = TRUE;
             if (face[0] == 0)
             {
-                cull2.enabled = FALSE;
+                quadCull.enabled = FALSE;
                 canvas_draw_triangle(gBattleStarGfx, gBattleStarVerts[face[1]][0],
                                      gBattleStarVerts[face[1]][1], gBattleStarVerts[face[2]][0],
                                      gBattleStarVerts[face[2]][1], gBattleStarVerts[face[3]][0],
-                                     gBattleStarVerts[face[3]][1], 0xF, cull);
+                                     gBattleStarVerts[face[3]][1], 0xF, triangleCull);
             }
             else
                 canvas_draw_quad(gBattleStarGfx, gBattleStarVerts[face[1]][0], gBattleStarVerts[face[1]][1],
                                  gBattleStarVerts[face[2]][0], gBattleStarVerts[face[2]][1],
                                  gBattleStarVerts[face[3]][0], gBattleStarVerts[face[3]][1],
-                                 gBattleStarVerts[face[4]][0], gBattleStarVerts[face[4]][1], 8, cull2);
-            if (++cnt < 26)
+                                 gBattleStarVerts[face[4]][0], gBattleStarVerts[face[4]][1], 8, quadCull);
+            if (++drawn < STAR_FACES)
                 goto draw;
+            /* the longer the picture took, the further it goes on */
             canvas_make_tiles(gBattleStarGfx);
             canvas_upload_tiles(gBattleStarGfx);
             gBattleStarVblankSnap = gSys.vblankCount;
@@ -258,6 +276,7 @@ void room_step_battle_star(struct Room *room)
             gBattleStarAngleZ += gBattleStarVblankSnap * 4;
         }
         break;
+    /* the battle can begin */
     case 4:
         heap_delete(gBattleStarFaceDepth);
         heap_delete(gBattleStarFaceOrder);
@@ -266,7 +285,7 @@ void room_step_battle_star(struct Room *room)
             canvas_destroy(gBattleStarGfx, 3);
         room->inTransition = 0;
         gSys.oamHold = 0;
-        room->battle.fadeColour = 0x3DE;
+        room->battle.fadeColour = STAR_COLOUR;
         if (!room->transitionToBattle)
             task_resume(&room->script->base->task);
         break;
@@ -300,100 +319,103 @@ static inline u32 zone_script(struct RoomZone *zone)
  * what comes out of a block, or a rock or barrel that breaks. Then keeps all positions for the next frame. */
 void room_run_triggers(struct Task *task)
 {
-    struct Room *obj = (struct Room *)task->parent;
+    struct Room *room = (struct Room *)task->parent;
     struct FieldObj **entries;
     struct FieldObj *front;
     struct FieldObj *back;
     u32 stopped;
-    struct FieldObj *sub;
-    struct BroButtonState *slot;
     struct RoomZone *zone;
-    u32 saved;
     s32 i;
-    u32 mode;
-    u32 n;
-    u8 flag;
+    u32 start;
+    u32 remaining;
+    u8 notLeader;
 
-    if (!obj->inTransition)
+    if (!room->inTransition)
     {
-        if (obj->fadeMode != 0 && !(u8)room_fade_running(obj))
+        if (room->fadeMode != FADE_NONE && !(u8)room_fade_running(room))
         {
-            switch (obj->fadeMode)
+            switch (room->fadeMode)
             {
-            case 2:
-                gSys.palMask &= ~((obj->fadedObjPalettes << 16) | obj->fadedBgPalettes);
-            case 1:
-                obj->fadedObjPalettes = 0;
-                obj->fadedBgPalettes = 0;
+            case FADE_OUT:
+                gSys.palMask &= ~((room->fadedObjPalettes << 16) | room->fadedBgPalettes);
+            /* fallthrough */
+            case FADE_IN:
+                room->fadedObjPalettes = 0;
+                room->fadedBgPalettes = 0;
             }
-            obj->fadeMode = 0;
+            room->fadeMode = FADE_NONE;
         }
-        obj->keysFiltered = 0;
-        entries = obj->entries;
-        front = obj->front;
-        back = obj->back;
+        room->keysFiltered = 0;
+        entries = room->entries;
+        front = room->front;
+        back = room->back;
         stopped = 0;
-        if (obj->fastMoves)
+        /* a zone waited for the end of what the bros did together */
+        if (room->fastMoves)
         {
-            stopped = obj->pendingZone != 0;
+            stopped = room->pendingZone != 0;
             if (front->u.bro.button->actionSet <= ACTIONS_LOOK)
             {
-                obj->fastMoves = 0;
-                obj->front->u.bro.busy = 0;
-                if (obj->back != NULL)
-                    obj->back->u.bro.busy = 0;
+                room->fastMoves = 0;
+                room->front->u.bro.busy = 0;
+                if (room->back != NULL)
+                    room->back->u.bro.busy = 0;
             }
-            if (obj->pendingZone != 0 && !obj->fastMoves)
+            if (room->pendingZone != 0 && !room->fastMoves)
             {
-                field_script_start_event(obj->script, zone_script(obj->zones[obj->pendingZone != 1]),
+                field_script_start_event(room->script, zone_script(room->zones[room->pendingZone != 1]),
                                          front->index, front->u.bro.doing);
-                obj->pendingZone = 0;
+                room->pendingZone = 0;
             }
         }
-        if ((ROOM_BYTE(obj, 0x208) & 2) && !stopped && !obj->changingPlaces && !front->moveMode &&
+        if (ROOM_PLAYER_STEERS(room) && !stopped && !room->changingPlaces && !front->moveMode &&
             !back->moveMode)
         {
             struct RoomZone **zones;
 
-            for (i = 0, zones = obj->zones; i < 2; i++)
+            for (i = 0, zones = room->zones; i < 2; i++)
             {
+                struct FieldObj *bro;
+                struct BroButtonState *button;
+                u32 zOffset;
                 if (i == 0)
-                    sub = obj->front;
+                    bro = room->front;
                 else
-                    sub = obj->back;
-                slot = sub->u.bro.button;
-                if (obj->flying)
+                    bro = room->back;
+                button = bro->u.bro.button;
+                if (room->flying)
                 {
-                    saved = sub->zOffset;
-                    sub->zOffset = 0;
+                    zOffset = bro->zOffset;
+                    bro->zOffset = 0;
                 }
-                zone = bro_find_zone(sub, obj->zoneTable);
-                if (obj->flying)
-                    sub->zOffset = saved;
+                zone = bro_find_zone(bro, room->zoneTable);
+                if (room->flying)
+                    bro->zOffset = zOffset;
                 if (zone == NULL)
-                    zone = shot_find_zone(obj->shots[0], obj->zoneTable);
+                    zone = shot_find_zone(room->shots[0], room->zoneTable);
                 if (zone != NULL)
                 {
                     u32 type = ZONE_TRIGGER(zone);
-                    u32 hi = ZONE_ALWAYS(zone);
+                    u32 always = ZONE_ALWAYS(zone);
 
-                    if ((type <= ZONE_INSIDE || room_test_keys(obj, i)) &&
-                        (hi == 1 || sub->u.bro.doing != sub->u.bro.prevDoing ||
-                         (obj->zones[0] != zone && obj->zones[1] != zone)))
+                    if ((type <= ZONE_INSIDE || room_test_keys(room, i)) &&
+                        (always == 1 || bro->u.bro.doing != bro->u.bro.prevDoing ||
+                         (room->zones[0] != zone && room->zones[1] != zone)))
                     {
-                        if (!obj->entering && !obj->backApproaches &&
-                            (hi == 1 || !(obj->flying || obj->prevFlying)))
+                        if (!room->entering && !room->backApproaches &&
+                            (always == 1 || !(room->flying || room->prevFlying)))
                         {
-                            hi = ZONE_ENDS_ACTION(zone);
-                            if (slot->actionSet > ACTIONS_LOOK && slot->actionSet != ACTIONS_MINI && hi == 1)
+                            u32 endsAction = ZONE_ENDS_ACTION(zone);
+                            if (button->actionSet > ACTIONS_LOOK && button->actionSet != ACTIONS_MINI &&
+                                endsAction == 1)
                             {
-                                bros_end_pair_move(obj, 0, 0);
-                                obj->pendingZone = hi << i;
+                                bros_end_pair_move(room, 0, 0);
+                                room->pendingZone = endsAction << i;
                             }
                             else
                             {
-                                field_script_start_event(obj->script, zone_script(zone), sub->index,
-                                                         sub->u.bro.doing);
+                                field_script_start_event(room->script, zone_script(zone), bro->index,
+                                                         bro->u.bro.doing);
                             }
                         }
                         zones[i] = zone;
@@ -408,137 +430,139 @@ void room_run_triggers(struct Task *task)
                     break;
             }
         }
-        if ((u8)(obj->phase - ROOM_ENTER) <= ROOM_PLAY - ROOM_ENTER)
+        if ((u8)(room->phase - ROOM_ENTER) <= ROOM_PLAY - ROOM_ENTER)
         {
             {
-                struct FieldObj *unit = front;
-                struct BroButtonState *slot = unit->u.bro.button;
+                struct FieldObj *bro = front;
+                struct BroButtonState *button = bro->u.bro.button;
 
                 i = 0;
                 while (1)
                 {
-                    if (unit->u.bro.contactIndex != -1)
+                    if (bro->u.bro.contactIndex != -1)
                     {
-                        struct FieldObj *ent = entries[unit->u.bro.contactIndex];
+                        struct FieldObj *touched = entries[bro->u.bro.contactIndex];
 
-                        switch (ent->type)
+                        switch (touched->type)
                         {
                         case FIELD_OBJ_BRO:
-                            if (obj->joinsOnTouch)
+                            if (room->joinsOnTouch)
                                 break;
                             /* fallthrough */
                         case FIELD_OBJ_CHAR:
-                            if (ent->defWord1.word != 0 && ent->interacts && unit->u.bro.meetsChars &&
-                                OBJ_TRIGGERED(obj, ent, unit, slot, i))
+                            if (touched->defWord1.word != 0 && touched->interacts && bro->u.bro.meetsChars &&
+                                OBJ_TRIGGERED(room, touched, bro, button, i))
                             {
-                                room_start_obj_script(obj, unit, ent);
+                                room_start_obj_script(room, bro, touched);
                                 i = 2;
                             }
                             break;
                         case FIELD_OBJ_BOARD:
-                            if (ent->defWord1.word != 0 && ent->interacts && unit->u.bro.meetsBoards &&
-                                OBJ_TRIGGERED(obj, ent, unit, slot, i))
+                            if (touched->defWord1.word != 0 && touched->interacts && bro->u.bro.meetsBoards &&
+                                OBJ_TRIGGERED(room, touched, bro, button, i))
                             {
-                                room_start_obj_script(obj, unit, ent);
+                                room_start_obj_script(room, bro, touched);
                                 i = 2;
                             }
                             break;
                         case FIELD_OBJ_BLOCK:
-                            if (!ent->u.block.hittable || ent->u.block.bumpStep != -1)
+                            if (!touched->u.block.hittable || touched->u.block.bumpStep != -1)
                                 break;
-                            if (!unit->u.bro.meetsBlocks)
+                            if (!bro->u.bro.meetsBlocks)
                                 break;
-                            if (obj_contact_word(unit) & 1)
-                                block_start_bump(ent);
-                            if (ent->u.block.fromMap)
+                            if (obj_contact_word(bro) & OBJ_ABOVE)
+                                block_start_bump(touched);
+                            if (touched->u.block.fromMap)
                             {
-                                if (ent->u.block.hitsLeft <= 0)
+                                if (touched->u.block.hitsLeft <= 0)
                                     break;
-                                if (!(obj_contact_word(unit) & 1))
+                                if (!(obj_contact_word(bro) & OBJ_ABOVE))
                                     break;
-                                if (ent->visible)
+                                if (touched->visible)
                                 {
-                                    u8 code = block_roll_drop(ent, unit->index);
-
-                                    room_show_popup_above(obj, ent, ent->u.block.drop, code, 0, (u8)1);
-                                    room_build_item_message(obj, 0, ent->u.block.drop, ent->u.block.dropCount,
-                                                            ent->sprite->y < 0x40);
+                                    u8 given = block_roll_drop(touched, bro->index);
+                                    room_show_popup_above(room, touched, touched->u.block.drop, given, 0,
+                                                          (u8)1);
+                                    room_build_item_message(room, 0, touched->u.block.drop,
+                                                            touched->u.block.dropCount,
+                                                            touched->sprite->y < 0x40);
                                 }
                                 else
                                 {
-                                    OBJ_CALL(ent, showSprite);
+                                    OBJ_CALL(touched, showSprite);
                                     play_sound(SOUND_HIDDEN_BLOCK, -1);
                                 }
                             }
-                            else if (obj_contact_word(unit) & 1)
+                            else if (obj_contact_word(bro) & OBJ_ABOVE)
                             {
-                                room_start_obj_script(obj, unit, ent);
+                                room_start_obj_script(room, bro, touched);
                             }
                             break;
                         case FIELD_OBJ_ENEMY:
-                            if (obj->phase != ROOM_PLAY)
+                            if (room->phase != ROOM_PLAY)
                                 break;
-                            if (!unit->u.bro.meetsEnemies)
+                            if (!bro->u.bro.meetsEnemies)
                             {
                                 if (i != 0)
                                     break;
-                                if (obj->pairMove != PAIR_MOVE_BARREL)
+                                if (room->pairMove != PAIR_MOVE_BARREL)
                                     break;
-                                if (!(unit->u.bro.kind & 2))
+                                if (!(bro->u.bro.kind & OBJ_BELOW))
                                     break;
                             }
-                            if ((u8)(unit->u.bro.contactTool + 1) > 1)
+                            if ((u8)(bro->u.bro.contactTool - TOOL_NONE) > TOOL_HAMMER - TOOL_NONE)
                                 break;
-                            if (unit->u.bro.kind & 2)
+                            if (bro->u.bro.kind & OBJ_BELOW)
                             {
-                                if (i == 0 && unit->u.bro.inBarrel)
-                                    mode = BATTLE_START_TOUCH;
-                                else if (ent->u.enemy.spiked == 1)
+                                if (i == 0 && bro->u.bro.inBarrel)
+                                    start = BATTLE_START_TOUCH;
+                                else if (touched->u.enemy.spiked == 1)
                                 {
-                                    mode = gParty->bros[unit->index].gearStat[1] == 1
-                                               ? BATTLE_START_SPIKE_GEAR
-                                               : BATTLE_START_SPIKED;
+                                    start = gParty->bros[bro->index].gearStat[1] == 1
+                                                ? BATTLE_START_SPIKE_GEAR
+                                                : BATTLE_START_SPIKED;
                                 }
                                 else
-                                    mode = BATTLE_START_STOMP;
+                                    start = BATTLE_START_STOMP;
                             }
-                            else if (unit->action >= BRO_HAMMER_HIT_HIGH &&
-                                     unit->action <= BRO_HAMMER_HIT_LOW)
-                                mode = BATTLE_START_HAMMER;
-                            else if ((obj->together && unit->index != obj->leader) ||
-                                     ent->u.enemy.spinStep == 1)
-                                mode = BATTLE_START_CAUGHT;
+                            else if (bro->action >= BRO_HAMMER_HIT_HIGH && bro->action <= BRO_HAMMER_HIT_LOW)
+                                start = BATTLE_START_HAMMER;
+                            else if ((room->together && bro->index != room->leader) ||
+                                     touched->u.enemy.spinStep == TOSS_SPIN)
+                                start = BATTLE_START_CAUGHT;
                             else
-                                mode = BATTLE_START_TOUCH;
-                            flag = 0;
-                            if (!obj->together)
-                                flag = (u32) - (unit->index ^ obj->leader) >> 31; /* not the leader */
-                            room_meet_enemy(obj, mode, unit, ent, flag);
-                            obj->front->speedX = obj->front->speedY = 0;
-                            if (obj->back != NULL)
+                                start = BATTLE_START_TOUCH;
+                            notLeader = 0;
+                            if (!room->together)
+                                notLeader = (u32) - (bro->index ^ room->leader) >> 31; /* not the leader */
+                            room_meet_enemy(room, start, bro, touched, notLeader);
+                            room->front->speedX = room->front->speedY = 0;
+                            if (room->back != NULL)
                             {
-                                obj->back->speedX = obj->back->speedY = 0;
+                                room->back->speedX = room->back->speedY = 0;
                             }
-                            unit->u.bro.contactIndex = -1;
+                            bro->u.bro.contactIndex = -1;
                             return;
                         case FIELD_OBJ_ROCK:
-                            if (unit->u.bro.contactTool != 0)
+                            if (bro->u.bro.contactTool != TOOL_HAMMER)
                                 break;
-                            if (hammer_level(obj) <= (ent->defWord1.word & 3))
+                            /* the rock is too hard for his hammer */
+                            if (hammer_level(room) <= (touched->defWord1.word & 3))
                                 break;
-                            ent->state = OBJ_STATE_PLAY;
-                            sprite_set_anim(ent->sprite, 1, 0, NULL, 0);
-                            ent->sprite->flags.bits.mode = ANIM_VANISH;
-                            obj_set_active(ent, 0);
-                            set_flag(gGameVars->roomFlags, NULL, ent->defWord1.bits.flagId + 0x1160, 1);
+                            touched->state = OBJ_STATE_PLAY;
+                            sprite_set_anim(touched->sprite, 1, 0, NULL, 0);
+                            touched->sprite->flags.bits.mode = ANIM_VANISH;
+                            obj_set_active(touched, 0);
+                            set_flag(gGameVars->roomFlags, NULL,
+                                     FLAG_ROCK_BROKEN(touched->defWord1.bits.flagId), 1);
                             break;
                         case FIELD_OBJ_BARREL:
-                            if (unit->u.bro.contactTool != 0)
+                            if (bro->u.bro.contactTool != TOOL_HAMMER)
                                 break;
-                            ent->state = OBJ_STATE_PLAY;
-                            sprite_set_anim(ent->sprite, 1, 0, NULL, 0);
-                            ent->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-                            obj_set_active(ent, 0);
+                            touched->state = OBJ_STATE_PLAY;
+                            sprite_set_anim(touched->sprite, 1, 0, NULL, 0);
+                            touched->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+                            obj_set_active(touched, 0);
                             break;
                         }
                     }
@@ -547,110 +571,122 @@ void room_run_triggers(struct Task *task)
                         break;
                     if (i == 1)
                     {
-                        unit = obj->back;
-                        slot = unit->u.bro.button;
+                        bro = room->back;
+                        button = bro->u.bro.button;
                     }
                 }
             }
         }
     }
-    obj->prevScrollX = obj->prevScrollX = obj->scrollX;
-    entries = obj->entries;
-    n = obj->entryCount;
-    for (; n != 0; n--, entries++)
+    /* (meant are prevScrollX and prevScrollY) */
+    room->prevScrollX = room->prevScrollX = room->scrollX;
+    entries = room->entries;
+    remaining = room->entryCount;
+    for (; remaining != 0; remaining--, entries++)
     {
         OBJ_CALL(*entries, storePrevious);
     }
-    for (i = 0; i < 8; i++)
-        shot_store_previous(obj->shots[i]);
+    for (i = 0; i < ROOM_SHOTS; i++)
+        shot_store_previous(room->shots[i]);
 }
 
+/* The buttons slide in from above the screen. */
+#define ICONS_HIDDEN_Y (-56)
+#define ICON_SWAP_FRAMES 9
+
+/* Where the hammer's head is among the parts of the sprite, for each direction: a hit, one high up, and both for
+ * mini Mario */
 extern const u8 gCarrierTrackStepTable[];
 
 /* Draws the bros' button icons and the sprites of the map. The hammer's head is brought in front of what it
  * hits. */
 void room_draw_sprites(struct Task *task)
 {
-    struct Room *obj = (struct Room *)task->parent;
+    struct Room *room = (struct Room *)task->parent;
     u16 *oam;
-    u32 n;
+    u32 nodesBefore;
     struct FieldObj *target;
     struct OamNode *node;
-    struct FieldObj *rideA;
-    struct FieldObj *rideB;
-    u32 row;
-    struct FieldObj *carrier;
+    struct FieldObj *front;
+    struct FieldObj *back;
+    u32 rowStart;
+    struct FieldObj *hammerBro;
     s32 i;
 
-    field_script_update_sprites(obj->script);
+    field_script_update_sprites(room->script);
     oam = gSys.oamCur;
-    if (obj->iconsY > -0x38)
+    if (room->iconsY > ICONS_HIDDEN_Y)
     {
-        u32 idx = obj->leader;
-        s32 parts;
-        u32 flip;
+        u32 index = room->leader;
+        s32 icons;
+        u32 small;
 
-        if ((obj->leftBro == 31 && (gSys.keyMask & 8) != 0) || (obj->together || obj->changingPlaces))
-            parts = 2;
+        if ((room->leftBro == NO_BRO_LEFT && (gSys.keyMask & START_BUTTON) != 0) ||
+            (room->together || room->changingPlaces))
+            icons = 2;
         else
-            parts = 1;
-        for (i = 0; i < parts; i++)
+            icons = 1;
+        for (i = 0; i < icons; i++)
         {
-            flip = 0;
-            if (i == 1 && obj->shrinksOtherButton && !obj->together && !obj->changingPlaces)
-                flip = 1;
-            oam = room_draw_button(task, oam, idx, flip);
-            idx ^= 1;
+            small = 0;
+            if (i == 1 && room->shrinksOtherButton && !room->together && !room->changingPlaces)
+                small = 1;
+            oam = room_draw_button(task, oam, index, small);
+            index ^= 1;
         }
     }
-    if (obj->iconSwap != 0)
+    if (room->iconSwap != 0)
     {
-        obj->iconSwap++;
-        if (obj->iconSwap == 9)
-            obj->iconSwap = 0;
+        room->iconSwap++;
+        if (room->iconSwap == ICON_SWAP_FRAMES)
+            room->iconSwap = 0;
     }
     sprites_draw();
-    carrier = NULL;
-    rideA = obj->front;
-    rideB = obj->back;
-    if (rideA->spriteKind == BRO_SPRITE_MARIO_HAMMER || rideA->spriteKind == BRO_SPRITE_MINI_MARIO_HAMMER)
-        carrier = rideA;
-    else if (rideA->spriteKind == BRO_SPRITE_LUIGI_HAMMER)
-        carrier = rideA;
-    else if (rideB->spriteKind == BRO_SPRITE_MARIO_HAMMER || rideB->spriteKind == BRO_SPRITE_LUIGI_HAMMER)
-        carrier = rideB;
-    if (carrier &&
-        ((carrier->action >= BRO_HAMMER_HIT_HIGH && carrier->action <= BRO_HAMMER_HIT_LOW) ||
-         (carrier->action >= BRO_SHRINK_SWING && carrier->action <= BRO_GROW_SETTLE) ||
-         (carrier->action >= BRO_BURY_SWING && carrier->action <= BRO_BURY_PAUSE) ||
-         (carrier->action >= BRO_SQUASH_LUIGI_SWING && carrier->action <= BRO_SQUASH_LUIGI_RECOVER) ||
-         (carrier->action >= BRO_SQUASH_MARIO_SWING && carrier->action <= BRO_SQUASH_MARIO_RECOVER)))
+    hammerBro = NULL;
+    front = room->front;
+    back = room->back;
+    if (front->spriteKind == BRO_SPRITE_MARIO_HAMMER || front->spriteKind == BRO_SPRITE_MINI_MARIO_HAMMER)
+        hammerBro = front;
+    else if (front->spriteKind == BRO_SPRITE_LUIGI_HAMMER)
+        hammerBro = front;
+    else if (back->spriteKind == BRO_SPRITE_MARIO_HAMMER || back->spriteKind == BRO_SPRITE_LUIGI_HAMMER)
+        hammerBro = back;
+    if (hammerBro &&
+        ((hammerBro->action >= BRO_HAMMER_HIT_HIGH && hammerBro->action <= BRO_HAMMER_HIT_LOW) ||
+         (hammerBro->action >= BRO_SHRINK_SWING && hammerBro->action <= BRO_GROW_SETTLE) ||
+         (hammerBro->action >= BRO_BURY_SWING && hammerBro->action <= BRO_BURY_PAUSE) ||
+         (hammerBro->action >= BRO_SQUASH_LUIGI_SWING && hammerBro->action <= BRO_SQUASH_LUIGI_RECOVER) ||
+         (hammerBro->action >= BRO_SQUASH_MARIO_SWING && hammerBro->action <= BRO_SQUASH_MARIO_RECOVER)))
     {
-        u32 kind = carrier->dir;
+        u32 dir = hammerBro->dir;
 
-        if (kind > 1 && ((u16)kind <= 6 && (carrier->sprite->anim > 4 || carrier->sprite->frame > 4)))
+        /* seen from the front or the side, once the hammer has come down */
+        if (dir > DIR8_UP_RIGHT &&
+            ((u16)dir <= DIR8_LEFT && (hammerBro->sprite->anim > 4 || hammerBro->sprite->frame > 4)))
         {
-            if (carrier->action >= BRO_HAMMER_HIT_HIGH && carrier->action <= BRO_HAMMER_HIT_LOW)
+            if (hammerBro->action >= BRO_HAMMER_HIT_HIGH && hammerBro->action <= BRO_HAMMER_HIT_LOW)
             {
-                target = obj->entries[carrier->u.bro.contactIndex];
+                target = room->entries[hammerBro->u.bro.contactIndex];
             }
             else
             {
-                target = rideA;
+                target = front;
             }
-            if (carrier->action == BRO_HAMMER_HIT_HIGH)
+            if (hammerBro->action == BRO_HAMMER_HIT_HIGH)
             {
-                if (carrier->spriteKind == BRO_SPRITE_MINI_MARIO_HAMMER)
-                    row = 0x18;
+                if (hammerBro->spriteKind == BRO_SPRITE_MINI_MARIO_HAMMER)
+                    rowStart = 3 * 8;
                 else
-                    row = 8;
+                    rowStart = 1 * 8;
             }
-            else if (carrier->spriteKind == BRO_SPRITE_MINI_MARIO_HAMMER)
-                row = 0x10;
+            else if (hammerBro->spriteKind == BRO_SPRITE_MINI_MARIO_HAMMER)
+                rowStart = 2 * 8;
             else
-                row = 0;
-            node = carrier->sprite->oamNodes;
-            for (n = gCarrierTrackStepTable[row + carrier->dir]; n != 0; n--)
+                rowStart = 0;
+            /* the part of his sprite that is the hammer's head */
+            node = hammerBro->sprite->oamNodes;
+            for (nodesBefore = gCarrierTrackStepTable[rowStart + hammerBro->dir]; nodesBefore != 0;
+                 nodesBefore--)
                 node = node->next;
             node->key = target->sprite->oamNodes->key - 1;
         }
@@ -658,13 +694,13 @@ void room_draw_sprites(struct Task *task)
     {
         struct ObjListHead *head = OBJ_LISTS;
         struct OamNode *list = head->oamCur;
-        struct FieldObj **slot = obj->entries;
+        struct FieldObj **entry = room->entries;
         s32 j;
 
-        for (j = 0; j < obj->entryCount; j++, slot++)
+        for (j = 0; j < room->entryCount; j++, entry++)
         {
-            if (*slot)
-                list = OBJ_CALL(*slot, emitShadow, list, obj->entries);
+            if (*entry)
+                list = OBJ_CALL(*entry, emitShadow, list, room->entries);
         }
         head->oamCur = list;
     }
@@ -672,65 +708,84 @@ void room_draw_sprites(struct Task *task)
     gSys.oamCur = oam;
 }
 
-extern const s16 gOamPartBaseOffsetTable[];
+extern const s16 gOamPartBaseOffsetTable[]; /* x and y of the front bro's button, of the other one's */
+/* the same for each of 8 steps while they change places: x, y and 0 */
 extern const s16 gOamPartRingOffsetTable[];
-extern const s8 gOamPartOffsetTable[];
-extern const u16 gOamPartAttrTable[];
+extern const s8 gOamPartOffsetTable[]; /* x and y of the picture of an action (enum BroButton) in the frame */
+extern const u16 gOamPartAttrTable[]; /* and its shape and size (attributes 0 and 1) */
 
-/* Draws the button icon of bro part_index: the cross over it if it is blocked, the action, the letter and
- * the frame, twice as wide with `flip`. While the bros change places the two icons go around each other. */
-u16 *room_draw_button(struct Task *task, u16 *oam, u32 part_index, u32 flip)
+/* The tiles of the buttons */
+#define BUTTON_FRAME_TILE(index) ((index) * 16 + 0x46)
+#define BUTTON_LETTER_TILE(second) ((second) * 4 + 0x66)
+#define BUTTON_ACTION_TILE(index) ((index) * 32 + 0x6E)
+#define BUTTON_CROSS_TILE(index) ((index) * 32 + 0x7E)
+
+#define BUTTON_PALETTE (14 << 12) /* attribute 2 of the OAM */
+#define OAM_SIZE_16 0x4000 /* attribute 1 */
+#define OAM_SIZE_32 0x8000
+#define OAM_AFFINE_ON 0x100 /* attribute 0 */
+#define OAM_Y(y) ((y) & 0xFF)
+#define OAM_X(x) ((x) & 0x1FF)
+
+/* Room.iconSwap / 2 (the step of changing places), and whether they do at all */
+#define ICON_SWAP_BYTE(room) ROOM_BYTE(room, 0x209)
+#define ICON_SWAP_ON(bits) (((bits) & 0x1E) != 0)
+#define ICON_SWAP_STEP(bits) ((u32)((bits) << 27) >> 28)
+
+/* Draws the button of a bro: the cross over it if it is blocked, what it does, its letter and the frame, two
+ * thirds as big with `small`. While the bros change places the two buttons go around each other. */
+u16 *room_draw_button(struct Task *task, u16 *oam, u32 broIndex, u32 small)
 {
-    struct Room *obj = (struct Room *)task->parent;
-    struct FieldObj *part = obj->entries[part_index];
-    s32 side = !part->u.bro.leads;
-    u8 anim = ROOM_BYTE(obj, 0x209);
+    struct Room *room = (struct Room *)task->parent;
+    struct FieldObj *bro = room->entries[broIndex];
+    s32 second = !bro->u.bro.leads;
+    u8 swapBits = ICON_SWAP_BYTE(room);
     u32 x;
     u32 y;
-    u32 pos_x;
-    u32 pos_y;
-    u32 flipBit;
+    u32 actionX;
+    u32 actionY;
+    u32 affine;
     u32 tile;
-    u32 tile_attr;
+    u32 tileAttr;
 
-    if ((anim & 0x1E) == 0)
+    if (!ICON_SWAP_ON(swapBits))
     {
-        x = obj->iconsX + gOamPartBaseOffsetTable[side * 2];
-        y = obj->iconsY + gOamPartBaseOffsetTable[side * 2 + 1];
+        x = room->iconsX + gOamPartBaseOffsetTable[second * 2];
+        y = room->iconsY + gOamPartBaseOffsetTable[second * 2 + 1];
     }
     else
     {
-        x = obj->iconsX + gOamPartRingOffsetTable[side * 24 + ((u32)(anim << 27) >> 28) * 3];
-        y = obj->iconsY + gOamPartRingOffsetTable[side * 24 + ((u32)(anim << 27) >> 28) * 3 + 1];
+        x = room->iconsX + gOamPartRingOffsetTable[second * 24 + ICON_SWAP_STEP(swapBits) * 3];
+        y = room->iconsY + gOamPartRingOffsetTable[second * 24 + ICON_SWAP_STEP(swapBits) * 3 + 1];
     }
-    if (part->u.bro.button->blocked)
+    if (bro->u.bro.button->blocked)
     {
-        oam[0] = (y + 11) & 0xFF;
-        oam[1] = ((x + 9) & 0x1FF) | 0x4000;
-        oam[2] = (((s32)part_index << 5) + 0x7E) | 0xE000;
+        oam[0] = OAM_Y(y + 11);
+        oam[1] = OAM_X(x + 9) | OAM_SIZE_16;
+        oam[2] = BUTTON_CROSS_TILE((s32)broIndex) | BUTTON_PALETTE;
         oam += 4;
     }
-    pos_x = gOamPartOffsetTable[part->u.bro.button->action * 2] + x;
-    pos_y = gOamPartOffsetTable[part->u.bro.button->action * 2 + 1] + y;
-    flipBit = flip ? 0x100 : 0;
-    oam[0] = flipBit | gOamPartAttrTable[part->u.bro.button->action * 2] | (pos_y & 0xFF);
-    oam[1] = gOamPartAttrTable[part->u.bro.button->action * 2 + 1] | (pos_x & 0x1FF);
-    tile = (part_index << 5) + 0x6E;
-    if (part->u.bro.button->action == BUTTON_LOOK && (gSys.updateCount & 8))
-        tile_attr = (tile + 0x10) | 0xE000;
+    actionX = gOamPartOffsetTable[bro->u.bro.button->action * 2] + x;
+    actionY = gOamPartOffsetTable[bro->u.bro.button->action * 2 + 1] + y;
+    affine = small ? OAM_AFFINE_ON : 0;
+    oam[0] = affine | gOamPartAttrTable[bro->u.bro.button->action * 2] | OAM_Y(actionY);
+    oam[1] = gOamPartAttrTable[bro->u.bro.button->action * 2 + 1] | OAM_X(actionX);
+    tile = BUTTON_ACTION_TILE(broIndex);
+    if (bro->u.bro.button->action == BUTTON_LOOK && (gSys.updateCount & 8))
+        tileAttr = (tile + 16) | BUTTON_PALETTE; /* it blinks */
     else
-        tile_attr = tile | 0xE000;
-    oam[2] = tile_attr;
+        tileAttr = tile | BUTTON_PALETTE;
+    oam[2] = tileAttr;
     oam += 4;
-    oam[0] = ((y - (flip * 2 - 0x10)) & 0xFF) | flipBit;
-    oam[1] = ((x + flip * 2) & 0x1FF) | 0x4000;
-    oam[2] = ((side << 2) + 0x66) | 0xE000;
+    oam[0] = OAM_Y(y - (small * 2 - 16)) | affine;
+    oam[1] = OAM_X(x + small * 2) | OAM_SIZE_16;
+    oam[2] = BUTTON_LETTER_TILE(second) | BUTTON_PALETTE;
     oam += 4;
-    oam[0] = flipBit | (y & 0xFF);
-    oam[1] = (x & 0x1FF) | 0x8000;
-    oam[2] = (((s32)part_index << 4) + 0x46) | 0xE000;
+    oam[0] = affine | OAM_Y(y);
+    oam[1] = OAM_X(x) | OAM_SIZE_32;
+    oam[2] = BUTTON_FRAME_TILE((s32)broIndex) | BUTTON_PALETTE;
     oam += 4;
-    if (flip)
+    if (small)
     {
         /* affine matrix 0 of the bank being built */
         gSys.oam[gSys.oamBank][0].attr3 = 0x180;
@@ -741,110 +796,111 @@ u16 *room_draw_button(struct Task *task, u16 *oam, u32 part_index, u32 flip)
     return oam;
 }
 
-/* The tile at (x, y) and its heights there: floor, and bottom and top of the block above it (-1 without one,
- * no end if the block is open at the top). Half and slanted blocks only count on their side; slopes add
- * their height when `adjust` is set. */
-struct MapTile *map_tile_heights(struct FieldMap *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC,
-                                 ByteArg adjustArg, ByteArg flagArg)
+/* The tile at (x, y) and its heights there: floor, and bottom and top of the block above it (NO_HEIGHT without
+ * one). A block whose top is open has no end there if `openTops` is set. Blocks that fill only a part of the
+ * cell count in that part; `withSlopes` adds the height of the slopes. */
+struct MapTile *map_tile_heights(struct FieldMap *map, s32 x, s32 y, s32 *floor, s32 *blockBottom,
+                                 s32 *blockTop, ByteArg withSlopesArg, ByteArg openTopsArg)
 {
     struct MapTile *tile;
-    long adjust = adjustArg.value;
-    u32 flag = flagArg.value;
+    u32 withSlopes = withSlopesArg.value;
+    u32 openTops = openTopsArg.value;
 
-    tile = field_map_tile_at(world, TO_CELL(x), TO_CELL(y));
-    *outA = (tile->floor << 11) << tile->doubled;
-    if (tile->top != 0 || (tile->openTop & flag))
+    tile = field_map_tile_at(map, TO_CELL(x), TO_CELL(y));
+    *floor = TILE_HEIGHT(tile, floor);
+    if (tile->top != 0 || (tile->openTop & openTops))
     {
-        bool32 blocked = FALSE;
-        s32 lx = x & 0xFFF;
-        s32 ly = y & 0xFFF;
+        bool32 outside = FALSE;
+        s32 cellX = x & (ONE_CELL - 1);
+        s32 cellY = y & (ONE_CELL - 1);
 
         switch (tile_block_shape(tile))
         {
-        case 8:
-            if (ly > 0x7FF)
-                blocked = TRUE;
+        case BLOCK_BACK_HALF:
+            if (cellY >= ONE_CELL / 2)
+                outside = TRUE;
             break;
-        case 9:
-            if (ly <= 0x7FF)
-                blocked = TRUE;
+        case BLOCK_FRONT_HALF:
+            if (cellY < ONE_CELL / 2)
+                outside = TRUE;
             break;
-        case 10:
-            if (lx <= 0x7FF)
-                blocked = TRUE;
+        case BLOCK_RIGHT_HALF:
+            if (cellX < ONE_CELL / 2)
+                outside = TRUE;
             break;
-        case 11:
-            if (lx > 0x7FF)
-                blocked = TRUE;
+        case BLOCK_LEFT_HALF:
+            if (cellX >= ONE_CELL / 2)
+                outside = TRUE;
             break;
-        case 12:
-            if (lx < ly)
-                blocked = TRUE;
+        case BLOCK_BACK_RIGHT:
+            if (cellX < cellY)
+                outside = TRUE;
             break;
-        case 13:
-            if (lx < 0xF00 - ly)
-                blocked = TRUE;
+        case BLOCK_FRONT_RIGHT:
+            if (cellX < PIXELS(15) - cellY)
+                outside = TRUE;
             break;
-        case 14:
-            if (lx > 0xF00 - ly)
-                blocked = TRUE;
+        case BLOCK_BACK_LEFT:
+            if (cellX > PIXELS(15) - cellY)
+                outside = TRUE;
             break;
-        case 15:
-            if (lx > ly)
-                blocked = TRUE;
+        case BLOCK_FRONT_LEFT:
+            if (cellX > cellY)
+                outside = TRUE;
             break;
         }
-        if (blocked)
+        if (outside)
         {
             do
             {
-                *outB = -1;
+                *blockBottom = NO_HEIGHT;
             } while (0);
-            *outC = -1;
+            *blockTop = NO_HEIGHT;
         }
         else
         {
-            s32 c;
-            *outB = *outA + ((tile->height << 11) << tile->doubled);
-            if (!(tile->openTop & flag))
-                c = *outB + ((tile->top << 11) << tile->doubled);
+            s32 top;
+
+            *blockBottom = *floor + TILE_HEIGHT(tile, height);
+            if (!(tile->openTop & openTops))
+                top = *blockBottom + TILE_HEIGHT(tile, top);
             else
-                c = 0x7FFFFFFF;
+                top = ENDLESS_HEIGHT;
             do
             {
-                *outC = c;
+                *blockTop = top;
             } while (0);
         }
     }
     else
     {
-        *outB = -1;
-        *outC = -1;
+        *blockBottom = NO_HEIGHT;
+        *blockTop = NO_HEIGHT;
     }
-    if (adjust)
+    if (withSlopes)
     {
         switch ((u32)tile->floorSlope)
         {
-        case 4:
-            *outA += IN_CELL(x);
+        case TILE_RISES_RIGHT:
+            *floor += IN_CELL(x);
             break;
-        case 5:
-            *outA += ONE_CELL - IN_CELL(x);
+        case TILE_RISES_LEFT:
+            *floor += ONE_CELL - IN_CELL(x);
             break;
-        case 6:
-            *outA += ONE_CELL - IN_CELL(y);
+        case TILE_RISES_BACK:
+            *floor += ONE_CELL - IN_CELL(y);
             break;
         }
         switch ((u32)tile->blockShape)
         {
-        case 4:
-            *outC += IN_CELL(x);
+        case TILE_RISES_RIGHT:
+            *blockTop += IN_CELL(x);
             break;
-        case 5:
-            *outC += ONE_CELL - IN_CELL(x);
+        case TILE_RISES_LEFT:
+            *blockTop += ONE_CELL - IN_CELL(x);
             break;
-        case 6:
-            *outC += ONE_CELL - IN_CELL(y);
+        case TILE_RISES_BACK:
+            *blockTop += ONE_CELL - IN_CELL(y);
             break;
         }
     }

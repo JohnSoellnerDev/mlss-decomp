@@ -1865,7 +1865,7 @@ void ice_snifit_shot_drop(struct Room *room, struct FieldObj *enemy, struct Enem
         }
         shot->zOffset = 0;
         obj_set_active(shot, 0);
-        OBJ_CALL(shot, startBlink, 2);
+        OBJ_CALL(shot, startBlink, BLINK_FASTER);
     }
     else
     {

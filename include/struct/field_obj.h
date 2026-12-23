@@ -426,6 +426,15 @@ enum EnemyAfterBattle
     ENEMY_ESCAPED_FROM = 2 /* the bros ran away: it blinks and does nothing for a while */
 };
 
+/* What an enemy does once a bro has thrown it up from below (enemy_step_toss) */
+enum TossStep
+{
+    TOSS_NONE,
+    TOSS_SPIN, /* it spins up and down again */
+    TOSS_PAUSE,
+    TOSS_SHAKE /* and shakes its head */
+};
+
 /* What only enemies have (FIELD_OBJ_ENEMY). */
 struct FieldObjEnemy
 {
@@ -440,7 +449,7 @@ struct FieldObjEnemy
     u8 hidesBodyForBattle : 1; /* its body is gone after a battle */
     u8 spiked : 4; /* 1: jumping on it hurts */
     /* 0x33E */
-    u8 spinStep : 2; /* step of the spin-and-recover sequence (enemy_step_toss), 0: none */
+    u8 spinStep : 2; /* enum TossStep */
     u8 savedAirborne : 1; /* airborne from before the spin */
     u8 unk33E_3 : 1;
     u8 startsWithBody : 1; /* its body is active when it comes back */
@@ -488,7 +497,7 @@ union FieldObjDefWord1
     struct
     {
         u32 lo10 : 10;
-        u32 flagId : 12; /* event flag that keeps it away, counted from 0x960 or 0x1160 (blocks) */
+        u32 flagId : 12; /* the flag that keeps it away: FLAG_ENEMY_DEFEATED or FLAG_ROCK_BROKEN of it */
         u32 hi10 : 10;
     } bits;
 };
@@ -672,7 +681,7 @@ struct FieldObj
     u8 rotationMode : 2;
     u8 moveStopsAtObjs : 1; /* the move ends when it touches an object */
     u8 moveStopsAtTiles : 1; /* the move ends when a map cell stops it */
-    u32 moveLock : 3; /* the axes that have arrived: 1 x, 2 y, 4 z */
+    u32 moveLock : 3; /* enum MoveLock: the axes that have arrived */
     s32 pivotEntry : 8; /* the object a swinging move turns around, < 0: none */
     u8 filler2B9[3];
     s32 moveStartX; /* 0x2BC */
@@ -752,6 +761,9 @@ enum FieldObjSide
 /* u.bro.onTileCorners, where the code reads the whole byte */
 #define BRO_ON_TILE_CORNERS(bro) (FIELD_OBJ_BYTE(bro, 0x35A) & 2)
 
+/* 0 for the bro in front (u.bro.leads), 1 for the one behind him */
+#define BRO_PLACE(bro) ((FIELD_OBJ_BYTE(bro, 0x352) >> 7) ^ 1)
+
 /* Sets a flag or another bit field to a value that is a whole word */
 #define FIELD_OBJ_SET(obj, field, value) \
     {                                    \
@@ -805,6 +817,24 @@ enum ObjContact /* FieldObj.objContact */
 {
     OBJ_ABOVE = 1,
     OBJ_BELOW = 2, /* it stands on it */
+};
+
+/* FieldObj.shadow. The first two are three pictures each, for heights up to 10, up to 20 and above 20
+ * pixels. */
+enum ShadowPicture
+{
+    SHADOW_PIC_NONE,
+    SHADOW_PIC_SMALL,
+    SHADOW_PIC_LARGE = SHADOW_PIC_SMALL + 3,
+    SHADOW_PIC_SMALL_FIXED = SHADOW_PIC_LARGE + 3,
+    SHADOW_PIC_LARGE_FIXED,
+};
+
+enum MoveLock /* FieldObj.moveLock */
+{
+    MOVE_LOCK_X = 1,
+    MOVE_LOCK_Y = 2,
+    MOVE_LOCK_Z = 4
 };
 
 enum ShadowKind /* FieldObj.shadowKind */

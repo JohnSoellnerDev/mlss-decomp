@@ -2,9 +2,11 @@
 
 #include "global.h"
 #include "struct/field_obj.h"
+#include "struct/map_units.h"
 #include "struct/sprite.h"
 #include "system/ram_routines.h"
 #include "field/obj_move.h"
+#include "field/tile_settle.h"
 #include "system/link_window.h"
 #include "field/obj_motion.h"
 #include "agb/libagbsyscall.h"
@@ -19,6 +21,12 @@ struct FieldObjMoveMode
 /* v / d rounded to nearest (d a power of two) */
 #define DIV_ROUND(v, d) ((v) / (d) + (((v) / ((d) / 2)) & 1))
 
+#define SINE_ONE 0x4000 /* 1.0 in gSineTable and gCosineTable */
+#define PI 0x3243 /* 4.12 */
+
+/* From an angle of arc_tan2 (0x10000 for a full turn) to a heading (0x100) */
+#define HEADING_UNIT 0x100
+
 /* Starts a move in a straight line to pixel (x, y, z), or by (x, y, z) if relative is 1. speedOrFrames
  * depends on kind (enum MoveKind); 0 takes moveSpeed. Returns 0 if the object is there already. */
 u8 obj_start_straight_move(struct FieldObj *obj, s32 kind, s32 relative, s32 x, s32 y, s32 z,
@@ -32,14 +40,14 @@ u8 obj_start_straight_move(struct FieldObj *obj, s32 kind, s32 relative, s32 x, 
     s32 dzPixels;
     s32 angle;
     s16 speed;
-    s32 flatX;
-    s32 flatY;
-    s32 tmp;
+    s32 groundX;
+    s32 groundY;
+    s32 product;
     s16 stepLen;
 
-    x <<= 8;
-    y <<= 8;
-    z <<= 8;
+    x = PIXELS(x);
+    y = PIXELS(y);
+    z = PIXELS(z);
     if (relative == 1)
     {
         x += obj->posX;
@@ -64,11 +72,12 @@ u8 obj_start_straight_move(struct FieldObj *obj, s32 kind, s32 relative, s32 x, 
     else
         dz = 0;
 
-    dxPixels = dx / 0x100;
-    dyPixels = dy / 0x100;
-    dzPixels = dz / 0x100;
+    dxPixels = TO_PIXELS(dx);
+    dyPixels = TO_PIXELS(dy);
+    dzPixels = TO_PIXELS(dz);
     /* beyond 16 pixels the squares would overflow: work in whole pixels */
-    if ((u32)(dx + 0x1000) > 0x2000 || dy < -0x1000 || dy > 0x1000 || dz < -0x1000 || dz > 0x1000)
+    if ((u32)(dx + PIXELS(16)) > PIXELS(32) || dy < -PIXELS(16) || dy > PIXELS(16) || dz < -PIXELS(16) ||
+        dz > PIXELS(16))
     {
         dx = dxPixels;
         dy = dyPixels;
@@ -76,12 +85,12 @@ u8 obj_start_straight_move(struct FieldObj *obj, s32 kind, s32 relative, s32 x, 
     }
 
     angle = arc_tan2(dy, dx);
-    obj->heading = DIV_ROUND(angle, 0x100);
+    obj->heading = DIV_ROUND(angle, HEADING_UNIT);
 
     if (!obj->followsFloor)
     {
         angle = arc_tan2(SQRT(dx * dx + dy * dy), dz);
-        obj->pitch = DIV_ROUND(angle, 0x100);
+        obj->pitch = DIV_ROUND(angle, HEADING_UNIT);
     }
 
     if (kind == MOVE_BY_SPEED)
@@ -93,23 +102,23 @@ u8 obj_start_straight_move(struct FieldObj *obj, s32 kind, s32 relative, s32 x, 
 
         if (obj->followsFloor)
         {
-            s32 sv = speed;
-            obj->moveStepX = DIV_ROUND(gSineTable[obj->heading] * sv, 0x4000);
-            obj->moveStepY = -DIV_ROUND(gCosineTable[obj->heading] * sv, 0x4000);
+            s32 wideSpeed = speed;
+            obj->moveStepX = DIV_ROUND(gSineTable[obj->heading] * wideSpeed, SINE_ONE);
+            obj->moveStepY = -DIV_ROUND(gCosineTable[obj->heading] * wideSpeed, SINE_ONE);
             obj->moveStepZ = 0;
-            obj->moveLock = 4;
+            obj->moveLock = MOVE_LOCK_Z;
         }
         else
         {
             /* split the speed into ground and height parts by the pitch */
-            s32 sv = speed;
-            tmp = gSineTable[obj->heading] * sv;
-            flatX = DIV_ROUND(tmp, 0x4000);
-            obj->moveStepX = DIV_ROUND(gCosineTable[obj->pitch] * flatX, 0x4000);
-            tmp = gCosineTable[obj->heading] * sv;
-            flatY = DIV_ROUND(tmp, 0x4000);
-            obj->moveStepY = -DIV_ROUND(gCosineTable[obj->pitch] * flatY, 0x4000);
-            obj->moveStepZ = DIV_ROUND(gSineTable[obj->pitch] * sv, 0x4000);
+            s32 wideSpeed = speed;
+            product = gSineTable[obj->heading] * wideSpeed;
+            groundX = DIV_ROUND(product, SINE_ONE);
+            obj->moveStepX = DIV_ROUND(gCosineTable[obj->pitch] * groundX, SINE_ONE);
+            product = gCosineTable[obj->heading] * wideSpeed;
+            groundY = DIV_ROUND(product, SINE_ONE);
+            obj->moveStepY = -DIV_ROUND(gCosineTable[obj->pitch] * groundY, SINE_ONE);
+            obj->moveStepZ = DIV_ROUND(gSineTable[obj->pitch] * wideSpeed, SINE_ONE);
             obj->moveLock = 0;
         }
         obj->speedX = obj->moveStepX;
@@ -119,10 +128,10 @@ u8 obj_start_straight_move(struct FieldObj *obj, s32 kind, s32 relative, s32 x, 
     {
         /* step = distance / frames */
         obj->moveDuration = speedOrFrames;
-        tmp = SQRT(dxPixels * dxPixels + dyPixels * dyPixels + dzPixels * dzPixels);
-        stepLen = (tmp << 8) / obj->moveDuration;
-        obj->speedX = (stepLen * gSineTable[obj->heading]) / 0x4000;
-        obj->speedY = -((stepLen * gCosineTable[obj->heading]) / 0x4000);
+        product = SQRT(dxPixels * dxPixels + dyPixels * dyPixels + dzPixels * dzPixels);
+        stepLen = (product << 8) / obj->moveDuration;
+        obj->speedX = (stepLen * gSineTable[obj->heading]) / SINE_ONE;
+        obj->speedY = -((stepLen * gCosineTable[obj->heading]) / SINE_ONE);
     }
 
     obj->moveTime = 0;
@@ -130,85 +139,89 @@ u8 obj_start_straight_move(struct FieldObj *obj, s32 kind, s32 relative, s32 x, 
     return 1;
 }
 
-static inline u32 round_to_pixel(u32 v)
+static inline u32 round_to_pixel(u32 pos)
 {
-    return (v + ((v & 0x80) << 1)) & 0xFFFFFF00;
+    return WHOLE_PIXELS(pos + (pos & 0x80) * 2);
 }
 
-/* Starts a move on an arc of `angle` around the pixel (target_x, target_y, target_z) or, if target_slot is
- * not negative, around that room entry. move_mode 3 goes at `speed`, 4 takes `speed` frames; the sign of
- * `direction` is the way round. Returns 0 if there is nothing to move. */
-u8 obj_start_swing_move(struct FieldObj *obj, u32 move_mode, u32 relative, s32 target_x, s32 target_y,
-                        s32 target_z, s32 skip_x, s32 skip_y, s32 skip_z, u16 scale_x, u16 scale_y,
-                        u16 scale_z, u16 angle, u16 speed, s32 direction, u32 target_slot)
+#define AXIS_ONE 0x100
+#define FULL_TURN 0x10000
+
+/* Starts a move on an arc of `angle` (a heading) around the pixel (pivotX, pivotY, pivotZ) or, if pivotEntry is
+ * not negative, around that object. The arc goes around the axis (24.8, of length 1); `scale` flattens it (struct
+ * Swing). The sign of `direction` is the way round. Returns 0 if there is nothing to move. */
+u8 obj_start_swing_move(struct FieldObj *obj, u32 kind, u32 relative, s32 pivotX, s32 pivotY, s32 pivotZ,
+                        s32 axisX, s32 axisY, s32 axisZ, u16 scaleX, u16 scaleY, u16 scaleZ, u16 angle,
+                        u16 speedOrFrames, s32 direction, u32 pivotEntry)
 {
-    s32 dist_x;
-    s32 dist_y;
-    s32 dist_z;
-    s32 arc_len;
+    s32 radiusX;
+    s32 radiusY;
+    s32 radiusZ;
+    s32 circumference;
     s32 frames;
 
-    if (move_mode == 4 && angle == 0)
+    if (kind == SWING_BY_FRAMES && angle == 0)
         return 0;
-    target_x <<= 8;
-    target_y <<= 8;
-    target_z <<= 8;
+    pivotX = PIXELS(pivotX);
+    pivotY = PIXELS(pivotY);
+    pivotZ = PIXELS(pivotZ);
     if (relative == 1)
     {
-        target_x += obj->posX;
-        target_y += obj->posY;
-        target_z += OBJ_Z(obj);
+        pivotX += obj->posX;
+        pivotY += obj->posY;
+        pivotZ += OBJ_Z(obj);
     }
     obj->moveStartX = obj->posX;
     obj->moveStartY = obj->posY;
     obj->moveStartZ = OBJ_Z(obj);
-    if (target_x == obj->moveStartX && target_y == obj->moveStartY && target_z == obj->moveStartZ)
+    if (pivotX == obj->moveStartX && pivotY == obj->moveStartY && pivotZ == obj->moveStartZ)
         return 0;
-    obj->pivotX = target_x;
-    obj->pivotY = target_y;
-    obj->pivotZ = target_z;
+    obj->pivotX = pivotX;
+    obj->pivotY = pivotY;
+    obj->pivotZ = pivotZ;
     if (direction >= 0)
         direction = 1;
     else
         direction = -1;
-    obj->arcAngle = (angle * direction) << 8;
+    obj->arcAngle = (angle * direction) * HEADING_UNIT;
     obj->arcPos = 0;
-    if (move_mode == 4)
+    if (kind == SWING_BY_FRAMES)
     {
-        obj->moveDuration = speed;
+        obj->moveDuration = speedOrFrames;
     }
     else
     {
-        if (move_mode == 3)
+        if (kind == SWING_BY_SPEED)
         {
-            if (speed == 0)
-                speed = obj->moveSpeed;
-            dist_x = (obj->pivotX - obj->moveStartX) * (0x100 - skip_x) / 0x100;
-            dist_y = (obj->pivotY - obj->moveStartY) * (0x100 - skip_y) / 0x100;
-            dist_z = (obj->pivotZ - obj->moveStartZ) * (0x100 - skip_z) / 0x100;
-            arc_len = (SQRT(dist_x * dist_x + dist_y * dist_y + dist_z * dist_z) << 1) * 0x3243;
-            frames = DIV(arc_len, speed);
-            speed = DIV(0x10000000, frames);
+            if (speedOrFrames == 0)
+                speedOrFrames = obj->moveSpeed;
+            /* the angle that is as far on the circle as the speed */
+            radiusX = (obj->pivotX - obj->moveStartX) * (AXIS_ONE - axisX) / AXIS_ONE;
+            radiusY = (obj->pivotY - obj->moveStartY) * (AXIS_ONE - axisY) / AXIS_ONE;
+            radiusZ = (obj->pivotZ - obj->moveStartZ) * (AXIS_ONE - axisZ) / AXIS_ONE;
+            circumference = (SQRT(radiusX * radiusX + radiusY * radiusY + radiusZ * radiusZ) << 1) * PI;
+            frames = DIV(circumference, speedOrFrames);
+            speedOrFrames = DIV(FULL_TURN << 12, frames);
         }
-        obj->arcStep = speed * direction;
+        obj->arcStep = speedOrFrames * direction;
     }
     obj->moveTime = 0;
-    obj->moveMode = move_mode;
-    obj->pivotEntry = target_slot;
-    swing_init(&obj->ai.swing, obj->moveStartX - target_x, obj->moveStartY - target_y,
-               (!obj->followsFloor && obj->jumpFrame == -1) ? obj->moveStartZ - target_z : 0, skip_x, skip_y,
-               skip_z, scale_x, scale_y, scale_z);
+    obj->moveMode = kind;
+    obj->pivotEntry = pivotEntry;
+    swing_init(&obj->ai.swing, obj->moveStartX - pivotX, obj->moveStartY - pivotY,
+               (!obj->followsFloor && obj->jumpFrame == -1) ? obj->moveStartZ - pivotZ : 0, axisX, axisY,
+               axisZ, scaleX, scaleY, scaleZ);
     return 1;
 }
 
 /* One frame of the object's move and jump. On a slope the height follows. */
 void obj_step_move(struct FieldObj *obj, struct FieldObj **entries)
 {
-    s32 vx;
-    s32 vy;
-    s32 vz;
-    s32 ang;
-    s32 delta;
+    s32 armX;
+    s32 armY;
+    s32 armZ;
+    s32 angle;
+    s32 rise;
 
     if (obj->active)
     {
@@ -217,15 +230,16 @@ void obj_step_move(struct FieldObj *obj, struct FieldObj **entries)
             obj->moveTime++;
             switch ((u32)((struct FieldObjMoveMode *)obj)->moveMode)
             {
-            case 1:
-                if (((u8)(obj->moveLock ^ 1) & 1) && obj->moveDestX != obj->moveStartX)
+            case MOVE_BY_SPEED:
+                if (((u8)(obj->moveLock ^ MOVE_LOCK_X) & MOVE_LOCK_X) && obj->moveDestX != obj->moveStartX)
                     obj->posX += obj->moveStepX;
-                if (!(obj->moveLock & 2) && obj->moveDestY != obj->moveStartY)
+                if (!(obj->moveLock & MOVE_LOCK_Y) && obj->moveDestY != obj->moveStartY)
                     obj->posY += obj->moveStepY;
-                if (!(obj->moveLock & 4) && obj->moveDestZ != obj->moveStartZ && obj->jumpFrame == -1)
+                if (!(obj->moveLock & MOVE_LOCK_Z) && obj->moveDestZ != obj->moveStartZ &&
+                    obj->jumpFrame == -1)
                     obj->zOffset += obj->moveStepZ;
                 break;
-            case 2:
+            case MOVE_BY_FRAMES:
                 obj->posX = obj->moveStartX +
                             DIV((obj->moveDestX - obj->moveStartX) * obj->moveTime, obj->moveDuration);
                 obj->posY = obj->moveStartY +
@@ -238,10 +252,10 @@ void obj_step_move(struct FieldObj *obj, struct FieldObj **entries)
                         obj->prev.posZ;
                 }
                 break;
-            case 3:
-            case 4:
-            case 5:
-                if (obj->moveMode == 4)
+            case SWING_BY_SPEED:
+            case SWING_BY_FRAMES:
+            case SWING_BY_ANGLE:
+                if (obj->moveMode == SWING_BY_FRAMES)
                 {
                     obj->arcPos = DIV(obj->arcAngle * obj->moveTime, obj->moveDuration);
                 }
@@ -259,19 +273,19 @@ void obj_step_move(struct FieldObj *obj, struct FieldObj **entries)
                     if (obj->arcPos < obj->arcAngle)
                         obj->arcPos = obj->arcAngle;
                 }
-                swing_rotate(&obj->ai.swing, obj->arcPos / 0x100, &vx, &vy, &vz);
+                swing_rotate(&obj->ai.swing, obj->arcPos / HEADING_UNIT, &armX, &armY, &armZ);
                 if (obj->pivotEntry >= 0)
                 {
                     obj->pivotX = entries[obj->pivotEntry]->posX;
                     obj->pivotY = entries[obj->pivotEntry]->posY;
                     obj->pivotZ = OBJ_Z(entries[obj->pivotEntry]);
                 }
-                obj->posX = obj->pivotX + vx;
-                obj->posY = obj->pivotY + vy;
+                obj->posX = obj->pivotX + armX;
+                obj->posY = obj->pivotY + armY;
                 if (!obj->followsFloor && obj->jumpFrame == -1)
                 {
                     obj->posZ = 0;
-                    obj->zOffset = obj->pivotZ + vz;
+                    obj->zOffset = obj->pivotZ + armZ;
                 }
                 if (obj->prev.posX != obj->posX || obj->prev.posY != obj->posY)
                 {
@@ -279,32 +293,33 @@ void obj_step_move(struct FieldObj *obj, struct FieldObj **entries)
                     obj->speedY = obj->prev.posY - obj->posY;
                 }
                 if (obj->posY == obj->prev.posY && obj->posX == obj->prev.posX)
-                    ang = -1;
+                    angle = -1;
                 else
-                    ang = arc_tan2(obj->prev.posY - obj->posY, obj->posX - obj->prev.posX);
-                if (ang != -1)
+                    angle = arc_tan2(obj->prev.posY - obj->posY, obj->posX - obj->prev.posX);
+                if (angle != -1)
                 {
-                    obj->heading = ang / 0x100;
+                    obj->heading = angle / HEADING_UNIT;
                 }
                 break;
             }
-            delta = 0;
+            /* the height follows the slope */
+            rise = 0;
             switch ((u32)obj->prev.slopeDir)
             {
-            case 1:
-                delta = obj->posX - obj->prev.posX;
+            case SLOPE_DIR(TILE_RISES_RIGHT):
+                rise = obj->posX - obj->prev.posX;
                 break;
-            case 2:
-                delta = obj->prev.posX - obj->posX;
+            case SLOPE_DIR(TILE_RISES_LEFT):
+                rise = obj->prev.posX - obj->posX;
                 break;
-            case 3:
-                delta = obj->prev.posY - obj->posY;
+            case SLOPE_DIR(TILE_RISES_BACK):
+                rise = obj->prev.posY - obj->posY;
                 break;
             }
-            if (delta != 0)
+            if (rise != 0)
             {
-                obj->posZ += delta;
-                obj->zOffset -= delta;
+                obj->posZ += rise;
+                obj->zOffset -= rise;
                 if (obj->zOffset < 0)
                     obj->zOffset = 0;
             }
@@ -327,27 +342,28 @@ void obj_check_move_end(struct FieldObj *obj)
     {
         switch (obj->moveMode)
         {
-        case 1:
-            if ((u8)(obj->moveLock ^ 1) & 1 &&
+        case MOVE_BY_SPEED:
+            if ((u8)(obj->moveLock ^ MOVE_LOCK_X) & MOVE_LOCK_X &&
                 ((obj->moveDestX >= obj->moveStartX && obj->moveDestX <= obj->posX) ||
                  (obj->moveDestX <= obj->moveStartX && obj->moveDestX >= obj->posX)))
             {
                 obj->posX = obj->moveDestX;
-                obj->moveLock |= 1;
+                obj->moveLock |= MOVE_LOCK_X;
             }
-            if (!(obj->moveLock & 2) && ((obj->moveDestY >= obj->moveStartY && obj->moveDestY <= obj->posY) ||
-                                         (obj->moveDestY <= obj->moveStartY && obj->moveDestY >= obj->posY)))
+            if (!(obj->moveLock & MOVE_LOCK_Y) &&
+                ((obj->moveDestY >= obj->moveStartY && obj->moveDestY <= obj->posY) ||
+                 (obj->moveDestY <= obj->moveStartY && obj->moveDestY >= obj->posY)))
             {
                 obj->posY = obj->moveDestY;
-                obj->moveLock |= 2;
+                obj->moveLock |= MOVE_LOCK_Y;
             }
-            if (!(obj->moveLock & 4) && !obj->followsFloor && obj->jumpFrame == -1 &&
+            if (!(obj->moveLock & MOVE_LOCK_Z) && !obj->followsFloor && obj->jumpFrame == -1 &&
                 ((obj->moveDestZ >= obj->moveStartZ && obj->moveDestZ <= OBJ_Z(obj)) ||
                  (obj->moveDestZ <= obj->moveStartZ && obj->moveDestZ >= OBJ_Z(obj))))
             {
                 obj->zOffset = obj->moveDestZ;
                 obj->posZ = 0;
-                obj->moveLock |= 4;
+                obj->moveLock |= MOVE_LOCK_Z;
             }
             speedX = obj->moveStepX;
             if (speedX < 0)
@@ -358,11 +374,11 @@ void obj_check_move_end(struct FieldObj *obj)
             speedZ = obj->moveStepZ;
             if (speedZ < 0)
                 speedZ = -speedZ;
-            /* lock bit of the axis that moves fastest */
+            /* the axis that moves fastest */
             if (speedX >= speedY)
-                mainAxis = speedX >= speedZ ? 1 : 4;
+                mainAxis = speedX >= speedZ ? MOVE_LOCK_X : MOVE_LOCK_Z;
             else
-                mainAxis = speedY >= speedZ ? 2 : 4;
+                mainAxis = speedY >= speedZ ? MOVE_LOCK_Y : MOVE_LOCK_Z;
             if (obj->moveLock & mainAxis)
             {
                 obj->posX = obj->moveDestX;
@@ -372,8 +388,8 @@ void obj_check_move_end(struct FieldObj *obj)
                 obj_end_move(obj);
             }
             break;
-        case 3:
-        case 5:
+        case SWING_BY_SPEED:
+        case SWING_BY_ANGLE:
             if (obj->arcAngle > 0)
             {
                 if (obj->arcPos >= obj->arcAngle)
@@ -385,8 +401,8 @@ void obj_check_move_end(struct FieldObj *obj)
                     obj_end_move(obj);
             }
             break;
-        case 2:
-        case 4:
+        case MOVE_BY_FRAMES:
+        case SWING_BY_FRAMES:
             if (obj->moveTime >= obj->moveDuration)
                 obj_end_move(obj);
             break;
@@ -424,27 +440,23 @@ void obj_end_move(struct FieldObj *obj)
         obj->moveDuration = 0;
         obj->speedX = 0;
         obj->speedY = 0;
-        obj->moveMode = 0;
+        obj->moveMode = MOVE_NONE;
     }
 }
 
 /* Ends the jump and gives back the speed and gravity from before it. */
 void obj_end_jump(struct FieldObj *obj)
 {
-    s32 *p24C;
-
     if (obj->moveHeld)
     {
         obj->jumpFrame = -1;
         obj->rising = 0;
-        p24C = &obj->jumpStartZ;
-        obj->jumpStartOffset = -1;
-        *p24C = -1;
+        obj->jumpStartZ = obj->jumpStartOffset = -1;
         obj->moveSpeed = obj->savedMoveSpeed;
         if ((s16)obj->savedGravity != -1)
         {
             obj->defaultGravity = obj->savedGravity;
-            obj->savedGravity = 0xFFFF;
+            obj->savedGravity = -1;
         }
         obj->moveHeld = 0;
     }

@@ -596,7 +596,8 @@ struct RoomZone *shot_find_zone(struct WaterShot *shot, struct RoomZoneTable *ta
     return NULL;
 }
 
-/* Stops the shot at the first object it hits; one that puts up a script gets it as the leading bro's touch. */
+/* Stops the shot at the first object it hits; one that puts up a script gets it as the leading bro's
+ * touch. */
 void shot_resolve_contacts(struct WaterShot *shot, struct FieldObj **list, s32 count)
 {
     struct FieldObj *other;
@@ -1269,15 +1270,15 @@ struct MapTile *cell_offsets(struct WaterShot *shot, s32 x, s32 y, s32 *floor, s
                              s32 *blockTop)
 {
     struct MapTile *tile = field_map_tile_at(shot->map, (s16)x, (s16)y);
-    s32 z = (tile->floor << 11) << tile->doubled;
+    s32 z = TILE_HEIGHT(tile, floor);
 
     *floor = z;
     if (tile->top != 0)
     {
-        s32 blockZ = z + ((tile->height << 11) << tile->doubled);
+        s32 blockZ = z + TILE_HEIGHT(tile, height);
 
         *blockBottom = blockZ;
-        *blockTop = blockZ + ((tile->top << 11) << tile->doubled);
+        *blockTop = blockZ + TILE_HEIGHT(tile, top);
     }
     else
     {

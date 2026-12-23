@@ -26,7 +26,7 @@ struct FieldObj *overlay_obj_init(struct FieldObj *obj, u32 def, u32 index)
     obj->stoppedByTiles = 0;
     obj->autoPriority = 0;
     obj->followsFloor = 0;
-    obj->shadowKind = 0;
+    obj->shadowKind = SHADOW_NONE;
     obj->activeOffscreen = 1;
     obj->interacts = 0;
     obj->depthLayer = 0;
@@ -51,6 +51,7 @@ void overlay_obj_build_sprite(struct FieldObj *obj, const u16 *spriteIds, const 
     obj->sprite->priority.bits.prio0 = obj->sprite->priority.bits.prio1 = 0;
 }
 
+/* Methods that do nothing for them */
 void nop_method_1(void)
 {
 }
@@ -78,11 +79,11 @@ void nop_method_6(void)
 /* Goes off into a random free direction, for one of two times and at one of four speeds. */
 void wanderer_pick_way(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
-    struct FieldObjWander *w = &enemy->ai.params.wander;
-    u32 dist = (u16)w->length[RANDOM(2)];
-    s16 speed = w->speed[RANDOM(4)];
+    struct FieldObjWander *wander = &enemy->ai.params.wander;
+    u32 distance = (u16)wander->length[RANDOM(2)];
+    s16 speed = wander->speed[RANDOM(4)];
 
-    enemy_wander_straight(enemy, dist, speed);
+    enemy_wander_straight(enemy, distance, speed);
     enemy->heading = speed_heading(&enemy->speedX, &enemy->speedY);
     enemy->state = OBJ_STATE_TURN_WALK;
     steps->now = wanderer_walk;

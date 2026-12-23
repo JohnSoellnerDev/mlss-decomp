@@ -9,7 +9,7 @@ struct MapTile
 {
     u8 floorSlope : 3; /* 4: rises to the right, 5: to the left, 6: to the back */
     u8 kind : 4;
-    u8 openTop : 1; /* the block has no upper end when map_tile_heights's flag is set */
+    u8 openTop : 1; /* the block has no upper end for who asks for it (map_tile_heights) */
     u32 floor : 4;
     u32 height : 4;
     u8 blockShape : 4; /* 8-15: the half or corner of the cell that is solid; 4-6: slope of its top */
@@ -51,6 +51,9 @@ enum TileShape
     BLOCK_BACK_LEFT,
     BLOCK_FRONT_LEFT,
 };
+
+/* A height of a MapTile (floor, height, top) in the units of the positions */
+#define TILE_HEIGHT(tile, field) (((tile)->field << 11) << (tile)->doubled)
 
 /* The top of the block is a slope. */
 #define BLOCK_SLOPES(tile) ((u32)(tile)->blockShape - TILE_RISES_RIGHT <= 2)
