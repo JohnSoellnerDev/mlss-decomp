@@ -280,6 +280,31 @@ void party_load(void)
     gPartySpriteRecs = gParty->sprites;
 }
 
+/* A block of the EEPROM is tried so many times. */
+#define SAVE_TRIES 5
+#define TRY_BLOCK(tries, access)                 \
+    for (tries = 0; tries < SAVE_TRIES; tries++) \
+    {                                            \
+        if ((access) == 0)                       \
+            break;                               \
+    }
+
+/* The same; err keeps the last result. */
+#define TRY_BLOCK_KEEP(tries, err, access)       \
+    for (tries = 0; tries < SAVE_TRIES; tries++) \
+    {                                            \
+        err = access;                            \
+        if (err == 0)                            \
+            break;                               \
+    }
+
+struct EepromBlock
+{
+    u16 data[4];
+};
+
+#define EEPROM_BLOCKS(data) ((struct EepromBlock *)(data))
+
 extern const u8 gHeapTagSaveFile[];
 extern const u8 *gSaveMagic;
 
@@ -289,7 +314,7 @@ u8 save_init(void)
     u8 spare[4];
     u32 zero;
     struct SaveFile *save;
-    u8 *p;
+    struct EepromBlock *p;
     struct ScoreRecord *record;
     s32 i;
     s32 tries;
@@ -305,22 +330,16 @@ u8 save_init(void)
     savedIe = REG_IE;
     REG_IME = 0;
     REG_IE = 0;
-    p = (u8 *)gSaveFile;
+    p = EEPROM_BLOCKS(gSaveFile);
     for (i = 0; i < gEepromType->blocks; i++)
     {
-        for (tries = 0; tries < 5; tries++)
-        {
-            if (eeprom_read_block(i, (u16 *)p) == 0)
-            {
-                break;
-            }
-        }
+        TRY_BLOCK(tries, eeprom_read_block(i, p->data));
 
-        if (tries == 5)
+        if (tries == SAVE_TRIES)
         {
             break;
         }
-        p += 8;
+        p++;
     }
 
     save = gSaveFile;
@@ -358,14 +377,14 @@ u8 save_init(void)
         SET_SAVE_MAGIC(save);
         save->slotsUsed = 0;
         save->damaged = 0;
-        if (tries != 5)
+        if (tries != SAVE_TRIES)
         {
             save_slot_write_blocks(0, 8);
             save_options_write();
         }
         record = save_record_get();
         SET_DEFAULT_RECORD(record);
-        if (tries == 5)
+        if (tries == SAVE_TRIES)
         {
             save_record_write(record, 1);
         }
@@ -409,7 +428,7 @@ u8 save_init(void)
         }
     }
     save->damaged = 0;
-    if (tries == 5)
+    if (tries == SAVE_TRIES)
     {
         return 0;
     }
@@ -429,7 +448,7 @@ u32 save_slot_write_at_once(u32 mode, u8 songs, u8 *out)
     s32 n;
     s32 blocks;
     u32 blk;
-    u8 *ptr;
+    struct EepromBlock *ptr;
     u16 res;
 
     save = gSaveFile;
@@ -460,47 +479,47 @@ u32 save_slot_write_at_once(u32 mode, u8 songs, u8 *out)
     attempt = 0;
     vc = 1;
     wc = 1;
-    while (attempt < 5)
+    while (attempt < SAVE_TRIES)
     {
         res = 0;
-        for (ptr = (u8 *)gSaveFile, i = 0;
-             i < wc && (res = eeprom_write_block_wait(blk + i, (u16 *)ptr)) == 0; i++)
-            ptr += 8;
+        for (ptr = EEPROM_BLOCKS(gSaveFile), i = 0;
+             i < wc && (res = eeprom_write_block_wait(blk + i, ptr->data)) == 0; i++)
+            ptr++;
         if (res == 0)
         {
-            for (ptr = (u8 *)gSaveFile, i = 0, n = vc;
-                 i < (short)n && (res = eeprom_verify(blk + i, (u16 *)ptr)) == 0; i++)
-                ptr += 8;
+            for (ptr = EEPROM_BLOCKS(gSaveFile), i = 0, n = vc;
+                 i < (short)n && (res = eeprom_verify(blk + i, ptr->data)) == 0; i++)
+                ptr++;
             if (res == 0)
                 break;
         }
         attempt++;
     }
-    if (attempt == 5)
+    if (attempt == SAVE_TRIES)
     {
         resume_music(songs);
         REG_IE = savedIe;
         return 0;
     }
-    blk = CUR_SAVE_SLOT * SAVE_SLOT_BLOCKS + 2;
+    blk = SAVE_SLOT_FIRST_BLOCK(CUR_SAVE_SLOT);
     blocks = SAVE_SLOT_BLOCKS;
-    for (attempt = 0; attempt < 5; attempt++)
+    for (attempt = 0; attempt < SAVE_TRIES; attempt++)
     {
         res = 0;
-        for (ptr = (u8 *)&gSaveFile->slots[CUR_SAVE_SLOT], i = 0, vc = SAVE_SLOT_BLOCKS;
-             i < blocks && (res = eeprom_write_block_wait(blk + i, (u16 *)ptr)) == 0; i++)
-            ptr += 8;
+        for (ptr = EEPROM_BLOCKS(&gSaveFile->slots[CUR_SAVE_SLOT]), i = 0, vc = SAVE_SLOT_BLOCKS;
+             i < blocks && (res = eeprom_write_block_wait(blk + i, ptr->data)) == 0; i++)
+            ptr++;
         if (res == 0)
         {
-            for (ptr = (u8 *)&gSaveFile->slots[CUR_SAVE_SLOT], i = 0, n = vc;
-                 i < n && (res = eeprom_verify(blk + i, (u16 *)ptr)) == 0; i++)
-                ptr += 8;
+            for (ptr = EEPROM_BLOCKS(&gSaveFile->slots[CUR_SAVE_SLOT]), i = 0, n = vc;
+                 i < n && (res = eeprom_verify(blk + i, ptr->data)) == 0; i++)
+                ptr++;
             if (res == 0)
                 break;
         }
     }
     REG_IE = savedIe;
-    if (attempt == 5)
+    if (attempt == SAVE_TRIES)
         return 0;
     return 1;
 }
@@ -551,7 +570,7 @@ u16 save_slot_write_blocks(u16 firstBlock, u16 sizeBytes)
     u8 stop = 0xFF;
     vu16 savedIe;
     vu16 savedDispstat;
-    u8 *src;
+    struct EepromBlock *src;
     s32 blk;
     s32 tries;
     u16 err;
@@ -564,52 +583,42 @@ u16 save_slot_write_blocks(u16 firstBlock, u16 sizeBytes)
     REG_IE = 0;
     STOP_IRQ_SOURCES();
     REG_IF = savedIe;
-    src = (u8 *)gSaveFile + firstBlock * 8;
+    src = EEPROM_BLOCKS(gSaveFile) + firstBlock;
     for (blk = 0; blk < sizeBytes >> 3; blk++)
     {
-        for (tries = 0; tries < 5; tries++)
-        {
-            err = eeprom_write_block_wait(blk + firstBlock, (u16 *)src);
-            if (err == 0)
-                break;
-        }
-        if (tries == 5)
+        TRY_BLOCK_KEEP(tries, err, eeprom_write_block_wait(blk + firstBlock, src->data));
+        if (tries == SAVE_TRIES)
             break;
-        src += 8;
-        if (blk + firstBlock + 1 == (CUR_SAVE_SLOT + 1) * SAVE_SLOT_BLOCKS + 2)
+        src++;
+        if (blk + firstBlock + 1 == SAVE_SLOT_FIRST_BLOCK(CUR_SAVE_SLOT + 1))
         {
             stop = blk + 1;
             break;
         }
     }
-    if (tries != 5)
+    if (tries != SAVE_TRIES)
     {
         s32 vblk;
 
-        src = (u8 *)gSaveFile + firstBlock * 8;
+        src = EEPROM_BLOCKS(gSaveFile) + firstBlock;
         for (vblk = 0; vblk < sizeBytes >> 3; vblk++)
         {
-            for (tries = 0; tries < 5; tries++)
-            {
-                err = eeprom_verify(vblk + firstBlock, (u16 *)src);
-                if (err == 0)
-                    break;
-            }
-            if (tries == 5)
+            TRY_BLOCK_KEEP(tries, err, eeprom_verify(vblk + firstBlock, src->data));
+            if (tries == SAVE_TRIES)
                 break;
-            src += 8;
-            if (vblk + firstBlock + 1 == (CUR_SAVE_SLOT + 1) * SAVE_SLOT_BLOCKS + 2)
+            src++;
+            if (vblk + firstBlock + 1 == SAVE_SLOT_FIRST_BLOCK(CUR_SAVE_SLOT + 1))
                 break;
         }
     }
     RESUME_IRQS(savedIe, savedDispstat);
-    if (tries == 5)
+    if (tries == SAVE_TRIES)
     {
         firstBlock = 0xFFFF;
     }
     else if (firstBlock == 0)
     {
-        firstBlock = CUR_SAVE_SLOT * SAVE_SLOT_BLOCKS + 2;
+        firstBlock = SAVE_SLOT_FIRST_BLOCK(CUR_SAVE_SLOT);
     }
     else if (stop != 0xFF)
     {
@@ -667,7 +676,7 @@ u16 save_image_write_blocks(u16 firstBlock, u16 sizeBytes)
 {
     vu16 savedIe;
     vu16 savedDispstat;
-    u8 *src;
+    struct EepromBlock *src;
     s32 blk;
     s32 vblk;
     s32 tries;
@@ -680,41 +689,31 @@ u16 save_image_write_blocks(u16 firstBlock, u16 sizeBytes)
     REG_IF = savedIe;
     STOP_IRQ_SOURCES();
     err = 0;
-    src = (u8 *)gSaveFile + firstBlock * 8;
+    src = EEPROM_BLOCKS(gSaveFile) + firstBlock;
     for (blk = 0; blk < sizeBytes >> 3; blk++)
     {
-        for (tries = 0; tries < 5; tries++)
-        {
-            err = eeprom_write_block_wait(blk + firstBlock, (u16 *)src);
-            if (err == 0)
-                break;
-        }
-        if (tries == 5)
+        TRY_BLOCK_KEEP(tries, err, eeprom_write_block_wait(blk + firstBlock, src->data));
+        if (tries == SAVE_TRIES)
             break;
-        src += 8;
+        src++;
         if (blk + firstBlock + 1 == EEPROM_BLOCK_COUNT)
             break;
     }
-    if (tries == 5)
+    if (tries == SAVE_TRIES)
     {
-        src = (u8 *)gSaveFile + firstBlock * 8;
+        src = EEPROM_BLOCKS(gSaveFile) + firstBlock;
         for (vblk = 0; vblk < sizeBytes >> 3; vblk++)
         {
-            for (tries = 0; tries < 5; tries++)
-            {
-                err = eeprom_verify(vblk + firstBlock, (u16 *)src);
-                if (err == 0)
-                    break;
-            }
-            if (tries == 5)
+            TRY_BLOCK_KEEP(tries, err, eeprom_verify(vblk + firstBlock, src->data));
+            if (tries == SAVE_TRIES)
                 break;
-            src += 8;
+            src++;
             if (vblk + firstBlock + 1 == EEPROM_BLOCK_COUNT)
                 break;
         }
     }
     RESUME_IRQS(savedIe, savedDispstat);
-    if (tries == 5)
+    if (tries == SAVE_TRIES)
     {
         firstBlock = 0xFFFF;
     }
@@ -737,7 +736,7 @@ u32 save_options_write(void)
     vu16 savedDispstat;
     u8 songs[2];
     struct SaveFile *save;
-    u8 *block;
+    struct EepromBlock *block;
     s32 firstBlock;
     u32 i;
     s32 tries;
@@ -752,36 +751,28 @@ u32 save_options_write(void)
     STOP_IRQ_SOURCES();
     save->opts.sum = save_byte_sum((u8 *)&save->opts, CHECKED_BYTES);
     firstBlock = 1;
-    block = (u8 *)&gSaveFile->opts;
+    block = EEPROM_BLOCKS(&gSaveFile->opts);
     for (i = 0; i < 1; i++)
     {
-        for (tries = 0; tries < 5; tries++)
-        {
-            if (eeprom_write_block_wait(i + firstBlock, (u16 *)block) == 0)
-                break;
-        }
-        if (tries == 5)
+        TRY_BLOCK(tries, eeprom_write_block_wait(i + firstBlock, block->data));
+        if (tries == SAVE_TRIES)
             break;
-        block += 8;
+        block++;
     }
-    if (tries == 5)
+    if (tries == SAVE_TRIES)
     {
-        block = (u8 *)&gSaveFile->opts;
+        block = EEPROM_BLOCKS(&gSaveFile->opts);
         for (i = 0; i < 1; i++)
         {
-            for (tries = 0; tries < 5; tries++)
-            {
-                if (eeprom_verify(i + firstBlock, (u16 *)block) == 0)
-                    break;
-            }
-            if (tries == 5)
+            TRY_BLOCK(tries, eeprom_verify(i + firstBlock, block->data));
+            if (tries == SAVE_TRIES)
                 break;
-            block += 8;
+            block++;
         }
     }
     RESUME_IRQS(savedIe, savedDispstat);
     sound_driver_init();
-    if (tries == 5)
+    if (tries == SAVE_TRIES)
         return 0;
     return 1;
 }
@@ -794,7 +785,7 @@ u32 save_record_write(struct ScoreRecord *record, u8 keepSound)
     vu16 savedIe;
     vu16 savedDispstat;
     u8 songs[2];
-    u8 *blockPtr;
+    struct EepromBlock *blockPtr;
     s32 eepromBlock;
     s32 i;
     s32 tries;
@@ -811,31 +802,23 @@ u32 save_record_write(struct ScoreRecord *record, u8 keepSound)
     STOP_IRQ_SOURCES();
     record->sum = save_byte_sum((u8 *)record, CHECKED_BYTES);
     eepromBlock = EEPROM_BLOCK_COUNT - 1;
-    blockPtr = (u8 *)record;
+    blockPtr = EEPROM_BLOCKS(record);
     for (i = 0; i < 1; i++)
     {
-        for (tries = 0; tries < 5; tries++)
-        {
-            if (eeprom_write_block_wait(i + eepromBlock, (u16 *)blockPtr) == 0)
-                break;
-        }
-        if (tries == 5)
+        TRY_BLOCK(tries, eeprom_write_block_wait(i + eepromBlock, blockPtr->data));
+        if (tries == SAVE_TRIES)
             break;
-        blockPtr += 8;
+        blockPtr++;
     }
-    if (tries == 5)
+    if (tries == SAVE_TRIES)
     {
-        blockPtr = (u8 *)record;
+        blockPtr = EEPROM_BLOCKS(record);
         for (i = 0; i < 1; i++)
         {
-            for (tries = 0; tries < 5; tries++)
-            {
-                if (eeprom_verify(i + eepromBlock, (u16 *)blockPtr) == 0)
-                    break;
-            }
-            if (tries == 5)
+            TRY_BLOCK(tries, eeprom_verify(i + eepromBlock, blockPtr->data));
+            if (tries == SAVE_TRIES)
                 break;
-            blockPtr += 8;
+            blockPtr++;
         }
     }
     RESUME_IRQS(savedIe, savedDispstat);
@@ -844,7 +827,7 @@ u32 save_record_write(struct ScoreRecord *record, u8 keepSound)
         sound_driver_init();
         resume_music(players);
     }
-    if (tries == 5)
+    if (tries == SAVE_TRIES)
         return 0;
     return 1;
 }
@@ -888,7 +871,7 @@ u32 eeprom_fill(u32 mode, u8 fill)
         count = gEepromType->blocks;
         break;
     }
-    for (tries = 0; tries < 5; tries++)
+    for (tries = 0; tries < SAVE_TRIES; tries++)
     {
         err = 0;
         p = data;
@@ -913,7 +896,7 @@ u32 eeprom_fill(u32 mode, u8 fill)
                 break;
         }
     }
-    if (tries != 5)
+    if (tries != SAVE_TRIES)
     {
         CpuFill32(0, gSaveFile, sizeof(struct SaveFile));
     }
@@ -924,7 +907,7 @@ u32 eeprom_fill(u32 mode, u8 fill)
     REG_IF = savedIe;
     ok = 1;
     REG_IME = ok;
-    if (tries == 5)
+    if (tries == SAVE_TRIES)
         return 0;
     return ok;
 }
@@ -932,14 +915,14 @@ u32 eeprom_fill(u32 mode, u8 fill)
 // Writes buf (8-byte blocks) to the EEPROM from block `offset` counted back from the end of the save
 // area to its last block, then reads each block back and checks it. Runs with interrupts off:
 // stops the song slots, resets the sound driver and restarts the slots that were playing.
-void eeprom_write_end(u8 *buf, u16 offset)
+void eeprom_write_end(void *buf, u16 offset)
 {
     vu16 savedIe;
     u8 unused[8];
     u8 songIds[2];
     s32 blk;
     s32 first;
-    u8 *p;
+    struct EepromBlock *p;
     u32 playing;
 
     savedIe = REG_IE;
@@ -954,14 +937,14 @@ void eeprom_write_end(u8 *buf, u16 offset)
     p = buf;
     for (blk = first; blk < gEepromType->blocks; blk++)
     {
-        eeprom_write_block_wait(blk, (u16 *)p);
-        p += 8;
+        eeprom_write_block_wait(blk, p->data);
+        p++;
     }
     p = buf;
     for (blk = first; blk < gEepromType->blocks; blk++)
     {
-        eeprom_verify(blk, (u16 *)p);
-        p += 8;
+        eeprom_verify(blk, p->data);
+        p++;
     }
     sound_driver_init();
     resume_music(playing);
@@ -1011,13 +994,13 @@ u16 eeprom_clear_block(u32 unused0, u32 unused1, u16 block)
 /* Reads the whole EEPROM save image into buf, one 8-byte block at a time, retrying the whole
  * read up to 5 times. Interrupts are off meanwhile, and the song slots that were playing are
  * restarted afterwards. Returns 1. */
-u32 eeprom_read_all(u8 *buf)
+u32 eeprom_read_all(void *buf)
 {
     vu16 savedIe;
     u8 songIds[2];
     s32 attempt;
     s32 block;
-    u8 *cursor;
+    struct EepromBlock *cursor;
     u16 err;
     u32 playingSlots;
 
@@ -1025,16 +1008,16 @@ u32 eeprom_read_all(u8 *buf)
     savedIe = REG_IE;
     REG_IME = 0;
     REG_IE = 0;
-    for (attempt = 0; attempt < 5; attempt++)
+    for (attempt = 0; attempt < SAVE_TRIES; attempt++)
     {
         err = 0;
         cursor = buf;
         for (block = 0; block < gEepromType->blocks; block++)
         {
-            err = eeprom_read_block(block, (u16 *)cursor);
+            err = eeprom_read_block(block, cursor->data);
             if (err != 0)
                 break;
-            cursor += 8;
+            cursor++;
         }
         if (err == 0)
             break;
@@ -1047,7 +1030,7 @@ u32 eeprom_read_all(u8 *buf)
 /* Writes the save data in buf to every EEPROM block, reads it back to verify, and retries the whole
  * write up to 5 times. The song slots are stopped meanwhile and restarted afterward. Returns 1 when
  * a pass verified, 0 when all 5 passes failed. */
-u32 eeprom_write_all(u8 *buf)
+u32 eeprom_write_all(void *buf)
 {
     vu16 savedIe;
     u8 songIds[2];
@@ -1055,7 +1038,7 @@ u32 eeprom_write_all(u8 *buf)
     s32 block;
     s32 firstBlock;
     s32 blockCount;
-    u8 *cursor;
+    struct EepromBlock *cursor;
     u16 err;
     u32 playingSlots;
 
@@ -1065,26 +1048,26 @@ u32 eeprom_write_all(u8 *buf)
     REG_IE = 0;
     firstBlock = 0;
     blockCount = gEepromType->blocks;
-    for (attempt = 0; attempt < 5; attempt++)
+    for (attempt = 0; attempt < SAVE_TRIES; attempt++)
     {
         err = 0;
         cursor = buf;
         for (block = firstBlock; block < blockCount; block++)
         {
-            err = eeprom_write_block_wait(block, (u16 *)cursor);
+            err = eeprom_write_block_wait(block, cursor->data);
             if (err != 0)
                 break;
-            cursor += 8;
+            cursor++;
         }
         if (err == 0)
         {
             cursor = buf;
             for (block = firstBlock; block < blockCount; block++)
             {
-                err = eeprom_verify(block, (u16 *)cursor);
+                err = eeprom_verify(block, cursor->data);
                 if (err != 0)
                     break;
-                cursor += 8;
+                cursor++;
             }
             if (err == 0)
                 break;
@@ -1092,7 +1075,7 @@ u32 eeprom_write_all(u8 *buf)
     }
     REG_IE = savedIe;
     resume_music(playingSlots);
-    if (attempt == 5)
+    if (attempt == SAVE_TRIES)
         return 0;
     return 1;
 }
@@ -1420,7 +1403,7 @@ void file_select_update(struct FileSelect *obj)
                 obj->task.state = FILE_SELECT_FAILED;
                 break;
             }
-            if (obj->nextBlock != (CUR_SAVE_SLOT + 1) * SAVE_SLOT_BLOCKS + 2)
+            if (obj->nextBlock != SAVE_SLOT_FIRST_BLOCK(CUR_SAVE_SLOT + 1))
                 break;
             if (obj->action == SAVE_ACTION_ERASE)
             {
@@ -2420,7 +2403,6 @@ enum SaveMenuRow
     }
 
 /* The name of the area, uncovered and covered by two pens */
-#define NAME_X 32
 #define NAME_X 32 /* where the names of the area begin */
 #define PEN_Y 136
 #define PEN_Y_HIDDEN 192
@@ -2934,7 +2916,7 @@ void save_menu_update(struct SaveMenu *obj)
                 obj->task.state = SAVE_MENU_FAILED;
                 break;
             }
-            if (obj->nextBlock == (CUR_SAVE_SLOT + 1) * SAVE_SLOT_BLOCKS + 2)
+            if (obj->nextBlock == SAVE_SLOT_FIRST_BLOCK(CUR_SAVE_SLOT + 1))
             {
                 sound_driver_init();
                 obj->timer = 0;
@@ -3056,7 +3038,7 @@ u32 save_menu_input(struct SaveMenu *menu)
                 fonts = get_font(3);
                 if ((menu->saveFile->slotsUsed >> CUR_SAVE_SLOT) & 1)
                 {
-                    menu->nextBlock = (CUR_SAVE_SLOT * SAVE_SLOT_BLOCKS) + 2;
+                    menu->nextBlock = SAVE_SLOT_FIRST_BLOCK(CUR_SAVE_SLOT);
                 }
                 room_write_save(room);
                 save_slot_update(0);

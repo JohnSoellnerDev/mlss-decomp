@@ -94,6 +94,7 @@ struct SaveFile
 #define EEPROM_BLOCK_SIZE 8
 #define EEPROM_BLOCK_COUNT 0x400
 #define SAVE_SLOT_BLOCKS 0xDF
+#define SAVE_SLOT_FIRST_BLOCK(slot) ((slot) * SAVE_SLOT_BLOCKS + 2)
 
 /* gSaveSlotCtl: save/session state bits. */
 struct SaveCtl
