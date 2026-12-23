@@ -145,7 +145,7 @@ void mb_battle_load(void)
         player->coins = gMb.game->handicaps[i];
         mb_obj_update_meter(player);
     }
-    mb_init_mover_records();
+    mb_init_actors();
     mb_effect_pool_init();
     mb_scene_buf_init(scene->spawns);
     mb_scene_set_intervals();
@@ -248,9 +248,9 @@ void mb_battle_next_round(void)
         gMb.game->sceneNumber++;
         if ((gMb.game->sceneNumber & 3) == 0)
         {
-            if (gMb.game->battleCourse == 0)
+            if (gMb.game->battleLevel == 0)
                 gMb.game->sceneNumber = 0;
-            else if (gMb.game->battleCourse == 1)
+            else if (gMb.game->battleLevel == 1)
                 gMb.game->sceneNumber = 4;
             else
                 gMb.game->sceneNumber = 8;

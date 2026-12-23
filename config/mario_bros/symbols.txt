@@ -21,7 +21,7 @@
 03005A8C gMbFigureMask ram
 03005A90 gMbGameKind ram
 03005A98 gMbPartnerWords ram size=8
-03005AA0 gMbEffectSwitch ram
+03005AA0 gMbNoCartridge ram
 03005AA4 gMbPlayerCount ram
 03005AB0 gSoundInfo ram
 03006A60 gMPlayJumpTable ram size=90
@@ -227,25 +227,25 @@
 08F5B4C8 mb_link_error thumb
 08F5B564 mb_link_leave thumb
 08F5B594 mb_link_menu_step thumb
-08F5B61C mb_vblank_work thumb
-08F5B6A0 mb_noop_stub_08f5b6a0 thumb
-08F5B6A4 mb_init_program thumb
-08F5B8B4 mb_program_restart thumb
-08F5B8F4 mb_key_action_ready thumb
-08F5B9E8 mb_main_loop thumb
-08F5C06C mb_restart_cleared thumb
-08F5C098 mb_stage2_step thumb
-08F5C170 mb_stage1_may_advance thumb
-08F5C1FC mb_setup_stage2 thumb
-08F5C2DC mb_program_loop thumb
-08F5C8CA mb_irq_enable_code thumb
-08F5C908 mb_stage_begin thumb
-08F5CA8C mb_link_handshake thumb
-08F5CB38 mb_countdown_next_stage thumb
-08F5CBA4 mb_subphase_dispatch thumb
-08F5CBCC mb_init_mover_records thumb
-08F5CC20 mb_mover_reset_slot thumb
-08F5CC8C mb_draw_movers thumb
+08F5B61C mb_link_vblank_handler thumb
+08F5B6A0 mb_link_irq_nop thumb
+08F5B6A4 mb_link_game_init thumb
+08F5B8B4 mb_link_game_main thumb
+08F5B8F4 mb_link_classic_can_pause thumb
+08F5B9E8 mb_link_classic_loop thumb
+08F5C06C mb_link_restart thumb
+08F5C098 mb_link_lost_step thumb
+08F5C170 mb_link_battle_can_pause thumb
+08F5C1FC mb_link_lost thumb
+08F5C2DC mb_link_battle_loop thumb
+08F5C8CC mb_link_start_sound thumb
+08F5C908 mb_link_start_init thumb
+08F5CA8C mb_link_start_wait thumb
+08F5CB38 mb_link_start_game thumb
+08F5CBA4 mb_link_start_step thumb
+08F5CBCC mb_init_actors thumb
+08F5CC20 mb_reset_actor thumb
+08F5CC8C mb_update_actors thumb
 08F5CD0C mb_brick_bump thumb
 08F5CEE0 mb_brick_draw_stage thumb
 08F5CF8C mb_slot_box_overlap thumb
@@ -894,16 +894,16 @@
 08F9F8D6 gFireballNameTiles data size=C
 08F9F8E2 gHandicapMapOffsets data size=A
 08F9F8EC gLinkPhaseTable data size=60
-08F9F94C gIwramCallbackTable data size=38
-08F9F984 gStageFnTable data size=C
-08F9F990 gStage2TilesA data size=60
-08F9F9F0 gStage2TilesB data size=60
-08F9FA50 gStage2SpriteTiles data size=8
-08F9FA58 gStageFnTableProg data size=C
-08F9FA64 gStageSubphaseTable data size=10
-08F9FA74 gMoverSlotTemplate data size=3C
-08F9FAB0 gMoverDrawTable data size=4C
-08F9FAFC gAffineRotSets data size=40
+08F9F94C gLinkGameIrqHandlers data size=38
+08F9F984 gLinkClassicStageTable data size=C
+08F9F990 gLinkErrorTilesUpper data size=60
+08F9F9F0 gLinkErrorTilesLower data size=60
+08F9FA50 gLinkErrorLetters data size=8
+08F9FA58 gLinkBattleStageTable data size=C
+08F9FA64 gLinkStartPhaseTable data size=10
+08F9FA74 gActorTemplate data size=3C
+08F9FAB0 gActorUpdateTable data size=4C
+08F9FAFC gSpriteRotations data size=40
 08F9FB3C gBrickPlainTiles data size=48
 08F9FB84 gBrickBgTiles data size=48
 08F9FBCC gEnemySpriteTemplates data size=E8
@@ -1088,7 +1088,7 @@
 08FA4094 gFieldCastleMap data size=560
 08FA45F4 gFieldSnowMap data size=4CC
 08FA4AC0 gFieldAnimTiles data size=1C00
-08FA66C0 gSceneObjPalettesB data size=200
+08FA66C0 gBattleObjPalette data size=200
 08FA68C0 gMbUnk_08FA68C0 data size=5C8
 08FA6E88 gTitleBgPalette data size=200
 08FA7088 gTitleWallMap data size=310

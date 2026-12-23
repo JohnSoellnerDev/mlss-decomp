@@ -168,7 +168,7 @@ enum MbGameKind
 
 extern u8 gMbGameKind;
 extern u8 gMbPlayerCount;
-extern u8 gMbEffectSwitch;
+extern u8 gMbNoCartridge; /* the program came over the link cable */
 extern u8 gMbFigureMask;
 extern const u8 gFigureMaskTable[PLAYER_COUNT]; /* 1 << player */
 
@@ -184,6 +184,7 @@ extern MbFn *const gBattlePhaseTable[]; /* MbMain.phase in a battle: enum MbBatt
 extern MbFn *const gDispatchStepTable[]; /* MbMain.dispatchStep */
 
 void mb_irq_handler(void);
+void mb_irq_handler_no_timers(void);
 void mb_soft_reset(void);
 void mb_main_step(void);
 void mb_sleep_control(void);

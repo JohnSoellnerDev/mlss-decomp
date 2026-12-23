@@ -38,7 +38,7 @@ void mb_battle_play(void)
 {
     mb_effect_update_all();
     mb_figures_frame();
-    mb_draw_movers();
+    mb_update_actors();
     if (!gMb.game->frozen && !gMb.game->bonusCoins)
     {
         mb_spawn_schedule_tick();

@@ -9,7 +9,7 @@
 #include "mario_bros/link_draw.h"
 #include "mario_bros/m4a.h"
 #include "mario_bros/main.h"
-#include "mario_bros/program_init.h"
+#include "mario_bros/link_game.h"
 #include "mario_bros/song.h"
 #include "mario_bros/title.h"
 #include "struct/sio_multi_cnt.h"
@@ -963,7 +963,7 @@ static inline void start_game(void)
             gMb.scene = NULL;
         }
         register_ram_reset(RESET_SIO_REGS);
-        mb_program_restart();
+        mb_link_game_main();
     }
 }
 

@@ -9,6 +9,7 @@ enum MbSong
     SONG_COIN = 6,
     SONG_PERFECT = 7,
     SONG_JUMP = 11,
+    SONG_PAUSE = 20,
     SONG_EXTRA_LIFE = 20,
     SONG_JOIN = 28,
     SONG_BONUS_RESULT = 42,

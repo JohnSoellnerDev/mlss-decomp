@@ -88,7 +88,7 @@ irq_stack:
 	arm_func_start mb_irq_handler
 	dispatch_interrupt handlers, IRQ_SERIAL, IRQ_TIMER3, IRQ_HBLANK, IRQ_VCOUNT, IRQ_TIMER0, IRQ_TIMER1, IRQ_TIMER2, IRQ_DMA0, IRQ_DMA1, IRQ_DMA2, IRQ_DMA3
 
-@ The same without the timers 0 to 2, for a program that came over the link cable (mb_init_program).
+@ The same without the timers 0 to 2, for a program that came over the link cable (mb_link_game_init).
 	arm_func_start mb_irq_handler_no_timers
 	dispatch_interrupt handlers_no_timers, IRQ_SERIAL, IRQ_TIMER3, IRQ_HBLANK, IRQ_VCOUNT, IRQ_DMA0, IRQ_DMA1, IRQ_DMA2, IRQ_DMA3
 

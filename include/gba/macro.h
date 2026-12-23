@@ -51,6 +51,12 @@
         DmaSet(channel, &tmp, dst, ((DMA_ENABLE | DMA_32BIT | DMA_SRC_FIXED) << 16) | ((size) / 4)); \
     }
 
+#define DmaFill16(channel, value, dst, size)                                             \
+    {                                                                                    \
+        vu16 tmp = (vu16)(value);                                                        \
+        DmaSet(channel, &tmp, dst, ((DMA_ENABLE | DMA_SRC_FIXED) << 16) | ((size) / 2)); \
+    }
+
 // DmaSet without reading the control register back
 #define DMA_START(channel, src, dst, control)               \
     {                                                       \

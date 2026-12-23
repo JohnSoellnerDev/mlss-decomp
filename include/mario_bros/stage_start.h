@@ -3,7 +3,7 @@
 
 #include "global.h"
 
-void mb_draw_movers(void);
-void mb_init_mover_records(void);
+void mb_update_actors(void);
+void mb_init_actors(void);
 
 #endif /* GUARD_MARIO_BROS_STAGE_START_H */

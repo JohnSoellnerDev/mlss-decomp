@@ -107,9 +107,9 @@ void mb_battle_reset(void)
 {
     u8 i;
 
-    if (gMb.game->battleCourse == 0)
+    if (gMb.game->battleLevel == 0)
         gMb.game->sceneNumber = BATTLE_LEVELS_1;
-    else if (gMb.game->battleCourse == 1)
+    else if (gMb.game->battleLevel == 1)
         gMb.game->sceneNumber = BATTLE_LEVELS_2;
     else
         gMb.game->sceneNumber = BATTLE_LEVELS_3;

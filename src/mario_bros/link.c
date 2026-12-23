@@ -33,7 +33,7 @@ void mb_link_init(void)
 
 /* One frame of the link: takes over the data to send and copies what came. Returns a bit for every console that
  * sent something new. */
-u8 mb_link_main(u16 *sendData, u16 *recvData)
+u32 mb_link_main(u16 *sendData, u16 *recvData)
 {
     switch (gMbLink.state)
     {
@@ -45,7 +45,7 @@ u8 mb_link_main(u16 *sendData, u16 *recvData)
             REG_IE &= ~IRQ_SERIAL;
             REG_IE |= IRQ_TIMER3;
             REG_IF = IRQ_SERIAL | IRQ_TIMER3;
-            REG_TM3CNT = 0x00C08800;
+            REG_TM3CNT = LINK_TIMER;
             gMbLink.type = SIO_MULTI_SD;
             REG_SIO_MULTI->busy = 1;
         }
@@ -69,7 +69,7 @@ void mb_link_send_data_set(u16 *data)
     gMbLink.nextSend->state = gMbLink.state;
 }
 
-u8 mb_link_recv_data_check(u16 *data)
+u32 mb_link_recv_data_check(u16 *data)
 {
     s32 i;
     s32 j;

@@ -44,8 +44,8 @@ struct MbGame
     /* 3B */ u8 fieldAnimStep; /* the moving part of the picture behind the field */
     /* 3C */ u8 fieldAnimTimer;
     /* 3D */ u8 playersOver : 4; /* classic: bit n: player n has no lives left */
-    /* 3D */ u8 battleCourse : 2; /* which of the three groups of courses the battle uses */
-    /* 3D */ u8 unk3D_6 : 1;
+    /* 3D */ u8 battleLevel : 2; /* easy, normal or hard: BOOT_OPTIONS */
+    /* 3D */ u8 battleFireballs : 1;
     /* 3D */ u8 classicChosen : 1; /* the title screen shows "PRESS START" instead of the menu */
     /* 3E */ u8 handicaps[4]; /* battle: coins that every player has at the start of a round */
     /* 42 */ u8 credits; /* how often a player may still continue */

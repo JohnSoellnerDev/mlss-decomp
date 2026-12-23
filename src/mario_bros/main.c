@@ -42,7 +42,7 @@ void mb_main_step(void)
             gMb.game->frozen = 0;
             gMb.game->redrawPanel = 1;
             mb_redraw_panel();
-            m4a_song_start(SONG_EXTRA_LIFE);
+            m4a_song_start(SONG_PAUSE);
             m4a_mplay_volume_control(&gMPlayMusic, 0x1F, 0x100);
         }
         return;
@@ -53,7 +53,7 @@ void mb_main_step(void)
         gMb.game->frozen = 1;
         gMb.game->redrawPanel = 1;
         mb_redraw_panel();
-        m4a_song_start(SONG_EXTRA_LIFE);
+        m4a_song_start(SONG_PAUSE);
         m4a_mplay_volume_control(&gMPlayMusic, 0x1F, 0x64);
     }
     gStageHandlerTable[gMb.stage]();

@@ -211,7 +211,7 @@ void mb_classic_load(void)
     mb_init_figures();
     gMb.game->redrawPanel = TRUE;
     mb_redraw_panel();
-    mb_init_mover_records();
+    mb_init_actors();
     mb_effect_pool_init();
     mb_scene_buf_init(scene->spawns);
     mb_scene_set_intervals();
@@ -424,7 +424,7 @@ void mb_classic_play(void)
     {
         mb_effect_update_all();
         mb_figures_frame();
-        mb_draw_movers();
+        mb_update_actors();
     }
     mb_redraw_panel();
     if (!gMb.game->frozen && !gMb.game->bonusCoins)
@@ -665,7 +665,7 @@ void mb_classic_play_on(void)
         }
         mb_effect_update_all();
         mb_figures_frame();
-        mb_draw_movers();
+        mb_update_actors();
     }
     mb_redraw_panel();
     if (!gMb.game->frozen || gMb.pause == PAUSE_OFF)

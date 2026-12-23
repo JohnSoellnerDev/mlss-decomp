@@ -6,7 +6,7 @@
 struct MbActor;
 struct MbPlayer;
 
-/* MbActor.kind and gMb.actorKinds: index + 1 into gMoverDrawTable */
+/* MbActor.kind and gMb.actorKinds: index + 1 into gActorUpdateTable */
 enum MbActorKind
 {
     ACTOR_NONE = 0,

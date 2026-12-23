@@ -6,6 +6,9 @@
 #define LINK_PLAYERS_MAX 4
 #define LINK_WORD_COUNT 1 /* halfwords that every console sends a frame */
 
+/* Timer 3 of the parent: its interrupt starts the transfers, one every 0x7800 cycles. */
+#define LINK_TIMER (((TIMER_ENABLE | TIMER_IRQ_ENABLE) << 16) | 0x8800)
+
 /* What the consoles send before the game (gMbPartnerWords) */
 #define LINK_WORD_FREE 0xFFFF /* nobody there */
 #define LINK_WORD_IDLE 0xFEFE
@@ -20,6 +23,10 @@
 #define LINK_WORD_KEYS 0x1000 /* with the pressed keys */
 #define LINK_WORD_KIND_MASK 0xFC00
 
+/* What they send in the game until the keys follow */
+#define LINK_WORD_READY 0xF9F9
+#define LINK_WORD_BEGIN 0xFC00 /* the parent, when all are ready */
+
 /* gMbLinkState: the answers of a child to the parent (mb_link_handshake_intr) */
 enum MbLinkState
 {
@@ -33,6 +40,16 @@ enum MbLinkState
     LINK_STATE_PLAYER_COUNT = 8,
     LINK_STATE_JOINED = 9,
     LINK_STATE_OFF = 0xF0
+};
+
+/* gMbLinkState during the game */
+enum MbGameLinkState
+{
+    GAME_LINK_NONE = 0,
+    GAME_LINK_READY = 1,
+    GAME_LINK_BEGIN = 2,
+    GAME_LINK_KEYS = 3, /* every console sends its held keys once a frame */
+    GAME_LINK_LOST = 4
 };
 
 /* The packet of a frame. While it is sent, the last halfword goes out until the next frame. */
@@ -69,14 +86,16 @@ struct MbLink
 };
 
 extern struct MbLink gMbLink;
-extern u8 gMbLinkState; /* enum MbLinkState */
+extern u8 gMbLinkState; /* enum MbLinkState, in the game enum MbGameLinkState */
+extern u16 gMbLinkWordOut[LINK_WORD_COUNT]; /* what this console sends in the game */
+extern u32 gMbLinkResult; /* bit n: something new came from console n (mb_link_main) */
 extern u16 gMbPartnerWords[LINK_PLAYERS_MAX]; /* the last halfword of every console */
 extern const u16 gLinkGameCode[2]; /* "AMAE" */
 
 void mb_link_init(void);
-u8 mb_link_main(u16 *sendData, u16 *recvData);
+u32 mb_link_main(u16 *sendData, u16 *recvData);
 void mb_link_send_data_set(u16 *data);
-u8 mb_link_recv_data_check(u16 *data);
+u32 mb_link_recv_data_check(u16 *data);
 void mb_link_intr(void);
 void mb_link_handshake_init(void);
 u8 mb_link_words_valid(void);
