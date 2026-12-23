@@ -19,13 +19,16 @@
 /* The sprites of the shots that more than one of them has */
 enum ShotSprite
 {
+    SPRITE_SOUL_RIGHT_HAND = 0x4031,
+    SPRITE_SOUL_LEFT_HAND = 0x4032,
     SPRITE_SOUL_ARM_PART = 0x4033, /* the purple lumps arms and orbs are made of */
     SPRITE_PINK_SPIKES = 0x403D, /* the crest of a shock wave */
     SPRITE_KOOPALING_FIRE = 0x4040,
     SPRITE_ENERGY_BALL = 0x4059, /* its second action is the explosion */
     SPRITE_DRY_BONES_HEAD_AT_MARIO = 0x4062,
     SPRITE_DRY_BONES_HEAD_AT_LUIGI = 0x4063,
-    SPRITE_HAMMER = 0x4138
+    SPRITE_HAMMER = 0x4138,
+    SPRITE_NUMBER = 0x8031 /* action n shows the number n */
 };
 
 enum DryBonesHeadAction

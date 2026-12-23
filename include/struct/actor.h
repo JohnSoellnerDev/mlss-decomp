@@ -625,8 +625,14 @@ union ActorWork
     {
         s32 hits;
         s32 unused[2];
-        s32 blocks; /* that have not come down yet; then effectTimer */
+        s32 blocks; /* that have not come down yet */
     } laserSweep;
+
+    struct
+    {
+        s32 unused[3];
+        s32 effectTimer; /* frames until the next particles, once the blocks are there */
+    } laserCountdown;
 
     struct
     {
