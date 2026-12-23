@@ -61,11 +61,7 @@ u32 dma_copy_or_queue(const void *src, void *dst, u32 len, u32 unit, u32 flags)
             }
             else
             {
-                /* without the loop around it the function gets other registers */
-                do
-                {
-                    gSys.dmaCount++;
-                } while (0);
+                gSys.dmaCount++;
             }
             entry->src = (u32)src;
             entry->dst = (u32)dst;

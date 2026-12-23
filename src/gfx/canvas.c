@@ -637,7 +637,7 @@ void canvas_draw_edge(struct Canvas *canvas, s16 x0, s16 y0, s16 x1, s16 y1)
     }
 }
 
-static inline s32 is_odd(s32 n)
+static inline bool is_odd(s32 n)
 {
     return n & 1;
 }

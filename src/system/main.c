@@ -56,7 +56,7 @@ void agb_main(void)
     if (gResetInfo.bootMode == BOOT_MARIO_BROS)
         __mario_bros_start_from_thumb();
     REG_SOUNDCNT_L = 0;
-    REG_SOUNDCNT_H &= 0xCCFF;
+    REG_SOUNDCNT_H &= ~0x3300; /* both FIFOs off on both sides */
     register_ram_reset(0xFC); /* all but EWRAM and IWRAM */
     REG_WAITCNT = WAITCNT_ROM_FAST;
     CpuFillFrom(fill, 0, (void *)IWRAM_START, gUnpackStackTop - (IWRAM_START + UNPACK_STACK_SIZE));

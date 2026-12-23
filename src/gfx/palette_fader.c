@@ -419,7 +419,7 @@ void palette_fader_step(struct PaletteFader *fader)
 {
     struct PaletteSlot *slot;
     s32 i;
-    s32 release;
+    bool release;
     u16 colors[2];
 
     release = false;

@@ -125,8 +125,7 @@ void *heap_alloc_block(u32 pool, u32 size, const u8 *tag)
                     left = blockSize - sizeof(struct HeapBlock);
                     rest->size = (left - size) | HEAP_BLOCK_FREE;
                     rest->prev = block;
-                    next = block->next;
-                    rest->next = next;
+                    rest->next = next = block->next;
                     for (k = 0; k < 4; k++)
                         rest->tag[k] = HEAP_FREE_TAG[k];
                     if (next != NULL)

@@ -21,6 +21,11 @@ static inline void wipe_rotate(s32 *x, s32 *y, u8 angle)
     }
 }
 
+/* The point function of a wipe: for a frame the points, before the first of which one value is skipped, and for -1
+ * their number */
+typedef s16 *WipePointsFn(s32 frame);
+typedef u8 WipeCountFn(s32 frame);
+
 #define WIPE_VERTS(task) ((struct Vec2 *)(task)->buffer)
 
 extern const u8 gWipeTaskClass[];
@@ -135,7 +140,7 @@ struct WipeTask *wipe_init(struct WipeTask *obj, u8 taskKind, const u8 *tag, u8 
         break;
     case WIPE_FUNCTION_BACKWARDS:
     case WIPE_FUNCTION:
-        obj->vertexCount = ((u8 (*)(s32))obj->shape)(-1);
+        obj->vertexCount = ((WipeCountFn *)obj->shape)(-1);
         obj->buffer = heap_alloc_block(1, obj->vertexCount * sizeof(struct Vec2), gHeapTagWipePoints);
         obj->time.left = duration;
         ((u32 (*)(struct WipeTask *))wipe_step)(obj);
@@ -343,7 +348,7 @@ void wipe_step(struct WipeTask *task)
         struct Vec2 *verts;
 
         GET_WIPE_TIME(frames, task, WIPE_FUNCTION_BACKWARDS)
-        coords = ((s16 * (*)(s32)) task->shape)(frames);
+        coords = ((WipePointsFn *)task->shape)(frames);
         for (i = 0; i < task->vertexCount; i++)
         {
             verts = &WIPE_VERTS(task)[i];
