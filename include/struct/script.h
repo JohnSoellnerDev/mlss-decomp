@@ -175,22 +175,30 @@ enum ShakeMode
     SHAKE_ON
 };
 
-/* Script variable the menu scripts set: the slot object whose thread runs */
+/* Script variable the menu scripts set: the sprite whose thread runs */
 #define MENU_VAR_SLOT 51
 
-/* State of the menu scripts: the main thread and one per slot object of the screen. */
+/* What menu_script_mode returns */
+enum MenuScriptMode
+{
+    MENU_SCRIPT_OVER,
+    MENU_SCRIPT_RETURNED, /* the script gave the screen back with cmd_menu_return */
+    MENU_SCRIPT_RUNNING
+};
+
+/* State of the menu scripts: the main thread and one per sprite of the screen (struct TweenEntry). */
 struct MenuScriptState
 {
     struct ScriptThread threads[13];
-    u32 handles[32]; /* sprites made by cmd_menu_load_sprite, handleCount of them */
+    struct Sprite *sprites[32]; /* made by cmd_menu_load_sprite to have their graphics unpacked */
     u32 vars[SCRIPT_STATE_VARS];
     u32 localFlags;
     u8 curThread;
-    u8 mode; /* 2 while a script runs, 1: until the script says so, 0: done */
-    u8 handlesBusy : 1; /* handles were pushed this frame */
-    u8 handleCount : 7;
-    u8 ownSlots : 1; /* the screen's 12 slot objects belong to the script */
-    u8 unk9A3_1 : 7;
+    u8 mode; /* enum MenuScriptMode */
+    u8 spriteAdded : 1; /* one of them was made this frame */
+    u8 spriteCount : 7;
+    u8 usesTweens : 1; /* the screen's 12 sprites belong to the script */
+    u8 unused : 7;
     u8 filler9A4[4];
 };
 
@@ -199,7 +207,7 @@ struct MenuScript
 {
     struct Task task;
     u8 ctx[4];
-    struct Emotes *slotTable; /* the sprites shown over the text box */
+    struct Emotes *emotes; /* the sprites shown over the text box */
     struct MenuScriptState *state;
     struct TextLayer *text;
 };
