@@ -273,7 +273,7 @@ void battle_setup_init_parts(struct TaskNode *task)
     gWorld->screen.tiles = sprite_load_tiles(0, SPRITE_SHADOW, -1, 1);
     task->fn = battle_setup_make_shadows;
     task->timer = 0;
-    queue_tile_upload(2, picture_entry(gPictureOffsets[54]), (void *)0x06016800, 0x200, NULL, 0);
+    queue_tile_upload(2, picture_entry(gPictureOffsets[54]), OBJ_TILES(0x340), 0x200, NULL, 0);
     MEM_COPY(picture_entry(gPictureOffsets[gSys.gbPlayer != 0 ? 56 : 55]), OBJ_PALETTE(10), 0x20);
     gSys.objPalDirty |= 0x400;
     task->fn = battle_setup_make_shadows;

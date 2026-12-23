@@ -46,8 +46,8 @@ struct TileWindow *tile_window_init(struct TileWindow *win)
 void tile_window_load_frames(struct TileWindow *win)
 {
     MEM_FILL(0, BG_TILES(1, 0), 0x9000);
-    MEM_FILL(0, (u8 *)0x0600F000, 0x1000);
-    queue_tile_upload(2, battle_picture(gBattlePictureIds[0]), (u8 *)0x06008000, 0x2C0, NULL, 0);
+    MEM_FILL(0, BG_MAP(30), 2 * BG_MAP_SIZE);
+    queue_tile_upload(2, battle_picture(gBattlePictureIds[0]), BG_TILES(2, 0), 0x2C0, NULL, 0);
     MEM_COPY(battle_picture_palette(9), BG_PALETTE(8), 0xC0);
     gSys.bgPalDirty |= 0x3F00; /* BG palette banks 8-13 */
 }
@@ -559,8 +559,8 @@ void tile_window_show(struct TileWindow *win)
     REG_BUF_WIN0V = WIN_RANGE(0, SCREEN_HEIGHT);
     REG_BUF_WIN1H = WIN_RANGE(0, SCREEN_WIDTH);
     REG_BUF_WIN1V = WIN_RANGE(0, SCREEN_HEIGHT);
-    dma_fill_or_queue(0, (void *)(VRAM + 0x8000), 0x5000, 0x20, 0);
-    dma_fill_or_queue(0, (void *)(VRAM + 0xF800), 0x800, 0x20, 0);
+    dma_fill_or_queue(0, BG_TILES(2, 0), 0x5000, 0x20, 0);
+    dma_fill_or_queue(0, BG_MAP(31), BG_MAP_SIZE, 0x20, 0);
 }
 
 /* Destructor of a tile window: the display is as before tile_window_show. */

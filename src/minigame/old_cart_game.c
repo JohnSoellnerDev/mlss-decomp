@@ -245,7 +245,7 @@ struct OldCartGame *old_cart_game_init(struct OldCartGame *game, u8 kind, const 
     src = CART_BG_TILES;
     buf = heap_new_array(read_packed_length(src), 1, gHeapTagOldCartUnpack, 0);
     gRamDecompressRoutine(src, buf);
-    CpuFastCopy(buf, (void *)VRAM, 0x8000);
+    CpuFastCopy(buf, BG_TILES(0, 0), 0x8000);
     if (buf != NULL)
         heap_delete_array(buf);
     CpuFastCopy(gCartPalette, BG_PALETTE(0), 0x200);
@@ -257,7 +257,7 @@ struct OldCartGame *old_cart_game_init(struct OldCartGame *game, u8 kind, const 
         *color = palette_scale2(*color);
     }
 
-    CpuFastCopy(gCartDarknessMap, BG_MAP(18), 0x1000);
+    CpuFastCopy(gCartDarknessMap, BG_MAP(18), 2 * BG_MAP_SIZE);
     gSys.bgPalDirty |= 0xFF;
     for (j = 0; j < 0x40; j++)
         game->waterPalette[j] = palette_half(&gCartPalette[j]);

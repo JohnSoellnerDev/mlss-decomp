@@ -305,7 +305,7 @@ void pause_transition_step(struct PauseMenu *menu)
             break;
         case SLIDE_AT_OVERVIEW:
             menu->page = PAUSE_PAGE_OVERVIEW;
-            MEM_FILL(0, (void *)(VRAM + 0x8000), 0x7800);
+            MEM_FILL(0, BG_TILES(2, 0), 0x7800);
             menu->redraw = PAUSE_REDRAW_TEXTS;
             menu->dispcnt = PAUSE_DISPCNT(DISPCNT_BG0_ON | DISPCNT_BG2_ON);
             break;

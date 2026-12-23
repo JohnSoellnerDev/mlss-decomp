@@ -707,7 +707,7 @@ void fx_particles_start(struct EffectTask *task)
 {
     struct NodeEffectScript *script = (struct NodeEffectScript *)task->script;
 
-    queue_tile_upload(2, picture_entry(gPictureOffsets[script->picture]), (void *)0x06016800, 0x100, NULL, 0);
+    queue_tile_upload(2, picture_entry(gPictureOffsets[script->picture]), OBJ_TILES(0x340), 0x100, NULL, 0);
     MEM_COPY(picture_palette(script->picture + 1), OBJ_PALETTE(15), 0x20);
     gSys.objPalDirty |= 1 << 15;
     gWorld->palette15Users++;
@@ -963,7 +963,7 @@ void light_shape_stop(void)
         gWorld->effectState.bldCnt = 0;
         gWorld->savedWinOut = 0;
         gWorld->savedIrq = NULL;
-        MEM_FILL(0, (u8 *)0x0600F000, 0x500);
+        MEM_FILL(0, BG_MAP(30), 0x500);
         DmaStop(0);
     }
 }
@@ -1329,7 +1329,7 @@ void fx_picture_remove(void)
         REG_BUF_BG2HOFS = 0;
         REG_BUF_BG2VOFS = 0;
     }
-    dma_fill_or_queue(0, (void *)0x0600F000, 0x800, 0x20, 0);
+    dma_fill_or_queue(0, BG_MAP(30), BG_MAP_SIZE, 0x20, 0);
 }
 
 /* Turns the pair (*a, *b) by angle (0-255) in its plane. The table values are used at 1/64, so the
@@ -1554,7 +1554,7 @@ void light_shape_first_vblank(void)
     gWorld->savedIrq();
     REG_WIN0H = 0;
     REG_WIN1H = 0;
-    MEM_FILL(0xE1FFE1FF, (u8 *)0x0600F000, 0x500);
+    MEM_FILL(0xE1FFE1FF, BG_MAP(30), 0x500);
     set_irq_callback(IRQ_SLOT_SPECIAL_MODE, light_shape_vblank);
 }
 

@@ -337,7 +337,7 @@ void menu_map_draw(struct MenuMap *map)
     menu_map_load_layouts(map);
     menu_map_load_metatiles(map, 0);
     menu_map_draw_layers(map);
-    dma_copy_or_queue(map->bgBuf, (void *)VRAM, MAP_BG_SIZE, 0x20, 0);
+    dma_copy_or_queue(map->bgBuf, BG_MAP(0), MAP_BG_SIZE, 0x20, 0);
 }
 
 /* Changes to another map: it is loaded from the start again. */

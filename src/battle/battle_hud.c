@@ -1055,7 +1055,7 @@ void cursor_place_in_list(s32 index, s32 list, s32 highlighted, s32 modeBase)
 
 /* A 2-frame OBJ tile animation: each frame is 8 tiles (0x100 bytes) of a 16-tile block in gWorkBuf,
  * copied to the same OBJ VRAM tiles. gWorld->uploadState counts the frames down. */
-#define ANIM_TILES_VRAM 0x060113A0 /* OBJ VRAM the current frame is copied to */
+#define ANIM_TILES_VRAM OBJ_TILES(0x9D) /* OBJ VRAM the current frame is copied to */
 #define ANIM_FRAME_BYTES 0x100 /* 8 tiles of 4bpp */
 #define ANIM_PERIOD 0x26 /* frames per animation cycle */
 #define ANIM_SECOND_HALF 0x13 /* countdown value that shows the second frame */
@@ -1068,14 +1068,14 @@ void bros_level_icon_step(u16 block)
     countdown = gWorld->uploadState;
     if (countdown == 0)
     {
-        dma_copy_or_queue(gWorkBuf->lines.tiles.animTiles[block * 16], (void *)ANIM_TILES_VRAM,
-                          ANIM_FRAME_BYTES, 0x20, 0);
+        dma_copy_or_queue(gWorkBuf->lines.tiles.animTiles[block * 16], ANIM_TILES_VRAM, ANIM_FRAME_BYTES,
+                          0x20, 0);
         gWorld->uploadState = ANIM_PERIOD;
     }
     else if (countdown == ANIM_SECOND_HALF)
     {
-        dma_copy_or_queue((u8 *)gWorkBuf->lines.tiles.animTiles + (((block << 4) + 8) << 5),
-                          (void *)ANIM_TILES_VRAM, ANIM_FRAME_BYTES, 0x20, 0);
+        dma_copy_or_queue((u8 *)gWorkBuf->lines.tiles.animTiles + (((block << 4) + 8) << 5), ANIM_TILES_VRAM,
+                          ANIM_FRAME_BYTES, 0x20, 0);
     }
     gWorld->uploadState--;
 }
@@ -2312,8 +2312,7 @@ void hp_panel_set_mode(u32 index, u32 mode)
     if (panel != NULL && panel->index != mode)
     {
         panel->index = mode;
-        dma_copy_or_queue(gWorld->tileBank + (((mode * 3) << 8) + 0x1880), (void *)0x06010DE0, 0x300, 0x20,
-                          0);
+        dma_copy_or_queue(gWorld->tileBank + (((mode * 3) << 8) + 0x1880), OBJ_TILES(0x6F), 0x300, 0x20, 0);
         switch ((s32)mode)
         {
         case HP_PANEL_HP_AND_BP:
@@ -2552,11 +2551,11 @@ void bros_level_icon_show(u16 block)
     u8 countdown = gWorld->uploadState;
 
     if (countdown > ANIM_SECOND_HALF)
-        dma_copy_or_queue(gWorkBuf->lines.tiles.animTiles[block * 16], (void *)ANIM_TILES_VRAM,
-                          ANIM_FRAME_BYTES, 0x20, 0);
+        dma_copy_or_queue(gWorkBuf->lines.tiles.animTiles[block * 16], ANIM_TILES_VRAM, ANIM_FRAME_BYTES,
+                          0x20, 0);
     else if (countdown > 0 && countdown <= 0x12)
-        dma_copy_or_queue((u8 *)gWorkBuf->lines.tiles.animTiles + (((block << 4) + 8) << 5),
-                          (void *)ANIM_TILES_VRAM, ANIM_FRAME_BYTES, 0x20, 0);
+        dma_copy_or_queue((u8 *)gWorkBuf->lines.tiles.animTiles + (((block << 4) + 8) << 5), ANIM_TILES_VRAM,
+                          ANIM_FRAME_BYTES, 0x20, 0);
 }
 
 void bros_level_icon_load(void)

@@ -291,7 +291,7 @@ struct TitleScreen *title_init(struct TitleScreen *title, u32 prio, const u8 *ta
     gRamDecompressRoutine(gTitleLogoTiles, block);
     CpuFastCopy(block, BG_TILES(1, 0), read_packed_length(gTitleLogoTiles));
     CpuFastCopy(gTitleCopyrightMap, BG_MAP(24), 0x500);
-    CpuFastCopy(gTitleSkyMap, BG_MAP(26), 0x1000);
+    CpuFastCopy(gTitleSkyMap, BG_MAP(26), 2 * BG_MAP_SIZE);
     CpuFastCopy(gTitleLogoMap, BG_MAP(25), 0x4E0);
     heap_delete(block);
     sprites_init(0, 0, 0, 0);

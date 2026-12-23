@@ -15,7 +15,7 @@
 
 #define BATTLE_BG_MAP_SIZE 0x2000
 #define BATTLE_BG_TILE_PART_SIZE 0x2000
-#define BATTLE_BG_VRAM ((void *)(VRAM + 0xD000))
+#define BATTLE_BG_VRAM BG_MAP(26)
 
 /* BattleBg.backMode. A layer that drifts takes its direction from the low 3 bits (gDriftX, gDriftY). */
 #define BATTLE_BG_ONLY_X 1 /* y moves as fast as the camera */
@@ -171,7 +171,7 @@ void battle_bg_step(struct BattleMap *map)
     case MAP_PHASE_TILES_2:
         if (gTileUnpackJob.state != UNPACK_DONE)
             break;
-        CpuFastCopy(map->tileBuf, (void *)VRAM, BATTLE_BG_TILE_PART_SIZE);
+        CpuFastCopy(map->tileBuf, BG_TILES(0, 0), BATTLE_BG_TILE_PART_SIZE);
         map->phase++;
         gTileUnpackJob.state = UNPACK_DONE;
         part = gBattleBgTilesetParts[tileset].part1;

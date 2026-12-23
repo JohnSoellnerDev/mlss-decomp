@@ -215,7 +215,7 @@ struct CartGame *cart_game_init(struct CartGame *game, u8 kind, const u8 *tag)
     packedGfx = CART_BG_TILES;
     unpacked = heap_new_array(read_packed_length(packedGfx), 1, gHeapTagCartUnpack, 0);
     gRamDecompressRoutine(packedGfx, unpacked);
-    CpuFastCopy(unpacked, (void *)VRAM, 0x8000);
+    CpuFastCopy(unpacked, BG_TILES(0, 0), 0x8000);
     if (unpacked != NULL)
         heap_delete_array(unpacked);
 
@@ -233,7 +233,7 @@ struct CartGame *cart_game_init(struct CartGame *game, u8 kind, const u8 *tag)
             BRIGHTEN_PALETTE(pal, 5)
     }
 
-    CpuFastCopy(gCartDarknessMap, BG_MAP(24), 0x1000);
+    CpuFastCopy(gCartDarknessMap, BG_MAP(24), 2 * BG_MAP_SIZE);
     gSys.bgPalDirty |= BG_PALETTES_BUT_TEXT;
 
     src = BG_PALETTE(0);

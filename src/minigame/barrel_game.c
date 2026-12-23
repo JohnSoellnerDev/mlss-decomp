@@ -173,10 +173,10 @@ struct BarrelGame *barrel_game_init(struct BarrelGame *game, u8 prio, const u8 *
     dialog_set_sound(game->window, SE_BINK_TALK);
     /* backgrounds: tiles at VRAM + 0 (BG2, BG3) and + 0x4000 (BG0), maps at + 0x7000 (BG2),
      * + 0x6800 (BG3) and + 0x7800 (BG0, cleared) */
-    vram_load_packed(gBarrelTiles, (void *)VRAM);
+    vram_load_packed(gBarrelTiles, BG_TILES(0, 0));
     vram_load_packed(gBarrelHudMap, HUD_MAP);
     vram_load_packed(gBarrelBoardMap, BOARD_MAP);
-    vram_load_packed(gBarrelCellTiles, (void *)(VRAM + 0x4000));
+    vram_load_packed(gBarrelCellTiles, BG_TILES(1, 0));
     if (gSys.gbPlayer == 1)
     {
         vram_load_packed(gBarrelPalettesBright, BG_PALETTE(0));

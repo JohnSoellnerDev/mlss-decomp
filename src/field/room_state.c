@@ -301,7 +301,7 @@ void room_circle_wipe_done(void *shape)
     gSys.cpuCopy = 0;
     if (wipe->mode == FADE_CIRCLE_OPEN)
     {
-        MEM_FILL(0, (void *)(VRAM + 0xC000), 0x20);
+        MEM_FILL(0, BG_TILES(3, 0), 0x20);
         REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(21);
     }
 }
@@ -354,8 +354,8 @@ void room_load_tiles(struct Room *room, u16 bank)
 /* Copies the tiles of the popups and the buttons to the video memory. */
 void room_copy_shared_tiles(struct Room *room)
 {
-    dma_copy_or_queue(room->gfx->tiles[0]->dst, (void *)(OBJ_VRAM + 0x400), 0x4C0, 32, 0);
-    dma_copy_or_queue(room->gfx->tiles[3]->dst, (void *)(OBJ_VRAM + 0x8C0), 0x500, 32, 0);
+    dma_copy_or_queue(room->gfx->tiles[0]->dst, OBJ_TILES(0x20), 0x4C0, 32, 0);
+    dma_copy_or_queue(room->gfx->tiles[3]->dst, OBJ_TILES(0x46), 0x500, 32, 0);
 }
 
 /* Unpacks the frames of the sprites that every room uses. */

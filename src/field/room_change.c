@@ -65,8 +65,8 @@ void room_restore_display(struct Room *room)
     if (room->restoresBg0)
     {
         REG_BUF_BG0CNT = room->savedBg0Cnt;
-        MEM_FILL(0, (void *)(VRAM + 0xC000), 0x20);
-        MEM_FILL(0, (void *)(VRAM + 0xC800), 0x800);
+        MEM_FILL(0, BG_TILES(3, 0), 0x20);
+        MEM_FILL(0, BG_MAP(25), BG_MAP_SIZE);
         room->restoresBg0 = 0;
     }
     gBgRequestPtr->win0On = 0;
@@ -163,8 +163,8 @@ void room_start_circle_wipe(struct Room *room, u32 mode, u32 duration, s16 x, s1
 
     field_script_clear_text_box(room->script);
     room->messageDelay = 0;
-    MEM_FILL(0x99999999, (void *)(VRAM + 0xC000), 0x20);
-    MEM_FILL(0xF000F000, (void *)(VRAM + 0xC800), 0x800);
+    MEM_FILL(0x99999999, BG_TILES(3, 0), 0x20);
+    MEM_FILL(0xF000F000, BG_MAP(25), BG_MAP_SIZE);
     switch (mode)
     {
     case FADE_CIRCLE_OPEN:

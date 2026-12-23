@@ -9,14 +9,14 @@
 #include "struct/task.h"
 
 /* The BG map with the board and the marks of the two cursors; off screen it has the arrows for the marks. */
-#define BOARD_MAP ((u16 *)(VRAM + 0x6800))
+#define BOARD_MAP ((u16 *)BG_MAP(13))
 
 /* The BG map with the scores and the clock. Off screen it has the labels in each language (4x2 tiles at row
  * gBarrelLabelRows[lang]) and the digits 0 to 9 (1x2 tiles, from (16, 20) on). */
-#define HUD_MAP ((u16 *)(VRAM + 0x7000))
+#define HUD_MAP ((u16 *)BG_MAP(14))
 
 /* The BG map of the cells' lights */
-#define CELL_MAP ((u16 *)(VRAM + 0x7800))
+#define CELL_MAP ((u16 *)BG_MAP(15))
 
 extern const u8 gHeapTagBarrelView[];
 

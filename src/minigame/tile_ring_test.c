@@ -103,7 +103,7 @@ void ring_test_load_bg(struct RingTest *scene)
     u8 *tiles = heap_new_array(read_packed_length(packed), 1, gHeapTagRingTestBg, 0);
 
     gRamDecompressRoutine(packed, tiles);
-    CpuFastCopy(tiles, (void *)VRAM, 0x8000);
+    CpuFastCopy(tiles, BG_TILES(0, 0), 0x8000);
     if (tiles != NULL)
         heap_delete_array(tiles);
     CpuFastCopy(gCartPalette, BG_PALETTE(0), 0x200);

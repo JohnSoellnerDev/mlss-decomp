@@ -274,7 +274,7 @@ void mb_title_init(void)
     lz77_uncomp_vram(gTitleBgTiles, BG_TILES(0, 0));
     lz77_uncomp_vram(gTitleObjTiles, OBJ_TILES(0));
     lz77_uncomp_vram(gTitleFrameMap, BG_MAP(8));
-    CpuFill16(0, BG_MAP(9), 0x800);
+    CpuFill16(0, BG_MAP(9), BG_MAP_SIZE);
     lz77_uncomp_vram(gTitleWallMap, BG_MAP(10));
     lz77_uncomp_vram(gTitleCopyrightMap, BG_MAP(12));
     CpuCopy16(gTitleBgPalette, gMb.bgPalette, sizeof(gMb.bgPalette));

@@ -311,8 +311,8 @@ struct BorderJump *border_jump_init(struct BorderJump *game, u8 prio, const u8 *
     }
     game->flags |= BORDER_JUMP_ROPE_FOLLOWS | BORDER_JUMP_NO_HITS;
     script_gates_open_all();
-    vram_load_packed(gBorderTiles, (void *)VRAM);
-    vram_load_packed(gBorderMap, (void *)(VRAM + 0x7000));
+    vram_load_packed(gBorderTiles, BG_TILES(0, 0));
+    vram_load_packed(gBorderMap, BG_MAP(14));
     if (gSys.gbPlayer == 1)
         vram_load_packed(gBorderPalettesBright, BG_PALETTE(0));
     else

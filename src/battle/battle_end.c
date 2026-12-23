@@ -200,7 +200,7 @@ void result_screen_load(struct TaskNode *owner)
         battle_fade_start(PALETTE_FADE_OUT, RGB_BLACK, 0x20, 0xFF, 0);
         glyphIndex = gBattlePictureIds[0];
     }
-    queue_tile_upload(2, battle_picture(glyphIndex), (void *)0x06008000, 0xE40, NULL, 0);
+    queue_tile_upload(2, battle_picture(glyphIndex), BG_TILES(2, 0), 0xE40, NULL, 0);
     load_sprite_tiles(SPRITE_RESULT);
     load_sprite_tiles(SPRITE_MARIO_STAND);
     load_sprite_tiles(SPRITE_LUIGI_STAND);

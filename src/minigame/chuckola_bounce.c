@@ -1462,9 +1462,9 @@ struct ChuckolaGame *chuckola_game_init(struct ChuckolaGame *game, u8 prio, cons
     game->timeBar = NEW(time_bar_init(heap_new(sizeof(struct TimeBar), 0, gHeapTagChuckolaTimeBar, 0)));
     game->scoreLabel =
         NEW(number_label_init(heap_new(sizeof(struct NumberLabel), 0, gHeapTagChuckolaScore, 0)));
-    vram_load_packed(gChuckolaTiles, (void *)VRAM);
-    vram_load_packed(gChuckolaFieldMap, (void *)(VRAM + 0x7000));
-    vram_load_packed(gChuckolaFloorMap, (void *)(VRAM + 0x7800));
+    vram_load_packed(gChuckolaTiles, BG_TILES(0, 0));
+    vram_load_packed(gChuckolaFieldMap, BG_MAP(14));
+    vram_load_packed(gChuckolaFloorMap, BG_MAP(15));
     if (gSys.gbPlayer == 1)
         vram_load_packed(gChuckolaPalettesBright, BG_PALETTE(0));
     else

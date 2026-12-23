@@ -1035,7 +1035,7 @@ extern const u8 gHeapTagStacheHost[];
 extern const u8 gHeapTagStacheClockStop[];
 
 /* The BG map with the scenery; off screen it has the labels in each language. */
-#define STACHE_MAP ((u16 *)(VRAM + 0x6800))
+#define STACHE_MAP ((u16 *)BG_MAP(13))
 
 /* stache_clock_init, inline */
 static inline struct StacheClock *clock_init(struct StacheClock *clock, struct MiniObjList *list)
@@ -1097,9 +1097,9 @@ struct StacheGame *stache_game_init(struct StacheGame *game, u8 prio, const u8 *
     REG_BUF_BG3CNT = BGCNT_PRIORITY(0) | BGCNT_SCREENBASE(14) | BGCNT_TXT256x512;
     REG_BUF_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG1_ON | DISPCNT_BG2_ON | DISPCNT_BG3_ON | DISPCNT_OBJ_ON;
     REG_BUF_BG2HOFS = REG_BUF_BG2VOFS = 0;
-    vram_load_packed(gStacheTiles, (void *)VRAM);
+    vram_load_packed(gStacheTiles, BG_TILES(0, 0));
     vram_load_packed(gStacheMap, STACHE_MAP);
-    CpuFastFill(0, (void *)(VRAM + 0x7800), 0x800);
+    CpuFastFill(0, BG_MAP(15), BG_MAP_SIZE);
     if (gSys.gbPlayer == 1)
         vram_load_packed(gStachePalettesBright, BG_PALETTE(0));
     else

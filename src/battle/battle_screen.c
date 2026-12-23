@@ -150,7 +150,7 @@ void battle_fade_in(u32 arg)
 void battle_clear_bg_vram(void)
 {
     MEM_FILL(0, BG_TILES(1, 0), 0x9000);
-    MEM_FILL(0, (void *)0x0600F000, 0x1000);
+    MEM_FILL(0, BG_MAP(30), 2 * BG_MAP_SIZE);
 }
 
 /* Once nothing is going on any more, the palettes are no longer reloaded every frame. */

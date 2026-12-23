@@ -22,9 +22,9 @@ extern const u8 gHeapTagRingWipeTiles[];
 extern const u8 gHeapTagRingWipeMap[];
 
 #define RING_WIPE_TILES_SIZE 0x200
-#define RING_WIPE_TILES_VRAM ((void *)(VRAM + 0x3E00))
+#define RING_WIPE_TILES_VRAM BG_TILES(0, 0x1F0)
 #define RING_WIPE_MAP_SIZE 0x500
-#define RING_WIPE_MAP_VRAM ((void *)(VRAM + 0x3000))
+#define RING_WIPE_MAP_VRAM BG_MAP(6)
 #define RING_WIPE_TILE (TILEMAP_PALETTE(15) | 0x1F0) /* the first of the tiles */
 
 /* Starts a wipe unless one is running. Returns 1 when it started. */

@@ -551,10 +551,10 @@ void room_step(struct Room *room)
             void *buf = heap_new_array(read_packed_length(gRoom1C1Tiles), 1, gHeapTagRoomPicture, 0);
 
             gRamDecompressRoutine(gRoom1C1Tiles, buf);
-            CpuFastCopy(buf, (void *)(VRAM + 0xC000), read_packed_length(gRoom1C1Tiles));
+            CpuFastCopy(buf, BG_TILES(3, 0), read_packed_length(gRoom1C1Tiles));
             if (buf != NULL)
                 heap_delete_array(buf);
-            dma_copy_or_queue(gRoom1C1TileMap, (void *)(VRAM + 0xF000), 0x500, 0x20, 0);
+            dma_copy_or_queue(gRoom1C1TileMap, BG_MAP(30), 0x500, 0x20, 0);
             REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(3) | BGCNT_SCREENBASE(30);
             room->cameraCentered = 1;
         }
