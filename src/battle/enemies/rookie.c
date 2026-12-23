@@ -278,7 +278,6 @@ void rookie_breathe_fire(struct Actor *obj)
     s32 h = TO_PIXELS(obj->posZ) + 16;
     struct Actor *target = obj->target;
     struct Actor *trail;
-    struct DrawNode *node;
     struct ActorPart *targetPart;
     s32 dist;
     struct Actor *child = actor_spawn(obj->part, SPRITE_ROOKIE_FIRE, x, y, h, 1, 1);

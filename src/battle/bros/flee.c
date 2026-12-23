@@ -159,11 +159,7 @@ static inline void flee_set_tuning(struct Actor *self)
         FLEE.runBase = 1;
         FLEE.runRandom = 0;
     }
-    {
-        s32 *ratio = &FLEE.speedRatio;
-
-        *ratio = ((self->part->speed << 8) / self->vz + FIXED(1)) / 256;
-    }
+    FLEE.speedRatio = ((self->part->speed << 8) / self->vz + FIXED(1)) / 256;
     if (FLEE.speedRatio > 4)
         FLEE.speedRatio = 4;
     if (FLEE.speedRatio <= 0)
@@ -177,11 +173,7 @@ static inline void flee_set_tuning(struct Actor *self)
         FLEE.coinDelayRange = 4;
     if (FLEE.coinDelayRange > 14)
         FLEE.coinDelayRange = 14;
-    {
-        s32 *const base = &FLEE.stumbleFrames;
-
-        *base = (self->part->stache << 8) / ((s16)self->vy + self->vx * 51 / 256) * 70 / 256 + 50;
-    }
+    FLEE.stumbleFrames = (self->part->stache << 8) / ((s16)self->vy + self->vx * 51 / 256) * 70 / 256 + 50;
     FLEE.stumbleStep = self->part->stache - (s16)self->vy;
     if (FLEE.stumbleStep < 4)
         FLEE.stumbleStep = 4;
@@ -506,7 +498,7 @@ void flee_carrying_init(struct Actor *self)
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     FLEE_AVERAGE_ENEMIES(mario, luigi);
-    *&FLEE.speedFactor = 0;
+    *&FLEE.speedFactor = 0; /* the compiler needs the address here */
     FLEE.speedRatio = -20;
     FLEE.coinDelay = 179;
     FLEE.coinDelayRange = self->part->level - self->vx;

@@ -132,7 +132,6 @@ void magikoopa_cast_release(struct Actor *obj)
     struct Actor *shadow;
     struct Actor *piece0;
     struct Actor *piece1;
-    struct DrawNode *node;
     struct SpriteNode *tail;
     s32 i;
 
@@ -261,22 +260,18 @@ void ring_fall_wind_up(struct Actor *obj)
 /* Down across the field and off the screen. */
 void ring_fall_drop(struct Actor *obj)
 {
-    s32 *speedPtr;
-    s32 *anglePtr;
-    const s16 *cosTable;
-    s32 speed;
+    s32 *speed;
+    s32 distance;
     s32 mask;
     s32 delta;
 
     RING_MOVE(obj, FIRE_RING_RADIUS, obj->work.ringFall.tilt);
-    speedPtr = &obj->work.ringFall.speed;
-    speed = *speedPtr / 256;
-    cosTable = gCosineTable;
-    anglePtr = &obj->work.ringFall.direction;
+    speed = &obj->work.ringFall.speed;
+    distance = *speed / 256;
     mask = 0xFF;
-    delta = speed * (cosTable[(u8)*anglePtr] / 64);
+    delta = distance * COSINE(obj->work.ringFall.direction & mask);
     obj->targetX += delta;
-    delta = (*speedPtr / 256) * SINE(*anglePtr & mask);
+    delta = (*speed / 256) * SINE(obj->work.ringFall.direction & mask);
     obj->targetY += delta;
     obj->timer = (obj->timer + 4) & mask;
     if (obj->targetY > PIXELS(240))
@@ -375,20 +370,9 @@ void ring_sweep_wind_up_behind(struct Actor *obj)
 /* Back over the hero to the Magikoopa, where it shrinks away; dh is the radius now. */
 void ring_sweep_return(struct Actor *obj)
 {
-    s32 endX;
-    s32 endY;
-    s32 remX;
-    s32 span;
-    s32 lift;
-
     DAMP(obj->work.ringSweep.speed, FIXED(1));
     obj->targetX += obj->work.ringSweep.speed;
-    endX = PIXELS(obj->u.dx);
-    remX = endX - obj->targetX;
-    span = endX - obj->work.ringSweep.x;
-    endY = PIXELS(obj->dy);
-    lift = endY - obj->work.ringSweep.y;
-    obj->targetY = endY - ((lift * remX) / span);
+    ring_sweep_keep_line(obj);
     RING_MOVE(obj, obj->dh, obj->work.ringSweep.tilt);
     obj->timer = (obj->timer + 4) & 0xFF;
     if (obj->targetX > PIXELS(obj->u.dx - 24))

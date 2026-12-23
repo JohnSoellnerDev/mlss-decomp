@@ -192,8 +192,6 @@ void knockback_bros_missed_hit(struct Actor *self)
 {
     struct Actor *mario;
     struct Actor *target;
-    s32 x;
-    s32 y;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     target = self->target;
@@ -780,8 +778,6 @@ void knockback_adv_fly_on(struct Actor *self)
     s32 perFrame;
     s32 slowStart;
     s32 pressStart;
-    s32 x;
-    s32 y;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -1052,8 +1048,6 @@ void knockback_adv_fly_on_again(struct Actor *self)
     s32 perFrame;
     s32 slowStart;
     s32 pressStart;
-    s32 fxX;
-    s32 fxY;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;

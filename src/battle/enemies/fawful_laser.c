@@ -153,7 +153,6 @@ void fawful_laser_shoot(struct Actor *obj)
 {
     struct Actor *child;
     struct SpriteNode *prev;
-    struct SpriteNode *node;
     s32 i;
 
     if (obj->sprite->flags.animDone)

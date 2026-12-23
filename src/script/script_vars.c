@@ -305,7 +305,6 @@ void script_reader_alloc(void)
 /* Counts a 16-bit game variable down to 0 and returns it (not used). */
 u32 var_count_down(u16 id)
 {
-    u16 *counter;
     u16 value;
 
     if (id <= VAR16_LAST)

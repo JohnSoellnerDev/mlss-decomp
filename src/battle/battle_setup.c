@@ -465,7 +465,6 @@ void battle_opening_start(struct TaskNode *task)
         struct ActorPart *part;
         struct Actor *partObj;
         struct Actor *obj;
-        u8 stateIndex;
 
         gWorld->mode.phase = 1;
         task->obj = NULL;
@@ -699,7 +698,6 @@ static inline void opening_count_to_hit(struct TaskNode *task, struct Actor *obj
 void opening_stun_start(struct TaskNode *task)
 {
     struct Actor *obj = task->obj;
-    s32 variant;
     s32 anim;
     s32 part;
 
@@ -814,7 +812,6 @@ void opening_trip_start(struct TaskNode *task)
 {
     struct Actor *obj = task->obj;
     s32 effectType;
-    s32 flag;
 
     status_try_tripped(obj->part, 200);
     effectType = !gWorld->status.luigiLeads ? EFFECT_MARIO_TRIPS : EFFECT_LUIGI_TRIPS;
@@ -1099,10 +1096,7 @@ void opening_jump_fade_in(struct TaskNode *task)
         task->timer--;
     else
         task->timer = 1;
-    battle_fade_in();
-    late_task_add(battle_start_music, NULL);
-    gWorld->holdTimer = 4;
-    gSys.oamHold = 1;
+    opening_fade_in();
     task->fn = opening_jump_rise;
 }
 

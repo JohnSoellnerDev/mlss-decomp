@@ -665,7 +665,6 @@ struct NumberLabel *number_label_init(struct NumberLabel *number)
 {
     s32 i;
     u16 found;
-    struct MiniObj **children;
     struct MiniObj *child;
 
     sprite_load_tiles(4, SPRITE_NUMBER_LABEL, -1, 1);

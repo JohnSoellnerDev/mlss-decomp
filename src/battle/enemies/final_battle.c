@@ -398,7 +398,6 @@ void soul_flames_create(struct Actor *obj)
     struct Actor *other;
     struct Actor *trail;
     struct Sprite *sprite;
-    struct DrawNode *list;
     struct SpriteNode *node;
     s32 i;
 

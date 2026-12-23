@@ -363,10 +363,8 @@ void hammer_sprites_set_colour(void)
  * task ends when its time is up; a negative time waits for the end of the animation. */
 void model_tasks_step(void)
 {
-    s32 visible;
     struct TaskNode *task;
     struct Sprite *sprite;
-    u32 linkFlags;
 
     for (task = gWorld->modelTasks; task != NULL; task = task->next)
     {
@@ -798,7 +796,6 @@ void sprite_show(struct Sprite *sprite)
     {
         u16 oldMask = sprite->palMask;
         u32 slotBits = sprite->loadFlags.palReady;
-        u32 bankBits;
         u16 code;
         u16 found;
         struct Sprite *other;
@@ -1290,7 +1287,6 @@ u16 *shadows_draw(u16 *oam)
     s32 entryZ;
     s32 scale;
     s32 quadCount;
-    u8 noScale;
     s32 offX;
     s32 offY;
     struct OamAffineParams *affine;

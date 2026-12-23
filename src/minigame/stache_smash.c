@@ -187,7 +187,6 @@ struct StacheScores
 struct StacheScores *stache_scores_init(struct StacheScores *scores, struct MiniObjList *list, u32 best)
 {
     s32 i;
-    struct MiniObj **row;
 
     for (i = 0; i < 3; i++)
     {

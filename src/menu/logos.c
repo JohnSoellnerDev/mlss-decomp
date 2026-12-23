@@ -244,8 +244,6 @@ void logos_update(struct Logos *logos)
     }
     if (logos->task.state <= LOGO_HOLD)
     {
-        s32 bgY;
-
         if (logos->task.state != LOGO_FALL && logos->brosMove)
         {
             logos->marioX -= FIXED(1.5);

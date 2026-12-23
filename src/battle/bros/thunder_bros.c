@@ -663,12 +663,7 @@ void thunder_adv_wait_mario(struct Actor *self)
     if (mario->state == 0)
     {
         play_sound(SE_FALL_FLAT, -1);
-        if (ACTOR_ACTIVE(luigi))
-        {
-            luigi->motionStart = DIV(PATH_END, 32);
-            luigi->progress = 0; /* 0 */
-            luigi->flags.arrived = 0;
-        }
+        HERO_START_PATH(luigi, 32);
         HERO_PLAY_ONCE(mario, HAMMER_RAISE, SPRITE_MARIO_HAMMER);
         SET_TIMING_RESULT(luigi, TIMING_PENDING);
         self->state = thunder_adv_swing;

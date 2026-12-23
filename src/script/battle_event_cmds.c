@@ -101,7 +101,6 @@ static inline void attack_from_script(struct BattleScript *script, struct Script
 u32 cmd_own_attack(struct BattleScript *script, struct BattleThread *thread, u32 *args)
 {
     struct ActorPart *slot;
-    s32 koState;
     s32 target;
     s32 side;
 
@@ -139,7 +138,6 @@ u32 cmd_own_attack(struct BattleScript *script, struct BattleThread *thread, u32
 u32 cmd_slot_attack(struct BattleScript *script, struct ScriptThread *thread, u32 *args)
 {
     struct ActorPart *slot = gWorld->active = gWorld->slots[*args++];
-    s32 koState;
     s32 target;
     s32 side;
 

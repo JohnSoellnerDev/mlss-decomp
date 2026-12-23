@@ -232,27 +232,10 @@ void limbo_bro_ram_come_back(struct Actor *obj)
         contact_list_remove(obj);
         sound_stop_song(SE_ENEMY_FIRE);
         part = obj->part;
-        obj->posX = PIXELS(256);
-        obj->baseX = PIXELS(256);
-        fixed = part->homeY;
-        obj->posY = fixed;
-        obj->baseY = fixed;
-        fixed = part->homeZ;
-        obj->posZ = fixed;
-        obj->baseZ = fixed;
-        /* the part's target in pixels (8.8 fixed point, rounded toward zero) */
-        fixed = part->homeX;
-        if (fixed < 0)
-            fixed += ONE_PIXEL - 1;
-        x = fixed >> 8;
-        fixed = part->homeY;
-        if (fixed < 0)
-            fixed += ONE_PIXEL - 1;
-        y = fixed >> 8;
-        fixed = part->homeZ;
-        if (fixed < 0)
-            fixed += ONE_PIXEL - 1;
-        path_set_end(obj, x, y, fixed >> 8, FIXED(1));
+        obj->baseX = obj->posX = PIXELS(256);
+        obj->baseY = obj->posY = part->homeY;
+        obj->baseZ = obj->posZ = part->homeZ;
+        path_set_end(obj, HOME_PX(part), FIXED(1));
         path_set_speed(obj, FIXED(2));
         PLAY(obj, LIMBO_BRO_LIMBOS);
         obj->sprite->animSpeed = obj->work.limbo.animSpeed;

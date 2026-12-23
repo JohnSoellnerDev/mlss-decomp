@@ -590,7 +590,6 @@ void actor_show_hit(struct Actor *obj)
     s32 posZ;
     s32 kind;
     struct ActorPart *ring;
-    u8 busy;
     s8 action;
     s32 shift;
 

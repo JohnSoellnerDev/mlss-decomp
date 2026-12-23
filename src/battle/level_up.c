@@ -58,6 +58,9 @@ enum BonusStat
     BONUS_STACHE
 };
 
+/* The Y of the bonus cursor at a stat */
+#define BONUS_ROW_Y(row) (((row) * 2 + 5) * 8)
+
 #define MAX_LEVEL 99
 
 /* Clears the screen and starts the level up of the first bro whose EXP are enough for the next level. When
@@ -968,7 +971,7 @@ u32 bonus_roulette_draw(struct TaskNode *owner, s32 framesPerDigit)
         prevBcd = to_bcd(gWorkBuf->bonusDigits[digit - 1]);
     else
         prevBcd = to_bcd(gWorkBuf->bonusDigits[BONUS_DIGIT_COUNT - 1]);
-    rowY = gWorld->commandCursor * 16 + 40;
+    rowY = BONUS_ROW_Y(gWorld->commandCursor);
     /* roll progress: 0..63 is a quarter turn of the sine table */
     angle = UDIV(frame << 6, framesPerDigit);
     draw_big_number_rolling(owner->index, prevBcd, number_right_edge(owner->index, 184), rowY, angle);
@@ -1001,7 +1004,7 @@ void bonus_roulette_run(struct TaskNode *owner)
 /* The number that has come up stands still for ten frames, then a star bursts beside it. */
 void bonus_roulette_stop(struct TaskNode *owner)
 {
-    s32 rowY = ((gWorld->commandCursor << 1) + 5) << 3;
+    s32 rowY = BONUS_ROW_Y(gWorld->commandCursor);
     s32 value = owner->index;
     s32 rightEdge = number_right_edge(value, 184);
     struct Sprite *sprite;
@@ -1026,7 +1029,7 @@ void bonus_roulette_stop(struct TaskNode *owner)
 void bonus_add_points(struct TaskNode *owner)
 {
     u8 statRow = gWorld->commandCursor;
-    s32 rowY = (statRow * 2 + 5) * 8;
+    s32 rowY = BONUS_ROW_Y(statRow);
     s32 points = owner->index;
     s32 rightEdge = number_right_edge(points, 184);
 

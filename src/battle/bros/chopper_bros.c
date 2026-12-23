@@ -311,7 +311,6 @@ void chopper_bros_weak_hit(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *target = self->target;
-    struct ActorPart *partnerData;
 
     path_advance_flagged(mario);
     if (mario->flags.arrived)

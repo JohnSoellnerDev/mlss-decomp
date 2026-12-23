@@ -28,7 +28,6 @@ void enemy_load_wander_raw(struct FieldObj *enemy)
 {
     struct FieldObjWander *wander = &enemy->ai.params.wander;
     s8 *cursor;
-    s16 i;
     u16 *src = enemy->ai.rec;
     s16 groups = *src++;
 
