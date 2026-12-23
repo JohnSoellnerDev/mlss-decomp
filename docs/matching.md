@@ -70,6 +70,14 @@ a macro has nearly always replaced it.
   condition leaves it. When the original keeps it at the end, `while (a ? b : FALSE)` does
   (`bro_resolve_contacts`).
 - Counters declared in the block of each loop get other registers than one counter for the whole function.
+- A search loop that ends in the middle is often an inline function that leaves with `return`; `break` gives other
+  code (`dma_queue_fill_gap` in `src/system/dma_queue.c`).
+- A constant that is used once per pass is moved in front of a short loop and stays in a loop of about 27 or more
+  instructions. Masks that an inline function applies to its own parameter (`u &= MASK; return u;`) add
+  instructions to that count which are gone in the end.
+- Variables used in a loop count more in the choice of registers, the deeper the loop. A function that matches with
+  `goto` and differs with loops only in its registers was probably written with `goto` (`track_step` in
+  `src/sound/sound_driver.c`).
 
 ## Branches
 
