@@ -31,6 +31,7 @@
 08F61E10 08F624A4 mario_bros/koopa
 08F624A4 08F62F70 mario_bros/spiny
 08F62F70 08F63968 mario_bros/fireball
+08F63968 08F63B2C mario_bros/fish_bone
 08F65D78 08F66140 mario_bros/pipe
 08F66140 08F669A4 mario_bros/player_setup
 08F669A4 08F67DE8 mario_bros/player_collision
