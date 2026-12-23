@@ -196,8 +196,8 @@ u8 mb_shift_bit_row(void);
 void mb_panel_init(void);
 void mb_panel_draw(u16 keys);
 void mb_subphase3_blend(void);
-void mb_anim_pair_tiles(void);
+void mb_anim_coins(void);
 void mb_mode_anim_step(void);
-void mb_anim_frame_tiles(void);
+void mb_anim_water(void);
 
 #endif /* GUARD_MARIO_BROS_MAIN_H */

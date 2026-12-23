@@ -3,6 +3,7 @@
 
 #include "global.h"
 
+struct MbPlayer;
 struct MbSprite;
 struct MbBattleResult;
 struct MbLevelDigits;
@@ -27,11 +28,11 @@ struct MbGame
     /* 2D */ u8 wins[4]; /* battle: rounds that every player has won */
     /* 31 */ u8 unk31;
     /* 32 */ u8 unk32;
-    /* 33 */ u8 unk33;
-    /* 34 */ u8 unk34;
-    /* 35 */ u8 unk35;
-    /* 36 */ u8 unk36;
-    /* 37 */ u8 unk37;
+    /* 33 */ u8 hasCoins; /* the picture of the coins on the field turns */
+    /* 34 */ u8 coinFrame;
+    /* 35 */ u8 coinTimer;
+    /* 36 */ u8 waterFrame;
+    /* 37 */ u8 waterTimer;
     /* 38 */ u8 unk38;
     /* 39 */ u8 playerMax : 2; /* number of players - 1 */
     /* 39 */ u8 localPlayer : 2; /* battle: the player on this console */
@@ -40,7 +41,7 @@ struct MbGame
     /* 3B */ u8 unk3B;
     /* 3C */ u8 unk3C;
     /* 3D */ u8 unk3D_0 : 4;
-    /* 3D */ u8 unk3D_4 : 2;
+    /* 3D */ u8 battleCourse : 2; /* which of the three groups of courses the battle uses */
     /* 3D */ u8 unk3D_6 : 1;
     /* 3D */ u8 classicChosen : 1; /* the title screen shows "PRESS START" instead of the menu */
     /* 3E */ u8 unk3E[4];
@@ -48,14 +49,14 @@ struct MbGame
     /* 43 */ u8 lives[4];
     /* 47 */ u8 unk47[4];
     /* 4B */ u8 unk4B;
-    /* 4C */ u8 unk4C;
+    /* 4C */ u8 wallTimer;
     /* 50 */ struct MbLevelDigits *levelDigits;
     /* 54 */ struct MbBattleResult *result; /* only between two rounds of a battle */
     /* 58 */ void (*moveActor)(void);
     /* 5C */ u8 (*tileKindAt)(s32 x, s32 y);
     /* 60 */ void (*unk60)(void);
     /* 64 */ void (*drawSprite)(struct MbSprite *sprite);
-    /* 68 */ void (*drawPlayers)(void);
+    /* 68 */ void (*drawPlayer)(struct MbPlayer *player);
 };
 
 #endif /* GUARD_MARIO_BROS_GAME_H */

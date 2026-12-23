@@ -8,7 +8,7 @@
 #include "mario_bros/enemy.h"
 #include "mario_bros/panel_draw.h"
 #include "mario_bros/player_draw.h"
-#include "mario_bros/player_panel.h"
+#include "mario_bros/battle_draw.h"
 #include "mario_bros/roller.h"
 #include "mario_bros/spawn_schedule.h"
 #include "mario_bros/stage_start.h"
@@ -20,7 +20,7 @@ void mb_battle_title(void)
 
     gMb.game->timer = timer;
     mb_draw_hud_row(timer, 88, 64);
-    mb_draw_figure_slots();
+    mb_draw_local_player_sign();
     mb_draw_figures_and_effects();
     if (timer > 120)
     {
@@ -222,7 +222,7 @@ void mb_battle_players_slide_in(void)
     u16 scrollX = gMb.scroll[1].x;
 
     mb_draw_hud_row(25, 88, result->titleY);
-    mb_panel_figures_draw();
+    mb_battle_draw_players();
     mb_draw_roller_panel(0x100 - scrollX, RESULT_VIEW_WAIT);
     scrollX += 4;
     gMb.scroll[1].x = scrollX;
@@ -247,7 +247,7 @@ void mb_battle_players_react(void)
     u16 timer = gMb.game->timer;
 
     mb_draw_hud_row(25, 88, gMb.game->result->titleY);
-    mb_panel_figures_draw();
+    mb_battle_draw_players();
     if (timer < 90)
         mb_draw_roller_panel(0, RESULT_VIEW_WAIT);
     else
@@ -288,7 +288,7 @@ void mb_battle_players_slide_out(void)
     struct MbBattleResult *result = gMb.game->result;
 
     mb_draw_hud_row(25, result->titleX, result->titleY);
-    mb_panel_figures_draw();
+    mb_battle_draw_players();
     if (timer < 60)
     {
         mb_draw_roller_panel(result->titleX - 88, RESULT_VIEW_REACT);
@@ -338,7 +338,7 @@ void mb_battle_players_slide_out(void)
         REG_DISPCNT = gMb.dispcnt;
         CpuFastFill(0, BG_TILES(0, 7), 0x20);
         mb_fill_map(0xE007, BG_MAP(22));
-        gMb.game->unk4C = 0xFF;
+        gMb.game->wallTimer = 0xFF;
         gMb.bgPalette[0] = 0;
         m4a_song_start_or_change(42);
         gMb.scroll[1].x = 0;
@@ -353,7 +353,7 @@ void mb_battle_total_slide_in(void)
     struct MbBattleResult *result = gMb.game->result;
     u16 timer = gMb.game->timer;
 
-    mb_panel_tile_anim();
+    mb_battle_anim_wall();
     if (timer < 124)
     {
         mb_draw_hud_strip(188 - result->titleX, 8);
@@ -393,7 +393,7 @@ void mb_battle_total_count(void)
         mb_draw_roller_panel(0, RESULT_VIEW_DIGIT_TURN_2);
     else
         mb_draw_roller_panel(0, RESULT_VIEW_DIGIT_TURN_1);
-    mb_panel_tile_anim();
+    mb_battle_anim_wall();
     if (timer == 60)
         mb_roller_count_inc();
     if (timer < 84)
@@ -417,7 +417,7 @@ void mb_battle_champion_check(void)
 
     mb_draw_hud_strip(100, 8);
     mb_draw_roller_panel(0, RESULT_VIEW_NEW_TOTAL);
-    mb_panel_tile_anim();
+    mb_battle_anim_wall();
     if (timer < 60)
     {
         timer++;
@@ -470,7 +470,7 @@ void mb_battle_press_start(void)
 
     mb_draw_hud_strip(100, 8);
     mb_draw_roller_panel(0, RESULT_VIEW_LOCAL_BLINK);
-    mb_panel_tile_anim();
+    mb_battle_anim_wall();
     if (gMb.frameCounter & 0x10)
         mb_draw_symbol_row_10(76);
     if (pressed_by_anybody() & (A_BUTTON | START_BUTTON))
@@ -483,7 +483,7 @@ void mb_battle_champion(void)
 
     mb_draw_hud_strip(100, 8);
     mb_draw_roller_panel(0, RESULT_VIEW_NEW_TOTAL);
-    mb_panel_tile_anim();
+    mb_battle_anim_wall();
     if (result->winner == gMb.game->localPlayer)
         m4a_song_start(38);
     else
@@ -500,7 +500,7 @@ void mb_battle_try_again(void)
 
     mb_draw_hud_strip(100, 8);
     mb_draw_roller_panel(0, RESULT_VIEW_CHAMPION);
-    mb_panel_tile_anim();
+    mb_battle_anim_wall();
     if (gMb.frameCounter & 8)
         mb_draw_symbol_row_8(84);
     if (timer < 240)

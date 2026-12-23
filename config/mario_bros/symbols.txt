@@ -180,13 +180,13 @@
 08F58964 mb_battle_press_start thumb
 08F58A24 mb_battle_champion thumb
 08F58A94 mb_battle_try_again thumb
-08F58B64 mb_anim_pair_tiles thumb
-08F58BE8 mb_anim_frame_tiles thumb
-08F58C44 mb_draw_figure_sprites thumb
-08F58D00 mb_draw_figure_slots thumb
-08F58D64 mb_panel_rows_reset thumb
-08F58E04 mb_panel_tile_anim thumb
-08F58F68 mb_panel_figures_draw thumb
+08F58B64 mb_anim_coins thumb
+08F58BE8 mb_anim_water thumb
+08F58C44 mb_draw_player_sign thumb
+08F58D00 mb_draw_local_player_sign thumb
+08F58D64 mb_battle_reset thumb
+08F58E04 mb_battle_anim_wall thumb
+08F58F68 mb_battle_draw_players thumb
 08F58FF0 mb_oam_list_add thumb
 08F590F4 mb_slot_oam_list thumb
 08F59124 mb_tilemap_rows_setup thumb
@@ -873,9 +873,9 @@
 08F9F6AC gRollerDigitPal data size=A
 08F9F6B6 gRollerBarTile8 data size=C
 08F9F6C2 gRollerBarTile7 data size=E
-08F9F6D0 gRollerAnimVramSrc data size=E
-08F9F6DE gRollerFigureTemplate data size=8
-08F9F6E6 gRollerFigureKind data size=8
+08F9F6D0 gCoinAnimTiles data size=E
+08F9F6DE gPlayerNumberTiles data size=8
+08F9F6E6 gPlayerSignLift data size=8
 08F9F6F0 gOamListPairs data size=D8
 08F9F7C8 gOamListPtrs data size=14
 08F9F7DC gRowTilesA data size=7

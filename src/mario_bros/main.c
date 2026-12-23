@@ -56,9 +56,9 @@ void mb_main_step(void)
     gStageHandlerTable[gMb.stage]();
     if (gMb.stage == STAGE_GAME && gMb.mainPhase == MAIN_PHASE_RUN)
     {
-        mb_anim_pair_tiles();
+        mb_anim_coins();
         mb_mode_anim_step();
-        mb_anim_frame_tiles();
+        mb_anim_water();
     }
 }
 
