@@ -2,6 +2,7 @@
 
 #include "global.h"
 #include "agb/libagbsyscall.h"
+#include "gba/oam.h"
 #include "gfx/sprite.h"
 #include "struct/anim_set.h"
 #include "struct/canvas.h"
@@ -864,7 +865,7 @@ struct OamNode *draw_parts_format0(struct OamNode *node, struct Sprite *obj, u8 
             if (affine != AFFINE_OFF)
             {
                 s32 sizeBits = (part->attr1High & 0xC0) << 8;
-                s32 xBits = dx & 0x1FF;
+                s32 xBits = OAM_X(dx);
                 s32 matrixBits;
 
                 if (partMode == AFFINE_OFF)
@@ -965,7 +966,7 @@ struct OamNode *draw_parts_format1(struct OamNode *node, struct Sprite *obj, u8 
             if (affine != AFFINE_OFF)
             {
                 s32 sizeBits = (part->flags & 0x30) << 10;
-                s32 xBits = dx & 0x1FF;
+                s32 xBits = OAM_X(dx);
                 s32 matrix;
 
                 if (partMode == AFFINE_OFF)
@@ -1050,7 +1051,7 @@ struct OamNode *draw_parts_format2(struct OamNode *node, struct Sprite *obj, u8 
 
             node->attr3 = 0;
             oam = node;
-            attr0 = OAM_ATTR0_BITS(obj) | ((flags & 0xC0) << 8) | (mode << 8) | (dy & 0xFF);
+            attr0 = OAM_ATTR0_BITS(obj) | ((flags & 0xC0) << 8) | (mode << 8) | OAM_Y(dy);
             oam->attr0 = attr0;
 
             if (mode != AFFINE_OFF)
@@ -1135,7 +1136,7 @@ struct OamNode *draw_parts_format3(struct OamNode *node, struct Sprite *obj, u8 
 
             node->attr3 = 0;
             oam = node;
-            attr0 = OAM_ATTR0_BITS(obj) | ((flags & 0xC0) << 8) | (mode << 8) | (dy & 0xFF);
+            attr0 = OAM_ATTR0_BITS(obj) | ((flags & 0xC0) << 8) | (mode << 8) | OAM_Y(dy);
             oam->attr0 = attr0;
 
             if (mode != AFFINE_OFF)

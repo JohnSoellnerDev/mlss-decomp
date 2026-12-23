@@ -139,7 +139,7 @@ u32 room_find_bean_spot(struct Room *room, struct FieldObj *entry)
             top -= 8;
             bottom += 8;
             if (x >= left && x <= right && y >= top && y <= bottom)
-                return i | 0x80;
+                return i | BEAN_SPOT_NEAR;
         }
     }
     return -1;

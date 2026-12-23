@@ -56,6 +56,7 @@ struct BroStats
 #define WORN_PANTS 1
 #define WORN_ACCESSORY 2
 #define GEAR_NONE 0xFF
+#define IS_GEAR(gear) (((gear) & 0x80) == 0) /* not GEAR_NONE */
 
 #define STAT_MAX 999
 #define LEVEL_MAX 99

@@ -57,6 +57,6 @@ static inline struct ScriptThread *thread_by_number(s32 number)
         room->entries[1]->stoppedByObjs = 0; \
     }                                        \
     if (!gFieldScript->keysSet)              \
-        room_block_keys(SCRIPT_ROOM(script), 0x3FF);
+        room_block_keys(SCRIPT_ROOM(script), KEYS_ALL);
 
 #endif /* GUARD_SCRIPT_FIELD_INLINE_H */

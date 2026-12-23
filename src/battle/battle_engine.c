@@ -15,6 +15,7 @@
 #include "battle/damage.h"
 #include "battle/tile_window.h"
 #include "effect/battle_effects.h"
+#include "gba/oam.h"
 #include "gfx/archive.h"
 #include "gfx/palette_fader.h"
 #include "gfx/sprite.h"
@@ -1730,7 +1731,7 @@ void oam_nodes_copy_affine(struct OamNode *row, u32 count, u32 layer)
         *out++ = (u8)row->attr0 - 80;
         *out++ = (yAttr & 0xFF00) | OAM_AFFINE_ON;
         xAttr = row->attr1;
-        *out++ = (xAttr & 0x1FF) - 120;
+        *out++ = OAM_X(xAttr) - 120;
         *out++ = (xAttr & 0xC000) | layerBits;
         *out++ = row->attr2;
         row->attr3 = 1;
@@ -1751,7 +1752,7 @@ void oam_nodes_copy(struct OamNode *row, u32 count)
         *dst++ = (u8)attr - 80;
         *dst++ = attr & 0xFF00;
         attr = row->attr1;
-        *dst++ = (attr & 0x1FF) - 120;
+        *dst++ = OAM_X(attr) - 120;
         *dst++ = attr & 0xFE00;
         *dst++ = row->attr2;
         row->attr3 = 1;

@@ -258,8 +258,8 @@ void obj_build_sprite(struct FieldObj *obj, const u16 *kinds, const u16 *extras,
         obj->dir = dir;
         obj->heading = DIR8_HEADING(obj->dir);
         attr = gFrameAttrTable[(obj->dirMode << 4) + (obj->allDirsDrawn << 3) + obj->dir];
-        anim = attr & 0x7F;
-        flip = attr >> 7;
+        anim = FRAME_ANIM(attr);
+        flip = FRAME_FLIPPED(attr);
     }
     else
     {
@@ -332,9 +332,9 @@ void obj_restart_anim(struct FieldObj *obj, u8 mode, s32 anim, s32 flip)
     obj->allDirsDrawn = entry->allDirsDrawn;
     attr = gFrameAttrTable[(obj->dirMode << 4) + (obj->allDirsDrawn << 3) + obj->dir];
     if (anim == -1)
-        anim = attr & 0x7F;
+        anim = FRAME_ANIM(attr);
     if (flip == -1)
-        flip = attr >> 7;
+        flip = FRAME_FLIPPED(attr);
     sprite_set_anim(obj->sprite, anim, mode == 1 ? -1 : 0, NULL, 0);
     if (mode == 1 && obj->sprite->tileJob != NULL)
     {
@@ -439,8 +439,8 @@ void obj_sync_facing(struct FieldObj *obj, u8 force)
     {
         /* [dirMode][allDirsDrawn][facing] */
         attr = gFrameAttrTable[(obj->dirMode << 4) + (obj->allDirsDrawn << 3) + obj->dir];
-        anim = attr & 0x7F;
-        flip = attr >> 7;
+        anim = FRAME_ANIM(attr);
+        flip = FRAME_FLIPPED(attr);
     }
     if (obj->sprite->anim != anim || obj->sprite->oam.flipX != flip || force != 0)
     {

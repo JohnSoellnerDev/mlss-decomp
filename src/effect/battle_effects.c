@@ -110,7 +110,7 @@ struct TileStrip
 
 extern const s16 gFxKeyframes[];
 extern const u8 gPairFxTag[];
-extern void (*const gEffectRoutineTable[])();
+extern void (*const gEffectRoutineTable[])(u32 x, u32 y, u32 z, u32 mirrored);
 extern const s16 gEffectScriptTable[];
 extern s32 (*gParticleInitFns[])(struct SpriteNode *node, u16 *data, struct EffectTask *task);
 extern void (*gParticleStepFns[])(struct SpriteNode *node, u16 *data, struct EffectTask *task);

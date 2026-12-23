@@ -20,10 +20,12 @@ struct Sprite;
 /* ShopMenu.pick and broPick: the entry has been chosen */
 #define SHOP_CHOSEN 0x80
 #define SHOP_PICK(menu) ((menu)->pick & 0x7F)
+#define SHOP_BRO_PICK(menu) ((menu)->broPick & 0x7F)
+#define SHOP_GEAR(entry) ((entry) & 0x7F)
 
 /* ShopMenu.entries: the bros have not seen it yet. SHOP_ENTRY is the item or gear under the cursor. */
 #define SHOP_ENTRY_NEW 0x80
-#define SHOP_ENTRY(menu) ((menu)->entries[SHOP_PICK(menu)] & 0x7F)
+#define SHOP_ENTRY(menu) SHOP_GEAR((menu)->entries[SHOP_PICK(menu)])
 
 /* What an entry of the sell list is: the items come first, then the pants, then the badges. */
 #define IS_ITEM_ENTRY(menu, i) ((i) < (menu)->itemCount)

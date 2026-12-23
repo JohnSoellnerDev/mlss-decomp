@@ -25,6 +25,8 @@ struct ResultGain
 
 /* A number of the result screen that counts up by a gain (result_count_add), a task of
  * World.drawTasks. */
+#define RESULT_UNTIL_MASK 0xFFF /* the frame in ResultCount.until */
+
 /* The highest number that is shown (BCD) */
 #define LIMIT_3_DIGITS 0x999
 #define LIMIT_4_DIGITS 0x9999

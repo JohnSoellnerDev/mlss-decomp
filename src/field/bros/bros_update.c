@@ -13,6 +13,7 @@
 #include "field/room_update.h"
 #include "gfx/sprite_alloc.h"
 #include "script/script_vars.h"
+#include "struct/bean_spot.h"
 #include "struct/bro_action.h"
 #include "struct/bro_button.h"
 #include "struct/bro_sprite.h"
@@ -500,7 +501,7 @@ void bros_step_walking(struct Room *room)
                     bro_attach_bean_sign(room->front);
                     rumble_start(0, 30, 0);
                 }
-                if (hit & 0x80)
+                if (hit & BEAN_SPOT_NEAR)
                 {
                     room->front->u.bro.attached->scaleX = FIXED(1) * 7 / 10;
                     room->front->u.bro.attached->scaleY = FIXED(1) * 7 / 10;

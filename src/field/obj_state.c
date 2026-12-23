@@ -84,8 +84,8 @@ void obj_set_dir_anim(struct FieldObj *obj, s32 index, u32 loadFlags)
         obj->prev.dir = index;
         /* [dirMode][allDirsDrawn][direction] */
         attr = gFrameAttrTable[(obj->dirMode << 4) + (obj->allDirsDrawn << 3) + index];
-        index = attr & 0x7F;
-        flipped = attr >> 7;
+        index = FRAME_ANIM(attr);
+        flipped = FRAME_FLIPPED(attr);
     }
     sprite_set_anim(obj->sprite, groupStart + index, loadFlags, NULL, 0);
     obj->sprite->oam.flipX = flipped;
@@ -829,8 +829,8 @@ void bro_update_anim(struct FieldObj *bro, u8 force)
         {
             u8 dirFrame = gFrameAttrTable[(bro->dirMode << 4) + (bro->allDirsDrawn << 3) + bro->dir];
 
-            frameIndex = dirFrame & 0x7F;
-            flipX = dirFrame >> 7;
+            frameIndex = FRAME_ANIM(dirFrame);
+            flipX = FRAME_FLIPPED(dirFrame);
             if (bro->defaultSprite && (bro->state == OBJ_STATE_WALK || bro->state == OBJ_STATE_TURN_WALK) &&
                 (bro->action == ACTION_RISE || bro->action == ACTION_FALL))
                 frameIndex += (bro->action - 1) * 5;
@@ -848,8 +848,8 @@ void bro_update_anim(struct FieldObj *bro, u8 force)
     {
         u8 dirFrame = gFrameAttrTable[(bro->dirMode << 4) + (bro->allDirsDrawn << 3) + bro->dir];
 
-        frameIndex = dirFrame & 0x7F;
-        flipX = dirFrame >> 7;
+        frameIndex = FRAME_ANIM(dirFrame);
+        flipX = FRAME_FLIPPED(dirFrame);
         /* each phase of a technique has five frames of its own, one for each direction */
         if (bro->u.bro.leads)
         {

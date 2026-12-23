@@ -10,6 +10,7 @@
 #include "battle/level_up.h"
 #include "battle/result_screen.h"
 #include "battle/tile_window.h"
+#include "gba/oam.h"
 #include "gfx/archive.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
@@ -202,9 +203,9 @@ struct ResultCount *result_count_add(struct TaskNode *owner, u32 gain, u32 total
     count->until = totalUntil.value;
     info->start = start.value;
     info->frames = frames.value;
-    info->x = gainX & 0x1FF;
+    info->x = OAM_X(gainX);
     info->y = gainY & 0xFF;
-    count->x = totalX & 0x1FF;
+    count->x = OAM_X(totalX);
     count->y = totalY & 0xFF;
     if (arrowX == -1234)
     {
@@ -215,7 +216,7 @@ struct ResultCount *result_count_add(struct TaskNode *owner, u32 gain, u32 total
             arrowX -= 8;
         } while (gainBcd != 0);
     }
-    count->arrowX = arrowX & 0x1FF;
+    count->arrowX = OAM_X(arrowX);
     gWorld->tally = 0;
     return count;
 }
@@ -251,8 +252,8 @@ void result_count_draw(struct ResultCount *count)
     gainBcd = info->gainBcd;
     total = info->total;
     totalBcd = info->totalBcd;
-    gainUntil = info->until & 0xFFF;
-    totalUntil = count->until & 0xFFF;
+    gainUntil = info->until & RESULT_UNTIL_MASK;
+    totalUntil = count->until & RESULT_UNTIL_MASK;
     if (count->limit > 0)
         limit = count->limit;
     else if (count->limit == LIMIT_IS_4_DIGITS)

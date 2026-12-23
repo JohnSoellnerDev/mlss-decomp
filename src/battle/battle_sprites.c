@@ -8,6 +8,7 @@
 #include "battle/battle_map.h"
 #include "battle/battle_sprites.h"
 #include "battle/status.h"
+#include "gba/oam.h"
 #include "gfx/archive.h"
 #include "gfx/palette_fader.h"
 #include "gfx/sprite.h"
@@ -1313,9 +1314,9 @@ u16 *shadows_draw(u16 *oam)
                 left = *src++;
                 for (left--; left != -1; left--)
                 {
-                    lowBits = (src[0] + screenY) & 0xFF;
+                    lowBits = OAM_Y(src[0] + screenY);
                     out[0] = lowBits | src[1];
-                    lowBits = (src[2] + screenX) & 0x1FF;
+                    lowBits = OAM_X(src[2] + screenX);
                     out[1] = lowBits | src[3];
                     out[2] = src[4];
                     out += 4;
@@ -1341,7 +1342,7 @@ u16 *shadows_draw(u16 *oam)
             {
                 lowBits = (frame[0] + entryY) & 0xFF;
                 out[0] = lowBits | frame[1];
-                lowBits = (frame[2] + entryX) & 0x1FF;
+                lowBits = OAM_X(frame[2] + entryX);
                 out[1] = lowBits | frame[3];
                 out[2] = frame[4];
                 out += 4;
@@ -1361,7 +1362,7 @@ u16 *shadows_draw(u16 *oam)
         {
             lowBits = (frame[0] + entryY) & 0xFF;
             out[0] = lowBits | frame[1] | OAM_AFFINE_ON;
-            lowBits = (frame[2] + entryX) & 0x1FF;
+            lowBits = OAM_X(frame[2] + entryX);
             out[1] = lowBits | frame[3] | (level << 9);
             out[2] = frame[4];
             out += 4;
@@ -1377,7 +1378,7 @@ u16 *shadows_draw(u16 *oam)
                 if (offY != 0)
                     offY = DIV(offY << 8, scale);
                 out[0] = ((entryY + offX) & 0xFF) | frame[1] | OAM_AFFINE_ON;
-                out[1] = ((entryX + offY) & 0x1FF) | frame[3] | (level << 9);
+                out[1] = OAM_X(entryX + offY) | frame[3] | (level << 9);
                 out[2] = frame[4];
                 out += 4;
                 frame += 5;

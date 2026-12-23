@@ -269,7 +269,7 @@ void pause_texts_redraw(struct PauseMenu *menu)
                             TEXT_NORMAL);
                     }
                 }
-                else if (!(worn[menu->gearList] & 0x80))
+                else if (IS_GEAR(worn[menu->gearList]))
                 {
                     draw_text(menu->description, 27, 0, 6, descs[menu->gearList], TEXT_NORMAL);
                 }
@@ -289,7 +289,7 @@ void pause_texts_redraw(struct PauseMenu *menu)
                         idx = menu->gearCursor + menu->gearScroll;
                     else
                         idx = menu->gearScroll - (menu->gearCount[GEAR_LIST(menu)] - menu->gearCursor);
-                    if (!(worn[GEAR_LIST(menu)] & 0x80))
+                    if (IS_GEAR(worn[GEAR_LIST(menu)]))
                         draw_text(menu->list, 17, 32, 7, names[GEAR_LIST(menu)], TEXT_ON_BOX);
                     for (row = 0, lang = &gSysLang;
                          row < (menu->gearCount[GEAR_LIST(menu)] > 5 ? 6 : menu->gearCount[GEAR_LIST(menu)]);
@@ -335,19 +335,19 @@ void pause_texts_redraw(struct PauseMenu *menu)
                 }
                 else
                 {
-                    if (!(gParty->bros[menu->gearBro].gear[WORN_PANTS] & 0x80))
+                    if (IS_GEAR(gParty->bros[menu->gearBro].gear[WORN_PANTS]))
                         draw_text(
                             menu->list, 17, 32,
                             39 - GAME_FLAG(FLAG_BADGES) * 16 - GAME_FLAG(FLAG_ACCESSORIES) * 8,
                             gPantsTable[gParty->bros[menu->gearBro].gear[WORN_PANTS]].names[gSys.lang][0],
                             TEXT_ON_BOX);
-                    if (GAME_FLAG(FLAG_BADGES) && !(gParty->bros[menu->gearBro].gear[WORN_BADGE] & 0x80))
+                    if (GAME_FLAG(FLAG_BADGES) && IS_GEAR(gParty->bros[menu->gearBro].gear[WORN_BADGE]))
                         draw_text(
                             menu->list, 17, 32, 55 - GAME_FLAG(FLAG_ACCESSORIES) * 16,
                             gBadgeTable[gParty->bros[menu->gearBro].gear[WORN_BADGE]].names[gSys.lang][0],
                             TEXT_ON_BOX);
                     if (GAME_FLAG(FLAG_ACCESSORIES) &&
-                        !(gParty->bros[menu->gearBro].gear[WORN_ACCESSORY] & 0x80))
+                        IS_GEAR(gParty->bros[menu->gearBro].gear[WORN_ACCESSORY]))
                         draw_text(menu->list, 17, 32, 63,
                                   gAccessoryTable[gParty->bros[menu->gearBro].gear[WORN_ACCESSORY]]
                                       .names[gSys.lang][0],

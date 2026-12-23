@@ -200,7 +200,7 @@ void text_box_set_pointer(struct TextLayer *unused0, struct TextBox *rec, u32 un
     s32 style;
     u32 hflip;
 
-    if ((flags & 0x38) != 0)
+    if ((flags & TEXT_BOX_POINTER_SHOWN) != 0)
     {
         mode = (flags & 0x700) >> 8;
         if (mode <= 1)

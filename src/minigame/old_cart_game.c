@@ -165,16 +165,16 @@ u32 old_cart_obj_overlap(struct CartObj *a, struct CartObj *b)
 /* Twice as bright */
 static inline u16 palette_scale2(u16 v)
 {
-    u32 b = ((v >> 10) & 0x1F) << 1;
+    u32 b = BLUE(v) << 1;
     u32 g;
     u32 r;
 
     if (b > 31)
         b = 31;
-    g = ((v >> 5) & 0x1F) << 1;
+    g = GREEN(v) << 1;
     if (g > 31)
         g = 31;
-    r = (v & 0x1F) << 1;
+    r = RED(v) << 1;
     if (r > 31)
         r = 31;
     return r | (g << 5) | (b << 10);

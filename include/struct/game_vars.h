@@ -67,9 +67,10 @@ struct GameVars
 #define FLAG_ENEMY_DEFEATED(id) ((id) + 0x960)
 #define FLAG_ROCK_BROKEN(id) ((id) + 0x1160)
 #define FLAG_BLOCK_HIT(id) ((id) + 0x1360) /* blocks and bean spots */
-#define VAR_STAR_PIECES \
-    0x1B9A /* pieces of the Beanstar: bits 0-3 found, 6 where the first one is, 7 they are searched */
-#define VAR_NEON_EGGS 0x1B9E /* bits 0-6 found, 7 they are searched */
+#define VAR_STAR_PIECES 0x1B9A /* pieces of the Beanstar: bits 0-3: found */
+#define VAR_NEON_EGGS 0x1B9E /* bits 0-6: found */
+#define FIRST_PIECE_MOVED 0x40 /* the first piece is at another place */
+#define THINGS_SEARCHED 0x80 /* the pieces or eggs are on the map */
 #define VAR_MAP_GOAL 0x1BC8 /* place on the map where to go, 0: none */
 #define VAR_GAME_OVER 0x1BE5 /* which Game Over screen comes, 0: none */
 

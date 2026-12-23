@@ -204,7 +204,7 @@ u32 cmd_change_goods(void *ctx, struct ScriptThread *thread, s32 *args, u32 *var
         break;
     case 2:
     key_item:
-        field = &gParty->keyItems[(args[0] & 0x7F) / 8];
+        field = &gParty->keyItems[GOODS_NUMBER(args[0]) / 8];
         value = 1 << (args[0] % 8);
         switch (args[1])
         {
@@ -254,19 +254,19 @@ u32 cmd_set_var_goods(void *ctx, struct ScriptThread *thread, u32 *args, u32 *va
         switch ((s32)*args >> 7)
         {
         case GOODS_BADGE:
-            value = *(gParty->badgeCount + (*args & 0x7F));
+            value = *(gParty->badgeCount + GOODS_NUMBER(*args));
             break;
         case GOODS_PANTS:
-            value = *(gParty->pantsCount + (*args & 0x7F));
+            value = *(gParty->pantsCount + GOODS_NUMBER(*args));
             break;
         case GOODS_ITEM:
-            value = *(gParty->items + (*args & 0x7F));
+            value = *(gParty->items + GOODS_NUMBER(*args));
             break;
         case GOODS_BEAN:
-            value = *(gParty->beans + (*args & 0x7F));
+            value = *(gParty->beans + GOODS_NUMBER(*args));
             break;
         case GOODS_ACCESSORY:
-            value = *(gParty->accessoryCount + (*args & 0x7F));
+            value = *(gParty->accessoryCount + GOODS_NUMBER(*args));
             break;
         case GOODS_KEY_ITEM:
         {
@@ -274,7 +274,7 @@ u32 cmd_set_var_goods(void *ctx, struct ScriptThread *thread, u32 *args, u32 *va
             s32 flagByte;
 
             /* bit (item % 8) of byte (item & 0x7F) / 8 */
-            flagByte = *(gParty->keyItems + (item & 0x7F) / 8);
+            flagByte = *(gParty->keyItems + GOODS_NUMBER(item) / 8);
             value = (flagByte >> (item % 8)) & 1;
             break;
         }
@@ -689,7 +689,7 @@ u32 cmd_set_var_keys(void *ctx, struct ScriptThread *thread, struct SetVarKeysCm
 /* Only the keys in *src work. */
 u32 cmd_menu_allow_keys(void *ctx, void *unused, u32 *src)
 {
-    gSys.keyMask = ~*src & 0x3FF;
+    gSys.keyMask = ~*src & KEYS_ALL;
     poll_keys();
     return 1;
 }

@@ -15,25 +15,24 @@ extern const struct BroStats gBrosStartStats[];
 
 #define MAX_GEAR 9 /* of one kind */
 #define MAX_ITEMS 99
-#define MAX_STAT 999
 
 /* The stats that the pants change, for the menus */
-#define WEAR_START_PANTS(bro)                                                   \
-    if (!(gParty->bros[bro].gear[1] & 0x80))                                    \
-    {                                                                           \
-        const struct GearRow *pants = gPantsTable;                              \
-                                                                                \
-        gParty->bros[bro].gearStat[2] = pants[gParty->bros[bro].gear[1]].stat1; \
-        gParty->bros[bro].gearStat[3] = pants[gParty->bros[bro].gear[1]].stat2; \
-        party_update_stats(bro);                                                \
+#define WEAR_START_PANTS(bro)                                                            \
+    if (IS_GEAR(gParty->bros[bro].gear[WORN_PANTS]))                                     \
+    {                                                                                    \
+        const struct GearRow *pants = gPantsTable;                                       \
+                                                                                         \
+        gParty->bros[bro].gearStat[2] = pants[gParty->bros[bro].gear[WORN_PANTS]].stat1; \
+        gParty->bros[bro].gearStat[3] = pants[gParty->bros[bro].gear[WORN_PANTS]].stat2; \
+        party_update_stats(bro);                                                         \
     }
 
 /* A bonus of the gear */
 #define RAISE_STAT(stat)                                                        \
     {                                                                           \
         gParty->bros[bro].stat = gParty->bros[bro].stat##Base + bonusAmount[i]; \
-        if (gParty->bros[bro].stat > MAX_STAT)                                  \
-            gParty->bros[bro].stat = MAX_STAT;                                  \
+        if (gParty->bros[bro].stat > STAT_MAX)                                  \
+            gParty->bros[bro].stat = STAT_MAX;                                  \
     }
 
 /* Gives gear: a new kind is listed after the others. */
@@ -111,10 +110,10 @@ void party_init(void)
     for (i = 0; i < 16; i++)
         gParty->accessoryOrder[i] |= GEAR_NONE;
 
-    gParty->pantsCount[gParty->bros[PARTY_MARIO].gear[1]] = 1;
-    gParty->pantsCount[gParty->bros[PARTY_LUIGI].gear[1]] = 1;
-    gParty->pantsOrder[0] = gParty->bros[PARTY_MARIO].gear[1];
-    gParty->pantsOrder[1] = gParty->bros[PARTY_LUIGI].gear[1];
+    gParty->pantsCount[gParty->bros[PARTY_MARIO].gear[WORN_PANTS]] = 1;
+    gParty->pantsCount[gParty->bros[PARTY_LUIGI].gear[WORN_PANTS]] = 1;
+    gParty->pantsOrder[0] = gParty->bros[PARTY_MARIO].gear[WORN_PANTS];
+    gParty->pantsOrder[1] = gParty->bros[PARTY_LUIGI].gear[WORN_PANTS];
     start_play_time(0);
 }
 
@@ -175,24 +174,24 @@ void party_update_stats(u8 bro)
     u16 bonusAmount[4];
     s32 i;
 
-    bonusKind[0] = gPantsTable[gParty->bros[bro].gear[1]].stat1;
-    bonusKind[1] = gPantsTable[gParty->bros[bro].gear[1]].stat2;
-    if (gParty->bros[bro].gear[0] != GEAR_NONE)
+    bonusKind[0] = gPantsTable[gParty->bros[bro].gear[WORN_PANTS]].stat1;
+    bonusKind[1] = gPantsTable[gParty->bros[bro].gear[WORN_PANTS]].stat2;
+    if (gParty->bros[bro].gear[WORN_BADGE] != GEAR_NONE)
     {
-        bonusKind[2] = gBadgeTable[gParty->bros[bro].gear[0]].stat1;
-        bonusKind[3] = gBadgeTable[gParty->bros[bro].gear[0]].stat2;
+        bonusKind[2] = gBadgeTable[gParty->bros[bro].gear[WORN_BADGE]].stat1;
+        bonusKind[3] = gBadgeTable[gParty->bros[bro].gear[WORN_BADGE]].stat2;
     }
     else
     {
         bonusKind[2] = GEAR_NONE;
         bonusKind[3] = GEAR_NONE;
     }
-    bonusAmount[0] = gPantsTable[gParty->bros[bro].gear[1]].amount1;
-    bonusAmount[1] = gPantsTable[gParty->bros[bro].gear[1]].amount2;
-    if (gParty->bros[bro].gear[0] != GEAR_NONE)
+    bonusAmount[0] = gPantsTable[gParty->bros[bro].gear[WORN_PANTS]].amount1;
+    bonusAmount[1] = gPantsTable[gParty->bros[bro].gear[WORN_PANTS]].amount2;
+    if (gParty->bros[bro].gear[WORN_BADGE] != GEAR_NONE)
     {
-        bonusAmount[2] = gBadgeTable[gParty->bros[bro].gear[0]].amount1;
-        bonusAmount[3] = gBadgeTable[gParty->bros[bro].gear[0]].amount2;
+        bonusAmount[2] = gBadgeTable[gParty->bros[bro].gear[WORN_BADGE]].amount1;
+        bonusAmount[3] = gBadgeTable[gParty->bros[bro].gear[WORN_BADGE]].amount2;
     }
     else
     {

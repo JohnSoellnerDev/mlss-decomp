@@ -94,18 +94,16 @@ void bro_dig_out(struct Room *room, struct FieldObj *bro)
     if (room->fastMoves)
         return;
 
-    /* -1: none; bit 7 set: there is one near him but not right there */
     spotIndex = room_find_bean_spot(room, bro);
-    if (spotIndex != -1 && !(spotIndex & 0x80))
+    if (spotIndex != -1 && !(spotIndex & BEAN_SPOT_NEAR))
     {
         spot = &room->beanSpots[spotIndex];
         spot->dug = 1;
-        /* the item (enum DropKind) in bits 0-3, bit 4: he gets it, how many in bits 5-11 */
         tableHigh = spot->def->drops[1] << 8;
         drop = DROP_ROLL(spot->def->drops[0] | tableHigh, spot->def->kind, bro->index);
-        item = drop & 0xF;
+        item = DROP_KIND(drop);
         given = (drop >> 4) & 1;
-        count = (drop >> 5) & 0x7F;
+        count = DROP_COUNT(drop);
         room_show_popup(room, CELLS(spot->tileX) + PIXELS(8), CELLS(spot->tileY) - PIXELS(8),
                         spot->tileZ << 11, PIXELS(12), item, given, true);
         room_build_item_message(room, 1, item, count, bro->sprite->y < 64);

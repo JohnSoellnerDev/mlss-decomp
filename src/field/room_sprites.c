@@ -10,6 +10,7 @@
 #include "field/field_map.h"
 #include "field/field_map_load.h"
 #include "field/hit_block.h"
+#include "field/obj.h"
 #include "field/obj_defs.h"
 #include "field/obj_state.h"
 #include "field/room_build.h"
@@ -934,8 +935,8 @@ void sprite_dir_anim(u32 bank, u32 index, s32 frame, u8 *outRecord, u8 *outFlip)
             frame -= groupStart;
         }
         attr = gFrameAttrTable[(dirMode << 4) + (allDirsDrawn << 3) + frame];
-        *outRecord = groupStart + (attr & 0x7F);
-        *outFlip = attr >> 7;
+        *outRecord = groupStart + FRAME_ANIM(attr);
+        *outFlip = FRAME_FLIPPED(attr);
     }
     else
     {

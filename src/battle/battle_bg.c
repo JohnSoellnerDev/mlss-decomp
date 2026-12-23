@@ -303,7 +303,7 @@ void battle_bg_draw_metatile(struct BattleMap *map, u16 layer, s16 col, s16 row,
     u16 top;
     u16 bottom;
 
-    tile &= 0x3FF;
+    tile = TILEMAP_TILE(tile);
     metatiles = map->metatiles;
 
     FIND_METATILE(top, bottom, layer, col, row);

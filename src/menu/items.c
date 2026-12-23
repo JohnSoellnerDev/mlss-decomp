@@ -2,6 +2,8 @@
 
 #include <string.h>
 #include "global.h"
+#include "field/hit_block.h"
+#include "field/room_build.h"
 #include "math/mt19937.h"
 #include "menu/items.h"
 #include "struct/items.h"
@@ -22,24 +24,10 @@ struct DropRoll
 
 extern const struct DropRoll gDropRollTable[];
 
-/* The kinds of blocks with one drop for Mario and one for Luigi; the others choose by chance. */
-#define BLOCK_FOR_EACH_BRO 0x10
-#define BLOCK_FOR_EACH_BRO_2 0x20
-
-/* The pictures of what comes out of a block. An item shows ItemEntry.shopIcon. */
-enum DropPicture
-{
-    DROP_NOTHING,
-    DROP_COIN,
-    DROP_5_COINS,
-    DROP_10_COINS, /* and a badge */
-    DROP_PANTS,
-    DROP_KEY_ITEM,
-    DROP_BEAN = 12 /* + the kind of bean */
-};
-
-/* Rolls which of its two drops a block gives, and gives it. Returns what comes out of the block: bits 0-3 the
- * picture, bit 4 set, and the amount from bit 5 on. */
+/* Rolls which of its two drops a block gives, and gives it. Two kinds have one for Mario and one for Luigi, the
+ * others choose by chance. Returns what comes out of the block: DROP_KIND
+ * (pants and key items look like a Mushroom and Nuts, an item as ItemEntry.shopIcon says), DROP_GIVEN and
+ * DROP_COUNT. */
 u32 drop_roll(u16 index, u8 blockKind, u8 bro)
 {
     u8 drop;
@@ -48,7 +36,7 @@ u32 drop_roll(u16 index, u8 blockKind, u8 bro)
     u32 packed;
     u8 roll;
 
-    if (blockKind == BLOCK_FOR_EACH_BRO || blockKind == BLOCK_FOR_EACH_BRO_2)
+    if (blockKind == BLOCK_HIDDEN || blockKind == BLOCK_PER_BRO)
     {
         if (bro == PARTY_MARIO)
         {
@@ -87,13 +75,13 @@ u32 drop_roll(u16 index, u8 blockKind, u8 bro)
         drop = DROP_NOTHING;
         break;
     case GOODS_PANTS:
-        drop = DROP_PANTS;
+        drop = DROP_MUSHROOM;
         break;
     case GOODS_ITEM:
         drop = gItemTable[amount].shopIcon;
         break;
     case GOODS_KEY_ITEM:
-        drop = DROP_KEY_ITEM;
+        drop = DROP_NUTS;
         break;
     case GOODS_BEAN:
         drop = DROP_BEAN + amount;
@@ -102,16 +90,16 @@ u32 drop_roll(u16 index, u8 blockKind, u8 bro)
         drop = DROP_COIN;
         break;
     case GOODS_5_COINS:
-        drop = DROP_5_COINS;
+        drop = DROP_COINS;
         break;
     case GOODS_BADGE:
     case GOODS_10_COINS:
-        drop = DROP_10_COINS;
+        drop = DROP_MANY_COINS;
         break;
     default:
         break;
     }
-    packed = (count << 5) | 0x10;
+    packed = (count << 5) | DROP_GIVEN;
     drop &= 0xF;
     return drop | packed;
 }

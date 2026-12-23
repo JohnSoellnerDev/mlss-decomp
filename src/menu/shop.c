@@ -384,7 +384,7 @@ void shop_menu_step(struct ShopMenu *menu)
                     {
                         if (IS_BADGE_GOODS(tables.list[menu->shop][j]))
                         {
-                            menu->badges[nC] = tables.list[menu->shop][j] & 0x7F;
+                            menu->badges[nC] = SHOP_GEAR(tables.list[menu->shop][j]);
                             menu->badgePrices[nC] =
                                 shop_price(menu, gBadgeTable[menu->badges[nC]].price,
                                            gBadgeTable[menu->badges[nC]].rateClass, WEARERS_BOTH, 0);
@@ -394,7 +394,7 @@ void shop_menu_step(struct ShopMenu *menu)
                         }
                         else
                         {
-                            menu->pants[nB] = tables.list[menu->shop][j] & 0x7F;
+                            menu->pants[nB] = SHOP_GEAR(tables.list[menu->shop][j]);
                             menu->pantsPrices[nB] = shop_price(menu, gPantsTable[menu->pants[nB]].price,
                                                                gPantsTable[menu->pants[nB]].rateClass,
                                                                gPantsTable[menu->pants[nB]].wearers, 0);
@@ -423,7 +423,7 @@ void shop_menu_step(struct ShopMenu *menu)
                 {
                     if (tables.list[menu->shop][j] > -1)
                     {
-                        menu->entries[n] = tables.list[menu->shop][j] & 0x7F;
+                        menu->entries[n] = SHOP_GEAR(tables.list[menu->shop][j]);
                         menu->prices[n] = shop_price(menu, gItemTable[menu->entries[n]].price,
                                                      gItemTable[menu->entries[n]].rateClass, WEARERS_BOTH, 0);
                         if (mark)
@@ -970,26 +970,26 @@ u8 shop_gear_input(struct ShopMenu *menu)
                 {
                     if (!room->together && !room->switching)
                     {
-                        if (!(menu->broPick & 0x7F))
+                        if (!SHOP_BRO_PICK(menu))
                             menu->bro = room->leader;
                         else
                             menu->bro = NO_SHOP_BRO;
                     }
-                    else if ((menu->broPick & 0x7F) == 2)
+                    else if (SHOP_BRO_PICK(menu) == 2)
                         menu->bro = NO_SHOP_BRO;
                     else
-                        menu->bro = menu->broPick & 0x7F;
+                        menu->bro = SHOP_BRO_PICK(menu);
                 }
                 else if (!room->together && !room->switching)
                 {
-                    if (!(menu->broPick & 0x7F))
+                    if (!SHOP_BRO_PICK(menu))
                         menu->bro = room->leader;
                     else
                         menu->bro = NO_SHOP_BRO;
                 }
                 else
                 {
-                    u8 bro = menu->broPick & 0x7F;
+                    u8 bro = SHOP_BRO_PICK(menu);
                     u8 wearers = gPantsTable[SHOP_ENTRY(menu)].wearers;
 
                     if (bro != (wearers + 1) >> 1)
@@ -1035,10 +1035,10 @@ u8 shop_gear_input(struct ShopMenu *menu)
             }
             else if (menu->keySettings->pressed & DPAD_LEFT)
             {
-                if (menu->broPick & 0x7F)
+                if (SHOP_BRO_PICK(menu))
                 {
                     menu->broPick--;
-                    menu->cursor->x = SHOP_BRO_X(menu->broPick & 0x7F);
+                    menu->cursor->x = SHOP_BRO_X(SHOP_BRO_PICK(menu));
                 }
                 play_sound(SE_MENU_MOVE, -1);
             }
@@ -1048,31 +1048,31 @@ u8 shop_gear_input(struct ShopMenu *menu)
                 {
                     if (!room->together && !room->switching)
                     {
-                        if ((menu->broPick & 0x7F) != 1)
+                        if (SHOP_BRO_PICK(menu) != 1)
                         {
                             menu->broPick++;
-                            menu->cursor->x = SHOP_BRO_X(menu->broPick & 0x7F);
+                            menu->cursor->x = SHOP_BRO_X(SHOP_BRO_PICK(menu));
                         }
                     }
-                    else if ((menu->broPick & 0x7F) != 2)
+                    else if (SHOP_BRO_PICK(menu) != 2)
                     {
                         menu->broPick++;
-                        menu->cursor->x = SHOP_BRO_X(menu->broPick & 0x7F);
+                        menu->cursor->x = SHOP_BRO_X(SHOP_BRO_PICK(menu));
                     }
                 }
                 else if (!room->together && !room->switching &&
                          (gPantsTable[SHOP_ENTRY(menu)].wearers >> room->leader) & 1)
                 {
-                    if ((menu->broPick & 0x7F) != 1)
+                    if (SHOP_BRO_PICK(menu) != 1)
                     {
                         menu->broPick++;
-                        menu->cursor->x = SHOP_BRO_X(menu->broPick & 0x7F);
+                        menu->cursor->x = SHOP_BRO_X(SHOP_BRO_PICK(menu));
                     }
                 }
-                else if ((menu->broPick & 0x7F) != (gPantsTable[SHOP_ENTRY(menu)].wearers + 1) >> 1)
+                else if (SHOP_BRO_PICK(menu) != (gPantsTable[SHOP_ENTRY(menu)].wearers + 1) >> 1)
                 {
                     menu->broPick++;
-                    menu->cursor->x = SHOP_BRO_X(menu->broPick & 0x7F);
+                    menu->cursor->x = SHOP_BRO_X(SHOP_BRO_PICK(menu));
                 }
                 play_sound(SE_MENU_MOVE, -1);
             }
@@ -1147,7 +1147,7 @@ u8 shop_gear_input(struct ShopMenu *menu)
             input = menu->keySettings;
             if (input->pressed & A_BUTTON)
             {
-                if (carried[GEAR_LIST(menu)][menu->entries[menu->pick] & 0x7F] != 9 &&
+                if (carried[GEAR_LIST(menu)][SHOP_GEAR(menu->entries[menu->pick])] != 9 &&
                     menu->prices[menu->pick] <= gParty->coins)
                 {
                     menu->broPick = 0;
@@ -1480,7 +1480,7 @@ u16 *shop_menu_draw(struct ShopMenu *menu, u16 *oam)
             SHOP_FIRST_ROW(menu, idx);
             for (listRow = 0; menu->count <= 5 ? listRow < menu->count : listRow <= 5; listRow++)
             {
-                u32 item = menu->entries[idx] & 0x7F;
+                u32 item = SHOP_GEAR(menu->entries[idx]);
                 u16 price;
                 u16 icon;
 
@@ -1539,7 +1539,7 @@ u16 *shop_menu_draw(struct ShopMenu *menu, u16 *oam)
         SHOP_FIRST_ROW(menu, idx);
         for (row = 0; menu->count <= 5 ? row < menu->count : row <= 5; row++)
         {
-            u8 item = menu->entries[idx] & 0x7F;
+            u8 item = SHOP_GEAR(menu->entries[idx]);
             s32 y;
 
             oam = draw_number_sprites(NUMBER_RIGHT | NUMBER_FONT_1, menu->prices[idx], oam, 136,

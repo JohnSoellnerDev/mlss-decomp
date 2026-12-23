@@ -12,9 +12,10 @@ struct BlockDef
     /* 00 */ u8 kind; /* enum BlockKind */
     /* 01 */ u8 cellX;
     /* 02 */ u8 cellY;
-    /* 03 */ u8 cellZ; /* bits 0-6: in half cells, 7: the lowest bit of the offset along x */
-    /* 04 */ u8
-        offsets[2]; /* in pixels from the cell: the other bits for x, y and z, 5 with a sign for each */
+    /* 03 */ u8 cellZ; /* bits 0-6: in half cells */
+    /* The offsets in pixels from the cell, 5 bits with a sign each for x, y and z, start in the highest bit of
+     * cellZ */
+    /* 04 */ u8 offsets[2];
     /* 06 */ u8 drops[2]; /* the argument of drop_roll */
 };
 

@@ -25,6 +25,11 @@ enum DropKind
     DROP_BEAN /* 12 to 15: the four beans */
 };
 
+/* The result of drop_roll */
+#define DROP_KIND(drop) ((drop) & 0xF)
+#define DROP_GIVEN 0x10 /* there is something */
+#define DROP_COUNT(drop) (((drop) >> 5) & 0x7F)
+
 #define SPRITE_POPUPS 0x8009
 
 void room_write_save(struct Room *room);

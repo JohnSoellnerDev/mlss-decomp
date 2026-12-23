@@ -19,6 +19,9 @@
 #define RGB_BLACK 0
 #define RGB_WHITE 0x7FFF
 #define RGB(red, green, blue) ((red) | (green) << 5 | (blue) << 10) // 0-31 each
+#define RED(rgb) ((rgb) & 0x1F)
+#define GREEN(rgb) (((rgb) >> 5) & 0x1F)
+#define BLUE(rgb) (((rgb) >> 10) & 0x1F)
 #define FADE_WHITE 0xFFFF /* the same, as the menus and scripts give it to a fade */
 #define RGB_BLUE 0x7C00 // only its blue
 

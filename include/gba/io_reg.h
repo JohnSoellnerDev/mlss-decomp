@@ -278,6 +278,7 @@
 #define BGCNT_TXT256x512 0x8000
 #define BGCNT_TXT512x512 0xC000
 // A text tilemap entry: tile number, flips and the 16-colour palette bank.
+#define TILEMAP_TILE(entry) ((entry) & 0x3FF)
 #define TILEMAP_HFLIP 0x0400
 #define TILEMAP_VFLIP 0x0800
 #define TILEMAP_PALETTE(n) ((n) << 12)

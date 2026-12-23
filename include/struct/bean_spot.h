@@ -5,6 +5,8 @@
 
 struct BlockDef;
 
+#define BEAN_SPOT_NEAR 0x80 /* room_find_bean_spot: + its number: he is near it but not right there */
+
 /* A place in the ground where Luigi can dig up a bean. */
 struct BeanSpot
 {

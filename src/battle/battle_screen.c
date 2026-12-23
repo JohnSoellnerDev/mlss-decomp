@@ -89,8 +89,9 @@ void place_layer_tile(s32 x, s32 y, s32 z, u32 layer, u32 slot)
     tile1 = map[idx + 1];
     chars = BG_TILES((bgcnt >> 2) & 3, 0);
     objTiles = OBJ_TILES(0);
-    MEM_COPY(chars + (tile0 & 0x3FF) * 32, objTiles + slot * 32, TILE_SIZE_4BPP);
-    MEM_COPY(chars + (tile1 & 0x3FF) * 32, objTiles + (slot + 1) * 32, TILE_SIZE_4BPP);
+    MEM_COPY(chars + TILEMAP_TILE(tile0) * TILE_SIZE_4BPP, objTiles + slot * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
+    MEM_COPY(chars + TILEMAP_TILE(tile1) * TILE_SIZE_4BPP, objTiles + (slot + 1) * TILE_SIZE_4BPP,
+             TILE_SIZE_4BPP);
     pal = tile0 >> 12;
     for (i = 0; i < 16; i++)
     {

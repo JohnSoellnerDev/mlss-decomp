@@ -3,6 +3,7 @@
 
 #include <string.h>
 #include "global.h"
+#include "gba/oam.h"
 #include "math/fixed.h"
 #include "menu/file_select.h"
 #include "menu/menu_draw.h"
@@ -56,7 +57,7 @@ static inline u16 *draw_sprite_inline(u16 *oam, s16 x, s16 y, u8 mode, u8 shape,
     if (y < 0 && y < heights[shape][size])
         return oam;
     attrY = y & 0xFF;
-    attrX = x & 0x1FF;
+    attrX = OAM_X(x);
     flip = flipV << 4 | flipH << 3;
     oam[0] = attrY | (shape << 14 | mode << 10);
     oam[1] = attrX | (size << 14 | flip << 9);
@@ -374,7 +375,7 @@ u16 *draw_sprite(u16 *oam, s16 x, s16 y, u8 mode, u8 shape, u8 size, u16 tile, u
     if (y < 0 && y < heights[shape][size])
         return oam;
     attrY = y & 0xFF;
-    attrX = x & 0x1FF;
+    attrX = OAM_X(x);
     flip = flipV << 4 | flipH << 3;
     oam[0] = attrY | (shape << 14 | mode << 10);
     oam[1] = attrX | (size << 14 | flip << 9);

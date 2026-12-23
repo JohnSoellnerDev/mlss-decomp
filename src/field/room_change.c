@@ -87,7 +87,8 @@ void room_restore_display(struct Room *room)
         }
         room->newRoom = 0;
     }
-    if (room->iconsForce == 2 || (room->iconsForce == 0 && (gSys.keyMask & 0x33) == 0))
+    if (room->iconsForce == 2 ||
+        (room->iconsForce == 0 && (gSys.keyMask & (A_BUTTON | B_BUTTON | DPAD_RIGHT | DPAD_LEFT)) == 0))
         room->iconsY = -56;
     if (room->phase == ROOM_IDLE)
     {

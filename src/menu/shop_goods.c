@@ -116,7 +116,7 @@ void shop_texts_step(struct ShopMenu *menu)
                     pos = menu->count + SHOP_PICK(menu) - menu->row;
                 for (i = 0, lang = &gSysLang; i < (menu->count < SHOP_ROWS ? menu->count : SHOP_ROWS); i++)
                 {
-                    u32 id = menu->entries[pos] & 0x7F;
+                    u32 id = SHOP_GEAR(menu->entries[pos]);
                     u8 pal = TEXT_NORMAL;
 
                     if (IS_ITEM_ENTRY(menu, pos))
@@ -141,7 +141,7 @@ void shop_texts_step(struct ShopMenu *menu)
                         pos = menu->count + SHOP_PICK(menu) - menu->row;
                     for (i = 0; i < (menu->count < SHOP_ROWS ? menu->count : SHOP_ROWS); i++)
                     {
-                        u32 id = menu->entries[pos] & 0x7F;
+                        u32 id = SHOP_GEAR(menu->entries[pos]);
                         u8 pal = TEXT_GOODS;
                         u16 value;
 
@@ -195,7 +195,7 @@ void shop_texts_step(struct ShopMenu *menu)
                     pos = menu->count + SHOP_PICK(menu) - menu->row;
                 for (i = 0; i < (menu->count < SHOP_ROWS ? menu->count : SHOP_ROWS); i++)
                 {
-                    u32 id = menu->entries[pos] & 0x7F;
+                    u32 id = SHOP_GEAR(menu->entries[pos]);
                     u8 pal = TEXT_GOODS;
                     u16 value = menu->prices[pos];
 

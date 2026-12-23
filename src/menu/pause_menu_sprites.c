@@ -119,7 +119,7 @@ void pause_menu_create_sprites(struct PauseMenu *menu)
         }
 
         obj_palettes_load(7, PALETTES_MAP_STAR_PIECES, 0, 0, 0, &menu->slotMask, -1);
-        if ((read_var(VAR_STAR_PIECES) & 0x80) != 0)
+        if ((read_var(VAR_STAR_PIECES) & THINGS_SEARCHED) != 0)
         {
             u8 bit = 1;
             s32 j;
@@ -132,7 +132,7 @@ void pause_menu_create_sprites(struct PauseMenu *menu)
                 {
                     menu->starPieces[j] = sprite_new(7, SPRITE_MAP_STAR_PIECE, 1, -1, -1, -1, -1);
                     sprite_set_anim(menu->starPieces[j], j, -1, NULL, 0);
-                    if (j == 0 && (read_var(VAR_STAR_PIECES) & 0x40))
+                    if (j == 0 && (read_var(VAR_STAR_PIECES) & FIRST_PIECE_MOVED))
                     {
                         menu->starPieces[j]->x = gMapPlaces[slot + 4].x;
                         menu->starPieces[j]->y = gMapPlaces[slot + 4].y;
@@ -159,7 +159,7 @@ void pause_menu_create_sprites(struct PauseMenu *menu)
             SPRITE_PLAIN(menu->mark);
         }
 
-        if (read_var(VAR_NEON_EGGS) & 0x80)
+        if (read_var(VAR_NEON_EGGS) & THINGS_SEARCHED)
         {
             u8 bit = 1;
             s32 j;

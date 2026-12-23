@@ -51,10 +51,10 @@ extern void *gBroActionLists[];
 /* Blocks the keys in `blocked` for everything that looks at the second set of keys. */
 void room_block_keys(struct Room *room, u16 blocked)
 {
-    u16 open = ~blocked & 0x3FF;
+    u16 open = ~blocked & KEYS_ALL;
     u16 stillOpen = gSys.keyMask & open;
 
-    gSys.keyMask = ~blocked & 0x3FF;
+    gSys.keyMask = ~blocked & KEYS_ALL;
     if (!room->keysFiltered)
     {
         gSys.keys[1].held |= blocked;

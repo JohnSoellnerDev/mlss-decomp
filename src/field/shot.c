@@ -54,8 +54,8 @@ void shot_create_sprite(struct WaterShot *shot)
     sprite = sprite_new(0, spriteId, 1, -1, -1, -1, -1);
     shot->sprite = sprite;
     attr = gFrameAttrTable[FRAME_ATTR_8DIR_MIRRORED + shot->dir];
-    anim = attr & 0x7F;
-    flipped = attr >> 7;
+    anim = FRAME_ANIM(attr);
+    flipped = FRAME_FLIPPED(attr);
     sprite_set_anim(sprite, anim, -1, NULL, 0);
     sprite_enlist(shot->sprite);
     if (shot->startFrame != 0)
@@ -95,8 +95,8 @@ void shot_start(struct WaterShot *shot, u32 kind, struct FieldObj *bro, s32 fram
     sprite = shot->sprite;
     shot->dir = bro->dir;
     attr = gFrameAttrTable[FRAME_ATTR_8DIR_MIRRORED + shot->dir];
-    anim = attr & 0x7F;
-    flipped = attr >> 7;
+    anim = FRAME_ANIM(attr);
+    flipped = FRAME_FLIPPED(attr);
     sprite_set_anim(sprite, anim, -1, NULL, 0);
     sprite_enlist(shot->sprite);
     if (frame != 0)

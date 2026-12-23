@@ -218,12 +218,11 @@ bool block_roll_drop(struct FieldObj *block, u32 broIndex)
     u32 count;
     u32 kind;
 
-    /* what it is (enum DropKind) in bits 0-3, bit 4: something comes out, how many in bits 5-11 */
     drop = drop_roll((def->drops[1] << 8) | def->drops[0], def->kind, broIndex);
-    count = (drop >> 5) & 0x7F;
-    kind = drop & 0xF;
+    count = DROP_COUNT(drop);
+    kind = DROP_KIND(drop);
     block->u.block.drop = kind;
-    if (drop & 0x10)
+    if (drop & DROP_GIVEN)
     {
         if (block->u.block.drop != DROP_NOTHING && block->u.block.drop <= DROP_COINS)
         {

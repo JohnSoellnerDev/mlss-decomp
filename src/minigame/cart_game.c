@@ -131,13 +131,13 @@ extern const u8 gHeapTagCartStep[];
             u16 old = *color;                                                 \
             u16 r, g, b;                                                      \
                                                                               \
-            b = ((old >> 10) & 0x1F) * (num) / 2;                             \
+            b = BLUE(old) * (num) / 2;                                        \
             if (b > 31)                                                       \
                 b = 31;                                                       \
-            g = ((old >> 5) & 0x1F) * (num) / 2;                              \
+            g = GREEN(old) * (num) / 2;                                       \
             if (g > 31)                                                       \
                 g = 31;                                                       \
-            r = (old & 0x1F) * (num) / 2;                                     \
+            r = RED(old) * (num) / 2;                                         \
             if (r > 31)                                                       \
                 r = 31;                                                       \
             *color = r | (g << 5) | (b << 10);                                \
@@ -243,13 +243,13 @@ struct CartGame *cart_game_init(struct CartGame *game, u8 kind, const u8 *tag)
         s32 color = src[i];
         s32 r, g, b;
 
-        b = ((color >> 10) & 0x1F) * 2;
+        b = BLUE(color) * 2;
         if (b > 31)
             b = 31;
-        g = (color >> 5) & 0x1F;
+        g = GREEN(color);
         if (g > 31)
             g = 31;
-        r = (color & 0x1F) >> 1;
+        r = RED(color) >> 1;
         if (r > 31)
             r = 31;
         game->dimPalette[i] = r | (g << 5) | (b << 10);

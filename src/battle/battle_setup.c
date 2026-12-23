@@ -14,6 +14,7 @@
 #include "battle/tile_window.h"
 #include "battle/turn.h"
 #include "effect/battle_effects.h"
+#include "gba/oam.h"
 #include "gfx/archive.h"
 #include "gfx/palette_fader.h"
 #include "gfx/sprite.h"
@@ -330,7 +331,7 @@ void battle_setup_make_shadows(struct TaskNode *task)
                     *out = (attr & 0xFF00) | OAM_BLEND;
                     out++;
                     pos = node->attr1;
-                    *out = (pos & 0x1FF) - 120;
+                    *out = OAM_X(pos) - 120;
                     out++;
                     *out = pos & 0xFE00;
                     out++;

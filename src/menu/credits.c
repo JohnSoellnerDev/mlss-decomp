@@ -386,12 +386,12 @@ void credits_step(struct Credits *credits)
             len = credits->fadeFrames[j];
             for (k = 0; k < 16; k++, src++, cur++)
             {
-                u32 fromR = *cur & 0x1F;
-                u32 fromG = (*cur >> 5) & 0x1F;
-                u32 fromB = (*cur >> 10) & 0x1F;
-                u32 toR = *src & 0x1F;
-                u32 toG = (*src >> 5) & 0x1F;
-                u32 toB = (*src >> 10) & 0x1F;
+                u32 fromR = RED(*cur);
+                u32 fromG = GREEN(*cur);
+                u32 fromB = BLUE(*cur);
+                u32 toR = RED(*src);
+                u32 toG = GREEN(*src);
+                u32 toB = BLUE(*src);
                 u32 r = fade_channel(fromR, toR, steps, len);
                 u32 g = fade_channel(fromG, toG, steps, len);
                 u32 b = fade_channel(fromB, toB, steps, len);

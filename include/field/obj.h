@@ -13,6 +13,9 @@ struct OamNode;
  * less one), 6 for a height or depth (less one). The box is the one for other objects, the tile box the one
  * for the map. */
 #define SIZE_ROW_LENGTH 7
+#define FRAME_ANIM(attr) ((attr) & 0x7F)
+#define FRAME_FLIPPED(attr) ((attr) >> 7)
+
 #define ROW_BOX_WIDTH(row) ((((row[0] >> 3) << 1) & 0x3F) + 2)
 #define ROW_BOX_HEIGHT(row) ((((row[0] << 3) | (row[1] >> 5)) & 0x3F) + 1)
 #define ROW_BOX_DEPTH(row) ((((row[1] << 1) | (row[2] >> 7)) & 0x3F) + 1)
