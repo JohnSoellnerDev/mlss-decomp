@@ -23,7 +23,7 @@ below for all of them). For the code it hardly matters, so this is C.
 - Indexing an array of structs (`&entries[i]`) and `base + i * size` give different code. The same for
   `((u16 *)p)[i]` and `*(u16 *)(p + (i << 1))`: the operands of the addition swap.
 - Every struct is aligned to 4 bytes on ARM. A struct smaller than a word, or one that sits at an odd offset,
-  needs `__attribute__((packed))`; a struct of bit fields read through a pointer loads a word without it.
+  needs `__attribute__((packed))`, or its `sizeof` is rounded up (`struct CellAffine`); a struct of bit fields read through a pointer loads a word without it.
 - What is read from a `union` may have been changed by any store, so it is read again after every one. A field that the
   original keeps reading although nothing touches it is part of a union (`union ScrollPos` in the mine cart games).
 - A global that is addressed by its number (`OBJ_LISTS`, `((struct ObjListHead *)0x0203FFB8)`) may be changed by a store
@@ -136,7 +136,7 @@ below for all of them). For the code it hardly matters, so this is C.
   instructions to that count which are gone in the end.
 - Variables used in a loop count more in the choice of registers, the deeper the loop. A function that matches with
   `goto` and differs with loops only in its registers was probably written with `goto` (`track_step` in
-  `src/sound/sound_driver.c`).
+  `src/sound/sound_driver.c`, `text_layer_update` in `src/text/text_layer.c`).
 
 ## Branches
 
@@ -194,6 +194,15 @@ below for all of them). For the code it hardly matters, so this is C.
   the function.
 - A `do { } while (0)` counts as a loop: what is used in it gets a higher priority, and values read before it are read
   again after it. If a statement matches only in such a wrapper, it came from a macro. Those places have a comment.
+- Before such a wrapper stays, write the rest of the function as plainly as possible and try again without it: in
+  `dma_copy_or_queue` it only made up for a control word that went through variables of its own.
+- Values read from a `const` table are kept over a call. Two loops over the same table then look like one copy with
+  numbered temporaries (`init_heaps`).
+- A list of addresses typed `u32` is read again after a store to an `s32`, because the two may be the same memory; a
+  list of pointers is kept (the vertices in `t3d_load_nodes`).
+- Constructors, destructors and `operator=` of the C++ parts are inline functions. That is where locals that hold an
+  address, a 0 or a 1 come from. The address of a class table gives different code as a parameter of the inline
+  function and written out in the store (`vector_set_class` in `src/gfx/t3d_model.c`).
 - A value that is worked out in one block and goes straight into an argument register gets that register from
   the start. If a variable that is set more than once takes the sum, this hint is gone and the terms land in
   other registers: `place = tileY * 32 + tileX; …; place = vram + place` in `text_layer_copy_maps`.

@@ -818,6 +818,8 @@ void palette_fader_step(struct PaletteFader *fader)
     }
 }
 
+#define TWO_COLOURS(colour) (((colour) << 16) | (colour))
+
 /* Blends the rows whose bits are set, or fills them with the colour. */
 void palette_fader_blend_rows(struct PaletteFader *fader, u16 *src, u16 *dst, u16 level, u16 rows, u16 colour,
                               u8 fill)
@@ -835,7 +837,7 @@ void palette_fader_blend_rows(struct PaletteFader *fader, u16 *src, u16 *dst, u1
         {
             if (fill)
             {
-                MEM_FILL((colour << 16) | colour, dst + runStart * 16, (row - runStart) * 32);
+                MEM_FILL(TWO_COLOURS(colour), dst + runStart * 16, (row - runStart) * 32);
             }
             else
             {
@@ -858,7 +860,7 @@ void palette_fader_blend_rows(struct PaletteFader *fader, u16 *src, u16 *dst, u1
     {
         if (fill)
         {
-            MEM_FILL((colour << 16) | colour, dst + runStart * 16, (row - runStart) * 32);
+            MEM_FILL(TWO_COLOURS(colour), dst + runStart * 16, (row - runStart) * 32);
         }
         else
         {

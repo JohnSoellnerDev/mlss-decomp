@@ -12,9 +12,10 @@
 
 #define gHandshakeWords ((const u16 *)(gHeapTags + 0x64)) /* "NINTENDO" */
 
-struct BitB0
+/* The low byte of REG_SIOCNT (32-bit mode) */
+struct SioClock
 {
-    u8 b0 : 1;
+    u8 internal : 1; /* 0: the other side gives the clock */
     u8 rest : 7;
 };
 
@@ -206,10 +207,9 @@ void gbplayer_link_open(void)
         set_irq_callback(IRQ_SLOT_TIMER3, gbplayer_timeout_irq);
         IRQ_ON(IRQ_SERIAL);
         IRQ_ON(IRQ_TIMER3);
-        /* external shift clock */
-        ((struct BitB0 *)REG_ADDR_SIOCNT)->b0 = 0;
+        ((struct SioClock *)REG_ADDR_SIOCNT)->internal = 0;
         gGbPlayerLink.phase = GBPLAYER_HANDSHAKE;
-        CpuFill32(0, &gGbPlayerHandshake, 0xC); /* fill 3 words with 0 */
+        CpuFill32(0, &gGbPlayerHandshake, sizeof(gGbPlayerHandshake));
         REG_IME = 0;
         REG_SIOCNT = REG_SIOCNT | SIO_START;
         REG_IME = 1;
@@ -234,6 +234,23 @@ void gbplayer_link_close(void)
     }
 }
 
+/* What follows "NINTENDO" in the handshake: our word, and the player's */
+#define HANDSHAKE_END 0x8000
+#define HANDSHAKE_PLAYER 0x8002
+
+/* After a wrong answer everything starts again. zero: a variable of the caller */
+#define RESTART_HANDSHAKE(zero)                                            \
+    gGbPlayerHandshake.count = 0;                                          \
+    CpuFillFrom(zero, 0, &gGbPlayerHandshake, sizeof(gGbPlayerHandshake)); \
+    gGbPlayerLink.phase = GBPLAYER_HANDSHAKE;
+
+/* Sends the packet of the phase, the last one if the link is to be closed. */
+#define SEND_PACKET()                                             \
+    if (!gGbPlayerLink.on)                                        \
+        gGbPlayerLink.phase = GBPLAYER_STOPPING;                  \
+    gGbPlayerLink.tx = gbplayer_make_packet(gGbPlayerLink.phase); \
+    REG_SIODATA32 = gGbPlayerLink.tx;
+
 /* The serial interrupt: checks the word that came and prepares the next one. In the handshake both sides send
    the halves of "NINTENDO" and the inverse of what they got; then come three kinds of packets. */
 void gbplayer_serial_irq(void)
@@ -242,7 +259,6 @@ void gbplayer_serial_irq(void)
     u32 other;
     u32 last;
     u32 zero;
-    u16 send;
 
     gGbPlayerLink.rx = REG_SIODATA32;
     REG_TM3CNT_H = 0;
@@ -251,7 +267,7 @@ void gbplayer_serial_irq(void)
     {
     case GBPLAYER_HANDSHAKE:
         other = REG_SIODATA32;
-        /* without the loop around it the function gets other registers */
+        /* without this loop, or without `last`, the function gets other registers */
         do
         {
             mine = (other << (gGbPlayerHandshake.side * 16)) >> 16;
@@ -270,7 +286,7 @@ void gbplayer_serial_irq(void)
                 else
                 {
                     gGbPlayerHandshake.reply = other;
-                    if (other == 0x8002)
+                    if (other == HANDSHAKE_PLAYER)
                     {
                         gGbPlayerLink.phase = GBPLAYER_PACKET_1;
                         gGbPlayerLink.tx = gbplayer_make_packet(gGbPlayerLink.phase);
@@ -288,10 +304,9 @@ void gbplayer_serial_irq(void)
             }
         }
         if (gGbPlayerHandshake.count <= 3)
-            send = gHandshakeWords[gGbPlayerHandshake.count];
+            gGbPlayerHandshake.sendA = gHandshakeWords[gGbPlayerHandshake.count];
         else
-            send = 0x8000;
-        gGbPlayerHandshake.sendA = send;
+            gGbPlayerHandshake.sendA = HANDSHAKE_END;
         gGbPlayerHandshake.sendB = ~other;
         REG_SIODATA32 = (gGbPlayerHandshake.sendA << ((1 - gGbPlayerHandshake.side) * 16)) +
                         (gGbPlayerHandshake.sendB << (gGbPlayerHandshake.side * 16));
@@ -299,46 +314,31 @@ void gbplayer_serial_irq(void)
     case GBPLAYER_PACKET_1:
         if (gbplayer_check_packet(gGbPlayerLink.phase))
         {
-            gGbPlayerHandshake.count = 0;
-            CpuFillFrom(zero, 0, &gGbPlayerHandshake, 0xC);
-            gGbPlayerLink.phase = GBPLAYER_HANDSHAKE;
+            RESTART_HANDSHAKE(zero)
         }
         else
         {
             gGbPlayerLink.phase = GBPLAYER_PACKET_2;
         }
-        if (!gGbPlayerLink.on)
-            gGbPlayerLink.phase = GBPLAYER_STOPPING;
-        gGbPlayerLink.tx = gbplayer_make_packet(gGbPlayerLink.phase);
-        REG_SIODATA32 = gGbPlayerLink.tx;
+        SEND_PACKET()
         break;
     case GBPLAYER_PACKET_2:
         if (gbplayer_check_packet(gGbPlayerLink.phase))
         {
-            gGbPlayerHandshake.count = 0;
-            CpuFillFrom(zero, 0, &gGbPlayerHandshake, 0xC);
-            gGbPlayerLink.phase = GBPLAYER_HANDSHAKE;
+            RESTART_HANDSHAKE(zero)
         }
         else
         {
             gGbPlayerLink.phase = GBPLAYER_PACKET_3;
         }
-        if (!gGbPlayerLink.on)
-            gGbPlayerLink.phase = GBPLAYER_STOPPING;
-        gGbPlayerLink.tx = gbplayer_make_packet(gGbPlayerLink.phase);
-        REG_SIODATA32 = gGbPlayerLink.tx;
+        SEND_PACKET()
         break;
     case GBPLAYER_PACKET_3:
         if (gbplayer_check_packet(gGbPlayerLink.phase))
         {
-            gGbPlayerHandshake.count = 0;
-            CpuFillFrom(zero, 0, &gGbPlayerHandshake, 0xC);
-            gGbPlayerLink.phase = GBPLAYER_HANDSHAKE;
+            RESTART_HANDSHAKE(zero)
         }
-        if (!gGbPlayerLink.on)
-            gGbPlayerLink.phase = GBPLAYER_STOPPING;
-        gGbPlayerLink.tx = gbplayer_make_packet(gGbPlayerLink.phase);
-        REG_SIODATA32 = gGbPlayerLink.tx;
+        SEND_PACKET()
         break;
     case GBPLAYER_STOPPING:
     case GBPLAYER_TIMED_OUT:

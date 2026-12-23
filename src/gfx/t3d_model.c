@@ -261,8 +261,8 @@ void t3d_node_update(struct T3dNode *node, struct Mat4 *parent)
         vector_assign(&pos, &temp.v.moved);
         vector_destruct(&temp.v.moved);
         scale = DIV(400, pos.z);
-        node->vertices[i].screenX = pos.x * scale + 120;
-        node->vertices[i].screenY = 80 - pos.y * scale;
+        node->vertices[i].screenX = pos.x * scale + SCREEN_WIDTH / 2;
+        node->vertices[i].screenY = SCREEN_HEIGHT / 2 - pos.y * scale;
     }
     for (i = 0; i < node->faceCount; i++)
     {
