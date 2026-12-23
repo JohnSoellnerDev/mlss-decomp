@@ -82,6 +82,9 @@ enum FieldObjType
     FIELD_OBJ_BLOCK
 };
 
+/* What a rock or a barrel plays when it is hit (0: it stands there) */
+#define ANIM_BREAKS 1
+
 /* When a character or sign starts its script while a bro touches it (FieldObj.trigger) */
 enum ObjTrigger
 {

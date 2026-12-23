@@ -42,7 +42,7 @@ void hidden_blooper_start_home(struct Room *room, struct FieldObj *enemy, struct
 void hidden_blooper_go_home(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void hidden_blooper_leave(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void buried_fish_chase_unused(struct Room *room, struct FieldObj *enemy);
-void buried_fish_emerge(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
+void buried_fish_submerge(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void buried_fish_leap(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void buried_fish_dig_in(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void buried_fish_wander(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);

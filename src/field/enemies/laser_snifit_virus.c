@@ -24,6 +24,14 @@ struct Room;
 
 struct FieldObj;
 
+enum LaserSnifitAnim /* one for each side */
+{
+    LASER_SNIFIT_ANIM_WALK = 0,
+    LASER_SNIFIT_ANIM_CHARGE = 4,
+    LASER_SNIFIT_ANIM_SHOOT = 8,
+    LASER_SNIFIT_ANIM_LASER = 12 /* a ring: one that flies up or down, one to a side */
+};
+
 /* Wanders and looks for the active bro every lookInterval frames. */
 void laser_snifit_wander(struct Room *room, struct FieldObj *enemy)
 {
@@ -117,7 +125,7 @@ void laser_snifit_line_up(struct Room *room, struct FieldObj *enemy)
         if (enemy->moveDestX == enemy->posX && enemy->moveDestY == enemy->posY &&
             !enemy->u.enemy.body->active)
         {
-            obj_set_dir_anim(enemy, OBJ_ANIM_DIR(enemy) + 4, 0);
+            obj_set_dir_anim(enemy, OBJ_ANIM_DIR(enemy) + LASER_SNIFIT_ANIM_CHARGE, 0);
             obj_set_anim_speed(enemy, ANIM_SPEED(1));
             ai->state = laser_snifit_charge;
             ai->nextState = laser_snifit_shoot;
@@ -178,7 +186,7 @@ void laser_snifit_charge(struct Room *room, struct FieldObj *enemy)
         enemy->ai.timer++;
     if (ai->timer < 6 && enemy->sprite->flags.animDone && ++ai->timer == 6)
     {
-        obj_set_dir_anim(enemy, OBJ_ANIM_DIR(enemy) + 8, 0);
+        obj_set_dir_anim(enemy, OBJ_ANIM_DIR(enemy) + LASER_SNIFIT_ANIM_SHOOT, 0);
         ai->timer++;
         enemy->sprite->flags.mode = ANIM_HOLD_LAST;
     }
@@ -192,7 +200,7 @@ void laser_snifit_charge(struct Room *room, struct FieldObj *enemy)
     dir = OBJ_ANIM_DIR(enemy);
     facing = dir;
 
-    obj_set_dir_anim(body, (facing & 1) + 0xC, 0);
+    obj_set_dir_anim(body, (facing & 1) + LASER_SNIFIT_ANIM_LASER, 0);
     obj_set_anim_speed(body, 0xC);
     obj_set_move_speed(body, speed);
     obj_set_active(body, 1);
@@ -388,7 +396,7 @@ void virus_notice(struct Room *room, struct FieldObj *enemy, struct EnemySteps *
     enemy->ai.index = RANDOM(4);
     enemy->ai.waitTimer = OF_MOOD(params->noticeTime, &enemy->ai);
     enemy->state = OBJ_STATE_TURN_PLAY;
-    enemy->sprite->anim = 4;
+    enemy->sprite->anim = VIRUS_ANIM_MOVE;
     obj_reload_anim(enemy);
     enemy->sprite->animSpeed = ANIM_SPEED(1);
     steps->now = virus_follow;
@@ -469,7 +477,8 @@ void virus_ready(struct Room *room, struct FieldObj *enemy, struct EnemySteps *s
     }
     if (!enemy->sprite->flags.animDone)
         return;
-    if (enemy->sprite->anim == 5 || enemy->sprite->anim == 8 || enemy->sprite->anim == 0xB)
+    if (enemy->sprite->anim == VIRUS_ANIM_CROUCH || enemy->sprite->anim == VIRUS_ANIM_CROUCH + 3 ||
+        enemy->sprite->anim == VIRUS_ANIM_CROUCH + 6)
     {
         steps->now = virus_start_leap;
         enemy->state = OBJ_STATE_STILL;

@@ -566,7 +566,7 @@ void cyclone_bros_pick_next(struct Actor *self)
     if (mario->work.vars[1] != 0)
     {
         cyclone_bros_pick_target(luigi);
-        if ((gSys.keys[1].held & 0xF3) != 0) /* A, B or the D-pad */
+        if ((gSys.keys[1].held & (A_BUTTON | B_BUTTON | DPAD_ANY)) != 0)
         {
             mario->work.vars[1] = 0;
             if (mario->target != luigi->target)

@@ -25,6 +25,19 @@ struct Room;
 
 struct FieldObj;
 
+enum ChuckGuyAnim /* the numbers in the sprite: up, to the side and down */
+{
+    CHUCK_GUY_ANIM_WALK = 0,
+    CHUCK_GUY_ANIM_THROW = 3,
+    CHUCK_GUY_ANIM_SPEAR = 6
+};
+
+enum PestnutAnim /* 0 to 3: rolls, one for each side */
+{
+    PESTNUT_ANIM_CLOSED = 5,
+    PESTNUT_ANIM_OPEN = 6
+};
+
 /* Hangs in its tree until the active bro is in its zone, then lets go. */
 void pestnut_wait_hidden(struct Room *room, struct FieldObj *enemy)
 {
@@ -294,12 +307,12 @@ void chuck_guy_start_throw(struct Room *room, struct FieldObj *enemy, struct Ene
     enemy->gravity = OF_MOOD(params->jumpGravity, ai);
     if (axis_length(dx) > axis_length(dy))
     {
-        enemy->sprite->anim = 4;
+        enemy->sprite->anim = CHUCK_GUY_ANIM_THROW + DIR4_RIGHT;
         enemy->sprite->oam.flipX = dx >> 31;
     }
     else
     {
-        enemy->sprite->anim = (dy >= 0) ? 5 : 3;
+        enemy->sprite->anim = (dy >= 0) ? CHUCK_GUY_ANIM_THROW + DIR4_DOWN : CHUCK_GUY_ANIM_THROW + DIR4_UP;
         enemy->sprite->oam.flipX = 0;
     }
     obj_reload_anim(enemy);
@@ -335,17 +348,17 @@ void chuck_guy_throw(struct Room *room, struct FieldObj *enemy, struct EnemyStep
     enemy_start_move_xyz(body, mirrorX, mirrorY, targetZ, speed, relative);
     if (axis_length(dx) > axis_length(dy))
     {
-        enemy->sprite->anim = 4;
+        enemy->sprite->anim = CHUCK_GUY_ANIM_THROW + DIR4_RIGHT;
         enemy->sprite->oam.flipX = dx >> 31;
     }
     else
     {
-        enemy->sprite->anim = dy >= 0 ? 5 : 3;
+        enemy->sprite->anim = dy >= 0 ? CHUCK_GUY_ANIM_THROW + DIR4_DOWN : CHUCK_GUY_ANIM_THROW + DIR4_UP;
         enemy->sprite->oam.flipX = 0;
     }
     sprite_set_anim(enemy->sprite, enemy->sprite->anim, 1, NULL, 0);
     enemy->state = OBJ_STATE_STILL;
-    body->sprite->anim = enemy->sprite->anim + 3;
+    body->sprite->anim = enemy->sprite->anim + CHUCK_GUY_ANIM_SPEAR - CHUCK_GUY_ANIM_THROW;
     body->sprite->oam.flipX = enemy->sprite->oam.flipX;
     obj_reload_anim(body);
     obj_set_active(body, 1);
@@ -467,7 +480,7 @@ void pestnut_fall(struct Room *room, struct FieldObj *enemy, struct EnemySteps *
     {
         enemy->zOffset = 0;
         enemy->activeOffscreen = 0;
-        obj_set_dir_anim(enemy, 6, 0);
+        obj_set_dir_anim(enemy, PESTNUT_ANIM_OPEN, 0);
         obj_set_anim_speed(enemy, ANIM_SPEED(1));
         enemy->state = OBJ_STATE_PLAY;
         steps->now = pestnut_start_leave;
@@ -478,7 +491,7 @@ void pestnut_fall(struct Room *room, struct FieldObj *enemy, struct EnemySteps *
 void pestnut_start(struct Room *room, struct FieldObj *enemy)
 {
     enemy->u.enemy.startsWithBody = 1;
-    obj_set_dir_anim(enemy, 5, 0);
+    obj_set_dir_anim(enemy, PESTNUT_ANIM_CLOSED, 0);
     enemy->state = OBJ_STATE_STILL;
     enemy->blockedByOpenTop = 0;
     enemy->usesUpperFloor = 0;

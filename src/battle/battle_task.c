@@ -199,17 +199,18 @@ void battle_frame(void)
     if (gWorld->paused == 0)
     {
         struct ActorPart **parts;
-        u32 bit;
+        u32 confirm;
 
-        bit = gSys.keys[1].pressed & 1;
-        gWorld->status.confirm = bit;
-        gWorld->status.cancel = (gSys.keys[1].pressed >> 1) & 1;
+        /* the buttons of the bro whose turn it is */
+        confirm = gSys.keys[1].pressed & A_BUTTON;
+        gWorld->status.confirm = confirm;
+        gWorld->status.cancel = (gSys.keys[1].pressed >> 1) & 1; /* B */
         if (gWorld->active->id == PART_ID_LUIGI)
         {
-            u32 tmp = gWorld->status.confirm;
+            u32 marioConfirm = gWorld->status.confirm;
 
             gWorld->status.confirm = gWorld->status.cancel;
-            gWorld->status.cancel = tmp;
+            gWorld->status.cancel = marioConfirm;
         }
         /* stretched anew every frame */
         parts = gWorld->slots;

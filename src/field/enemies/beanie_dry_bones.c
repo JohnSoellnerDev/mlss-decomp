@@ -16,6 +16,13 @@
 #include "struct/sprite.h"
 #include "system/ram_routines.h"
 
+enum DryBonesAnim /* one for each side, but the skull */
+{
+    DRY_BONES_ANIM_WALK = 0,
+    DRY_BONES_ANIM_HEADLESS = 4,
+    DRY_BONES_ANIM_SKULL = 8 /* its frames show it turned */
+};
+
 /* Wanders and looks for the active bro every lookInterval frames; one in sight is chased. */
 void beanie_wander(struct Room *room, struct FieldObj *enemy)
 {
@@ -156,7 +163,7 @@ void beanie_zone_chase(struct Room *room, struct FieldObj *enemy)
     }
 }
 
-/* Wanders and looks for the active bro every lookInterval frames; it throws its bone at one in sight. */
+/* Wanders and looks for the active bro every lookInterval frames; it throws its skull at one in sight. */
 void dry_bones_wander(struct Room *room, struct FieldObj *enemy)
 {
     struct EnemySteps *steps = &enemy->ai.steps;
@@ -178,7 +185,7 @@ void dry_bones_wander(struct Room *room, struct FieldObj *enemy)
                 enemy->ai.busy = 1;
                 enemy->ai.state = enemy_run_until_ready;
                 enemy->ai.nextState = dry_bones_throw;
-                steps->now = dry_bones_ready_bone;
+                steps->now = dry_bones_ready_skull;
                 return;
             }
         }
@@ -189,29 +196,29 @@ void dry_bones_wander(struct Room *room, struct FieldObj *enemy)
     }
 }
 
-/* Puts the bone into its hand, on the side it faces, and picks one of the four throws; the bone flies after
- * that throw's wait. */
-void dry_bones_ready_bone(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
+/* Takes off its skull, on the side it faces, and picks one of the four throws; the skull flies after that
+ * throw's wait. */
+void dry_bones_ready_skull(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
-    struct FieldObj *bone = enemy->u.enemy.body;
-    struct FieldObjAi *boneAi = &bone->ai;
-    struct FieldObjWander *throws = &bone->ai.params.wander;
+    struct FieldObj *skull = enemy->u.enemy.body;
+    struct FieldObjAi *skullAi = &skull->ai;
+    struct FieldObjWander *throws = &skull->ai.params.wander;
     s32 spawnX;
     s32 spawnY;
     s32 spawnZ;
     u16 throwIndex = RANDOM(4);
 
     enemy->allowsActions = 0;
-    obj_set_dir_anim(bone, 8, enemy->dir >> 1);
-    obj_set_anim_speed(bone, bone->ai.params.wander.animSpeed[throwIndex]);
-    obj_set_move_speed(bone, throws->speed[throwIndex]);
-    obj_set_active(bone, 1);
-    obj_set_visible(bone, 1);
-    bone->state = OBJ_STATE_PLAY;
-    bone->blockedByOpenTop = 0;
-    bone->stoppedByTiles = 0;
-    bone->airborne = 0;
-    bone->followsFloor = 0;
+    obj_set_dir_anim(skull, DRY_BONES_ANIM_SKULL, enemy->dir >> 1);
+    obj_set_anim_speed(skull, skull->ai.params.wander.animSpeed[throwIndex]);
+    obj_set_move_speed(skull, throws->speed[throwIndex]);
+    obj_set_active(skull, 1);
+    obj_set_visible(skull, 1);
+    skull->state = OBJ_STATE_PLAY;
+    skull->blockedByOpenTop = 0;
+    skull->stoppedByTiles = 0;
+    skull->airborne = 0;
+    skull->followsFloor = 0;
     spawnX = enemy->posX;
     spawnY = enemy->posY;
     spawnZ = OBJ_Z(enemy) + PIXELS(6);
@@ -232,90 +239,90 @@ void dry_bones_ready_bone(struct Room *room, struct FieldObj *enemy, struct Enem
         spawnY += PIXELS(1);
         break;
     }
-    obj_place(bone, spawnX, spawnY, spawnZ, 1, 0);
-    obj_set_dir_anim(enemy, (enemy->dir >> 1) + 4, 0);
+    obj_place(skull, spawnX, spawnY, spawnZ, 1, 0);
+    obj_set_dir_anim(enemy, (enemy->dir >> 1) + DRY_BONES_ANIM_HEADLESS, 0);
     enemy->state = OBJ_STATE_PLAY;
-    boneAi->waitTimer = throws->wait[throwIndex];
-    if (boneAi->waitTimer != 0)
+    skullAi->waitTimer = throws->wait[throwIndex];
+    if (skullAi->waitTimer != 0)
     {
         steps->now = dry_bones_wait_throw;
-        enemy->u.enemy.body->ai.steps.afterWait = dry_bones_throw_bone;
+        enemy->u.enemy.body->ai.steps.afterWait = dry_bones_throw_skull;
     }
     else
     {
-        boneAi->state = boneAi->nextState;
-        boneAi->state(room, enemy);
+        skullAi->state = skullAi->nextState;
+        skullAi->state(room, enemy);
     }
 }
 
-/* Runs the throw. If the bone would start inside a wall it is put away and the Dry Bones wanders on. */
+/* Runs the throw. If the skull would start inside a wall it is put away and the Dry Bones wanders on. */
 void dry_bones_throw(struct Room *room, struct FieldObj *enemy)
 {
-    struct FieldObj *bone = enemy->u.enemy.body;
+    struct FieldObj *skull = enemy->u.enemy.body;
 
     room_entry_or_bro(room, ROOM_ACTIVE_BRO);
-    if (enemy_body_blocked(room, bone, bone->posX, bone->posY, OBJ_Z(bone), 1, NULL))
+    if (enemy_body_blocked(room, skull, skull->posX, skull->posY, OBJ_Z(skull), 1, NULL))
     {
-        obj_set_visible(bone, 0);
-        obj_set_active(bone, 0);
+        obj_set_visible(skull, 0);
+        obj_set_active(skull, 0);
         enemy->state = OBJ_STATE_TURN_WALK;
         obj_set_dir_anim(enemy, enemy->dir >> 1, 0);
         enemy->ai.state = dry_bones_enter_wander;
     }
     else
     {
-        dry_bones_throw_bone(room, enemy, &enemy->ai.steps);
+        dry_bones_throw_skull(room, enemy, &enemy->ai.steps);
         enemy->ai.state = enemy_run_until_ready;
         enemy->ai.nextState = dry_bones_enter_wander;
     }
 }
 
-/* Throws the bone in the direction it faces; the throw has a random length. */
-void dry_bones_throw_bone(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
+/* Throws the skull in the direction it faces; the throw has a random length. */
+void dry_bones_throw_skull(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
-    struct FieldObj *bone = enemy->u.enemy.body;
+    struct FieldObj *skull = enemy->u.enemy.body;
     struct FieldObj *bro = room_entry_or_bro(room, ROOM_ACTIVE_BRO);
     s32 dist;
     s32 x;
     s32 y;
 
-    dist = SQRT((bro->posX - bone->posX) / 4 * (bro->posX - bone->posX) / 4 +
-                (bro->posY - bone->posY) / 4 * (bro->posY - bone->posY) / 4);
-    y = bone->ai.params.wander.length[RANDOM(2)];
-    x = ((bro->posX - bone->posX) << 6) / dist * y + bone->posX;
-    y = ((bro->posY - bone->posY) << 6) / dist * y + bone->posY;
-    enemy_start_boomerang(bone, MOVE_ABSOLUTE, x, y);
-    enemy_boomerang_step(bone);
+    dist = SQRT((bro->posX - skull->posX) / 4 * (bro->posX - skull->posX) / 4 +
+                (bro->posY - skull->posY) / 4 * (bro->posY - skull->posY) / 4);
+    y = skull->ai.params.wander.length[RANDOM(2)];
+    x = ((bro->posX - skull->posX) << 6) / dist * y + skull->posX;
+    y = ((bro->posY - skull->posY) << 6) / dist * y + skull->posY;
+    enemy_start_boomerang(skull, MOVE_ABSOLUTE, x, y);
+    enemy_boomerang_step(skull);
 
-    bone->stoppedByTiles = 1;
+    skull->stoppedByTiles = 1;
 
-    bone->shadowKind = SHADOW_SMALL;
+    skull->shadowKind = SHADOW_SMALL;
     enemy->ai.ready = 0;
     enemy->ai.busy = 1;
-    steps->now = dry_bones_fly_bone;
+    steps->now = dry_bones_fly_skull;
 }
 
-/* Flies the bone out and back. A wall turns it round. */
-void dry_bones_fly_bone(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
+/* Flies the skull out and back. A wall turns it round. */
+void dry_bones_fly_skull(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
-    struct FieldObj *bone = enemy->u.enemy.body;
+    struct FieldObj *skull = enemy->u.enemy.body;
     s16 speed;
 
-    if (HIT_TILE(bone))
+    if (HIT_TILE(skull))
     {
-        bone->moveStepX += bone->gravity;
-        speed = bone->moveStepX;
-        bone->moveStepX = -speed;
-        bone->stoppedByTiles = 0;
+        skull->moveStepX += skull->gravity;
+        speed = skull->moveStepX;
+        skull->moveStepX = -speed;
+        skull->stoppedByTiles = 0;
     }
-    if (enemy_check_move(room, bone) == true)
+    if (enemy_check_move(room, skull) == true)
     {
-        enemy_boomerang_step(bone);
+        enemy_boomerang_step(skull);
     }
     else
     {
-        steps->now = dry_bones_catch_bone;
-        bone->activeOffscreen = 0;
+        steps->now = dry_bones_catch_skull;
+        skull->activeOffscreen = 0;
     }
 }
 
@@ -346,7 +353,7 @@ void dry_bones_zone_wander(struct Room *room, struct FieldObj *enemy)
                     enemy->ai.busy = 1;
                     enemy->ai.state = enemy_run_until_ready;
                     enemy->ai.nextState = dry_bones_zone_throw;
-                    steps->now = dry_bones_ready_bone;
+                    steps->now = dry_bones_ready_skull;
                     return;
                 }
             }
@@ -362,11 +369,11 @@ void dry_bones_zone_wander(struct Room *room, struct FieldObj *enemy)
 void dry_bones_zone_throw(struct Room *room, struct FieldObj *enemy)
 {
     struct FieldObjAi *ai = &enemy->ai;
-    struct FieldObj *bone = enemy->u.enemy.body;
+    struct FieldObj *skull = enemy->u.enemy.body;
     u8 broIndex;
 
     room_entry_or_bro(room, ROOM_ACTIVE_BRO);
-    if (!enemy_body_blocked(room, bone, bone->posX, bone->posY, OBJ_Z(bone), 1, NULL) &&
+    if (!enemy_body_blocked(room, skull, skull->posX, skull->posY, OBJ_Z(skull), 1, NULL) &&
         room_find_able_bro(room, &broIndex))
     {
         s16 box[BOX_SIZE];
@@ -381,15 +388,15 @@ void dry_bones_zone_throw(struct Room *room, struct FieldObj *enemy)
             ENEMY_BOX_TO_PIXELS(box, params->sight);
             if (TOUCHES_BOX(box, enemy, bro))
             {
-                dry_bones_throw_bone(room, enemy, &enemy->ai.steps);
+                dry_bones_throw_skull(room, enemy, &enemy->ai.steps);
                 enemy->ai.state = enemy_run_until_ready;
                 enemy->ai.nextState = dry_bones_zone_enter_wander;
                 return;
             }
         }
     }
-    obj_set_visible(bone, 0);
-    obj_set_active(bone, 0);
+    obj_set_visible(skull, 0);
+    obj_set_active(skull, 0);
     enemy->state = OBJ_STATE_TURN_WALK;
     obj_set_dir_anim(enemy, enemy->dir >> 1, 0);
     ai->state = dry_bones_zone_enter_wander;
@@ -416,18 +423,18 @@ void dry_bones_zone_start(struct Room *room, struct FieldObj *enemy)
     dry_bones_zone_enter_wander(room, enemy);
 }
 
-/* Takes the bone back once the animation shows the hand closing: the bone disappears. */
-void dry_bones_catch_bone(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
+/* Puts the skull on again as soon as it is turned the way the body faces. */
+void dry_bones_catch_skull(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
-    struct FieldObj *bone = enemy->u.enemy.body;
-    u8 frame = bone->sprite->frame;
+    struct FieldObj *skull = enemy->u.enemy.body;
+    u8 frame = skull->sprite->frame;
 
     if (frame == (enemy->dir >> 1))
     {
         enemy->allowsActions = 1;
-        obj_set_visible(bone, 0);
-        obj_set_active(bone, 0);
-        bone->shadowKind = SHADOW_NONE;
+        obj_set_visible(skull, 0);
+        obj_set_active(skull, 0);
+        skull->shadowKind = SHADOW_NONE;
         enemy->state = OBJ_STATE_TURN_WALK;
         obj_set_dir_anim(enemy, enemy->dir >> 1, 0);
         enemy->ai.ready = 1;

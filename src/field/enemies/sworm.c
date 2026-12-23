@@ -20,6 +20,14 @@
 #include "struct/vtable.h"
 #include "system/ram_routines.h"
 
+enum SwormAnim /* one for each side, but the sand */
+{
+    SWORM_ANIM_RISE = 0,
+    SWORM_ANIM_STAND = 4,
+    SWORM_ANIM_SINK = 8,
+    SWORM_ANIM_SAND = 12 /* moves where it is going to come out */
+};
+
 /* Unused enemy that hovers, looks for a bro around it and drifts away upwards. The box is built in 24.8
  * fixed point but compared in pixels, so it can not work. */
 void hoverer_look(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
@@ -110,7 +118,7 @@ void sworm_try_appear(struct Room *room, struct FieldObj *enemy, struct EnemySte
         if (OBJ_CALL(enemy, stopAtTiles) == 0 && is_even((u8)hitFlags) &&
             !enemy_on_buried_luigi(room, enemy, enemy->posX, enemy->posY, OBJ_Z(enemy)))
         {
-            obj_set_dir_anim(enemy, 0xC, 0);
+            obj_set_dir_anim(enemy, SWORM_ANIM_SAND, 0);
             enemy->state = OBJ_STATE_PLAY;
             enemy->sprite->flags.mode = ANIM_HOLD_LAST;
             obj_set_visible(enemy, 1);
@@ -166,7 +174,7 @@ void sworm_stand(struct Room *room, struct FieldObj *enemy, struct EnemySteps *s
     {
         if (sprite->flags.animDone)
         {
-            obj_set_dir_anim(enemy, (enemy->dir >> 1) + 4, 0);
+            obj_set_dir_anim(enemy, (enemy->dir >> 1) + SWORM_ANIM_STAND, 0);
             enemy->ai.timer = enemy->ai.params.orbit.holdTimes[RANDOM(4)];
             sprite->flags.animDone = 0;
             if (enemy->ai.timer != 0)
@@ -188,7 +196,7 @@ void sworm_stand(struct Room *room, struct FieldObj *enemy, struct EnemySteps *s
     {
         return;
     }
-    obj_set_dir_anim(enemy, (enemy->dir >> 1) + 8, 0);
+    obj_set_dir_anim(enemy, (enemy->dir >> 1) + SWORM_ANIM_SINK, 0);
     sprite->flags.mode = ANIM_HOLD_LAST;
     sprite->flags.animDone = 0;
     steps->now = sworm_sink;

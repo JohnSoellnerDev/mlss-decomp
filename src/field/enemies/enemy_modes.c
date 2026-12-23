@@ -20,6 +20,10 @@
 #include "system/interwork_glue.h"
 #include "system/ram_routines.h"
 
+/* 0 to 3: walks or waits, one for each side */
+#define BEANIE_ANIM_LIE 4
+#define SPAWNER_ANIM_OPEN 4
+
 /* Moves the number `point` of a path one on, or one back if the path is run backwards, or either by chance if
  * it is `random`. Behind an end the path starts over, turns round or stays; `atEnd` is what else happens when
  * it stays at the last point. */
@@ -191,7 +195,7 @@ void beanie_start_rest(struct Room *room, struct FieldObj *enemy, struct EnemySt
 
     obj_set_state(enemy, OBJ_STATE_PLAY);
     obj_save_anim(enemy, 0);
-    obj_set_dir_anim(enemy, sprite->anim + 4, 0);
+    obj_set_dir_anim(enemy, sprite->anim + BEANIE_ANIM_LIE, 0);
     set_flip_x(sprite, flipX);
     enemy->ai.waitTimer = enemy->ai.params.wander.wait[RANDOM(4)];
     if (enemy->ai.waitTimer != 0)
@@ -1565,7 +1569,7 @@ void enemy_spawner_open(struct Room *room, struct FieldObj *enemy)
     room_entry_or_bro(room, wander->linkIndex);
     obj_set_state(enemy, OBJ_STATE_PLAY);
     obj_save_anim(enemy, 0);
-    obj_set_dir_anim(enemy, (enemy->dir >> 1) + 4, 0);
+    obj_set_dir_anim(enemy, (enemy->dir >> 1) + SPAWNER_ANIM_OPEN, 0);
     obj_set_anim_speed(enemy, ANIM_SPEED(1));
     enemy->ai.state = enemy_spawner_spawn;
 }

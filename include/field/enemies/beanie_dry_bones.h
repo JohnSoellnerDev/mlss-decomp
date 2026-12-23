@@ -16,13 +16,13 @@ void beanie_chase(struct Room *room, struct FieldObj *enemy);
 void beanie_zone_wander(struct Room *room, struct FieldObj *enemy);
 void beanie_zone_chase(struct Room *room, struct FieldObj *enemy);
 void dry_bones_wander(struct Room *room, struct FieldObj *enemy);
-void dry_bones_ready_bone(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
+void dry_bones_ready_skull(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void dry_bones_throw(struct Room *room, struct FieldObj *enemy);
 void dry_bones_zone_wander(struct Room *room, struct FieldObj *enemy);
 void dry_bones_zone_throw(struct Room *room, struct FieldObj *enemy);
 void dry_bones_zone_enter_wander(struct Room *room, struct FieldObj *enemy);
 void dry_bones_zone_start(struct Room *room, struct FieldObj *enemy);
-void dry_bones_catch_bone(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
+void dry_bones_catch_skull(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void dry_bones_enter_wander(struct Room *room, struct FieldObj *enemy);
 void dry_bones_start(struct Room *room, struct FieldObj *enemy);
 void beanie_zone_enter_wander(struct Room *room, struct FieldObj *enemy);
@@ -32,8 +32,8 @@ void beanie_enter_chase(struct Room *room, struct FieldObj *enemy);
 void beanie_enter_wander(struct Room *room, struct FieldObj *enemy);
 void beanie_start(struct Room *room, struct FieldObj *enemy);
 void beanie_rest(struct Room *room, struct FieldObj *enemy);
-void dry_bones_throw_bone(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
-void dry_bones_fly_bone(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
+void dry_bones_throw_skull(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
+void dry_bones_fly_skull(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 
 /* The same, and the enemy turns to it. */
 #define FACE_ABLE_BRO(room, enemy, bro, broIndex, dir8)                                   \

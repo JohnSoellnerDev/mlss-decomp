@@ -14,6 +14,8 @@ struct Room;
 
 struct FieldObj;
 
+#define SPINY_ANIM_SPIN 4 /* drawn in its shell; 0 to 3: walks, one for each side */
+
 /* Wanders until the active bro is in its sight. */
 void spiny_wander(struct Room *room, struct FieldObj *enemy)
 {
@@ -82,7 +84,7 @@ void spiny_enter_chase(struct Room *room, struct FieldObj *enemy)
     enemy->ai.steps.now = enemy_start_notice;
     enemy->ai.steps.next = enemy_start_notice;
     enemy->state = OBJ_STATE_PLAY;
-    obj_set_dir_anim(enemy, 4, 0);
+    obj_set_dir_anim(enemy, SPINY_ANIM_SPIN, 0);
     enemy->ai.state(room, enemy);
 }
 

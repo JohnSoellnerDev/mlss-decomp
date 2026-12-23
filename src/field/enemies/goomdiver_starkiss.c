@@ -26,6 +26,18 @@ struct Room;
 
 struct FieldObj;
 
+#define GOOMDIVER_ANIM_BUBBLES 1 /* rise where it is going to come down */
+
+enum StarkissAnim /* one for each side, but the heart */
+{
+    STARKISS_ANIM_WALK = 0,
+    STARKISS_ANIM_LEAN = 4,
+    STARKISS_ANIM_HOLD_KISS = 8,
+    STARKISS_ANIM_KISS = 12,
+    STARKISS_ANIM_BOB = 16, /* it rests, or watches its heart */
+    STARKISS_ANIM_HEART = 15 /* the number in the sprite */
+};
+
 /* Behaviour 32: a Goomdiver; its body is the shadow that falls ahead of a bro. It is invisible until it
  * dives. */
 void goomdiver_start(struct Room *room, struct FieldObj *enemy)
@@ -85,7 +97,7 @@ void goomdiver_mark(struct Room *room, struct FieldObj *enemy, struct EnemySteps
     obj_set_active(enemy->u.enemy.body, 1);
     obj_set_visible(enemy->u.enemy.body, 1);
     enemy->u.enemy.body->state = OBJ_STATE_PLAY;
-    ENEMY_SHOW_ANIM(enemy->u.enemy.body, 1, -1);
+    ENEMY_SHOW_ANIM(enemy->u.enemy.body, GOOMDIVER_ANIM_BUBBLES, -1);
     enemy->u.enemy.body->ai.vecY = enemy->u.enemy.body->prevSpriteY;
     ai->timer = 0;
     steps->now = goomdiver_mark_wait;
@@ -351,7 +363,7 @@ void starkiss_wander(struct Room *room, struct FieldObj *enemy, struct EnemyStep
     if (roll > 59)
     {
         ai->waitTimer = RANDOM_OF(((const struct StarkissParams *)ai->rec)->wait, 4);
-        obj_set_dir_anim(enemy, OBJ_ANIM_DIR(enemy) + 0x10, 0);
+        obj_set_dir_anim(enemy, OBJ_ANIM_DIR(enemy) + STARKISS_ANIM_BOB, 0);
         enemy->state = OBJ_STATE_PLAY;
         enemy->sprite->flags.mode = ANIM_LOOP;
     }
@@ -372,7 +384,7 @@ void starkiss_notice(struct Room *room, struct FieldObj *enemy, struct EnemyStep
     const struct StarkissParams *params = enemy->ai.rec;
 
     enemy->ai.index = RANDOM(4);
-    obj_set_dir_anim(enemy, OBJ_ANIM_DIR(enemy) + 4, 0);
+    obj_set_dir_anim(enemy, OBJ_ANIM_DIR(enemy) + STARKISS_ANIM_LEAN, 0);
     enemy->state = OBJ_STATE_TURN_PLAY;
     enemy->sprite->flags.mode = ANIM_HOLD_LAST;
     enemy->sprite->animSpeed = OF_MOOD(params->poseAnimSpeed, &enemy->ai);
@@ -381,7 +393,7 @@ void starkiss_notice(struct Room *room, struct FieldObj *enemy, struct EnemyStep
     steps->now = starkiss_pose;
 }
 
-/* Holds the pose for poseTime frames, then turns to the bro and starts to let its star go. */
+/* Holds the pose for poseTime frames, then turns to the bro and starts to blow a kiss. */
 void starkiss_pose(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     const struct StarkissParams *params = enemy->ai.rec;
@@ -393,7 +405,7 @@ void starkiss_pose(struct Room *room, struct FieldObj *enemy, struct EnemySteps 
         if (enemy->sprite->flags.animDone)
         {
             enemy->ai.waitTimer = OF_MOOD(params->poseTime, &enemy->ai);
-            obj_set_dir_anim(enemy, OBJ_ANIM_DIR(enemy) + 8, 0);
+            obj_set_dir_anim(enemy, OBJ_ANIM_DIR(enemy) + STARKISS_ANIM_HOLD_KISS, 0);
             enemy->sprite->flags.mode = ANIM_LOOP;
             enemy->ai.ready = 0;
         }
@@ -406,26 +418,26 @@ void starkiss_pose(struct Room *room, struct FieldObj *enemy, struct EnemySteps 
 
         if (axis_length(dx) > axis_length(dy))
         {
-            enemy->sprite->anim = 1;
+            enemy->sprite->anim = DIR4_RIGHT;
             enemy->sprite->oam.flipX = dx >> 31;
             enemy->dir = dx < 0 ? 6 : 2;
         }
         else
         {
             /* dy >= 0: down (direction 4, sprite row 2), else up (0) */
-            enemy->sprite->anim = dy >= 0 ? 2 : 0;
+            enemy->sprite->anim = dy >= 0 ? DIR4_DOWN : DIR4_UP;
             down = dy >= 0 ? 4 : 0;
             enemy->dir = down;
         }
-        obj_set_dir_anim(enemy, OBJ_ANIM_DIR(enemy) + 0xC, 0);
+        obj_set_dir_anim(enemy, OBJ_ANIM_DIR(enemy) + STARKISS_ANIM_KISS, 0);
         enemy->state = OBJ_STATE_PLAY;
         enemy->sprite->flags.mode = ANIM_HOLD_LAST;
-        steps->now = starkiss_release_star;
+        steps->now = starkiss_release_heart;
     }
 }
 
-/* At the end of the animation the star (its body) appears in front of it and starts to circle. */
-void starkiss_release_star(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
+/* At the end of the animation the heart (its body) appears in front of it and starts to circle. */
+void starkiss_release_heart(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     struct FieldObjAi *ai = &enemy->ai;
     const struct StarkissParams *params = enemy->ai.rec;
@@ -434,7 +446,7 @@ void starkiss_release_star(struct Room *room, struct FieldObj *enemy, struct Ene
 
     if (!enemy->sprite->flags.animDone)
         return;
-    starkiss_place_star(body);
+    starkiss_place_heart(body);
     switch (DIV(enemy->dir, 2))
     {
     case DIR4_UP:
@@ -468,15 +480,15 @@ void starkiss_release_star(struct Room *room, struct FieldObj *enemy, struct Ene
     body->stretchYStep = 0x140;
 
     ai->waitTimer = OF_MOOD(params->swingTime, ai);
-    obj_set_dir_anim(enemy, OBJ_ANIM_DIR(enemy) + 0x10, 0);
+    obj_set_dir_anim(enemy, OBJ_ANIM_DIR(enemy) + STARKISS_ANIM_BOB, 0);
     enemy->state = OBJ_STATE_PLAY;
     enemy->sprite->flags.mode = ANIM_LOOP;
-    steps->now = starkiss_swing_star;
+    steps->now = starkiss_swing_heart;
 }
 
-/* The star circles on an ellipse that grows and shrinks, and the middle of the ellipse follows the bro. When
+/* The heart circles on an ellipse that grows and shrinks, and the middle of the ellipse follows the bro. When
  * it has hit one, or after swingTime, it goes back up; without an active bro the enemy just waits. */
-void starkiss_swing_star(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
+void starkiss_swing_heart(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     u8 relative = false;
     struct FieldObjAi *ai = &enemy->ai;
@@ -602,7 +614,7 @@ void starkiss_swing_star(struct Room *room, struct FieldObj *enemy, struct Enemy
     }
 }
 
-/* The star circles upwards around a fixed centre with a growing radius and disappears at a height of 320
+/* The heart circles upwards around a fixed centre with a growing radius and disappears at a height of 320
  * pixels. */
 void starkiss_star_rise(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
@@ -640,24 +652,24 @@ void starkiss_star_rise(struct Room *room, struct FieldObj *enemy, struct EnemyS
     }
 }
 
-/* Puts the star next to the Starkiss, on the side it faces. */
-void starkiss_place_star(struct FieldObj *star)
+/* Puts the heart next to the Starkiss, on the side it faces. */
+void starkiss_place_heart(struct FieldObj *heart)
 {
-    struct FieldObj *enemy = star->u.enemy.body;
+    struct FieldObj *enemy = heart->u.enemy.body;
 
     switch (OBJ_ANIM_DIR(enemy))
     {
     case DIR4_UP:
-        obj_place(star, enemy->posX, enemy->posY - star->boxDepth, OBJ_Z(enemy) + PIXELS(9), 1, 0);
+        obj_place(heart, enemy->posX, enemy->posY - heart->boxDepth, OBJ_Z(enemy) + PIXELS(9), 1, 0);
         break;
     case DIR4_RIGHT:
-        obj_place(star, enemy->posX + PIXELS(10), enemy->posY + PIXELS(5), OBJ_Z(enemy) + PIXELS(15), 1, 0);
+        obj_place(heart, enemy->posX + PIXELS(10), enemy->posY + PIXELS(5), OBJ_Z(enemy) + PIXELS(15), 1, 0);
         break;
     case DIR4_DOWN:
-        obj_place(star, enemy->posX, enemy->posY + PIXELS(3), OBJ_Z(enemy) + PIXELS(9), 1, 0);
+        obj_place(heart, enemy->posX, enemy->posY + PIXELS(3), OBJ_Z(enemy) + PIXELS(9), 1, 0);
         break;
     case DIR4_LEFT:
-        obj_place(star, enemy->posX - PIXELS(10), enemy->posY + PIXELS(5), OBJ_Z(enemy) + PIXELS(15), 1, 0);
+        obj_place(heart, enemy->posX - PIXELS(10), enemy->posY + PIXELS(5), OBJ_Z(enemy) + PIXELS(15), 1, 0);
         break;
     }
 }
@@ -676,14 +688,14 @@ bool starkiss_sees_bro(struct Room *room, struct FieldObj *enemy)
     return obj_sees(box, enemy, bro, box[BOX_ABOVE], box[BOX_BELOW]) != 0;
 }
 
-/* Behaviour 37: a Starkiss; its body is the star. */
+/* Behaviour 37: a Starkiss; its body is the heart it blows. */
 void starkiss_start(struct Room *room, struct FieldObj *enemy)
 {
     enemy->u.enemy.startsWithBody = 1;
 
     enemy->u.enemy.body->allowsActions = 0;
     enemy_load_wander_raw(enemy);
-    starkiss_reset_star(enemy->u.enemy.body);
+    starkiss_reset_heart(enemy->u.enemy.body);
     enemy->ai.timer = 0;
     enemy->u.enemy.hidesBodyForBattle = 1;
     enemy->ai.state = enemy_run;
@@ -808,8 +820,8 @@ void goomdiver_wait(struct Room *room, struct FieldObj *enemy, struct EnemySteps
     }
 }
 
-/* Puts the star away and sets how it meets the map. */
-void starkiss_reset_star(struct FieldObj *body)
+/* Puts the heart away and sets how it meets the map. */
+void starkiss_reset_heart(struct FieldObj *body)
 {
     obj_set_active(body, 0);
     obj_set_visible(body, 0);
@@ -819,7 +831,7 @@ void starkiss_reset_star(struct FieldObj *body)
     body->activeOffscreen = 1;
     body->shadowKind = SHADOW_SMALL;
     body->hasShadow = 1;
-    sprite_set_anim(body->sprite, 0xF, -1, NULL, 0);
+    sprite_set_anim(body->sprite, STARKISS_ANIM_HEART, -1, NULL, 0);
 }
 
 /* Goes up until it is off the screen. */

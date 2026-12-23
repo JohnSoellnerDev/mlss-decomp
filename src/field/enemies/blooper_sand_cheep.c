@@ -632,19 +632,29 @@ void hidden_blooper_leave(struct Room *room, struct FieldObj *enemy, struct Enem
     }
 }
 
-/* States of the fish in the sand. The jump out of the sand, the fall and what is under it are only
- * pictures. */
+enum SandCheepAnim /* 0 to 2: its fin, seen from behind, from the side and from the front */
+{
+    SAND_CHEEP_ANIM_FIN_SINKS = 3,
+    SAND_CHEEP_ANIM_JUMP_OUT = 4,
+    SAND_CHEEP_ANIM_FLY_UP = 5,
+    SAND_CHEEP_ANIM_FALL = 7,
+    SAND_CHEEP_ANIM_DIG_IN = 8,
+    SAND_CHEEP_ANIM_FIN_RISES = 9
+};
+
+/* States of the fish in the sand. The jump out of the sand, the fall and the fin that comes out
+ * again are only pictures. */
 enum BuriedFishState
 {
     BURIED_FISH_WANDER,
     BURIED_FISH_CHASE,
-    BURIED_FISH_EMERGE,
+    BURIED_FISH_SUBMERGE,
     BURIED_FISH_JUMP_UP,
     BURIED_FISH_LEAP,
     BURIED_FISH_5, /* does nothing */
     BURIED_FISH_FALL,
     BURIED_FISH_DIG_IN,
-    BURIED_FISH_UNDER,
+    BURIED_FISH_RESURFACE,
     BURIED_FISH_GO_HOME,
     BURIED_FISH_WAIT,
     BURIED_FISH_LEAP_UPRIGHT,
@@ -677,7 +687,7 @@ void buried_fish_chase_unused(struct Room *room, struct FieldObj *enemy)
     if (sensor->strikes != 0 && buried_fish_bro_in_reach(room, enemy) &&
         (room->front->action == ACTION_RISE || room->back->action == ACTION_RISE))
     {
-        buried_fish_set_state(room, enemy, BURIED_FISH_EMERGE);
+        buried_fish_set_state(room, enemy, BURIED_FISH_SUBMERGE);
         return;
     }
     bro = room_entry(room, broIndex);
@@ -687,8 +697,8 @@ void buried_fish_chase_unused(struct Room *room, struct FieldObj *enemy)
     enemy_move_step_5(enemy);
 }
 
-/* First it shakes the sand (ai.timer), then it jumps up out of it. */
-void buried_fish_emerge(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
+/* First its fin sinks into the sand (ai.timer), then it jumps up out of it. */
+void buried_fish_submerge(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     struct Sprite *sprite = enemy->sprite;
 
@@ -753,7 +763,7 @@ void buried_fish_leap(struct Room *room, struct FieldObj *enemy, struct EnemySte
     enemy->posY += enemy->speedY + room->front->speedY / 4;
 }
 
-/* First it slips into the sand (ai.timer); under it, it wanders again or swims home. */
+/* First it slips into the sand (ai.timer); when its fin is out again, it wanders on or swims home. */
 void buried_fish_dig_in(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     s16 box[BOX_SIZE];
@@ -768,7 +778,7 @@ void buried_fish_dig_in(struct Room *room, struct FieldObj *enemy, struct EnemyS
 
         if (sprite->frame > 3 && FRAME_TIME_LEFT(sprite) <= 0)
         {
-            buried_fish_play_state(room, enemy, BURIED_FISH_UNDER);
+            buried_fish_play_state(room, enemy, BURIED_FISH_RESURFACE);
             enemy->ai.timer = 0;
         }
     }
@@ -845,7 +855,7 @@ void buried_fish_chase(struct Room *room, struct FieldObj *enemy, struct EnemySt
     if (room->pairMove != PAIR_MOVE_UNDERGROUND && ENEMY_SENSOR(&enemy->ai, SandCheepSensor)->strikes != 0 &&
         buried_fish_bro_in_reach(room, enemy))
     {
-        buried_fish_set_state(room, enemy, BURIED_FISH_EMERGE);
+        buried_fish_set_state(room, enemy, BURIED_FISH_SUBMERGE);
         return;
     }
     bro = room_entry(room, broIndex);
@@ -944,9 +954,9 @@ void buried_fish_set_handler(struct Room *room, struct FieldObj *enemy, u8 state
         enemy->stopsBuried = 1;
         enemy->ai.steps.now = buried_fish_chase;
     }
-    else if (state == BURIED_FISH_EMERGE)
+    else if (state == BURIED_FISH_SUBMERGE)
     {
-        enemy->ai.steps.now = buried_fish_emerge;
+        enemy->ai.steps.now = buried_fish_submerge;
     }
     else if (state == BURIED_FISH_LEAP)
     {
@@ -1031,12 +1041,12 @@ void buried_fish_play_state(struct Room *room, struct FieldObj *enemy, u8 state)
         bro = room->front;
         obj_set_dir_anim(enemy, vector_dir4(bro->posX - enemy->posX, bro->posY - enemy->posY), 0);
     }
-    else if (state == BURIED_FISH_EMERGE)
+    else if (state == BURIED_FISH_SUBMERGE)
     {
         enemy->sprite->animSpeed = 0x31;
         enemy->sprite->flags.mode = ANIM_HOLD_LAST;
         enemy->state = OBJ_STATE_PLAY;
-        ENEMY_SHOW_ANIM(enemy, 3, 0);
+        ENEMY_SHOW_ANIM(enemy, SAND_CHEEP_ANIM_FIN_SINKS, 0);
     }
     else if (state == BURIED_FISH_JUMP_UP)
     {
@@ -1046,13 +1056,13 @@ void buried_fish_play_state(struct Room *room, struct FieldObj *enemy, u8 state)
             enemy->sprite->oam.flipX = 0;
         else
             enemy->sprite->oam.flipX = 1;
-        ENEMY_SHOW_ANIM(enemy, 4, 0);
+        ENEMY_SHOW_ANIM(enemy, SAND_CHEEP_ANIM_JUMP_OUT, 0);
     }
     else if (state == BURIED_FISH_LEAP)
     {
         enemy->sprite->flags.mode = ANIM_HOLD_LAST;
         enemy->state = OBJ_STATE_STILL;
-        sprite_set_anim(enemy->sprite, 5, 0, NULL, 0);
+        sprite_set_anim(enemy->sprite, SAND_CHEEP_ANIM_FLY_UP, 0, NULL, 0);
         if (enemy->moveDestX >= enemy->posX)
             enemy->sprite->oam.flipX = 0;
         else
@@ -1066,19 +1076,19 @@ void buried_fish_play_state(struct Room *room, struct FieldObj *enemy, u8 state)
     {
         enemy->sprite->flags.mode = ANIM_HOLD_LAST;
         enemy->state = OBJ_STATE_STILL;
-        ENEMY_SHOW_ANIM(enemy, 7, 0);
+        ENEMY_SHOW_ANIM(enemy, SAND_CHEEP_ANIM_FALL, 0);
     }
     else if (state == BURIED_FISH_DIG_IN)
     {
         enemy->sprite->flags.mode = ANIM_HOLD_LAST;
         enemy->state = OBJ_STATE_PLAY;
-        ENEMY_SHOW_ANIM(enemy, 8, 0);
+        ENEMY_SHOW_ANIM(enemy, SAND_CHEEP_ANIM_DIG_IN, 0);
     }
-    else if (state == BURIED_FISH_UNDER)
+    else if (state == BURIED_FISH_RESURFACE)
     {
         enemy->sprite->flags.mode = ANIM_HOLD_LAST;
         enemy->state = OBJ_STATE_PLAY;
-        ENEMY_SHOW_ANIM(enemy, 9, 0);
+        ENEMY_SHOW_ANIM(enemy, SAND_CHEEP_ANIM_FIN_RISES, 0);
     }
     else if (state == BURIED_FISH_GO_HOME)
     {
@@ -1104,7 +1114,7 @@ void buried_fish_play_state(struct Room *room, struct FieldObj *enemy, u8 state)
         enemy->sprite->animSpeed = 0x11;
         enemy->sprite->flags.mode = ANIM_HOLD_LAST;
         enemy->state = OBJ_STATE_PLAY;
-        ENEMY_SHOW_ANIM(enemy, 5, 0);
+        ENEMY_SHOW_ANIM(enemy, SAND_CHEEP_ANIM_FLY_UP, 0);
     }
 }
 
@@ -1118,7 +1128,7 @@ void buried_fish_set_timers(struct Room *room, struct FieldObj *enemy, u8 state)
     {
         enemy->ai.waitTimer = 65;
     }
-    else if (state == BURIED_FISH_EMERGE)
+    else if (state == BURIED_FISH_SUBMERGE)
     {
         enemy->ai.timer = 1;
     }
@@ -1139,7 +1149,7 @@ void buried_fish_set_timers(struct Room *room, struct FieldObj *enemy, u8 state)
     {
         enemy->ai.timer = 1;
     }
-    else if (state == BURIED_FISH_UNDER)
+    else if (state == BURIED_FISH_RESURFACE)
     {
     }
     else if (state == BURIED_FISH_GO_HOME)

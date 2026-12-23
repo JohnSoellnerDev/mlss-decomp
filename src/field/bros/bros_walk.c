@@ -1581,10 +1581,10 @@ void bros_switch_leader(struct Room *room)
     gFieldScript->vars[SCRIPT_VAR(FIELD_VAR_CAMERA_TARGET)] = room->cameraTarget;
     room->front = room->entries[room->leader];
     room->back = room->entries[room->leader ^ 1];
-    room->front->u.bro.button->key = 1;
-    room->front->u.bro.button->switchKey = 0x100;
-    room->back->u.bro.button->key = 2;
-    room->back->u.bro.button->switchKey = 0x200;
+    room->front->u.bro.button->key = A_BUTTON;
+    room->front->u.bro.button->switchKey = R_BUTTON;
+    room->back->u.bro.button->key = B_BUTTON;
+    room->back->u.bro.button->switchKey = L_BUTTON;
     savedMid8 = room->front->u.bro.queuePos;
     room->front->u.bro.queuePos = room->back->u.bro.queuePos;
     room->back->u.bro.queuePos = savedMid8;

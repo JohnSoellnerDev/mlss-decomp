@@ -555,7 +555,7 @@ void room_run_triggers(struct Task *task)
                             if (hammer_level(room) <= (touched->defWord1.word & 3))
                                 break;
                             touched->state = OBJ_STATE_PLAY;
-                            sprite_set_anim(touched->sprite, 1, 0, NULL, 0);
+                            sprite_set_anim(touched->sprite, ANIM_BREAKS, 0, NULL, 0);
                             touched->sprite->flags.mode = ANIM_VANISH;
                             obj_set_active(touched, 0);
                             set_flag(gGameVars->roomFlags, NULL,
@@ -565,7 +565,7 @@ void room_run_triggers(struct Task *task)
                             if (bro->u.bro.contactTool != TOOL_HAMMER)
                                 break;
                             touched->state = OBJ_STATE_PLAY;
-                            sprite_set_anim(touched->sprite, 1, 0, NULL, 0);
+                            sprite_set_anim(touched->sprite, ANIM_BREAKS, 0, NULL, 0);
                             touched->sprite->flags.mode = ANIM_HOLD_LAST;
                             obj_set_active(touched, 0);
                             break;

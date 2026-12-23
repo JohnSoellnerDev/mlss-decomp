@@ -22,6 +22,22 @@
 #include "struct/vtable.h"
 #include "system/ram_routines.h"
 
+/* The animations; the first ones are walking or flying, one for each side. */
+enum TroopeaAnim
+{
+    TROOPEA_ANIM_HIDE = 3, /* in its shell */
+    TROOPEA_ANIM_SPIN = 4,
+    TROOPEA_ANIM_COME_OUT = 5
+};
+
+#define PARATROOPEA_ANIM_FALL 4 /* one for each side */
+#define SHARPEA_ANIM_BALL 3
+#define LAKIPEA_ANIM_THROW 4 /* one for each side */
+#define PARABEANIE_ANIM_AIM 4 /* one for each side */
+#define TANOOMBA_ANIM_WHIRL 3
+#define BOB_OMB_ANIM_WALK 0
+#define BOB_OMB_ANIM_LIT 4
+
 struct Room;
 
 /* Starts a wandering move near the bro. */
@@ -89,7 +105,7 @@ void troopea_notice(struct Room *room, struct FieldObj *enemy, struct EnemySteps
     enemy->sprite->animSpeed = OF_MOOD(params->noticeAnimSpeed, &enemy->ai);
     enemy->state = OBJ_STATE_PLAY;
     enemy->sprite->flags.mode = ANIM_HOLD_LAST;
-    ENEMY_SHOW_ANIM(enemy, 3, 0);
+    ENEMY_SHOW_ANIM(enemy, TROOPEA_ANIM_HIDE, 0);
     enemy->sprite->flags.mode = ANIM_HOLD_LAST;
     steps->now = troopea_notice_wait;
 }
@@ -102,7 +118,7 @@ void troopea_ready_dash(struct Room *room, struct FieldObj *enemy, struct EnemyS
     enemy->sprite->animSpeed = OF_MOOD(params->noticeAnimSpeed, &enemy->ai);
     enemy->state = OBJ_STATE_PLAY;
     enemy->sprite->flags.mode = ANIM_LOOP;
-    ENEMY_SHOW_ANIM(enemy, 4, 0);
+    ENEMY_SHOW_ANIM(enemy, TROOPEA_ANIM_SPIN, 0);
     ENEMY_WAIT(&enemy->ai, steps, OF_MOOD(params->noticeTime, &enemy->ai), troopea_start_dash);
 }
 
@@ -569,7 +585,7 @@ void paratroopea_start_fall(struct Room *room, struct FieldObj *enemy, struct En
     const struct ParatroopeaParams *params = enemy->ai.rec;
 
     enemy->state = OBJ_STATE_PLAY;
-    obj_set_dir_anim(enemy, OBJ_ANIM_DIR(enemy) + 4, 0);
+    obj_set_dir_anim(enemy, OBJ_ANIM_DIR(enemy) + PARATROOPEA_ANIM_FALL, 0);
     enemy->u.enemy.dropped = 1;
     enemy->sprite->animSpeed = OF_MOOD(params->fallAnimSpeed, &enemy->ai);
     enemy->ai.waitTimer = *(ENEMY_PARAMS(&enemy->ai, ParatroopeaParams)->fallWait + RANDOM(4));
@@ -1001,7 +1017,7 @@ void lakipea_wait_throw(struct Room *room, struct FieldObj *enemy, struct EnemyS
         enemy->state = OBJ_STATE_TURN_PLAY;
         enemy->sprite->flags.mode = ANIM_HOLD_LAST; /* play the animation once */
         enemy->sprite->animSpeed = OF_MOOD(params->sendAnimSpeed, &enemy->ai);
-        obj_set_dir_anim(enemy, DIV(enemy->dir, 2) + 4, 0);
+        obj_set_dir_anim(enemy, DIV(enemy->dir, 2) + LAKIPEA_ANIM_THROW, 0);
         steps->now = lakipea_throw_sharpea;
     }
 }
@@ -1200,7 +1216,7 @@ void lakipea_throw_sharpea(struct Room *room, struct FieldObj *enemy, struct Ene
         sharpea->u.enemy.afterBattle = 0;
         sharpea->sprite->flags.hold = 0;
         sharpea->state = OBJ_STATE_TURN_WALK;
-        ENEMY_SHOW_ANIM(sharpea, 3, 0);
+        ENEMY_SHOW_ANIM(sharpea, SHARPEA_ANIM_BALL, 0);
         break;
     }
     if (ai->timer == 0)
@@ -1329,7 +1345,7 @@ void parabeanie_start_aim(struct Room *room, struct FieldObj *enemy, struct Enem
     enemy->state = OBJ_STATE_PLAY;
     enemy->sprite->animSpeed = OF_MOOD(params->aimAnimSpeed, ai);
     facing = UDIV(vector_dir8(bro->posX - enemy->posX, bro->posY - enemy->posY), 2);
-    obj_set_dir_anim(enemy, facing + 4, 0);
+    obj_set_dir_anim(enemy, facing + PARABEANIE_ANIM_AIM, 0);
     ai->bit4 = 0;
     ai->waitTimer = OF_MOOD(params->aimTime, ai);
     steps->now = parabeanie_dive;
@@ -1349,7 +1365,7 @@ void parabeanie_dive(struct Room *room, struct FieldObj *enemy, struct EnemyStep
         bro = enemy_target_bro(room);
         facing = UDIV(vector_dir8(bro->posX - enemy->posX, bro->posY - enemy->posY), 2);
         if (DIV(enemy->dir, 2) != facing)
-            obj_set_dir_anim(enemy, facing + 4, 0);
+            obj_set_dir_anim(enemy, facing + PARABEANIE_ANIM_AIM, 0);
         if (--ai->waitTimer == 0)
         {
             enemy_start_move_xyz(enemy, bro->posX + bro->speedX * 16, bro->posY + bro->speedY * 16,
@@ -1438,7 +1454,7 @@ void tanoomba_notice(struct Room *room, struct FieldObj *enemy, struct EnemyStep
     ai->waitTimer = OF_MOOD(params->noticeTime, ai);
     enemy->state = OBJ_STATE_PLAY;
     enemy->sprite->animSpeed = OF_MOOD(params->noticeAnimSpeed, ai);
-    ENEMY_SHOW_ANIM(enemy, 3, -1);
+    ENEMY_SHOW_ANIM(enemy, TANOOMBA_ANIM_WHIRL, -1);
     steps->now = tanoomba_notice_wait;
 }
 
@@ -1451,13 +1467,13 @@ void tanoomba_start_chase(struct Room *room, struct FieldObj *enemy, struct Enem
     u16 speed;
 
     enemy->ai.waitTimer = OF_MOOD(params->walkTime, &enemy->ai);
-    ENEMY_SHOW_ANIM(enemy, 3, -1);
+    ENEMY_SHOW_ANIM(enemy, TANOOMBA_ANIM_WHIRL, -1);
     enemy->sprite->animSpeed = OF_MOOD(params->walkAnimSpeed, &enemy->ai);
     enemy->sprite->flags.mode = ANIM_LOOP;
     enemy->state = OBJ_STATE_PLAY;
     bro = enemy_target_bro(room);
     enemy->state = OBJ_STATE_PLAY;
-    ENEMY_SHOW_ANIM(enemy, 3, -1);
+    ENEMY_SHOW_ANIM(enemy, TANOOMBA_ANIM_WHIRL, -1);
     speed = OF_MOOD(params->walkSpeed, ai);
     enemy_start_move(enemy, bro->posX, bro->posY, speed, MOVE_ABSOLUTE);
     ENEMY_SET_HOME(enemy, ai);
@@ -1523,7 +1539,7 @@ void tanoomba_chase(struct Room *room, struct FieldObj *enemy, struct EnemySteps
         else
         {
             enemy->state = OBJ_STATE_PLAY;
-            ENEMY_SHOW_ANIM(enemy, 3, -1);
+            ENEMY_SHOW_ANIM(enemy, TANOOMBA_ANIM_WHIRL, -1);
             speed = OF_MOOD(params->walkSpeed, ai);
         }
         enemy->heading = vector_heading(bro->posX - enemy->posX, bro->posY - enemy->posY);
@@ -1592,7 +1608,7 @@ void bob_omb_start_wander(struct Room *room, struct FieldObj *enemy, struct Enem
         distance = RANDOM_OF(params->litLength, 2);
         stepXChance = params->litStepXChance;
         stepYChance = params->litStepYChance;
-        firstAnim = 4;
+        firstAnim = BOB_OMB_ANIM_LIT;
     }
     else
     {
@@ -1602,7 +1618,7 @@ void bob_omb_start_wander(struct Room *room, struct FieldObj *enemy, struct Enem
         distance = RANDOM_OF(wander->length, 2);
         stepXChance = enemy->ai.params.wander.stepXChance;
         stepYChance = enemy->ai.params.wander.stepYChance;
-        firstAnim = 0;
+        firstAnim = BOB_OMB_ANIM_WALK;
     }
     enemy_wander_to(room, enemy, enemy_target_bro(room), distance, speed, stepXChance, stepYChance,
                     BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
@@ -1665,7 +1681,7 @@ void bob_omb_wander(struct Room *room, struct FieldObj *enemy, struct EnemySteps
     if (!ai->bit4 && ai->homeZOffset == 0 && (u8)RANDOM(100) < params->litChance)
     {
         enemy->state = OBJ_STATE_WALK;
-        obj_set_dir_anim(enemy, DIV(enemy->dir, 2) + 4, 0);
+        obj_set_dir_anim(enemy, DIV(enemy->dir, 2) + BOB_OMB_ANIM_LIT, 0);
         ai->bit4 = 1;
         steps->now = bob_omb_start_swell;
     }
@@ -1962,7 +1978,7 @@ void sharpea_thrown_start(struct Room *room, struct FieldObj *enemy)
     enemy->ai.timer = 0;
     obj_set_visible(enemy, 1);
     enemy->state = OBJ_STATE_PLAY;
-    ENEMY_SHOW_ANIM(enemy, 3, -1);
+    ENEMY_SHOW_ANIM(enemy, SHARPEA_ANIM_BALL, -1);
     enemy->ai.state = enemy_run;
     enemy->ai.steps.now = sharpea_fly;
 }
@@ -2208,7 +2224,7 @@ void troopea_leave_shell(struct Room *room, struct FieldObj *enemy, struct Enemy
     enemy->sprite->animSpeed = OF_MOOD(params->shrinkAnimSpeed, &enemy->ai);
     enemy->state = OBJ_STATE_PLAY;
     enemy->sprite->flags.mode = ANIM_HOLD_LAST;
-    ENEMY_SHOW_ANIM(enemy, 5, 0);
+    ENEMY_SHOW_ANIM(enemy, TROOPEA_ANIM_COME_OUT, 0);
     steps->now = troopea_leave_shell_wait;
 }
 
@@ -2218,7 +2234,7 @@ void troopea_leave_shell_wait(struct Room *room, struct FieldObj *enemy, struct 
     if (enemy->sprite->animTime > 0x18F)
     {
         enemy->boxHeight = PIXELS(18);
-        ENEMY_SHOW_ANIM(enemy, 5, 7);
+        ENEMY_SHOW_ANIM(enemy, TROOPEA_ANIM_COME_OUT, 7);
         enemy->state = OBJ_STATE_STILL;
         steps->now = steps->extra;
     }

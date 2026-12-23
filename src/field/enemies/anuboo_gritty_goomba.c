@@ -23,6 +23,13 @@ struct Room;
 
 struct FieldObj;
 
+enum AnubooAnim /* one for each side */
+{
+    ANUBOO_ANIM_WALK = 0,
+    ANUBOO_ANIM_AIM = 4, /* its eyes light up */
+    ANUBOO_ANIM_SHOOT = 8
+};
+
 /* Wanders until a bro is in its zone, or in its sight if it has no zone. */
 void gritty_goomba_wander(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
@@ -333,7 +340,8 @@ void anuboo_aim(struct Room *room, struct FieldObj *enemy, struct EnemySteps *st
 
     enemy->state = OBJ_STATE_PLAY;
     enemy->sprite->animSpeed = OF_MOOD(params->aimAnimSpeed, ai);
-    obj_set_dir_anim(enemy, (UDIV(vector_dir8(bro->posX - enemy->posX, bro->posY - enemy->posY), 2)) + 4, 0);
+    obj_set_dir_anim(
+        enemy, (UDIV(vector_dir8(bro->posX - enemy->posX, bro->posY - enemy->posY), 2)) + ANUBOO_ANIM_AIM, 0);
     ENEMY_WAIT(ai, steps, OF_MOOD(params->aimTime, ai), anuboo_throw);
 }
 
@@ -407,7 +415,7 @@ void anuboo_throw(struct Room *room, struct FieldObj *enemy, struct EnemySteps *
         break;
     }
 
-    obj_set_dir_anim(enemy, facing + 8, 0);
+    obj_set_dir_anim(enemy, facing + ANUBOO_ANIM_SHOOT, 0);
     body->state = OBJ_STATE_PLAY;
     speed = OF_MOOD(params->throwSpeed, ai);
     enemy_start_move(body, bro->posX, bro->posY, speed, MOVE_ABSOLUTE);

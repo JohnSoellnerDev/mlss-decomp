@@ -693,7 +693,7 @@ void room_step_contacts(struct Room *room)
         {
             struct FieldObj *e = *slot;
 
-            if (e->sprite->anim == 1 && e->sprite->flags.animDone)
+            if (e->sprite->anim == ANIM_BREAKS && e->sprite->flags.animDone)
             {
                 obj_set_visible(e, 0);
                 (*slot)->state = 0;
