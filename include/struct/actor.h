@@ -843,7 +843,8 @@ struct Actor
 
     union
     {
-        s16 dx; /* arc flight: start x, y, z in whole units; else often a speed or a counter */
+        s16 dx; /* arc flight: start x, y, z in whole units; else often a speed */
+        s16 count; /* frames in the current state, of those that do not fly */
         u16 timing; /* hero moves: frames or repeats in bits 0-11, TIMING_RESULT above */
     } __attribute__((packed)) u;
 

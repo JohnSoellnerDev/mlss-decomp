@@ -1,4 +1,5 @@
-/* Attacks of Queen Bean: three shock waves, a slow one of 5 pictures and two quick ones of 9. */
+/* Attacks of Queen Bean: three shock waves, a slow one of 5 pictures (she strikes with both
+ * arms) and two quick ones of 9 (a with the far arm, b with the near one). */
 
 #include "global.h"
 #include "battle/actor.h"
@@ -15,7 +16,15 @@
 #include "struct/sprite_node.h"
 #include "system/sound.h"
 
-#define SE_QUEEN_BEAN_STRIKE 0x10C
+enum QueenBeanWaveEffect
+{
+    EFFECT_QUEEN_BEAN_LIGHT_FAR_ARM = 0x2811, /* light gathers in the raised fist */
+    EFFECT_QUEEN_BEAN_LIGHT_NEAR_ARM = 0x2829,
+    EFFECT_QUEEN_BEAN_LIGHT_ARMS = 0x2841,
+    EFFECT_QUEEN_BEAN_HITS_FAR_ARM = 0x28AD, /* a flash on the ground, the map shakes */
+    EFFECT_QUEEN_BEAN_HITS_NEAR_ARM = 0x28C6,
+    EFFECT_QUEEN_BEAN_HITS_ARMS = 0x28DF
+};
 
 static inline void wave_add_node(struct Actor *self)
 {
@@ -26,27 +35,27 @@ static inline void wave_add_node(struct Actor *self)
 }
 
 /* Queen Bean strikes on the ground: a wave of `count` pictures starts at her left */
-#define QUEEN_BEAN_SEND_WAVE(self, action, effect, picture, count, spread)                             \
-    {                                                                                                  \
-        play_sound(SE_THUD, -1);                                                                       \
-        play_sound(SE_QUAKE, -1);                                                                      \
-        sprite_set_action(self, action, 0, 0);                                                         \
-        effect_spawn_at(effect, BASE_PX(self), self);                                                  \
-        wave = actor_spawn(self->part, picture, TO_PIXELS(self->baseX) - 0x32, TO_PIXELS(self->baseY), \
-                           TO_PIXELS(self->baseZ), 1, 1);                                              \
-        self->child = wave;                                                                            \
-        wave->work.circle.radius = 0;                                                                  \
-        wave->node = draw_node_take();                                                                 \
-        wave->node->sprite = wave->sprite;                                                             \
-        wave->node->chain = ACTOR_NODE(wave);                                                          \
-        wave->attack = self->attack;                                                                   \
-        wave->target = self->target;                                                                   \
-        wave->targetX = wave->posX;                                                                    \
-        wave->targetY = wave->posY;                                                                    \
-        wave->u.dx = 0;                                                                                \
-        for (i = 0; i < (count) - 1; i++)                                                              \
-            wave_add_node(wave);                                                                       \
-        wave->state = spread;                                                                          \
+#define QUEEN_BEAN_SEND_WAVE(self, action, effect, picture, count, spread)                           \
+    {                                                                                                \
+        play_sound(SE_THUD, -1);                                                                     \
+        play_sound(SE_QUAKE, -1);                                                                    \
+        sprite_set_action(self, action, 0, 0);                                                       \
+        effect_spawn_at(effect, BASE_PX(self), self);                                                \
+        wave = actor_spawn(self->part, picture, TO_PIXELS(self->baseX) - 50, TO_PIXELS(self->baseY), \
+                           TO_PIXELS(self->baseZ), 1, 1);                                            \
+        self->child = wave;                                                                          \
+        wave->work.circle.radius = 0;                                                                \
+        wave->node = draw_node_take();                                                               \
+        wave->node->sprite = wave->sprite;                                                           \
+        wave->node->chain = ACTOR_NODE(wave);                                                        \
+        wave->attack = self->attack;                                                                 \
+        wave->target = self->target;                                                                 \
+        wave->targetX = wave->posX;                                                                  \
+        wave->targetY = wave->posY;                                                                  \
+        wave->u.dx = 0;                                                                              \
+        for (i = 0; i < (count) - 1; i++)                                                            \
+            wave_add_node(wave);                                                                     \
+        wave->state = spread;                                                                        \
     }
 
 void queen_bean_slow_wave(struct Actor *self)
@@ -58,10 +67,10 @@ void queen_bean_slow_wave(struct Actor *self)
     {
         play_sound(SE_THUD, -1);
         play_sound(SE_QUAKE, -1);
-        sprite_set_action(self, 0x14, 0, 0);
-        effect_spawn_at(0x28DF, BASE_PX(self), self);
-        wave = actor_spawn(self->part, 0x403D, TO_PIXELS(self->baseX) - 0x32, TO_PIXELS(self->baseY),
-                           TO_PIXELS(self->baseZ), 1, 1);
+        sprite_set_action(self, QUEEN_BEAN_WAVE_HITS_ARMS, 0, 0);
+        effect_spawn_at(EFFECT_QUEEN_BEAN_HITS_ARMS, BASE_PX(self), self);
+        wave = actor_spawn(self->part, SPRITE_SLOW_GROUND_WAVE, TO_PIXELS(self->baseX) - 50,
+                           TO_PIXELS(self->baseY), TO_PIXELS(self->baseZ), 1, 1);
         self->child = wave;
         wave->flags.noShadow = 1;
         wave->work.circle.radius = 0;
@@ -80,8 +89,8 @@ void queen_bean_slow_wave(struct Actor *self)
     }
 }
 
-#define WAVE_HIDE_LOW(node) \
-    if (node->y > 0x8C00)   \
+#define WAVE_HIDE_LOW(node)    \
+    if (node->y > PIXELS(140)) \
         node->flags.hidden = 1;
 
 void queen_bean_slow_wave_spread(struct Actor *self)
@@ -109,7 +118,7 @@ void queen_bean_slow_wave_spread(struct Actor *self)
         WAVE_DISTANCE(self, bro);
         WAVE_HITS(self, bro, bro->mode.side == SIDE_HERO && !bro->mode.hurt);
     }
-    if (radius > 0xC7)
+    if (radius >= 200)
         actor_release(self);
 }
 
@@ -127,7 +136,7 @@ u32 queen_bean_slow_start(struct Actor *self)
 
 void queen_bean_slow_raise(struct Actor *self)
 {
-    sprite_set_action(self, 0x12, 0, 0);
+    sprite_set_action(self, QUEEN_BEAN_WAVE_RAISES_ARMS, 0, 0);
     self->state = queen_bean_slow_strike;
 }
 
@@ -135,9 +144,9 @@ void queen_bean_slow_strike(struct Actor *self)
 {
     if (self->sprite->flags.animDone)
     {
-        sprite_set_action(self, 0x13, 0, 0);
-        effect_spawn_at(0x2841, BASE_PX(self), self);
-        play_sound(SE_QUEEN_BEAN_STRIKE, -1);
+        sprite_set_action(self, QUEEN_BEAN_WAVE_SWINGS_ARMS, 0, 0);
+        effect_spawn_at(EFFECT_QUEEN_BEAN_LIGHT_ARMS, BASE_PX(self), self);
+        play_sound(SE_ENERGY_CHARGE, -1);
         self->state = queen_bean_slow_wave;
     }
 }
@@ -149,7 +158,8 @@ void queen_bean_wave_b_send(struct Actor *self)
 
     if (self->sprite->flags.animDone)
     {
-        QUEEN_BEAN_SEND_WAVE(self, 0x11, 0x28C6, 0x403C, 9, queen_bean_wave_b_spread);
+        QUEEN_BEAN_SEND_WAVE(self, QUEEN_BEAN_WAVE_HITS_NEAR_ARM, EFFECT_QUEEN_BEAN_HITS_NEAR_ARM,
+                             SPRITE_GROUND_WAVE, 9, queen_bean_wave_b_spread);
         self->state = queen_bean_wave_b_end;
     }
 }
@@ -178,7 +188,7 @@ void queen_bean_wave_b_spread(struct Actor *self)
         bro = &other->body;
         WAVE_HITS(self, bro, bro->mode.side == SIDE_HERO && !bro->mode.hurt);
     }
-    if (radius > 0xC7)
+    if (radius >= 200)
         actor_release(self);
 }
 
@@ -196,7 +206,7 @@ u32 queen_bean_wave_b_start(struct Actor *self)
 
 void queen_bean_wave_b_raise(struct Actor *self)
 {
-    sprite_set_action(self, 0xF, 0, 0);
+    sprite_set_action(self, QUEEN_BEAN_WAVE_RAISES_NEAR_ARM, 0, 0);
     self->state = queen_bean_wave_b_strike;
 }
 
@@ -204,9 +214,9 @@ void queen_bean_wave_b_strike(struct Actor *self)
 {
     if (self->sprite->flags.animDone)
     {
-        sprite_set_action(self, 0x10, 0, 0);
-        effect_spawn_at(0x2829, BASE_PX(self), self);
-        play_sound(SE_QUEEN_BEAN_STRIKE, -1);
+        sprite_set_action(self, QUEEN_BEAN_WAVE_SWINGS_NEAR_ARM, 0, 0);
+        effect_spawn_at(EFFECT_QUEEN_BEAN_LIGHT_NEAR_ARM, BASE_PX(self), self);
+        play_sound(SE_ENERGY_CHARGE, -1);
         self->state = queen_bean_wave_b_send;
     }
 }
@@ -218,7 +228,8 @@ void queen_bean_wave_a_send(struct Actor *self)
 
     if (self->sprite->flags.animDone)
     {
-        QUEEN_BEAN_SEND_WAVE(self, 0xE, 0x28AD, 0x403C, 9, queen_bean_wave_a_spread);
+        QUEEN_BEAN_SEND_WAVE(self, QUEEN_BEAN_WAVE_HITS_FAR_ARM, EFFECT_QUEEN_BEAN_HITS_FAR_ARM,
+                             SPRITE_GROUND_WAVE, 9, queen_bean_wave_a_spread);
         self->state = queen_bean_wave_a_end;
     }
 }
@@ -247,7 +258,7 @@ void queen_bean_wave_a_spread(struct Actor *self)
         bro = &other->body;
         WAVE_HITS(self, bro, bro->mode.side == SIDE_HERO && !bro->mode.hurt);
     }
-    if (radius > 0xC7)
+    if (radius >= 200)
         actor_release(self);
 }
 
@@ -265,7 +276,7 @@ u32 queen_bean_wave_a_start(struct Actor *self)
 
 void queen_bean_wave_a_raise(struct Actor *self)
 {
-    sprite_set_action(self, 0xC, 0, 0);
+    sprite_set_action(self, QUEEN_BEAN_WAVE_RAISES_FAR_ARM, 0, 0);
     self->state = queen_bean_wave_a_strike;
 }
 
@@ -273,9 +284,9 @@ void queen_bean_wave_a_strike(struct Actor *self)
 {
     if (self->sprite->flags.animDone)
     {
-        sprite_set_action(self, 0xD, 0, 0);
-        effect_spawn_at(0x2811, BASE_PX(self), self);
-        play_sound(SE_QUEEN_BEAN_STRIKE, -1);
+        sprite_set_action(self, QUEEN_BEAN_WAVE_SWINGS_FAR_ARM, 0, 0);
+        effect_spawn_at(EFFECT_QUEEN_BEAN_LIGHT_FAR_ARM, BASE_PX(self), self);
+        play_sound(SE_ENERGY_CHARGE, -1);
         self->state = queen_bean_wave_a_send;
     }
 }

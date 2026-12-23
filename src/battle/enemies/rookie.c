@@ -25,7 +25,21 @@
 #include "system/ram_routines.h"
 #include "system/sound.h"
 
-#define SPRITE_HAMMER_AFTERIMAGE 0x417E
+enum RookieSprite
+{
+    SPRITE_ROOKIE_FIRE = 0x4152, /* white and yellow */
+    SPRITE_HAMMER_AFTERIMAGE = 0x417E,
+    SPRITE_ROOKIE_FIRE_PUFF = 0x417F /* orange */
+};
+
+enum RookieEffect
+{
+    EFFECT_ROOKIE_BREATHES_IN = 0xCAC, /* the picture gets dark, specks fly to his mouth */
+    EFFECT_ROOKIE_BREATHES_FIRE = 0xCC1 /* a few specks */
+};
+
+/* (targetX, targetY) of the fire is its direction, a vector of this length. */
+#define FIRE_DIRECTION 0x4000
 
 /* At the top of the jump. */
 void rookie_jump_fire_breathe(struct Actor *obj)
@@ -35,7 +49,7 @@ void rookie_jump_fire_breathe(struct Actor *obj)
     {
         rookie_breathe_fire(obj);
         obj->attack = NULL;
-        PLAY_ONCE(obj, 0xC);
+        PLAY_ONCE(obj, ROOKIE_BREATHES_FIRE);
         obj->state = rookie_jump_fire_fall;
     }
 }
@@ -46,7 +60,7 @@ void rookie_jump_fire_fall(struct Actor *obj)
     if (obj->posZ <= obj->ground)
     {
         obj->posZ = obj->ground;
-        sprite_set_action(obj, 0, 0, 0);
+        sprite_set_action(obj, ROOKIE_STANDS, 0, 0);
         actor_end_attack(obj);
     }
 }
@@ -80,7 +94,7 @@ void rookie_hammer_throw(struct Actor *obj)
         sprite_set_action(child, 0, 0, 0);
         child->timer = 2;
         obj->attack = NULL;
-        PLAY_ONCE(obj, 15);
+        PLAY_ONCE(obj, ROOKIE_HAS_THROWN);
         obj->state = rookie_hammer_end;
     }
 }
@@ -161,7 +175,7 @@ void rookie_jump_hammer_throw(struct Actor *obj)
     sprite_set_action(child, 0, 0, 0);
     child->timer = 2;
     obj->attack = NULL;
-    PLAY_ONCE(obj, 0xF);
+    PLAY_ONCE(obj, ROOKIE_HAS_THROWN);
     obj->state = rookie_jump_hammer_fall;
 }
 
@@ -174,7 +188,7 @@ void rookie_jump_hammer_fall(struct Actor *obj)
         return;
     obj->posZ = obj->part->homeZ;
     play_sound(SE_ENEMY_JUMP, -1);
-    sprite_set_action(obj, 0, 0, 0);
+    sprite_set_action(obj, ROOKIE_STANDS, 0, 0);
     actor_end_attack(obj);
 }
 
@@ -243,7 +257,7 @@ void ghost_hammer_deflected(struct Actor *obj)
         obj->timer = 2;
         show_afterimage(obj, sprite_new(0, SPRITE_HAMMER_AFTERIMAGE, 1, -1, -1, -1, -1));
     }
-    if (screenX < -0x10 || screenY > 0x110)
+    if (screenX < -16 || screenY > 272)
     {
         sound_stop_song(SE_ENEMY_THROW);
         actor_release(obj);
@@ -261,12 +275,12 @@ void rookie_breathe_fire(struct Actor *obj)
     struct DrawNode *node;
     struct ActorPart *targetPart;
     s32 dist;
-    struct Actor *child = actor_spawn(obj->part, 0x4152, x, y, h, 1, 1);
+    struct Actor *child = actor_spawn(obj->part, SPRITE_ROOKIE_FIRE, x, y, h, 1, 1);
 
     child->child = obj->child;
     obj->child = child;
-    effect_spawn_at(0xCC1, x, y, h, obj);
-    trail = actor_spawn(obj->part, 0x417F, x, y, h, 1, 1);
+    effect_spawn_at(EFFECT_ROOKIE_BREATHES_FIRE, x, y, h, obj);
+    trail = actor_spawn(obj->part, SPRITE_ROOKIE_FIRE_PUFF, x, y, h, 1, 1);
     trail->child = child->child;
     child->child = trail;
     trail->flags.noShadow = 1;
@@ -278,8 +292,8 @@ void rookie_breathe_fire(struct Actor *obj)
     x = (targetPart->homeX - obj->posX) / 4;
     y = (targetPart->homeY - obj->posY) / 4;
     dist = SQRT(x * x + y * y);
-    child->targetX = DIV(x << 14, dist);
-    child->targetY = DIV(y << 14, dist);
+    child->targetX = DIV(x * FIRE_DIRECTION, dist);
+    child->targetY = DIV(y * FIRE_DIRECTION, dist);
     child->u.dx = 0x200;
     child->drawGroup = 0xFF;
     child->target = target;
@@ -300,8 +314,8 @@ void rookie_fire_fly(struct Actor *obj)
     s32 screenH;
 
     obj->u.dx += 4;
-    obj->posX += (obj->u.dx * obj->targetX) / 0x4000;
-    obj->posY += (obj->u.dx * obj->targetY) / 0x4000;
+    obj->posX += (obj->u.dx * obj->targetX) / FIRE_DIRECTION;
+    obj->posY += (obj->u.dx * obj->targetY) / FIRE_DIRECTION;
     obj->posZ = obj->posZ * 240 / 256;
     child = obj->child;
     for (node = child->node->chain; node != NULL; node = node->next)
@@ -395,7 +409,7 @@ void trail_hammer_launch(struct Actor *obj)
 
 static inline void inhale_effect(struct Actor *obj)
 {
-    effect_spawn_at(0xCAC, TO_PIXELS(obj->baseX) - 0x14, TO_PIXELS(obj->baseY) + 1,
+    effect_spawn_at(EFFECT_ROOKIE_BREATHES_IN, TO_PIXELS(obj->baseX) - 0x14, TO_PIXELS(obj->baseY) + 1,
                     TO_PIXELS(obj->baseZ) + 0x10, obj->target);
 }
 
@@ -403,7 +417,7 @@ void rookie_hammer_end(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, 0, 0, 0);
+        sprite_set_action(obj, ROOKIE_STANDS, 0, 0);
         actor_end_attack(obj);
     }
 }
@@ -507,25 +521,25 @@ void rookie_fire_start(struct Actor *obj)
 
 void rookie_jump_hammer_crouch(struct Actor *obj)
 {
-    PLAY_ONCE(obj, 0xD);
+    PLAY_ONCE(obj, ROOKIE_RAISES_HAMMER);
     obj->state = rookie_jump_hammer_jump;
 }
 
 void rookie_hammer_take_out(struct Actor *obj)
 {
-    PLAY_ONCE(obj, 0xD);
+    PLAY_ONCE(obj, ROOKIE_RAISES_HAMMER);
     obj->state = rookie_hammer_swing;
 }
 
 void rookie_jump_fire_open_mouth(struct Actor *obj)
 {
-    PLAY_ONCE(obj, 9);
+    PLAY_ONCE(obj, ROOKIE_FIRE_STARTS);
     obj->state = rookie_jump_fire_inhale;
 }
 
 void rookie_fire_open_mouth(struct Actor *obj)
 {
-    PLAY_ONCE(obj, 9);
+    PLAY_ONCE(obj, ROOKIE_FIRE_STARTS);
     obj->state = rookie_fire_inhale;
 }
 
@@ -535,7 +549,7 @@ void rookie_jump_hammer_jump(struct Actor *obj)
     {
         obj->dhStep = jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, 0, 0, 0, PIXELS(20), 0x4CC, 0xFD, NULL);
         play_sound(SE_ENEMY_JUMP, -1);
-        PLAY_ONCE(obj, 0xE);
+        PLAY_ONCE(obj, ROOKIE_SWINGS_HAMMER);
         play_sound(SE_ENEMY_THROW, -1);
         obj->state = rookie_jump_hammer_throw;
     }
@@ -545,7 +559,7 @@ void rookie_hammer_swing(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        PLAY_ONCE(obj, 0xE);
+        PLAY_ONCE(obj, ROOKIE_SWINGS_HAMMER);
         play_sound(SE_ENEMY_THROW, -1);
         obj->work.hammer.copies = 2;
         obj->state = rookie_hammer_throw;
@@ -558,7 +572,7 @@ void rookie_jump_fire_inhale(struct Actor *obj)
     {
         inhale_effect(obj);
         play_sound(SE_FLARE, -1);
-        PLAY_ONCE(obj, 0xA);
+        PLAY_ONCE(obj, ROOKIE_BREATHES_IN);
         obj->state = rookie_jump_fire_jump;
     }
 }
@@ -568,7 +582,7 @@ void rookie_fire_inhale(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         inhale_effect(obj);
-        sprite_set_action(obj, 0xA, 0, 0);
+        sprite_set_action(obj, ROOKIE_BREATHES_IN, 0, 0);
         play_sound(SE_FLARE, -1);
         obj->sprite->flags.mode = ANIM_HOLD_LAST;
         obj->state = rookie_fire_aim;
@@ -581,7 +595,7 @@ void rookie_jump_fire_jump(struct Actor *obj)
     {
         obj->ground = obj->part->homeZ;
         obj->dhStep = jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, 0, 0, 0, PIXELS(20), 0x4CC, 0xFD, NULL);
-        PLAY_ONCE(obj, 0xB);
+        PLAY_ONCE(obj, ROOKIE_BENDS_FORWARD);
         obj->state = rookie_jump_fire_breathe;
     }
 }
@@ -590,7 +604,7 @@ void rookie_fire_aim(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        PLAY_ONCE(obj, 0xB);
+        PLAY_ONCE(obj, ROOKIE_BENDS_FORWARD);
         obj->state = rookie_fire_breathe;
     }
 }
@@ -601,7 +615,7 @@ void rookie_fire_breathe(struct Actor *obj)
     {
         rookie_breathe_fire(obj);
         obj->attack = NULL;
-        PLAY_ONCE(obj, 0xC);
+        PLAY_ONCE(obj, ROOKIE_BREATHES_FIRE);
         obj->state = rookie_fire_end;
     }
 }
@@ -610,7 +624,7 @@ void rookie_fire_end(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, 0, 0, 0);
+        sprite_set_action(obj, ROOKIE_STANDS, 0, 0);
         actor_end_attack(obj);
     }
 }

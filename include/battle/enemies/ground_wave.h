@@ -8,6 +8,12 @@
 #include "struct/sprite_node.h"
 #include "system/ram_routines.h"
 
+enum GroundWaveSprite
+{
+    SPRITE_GROUND_WAVE = 0x403C, /* white jags with a yellow edge */
+    SPRITE_SLOW_GROUND_WAVE = 0x403D /* lower, with a pink edge */
+};
+
 static inline s32 wave_node_angle(s32 i, s32 count)
 {
     return DIV(i * 0x60, count) + 0x50;
