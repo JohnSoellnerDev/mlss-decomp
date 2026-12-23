@@ -44,11 +44,11 @@ u8 obj_start_straight_move(struct FieldObj *obj, s32 kind, s32 relative, s32 x, 
     {
         x += obj->posX;
         y += obj->posY;
-        z += obj->posZ + obj->zOffset;
+        z += OBJ_Z(obj);
     }
     obj->moveStartX = obj->posX;
     obj->moveStartY = obj->posY;
-    obj->moveStartZ = obj->posZ + obj->zOffset;
+    obj->moveStartZ = OBJ_Z(obj);
     obj->moveDestX = x;
     obj->moveDestY = y;
     obj->moveDestZ = z;
@@ -157,11 +157,11 @@ u8 obj_start_swing_move(struct FieldObj *obj, u32 move_mode, u32 relative, s32 t
     {
         target_x += obj->posX;
         target_y += obj->posY;
-        target_z += obj->posZ + obj->zOffset;
+        target_z += OBJ_Z(obj);
     }
     obj->moveStartX = obj->posX;
     obj->moveStartY = obj->posY;
-    obj->moveStartZ = obj->posZ + obj->zOffset;
+    obj->moveStartZ = OBJ_Z(obj);
     if (target_x == obj->moveStartX && target_y == obj->moveStartY && target_z == obj->moveStartZ)
         return 0;
     obj->pivotX = target_x;
@@ -264,7 +264,7 @@ void obj_step_move(struct FieldObj *obj, struct FieldObj **entries)
                 {
                     obj->pivotX = entries[obj->pivotEntry]->posX;
                     obj->pivotY = entries[obj->pivotEntry]->posY;
-                    obj->pivotZ = entries[obj->pivotEntry]->posZ + entries[obj->pivotEntry]->zOffset;
+                    obj->pivotZ = OBJ_Z(entries[obj->pivotEntry]);
                 }
                 obj->posX = obj->pivotX + vx;
                 obj->posY = obj->pivotY + vy;
@@ -342,8 +342,8 @@ void obj_check_move_end(struct FieldObj *obj)
                 obj->moveLock |= 2;
             }
             if (!(obj->moveLock & 4) && !obj->followsFloor && obj->jumpFrame == -1 &&
-                ((obj->moveDestZ >= obj->moveStartZ && obj->moveDestZ <= obj->posZ + obj->zOffset) ||
-                 (obj->moveDestZ <= obj->moveStartZ && obj->moveDestZ >= obj->posZ + obj->zOffset)))
+                ((obj->moveDestZ >= obj->moveStartZ && obj->moveDestZ <= OBJ_Z(obj)) ||
+                 (obj->moveDestZ <= obj->moveStartZ && obj->moveDestZ >= OBJ_Z(obj))))
             {
                 obj->zOffset = obj->moveDestZ;
                 obj->posZ = 0;

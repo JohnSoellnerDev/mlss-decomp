@@ -145,7 +145,7 @@ u8 bro_tool_hits_obj(struct FieldObj *bro, u32 tool, struct FieldObj **list, u32
     objRight = bro->posX + TOOL_BOX_OBJS[dir * 4 + 1];
     objBack = bro->posY + TOOL_BOX_OBJS[dir * 4 + 2];
     objFront = bro->posY + TOOL_BOX_OBJS[dir * 4 + 3];
-    broZ = bro->posZ + bro->zOffset;
+    broZ = OBJ_Z(bro);
     reachTop += broZ;
     reachBottom += broZ;
 
@@ -163,7 +163,7 @@ u8 bro_tool_hits_obj(struct FieldObj *bro, u32 tool, struct FieldObj **list, u32
                         ? area_hits_obj(other, enemyLeft, enemyRight, enemyBack, enemyFront)
                         : area_hits_obj(other, objLeft, objRight, objBack, objFront))
                 {
-                    s32 otherZ = other->posZ + other->zOffset;
+                    s32 otherZ = OBJ_Z(other);
 
                     if (reachBottom < otherZ + other->boxHeight && reachTop > otherZ)
                     {
@@ -289,7 +289,7 @@ void bro_scan_objs_above(struct FieldObj *bro, struct FieldObj **list, s32 count
                         overlapY = otherFront - (front - depth);
                     if (overlapY > 0)
                     {
-                        s32 above = other->posZ + other->zOffset - bro->posZ;
+                        s32 above = OBJ_Z(other) - bro->posZ;
 
                         if (other->solidToBros ? above <= PIXELS(40) : above <= 0)
                         {
@@ -553,7 +553,7 @@ struct RoomZone *shot_find_zone(struct WaterShot *shot, struct RoomZoneTable *ta
     {
         pointX = TO_PIXELS(shot->posX);
         pointY = TO_PIXELS(shot->posY);
-        pointZ = TO_PIXELS(shot->posZ + shot->zOffset);
+        pointZ = TO_PIXELS(OBJ_Z(shot));
         width = TO_PIXELS(shot->tileBoxWidth);
         depth = TO_PIXELS(shot->tileBoxDepth);
         zoneCount = table->count;
@@ -627,7 +627,7 @@ void shot_resolve_contacts(struct WaterShot *shot, struct FieldObj **list, s32 c
     u8 otherSide;
     left = shot->posX - (shot->boxWidth >> 1);
     front = shot->posY;
-    bottom = shot->posZ + shot->zOffset;
+    bottom = OBJ_Z(shot);
     for (i = 0; i < count; i++, list++)
     {
         other = *list;
@@ -660,7 +660,7 @@ void shot_resolve_contacts(struct WaterShot *shot, struct FieldObj **list, s32 c
                     overlapY = otherY - (front - shotDepth);
                 if (overlapY > 0)
                 {
-                    start = other->posZ + other->zOffset;
+                    start = OBJ_Z(other);
                     if (start <= bottom)
                     {
                         end = start + otherHeight;
@@ -814,7 +814,7 @@ u8 shot_stop_at_tiles(struct WaterShot *obj)
     right = left + obj->tileBoxWidth;
     back = obj->posY - (obj->tileBoxDepth - ONE_PIXEL);
     front = back + obj->tileBoxDepth;
-    bottom = obj->posZ + obj->zOffset;
+    bottom = OBJ_Z(obj);
     top = bottom + obj->tileBoxHeight;
     dir = obj->dir;
     for (pass = 0; pass < 2; pass++)
@@ -1209,7 +1209,7 @@ void shot_settle_on_tiles(struct WaterShot *shot)
         return;
     ceilZ = MAX_HEIGHT;
     blockZ = 0;
-    shotZ = shot->posZ + shot->zOffset;
+    shotZ = OBJ_Z(shot);
     tile = *TILE_QUERY(shot->map, shot->posX, shot->posY, &floor, &blockBottom, &blockTop, (u8)1, (u8)1);
     if (blockTop >= 0)
     {

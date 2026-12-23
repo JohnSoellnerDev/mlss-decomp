@@ -11,6 +11,8 @@
 #define TO_PIXELS(pos) ((pos) / ONE_PIXEL)
 #define TO_CELL(pos) ((pos) / ONE_CELL)
 
+#define WHOLE_PIXELS(pos) ((pos) & ~0xFF)
+
 /* How far into its cell a position is, in whole pixels */
 #define IN_CELL(pos) ((pos) & 0xF00)
 

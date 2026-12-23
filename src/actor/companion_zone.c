@@ -99,8 +99,7 @@ void boo_chase(struct Room *room, struct FieldObj *enemy, struct EnemySteps *ste
         target = room->entries[1];
         break;
     }
-    if (PIXELS(sensor->minHeight) > target->posZ + target->zOffset ||
-        PIXELS(sensor->maxHeight) < target->posZ + target->zOffset)
+    if (PIXELS(sensor->minHeight) > OBJ_Z(target) || PIXELS(sensor->maxHeight) < OBJ_Z(target))
     {
         boo_change_visibility(enemy, 1);
         return;
@@ -132,9 +131,9 @@ void boo_chase(struct Room *room, struct FieldObj *enemy, struct EnemySteps *ste
     else
         speed = enemy->moveSpeed;
     if ((s32)enemy_distance_xy(target, enemy) <= CELLS(2))
-        z = target->posZ + target->zOffset + PIXELS(8);
+        z = OBJ_Z(target) + PIXELS(8);
     else
-        z = target->posZ + target->zOffset + PIXELS(41);
+        z = OBJ_Z(target) + PIXELS(41);
     enemy_start_move_xyz(enemy, target->posX, target->posY, z, speed, relative);
     enemy_move_step_xyz(enemy);
     ai->timer++;
@@ -155,8 +154,7 @@ void boo_lurk(struct Room *room, struct FieldObj *enemy, struct EnemySteps *step
     if (enemy_bros_in_home(room, enemy, 0) == -1)
         return;
     bro = enemy_target_bro(room);
-    if (PIXELS(sensor->minHeight) > bro->posZ + bro->zOffset ||
-        PIXELS(sensor->maxHeight) < bro->posZ + bro->zOffset)
+    if (PIXELS(sensor->minHeight) > OBJ_Z(bro) || PIXELS(sensor->maxHeight) < OBJ_Z(bro))
         return;
     pick = RANDOM(4);
     enemy->moveStartX = enemy->moveSpeed = wander->speed[pick];
@@ -410,7 +408,7 @@ void magikoopa_wander(struct Room *room, struct FieldObj *enemy, struct EnemySte
                 WAND_PLACE(vector_dir8(target->posX - enemy->posX, target->posY - enemy->posY), enemy, aimX,
                            aimY, 0, 10);
             }
-            z = enemy->posZ + enemy->zOffset + PIXELS(3);
+            z = OBJ_Z(enemy) + PIXELS(3);
             if (!(u8)enemy_body_blocked(room, enemy->u.enemy.body, aimX, aimY, z, 1, NULL))
             {
                 magikoopa_play_cast(room, enemy, CAST_RAISES_WAND, 1);
@@ -491,15 +489,15 @@ void magikoopa_wave_wand(struct Room *room, struct FieldObj *enemy, struct Enemy
     (!SPELL(enemy)->active || SPELL(enemy)->disabled || ((ai)->bit2 && (ai)->bit3))
 
 /* The spell is over: the Magikoopa waits, then strolls on */
-#define SPELL_END(enemy, ai, wander, steps)                                                        \
-    (ai)->bit3 = 0;                                                                                \
-    (ai)->bit2 = 0;                                                                                \
-    obj_place(SPELL(enemy), (enemy)->posX, (enemy)->posY, (enemy)->posZ + (enemy)->zOffset, 1, 0); \
-    obj_set_active(SPELL(enemy), 0);                                                               \
-    obj_set_visible(SPELL(enemy), 0);                                                              \
-    (ai)->waitTimer = RANDOM_OF((wander)->wait, 4);                                                \
-    (steps)->now = enemy_wait;                                                                     \
-    (steps)->afterWait = enemy_start_stroll;                                                       \
+#define SPELL_END(enemy, ai, wander, steps)                                    \
+    (ai)->bit3 = 0;                                                            \
+    (ai)->bit2 = 0;                                                            \
+    obj_place(SPELL(enemy), (enemy)->posX, (enemy)->posY, OBJ_Z(enemy), 1, 0); \
+    obj_set_active(SPELL(enemy), 0);                                           \
+    obj_set_visible(SPELL(enemy), 0);                                          \
+    (ai)->waitTimer = RANDOM_OF((wander)->wait, 4);                            \
+    (steps)->now = enemy_wait;                                                 \
+    (steps)->afterWait = enemy_start_stroll;                                   \
     (ai)->steps.next = magikoopa_wander
 
 /* Six in ten spells fail. The others rise, then follow the bro and shrink. Once the bro was away from the Magikoopa and
@@ -591,7 +589,7 @@ void magikoopa_run_spell(struct Room *room, struct FieldObj *enemy, struct Enemy
         /* at the place where the bro was at first, a twentieth of the way on to where he is now */
         dx = SPELL(enemy)->moveDestX + (target->posX - SPELL(enemy)->moveDestX) / 20;
         dy = SPELL(enemy)->moveDestY + (target->posY - SPELL(enemy)->moveDestY) / 20;
-        z = target->posZ + target->zOffset + PIXELS(15);
+        z = OBJ_Z(target) + PIXELS(15);
         enemy_start_move_xyz(SPELL(enemy), dx, dy, z, RANDOM_OF(wander->speed, 4), relative);
         if (SPELL(enemy)->speedX == 0 || SPELL(enemy)->speedY == 0)
         {
@@ -685,8 +683,7 @@ void magikoopa_spell_init(struct FieldObj *spell)
     struct FieldObjWander *wander = &spell->ai.params.wander;
     struct MagikoopaParams *params;
 
-    obj_place(spell, spell->u.enemy.body->posX, spell->u.enemy.body->posY,
-              spell->u.enemy.body->posZ + spell->u.enemy.body->zOffset, 1, 0);
+    obj_place(spell, spell->u.enemy.body->posX, spell->u.enemy.body->posY, OBJ_Z(spell->u.enemy.body), 1, 0);
     spell->state = OBJ_STATE_TURN_PLAY;
     sprite_set_anim(spell->sprite, SPELL_ANIM_FLIES, -1, NULL, 0);
     spell->stoppedByTiles = 1;
@@ -767,7 +764,7 @@ void magikoopa_place_spell(struct FieldObj *enemy, u8 flies)
     {
         WAND_PLACE(OBJ_ANIM_DIR(enemy), enemy, x, y, 0, 10);
     }
-    obj_place(spell, x, y, enemy->posZ + enemy->zOffset + PIXELS(6), 1, 0);
+    obj_place(spell, x, y, OBJ_Z(enemy) + PIXELS(6), 1, 0);
     if (flies)
         sprite_set_anim(spell->sprite, SPELL_ANIM_FLIES, -1, NULL, 0);
     else

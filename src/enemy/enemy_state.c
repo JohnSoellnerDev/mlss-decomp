@@ -85,7 +85,7 @@ void enemy_path_start_move_reversing(struct Room *room, struct FieldObj *enemy, 
     params->path.cur = params->path.next;
     ai->vecX = params->path.x[params->path.cur];
     ai->vecY = params->path.y[params->path.cur];
-    ai->floorHeight = TO_PIXELS(enemy->posZ + enemy->zOffset);
+    ai->floorHeight = TO_PIXELS(OBJ_Z(enemy));
     enemy_start_straight_move(enemy, MOVE_ABSOLUTE, PIXELS(ai->vecX), PIXELS(ai->vecY));
     enemy_straight_move_step(enemy);
     steps->now = enemy_path_move;
@@ -346,8 +346,7 @@ static inline u32 spawner_show_at(struct FieldObj *spawned, struct FieldObj *spa
     }
     obj_set_visible(spawned, 1);
     obj_set_active(spawned, 1);
-    obj_place(spawned, spawner->posX, spawner->posY + ONE_PIXEL, spawner->posZ + spawner->zOffset + ONE_CELL,
-              1, 0);
+    obj_place(spawned, spawner->posX, spawner->posY + ONE_PIXEL, OBJ_Z(spawner) + ONE_CELL, 1, 0);
     return 1;
 }
 
@@ -466,7 +465,7 @@ void enemy_pick_path_point(struct FieldObj *enemy)
     params->path.next = params->path.cur;
     enemy->ai.vecX = params->path.x[params->path.cur];
     enemy->ai.vecY = params->path.y[params->path.cur];
-    enemy->ai.floorHeight = TO_PIXELS(enemy->posZ + enemy->zOffset);
+    enemy->ai.floorHeight = TO_PIXELS(OBJ_Z(enemy));
     enemy->ai.ready = 0;
     STEP_ALONG_PATH(params->path, cur, enemy->ai.ready = 1);
 }
@@ -669,7 +668,7 @@ void enemy_start_walk(struct FieldObj *enemy, u8 mode, s32 targetX, s32 targetY)
 
     enemy->ai.moveFromX = TO_PIXELS(enemy->posX);
     enemy->ai.moveFromY = TO_PIXELS(enemy->posY);
-    enemy->ai.moveFromZ = TO_PIXELS(enemy->posZ + enemy->zOffset);
+    enemy->ai.moveFromZ = TO_PIXELS(OBJ_Z(enemy));
 
     if (mode == MOVE_RELATIVE)
     {
@@ -730,7 +729,7 @@ void enemy_start_straight_move(struct FieldObj *enemy, u8 mode, s32 targetX, s32
 
     enemy->ai.moveFromX = TO_PIXELS(enemy->posX);
     enemy->ai.moveFromY = TO_PIXELS(enemy->posY);
-    enemy->ai.moveFromZ = TO_PIXELS(enemy->posZ + enemy->zOffset);
+    enemy->ai.moveFromZ = TO_PIXELS(OBJ_Z(enemy));
     if (mode == MOVE_RELATIVE)
     {
         targetX += enemy->posX;

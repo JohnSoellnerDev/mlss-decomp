@@ -110,7 +110,7 @@ void blooper_start_chase(struct Room *room, struct FieldObj *enemy, struct Enemy
     distance = SQRT(dx * dx + dy * dy) * 16;
     dx = DIV(dx, distance) * hopLength;
     dy = DIV(dy, distance) * hopLength;
-    z = bro->posZ + PIXELS(rise) - (enemy->posZ + enemy->zOffset);
+    z = bro->posZ + PIXELS(rise) - (OBJ_Z(enemy));
     bro = enemy_target_bro(room);
     ENEMY_START_MOVE_XYZ_CONST(enemy, dx, dy, z, speed, MOVE_RELATIVE);
     obj_set_dir_anim(enemy, 0, 2);
@@ -189,20 +189,20 @@ void drifter_check_reach(struct Room *room, struct FieldObj *enemy, struct Enemy
 }
 
 /* Starts to sink by 36 pixels, or now and then down to 24 pixels. */
-#define DRIFTER_START_SINK(sink)                                      \
-    enemy->moveStartZ = enemy->posZ + enemy->zOffset;                 \
-    percents[0] = 3;                                                  \
-    rolled = &percents[1];                                            \
-    *rolled = RANDOM(100);                                            \
-    percent = (s8) * (volatile u8 *)percents;                         \
-    if ((s8) * rolled - percent < 0)                                  \
-        enemy->moveDestZ = PIXELS(24);                                \
-    else                                                              \
-        enemy->moveDestZ = enemy->posZ + enemy->zOffset - PIXELS(36); \
-    enemy->moveStepZ = ONE_PIXEL;                                     \
-    enemy->state = OBJ_STATE_TURN_PLAY;                               \
-    ai->ready = 0;                                                    \
-    ai->busy = 1;                                                     \
+#define DRIFTER_START_SINK(sink)                      \
+    enemy->moveStartZ = OBJ_Z(enemy);                 \
+    percents[0] = 3;                                  \
+    rolled = &percents[1];                            \
+    *rolled = RANDOM(100);                            \
+    percent = (s8) * (volatile u8 *)percents;         \
+    if ((s8) * rolled - percent < 0)                  \
+        enemy->moveDestZ = PIXELS(24);                \
+    else                                              \
+        enemy->moveDestZ = OBJ_Z(enemy) - PIXELS(36); \
+    enemy->moveStepZ = ONE_PIXEL;                     \
+    enemy->state = OBJ_STATE_TURN_PLAY;               \
+    ai->ready = 0;                                    \
+    ai->busy = 1;                                     \
     steps->now = sink
 
 /* As drifter_start_sink, but the sinking ends near the ground or a bro (drifter_sink_unused). */
@@ -243,7 +243,7 @@ void drifter_sink_unused(struct Room *room, struct FieldObj *enemy, struct Enemy
         return;
     }
     bro = room_entry(room, broIndex);
-    if (enemy->posZ + enemy->zOffset > bro->posZ + bro->zOffset + PIXELS(45))
+    if (OBJ_Z(enemy) > OBJ_Z(bro) + PIXELS(45))
         return;
     if (enemy->ai.broInReach)
     {
@@ -281,7 +281,7 @@ void drifter_start_chase_unused(struct Room *room, struct FieldObj *enemy, struc
 
         dx = dx / distance * 160;
         dy = dy / distance * 160;
-        targetZ = bro->posZ + bro->zOffset + CELLS(2);
+        targetZ = OBJ_Z(bro) + CELLS(2);
         enemy_start_timed_move(enemy, dx, dy, 40, relative);
         enemy_start_timed_move_z(enemy, targetZ, 40, 1);
         DRIFTER_START_MOVE(enemy);

@@ -112,7 +112,7 @@ void parabeanie_dive(struct Room *room, struct FieldObj *enemy, struct EnemyStep
         if (--ai->waitTimer == 0)
         {
             enemy_start_move_xyz(enemy, bro->posX + bro->speedX * 16, bro->posY + bro->speedY * 16,
-                                 bro->posZ + bro->zOffset, OF_MOOD(params->leapSpeed, ai), MOVE_ABSOLUTE);
+                                 OBJ_Z(bro), OF_MOOD(params->leapSpeed, ai), MOVE_ABSOLUTE);
             ENEMY_SET_HOME(enemy, ai);
             ai->bit4 = 1;
         }
@@ -655,7 +655,7 @@ void parabeanie_return(struct Room *room, struct FieldObj *enemy, struct EnemySt
     const struct ParabeanieParams *params = enemy->ai.rec;
     if (!enemy_move_step_xyz(enemy))
     {
-        enemy->pivotZ = enemy->posZ + enemy->zOffset;
+        enemy->pivotZ = OBJ_Z(enemy);
         enemy->arcPos = 0;
         ENEMY_WAIT(&enemy->ai, steps, OF_MOOD(params->homeWait, &enemy->ai), enemy_start_stroll);
         steps->next = parabeanie_start_wander;
@@ -693,7 +693,7 @@ void parabeanie_start(struct Room *room, struct FieldObj *enemy)
 
     enemy->u.enemy.startsWithBody = 1;
     enemy_load_wander_raw(enemy);
-    enemy->pivotZ = enemy->posZ + enemy->zOffset;
+    enemy->pivotZ = OBJ_Z(enemy);
     enemy->arcPos = 0;
     enemy->arcStep = params->hover.bobSpeed;
     enemy->ai.timer = 0;
@@ -764,7 +764,7 @@ void sharpea_start(struct Room *room, struct FieldObj *enemy)
 void paratroopea_take_off_rise(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     enemy->zOffset += PIXELS(1);
-    if (enemy->posZ + enemy->zOffset >= enemy->moveDestZ)
+    if (OBJ_Z(enemy) >= enemy->moveDestZ)
     {
         enemy->ai.state = paratroopea_run;
         steps->now = paratroopea_start_wander;
@@ -799,7 +799,7 @@ void paratroopea_climb(struct Room *room, struct FieldObj *enemy, struct EnemySt
 
     if (!enemy_move_step_xyz(enemy))
     {
-        enemy->pivotZ = enemy->posZ + enemy->zOffset;
+        enemy->pivotZ = OBJ_Z(enemy);
         enemy->arcPos = 0;
         enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
         if (obj_is_in_area(box, enemy, BOX_ANY_HEIGHT, 0))
@@ -1386,8 +1386,8 @@ void chuck_guy_start_throw(struct Room *room, struct FieldObj *enemy, struct Ene
     s32 dy;
 
     enemy->allowsActions = 0;
-    obj_place(body, enemy->posX, enemy->posY, (enemy->posZ + enemy->zOffset) + PIXELS(24), 1, 0);
-    if (enemy_body_blocked(room, body, body->posX, body->posY, body->posZ + body->zOffset, 1, NULL))
+    obj_place(body, enemy->posX, enemy->posY, (OBJ_Z(enemy)) + PIXELS(24), 1, 0);
+    if (enemy_body_blocked(room, body, body->posX, body->posY, OBJ_Z(body), 1, NULL))
     {
         chuck_guy_start_wander(room, enemy, steps);
         return;
@@ -1431,7 +1431,7 @@ void chuck_guy_throw(struct Room *room, struct FieldObj *enemy, struct EnemyStep
 
     if (room->front->action == BRO_BARREL_RIDE)
     {
-        targetZ = room->back->posZ + room->back->zOffset + PIXELS(54);
+        targetZ = OBJ_Z(room->back) + PIXELS(54);
     }
     else
     {
@@ -1489,10 +1489,9 @@ void chuck_guy_fly_body(struct Room *room, struct FieldObj *enemy, struct EnemyS
                 body->posX - (body->boxWidth >> 1) <= other->posX + (other->boxWidth >> 1) &&
                 body->posY >= other->posY - other->boxDepth && body->posY - body->boxDepth <= other->posY)
             {
-                s32 bz = body->posZ + body->zOffset;
+                s32 bz = OBJ_Z(body);
 
-                if (bz + body->boxHeight >= other->posZ + other->zOffset &&
-                    bz <= other->posZ + other->zOffset + other->boxHeight)
+                if (bz + body->boxHeight >= OBJ_Z(other) && bz <= OBJ_Z(other) + other->boxHeight)
                 {
                     hit = 1;
                     break;
@@ -1810,7 +1809,7 @@ void laser_snifit_charge(struct Room *room, struct FieldObj *enemy)
     body->sprite->flags.bits.hold = 1;
     x = enemy->posX;
     y = enemy->posY;
-    z = enemy->posZ + enemy->zOffset + PIXELS(4);
+    z = OBJ_Z(enemy) + PIXELS(4);
     switch (dir)
     {
     case DIR4_UP:
@@ -1846,7 +1845,7 @@ void laser_snifit_fire(struct Room *room, struct FieldObj *enemy, struct EnemySt
         steps->now = 0;
         return;
     }
-    if (enemy_body_blocked(room, body, body->posX, body->posY, body->posZ + body->zOffset, 1, NULL))
+    if (enemy_body_blocked(room, body, body->posX, body->posY, OBJ_Z(body), 1, NULL))
     {
         obj_set_visible(body, 0);
         obj_set_active(body, 0);
@@ -2104,7 +2103,7 @@ void virus_start_leap(struct Room *room, struct FieldObj *enemy, struct EnemySte
     /* the member's position 6 frames ahead */
     enemy_start_move(enemy, bro->posX + bro->speedX * 6, bro->posY + bro->speedY * 6, speed, MOVE_ABSOLUTE);
     height = OF_MOOD(params->leapHeight, ai);
-    enemy_start_leap_z(enemy, enemy->posZ + enemy->zOffset + (height << 8), speed, 0, 0);
+    enemy_start_leap_z(enemy, OBJ_Z(enemy) + (height << 8), speed, 0, 0);
     enemy->state = OBJ_STATE_STILL;
     /* heading 0-255, rounded; 0xFF when it doesn't move */
     enemy->heading = speed_heading(&enemy->speedX, &enemy->speedY);
@@ -2579,7 +2578,7 @@ void anuboo_appear(struct Room *room, struct FieldObj *enemy, struct EnemySteps 
         }
         if (!TILE_QUERY_CONST(enemy->map, enemy->posX, enemy->posY, &floor, &underside, &top, (u8)0, (u8)1)
                  ->openTop &&
-            !enemy_body_blocked(room, enemy, enemy->posX, enemy->posY, enemy->posZ + enemy->zOffset, 1, NULL))
+            !enemy_body_blocked(room, enemy, enemy->posX, enemy->posY, OBJ_Z(enemy), 1, NULL))
         {
             steps->now = anuboo_appear_shake;
             return;
@@ -2646,7 +2645,7 @@ void anuboo_throw(struct Room *room, struct FieldObj *enemy, struct EnemySteps *
             steps->now = anuboo_start_vanish;
             return;
         }
-        obj_place(body, enemy->posX, enemy->posY, enemy->posZ + enemy->zOffset + PIXELS(20), 1, facing);
+        obj_place(body, enemy->posX, enemy->posY, OBJ_Z(enemy) + PIXELS(20), 1, facing);
         break;
     case DIR4_RIGHT:
         if (bro->posX - enemy->posX <= CELLS(1))
@@ -2656,8 +2655,7 @@ void anuboo_throw(struct Room *room, struct FieldObj *enemy, struct EnemySteps *
             steps->now = anuboo_start_vanish;
             return;
         }
-        obj_place(body, enemy->posX + PIXELS(10), enemy->posY, enemy->posZ + enemy->zOffset + PIXELS(20),
-                  facing, 0);
+        obj_place(body, enemy->posX + PIXELS(10), enemy->posY, OBJ_Z(enemy) + PIXELS(20), facing, 0);
         break;
     case DIR4_DOWN:
         if (bro->posY - enemy->posY <= CELLS(1))
@@ -2667,7 +2665,7 @@ void anuboo_throw(struct Room *room, struct FieldObj *enemy, struct EnemySteps *
             steps->now = anuboo_start_vanish;
             return;
         }
-        obj_place(body, enemy->posX, enemy->posY, enemy->posZ + enemy->zOffset + PIXELS(20), 1, 0);
+        obj_place(body, enemy->posX, enemy->posY, OBJ_Z(enemy) + PIXELS(20), 1, 0);
         break;
     case DIR4_LEFT:
         if (bro->posX - enemy->posX >= -CELLS(1))
@@ -2677,8 +2675,7 @@ void anuboo_throw(struct Room *room, struct FieldObj *enemy, struct EnemySteps *
             steps->now = anuboo_start_vanish;
             return;
         }
-        obj_place(body, enemy->posX - PIXELS(10), enemy->posY, enemy->posZ + enemy->zOffset + PIXELS(20), 1,
-                  0);
+        obj_place(body, enemy->posX - PIXELS(10), enemy->posY, OBJ_Z(enemy) + PIXELS(20), 1, 0);
         break;
     default:
         break;
@@ -3159,7 +3156,7 @@ void cheep_cheep_start_hop(struct Room *room, struct FieldObj *enemy, struct Ene
 
     enemy_start_move(enemy, bro->posX, bro->posY, speed, MOVE_ABSOLUTE);
     height = OF_MOOD(params->hopHeight, ai);
-    enemy_start_leap_z(enemy, enemy->posZ + enemy->zOffset + (height << 8), speed, 0, 0);
+    enemy_start_leap_z(enemy, OBJ_Z(enemy) + (height << 8), speed, 0, 0);
     height = DIV(speed_dir8(&enemy->speedX, &enemy->speedY), 2);
     if (DIV(enemy->dir, 2) != height)
     {
@@ -3318,19 +3315,16 @@ void starkiss_release_star(struct Room *room, struct FieldObj *enemy, struct Ene
     switch (DIV(enemy->dir, 2))
     {
     case DIR4_UP:
-        obj_place(body, enemy->posX, enemy->posY - enemy->boxDepth, enemy->posZ + enemy->zOffset + PIXELS(8),
-                  1, 0);
+        obj_place(body, enemy->posX, enemy->posY - enemy->boxDepth, OBJ_Z(enemy) + PIXELS(8), 1, 0);
         break;
     case DIR4_RIGHT:
-        obj_place(body, enemy->posX + PIXELS(10), enemy->posY, enemy->posZ + enemy->zOffset + PIXELS(8), 1,
-                  0);
+        obj_place(body, enemy->posX + PIXELS(10), enemy->posY, OBJ_Z(enemy) + PIXELS(8), 1, 0);
         break;
     case DIR4_DOWN:
-        obj_place(body, enemy->posX, enemy->posY, enemy->posZ + enemy->zOffset + PIXELS(8), 1, 0);
+        obj_place(body, enemy->posX, enemy->posY, OBJ_Z(enemy) + PIXELS(8), 1, 0);
         break;
     case DIR4_LEFT:
-        obj_place(body, enemy->posX - PIXELS(10), enemy->posY, enemy->posZ + enemy->zOffset + PIXELS(8), 1,
-                  0);
+        obj_place(body, enemy->posX - PIXELS(10), enemy->posY, OBJ_Z(enemy) + PIXELS(8), 1, 0);
         break;
     }
     obj_set_active(body, 1);
@@ -3394,12 +3388,12 @@ void starkiss_swing_star(struct Room *room, struct FieldObj *enemy, struct Enemy
         /* target height and speed depend on whether a brother is in state 4 */
         if (room->front->action != BRO_SWIM && room->back->action != BRO_SWIM)
         {
-            targetZ = room->front->posZ + room->front->zOffset + PIXELS(41);
+            targetZ = OBJ_Z(room->front) + PIXELS(41);
             speed = OF_MOOD(params->returnSpeed, ai);
         }
         else
         {
-            targetZ = room->front->posZ + room->front->zOffset;
+            targetZ = OBJ_Z(room->front);
             speed = OF_MOOD(params->swingSpeed, ai);
         }
         /* the radius rates follow the speed and keep their sign */
@@ -3550,19 +3544,16 @@ void starkiss_place_star(struct FieldObj *star)
     switch (OBJ_ANIM_DIR(enemy))
     {
     case DIR4_UP:
-        obj_place(star, enemy->posX, enemy->posY - star->boxDepth, enemy->posZ + enemy->zOffset + PIXELS(9),
-                  1, 0);
+        obj_place(star, enemy->posX, enemy->posY - star->boxDepth, OBJ_Z(enemy) + PIXELS(9), 1, 0);
         break;
     case DIR4_RIGHT:
-        obj_place(star, enemy->posX + PIXELS(10), enemy->posY + PIXELS(5),
-                  enemy->posZ + enemy->zOffset + PIXELS(15), 1, 0);
+        obj_place(star, enemy->posX + PIXELS(10), enemy->posY + PIXELS(5), OBJ_Z(enemy) + PIXELS(15), 1, 0);
         break;
     case DIR4_DOWN:
-        obj_place(star, enemy->posX, enemy->posY + PIXELS(3), enemy->posZ + enemy->zOffset + PIXELS(9), 1, 0);
+        obj_place(star, enemy->posX, enemy->posY + PIXELS(3), OBJ_Z(enemy) + PIXELS(9), 1, 0);
         break;
     case DIR4_LEFT:
-        obj_place(star, enemy->posX - PIXELS(10), enemy->posY + PIXELS(5),
-                  enemy->posZ + enemy->zOffset + PIXELS(15), 1, 0);
+        obj_place(star, enemy->posX - PIXELS(10), enemy->posY + PIXELS(5), OBJ_Z(enemy) + PIXELS(15), 1, 0);
         break;
     }
 }
@@ -3630,7 +3621,7 @@ void cheep_cheep_return(struct Room *room, struct FieldObj *enemy, struct EnemyS
 
     if (!enemy_move_step_xyz(enemy))
     {
-        enemy->pivotZ = enemy->posZ + enemy->zOffset;
+        enemy->pivotZ = OBJ_Z(enemy);
         enemy->arcPos = 0;
         ENEMY_WAIT(&enemy->ai, steps, OF_MOOD(params->homeWait, &enemy->ai), cheep_cheep_start_wander);
     }
@@ -3643,7 +3634,7 @@ void cheep_cheep_hop(struct Room *room, struct FieldObj *enemy, struct EnemyStep
     enemy->posY += enemy->speedY;
     if (!enemy_leap_z_step(enemy))
     {
-        enemy->pivotZ = enemy->posZ + enemy->zOffset;
+        enemy->pivotZ = OBJ_Z(enemy);
         enemy->arcPos = 0;
         steps->now = cheep_cheep_start_return;
     }
@@ -3655,7 +3646,7 @@ void cheep_cheep_start(struct Room *room, struct FieldObj *enemy)
     u16 timer;
     enemy->u.enemy.startsWithBody = 1;
     enemy_load_wander_raw(enemy);
-    enemy->pivotZ = enemy->posZ + enemy->zOffset;
+    enemy->pivotZ = OBJ_Z(enemy);
     enemy->arcPos = 0;
     timer = 0x10;
     enemy->arcStep = timer;

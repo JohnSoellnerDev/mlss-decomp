@@ -580,7 +580,7 @@ u8 bro_hits_tile(struct FieldObj *obj)
     s32 right = left + (width - ONE_PIXEL);
     s32 back = obj->posY - (obj->tileBoxDepth - ONE_PIXEL);
     s32 front = obj->posY;
-    s32 bottom = obj->posZ + obj->zOffset;
+    s32 bottom = OBJ_Z(obj);
     s32 floor;
     s32 blockBottom;
     s32 blockTop;
@@ -662,7 +662,7 @@ s32 bro_slip_around_corner(struct FieldObj *obj)
         return -1;
 
     stopped = 0; /* one bit for each place along the side he walks against */
-    bottom = obj->posZ + obj->zOffset;
+    bottom = OBJ_Z(obj);
     top = obj->tileBoxHeight + bottom;
 
     if (obj->speedX != 0)

@@ -73,7 +73,7 @@ void bro_settle_on_floor(struct FieldObj *bro, struct FieldObj **entries, u32 a,
     if (bro->linkIndex != -1)
     {
         link = entries[bro->linkIndex];
-        if (bro->posZ >= link->posZ + link->zOffset + link->boxHeight)
+        if (bro->posZ >= OBJ_Z(link) + link->boxHeight)
         {
             bro->prev.standingOn = 0xFF;
             bro->standingOn = -1;

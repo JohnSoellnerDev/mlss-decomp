@@ -833,6 +833,9 @@ enum TileContact /* FieldObj.tileContact */
     TILE_BELOW = 2, /* stands on the ground */
 };
 
+/* The height of its feet, wherever the floor below is */
+#define OBJ_Z(obj) ((obj)->posZ + (obj)->zOffset)
+
 /* A map cell stopped the object on its way up or down */
 #define HIT_TILE_Z(obj) (((obj)->tileContact & TILE_ABOVE) || ((obj)->tileContact & TILE_BELOW))
 

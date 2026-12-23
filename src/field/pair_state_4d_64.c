@@ -25,11 +25,11 @@ void bros_start_hand_no_effect(struct Room *room)
 
     if (room->front->index == 0)
     {
-        room->back->action = room->front->action = BRO_MINI_HAND_CHARGE;
+        BROS_SET_ACTION(room, BRO_MINI_HAND_CHARGE);
     }
     else
     {
-        room->back->action = room->front->action = BRO_BARREL_HAND_CHARGE;
+        BROS_SET_ACTION(room, BRO_BARREL_HAND_CHARGE);
     }
 
     BROS_ENGAGE(room);
@@ -93,9 +93,7 @@ void bros_step_hand_no_effect(struct Room *room)
             room->back->state = OBJ_STATE_TURN_WALK;
             bro_set_sprite(room->back, room->front->index == 0 ? BRO_SPRITE_LUIGI : BRO_SPRITE_MARIO);
             room->back->followsFloor = 0;
-            obj_start_straight_move(room->back, MOVE_BY_SPEED, 0, TO_PIXELS(room->front->posX),
-                                    TO_PIXELS(room->front->posY), TO_PIXELS(room->front->posZ),
-                                    room->back->moveSpeed);
+            BACK_BRO_WALK_TO_FRONT(room, TO_PIXELS(room->front->posZ), room->back->moveSpeed);
             room->back->action += 3;
             room->front->action += 3;
         }
@@ -118,8 +116,7 @@ void bros_step_hand_no_effect(struct Room *room)
             room->back->state = OBJ_STATE_STILL;
             room->back->action++;
             room->front->action++;
-            sprite_set_anim(room->back->u.bro.attached, GLOW_THROWN, 0, NULL, 0);
-            room->back->u.bro.attached->flags.bits.mode = ANIM_HOLD_LAST;
+            BRO_THROW_GLOW(room->back);
         }
         break;
     case BRO_BARREL_HAND_FLAME:
@@ -133,8 +130,7 @@ void bros_step_hand_no_effect(struct Room *room)
             sprite_delist(room->back->u.bro.attached);
             room->back->state = OBJ_STATE_TURN_WALK;
             bro_set_sprite(room->back, room->front->index == 0 ? BRO_SPRITE_LUIGI : BRO_SPRITE_MARIO);
-            obj_start_straight_move(room->back, MOVE_BY_SPEED, 0, TO_PIXELS(room->front->posX),
-                                    TO_PIXELS(room->front->posY), 0, room->back->moveSpeed);
+            BACK_BRO_WALK_TO_FRONT(room, 0, room->back->moveSpeed);
             room->back->action++;
             room->front->action++;
             sound_stop_song(HAND_SOUND_CHARGE(room->back));
@@ -142,30 +138,20 @@ void bros_step_hand_no_effect(struct Room *room)
         break;
     case BRO_BARREL_HAND_BACK:
     case BRO_MINI_HAND_BACK:
-        if ((bro_is_stuck(room, room->back) == 0 &&
-             (room->back->zOffset == 0 || room->back->standingOn != -1)) ||
-            obj_move_running(room->back) == 0)
+        if (BRO_IS_CLEAR(room, room->back))
         {
-            if (obj_move_running(room->back) == 1)
-            {
-                BRO_SNAP_TO_PIXEL(room->back);
-            }
-            obj_end_move(room->back);
-            room->back->action = room->front->action = ACTION_STAND;
+            BRO_STOP_ON_PIXEL(room->back);
+            BROS_SET_ACTION(room, ACTION_STAND);
             room->back->u.bro.busy = room->front->u.bro.busy = 0;
             room->back->u.bro.joined = room->front->u.bro.joined = 0;
-            room->back->airborne = 0;
-            room->back->followsFloor = 1;
-            room->back->u.bro.onTileCorners = 0;
+            BRO_STAND_ON_FLOOR(room->back);
             room->inAction = 0;
             room->flying = 0;
             bros_line_up(room, 0);
         }
         else
         {
-            obj_step_move(room->back, room->entries);
-            obj_check_move_end(room->back);
-            bro_settle_on_floor(room->back, room->entries, 0, 0);
+            BRO_WALK_ON(room, room->back);
         }
         break;
     }

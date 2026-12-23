@@ -398,7 +398,8 @@ void bros_update_exhausted(struct Room *room)
 
 #define SPRITE_BEAN_SIGN 0x54
 
-u8 bro_check_exit(struct Room *room, struct FieldObj *bro, ByteArg engage, u8 zoneFlag, ByteArg flag2);
+/* bro_check_exit, called here as if its third argument were a ByteArg too (stack_arg.h) */
+#define BRO_CHECK_EXIT ((u8 (*)(struct Room *, struct FieldObj *, ByteArg, u8, ByteArg))bro_check_exit)
 
 /* One frame of the bros while they do nothing together: buttons, walking, following and what they touch. */
 void bros_step_walking(struct Room *room)
@@ -625,7 +626,7 @@ void bros_step_walking(struct Room *room)
                 bros_join(room, 0);
             }
         }
-        if (!room->changingPlaces && bro_check_exit(room, room->front, (u8)1, ROOM_ABOVE_WATER(room), (u8)0))
+        if (!room->changingPlaces && BRO_CHECK_EXIT(room, room->front, (u8)1, ROOM_ABOVE_WATER(room), (u8)0))
         {
             room->front->speedX = room->front->speedY = 0;
             room->back->speedX = room->back->speedY = 0;

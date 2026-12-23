@@ -1,7 +1,7 @@
 /* How each technique is broken off when a battle begins. */
 
 #include "global.h"
-#include "field/bro_sounds.h"
+#include "field/bros.h"
 #include "struct/room.h"
 #include "field/obj_flags.h"
 #include "gfx/sprite_parts.h"
@@ -116,7 +116,7 @@ void bro_break_barrel_for_battle(struct Room *room, struct FieldObj *bro)
 void bros_break_barrel_for_battle(struct Room *room)
 {
     bros_stop(room, 1, 1);
-    room->back->action = room->front->action = BRO_BARREL_BATTLE;
+    BROS_SET_ACTION(room, BRO_BARREL_BATTLE);
     room->back->u.bro.busy = room->front->u.bro.busy = 1;
     room->back->spriteOfsY = room->front->spriteOfsY = 0;
     bro_set_sprite(room->front, BRO_SPRITE_LUIGI);

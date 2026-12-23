@@ -25,8 +25,8 @@ void bros_start_burn(struct Room *room)
     bros_stop(room, 1, 1);
     bros_update_buttons(room, 1);
 
-    room->back->u.bro.button->actionSet = room->front->u.bro.button->actionSet = ACTIONS_BURN_LUIGI;
-    room->back->action = room->front->action = BRO_BURN_LUIGI_CHARGE;
+    BROS_SET_BUTTONS(room, ACTIONS_BURN_LUIGI);
+    BROS_SET_ACTION(room, BRO_BURN_LUIGI_CHARGE);
     BROS_ENGAGE(room);
     room->back->airborne = 1;
     room->back->u.bro.onTileCorners = 1;
@@ -49,8 +49,8 @@ void bros_start_zap(struct Room *room)
     bros_stop(room, 1, 1);
     bros_update_buttons(room, 1);
 
-    room->back->u.bro.button->actionSet = room->front->u.bro.button->actionSet = ACTIONS_ZAP_MARIO;
-    room->back->action = room->front->action = BRO_ZAP_MARIO_CHARGE;
+    BROS_SET_BUTTONS(room, ACTIONS_ZAP_MARIO);
+    BROS_SET_ACTION(room, BRO_ZAP_MARIO_CHARGE);
     BROS_ENGAGE(room);
     room->back->airborne = 1;
     room->back->u.bro.onTileCorners = 1;
@@ -133,8 +133,7 @@ void bros_step_burn(struct Room *room)
             room->back->state = OBJ_STATE_STILL;
             room->back->action++;
             room->front->action++;
-            sprite_set_anim(room->back->u.bro.attached, GLOW_THROWN, 0, NULL, 0);
-            room->back->u.bro.attached->flags.bits.mode = ANIM_HOLD_LAST;
+            BRO_THROW_GLOW(room->back);
         }
         break;
     case BRO_BURN_LUIGI_FLAME:
@@ -162,16 +161,7 @@ void bros_step_burn(struct Room *room)
             room->back->action++;
             room->back->state = OBJ_STATE_TURN_WALK;
             room->front->state = OBJ_STATE_TURN_WALK;
-            if (room->front->index == 0)
-            {
-                bro_set_sprite(room->front, BRO_SPRITE_MARIO);
-                bro_set_sprite(room->back, BRO_SPRITE_LUIGI);
-            }
-            else
-            {
-                bro_set_sprite(room->front, BRO_SPRITE_LUIGI);
-                bro_set_sprite(room->back, BRO_SPRITE_MARIO);
-            }
+            BROS_SHOW_NORMAL(room->front, room->back);
             room->timer = 8;
         }
         break;
@@ -209,29 +199,19 @@ void bros_step_burn(struct Room *room)
         break;
     case BRO_BURN_LUIGI_BACK:
     case BRO_ZAP_MARIO_BACK:
-        if ((bro_is_stuck(room, room->back) == 0 &&
-             (room->back->zOffset == 0 || room->back->standingOn != -1)) ||
-            obj_move_running(room->back) == 0)
+        if (BRO_IS_CLEAR(room, room->back))
         {
-            if (obj_move_running(room->back) == 1)
-            {
-                BRO_SNAP_TO_PIXEL(room->back);
-            }
-            obj_end_move(room->back);
-            room->back->u.bro.button->actionSet = room->front->u.bro.button->actionSet = ACTIONS_NORMAL;
-            room->back->action = room->front->action = ACTION_STAND;
+            BRO_STOP_ON_PIXEL(room->back);
+            BROS_SET_BUTTONS(room, ACTIONS_NORMAL);
+            BROS_SET_ACTION(room, ACTION_STAND);
             BROS_RELEASE(room);
-            room->back->airborne = 0;
-            room->back->followsFloor = 1;
-            room->back->u.bro.onTileCorners = 0;
+            BRO_STAND_ON_FLOOR(room->back);
             room->flying = 0;
             bros_line_up(room, 0);
         }
         else
         {
-            obj_step_move(room->back, room->entries);
-            obj_check_move_end(room->back);
-            bro_settle_on_floor(room->back, room->entries, 0, 0);
+            BRO_WALK_ON(room, room->back);
         }
         break;
     }
@@ -246,22 +226,11 @@ void bros_step_burn(struct Room *room)
             room->front->action = room->back->action = BRO_BURN_LUIGI_BACK;
         room->back->state = OBJ_STATE_TURN_WALK;
         room->front->state = OBJ_STATE_TURN_WALK;
-        if (room->front->index == 0)
-        {
-            bro_set_sprite(room->front, BRO_SPRITE_MARIO);
-            bro_set_sprite(room->back, BRO_SPRITE_LUIGI);
-        }
-        else
-        {
-            bro_set_sprite(room->front, BRO_SPRITE_LUIGI);
-            bro_set_sprite(room->back, BRO_SPRITE_MARIO);
-        }
+        BROS_SHOW_NORMAL(room->front, room->back);
         sprite_delist(room->back->u.bro.attached);
         room->front->animSpeed = room->front->sprite->animSpeed = room->animSpeed;
         room->back->followsFloor = 0;
         if (!room->noCombos)
-            obj_start_straight_move(room->back, MOVE_BY_SPEED, 0, TO_PIXELS(room->front->posX),
-                                    TO_PIXELS(room->front->posY), TO_PIXELS(room->front->posZ),
-                                    room->walkSpeed);
+            BACK_BRO_WALK_TO_FRONT(room, TO_PIXELS(room->front->posZ), room->walkSpeed);
     }
 }

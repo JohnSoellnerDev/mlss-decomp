@@ -10,7 +10,7 @@ struct FieldObj;
  * and spits, and the start of the spin jump. */
 
 void bros_update(struct Room *room);
-void bros_end_pair_move(struct Room *room, u32 phase, u32 snapStuck);
+void bros_end_pair_move(struct Room *room, u32 miniOnly, u32 unstick);
 void bros_check_buttons(struct Room *room);
 void bro_resolve_room_contacts(struct Room *room, struct FieldObj *bro);
 void bros_start_high_jump(struct Room *room);

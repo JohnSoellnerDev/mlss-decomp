@@ -300,7 +300,7 @@ void obj_update_depth(struct FieldObj *obj, struct FieldObj **list, u8 idx)
     if (obj->linkIndex != -1)
     {
         carrier = list[obj->linkIndex];
-        if (obj->posZ >= carrier->posZ + carrier->zOffset + carrier->boxHeight)
+        if (obj->posZ >= OBJ_Z(carrier) + carrier->boxHeight)
         {
             obj->prev.standingOn = 0xFF;
             obj->standingOn = 0xFF;
@@ -943,7 +943,7 @@ void bro_update_action(struct FieldObj *bro, u8 underwater)
             if (bro->state != OBJ_STATE_TURN_PLAY)
                 bro->state = OBJ_STATE_TURN_STILL;
         }
-        else if (bro->posZ + bro->zOffset >= bro->prev.posZ + bro->prev.zOffset)
+        else if (OBJ_Z(bro) >= bro->prev.posZ + bro->prev.zOffset)
             bro->action = ACTION_RISE;
         else
             bro->action = ACTION_FALL;

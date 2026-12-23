@@ -33,26 +33,26 @@ enum FloorProbe
     height &= -ONE_CELL
 
 /* In the air the object only remembers the tile below it and counts its height from there. */
-#define HANG_OVER_TILE(obj)                                                \
-    {                                                                      \
-        s32 overBlock = FALSE;                                             \
-                                                                           \
-        if (blockTop != NO_HEIGHT && obj->posZ + obj->zOffset >= blockTop) \
-            overBlock = TRUE;                                              \
-        obj->onUpperFloor = overBlock;                                     \
-        obj->cellX = obj->posX;                                            \
-        obj->cellY = obj->posY;                                            \
-        if (obj->onUpperFloor)                                             \
-        {                                                                  \
-            obj->zOffset = obj->posZ + obj->zOffset - blockTop;            \
-            obj->posZ = blockTop;                                          \
-        }                                                                  \
-        else                                                               \
-        {                                                                  \
-            obj->zOffset = obj->posZ + obj->zOffset - floor;               \
-            obj->posZ = floor;                                             \
-        }                                                                  \
-        obj->layers = 0;                                                   \
+#define HANG_OVER_TILE(obj)                                  \
+    {                                                        \
+        s32 overBlock = FALSE;                               \
+                                                             \
+        if (blockTop != NO_HEIGHT && OBJ_Z(obj) >= blockTop) \
+            overBlock = TRUE;                                \
+        obj->onUpperFloor = overBlock;                       \
+        obj->cellX = obj->posX;                              \
+        obj->cellY = obj->posY;                              \
+        if (obj->onUpperFloor)                               \
+        {                                                    \
+            obj->zOffset = OBJ_Z(obj) - blockTop;            \
+            obj->posZ = blockTop;                            \
+        }                                                    \
+        else                                                 \
+        {                                                    \
+            obj->zOffset = OBJ_Z(obj) - floor;               \
+            obj->posZ = floor;                               \
+        }                                                    \
+        obj->layers = 0;                                     \
     }
 
 /* Whether the floor or the block at a probe is higher than what was found so far. Where the slope under the middle goes

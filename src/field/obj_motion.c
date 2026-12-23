@@ -144,7 +144,7 @@ void obj_jump_to_height(struct FieldObj *obj, s32 height, s32 gravity, s32 airSp
     }
     obj->rising = obj->speedZ > 0;
     obj->jumpFrame = 0;
-    obj->jumpStartZ = obj->posZ + obj->zOffset;
+    obj->jumpStartZ = OBJ_Z(obj);
     obj->jumpStartOffset = obj->zOffset;
     obj->savedMoveSpeed = obj->moveSpeed;
     if (airSpeed == -1)
@@ -162,7 +162,7 @@ void obj_jump_at_speed(struct FieldObj *obj, u32 velocity, u32 gravity, s32 airS
     obj->jumpSpeed = velocity == -1 ? obj->defaultJumpSpeed : velocity;
     obj->speedZ = obj->jumpSpeed;
     obj->jumpFrame = 0;
-    obj->jumpStartZ = obj->posZ + obj->zOffset;
+    obj->jumpStartZ = OBJ_Z(obj);
     obj->jumpStartOffset = obj->zOffset;
     obj->savedMoveSpeed = obj->moveSpeed;
     if (airSpeed == -1)
@@ -191,10 +191,10 @@ void obj_step_jump(struct FieldObj *obj)
                 return;
             }
         }
-        else if (obj->posZ + obj->zOffset <= obj->jumpStartZ)
+        else if (OBJ_Z(obj) <= obj->jumpStartZ)
         {
             obj_reset_jump(obj);
-            if (obj->posZ + obj->zOffset < 0)
+            if (OBJ_Z(obj) < 0)
             {
                 obj->zOffset = -obj->posZ;
             }
@@ -211,7 +211,7 @@ void obj_update_action(struct FieldObj *obj)
     {
         if (obj->jumpFrame >= 0)
         {
-            if (obj->posZ + obj->zOffset >= obj->prev.posZ + obj->prev.zOffset)
+            if (OBJ_Z(obj) >= obj->prev.posZ + obj->prev.zOffset)
                 obj->action = ACTION_RISE;
             else
                 obj->action = ACTION_FALL;
@@ -841,7 +841,7 @@ void obj_ride_platform(struct FieldObj *obj, struct FieldObj **list)
     if (!obj->active || obj->disabled || obj->prev.standingOn == -1 || !obj->followsFloor ||
         obj->jumpFrame > 0)
         return;
-    if (obj->posZ + obj->zOffset > obj->prev.posZ + obj->prev.zOffset)
+    if (OBJ_Z(obj) > obj->prev.posZ + obj->prev.zOffset)
         return;
     if (obj->speedZ > 0)
         return;

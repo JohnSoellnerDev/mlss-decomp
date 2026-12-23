@@ -39,7 +39,7 @@ void enemy_start_boomerang(struct FieldObj *enemy, u8 mode, s32 targetX, s32 tar
 
     enemy->ai.moveFromX = TO_PIXELS(enemy->posX);
     enemy->ai.moveFromY = TO_PIXELS(enemy->posY);
-    enemy->ai.moveFromZ = TO_PIXELS(enemy->posZ + enemy->zOffset);
+    enemy->ai.moveFromZ = TO_PIXELS(OBJ_Z(enemy));
 
     if (mode == 1)
     {
@@ -75,7 +75,7 @@ void enemy_start_accel_move(struct FieldObj *enemy, u8 mode, s32 targetX, s32 ta
 
     enemy->ai.moveFromX = TO_PIXELS(enemy->posX);
     enemy->ai.moveFromY = TO_PIXELS(enemy->posY);
-    enemy->ai.moveFromZ = TO_PIXELS(enemy->posZ + enemy->zOffset);
+    enemy->ai.moveFromZ = TO_PIXELS(OBJ_Z(enemy));
 
     if (mode == 1)
     {
@@ -184,7 +184,7 @@ void enemy_try_start_hop(struct FieldObj *enemy)
             enemy->moveStopsAtObjs = 0;
             enemy->ai.hopHeight = hopHeight;
             enemy->ai.zSpan = enemy->ai.moveFrames;
-            enemy->jumpStartZ = enemy->posZ + enemy->zOffset;
+            enemy->jumpStartZ = OBJ_Z(enemy);
             enemy->jumpStartOffset = enemy->zOffset;
             enemy->jumpSpeed = enemy->moveSpeed;
             enemy->jumpFrame = 0;
@@ -211,7 +211,7 @@ void enemy_try_start_jump(struct FieldObj *enemy)
         {
             enemy->moveStopsAtTiles = 0;
             enemy->moveStopsAtObjs = 0;
-            enemy->jumpStartZ = enemy->posZ + enemy->zOffset;
+            enemy->jumpStartZ = OBJ_Z(enemy);
             enemy->jumpStartOffset = enemy->zOffset;
             enemy->jumpSpeed = enemy->speedZ = jumpSpeed;
             enemy->gravity = gravity;
@@ -235,7 +235,7 @@ void enemy_try_start_swoop(struct FieldObj *enemy)
         {
             enemy->moveStopsAtTiles = 0;
             enemy->moveStopsAtObjs = 0;
-            enemy->ai.hopHeight = TO_PIXELS(enemy->posZ + enemy->zOffset) - enemy->ai.floorHeight;
+            enemy->ai.hopHeight = TO_PIXELS(OBJ_Z(enemy)) - enemy->ai.floorHeight;
             enemy->ai.zSpan = enemy->ai.moveFrames * 2;
             enemy->jumpStartZ = PIXELS(enemy->ai.floorHeight);
             enemy->jumpStartOffset = 0;
@@ -1547,8 +1547,8 @@ static inline u32 objs_overlap_y(struct FieldObj *a, struct FieldObj *b)
 
 static inline u32 objs_overlap_z(struct FieldObj *a, struct FieldObj *b)
 {
-    s32 za = a->posZ + a->zOffset;
-    s32 zb = b->posZ + b->zOffset;
+    s32 za = OBJ_Z(a);
+    s32 zb = OBJ_Z(b);
     u16 ha = a->boxHeight;
     u16 hb = b->boxHeight;
     u32 hit = 0;
@@ -1738,8 +1738,8 @@ void enemy_start_move_z(struct FieldObj *enemy, s32 z, s32 speed, ByteArg relati
     s32 frames;
 
     if (relative.value != 0)
-        z += enemy->posZ + enemy->zOffset;
-    enemy->moveStartZ = enemy->posZ + enemy->zOffset;
+        z += OBJ_Z(enemy);
+    enemy->moveStartZ = OBJ_Z(enemy);
     enemy->moveDestZ = z;
     /* distance to go, in 1/16 pixel */
     z -= enemy->moveStartZ;
@@ -1763,18 +1763,18 @@ void enemy_start_move_xyz(struct FieldObj *enemy, s32 x, s32 y, s32 z, s32 speed
     {
         x += enemy->posX;
         y += enemy->posY;
-        z += enemy->posZ + enemy->zOffset;
+        z += OBJ_Z(enemy);
     }
     enemy->moveStartX = enemy->posX;
     enemy->moveStartY = enemy->posY;
-    enemy->moveStartZ = enemy->posZ + enemy->zOffset;
+    enemy->moveStartZ = OBJ_Z(enemy);
     enemy->moveDestX = x;
     enemy->moveDestY = y;
     enemy->moveDestZ = z;
     /* distance to go, in 1/16 pixel */
     x -= enemy->posX;
     y -= enemy->posY;
-    z -= enemy->posZ + enemy->zOffset;
+    z -= OBJ_Z(enemy);
     x = DIV(x, 0x10);
     y = DIV(y, 0x10);
     z = DIV(z, 0x10);
@@ -2196,7 +2196,7 @@ u32 enemy_distance_xyz(struct FieldObj *from, struct FieldObj *to)
 {
     s32 dx = from->posX - to->posX;
     s32 dy = from->posY - to->posY;
-    s32 dz = (from->posZ + from->zOffset) - (to->posZ + to->zOffset);
+    s32 dz = (OBJ_Z(from)) - (OBJ_Z(to));
     return USQRT(dx * dx + dy * dy + dz * dz);
 }
 
@@ -2298,9 +2298,9 @@ void enemy_run(struct Room *room, struct FieldObj *enemy)
 void enemy_start_leap_z(struct FieldObj *enemy, s32 target, u16 speed, u8 relative, s32 endOffset)
 {
     if (relative != 0)
-        target += enemy->posZ + enemy->zOffset;
+        target += OBJ_Z(enemy);
     enemy->moveDestZ = target;
-    enemy->moveStartZ = enemy->posZ + enemy->zOffset;
+    enemy->moveStartZ = OBJ_Z(enemy);
     enemy->moveStartOffset = endOffset;
     enemy->ai.zSpan = enemy->moveDestZ - enemy->moveStartZ;
     enemy->moveStepZ = speed;
@@ -2444,10 +2444,10 @@ u32 enemy_move_step_z_2(struct FieldObj *enemy)
 void enemy_start_timed_move_z(struct FieldObj *enemy, s32 target, u16 frames, u8 relative)
 {
     if (relative != 0)
-        target += enemy->posZ + enemy->zOffset;
+        target += OBJ_Z(enemy);
 
     enemy->moveTime = frames;
-    enemy->moveStartZ = enemy->posZ + enemy->zOffset;
+    enemy->moveStartZ = OBJ_Z(enemy);
     enemy->moveDestZ = target;
     target -= enemy->moveStartZ;
     enemy->moveStepZ = DIV(target, frames);
@@ -2486,8 +2486,8 @@ void enemy_start_timed_move(struct FieldObj *enemy, s32 x, s32 y, u16 frames, By
 /* Whether two hitboxes overlap in height; as objs_overlap_z. */
 s32 objs_overlap_z_1(struct FieldObj *a, struct FieldObj *b)
 {
-    s32 aStart = a->posZ + a->zOffset;
-    s32 bStart = b->posZ + b->zOffset;
+    s32 aStart = OBJ_Z(a);
+    s32 bStart = OBJ_Z(b);
     s32 aSpan = a->boxHeight;
     s32 bSpan = b->boxHeight;
 
@@ -3355,7 +3355,7 @@ void dry_bones_ready_bone(struct Room *room, struct FieldObj *enemy, struct Enem
     bone->followsFloor = 0;
     spawnX = enemy->posX;
     spawnY = enemy->posY;
-    spawnZ = enemy->posZ + enemy->zOffset + PIXELS(6);
+    spawnZ = OBJ_Z(enemy) + PIXELS(6);
     switch ((u32)enemy->dir)
     {
     case DIR8_UP:
@@ -3395,7 +3395,7 @@ void dry_bones_throw(struct Room *room, struct FieldObj *enemy)
     struct FieldObj *bone = enemy->u.enemy.body;
 
     room_entry_or_bro(room, ROOM_ACTIVE_BRO);
-    if (enemy_body_blocked(room, bone, bone->posX, bone->posY, bone->posZ + bone->zOffset, 1, NULL))
+    if (enemy_body_blocked(room, bone, bone->posX, bone->posY, OBJ_Z(bone), 1, NULL))
     {
         obj_set_visible(bone, 0);
         obj_set_active(bone, 0);
@@ -3507,7 +3507,7 @@ void dry_bones_zone_throw(struct Room *room, struct FieldObj *enemy)
     u8 broIndex;
 
     room_entry_or_bro(room, ROOM_ACTIVE_BRO);
-    if (!enemy_body_blocked(room, bone, bone->posX, bone->posY, bone->posZ + bone->zOffset, 1, NULL) &&
+    if (!enemy_body_blocked(room, bone, bone->posX, bone->posY, OBJ_Z(bone), 1, NULL) &&
         room_find_able_bro(room, &broIndex))
     {
         s16 box[BOX_SIZE];
@@ -3772,7 +3772,7 @@ void sworm_try_appear(struct Room *room, struct FieldObj *enemy, struct EnemySte
     if (!enemy_body_blocked(room, enemy, enemy->posX, enemy->posY, floor + enemy->zOffset, 1, &hitFlags))
     {
         if ((u8)OBJ_CALL(enemy, stopAtTiles) == 0 && (((u8)hitFlags ^ 1) & 1) != 0 &&
-            enemy_on_buried_luigi(room, enemy, enemy->posX, enemy->posY, enemy->posZ + enemy->zOffset) == 0)
+            enemy_on_buried_luigi(room, enemy, enemy->posX, enemy->posY, OBJ_Z(enemy)) == 0)
         {
             obj_set_dir_anim(enemy, 0xC, 0);
             enemy->state = OBJ_STATE_PLAY;
@@ -4062,7 +4062,7 @@ void paratroopea_start(struct Room *room, struct FieldObj *enemy)
     enemy->u.enemy.startsWithBody = 1;
     enemy_load_wander_raw(enemy);
     /* hover base: ground z plus the current height above it */
-    enemy->pivotZ = enemy->posZ + enemy->zOffset;
+    enemy->pivotZ = OBJ_Z(enemy);
     enemy->arcPos = 0;
     enemy->arcStep = params->hover.bobSpeed;
     enemy->ai.timer = 0;
@@ -4162,8 +4162,8 @@ void paratroopea_start_rise(struct Room *room, struct FieldObj *enemy, struct En
     ai->index = RANDOM(4);
     cells = OF_MOOD(((const struct ParatroopeaParams *)ai->rec)->riseHeight, ai);
 
-    broZ = bro->posZ + bro->zOffset;
-    enemyZ = enemy->posZ + enemy->zOffset;
+    broZ = OBJ_Z(bro);
+    enemyZ = OBJ_Z(enemy);
     if (enemyZ > broZ)
     {
         rise = CELLS(cells);
@@ -4213,7 +4213,7 @@ void paratroopea_start_strike(struct Room *room, struct FieldObj *enemy, struct 
 
     ai->homeZ = enemy->posZ;
     ai->homeZOffset = enemy->zOffset;
-    if (enemy->posZ + enemy->zOffset <= bro->posZ + bro->zOffset)
+    if (OBJ_Z(enemy) <= OBJ_Z(bro))
     {
         steps->now = paratroopea_start_climb;
         return;
@@ -4260,7 +4260,7 @@ void paratroopea_start_strike(struct Room *room, struct FieldObj *enemy, struct 
         enemy_start_move(enemy, targetX, targetY, speed, MOVE_ABSOLUTE);
         enemy->speedX /= 2;
         enemy->speedY /= 2;
-        enemy_start_leap_z(enemy, bro->posZ + bro->zOffset, speed, 0, ai->homeZ + ai->homeZOffset);
+        enemy_start_leap_z(enemy, OBJ_Z(bro), speed, 0, ai->homeZ + ai->homeZOffset);
         dx = targetX - enemy->posX;
         lengthX = axis_length(dx);
         dy = targetY - enemy->posY;
@@ -4301,7 +4301,7 @@ void paratroopea_strike(struct Room *room, struct FieldObj *enemy, struct EnemyS
     if (!enemy_leap_z_step(enemy))
     {
         enemy->arcPos = 0;
-        enemy->pivotZ = enemy->posZ + enemy->zOffset;
+        enemy->pivotZ = OBJ_Z(enemy);
         steps->now = paratroopea_start_climb;
         return;
     }
@@ -4337,11 +4337,11 @@ void paratroopea_strike(struct Room *room, struct FieldObj *enemy, struct EnemyS
                 return;
             if (IS_FILLED_FROM(CELLS(14), floor, underside, top) && enemy->posX <= CELLS(8))
                 break;
-            if (IS_FILLED_FROM(CELLS(14), floor, underside, top) && enemy->posZ + enemy->zOffset <= CELLS(2))
+            if (IS_FILLED_FROM(CELLS(14), floor, underside, top) && OBJ_Z(enemy) <= CELLS(2))
                 break;
-            if (enemy->posY >= PIXELS(620) && enemy->posZ + enemy->zOffset <= CELLS(2))
+            if (enemy->posY >= PIXELS(620) && OBJ_Z(enemy) <= CELLS(2))
                 break;
-            if (enemy->posX >= PIXELS(412) && enemy->posZ + enemy->zOffset <= CELLS(3))
+            if (enemy->posX >= PIXELS(412) && OBJ_Z(enemy) <= CELLS(3))
                 break;
         }
         else if (room->room == 0x157 || room->room == 0x16D)
@@ -4409,7 +4409,7 @@ void paratroopea_strike(struct Room *room, struct FieldObj *enemy, struct EnemyS
         }
         if (room->room == 0x83)
         {
-            if (enemy->posX >= PIXELS(412) && enemy->posZ + enemy->zOffset <= CELLS(3))
+            if (enemy->posX >= PIXELS(412) && OBJ_Z(enemy) <= CELLS(3))
                 break;
         }
         else if (room->room == 0x157 || room->room == 0x16D)
@@ -4476,9 +4476,9 @@ void paratroopea_strike(struct Room *room, struct FieldObj *enemy, struct EnemyS
         {
             if (!paratroopea_can_land(room, enemy, floor, underside, top))
                 return;
-            if (enemy->posY >= PIXELS(620) && enemy->posZ + enemy->zOffset <= CELLS(2))
+            if (enemy->posY >= PIXELS(620) && OBJ_Z(enemy) <= CELLS(2))
                 break;
-            if (enemy->posX >= PIXELS(412) && enemy->posZ + enemy->zOffset <= CELLS(3))
+            if (enemy->posX >= PIXELS(412) && OBJ_Z(enemy) <= CELLS(3))
                 break;
         }
         else if (room->room == 0x157 || room->room == 0x16D)
@@ -4570,9 +4570,9 @@ void paratroopea_strike(struct Room *room, struct FieldObj *enemy, struct EnemyS
             {
                 if (enemy->posX <= CELLS(5))
                     break;
-                if (enemy->posY >= PIXELS(620) && enemy->posZ + enemy->zOffset <= CELLS(2))
+                if (enemy->posY >= PIXELS(620) && OBJ_Z(enemy) <= CELLS(2))
                     break;
-                if (enemy->posX >= PIXELS(412) && enemy->posZ + enemy->zOffset <= CELLS(3))
+                if (enemy->posX >= PIXELS(412) && OBJ_Z(enemy) <= CELLS(3))
                     break;
             }
         }
@@ -4726,7 +4726,7 @@ void paratroopea_take_off(struct Room *room, struct FieldObj *enemy, struct Enem
     struct FieldObj *bro = enemy_target_bro(room);
 
     obj_set_dir_anim(enemy, (u8)DIV(vector_dir8(bro->posX - enemy->posX, bro->posY - enemy->posY), 2), 0);
-    enemy->moveDestZ = enemy->posZ + enemy->zOffset + CELLS(params->hover.height);
+    enemy->moveDestZ = OBJ_Z(enemy) + CELLS(params->hover.height);
     enemy->sprite->animSpeed = 0x10;
     enemy->state = OBJ_STATE_PLAY;
     steps->now = paratroopea_take_off_rise;
@@ -4913,7 +4913,7 @@ void sharpea_start_rush(struct Room *room, struct FieldObj *enemy, struct EnemyS
     mood = enemy->ai.index;
     params = enemy->ai.rec;
     speed = *(params->riseSpeed + mood);
-    enemy_start_leap_z(enemy, enemy->posZ + enemy->zOffset + *(params->riseHeight + mood), speed, 0, 0);
+    enemy_start_leap_z(enemy, OBJ_Z(enemy) + *(params->riseHeight + mood), speed, 0, 0);
     bro = enemy_target_bro(room);
     obj_set_dir_anim(enemy, vector_dir4(bro->posX - enemy->posX, bro->posY - enemy->posY), 7);
     enemy->state = OBJ_STATE_STILL;
@@ -4988,7 +4988,7 @@ void lakipea_start(struct Room *room, struct FieldObj *enemy)
     ai->index = RANDOM(4);
     ai->waitTimer = OF_MOOD(params->wait, ai);
     enemy->moveStepX = enemy->moveSpeed = OF_MOOD(params->followSpeed, ai);
-    enemy->pivotZ = enemy->posZ + enemy->zOffset;
+    enemy->pivotZ = OBJ_Z(enemy);
     enemy->arcPos = 0;
     enemy->arcStep = params->hover.bobSpeed;
     enemy->activeOffscreen = 1;
@@ -5026,7 +5026,7 @@ void lakipea_run(struct Room *room, struct FieldObj *enemy)
             sharpea->ai.state = sharpea_held;
             sharpea->blinkMode = 0;
             obj_set_visible(sharpea, 0);
-            obj_place(sharpea, enemy->posX, enemy->posY, enemy->posZ + enemy->zOffset, 1, 0);
+            obj_place(sharpea, enemy->posX, enemy->posY, OBJ_Z(enemy), 1, 0);
             sharpea->solidToBros = 0;
             sharpea->touchable = 0;
             sharpea->stoppedByBros = 0;
@@ -5040,7 +5040,7 @@ void lakipea_run(struct Room *room, struct FieldObj *enemy)
             sharpea->blinkMode = 0;
             obj_set_visible(sharpea, 0);
             obj_set_active(sharpea, 0);
-            obj_place(sharpea, enemy->posX, enemy->posY, enemy->posZ + enemy->zOffset, 1, 0);
+            obj_place(sharpea, enemy->posX, enemy->posY, OBJ_Z(enemy), 1, 0);
             sharpea->solidToBros = 0;
             sharpea->touchable = 0;
             sharpea->stoppedByBros = 0;
@@ -5245,9 +5245,8 @@ void lakipea_throw_sharpea(struct Room *room, struct FieldObj *enemy, struct Ene
         sharpea->followsFloor = 0;
         sharpea->activeOffscreen = 1;
         sharpea->airborne = 0;
-        obj_place(sharpea, enemy->posX, enemy->posY + PIXELS(2), enemy->posZ + enemy->zOffset + CELLS(1), 1,
-                  0);
-        enemy_start_leap_z(sharpea, sharpea->posZ + sharpea->zOffset + rise, 0xA0, 0, 0);
+        obj_place(sharpea, enemy->posX, enemy->posY + PIXELS(2), OBJ_Z(enemy) + CELLS(1), 1, 0);
+        enemy_start_leap_z(sharpea, OBJ_Z(sharpea) + rise, 0xA0, 0, 0);
         ai->timer = i;
         speed = PIXELS(3) / 2;
 

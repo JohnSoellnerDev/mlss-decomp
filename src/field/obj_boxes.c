@@ -63,7 +63,7 @@ void obj_sort_among(struct FieldObj *obj, struct FieldObj **list, s32 count)
         if (y <= other->sprite->y - other->spriteHeight)
             continue;
         if ((TO_PIXELS(obj->posY) >= TO_PIXELS(other->posY) ||
-             obj->posZ + obj->zOffset >= other->posZ + other->zOffset + other->boxHeight) &&
+             OBJ_Z(obj) >= OBJ_Z(other) + other->boxHeight) &&
             !obj->u.bro.drawnBelowAll)
         {
             if (y - 0x10 < other->sprite->y &&
@@ -135,7 +135,7 @@ struct RoomZone *bro_find_zone(struct FieldObj *bro, struct RoomZoneTable *table
     {
         unitX = TO_PIXELS(bro->posX);
         unitY = TO_PIXELS(bro->posY);
-        unitZ = TO_PIXELS(bro->posZ + bro->zOffset);
+        unitZ = TO_PIXELS(OBJ_Z(bro));
         unitW = bro->tileBoxWidth >> 8;
         unitH = bro->tileBoxDepth >> 8;
         zoneCount = table->count;
@@ -362,9 +362,7 @@ void bro_resolve_contacts(struct FieldObj *bro, struct FieldObj **list, s32 coun
     z = bro->posZ;
     if (bro->zOffset > 0 || (bro->zOffset < 0 && bro->prev.zOffset < 0))
         z += bro->zOffset;
-    best = (bro->linkIndex != -1)
-               ? bro->posZ + bro->zOffset - (list[bro->linkIndex]->posZ + list[bro->linkIndex]->zOffset)
-               : 0;
+    best = (bro->linkIndex != -1) ? OBJ_Z(bro) - (OBJ_Z(list[bro->linkIndex])) : 0;
     {
         s32 n = bro->stoppedByObjs ? count : 2;
         struct FieldObj *e;

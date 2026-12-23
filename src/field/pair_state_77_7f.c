@@ -26,8 +26,6 @@
 
 extern struct GlowStep gSyncChargeSteps[];
 
-u8 bro_check_exit(void *obj, void *sub, u8 engage, u8 zoneFlag, ByteArg flag2);
-
 /* bros_update_buttons, whose argument has to be a byte here to match */
 static inline void bros_update_buttons_u8(struct Room *room, u8 which)
 {
@@ -49,8 +47,8 @@ void bros_start_sync(struct Room *room)
     bros_stop(room, 1, 1);
     bros_update_buttons_u8(room, 1);
 
-    room->back->u.bro.button->actionSet = room->front->u.bro.button->actionSet = ACTIONS_SYNC;
-    room->back->action = room->front->action = BRO_SYNC_CHARGE;
+    BROS_SET_BUTTONS(room, ACTIONS_SYNC);
+    BROS_SET_ACTION(room, BRO_SYNC_CHARGE);
     BROS_ENGAGE(room);
     room->back->airborne = 1;
     room->back->followsFloor = 0;
@@ -254,7 +252,7 @@ void bros_step_sync(struct Room *room)
                 break;
             }
             sound_stop_song(SOUND_THUNDER_READY);
-            room->back->action = room->front->action = BRO_SYNC_THROW;
+            BROS_SET_ACTION(room, BRO_SYNC_THROW);
             OBJ_CALL(room->back, syncFacing, 1);
             room->back->sprite->flags.bits.mode = ANIM_HOLD_LAST;
             play_sound(SOUND_SYNC, -1);
@@ -264,9 +262,8 @@ void bros_step_sync(struct Room *room)
             if (!room->back->sprite->flags.bits.animDone)
                 break;
             room->back->state = OBJ_STATE_STILL;
-            room->back->action = room->front->action = BRO_SYNC_FLAME;
-            sprite_set_anim(room->back->u.bro.attached, GLOW_THROWN, 0, NULL, 0);
-            room->back->u.bro.attached->flags.bits.mode = ANIM_HOLD_LAST;
+            BROS_SET_ACTION(room, BRO_SYNC_FLAME);
+            BRO_THROW_GLOW(room->back);
             break;
         case BRO_SYNC_FLAME:
         {
@@ -373,22 +370,14 @@ void bros_step_sync(struct Room *room)
             settle = 2;
             break;
         case BRO_SYNC_BACK:
-            if (!((bro_is_stuck(room, room->back) ||
-                   (room->back->zOffset != 0 && room->back->standingOn == -1)) &&
-                  obj_move_running(room->back)))
+            if (BRO_IS_CLEAR(room, room->back))
             {
-                if (obj_move_running(room->back) == 1)
-                {
-                    BRO_SNAP_TO_PIXEL(room->back);
-                }
-                obj_end_move(room->back);
+                BRO_STOP_ON_PIXEL(room->back);
                 settle = 2;
             }
             else
             {
-                obj_step_move(room->back, room->entries);
-                obj_check_move_end(room->back);
-                bro_settle_on_floor(room->back, room->entries, 0, 0);
+                BRO_WALK_ON(room, room->back);
             }
             break;
         }
@@ -396,8 +385,7 @@ void bros_step_sync(struct Room *room)
 
     if (settle != 0)
     {
-        room->back->walkSpeed = room->front->walkSpeed = room->back->moveSpeed = room->front->moveSpeed =
-            room->walkSpeed;
+        BROS_SET_WALK_SPEED(room, room->walkSpeed);
         room->back->heading = DIR8_HEADING(room->back->dir);
         room->front->heading = DIR8_HEADING(room->front->dir);
         room->back->state = OBJ_STATE_TURN_WALK;
@@ -412,15 +400,13 @@ void bros_step_sync(struct Room *room)
             room->back->followsFloor = 0;
             room->front->speedX = room->back->speedX = 0;
             room->front->speedY = room->back->speedY = 0;
-            obj_start_straight_move(room->back, MOVE_BY_SPEED, 0, TO_PIXELS(room->front->posX),
-                                    TO_PIXELS(room->front->posY),
-                                    TO_PIXELS(room->front->posZ + room->front->zOffset), room->walkSpeed);
-            room->back->action = room->front->action = BRO_SYNC_BACK;
+            BACK_BRO_WALK_TO_FRONT(room, TO_PIXELS(OBJ_Z(room->front)), room->walkSpeed);
+            BROS_SET_ACTION(room, BRO_SYNC_BACK);
         }
         else
         {
-            room->back->u.bro.button->actionSet = room->front->u.bro.button->actionSet = ACTIONS_NORMAL;
-            room->back->action = room->front->action = ACTION_STAND;
+            BROS_SET_BUTTONS(room, ACTIONS_NORMAL);
+            BROS_SET_ACTION(room, ACTION_STAND);
             room->back->u.bro.busy = room->front->u.bro.busy = 0;
             room->back->u.bro.joined = room->front->u.bro.joined = 0;
             room->back->airborne = 0;

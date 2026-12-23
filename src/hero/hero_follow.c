@@ -1688,7 +1688,7 @@ static inline void bro_set_swim_sprite(struct FieldObj *sub)
 }
 
 /* Leaves the room when the bro steps into an exit (and has not just come out of it). Returns 1 if so. */
-u32 bro_check_exit(struct Room *obj, struct FieldObj *other, u8 engage, u8 zoneFlag, ByteArg zoneFlag2Arg)
+u8 bro_check_exit(struct Room *obj, struct FieldObj *other, u8 engage, u8 zoneFlag, ByteArg zoneFlag2Arg)
 {
     struct RoomExit *exit;
     u8 zoneFlag2;

@@ -34,13 +34,13 @@ void bros_start_squash(struct Room *room)
 
     if (room->front->index == 0)
     {
-        room->back->u.bro.button->actionSet = room->front->u.bro.button->actionSet = ACTIONS_SQUASH_MARIO;
-        room->back->action = room->front->action = BRO_SQUASH_MARIO_SWING;
+        BROS_SET_BUTTONS(room, ACTIONS_SQUASH_MARIO);
+        BROS_SET_ACTION(room, BRO_SQUASH_MARIO_SWING);
     }
     else
     {
-        room->back->u.bro.button->actionSet = room->front->u.bro.button->actionSet = ACTIONS_SQUASH_LUIGI;
-        room->back->action = room->front->action = BRO_SQUASH_LUIGI_SWING;
+        BROS_SET_BUTTONS(room, ACTIONS_SQUASH_LUIGI);
+        BROS_SET_ACTION(room, BRO_SQUASH_LUIGI_SWING);
     }
     BROS_ENGAGE(room);
     room->back->shadowOnGround = 1;
@@ -50,10 +50,8 @@ void bros_start_squash(struct Room *room)
     room->inAction = 1;
     room->back->state = OBJ_STATE_TURN_PLAY;
     bro_set_sprite(room->back, room->back->index == 0 ? BRO_SPRITE_MARIO_HAMMER : BRO_SPRITE_LUIGI_HAMMER);
-    obj_jump_to_height(
-        room->back,
-        TO_PIXELS(room->front->posZ + room->front->zOffset - (room->back->posZ + room->back->zOffset)) + 0x10,
-        BRO_JUMP_GRAVITY >> room->underwater, room->walkSpeed);
+    obj_jump_to_height(room->back, TO_PIXELS(OBJ_Z(room->front) - (OBJ_Z(room->back))) + 0x10,
+                       BRO_JUMP_GRAVITY >> room->underwater, room->walkSpeed);
     room->back->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     room->timer = 0;
     room->soundTimer = 0x1E;
@@ -92,7 +90,7 @@ void bros_step_squash(struct Room *room)
         {
             s32 topA;
 
-            if (room->back->posZ + room->back->zOffset < (topA = room->front->posZ + room->front->zOffset))
+            if (OBJ_Z(room->back) < (topA = OBJ_Z(room->front)))
                 room->back->zOffset = topA - room->back->posZ;
         }
 
@@ -136,7 +134,7 @@ void bros_step_squash(struct Room *room)
                 s32 z = room->back->posZ;
                 s32 topA;
 
-                if (z + room->back->zOffset < (topA = room->front->posZ + room->front->zOffset))
+                if (z + room->back->zOffset < (topA = OBJ_Z(room->front)))
                 {
                     room->back->zOffset = topA - z;
                     room->back->jumpFrame = -1;
@@ -166,16 +164,7 @@ void bros_step_squash(struct Room *room)
         room->back->state = OBJ_STATE_TURN_WALK;
         room->front->state = OBJ_STATE_TURN_WALK;
 
-        if (room->back->index == 0)
-        {
-            bro_set_sprite(room->back, BRO_SPRITE_MARIO);
-            bro_set_sprite(room->front, BRO_SPRITE_LUIGI);
-        }
-        else
-        {
-            bro_set_sprite(room->back, BRO_SPRITE_LUIGI);
-            bro_set_sprite(room->front, BRO_SPRITE_MARIO);
-        }
+        BROS_SHOW_NORMAL(room->back, room->front);
         room->timer = 8;
         break;
     case BRO_SQUASH_LUIGI_WAIT:
@@ -213,22 +202,11 @@ void bros_step_squash(struct Room *room)
         {
             room->back->state = room->front->state = OBJ_STATE_TURN_WALK;
 
-            if (room->back->index == 0)
-            {
-                bro_set_sprite(room->back, BRO_SPRITE_MARIO);
-                bro_set_sprite(room->front, BRO_SPRITE_LUIGI);
-            }
-            else
-            {
-                bro_set_sprite(room->back, BRO_SPRITE_LUIGI);
-                bro_set_sprite(room->front, BRO_SPRITE_MARIO);
-            }
+            BROS_SHOW_NORMAL(room->back, room->front);
             room->back->followsFloor = 0;
             if (!room->noCombos)
             {
-                obj_start_straight_move(room->back, MOVE_BY_SPEED, 0, TO_PIXELS(room->front->posX),
-                                        TO_PIXELS(room->front->posY), TO_PIXELS(room->front->posZ),
-                                        room->back->moveSpeed);
+                BACK_BRO_WALK_TO_FRONT(room, TO_PIXELS(room->front->posZ), room->back->moveSpeed);
             }
             room->front->action++;
             room->back->action++;
@@ -236,31 +214,20 @@ void bros_step_squash(struct Room *room)
         break;
     case BRO_SQUASH_LUIGI_BACK:
     case BRO_SQUASH_MARIO_BACK:
-        if (!((bro_is_stuck(room, room->back) ||
-               (room->back->zOffset != 0 && room->back->standingOn == -1)) &&
-              obj_move_running(room->back)))
+        if (BRO_IS_CLEAR(room, room->back))
         {
-            if (obj_move_running(room->back) == 1)
-            {
-                BRO_SNAP_TO_PIXEL(room->back);
-            }
-            obj_end_move(room->back);
-            room->back->u.bro.button->actionSet = room->front->u.bro.button->actionSet = ACTIONS_NORMAL;
-            room->back->action = room->front->action = ACTION_STAND;
-            room->back->u.bro.joined = room->front->u.bro.joined = 0;
-            room->back->u.bro.busy = room->front->u.bro.busy = 0;
-            room->back->airborne = 0;
-            room->back->followsFloor = 1;
-            room->back->u.bro.onTileCorners = 0;
+            BRO_STOP_ON_PIXEL(room->back);
+            BROS_SET_BUTTONS(room, ACTIONS_NORMAL);
+            BROS_SET_ACTION(room, ACTION_STAND);
+            BROS_RELEASE(room);
+            BRO_STAND_ON_FLOOR(room->back);
             room->inAction = 0;
             room->flying = 0;
             bros_line_up(room, 0);
         }
         else
         {
-            obj_step_move(room->back, room->entries);
-            obj_check_move_end(room->back);
-            bro_settle_on_floor(room->back, room->entries, 0, 0);
+            BRO_WALK_ON(room, room->back);
         }
         break;
     }

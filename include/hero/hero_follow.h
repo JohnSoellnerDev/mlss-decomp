@@ -2,6 +2,7 @@
 #define GUARD_HERO_HERO_FOLLOW_H
 
 #include "global.h"
+#include "struct/stack_arg.h"
 
 struct FieldObj;
 struct KeyRecord;
@@ -35,6 +36,7 @@ void bros_part(struct Room *obj, u8 a, u8 b, u8 c);
 void bros_change_places(struct Room *obj, s32 mode);
 void bros_switch_leader(struct Room *obj);
 void room_switch_bro(struct Room *obj, s32 mode);
+u8 bro_check_exit(struct Room *room, struct FieldObj *bro, u8 engage, u8 zoneFlag, ByteArg zoneFlag2Arg);
 void bros_enter_room(struct Room *obj);
 void bros_step_entering(struct Room *obj);
 void bros_check_on_map(struct Room *obj);

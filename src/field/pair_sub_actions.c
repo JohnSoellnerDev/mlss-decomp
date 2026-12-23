@@ -34,7 +34,7 @@ extern const u8 gButtonScriptValues[];
 
 void bros_stop_surf(struct Room *room)
 {
-    room->back->action = room->front->action = BRO_SURF_STOP;
+    BROS_SET_ACTION(room, BRO_SURF_STOP);
 }
 
 /* For the scripts: are the bros dashing? */
@@ -322,7 +322,7 @@ void room_start_battle_transition(struct Room *room, u32 unused, u32 flag)
             {
                 struct FieldObj *e = room->entries[room->back->linkIndex];
 
-                refY = e->posZ + e->zOffset;
+                refY = OBJ_Z(e);
             }
             else
             {
@@ -632,8 +632,7 @@ void bro_step_battle_start(struct Room *room, struct FieldObj *bro)
             bro->u.bro.counter = 0x28;
         bro->state = OBJ_STATE_STILL;
         bro->action = BRO_HAND_FLAME;
-        sprite_set_anim(bro->u.bro.attached, GLOW_THROWN, 0, NULL, 0);
-        bro->u.bro.attached->flags.bits.mode = ANIM_HOLD_LAST;
+        BRO_THROW_GLOW(bro);
         break;
     case BRO_HAND_FLAME:
         if (bro->u.bro.attached->anim == GLOW_THROWN && bro->u.bro.attached->flags.bits.animDone)
