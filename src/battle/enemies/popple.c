@@ -43,16 +43,12 @@
         load_sprite_tiles(id);                                                                    \
     }
 
-/* Aims 0x40 px in front of the bros: past the point between them, or past the one that is still up. */
-static inline void aim_past_bros(struct Actor *obj)
+/* Aims (dx, dy, dz) off the bros: from the point between them, or from the one that is still up. */
+static inline void aim_off_bros(struct Actor *obj, s32 dx, s32 dy, s32 dz)
 {
     struct ActorPart *part = obj->target->part;
     struct ActorPart *mario;
     struct ActorPart *luigi;
-
-    register s32 *targetX asm("r3");
-    s32 *last;
-    s32 *targetZ;
 
     if (part->id == PART_ID_MARIO)
     {
@@ -68,37 +64,30 @@ static inline void aim_past_bros(struct Actor *obj)
     {
         if (luigi->id != 0)
         {
-            targetX = &obj->targetX;
-            *targetX = (mario->homeX + luigi->homeX) / 2;
-            last = &obj->targetY;
-            *last = (mario->homeY + luigi->homeY) / 2;
+            obj->targetX = (mario->homeX + luigi->homeX) / 2;
+            obj->targetY = (mario->homeY + luigi->homeY) / 2;
         }
         else
         {
-            last = &obj->targetX;
-            *last = mario->homeX;
+            obj->targetX = mario->homeX;
             obj->targetY = mario->homeY;
-            targetX = last;
         }
     }
     else
     {
-        last = &obj->targetX;
-        *last = luigi->homeX;
+        obj->targetX = luigi->homeX;
         obj->targetY = luigi->homeY;
-        targetX = last;
     }
-    targetZ = &obj->targetZ;
-    *targetZ = obj->target->part->homeZ;
-    *targetX += 0x4000;
-    if (targetZ == last)
-        targetZ = NULL;
+    obj->targetZ = obj->target->part->homeZ;
+    obj->targetX += dx;
+    obj->targetY += dy;
+    obj->targetZ += dz;
 }
 
 /* Popple walks up to the bros. */
 void popple_steal_walk_up(struct Actor *obj)
 {
-    aim_past_bros(obj);
+    aim_off_bros(obj, 0x4000, 0, 0);
     obj->flags.bits.absTarget = 1;
     obj->motionSpeed = obj->work.args.speed << 8;
     obj->motionStart = 0;
@@ -138,7 +127,7 @@ void popple_steal_step_back(struct Actor *obj)
     {
         sound_stop_song(0x126);
         obj->target->state = NULL;
-        aim_past_bros(obj);
+        aim_off_bros(obj, 0x4000, 0, 0);
         obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x200;
         obj->motionStart = 0;
@@ -420,7 +409,7 @@ void thrown_item_fly(struct Actor *obj)
 /* Walks up to the bros. */
 void popple_rush_walk_up(struct Actor *obj)
 {
-    aim_past_bros(obj);
+    aim_off_bros(obj, 0x4000, 0, 0);
     obj->flags.bits.absTarget = 1;
     obj->motionSpeed = obj->work.args.speed << 8;
     obj->motionStart = 0;
@@ -460,7 +449,7 @@ void popple_rush_step_back(struct Actor *obj)
         {
             sound_stop_song(0x11A);
             contact_list_remove(obj);
-            aim_past_bros(obj);
+            aim_off_bros(obj, 0x4000, 0, 0);
             obj->flags.bits.absTarget = 1;
             obj->motionSpeed = 0x200;
             obj->motionStart = 0;

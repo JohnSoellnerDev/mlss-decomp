@@ -81,6 +81,10 @@ a macro has nearly always replaced it.
 - A `static inline` and a macro with the same text do not give the same code: parameters of an inline are
   variables of their own, and their address and lifetime matter. If one form differs only in registers, try the
   other, for macros also with and without `do { } while (0)`.
+- An offset of 0 that is passed to an inline function (`obj->targetY += dy`) leaves no instruction, but the
+  address counts as used and moves the other registers (`aim_off_bros` in `src/battle/enemies/popple.c`).
+- `object->flags |= c ? A : B` and a setter that gets `object->flags | (c ? A : B)` differ in the registers of
+  the address and the value (`thread_set_flags` in `src/script/battle_event_cmds.c`).
 - A small argument that is passed on the stack as a byte or halfword has a union type
   (`include/struct/stack_arg.h`).
 - Routines that are copied to IWRAM are called as `base + (routine - start of the block)`:
