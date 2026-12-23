@@ -20,6 +20,8 @@
 #include "system/ram_routines.h"
 #include "system/sound.h"
 
+#define SPRITE_TANOOMBA_CHANGE 0x4071
+
 /* The tail was hit: the disguised Tanoomba falls down. */
 static inline void tanoomba_unmask(struct Actor *obj, struct Actor *tail)
 {
@@ -371,13 +373,13 @@ void tanoomba_mimic_fly_home(struct Actor *obj)
     {
         if (obj->targetY == 1)
         {
-            sprite_set_action(obj, 8, 0x4071, 0);
+            sprite_set_action(obj, 8, SPRITE_TANOOMBA_CHANGE, 0);
             part = obj->part;
             effect_spawn_at(0x1D82, part->homeX / 256, part->homeY / 256, part->homeZ / 256, obj);
         }
         else
         {
-            sprite_set_action(obj, 0xA, 0x4071, 0);
+            sprite_set_action(obj, 0xA, SPRITE_TANOOMBA_CHANGE, 0);
             part = obj->part;
             effect_spawn_at(0x1D90, part->homeX / 256, part->homeY / 256, part->homeZ / 256, obj);
         }
@@ -418,7 +420,7 @@ void tanoomba_mimic_unmasked(struct Actor *obj)
 
         bro_attack_hit(target, obj, obj->posX / 0x100, obj->posZ / 0x100,
                        HIT_BY(target) | HIT_HAMMER | HIT_COUNTER);
-        sprite_set_action(obj, 6, 0x4071, 0);
+        sprite_set_action(obj, 6, SPRITE_TANOOMBA_CHANGE, 0);
         obj->state = enemy_go_home_when_there;
     }
 }
@@ -437,7 +439,7 @@ void tanoomba_mimic_end(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, 0, 0x4071, 0);
+        sprite_set_action(obj, 0, SPRITE_TANOOMBA_CHANGE, 0);
         obj->state = enemy_go_home_when_there;
     }
 }

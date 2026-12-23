@@ -1171,7 +1171,7 @@ void hero_drop_back_land(struct Actor *obj)
     {
         play_sound(SE_FALL_FLAT, -1);
         obj->sprite->flags.hold = 0;
-        effect_spawn_at(0x33, BASE_PX(obj), obj);
+        effect_spawn_at(EFFECT_FALL_FLAT, BASE_PX(obj), obj);
         obj->sprite->flags.mode = ANIM_HOLD_LAST;
         obj->state = hero_drop_back_walk;
     }

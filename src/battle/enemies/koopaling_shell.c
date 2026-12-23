@@ -26,6 +26,8 @@
 #include "system/ram_routines.h"
 #include "system/sound.h"
 
+#define SE_SHELL_SPIN 0xDB
+
 /* The task roy_quake_landed starts (draw_task_add) to run shock_wave_tile_task. */
 struct ShockWaveTask
 {
@@ -357,7 +359,7 @@ u32 koopaling_spin(struct Actor *obj)
         obj->targetY = obj->target->part->homeY;
         obj->u.dx = obj->work.shellSpin.speed;
         obj->state = koopaling_spin_there_and_back;
-        play_sound(0xDB, -1);
+        play_sound(SE_SHELL_SPIN, -1);
         break;
     case 2:
         obj->touchFlags.hitOnce = 0;
@@ -369,7 +371,7 @@ u32 koopaling_spin(struct Actor *obj)
         obj->timer = 8;
         obj->ground = 0;
         obj->state = koopaling_spin_round_heroes;
-        play_sound(0xDB, -1);
+        play_sound(SE_SHELL_SPIN, -1);
         break;
     case 3:
         obj->touchFlags.hitOnce = 0;
@@ -379,7 +381,7 @@ u32 koopaling_spin(struct Actor *obj)
         obj->timer = 8;
         obj->ground = 0;
         obj->state = koopaling_spin_round_field;
-        play_sound(0xDB, -1);
+        play_sound(SE_SHELL_SPIN, -1);
         break;
     }
     return 1;
@@ -405,7 +407,7 @@ void koopaling_spin_there_and_back(struct Actor *obj)
     {
         contact_list_remove(obj);
         obj->state = NULL;
-        sound_stop_song(0xDB);
+        sound_stop_song(SE_SHELL_SPIN);
     }
 }
 
@@ -422,7 +424,7 @@ void koopaling_spin_round_heroes(struct Actor *obj)
     {
         contact_list_remove(obj);
         obj->state = NULL;
-        sound_stop_song(0xDB);
+        sound_stop_song(SE_SHELL_SPIN);
     }
 }
 
@@ -439,6 +441,6 @@ void koopaling_spin_round_field(struct Actor *obj)
     {
         contact_list_remove(obj);
         obj->state = NULL;
-        sound_stop_song(0xDB);
+        sound_stop_song(SE_SHELL_SPIN);
     }
 }

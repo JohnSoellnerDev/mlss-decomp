@@ -19,6 +19,8 @@
 #include "struct/sprite.h"
 #include "system/sound.h"
 
+#define SE_GLURP_SLIDE 0x5C
+
 /* Where it stops: in front of the hero to strike, 64 pixels away to spit, or right on the hero. */
 void glurp_attack_approach(struct Actor *obj)
 {
@@ -50,17 +52,17 @@ void glurp_attack_approach(struct Actor *obj)
         mode = obj->work.pick.variant;
         if (mode == 0)
         {
-            play_sound(0x5C, -1);
+            play_sound(SE_GLURP_SLIDE, -1);
             obj->state = glurp_strike_arrive;
         }
         else if (mode == 1)
         {
-            play_sound(0x5C, -1);
+            play_sound(SE_GLURP_SLIDE, -1);
             obj->state = glurp_spit_arrive;
         }
         else
         {
-            play_sound(0x5C, -1);
+            play_sound(SE_GLURP_SLIDE, -1);
             obj->state = glurp_cover_arrive;
         }
     }
@@ -122,7 +124,7 @@ void glurp_cover_arrive(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        sound_stop_song(0x5C);
+        sound_stop_song(SE_GLURP_SLIDE);
         sprite_set_action(obj, 4, 0, 0);
         obj->state = glurp_cover_wind_up;
     }
@@ -132,7 +134,7 @@ void glurp_spit_arrive(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        sound_stop_song(0x5C);
+        sound_stop_song(SE_GLURP_SLIDE);
         sprite_set_action(obj, 4, 0, 0);
         obj->state = glurp_spit_wind_up;
     }
@@ -153,7 +155,7 @@ void glurp_strike_arrive(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        sound_stop_song(0x5C);
+        sound_stop_song(SE_GLURP_SLIDE);
         contact_list_add_enemy(obj);
         obj->handlers[CONTACT_HAMMER] = glurp_hit_by_hammer;
         sprite_set_action(obj, 4, 0, 0);

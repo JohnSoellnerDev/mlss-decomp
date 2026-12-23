@@ -15,6 +15,8 @@
 #include "struct/sprite_node.h"
 #include "system/sound.h"
 
+#define SE_YOYO 0x89
+
 /* The action (or the sprite) for the bro it attacks. */
 #define FOR_BRO(obj, mario, luigi) (-(obj)->target->part->id != -PART_ID_MARIO ? (luigi) : (mario))
 
@@ -103,7 +105,7 @@ void yoyo_start(struct Actor *obj)
     contact_list_add_enemy(obj);
     obj->handlers[CONTACT_JUMP] = yoyo_on_jump;
     obj->state = yoyo_fly;
-    play_sound(0x89, -1);
+    play_sound(SE_YOYO, -1);
 }
 
 /* Waits until the yo-yo is back. */
@@ -137,7 +139,7 @@ void yoyo_fly(struct Actor *obj)
         path_set_frames(obj, 4);
         effect_spawn_at(FOR_BRO(obj, 0x20CD, 0x20D5), BASE_PX(obj), obj);
         obj->state = yoyo_turn;
-        sound_stop_song(0x89);
+        sound_stop_song(SE_YOYO);
         play_sound(0x41, -1);
     }
 }
@@ -160,7 +162,7 @@ void yo_bro_yoyo_wind_up(struct Actor *obj)
 {
     PLAY_ONCE(obj, FOR_BRO(obj, 0xF, 0x10));
     obj->state = yo_bro_yoyo_swing;
-    play_sound(0x89, -1);
+    play_sound(SE_YOYO, -1);
 }
 
 /* At the bro it stays for a moment before it goes back. */
@@ -194,7 +196,7 @@ void yo_bro_yoyo_swing(struct Actor *obj)
     {
         PLAY_ONCE(obj, FOR_BRO(obj, 4, 7));
         obj->state = yo_bro_yoyo_throw;
-        sound_stop_song(0x89);
+        sound_stop_song(SE_YOYO);
     }
 }
 

@@ -25,6 +25,8 @@
 #include "system/ram_routines.h"
 #include "system/sound.h"
 
+#define EFFECT_DIRT 0x5DF /* where somebody comes out of the ground */
+
 /* The first state of the attack */
 s32 chopper_bros_start(struct Actor *self)
 {
@@ -199,8 +201,8 @@ void chopper_bros_bury_luigi(struct Actor *self)
 
     HERO_PLAY_ONCE(mario, 2, SPRITE_MARIO_HAMMER);
     HERO_PLAY_ONCE(luigi, 1, SPRITE_LUIGI_CHOPPER);
-    effect_spawn_at(0x2FE6, mario->posX / 0x100 + 0x18, mario->posY / 0x100, mario->posZ / 0x100 + 0x18,
-                    luigi);
+    effect_spawn_at(EFFECT_HIT_BRO, mario->posX / 0x100 + 0x18, mario->posY / 0x100,
+                    mario->posZ / 0x100 + 0x18, luigi);
     self->state = chopper_bros_wait_buried;
 }
 
@@ -317,7 +319,7 @@ void chopper_bros_weak_hit(struct Actor *self)
         HIT_TARGET(mario, target,
                    HIT_MARIO | HIT_HAMMER | HIT_BROS_ATTACK | HIT_STEP(1) | HIT_AS_HAMMER | HIT_PIERCES |
                        HIT_REACHES | HIT_POPUP_ON_BODY);
-        SPAWN_HIT_EFFECT_AT(0x2FE6, target, -0x14, 0x10);
+        SPAWN_HIT_EFFECT_AT(EFFECT_HIT_BRO, target, -0x14, 0x10);
         self->state = chopper_bros_weak_recoil;
     }
 }
@@ -498,7 +500,8 @@ void chopper_bros_short_fall(struct Actor *self)
     if (mario->flags.arrived)
     {
         play_sound(SE_FALL_FLAT, -1);
-        effect_spawn_at(0x1E, mario->posX / 0x100, mario->posY / 0x100 + 2, mario->posZ / 0x100, mario);
+        effect_spawn_at(EFFECT_LANDING, mario->posX / 0x100, mario->posY / 0x100 + 2, mario->posZ / 0x100,
+                        mario);
         HERO_PLAY_LOOP(mario, 5, SPRITE_MARIO_CHOPPER);
         self->state = chopper_bros_short_land;
     }
@@ -524,7 +527,7 @@ void chopper_bros_luigi_pop_out(struct Actor *self)
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     play_sound(0x62, -1);
-    effect_spawn_at(0x5DF, POS_PX(luigi), luigi);
+    effect_spawn_at(EFFECT_DIRT, POS_PX(luigi), luigi);
     HERO_PLAY_ONCE(luigi, 3, SPRITE_LUIGI_CHOPPER);
     luigi->drawGroup = 0;
     luigi->drawDepth = 0;
@@ -871,7 +874,7 @@ void chopper_adv_pop_up(struct Actor *self)
     target->work.partner.joined = 1;
     if (target->baseZ == 0 && ACTOR_ACTIVE(target))
         target->state = chopper_adv_target_launch;
-    effect_spawn_at(0x5DF, POS_PX(luigi), luigi);
+    effect_spawn_at(EFFECT_DIRT, POS_PX(luigi), luigi);
     HERO_PLAY_ONCE(luigi, 4, SPRITE_LUIGI_CHOPPER);
     luigi->drawGroup = 0;
     luigi->drawDepth = 0;
@@ -1072,8 +1075,8 @@ void chopper_adv_bury_luigi(struct Actor *self)
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
     self->target->work.partner.joined = 1;
-    effect_spawn_at(0x2FE6, mario->posX / 0x100 + 0x1C, mario->posY / 0x100, mario->posZ / 0x100 + 0x10,
-                    mario);
+    effect_spawn_at(EFFECT_HIT_BRO, mario->posX / 0x100 + 0x1C, mario->posY / 0x100,
+                    mario->posZ / 0x100 + 0x10, mario);
     HERO_PLAY_ONCE(mario, 2, SPRITE_MARIO_DODGE_HAMMER);
     HERO_START_PATH(mario, 5);
     self->state = chopper_adv_sink;
@@ -1290,7 +1293,7 @@ void chopper_adv_pop_up_again(struct Actor *self)
     target->work.partner.joined = 1;
     if (target->baseZ == 0 && ACTOR_ACTIVE(target))
         target->state = chopper_adv_target_launch;
-    effect_spawn_at(0x5DF, POS_PX(luigi), luigi);
+    effect_spawn_at(EFFECT_DIRT, POS_PX(luigi), luigi);
     HERO_PLAY_ONCE(luigi, 4, SPRITE_LUIGI_CHOPPER);
     luigi->drawGroup = 0;
     luigi->drawDepth = 0;
@@ -1473,7 +1476,7 @@ void chopper_bros_luigi_land(struct Actor *self)
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     play_sound(SE_FALL_FLAT, -1);
-    effect_spawn_at(0x1E, POS_PX(luigi), luigi);
+    effect_spawn_at(EFFECT_LANDING, POS_PX(luigi), luigi);
     luigi->state = NULL;
 }
 
@@ -1518,7 +1521,7 @@ void chopper_bros_missed_land(struct Actor *self)
     if (luigi->flags.arrived)
     {
         play_sound(SE_FALL_FLAT, -1);
-        effect_spawn_at(0x1E, POS_PX(luigi), luigi);
+        effect_spawn_at(EFFECT_LANDING, POS_PX(luigi), luigi);
         self->state = chopper_bros_missed_return;
     }
 }

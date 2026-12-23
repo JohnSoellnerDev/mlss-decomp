@@ -25,6 +25,10 @@
 #include "system/ram_routines.h"
 #include "system/sound.h"
 
+#define SE_LIGHTNING_CHARGE 0x54
+#define EFFECT_DARK_BALL_HIT 0x29F1
+#define SPRITE_SOUL_HELPER 0x4029
+
 /* Which bolts fly over their hero; any other value: both strike the ground. */
 enum LightningPattern
 {
@@ -159,7 +163,7 @@ void soul_lightning_freeze(struct Actor *obj)
         }
 
         music_set_volume(1, 0, 0);
-        play_sound(0x54, -1);
+        play_sound(SE_LIGHTNING_CHARGE, -1);
         gWorld->battleMap->animLock = 1;
         obj->u.dx = 0xA;
         obj->state = soul_lightning_gather;
@@ -170,7 +174,7 @@ void soul_lightning_gather(struct Actor *obj)
 {
     if (--obj->u.dx <= 0)
     {
-        play_sound(0x54, -1);
+        play_sound(SE_LIGHTNING_CHARGE, -1);
         obj->u.dx = 0xA;
     }
     if (--obj->timer <= 0)
@@ -212,7 +216,7 @@ void soul_lightning_shoot(struct Actor *obj)
 
     if (--obj->u.dx <= 0)
     {
-        play_sound(0x54, -1);
+        play_sound(SE_LIGHTNING_CHARGE, -1);
         obj->u.dx = 10;
     }
     if (--obj->timer <= 0)
@@ -291,7 +295,7 @@ void soul_lightning_unfreeze(struct Actor *shot)
 
     if (--shot->u.dx <= 0)
     {
-        play_sound(0x54, -1);
+        play_sound(SE_LIGHTNING_CHARGE, -1);
         shot->u.dx = 0xA;
     }
     if (shot->child != NULL)
@@ -575,15 +579,15 @@ s32 dark_ball_hit_by_hammer(struct Actor *shot, struct Actor *hero, s32 kind)
         {
         case 0:
             sprite_set_action(shot, 0, 0x402C, 0);
-            effect_spawn_at(0x29F1, BASE_PX(shot), shot);
+            effect_spawn_at(EFFECT_DARK_BALL_HIT, BASE_PX(shot), shot);
             break;
         case 1:
             sprite_set_action(shot, 0, 0x402D, 0);
-            effect_spawn_at(0x29F1, BASE_PX(shot), shot);
+            effect_spawn_at(EFFECT_DARK_BALL_HIT, BASE_PX(shot), shot);
             break;
         case 2:
             sprite_set_action(shot, 0, 0x402E, 0);
-            effect_spawn_at(0x29F1, BASE_PX(shot), shot);
+            effect_spawn_at(EFFECT_DARK_BALL_HIT, BASE_PX(shot), shot);
             break;
         default:
             effect_spawn_at(0x2A32, BASE_PX(shot), shot);
@@ -595,7 +599,7 @@ s32 dark_ball_hit_by_hammer(struct Actor *shot, struct Actor *hero, s32 kind)
     }
     else
     {
-        effect_spawn_at(0x29F1, BASE_PX(shot), shot);
+        effect_spawn_at(EFFECT_DARK_BALL_HIT, BASE_PX(shot), shot);
     }
     shot->work.fall.speed = -0x700;
     shot->state = dark_ball_sink;
@@ -807,7 +811,7 @@ void helper_take_shape(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         effect_spawn_at(0x2A9D, BASE_PX(obj), obj);
-        sprite_set_action(obj, 0, 0x4029, 0);
+        sprite_set_action(obj, 0, SPRITE_SOUL_HELPER, 0);
         obj->flags.noShadow = 0;
         obj->showFlags.shadow = 1;
         if (gSoulHelperSpot == 0)
@@ -824,7 +828,7 @@ void helper_shoot_change_spot(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, 0, 0x4029, 0);
+        sprite_set_action(obj, 0, SPRITE_SOUL_HELPER, 0);
         obj->work.helper.fans -= 1;
         if (obj->work.helper.fans > 0)
         {
@@ -925,7 +929,7 @@ void helper_strike_wind_up(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        sprite_set_action(obj, 4, 0x4029, 0);
+        sprite_set_action(obj, 4, SPRITE_SOUL_HELPER, 0);
         play_sound(0xE6, -1);
         obj->timer = 4;
         obj->state = helper_strike_go_back;
@@ -965,9 +969,9 @@ void helper_shoot_arrive(struct Actor *obj)
 void helper_shoot_turn(struct Actor *obj)
 {
     if (gSoulHelperSpot == 0)
-        sprite_set_action(obj, 2, 0x4029, 0);
+        sprite_set_action(obj, 2, SPRITE_SOUL_HELPER, 0);
     else
-        sprite_set_action(obj, 7, 0x4029, 0);
+        sprite_set_action(obj, 7, SPRITE_SOUL_HELPER, 0);
     obj->state = helper_shoot_charge;
 }
 
@@ -1121,7 +1125,7 @@ void soul_lightning_shooting(struct Actor *obj)
 {
     if (--obj->u.dx <= 0)
     {
-        play_sound(0x54, -1);
+        play_sound(SE_LIGHTNING_CHARGE, -1);
         obj->u.dx = 0xA;
     }
     if (obj->sprite->flags.animDone)
@@ -1224,9 +1228,9 @@ void helper_shoot_charge(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         if (gSoulHelperSpot == 0)
-            sprite_set_action(obj, 3, 0x4029, 0);
+            sprite_set_action(obj, 3, SPRITE_SOUL_HELPER, 0);
         else
-            sprite_set_action(obj, 8, 0x4029, 0);
+            sprite_set_action(obj, 8, SPRITE_SOUL_HELPER, 0);
         obj->timer = 6;
         obj->state = helper_shoot_open;
     }
@@ -1287,7 +1291,7 @@ void soul_lightning_lower_arms(struct Actor *obj)
 {
     if (--obj->u.dx <= 0)
     {
-        play_sound(0x54, -1);
+        play_sound(SE_LIGHTNING_CHARGE, -1);
         obj->u.dx = 0xA;
     }
     if (obj->sprite->flags.animDone)
@@ -1328,9 +1332,9 @@ void helper_shoot_open(struct Actor *obj)
     if (obj->sprite->flags.animDone && --obj->timer <= 0)
     {
         if (gSoulHelperSpot == 0)
-            sprite_set_action(obj, 5, 0x4029, 0);
+            sprite_set_action(obj, 5, SPRITE_SOUL_HELPER, 0);
         else
-            sprite_set_action(obj, 9, 0x4029, 0);
+            sprite_set_action(obj, 9, SPRITE_SOUL_HELPER, 0);
         obj->state = helper_shoot_start;
     }
 }
@@ -1359,7 +1363,7 @@ void helper_shoot_start(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, 0xD, 0x4029, 0);
+        sprite_set_action(obj, 0xD, SPRITE_SOUL_HELPER, 0);
         obj->state = helper_shoot_begin_fan;
     }
 }
@@ -1376,7 +1380,7 @@ void soul_helper_shoot_end(struct Actor *obj)
 
 void helper_shoot_begin_fan(struct Actor *obj)
 {
-    sprite_set_action(obj, 0xD, 0x4029, 0);
+    sprite_set_action(obj, 0xD, SPRITE_SOUL_HELPER, 0);
     obj->state = helper_shoot_fan;
     obj->work.helper.pause = 0;
     obj->work.helper.shot = 0;
@@ -1394,9 +1398,9 @@ void helper_shoot_fan(struct Actor *obj)
         if (obj->work.helper.shot > 5 && obj->sprite->flags.animDone)
         {
             if (gSoulHelperSpot == 0)
-                sprite_set_action(obj, 6, 0x4029, 0);
+                sprite_set_action(obj, 6, SPRITE_SOUL_HELPER, 0);
             else
-                sprite_set_action(obj, 0xA, 0x4029, 0);
+                sprite_set_action(obj, 0xA, SPRITE_SOUL_HELPER, 0);
             obj->state = helper_shoot_change_spot;
         }
     }

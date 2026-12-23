@@ -308,7 +308,7 @@ void bounce_bros_good_land(struct Actor *self)
         battle_raise_events(BATTLE_EVENT_CUE);
     if (luigi->flags.arrived)
     {
-        effect_spawn_at(0x2F7D, POS_PX(luigi), luigi);
+        effect_spawn_at(EFFECT_ON_BRO, POS_PX(luigi), luigi);
         self->state = bounce_bros_high_jump;
     }
 }
@@ -599,7 +599,7 @@ void bounce_adv_mario_join(struct Actor *self)
         mario->posY = y;
         z = luigi->posZ;
         mario->posZ = z;
-        effect_spawn_at(0x2F7D, x / 0x100, y / 0x100, z / 0x100, mario);
+        effect_spawn_at(EFFECT_ON_BRO, x / 0x100, y / 0x100, z / 0x100, mario);
         SET_TIMING_RESULT(luigi, TIMING_PENDING);
         self->state = bounce_adv_land;
     }

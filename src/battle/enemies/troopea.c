@@ -16,6 +16,8 @@
 #include "system/ram_routines.h"
 #include "system/sound.h"
 
+#define SE_DIVE 0x111
+
 void troopea_charge_approach(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
@@ -72,7 +74,7 @@ void paratroopea_dive_down(struct Actor *obj)
         obj->handlers[CONTACT_BODY] = paratroopea_touch;
         obj->handlers[CONTACT_JUMP] = paratroopea_hit_by_jump;
         obj->state = paratroopea_dive_fly;
-        play_sound(0x111, -1);
+        play_sound(SE_DIVE, -1);
     }
 }
 
@@ -92,7 +94,7 @@ void paratroopea_dive_fly(struct Actor *obj)
         sprite_set_action(obj, 5, 0, 0);
         MOVE_HOME(obj, 0x180);
         obj->state = paratroopea_dive_end;
-        sound_stop_song(0x111);
+        sound_stop_song(SE_DIVE);
     }
 }
 
@@ -100,7 +102,7 @@ s32 paratroopea_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     u32 result;
 
-    sound_stop_song(0x111);
+    sound_stop_song(SE_DIVE);
     result = enemy_hit_by_jump(obj, partner, kind);
     if (result != 0)
         return result;

@@ -25,6 +25,7 @@
 #include "struct/actor_part.h"
 #include "struct/battle_sound.h"
 #include "struct/items.h"
+#include "struct/menu_sound.h"
 #include "struct/part_template.h"
 #include "struct/party.h"
 #include "struct/sprite.h"
@@ -229,7 +230,7 @@ void swing_bros_missed_hop(struct Actor *self)
     {
         if (luigi->work.vars[0] != 0)
         {
-            effect_spawn_at(0x2FF9, POS_PX(luigi), luigi);
+            effect_spawn_at(EFFECT_BOUNCE, POS_PX(luigi), luigi);
             play_sound(SE_HOP, -1);
             if (ACTOR_ACTIVE(self))
                 self->state = swing_bros_missed_aim;
@@ -540,7 +541,7 @@ void swing_bros_slip_hop(struct Actor *self)
     if (luigi->flags.arrived)
     {
         play_sound(SE_HOP, -1);
-        effect_spawn_at(0x2FF9, POS_PX(luigi), luigi);
+        effect_spawn_at(EFFECT_BOUNCE, POS_PX(luigi), luigi);
         HERO_PLAY_ONCE(luigi, 0xB, SPRITE_LUIGI_SWING);
         if (ACTOR_ACTIVE(self))
             self->state = swing_bros_slip_aim;
@@ -745,7 +746,7 @@ void swing_bros_weak_land(struct Actor *self)
     {
         play_sound(SE_FALL_FLAT, -1);
         HERO_ACT_ONCE(luigi, HERO_LAND);
-        effect_spawn_at(0x1E, POS_PX(luigi), luigi);
+        effect_spawn_at(EFFECT_LANDING, POS_PX(luigi), luigi);
         self->state = swing_bros_weak_return;
     }
 }
@@ -1066,37 +1067,37 @@ void swing_adv_weak_hit(struct Actor *self)
 }
 
 /* The jump off the enemy, which goes back to its height */
-#define SWING_ADV_BOUNCE(self, next)                            \
-    {                                                           \
-        struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body; \
-        struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body; \
-        struct Actor *target = (self)->target;                  \
-                                                                \
-        path_step(luigi);                                       \
-        if (target->sprite->scaleY <= 0xFF)                     \
-        {                                                       \
-            target->sprite->scaleY += 8;                        \
-            if (target->sprite->scaleY > 0x100)                 \
-                target->sprite->scaleY = 0x100;                 \
-        }                                                       \
-        mario->posX = mario->targetX * 2 - luigi->posX;         \
-        mario->posY = luigi->posY;                              \
-        mario->posZ = luigi->posZ;                              \
-        if (arc_mark_reached(luigi))                            \
-        {                                                       \
-            HERO_ACT_ONCE(mario, HERO_FALL);                    \
-            HERO_ACT_ONCE(luigi, HERO_FALL);                    \
-        }                                                       \
-        if (luigi->flags.arrived)                               \
-        {                                                       \
-            play_sound(SE_FALL_FLAT, -1);                       \
-            target->sprite->scaleY = 0x100;                     \
-            effect_spawn_at(0x1E, POS_PX(luigi), luigi);        \
-            effect_spawn_at(0x1E, POS_PX(mario), mario);        \
-            HERO_ACT_ONCE(mario, HERO_LAND);                    \
-            HERO_ACT_ONCE(luigi, HERO_LAND);                    \
-            (self)->state = next;                               \
-        }                                                       \
+#define SWING_ADV_BOUNCE(self, next)                               \
+    {                                                              \
+        struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;    \
+        struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;    \
+        struct Actor *target = (self)->target;                     \
+                                                                   \
+        path_step(luigi);                                          \
+        if (target->sprite->scaleY <= 0xFF)                        \
+        {                                                          \
+            target->sprite->scaleY += 8;                           \
+            if (target->sprite->scaleY > 0x100)                    \
+                target->sprite->scaleY = 0x100;                    \
+        }                                                          \
+        mario->posX = mario->targetX * 2 - luigi->posX;            \
+        mario->posY = luigi->posY;                                 \
+        mario->posZ = luigi->posZ;                                 \
+        if (arc_mark_reached(luigi))                               \
+        {                                                          \
+            HERO_ACT_ONCE(mario, HERO_FALL);                       \
+            HERO_ACT_ONCE(luigi, HERO_FALL);                       \
+        }                                                          \
+        if (luigi->flags.arrived)                                  \
+        {                                                          \
+            play_sound(SE_FALL_FLAT, -1);                          \
+            target->sprite->scaleY = 0x100;                        \
+            effect_spawn_at(EFFECT_LANDING, POS_PX(luigi), luigi); \
+            effect_spawn_at(EFFECT_LANDING, POS_PX(mario), mario); \
+            HERO_ACT_ONCE(mario, HERO_LAND);                       \
+            HERO_ACT_ONCE(luigi, HERO_LAND);                       \
+            (self)->state = next;                                  \
+        }                                                          \
     }
 
 void swing_adv_weak_bounce(struct Actor *self)
@@ -1178,19 +1179,19 @@ void swing_adv_shake(struct Actor *self)
             {
                 fxId = gItemTable[itemId & 0x7F].icon + 0x4188;
                 info_line_show(*gItemTable[itemId & 0x7F].names[gSys.lang]);
-                play_sound(0x67, -1);
+                play_sound(SE_ITEM_USED, -1);
             }
             else if (itemKind == 1)
             {
                 fxId = 0x4193;
                 info_line_show(*gBadgeTable[itemId & 0x7F].names[gSys.lang]);
-                play_sound(0x67, -1);
+                play_sound(SE_ITEM_USED, -1);
             }
             else if (itemKind == 2)
             {
                 fxId = 0x4194;
                 info_line_show(*gPantsTable[itemId & 0x7F].names[gSys.lang]);
-                play_sound(0x67, -1);
+                play_sound(SE_ITEM_USED, -1);
             }
             if (fxId != 0)
             {
@@ -1291,7 +1292,7 @@ void swing_bros_missed_fly(struct Actor *self)
     path_step(luigi);
     if (luigi->flags.arrived)
     {
-        effect_spawn_at(0x2FF9, POS_PX(luigi), luigi);
+        effect_spawn_at(EFFECT_BOUNCE, POS_PX(luigi), luigi);
         play_sound(SE_HOP, -1);
         luigi->posX += 0x12000;
         luigi->baseX = luigi->posX;

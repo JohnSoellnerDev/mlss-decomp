@@ -16,7 +16,9 @@ enum BattleSound
     SE_SOFT_LANDING = 0x7C, /* on somebody, or a weapon is set down */
     SE_HAMMER_HIT = 0x7D,
     SE_HAMMER_WEAK_HIT = 0x7E,
+    SE_THUNDER_SPARK = 0x87, /* in Luigi's hand, until he throws it */
     SE_WIND_UP = 0x88, /* reaches back for a blow, a throw or a leap */
+    SE_THUNDER_BOLT = 0x9B,
     SE_FIRE_BALL = 0x9C,
     SE_ITEM_CAUGHT = 0x9F,
     SE_SWING = 0xAF, /* starts to swing something */
@@ -25,6 +27,7 @@ enum BattleSound
     SE_BURNT = 0x104,
     SE_SPIN = 0x116, /* somebody or something is whirled round */
     SE_ITEM_THROWN = 0x128,
+    SE_THUNDER_READY = 0x156, /* the spark can be thrown now */
     SE_HAND_CHARGE = 0x157, /* Firebrand and Thunderhand */
     SE_HAND_FULL = 0x158
 };

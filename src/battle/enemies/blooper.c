@@ -15,6 +15,8 @@
 #include "struct/sprite.h"
 #include "system/sound.h"
 
+#define EFFECT_BLOOPER_STROKE 0x1071
+
 /* Up and a third of the way to the hero. */
 void blooper_dive_stroke_1(struct Actor *obj)
 {
@@ -29,7 +31,7 @@ void blooper_dive_stroke_1(struct Actor *obj)
                 (obj->work.place.z + 0x30) << 8, 0x380);
         sprite_set_action(obj, 4, 0, 0);
         obj->sprite->animSpeed = 0x10;
-        effect_spawn_at(0x1071, BASE_PX(obj), obj);
+        effect_spawn_at(EFFECT_BLOOPER_STROKE, BASE_PX(obj), obj);
         obj->state = blooper_dive_sink_1;
     }
 }
@@ -49,7 +51,7 @@ void blooper_dive_stroke_2(struct Actor *obj)
                 (obj->work.place.z + 0x30) << 8, 0x380);
         sprite_set_action(obj, 4, 0, 0);
         obj->sprite->animSpeed = 0x10;
-        effect_spawn_at(0x1071, BASE_PX(obj), obj);
+        effect_spawn_at(EFFECT_BLOOPER_STROKE, BASE_PX(obj), obj);
         obj->state = blooper_dive_sink_2;
     }
 }
@@ -89,7 +91,7 @@ void blooper_dive_stroke_3(struct Actor *obj)
         START_MOVE(obj, 0x380);
         sprite_set_action(obj, 4, 0, 0);
         obj->sprite->animSpeed = 0x10;
-        effect_spawn_at(0x1071, BASE_PX(obj), obj);
+        effect_spawn_at(EFFECT_BLOOPER_STROKE, BASE_PX(obj), obj);
         obj->state = blooper_dive_drop;
     }
 }

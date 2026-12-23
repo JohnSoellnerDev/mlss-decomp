@@ -100,7 +100,7 @@ void thunder_bros_spark(struct Actor *self)
     path_advance_flagged(luigi);
     if (luigi->flags.arrived)
     {
-        play_sound(0x87, -1);
+        play_sound(SE_THUNDER_SPARK, -1);
         HERO_PLAY_ONCE(luigi, 0, SPRITE_LUIGI_HAND);
         spawned = actor_spawn_child(luigi, SPRITE_SPARK, NULL);
         spawned->flags.ownDepth = 1;
@@ -150,7 +150,7 @@ void thunder_bros_charge(struct Actor *self)
 
     if (step_reached(luigi, pressStart))
     {
-        play_sound(0x156, -1);
+        play_sound(SE_THUNDER_READY, -1);
         if (ACTOR_ACTIVE(luigi->child))
         {
             sprite_set_action(luigi->child, 1, SPRITE_SPARK, 0);
@@ -166,7 +166,7 @@ void thunder_bros_charge(struct Actor *self)
 
     actor_release(luigi->child->child);
     actor_release(luigi->child);
-    play_sound(0x9B, -1);
+    play_sound(SE_THUNDER_BOLT, -1);
     HERO_PLAY_ONCE(luigi, 3, SPRITE_LUIGI_HAND);
     if (ACTOR_ACTIVE(luigi))
     {
@@ -446,7 +446,7 @@ void thunder_bros_high_jump(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    effect_spawn_at(0x2F7D, POS_PX(self), self);
+    effect_spawn_at(EFFECT_ON_BRO, POS_PX(self), self);
     THUNDER_PLAY_ONCE(luigi, 4);
     luigi->child->sprite->flags.mode = ANIM_HOLD_LAST;
     if (ACTOR_ACTIVE(luigi))
@@ -523,7 +523,7 @@ void thunder_bros_fizzled_hit(struct Actor *self)
     PUT_AT_ACTOR(luigi->child, luigi);
     if (luigi->flags.arrived)
     {
-        play_sound(0x9B, -1);
+        play_sound(SE_THUNDER_BOLT, -1);
         actor_release(luigi->child);
         THUNDER_PLAY_LOOP(luigi, 0xB);
         for (i = 0; i < 6; i++)
@@ -786,7 +786,7 @@ void thunder_adv_bat(struct Actor *self)
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    effect_spawn_at(0x2FE6, POS_PX(self), self);
+    effect_spawn_at(EFFECT_HIT_BRO, POS_PX(self), self);
     HERO_PLAY_ONCE(mario, 2, SPRITE_MARIO_HAMMER);
     THUNDER_PLAY_ONCE(luigi, 0xC);
     luigi->child->sprite->flags.mode = ANIM_HOLD_LAST;
@@ -862,7 +862,7 @@ void thunder_adv_fly(struct Actor *self)
     if (!luigi->flags.arrived)
         return;
 
-    play_sound(0x9B, -1);
+    play_sound(SE_THUNDER_BOLT, -1);
     if (target->baseZ == 0 && ACTOR_ACTIVE(target))
         target->state = thunder_adv_enemy_tossed;
     THUNDER_PLAY_ONCE(luigi, 0x12);
@@ -1031,7 +1031,7 @@ void thunder_adv_blast_land(struct Actor *self)
     if (luigi->flags.arrived)
     {
         play_sound(SE_FALL_FLAT, -1);
-        effect_spawn_at(0x1E, POS_PX(luigi), luigi);
+        effect_spawn_at(EFFECT_LANDING, POS_PX(luigi), luigi);
         HERO_ACT_ONCE(luigi, HERO_LAND);
         luigi->sprite->oam.flipX = 1;
         self->state = thunder_adv_blast_return;

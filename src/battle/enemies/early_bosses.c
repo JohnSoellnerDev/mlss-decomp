@@ -23,6 +23,8 @@
 #include "system/ram_routines.h"
 #include "system/sound.h"
 
+#define SPRITE_BEAM 0x4066
+
 /* How Tolstar throws; the actor's field ground keeps it. */
 enum TolstarThrow
 {
@@ -42,7 +44,7 @@ static inline struct Actor *beam_create(struct Actor *obj)
 {
     struct Actor *beam;
 
-    beam = actor_spawn(obj->part, 0x4066, obj->posX / 0x100 - 0xA, obj->posY / 0x100,
+    beam = actor_spawn(obj->part, SPRITE_BEAM, obj->posX / 0x100 - 0xA, obj->posY / 0x100,
                        obj->posZ / 0x100 + 0x18, obj->sprite->oam.flipX, 1);
     BEAM_START(obj, beam);
     draw_node_take_for_actor(beam);
@@ -282,7 +284,7 @@ void pillar_beam_reach(struct Actor *obj)
     length = beam_stretch(obj);
     if ((obj->u.dx << 1) >= length)
     {
-        BEAM_ARRIVE(obj, 0x4066, pillar_beam_burn);
+        BEAM_ARRIVE(obj, SPRITE_BEAM, pillar_beam_burn);
         obj->state = pillar_beam_fade;
     }
 }
@@ -325,7 +327,7 @@ void hoohooros_beam_shoot(struct Actor *obj)
 
     if (obj->timer-- <= 0)
     {
-        walker = actor_spawn(obj->part, 0x4066, (obj->posX / 0x100) - 0xA, obj->posY / 0x100,
+        walker = actor_spawn(obj->part, SPRITE_BEAM, (obj->posX / 0x100) - 0xA, obj->posY / 0x100,
                              (obj->posZ / 0x100) + 0x18, SPRITE_FLIP(obj->sprite)->x, 1);
         BEAM_START(obj, walker);
         link = ACTOR_NODE(walker);
@@ -380,7 +382,7 @@ void sweep_beam_reach(struct Actor *obj)
         return;
     part = obj->part;
     template = &part->body;
-    spawned = actor_spawn(part, 0x4066, part->body.targetX / 0x100, part->body.targetY / 0x100,
+    spawned = actor_spawn(part, SPRITE_BEAM, part->body.targetX / 0x100, part->body.targetY / 0x100,
                           part->body.targetZ / 0x100, 0, 1);
     PLAY_LOOP(spawned, 1);
     spawned->drawGroup = 0xFF;

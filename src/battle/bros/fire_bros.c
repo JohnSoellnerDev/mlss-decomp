@@ -30,6 +30,8 @@
 #include "system/ram_routines.h"
 #include "system/sound.h"
 
+#define EFFECT_FIRE_RING 0x3002 /* behind the big fire ball */
+
 /* SET_JUMP_ARC for the newest ball */
 #define SET_BALL_ARC(height, speed)               \
     {                                             \
@@ -1169,7 +1171,7 @@ void fire_adv_weak_fall(struct Actor *self)
     if (mario->flags.arrived)
     {
         play_sound(SE_FALL_FLAT, -1);
-        effect_spawn_at(0x1E, POS_PX(mario), mario);
+        effect_spawn_at(EFFECT_LANDING, POS_PX(mario), mario);
         HERO_PLAY_LOOP(mario, 0xC, SPRITE_MARIO_FIRE);
         self->state = (void(*))fire_adv_weak_return;
     }
@@ -1303,7 +1305,7 @@ void fire_adv_good_fall(struct Actor *self)
     if (mario->flags.arrived)
     {
         play_sound(0x65, -1);
-        effect_spawn_at(0x1E, POS_PX(mario), mario);
+        effect_spawn_at(EFFECT_LANDING, POS_PX(mario), mario);
         HERO_ACT_ONCE(mario, HERO_LAND);
         self->state = (void(*))fire_adv_good_return;
     }
@@ -1331,19 +1333,19 @@ void fire_adv_good_ball_launch(struct Actor *self)
     switch (self->sprite->anim)
     {
     case 3:
-        effect_spawn_at(0x3002, POS_PX(self), self);
+        effect_spawn_at(EFFECT_FIRE_RING, POS_PX(self), self);
         break;
     case 5:
-        effect_spawn_at(0x3002, POS_PX(self), self);
+        effect_spawn_at(EFFECT_FIRE_RING, POS_PX(self), self);
         break;
     case 7:
-        effect_spawn_at(0x3002, POS_PX(self), self);
+        effect_spawn_at(EFFECT_FIRE_RING, POS_PX(self), self);
         break;
     case 9:
-        effect_spawn_at(0x3002, POS_PX(self), self);
+        effect_spawn_at(EFFECT_FIRE_RING, POS_PX(self), self);
         break;
     case 11:
-        effect_spawn_at(0x3002, POS_PX(self), self);
+        effect_spawn_at(EFFECT_FIRE_RING, POS_PX(self), self);
         break;
     default:
         effect_spawn_at(0, POS_PX(self), self);

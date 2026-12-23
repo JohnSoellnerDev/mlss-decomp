@@ -24,6 +24,8 @@
 #include "struct/world.h"
 #include "system/sound.h"
 
+#define SE_TRUNKLE_PUNCH 0x12B
+
 void trunkle_shoot_charge(struct Actor *obj)
 {
     if (--obj->timer <= 0)
@@ -418,7 +420,7 @@ void trunkle_punch_run(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         sound_stop_song(SE_GROUND_WAVE);
-        play_sound(0x12B, -1);
+        play_sound(SE_TRUNKLE_PUNCH, -1);
         sprite_set_action(obj, 4, 0, 0);
         effect_spawn_at(0x2454, BASE_PX(obj), obj);
         obj->state = trunkle_punch_raise;
@@ -455,7 +457,7 @@ void trunkle_punch_run_home(struct Actor *obj)
     TRAIL_EFFECT(obj, 0x2487, 8);
     if (obj->motionLeft == 0)
     {
-        play_sound(0x12B, -1);
+        play_sound(SE_TRUNKLE_PUNCH, -1);
         sprite_set_action(obj, 9, 0, 0);
         effect_spawn_at(0x2462, BASE_PX(obj), obj);
         obj->state = trunkle_punch_end;
@@ -645,7 +647,7 @@ void trunkle_punch_turn(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 7, 0, 0);
-        play_sound(0x12B, -1);
+        play_sound(SE_TRUNKLE_PUNCH, -1);
         effect_spawn_at(0x2479, BASE_PX(obj), obj);
         obj->state = trunkle_punch_leave;
     }
@@ -795,7 +797,7 @@ void trunkle_roll_crouch(struct Actor *obj)
 void trunkle_punch_start(struct Actor *obj)
 {
     sprite_set_action(obj, 2, 0, 0);
-    play_sound(0x12B, -1);
+    play_sound(SE_TRUNKLE_PUNCH, -1);
     effect_spawn_at(0x243D, BASE_PX(obj), obj);
     obj->state = trunkle_punch_set_off;
 }

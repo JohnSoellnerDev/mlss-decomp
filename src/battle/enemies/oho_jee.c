@@ -18,6 +18,8 @@
 #include "system/ram_routines.h"
 #include "system/sound.h"
 
+#define SE_CIRCLE 0xD2 /* runs round the bros */
+
 /* Lands, then walks in front of the heroes: to bothX when two are left (u.dx is 1), to oneX for a single
  * one. */
 #define OHO_JEE_HOP_DOWN(obj, bothX, oneX, nextState)                                  \
@@ -58,7 +60,7 @@ void oho_jee_circle_set_off(struct Actor *obj)
     if (obj->sprite->flags.animDone && --obj->timer <= 0)
     {
         sprite_set_action(obj, 5, 0, 0);
-        play_sound(0xD2, -1);
+        play_sound(SE_CIRCLE, -1);
         obj->onEnd = actor_end_attack;
         obj->touchFlags.hitOnce = 0;
         obj->touchFlags.skipHurt = 0;
@@ -218,7 +220,7 @@ void oho_jee_round_end(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
-        sound_stop_song(0xD2);
+        sound_stop_song(SE_CIRCLE);
         sprite_set_action(obj, 6, 0, 0);
         obj->state = enemy_go_home_when_there;
     }
@@ -228,7 +230,7 @@ void oho_jee_circle_end(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
-        sound_stop_song(0xD2);
+        sound_stop_song(SE_CIRCLE);
         sprite_set_action(obj, 6, 0, 0);
         obj->state = enemy_go_home_when_there;
     }
@@ -277,7 +279,7 @@ void oho_jee_round_set_off(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone && --obj->timer <= 0)
     {
-        play_sound(0xD2, -1);
+        play_sound(SE_CIRCLE, -1);
         sprite_set_action(obj, 5, 0, 0);
         obj->onEnd = actor_end_attack;
         obj->touchFlags.hitOnce = 0;

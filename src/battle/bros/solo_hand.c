@@ -296,7 +296,7 @@ void luigi_hand_raise(struct Actor *self)
     path_step(luigi);
     if (luigi->flags.arrived)
     {
-        play_sound(0x87, -1);
+        play_sound(SE_THUNDER_SPARK, -1);
         HERO_PLAY_ONCE(luigi, 0, SPRITE_LUIGI_HAND);
         luigi->link.heroNode = sprite_create(SPRITE_SPARK, 0, 2, 1);
         HERO_START_PATH(luigi, 82);
@@ -328,7 +328,7 @@ void luigi_hand_charge(struct Actor *self)
     ON_GOOD_PRESS(luigi, pressStart, pressEnd, luigi_hand_weak_throw)
     if (!luigi->flags.arrived)
         return;
-    play_sound(0x156, -1);
+    play_sound(SE_THUNDER_READY, -1);
     rec = luigi->link.heroNode;
 
     sprite_set_anim(rec, 1, -1, NULL, 0);
@@ -366,9 +366,9 @@ void luigi_hand_weak_throw(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    sound_stop_song(0x87);
-    sound_stop_song(0x156);
-    play_sound(0x9B, -1);
+    sound_stop_song(SE_THUNDER_SPARK);
+    sound_stop_song(SE_THUNDER_READY);
+    play_sound(SE_THUNDER_BOLT, -1);
     hidden_sprite_release(luigi->link.heroNode);
     luigi->link.heroNode = NULL;
     HERO_PLAY_ONCE(luigi, 2, SPRITE_LUIGI_HAND);
@@ -416,7 +416,7 @@ void luigi_hand_good_throw(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    sound_stop_song(0x156);
+    sound_stop_song(SE_THUNDER_READY);
     play_sound(0x9A, -1);
     hidden_sprite_release(luigi->link.heroNode);
     luigi->link.heroNode = NULL;

@@ -140,7 +140,7 @@ void splash_bros_land_on_luigi(struct Actor *self)
         if (GOOD_PRESS_IN(result, mario, pathEnd, pressEnd))
         {
             if (mario->work.press.hits == 0)
-                effect_spawn_at(0x2F7D, POS_PX(mario), mario);
+                effect_spawn_at(EFFECT_ON_BRO, POS_PX(mario), mario);
             mario->work.press.hits = 1;
         }
     }
@@ -570,7 +570,7 @@ void splash_bros_luigi_catch(struct Actor *self)
     path_step(luigi);
     if (luigi->flags.arrived)
     {
-        effect_spawn_at(0x2F7D, POS_PX(mario), mario);
+        effect_spawn_at(EFFECT_ON_BRO, POS_PX(mario), mario);
         play_sound(0x54, -1);
         HERO_START_PATH(luigi, 20);
         spriteA = mario->sprite;
@@ -732,7 +732,7 @@ void splash_adv_low_land(struct Actor *self)
     if (mario->flags.arrived)
     {
         play_sound(SE_FALL_FLAT, -1);
-        effect_spawn_at(0x1E, POS_PX(mario), mario);
+        effect_spawn_at(EFFECT_LANDING, POS_PX(mario), mario);
         HERO_PLAY_ONCE(mario, 8, SPRITE_MARIO_KNOCKBACK);
         mario->sprite->oam.flipX = 1;
         self->state = splash_adv_low_return;
@@ -834,7 +834,7 @@ void splash_adv_dive(struct Actor *self)
 
     if (mario->flags.absTarget == 0)
         return;
-    effect_spawn_at(0x2FF9, POS_PX(mario), mario);
+    effect_spawn_at(EFFECT_BOUNCE, POS_PX(mario), mario);
     HERO_PLAY_LOOP(mario, 0xB, SPRITE_MARIO_SPLASH);
     HERO_PLAY_LOOP(luigi, HERO_STAND, SPRITE_LUIGI);
     self->state = splash_adv_bounce_off;
@@ -876,7 +876,7 @@ void splash_adv_tumble(struct Actor *self)
     if (mario->flags.arrived)
     {
         play_sound(SE_FALL_FLAT, -1);
-        effect_spawn_at(0x1E, POS_PX(mario), mario);
+        effect_spawn_at(EFFECT_LANDING, POS_PX(mario), mario);
         HERO_PLAY_ONCE(mario, 8, SPRITE_MARIO_KNOCKBACK);
         self->state = splash_adv_return;
     }

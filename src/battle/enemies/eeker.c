@@ -17,6 +17,8 @@
 #include "struct/sprite.h"
 #include "system/sound.h"
 
+#define SPRITE_EEKER_BALL 0x40A5
+
 void eeker_lob_approach(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
@@ -37,8 +39,8 @@ void eeker_lob_charge(struct Actor *obj)
         play_sound(SE_SPIN, -1);
         obj->work.eeker.step = 0;
         sprite_set_action(obj, 5, 0, 0);
-        child = actor_spawn(obj->part, 0x40A5, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100,
-                            obj->sprite->oam.flipX, 1);
+        child = actor_spawn(obj->part, SPRITE_EEKER_BALL, obj->baseX / 0x100, obj->baseY / 0x100 + 2,
+                            obj->baseZ / 0x100, obj->sprite->oam.flipX, 1);
         obj->child = child;
         child->flags.noShadow = 1;
         child->flags.attached = 1;
@@ -64,8 +66,8 @@ void eeker_lob_charge_on(struct Actor *obj)
         actor_release(obj->child);
         obj->work.eeker.step |= 0x10;
         sprite_set_action(obj, 6, 0, 0);
-        child = actor_spawn(obj->part, 0x40A5, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100,
-                            obj->sprite->oam.flipX, 1);
+        child = actor_spawn(obj->part, SPRITE_EEKER_BALL, obj->baseX / 0x100, obj->baseY / 0x100 + 2,
+                            obj->baseZ / 0x100, obj->sprite->oam.flipX, 1);
         obj->child = child;
         child->flags.noShadow = 1;
         child->flags.attached = 1;
@@ -89,8 +91,8 @@ void eeker_lob_step_back(struct Actor *obj)
         contact_list_remove(obj);
         sprite_set_action(obj, 7, 0, 0);
         obj->sprite->animSpeed = 0x10;
-        child = actor_spawn(obj->part, 0x40A5, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100,
-                            obj->sprite->oam.flipX, 1);
+        child = actor_spawn(obj->part, SPRITE_EEKER_BALL, obj->baseX / 0x100, obj->baseY / 0x100 + 2,
+                            obj->baseZ / 0x100, obj->sprite->oam.flipX, 1);
         obj->child = child;
         child->flags.noShadow = 1;
         child->flags.attached = 1;

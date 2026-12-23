@@ -23,6 +23,9 @@
 #include "system/ram_routines.h"
 #include "system/sound.h"
 
+#define SE_THUNDER_HOLE 0x15D
+#define EFFECT_THUNDER 0x1202
+
 /* A sprite's depth: SPRITE_ORDER_DEFAULT unless placed against another. */
 #define SPRITE_ORDER_DEFAULT 0x400
 
@@ -95,7 +98,7 @@ void cackletta_holes_create(struct Actor *obj)
         child->link.holeSpot = gHoleSpots[1][0];
         child->vz = 1;
 
-        play_sound(0x15D, -1);
+        play_sound(SE_THUNDER_HOLE, -1);
         effect_spawn_at(0x2C7D, POS_PX(obj), obj);
         obj->state = cackletta_holes_laugh;
     }
@@ -120,7 +123,7 @@ void cackletta_holes_watch(struct Actor *obj)
     obj->u.timing = soundTimer;
     if ((soundTimer << 16) < 0)
     {
-        play_sound(0x15D, -1);
+        play_sound(SE_THUNDER_HOLE, -1);
         obj->u.timing = RANDOM(40) + 30;
     }
     if (--obj->work.holes.effectTimer < 0)
@@ -571,7 +574,7 @@ void thunder_second_appear(struct Actor *obj)
     if (obj->flags.arrived)
     {
         PLAY_SET_ONCE(obj, 1, 0x40C2);
-        play_sound(0x15D, -1);
+        play_sound(SE_THUNDER_HOLE, -1);
         obj->state = thunder_second_strike;
     }
 }
@@ -581,7 +584,7 @@ void thunder_first_appear(struct Actor *obj)
     obj->posY += 0x100;
     obj->posZ = 0x2600;
     PLAY_SET_ONCE(obj, 1, 0x40C2);
-    play_sound(0x15D, -1);
+    play_sound(SE_THUNDER_HOLE, -1);
     obj->state = thunder_first_strike;
 }
 
@@ -592,7 +595,7 @@ void thunder_second_strike(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         PLAY_SET_ONCE(obj, 2, 0x40C2);
-        effect_spawn_at(0x1202, partner->posX / 0x100, partner->posY / 0x100, 0, partner);
+        effect_spawn_at(EFFECT_THUNDER, partner->posX / 0x100, partner->posY / 0x100, 0, partner);
         obj->state = thunder_second_burn;
     }
 }
@@ -604,7 +607,7 @@ void thunder_first_strike(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         PLAY_SET_ONCE(obj, 2, ART_HERO_STRIKE);
-        effect_spawn_at(0x1202, partner->posX / 0x100, partner->posY / 0x100, 0, partner);
+        effect_spawn_at(EFFECT_THUNDER, partner->posX / 0x100, partner->posY / 0x100, 0, partner);
         obj->state = thunder_first_burn;
     }
 }
@@ -694,7 +697,7 @@ void thunder_both_strike(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         PLAY_SET_ONCE(obj, 2, ART_HERO_STRIKE);
-        effect_spawn_at(0x1202, partner->posX / 0x100, partner->posY / 0x100, 0, partner);
+        effect_spawn_at(EFFECT_THUNDER, partner->posX / 0x100, partner->posY / 0x100, 0, partner);
         if (partner->baseZ == 0 && (partner->mode.side == SIDE_HERO && partner->mode.hold == 0))
             enemy_attack_hit(obj, partner, 0xFF);
         obj->state = thunder_both_burn;
@@ -756,7 +759,7 @@ void thunder_both_appear(struct Actor *obj)
     if (obj->flags.arrived)
     {
         PLAY_SET_ONCE(obj, 1, 0x40C2);
-        play_sound(0x15D, -1);
+        play_sound(SE_THUNDER_HOLE, -1);
         obj->state = thunder_both_strike;
     }
 }

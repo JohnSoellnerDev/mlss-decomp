@@ -25,6 +25,7 @@
 #include "system/sound.h"
 
 #define EFFECT_SLIDE_TRAIL 0x2276 /* effect_spawn_at type left behind every 5 frames of a dive */
+#define SE_FAWFUL_SWOOSH 0xD3 /* leaves the ground or his circle */
 
 extern u16 gFawfulBeamLinks1[];
 extern u16 gFawfulBeamLinks2[];
@@ -103,7 +104,7 @@ void fawful_dive_take_off(struct Actor *obj)
     {
         sprite_set_action(obj, 4, 0, 0);
         MOVE_TO(obj, obj->posX, obj->posY, obj->posZ + 0x8000, 0x400);
-        play_sound(0xD3, -1);
+        play_sound(SE_FAWFUL_SWOOSH, -1);
         obj->state = fawful_dive_in_air;
     }
 }
@@ -204,7 +205,7 @@ void fawful_dive_circle(struct Actor *obj)
     {
         if (obj->target->mode.side != SIDE_HERO)
         {
-            play_sound(0xD3, none);
+            play_sound(SE_FAWFUL_SWOOSH, none);
             sprite_set_action(obj, 4, 0, 0);
             obj->sprite->rotation = reset;
         }
@@ -216,7 +217,7 @@ void fawful_dive_circle(struct Actor *obj)
                 play_sound(0x10E, none);
                 return;
             }
-            play_sound(0xD3, none);
+            play_sound(SE_FAWFUL_SWOOSH, none);
             sprite_set_action(obj, 4, 0, 0);
             obj->sprite->rotation = reset;
         }

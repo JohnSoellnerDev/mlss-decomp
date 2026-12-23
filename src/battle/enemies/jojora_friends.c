@@ -18,6 +18,11 @@
 #include "struct/sprite.h"
 #include "system/sound.h"
 
+#define SPRITE_SISTER_0 0x4112 /* by sister.look; the other half of her hangs on the child */
+#define SPRITE_SISTER_0_HALF 0x4113
+#define SPRITE_SISTER_1 0x4114
+#define SPRITE_SISTER_1_HALF 0x4115
+
 /* Both halves of a sister */
 #define SISTER_ACTION(obj, action)                     \
     {                                                  \
@@ -151,14 +156,14 @@ void sister_hug_release(struct Actor *obj)
         enemy_attack_hit(obj, obj->target, 0xFF);
         if (obj->work.sister.look == 0)
         {
-            sprite_set_action(obj, 0, 0x4112, 0);
-            sprite_set_action(obj->child, 0, 0x4113, 0);
+            sprite_set_action(obj, 0, SPRITE_SISTER_0, 0);
+            sprite_set_action(obj->child, 0, SPRITE_SISTER_0_HALF, 0);
             SISTER_ACTION(obj, 9);
         }
         else
         {
-            sprite_set_action(obj, 0, 0x4114, 0);
-            sprite_set_action(obj->child, 0, 0x4115, 0);
+            sprite_set_action(obj, 0, SPRITE_SISTER_1, 0);
+            sprite_set_action(obj->child, 0, SPRITE_SISTER_1_HALF, 0);
             SISTER_ACTION(obj, 9);
         }
         WALK_TO(obj, obj->part->homeX, obj->part->homeY, obj->part->homeZ, 0x300);
@@ -305,12 +310,12 @@ void sister_roll_hero_fly(struct Actor *obj)
             sprite_show(obj->child->sprite);
             if (obj->work.sister.look == 0)
             {
-                sprite_set_action(obj, 0, 0x4112, 0);
+                sprite_set_action(obj, 0, SPRITE_SISTER_0, 0);
                 SISTER_ACTION(obj, 0xE);
             }
             else
             {
-                sprite_set_action(obj, 0, 0x4114, 0);
+                sprite_set_action(obj, 0, SPRITE_SISTER_1, 0);
                 SISTER_ACTION(obj, 0xE);
             }
             obj->sprite->rotation = 0;
@@ -357,12 +362,12 @@ void sister_roll_knocked_back(struct Actor *obj)
     obj->child->flags.attached = 1;
     if (obj->work.sister.look == 0)
     {
-        sprite_set_action(obj, 0, 0x4112, 0);
+        sprite_set_action(obj, 0, SPRITE_SISTER_0, 0);
         SISTER_ACTION(obj, 1);
     }
     else
     {
-        sprite_set_action(obj, 0, 0x4114, 0);
+        sprite_set_action(obj, 0, SPRITE_SISTER_1, 0);
         SISTER_ACTION(obj, 1);
     }
     obj->sprite->rotation = 0;
@@ -632,13 +637,13 @@ static inline void sister_add_half(struct Actor *obj, u32 sprite)
 
 void sister_add_half_1(struct Actor *obj)
 {
-    sister_add_half(obj, 0x4115);
+    sister_add_half(obj, SPRITE_SISTER_1_HALF);
 }
 
 /* A sister consists of two pictures, so that she can hold a hero between them. */
 void sister_add_half_0(struct Actor *obj)
 {
-    sister_add_half(obj, 0x4113);
+    sister_add_half(obj, SPRITE_SISTER_0_HALF);
 }
 
 void jojora_taunt_arrive(struct Actor *obj)

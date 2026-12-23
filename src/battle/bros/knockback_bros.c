@@ -249,7 +249,7 @@ void knockback_bros_missed_fall(struct Actor *self)
     if (mario->flags.arrived)
     {
         HERO_PLAY_ONCE(mario, HERO_LAND, SPRITE_MARIO);
-        effect_spawn_at(0x33, POS_PX(mario), mario);
+        effect_spawn_at(EFFECT_FALL_FLAT, POS_PX(mario), mario);
         self->state = knockback_bros_missed_land;
     }
 }
@@ -432,7 +432,7 @@ void knockback_bros_weak_land(struct Actor *self)
     if (mario->flags.arrived)
     {
         play_sound(SE_FALL_FLAT, -1);
-        effect_spawn_at(0x1E, POS_PX(mario), mario);
+        effect_spawn_at(EFFECT_LANDING, POS_PX(mario), mario);
         HERO_PLAY_ONCE(mario, 8, SPRITE_MARIO_KNOCKBACK);
         self->state = knockback_bros_weak_return;
     }
@@ -548,7 +548,7 @@ void knockback_adv_weak_land(struct Actor *self)
     if (mario->flags.arrived)
     {
         play_sound(SE_FALL_FLAT, -1);
-        effect_spawn_at(0x1E, POS_PX(mario), mario);
+        effect_spawn_at(EFFECT_LANDING, POS_PX(mario), mario);
         HERO_PLAY_ONCE(mario, 8, SPRITE_MARIO_KNOCKBACK);
         self->state = knockback_adv_weak_return;
     }
@@ -589,7 +589,7 @@ void knockback_bros_shoot(struct Actor *self)
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *target = self->target;
 
-    effect_spawn_at(0x2FE6, POS_PX(mario) + 8, mario);
+    effect_spawn_at(EFFECT_HIT_BRO, POS_PX(mario) + 8, mario);
     if (ACTOR_ACTIVE(mario))
     {
         path_set_end(mario, AIM_X(target) - 10, AIM_Y(target) + 3, AIM_Z(target) - 0x15, -1);
@@ -693,7 +693,7 @@ void knockback_bros_land(struct Actor *self)
     if (mario->flags.arrived)
     {
         play_sound(SE_FALL_FLAT, -1);
-        effect_spawn_at(0x1E, POS_PX(mario), mario);
+        effect_spawn_at(EFFECT_LANDING, POS_PX(mario), mario);
         HERO_PLAY_ONCE(mario, 7, SPRITE_MARIO_KNOCKBACK);
         self->state = knockback_bros_return;
     }
@@ -717,7 +717,7 @@ void knockback_adv_shoot(struct Actor *self)
     struct Actor *target = self->target;
 
     PICK_NEXT_KNOCKBACK(mario, marioPart->body.dy, 4, gKnockbackKickFirst, gKnockbackKickRange);
-    effect_spawn_at(0x2FE6, POS_PX(mario) + 8, mario);
+    effect_spawn_at(EFFECT_HIT_BRO, POS_PX(mario) + 8, mario);
     if (ACTOR_ACTIVE(mario))
     {
         path_set_end(mario, AIM_X(target) - 10, AIM_Y(target) + 3, AIM_Z(target) - 0x15, -1);
@@ -836,7 +836,7 @@ void knockback_adv_short_land(struct Actor *self)
     if (mario->flags.arrived)
     {
         play_sound(SE_FALL_FLAT, -1);
-        effect_spawn_at(0x1E, POS_PX(mario), mario);
+        effect_spawn_at(EFFECT_LANDING, POS_PX(mario), mario);
         HERO_PLAY_ONCE(mario, 7, SPRITE_MARIO_KNOCKBACK);
         self->state = knockback_adv_short_return;
     }
@@ -952,7 +952,7 @@ void knockback_adv_bat_back(struct Actor *self)
         target->part->battleFlags.staysUp = 0;
         if (target->part->hp == 0)
             enemy_defeat(target);
-        effect_spawn_at(0x1E, POS_PX(mario), mario);
+        effect_spawn_at(EFFECT_LANDING, POS_PX(mario), mario);
         HERO_PLAY_ONCE(mario, 7, SPRITE_MARIO_KNOCKBACK);
         HERO_START_PATH(luigi, 0x2F);
         self->state = knockback_adv_drop_return;
@@ -978,7 +978,7 @@ void knockback_adv_shoot_again(struct Actor *self)
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     PICK_NEXT_KNOCKBACK(mario, marioPart->body.dy, 4, gKnockbackKickFirst, gKnockbackKickRange);
-    effect_spawn_at(0x2FE6, mario->posX / 0x100 - 4, mario->posY / 0x100, mario->posZ / 0x100, mario);
+    effect_spawn_at(EFFECT_HIT_BRO, mario->posX / 0x100 - 4, mario->posY / 0x100, mario->posZ / 0x100, mario);
     HERO_PLAY_ONCE(luigi, 4, SPRITE_LUIGI_KNOCKBACK);
     HERO_START_PATH(luigi, 4);
     SET_TIMING_RESULT(luigi, TIMING_PENDING);
@@ -1102,7 +1102,7 @@ void knockback_adv_finish_land(struct Actor *self)
     if (mario->flags.arrived)
     {
         play_sound(SE_FALL_FLAT, -1);
-        effect_spawn_at(0x1E, POS_PX(mario), mario);
+        effect_spawn_at(EFFECT_LANDING, POS_PX(mario), mario);
         HERO_PLAY_ONCE(mario, 7, SPRITE_MARIO_KNOCKBACK);
         self->state = knockback_adv_finish_return;
     }

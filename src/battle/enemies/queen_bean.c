@@ -15,6 +15,8 @@
 #include "struct/sprite_node.h"
 #include "system/sound.h"
 
+#define SE_QUEEN_BEAN_STRIKE 0x10C
+
 static inline void wave_add_node(struct Actor *self)
 {
     struct SpriteNode *node = sprite_node_alloc(self->baseX, self->baseY, self->baseZ);
@@ -135,7 +137,7 @@ void queen_bean_slow_strike(struct Actor *self)
     {
         sprite_set_action(self, 0x13, 0, 0);
         effect_spawn_at(0x2841, BASE_PX(self), self);
-        play_sound(0x10C, -1);
+        play_sound(SE_QUEEN_BEAN_STRIKE, -1);
         self->state = queen_bean_slow_wave;
     }
 }
@@ -204,7 +206,7 @@ void queen_bean_wave_b_strike(struct Actor *self)
     {
         sprite_set_action(self, 0x10, 0, 0);
         effect_spawn_at(0x2829, BASE_PX(self), self);
-        play_sound(0x10C, -1);
+        play_sound(SE_QUEEN_BEAN_STRIKE, -1);
         self->state = queen_bean_wave_b_send;
     }
 }
@@ -273,7 +275,7 @@ void queen_bean_wave_a_strike(struct Actor *self)
     {
         sprite_set_action(self, 0xD, 0, 0);
         effect_spawn_at(0x2811, BASE_PX(self), self);
-        play_sound(0x10C, -1);
+        play_sound(SE_QUEEN_BEAN_STRIKE, -1);
         self->state = queen_bean_wave_a_send;
     }
 }

@@ -13,6 +13,16 @@ struct SpriteNode;
 struct TaskNode;
 struct TileStrip;
 
+/* Effects of the bros (effect_spawn_at), named after the moments they appear at */
+enum BroEffect
+{
+    EFFECT_LANDING = 0x1E, /* lands on his feet */
+    EFFECT_FALL_FLAT = 0x33, /* falls down, SE_FALL_FLAT */
+    EFFECT_ON_BRO = 0x2F7D, /* lands on the other one, or is caught by him */
+    EFFECT_HIT_BRO = 0x2FE6, /* the hammer hits the other one */
+    EFFECT_BOUNCE = 0x2FF9 /* bounces off, or is turned faster */
+};
+
 void point_model_spawn(u32 x, u32 y, u32 z, u32 frames, void (*step)(struct PointModel *), u32 spriteId,
                        u32 anim, u32 noPoints, u32 count, u32 mirrored, u32 flipX, const u32 *state,
                        u32 stateWords);

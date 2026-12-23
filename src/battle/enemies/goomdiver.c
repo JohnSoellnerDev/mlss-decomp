@@ -20,6 +20,8 @@
 #include "system/ram_routines.h"
 #include "system/sound.h"
 
+#define SE_GOOMDIVER_HOP 0xD8
+
 /* The arc is a parabola: the peak lies 0x1000 above the start, at half of the frames. */
 void goomdiver_hop_start(struct Actor *obj)
 {
@@ -32,7 +34,7 @@ void goomdiver_hop_start(struct Actor *obj)
         struct Actor *target;
 
         contact_list_add_enemy(obj);
-        play_sound(0xD8, -1);
+        play_sound(SE_GOOMDIVER_HOP, -1);
         target = obj->target;
         obj->targetX = target->part->homeX;
         obj->targetY = target->part->homeY;
@@ -55,7 +57,7 @@ void goomdiver_hop_fly(struct Actor *obj)
     FLY_ARC(obj, 0x1000);
     if (obj->timer > obj->work.arc.frames)
     {
-        play_sound(0xD8, -1);
+        play_sound(SE_GOOMDIVER_HOP, -1);
         obj->timer = 18;
         sprite_set_action(obj, 6, 0, 0);
         effect_spawn_at(0x120A, BASE_PX(obj), obj);
@@ -75,7 +77,7 @@ void goomdiver_swim_set_off(struct Actor *obj)
     {
         sprite_set_action(obj, 4, 0, 0);
         obj->work.curve.frames = 0;
-        play_sound(0xD8, -1);
+        play_sound(SE_GOOMDIVER_HOP, -1);
         START_CURVE(obj, gGoomdiverPathPoints, gGoomdiverPathOffsets, gHeapTagGoomdiverPath, 0x100);
         obj->state = goomdiver_swim_follow_path;
     }

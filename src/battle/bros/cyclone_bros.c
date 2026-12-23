@@ -243,7 +243,7 @@ void cyclone_bros_missed_fall(struct Actor *self)
     {
         play_sound(SE_FALL_FLAT, -1);
         HERO_PLAY_ONCE(mario, HERO_LAND, SPRITE_MARIO);
-        effect_spawn_at(0x33, POS_PX(mario), mario);
+        effect_spawn_at(EFFECT_FALL_FLAT, POS_PX(mario), mario);
         self->state = cyclone_bros_missed_land;
     }
 }
@@ -278,7 +278,7 @@ void cyclone_bros_strike_wait(struct Actor *self)
     path_advance_flagged(luigi);
     if (luigi->flags.arrived)
     {
-        effect_spawn_at(0x2FE6, POS_PX(mario), mario);
+        effect_spawn_at(EFFECT_HIT_BRO, POS_PX(mario), mario);
         play_sound(SE_SOFT_LANDING, -1);
         HERO_START_PATH(mario, 24);
         self->state = cyclone_bros_flatten;
@@ -304,7 +304,7 @@ void cyclone_bros_flatten(struct Actor *self)
         HERO_PLAY_LOOP(luigi, 6, SPRITE_LUIGI_HAMMER);
         mario->sprite->scaleY = 0x100;
         HERO_PLAY_LOOP(mario, 0, SPRITE_MARIO_CYCLONE);
-        effect_spawn_at(0x2FF9, POS_PX(mario), mario);
+        effect_spawn_at(EFFECT_BOUNCE, POS_PX(mario), mario);
         mario->work.press.hits = 0;
         mario->work.press.stage = 1;
         SET_TIMING_RESULT(luigi, TIMING_PENDING);
@@ -390,12 +390,12 @@ void cyclone_bros_wind_up(struct Actor *self)
             battle_word_show(1, mario, 0x16, -0x18);
             if (mario->work.press.stage == firstMark + 1)
             {
-                effect_spawn_at(0x2FF9, POS_PX(mario), mario);
+                effect_spawn_at(EFFECT_BOUNCE, POS_PX(mario), mario);
                 HERO_PLAY_LOOP(mario, 1, SPRITE_MARIO_CYCLONE);
             }
             if (mario->work.press.stage == secondMark + 1)
             {
-                effect_spawn_at(0x2FF9, POS_PX(mario), mario);
+                effect_spawn_at(EFFECT_BOUNCE, POS_PX(mario), mario);
                 HERO_PLAY_LOOP(mario, 2, SPRITE_MARIO_CYCLONE);
             }
         }
@@ -463,7 +463,7 @@ void cyclone_bros_spin(struct Actor *self)
     if (!mario->flags.arrived)
         return;
 
-    effect_spawn_at(0x2FF9, POS_PX(mario), mario);
+    effect_spawn_at(EFFECT_BOUNCE, POS_PX(mario), mario);
     mario->work.press.stage--;
     if (gWorld->turnFlags.brosLevel == 0)
     {
@@ -681,7 +681,7 @@ void cyclone_bros_luigi_fall(struct Actor *self)
     {
         play_sound(SE_FALL_FLAT, -1);
         HERO_ACT_ONCE(luigi, HERO_LAND);
-        effect_spawn_at(0x33, POS_PX(luigi), luigi);
+        effect_spawn_at(EFFECT_FALL_FLAT, POS_PX(luigi), luigi);
         self->state = cyclone_bros_luigi_return;
     }
 }

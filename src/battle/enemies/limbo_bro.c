@@ -15,6 +15,8 @@
 #include "struct/sprite.h"
 #include "system/sound.h"
 
+#define SE_LIMBO 0x112
+
 /* Where he falls over, his height is divided by 0x1000 instead of 0x100; it is 0 anyway. */
 void limbo_bro_light_limbo(struct Actor *obj)
 {
@@ -38,7 +40,7 @@ void limbo_bro_light_limbo(struct Actor *obj)
         path_set_speed(obj, obj->work.entrance.start);
         sprite_set_action(obj, 5, 0, 0);
         obj->sprite->animSpeed = obj->work.entrance.animSpeed;
-        play_sound(0x112, -1);
+        play_sound(SE_LIMBO, -1);
     }
 }
 
@@ -52,7 +54,7 @@ void limbo_bro_light_limbo_on(struct Actor *obj)
         path_set_speed(obj, obj->work.entrance.start);
         sprite_set_action(obj, 5, 0, 0);
         obj->sprite->animSpeed = obj->work.entrance.animSpeed;
-        play_sound(0x112, -1);
+        play_sound(SE_LIMBO, -1);
         obj->state = limbo_bro_light_arrive;
     }
 }
@@ -138,7 +140,7 @@ void limbo_bro_ram_limbo(struct Actor *obj)
         path_set_speed(obj, obj->work.entrance.start);
         sprite_set_action(obj, 5, 0, 0);
         obj->sprite->animSpeed = obj->work.entrance.animSpeed;
-        play_sound(0x112, -1);
+        play_sound(SE_LIMBO, -1);
         contact_list_add_enemy(obj);
         obj->handlers[2] = limbo_bro_ram_on_hammer;
     }
@@ -155,7 +157,7 @@ void limbo_bro_ram_limbo_on(struct Actor *obj)
         path_set_speed(obj, obj->work.entrance.start);
         sprite_set_action(obj, 5, 0, 0);
         obj->sprite->animSpeed = obj->work.entrance.animSpeed;
-        play_sound(0x112, -1);
+        play_sound(SE_LIMBO, -1);
         obj->state = limbo_bro_ram_arrive;
     }
 }
@@ -257,7 +259,7 @@ void limbo_bro_ram_arrive(struct Actor *obj)
     {
         obj->sprite->flags.mode = ANIM_HOLD_LAST;
         path_set_frames(obj, 0x28);
-        sound_stop_song(0x112);
+        sound_stop_song(SE_LIMBO);
         obj->state = limbo_bro_ram_wind_up;
     }
 }
@@ -267,7 +269,7 @@ void limbo_bro_ram_fall(struct Actor *obj)
     if (path_step(obj) == 0)
     {
         PLAY_ONCE(obj, 6);
-        sound_stop_song(0x112);
+        sound_stop_song(SE_LIMBO);
         effect_spawn_at(0x215C, BASE_PX(obj), obj);
         obj->state = limbo_bro_ram_lie;
     }
@@ -299,7 +301,7 @@ void limbo_bro_light_arrive(struct Actor *obj)
     if (path_step(obj) == 0)
     {
         PLAY_ONCE(obj, 0xF);
-        sound_stop_song(0x112);
+        sound_stop_song(SE_LIMBO);
         obj->state = limbo_bro_light_reach_up;
     }
 }
@@ -309,7 +311,7 @@ void limbo_bro_light_fall(struct Actor *obj)
     if (path_step(obj) == 0)
     {
         PLAY_ONCE(obj, 6);
-        sound_stop_song(0x112);
+        sound_stop_song(SE_LIMBO);
         effect_spawn_at(0x215C, BASE_PX(obj), obj);
         obj->state = limbo_bro_light_lie;
     }

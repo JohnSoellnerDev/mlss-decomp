@@ -24,6 +24,10 @@
 #include "system/ram_routines.h"
 #include "system/sound.h"
 
+#define SE_BIRDO_INHALE 0xD2
+#define SE_EGG_SHAKE 0xA7
+#define SPRITE_EGG_HATCH 0x40E7
+
 extern u8 gBirdoVolleyRow;
 extern u8 gBirdoVolleyStep;
 extern const u8 gBirdoVolleyOrders[];
@@ -412,7 +416,7 @@ void egg_hatch_land(struct Actor *obj)
     if (obj->posZ <= 0)
     {
         obj->posZ = 0;
-        sprite_set_action(obj, 3, 0x40E7, 0);
+        sprite_set_action(obj, 3, SPRITE_EGG_HATCH, 0);
         mario = &gWorld->slots[SLOT_MARIO]->body;
         luigi = &gWorld->slots[SLOT_LUIGI]->body;
         if (mt19937_next() & 1)
@@ -425,7 +429,7 @@ void egg_hatch_land(struct Actor *obj)
         obj->flags.absTarget = 1;
         obj->motionStart = 0;
         start_motion(obj);
-        play_sound(0xA7, -1);
+        play_sound(SE_EGG_SHAKE, -1);
         obj->state = egg_hatch_choose_hero;
     }
 }
@@ -1192,8 +1196,8 @@ s32 egg_hatch_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
 
     if (contact != 0)
         return contact;
-    sound_stop_song(0xA7);
-    sprite_set_action(obj, 4, 0x40E7, 0);
+    sound_stop_song(SE_EGG_SHAKE);
+    sprite_set_action(obj, 4, SPRITE_EGG_HATCH, 0);
     obj->motionLeft = contact;
     obj->state = egg_hatch_explode;
     play_sound(SE_BUMP, -1);
@@ -1202,8 +1206,8 @@ s32 egg_hatch_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
 
 s32 egg_hatch_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    sound_stop_song(0xA7);
-    sprite_set_action(obj, 4, 0x40E7, 0);
+    sound_stop_song(SE_EGG_SHAKE);
+    sprite_set_action(obj, 4, SPRITE_EGG_HATCH, 0);
     obj->motionLeft = 0;
     obj->state = egg_hatch_explode;
     play_sound(SE_BUMP, -1);
@@ -1214,7 +1218,7 @@ void egg_hatch_gone(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        sound_stop_song(0xA7);
+        sound_stop_song(SE_EGG_SHAKE);
         contact_list_remove(obj);
         part_release(obj->part);
         part_leave_ring(obj->part);
@@ -1224,7 +1228,7 @@ void egg_hatch_gone(struct Actor *obj)
 void egg_hatch_jump_out(struct Actor *obj)
 {
     effect_spawn_at(0x209E, BASE_PX(obj), obj);
-    sprite_set_action(obj, 2, 0x40E7, 0);
+    sprite_set_action(obj, 2, SPRITE_EGG_HATCH, 0);
     obj->work.fall.speed = 0x300;
     obj->work.fall.gravity = 0x33;
     obj->state = egg_hatch_land;
@@ -1245,7 +1249,7 @@ void birdo_inhale_start(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         sound_stop_song(SE_ENEMY_WALK);
-        play_sound(0xD2, -1);
+        play_sound(SE_BIRDO_INHALE, -1);
         sprite_set_action(obj, 3, 0, 0);
         obj->timer = 10;
         obj->work.target.count = 10;
@@ -1284,7 +1288,7 @@ s32 birdo_inhale_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kin
 
     if (slot != 0)
         return slot;
-    sound_stop_song(0xD2);
+    sound_stop_song(SE_BIRDO_INHALE);
     sprite_set_action(obj, 1, 0, 0);
     obj->targetX = 0x3C;
     obj->state = birdo_inhale_hit_wait;
@@ -1294,7 +1298,7 @@ s32 birdo_inhale_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kin
 
 s32 birdo_inhale_catch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    sound_stop_song(0xD2);
+    sound_stop_song(SE_BIRDO_INHALE);
     if (obj->target->onEnd != NULL)
         obj->target->onEnd(obj->target);
     obj->target->state = hero_inhaled_wait;

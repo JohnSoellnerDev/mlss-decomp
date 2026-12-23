@@ -1577,7 +1577,7 @@ void hero_ko_move(struct TaskNode *task)
         else
             sprite_set_action(obj, 0, SPRITE_LUIGI_KO, 0);
         obj->sprite->flags.mode = ANIM_HOLD_LAST;
-        effect_spawn_at(0x33, BASE_PX(obj), obj);
+        effect_spawn_at(EFFECT_FALL_FLAT, BASE_PX(obj), obj);
         task->fn = hero_ko_lie;
     }
 }
@@ -2079,7 +2079,7 @@ void hero_dropped_fall(struct Actor *obj)
             anim = SPRITE_LUIGI_KO;
         sprite_set_action(obj, 0xC, anim, 0);
         obj->sprite->flags.mode = ANIM_HOLD_LAST;
-        effect_spawn_at(0x33, BASE_PX(obj), obj);
+        effect_spawn_at(EFFECT_FALL_FLAT, BASE_PX(obj), obj);
         obj->state = hero_dropped_lie;
     }
 }
