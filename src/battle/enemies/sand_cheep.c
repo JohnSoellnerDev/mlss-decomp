@@ -65,8 +65,8 @@ void sand_fish_emerge(struct Actor *obj)
             child->targetY = child->baseY;
             child->targetZ = child->baseZ;
             ARC_FROM_BASE(child);
-            deltaX = child->targetX - (child->u.dx << 8);
-            deltaY = child->targetY - (child->dy << 8);
+            deltaX = child->targetX - PIXELS(child->u.dx);
+            deltaY = child->targetY - PIXELS(child->dy);
             frames = SQRT(deltaX * deltaX + deltaY * deltaY) / 0x133;
             /* height = 0x3000 - curve * (t - frames / 2)^2 (sand_cheep_leap_fly) */
             curve = 0x3000 / ((frames / 2) * (frames / 2));

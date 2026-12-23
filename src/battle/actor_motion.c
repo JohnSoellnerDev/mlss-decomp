@@ -305,7 +305,7 @@ s32 contact_face(struct Actor *obj, struct Actor *other)
     }
 
     /* x */
-    gap = (other->baseX + (otherHi << 8)) - (obj->baseX + (selfLo << 8));
+    gap = (other->baseX + PIXELS(otherHi)) - (obj->baseX + PIXELS(selfLo));
     approach = (other->baseX - obj->baseX) - (other->posX - obj->posX);
     if (gap >= 0)
     {
@@ -313,7 +313,7 @@ s32 contact_face(struct Actor *obj, struct Actor *other)
     }
     else
     {
-        gap = (obj->baseX + (selfHi << 8)) - (other->baseX + (otherLo << 8));
+        gap = (obj->baseX + PIXELS(selfHi)) - (other->baseX + PIXELS(otherLo));
         approach = -approach;
         face = 0;
         if (gap >= 0)
@@ -323,7 +323,7 @@ s32 contact_face(struct Actor *obj, struct Actor *other)
         return 0;
 
     /* y */
-    newGap = (other->baseY + (otherBox[4] << 8)) - (obj->baseY + (selfBox[5] << 8));
+    newGap = (other->baseY + PIXELS(otherBox[4])) - (obj->baseY + PIXELS(selfBox[5]));
     newApproach = (other->baseY - obj->baseY) - (other->posY - obj->posY);
     if (newGap >= 0)
     {
@@ -331,7 +331,7 @@ s32 contact_face(struct Actor *obj, struct Actor *other)
     }
     else
     {
-        newGap = (obj->baseY + (selfBox[4] << 8)) - (other->baseY + (otherBox[5] << 8));
+        newGap = (obj->baseY + PIXELS(selfBox[4])) - (other->baseY + PIXELS(otherBox[5]));
         newApproach = -newApproach;
         newFace = 0;
         if (newGap >= 0)
@@ -351,7 +351,7 @@ s32 contact_face(struct Actor *obj, struct Actor *other)
     }
 
     /* height */
-    newGap = (other->baseZ + (otherBox[2] << 8)) - (obj->baseZ + (selfBox[3] << 8));
+    newGap = (other->baseZ + PIXELS(otherBox[2])) - (obj->baseZ + PIXELS(selfBox[3]));
     newApproach = (other->baseZ - obj->baseZ) - (other->posZ - obj->posZ);
     if (newGap >= 0)
     {
@@ -359,7 +359,7 @@ s32 contact_face(struct Actor *obj, struct Actor *other)
     }
     else
     {
-        newGap = (obj->baseZ + (selfBox[2] << 8)) - (other->baseZ + (otherBox[3] << 8));
+        newGap = (obj->baseZ + PIXELS(selfBox[2])) - (other->baseZ + PIXELS(otherBox[3]));
         newApproach = -newApproach;
         newFace = 0;
         if (newGap >= 0)

@@ -327,7 +327,7 @@ void inhaled_item_hop(struct Actor *obj)
         obj->sprite->rotation = obj->work.spin.rotation;
     }
     obj->posX += PIXELS(2);
-    obj->posY = (obj->dy << 8) + (((obj->u.dx << 8) - obj->posX) * obj->targetY) / obj->targetX;
+    obj->posY = PIXELS(obj->dy) + ((PIXELS(obj->u.dx) - obj->posX) * obj->targetY) / obj->targetX;
     obj->posZ += obj->targetZ;
     obj->targetZ -= 0x80;
     if (obj->work.spin.kind == INHALED_SPIKED_BALL)
@@ -343,7 +343,7 @@ void inhaled_item_hop(struct Actor *obj)
         obj->targetZ = PIXELS(2);
         obj->posZ = 0;
     }
-    if (obj->posX > (obj->u.dx << 8))
+    if (obj->posX > PIXELS(obj->u.dx))
     {
         MOVE_TO(obj, obj->part->homeX, obj->part->homeY + ONE_PIXEL, obj->part->homeZ + PIXELS(32), 0x200);
         obj->state = inhaled_item_vanish;

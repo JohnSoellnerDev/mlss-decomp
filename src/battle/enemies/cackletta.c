@@ -304,7 +304,7 @@ void hero_drop_from_hole(struct Actor *obj)
         REG_BUF_BLDALPHA = BLDALPHA_BLEND(8, 8);
         sprite_set_action(obj, 0, gHeroPoseSprites[world->brosFlags.carrying][0][0] + ~obj->part->id, 0);
         obj->sprite->flags.hold = 1;
-        obj->baseZ = obj->posZ = (battle_map_camera_y(gWorld->battleMap) << 8) + obj->part->homeY;
+        obj->baseZ = obj->posZ = PIXELS(battle_map_camera_y(gWorld->battleMap)) + obj->part->homeY;
         if (obj->part->hp != 0)
         {
             path_set_end(obj, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY), 0, -1);

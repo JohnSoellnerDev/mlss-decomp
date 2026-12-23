@@ -15,8 +15,8 @@ struct Sprite;
 struct CartObj *cart_obj_init(struct CartObj *obj, const struct CartSpawn *spawn)
 {
     obj->klass = &gCartObjClass;
-    obj->pos.x = obj->prev.x = spawn->x << 8;
-    obj->pos.y = obj->prev.y = spawn->y << 8;
+    obj->pos.x = obj->prev.x = PIXELS(spawn->x);
+    obj->pos.y = obj->prev.y = PIXELS(spawn->y);
     obj->speedX = 0;
     obj->speedY = 0;
     obj->accelX = 0;

@@ -610,8 +610,8 @@ void old_cart_game_center_camera(struct OldCartGame *game)
 {
     s32 dx = game->mario->pos.x - game->luigi->pos.x;
 
-    game->scroll.pos.x = game->luigi->pos.x + dx / 2 - (SCREEN_WIDTH / 2 << 8);
-    game->scroll.pos.y = (game->luigi->pos.y + game->mario->pos.y) / 2 - (140 << 8);
+    game->scroll.pos.x = game->luigi->pos.x + dx / 2 - PIXELS(SCREEN_WIDTH / 2);
+    game->scroll.pos.y = (game->luigi->pos.y + game->mario->pos.y) / 2 - PIXELS(140);
 
     if (game->scroll.pos.x < 0)
         game->scroll.pos.x = 0;
@@ -624,7 +624,7 @@ void old_cart_game_center_camera(struct OldCartGame *game)
     if (game->scroll.pos.y < 0)
         game->scroll.pos.y = 0;
     else if (game->scroll.pos.y >> 8 >= 96)
-        game->scroll.pos.y = 96 << 8;
+        game->scroll.pos.y = PIXELS(96);
 }
 
 struct CartObj *old_cart_obj_create(struct OldCartGame *game, const struct CartSpawn *spawn)

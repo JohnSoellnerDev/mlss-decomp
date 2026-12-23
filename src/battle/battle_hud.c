@@ -107,7 +107,7 @@ void bro_jump_start(struct TaskNode *task)
         return;
     }
     play_sound(SE_BRO_JUMP, -1);
-    bro->dh = jump_speed(32 << 8, FIGURE_JUMP_GRAVITY);
+    bro->dh = jump_speed(PIXELS(32), FIGURE_JUMP_GRAVITY);
     if (bro == &gWorld->active->body)
         sprite_set_action(bro, gWorld->active->body.touchFlags.hitMario ? 5 : 0xA, 0, 0);
     else
@@ -647,8 +647,8 @@ void command_block_fly_step(struct BlockFlight *task)
     else
     {
         t = (s16)task->progress;
-        fromX = task->startX << 8;
-        fromY = task->startY << 8;
+        fromX = PIXELS(task->startX);
+        fromY = PIXELS(task->startY);
         toX = block->targetX;
         toY = block->targetY;
         /* the part of the way done, 0x100 = all */
@@ -714,7 +714,7 @@ s32 command_block_check_hit(u32 slot)
     bro = &gWorld->active->body;
     if (bro->dh < 0)
         return 0;
-    topZ = CMD_BLOCK_TOP_Z - (part_height(bro->part) << 8);
+    topZ = CMD_BLOCK_TOP_Z - PIXELS(part_height(bro->part));
     if (bro->posZ < topZ)
         return 0;
     bro->posZ = topZ;
@@ -2599,12 +2599,12 @@ void cursor_set_position(s32 x, s32 y, s32 z)
 {
     struct Actor *cursor = gWorld->cursor;
 
-    cursor->targetX = x << 8;
-    cursor->posX = x << 8;
-    cursor->targetY = y << 8;
-    cursor->posY = y << 8;
-    cursor->targetZ = z << 8;
-    cursor->posZ = z << 8;
+    cursor->targetX = PIXELS(x);
+    cursor->posX = PIXELS(x);
+    cursor->targetY = PIXELS(y);
+    cursor->posY = PIXELS(y);
+    cursor->targetZ = PIXELS(z);
+    cursor->posZ = PIXELS(z);
 }
 
 /* Returns x moved right by 4 for each hex digit of value (at least one digit), i.e. where a

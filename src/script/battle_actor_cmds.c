@@ -285,7 +285,7 @@ u32 cmd_own_set_value(struct BattleScript *script, void *unused, u32 *args)
         if (*args & ARG_FRACTION)
             own_slot_actor(slot)->baseSpeed = (*args & ARG_FRACTION_MASK) << 4;
         else
-            own_slot_actor(slot)->baseSpeed = *args << 8;
+            own_slot_actor(slot)->baseSpeed = PIXELS(*args);
         break;
     case 2:
         sprite = own_slot_sprite(slot);
@@ -365,7 +365,7 @@ u32 cmd_slot_set_value(struct BattleScript *script, void *unused, u32 *args)
         if (*args & ARG_FRACTION)
             own_slot_actor(slot)->baseSpeed = (*args & ARG_FRACTION_MASK) << 4;
         else
-            own_slot_actor(slot)->baseSpeed = *args << 8;
+            own_slot_actor(slot)->baseSpeed = PIXELS(*args);
         break;
     case 2:
         sprite = own_slot_sprite(slot);
@@ -445,7 +445,7 @@ u32 cmd_own_slide_to_stop(struct BattleScript *script, void *unused, s32 *args)
         actor = WORK_SLOT_ACTOR(OWN_SLOT(script));
     args[0] <<= 4; /* to 1/0x100 pixels */
     actor->arcHeight = args[0];
-    actor->dhStep = stop_accel(args[0], args[1] << 8);
+    actor->dhStep = stop_accel(args[0], PIXELS(args[1]));
     actor_start_motion_task(actor);
     return 1;
 }

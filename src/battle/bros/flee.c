@@ -283,7 +283,7 @@ void flee_run(struct Actor *self)
     if (self->posX < self->work.flee.x)
         self->posX = self->work.flee.x;
 
-    stopX = battle_map_camera_x(battle_map()) * 0x100 + (12 << 8);
+    stopX = battle_map_camera_x(battle_map()) * 0x100 + PIXELS(12);
     if (stopX >= self->posX)
     {
         self->posX = stopX;
@@ -582,7 +582,7 @@ void flee_carrying_run(struct Actor *self)
     if (self->posX < self->work.flee.x)
         self->posX = self->work.flee.x;
 
-    stopX = battle_map_camera_x(battle_map()) * 0x100 + (12 << 8);
+    stopX = battle_map_camera_x(battle_map()) * 0x100 + PIXELS(12);
     if (stopX >= self->posX)
     {
         self->posX = stopX;

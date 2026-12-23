@@ -257,14 +257,14 @@ u32 old_cart_mario_dropper_update(struct CartObj *obj, struct TileRing *ground, 
     case 2:
         break;
     default:
-        obj->u.dropper.groundY = tile_ring_ground_y(ground, obj->pos.x) << 8;
+        obj->u.dropper.groundY = PIXELS(tile_ring_ground_y(ground, obj->pos.x));
         switch (obj->state)
         {
         case DROP_STATE_IDLE:
         case DROP_STATE_DONE:
             break;
         case DROP_STATE_ARMED:
-            if (obj->pos.x - gOldCartGame->mario->pos.x < 130 << 8)
+            if (obj->pos.x - gOldCartGame->mario->pos.x < PIXELS(130))
             {
                 obj->u.dropper.timer = 15;
                 cart_obj_set_anim(obj, CART_ANIM_DROPPER_SHAKE);
@@ -350,14 +350,14 @@ u32 old_cart_luigi_dropper_update(struct CartObj *obj, struct TileRing *ground, 
         obj->state = DROP_STATE_IDLE;
         break;
     default:
-        obj->u.dropper.groundY = tile_ring_ground_y(ground, obj->pos.x) << 8;
+        obj->u.dropper.groundY = PIXELS(tile_ring_ground_y(ground, obj->pos.x));
         switch (obj->state)
         {
         case DROP_STATE_IDLE:
         case DROP_STATE_DONE:
             break;
         case DROP_STATE_ARMED:
-            if (obj->pos.x - gOldCartGame->luigi->pos.x < 130 << 8)
+            if (obj->pos.x - gOldCartGame->luigi->pos.x < PIXELS(130))
             {
                 obj->u.dropper.timer = 15;
                 cart_obj_set_anim(obj, CART_ANIM_DROPPER_SHAKE);
@@ -418,10 +418,10 @@ u32 old_cart_ground_bat_update(struct CartObj *obj, struct TileRing *ground, s16
             MOVER_SWING(obj);
             if (obj->variant == 1)
             {
-                if (obj->pos.x - gOldCartGame->mario->pos.x >= 180 << 8)
+                if (obj->pos.x - gOldCartGame->mario->pos.x >= PIXELS(180))
                     break;
             }
-            else if (obj->pos.x - gOldCartGame->mario->pos.x >= -(40 << 8))
+            else if (obj->pos.x - gOldCartGame->mario->pos.x >= -PIXELS(40))
                 break;
             old_cart_ground_bat_knock_away(obj, gravity);
         }
@@ -454,7 +454,7 @@ u32 old_cart_ground_bat_update(struct CartObj *obj, struct TileRing *ground, s16
                 }
                 cart_obj_get_sprite(obj)->rotation = 0;
                 cart_obj_fall(obj, gravity);
-                if (obj->pos.y >= (tile_ring_ground_y(ground, obj->pos.x) << 8) - (16 << 8))
+                if (obj->pos.y >= PIXELS(tile_ring_ground_y(ground, obj->pos.x)) - PIXELS(16))
                 {
                     if (obj->pos.x > gOldCartGame->mario->pos.x)
                         obj->speedX = -400;
@@ -544,7 +544,7 @@ u32 old_cart_homing_bat_update(struct CartObj *obj, u32 unused, u16 gravity, s32
         case HOMING_BAT_WAIT:
             if (obj->variant == 0)
             {
-                if (obj->pos.x - gOldCartGame->mario->pos.x < -(50 << 8))
+                if (obj->pos.x - gOldCartGame->mario->pos.x < -PIXELS(50))
                 {
                     old_homing_bat_start_chase(obj);
                 }
@@ -553,7 +553,7 @@ u32 old_cart_homing_bat_update(struct CartObj *obj, u32 unused, u16 gravity, s32
                     MOVER_SWING(obj);
                 }
             }
-            else if (obj->pos.x - gOldCartGame->mario->pos.x < 100 << 8)
+            else if (obj->pos.x - gOldCartGame->mario->pos.x < PIXELS(100))
             {
                 old_homing_bat_start_chase(obj);
             }
@@ -601,7 +601,7 @@ u32 old_cart_homing_bat_update(struct CartObj *obj, u32 unused, u16 gravity, s32
         case HOMING_BAT_KNOCKED:
             cart_obj_fall(obj, gravity);
             /* gone once it is more than 256 px left of the scrollX or 300 px right of it */
-            if (obj->pos.x - *scrollX < -(256 << 8) || obj->pos.x - *scrollX > 300 << 8)
+            if (obj->pos.x - *scrollX < -PIXELS(256) || obj->pos.x - *scrollX > PIXELS(300))
             {
                 obj->pos.x = 0;
                 obj->state = HOMING_BAT_GONE;
@@ -676,7 +676,7 @@ u32 old_cart_diamond_update(struct CartObj *obj, struct TileRing *ground, u16 gr
         return CART_OBJ_KEEP;
     case PICKUP_LEAVING:
         cart_obj_fall(obj, gravity);
-        if (obj->pos.y > 256 << 8)
+        if (obj->pos.y > PIXELS(256))
             return CART_OBJ_DONE;
         return CART_OBJ_KEEP;
     case PICKUP_LANDING:
@@ -742,7 +742,7 @@ u32 old_cart_late_diamond_update(struct CartObj *obj, struct TileRing *ground, u
         return CART_OBJ_KEEP;
     case PICKUP_LEAVING:
         cart_obj_fall(obj, gravity);
-        if (obj->pos.y > 256 << 8)
+        if (obj->pos.y > PIXELS(256))
             return CART_OBJ_DONE;
         return CART_OBJ_KEEP;
     case PICKUP_LANDING:
@@ -835,7 +835,7 @@ u32 old_cart_boo_update(struct CartObj *obj, struct TileRing *ground, s16 gravit
             }
         }
         obj->u.boo.shake = 4 - obj->u.boo.shake;
-        obj->pos.x += (obj->u.boo.shake - 2) << 8;
+        obj->pos.x += PIXELS(obj->u.boo.shake - 2);
         return 0;
     case BOO_CHASE:
     {
@@ -947,7 +947,8 @@ u32 old_cart_mario_sign_update(struct CartObj *obj, struct TileRing *ground, u16
             {
                 gOldCartGame->mario->speedX = 0;
                 bro = gOldCartGame->mario;
-                if (bro->pos.y >= tile_ring_ground_y(&gOldCartGame->tileBufs[MARIO_GROUND], bro->pos.x) << 8)
+                if (bro->pos.y >=
+                    PIXELS(tile_ring_ground_y(&gOldCartGame->tileBufs[MARIO_GROUND], bro->pos.x)))
                 {
                     obj->u.overlay.value++;
                     OBJ_CALL(gOldCartGame->mario, update, NULL, 0, NULL, CART_MSG_PAST_SIGN);
@@ -959,7 +960,8 @@ u32 old_cart_mario_sign_update(struct CartObj *obj, struct TileRing *ground, u16
             {
                 gOldCartGame->luigi->speedX = 0;
                 bro = gOldCartGame->luigi;
-                if (bro->pos.y >= tile_ring_ground_y(&gOldCartGame->tileBufs[LUIGI_GROUND], bro->pos.x) << 8)
+                if (bro->pos.y >=
+                    PIXELS(tile_ring_ground_y(&gOldCartGame->tileBufs[LUIGI_GROUND], bro->pos.x)))
                 {
                     obj->u.overlay.value++;
                     OBJ_CALL(gOldCartGame->luigi, update, NULL, 0, NULL, CART_MSG_PAST_SIGN);
@@ -967,7 +969,7 @@ u32 old_cart_mario_sign_update(struct CartObj *obj, struct TileRing *ground, u16
             }
             if (obj->u.overlay.value > 1)
                 obj->state = SIGN_WAIT_BROS;
-            obj->pos.y = tile_ring_ground_y(ground, obj->pos.x) << 8;
+            obj->pos.y = PIXELS(tile_ring_ground_y(ground, obj->pos.x));
             break;
         case SIGN_WAIT_BROS:
             if (gOldCartGame->mario->state == HERO_STATE_PAST_SIGN &&

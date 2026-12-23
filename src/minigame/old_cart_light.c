@@ -25,7 +25,7 @@ struct OldCartLight *old_cart_light_init(struct OldCartLight *light)
     light->scroll.x = 0;
     light->scroll.y = 0;
     light->offset.x = 0;
-    light->offset.y = -(100 << 8);
+    light->offset.y = -PIXELS(100);
     light->wobbleX = 0;
     light->wobbleY = 0;
     light->wobblePhase = 0;
@@ -70,13 +70,13 @@ struct OldCartLight *old_cart_light_init(struct OldCartLight *light)
 void old_cart_light_move_by_keys(struct OldCartLight *light)
 {
     if (gSys.keys[0].held & DPAD_RIGHT)
-        light->offset.x += 4 << 8;
+        light->offset.x += PIXELS(4);
     if (gSys.keys[0].held & DPAD_LEFT)
-        light->offset.x -= 4 << 8;
+        light->offset.x -= PIXELS(4);
     if (gSys.keys[0].held & DPAD_DOWN)
-        light->offset.y += 4 << 8;
+        light->offset.y += PIXELS(4);
     if (gSys.keys[0].held & DPAD_UP)
-        light->offset.y -= 4 << 8;
+        light->offset.y -= PIXELS(4);
 }
 
 /* The light gets weaker all the time unless a battery is filling it up. */
@@ -111,12 +111,12 @@ void old_cart_light_follow_mario(struct OldCartLight *light, struct Vec2 *target
     s32 y = light->offset.y + target->y;
     s32 wobble;
 
-    if (x > SCREEN_WIDTH << 8)
-        light->offset.x = (SCREEN_WIDTH << 8) - target->x;
+    if (x > PIXELS(SCREEN_WIDTH))
+        light->offset.x = PIXELS(SCREEN_WIDTH) - target->x;
     else if (x < 0)
         light->offset.x = -target->x;
-    if (y > SCREEN_HEIGHT << 8)
-        light->offset.y = (SCREEN_HEIGHT << 8) - target->y;
+    if (y > PIXELS(SCREEN_HEIGHT))
+        light->offset.y = PIXELS(SCREEN_HEIGHT) - target->y;
     else if (y < 0)
         light->offset.y = -target->y;
     if (light->wobblePhase > 0)

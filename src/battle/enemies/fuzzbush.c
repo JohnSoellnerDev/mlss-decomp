@@ -66,19 +66,19 @@ void fuzzbush_throw_release(struct Actor *obj)
 
         if (part->id < 0)
         {
-            dx = part->homeX + PIXELS(40) - (child->u.dx << 8);
-            dy = part->homeY - (child->dy << 8);
+            dx = part->homeX + PIXELS(40) - PIXELS(child->u.dx);
+            dy = part->homeY - PIXELS(child->dy);
         }
         else
         {
-            dx = luigiPart->homeX + PIXELS(40) - (child->u.dx << 8);
-            dy = luigiPart->homeY - (child->dy << 8);
+            dx = luigiPart->homeX + PIXELS(40) - PIXELS(child->u.dx);
+            dy = luigiPart->homeY - PIXELS(child->dy);
         }
     }
     else
     {
-        dx = gHeroHomeX[obj->work.volley.next & one] - (child->u.dx << 8);
-        dy = gHeroHomeY[obj->work.volley.next & one] - (child->dy << 8);
+        dx = gHeroHomeX[obj->work.volley.next & one] - PIXELS(child->u.dx);
+        dy = gHeroHomeY[obj->work.volley.next & one] - PIXELS(child->dy);
     }
     duration = SQRT(dx * dx + dy * dy) / 0x1CC;
     half = duration / 2;
@@ -98,7 +98,7 @@ void burr_fly(struct Actor *obj)
     s32 halfFrames;
     s32 curve;
 
-    FLY_ARC_TO(obj, obj->targetZ << 8);
+    FLY_ARC_TO(obj, PIXELS(obj->targetZ));
     if (obj->posZ < 0)
     {
         obj->posZ = 0;

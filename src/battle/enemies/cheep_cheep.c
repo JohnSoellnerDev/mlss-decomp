@@ -69,9 +69,9 @@ void cheep_leap_swim(struct Actor *obj)
     {
         s32 variant = obj->work.pick.variant;
 
-        MOVE_TO(obj, obj->target->part->homeX + (gCheepLeapParams[variant].dx << 8),
-                obj->target->part->homeY + (gCheepLeapParams[variant].dy << 8),
-                obj->target->part->homeZ + (gCheepLeapParams[variant].dh << 8),
+        MOVE_TO(obj, obj->target->part->homeX + PIXELS(gCheepLeapParams[variant].dx),
+                obj->target->part->homeY + PIXELS(gCheepLeapParams[variant].dy),
+                obj->target->part->homeZ + PIXELS(gCheepLeapParams[variant].dh),
                 gCheepLeapParams[variant].speed);
         sprite_set_action(obj, 3, 0, 0);
         obj->work.pick.frame = 0;
@@ -94,7 +94,7 @@ void cheep_leap_jump(struct Actor *obj)
 
         obj->targetX = obj->target->part->homeX;
         obj->targetY = obj->target->part->homeY;
-        obj->targetZ = obj->target->part->homeZ + (gCheepLeapParams[variant].jumpHeight << 8);
+        obj->targetZ = obj->target->part->homeZ + PIXELS(gCheepLeapParams[variant].jumpHeight);
         obj->flags.absTarget = 1;
         obj->motionSpeed = gCheepLeapParams[variant].jumpSpeed;
         obj->motionStart = 0;

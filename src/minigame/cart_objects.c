@@ -125,7 +125,7 @@ u32 cart_boo_update(struct CartObj *obj, struct TileRing *ground, s16 gravity, s
             }
         }
         obj->u.boo.shake = 4 - obj->u.boo.shake;
-        obj->pos.x += (obj->u.boo.shake - 2) << 8;
+        obj->pos.x += PIXELS(obj->u.boo.shake - 2);
         return 0;
     case BOO_CHASE:
     {
@@ -260,7 +260,7 @@ u32 cart_mario_sign_update(struct CartObj *obj, struct TileRing *ground, u32 unu
         }
         if (obj->u.overlay.value > 1)
             obj->state = SIGN_WAIT_BROS;
-        obj->pos.y = tile_ring_ground_y(ground, obj->pos.x) << 8;
+        obj->pos.y = PIXELS(tile_ring_ground_y(ground, obj->pos.x));
         return CART_OBJ_KEEP;
     case SIGN_WAIT_BROS:
         if (gCartGame->mario->state != HERO_STATE_PAST_SIGN ||
@@ -478,7 +478,7 @@ void cart_guide_follow_mario(struct CartObj *obj)
         speedNow = speed;
         if (speedNow == 0)
         {
-            if (mario->pos.x - obj->pos.x < 60 << 8)
+            if (mario->pos.x - obj->pos.x < PIXELS(60))
                 obj->u.mover.phase = GUIDE_FOLLOW_STOP;
         }
         else if (obj->speedX >= speedNow)

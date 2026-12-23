@@ -217,7 +217,7 @@ void soul_ball_charge(struct Actor *obj)
 {
     PLAY_ONCE(obj, 0x1E);
     obj->u.dx = 0;
-    obj->part->enemyState = obj->target->part->homeY > BALL_CIRCLE_Y << 8;
+    obj->part->enemyState = obj->target->part->homeY > PIXELS(BALL_CIRCLE_Y);
     effect_spawn_at(0x2AE3, BASE_PX(obj), obj);
     obj->state = soul_ball_spit;
     play_sound(SOUND_SOUL_CHARGE, -1);
@@ -232,9 +232,9 @@ void soul_ball_spit(struct Actor *obj)
     {
         PLAY_ONCE(obj, 0x1F);
         ball = actor_spawn_child(obj, 0x4036, NULL);
-        ball->posX = ball->baseX = gSoulBallStartX[*(path = &obj->part->enemyState)] << 8;
-        ball->posY = ball->baseY = gSoulBallStartY[*path] << 8;
-        ball->posZ = ball->baseZ = gSoulBallStartHeights[*path] << 8;
+        ball->posX = ball->baseX = PIXELS(gSoulBallStartX[*(path = &obj->part->enemyState)]);
+        ball->posY = ball->baseY = PIXELS(gSoulBallStartY[*path]);
+        ball->posZ = ball->baseZ = PIXELS(gSoulBallStartHeights[*path]);
         ball->state = soul_ball_appear;
         effect_spawn_at(0x2AED, BASE_PX(ball), ball);
         obj->state = soul_ball_end;
@@ -263,8 +263,8 @@ void soul_ball_circle(struct Actor *obj)
     }
     index = SPIN_TO_ANGLE(obj->spinPos + FULL_SPIN / 2);
     mask = 0xFF;
-    obj->posX = (gCosineTable[index & mask] / 0x40) * 24 + (BALL_CIRCLE_X << 8);
-    obj->posY = (gSineTable[index & mask] / 0x40) * 16 + (BALL_CIRCLE_Y << 8);
+    obj->posX = (gCosineTable[index & mask] / 0x40) * 24 + PIXELS(BALL_CIRCLE_X);
+    obj->posY = (gSineTable[index & mask] / 0x40) * 16 + PIXELS(BALL_CIRCLE_Y);
     angleOut = &obj->spinPos;
     cur = obj->spinPos;
     if (obj->part->enemyState != 0)

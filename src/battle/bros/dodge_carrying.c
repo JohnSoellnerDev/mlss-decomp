@@ -22,7 +22,7 @@ u32 carry_jump_mario_start(struct Actor *self)
     DODGE_JUMP_SETUP(self, gMarioSoloAttacks, PARTY_MARIO);
     DODGE_PAUSE(self, SPRITE_MARIO, rand_below(6, mt19937_next()) + 4, carry_jump_mario_wind_up,
                 carry_jump_mario_take_off);
-    self->dh = jump_speed(38 << 8, 0x58);
+    self->dh = jump_speed(PIXELS(38), 0x58);
     return 1;
 }
 
@@ -31,7 +31,7 @@ u32 carry_jump_luigi_start(struct Actor *self)
     DODGE_JUMP_SETUP(self, gLuigiSoloAttacks, PARTY_LUIGI);
     DODGE_PAUSE(self, SPRITE_LUIGI, rand_below(22, mt19937_next()) + 10, carry_jump_luigi_wind_up,
                 carry_jump_luigi_take_off);
-    self->dh = jump_speed(38 << 8, 0x48);
+    self->dh = jump_speed(PIXELS(38), 0x48);
     return 1;
 }
 
@@ -232,7 +232,7 @@ s32 carry_heavy_jump_mario_start(struct Actor *self)
     DODGE_JUMP_SETUP(self, gMarioSoloAttacks, PARTY_MARIO);
     DODGE_PAUSE(self, SPRITE_MARIO, rand_below(8, mt19937_next()) + 8, carry_heavy_jump_mario_wind_up,
                 carry_heavy_jump_mario_take_off);
-    self->dh = jump_speed(40 << 8, 0x58);
+    self->dh = jump_speed(PIXELS(40), 0x58);
     return 1;
 }
 
@@ -241,7 +241,7 @@ s32 carry_heavy_jump_luigi_start(struct Actor *self)
     DODGE_JUMP_SETUP(self, gLuigiSoloAttacks, PARTY_LUIGI);
     DODGE_PAUSE(self, SPRITE_LUIGI, rand_below(22, mt19937_next()) + 10, carry_heavy_jump_luigi_wind_up,
                 carry_heavy_jump_luigi_take_off);
-    self->dh = jump_speed(40 << 8, 0x48);
+    self->dh = jump_speed(PIXELS(40), 0x48);
     return 1;
 }
 

@@ -195,15 +195,15 @@ s32 cart_setup_step_run(struct CartStep *step, struct CartGame *game)
     cart_game_load_level(game);
     gSys.palMask = -1;
     mario = game->mario;
-    mario->pos.y = mario->u.hero.floorY = tile_ring_ground_y(&game->tileBufs[MARIO_GROUND], mario->pos.x)
-                                          << 8;
+    mario->pos.y = mario->u.hero.floorY =
+        PIXELS(tile_ring_ground_y(&game->tileBufs[MARIO_GROUND], mario->pos.x));
     mario->state = HERO_STATE_WAIT;
     luigi = game->luigi;
-    luigi->pos.y = luigi->u.hero.floorY = tile_ring_ground_y(&game->tileBufs[LUIGI_GROUND], luigi->pos.x)
-                                          << 8;
+    luigi->pos.y = luigi->u.hero.floorY =
+        PIXELS(tile_ring_ground_y(&game->tileBufs[LUIGI_GROUND], luigi->pos.x));
     luigi->state = HERO_STATE_WAIT;
 
-    centre.x = SCREEN_WIDTH / 2 << 8;
+    centre.x = PIXELS(SCREEN_WIDTH / 2);
     centre.y = game->luigi->pos.y;
     VEC2_COPY(&pos, &game->mario->pos);
     pos.x -= game->scroll.pos.x;
@@ -271,9 +271,9 @@ s32 cart_ready_step_run(struct CartReadyStep *step, struct CartGame *game)
         if (cart_title_update(game->title) != TITLE_LEAVES)
             break;
         step->bg2Priority = REG_BUF_BG2CNT & BGCNT_PRIORITY_MASK;
-        step->stepX = (gCartGame->luigi->pos.x - (SCREEN_WIDTH / 2 << 8)) / LIGHT_FRAMES;
-        step->stepY = (gCartGame->luigi->pos.y - (SCREEN_HEIGHT / 2 << 8)) / LIGHT_FRAMES;
-        step->radius = 160 << 8;
+        step->stepX = (gCartGame->luigi->pos.x - PIXELS(SCREEN_WIDTH / 2)) / LIGHT_FRAMES;
+        step->stepY = (gCartGame->luigi->pos.y - PIXELS(SCREEN_HEIGHT / 2)) / LIGHT_FRAMES;
+        step->radius = PIXELS(160);
         step->shrink = ((160 - 50) << 8) / LIGHT_FRAMES;
         step->timer = 30;
         step->base.state++;
@@ -281,8 +281,8 @@ s32 cart_ready_step_run(struct CartReadyStep *step, struct CartGame *game)
     case READY_LIGHT:
         if (cart_title_update(game->title) != TITLE_GONE)
         {
-            if (step->radius <= 50 << 8)
-                step->radius = 50 << 8;
+            if (step->radius <= PIXELS(50))
+                step->radius = PIXELS(50);
             cart_light_build_rows(game->light, &game->mario->pos);
             game->light->offset.x += step->stepX;
             game->light->offset.y += step->stepY;
@@ -443,7 +443,7 @@ s32 cart_play_step_run(struct CartPlayStep *step, struct CartGame *game)
 
     case PLAY_LEAVE_CLOSE:
         gCartLines->barLines = step->bars >> 8;
-        step->bars += 2 << 8;
+        step->bars += PIXELS(2);
         if (step->bars <= BARS_CLOSED)
             break;
         game_var_write(CART_VAR_WON, 0);
@@ -533,7 +533,7 @@ s32 cart_tutorial_step_run(struct CartTutorialStep *step, struct CartGame *game)
         if ((gSys.keys[0].pressed & A_BUTTON) == 0)
             break;
         play_sound(SOUND_CART_LIGHT_ON, -1);
-        game->light->offset.x += 60 << 8;
+        game->light->offset.x += PIXELS(60);
         VEC2_COPY(&pos, &game->mario->pos);
         pos.x -= game->scroll.pos.x;
         pos.y -= game->scroll.pos.y;
@@ -732,7 +732,7 @@ s32 cart_tutorial_step_run(struct CartTutorialStep *step, struct CartGame *game)
         /* fall through */
     case TUTORIAL_MARIO_DIAMOND:
         dialog_slide_step(game->window);
-        if (game->mario->pos.x > step->mark->pos.x + (48 << 8))
+        if (game->mario->pos.x > step->mark->pos.x + PIXELS(48))
         {
             cart_game_set_stopped(game, 1);
             if (!guide_stands(step->guide))
@@ -791,7 +791,7 @@ s32 cart_tutorial_step_run(struct CartTutorialStep *step, struct CartGame *game)
         break;
     case TUTORIAL_LUIGI_DIAMOND:
         dialog_slide_step(game->window);
-        if (game->luigi->pos.x > step->mark->pos.x + (48 << 8))
+        if (game->luigi->pos.x > step->mark->pos.x + PIXELS(48))
         {
             cart_game_set_stopped(game, 1);
             if (!guide_stands(step->guide))
@@ -926,7 +926,7 @@ s32 cart_tutorial_step_run(struct CartTutorialStep *step, struct CartGame *game)
         step->base.state++;
         /* fall through */
     case TUTORIAL_BATTERY:
-        if (game->mario->pos.x > step->mark->pos.x + (48 << 8))
+        if (game->mario->pos.x > step->mark->pos.x + PIXELS(48))
         {
             cart_game_set_stopped(game, 1);
             if (!guide_stands(step->guide))
@@ -1339,7 +1339,7 @@ struct CartStep *cart_ready_step_init(struct CartReadyStep *step)
     step->base.klass = &gCartReadyStepClass;
     step->unused = 0;
     step->timer = 0;
-    step->radius = 126 << 8;
+    step->radius = PIXELS(126);
     step->unused2 = 0;
     return &step->base;
 }

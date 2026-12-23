@@ -498,9 +498,9 @@ void field_script_step_motions(struct FieldScript *script)
                 if (slot->x - slot->xBase > 0xFF)
                     slot->xBase = slot->x & ~0xFF;
                 slot->x = slot->x + slot->vx;
-                if ((slot->xLim << 8) <= slot->x)
+                if (PIXELS(slot->xLim) <= slot->x)
                 {
-                    slot->x = slot->xLim << 8;
+                    slot->x = PIXELS(slot->xLim);
                     arrived = 1;
                 }
             }
@@ -509,9 +509,9 @@ void field_script_step_motions(struct FieldScript *script)
                 if (slot->xBase - slot->x > 0xFF)
                     slot->xBase = slot->x & ~0xFF;
                 slot->x = slot->x + slot->vx;
-                if ((slot->xLim << 8) >= slot->x)
+                if (PIXELS(slot->xLim) >= slot->x)
                 {
-                    slot->x = slot->xLim << 8;
+                    slot->x = PIXELS(slot->xLim);
                     arrived = 1;
                 }
             }
@@ -520,9 +520,9 @@ void field_script_step_motions(struct FieldScript *script)
                 if (slot->y - slot->yBase > 0xFF)
                     slot->yBase = slot->y & ~0xFF;
                 slot->y = slot->y + slot->vy;
-                if ((slot->yLim << 8) <= slot->y)
+                if (PIXELS(slot->yLim) <= slot->y)
                 {
-                    slot->y = slot->yLim << 8;
+                    slot->y = PIXELS(slot->yLim);
                     arrived = arrived | 2;
                 }
             }
@@ -531,9 +531,9 @@ void field_script_step_motions(struct FieldScript *script)
                 if (slot->yBase - slot->y > 0xFF)
                     slot->yBase = slot->y & ~0xFF;
                 slot->y = slot->y + slot->vy;
-                if ((slot->yLim << 8) >= slot->y)
+                if (PIXELS(slot->yLim) >= slot->y)
                 {
-                    slot->y = slot->yLim << 8;
+                    slot->y = PIXELS(slot->yLim);
                     arrived = arrived | 2;
                 }
             }

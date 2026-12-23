@@ -89,12 +89,12 @@ void cart_light_follow_mario(struct CartLight *light, struct Vec2 *mario)
     s32 y = light->offset.y + mario->y;
     s32 wobble;
 
-    if (x > SCREEN_WIDTH << 8)
-        light->offset.x = (SCREEN_WIDTH << 8) - mario->x;
+    if (x > PIXELS(SCREEN_WIDTH))
+        light->offset.x = PIXELS(SCREEN_WIDTH) - mario->x;
     else if (x < 0)
         light->offset.x = -mario->x;
-    if (y > SCREEN_HEIGHT << 8)
-        light->offset.y = (SCREEN_HEIGHT << 8) - mario->y;
+    if (y > PIXELS(SCREEN_HEIGHT))
+        light->offset.y = PIXELS(SCREEN_HEIGHT) - mario->y;
     else if (y < 0)
         light->offset.y = -mario->y;
     if (!(light->flags & CART_LIGHT_NO_WOBBLE) && light->wobblePhase > 0)

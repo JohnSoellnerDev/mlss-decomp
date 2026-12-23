@@ -64,9 +64,9 @@ void mecha_blooper_launch_part(struct Actor *obj)
                     s32 y = gMechaBlooperPartOffsets[i][1];
                     s32 z = gMechaBlooperPartOffsets[i][2];
 
-                    child->posX += x << 8;
-                    child->posY += y << 8;
-                    child->posZ += z << 8;
+                    child->posX += PIXELS(x);
+                    child->posY += PIXELS(y);
+                    child->posZ += PIXELS(z);
                     effect_spawn_at(0xE82, POS_PX(child), child);
                     play_sound(SE_ENEMY_FIRE, -1);
                     child->flags.attached = 0;

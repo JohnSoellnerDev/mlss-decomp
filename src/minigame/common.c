@@ -302,13 +302,13 @@ bool mini_obj_run_script(struct MiniObj *obj)
             case MINI_OBJ_CMD_MOVE_BY:
                 obj->anim = 1;
                 if (cmd == MINI_OBJ_CMD_MOVE_BY)
-                    mini_obj_set_move(obj, obj->pos.x + (ARG(obj, 0) << 8), obj->pos.y + (ARG(obj, 1) << 8),
-                                      obj->pos.z + (ARG(obj, 2) << 8), true);
+                    mini_obj_set_move(obj, obj->pos.x + PIXELS(ARG(obj, 0)), obj->pos.y + PIXELS(ARG(obj, 1)),
+                                      obj->pos.z + PIXELS(ARG(obj, 2)), true);
                 else
                 {
-                    s32 x = ARG(obj, 0) << 8;
-                    s32 y = ARG(obj, 1) << 8;
-                    s32 z = ARG(obj, 2) << 8;
+                    s32 x = PIXELS(ARG(obj, 0));
+                    s32 y = PIXELS(ARG(obj, 1));
+                    s32 z = PIXELS(ARG(obj, 2));
                     u8 four = cmd == MINI_OBJ_CMD_MOVE_EASED;
 
                     mini_obj_set_move(obj, x, y, z, four);
@@ -319,14 +319,14 @@ bool mini_obj_run_script(struct MiniObj *obj)
                 break;
             case MINI_OBJ_CMD_MOVE_X:
                 obj->anim = 1;
-                mini_obj_set_move(obj, ARG(obj, 0) << 8, obj->pos.y, obj->pos.z, true);
+                mini_obj_set_move(obj, PIXELS(ARG(obj, 0)), obj->pos.y, obj->pos.z, true);
                 obj->duration = ARG(obj, 1);
                 obj->scriptPos += 2;
                 obj->state = MINI_OBJ_MOVE;
                 break;
             case MINI_OBJ_CMD_JUMP_TO:
             case MINI_OBJ_CMD_JUMP_TO_ONE_WAY:
-                mini_obj_set_move(obj, ARG(obj, 0) << 8, obj->pos.y, ARG(obj, 1) << 8, false);
+                mini_obj_set_move(obj, PIXELS(ARG(obj, 0)), obj->pos.y, PIXELS(ARG(obj, 1)), false);
                 mini_obj_start_jump(obj, ARG(obj, 2), ARG(obj, 3), cmd == MINI_OBJ_CMD_JUMP_TO_ONE_WAY);
                 obj->scriptPos += 4;
                 obj->state = MINI_OBJ_JUMP_AND_MOVE;
@@ -496,13 +496,13 @@ void mini_obj_start_jump(struct MiniObj *obj, s32 height, s32 length, u8 oneWay)
         obj->jumpCurve = DIV((obj->duration * obj->duration) << 8, height);
         if (height < 0)
         {
-            obj->jumpPeak = height << 8;
+            obj->jumpPeak = PIXELS(height);
             obj->anim = MINI_OBJ_ANIM_JUMP_UP;
             obj->jumpFlags |= MINI_OBJ_JUMP_RISING;
         }
         else
         {
-            obj->jumpPeak = -height << 8;
+            obj->jumpPeak = PIXELS(-height);
             obj->pos.y -= obj->jumpPeak;
             obj->jumpY = obj->jumpPeak;
             obj->anim = MINI_OBJ_ANIM_JUMP_DOWN;
@@ -515,7 +515,7 @@ void mini_obj_start_jump(struct MiniObj *obj, s32 height, s32 length, u8 oneWay)
         s32 half = length / 2;
 
         obj->jumpCurve = DIV((half * half) << 8, height);
-        obj->jumpPeak = height << 8;
+        obj->jumpPeak = PIXELS(height);
         obj->anim = MINI_OBJ_ANIM_JUMP_UP;
         obj->jumpFlags |= MINI_OBJ_JUMP_RISING | MINI_OBJ_JUMP_ACTIVE;
         obj->jumpFlags |= oneWay;

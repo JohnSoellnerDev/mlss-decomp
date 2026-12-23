@@ -119,7 +119,7 @@ u32 cart_title_update(struct CartTitle *title)
         title->speed += title->accel;
         title->x += title->speed;
         title->sprite->x = title->x >> 8;
-        if (title->x < SCREEN_WIDTH << 8)
+        if (title->x < PIXELS(SCREEN_WIDTH))
             return TITLE_BUSY;
         sprite_delete(title->sprite);
         title->sprite = NULL;

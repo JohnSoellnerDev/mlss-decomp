@@ -837,7 +837,7 @@ u8 pause_gear_input(struct PauseMenu *menu)
                     menu->iconPath[1][1] = DIV(menu->iconPath[0][1] + menu->iconPath[2][1], 2);
                     spline_path_start(menu->spline, menu->iconPath[0], 3, 0x1000);
                     menu->iconX = 0x6400;
-                    menu->iconY = (menu->gearScroll * 11 + 0x18) << 8;
+                    menu->iconY = PIXELS(menu->gearScroll * 11 + 0x18);
                     play_sound(SE_MENU_CONFIRM, -1);
                 }
                 else

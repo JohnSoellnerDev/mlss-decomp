@@ -1090,12 +1090,12 @@ struct TimeBar *time_bar_init(struct TimeBar *bar)
 {
     bar->icon = NEW(mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagChuckolaRock, 0), 0));
     mini_obj_create_sprite(bar->icon, 4, SPRITE_CHUCKOLA_BOUNCE, 0, CHUCKOLA_ANIM_HOST_WALK, 2);
-    bar->icon->pos.y = 160 << 8;
+    bar->icon->pos.y = PIXELS(160);
     bar->label = NEW(mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagTimeBarGoal, 0), 0));
     mini_obj_create_sprite(bar->label, 4, SPRITE_CHUCKOLA_BOUNCE, 0, gCounterSpriteRecordByLang[gSys.lang],
                            2);
     bar->label->pos.x = TIME_BAR_END;
-    bar->label->pos.y = 160 << 8;
+    bar->label->pos.y = PIXELS(160);
     bar->boostFrames = 0;
     bar->elapsed = 0;
     bar->limit = 2 * 60 * 60;
@@ -2076,13 +2076,13 @@ void chuckola_game_play(struct ChuckolaGame *game)
 void chuckola_game_draw(struct ChuckolaGame *game)
 {
     struct ChuckolaPair *pair = game->pair;
-    s32 x = (pair->pos.x + FIELD_CENTER) / 2 - (120 << 8);
-    s32 z = (pair->pos.z + FIELD_CENTER) / 2 - (80 << 8);
+    s32 x = (pair->pos.x + FIELD_CENTER) / 2 - PIXELS(120);
+    s32 z = (pair->pos.z + FIELD_CENTER) / 2 - PIXELS(80);
     struct MiniObj *obj;
     s32 row;
 
-    x = CLAMP_FROM_0(x, 16 << 8);
-    z = CLAMP_FROM_0(z, 96 << 8);
+    x = CLAMP_FROM_0(x, PIXELS(16));
+    z = CLAMP_FROM_0(z, PIXELS(96));
     scroller_set_pos(game->view, x, z);
     for (obj = game->objs->head; obj != NULL; obj = obj->next)
     {

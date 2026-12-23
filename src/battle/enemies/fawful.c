@@ -126,8 +126,8 @@ void fawful_dive_start(struct Actor *obj)
     obj->targetZ = obj->work.rounds.left;
     ARC_FROM_BASE(obj);
     part = obj->target->part;
-    distX = part->homeX - (obj->u.dx << 8);
-    distY = part->homeY - (obj->dy << 8);
+    distX = part->homeX - PIXELS(obj->u.dx);
+    distY = part->homeY - PIXELS(obj->dy);
     steps = SQRT(distX * distX + distY * distY) / 0x300;
     arcFactor = (obj->dh << 8) / (steps * steps);
     if (arcFactor == 1)
@@ -494,9 +494,9 @@ void fawful_beams_sweep(struct Actor *obj)
                 break;
             }
         }
-        markB->posX = beamB->u.dx << 8;
-        markB->posY = beamB->dy << 8;
-        markB->posZ = beamB->dh << 8;
+        markB->posX = PIXELS(beamB->u.dx);
+        markB->posY = PIXELS(beamB->dy);
+        markB->posZ = PIXELS(beamB->dh);
     }
     if (beamA->timer != 0)
     {
@@ -518,9 +518,9 @@ void fawful_beams_sweep(struct Actor *obj)
                 break;
             }
         }
-        markA->posX = beamA->u.dx << 8;
-        markA->posY = beamA->dy << 8;
-        markA->posZ = beamA->dh << 8;
+        markA->posX = PIXELS(beamA->u.dx);
+        markA->posY = PIXELS(beamA->dy);
+        markA->posZ = PIXELS(beamA->dh);
         if (obj->targetX > 0)
         {
             if (--obj->targetX == 8)

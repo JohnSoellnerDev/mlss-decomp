@@ -212,14 +212,14 @@ u32 cart_mario_dropper_update(struct CartObj *obj, struct TileRing *ground, u16 
         obj->state = DROP_STATE_IDLE;
         break;
     default:
-        obj->u.dropper.groundY = tile_ring_ground_y(ground, obj->pos.x) << 8;
+        obj->u.dropper.groundY = PIXELS(tile_ring_ground_y(ground, obj->pos.x));
         switch (obj->state)
         {
         case DROP_STATE_IDLE:
         case DROP_STATE_DONE:
             break;
         case DROP_STATE_ARMED:
-            if (obj->pos.x - gCartGame->mario->pos.x < 130 << 8)
+            if (obj->pos.x - gCartGame->mario->pos.x < PIXELS(130))
             {
                 obj->u.dropper.timer = 15;
                 cart_obj_set_anim(obj, CART_ANIM_DROPPER_SHAKE);
@@ -276,14 +276,14 @@ u32 cart_luigi_dropper_update(struct CartObj *obj, struct TileRing *ground, u16 
         obj->state = DROP_STATE_IDLE;
         break;
     default:
-        obj->u.dropper.groundY = tile_ring_ground_y(ground, obj->pos.x) << 8;
+        obj->u.dropper.groundY = PIXELS(tile_ring_ground_y(ground, obj->pos.x));
         switch (obj->state)
         {
         case DROP_STATE_IDLE:
         case DROP_STATE_DONE:
             break;
         case DROP_STATE_ARMED:
-            if (obj->pos.x - gCartGame->luigi->pos.x < 130 << 8)
+            if (obj->pos.x - gCartGame->luigi->pos.x < PIXELS(130))
             {
                 obj->u.dropper.timer = 15;
                 cart_obj_set_anim(obj, CART_ANIM_DROPPER_SHAKE);

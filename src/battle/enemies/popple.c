@@ -92,7 +92,7 @@ void popple_steal_walk_up(struct Actor *obj)
 {
     aim_off_bros(obj, PIXELS(64), 0, 0);
     obj->flags.absTarget = 1;
-    obj->motionSpeed = obj->work.args.speed << 8;
+    obj->motionSpeed = PIXELS(obj->work.args.speed);
     obj->motionStart = 0;
     start_motion(obj);
     play_sound(SE_ENEMY_SCURRY, -1);
@@ -254,7 +254,7 @@ void actor_toss_used_item(struct Actor *obj)
     s32 heightSq;
 
     itemObj = actor_spawn_child(obj, SPRITE_ITEM + world->usedItem->icon, NULL);
-    itemObj->baseZ += obj->ofsZ << 8;
+    itemObj->baseZ += PIXELS(obj->ofsZ);
     itemObj->posX = itemObj->baseX;
     itemObj->posY = itemObj->baseY;
     itemObj->posZ = itemObj->baseZ;
@@ -415,7 +415,7 @@ void popple_rush_walk_up(struct Actor *obj)
 {
     aim_off_bros(obj, PIXELS(64), 0, 0);
     obj->flags.absTarget = 1;
-    obj->motionSpeed = obj->work.args.speed << 8;
+    obj->motionSpeed = PIXELS(obj->work.args.speed);
     obj->motionStart = 0;
     start_motion(obj);
     play_sound(SE_ENEMY_SCURRY, -1);

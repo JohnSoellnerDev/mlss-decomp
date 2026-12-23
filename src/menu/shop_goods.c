@@ -410,13 +410,13 @@ u16 shop_price(struct ShopMenu *menu, u16 price, u8 rateClass, u8 wearers, u8 se
         return gPriceRateStart[rateClass];
     }
     stache -= gPriceRateStache[rateClass];
-    value = gPriceRateStart[rateClass] << 8;
+    value = PIXELS(gPriceRateStart[rateClass]);
     for (tier = 0; tier < 5; tier++)
     {
         if (tier != 0)
             prevLimit = gPriceRateLimits[rateClass][tier - 1];
         else
-            prevLimit = gPriceRateStart[rateClass] << 8;
+            prevLimit = PIXELS(gPriceRateStart[rateClass]);
         steps = UDIV(gPriceRateLimits[rateClass][tier] - prevLimit, gPriceRateSteps[rateClass][tier]);
         if (UMOD(gPriceRateLimits[rateClass][tier], gPriceRateSteps[rateClass][tier]) != 0)
             steps++;

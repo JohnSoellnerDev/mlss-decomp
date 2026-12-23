@@ -58,7 +58,7 @@ struct CartTitle *cart_title_init(struct CartTitle *title)
 
     title->accel = accel;
     title->x = 0;
-    title->y = 60 << 8;
+    title->y = PIXELS(60);
     title->speed = SQRT(2 * (SCREEN_WIDTH / 2 << 8) * accel);
     title->speedY = 0;
     title->sprite = NULL;
@@ -145,10 +145,10 @@ s32 cart_guide_update(struct CartObj *obj, struct TileRing *ground, u16 gravity,
         obj->speedY = step + obj->speedY;
         obj->pos.x += obj->speedX;
         obj->pos.y += obj->speedY;
-        if (obj->pos.y > tile_ring_ground_y(ground, obj->pos.x) << 8)
+        if (obj->pos.y > PIXELS(tile_ring_ground_y(ground, obj->pos.x)))
         {
             obj->speedY = 0;
-            obj->pos.y = tile_ring_ground_y(ground, obj->pos.x) << 8;
+            obj->pos.y = PIXELS(tile_ring_ground_y(ground, obj->pos.x));
         }
         break;
     }
@@ -199,8 +199,8 @@ s32 cart_flame_update(struct CartObj *obj, struct TileRing *ground, u16 gravity,
         break;
     default:
         cart_obj_fall(obj, gravity);
-        if (obj->pos.y > tile_ring_ground_y(ground, obj->pos.x) << 8)
-            obj->pos.y = tile_ring_ground_y(ground, obj->pos.x) << 8;
+        if (obj->pos.y > PIXELS(tile_ring_ground_y(ground, obj->pos.x)))
+            obj->pos.y = PIXELS(tile_ring_ground_y(ground, obj->pos.x));
         break;
     }
     return 0;
@@ -279,7 +279,7 @@ void cart_cheep_place_sprite(struct CartObj *obj, struct Vec2 *scroll)
     if (obj->u.overlay.sprite != NULL)
     {
         obj->u.overlay.sprite->x = (-scroll->x + obj->pos.x) >> 8;
-        obj->u.overlay.sprite->y = (-scroll->y + (gCartLines->surfaceY << 8)) >> 8;
+        obj->u.overlay.sprite->y = (-scroll->y + PIXELS(gCartLines->surfaceY)) >> 8;
     }
 }
 
@@ -310,7 +310,7 @@ s32 cart_luigi_sign_update(struct CartObj *obj, struct TileRing *ground, u16 spe
         case SIGN_IDLE:
             break;
         case SIGN_WATCH_BROS:
-            obj->pos.y = tile_ring_ground_y(ground, obj->pos.x) << 8;
+            obj->pos.y = PIXELS(tile_ring_ground_y(ground, obj->pos.x));
             break;
         case SIGN_WAIT_BROS:
             cart_obj_set_anim(obj, SIGN_ANIM_ENDLESS_DONE);
@@ -413,7 +413,7 @@ struct CartObj *cart_diamond_goal_init(struct CartObj *obj, const struct CartSpa
 s32 cart_pole_update(struct CartObj *obj, u32 unused1, u32 unused2, struct Vec2 *scroll)
 {
     obj->pos.x -= obj->u.pole.drift;
-    if (obj->pos.x - scroll->x < -(32 << 8))
+    if (obj->pos.x - scroll->x < -PIXELS(32))
         obj->pos.x += POLE_GAP();
     return 0;
 }
@@ -427,7 +427,7 @@ void cart_pole_create_sprite(struct CartObj *obj)
         cart_obj_get_sprite(obj)->scaleX = 0x140;
         cart_obj_get_sprite(obj)->scaleY = 0x140;
     }
-    obj->pos.y = 160 << 8;
+    obj->pos.y = PIXELS(160);
     OBJ_CALL(obj, showSprite);
 }
 
@@ -746,7 +746,7 @@ void cart_hero_start_run(struct CartObj *obj)
 
 void cart_hero_put_on_ground(struct CartObj *obj, struct TileRing *ground)
 {
-    obj->pos.y = obj->u.hero.floorY = tile_ring_ground_y(ground, obj->pos.x) << 8;
+    obj->pos.y = obj->u.hero.floorY = PIXELS(tile_ring_ground_y(ground, obj->pos.x));
     obj->state = HERO_STATE_WAIT;
 }
 

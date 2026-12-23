@@ -145,9 +145,9 @@ struct TaskNode *number_popup(u32 value, s32 x, s32 y, s32 z, s32 side, s32 kind
     if (out != NULL)
         *out = 1;
     node->out = out;
-    node->x = (x + 8) << 8;
+    node->x = PIXELS(x + 8);
     node->vx = 0x100;
-    node->y = (y - 0x10) << 8;
+    node->y = PIXELS(y - 0x10);
     node->vy = 0xFD9A;
     node->kind = kind;
     node->life = 14;
@@ -231,9 +231,9 @@ struct TaskNode *number_popup_left(u32 value, s32 x, s32 y, s32 z, s32 kind)
     node = new_popup(pworld);
     /* world point to screen */
     battle_map_world_to_screen((*pworld)->battleMap, &x, &y, &z, 0);
-    node->x = (x - 12) << 8;
+    node->x = PIXELS(x - 12);
     node->vx = -0xCC;
-    node->y = (y - 24) << 8;
+    node->y = PIXELS(y - 24);
     node->vy = -0x166;
     node->kind = kind;
     node->life = 14;
@@ -278,8 +278,8 @@ struct TaskNode *heal_popup_spawn(u32 digit, s32 x, s32 y, s32 z, u32 flag)
         node->x = x + 4;
     else
         node->x = x + 8;
-    node->x = node->x << 8;
-    node->y = y << 8;
+    node->x = PIXELS(node->x);
+    node->y = PIXELS(y);
     node->vy = 0xFF00;
     node->life = 0xA;
     task->obj = (u8 *)to_bcd(digit);

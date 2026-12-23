@@ -521,7 +521,7 @@ static inline void tween_set_speed(struct MenuScript *script, u8 index, u32 spee
     if (speed & ARG_FRACTION)
         SCRIPT_TWEEN(script, index).speed = (speed & ARG_FRACTION_MASK) << 4;
     else
-        SCRIPT_TWEEN(script, index).speed = speed << 8;
+        SCRIPT_TWEEN(script, index).speed = PIXELS(speed);
 }
 
 /* The same as the speed of its animation */
@@ -639,7 +639,7 @@ u32 cmd_menu_own_move(struct MenuScript *script, struct ScriptThread *thread, st
         if (args->speed & ARG_FRACTION)
             args->speed = (args->speed & ARG_FRACTION_MASK) << 4;
         else
-            args->speed = args->speed << 8;
+            args->speed = PIXELS(args->speed);
         if (args->speed != 0)
             SCRIPT_TWEEN(script, index).speed = args->speed;
     }
@@ -682,8 +682,8 @@ u32 cmd_menu_own_set_position(struct MenuScript *script, void *unused, struct Tw
     {
         baseX = baseY = 0;
     }
-    SCRIPT_TWEEN(script, index).x = (args->x << 8) + baseX;
-    SCRIPT_TWEEN(script, index).y = (args->y << 8) + baseY;
+    SCRIPT_TWEEN(script, index).x = PIXELS(args->x) + baseX;
+    SCRIPT_TWEEN(script, index).y = PIXELS(args->y) + baseY;
     SCRIPT_TWEEN(script, index).sprite->x = args->x + TO_PIXELS(baseX);
     SCRIPT_TWEEN(script, index).sprite->y = args->y + TO_PIXELS(baseY);
     return 0;

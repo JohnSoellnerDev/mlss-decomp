@@ -92,7 +92,8 @@ void shell_kick_at_enemy(struct Actor *self)
     for (slot = 0; slot < 6; slot++)
     {
         candidate = &gWorld->slots[slot]->body;
-        if (candidate->mode.side == SIDE_ENEMY && candidate != self && candidate->posZ < (self->boxMaxZ << 8))
+        if (candidate->mode.side == SIDE_ENEMY && candidate != self &&
+            candidate->posZ < PIXELS(self->boxMaxZ))
         {
             count++;
             if (rand_below(count, mt19937_next()) == 0)

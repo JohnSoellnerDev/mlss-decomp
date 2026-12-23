@@ -182,9 +182,9 @@ void boo_swoop_fly(struct Actor *obj)
     dist = *progress / 0x100;
     if (dist > *apex * 2)
     {
-        obj->posX = obj->targetX = 256 << 8;
+        obj->posX = obj->targetX = PIXELS(256);
         obj->posY = obj->targetY = obj->part->homeY;
-        obj->posZ = 300 << 8;
+        obj->posZ = PIXELS(300);
         sound_stop_song(SE_WHIRR);
         obj->state = boo_swoop_return;
     }

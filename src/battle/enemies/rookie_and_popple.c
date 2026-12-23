@@ -104,7 +104,7 @@ void rookie_throw_release(struct Actor *obj)
         shot->targetX = obj->target->part->homeX + PIXELS(8);
         shot->u.dx = TO_PIXELS(shot->posX);
         shot->dh = TO_PIXELS(shot->posZ);
-        dx = (shot->u.dx << 8) - shot->targetX;
+        dx = PIXELS(shot->u.dx) - shot->targetX;
         speed = dx / 0x166;
         half = speed / 2;
         ratio = 0x4000 / (half * half);
@@ -149,11 +149,11 @@ void popple_thrown_fly(struct Actor *obj)
     s32 peakH;
 
     obj->dy--;
-    obj->posX = (obj->work.popple.dx * obj->timer) / obj->work.popple.frames + (obj->u.dx << 8);
+    obj->posX = (obj->work.popple.dx * obj->timer) / obj->work.popple.frames + PIXELS(obj->u.dx);
     fromMid = obj->timer - obj->work.popple.frames / 2;
     fromMidSq = fromMid * fromMid;
     drop = obj->work.popple.curve * fromMidSq;
-    peakH = (obj->dh << 8) + PIXELS(64);
+    peakH = PIXELS(obj->dh) + PIXELS(64);
     obj->posZ = drop + peakH;
     obj->timer++;
     if (obj->timer >= obj->work.popple.frames)

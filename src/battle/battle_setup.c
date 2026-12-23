@@ -556,7 +556,7 @@ void actor_move_above_enemies(struct Actor *obj)
 
             sumX += pose->baseX;
             sumY += pose->baseY;
-            partTop = pose->baseZ + (part->body.ofsZ << 8);
+            partTop = pose->baseZ + PIXELS(part->body.ofsZ);
             if (top < partTop)
                 top = partTop;
             count++;

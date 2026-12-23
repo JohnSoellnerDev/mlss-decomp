@@ -32,7 +32,7 @@ void pestnut_roll_run(struct Actor *obj)
     {
         contact_list_add_enemy(obj);
         MOVE_TO(obj, obj->target->part->homeX, obj->target->part->homeY, obj->target->part->homeZ,
-                obj->work.pestnutRoll.speed << 8);
+                PIXELS(obj->work.pestnutRoll.speed));
         sprite_set_action(obj, 4, 0, 0);
         obj->timer = 8;
         obj->state = pestnut_roll_go_home;
@@ -68,11 +68,11 @@ void pestnut_sneak_leave(struct Actor *obj)
 {
     if (--obj->timer < 0)
     {
-        obj->targetX = obj->target->part->homeX + (obj->work.pestnutSneak.unused << 8);
+        obj->targetX = obj->target->part->homeX + PIXELS(obj->work.pestnutSneak.unused);
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->target->part->homeZ;
         obj->targetX = PIXELS(272);
-        START_MOVE(obj, obj->work.pestnutSneak.speed << 8);
+        START_MOVE(obj, PIXELS(obj->work.pestnutSneak.speed));
         obj->timer = 0x14;
         obj->state = pestnut_sneak_run;
     }
@@ -89,7 +89,7 @@ void pestnut_sneak_run(struct Actor *obj)
             contact_list_add_enemy(obj);
             obj->handlers[CONTACT_JUMP] = pestnut_sneak_hit_by_jump;
             part = obj->target->part;
-            obj->baseX = part->homeX + (obj->work.pestnutSneak.fromX << 8);
+            obj->baseX = part->homeX + PIXELS(obj->work.pestnutSneak.fromX);
             obj->posX = obj->baseX;
             obj->baseY = part->homeY;
             obj->posY = obj->baseY;
@@ -98,7 +98,7 @@ void pestnut_sneak_run(struct Actor *obj)
             obj->targetX = part->homeX + PIXELS(4);
             obj->targetY = part->homeY;
             obj->targetZ = part->homeZ;
-            START_MOVE(obj, obj->work.pestnutSneak.speed << 8);
+            START_MOVE(obj, PIXELS(obj->work.pestnutSneak.speed));
             sprite_set_action(obj, 4, 0, 0);
             obj->state = pestnut_sneak_go_home;
         }

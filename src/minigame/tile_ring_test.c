@@ -117,13 +117,13 @@ void ring_test_load_bg(struct RingTest *scene)
 
 bool ring_test_obj_in_view(struct RingTest *scene, struct RingTestObj *child)
 {
-    if (child->pos.x < scene->camera.x - (32 << 8))
+    if (child->pos.x < scene->camera.x - PIXELS(32))
         return false;
-    if (child->pos.x > scene->camera.x + ((SCREEN_WIDTH + 32) << 8))
+    if (child->pos.x > scene->camera.x + PIXELS(SCREEN_WIDTH + 32))
         return false;
     if (child->pos.y < scene->camera.y)
         return false;
-    if (child->pos.y > scene->camera.y + (SCREEN_HEIGHT << 8))
+    if (child->pos.y > scene->camera.y + PIXELS(SCREEN_HEIGHT))
         return false;
     return true;
 }
@@ -142,7 +142,7 @@ void ring_test_ground_obj_move(struct RingTestObj *child)
 
     child->pos.x += child->speedX;
     child->pos.y += child->speedY + child->gravity;
-    groundY = tile_ring_ground_y(child->ground, child->pos.x) << 8;
+    groundY = PIXELS(tile_ring_ground_y(child->ground, child->pos.x));
     if (child->pos.y > groundY)
         child->pos.y = groundY;
 }
@@ -158,8 +158,8 @@ static inline void ring_test_obj_setup(struct RingTestObj *child, const struct R
     child->gravity = gravity;
     child->init = *init;
     child->sprite = NULL;
-    child->pos.x = child->prev.x = child->init.x << 8;
-    child->pos.y = child->prev.y = child->init.y << 8;
+    child->pos.x = child->prev.x = PIXELS(child->init.x);
+    child->pos.y = child->prev.y = PIXELS(child->init.y);
     child->speedX = 0;
     child->speedY = 0;
 }

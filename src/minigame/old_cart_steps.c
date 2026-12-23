@@ -99,14 +99,14 @@ s32 old_cart_setup_step_run(struct CartStep *prevStep, struct OldCartGame *game)
     old_cart_game_load_level(game);
     gSys.palMask = -1;
     mario = game->mario;
-    mario->pos.y = mario->u.hero.floorY = tile_ring_ground_y(&game->tileBufs[MARIO_GROUND], mario->pos.x)
-                                          << 8;
+    mario->pos.y = mario->u.hero.floorY =
+        PIXELS(tile_ring_ground_y(&game->tileBufs[MARIO_GROUND], mario->pos.x));
     mario->state = HERO_STATE_WAIT;
     luigi = game->luigi;
-    luigi->pos.y = luigi->u.hero.floorY = tile_ring_ground_y(&game->tileBufs[LUIGI_GROUND], luigi->pos.x)
-                                          << 8;
+    luigi->pos.y = luigi->u.hero.floorY =
+        PIXELS(tile_ring_ground_y(&game->tileBufs[LUIGI_GROUND], luigi->pos.x));
     luigi->state = HERO_STATE_WAIT;
-    ref.x = SCREEN_WIDTH / 2 << 8;
+    ref.x = PIXELS(SCREEN_WIDTH / 2);
     ref.y = game->luigi->pos.y;
     VEC2_COPY(&pos, &game->mario->pos);
     pos.x -= game->scroll.pos.x;
@@ -168,9 +168,9 @@ s32 old_cart_ready_step_run(struct CartReadyStep *step, struct OldCartGame *game
         step->bg2Priority = REG_BUF_BG2CNT & BGCNT_PRIORITY_MASK;
         if (gCartMode.shade == 3)
             REG_BUF_BG2CNT &= ~BGCNT_PRIORITY_MASK;
-        step->stepX = (gOldCartGame->luigi->pos.x - (SCREEN_WIDTH / 2 << 8)) / LIGHT_FRAMES;
-        step->stepY = (gOldCartGame->luigi->pos.y - (SCREEN_HEIGHT / 2 << 8)) / LIGHT_FRAMES;
-        step->radius = 126 << 8;
+        step->stepX = (gOldCartGame->luigi->pos.x - PIXELS(SCREEN_WIDTH / 2)) / LIGHT_FRAMES;
+        step->stepY = (gOldCartGame->luigi->pos.y - PIXELS(SCREEN_HEIGHT / 2)) / LIGHT_FRAMES;
+        step->radius = PIXELS(126);
         step->shrink = ((126 - 50) << 8) / LIGHT_FRAMES;
         step->timer = LIGHT_FRAMES;
         step->base.state++;
@@ -185,8 +185,8 @@ s32 old_cart_ready_step_run(struct CartReadyStep *step, struct OldCartGame *game
             game->light->offset.x += step->stepX;
             game->light->offset.y += step->stepY;
             step->radius -= step->shrink;
-            if (step->radius <= 50 << 8)
-                step->radius = 50 << 8;
+            if (step->radius <= PIXELS(50))
+                step->radius = PIXELS(50);
             MARIO_FACE_LIGHT(game);
             break;
         }
@@ -346,7 +346,7 @@ s32 old_cart_end_step_run(struct OldCartEndStep *step, struct OldCartGame *game)
         MOVE_BROS(game);
         marioX = game->mario->pos.x - game->scroll.pos.x;
         luigiX = game->luigi->pos.x - game->scroll.pos.x;
-        if (marioX < (SCREEN_WIDTH + 20) << 8 || luigiX < (SCREEN_WIDTH + 20) << 8)
+        if (marioX < PIXELS(SCREEN_WIDTH + 20) || luigiX < PIXELS(SCREEN_WIDTH + 20))
             break;
         REG_BUF_BLDCNT = BLDCNT_DARKEN_ALL;
         REG_BUF_BLDY = BLDY_BLACK;
@@ -407,7 +407,7 @@ struct CartStep *old_cart_ready_step_init(struct CartReadyStep *step)
     step->base.klass = &gOldCartReadyStepClass;
     step->unused = 0;
     step->timer = 0;
-    step->radius = 126 << 8;
+    step->radius = PIXELS(126);
     step->unused2 = 0;
     return &step->base;
 }

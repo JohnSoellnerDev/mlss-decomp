@@ -163,7 +163,7 @@ void beanie_bean_start(struct Actor *bean)
 
     bean->targetX = bro->homeX;
     bean->targetY = bro->homeY;
-    bean->targetZ = 8 << 8;
+    bean->targetZ = PIXELS(8);
     bean->vx = TO_PIXELS(bean->baseX);
     bean->vy = TO_PIXELS(bean->baseY);
     bean->vz = TO_PIXELS(bean->baseZ);
@@ -176,15 +176,15 @@ void beanie_bean_start(struct Actor *bean)
 /* It is gone when it has left the screen on the left. */
 void beanie_bean_bounce(struct Actor *bean)
 {
-    bean->posX = ((bean->u.dx * bean->timer) << 8) / bean->dh + (bean->vx << 8);
-    bean->posY = ((bean->dy * bean->timer) << 8) / bean->dh + (bean->vy << 8);
+    bean->posX = ((bean->u.dx * bean->timer) << 8) / bean->dh + PIXELS(bean->vx);
+    bean->posY = ((bean->dy * bean->timer) << 8) / bean->dh + PIXELS(bean->vy);
     bean->posZ += bean->arcHeight;
     bean->arcHeight -= 0xCC;
     bean->sprite->rotation += 0xB4C;
     bean->timer++;
-    if (bean->posZ <= 8 << 8)
+    if (bean->posZ <= PIXELS(8))
     {
-        bean->posZ = 8 << 8;
+        bean->posZ = PIXELS(8);
         bean->arcHeight = -(bean->arcHeight << 8) / 0x180;
         play_sound(0x2F, -1);
     }
@@ -194,8 +194,8 @@ void beanie_bean_bounce(struct Actor *bean)
 
 void beanie_bean_fly_back(struct Actor *bean)
 {
-    bean->posX = ((bean->u.dx * bean->timer) << 8) / bean->dh + (bean->vx << 8);
-    bean->posY = ((bean->dy * bean->timer) << 8) / bean->dh + (bean->vy << 8);
+    bean->posX = ((bean->u.dx * bean->timer) << 8) / bean->dh + PIXELS(bean->vx);
+    bean->posY = ((bean->dy * bean->timer) << 8) / bean->dh + PIXELS(bean->vy);
     bean->sprite->rotation -= 0xB4C;
     bean->timer++;
     if (bean->dh <= bean->timer)
@@ -235,7 +235,7 @@ s32 beanie_bean_on_jump(struct Actor *bean, struct Actor *bro, s32 kind)
 
     if (hit != 0)
         return hit;
-    bean->posZ = 8 << 8;
+    bean->posZ = PIXELS(8);
     bean->arcHeight = 0;
     slot = bean->work.bean.slot;
     if (slot > 2)

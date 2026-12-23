@@ -285,14 +285,14 @@ u32 cmd_slot_set_home(void *unused0, void *unused1, u32 *args)
     switch (mode)
     {
     case 0:
-        slot->homeX = args[1] << 8;
-        slot->homeY = args[2] << 8;
-        slot->homeZ = args[3] << 8;
+        slot->homeX = PIXELS(args[1]);
+        slot->homeY = PIXELS(args[2]);
+        slot->homeZ = PIXELS(args[3]);
         break;
     case 1:
-        slot->homeX += args[1] << 8;
-        slot->homeY += args[3] << 8;
-        slot->homeZ += args[2] << 8;
+        slot->homeX += PIXELS(args[1]);
+        slot->homeY += PIXELS(args[3]);
+        slot->homeZ += PIXELS(args[2]);
         break;
     }
     return 1;

@@ -216,10 +216,10 @@ void tanoomba_mimic_hop_closer(struct Actor *obj)
         peak = (mt19937_next() & 0xF) + 0x30;
         obj->targetZ = peak;
         distX = obj->baseX - hopX;
-        landY = ((mt19937_next() & 0x3F) + 0x50) << 8;
+        landY = PIXELS((mt19937_next() & 0x3F) + 0x50);
         ARC_FROM_BASE(obj);
-        distX -= (obj->u.dx << 8);
-        distY = landY - (obj->dy << 8);
+        distX -= PIXELS(obj->u.dx);
+        distY = landY - PIXELS(obj->dy);
         SQRT(distX * distX + distY * distY);
         curve = (peak << 8) / 400;
         SET_ARC(obj, curve, 40, distX, distY);
@@ -268,7 +268,7 @@ void tanoomba_mimic_hop_fly(struct Actor *obj)
         ARC_MOVE(obj, obj);
         fromPeak = obj->timer - obj->work.arc.frames / 2;
 
-        obj->posZ = (fromPeak * fromPeak) * obj->work.arc.curve + (obj->targetZ << 8) + (obj->dh << 8);
+        obj->posZ = (fromPeak * fromPeak) * obj->work.arc.curve + PIXELS(obj->targetZ) + PIXELS(obj->dh);
         child->posX = obj->posX;
         child->posY = obj->posY;
         child->posZ = obj->posZ;
@@ -300,7 +300,7 @@ void tanoomba_mimic_stomp(struct Actor *obj)
         ARC_MOVE(obj, obj);
         obj->posZ = (obj->timer - obj->work.arc.frames / 2) * (obj->timer - obj->work.arc.frames / 2) *
                         obj->work.arc.curve +
-                    (obj->targetZ << 8) + (obj->dh << 8);
+                    PIXELS(obj->targetZ) + PIXELS(obj->dh);
         child->posX = obj->posX;
         child->posY = obj->posY;
         child->posZ = obj->posZ;
@@ -343,8 +343,8 @@ void tanoomba_mimic_jump_home(struct Actor *obj)
         targetY = obj->part->homeY;
         obj->u.dx = TO_PIXELS(obj->baseX);
         obj->dy = TO_PIXELS(obj->baseY);
-        spanX = targetX - (obj->u.dx << 8);
-        spanY = targetY - (obj->dy << 8);
+        spanX = targetX - PIXELS(obj->u.dx);
+        spanY = targetY - PIXELS(obj->dy);
         dist = SQRT(spanX * spanX + spanY * spanY);
         duration = dist / 0x400;
         half = duration / 2;
@@ -360,7 +360,7 @@ void tanoomba_mimic_fly_home(struct Actor *obj)
     struct Actor *child;
     struct ActorPart *part;
 
-    FLY_ARC_TO(obj, obj->targetZ << 8);
+    FLY_ARC_TO(obj, PIXELS(obj->targetZ));
     child = obj->child;
     child->posX = obj->posX;
     child->posY = obj->posY;

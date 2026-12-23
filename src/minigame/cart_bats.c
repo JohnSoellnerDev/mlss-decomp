@@ -43,7 +43,7 @@ u32 cart_ground_bat_update(struct CartObj *obj, void *view, s16 gravity, u32 unu
             }
             if (obj->variant == 1)
             {
-                if (obj->pos.x - gCartGame->mario->pos.x < 180 << 8)
+                if (obj->pos.x - gCartGame->mario->pos.x < PIXELS(180))
                     cart_ground_bat_dive(obj, gravity);
             }
             else if (obj->pos.x - gCartGame->mario->pos.x < 0)
@@ -92,7 +92,7 @@ u32 cart_ground_bat_update(struct CartObj *obj, void *view, s16 gravity, u32 unu
                 }
                 cart_obj_get_sprite(obj)->rotation = 0;
                 cart_obj_fall(obj, gravity);
-                if (obj->pos.y >= (tile_ring_ground_y(view, obj->pos.x) << 8) - (16 << 8))
+                if (obj->pos.y >= PIXELS(tile_ring_ground_y(view, obj->pos.x)) - PIXELS(16))
                 {
                     if (obj->pos.x > gCartGame->mario->pos.x)
                         obj->speedX = -0x190;
@@ -166,7 +166,7 @@ u32 cart_homing_bat_update(struct CartObj *obj, u32 unused, u16 gravity, s32 *sc
         case HOMING_BAT_WAIT:
             if (obj->variant == 0)
             {
-                if (obj->pos.x - gCartGame->mario->pos.x < -(50 << 8))
+                if (obj->pos.x - gCartGame->mario->pos.x < -PIXELS(50))
                 {
                     cart_homing_bat_start_chase(obj);
                 }
@@ -175,7 +175,7 @@ u32 cart_homing_bat_update(struct CartObj *obj, u32 unused, u16 gravity, s32 *sc
                     MOVER_SWING(obj);
                 }
             }
-            else if (obj->pos.x - gCartGame->mario->pos.x < 100 << 8)
+            else if (obj->pos.x - gCartGame->mario->pos.x < PIXELS(100))
             {
                 cart_homing_bat_start_chase(obj);
             }
@@ -248,7 +248,7 @@ u32 cart_homing_bat_update(struct CartObj *obj, u32 unused, u16 gravity, s32 *sc
         case HOMING_BAT_KNOCKED:
             cart_obj_fall(obj, gravity);
             /* gone once it is more than 256 px left of the view or 300 px right of it */
-            if (obj->pos.x - *scrollX < -(256 << 8) || obj->pos.x - *scrollX > 300 << 8)
+            if (obj->pos.x - *scrollX < -PIXELS(256) || obj->pos.x - *scrollX > PIXELS(300))
             {
                 obj->pos.x = 0;
                 obj->state = HOMING_BAT_GONE;

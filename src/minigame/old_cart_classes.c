@@ -183,8 +183,8 @@ s32 old_cart_flame_update(struct CartObj *obj, struct TileRing *ground, u16 grav
         break;
     default:
         cart_obj_fall(obj, gravity);
-        if (obj->pos.y > tile_ring_ground_y(ground, obj->pos.x) << 8)
-            obj->pos.y = tile_ring_ground_y(ground, obj->pos.x) << 8;
+        if (obj->pos.y > PIXELS(tile_ring_ground_y(ground, obj->pos.x)))
+            obj->pos.y = PIXELS(tile_ring_ground_y(ground, obj->pos.x));
         break;
     }
     return 0;
@@ -291,7 +291,7 @@ s32 old_cart_luigi_sign_update(struct CartObj *obj, struct TileRing *ground, u16
         case SIGN_IDLE:
             break;
         case SIGN_WATCH_BROS:
-            obj->pos.y = tile_ring_ground_y(ground, obj->pos.x) << 8;
+            obj->pos.y = PIXELS(tile_ring_ground_y(ground, obj->pos.x));
             break;
         case SIGN_WAIT_BROS:
             cart_obj_set_anim(obj, SIGN_ANIM_ENDLESS_DONE);
@@ -391,8 +391,8 @@ struct CartObj *old_cart_diamond_goal_init(struct CartObj *obj, const struct Car
 u32 old_cart_pole_update(struct CartObj *obj, u32 unused1, u32 unused2, s32 *scrollX)
 {
     obj->pos.x -= obj->u.pole.drift;
-    if (obj->pos.x - *scrollX < -(32 << 8))
-        obj->pos.x += ((mt19937_next() & 0x1FF) + 0x200) << 8;
+    if (obj->pos.x - *scrollX < -PIXELS(32))
+        obj->pos.x += PIXELS((mt19937_next() & 0x1FF) + 0x200);
     return 0;
 }
 
@@ -405,7 +405,7 @@ void old_cart_pole_create_sprite(struct CartObj *obj)
         cart_obj_get_sprite(obj)->scaleX = 0x100 * 5 / 4;
         cart_obj_get_sprite(obj)->scaleY = 0x100 * 5 / 4;
     }
-    obj->pos.y = 160 << 8;
+    obj->pos.y = PIXELS(160);
     OBJ_CALL(obj, showSprite);
 }
 
@@ -422,7 +422,7 @@ struct CartObj *old_cart_pole_init(struct CartObj *obj, const struct CartSpawn *
     obj->u.pole.param = kind;
     obj->u.pole.drift = 0;
     obj->u.pole.unused = 0;
-    obj->pos.x += ((mt19937_next() & 0x1FF) + 0x200) << 8;
+    obj->pos.x += PIXELS((mt19937_next() & 0x1FF) + 0x200);
     return obj;
 }
 
@@ -647,7 +647,7 @@ void old_cart_hero_start_run(struct CartObj *obj)
 
 void old_cart_hero_put_on_ground(struct CartObj *obj, struct TileRing *ground)
 {
-    obj->pos.y = obj->u.hero.floorY = tile_ring_ground_y(ground, obj->pos.x) << 8;
+    obj->pos.y = obj->u.hero.floorY = PIXELS(tile_ring_ground_y(ground, obj->pos.x));
     obj->state = HERO_STATE_WAIT;
 }
 

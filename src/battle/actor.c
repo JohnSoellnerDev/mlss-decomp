@@ -386,12 +386,12 @@ void hitbox_follow(struct Actor *obj)
     offset = (const s16 *)(row + (pose->frame * 6 + 12));
     anchorX = obj->targetX;
     if (pose->oam.flipX)
-        x = anchorX - (offset[0] << 8);
+        x = anchorX - PIXELS(offset[0]);
     else
-        x = anchorX + (offset[0] << 8);
+        x = anchorX + PIXELS(offset[0]);
     obj->posX = x;
-    obj->posY = obj->targetY + (offset[1] << 8);
-    obj->posZ = obj->targetZ + (offset[2] << 8);
+    obj->posY = obj->targetY + PIXELS(offset[1]);
+    obj->posZ = obj->targetZ + PIXELS(offset[2]);
 }
 
 /* A hero goes home in three hops. */
@@ -1256,13 +1256,13 @@ u8 path_step(struct Actor *obj)
             height =
                 (PATH_TO(obj->targetZ) * progress + PATH_FROM(obj->targetZ) * (0x4000 - progress)) / 0x40;
         else
-            height = parabola_height(progress, obj->dhStep, obj->arcBend, obj->arcHeight << 8);
+            height = parabola_height(progress, obj->dhStep, obj->arcBend, PIXELS(obj->arcHeight));
         obj->posZ = height;
         return 1;
     }
-    obj->posX = PATH_ENDS(obj->targetX)->to << 8;
-    obj->posY = PATH_ENDS(obj->targetY)->to << 8;
-    obj->posZ = PATH_ENDS(obj->targetZ)->to << 8;
+    obj->posX = PIXELS(PATH_ENDS(obj->targetX)->to);
+    obj->posY = PIXELS(PATH_ENDS(obj->targetY)->to);
+    obj->posZ = PIXELS(PATH_ENDS(obj->targetZ)->to);
     obj->flags.absTarget = 1;
     return 0;
 }
@@ -1278,17 +1278,17 @@ u32 path_jump_step(struct Actor *obj)
     {
         obj->posX = (PATH_TO(obj->targetX) * progress + PATH_FROM(obj->targetX) * (0x4000 - progress)) / 0x40;
         obj->posY = (PATH_TO(obj->targetY) * progress + PATH_FROM(obj->targetY) * (0x4000 - progress)) / 0x40;
-        obj->posZ = parabola_height(progress, obj->dhStep, obj->arcBend, obj->arcHeight << 8);
+        obj->posZ = parabola_height(progress, obj->dhStep, obj->arcBend, PIXELS(obj->arcHeight));
         return 1;
     }
-    obj->posX = PATH_ENDS(obj->targetX)->to << 8;
-    obj->posY = PATH_ENDS(obj->targetY)->to << 8;
-    obj->posZ = parabola_height(progress, obj->dhStep, obj->arcBend, obj->arcHeight << 8);
+    obj->posX = PIXELS(PATH_ENDS(obj->targetX)->to);
+    obj->posY = PIXELS(PATH_ENDS(obj->targetY)->to);
+    obj->posZ = parabola_height(progress, obj->dhStep, obj->arcBend, PIXELS(obj->arcHeight));
     if (obj->posZ < 0)
     {
         /* landed */
-        obj->posX = PATH_ENDS(obj->targetX)->to << 8;
-        obj->posY = PATH_ENDS(obj->targetY)->to << 8;
+        obj->posX = PIXELS(PATH_ENDS(obj->targetX)->to);
+        obj->posY = PIXELS(PATH_ENDS(obj->targetY)->to);
         obj->posZ = 0;
         obj->flags.absTarget = 1;
         return 0;
@@ -1313,14 +1313,14 @@ u32 path_accel_step(struct Actor *obj)
         s32 dy = PATH_TO(obj->targetY) - PATH_FROM(obj->targetY);
         s32 dh = PATH_TO(obj->targetZ) - PATH_FROM(obj->targetZ);
 
-        obj->posX = (PATH_FROM(obj->targetX) << 8) + (dx * dist) / 0x4000;
-        obj->posY = (PATH_FROM(obj->targetY) << 8) + (dy * dist) / 0x4000;
-        obj->posZ = (PATH_FROM(obj->targetZ) << 8) + (dh * dist) / 0x4000;
+        obj->posX = PIXELS(PATH_FROM(obj->targetX)) + (dx * dist) / 0x4000;
+        obj->posY = PIXELS(PATH_FROM(obj->targetY)) + (dy * dist) / 0x4000;
+        obj->posZ = PIXELS(PATH_FROM(obj->targetZ)) + (dh * dist) / 0x4000;
         return 1;
     }
-    obj->posX = PATH_ENDS(obj->targetX)->to << 8;
-    obj->posY = PATH_ENDS(obj->targetY)->to << 8;
-    obj->posZ = PATH_ENDS(obj->targetZ)->to << 8;
+    obj->posX = PIXELS(PATH_ENDS(obj->targetX)->to);
+    obj->posY = PIXELS(PATH_ENDS(obj->targetY)->to);
+    obj->posZ = PIXELS(PATH_ENDS(obj->targetZ)->to);
     obj->flags.absTarget = 1;
     return 0;
 }
@@ -1383,10 +1383,10 @@ void path_set_jump_speed(struct Actor *obj, u32 value)
     s32 sum;
     s32 root;
     struct PathEnds *th = PATH_ENDS(obj->targetZ);
-    s32 lo = th->from << 8;
-    s32 hi = th->to << 8;
+    s32 lo = PIXELS(th->from);
+    s32 hi = PIXELS(th->to);
     s32 step = obj->arcHeight;
-    u32 clamped = arc_through_peak(&outA, &outB, lo, hi, step << 8);
+    u32 clamped = arc_through_peak(&outA, &outB, lo, hi, PIXELS(step));
 
     obj->arcHeight = clamped;
     step = (s16)clamped;

@@ -23,7 +23,7 @@ void troopea_charge_approach(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 3, 0, 0);
-        MOVE_TO(obj, obj->target->part->homeX + (obj->work.ambush.distance << 8), obj->target->part->homeY,
+        MOVE_TO(obj, obj->target->part->homeX + PIXELS(obj->work.ambush.distance), obj->target->part->homeY,
                 obj->baseZ, 0x200);
         obj->state = troopea_charge_arrive;
         play_sound(SE_ENEMY_RUN, -1);
@@ -58,8 +58,8 @@ void paratroopea_dive_down(struct Actor *obj)
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->target->part->homeZ;
         ARC_FROM_BASE(obj);
-        spanX = obj->targetX - (obj->u.dx << 8);
-        spanY = obj->targetY - (obj->dy << 8);
+        spanX = obj->targetX - PIXELS(obj->u.dx);
+        spanY = obj->targetY - PIXELS(obj->dy);
         duration = SQRT(spanX * spanX + spanY * spanY) / obj->work.fall.speed;
         curve = obj->baseZ / (duration * duration);
         if (curve == 1)

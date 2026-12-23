@@ -26,9 +26,9 @@ void blooper_dive_stroke_1(struct Actor *obj)
     {
         play_sound(SE_ENEMY_SWIM, -1);
         target = obj->target;
-        MOVE_TO(obj, target->part->homeX + ((obj->work.place.x << 8) - target->part->homeX) * 2 / 3,
-                target->part->homeY + ((obj->work.place.y << 8) - target->part->homeY) * 2 / 3,
-                (obj->work.place.z + 0x30) << 8, 0x380);
+        MOVE_TO(obj, target->part->homeX + (PIXELS(obj->work.place.x) - target->part->homeX) * 2 / 3,
+                target->part->homeY + (PIXELS(obj->work.place.y) - target->part->homeY) * 2 / 3,
+                PIXELS(obj->work.place.z + 0x30), 0x380);
         sprite_set_action(obj, 4, 0, 0);
         obj->sprite->animSpeed = 0x10;
         effect_spawn_at(EFFECT_BLOOPER_STROKE, BASE_PX(obj), obj);
@@ -46,9 +46,9 @@ void blooper_dive_stroke_2(struct Actor *obj)
         sound_stop_song(SE_ENEMY_SWIM);
         play_sound(SE_ENEMY_SWIM, -1);
         target = obj->target;
-        MOVE_TO(obj, target->part->homeX + ((obj->work.place.x << 8) - target->part->homeX) / 3,
-                target->part->homeY + ((obj->work.place.y << 8) - target->part->homeY) / 3,
-                (obj->work.place.z + 0x30) << 8, 0x380);
+        MOVE_TO(obj, target->part->homeX + (PIXELS(obj->work.place.x) - target->part->homeX) / 3,
+                target->part->homeY + (PIXELS(obj->work.place.y) - target->part->homeY) / 3,
+                PIXELS(obj->work.place.z + 0x30), 0x380);
         sprite_set_action(obj, 4, 0, 0);
         obj->sprite->animSpeed = 0x10;
         effect_spawn_at(EFFECT_BLOOPER_STROKE, BASE_PX(obj), obj);
@@ -85,9 +85,9 @@ void blooper_dive_stroke_3(struct Actor *obj)
         obj->targetX = target->part->homeX;
         obj->targetY = target->part->homeY;
         if (obj->work.place.moved == 0)
-            obj->targetZ = (obj->work.place.z + 0x30) << 8;
+            obj->targetZ = PIXELS(obj->work.place.z + 0x30);
         else
-            obj->targetZ = (obj->work.place.z + 0x48) << 8;
+            obj->targetZ = PIXELS(obj->work.place.z + 0x48);
         START_MOVE(obj, 0x380);
         sprite_set_action(obj, 4, 0, 0);
         obj->sprite->animSpeed = 0x10;
@@ -118,7 +118,7 @@ void blooper_dive_return(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        MOVE_TO(obj, obj->work.place.x << 8, obj->work.place.y << 8, obj->work.place.z << 8, 0x300);
+        MOVE_TO(obj, PIXELS(obj->work.place.x), PIXELS(obj->work.place.y), PIXELS(obj->work.place.z), 0x300);
         sprite_set_action(obj, 6, 0, 0);
         obj->sprite->oam.flipX = 0;
         obj->state = blooper_dive_land;

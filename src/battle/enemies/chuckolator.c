@@ -263,7 +263,7 @@ void chuckolator_shot_pass(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         sprite_set_action(obj, 1, 0, 0);
-        MOVE_TO(obj, obj->u.dx << 8, obj->dy << 8, obj->dh << 8, 0x300);
+        MOVE_TO(obj, PIXELS(obj->u.dx), PIXELS(obj->dy), PIXELS(obj->dh), 0x300);
         obj->state = chuckolator_shot_gone;
         play_sound(SE_APPARITION, -1);
     }

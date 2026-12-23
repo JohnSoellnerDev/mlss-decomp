@@ -126,7 +126,7 @@ void chomp_head_wait(struct Actor *obj)
         }
         else
         {
-            MOVE_TO(obj, obj->u.dx << 8, obj->dy << 8, obj->dh << 8, 0x600);
+            MOVE_TO(obj, PIXELS(obj->u.dx), PIXELS(obj->dy), PIXELS(obj->dh), 0x600);
             obj->state = chomp_head_return;
         }
     }
@@ -151,9 +151,9 @@ void chomp_chain_follow(struct Actor *obj)
     s32 i;
 
     world_to_screen(&screenX, &screenY, &screenZ, 0);
-    startX = obj->u.dx << 8;
-    startY = obj->dy << 8;
-    startZ = obj->dh << 8;
+    startX = PIXELS(obj->u.dx);
+    startY = PIXELS(obj->dy);
+    startZ = PIXELS(obj->dh);
     spanX = endX - startX;
     spanY = endY - startY;
     spanZ = endZ - startZ;
@@ -276,7 +276,7 @@ void mecha_chomp_launch_go_home(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 0xD, 0, 0);
-        MOVE_TO(obj, obj->u.dx << 8, obj->dy << 8, obj->baseZ, 0x14C);
+        MOVE_TO(obj, PIXELS(obj->u.dx), PIXELS(obj->dy), obj->baseZ, 0x14C);
         obj->state = mecha_chomp_launch_end;
     }
 }

@@ -113,7 +113,7 @@ void koopaling_whirl_arrive(struct Actor *obj)
 /* Goes on to the next speed after `way`, the laps so far in 1/0x10000. */
 static inline void koopaling_whirl_change_speed(struct Actor *obj, s32 way)
 {
-    if (way > (gKoopalingWhirlSpeedChanges[obj->work.whirl.level][obj->dy] << 8))
+    if (way > PIXELS(gKoopalingWhirlSpeedChanges[obj->work.whirl.level][obj->dy]))
     {
         if (gKoopalingWhirlSounds[obj->dy] != 0)
             sound_stop_song(gKoopalingWhirlSounds[obj->dy]);
@@ -200,8 +200,8 @@ void koopaling_whirl_move(struct Actor *obj)
         centerX = (obj->u.dx * (centerX & 0xFF)) / 0x80 + WHIRL_LEFT;
     else
         centerX = WHIRL_RIGHT - (obj->u.dx * ((centerX - 0x80) & 0xFF)) / 0x80;
-    obj->posX = (gCosineTable[angle] / 0x40) * WHIRL_RADIUS_X + (centerX << 8);
-    obj->posY = (gSineTable[angle] / 0x40) * WHIRL_RADIUS_Y + (WHIRL_Y << 8);
+    obj->posX = (gCosineTable[angle] / 0x40) * WHIRL_RADIUS_X + PIXELS(centerX);
+    obj->posY = (gSineTable[angle] / 0x40) * WHIRL_RADIUS_Y + PIXELS(WHIRL_Y);
     obj->spinPos += obj->dhStep;
 }
 
@@ -412,9 +412,9 @@ void wendy_ring_spawn(struct Actor *obj, struct Actor *bro, s16 dx, s16 dy, s16 
 
     back = actor_spawn_child(obj, 0x4041, NULL);
     front = actor_spawn_child(obj, 0x4042, NULL);
-    front->posX = back->posX = front->baseX = back->baseX = back->baseX + (dx << 8);
-    front->posY = back->posY = front->baseY = back->baseY = back->baseY + (dy << 8);
-    front->posZ = back->posZ = front->baseZ = back->baseZ = back->baseZ + (dz << 8);
+    front->posX = back->posX = front->baseX = back->baseX = back->baseX + PIXELS(dx);
+    front->posY = back->posY = front->baseY = back->baseY = back->baseY + PIXELS(dy);
+    front->posZ = back->posZ = front->baseZ = back->baseZ = back->baseZ + PIXELS(dz);
     back->target = bro;
     front->target = bro;
     spriteB = front->sprite;
@@ -447,9 +447,9 @@ void wendy_ring_set_curve(struct Actor *obj, u32 speed, u32 peak)
     s32 spanY;
     s32 len;
 
-    x = (s16)obj->targetY << 8;
-    y = (s16)(obj->targetY >> 16) << 8;
-    height = arc_through_peak(&toPeak, &fromPeak, x, y, peak << 8);
+    x = PIXELS((s16)obj->targetY);
+    y = PIXELS((s16)(obj->targetY >> 16));
+    height = arc_through_peak(&toPeak, &fromPeak, x, y, PIXELS(peak));
     obj->arcHeight = height;
     peak = (s16)height;
     PATH_SPAN(spanX, obj->targetX);
@@ -479,12 +479,12 @@ bool wendy_ring_step_curve(struct Actor *obj)
             obj->posY =
                 (PATH_TO(obj->targetY) * progress + PATH_FROM(obj->targetY) * (PATH_END - progress)) / 0x40;
         else
-            obj->posY = parabola_height(progress, obj->dhStep, obj->arcBend, obj->arcHeight << 8);
+            obj->posY = parabola_height(progress, obj->dhStep, obj->arcBend, PIXELS(obj->arcHeight));
         return true;
     }
-    obj->posX = PATH_TO(obj->targetX) << 8;
-    obj->posY = PATH_TO(obj->targetY) << 8;
-    obj->posZ = PATH_TO(obj->targetZ) << 8;
+    obj->posX = PIXELS(PATH_TO(obj->targetX));
+    obj->posY = PIXELS(PATH_TO(obj->targetY));
+    obj->posZ = PIXELS(PATH_TO(obj->targetZ));
     obj->flags.absTarget = 1;
     return false;
 }

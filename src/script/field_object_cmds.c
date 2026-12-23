@@ -271,7 +271,7 @@ s8 cmd_set_object_value(struct ScriptTask *script, struct FieldObj *obj, void *u
             if (args[0] & ARG_FRACTION)
                 obj_set_move_speed(obj, (args[0] & ARG_FRACTION_MASK) << 4);
             else
-                obj_set_move_speed(obj, args[0] << 8);
+                obj_set_move_speed(obj, PIXELS(args[0]));
         }
         break;
     case 2:
@@ -393,7 +393,7 @@ s8 cmd_entry_set_value(struct ScriptTask *script, void *unused, u32 *args)
         if (args[1] & ARG_FRACTION)
             obj_set_move_speed(obj, (args[1] & ARG_FRACTION_MASK) << 4);
         else
-            obj_set_move_speed(obj, args[1] << 8);
+            obj_set_move_speed(obj, PIXELS(args[1]));
         break;
     case 1:
         obj = script_object(script, *args++);
@@ -684,8 +684,8 @@ s8 cmd_swing_to_point(struct ScriptTask *script, struct FieldObj *obj, struct Sc
             obj_set_move_speed(obj, args->speed);
     }
     started = obj_start_swing_move(obj, ((args->flags >> 2) & 3) + MOTION_BY_SPEED, (args->flags >> 1) & 1, x,
-                                   y, z, keepX << 8, keepY << 8, keepZ << 8, 0x100, 0x100, 0x100, args->angle,
-                                   args->speed, (args->flags & 1) ? 1 : -1, -1);
+                                   y, z, PIXELS(keepX), PIXELS(keepY), PIXELS(keepZ), 0x100, 0x100, 0x100,
+                                   args->angle, args->speed, (args->flags & 1) ? 1 : -1, -1);
     if (started != 0)
     {
         script_wait_for_move(script, obj, thread, 0);
@@ -753,9 +753,9 @@ s8 cmd_swing_to_entry(struct ScriptTask *script, struct FieldObj *obj, struct Sc
         if (args->speed != 0)
             obj_set_move_speed(obj, args->entry);
     }
-    started = obj_start_swing_move(obj, ((args->flags >> 1) & 3) + MOTION_BY_SPEED, 0, x, y, z, keepX << 8,
-                                   keepY << 8, keepZ << 8, 0x100, 0x100, 0x100, args->angle, args->speed,
-                                   (args->flags & 1) ? 1 : -1, args->entry);
+    started = obj_start_swing_move(obj, ((args->flags >> 1) & 3) + MOTION_BY_SPEED, 0, x, y, z, PIXELS(keepX),
+                                   PIXELS(keepY), PIXELS(keepZ), 0x100, 0x100, 0x100, args->angle,
+                                   args->speed, (args->flags & 1) ? 1 : -1, args->entry);
     if (started != 0)
     {
         script_wait_for_move(script, obj, thread, 0);
@@ -1079,7 +1079,7 @@ s8 cmd_scroll_to_entry(struct ScriptTask *script, struct ScriptThread *thread, s
     }
     if (((args->flags >> 1) & 3) == 1)
         args->speed =
-            (args->speed & ARG_FRACTION) ? (args->speed & ARG_FRACTION_MASK) << 4 : args->speed << 8;
+            (args->speed & ARG_FRACTION) ? (args->speed & ARG_FRACTION_MASK) << 4 : PIXELS(args->speed);
     room_entry_screen_pos(SCRIPT_ROOM(script), args->entry, &camX, &camY);
     room_start_scroll(SCRIPT_ROOM(script), (args->flags >> 1) & 3, 1, camX + args->x - 0x78,
                       camY + args->y - 0x70, (s16)args->speed);

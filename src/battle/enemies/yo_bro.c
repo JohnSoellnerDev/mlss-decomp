@@ -36,9 +36,9 @@ void yo_bro_yoyo_throw(struct Actor *obj)
     {
         PLAY_ONCE(obj, FOR_BRO(obj, 5, 8));
         yoyo = actor_spawn_child(obj, FOR_BRO(obj, 0x40A7, 0x40A8), NULL);
-        yoyo->posX = yoyo->baseX = obj->baseX - (27 << 8);
-        yoyo->posY = yoyo->baseY = obj->baseY + (2 << 8);
-        yoyo->posZ = yoyo->baseZ = obj->baseZ + (15 << 8);
+        yoyo->posX = yoyo->baseX = obj->baseX - PIXELS(27);
+        yoyo->posY = yoyo->baseY = obj->baseY + PIXELS(2);
+        yoyo->posZ = yoyo->baseZ = obj->baseZ + PIXELS(15);
         yoyo->drawDepth = obj->drawDepth - 1;
         yoyo->state = yoyo_start;
         yoyo->showFlags.shadow = 1;

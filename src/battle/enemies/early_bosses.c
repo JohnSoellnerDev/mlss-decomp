@@ -223,8 +223,8 @@ void dragohoho_stone_mario_fire(struct Actor *obj)
 
     if (obj->sprite->flags.animDone)
     {
-        SPIT_AT(obj, 5, dragohoho_stone_mario_end, -12, 50, 0xC59, (obj->work.place.x << 8),
-                (obj->work.place.y << 8), (obj->work.place.z << 8), 0x300);
+        SPIT_AT(obj, 5, dragohoho_stone_mario_end, -12, 50, 0xC59, PIXELS(obj->work.place.x),
+                PIXELS(obj->work.place.y), PIXELS(obj->work.place.z), 0x300);
         shot->state = dragohoho_shot_land;
     }
 }
@@ -239,8 +239,8 @@ void dragohoho_stone_luigi_fire(struct Actor *obj)
 
     if (obj->sprite->flags.animDone)
     {
-        SPIT_AT(obj, 9, dragohoho_stone_luigi_end, -10, 22, 0xC59, (obj->work.place.x << 8),
-                (obj->work.place.y << 8), (obj->work.place.z << 8), 0x300);
+        SPIT_AT(obj, 9, dragohoho_stone_luigi_end, -10, 22, 0xC59, PIXELS(obj->work.place.x),
+                PIXELS(obj->work.place.y), PIXELS(obj->work.place.z), 0x300);
         pass_hit_flags(shot, obj);
         shot->state = dragohoho_shot_land;
     }
@@ -526,7 +526,7 @@ void spike_ball_start(struct Actor *obj)
     SPIKE_BALL_AIM(obj, 2);
     obj->targetZ = target->part->homeZ;
     BY_THROW(obj, apexH, 0x14, 0x14, 0x37, 0x37);
-    riseH = (apexH << 8) - obj->baseZ;
+    riseH = PIXELS(apexH) - obj->baseZ;
     if (riseH <= 0)
         riseH = 1;
     BY_THROW(obj, baseGravity, 0x400, 0x400, 0x600, 0x600);
@@ -567,7 +567,7 @@ void spike_ball_first_hop(struct Actor *obj)
             s32 gravity;
 
             BY_THROW(obj, apexPx, 0x14, 0x14, 0x37, 0x37);
-            apexH = apexPx << 8;
+            apexH = PIXELS(apexPx);
             BY_THROW(obj, gravityAccel, 0x400, 0x400, 0x600, 0x600);
             BY_THROW(obj, gravityScale, 0x100, 0x100, 0x100, 0x100);
             gravity = gravityAccel * gravityScale / 0x100;

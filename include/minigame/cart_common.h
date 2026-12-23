@@ -29,7 +29,7 @@ static inline void obj_clear_near(struct CartObj *obj)
 /* Whether an object is on the screen or close to it */
 static inline bool obj_in_view(struct Vec2 *scroll, struct CartObj *obj)
 {
-    if (obj->pos.x >= scroll->x - (32 << 8) && obj->pos.x <= scroll->x + ((SCREEN_WIDTH + 32) << 8))
+    if (obj->pos.x >= scroll->x - PIXELS(32) && obj->pos.x <= scroll->x + PIXELS(SCREEN_WIDTH + 32))
         return true;
     return false;
 }
@@ -77,7 +77,7 @@ static inline void hero_move_by_speed(struct CartObj *hero, s32 gravity)
 
 static inline void hero_keep_above_ground(struct CartObj *hero, struct TileRing *ground)
 {
-    s32 y = tile_ring_ground_y(ground, hero->pos.x) << 8;
+    s32 y = PIXELS(tile_ring_ground_y(ground, hero->pos.x));
 
     hero->u.hero.floorY = y;
     if (hero->pos.y > y)

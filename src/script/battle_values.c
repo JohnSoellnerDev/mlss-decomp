@@ -33,7 +33,7 @@ void slot_set_speed_or_time(void *unused0, s16 idx, u32 value, u8 mode)
         if ((value & 0x40) != 0)
             obj->motionSpeed = (value & 0xF) << 4;
         else if (value != 0)
-            obj->motionSpeed = value << 8;
+            obj->motionSpeed = PIXELS(value);
         else
             obj->motionSpeed = obj->baseSpeed;
         obj->motionStart = 0;
@@ -456,9 +456,9 @@ void slot_set_target(s16 idx, s32 x, s32 y, s32 z, u8 absolute)
 {
     struct Actor *obj = slot_actor(idx);
 
-    obj->targetX = x << 8;
-    obj->targetY = y << 8;
-    obj->targetZ = z << 8;
+    obj->targetX = PIXELS(x);
+    obj->targetY = PIXELS(y);
+    obj->targetZ = PIXELS(z);
     obj->flags.absTarget = absolute;
 }
 
@@ -574,9 +574,9 @@ void slot_set_pos_rel(void *unused0, s16 idx, s32 x, s32 y, s32 z)
     struct Actor *actor = slot_actor(idx);
     struct ActorPart *part = actor->part;
 
-    part->homeX = actor->posX = (x << 8) + actor->baseX;
-    part->homeY = actor->posY = (y << 8) + actor->baseY;
-    part->homeZ = actor->posZ = (z << 8) + actor->baseZ;
+    part->homeX = actor->posX = PIXELS(x) + actor->baseX;
+    part->homeY = actor->posY = PIXELS(y) + actor->baseY;
+    part->homeZ = actor->posZ = PIXELS(z) + actor->baseZ;
 }
 
 /* Puts a slot at a place, in pixels. */
@@ -585,9 +585,9 @@ void slot_set_pos_abs(void *unused0, s16 idx, s32 x, s32 y, s32 z)
     struct Actor *actor = slot_actor(idx);
     struct ActorPart *part = actor->part;
 
-    part->homeX = actor->posX = x << 8;
-    part->homeY = actor->posY = y << 8;
-    part->homeZ = actor->posZ = z << 8;
+    part->homeX = actor->posX = PIXELS(x);
+    part->homeY = actor->posY = PIXELS(y);
+    part->homeZ = actor->posZ = PIXELS(z);
 }
 
 void slot_set_flip(void *unused0, s16 idx, s8 flag)

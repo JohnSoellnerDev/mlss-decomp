@@ -34,9 +34,9 @@ static inline void pickup_jump_to(struct CartObj *obj, struct CartObj *hero)
 static inline void pickup_land(struct CartObj *obj, struct TileRing *ground, s16 gravity)
 {
     cart_obj_fall(obj, gravity);
-    if (obj->pos.y > tile_ring_ground_y(ground, obj->pos.x) << 8)
+    if (obj->pos.y > PIXELS(tile_ring_ground_y(ground, obj->pos.x)))
     {
-        obj->pos.y = tile_ring_ground_y(ground, obj->pos.x) << 8;
+        obj->pos.y = PIXELS(tile_ring_ground_y(ground, obj->pos.x));
         obj->state = PICKUP_WAITING;
     }
 }

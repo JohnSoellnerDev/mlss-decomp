@@ -1206,7 +1206,7 @@ void enemy_load_packed_wander(struct FieldObj *enemy, s16 index)
     if (groups & WANDER_SPEED)
     {
         for (i = 0; i <= 3; i++, cursor++)
-            wander->speed[i] = (*cursor & 0x40) ? (*cursor & 0xF) << 4 : *cursor << 8;
+            wander->speed[i] = (*cursor & 0x40) ? (*cursor & 0xF) << 4 : PIXELS(*cursor);
     }
     if (groups & WANDER_ANIM_SPEED)
     {
@@ -1413,7 +1413,7 @@ u32 hop_height(u32 frames, u32 dist, u32 height, u32 speed)
     dist = (s32)dist / 8;
     frames *= speed;
     frames -= dist;
-    return (DIV(-height * frames * frames, dist * dist) + height) << 8;
+    return PIXELS(DIV(-height * frames * frames, dist * dist) + height);
 }
 
 /* The room entry at index; for an index behind the last one (ROOM_ACTIVE_BRO) the active bro, NULL if there

@@ -105,9 +105,9 @@ void piranha_bean_spit_release(struct Actor *obj)
         shot->target->mode.hurt = 0;
         contact_list_add_enemy(shot);
         BEAN_SHOT_START(shot);
-        shot->targetX = obj->target->part->homeX - ((shot->u.dx - 4) << 8);
-        shot->targetY = obj->target->part->homeY - (shot->dy << 8);
-        shot->targetZ = PIXELS(6) - (shot->dh << 8);
+        shot->targetX = obj->target->part->homeX - PIXELS(shot->u.dx - 4);
+        shot->targetY = obj->target->part->homeY - PIXELS(shot->dy);
+        shot->targetZ = PIXELS(6) - PIXELS(shot->dh);
         shot->state = bean_ball_fly;
         obj->state = piranha_bean_spit_end;
     }
@@ -129,9 +129,9 @@ void piranha_bean_boomerang_release(struct Actor *obj)
         pass_hit_flags(shot, obj);
         SEND_SHOT(shot, obj);
         BEAN_SHOT_START(shot);
-        shot->targetX = obj->target->part->homeX - (shot->u.dx << 8);
-        shot->targetY = obj->target->part->homeY - (shot->dy << 8);
-        shot->targetZ = PIXELS(6) - (shot->dh << 8);
+        shot->targetX = obj->target->part->homeX - PIXELS(shot->u.dx);
+        shot->targetY = obj->target->part->homeY - PIXELS(shot->dy);
+        shot->targetZ = PIXELS(6) - PIXELS(shot->dh);
         shot->state = bean_boomerang_fly;
         obj->state = piranha_bean_boomerang_wait;
     }
@@ -141,9 +141,9 @@ void bean_ball_fly(struct Actor *shot)
 {
     shot->sprite->rotation += 0x1200;
     shot->posX -= PIXELS(4);
-    shot->posY = ((shot->posX - (shot->u.dx << 8)) * shot->targetY) / shot->targetX + (shot->dy << 8);
-    shot->posZ = ((shot->posX - (shot->u.dx << 8)) * shot->targetZ) / shot->targetX + (shot->dh << 8);
-    if (shot->posX < (shot->u.dx << 8) + shot->targetX)
+    shot->posY = ((shot->posX - PIXELS(shot->u.dx)) * shot->targetY) / shot->targetX + PIXELS(shot->dy);
+    shot->posZ = ((shot->posX - PIXELS(shot->u.dx)) * shot->targetZ) / shot->targetX + PIXELS(shot->dh);
+    if (shot->posX < PIXELS(shot->u.dx) + shot->targetX)
     {
         play_sound(SE_SHOT_BURST, -1);
         shot->dhStep =
@@ -157,8 +157,8 @@ void bean_boomerang_fly(struct Actor *shot)
 {
     shot->sprite->rotation += 0x1000;
     shot->posX -= 0x280;
-    shot->posY = ((shot->posX - (shot->u.dx << 8)) * shot->targetY) / shot->targetX + (shot->dy << 8);
-    shot->posZ = ((shot->posX - (shot->u.dx << 8)) * shot->targetZ) / shot->targetX + (shot->dh << 8);
+    shot->posY = ((shot->posX - PIXELS(shot->u.dx)) * shot->targetY) / shot->targetX + PIXELS(shot->dy);
+    shot->posZ = ((shot->posX - PIXELS(shot->u.dx)) * shot->targetZ) / shot->targetX + PIXELS(shot->dh);
     if (shot->posZ <= 0x5FF)
     {
         shot->dhStep =

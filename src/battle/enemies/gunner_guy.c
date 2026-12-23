@@ -54,7 +54,7 @@ void gunner_guy_wait_cannon(struct Actor *obj)
         obj->child->posX = PIXELS(256);
         obj->u.dx = TO_PIXELS(obj->baseX);
         obj->dy = TO_PIXELS(obj->baseY);
-        MOVE_TO(obj, obj->target->part->homeX + (((mt19937_next() % 0x30) + 0x30) << 8),
+        MOVE_TO(obj, obj->target->part->homeX + PIXELS((mt19937_next() % 0x30) + 0x30),
                 obj->target->part->homeY, obj->baseZ, 0x166);
         if (obj->work.charge.variant == 0)
             play_sound(SE_ENEMY_WALK, -1);
@@ -177,7 +177,7 @@ void gunner_guy_go_home(struct Actor *obj)
     {
         sprite_set_action(obj, 9, 0, 0);
         obj->child->posX = PIXELS(256);
-        MOVE_TO(obj, obj->u.dx << 8, obj->dy << 8, obj->baseZ, 0x166);
+        MOVE_TO(obj, PIXELS(obj->u.dx), PIXELS(obj->dy), obj->baseZ, 0x166);
         obj->state = gunner_guy_end;
     }
 }

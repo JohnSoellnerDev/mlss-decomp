@@ -157,7 +157,7 @@ void splash_bros_land_on_luigi(struct Actor *self)
     }
 
     ofs = luigi->ofsZ - 9;
-    if (mario->posZ < mario->baseZ && mario->posZ < luigi->posZ + (ofs << 8))
+    if (mario->posZ < mario->baseZ && mario->posZ < luigi->posZ + PIXELS(ofs))
         luigi->sprite->scaleY = DIV(mario->posZ, ofs);
 
     if (mario->flags.arrived)
@@ -452,7 +452,7 @@ void splash_bros_pair_rise(struct Actor *self)
     path_step(mario);
     luigi->posX = mario->posX;
     luigi->posY = mario->posY;
-    luigi->posZ = mario->posZ - (0x1E << 8);
+    luigi->posZ = mario->posZ - PIXELS(0x1E);
     if (mario->flags.arrived)
     {
         play_sound(0x8E, -1);

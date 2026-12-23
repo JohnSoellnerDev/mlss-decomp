@@ -310,7 +310,7 @@ void roy_quake_approach(struct Actor *obj)
 {
     if (is_unpacking() == 0)
     {
-        MOVE_TO(obj, obj->work.quake.x << 8, PIXELS(106), obj->baseZ, 0x280);
+        MOVE_TO(obj, PIXELS(obj->work.quake.x), PIXELS(106), obj->baseZ, 0x280);
         sprite_set_action(obj, 9, 0, 0);
         obj->state = roy_quake_crouch;
     }
@@ -433,8 +433,8 @@ void koopaling_spin_round_field(struct Actor *obj)
     s32 angle = SPIN_TO_ANGLE(obj->spinPos) & 0xFF;
 
     koopaling_spin_dust(obj);
-    obj->posX = (gCosineTable[angle] / 0x40) * obj->targetX + (84 << 8);
-    obj->posY = (gSineTable[angle] / 0x40) * 0x20 + (108 << 8);
+    obj->posX = (gCosineTable[angle] / 0x40) * obj->targetX + PIXELS(84);
+    obj->posY = (gSineTable[angle] / 0x40) * 0x20 + PIXELS(108);
     obj->spinPos += obj->work.shellSpin.speed;
     /* the angle left -0x10000 .. 0x10000: a full turn is done */
     if ((u32)(obj->spinPos + FULL_SPIN) > 2 * FULL_SPIN)

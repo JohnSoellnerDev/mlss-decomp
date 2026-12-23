@@ -489,7 +489,7 @@ void chopper_bros_short_fall(struct Actor *self)
     s32 hitZ;
 
     path_accel_step(mario);
-    hitZ = target->baseZ + (target->ofsZ << 8) - PIXELS(4);
+    hitZ = target->baseZ + PIXELS(target->ofsZ) - PIXELS(4);
     if ((mario->posZ - hitZ) * (mario->baseZ - hitZ) < 0)
     {
         HIT_TARGET(mario, target,
@@ -1055,7 +1055,7 @@ void chopper_adv_luigi_walk_off(struct Actor *self)
 
     if (luigi->sprite->flags.animDone)
     {
-        luigi->baseX += 0x20 << 8;
+        luigi->baseX += PIXELS(0x20);
         luigi->posX = luigi->baseX;
         if (ACTOR_ACTIVE(luigi))
         {

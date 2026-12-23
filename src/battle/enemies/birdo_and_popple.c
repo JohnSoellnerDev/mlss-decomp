@@ -54,8 +54,8 @@ void birdo_lay_egg_spit(struct Actor *obj)
         child->targetY = obj->work.place.y;
         child->targetZ = 0;
         ARC_FROM_POS(child);
-        distX = child->targetX - (child->u.dx << 8);
-        distY = child->targetY - (child->dy << 8);
+        distX = child->targetX - PIXELS(child->u.dx);
+        distY = child->targetY - PIXELS(child->dy);
         SQRT(distX * distX + distY * distY);
         frames = 44;
         child->work.arc.curve = -33;
@@ -77,11 +77,11 @@ void birdo_egg_fly(struct Actor *obj)
     ARC_MOVE(obj, obj);
     fromPeak = obj->timer - obj->work.arc.frames / 2;
     height = (fromPeak * fromPeak) * obj->work.arc.curve;
-    peakHeight = (obj->dh << 8) + PIXELS(64);
+    peakHeight = PIXELS(obj->dh) + PIXELS(64);
     obj->posZ = height + peakHeight;
     if (obj->posX <= obj->targetX)
         obj->posX = obj->targetX;
-    if (obj->targetY > (obj->dy << 8))
+    if (obj->targetY > PIXELS(obj->dy))
     {
         if (obj->posY >= obj->targetY)
             obj->posY = obj->targetY;
@@ -288,8 +288,8 @@ void egg_roll_start(struct Actor *obj)
 
     obj->u.dx = TO_PIXELS(obj->posX);
     obj->dy = TO_PIXELS(obj->posY);
-    obj->work.arc.dx = (home = obj->target->part)->homeX - (obj->u.dx << 8);
-    obj->work.arc.dy = home->homeY - (obj->dy << 8);
+    obj->work.arc.dx = (home = obj->target->part)->homeX - PIXELS(obj->u.dx);
+    obj->work.arc.dy = home->homeY - PIXELS(obj->dy);
     sprite_set_action(obj, 4, 0, 0);
     obj->posZ = PIXELS(16);
     contact_list_add_enemy(obj);
@@ -313,7 +313,7 @@ void egg_roll_left(struct Actor *obj)
         obj->posX -= 0x133;
         obj->targetZ += ANGLE_TO_SPIN(3);
     }
-    obj->posY = obj->work.arc.dy * (obj->posX - (obj->u.dx << 8)) / obj->work.arc.dx + (obj->dy << 8);
+    obj->posY = obj->work.arc.dy * (obj->posX - PIXELS(obj->u.dx)) / obj->work.arc.dx + PIXELS(obj->dy);
     obj->sprite->rotation = obj->targetZ;
     if (TO_PIXELS(obj->posX) <= -0x20)
     {
@@ -378,7 +378,7 @@ void egg_roll_back(struct Actor *obj)
         obj->posX += PIXELS(4);
         obj->targetZ -= ANGLE_TO_SPIN(9);
     }
-    obj->posY = obj->work.arc.dy * (obj->posX - (obj->u.dx << 8)) / obj->work.arc.dx + (obj->dy << 8);
+    obj->posY = obj->work.arc.dy * (obj->posX - PIXELS(obj->u.dx)) / obj->work.arc.dx + PIXELS(obj->dy);
     obj->sprite->rotation = obj->targetZ;
     if (obj->posX >= obj->part->homeX)
     {
@@ -592,8 +592,8 @@ void popple_throw_release(struct Actor *obj)
         launched->targetX = target->part->homeX;
         launched->targetY = target->part->homeY;
         ARC_FROM_BASE(launched);
-        deltaX = launched->targetX - (launched->u.dx << 8);
-        deltaY = launched->targetY - (launched->dy << 8);
+        deltaX = launched->targetX - PIXELS(launched->u.dx);
+        deltaY = launched->targetY - PIXELS(launched->dy);
         dist = SQRT(deltaX * deltaX + deltaY * deltaY);
 
         switch (side)
@@ -903,8 +903,8 @@ s32 egg_roll_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
     contact_list_remove(obj);
     obj->u.dx = TO_PIXELS(obj->posX);
     obj->dy = TO_PIXELS(obj->posY);
-    obj->work.arc.dx = (home = obj->part)->homeX - (obj->u.dx << 8);
-    obj->work.arc.dy = home->homeY - (obj->dy << 8);
+    obj->work.arc.dx = (home = obj->part)->homeX - PIXELS(obj->u.dx);
+    obj->work.arc.dy = home->homeY - PIXELS(obj->dy);
     obj->targetZ += PIXELS(48);
     obj->state = egg_roll_back;
     return 0;

@@ -121,7 +121,7 @@ void laser_snifit_beam_approach(struct Actor *obj)
 {
     struct Actor *target = obj->target;
 
-    MOVE_TO(obj, target->part->homeX + (obj->work.laser.x << 8), target->part->homeY, target->part->homeZ,
+    MOVE_TO(obj, target->part->homeX + PIXELS(obj->work.laser.x), target->part->homeY, target->part->homeZ,
             0x200);
     sprite_set_action(obj, 2, 0, 0);
     obj->state = laser_snifit_beam_arrive;

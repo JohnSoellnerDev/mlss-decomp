@@ -75,20 +75,20 @@ void piranha_plant_spit_shoot(struct Actor *obj)
         {
         case 0:
         case 1:
-            shot->targetX = obj->target->part->homeX - (shot->u.dx << 8);
-            shot->targetY = obj->target->part->homeY - (shot->dy << 8);
+            shot->targetX = obj->target->part->homeX - PIXELS(shot->u.dx);
+            shot->targetY = obj->target->part->homeY - PIXELS(shot->dy);
             break;
         case 2:
-            shot->targetX = PIXELS(48) - (shot->u.dx << 8);
-            shot->targetY = PIXELS(48) - (shot->dy << 8);
+            shot->targetX = PIXELS(48) - PIXELS(shot->u.dx);
+            shot->targetY = PIXELS(48) - PIXELS(shot->dy);
             break;
         case 3:
-            shot->targetX = PIXELS(48) - (shot->u.dx << 8);
-            shot->targetY = PIXELS(104) - (shot->dy << 8);
+            shot->targetX = PIXELS(48) - PIXELS(shot->u.dx);
+            shot->targetY = PIXELS(104) - PIXELS(shot->dy);
             break;
         default:
-            shot->targetX = PIXELS(48) - (shot->u.dx << 8);
-            shot->targetY = PIXELS(152) - (shot->dy << 8);
+            shot->targetX = PIXELS(48) - PIXELS(shot->u.dx);
+            shot->targetY = PIXELS(152) - PIXELS(shot->dy);
             break;
         }
         shot->state = piranha_ball_fly;
@@ -126,8 +126,8 @@ void piranha_plant_sow_spit(struct Actor *obj)
         child->drawGroup = 3;
 
         /* start in pixels, target 8.8 */
-        child->targetX = obj->work.place.x << 8;
-        child->targetY = obj->work.place.y << 8;
+        child->targetX = PIXELS(obj->work.place.x);
+        child->targetY = PIXELS(obj->work.place.y);
         ARC_FROM_BASE(child);
         dx = child->targetX - child->baseX;
         dy = child->targetY - child->baseY;
@@ -189,7 +189,7 @@ void piranha_seed_fly(struct Actor *obj)
     fromPeak -= obj->work.arc.frames / 2;
     drop = fromPeak * fromPeak;
     drop = obj->work.arc.curve * drop;
-    obj->posZ = drop + (obj->targetZ << 8) + (obj->dh << 8);
+    obj->posZ = drop + PIXELS(obj->targetZ) + PIXELS(obj->dh);
     obj->timer++;
     if (obj->posZ <= 0x3FF)
     {
@@ -215,7 +215,7 @@ void piranha_ball_fly(struct Actor *obj)
     obj->sprite->rotation += 0x1600;
     newX = obj->posX - 0x280;
     obj->posX = newX;
-    obj->posY = ((newX - (obj->u.dx << 8)) * obj->targetY) / obj->targetX + (obj->dy << 8);
+    obj->posY = ((newX - PIXELS(obj->u.dx)) * obj->targetY) / obj->targetX + PIXELS(obj->dy);
     if (newX < -0x20)
         actor_release(obj);
 }

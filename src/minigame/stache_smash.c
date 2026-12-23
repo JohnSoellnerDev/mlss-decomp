@@ -624,8 +624,8 @@ static inline struct StacheStar *star_init(struct StacheStar *star, u32 kind)
     star->kind = kind;
     star->state = STAR_FALLING;
     mini_obj_create_sprite(&star->base, 4, SPRITE_STACHE_GAME, 0, STACHE_ANIM_STAR + kind, 2);
-    star->radius = gStacheStarRadii[star->kind] << 8;
-    star->base.pos.x = rand_scaled(0x58, 0x98) << 8;
+    star->radius = PIXELS(gStacheStarRadii[star->kind]);
+    star->base.pos.x = PIXELS(rand_scaled(0x58, 0x98));
     star->base.pos.y = -PIXELS(8);
     star->base.pos.z = 0;
     star->speedX = rand_scaled(-0x100, 0x100);
@@ -1699,8 +1699,8 @@ struct StacheStar *stache_star_init(struct StacheStar *star, u32 kind)
     star->kind = kind;
     star->state = STAR_FALLING;
     mini_obj_create_sprite(&star->base, 4, SPRITE_STACHE_GAME, 0, STACHE_ANIM_STAR + kind, 2);
-    star->radius = gStacheStarRadii[star->kind] << 8;
-    star->base.pos.x = rand_scaled(0x58, 0x98) << 8;
+    star->radius = PIXELS(gStacheStarRadii[star->kind]);
+    star->base.pos.x = PIXELS(rand_scaled(0x58, 0x98));
     star->base.pos.y = -PIXELS(8);
     star->base.pos.z = 0;
     star->speedX = rand_scaled(-0x100, 0x100);

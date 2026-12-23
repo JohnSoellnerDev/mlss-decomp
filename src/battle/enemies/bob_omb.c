@@ -28,7 +28,7 @@ void bob_omb_hop_down(struct Actor *obj)
         sprite_set_action(obj, 3, 0, 0);
         if (obj->u.dx == 0)
         {
-            obj->targetX = obj->target->part->homeX + (obj->work.drop.distance << 8);
+            obj->targetX = obj->target->part->homeX + PIXELS(obj->work.drop.distance);
             obj->targetY = obj->target->part->homeY;
             obj->motionSpeed = 0x100;
         }

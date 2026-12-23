@@ -1021,7 +1021,7 @@ u8 shop_gear_input(struct ShopMenu *menu)
                 }
                 spline_path_start(menu->spline, menu->handPath[0], 3, 0xA00);
                 menu->handX = 0x1C00;
-                menu->handY = (menu->row * 11 + 8) << 8;
+                menu->handY = PIXELS(menu->row * 11 + 8);
                 sprite_turn_off(menu->cursor);
             }
             else if (menu->keySettings->pressed & B_BUTTON)

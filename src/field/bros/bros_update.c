@@ -445,9 +445,9 @@ void bros_step_walking(struct Room *room)
     if (room->underwater && !BRO_MOVES_BY_ITSELF(room->front) && !BRO_MOVES_BY_ITSELF(room->back))
     {
         if (room->front->action <= ACTION_WALK)
-            room->front->u.bro.maxZ = room->front->posZ + (30 << 8);
+            room->front->u.bro.maxZ = room->front->posZ + PIXELS(30);
         if (room->back->action <= ACTION_WALK)
-            room->back->u.bro.maxZ = room->back->posZ + (30 << 8);
+            room->back->u.bro.maxZ = room->back->posZ + PIXELS(30);
         if (room->front->action == BRO_SWIM && room->back->action == BRO_SWIM)
         {
             room->front->walkSpeed = 0x200;

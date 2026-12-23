@@ -196,8 +196,8 @@ void level_up_bro_jumps(struct TaskNode *owner)
 
     bro = owner->data;
     index = owner->x;
-    dx = (battle_map_camera_x(gWorld->battleMap) << 8) - (bro->body.posX - PIXELS(120));
-    dy = (battle_map_camera_y(gWorld->battleMap) << 8) - (bro->body.posY - PIXELS(160));
+    dx = PIXELS(battle_map_camera_x(gWorld->battleMap)) - (bro->body.posX - PIXELS(120));
+    dy = PIXELS(battle_map_camera_y(gWorld->battleMap)) - (bro->body.posY - PIXELS(160));
     dh = PIXELS(56) - bro->body.posZ;
     bro->body.work.vars[0] = jump_velocity(&vx, &vy, &vh, dx, dy, dh, dh + PIXELS(30), 0xA00, 0x100, NULL);
     bro->body.u.dx = vx;
@@ -507,7 +507,7 @@ void level_up_slide_left(struct TaskNode *owner)
         return;
     if (overshoot != 0)
     {
-        bro->body.posX -= overshoot << 8;
+        bro->body.posX -= PIXELS(overshoot);
         gWorld->nameSign->x -= overshoot;
         gWorld->levelNumber->x -= overshoot;
         gWorld->levelUpSign->x -= overshoot;
@@ -683,7 +683,7 @@ void bonus_cursor_slide_in(struct TaskNode *owner)
     battle_map_world_to_screen(gWorld->battleMap, &screenX, &screenY, &screenZ, 0);
     if (screenX <= 0xD0)
     {
-        stopX = (battle_map_camera_x(gWorld->battleMap) << 8) + PIXELS(208);
+        stopX = PIXELS(battle_map_camera_x(gWorld->battleMap)) + PIXELS(208);
         arrows->posX = stopX;
         cursor->posX = stopX;
         sprite_set_action(cursor, LEVEL_UP_CURSOR_TURNS, 0, 0);
@@ -1279,7 +1279,7 @@ void level_up_ring_grow(struct TaskNode *owner)
     {
         angle = UDIV(i << 8, 0xC);
         scale = &chain->work.circle.radius;
-        centerX = (battle_map_camera_x(gWorld->battleMap) << 8) + 0x7800;
+        centerX = PIXELS(battle_map_camera_x(gWorld->battleMap)) + 0x7800;
         node->x = centerX + (gCosineTable[angle & 0xFF] / 0x40) * *scale;
         node->z = (gSineTable[angle & 0xFF] / 0x40) * *scale + PIXELS(80);
         node = node->next;

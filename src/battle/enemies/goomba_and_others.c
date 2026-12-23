@@ -132,7 +132,7 @@ void beanie_rush_run(struct Actor *obj)
     struct Actor *target = obj->target;
 
     obj->state = beanie_rush_back_off;
-    MOVE_TO(obj, target->part->homeX, target->part->homeY, obj->baseZ, obj->work.args.speed << 8);
+    MOVE_TO(obj, target->part->homeX, target->part->homeY, obj->baseZ, PIXELS(obj->work.args.speed));
     obj->timer = 0x10;
     PLAY_LOOP(obj, 4);
     obj->state = beanie_rush_back_off;
@@ -191,7 +191,7 @@ void beanie_feint_run(struct Actor *obj)
         obj->targetY = target->part->homeY;
         obj->targetZ = obj->baseZ;
         obj->flags.absTarget = 1;
-        obj->motionSpeed = obj->work.args.speed << 8;
+        obj->motionSpeed = PIXELS(obj->work.args.speed);
         obj->motionStart = 0;
         start_motion(obj);
         sprite_set_action(obj, 4, 0, 0);
@@ -368,7 +368,7 @@ void fighter_fly_hop_halfway(struct Actor *obj)
         {
             /* small hop in place, 4 px high */
             obj->dh = 0x80;
-            obj->dhStep = stop_accel(0x80, 4 << 8);
+            obj->dhStep = stop_accel(0x80, PIXELS(4));
             obj->state = fighter_fly_hop_in_place;
             play_sound(SE_ENEMY_FLAP, -1);
         }
@@ -824,7 +824,7 @@ void beanie_feint_first_run(struct Actor *obj)
 
     obj->state = beanie_feint_hop_back;
     MOVE_TO(obj, target->part->homeX + PIXELS(52), target->part->homeY, obj->baseZ,
-            obj->work.args.speed << 8);
+            PIXELS(obj->work.args.speed));
     PLAY_LOOP(obj, 4);
     obj->state = beanie_feint_hop_back;
 }

@@ -1537,9 +1537,9 @@ void target_marks_place(void)
             {
                 if (fig->body.mode.side == SIDE_ENEMY)
                 {
-                    m->x = fig->body.baseX + (fig->setup->ofsX << 8);
-                    m->y = fig->body.baseY + (fig->setup->ofsY << 8);
-                    m->z = fig->body.baseZ + (fig->setup->ofsZ << 8);
+                    m->x = fig->body.baseX + PIXELS(fig->setup->ofsX);
+                    m->y = fig->body.baseY + PIXELS(fig->setup->ofsY);
+                    m->z = fig->body.baseZ + PIXELS(fig->setup->ofsZ);
                     m->flags.flip = 0;
                 }
                 else
@@ -1563,8 +1563,8 @@ void target_marks_place(void)
         figp = &gWorld->slots[SLOT_MARIO];
         if (actor_side(&(*figp)->body) != SIDE_OUT || (*figp)->attackFlags.untargetable)
             figp = &gWorld->slots[SLOT_LUIGI];
-        m->x = (*figp)->body.baseX + ((*figp)->setup->ofsX << 8);
-        m->y = (*figp)->body.baseY + ((*figp)->setup->ofsY << 8);
+        m->x = (*figp)->body.baseX + PIXELS((*figp)->setup->ofsX);
+        m->y = (*figp)->body.baseY + PIXELS((*figp)->setup->ofsY);
         m->z = (*figp)->body.baseZ + PIXELS(32);
         m->flags.flip = 1;
         m = m->next;

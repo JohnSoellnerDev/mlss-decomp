@@ -201,8 +201,8 @@ void limbo_bro_ram_come_back(struct Actor *obj)
         contact_list_remove(obj);
         sound_stop_song(SE_ENEMY_FIRE);
         part = obj->part;
-        obj->posX = 256 << 8;
-        obj->baseX = 256 << 8;
+        obj->posX = PIXELS(256);
+        obj->baseX = PIXELS(256);
         fixed = part->homeY;
         obj->posY = fixed;
         obj->baseY = fixed;

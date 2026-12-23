@@ -97,7 +97,7 @@ void oho_jee_circle_run(struct Actor *obj)
     obj->posY = (gSineTable[(u8)obj->targetZ] / 0x40) * obj->targetY + PIXELS(108);
 
     obj->targetZ += obj->work.sway.speed;
-    limit = obj->work.sway.count << 8;
+    limit = PIXELS(obj->work.sway.count);
     if (obj->targetZ > limit || obj->targetZ < -limit)
     {
         if (obj->u.dx != 0)

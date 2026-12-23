@@ -298,7 +298,7 @@ void sister_roll_hero_fly(struct Actor *obj)
     ARC_MOVE(obj, owner);
     fromApex = obj->timer - obj->work.arc.frames / 2;
     drop = (fromApex * fromApex) * obj->work.arc.curve;
-    apexH = (obj->dh << 8) + PIXELS(48);
+    apexH = PIXELS(obj->dh) + PIXELS(48);
     owner->posZ = drop + apexH;
     obj->timer++;
     if (obj->timer >= obj->work.arc.frames / 2)
@@ -349,7 +349,7 @@ void sister_roll_fly_back(struct Actor *obj)
     ARC_MOVE(obj, obj);
     h = ((obj->timer - obj->work.arc.frames / 2) * (obj->timer - obj->work.arc.frames / 2)) *
         obj->work.arc.curve;
-    peakH = (obj->dh << 8) + PIXELS(40);
+    peakH = PIXELS(obj->dh) + PIXELS(40);
     h += peakH;
     obj->posZ = h;
     obj->child->posX = obj->posX;

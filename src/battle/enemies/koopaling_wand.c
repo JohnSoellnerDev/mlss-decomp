@@ -108,9 +108,9 @@ void koopaling_fireball_shoot(struct Actor *obj)
         effect_spawn_at(0x263A, TO_PIXELS(obj->posX) + obj->targetX, TO_PIXELS(obj->posY) + obj->targetY,
                         TO_PIXELS(obj->posZ) + obj->targetZ, obj);
         shot = actor_spawn_child(obj, 0x4040, NULL);
-        shot->posX += obj->targetX << 8;
-        shot->posY += obj->targetY << 8;
-        shot->posZ += obj->targetZ << 8;
+        shot->posX += PIXELS(obj->targetX);
+        shot->posY += PIXELS(obj->targetY);
+        shot->posZ += PIXELS(obj->targetZ);
         shot->showFlags.shadow = 2;
         shot->state = wand_fireball_start;
         sprite_set_action(obj, 6, 0, 0);
@@ -132,7 +132,7 @@ void wand_fireball_start(struct Actor *obj)
 
         path_set_end(obj, TO_PIXELS(partner->baseX), TO_PIXELS(partner->baseY), height, -1);
         obj->arcHeight = obj->work.wand.arcHeight;
-        path_set_jump_speed(obj, obj->work.wand.speed << 8);
+        path_set_jump_speed(obj, PIXELS(obj->work.wand.speed));
     }
     obj->state = wand_fireball_fly;
 }

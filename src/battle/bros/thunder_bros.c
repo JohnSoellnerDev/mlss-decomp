@@ -356,7 +356,7 @@ void thunder_bros_mario_bounce(struct Actor *self)
                 luigi, target);
     ON_GOOD_PRESS(luigi, goOnFrom, pressEnd, thunder_bros_high_jump)
 
-    if (luigi->posZ < luigi->baseZ && luigi->posZ < mario->posZ + (mario->ofsZ << 8))
+    if (luigi->posZ < luigi->baseZ && luigi->posZ < mario->posZ + PIXELS(mario->ofsZ))
     {
         if (mario->sprite->scaleY == 0x100)
         {

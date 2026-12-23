@@ -70,9 +70,9 @@ static inline void ring_start_at_wand(struct Actor *head, struct Actor *obj)
     head->u.dx = TO_PIXELS(obj->baseX) - 0x10;
     head->dy = TO_PIXELS(obj->baseY) + 2;
     head->dh = TO_PIXELS(obj->baseZ) + 0x30;
-    head->targetX = head->u.dx << 8;
-    head->targetY = head->dy << 8;
-    head->targetZ = head->dh << 8;
+    head->targetX = PIXELS(head->u.dx);
+    head->targetY = PIXELS(head->dy);
+    head->targetZ = PIXELS(head->dh);
 }
 
 /* The ring flies to the place dx in front of the hero. (ringLoop has it in the same fields.) */
@@ -249,10 +249,10 @@ void ring_fall_drop(struct Actor *obj)
 /* The ring flies on a straight line from its start (u.dx, dy) to its goal: the y that belongs to its x */
 static inline void ring_sweep_keep_line(struct Actor *obj)
 {
-    s32 startX = obj->u.dx << 8;
+    s32 startX = PIXELS(obj->u.dx);
     s32 travelled = startX - obj->targetX;
     s32 spanX = startX - obj->work.ringSweep.x;
-    s32 startY = obj->dy << 8;
+    s32 startY = PIXELS(obj->dy);
     s32 spanY = startY - obj->work.ringSweep.y;
 
     obj->targetY = startY - spanY * travelled / spanX;
@@ -346,15 +346,15 @@ void ring_sweep_return(struct Actor *obj)
 
     DAMP(obj->work.ringSweep.speed, 0x100);
     obj->targetX += obj->work.ringSweep.speed;
-    endX = obj->u.dx << 8;
+    endX = PIXELS(obj->u.dx);
     remX = endX - obj->targetX;
     span = endX - obj->work.ringSweep.x;
-    endY = obj->dy << 8;
+    endY = PIXELS(obj->dy);
     lift = endY - obj->work.ringSweep.y;
     obj->targetY = endY - ((lift * remX) / span);
     RING_MOVE(obj, obj->dh, obj->work.ringSweep.tilt);
     obj->timer = (obj->timer + 4) & 0xFF;
-    if (obj->targetX > ((obj->u.dx - 0x18) << 8))
+    if (obj->targetX > PIXELS(obj->u.dx - 0x18))
     {
         gRingNextAction = 2;
         obj->targetZ -= 0x120;
@@ -363,7 +363,7 @@ void ring_sweep_return(struct Actor *obj)
         else
             ring_release(obj);
     }
-    if (obj->targetX > (obj->u.dx << 8))
+    if (obj->targetX > PIXELS(obj->u.dx))
         ring_release(obj);
 }
 
@@ -376,10 +376,10 @@ void ring_loop_approach(struct Actor *obj)
     s32 spanY;
 
     obj->targetX -= 0x280;
-    startX = obj->u.dx << 8;
+    startX = PIXELS(obj->u.dx);
     doneX = startX - obj->targetX;
     spanX = startX - obj->work.ringLoop.x;
-    startY = obj->dy << 8;
+    startY = PIXELS(obj->dy);
     spanY = startY - obj->work.ringLoop.y;
     obj->targetY = startY - ((spanY * doneX) / spanX);
     RING_MOVE(obj, 0x22, obj->work.ringLoop.tilt / 0x100);

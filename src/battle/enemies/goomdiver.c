@@ -95,7 +95,7 @@ void goomdiver_swim_strike(struct Actor *obj)
         sprite_set_action(obj, 6, 0, 0);
         obj->targetX = obj->target->part->homeX;
         obj->targetY = obj->target->part->homeY;
-        obj->targetZ = (obj->dh - 0x10) << 8;
+        obj->targetZ = PIXELS(obj->dh - 0x10);
         obj->dh = TO_PIXELS(obj->posZ);
         START_MOVE(obj, 0x300);
         obj->state = goomdiver_swim_pass;
@@ -108,7 +108,7 @@ void goomdiver_swim_pass(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         sprite_set_action(obj, 7, 0, 0);
-        MOVE_TO(obj, obj->target->part->homeX, obj->target->part->homeY, obj->dh << 8, 0x100);
+        MOVE_TO(obj, obj->target->part->homeX, obj->target->part->homeY, PIXELS(obj->dh), 0x100);
         obj->state = goomdiver_swim_go_home;
     }
 }
@@ -173,7 +173,7 @@ void goomdiver_swim_go_home(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         sprite_set_action(obj, 8, 0, 0);
-        MOVE_TO(obj, obj->u.dx << 8, obj->dy << 8, obj->dh << 8, 0x200);
+        MOVE_TO(obj, PIXELS(obj->u.dx), PIXELS(obj->dy), PIXELS(obj->dh), 0x200);
         obj->state = goomdiver_swim_end;
     }
 }

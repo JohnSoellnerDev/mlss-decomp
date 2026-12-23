@@ -495,7 +495,7 @@ void virus_start_leap(struct Room *room, struct FieldObj *enemy, struct EnemySte
     /* the member's position 6 frames ahead */
     enemy_start_move(enemy, bro->posX + bro->speedX * 6, bro->posY + bro->speedY * 6, speed, MOVE_ABSOLUTE);
     height = OF_MOOD(params->leapHeight, ai);
-    enemy_start_leap_z(enemy, OBJ_Z(enemy) + (height << 8), speed, 0, 0);
+    enemy_start_leap_z(enemy, OBJ_Z(enemy) + PIXELS(height), speed, 0, 0);
     enemy->state = OBJ_STATE_STILL;
     /* heading 0-255, rounded; 0xFF when it doesn't move */
     enemy->heading = speed_heading(&enemy->speedX, &enemy->speedY);

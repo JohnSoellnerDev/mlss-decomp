@@ -64,8 +64,8 @@ void virus_infect_step(struct Actor *obj)
             obj->targetX = obj->target->part->homeX;
             obj->targetY = obj->target->part->homeY;
             ARC_FROM_BASE(obj);
-            toTargetX = obj->targetX - (obj->u.dx << 8);
-            toTargetY = obj->targetY - (obj->dy << 8);
+            toTargetX = obj->targetX - PIXELS(obj->u.dx);
+            toTargetY = obj->targetY - PIXELS(obj->dy);
             frames = SQRT(toTargetX * toTargetX + toTargetY * toTargetY) / 0x100;
             curve = 0x3000 / ((frames / 2) * (frames / 2));
             if (curve == 1)
@@ -80,7 +80,7 @@ void virus_infect_step(struct Actor *obj)
         }
         else
         {
-            MOVE_TO(obj, obj->target->part->homeX + PIXELS(38) + ((mt19937_next() & 0x1D) << 8),
+            MOVE_TO(obj, obj->target->part->homeX + PIXELS(38) + PIXELS(mt19937_next() & 0x1D),
                     obj->target->part->homeY, obj->baseZ, 0x200);
             obj->state = virus_infect_step_back;
         }
@@ -189,7 +189,7 @@ void virus_infect_fly_back(struct Actor *obj)
     ARC_MOVE(obj, obj);
     fromPeak = obj->timer - obj->work.arc.frames / 2;
     drop = fromPeak * fromPeak * obj->work.arc.curve;
-    peakH = obj->dh << 8;
+    peakH = PIXELS(obj->dh);
     peakH += PIXELS(48);
     obj->posZ = drop + peakH;
     if (--obj->timer < 0)

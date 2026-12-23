@@ -201,8 +201,8 @@ struct OldCartTitle *old_cart_title_init(struct OldCartTitle *banner)
     s32 i;
 
     banner->accel = 30;
-    banner->x = -(32 << 8);
-    banner->y = 60 << 8;
+    banner->x = -PIXELS(32);
+    banner->y = PIXELS(60);
     banner->speed = SQRT(banner->accel * (SCREEN_WIDTH << 8));
     banner->speedY = 0;
     for (i = 0; i < 5; i++)
@@ -251,7 +251,7 @@ s32 old_cart_title_update(struct OldCartTitle *banner)
         banner->x += banner->speed;
         for (i = 0; i < 5; i++)
             banner->parts[i]->x = (banner->x >> 8) + i * 16;
-        if (banner->x >= SCREEN_WIDTH << 8)
+        if (banner->x >= PIXELS(SCREEN_WIDTH))
         {
             for (i = 0; i < 5; i++)
                 sprite_turn_off(banner->parts[i]);

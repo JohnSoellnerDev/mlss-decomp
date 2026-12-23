@@ -1450,7 +1450,7 @@ void axis_chaser_start_step(struct Room *room, struct FieldObj *enemy, struct En
             }
             else if (step[0] != 0)
             {
-                aside = step[0] << 8;
+                aside = PIXELS(step[0]);
                 if (is_even(RANDOM(2)))
                     aside = -aside;
                 step[1] = aside;

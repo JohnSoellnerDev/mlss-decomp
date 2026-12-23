@@ -405,9 +405,9 @@ void revive_jump_home(struct Actor *self)
     {
         play_sound(SE_BRO_JUMP, -1);
         BRO_PLAY(self, 6, SPRITE_LUIGI_KO);
-        self->posX = (self == mario) ? BRO_PLACE_X(0) << 8 : BRO_PLACE_X(1) << 8;
+        self->posX = (self == mario) ? PIXELS(BRO_PLACE_X(0)) : PIXELS(BRO_PLACE_X(1));
         self->baseX = self->posX;
-        self->posY = (self == mario) ? BRO_PLACE_Y(0) << 8 : BRO_PLACE_Y(1) << 8;
+        self->posY = (self == mario) ? PIXELS(BRO_PLACE_Y(0)) : PIXELS(BRO_PLACE_Y(1));
         self->baseY = self->posY;
         path_set_end(self, BRO_PLACE_X(self == mario), BRO_PLACE_Y(self == mario), 0, 0x100);
         path_set_jump(self, PIXELS(4), 0x28);

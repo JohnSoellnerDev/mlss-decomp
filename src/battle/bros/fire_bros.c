@@ -150,8 +150,8 @@ void fire_bros_light(struct Actor *self)
         child->flags.noShadow = 1;
         child->flags.ownDepth = 1;
         child->sprite->depth = mario->sprite->depth + 3;
-        child->posX += 14 << 8;
-        child->posZ += 16 << 8;
+        child->posX += PIXELS(14);
+        child->posZ += PIXELS(16);
         self->state = fire_bros_get_ready;
     }
 }
@@ -1084,7 +1084,7 @@ void fire_adv_jump_to_ball(struct Actor *self)
     path_step(mario);
     squashHeight = luigi->ofsZ - 4;
     zA = mario->posZ;
-    if (zA < mario->baseZ && zA < luigi->posZ + (squashHeight << 8))
+    if (zA < mario->baseZ && zA < luigi->posZ + PIXELS(squashHeight))
         luigi->sprite->scaleY = DIV(zA, squashHeight);
     if (mario->flags.arrived)
     {
@@ -1440,7 +1440,7 @@ void fire_adv_ball_reach_mario(struct Actor *self)
     mario = &gWorld->slots[SLOT_MARIO]->body;
     ax = mario->posX;
     if (self->posX < ax - PIXELS(8) ||
-        (mario->posZ + (mario->ofsZ << 8) < self->posZ && ax + PIXELS(8) < self->posX))
+        (mario->posZ + PIXELS(mario->ofsZ) < self->posZ && ax + PIXELS(8) < self->posX))
     {
         path_step(self);
         return;

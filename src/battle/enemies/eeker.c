@@ -122,7 +122,7 @@ void eeker_spawn_drop(struct Actor *obj)
     child->targetX = obj->target->part->homeX;
     child->u.dx = TO_PIXELS(child->baseX);
     child->dh = TO_PIXELS(child->baseZ);
-    offsetX = (child->u.dx << 8) - child->targetX;
+    offsetX = PIXELS(child->u.dx) - child->targetX;
     frames = offsetX / 0x200;
     curve = 0x3000 / ((frames / 2) * (frames / 2));
     if (curve == 1)
@@ -186,9 +186,9 @@ void eeker_drop_fly(struct Actor *obj)
 {
     s32 fromPeak;
 
-    obj->posX = obj->work.arc.dx * obj->timer / obj->work.arc.frames + (obj->u.dx << 8);
+    obj->posX = obj->work.arc.dx * obj->timer / obj->work.arc.frames + PIXELS(obj->u.dx);
     fromPeak = obj->timer - obj->work.arc.frames / 2;
-    obj->posZ = (fromPeak * fromPeak) * obj->work.arc.curve + PIXELS(48) + (obj->dh << 8);
+    obj->posZ = (fromPeak * fromPeak) * obj->work.arc.curve + PIXELS(48) + PIXELS(obj->dh);
     obj->timer++;
     if (obj->posZ <= PIXELS(8))
     {

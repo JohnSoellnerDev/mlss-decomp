@@ -383,8 +383,8 @@ struct Credits *credits_init(struct Credits *credits, u8 kind, const u8 *tag)
         credits->sprites[i]->depth = CREDITS_SPRITE_DEFS[i].depth;
         credits->sprites[i]->x = gCreditsSpriteStarts[i * 2];
         credits->sprites[i]->y = gCreditsSpriteStarts[i * 2 + 1];
-        credits->spriteX[i] = gCreditsSpriteStarts[i * 2] << 8;
-        credits->spriteY[i] = gCreditsSpriteStarts[i * 2 + 1] << 8;
+        credits->spriteX[i] = PIXELS(gCreditsSpriteStarts[i * 2]);
+        credits->spriteY[i] = PIXELS(gCreditsSpriteStarts[i * 2 + 1]);
         credits->spriteAction[i] = 0;
     }
     gUnpackTask = unpack_queue_run;
@@ -617,14 +617,14 @@ void credits_step(struct Credits *credits)
                         {
                             spline_path_start(&credits->path, gCreditsFlight1, 0x12, 0x100);
                             credits->sprites[idx]->y = gCreditsFlight1[1];
-                            credits->spriteY[idx] = gCreditsFlight1[1] << 8;
+                            credits->spriteY[idx] = PIXELS(gCreditsFlight1[1]);
                             credits->trailPalette = palette_anim_find((u32)credits->fader, 0xA012);
                         }
                         else
                         {
                             spline_path_start(&credits->path, gCreditsFlight2, 0xF, 0x100);
                             credits->sprites[idx]->y = gCreditsFlight2[1];
-                            credits->spriteY[idx] = gCreditsFlight2[1] << 8;
+                            credits->spriteY[idx] = PIXELS(gCreditsFlight2[1]);
                             palette_anim_resume(credits->fader, 0);
                         }
                         break;
@@ -757,7 +757,7 @@ void credits_step(struct Credits *credits)
                     switch (credits->cue->a)
                     {
                     case CREDITS_BG_SKY:
-                        credits->skyX = CREDITS_BG_X(CREDITS_BG_SKY) << 8;
+                        credits->skyX = PIXELS(CREDITS_BG_X(CREDITS_BG_SKY));
                         break;
                     case CREDITS_BG_END:
                         gBgRequestPtr->in0Bg3 = 1;
@@ -983,7 +983,7 @@ void credits_step(struct Credits *credits)
         REG_BUF_BG2VOFS = credits->scrollY / 256;
         REG_BUF_BG3VOFS = credits->scrollY / 256;
         gCreditsBands->top = credits->scrollY / 256;
-        if (credits->scrollY == SCREEN_HEIGHT << 8)
+        if (credits->scrollY == PIXELS(SCREEN_HEIGHT))
         {
             REG_DMA0CNT_H = 0;
             set_irq_callback(IRQ_SLOT_VBLANK, NULL);

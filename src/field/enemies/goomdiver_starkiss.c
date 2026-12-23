@@ -283,7 +283,7 @@ void cheep_cheep_start_hop(struct Room *room, struct FieldObj *enemy, struct Ene
 
     enemy_start_move(enemy, bro->posX, bro->posY, speed, MOVE_ABSOLUTE);
     height = OF_MOOD(params->hopHeight, ai);
-    enemy_start_leap_z(enemy, OBJ_Z(enemy) + (height << 8), speed, 0, 0);
+    enemy_start_leap_z(enemy, OBJ_Z(enemy) + PIXELS(height), speed, 0, 0);
     height = DIV(speed_dir8(&enemy->speedX, &enemy->speedY), 2);
     if (DIV(enemy->dir, 2) != height)
         obj_set_dir_anim(enemy, height, 0);

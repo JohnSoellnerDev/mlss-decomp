@@ -687,7 +687,7 @@ void cart_game_center_camera(struct CartGame *game)
 {
     s32 dx = game->mario->pos.x - game->luigi->pos.x;
 
-    game->scroll.pos.x = game->luigi->pos.x + dx / 2 - (SCREEN_WIDTH / 2 << 8);
+    game->scroll.pos.x = game->luigi->pos.x + dx / 2 - PIXELS(SCREEN_WIDTH / 2);
     if (game->scroll.pos.x < 0)
         game->scroll.pos.x = 0;
     else
@@ -699,7 +699,7 @@ void cart_game_center_camera(struct CartGame *game)
     if (game->scroll.pos.y < 0)
         game->scroll.pos.y = 0;
     else if (game->scroll.pos.y >> 8 >= 96)
-        game->scroll.pos.y = 96 << 8;
+        game->scroll.pos.y = PIXELS(96);
 }
 
 /* Makes an object of a level. NULL for a kind that does not exist. */

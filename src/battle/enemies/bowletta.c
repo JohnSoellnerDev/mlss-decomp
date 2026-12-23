@@ -170,8 +170,8 @@ void bowletta_spit_release(struct Actor *obj)
         }
         else
         {
-            child->targetX = gSpitSpotX[obj->work.spitBall.spot] << 8;
-            child->targetY = gSpitSpotY[obj->work.spitBall.spot] << 8;
+            child->targetX = PIXELS(gSpitSpotX[obj->work.spitBall.spot]);
+            child->targetY = PIXELS(gSpitSpotY[obj->work.spitBall.spot]);
         }
         child->targetZ = PIXELS(8);
         child->motionSpeed = 0x400;
@@ -250,7 +250,7 @@ u32 bowletta_add_meteor(struct Actor *obj, s16 lastKind)
     child->child = obj->child;
     obj->child = child;
 
-    WALK_TO(child, gMeteorSpotX[kind] << 8, gMeteorSpotY[kind] << 8, PIXELS(16), 0x2CC);
+    WALK_TO(child, PIXELS(gMeteorSpotX[kind]), PIXELS(gMeteorSpotY[kind]), PIXELS(16), 0x2CC);
     child->touchFlags.hitOnce = 0;
     child->touchFlags.skipHurt = 0;
     SEND_SHOT(child, obj);
@@ -274,8 +274,8 @@ s32 meteor_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
     place_effect_at_base(obj, 0x25D5);
     sprite_set_action(obj, 1, 0, 0);
 
-    obj->targetX = obj->u.dx << 8;
-    obj->targetY = obj->dy << 8;
+    obj->targetX = PIXELS(obj->u.dx);
+    obj->targetY = PIXELS(obj->dy);
     ARC_FROM_POS(obj);
     START_ARC(obj, 0x3800, 0x400);
     obj->timer = result;
@@ -419,7 +419,7 @@ void flaret_fireball_hop(struct Actor *obj)
     else
     {
         obj->sprite->rotation += 0x600;
-        FLY_ARC_TO(obj, obj->targetZ << 8);
+        FLY_ARC_TO(obj, PIXELS(obj->targetZ));
         if (obj->timer > obj->work.arc.frames / 2 && TO_PIXELS(obj->posZ) <= 7)
         {
             obj->posZ = PIXELS(8);

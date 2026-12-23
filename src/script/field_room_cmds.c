@@ -572,7 +572,7 @@ static inline u16 bg2_speed_bits(s32 speed)
 
 static inline u16 bg1_speed_bits(s32 speed)
 {
-    return speed << 8;
+    return PIXELS(speed);
 }
 
 /* Script command: how fast BG1 (args[1]) and BG2 (args[2]) follow the camera. With args[0] = 1 only the
@@ -635,9 +635,9 @@ s8 cmd_change_room(struct ScriptTask *owner, void *unused, struct ChangeRoomArgs
 {
     s32 flags;
 
-    args->x = args->x << 8;
-    args->y = args->y << 8;
-    args->z = args->z << 8;
+    args->x = PIXELS(args->x);
+    args->y = PIXELS(args->y);
+    args->z = PIXELS(args->z);
     if (args->script == -1)
         args->script = 0;
     room_change_room(SCRIPT_ROOM(owner), args->room, (u8)((flags = args->flags) & 1), args->dir, args->x,
@@ -873,7 +873,7 @@ s8 cmd_place_at_point(struct ScriptTask *script, struct FieldObj *obj, void *unu
             args->y = (args->y >> 4 << 4) + 8;
         }
     }
-    obj_place(obj, args->x << 8, args->y << 8, args->z << 8, args->warp, args->relative);
+    obj_place(obj, PIXELS(args->x), PIXELS(args->y), PIXELS(args->z), args->warp, args->relative);
     listFocus = 0;
     if (SCRIPT_ROOM(script)->cameraFollows)
     {

@@ -453,9 +453,9 @@ struct ActorPart *place_part_in_slot(u32 slot, s32 id, s32 x, s32 y, s32 z, s32 
     part->slot = slot;
     part->attackFlags.flip = flipX;
     part->id = id;
-    part->homeX = part->body.baseX = part->body.posX = x << 8;
-    part->homeY = part->body.baseY = part->body.posY = y << 8;
-    part->homeZ = part->body.baseZ = part->body.posZ = z << 8;
+    part->homeX = part->body.baseX = part->body.posX = PIXELS(x);
+    part->homeY = part->body.baseY = part->body.posY = PIXELS(y);
+    part->homeZ = part->body.baseZ = part->body.posZ = PIXELS(z);
     part->body.baseSpeed = 0x100;
 
     if (id < 0)
@@ -958,12 +958,12 @@ struct Actor *actor_spawn(struct ActorPart *parent, u16 spriteId, s32 x, s32 y, 
         sprite->oam.flipX = flipX & 1;
     }
     actor->mode.side = SIDE_ENEMY;
-    actor->posX = x << 8;
-    actor->baseX = x << 8;
-    actor->posY = y << 8;
-    actor->baseY = y << 8;
-    actor->posZ = z << 8;
-    actor->baseZ = z << 8;
+    actor->posX = PIXELS(x);
+    actor->baseX = PIXELS(x);
+    actor->posY = PIXELS(y);
+    actor->baseY = PIXELS(y);
+    actor->posZ = PIXELS(z);
+    actor->baseZ = PIXELS(z);
     actor->baseSpeed = 0x100;
     if (parent != NULL)
     {

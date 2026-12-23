@@ -138,7 +138,7 @@ void snifit_throw_start_hop(struct Actor *obj)
         peakZ = 0x28;
         break;
     }
-    riseHeight = (peakZ << 8) - obj->baseZ;
+    riseHeight = PIXELS(peakZ) - obj->baseZ;
     if (riseHeight <= 0)
         riseHeight = 1;
     switch (obj->throwKind & 3)

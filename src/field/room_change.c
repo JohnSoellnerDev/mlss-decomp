@@ -477,8 +477,8 @@ void room_take_exit(struct Room *room)
     }
     else
     {
-        posX = (exit->cellX << 12) + PIXELS(8) + (exit->pixelX << 8);
-        posY = (exit->cellY << 12) + PIXELS(15) + (exit->pixelY << 8);
+        posX = (exit->cellX << 12) + PIXELS(8) + PIXELS(exit->pixelX);
+        posY = (exit->cellY << 12) + PIXELS(15) + PIXELS(exit->pixelY);
     }
     for (i = 0; i < ACTIONS_ENDED_BY_EXIT; i++)
     {

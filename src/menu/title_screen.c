@@ -308,7 +308,7 @@ struct TitleScreen *title_init(struct TitleScreen *title, u32 prio, const u8 *ta
 
     if (mode == 0)
     {
-        title->heroX = SCREEN_WIDTH / 2 << 8;
+        title->heroX = PIXELS(SCREEN_WIDTH / 2);
         title->heroY = 0;
         title->heroSpeedY = 0x200;
         sprite_set_anim(title->sprites[TITLE_HERO], 0, 0, NULL, 0);
@@ -369,8 +369,8 @@ void title_end_intro(struct TitleScreen *title)
     title->sprites[TITLE_HERO]->depth = 2;
     title->sprites[TITLE_HERO]->flags.hold = 1;
     sprite_turn_on(title->sprites[TITLE_HERO]);
-    title->heroX = SCREEN_WIDTH / 2 << 8;
-    title->heroY = HERO_FLOOR_Y << 8;
+    title->heroX = PIXELS(SCREEN_WIDTH / 2);
+    title->heroY = PIXELS(HERO_FLOOR_Y);
     title->canSkip = 0;
     bg2_reset();
     REG_BUF_BG0CNT = BGCNT_PRIORITY(2) | BGCNT_SCREENBASE(24);
@@ -512,9 +512,9 @@ void title_update(struct TitleScreen *title)
                 case 0:
                     title->heroY += title->heroSpeedY;
                     title->heroSpeedY += 0x20;
-                    if (title->heroY >= HERO_FLOOR_Y << 8)
+                    if (title->heroY >= PIXELS(HERO_FLOOR_Y))
                     {
-                        title->heroY = HERO_FLOOR_Y << 8;
+                        title->heroY = PIXELS(HERO_FLOOR_Y);
                         sprite_set_anim(title->sprites[TITLE_HERO], 1, 0, NULL, 0);
                         title->sprites[TITLE_HERO]->flags.mode = ANIM_HOLD_LAST;
                         title->parts[0] = 1;
@@ -542,11 +542,11 @@ void title_update(struct TitleScreen *title)
                         sprite_set_anim(title->sprites[TITLE_HERO], 4, 0, NULL, 0);
                         REG_BUF_DISPCNT |= DISPCNT_BG2_ON;
                         title->zooms[0].t = 0xA00;
-                        title->zooms[0].y = 145 << 8;
+                        title->zooms[0].y = PIXELS(145);
                         title->zooms[0].scaleX = ZOOM_SMALL;
                         title->zooms[0].scaleY = ZOOM_SMALL;
-                        title->affSrc.texX = 120 << 8;
-                        title->affSrc.texY = 64 << 8;
+                        title->affSrc.texX = PIXELS(120);
+                        title->affSrc.texY = PIXELS(64);
                         title->affSrc.scrX = 0x78;
                         title->affSrc.scrY = 0x40;
                         title->affSrc.sx = 0x100;
@@ -564,7 +564,7 @@ void title_update(struct TitleScreen *title)
                         {
                         case 0x20:
                             title->zooms[1].t = 0x9A6;
-                            title->zooms[1].y = 146 << 8;
+                            title->zooms[1].y = PIXELS(146);
                             title->zooms[1].scaleX = ZOOM_SMALL;
                             title->zooms[1].scaleY = ZOOM_SMALL;
                             sprite_set_anim(title->sprites[TITLE_ZOOM1], 0, 0, NULL, 0);
@@ -580,7 +580,7 @@ void title_update(struct TitleScreen *title)
                             break;
                         case 0x40:
                             title->zooms[2].t = 0x799;
-                            title->zooms[2].y = 143 << 8;
+                            title->zooms[2].y = PIXELS(143);
                             title->zooms[2].scaleX = ZOOM_SMALL;
                             title->zooms[2].scaleY = ZOOM_SMALL;
                             sprite_set_anim(title->sprites[TITLE_ZOOM2], 0, 0, NULL, 0);
@@ -739,7 +739,7 @@ void title_update(struct TitleScreen *title)
     case TITLE_WAIT:
         if (--title->timer == 0)
         {
-            title->promptY = 120 << 8;
+            title->promptY = PIXELS(120);
             sprite_set_anim(title->sprites[TITLE_PROMPT], 0, 0, NULL, 0);
             title->sprites[TITLE_PROMPT]->x = SCREEN_WIDTH / 2;
             title->sprites[TITLE_PROMPT]->y = 0x78;
@@ -777,9 +777,9 @@ void title_update(struct TitleScreen *title)
                 case 6:
                     title->heroSpeedX -= 0x66;
                     title->heroX += title->heroSpeedX;
-                    if (title->heroX <= 32 << 8)
+                    if (title->heroX <= PIXELS(32))
                     {
-                        title->heroX = HERO_MENU_X << 8;
+                        title->heroX = PIXELS(HERO_MENU_X);
                         sprite_set_anim(title->sprites[TITLE_HERO], 6, 0, NULL, 0);
                         title->frame = 0;
                         title->parts[0] = 7;
@@ -795,8 +795,8 @@ void title_update(struct TitleScreen *title)
                     {
                         if (title->frame == 0xF)
                         {
-                            title->cursorX = HERO_MENU_X << 8;
-                            title->cursorY = 130 << 8;
+                            title->cursorX = PIXELS(HERO_MENU_X);
+                            title->cursorY = PIXELS(130);
                             title->cursorSpeedX = 0x180;
                             title->cursorSpeedY = 0x600;
                             sprite_set_anim(title->sprites[TITLE_CURSOR], 0xB, 0, NULL, 0);
@@ -820,7 +820,7 @@ void title_update(struct TitleScreen *title)
                 {
                     title->promptSpeed -= 0x62;
                     title->promptY -= title->promptSpeed;
-                    if (title->promptY >= 176 << 8)
+                    if (title->promptY >= PIXELS(176))
                     {
                         sprite_turn_off(title->sprites[TITLE_PROMPT]);
                         title->parts[4] = -1;
@@ -835,9 +835,9 @@ void title_update(struct TitleScreen *title)
                     title->cursorSpeedY -= 0x62;
                     title->cursorY -= title->cursorSpeedY;
                     title->cursorX += title->cursorSpeedX;
-                    if (title->cursorSpeedY < 0 && title->cursorY >= HERO_FLOOR_Y << 8)
+                    if (title->cursorSpeedY < 0 && title->cursorY >= PIXELS(HERO_FLOOR_Y))
                     {
-                        title->cursorY = HERO_FLOOR_Y << 8;
+                        title->cursorY = PIXELS(HERO_FLOOR_Y);
                         title->row = 2;
                         title->parts[5] = 1;
                     }

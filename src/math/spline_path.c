@@ -110,8 +110,8 @@ bool spline_path_step(struct SplinePath *path, s32 *outX, s32 *outY)
         if (path->pos >= PATH_POS(path->count))
         {
             path->pos = PATH_POS(path->count);
-            *outX = LAST_POINT(path)[0] << 8;
-            *outY = LAST_POINT(path)[1] << 8;
+            *outX = PIXELS(LAST_POINT(path)[0]);
+            *outY = PIXELS(LAST_POINT(path)[1]);
             path->points = NULL;
             return false;
         }

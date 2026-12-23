@@ -608,7 +608,7 @@ u32 particle_starfield_init(struct SpriteNode *node, s16 *src)
         vert = -vert;
     node->x = (dirX * dist) / 0x2000;
     node->y = (s32)(vert * dist) / 0x2000;
-    node->z = (dirY * dist) / 0x2000 + (src[1] << 8);
+    node->z = (dirY * dist) / 0x2000 + PIXELS(src[1]);
     node->vx = 0;
     node->vy = 0;
     t = src[2];
@@ -1520,9 +1520,9 @@ void light_shape_move(s32 dx, s32 dy, s32 dz)
         count = gWorld->pointCount;
         for (i = 0; i < count; i++)
         {
-            points[i].x += dx << 8;
-            points[i].y += dy << 8;
-            points[i].z += dz << 8;
+            points[i].x += PIXELS(dx);
+            points[i].y += PIXELS(dy);
+            points[i].z += PIXELS(dz);
         }
     }
 }
@@ -1541,9 +1541,9 @@ void light_shape_load_points(s16 *stream)
         gWorld->pointCount = count;
         for (i = 0; i < count; i++)
         {
-            points[i].x = *stream++ << 8;
-            points[i].y = *stream++ << 8;
-            points[i].z = *stream++ << 8;
+            points[i].x = PIXELS(*stream++);
+            points[i].y = PIXELS(*stream++);
+            points[i].z = PIXELS(*stream++);
         }
     }
 }
@@ -1632,7 +1632,7 @@ void particle_starfield_step(struct SpriteNode *node, s16 *params)
         if (node->z < -32768)
             node->life = 0;
     }
-    else if ((params[3] << 8) < node->z)
+    else if (PIXELS(params[3]) < node->z)
     {
         node->life = 0;
     }

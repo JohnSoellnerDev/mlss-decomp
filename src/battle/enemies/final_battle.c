@@ -245,10 +245,10 @@ void chain_balls_swing(struct Actor *obj)
 
     if (obj->dy < 0)
     {
-        if ((obj->u.dx << 8) < obj->targetX)
+        if (PIXELS(obj->u.dx) < obj->targetX)
             return;
     }
-    else if (obj->targetX < (obj->u.dx << 8))
+    else if (obj->targetX < PIXELS(obj->u.dx))
         return;
 
     obj->dy = *(gChainBallScript + obj->work.script.pos) << 4;
@@ -489,12 +489,12 @@ static inline void orb_move(struct Actor *orb)
 void twin_orbs_circle(struct Actor *obj)
 {
     obj->targetY = (obj->targetY * 0xF8 + obj->dy * 0x80) / 0x100;
-    if (obj->targetZ != obj->dh << 8)
+    if (obj->targetZ != PIXELS(obj->dh))
     {
         obj->targetZ = (obj->targetZ * 0xF8 + obj->dh * 0x800) / 0x100;
-        if (obj->targetZ - (obj->dh << 8) < ONE_PIXEL)
-            obj->targetZ = obj->dh << 8;
-        if (obj->targetZ == obj->dh << 8)
+        if (obj->targetZ - PIXELS(obj->dh) < ONE_PIXEL)
+            obj->targetZ = PIXELS(obj->dh);
+        if (obj->targetZ == PIXELS(obj->dh))
         {
             contact_list_add_enemy(obj);
             contact_list_add_enemy(obj->child);
@@ -506,12 +506,12 @@ void twin_orbs_circle(struct Actor *obj)
     orb_move(obj);
     if (obj->dy < 0)
     {
-        if (obj->u.dx << 8 < obj->targetX)
+        if (PIXELS(obj->u.dx) < obj->targetX)
             return;
     }
-    else if (obj->targetX < obj->u.dx << 8)
+    else if (obj->targetX < PIXELS(obj->u.dx))
         return;
-    if (obj->targetZ == obj->dh << 8)
+    if (obj->targetZ == PIXELS(obj->dh))
         obj->dy = gTwinOrbScript[obj->work.script.pos++];
     if (obj->dy > 0)
     {

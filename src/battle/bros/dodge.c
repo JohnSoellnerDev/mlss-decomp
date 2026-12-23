@@ -402,7 +402,7 @@ s32 dodge_jump_mario_start(struct Actor *self)
 {
     DODGE_JUMP_SETUP(self, gMarioSoloAttacks, PARTY_MARIO);
     self->state = dodge_jump_mario_take_off;
-    self->dh = jump_speed(40 << 8, 0x58);
+    self->dh = jump_speed(PIXELS(40), 0x58);
     return 1;
 }
 

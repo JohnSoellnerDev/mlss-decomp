@@ -757,8 +757,8 @@ s32 phantom_hit_by_hammer(struct Actor *obj, struct Actor *other, s32 kind)
     }
     gPhantomTarget = &walk->body;
     idx = (walkSlot - slotBase);
-    MOVE_TO(obj, obj->part->homeX + (gPhantomTargetDx[idx] << 8), obj->part->homeY,
-            obj->part->homeZ + (gPhantomTargetDh[idx] << 8), 0x200);
+    MOVE_TO(obj, obj->part->homeX + PIXELS(gPhantomTargetDx[idx]), obj->part->homeY,
+            obj->part->homeZ + PIXELS(gPhantomTargetDh[idx]), 0x200);
     obj->timer = 8;
     obj->state = phantom_fly_back;
     return 0;
