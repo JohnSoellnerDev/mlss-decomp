@@ -103,8 +103,9 @@ struct MbFishBoneWork
 /* MbActor.work of a shell */
 struct MbShellWork
 {
-    u32 unk0;
-    struct MbPlayer *player; /* who carries it or has thrown it */
+    u8 fromCan; /* a player has found it in a trash can: it is gone when it reaches the lower pipe */
+    struct MbPlayer *player; /* who carries it or has just thrown it */
+    u8 hits; /* what it has run into since it slides, every time the sound is higher */
 };
 
 /* An enemy, a coin or another thing that moves over the playing field (gMb.actors) */

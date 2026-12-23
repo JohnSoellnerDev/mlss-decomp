@@ -294,7 +294,7 @@ void mb_can_give_shell(struct MbActor *actor, struct MbPlayer *player)
     }
     else
     {
-        u16 index = mb_slot_spawn_from_rec(player);
+        u16 index = mb_shell_spawn_carried(player);
 
         if (index != 0xFFFF)
         {

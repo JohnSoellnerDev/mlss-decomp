@@ -465,15 +465,15 @@
 08F648D4 mb_freezie_draw thumb
 08F64A60 mb_freezie_update thumb
 08F64AC0 mb_shell_init thumb
-08F64B3C mb_slot_spawn_from_rec thumb
-08F64B84 mb_slot_hit_launch thumb
-08F64BAC mb_slot_state0_begin thumb
-08F64BE8 mb_slot_state2_wait thumb
-08F64C18 mb_slot_state3_place thumb
-08F64CAC mb_slot_state4_walk thumb
-08F64FF4 mb_slot_state5_turn thumb
-08F65054 mb_slot_anim_step thumb
-08F650B8 mb_slot_update thumb
+08F64B3C mb_shell_spawn_carried thumb
+08F64B84 mb_shell_on_bump thumb
+08F64BAC mb_shell_setup thumb
+08F64BE8 mb_shell_leave_pipe thumb
+08F64C18 mb_shell_carried thumb
+08F64CAC mb_shell_slide thumb
+08F64FF4 mb_shell_enter_pipe thumb
+08F65054 mb_shell_animate thumb
+08F650B8 mb_shell_update thumb
 08F65118 mb_mover_set_vx_by_dir thumb
 08F6512C mb_mover_begin_bump thumb
 08F65194 mb_mover_probe_and_bump thumb
@@ -990,11 +990,11 @@
 08FA039C gFreeziePartLists data size=24
 08FA03C0 gFreezieStateTable data size=28
 08FA03E8 gFreezieAnimateTable data size=28
-08FA0410 gAnimImageTable data size=8
-08FA0418 gAnimFlagTable data size=4
+08FA0410 gShellTiles data size=8
+08FA0418 gShellFlips data size=4
 08FA041C gShellBumpSpeed data size=8
-08FA0424 gAnimFramesTable data size=6
-08FA042C gSlotStateJumpTable data size=18
+08FA0424 gShellFrameTimes data size=6
+08FA042C gShellStateTable data size=18
 08FA0444 gRunVx data size=8
 08FA044C gWalkLimits data size=8
 08FA0454 gMoverPartRecords data size=298
