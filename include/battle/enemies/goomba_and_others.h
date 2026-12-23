@@ -5,6 +5,15 @@
 
 struct Actor;
 
+/* Of the Beanie and of the Gold Beanie, which differ only in their colours */
+enum BeanieAction
+{
+    BEANIE_WALKS = 2,
+    BEANIE_RUNS_ON_THE_SPOT = 3,
+    BEANIE_RUNS = 4,
+    BEANIE_SOMERSAULTS = 5 /* backwards */
+};
+
 void attack_ram_fly(struct Actor *obj);
 void attack_ram_return(struct Actor *obj);
 void goomba_charge_run(struct Actor *obj);

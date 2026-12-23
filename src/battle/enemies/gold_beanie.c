@@ -6,6 +6,7 @@
 #include "battle/battle_draw.h"
 #include "battle/battle_engine.h"
 #include "battle/enemies/gold_beanie.h"
+#include "battle/enemies/goomba_and_others.h"
 #include "math/mt19937.h"
 #include "script/battle_values.h"
 #include "struct/actor.h"
@@ -14,14 +15,19 @@
 #include "struct/sprite.h"
 #include "system/sound.h"
 
+#define SE_GOLD_BEANIE_FLEES 0x82
+
+/* This far to the right on the screen it is out of sight. */
+#define FLEE_SCREEN_X (SCREEN_WIDTH + 32)
+
 void gold_beanie_flee_run(struct Actor *obj)
 {
     s32 dist;
 
     battle_allow_dodge(0);
-    sprite_set_action(obj, 2, 0, 0);
+    sprite_set_action(obj, BEANIE_WALKS, 0, 0);
     sprite_toggle_flip_x(obj->sprite);
-    play_sound(0x82, -1);
+    play_sound(SE_GOLD_BEANIE_FLEES, -1);
     if (RANDOM(1) != 0)
     {
         obj->state = gold_beanie_flee_part_way;
@@ -34,8 +40,8 @@ void gold_beanie_flee_run(struct Actor *obj)
         s32 screenH = TO_PIXELS(part->homeZ);
 
         world_to_screen(&screenX, &screenY, &screenH, 0);
-        dist = 0x110 - screenX;
-        MOVE_TO(obj, obj->part->homeX + dist * 0x100, obj->part->homeY, obj->part->homeZ, 0x400);
+        dist = FLEE_SCREEN_X - screenX;
+        MOVE_TO(obj, obj->part->homeX + PIXELS(dist), obj->part->homeY, obj->part->homeZ, 0x400);
         obj->state = gold_beanie_flee_gone;
     }
 }
@@ -48,8 +54,8 @@ void gold_beanie_flee_part_way(struct Actor *obj)
     s32 screenH = TO_PIXELS(part->homeZ);
 
     world_to_screen(&screenX, &screenY, &screenH, 0);
-    MOVE_TO(obj, obj->part->homeX + RANDOM(0xf0 - screenX) * 0x100, obj->part->homeY, obj->part->homeZ,
-            0x400);
+    MOVE_TO(obj, obj->part->homeX + PIXELS(RANDOM(SCREEN_WIDTH - screenX)), obj->part->homeY,
+            obj->part->homeZ, 0x400);
     obj->state = gold_beanie_flee_taunt;
 }
 
@@ -65,9 +71,9 @@ void gold_beanie_flee_on(struct Actor *obj)
         s32 screenH = TO_PIXELS(part->homeZ);
 
         world_to_screen(&screenX, &screenY, &screenH, 0);
-        dist = 0x110 - screenX;
-        MOVE_TO(obj, obj->part->homeX + dist * 0x100, obj->part->homeY, obj->part->homeZ, 0x400);
-        sprite_set_action(obj, 2, 0, 0);
+        dist = FLEE_SCREEN_X - screenX;
+        MOVE_TO(obj, obj->part->homeX + PIXELS(dist), obj->part->homeY, obj->part->homeZ, 0x400);
+        sprite_set_action(obj, BEANIE_WALKS, 0, 0);
         obj->state = gold_beanie_flee_gone;
     }
 }
@@ -76,9 +82,9 @@ void gold_beanie_flee_taunt(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        sprite_set_action(obj, 5, 0, 0);
+        sprite_set_action(obj, BEANIE_SOMERSAULTS, 0, 0);
         play_sound(SE_ENEMY_HOP, -1);
-        obj->timer = 0x20;
+        obj->timer = 32;
         obj->state = gold_beanie_flee_on;
     }
 }
