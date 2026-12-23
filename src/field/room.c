@@ -116,7 +116,7 @@ struct Room *room_init(struct Room *room, u8 kind, const u8 *tag, u32 id, BoolAr
     room->callbacksPending = 0;
     room->runsEnterScript = runsScript;
     room->maySwitch = 1;
-    room->cameraAxes = 0;
+    room->scrollMode = SCROLL_NONE;
     room->cameraCentered = 0;
     room->dirtyMask = 0;
     room->exit = NULL;

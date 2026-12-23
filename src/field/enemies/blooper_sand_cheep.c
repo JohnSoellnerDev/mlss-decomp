@@ -216,7 +216,7 @@ void drifter_check_reach(struct Room *room, struct FieldObj *enemy, struct Enemy
     ai->busy = 1;                                     \
     steps->now = sink
 
-/* As drifter_start_sink, but the sinking ends near the ground or a bro (drifter_sink_unused). */
+/* As drifter_start_sink, but the sinking ends near the ground or a bro (drifter_drop_low_unused). */
 void drifter_start_sink_unused(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     struct FieldObjAi *ai = &enemy->ai;
@@ -267,7 +267,8 @@ void drifter_sink_unused(struct Room *room, struct FieldObj *enemy, struct Enemy
         steps->now = drifter_start_wander_unused;
 }
 
-/* Swims to the bro and 32 pixels above them within 40 frames; with no active bro it wanders. */
+/* Swims 160 pixels towards the bro in 40 frames, and rises by their height plus 32 pixels (meant was probably:
+ * to 32 pixels above them). With no active bro it wanders. */
 void drifter_start_chase_unused(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     s32 speed = DRIFTER_WANDER_SPEED;
@@ -908,10 +909,10 @@ void buried_fish_hop_off(struct Room *room, struct FieldObj *enemy, struct Enemy
     {
         enemy->moveDestZ = enemy->posZ + PIXELS(10);
         enemy->moveStartZ = OBJ_Z(enemy);
-        enemy->ai.zSpan = enemy->moveDestZ - enemy->moveStartZ;
+        enemy->ai.moveLength = enemy->moveDestZ - enemy->moveStartZ;
         enemy->moveStepZ = FIXED(2);
         enemy->moveSpeed = FIXED(2);
-        enemy->gravity = -hop_step_len(enemy->ai.zSpan, FIXED(2), FIXED(2) * FIXED(2));
+        enemy->gravity = -hop_step_len(enemy->ai.moveLength, FIXED(2), FIXED(2) * FIXED(2));
         if (enemy->gravity == 0)
             enemy->gravity = 1;
         enemy->ai.timer = 1;
@@ -971,10 +972,10 @@ void buried_fish_set_handler(struct Room *room, struct FieldObj *enemy, u8 state
         enemy->speedY = DIV(enemy->speedY, 32);
         enemy->moveDestZ = OBJ_Z(enemy) + PIXELS(40);
         enemy->moveStartZ = OBJ_Z(enemy);
-        enemy->ai.zSpan = DIV(enemy->moveDestZ - enemy->moveStartZ, 1);
+        enemy->ai.moveLength = DIV(enemy->moveDestZ - enemy->moveStartZ, 1);
         enemy->moveStepZ = speed;
         enemy->moveSpeed = speed;
-        enemy->gravity = -hop_step_len(enemy->ai.zSpan, speed, FIXED(5.5) * FIXED(5.5));
+        enemy->gravity = -hop_step_len(enemy->ai.moveLength, speed, FIXED(5.5) * FIXED(5.5));
         if (enemy->gravity == 0)
             enemy->gravity = 1;
         enemy->hasShadow = 1;

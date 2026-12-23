@@ -58,7 +58,7 @@ u16 *pause_overview_draw(struct PauseMenu *menu, u16 *oam)
         {
             digitX = 172;
             time = time / 60;
-            value = MOD(time, i != 0 ? 99 : 60);
+            value = MOD(time, i != 0 ? 99 : 60); /* BUG: 99 hours are shown as 0 (100 was meant) */
             if (DIV(value, 10) == 0)
             {
                 oam = draw_number_sprites(NUMBER_FONT_2, 0, oam, 172 - i * 14, 8, 1, -1, -1);

@@ -120,7 +120,7 @@ struct CreditsBands
 
 #define CREDITS_SPARKS 48
 #define CREDITS_SPARK_FRAMES 24
-#define CREDITS_SPARK_LAST_TILE 0x16 /* they show the tiles 0x12-0x16, one for 6 frames */
+#define CREDITS_SPARK_LAST_TILE 0x16 /* they show the tiles 0x13-0x16, one for 6 frames */
 
 /* The names: lines of 30 tiles. Four rows of tiles are ready in the buffer, the first of them is copied to
  * BG0. */
@@ -173,7 +173,7 @@ struct Credits
     u8 *textTiles; /* textBuf, aligned to 32 bytes */
     struct TextPrinter *printer;
     /* two palettes that fade to other colours */
-    u8 fadeRow[2]; /* BG rows, then OBJ rows */
+    u8 fadeRow[2]; /* two palettes at once; 0-15: of the BGs, 16-31: of the sprites */
     u16 fadeLeft[2]; /* frames, 0: not in use */
     u16 fadeFrames[2];
     u8 filler29E[0x2A0 - 0x29E];

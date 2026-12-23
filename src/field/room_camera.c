@@ -321,8 +321,8 @@ void room_start_obj_script(struct Room *room, struct FieldObj *bro, struct Field
                                     bro->u.bro.doing != DOING_BURIED, bro->u.bro.doing);
 }
 
-/* Starts to move the camera to a place on the map, or by a distance. `speed`: in 1/256 pixels per frame for
- * mode 1, else the number of frames. */
+/* Starts to move the camera to a place on the map, or by a distance. `speed`: in 1/256 pixels per frame, or
+ * the number of frames for SCROLL_BY_FRAMES. */
 void room_start_scroll(struct Room *room, u32 mode, u32 relative, s32 targetX, s32 targetY, s16 speed)
 {
     if (relative == 1)
@@ -342,7 +342,7 @@ void room_start_scroll(struct Room *room, u32 mode, u32 relative, s32 targetX, s
     room->scrollFromY = room->scrollY;
     room->scrollToX = targetX;
     room->scrollToY = targetY;
-    if (mode == 1)
+    if (mode == SCROLL_BY_SPEED)
     {
         s32 dx = room->scrollToX - room->scrollFromX;
         s32 dy = room->scrollToY - room->scrollFromY;
@@ -359,7 +359,7 @@ void room_start_scroll(struct Room *room, u32 mode, u32 relative, s32 targetX, s
     room->scrollTime = 0;
     room->scrollAngle =
         arc_tan2(room->scrollFromY - room->scrollToY, room->scrollToX - room->scrollFromX) >> 8;
-    room->cameraAxes = mode;
+    room->scrollMode = mode;
 }
 
 /* Moves the camera one step to where room_start_scroll sent it. */
@@ -367,7 +367,7 @@ void room_step_scroll(struct Room *room)
 {
     u32 arrived;
 
-    if (room->cameraAxes)
+    if (room->scrollMode)
     {
         room->scrollTime++;
         room->scrollX = room->scrollFromX +

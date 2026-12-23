@@ -87,13 +87,13 @@ void room_stop_scroll(struct Room *room)
 {
     room->scrollUnused = 0;
     room->scrollDuration = 0;
-    room->cameraAxes = 0;
+    room->scrollMode = SCROLL_NONE;
 }
 
 /* Whether room_start_scroll still moves the camera. */
 bool room_is_scrolling(struct Room *room)
 {
-    return room->cameraAxes != 0;
+    return room->scrollMode != SCROLL_NONE;
 }
 
 /* Where object `index` is on the screen. */

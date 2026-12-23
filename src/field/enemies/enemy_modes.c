@@ -855,7 +855,7 @@ void enemy_try_start_hop(struct FieldObj *enemy)
             enemy->moveStopsAtTiles = 0;
             enemy->moveStopsAtObjs = 0;
             enemy->ai.hopHeight = hopHeight;
-            enemy->ai.zSpan = enemy->ai.moveFrames;
+            enemy->ai.moveLength = enemy->ai.moveFrames;
             enemy->jumpStartZ = OBJ_Z(enemy);
             enemy->jumpStartOffset = enemy->zOffset;
             enemy->jumpSpeed = enemy->moveSpeed;
@@ -908,11 +908,11 @@ void enemy_try_start_swoop(struct FieldObj *enemy)
             enemy->moveStopsAtTiles = 0;
             enemy->moveStopsAtObjs = 0;
             enemy->ai.hopHeight = TO_PIXELS(OBJ_Z(enemy)) - enemy->ai.floorHeight;
-            enemy->ai.zSpan = enemy->ai.moveFrames * 2;
+            enemy->ai.moveLength = enemy->ai.moveFrames * 2;
             enemy->jumpStartZ = PIXELS(enemy->ai.floorHeight);
             enemy->jumpStartOffset = 0;
             enemy->jumpSpeed = enemy->moveSpeed / 2;
-            enemy->jumpFrame = enemy->ai.zSpan / (enemy->jumpSpeed * 8);
+            enemy->jumpFrame = enemy->ai.moveLength / (enemy->jumpSpeed * 8);
             enemy->moveHeld = 1;
         }
         else
@@ -1064,7 +1064,7 @@ void enemy_hop_step(struct FieldObj *enemy)
     {
         enemy->jumpFrame++;
         enemy->zOffset =
-            hop_height(enemy->jumpFrame, enemy->ai.zSpan, enemy->ai.hopHeight, enemy->jumpSpeed) +
+            hop_height(enemy->jumpFrame, enemy->ai.moveLength, enemy->ai.hopHeight, enemy->jumpSpeed) +
             enemy->jumpStartZ - enemy->posZ;
         if (enemy->zOffset <= 0)
         {
@@ -1075,7 +1075,8 @@ void enemy_hop_step(struct FieldObj *enemy)
     }
 }
 
-/* One frame of circling round pivotX/pivotY on an ellipse, at the height pivotZ. */
+/* One frame of circling round (moveStartX, moveStartY) on an ellipse with the radii moveDestX and moveDestY,
+ * at the height moveStartOffset (all in pixels). */
 void enemy_circle_step(struct FieldObj *enemy)
 {
     enemy->posX = (enemy->moveDestX * gCosineTable[enemy->arcPos & 0xFF]) / 64 + PIXELS(enemy->moveStartX);

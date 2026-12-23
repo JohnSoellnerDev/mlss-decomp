@@ -546,7 +546,8 @@ u8 pause_items_input(struct PauseMenu *menu)
                 applied = false;
                 if (PICKED_ITEM(menu).kind == ITEM_KIND_RAISE_CHOSEN)
                 {
-                    /* the reel stops at a stat that is not at its maximum yet */
+                    /* The reel stops at a stat that is not at its maximum yet. BUG: this refuses the bro who is
+                     * there and not the one who is away (compare the other items below). */
                     if (!room->together && room->leader == menu->target)
                     {
                         menu->reelStat = STAT_REEL_NONE;

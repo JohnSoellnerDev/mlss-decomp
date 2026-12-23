@@ -4,6 +4,8 @@
 #include "global.h"
 #include "script/conditions.h"
 #include "script/script_vars.h"
+#include "struct/box.h"
+#include "struct/dir.h"
 #include "struct/field_obj.h"
 #include "struct/room.h"
 #include "struct/script.h"
@@ -64,7 +66,7 @@ u8 cond_obj_in_area_bro_in_view_z(struct Room *room, struct ScriptWatch *watch)
         return 0;
     box = &watch->boxes[1];
     FIND_BOX_TARGET(bro, room, watch, box);
-    return obj_sees(box->box, obj, bro, box->box[4], box->box[5]);
+    return obj_sees(box->box, obj, bro, box->box[BOX_ABOVE], box->box[BOX_BELOW]);
 }
 
 /* The bro is in the first box, and the object sees him in the second one. */
@@ -110,7 +112,7 @@ u8 cond_bro_in_area_and_view_z(struct Room *room, struct ScriptWatch *watch)
     if (!obj_is_in_area(box->box, bro, ANY_HEIGHT, 0))
         return 0;
     box++;
-    return obj_sees(box->box, obj, bro, box->box[4], box->box[5]);
+    return obj_sees(box->box, obj, bro, box->box[BOX_ABOVE], box->box[BOX_BELOW]);
 }
 
 /* He looks at the object, or past it by one of the 8 directions. */
@@ -168,58 +170,59 @@ bool cond_bro_faces_obj(struct Room *room, struct ScriptWatch *watch)
     return false;
 }
 
-/* Whether other is within reach of self: reach holds how far that is to the left, right, front and back. */
+/* Whether other is within reach of self: reach holds how far that is to each side (enum BoxEdge). */
 bool obj_reaches(s16 *reach, struct FieldObj *self, struct FieldObj *other, s16 above, s16 below)
 {
-    if (TO_PIXELS(self->posX) - reach[0] <= TO_PIXELS(other->posX) &&
-        TO_PIXELS(self->posX) + reach[1] >= TO_PIXELS(other->posX) &&
-        TO_PIXELS(self->posY) - reach[3] <= TO_PIXELS(other->posY) &&
-        TO_PIXELS(self->posY) + reach[2] >= TO_PIXELS(other->posY) &&
+    if (TO_PIXELS(self->posX) - reach[BOX_LEFT] <= TO_PIXELS(other->posX) &&
+        TO_PIXELS(self->posX) + reach[BOX_RIGHT] >= TO_PIXELS(other->posX) &&
+        TO_PIXELS(self->posY) - reach[BOX_TOP] <= TO_PIXELS(other->posY) &&
+        TO_PIXELS(self->posY) + reach[BOX_BOTTOM] >= TO_PIXELS(other->posY) &&
         TO_PIXELS(self->posZ + self->zOffset) - below <= TO_PIXELS(other->posZ + other->zOffset) &&
         TO_PIXELS(self->posZ + self->zOffset) + above >= TO_PIXELS(other->posZ + other->zOffset))
         return true;
     return false;
 }
 
-/* The same with the reach turned to where self looks: reach is for one that looks down. */
+/* The same for a reach that turns with self: it holds how far that is to its own left and right, ahead and
+ * behind. */
 bool obj_sees(s16 *reach, struct FieldObj *self, struct FieldObj *other, s16 above, s16 below)
 {
     s16 left;
     s16 right;
-    s16 back;
-    s16 front;
+    s16 top;
+    s16 bottom;
 
     switch (gFrameAttrTable[(self->dirMode << 4) + self->dir + 8])
     {
-    case 0:
-        left = reach[0];
-        right = reach[1];
-        back = reach[2];
-        front = reach[3];
+    case DIR4_UP:
+        left = reach[BOX_LEFT];
+        right = reach[BOX_RIGHT];
+        top = reach[BOX_AHEAD];
+        bottom = reach[BOX_BEHIND];
         break;
-    case 1:
-        left = reach[3];
-        right = reach[2];
-        back = reach[0];
-        front = reach[1];
+    case DIR4_RIGHT:
+        left = reach[BOX_BEHIND];
+        right = reach[BOX_AHEAD];
+        top = reach[BOX_LEFT];
+        bottom = reach[BOX_RIGHT];
         break;
-    case 2:
-        left = reach[1];
-        right = reach[0];
-        back = reach[3];
-        front = reach[2];
+    case DIR4_DOWN:
+        left = reach[BOX_RIGHT];
+        right = reach[BOX_LEFT];
+        top = reach[BOX_BEHIND];
+        bottom = reach[BOX_AHEAD];
         break;
-    default:
-        left = reach[2];
-        right = reach[3];
-        back = reach[1];
-        front = reach[0];
+    default: /* DIR4_LEFT */
+        left = reach[BOX_AHEAD];
+        right = reach[BOX_BEHIND];
+        top = reach[BOX_RIGHT];
+        bottom = reach[BOX_LEFT];
         break;
     }
     if (TO_PIXELS(self->posX) - left <= TO_PIXELS(other->posX) &&
         TO_PIXELS(self->posX) + right >= TO_PIXELS(other->posX) &&
-        TO_PIXELS(self->posY) - back <= TO_PIXELS(other->posY) &&
-        TO_PIXELS(self->posY) + front >= TO_PIXELS(other->posY) &&
+        TO_PIXELS(self->posY) - top <= TO_PIXELS(other->posY) &&
+        TO_PIXELS(self->posY) + bottom >= TO_PIXELS(other->posY) &&
         TO_PIXELS(self->posZ + self->zOffset) - below <= TO_PIXELS(other->posZ + other->zOffset) &&
         TO_PIXELS(self->posZ + self->zOffset) + above >= TO_PIXELS(other->posZ + other->zOffset))
         return true;
@@ -249,20 +252,20 @@ bool room_find_able_bro(struct Room *room, u8 *chosen)
     return true;
 }
 
-/* Whether the object is between the edges in area (left, right, front and back), in pixels. */
+/* Whether the object is between the edges in area (enum BoxEdge), in pixels. */
 bool obj_is_in_area(s16 *area, struct FieldObj *obj, s16 above, s16 below)
 {
     s16 x = TO_PIXELS(obj->posX);
     s16 y = TO_PIXELS(obj->posY);
     s16 z = TO_PIXELS(obj->posZ + obj->zOffset);
 
-    if (x < area[0])
+    if (x < area[BOX_LEFT])
         return false;
-    if (x > area[1])
+    if (x > area[BOX_RIGHT])
         return false;
-    if (y < area[3])
+    if (y < area[BOX_TOP])
         return false;
-    if (y > area[2])
+    if (y > area[BOX_BOTTOM])
         return false;
     if (z < below)
         return false;
@@ -292,7 +295,7 @@ u8 cond_bro_in_view_z(struct Room *room, struct ScriptWatch *watch)
     struct FieldObj *bro;
 
     FIND_BOX_TARGET(bro, room, watch, box);
-    return obj_sees(box->box, obj, bro, box->box[4], box->box[5]);
+    return obj_sees(box->box, obj, bro, box->box[BOX_ABOVE], box->box[BOX_BELOW]);
 }
 
 u8 cond_bro_in_view(struct Room *room, struct ScriptWatch *watch)
@@ -312,7 +315,7 @@ u8 cond_bro_near_z(struct Room *room, struct ScriptWatch *watch)
     struct FieldObj *bro;
 
     FIND_BOX_TARGET(bro, room, watch, box);
-    return obj_reaches(box->box, obj, bro, box->box[4], box->box[5]);
+    return obj_reaches(box->box, obj, bro, box->box[BOX_ABOVE], box->box[BOX_BELOW]);
 }
 
 u8 cond_bro_near(struct Room *room, struct ScriptWatch *watch)
@@ -331,7 +334,7 @@ u8 cond_bro_in_area_z(struct Room *room, struct ScriptWatch *watch)
     struct FieldObj *bro;
 
     FIND_BOX_TARGET(bro, room, watch, box);
-    return obj_is_in_area(box->box, bro, box->box[4], box->box[5]);
+    return obj_is_in_area(box->box, bro, box->box[BOX_ABOVE], box->box[BOX_BELOW]);
 }
 
 u8 cond_bro_in_area(struct Room *room, struct ScriptWatch *watch)
@@ -347,7 +350,7 @@ u8 cond_obj_in_area_z(struct Room *room, struct ScriptWatch *watch)
 {
     struct WatchBox *box = &watch->boxes[0];
 
-    return obj_is_in_area(box->box, watch->obj, box->box[4], box->box[5]);
+    return obj_is_in_area(box->box, watch->obj, box->box[BOX_ABOVE], box->box[BOX_BELOW]);
 }
 
 u8 cond_obj_in_area(struct Room *room, struct ScriptWatch *watch)

@@ -827,6 +827,7 @@ void title_update(struct TitleScreen *title)
             break;
         if (title != NULL)
             title_tear_down(title, 3);
+        /* BUG: read after the screen was freed */
         switch (title->cursor)
         {
         case 0:

@@ -83,7 +83,7 @@ enum SaveMenuRow
 #define SLOT_SAME_NAME 2 /* the old and the new save's areas have names with the same first part, */
 #define SLOT_OTHER_NAME 4 /* or names that begin differently */
 
-/* SaveMenu.area113: saves in area 0x113 are shown on a tilemap of their own */
+/* SaveMenu.marioAlone: saves in area 0x113 are shown on a tilemap of their own */
 #define OLD_SAVE_IN_113 1
 #define NEW_SAVE_IN_113 2
 
@@ -508,6 +508,7 @@ void save_menu_update(struct SaveMenu *obj)
             gSys.soundOn = 1;
             gSys.maySleep = 1;
             gSys.resetCombo = 1;
+            /* BUG: there are only four, cover[4] is never made */
             for (i = 0; i < 5; i++)
             {
                 obj->cover[i]->flags.hold = 0;
@@ -941,7 +942,7 @@ void save_menu_make_sprites(struct SaveMenu *obj)
     SORT_OAM_NODES();
 }
 
-/* Draws play time, coins and HP, of the new save if it is shown, otherwise of the old one. */
+/* Draws the coins, the play time and the faces of the bros, of the new save if it is shown, otherwise of the old one. */
 u16 *save_menu_draw_info(struct SaveMenu *view, u16 *oam)
 {
     u8 hours;

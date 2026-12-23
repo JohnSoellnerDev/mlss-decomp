@@ -246,7 +246,7 @@ struct FieldObjAi
     s16 vecY;
     s16 floorHeight; /* pixels */
     s16 hopHeight; /* pixels */
-    s32 zSpan; /* length of the current move (24.8); jumps: z distance */
+    s32 moveLength; /* of the current move (24.8); leaps: how high; hops: how far */
     u16 moveFromX; /* position when the last move started, pixels */
     u16 moveFromY;
     u16 moveFromZ;

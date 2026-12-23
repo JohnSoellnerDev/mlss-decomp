@@ -86,8 +86,8 @@ s8 cmd_show_speech_box(struct ScriptTask *script, void *unused, u32 *args)
     return 1;
 }
 
-/* Script command: shows sprite record args[1] at (args[3], args[4]) for args[5] frames (0xFF: the
- * record's usual time). With args[2] set it stays above the head of object args[0]. */
+/* Script command: shows emote args[1] at (args[3], args[4]) for args[5] frames (0xFF: its usual
+ * time). With args[2] set it stays above the head of object args[0]. */
 s8 cmd_show_emote(struct ScriptTask *script, void *unused, u32 *args)
 {
     s32 offsetX;
@@ -222,8 +222,8 @@ s8 cmd_branch_if_bros(struct ScriptTask *script, struct ScriptThread *thread, u3
     return 1;
 }
 
-/* Script command: marks object record args[1] of area args[0] as done or not (args[2]). Only records of
- * kind 3 have such a flag. ALL_AREAS means the records of all areas. */
+/* Script command: marks the enemy in entry args[1] of area args[0] as defeated or not (args[2]). ALL_AREAS:
+ * the enemies of all areas. */
 s8 cmd_set_enemy_defeated(void *unused0, void *unused1, u32 *args)
 {
     if (args[0] != ALL_AREAS)

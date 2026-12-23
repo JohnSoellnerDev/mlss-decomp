@@ -478,7 +478,7 @@ void room_update(struct Room *room)
     if (!room->inTransition || (s8)room->gfxState <= 0)
     {
         if (room->phase != ROOM_CHANGE_ROOM && room->phase != ROOM_CHANGE_ROOM_SURFING &&
-            room->cameraFollows && !room->cameraAxes)
+            room->cameraFollows && !room->scrollMode)
             camera_update(room, room->cameraTarget);
         room->camX = room->scrollX + room->shakeX;
         room->camY = room->scrollY + room->shakeY;

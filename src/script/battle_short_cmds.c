@@ -276,7 +276,8 @@ u8 cmd_slot_copy_home(void *unused0, void *unused1, u32 *args)
     return *args;
 }
 
-/* Sets the home place of slot args[1] to args[2..4] (args[0] = 0) or moves it by that (1). */
+/* Sets the home place of slot args[1] to args[2..4] (args[0] = 0) or moves it by that (1; there the last
+ * two are the other way round: z, then y). */
 u32 cmd_slot_set_home(void *unused0, void *unused1, u32 *args)
 {
     struct ActorPart *slot = gWorld->slots[args[1]];

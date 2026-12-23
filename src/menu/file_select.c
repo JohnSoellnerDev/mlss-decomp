@@ -879,7 +879,7 @@ void file_select_make_sprites(struct FileSelect *obj)
     }
 }
 
-/* Draws the selected slot's play time, coins and HP, and the tabs of the three slots; the selected one is
+/* Draws the selected slot's coins, play time and bros' faces, and the tabs of the three slots; the selected one is
  * higher. */
 u16 *file_select_draw_tabs(struct FileSelect *obj, u16 *oam)
 {
@@ -962,6 +962,7 @@ void file_select_draw_text(struct FileSelect *obj)
 
             text_printer_setup(&obj->boxPrinter, obj->boxTiles, TEXT_BOX_WIDTH, 0, 0, 0, 0, 2, 9, 4);
             text_set_string(&obj->boxPrinter, 0, 11, tblB[SAVE_MENU_TEXT_FAILED]);
+            /* BUG: the end is looked for in the other table */
             for (i = 0; tbl[SAVE_TEXT_COPYING][i] != 0 || tblB[SAVE_MENU_TEXT_FAILED][i - 1] == 0xFF; i++)
                 text_print_char(&obj->boxPrinter);
         }
@@ -996,7 +997,6 @@ void file_select_draw_text(struct FileSelect *obj)
             }
         }
 
-        /* common tail of the mode 1 path */
         dma_copy_or_queue(obj->boxTiles, obj->boxTiles - TEXT_VRAM_BASE(obj), TEXT_BOX_SIZE, 32,
                           DMA_NEXT_VBLANK);
         MEM_FILL(0, obj->areaTiles, AREA_NAME_SIZE);

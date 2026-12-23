@@ -1942,34 +1942,35 @@ void bros_step_entering(struct Room *room)
 /* Are the bros still outside the map? There is no floor there. */
 void bros_check_on_map(struct Room *room)
 {
-    struct FieldObj *sub;
+    struct FieldObj *bro;
     s32 pixelX;
     s32 pixelY;
 
-    sub = room->front;
-    pixelX = TO_PIXELS(sub->posX);
-    pixelY = TO_PIXELS(sub->posY - sub->posZ - sub->zOffset);
+    bro = room->front;
+    pixelX = TO_PIXELS(bro->posX);
+    pixelY = TO_PIXELS(bro->posY - bro->posZ - bro->zOffset);
     if (pixelX < 0 || pixelY < 0 || pixelX >= room->mapWidth || pixelY >= room->mapHeight)
     {
         room->front->u.bro.offMap = 1;
     }
     else
     {
-        sub->followsFloor = (room_underwater(room) ^ 1);
+        bro->followsFloor = (room_underwater(room) ^ 1);
         room->front->u.bro.offMap = 0;
     }
     if (room->together)
     {
-        sub = room->back;
-        pixelX = TO_PIXELS(sub->posX);
-        pixelY = TO_PIXELS(sub->posY - sub->posZ - room->front->zOffset);
+        bro = room->back;
+        pixelX = TO_PIXELS(bro->posX);
+        pixelY =
+            TO_PIXELS(bro->posY - bro->posZ - room->front->zOffset); /* BUG: the zOffset of the other bro */
         if (pixelX < 0 || pixelY < 0 || pixelX >= room->mapWidth || pixelY >= room->mapHeight)
         {
             room->back->u.bro.offMap = 1;
         }
         else
         {
-            sub->followsFloor = (room_underwater(room) ^ 1);
+            bro->followsFloor = (room_underwater(room) ^ 1);
             room->back->u.bro.offMap = 0;
         }
     }

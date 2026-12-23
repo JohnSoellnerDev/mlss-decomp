@@ -414,6 +414,7 @@ void obj_check_move_end(struct FieldObj *obj)
             obj->scaleXMode = 0;
         if (obj->scaleYMode && obj->sprite->scaleY == obj->scaleYTarget)
             obj->scaleYMode = 0;
+        /* obj_tween_stretch_x keeps its target in scaleXTarget. BUG: obj_tween_stretch_y does not do so. */
         if (obj->stretchXMode && obj->sprite->stretchX == obj->scaleXTarget)
             obj->stretchXMode = 0;
         if (obj->stretchYMode && obj->sprite->stretchY == obj->scaleYTarget)

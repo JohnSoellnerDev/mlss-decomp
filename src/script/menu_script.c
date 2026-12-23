@@ -567,7 +567,7 @@ u32 cmd_menu_own_set_value(struct MenuScript *script, void *unused, u32 *args)
         struct Sprite *sprite = SCRIPT_TWEEN(script, index).sprite;
 
         depth = SCRIPT_TWEEN(script, *args).sprite->depth;
-        if (depth > DEPTH_BACK)
+        if (depth > DEPTH_BACK) /* BUG: probably meant was < */
             sprite->depth = depth + 1;
         break;
     }

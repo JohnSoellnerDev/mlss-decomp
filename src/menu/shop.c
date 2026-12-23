@@ -728,7 +728,7 @@ void shop_menu_step(struct ShopMenu *menu)
             menu->keySettings->interval = menu->savedKeyInterval;
             if (menu != NULL)
                 shop_menu_destroy(menu, 3);
-            task_resume(menu->task.parent);
+            task_resume(menu->task.parent); /* BUG: read after the menu was freed */
         }
         break;
     }

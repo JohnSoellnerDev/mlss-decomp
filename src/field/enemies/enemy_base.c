@@ -366,8 +366,8 @@ void enemy_start_move(struct FieldObj *enemy, s32 x, s32 y, s32 speed, BoolSlotA
     y -= enemy->posY;
     x = DIV(x, 16);
     y = DIV(y, 16);
-    enemy->ai.zSpan = USQRT(x * x + y * y) << 4;
-    frames = DIV(enemy->ai.zSpan, speed);
+    enemy->ai.moveLength = USQRT(x * x + y * y) << 4;
+    frames = DIV(enemy->ai.moveLength, speed);
     enemy->ai.moveFrames = frames;
     enemy->moveTime = frames;
     if ((u16)frames != 0)
@@ -394,8 +394,8 @@ void enemy_start_move_z(struct FieldObj *enemy, s32 z, s32 speed, BoolArg relati
     /* distance to go, in 1/16 pixel */
     z -= enemy->moveStartZ;
     z = DIV(z, 16);
-    enemy->ai.zSpan = USQRT(z * z) << 4;
-    frames = DIV(enemy->ai.zSpan, speed);
+    enemy->ai.moveLength = USQRT(z * z) << 4;
+    frames = DIV(enemy->ai.moveLength, speed);
     enemy->ai.moveFrames = frames;
     enemy->moveTime = frames;
     if ((u16)frames != 0)
@@ -428,8 +428,8 @@ void enemy_start_move_xyz(struct FieldObj *enemy, s32 x, s32 y, s32 z, s32 speed
     x = DIV(x, 16);
     y = DIV(y, 16);
     z = DIV(z, 16);
-    enemy->ai.zSpan = USQRT(x * x + y * y + z * z) << 4;
-    frames = DIV(enemy->ai.zSpan, speed);
+    enemy->ai.moveLength = USQRT(x * x + y * y + z * z) << 4;
+    frames = DIV(enemy->ai.moveLength, speed);
     enemy->ai.moveFrames = frames;
     enemy->moveTime = frames;
     if ((u16)frames != 0)
@@ -602,8 +602,8 @@ s8 enemy_wander_diagonal(struct FieldObj *enemy, u16 dist, s32 speed)
 }
 
 /* Starts a move of `dist` pixels along one axis towards `other`, with a chance per axis (enemy_dirs_to); if
- * none comes up the enemy goes to a random side. Returns the side (0 left, 1 down, 2 right, 3 up), -1 if
- * there is no room. */
+ * none comes up the enemy goes to a random side. Returns -1 if there is no room. The
+ * other results are of no use: the two ways number the sides differently. */
 s8 enemy_wander_to(struct Room *room, struct FieldObj *enemy, struct FieldObj *other, u16 dist, u16 speed,
                    s8 chanceX, s8 chanceY, u16 boxFlags, u16 boxIndex)
 {
@@ -962,9 +962,9 @@ void enemy_start_leap_z(struct FieldObj *enemy, s32 target, u16 speed, u8 relati
     enemy->moveDestZ = target;
     enemy->moveStartZ = OBJ_Z(enemy);
     enemy->moveStartOffset = endOffset;
-    enemy->ai.zSpan = enemy->moveDestZ - enemy->moveStartZ;
+    enemy->ai.moveLength = enemy->moveDestZ - enemy->moveStartZ;
     enemy->moveStepZ = speed;
-    enemy->gravity = -stop_accel(speed, enemy->ai.zSpan);
+    enemy->gravity = -stop_accel(speed, enemy->ai.moveLength);
     if (enemy->gravity == 0)
         enemy->gravity = 1;
 }

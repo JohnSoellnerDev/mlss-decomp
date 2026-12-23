@@ -148,6 +148,14 @@ enum RoomStep
  * read as a whole word first (docs/matching.md). */
 #define LEADER_MARIO 0u
 
+/* How room_start_scroll moves the camera to a place */
+enum ScrollMode
+{
+    SCROLL_NONE,
+    SCROLL_BY_SPEED,
+    SCROLL_BY_FRAMES
+};
+
 /* How the picture of the room comes and goes (Room.fadeMode) */
 enum RoomFade
 {
@@ -254,7 +262,7 @@ struct Room
     u8 cameraFollows : 1; /* the camera follows entries[cameraTarget] */
     u8 savedCameraFollows : 1;
     /* 0xF9 */
-    u8 cameraAxes : 2; /* the axes the camera still moves on (camera_update) */
+    u8 scrollMode : 2; /* enum ScrollMode */
     u8 cameraCentered : 1; /* no dead zone around the bro the camera follows */
     u8 runsEnterScript : 1;
     u8 suspended : 1; /* left for a menu or battle until the bros play again: no contacts */
