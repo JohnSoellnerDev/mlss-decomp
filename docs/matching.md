@@ -85,6 +85,10 @@ a macro has nearly always replaced it.
   address counts as used and moves the other registers (`aim_off_bros` in `src/battle/enemies/popple.c`).
 - `object->flags |= c ? A : B` and a setter that gets `object->flags | (c ? A : B)` differ in the registers of
   the address and the value (`thread_set_flags` in `src/script/battle_event_cmds.c`).
+- Inside an inline function, memory read through a pointer parameter is read again after a division (a call of
+  `__divsi3`). When the original keeps the value, it was read into a variable first (`from` in `clip_line_end` in
+  `src/gfx/canvas.c`).
+- Jumps to a common "done" or "failed" label are usually early `return`s of an inline function, called once per case.
 - A small argument that is passed on the stack as a byte or halfword has a union type
   (`include/struct/stack_arg.h`).
 - Routines that are copied to IWRAM are called as `base + (routine - start of the block)`:
@@ -97,6 +101,7 @@ a macro has nearly always replaced it.
 ## Locals and registers
 
 - The order of the declarations decides which of two equally important variables gets a register first.
+- Variables declared in the block of each branch get registers of their own, those shared by all branches do not.
 - One variable used for two values, or two variables: the result of the second value lands in the register of
   the first or it does not.
 - A pointer to a field in a variable of its own is loaded once; the field written out at every use lets the

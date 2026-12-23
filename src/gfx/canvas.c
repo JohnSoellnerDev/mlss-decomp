@@ -102,6 +102,70 @@ struct Canvas *canvas_init(struct Canvas *canvas, u16 tilesVram, u16 mapVram, u8
     return canvas;
 }
 
+/* The sides of the screen a point lies beyond. */
+enum
+{
+    OUT_LEFT = 1,
+    OUT_RIGHT = 2,
+    OUT_TOP = 4,
+    OUT_BOTTOM = 8,
+};
+
+/* Moves the end x, y of the line from x0, y0 to x1, y1 to the edge of the screen. Returns 0 when the line
+ * does not meet the screen at the sides the end lies beyond. */
+static inline s32 clip_line_end(u8 out, s16 *x, s16 *y, s16 *x0, s16 *y0, s16 *x1, s16 *y1)
+{
+    if (out & OUT_LEFT)
+    {
+        s32 to = *y1, from = *y0;
+        s32 yEdge = (to - from) * (0 - *x0) / (*x1 - *x0) + from;
+
+        if (yEdge >= 0 && yEdge < SCREEN_HEIGHT)
+        {
+            *x = 0;
+            *y = yEdge;
+            return 1;
+        }
+    }
+    else if (out & OUT_RIGHT)
+    {
+        s32 to = *y1, from = *y0;
+        s32 yEdge = (to - from) * (SCREEN_WIDTH - 1 - *x0) / (*x1 - *x0) + from;
+
+        if (yEdge >= 0 && yEdge < SCREEN_HEIGHT)
+        {
+            *x = SCREEN_WIDTH - 1;
+            *y = yEdge;
+            return 1;
+        }
+    }
+    if (out & OUT_TOP)
+    {
+        s32 to = *x1, from = *x0;
+        s32 xEdge = (to - from) * (0 - *y0) / (*y1 - *y0) + from;
+
+        if (xEdge >= 0 && xEdge < SCREEN_WIDTH)
+        {
+            *x = xEdge;
+            *y = 0;
+            return 1;
+        }
+    }
+    else if (out & OUT_BOTTOM)
+    {
+        s32 to = *x1, from = *x0;
+        s32 xEdge = (to - from) * (SCREEN_HEIGHT - 1 - *y0) / (*y1 - *y0) + from;
+
+        if (xEdge >= 0 && xEdge < SCREEN_WIDTH)
+        {
+            *x = xEdge;
+            *y = SCREEN_HEIGHT - 1;
+            return 1;
+        }
+    }
+    return 0;
+}
+
 /* Cuts a line off at the edges of the screen (Cohen-Sutherland). Returns 0 when nothing of it is left.
  * canvas is not used. */
 u8 canvas_clip_line(struct Canvas *canvas, s16 *x0, s16 *y0, s16 *x1, s16 *y1)
@@ -112,126 +176,30 @@ u8 canvas_clip_line(struct Canvas *canvas, s16 *x0, s16 *y0, s16 *x1, s16 *y1)
     out0 = 0;
     out1 = 0;
     if (*x0 < 0)
-        out0 = 1;
-    else if (*x0 > 0xEF)
-        out0 = 2;
+        out0 = OUT_LEFT;
+    else if (*x0 > SCREEN_WIDTH - 1)
+        out0 = OUT_RIGHT;
     if (*y0 < 0)
-        out0 |= 4;
-    else if (*y0 > 0x9F)
-        out0 |= 8;
+        out0 |= OUT_TOP;
+    else if (*y0 > SCREEN_HEIGHT - 1)
+        out0 |= OUT_BOTTOM;
     if (*x1 < 0)
-        out1 = 1;
-    else if (*x1 > 0xEF)
-        out1 = 2;
+        out1 = OUT_LEFT;
+    else if (*x1 > SCREEN_WIDTH - 1)
+        out1 = OUT_RIGHT;
     if (*y1 < 0)
-        out1 |= 4;
-    else if (*y1 > 0x9F)
-        out1 |= 8;
+        out1 |= OUT_TOP;
+    else if (*y1 > SCREEN_HEIGHT - 1)
+        out1 |= OUT_BOTTOM;
 
     if (out0 == 0 && out1 == 0)
         return 1;
     if (out0 & out1)
-    {
-    reject:
         return 0;
-    }
-
-    if (out0 != 0)
-    {
-        if (out0 & 1)
-        {
-            s32 y = (*y1 - *y0) * (0 - *x0) / (*x1 - *x0) + *y0;
-
-            if (y >= 0 && y < 0xA0)
-            {
-                *x0 = 0;
-                *y0 = y;
-                goto clip_end;
-            }
-        }
-        else if (out0 & 2)
-        {
-            s32 y = (*y1 - *y0) * (0xEF - *x0) / (*x1 - *x0) + *y0;
-
-            if (y >= 0 && y < 0xA0)
-            {
-                *x0 = 0xEF;
-                *y0 = y;
-                goto clip_end;
-            }
-        }
-        if (out0 & 4)
-        {
-            s32 x = (*x1 - *x0) * (0 - *y0) / (*y1 - *y0) + *x0;
-
-            if (x < 0 || x >= 0xF0)
-                goto reject;
-            *x0 = x;
-            *y0 = 0;
-        }
-        else if (out0 & 8)
-        {
-            s32 x = (*x1 - *x0) * (0x9F - *y0) / (*y1 - *y0) + *x0;
-
-            if (x < 0 || x >= 0xF0)
-                goto reject;
-            *x0 = x;
-            *y0 = 0x9F;
-        }
-        else
-        {
-            goto reject;
-        }
-    }
-
-clip_end:
-    if (out1 != 0)
-    {
-        if (out1 & 1)
-        {
-            s32 y = (*y1 - *y0) * (0 - *x0) / (*x1 - *x0) + *y0;
-
-            if (y >= 0 && y < 0xA0)
-            {
-                *x1 = 0;
-                *y1 = y;
-                return 1;
-            }
-        }
-        else if (out1 & 2)
-        {
-            s32 y = (*y1 - *y0) * (0xEF - *x0) / (*x1 - *x0) + *y0;
-
-            if (y >= 0 && y < 0xA0)
-            {
-                *x1 = 0xEF;
-                *y1 = y;
-                return 1;
-            }
-        }
-        if (out1 & 4)
-        {
-            s32 x = (*x1 - *x0) * (0 - *y0) / (*y1 - *y0) + *x0;
-
-            if (x < 0 || x >= 0xF0)
-                goto reject;
-            *x1 = x;
-            *y1 = 0;
-        }
-        else if (out1 & 8)
-        {
-            s32 x = (*x1 - *x0) * (0x9F - *y0) / (*y1 - *y0) + *x0;
-
-            if (x < 0 || x >= 0xF0)
-                goto reject;
-            *x1 = x;
-            *y1 = 0x9F;
-        }
-        else
-        {
-            goto reject;
-        }
-    }
+    if (out0 != 0 && !clip_line_end(out0, x0, y0, x0, y0, x1, y1))
+        return 0;
+    if (out1 != 0 && !clip_line_end(out1, x1, y1, x0, y0, x1, y1))
+        return 0;
     return 1;
 }
 
