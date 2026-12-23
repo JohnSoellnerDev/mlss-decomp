@@ -1,6 +1,6 @@
 /* The tile ring (a background that scrolls over a map larger than its tile map, and where that map's ground
- * is), * its unused test (one object that falls onto such a map), and the banners at the end of a level of
- * the mine * cart game. */
+ * is), its unused test (one object that falls onto such a map), and the banners at the end of a level of the
+ * mine cart game. */
 
 #include "global.h"
 #include "struct/vec.h"

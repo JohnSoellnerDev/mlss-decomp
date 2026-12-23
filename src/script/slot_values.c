@@ -1,6 +1,6 @@
 /* What the battle scripts read and change: the values, places and motion of the slots, the party's things,
- * the events of * the battle and its display. The first half is called by the battle too, the second half
- * are script commands. */
+ * the events of the battle and its display. The first half is called by the battle too, the second half are
+ * script commands. */
 
 #include "global.h"
 #include "struct/battle_work.h"
@@ -74,7 +74,7 @@ struct SlotValueCmd
 #define FADE_COLOUR(cmd) ((s32)(cmd)->mode > 1 ? 0x7FFF : 0)
 
 /* Sets how the slot moves next: by mode 0 it takes `value` frames, otherwise value is its speed (see
- * ARG_FRACTION; 0: its * walking speed). */
+ * ARG_FRACTION; 0: its walking speed). */
 void slot_set_speed_or_time(void *unused0, s16 idx, u32 value, u8 mode)
 {
     struct Actor *obj = slot_actor(idx);
@@ -193,8 +193,8 @@ s32 slot_get_value(void *unused0, s16 slotIdx, s32 field)
 }
 
 /* What the player has chosen in the ring of command blocks, as one number: 0 on a command, 4 on a solo move,
- * 7 on a Bros. * Attack, 0x19 on an item (each plus its place in the list), 0x10 "back", 0x11 plus the slot
- * of the target. -1: nothing. */
+ * 7 on a Bros. Attack, 0x19 on an item (each plus its place in the list), 0x10 "back", 0x11 plus the slot of
+ * the target. -1: nothing. */
 u32 battle_chosen_entry(struct BattleScript *script)
 {
     struct Actor *entry;
@@ -326,7 +326,7 @@ static inline void bro_recalc_both(void)
 }
 
 /* Changes how many of item `index` the party has, at most 99, and keeps the list of items in the battle menu
- * sorted. * Returns 0 if there is none to take away. */
+ * sorted. Returns 0 if there is none to take away. */
 u32 battle_change_item_count(u8 index, s16 amount)
 {
     u8 *entry = gWorld->items;
@@ -972,7 +972,7 @@ u32 cmd_slot_go_home(void *obj, void *unused, s32 *args)
 }
 
 /* args[0] = 0: if an object of the own actor is attacking, waits for the end of the attack; 1: waits until
- * the own actor * does no attack. */
+ * the own actor does no attack. */
 u32 cmd_own_wait_attack(struct BattleScript *script, struct BattleThread *thread, u32 *args)
 {
     switch (args[0])
@@ -1029,7 +1029,7 @@ u32 cmd_swap_slots(void *obj, void *unused, u32 *args)
 }
 
 /* Shows or hides (args[1]): 0 the HP panels, 1 the dodge signs, with whether the bros can dodge, 2 only the
- * signs, * 3 the hint window; 4: whether a choice can't be cancelled. */
+ * signs, 3 the hint window; 4: whether a choice can't be cancelled. */
 u32 cmd_battle_display(void *obj, void *unused, u32 *args)
 {
     switch (*args++)

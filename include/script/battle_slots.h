@@ -24,10 +24,6 @@
 /* The thread of a slot */
 #define SLOT_THREAD(script, idx) (&(&(script)->state->main + (idx))[BATTLE_THREAD_SLOTS].thread)
 
-/* A speed in the arguments of a command: whole pixels per frame, or ARG_FRACTION | n for n/16 */
-#define ARG_FRACTION 0x40
-#define ARG_FRACTION_MASK 0xF
-
 /* The values of a slot that the scripts read (slot_get_value) and write (cmd_slot_set_stat) */
 enum SlotField
 {

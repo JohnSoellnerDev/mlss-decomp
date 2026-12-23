@@ -27,6 +27,7 @@
 #include "system/mt19937.h"
 #include "system/ram_routines.h"
 #include "system/interwork_glue.h"
+#include "script/field_commands.h"
 #include "struct/slot_entry.h"
 #include "struct/text_obj.h"
 #include "effect/effect_state.h"
@@ -1535,19 +1536,7 @@ void field_script_start_on_free(struct ScriptTask *owner, struct FieldObj *obj, 
             struct Room *room;
 
             thread_start_script(owner->ctx, thread, pc, 0, SCRIPT_RUNNING, 0xFF);
-            room = SCRIPT_ROOM(owner);
-            if (room->entries[0]->stoppedByObjs)
-            {
-                gFieldScript->brosMarked &= ~1;
-                room->entries[0]->stoppedByObjs = 0;
-            }
-            if (room->entries[1]->stoppedByObjs)
-            {
-                gFieldScript->brosMarked &= ~2;
-                room->entries[1]->stoppedByObjs = 0;
-            }
-            if (!gFieldScript->keysSet)
-                room_block_keys(SCRIPT_ROOM(owner), 0x3FF);
+            FIELD_EVENT_STARTED(owner, room)
             break;
         }
         /* fall through */
@@ -1585,19 +1574,7 @@ void field_script_start_on_free(struct ScriptTask *owner, struct FieldObj *obj, 
                 struct Room *room;
 
                 thread_start_script(owner->ctx, thread, pc, 0, SCRIPT_RUNNING, 0xFF);
-                room = SCRIPT_ROOM(owner);
-                if (room->entries[0]->stoppedByObjs)
-                {
-                    gFieldScript->brosMarked &= ~1;
-                    room->entries[0]->stoppedByObjs = 0;
-                }
-                if (room->entries[1]->stoppedByObjs)
-                {
-                    gFieldScript->brosMarked &= ~2;
-                    room->entries[1]->stoppedByObjs = 0;
-                }
-                if (!gFieldScript->keysSet)
-                    room_block_keys(SCRIPT_ROOM(owner), 0x3FF);
+                FIELD_EVENT_STARTED(owner, room)
                 break;
             }
             thread = &state->threads[FIELD_THREAD_EVENT_2];
@@ -1930,7 +1907,7 @@ u32 field_script_run_command(struct ScriptTask *owner, struct FieldObj *ent, str
     case FIELD_CMD_SHOW_SPRITE_ANIM:
         return cmd_show_sprite_anim(owner, ent, thread, args);
     case FIELD_CMD_ENTRY_PLAY_SPRITE_ANIM:
-        return (s8)cmd_entry_play_sprite_anim(owner, thread, (struct ListEntryArgs *)args);
+        return (s8)cmd_entry_play_sprite_anim(owner, thread, (struct EntryChangeSpriteCmd *)args);
     case FIELD_CMD_ENTRY_SHOW_SPRITE_ANIM:
         return cmd_entry_show_sprite_anim(owner, thread, args);
     case FIELD_CMD_ENTRY_RESTORE_SPRITE:
@@ -1942,9 +1919,9 @@ u32 field_script_run_command(struct ScriptTask *owner, struct FieldObj *ent, str
     case FIELD_CMD_ENTRY_PLAY_ANIM_THEN_IDLE:
         return (s8)cmd_entry_play_anim_then_idle(owner, thread, args);
     case FIELD_CMD_PLAY_SPRITE_ANIM_THEN_IDLE:
-        return (s8)cmd_play_sprite_anim_then_idle(owner, ent, thread, (struct ObjStateArgs *)args);
+        return (s8)cmd_play_sprite_anim_then_idle(owner, ent, thread, (struct ObjPlaySpriteCmd *)args);
     case FIELD_CMD_ENTRY_PLAY_SPRITE_ANIM_THEN_IDLE:
-        return (s8)cmd_entry_play_sprite_anim_then_idle(owner, thread, (struct ListObjArgs *)args);
+        return (s8)cmd_entry_play_sprite_anim_then_idle(owner, thread, (struct EntryPlaySpriteCmd *)args);
     case FIELD_CMD_SET_PARTY_SPRITE:
         return cmd_set_party_sprite(owner, thread, args);
     case FIELD_CMD_LOAD_SPRITE:
@@ -1962,9 +1939,9 @@ u32 field_script_run_command(struct ScriptTask *owner, struct FieldObj *ent, str
     case FIELD_CMD_MOVE_OBJECT:
         return cmd_move_object(owner, ent, thread, args);
     case FIELD_CMD_SWING_TO_POINT:
-        return cmd_swing_to_point(owner, ent, thread, (struct MoveTowardArgs *)args);
+        return cmd_swing_to_point(owner, ent, thread, (struct SwingToPointCmd *)args);
     case FIELD_CMD_SWING_TO_ENTRY:
-        return cmd_swing_to_entry(owner, ent, thread, (struct MoveToSlotArgs *)args);
+        return cmd_swing_to_entry(owner, ent, thread, (struct SwingToEntryCmd *)args);
     case FIELD_CMD_PLACE_AT_POINT:
         return cmd_place_at_point(owner, ent, thread, args);
     case FIELD_CMD_MOVE_BESIDE_ENTRY:
@@ -1986,7 +1963,7 @@ u32 field_script_run_command(struct ScriptTask *owner, struct FieldObj *ent, str
     case FIELD_CMD_SET_WANDER_AREA:
         return cmd_set_wander_area(owner, ent, thread, args);
     case FIELD_CMD_SET_PATH_POINT:
-        return cmd_set_path_point(owner, ent, thread, (struct Track *)args);
+        return cmd_set_path_point(owner, ent, thread, (struct PathPointCmd *)args);
     case FIELD_CMD_SET_WANDER_LENGTHS:
         return cmd_set_wander_lengths(owner, ent, thread, args);
     case FIELD_CMD_SET_ORBIT_SECTORS:
@@ -2008,7 +1985,7 @@ u32 field_script_run_command(struct ScriptTask *owner, struct FieldObj *ent, str
     case FIELD_CMD_SCROLL_CAMERA:
         return cmd_scroll_camera(owner, thread, args);
     case FIELD_CMD_SCROLL_TO_ENTRY:
-        return cmd_scroll_to_entry(owner, thread, (struct Track *)args);
+        return cmd_scroll_to_entry(owner, thread, (struct ScrollToEntryCmd *)args);
     case FIELD_CMD_SET_LAYER_SPEEDS:
         return cmd_set_layer_speeds(owner, thread, args);
     case FIELD_CMD_SCROLL_TO_LEADER:

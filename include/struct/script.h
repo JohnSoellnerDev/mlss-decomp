@@ -49,6 +49,10 @@ struct ScriptThread
     u8 command;
 };
 
+/* A speed in the arguments of a command: whole pixels per frame, or ARG_FRACTION | n for n/16 */
+#define ARG_FRACTION 0x40
+#define ARG_FRACTION_MASK 0xF
+
 /* Whether the thread has no script to run */
 #define SCRIPT_THREAD_IDLE(thread) ((*(u8 *)&(thread)->flags ^ SCRIPT_RUNNING) & SCRIPT_RUNNING)
 

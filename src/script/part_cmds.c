@@ -1,5 +1,5 @@
 /* Commands and helpers of the battle scripts for their threads: start, stop, pause and wait for them, plus
- * what the * battle calls to start scripts, set their variables and tell them about events. */
+ * what the battle calls to start scripts, set their variables and tell them about events. */
 
 #include "global.h"
 #include "struct/screen_timer.h"
@@ -35,7 +35,7 @@ u32 cmd_branch_if_slot_still(struct BattleScript *script, struct BattleThread *t
 }
 
 /* The own actor walks off in a direction (args[0..2], script_direction_offset) and the thread waits until it
- * is there. * args[4] is its speed if args[3] is 1, else the time it takes. */
+ * is there. args[4] is its speed if args[3] is 1, else the time it takes. */
 u32 cmd_own_move_in_direction(struct BattleScript *owner, struct BattleThread *node, u32 *args)
 {
     u8 slot = OWN_SLOT(owner);
@@ -284,7 +284,7 @@ void battle_script_check_move(struct BattleScript *script, struct BattleThread *
 }
 
 /* BATTLE_SCRIPT_WAIT_LEVEL: the wait is over when no other part is busy and none waits at a lower level. Of
- * those at the * same level the first goes on first. */
+ * those at the same level the first goes on first. */
 void battle_script_check_level(struct BattleScript *script, struct BattleThread *node, u8 idx)
 {
     s32 i;

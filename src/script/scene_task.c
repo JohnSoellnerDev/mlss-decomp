@@ -1,6 +1,6 @@
 /* The task of the battle scripts: one main thread, a thread for each enemy and bro (the "parts") and 16
- * threads that * scripts start in the slots. battle_script_update runs them all once a frame;
- * battle_script_run_command holds the * commands they know. At the end are the commands that start a slot's
+ * threads that scripts start in the slots. battle_script_update runs them all once a frame;
+ * battle_script_run_command holds the commands they know. At the end are the commands that start a slot's
  * script and set flags and values of a slot. */
 
 #include "global.h"
@@ -83,8 +83,8 @@ void battle_script_destroy(struct BattleScript *script, u32 kind)
     task_remove(&script->task, kind);
 }
 
-/* One frame: checks what the threads wait for, runs those that wait for nothing, then steps the screen
- * shake, the text * boxes and the emotes. */
+/* One frame: checks what the threads wait for, runs those that wait for nothing, then steps the screen shake,
+ * the text boxes and the emotes. */
 void battle_script_update(struct BattleScript *script)
 {
     struct BattleThread *thread;
@@ -383,8 +383,8 @@ void battle_script_step_shake(struct BattleScript *script)
     }
 }
 
-/* Returns 0 when the thread has a command to run. At the end of its script it lets the caller go on and
- * takes up the * script that is queued or was interrupted. */
+/* Returns 0 when the thread has a command to run. At the end of its script it lets the caller go on and takes
+ * up the script that is queued or was interrupted. */
 u8 battle_script_next_command(struct BattleScript *script, struct BattleThread *thread)
 {
     struct BattleScriptState *state;
@@ -841,7 +841,7 @@ u32 cmd_branch_if_hit(struct BattleScript *script, struct ScriptThread *thread, 
 }
 
 /* args[0] >> 1 picks a flag of the own slot and bit 0 is its value: 0: its sprite is shown, 1: it has a
- * shadow, 2: it has * had its turn. */
+ * shadow, 2: it has had its turn. */
 u32 cmd_own_set_flag(struct BattleScript *script, void *unused, s32 *args)
 {
     u8 slot = OWN_SLOT(script);
@@ -873,7 +873,7 @@ u32 cmd_own_set_flag(struct BattleScript *script, void *unused, s32 *args)
 }
 
 /* Sets a value of the own slot to args[1]. args[0]: 0 its walking speed, 1 the speed of its animation, 2 the
- * priority * of its sprite, 3 the height its emotes and texts are shown at, 4 whether it is drawn before or
+ * priority of its sprite, 3 the height its emotes and texts are shown at, 4 whether it is drawn before or
  * behind the others. */
 u32 cmd_own_set_value(struct BattleScript *script, void *unused, u32 *args)
 {

@@ -921,8 +921,8 @@ void old_cart_game_free_level(struct OldCartGame *game)
         tile_ring_free_buffers(&game->tileBufs[j]);
 }
 
-/* One frame of the level: Luigi drifts towards Mario, both brothers and all objects near the screen move,
- * and what * touches a brother hurts him or is collected. Returns an enum CartResult. */
+/* One frame of the level: Luigi drifts towards Mario, both brothers and all objects near the screen move, and
+ * what touches a brother hurts him or is collected. Returns an enum CartResult. */
 s32 old_cart_game_update_objects(struct OldCartGame *game)
 {
     s32 result;
@@ -1304,7 +1304,7 @@ u32 old_cart_hero_update(struct CartObj *hero, struct TileRing *ground, u16 grav
         (bro)->u.hero.flags &= ~HERO_FLAG_JUMP_HELD;
 
 /* Moves a brother: he jumps with his key, follows the slope of the ground, slides off where it is too steep,
- * and * blinks while hurt. */
+ * and blinks while hurt. */
 u32 old_cart_hero_move(struct CartObj *hero, struct TileRing *ground, s16 gravity, struct Vec2 *scroll)
 {
     s32 angle;
@@ -1444,9 +1444,9 @@ struct CartObj *old_cart_mario_dropper_init(struct CartObj *obj, const struct Ca
     return obj;
 }
 
-/* Update of the dropper over Mario's track, whose shadow warns of it. It waits until it is at most 129
- * pixels right * of him, shakes for 15 frames and falls; where it lands the light wobbles and dust shows for
- * 20 frames. */
+/* Update of the dropper over Mario's track, whose shadow warns of it. It waits until it is at most 129 pixels
+ * right of him, shakes for 15 frames and falls; where it lands the light wobbles and dust shows for 20
+ * frames. */
 u32 old_cart_mario_dropper_update(struct CartObj *obj, struct TileRing *ground, u16 gravity,
                                   struct Vec2 *scroll, u8 msg)
 {
@@ -1613,7 +1613,7 @@ enum OldGroundBatState
 };
 
 /* It hangs and swings until Mario is near, then falls to the ground and glides at him. The light drives it
- * away. * Returns 1 when it is gone. */
+ * away. Returns 1 when it is gone. */
 u32 old_cart_ground_bat_update(struct CartObj *obj, struct TileRing *ground, u16 gravity, struct Vec2 *scroll,
                                u8 msg)
 {
@@ -1723,7 +1723,7 @@ static inline void old_homing_bat_start_chase(struct CartObj *obj)
 }
 
 /* It hangs and swings until Mario is near, then keeps turning towards him as it flies. The light drives it
- * away. * Returns 1 when it is gone. */
+ * away. Returns 1 when it is gone. */
 u32 old_cart_homing_bat_update(struct CartObj *obj, u32 unused, u16 gravity, s32 *scrollX, u8 msg)
 {
     s32 angle;
@@ -2778,8 +2778,8 @@ enum OldCartNextState
     NEXT_CLOSE,
 };
 
-/* The end of a level: the banner shows, the brothers jump, the signs turn, then the picture closes. Returns
- * 0 after * the last level. */
+/* The end of a level: the banner shows, the brothers jump, the signs turn, then the picture closes. Returns 0
+ * after the last level. */
 s32 old_cart_next_step_run(struct CartNextStep *step, struct OldCartGame *game)
 {
     switch (step->base.state)
@@ -2845,7 +2845,7 @@ enum OldCartEndState
 #define END_BARS_SPEED (4 << 8)
 
 /* The end of the game: the brothers run on out of the screen, or after the last level a banner shows; then
- * the * picture closes. Returns 0 when it is black. */
+ * the picture closes. Returns 0 when it is black. */
 s32 old_cart_end_step_run(struct OldCartEndStep *step, struct OldCartGame *game)
 {
     s32 marioX;
@@ -3288,8 +3288,8 @@ struct CartObj *old_cart_diamond_goal_init(struct CartObj *obj, const struct Car
     return obj;
 }
 
-/* A pole in front of the picture passes faster than the ground. When it has left the screen it comes back
- * 512 to * 1023 pixels further right. */
+/* A pole in front of the picture passes faster than the ground. When it has left the screen it comes back 512
+ * to 1023 pixels further right. */
 u32 old_cart_pole_update(struct CartObj *obj, u32 unused1, u32 unused2, s32 *scrollX)
 {
     obj->pos.x -= obj->u.pole.drift;
@@ -3647,7 +3647,7 @@ s32 old_cart_game_find_free_slot(struct OldCartGame *game)
 }
 
 /* Has DMA3 copy the light's lines for the interrupts, then runs the current step. The last step returns 0,
- * that ends * the game. */
+ * that ends the game. */
 void old_cart_game_update(struct OldCartGame *game)
 {
     DmaCopy32(3, game->light, gOldCartLines->lines, sizeof(gOldCartLines->lines));
