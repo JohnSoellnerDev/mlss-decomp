@@ -16,6 +16,7 @@
 #include "struct/actor_part.h"
 #include "struct/actor_touch_flags.h"
 #include "struct/battle_sound.h"
+#include "struct/hero_sprite.h"
 #include "struct/sprite.h"
 #include "system/sound.h"
 
@@ -50,6 +51,8 @@ enum SisterSprite
     SPRITE_SISTER_1_ROLLS_AT_MARIO = 0x4128,
     SPRITE_SISTER_1_ROLLS_AT_LUIGI = 0x4129
 };
+
+#define SISTER_HOLDS_HERO 0 /* action of the sets of SISTER_SHOW_CAUGHT */
 
 enum SisterEffect
 {
@@ -132,10 +135,10 @@ void sister_hug_reach(struct Actor *obj)
 }
 
 /* Both halves show the pictures of the hero she holds; those of the other half are in the next set. */
-#define SISTER_ACTION_SET(obj, set)                       \
-    {                                                     \
-        sprite_set_action((obj)->child, 0, (set) + 1, 0); \
-        sprite_set_action(obj, 0, set, 0);                \
+#define SISTER_ACTION_SET(obj, set)                                       \
+    {                                                                     \
+        sprite_set_action((obj)->child, SISTER_HOLDS_HERO, (set) + 1, 0); \
+        sprite_set_action(obj, SISTER_HOLDS_HERO, set, 0);                \
     }
 
 /* The picture has the hero in it: one set for each look of the sister, and again for a poisoned hero. */
@@ -259,7 +262,7 @@ void sister_roll_launch(struct Actor *obj)
     {
         sprite_hide(obj->child->sprite);
         obj->child->flags.attached = 0;
-        sprite_set_action(obj, 0, sister_ball_sprite(obj), 0);
+        sprite_set_action(obj, ONLY_ACTION, sister_ball_sprite(obj), 0);
         obj->posY = obj->target->part->homeY;
         obj->posZ += PIXELS(48);
         obj->dh = 0;
@@ -681,7 +684,7 @@ static inline void sister_add_half(struct Actor *obj, u32 sprite)
     child->flags.noShadow = 1;
     child->flags.attached = 1;
     child->drawDepth = obj->drawDepth + 1;
-    sprite_set_action(obj, 0, 0, 0);
+    sprite_set_action(obj, SISTER_STANDS, 0, 0);
     obj->state = NULL;
 }
 
