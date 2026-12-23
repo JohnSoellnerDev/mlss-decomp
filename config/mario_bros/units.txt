@@ -16,6 +16,7 @@
 08F55610 08F55CB8 mario_bros/battle_play
 08F55CB8 08F55FC0 mario_bros/pause
 08F55FC0 08F568DC mario_bros/field_setup
+08F568DC 08F57FCC mario_bros/result_draw
 08F57FCC 08F58B64 mario_bros/battle_result
 08F58B64 08F58FF0 mario_bros/battle_draw
 08F58FF0 08F59734 mario_bros/link_draw

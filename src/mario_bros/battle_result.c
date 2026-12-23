@@ -153,10 +153,10 @@ void mb_battle_result_hold(void)
 /* The face of a player beside y; the others move faster than the player of this console. Nothing calls it. */
 void mb_battle_draw_icon_step(struct MbBattleResult *result, s32 y, u8 player, u8 animated)
 {
-    u8 image = 2;
+    u8 face = FACE_HIDDEN;
 
     if (player == gMb.game->localPlayer)
-        image = 0;
+        face = FACE_SMILE;
     if (animated)
     {
         u8 timer = result->frameTimers[0];
@@ -170,9 +170,9 @@ void mb_battle_draw_icon_step(struct MbBattleResult *result, s32 y, u8 player, u
         }
         result->frameTimers[0] = timer;
         result->frames[0] = frame;
-        image += frame & 1;
+        face += frame & 1;
     }
-    mb_draw_face(88 - y, 56, image, gMb.game->localPlayer, 3);
+    mb_draw_face(88 - y, 56, face, gMb.game->localPlayer, 3);
 }
 
 void mb_battle_result_wait_1(void)
@@ -386,11 +386,11 @@ void mb_battle_total_count(void)
     if (timer < 60)
         mb_result_draw_table(0, RESULT_VIEW_TOTAL);
     else if (timer < 68)
-        mb_result_draw_table(0, RESULT_VIEW_DIGIT_TURN_1);
+        mb_result_draw_table(0, RESULT_VIEW_BIG_DOT);
     else if (timer < 76)
-        mb_result_draw_table(0, RESULT_VIEW_DIGIT_TURN_2);
+        mb_result_draw_table(0, RESULT_VIEW_SMALL_DOT);
     else
-        mb_result_draw_table(0, RESULT_VIEW_DIGIT_TURN_1);
+        mb_result_draw_table(0, RESULT_VIEW_BIG_DOT);
     mb_battle_anim_wall();
     if (timer == 60)
         mb_result_count_win();

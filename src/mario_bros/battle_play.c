@@ -13,7 +13,6 @@
 #include "mario_bros/link.h"
 #include "mario_bros/m4a.h"
 #include "mario_bros/main.h"
-#include "mario_bros/panel_draw.h"
 #include "mario_bros/player_collision.h"
 #include "mario_bros/player_setup.h"
 #include "mario_bros/result_draw.h"

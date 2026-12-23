@@ -40,8 +40,8 @@ enum MbResultView
     RESULT_VIEW_REACT = 1, /* the winner cheers, the others do not */
     RESULT_VIEW_TOTAL_SLIDE = 2,
     RESULT_VIEW_TOTAL = 3, /* wins before this round */
-    RESULT_VIEW_DIGIT_TURN_1 = 4, /* the winner's number turns over */
-    RESULT_VIEW_DIGIT_TURN_2 = 5,
+    RESULT_VIEW_BIG_DOT = 4, /* in place of the winner's number */
+    RESULT_VIEW_SMALL_DOT = 5,
     RESULT_VIEW_NEW_TOTAL = 6,
     RESULT_VIEW_CHAMPION = 7,
     RESULT_VIEW_LOCAL_BLINK = 8 /* only the player of this console */

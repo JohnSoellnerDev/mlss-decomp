@@ -3,14 +3,11 @@
 #include "mario_bros/battle_result.h"
 #include "mario_bros/m4a.h"
 #include "mario_bros/main.h"
-#include "mario_bros/panel_draw.h"
 #include "mario_bros/pause.h"
 #include "mario_bros/result_draw.h"
 #include "mario_bros/song.h"
 
 #define PAUSE_CURSOR_TILE 0x251
-#define WINS_DIGIT_TILE 0x320
-#define WINS_SLASH_TILE 0x9C
 
 /* Three decimal digits, 4 bits each */
 u32 mb_byte_to_bcd(u8 number)
@@ -103,13 +100,13 @@ void mb_pause_menu(u16 keys)
             sprite.y = gPauseWinsPlaces[i][1];
             sprite.shape = 2;
             wins = mb_byte_to_bcd(gMb.game->wins[i]);
-            sprite.tile = (wins & 0xF) + WINS_DIGIT_TILE;
+            sprite.tile = (wins & 0xF) + RESULT_TILE_DIGIT;
             gMb.game->drawSprite(&sprite);
             sprite.x += 8;
-            sprite.tile = WINS_SLASH_TILE;
+            sprite.tile = RESULT_TILE_SLASH;
             gMb.game->drawSprite(&sprite);
             sprite.x += 8;
-            sprite.tile = WINS_DIGIT_TILE + BATTLE_WINS_MAX;
+            sprite.tile = RESULT_TILE_DIGIT + BATTLE_WINS_MAX;
             gMb.game->drawSprite(&sprite);
         }
         sprite.shape = 0;
