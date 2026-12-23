@@ -12,17 +12,40 @@
 #include "battle/enemies/shot.h"
 #include "battle/enemies/starkiss.h"
 #include "effect/battle_effects.h"
+#include "effect/point_model.h"
 #include "math/mt19937.h"
 #include "math/spline_path.h"
 #include "struct/actor.h"
 #include "struct/actor_touch_flags.h"
 #include "struct/battle_sound.h"
+#include "struct/party.h"
 #include "struct/spline_path.h"
 #include "struct/sprite.h"
 #include "system/heap.h"
 #include "system/sound.h"
 
-#define EFFECT_KISS_BURST 0x12CD
+enum StarkissAction
+{
+    STARKISS_HOPS = 2, /* twice */
+    STARKISS_WALKS = 3,
+    STARKISS_MEANS_MARIO = 4, /* it sways */
+    STARKISS_MEANS_LUIGI = 5, /* it bows and stands up again */
+    STARKISS_PUCKERS_UP = 6,
+    STARKISS_BLOWS_KISS = 7,
+    STARKISS_WALKS_HOME = 8
+};
+
+enum StarkissEffect
+{
+    EFFECT_STARKISS_HOPS = 0x12A3, /* small white rings */
+    EFFECT_STARKISS_BLOWS_KISS = 0x12AB, /* specks fly apart */
+    EFFECT_KISS_BURST = 0x12CD
+};
+
+enum StarkissSound
+{
+    SE_STARKISS_HAS_KISSED = 0xD8
+};
 
 void starkiss_kiss_blow(struct Actor *obj)
 {
@@ -30,9 +53,9 @@ void starkiss_kiss_blow(struct Actor *obj)
 
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, 7, 0, 0);
-        effect_spawn_at(0x12AB, BASE_PX(obj), obj);
-        child = actor_spawn(obj->part, 0x40F4, TO_PIXELS(obj->baseX) - 12, TO_PIXELS(obj->baseY) + 2,
+        sprite_set_action(obj, STARKISS_BLOWS_KISS, 0, 0);
+        effect_spawn_at(EFFECT_STARKISS_BLOWS_KISS, BASE_PX(obj), obj);
+        child = actor_spawn(obj->part, FX_SPRITE_HEART, TO_PIXELS(obj->baseX) - 12, TO_PIXELS(obj->baseY) + 2,
                             TO_PIXELS(obj->baseZ) + 16, obj->sprite->oam.flipX, 1);
         obj->child = child;
         obj_child_flags(obj, child, 1);
@@ -107,8 +130,8 @@ void starkiss_kiss_end(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        play_sound(0xD8, -1);
-        sprite_set_action(obj, 8, 0, 0);
+        play_sound(SE_STARKISS_HAS_KISSED, -1);
+        sprite_set_action(obj, STARKISS_WALKS_HOME, 0, 0);
         obj->state = enemy_go_home_when_there;
     }
 }
@@ -140,8 +163,8 @@ void starkiss_kiss_start(struct Actor *obj)
 {
     if (is_unpacking() == 0)
     {
-        sprite_set_action(obj, 2, 0, 0);
-        effect_spawn_at(0x12A3, BASE_PX(obj), obj);
+        sprite_set_action(obj, STARKISS_HOPS, 0, 0);
+        effect_spawn_at(EFFECT_STARKISS_HOPS, BASE_PX(obj), obj);
         obj->state = starkiss_kiss_walk;
     }
 }
@@ -150,7 +173,7 @@ void starkiss_kiss_walk(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, 3, 0, 0);
+        sprite_set_action(obj, STARKISS_WALKS, 0, 0);
         MOVE_TO(obj, PIXELS(96), PIXELS(104), obj->baseZ, 0x200);
         obj->state = starkiss_kiss_show_hero;
     }
@@ -160,10 +183,10 @@ void starkiss_kiss_show_hero(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        if (obj->work.curve.hero == 0)
-            sprite_set_action(obj, 4, 0, 0);
+        if (obj->work.curve.hero == PARTY_MARIO)
+            sprite_set_action(obj, STARKISS_MEANS_MARIO, 0, 0);
         else
-            sprite_set_action(obj, 5, 0, 0);
+            sprite_set_action(obj, STARKISS_MEANS_LUIGI, 0, 0);
         obj->timer = 1;
         obj->state = starkiss_kiss_pucker;
     }
@@ -173,7 +196,7 @@ void starkiss_kiss_pucker(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone && --obj->timer <= 0)
     {
-        sprite_set_action(obj, 6, 0, 0);
+        sprite_set_action(obj, STARKISS_PUCKERS_UP, 0, 0);
         play_sound(SE_TAKE_HOLD, -1);
         obj->state = starkiss_kiss_blow;
     }

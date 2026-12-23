@@ -8,6 +8,7 @@
 #include "battle/battle_sprites.h"
 #include "battle/enemies/ground_wave.h"
 #include "battle/enemies/queen_bean.h"
+#include "battle/enemies/shot.h"
 #include "effect/battle_effects.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
@@ -69,7 +70,7 @@ void queen_bean_slow_wave(struct Actor *self)
         play_sound(SE_QUAKE, -1);
         sprite_set_action(self, QUEEN_BEAN_WAVE_HITS_ARMS, 0, 0);
         effect_spawn_at(EFFECT_QUEEN_BEAN_HITS_ARMS, BASE_PX(self), self);
-        wave = actor_spawn(self->part, SPRITE_SLOW_GROUND_WAVE, TO_PIXELS(self->baseX) - 50,
+        wave = actor_spawn(self->part, SPRITE_PINK_SPIKES, TO_PIXELS(self->baseX) - 50,
                            TO_PIXELS(self->baseY), TO_PIXELS(self->baseZ), 1, 1);
         self->child = wave;
         wave->flags.noShadow = 1;

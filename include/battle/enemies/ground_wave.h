@@ -10,8 +10,7 @@
 
 enum GroundWaveSprite
 {
-    SPRITE_GROUND_WAVE = 0x403C, /* white jags with a yellow edge */
-    SPRITE_SLOW_GROUND_WAVE = 0x403D /* lower, with a pink edge */
+    SPRITE_GROUND_WAVE = 0x403C /* white jags with a yellow edge; the slow waves have SPRITE_PINK_SPIKES */
 };
 
 static inline s32 wave_node_angle(s32 i, s32 count)

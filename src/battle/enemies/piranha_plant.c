@@ -267,6 +267,7 @@ void piranha_ball_fly(struct Actor *obj)
     newX = obj->posX - 0x280;
     obj->posX = newX;
     obj->posY = ((newX - PIXELS(obj->u.dx)) * obj->targetY) / obj->targetX + PIXELS(obj->dy);
+    /* a position against a number of pixels: true as soon as it is at the left edge */
     if (newX < -0x20)
         actor_release(obj);
 }
