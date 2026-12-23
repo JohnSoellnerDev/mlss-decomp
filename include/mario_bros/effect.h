@@ -3,14 +3,22 @@
 
 #include "global.h"
 
+/* MbEffect.kind: index + 1 into gEffectHandlerTable */
+enum MbEffectKind
+{
+    EFFECT_SPLASH = 2, /* an enemy has fallen into the water */
+    EFFECT_POINTS = 3
+};
+
 /* A cloud of dust, a splash, points that rise (gMb.effects) */
 struct MbEffect
 {
-    /* 00 */ u16 kind; /* 0: free */
+    /* 00 */ u16 kind; /* enum MbEffectKind; 0: free */
     /* 02 */ u8 phase;
-    /* 04 */ u16 tile;
+    /* 04 */ u16 tile; /* EFFECT_POINTS: enum MbPoints */
     /* 06 */ u8 unk6;
-    /* 07 */ u8 flags7;
+    /* 07 */ u8 fromRight : 1; /* EFFECT_SPLASH: from which side the next coin comes */
+    /* 07 */ u8 unk7_1 : 7;
     /* 08 */ u8 frame;
     /* 09 */ u8 unk9;
     /* 0C */ s32 x; /* 24.8 */

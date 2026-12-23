@@ -85,7 +85,7 @@ void mb_sidestepper_bump(struct MbActor *actor, u8 cell)
                 actor->vx = 0;
                 actor->hFlip ^= 1;
             }
-            mb_enemy_score_at_feet(actor, POINTS_10);
+            mb_enemy_give_points(actor, POINTS_10);
         }
     }
     else
@@ -278,7 +278,7 @@ void mb_sidestepper_setup(struct MbActor *actor)
 /* SIDESTEPPER_LEAVE_PIPE */
 void mb_sidestepper_leave_pipe(struct MbActor *actor)
 {
-    if (mb_enemy_hit_check(actor))
+    if (mb_enemy_leave_pipe(actor))
     {
         actor->priority = 2;
         actor->untouchable = 0;
@@ -338,7 +338,7 @@ void mb_sidestepper_walk(struct MbActor *actor)
         actor->state = SIDESTEPPER_TURN;
     }
     mb_sidestepper_land(actor);
-    if (mb_actor_should_turn(actor))
+    if (mb_enemy_at_lower_pipe(actor))
     {
         actor->vy = -0x1B0;
         actor->priority = 3;
@@ -351,7 +351,7 @@ void mb_sidestepper_walk(struct MbActor *actor)
 /* SIDESTEPPER_ENTER_PIPE */
 void mb_sidestepper_enter_pipe(struct MbActor *actor)
 {
-    if (mb_actor_rise_step(actor) == 1)
+    if (mb_enemy_enter_pipe(actor) == 1)
     {
         actor->hFlip ^= 1;
         actor->goesRight = actor->hFlip;
@@ -591,6 +591,6 @@ void mb_sidestepper_update(struct MbActor *actor)
         if (actor->state != SIDESTEPPER_FALL_OUT)
             mb_slot_sprite_shifted(actor);
         else
-            mb_actor_draw(actor);
+            mb_actor_draw_spinning(actor);
     }
 }

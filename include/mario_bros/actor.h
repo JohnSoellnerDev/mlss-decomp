@@ -46,6 +46,12 @@ struct MbSidestepperWork
     u8 angry; /* it was hit once and is faster; the next hit knocks it over */
 };
 
+/* MbActor.work of a coin */
+struct MbCoinWork
+{
+    u8 player; /* who has hit the POW block that shakes it */
+};
+
 /* An enemy, a coin or another thing that moves over the playing field (gMb.actors) */
 struct MbActor
 {
@@ -61,7 +67,7 @@ struct MbActor
     /* 08 */ u8 unk8_6 : 1;
     /* 08 */ u8 fromRight : 1; /* came out of the right pipe */
     /* 09 */ u8 anger : 3; /* faster and in another colour after every rest on its back */
-    /* 09 */ u8 unk9_3 : 1;
+    /* 09 */ u8 kicked : 1; /* a player has kicked it off the field */
     /* 09 */ u8 unk9_4 : 4;
     /* 0A */ u8 hFlip : 1;
     /* 0A */ u8 vFlip : 1;
@@ -91,6 +97,7 @@ struct MbActor
         void *any;
         struct MbEggWork *egg;
         struct MbSidestepperWork *sidestepper;
+        struct MbCoinWork *coin;
     } work;
 };
 

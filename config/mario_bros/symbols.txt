@@ -361,24 +361,24 @@
 08F6104C mb_sidestepper_animate_on_back thumb
 08F610CC mb_sidestepper_animate_turn thumb
 08F61124 mb_sidestepper_update thumb
-08F6118C mb_enemy_state12_timer thumb
+08F6118C mb_enemy_gone thumb
 08F611A8 mb_enemy_set_spawn_pos thumb
-08F611DC mb_enemy_state1_ready thumb
-08F611F8 mb_enemy_hit_check thumb
+08F611DC mb_enemy_wait_pipe thumb
+08F611F8 mb_enemy_leave_pipe thumb
 08F6124C mb_wrap_x thumb
-08F6127C mb_enemy_score_at_feet thumb
-08F612C4 mb_spawn_hit_effect thumb
-08F61374 mb_enemy_drop_fx thumb
+08F6127C mb_enemy_give_points thumb
+08F612C4 mb_show_points thumb
+08F61374 mb_enemy_splash thumb
 08F613BC mb_enemy_find_overlap thumb
-08F6150C mb_enemy_on_event thumb
-08F615E4 mb_enemy_aim_at_obj thumb
-08F6165C mb_figure_jump thumb
+08F6150C mb_actor_pow thumb
+08F615E4 mb_enemy_catch_player thumb
+08F6165C mb_enemy_kick thumb
 08F617E4 mb_actor_fall_out thumb
-08F61860 mb_actor_advance_step thumb
-08F61890 mb_actor_draw thumb
-08F61908 mb_mover_tick_noop thumb
-08F6190C mb_actor_should_turn thumb
-08F619EC mb_actor_rise_step thumb
+08F61860 mb_actor_spin thumb
+08F61890 mb_actor_draw_spinning thumb
+08F61908 mb_actor_no_step thumb
+08F6190C mb_enemy_at_lower_pipe thumb
+08F619EC mb_enemy_enter_pipe thumb
 08F61A28 mb_scene_buf_init thumb
 08F61A9C mb_spawn_schedule_tick thumb
 08F61B78 mb_scene_set_intervals thumb
@@ -944,8 +944,8 @@
 08F9FFCE gSidestepperTurnFlip2 data size=6
 08F9FFD4 gSidestepperStateTable data size=34
 08FA0008 gSidestepperAnimateTable data size=34
-08FA003C gEnemySpawnXTable data size=8
-08FA0044 gEnemySpawnXTableWide data size=8
+08FA003C gPipeStartX data size=8
+08FA0044 gPipeStartXWide data size=8
 08FA004C gSceneSwitch29 data size=18
 08FA0064 gSceneSwitch2a data size=28
 08FA008C gIntervalTableA data size=A

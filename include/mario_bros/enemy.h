@@ -14,21 +14,26 @@
 #define FIELD_MARGIN 8
 #define X_LEAVES_FIELD(x) ((u32)((x) + (FIELD_MARGIN << 8)) > FIELD_WIDTH << 8)
 
-void mb_enemy_state12_timer(struct MbActor *actor);
+extern const s32 gPipeStartX[2]; /* where an actor waits in the left or right pipe */
+extern const s32 gPipeStartXWide[2]; /* a coin and a Freezie */
+
+void mb_enemy_gone(struct MbActor *actor);
 void mb_enemy_set_spawn_pos(struct MbActor *actor);
-void mb_enemy_state1_ready(struct MbActor *actor);
-u8 mb_enemy_hit_check(struct MbActor *actor);
+void mb_enemy_wait_pipe(struct MbActor *actor);
+u8 mb_enemy_leave_pipe(struct MbActor *actor);
 s32 mb_wrap_x(s32 x, s32 vx);
-void mb_enemy_score_at_feet(struct MbActor *actor, u8 points);
-void mb_spawn_hit_effect(s32 x, s32 y, u8 points);
-void mb_enemy_drop_fx(struct MbActor *actor);
+void mb_enemy_give_points(struct MbActor *actor, u8 points);
+void mb_show_points(s32 x, s32 y, u16 points);
+void mb_enemy_splash(struct MbActor *actor);
 u8 mb_enemy_find_overlap(struct MbActor *actor);
-void mb_enemy_on_event(struct MbActor *actor, u8 player);
+void mb_actor_pow(struct MbActor *actor, u8 player);
+void mb_enemy_catch_player(struct MbPlayer *player, struct MbActor *actor);
+void mb_enemy_kick(u8 index, u8 toRight);
 void mb_actor_fall_out(struct MbActor *actor, u8 nextState);
-void mb_actor_advance_step(struct MbActor *actor);
-void mb_actor_draw(struct MbActor *actor);
-void mb_mover_tick_noop(struct MbActor *actor);
-u8 mb_actor_should_turn(struct MbActor *actor);
-u8 mb_actor_rise_step(struct MbActor *actor);
+void mb_actor_spin(struct MbActor *actor);
+void mb_actor_draw_spinning(struct MbActor *actor);
+void mb_actor_no_step(struct MbActor *actor);
+u8 mb_enemy_at_lower_pipe(struct MbActor *actor);
+u8 mb_enemy_enter_pipe(struct MbActor *actor);
 
 #endif /* GUARD_MARIO_BROS_ENEMY_H */
