@@ -380,7 +380,7 @@ void battle_script_step_shake(struct BattleScript *script)
     /* stop == 0 && swings == 0: no shake running */
     if (state->shakeCtrl.stop == 0 && state->shakeCtrl.swings == 0)
         return;
-    if (state->shakeCtrl.vertical) /* vertical */
+    if (state->shakeCtrl.vertical)
     {
         dx = 0;
         dy = state->shake.amplitude;

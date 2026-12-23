@@ -370,7 +370,7 @@ void sprite_copy_pose_to_ring(struct Actor *obj)
     stretchY = part->stretchY;
     rotation = part->rotation;
     flip = part->oam.flipX;
-    endMode = ((u32) * (u8 *)&part->flags << 29) >> 30;
+    endMode = ((u32) * (u8 *)&part->flags << 29) >> 30; /* part->flags.mode */
     hold = part->flags.hold;
     animSpeed = part->animSpeed;
     ring = obj->part;

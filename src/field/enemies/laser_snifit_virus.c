@@ -522,7 +522,7 @@ void virus_land(struct Room *room, struct FieldObj *enemy, struct EnemySteps *st
     enemy->sprite->oam.flipX = 0; /* not mirrored */
     VIRUS_SHOW(enemy, VIRUS_ANIM_LAND);
     ENEMY_SHOW_ANIM(enemy, enemy->sprite->anim, -1);
-    ai->waitTimer = 20; /* wait timer */
+    ai->waitTimer = 20;
     steps->now = virus_landed_wait;
 }
 

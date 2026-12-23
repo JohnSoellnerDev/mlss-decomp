@@ -199,7 +199,8 @@ void drifter_check_reach(struct Room *room, struct FieldObj *enemy, struct Enemy
     }
 }
 
-/* Starts to sink by 36 pixels, or now and then down to 24 pixels. */
+/* Starts to sink by 36 pixels, or in 3 of 100 cases down to 24 pixels. The two numbers are read back from memory
+ * (volatile), although they have just been set. */
 #define DRIFTER_START_SINK(sink)                      \
     enemy->moveStartZ = OBJ_Z(enemy);                 \
     percents[0] = 3;                                  \

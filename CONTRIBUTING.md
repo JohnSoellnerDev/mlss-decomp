@@ -12,9 +12,10 @@ style the code follows.
    ignored by git (only `asm/macros.inc` is tracked); the server rejects pushes that contain any of it.
 2. **The ROM stays identical.** After every change `tools/bin/ninja` has to print `mlss.gba: OK (fa2314c2…)`.
    If you changed anything in `config/`, `tools/bin/ninja expected` has to be OK as well.
-3. **No tricks to force a match.** No inline assembly, no `register` variables, `asm("")`, `volatile` or dummy
-   variables: there are none, and none are needed. A few `goto`s and `do { } while (0)` are leftovers. If a nicer
-   version does not match after a few attempts, leave the old one.
+3. **No tricks to force a match.** No inline assembly, no `register` variables, `asm("")` or dummy variables: there
+   are none, and none are needed. `volatile` is for registers, DMA sources and what an interrupt changes. A few
+   leftovers have a comment: `goto`s, `do { } while (0)`, and two macros that read a byte again through `volatile`
+   (`popple.c`, `blooper_sand_cheep.c`). If a nicer version does not match after a few attempts, leave the old one.
 
 ## Changing a function
 

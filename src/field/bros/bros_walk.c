@@ -869,7 +869,7 @@ void bro_step_action(struct Room *room, struct FieldObj *sub)
 void bro_end_barrel(struct Room *room, struct FieldObj *sub)
 {
     sprite_delist(sub->u.bro.attached);
-    room->inAction = 0; /* inAction */
+    room->inAction = 0;
     room->maySwitch = 1;
     room->pairMove = PAIR_MOVE_NONE;
     sub->u.bro.onlyMeetsBoards = 0;
