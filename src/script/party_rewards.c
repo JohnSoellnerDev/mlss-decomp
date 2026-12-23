@@ -15,7 +15,6 @@ extern const struct BroStats gBrosStartStats[];
 #define NO_GEAR 0xFF
 #define NEVER_HAD 0xFF
 
-#define MAX_COINS 9999
 #define MAX_GEAR 9 /* of one kind */
 #define MAX_ITEMS 99
 #define MAX_STAT 999

@@ -1679,7 +1679,7 @@ void border_jump_menu(struct BorderJump *game)
             if (game->flags & BORDER_JUMP_OFFER_PRACTICE)
             {
                 game->flags &= ~BORDER_JUMP_OFFER_PRACTICE;
-                game->window->choice = game->window->startChoice = ANSWER_PRACTICE - 1;
+                game->window->choice = game->window->startChoice = BORDER_ANSWER_PRACTICE - 1;
             }
             mini_obj_start_script(game->turners[1], gBorderTurnerTalkScript);
             game->step = MENU_ANSWER;
@@ -1745,18 +1745,18 @@ void border_jump_menu(struct BorderJump *game)
 
         switch (answer)
         {
-        case ANSWER_YES:
+        case DIALOG_YES:
             dialog_close(game->window, 0);
             start_bros(game, gBorderMarioYesScript, gBorderLuigiYesScript);
             game->step = answer;
             break;
-        case ANSWER_NO:
+        case DIALOG_NO:
         case DIALOG_CANCEL:
             dialog_close(game->window, 0);
             start_bros(game, gBorderMarioNoScript, gBorderLuigiNoScript);
             game->step = MENU_SAY_LATER;
             break;
-        case ANSWER_PRACTICE:
+        case BORDER_ANSWER_PRACTICE:
             dialog_close(game->window, 0);
             start_bros(game, gBorderMarioPracticeScript, gBorderLuigiPracticeScript);
             game->flags |= BORDER_JUMP_NO_MISS_MARKS;
@@ -2216,13 +2216,13 @@ void border_jump_play(struct BorderJump *game)
     case PLAY_ANSWER:
         switch (dialog_update(game->window))
         {
-        case ANSWER_YES:
+        case DIALOG_YES:
             dialog_close(game->window, 0);
             miss_marks_hide(game->missMarks);
             start_bros(game, gBorderMarioYesScript, gBorderLuigiYesScript);
             game->step = PLAY_AGAIN;
             break;
-        case ANSWER_NO:
+        case DIALOG_NO:
         case DIALOG_CANCEL:
             dialog_close(game->window, 0);
             miss_marks_hide(game->missMarks);
@@ -2661,8 +2661,6 @@ enum ChuckolaAnim
 #define CORNER_LOW (FIELD_LOW + CORNER_SIZE)
 #define CORNER_HIGH (FIELD_HIGH - CORNER_SIZE)
 
-#define SINE(angle) (gSineTable[(angle) & 0xFF] / 64)
-#define COSINE(angle) (gCosineTable[(angle) & 0xFF] / 64)
 #define CLAMP_FROM_0(x, max) ((x) > 0 ? ((x) > (max) ? (max) : (x)) : 0)
 
 /* Takes an object out of the list and destroys it. */
@@ -4188,8 +4186,8 @@ void chuckola_game_menu(struct ChuckolaGame *game)
             if (game->flags & CHUCKOLA_GAME_OFFER_TUTORIAL)
             {
                 game->flags &= ~CHUCKOLA_GAME_OFFER_TUTORIAL;
-                game->window->startChoice = ANSWER_PRACTICE - 1;
-                game->window->choice = ANSWER_PRACTICE - 1;
+                game->window->startChoice = BORDER_ANSWER_PRACTICE - 1;
+                game->window->choice = BORDER_ANSWER_PRACTICE - 1;
             }
         }
         game->step = CHUCKOLA_MENU_ANSWER;
@@ -4203,17 +4201,17 @@ void chuckola_game_menu(struct ChuckolaGame *game)
     case CHUCKOLA_MENU_ANSWER:
         switch (dialog_update(game->window))
         {
-        case ANSWER_YES:
+        case DIALOG_YES:
             dialog_close(game->window, 0);
             game->step = CHUCKOLA_MENU_START;
             break;
-        case ANSWER_NO:
+        case DIALOG_NO:
         case DIALOG_CANCEL:
             dialog_close(game->window, 0);
             dialog_say(game->window, LANG_TEXT(TEXT_CHUCKOLA_GOODBYE), spot.x, spot.y, flags);
             game->step = CHUCKOLA_MENU_LEAVE;
             break;
-        case ANSWER_PRACTICE:
+        case BORDER_ANSWER_PRACTICE:
             dialog_close(game->window, 0);
             dialog_say(game->window, LANG_TEXT(TEXT_CHUCKOLA_RULES), spot.x, spot.y, flags);
             game->pair->mode = PAIR_CHUCKOROKS_STOP;
@@ -4534,12 +4532,12 @@ void chuckola_game_play(struct ChuckolaGame *game)
     case ROUND_ANSWER:
         switch (dialog_update(game->window))
         {
-        case ANSWER_YES:
+        case DIALOG_YES:
             dialog_close(game->window, 0);
             number_label_hide(game->scoreLabel);
             game->step = ROUND_AGAIN;
             break;
-        case ANSWER_NO:
+        case DIALOG_NO:
         case DIALOG_CANCEL:
             dialog_close(game->window, 0);
             number_label_hide(game->scoreLabel);

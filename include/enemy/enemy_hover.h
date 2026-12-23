@@ -8,9 +8,6 @@
 /* What the flying enemies do in every frame. pivotZ is the height they hover at, zOffset swings around it; arcPos is
  * the angle of that swing (0x100 = a full turn) and advances with the speed of the sprite's animation. */
 
-/* The sine of an angle, 0x100 = 1.0 */
-#define SINE(angle) (gSineTable[(angle) & 0xFF] / 0x40)
-
 #define ENEMY_BOB_ADVANCE(enemy)                                                                           \
     {                                                                                                      \
         s32 bobSpeed = (enemy)->arcStep;                                                                   \

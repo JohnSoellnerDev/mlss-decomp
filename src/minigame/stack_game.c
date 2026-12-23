@@ -85,10 +85,6 @@ enum StacheObjKind
 /* The record to beat at first */
 #define STACHE_FIRST_RECORD 200
 
-/* The answers to TEXT_STACHE_ASK_AGAIN and TEXT_STACHE_HIGH_SCORE */
-#define ANSWER_YES 1
-#define ANSWER_NO 2
-
 /* The digits of the clock and the scores; one rolls to the next number in a few frames. */
 #define DIGIT_WIDTH 0x1000
 #define DIGIT_HEIGHT 0x1000
@@ -1542,12 +1538,12 @@ void stache_game_results(struct StacheGame *game)
     case 7:
         switch (dialog_update(game->window))
         {
-        case ANSWER_YES:
+        case DIALOG_YES:
             dialog_close(game->window, 0);
             HOST_WALKS_TO(game, HOST_OUT_X, 30);
             game->step = 5;
             break;
-        case ANSWER_NO:
+        case DIALOG_NO:
         case DIALOG_CANCEL:
             sprite_set_anim(game->host->sprite, STACHE_ANIM_HOST_TALKS, 0, NULL, 0);
             dialog_close(game->window, 0);

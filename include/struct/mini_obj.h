@@ -81,8 +81,6 @@ enum MiniBroSprite
     SPRITE_MINI_LUIGI_YES = 0x107D
 };
 
-#define SPRITE_EMOTE 0x8004 /* bank 2 */
-
 /* The tiles and the tile maps of a sprite, for all of its animations */
 #define LOAD_SPRITE(bank, sprite)           \
     sprite_load_tiles(bank, sprite, -1, 1); \

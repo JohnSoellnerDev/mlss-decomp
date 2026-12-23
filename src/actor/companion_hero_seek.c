@@ -905,11 +905,6 @@ void bat_mario_start(struct Actor *obj)
     obj->state = bat_mario_hover;
 }
 
-static inline void *world_focus(struct World *world)
-{
-    return world->battleMap;
-}
-
 /* Down at the hero it is meant for; without one it only passes. */
 #define BAT_DIVE(obj, toX, toY, nextState)                             \
     {                                                                  \

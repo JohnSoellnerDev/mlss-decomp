@@ -2529,7 +2529,6 @@ extern const u8 gSaveMenuClass[];
 extern const u8 gSaveMenuDrawTaskClass[];
 extern const u8 gHeapTagSaveMenuDraw[];
 extern const u8 gHeapTagSaveMenuFader[];
-#define KEYS_ALL 0x3FF /* all 10 GBA buttons */
 
 /* Fills a rectangle of a tile map with numbers counted up from firstTile, or with 0 without flag. The position is in
  * pixels, the size in tiles. */

@@ -120,4 +120,8 @@ static inline void dialog_set_sound(struct DialogWindow *win, u16 sound)
     win->soundId = sound;
 }
 
+/* The answers to a question (dialog_choice) */
+#define DIALOG_YES 1
+#define DIALOG_NO 2
+
 #endif // GUARD_STRUCT_DIALOG_WINDOW_H

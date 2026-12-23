@@ -116,6 +116,11 @@ struct Party
     u8 filler1BA[0x1BC - 0x1BA];
 };
 
+#define MAX_COINS 9999
+
+/* A bro's stats, 0: Mario, 1: Luigi */
+#define BRO(i) (gParty->bros[i])
+
 extern struct Party *gParty; /* the party block: the bros' records, money, items and gear */
 /* the two sprite records in the party block (gParty->sprites) */
 extern struct PartySpriteRec *gPartySpriteRecs;

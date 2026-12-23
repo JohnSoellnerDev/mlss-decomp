@@ -199,6 +199,8 @@ extern struct TextInsert *gTextInsert;
 extern struct Emotes *gFieldEmotes;
 extern struct TextLayer *gFieldText;
 extern const u8 gTextPalettes[];
+#define SPRITE_EMOTE 0x8004
+
 extern u8 gEmoteDurations[];
 extern const u16 gTextSounds[];
 extern const u8 gTextBoxTopGaps[];

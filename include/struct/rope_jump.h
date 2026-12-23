@@ -174,10 +174,8 @@ enum BorderPlayStep
 #define BORDER_VIEW_ROPE 0x3400
 #define BORDER_VIEW_FLAG 0
 
-/* The answers to a question of the turners */
-#define ANSWER_YES 1
-#define ANSWER_NO 2
-#define ANSWER_PRACTICE 3
+/* The turners can also be asked for practice (DIALOG_YES, DIALOG_NO). */
+#define BORDER_ANSWER_PRACTICE 3
 
 /* The kinds of objects in the game's list (MiniObj.kind) */
 enum BorderObjKind

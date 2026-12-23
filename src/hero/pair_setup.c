@@ -25,13 +25,13 @@
 #include "struct/battle_sound.h"
 #include "hero/hero_moves.h"
 
-/* The actions of both: the hop backwards is the first step of ACTION_RUN. */
+/* The actions of both: the hop backwards is the first step of FLEE_RUN. */
 enum FleeAction
 {
-    ACTION_STAND = 0,
-    ACTION_RUN = 1,
-    ACTION_SPRINT = 2, /* after a press of the button */
-    ACTION_STUMBLE = 3
+    FLEE_STAND = 0,
+    FLEE_RUN = 1,
+    FLEE_SPRINT = 2, /* after a press of the button */
+    FLEE_STUMBLE = 3
 };
 
 #define FLEE (gWorkBuf->flee)
@@ -40,12 +40,12 @@ enum FleeAction
 #define MOTION_RATE(frames) ((frames) != 0 ? DIV(PATH_END, (frames)) : 0x4000)
 
 /* self runs, with the picture of the bro it is. */
-#define FLEE_PLAY_RUN(self, mario, luigi)                          \
-    if (self == mario)                                             \
-        sprite_set_action(self, ACTION_RUN, SPRITE_MARIO_FLEE, 0); \
-    if (self == luigi)                                             \
-    {                                                              \
-        sprite_set_action(self, ACTION_RUN, SPRITE_LUIGI_FLEE, 0); \
+#define FLEE_PLAY_RUN(self, mario, luigi)                        \
+    if (self == mario)                                           \
+        sprite_set_action(self, FLEE_RUN, SPRITE_MARIO_FLEE, 0); \
+    if (self == luigi)                                           \
+    {                                                            \
+        sprite_set_action(self, FLEE_RUN, SPRITE_LUIGI_FLEE, 0); \
     }
 
 /* The averages of the enemies go to vx (level), vy (stache) and vz (speed) of both bros. */
@@ -272,11 +272,11 @@ void flee_run(struct Actor *self)
                    FLEE.runRandom *
                        (rnd * 0.5 + 0.3 + ((self->part->speed << 8) / self->vz) * FLEE.speedFactor / 0x100)) *
                   256.0);
-        if (self->sprite->anim != ACTION_SPRINT)
-            sprite_set_action(self, ACTION_SPRINT, 0, 0);
+        if (self->sprite->anim != FLEE_SPRINT)
+            sprite_set_action(self, FLEE_SPRINT, 0, 0);
     }
     if (self->sprite->flags.bits.animDone)
-        sprite_set_action(self, ACTION_RUN, 0, 0);
+        sprite_set_action(self, FLEE_RUN, 0, 0);
     self->work.flee.x -= 0x19;
 
     self->posX -= 0x200;
@@ -579,11 +579,11 @@ void flee_carrying_run(struct Actor *self)
     if (FLEE_PRESSED(self, mario, luigi))
     {
         self->work.flee.x -= 0x400;
-        if (self->sprite->anim != ACTION_SPRINT)
-            sprite_set_action(self, ACTION_SPRINT, 0, 0);
+        if (self->sprite->anim != FLEE_SPRINT)
+            sprite_set_action(self, FLEE_SPRINT, 0, 0);
     }
     if (self->sprite->flags.bits.animDone)
-        sprite_set_action(self, ACTION_RUN, 0, 0);
+        sprite_set_action(self, FLEE_RUN, 0, 0);
     self->work.flee.x -= 0x19;
     /* slide left, but not past the limit */
     speed = ((self->part->speed / ((self->vz * 0x99) / 0x100)) + 1.2) * 256.0;

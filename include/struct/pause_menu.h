@@ -67,12 +67,12 @@ struct TweenEntry
     u16 speed; /* of moves that give none, 8.8 pixels per frame */
     /* 0x3C */
     u8 shown : 1; /* 0: the sprite's slots are released */
-    u8 mode : 2; /* enum TweenMode */
+    u8 mode : 2; /* enum MenuTweenMode */
     u8 height; /* text boxes point to a place this far above it */
 };
 
 /* TweenEntry.mode */
-enum TweenMode
+enum MenuTweenMode
 {
     TWEEN_IDLE,
     TWEEN_AT_SPEED, /* moves by its velocity until it is there */

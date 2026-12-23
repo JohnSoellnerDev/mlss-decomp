@@ -21,10 +21,6 @@
 #include "actor/actor_inline.h"
 #include "battle/battle_display.h"
 
-/* Which hammers the bros have (test_flag) */
-#define FLAG_SUPER_HAMMERS 0x204
-#define FLAG_ULTRA_HAMMERS 0x205
-
 /* A battler's stache as 8.8 fixed point */
 static inline s32 strength_8_8(struct ActorPart *p)
 {

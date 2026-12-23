@@ -98,7 +98,6 @@ enum BonusStat
 };
 
 #define MAX_EXP 999999U
-#define MAX_COINS 9999
 #define MAX_LEVEL 99
 
 /* Cell of the tilemap with the labels in the current language (32 cells a row) */
@@ -2086,8 +2085,6 @@ void reward_icons_draw(void)
 
 /* The scene in which one bro (number soloCount) has found out that their attack has an advanced form and tells the
  * other (brosCount) about it, with emotes and gestures */
-
-#define SPRITE_EMOTE 0x8004
 
 /* Actions of SPRITE_EMOTE; gEmoteDurations has their times */
 enum HintEmote

@@ -18,11 +18,6 @@
 #include "battle/partner_contact.h"
 #include "actor/actor_inline.h"
 
-static inline void *world_focus(struct World *world)
-{
-    return world->battleMap;
-}
-
 /* Pushes a new sprite part, placed at the object's target, onto the front of its part list. */
 static inline void body_push_part(struct Actor *obj)
 {

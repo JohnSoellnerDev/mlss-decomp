@@ -32,8 +32,6 @@
 #include "struct/menu_sound.h"
 #include "struct/sprite.h"
 
-#define KEYS_ALL 0x3FF /* all 10 GBA buttons */
-
 /* The y of the cursor on the first row of the list, in a shop for items and in one for gear */
 #define SHOP_LIST_Y 0x1C
 #define GEAR_LIST_Y 0xC

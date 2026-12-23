@@ -35,8 +35,6 @@
 #include "struct/map_picture.h"
 #include "struct/items.h"
 
-#define BRO(i) (gParty->bros[i])
-
 /* Puts a piece of gear on a bro and works out his stats. Returns 0 if he cannot wear it, or the other bro wears the only
    one. With probeOnly set it only finds that out. */
 u8 gear_equip(u8 slotKind, u8 item, u8 member, u8 probeOnly)
@@ -227,7 +225,6 @@ struct PauseMenuScript
     u8 fillerD[0x10 - 0xD];
 };
 
-#define KEYS_ALL 0x3FF /* all 10 GBA buttons */
 extern const u8 gPauseMenuClass[];
 extern const u8 gHeapTagPauseMenuView[];
 extern const u8 gHeapTagPauseMenuFader[];

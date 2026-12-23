@@ -2051,9 +2051,9 @@ extern const u8 gGbPlayerLogoTilemap[];
 
 enum
 {
-    LOGO_FADE_IN, /* from white */
-    LOGO_HOLD,
-    LOGO_FADE_OUT,
+    GBP_LOGO_FADE_IN, /* from white */
+    GBP_LOGO_HOLD,
+    GBP_LOGO_FADE_OUT,
 };
 
 struct GbPlayerLogoTask *gbplayer_logo_create(struct GbPlayerLogoTask *obj, u8 kind, const u8 *tag,
@@ -2093,7 +2093,7 @@ void gbplayer_logo_update(struct GbPlayerLogoTask *task)
 
     switch (task->task.state)
     {
-    case LOGO_FADE_IN:
+    case GBP_LOGO_FADE_IN:
     {
         s32 t;
 
@@ -2107,7 +2107,7 @@ void gbplayer_logo_update(struct GbPlayerLogoTask *task)
         }
         break;
     }
-    case LOGO_HOLD:
+    case GBP_LOGO_HOLD:
         task->timer--;
         if (task->timer == 0)
         {
@@ -2115,7 +2115,7 @@ void gbplayer_logo_update(struct GbPlayerLogoTask *task)
             task->task.state++;
         }
         break;
-    case LOGO_FADE_OUT:
+    case GBP_LOGO_FADE_OUT:
     {
         s32 t;
 

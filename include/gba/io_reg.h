@@ -347,5 +347,6 @@
 #define R_BUTTON 0x0100
 #define L_BUTTON 0x0200
 #define DPAD_ANY (DPAD_RIGHT | DPAD_LEFT | DPAD_UP | DPAD_DOWN)
+#define KEYS_ALL 0x03FF
 
 #endif // GUARD_GBA_IO_REG_H

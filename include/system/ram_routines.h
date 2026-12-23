@@ -31,11 +31,15 @@ extern u8 iwram_modulo[];  // (a, b) -> a % b
 #define UMOD(num, den) MATH_ROUTINE(u32 (*)(u32, u32), iwram_modulo)(num, den)
 #define USQRT(x) MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(x)
 
-// Sine and cosine over 256 steps (1.0 = 0x1000). The two tables overlap in ROM (the cosine
+// Sine and cosine over 256 steps (1.0 = 0x4000). The two tables overlap in ROM (the cosine
 // table starts 64 entries into the sine table) but the code always uses them by name. Not const:
 // the original reads the entries again after stores instead of keeping them in registers.
 extern s16 gSineTable[];
 extern s16 gCosineTable[];
+
+/* The same with 1.0 = 0x100 */
+#define SINE(angle) (gSineTable[(angle) & 0xFF] / 64)
+#define COSINE(angle) (gCosineTable[(angle) & 0xFF] / 64)
 
 /* ARM routines in the block at the start of the ROM. The game copies them to RAM and calls the
    copies; the names here mark where each routine starts inside its block. */
