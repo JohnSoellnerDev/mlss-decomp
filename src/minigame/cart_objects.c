@@ -434,21 +434,21 @@ void cart_guide_animate(struct CartObj *obj)
         obj->state = GUIDE_STAND;
         break;
     case GUIDE_JUMP_START:
-        if ((s16)--obj->u.mover.timer > 0)
+        if (--obj->u.mover.timer > 0)
             break;
         sprite_set_anim(obj->sprite, GUIDE_ANIM_JUMP_AIR, 0, NULL, 0);
         obj->u.mover.timer = 60;
         obj->state += 1;
         break;
     case GUIDE_JUMP_AIR:
-        if ((s16)--obj->u.mover.timer > 0)
+        if (--obj->u.mover.timer > 0)
             break;
         sprite_set_anim(obj->sprite, GUIDE_ANIM_JUMP_LAND, 0, NULL, 0);
         obj->u.mover.timer = 10;
         obj->state += 1;
         break;
     case GUIDE_JUMP_LAND:
-        if ((s16)--obj->u.mover.timer > 0)
+        if (--obj->u.mover.timer > 0)
             break;
         sprite_set_anim(obj->sprite, GUIDE_ANIM_WALK, 0, NULL, 0);
         obj->state = GUIDE_WALK_PAST;

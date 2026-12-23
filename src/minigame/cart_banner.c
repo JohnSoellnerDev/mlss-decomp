@@ -92,7 +92,7 @@ void cart_counter_update(struct CartCounter *counter)
 /* One frame of the title of a level: it slides in, holds for a second and leaves to the right. */
 u32 cart_title_update(struct CartTitle *title)
 {
-    switch ((s16)title->state)
+    switch (title->state)
     {
     case TITLE_NONE:
         return TITLE_BUSY;
@@ -107,7 +107,7 @@ u32 cart_title_update(struct CartTitle *title)
         /* fall through */
     case TITLE_HOLD:
         title->timer++;
-        if ((s16)title->timer >= 60)
+        if (title->timer >= 60)
         {
             play_sound(SOUND_CART_START, -1);
             title->timer = 0;

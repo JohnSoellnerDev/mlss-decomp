@@ -136,14 +136,14 @@ struct CartHeroData
 struct CartMoverData
 {
     s16 param;
-    u16 timer; /* frames left in the current state */
+    s16 timer; /* frames left in the current state */
     u16 phase; /* gCosineTable index of the up-and-down bob */
 };
 
 struct CartDropperData
 {
     s16 param;
-    u16 timer;
+    s16 timer;
     s32 groundY;           /* ground height under the object, refreshed every frame */
     struct Sprite *shadow; /* on the ground until it falls (older version only) */
     struct Sprite *dust;   /* shown for 20 frames where it lands */

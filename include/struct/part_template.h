@@ -111,7 +111,7 @@ struct PartTemplate
     void (*init)(struct ActorPart *); /* run once the part is in its slot, if any */
     u16 *sequence; /* load_template_sprites: three id groups, the first two 0xFFFF-ended, the last 0-ended */
     s16 def;
-    s16 speed;
+    u16 speed;
     u8 status; /* STATS_CLASS, ... */
     u8 reaction; /* JUMP_REACTION, ... */
     struct PartElementBits element;

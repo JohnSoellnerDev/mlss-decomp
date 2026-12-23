@@ -133,7 +133,7 @@ s32 slide_banner_step(struct SlideBanner *banner)
     case SLIDE_BANNER_NONE:
         break;
     case SLIDE_BANNER_MEET:
-        if ((s16)--banner->timer < 0)
+        if (--banner->timer < 0)
         {
             banner->timer = BANNER_HOLD_FRAMES;
             banner->state++;
@@ -144,7 +144,7 @@ s32 slide_banner_step(struct SlideBanner *banner)
         banner->sprites[1]->x = (banner->x[1] >> 8) + banner->xOfs[1];
         break;
     case SLIDE_BANNER_HOLD:
-        if ((s16)--banner->timer > 0)
+        if (--banner->timer > 0)
             return 0;
         return 1;
     }

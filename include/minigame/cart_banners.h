@@ -17,7 +17,7 @@ enum SlideBannerState
 /* "LEVEL CLEAR": its two words slide together from the left and right edge of the screen. */
 struct SlideBanner
 {
-    u16 timer;   /* frames left to slide or hold */
+    s16 timer;   /* frames left to slide or hold */
     s16 state;   /* enum SlideBannerState */
     u16 xOfs[2]; /* pixels that spread the longer words of some languages */
     struct Sprite *sprites[2];

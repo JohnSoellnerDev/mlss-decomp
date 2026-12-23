@@ -523,7 +523,7 @@ void obj_place_sprite(struct FieldObj *obj, s16 camX, s16 camY, struct FieldObj 
 struct OamTemplate
 {
     s8 dx;
-    u8 dy; /* signed, read as (s8) */
+    s8 dy; /* signed, read as (s8) */
     u16 attr0;
     u16 attr1;
     u16 attr2;
@@ -694,7 +694,7 @@ struct OamNode *obj_emit_shadow(struct FieldObj *obj, struct OamNode *node, stru
     if (obj->shadow != 0)
     {
         s16 x = gOamEntryTemplateTable[obj->shadow - 1].dx + obj->screenX;
-        s16 y = obj->screenY - obj->screenZ + (s8)gOamEntryTemplateTable[obj->shadow - 1].dy;
+        s16 y = obj->screenY - obj->screenZ + gOamEntryTemplateTable[obj->shadow - 1].dy;
 
         if (x >= -16 && x <= SCREEN_WIDTH + 16 && y >= -16 && y <= SCREEN_HEIGHT + 16)
         {

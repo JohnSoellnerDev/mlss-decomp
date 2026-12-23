@@ -98,7 +98,7 @@ struct TextLayerState
     u16 scrollX; /* scroll of the moving box (text_layer_scroll_start), in pixels */
     u16 scrollY;
     s16 targetX; /* where the move ends, in 1/16 pixels, as the speed and the position */
-    u16 targetY;
+    s16 targetY;
     s16 velX;
     s16 velY;
     s16 posX;

@@ -75,7 +75,7 @@ struct OldCartLight
 /* The title at the start of a level: five letters that slide in from the left, wait and leave on the right */
 struct OldCartTitle
 {
-    u16 timer; /* frames it has waited on screen */
+    s16 timer; /* frames it has waited on screen */
     u8 filler02[2];
     struct Sprite *parts[5]; /* left to right */
     u16 delay[5];
@@ -166,7 +166,7 @@ enum BannerResult
 /* Five letters that turn into view the same way. Nothing shows it. */
 struct OldCartPopBanner
 {
-    u16 timer;
+    s16 timer;
     u8 filler02[2];
     struct Sprite *parts[5];
     u16 delay[5];
@@ -184,7 +184,7 @@ struct OldCartFinalBanner
     u16 delay[5];
     u8 filler32[0x3A - 0x32];
     s16 state; /* enum OldCartFinalBannerState */
-    u16 timer;
+    s16 timer;
 };
 
 extern struct OldCartLines *gOldCartLines;

@@ -898,7 +898,7 @@ void text_layer_scroll_step(struct TextLayer *layer)
         }
         if (layer->state->velY >= 0)
         {
-            if (layer->state->posY >= (s16)layer->state->targetY)
+            if (layer->state->posY >= layer->state->targetY)
             {
                 layer->state->posY = layer->state->targetY;
                 layer->state->velY = 0;
@@ -910,7 +910,7 @@ void text_layer_scroll_step(struct TextLayer *layer)
         }
         else
         {
-            if (layer->state->posY <= (s16)layer->state->targetY)
+            if (layer->state->posY <= layer->state->targetY)
             {
                 layer->state->posY = layer->state->targetY;
                 layer->state->velY = 0;

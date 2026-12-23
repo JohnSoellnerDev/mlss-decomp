@@ -767,7 +767,7 @@ struct Actor
     s16 vy;
     s16 vz;
     s16 life;
-    u16 count;
+    s16 count;
     u16 timer2;
     struct ActorPart *part; /* the battler it belongs to; pool objects: actor_spawn's parent */
     struct Actor *target; /* the battler it attacks; the objects it spawns get the same one */

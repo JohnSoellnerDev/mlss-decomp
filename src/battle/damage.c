@@ -830,7 +830,7 @@ s32 bro_attack_damage(struct Actor *obj, struct Actor *target, s32 hit)
                 STEP_SCALE(2, 0x180);
                 STEP_SCALE(3, 0x200);
             case 4:
-                if ((s16)obj->count == 0)
+                if (obj->count == 0)
                     scale = 0x180;
                 else
                     scale = 7;

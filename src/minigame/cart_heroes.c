@@ -227,7 +227,7 @@ u32 cart_mario_dropper_update(struct CartObj *obj, struct TileRing *ground, u16 
             }
             break;
         case DROP_STATE_SHAKING:
-            if ((s16)--obj->u.dropper.timer > 0)
+            if (--obj->u.dropper.timer > 0)
                 break;
             cart_obj_set_anim(obj, CART_ANIM_DROPPER_FALL);
             cart_obj_fall(obj, gravity);
@@ -244,7 +244,7 @@ u32 cart_mario_dropper_update(struct CartObj *obj, struct TileRing *ground, u16 
             }
             break;
         case DROP_STATE_LANDED:
-            if ((s16)--obj->u.dropper.timer > 0)
+            if (--obj->u.dropper.timer > 0)
                 break;
             obj->u.dropper.dust->flags.hidden = 1;
             obj->state = DROP_STATE_DONE;
@@ -291,7 +291,7 @@ u32 cart_luigi_dropper_update(struct CartObj *obj, struct TileRing *ground, u16 
             }
             break;
         case DROP_STATE_SHAKING:
-            if ((s16)--obj->u.dropper.timer > 0)
+            if (--obj->u.dropper.timer > 0)
                 break;
             cart_obj_set_anim(obj, CART_ANIM_DROPPER_FALL);
             cart_obj_fall(obj, gravity);
@@ -304,7 +304,7 @@ u32 cart_luigi_dropper_update(struct CartObj *obj, struct TileRing *ground, u16 
             }
             break;
         case DROP_STATE_LANDED:
-            if ((s16)--obj->u.dropper.timer > 0)
+            if (--obj->u.dropper.timer > 0)
                 break;
             obj->u.dropper.dust->flags.hidden = 1;
             obj->state = DROP_STATE_DONE;

@@ -185,7 +185,7 @@ s32 old_cart_pop_banner_update(struct OldCartPopBanner *banner)
     s16 turn;
     u16 width;
 
-    if ((s16)--banner->timer < 0)
+    if (--banner->timer < 0)
     {
         for (i = 0; i < 5; i++)
             sprite_turn_off(banner->parts[i]);
@@ -239,7 +239,7 @@ s32 old_cart_title_update(struct OldCartTitle *banner)
         }
         return BANNER_BUSY;
     case TITLE_HOLD:
-        if ((s16)++banner->timer >= 60)
+        if (++banner->timer >= 60)
         {
             banner->timer = 0;
             banner->state = TITLE_SLIDE_OUT;
@@ -331,7 +331,7 @@ s32 old_cart_final_banner_update(struct OldCartFinalBanner *banner)
     switch (banner->state)
     {
     case SPIN_WAIT:
-        if ((s16)--banner->timer <= 0)
+        if (--banner->timer <= 0)
         {
             banner->timer = 200;
             banner->state++;
@@ -342,7 +342,7 @@ s32 old_cart_final_banner_update(struct OldCartFinalBanner *banner)
         {
             TURN_PART(banner, i)
         }
-        if ((s16)--banner->timer <= 0)
+        if (--banner->timer <= 0)
             return 1;
         break;
     }

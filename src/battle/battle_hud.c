@@ -1469,7 +1469,7 @@ void list_window_draw_sprites(struct ListWindow *list)
         break;
     }
     }
-    if ((s16)list->count > LIST_ROWS_SHOWN)
+    if (list->count > LIST_ROWS_SHOWN)
     {
         u16 *oam;
         u16 x;
@@ -1489,7 +1489,7 @@ void list_window_draw_sprites(struct ListWindow *list)
         gSys.oamCur = oam;
         if (gWorld->listRow[kind] == 0)
         {
-            if (*scroll == (s16)list->count - 1 && sel == 0)
+            if (*scroll == list->count - 1 && sel == 0)
                 return;
             if (sel < *scroll)
             {
@@ -1504,10 +1504,10 @@ void list_window_draw_sprites(struct ListWindow *list)
         }
         else if (gWorld->listRow[kind] == LIST_ROWS_SHOWN - 1)
         {
-            if (sel < *scroll && sel + (s16)list->count - LIST_ROWS_SHOWN == *scroll)
+            if (sel < *scroll && sel + list->count - LIST_ROWS_SHOWN == *scroll)
             {
                 (*scroll)++;
-                if (*scroll >= (s16)list->count)
+                if (*scroll >= list->count)
                     *scroll = 0;
                 list_window_show(list->kind);
             }
@@ -2430,7 +2430,7 @@ void list_window_close(void)
 void list_window_upload(struct ListWindow *list)
 {
     u8 *bank = gWorld->tileBank;
-    s32 rows = (s16)list->count;
+    s32 rows = list->count;
     s32 height;
     void *slot;
 

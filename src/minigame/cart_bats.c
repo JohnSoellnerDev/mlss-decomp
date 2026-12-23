@@ -53,7 +53,7 @@ u32 cart_ground_bat_update(struct CartObj *obj, void *view, s16 gravity, u32 unu
         }
         else if (obj->state == GROUND_BAT_STUNNED)
         {
-            if ((s16)--obj->u.mover.timer < 0)
+            if (--obj->u.mover.timer < 0)
             {
                 if (obj->pos.x > gCartGame->mario->pos.x)
                     obj->speedX = 0x200;
@@ -228,7 +228,7 @@ u32 cart_homing_bat_update(struct CartObj *obj, u32 unused, u16 gravity, s32 *sc
             break;
         }
         case HOMING_BAT_STUNNED:
-            if ((s16)--obj->u.mover.timer <= 0)
+            if (--obj->u.mover.timer <= 0)
             {
                 /* 2 px a frame away from Mario */
                 if (obj->pos.x > gCartGame->mario->pos.x)

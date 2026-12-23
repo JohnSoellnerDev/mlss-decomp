@@ -57,7 +57,7 @@ struct ListWindow
     s16 row;
     u8 filler12[2];
     s16 scroll; /* 8.8 fixed point */
-    u16 count; /* rows */
+    s16 count; /* rows */
 };
 
 /* What the hint window tells about (World.hintMode) */

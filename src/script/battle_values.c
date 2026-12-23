@@ -128,7 +128,7 @@ s32 slot_get_value(void *unused0, s16 slotIdx, s32 field)
                 return enemy->hp;
             case SLOT_FIELD_SPEED_BASE:
             case SLOT_FIELD_FULL_SPEED:
-                return (u16)enemy->speed;
+                return enemy->speed;
             case SLOT_FIELD_LEVEL:
                 return enemy->level;
             case SLOT_FIELD_EXP:

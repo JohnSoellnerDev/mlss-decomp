@@ -54,7 +54,7 @@ struct PopupNode
     s32 y;
     u8 *out;    /* 1 while the number shows, then 0; may be NULL */
     s16 vx;     /* speed per frame, 8.8 fixed point */
-    u16 vy;
+    s16 vy;
     u8 filler14[2];
     u16 life;   /* frames left in the current step */
     s16 kind;   /* OBJ palette (POPUP_PAL_*) */
@@ -172,7 +172,7 @@ static inline void number_popup_fly(struct TaskNode *task, struct PopupNode *nod
     node->vx = (node->vx * 0xFA) / 0x100;
     node->vy += 0x3D;
     node->x += node->vx;
-    node->y += (s16)node->vy;
+    node->y += node->vy;
     draw_number((u32)task->obj, node->x / 0x100, node->y / 0x100, node->kind, 0);
     gWorld->displayFlags.popupBusy = 1;
 }
@@ -293,7 +293,7 @@ void heal_popup_fly_off(struct TaskNode *task)
     s32 life;
 
     node->vy -= 0xB4;
-    node->y += (s16)node->vy;
+    node->y += node->vy;
     life = node->life - 1;
     node->life = life;
     draw_number_scaled((u32)task->obj, node->x / 0x100, node->y / 0x100,
@@ -2148,7 +2148,7 @@ void heal_popup_rise(struct TaskNode *task)
 {
     struct PopupNode *node = task->data;
 
-    node->y += (s16)node->vy;
+    node->y += node->vy;
     draw_number((u32)task->obj, node->x / 0x100, node->y / 0x100, 0xE, 0);
     gWorld->displayFlags.popupBusy = 1;
     node->life -= 1;

@@ -54,10 +54,10 @@ enum CartTitleEvent
    (cart_title_update); cart_title_start creates its sprite. Positions and speeds are 8.8. */
 struct CartTitle
 {
-    u16 timer; /* frames it has held */
+    s16 timer; /* frames it has held */
     u8 filler02[2];
     struct Sprite *sprite;
-    u16 state; /* enum CartTitleState */
+    s16 state; /* enum CartTitleState */
     u8 filler0A[2];
     s32 x;
     s32 y;
