@@ -14,6 +14,7 @@
 #include "struct/actor_part.h"
 #include "struct/actor_touch_flags.h"
 #include "struct/battle_sound.h"
+#include "struct/hero_sprite.h"
 #include "struct/sprite.h"
 #include "struct/sprite_node.h"
 #include "struct/world.h"
@@ -21,8 +22,59 @@
 #include "system/sound.h"
 
 /* World.slots */
+#define SLOT_HEART 0
 #define SLOT_RIGHT_HAND 2
 #define SLOT_LEFT_HAND 3
+
+/* Which hands attack: enemyState of the heart */
+enum SoulHands
+{
+    SOUL_HAND_RIGHT = 1,
+    SOUL_HAND_LEFT = 2,
+    SOUL_HANDS_BOTH = 3
+};
+
+/* The heart only draws itself together a little. */
+enum SoulHeartAction
+{
+    HEART_CALLS_HANDS = 27,
+    HEART_WAITS_FOR_HANDS = 28,
+    HEART_DISMISSES_HANDS = 29,
+    HEART_CHARGES_BALL = 30,
+    HEART_SPITS_BALL = 31
+};
+
+/* A fist in all of them except where its claws strike */
+enum SoulHandAction
+{
+    SOUL_HAND_FLIES_TO_CHANGE = 2, /* at the other bro first */
+    SOUL_HAND_FLIES = 3,
+    SOUL_HAND_AIMS = 4,
+    SOUL_HAND_STRIKES = 5,
+    SOUL_HAND_CLOSES = 6,
+    SOUL_HAND_FLIES_HOME = 7
+};
+
+enum SoulBallAction
+{
+    SOUL_BALL_APPEARS = 0,
+    SOUL_BALL_FLIES = 1,
+    SOUL_BALL_BURSTS = 3
+};
+
+#define SPRITE_SOUL_BALL 0x4036 /* blue, with lightning in it */
+
+enum SoulHandEffect
+{
+    EFFECT_SOUL_HAND_HIT = 0x1B58, /* an Actor.hitEffect */
+    EFFECT_SOUL_HAND_STRIKES = 0x2ABF, /* the map shakes */
+    EFFECT_SOUL_BALL_CHARGES = 0x2AE3, /* it gets dark */
+    EFFECT_SOUL_BALL_APPEARS = 0x2AED, /* blue lightning, the map shakes */
+    EFFECT_SOUL_BALL_HIT = 0x2AFB,
+    EFFECT_SOUL_BALL_HITS_HERO = 0x2B03
+};
+
+#define HITBOX_SOUL_HAND_STRIKES 0x18CE
 
 /* The heart passes on what the attack was started with. */
 #define SOUL_HAND_ARGUMENTS(to, from)                                      \
@@ -32,8 +84,7 @@
         (to)->work.soulHand.unused = (from)->work.soulHand.unused;         \
     }
 
-/* The soul's hands do the attack, and its heart starts them; hands: 1 the right one, 2 the left one, 3
- * both. */
+/* The soul's hands (enum SoulHands) do the attack, and its heart starts them. */
 #define SOUL_HANDS_START(obj, hands)                      \
     {                                                     \
         struct Actor *bro;                                \
@@ -45,7 +96,7 @@
             bro = (obj)->target;                          \
         (obj)->target = bro;                              \
         (obj)->state = soul_hand_wait;                    \
-        heart = gWorld->slots[0];                         \
+        heart = gWorld->slots[SLOT_HEART];                \
         heart->enemyState = hands;                        \
         heart->body.target = (obj)->target;               \
         SOUL_HAND_ARGUMENTS(&heart->body, obj);           \
@@ -61,70 +112,70 @@ extern const u32 gSoulBallTurns[];
 #define SOUL_ARM_NODES 4
 
 /* A bro who was caught flies back to his place. */
-#define PLAY_BRO_THROWN(bro)                                                                \
-    {                                                                                       \
-        sprite_set_action(bro, 0xC, (bro)->part->id == PART_ID_MARIO ? 0x2000 : 0x204D, 0); \
-        (bro)->sprite->animSpeed = 0xF0;                                                    \
+#define PLAY_BRO_THROWN(bro)                                                                              \
+    {                                                                                                     \
+        sprite_set_action(bro, HERO_FLIP, (bro)->part->id == PART_ID_MARIO ? SPRITE_MARIO : SPRITE_LUIGI, \
+                          0);                                                                             \
+        (bro)->sprite->animSpeed = 0xF0;                                                                  \
     }
 
 /* The ball turns round on the right half of this ellipse. */
 #define BALL_CIRCLE_X 80
 #define BALL_CIRCLE_Y 108
 #define BALL_LEFT_EDGE -32
-#define SOUND_SOUL_CHARGE 0xD5
-#define SOUND_SOUL_BALL 0x10C
-#define SOUND_SOUL_HAND_AIM 0x120
 
-/* Makes a hand (sprite) at (dx, dy, 32) from the shoulder, where it comes back to a few pixels further out,
- * and the pieces of the arm between them. Then the hand flies to the bro, or waits. */
-#define SOUL_HAND_SPAWN(obj, sprite_, dx, dy, homeDx, armDx, armDy, attacks)                    \
-    {                                                                                           \
-        struct Actor *hand;                                                                     \
-        struct Actor *arm;                                                                      \
-        struct DrawNode *drawNode;                                                              \
-        struct SpriteNode *tail;                                                                \
-        struct SpriteNode *node;                                                                \
-        s32 i;                                                                                  \
-                                                                                                \
-        hand = actor_spawn_child(obj, sprite_, NULL);                                           \
-        sprite_set_action(hand, (obj)->work.soulHand.changesBro != 0 ? 2 : 3, 0, 0);            \
-        hand->vx = TO_PIXELS((obj)->baseX) + (homeDx);                                          \
-        hand->vy = TO_PIXELS((obj)->baseY) + (dy);                                              \
-        hand->vz = TO_PIXELS((obj)->baseZ) + 32;                                                \
-        hand->posX = hand->baseX = (obj)->baseX + PIXELS(dx);                                   \
-        hand->posY = hand->baseY = (obj)->baseY + PIXELS(dy);                                   \
-        hand->posZ = hand->baseZ = (obj)->baseZ + PIXELS(32);                                   \
-        hand->drawDepth = (obj)->drawDepth - 1;                                                 \
-        hand->state = NULL;                                                                     \
-        hand->showFlags.shadow = 3;                                                             \
-        arm = actor_spawn((obj)->part, SPRITE_SOUL_ARM_PART, TO_PIXELS((obj)->baseX) + (armDx), \
-                          TO_PIXELS((obj)->baseY) + (armDy), TO_PIXELS((obj)->baseZ) + 40,      \
-                          (obj)->sprite->oam.flipX, 1);                                         \
-        sprite_set_action(arm, 1, 0, 0);                                                        \
-        arm->flags.noShadow = 1;                                                                \
-        arm->state = soul_arm_update;                                                           \
-        arm->child = (obj)->child;                                                              \
-        (obj)->child = arm;                                                                     \
-        tail = ACTOR_NODE(arm);                                                                 \
-        tail->vx = 8;                                                                           \
-        tail->vy = -2;                                                                          \
-        tail->vz = 0;                                                                           \
-        drawNode = draw_node_take();                                                            \
-        arm->node = drawNode;                                                                   \
-        drawNode->sprite = arm->sprite;                                                         \
-        drawNode->chain = tail;                                                                 \
-        for (i = 0; i < SOUL_ARM_NODES; i++)                                                    \
-        {                                                                                       \
-            node = sprite_node_alloc(arm->posX, arm->posY, arm->posZ);                          \
-            tail->next = node;                                                                  \
-            tail = node;                                                                        \
-        }                                                                                       \
-        tail->next = NULL;                                                                      \
-        (obj)->part->enemyState = 1;                                                            \
-        if ((attacks) != 0)                                                                     \
-            (obj)->state = soul_hand_fly_to_bro;                                                \
-        else                                                                                    \
-            (obj)->state = soul_hand_rest;                                                      \
+/* Makes a hand (sprite) at (dx, dy, 32) from the shoulder, where it comes back to a few pixels further out
+ * (vx, vy and vz keep that place, in pixels), and the pieces of the arm between them. Then the hand flies to
+ * the bro, or waits. The two actions of SPRITE_SOUL_ARM_PART look the same. */
+#define SOUL_HAND_SPAWN(obj, sprite_, dx, dy, homeDx, armDx, armDy, attacks)                                 \
+    {                                                                                                        \
+        struct Actor *hand;                                                                                  \
+        struct Actor *arm;                                                                                   \
+        struct DrawNode *drawNode;                                                                           \
+        struct SpriteNode *tail;                                                                             \
+        struct SpriteNode *node;                                                                             \
+        s32 i;                                                                                               \
+                                                                                                             \
+        hand = actor_spawn_child(obj, sprite_, NULL);                                                        \
+        sprite_set_action(                                                                                   \
+            hand, (obj)->work.soulHand.changesBro != 0 ? SOUL_HAND_FLIES_TO_CHANGE : SOUL_HAND_FLIES, 0, 0); \
+        hand->vx = TO_PIXELS((obj)->baseX) + (homeDx);                                                       \
+        hand->vy = TO_PIXELS((obj)->baseY) + (dy);                                                           \
+        hand->vz = TO_PIXELS((obj)->baseZ) + 32;                                                             \
+        hand->posX = hand->baseX = (obj)->baseX + PIXELS(dx);                                                \
+        hand->posY = hand->baseY = (obj)->baseY + PIXELS(dy);                                                \
+        hand->posZ = hand->baseZ = (obj)->baseZ + PIXELS(32);                                                \
+        hand->drawDepth = (obj)->drawDepth - 1;                                                              \
+        hand->state = NULL;                                                                                  \
+        hand->showFlags.shadow = 3;                                                                          \
+        arm = actor_spawn((obj)->part, SPRITE_SOUL_ARM_PART, TO_PIXELS((obj)->baseX) + (armDx),              \
+                          TO_PIXELS((obj)->baseY) + (armDy), TO_PIXELS((obj)->baseZ) + 40,                   \
+                          (obj)->sprite->oam.flipX, 1);                                                      \
+        sprite_set_action(arm, 1, 0, 0);                                                                     \
+        arm->flags.noShadow = 1;                                                                             \
+        arm->state = soul_arm_update;                                                                        \
+        arm->child = (obj)->child;                                                                           \
+        (obj)->child = arm;                                                                                  \
+        tail = ACTOR_NODE(arm);                                                                              \
+        tail->vx = 8;                                                                                        \
+        tail->vy = -2;                                                                                       \
+        tail->vz = 0;                                                                                        \
+        drawNode = draw_node_take();                                                                         \
+        arm->node = drawNode;                                                                                \
+        drawNode->sprite = arm->sprite;                                                                      \
+        drawNode->chain = tail;                                                                              \
+        for (i = 0; i < SOUL_ARM_NODES; i++)                                                                 \
+        {                                                                                                    \
+            node = sprite_node_alloc(arm->posX, arm->posY, arm->posZ);                                       \
+            tail->next = node;                                                                               \
+            tail = node;                                                                                     \
+        }                                                                                                    \
+        tail->next = NULL;                                                                                   \
+        (obj)->part->enemyState = 1;                                                                         \
+        if ((attacks) != 0)                                                                                  \
+            (obj)->state = soul_hand_fly_to_bro;                                                             \
+        else                                                                                                 \
+            (obj)->state = soul_hand_rest;                                                                   \
     }
 
 /* The hands grow out of the arms that are left. When both attack, each takes one bro. */
@@ -135,21 +186,21 @@ void soul_hands_appear(struct Actor *obj)
 
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, 0x1C, 0, 0);
+        sprite_set_action(obj, HEART_WAITS_FOR_HANDS, 0, 0);
         arm = &gWorld->slots[SLOT_RIGHT_HAND]->body;
         arm->part->enemyState = 0;
         arm->target = obj->target;
         SOUL_HAND_ARGUMENTS(arm, obj);
         if (arm->mode.side == SIDE_ENEMY)
-            soul_hand_spawn_right(arm, obj->part->enemyState & 1);
+            soul_hand_spawn_right(arm, obj->part->enemyState & SOUL_HAND_RIGHT);
         arm = &gWorld->slots[SLOT_LEFT_HAND]->body;
         arm->part->enemyState = 0;
         arm->target = bro = obj->target;
         SOUL_HAND_ARGUMENTS(arm, obj);
-        if (obj->part->enemyState == 3)
+        if (obj->part->enemyState == SOUL_HANDS_BOTH)
             arm->target = &OTHER_HERO(bro->part)->body;
         if (arm->mode.side == SIDE_ENEMY)
-            soul_hand_spawn_left(arm, (obj->part->enemyState >> 1) & 1);
+            soul_hand_spawn_left(arm, (obj->part->enemyState >> 1) & 1); /* SOUL_HAND_LEFT */
         obj->state = soul_hands_sync;
     }
 }
@@ -166,12 +217,12 @@ void soul_hand_strike(struct Actor *obj)
         obj->state = soul_hand_strike_over;
         obj = obj->child->child; /* the hand */
         obj->drawDepth = obj->target->drawDepth - 1;
-        PLAY_ONCE(obj, 5);
-        effect_spawn_at(0x2ABF, BASE_PX(obj), obj);
-        actor_spawn_hitbox(obj, 0x18CE);
+        PLAY_ONCE(obj, SOUL_HAND_STRIKES);
+        effect_spawn_at(EFFECT_SOUL_HAND_STRIKES, BASE_PX(obj), obj);
+        actor_spawn_hitbox(obj, HITBOX_SOUL_HAND_STRIKES);
         obj->handlers[CONTACT_BODY] = soul_hand_on_touch;
         obj->handlers[CONTACT_HAMMER] = soul_hand_on_hammer;
-        sound_stop_song(SOUND_SOUL_HAND_AIM);
+        sound_stop_song(SE_CHARGE_UP);
     }
 }
 
@@ -192,9 +243,9 @@ void soul_arm_update(struct Actor *obj)
     originX = node->x;
     originY = node->y;
     originZ = node->z;
-    deltaX = handPos->x + node->vx * 0x100 - originX;
-    deltaY = handPos->y + node->vy * 0x100 - originY;
-    deltaZ = handPos->z + node->vz * 0x100 - originZ;
+    deltaX = handPos->x + PIXELS(node->vx) - originX;
+    deltaY = handPos->y + PIXELS(node->vy) - originY;
+    deltaZ = handPos->z + PIXELS(node->vz) - originZ;
     for (node = node->next, step = 1; node != NULL; node = node->next, step++)
     {
         node->x = (deltaX * step) / SOUL_ARM_NODES + originX;
@@ -205,23 +256,23 @@ void soul_arm_update(struct Actor *obj)
 
 void soul_hand_spawn_right(struct Actor *obj, u16 attacks)
 {
-    SOUL_HAND_SPAWN(obj, 0x4031, -20, -8, -28, -8, -4, attacks);
+    SOUL_HAND_SPAWN(obj, SPRITE_SOUL_RIGHT_HAND, -20, -8, -28, -8, -4, attacks);
 }
 
 void soul_hand_spawn_left(struct Actor *obj, u16 attacks)
 {
-    SOUL_HAND_SPAWN(obj, 0x4032, 24, 8, 32, 8, 4, attacks);
+    SOUL_HAND_SPAWN(obj, SPRITE_SOUL_LEFT_HAND, 24, 8, 32, 8, 4, attacks);
 }
 
 /* The ball turns round one way or the other, depending on the bro's place. */
 void soul_ball_charge(struct Actor *obj)
 {
-    PLAY_ONCE(obj, 0x1E);
+    PLAY_ONCE(obj, HEART_CHARGES_BALL);
     obj->u.dx = 0;
     obj->part->enemyState = obj->target->part->homeY > PIXELS(BALL_CIRCLE_Y);
-    effect_spawn_at(0x2AE3, BASE_PX(obj), obj);
+    effect_spawn_at(EFFECT_SOUL_BALL_CHARGES, BASE_PX(obj), obj);
     obj->state = soul_ball_spit;
-    play_sound(SOUND_SOUL_CHARGE, -1);
+    play_sound(SE_APPARITION, -1);
 }
 
 void soul_ball_spit(struct Actor *obj)
@@ -231,15 +282,15 @@ void soul_ball_spit(struct Actor *obj)
 
     if (obj->sprite->flags.animDone)
     {
-        PLAY_ONCE(obj, 0x1F);
-        ball = actor_spawn_child(obj, 0x4036, NULL);
+        PLAY_ONCE(obj, HEART_SPITS_BALL);
+        ball = actor_spawn_child(obj, SPRITE_SOUL_BALL, NULL);
         ball->posX = ball->baseX = PIXELS(gSoulBallStartX[*(path = &obj->part->enemyState)]);
         ball->posY = ball->baseY = PIXELS(gSoulBallStartY[*path]);
         ball->posZ = ball->baseZ = PIXELS(gSoulBallStartHeights[*path]);
         ball->state = soul_ball_appear;
-        effect_spawn_at(0x2AED, BASE_PX(ball), ball);
+        effect_spawn_at(EFFECT_SOUL_BALL_APPEARS, BASE_PX(ball), ball);
         obj->state = soul_ball_end;
-        sound_stop_song(SOUND_SOUL_CHARGE);
+        sound_stop_song(SE_APPARITION);
         play_sound(SE_CAST, -1);
     }
 }
@@ -258,7 +309,7 @@ void soul_ball_circle(struct Actor *obj)
         if (obj->sprite->flags.animDone)
         {
             actor_release(obj);
-            sound_stop_song(SOUND_SOUL_BALL);
+            sound_stop_song(SE_ENERGY_CHARGE);
             return;
         }
     }
@@ -296,8 +347,8 @@ s32 soul_ball_on_hammer(struct Actor *obj, struct Actor *bro, s32 kind)
     obj->state = soul_ball_fly_back;
     obj->u.dx++;
     if (obj->u.dx >= obj->work.soulBall.lastHit)
-        PLAY_ONCE(obj, 3);
-    effect_spawn_at(0x2AFB, BASE_PX(obj), obj);
+        PLAY_ONCE(obj, SOUL_BALL_BURSTS);
+    effect_spawn_at(EFFECT_SOUL_BALL_HIT, BASE_PX(obj), obj);
     play_sound(SE_VANISH, -1);
     return -1;
 }
@@ -309,7 +360,7 @@ void soul_ball_fly_back(struct Actor *obj)
         if (obj->sprite->flags.animDone)
         {
             actor_release(obj);
-            sound_stop_song(SOUND_SOUL_BALL);
+            sound_stop_song(SE_ENERGY_CHARGE);
             return;
         }
     }
@@ -325,7 +376,7 @@ void soul_ball_fly(struct Actor *obj)
     if (path_step(obj) == 0)
     {
         actor_release(obj);
-        sound_stop_song(SOUND_SOUL_BALL);
+        sound_stop_song(SE_ENERGY_CHARGE);
     }
 }
 
@@ -333,8 +384,8 @@ void soul_ball_appear(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, 1, 0, 0);
-        obj->timer = 0x28;
+        sprite_set_action(obj, SOUL_BALL_FLIES, 0, 0);
+        obj->timer = 40;
         obj->state = soul_ball_launch;
     }
 }
@@ -354,15 +405,15 @@ s32 soul_hand_on_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
     bro_attack_hit(partner, obj, 0, 0,
                    partner->part->id == PART_ID_MARIO ? HIT_MARIO | HIT_COUNTER_HAMMER
                                                       : HIT_LUIGI | HIT_COUNTER_HAMMER);
-    obj->hitEffect = 0x1B58;
+    obj->hitEffect = EFFECT_SOUL_HAND_HIT;
     obj->work.soulHand.busy = 1;
     obj->state = NULL;
     obj->onHit = NULL;
     obj->part->body.state = soul_hand_go_home;
     obj->part->body.onHit = NULL;
     obj->part->enemyState = 1;
-    sound_stop_song(SOUND_SOUL_CHARGE);
-    sound_stop_song(SOUND_SOUL_HAND_AIM);
+    sound_stop_song(SE_APPARITION);
+    sound_stop_song(SE_CHARGE_UP);
     return 0;
 }
 
@@ -409,22 +460,22 @@ void soul_hand_bro_falls(struct Actor *bro)
 
 void soul_hand_go_home(struct Actor *obj)
 {
-    struct Actor *link = obj->child->child;
+    struct Actor *hand = obj->child->child;
 
-    path_set_end(link, link->vx, link->vy, link->vz, 0x100);
-    path_set_speed(link, 0x400);
-    sprite_set_action(link, 7, 0, 0);
-    contact_list_remove(link);
+    path_set_end(hand, hand->vx, hand->vy, hand->vz, 0x100);
+    path_set_speed(hand, 0x400);
+    sprite_set_action(hand, SOUL_HAND_FLIES_HOME, 0, 0);
+    contact_list_remove(hand);
     obj->state = soul_hand_come_home;
 }
 
 void soul_hand_strike_over(struct Actor *obj)
 {
-    struct Actor *target = obj->child->child;
+    struct Actor *hand = obj->child->child;
 
-    if (target->sprite->flags.animDone)
+    if (hand->sprite->flags.animDone)
     {
-        PLAY_ONCE(target, 6);
+        PLAY_ONCE(hand, SOUL_HAND_CLOSES);
         obj->state = soul_hand_strike_again;
     }
 }
@@ -438,18 +489,18 @@ void soul_hand_rest(struct Actor *obj)
 
 void soul_hand_fly_to_bro(struct Actor *obj)
 {
-    struct ActorPart *scene;
+    struct ActorPart *bro;
 
     obj->state = soul_hand_arrive;
     obj = obj->child->child;
-    scene = obj->target->part;
+    bro = obj->target->part;
     contact_list_add_enemy(obj);
     obj->handlers[CONTACT_BODY] = soul_hand_on_touch;
     obj->handlers[CONTACT_HAMMER] = soul_hand_on_hammer;
-    path_set_end(obj, TO_PIXELS(scene->homeX) + 0x1C, TO_PIXELS(scene->homeY) + 1,
-                 TO_PIXELS(scene->homeZ) + 0x18, 0x100);
+    path_set_end(obj, TO_PIXELS(bro->homeX) + 28, TO_PIXELS(bro->homeY) + 1, TO_PIXELS(bro->homeZ) + 24,
+                 0x100);
     path_set_speed(obj, 0x400);
-    play_sound(SOUND_SOUL_CHARGE, -1);
+    play_sound(SE_APPARITION, -1);
 }
 
 void soul_hand_wait(struct Actor *obj)
@@ -460,21 +511,21 @@ void soul_hand_wait(struct Actor *obj)
  * to do, they vanish. */
 void soul_hands_sync(struct Actor *obj)
 {
-    struct Actor *linkedA;
-    struct Actor *linkedB;
+    struct Actor *right;
+    struct Actor *left;
 
-    linkedA = &gWorld->slots[SLOT_RIGHT_HAND]->body;
-    if (linkedA->part->enemyState != 0)
+    right = &gWorld->slots[SLOT_RIGHT_HAND]->body;
+    if (right->part->enemyState != 0)
         return;
-    linkedB = &gWorld->slots[SLOT_LEFT_HAND]->body;
-    if (linkedB->part->enemyState != 0)
+    left = &gWorld->slots[SLOT_LEFT_HAND]->body;
+    if (left->part->enemyState != 0)
         return;
-    linkedA->state = linkedA->savedState;
-    linkedB->state = linkedB->savedState;
-    linkedA->savedState = NULL;
-    linkedB->savedState = NULL;
-    obj->state = ((linkedA->state != NULL && linkedA->state != soul_hand_wait) ||
-                  (linkedB->state != NULL && linkedB->state != soul_hand_wait))
+    right->state = right->savedState;
+    left->state = left->savedState;
+    right->savedState = NULL;
+    left->savedState = NULL;
+    obj->state = ((right->state != NULL && right->state != soul_hand_wait) ||
+                  (left->state != NULL && left->state != soul_hand_wait))
                      ? soul_hands_sync
                      : soul_hands_vanish;
 }
@@ -487,19 +538,19 @@ u32 soul_ball_start(struct Actor *obj)
 
 u32 soul_hands_start_left(struct Actor *obj)
 {
-    SOUL_HANDS_START(obj, 2);
+    SOUL_HANDS_START(obj, SOUL_HAND_LEFT);
     return 1;
 }
 
 u32 soul_hands_start_right(struct Actor *obj)
 {
-    SOUL_HANDS_START(obj, 1);
+    SOUL_HANDS_START(obj, SOUL_HAND_RIGHT);
     return 1;
 }
 
 u32 soul_hands_start_both(struct Actor *obj)
 {
-    SOUL_HANDS_START(obj, 3);
+    SOUL_HANDS_START(obj, SOUL_HANDS_BOTH);
     return 1;
 }
 
@@ -513,7 +564,7 @@ void soul_ball_launch(struct Actor *obj)
         obj->handlers[CONTACT_BODY] = soul_ball_on_touch;
         obj->handlers[CONTACT_HAMMER] = soul_ball_on_hammer;
         obj->state = soul_ball_fly;
-        play_sound(SOUND_SOUL_BALL, -1);
+        play_sound(SE_ENERGY_CHARGE, -1);
     }
 }
 
@@ -531,20 +582,20 @@ void soul_hand_partner_lands(struct Actor *obj)
 /* He is hurt now. When that has finished him, the hand goes home. */
 void soul_hand_bro_lands(struct Actor *obj)
 {
-    struct Actor *target;
+    struct Actor *hand;
 
     if (path_step(obj) == 0)
     {
-        target = obj->target;
+        hand = obj->target;
         obj->state = soul_hand_bro_recovers;
         obj->sprite->animSpeed = 0x10;
-        enemy_attack_hit(target, obj, 0xFF);
+        enemy_attack_hit(hand, obj, 0xFF);
         if (obj->part->hp == 0)
         {
-            target->part->body.state = soul_hand_go_home;
-            target->part->enemyState = 1;
+            hand->part->body.state = soul_hand_go_home;
+            hand->part->enemyState = 1;
         }
-        target->work.soulHand.busy = 0;
+        hand->work.soulHand.busy = 0;
     }
 }
 
@@ -569,11 +620,11 @@ void soul_hand_strike_again(struct Actor *obj)
 
 void soul_hand_aim(struct Actor *obj)
 {
-    sprite_set_action(obj->child->child, 4, 0, 0);
-    obj->timer = 0x20;
+    sprite_set_action(obj->child->child, SOUL_HAND_AIMS, 0, 0);
+    obj->timer = 32;
     obj->savedState = soul_hand_strike;
     obj->state = soul_hand_wait;
-    play_sound(SOUND_SOUL_HAND_AIM, -1);
+    play_sound(SE_CHARGE_UP, -1);
 }
 
 void soul_hand_arrive(struct Actor *obj)
@@ -584,23 +635,23 @@ void soul_hand_arrive(struct Actor *obj)
 
 void soul_hands_vanish(struct Actor *obj)
 {
-    struct Actor *cursor;
+    struct Actor *arm;
 
-    PLAY_ONCE(obj, 0x1D);
-    cursor = &gWorld->slots[SLOT_RIGHT_HAND]->body;
-    while (cursor->child != NULL)
-        actor_release(cursor->child);
-    cursor->sprite->flags.mode = ANIM_HOLD_LAST;
-    cursor = &gWorld->slots[SLOT_LEFT_HAND]->body;
-    while (cursor->child != NULL)
-        actor_release(cursor->child);
-    cursor->sprite->flags.mode = ANIM_HOLD_LAST;
+    PLAY_ONCE(obj, HEART_DISMISSES_HANDS);
+    arm = &gWorld->slots[SLOT_RIGHT_HAND]->body;
+    while (arm->child != NULL)
+        actor_release(arm->child);
+    arm->sprite->flags.mode = ANIM_HOLD_LAST;
+    arm = &gWorld->slots[SLOT_LEFT_HAND]->body;
+    while (arm->child != NULL)
+        actor_release(arm->child);
+    arm->sprite->flags.mode = ANIM_HOLD_LAST;
     obj->state = soul_hands_end;
 }
 
 void soul_hands_raise(struct Actor *obj)
 {
-    PLAY_ONCE(obj, 0x1B);
+    PLAY_ONCE(obj, HEART_CALLS_HANDS);
     effect_spawn_at(EFFECT_SOUL_QUAKE, BASE_PX(obj), obj);
     obj->state = soul_hands_appear;
 }
@@ -615,10 +666,10 @@ s32 soul_ball_on_touch(struct Actor *obj, struct Actor *partner, s32 kind)
     obj->u.dx++;
     if (obj->u.dx >= obj->work.soulBall.lastHit)
     {
-        PLAY_ONCE(obj, 3);
+        PLAY_ONCE(obj, SOUL_BALL_BURSTS);
         obj->state = soul_ball_burst;
     }
-    effect_spawn_at(0x2B03, BASE_PX(obj), partner);
+    effect_spawn_at(EFFECT_SOUL_BALL_HITS_HERO, BASE_PX(obj), partner);
     return 0;
 }
 
@@ -626,7 +677,7 @@ void soul_ball_burst(struct Actor *obj)
 {
     if (path_step(obj) == 0 || obj->sprite->flags.animDone)
     {
-        sound_stop_song(SOUND_SOUL_BALL);
+        sound_stop_song(SE_ENERGY_CHARGE);
         actor_release(obj);
     }
 }
@@ -648,16 +699,16 @@ void soul_hand_get_ready(struct Actor *obj)
 
 void soul_hand_change_bro(struct Actor *obj)
 {
-    struct Actor *cursor;
+    struct Actor *bro;
     struct ActorPart *part;
 
     obj->state = soul_hand_arrive_at_other;
     obj = obj->child->child;
-    cursor = &OTHER_HERO(obj->target->part)->body;
-    obj->target = cursor;
-    part = cursor->part;
-    path_set_end(obj, TO_PIXELS(part->homeX) + 0x1C, TO_PIXELS(part->homeY) + 1,
-                 TO_PIXELS(part->homeZ) + 0x18, 0x100);
+    bro = &OTHER_HERO(obj->target->part)->body;
+    obj->target = bro;
+    part = bro->part;
+    path_set_end(obj, TO_PIXELS(part->homeX) + 28, TO_PIXELS(part->homeY) + 1, TO_PIXELS(part->homeZ) + 24,
+                 0x100);
     path_set_speed(obj, 0x200);
 }
 
@@ -675,7 +726,7 @@ void soul_hand_arrive_at_other(struct Actor *obj)
 {
     if (path_step(obj->child->child) == 0)
     {
-        sound_stop_song(SOUND_SOUL_CHARGE);
+        sound_stop_song(SE_APPARITION);
         obj->state = soul_hand_get_ready;
         obj->state(obj);
     }

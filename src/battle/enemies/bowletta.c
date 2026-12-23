@@ -73,8 +73,7 @@ enum BowlettaSprite
     SPRITE_FLARET_FIREBALL = 0x4049,
     SPRITE_METEOR_MARIO = 0x404A, /* red */
     SPRITE_METEOR_LUIGI = 0x404B, /* green */
-    SPRITE_METEOR = 0x404C, /* purple: falls beside the heroes */
-    SPRITE_COUNTDOWN_DIGIT = 0x8031 /* its action is the digit shown */
+    SPRITE_METEOR = 0x404C /* purple: falls beside the heroes */
 };
 
 enum BowlettaEffect
@@ -184,7 +183,7 @@ void bowletta_countdown_add_clock(struct Actor *obj)
     {
         sprite_set_action(obj, BOWLETTA_LAUGHS, 0, 0);
         part = obj->part;
-        digit = actor_spawn(part, SPRITE_COUNTDOWN_DIGIT, TO_PIXELS(part->homeX), TO_PIXELS(part->homeY),
+        digit = actor_spawn(part, SPRITE_NUMBER, TO_PIXELS(part->homeX), TO_PIXELS(part->homeY),
                             TO_PIXELS(part->homeZ) + 64, 0, 1);
         sprite_set_action(digit, obj->work.countdown.seconds, 0, 0);
         digit->child = obj->child;

@@ -584,7 +584,7 @@ union ActorWork
     /* the helper of Cackletta's soul; what he does ends the turn of hers that waits for it */
     struct
     {
-        s32 spot; /* where he flies next, 0 or 1 as gSoulHelperSpot, but first always 0 */
+        s32 spot; /* where he flies next (enum HelperSpot), but first always 0 */
         s32 fans; /* still to shoot */
         s32 pause;
         s32 shot;
@@ -592,7 +592,7 @@ union ActorWork
 
     struct
     {
-        s32 outcome; /* 1: he is gone, 2: he has gone back */
+        s32 outcome; /* enum HelperOutcome */
     } helperWatch;
 
     /* the beam of a Pillar */
