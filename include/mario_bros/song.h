@@ -6,11 +6,16 @@ enum MbSong
 {
     SONG_TITLE = 0,
     SONG_TIME_TICK = 5,
+    SONG_COIN = 6,
+    SONG_PERFECT = 7,
     SONG_JUMP = 11,
+    SONG_EXTRA_LIFE = 20,
     SONG_JOIN = 28,
+    SONG_BONUS_RESULT = 42,
     SONG_CURSOR = 53,
     SONG_CONTINUE_OFFER = 56,
     SONG_REFUSED = 67,
+    SONG_NO_BONUS = 124,
     SONG_START = 186
 };
 

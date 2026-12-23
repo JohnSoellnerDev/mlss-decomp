@@ -120,7 +120,8 @@ struct MbMain
     /* 0C76 */ s16 sleepState; /* enum MbSleepState */
     /* 0C78 */ struct MbHeap heap; /* players, actors, effects and the game */
     /* 0C84 */ u8 heapMemory[0x3800 - sizeof(struct MbHeap)];
-    /* 4478 */ u8 flags4478;
+    /* 4478 */ u8 sleepOptions : 2; /* RESET_SLEEP_OPTIONS are kept here during a scene */
+    /* 4478 */ u8 soundOff : 1; /* the link menu has stopped the sound driver */
     /* 447C */ struct MbGame *game;
     /* 4480 */ union MbScene *scene;
     /* 4484 */ struct MbPlayer *players[PLAYER_COUNT];
@@ -170,6 +171,7 @@ extern u8 gMbPlayerCount;
 extern u8 gMbEffectSwitch;
 extern u8 gMbFigureMask;
 extern u16 gMbBootOptions;
+extern const u8 gFigureMaskTable[PLAYER_COUNT]; /* 1 << player */
 
 typedef void MbFn(void);
 

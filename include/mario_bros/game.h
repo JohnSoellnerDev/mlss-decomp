@@ -42,14 +42,14 @@ struct MbGame
     /* 3A */ u8 fieldStyle; /* enum MbFieldStyle */
     /* 3B */ u8 unk3B;
     /* 3C */ u8 unk3C;
-    /* 3D */ u8 unk3D_0 : 4;
+    /* 3D */ u8 playersOver : 4; /* classic: bit n: player n has no lives left */
     /* 3D */ u8 battleCourse : 2; /* which of the three groups of courses the battle uses */
     /* 3D */ u8 unk3D_6 : 1;
     /* 3D */ u8 classicChosen : 1; /* the title screen shows "PRESS START" instead of the menu */
     /* 3E */ u8 unk3E[4];
-    /* 42 */ u8 unk42;
+    /* 42 */ u8 credits; /* how often a player may still continue */
     /* 43 */ u8 lives[4];
-    /* 47 */ u8 unk47[4];
+    /* 47 */ u8 continueQueue[4]; /* player + 1; the first one is asked whether he continues */
     /* 4B */ u8 unk4B;
     /* 4C */ u8 wallTimer;
     /* 50 */ struct MbStageTitle *stageTitle;

@@ -106,22 +106,22 @@
 08F53E98 mb_classic_title thumb
 08F53F40 mb_classic_play thumb
 08F53FD8 mb_draw_game_over thumb
-08F5416C mb_entry_badge_frame thumb
-08F544D4 mb_phase5_play_frame thumb
-08F545B4 mb_phase6_wait_frame thumb
-08F54680 mb_phase7_wait_frame thumb
-08F546E8 mb_phase8_load_scene thumb
-08F5491C mb_panel_figure_cbs thumb
-08F54990 mb_phase9_blend_step thumb
-08F549EC mb_phase10_reset_step thumb
-08F54A50 mb_phase_stage_score thumb
-08F54BA4 mb_phase_wait_1d thumb
-08F54BE4 mb_phase19_wait_2c thumb
-08F54C24 mb_phase20_panel_tiles thumb
-08F54E5C mb_phase21_panel_count thumb
-08F5506C mb_phase3_timers thumb
-08F55100 mb_phase4_scene_advance thumb
-08F55174 mb_phase_dispatch thumb
+08F5416C mb_draw_continue thumb
+08F544D4 mb_classic_play_on thumb
+08F545B4 mb_classic_cleared thumb
+08F54680 mb_bonus_time_up thumb
+08F546E8 mb_bonus_result_load thumb
+08F5491C mb_bonus_draw_players thumb
+08F54990 mb_bonus_result_fade_in thumb
+08F549EC mb_bonus_result_begin thumb
+08F54A50 mb_bonus_count_coins thumb
+08F54BA4 mb_bonus_next_player thumb
+08F54BE4 mb_bonus_all_counted thumb
+08F54C24 mb_bonus_verdict thumb
+08F54E5C mb_bonus_leave thumb
+08F5506C mb_classic_end thumb
+08F55100 mb_classic_next_stage thumb
+08F55174 mb_classic_step thumb
 08F5519C mb_mode_anim_step thumb
 08F55288 mb_panel_init thumb
 08F553C0 mb_free_all_objects thumb
@@ -801,7 +801,7 @@
 08F9EEA6 gPressStartLetters data size=28
 08F9EECE gTitleLetterDurations data size=6
 08F9EED4 gTitlePhaseTable data size=1C
-08F9EEF0 gLabelTileGrid data size=20
+08F9EEF0 gBonusPipePlaces data size=20
 08F9EF10 gBonusTimeColors data size=12
 08F9EF22 gBonusTimeFrameTop data size=C
 08F9EF2E gBonusTimeFrameBottom data size=C
@@ -809,20 +809,20 @@
 08F9EF42 gBonusSignDurations data size=4
 08F9EF46 gBonusSignColors data size=8
 08F9EF4E gPressStartTiles data size=14
-08F9EF62 gBadgeLabelTilesA data size=8
-08F9EF6A gBadgeLabelTilesB data size=12
-08F9EF7C gBadgeLabelTilesC data size=6
-08F9EF82 gBadgeLabelTilesD data size=4
-08F9EF86 gBadgeLabelTilesE data size=C
+08F9EF62 gContinueOverTiles data size=8
+08F9EF6A gContinueTiles data size=12
+08F9EF7C gContinueYesTiles data size=6
+08F9EF82 gContinueNoTiles data size=4
+08F9EF86 gCreditTiles data size=C
 08F9EF92 gMbUnk_08F9EF92 data size=32
-08F9EFC4 gFigureSymbolY data size=40
-08F9F004 gPanelValueB data size=10
-08F9F014 gPanelValueA data size=10
-08F9F024 gPanelOffsetB data size=8
-08F9F02C gPanelOffsetA data size=8
-08F9F034 gPanelTilesC data size=10
-08F9F044 gPanelTilesD data size=10
-08F9F054 gPhaseHandlerTable data size=58
+08F9EFC4 gBonusPlayerY data size=40
+08F9F004 gPerfectTiles data size=10
+08F9F014 gNoBonusTiles data size=10
+08F9F024 gPerfectPlaces data size=8
+08F9F02C gNoBonusPlaces data size=8
+08F9F034 gPerfect3000Tiles data size=10
+08F9F044 gPerfect5000Tiles data size=10
+08F9F054 gClassicPhaseTable data size=58
 08F9F0AC gAnimModeCount data size=4
 08F9F0B0 gAnimFrameLimit data size=18
 08F9F0C8 gAnimSrcTable data size=16
@@ -1097,10 +1097,10 @@
 08FA7398 gTitleFrameMap data size=138
 08FA74D0 gTitleCopyrightMap data size=128
 08FA75F8 gTitleObjPalette data size=200
-08FA77F8 gMbUnk_08FA77F8 data size=1BC
-08FA79B4 gMbUnk_08FA79B4 data size=1E8
-08FA7B9C gMbUnk_08FA7B9C data size=214
-08FA7DB0 gMbUnk_08FA7DB0 data size=23C
+08FA77F8 gBonusResultMap1 data size=1BC
+08FA79B4 gBonusResultMap2 data size=1E8
+08FA7B9C gBonusResultMap3 data size=214
+08FA7DB0 gBonusResultMap4 data size=23C
 08FA7FEC gFieldBgTiles data size=41C0
 08FAC1AC gFieldObjTiles data size=545C
 08FB1608 gTitleBgTiles data size=1628

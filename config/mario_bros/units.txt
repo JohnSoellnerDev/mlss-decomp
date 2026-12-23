@@ -10,7 +10,8 @@
 08F51EF4 08F520E0 mario_bros/cell_grid
 08F520E0 08F52468 mario_bros/score_panel
 08F52468 08F5351C mario_bros/title
-08F5351C 08F5416C mario_bros/classic_play
+08F5351C 08F54680 mario_bros/classic_play
+08F54680 08F5506C mario_bros/bonus_result
 08F57FCC 08F58B64 mario_bros/battle_result
 08F58B64 08F58FF0 mario_bros/battle_draw
 08F58FF0 08F59734 mario_bros/link_draw

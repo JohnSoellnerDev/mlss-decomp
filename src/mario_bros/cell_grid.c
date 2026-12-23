@@ -74,8 +74,8 @@ void mb_reset_players(void)
     {
         gMb.game->scores[i] = 0;
         gMb.game->lives[i] = 3;
-        gMb.game->unk47[i] = 0;
+        gMb.game->continueQueue[i] = 0;
     }
     gMb.game->redrawPanel = 0;
-    gMb.game->unk3D_0 = 0;
+    gMb.game->playersOver = 0;
 }

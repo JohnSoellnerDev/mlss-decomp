@@ -63,7 +63,7 @@ void mb_draw_player_sign(struct MbPlayer *player, s32 lift)
     y = (player->y >> 8) - gMb.scroll[1].y;
     if (player->inactive > 1)
         y -= 8;
-    if (player->flagsA & 2)
+    if (player->ducking)
         y -= 6;
     sprite.x = (player->x >> 8) - gMb.scroll[1].x;
     sprite.y = y - lift;
@@ -175,7 +175,7 @@ void mb_battle_draw_players(void)
 
         gMb.game->drawPlayer(player);
         mb_figure_draw_points(player);
-        if (player->unk4C != 0 && !(player->flags4F & 3))
+        if (player->unk4C != 0 && !player->unk4F_0)
         {
             player->unk4C--;
             mb_draw_player_sign(player, 0);

@@ -34,7 +34,7 @@ void mb_main_step(void)
             {
                 mb_subphase3_blend();
                 if (gMb.game->playerMax)
-                    gMb.game->unk3D_0 = 0;
+                    gMb.game->playersOver = 0;
             }
             gMb.pause = PAUSE_OFF;
             gMb.game->frozen = 0;

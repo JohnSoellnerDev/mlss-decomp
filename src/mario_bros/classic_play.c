@@ -34,6 +34,12 @@
 #define BONUS_TIME_POINT 0x1120
 #define BONUS_TIME_DIGIT 0x1140 /* 0, the other digits follow */
 
+/* Tiles of the sprites in the question "CONTINUE?" */
+#define CONTINUE_HAND_TILE 0x236
+#define CONTINUE_GAME_TILE 0x2F0 /* "GAME" in front of "OVER" */
+#define CONTINUE_DIGIT_TILE 0x360
+#define CONTINUE_BOX_TILE 0x39C /* the dark box behind the text */
+
 #define BONUS_SIGN_START_X (168 << 8)
 #define BONUS_SIGN_SPEED (32 << 8)
 
@@ -202,7 +208,7 @@ void mb_classic_load(void)
     gMb.unk458F = 0;
     gMb.game->playerMax = gMbPlayerCount - 1;
     if (gMb.level == 1)
-        gMb.game->unk42 = gMbPlayerCount;
+        gMb.game->credits = gMbPlayerCount;
     mb_init_figures();
     gMb.game->redrawPanel = TRUE;
     mb_redraw_panel();
@@ -391,7 +397,7 @@ void mb_classic_title(void)
         {
             m4a_song_start(gMb.game->song);
             gMb.game->frozen = FALSE;
-            if (gMb.game->unk3D_0)
+            if (gMb.game->playersOver)
                 gMb.phase = CLASSIC_PLAY_ON;
             else
                 gMb.phase = CLASSIC_PLAY;
@@ -495,5 +501,210 @@ void mb_draw_game_over(struct MbPlayer *player)
                 }
             }
         }
+    }
+}
+
+/* The question "CONTINUE?" for a player without lives: "GAME OVER" is above it, and the players with that question
+ * are asked one after the other. Only his own console shows it. */
+void mb_draw_continue(struct MbPlayer *player)
+{
+    u8 id = player->id;
+    u8 declines = player->declines;
+    u16 overTimer = player->overTimer;
+    struct MbSprite sprite;
+    u8 i;
+
+    if (id == gMb.game->localPlayer)
+    {
+        sprite.x = 84;
+        sprite.y = 48;
+        sprite.hFlip = FALSE;
+        sprite.vFlip = FALSE;
+        sprite.priority = 0;
+        sprite.objMode = 0;
+        sprite.palette = 12;
+        sprite.shape = 1;
+        sprite.size = 2;
+        sprite.tile = CONTINUE_GAME_TILE;
+        gMb.game->drawSprite(&sprite);
+        sprite.x += 40;
+        sprite.shape = 2;
+        sprite.size = 0;
+        for (i = 0; i < 4; i++)
+        {
+            sprite.tile = gContinueOverTiles[i];
+            gMb.game->drawSprite(&sprite);
+            sprite.x += 8;
+        }
+    }
+    overTimer++;
+    if (overTimer < 104)
+    {
+        player->overTimer = overTimer;
+    }
+    else if (overTimer == 104)
+    {
+        if (gMb.game->continueQueue[0] == id + 1)
+        {
+            player->overTimer = overTimer;
+            if (id == gMb.game->localPlayer)
+                m4a_song_start(SONG_CONTINUE_OFFER);
+        }
+    }
+    else if (gMb.game->credits != 0 && id == gMb.game->localPlayer && gMb.game->continueQueue[0] == id + 1)
+    {
+        sprite.palette = 9;
+        sprite.shape = 0;
+        sprite.size = 0;
+        sprite.x = 84;
+        sprite.y = 72;
+        sprite.palette = 10;
+        for (i = 0; i < 9; i++)
+        {
+            sprite.tile = gContinueTiles[i];
+            gMb.game->drawSprite(&sprite);
+            sprite.x += 8;
+        }
+        sprite.x = 112;
+        sprite.y = 88;
+        sprite.palette = (declines ^ 1) + 10;
+        for (i = 0; i < 3; i++)
+        {
+            sprite.tile = gContinueYesTiles[i];
+            gMb.game->drawSprite(&sprite);
+            sprite.x += 8;
+        }
+        sprite.x = 112;
+        sprite.y = 104;
+        sprite.palette = declines + 10;
+        for (i = 0; i < 2; i++)
+        {
+            sprite.tile = gContinueNoTiles[i];
+            gMb.game->drawSprite(&sprite);
+            sprite.x += 8;
+        }
+        if (gMb.frameCounter & 0x10)
+        {
+            sprite.x = 88;
+            sprite.y = declines * 16 + 83;
+            sprite.palette = 10;
+            sprite.shape = 0;
+            sprite.size = 1;
+            sprite.tile = CONTINUE_HAND_TILE;
+            gMb.game->drawSprite(&sprite);
+            sprite.size = 0;
+        }
+        sprite.x = 88;
+        sprite.y = 120;
+        sprite.palette = 12;
+        for (i = 0; i < 6; i++)
+        {
+            sprite.tile = gCreditTiles[i];
+            gMb.game->drawSprite(&sprite);
+            sprite.x += 8;
+        }
+        sprite.x += 8;
+        sprite.tile = gMb.game->credits + CONTINUE_DIGIT_TILE;
+        gMb.game->drawSprite(&sprite);
+        sprite.palette = 10;
+        sprite.priority = 0;
+        sprite.size = 2;
+        sprite.shape = 0;
+        sprite.x = 80;
+        sprite.y = 68;
+        sprite.tile = CONTINUE_BOX_TILE;
+        gMb.game->drawSprite(&sprite);
+        sprite.y = 100;
+        sprite.tile = CONTINUE_BOX_TILE;
+        gMb.game->drawSprite(&sprite);
+        sprite.x = 112;
+        sprite.y = 68;
+        sprite.tile = CONTINUE_BOX_TILE;
+        gMb.game->drawSprite(&sprite);
+        sprite.y = 100;
+        sprite.tile = CONTINUE_BOX_TILE;
+        gMb.game->drawSprite(&sprite);
+        sprite.shape = 2;
+        sprite.x = 144;
+        sprite.y = 68;
+        sprite.tile = CONTINUE_BOX_TILE;
+        gMb.game->drawSprite(&sprite);
+        sprite.y = 100;
+        sprite.tile = CONTINUE_BOX_TILE;
+        gMb.game->drawSprite(&sprite);
+    }
+}
+
+/* Like mb_classic_play while some players have no lives left. */
+void mb_classic_play_on(void)
+{
+    struct MbPlayer *player;
+    u8 i;
+
+    if (gMb.game->bonusCoins != 0)
+    {
+        if (gMb.pause == PAUSE_OFF)
+        {
+            gMb.game->bonusTime--;
+            mb_draw_bonus_time();
+            if (gMb.game->bonusTime == 0)
+            {
+                gMb.game->timer = 0;
+                gMb.phase = CLASSIC_TIME_UP;
+            }
+        }
+    }
+    if (gMb.pause == PAUSE_OFF)
+    {
+        for (i = 0; i < PLAYER_COUNT; i++)
+        {
+            player = gMb.players[i];
+            if (player->state == PLAYER_CONTINUE)
+                mb_draw_continue(player);
+            if (gMb.game->playersOver & gFigureMaskTable[i])
+                mb_draw_game_over(player);
+        }
+        mb_effect_update_all();
+        mb_figures_frame();
+        mb_draw_movers();
+    }
+    mb_redraw_panel();
+    if (!gMb.game->frozen || gMb.pause == PAUSE_OFF)
+    {
+        mb_spawn_schedule_tick();
+        mb_spawn_timers_tick();
+    }
+}
+
+/* All enemies are gone: three seconds until the next stage, longer with a "GAME OVER" on the screen. */
+void mb_classic_cleared(void)
+{
+    u16 duration = 180;
+    u16 timer = gMb.game->timer;
+    struct MbPlayer *player;
+    u8 i;
+
+    mb_draw_figures_and_effects();
+    if (gMb.pause == PAUSE_OFF)
+    {
+        for (i = 0; i < PLAYER_COUNT; i++)
+        {
+            player = gMb.players[i];
+            if (gMb.game->playersOver & gFigureMaskTable[i])
+            {
+                mb_draw_game_over(player);
+                duration = 330;
+            }
+        }
+    }
+    timer++;
+    gMb.game->timer = timer;
+    if (timer >= duration)
+    {
+        gMb.game->timer = 0;
+        gMb.bldcnt = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_DARKEN;
+        if (gMb.game->playerMax == 0)
+            gMb.bldy = 0;
+        gMb.phase = CLASSIC_NEXT_STAGE;
     }
 }

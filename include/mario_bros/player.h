@@ -5,18 +5,29 @@
 
 struct MbActor;
 
+/* MbPlayer.state */
+enum MbPlayerState
+{
+    PLAYER_CONTINUE = 18, /* answers the question "CONTINUE?" */
+    PLAYER_OVER = 19
+};
+
 /* Mario or one of the other players (gMb.players) */
 struct MbPlayer
 {
     /* 00 */ u8 id;
-    /* 01 */ u8 state;
+    /* 01 */ u8 state; /* enum MbPlayerState */
     /* 02 */ u8 pose;
     /* 03 */ u8 inactive;
-    /* 04 */ u8 frame;
+    /* 04 */ u8 coins; /* of a bonus stage or a round */
     /* 05 */ u8 flags5;
     /* 06 */ u8 unk6;
     /* 08 */ u16 tile;
-    /* 0A */ u8 flagsA;
+    /* 0A */ u8 facesRight : 1;
+    /* 0A */ u8 ducking : 1;
+    /* 0A */ u8 airMode : 2;
+    /* 0A */ u8 palette : 3;
+    /* 0A */ u8 untouchable : 1;
     /* 0C */ s32 x; /* 24.8 */
     /* 10 */ s32 y;
     /* 14 */ s32 vx;
@@ -50,11 +61,20 @@ struct MbPlayer
     /* 4A */ u16 unk4A;
     /* 4C */ u16 unk4C;
     /* 4E */ u8 flags4E;
-    /* 4F */ u8 flags4F;
-    /* 50 */ u8 flags50;
+    /* 4F */ u8 unk4F_0 : 2;
+    /* 4F */ u8 unk4F_2 : 1;
+    /* 4F */ u8 unk4F_3 : 1;
+    /* 4F */ u8 unk4F_4 : 1;
+    /* 4F */ u8 unk4F_5 : 1;
+    /* 4F */ u8 out : 2; /* not 0: he does not play any more */
+    /* 50 */ u8 declines : 1; /* the cursor of "CONTINUE?" is on "NO" */
+    /* 50 */ u8 unk50_1 : 2;
+    /* 50 */ u8 unk50_3 : 2;
+    /* 50 */ u8 unk50_5 : 1;
     /* 51 */ u8 unk51;
     /* 52 */ u8 unk52;
-    /* 53 */ u8 unk53;
+    /* 53 */ u8
+        counter; /* for the running state; on the screen after a bonus stage: his coins that are shown */
     /* 54 */ u8 unk54;
     /* 55 */ u8 unk55;
     /* 56 */ u8 unk56;
