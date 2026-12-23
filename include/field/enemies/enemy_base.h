@@ -93,7 +93,7 @@ void enemy_start_timed_move(struct FieldObj *enemy, s32 x, s32 y, u16 frames, Bo
 bool objs_overlap_z_1(struct FieldObj *a, struct FieldObj *b);
 bool objs_overlap_y_1(struct FieldObj *enemy, struct FieldObj *other);
 bool objs_overlap_x_1(struct FieldObj *a, struct FieldObj *b);
-bool enemy_cell_blocks(struct Room *obj, s32 x, s32 y, s32 z, s32 span, u8 dir, u16 *hitFlags);
+bool enemy_cell_blocks(struct Room *room, s32 x, s32 y, s32 z, s32 span, u8 dir, u16 *hitFlags);
 void enemy_rush(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void enemy_wander_rush(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void enemy_watch_reach(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);

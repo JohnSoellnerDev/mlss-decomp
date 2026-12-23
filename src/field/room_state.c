@@ -48,13 +48,13 @@ extern const u16 gSharedTileMapSprites[SHARED_SPRITES];
 extern void *gBroActionLists[];
 
 /* Blocks the keys in `blocked` for everything that looks at the second set of keys. */
-void room_block_keys(struct Room *obj, u16 blocked)
+void room_block_keys(struct Room *room, u16 blocked)
 {
     u16 open = ~blocked & 0x3FF;
     u16 stillOpen = gSys.keyMask & open;
 
     gSys.keyMask = ~blocked & 0x3FF;
-    if (!obj->keysFiltered)
+    if (!room->keysFiltered)
     {
         gSys.keys[1].held |= blocked;
         poll_keys();
@@ -69,7 +69,7 @@ void room_block_keys(struct Room *obj, u16 blocked)
         gSys.keys[1].released = gSys.keys[0].released & open;
         gSys.keys[1].fired = gSys.keys[0].fired & open;
     }
-    obj->keysFiltered = 1;
+    room->keysFiltered = 1;
 }
 
 /* Loads a palette in place of the one in `slot` (-1: any free slot). */
@@ -82,36 +82,36 @@ void room_replace_palette(s32 unused, u32 bank, u32 index, s32 slot)
     obj_palettes_load(bank, index, 0, 0, 0, &slotMask, slot);
 }
 
-void room_stop_scroll(struct Room *obj)
+void room_stop_scroll(struct Room *room)
 {
-    obj->scrollUnused = 0;
-    obj->scrollDuration = 0;
-    obj->cameraAxes = 0;
+    room->scrollUnused = 0;
+    room->scrollDuration = 0;
+    room->cameraAxes = 0;
 }
 
 /* Whether room_start_scroll still moves the camera. */
-bool room_is_scrolling(struct Room *obj)
+bool room_is_scrolling(struct Room *room)
 {
-    return obj->cameraAxes != 0;
+    return room->cameraAxes != 0;
 }
 
 /* Where object `index` is on the screen. */
-void room_entry_screen_pos(struct Room *obj, u32 index, s32 *screenX, s32 *screenY)
+void room_entry_screen_pos(struct Room *room, u32 index, s32 *screenX, s32 *screenY)
 {
-    struct FieldObj *entry = obj->entries[index];
+    struct FieldObj *entry = room->entries[index];
 
-    *screenX = entry->posX / 0x100 - obj->camX;
-    *screenY = (entry->posY - entry->posZ - entry->zOffset) / 0x100 - obj->camY;
+    *screenX = entry->posX / 0x100 - room->camX;
+    *screenY = (entry->posY - entry->posZ - entry->zOffset) / 0x100 - room->camY;
 }
 
-void camera_stop_following(struct Room *obj)
+void camera_stop_following(struct Room *room)
 {
-    obj->cameraFollows = 0;
+    room->cameraFollows = 0;
 }
 
-void camera_start_following(struct Room *obj)
+void camera_start_following(struct Room *room)
 {
-    obj->cameraFollows = 1;
+    room->cameraFollows = 1;
 }
 
 /* Starts the ending in place of the room. */
@@ -126,100 +126,100 @@ void room_start_ending(struct Room *scene)
     credits_init(endObj, 8, gHeapTagEnding);
 }
 
-void room_request_ending(struct Room *obj)
+void room_request_ending(struct Room *room)
 {
-    obj->startsEnding = 1;
+    room->startsEnding = 1;
 }
 
-void room_request_game_over(struct Room *obj)
+void room_request_game_over(struct Room *room)
 {
-    obj->gameOver = 1;
+    room->gameOver = 1;
 }
 
 /* Goes on with the battle that the last one named as the next. */
-void room_start_next_battle(struct Room *obj)
+void room_start_next_battle(struct Room *room)
 {
-    obj->battle.battle = obj->battle.nextBattle;
-    obj->battle.nextBattle = NO_BATTLE;
-    task_pause(&obj->task);
-    ROOM_GIVE_WAY(obj, SCREEN_BATTLE)
-    battle_task_init(heap_new(sizeof(struct Task), 0, gHeapTagBattle, 0), 8, gHeapTagBattle, &obj->battle);
+    room->battle.battle = room->battle.nextBattle;
+    room->battle.nextBattle = NO_BATTLE;
+    task_pause(&room->task);
+    ROOM_GIVE_WAY(room, SCREEN_BATTLE)
+    battle_task_init(heap_new(sizeof(struct Task), 0, gHeapTagBattle, 0), 8, gHeapTagBattle, &room->battle);
 }
 
 /* Starts the minigame that room_request_minigame asked for. The room comes back when it is over. */
-void room_start_minigame(struct Room *obj)
+void room_start_minigame(struct Room *room)
 {
     gbplayer_link_close();
     music_stop(0);
-    room_tear_down(obj);
+    room_tear_down(room);
     text_system_close();
-    DESTROY_AND_CLEAR(obj->map, field_map_destroy)
+    DESTROY_AND_CLEAR(room->map, field_map_destroy)
     set_irq_callback(2, NULL);
-    obj->task.state = ROOM_LOAD_TEXT;
+    room->task.state = ROOM_LOAD_TEXT;
     QUEUE_UNPACKING();
-    minigame_start(obj->minigame);
-    obj->minigame = NO_MINIGAME;
+    minigame_start(room->minigame);
+    room->minigame = NO_MINIGAME;
 }
 
-void room_request_minigame(struct Room *obj, s32 slot)
+void room_request_minigame(struct Room *room, s32 slot)
 {
-    obj->minigame = slot;
+    room->minigame = slot;
 }
 
 /* Asks for the shop, to buy or to sell. */
-void room_request_shop(struct Room *obj, u32 buying, u32 shop)
+void room_request_shop(struct Room *room, u32 buying, u32 shop)
 {
-    obj->opensShop = 1;
-    obj->shopBuying = buying;
-    obj->shop = shop;
+    room->opensShop = 1;
+    room->shopBuying = buying;
+    room->shop = shop;
 }
 
-void room_request_map(struct Room *obj)
+void room_request_map(struct Room *room)
 {
-    obj->opensMap = 1;
+    room->opensMap = 1;
 }
 
-void room_request_save_menu(struct Room *obj)
+void room_request_save_menu(struct Room *room)
 {
-    obj->opensSaveMenu = 1;
+    room->opensSaveMenu = 1;
 }
 
 /* Opens the menu that the battle asked for before the room comes back. */
-void room_open_menu_after_battle(struct Room *obj)
+void room_open_menu_after_battle(struct Room *room)
 {
-    task_pause(&obj->task);
-    ROOM_GIVE_WAY(obj, SCREEN_MENU)
-    menu_open(obj->menuId, 0);
-    obj->menuId = NO_MENU;
+    task_pause(&room->task);
+    ROOM_GIVE_WAY(room, SCREEN_MENU)
+    menu_open(room->menuId, 0);
+    room->menuId = NO_MENU;
 }
 
 /* Asks for the menu, or for one of its pages (NO_MENU: none). */
-void room_request_menu(struct Room *obj, u32 menuId)
+void room_request_menu(struct Room *room, u32 menuId)
 {
-    obj->menuId = menuId;
+    room->menuId = menuId;
 }
 
 /* Puts the palettes that room_keep_palettes kept back. */
-void room_restore_palettes(struct Room *obj)
+void room_restore_palettes(struct Room *room)
 {
-    if (obj->dirtyMask != 0)
+    if (room->dirtyMask != 0)
     {
-        u16 *palette = obj->palettes;
+        u16 *palette = room->palettes;
         u16 *shadow = BG_PALETTE(0);
 
         do
         {
-            if (obj->dirtyMask & 1)
+            if (room->dirtyMask & 1)
                 CpuFastCopy(palette, shadow, 0x20);
             palette += 16;
             shadow += 16;
-            obj->dirtyMask >>= 1;
-        } while (obj->dirtyMask != 0);
+            room->dirtyMask >>= 1;
+        } while (room->dirtyMask != 0);
     }
 }
 
 /* Keeps a copy of the palettes in the masks, because a fade is about to change them. */
-void room_keep_palettes(struct Room *obj, u32 maskHi, u16 maskLo)
+void room_keep_palettes(struct Room *room, u32 maskHi, u16 maskLo)
 {
     u32 mask = maskLo;
     u16 *shadow;
@@ -228,7 +228,7 @@ void room_keep_palettes(struct Room *obj, u32 maskHi, u16 maskLo)
 
     mask |= maskHi << 16;
     shadow = BG_PALETTE(0);
-    palette = obj->palettes;
+    palette = room->palettes;
     bit = 1;
 
     while (mask != 0)
@@ -236,7 +236,7 @@ void room_keep_palettes(struct Room *obj, u32 maskHi, u16 maskLo)
         if (mask & 1)
         {
             CpuFastCopy(shadow, palette, 0x20);
-            obj->dirtyMask |= bit;
+            room->dirtyMask |= bit;
         }
         shadow += 16;
         palette += 16;
@@ -246,50 +246,50 @@ void room_keep_palettes(struct Room *obj, u32 maskHi, u16 maskLo)
 }
 
 /* The palettes fade on from where they are: `opens` to the picture, else to the colour. */
-void room_resume_fade(struct Room *obj, s32 opens)
+void room_resume_fade(struct Room *room, s32 opens)
 {
-    switch (obj->fadeMode)
+    switch (room->fadeMode)
     {
     case FADE_IN:
-        palette_fade_resume(obj->fader, opens);
-        obj->fadeMode = opens + 1;
+        palette_fade_resume(room->fader, opens);
+        room->fadeMode = opens + 1;
         break;
     case FADE_OUT:
-        palette_fade_resume(obj->fader, opens);
-        obj->fadeMode = 2 - opens;
+        palette_fade_resume(room->fader, opens);
+        room->fadeMode = 2 - opens;
         break;
     }
 }
 
 /* Stops a fade of the palettes where it is, until room_resume_fade. */
-void room_hold_fade(struct Room *obj)
+void room_hold_fade(struct Room *room)
 {
-    switch (obj->fadeMode)
+    switch (room->fadeMode)
     {
     case FADE_IN:
     case FADE_OUT:
-        palette_fade_hold(obj->fader);
+        palette_fade_hold(room->fader);
         break;
     }
 }
 
 /* Fades the palettes in the masks to `colour`, or back from it. With palette 0 the background's colour
  * gradient fades too. */
-void room_fade_palettes(struct Room *obj, u32 closes, u32 frames, u16 colour, u16 bgMask, u16 objMask)
+void room_fade_palettes(struct Room *room, u32 closes, u32 frames, u16 colour, u16 bgMask, u16 objMask)
 {
     gSys.palMask |= (objMask << 16) | bgMask;
     if (closes == 0)
     {
-        if (obj->dirtyMask != 0)
-            room_restore_palettes(obj);
+        if (room->dirtyMask != 0)
+            room_restore_palettes(room);
     }
     else
     {
-        room_keep_palettes(obj, objMask, bgMask);
+        room_keep_palettes(room, objMask, bgMask);
     }
-    obj->fadedBgPalettes = bgMask;
-    obj->fadedObjPalettes = objMask;
-    palette_fade_start(obj->fader, closes, colour, frames, bgMask, objMask,
+    room->fadedBgPalettes = bgMask;
+    room->fadedObjPalettes = objMask;
+    palette_fade_start(room->fader, closes, colour, frames, bgMask, objMask,
                        (bgMask & 1) ? gGradientColors : NULL, (bgMask & 1) ? gGradientLines : NULL);
 }
 
@@ -306,70 +306,70 @@ void room_circle_wipe_done(void *shape)
     }
 }
 
-void room_destroy_entries(struct Room *obj)
+void room_destroy_entries(struct Room *room)
 {
-    room_free_objs(obj);
+    room_free_objs(room);
 }
 
 /* Brings back the enemies of the room that were defeated. They are taken from entry 2 on, so it works only
  * in rooms where they come first. */
-void room_revive_enemies(struct Room *obj)
+void room_revive_enemies(struct Room *room)
 {
     struct FieldObj **child;
     s32 i;
 
-    if (obj->enemyStart != 0)
+    if (room->enemyStart != 0)
     {
-        child = &obj->entries[2];
-        for (i = 0; i < obj->enemyCount; i++)
+        child = &room->entries[2];
+        for (i = 0; i < room->enemyCount; i++)
             enemy_revive(*child++);
     }
 }
 
 /* Unpacks the frames of the room's own sprites. */
-void room_load_tile_maps(struct Room *obj)
+void room_load_tile_maps(struct Room *room)
 {
     u16 *p;
     s32 i;
 
-    p = obj->spriteList;
-    for (i = 0; i < obj->spriteCount; i++, p++)
-        obj->gfx->roomTileMaps[i] = sprite_load_tile_map(0, *p, -1, 1);
+    p = room->spriteList;
+    for (i = 0; i < room->spriteCount; i++, p++)
+        room->gfx->roomTileMaps[i] = sprite_load_tile_map(0, *p, -1, 1);
 }
 
 /* Loads the list of the room's sprites and unpacks their tiles at once. */
-void room_load_tiles(struct Room *obj, u16 bank)
+void room_load_tiles(struct Room *room, u16 bank)
 {
     u16 *idPtr;
     s32 i;
 
-    obj->spriteList = (u16 *)room_objs_sprites(bank, &obj->spriteCount);
+    room->spriteList = (u16 *)room_objs_sprites(bank, &room->spriteCount);
     gUnpackTask = NULL;
-    idPtr = obj->spriteList;
-    for (i = 0; i < obj->spriteCount; i++, idPtr++)
-        obj->gfx->roomTiles[i] = sprite_load_tiles(0, *idPtr, -1, 1);
+    idPtr = room->spriteList;
+    for (i = 0; i < room->spriteCount; i++, idPtr++)
+        room->gfx->roomTiles[i] = sprite_load_tiles(0, *idPtr, -1, 1);
     gUnpackTask = unpack_queue_run;
 }
 
 /* Copies the tiles of the popups and the buttons to the video memory. */
-void room_copy_shared_tiles(struct Room *obj)
+void room_copy_shared_tiles(struct Room *room)
 {
-    dma_copy_or_queue(obj->gfx->tiles[0]->dst, (void *)(OBJ_VRAM + 0x400), 0x4C0, 32, 0);
-    dma_copy_or_queue(obj->gfx->tiles[3]->dst, (void *)(OBJ_VRAM + 0x8C0), 0x500, 32, 0);
+    dma_copy_or_queue(room->gfx->tiles[0]->dst, (void *)(OBJ_VRAM + 0x400), 0x4C0, 32, 0);
+    dma_copy_or_queue(room->gfx->tiles[3]->dst, (void *)(OBJ_VRAM + 0x8C0), 0x500, 32, 0);
 }
 
 /* Unpacks the frames of the sprites that every room uses. */
-void room_load_shared_tile_maps(struct Room *obj)
+void room_load_shared_tile_maps(struct Room *room)
 {
     const u16 *id = gSharedTileMapSprites;
     s32 i;
 
     for (i = 0; i < SHARED_SPRITES; id++, i++)
-        obj->gfx->tileMaps[i] = sprite_load_tile_map(0, *id, -1, 1);
+        room->gfx->tileMaps[i] = sprite_load_tile_map(0, *id, -1, 1);
 }
 
 /* Unpacks the tiles of the sprites that every room uses, at once. */
-void room_load_shared_tiles(struct Room *obj)
+void room_load_shared_tiles(struct Room *room)
 {
     const u16 *id;
     s32 i;
@@ -377,30 +377,30 @@ void room_load_shared_tiles(struct Room *obj)
     gUnpackTask = NULL;
     id = gSharedTileSprites;
     for (i = 0; i < SHARED_SPRITES; id++, i++)
-        obj->gfx->tiles[i] = sprite_load_tiles(0, *id, -1, 1);
+        room->gfx->tiles[i] = sprite_load_tiles(0, *id, -1, 1);
     gUnpackTask = unpack_queue_run;
 }
 
 /* Moves the popups along with the camera. */
-void room_place_popups(struct Room *obj)
+void room_place_popups(struct Room *room)
 {
-    struct RoomPopup *popup = obj->gfx->popups;
+    struct RoomPopup *popup = room->gfx->popups;
     s32 i;
 
     for (i = 0; i < ROOM_POPUPS; i++, popup++)
     {
         if (!popup->sprite->flags.hidden)
         {
-            popup->sprite->x = popup->x - obj->camX;
-            popup->sprite->y = popup->y - obj->camY;
+            popup->sprite->x = popup->x - room->camX;
+            popup->sprite->y = popup->y - room->camY;
         }
     }
 }
 
-void room_hide_popups(struct Room *obj)
+void room_hide_popups(struct Room *room)
 {
     s32 i;
-    struct RoomGfx *gfx = obj->gfx;
+    struct RoomGfx *gfx = room->gfx;
     struct Sprite *sprite;
 
     for (i = 0; i < ROOM_POPUPS; i++)
@@ -412,55 +412,55 @@ void room_hide_popups(struct Room *obj)
 }
 
 /* Shows a popup above an object, `offset` pixels higher than usual. */
-void room_show_popup_above(struct Room *obj, struct FieldObj *entry, u32 count, BoolArg unused, s32 offset,
+void room_show_popup_above(struct Room *room, struct FieldObj *entry, u32 count, BoolArg unused, s32 offset,
                            BoolArg sound)
 {
-    room_show_popup(obj, entry->posX, entry->posY, entry->posZ,
+    room_show_popup(room, entry->posX, entry->posY, entry->posZ,
                     (s32)((u8 *)entry->zOffset + ((offset << 8) + 0xF00)), count, unused, sound);
 }
 
 /* Ends the waves of an underwater picture. */
-void room_stop_waves(struct Room *obj)
+void room_stop_waves(struct Room *room)
 {
-    if (obj->waveMode == 0)
-        field_map_stop_waves(obj->map);
-    obj->waveMode = -1;
+    if (room->waveMode == 0)
+        field_map_stop_waves(room->map);
+    room->waveMode = -1;
 }
 
 /* Starts the waves of the picture again after another screen. */
-void room_restart_waves(struct Room *obj)
+void room_restart_waves(struct Room *room)
 {
-    if (obj->waveMode == 0)
-        field_map_start_full_waves(obj->map);
+    if (room->waveMode == 0)
+        field_map_start_full_waves(room->map);
 }
 
 /* Lets the picture wave (kind 0 is the only one). */
-void room_start_waves(struct Room *obj, s32 flag)
+void room_start_waves(struct Room *room, s32 flag)
 {
     if (flag == 0)
     {
-        field_map_start_growing_waves(obj->map);
-        obj->waveMode = 0;
+        field_map_start_growing_waves(room->map);
+        room->waveMode = 0;
     }
 }
 
 /* Takes the control of the bros away from the player, so that a script can move them. */
-void room_take_control(struct Room *obj)
+void room_take_control(struct Room *room)
 {
-    obj->playerSteers = 0;
-    obj->front->u.bro.busy = 1;
+    room->playerSteers = 0;
+    room->front->u.bro.busy = 1;
 }
 
 /* Gives the player the control of the bros back; the one in front walks at the room's speed again. */
-void room_give_control(struct Room *obj)
+void room_give_control(struct Room *room)
 {
-    obj->playerSteers = 1;
-    obj->front->moveSpeed = obj->walkSpeed;
-    obj->front->u.bro.busy = 0;
+    room->playerSteers = 1;
+    room->front->moveSpeed = room->walkSpeed;
+    room->front->u.bro.busy = 0;
 }
 
 /* The sound for a button that does nothing now. */
-void play_buzzer(struct Room *obj)
+void play_buzzer(struct Room *room)
 {
     play_sound(SOUND_BUZZER, -1);
 }
@@ -499,23 +499,23 @@ void run_vblank_handlers(void)
 }
 
 /* Gives each bro the jump on his button. */
-void room_init_buttons(struct Room *obj)
+void room_init_buttons(struct Room *room)
 {
     s32 slot;
 
-    MEM_FILL(0, obj->buttons, sizeof obj->buttons);
+    MEM_FILL(0, room->buttons, sizeof room->buttons);
     for (slot = 0; slot < 2; slot++)
     {
-        obj->buttons[slot].actionSet = ACTIONS_NORMAL;
-        obj->buttons[slot].actionLists[0] = gBroActionLists[slot * 2];
-        obj->buttons[slot].actionLists[1] = gBroActionLists[slot * 2 + 1];
-        obj->buttons[slot].listPos[0] = 0;
-        obj->buttons[slot].listPos[1] = 0;
-        obj->buttons[slot].savedPos[0] = -1;
-        obj->buttons[slot].savedPos[1] = -1;
-        obj->buttons[slot].savedPosB[0] = -1;
-        obj->buttons[slot].savedPosB[1] = -1;
-        obj->buttons[slot].action = BUTTON_JUMP;
-        obj->buttons[slot].blockReasons = 0;
+        room->buttons[slot].actionSet = ACTIONS_NORMAL;
+        room->buttons[slot].actionLists[0] = gBroActionLists[slot * 2];
+        room->buttons[slot].actionLists[1] = gBroActionLists[slot * 2 + 1];
+        room->buttons[slot].listPos[0] = 0;
+        room->buttons[slot].listPos[1] = 0;
+        room->buttons[slot].savedPos[0] = -1;
+        room->buttons[slot].savedPos[1] = -1;
+        room->buttons[slot].savedPosB[0] = -1;
+        room->buttons[slot].savedPosB[1] = -1;
+        room->buttons[slot].action = BUTTON_JUMP;
+        room->buttons[slot].blockReasons = 0;
     }
 }

@@ -6,8 +6,9 @@
 
 struct Room;
 
-struct Room *room_init(struct Room *obj, u8 kind, const u8 *tag, u32 room, BoolArg arg5, BoolArg arg6);
-void room_destroy(struct Room *obj, u32 flags);
-void room_step(struct Room *obj);
+struct Room *room_init(struct Room *room, u8 kind, const u8 *tag, u32 id, BoolArg runsEnterScript,
+                       BoolArg unusedArg);
+void room_destroy(struct Room *room, u32 flags);
+void room_step(struct Room *room);
 
 #endif /* GUARD_FIELD_ROOM_H */

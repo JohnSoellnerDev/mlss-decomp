@@ -5,9 +5,9 @@
 
 struct Room;
 
-void room_update(struct Room *obj);
-void room_save_backup(struct Room *obj);
-void room_restore_backup(struct Room *obj);
+void room_update(struct Room *room);
+void room_save_backup(struct Room *room);
+void room_restore_backup(struct Room *room);
 
 /* What the player can ask for; the switch keys (L, R) change what a bro's button does. */
 enum RoomKeys
@@ -22,10 +22,10 @@ enum RoomKeys
     KEYS_SHOULDERS_HELD = 7,
 };
 
-void room_step_contacts(struct Room *obj);
-void room_step_entries(struct Room *obj);
+void room_step_contacts(struct Room *room);
+void room_step_entries(struct Room *room);
 u32 room_bros_touching(struct Room *owner, u32 idx);
 bool room_test_keys(struct Room *room, u32 which);
-bool room_step_konami_code(struct Room *obj);
+bool room_step_konami_code(struct Room *room);
 
 #endif /* GUARD_FIELD_ROOM_UPDATE_H */

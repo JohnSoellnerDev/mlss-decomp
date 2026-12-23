@@ -40,60 +40,60 @@ extern const u8 gHeapTagBlock[];
 extern const u8 gHeapTagWaterShot[];
 
 /* Writes what the save file keeps of the room: how the bros act together, and where each of them is. */
-void room_write_save(struct Room *obj)
+void room_write_save(struct Room *room)
 {
     struct SaveRoom *saved = &gSaveFile->slots[gSaveSlotCtl.bits.slot].data.room;
     struct SaveBro *lead;
     struct SaveBro *partner;
 
-    saved->cameraFollows = obj->cameraFollows;
-    saved->maySwitch = obj->maySwitch;
-    saved->playerSteers = obj->playerSteers;
-    saved->leader = obj->leader;
-    saved->joinsOnTouch = obj->joinsOnTouch;
-    saved->together = obj->together;
-    saved->waterShots = obj->waterShots;
-    saved->pairMove = obj->pairMove;
-    saved->cameraTarget = obj->cameraTarget;
-    saved->switching = obj->switching;
-    saved->joinsOnLeave = obj->joinsOnLeave;
+    saved->cameraFollows = room->cameraFollows;
+    saved->maySwitch = room->maySwitch;
+    saved->playerSteers = room->playerSteers;
+    saved->leader = room->leader;
+    saved->joinsOnTouch = room->joinsOnTouch;
+    saved->together = room->together;
+    saved->waterShots = room->waterShots;
+    saved->pairMove = room->pairMove;
+    saved->cameraTarget = room->cameraTarget;
+    saved->switching = room->switching;
+    saved->joinsOnLeave = room->joinsOnLeave;
     saved->keyMask = gKeySoundMask;
 
-    lead = &saved->bros[obj->leader];
-    lead->room = obj->room;
-    lead->dir = obj->front->dir;
-    lead->x = obj->front->posX / 0x100;
-    lead->y = obj->front->posY / 0x100;
-    lead->z = obj->front->posZ / 0x100;
-    lead->zOffset = obj->front->zOffset / 0x100;
+    lead = &saved->bros[room->leader];
+    lead->room = room->room;
+    lead->dir = room->front->dir;
+    lead->x = room->front->posX / 0x100;
+    lead->y = room->front->posY / 0x100;
+    lead->z = room->front->posZ / 0x100;
+    lead->zOffset = room->front->zOffset / 0x100;
 
-    partner = &saved->bros[obj->leader ^ 1];
-    if (obj->leftBro == NO_BRO_LEFT)
+    partner = &saved->bros[room->leader ^ 1];
+    if (room->leftBro == NO_BRO_LEFT)
     {
-        partner->room = obj->room;
-        partner->dir = obj->back->dir;
-        partner->x = obj->back->posX / 0x100;
-        partner->y = obj->back->posY / 0x100;
-        partner->z = obj->back->posZ / 0x100;
-        partner->zOffset = obj->back->zOffset / 0x100;
+        partner->room = room->room;
+        partner->dir = room->back->dir;
+        partner->x = room->back->posX / 0x100;
+        partner->y = room->back->posY / 0x100;
+        partner->z = room->back->posZ / 0x100;
+        partner->zOffset = room->back->zOffset / 0x100;
     }
     else
     {
         s32 dir;
 
-        partner->room = obj->leftBroRoom;
-        dir = obj->leftBroDir;
+        partner->room = room->leftBroRoom;
+        dir = room->leftBroDir;
         ((s8 *)partner)[2] = (((s8 *)partner)[2] & ~7) | dir;
-        partner->x = obj->leftBroX / 0x100;
-        partner->y = obj->leftBroY / 0x100;
-        partner->z = obj->leftBroZ / 0x100;
-        partner->zOffset = obj->leftBroZOffset / 0x100;
+        partner->x = room->leftBroX / 0x100;
+        partner->y = room->leftBroY / 0x100;
+        partner->z = room->leftBroZ / 0x100;
+        partner->zOffset = room->leftBroZOffset / 0x100;
     }
 }
 
 /* The number of the bean spot the bro stands on, with 0x80 added if he is only near it, or -1. Mario finds
  * only the hidden ones. */
-u32 room_find_bean_spot(struct Room *obj, struct FieldObj *entry)
+u32 room_find_bean_spot(struct Room *room, struct FieldObj *entry)
 {
     struct BeanSpot *e;
     s32 i;
@@ -105,13 +105,13 @@ u32 room_find_bean_spot(struct Room *obj, struct FieldObj *entry)
     s32 top;
     s32 bottom;
 
-    if (obj->beanSpotCount != 0)
+    if (room->beanSpotCount != 0)
     {
-        e = obj->beanSpots;
+        e = room->beanSpots;
         px = entry->posX / 0x100;
         py = entry->posY / 0x100;
         tag = entry->posZ / 0x800;
-        for (i = 0; i < obj->beanSpotCount; e++, i++)
+        for (i = 0; i < room->beanSpotCount; e++, i++)
         {
             if (e->dug)
                 continue;
@@ -145,7 +145,7 @@ extern u8 gPopupSounds[];
 
 /* Shows picture `count` (1-4, 0: none) rising from a place in the room, such as the number of coins from a
  * block. If all popups are in use, the one that is furthest on is replaced. */
-void room_show_popup(struct Room *obj, s32 x, s32 y, s32 z, s32 h, s32 count, BoolArg unused, BoolArg sound)
+void room_show_popup(struct Room *room, s32 x, s32 y, s32 z, s32 h, s32 count, BoolArg unused, BoolArg sound)
 {
     struct RoomPopup *slot;
     s32 i;
@@ -159,9 +159,9 @@ void room_show_popup(struct Room *obj, s32 x, s32 y, s32 z, s32 h, s32 count, Bo
     picture = count - 1;
     for (i = 0; i < ROOM_POPUPS; i++)
     {
-        if (obj->gfx->popups[i].sprite->flags.hidden)
+        if (room->gfx->popups[i].sprite->flags.hidden)
         {
-            slot = &obj->gfx->popups[i];
+            slot = &room->gfx->popups[i];
             break;
         }
     }
@@ -170,10 +170,10 @@ void room_show_popup(struct Room *obj, s32 x, s32 y, s32 z, s32 h, s32 count, Bo
         furthest = -1;
         for (i = 0; i < ROOM_POPUPS; i++)
         {
-            if (obj->gfx->popups[i].sprite->frame > furthest)
+            if (room->gfx->popups[i].sprite->frame > furthest)
             {
-                slot = &obj->gfx->popups[i];
-                furthest = obj->gfx->popups[i].sprite->frame;
+                slot = &room->gfx->popups[i];
+                furthest = room->gfx->popups[i].sprite->frame;
             }
         }
     }
@@ -194,7 +194,7 @@ extern u8 *gItemMessageStart;
 
 /* Writes the message that names an item from a block and shows it in a moment. Coins and the like (kinds
  * 0-3) have none. */
-void room_build_item_message(struct Room *obj, u32 unused, u32 kind, u32 id, u32 flag)
+void room_build_item_message(struct Room *room, u32 unused, u32 kind, u32 id, u32 flag)
 {
     u8 *name = NULL;
     u8 *dst;
@@ -215,8 +215,8 @@ void room_build_item_message(struct Room *obj, u32 unused, u32 kind, u32 id, u32
     }
     if (name != NULL)
     {
-        field_script_clear_text_box(obj->script);
-        dst = obj->gfx->message;
+        field_script_clear_text_box(room->script);
+        dst = room->gfx->message;
         prefix = gItemMessageStart;
         while (*prefix != 0)
             *dst++ = *prefix++;
@@ -231,24 +231,24 @@ void room_build_item_message(struct Room *obj, u32 unused, u32 kind, u32 id, u32
         *dst++ = 0xFF;
         *dst = 0xA;
         dst[1] = 0;
-        obj->messageAtBottom = flag;
-        obj->messageDelay = 20;
+        room->messageAtBottom = flag;
+        room->messageDelay = 20;
     }
 }
 
 /* Loads the palettes of the room's objects, of the bros in the barrel or the water, and the shared ones. */
-void room_load_palettes(struct Room *obj, u16 id)
+void room_load_palettes(struct Room *room, u16 id)
 {
     u16 slotMask;
     u16 *palId;
     s32 i;
 
-    palId = obj->paletteList = (u16 *)room_objs_palettes(id, &obj->paletteCount);
-    for (i = 0; i < obj->paletteCount; i++, palId++)
+    palId = room->paletteList = (u16 *)room_objs_palettes(id, &room->paletteCount);
+    for (i = 0; i < room->paletteCount; i++, palId++)
         obj_palettes_load(0, *palId, 0, 0, 0, &slotMask, -1);
-    if (obj->pairMove == PAIR_MOVE_BARREL)
+    if (room->pairMove == PAIR_MOVE_BARREL)
         obj_palettes_load(0, 0x1003, 0, 0, 0, &slotMask, 0xC);
-    else if (obj->pairMove == PAIR_MOVE_WATER)
+    else if (room->pairMove == PAIR_MOVE_WATER)
         obj_palettes_load(0, 0x1004, 0, 0, 0, &slotMask, 0xC);
     obj_palettes_load(0, 0x8003, 0, 0, 0, &slotMask, 0xD);
     obj_palettes_load(0, 0x8000, 0, 0, 0, &slotMask, 0xE);
@@ -256,7 +256,7 @@ void room_load_palettes(struct Room *obj, u16 id)
 }
 
 /* Creates the sprites of the popups and of all objects, the leading bro first. */
-void room_create_sprites(struct Room *obj, u16 def)
+void room_create_sprites(struct Room *room, u16 def)
 {
     struct Sprite *sprite;
     s32 i;
@@ -265,22 +265,22 @@ void room_create_sprites(struct Room *obj, u16 def)
     for (i = 0; i < ROOM_POPUPS; i++)
     {
         sprite = sprite_new(0, 0x8009, 1, -1, -1, -1, -1);
-        obj->gfx->popups[i].sprite = sprite;
+        room->gfx->popups[i].sprite = sprite;
         sprite_set_anim(sprite, 0, -1, NULL, 0);
     }
 
-    OBJ_CALL(obj->entries[obj->leader], createSprite, obj->spriteList, obj->paletteList, obj->fader);
-    e = obj->entries[obj->leader ^ 1];
+    OBJ_CALL(room->entries[room->leader], createSprite, room->spriteList, room->paletteList, room->fader);
+    e = room->entries[room->leader ^ 1];
     if (e != NULL)
     {
-        OBJ_CALL(e, createSprite, obj->spriteList, obj->paletteList, obj->fader);
+        OBJ_CALL(e, createSprite, room->spriteList, room->paletteList, room->fader);
     }
-    for (i = 2; i < obj->entryCount; i++)
+    for (i = 2; i < room->entryCount; i++)
     {
-        OBJ_CALL(obj->entries[i], createSprite, obj->spriteList, obj->paletteList, obj->fader);
+        OBJ_CALL(room->entries[i], createSprite, room->spriteList, room->paletteList, room->fader);
     }
     for (i = 0; i < ROOM_SHOTS; i++)
-        shot_create_sprite(obj->shots[i]);
+        shot_create_sprite(room->shots[i]);
 }
 
 static inline void set_entry(struct Room *room, s32 index, struct FieldObj *entry)
@@ -291,7 +291,7 @@ static inline void set_entry(struct Room *room, s32 index, struct FieldObj *entr
 /* Makes the objects of object list `def`. The list has the objects of one type next to each other, so the
  * room notes where each type starts and how many it has. Entries 0 and 1 are the bros. A rock that was
  * broken before is not there any more. */
-void room_build_entries(struct Room *obj, u32 def)
+void room_build_entries(struct Room *room, u32 def)
 {
     s32 index;
     s32 slot;
@@ -299,63 +299,63 @@ void room_build_entries(struct Room *obj, u32 def)
     u32 firstWalker;
     struct FieldObj *entry;
 
-    room_objs_count(def, &obj->entryCount);
-    obj->charStart = 0;
-    obj->charCount = 0;
-    obj->enemyStart = 0;
-    obj->enemyCount = 0;
-    obj->blockStart = 0;
-    obj->blockCount = 0;
-    obj->rockStart = 0;
-    obj->rockCount = 0;
-    obj->barrelStart = 0;
-    obj->barrelCount = 0;
-    obj->screenStart = 0;
-    obj->screenCount = 0;
-    obj->boardStart = 0;
-    obj->boardCount = 0;
+    room_objs_count(def, &room->entryCount);
+    room->charStart = 0;
+    room->charCount = 0;
+    room->enemyStart = 0;
+    room->enemyCount = 0;
+    room->blockStart = 0;
+    room->blockCount = 0;
+    room->rockStart = 0;
+    room->rockCount = 0;
+    room->barrelStart = 0;
+    room->barrelCount = 0;
+    room->screenStart = 0;
+    room->screenCount = 0;
+    room->boardStart = 0;
+    room->boardCount = 0;
 
-    for (index = 0; index < obj->entryCount; index++)
+    for (index = 0; index < room->entryCount; index++)
     {
         kind = room_objs_type(def, index);
         switch (kind)
         {
         case FIELD_OBJ_BRO:
             entry = bro_init(heap_new(sizeof(struct FieldObj), 1, gHeapTagBro, 1), def, index);
-            if (obj->underwater)
+            if (room->underwater)
                 obj_set_speeds(entry, 0x100, 0x100, 0xD2, 0xD);
             else
                 obj_set_speeds(entry, 0x200, 0x200, 0x52C, 0x75);
-            entry->u.bro.button = &obj->buttons[index];
-            set_entry(obj, index, entry);
+            entry->u.bro.button = &room->buttons[index];
+            set_entry(room, index, entry);
             break;
         case FIELD_OBJ_CHAR:
-            set_entry(obj, index, obj_init(heap_new(FIELD_OBJ_SIZE, 1, gHeapTagFieldChar, 1), def, index));
-            if (obj->charStart == 0)
-                obj->charStart = index;
-            obj->charCount++;
+            set_entry(room, index, obj_init(heap_new(FIELD_OBJ_SIZE, 1, gHeapTagFieldChar, 1), def, index));
+            if (room->charStart == 0)
+                room->charStart = index;
+            room->charCount++;
             break;
         case FIELD_OBJ_BOARD:
-            set_entry(obj, index, obj_init(heap_new(FIELD_OBJ_SIZE, 1, gHeapTagBoard, 1), def, index));
-            if (obj->boardStart == 0)
-                obj->boardStart = index;
-            obj->boardCount++;
+            set_entry(room, index, obj_init(heap_new(FIELD_OBJ_SIZE, 1, gHeapTagBoard, 1), def, index));
+            if (room->boardStart == 0)
+                room->boardStart = index;
+            room->boardCount++;
             break;
         case FIELD_OBJ_ENEMY:
             set_entry(
-                obj, index,
+                room, index,
                 enemy_init(heap_new(FIELD_OBJ_SIZE_WITH(FieldObjEnemy), 1, gHeapTagEnemy, 1), def, index));
-            if (obj->entries[index]->u.enemy.body != NULL)
-                obj->entries[index]->u.enemy.body->index = index;
-            if (obj->enemyStart == 0)
-                obj->enemyStart = index;
-            obj->enemyCount++;
+            if (room->entries[index]->u.enemy.body != NULL)
+                room->entries[index]->u.enemy.body->index = index;
+            if (room->enemyStart == 0)
+                room->enemyStart = index;
+            room->enemyCount++;
             break;
         case FIELD_OBJ_BARREL:
-            set_entry(obj, index, obj_init(heap_new(FIELD_OBJ_SIZE, 1, gHeapTagBarrel, 1), def, index));
-            if (obj->barrelStart == 0)
-                obj->barrelStart = index;
-            obj->barrelCount++;
+            set_entry(room, index, obj_init(heap_new(FIELD_OBJ_SIZE, 1, gHeapTagBarrel, 1), def, index));
+            if (room->barrelStart == 0)
+                room->barrelStart = index;
+            room->barrelCount++;
             break;
         case FIELD_OBJ_ROCK:
             entry = obj_init(heap_new(FIELD_OBJ_SIZE, 1, gHeapTagRock, 1), def, index);
@@ -365,47 +365,47 @@ void room_build_entries(struct Room *obj, u32 def)
                 entry->visible = 0;
             }
             entry->stopsBuried = 1;
-            set_entry(obj, index, entry);
-            if (obj->rockStart == 0)
-                obj->rockStart = index;
-            obj->rockCount++;
+            set_entry(room, index, entry);
+            if (room->rockStart == 0)
+                room->rockStart = index;
+            room->rockCount++;
             break;
         case FIELD_OBJ_SCREEN:
-            obj->entries[index] =
+            room->entries[index] =
                 overlay_obj_init(heap_new(FIELD_OBJ_SIZE, 1, gHeapTagFieldScreenObj, 1), def, index);
-            if (obj->screenStart == 0)
-                obj->screenStart = index;
-            obj->screenCount++;
+            if (room->screenStart == 0)
+                room->screenStart = index;
+            room->screenCount++;
             break;
         case FIELD_OBJ_BLOCK:
-            obj->entries[index] =
+            room->entries[index] =
                 block_init(heap_new(FIELD_OBJ_SIZE_WITH(FieldObjBlock), 1, gHeapTagBlock, 1), def, index);
-            if (obj->blockStart == 0)
-                obj->blockStart = index;
-            obj->blockCount++;
+            if (room->blockStart == 0)
+                room->blockStart = index;
+            room->blockCount++;
             break;
         default:
-            obj->entries[index] = NULL;
+            room->entries[index] = NULL;
             break;
         }
-        obj->entries[index]->savedSolidToBros = obj->entries[index]->solidToBros;
-        obj->entries[index]->animSpeed = 0x10 >> obj->underwater;
-        obj->entries[index]->index = index;
+        room->entries[index]->savedSolidToBros = room->entries[index]->solidToBros;
+        room->entries[index]->animSpeed = 0x10 >> room->underwater;
+        room->entries[index]->index = index;
     }
 
-    obj->entries[obj->leader]->u.bro.leads = 1;
-    firstWalker = obj->charStart;
+    room->entries[room->leader]->u.bro.leads = 1;
+    firstWalker = room->charStart;
     if (firstWalker == 0)
     {
-        firstWalker = obj->boardStart;
+        firstWalker = room->boardStart;
         if (firstWalker == 0)
-            firstWalker = obj->enemyStart;
+            firstWalker = room->enemyStart;
     }
-    obj->walkerStart = firstWalker;
-    obj->walkerCount = obj->charCount + obj->boardCount + obj->enemyCount;
+    room->walkerStart = firstWalker;
+    room->walkerCount = room->charCount + room->boardCount + room->enemyCount;
 
     for (slot = 0; slot < ROOM_SHOTS; slot++)
-        obj->shots[slot] = NEW(shot_init(heap_new(sizeof(struct WaterShot), 1, gHeapTagWaterShot, 1), slot));
+        room->shots[slot] = NEW(shot_init(heap_new(sizeof(struct WaterShot), 1, gHeapTagWaterShot, 1), slot));
 }
 
 extern const u8 gHeapTagMapBlock[];

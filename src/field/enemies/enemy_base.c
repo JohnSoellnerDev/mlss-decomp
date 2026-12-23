@@ -1146,14 +1146,14 @@ bool objs_overlap_x_1(struct FieldObj *a, struct FieldObj *b)
 
 /* Whether the tile at (x, y) stops an enemy that is `span` high and stands at height z. Sets bit 0 of
  * *hitFlags for a tile that is open at the top. */
-bool enemy_cell_blocks(struct Room *obj, s32 x, s32 y, s32 z, s32 span, u8 dir, u16 *hitFlags)
+bool enemy_cell_blocks(struct Room *room, s32 x, s32 y, s32 z, s32 span, u8 dir, u16 *hitFlags)
 {
     s32 floorZ;
     s32 stepZ;
     s32 ceilZ;
     struct MapTile *tile;
 
-    tile = TILE_QUERY(obj->map, x, y, &floorZ, &stepZ, &ceilZ, true, (u8)(dir != 0));
+    tile = TILE_QUERY(room->map, x, y, &floorZ, &stepZ, &ceilZ, true, (u8)(dir != 0));
     if (hitFlags != NULL && (tile->kind == TILE_KIND_HARD || tile->kind == TILE_KIND_SHOTS_PASS))
         *hitFlags |= 1;
     if (!tile->openTop)

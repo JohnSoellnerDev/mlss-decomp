@@ -71,7 +71,7 @@ extern const u16 gKonamiCodeKeys[KONAMI_CODE_LENGTH];
 
 /* One frame of a room that is loaded: opens the screen that was asked for, goes on with what the room is
  * doing (Room.phase), lets the bros and the objects move, then moves the camera and places all sprites. */
-void room_update(struct Room *obj)
+void room_update(struct Room *room)
 {
     struct FieldObj **parts; /* walks obj->entries or a slice of it */
     s32 a;
@@ -82,169 +82,169 @@ void room_update(struct Room *obj)
     struct RoomZone *zone;
     s32 i;
 
-    if (obj->minigame != NO_MINIGAME)
+    if (room->minigame != NO_MINIGAME)
     {
-        room_start_minigame(obj);
+        room_start_minigame(room);
         return;
     }
-    if (obj->startsBattle)
+    if (room->startsBattle)
     {
-        room_start_battle(obj);
+        room_start_battle(room);
         return;
     }
-    if (obj->menuId != NO_MENU)
+    if (room->menuId != NO_MENU)
     {
-        room_open_menu(obj);
+        room_open_menu(room);
         return;
     }
-    if (obj->opensSaveMenu)
+    if (room->opensSaveMenu)
     {
-        room_open_save_menu(obj);
+        room_open_save_menu(room);
         return;
     }
-    if (obj->opensMap)
+    if (room->opensMap)
     {
-        room_open_map(obj);
+        room_open_map(room);
         return;
     }
-    if (obj->opensShop)
+    if (room->opensShop)
     {
-        room_open_shop(obj);
+        room_open_shop(room);
         return;
     }
-    if (obj->gameOver)
+    if (room->gameOver)
     {
-        room_start_game_over(obj);
+        room_start_game_over(room);
         return;
     }
-    if (obj->startsEnding)
+    if (room->startsEnding)
     {
-        room_start_ending(obj);
+        room_start_ending(room);
         return;
     }
 
-    if (obj->messageDelay > 0)
+    if (room->messageDelay > 0)
     {
-        obj->messageDelay--;
-        if (obj->phase >= ROOM_ENTER && obj->phase <= ROOM_FILL_WATER && obj->messageDelay == 0)
-            obj->messageDue = 1;
+        room->messageDelay--;
+        if (room->phase >= ROOM_ENTER && room->phase <= ROOM_FILL_WATER && room->messageDelay == 0)
+            room->messageDue = 1;
     }
-    obj->prevFlying = obj->flying;
-    if (!obj->inTransition && obj->battleScrolling)
+    room->prevFlying = room->flying;
+    if (!room->inTransition && room->battleScrolling)
     {
-        room_step_scroll(obj);
-        obj->battleScrolling = room_is_scrolling(obj);
+        room_step_scroll(room);
+        room->battleScrolling = room_is_scrolling(room);
     }
 
-    switch (obj->phase)
+    switch (room->phase)
     {
     case ROOM_IDLE:
         break;
     case ROOM_ENTER:
-        if (room_fade_running(obj))
+        if (room_fade_running(room))
             break;
-        if (obj->entering)
+        if (room->entering)
             break;
-        obj->phase = ROOM_PLAY;
-        obj->suspended = 0;
-        obj->noContacts = 0;
+        room->phase = ROOM_PLAY;
+        room->suspended = 0;
+        room->noContacts = 0;
         break;
     case ROOM_PLAY:
-        if (obj->restoresColour9 && !room_fade_running(obj))
+        if (room->restoresColour9 && !room_fade_running(room))
         {
-            BG_PALETTE(15)[9] = obj->savedColour9;
-            obj->restoresColour9 = 0;
+            BG_PALETTE(15)[9] = room->savedColour9;
+            room->restoresColour9 = 0;
             gSys.bgPalDirty |= 1 << 15;
         }
         key_sound_update();
-        room_step_konami_code(obj);
-        if (!obj->front->u.bro.joined && room_test_keys(obj, KEYS_SHOULDERS_PRESSED))
-            bros_reset_buttons(obj, 3);
-        if (obj->changingPlaces || obj->resumesPairMove)
+        room_step_konami_code(room);
+        if (!room->front->u.bro.joined && room_test_keys(room, KEYS_SHOULDERS_PRESSED))
+            bros_reset_buttons(room, 3);
+        if (room->changingPlaces || room->resumesPairMove)
             break;
-        back_bro_check_button(obj, (u32)obj->keys);
-        front_bro_check_button(obj, (u32)obj->keys);
+        back_bro_check_button(room, (u32)room->keys);
+        front_bro_check_button(room, (u32)room->keys);
         break;
     case ROOM_BROS_JOIN:
-        obj_step_move(obj->back, obj->entries);
-        if (obj_move_running(obj->back))
+        obj_step_move(room->back, room->entries);
+        if (obj_move_running(room->back))
             break;
-        obj->front->speedX = obj->front->speedY = obj->back->speedX = obj->back->speedY = 0;
-        obj->front->moveStopsAtObjs = obj->front->moveStopsAtTiles = obj->back->moveStopsAtObjs =
-            obj->back->moveStopsAtTiles = 0;
-        obj->front->u.bro.busy = obj->back->u.bro.busy = 0;
-        obj->back->moveSpeed = obj->front->moveSpeed = obj->front->walkSpeed;
-        obj->together = 1;
-        bros_line_up(obj, 0);
-        switch (obj->pairMove)
+        room->front->speedX = room->front->speedY = room->back->speedX = room->back->speedY = 0;
+        room->front->moveStopsAtObjs = room->front->moveStopsAtTiles = room->back->moveStopsAtObjs =
+            room->back->moveStopsAtTiles = 0;
+        room->front->u.bro.busy = room->back->u.bro.busy = 0;
+        room->back->moveSpeed = room->front->moveSpeed = room->front->walkSpeed;
+        room->together = 1;
+        bros_line_up(room, 0);
+        switch (room->pairMove)
         {
         case PAIR_MOVE_MINI:
-            if (obj->back->index == 0)
+            if (room->back->index == 0)
             {
-                obj->resumesPairMove = 1;
-                bros_start_resize(obj);
+                room->resumesPairMove = 1;
+                bros_start_resize(room);
             }
             break;
         case PAIR_MOVE_UNDERGROUND:
-            if (obj->back->index == 1)
+            if (room->back->index == 1)
             {
-                obj->resumesPairMove = 1;
-                bro_dig_out(obj, obj->back);
+                room->resumesPairMove = 1;
+                bro_dig_out(room, room->back);
             }
             break;
         case PAIR_MOVE_BARREL:
-            if (obj->back->index == 1)
+            if (room->back->index == 1)
             {
-                obj->resumesPairMove = 1;
-                bro_break_barrel(obj, obj->back);
-                obj->front->u.bro.busy = 1;
+                room->resumesPairMove = 1;
+                bro_break_barrel(room, room->back);
+                room->front->u.bro.busy = 1;
             }
             break;
         }
-        obj->phase = ROOM_PLAY;
-        obj->suspended = 0;
+        room->phase = ROOM_PLAY;
+        room->suspended = 0;
         break;
     case ROOM_SWITCH_LEADER:
-        room_step_scroll(obj);
-        if (room_is_scrolling(obj))
+        room_step_scroll(room);
+        if (room_is_scrolling(room))
             break;
-        if (obj->back->u.bro.button->savedPosB[0] != -1)
+        if (room->back->u.bro.button->savedPosB[0] != -1)
         {
-            obj->back->u.bro.button->listPos[0] = obj->back->u.bro.button->savedPosB[0];
-            obj->back->u.bro.button->savedPosB[0] = -1;
+            room->back->u.bro.button->listPos[0] = room->back->u.bro.button->savedPosB[0];
+            room->back->u.bro.button->savedPosB[0] = -1;
         }
-        obj->front->u.bro.button->savedPosB[0] = obj->front->u.bro.button->listPos[0];
-        obj->front->u.bro.button->listPos[0] = 0;
-        if (obj->cameraTarget == obj->leader)
-            obj->cameraTarget ^= 1;
-        obj->leader ^= 1;
-        gFieldScript->vars[SCRIPT_VAR(FIELD_VAR_LEAD_HERO)] = obj->leader;
-        gFieldScript->vars[SCRIPT_VAR(FIELD_VAR_CAMERA_TARGET)] = obj->cameraTarget;
-        obj->front = obj->entries[obj->leader];
-        obj->back = obj->entries[obj->leader ^ 1];
-        obj->front->u.bro.leads = 1;
-        obj->back->u.bro.leads = 0;
-        obj->front->u.bro.button->key = A_BUTTON;
-        obj->front->u.bro.button->switchKey = R_BUTTON;
-        obj->back->u.bro.button->key = B_BUTTON;
-        obj->back->u.bro.button->switchKey = L_BUTTON;
-        obj->front->u.bro.busy = 0;
-        obj->back->u.bro.busy = 0;
-        bro_update_button(obj, obj->front, 0, 0);
-        bro_update_button(obj, obj->back, 0, 0);
-        zone = obj->zones[0];
-        obj->zones[0] = obj->zones[1];
-        obj->zones[1] = zone;
-        obj->phase = ROOM_PLAY;
-        obj->suspended = 0;
+        room->front->u.bro.button->savedPosB[0] = room->front->u.bro.button->listPos[0];
+        room->front->u.bro.button->listPos[0] = 0;
+        if (room->cameraTarget == room->leader)
+            room->cameraTarget ^= 1;
+        room->leader ^= 1;
+        gFieldScript->vars[SCRIPT_VAR(FIELD_VAR_LEAD_HERO)] = room->leader;
+        gFieldScript->vars[SCRIPT_VAR(FIELD_VAR_CAMERA_TARGET)] = room->cameraTarget;
+        room->front = room->entries[room->leader];
+        room->back = room->entries[room->leader ^ 1];
+        room->front->u.bro.leads = 1;
+        room->back->u.bro.leads = 0;
+        room->front->u.bro.button->key = A_BUTTON;
+        room->front->u.bro.button->switchKey = R_BUTTON;
+        room->back->u.bro.button->key = B_BUTTON;
+        room->back->u.bro.button->switchKey = L_BUTTON;
+        room->front->u.bro.busy = 0;
+        room->back->u.bro.busy = 0;
+        bro_update_button(room, room->front, 0, 0);
+        bro_update_button(room, room->back, 0, 0);
+        zone = room->zones[0];
+        room->zones[0] = room->zones[1];
+        room->zones[1] = zone;
+        room->phase = ROOM_PLAY;
+        room->suspended = 0;
         break;
     case ROOM_FILL_WATER:
-        if (--obj->timer > 0)
+        if (--room->timer > 0)
             break;
-        bros_set_pair_move(obj, PAIR_MOVE_WATER, 0);
-        obj->front->u.bro.busy = 0;
-        obj->back->u.bro.busy = 0;
-        obj->phase = ROOM_PLAY;
+        bros_set_pair_move(room, PAIR_MOVE_WATER, 0);
+        room->front->u.bro.busy = 0;
+        room->back->u.bro.busy = 0;
+        room->phase = ROOM_PLAY;
         break;
     case ROOM_LEAVE_6:
     case ROOM_CHANGE_ROOM:
@@ -257,166 +257,166 @@ void room_update(struct Room *obj)
     case ROOM_GAME_OVER:
     case ROOM_ENDING:
     case ROOM_SWITCH_ROOM:
-        if (!obj->fadedOut)
+        if (!room->fadedOut)
         {
-            if (room_fade_running(obj))
+            if (room_fade_running(room))
                 break;
             set_vblank_handler(NULL, 0);
             DmaStop(0);
-            obj->fadedOut = 1;
+            room->fadedOut = 1;
             break;
         }
-        switch (obj->phase)
+        switch (room->phase)
         {
         case ROOM_CHANGE_ROOM:
         case ROOM_CHANGE_ROOM_SURFING:
-            if (obj->pairMove == PAIR_MOVE_SURF && obj->phase != ROOM_CHANGE_ROOM_SURFING)
+            if (room->pairMove == PAIR_MOVE_SURF && room->phase != ROOM_CHANGE_ROOM_SURFING)
             {
-                obj->exitDir = obj->front->dir;
-                obj->exitHeading = obj->front->heading;
+                room->exitDir = room->front->dir;
+                room->exitHeading = room->front->heading;
             }
-            obj->front->u.bro.busy = 0;
-            room_take_exit(obj);
-            obj->cameSurfing = obj->phase == ROOM_CHANGE_ROOM_SURFING;
+            room->front->u.bro.busy = 0;
+            room_take_exit(room);
+            room->cameSurfing = room->phase == ROOM_CHANGE_ROOM_SURFING;
             break;
         case ROOM_UNLOAD:
-            room_request_minigame(obj, 0);
-            room_start_minigame(obj);
-            obj->suspended = 1;
+            room_request_minigame(room, 0);
+            room_start_minigame(room);
+            room->suspended = 1;
             break;
         case ROOM_MENU:
-            room_request_menu(obj, -1);
-            room_open_menu(obj);
-            obj->suspended = 1;
+            room_request_menu(room, -1);
+            room_open_menu(room);
+            room->suspended = 1;
             break;
         case ROOM_SAVE_MENU:
-            room_request_save_menu(obj);
-            room_open_save_menu(obj);
-            obj->suspended = 1;
+            room_request_save_menu(room);
+            room_open_save_menu(room);
+            room->suspended = 1;
             break;
         case ROOM_MAP:
-            room_request_map(obj);
-            room_open_map(obj);
-            obj->suspended = 1;
+            room_request_map(room);
+            room_open_map(room);
+            room->suspended = 1;
             break;
         case ROOM_SHOP:
-            room_request_shop(obj, 0, 0);
-            room_open_shop(obj);
-            obj->suspended = 1;
+            room_request_shop(room, 0, 0);
+            room_open_shop(room);
+            room->suspended = 1;
             break;
         case ROOM_GAME_OVER:
-            room_request_game_over(obj);
-            room_start_game_over(obj);
+            room_request_game_over(room);
+            room_start_game_over(room);
             return;
         case ROOM_ENDING:
-            room_request_ending(obj);
-            room_start_ending(obj);
+            room_request_ending(room);
+            room_start_ending(room);
             return;
         case ROOM_SWITCH_ROOM:
         {
-            bro_update_button(obj, obj->front, 0, 0);
-            bro_update_button(obj, obj->back, 0, 0);
-            obj->leader ^= 1;
-            gFieldScript->vars[SCRIPT_VAR(FIELD_VAR_LEAD_HERO)] = obj->leader;
-            obj->back = obj->entries[obj->leader ^ 1];
+            bro_update_button(room, room->front, 0, 0);
+            bro_update_button(room, room->back, 0, 0);
+            room->leader ^= 1;
+            gFieldScript->vars[SCRIPT_VAR(FIELD_VAR_LEAD_HERO)] = room->leader;
+            room->back = room->entries[room->leader ^ 1];
             {
-                u16 id = obj->leftBroRoom;
-                u8 dir = obj->leftBroDir;
-                s32 x = obj->leftBroX;
-                s32 y = obj->leftBroY;
-                s32 z = obj->leftBroZ;
-                s32 zb = obj->leftBroZOffset;
+                u16 id = room->leftBroRoom;
+                u8 dir = room->leftBroDir;
+                s32 x = room->leftBroX;
+                s32 y = room->leftBroY;
+                s32 z = room->leftBroZ;
+                s32 zb = room->leftBroZOffset;
 
-                obj->leftBro = obj->leader ^ 1;
-                obj->leftBroRoom = obj->room;
-                obj->leftBroDir = obj->back->dir;
-                obj->leftBroX = obj->back->posX;
-                obj->leftBroY = obj->back->posY;
-                obj->leftBroZ = obj->back->posZ;
-                obj->leftBroZOffset = obj->back->zOffset;
-                obj->front->u.bro.busy = 0;
-                obj->back->u.bro.busy = 0;
-                room_change_room(obj, id, 0, dir, x, y, z + zb, 0, 0, -1, true);
-                obj->front->u.bro.leads = 1;
-                obj->back->u.bro.leads = 0;
+                room->leftBro = room->leader ^ 1;
+                room->leftBroRoom = room->room;
+                room->leftBroDir = room->back->dir;
+                room->leftBroX = room->back->posX;
+                room->leftBroY = room->back->posY;
+                room->leftBroZ = room->back->posZ;
+                room->leftBroZOffset = room->back->zOffset;
+                room->front->u.bro.busy = 0;
+                room->back->u.bro.busy = 0;
+                room_change_room(room, id, 0, dir, x, y, z + zb, 0, 0, -1, true);
+                room->front->u.bro.leads = 1;
+                room->back->u.bro.leads = 0;
             }
             break;
         }
         }
-        obj->phase = ROOM_IDLE;
+        room->phase = ROOM_IDLE;
         return;
     case ROOM_BATTLE:
-        if (obj->fadedOut)
+        if (room->fadedOut)
             break;
-        room_step_battle_transition(obj);
-        if (room_in_transition(obj))
+        room_step_battle_transition(room);
+        if (room_in_transition(room))
             break;
-        obj->fadedOut = 1;
-        if (!obj->transitionToBattle)
+        room->fadedOut = 1;
+        if (!room->transitionToBattle)
             break;
-        room_set_battle(obj, obj->touchedBattleId, obj->battleEntry, obj->battleBody != 0, obj->battleStart,
-                        -1, -1, 0, 0, 0, obj->battleBro);
-        room_start_battle(obj);
-        obj->phase = ROOM_IDLE;
+        room_set_battle(room, room->touchedBattleId, room->battleEntry, room->battleBody != 0,
+                        room->battleStart, -1, -1, 0, 0, 0, room->battleBro);
+        room_start_battle(room);
+        room->phase = ROOM_IDLE;
         return;
     }
 
-    bros_update_exhausted(obj);
-    room_slide_buttons(obj);
-    if (obj->phase == ROOM_PLAY)
+    bros_update_exhausted(room);
+    room_slide_buttons(room);
+    if (room->phase == ROOM_PLAY)
     {
-        if (room_test_keys(obj, KEYS_CHANGE_PLACES) && !obj->changingPlaces && obj->front->jumpFrame == -1 &&
-            obj->back->jumpFrame == -1 && obj->front->action <= ACTION_WALK &&
-            obj->back->action <= ACTION_WALK)
+        if (room_test_keys(room, KEYS_CHANGE_PLACES) && !room->changingPlaces &&
+            room->front->jumpFrame == -1 && room->back->jumpFrame == -1 &&
+            room->front->action <= ACTION_WALK && room->back->action <= ACTION_WALK)
         {
-            if (obj->maySwitch)
+            if (room->maySwitch)
             {
-                if (obj->together)
+                if (room->together)
                 {
-                    if (obj_compare_depth(obj->front, obj->back) == 0)
+                    if (obj_compare_depth(room->front, room->back) == 0)
                     {
-                        play_sound(SOUND_SWITCH_BRO(obj), -1);
-                        bros_change_places(obj, 0);
+                        play_sound(SOUND_SWITCH_BRO(room), -1);
+                        bros_change_places(room, 0);
                     }
                 }
                 else
                 {
-                    if (obj->leftBro == NO_BRO_LEFT)
-                        play_sound(SOUND_SWITCH_BRO(obj), -1);
-                    else if (obj->back->u.bro.button->savedPosB[0] != -1)
+                    if (room->leftBro == NO_BRO_LEFT)
+                        play_sound(SOUND_SWITCH_BRO(room), -1);
+                    else if (room->back->u.bro.button->savedPosB[0] != -1)
                     {
-                        obj->back->u.bro.button->listPos[0] = obj->back->u.bro.button->savedPosB[0];
-                        obj->back->u.bro.button->savedPosB[0] = -1;
+                        room->back->u.bro.button->listPos[0] = room->back->u.bro.button->savedPosB[0];
+                        room->back->u.bro.button->savedPosB[0] = -1;
                     }
-                    room_switch_bro(obj, 0);
-                    if (obj->leftBro != NO_BRO_LEFT)
+                    room_switch_bro(room, 0);
+                    if (room->leftBro != NO_BRO_LEFT)
                     {
-                        obj->front->u.bro.button->savedPosB[0] = obj->front->u.bro.button->listPos[0];
-                        obj->front->u.bro.button->listPos[0] = 0;
+                        room->front->u.bro.button->savedPosB[0] = room->front->u.bro.button->listPos[0];
+                        room->front->u.bro.button->listPos[0] = 0;
                     }
                 }
             }
             else
-                play_buzzer(obj);
+                play_buzzer(room);
         }
-        if (room_test_keys(obj, KEYS_MENU) && test_flag(gGameVars->roomFlags, NULL, FLAG_MENU_ON))
+        if (room_test_keys(room, KEYS_MENU) && test_flag(gGameVars->roomFlags, NULL, FLAG_MENU_ON))
         {
-            if (!obj->inAction)
+            if (!room->inAction)
             {
-                room_start_fade(obj, FADE_OUT, 8, 0, 0xFFFF, 0xFFFF);
+                room_start_fade(room, FADE_OUT, 8, 0, 0xFFFF, 0xFFFF);
                 play_sound(SOUND_OPEN_MENU, -1);
-                obj->phase = ROOM_MENU;
+                room->phase = ROOM_MENU;
             }
             else
-                play_buzzer(obj);
+                play_buzzer(room);
         }
     }
 
-    if (!obj->inTransition || (s8)obj->gfxState < 0)
+    if (!room->inTransition || (s8)room->gfxState < 0)
     {
-        parts = obj->entries;
+        parts = room->entries;
         {
-            s32 j = obj->entryCount;
+            s32 j = room->entryCount;
 
             for (; j != 0; j--, parts++)
             {
@@ -427,270 +427,270 @@ void room_update(struct Room *obj)
                 }
             }
         }
-        if (obj->blockStart != 0)
+        if (room->blockStart != 0)
         {
-            struct FieldObj **list = &obj->entries[obj->blockStart];
-            s32 j = obj->blockCount;
+            struct FieldObj **list = &room->entries[room->blockStart];
+            s32 j = room->blockCount;
 
             for (; j != 0; j--, list++)
             {
                 if (!(*list)->disabled)
-                    block_step_anim(*list, obj->task.runCount);
+                    block_step_anim(*list, room->task.runCount);
             }
         }
-        if (obj->walkerStart != 0)
+        if (room->walkerStart != 0)
         {
             s32 j;
 
-            parts = &obj->entries[obj->walkerStart];
-            j = obj->walkerCount;
+            parts = &room->entries[room->walkerStart];
+            j = room->walkerCount;
             for (; j != 0; j--, parts++)
             {
                 if (!(*parts)->moveHeld)
                     obj_step_jump(*parts);
             }
         }
-        if (obj->changingPlaces)
-            bros_step_change_places(obj);
-        if (!obj->battleScrolling)
+        if (room->changingPlaces)
+            bros_step_change_places(room);
+        if (!room->battleScrolling)
         {
-            if (obj->inTransition)
-                bros_step_battle_start(obj);
-            else if (obj->front->u.bro.joined)
-                bros_update(obj);
+            if (room->inTransition)
+                bros_step_battle_start(room);
+            else if (room->front->u.bro.joined)
+                bros_update(room);
             else
-                bros_step_walking(obj);
+                bros_step_walking(room);
         }
-        bros_check_buttons(obj);
-        bro_update_doing(obj->front, obj->pairMove);
-        bro_update_doing(obj->back, obj->pairMove);
-        if (obj->enemyCount != 0)
+        bros_check_buttons(room);
+        bro_update_doing(room->front, room->pairMove);
+        bro_update_doing(room->back, room->pairMove);
+        if (room->enemyCount != 0)
         {
-            struct FieldObj **list = &obj->entries[obj->enemyStart];
-            s32 j = obj->enemyCount;
+            struct FieldObj **list = &room->entries[room->enemyStart];
+            s32 j = room->enemyCount;
 
             for (; j != 0; j--, list++)
                 enemy_step_toss(*list);
         }
-        p = obj->shots;
+        p = room->shots;
         for (i = 0; i < ROOM_SHOTS; i++, p++)
-            shot_step(*p, obj->entries, obj->entryCount);
+            shot_step(*p, room->entries, room->entryCount);
     }
 
-    if (!obj->inTransition || (s8)obj->gfxState <= 0)
+    if (!room->inTransition || (s8)room->gfxState <= 0)
     {
-        if (obj->phase != ROOM_CHANGE_ROOM && obj->phase != ROOM_CHANGE_ROOM_SURFING && obj->cameraFollows &&
-            !obj->cameraAxes)
-            camera_update(obj, obj->cameraTarget);
-        obj->camX = obj->scrollX + obj->shakeX;
-        obj->camY = obj->scrollY + obj->shakeY;
-        if (obj->camX < 0)
-            obj->camX = 0;
-        else if (obj->camX > obj->mapWidth - SCREEN_WIDTH)
-            obj->camX = obj->mapWidth - SCREEN_WIDTH;
-        if (obj->camY < 0)
-            obj->camY = 0;
-        else if (obj->camY > obj->mapHeight - SCREEN_HEIGHT)
-            obj->camY = obj->mapHeight - SCREEN_HEIGHT;
-        parts = obj->entries;
-        if (!obj->inTransition)
+        if (room->phase != ROOM_CHANGE_ROOM && room->phase != ROOM_CHANGE_ROOM_SURFING &&
+            room->cameraFollows && !room->cameraAxes)
+            camera_update(room, room->cameraTarget);
+        room->camX = room->scrollX + room->shakeX;
+        room->camY = room->scrollY + room->shakeY;
+        if (room->camX < 0)
+            room->camX = 0;
+        else if (room->camX > room->mapWidth - SCREEN_WIDTH)
+            room->camX = room->mapWidth - SCREEN_WIDTH;
+        if (room->camY < 0)
+            room->camY = 0;
+        else if (room->camY > room->mapHeight - SCREEN_HEIGHT)
+            room->camY = room->mapHeight - SCREEN_HEIGHT;
+        parts = room->entries;
+        if (!room->inTransition)
         {
-            s32 j = obj->entryCount;
+            s32 j = room->entryCount;
 
             for (; j != 0; j--, parts++)
             {
-                OBJ_CALL(*parts, placeSprite, obj->camX, obj->camY, obj->entries);
+                OBJ_CALL(*parts, placeSprite, room->camX, room->camY, room->entries);
                 OBJ_CALL(*parts, refreshMotion, 0);
                 OBJ_CALL(*parts, updatePriority);
             }
         }
         else
         {
-            s32 j = obj->entryCount;
+            s32 j = room->entryCount;
 
             for (; j != 0; j--, parts++)
             {
-                OBJ_CALL(*parts, placeSprite, obj->camX, obj->camY, obj->entries);
+                OBJ_CALL(*parts, placeSprite, room->camX, room->camY, room->entries);
                 OBJ_CALL(*parts, updatePriority);
             }
         }
         {
             s32 j;
 
-            p = obj->shots;
+            p = room->shots;
             j = ROOM_SHOTS;
             for (; j != 0; j--, p++)
             {
-                shot_place_sprite(*p, obj->camX, obj->camY);
+                shot_place_sprite(*p, room->camX, room->camY);
                 shot_update_priority(*p);
             }
         }
     }
 
-    if (!obj->inTransition || (s8)obj->gfxState < 0)
+    if (!room->inTransition || (s8)room->gfxState < 0)
     {
-        if (obj->together && obj->front->posY == obj->back->posY)
+        if (room->together && room->front->posY == room->back->posY)
         {
-            if (obj->drawnInFront == 1)
-                obj->front->sprite->depth--;
-            else if (obj->drawnInFront == 2)
-                obj->back->sprite->depth--;
+            if (room->drawnInFront == 1)
+                room->front->sprite->depth--;
+            else if (room->drawnInFront == 2)
+                room->back->sprite->depth--;
         }
-        BRO_DRAW_ABOVE_SUPPORT(obj, obj->front)
-        BRO_DRAW_ABOVE_SUPPORT(obj, obj->back)
-        if ((a = obj->front->posY) / 256 < (b = obj->back->posY) / 256 ||
-            (a / 256 == b / 256 && obj->drawnInFront == 2))
+        BRO_DRAW_ABOVE_SUPPORT(room, room->front)
+        BRO_DRAW_ABOVE_SUPPORT(room, room->back)
+        if ((a = room->front->posY) / 256 < (b = room->back->posY) / 256 ||
+            (a / 256 == b / 256 && room->drawnInFront == 2))
         {
-            obj_sort_among(obj->front, obj->entries, obj->entryCount);
-            obj_sort_among(obj->back, obj->entries, obj->entryCount);
+            obj_sort_among(room->front, room->entries, room->entryCount);
+            obj_sort_among(room->back, room->entries, room->entryCount);
         }
         else
         {
-            obj_sort_among(obj->back, obj->entries, obj->entryCount);
+            obj_sort_among(room->back, room->entries, room->entryCount);
             {
-                struct FieldObj **list = obj->entries;
+                struct FieldObj **list = room->entries;
 
-                obj_sort_among(obj->front, obj->pairMove == PAIR_MOVE_UNDERGROUND ? list + 1 : list,
-                               obj->pairMove == PAIR_MOVE_UNDERGROUND ? obj->entryCount - 1
-                                                                      : obj->entryCount);
+                obj_sort_among(room->front, room->pairMove == PAIR_MOVE_UNDERGROUND ? list + 1 : list,
+                               room->pairMove == PAIR_MOVE_UNDERGROUND ? room->entryCount - 1
+                                                                       : room->entryCount);
             }
         }
-        room_place_popups(obj);
+        room_place_popups(room);
         sprites_step_anims();
-        if (obj->front->u.bro.sides || obj->front->u.bro.contact)
-            obj->contactKeys = obj->keys->held;
+        if (room->front->u.bro.sides || room->front->u.bro.contact)
+            room->contactKeys = room->keys->held;
     }
 
-    field_map_aim_camera(obj->map, obj->camX, obj->camY);
-    if (obj->messageDue)
+    field_map_aim_camera(room->map, room->camX, room->camY);
+    if (room->messageDue)
     {
-        u8 *text = obj->gfx->message;
+        u8 *text = room->gfx->message;
 
-        field_script_show_window((u32)obj->script, !obj->messageAtBottom ? 4 : 0x74, text, 0);
-        obj->messageDue = 0;
+        field_script_show_window((u32)room->script, !room->messageAtBottom ? 4 : 0x74, text, 0);
+        room->messageDue = 0;
     }
 }
 
 /* Takes a copy of the game's variables and of the room's flags that go with them. BUG: it copies four bytes
  * too many, past the end of the block. */
-void room_save_backup(struct Room *obj)
+void room_save_backup(struct Room *room)
 {
-    CpuCopy32(gGameVars, obj->backup->vars, sizeof(struct RoomBackup));
-    obj->backup->maySwitch = obj->maySwitch;
-    obj->backup->playerSteers = obj->playerSteers;
-    obj->backup->leader = obj->leader;
-    obj->backup->joinsOnTouch = obj->joinsOnTouch;
-    obj->backup->together = obj->together;
-    obj->backup->switching = obj->switching;
-    obj->backup->joinsOnLeave = obj->joinsOnLeave;
-    obj->backup->taken = 1;
+    CpuCopy32(gGameVars, room->backup->vars, sizeof(struct RoomBackup));
+    room->backup->maySwitch = room->maySwitch;
+    room->backup->playerSteers = room->playerSteers;
+    room->backup->leader = room->leader;
+    room->backup->joinsOnTouch = room->joinsOnTouch;
+    room->backup->together = room->together;
+    room->backup->switching = room->switching;
+    room->backup->joinsOnLeave = room->joinsOnLeave;
+    room->backup->taken = 1;
 }
 
 /* Goes back to the copy room_save_backup took. */
-void room_restore_backup(struct Room *obj)
+void room_restore_backup(struct Room *room)
 {
-    CpuCopy32(obj->backup->vars, gGameVars, sizeof(struct RoomBackup));
-    obj->maySwitch = obj->backup->maySwitch;
-    obj->playerSteers = obj->backup->playerSteers;
-    obj->leader = obj->backup->leader;
-    obj->joinsOnTouch = obj->backup->joinsOnTouch;
-    obj->together = obj->backup->together;
-    obj->switching = obj->backup->switching;
-    obj->joinsOnLeave = obj->backup->joinsOnLeave;
-    obj->backup->taken = 0;
+    CpuCopy32(room->backup->vars, gGameVars, sizeof(struct RoomBackup));
+    room->maySwitch = room->backup->maySwitch;
+    room->playerSteers = room->backup->playerSteers;
+    room->leader = room->backup->leader;
+    room->joinsOnTouch = room->backup->joinsOnTouch;
+    room->together = room->backup->together;
+    room->switching = room->backup->switching;
+    room->joinsOnLeave = room->backup->joinsOnLeave;
+    room->backup->taken = 0;
 }
 
 /* Lets every person, sign and enemy look at what it touches: the bros first, as far as they can be touched
  * in the state they are in, then the other objects. Broken barrels and rocks vanish. */
-void room_step_contacts(struct Room *obj)
+void room_step_contacts(struct Room *room)
 {
     s32 first;
     struct FieldObj **slot;
 
-    if (obj->charStart != 0)
+    if (room->charStart != 0)
     {
         u32 remaining;
 
-        slot = &obj->entries[obj->charStart];
-        for (remaining = obj->charCount; remaining != 0; remaining--)
+        slot = &room->entries[room->charStart];
+        for (remaining = room->charCount; remaining != 0; remaining--)
         {
-            if (!obj->changingPlaces)
+            if (!room->changingPlaces)
             {
-                if (obj->pairMove != PAIR_MOVE_UNDERGROUND)
-                    OBJ_CALL(*slot, resolveContacts, &obj->entries[obj->leader], 1, 0);
-                if (!obj->together || obj->pairMove == PAIR_MOVE_UNDERGROUND)
+                if (room->pairMove != PAIR_MOVE_UNDERGROUND)
+                    OBJ_CALL(*slot, resolveContacts, &room->entries[room->leader], 1, 0);
+                if (!room->together || room->pairMove == PAIR_MOVE_UNDERGROUND)
                 {
-                    OBJ_CALL(*slot, resolveContacts, &obj->entries[obj->leader ^ 1], 1, 0);
+                    OBJ_CALL(*slot, resolveContacts, &room->entries[room->leader ^ 1], 1, 0);
                 }
             }
-            OBJ_CALL(*slot, resolveContacts, &obj->entries[2], obj->entryCount - 2, 0);
+            OBJ_CALL(*slot, resolveContacts, &room->entries[2], room->entryCount - 2, 0);
             slot++;
         }
     }
-    if (obj->boardStart != 0)
+    if (room->boardStart != 0)
     {
-        struct FieldObj **slot = &obj->entries[obj->boardStart];
-        u32 remaining = obj->boardCount;
+        struct FieldObj **slot = &room->entries[room->boardStart];
+        u32 remaining = room->boardCount;
 
         while (remaining != 0)
         {
             u32 sel;
             u32 count;
 
-            if (obj->pairMove == PAIR_MOVE_UNDERGROUND)
+            if (room->pairMove == PAIR_MOVE_UNDERGROUND)
             {
-                OBJ_CALL(*slot, resolveContacts, obj->entries, 1, 0);
+                OBJ_CALL(*slot, resolveContacts, room->entries, 1, 0);
                 sel = 2;
-                count = obj->entryCount - 2;
+                count = room->entryCount - 2;
             }
             else
             {
                 sel = 0;
-                count = obj->entryCount;
+                count = room->entryCount;
             }
-            OBJ_CALL(*slot, resolveContacts, &obj->entries[sel], count, 0);
+            OBJ_CALL(*slot, resolveContacts, &room->entries[sel], count, 0);
             remaining--;
             slot++;
         }
     }
-    if (obj->enemyStart != 0)
+    if (room->enemyStart != 0)
     {
-        struct FieldObj **slot = &obj->entries[obj->enemyStart];
-        u32 remaining = obj->enemyCount;
+        struct FieldObj **slot = &room->entries[room->enemyStart];
+        u32 remaining = room->enemyCount;
 
         while (remaining != 0)
         {
             u32 sel;
             u32 count;
 
-            if (obj->pairMove == PAIR_MOVE_BARREL)
+            if (room->pairMove == PAIR_MOVE_BARREL)
             {
                 sel = 1;
-                count = obj->entryCount - 1;
+                count = room->entryCount - 1;
             }
             else
             {
                 sel = 2;
-                count = obj->entryCount - 2;
+                count = room->entryCount - 2;
             }
-            OBJ_CALL(*slot, resolveContacts, &obj->entries[sel], count, 0);
+            OBJ_CALL(*slot, resolveContacts, &room->entries[sel], count, 0);
             enemy_end_blink(*slot);
             remaining--;
             slot++;
         }
     }
-    if (obj->barrelStart != 0)
-        first = obj->barrelStart;
-    else if (obj->rockStart != 0)
-        first = obj->rockStart;
+    if (room->barrelStart != 0)
+        first = room->barrelStart;
+    else if (room->rockStart != 0)
+        first = room->rockStart;
     else
         first = 0;
     if (first > 0)
     {
         u32 remaining;
 
-        slot = &obj->entries[first];
-        remaining = obj->barrelCount + obj->rockCount;
+        slot = &room->entries[first];
+        remaining = room->barrelCount + room->rockCount;
         while (remaining != 0)
         {
             struct FieldObj *e = *slot;
@@ -710,36 +710,36 @@ void room_step_contacts(struct Room *obj)
 }
 
 /* Moves everything in the room but the bros, from the first object of any kind on. */
-void room_step_entries(struct Room *obj)
+void room_step_entries(struct Room *room)
 {
     s32 first;
     u32 remaining;
     struct FieldObj **slot;
 
-    if (obj->charStart != 0)
-        first = obj->charStart;
-    else if (obj->boardStart != 0)
-        first = obj->boardStart;
-    else if (obj->enemyStart != 0)
-        first = obj->enemyStart;
-    else if (obj->barrelStart != 0)
-        first = obj->barrelStart;
-    else if (obj->rockStart != 0)
-        first = obj->rockStart;
-    else if (obj->blockStart != 0)
-        first = obj->blockStart;
+    if (room->charStart != 0)
+        first = room->charStart;
+    else if (room->boardStart != 0)
+        first = room->boardStart;
+    else if (room->enemyStart != 0)
+        first = room->enemyStart;
+    else if (room->barrelStart != 0)
+        first = room->barrelStart;
+    else if (room->rockStart != 0)
+        first = room->rockStart;
+    else if (room->blockStart != 0)
+        first = room->blockStart;
     else
         first = 0;
 
     if (first > 0)
     {
-        slot = &obj->entries[first];
-        remaining = obj->entryCount - first;
+        slot = &room->entries[first];
+        remaining = room->entryCount - first;
         while (remaining != 0)
         {
             obj_check_move_end(*slot);
             OBJ_CALL(*slot, stopAtTiles);
-            OBJ_CALL(*slot, updateDepth, obj->entries, 0);
+            OBJ_CALL(*slot, updateDepth, room->entries, 0);
             obj_update_action(*slot);
             remaining--;
             slot++;
@@ -895,32 +895,32 @@ bool room_test_keys(struct Room *room, u32 which)
 
 /* Follows the Konami code: up to half a second between the keys, then it starts over. Returns 1 when it is
  * complete; nothing in the game uses that. */
-bool room_step_konami_code(struct Room *obj)
+bool room_step_konami_code(struct Room *room)
 {
     if (gSys.keys[0].pressed != 0)
     {
-        if (gSys.keys[0].pressed == gKonamiCodeKeys[obj->konamiPos])
+        if (gSys.keys[0].pressed == gKonamiCodeKeys[room->konamiPos])
         {
-            obj->konamiPos++;
-            if ((u8)obj->konamiPos == KONAMI_CODE_LENGTH)
+            room->konamiPos++;
+            if ((u8)room->konamiPos == KONAMI_CODE_LENGTH)
             {
-                obj->konamiPos = 0;
-                obj->konamiTimer = -1;
+                room->konamiPos = 0;
+                room->konamiTimer = -1;
                 return true;
             }
-            obj->konamiTimer = 30;
+            room->konamiTimer = 30;
         }
         else
         {
-            obj->konamiPos = 0;
-            obj->konamiTimer = -1;
+            room->konamiPos = 0;
+            room->konamiTimer = -1;
         }
     }
-    obj->konamiTimer--;
-    if ((s16)obj->konamiTimer <= 0)
+    room->konamiTimer--;
+    if ((s16)room->konamiTimer <= 0)
     {
-        obj->konamiPos = 0;
-        obj->konamiTimer = -1;
+        room->konamiPos = 0;
+        room->konamiTimer = -1;
     }
     return false;
 }
