@@ -271,6 +271,34 @@ void text_box_open_text(struct TextLayer *layer, u8 index, s16 x, s16 y, u8 widt
 extern u8 *gTextMarkSelected;
 extern u8 *gTextMarkOther;
 
+/* What text_print_char returns: a character, or 0xFF00 | the command. TEXT_CODE is the control code (enum TextCode),
+ * 0 for a character. */
+#define TEXT_CODE(c) (((c) & 0xFFE0) == 0xFF00 ? (c) & 0x1F : 0)
+#define TEXT_LINE_END 0xFF00
+
+/* Where the hand points from, seen from the start of the choice's text */
+#define CHOICE_CURSOR_X 11
+#define CHOICE_CURSOR_Y -7
+
+/* The cursor goes to the choice before or after; from one end of the list to the other */
+#define CHOICE_PREVIOUS(cursor)                 \
+    {                                           \
+        if (cursor->choice != 0)                \
+            cursor->choice--;                   \
+        else                                    \
+            cursor->choice = cursor->count - 1; \
+        play_sound(SE_CHOICE_MOVE, -1);         \
+    }
+
+#define CHOICE_NEXT(cursor)                     \
+    {                                           \
+        if (cursor->choice < cursor->count - 1) \
+            cursor->choice++;                   \
+        else                                    \
+            cursor->choice = 0;                 \
+        play_sound(SE_CHOICE_MOVE, -1);         \
+    }
+
 /* One frame of the text layer: the cursor and the keys, then the boxes, each of which prints a letter every
  * other frame, or the rest of its page at once. Returns the boxes that are still there, bit i for box i. */
 u16 text_layer_update(struct TextLayer *layer)
@@ -284,11 +312,10 @@ u16 text_layer_update(struct TextLayer *layer)
     u16 idle;
     u16 cleared;
     s16 i;
-    u8 count;
-    s32 c;
-    u8 mode;
-    u32 w;
-    u32 snd;
+    s32 code;
+    u8 soundMode;
+    u32 textHeight;
+    u32 sound;
 
     if (layer->state->openBoxes == 0)
         return 0;
@@ -308,44 +335,28 @@ u16 text_layer_update(struct TextLayer *layer)
             {
                 if (gSys.keys[0].fired & DPAD_UP)
                 {
-                    if (cursor->choice != 0)
-                        cursor->choice--;
-                    else
-                        cursor->choice = cursor->count - 1;
-                    play_sound(SE_CHOICE_MOVE, -1);
+                    CHOICE_PREVIOUS(cursor)
                 }
             }
             else if (gSys.keys[0].held & DPAD_LEFT)
             {
                 if (gSys.keys[0].fired & DPAD_LEFT)
                 {
-                    if (cursor->choice != 0)
-                        cursor->choice--;
-                    else
-                        cursor->choice = cursor->count - 1;
-                    play_sound(SE_CHOICE_MOVE, -1);
+                    CHOICE_PREVIOUS(cursor)
                 }
             }
             else if (gSys.keys[0].held & DPAD_DOWN)
             {
                 if (gSys.keys[0].fired & DPAD_DOWN)
                 {
-                    if (cursor->choice < cursor->count - 1)
-                        cursor->choice++;
-                    else
-                        cursor->choice = 0;
-                    play_sound(SE_CHOICE_MOVE, -1);
+                    CHOICE_NEXT(cursor)
                 }
             }
             else if (gSys.keys[0].held & DPAD_RIGHT)
             {
                 if (gSys.keys[0].fired & DPAD_RIGHT)
                 {
-                    if (cursor->choice < cursor->count - 1)
-                        cursor->choice++;
-                    else
-                        cursor->choice = 0;
-                    play_sound(SE_CHOICE_MOVE, -1);
+                    CHOICE_NEXT(cursor)
                 }
             }
             cursor->x = gTextCursor->choiceX[gTextCursor->choice];
@@ -354,8 +365,8 @@ u16 text_layer_update(struct TextLayer *layer)
         else if (cursor->count == 0)
         {
             box = &layer->state->boxes[layer->state->choiceBox];
-            cursor->x = box->width * 8 + box->x - 0x11;
-            cursor->y = box->height * 8 + box->y - 0x14;
+            cursor->x = box->x + box->width * 8 - 17;
+            cursor->y = box->y + box->height * 8 - 20;
             layer->state->cursorNew++;
             gTextCursor->count++;
         }
@@ -451,117 +462,119 @@ u16 text_layer_update(struct TextLayer *layer)
         }
         printer = &box->printer;
         box->dirtyLength = 0;
-        mode = box->soundMode;
-    loop:
-        c = text_print_char(printer);
-        if (c == 0)
+        soundMode = box->soundMode;
+    next_char: /* a loop up to the end of the switch; written as one, it gets other registers */
+        code = text_print_char(printer);
+        if (code == 0)
             continue;
-        if (c != 0xFF00)
+        if (code != TEXT_LINE_END)
         {
-            switch ((c & 0xFFE0) == 0xFF00 ? c & 0x1F : 0)
+            switch (TEXT_CODE(code))
             {
             case 0:
-                box->fast = box->fast | layer->state->skip;
-                if (mode != TEXT_SOUND_STOP)
+                box->fast |= layer->state->skip;
+                if (soundMode != TEXT_SOUND_STOP)
                 {
                     if (box->fast)
-                        mode = TEXT_SOUND_HURRY;
+                        soundMode = TEXT_SOUND_HURRY;
                 }
                 else
                 {
-                    mode = TEXT_SOUND_START;
+                    soundMode = TEXT_SOUND_START;
                 }
                 box->dirtyLength = 1;
-                if (box->fast || c == 0xFF)
-                    goto loop;
+                if (box->fast || code == 0xFF)
+                    goto next_char;
                 break;
             case TEXT_CODE_NEW_PAGE:
                 text_box_new_page(layer, box);
                 box->cleared = 1;
                 box->fast = 0;
-                mode = TEXT_SOUND_STOP;
-                snd = box->sound;
-                if (snd > 4)
+                soundMode = TEXT_SOUND_STOP;
+                sound = box->sound;
+                if (sound > 4)
                 {
-                    sound_stop_song(gTextSounds[snd]);
+                    sound_stop_song(gTextSounds[sound]);
                     box->sound = 1;
                 }
-                goto loop;
+                goto next_char;
             case TEXT_CODE_FAST:
                 box->fast = 1;
-                mode = TEXT_SOUND_HURRY;
-                goto loop;
+                soundMode = TEXT_SOUND_HURRY;
+                goto next_char;
             case TEXT_CODE_CHOICE:
                 if (gTextCursor->count == 0)
                 {
-                    if (box->fast && (mode & TEXT_SOUND_START))
-                        mode = TEXT_SOUND_HURRY;
+                    if (box->fast && (soundMode & TEXT_SOUND_START))
+                        soundMode = TEXT_SOUND_HURRY;
                     gTextCursor->kind = TEXT_CURSOR_HAND;
                     gTextCursor->choice = 0;
                     layer->state->cursorOff = 0;
                     layer->state->cursorNew++;
                 }
-                gTextCursor->choiceX[gTextCursor->count] = ((box->x & ~7) + printer->x) + 11;
-                gTextCursor->choiceY[gTextCursor->count] = (u16)((box->y & ~7) + printer->y) + -7;
+                gTextCursor->choiceX[gTextCursor->count] = (box->x & ~7) + printer->x + CHOICE_CURSOR_X;
+                gTextCursor->choiceY[gTextCursor->count] =
+                    (u16)((box->y & ~7) + printer->y) + CHOICE_CURSOR_Y;
                 gTextCursor->count++;
-                goto loop;
+                goto next_char;
             case TEXT_CODE_PAUSE:
                 if (box->skipPauses)
                 {
                     box->skipPauses--;
-                    goto loop;
+                    goto next_char;
                 }
-                if (mode & TEXT_SOUND_START)
-                    mode = TEXT_SOUND_STOP;
+                if (soundMode & TEXT_SOUND_START)
+                    soundMode = TEXT_SOUND_STOP;
                 box->paused = 1;
                 break;
             case TEXT_CODE_PLACE:
-                c = *printer->text++;
+                code = *printer->text++;
+                /* A bug: unless this is 0, the boxes after this one do nothing in this frame. */
                 idle = box->y % 8;
-                memcpy(&copy, printer, 0x14);
-                w = text_measure_pages(copy, 0) & 0xFFFF;
-                switch (c)
+                memcpy(&copy, printer, sizeof(struct TextPrinter));
+                textHeight = text_measure_pages(copy, 0) & 0xFFFF;
+                switch (code)
                 {
                 case 0:
                     lineY = 9;
                     break;
                 case 1:
-                    lineY = (u16)((box->height - 1) * 8 - w + 10) >> 1;
+                    lineY = (u16)((box->height - 1) * 8 - textHeight + 10) / 2;
                     break;
                 case 2:
-                    lineY = (box->height - 1) * 8 - w - 4;
+                    lineY = (box->height - 1) * 8 - textHeight - 4;
                     break;
                 }
                 text_set_string(printer, 0, idle + lineY, printer->text);
-                goto loop;
+                goto next_char;
             case TEXT_CODE_WAIT:
-                if (mode & TEXT_SOUND_START)
-                    mode = TEXT_SOUND_STOP;
+                if (soundMode & TEXT_SOUND_START)
+                    soundMode = TEXT_SOUND_STOP;
                 box->waitFrames = *printer->text++;
                 break;
             case TEXT_CODE_MARK:
-                c = *printer->text++;
+                code = *printer->text++;
                 box->resumeText = printer->text;
-                if (*gTextInsert->compare != c)
+                if (*gTextInsert->compare != code)
                     printer->text = gTextMarkOther;
                 else
                     printer->text = gTextMarkSelected;
-                goto loop;
+                goto next_char;
             case TEXT_CODE_ITEM_NAME:
                 printer->text++;
                 box->resumeText = printer->text;
                 printer->text = copy_item_name(box->insert, *gTextInsert->itemId);
-                goto loop;
+                goto next_char;
             case TEXT_CODE_NUMBER:
                 printer->text++;
                 box->resumeText = printer->text;
                 printer->text = format_decimal(box->insert, 0, *gTextInsert->number);
-                goto loop;
+                goto next_char;
             case TEXT_CODE_NUMBER_WIDTH:
-                c = *printer->text++;
+                code = *printer->text++;
                 box->resumeText = printer->text;
-                printer->text = format_decimal(box->insert, c, *gTextInsert->number);
-                goto loop;
+                printer->text = format_decimal(box->insert, code, *gTextInsert->number);
+                goto next_char;
             case TEXT_CODE_KEY:
                 if (gTextCursor->count == 0)
                 {
@@ -571,15 +584,15 @@ u16 text_layer_update(struct TextLayer *layer)
                 }
                 else
                     printer->text++;
-                if (mode & TEXT_SOUND_START)
-                    mode = TEXT_SOUND_STOP;
+                if (soundMode & TEXT_SOUND_START)
+                    soundMode = TEXT_SOUND_STOP;
                 box->fast = 0;
                 layer->state->waitsForKey = 1;
                 layer->state->choiceBox = i;
                 break;
             case TEXT_CODE_RETURN:
-                if (mode & TEXT_SOUND_START)
-                    mode = TEXT_SOUND_STOP;
+                if (soundMode & TEXT_SOUND_START)
+                    soundMode = TEXT_SOUND_STOP;
                 if (box->resumeText == NULL)
                 {
                     if (box->flags & TEXT_BOX_AUTO_CLOSE)
@@ -590,7 +603,7 @@ u16 text_layer_update(struct TextLayer *layer)
                             text_box_close(layer, i);
                             layer->state->openBoxes &= ~cleared;
                             cleared = 0;
-                            text_sound_update(layer, box->sound, mode);
+                            text_sound_update(layer, box->sound, soundMode);
                             box->soundMode = TEXT_SOUND_STOP;
                             continue;
                         }
@@ -604,7 +617,7 @@ u16 text_layer_update(struct TextLayer *layer)
                     {
                         text_box_draw_pointer(layer, box, i);
                         drawn |= 1 << i;
-                        text_sound_update(layer, box->sound, mode);
+                        text_sound_update(layer, box->sound, soundMode);
                         box->soundMode = TEXT_SOUND_STOP;
                         continue;
                     }
@@ -612,7 +625,7 @@ u16 text_layer_update(struct TextLayer *layer)
                 }
                 printer->text = box->resumeText;
                 box->resumeText = NULL;
-                goto loop;
+                goto next_char;
             }
         }
         if (box->dirtyLength)
@@ -623,9 +636,9 @@ u16 text_layer_update(struct TextLayer *layer)
         }
         text_box_draw_pointer(layer, box, i);
         drawn |= 1 << i;
-        text_sound_update(layer, box->sound, mode);
-        box->soundMode =
-            (mode == TEXT_SOUND_STOP || mode == TEXT_SOUND_HURRY) ? TEXT_SOUND_STOP : TEXT_SOUND_PLAYS;
+        text_sound_update(layer, box->sound, soundMode);
+        box->soundMode = (soundMode == TEXT_SOUND_STOP || soundMode == TEXT_SOUND_HURRY) ? TEXT_SOUND_STOP
+                                                                                         : TEXT_SOUND_PLAYS;
     }
     if (drawn == 0 || layer->state->frame > 1)
         layer->state->frame = 0;
@@ -633,10 +646,7 @@ u16 text_layer_update(struct TextLayer *layer)
         text_layer_copy_maps(layer, layer->state->openBoxes ^ layer->state->mappedBoxes);
     layer->state->mappedBoxes = layer->state->openBoxes;
     layer->state->busyBoxes &= drawn;
-    do
-    {
-        layer->state->skip = 0;
-    } while (0);
+    layer->state->skip = 0;
     return drawn;
 }
 
