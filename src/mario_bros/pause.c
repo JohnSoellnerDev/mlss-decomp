@@ -5,7 +5,7 @@
 #include "mario_bros/main.h"
 #include "mario_bros/panel_draw.h"
 #include "mario_bros/pause.h"
-#include "mario_bros/roller.h"
+#include "mario_bros/result_draw.h"
 #include "mario_bros/song.h"
 
 #define PAUSE_CURSOR_TILE 0x251
@@ -57,7 +57,7 @@ void mb_pause_menu(u16 keys)
     sprite.objMode = 0;
     sprite.size = 0;
     sprite.palette = 6;
-    mb_draw_hud_row(25, 88, 48);
+    mb_draw_stage_title(25, 88, 48);
     sprite.shape = 0;
     sprite.palette = 9;
     sprite.y = 76;
@@ -130,5 +130,5 @@ void mb_pause_menu(u16 keys)
             gMb.game->drawSprite(&sprite);
         }
     }
-    mb_draw_figures_and_effects();
+    mb_draw_field();
 }

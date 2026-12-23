@@ -8,7 +8,7 @@
 #include "mario_bros/m4a.h"
 #include "mario_bros/main.h"
 #include "mario_bros/player_setup.h"
-#include "mario_bros/scene_map.h"
+#include "mario_bros/field_setup.h"
 #include "mario_bros/screen_util.h"
 
 #define LAVA_GLOW_TILES ((void *)(VRAM + 0x5A00)) /* changes on its own in the stages with lava */

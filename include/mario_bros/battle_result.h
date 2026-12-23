@@ -33,7 +33,7 @@ enum MbBattlePhase
     BATTLE_TRY_AGAIN = 21
 };
 
-/* What mb_draw_roller_panel shows of every player */
+/* What mb_result_draw_table shows of every player */
 enum MbResultView
 {
     RESULT_VIEW_WAIT = 0,
@@ -67,9 +67,9 @@ struct MbBattleResult
     /* 35 */ u8 blinkTimer;
 };
 
-extern const u8 gRollerFrameLimitPlain[4]; /* frames that a picture stays */
-extern const u8 gRollerFrameLimitFlagged[4];
-extern const u16 gRollerEndObjPalettes[0x100];
+extern const u8 gWinnerFaceDurations[4]; /* frames that a picture stays */
+extern const u8 gLoserFaceDurations[4];
+extern const u16 gResultObjPalettes[0x100];
 
 void mb_battle_title(void);
 void mb_battle_play(void);

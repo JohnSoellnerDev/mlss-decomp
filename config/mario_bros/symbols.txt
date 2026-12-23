@@ -134,31 +134,31 @@
 08F55C90 mb_battle_step thumb
 08F55CB8 mb_byte_to_bcd thumb
 08F55D00 mb_pause_menu thumb
-08F55FC0 mb_battle_draw_meters thumb
-08F56184 mb_draw_scene_map thumb
-08F563F0 mb_place_block_cells thumb
-08F56528 mb_setup_scene_gfx thumb
-08F568DC mb_draw_hud_row thumb
-08F56A3C mb_draw_hud_strip thumb
-08F56AA8 mb_roller_init thumb
-08F56B30 mb_roller_clear_cells thumb
-08F56BA8 mb_roller_tick thumb
-08F56C58 mb_draw_roller_stage_row thumb
-08F56D74 mb_draw_figure_icon thumb
-08F56E84 mb_timers_decay thumb
-08F56F00 mb_roller_draw_fixed_rows thumb
-08F56FF0 mb_draw_box_frame thumb
-08F570D8 mb_draw_roller_frames thumb
-08F571A8 mb_draw_symbol_row_10 thumb
-08F5724C mb_roller_draw_symbol_row thumb
-08F572D4 mb_draw_symbol_row_8 thumb
-08F57344 mb_roller_count_inc thumb
-08F57374 mb_draw_symbol_cluster thumb
-08F5753C mb_draw_icon_pair thumb
-08F575AC mb_draw_roller_count_cell thumb
-08F576D8 mb_draw_roller_panel thumb
-08F57F28 mb_noop_stub thumb
-08F57F2C mb_draw_figures_and_effects thumb
+08F55FC0 mb_draw_coin_meters thumb
+08F56184 mb_draw_back_picture thumb
+08F563F0 mb_place_coins thumb
+08F56528 mb_field_setup thumb
+08F568DC mb_draw_stage_title thumb
+08F56A3C mb_draw_total_title thumb
+08F56AA8 mb_result_init thumb
+08F56B30 mb_result_draw_coins thumb
+08F56BA8 mb_result_flash_coins thumb
+08F56C58 mb_result_draw_winner thumb
+08F56D74 mb_draw_face thumb
+08F56E84 mb_result_scroll_home thumb
+08F56F00 mb_draw_framed_number thumb
+08F56FF0 mb_draw_box thumb
+08F570D8 mb_result_draw_boxes thumb
+08F571A8 mb_result_draw_press_start thumb
+08F5724C mb_draw_unused_label thumb
+08F572D4 mb_result_draw_try_again thumb
+08F57344 mb_result_count_win thumb
+08F57374 mb_draw_burst thumb
+08F5753C mb_draw_face_number thumb
+08F575AC mb_draw_wins thumb
+08F576D8 mb_result_draw_table thumb
+08F57F28 mb_result_nop thumb
+08F57F2C mb_draw_field thumb
 08F57FCC mb_battle_title thumb
 08F58038 mb_battle_play thumb
 08F58070 mb_battle_end thumb
@@ -836,23 +836,23 @@
 08F9F11C gBattlePhaseTable data size=58
 08F9F174 gFieldFirstTiles data size=8
 08F9F17C gFieldSecondTiles data size=8
-08F9F184 gScenePatternVariant0 data size=80
-08F9F204 gScenePatternVariant1 data size=80
-08F9F284 gScenePatternVariant2 data size=80
-08F9F304 gScenePatternVariant3 data size=80
-08F9F384 gSceneBlockMap0 data size=40
-08F9F3C4 gSceneBlockMap1 data size=40
-08F9F404 gSceneBlockMap2 data size=40
-08F9F444 gSceneBlockMap3 data size=40
+08F9F184 gBackPipesBlocks data size=80
+08F9F204 gBackLavaBlocks data size=80
+08F9F284 gBackCastleBlocks data size=80
+08F9F304 gBackSnowBlocks data size=80
+08F9F384 gBackPipesLayout data size=40
+08F9F3C4 gBackLavaLayout data size=40
+08F9F404 gBackCastleLayout data size=40
+08F9F444 gBackSnowLayout data size=40
 08F9F484 gLavaColors data size=8
 08F9F48C gMbUnk_08F9F48C data size=1C
-08F9F4A8 gRollerFigTilesC data size=8
-08F9F4B0 gRollerFigTilesB data size=A
-08F9F4BA gRollerFigTilesA data size=6
-08F9F4C0 gRollerIconTile data size=8
-08F9F4C8 gRollerStageTile data size=8
-08F9F4D0 gRollerFrameLimitPlain data size=4
-08F9F4D4 gRollerFrameLimitFlagged data size=4
+08F9F4A8 gYouWinTiles data size=8
+08F9F4B0 gYouLoseTiles data size=A
+08F9F4BA gDrawTiles data size=6
+08F9F4C0 gFaceNumberTiles data size=8
+08F9F4C8 gWinnerNumberTiles data size=8
+08F9F4D0 gWinnerFaceDurations data size=4
+08F9F4D4 gLoserFaceDurations data size=4
 08F9F4D8 gMbUnk_08F9F4D8 data size=A
 08F9F4E2 gPauseContinueTiles data size=10
 08F9F4F2 gPauseContinueX data size=10
@@ -864,18 +864,18 @@
 08F9F564 gPauseWinsPlaces data size=10
 08F9F574 gMbUnk_08F9F574 data size=28
 08F9F59C gMeterPlaces data size=8
-08F9F5A4 gHudCellsA data size=14
-08F9F5B8 gHudCellsB data size=A
-08F9F5C2 gDigitGlyphs data size=64
-08F9F626 gRollerFigureTile data size=8
-08F9F62E gRollerSymbolRow10 data size=14
-08F9F642 gMbUnk_08F9F642 data size=A
-08F9F64C gRollerSymbolRow8Tile data size=10
-08F9F65C gRollerSymbolRow8Dx data size=10
-08F9F66C gRollerRowX data size=40
-08F9F6AC gRollerDigitPal data size=A
-08F9F6B6 gRollerBarTile8 data size=C
-08F9F6C2 gRollerBarTile7 data size=E
+08F9F5A4 gStageTitleTiles data size=14
+08F9F5B8 gTotalTitleTiles data size=A
+08F9F5C2 gCoinFlashTiles data size=64
+08F9F626 gFaceTiles data size=8
+08F9F62E gResultPressStartTiles data size=14
+08F9F642 gUnusedLabelTiles data size=A
+08F9F64C gTryAgainTiles data size=10
+08F9F65C gTryAgainX data size=10
+08F9F66C gResultPlayerX data size=40
+08F9F6AC gIWonPalettes data size=A
+08F9F6B6 gIWonTiles data size=C
+08F9F6C2 gILostTiles data size=E
 08F9F6D0 gCoinAnimTiles data size=E
 08F9F6DE gPlayerNumberTiles data size=8
 08F9F6E6 gPlayerSignLift data size=8
@@ -1081,8 +1081,8 @@
 08FA2974 gSceneLayouts data size=200
 08FA2B74 gSceneRecordData data size=1E0
 08FA2D54 gSceneRecords data size=60
-08FA2DB4 gSceneBgPalettes data size=200
-08FA2FB4 gRollerEndObjPalettes data size=200
+08FA2DB4 gBattleBgPalette data size=200
+08FA2FB4 gResultObjPalettes data size=200
 08FA31B4 gFieldBgPalette data size=200
 08FA33B4 gFieldObjPalette data size=200
 08FA35B4 gFieldPipesMap data size=53C

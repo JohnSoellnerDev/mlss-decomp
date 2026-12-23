@@ -11,6 +11,7 @@
 #include "mario_bros/main.h"
 #include "mario_bros/player_setup.h"
 #include "mario_bros/pow_block.h"
+#include "mario_bros/field_setup.h"
 #include "mario_bros/song.h"
 
 /* Throws what the player holds, or lets go of another player. */

@@ -18,7 +18,7 @@ s32 mb_screen_x(s32 x)
     return x - gMb.scroll[1].x;
 }
 
-/* One sprite of any size. mb_setup_scene_gfx copies this function into RAM, MbGame.drawSprite is the copy. Sprites behind
+/* One sprite of any size. mb_field_setup copies this function into RAM, MbGame.drawSprite is the copy. Sprites behind
  * the playing field fill the list from its end. */
 void mb_sprite_add(struct MbSprite *sprite)
 {

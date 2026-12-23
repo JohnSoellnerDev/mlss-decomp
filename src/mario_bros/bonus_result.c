@@ -9,7 +9,7 @@
 #include "mario_bros/main.h"
 #include "mario_bros/player_draw.h"
 #include "mario_bros/player_setup.h"
-#include "mario_bros/roller.h"
+#include "mario_bros/result_draw.h"
 #include "mario_bros/score_panel.h"
 #include "mario_bros/song.h"
 
@@ -35,7 +35,7 @@ void mb_bonus_time_up(void)
 {
     u16 timer = gMb.game->timer;
 
-    mb_draw_figures_and_effects();
+    mb_draw_field();
     timer++;
     gMb.game->timer = timer;
     if (timer > 179)

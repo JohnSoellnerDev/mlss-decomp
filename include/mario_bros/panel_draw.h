@@ -20,7 +20,7 @@ struct MbStageTitle
 
 #define SIGN_GONE 0xFF
 
-void mb_draw_hud_row(u16 age, s32 x, s32 y);
-void mb_draw_hud_strip(s32 x, s32 y);
+void mb_draw_stage_title(u16 age, s32 x, s32 y);
+void mb_draw_total_title(s32 x, s32 y);
 
 #endif /* GUARD_MARIO_BROS_PANEL_DRAW_H */

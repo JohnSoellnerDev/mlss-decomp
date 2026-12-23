@@ -9,7 +9,7 @@
 #include "mario_bros/panel_draw.h"
 #include "mario_bros/player_draw.h"
 #include "mario_bros/battle_draw.h"
-#include "mario_bros/roller.h"
+#include "mario_bros/result_draw.h"
 #include "mario_bros/spawn_schedule.h"
 
 /* "ROUND n" for two seconds, then the song of the round begins and the players may move. */
@@ -18,9 +18,9 @@ void mb_battle_title(void)
     u16 timer = gMb.game->timer + 1;
 
     gMb.game->timer = timer;
-    mb_draw_hud_row(timer, 88, 64);
+    mb_draw_stage_title(timer, 88, 64);
     mb_draw_local_player_sign();
-    mb_draw_figures_and_effects();
+    mb_draw_field();
     if (timer > 120)
     {
         gMb.game->timer = 121;
@@ -52,11 +52,11 @@ void mb_battle_end(void)
 
     if (timer == 0)
     {
-        mb_roller_init();
-        mb_roller_clear_cells();
+        mb_result_init();
+        mb_result_draw_coins();
     }
-    mb_draw_figures_and_effects();
-    mb_roller_tick();
+    mb_draw_field();
+    mb_result_flash_coins();
     timer++;
     gMb.game->timer = timer;
     if (timer >= 60)
@@ -75,17 +75,17 @@ void mb_battle_winner_name(void)
     struct MbBattleResult *result = gMb.game->result;
     u16 timer = gMb.game->timer;
 
-    mb_draw_figures_and_effects();
-    mb_roller_tick();
+    mb_draw_field();
+    mb_result_flash_coins();
     if (gMb.game->winners)
-        mb_draw_roller_stage_row(80, 56);
+        mb_result_draw_winner(80, 56);
     else
         timer = 140;
     timer++;
     gMb.game->timer = timer;
     if (timer >= 140)
     {
-        mb_roller_clear_cells();
+        mb_result_draw_coins();
         gMb.game->timer = 0;
         result->slideY = -0x100;
         result->titleX = 88;
@@ -103,9 +103,9 @@ void mb_battle_result_slide_in(void)
     s32 slideY = result->slideY;
 
     result->titleY += 2;
-    mb_draw_hud_row(25, 88, result->titleY);
-    mb_draw_figures_and_effects();
-    mb_timers_decay();
+    mb_draw_stage_title(25, 88, result->titleY);
+    mb_draw_field();
+    mb_result_scroll_home();
     slideY += 2;
     if (slideY > 0)
         slideY = 0;
@@ -125,7 +125,7 @@ void mb_battle_result_slide_in(void)
         result->unk10 = 0;
         result->unk26 = 0;
         gMb.phase++;
-        CpuCopy16(gRollerEndObjPalettes, gMb.objPalette, sizeof(gMb.objPalette));
+        CpuCopy16(gResultObjPalettes, gMb.objPalette, sizeof(gMb.objPalette));
         gMb.bgPalette[0] = 0;
         gMb.palRequest = PAL_REQUEST_BG | PAL_REQUEST_OBJ;
     }
@@ -136,8 +136,8 @@ void mb_battle_result_hold(void)
     struct MbBattleResult *result = gMb.game->result;
     u16 timer = gMb.game->timer;
 
-    mb_draw_hud_row(25, 88, result->titleY);
-    mb_draw_figures_and_effects();
+    mb_draw_stage_title(25, 88, result->titleY);
+    mb_draw_field();
     result->unk10 = 224;
     timer++;
     gMb.game->timer = timer;
@@ -163,8 +163,7 @@ void mb_battle_draw_icon_step(struct MbBattleResult *result, s32 y, u8 player, u
         u8 frame = result->frames[0];
 
         timer++;
-        if (timer >=
-            (player == gMb.game->localPlayer ? gRollerFrameLimitPlain : gRollerFrameLimitFlagged)[frame])
+        if (timer >= (player == gMb.game->localPlayer ? gWinnerFaceDurations : gLoserFaceDurations)[frame])
         {
             timer = 0;
             frame = (frame + 1) & 3;
@@ -173,20 +172,20 @@ void mb_battle_draw_icon_step(struct MbBattleResult *result, s32 y, u8 player, u
         result->frames[0] = frame;
         image += frame & 1;
     }
-    mb_draw_figure_icon(88 - y, 56, image, gMb.game->localPlayer, 3);
+    mb_draw_face(88 - y, 56, image, gMb.game->localPlayer, 3);
 }
 
 void mb_battle_result_wait_1(void)
 {
-    mb_draw_hud_row(25, 88, gMb.game->result->titleY);
-    mb_draw_figures_and_effects();
+    mb_draw_stage_title(25, 88, gMb.game->result->titleY);
+    mb_draw_field();
     gMb.phase++;
 }
 
 void mb_battle_result_wait_2(void)
 {
-    mb_draw_hud_row(25, 88, gMb.game->result->titleY);
-    mb_draw_figures_and_effects();
+    mb_draw_stage_title(25, 88, gMb.game->result->titleY);
+    mb_draw_field();
     gMb.phase++;
 }
 
@@ -194,11 +193,11 @@ void mb_battle_frames_draw(void)
 {
     struct MbBattleResult *result = gMb.game->result;
 
-    mb_draw_hud_row(25, 88, result->titleY);
-    mb_draw_figures_and_effects();
+    mb_draw_stage_title(25, 88, result->titleY);
+    mb_draw_field();
     result->unk24 = 13;
     gMb.game->timer = 0;
-    mb_draw_roller_frames();
+    mb_result_draw_boxes();
     gMb.phase++;
 }
 
@@ -206,8 +205,8 @@ void mb_battle_frames_ready(void)
 {
     struct MbBattleResult *result = gMb.game->result;
 
-    mb_draw_hud_row(25, 88, result->titleY);
-    mb_draw_figures_and_effects();
+    mb_draw_stage_title(25, 88, result->titleY);
+    mb_draw_field();
     gMb.game->timer = 0;
     result->championTimer = 0;
     result->blinkTimer = 0;
@@ -220,9 +219,9 @@ void mb_battle_players_slide_in(void)
     struct MbBattleResult *result = gMb.game->result;
     u16 scrollX = gMb.scroll[1].x;
 
-    mb_draw_hud_row(25, 88, result->titleY);
+    mb_draw_stage_title(25, 88, result->titleY);
     mb_battle_draw_players();
-    mb_draw_roller_panel(0x100 - scrollX, RESULT_VIEW_WAIT);
+    mb_result_draw_table(0x100 - scrollX, RESULT_VIEW_WAIT);
     scrollX += 4;
     gMb.scroll[1].x = scrollX;
     if (scrollX >= 0x100)
@@ -245,12 +244,12 @@ void mb_battle_players_react(void)
 {
     u16 timer = gMb.game->timer;
 
-    mb_draw_hud_row(25, 88, gMb.game->result->titleY);
+    mb_draw_stage_title(25, 88, gMb.game->result->titleY);
     mb_battle_draw_players();
     if (timer < 90)
-        mb_draw_roller_panel(0, RESULT_VIEW_WAIT);
+        mb_result_draw_table(0, RESULT_VIEW_WAIT);
     else
-        mb_draw_roller_panel(0, RESULT_VIEW_REACT);
+        mb_result_draw_table(0, RESULT_VIEW_REACT);
     if (timer == 90)
     {
         if (gMb.game->winners)
@@ -266,7 +265,7 @@ void mb_battle_players_react(void)
     else
     {
         gMb.game->timer = 0;
-        mb_noop_stub();
+        mb_result_nop();
         gMb.phase++;
         m4a_song_start(56);
     }
@@ -286,11 +285,11 @@ void mb_battle_players_slide_out(void)
     u16 timer = gMb.game->timer;
     struct MbBattleResult *result = gMb.game->result;
 
-    mb_draw_hud_row(25, result->titleX, result->titleY);
+    mb_draw_stage_title(25, result->titleX, result->titleY);
     mb_battle_draw_players();
     if (timer < 60)
     {
-        mb_draw_roller_panel(result->titleX - 88, RESULT_VIEW_REACT);
+        mb_result_draw_table(result->titleX - 88, RESULT_VIEW_REACT);
         result->titleX -= 4;
         gMb.scroll[1].x += 4;
         gMb.scroll[2].x += 4;
@@ -299,7 +298,7 @@ void mb_battle_players_slide_out(void)
     }
     else if (timer < 124)
     {
-        mb_draw_roller_panel(result->titleX - 88, RESULT_VIEW_REACT);
+        mb_result_draw_table(result->titleX - 88, RESULT_VIEW_REACT);
         if (!(timer & 1))
         {
             u8 i;
@@ -355,8 +354,8 @@ void mb_battle_total_slide_in(void)
     mb_battle_anim_wall();
     if (timer < 124)
     {
-        mb_draw_hud_strip(188 - result->titleX, 8);
-        mb_draw_roller_panel(result->titleX - 88, RESULT_VIEW_TOTAL_SLIDE);
+        mb_draw_total_title(188 - result->titleX, 8);
+        mb_result_draw_table(result->titleX - 88, RESULT_VIEW_TOTAL_SLIDE);
         if (timer >= 60)
         {
             gMb.scroll[1].x += 4;
@@ -368,8 +367,8 @@ void mb_battle_total_slide_in(void)
     }
     else
     {
-        mb_draw_roller_panel(0, RESULT_VIEW_TOTAL_SLIDE);
-        mb_draw_hud_strip(100, 8);
+        mb_result_draw_table(0, RESULT_VIEW_TOTAL_SLIDE);
+        mb_draw_total_title(100, 8);
         m4a_song_start(56);
         gMb.game->timer = 0;
         gMb.phase++;
@@ -383,18 +382,18 @@ void mb_battle_total_count(void)
 {
     u16 timer = gMb.game->timer;
 
-    mb_draw_hud_strip(100, 8);
+    mb_draw_total_title(100, 8);
     if (timer < 60)
-        mb_draw_roller_panel(0, RESULT_VIEW_TOTAL);
+        mb_result_draw_table(0, RESULT_VIEW_TOTAL);
     else if (timer < 68)
-        mb_draw_roller_panel(0, RESULT_VIEW_DIGIT_TURN_1);
+        mb_result_draw_table(0, RESULT_VIEW_DIGIT_TURN_1);
     else if (timer < 76)
-        mb_draw_roller_panel(0, RESULT_VIEW_DIGIT_TURN_2);
+        mb_result_draw_table(0, RESULT_VIEW_DIGIT_TURN_2);
     else
-        mb_draw_roller_panel(0, RESULT_VIEW_DIGIT_TURN_1);
+        mb_result_draw_table(0, RESULT_VIEW_DIGIT_TURN_1);
     mb_battle_anim_wall();
     if (timer == 60)
-        mb_roller_count_inc();
+        mb_result_count_win();
     if (timer < 84)
     {
         timer++;
@@ -414,8 +413,8 @@ void mb_battle_champion_check(void)
 {
     u16 timer = gMb.game->timer;
 
-    mb_draw_hud_strip(100, 8);
-    mb_draw_roller_panel(0, RESULT_VIEW_NEW_TOTAL);
+    mb_draw_total_title(100, 8);
+    mb_result_draw_table(0, RESULT_VIEW_NEW_TOTAL);
     mb_battle_anim_wall();
     if (timer < 60)
     {
@@ -467,11 +466,11 @@ void mb_battle_press_start(void)
 {
     struct MbBattleResult *result = gMb.game->result;
 
-    mb_draw_hud_strip(100, 8);
-    mb_draw_roller_panel(0, RESULT_VIEW_LOCAL_BLINK);
+    mb_draw_total_title(100, 8);
+    mb_result_draw_table(0, RESULT_VIEW_LOCAL_BLINK);
     mb_battle_anim_wall();
     if (gMb.frameCounter & 0x10)
-        mb_draw_symbol_row_10(76);
+        mb_result_draw_press_start(76);
     if (pressed_by_anybody() & (A_BUTTON | START_BUTTON))
         close_result(result);
 }
@@ -480,8 +479,8 @@ void mb_battle_champion(void)
 {
     struct MbBattleResult *result = gMb.game->result;
 
-    mb_draw_hud_strip(100, 8);
-    mb_draw_roller_panel(0, RESULT_VIEW_NEW_TOTAL);
+    mb_draw_total_title(100, 8);
+    mb_result_draw_table(0, RESULT_VIEW_NEW_TOTAL);
     mb_battle_anim_wall();
     if (result->winner == gMb.game->localPlayer)
         m4a_song_start(38);
@@ -497,11 +496,11 @@ void mb_battle_try_again(void)
     struct MbBattleResult *result = gMb.game->result;
     u16 timer = gMb.game->timer;
 
-    mb_draw_hud_strip(100, 8);
-    mb_draw_roller_panel(0, RESULT_VIEW_CHAMPION);
+    mb_draw_total_title(100, 8);
+    mb_result_draw_table(0, RESULT_VIEW_CHAMPION);
     mb_battle_anim_wall();
     if (gMb.frameCounter & 8)
-        mb_draw_symbol_row_8(84);
+        mb_result_draw_try_again(84);
     if (timer < 240)
     {
         timer++;

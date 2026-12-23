@@ -423,7 +423,7 @@ void mb_players_draw_caps(void)
     }
 }
 
-/* mb_setup_scene_gfx copies this function into RAM, MbGame.drawPlayer is the copy. In a battle "CLOSE" stands over a
+/* mb_field_setup copies this function into RAM, MbGame.drawPlayer is the copy. In a battle "CLOSE" stands over a
  * player with four coins: he needs only one more. */
 void mb_player_draw(struct MbPlayer *player)
 {

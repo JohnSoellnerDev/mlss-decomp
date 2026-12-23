@@ -16,8 +16,8 @@
 #include "mario_bros/panel_draw.h"
 #include "mario_bros/player_collision.h"
 #include "mario_bros/player_setup.h"
-#include "mario_bros/roller.h"
-#include "mario_bros/scene_map.h"
+#include "mario_bros/result_draw.h"
+#include "mario_bros/field_setup.h"
 #include "mario_bros/screen_util.h"
 #include "mario_bros/spawn_schedule.h"
 #include "struct/sio_multi_cnt.h"
@@ -48,7 +48,7 @@ void mb_battle_load(void)
     gMb.dispcnt = DISPCNT_BG0_ON | DISPCNT_BG1_ON | DISPCNT_BG2_ON | DISPCNT_BG3_ON | DISPCNT_OBJ_ON;
     scene = gBattleSceneRecords[sceneNumber];
     REG_DISPCNT = gMb.dispcnt | DISPCNT_FORCED_BLANK;
-    mb_setup_scene_gfx(scene);
+    mb_field_setup(scene);
     if (!gMb.game->tilesLoaded)
     {
         CpuFastCopy(BG_TILES(0, 0), (void *)FIELD_TILES_COPY, 0x1800);
@@ -120,7 +120,7 @@ void mb_battle_load(void)
         }
         layout++;
     }
-    mb_place_block_cells(scene->coins);
+    mb_place_coins(scene->coins);
 
     gMb.phase = BATTLE_TITLE;
     gMb.sceneReady = TRUE;
@@ -136,7 +136,7 @@ void mb_battle_load(void)
     gMb.actorsOut = 0;
     gMb.unk458F = 0;
     gMb.game->playerMax = gMbPlayerCount - 1;
-    mb_battle_draw_meters();
+    mb_draw_coin_meters();
     mb_players_init();
     for (i = 0; i <= gMb.game->playerMax; i++)
     {
@@ -228,16 +228,16 @@ void mb_battle_next_round(void)
 
     if (gMb.game->winners != 0)
     {
-        mb_draw_hud_row(25, 88, result->titleY);
+        mb_draw_stage_title(25, 88, result->titleY);
         for (i = 0; i <= gMb.game->playerMax; i++)
         {
             if (wins < gMb.game->wins[i])
                 wins = gMb.game->wins[i];
         }
         if (wins < BATTLE_WINS_MAX)
-            mb_draw_roller_panel(0, RESULT_VIEW_NEW_TOTAL);
+            mb_result_draw_table(0, RESULT_VIEW_NEW_TOTAL);
         else
-            mb_draw_roller_panel(0, RESULT_VIEW_CHAMPION);
+            mb_result_draw_table(0, RESULT_VIEW_CHAMPION);
     }
     mb_fade_to_stage(gMb.stage);
     if (gMb.phase == BATTLE_LOAD)

@@ -12,8 +12,8 @@
 #include "mario_bros/panel_draw.h"
 #include "mario_bros/player_draw.h"
 #include "mario_bros/player_setup.h"
-#include "mario_bros/roller.h"
-#include "mario_bros/scene_map.h"
+#include "mario_bros/result_draw.h"
+#include "mario_bros/field_setup.h"
 #include "mario_bros/score_panel.h"
 #include "mario_bros/screen_util.h"
 #include "mario_bros/song.h"
@@ -100,7 +100,7 @@ void mb_classic_load(void)
     mb_stop_irqs();
     gMb.dispcnt = DISPCNT_BG0_ON | DISPCNT_BG1_ON | DISPCNT_BG3_ON | DISPCNT_OBJ_ON;
     scene = gSceneRecords[sceneNumber];
-    mb_setup_scene_gfx(scene);
+    mb_field_setup(scene);
     REG_BG3CNT = gMb.bg3cnt = BGCNT_PRIORITY(3) | BGCNT_SCREENBASE(22) | BGCNT_TXT512x512;
     if (!gMb.game->tilesLoaded)
     {
@@ -166,7 +166,7 @@ void mb_classic_load(void)
         }
         layout++;
     }
-    mb_place_block_cells(scene->coins);
+    mb_place_coins(scene->coins);
     switch (scene->style)
     {
     case FIELD_STYLE_PIPES:
@@ -384,10 +384,10 @@ void mb_classic_title(void)
     gMb.game->timer = timer;
     mb_floors_blink_step();
     signShown = mb_bonus_sign_step();
-    mb_draw_hud_row(timer, 88, 64);
+    mb_draw_stage_title(timer, 88, 64);
     if (gMb.game->playerMax != 0)
         mb_draw_local_player_sign();
-    mb_draw_figures_and_effects();
+    mb_draw_field();
     if (signShown || timer > 120)
     {
         gMb.game->timer = 121;
@@ -474,7 +474,7 @@ void mb_draw_game_over(struct MbPlayer *player)
         else
         {
             if (id == gMb.game->localPlayer)
-                mb_draw_hud_row(25, 88, 80);
+                mb_draw_stage_title(25, 88, 80);
             if (!(gMb.frameCounter & 0x10) && id == gMb.game->localPlayer)
             {
                 sprite.y = 120;
@@ -682,7 +682,7 @@ void mb_classic_cleared(void)
     struct MbPlayer *player;
     u8 i;
 
-    mb_draw_figures_and_effects();
+    mb_draw_field();
     if (gMb.pause == PAUSE_OFF)
     {
         for (i = 0; i < PLAYER_COUNT; i++)
