@@ -67,7 +67,7 @@ struct SlotValueCmd
 #define FADE_KIND(cmd) (((cmd)->mode & 1) != 0 ? PALETTE_FADE_OUT : 0)
 #define FADE_COLOUR(cmd) ((s32)(cmd)->mode > 1 ? RGB_WHITE : RGB_BLACK)
 
-/* Waits while an emote is shown at slot *key (0x3F: any). */
+/* Waits while an emote is shown at slot *key (SCRIPT_ANY_OBJECT: any). */
 u32 cmd_battle_wait_emote(struct BattleScript *script, struct ScriptThread *thread, u32 *key)
 {
     s16 i = 0;
@@ -75,7 +75,7 @@ u32 cmd_battle_wait_emote(struct BattleScript *script, struct ScriptThread *thre
 
     for (; i < EMOTE_COUNT; i++, entry++)
     {
-        if (entry->inUse != 0 && (entry->object == *key || *key == 0x3F))
+        if (entry->inUse != 0 && (entry->object == *key || *key == SCRIPT_ANY_OBJECT))
         {
             thread->pc = thread->cmdStart;
             return 0;
@@ -765,7 +765,7 @@ u32 cmd_battle_start_thread(struct BattleScript *script, struct BattleThread *un
     {
     case 0:
         part = &script->state->main;
-        thread_start_script(script->ctx, &part->thread, *args, 0, SCRIPT_RUNNING, 0xFF);
+        thread_start_script(script->ctx, &part->thread, *args, 0, SCRIPT_RUNNING, NO_CALLER);
         break;
     case 1:
         if (slot <= 5)
@@ -773,7 +773,7 @@ u32 cmd_battle_start_thread(struct BattleScript *script, struct BattleThread *un
             part = &script->state->parts[slot];
             if (SCRIPT_THREAD_IDLE(&part->thread))
             {
-                thread_start_script(script->ctx, &part->thread, *args, 0, SCRIPT_RUNNING, 0xFF);
+                thread_start_script(script->ctx, &part->thread, *args, 0, SCRIPT_RUNNING, NO_CALLER);
                 part->slot = slot;
             }
         }

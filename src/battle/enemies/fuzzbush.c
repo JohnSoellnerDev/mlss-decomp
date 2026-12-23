@@ -103,7 +103,7 @@ void fuzzbush_throw_release(struct Actor *obj)
         dx = gHeroHomeX[obj->work.volley.next & one] - PIXELS(child->u.dx);
         dy = gHeroHomeY[obj->work.volley.next & one] - PIXELS(child->dy);
     }
-    duration = SQRT(dx * dx + dy * dy) / 0x1CC;
+    duration = SQRT(dx * dx + dy * dy) / 460;
     half = duration / 2;
     curve = PIXELS(8) / (half * half);
     SET_ARC(child, curve, duration, dx, dy);
@@ -137,7 +137,7 @@ void burr_fly(struct Actor *obj)
             obj->dy = TO_PIXELS(obj->baseY);
             obj->dh = 0;
             obj->targetZ = 2;
-            frames = SQRT(PIXELS(8) * PIXELS(8)) / 0x299;
+            frames = SQRT(PIXELS(8) * PIXELS(8)) / 665;
             halfFrames = frames / 2;
             curve = PIXELS(obj->targetZ) / (halfFrames * halfFrames);
             SET_ARC(obj, curve, frames, -PIXELS(8), 0);

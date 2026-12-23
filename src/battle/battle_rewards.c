@@ -213,10 +213,10 @@ void reward_icons_draw(void)
         switch (gWorkBuf->rewards[i] >> 7)
         {
         case GOODS_BADGE:
-            icon = 0xC;
+            icon = 12;
             break;
         case GOODS_PANTS:
-            icon = (gPantsTable + (gWorkBuf->rewards[i] & 0x7F))->wearers + 0xC;
+            icon = (gPantsTable + (gWorkBuf->rewards[i] & 0x7F))->wearers + 12;
             break;
         case GOODS_BEAN:
             icon = (gWorkBuf->rewards[i] & 0x7F) + 8;

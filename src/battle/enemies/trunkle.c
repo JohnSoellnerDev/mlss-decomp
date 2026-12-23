@@ -480,7 +480,7 @@ s32 inhaled_item_touch(struct Actor *obj, struct Actor *owner, s32 face)
         actor_release(obj);
         return 1;
     case INHALED_POISON_MUSHROOM:
-        status_try_poison_short(owner->part, 0xC8);
+        status_try_poison_short(owner->part, 200);
         effect_spawn_at(EFFECT_ITEM_POISONS, BASE_PX(owner), owner);
         actor_release(obj);
         return 1;

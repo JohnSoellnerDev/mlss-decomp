@@ -107,7 +107,7 @@ void bros_start_mini_jump(struct Room *room)
     jumpHeight = TO_PIXELS((OBJ_Z(room->front)) - (OBJ_Z(room->back))) + 48;
     if (jumpHeight > maxHeight)
         jumpHeight = maxHeight;
-    obj_jump_to_height(room->back, jumpHeight, room->underwater ? 0x35 : 0x6B, room->walkSpeed);
+    obj_jump_to_height(room->back, jumpHeight, room->underwater ? 53 : 107, room->walkSpeed);
     obj_start_straight_move(room->back, MOVE_BY_FRAMES, 0, TO_PIXELS(room->front->posX),
                             TO_PIXELS(room->front->posY), 0, JUMP_FRAMES(room, 10));
     room->inAction = 1;
@@ -190,7 +190,7 @@ void bros_step_mini(struct Room *room)
                     room->back->dir = room->front->dir;
                     room->back->heading = room->front->heading;
                     bro_set_sprite(room->back, BRO_SPRITE_LUIGI_BOUNCE);
-                    obj_jump_to_height(room->back, height, room->underwater ? 0x30 : 0x61, room->walkSpeed);
+                    obj_jump_to_height(room->back, height, room->underwater ? 48 : 97, room->walkSpeed);
                     room->front->speedZ = 0;
                     if (gParty->bros[1].hp > 1)
                     {

@@ -523,7 +523,7 @@ void turn_regen_load(struct TaskNode *owner)
 
     if (status != 1)
     {
-        effectIndex = 0xE;
+        effectIndex = 14;
         if (status == 2)
             effectIndex = 8;
     }
@@ -592,7 +592,7 @@ void bonus_cursor_slide_out(struct TaskNode *owner)
     screenY = 0;
     screenZ = 0;
     battle_map_world_to_screen(gWorld->battleMap, &screenX, &screenY, &screenZ, 0);
-    if (screenX > 0x103)
+    if (screenX > 259)
     {
         cursor_release();
         actor_release(lakitu);

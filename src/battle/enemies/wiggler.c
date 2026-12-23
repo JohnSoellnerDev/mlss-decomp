@@ -304,7 +304,7 @@ void wiggler_wave_spread(struct Actor *self)
     s32 dy;
     s32 distance;
 
-    WAVE_WIDEN(self, 0x14, 20, WAVE_SHOW_ALL);
+    WAVE_WIDEN(self, 20, 20, WAVE_SHOW_ALL);
 
     bro = self->target;
     WAVE_DISTANCE(self, bro);

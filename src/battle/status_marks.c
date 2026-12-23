@@ -260,7 +260,7 @@ void status_mark_stats(struct ActorPart *obj)
         gModelCtx->oamUsed += 2;
         arrow->attr3 = 0;
         name->attr3 = 0;
-        name->attr0 = OAM_Y(obj->setup->markY + sprite->y - 0xC);
+        name->attr0 = OAM_Y(obj->setup->markY + sprite->y - 12);
         name->attr1 = OAM_X(obj->setup->markX + sprite->x - 8) | OAM_SIZE(1);
         attr2 = (stat > 3 ? OAM_PALETTE(12) | OAM_PRIORITY(2) : OAM_PALETTE(11) | OAM_PRIORITY(2)) |
                 ((stat >> 1) * 4 + 137);
@@ -315,7 +315,7 @@ void status_mark_heavy(struct ActorPart *obj)
         right->attr3 = 0;
         left->attr3 = 0;
         left->attr0 = OAM_Y(y);
-        left->attr1 = OAM_X(x - 0xC) | OAM_SIZE(1);
+        left->attr1 = OAM_X(x - 12) | OAM_SIZE(1);
         palette = OAM_PALETTE(bank);
         left->attr2 = palette | (OAM_PRIORITY(2) | 0xBA);
         right->attr0 = OAM_Y(y) | OAM_TALL;

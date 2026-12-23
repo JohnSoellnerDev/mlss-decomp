@@ -160,7 +160,7 @@ static inline void cheep_cheep_hover(s32 *hoverZ, struct FieldObj *enemy, s32 ta
 
     if (*hoverZ - enemy->posZ > target)
     {
-        *hoverZ -= 0x60;
+        *hoverZ -= 96;
         z = enemy->posZ;
         if (*hoverZ - z > target)
             return;
@@ -170,7 +170,7 @@ static inline void cheep_cheep_hover(s32 *hoverZ, struct FieldObj *enemy, s32 ta
     {
         if (*hoverZ - enemy->posZ >= target)
             return;
-        *hoverZ += 0x60;
+        *hoverZ += 96;
         z = enemy->posZ;
         if (*hoverZ - z < target)
             return;

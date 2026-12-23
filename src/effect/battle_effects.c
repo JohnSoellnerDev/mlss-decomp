@@ -952,7 +952,7 @@ void light_shape_start(u16 color)
         MEM_FILL(0, gWorkBuf->lines.windows, 4);
         p = (u32 *)0x06007FFC;
         for (i = 0; i < 8; i++)
-            *p-- = 0xEEEEEEEE;
+            *p-- = ALL_PIXELS(14);
         BG_PALETTE(14)[14] = color;
         gSys.bgPalDirty |= 1 << 14;
         gWorld->displayFlags.lineBuffer = 0;

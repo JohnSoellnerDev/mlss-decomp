@@ -89,7 +89,7 @@ void debug_menu_step(struct DebugMenu *menu)
             case DEBUG_MENU_SAVE:
                 debug_menu_close(menu);
                 screen = heap_new(sizeof(struct FileSelect), 0, gHeapTagDebugFileSelect, 0);
-                file_select_create(screen, 8, gHeapTagDebugFileSelect, 0xFFFF);
+                file_select_create(screen, 8, gHeapTagDebugFileSelect, FADE_WHITE);
                 break;
             }
             break;

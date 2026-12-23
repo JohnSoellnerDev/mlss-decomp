@@ -238,11 +238,11 @@ void field_script_start_room(struct FieldScript *script, u32 pc)
     for (; left > 0; left--, entry++)
     {
         thread_start_script(script->base->ctx, &(*entry)->ai.thread, (*entry)->defWord0, 0, SCRIPT_RUNNING,
-                            0xFF);
+                            NO_CALLER);
     }
     task_run(&script->base->task);
     thread_start_script(script->base->ctx, &gFieldScript->threads[FIELD_THREAD_ROOM], pc, 0, SCRIPT_RUNNING,
-                        0xFF);
+                        NO_CALLER);
 }
 
 /* cmd_start_thread kind: event thread 1, else 2 */
@@ -292,6 +292,10 @@ void field_script_start_object_event(struct FieldScript *script, u8 index, u32 p
     gFieldScript->scriptId = scriptId;
 }
 
+/* A tile of the text layer that stays empty */
+#define TEXT_BLANK_TILE 0x180
+#define NO_TEXT_TILES (TEXT_BLANK_TILE << 16 | TEXT_BLANK_TILE)
+
 /* Sets BG0 up as the text layer, with its tile map and tiles at the given offsets in VRAM. */
 void field_script_init_text(struct FieldScript *script, u16 screenOfs, u16 charOfs)
 {
@@ -303,14 +307,15 @@ void field_script_init_text(struct FieldScript *script, u16 screenOfs, u16 charO
     REG_BUF_BG0VOFS = zero;
     REG_BUF_BG0CNT = (((screenOfs >> 11) & 0x1F) << 8) | (((charOfs >> 14) & 3) << 2);
     gFieldText = NEW(text_layer_init(heap_new(sizeof(struct TextLayer), 0, gHeapTagFieldText, 0),
-                                     VRAM + 0x20 + charOfs, 0x4AE0, 6));
-    MEM_FILL(0x01800180, (void *)(VRAM + screenOfs), BG_MAP_SIZE);
+                                     VRAM + TILE_SIZE_4BPP + charOfs, 599 * TILE_SIZE_4BPP, 6));
+    MEM_FILL(NO_TEXT_TILES, (void *)(VRAM + screenOfs), BG_MAP_SIZE);
     MEM_FILL(0, (void *)(VRAM + charOfs), TILE_SIZE_4BPP);
     mapBuf = heap_alloc_block(1, BG_MAP_SIZE, gHeapTagFieldTextMap);
     gFieldScript->mapBuf = mapBuf;
-    MEM_FILL(0x01800180, mapBuf, BG_MAP_SIZE);
-    text_layer_set_bg(gFieldText, 0, 0xF, gFieldScript->mapBuf, 2, 0x180, &state->vars[SCRIPT_VAR(52)],
-                      (u16 *)&state->vars[SCRIPT_VAR(50)], &state->vars[SCRIPT_VAR(FIELD_VAR_LEAD_HERO)]);
+    MEM_FILL(NO_TEXT_TILES, mapBuf, BG_MAP_SIZE);
+    text_layer_set_bg(gFieldText, 0, 0xF, gFieldScript->mapBuf, 2, TEXT_BLANK_TILE,
+                      &state->vars[SCRIPT_VAR(52)], (u16 *)&state->vars[SCRIPT_VAR(50)],
+                      &state->vars[SCRIPT_VAR(FIELD_VAR_LEAD_HERO)]);
 }
 
 /* Clears the state of the scripts for a new room, except for the side thread. */
@@ -590,7 +595,7 @@ void field_script_restart_object(struct FieldScript *script, u8 idx, u32 pc)
         obj_end_jump(obj);
     if (thread->flags & SCRIPT_WAIT_ANIM)
         obj_undo_override_0(obj);
-    thread_start_script(script->base->ctx, thread, pc, 0, SCRIPT_RUNNING, 0xFF);
+    thread_start_script(script->base->ctx, thread, pc, 0, SCRIPT_RUNNING, NO_CALLER);
 }
 
 /* Starts script `pc` on a free event thread, with `arg` in FIELD_VAR_START_ARG. */

@@ -193,7 +193,7 @@ void battle_script_start_part(struct BattleScript *script, u8 idx, u32 pc)
 /* Starts script pc in the main thread. */
 void battle_script_start_main(struct BattleScript *script, u32 pc)
 {
-    thread_start_script(script->ctx, &script->state->main.thread, pc, 0, SCRIPT_RUNNING, 0xFF);
+    thread_start_script(script->ctx, &script->state->main.thread, pc, 0, SCRIPT_RUNNING, NO_CALLER);
 }
 
 void battle_emote_place(struct Emotes *table, u8 idx)

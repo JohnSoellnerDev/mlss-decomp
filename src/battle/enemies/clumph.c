@@ -89,7 +89,7 @@ static inline void body_push_part(struct Actor *obj)
 
 void clumph_quake_hit(struct Actor *obj)
 {
-    CLUMPH_HIT_GROUND(obj, SPRITE_CLUMPH_YELLOW_SPIKES, 0x14, 5, body_push_part, quake_dust_spread,
+    CLUMPH_HIT_GROUND(obj, SPRITE_CLUMPH_YELLOW_SPIKES, 20, 5, body_push_part, quake_dust_spread,
                       clumph_quake_end);
 }
 
@@ -158,7 +158,7 @@ void clumph_quake_hit(struct Actor *obj)
  * of the radius unless they are 8 pixels up. */
 void quake_dust_spread(struct Actor *obj)
 {
-    QUAKE_SPREAD(obj, 0x23, 6);
+    QUAKE_SPREAD(obj, 35, 6);
 }
 
 static inline void push_node_part(struct Actor *child)
@@ -253,7 +253,7 @@ void clumph_add_club(struct Actor *obj)
 
 void clumph_slow_quake_raise(struct Actor *obj)
 {
-    CLUMPH_HOLD_CLUB(obj, 0x32, clumph_slow_quake_wait);
+    CLUMPH_HOLD_CLUB(obj, 50, clumph_slow_quake_wait);
 }
 
 void clumph_quake_raise(struct Actor *obj)

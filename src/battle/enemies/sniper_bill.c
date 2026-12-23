@@ -192,7 +192,7 @@ void sniper_bill_fire_fly(struct Actor *obj)
 
 void sniper_shot_fly_fast(struct Actor *obj)
 {
-    SNIPER_SHOT_FLY(obj, 0xC);
+    SNIPER_SHOT_FLY(obj, 12);
 }
 
 void sniper_shot_fly_slow(struct Actor *obj)

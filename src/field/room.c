@@ -537,7 +537,7 @@ void room_step(struct Room *room)
         break;
     case ROOM_LOAD_SCRIPT_TEXT:
         field_script_init_text(room->script, 0xA800, 0xB000);
-        field_script_init_sprites(room->script, 0x7000, 0xF);
+        field_script_init_sprites(room->script, 0x7000, 15);
         room->task.state = ROOM_WAIT_UNPACKING;
         break;
     case ROOM_WAIT_UNPACKING:
@@ -644,7 +644,7 @@ void room_step(struct Room *room)
             camera_jump_to_entry(room, room->cameraTarget, 1);
         else
             field_map_jump_to(room->map, room->scrollX, room->scrollY);
-        room->iconsX = 0xAE;
+        room->iconsX = 174;
         room->iconsY = 0;
         if (room->newRoom || room->fromSave)
         {

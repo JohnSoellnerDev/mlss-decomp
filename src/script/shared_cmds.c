@@ -856,7 +856,7 @@ u32 cmd_none(void)
     return 1;
 }
 
-/* Waits while an emote is shown over object *id (0x3F: any). */
+/* Waits while an emote is shown over object *id (SCRIPT_ANY_OBJECT: any). */
 u32 cmd_wait_emote(void *ctx, struct Emotes *table, struct ScriptThread *thread, u32 *id)
 {
     struct Emote *entry;
@@ -864,7 +864,7 @@ u32 cmd_wait_emote(void *ctx, struct Emotes *table, struct ScriptThread *thread,
 
     for (slot = 0, entry = table->entries; slot < EMOTE_COUNT; slot++, entry++)
     {
-        if (entry->inUse != 0 && (entry->object == *id || *id == 0x3F))
+        if (entry->inUse != 0 && (entry->object == *id || *id == SCRIPT_ANY_OBJECT))
         {
             thread->pc = thread->cmdStart;
             return 0;

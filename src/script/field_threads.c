@@ -131,7 +131,7 @@ void field_script_start_on_free(struct ScriptTask *script, struct FieldObj *obj,
     {
     case 4:
         if (obj != NULL && SCRIPT_THREAD_IDLE(&obj->ai.thread))
-            thread_start_script(script->ctx, &obj->ai.thread, pc, 0, SCRIPT_RUNNING, 0xFF);
+            thread_start_script(script->ctx, &obj->ai.thread, pc, 0, SCRIPT_RUNNING, NO_CALLER);
         break;
     case 2:
         thread = &gFieldScript->threads[FIELD_THREAD_EVENT_1];
@@ -139,7 +139,7 @@ void field_script_start_on_free(struct ScriptTask *script, struct FieldObj *obj,
         {
             struct Room *room;
 
-            thread_start_script(script->ctx, thread, pc, 0, SCRIPT_RUNNING, 0xFF);
+            thread_start_script(script->ctx, thread, pc, 0, SCRIPT_RUNNING, NO_CALLER);
             FIELD_EVENT_STARTED(script, room)
             break;
         }
@@ -147,22 +147,22 @@ void field_script_start_on_free(struct ScriptTask *script, struct FieldObj *obj,
     case 3:
         thread = &gFieldScript->threads[FIELD_THREAD_EVENT_2];
         if (SCRIPT_THREAD_IDLE(thread) && gFieldScript->eventsOverlap)
-            thread_start_script(script->ctx, thread, pc, 0, SCRIPT_RUNNING, 0xFF);
+            thread_start_script(script->ctx, thread, pc, 0, SCRIPT_RUNNING, NO_CALLER);
         break;
     case 0:
         thread = &gFieldScript->threads[FIELD_THREAD_ROOM];
         if (SCRIPT_THREAD_IDLE(thread))
-            thread_start_script(script->ctx, thread, pc, 0, SCRIPT_RUNNING, 0xFF);
+            thread_start_script(script->ctx, thread, pc, 0, SCRIPT_RUNNING, NO_CALLER);
         break;
     case 1:
         thread = &gFieldScript->threads[FIELD_THREAD_SIDE];
         if (SCRIPT_THREAD_IDLE(thread))
-            thread_start_script(script->ctx, thread, pc, 0, SCRIPT_RUNNING, 0xFF);
+            thread_start_script(script->ctx, thread, pc, 0, SCRIPT_RUNNING, NO_CALLER);
         break;
     default:
         if (obj != NULL && SCRIPT_THREAD_IDLE(&obj->ai.thread))
         {
-            thread_start_script(script->ctx, &obj->ai.thread, pc, 0, SCRIPT_RUNNING, 0xFF);
+            thread_start_script(script->ctx, &obj->ai.thread, pc, 0, SCRIPT_RUNNING, NO_CALLER);
             break;
         }
         {
@@ -171,14 +171,14 @@ void field_script_start_on_free(struct ScriptTask *script, struct FieldObj *obj,
             {
                 struct Room *room;
 
-                thread_start_script(script->ctx, thread, pc, 0, SCRIPT_RUNNING, 0xFF);
+                thread_start_script(script->ctx, thread, pc, 0, SCRIPT_RUNNING, NO_CALLER);
                 FIELD_EVENT_STARTED(script, room)
                 break;
             }
             thread = &gFieldScript->threads[FIELD_THREAD_EVENT_2];
             if (SCRIPT_THREAD_IDLE(thread) && gFieldScript->eventsOverlap)
             {
-                thread_start_script(script->ctx, thread, pc, 0, SCRIPT_RUNNING, 0xFF);
+                thread_start_script(script->ctx, thread, pc, 0, SCRIPT_RUNNING, NO_CALLER);
                 break;
             }
         }
@@ -186,12 +186,12 @@ void field_script_start_on_free(struct ScriptTask *script, struct FieldObj *obj,
             thread = &gFieldScript->threads[FIELD_THREAD_SIDE];
             if (SCRIPT_THREAD_IDLE(thread))
             {
-                thread_start_script(script->ctx, thread, pc, 0, SCRIPT_RUNNING, 0xFF);
+                thread_start_script(script->ctx, thread, pc, 0, SCRIPT_RUNNING, NO_CALLER);
                 break;
             }
             thread = &gFieldScript->threads[FIELD_THREAD_ROOM];
             if (SCRIPT_THREAD_IDLE(thread))
-                thread_start_script(script->ctx, thread, pc, 0, SCRIPT_RUNNING, 0xFF);
+                thread_start_script(script->ctx, thread, pc, 0, SCRIPT_RUNNING, NO_CALLER);
         }
         break;
     }
@@ -609,7 +609,7 @@ s8 field_script_run_command(struct ScriptTask *script, struct FieldObj *obj, str
         u32 id = args[0];
         u8 index;
 
-        if (args[1] != 0x3F)
+        if (args[1] != SCRIPT_OWN_OBJECT)
             index = args[1];
         else
             index = gFieldScript->vars[SCRIPT_VAR(FIELD_VAR_START_ARG)];
@@ -678,8 +678,8 @@ s8 field_script_run_command(struct ScriptTask *script, struct FieldObj *obj, str
     {
         u32 bld = (args[1] << 8) | args[0];
 
-        if (args[1] != 0x10 && args[0] != 0x10)
-            bld |= 0x40;
+        if (args[1] != 16 && args[0] != 16)
+            bld |= BLDCNT_EFFECT_BLEND;
         REG_BUF_BLDCNT = bld;
         break;
     }

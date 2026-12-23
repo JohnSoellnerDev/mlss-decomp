@@ -113,8 +113,8 @@ static inline void food_jump_to(struct Actor *food, struct Actor *eater, struct 
     food_jump_to(food, eater, eater)
 
 /* Where a bro stands next to the one who is down, and where it stands else: `bro` tells whose place it is. */
-#define BRO_PLACE_X(isMario) ((isMario) ? 0x36 : 0x28)
-#define BRO_PLACE_Y(isMario) ((isMario) ? 0x5C : 0x7C)
+#define BRO_PLACE_X(isMario) ((isMario) ? 54 : 40)
+#define BRO_PLACE_Y(isMario) ((isMario) ? 92 : 124)
 
 u32 item_use_start(struct Actor *self)
 {
@@ -185,8 +185,8 @@ void item_throw_food(struct Actor *self)
 
         switch (gWorld->usedItem->icon)
         {
-        case 0xD:
-        case 0xE:
+        case 13:
+        case 14:
             play_sound(SE_ITEM_THROWN, -1);
             break;
         default:
@@ -252,8 +252,8 @@ void item_food_arrive(struct Actor *self)
     {
         switch (gWorld->usedItem->icon)
         {
-        case 0xD:
-        case 0xE:
+        case 13:
+        case 14:
             play_sound(SE_ITEM_CAUGHT, -1);
             break;
         default:

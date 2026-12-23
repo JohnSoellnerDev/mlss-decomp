@@ -166,7 +166,7 @@ void level_up_load_gfx(struct TaskNode *owner)
     queue_tile_upload(2, battle_picture(gBattlePictureIds[PICTURE_LEVEL_UP_TILES]), BG_TILES(2, 0),
                       73 * TILE_SIZE_4BPP, NULL, 0);
     queue_tile_upload(2, battle_picture(gBattlePictureIds[PICTURE_LEVEL_UP_LANG_TILES + gSys.lang]),
-                      BG_TILES(2, 0x49), 41 * TILE_SIZE_4BPP, NULL, 0);
+                      BG_TILES(2, 73), 41 * TILE_SIZE_4BPP, NULL, 0);
 
     owner->timer = 0;
     owner->step = 3;
@@ -305,7 +305,7 @@ void level_number_shrink(struct TaskNode *obj)
     if (obj->timer <= 0)
     {
         obj->index = (u32)obj->obj;
-        if (obj->index == 0x10)
+        if (obj->index == 16)
             obj->x += 4;
         obj->timer = 0;
         enter_task_state(obj, level_number_draw);
@@ -644,7 +644,7 @@ void level_up_count_stats(struct TaskNode *owner)
         hero->defBase = gWorkBuf->after.stat.def;
         hero->speedBase = gWorkBuf->after.stat.speed;
         hero->stacheBase = gWorkBuf->after.stat.stache;
-        lakitu = actor_spawn(NULL, SPRITE_LEVEL_UP_LAKITU, battle_map_camera_x(gWorld->battleMap) + 0x104,
+        lakitu = actor_spawn(NULL, SPRITE_LEVEL_UP_LAKITU, battle_map_camera_x(gWorld->battleMap) + 260,
                              battle_map_camera_y(gWorld->battleMap) + 160, 132, 1, 1);
         gWorld->lakitu = lakitu;
         SPRITE_SET_PRIORITIES(lakitu->sprite, 0);
@@ -989,7 +989,7 @@ void bonus_roulette_run(struct TaskNode *owner)
     }
     else if (gSys.keys[1].pressed & B_BUTTON)
     {
-        PLAY_SPRITE_FROM(cursor, LEVEL_UP_CURSOR_GRABS, SAME_SPRITE, 0xB);
+        PLAY_SPRITE_FROM(cursor, LEVEL_UP_CURSOR_GRABS, SAME_SPRITE, 11);
         cursor->sprite->animSpeed = ANIM_SPEED(-1);
         play_sound(SE_MENU_BACK, -1);
         owner->fn = bonus_cursor_ready;
@@ -1039,7 +1039,7 @@ void bonus_add_points(struct TaskNode *owner)
         owner->index = (bcd & 0xF) + ((s16)bcd >> 4) * 10;
         gWorld->resultCounts[statRow]->fn = NULL;
         entry = result_count_add(owner, owner->index, gWorkBuf->after.list[statRow], 0x999, 0, 0, 32, 12,
-                                 (owner->index <= 9) ? 0xBC : 0xC0, rowY, 168, (statRow << 4) + 42, 0xA8);
+                                 (owner->index <= 9) ? 188 : 192, rowY, 168, (statRow << 4) + 42, 168);
         gWorld->resultCounts[statRow] = entry;
         hero = &gParty->bros[owner->x];
         switch (gWorld->commandCursor)

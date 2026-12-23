@@ -107,7 +107,7 @@ void queen_bean_slow_wave_spread(struct Actor *self)
     s32 dy;
     s32 distance;
 
-    WAVE_WIDEN(self, 0xC, 5, WAVE_HIDE_LOW);
+    WAVE_WIDEN(self, 12, 5, WAVE_HIDE_LOW);
 
     bro = self->target;
     WAVE_DISTANCE(self, bro);
@@ -178,7 +178,7 @@ void queen_bean_wave_b_spread(struct Actor *self)
     s32 dy;
     s32 distance;
 
-    WAVE_WIDEN(self, 0x19, 9, WAVE_HIDE_LOW);
+    WAVE_WIDEN(self, 25, 9, WAVE_HIDE_LOW);
 
     bro = self->target;
     WAVE_DISTANCE(self, bro);
@@ -248,7 +248,7 @@ void queen_bean_wave_a_spread(struct Actor *self)
     s32 dy;
     s32 distance;
 
-    WAVE_WIDEN(self, 0x19, 9, WAVE_HIDE_LOW);
+    WAVE_WIDEN(self, 25, 9, WAVE_HIDE_LOW);
 
     bro = self->target;
     WAVE_DISTANCE(self, bro);

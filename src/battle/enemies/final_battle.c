@@ -207,9 +207,9 @@ void soul_fists_wind_up(struct Actor *obj)
     obj->dy = gSoulFistScript[obj->work.script.pos] << 4;
     obj->work.script.pos += 2;
     if (obj->dy < 0)
-        obj->u.dx = (u8)(SPIN_TO_ANGLE(obj->targetX)) <= 192 ? -0x40 : 0xC0;
+        obj->u.dx = (u8)(SPIN_TO_ANGLE(obj->targetX)) <= 192 ? -64 : 192;
     else
-        obj->u.dx = (u8)(SPIN_TO_ANGLE(obj->targetX)) >= 192 ? 0x1C0 : 0xC0;
+        obj->u.dx = (u8)(SPIN_TO_ANGLE(obj->targetX)) >= 192 ? 448 : 192;
     obj->state = soul_fists_swing;
 }
 
@@ -466,12 +466,12 @@ void soul_flames_start(struct Actor *obj)
     obj->work.script.pos = pos;
     obj->dy = gSoulFlameScript[pos];
     obj->work.script.pos = pos + 1;
-    obj->dh = SQRT(0x4C4) / 2; /* 17: the radius in the end */
+    obj->dh = SQRT(1220) / 2; /* 17: the radius in the end */
     if (obj->dy < 0)
     {
         u8 angle = SPIN_TO_ANGLE(obj->targetX);
 
-        obj->u.dx = angle <= 128 ? -0x80 : 0x80;
+        obj->u.dx = angle <= 128 ? -128 : 128;
     }
     else
     {

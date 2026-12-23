@@ -453,7 +453,7 @@ void egg_roll_stop(struct Actor *obj)
 
     obj->targetZ += ANGLE_TO_SPIN(4);
     obj->sprite->rotation = obj->targetZ;
-    sine = gSineTable[(SPIN_TO_ANGLE(obj->targetZ) - 0x40) & 0xFF];
+    sine = gSineTable[(SPIN_TO_ANGLE(obj->targetZ) - 64) & 0xFF];
     obj->posZ = PIXELS(14) - (sine / 64) * 2;
     if ((obj->targetZ & 0xFF00) <= oldAngle)
     {
@@ -495,7 +495,7 @@ void egg_roll_back_stop(struct Actor *obj)
 
     obj->targetZ -= ANGLE_TO_SPIN(12);
     obj->sprite->rotation = obj->targetZ;
-    sine = gSineTable[(SPIN_TO_ANGLE(obj->targetZ) - 0x40) & 0xFF];
+    sine = gSineTable[(SPIN_TO_ANGLE(obj->targetZ) - 64) & 0xFF];
     obj->posZ = PIXELS(14) - (sine / 64) * 2;
     if ((obj->targetZ & 0xFF00) >= oldAngle)
     {
@@ -719,7 +719,7 @@ void popple_throw_release(struct Actor *obj)
             break;
         }
 
-        frames = dist / 0x233;
+        frames = dist / 563;
         halfFrames = frames / 2;
         switch (way)
         {

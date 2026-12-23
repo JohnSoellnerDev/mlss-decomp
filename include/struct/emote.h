@@ -33,6 +33,9 @@ struct Emote
 
 #define EMOTE_COUNT 4
 
+#define NO_EMOTE 0xFF /* emote_show: all are in use */
+#define NO_EMOTE_OBJECT 0xFF /* Emote.object of a free one */
+
 /* The bubbles of a scene */
 struct Emotes
 {

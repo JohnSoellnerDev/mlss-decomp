@@ -116,7 +116,7 @@ void game_over_wipe_start(struct TaskNode *owner)
         gWorkBuf->before.wipeCircle.radius = 240;
         world->screen.wipe =
             wipe_init(heap_new(sizeof(struct WipeTask), 0, gHeapTagGameOverWipe, 0), 7, gHeapTagGameOverWipe,
-                      WIPE_CIRCLE_CLOSE, 360, &gWorkBuf->before.wipeCircle, 0, 0x37, game_over_wipe_done);
+                      WIPE_CIRCLE_CLOSE, 360, &gWorkBuf->before.wipeCircle, 0, 55, game_over_wipe_done);
         owner->fn = game_over_prepare_bg;
     }
 }
@@ -203,7 +203,7 @@ void game_over_prepare_bg(struct TaskNode *owner)
 {
     REG_BUF_BG2CNT |= 1;
     REG_BUF_BG3HOFS = REG_BUF_BG3VOFS = 0;
-    MEM_FILL(0x11111111, BG_TILES(2, 0), TILE_SIZE_4BPP);
+    MEM_FILL(ALL_PIXELS(1), BG_TILES(2, 0), TILE_SIZE_4BPP);
     owner->timer = 64;
     owner->step = 0;
     owner->fn = game_over_wipe_close;

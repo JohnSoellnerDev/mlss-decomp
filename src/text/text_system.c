@@ -44,7 +44,7 @@ void *emotes_init(struct Emotes *emotes)
     obj_palettes_load(7, PALETTES_BUBBLES, 1, 0, 0, &slotMask, 0xF);
     for (i = EMOTE_COUNT; i > 0; i--, emote++)
     {
-        emote->object = 0xFF;
+        emote->object = NO_EMOTE_OBJECT;
         emote->sprite = sprite = sprite_new(0, SPRITE_EMOTES, 1, -1, -1, -1, -1);
         SPRITE_SET_PRIORITIES(sprite, 0);
         sprite_set_anim(sprite, 0, -1, NULL, 0);
@@ -53,7 +53,7 @@ void *emotes_init(struct Emotes *emotes)
 }
 
 /* Shows an emote (`record`: which one) at (x, y), or with `follow` at that place from the object, for
- * `lifetime` frames (0: until it is hidden). Returns its index, 0xFF if all are in use. */
+ * `lifetime` frames (0: until it is hidden). Returns its index, NO_EMOTE if all are in use. */
 u8 emote_show(struct Emotes *emotes, u8 objIndex, u8 record, u8 follow, s16 x, s16 y, u8 lifetime)
 {
     struct Emote *emote;
@@ -82,7 +82,7 @@ u8 emote_show(struct Emotes *emotes, u8 objIndex, u8 record, u8 follow, s16 x, s
             return i;
         }
     }
-    return 0xFF;
+    return NO_EMOTE;
 }
 
 /* Measures a text without drawing it: the width in the upper half of the result, the height in the lower one.
@@ -140,7 +140,7 @@ u32 text_measure_pages(struct TextPrinter printer, u32 mode)
                 height = maxBottom;
             return (height & 0xFFFF) | (width << 16);
         }
-        if (ch == 0xFF)
+        if (ch == TEXT_COMMAND)
         {
             command = printer.text[1];
             if ((command & 0xE0) == 0)
@@ -174,16 +174,16 @@ u32 text_measure_pages(struct TextPrinter printer, u32 mode)
         }
         else
         {
-            if (ch == 0x20)
+            if (ch == ' ')
             {
                 printer.x += printer.spaceWidth;
             }
             else
             {
-                if (0xFF - ch <= 5 && printer.font[0xFF - ch] != NULL)
+                if (GLYPH_SET(ch) <= GLYPH_SET_LAST && printer.font[GLYPH_SET(ch)] != NULL)
                 {
                     printer.text = printer.text + 1;
-                    glyphs = printer.font[0xFF - ch];
+                    glyphs = printer.font[GLYPH_SET(ch)];
                 }
                 else
                 {
@@ -309,8 +309,8 @@ void *format_decimal(void *dst, u16 width, s32 value)
                 p++;
         }
     }
-    p[0] = 0xFF;
-    p[1] = '\n';
+    p[0] = TEXT_COMMAND;
+    p[1] = TEXT_CODE_RETURN;
     p[2] = 0;
     if (signLast)
     {
@@ -339,8 +339,8 @@ char *copy_item_name(char *dst, u16 idx)
         src++;
         out++;
     }
-    *out = 0xFF;
-    out[1] = 10;
+    *out = TEXT_COMMAND;
+    out[1] = TEXT_CODE_RETURN;
     out[2] = 0;
     return dst;
 }

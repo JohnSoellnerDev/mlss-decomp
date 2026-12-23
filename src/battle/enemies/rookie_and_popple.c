@@ -169,7 +169,7 @@ void rookie_throw_release(struct Actor *obj)
         shot->u.dx = TO_PIXELS(shot->posX);
         shot->dh = TO_PIXELS(shot->posZ);
         dx = PIXELS(shot->u.dx) - shot->targetX;
-        speed = dx / 0x166;
+        speed = dx / 358;
         half = speed / 2;
         ratio = PIXELS(64) / (half * half);
         if (ratio == 1)

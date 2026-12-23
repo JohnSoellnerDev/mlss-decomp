@@ -88,7 +88,7 @@ void room_restore_display(struct Room *room)
         room->newRoom = 0;
     }
     if (room->iconsForce == 2 || (room->iconsForce == 0 && (gSys.keyMask & 0x33) == 0))
-        room->iconsY = -0x38;
+        room->iconsY = -56;
     if (room->phase == ROOM_IDLE)
     {
         room->phase = ROOM_ENTER;
@@ -164,7 +164,7 @@ void room_start_circle_wipe(struct Room *room, u32 mode, u32 duration, s16 x, s1
 
     field_script_clear_text_box(room->script);
     room->messageDelay = 0;
-    MEM_FILL(0x99999999, BG_TILES(3, 0), TILE_SIZE_4BPP);
+    MEM_FILL(ALL_PIXELS(9), BG_TILES(3, 0), TILE_SIZE_4BPP);
     MEM_FILL(0xF000F000, BG_MAP(25), BG_MAP_SIZE);
     switch (mode)
     {
@@ -183,7 +183,7 @@ void room_start_circle_wipe(struct Room *room, u32 mode, u32 duration, s16 x, s1
         room->circleWipe.radius = SQRT(distX * distX + distY * distY);
         room->wipe = NEW(wipe_init(heap_new(sizeof(struct WipeTask), 0, gHeapTagCircleWipe, 0), 1,
                                    gHeapTagCircleWipe, mode - FADE_CIRCLE_OPEN + WIPE_CIRCLE_OPEN, duration,
-                                   &room->circleWipe, 3, 0x3E, room_circle_wipe_done));
+                                   &room->circleWipe, 3, 62, room_circle_wipe_done));
         room->fadeColour = 0;
         break;
     }

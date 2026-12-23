@@ -318,7 +318,7 @@ void file_select_update(struct FileSelect *obj)
                 }
                 CUR_SAVE_SLOT = 0;
                 obj->slotsUsed = obj->save->slotsUsed;
-                obj->save->slots[obj->slot].index = 0xFF;
+                obj->save->slots[obj->slot].index = SAVE_SLOT_BROKEN;
                 obj->row = SAVE_ROW_SLOTS;
                 obj->choice = 0;
                 obj->redraw = SAVE_REDRAW_TEXT;
@@ -445,7 +445,7 @@ void file_select_update(struct FileSelect *obj)
         break;
     case FILE_SELECT_FADE_OUT:
         if (obj->action != SAVE_ACTION_NONE)
-            file_select_fade_out(obj, 0xFFFF);
+            file_select_fade_out(obj, FADE_WHITE);
         else
             file_select_fade_out(obj, 0);
         obj->task.state = FILE_SELECT_CLOSE;
@@ -1055,7 +1055,7 @@ void file_select_load_infos(struct FileSelect *obj)
             (*count)++;
             CpuFill16(0, &obj->infos[k], sizeof(obj->infos[0]));
             obj->infos[k].minutes = 0;
-            if (obj->save->slots[k].index == 0xFF)
+            if (obj->save->slots[k].index == SAVE_SLOT_BROKEN)
                 obj->infos[k].area = NO_AREA;
         }
         else
@@ -1194,8 +1194,8 @@ void draw_text_line(u8 *base, u8 maxTiles, u16 x, u16 y, u8 *text, u8 palette)
         do
         {
             ch = *text++;
-        } while (ch == 0xFF);
-        fontIdx = 0xFF - ch;
+        } while (ch == TEXT_COMMAND);
+        fontIdx = GLYPH_SET(ch);
         if (fontIdx == 0xFF)
             break;
         if (fontIdx > 1)

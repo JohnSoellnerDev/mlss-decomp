@@ -52,7 +52,7 @@ enum SharpeaAction
 
 void sharpea_dash_hopping(struct Actor *obj)
 {
-    HOP_FRAME(obj, 0x104);
+    HOP_FRAME(obj, 260);
     if (obj->posZ <= obj->part->homeZ)
     {
         obj->posZ = obj->part->homeZ;
@@ -118,7 +118,7 @@ void sharpea_dash_hop(struct Actor *obj)
         sound_stop_song(SE_ENEMY_RUN);
         play_sound(SE_HOP, -1);
         obj->dhStep =
-            jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, 0, 0, 0, PIXELS(20), FIXED(4.8), 0x104, NULL);
+            jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, 0, 0, 0, PIXELS(20), FIXED(4.8), 260, NULL);
         PLAY(obj, SHARPEA_HOPS);
         contact_list_add_enemy(obj);
         obj->handlers[CONTACT_BODY] = sharpea_dash_touch;
@@ -237,7 +237,7 @@ void hatching_egg_second_hop(struct Actor *obj)
 
 void hatched_sharpea_hopping(struct Actor *obj)
 {
-    HOP_FRAME(obj, 0x104);
+    HOP_FRAME(obj, 260);
     if (obj->posZ <= obj->ground)
     {
         obj->posZ = obj->ground;
@@ -385,7 +385,7 @@ void hatched_sharpea_hop(struct Actor *obj)
     {
         obj->ground = targetH = obj->part->homeZ;
         obj->dhStep = jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, 0, 0, targetH - obj->baseZ, PIXELS(20),
-                                    FIXED(4.8), 0x104, NULL);
+                                    FIXED(4.8), 260, NULL);
         PLAY(obj, SHARPEA_HOPS);
         obj->state = hatched_sharpea_hopping;
     }

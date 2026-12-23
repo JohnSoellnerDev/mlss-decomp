@@ -677,7 +677,7 @@ u32 cmd_slot_hold_sprite(struct BattleScript *script, void *unused, s32 *args)
     return 1;
 }
 
-/* Loads a palette (args[1]) for the sprite of slot args[0] (0x3F: that of the thread). On the Game Boy
+/* Loads a palette (args[1]) for the sprite of slot args[0] (SCRIPT_OWN_OBJECT: that of the thread). On the Game Boy
  * Player it is the next one, with other colours. */
 u32 cmd_slot_load_palette(struct BattleScript *script, struct BattleThread *thread, s32 *args)
 {
@@ -685,7 +685,7 @@ u32 cmd_slot_load_palette(struct BattleScript *script, struct BattleThread *thre
     s32 paletteMask;
     s32 palette;
 
-    if (args[0] == 0x3F)
+    if (args[0] == SCRIPT_OWN_OBJECT)
         args[0] = thread->slot;
     entry = slot_actor(args[0]);
     paletteMask = entry->sprite->palMask;
@@ -721,7 +721,7 @@ u32 cmd_set_var_distance(struct BattleScript *script, struct BattleThread *threa
         to.z = to.z / 16;
         distance = SQRT((to.x - from.x) * (to.x - from.x) + (to.y - from.y) * (to.y - from.y) +
                         (to.z - from.z) * (to.z - from.z)) /
-                   0x10;
+                   16;
     }
     set_var(vars, thread->thread.vars, &script->state->localFlags, &thread->localFlags, cmd->var, distance);
     return 1;
@@ -874,7 +874,7 @@ u32 cmd_slot_set_stat(void *unused0, void *unused1, u32 *args)
         slot->body.mode.side = args[1];
         break;
     case SLOT_FIELD_STATUS:
-        status_inflict(slot, args[1], 0xC8, 0);
+        status_inflict(slot, args[1], 200, 0);
         break;
     }
     return 1;

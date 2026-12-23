@@ -514,7 +514,7 @@ void flaret_fireball_throw(struct Actor *obj)
         child->u.dx = TO_PIXELS(startX);
         child->dy = TO_PIXELS(startY);
         child->dh = 0;
-        duration = dist / 0x1B3;
+        duration = dist / 435;
         half = duration / 2;
         curve = (child->targetZ << 8) / (half * half);
         SET_ARC(child, curve, duration, dx, dy);

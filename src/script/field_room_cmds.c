@@ -356,10 +356,12 @@ s8 cmd_end_game(struct ScriptTask *script, void *unused, u32 *args)
     return 1;
 }
 
-/* Script command: opens menu args[0], the save menu for -0x20. */
+#define SCRIPT_SAVE_MENU -32
+
+/* Script command: opens menu args[0], the save menu for SCRIPT_SAVE_MENU. */
 s8 cmd_open_menu(struct ScriptTask *script, void *unused, s32 *args)
 {
-    if (*args != -0x20)
+    if (*args != SCRIPT_SAVE_MENU)
         room_request_menu(SCRIPT_ROOM(script), *args);
     else
         room_request_save_menu(SCRIPT_ROOM(script));
@@ -436,11 +438,11 @@ s8 cmd_fade_screen(struct ScriptTask *script, void *unused, u32 *args)
         break;
     case 2:
         mode = FADE_IN;
-        colour = 0xFFFF; /* white */
+        colour = FADE_WHITE;
         break;
     case 3:
         mode = FADE_OUT;
-        colour = 0xFFFF;
+        colour = FADE_WHITE;
         break;
     case 5:
         mode = 1;

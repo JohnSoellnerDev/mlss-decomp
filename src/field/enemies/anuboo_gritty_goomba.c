@@ -49,7 +49,7 @@ void gritty_goomba_wander(struct Room *room, struct FieldObj *enemy, struct Enem
             return;
         }
     }
-    else if (enemy_box_hits_bros(room, enemy, BOX_IN_PARAMS | BOX_U8, 0x18, BOX_HIT_EITHER))
+    else if (enemy_box_hits_bros(room, enemy, BOX_IN_PARAMS | BOX_U8, 24, BOX_HIT_EITHER))
     {
         steps->now = gritty_goomba_start_hop;
         return;

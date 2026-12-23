@@ -162,7 +162,7 @@ u32 battle_chosen_entry(struct BattleScript *script)
         return gWorld->active->body.target->part->slot + 17;
     }
     if (entry->work.icon.kind == COMMAND_BACK)
-        return 0x10;
+        return 16;
     if ((gWorld->soloCursor & CURSOR_AWAY) == 0)
         return gWorld->soloCursor + 4;
     if ((gWorld->brosCursor & CURSOR_AWAY) == 0)
@@ -191,7 +191,7 @@ u32 battle_chosen_bros_level(struct BattleScript *script)
         return gWorld->active->body.target->part->slot + 17;
     }
     if (entry->work.icon.kind == COMMAND_BACK)
-        return 0x10;
+        return 16;
     if ((gWorld->brosCursor & CURSOR_AWAY) == 0)
         return gWorld->turnFlags.brosLevel;
     return -1;

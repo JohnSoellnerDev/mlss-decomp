@@ -286,7 +286,7 @@ void hoverer_leave(struct Room *room, struct FieldObj *enemy, struct EnemySteps 
 void hoverer_enter_wander(struct Room *room, struct FieldObj *enemy)
 {
     enemy_load_packed_wander(enemy, 0);
-    enemy_load_bob(enemy, 0xB);
+    enemy_load_bob(enemy, 11);
     enemy_load_area_tiles(enemy, 0);
     enemy->ai.state = enemy_run_bobbing;
     enemy->ai.steps.now = enemy_start_wander_move;

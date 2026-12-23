@@ -1078,9 +1078,9 @@ void enemy_hop_step(struct FieldObj *enemy)
 /* One frame of circling round pivotX/pivotY on an ellipse, at the height pivotZ. */
 void enemy_circle_step(struct FieldObj *enemy)
 {
-    enemy->posX = (enemy->moveDestX * gCosineTable[enemy->arcPos & 0xFF]) / 0x40 + PIXELS(enemy->moveStartX);
+    enemy->posX = (enemy->moveDestX * gCosineTable[enemy->arcPos & 0xFF]) / 64 + PIXELS(enemy->moveStartX);
 
-    enemy->posY = (enemy->moveDestY * gSineTable[enemy->arcPos & 0xFF]) / 0x40 + PIXELS(enemy->moveStartY);
+    enemy->posY = (enemy->moveDestY * gSineTable[enemy->arcPos & 0xFF]) / 64 + PIXELS(enemy->moveStartY);
 
     enemy->zOffset = PIXELS(enemy->moveStartOffset) - enemy->posZ;
     enemy->arcPos = (enemy->arcPos + enemy->arcStep) & 0xFF;
@@ -1536,8 +1536,8 @@ void dry_bones_wait_throw(struct Room *room, struct FieldObj *enemy, struct Enem
 /* One frame of bobbing up and down on a sine. */
 void enemy_bob_step(struct FieldObj *enemy)
 {
-    enemy->zOffset += gSineTable[enemy->arcPos & 0xFF] / 0x80;
-    enemy->arcPos = (((enemy->arcStep * enemy->animSpeed) + 8) / 0x10 + enemy->arcPos) & 0xFF;
+    enemy->zOffset += gSineTable[enemy->arcPos & 0xFF] / 128;
+    enemy->arcPos = (((enemy->arcStep * enemy->animSpeed) + 8) / 16 + enemy->arcPos) & 0xFF;
 }
 
 /* One frame of a jump, until the enemy is on the ground again. */

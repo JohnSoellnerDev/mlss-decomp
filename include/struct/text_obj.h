@@ -159,7 +159,15 @@ struct TextCursor
     u8 cancelChoice;
 };
 
-/* The control codes of the texts (after 0xFF; 0x20 and above are the printer's own, text_run_command). Those
+/* The byte before a control code */
+#define TEXT_COMMAND 0xFF
+/* The bytes just below it say that the next one is a glyph of another set of the font: 0xFE of set 1, 0xFD of set
+ * 2 and so on */
+#define GLYPH_SET(byte) (0xFF - (byte))
+#define GLYPH_SET_BYTE(set) (0xFF - (set))
+#define GLYPH_SET_LAST 5
+
+/* The control codes of the texts (after TEXT_COMMAND; 0x20 and above are the printer's own, text_run_command). Those
  * from TEXT_CODE_PLACE on have an argument. */
 enum TextCode
 {
@@ -184,7 +192,7 @@ struct TextInsert
     u16 *itemId; /* TEXT_CODE_ITEM_NAME */
     u32 *compare; /* a code that skips text compares its argument with it */
     u8 *resumeText; /* where the text goes on after the inserted string; NULL: none */
-    u8 string[0x24]; /* the inserted string, ended by 0xFF, TEXT_CODE_RETURN */
+    u8 string[0x24]; /* the inserted string, ended by TEXT_COMMAND, TEXT_CODE_RETURN */
 };
 
 static inline u8 text_open_boxes(struct TextLayerState *obj)

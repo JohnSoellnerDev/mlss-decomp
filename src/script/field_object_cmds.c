@@ -78,11 +78,11 @@ s8 cmd_start_thread(struct ScriptTask *script, struct ScriptThread *unused, u32 
     {
     case 0:
         thread = &gFieldScript->threads[FIELD_THREAD_ROOM];
-        thread_start_script(script->ctx, thread, *args, 0, SCRIPT_RUNNING, 0xFF);
+        thread_start_script(script->ctx, thread, *args, 0, SCRIPT_RUNNING, NO_CALLER);
         break;
     case 1:
         thread = &gFieldScript->threads[FIELD_THREAD_SIDE];
-        thread_start_script(script->ctx, thread, *args, 0, SCRIPT_RUNNING, 0xFF);
+        thread_start_script(script->ctx, thread, *args, 0, SCRIPT_RUNNING, NO_CALLER);
         break;
     case 2:
         thread = &gFieldScript->threads[FIELD_THREAD_EVENT_1];
@@ -90,7 +90,7 @@ s8 cmd_start_thread(struct ScriptTask *script, struct ScriptThread *unused, u32 
         {
             struct Room *room;
 
-            thread_start_script(script->ctx, thread, *args, 0, SCRIPT_RUNNING, 0xFF);
+            thread_start_script(script->ctx, thread, *args, 0, SCRIPT_RUNNING, NO_CALLER);
             FIELD_EVENT_STARTED(script, room)
             break;
         }
@@ -98,7 +98,7 @@ s8 cmd_start_thread(struct ScriptTask *script, struct ScriptThread *unused, u32 
     case 3:
         second = &gFieldScript->threads[FIELD_THREAD_EVENT_2];
         if (SCRIPT_THREAD_IDLE(second) && gFieldScript->eventsOverlap)
-            thread_start_script(script->ctx, second, *args, 0, SCRIPT_RUNNING, 0xFF);
+            thread_start_script(script->ctx, second, *args, 0, SCRIPT_RUNNING, NO_CALLER);
         break;
     }
     return 1;
@@ -152,7 +152,7 @@ s8 cmd_stop_thread(struct ScriptTask *script, struct ScriptThread *thread, s32 *
 
         if (entry->ai.thread.caller == id)
         {
-            entry->ai.thread.caller = 0xFF;
+            entry->ai.thread.caller = NO_CALLER;
             entry->ai.thread.flags &= mask;
         }
     }

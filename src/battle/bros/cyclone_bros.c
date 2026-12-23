@@ -348,7 +348,7 @@ void cyclone_bros_wind_up(struct Actor *self)
     {
         PRESS_SLOW_DOWN(luigi, 0, 40, mario, luigi, target);
 
-        PRESS_FIRST(luigi, pressStart, pressEnd, mario, A_BUTTON, 0x16, 0);
+        PRESS_FIRST(luigi, pressStart, pressEnd, mario, A_BUTTON, 22, 0);
 
         if (TIMING_RESULT(luigi) == TIMING_PENDING)
         {

@@ -112,10 +112,10 @@ void menu_script_speech_box_at(struct MenuScript *script, s32 x, s32 y, u32 text
     SPEECH_BOX_AVOID_LEADER(x, y, 3, 8, leadX, leadY, leader->spriteHeight, tailX, flags);
     SPEECH_BOX_PLACE_Y(y, 3, 8, flags, (u16)(flags & SPEECH_BOX_SIDE));
     cols = (lang_text_size(script->text, (u8 **)text) >> 16) & 0xFF;
-    SPEECH_BOX_PLACE_X(x, tailX, cols, flags, 0xC8);
+    SPEECH_BOX_PLACE_X(x, tailX, cols, flags, 200);
     if (x < 0)
         x = 0;
-    else if (x + cols * 8 + 32 > 240)
+    else if (x + cols * 8 + 32 > SCREEN_WIDTH)
         x = 208 - cols * 8;
     tailOfs = tailX - x;
     flags = (u16)(flags - SPEECH_BOX_BELOW);
@@ -134,7 +134,7 @@ struct TileHeap *menu_script_init_text(struct MenuScript *script, u8 layer, u8 p
     gScreenTimer->tile = timerTile;
     gScreenTimer->palette = timerPalette;
     text =
-        text_layer_init(heap_new(sizeof(struct TextLayer), 0, gHeapTagMenuText, 0), vramAddr, textSize, 0xA);
+        text_layer_init(heap_new(sizeof(struct TextLayer), 0, gHeapTagMenuText, 0), vramAddr, textSize, 10);
     script->text = text;
     text_layer_set_bg(text, layer, pal, gfx, 2, bgArg, &state->vars[SCRIPT_VAR(52)], NULL, NULL);
     script->text->state->flags.keepMap = 0;
@@ -736,6 +736,7 @@ u32 cmd_menu_own_show_emote(struct MenuScript *script, void *unused, u32 *args)
     if (args[5] == 0xFF)
         args[5] = gEmoteDurations[args[1]];
     slot = emote_show(script->emotes, args[0], args[1], args[2], args[3], args[4], args[5]);
+    /* always: without a free slot it is NO_EMOTE */
     if (slot != 0x3F)
     {
         struct Emote *emote = &script->emotes->entries[slot];
@@ -938,7 +939,7 @@ u32 cmd_menu_own_play_sprite_anim(struct MenuScript *script, struct ScriptThread
 u32 cmd_menu_start_side_script(struct MenuScript *script, void *unused, u32 *args)
 {
     thread_start_script(script->ctx, &gFieldScript->threads[FIELD_THREAD_SIDE], args[1], 0, SCRIPT_RUNNING,
-                        0xFF);
+                        NO_CALLER);
     return 1;
 }
 
@@ -1107,7 +1108,7 @@ void menu_script_clear(struct MenuScript *script)
 /* Starts the main thread at pc. */
 void menu_script_start(struct MenuScript *script, u32 pc)
 {
-    thread_start_script(script->ctx, &script->state->threads[0], pc, 0, SCRIPT_RUNNING, 0xFF);
+    thread_start_script(script->ctx, &script->state->threads[0], pc, 0, SCRIPT_RUNNING, NO_CALLER);
     script->state->mode = MENU_SCRIPT_RUNNING;
 }
 

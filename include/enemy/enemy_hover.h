@@ -9,11 +9,11 @@
  * arcPos is the angle of that swing (0x100 = a full turn) and advances with the speed of the sprite's
  * animation. */
 
-#define ENEMY_BOB_ADVANCE(enemy)                                                                           \
-    {                                                                                                      \
-        s32 bobSpeed = (enemy)->arcStep;                                                                   \
-                                                                                                           \
-        (enemy)->arcPos = ((((enemy)->sprite->animSpeed * bobSpeed + 8) / 0x10) + (enemy)->arcPos) & 0xFF; \
+#define ENEMY_BOB_ADVANCE(enemy)                                                                         \
+    {                                                                                                    \
+        s32 bobSpeed = (enemy)->arcStep;                                                                 \
+                                                                                                         \
+        (enemy)->arcPos = ((((enemy)->sprite->animSpeed * bobSpeed + 8) / 16) + (enemy)->arcPos) & 0xFF; \
     }
 
 /* Bobs up and down by hover.bobAmp pixels */

@@ -265,7 +265,7 @@ void room_step_battle_star(struct Room *room)
                     CANVAS_DRAW_TRIANGLE_CONST(gBattleStarGfx, gBattleStarVerts[face[1]][0],
                                                gBattleStarVerts[face[1]][1], gBattleStarVerts[face[2]][0],
                                                gBattleStarVerts[face[2]][1], gBattleStarVerts[face[3]][0],
-                                               gBattleStarVerts[face[3]][1], 0xF, (u8) true);
+                                               gBattleStarVerts[face[3]][1], 15, (u8) true);
                 else
                     CANVAS_DRAW_QUAD_CONST(gBattleStarGfx, gBattleStarVerts[face[1]][0],
                                            gBattleStarVerts[face[1]][1], gBattleStarVerts[face[2]][0],

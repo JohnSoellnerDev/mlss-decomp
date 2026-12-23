@@ -366,7 +366,7 @@ void fx_yellow_twinkle_circle8_spread(struct PointModel *obj)
 
 void fx_green_smoke_ring4_spread(struct PointModel *obj)
 {
-    MODEL_SPREAD_RING(obj, 4, 0x118);
+    MODEL_SPREAD_RING(obj, 4, 280);
 }
 
 /* The word of its state fades but is not used. */
@@ -492,12 +492,12 @@ void fx_star_circle6_spread_125(struct PointModel *obj)
 
 void fx_star_circle6_spread_140(struct PointModel *obj)
 {
-    MODEL_SPREAD_SHRINKING(obj, 0x168);
+    MODEL_SPREAD_SHRINKING(obj, 360);
 }
 
 void fx_star_circle6_spread_156(struct PointModel *obj)
 {
-    MODEL_SPREAD_SHRINKING(obj, 0x190);
+    MODEL_SPREAD_SHRINKING(obj, 400);
 }
 
 void fx_spiky_flash_grow_small(struct PointModel *obj)
@@ -716,12 +716,12 @@ void fx_swirl_ring_spin_grow(struct PointModel *obj)
 
 void fx_smoke_ring8_spread_fast(struct PointModel *obj)
 {
-    MODEL_SPREAD_RING(obj, 8, 0x104);
+    MODEL_SPREAD_RING(obj, 8, 260);
 }
 
 void fx_smoke_ring8_spread_slow(struct PointModel *obj)
 {
-    MODEL_SPREAD_RING(obj, 8, 0x104);
+    MODEL_SPREAD_RING(obj, 8, 260);
 }
 
 void fx_smoke_ring4_spread_small(struct PointModel *obj)

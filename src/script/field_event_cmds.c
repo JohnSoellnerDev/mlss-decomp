@@ -105,7 +105,7 @@ s8 cmd_show_emote(struct ScriptTask *script, void *unused, u32 *args)
     if (args[5] == 0xFF)
         args[5] = gEmoteDurations[args[1]];
     slot = emote_show(gFieldEmotes, args[0], args[1], args[2], args[3], args[4], args[5]);
-    /* 0x3F: no free slot */
+    /* always: without a free slot it is NO_EMOTE */
     if (slot != 0x3F)
     {
         struct Emote *entry = &gFieldEmotes->entries[slot];

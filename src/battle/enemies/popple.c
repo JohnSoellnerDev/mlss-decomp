@@ -367,7 +367,7 @@ void popple_throw_item_release(struct Actor *obj)
         {
             struct Actor *item;
 
-            item = actor_spawn(data, (u16)obj->work.args.spawnId, TO_PIXELS(obj->baseX) - 0x14,
+            item = actor_spawn(data, (u16)obj->work.args.spawnId, TO_PIXELS(obj->baseX) - 20,
                                TO_PIXELS(obj->baseY) - 1, TO_PIXELS(obj->baseZ) + 20, pose->oam.flipX, 1);
             obj->child = item;
             item->showFlags.shadow = 0;

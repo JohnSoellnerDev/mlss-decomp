@@ -206,7 +206,7 @@ void fire_bros_load(struct Actor *self)
             bros_dim_background(76, 12);
         }
 
-        PRESS_FIRST(mario, pressStart, pressEnd, mario, A_BUTTON, 0x1E, 0);
+        PRESS_FIRST(mario, pressStart, pressEnd, mario, A_BUTTON, 30, 0);
 
         if (TIMING_RESULT(mario) == TIMING_PENDING)
         {
@@ -953,7 +953,7 @@ void fire_adv_missed_ball_hit(struct Actor *self)
     {
         target->part->battleFlags.staysUp = 0;
         play_sound(SE_BUMP, -1);
-        mario->child->statusArg.value = 0x46;
+        mario->child->statusArg.value = 70;
         mario->child->statusExtra = FIXED(1);
         bro_attack_hit(mario->child, target, 0, 0,
                        HIT_MARIO | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(3) | HIT_FIRE | HIT_PIERCES |

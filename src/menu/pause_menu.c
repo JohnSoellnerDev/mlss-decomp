@@ -32,6 +32,7 @@
 #include "struct/spline_path.h"
 #include "struct/sys.h"
 #include "struct/task.h"
+#include "struct/text_obj.h"
 #include "struct/unpack_job.h"
 #include "system/hardware.h"
 #include "system/heap.h"
@@ -315,8 +316,8 @@ void pause_menu_step(struct PauseMenu *menu)
                         do
                         {
                             c = *text++;
-                        } while (c == 0xFF);
-                        font = 0xFF - c;
+                        } while (c == TEXT_COMMAND);
+                        font = GLYPH_SET(c);
                         if (font == 0xFF)
                             break;
                         if (font > 1)

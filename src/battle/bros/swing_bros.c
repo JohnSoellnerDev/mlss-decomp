@@ -202,7 +202,7 @@ void swing_bros_missed_aim(struct Actor *self)
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     struct Actor *target = self->target;
 
-    if ((target->posX - luigi->posX) / 16 < -0x2D0)
+    if ((target->posX - luigi->posX) / 16 < -720)
     {
         if (ACTOR_ACTIVE(luigi))
         {
@@ -510,7 +510,7 @@ void swing_bros_slip_aim(struct Actor *self)
     dx = (target->posX - luigi->posX) / 16;
     dy = (target->posY - luigi->posY) / 16;
     dist = SQRT(dx * dx + dy * dy);
-    if (dist > 0x2D0)
+    if (dist > 720)
     {
         if (ACTOR_ACTIVE(luigi))
         {

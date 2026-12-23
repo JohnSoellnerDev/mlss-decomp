@@ -5,6 +5,7 @@
 #include <string.h>
 #include "global.h"
 #include "agb/libagbsyscall.h"
+#include "struct/text_obj.h"
 #include "struct/text_printer.h"
 #include "text/text_printer.h"
 
@@ -41,16 +42,16 @@ static inline u32 glyph_advance(const u32 *font, u8 ch)
     return advance + 1;
 }
 
-/* The bytes 0xFA-0xFE stand for a glyph of set 5-1, whose number is the next byte. */
-#define NEXT_GLYPH_SET(glyphs, printer, ch)                \
-    if (0xFF - ch <= 5 && printer.font[0xFF - ch] != NULL) \
-    {                                                      \
-        printer.text = printer.text + 1;                   \
-        glyphs = printer.font[0xFF - ch];                  \
-    }                                                      \
-    else                                                   \
-    {                                                      \
-        glyphs = printer.font[0];                          \
+/* Bytes above 0xF9 stand for a glyph of another set, whose number is the next byte. */
+#define NEXT_GLYPH_SET(glyphs, printer, ch)                                     \
+    if (GLYPH_SET(ch) <= GLYPH_SET_LAST && printer.font[GLYPH_SET(ch)] != NULL) \
+    {                                                                           \
+        printer.text = printer.text + 1;                                        \
+        glyphs = printer.font[GLYPH_SET(ch)];                                   \
+    }                                                                           \
+    else                                                                        \
+    {                                                                           \
+        glyphs = printer.font[0];                                               \
     }
 
 /* Puts the cursor where a line that is `width` pixels wide starts */
@@ -134,8 +135,8 @@ static inline void glyph_draw(u32 *dst, s32 pitch, u32 x, u32 y, u32 *font, u8 c
     shift = x & 7;
     if (color >= TEXT_COLOUR_MAX)
         color = TEXT_COLOUR_MAX;
-    color *= 0x11111111;
-    GLYPH_ROUTINE(size, flags)(dst, height, color, shift << 2, pitch, font, 0x11111111);
+    color = ALL_PIXELS(color);
+    GLYPH_ROUTINE(size, flags)(dst, height, color, shift << 2, pitch, font, ALL_PIXELS(1));
 }
 
 /* Prints the next character or runs the next command and returns it (a command as 0xFF00 | command, 0 at the
@@ -157,7 +158,7 @@ u16 text_print_char(struct TextPrinter *printer)
         printer->y += measure + printer->lineGap;
         ALIGN_LINE(printer, measure >> 16);
     }
-    if (c == 0xFF)
+    if (c == TEXT_COMMAND)
     {
         c = printer->text[1] | 0xFF00;
         printer->text = printer->text + 2;
@@ -177,7 +178,7 @@ u16 text_print_char(struct TextPrinter *printer)
         u8 advance;
         u8 x;
 
-        if (0xFF - c <= 5 && (set = printer->font[0xFF - c]) != NULL)
+        if (GLYPH_SET(c) <= GLYPH_SET_LAST && (set = printer->font[GLYPH_SET(c)]) != NULL)
         {
             c = ((u8)c << 8) | *++printer->text;
             glyphs = set;
@@ -299,13 +300,13 @@ u32 text_measure_line(struct TextPrinter printer)
         ch = *printer.text;
         if (ch == 0 || !printer.inLine)
             return (lineHeight & 0xFFFF) | (maxRight << 16);
-        if (ch == 0xFF)
+        if (ch == TEXT_COMMAND)
         {
             printer.text = printer.text + 2;
             text_run_command(&printer, 1);
             continue;
         }
-        if (ch == 0x20)
+        if (ch == ' ')
         {
             printer.x += printer.spaceWidth;
         }
@@ -388,13 +389,13 @@ u32 text_measure_block(struct TextPrinter printer)
             bottom -= 32;
             return (bottom & 0xFFFF) | (right << 16);
         }
-        if (ch == 0xFF)
+        if (ch == TEXT_COMMAND)
         {
             printer.text = printer.text + 2;
             text_run_command(&printer, 1);
             continue;
         }
-        if (ch == 0x20)
+        if (ch == ' ')
         {
             printer.x += printer.spaceWidth;
         }
@@ -488,8 +489,8 @@ void text_draw_glyph(u32 *dst, s32 pitch, u32 x, u32 y, u32 *font, u8 ch, u32 co
     shift = x & 7;
     if (color >= TEXT_COLOUR_MAX)
         color = TEXT_COLOUR_MAX;
-    color *= 0x11111111;
-    GLYPH_ROUTINE(size, flags)(dst, height, color, shift << 2, pitch, font, 0x11111111);
+    color = ALL_PIXELS(color);
+    GLYPH_ROUTINE(size, flags)(dst, height, color, shift << 2, pitch, font, ALL_PIXELS(1));
 }
 
 /* Sets what runs the commands 0x01-0x1F. */

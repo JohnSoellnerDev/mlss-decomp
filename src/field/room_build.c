@@ -250,12 +250,12 @@ void room_load_palettes(struct Room *room, u16 id)
     for (i = 0; i < room->paletteCount; i++, palId++)
         obj_palettes_load(0, *palId, 0, 0, 0, &slotMask, -1);
     if (room->pairMove == PAIR_MOVE_BARREL)
-        obj_palettes_load(0, PALETTES_BARREL, 0, 0, 0, &slotMask, 0xC);
+        obj_palettes_load(0, PALETTES_BARREL, 0, 0, 0, &slotMask, 12);
     else if (room->pairMove == PAIR_MOVE_WATER)
-        obj_palettes_load(0, PALETTES_WATER, 0, 0, 0, &slotMask, 0xC);
-    obj_palettes_load(0, PALETTES_POPUPS, 0, 0, 0, &slotMask, 0xD);
-    obj_palettes_load(0, PALETTES_SIGNS, 0, 0, 0, &slotMask, 0xE);
-    obj_palettes_load(0, PALETTES_BUBBLES, 0, 0, 0, &slotMask, 0xF);
+        obj_palettes_load(0, PALETTES_WATER, 0, 0, 0, &slotMask, 12);
+    obj_palettes_load(0, PALETTES_POPUPS, 0, 0, 0, &slotMask, 13);
+    obj_palettes_load(0, PALETTES_SIGNS, 0, 0, 0, &slotMask, 14);
+    obj_palettes_load(0, PALETTES_BUBBLES, 0, 0, 0, &slotMask, 15);
 }
 
 /* Creates the sprites of the popups and of all objects, the leading bro first. */

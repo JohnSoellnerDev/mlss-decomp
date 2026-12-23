@@ -59,9 +59,12 @@ struct SaveData
     u32 playTime;        /* Sys.playTime */
 };
 
+/* SaveSlot.index: its write was broken off */
+#define SAVE_SLOT_BROKEN 0xFF
+
 struct SaveSlot
 {
-    u8 index;            /* 0-2, 0xFF: its write was broken off */
+    u8 index;            /* 0-2, SAVE_SLOT_BROKEN */
     u8 sum;              /* checksum of data */
     u8 tag[2];           /* "AD" */
     struct SaveData data;

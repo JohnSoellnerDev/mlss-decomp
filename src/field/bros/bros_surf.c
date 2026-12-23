@@ -307,7 +307,7 @@ void bros_step_surf(struct Room *room)
                 /* a turn in the course goes on by itself */
                 if (room->turnAngle != 0)
                 {
-                    room->turnSpeed = arc_tan2(room->front->moveSpeed, 0x1D);
+                    room->turnSpeed = arc_tan2(room->front->moveSpeed, 29);
                     if (room->turnAngle < 0)
                         room->turnSpeed = -room->turnSpeed;
                     oldTurn = room->turned;

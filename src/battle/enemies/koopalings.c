@@ -206,7 +206,7 @@ void koopaling_whirl_circle(struct Actor *obj)
     }
     if (obj->motionSpeed == 0)
     {
-        effect_spawn_at((SPIN_TO_ANGLE(obj->spinPos) & 0xFF) < 0x80 ? EFFECT_DUST_LEFT : EFFECT_DUST_RIGHT,
+        effect_spawn_at((SPIN_TO_ANGLE(obj->spinPos) & 0xFF) < 128 ? EFFECT_DUST_LEFT : EFFECT_DUST_RIGHT,
                         BASE_PX(obj), obj);
         obj->motionSpeed = 4;
     }
@@ -231,7 +231,7 @@ void koopaling_whirl_carry_bros(struct Actor *obj)
     }
     if (obj->motionSpeed == 0)
     {
-        effect_spawn_at((SPIN_TO_ANGLE(obj->spinPos) & 0xFF) < 0x80 ? EFFECT_DUST_LEFT : EFFECT_DUST_RIGHT,
+        effect_spawn_at((SPIN_TO_ANGLE(obj->spinPos) & 0xFF) < 128 ? EFFECT_DUST_LEFT : EFFECT_DUST_RIGHT,
                         BASE_PX(obj), obj);
         obj->motionSpeed = 6;
     }
@@ -245,11 +245,11 @@ void koopaling_whirl_move(struct Actor *obj)
     s32 centerX;
 
     angle = SPIN_TO_ANGLE(obj->spinPos) & 0xFF;
-    centerX = (angle - 0x40) & 0xFF;
+    centerX = (angle - 64) & 0xFF;
     if (centerX < 128)
-        centerX = (obj->u.dx * (centerX & 0xFF)) / 0x80 + WHIRL_LEFT;
+        centerX = (obj->u.dx * (centerX & 0xFF)) / 128 + WHIRL_LEFT;
     else
-        centerX = WHIRL_RIGHT - (obj->u.dx * ((centerX - 0x80) & 0xFF)) / 0x80;
+        centerX = WHIRL_RIGHT - (obj->u.dx * ((centerX - 128) & 0xFF)) / 128;
     obj->posX = COSINE(angle) * WHIRL_RADIUS_X + PIXELS(centerX);
     obj->posY = SINE(angle) * WHIRL_RADIUS_Y + PIXELS(WHIRL_Y);
     obj->spinPos += obj->dhStep;
@@ -560,7 +560,7 @@ void wendy_ring_start_front(struct Actor *obj)
 {
     path_set_end(obj, TO_PIXELS(obj->target->part->homeX), TO_PIXELS(obj->target->part->homeY),
                  TO_PIXELS(obj->baseZ), FIXED(1));
-    wendy_ring_set_curve(obj, 0x380, 0xA4);
+    wendy_ring_set_curve(obj, 896, 164);
     obj->state = wendy_ring_fly;
 }
 

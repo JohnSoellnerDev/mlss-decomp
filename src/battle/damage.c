@@ -886,12 +886,12 @@ s32 bro_attack_damage(struct Actor *obj, struct Actor *target, s32 hit)
         case HIT_MARIO | HIT_HAMMER | HIT_BROS | HIT_SECOND:
         case HIT_MARIO | HIT_HAND | HIT_BROS | HIT_SECOND:
         case HIT_LUIGI | HIT_HAND | HIT_BROS | HIT_SECOND:
-        case 0x48:
-        case 0x49:
-        case 0x4A:
-        case 0x4B:
-        case 0x4C:
-        case 0x4D:
+        case 72:
+        case 73:
+        case 74:
+        case 75:
+        case 76:
+        case 77:
             return 1;
         }
     }

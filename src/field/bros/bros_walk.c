@@ -339,19 +339,19 @@ void front_bro_set_heading(struct Room *room, u8 dir)
     dy = (room->front->moveSpeed * vec[1]) / 256;
     dy >>= slowShift;
     if (dx > 0)
-        dx = (dx + 0x3F) & -0x40;
+        dx = (dx + 63) & -64;
     else if (dx < 0)
     {
         dx = -dx;
-        dx = (dx + 0x3F) & -0x40;
+        dx = (dx + 63) & -64;
         dx = -dx;
     }
     if (dy > 0)
-        dy = (dy + 0x3F) & -0x40;
+        dy = (dy + 63) & -64;
     else if (dy < 0)
     {
         dy = -dy;
-        dy = (dy + 0x3F) & -0x40;
+        dy = (dy + 63) & -64;
         dy = -dy;
     }
     room->front->speedX = dx;
@@ -762,7 +762,7 @@ void bro_step_action(struct Room *room, struct FieldObj *sub)
             break;
         sub->state = OBJ_STATE_WALK;
         sub->dir = DIR8_DOWN_LEFT;
-        obj_jump_to_height(sub, 12, 0x75 >> room->underwater, -1);
+        obj_jump_to_height(sub, 12, 117 >> room->underwater, -1);
         bro_set_sprite(sub, BRO_SPRITE_LUIGI);
         sub->airborne = 0;
         sub->u.bro.counter = 0;
@@ -817,7 +817,7 @@ void bro_step_action(struct Room *room, struct FieldObj *sub)
         if (--sub->u.bro.counter != 0)
             break;
         bro_set_sprite(sub, BRO_SPRITE_LUIGI_BARREL);
-        obj_jump_to_height(sub, 16, 0x64, room->walkSpeed);
+        obj_jump_to_height(sub, 16, 100, room->walkSpeed);
         sub->action = BRO_BARREL_ENTER_JUMP;
         break;
     case BRO_BARREL_ENTER_JUMP:

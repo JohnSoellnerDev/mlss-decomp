@@ -303,7 +303,7 @@ u32 cmd_pause_active(void *unused0, void *unused1, u32 *args)
     return 1;
 }
 
-/* args[1] bit 0 is what to set for slot args[0] (0x3F: that of the thread): with bit 1 whether hits change its
+/* args[1] bit 0 is what to set for slot args[0] (SCRIPT_OWN_OBJECT: that of the thread): with bit 1 whether hits change its
  * pose, else whether it takes damage and shows it. */
 u32 cmd_slot_set_hit_flags(void *unused0, struct BattleThread *thread, u32 *args)
 {
@@ -312,7 +312,7 @@ u32 cmd_slot_set_hit_flags(void *unused0, struct BattleThread *thread, u32 *args
     s32 mode;
     s32 on;
 
-    if (args[0] == 0x3F)
+    if (args[0] == SCRIPT_OWN_OBJECT)
         args[0] = thread->slot;
     slot = gWorld->slots[*args++];
     arg = *args;
@@ -682,6 +682,7 @@ u32 cmd_battle_show_emote(struct BattleScript *script, void *unused, s32 *args)
     if (args[5] == 0xFF)
         args[5] = gEmoteDurations[args[1]];
     slot = battle_emote_show(script->emotes, args[0], args[1], args[2], args[3], args[4], args[5]);
+    /* always: without a free slot it is NO_EMOTE */
     if (slot != 0x3F)
     {
         struct Emote *entry = &script->emotes->entries[slot];

@@ -144,7 +144,7 @@ void tile_slot_alloc(struct TileWindow *win, u8 idx, u8 palette)
         list = win->tileHeaps[sel];
         bytes = size << 5;
         slot->block = (u8 *)tile_heap_alloc(list, bytes);
-        tile = ((u32)slot->block - (u32)BG_TILES(1, 0)) / 0x20;
+        tile = ((u32)slot->block - (u32)BG_TILES(1, 0)) / 32;
         MEM_FILL(0, slot->block, bytes);
         width = slot->width;
         rows = slot->height;

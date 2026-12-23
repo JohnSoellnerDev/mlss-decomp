@@ -48,7 +48,7 @@ void actor_spring_home(struct Actor *obj)
     obj->dh = (obj->dh * 242) / 256;
     obj->posX += obj->u.dx;
     obj->posZ += obj->dh;
-    if (obj->u.dx * obj->u.dx + pullX * pullX <= 0x40 && obj->dh * obj->dh + pullH * pullH <= 0x40)
+    if (obj->u.dx * obj->u.dx + pullX * pullX <= 0x40 && obj->dh * obj->dh + pullH * pullH <= 64)
     {
         obj->posX = obj->part->homeX;
         obj->posZ = obj->part->homeZ;

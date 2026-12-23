@@ -91,11 +91,11 @@
     }
 
 /* Moves the tail's root for a slanted tail. */
-#define SPEECH_BOX_SLANT_TAIL(tailX, flags)                     \
-    {                                                           \
-        s16 dx = (flags & SPEECH_BOX_TAIL_LEFT) ? -0x18 : 0x18; \
-                                                                \
-        tailX += dx;                                            \
+#define SPEECH_BOX_SLANT_TAIL(tailX, flags)                 \
+    {                                                       \
+        s16 dx = (flags & SPEECH_BOX_TAIL_LEFT) ? -24 : 24; \
+                                                            \
+        tailX += dx;                                        \
     }
 
 /* The box's top, inside of the screen. `side` is flags & SPEECH_BOX_SIDE. */

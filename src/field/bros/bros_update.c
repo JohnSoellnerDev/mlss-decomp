@@ -178,7 +178,7 @@ void bros_set_pair_move(struct Room *room, u32 mode, u32 unstick)
     case PAIR_MOVE_WATER:
         if (mario->u.bro.exhausted)
             bro_end_exhausted(mario);
-        obj_palettes_load(0, PALETTES_WATER, 0, 0, 0, &slots, 0xC);
+        obj_palettes_load(0, PALETTES_WATER, 0, 0, 0, &slots, 12);
         BRO_SET_NEXT_ACTIONS(mario->u.bro.button, ACTIONS_WATER);
         bro_set_speed(mario, FIXED(1) >> room->underwater);
         mario->u.bro.mini = 0;

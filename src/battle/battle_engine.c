@@ -81,7 +81,7 @@ static inline void draw_digits(u32 tiles, s32 x, s32 y, u32 prio, u32 right)
     oam = gSys.oamCur;
     do
     {
-        s32 tile = (tiles & 0xF) * 2 + 0x49;
+        s32 tile = (tiles & 0xF) * 2 + 73;
 
         x = OAM_X(x - 8);
         oam[0] = y | OAM_TALL;
@@ -321,7 +321,7 @@ void draw_number_scaled(u32 digits, s32 x, s32 y, s32 scale, s32 rightAlign)
         return;
     if (scale >= FIXED(1))
     {
-        draw_digits(digits, x, y, 0xE, 0);
+        draw_digits(digits, x, y, 14, 0);
         return;
     }
     oam = gSys.oamCur;
@@ -338,7 +338,7 @@ void draw_number_scaled(u32 digits, s32 x, s32 y, s32 scale, s32 rightAlign)
         x = number_right_edge(digits, x);
     do
     {
-        s32 tile = (digits & 0xF) * 2 + 0x49;
+        s32 tile = (digits & 0xF) * 2 + 73;
 
         x = OAM_X(x - 8);
         oam[0] = y | (OAM_TALL | OAM_AFFINE_DOUBLE);
@@ -1660,7 +1660,7 @@ void draw_number(u32 digits, s32 x, s32 y, u32 prio, u32 rightAlign)
     oam = gSys.oamCur;
     do
     {
-        s32 tile = (digits & 0xF) * 2 + 0x49;
+        s32 tile = (digits & 0xF) * 2 + 73;
 
         x = OAM_X(x - 8);
         oam[0] = y | OAM_TALL;
@@ -1729,7 +1729,7 @@ void oam_nodes_copy_affine(struct OamNode *row, u32 count, u32 layer)
         *out++ = (u8)row->attr0 - 80;
         *out++ = (yAttr & 0xFF00) | OAM_AFFINE_ON;
         xAttr = row->attr1;
-        *out++ = (xAttr & 0x1FF) - 0x78;
+        *out++ = (xAttr & 0x1FF) - 120;
         *out++ = (xAttr & 0xC000) | layerBits;
         *out++ = row->attr2;
         row->attr3 = 1;
@@ -1750,7 +1750,7 @@ void oam_nodes_copy(struct OamNode *row, u32 count)
         *dst++ = (u8)attr - 80;
         *dst++ = attr & 0xFF00;
         attr = row->attr1;
-        *dst++ = (attr & 0x1FF) - 0x78;
+        *dst++ = (attr & 0x1FF) - 120;
         *dst++ = attr & 0xFE00;
         *dst++ = row->attr2;
         row->attr3 = 1;
@@ -2149,7 +2149,7 @@ void heal_popup_rise(struct TaskNode *task)
     struct PopupNode *node = task->data;
 
     node->y += node->vy;
-    draw_number((u32)task->obj, TO_PIXELS(node->x), TO_PIXELS(node->y), 0xE, 0);
+    draw_number((u32)task->obj, TO_PIXELS(node->x), TO_PIXELS(node->y), 14, 0);
     gWorld->displayFlags.popupBusy = 1;
     node->life -= 1;
     if (node->life == 0)
@@ -2177,7 +2177,7 @@ void heal_popup_rest(struct TaskNode *task)
 {
     struct PopupNode *node = task->data;
 
-    draw_number((u32)task->obj, TO_PIXELS(node->x), TO_PIXELS(node->y), 0xE, 0);
+    draw_number((u32)task->obj, TO_PIXELS(node->x), TO_PIXELS(node->y), 14, 0);
     gWorld->displayFlags.popupBusy = 1;
     if ((s16)node->life > 0)
     {

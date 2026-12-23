@@ -200,7 +200,7 @@ void beanie_bean_start(struct Actor *bean)
     bean->vx = TO_PIXELS(bean->baseX);
     bean->vy = TO_PIXELS(bean->baseY);
     bean->vz = TO_PIXELS(bean->baseZ);
-    BEAN_FLY(bean, 0x1CC);
+    BEAN_FLY(bean, 460);
     bean->arcHeight = FIXED(4);
     bean->drawDepth = bro->body.drawDepth - 10;
     bean->state = beanie_bean_bounce;

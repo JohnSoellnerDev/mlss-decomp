@@ -201,7 +201,7 @@ void laser_snifit_charge(struct Room *room, struct FieldObj *enemy)
     facing = dir;
 
     obj_set_dir_anim(body, (facing & 1) + LASER_SNIFIT_ANIM_LASER, 0);
-    obj_set_anim_speed(body, 0xC);
+    obj_set_anim_speed(body, 12);
     obj_set_move_speed(body, speed);
     obj_set_active(body, 1);
     obj_set_visible(body, 1);
@@ -351,7 +351,7 @@ void virus_start_wander(struct Room *room, struct FieldObj *enemy, struct EnemyS
     break;
     default:
         enemy_wander_to_diagonal(room, enemy, bro, distance, speed, wander->stepXChance, wander->stepYChance,
-                                 0x22, 0);
+                                 34, 0);
         break;
     }
     enemy->state = OBJ_STATE_TURN_PLAY;

@@ -96,7 +96,7 @@ void result_bros_walk_up(struct TaskNode *owner)
     tile_window_copy_rect(gWorld->tileWindow, 1, 14, n + 5, 16, 1, LANG_LABELS(7, 7), TILEMAP_PALETTE(8));
     tile_window_copy_rect(gWorld->tileWindow, 1, 14, 13, 7, 4, LANG_LABELS(8, 7), TILEMAP_PALETTE(8));
     DRAW_COIN_LABEL(LABEL_DIM);
-    tile_slot_set(gWorld->tileWindow, 2, 0, 0xF, 6, 0xF, 0xB);
+    tile_slot_set(gWorld->tileWindow, 2, 0, 15, 6, 15, 11);
     tile_slot_fill(gWorld->tileWindow, 2, 0x90);
 
     bro = gWorld->heroes[0];
@@ -161,9 +161,9 @@ void result_draw_rewards(struct TaskNode *owner)
         }
         draw_text(tiles, 15, 8, row * 11 + 1, text, 1);
         row++;
-        if (rowCount <= row || (vcount_store((u8 *)&vcount) & 0xFF) > 0x8C)
+        if (rowCount <= row || (vcount_store((u8 *)&vcount) & 0xFF) > 140)
         {
-            tile_slot_queue_tiles(gWorld->tileWindow, 2, tiles + firstTile * 0xF * 0x20, firstTile * 0xF,
+            tile_slot_queue_tiles(gWorld->tileWindow, 2, tiles + firstTile * 15 * 32, firstTile * 15,
                                   ((row * 11 + 8) / 8 - firstTile) * 15);
             if (row < rowCount)
                 owner->timer = row;

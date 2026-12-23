@@ -397,7 +397,7 @@ void bros_step_spin_jump(struct Room *room)
             room->entries[room->spinEntry]->updateLevels = 1;
             room->back->autoPriority = 1;
             room->front->autoPriority = 1;
-            obj_jump_at_speed(room->front, 0x11A, 10, -1);
+            obj_jump_at_speed(room->front, 282, 10, -1);
             room->back->u.bro.busy = room->front->u.bro.busy = 0;
             break;
         }

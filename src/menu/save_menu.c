@@ -42,7 +42,7 @@
 #include "text/text_printer.h"
 
 /* A line ends at a 0 that follows an 0xFF escape. */
-#define TRACK_LINE_END(text, i) ((text)[i] == 0 && (text)[(i) - 1] == 0xFF)
+#define TRACK_LINE_END(text, i) ((text)[i] == 0 && (text)[(i) - 1] == TEXT_COMMAND)
 
 /* SaveMenu.task.state */
 enum SaveMenuState
@@ -227,7 +227,7 @@ void save_menu_update(struct SaveMenu *obj)
         else
         {
             fonts = get_font(3);
-            if (obj->saveFile->slots[CUR_SAVE_SLOT].index == 0xFF)
+            if (obj->saveFile->slots[CUR_SAVE_SLOT].index == SAVE_SLOT_BROKEN)
             {
                 tables = gSaveMenuTexts[gSys.lang];
                 obj->slotFlags = SLOT_EMPTY;
@@ -251,8 +251,8 @@ void save_menu_update(struct SaveMenu *obj)
                     do
                     {
                         code = *text++;
-                    } while (code == 0xFF);
-                    font = 0xFF - code;
+                    } while (code == TEXT_COMMAND);
+                    font = GLYPH_SET(code);
                     if (font > 1)
                     {
                         font = 0;
@@ -296,15 +296,15 @@ void save_menu_update(struct SaveMenu *obj)
         obj->map = NEW(heap_new_array(BG_MAP_SIZE, 1, gHeapTagSaveMenuMap, 1));
         obj->rowY[0] = 46;
         obj->rowY[1] = 59;
-        for (i = 0; track_at(tracks, 0, i)[0] != 0 || track_at(tracks, 0, i)[-1] == 0xFF; i++)
+        for (i = 0; track_at(tracks, 0, i)[0] != 0 || track_at(tracks, 0, i)[-1] == TEXT_COMMAND; i++)
         {
-            if (track_at(tracks, 0, i)[0] == 0 && track_at(tracks, 0, i)[-1] == 0xFF)
+            if (track_at(tracks, 0, i)[0] == 0 && track_at(tracks, 0, i)[-1] == TEXT_COMMAND)
                 obj->rowY[1] += 13;
         }
         obj->rowY[2] = obj->rowY[1] + 13;
-        for (i = 0; track_at(tracks, 1, i)[0] != 0 || track_at(tracks, 1, i)[-1] == 0xFF; i++)
+        for (i = 0; track_at(tracks, 1, i)[0] != 0 || track_at(tracks, 1, i)[-1] == TEXT_COMMAND; i++)
         {
-            if (track_at(tracks, 1, i)[0] == 0 && track_at(tracks, 1, i)[-1] == 0xFF)
+            if (track_at(tracks, 1, i)[0] == 0 && track_at(tracks, 1, i)[-1] == TEXT_COMMAND)
                 obj->rowY[2] += 13;
         }
         obj->task.state = SAVE_MENU_UNPACK_TILES;
@@ -524,7 +524,7 @@ void save_menu_update(struct SaveMenu *obj)
             if (obj->nextBlock == SAVE_BLOCK_FAILED)
             {
                 sound_driver_init();
-                obj->saveFile->slots[CUR_SAVE_SLOT].index = 0xFF;
+                obj->saveFile->slots[CUR_SAVE_SLOT].index = SAVE_SLOT_BROKEN;
                 gSys.maySleep = 1;
                 gSys.resetCombo = 1;
                 SAVE_MENU_REDRAW(obj, REDRAW_BOX_AND_NAME);
@@ -568,7 +568,7 @@ void save_menu_update(struct SaveMenu *obj)
         break;
     case SAVE_MENU_FADE_OUT:
         if ((obj->row & SAVE_MENU_ROW) == SAVE_MENU_ROW_TITLE)
-            save_menu_fade_out(obj, 0xFFFF);
+            save_menu_fade_out(obj, FADE_WHITE);
         else
             save_menu_fade_out(obj, 0);
         obj->task.state = SAVE_MENU_CLOSE;
@@ -606,8 +606,8 @@ void save_menu_update(struct SaveMenu *obj)
         do                                                 \
         {                                                  \
             code = *name++;                                \
-        } while (code == 0xFF);                            \
-        font = 0xFF - code;                                \
+        } while (code == TEXT_COMMAND);                    \
+        font = GLYPH_SET(code);                            \
         if (font == 0xFF)                                  \
             break;                                         \
         if (font > 1)                                      \
@@ -692,11 +692,11 @@ bool save_menu_input(struct SaveMenu *menu)
                                 do
                                 {
                                     newChar = *(name++);
-                                } while (newChar == 0xFF);
+                                } while (newChar == TEXT_COMMAND);
                                 do
                                 {
                                     oldChar = *(oldName++);
-                                } while (oldChar == 0xFF);
+                                } while (oldChar == TEXT_COMMAND);
                                 if (newChar == 0 && oldChar == 0)
                                 {
                                     menu->slotFlags |= SLOT_SAME_NAME;

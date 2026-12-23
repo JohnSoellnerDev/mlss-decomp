@@ -834,7 +834,7 @@ void title_update(struct TitleScreen *title)
             session_alloc(0);
             REG_BUF_BLDCNT = 0;
             file_select_create(heap_new(sizeof(struct FileSelect), 0, gHeapTagFileSelect, 0), 8,
-                               gHeapTagFileSelect, 0xFFFF);
+                               gHeapTagFileSelect, FADE_WHITE);
             break;
         case 1:
             gResetInfo.bootMode = BOOT_MARIO_BROS;

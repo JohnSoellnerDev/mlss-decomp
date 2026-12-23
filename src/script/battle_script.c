@@ -54,14 +54,14 @@ struct Emotes *battle_emotes_init(struct Emotes *table)
     load_sprite_tile_map(SPRITE_EMOTES);
     for (i = EMOTE_COUNT; i > 0; i--, entry++)
     {
-        entry->object = 0xFF;
+        entry->object = NO_EMOTE_OBJECT;
         entry->sprite = sprite_new(0, -1, 1, -1, -1, -1, -1);
     }
     return table;
 }
 
 /* Shows an emote at (baseX, baseY), or with `follow` at an object, for `lifetime` frames. Returns its
- * number, 0xFF: no room. */
+ * number, NO_EMOTE: no room. */
 u8 battle_emote_show(struct Emotes *table, u8 objIndex, u8 record, u8 follow, s16 baseX, s16 baseY,
                      u8 lifetime)
 {
@@ -91,7 +91,7 @@ u8 battle_emote_show(struct Emotes *table, u8 objIndex, u8 record, u8 follow, s1
             return slot;
         }
     }
-    return 0xFF;
+    return NO_EMOTE;
 }
 
 /* Sets up the task and makes the scripts read their commands with the battle's tables. */
@@ -510,7 +510,7 @@ s8 battle_script_run_command(struct BattleScript *script, struct BattleThread *t
     case CMD_STOP_SCRIPT:
         return cmd_stop_slot_script(script, &thread->thread, args);
     case CMD_START_THREAD:
-        return cmd_battle_start_thread(script, thread, args, 0xFF);
+        return cmd_battle_start_thread(script, thread, args, NO_CALLER);
     case CMD_STOP_THREAD:
         return cmd_battle_stop_thread(script, thread, args);
     case CMD_BRANCH_IF_THREAD_RUNS:

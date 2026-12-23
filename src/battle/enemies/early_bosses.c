@@ -453,7 +453,7 @@ void hoohooros_beam_shoot(struct Actor *obj)
             mario--;
         luigi = mario + 1;
         dy = -FIXED(0.125);
-        set_velocity_3d(&offsetX, &offsetY, &offsetH, 0xE, dy, 0, FIXED(32));
+        set_velocity_3d(&offsetX, &offsetY, &offsetH, 14, dy, 0, FIXED(32));
         if (obj->target->part == luigi)
         {
             offsetX = -offsetX;

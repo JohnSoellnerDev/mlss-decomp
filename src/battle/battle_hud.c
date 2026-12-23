@@ -1091,7 +1091,7 @@ void hint_window_show_text(struct HintWindow *task)
 
     task->scroll = 64;
     task->holdTime = 0;
-    tile_slot_set(gWorld->tileWindow, 4, 0, 0xf, 0x11, 0x11, 2);
+    tile_slot_set(gWorld->tileWindow, 4, 0, 15, 17, 17, 2);
     tile_slot_draw_frame(gWorld->tileWindow, 5, 4, 4);
     tile_slot_fill(gWorld->tileWindow, 4, 0x90);
     tiles = tile_slot_tiles(gWorld->tileWindow, 4);
@@ -1578,7 +1578,7 @@ void info_line_open(void)
 
     zero = 0;
     info_line_release();
-    tile_slot_set(tile_window(), 0, zero, 0xD, zero, 0x12, 3);
+    tile_slot_set(tile_window(), 0, zero, 13, zero, 18, 3);
     tile_slot_draw_frame(tile_window(), 1, 0, 0);
     tile_slot_draw_text(tile_window(), 0, 7, 6, (void *)zero, 0x91);
     slideOut = raster_line_add(info_line_slide_in, 0, NULL);
@@ -2393,7 +2393,7 @@ void info_line_slide_in(struct RasterNode *line)
 
 void hint_window_slid_out(struct RasterNode *line)
 {
-    *(vs16 *)REG_ADDR_BG2VOFS = -0x1A;
+    *(vs16 *)REG_ADDR_BG2VOFS = -26;
     REG_BG3VOFS = REG_BUF_BG3VOFS - 32;
     line->fn = NULL;
 }
@@ -2527,10 +2527,10 @@ void info_line_show_centered(void *text)
     s32 width;
 
     info_line_free_tiles();
-    tile_slot_set(gWorld->tileWindow, 0, 0, 0, 0, 0xE, 3);
+    tile_slot_set(gWorld->tileWindow, 0, 0, 0, 0, 14, 3);
     tile_slot_draw_frame(gWorld->tileWindow, 1, 0, 1);
     width = measure_text(3, text, 0);
-    tile_slot_draw_text(gWorld->tileWindow, 0, 0x60 - width, 6, text, 0x91);
+    tile_slot_draw_text(gWorld->tileWindow, 0, 96 - width, 6, text, 145);
 }
 
 void info_line_release(void)
@@ -2542,7 +2542,7 @@ void info_line_release(void)
 void info_line_show(void *text)
 {
     info_line_release();
-    tile_slot_set(gWorld->tileWindow, 0, 0, 0xD, 0, 0x12, 3);
+    tile_slot_set(gWorld->tileWindow, 0, 0, 13, 0, 18, 3);
     tile_slot_draw_frame(gWorld->tileWindow, 1, 0, 0);
     tile_slot_draw_text(gWorld->tileWindow, 0, 7, 6, text, 0x91);
 }

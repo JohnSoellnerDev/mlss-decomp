@@ -891,7 +891,7 @@ void fx_orb_ring4_rise_left(struct PointModel *obj)
 
 void fx_smoke_hoop8_drift_large(struct PointModel *obj)
 {
-    MODEL_HOOP_DRIFT(obj, 0x160);
+    MODEL_HOOP_DRIFT(obj, 352);
 }
 
 void fx_smoke_hoop8_drift_medium(struct PointModel *obj)
@@ -1017,7 +1017,7 @@ void fx_smoke_circle8_high(struct PointModel *obj)
 
 void fx_smoke_circle8_high_small(struct PointModel *obj)
 {
-    MODEL_SPREAD_HIGH(obj, 0x190);
+    MODEL_SPREAD_HIGH(obj, 400);
 }
 
 void fx_smoke_circle8_high_slow(struct PointModel *obj)

@@ -9,6 +9,13 @@
 struct Room;
 struct TextLayer;
 
+/* ScriptThread.caller: the game itself started the script */
+#define NO_CALLER 0xFF
+
+/* What the scripts give in place of the number of an object or a battle slot */
+#define SCRIPT_OWN_OBJECT 0x3F /* the one whose script it is */
+#define SCRIPT_ANY_OBJECT 0x3F
+
 /* ScriptThread.flags: a thread runs while SCRIPT_RUNNING is set and it waits for nothing. */
 enum ScriptThreadFlags
 {
@@ -43,7 +50,7 @@ struct ScriptThread
     s32 waitTimer;
     u16 flags; /* enum ScriptThreadFlags */
     u16 nextFlags;
-    u8 caller; /* the thread that started this one */
+    u8 caller; /* the thread that started this one, or NO_CALLER */
     u8 nextCaller;
     u8 loopDepth;
     u8 command;

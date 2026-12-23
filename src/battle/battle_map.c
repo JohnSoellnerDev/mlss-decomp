@@ -64,7 +64,7 @@ void battle_map_point_to_screen(struct BattleMap *camera, s32 *x, s32 *y, s32 *z
 {
     *x -= camera->cameraX;
     *y -= camera->cameraY;
-    *z += 0x1F0;
+    *z += 496;
 }
 
 void battle_map_world_to_screen(struct BattleMap *camera, s32 *a, s32 *b, s32 *d, u32 hide)
@@ -77,7 +77,7 @@ void battle_map_world_to_screen(struct BattleMap *camera, s32 *a, s32 *b, s32 *d
     *a = x;
     y -= camera->cameraY;
     *b = y;
-    *d = 0x1F0 - oldY;
+    *d = 496 - oldY;
 }
 
 /* Puts a sprite at a point of the map, with a depth of its own. */
@@ -85,7 +85,7 @@ void battle_map_place_sprite_flat(struct BattleMap *camera, u16 *entry, s32 x, s
 {
     entry[0] = x - camera->cameraX;
     entry[1] = y - camera->cameraY;
-    entry[7] = z + 0x1F0;
+    entry[7] = z + 496;
 }
 
 /* Puts a sprite at a point of the battle, behind what is further down. */
@@ -95,7 +95,7 @@ void battle_map_place_sprite(struct BattleMap *camera, u16 *entry, u32 x, u32 y,
 
     entry[0] = x - camera->cameraX;
     entry[1] = relY - camera->cameraY;
-    entry[7] = 0x1F0 - y;
+    entry[7] = 496 - y;
 }
 
 void battle_map_move_camera(struct BattleMap *obj, s32 dx, s32 dy)

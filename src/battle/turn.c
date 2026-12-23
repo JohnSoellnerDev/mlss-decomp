@@ -119,7 +119,7 @@ void battle_begin_wait(struct TaskNode *task)
             gWorld->lastPick[LIST_ITEMS][bro] = NOT_PICKED;
             gWorld->lastTarget[bro] = NO_LAST_TARGET;
         }
-        MEM_FILL(0x33333333, OBJ_TILES(BOX_TILE), 16 * TILE_SIZE_4BPP);
+        MEM_FILL(ALL_PIXELS(3), OBJ_TILES(BOX_TILE), 16 * TILE_SIZE_4BPP);
         gWorld->mode.phase = 2;
         battle_raise_events(BATTLE_EVENT_BEGUN);
         gWorld->params->fadeColour = 0;
@@ -812,7 +812,7 @@ void turn_bros_stand(struct TaskNode *owner)
             bro->body.sprite->oam.flipX = 0;
         }
     }
-    MEM_COPY(battle_picture_palette(0xF), OBJ_PALETTE(14), PALETTE_SIZE);
+    MEM_COPY(battle_picture_palette(15), OBJ_PALETTE(14), PALETTE_SIZE);
     gSys.objPalDirty |= 1 << 14;
     hint_window_open_sliding();
     owner->fn = turn_show_commands;
@@ -908,7 +908,7 @@ void turn_show_commands(struct TaskNode *owner)
 
     gWorld->targetSlot = gWorld->lastTarget[hero];
     gWorld->blockRadius = 0;
-    gWorld->blockAngle = 0x7F;
+    gWorld->blockAngle = 127;
     info_line_open();
     command_ring_show(gWorld->commandCount, gWorld->commands, 0);
     gWorld->hintMode = HINT_COMMANDS;
@@ -2214,7 +2214,7 @@ void turn_drain_start(struct TaskNode *owner)
     gWorkBuf->savedState = turn_finish_action;
     if (owner->step != 1)
     {
-        index = 0xE;
+        index = 14;
         if (owner->step == 2)
             index = 8;
     }

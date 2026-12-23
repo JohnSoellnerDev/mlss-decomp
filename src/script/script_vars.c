@@ -329,7 +329,7 @@ u16 var_count_up(u16 id)
     {
         id -= VAR16_FIRST;
         value = gGameVars->vars16[id];
-        if (value < 0xFFFF)
+        if (value < U16_MAX)
             value++;
         gGameVars->vars16[id] = value;
         return value;

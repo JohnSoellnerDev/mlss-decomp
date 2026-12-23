@@ -15,6 +15,7 @@
 #include "struct/palette_fader.h"
 #include "struct/sprite.h"
 #include "struct/sys.h"
+#include "struct/text_obj.h"
 #include "struct/world.h"
 #include "system/ram_routines.h"
 #include "text/get_font.h"
@@ -449,8 +450,8 @@ void draw_text(u8 *base, u8 maxTiles, u16 x, u16 y, u8 *text, u8 palette)
         do
         {
             glyph = *text++;
-        } while (glyph == 0xFF);
-        fontIdx = 0xFF - glyph;
+        } while (glyph == TEXT_COMMAND);
+        fontIdx = GLYPH_SET(glyph);
         if (fontIdx > 1)
             fontIdx = 0;
         else
@@ -700,14 +701,14 @@ s32 measure_text(u32 index, const u8 *text, s32 spacing)
     for (;;)
     {
         c = *text++;
-        if (c == 0xFF)
+        if (c == TEXT_COMMAND)
         {
             text++;
             continue;
         }
-        if (c > 251)
+        if (c >= GLYPH_SET_BYTE(3))
         {
-            total += glyph_advance(GLYPH_WIDTH(font + (0xFF - c), *text), spacing);
+            total += glyph_advance(GLYPH_WIDTH(font + (GLYPH_SET(c)), *text), spacing);
         }
         else if (c != 0)
         {

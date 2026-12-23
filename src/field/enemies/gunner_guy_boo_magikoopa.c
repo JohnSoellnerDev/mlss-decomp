@@ -1170,8 +1170,8 @@ s16 spell_scale(s8 kind)
     if (kind == 1)
         return FIXED(1.5);
     if (kind > 1)
-        return 0x160;
-    return 0x10;
+        return 352;
+    return 16;
 }
 
 /* Its sensor box lies in front of it. */

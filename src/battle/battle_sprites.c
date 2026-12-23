@@ -310,20 +310,20 @@ void hammer_sprites_set_colour(void)
             hero = gWorld->slots[SLOT_LUIGI];
             if (hero->status & STATUS_POISON)
             {
-                MEM_COPY(battle_picture_palette(0x19), pal, PALETTE_SIZE);
+                MEM_COPY(battle_picture_palette(25), pal, PALETTE_SIZE);
             }
             else if (hero->status & STATUS_POISON_SHORT)
             {
-                MEM_COPY(battle_picture_palette(0x17), pal, PALETTE_SIZE);
+                MEM_COPY(battle_picture_palette(23), pal, PALETTE_SIZE);
             }
         }
         else if (hero->status & STATUS_POISON)
         {
-            MEM_COPY(battle_picture_palette(0x15), pal, PALETTE_SIZE);
+            MEM_COPY(battle_picture_palette(21), pal, PALETTE_SIZE);
         }
         else if (hero->status & STATUS_POISON_SHORT)
         {
-            MEM_COPY(battle_picture_palette(0x13), pal, PALETTE_SIZE);
+            MEM_COPY(battle_picture_palette(19), pal, PALETTE_SIZE);
         }
         if (gSys.gbPlayer == 0)
         {
@@ -595,22 +595,22 @@ struct ActorPart *place_part_in_slot(u32 slot, s32 id, s32 x, s32 y, s32 z, s32 
         switch (part->gearEffect[1])
         {
         case GEAR_EFFECT_LIGHT:
-            status_try_light(part, 0xC8);
+            status_try_light(part, 200);
             part->turns.weight = 0;
             break;
         case GEAR_EFFECT_HEAVY:
-            status_try_heavy(part, 0xC8);
+            status_try_heavy(part, 200);
             part->turns.weight = 0;
             break;
         case GEAR_EFFECT_RANDOM_WEIGHT:
             switch (rand_below(3, mt19937_next()))
             {
             case 0:
-                status_try_light(part, 0xC8);
+                status_try_light(part, 200);
                 part->turns.weight = 0;
                 break;
             case 1:
-                status_try_heavy(part, 0xC8);
+                status_try_heavy(part, 200);
                 part->turns.weight = 0;
                 break;
             }

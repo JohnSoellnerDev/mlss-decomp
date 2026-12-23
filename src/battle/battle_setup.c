@@ -118,7 +118,7 @@ void battle_setup_load_map(struct TaskNode *task)
             battle_map_destroy(gWorld->battleMap, 3);
         gWorld->battleMap =
             NEW(battle_map_init(heap_new(sizeof(struct BattleMap), 0, gHeapTagBattleMap, 0), 9,
-                                gHeapTagBattleMap, gWorld->background, 0x10, 0x50, (u32)gWorld->fader));
+                                gHeapTagBattleMap, gWorld->background, 16, 80, (u32)gWorld->fader));
         task->fn = battle_setup_pick_battle;
     }
 }
@@ -192,7 +192,7 @@ void battle_setup_pick_battle(struct TaskNode *task)
         load_sprite_tiles(gPartSetupB.spriteId);
     if (gWorld->party != 2)
         load_sprite_tiles(gPartSetupA.spriteId);
-    obj_palettes_load(0, PALETTES_BATTLE_MARKS, 0, 0, 0, &objSlotOut, 0xB);
+    obj_palettes_load(0, PALETTES_BATTLE_MARKS, 0, 0, 0, &objSlotOut, 11);
     task->fn = battle_setup_place_parts;
 }
 
@@ -330,7 +330,7 @@ void battle_setup_make_shadows(struct TaskNode *task)
                     *out = (attr & 0xFF00) | OAM_BLEND;
                     out++;
                     pos = node->attr1;
-                    *out = (pos & 0x1FF) - 0x78;
+                    *out = (pos & 0x1FF) - 120;
                     out++;
                     *out = pos & 0xFE00;
                     out++;
@@ -444,9 +444,9 @@ void battle_setup_start_script(struct TaskNode *task)
     {
         sprite_block_free(gWorld->screen.sprite->tileJob->dst);
         task_resume(&gWorld->cur->task);
-        gWorld->tileWindow->tileHeaps[0] = battle_script_create_text(gWorld->cur, 0, 0x06004020, 0x3FE0, 0xC);
-        gWorld->tileWindow->tileHeaps[1] = battle_script_create_text(gWorld->cur, 1, 0x060082C0, 0x3D40, 0xC);
-        battle_script_init_text_layer(gWorld->cur, 0, 2, 0xF, gWorld->tileWindow->tilemap, 0, 0x7000, 0xF);
+        gWorld->tileWindow->tileHeaps[0] = battle_script_create_text(gWorld->cur, 0, 0x06004020, 0x3FE0, 12);
+        gWorld->tileWindow->tileHeaps[1] = battle_script_create_text(gWorld->cur, 1, 0x060082C0, 0x3D40, 12);
+        battle_script_init_text_layer(gWorld->cur, 0, 2, 15, gWorld->tileWindow->tilemap, 0, 0x7000, 15);
         gWorld->turnFlags.menuOpen = 0;
         battle_script_start_main(gWorld->cur, gBattles[gWorld->battle].script);
         task->fn = battle_setup_wait_script;
@@ -646,7 +646,7 @@ void opening_hit_enemies(struct Actor *obj)
                 target->part->hp -= damage;
             }
             number_popup(damage, TO_PIXELS(target->baseX), TO_PIXELS(target->baseY),
-                         TO_PIXELS(target->baseZ) + target->ofsZ, 0, 0xB, NULL);
+                         TO_PIXELS(target->baseZ) + target->ofsZ, 0, 11, NULL);
             effect_spawn_at(EFFECT_OPENING_HIT, BASE_PX(target), target);
             hitAction = target->part->setup->hurtAction;
             if (hitAction != REST_ACTION)
@@ -669,7 +669,7 @@ static inline void show_part_scaled(struct Actor *obj, s32 index)
     {
         objSize = obj->part->stache;
         slotSize = slotObj->part->stache;
-        scale = (obj->part->id == -1) ? 0x78 : 0x8C;
+        scale = (obj->part->id == -1) ? 120 : 140;
         ratio = (scale * objSize) / slotSize;
         status_try_down(slotObj->part, ratio);
         PLAY_SPRITE(slotObj, ENEMY_STANDS, OWN_SPRITE);
@@ -739,7 +739,7 @@ void opening_hurt_start(struct TaskNode *task)
         hpLeft = (u16)*hp - damage;
     *hp = hpLeft;
     number_popup(damage, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY), TO_PIXELS(obj->baseZ) + obj->ofsZ, 1,
-                 0xB, NULL);
+                 11, NULL);
     anim = gHeroPoseSprites[0][1][HURT_UPWARDS];
     if (gWorld->status.luigiLeads)
         anim++;
@@ -817,7 +817,7 @@ void opening_trip_start(struct TaskNode *task)
     s32 effectType;
     s32 flag;
 
-    status_try_tripped(obj->part, 0xC8);
+    status_try_tripped(obj->part, 200);
     effectType = !gWorld->status.luigiLeads ? 0x15A : 0x166;
     effect_spawn_at(effectType, BASE_PX(obj), obj);
     task->timer = 60;
