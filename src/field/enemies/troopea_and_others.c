@@ -1094,7 +1094,7 @@ void lakipea_throw_sharpea(struct Room *room, struct FieldObj *enemy, struct Ene
             return;
     }
     ai->timer = 0;
-    limit = *(s16 *)enemy->ai.sensor + 1;
+    limit = ((const struct LakipeaSensor *)enemy->ai.sensor)->others + 1;
     for (i = 1; i < limit; i++)
     {
         struct FieldObj *sharpea = (&room->entries[enemy->index])[i];

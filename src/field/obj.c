@@ -25,13 +25,6 @@
 #include "struct/vtable.h"
 #include "system/unpack.h"
 
-/* FieldObj.dir as obj_resolve_contacts reads it: from a halfword */
-struct DirHalf
-{
-    u8 filler0[0x24];
-    u16 dir : 3;
-};
-
 extern const u8 gSpriteFacingTable[];
 
 /* Constructor of the base class, with record `index` of set `def`; def -1: with the defaults. */
@@ -909,7 +902,7 @@ void obj_resolve_contacts(struct FieldObj *obj, struct FieldObj **list, u32 coun
             u32 otherContact;
             u8 stopsObj;
             u32 side;
-            u32 dir;
+            u8 dir;
             s32 otherLeft;
             s32 otherBottom;
             s32 prevFront;
@@ -1028,7 +1021,7 @@ void obj_resolve_contacts(struct FieldObj *obj, struct FieldObj **list, u32 coun
                  * wrong one. */
                 if (prevX == otherPrevX && overlapZ == otherPrevY)
                 {
-                    dir = (u8)((struct DirHalf *)obj)->dir & 7;
+                    dir = obj_dir(obj) % 8;
                     if (dir <= DIR8_UP_RIGHT)
                     {
                         side = OBJ_SIDE_UP;

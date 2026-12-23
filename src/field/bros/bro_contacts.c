@@ -328,7 +328,6 @@ struct RoomExit *bro_find_exit(struct FieldObj *bro, struct RoomExit *exit, s32 
 void bro_clear_contacts(struct FieldObj *bro)
 {
     u8 kinds;
-    u8 one;
 
     obj_clear_contacts(bro);
     bro->u.bro.contactIndex = -1;
@@ -344,18 +343,17 @@ void bro_clear_contacts(struct FieldObj *bro)
         kinds = MEETS_BOARDS;
     else
         kinds = gBroTouchableKinds[BRO_PLACE(bro)][bro->action];
-    one = 1;
-    bro->u.bro.meetsChars = kinds & one;
+    bro->u.bro.meetsChars = kinds % 2;
     kinds >>= 1;
-    bro->u.bro.meetsBoards = kinds & one;
+    bro->u.bro.meetsBoards = kinds % 2;
     kinds >>= 1;
-    bro->u.bro.meetsBlocks = kinds & one;
+    bro->u.bro.meetsBlocks = kinds % 2;
     kinds >>= 1;
-    bro->u.bro.meetsEnemies = kinds & one;
+    bro->u.bro.meetsEnemies = kinds % 2;
     kinds >>= 1;
-    bro->u.bro.meetsUnused1 = kinds & one;
+    bro->u.bro.meetsUnused1 = kinds % 2;
     kinds >>= 1;
-    bro->u.bro.meetsUnused2 = kinds & one;
+    bro->u.bro.meetsUnused2 = kinds % 2;
 }
 
 /* How far two boxes go into each other, 0 or less if they do not touch: from left to right, and from the back
