@@ -206,7 +206,7 @@ struct OptionsMenu *options_menu_create(struct OptionsMenu *menu, u8 prio, const
     menu->options = gSys.easySleep | (gSys.rumble << 1) | (gSaveFile->opts.autoSleep << 2);
     menu->inputDelay = 0;
     MEM_FILL(0, &menu->window, sizeof(menu->window));
-    buf = heap_new_array(0x8000, 1, gHeapTagOptionsGfx, 0);
+    buf = heap_new_array(2 * BG_CHAR_SIZE, 1, gHeapTagOptionsGfx, 0);
     gRamDecompressRoutine(gOptionsBgTiles, buf);
     CpuFastCopy(buf, BG_TILES(0, 0), read_packed_length(gOptionsBgTiles));
     gRamDecompressRoutine(gOptionsObjTiles, buf);
@@ -267,7 +267,7 @@ struct OptionsMenu *options_menu_create(struct OptionsMenu *menu, u8 prio, const
     menu->printerCode = NEW(heap_new_array(GLYPH_ROUTINES_SIZE, 0, gHeapTagPrinterCode, 1));
     text_printer_init(menu->printerCode, gFonts);
     menu->printer = NEW(heap_new(sizeof(struct TextPrinter), 0, gHeapTagPrinter, 1));
-    menu->textBuf = NEW(heap_new_array(6 * OPTION_PAGE_TILES + 0x1F, 1, gHeapTagTextTiles, 1));
+    menu->textBuf = NEW(heap_new_array(6 * OPTION_PAGE_TILES + 31, 1, gHeapTagTextTiles, 1));
     aligned = ALIGN_UP(menu->textBuf, 32);
     menu->itemTiles = (void *)aligned;
     menu->pageTiles = (void *)(aligned + 3 * OPTION_PAGE_TILES);

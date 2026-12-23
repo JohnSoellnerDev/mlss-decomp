@@ -219,6 +219,8 @@ struct RoomBackup
     u32 vars[0x570 / 4];
 };
 
+#define BRO_QUEUE_POINTS 512
+
 /* The room object: the field's manager for the current room. It holds the room's field objects
  * (entries[0] and entries[1] are the two bros, also kept in front and back), the room's data
  * tables, the hit list, the pair's shared state, the scroll and camera, and the room's tasks. */
@@ -366,7 +368,7 @@ struct Room
     u8 dashesIn : 1; /* they come into the room dashing */
     u8 inAction : 1; /* the bros are in the middle of an action */
     struct BroButtonState buttons[2];
-    struct Vec2 *queue; /* motion queue, filled by bros_extend_trail */
+    struct Vec2 *queue; /* motion queue of BRO_QUEUE_POINTS, filled by bros_extend_trail */
     s16 followDistance; /* between the bros, 8.8 */
     s16 iconsX; /* place of the action icons */
     s16 iconsY; /* 0, or up to 0x38 above the screen */

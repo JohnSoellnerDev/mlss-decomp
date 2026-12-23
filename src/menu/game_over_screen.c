@@ -128,7 +128,7 @@ struct GameOver *game_over_init(struct GameOver *screen, u8 kind, const u8 *tag,
     drawTask->vtable = gGameOverDrawTaskClass;
     screen->drawTask = drawTask;
     drawTask->parent = &screen->task;
-    unpacked = heap_new_array(0x8000, 1, gHeapTagGameOverUnpack, 0);
+    unpacked = heap_new_array(2 * BG_CHAR_SIZE, 1, gHeapTagGameOverUnpack, 0);
     slots = 0;
     src = menu_gfx_get(MENU_GFX_SAVE_BG, NULL);
     gRamDecompressRoutine(src, unpacked);
@@ -213,7 +213,7 @@ struct GameOver *game_over_init(struct GameOver *screen, u8 kind, const u8 *tag,
     screen->textDriver = NEW(heap_new_array(GLYPH_ROUTINES_SIZE, 0, gHeapTagGameOverTextDriver, 1));
     text_printer_init(screen->textDriver, gFonts);
     screen->printer = NEW(heap_new(sizeof(struct TextPrinter), 0, gHeapTagGameOverPrinter, 1));
-    screen->canvasBuf = NEW(heap_new_array(0x201F, 1, gHeapTagGameOverCanvas, 1));
+    screen->canvasBuf = NEW(heap_new_array(256 * TILE_SIZE_4BPP + 31, 1, gHeapTagGameOverCanvas, 1));
     screen->canvas = (void *)ALIGN_UP(screen->canvasBuf, 32);
     text_printer_setup(screen->printer, screen->canvas, 16, 32, 0, 0, 1, 2, 5, 0);
     if (screen->flags.hasSave)
@@ -234,7 +234,7 @@ struct GameOver *game_over_init(struct GameOver *screen, u8 kind, const u8 *tag,
         textId += 26;
     }
     CpuFastCopy(screen->canvas, BG_TILES(0, 0), 256 * TILE_SIZE_4BPP);
-    MEM_FILL(0, screen->canvas, 0x1800);
+    MEM_FILL(0, screen->canvas, 192 * TILE_SIZE_4BPP);
     text_printer_setup(screen->printer, screen->canvas, 32, 32, 0, 0, 1, 2, 0xB, 3);
     if (screen->flags.hasSave)
     {

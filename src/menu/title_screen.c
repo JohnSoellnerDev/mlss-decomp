@@ -184,7 +184,7 @@ struct TitleScreen *title_init(struct TitleScreen *title, u32 prio, const u8 *ta
     for (i = 1; i < TITLE_PARTS; i++)
         title->parts[i] = -1;
     gUnpackTask = NULL;
-    block = heap_new_array(0x8000, 1, gHeapTagTitleUnpack, 0);
+    block = heap_new_array(2 * BG_CHAR_SIZE, 1, gHeapTagTitleUnpack, 0);
     gRamDecompressRoutine(gTitleSkyCopyright, block);
     CpuFastCopy(block, BG_TILES(0, 0), read_packed_length(gTitleSkyCopyright));
     gRamDecompressRoutine(gTitleLogoTiles, block);

@@ -3,7 +3,6 @@
 #include "global.h"
 #include "math/mt19937.h"
 
-#define MT_N 624
 #define MT_M 397
 #define MT_MATRIX_A 0x9908B0DF
 #define MT_UPPER_MASK 0x80000000
@@ -12,14 +11,6 @@
 #define MT_TWIST(u, v) ((MT_MIXBITS(u, v) >> 1) ^ ((bool)((v) & 1) ? MT_MATRIX_A : 0))
 #define MT_TEMPERING_MASK_B 0x9D2C5680
 #define MT_TEMPERING_MASK_C 0xEFC60000
-
-/* Mersenne Twister (MT19937) generator state. */
-struct Mt19937
-{
-    u32 state[MT_N];
-    s32 left;               /* words left before the state is regenerated */
-    u32 *next;              /* next state word to temper and return */
-};
 
 /* Returns the next 32-bit random number. Once the state words are used up, all of them are made anew first.
    The code follows the version its authors published in 2002 (mt19937ar-cok.c). */

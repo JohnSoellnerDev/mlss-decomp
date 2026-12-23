@@ -324,9 +324,10 @@ void shop_menu_step(struct ShopMenu *menu)
         menu->rate = 0;
         if (menu->buying == 0)
         {
-            menu->entries = NEW(heap_new_array(0x100, 1, gHeapTagSellEntries, 1));
-            menu->basePrices = NEW(heap_new_array(0x200, 1, gHeapTagSellBasePrices, 1));
-            menu->prices = NEW(heap_new_array(0x200, 1, gHeapTagSellPrices, 1));
+            menu->entries = NEW(heap_new_array(SELL_LIST_SIZE, 1, gHeapTagSellEntries, 1));
+            menu->basePrices =
+                NEW(heap_new_array(SELL_LIST_SIZE * sizeof(u16), 1, gHeapTagSellBasePrices, 1));
+            menu->prices = NEW(heap_new_array(SELL_LIST_SIZE * sizeof(u16), 1, gHeapTagSellPrices, 1));
             shop_sell_list_fill(menu);
             shop_sell_rate_update(menu);
         }

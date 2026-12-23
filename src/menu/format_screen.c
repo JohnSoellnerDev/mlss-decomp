@@ -49,6 +49,8 @@ extern const u8 gHeapTagFormatNextScene[];
                       0, 32);                                                                              \
     dma_copy_or_queue((screen)->pageMaps + (page) * FORMAT_PAGE_MAP, BG_MAP(4), FORMAT_PAGE_MAP * 2, 0, 32);
 
+#define FORMAT_TEXT_SIZE 256
+
 /* What the screens say: offsets for TEXT_IN */
 #define TEXT_SAVE_ERROR 0x110DD0 /* "Failed to save MARIO BROS. data" */
 
@@ -90,7 +92,7 @@ struct FormatScreen *format_screen_create(struct FormatScreen *screen, u8 prio, 
     screen->nextBlock = 0;
     screen->timer = 16;
     screen->windowMap = NEW(heap_new_array(BG_MAP_SIZE, 1, gHeapTagPopupMap, 0));
-    gfx = heap_new_array(0x8000, 1, gHeapTagOptionsGfx, 0);
+    gfx = heap_new_array(2 * BG_CHAR_SIZE, 1, gHeapTagOptionsGfx, 0);
     gRamDecompressRoutine(gOptionsBgTiles, gfx);
     CpuFastCopy(gfx, BG_TILES(0, 0), read_packed_length(gOptionsBgTiles));
     if (gfx != NULL)
@@ -121,11 +123,11 @@ struct FormatScreen *format_screen_create(struct FormatScreen *screen, u8 prio, 
     screen->printerCode = NEW(heap_new_array(GLYPH_ROUTINES_SIZE, 0, gHeapTagPrinterCode, 1));
     text_printer_init(screen->printerCode, gFonts);
     screen->printer = NEW(heap_new(sizeof(struct TextPrinter), 0, gHeapTagPrinter, 1));
-    screen->textBuf = NEW(heap_new_array(5 * FORMAT_PAGE_TILES + 0x1F, 1, gHeapTagTextTiles, 1));
+    screen->textBuf = NEW(heap_new_array(5 * FORMAT_PAGE_TILES + 31, 1, gHeapTagTextTiles, 1));
     screen->pageTiles = (void *)ALIGN_UP(screen->textBuf, 32);
     screen->pageMaps = NEW(heap_new_array(5 * FORMAT_PAGE_MAP * 2, 1, gHeapTagTextMap, 1));
     CpuFastFill(0, BG_TILES(1, 0), TILE_SIZE_4BPP);
-    text = heap_new_array(0x100, 0, gHeapTagFormatText, 0);
+    text = heap_new_array(FORMAT_TEXT_SIZE, 0, gHeapTagFormatText, 0);
     for (page = 0; page < 5; page++)
     {
         lang = gSys.lang;
@@ -134,7 +136,7 @@ struct FormatScreen *format_screen_create(struct FormatScreen *screen, u8 prio, 
         source = gFormatPageTexts[page][lang];
         text[0] = 0xFF;
         text[1] = 0x35;
-        CpuCopy16(source + 2, text + 2, 0xFE);
+        CpuCopy16(source + 2, text + 2, FORMAT_TEXT_SIZE - 2);
         text_printer_setup(screen->printer, screen->pageTiles + (page * FORMAT_PAGE_TILES), boxW, 0, 0, 0, 1,
                            2, 5, 3);
         text_set_string(screen->printer, 0, y, text);
@@ -382,7 +384,7 @@ struct SaveErrorScreen *save_error_screen_create(struct SaveErrorScreen *screen,
     frame_update();
     screen->timer = 240;
     screen->windowMap = NEW(heap_new_array(BG_MAP_SIZE, 1, gHeapTagPopupMap, 0));
-    tiles = heap_new_array(0x8000, 1, gHeapTagOptionsGfx, 0);
+    tiles = heap_new_array(2 * BG_CHAR_SIZE, 1, gHeapTagOptionsGfx, 0);
     gRamDecompressRoutine(gOptionsBgTiles, tiles);
     CpuFastCopy(tiles, BG_TILES(0, 0), read_packed_length(gOptionsBgTiles));
     if (tiles != NULL)
@@ -400,9 +402,9 @@ struct SaveErrorScreen *save_error_screen_create(struct SaveErrorScreen *screen,
     screen->printerCode = NEW(heap_new_array(GLYPH_ROUTINES_SIZE, 0, gHeapTagPrinterCode, 1));
     text_printer_init(screen->printerCode, gFonts);
     screen->printer = NEW(heap_new(sizeof(struct TextPrinter), 0, gHeapTagPrinter, 1));
-    screen->textBuf = NEW(heap_new_array(0x1001F, 1, gHeapTagTextTiles, 1));
+    screen->textBuf = NEW(heap_new_array(4 * BG_CHAR_SIZE + 31, 1, gHeapTagTextTiles, 1));
     screen->tiles = (void *)ALIGN_UP(screen->textBuf, 32);
-    screen->map = NEW(heap_new_array(0x2000, 1, gHeapTagTextMap, 1));
+    screen->map = NEW(heap_new_array(4 * BG_MAP_SIZE, 1, gHeapTagTextMap, 1));
     CpuFastFill(0, BG_TILES(1, 0), TILE_SIZE_4BPP);
     lang_idx = gSys.lang == LANG_NONE ? 0 : gSys.lang;
     text_ptr = TEXT_IN(lang_idx, TEXT_SAVE_ERROR);

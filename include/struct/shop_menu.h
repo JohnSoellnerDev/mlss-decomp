@@ -11,6 +11,9 @@ struct MenuScript;
 struct PaletteFader;
 struct Sprite;
 
+/* The room for entries in the list of what the bros can sell */
+#define SELL_LIST_SIZE 256
+
 /* Rows of the list on the screen */
 #define SHOP_ROWS 6
 

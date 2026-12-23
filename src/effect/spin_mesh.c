@@ -4,6 +4,7 @@
 #include "global.h"
 #include "effect/model_defs.h"
 #include "effect/spin_mesh.h"
+#include "struct/map_units.h"
 #include "struct/obj_list_head.h"
 #include "struct/sys.h"
 #include "struct/vec.h"
@@ -273,9 +274,9 @@ struct OamNode *spin_mesh_emit_oam(struct SpinMesh *mesh, struct OamNode *oam, s
             pos.y += p->y;
             pos.z += p->z;
         }
-        if (pos.z <= 0x7FFF)
+        if (pos.z < PIXELS(128))
             continue;
-        if (pos.z > 0x100000)
+        if (pos.z > PIXELS(4096))
             continue;
 
         verts = mesh->verts;
@@ -304,12 +305,12 @@ struct OamNode *spin_mesh_emit_oam(struct SpinMesh *mesh, struct OamNode *oam, s
             s32 by;
             s32 cx;
             s32 cy;
-            s32 dx1;
-            s32 dy1;
-            s32 dx2;
-            s32 dy2;
+            s32 abX;
+            s32 abY;
+            s32 acX;
+            s32 acY;
             s32 area;
-            s32 s;
+            s32 sizeInDepth;
             s32 pa;
             s32 pb;
             s32 pc;
@@ -326,24 +327,26 @@ struct OamNode *spin_mesh_emit_oam(struct SpinMesh *mesh, struct OamNode *oam, s
             by = b->y;
             cx = c->x;
             cy = c->y;
-            dx1 = (bx - x) / 2;
-            dy1 = (by - y) / 2;
-            dx2 = (cx - x) / 2;
-            dy2 = (cy - y) / 2;
-            area = (dy2 * dx1 - dy1 * dx2) / 256 * 32;
+            abX = (bx - x) / 2;
+            abY = (by - y) / 2;
+            acX = (cx - x) / 2;
+            acY = (cy - y) / 2;
+            area = (acY * abX - abY * acX) / 256 * 32;
             if (area <= 0)
-                continue;
-            x = (bx + cx) / 2 - face->half * 256;
-            y = (by + cy) / 2 - face->half * 256;
+                continue; /* seen from behind */
+
+            /* the sprite: a right triangle that the matrix turns into this one */
+            x = (bx + cx) / 2 - PIXELS(face->half);
+            y = (by + cy) / 2 - PIXELS(face->half);
             x = DIV((x + pos.x - PIXELS(120)) * 256, pos.z) + 120;
             y = DIV((y + pos.y - PIXELS(80)) * 256, pos.z) + 80;
-            if (x < -0x20 || y < -0x20 || x > 0x110 || y > 192)
+            if (x < -32 || y < -32 || x > SCREEN_WIDTH + 32 || y > SCREEN_HEIGHT + 32)
                 continue;
-            s = face->half * pos.z / 16;
-            AFFINE_PARAM(pa, s * dy2, area);
-            AFFINE_PARAM(pb, s * -dx2, area);
-            AFFINE_PARAM(pc, s * -dy1, area);
-            AFFINE_PARAM(pd, dx1 * s, area);
+            sizeInDepth = face->half * pos.z / 16;
+            AFFINE_PARAM(pa, sizeInDepth * acY, area);
+            AFFINE_PARAM(pb, sizeInDepth * -acX, area);
+            AFFINE_PARAM(pc, sizeInDepth * -abY, area);
+            AFFINE_PARAM(pd, abX * sizeInDepth, area);
             SET_AFFINE(n, pa, pb, pc, pd);
             if (mesh->shaded)
                 pal = light_obj_palette_for_shade(face->palette, mesh_face_shade(face));
@@ -382,34 +385,32 @@ s32 mesh_face_shade(struct MeshFace *face)
     struct Vec3 *a = face->v[0];
     struct Vec3 *b = face->v[1];
     struct Vec3 *c = face->v[2];
-    s32 ux = (b->x - a->x) / 128;
-    s32 uy = (b->y - a->y) / 128;
-    s32 uz = (b->z - a->z) / 128;
-    s32 vx = (c->x - a->x) / 128;
-    s32 vy = (c->y - a->y) / 128;
-    s32 vz = (c->z - a->z) / 128;
-    s32 nx = (uy * vz - vy * uz) / 2;
-    s32 ny = (uz * vx - ux * vz) / 2;
-    s32 nz = (ux * vy - vx * uy) / 2;
-    s32 lx = (0x7800 - gLightShadeCtx->x) / 128;
-    s32 ly = (0x5000 - gLightShadeCtx->y) / 128;
-    s32 lz = -gLightShadeCtx->z / 128;
-    s32 len;
-    s32 lo;
-    s32 d;
+    s32 abX = (b->x - a->x) / 128;
+    s32 abY = (b->y - a->y) / 128;
+    s32 abZ = (b->z - a->z) / 128;
+    s32 acX = (c->x - a->x) / 128;
+    s32 acY = (c->y - a->y) / 128;
+    s32 acZ = (c->z - a->z) / 128;
+    s32 normalX = (abY * acZ - acY * abZ) / 2;
+    s32 normalY = (abZ * acX - abX * acZ) / 2;
+    s32 normalZ = (abX * acY - acX * abY) / 2;
+    s32 lightX = (PIXELS(120) - gLightShadeCtx->x) / 128;
+    s32 lightY = (PIXELS(80) - gLightShadeCtx->y) / 128;
+    s32 lightZ = -gLightShadeCtx->z / 128;
+    s32 lengths; /* the product of both */
+    s32 dark;
+    s32 cosine;
     s32 dot;
-    s32 hi;
+    s32 lit;
 
-    /* Product of both squared lengths, multiplied in place. */
-    len = (nx * nx + ny * ny + nz * nz) / 256;
-    len *= (lx * lx + ly * ly + lz * lz) / 256;
-    len = SQRT(len);
-    /* The dot product is computed before the division routine's address. */
-    dot = nx * lx + ny * ly + nz * lz;
-    d = DIV(dot, len);
-    lo = gLightShadeCtx->min;
-    hi = gLightShadeCtx->max;
-    return (d + 256) * (hi - lo) / 512 + lo;
+    lengths = DOT(normal, normal) / 256;
+    lengths *= DOT(light, light) / 256;
+    lengths = SQRT(lengths);
+    dot = DOT(normal, light);
+    cosine = DIV(dot, lengths);
+    dark = gLightShadeCtx->min;
+    lit = gLightShadeCtx->max;
+    return SHADE_BY_LIGHT(cosine, dark, lit);
 }
 
 /* An OBJ palette with the colours of pal at a shade below 0 (darker) or above (lighter): one that has
@@ -422,9 +423,6 @@ s32 light_obj_palette_for_shade(const u16 *pal, s32 shade)
     u32 factor;
     u32 addRB;
     u32 addG;
-    u32 color;
-    u32 rb;
-    u32 g;
     s32 n;
 
     i = gLightShadeCtx->end;
@@ -447,25 +445,9 @@ s32 light_obj_palette_for_shade(const u16 *pal, s32 shade)
     }
     else
     {
-        if (shade < 0)
-        {
-            factor = shade + 32;
-            addRB = 0;
-            addG = 0;
-        }
-        else
-        {
-            factor = 32 - shade;
-            addRB = (shade << 5) | (shade << 15);
-            addG = shade << 10;
-        }
+        SHADE_SETUP(shade, factor, addRB, addG)
         for (n = 0; n < 16; n++)
-        {
-            color = pal[n];
-            rb = color & 0x7C1F;
-            g = color & 0x3E0;
-            dst[n] = (((rb * factor + addRB) >> 5) & 0x7C1F) | (((g * factor + addG) >> 5) & 0x3E0);
-        }
+            dst[n] = shade_color(pal[n], factor, addRB, addG);
     }
     return slot;
 }

@@ -97,7 +97,7 @@ struct Logos *logos_init(struct Logos *logos, u32 prio, const u8 *tag)
     logos->marioY = PIXELS(-35);
     logos->luigiX = PIXELS(160);
     logos->luigiY = PIXELS(-35);
-    block = heap_new_array(0x8000, 1, gHeapTagTitleUnpack, 0);
+    block = heap_new_array(2 * BG_CHAR_SIZE, 1, gHeapTagTitleUnpack, 0);
     gRamDecompressRoutine(gNintendoLogo, block);
     CpuFastCopy(block, BG_TILES(2, 0), read_packed_length(gNintendoLogo));
     CpuFastCopy(gNintendoLogoMap, BG_MAP(28), SCREEN_MAP_SIZE);

@@ -76,4 +76,39 @@ static inline void spin_rotate(s32 *pa, s32 *pb, s32 angle)
         affine->pd = d;                                 \
     }
 
+/* The dot product of two vectors that are in three variables each (nX, nY, nZ) */
+#define DOT(n, m) (n##X * m##X + n##Y * m##Y + n##Z * m##Z)
+
+/* The shade of a face, between dark (turned away from the light) and lit (looks at it): cosine (8.8) is that of
+ * the angle between its normal and the direction of the light. */
+#define SHADE_BY_LIGHT(cosine, dark, lit) (((cosine) + 256) * ((lit) - (dark)) / 512 + (dark))
+
+/* Mixing a colour with black or white: SHADE_SETUP works out the numbers for a shade from -32 (black) to 32
+ * (white), shade_color applies them. */
+#define SHADE_SETUP(shade, factor, addRB, addG) \
+    if (shade < 0)                              \
+    {                                           \
+        factor = shade + 32;                    \
+        addRB = 0;                              \
+        addG = 0;                               \
+    }                                           \
+    else                                        \
+    {                                           \
+        factor = 32 - shade;                    \
+        addRB = (shade << 5) | (shade << 15);   \
+        addG = shade << 10;                     \
+    }
+
+#define RGB_RED_AND_BLUE 0x7C1F
+#define RGB_GREEN 0x3E0
+
+static inline u32 shade_color(u32 color, u32 factor, u32 addRB, u32 addG)
+{
+    u32 redBlue = color & RGB_RED_AND_BLUE;
+    u32 green = color & RGB_GREEN;
+
+    return (((redBlue * factor + addRB) >> 5) & RGB_RED_AND_BLUE) |
+           (((green * factor + addG) >> 5) & RGB_GREEN);
+}
+
 #endif /* GUARD_EFFECT_MODEL_DEFS_H */

@@ -4,6 +4,7 @@
 #include "battle/battle_engine.h"
 #include "effect/model_defs.h"
 #include "effect/models.h"
+#include "struct/map_units.h"
 #include "struct/obj_list_head.h"
 #include "struct/sys.h"
 #include "struct/task.h"
@@ -88,6 +89,14 @@ struct ViewModel
     s8 shadeDark; /* and of one turned away */
 };
 
+#define MODEL_SCALE(pos, model)                 \
+    (pos).x = (pos).x * (model)->scale / 0x100; \
+    (pos).y = (pos).y * (model)->scale / 0x100; \
+    (pos).z = (pos).z * (model)->scaleZ / 0x100
+
+/* Where the sprite of a face is drawn: by the height of the model (y), over all that is not a model */
+#define MODEL_DRAW_KEY(depth) (((depth) << 14) | 0x80000000)
+
 extern const u8 gCellVtable[];
 extern const u8 gTagObj3A[];
 extern const u8 gTagObj3B[];
@@ -136,16 +145,16 @@ struct ViewModel *view_model_build(struct ViewModel *model, struct ModelFace *tr
     model->angleX = 0;
     model->angleY = 0;
     model->angleZ = 0;
-    model->scale = 0x100;
-    model->scaleZ = 0x100;
-    model->x = 0x7800;
-    model->y = 0x5000;
+    model->scale = FIXED(1);
+    model->scaleZ = FIXED(1);
+    model->x = PIXELS(120);
+    model->y = PIXELS(80);
     model->z = 0;
     model->lightX = 0;
-    model->lightY = 0xA000;
-    model->lightZ = 0xA000;
-    model->shadeLit = 0x10;
-    model->shadeDark = -0x10;
+    model->lightY = PIXELS(160);
+    model->lightZ = PIXELS(160);
+    model->shadeLit = 16;
+    model->shadeDark = -16;
     for (j = 0; j < n; j++)
         model->vertices[j].src = verts[j];
     for (j = 0; j < count; j++)
@@ -169,42 +178,41 @@ void view_model_draw(struct ViewModel *model, u32 *colourCount)
     s32 matrix;
     s32 attr2;
     struct ModelFace *face;
-    const struct Vec3 *v0;
-    const struct Vec3 *v1;
-    const struct Vec3 *v2;
-    s32 x1;
-    s32 y1;
-    s32 x2;
-    s32 y2;
-    s32 e1x;
-    s32 e1y;
-    s32 e2x;
-    s32 e2y;
-    s32 det;
+    const struct Vec3 *a;
+    const struct Vec3 *b;
+    const struct Vec3 *c;
+    s32 bx;
+    s32 by;
+    s32 cx;
+    s32 cy;
+    s32 abX;
+    s32 abY;
+    s32 acX;
+    s32 acY;
+    s32 area;
     s32 pa;
     s32 pb;
     s32 pc;
     s32 pd;
-    s32 z1;
-    s32 z2;
-    s32 nx;
-    s32 ny;
-    s32 nz;
-    s32 lx;
-    s32 ly;
-    s32 lz;
-    s32 len;
+    s32 abZ;
+    s32 acZ;
+    s32 normalX;
+    s32 normalY;
+    s32 normalZ;
+    s32 lightX;
+    s32 lightY;
+    s32 lightZ;
+    s32 lengths; /* the product of both, squared */
     s32 dot;
-    s32 light;
+    s32 shade;
     u32 color;
-    u32 rb;
-    s32 weight;
+    s32 factor;
     u32 addRB;
     u32 addG;
-    u16 *paletteBuf;
+    u16 *palettes;
     s32 pos[3];
 
-    paletteBuf = OBJ_PALETTE(0);
+    palettes = OBJ_PALETTE(0);
     oam = gModelCtx->oamCur;
     for (i = 0; i < model->vertexCount; i++)
     {
@@ -213,9 +221,7 @@ void view_model_draw(struct ViewModel *model, u32 *colourCount)
         vertex->pos.y = vertex->src->y;
         vertex->pos.z = vertex->src->z;
         ROTATE_XYZ(vertex->pos, model);
-        vertex->pos.x = vertex->pos.x * model->scale / 0x100;
-        vertex->pos.y = vertex->pos.y * model->scale / 0x100;
-        vertex->pos.z = vertex->pos.z * model->scaleZ / 0x100;
+        MODEL_SCALE(vertex->pos, model);
     }
 
     colours = *colourCount;
@@ -224,80 +230,71 @@ void view_model_draw(struct ViewModel *model, u32 *colourCount)
     for (i = 0; i < model->faceCount; i++)
     {
         face = &model->faces[i];
-        v0 = face->v[0];
-        v1 = face->v[1];
-        v2 = face->v[2];
-        pos[0] = v0->x;
-        pos[1] = -v0->z;
-        pos[2] = v0->y;
-        x1 = v1->x;
-        y1 = -v1->z;
-        x2 = v2->x;
-        y2 = -v2->z;
-        e1x = x1 - pos[0];
-        e1y = y1 - pos[1];
-        e2x = x2 - pos[0];
-        e2y = y2 - pos[1];
-        det = (e2y * e1x - e1y * e2x) / 0x100;
-        if (det <= 0)
-            continue;
-        pos[0] = (x1 + x2) / 0x200 - 0x10;
-        pos[1] = (y1 + y2) / 0x200 - 0x10;
+        a = face->v[0];
+        b = face->v[1];
+        c = face->v[2];
+        pos[0] = a->x;
+        pos[1] = -a->z;
+        pos[2] = a->y;
+        bx = b->x;
+        by = -b->z;
+        cx = c->x;
+        cy = -c->z;
+        abX = bx - pos[0];
+        abY = by - pos[1];
+        acX = cx - pos[0];
+        acY = cy - pos[1];
+        area = (acY * abX - abY * acX) / 0x100;
+        if (area <= 0)
+            continue; /* seen from behind */
+
+        /* the sprite: a right triangle of 32 pixels that the matrix turns into this one */
+        pos[0] = (bx + cx) / 0x200 - 16;
+        pos[1] = (by + cy) / 0x200 - 16;
         pos[0] += TO_PIXELS(model->x);
         pos[1] += TO_PIXELS(model->y);
         pos[2] = TO_PIXELS(model->z);
         world_to_screen(&pos[0], &pos[1], &pos[2], 0);
-        if (pos[0] < -0x20 || pos[1] < -0x20 || pos[0] > 0x110 || pos[1] > 0xC0)
+        if (pos[0] < -32 || pos[1] < -32 || pos[0] > SCREEN_WIDTH + 32 || pos[1] > SCREEN_HEIGHT + 32)
             continue;
-        AFFINE_PARAM(pa, e2y << 13, det);
-        AFFINE_PARAM(pb, (-e2x) << 13, det);
-        AFFINE_PARAM(pc, (-e1y) << 13, det);
-        AFFINE_PARAM(pd, e1x << 13, det);
+        AFFINE_PARAM(pa, acY << 13, area);
+        AFFINE_PARAM(pb, (-acX) << 13, area);
+        AFFINE_PARAM(pc, (-abY) << 13, area);
+        AFFINE_PARAM(pd, abX << 13, area);
         SET_AFFINE(matrix, pa, pb, pc, pd);
 
-        e1x = v1->x - v0->x;
-        e2x = v2->x - v0->x;
-        e1y = v1->y - v0->y;
-        e2y = v2->y - v0->y;
-        z1 = v1->z + v0->z;
-        z2 = v2->z + v0->z;
-        nx = (e1y * z2 - e2y * z1) / 0x8000;
-        ny = (z1 * e2x - z2 * e1x) / 0x8000;
-        nz = (e1x * e2y - e2x * e1y) / 0x8000;
-        lx = (0x7800 - model->lightX) / 0x80;
-        ly = (0x5000 - model->lightY) / 0x80;
-        lz = (-model->lightZ) / 0x80;
-        len = (nx * nx + ny * ny + nz * nz) / 0x100;
-        len *= (lx * lx + ly * ly + lz * lz) / 0x100;
-        dot = nx * lx + ny * ly + nz * lz;
-        light = DIV(dot, SQRT(len));
-        light = ((light + 0x100) * (model->shadeLit - model->shadeDark)) / 0x200 + model->shadeDark;
+        /* its colour (the z of the two edges should be differences, not sums) */
+        abX = b->x - a->x;
+        acX = c->x - a->x;
+        abY = b->y - a->y;
+        acY = c->y - a->y;
+        abZ = b->z + a->z;
+        acZ = c->z + a->z;
+        normalX = (abY * acZ - acY * abZ) / 0x8000;
+        normalY = (abZ * acX - acZ * abX) / 0x8000;
+        normalZ = (abX * acY - acX * abY) / 0x8000;
+        lightX = (PIXELS(120) - model->lightX) / 128;
+        lightY = (PIXELS(80) - model->lightY) / 128;
+        lightZ = (-model->lightZ) / 128;
+        lengths = DOT(normal, normal) / 256;
+        lengths *= DOT(light, light) / 256;
+        dot = DOT(normal, light);
+        shade = DIV(dot, SQRT(lengths));
+        shade = SHADE_BY_LIGHT(shade, model->shadeDark, model->shadeLit);
         color = face->tile;
-        if (light != 0)
+        if (shade != 0)
         {
-            if (light < 0)
-            {
-                weight = light + 32;
-                addRB = 0;
-                addG = 0;
-            }
-            else
-            {
-                weight = 0x20 - light;
-                addRB = (light << 5) | (light << 15);
-                addG = light << 10;
-            }
-            rb = color & 0x7C1F;
-            color &= 0x3E0;
-            color = (((rb * weight + addRB) >> 5) & 0x7C1F) | (((color * weight + addG) >> 5) & 0x3E0);
+            SHADE_SETUP(shade, factor, addRB, addG)
+            color = shade_color(color, factor, addRB, addG);
         }
-        paletteBuf[model->palette * 16 + ++colours] = color;
+        palettes[model->palette * 16 + ++colours] = color;
+
         oam->attr0 = OAM_Y(pos[1]) | OAM_AFFINE_ON;
         oam->attr1 = OAM_X(pos[0]) | OAM_SIZE(2) | OAM_MATRIX(matrix);
         matrix++;
         oam->attr2 = attr2;
         attr2 += 16;
-        oam->key = (pos[2] << 14) | 0x80000000;
+        oam->key = MODEL_DRAW_KEY(pos[2]);
         oam->attr3 = 0;
         oam = oam->next;
     }
@@ -340,10 +337,10 @@ struct SpinModel *spin_model_build(struct SpinModel *model, struct ModelFace *tr
     model->angleX = 0;
     model->angleY = 0;
     model->angleZ = 0;
-    model->scale = 0x100;
-    model->scaleZ = 0x100;
-    model->x = 0x7800;
-    model->y = 0x5000;
+    model->scale = FIXED(1);
+    model->scaleZ = FIXED(1);
+    model->x = PIXELS(120);
+    model->y = PIXELS(80);
     model->z = 0;
     for (j = 0; j < vertCount; j++)
         model->vertices[j].src = vertList[j];
@@ -366,19 +363,19 @@ void spin_model_draw(struct SpinModel *model, u32 *matrixCount)
     s32 matrix;
     s32 attr2;
     struct ModelFace *face;
-    s32 e1x;
-    s32 e1y;
-    s32 e2x;
-    s32 e2y;
-    s32 det;
+    s32 abX;
+    s32 abY;
+    s32 acX;
+    s32 acY;
+    s32 area;
     struct ModelVertex *vertex;
-    const struct Vec3 *v0;
-    const struct Vec3 *v1;
-    const struct Vec3 *v2;
-    s32 x1;
-    s32 y1;
-    s32 x2;
-    s32 y2;
+    const struct Vec3 *a;
+    const struct Vec3 *b;
+    const struct Vec3 *c;
+    s32 bx;
+    s32 by;
+    s32 cx;
+    s32 cy;
     s32 pa;
     s32 pb;
     s32 pc;
@@ -395,9 +392,7 @@ void spin_model_draw(struct SpinModel *model, u32 *matrixCount)
         spin_rotate(&vertex->pos.z, &vertex->pos.x, model->angleY);
         spin_rotate(&vertex->pos.y, &vertex->pos.z, model->angleX);
         spin_rotate(&vertex->pos.x, &vertex->pos.y, model->angleZ);
-        vertex->pos.x = vertex->pos.x * model->scale / 0x100;
-        vertex->pos.y = vertex->pos.y * model->scale / 0x100;
-        vertex->pos.z = vertex->pos.z * model->scaleZ / 0x100;
+        MODEL_SCALE(vertex->pos, model);
     }
 
     count = *matrixCount;
@@ -406,41 +401,44 @@ void spin_model_draw(struct SpinModel *model, u32 *matrixCount)
     for (i = 0; i < model->faceCount; i++)
     {
         face = &model->faces[i];
-        v0 = face->v[0];
-        v1 = face->v[1];
-        v2 = face->v[2];
-        pos[0] = v0->x;
-        pos[1] = -v0->y;
-        pos[2] = v0->z;
-        x1 = v1->x;
-        y1 = -v1->y;
-        x2 = v2->x;
-        y2 = -v2->y;
-        e1x = (x1 - pos[0]) * 0xF8 / 0x100;
-        e1y = (y1 - pos[1]) * 0xF8 / 0x100;
-        e2x = (x2 - pos[0]) * 0xF8 / 0x100;
-        e2y = (y2 - pos[1]) * 0xF8 / 0x100;
-        det = (e2y * e1x - e1y * e2x) / 0x100;
-        if (det <= 0)
-            continue;
-        pos[0] = ((x1 + x2 + 0x100) / 0x200) - 0x10;
-        pos[1] = ((y1 + y2 + 0x100) / 0x200) - 0x10;
-        pos[0] += TO_PIXELS(model->x + 0x80);
-        pos[1] += TO_PIXELS(model->y + 0x80);
-        pos[2] = TO_PIXELS(model->z + 0x80);
+        a = face->v[0];
+        b = face->v[1];
+        c = face->v[2];
+        pos[0] = a->x;
+        pos[1] = -a->y;
+        pos[2] = a->z;
+        bx = b->x;
+        by = -b->y;
+        cx = c->x;
+        cy = -c->y;
+        /* a little smaller than they are */
+        abX = (bx - pos[0]) * 248 / 256;
+        abY = (by - pos[1]) * 248 / 256;
+        acX = (cx - pos[0]) * 248 / 256;
+        acY = (cy - pos[1]) * 248 / 256;
+        area = (acY * abX - abY * acX) / 0x100;
+        if (area <= 0)
+            continue; /* seen from behind */
+
+        /* a right triangle of 16 pixels that the matrix turns into this one */
+        pos[0] = ((bx + cx + 0x100) / 0x200) - 16;
+        pos[1] = ((by + cy + 0x100) / 0x200) - 16;
+        pos[0] += TO_PIXELS(model->x + FIXED(0.5));
+        pos[1] += TO_PIXELS(model->y + FIXED(0.5));
+        pos[2] = TO_PIXELS(model->z + FIXED(0.5));
         world_to_screen(&pos[0], &pos[1], &pos[2], 0);
-        if (pos[0] < -0x10 || pos[1] < -0x10 || pos[0] > 0x100 || pos[1] > 0xB0)
+        if (pos[0] < -16 || pos[1] < -16 || pos[0] > SCREEN_WIDTH + 16 || pos[1] > SCREEN_HEIGHT + 16)
             continue;
-        AFFINE_PARAM(pa, e2y << 12, det);
-        AFFINE_PARAM(pb, (-e2x) << 12, det);
-        AFFINE_PARAM(pc, (-e1y) << 12, det);
-        AFFINE_PARAM(pd, e1x << 12, det);
+        AFFINE_PARAM(pa, acY << 12, area);
+        AFFINE_PARAM(pb, (-acX) << 12, area);
+        AFFINE_PARAM(pc, (-abY) << 12, area);
+        AFFINE_PARAM(pd, abX << 12, area);
         SET_AFFINE(matrix, pa, pb, pc, pd);
         oam->attr0 = OAM_Y(pos[1]) | OAM_AFFINE_DOUBLE;
         oam->attr1 = OAM_X(pos[0]) | OAM_SIZE(1) | OAM_MATRIX(matrix);
         matrix++;
         oam->attr2 = attr2 | face->tile;
-        oam->key = (pos[2] << 14) | 0x80000000;
+        oam->key = MODEL_DRAW_KEY(pos[2]);
         oam->attr3 = 0;
         oam = oam->next;
     }
@@ -468,35 +466,35 @@ void cell_grid_step(struct CellGrid *obj)
     s32 rows = obj->rows;
     s32 speed = obj->speed;
     s32 stagger = obj->stagger;
-    s32 cellW = (cols + 0xEF) / cols;
-    s32 cellH = (rows + 0x9F) / rows;
-    s32 visible = 0;
-    s32 k;
+    s32 cellW = (cols + SCREEN_WIDTH - 1) / cols;
+    s32 cellH = (rows + SCREEN_HEIGHT - 1) / rows;
+    s32 visible = 0; /* a bit per matrix */
+    s32 k; /* the matrix */
 
     if (speed != 0)
         obj->frame = frame + 1;
     for (k = 33 - (cols + rows); k <= 31; k++)
     {
-        s32 angle = frame * speed + k * stagger - stagger * 0x20;
+        s32 angle = frame * speed + k * stagger - stagger * 32;
 
         if (angle <= 0)
         {
             struct OamAffineParams *affine = OAM_AFFINE(k);
 
-            affine->pa = DIV(0x2000, cellW);
+            affine->pa = DIV(FIXED(32), cellW);
             affine->pb = 0;
             affine->pc = 0;
-            affine->pd = DIV(0x2000, cellH);
+            affine->pd = DIV(FIXED(32), cellH);
             visible |= 1 << k;
         }
-        else if (angle <= 0x3F)
+        else if (angle < 0x40)
         {
             struct OamAffineParams *affine;
             s32 t = COSINE(angle);
-            s32 a = cellW * (t + 0x100) / 2;
-            s32 c = (t - 0x100) * cellH / 2;
-            s32 b = cellW * (t - 0x100) / 2;
-            s32 d = (t + 0x100) * cellH / 2;
+            s32 a = cellW * (t + FIXED(1)) / 2;
+            s32 c = (t - FIXED(1)) * cellH / 2;
+            s32 b = cellW * (t - FIXED(1)) / 2;
+            s32 d = (t + FIXED(1)) * cellH / 2;
 
             t = (a * d - c * b) / 0x100; /* the determinant */
 
@@ -531,16 +529,16 @@ void cell_grid_step(struct CellGrid *obj)
         s32 x;
         s32 y;
 
-        for (row = 0, y = (cellH - 0x20) / 2; row < rows; row++, y += cellH)
+        for (row = 0, y = (cellH - 32) / 2; row < rows; row++, y += cellH)
         {
-            y &= 0xFF;
-            for (col = 0, x = (cellW - 0x20) / 2; col < cols; col++, x += cellW)
+            y = OAM_Y(y);
+            for (col = 0, x = (cellW - 32) / 2; col < cols; col++, x += cellW)
             {
-                s32 diagonal = 0x1F - (row + col);
+                s32 diagonal = 31 - (row + col);
 
                 if ((1 << diagonal) & visible)
                 {
-                    x &= 0x1FF;
+                    x = OAM_X(x);
                     oam[0] = y | OAM_AFFINE_ON;
                     oam[1] = x | OAM_SIZE(2) | OAM_MATRIX(diagonal);
                     oam[2] = attr2;

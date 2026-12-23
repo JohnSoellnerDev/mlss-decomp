@@ -12,6 +12,7 @@ struct TileCanvas;
 extern u8 tile_canvas_routines[];
 extern u8 tile_canvas_routines_end[];
 
+#define CANVAS_SPANS_SIZE (128 * 2 * sizeof(u32)) /* first and last column of each row */
 #define CANVAS_SIZE (16 * 16 * 32)
 
 struct TileCanvas *tile_canvas_init(struct TileCanvas *canvas, u16 layer, u16 charBlock, u16 screenBlock,

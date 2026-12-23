@@ -14,6 +14,8 @@
 #include "system/task.h"
 
 #define BATTLE_BG_MAP_SIZE 0x2000
+#define BATTLE_BG_TILEMAP_SIZE (2 * 32 * 16 * sizeof(u16)) /* two layers of 32 x 16 metatiles */
+#define BATTLE_BG_METATILES_SIZE (256 * 4 * sizeof(u16)) /* of four tiles */
 #define BATTLE_BG_TILE_PART_SIZE 0x2000
 #define BATTLE_BG_VRAM BG_MAP(26)
 
@@ -99,12 +101,12 @@ struct BattleMap *battle_bg_init(struct BattleMap *map, u8 kind, const u8 *tag, 
     map->task.vtable = gBattleMapClass;
     map->fader = fader;
     map->bgBuf = NEW(heap_new_array(BATTLE_BG_MAP_SIZE, 1, gHeapTagBattleBgMap, 0));
-    map->tilemap = NEW(heap_new_array(0x800, 1, gHeapTagBattleBgTilemap, 0));
-    map->metatiles = NEW(heap_new_array(0x800, 1, gHeapTagBattleBgMetatiles, 0));
+    map->tilemap = NEW(heap_new_array(BATTLE_BG_TILEMAP_SIZE, 1, gHeapTagBattleBgTilemap, 0));
+    map->metatiles = NEW(heap_new_array(BATTLE_BG_METATILES_SIZE, 1, gHeapTagBattleBgMetatiles, 0));
     map->tileBuf = NEW(heap_new_array(BATTLE_BG_TILE_PART_SIZE, 1, gHeapTagBattleBgTiles, 0));
     CLEAR_BUFFER(map->bgBuf, BATTLE_BG_MAP_SIZE, zero);
-    CLEAR_BUFFER(map->tilemap, 0x800, zero);
-    CLEAR_BUFFER(map->metatiles, 0x800, zero);
+    CLEAR_BUFFER(map->tilemap, BATTLE_BG_TILEMAP_SIZE, zero);
+    CLEAR_BUFFER(map->metatiles, BATTLE_BG_METATILES_SIZE, zero);
     CLEAR_BUFFER(map->tileBuf, BATTLE_BG_TILE_PART_SIZE, zero);
     map->phase = MAP_PHASE_TILES_1;
     map->selector = selector;

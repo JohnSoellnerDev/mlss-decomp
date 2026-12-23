@@ -222,6 +222,8 @@ struct TileRun
     u16 place; /* of its first tile among those that are copied */
 } __attribute__((packed, aligned(2)));
 
+#define TILE_RUNS_MAX 128
+
 /* Makes the tile map of an animation set in out: a 1, then for each cell a row with the place of each of
  * its parts' tiles among the tiles that are copied to VRAM for the cell. After the parts a cell lists
  * these tiles as runs: the first tile (2 bytes) and how many. */
@@ -250,7 +252,7 @@ void sprite_make_tile_map(u8 *out, const struct AnimSet *set)
     table = ANIM_SET_CELLS(set);
     stride = ANIM_SET_PARTS(set);
     cellCount = table->count;
-    runs = heap_new_array(0x300, 0, gHeapTagTileRuns, 0);
+    runs = heap_new_array(TILE_RUNS_MAX * sizeof(struct TileRun), 0, gHeapTagTileRuns, 0);
     *out++ = TILE_MAP_FILLED;
     for (cell = 0; cell < cellCount; cell++)
     {

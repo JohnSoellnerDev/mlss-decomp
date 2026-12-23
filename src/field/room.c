@@ -109,8 +109,8 @@ struct Room *room_init(struct Room *room, u8 kind, const u8 *tag, u32 id, BoolAr
 
     room->gfx = NEW(heap_new(sizeof(struct RoomGfx), 1, gHeapTagRoomGfx, 1));
     room->backup = NEW(heap_new(sizeof(struct RoomBackup), 1, gHeapTagRoomBackup, 1));
-    room->queue = NEW(heap_new_array(0x1000, 1, gHeapTagRoomQueue, 1));
-    room->palettes = NEW(heap_new_array(0x400, 1, gHeapTagRoomPalettes, 1));
+    room->queue = NEW(heap_new_array(BRO_QUEUE_POINTS * sizeof(struct Vec2), 1, gHeapTagRoomQueue, 1));
+    room->palettes = NEW(heap_new_array(PLTT_SIZE, 1, gHeapTagRoomPalettes, 1));
 
     room->afterGameOver = 0;
     room->callbacksPending = 0;

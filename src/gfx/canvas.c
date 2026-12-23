@@ -89,7 +89,7 @@ struct Canvas *canvas_init(struct Canvas *canvas, u16 tilesVram, u16 mapVram, u8
 
     canvas->bitmap = NEW(heap_new_array(2 * CANVAS_TILES_SIZE, 1, gHeapTagCanvasBitmap, 1));
     canvas->tiles = canvas->bitmap + CANVAS_TILES_SIZE;
-    canvas->spans = NEW(heap_new_array(0x280, 0, gHeapTagCanvasSpans, 1));
+    canvas->spans = NEW(heap_new_array(SCREEN_HEIGHT * 2 * sizeof(s16), 0, gHeapTagCanvasSpans, 1));
     {
         u32 size = canvas_make_tiles_arm_end - canvas_make_tiles_arm;
 

@@ -34,10 +34,10 @@ struct MapPicture *map_picture_init(struct MapPicture *picture, u8 prio, const u
     picture->palette = palette;
     picture->bgBuf = NEW(heap_new_array(MAP_BG_SIZE, 1, gHeapTagMapPictureBg, 0));
     picture->tileBuf = NEW(heap_new_array(3 * MAP_TILE_PART_SIZE, 1, gHeapTagMapPictureTiles, 0));
-    picture->paletteBuf = NEW(heap_new_array(0x200, 1, gHeapTagMapPicturePalette, 0));
+    picture->paletteBuf = NEW(heap_new_array(BG_PLTT_SIZE, 1, gHeapTagMapPicturePalette, 0));
     CLEAR_BUFFER(picture->bgBuf, MAP_BG_SIZE, zero);
     CLEAR_BUFFER(picture->tileBuf, 3 * MAP_TILE_PART_SIZE, zero);
-    CLEAR_BUFFER(picture->paletteBuf, 0x200, zero);
+    CLEAR_BUFFER(picture->paletteBuf, BG_PLTT_SIZE, zero);
     gCurAreaEntry = *(gAreaEntryTable + (picture->selector & 0x7FFF));
     picture->scrollX[MAP_MAIN] = 0;
     picture->scrollX[MAP_BG2] = 0;

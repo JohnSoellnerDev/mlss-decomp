@@ -5,7 +5,9 @@
 #include "battle/battle_engine.h"
 #include "battle/tile_window.h"
 #include "effect/zoom_spin.h"
+#include "struct/actor.h"
 #include "struct/battle_work.h"
+#include "struct/map_units.h"
 #include "struct/sys.h"
 #include "struct/task.h"
 #include "struct/world.h"
@@ -28,6 +30,9 @@ struct OamEntry
     u16 affine;
 };
 
+/* The tile map of the page: 21 rows, two entries in a word */
+#define PAGE_MAP_WORDS (21 * 32 / 2)
+
 extern u8 gPaletteGrayPink[];
 extern const u32 gTileBlock5x2Table[];
 extern const u8 gSpriteHalfSizes[];
@@ -40,20 +45,23 @@ void zoom_spin_load_bg2(s32 n)
     REG_BUF_BG2CNT = BGCNT_SCREENBASE(30) | BGCNT_CHARBASE(1) | BGCNT_PRIORITY(0);
     REG_BUF_BG2HOFS = 0;
     REG_BUF_BG2VOFS = 8;
-    /* two tilemap entries per word */
-    for (i = 0; i < 0x150; i++)
+    for (i = 0; i < PAGE_MAP_WORDS; i++)
     {
         struct BattleWork *work = gWorkBuf;
-        u32 off = i * 4;
-        u8 *map = (u8 *)&work->flee;
+        u32 offset = i * sizeof(u32);
+        u8 *map = (u8 *)&work->flee; /* WORK_TILES */
 
-        *(u32 *)(map + off) = gTileBlock5x2Table[i] + ((TILEMAP_PALETTE(8) << 16) | TILEMAP_PALETTE(8));
+        *(u32 *)(map + offset) = gTileBlock5x2Table[i] + ((TILEMAP_PALETTE(8) << 16) | TILEMAP_PALETTE(8));
     }
-    dma_copy_or_queue(WORK_TILES, BG_MAP(30), 0x150 * sizeof(u32), 32, DMA_NEXT_VBLANK);
+    dma_copy_or_queue(WORK_TILES, BG_MAP(30), PAGE_MAP_WORDS * sizeof(u32), 32, DMA_NEXT_VBLANK);
     MEM_COPY(gPaletteGrayPink, BG_PALETTE(8), PALETTE_SIZE);
     gSys.bgPalDirty = ALL_PALETTES;
     gSys.palMask = -1; /* reload every palette */
 }
+
+/* TaskNode.index of the task: the layers of the page above the edge and of the one below it */
+#define PAGES(upper, lower) ((upper) | ((lower) << 4))
+#define BG_LAYER(n) (1 << (n))
 
 /* The screen turns around its middle line like a page, to one side for n > 0 and back for n < 0; n is the
  * speed. */
@@ -66,12 +74,12 @@ struct TaskNode *zoom_spin_start(s32 n)
     set_irq_callback(2, zoom_spin_vblank);
     gWorld->displayFlags.lineBuffer = 0;
     task = late_task_add(zoom_spin_task, NULL);
-    task->x = (n > 0) ? 0 : 0x4000;
+    task->x = (n > 0) ? 0 : ANGLE_TO_SPIN(0x40);
     task->y = n;
     if (n < 0)
-        task->index = 0x43;
+        task->index = PAGES(BG_LAYER(0) | BG_LAYER(1), BG_LAYER(2));
     else
-        task->index = 0x34;
+        task->index = PAGES(BG_LAYER(2), BG_LAYER(0) | BG_LAYER(1));
     zoom_spin_task(task);
     return task;
 }
@@ -120,68 +128,72 @@ void zoom_spin_end_vblank(void)
 
 /* Turns and squeezes the sprites of the OAM buffer with the background: `centre` is where line 80 goes,
  * `slope` the height of a line there. */
-#define ZOOM_SPRITES(lineStep, centre, slope)                                                      \
-    {                                                                                              \
-        s32 k;                                                                                     \
-        u16 scale;                                                                                 \
-        u16 oldY; /* old Y of the sprite, not used */                                              \
-        struct OamHalf attr1;                                                                      \
-        s32 dy;                                                                                    \
-        s32 y;                                                                                     \
-                                                                                                   \
-        scale = (lineStep) + 0x100;                                                                \
-        SET_SCALE(OAM_AFFINE(28), FIXED(1), scale);                                                \
-        SET_SCALE(OAM_AFFINE(29), -FIXED(1), scale);                                               \
-        SET_SCALE(OAM_AFFINE(30), FIXED(1), -scale);                                               \
-        SET_SCALE(OAM_AFFINE(31), -FIXED(1), -scale);                                              \
-        for (k = 127; k >= 0; k--)                                                                 \
-        {                                                                                          \
-            memcpy(halfSizes, gSpriteHalfSizes, sizeof halfSizes);                                 \
-            attr1 = oam->attr1;                                                                    \
-            half = halfSizes[(attr1.v >> 14) | ((oam->attr0 >> 14) << 2)];                         \
-            attr0 = oam->attr0;                                                                    \
-            mode = oam->attr0 & OAM_AFFINE_DOUBLE;                                                 \
-            if (mode != OAM_HIDDEN)                                                                \
-            {                                                                                      \
-                if (mode == OAM_AFFINE_DOUBLE)                                                     \
-                    half *= 2;                                                                     \
-                oldY = attr0 & 0xFF;                                                               \
-                dy = 0x50 - ((attr0 & 0xFF) + half);                                               \
-                y = (centre) - (dy * (slope)) / 0x100 - half;                                      \
-                if (mode != 0)                                                                     \
-                {                                                                                  \
-                    oam->attr0 = (attr0 & 0xFF00) | OAM_Y(y);                                      \
-                    matrix = &oamBase[((attr1.v >> 9) & 0x1F) * 4];                                \
-                    matrix[3].affine = matrix[3].affine * scale / 0x100;                           \
-                }                                                                                  \
-                else                                                                               \
-                {                                                                                  \
-                    oam->attr0 = (attr0 & 0xFF00) | OAM_Y(y) | OAM_AFFINE_ON;                      \
-                    size = attr1.v & 0x3000;                                                       \
-                    oam->attr1.v = (attr1.v & 0xCFFF) + (size >> 3) + 0x3800 - ((size >> 12) & 1); \
-                }                                                                                  \
-            }                                                                                      \
-            oam++;                                                                                 \
-        }                                                                                          \
+#define ZOOM_SPRITES(lineStep, centre, slope)                                                     \
+    {                                                                                             \
+        s32 k;                                                                                    \
+        u16 scale;                                                                                \
+        u16 oldY; /* not used */                                                                  \
+        struct OamHalf attr1;                                                                     \
+        s32 dy;                                                                                   \
+        s32 y;                                                                                    \
+                                                                                                  \
+        scale = (lineStep) + FIXED(1);                                                            \
+        SET_SCALE(OAM_AFFINE(28), FIXED(1), scale);                                               \
+        SET_SCALE(OAM_AFFINE(29), -FIXED(1), scale);                                              \
+        SET_SCALE(OAM_AFFINE(30), FIXED(1), -scale);                                              \
+        SET_SCALE(OAM_AFFINE(31), -FIXED(1), -scale);                                             \
+        for (k = 127; k >= 0; k--)                                                                \
+        {                                                                                         \
+            memcpy(halfSizes, gSpriteHalfSizes, sizeof halfSizes);                                \
+            attr1 = oam->attr1;                                                                   \
+            half = halfSizes[(attr1.v >> 14) | ((oam->attr0 >> 14) << 2)];                        \
+            attr0 = oam->attr0;                                                                   \
+            mode = oam->attr0 & OAM_AFFINE_DOUBLE;                                                \
+            if (mode != OAM_HIDDEN)                                                               \
+            {                                                                                     \
+                if (mode == OAM_AFFINE_DOUBLE)                                                    \
+                    half *= 2;                                                                    \
+                oldY = attr0 & 0xFF;                                                              \
+                dy = SCREEN_HEIGHT / 2 - ((attr0 & 0xFF) + half);                                 \
+                y = (centre) - (dy * (slope)) / 0x100 - half;                                     \
+                if (mode != 0)                                                                    \
+                {                                                                                 \
+                    oam->attr0 = (attr0 & 0xFF00) | OAM_Y(y);                                     \
+                    matrix = &oamBase[((attr1.v >> 9) & 0x1F) * 4];                               \
+                    matrix[3].affine = matrix[3].affine * scale / 0x100;                          \
+                }                                                                                 \
+                else                                                                              \
+                {                                                                                 \
+                    oam->attr0 = (attr0 & 0xFF00) | OAM_Y(y) | OAM_AFFINE_ON;                     \
+                    /* the matrix for its flips; a flipped one is drawn one pixel to the right */ \
+                    flips = attr1.v & (OAM_HFLIP | OAM_VFLIP);                                    \
+                    oam->attr1.v = (attr1.v & ALL_BUT(OAM_HFLIP | OAM_VFLIP)) + (flips >> 3) +    \
+                                   OAM_MATRIX(28) - ((flips / OAM_HFLIP) & 1);                    \
+                }                                                                                 \
+            }                                                                                     \
+            oam++;                                                                                \
+        }                                                                                         \
     }
+
+#define NO_LINE 0x1000
 
 /* One line of the scroll table: the layers whose bit is set in `layers` are moved by shift, the others are
  * off the map. */
-#define SCROLL_LINE(layers)                                               \
-    {                                                                     \
-        vofs = ((layers) & 1) ? (shift + vofs0) & 0xFFFF : 0x1000 - line; \
-        dst[0] = (vofs << 16) | hofs0;                                    \
-        vofs = ((layers) & 2) ? (shift + vofs1) & 0xFFFF : 0x1000 - line; \
-        dst[1] = (vofs << 16) | hofs1;                                    \
-        vofs = ((layers) & 4) ? (shift + vofs2) & 0xFFFF : 0x1000 - line; \
-        dst[2] = (vofs << 16) | hofs2;                                    \
-        vofs = ((layers) & 8) ? (shift + vofs3) & 0xFFFF : 0x1000 - line; \
-        dst[3] = (vofs << 16) | hofs3;                                    \
-        dst += 4;                                                         \
+#define SCROLL_LINE(layers)                                                          \
+    {                                                                                \
+        vofs = ((layers) & BG_LAYER(0)) ? (shift + vofs0) & 0xFFFF : NO_LINE - line; \
+        dst[0] = (vofs << 16) | hofs0;                                               \
+        vofs = ((layers) & BG_LAYER(1)) ? (shift + vofs1) & 0xFFFF : NO_LINE - line; \
+        dst[1] = (vofs << 16) | hofs1;                                               \
+        vofs = ((layers) & BG_LAYER(2)) ? (shift + vofs2) & 0xFFFF : NO_LINE - line; \
+        dst[2] = (vofs << 16) | hofs2;                                               \
+        vofs = ((layers) & BG_LAYER(3)) ? (shift + vofs3) & 0xFFFF : NO_LINE - line; \
+        dst[3] = (vofs << 16) | hofs3;                                               \
+        dst += 4;                                                                    \
     }
 
-/* Sets the scroll offsets of each line so that the layers shrink to the middle: the layers of index bits
- * 0-3 above `rows`, those of bits 4-7 below. The sprites are moved and squeezed with them. */
+/* Sets the scroll offsets of each line so that the layers shrink to the middle: those of the upper page
+ * between the lines 0 and `rows`, those of the lower page below. The sprites are moved and squeezed with them. */
 void zoom_spin_task(struct TaskNode *task)
 {
     u8 halfSizes[12];
@@ -210,7 +222,7 @@ void zoom_spin_task(struct TaskNode *task)
     struct OamEntry *oamBase;
     struct OamEntry *oam;
     u32 attr0;
-    u16 size;
+    u16 flips;
     s32 half;
     u16 mode;
     struct OamEntry *matrix;
@@ -221,7 +233,7 @@ void zoom_spin_task(struct TaskNode *task)
     speed = task->y;
     task->x += speed;
     angle = task->x / 0x100;
-    if ((speed > 0 && angle > 0x3F) || (speed < 0 && angle <= 0))
+    if ((speed > 0 && angle >= 0x40) || (speed < 0 && angle <= 0))
     {
         set_irq_callback(2, zoom_spin_end_vblank);
         task->fn = NULL;
@@ -229,9 +241,9 @@ void zoom_spin_task(struct TaskNode *task)
     }
     sine = SINE(angle);
     cosine = COSINE(angle);
-    top = ((0x100 - cosine - sine) * 0x50) / 0x100;
-    rows = ((cosine + 0x100 - sine) * 0x50) / 0x100;
-    upperStep = DIV(0x10000, cosine) - 0x100;
+    top = ((FIXED(1) - cosine - sine) * (SCREEN_HEIGHT / 2)) / 0x100;
+    rows = ((cosine + FIXED(1) - sine) * (SCREEN_HEIGHT / 2)) / 0x100;
+    upperStep = DIV(FIXED(1) * 0x100, cosine) - FIXED(1);
     dst = (u32 *)gWorkBuf->lines.scroll[gWorld->displayFlags.lineBuffer];
     hofs0 = REG_BUF_BG0HOFS;
     hofs1 = REG_BUF_BG1HOFS;
@@ -246,7 +258,7 @@ void zoom_spin_task(struct TaskNode *task)
         shift = ((line - top) * upperStep) / 0x100 - top;
         SCROLL_LINE(upperLayers);
     }
-    lowerStep = DIV(0x10000, sine) - 0x100;
+    lowerStep = DIV(FIXED(1) * 0x100, sine) - FIXED(1);
     for (; line < SCREEN_HEIGHT; line++)
     {
         shift = ((line - rows) * lowerStep) / 0x100 - rows;
@@ -255,9 +267,9 @@ void zoom_spin_task(struct TaskNode *task)
     oamBase = (struct OamEntry *)gSys.oam[gSys.oamBank];
     oam = oamBase;
     if (speed > 0)
-        ZOOM_SPRITES(lowerStep, ((cosine + 0x100) * 0x50) / 0x100, sine)
+        ZOOM_SPRITES(lowerStep, ((cosine + FIXED(1)) * (SCREEN_HEIGHT / 2)) / 0x100, sine)
     else
-        ZOOM_SPRITES(upperStep, ((0x100 - sine) * 0x50) / 0x100, cosine)
+        ZOOM_SPRITES(upperStep, ((FIXED(1) - sine) * (SCREEN_HEIGHT / 2)) / 0x100, cosine)
 }
 
 /* The same with the layers of the two pages swapped. */
@@ -266,8 +278,8 @@ struct TaskNode *zoom_spin_start_swapped(s32 dir)
     struct TaskNode *task = zoom_spin_start(dir);
 
     if (dir < 0)
-        task->index = 0x34;
+        task->index = PAGES(BG_LAYER(2), BG_LAYER(0) | BG_LAYER(1));
     else
-        task->index = 0x43;
+        task->index = PAGES(BG_LAYER(0) | BG_LAYER(1), BG_LAYER(2));
     return task;
 }

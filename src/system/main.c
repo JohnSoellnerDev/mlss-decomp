@@ -99,7 +99,7 @@ void agb_main(void)
         gSys.memRoutines = NEW(heap_new_array(iwram_sqrt - iwram_fill, 0, HEAP_TAG_MEMORY, 0));
     mem_routines_init(gSys.memRoutines);
     if (gSys.mt == NULL)
-        gSys.mt = NEW(heap_new_array(0x9C8, 1, HEAP_TAG_RANDOM, 0));
+        gSys.mt = NEW(heap_new_array(sizeof(struct Mt19937), 1, HEAP_TAG_RANDOM, 0));
     mt19937_seed(gSys.mt, 0x49895963);
     valid = save_init();
     gSys.saveValid = valid;

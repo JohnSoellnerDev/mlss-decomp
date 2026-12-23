@@ -94,6 +94,8 @@ enum CreditsCommand
 #define CREDITS_BG_Y(id) gCreditsBgSetups[(id) * 4 + 2]
 #define CREDITS_BG_CONTROL(id) gCreditsBgSetups[(id) * 4 + 3]
 
+#define CREDITS_BANK_SIZE (256 * TILE_SIZE_4BPP)
+
 extern const u8 gClassCredits[];
 
 extern struct CreditsBands *gCreditsBands;
@@ -159,7 +161,7 @@ struct Credits *credits_init(struct Credits *credits, u8 kind, const u8 *tag)
     credits->textDriver = NEW(heap_new_array(GLYPH_ROUTINES_SIZE, 0, gHeapTagCreditsTextRoutine, 1));
     text_printer_init(credits->textDriver, gFonts);
     credits->printer = NEW(heap_new(sizeof(struct TextPrinter), 0, gHeapTagCreditsPrinter, 1));
-    credits->textBuf = NEW(heap_new_array(4 * CREDITS_TEXT_ROW + 0x1F, 0, gHeapTagCreditsTextTiles, 1));
+    credits->textBuf = NEW(heap_new_array(4 * CREDITS_TEXT_ROW + 31, 0, gHeapTagCreditsTextTiles, 1));
     credits->textTiles = (u8 *)ALIGN_UP(credits->textBuf, 32);
 
     tilemap = heap_new_array(BG_MAP_SIZE, 1, gHeapTagCreditsTextMap, 1);
@@ -182,14 +184,14 @@ struct Credits *credits_init(struct Credits *credits, u8 kind, const u8 *tag)
     credits->tiles = NEW(heap_new_array(credits->tilesSize, 1, gHeapTagCreditsEndTiles, 1));
     gRamDecompressRoutine(gCreditsEndTiles[gSysLang], credits->tiles);
 
-    credits->banks[0] = NEW(heap_new_array(0xA000, 1, gHeapTagCreditsBanks, 1));
-    credits->banks[1] = credits->banks[0] + 0x2000;
-    credits->banks[2] = credits->banks[1] + 0x2000;
-    credits->banks[3] = credits->banks[2] + 0x2000;
-    credits->langMap = (u16 *)(credits->banks[3] + 0x2000);
-    MEM_COPY(gCreditsBank0Gfx, credits->banks[0], 0x400);
-    MEM_COPY(gCreditsBank1Gfx, credits->banks[1], 0x1000);
-    MEM_COPY(gCreditsBank2Gfx, credits->banks[2], 0xD80);
+    credits->banks[0] = NEW(heap_new_array(5 * CREDITS_BANK_SIZE, 1, gHeapTagCreditsBanks, 1));
+    credits->banks[1] = credits->banks[0] + CREDITS_BANK_SIZE;
+    credits->banks[2] = credits->banks[1] + CREDITS_BANK_SIZE;
+    credits->banks[3] = credits->banks[2] + CREDITS_BANK_SIZE;
+    credits->langMap = (u16 *)(credits->banks[3] + CREDITS_BANK_SIZE);
+    MEM_COPY(gCreditsBank0Gfx, credits->banks[0], 32 * TILE_SIZE_4BPP);
+    MEM_COPY(gCreditsBank1Gfx, credits->banks[1], 128 * TILE_SIZE_4BPP);
+    MEM_COPY(gCreditsBank2Gfx, credits->banks[2], 108 * TILE_SIZE_4BPP);
     MEM_FILL(0x10001, credits->banks[3], BG_MAP_SIZE);
     MEM_COPY(gCreditsEndMaps[gSysLang], credits->langMap, gCreditsEndMapSizes[gSysLang]);
     for (t = 0; t < (gCreditsEndMapSizes[gSysLang] >> 1); t++)

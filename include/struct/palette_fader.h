@@ -82,7 +82,7 @@ struct PaletteFader
 {
     struct Task task;
     u16 *palettes; /* copy of the 16 BG and the 16 OBJ palettes */
-    void *routines; /* 0x258 bytes: RAM copy of palette_routines */
+    void *routines; /* RAM copy of palette_routines */
     u8 slotCount;
     u8 filler25[0x28 - 0x25];
     u32 takenRows; /* palette rows the slots use: BG, then OBJ */
@@ -113,5 +113,6 @@ struct PaletteFader
 };
 
 extern u8 palette_routines[];
+#define PALETTE_ROUTINES_SIZE 0x258
 
 #endif /* GUARD_STRUCT_PALETTE_FADER_H */

@@ -28,11 +28,11 @@ struct MovingSprite *moving_sprite_create(struct MovingSprite *obj, u8 kind, con
     task_insert(&obj->task, kind, tag);
     obj->task.vtable = gMovingSpriteClass;
     obj->y = y;
-    obj->tile = tileOffset / 0x20;
+    obj->tile = tileOffset / TILE_SIZE_4BPP;
     obj->palette = colour >> 4;
     obj->priority = priority;
     color = colour & 0xF;
-    tile = heap_new_array(0x20, 0, gHeapTagMovingSprite, 0);
+    tile = heap_new_array(TILE_SIZE_4BPP, 0, gHeapTagMovingSprite, 0);
     out = tile;
     bitRow = gMovingSpriteGlyph;
     for (row = 0; row < 8; row++, bitRow++)

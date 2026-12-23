@@ -101,14 +101,14 @@ struct TileCanvas *tile_canvas_init(struct TileCanvas *canvas, u16 layer, u16 ch
     canvas->hasSpans = spans;
     if (spans != 0)
     {
-        canvas->spansBlock = heap_alloc_block(0, 0x400 + 3, gHeapTagTileCanvasSpans);
+        canvas->spansBlock = heap_alloc_block(0, CANVAS_SPANS_SIZE + 3, gHeapTagTileCanvasSpans);
         canvas->spans = (u32 *)ALIGN_UP(canvas->spansBlock, 4);
     }
     charBlock = CLAMP_U16(charBlock, 3);
     screenBlock = CLAMP_U16(screenBlock, 31);
     palette = CLAMP_U16(palette, 15);
-    canvas->charBase = (u8 *)VRAM + charBlock * 0x4000;
-    canvas->mapBase = (u16 *)(VRAM + screenBlock * 0x800);
+    canvas->charBase = (u8 *)VRAM + charBlock * BG_CHAR_SIZE;
+    canvas->mapBase = (u16 *)(VRAM + screenBlock * BG_MAP_SIZE);
     canvas->palette = BG_PALETTE(palette);
     map = canvas->mapBase;
     for (i = 0; i < 32 * 32; i++)
@@ -178,8 +178,8 @@ struct DialogWindow *dialog_init(struct DialogWindow *win, u16 layer, u16 charBl
     charBlock = CLAMP_U16(charBlock, 3);
     screenBlock = CLAMP_U16(screenBlock, 31);
     palette = CLAMP_U16(palette, 15);
-    win->charBase = (u8 *)VRAM + charBlock * 0x4000;
-    win->mapBase = (u16 *)(VRAM + screenBlock * 0x800);
+    win->charBase = (u8 *)VRAM + charBlock * BG_CHAR_SIZE;
+    win->mapBase = (u16 *)(VRAM + screenBlock * BG_MAP_SIZE);
     win->palette = BG_PALETTE(palette);
     src = gTextPalettes;
     if (gSys.gbPlayer)

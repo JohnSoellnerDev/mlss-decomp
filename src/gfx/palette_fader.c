@@ -62,14 +62,14 @@ struct PaletteFader *palette_fader_init(struct PaletteFader *fader, u8 kind, con
     task_insert(&fader->task, kind, tag);
     fader->task.vtable = gPaletteFaderClass;
     fader->palettes = NEW(heap_new_array(PLTT_SIZE, 0, gHeapTagFaderPalettes, 0));
-    fader->routines = NEW(heap_new_array(0x258, 0, gHeapTagFaderRoutines, 0));
-    CpuCopy32(palette_routines, fader->routines, 0x258); /* 0x96 words */
+    fader->routines = NEW(heap_new_array(PALETTE_ROUTINES_SIZE, 0, gHeapTagFaderRoutines, 0));
+    CpuCopy32(palette_routines, fader->routines, PALETTE_ROUTINES_SIZE);
     fader->blendRows = fader->routines;
     fader->blend = fader->routines + 0x88; /* palette_blend_to_color */
     fader->rotate = fader->routines + 0x13C; /* palette_rotate */
     fader->slotCount = entryCount;
     fader->takenRows = 0;
-    entryWords = entryCount * 7; /* sizeof(struct PaletteSlot) / 4 per entry */
+    entryWords = entryCount * (sizeof(struct PaletteSlot) / 4);
     fader->slots = NEW(heap_new_array(entryWords << 2, 0, gHeapTagFaderSlots, 0));
     zero = 0;
     cpu_set(src, fader->slots, CPU_SET_SRC_FIXED | (entryWords * 4 / 2 & 0x1FFFFF));

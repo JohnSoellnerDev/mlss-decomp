@@ -131,7 +131,7 @@ void battle_init(void)
     gWorkBuf = heap_alloc_block(1, sizeof(struct BattleWork), gHeapTagBattleWork);
     MEM_FILL(0, gWorkBuf, sizeof(struct BattleWork));
     gWorld->params->menu = 0xFFFE;
-    gWorld->tileBank = (u8 *)((u32)(WORK_TILES + 0x1F) & ~0x1F);
+    gWorld->tileBank = (u8 *)ALIGN_UP(WORK_TILES, 32);
     for (i = 0; i < 8; i++)
         gWorld->slots[i] = &gWorkBuf->parts[i];
     gWorld->stateTask.fn = battle_setup_start;
