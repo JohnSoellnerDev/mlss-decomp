@@ -129,7 +129,7 @@ void area_map_update(struct AreaMapScreen *window)
         }
         window->marker = sprite_new(0, 0x80FD, 1, -1, -1, -1, -1);
         sprite_set_anim(window->marker, 0, -1, NULL, 0);
-        window->marker->priority.bits.prio0 = 2;
+        window->marker->priority.prio0 = 2;
         task_resume(window->spriteTask);
         field_map_get_layer_size(window->map, 2, &window->mapWidth, &window->mapHeight);
         window->task.state = AREA_MAP_PLACE;
@@ -146,7 +146,7 @@ void area_map_update(struct AreaMapScreen *window)
         window->task.state = AREA_MAP_PALETTES;
         break;
     case AREA_MAP_PALETTES:
-        if (window->marker->loadFlags.bits.palReady)
+        if (window->marker->loadFlags.palReady)
             break;
         gSys.palMask = -1;
         palette_fade_start(window->fader, 0, 0, 0x10, 0xFFFF, 0xFFFF, NULL, NULL);

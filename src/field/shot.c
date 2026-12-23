@@ -65,7 +65,7 @@ void shot_create_sprite(struct WaterShot *shot)
         WRAP_FRAME(frame, shot->sprite);
         sprite_set_anim(shot->sprite, anim, frame, NULL, 0);
     }
-    shot->sprite->oam.flip.x = flipped;
+    shot->sprite->oam.flipX = flipped;
 }
 
 extern const s16 gAttachedSpriteZOffsetTable[];
@@ -105,7 +105,7 @@ void shot_start(struct WaterShot *shot, u32 kind, struct FieldObj *bro, s32 fram
         WRAP_FRAME(frame, shot->sprite);
         sprite_set_anim(shot->sprite, anim, frame, NULL, 0);
     }
-    shot->sprite->oam.flip.x = flipped;
+    shot->sprite->oam.flipX = flipped;
 
     /* it starts at the bro, a little above the ground */
     shot->posX = shot->prevX = x = bro->posX;
@@ -150,7 +150,7 @@ void shot_step(struct WaterShot *shot, struct FieldObj **list, u32 count)
     {
         if (shot->sprite->anim >= SHOT_SPLASH)
         {
-            if (shot->sprite->flags.bits.hidden)
+            if (shot->sprite->flags.hidden)
                 shot->active = 0;
         }
         else if (shot->kind == TOOL_SPIT_ALL)
@@ -177,7 +177,7 @@ void shot_step(struct WaterShot *shot, struct FieldObj **list, u32 count)
                         WRAP_FRAME(frame, shot->sprite);
                         sprite_set_anim(shot->sprite, shot->sprite->anim, frame, NULL, 0);
                     }
-                    shot->sprite->flags.bits.mode = ANIM_VANISH;
+                    shot->sprite->flags.mode = ANIM_VANISH;
                 }
                 shot_settle_on_tiles(shot);
             }
@@ -233,7 +233,7 @@ void shot_update_priority(struct WaterShot *shot)
                 break;
         } while (1);
     }
-    shot->sprite->priority.bits.prio0 = prio;
+    shot->sprite->priority.prio0 = prio;
 }
 
 /* Returns the first zone that contains a shot of kind 4, or NULL. A zone without a height only counts when

@@ -35,7 +35,7 @@
     {                                                  \
         (obj)->motionStart = PROGRESS_FULL / (frames); \
         (obj)->progress = 0;                           \
-        (obj)->flags.motion.done = 0;                  \
+        (obj)->flags.arrived = 0;                      \
     }
 
 /* Sends a bat to a place on the screen. */
@@ -52,7 +52,7 @@
         struct World **world = &gWorld;                           \
                                                                   \
         path_step(obj);                                           \
-        if ((obj)->flags.motion.done)                             \
+        if ((obj)->flags.arrived)                                 \
         {                                                         \
             BAT_FLY_TO(obj, world_focus(*world), x, y, z, speed); \
             (obj)->state = next;                                  \
@@ -75,21 +75,21 @@ void cackletta_holes_create(struct Actor *obj)
 {
     struct Actor *child;
 
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         PLAY_SET_ONCE(obj, 5, 0x40BE);
 
         child = actor_spawn_child(obj, 0x40C0, NULL);
-        child->flags.bits.noShadow = 1;
-        child->flags.bits.ownDepth = 1;
+        child->flags.noShadow = 1;
+        child->flags.ownDepth = 1;
         child->state = hole_open;
         hole_open(child);
         child->link.holeSpot = gHoleSpots[0][0];
         child->vz = 0;
 
         child = actor_spawn_child(obj, 0x40C0, NULL);
-        child->flags.bits.noShadow = 1;
-        child->flags.bits.ownDepth = 1;
+        child->flags.noShadow = 1;
+        child->flags.ownDepth = 1;
         child->state = hole_open;
         hole_open(child);
         child->link.holeSpot = gHoleSpots[1][0];
@@ -207,7 +207,7 @@ void hole_wander(struct Actor *obj)
         s32 dy8;
         struct Actor *hero = &gWorld->slots[SLOT_MARIO + i]->body;
 
-        if (hero->mode.bits.side != SIDE_HERO)
+        if (hero->mode.side != SIDE_HERO)
             continue;
         if (hero->baseZ < 0)
             continue;
@@ -224,7 +224,7 @@ void hole_wander(struct Actor *obj)
             frame = 0;
         sprite_set_anim(link, 0, frame, NULL, 0);
         obj->work.hole.back = link;
-        link->oam.bits.objMode = OBJ_MODE_BLEND;
+        link->oam.objMode = OBJ_MODE_BLEND;
         link->x = obj->sprite->x;
         link->y = obj->sprite->y;
         link->depth = hero->sprite->depth - 1;
@@ -236,7 +236,7 @@ void hole_wander(struct Actor *obj)
             hero->state = hero_fall_into_hole;
         break;
     }
-    if (obj->flags.motion.done)
+    if (obj->flags.arrived)
     {
         if (obj->vx != 0)
         {
@@ -273,7 +273,7 @@ void hero_fall_into_hole(struct Actor *obj)
     if (obj->sprite->y >= partner->sprite->y + 0x20)
     {
         sprite_hide(obj->sprite);
-        if (gWorld->brosFlags.bits.carrying)
+        if (gWorld->brosFlags.carrying)
         {
             struct Actor *otherHero = luigi;
 
@@ -296,8 +296,8 @@ void hero_drop_from_hole(struct Actor *obj)
     if (obj->target->child == NULL)
     {
         REG_BUF_BLDALPHA = BLDALPHA_BLEND(8, 8);
-        sprite_set_action(obj, 0, gHeroPoseSprites[world->brosFlags.bits.carrying][0][0] + ~obj->part->id, 0);
-        obj->sprite->flags.bits.hold = 1;
+        sprite_set_action(obj, 0, gHeroPoseSprites[world->brosFlags.carrying][0][0] + ~obj->part->id, 0);
+        obj->sprite->flags.hold = 1;
         obj->baseZ = obj->posZ = (battle_map_camera_y(gWorld->battleMap) << 8) + obj->part->homeY;
         if (obj->part->hp != 0)
         {
@@ -313,7 +313,7 @@ void hero_land_from_hole(struct Actor *obj)
     struct Actor *partner = obj->target;
 
     path_accel_step(obj);
-    if (obj->flags.motion.done)
+    if (obj->flags.arrived)
     {
         enemy_attack_hit(partner, obj, 0xFF);
         obj->state = hero_out_of_hole;
@@ -322,7 +322,7 @@ void hero_land_from_hole(struct Actor *obj)
 
 void hole_close(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
         actor_release(obj);
 }
 
@@ -346,7 +346,7 @@ void hole_next_spot(struct Actor *obj)
 
 void hole_ready(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         PLAY_SET_LOOP(obj, 1, 0x40C0);
         play_sound(0x8C, -1);
@@ -357,7 +357,7 @@ void hole_ready(struct Actor *obj)
 
 void cackletta_holes_laugh(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         PLAY_SET_LOOP(obj, 0, 0x40BE);
         obj->u.timing = RANDOM(0x28) + 0x1E;
@@ -387,7 +387,7 @@ void cackletta_holes_start(struct Actor *obj)
 
 void cackletta_holes_charge(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         PLAY_SET_ONCE(obj, 3, 0x40BE);
         obj->state = cackletta_holes_throw;
@@ -396,7 +396,7 @@ void cackletta_holes_charge(struct Actor *obj)
 
 void cackletta_holes_throw(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         PLAY_SET_ONCE(obj, 4, 0x40BE);
         effect_spawn_at(0x11B8, POS_PX(obj), obj);
@@ -429,7 +429,7 @@ void cackletta_thunder_lower(struct Actor *obj)
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *partner = obj->target;
 
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         if (partner == mario)
         {
@@ -447,14 +447,14 @@ void cackletta_thunder_lower(struct Actor *obj)
 void cackletta_thunder_flash(struct Actor *obj)
 {
     path_advance_flagged(obj);
-    if (obj->flags.motion.done)
+    if (obj->flags.arrived)
     {
         effect_spawn_at(0x11F0, POS_PX(obj), obj);
         if (obj->part->hp != 0)
         {
             obj->motionStart = UDIV(PROGRESS_FULL, 40);
             obj->progress = 0;
-            obj->flags.motion.done = 0;
+            obj->flags.arrived = 0;
         }
         obj->state = cackletta_thunder_strike;
     }
@@ -468,13 +468,13 @@ void cackletta_thunder_other_hero(struct Actor *obj)
     struct Actor *target = obj->target;
 
     path_advance_flagged(obj);
-    if (obj->sprite->anim != 0 && obj->sprite->flags.bits.animDone)
+    if (obj->sprite->anim != 0 && obj->sprite->flags.animDone)
         sprite_set_action(obj, 0, 0, 0);
-    if (obj->flags.motion.done)
+    if (obj->flags.arrived)
     {
-        if (target == mario && luigi->mode.bits.side == SIDE_HERO)
+        if (target == mario && luigi->mode.side == SIDE_HERO)
             target = luigi;
-        else if (target == luigi && mario->mode.bits.side == SIDE_HERO)
+        else if (target == luigi && mario->mode.side == SIDE_HERO)
             target = mario;
         else
             target = NULL;
@@ -499,7 +499,7 @@ void thunder_second_start(struct Actor *obj)
     {
         obj->motionStart = UDIV(PROGRESS_FULL, 24);
         obj->progress = 0;
-        obj->flags.motion.done = 0;
+        obj->flags.arrived = 0;
     }
     obj->state = thunder_second_appear;
 }
@@ -508,7 +508,7 @@ void cackletta_thunder_end(struct Actor *obj)
 {
     if (obj->sprite->anim != 0)
     {
-        if (!obj->sprite->flags.bits.animDone)
+        if (!obj->sprite->flags.animDone)
             return;
         sprite_set_action(obj, 0, 0, 0);
     }
@@ -521,7 +521,7 @@ void cackletta_thunder_strike(struct Actor *obj)
     struct Actor *partner = obj->target;
 
     path_advance_flagged(obj);
-    if (obj->flags.motion.done)
+    if (obj->flags.arrived)
     {
         struct Actor *child = actor_spawn_child(obj, 0x40C2, partner);
 
@@ -537,7 +537,7 @@ void cackletta_thunder_point(struct Actor *obj)
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *partner = obj->target;
 
-    if (obj->work.thunder.windUp == 0 || obj->sprite->flags.bits.animDone)
+    if (obj->work.thunder.windUp == 0 || obj->sprite->flags.animDone)
     {
         play_sound(0x65, -1);
         if (partner == mario)
@@ -568,7 +568,7 @@ u32 cackletta_thunder(struct Actor *obj)
 void thunder_second_appear(struct Actor *obj)
 {
     path_advance_flagged(obj);
-    if (obj->flags.motion.done)
+    if (obj->flags.arrived)
     {
         PLAY_SET_ONCE(obj, 1, 0x40C2);
         play_sound(0x15D, -1);
@@ -589,7 +589,7 @@ void thunder_second_strike(struct Actor *obj)
 {
     struct Actor *partner = obj->target;
 
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         PLAY_SET_ONCE(obj, 2, 0x40C2);
         effect_spawn_at(0x1202, partner->posX / 0x100, partner->posY / 0x100, 0, partner);
@@ -601,7 +601,7 @@ void thunder_first_strike(struct Actor *obj)
 {
     struct Actor *partner = obj->target;
 
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         PLAY_SET_ONCE(obj, 2, ART_HERO_STRIKE);
         effect_spawn_at(0x1202, partner->posX / 0x100, partner->posY / 0x100, 0, partner);
@@ -613,9 +613,9 @@ void thunder_second_burn(struct Actor *obj)
 {
     struct Actor *partner = obj->target;
 
-    if (partner->baseZ == 0 && (partner->mode.bits.side == SIDE_HERO && partner->mode.bits.hold == 0))
+    if (partner->baseZ == 0 && (partner->mode.side == SIDE_HERO && partner->mode.hold == 0))
         enemy_attack_hit(obj, partner, 0xFF);
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         PLAY_SET_ONCE(obj, 3, ART_HERO_STRIKE);
         obj->state = thunder_second_vanish;
@@ -626,9 +626,9 @@ void thunder_first_burn(struct Actor *obj)
 {
     struct Actor *partner = obj->target;
 
-    if (partner->baseZ == 0 && (partner->mode.bits.side == SIDE_HERO && partner->mode.bits.hold == 0))
+    if (partner->baseZ == 0 && (partner->mode.side == SIDE_HERO && partner->mode.hold == 0))
         enemy_attack_hit(obj, partner, 0xFF);
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         PLAY_SET_ONCE(obj, 3, 0x40C2);
         obj->state = thunder_first_vanish;
@@ -637,19 +637,19 @@ void thunder_first_burn(struct Actor *obj)
 
 void thunder_second_vanish(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
         actor_release(obj);
 }
 
 void thunder_first_vanish(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
         actor_release(obj);
 }
 
 void cackletta_thunder_both_lower(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         PLAY_SET_ONCE(obj, 0xA, 0x40BF);
         START_WAIT(obj, 1);
@@ -666,17 +666,17 @@ void cackletta_thunder_both_strike(struct Actor *obj)
     struct Actor *strike;
 
     path_advance_flagged(obj);
-    if (obj->flags.motion.done)
+    if (obj->flags.arrived)
     {
         effect_spawn_at(0x11F0, POS_PX(obj), obj);
-        if (marioPart->body.mode.bits.side == SIDE_HERO)
+        if (marioPart->body.mode.side == SIDE_HERO)
         {
             obj->target = mario;
             strike = actor_spawn_child(obj, ART_HERO_STRIKE, mario);
             strike->state = thunder_both_start;
             strike->state(strike);
         }
-        if (luigiPart->body.mode.bits.side == SIDE_HERO)
+        if (luigiPart->body.mode.side == SIDE_HERO)
         {
             obj->target = luigi;
             strike = actor_spawn_child(obj, ART_HERO_STRIKE, luigi);
@@ -691,11 +691,11 @@ void thunder_both_strike(struct Actor *obj)
 {
     struct Actor *partner = obj->target;
 
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         PLAY_SET_ONCE(obj, 2, ART_HERO_STRIKE);
         effect_spawn_at(0x1202, partner->posX / 0x100, partner->posY / 0x100, 0, partner);
-        if (partner->baseZ == 0 && (partner->mode.bits.side == SIDE_HERO && partner->mode.bits.hold == 0))
+        if (partner->baseZ == 0 && (partner->mode.side == SIDE_HERO && partner->mode.hold == 0))
             enemy_attack_hit(obj, partner, 0xFF);
         obj->state = thunder_both_burn;
     }
@@ -703,7 +703,7 @@ void thunder_both_strike(struct Actor *obj)
 
 void thunder_both_burn(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         PLAY_SET_ONCE(obj, 3, ART_HERO_STRIKE);
         obj->state = thunder_both_vanish;
@@ -718,7 +718,7 @@ void thunder_both_start(struct Actor *obj)
     {
         obj->motionStart = UDIV(0x4000, 0x28);
         obj->progress = 0;
-        obj->flags.motion.done = 0;
+        obj->flags.arrived = 0;
     }
     obj->state = thunder_both_appear;
 }
@@ -727,7 +727,7 @@ void cackletta_thunder_both_end(struct Actor *obj)
 {
     if (obj->sprite->anim != 0)
     {
-        if (!obj->sprite->flags.bits.animDone)
+        if (!obj->sprite->flags.animDone)
             return;
         PLAY_SET_LOOP(obj, 0, 0x40BF);
     }
@@ -746,14 +746,14 @@ u32 cackletta_thunder_both(struct Actor *obj)
 
 void thunder_both_vanish(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
         actor_release(obj);
 }
 
 void thunder_both_appear(struct Actor *obj)
 {
     path_advance_flagged(obj);
-    if (obj->flags.motion.done)
+    if (obj->flags.arrived)
     {
         PLAY_SET_ONCE(obj, 1, 0x40C2);
         play_sound(0x15D, -1);
@@ -773,7 +773,7 @@ void cackletta_thunder_both_start(struct Actor *obj)
 
 void cackletta_thunder_both_point(struct Actor *obj)
 {
-    if (obj->work.thunder.windUp == 0 || obj->sprite->flags.bits.animDone)
+    if (obj->work.thunder.windUp == 0 || obj->sprite->flags.animDone)
     {
         play_sound(0x65, -1);
         PLAY_SET_ONCE(obj, 9, 0x40BF);
@@ -790,14 +790,14 @@ void cackletta_bats_prepare(struct Actor *obj)
     s32 half;
     s32 phaseB;
 
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_hide(obj->sprite);
         if (obj->part->hp != 0)
         {
             obj->motionStart = UDIV(0x4000, 0x20);
             obj->progress = 0;
-            obj->flags.motion.done = 0;
+            obj->flags.arrived = 0;
         }
         period = RANDOM(20) + 70;
         phase = RANDOM(period);
@@ -821,7 +821,7 @@ void cackletta_bats_send(struct Actor *obj)
     s32 delay;
 
     path_advance_flagged(obj);
-    if (obj->flags.motion.done)
+    if (obj->flags.arrived)
     {
         if ((u8)obj->vx != 0)
         {
@@ -879,7 +879,7 @@ void bat_mario_start(struct Actor *obj)
     obj->baseX = obj->posX;
     obj->posZ = 0x7800;
     obj->baseZ = 0x7800;
-    obj->showFlags.bits.shadow = 1;
+    obj->showFlags.shadow = 1;
     BAT_FLY_TO(obj, gWorld->battleMap, 0xE0, 0x5C, 0x3C, 0x140);
     play_sound(0x88, -1);
     play_sound(SE_ENEMY_FLAP, -1);
@@ -893,7 +893,7 @@ void bat_mario_start(struct Actor *obj)
         struct Actor *partner = obj->target;                           \
                                                                        \
         path_step(obj);                                                \
-        if (obj->flags.motion.done)                                    \
+        if (obj->flags.arrived)                                        \
         {                                                              \
             if (partner != NULL)                                       \
             {                                                          \
@@ -1013,7 +1013,7 @@ void bat_middle_dive(struct Actor *obj)
 
 void cackletta_bats_dissolve(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         PLAY_SET_ONCE(obj, 0xC, 0x40BF);
         play_sound(0xD5, -1);

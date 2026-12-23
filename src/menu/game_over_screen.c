@@ -60,16 +60,11 @@ struct GameOver
     struct TextPrinter *printer;
     struct Task *drawTask; /* game_over_draw_task_update */
 
-    union
+    struct
     {
-        u8 byte;
-
-        struct
-        {
-            u8 hasSave : 1;
-            u8 showsParty : 1; /* the bros as they are, not as they were saved */
-            u8 rest : 6;
-        } __attribute__((packed)) bits;
+        u8 hasSave : 1;
+        u8 showsParty : 1; /* the bros as they are, not as they were saved */
+        u8 rest : 6;
     } __attribute__((packed)) flags;
 
     u8 style;
@@ -100,7 +95,7 @@ extern struct GameOverChoice *gGameOverChoices[];
 extern const u8 gHeapTagGameOverDrawTask[];
 extern const u8 gHeapTagGameOverUnpack[];
 extern const u8 gGameOverTextEnEs[];
-extern const u16 gGameOverSignPositions[]; /* x and y of GameOver.signs */
+extern const s16 gGameOverSignPositions[][2]; /* x and y of GameOver.signs */
 extern const u8 gHeapTagGameOverTextDriver[];
 extern const u8 gHeapTagGameOverPrinter[];
 extern const u8 gHeapTagGameOverCanvas[];
@@ -155,16 +150,16 @@ struct GameOver *game_over_init(struct GameOver *screen, u8 kind, const u8 *tag,
     frame_update();
     choice = gGameOverChoices[style];
     gSys.tickOn = 0;
-    screen->flags.bits.hasSave = save_slot_in_use();
-    screen->save = screen->flags.bits.hasSave ? &gSaveFile->slots[gSaveSlotCtl.bits.slot].data : NULL;
+    screen->flags.hasSave = save_slot_in_use();
+    screen->save = screen->flags.hasSave ? &gSaveFile->slots[gSaveSlotCtl.bits.slot].data : NULL;
     screen->style = style;
-    screen->firstChoice = !screen->flags.bits.hasSave;
+    screen->firstChoice = !screen->flags.hasSave;
     screen->lastChoice = 1;
     while (!choice[screen->lastChoice - 1].exit.last)
         screen->lastChoice++;
     screen->cursor = screen->firstChoice;
     screen->timer = FADE_FRAMES;
-    screen->flags.bits.showsParty = screen->flags.bits.hasSave ^ 1;
+    screen->flags.showsParty = screen->flags.hasSave ^ 1;
     drawTask = heap_new(sizeof(struct Task), 0, gHeapTagGameOverDrawTask, 0);
     task_insert(drawTask, 8, gHeapTagGameOverDrawTask);
     drawTask->vtable = gGameOverDrawTaskClass;
@@ -198,15 +193,15 @@ struct GameOver *game_over_init(struct GameOver *screen, u8 kind, const u8 *tag,
     sprite_turn_on(screen->cursorSprite);
     screen->cursorSprite->x = 0x20;
     screen->cursorSprite->y = screen->cursor * 28 + 0x31;
-    zero = 0;
-    for (i = screen->flags.bits.hasSave ? 0 : 2; i < 4; i++)
+    for (i = screen->flags.hasSave ? 0 : 2; i < 4; i++)
     {
         party = i < 2 ? &screen->save->party : gParty;
         hide = 0;
         if (i < 2)
         {
-            if (!screen->save->room.together && !screen->save->room.switching)
-                hide = screen->save->room.leader != i;
+            if (!screen->save->room.together && !screen->save->room.switching &&
+                screen->save->room.leader != i)
+                hide = 1;
         }
         else
         {
@@ -227,49 +222,38 @@ struct GameOver *game_over_init(struct GameOver *screen, u8 kind, const u8 *tag,
         sprite_set_anim(screen->broSprites[i], !hide ? party->sprites[i & 1].record : (i & 1), -1, NULL, 0);
         sprite_set_anim(screen->broSprites[i], screen->broSprites[i]->anim,
                         !hide ? party->sprites[i & 1].frame : 0, NULL, 0);
-        {
-            struct Sprite *s = screen->broSprites[i];
-            u32 flip = party->sprites[i & 1].flipped;
-
-            s->oam.bits.flipX = flip;
-        }
-        screen->broSprites[i]->oam.bits.flipY = party->sprites[i & 1].bit1;
-        do
-        {
-            screen->broSprites[i]->x = (i & 1) ? 0x94 : 0xBC;
-        } while (0);
-        screen->broSprites[i]->y = 0x68;
-        screen->broSprites[i]->flags.bits.hold = 1;
+        screen->broSprites[i]->oam.flipX = party->sprites[i & 1].flipped;
+        screen->broSprites[i]->oam.flipY = party->sprites[i & 1].bit1;
+        SPRITE_SET_POS(screen->broSprites[i], (i & 1) ? 0x94 : 0xBC, 0x68);
+        screen->broSprites[i]->flags.hold = 1;
         {
             struct Sprite *s = screen->broSprites[i];
 
-            s->priority.bits.prio3 = 3;
-            s->priority.bits.prio2 = 3;
-            s->priority.bits.prio1 = 3;
-            s->priority.bits.prio0 = 3;
+            s->priority.prio3 = 3;
+            s->priority.prio2 = 3;
+            s->priority.prio1 = 3;
+            s->priority.prio0 = 3;
         }
         screen->hud[i] = party->sprites[i & 1].hud;
     }
-    sprite_turn_on(screen->broSprites[screen->flags.bits.showsParty * 2]);
-    sprite_turn_on(screen->broSprites[screen->flags.bits.showsParty * 2 + 1]);
+    sprite_turn_on(screen->broSprites[screen->flags.showsParty * 2]);
+    sprite_turn_on(screen->broSprites[screen->flags.showsParty * 2 + 1]);
     for (j = 0; j < 4; j++)
     {
         screen->signs[j] = sprite_new(5, 0x6005, 1, -1, -1, -1, -1);
         sprite_set_anim(screen->signs[j], j + 3, -1, NULL, 0);
         sprite_turn_on(screen->signs[j]);
-        screen->signs[j]->x = gGameOverSignPositions[j * 2];
-        screen->signs[j]->y = gGameOverSignPositions[j * 2 + 1];
-        screen->signs[j]->flags.byte |= 0x10; /* hold */
+        screen->signs[j]->x = gGameOverSignPositions[j][0];
+        screen->signs[j]->y = gGameOverSignPositions[j][1];
+        screen->signs[j]->flags.hold = 1;
     }
     screen->textDriver = heap_new_array(GLYPH_ROUTINES_SIZE, 0, gHeapTagGameOverTextDriver, 1);
     text_printer_init(screen->textDriver, gFonts);
     screen->printer = heap_new(sizeof(struct TextPrinter), 0, gHeapTagGameOverPrinter, 1);
     screen->canvasBuf = heap_new_array(0x201F, 1, gHeapTagGameOverCanvas, 1);
     screen->canvas = (void *)(((u32)screen->canvasBuf + 31) & ~31);
-    /* This call passes the margins and the spacing as full words. */
-    ((void (*)(struct TextPrinter *, void *, u32, u32, u32, u32, u32, u32, u32, u32))text_printer_setup)(
-        screen->printer, screen->canvas, 0x10, 0x20, zero, zero, 1, 2, 5, zero);
-    if (screen->flags.bits.hasSave)
+    text_printer_setup(screen->printer, screen->canvas, 0x10, 0x20, 0, 0, 1, 2, 5, 0);
+    if (screen->flags.hasSave)
     {
         text_set_string(screen->printer, 0, 0x2B, LANG_TEXT(0x110DE4) + 2);
         TEXT_PRINT_ALL(screen->printer);
@@ -277,22 +261,19 @@ struct GameOver *game_over_init(struct GameOver *screen, u8 kind, const u8 *tag,
     textId = 0x45;
     choice = gGameOverChoices[style];
     lang = &gSysLang;
-next:
-    text_set_string(screen->printer, 0, textId, choice->text[*lang] + 2);
-    TEXT_PRINT_ALL(screen->printer);
-    do
+    while (1)
     {
+        text_set_string(screen->printer, 0, textId, choice->text[*lang] + 2);
+        TEXT_PRINT_ALL(screen->printer);
         if (choice->exit.last)
-            goto done;
-    } while (0);
-    choice++;
-    textId += 0x1A;
-    goto next;
-done:
+            break;
+        choice++;
+        textId += 0x1A;
+    }
     CpuFastCopy(screen->canvas, (void *)0x06000000, 0x2000);
     MEM_FILL(0, screen->canvas, 0x1800);
     text_printer_setup(screen->printer, screen->canvas, 0x20, 0x20, 0, 0, 1, 2, 0xB, 3);
-    if (screen->flags.bits.hasSave)
+    if (screen->flags.hasSave)
     {
         struct SaveRoom *room = &screen->save->room;
 
@@ -394,13 +375,13 @@ void game_over_update(struct GameOver *screen)
                     screen->cursor = screen->firstChoice;
                 play_sound(SOUND_CURSOR, -1);
             }
-            old = screen->flags.byte >> 1;
+            old = *(u8 *)&screen->flags >> 1;
             old = old & 1;
-            screen->flags.bits.showsParty = screen->cursor != 0;
-            if (screen->flags.bits.showsParty != old)
+            screen->flags.showsParty = screen->cursor != 0;
+            if (screen->flags.showsParty != old)
             {
-                sprite_turn_on(screen->broSprites[screen->flags.bits.showsParty * 2]);
-                sprite_turn_on(screen->broSprites[screen->flags.bits.showsParty * 2 + 1]);
+                sprite_turn_on(screen->broSprites[screen->flags.showsParty * 2]);
+                sprite_turn_on(screen->broSprites[screen->flags.showsParty * 2 + 1]);
                 sprite_turn_off(screen->broSprites[old * 2]);
                 sprite_turn_off(screen->broSprites[old * 2 + 1]);
             }
@@ -504,16 +485,16 @@ void game_over_draw_task_update(struct Task *task)
     else
         oam[2] = 0xC008;
     oam += 4;
-    if (!screen->flags.bits.showsParty)
+    if (!screen->flags.showsParty)
         party = &screen->save->party;
     else
         party = gParty;
-    if (!screen->flags.bits.showsParty)
+    if (!screen->flags.showsParty)
         playTime = screen->save->playTime;
     else
         playTime = gSys.playTime;
     hud = screen->hud;
-    if (screen->flags.bits.showsParty)
+    if (screen->flags.showsParty)
         hud = &screen->hud[2];
     oam = draw_file_levels(oam, party->bros[0].level, party->bros[1].level, 0);
     seconds = UDIV(playTime, 60 * 60);

@@ -54,7 +54,7 @@ void game_over_show_text(struct TaskNode *owner)
         menu->x = 0x78;
         menu->y = 0xFFF0; /* -16: just above the screen, game_over_text_falls brings it down */
         menu->depth = 0;
-        menu->flags.bits.hold = 1;
+        menu->flags.hold = 1;
         bgMask = 0xFFFF;
         heroMask = gWorld->heroes[0]->body.sprite->palMask;
         menuMask = menu->palMask;
@@ -87,8 +87,8 @@ void game_over_text_falls(struct TaskNode *owner)
         if ((s16)newY > 0x5F)
         {
             menu->y = 0x60;
-            menu->flags.bits.hold = 0;
-            menu->flags.bits.mode = ANIM_HOLD_LAST;
+            menu->flags.hold = 0;
+            menu->flags.mode = ANIM_HOLD_LAST;
             owner->timer = 0x60;
             owner->fn = game_over_wipe_start;
             play_sound(0x8B, -1);
@@ -110,7 +110,7 @@ void game_over_wipe_start(struct TaskNode *owner)
         struct Actor *pose;
         void *task;
 
-        pose = &world->heroes[world->heroes[1] != NULL && world->ko.bits.hero]->body;
+        pose = &world->heroes[world->heroes[1] != NULL && world->ko.hero]->body;
         gWorkBuf->before.wipeCircle.x = pose->baseX / 0x100;
         gWorkBuf->before.wipeCircle.y = (pose->baseY - pose->baseZ) / 0x100 - 8;
         gWorkBuf->before.wipeCircle.radius = 0xF0;
@@ -135,7 +135,7 @@ void game_over_wipe_close(struct TaskNode *owner)
     }
     else
     {
-        play_sound(gWorld->ko.bits.hero ? 0xFA : 0xE8, -1);
+        play_sound(gWorld->ko.hero ? 0xFA : 0xE8, -1);
         owner->timer = 0x28;
         owner->fn = game_over_wipe_pause;
     }
@@ -161,7 +161,7 @@ void game_over_end(struct TaskNode *owner)
     }
     else
     {
-        gWorld->turnFlags.bits.menuOpen = 0;
+        gWorld->turnFlags.menuOpen = 0;
         owner->fn = NULL;
     }
 }
@@ -229,8 +229,8 @@ void game_over_start(void)
 {
     struct World *world = gWorld;
 
-    world->ko.bits.gameOver = 1;
-    world->turnFlags.bits.menuOpen = 1;
+    world->ko.gameOver = 1;
+    world->turnFlags.menuOpen = 1;
     load_sprite_tiles(SPRITE_GAME_OVER);
     load_sprite_tile_map(SPRITE_GAME_OVER);
     MEM_FILL(0x80008000, BG_MAP(31), 0x500);

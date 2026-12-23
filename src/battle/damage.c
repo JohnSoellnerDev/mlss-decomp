@@ -30,6 +30,14 @@ static inline s32 strength_8_8(struct ActorPart *p)
     return p->stache << 8;
 }
 
+/* An enemy that avoided the hammer or the hand jumps back, up and away with the same speed */
+#define SPRING_BACK(actor, speed) \
+    do                            \
+    {                             \
+        (actor)->u.dx = speed;    \
+        (actor)->dh = -(speed);   \
+    } while (0)
+
 /* The chance of a lucky hit stays from `lowest` to `highest`; `cap` is what it gets above that. */
 #define LUCK_LIMITS(q, lowest, highest, cap) \
     if (q < lowest)                          \
@@ -61,23 +69,23 @@ s32 bro_attack_hit(struct Actor *actor, struct Actor *target, s32 unusedX, s32 u
 
     attacker = actor->part;
     victim = target->part;
-    gWorld->hitFlags.bits.fixedDamage = 0;
-    if (victim->body.mode.bits.side != SIDE_HERO && victim->body.mode.bits.side != SIDE_ENEMY)
+    gWorld->hitFlags.fixedDamage = 0;
+    if (victim->body.mode.side != SIDE_HERO && victim->body.mode.side != SIDE_ENEMY)
         return -1;
     if (target->sprite == 0)
         target = &target->part->body;
-    gWorld->hitFlags.bits.landedOn = (hit & HIT_LANDS_ON) != 0;
+    gWorld->hitFlags.landedOn = (hit & HIT_LANDS_ON) != 0;
     power = -1;
     scale = 0x100;
     row = 0;
-    if (target->mode.bits.side == SIDE_ENEMY)
+    if (target->mode.side == SIDE_ENEMY)
     {
         const struct Attack *attack = target->attack;
 
         if (attack != NULL && (hit & HIT_WEAPON) == HIT_JUMP && (attack->openFlags & ATTACK_OPEN) == 0)
             return 2;
     }
-    if (&victim->body == target && victim->body.mode.bits.side == SIDE_ENEMY)
+    if (&victim->body == target && victim->body.mode.side == SIDE_ENEMY)
     {
         if (!(hit & HIT_AS_JUMP))
             kind = (hit & HIT_AS_HAMMER) ? 1 : 2;
@@ -115,14 +123,12 @@ s32 bro_attack_hit(struct Actor *actor, struct Actor *target, s32 unusedX, s32 u
                     if (HIT_GET_STEP(hit) == 1)
                     {
                         target->timer = 5;
-                        target->u.dx = 0x166;
-                        target->dh = 0xFE9A;
+                        SPRING_BACK(target, 0x166);
                     }
                     else
                     {
                         target->timer = 2;
-                        target->u.dx = 0x100;
-                        target->dh = 0xFF00;
+                        SPRING_BACK(target, 0x100);
                     }
                     code |= 4;
                 }
@@ -130,13 +136,13 @@ s32 bro_attack_hit(struct Actor *actor, struct Actor *target, s32 unusedX, s32 u
         }
         if (code == REACTION_IMMUNE)
         {
-            gWorld->hitFlags.bits.fixedDamage = 1;
+            gWorld->hitFlags.fixedDamage = 1;
             power = 1;
             code = 0;
         }
         if (code > 0)
         {
-            gWorld->hitFlags.bits.fixedDamage = 0;
+            gWorld->hitFlags.fixedDamage = 0;
             return code == 1 ? 1 : 2;
         }
     }
@@ -166,19 +172,17 @@ s32 bro_attack_hit(struct Actor *actor, struct Actor *target, s32 unusedX, s32 u
         switch (hit & HIT_EXTRA)
         {
         case HIT_DROPS_ITEM:
-            if (!target->part->turns.half.hi.bits.dropState)
+            if (target->part->turns.dropState == 0u)
             {
                 if (template->dropWeight0 <=
                     rand_below(template->dropWeight0 + template->dropWeight1, mt19937_next()))
                 {
-                    target->part->turns.half.hi.half =
-                        (target->part->turns.half.hi.half & ~TURNS_HI_DROP) | 2 << 7;
+                    target->part->turns.dropState = 2;
                     battle_change_goods(template->dropItem0, 1);
                 }
                 else
                 {
-                    target->part->turns.half.hi.half =
-                        (target->part->turns.half.hi.half & ~TURNS_HI_DROP) | 1 << 7;
+                    target->part->turns.dropState = 1;
                     battle_change_goods(template->dropItem1, 1);
                 }
             }
@@ -200,13 +204,13 @@ s32 bro_attack_hit(struct Actor *actor, struct Actor *target, s32 unusedX, s32 u
             break;
         }
 
-        if (((hit & HIT_FIRE) != 0 && template->element.bits.fire == ELEMENT_WEAK) ||
-            ((hit & HIT_THUNDER) != 0 && template->element.bits.thunder == ELEMENT_WEAK))
+        if (((hit & HIT_FIRE) != 0 && template->element.fire == ELEMENT_WEAK) ||
+            ((hit & HIT_THUNDER) != 0 && template->element.thunder == ELEMENT_WEAK))
         {
             popupKind = POPUP_CRITICAL;
         }
-        else if (((hit & HIT_FIRE) != 0 && template->element.bits.fire == ELEMENT_HEALS) ||
-                 ((hit & HIT_THUNDER) != 0 && template->element.bits.thunder == ELEMENT_HEALS))
+        else if (((hit & HIT_FIRE) != 0 && template->element.fire == ELEMENT_HEALS) ||
+                 ((hit & HIT_THUNDER) != 0 && template->element.thunder == ELEMENT_HEALS))
         {
             popupKind = POPUP_HEALS;
         }
@@ -309,7 +313,7 @@ s32 bro_attack_hit(struct Actor *actor, struct Actor *target, s32 unusedX, s32 u
             gWorld->drainDamage = target->damage;
     }
 
-    if (!victim->battleFlags.bits.staysUp && victim->hp == 0)
+    if (!victim->battleFlags.staysUp && victim->hp == 0)
     {
         enemy_defeat(&victim->body);
         victim->status = 0;
@@ -331,14 +335,8 @@ s32 enemy_attack_hit(struct Actor *enemy, struct Actor *target, s32 kind)
     s32 resist;
     s32 resistScale;
 
-    switch (target->part->body.mode.byte & MODE_SIDE)
-    {
-    case SIDE_HERO << 1:
-    case SIDE_ENEMY << 1:
-        break;
-    default:
+    if (!ACTOR_ACTIVE(&target->part->body))
         return 1;
-    }
     power = ((const struct EnemyAttack *)enemy->attack)->power;
     powerScale = enemy->part->powScale;
     resist = target->part->def;
@@ -370,7 +368,7 @@ s32 enemy_attack_hit(struct Actor *enemy, struct Actor *target, s32 kind)
         target->dh = pose;
     }
     hit_apply(enemy, target, amount, pose, target->posX / 0x100, target->posZ / 0x100, 0);
-    if (!target->part->battleFlags.bits.staysUp && target->part->hp == 0)
+    if (!target->part->battleFlags.staysUp && target->part->hp == 0)
     {
         enemy_defeat(target);
         target->part->status = 0;
@@ -392,17 +390,17 @@ u32 poison_hurt(struct Actor *actor)
     struct ActorPart *battler = actor->part;
     s32 amount;
 
-    if (battler->turns.b.byte0.bits.poison)
+    if (battler->turns.poison != 0u)
         amount = rand_below(5, mt19937_next()) + 2;
     else
         amount = rand_below(9, mt19937_next()) + 4;
-    if (gWorld->flags.bits.doubleDamage)
+    if (gWorld->flags.doubleDamage)
         amount *= 2;
     if (battler->hp - amount < 0)
         battler->hp = 0;
     else
         battler->hp -= amount;
-    if (!battler->battleFlags.bits.staysUp && battler->hp == 0)
+    if (!battler->battleFlags.staysUp && battler->hp == 0)
     {
         enemy_defeat(actor);
         battler->status = 0;
@@ -417,8 +415,8 @@ u32 poison_hurt(struct Actor *actor)
         actor->jumpInit = 0x2020;
         if (battler->hp == 0)
         {
-            gWorld->ko.bits.state = KO_DOWN;
-            gWorld->ko.bits.hero = ~battler->id;
+            gWorld->ko.state = KO_DOWN;
+            gWorld->ko.hero = ~battler->id;
         }
         play_sound(battler->id == PART_ID_MARIO ? 0xE7 : 0x14D, -1);
     }
@@ -461,16 +459,16 @@ void hit_apply(struct Actor *attacker, struct Actor *target, s32 amount, s32 row
 
     if (target->part == NULL)
     {
-        gWorld->hitFlags.bits.fixedDamage = 0;
+        gWorld->hitFlags.fixedDamage = 0;
         return;
     }
     if (target->part->id < 0)
     {
-        gWorld->hitFlags.bits.fixedDamage = 0;
+        gWorld->hitFlags.fixedDamage = 0;
         hit_apply_to_bro(attacker, target, amount, row, popupX, popupZ, 0);
         return;
     }
-    if (!gWorld->hitFlags.bits.fixedDamage)
+    if (!gWorld->hitFlags.fixedDamage)
     {
         attackerPart = attacker->part;
         if (attackerPart->onceScale != 0)
@@ -481,11 +479,11 @@ void hit_apply(struct Actor *attacker, struct Actor *target, s32 amount, s32 row
         if (attacker->part->gearEffect[0] == GEAR_EFFECT_MUSHROOM_POW)
             amount = (amount > 0) ? mushroom_bonus(amount, 0) : mushroom_bonus(amount, 1);
     }
-    gWorld->hitFlags.bits.fixedDamage = 0;
-    if (gWorld->flags.bits.doubleDamage)
+    gWorld->hitFlags.fixedDamage = 0;
+    if (gWorld->flags.doubleDamage)
         amount *= 2;
-    target->mode.bits.hurt = 1;
-    if (!target->touchFlags.bits.noDamage)
+    target->mode.hurt = 1;
+    if (!target->touchFlags.noDamage)
     {
         if (target->part->hp <= amount)
             target->part->hp = 0;
@@ -499,11 +497,11 @@ void hit_apply(struct Actor *attacker, struct Actor *target, s32 amount, s32 row
         }
         else if (attacker->hitStatus != 0)
         {
-            status_inflict(target->part, attacker->hitStatus, attacker->statusArg.bits.value,
+            status_inflict(target->part, attacker->hitStatus, attacker->statusArg.value,
                            attacker->statusExtra);
         }
         attacker->hitStatus = 0;
-        attacker->statusArg.bits.value = 0;
+        attacker->statusArg.value = 0;
         attacker->statusExtra = 0;
     }
     if (gWorld->active->id < 0)
@@ -546,23 +544,23 @@ void hit_apply_to_bro(struct Actor *attacker, struct Actor *target, s32 damage, 
         return;
     kind = part->id;
     if (kind == PART_ID_LUIGI)
-        attacker->touchFlags.bits.hitLuigi = 1;
+        attacker->touchFlags.hitLuigi = 1;
     if (kind == PART_ID_MARIO)
-        attacker->touchFlags.bits.hitMario = 1;
-    target->mode.bits.hurt = 1;
+        attacker->touchFlags.hitMario = 1;
+    target->mode.hurt = 1;
     attackerPart = attacker->part;
     if (attackerPart->onceScale != 0)
     {
         damage = damage * attackerPart->onceScale / 0x100;
         attackerPart->onceScale = 0;
     }
-    if (gWorld->flags.bits.doubleDamage)
+    if (gWorld->flags.doubleDamage)
         damage *= 2;
     if (part->hp <= damage)
     {
         part->hp = 0;
-        gWorld->ko.bits.state = KO_DOWN;
-        gWorld->ko.bits.hero = ~part->id;
+        gWorld->ko.state = KO_DOWN;
+        gWorld->ko.hero = ~part->id;
     }
     else
     {
@@ -570,7 +568,7 @@ void hit_apply_to_bro(struct Actor *attacker, struct Actor *target, s32 damage, 
     }
     attack = attacker->attack;
     target->jumpInit =
-        attack != NULL ? gHeroPoseSprites[gWorld->brosFlags.bits.carrying][attack->codes[0]][column] : 0;
+        attack != NULL ? gHeroPoseSprites[gWorld->brosFlags.carrying][attack->codes[0]][column] : 0;
     if (attack != NULL && attack->codes[0] != 0)
     {
         if (kind == PART_ID_MARIO)
@@ -584,7 +582,7 @@ void hit_apply_to_bro(struct Actor *attacker, struct Actor *target, s32 damage, 
         play_sound(0x72, -1);
     before = part->status;
     if (part->hp != 0 && attacker->hitStatus != 0 &&
-        (u8)status_inflict(part, attacker->hitStatus, attacker->statusArg.bits.value, attacker->statusExtra))
+        (u8)status_inflict(part, attacker->hitStatus, attacker->statusArg.value, attacker->statusExtra))
     {
         switch (attacker->hitStatus)
         {
@@ -602,7 +600,7 @@ void hit_apply_to_bro(struct Actor *attacker, struct Actor *target, s32 damage, 
     if (before & STATUS_TRIPPED)
     {
         part->status &= ~STATUS_NO_TURN;
-        part->turns.bits.down = 0;
+        part->turns.down = 0;
     }
     target->attacker = attacker;
     target->damage = damage;
@@ -610,7 +608,7 @@ void hit_apply_to_bro(struct Actor *attacker, struct Actor *target, s32 damage, 
     target->popupX = popupX;
     target->popupY.start = target->posY / 0x100;
     target->popupZ = popupZ;
-    gWorld->hitFlags.bits.heroHurt = 1;
+    gWorld->hitFlags.heroHurt = 1;
     battle_raise_events(BATTLE_EVENT_BRO_HIT);
 }
 
@@ -652,7 +650,7 @@ static inline s32 plain_damage(struct Actor *obj, struct Actor *target, s32 mult
     s32 damage;                                      \
     s32 scale;                                       \
                                                      \
-    switch (gWorld->turnFlags.bits.brosLevel + 1)    \
+    switch (gWorld->turnFlags.brosLevel + 1)         \
     {                                                \
     case 1:                                          \
         factor = slow;                               \
@@ -727,7 +725,7 @@ s32 bro_attack_damage(struct Actor *obj, struct Actor *target, s32 hit)
     s32 type;
     struct ActorPart *part;
 
-    if (obj->mode.bits.side != SIDE_HERO)
+    if (obj->mode.side != SIDE_HERO)
         return 0;
     type = hit & HIT_KIND;
     part = obj->part;

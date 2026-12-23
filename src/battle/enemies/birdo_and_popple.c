@@ -35,16 +35,16 @@ void birdo_lay_egg_spit(struct Actor *obj)
     s32 distY;
     s32 frames;
 
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 6, 0, 0);
         effect_spawn_at(0x2041, BASE_PX(obj), obj);
         child = actor_spawn(obj->part, 0x40E3, obj->baseX / 0x100 - 16, obj->baseY / 0x100,
-                            obj->baseZ / 0x100, obj->sprite->oam.bits.flipX, 1);
+                            obj->baseZ / 0x100, obj->sprite->oam.flipX, 1);
         obj->child = child;
         child->drawGroup = obj->drawGroup;
         child->drawDepth = obj->drawDepth;
-        child->showFlags.bits.shadow = obj->showFlags.bits.shadow;
+        child->showFlags.shadow = obj->showFlags.shadow;
         child->state = birdo_egg_fly;
         child->targetX = obj->work.place.x;
         child->targetY = obj->work.place.y;
@@ -113,14 +113,14 @@ void birdo_inhale_pull(struct Actor *obj)
     s32 newHp;
     s32 popupZ;
 
-    if (!obj->target->sprite->flags.bits.hidden)
+    if (!obj->target->sprite->flags.hidden)
         obj->target->posX += 0x100;
     if (--obj->work.target.count <= 0)
     {
         effect_spawn_at(0x202E, BASE_PX(obj), obj);
         obj->work.target.count = 10;
     }
-    if (obj->sprite->flags.bits.animDone && --obj->timer <= 0)
+    if (obj->sprite->flags.animDone && --obj->timer <= 0)
     {
         play_sound(0xD5, -1);
         sprite_set_action(obj, 4, 0, 0);
@@ -154,11 +154,11 @@ void birdo_volley_show_hero(struct Actor *obj)
     struct Actor *child;
 
     child = actor_spawn(obj->part, 0x40E8, target->part->homeX / 0x100, target->part->homeY / 0x100 + 4,
-                        target->part->homeZ / 0x100, obj->sprite->oam.bits.flipX, 1);
+                        target->part->homeZ / 0x100, obj->sprite->oam.flipX, 1);
     obj->child = child;
     child->drawGroup = obj->drawGroup;
     child->drawDepth = obj->drawDepth;
-    child->flags.bits.noShadow = 1;
+    child->flags.noShadow = 1;
     child->state = NULL;
     if (target->part->homeY < 0x6800)
         sprite_set_action(obj, 0xA, 0, 0);
@@ -197,11 +197,11 @@ void birdo_volley_turn(struct Actor *obj)
             struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
             child = actor_spawn(obj->part, 0x40E5, obj->baseX / 0x100 - 8, obj->baseY / 0x100,
-                                obj->baseZ / 0x100 + 0x18, obj->sprite->oam.bits.flipX, 1);
+                                obj->baseZ / 0x100 + 0x18, obj->sprite->oam.flipX, 1);
             obj->child = child;
             child->drawGroup = obj->drawGroup;
             child->drawDepth = obj->drawDepth;
-            child->showFlags.bits.shadow = obj->showFlags.bits.shadow;
+            child->showFlags.shadow = obj->showFlags.shadow;
             child->state = birdo_shot_fly;
             if (pick == 1)
             {
@@ -422,7 +422,7 @@ void egg_hatch_land(struct Actor *obj)
         obj->targetX = obj->target->part->homeX + 0x4000;
         obj->targetZ = obj->baseZ;
         obj->motionSpeed = 0x280;
-        obj->flags.bits.absTarget = 1;
+        obj->flags.absTarget = 1;
         obj->motionStart = 0;
         start_motion(obj);
         play_sound(0xA7, -1);
@@ -432,13 +432,13 @@ void egg_hatch_land(struct Actor *obj)
 
 void popple_dash_turn(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone && --obj->timer <= 0)
+    if (obj->sprite->flags.animDone && --obj->timer <= 0)
     {
         if (obj->target->part->id == PART_ID_MARIO)
             sprite_set_action(obj, 3, 0, 0);
         else
             sprite_set_action(obj, 0x21, 0, 0);
-        obj->sprite->oam.bits.flipX = 0;
+        obj->sprite->oam.flipX = 0;
         obj->timer = 0x3C;
         obj->state = popple_dash_set_off;
     }
@@ -448,7 +448,7 @@ void popple_dash_set_off(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
-        obj->sprite->oam.bits.flipX = 1;
+        obj->sprite->oam.flipX = 1;
         play_sound(0x11C, -1);
         sprite_set_action(obj, 0x17, 0, 0);
         obj->work.drift.x = obj->baseX;
@@ -491,7 +491,7 @@ void popple_blows_land(struct Actor *obj)
 
 void popple_blows_hit(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone && --obj->timer <= 0)
+    if (obj->sprite->flags.animDone && --obj->timer <= 0)
     {
         sprite_set_action(obj, 0x1E, 0, 0);
         play_sound(0xAF, -1);
@@ -505,7 +505,7 @@ void popple_blows_hit(struct Actor *obj)
 
 void popple_blows_next(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         if (--obj->work.blows.left <= 0)
         {
@@ -538,7 +538,7 @@ void popple_throw_release(struct Actor *obj)
     s32 halfFrames;
     s32 arc;
 
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 0x26, 0, 0);
         play_sound(SE_ITEM_THROWN, -1);
@@ -559,23 +559,23 @@ void popple_throw_release(struct Actor *obj)
         switch (kind)
         {
         case 0:
-            launched = actor_spawn(obj->part, 0x4188, BASE_PX(obj), obj->sprite->oam.bits.flipX, 1);
+            launched = actor_spawn(obj->part, 0x4188, BASE_PX(obj), obj->sprite->oam.flipX, 1);
             break;
         case 1:
-            launched = actor_spawn(obj->part, 0x2089, BASE_PX(obj), obj->sprite->oam.bits.flipX, 1);
+            launched = actor_spawn(obj->part, 0x2089, BASE_PX(obj), obj->sprite->oam.flipX, 1);
             break;
         case 2:
         case 4:
-            launched = actor_spawn(obj->part, 0x40B1, BASE_PX(obj), obj->sprite->oam.bits.flipX, 1);
+            launched = actor_spawn(obj->part, 0x40B1, BASE_PX(obj), obj->sprite->oam.flipX, 1);
             break;
         case 3:
         case 5:
-            launched = actor_spawn(obj->part, 0x40B2, BASE_PX(obj), obj->sprite->oam.bits.flipX, 1);
+            launched = actor_spawn(obj->part, 0x40B2, BASE_PX(obj), obj->sprite->oam.flipX, 1);
             break;
         }
         launched->drawGroup = obj->drawGroup;
         launched->drawDepth = obj->drawDepth;
-        launched->showFlags.bits.shadow = 1;
+        launched->showFlags.shadow = 1;
 
         if (kind < 4)
             side = mt19937_next() % 2;
@@ -643,8 +643,8 @@ void popple_throw_release(struct Actor *obj)
         launched->state = popple_item_fly;
         launched->attack = obj->attack;
         launched->onEnd = actor_end_attack;
-        launched->touchFlags.bits.hitOnce = 1;
-        launched->touchFlags.bits.skipHurt = 0;
+        launched->touchFlags.hitOnce = 1;
+        launched->touchFlags.skipHurt = 0;
         contact_list_add_enemy(launched);
         launched->handlers[CONTACT_JUMP] = launched->handlers[CONTACT_BODY] = popple_item_touch;
         obj->state = popple_throw_recover;
@@ -653,7 +653,7 @@ void popple_throw_release(struct Actor *obj)
 
 void popple_throw_next(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone && --obj->timer <= 0)
+    if (obj->sprite->flags.animDone && --obj->timer <= 0)
     {
         if (--obj->targetZ <= 0)
         {
@@ -733,7 +733,7 @@ void popple_throw_home(struct Actor *obj)
 
 void popple_throw_recover(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 0x27, 0, 0);
         obj->timer = 1;
@@ -792,7 +792,7 @@ void popple_blows_run(struct Actor *obj)
 
 void popple_blows_start(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 0x1B, 0, 0);
         obj->work.blows.hero = mt19937_next() & 1;
@@ -828,7 +828,7 @@ s32 popple_dash_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 
 void popple_dash_stop(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone && --obj->timer <= 0)
+    if (obj->sprite->flags.animDone && --obj->timer <= 0)
     {
         sprite_set_action(obj, 0x15, 0, 0);
         obj->state = NULL;
@@ -982,7 +982,7 @@ void birdo_volley_show_next(struct Actor *obj)
 
 void birdo_inhale_swallow(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 5, 0, 0);
         obj->state = birdo_inhale_spit_out;
@@ -997,7 +997,7 @@ void birdo_egg_landed(struct Actor *obj)
 
 void birdo_lay_egg_end(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 0, 0, 0);
         obj->state = NULL;
@@ -1036,7 +1036,7 @@ u32 birdo_lay_egg(struct Actor *obj)
 
 void popple_throw_end(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 0x2B, 0, 0);
         effect_spawn_at(0x201C, BASE_PX(obj), obj);
@@ -1064,7 +1064,7 @@ void popple_blows_arrive(struct Actor *obj)
 
 void popple_dash_end(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 0, 0, 0);
         obj->state = NULL;
@@ -1120,7 +1120,7 @@ void egg_roll_hop(struct Actor *obj)
 
 void birdo_inhale_spit_out(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 6, 0, 0);
         play_sound(SE_ENEMY_SHOOT, -1);
@@ -1148,7 +1148,7 @@ void birdo_lay_egg_start(struct Actor *obj)
 
 void popple_throw_stand_up(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 0, 0, 0);
         obj->state = NULL;
@@ -1167,7 +1167,7 @@ void popple_throw_walk_on(struct Actor *obj)
 
 void popple_blows_wind_up(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 0x1D, 0, 0);
         obj->timer = 5;
@@ -1232,7 +1232,7 @@ void egg_hatch_jump_out(struct Actor *obj)
 
 void birdo_inhale_end(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 7, 0, 0);
         obj->state = enemy_go_home_when_there;
@@ -1269,7 +1269,7 @@ void popple_throw_start(struct Actor *obj)
 
 void egg_hatch_explode(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         effect_spawn_at(0x207A, BASE_PX(obj), obj);
         enemy_attack_hit(obj, obj->target, 0xFF);

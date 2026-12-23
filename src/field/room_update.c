@@ -44,25 +44,25 @@
 #include "system/sound.h"
 
 /* A bro on top of an object is drawn in front of it, and so is what is attached to him. */
-#define RAISE_TO(sprite_, prio)                  \
-    if ((prio) < (sprite_)->priority.bits.prio0) \
-        (sprite_)->priority.bits.prio0 = (prio); \
-    if ((prio) < (sprite_)->priority.bits.prio1) \
-        (sprite_)->priority.bits.prio1 = (prio);
+#define RAISE_TO(sprite_, prio)             \
+    if ((prio) < (sprite_)->priority.prio0) \
+        (sprite_)->priority.prio0 = (prio); \
+    if ((prio) < (sprite_)->priority.prio1) \
+        (sprite_)->priority.prio1 = (prio);
 
-#define BRO_DRAW_ABOVE_SUPPORT(room, bro_)                                                      \
-    if ((bro_)->standingOn != -1)                                                               \
-    {                                                                                           \
-        support = (room)->entries[(bro_)->standingOn];                                          \
-        prio = (u8)(support->sprite->priority.bits.prio1 > support->sprite->priority.bits.prio0 \
-                        ? support->sprite->priority.bits.prio0                                  \
-                        : support->sprite->priority.bits.prio1);                                \
-        RAISE_TO((bro_)->sprite, prio)                                                          \
-        RAISE_TO((bro_)->u.bro.attached, prio)                                                  \
-        if ((bro_)->sprite->depth >= support->sprite->depth)                                    \
-            (bro_)->sprite->depth = support->sprite->depth - 1;                                 \
-        if ((bro_)->u.bro.attached->depth >= support->sprite->depth)                            \
-            (bro_)->u.bro.attached->depth = support->sprite->depth - 1;                         \
+#define BRO_DRAW_ABOVE_SUPPORT(room, bro_)                                            \
+    if ((bro_)->standingOn != -1)                                                     \
+    {                                                                                 \
+        support = (room)->entries[(bro_)->standingOn];                                \
+        prio = (u8)(support->sprite->priority.prio1 > support->sprite->priority.prio0 \
+                        ? support->sprite->priority.prio0                             \
+                        : support->sprite->priority.prio1);                           \
+        RAISE_TO((bro_)->sprite, prio)                                                \
+        RAISE_TO((bro_)->u.bro.attached, prio)                                        \
+        if ((bro_)->sprite->depth >= support->sprite->depth)                          \
+            (bro_)->sprite->depth = support->sprite->depth - 1;                       \
+        if ((bro_)->u.bro.attached->depth >= support->sprite->depth)                  \
+            (bro_)->u.bro.attached->depth = support->sprite->depth - 1;               \
     }
 
 #define KONAMI_CODE_LENGTH 10
@@ -695,13 +695,13 @@ void room_step_contacts(struct Room *obj)
         {
             struct FieldObj *e = *slot;
 
-            if (e->sprite->anim == 1 && e->sprite->flags.bits.animDone)
+            if (e->sprite->anim == 1 && e->sprite->flags.animDone)
             {
                 obj_set_visible(e, 0);
                 (*slot)->state = 0;
                 sprite_set_anim((*slot)->sprite, 0, 0, NULL, 0);
-                (*slot)->sprite->flags.bits.mode = ANIM_LOOP;
-                (*slot)->sprite->flags.bits.animDone = 0;
+                (*slot)->sprite->flags.mode = ANIM_LOOP;
+                (*slot)->sprite->flags.animDone = 0;
             }
             remaining--;
             slot++;

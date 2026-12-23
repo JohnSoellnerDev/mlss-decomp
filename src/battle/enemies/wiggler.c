@@ -74,39 +74,39 @@ struct LayerTileTask
     }
 
 /* After a moment all parts of the body run, and all of them can hit a bro and be jumped on. */
-#define WIGGLER_START_RUNNING(self, frames, next)                                          \
-    {                                                                                      \
-        struct ActorPart *entry;                                                           \
-        struct Actor *part;                                                                \
-                                                                                           \
-        if (++self->timer >= frames)                                                       \
-        {                                                                                  \
-            sprite_set_action(self, 5, 0, 0);                                              \
-            play_sound(0x11A, -1);                                                         \
-            entry = self->part->link;                                                      \
-            while (1)                                                                      \
-            {                                                                              \
-                part = &entry->body;                                                       \
-                actor_load_touch_box(part, 0);                                             \
-                part->target = self->target;                                               \
-                part->touchFlags.bits.hitMario = 0;                                        \
-                part->touchFlags.bits.hitLuigi = 0;                                        \
-                pass_hit_flags(part, self);                                                \
-                part->attack = self->attack;                                               \
-                part->part->attackFlags.bits.attack = self->part->attackFlags.bits.attack; \
-                part->work.vars[0] = self->work.vars[0];                                   \
-                part->work.vars[1] = self->work.vars[1];                                   \
-                part->work.vars[2] = self->work.vars[2];                                   \
-                contact_list_add_enemy(part);                                              \
-                part->handlers[1] = wiggler_part_contact_jump;                             \
-                part->handlers[2] = NULL;                                                  \
-                if (entry == self->part)                                                   \
-                    break;                                                                 \
-                entry = entry->link;                                                       \
-            }                                                                              \
-            self->timer = 0;                                                               \
-            self->state = next;                                                            \
-        }                                                                                  \
+#define WIGGLER_START_RUNNING(self, frames, next)                                \
+    {                                                                            \
+        struct ActorPart *entry;                                                 \
+        struct Actor *part;                                                      \
+                                                                                 \
+        if (++self->timer >= frames)                                             \
+        {                                                                        \
+            sprite_set_action(self, 5, 0, 0);                                    \
+            play_sound(0x11A, -1);                                               \
+            entry = self->part->link;                                            \
+            while (1)                                                            \
+            {                                                                    \
+                part = &entry->body;                                             \
+                actor_load_touch_box(part, 0);                                   \
+                part->target = self->target;                                     \
+                part->touchFlags.hitMario = 0;                                   \
+                part->touchFlags.hitLuigi = 0;                                   \
+                pass_hit_flags(part, self);                                      \
+                part->attack = self->attack;                                     \
+                part->part->attackFlags.attack = self->part->attackFlags.attack; \
+                part->work.vars[0] = self->work.vars[0];                         \
+                part->work.vars[1] = self->work.vars[1];                         \
+                part->work.vars[2] = self->work.vars[2];                         \
+                contact_list_add_enemy(part);                                    \
+                part->handlers[1] = wiggler_part_contact_jump;                   \
+                part->handlers[2] = NULL;                                        \
+                if (entry == self->part)                                         \
+                    break;                                                       \
+                entry = entry->link;                                             \
+            }                                                                    \
+            self->timer = 0;                                                     \
+            self->state = next;                                                  \
+        }                                                                        \
     }
 
 /* Off to the left, then in again from the right to its place */
@@ -132,7 +132,7 @@ struct LayerTileTask
             {                                                                          \
                 part = &node->body;                                                    \
                 contact_list_remove(part);                                             \
-                part->mode.bits.noContact = 0;                                         \
+                part->mode.noContact = 0;                                              \
                 part->target = 0;                                                      \
                 part->attack = 0;                                                      \
                 if (node == self->part)                                                \
@@ -242,7 +242,7 @@ void wiggler_stamp_wave(struct Actor *self)
     struct SpriteNode *node;
     s32 i;
 
-    if (self->sprite->flags.bits.animDone)
+    if (self->sprite->flags.animDone)
     {
         sprite_set_action(self, 0xB, 0, 0);
         effect_spawn_at(0xD5F, BASE_PX(self), self);
@@ -284,13 +284,13 @@ void wiggler_wave_spread(struct Actor *self)
 
     bro = self->target;
     WAVE_DISTANCE(self, bro);
-    WAVE_HITS(self, bro, !bro->mode.bits.hurt);
+    WAVE_HITS(self, bro, !bro->mode.hurt);
     other = other_active_hero(bro->part);
     if (other != NULL)
     {
         bro = &other->body;
         WAVE_DISTANCE(self, bro);
-        WAVE_HITS(self, bro, !other->body.mode.bits.hurt);
+        WAVE_HITS(self, bro, !other->body.mode.hurt);
     }
     if (radius > 0xC7)
     {
@@ -340,7 +340,7 @@ u32 wiggler_run_slow_start(struct Actor *self)
 
 void wiggler_stamp_end(struct Actor *self)
 {
-    if (self->sprite->flags.bits.animDone)
+    if (self->sprite->flags.animDone)
         actor_end_attack(self);
 }
 
@@ -389,7 +389,7 @@ void wiggler_run_slow_approach(struct Actor *self)
 
 void wiggler_stamp_wave_feet(struct Actor *self)
 {
-    if (self->sprite->flags.bits.animDone)
+    if (self->sprite->flags.animDone)
     {
         sprite_set_action(self, 7, 0, 0);
         effect_spawn_at(0xD26, BASE_PX(self), self);
@@ -399,7 +399,7 @@ void wiggler_stamp_wave_feet(struct Actor *self)
 
 void wiggler_stamp_wave_feet_2(struct Actor *self)
 {
-    if (self->sprite->flags.bits.animDone)
+    if (self->sprite->flags.animDone)
     {
         sprite_set_action(self, 8, 0, 0);
         self->state = wiggler_stamp_wave_feet_3;
@@ -408,7 +408,7 @@ void wiggler_stamp_wave_feet_2(struct Actor *self)
 
 void wiggler_stamp_wave_feet_3(struct Actor *self)
 {
-    if (self->sprite->flags.bits.animDone)
+    if (self->sprite->flags.animDone)
     {
         sprite_set_action(self, 9, 0, 0);
         self->state = wiggler_stamp_drop;
@@ -417,7 +417,7 @@ void wiggler_stamp_wave_feet_3(struct Actor *self)
 
 void wiggler_stamp_drop(struct Actor *self)
 {
-    if (self->sprite->flags.bits.animDone)
+    if (self->sprite->flags.animDone)
     {
         sprite_set_action(self, 0xA, 0, 0);
         self->state = wiggler_stamp_wave;

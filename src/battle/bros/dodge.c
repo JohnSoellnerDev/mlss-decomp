@@ -31,8 +31,8 @@
 
 static inline void bro_reset_picture(struct Actor *self)
 {
-    self->sprite->oam.bits.flipX = 0;
-    self->sprite->flags.bits.hold = 0;
+    self->sprite->oam.flipX = 0;
+    self->sprite->flags.hold = 0;
     self->sprite->animSpeed = 0x10;
     sprite_set_action(self, HERO_STAND, -1, 0);
 }
@@ -40,10 +40,10 @@ static inline void bro_reset_picture(struct Actor *self)
 /* The hammer is gone and the bro stands again. */
 static inline void hammer_put_away(struct Actor *self)
 {
-    if (self->mode.bits.side == SIDE_HERO)
+    if (self->mode.side == SIDE_HERO)
     {
         if (self->part != NULL)
-            self->part->battleFlags.bits.locked = 0;
+            self->part->battleFlags.locked = 0;
         if (self->child != NULL)
         {
             actor_release(self->child);
@@ -58,9 +58,9 @@ static inline void hammer_put_away(struct Actor *self)
  * state. Returns 1. */
 s32 hero_dodge_by_jump(struct Actor *self)
 {
-    if (gWorld->brosFlags.bits.carrying)
+    if (gWorld->brosFlags.carrying)
     {
-        if (gWorld->brosFlags.bits.showButtons)
+        if (gWorld->brosFlags.showButtons)
         {
             if ((self->part->status & STATUS_HEAVY) != 0)
                 return carry_shell_heavy_start(self);
@@ -74,7 +74,7 @@ s32 hero_dodge_by_jump(struct Actor *self)
             return carry_light_jump_start(self);
         return carry_jump_start(self);
     }
-    if (gWorld->brosFlags.bits.showButtons)
+    if (gWorld->brosFlags.showButtons)
     {
         if ((self->part->status & STATUS_HEAVY) != 0)
             return shell_heavy_start(self);
@@ -123,7 +123,7 @@ void dodge_jump_float(struct Actor *self)
             return;
     }
     ACTOR_PLAY_ONCE(self, HERO_FALL, -1);
-    self->touchFlags.bits.contact = CONTACT_JUMP;
+    self->touchFlags.contact = CONTACT_JUMP;
     self->state = gWorld->savedState[~self->part->id];
     gWorld->savedState[~self->part->id] = NULL;
 }
@@ -131,7 +131,7 @@ void dodge_jump_float(struct Actor *self)
 /* The bro raises its hammer against an attack. Returns 1. */
 s32 hero_dodge_by_hammer(struct Actor *self)
 {
-    if (gWorld->brosFlags.bits.carrying)
+    if (gWorld->brosFlags.carrying)
     {
         if ((self->part->status & STATUS_HEAVY) != 0)
             return carry_heavy_hammer_start(self);
@@ -143,8 +143,8 @@ s32 hero_dodge_by_hammer(struct Actor *self)
         return heavy_hammer_start(self);
     if ((self->part->status & STATUS_LIGHT) != 0)
         return light_hammer_start(self);
-    self->touchFlags.bits.hitOnce = 0;
-    self->touchFlags.bits.skipHurt = 0;
+    self->touchFlags.hitOnce = 0;
+    self->touchFlags.skipHurt = 0;
     self->part->damageScale = gParty->bros[~self->part->id].hammerScale;
     self->state = dodge_hammer_take;
     self->onEnd = dodge_hammer_end;
@@ -154,7 +154,7 @@ s32 hero_dodge_by_hammer(struct Actor *self)
 /* Ends the action when the bro was hit meanwhile. */
 s32 dodge_hammer_interrupted(struct Actor *self)
 {
-    if (self->mode.bits.hold == 0)
+    if (self->mode.hold == 0)
         return 0;
     hammer_put_away(self);
     return 1;
@@ -162,7 +162,7 @@ s32 dodge_hammer_interrupted(struct Actor *self)
 
 void dodge_hammer_finish(struct Actor *self)
 {
-    if (dodge_hammer_interrupted(self) == 0 && self->sprite->flags.bits.animDone)
+    if (dodge_hammer_interrupted(self) == 0 && self->sprite->flags.animDone)
         hammer_put_away(self);
 }
 
@@ -204,7 +204,7 @@ void dodge_hammer_mario_lower(struct Actor *self)
                 {                                                    \
                     ACTOR_PLAY_ONCE(bro, HAMMER_POSE_DOWN, 0);       \
                     bro->sprite->animSpeed = DIV(0xC0, speed);       \
-                    bro->sprite->flags.bits.hold = 0;                \
+                    bro->sprite->flags.hold = 0;                     \
                     bro->state = dodge_hammer_finish;                \
                 }                                                    \
                 else                                                 \
@@ -215,14 +215,14 @@ void dodge_hammer_mario_lower(struct Actor *self)
             else                                                     \
             {                                                        \
                 ACTOR_PLAY_ONCE(bro, HAMMER_POSE_DROP, 0);           \
-                bro->sprite->flags.bits.hold = 0;                    \
+                bro->sprite->flags.hold = 0;                         \
                 bro->state = dodge_hammer_finish;                    \
                 battle_raise_events(BATTLE_EVENT_CUE);               \
             }                                                        \
             return;                                                  \
         }                                                            \
         if (bro->timer > (sagTime) - 1)                              \
-            bro->sprite->flags.bits.hold = 0;                        \
+            bro->sprite->flags.hold = 0;                             \
         bro->timer++;                                                \
     }
 
@@ -253,7 +253,7 @@ void dodge_hammer_mario_swing(struct Actor *self)
 void dodge_hammer_mario_swing_end(struct Actor *self)
 {
     if (self->part != NULL)
-        self->part->battleFlags.bits.locked = 0;
+        self->part->battleFlags.locked = 0;
     if (dodge_hammer_interrupted(self) == 0 && self->timer++ > 23)
         hammer_put_away(self);
 }
@@ -306,7 +306,7 @@ void dodge_hammer_luigi_swing(struct Actor *self)
 void dodge_hammer_luigi_swing_end(struct Actor *self)
 {
     if (self->part != NULL)
-        self->part->battleFlags.bits.locked = 0;
+        self->part->battleFlags.locked = 0;
     if (dodge_hammer_interrupted(self) == 0 && self->timer++ > 27)
         hammer_put_away(self);
 }
@@ -318,7 +318,7 @@ void float_jump_mario_rise(struct Actor *self)
     if (self->dh > 0)
         return;
     ACTOR_PLAY_ONCE(self, HERO_FALL, SPRITE_MARIO);
-    self->touchFlags.bits.contact = CONTACT_JUMP;
+    self->touchFlags.contact = CONTACT_JUMP;
     self->state = float_jump_mario_fall;
 }
 
@@ -327,7 +327,7 @@ void float_jump_mario_fall(struct Actor *self)
     FLOAT_JUMP_MOVE(self, A_BUTTON, 0x7A);
     if (self->posZ > self->part->homeZ)
         return;
-    self->touchFlags.bits.contact = CONTACT_BODY;
+    self->touchFlags.contact = CONTACT_BODY;
     self->posZ = self->part->homeZ;
     ACTOR_PLAY_ONCE(self, HERO_LAND, SPRITE_MARIO);
     self->state = float_jump_mario_land;
@@ -339,7 +339,7 @@ void float_jump_luigi_rise(struct Actor *self)
     if (self->dh > 0)
         return;
     ACTOR_PLAY_ONCE(self, HERO_FALL, SPRITE_LUIGI);
-    self->touchFlags.bits.contact = CONTACT_JUMP;
+    self->touchFlags.contact = CONTACT_JUMP;
     self->state = float_jump_luigi_fall;
 }
 
@@ -348,7 +348,7 @@ void float_jump_luigi_fall(struct Actor *self)
     FLOAT_JUMP_MOVE(self, B_BUTTON, 0x7A);
     if (self->posZ > self->part->homeZ)
         return;
-    self->touchFlags.bits.contact = CONTACT_BODY;
+    self->touchFlags.contact = CONTACT_BODY;
     self->posZ = self->part->homeZ;
     ACTOR_PLAY_ONCE(self, HERO_LAND, SPRITE_LUIGI);
     self->state = float_jump_luigi_land;
@@ -374,17 +374,17 @@ void dodge_hammer_take(struct Actor *self)
 
 void dodge_hammer_end(struct Actor *self)
 {
-    if (self->mode.bits.side == SIDE_HERO)
+    if (self->mode.side == SIDE_HERO)
     {
         if (self->part != NULL)
-            self->part->battleFlags.bits.locked = 0;
+            self->part->battleFlags.locked = 0;
         if (self->child != NULL)
         {
             actor_release(self->child);
             self->child = NULL;
         }
-        self->sprite->oam.bits.flipX = 0;
-        self->sprite->flags.bits.hold = 0;
+        self->sprite->oam.flipX = 0;
+        self->sprite->flags.hold = 0;
         self->sprite->animSpeed = 0x10;
         sprite_set_action(self, HERO_STAND, -1, 0);
         self->state = NULL;
@@ -536,9 +536,9 @@ void heavy_hammer_mario_swing_end(struct Actor *self)
 
 void heavy_hammer_finish(struct Actor *self)
 {
-    if (self->mode.bits.hold)
+    if (self->mode.hold)
         dodge_hammer_end(self);
-    else if (self->sprite->flags.bits.animDone)
+    else if (self->sprite->flags.animDone)
         dodge_hammer_end(self);
 }
 
@@ -716,9 +716,9 @@ void light_hammer_mario_swing_end(struct Actor *self)
 
 void light_hammer_finish(struct Actor *self)
 {
-    if (self->mode.bits.hold)
+    if (self->mode.hold)
         dodge_hammer_end(self);
-    else if (self->sprite->flags.bits.animDone)
+    else if (self->sprite->flags.animDone)
         dodge_hammer_end(self);
 }
 

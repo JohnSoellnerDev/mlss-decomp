@@ -348,7 +348,7 @@ void room_meet_enemy(struct Room *obj, u32 mode, struct FieldObj *lead, struct F
     popup = obj->gfx->popups;
     for (i = 0; i < ROOM_POPUPS; i++, popup++)
     {
-        if (!popup->sprite->flags.bits.hidden)
+        if (!popup->sprite->flags.hidden)
             sprite_delist(popup->sprite);
     }
     obj->messageDelay = 0;
@@ -434,12 +434,12 @@ void room_start_battle(struct Room *obj)
             continue;
         part->spriteKind = part->u.bro.savedSpriteKind;
         part->dir = part->u.bro.savedDir;
-        part->sprite->oam.flip.x = part->spriteSave.flipX;
-        part->sprite->priority.bits.prio0 = part->spriteSave.prio0;
-        part->sprite->priority.bits.prio1 = part->spriteSave.prio1;
-        part->sprite->flags.bits.mode = part->spriteSave.mode;
-        part->sprite->flags.bits.animDone = part->spriteSave.animDone;
-        part->sprite->flags.bits.hold = part->spriteSave.hold;
+        part->sprite->oam.flipX = part->spriteSave.flipX;
+        part->sprite->priority.prio0 = part->spriteSave.prio0;
+        part->sprite->priority.prio1 = part->spriteSave.prio1;
+        part->sprite->flags.mode = part->spriteSave.mode;
+        part->sprite->flags.animDone = part->spriteSave.animDone;
+        part->sprite->flags.hold = part->spriteSave.hold;
         part->sprite->anim = part->spriteSave.anim;
         part->sprite->frame = part->spriteSave.frame;
         part->sprite->frameTime = part->spriteSave.frameTime;

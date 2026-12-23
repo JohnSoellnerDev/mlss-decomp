@@ -33,12 +33,12 @@ void fawful_ball_shoot(struct Actor *obj)
 {
     struct Actor *child;
 
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 3, 0, 0);
         effect_spawn_at(0x2266, BASE_PX(obj), obj);
         child = actor_spawn(obj->part, 0x4144, obj->baseX / 0x100, obj->baseY / 0x100,
-                            obj->baseZ / 0x100 + 0x20, obj->sprite->oam.bits.flipX, 1);
+                            obj->baseZ / 0x100 + 0x20, obj->sprite->oam.flipX, 1);
         obj->child = child;
         obj_child_flags(obj, child, 3);
         SEND_SHOT(child, obj);
@@ -99,7 +99,7 @@ void fawful_ball_fly_back(struct Actor *obj)
 
 void fawful_dive_take_off(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone && --obj->timer <= 0)
+    if (obj->sprite->flags.animDone && --obj->timer <= 0)
     {
         sprite_set_action(obj, 4, 0, 0);
         MOVE_TO(obj, obj->posX, obj->posY, obj->posZ + 0x8000, 0x400);
@@ -131,8 +131,8 @@ void fawful_dive_start(struct Actor *obj)
     obj->work.arc.dx = distX;
     obj->work.arc.dy = distY;
     obj->timer = 0;
-    obj->touchFlags.bits.hitOnce = 0;
-    obj->touchFlags.bits.skipHurt = 0;
+    obj->touchFlags.hitOnce = 0;
+    obj->touchFlags.skipHurt = 0;
     contact_list_add_enemy(obj);
     obj->handlers[CONTACT_HAMMER] = fawful_dive_hit_by_hammer;
     obj->state = fawful_dive_down;
@@ -202,7 +202,7 @@ void fawful_dive_circle(struct Actor *obj)
         obj->work.rounds.halfway = 1;
     if (now <= 0x3FFF && obj->work.rounds.halfway != 0)
     {
-        if (obj->target->mode.bits.side != SIDE_HERO)
+        if (obj->target->mode.side != SIDE_HERO)
         {
             play_sound(0xD3, none);
             sprite_set_action(obj, 4, 0, 0);
@@ -291,11 +291,11 @@ void fawful_beam_flow_2(struct Actor *obj)
 static inline struct Actor *eye_flash_create(struct Actor *obj, struct Actor *prev, s32 left, s32 up)
 {
     struct Actor *flash = actor_spawn(obj->part, 0x414D, obj->posX / 0x100 - left, obj->posY / 0x100,
-                                      obj->posZ / 0x100 + up, obj->sprite->oam.bits.flipX, 1);
+                                      obj->posZ / 0x100 + up, obj->sprite->oam.flipX, 1);
 
     prev->child = flash;
     flash->drawGroup = obj->drawGroup;
-    flash->flags.bits.noShadow = 1;
+    flash->flags.noShadow = 1;
     flash->state = NULL;
     return flash;
 }
@@ -304,7 +304,7 @@ static inline struct Actor *eye_flash_create(struct Actor *obj, struct Actor *pr
 static inline void eye_beam_init(struct Actor *obj, struct Actor *prev, struct Actor *beam)
 {
     prev->child = beam;
-    beam->showFlags.bits.shadow = 1;
+    beam->showFlags.shadow = 1;
     beam->work.ring.angle = 0;
     beam->targetX = beam->baseX;
     beam->targetY = beam->baseY;
@@ -313,21 +313,21 @@ static inline void eye_beam_init(struct Actor *obj, struct Actor *prev, struct A
     beam->dy = 0;
     beam->dh = 0;
     beam->drawGroup = obj->drawGroup;
-    beam->mode.bits.side = SIDE_OUT;
+    beam->mode.side = SIDE_OUT;
     beam->target = obj->target;
 }
 
 /* What does the harm where a beam meets the ground */
 static inline struct Actor *beam_mark_create(struct Actor *obj, struct Actor *prev)
 {
-    struct Actor *mark = actor_spawn(obj->part, 0x414C, 0x100, 0x100, 0x100, obj->sprite->oam.bits.flipX, 1);
+    struct Actor *mark = actor_spawn(obj->part, 0x414C, 0x100, 0x100, 0x100, obj->sprite->oam.flipX, 1);
 
     prev->child = mark;
-    mark->showFlags.bits.shadow = 1;
+    mark->showFlags.shadow = 1;
     mark->drawGroup = obj->drawGroup;
     mark->target = obj->target;
-    mark->touchFlags.bits.hitOnce = 0;
-    mark->touchFlags.bits.skipHurt = 0;
+    mark->touchFlags.hitOnce = 0;
+    mark->touchFlags.skipHurt = 0;
     mark->onEnd = actor_end_attack;
     mark->attack = obj->attack;
     return mark;
@@ -365,7 +365,7 @@ void fawful_beams_shoot(struct Actor *obj)
     s32 *centerXA;
     s32 *centerYA;
 
-    if (!obj->sprite->flags.bits.animDone)
+    if (!obj->sprite->flags.animDone)
         return;
 
     sprite_set_action(obj, 3, 0, 0);
@@ -376,7 +376,7 @@ void fawful_beams_shoot(struct Actor *obj)
     flashB = eye_flash_create(obj, flashA, 0x1C, 0x28);
 
     beamA = actor_spawn(obj->part, 0x414B, obj->posX / 0x100 - 8, obj->posY / 0x100, obj->posZ / 0x100 + 0x24,
-                        obj->sprite->oam.bits.flipX, 1);
+                        obj->sprite->oam.flipX, 1);
     eye_beam_init(obj, flashB, beamA);
     link = ACTOR_NODE(beamA);
     beamA->node = draw_node_take();
@@ -394,7 +394,7 @@ void fawful_beams_shoot(struct Actor *obj)
     beamA->timer = 0;
 
     beamB = actor_spawn(obj->part, 0x414B, obj->posX / 0x100 - 0x1C, obj->posY / 0x100 - 8,
-                        obj->posZ / 0x100 + 0x24, obj->sprite->oam.bits.flipX, 1);
+                        obj->posZ / 0x100 + 0x24, obj->sprite->oam.flipX, 1);
     eye_beam_init(obj, beamA, beamB);
     link = ACTOR_NODE(beamB);
     beamB->node = draw_node_take();
@@ -595,11 +595,11 @@ void fawful_beams_sweep(struct Actor *obj)
 /* The ball at place index of the ring */
 #define RING_BALL_INIT(obj, ball, index, place)                     \
     {                                                               \
-        (ball)->showFlags.bits.shadow = 1;                          \
+        (ball)->showFlags.shadow = 1;                               \
         (ball)->drawGroup = (obj)->drawGroup;                       \
         (ball)->target = (obj)->target;                             \
-        (ball)->touchFlags.bits.hitOnce = 0;                        \
-        (ball)->touchFlags.bits.skipHurt = 0;                       \
+        (ball)->touchFlags.hitOnce = 0;                             \
+        (ball)->touchFlags.skipHurt = 0;                            \
         (ball)->onEnd = actor_end_attack;                           \
         (ball)->attack = (obj)->attack;                             \
         (ball)->work.orbs.count = index;                            \
@@ -617,7 +617,7 @@ void fawful_ring_create(struct Actor *obj)
     s32 *chainLen;
     s32 i;
 
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 5, 0, 0);
         play_sound(0x116, -1);
@@ -626,13 +626,13 @@ void fawful_ring_create(struct Actor *obj)
         chainLen = &obj->work.orbs.count;
 
         link = actor_spawn(obj->part, 0x414E, obj->baseX / 0x100, obj->baseY / 0x100 - 0xA,
-                           obj->baseZ / 0x100, obj->sprite->oam.bits.flipX, 1);
+                           obj->baseZ / 0x100, obj->sprite->oam.flipX, 1);
         obj->child = link;
         RING_BALL_INIT(obj, link, 0, 0);
         for (i = 1; i < *chainLen; i++)
         {
             link->child = actor_spawn(obj->part, 0x414E, obj->baseX / 0x100, obj->baseY / 0x100 - 0xA,
-                                      obj->baseZ / 0x100, obj->sprite->oam.bits.flipX, 1);
+                                      obj->baseZ / 0x100, obj->sprite->oam.flipX, 1);
             link = link->child;
             RING_BALL_INIT(obj, link, i, ((i << 8) / *chainLen) << 8);
         }
@@ -648,7 +648,7 @@ void fawful_ring_wait(struct Actor *obj)
     struct ActorPart *marioPart = gWorld->slots[SLOT_MARIO];
     struct ActorPart *luigiPart = gWorld->slots[SLOT_LUIGI];
 
-    if (marioPart->body.mode.bits.side != SIDE_HERO && luigiPart->body.mode.bits.side != SIDE_HERO)
+    if (marioPart->body.mode.side != SIDE_HERO && luigiPart->body.mode.side != SIDE_HERO)
         obj->timer = 0;
     if (--obj->timer <= 0)
     {
@@ -685,7 +685,7 @@ static inline void ring_ball_move(struct Actor *obj)
 void ring_ball_appear(struct Actor *obj)
 {
     ring_ball_move(obj);
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 1, 0, 0);
         obj->state = ring_ball_circle;
@@ -706,7 +706,7 @@ void ring_ball_vanish(struct Actor *obj)
 {
     ring_ball_place(obj, 0x90);
     ring_ball_turn(obj, obj->part->body.work.orbs.faster);
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
         actor_release(obj);
 }
 
@@ -848,7 +848,7 @@ void fawful_ball_rise(struct Actor *obj)
 
 void fawful_ball_end(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 0, 0, 0);
         obj->state = NULL;
@@ -981,7 +981,7 @@ void fawful_ball_charge(struct Actor *obj)
 
 void fawful_ring_end(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 0, 0, 0);
         obj->state = NULL;

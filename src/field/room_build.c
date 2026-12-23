@@ -159,7 +159,7 @@ void room_show_popup(struct Room *obj, s32 x, s32 y, s32 z, s32 h, s32 count, By
     picture = count - 1;
     for (i = 0; i < ROOM_POPUPS; i++)
     {
-        if (obj->gfx->popups[i].sprite->flags.bits.hidden)
+        if (obj->gfx->popups[i].sprite->flags.hidden)
         {
             slot = &obj->gfx->popups[i];
             break;
@@ -181,9 +181,9 @@ void room_show_popup(struct Room *obj, s32 x, s32 y, s32 z, s32 h, s32 count, By
     y = (y - z - h) / 256;
     sprite_set_anim(slot->sprite, picture, 0, NULL, 0);
     sprite_enlist(slot->sprite);
-    slot->sprite->flags.bits.mode = ANIM_VANISH;
+    slot->sprite->flags.mode = ANIM_VANISH;
     slot->sprite->depth = 0x800 - y;
-    slot->sprite->priority.bits.prio0 = 1;
+    slot->sprite->priority.prio0 = 1;
     slot->x = x;
     slot->y = y;
     if (withSound)

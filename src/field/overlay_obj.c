@@ -48,7 +48,7 @@ void overlay_obj_place_sprite(struct FieldObj *obj)
 void overlay_obj_build_sprite(struct FieldObj *obj, const u16 *spriteIds, const u16 *animIds, void *codes)
 {
     obj_build_sprite(obj, spriteIds, animIds, codes);
-    obj->sprite->priority.bits.prio0 = obj->sprite->priority.bits.prio1 = 0;
+    obj->sprite->priority.prio0 = obj->sprite->priority.prio1 = 0;
 }
 
 /* Methods that do nothing for them */

@@ -87,7 +87,7 @@ void obj_set_dir_anim(struct FieldObj *obj, s32 index, u32 loadFlags)
         flipped = attr >> 7;
     }
     sprite_set_anim(obj->sprite, groupStart + index, loadFlags, NULL, 0);
-    obj->sprite->oam.bits.flipX = flipped;
+    obj->sprite->oam.flipX = flipped;
 }
 
 /* Keeps the sprite's animation and its flip in slot 0 or 1, for obj_undo_override_0 and _1. */
@@ -96,13 +96,13 @@ void obj_save_anim(struct FieldObj *obj, s32 slot)
     if (slot == 0)
     {
         obj->slotAnim[0] = obj->sprite->anim;
-        obj->flipAnim0 = obj->sprite->oam.bits.flipX;
+        obj->flipAnim0 = obj->sprite->oam.flipX;
         obj->hasAnim0 = 1;
     }
     else
     {
         obj->slotAnim[1] = obj->sprite->anim;
-        obj->flipAnim1 = obj->sprite->oam.bits.flipX;
+        obj->flipAnim1 = obj->sprite->oam.flipX;
         obj->hasAnim1 = 1;
     }
 }
@@ -209,10 +209,10 @@ void obj_set_palette_slot(struct FieldObj *obj, u32 slot)
     u32 i;
 
     obj->spriteExtra = ((kind + 1) << 12) | id;
-    obj->sprite->banks.bits.paletteBank = kind;
+    obj->sprite->banks.paletteBank = kind;
     obj->sprite->paletteId = id;
     obj->sprite->palMask = 0;
-    for (i = 0; i < (obj->sprite->loadFlags.byte >> 4); i++, slot++)
+    for (i = 0; i < obj->sprite->loadFlags.paletteCount; i++, slot++)
         obj->sprite->palMask |= 1 << slot;
 }
 
@@ -227,10 +227,10 @@ void obj_set_visible(struct FieldObj *obj, u32 visible)
     obj->visible = visible;
     if (visible)
     {
-        u32 mode = obj->sprite->flags.bits.mode;
+        u32 mode = obj->sprite->flags.mode;
 
         sprite_enlist(obj->sprite);
-        obj->sprite->flags.bits.mode = mode;
+        obj->sprite->flags.mode = mode;
         if (obj->ownEntry)
         {
             if (obj->entry != NO_ENTRY)
@@ -265,8 +265,8 @@ void obj_set_auto_priority(struct FieldObj *obj)
 void obj_set_priority(struct FieldObj *obj, u32 low, u32 high)
 {
     obj->autoPriority = 0;
-    obj->sprite->priority.bits.prio0 = low;
-    obj->sprite->priority.bits.prio1 = high;
+    obj->sprite->priority.prio0 = low;
+    obj->sprite->priority.prio1 = high;
     obj->shadowPriority = high;
 }
 
@@ -455,7 +455,7 @@ extern const u8 gObjMoveTableMode1[];
 /* Starts blinking slower and slower or faster and faster. */
 void obj_start_blink(struct FieldObj *obj, u32 blinkMode)
 {
-    obj->blinkEnd = obj->sprite->flags.bits.mode;
+    obj->blinkEnd = obj->sprite->flags.mode;
     obj->blinkMode = blinkMode;
     obj->blinkPtr = blinkMode == BLINK_SLOWER ? (u8 *)(gObjMoveTableMode1 + 1) : (u8 *)&gFrameAttrTable[0x31];
     obj->blinkTimer = *obj->blinkPtr;
@@ -623,9 +623,9 @@ void obj_show_sprite(struct FieldObj *obj)
         u32 mode;
 
         obj->visible = 1;
-        mode = obj->sprite->flags.bits.mode;
+        mode = obj->sprite->flags.mode;
         sprite_enlist(obj->sprite);
-        obj->sprite->flags.bits.mode = mode;
+        obj->sprite->flags.mode = mode;
         if (obj->ownEntry != 0)
             obj_alloc_entry(obj, NO_ENTRY);
     }
@@ -780,12 +780,12 @@ void bro_place_sprite(struct FieldObj *bro, u16 camX, u16 camY, void *objs)
         obj_place_sprite(bro, camX, camY, objs);
     }
 
-    if (!bro->u.bro.attached->flags.bits.hidden && bro->u.bro.attachedFollows)
+    if (!bro->u.bro.attached->flags.hidden && bro->u.bro.attachedFollows)
     {
         bro->u.bro.attached->x = bro->sprite->x + bro->u.bro.attachedX;
         bro->u.bro.attached->y = bro->sprite->y + bro->u.bro.attachedY;
         bro->u.bro.attached->depth = bro->sprite->depth + bro->u.bro.attachedDepth;
-        bro->u.bro.attached->priority.bits.prio0 = bro->sprite->priority.bits.prio0;
+        bro->u.bro.attached->priority.prio0 = bro->sprite->priority.prio0;
     }
 }
 
@@ -800,12 +800,12 @@ void bro_create_sprites(struct FieldObj *bro, const u16 *ids, const u16 *extras,
         sprite_set_anim(bro->u.bro.attached, bro->u.bro.attachedSave.anim, bro->u.bro.attachedSave.frame,
                         NULL, 0);
         sprite_enlist(bro->u.bro.attached);
-        bro->u.bro.attached->oam.bits.flipX = bro->u.bro.attachedSave.flipX;
-        bro->u.bro.attached->priority.bits.prio0 = bro->u.bro.attachedSave.prio0;
-        bro->u.bro.attached->priority.bits.prio1 = bro->u.bro.attachedSave.prio1;
-        bro->u.bro.attached->flags.bits.mode = bro->u.bro.attachedSave.mode;
-        bro->u.bro.attached->flags.bits.animDone = bro->u.bro.attachedSave.animDone;
-        bro->u.bro.attached->flags.bits.hold = bro->u.bro.attachedSave.hold;
+        bro->u.bro.attached->oam.flipX = bro->u.bro.attachedSave.flipX;
+        bro->u.bro.attached->priority.prio0 = bro->u.bro.attachedSave.prio0;
+        bro->u.bro.attached->priority.prio1 = bro->u.bro.attachedSave.prio1;
+        bro->u.bro.attached->flags.mode = bro->u.bro.attachedSave.mode;
+        bro->u.bro.attached->flags.animDone = bro->u.bro.attachedSave.animDone;
+        bro->u.bro.attached->flags.hold = bro->u.bro.attachedSave.hold;
         bro->u.bro.attached->frameTime = bro->u.bro.attachedSave.frameTime;
         bro->u.bro.attached->animTime = bro->u.bro.attachedSave.animTime;
         bro->u.bro.attached->scaleX = bro->u.bro.attachedSave.scaleX;
@@ -822,7 +822,7 @@ void bro_create_sprites(struct FieldObj *bro, const u16 *ids, const u16 *extras,
 void bro_save_sprites(struct FieldObj *bro)
 {
     obj_save_sprite(bro);
-    if (!bro->u.bro.attached->flags.bits.hidden)
+    if (!bro->u.bro.attached->flags.hidden)
     {
         SAVE_SPRITE(bro->u.bro.attachedSave, bro->u.bro.attached)
     }
@@ -856,10 +856,10 @@ void bro_update_anim(struct FieldObj *bro, u8 force)
         if (bro->action == ACTION_WALK && bro->prev.action == ACTION_STAND &&
             (bro->state == OBJ_STATE_WALK || bro->state == OBJ_STATE_TURN_WALK))
             restart = 1;
-        if (bro->sprite->anim != frameIndex || bro->sprite->oam.bits.flipX != flipX || force)
+        if (bro->sprite->anim != frameIndex || bro->sprite->oam.flipX != flipX || force)
         {
             sprite_set_anim(bro->sprite, frameIndex, restart, NULL, 0);
-            bro->sprite->oam.bits.flipX = flipX;
+            bro->sprite->oam.flipX = flipX;
         }
     }
     else
@@ -1069,10 +1069,10 @@ void bro_update_anim(struct FieldObj *bro, u8 force)
                 break;
             }
         }
-        if (bro->sprite->anim != frameIndex || bro->sprite->oam.bits.flipX != flipX || force)
+        if (bro->sprite->anim != frameIndex || bro->sprite->oam.flipX != flipX || force)
         {
             sprite_set_anim(bro->sprite, frameIndex, 0, NULL, 0);
-            bro->sprite->oam.bits.flipX = flipX;
+            bro->sprite->oam.flipX = flipX;
         }
     }
 }
@@ -1095,7 +1095,7 @@ void bro_set_sprite(struct FieldObj *bro, u16 spriteId)
         bro->defaultSprite = bro->spriteKind == BRO_SPRITE_MARIO || bro->spriteKind == BRO_SPRITE_LUIGI ||
                              bro->spriteKind == BRO_SPRITE_MINI_MARIO;
         sprite_change(bro->sprite, 0, bro->spriteKind, 1, -1, -1, -1, -1);
-        bro->spriteExtra = (bro->sprite->banks.bits.paletteBank + 1) << 12 | bro->sprite->paletteId;
+        bro->spriteExtra = (bro->sprite->banks.paletteBank + 1) << 12 | bro->sprite->paletteId;
         obj_restart_anim(bro, 1, -1, -1);
     }
 }
@@ -1160,7 +1160,7 @@ void bro_swim_up(struct FieldObj *bro)
     {
         BRO_SET_SPRITE(bro, BRO_SPRITE_MARIO_SWIM, BRO_SPRITE_MINI_MARIO_SWIM, BRO_SPRITE_LUIGI_SWIM);
     }
-    else if (bro->sprite->flags.bits.hold)
+    else if (bro->sprite->flags.hold)
         obj_restart_anim(bro, 1, -1, -1);
     obj_jump_at_speed(bro, bro->defaultJumpSpeed, bro->defaultGravity, -1);
     bro->u.bro.counter = 1;
@@ -1185,7 +1185,7 @@ void bro_swing_hammer(struct FieldObj *bro, u8 underwater)
 {
     bro->state = OBJ_STATE_TURN_PLAY;
     BRO_SET_SPRITE(bro, BRO_SPRITE_MARIO_HAMMER, BRO_SPRITE_MINI_MARIO_HAMMER, BRO_SPRITE_LUIGI_HAMMER);
-    bro->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+    bro->sprite->flags.mode = ANIM_HOLD_LAST;
     if (!underwater)
         play_sound(SOUND_HAMMER_SWING, -1);
     else
@@ -1234,10 +1234,10 @@ void bro_end_hand(struct FieldObj *bro)
     (bro)->u.bro.attachedDepth = depth
 
 /* It lies on the same map layers as the bro */
-#define ATTACHED_PRIORITY(bro)                                                       \
-    (bro)->u.bro.attached->oam.bits.flipX = 0;                                       \
-    (bro)->u.bro.attached->priority.bits.prio0 = (bro)->sprite->priority.bits.prio0; \
-    (bro)->u.bro.attached->priority.bits.prio1 = (bro)->sprite->priority.bits.prio1
+#define ATTACHED_PRIORITY(bro)                                             \
+    (bro)->u.bro.attached->oam.flipX = 0;                                  \
+    (bro)->u.bro.attached->priority.prio0 = (bro)->sprite->priority.prio0; \
+    (bro)->u.bro.attached->priority.prio1 = (bro)->sprite->priority.prio1
 
 #define PLACE_ATTACHED(bro)                                               \
     (bro)->u.bro.attached->x = (bro)->u.bro.attachedX + (bro)->sprite->x; \
@@ -1263,7 +1263,7 @@ void bro_attach_glow(struct FieldObj *bro, u32 place)
     ATTACHED_OFFSET(bro, 1, offsets[bro->dir * 3], offsets[bro->dir * 3 + 1], offsets[bro->dir * 3 + 2]);
     ATTACHED_PRIORITY(bro);
     PLACE_ATTACHED(bro);
-    bro->u.bro.attached->flags.bits.mode = ANIM_LOOP;
+    bro->u.bro.attached->flags.mode = ANIM_LOOP;
 }
 
 /* Shows the barrel falling apart in front of the bro. */
@@ -1273,7 +1273,7 @@ void bro_attach_barrel_debris(struct FieldObj *bro)
     ATTACHED_OFFSET(bro, 1, 0, 0, -4);
     ATTACHED_PRIORITY(bro);
     PLACE_ATTACHED_ON_BRO(bro);
-    bro->u.bro.attached->flags.bits.mode = ANIM_VANISH;
+    bro->u.bro.attached->flags.mode = ANIM_VANISH;
 }
 
 /* Shows the sign over the bro that something is buried here. */
@@ -1283,7 +1283,7 @@ void bro_attach_bean_sign(struct FieldObj *bro)
     ATTACHED_OFFSET(bro, 1, 0, -16, -4);
     ATTACHED_PRIORITY(bro);
     PLACE_ATTACHED(bro);
-    bro->u.bro.attached->flags.bits.mode = ANIM_LOOP;
+    bro->u.bro.attached->flags.mode = ANIM_LOOP;
 }
 
 /* Shows an emote above the bro. */
@@ -1293,7 +1293,7 @@ void bro_attach_sign_unused(struct FieldObj *bro)
     ATTACHED_OFFSET(bro, 1, 0, -32, -4);
     ATTACHED_PRIORITY(bro);
     PLACE_ATTACHED(bro);
-    bro->u.bro.attached->flags.bits.mode = ANIM_LOOP;
+    bro->u.bro.attached->flags.mode = ANIM_LOOP;
 }
 
 /* Shows the star of a hit where the bro is; it stays there. */
@@ -1303,7 +1303,7 @@ void bro_attach_hit_star(struct FieldObj *bro)
     ATTACHED_OFFSET(bro, 0, 0, 0, 0);
     ATTACHED_PRIORITY(bro);
     PLACE_ATTACHED_ON_BRO(bro);
-    bro->u.bro.attached->flags.bits.mode = ANIM_VANISH;
+    bro->u.bro.attached->flags.mode = ANIM_VANISH;
 }
 
 /* At the start of a battle: the attached sprite is the star of a hit (animation anim), or the bro himself

@@ -18,10 +18,5 @@ struct ShakeTimer
 } __attribute__((packed, aligned(2)));
 
 /* struct ShakeCtrl, read whole or by fields */
-union ShakeCtrlByte
-{
-    u8 byte;
-    struct ShakeCtrl bits;
-} __attribute__((packed));
 
 #endif /* GUARD_WORLD_SHAKE_H */

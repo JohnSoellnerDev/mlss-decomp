@@ -70,7 +70,7 @@ void spiny_roll_running(struct Actor *obj)
 
 void spiny_charge_run(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         contact_list_add_enemy(obj);
         obj->handlers[CONTACT_BODY] = spiny_charge_touch;
@@ -111,7 +111,7 @@ s32 spiny_charge_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 
 void spiny_roll_go_home(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         contact_list_remove(obj);
         MOVE_HOME(obj, 0x600);
@@ -212,7 +212,7 @@ void spiny_charge_get_set(struct Actor *obj)
 
 void spiny_roll_curl_up(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 4, 0, 0);
         play_sound(0x62, -1);
@@ -227,7 +227,7 @@ void unused_shot_fly(struct Actor *obj)
     s32 screen[3];
 
     obj->u.dx += 4;
-    if (obj->sprite->oam.bits.flipX)
+    if (obj->sprite->oam.flipX)
         obj->posX = obj->baseX - obj->u.dx;
     else
         obj->posX = obj->baseX + obj->u.dx;

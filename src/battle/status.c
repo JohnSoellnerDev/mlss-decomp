@@ -23,19 +23,19 @@ extern s8 gPoisonChancePct[];
 /* Looks up and caches the figure's lowest-order pose once (flags bit 6 marks it cached). */
 static inline void anim_cache_lowest_pose(struct ActorPart *obj)
 {
-    if (!obj->turns.b.flags.bits.poseCached)
+    if (obj->turns.poseCached == 0u)
     {
         obj->lowestPose = enemy_front_sprite(&obj->body);
-        obj->turns.b.flags.bits.poseCached = 1;
+        obj->turns.poseCached = 1;
     }
 }
 
 static inline void part_show_stat_mark(struct ActorPart *battler)
 {
-    if (!battler->turns.b.flags.bits.poseCached)
+    if (battler->turns.poseCached == 0u)
     {
         battler->lowestPose = enemy_front_sprite(&battler->body);
-        battler->turns.b.flags.bits.poseCached = 1;
+        battler->turns.poseCached = 1;
     }
     battler->statMark = 0xFF;
 }
@@ -72,70 +72,70 @@ static inline void part_show_stat_mark(struct ActorPart *battler)
 
 #define STATUS_CACHE_FRONT_SPRITE(battler)                            \
     {                                                                 \
-        if (!battler->turns.b.flags.bits.poseCached)                  \
+        if (battler->turns.poseCached == 0u)                          \
         {                                                             \
             battler->lowestPose = enemy_front_sprite(&battler->body); \
-            battler->turns.bits.poseCached = 1;                       \
+            battler->turns.poseCached = 1;                            \
         }                                                             \
     }
 
 /* A battler has only one kind of poison at a time. */
-#define STATUS_TRY_POISON(battler, chance, newStatus, turnCount)                                     \
-    {                                                                                                \
-        if (battler->status & (newStatus))                                                           \
-            return 0;                                                                                \
-        if (battler->id < 0)                                                                         \
-        {                                                                                            \
-            u8 gear = gParty->bros[~battler->id].gearStat[3];                                        \
-                                                                                                     \
-            if (gear != GEAR_EFFECT_POISON_DODGE_30)                                                 \
-            {                                                                                        \
-                if (gear == GEAR_EFFECT_POISON_DODGE_60)                                             \
-                    chance -= 60;                                                                    \
-            }                                                                                        \
-            else                                                                                     \
-            {                                                                                        \
-                chance -= 30;                                                                        \
-            }                                                                                        \
-            if (chance < rand_below(100, mt19937_next()))                                            \
-                return 0;                                                                            \
-        }                                                                                            \
-        else                                                                                         \
-        {                                                                                            \
-            STATUS_RESIST_ROLL(chance, gPoisonChancePct[(battler->template->status.byte >> 2) & 3]); \
-            if ((battler->status & STATUS_NO_TURN) == 0)                                             \
-                STATUS_SHOW_MARK(battler);                                                           \
-        }                                                                                            \
-        battler->status = (battler->status & ~STATUS_POISONED & 0xFFFF) | (newStatus);               \
-        battler->turns.bits.poison = turnCount;                                                      \
-        return 1;                                                                                    \
+#define STATUS_TRY_POISON(battler, chance, newStatus, turnCount)                                   \
+    {                                                                                              \
+        if (battler->status & (newStatus))                                                         \
+            return 0;                                                                              \
+        if (battler->id < 0)                                                                       \
+        {                                                                                          \
+            u8 gear = gParty->bros[~battler->id].gearStat[3];                                      \
+                                                                                                   \
+            if (gear != GEAR_EFFECT_POISON_DODGE_30)                                               \
+            {                                                                                      \
+                if (gear == GEAR_EFFECT_POISON_DODGE_60)                                           \
+                    chance -= 60;                                                                  \
+            }                                                                                      \
+            else                                                                                   \
+            {                                                                                      \
+                chance -= 30;                                                                      \
+            }                                                                                      \
+            if (chance < rand_below(100, mt19937_next()))                                          \
+                return 0;                                                                          \
+        }                                                                                          \
+        else                                                                                       \
+        {                                                                                          \
+            STATUS_RESIST_ROLL(chance, gPoisonChancePct[POISON_CLASS(battler->template->status)]); \
+            if ((battler->status & STATUS_NO_TURN) == 0)                                           \
+                STATUS_SHOW_MARK(battler);                                                         \
+        }                                                                                          \
+        battler->status = (battler->status & ~STATUS_POISONED & 0xFFFF) | (newStatus);             \
+        battler->turns.poison = turnCount;                                                         \
+        return 1;                                                                                  \
     }
 
-#define STATUS_CHANGE_STAT(battler, factor, chance, stat, up, down, scaleField, turnsField)     \
-    {                                                                                           \
-        if (factor <= 0xFF)                                                                     \
-        {                                                                                       \
-            if (battler->id < 0)                                                                \
-            {                                                                                   \
-                if (chance < rand_below(100, mt19937_next()))                                   \
-                    return 0;                                                                   \
-            }                                                                                   \
-            else                                                                                \
-            {                                                                                   \
-                STATUS_RESIST_ROLL(chance, gStatChancePct[battler->template->status.byte & 3]); \
-                part_show_stat_mark(battler);                                                   \
-            }                                                                                   \
-            battler->status = (battler->status & ~(stat)) | (down);                             \
-        }                                                                                       \
-        else                                                                                    \
-        {                                                                                       \
-            if (battler->id >= 0)                                                               \
-                part_show_stat_mark(battler);                                                   \
-            battler->status = (battler->status & ~(stat)) | (up);                               \
-        }                                                                                       \
-        battler->scaleField = factor;                                                           \
-        battler->turns.bits.turnsField = 5;                                                     \
-        return 1;                                                                               \
+#define STATUS_CHANGE_STAT(battler, factor, chance, stat, up, down, scaleField, turnsField)         \
+    {                                                                                               \
+        if (factor <= 0xFF)                                                                         \
+        {                                                                                           \
+            if (battler->id < 0)                                                                    \
+            {                                                                                       \
+                if (chance < rand_below(100, mt19937_next()))                                       \
+                    return 0;                                                                       \
+            }                                                                                       \
+            else                                                                                    \
+            {                                                                                       \
+                STATUS_RESIST_ROLL(chance, gStatChancePct[STATS_CLASS(battler->template->status)]); \
+                part_show_stat_mark(battler);                                                       \
+            }                                                                                       \
+            battler->status = (battler->status & ~(stat)) | (down);                                 \
+        }                                                                                           \
+        else                                                                                        \
+        {                                                                                           \
+            if (battler->id >= 0)                                                                   \
+                part_show_stat_mark(battler);                                                       \
+            battler->status = (battler->status & ~(stat)) | (up);                                   \
+        }                                                                                           \
+        battler->scaleField = factor;                                                               \
+        battler->turns.turnsField = 5;                                                              \
+        return 1;                                                                                   \
     }
 
 #define STATUS_TRY_WEIGHT(battler, chance, newStatus, opposite)                                            \
@@ -159,7 +159,7 @@ static inline void part_show_stat_mark(struct ActorPart *battler)
         {                                                                                                  \
             return 1;                                                                                      \
         }                                                                                                  \
-        battler->turns.bits.weight = 4;                                                                    \
+        battler->turns.weight = 4;                                                                         \
         return 1;                                                                                          \
     }
 
@@ -171,7 +171,7 @@ static inline void part_show_stat_mark(struct ActorPart *battler)
         if (chance < rand_below(100, mt19937_next()))                  \
             return 0;                                                  \
         battler->status = (battler->status & ~STATUS_SEALED) | (seal); \
-        battler->turns.bits.sealed = 3;                                \
+        battler->turns.sealed = 3;                                     \
         return 1;                                                      \
     }
 
@@ -214,14 +214,14 @@ void status_copy(struct ActorPart *src, struct ActorPart *dst)
     dst->powScale = src->powScale;
     dst->defScale = src->defScale;
     dst->status = src->status;
-    dst->turns.bits.poison = src->turns.bits.poison;
-    dst->turns.bits.pow = src->turns.bits.pow;
-    dst->turns.bits.def = src->turns.bits.def;
-    dst->turns.bits.speed = src->turns.bits.speed;
-    dst->turns.bits.down = src->turns.bits.down;
-    dst->turns.bits.weight = src->turns.bits.weight;
-    dst->turns.bits.sealed = src->turns.bits.sealed;
-    dst->turns.bits.statusEnds = src->turns.bits.statusEnds;
+    dst->turns.poison = src->turns.poison;
+    dst->turns.pow = src->turns.pow;
+    dst->turns.def = src->turns.def;
+    dst->turns.speed = src->turns.speed;
+    dst->turns.down = src->turns.down;
+    dst->turns.weight = src->turns.weight;
+    dst->turns.sealed = src->turns.sealed;
+    dst->turns.statusEnds = src->turns.statusEnds;
     dst->markTimer = src->markTimer;
     dst->markFrame = src->markFrame;
     dst->statMark = src->statMark;
@@ -291,13 +291,13 @@ s32 status_try_down(struct ActorPart *battler, s32 value)
             else
                 result = 2;
         }
-        battler->turns.bits.down = result;
-        if (!battler->turns.b.byte1.bits.down)
+        battler->turns.down = result;
+        if (battler->turns.down == 0u)
             return 0;
     }
     else
     {
-        limit = 100 - gDownChancePct[(battler->template->status.byte >> 4) & 3];
+        limit = 100 - gDownChancePct[DOWN_CLASS(battler->template->status)];
         if (limit == 100)
         {
             result = 0;
@@ -322,12 +322,12 @@ s32 status_try_down(struct ActorPart *battler, s32 value)
                     result = 2;
             }
         }
-        battler->turns.bits.down = result;
-        if (!battler->turns.b.byte1.bits.down)
+        battler->turns.down = result;
+        if (battler->turns.down == 0u)
             return 0;
         battler->markFrame = 0xFF;
         battler->markTimer = 1;
-        if (!battler->turns.b.flags.bits.poseCached)
+        if (battler->turns.poseCached == 0u)
             anim_cache_lowest_pose(battler);
     }
     battler->status = (battler->status & ~STATUS_NO_TURN) | STATUS_DOWN;
@@ -356,7 +356,7 @@ s32 status_try_tripped(struct ActorPart *battler, s32 chance)
     if (chance / 2 < rand_below(100, mt19937_next()))
         return 0;
     battler->status |= STATUS_TRIPPED;
-    battler->turns.bits.down = 1;
+    battler->turns.down = 1;
     return 1;
 }
 
@@ -397,15 +397,15 @@ void status_end_down(struct ActorPart *battler)
     if (battler->status & STATUS_DOWN)
     {
         battler->status &= ~STATUS_DOWN;
-        battler->turns.bits.down = 0;
+        battler->turns.down = 0;
         if (battler->id < 0)
         {
-            if (!battler->turns.b.flags.bits.statusEnds)
+            if (battler->turns.statusEnds == 0u)
             {
                 struct TaskNode *task = blocking_task_add(bro_get_up_start);
 
                 task->obj = battler;
-                battler->turns.bits.statusEnds = 1;
+                battler->turns.statusEnds = 1;
             }
         }
         else
@@ -418,7 +418,7 @@ void status_end_down(struct ActorPart *battler)
 /* A bro with trousers that make it heavy or light gets that back. */
 void status_end_weight(struct ActorPart *battler)
 {
-    if (battler->turns.word & TURNS_WEIGHT)
+    if (battler->turns.weight != 0u)
     {
         battler->status &= ~STATUS_WEIGHT & 0xFFFF;
         if (battler->id < 0)
@@ -441,9 +441,9 @@ void status_end_weight(struct ActorPart *battler)
             battler->markFrame = 0xFF;
             battler->markTimer = 1;
             battler->hadStatus = 1;
-            battler->turns.bits.poseCached = 1;
+            battler->turns.poseCached = 1;
         }
-        battler->turns.bits.weight = 0;
+        battler->turns.weight = 0;
     }
 }
 
@@ -452,10 +452,10 @@ void bro_get_up_finish(struct TaskNode *task)
     struct ActorPart *bro = task->obj;
     struct Actor *body = &bro->body;
 
-    if (body->sprite->flags.bits.animDone)
+    if (body->sprite->flags.animDone)
     {
         ACTOR_PLAY(body, -1, -1);
-        bro->turns.bits.statusEnds = 0;
+        bro->turns.statusEnds = 0;
         task->fn = NULL;
         sound_stop_song(bro->id == PART_ID_MARIO ? 0x147 : 0xF5);
     }
@@ -465,7 +465,7 @@ void bro_get_up_start(struct TaskNode *task)
 {
     struct ActorPart *bro = task->obj;
 
-    if (bro->body.mode.bits.side == SIDE_HERO)
+    if (bro->body.mode.side == SIDE_HERO)
     {
         struct Actor *body = &bro->body;
 
@@ -475,7 +475,7 @@ void bro_get_up_start(struct TaskNode *task)
     }
     else
     {
-        bro->turns.bits.statusEnds = 0;
+        bro->turns.statusEnds = 0;
         task->fn = NULL;
     }
 }
@@ -485,10 +485,10 @@ void bro_cured_finish(struct TaskNode *task)
     struct ActorPart *bro = task->obj;
     struct Actor *body = &bro->body;
 
-    if (body->sprite->flags.bits.animDone)
+    if (body->sprite->flags.animDone)
     {
         sprite_set_action(body, -1, -1, 0);
-        bro->turns.bits.statusEnds = 0;
+        bro->turns.statusEnds = 0;
         task->fn = NULL;
     }
 }
@@ -519,14 +519,14 @@ void bro_cured_load(struct TaskNode *task)
 {
     struct ActorPart *bro = task->obj;
 
-    if (bro->body.mode.bits.side == SIDE_HERO)
+    if (bro->body.mode.side == SIDE_HERO)
     {
         load_sprite_tiles(bro->id == PART_ID_MARIO ? SPRITE_MARIO_CURED : SPRITE_LUIGI_CURED);
         task->fn = bro_cured_start;
     }
     else
     {
-        bro->turns.bits.statusEnds = 0;
+        bro->turns.statusEnds = 0;
         task->fn = NULL;
     }
 }
@@ -567,12 +567,12 @@ void status_end_poison(struct ActorPart *battler)
 {
     if (battler->status & STATUS_POISONED)
     {
-        if (battler->id < 0 && !battler->turns.b.flags.bits.statusEnds)
+        if (battler->id < 0 && battler->turns.statusEnds == 0u)
         {
             struct TaskNode *task = blocking_task_add(bro_cured_load);
 
             task->obj = battler;
-            battler->turns.bits.statusEnds = 1;
+            battler->turns.statusEnds = 1;
         }
         battler->status &= ~STATUS_POISONED;
     }
@@ -601,10 +601,10 @@ s32 status_try_no_jump(struct ActorPart *battler, s32 chance)
 /* Remembers which sprite of the battler is in front: its marks go before that one. */
 void part_cache_front_sprite(struct ActorPart *battler)
 {
-    if (!battler->turns.b.flags.bits.poseCached)
+    if (battler->turns.poseCached == 0u)
     {
         battler->lowestPose = enemy_front_sprite(&battler->body);
-        battler->turns.bits.poseCached = 1;
+        battler->turns.poseCached = 1;
     }
 }
 

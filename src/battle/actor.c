@@ -54,30 +54,30 @@ void actor_spring_home(struct Actor *obj)
 
 static inline void enemy_attack_set_args(struct Actor *obj, const struct EnemyAttack *attack, s32 index)
 {
-    obj->part->attackFlags.bits.attack = index;
+    obj->part->attackFlags.attack = index;
     obj->onEnd = actor_end_attack;
     obj->onHit = enemy_go_home;
     obj->work.args.delay = attack->delay;
     obj->work.args.speed = attack->speed;
     obj->work.args.x = attack->x;
-    if (obj->statusArg.bits.keep != 0)
+    if (obj->statusArg.keep != 0)
     {
-        obj->statusArg.bits.keep = 0;
+        obj->statusArg.keep = 0;
     }
     else
     {
         obj->hitStatus = 0;
-        obj->statusArg.bits.value = 0;
+        obj->statusArg.value = 0;
         obj->statusExtra = 0;
     }
 }
 
 static inline void enemy_attack_aim(struct Actor *obj, struct Actor *target)
 {
-    gWorld->turnFlags.bits.canDodge = 1;
+    gWorld->turnFlags.canDodge = 1;
     obj->target = target;
-    obj->touchFlags.bits.hitMario = 0;
-    obj->touchFlags.bits.hitLuigi = 0;
+    obj->touchFlags.hitMario = 0;
+    obj->touchFlags.hitLuigi = 0;
 }
 
 static inline void enemy_set_attack(struct Actor *obj, const struct Attack *attack)
@@ -85,8 +85,8 @@ static inline void enemy_set_attack(struct Actor *obj, const struct Attack *atta
     s32 unset;
 
     unset = (attack->hitFlags & (ATTACK_HITS_AGAIN | ATTACK_HURTS)) ^ (ATTACK_HITS_AGAIN | ATTACK_HURTS);
-    obj->touchFlags.bits.hitOnce = (unset >> 5) & 1;
-    obj->touchFlags.bits.skipHurt = (unset >> 6) & 1;
+    obj->touchFlags.hitOnce = (unset >> 5) & 1;
+    obj->touchFlags.skipHurt = (unset >> 6) & 1;
     obj->attack = attack;
 }
 
@@ -95,7 +95,7 @@ static inline void children_set_attack(struct Actor *child, const struct Attack 
 {
     for (; child != NULL; child = child->child)
     {
-        if (child->flags.bits.attached)
+        if (child->flags.attached)
             child->attack = attack;
     }
 }
@@ -107,13 +107,13 @@ void enemy_start_attack(struct Actor *obj, struct Actor *target, u32 index)
     struct EnemyAttack *attack;
     struct ActorPart *part;
 
-    if (obj->mode.bits.side != SIDE_ENEMY)
+    if (obj->mode.side != SIDE_ENEMY)
         return;
     enemy_attack_aim(obj, target);
     attack = &obj->part->template->attacks[index];
     enemy_set_attack(obj, &attack->attack);
     part = obj->part;
-    if (part != NULL && (&part->body == obj || obj->flags.bits.attached))
+    if (part != NULL && (&part->body == obj || obj->flags.attached))
     {
         struct ActorPart *cur;
 
@@ -140,7 +140,7 @@ void enemy_start_attack_alone(struct Actor *obj, struct Actor *target, s32 index
 {
     struct EnemyAttack *attack;
 
-    if (obj->mode.bits.side != SIDE_ENEMY)
+    if (obj->mode.side != SIDE_ENEMY)
         return;
     enemy_attack_aim(obj, target);
     attack = &obj->part->template->attacks[index];
@@ -185,7 +185,7 @@ void actor_walk_home(struct Actor *obj)
     if (obj->u.dx == 0 && obj->dy == 0 && obj->dh == 0)
     {
         sprite_set_action(obj, -1, -1, 0);
-        obj->sprite->oam.bits.flipX = 0;
+        obj->sprite->oam.flipX = 0;
         obj->handlers[CONTACT_BODY] = NULL;
         obj->state = obj->savedState;
         obj->savedState = NULL;
@@ -197,7 +197,7 @@ void actor_walk_home(struct Actor *obj)
         if (obj->part->id == PART_ID_LUIGI && SPRITE_ID(obj->sprite) != SPRITE_LUIGI_REST)
             sprite_set_action(obj, HERO_STAND, SPRITE_LUIGI_REST, 0);
         if (obj->u.dx < 0)
-            obj->sprite->oam.bits.flipX = 1;
+            obj->sprite->oam.flipX = 1;
         obj->state = actor_walk_home_step;
     }
 }
@@ -242,7 +242,7 @@ void actor_walk_home_step(struct Actor *obj)
         obj->posY = part->homeY;
         obj->posZ = part->homeZ;
         sprite_set_action(obj, -1, -1, 0);
-        obj->sprite->oam.bits.flipX = 0;
+        obj->sprite->oam.flipX = 0;
         obj->handlers[CONTACT_BODY] = NULL;
         obj->state = obj->savedState;
         obj->savedState = NULL;
@@ -255,19 +255,19 @@ s32 enemy_defeat(struct Actor *obj)
 {
     struct ActorPart *part;
 
-    if (obj->mode.bits.side == SIDE_OUT)
+    if (obj->mode.side == SIDE_OUT)
         return 0;
-    if (obj->mode.bits.side == SIDE_HERO)
+    if (obj->mode.side == SIDE_HERO)
         return 0;
     part = obj->part;
     if (part == NULL)
         return 0;
-    if (part->battleFlags.bits.staysUp)
+    if (part->battleFlags.staysUp)
         return 0;
     obj->state = enemy_defeated_wait;
     obj->motionLeft = 0;
     late_task_add(enemy_defeat_land, part);
-    part->battleFlags.bits.goingDown = 1;
+    part->battleFlags.goingDown = 1;
     part_release(obj->part);
     return 1;
 }
@@ -297,22 +297,22 @@ void hero_start_return(struct Actor *obj)
     }
     if (obj->part == mario)
     {
-        if (luigi->body.mode.bits.side == SIDE_HERO)
+        if (luigi->body.mode.side == SIDE_HERO)
         {
             if (luigi->body.baseZ <= 0)
                 actor_walk_home(&luigi->body);
-            else if (gWorld->brosFlags.bits.bothReturn)
+            else if (gWorld->brosFlags.bothReturn)
                 luigi->body.state = hero_drop_back;
         }
     }
-    else if (mario->body.mode.bits.side == SIDE_HERO)
+    else if (mario->body.mode.side == SIDE_HERO)
     {
         if (mario->body.baseZ <= 0)
             actor_walk_home(&mario->body);
-        else if (gWorld->brosFlags.bits.bothReturn)
+        else if (gWorld->brosFlags.bothReturn)
             mario->body.state = hero_drop_back;
     }
-    gWorld->brosFlags.bits.bothReturn = 0;
+    gWorld->brosFlags.bothReturn = 0;
     obj->state = hero_hop_home;
 }
 
@@ -327,7 +327,7 @@ struct Actor *actor_spawn_hitbox(struct Actor *obj, u32 row)
 
     follower = actor_spawn(obj->part, 0, BASE_PX(obj), 0, 1);
     header = &gLightShapePoints[row];
-    follower->mode.bits.noContact = 1;
+    follower->mode.noContact = 1;
     follower->boxMinX = header[0];
     follower->boxMaxX = header[1];
     follower->boxMinZ = header[2];
@@ -341,8 +341,8 @@ struct Actor *actor_spawn_hitbox(struct Actor *obj, u32 row)
     follower->motionSpeed = obj->sprite->anim; /* the action it belongs to */
     follower->child = obj;
     follower->motionStart = row;
-    follower->sprite->oam.bits.flipX = obj->sprite->oam.bits.flipX;
-    follower->flags.bits.noShadow = 1;
+    follower->sprite->oam.flipX = obj->sprite->oam.flipX;
+    follower->flags.noShadow = 1;
     follower->attack = obj->attack;
     follow = hitbox_follow;
     follower->state = follow;
@@ -367,7 +367,7 @@ void hitbox_follow(struct Actor *obj)
     s32 x;
     const u8 *row;
 
-    if (pose == NULL || pose->anim != obj->motionSpeed || (pose->flags.byte & POSE_FREE) != 0)
+    if (pose == NULL || pose->anim != obj->motionSpeed || pose->flags.hidden)
     {
         actor_release(obj);
         return;
@@ -388,7 +388,7 @@ void hitbox_follow(struct Actor *obj)
     row = (const u8 *)gLightShapePoints + (obj->motionStart << 1);
     offset = (const s16 *)(row + (pose->frame * 6 + 12));
     anchorX = obj->targetX;
-    if (pose->oam.bits.flipX)
+    if (pose->oam.flipX)
         x = anchorX - (offset[0] << 8);
     else
         x = anchorX + (offset[0] << 8);
@@ -407,7 +407,7 @@ void hero_hop_home(struct Actor *obj)
     if (obj->part->id == PART_ID_LUIGI)
         action += 1;
     sprite_set_action(obj, 0, action, 0);
-    obj->sprite->flags.bits.mode = ANIM_LOOP;
+    obj->sprite->flags.mode = ANIM_LOOP;
     obj->work.hopHome.left = 3;
     x = DIV((obj->part->homeX + obj->baseX * 2) / 0x100, 3);
     y = DIV((obj->part->homeY + obj->baseY * 2) / 0x100, 3);
@@ -444,15 +444,15 @@ void hero_hop_home_step(struct Actor *obj)
 /* Gets up and walks home. */
 void hero_drop_back_walk(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         struct ActorPart *hero = obj->part;
 
         path_set_end(obj, HOME_PX(hero), 0x100);
         path_set_speed(obj, 0x400);
         sprite_set_action(obj, 0, (hero->id == PART_ID_MARIO) ? 0x2002 : 0x204F, 0);
-        obj->sprite->oam.bits.flipX = 1;
-        obj->sprite->flags.bits.mode = ANIM_LOOP;
+        obj->sprite->oam.flipX = 1;
+        obj->sprite->flags.mode = ANIM_LOOP;
         obj->state = NULL;
         hero_finish_walk(obj);
     }
@@ -463,8 +463,7 @@ static inline s32 query_contact_inline(struct Actor *obj, struct Actor *other, s
 {
     if (kind != 3)
         return 1;
-    if ((obj->mode.byte & MODE_SIDE) == 4 && obj->attack != NULL &&
-        (obj->attack->openFlags & ATTACK_OPEN) == 0)
+    if (obj->mode.side == SIDE_ENEMY && obj->attack != NULL && (obj->attack->openFlags & ATTACK_OPEN) == 0)
         return 1;
     play_sound(0x2A, -1);
     if (other->part->id == PART_ID_MARIO)
@@ -545,7 +544,7 @@ s32 hammer_contact_check(struct Actor *obj, struct Actor *partner, s32 kind)
     angle = arc_tan2(objX - partnerX, objH - partnerH);
     /* degrees (8.8) to a 16-bit binary angle */
     facing = DIV((-partner->work.swing.angle) << 8, 360) & 0xFFFF;
-    if (partner->part->body.sprite->oam.bits.flipX)
+    if (partner->part->body.sprite->oam.flipX)
         angle = (angle + 0x8000) & 0xFFFF;
     if (angle < facing)
         angle += 0xFFFF;
@@ -569,7 +568,7 @@ struct Sprite *enemy_front_sprite(struct Actor *obj)
 
     for (child = obj->child; child != NULL; child = child->child)
     {
-        if (child->flags.bits.attached && child->sprite->depth < lowest->depth)
+        if (child->flags.attached && child->sprite->depth < lowest->depth)
             lowest = child->sprite;
     }
     head = obj->part;
@@ -583,7 +582,7 @@ struct Sprite *enemy_front_sprite(struct Actor *obj)
             child = part->body.child;
             for (; child != NULL; child = child->child)
             {
-                if (child->flags.bits.attached && child->sprite->depth < lowest->depth)
+                if (child->flags.attached && child->sprite->depth < lowest->depth)
                     lowest = child->sprite;
             }
             part = part->link;
@@ -600,13 +599,13 @@ void heroes_in_front_step(struct TaskNode *task)
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    if (mario->mode.bits.side == SIDE_HERO)
+    if (mario->mode.side == SIDE_HERO)
         mario->sprite->depth = sprite->depth - 2;
-    if (luigi->mode.bits.side == SIDE_HERO)
+    if (luigi->mode.side == SIDE_HERO)
         luigi->sprite->depth = sprite->depth - 2;
-    if (mario->mode.bits.side == SIDE_HERO)
+    if (mario->mode.side == SIDE_HERO)
     {
-        if (luigi->mode.bits.side == SIDE_HERO)
+        if (luigi->mode.side == SIDE_HERO)
         {
             s32 marioDepth = mario->drawGroup + (s8)mario->drawDepth;
             s32 luigiDepth = luigi->drawGroup + (s8)luigi->drawDepth;
@@ -620,17 +619,17 @@ void heroes_in_front_step(struct TaskNode *task)
             else
                 luigi->sprite->depth++;
         }
-        if (mario->mode.bits.side == SIDE_HERO && mario->state != NULL)
+        if (mario->mode.side == SIDE_HERO && mario->state != NULL)
             return;
     }
-    if (luigi->mode.bits.side == SIDE_HERO && luigi->state != NULL)
+    if (luigi->mode.side == SIDE_HERO && luigi->state != NULL)
         return;
     mario->drawGroup = 0;
     mario->drawDepth = 0;
     luigi->drawGroup = 0;
     luigi->drawDepth = 0;
-    mario->flags.bits.ownDepth = 0;
-    luigi->flags.bits.ownDepth = 0;
+    mario->flags.ownDepth = 0;
+    luigi->flags.ownDepth = 0;
     task->fn = NULL;
 }
 
@@ -642,16 +641,16 @@ void heroes_in_front_end(struct TaskNode *task)
     struct ActorPart *luigiPart = gWorld->slots[SLOT_LUIGI];
     struct Actor *luigi = &luigiPart->body;
 
-    if (marioPart->body.mode.bits.side == SIDE_HERO && mario->state != NULL)
+    if (marioPart->body.mode.side == SIDE_HERO && mario->state != NULL)
         return;
-    if (luigiPart->body.mode.bits.side == SIDE_HERO && luigi->state != NULL)
+    if (luigiPart->body.mode.side == SIDE_HERO && luigi->state != NULL)
         return;
     marioPart->body.drawGroup = 0;
     marioPart->body.drawDepth = 0;
     luigiPart->body.drawGroup = 0;
     luigiPart->body.drawDepth = 0;
-    marioPart->body.flags.bits.ownDepth = 0;
-    luigiPart->body.flags.bits.ownDepth = 0;
+    marioPart->body.flags.ownDepth = 0;
+    luigiPart->body.flags.ownDepth = 0;
     task->fn = NULL;
 }
 
@@ -678,7 +677,7 @@ void heroes_draw_in_front(struct Actor *obj)
             single |= 2;
             break;
         }
-        if (child->flags.bits.attached)
+        if (child->flags.attached)
             break;
     }
     if (single == 3)
@@ -729,8 +728,7 @@ u32 jump_contact_check(struct Actor *obj, struct Actor *other, u32 kind)
 {
     if (kind != 3)
         return 1;
-    if (obj->mode.bits.side == SIDE_ENEMY && obj->attack != NULL &&
-        (obj->attack->openFlags & ATTACK_OPEN) == 0)
+    if (obj->mode.side == SIDE_ENEMY && obj->attack != NULL && (obj->attack->openFlags & ATTACK_OPEN) == 0)
         return 1;
     play_sound(0x2A, -1);
     if (other->part->id == PART_ID_MARIO)
@@ -746,7 +744,7 @@ void hero_drop_back(struct Actor *obj)
     path_set_end(obj, (obj->baseX / 0x100) - 0x40, obj->baseY / 0x100, 0, 0x100);
     path_set_jump(obj, 0x700, (obj->baseZ / 0x100) + 0x18);
     sprite_set_action(obj, 0, gHeroPoseSprites[0][0][0] + ~obj->part->id, 0);
-    obj->sprite->flags.bits.hold = 1;
+    obj->sprite->flags.hold = 1;
     obj->state = hero_drop_back_land;
 }
 
@@ -755,7 +753,7 @@ void hero_hop_home_wait(struct Actor *obj)
 {
     if (obj->part->hp == 0)
     {
-        obj->part->battleFlags.bits.goingDown = 1;
+        obj->part->battleFlags.goingDown = 1;
         late_task_add(hero_ko_start, obj);
         obj->work.hopHome.left = 0;
         obj->state = hero_defeated_wait;
@@ -768,7 +766,7 @@ void hero_hop_home_wait(struct Actor *obj)
             return;
         }
         sprite_set_action(obj, 0, -1, 0);
-        obj->sprite->flags.bits.mode = ANIM_LOOP;
+        obj->sprite->flags.mode = ANIM_LOOP;
         obj->state = NULL;
     }
 }
@@ -785,7 +783,7 @@ void hero_jump_in_place(struct Actor *obj, u32 heightStep, u32 offsets)
 /* The bros run from the battle: both, or the one that carries the other. */
 void bros_start_fleeing(void)
 {
-    if (gWorld->brosFlags.bits.carrying)
+    if (gWorld->brosFlags.carrying)
         flee_carrying_start(&gWorld->active->body);
     else
         flee_start(&gWorld->active->body);
@@ -819,11 +817,11 @@ void actor_play_timed(struct Actor *obj, s32 action, s32 duration)
         if (duration > 0x7E)
             duration = 0x7F;
         pose->animSpeed = duration;
-        pose->flags.bits.mode = ANIM_HOLD_LAST;
+        pose->flags.mode = ANIM_HOLD_LAST;
     }
     else
     {
-        pose->flags.bits.mode = ANIM_LOOP;
+        pose->flags.mode = ANIM_LOOP;
     }
     obj->state = actor_play_timed_wait;
 }
@@ -851,7 +849,7 @@ s32 enemy_defeat_all_parts(struct Actor *obj)
     {
         for (cur = head->link;; cur = cur->link)
         {
-            if (cur->battleFlags.bits.staysUp)
+            if (cur->battleFlags.staysUp)
                 late_task_add(enemy_defeat_when_down, cur);
             else
                 enemy_defeat(&cur->body);
@@ -859,7 +857,7 @@ s32 enemy_defeat_all_parts(struct Actor *obj)
                 break;
         }
     }
-    if (head->battleFlags.bits.staysUp)
+    if (head->battleFlags.staysUp)
         late_task_add(enemy_defeat_when_down, head);
     else
         enemy_defeat(obj);
@@ -903,7 +901,7 @@ void actor_end_attack(struct Actor *obj)
     obj->state = NULL;
     obj->attack = NULL;
     obj->target = NULL;
-    if (obj->mode.bits.side == SIDE_HERO)
+    if (obj->mode.side == SIDE_HERO)
         battle_raise_events(BATTLE_EVENT_BRO_READY);
 }
 
@@ -959,7 +957,7 @@ struct ActorPart *other_active_hero(struct ActorPart *rec)
 
     if (cand == rec)
         cand = gWorld->heroes[1];
-    if (cand != NULL && cand->body.mode.bits.side == SIDE_HERO)
+    if (cand != NULL && cand->body.mode.side == SIDE_HERO)
         return cand;
     return NULL;
 }
@@ -1163,10 +1161,10 @@ void heroes_in_front_start(struct TaskNode *task)
     struct ActorPart *marioPart = gWorld->slots[SLOT_MARIO];
     struct ActorPart *luigiPart = gWorld->slots[SLOT_LUIGI];
 
-    if (marioPart->body.mode.bits.side == SIDE_HERO)
-        marioPart->body.flags.bits.ownDepth = 1;
-    if (luigiPart->body.mode.bits.side == SIDE_HERO)
-        luigiPart->body.flags.bits.ownDepth = 1;
+    if (marioPart->body.mode.side == SIDE_HERO)
+        marioPart->body.flags.ownDepth = 1;
+    if (luigiPart->body.mode.side == SIDE_HERO)
+        luigiPart->body.flags.ownDepth = 1;
     task->fn = heroes_in_front_step;
 }
 
@@ -1175,9 +1173,9 @@ void hero_drop_back_land(struct Actor *obj)
     if (path_step(obj) == 0)
     {
         play_sound(0x2E, -1);
-        obj->sprite->flags.bits.hold = 0;
+        obj->sprite->flags.hold = 0;
         effect_spawn_at(0x33, BASE_PX(obj), obj);
-        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        obj->sprite->flags.mode = ANIM_HOLD_LAST;
         obj->state = hero_drop_back_walk;
     }
 }
@@ -1213,7 +1211,7 @@ void enemy_defeat_when_down(struct TaskNode *task)
 {
     struct ActorPart *part = task->obj;
 
-    if (!part->battleFlags.bits.staysUp)
+    if (!part->battleFlags.staysUp)
     {
         enemy_defeat(&part->body);
         task->fn = NULL;
@@ -1233,12 +1231,12 @@ void enemy_go_home_wait(struct Actor *obj)
 void hero_jump_wait_landing(struct Actor *obj)
 {
     path_step(obj);
-    if (obj->flags.motion.done)
+    if (obj->flags.arrived)
     {
         if (ACTOR_ACTIVE(obj))
         {
             HERO_SET_ACTION(obj, HERO_LAND);
-            obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+            obj->sprite->flags.mode = ANIM_HOLD_LAST;
         }
         obj->state = hero_jump_landed;
     }
@@ -1268,7 +1266,7 @@ u8 path_step(struct Actor *obj)
     obj->posX = PATH_ENDS(obj->targetX)->to << 8;
     obj->posY = PATH_ENDS(obj->targetY)->to << 8;
     obj->posZ = PATH_ENDS(obj->targetZ)->to << 8;
-    obj->flags.bits.absTarget = 1;
+    obj->flags.absTarget = 1;
     return 0;
 }
 
@@ -1295,10 +1293,10 @@ u32 path_jump_step(struct Actor *obj)
         obj->posX = PATH_ENDS(obj->targetX)->to << 8;
         obj->posY = PATH_ENDS(obj->targetY)->to << 8;
         obj->posZ = 0;
-        obj->flags.bits.absTarget = 1;
+        obj->flags.absTarget = 1;
         return 0;
     }
-    obj->flags.bits.absTarget = 0;
+    obj->flags.absTarget = 0;
     return 1;
 }
 
@@ -1326,7 +1324,7 @@ u32 path_accel_step(struct Actor *obj)
     obj->posX = PATH_ENDS(obj->targetX)->to << 8;
     obj->posY = PATH_ENDS(obj->targetY)->to << 8;
     obj->posZ = PATH_ENDS(obj->targetZ)->to << 8;
-    obj->flags.bits.absTarget = 1;
+    obj->flags.absTarget = 1;
     return 0;
 }
 
@@ -1365,7 +1363,7 @@ void path_set_speed(struct Actor *obj, u32 speed)
     if (rate > 0x4000)
         rate = 0x4000;
     obj->motionStart = rate;
-    obj->flags.bits.absTarget = 0;
+    obj->flags.absTarget = 0;
 }
 
 /* Works out the curve of a jump to the height arcHeight and the progress per frame at the speed `value`,
@@ -1403,7 +1401,7 @@ void path_set_jump_speed(struct Actor *obj, u32 value)
     sum = DIV(((outA * (step - th->from)) / 0x40) * outA, outB * (outB / 0x40));
     root = SQRT(dx * dx + dy * dy + sum * sum);
     obj->motionStart = root != 0 ? DIV((value << 6) + root / 2, root) : 0x4000;
-    obj->flags.bits.absTarget = 0;
+    obj->flags.absTarget = 0;
     obj->dhStep = outA;
     obj->ground = outB;
 }
@@ -1440,7 +1438,7 @@ void path_set_accel(struct Actor *obj, u32 startSpeed, u32 accel)
     if (step > 0x600)
         step = 0x600;
     obj->motionStart = step;
-    obj->flags.bits.absTarget = 0;
+    obj->flags.absTarget = 0;
 }
 
 /* Makes the path take `value` frames. */
@@ -1491,24 +1489,24 @@ u32 path_advance_flagged(struct Actor *obj)
     obj->progress = next;
     if (next <= 0x3FFF)
         return 1;
-    obj->flags.bits.absTarget = 1;
+    obj->flags.absTarget = 1;
     return 0;
 }
 
 /* A hero whose move along a path is done stands, and the state it had before comes back. */
-#define HERO_STAND_WHEN_DONE(obj)                           \
-    {                                                       \
-        if ((obj)->flags.motion.done)                       \
-        {                                                   \
-            if (ACTOR_ACTIVE(obj))                          \
-            {                                               \
-                sprite_set_action(obj, 0, -1, 0);           \
-                (obj)->sprite->oam.bits.flipX = 0;          \
-                (obj)->sprite->flags.bits.mode = ANIM_LOOP; \
-            }                                               \
-            (obj)->state = (obj)->savedState;               \
-            (obj)->savedState = NULL;                       \
-        }                                                   \
+#define HERO_STAND_WHEN_DONE(obj)                      \
+    {                                                  \
+        if ((obj)->flags.arrived)                      \
+        {                                              \
+            if (ACTOR_ACTIVE(obj))                     \
+            {                                          \
+                sprite_set_action(obj, 0, -1, 0);      \
+                (obj)->sprite->oam.flipX = 0;          \
+                (obj)->sprite->flags.mode = ANIM_LOOP; \
+            }                                          \
+            (obj)->state = (obj)->savedState;          \
+            (obj)->savedState = NULL;                  \
+        }                                              \
     }
 
 void hero_jump_landed(struct Actor *obj)
@@ -1522,7 +1520,7 @@ void hero_jump(struct Actor *obj)
     if (ACTOR_ACTIVE(obj))
     {
         HERO_SET_ACTION(obj, HERO_JUMP);
-        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        obj->sprite->flags.mode = ANIM_HOLD_LAST;
     }
     obj->state = hero_jump_wait_landing;
 }
@@ -1533,7 +1531,7 @@ void hero_crouch_and_jump(struct Actor *obj)
     if (ACTOR_ACTIVE(obj))
     {
         HERO_SET_ACTION(obj, HERO_WIND_UP);
-        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        obj->sprite->flags.mode = ANIM_HOLD_LAST;
     }
     obj->savedState = obj->state;
     obj->state = hero_crouch_release;
@@ -1555,12 +1553,12 @@ void hero_finish_walk(struct Actor *obj)
 
 void hero_crouch_release(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         if (ACTOR_ACTIVE(obj))
         {
             HERO_SET_ACTION(obj, HERO_FALL);
-            obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+            obj->sprite->flags.mode = ANIM_HOLD_LAST;
         }
         obj->state = hero_jump_wait_landing;
     }
@@ -1569,7 +1567,7 @@ void hero_crouch_release(struct Actor *obj)
 void actor_finish_path_wait(struct Actor *obj)
 {
     path_step(obj);
-    if (obj->flags.motion.done)
+    if (obj->flags.arrived)
     {
         obj->state = obj->savedState;
         obj->savedState = NULL;

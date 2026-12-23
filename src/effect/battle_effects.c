@@ -137,7 +137,7 @@ void point_model_spawn(u32 x, u32 y, u32 z, u32 frames, void (*step)(struct Poin
     model->timer = frames;
     model->mirrored = mirrored;
     sprite = sprite_create(spriteId, anim, 2, 1);
-    sprite->oam.flip.x = flipX;
+    sprite->oam.flipX = flipX;
     model->sprite = sprite;
     total = count;
     out = heap_alloc_block(1, (count * 3 + stateWords) << 2, gPairFxTag);
@@ -178,7 +178,7 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct Actor *owner)
     if (type == 0)
         return NULL;
     if (owner != NULL)
-        mirror = owner->sprite->oam.bits.flipX;
+        mirror = owner->sprite->oam.flipX;
     else
         mirror = 0;
     switch (type)
@@ -198,7 +198,7 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct Actor *owner)
         data = owner->part;
         if (data == NULL)
             return NULL;
-        data->battleFlags.bits.goingDown = 0;
+        data->battleFlags.goingDown = 0;
         part_leave_ring(data);
         battle_raise_events_and_pause(BATTLE_EVENT_ENEMY_GONE);
         break;
@@ -253,7 +253,7 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct Actor *owner)
             owner->returnSprite = tile;
             owner->returnAction = attr;
             owner->sprite->callback = (SpriteCallback)actor_end_fx_action;
-            owner->sprite->gfx.bits.callAlways = 0;
+            owner->sprite->gfx.callAlways = 0;
             owner->sprite->callbackArg = (s32)owner->part;
             return NULL;
         case FX_KIND_PARTICLES:
@@ -316,7 +316,7 @@ void fx_script_step(struct EffectTask *fx)
             fx->fn = NULL;
             return;
         case FX_WAIT_OWNER_IDLE:
-            if (fx->u.owner != NULL && fx->u.owner->state != NULL && fx->u.owner->mode.bits.side != SIDE_OUT)
+            if (fx->u.owner != NULL && fx->u.owner->state != NULL && fx->u.owner->mode.side != SIDE_OUT)
                 return;
             break;
         case FX_WAIT_NOT_BUSY:
@@ -324,7 +324,7 @@ void fx_script_step(struct EffectTask *fx)
                 return;
             break;
         case FX_WAIT_OWNER_LANDED:
-            if (fx->u.owner != NULL && fx->u.owner->mode.bits.side != SIDE_OUT &&
+            if (fx->u.owner != NULL && fx->u.owner->mode.side != SIDE_OUT &&
                 fx->u.owner->posZ != fx->u.owner->part->homeZ)
                 return;
             break;
@@ -340,7 +340,7 @@ void fx_script_step(struct EffectTask *fx)
 
                 if (data != NULL)
                 {
-                    data->battleFlags.bits.goingDown = 0;
+                    data->battleFlags.goingDown = 0;
                     part_leave_ring(data);
                     battle_raise_events_and_pause(BATTLE_EVENT_ENEMY_GONE);
                 }
@@ -352,17 +352,17 @@ void fx_script_step(struct EffectTask *fx)
             break;
         case FX_OP_DIM:
             /* only one at a time: gWorld[0xC] bit 1 is cleared by FX_OP_DIM_END */
-            if (!gWorld->brosFlags.bits.dimmed)
+            if (!gWorld->brosFlags.dimmed)
             {
                 battle_fade_start_background(4, (u16)args[0], args[1]);
                 ((struct TaskNode *)blocking_task_add(fx_dim_countdown))->timer = args[2];
-                gWorld->brosFlags.bits.dimmed = 1;
+                gWorld->brosFlags.dimmed = 1;
             }
             args += 3;
             break;
         case FX_OP_DIM_END:
             battle_fade_resume(1, -1);
-            gWorld->brosFlags.bits.dimmed = 0;
+            gWorld->brosFlags.dimmed = 0;
             break;
         case FX_OP_LIGHT_START:
             light_shape_start((u16)args[0]);
@@ -473,7 +473,7 @@ void fx_spawn_list_step(struct EffectTask *fx)
             s32 x = fx->x;
             struct Actor *owner = fx->u.owner;
 
-            if (owner != NULL && owner->sprite->oam.bits.flipX)
+            if (owner != NULL && owner->sprite->oam.flipX)
                 x -= rec[1];
             else
                 x += rec[1];
@@ -522,7 +522,7 @@ void fx_keyframes_step(struct EffectTask *fx)
     {
         for (child = owner->child; child != NULL; child = child->child)
         {
-            if (child->flags.bits.attached)
+            if (child->flags.attached)
                 actor_apply_keyframes(child, offsetTrack, sizeTrack);
         }
         listHead = owner->part;
@@ -568,7 +568,7 @@ void fx_keyframes_step(struct EffectTask *fx)
         }
         else if (key[0] == timer)
         {
-            if (!owner->sprite->flags.bits.hidden)
+            if (!owner->sprite->flags.hidden)
                 sprite_set_action(owner, key[1], 0, 0);
         }
     }
@@ -942,7 +942,7 @@ void light_shape_start(u32 color)
             *p-- = 0xEEEEEEEE;
         BG_PALETTE(14)[14] = rgb;
         gSys.bgPalDirty |= 0x4000;
-        gWorld->displayFlags.bits.lineBuffer = 0;
+        gWorld->displayFlags.lineBuffer = 0;
     }
 }
 
@@ -974,7 +974,7 @@ void light_shape_draw_circle(s32 x, s32 y, s32 z, u32 radius)
     if (gWorld->savedIrq != NULL)
     {
         battle_map_world_to_screen(gWorld->battleMap, &x, &y, &z, 0);
-        out = gWorkBuf->lines.windows[gWorld->displayFlags.bits.lineBuffer];
+        out = gWorkBuf->lines.windows[gWorld->displayFlags.lineBuffer];
         radiusSq = radius * radius;
         for (row = 0; row < 160; row++)
         {
@@ -1179,8 +1179,8 @@ void light_shape_draw_polygon(s32 x, s32 y, s32 z)
 
     if (gWorld->savedIrq == NULL)
         return;
-    gWorld->displayFlags.bits.lineBuffer ^= 1;
-    rows = (u8 *)gWorkBuf->lines.windows[gWorld->displayFlags.bits.lineBuffer];
+    gWorld->displayFlags.lineBuffer ^= 1;
+    rows = (u8 *)gWorkBuf->lines.windows[gWorld->displayFlags.lineBuffer];
     pts = gWorkBuf->points;
     n = gWorld->pointCount;
     MEM_FILL(-1, rows, 0x280);
@@ -1289,7 +1289,7 @@ void fx_move_map_step(struct EffectTask *task)
     if (task->timer < 0)
     {
         battle_map_move_camera(gWorld->battleMap, -task->x, -task->y);
-        gWorld->flags.bits.mapMoves = 0;
+        gWorld->flags.mapMoves = 0;
         task->fn = NULL;
     }
     else
@@ -1418,7 +1418,7 @@ void build_corner_affine_inverse(void)
             return;
         if (pd < -0x7FFF)
             return;
-        slot = gWorld->affine.bits.affineNext--;
+        slot = gWorld->affine.affineNext--;
         affine = OAM_AFFINE(slot);
         affine->pa = pa;
         affine->pb = pb;
@@ -1509,13 +1509,13 @@ void fx_move_map_start(struct EffectTask *task)
 {
     s16 *path;
 
-    if (gWorld->flags.bits.mapMoves)
+    if (gWorld->flags.mapMoves)
     {
         task->fn = NULL;
     }
     else
     {
-        gWorld->flags.bits.mapMoves = 1;
+        gWorld->flags.mapMoves = 1;
         path = task->script;
         task->x = 0;
         task->y = 0;
@@ -1666,7 +1666,7 @@ void actor_apply_keyframes(struct Actor *obj, u32 offsetTrack, u32 sizeTrack)
     {
         const s16 *offset = &gFxKeyframes[offsetTrack];
 
-        if (sprite->oam.bits.flipX)
+        if (sprite->oam.flipX)
             sprite->x -= offset[0];
         else
             sprite->x += offset[0];
@@ -1723,10 +1723,10 @@ void actor_end_fx_action(struct Sprite *sprite, struct ActorPart *part)
     part->body.returnAction = 0;
     sprite->callback = NULL;
     sprite->callbackArg = 0;
-    if (image != 0 && part->body.mode.bits.hold != 0)
+    if (image != 0 && part->body.mode.hold != 0)
     {
         sprite_set_action(&part->body, action, image, 0);
-        part->body.mode.bits.hold = 0;
+        part->body.mode.hold = 0;
     }
 }
 
@@ -1763,16 +1763,16 @@ void light_shape_vblank(u32 arg0, u32 arg1, u32 arg2, u32 arg3)
 {
     gWorld->savedIrq();
     DmaStop(0);
-    DmaSet(0, gWorkBuf->lines.windows[gWorld->displayFlags.bits.lineBuffer], REG_ADDR_WIN0H,
+    DmaSet(0, gWorkBuf->lines.windows[gWorld->displayFlags.lineBuffer], REG_ADDR_WIN0H,
            DMA_EACH_HBLANK(DMA_32BIT | DMA_DEST_RELOAD, 1));
-    REG_WINH = *gWorkBuf->lines.windows[gWorld->displayFlags.bits.lineBuffer];
+    REG_WINH = *gWorkBuf->lines.windows[gWorld->displayFlags.lineBuffer];
 }
 
 void fx_sprite_step(struct EffectTask *task)
 {
     struct Sprite *sprite = task->u.sprite;
 
-    if (!sprite->flags.bits.animDone)
+    if (!sprite->flags.animDone)
     {
         sprite_place_at((u16 *)sprite, task->x, task->y, task->z, 0);
     }

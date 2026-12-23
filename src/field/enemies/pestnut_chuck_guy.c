@@ -58,7 +58,7 @@ void pestnut_wait_hidden(struct Room *room, struct FieldObj *enemy)
 /* Once it has opened: walks to the point `next` of its sensor, away from the tree. */
 void pestnut_start_leave(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
-    if (enemy->sprite->flags.bits.animDone)
+    if (enemy->sprite->flags.animDone)
     {
         struct FieldObjWander *wander = &enemy->ai.params.wander;
         const struct HuntSensor *sensor = enemy->ai.sensor;
@@ -196,7 +196,7 @@ void chuck_guy_start_wander(struct Room *room, struct FieldObj *enemy, struct En
                     wander->stepYChance, BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
     enemy->dir = speed_dir8(&enemy->speedX, &enemy->speedY);
     enemy->state = OBJ_STATE_TURN_WALK;
-    enemy->sprite->flags.bits.mode = ANIM_LOOP;
+    enemy->sprite->flags.mode = ANIM_LOOP;
     enemy->sprite->animSpeed = *(wander->animSpeed + mood);
     obj_set_dir_anim(enemy, DIV(enemy->dir, 2), 0);
     ai->index = mood;
@@ -295,16 +295,16 @@ void chuck_guy_start_throw(struct Room *room, struct FieldObj *enemy, struct Ene
     if (axis_length(dx) > axis_length(dy))
     {
         enemy->sprite->anim = 4;
-        enemy->sprite->oam.bits.flipX = dx >> 31;
+        enemy->sprite->oam.flipX = dx >> 31;
     }
     else
     {
         enemy->sprite->anim = (dy >= 0) ? 5 : 3;
-        enemy->sprite->oam.bits.flipX = 0;
+        enemy->sprite->oam.flipX = 0;
     }
     obj_reload_anim(enemy);
     enemy->state = OBJ_STATE_PLAY;
-    enemy->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+    enemy->sprite->flags.mode = ANIM_HOLD_LAST;
     enemy->sprite->animSpeed = OF_MOOD(params->jumpAnimSpeed, ai);
     steps->now = chuck_guy_wind_up;
 }
@@ -336,17 +336,17 @@ void chuck_guy_throw(struct Room *room, struct FieldObj *enemy, struct EnemyStep
     if (axis_length(dx) > axis_length(dy))
     {
         enemy->sprite->anim = 4;
-        enemy->sprite->oam.bits.flipX = dx >> 31;
+        enemy->sprite->oam.flipX = dx >> 31;
     }
     else
     {
         enemy->sprite->anim = dy >= 0 ? 5 : 3;
-        enemy->sprite->oam.bits.flipX = 0;
+        enemy->sprite->oam.flipX = 0;
     }
     sprite_set_anim(enemy->sprite, enemy->sprite->anim, 1, NULL, 0);
     enemy->state = OBJ_STATE_STILL;
     body->sprite->anim = enemy->sprite->anim + 3;
-    body->sprite->oam.bits.flipX = enemy->sprite->oam.bits.flipX;
+    body->sprite->oam.flipX = enemy->sprite->oam.flipX;
     obj_reload_anim(body);
     obj_set_active(body, 1);
     obj_set_visible(body, 1);
@@ -362,7 +362,7 @@ void chuck_guy_fly_body(struct Room *room, struct FieldObj *enemy, struct EnemyS
     u8 hit;
     u8 i;
 
-    if (enemy->sprite->flags.bits.animDone)
+    if (enemy->sprite->flags.animDone)
         enemy->state = OBJ_STATE_STILL;
     body->posX += body->speedX;
     body->posY += body->speedY;

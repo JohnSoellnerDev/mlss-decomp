@@ -335,7 +335,7 @@ static inline void back_bro_step_jump(struct Room *room)
 #define BRO_THROW_GLOW(who)                                              \
     {                                                                    \
         sprite_set_anim((who)->u.bro.attached, GLOW_THROWN, 0, NULL, 0); \
-        (who)->u.bro.attached->flags.bits.mode = ANIM_HOLD_LAST;         \
+        (who)->u.bro.attached->flags.mode = ANIM_HOLD_LAST;              \
     }
 
 /* `first` is one bro, `second` the other: both look as they do when they do nothing special. */

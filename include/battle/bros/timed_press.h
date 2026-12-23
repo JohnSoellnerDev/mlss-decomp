@@ -25,7 +25,7 @@
 #define PRESS_SLOW_DOWN(mover, start, percent, a, b, partner) \
     if (step_reached(mover, start))                           \
     {                                                         \
-        if (gWorld->brosFlags.bits.slowPress)                 \
+        if (gWorld->brosFlags.slowPress)                      \
             body_speed_##percent(a, b, partner);              \
         else                                                  \
             body_speed_100(a, b, partner);                    \
@@ -103,10 +103,10 @@
 
 /* Mario's button for the advanced form of a Bros. Attack: always shown once it is known, else only a
  * glimpse */
-#define SHOW_ADVANCE_PROMPT(mario, x, y)                \
-    if (gWorld->mode.bits.advance == ADVANCE_KNOWN)     \
-        hero_show_button(mario, A_BUTTON, x, y, 0);     \
-    else if (gWorld->mode.bits.advance == ADVANCE_HINT) \
+#define SHOW_ADVANCE_PROMPT(mario, x, y)            \
+    if (gWorld->mode.advance == ADVANCE_KNOWN)      \
+        hero_show_button(mario, A_BUTTON, x, y, 0); \
+    else if (gWorld->mode.advance == ADVANCE_HINT)  \
     hero_show_button(mario, 0xFF000000, x, y, 0)
 
 /* The window in which Mario's button leads on in the advanced form */
@@ -136,7 +136,7 @@
     {                                                                                                  \
         hero_show_button(luigi, B_BUTTON, promptX, promptY, 0);                                        \
         SHOW_ADVANCE_PROMPT(mario, hintX, hintY);                                                      \
-        if (gWorld->mode.bits.advance != ADVANCE_NONE && (gSys.keys[1].pressed & A_BUTTON))            \
+        if (gWorld->mode.advance != ADVANCE_NONE && (gSys.keys[1].pressed & A_BUTTON))                 \
         {                                                                                              \
             battle_word_show(7, mario, advPoseX, advPoseY);                                            \
             hero_hide_button(luigi);                                                                   \
@@ -268,7 +268,7 @@
 #define TIMED_PRESS(mover, slowStart, percent, pressStart, pressEnd, presser, key, promptX, promptY, pose,   \
                     poseX, poseY, mario, luigi, target)                                                      \
     if (actor_progress(mover) < pressEnd)                                                                    \
-        (mover)->flags.bits.absTarget = 0;                                                                   \
+        (mover)->flags.absTarget = 0;                                                                        \
     if (TIMING_RESULT(mover) == TIMING_PENDING)                                                              \
     {                                                                                                        \
         PRESS_SLOW_DOWN(mover, slowStart, percent, mario, luigi, target);                                    \
@@ -314,7 +314,7 @@
             else                                                                                          \
                 effect_spawn_at(weakEffect, weakPos, target);                                             \
             SET_TIMING_RESULT(hero, TIMING_PENDING);                                                      \
-            (hero)->flags.bits.absTarget = 1;                                                             \
+            (hero)->flags.absTarget = 1;                                                                  \
         }                                                                                                 \
     }
 #define PRESS_HIT(hero, start, end, target, hits, weakStep, goodStep, weakEffect, goodEffect) \

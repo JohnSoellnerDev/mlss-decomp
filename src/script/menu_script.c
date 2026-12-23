@@ -37,7 +37,7 @@ extern const u8 gHeapTagMenuEmotes[];
 /* Sets the sprite's mirror bit. */
 static inline void sprite_set_flip(struct Sprite *spr, u32 flag)
 {
-    spr->oam.bits.flipX = flag;
+    spr->oam.flipX = flag;
 }
 
 /* the menu screen a script runs in */
@@ -137,7 +137,7 @@ struct TileHeap *menu_script_init_text(struct MenuScript *script, u8 layer, u8 p
         text_layer_init(heap_new(sizeof(struct TextLayer), 0, gHeapTagMenuText, 0), vramAddr, textSize, 0xA);
     script->text = text;
     text_layer_set_bg(text, layer, pal, gfx, 2, bgArg, &state->vars[SCRIPT_VAR(52)], NULL, NULL);
-    script->text->state->flags.bits.keepMap = 0;
+    script->text->state->flags.keepMap = 0;
     script->emotes = emotes_init(heap_new(sizeof(struct Emotes), 0, gHeapTagMenuEmotes, 0));
     script->state->usesTweens = keepTweens == 0;
     if (keepTweens == 0)
@@ -215,10 +215,10 @@ void menu_slot_save_sprite(struct MenuScript *script, u8 index)
     {
         entry->savedDepth = sprite->depth;
         entry->savedAnimSpeed = sprite->animSpeed;
-        entry->savedPrio0 = sprite->priority.bits.prio0;
-        entry->savedPrio1 = sprite->priority.bits.prio1;
-        entry->savedPrio2 = sprite->priority.bits.prio2;
-        entry->savedPrio3 = sprite->priority.bits.prio3;
+        entry->savedPrio0 = sprite->priority.prio0;
+        entry->savedPrio1 = sprite->priority.prio1;
+        entry->savedPrio2 = sprite->priority.prio2;
+        entry->savedPrio3 = sprite->priority.prio3;
     }
     else
     {
@@ -238,10 +238,10 @@ void menu_slot_restore_sprite(struct MenuScript *script, u8 idx)
 
     node->depth = entry->savedDepth;
     node->animSpeed = entry->savedAnimSpeed;
-    node->priority.bits.prio0 = entry->savedPrio0;
-    node->priority.bits.prio1 = entry->savedPrio1;
-    node->priority.bits.prio2 = entry->savedPrio2;
-    node->priority.bits.prio3 = entry->savedPrio3;
+    node->priority.prio0 = entry->savedPrio0;
+    node->priority.prio1 = entry->savedPrio1;
+    node->priority.prio2 = entry->savedPrio2;
+    node->priority.prio3 = entry->savedPrio3;
 }
 
 /* Returns 0 when the thread has a command to run. At the end of its script its caller goes on and the queued
@@ -573,7 +573,7 @@ u32 cmd_menu_own_set_value(struct MenuScript *script, void *unused, u32 *args)
     {
         struct Sprite *sprite = SCRIPT_TWEEN(script, index).sprite;
 
-        sprite->priority.bits.prio0 = sprite->priority.bits.prio1 = *args & 3;
+        sprite->priority.prio0 = sprite->priority.prio1 = *args & 3;
         break;
     }
     }
@@ -608,7 +608,7 @@ u32 cmd_menu_slot_play_sprite_anim(struct MenuScript *script, struct ScriptThrea
     tween_set_anim(SCRIPT_SCREEN(script), args[0], args[2], 0);
     menu_slot_restore_sprite(script, args[0]);
     sprite = SCRIPT_TWEEN(script, args[0]).sprite;
-    sprite->flags.bits.hold = 0;
+    sprite->flags.hold = 0;
     sprite_set_flip(sprite, args[3]);
     return thread_wait_for_anim(script->ctx, thread, sprite, args[4], 0);
 }
@@ -846,7 +846,7 @@ u32 cmd_menu_slot_show_frame(struct MenuScript *script, void *unused, u32 *args)
 {
     tween_set_anim(SCRIPT_SCREEN(script), args[0], SCRIPT_TWEEN(script, args[0]).sprite->animCount, args[1]);
     sprite_set_flip(SCRIPT_TWEEN(script, args[0]).sprite, args[2]);
-    SCRIPT_TWEEN(script, args[0]).sprite->flags.bits.hold = 1;
+    SCRIPT_TWEEN(script, args[0]).sprite->flags.hold = 1;
     return 1;
 }
 
@@ -855,7 +855,7 @@ u32 cmd_menu_slot_show_anim(struct MenuScript *script, void *unused, u32 *args)
 {
     tween_set_anim(SCRIPT_SCREEN(script), args[0], args[1], args[2]);
     sprite_set_flip(SCRIPT_TWEEN(script, args[0]).sprite, args[3]);
-    SCRIPT_TWEEN(script, args[0]).sprite->flags.bits.hold = 1;
+    SCRIPT_TWEEN(script, args[0]).sprite->flags.hold = 1;
     return 1;
 }
 
@@ -867,7 +867,7 @@ u32 cmd_menu_slot_play_anim(struct MenuScript *script, struct ScriptThread *thre
     tween_set_anim(SCRIPT_SCREEN(script), args[0], args[1], 0);
     spr = SCRIPT_TWEEN(script, args[0]).sprite;
     sprite_set_flip(spr, args[2]);
-    spr->flags.bits.hold = 0;
+    spr->flags.hold = 0;
     return thread_wait_for_anim(script->ctx, thread, spr, args[3], 0);
 }
 
@@ -879,7 +879,7 @@ u32 cmd_menu_slot_show_sprite_anim(struct MenuScript *script, void *unused, u32 
     tween_set_anim(SCRIPT_SCREEN(script), args[0], args[2], args[3]);
     menu_slot_restore_sprite(script, args[0]);
     sprite_set_flip(SCRIPT_TWEEN(script, args[0]).sprite, args[4]);
-    SCRIPT_TWEEN(script, args[0]).sprite->flags.bits.hold = 1;
+    SCRIPT_TWEEN(script, args[0]).sprite->flags.hold = 1;
     return 1;
 }
 
@@ -890,7 +890,7 @@ u32 cmd_menu_own_show_anim(struct MenuScript *script, void *unused, u32 *args)
 
     tween_set_anim(SCRIPT_SCREEN(script), slot, args[0], args[1]);
     sprite_set_flip(SCRIPT_TWEEN(script, slot).sprite, args[2]);
-    SCRIPT_TWEEN(script, slot).sprite->flags.bits.hold = 1;
+    SCRIPT_TWEEN(script, slot).sprite->flags.hold = 1;
     return 1;
 }
 
@@ -901,7 +901,7 @@ u32 cmd_menu_own_play_anim(struct MenuScript *script, struct ScriptThread *threa
 
     tween_set_anim(SCRIPT_SCREEN(script), slot, args[0], 0);
     spr = SCRIPT_TWEEN(script, slot).sprite;
-    spr->flags.bits.hold = 0;
+    spr->flags.hold = 0;
     sprite_set_flip(spr, args[1]);
     return thread_wait_for_anim(script->ctx, thread, spr, args[2], 0);
 }
@@ -915,7 +915,7 @@ u32 cmd_menu_own_show_sprite_anim(struct MenuScript *script, void *unused, u32 *
     tween_set_anim(SCRIPT_SCREEN(script), index, args[1], args[2]);
     menu_slot_restore_sprite(script, index);
     sprite_set_flip(SCRIPT_TWEEN(script, index).sprite, args[3]);
-    SCRIPT_TWEEN(script, index).sprite->flags.bits.hold = 1;
+    SCRIPT_TWEEN(script, index).sprite->flags.hold = 1;
     return 1;
 }
 
@@ -929,7 +929,7 @@ u32 cmd_menu_own_play_sprite_anim(struct MenuScript *script, struct ScriptThread
     tween_set_anim(SCRIPT_SCREEN(script), slot, args[1], 0);
     menu_slot_restore_sprite(script, slot);
     spr = SCRIPT_TWEEN(script, slot).sprite;
-    spr->flags.bits.hold = 0;
+    spr->flags.hold = 0;
     sprite_set_flip(spr, args[2]);
     return thread_wait_for_anim(script->ctx, thread, spr, args[3], 0);
 }
@@ -950,7 +950,7 @@ u32 cmd_menu_stop_slot_script(struct MenuScript *script, void *unused, u32 *args
 
     thread->flags = 0;
     thread->pc = thread->end;
-    sprite->flags.bits.mode = ANIM_HOLD_LAST;
+    sprite->flags.mode = ANIM_HOLD_LAST;
     return 1;
 }
 
@@ -1048,15 +1048,15 @@ void menu_script_count_anim(struct MenuScript *script, struct ScriptThread *thre
 {
     struct Sprite *obj = SCRIPT_TWEEN(script, index).sprite;
 
-    obj->flags.bits.mode = ANIM_HOLD_LAST;
-    if (obj->flags.bits.animDone)
+    obj->flags.mode = ANIM_HOLD_LAST;
+    if (obj->flags.animDone)
     {
         if (--thread->waitTimer == 0)
         {
-            obj->flags.bits.hold = 1;
+            obj->flags.hold = 1;
             thread->flags ^= SCRIPT_WAIT_ANIM;
         }
-        obj->flags.bits.mode = ANIM_LOOP;
+        obj->flags.mode = ANIM_LOOP;
     }
 }
 

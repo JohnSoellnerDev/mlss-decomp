@@ -25,12 +25,12 @@ void starkiss_kiss_blow(struct Actor *obj)
 {
     struct Actor *child;
 
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 7, 0, 0);
         effect_spawn_at(0x12AB, BASE_PX(obj), obj);
         child = actor_spawn(obj->part, 0x40F4, obj->baseX / 0x100 - 12, obj->baseY / 0x100 + 2,
-                            obj->baseZ / 0x100 + 16, obj->sprite->oam.bits.flipX, 1);
+                            obj->baseZ / 0x100 + 16, obj->sprite->oam.flipX, 1);
         obj->child = child;
         obj_child_flags(obj, child, 1);
         SEND_SHOT(child, obj);
@@ -102,7 +102,7 @@ s32 kiss_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 
 void starkiss_kiss_end(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         play_sound(0xD8, -1);
         sprite_set_action(obj, 8, 0, 0);
@@ -145,7 +145,7 @@ void starkiss_kiss_start(struct Actor *obj)
 
 void starkiss_kiss_walk(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 3, 0, 0);
         MOVE_TO(obj, 0x6000, 0x6800, obj->baseZ, 0x200);
@@ -168,7 +168,7 @@ void starkiss_kiss_show_hero(struct Actor *obj)
 
 void starkiss_kiss_pucker(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone && --obj->timer <= 0)
+    if (obj->sprite->flags.animDone && --obj->timer <= 0)
     {
         sprite_set_action(obj, 6, 0, 0);
         play_sound(0xAE, -1);

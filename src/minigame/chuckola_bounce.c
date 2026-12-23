@@ -419,7 +419,7 @@ void chuckola_bro_place(struct ChuckolaBro *bro, u32 mode, u32 angle, struct Vec
         sprite_set_anim(bro->base.sprite, anim, 0, NULL, 0);
         bro->base.anim = mode;
         if (mode == 0)
-            bro->base.sprite->flags.bits.hold = 1;
+            bro->base.sprite->flags.hold = 1;
     }
 }
 
@@ -455,9 +455,9 @@ struct ChuckolaPair *chuckola_pair_init(struct ChuckolaPair *pair, struct MiniOb
         mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagChuckolaLine, 0), CHUCKOLA_OBJ_LINE);
     mini_obj_list_append(objList, pair->line);
     mini_obj_create_sprite(pair->line, 4, SPRITE_CHUCKOLA_BOUNCE, 0, CHUCKOLA_ANIM_LINE, 2);
-    pair->line->sprite->flags.bits.hold = 1;
+    pair->line->sprite->flags.hold = 1;
     mini_obj_create_sprite(&pair->bros[0]->base, 4, SPRITE_CHUCKOLA_BOUNCE, 0, CHUCKOLA_ANIM_MARIO, 2);
-    pair->bros[0]->base.sprite->flags.bits.hold = 1;
+    pair->bros[0]->base.sprite->flags.hold = 1;
     do
     {
         pair->barriers[0] =
@@ -466,7 +466,7 @@ struct ChuckolaPair *chuckola_pair_init(struct ChuckolaPair *pair, struct MiniOb
         mini_obj_create_sprite(pair->barriers[0], 4, SPRITE_CHUCKOLA_BOUNCE, 0, CHUCKOLA_ANIM_BARRIER, 2);
         mini_obj_hide(pair->barriers[0]);
         mini_obj_create_sprite(&pair->bros[1]->base, 4, SPRITE_CHUCKOLA_BOUNCE, 0, CHUCKOLA_ANIM_LUIGI, 2);
-        pair->bros[1]->base.sprite->flags.bits.hold = 1;
+        pair->bros[1]->base.sprite->flags.hold = 1;
         pair->barriers[1] =
             mini_obj_init(heap_new(sizeof(struct MiniObj), 0, followerTag, 0), CHUCKOLA_OBJ_BARRIER);
         mini_obj_list_append(objList, pair->barriers[1]);
@@ -567,7 +567,7 @@ static inline void pair_reset(struct ChuckolaPair *pair)
 
 static inline void trail_step(struct MiniObj *trail, struct MiniObjList *list)
 {
-    if (trail->sprite->flags.bits.hold)
+    if (trail->sprite->flags.hold)
     {
         mini_obj_list_unlink(list, trail);
         if (trail != NULL)
@@ -792,7 +792,7 @@ void chuckola_rock_step(struct ChuckolaRock *rock, struct ChuckolaPair *pair, st
             rock->time = ROCK_LIFETIME;
             sprite_set_anim(rock->base.sprite, CHUCKOLA_ANIM_ROCK_BOUNCED, 0, NULL, 0);
             sprite_set_anim(pair->line->sprite, CHUCKOLA_ANIM_LINE, 0, NULL, 0);
-            pair->line->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+            pair->line->sprite->flags.mode = ANIM_HOLD_LAST;
             dx = pair->lineEnd.x - pair->lineStart.x;
             dy = pair->lineEnd.z - pair->lineStart.z;
             proj = DIV((rock->velocity.x * dx + rock->velocity.z * dy) << 4, (dx * dx + dy * dy) >> 8);
@@ -902,7 +902,7 @@ struct Chuckorok *chuckorok_init(struct Chuckorok *chuckorok, s32 centerX, s32 c
     mini_obj_init(&chuckorok->base, CHUCKOLA_OBJ_CHUCKOROK);
     chuckorok->base.vtable = gClassChuckorok;
     mini_obj_create_sprite(&chuckorok->base, 4, SPRITE_CHUCKOLA_BOUNCE, 0, CHUCKOROK_ANIM_THROW, 2);
-    chuckorok->base.sprite->flags.bits.hold = 1;
+    chuckorok->base.sprite->flags.hold = 1;
     sprite = chuckorok->base.sprite;
     sprite->scaleY = 0x200;
     sprite->scaleX = 0x200;
@@ -999,7 +999,7 @@ u8 chuckorok_step(struct Chuckorok *chuckorok, struct ChuckolaPair *pair, u32 tu
                                  chuckorok->base.pos.z + (rock->velocity.z << 4));
                 sprite_set_anim(chuckorok->base.sprite, CHUCKOROK_ANIM_THROW, 0, NULL, 0);
             }
-            chuckorok->base.sprite->flags.bits.mode = ANIM_HOLD_LAST;
+            chuckorok->base.sprite->flags.mode = ANIM_HOLD_LAST;
             chuckorok->state = CHUCKOROK_THROWN;
         }
         break;
@@ -1012,11 +1012,11 @@ u8 chuckorok_step(struct Chuckorok *chuckorok, struct ChuckolaPair *pair, u32 tu
         }
         if (pairMode != PAIR_CHUCKOROKS_STOP)
             chuckorok_orbit(chuckorok);
-        if (chuckorok->base.sprite->flags.bits.hold)
+        if (chuckorok->base.sprite->flags.hold)
         {
             chuckorok->idleTime = rand_scaled(0, 128);
             SHOW_CHUCKOROK(chuckorok, CHUCKOROK_ANIM_THROW, CHUCKOROK_ANIM_HURT_THROW);
-            chuckorok->base.sprite->flags.bits.hold = 1;
+            chuckorok->base.sprite->flags.hold = 1;
             chuckorok->state = CHUCKOROK_ORBIT;
         }
         break;
@@ -1078,7 +1078,7 @@ u8 chuckorok_step(struct Chuckorok *chuckorok, struct ChuckolaPair *pair, u32 tu
         chuckorok->idleTime = rand_scaled(0, 128);
         mini_obj_show(&chuckorok->base);
         SHOW_CHUCKOROK(chuckorok, CHUCKOROK_ANIM_THROW, CHUCKOROK_ANIM_HURT_THROW);
-        chuckorok->base.sprite->flags.bits.hold = 1;
+        chuckorok->base.sprite->flags.hold = 1;
         mini_obj_set_pos(&chuckorok->base, ORBIT_X(chuckorok, 2), 0, ORBIT_Z(chuckorok, 2));
         mini_obj_move_to(&chuckorok->base, ORBIT_X(chuckorok, 1), 0, ORBIT_Z(chuckorok, 1), 60, MOVE_EASED);
         chuckorok->state = CHUCKOROK_APPEAR;
@@ -2200,7 +2200,7 @@ struct MiniObj *chuckola_trail_init(struct MiniObj *trail, struct Vec3 *pos, s32
     mini_obj_init(trail, CHUCKOLA_OBJ_TRAIL);
     trail->vtable = gClassChuckolaTrail;
     mini_obj_create_sprite(trail, 3, SPRITE_CHUCKOLA_TRAIL, 0, 0, 2);
-    trail->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+    trail->sprite->flags.mode = ANIM_HOLD_LAST;
     mini_obj_set_pos(trail, pos->x - offX, pos->y, pos->z - offZ);
     return trail;
 }

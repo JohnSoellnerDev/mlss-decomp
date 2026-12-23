@@ -90,15 +90,15 @@ void bros_spin_onto_peg(struct Room *room)
     {
         struct Sprite *sprite = room->front->sprite;
 
-        sprite->priority.bits.prio0 = sprite->priority.bits.prio1 =
-            bro_touched_obj(room, room->front)->sprite->priority.bits.prio1;
+        sprite->priority.prio0 = sprite->priority.prio1 =
+            bro_touched_obj(room, room->front)->sprite->priority.prio1;
     }
     room->back->autoPriority = 0;
     {
         struct Sprite *sprite = room->back->sprite;
 
-        sprite->priority.bits.prio0 = sprite->priority.bits.prio1 =
-            bro_touched_obj(room, room->front)->sprite->priority.bits.prio0;
+        sprite->priority.prio0 = sprite->priority.prio1 =
+            bro_touched_obj(room, room->front)->sprite->priority.prio0;
     }
     sound_stop_song(SOUND_SPIN);
     play_sound(SOUND_PEG, -1);
@@ -123,13 +123,13 @@ void bros_spin_into_whirl(struct Room *room)
     room->spinTimer = 2;
     room->front->stoppedByObjs = 1;
     room->front->autoPriority = 0;
-    room->front->sprite->priority.bits.prio0 = room->front->sprite->priority.bits.prio1 =
-        whirlwind->sprite->priority.bits.prio1;
+    room->front->sprite->priority.prio0 = room->front->sprite->priority.prio1 =
+        whirlwind->sprite->priority.prio1;
     room->back->autoPriority = 0;
-    room->back->sprite->priority.bits.prio0 = room->back->sprite->priority.bits.prio1 =
-        whirlwind->sprite->priority.bits.prio1;
+    room->back->sprite->priority.prio0 = room->back->sprite->priority.prio1 =
+        whirlwind->sprite->priority.prio1;
     /* the whirlwind is drawn behind them */
-    whirlwind->sprite->priority.bits.prio0 = whirlwind->sprite->priority.bits.prio1 - 1;
+    whirlwind->sprite->priority.prio0 = whirlwind->sprite->priority.prio1 - 1;
     whirlwind->autoPriority = 0;
     room->front->followsFloor = 0;
     room->back->state = room->front->state = OBJ_STATE_WALK;

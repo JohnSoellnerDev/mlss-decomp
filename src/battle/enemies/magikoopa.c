@@ -45,9 +45,9 @@ static inline void ring_release(struct Actor *ring)
 #define RING_HALF_CREATE(obj, holder, piece, half)                                                         \
     {                                                                                                      \
         piece = actor_spawn((holder)->part, 0x412F, (obj)->baseX / 0x100 - 0x10, (obj)->baseY / 0x100 + 2, \
-                            (obj)->baseZ / 0x100 + 0x30, (obj)->sprite->oam.bits.flipX, 1);                \
+                            (obj)->baseZ / 0x100 + 0x30, (obj)->sprite->oam.flipX, 1);                     \
         (holder)->child = piece;                                                                           \
-        (piece)->flags.bits.noShadow = 1;                                                                  \
+        (piece)->flags.noShadow = 1;                                                                       \
         pass_hit_flags(piece, obj);                                                                        \
         SEND_SHOT(piece, obj);                                                                             \
         (piece)->drawGroup = (obj)->drawGroup;                                                             \
@@ -82,17 +82,17 @@ void magikoopa_cast_release(struct Actor *obj)
     struct SpriteNode *tail;
     s32 i;
 
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 5, 0, 0);
         effect_spawn_at(0x12E2, BASE_PX(obj), obj);
         head = actor_spawn(obj->part, 0x412E, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100 + 2,
-                           obj->baseZ / 0x100 + 0x30, obj->sprite->oam.bits.flipX, 1);
+                           obj->baseZ / 0x100 + 0x30, obj->sprite->oam.flipX, 1);
         sprite_set_action(head, 1, 0, 0);
         gRingAction = 1;
         gRingNextAction = 0;
         obj->child = head;
-        head->flags.bits.noShadow = 1;
+        head->flags.noShadow = 1;
         pass_hit_flags(head, obj);
         head->onEnd = actor_end_attack;
         share_attack(head, obj);
@@ -149,9 +149,9 @@ void magikoopa_cast_release(struct Actor *obj)
         tail->next = NULL;
 
         holder = actor_spawn(head->part, 0x700C, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100 + 2, 0,
-                             obj->sprite->oam.bits.flipX, 1);
+                             obj->sprite->oam.flipX, 1);
         head->child = holder;
-        holder->flags.bits.noShadow = 1;
+        holder->flags.noShadow = 1;
         holder->drawGroup = obj->drawGroup;
         holder->drawDepth = 0x7F;
         holder->state = NULL;
@@ -486,11 +486,11 @@ void ring_place(struct Actor *obj, s32 cx, s32 cy, s32 ch, s32 radius, s32 angle
     s32 nodeY;
     s32 nodeH;
 
-    if (obj->sprite->flags.bits.animDone && gRingAction != gRingNextAction)
+    if (obj->sprite->flags.animDone && gRingAction != gRingNextAction)
     {
         sprite_set_action(obj, gRingNextAction, 0, 0);
         if ((gRingAction = gRingNextAction) == 2)
-            obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+            obj->sprite->flags.mode = ANIM_HOLD_LAST;
     }
     spread = (gCosineTable[angle & 0xFF] / 0x40) * radius;
     ringY = (gCosineTable[tilt & 0xFF] / 0x40) * (spread / 0x100);
@@ -543,7 +543,7 @@ void ring_place_halves(struct Actor *obj, s32 x, s32 y, s32 h, s32 depthOfs)
 
 void magikoopa_cast_end(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 0, 0, 0);
         if (obj->work.pick.variant == 0)
@@ -603,7 +603,7 @@ void magikoopa_cast_start(struct Actor *obj)
 
 void magikoopa_cast_raise_wand(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 3, 0, 0);
         effect_spawn_at(0x12D5, BASE_PX(obj), obj);
@@ -613,7 +613,7 @@ void magikoopa_cast_raise_wand(struct Actor *obj)
 
 void magikoopa_cast_charge(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 4, 0, 0);
         obj->state = magikoopa_cast_release;

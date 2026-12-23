@@ -30,7 +30,7 @@
 /* An action of a bro, with the picture as Luigi has it. If the bro is in play, or (BRO_ANSWER) can move,
  * too */
 #define BRO_PLAY(bro, action, luigiPicture)    \
-    if ((bro)->mode.bits.side == SIDE_HERO)    \
+    if ((bro)->mode.side == SIDE_HERO)         \
     {                                          \
         s32 picture = luigiPicture;            \
                                                \
@@ -38,14 +38,14 @@
             picture -= LUIGI_PICTURES;         \
         ACTOR_PLAY_ONCE(bro, action, picture); \
     }
-#define BRO_ANSWER(bro, action, luigiPicture)                                              \
-    if (((bro)->part->status & STATUS_NO_TURN) == 0 && (bro)->mode.bits.side == SIDE_HERO) \
-    {                                                                                      \
-        s32 picture = luigiPicture;                                                        \
-                                                                                           \
-        if ((bro) == mario)                                                                \
-            picture -= LUIGI_PICTURES;                                                     \
-        ACTOR_PLAY_ONCE(bro, action, picture);                                             \
+#define BRO_ANSWER(bro, action, luigiPicture)                                         \
+    if (((bro)->part->status & STATUS_NO_TURN) == 0 && (bro)->mode.side == SIDE_HERO) \
+    {                                                                                 \
+        s32 picture = luigiPicture;                                                   \
+                                                                                      \
+        if ((bro) == mario)                                                           \
+            picture -= LUIGI_PICTURES;                                                \
+        ACTOR_PLAY_ONCE(bro, action, picture);                                        \
     }
 
 /* A bro says thanks for something that heals. */
@@ -63,7 +63,7 @@
     for (served = 0; served < 2; served++)              \
     {                                                   \
         food = actor_spawn_child(self, picture, NULL);  \
-        food->showFlags.bits.shadow = 1;                \
+        food->showFlags.shadow = 1;                     \
         food->posX += 0x1000;                           \
         food->baseX = food->posX;                       \
         food->baseY = food->posY;                       \
@@ -73,7 +73,7 @@
             break;                                      \
         target = (target == mario) ? luigi : mario;     \
         self->target = target;                          \
-        if (target->mode.bits.side != SIDE_HERO)        \
+        if (target->mode.side != SIDE_HERO)             \
             break;                                      \
     }
 
@@ -127,11 +127,11 @@ void item_use_bros_go_home(struct Actor *self)
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    if (mario->mode.bits.side == SIDE_HERO)
+    if (mario->mode.side == SIDE_HERO)
     {
         HERO_RETURN_HOME(mario, 0x200);
     }
-    if (luigi->mode.bits.side == SIDE_HERO)
+    if (luigi->mode.side == SIDE_HERO)
     {
         HERO_RETURN_HOME(luigi, 0x200);
     }
@@ -150,7 +150,7 @@ void item_use_choose(struct Actor *self)
     const struct ItemEntry *item;
 
     path_advance_flagged(self);
-    if (self->flags.motion.done)
+    if (self->flags.arrived)
     {
         item = gWorld->usedItem;
         if (item->kind == ITEM_KIND_REVIVE)
@@ -179,7 +179,7 @@ void item_throw_food(struct Actor *self)
     s32 served;
     s32 modeBits;
 
-    if (self->sprite->flags.bits.animDone)
+    if (self->sprite->flags.animDone)
     {
         ITEM_SERVE(self, target, mario, luigi, FOOD_PICTURE + gWorld->usedItem->icon);
 
@@ -209,7 +209,7 @@ void item_throw_food(struct Actor *self)
             BRO_PLAY(self, 5, SPRITE_LUIGI_ITEM);
             BRO_ANSWER(target, 9, SPRITE_LUIGI_ITEM);
         }
-        modeBits = self->mode.byte & MODE_SIDE;
+        modeBits = *(u8 *)&self->mode & MODE_SIDE;
         if (modeBits == 2 || modeBits == 4)
         {
             START_PATH(self, 8);
@@ -225,7 +225,7 @@ void item_throw_food_fly(struct Actor *self)
     s32 order;
 
     path_advance_flagged(self);
-    if (self->flags.motion.done)
+    if (self->flags.arrived)
     {
         order = 0;
         for (food = self->child; food != NULL; food = food->child)
@@ -248,7 +248,7 @@ void item_food_arrive(struct Actor *self)
     mario = &gWorld->slots[SLOT_MARIO]->body;
     target = self->target;
     path_step(self);
-    if (self->flags.motion.done)
+    if (self->flags.arrived)
     {
         switch (gWorld->usedItem->icon)
         {
@@ -274,7 +274,7 @@ void item_take_effect(struct Actor *self)
     struct Actor *user;
     s32 points;
 
-    if (target->sprite->flags.bits.animDone)
+    if (target->sprite->flags.animDone)
     {
         user = &self->part->body;
         HERO_PLAY_LOOP(user, -1, -1);
@@ -361,7 +361,7 @@ void revive_jump_to_bro(struct Actor *self)
     struct Actor *target = self->target;
 
     BRO_PLAY(self, 3, SPRITE_LUIGI_KO);
-    self->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+    self->sprite->flags.mode = ANIM_HOLD_LAST;
     path_set_end(self, BRO_PLACE_X(target == mario), BRO_PLACE_Y(target == mario), 0, 0x100);
     path_set_jump(self, 0x400, 0x28);
     play_sound(SE_BRO_JUMP, -1);
@@ -387,12 +387,12 @@ void revive_give_mushroom(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
-    if (self->child->sprite->flags.bits.animDone)
+    if (self->child->sprite->flags.animDone)
     {
         play_sound(SE_ITEM_CAUGHT, -1);
         BRO_PLAY(self, 5, SPRITE_LUIGI_REVIVE);
         sprite_set_action(self->target, 1, self == mario ? SPRITE_LUIGI_REVIVE : SPRITE_MARIO_REVIVE, 0);
-        self->target->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        self->target->sprite->flags.mode = ANIM_HOLD_LAST;
         sprite_set_action(self->child, 1, SPRITE_MUSHROOM, 0);
         self->child->state = revive_mushroom_eaten;
         self->state = revive_jump_home;
@@ -403,7 +403,7 @@ void revive_jump_home(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
-    if (self->sprite->flags.bits.animDone)
+    if (self->sprite->flags.animDone)
     {
         play_sound(SE_BRO_JUMP, -1);
         BRO_PLAY(self, 6, SPRITE_LUIGI_KO);
@@ -422,7 +422,7 @@ void revive_mushroom_eaten(struct Actor *self)
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *target = self->target;
 
-    if (self->sprite->flags.bits.animDone)
+    if (self->sprite->flags.animDone)
     {
         ITEM_SPAWN_EFFECT(gItemEffects[gWorld->lastPick[LIST_ITEMS][~gWorld->active->id]], target);
         ACTOR_PLAY_ONCE(target, 2, target == mario ? SPRITE_MARIO_REVIVE : SPRITE_LUIGI_REVIVE);
@@ -460,7 +460,7 @@ void revive_stand_up(struct Actor *self)
     }
 
     /* place_part_in_slot resets these */
-    hadTurn = part->attackFlags.bits.hadTurn;
+    hadTurn = part->attackFlags.hadTurn;
     homeX = part->homeX;
     homeY = part->homeY;
     homeZ = part->homeZ;
@@ -468,9 +468,9 @@ void revive_stand_up(struct Actor *self)
     part->homeX = homeX;
     part->homeY = homeY;
     part->homeZ = homeZ;
-    part->attackFlags.bits.hadTurn = hadTurn;
+    part->attackFlags.hadTurn = hadTurn;
 
-    gWorld->ko.bits.state = KO_NONE;
+    gWorld->ko.state = KO_NONE;
     play_sound(SE_BRO_JUMP, -1);
     ACTOR_PLAY_ONCE(self, 5, -1);
     path_set_end(self, BRO_PLACE_X(self == mario), BRO_PLACE_Y(self == mario), 0, 0x100);
@@ -487,7 +487,7 @@ void item_pour_drink(struct Actor *self)
     struct Actor *tail;
     s32 served;
 
-    if (self->sprite->flags.bits.animDone)
+    if (self->sprite->flags.animDone)
     {
         ITEM_SERVE(self, target, mario, luigi, 0);
 
@@ -516,7 +516,7 @@ void item_throw_drink(struct Actor *self)
     struct Actor *food;
 
     path_advance_flagged(self);
-    if (self->flags.motion.done)
+    if (self->flags.arrived)
     {
         struct Actor *last = self->child;
 
@@ -546,7 +546,7 @@ void item_drink_arrive(struct Actor *self)
     {
         ACTOR_PLAY_ONCE(self, 2, 0);
     }
-    if (self->flags.motion.done)
+    if (self->flags.arrived)
     {
         struct Actor *dataBody;
 
@@ -567,7 +567,7 @@ void item_open_drink(struct Actor *self)
     BRO_PLAY(self, 1, SPRITE_LUIGI_ITEM);
     marker = actor_spawn_child(self, 0, NULL);
     sprite_set_action(marker, 1, SPRITE_DRINK, 0);
-    marker->showFlags.bits.shadow = 1;
+    marker->showFlags.shadow = 1;
     self->state = item_pour_drink;
 }
 
@@ -609,7 +609,7 @@ void item_end(struct Actor *self)
 {
     struct Actor *target = self->target;
 
-    if (target->sprite->flags.bits.animDone)
+    if (target->sprite->flags.animDone)
     {
         HERO_PLAY_LOOP(target, -1, -1);
         actor_release(self);
@@ -641,7 +641,7 @@ void revive_cheer(struct Actor *self)
     {
         sprite_set_action(mario, 7, SPRITE_MARIO_KO, 0);
         sprite_set_action(luigi, 7, SPRITE_LUIGI_KO, 0);
-        self->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        self->sprite->flags.mode = ANIM_HOLD_LAST;
         self->state = revive_cheer_mario;
     }
 }
@@ -650,7 +650,7 @@ void revive_cheer_mario(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
-    if (self->sprite->flags.bits.animDone)
+    if (self->sprite->flags.animDone)
     {
         play_sound(6, -1);
         ACTOR_PLAY_ONCE(mario, 8, SPRITE_MARIO_KO);
@@ -672,7 +672,7 @@ void revive_cheer_end(struct Actor *self)
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    if (self->sprite->flags.bits.animDone)
+    if (self->sprite->flags.animDone)
     {
         sprite_set_action(mario, -1, -1, 0);
         sprite_set_action(luigi, -1, -1, 0);

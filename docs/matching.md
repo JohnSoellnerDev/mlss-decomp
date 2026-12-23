@@ -5,9 +5,12 @@ has to come out of it as exactly the original instructions, so some lines are wr
 the compiler's sake. This page lists what we learned about its habits: read it when a change you made should
 do the same thing but `tools/asmdiff.py` shows a difference.
 
-As a rule the most natural form is the right one. The original was ordinary C (with a C++ flavour: class
-tables, small inline getters), and where strange C was needed at first, a better type, an inline function or
-a macro has nearly always replaced it.
+As a rule the most natural form is the right one. Where strange C was needed at first, a better type, an inline
+function or a macro has nearly always replaced it.
+
+The original was probably C++, written like C: objects begin with the table of their class, a few classes have a
+virtual base (`FieldScript`), fields are read through small inline getters, and unsigned bit fields are compared
+the way only the C++ front end does it (see below). For the code it hardly matters, so this is C.
 
 ## Types and fields
 
@@ -35,6 +38,19 @@ a macro has nearly always replaced it.
 - Two masks in a row on one byte are two assignments to bit fields.
 - `((x & 6) == 2)` on a loaded byte and `bits->mode == 1` differ in the register that gets the result: the
   original nearly always compares the bit field.
+- A bit field that is only compared is tested in place (`movs r0, #0x60; ands r0, r1; cmp r0, #0x20`) instead of
+  shifted out, when both sides of the comparison have the type of the field. In a small packed struct
+  of `u8` fields a plain `field == CONSTANT` does it. In a struct of words the field has to be declared with plain
+  `unsigned` and compared with an unsigned constant (`turns.weight != 0u`), or with plain `int` and an int;
+  the names `u32` and `s32` are other types to the compiler and give the shifts.
+- Conditions on neighbouring fields are merged into one test of the byte or word: `!a.hold && !a.hidden`,
+  `stop == 0 && swings == 0`, `animDone && !hidden`, and also `a->x != b->x || a->y != b->y` on two `s16`. A mask over
+  several fields in the original is such a condition.
+- `field = !field` and a getter with a setter (`set_flip(s, get_flip(s) ^ 1)`) differ: the second one leaves
+  `eors; ands`.
+- A byte of flags that stays in a register over a whole function is a copy of the small struct with the fields.
+- No unions of a byte and its fields: what is read through a member of a union may alias everything, so the compiler
+  loads more often and chooses other registers. Many functions matched only after such a union was gone.
 - A bit set from a comparison is assigned directly: `sprite->mirror = span[0] >= span[1];`.
 - A bit copied from object to object: both sides as bit fields of the whole struct, not of a struct cast onto
   the byte.
@@ -55,6 +71,13 @@ a macro has nearly always replaced it.
   sum cannot be negative, but it lives a few instructions longer before that and can turn the registers
   around. Halves are `/ 2` in the original.
 - `A - (B + 0x500)` is folded into `(A - 0x500) - B`. `x <= -y` gives `cmn`, `x + y <= 0` an addition.
+
+- `cond ? A : B` with two constants loads the one for "false", tests, and adds the difference. If the constants
+  come out the other way around, the condition was negated.
+- A constant that is loaded again in front of every use, into whatever register is free, was set in an earlier
+  block and found no register of its own.
+- A small struct that lies on the stack although it fits into a register: its address was taken, usually by
+  inline getters and setters.
 
 ## Loops
 
@@ -117,6 +140,8 @@ a macro has nearly always replaced it.
   `MATH_ROUTINE` and `MEM_ROUTINE` in `include/system/ram_routines.h`.
 - `bl memcpy` with a constant size is a `memcpy` in a file compiled with `-fno-builtin`: the first line of such a
   file is `/* agbcc: -fno-builtin */` (`tools/agbcc.py`). An assignment of the struct becomes `ldmia`/`stmia`.
+- A function declared `inline` without `static` is compiled at the end of its file, whatever its place in the
+  source, and in the reverse order. Short getters at the end of a stretch of code are such functions.
 - `bl _call_via_rN` is a call through a function pointer, `__divsi3`, `__modsi3` and the like are `/` and `%`,
   `__muldf3` and friends `double` arithmetic, `__muldi3` and `__lshrdi3` `long long`.
 
@@ -126,6 +151,12 @@ a macro has nearly always replaced it.
 - Variables declared in the block of each branch get registers of their own, those shared by all branches do not.
 - One variable used for two values, or two variables: the result of the second value lands in the register of
   the first or it does not.
+- How registers are given out: first the variables that live in one block only, then all others in the
+  order of `log2(uses) * uses / length of life` (`length` in instructions, before they are combined). Two variables
+  with nearly the same value change places with one instruction more or less, even at a far end of
+  the function.
+- A `do { } while (0)` counts as a loop: what is used in it gets a higher priority, and values read before it are read
+  again after it. If a statement matches only in such a wrapper, it came from a macro. Those places have a comment.
 - A pointer to a field in a variable of its own is loaded once; the field written out at every use lets the
   compiler share the address.
 - A local array that nothing uses still gets space on the stack (`s32 unused[4]` in `virus_wander` in

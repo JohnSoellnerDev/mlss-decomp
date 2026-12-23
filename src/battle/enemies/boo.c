@@ -45,7 +45,7 @@ void boo_swoop_fly_up(struct Actor *obj)
     s32 dz;
     s32 steps;
 
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 3, 0, 0);
         obj->targetX = 0x7800;
@@ -148,7 +148,7 @@ void boo_swoop_fly(struct Actor *obj)
         if (--obj->arcHeight == 0)
         {
             trail = actor_spawn_child(obj, SPRITE_BOO_AFTERIMAGE, NULL);
-            trail->flags.bits.noShadow = 1;
+            trail->flags.noShadow = 1;
             trail->work.vars[3] = 0;
             trail->drawDepth = obj->drawDepth + 1;
             /* the afterimage copies the pose the flyer is showing */
@@ -159,7 +159,7 @@ void boo_swoop_fly(struct Actor *obj)
                 anim = 0;
             sprite_set_action(trail, anim, 0, 0);
             trail->sprite->frame = obj->sprite->frame;
-            trail->sprite->flags.bits.hold = 1;
+            trail->sprite->flags.hold = 1;
             trail->state = boo_afterimage_step;
             path_set_frames(trail, 0xC);
             obj->arcHeight = AFTERIMAGE_INTERVAL;
@@ -281,7 +281,7 @@ void boo_afterimage_step(struct Actor *obj)
                 anim = 0;
             sprite_set_action(obj, anim, 0, 0);
             obj->sprite->frame = flyer->sprite->frame;
-            obj->sprite->flags.bits.hold = 1;
+            obj->sprite->flags.hold = 1;
             path_set_frames(obj, 0xC);
         }
         else
@@ -338,7 +338,7 @@ s32 boo_swoop_on_jump(struct Actor *obj, struct Actor *partner, s32 kind)
 
 void boo_swoop_end(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, -1, -1, 0);
         obj->state = NULL;
@@ -388,7 +388,7 @@ void boo_swoop_prepare(struct Actor *obj)
 
 void boo_ambush_hide(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         path_set_frames(obj, 0x20);
         obj->posX = obj->target->part->homeX + 0x2000;
@@ -411,7 +411,7 @@ void boo_ambush_appear(struct Actor *obj)
     {
         sprite_set_action(obj, 0x10, 0, 0);
         sprite_show(obj->sprite);
-        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        obj->sprite->flags.mode = ANIM_HOLD_LAST;
         effect_spawn_at(0x219E, 0, 0, 0, (struct Actor *)(u32)busy);
         contact_list_add_enemy(obj);
         obj->handlers[2] = boo_ambush_on_hammer;
@@ -434,7 +434,7 @@ s32 boo_ambush_on_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
 
 void boo_ambush_wind_up(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 0x11, 0, 0);
         path_set_frames(obj, 0x10);

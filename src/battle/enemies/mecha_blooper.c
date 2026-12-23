@@ -20,8 +20,8 @@ extern const s8 gMechaBlooperPartOffsets[][3];
 /* Adds one of the five parts, which are drawn one behind the other. */
 #define ADD_PART(obj, set, order)             \
     part = actor_spawn_child(obj, set, NULL); \
-    part->flags.bits.noShadow = 1;            \
-    part->flags.bits.attached = 1;            \
+    part->flags.noShadow = 1;                 \
+    part->flags.attached = 1;                 \
     part->drawDepth = (obj)->drawDepth - (order);
 
 void mecha_blooper_add_parts(struct Actor *obj)
@@ -41,7 +41,7 @@ void mecha_blooper_launch_part(struct Actor *obj)
     struct Actor *child;
     s32 i;
 
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         if (obj->child == NULL)
         {
@@ -50,7 +50,7 @@ void mecha_blooper_launch_part(struct Actor *obj)
         else
         {
             sprite_set_action(obj, 3, -1, 0);
-            obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+            obj->sprite->flags.mode = ANIM_HOLD_LAST;
             sprite_copy_pose_to_ring(obj);
             i = 0;
             for (child = obj->child; TRUE; child = child->child)
@@ -66,16 +66,16 @@ void mecha_blooper_launch_part(struct Actor *obj)
                     child->posZ += z << 8;
                     effect_spawn_at(0xE82, POS_PX(child), child);
                     play_sound(0x86, -1);
-                    child->flags.bits.attached = 0;
+                    child->flags.attached = 0;
                     sprite_set_action(child, 0, 0x40EF, 0);
-                    child->sprite->flags.bits.mode = ANIM_LOOP;
+                    child->sprite->flags.mode = ANIM_LOOP;
                     child->target = obj->target;
                     child->work.args.delay = obj->work.args.delay;
                     child->work.args.speed = obj->work.args.speed;
                     child->work.args.x = obj->work.args.x;
                     child->attack = obj->attack;
-                    child->flags.bits.noShadow = 0;
-                    child->showFlags.bits.shadow = 2;
+                    child->flags.noShadow = 0;
+                    child->showFlags.shadow = 2;
                     child->savedState = NULL;
                     child->state = bullet_bill_rise;
                     child->motionSpeed = 0x100;
@@ -96,7 +96,7 @@ void bullet_bill_get_ready(struct Actor *obj)
         obj->work.wand.effectTimer = 0;
         effect_spawn_at(0xE89, POS_PX(obj), obj);
     }
-    if (obj->flags.motion.done)
+    if (obj->flags.arrived)
     {
         contact_list_add_enemy(obj);
         obj->handlers[CONTACT_JUMP] = bullet_bill_hit_by_jump;
@@ -124,7 +124,7 @@ void bullet_bill_launched(struct Actor *obj)
         obj->work.wand.effectTimer = 0;
         effect_spawn_at(0xE89, POS_PX(obj), obj);
     }
-    if (obj->flags.motion.done)
+    if (obj->flags.arrived)
     {
         for (member = obj->part->body.child;; member = member->child)
         {
@@ -169,7 +169,7 @@ void bullet_bill_rise(struct Actor *obj)
 
 void mecha_blooper_launch_end(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
         obj->state = NULL;
 }
 
@@ -197,7 +197,7 @@ void mecha_blooper_grow_parts(struct Actor *obj)
 {
     mecha_blooper_add_parts(obj);
     sprite_set_action(obj, 4, -1, 0);
-    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+    obj->sprite->flags.mode = ANIM_HOLD_LAST;
     sprite_copy_pose_to_ring(obj);
     play_sound(0x122, -1);
     obj->state = mecha_blooper_rebuild_end;
@@ -206,7 +206,7 @@ void mecha_blooper_grow_parts(struct Actor *obj)
 void mecha_blooper_launch_start(struct Actor *obj)
 {
     sprite_set_action(obj, 2, -1, 0);
-    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+    obj->sprite->flags.mode = ANIM_HOLD_LAST;
     obj->state = mecha_blooper_launch_part;
 }
 
@@ -220,7 +220,7 @@ void mecha_blooper_set_up(struct Actor *obj)
 
 void mecha_blooper_rebuild_end(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 0, 0, 0);
         obj->state = NULL;

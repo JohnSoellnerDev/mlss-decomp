@@ -79,7 +79,7 @@ void goomdiver_mark(struct Room *room, struct FieldObj *enemy, struct EnemySteps
             return;
         obj_place(body, bro->posX + bro->speedX * 32, bro->posY + bro->speedY * 32, floor, 1, 0);
     }
-    body->sprite->oam.bits.flipY = 1;
+    body->sprite->oam.flipY = 1;
     ai->homeY = bro->posY;
     enemy->u.enemy.body->stoppedByTiles = 0;
     obj_set_active(enemy->u.enemy.body, 1);
@@ -319,7 +319,7 @@ void starkiss_start_wander(struct Room *room, struct FieldObj *enemy, struct Ene
     obj_set_dir_anim(enemy, OBJ_ANIM_DIR(enemy), 0);
     enemy->state = OBJ_STATE_TURN_WALK;
     enemy->sprite->animSpeed = *(wander->animSpeed + mood);
-    enemy->sprite->flags.bits.mode = ANIM_LOOP;
+    enemy->sprite->flags.mode = ANIM_LOOP;
     steps->now = starkiss_wander;
 }
 
@@ -354,7 +354,7 @@ void starkiss_wander(struct Room *room, struct FieldObj *enemy, struct EnemyStep
         ai->waitTimer = RANDOM_OF(((const struct StarkissParams *)ai->rec)->wait, 4);
         obj_set_dir_anim(enemy, OBJ_ANIM_DIR(enemy) + 0x10, 0);
         enemy->state = OBJ_STATE_PLAY;
-        enemy->sprite->flags.bits.mode = ANIM_LOOP;
+        enemy->sprite->flags.mode = ANIM_LOOP;
     }
     else
     {
@@ -375,7 +375,7 @@ void starkiss_notice(struct Room *room, struct FieldObj *enemy, struct EnemyStep
     enemy->ai.index = RANDOM(4);
     obj_set_dir_anim(enemy, OBJ_ANIM_DIR(enemy) + 4, 0);
     enemy->state = OBJ_STATE_TURN_PLAY;
-    enemy->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+    enemy->sprite->flags.mode = ANIM_HOLD_LAST;
     enemy->sprite->animSpeed = OF_MOOD(params->poseAnimSpeed, &enemy->ai);
     enemy->ai.ready = 1;
     enemy->allowsActions = 0;
@@ -391,11 +391,11 @@ void starkiss_pose(struct Room *room, struct FieldObj *enemy, struct EnemySteps 
 
     if (enemy->ai.ready != 0)
     {
-        if (enemy->sprite->flags.bits.animDone)
+        if (enemy->sprite->flags.animDone)
         {
             enemy->ai.waitTimer = OF_MOOD(params->poseTime, &enemy->ai);
             obj_set_dir_anim(enemy, OBJ_ANIM_DIR(enemy) + 8, 0);
-            enemy->sprite->flags.bits.mode = ANIM_LOOP;
+            enemy->sprite->flags.mode = ANIM_LOOP;
             enemy->ai.ready = 0;
         }
     }
@@ -408,7 +408,7 @@ void starkiss_pose(struct Room *room, struct FieldObj *enemy, struct EnemySteps 
         if (axis_length(dx) > axis_length(dy))
         {
             enemy->sprite->anim = 1;
-            enemy->sprite->oam.bits.flipX = dx >> 31;
+            enemy->sprite->oam.flipX = dx >> 31;
             enemy->dir = dx < 0 ? 6 : 2;
         }
         else
@@ -420,7 +420,7 @@ void starkiss_pose(struct Room *room, struct FieldObj *enemy, struct EnemySteps 
         }
         obj_set_dir_anim(enemy, OBJ_ANIM_DIR(enemy) + 0xC, 0);
         enemy->state = OBJ_STATE_PLAY;
-        enemy->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        enemy->sprite->flags.mode = ANIM_HOLD_LAST;
         steps->now = starkiss_release_star;
     }
 }
@@ -433,7 +433,7 @@ void starkiss_release_star(struct Room *room, struct FieldObj *enemy, struct Ene
     struct FieldObjWander *wander = &enemy->ai.params.wander;
     struct FieldObj *body = enemy->u.enemy.body;
 
-    if (!enemy->sprite->flags.bits.animDone)
+    if (!enemy->sprite->flags.animDone)
         return;
     starkiss_place_star(body);
     switch (DIV(enemy->dir, 2))
@@ -471,7 +471,7 @@ void starkiss_release_star(struct Room *room, struct FieldObj *enemy, struct Ene
     ai->waitTimer = OF_MOOD(params->swingTime, ai);
     obj_set_dir_anim(enemy, OBJ_ANIM_DIR(enemy) + 0x10, 0);
     enemy->state = OBJ_STATE_PLAY;
-    enemy->sprite->flags.bits.mode = ANIM_LOOP;
+    enemy->sprite->flags.mode = ANIM_LOOP;
     steps->now = starkiss_swing_star;
 }
 
@@ -767,7 +767,7 @@ void goomdiver_reset_body(struct FieldObj *body)
 void goomdiver_start_return(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     enemy->state = OBJ_STATE_TURN_PLAY;
-    enemy->sprite->flags.bits.mode = ANIM_LOOP;
+    enemy->sprite->flags.mode = ANIM_LOOP;
     enemy->moveStepZ = ENEMY_PARAMS(&enemy->ai, GoomdiverParams)->returnSpeed;
     steps->now = goomdiver_return;
 }

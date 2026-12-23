@@ -55,13 +55,13 @@ void oho_jee_circle_hop_down(struct Actor *obj)
 /* targetX and targetY are now the radii of the ellipse, targetZ the angle. */
 void oho_jee_circle_set_off(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone && --obj->timer <= 0)
+    if (obj->sprite->flags.animDone && --obj->timer <= 0)
     {
         sprite_set_action(obj, 5, 0, 0);
         play_sound(0xD2, -1);
         obj->onEnd = actor_end_attack;
-        obj->touchFlags.bits.hitOnce = 0;
-        obj->touchFlags.bits.skipHurt = 0;
+        obj->touchFlags.hitOnce = 0;
+        obj->touchFlags.skipHurt = 0;
         contact_list_add_enemy(obj);
         obj->handlers[CONTACT_BODY] = oho_jee_circle_touch;
         if (obj->u.dx != 0)
@@ -122,7 +122,7 @@ void oho_jee_round_hop_down(struct Actor *obj)
             (obj)->targetX = oneX;                   \
         (obj)->targetZ = (obj)->baseZ;               \
         (obj)->motionSpeed = (obj)->work.sway.speed; \
-        (obj)->flags.bits.absTarget = 1;             \
+        (obj)->flags.absTarget = 1;                  \
         (obj)->motionStart = 0;                      \
         start_motion(obj);                           \
     }
@@ -275,13 +275,13 @@ u32 oho_jee_circle(struct Actor *obj)
 
 void oho_jee_round_set_off(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone && --obj->timer <= 0)
+    if (obj->sprite->flags.animDone && --obj->timer <= 0)
     {
         play_sound(0xD2, -1);
         sprite_set_action(obj, 5, 0, 0);
         obj->onEnd = actor_end_attack;
-        obj->touchFlags.bits.hitOnce = 0;
-        obj->touchFlags.bits.skipHurt = 0;
+        obj->touchFlags.hitOnce = 0;
+        obj->touchFlags.skipHurt = 0;
         contact_list_add_enemy(obj);
         obj->handlers[CONTACT_BODY] = oho_jee_round_touch;
         obj->state = oho_jee_round_begin;

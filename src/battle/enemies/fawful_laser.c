@@ -33,12 +33,12 @@ void fawful_laser_add_blocks(struct Actor *obj)
     {
         struct Actor *hero = &gWorld->slots[i]->body;
 
-        if (hero->mode.bits.side == SIDE_HERO)
+        if (hero->mode.side == SIDE_HERO)
         {
             struct Actor *child = actor_spawn_child(obj, 0x4147, NULL);
 
             PLAY_LOOP(child, 2);
-            child->flags.bits.noShadow = 1;
+            child->flags.noShadow = 1;
             child->drawDepth = hero->drawDepth - 1;
             child->posX = hero->baseX;
             child->posY = hero->baseY;
@@ -59,16 +59,16 @@ void fawful_laser_add_clock(struct Actor *obj)
     {
         struct Actor *child = actor_spawn_child(obj, 0x8031, NULL);
 
-        child->flags.bits.noShadow = 1;
+        child->flags.noShadow = 1;
         child->drawDepth = obj->drawDepth - 1;
         child->posX += 0x2000;
         child->posZ += 0x2000;
         sprite_set_action(child, 5, 0, 0);
-        child->sprite->oam.bits.flipX = 0;
+        child->sprite->oam.flipX = 0;
         sprite_set_action(obj, 8, 0, 0);
         obj->timer = 0;
         obj->work.laserSweep.blocks = 0x14;
-        obj->sprite->flags.bits.mode = ANIM_LOOP;
+        obj->sprite->flags.mode = ANIM_LOOP;
         obj->state = fawful_laser_count_down;
     }
 }
@@ -111,7 +111,7 @@ void fawful_laser_shoot(struct Actor *obj)
     struct SpriteNode *node;
     s32 i;
 
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         effect_spawn_at(0x229B, BASE_PX(obj), obj);
         child = obj->child;
@@ -119,11 +119,11 @@ void fawful_laser_shoot(struct Actor *obj)
         child->posY = obj->posY;
         child->posZ = obj->posZ;
         sprite_set_action(child, 0, 0x4146, 0);
-        child->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        child->sprite->flags.mode = ANIM_HOLD_LAST;
         child->state = sweep_laser_grow;
         play_sound(0xD2, -1);
         child = actor_spawn_child(child, 0x4145, NULL);
-        child->flags.bits.noShadow = 1;
+        child->flags.noShadow = 1;
         PLAY_ONCE(child, 0);
         prev = ACTOR_NODE(child);
         DRAW_AT_NODES(child);
@@ -146,8 +146,8 @@ void laser_block_start(struct Actor *obj)
     play_sound(0xA3, -1);
     contact_list_add_enemy(obj);
     obj->handlers[CONTACT_BODY] = laser_block_touch;
-    obj->touchFlags.bits.hitOnce = 0;
-    obj->touchFlags.bits.skipHurt = 0;
+    obj->touchFlags.hitOnce = 0;
+    obj->touchFlags.skipHurt = 0;
     obj->u.dx = obj->work.laserSweep.hits;
     PLAY_LOOP(obj, 0);
     obj->state = laser_block_come_down;
@@ -197,7 +197,7 @@ void laser_block_hover(struct Actor *obj)
         }
     }
     partner = obj->target;
-    if (partner->mode.bits.side == SIDE_HERO && partner->sprite->anim == 8)
+    if (partner->mode.side == SIDE_HERO && partner->sprite->anim == 8)
     {
         sprite_set_action(partner, 0, 0, 0);
         partner->state = NULL;
@@ -239,7 +239,7 @@ void sweep_laser_grow(struct Actor *obj)
     obj->dh = 0;
     obj->work.sweepLaser.angle = gLaserBeamAngles << 8;
     sweep_laser_stretch(obj);
-    if (obj->child->sprite->flags.bits.animDone)
+    if (obj->child->sprite->flags.animDone)
     {
         PLAY_LOOP(obj, 1);
         child = obj->child;
@@ -277,9 +277,9 @@ void sweep_laser_sweep(struct Actor *obj)
     {
         struct Actor *hero = &gWorld->slots[i]->body;
 
-        if (hero->mode.bits.side == SIDE_HERO)
+        if (hero->mode.side == SIDE_HERO)
         {
-            if (hero->mode.bits.hold == 0 && hero->baseZ <= 0xC00)
+            if (hero->mode.hold == 0 && hero->baseZ <= 0xC00)
             {
                 s32 fromX = obj->baseX;
                 s32 fromY = obj->baseY;
@@ -351,7 +351,7 @@ void sweep_laser_stretch(struct Actor *obj)
 void sweep_laser_fade(struct Actor *obj)
 {
     sweep_laser_stretch(obj);
-    if (obj->child->sprite->flags.bits.animDone)
+    if (obj->child->sprite->flags.animDone)
     {
         sound_stop_song(0xD2);
         actor_release(obj->child);
@@ -391,7 +391,7 @@ s32 fawful_laser(struct Actor *obj)
 
 void fawful_laser_end(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 0, -1, 0);
         obj->state = NULL;

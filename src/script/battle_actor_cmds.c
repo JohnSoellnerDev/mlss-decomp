@@ -214,7 +214,7 @@ u32 cmd_branch_if_hit(struct BattleScript *script, struct ScriptThread *thread, 
         u32 isHit = 0;
 
         if ((part->body.popupY.start != 0 ||
-             (part->body.touchFlags.bits.noDamage & part->body.showFlags.bits.noPopup)) &&
+             (part->body.touchFlags.noDamage & part->body.showFlags.noPopup)) &&
             actor->sprite->anim != 0)
             isHit = 1;
         hit = isHit;
@@ -236,10 +236,10 @@ u32 cmd_own_set_flag(struct BattleScript *script, void *unused, s32 *args)
         if (args[0] & 1)
         {
             struct Actor *actor = own_slot_actor(slot);
-            u32 hold = actor->sprite->flags.bits.hold;
+            u32 hold = actor->sprite->flags.hold;
 
             sprite_set_action(actor, actor->sprite->anim, 0, 0);
-            actor->sprite->flags.bits.hold = hold;
+            actor->sprite->flags.hold = hold;
         }
         else
         {
@@ -247,10 +247,10 @@ u32 cmd_own_set_flag(struct BattleScript *script, void *unused, s32 *args)
         }
         break;
     case 1:
-        own_slot_actor(slot)->flags.bits.noShadow = (args[0] & 1) ^ 1;
+        own_slot_actor(slot)->flags.noShadow = (args[0] & 1) ^ 1;
         break;
     case 2:
-        gWorld->slots[slot]->attackFlags.bits.hadTurn = args[0] & 1;
+        gWorld->slots[slot]->attackFlags.hadTurn = args[0] & 1;
         break;
     }
     return 1;
@@ -293,9 +293,9 @@ u32 cmd_own_set_value(struct BattleScript *script, void *unused, u32 *args)
         {
             u32 priority = *args & 3;
 
-            sprite->priority.bits.prio2 = priority;
-            sprite->priority.bits.prio1 = priority;
-            sprite->priority.bits.prio0 = priority;
+            sprite->priority.prio2 = priority;
+            sprite->priority.prio1 = priority;
+            sprite->priority.prio0 = priority;
         }
         break;
     case 3:
@@ -317,10 +317,10 @@ u32 cmd_slot_set_flag(void *unused0, void *unused1, s32 *args)
         if (args[0] & 1)
         {
             struct Actor *actor = slot_actor(args[1]);
-            u32 hold = actor->sprite->flags.bits.hold;
+            u32 hold = actor->sprite->flags.hold;
 
             sprite_set_action(actor, actor->sprite->anim, 0, 0);
-            actor->sprite->flags.bits.hold = hold;
+            actor->sprite->flags.hold = hold;
         }
         else
         {
@@ -328,10 +328,10 @@ u32 cmd_slot_set_flag(void *unused0, void *unused1, s32 *args)
         }
         break;
     case 1:
-        slot_actor(args[1])->flags.bits.noShadow = (args[0] & 1) ^ 1;
+        slot_actor(args[1])->flags.noShadow = (args[0] & 1) ^ 1;
         break;
     case 2:
-        gWorld->slots[args[1]]->attackFlags.bits.hadTurn = args[0] & 1;
+        gWorld->slots[args[1]]->attackFlags.hadTurn = args[0] & 1;
         break;
     }
     return 1;
@@ -373,9 +373,9 @@ u32 cmd_slot_set_value(struct BattleScript *script, void *unused, u32 *cmd)
         {
             u32 priority = *cmd & 3;
 
-            sprite->priority.bits.prio2 = priority;
-            sprite->priority.bits.prio1 = priority;
-            sprite->priority.bits.prio0 = priority;
+            sprite->priority.prio2 = priority;
+            sprite->priority.prio1 = priority;
+            sprite->priority.prio0 = priority;
         }
         break;
     case 3:
@@ -500,7 +500,7 @@ u32 cmd_own_play_sprite_anim(struct BattleScript *script, struct ScriptThread *t
     slot_set_flip(script, slot, cmd->flip);
     sprite = own_slot_actor(slot)->sprite;
     sprite->animSpeed = speed;
-    sprite->flags.bits.hold = 0;
+    sprite->flags.hold = 0;
     return thread_wait_for_anim(script->ctx, thread, sprite, cmd->times, 0);
 }
 
@@ -522,7 +522,7 @@ u32 cmd_own_show_sprite_anim(struct BattleScript *script, void *unused, struct O
     slot_set_flip(script, slot, cmd->flip);
     sprite = own_slot_actor(slot)->sprite;
     sprite->animSpeed = speed;
-    sprite->flags.bits.hold = 1;
+    sprite->flags.hold = 1;
     return 1;
 }
 
@@ -535,7 +535,7 @@ u32 cmd_own_play_anim(struct BattleScript *script, struct ScriptThread *thread, 
     sprite_set_action(own_slot_actor(slot), cmd->action, 0, 0);
     slot_set_flip(script, slot, cmd->flip);
     sprite = own_slot_actor(slot)->sprite;
-    sprite->flags.bits.hold = 0;
+    sprite->flags.hold = 0;
     return thread_wait_for_anim(script->ctx, thread, sprite, cmd->times, 0);
 }
 
@@ -551,7 +551,7 @@ u32 cmd_own_show_anim(struct BattleScript *script, void *unused, struct OwnShowC
     slot_set_frame(script, slot, cmd->frame);
     slot_set_flip(script, slot, cmd->flip);
     if (sprite != NULL)
-        sprite->flags.bits.hold = 1;
+        sprite->flags.hold = 1;
     return 1;
 }
 
@@ -575,7 +575,7 @@ u32 cmd_slot_play_sprite_anim(struct BattleScript *script, struct BattleThread *
     slot_set_flip(script, cmd->slot, cmd->flip);
     sprite = slot_actor(cmd->slot)->sprite;
     sprite->animSpeed = speed;
-    sprite->flags.bits.hold = 0;
+    sprite->flags.hold = 0;
     return thread_wait_for_anim(script->ctx, &thread->thread, sprite, cmd->times, 0);
 }
 
@@ -595,7 +595,7 @@ u32 cmd_slot_show_sprite_anim(struct BattleScript *script, void *unused, struct 
     slot_set_flip(script, cmd->slot, cmd->flip);
     sprite = slot_actor(cmd->slot)->sprite;
     sprite->animSpeed = speed;
-    sprite->flags.bits.hold = 1;
+    sprite->flags.hold = 1;
     return 1;
 }
 
@@ -613,7 +613,7 @@ u32 cmd_slot_play_anim(struct BattleScript *script, struct BattleThread *thread,
     sprite_set_action(slot_actor(cmd->slot), cmd->action, 0, 0);
     slot_set_flip(script, cmd->slot, cmd->flip);
     sprite = slot_actor(cmd->slot)->sprite;
-    sprite->flags.bits.hold = 0;
+    sprite->flags.hold = 0;
     return thread_wait_for_anim(script->ctx, &thread->thread, sprite, cmd->times, 0);
 }
 
@@ -623,7 +623,7 @@ u32 cmd_slot_show_anim(struct BattleScript *script, void *unused, struct SlotSho
     sprite_set_action(slot_actor(cmd->slot), cmd->action, 0, 0);
     slot_set_frame(script, cmd->slot, cmd->frame);
     slot_set_flip(script, cmd->slot, cmd->flip);
-    slot_actor(cmd->slot)->sprite->flags.bits.hold = 1;
+    slot_actor(cmd->slot)->sprite->flags.hold = 1;
     return 1;
 }
 
@@ -639,12 +639,12 @@ u32 cmd_own_hold_sprite(struct BattleScript *script, void *unused, s32 *args)
     case 0:
         sprite = own_slot_sprite(slot);
         if (sprite != NULL)
-            sprite->flags.bits.hold = 1;
+            sprite->flags.hold = 1;
         break;
     case 1:
         sprite = own_slot_sprite(slot);
         if (sprite != NULL)
-            sprite->flags.bits.hold = 0;
+            sprite->flags.hold = 0;
         break;
     case 2:
         sprite_copy_pose_to_ring(own_slot_actor(slot));
@@ -663,12 +663,12 @@ u32 cmd_slot_hold_sprite(struct BattleScript *script, void *unused, s32 *args)
     case 0:
         sprite = slot_sprite(*args);
         if (sprite != NULL)
-            sprite->flags.bits.hold = 1;
+            sprite->flags.hold = 1;
         break;
     case 1:
         sprite = slot_sprite(*args);
         if (sprite != NULL)
-            sprite->flags.bits.hold = 0;
+            sprite->flags.hold = 0;
         break;
     case 2:
         sprite_copy_pose_to_ring(slot_actor(*args));
@@ -745,7 +745,7 @@ u32 cmd_set_var_battle_value(struct BattleScript *script, struct BattleThread *t
         break;
     case SOURCE_ACTIVE_ATTACK:
         if (gWorld->active->id < 0)
-            value = gWorld->active->attackFlags.bits.attack;
+            value = gWorld->active->attackFlags.attack;
         else
             value = -1;
         break;
@@ -771,7 +771,7 @@ u32 cmd_set_var_battle_value(struct BattleScript *script, struct BattleThread *t
         value = gWorld->active->enemyState;
         break;
     case SOURCE_LANDED_ON:
-        value = gWorld->hitFlags.bits.landedOn;
+        value = gWorld->hitFlags.landedOn;
         break;
     }
     set_var(vars, thread->thread.vars, &script->state->localFlags, &thread->localFlags, cmd->var, value);
@@ -837,7 +837,7 @@ u32 cmd_slot_set_stat(void *unused0, void *unused1, u32 *cmd)
         return 1;
     }
     slot = gWorld->slots[cmd[0]];
-    if (slot->body.mode.bits.side == SIDE_OUT)
+    if (slot->body.mode.side == SIDE_OUT)
         return 1;
     switch (field)
     {
@@ -871,7 +871,7 @@ u32 cmd_slot_set_stat(void *unused0, void *unused1, u32 *cmd)
         slot->turnCount = cmd[1];
         break;
     case SLOT_FIELD_SIDE:
-        slot->body.mode.bits.side = cmd[1];
+        slot->body.mode.side = cmd[1];
         break;
     case SLOT_FIELD_STATUS:
         status_inflict(slot, cmd[1], 0xC8, 0);
@@ -897,8 +897,8 @@ u32 cmd_slot_effect_or_join(void *unused0, void *unused1, u32 *cmd)
     switch (mode)
     {
     case 0:
-        entry->body.showFlags.bits.noPoseNext = entry->body.showFlags.bits.noPose;
-        entry->body.showFlags.bits.noPose = 1;
+        entry->body.showFlags.noPoseNext = entry->body.showFlags.noPose;
+        entry->body.showFlags.noPose = 1;
         effect_spawn_at(*cursor, BASE_PX(obj), obj);
         break;
     case 1:

@@ -86,9 +86,9 @@ u32 cart_ground_bat_update(struct CartObj *obj, void *view, u16 gravity, u32 unu
                 {
                     cart_obj_set_anim(obj, BAT_ANIM_FLY);
                     if (obj->pos.x > gCartGame->mario->pos.x)
-                        cart_obj_get_sprite(obj)->oam.flip.x = 0;
+                        cart_obj_get_sprite(obj)->oam.flipX = 0;
                     else
-                        cart_obj_get_sprite(obj)->oam.flip.x = 1;
+                        cart_obj_get_sprite(obj)->oam.flipX = 1;
                 }
                 cart_obj_get_sprite(obj)->rotation = 0;
                 cart_obj_fall(obj, gravity);
@@ -215,9 +215,9 @@ u32 cart_homing_bat_update(struct CartObj *obj, u32 unused, u16 gravity, s32 *sc
             obj->speedY = gSineTable[obj->accelX >> 8] / 64;
             /* face Mario */
             if (obj->pos.x - gCartGame->mario->pos.x > 0)
-                cart_obj_get_sprite(obj)->oam.flip.x = 0;
+                cart_obj_get_sprite(obj)->oam.flipX = 0;
             else
-                cart_obj_get_sprite(obj)->oam.flip.x = 1;
+                cart_obj_get_sprite(obj)->oam.flipX = 1;
             if (cart_light_hits(gCartGame->light, &obj->pos, &gCartGame->mario->pos))
                 cart_homing_bat_stun(obj);
             if (!(obj->flags & CART_OBJ_NEAR_SCREEN))

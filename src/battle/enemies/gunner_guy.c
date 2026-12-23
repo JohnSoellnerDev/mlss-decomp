@@ -23,9 +23,9 @@ void gunner_guy_call_cannon(struct Actor *obj)
     if (is_unpacking() == 0)
     {
         child = actor_spawn(obj->part, 0x412B, 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100 + 2,
-                            obj->sprite->oam.bits.flipX, 1);
+                            obj->sprite->oam.flipX, 1);
         obj->child = child;
-        child->flags.bits.noShadow = 1;
+        child->flags.noShadow = 1;
         pass_hit_flags(child, obj);
         child->onEnd = actor_end_attack;
         share_attack(child, obj);
@@ -74,7 +74,7 @@ void gunner_guy_mount(struct Actor *obj)
     }
     else if (obj->timer == 10)
         play_sound(0x63, -1);
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         if (obj->work.charge.variant == 0)
             sound_stop_song(0x11B);
@@ -100,7 +100,7 @@ void gunner_guy_mount(struct Actor *obj)
 static inline struct Actor *cannon_shot_create(struct Actor *obj, s32 kind)
 {
     struct Actor *shot = actor_spawn(obj->part, kind, obj->baseX / 256 - 0x17, obj->baseY / 256 + 1,
-                                     obj->baseZ / 256 + 0x10, obj->sprite->oam.bits.flipX, 1);
+                                     obj->baseZ / 256 + 0x10, obj->sprite->oam.flipX, 1);
 
     obj->child->child = shot;
     obj_child_flags(obj, shot, 1);
@@ -115,7 +115,7 @@ void gunner_guy_fire(struct Actor *obj)
 {
     struct Actor *shot;
 
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         if (obj->work.charge.variant == 0)
         {
@@ -184,7 +184,7 @@ void gunner_guy_go_home(struct Actor *obj)
 
 void gunner_guy_aim(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone && --obj->timer <= 0)
+    if (obj->sprite->flags.animDone && --obj->timer <= 0)
     {
         if (obj->work.charge.variant == 0)
             sprite_set_action(obj, 4, 0, 0);
@@ -243,7 +243,7 @@ void gunner_guy_end(struct Actor *obj)
 
 void gunner_guy_load(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         if (obj->work.charge.variant == 0)
         {
@@ -268,7 +268,7 @@ void cannon_roll_out(struct Actor *obj)
 
 void gunner_guy_load_wait(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone && --obj->timer <= 0)
+    if (obj->sprite->flags.animDone && --obj->timer <= 0)
     {
         if (obj->work.charge.variant == 0)
             sprite_set_action(obj, 0xD, 0, 0);

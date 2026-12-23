@@ -324,16 +324,16 @@ void battle_script_count_anim(struct BattleScript *script, struct BattleThread *
 
     if (sprite != NULL)
     {
-        if (sprite->flags.bits.mode != ANIM_HOLD_LAST)
-            sprite->flags.bits.mode = ANIM_HOLD_LAST;
-        if (sprite->flags.bits.animDone)
+        if (sprite->flags.mode != ANIM_HOLD_LAST)
+            sprite->flags.mode = ANIM_HOLD_LAST;
+        if (sprite->flags.animDone)
         {
             if (--thread->thread.waitTimer == 0)
             {
                 slot_restore_anim(script, slot);
                 thread->thread.flags ^= SCRIPT_WAIT_ANIM;
             }
-            sprite->flags.bits.mode = ANIM_LOOP;
+            sprite->flags.mode = ANIM_LOOP;
         }
     }
 }
@@ -379,9 +379,9 @@ void battle_script_step_shake(struct BattleScript *script)
     s16 dy;
 
     /* stop == 0 && swings == 0: no shake running */
-    if ((state->shakeCtrl.byte & 0x7F) == 0)
+    if (state->shakeCtrl.stop == 0 && state->shakeCtrl.swings == 0)
         return;
-    if (state->shakeCtrl.byte & 0x80) /* vertical */
+    if (state->shakeCtrl.vertical) /* vertical */
     {
         dx = 0;
         dy = state->shake.amplitude;
@@ -394,22 +394,22 @@ void battle_script_step_shake(struct BattleScript *script)
     battle_map_move_camera(gWorld->battleMap, dx, dy);
     if (--script->state->shake.timer == 0)
     {
-        struct ShakeCtrl *ctrl = &script->state->shakeCtrl.bits;
+        struct ShakeCtrl *ctrl = &script->state->shakeCtrl;
 
         if (ctrl->swings != 0)
         {
             if (--ctrl->swings == 0)
-                script->state->shakeCtrl.bits.stop = 1;
+                script->state->shakeCtrl.stop = 1;
         }
         script->state->shake.timer = script->state->shake.period;
         script->state->shake.amplitude = -script->state->shake.amplitude;
     }
     cur = script->state;
     /* stopping, and a swing has just ended */
-    if (cur->shakeCtrl.bits.stop == 1 && cur->shake.timer == cur->shake.period)
+    if (cur->shakeCtrl.stop == 1 && cur->shake.timer == cur->shake.period)
     {
         battle_map_set_camera(gWorld->battleMap, 0, 0);
-        script->state->shakeCtrl.bits.stop = 0;
+        script->state->shakeCtrl.stop = 0;
     }
 }
 
@@ -452,7 +452,7 @@ u8 battle_script_next_command(struct BattleScript *script, struct BattleThread *
                 else
                     entry = WORK_SLOT_ACTOR(script->state->curThread - 1);
                 flags = thread->thread.flags;
-                if (entry->state == NULL || entry->mode.bits.side != SIDE_ENEMY)
+                if (entry->state == NULL || entry->mode.side != SIDE_ENEMY)
                     flags &= ~BATTLE_SCRIPT_WAIT_ATTACK;
                 thread->thread.flags = flags;
             }
@@ -483,7 +483,7 @@ u8 battle_script_next_command(struct BattleScript *script, struct BattleThread *
                 return 1;
             thread++;
         }
-        gWorld->turnFlags.bits.scriptBusy = 0;
+        gWorld->turnFlags.scriptBusy = 0;
     }
     return 1;
 }

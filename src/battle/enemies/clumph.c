@@ -34,7 +34,7 @@ static inline void body_push_part(struct Actor *obj)
         s32 i;                                                                                       \
         struct Actor *child;                                                                         \
                                                                                                      \
-        if (obj->sprite->flags.bits.animDone)                                                        \
+        if (obj->sprite->flags.animDone)                                                             \
         {                                                                                            \
             play_sound(0x8B, -1);                                                                    \
             play_sound(0x8C, -1);                                                                    \
@@ -44,7 +44,7 @@ static inline void body_push_part(struct Actor *obj)
                                 obj->baseZ / 0x100, 1, 1);                                           \
             child->child = obj->child;                                                               \
             obj->child = child;                                                                      \
-            child->flags.bits.noShadow = 1;                                                          \
+            child->flags.noShadow = 1;                                                               \
             child->work.circle.radius = 0;                                                           \
             DRAW_AT_NODES(child);                                                                    \
             share_attack(child, obj);                                                                \
@@ -69,7 +69,7 @@ void clumph_quake_hit(struct Actor *obj)
     dy = ((hero)->baseY - (obj)->targetY) / 0x100;                              \
     dist = SQRT(dx * dx + dy * (dy * 4));                                       \
     if (dist - 8 < (radius) && (radius) < dist + 8 && (hero)->baseZ <= 0x7FF && \
-        ((hero)->mode.bits.side == SIDE_HERO && !(hero)->mode.bits.hurt))       \
+        ((hero)->mode.side == SIDE_HERO && !(hero)->mode.hurt))                 \
         enemy_attack_hit(obj, hero, 0xFF);
 
 /* Moves the clouds of a quake, which form a half ring of the given number, and ends it when none is on the
@@ -104,7 +104,7 @@ void clumph_quake_hit(struct Actor *obj)
         node->x = x;                                                               \
         node->y = y;                                                               \
         if (y > 0x9600)                                                            \
-            node->flags.bits.hidden = 1;                                           \
+            node->flags.hidden = 1;                                                \
         if (node->y <= 0x4000)                                                     \
         {                                                                          \
             prev->next = NULL;                                                     \
@@ -153,7 +153,7 @@ void slow_quake_dust_spread(struct Actor *obj)
 
 void clumph_slow_quake_end(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
         actor_end_attack(obj);
 }
 
@@ -165,7 +165,7 @@ s32 clumph_slow_quake(struct Actor *obj)
 
 void clumph_quake_end(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
         actor_end_attack(obj);
 }
 
@@ -200,24 +200,24 @@ void clumph_add_club(struct Actor *obj)
 {
     struct Actor *child = actor_spawn_child(obj, 0x4109, NULL);
 
-    child->flags.bits.noShadow = 1;
-    child->flags.bits.attached = 1;
+    child->flags.noShadow = 1;
+    child->flags.attached = 1;
     child->drawDepth = 0xFF;
     sprite_set_action(obj, 0, 0, 0);
     obj->state = NULL;
 }
 
-#define CLUMPH_HOLD_CLUB(obj, frames, nextState)             \
-    {                                                        \
-        if (obj->sprite->flags.bits.animDone)                \
-        {                                                    \
-            sprite_set_action(obj, 0, 0x410A, 0);            \
-            sprite_set_action(obj->child, 0, 0x410B, 0);     \
-            obj->sprite->flags.bits.mode = ANIM_LOOP;        \
-            obj->child->sprite->flags.bits.mode = ANIM_LOOP; \
-            obj->timer = frames;                             \
-            obj->state = nextState;                          \
-        }                                                    \
+#define CLUMPH_HOLD_CLUB(obj, frames, nextState)         \
+    {                                                    \
+        if (obj->sprite->flags.animDone)                 \
+        {                                                \
+            sprite_set_action(obj, 0, 0x410A, 0);        \
+            sprite_set_action(obj->child, 0, 0x410B, 0); \
+            obj->sprite->flags.mode = ANIM_LOOP;         \
+            obj->child->sprite->flags.mode = ANIM_LOOP;  \
+            obj->timer = frames;                         \
+            obj->state = nextState;                      \
+        }                                                \
     }
 
 void clumph_slow_quake_raise(struct Actor *obj)

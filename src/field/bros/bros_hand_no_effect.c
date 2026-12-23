@@ -103,13 +103,13 @@ void bros_step_hand_no_effect(struct Room *room)
             sound_stop_song(HAND_SOUND_READY(room->back));
             BROS_NEXT_ACTION(room->back, room->front);
             OBJ_CALL(room->back, syncFacing, 1);
-            room->back->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+            room->back->sprite->flags.mode = ANIM_HOLD_LAST;
             play_sound(HAND_SOUND_THROW(room->back), -1);
         }
         break;
     case BRO_BARREL_HAND_THROW:
     case BRO_MINI_HAND_THROW:
-        if (room->back->sprite->flags.bits.animDone)
+        if (room->back->sprite->flags.animDone)
         {
             room->timer = 40;
             room->back->state = OBJ_STATE_STILL;
@@ -119,8 +119,7 @@ void bros_step_hand_no_effect(struct Room *room)
         break;
     case BRO_BARREL_HAND_FLAME:
     case BRO_MINI_HAND_FLAME:
-        if (room->back->u.bro.attached->anim == GLOW_THROWN &&
-            room->back->u.bro.attached->flags.bits.animDone)
+        if (room->back->u.bro.attached->anim == GLOW_THROWN && room->back->u.bro.attached->flags.animDone)
             sprite_set_anim(room->back->u.bro.attached, GLOW_OUT, 0, NULL, 0);
         if (room->timer != 0 && --room->timer == 0)
         {

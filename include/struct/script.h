@@ -134,6 +134,14 @@ enum FieldThreadId
 #define FIELD_VAR_STAGE 49 /* how the bro touched the object */
 #define FIELD_VAR_OBJECT 51 /* entry index of the object whose thread runs */
 
+/* How the screen shakes (FieldScriptState.shakeMode) */
+enum ShakeMode
+{
+    SHAKE_OFF,
+    SHAKE_SETTLE, /* stops once the offset is back within one step of 0 */
+    SHAKE_ON
+};
+
 /* State of the field's scripts (gFieldScript). */
 struct FieldScriptState
 {
@@ -164,15 +172,8 @@ struct FieldScriptState
     s8 shakeStep; /* the scene swings between -shakeAmp and shakeAmp */
     u16 shakeCount : 6; /* swings left */
     u16 shakeAmp : 7;
-    u16 shakeMode : 2; /* enum ShakeMode */
+    unsigned shakeMode : 2; /* enum ShakeMode */
     u16 shakeVertical : 1;
-};
-
-enum ShakeMode
-{
-    SHAKE_OFF,
-    SHAKE_SETTLE, /* stops once the offset is back within one step of 0 */
-    SHAKE_ON
 };
 
 /* Script variable the menu scripts set: the sprite whose thread runs */
@@ -288,7 +289,7 @@ struct BattleScriptState
     u32 localFlags;
     u32 flagsToClear; /* bits of the flag variable that are cleared after this frame */
     u8 curThread; /* 0: main, 1-6: parts, 7-22: slots */
-    union ShakeCtrlByte shakeCtrl; /* the screen shakes while its low 7 bits are set */
+    struct ShakeCtrl shakeCtrl; /* the screen shakes while its low 7 bits are set */
     struct ShakeTimer shake;
 };
 

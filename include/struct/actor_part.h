@@ -91,8 +91,8 @@ enum HeroAction
     HERO_LAND = 8
 };
 
-/* ActorPart.attackFlags as bits */
-struct ActorPartAttackFlagsBits
+/* ActorPart.attackFlags */
+struct ActorPartAttackFlags
 {
     u8 attack : 5; /* entry of template->attacks it was attached to last (enemy_start_attack) */
     u8 untargetable : 1; /* can't be picked as a target */
@@ -100,26 +100,14 @@ struct ActorPartAttackFlagsBits
     u8 hadTurn : 1; /* has had its turn in this round (turn_next_battler) */
 } __attribute__((packed));
 
-union ActorPartAttackFlagsByte
-{
-    u8 byte;
-    struct ActorPartAttackFlagsBits bits;
-} __attribute__((packed));
-
-/* ActorPart.battleFlags as bits */
-struct ActorPartBattleFlagsBits
+/* ActorPart.battleFlags */
+struct ActorPartBattleFlags
 {
     u8 goingDown : 1; /* defeated, on its way out */
     u8 staysUp : 1; /* a hit that would defeat it doesn't stop it yet */
     u8 locked : 1; /* taking part in a Bros action */
     u8 bit3 : 1;
     u8 unused4 : 4;
-} __attribute__((packed));
-
-union ActorPartBattleFlagsByte
-{
-    u8 byte;
-    struct ActorPartBattleFlagsBits bits;
 } __attribute__((packed));
 
 /* The statuses a battler is under (ActorPart.status); status_inflict inflicts them. Poison replaces poison,
@@ -160,101 +148,21 @@ enum BattleStatus
 #define STATUS_SEALED_SHIFT \
     12 /* the STATUS_NO_* bits: jump, hammer, hand (as in World.soloAttacks) and items */
 
-/* The turns the statuses of ActorPart.status have left, and three flags */
+/* The turns the statuses of ActorPart.status have left, and three flags. The fields are plain `unsigned` and
+ * are compared with unsigned constants: that way the compiler tests them in place (docs/matching.md). */
 struct ActorPartTurns
 {
-    u32 poison : 3; /* STATUS_POISON_SHORT; 0 with STATUS_POISON */
-    u32 pow : 3; /* STATUS_POW */
-    u32 def : 3; /* STATUS_DEF */
-    u32 speed : 3; /* STATUS_SPEED */
-    u32 down : 3; /* STATUS_NO_TURN */
-    u32 weight : 3; /* STATUS_WEIGHT; 0 when it comes from the worn gear */
-    u32 sealed : 3; /* STATUS_SEALED */
-    u32 statusEnds : 1; /* a task plays the end of a status (status_end_down, status_end_poison) */
-    u32 poseCached : 1; /* lowestPose is set */
-    u32 dropState : 2; /* not 0: the item drop roll is done */
-    u32 unused25 : 7;
-};
-
-#define TURNS_WEIGHT 0x38000 /* ActorPartTurns.weight in the word */
-
-#define TURNS_HI_DROP 0x180 /* ActorPartTurnsHi.dropState */
-
-/* the first three bytes of ActorPart.turns */
-struct ActorPartTurnsByte0
-{
-    u8 poison : 3;
-    u8 pow : 3;
-    u8 defLo : 2;
-} __attribute__((packed));
-
-union ActorPartTurnsByte0Byte
-{
-    u8 byte;
-    struct ActorPartTurnsByte0 bits;
-} __attribute__((packed));
-
-struct ActorPartTurnsByte1
-{
-    u8 defHi : 1;
-    u8 speed : 3;
-    u8 down : 3;
-    u8 weightLo : 1;
-} __attribute__((packed));
-
-union ActorPartTurnsByte1Byte
-{
-    u8 byte;
-    struct ActorPartTurnsByte1 bits;
-} __attribute__((packed));
-
-struct ActorPartTurnFlags
-{
-    u8 weightHi : 2;
-    u8 sealed : 3;
-    u8 statusEnds : 1;
-    u8 poseCached : 1;
-    u8 dropStateLo : 1;
-} __attribute__((packed));
-
-union ActorPartTurnFlagsByte
-{
-    u8 byte;
-    struct ActorPartTurnFlags bits;
-} __attribute__((packed));
-
-/* the upper half of ActorPart.turns */
-struct ActorPartTurnsHi
-{
-    u16 other : 7;
-    u16 dropState : 2;
-    u16 unused9 : 7;
-} __attribute__((packed));
-
-union ActorPartTurnsHiHalf
-{
-    s16 half;
-    struct ActorPartTurnsHi bits;
-} __attribute__((packed));
-
-union ActorPartTurnsWord
-{
-    u32 word;
-    struct ActorPartTurns bits;
-
-    struct
-    {
-        u16 lo;
-        union ActorPartTurnsHiHalf hi;
-    } half;
-
-    struct
-    {
-        union ActorPartTurnsByte0Byte byte0;
-        union ActorPartTurnsByte1Byte byte1;
-        union ActorPartTurnFlagsByte flags;
-        u8 byte3;
-    } b;
+    unsigned poison : 3; /* STATUS_POISON_SHORT; 0 with STATUS_POISON */
+    unsigned pow : 3; /* STATUS_POW */
+    unsigned def : 3; /* STATUS_DEF */
+    unsigned speed : 3; /* STATUS_SPEED */
+    unsigned down : 3; /* STATUS_NO_TURN */
+    unsigned weight : 3; /* STATUS_WEIGHT; 0 when it comes from the worn gear */
+    unsigned sealed : 3; /* STATUS_SEALED */
+    unsigned statusEnds : 1; /* a task plays the end of a status (status_end_down, status_end_poison) */
+    unsigned poseCached : 1; /* lowestPose is set */
+    unsigned dropState : 2; /* not 0: the item drop roll is done */
+    unsigned unused25 : 7;
 };
 
 /* A battler, one of gWorld->slots: a hero or a part of an enemy. Its own object is body; more objects
@@ -287,8 +195,8 @@ struct ActorPart
     u16 powScale; /* 8.8 multipliers set by STATUS_POW, STATUS_DEF */
     u16 defScale;
     u16 turnCount; /* turns it has had */
-    union ActorPartAttackFlagsByte attackFlags;
-    union ActorPartBattleFlagsByte battleFlags;
+    struct ActorPartAttackFlags attackFlags;
+    struct ActorPartBattleFlags battleFlags;
     u8 shakeFrame; /* frames into gDownShakeSteps, the shaking of STATUS_DOWN */
     /* a byte for the routines of the enemy: a phase or a count its objects share, or what it stole
      * (popple_steal_touch: 0x80 | item, 0xFF nothing) */
@@ -297,7 +205,7 @@ struct ActorPart
     struct Sprite *lowestPose; /* the sprite of the ring drawn lowest (enemy_front_sprite) */
     u16 speedScale; /* 8.8 multiplier set by STATUS_SPEED */
     u16 status; /* enum BattleStatus */
-    union ActorPartTurnsWord turns;
+    struct ActorPartTurns turns;
     u16 onceScale; /* 8.8 damage multiplier for the next hit only; a pair shot sets it to 0x100 - 51 per hit */
     u16 markTimer; /* its status mark (status_marks_update): frames until the next picture */
     s8 markFrame;

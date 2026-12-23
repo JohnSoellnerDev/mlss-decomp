@@ -21,7 +21,7 @@
 
 void boomerang_bro_throw_show_hero(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         if (obj->work.aim.hero == 0)
         {
@@ -46,16 +46,16 @@ void boomerang_bro_throw_release(struct Actor *obj)
 {
     struct Actor *shot;
 
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         if (obj->work.aim.variant == 0)
             sprite_set_action(obj, 6, 0, 0);
         else
             sprite_set_action(obj, 0xA, 0, 0);
-        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        obj->sprite->flags.mode = ANIM_HOLD_LAST;
         obj->timer = 0;
         shot = actor_spawn(obj->part, 0x40F6, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100 + 2,
-                           obj->baseZ / 0x100 + 0x20, obj->sprite->oam.bits.flipX, 1);
+                           obj->baseZ / 0x100 + 0x20, obj->sprite->oam.flipX, 1);
         obj->child = shot;
         obj_child_flags(obj, shot, 1);
         SEND_SHOT(shot, obj);
@@ -268,7 +268,7 @@ void boomerang_bro_throw_wait(struct Actor *obj)
 
 void boomerang_bro_throw_swing(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         if (obj->work.aim.variant == 0)
             sprite_set_action(obj, 5, 0, 0);
@@ -296,7 +296,7 @@ u32 boomerang_bro_throw_wide(struct Actor *obj)
 
 void boomerang_bro_throw_catch(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 0, 0, 0);
         obj->state = enemy_go_home_when_there;

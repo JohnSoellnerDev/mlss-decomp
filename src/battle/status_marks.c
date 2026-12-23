@@ -33,7 +33,7 @@ extern u8 gFeatherFlip[];
 
 /* Whether the sprite is drawn in this frame, so a mark can join it */
 #define SPRITE_IS_DRAWN(sprite) \
-    ((sprite)->oamNodes != NULL && (sprite)->oamNodes->attr3 == 0 && !(sprite)->flags.bits.hidden)
+    ((sprite)->oamNodes != NULL && (sprite)->oamNodes->attr3 == 0 && !(sprite)->flags.hidden)
 
 /* Takes the nodes from `first` to `last` out of the free ones and puts them in front of the sprite's. */
 #define OAM_PUT_BEFORE_SPRITE(first, last, sprite) \
@@ -63,7 +63,7 @@ void status_marks_update(void)
     for (i = 6; i > 0; slot++, i--)
     {
         unit = *slot;
-        if (unit == NULL || unit->body.mode.bits.side != SIDE_ENEMY)
+        if (unit == NULL || unit->body.mode.side != SIDE_ENEMY)
             continue;
         if ((unit->status & STATUS_DOWN) != 0)
         {
@@ -71,12 +71,12 @@ void status_marks_update(void)
             if (unit != unit->link || unit->body.sprite != unit->lowestPose)
                 unit->lowestPose = enemy_front_sprite(&unit->body);
             status_mark_down(unit);
-            if (!unit->turns.b.flags.bits.poseCached)
+            if (unit->turns.poseCached == 0u)
                 continue;
         }
         else
         {
-            if (!unit->turns.b.flags.bits.poseCached)
+            if (unit->turns.poseCached == 0u)
                 continue;
             if ((unit->status & STATUS_POISON_SHORT) != 0)
                 status_mark_poison_short(unit);
@@ -90,7 +90,7 @@ void status_marks_update(void)
     for (i = 0; i < 2; i++, slot++)
     {
         unit = *slot;
-        if (unit != NULL && unit->body.mode.bits.side == SIDE_HERO && unit->turns.b.flags.bits.poseCached)
+        if (unit != NULL && unit->body.mode.side == SIDE_HERO && unit->turns.poseCached != 0u)
         {
             if ((unit->status & STATUS_HEAVY) != 0)
                 status_mark_heavy(unit);
@@ -234,7 +234,7 @@ void status_mark_stats(struct ActorPart *obj)
     struct Sprite *sprite;
     s32 attr2;
 
-    if (!gWorld->ko.bits.marksHeld && (gWorld->frameCount & 0x3F) == 0x20)
+    if (!gWorld->ko.marksHeld && (gWorld->frameCount & 0x3F) == 0x20)
     {
         s32 mask = (obj->status & STATUS_STATS) >> 2;
         u8 off;

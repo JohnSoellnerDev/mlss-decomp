@@ -21,12 +21,12 @@ void ice_snifit_toss_throw(struct Actor *obj)
 {
     struct Actor *child;
 
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 4, 0, 0);
         effect_spawn_at(0x1092, BASE_PX(obj), obj);
         child = actor_spawn(obj->part, 0x4106, obj->baseX / 0x100 - 0x12, obj->baseY / 0x100,
-                            obj->baseZ / 0x100 + 0x10, obj->sprite->oam.bits.flipX, 1);
+                            obj->baseZ / 0x100 + 0x10, obj->sprite->oam.flipX, 1);
         obj->child = child;
         obj_child_flags(obj, child, 1);
         SEND_SHOT(child, obj);
@@ -57,7 +57,7 @@ void ice_block_fly(struct Actor *obj)
         obj->posY = obj->target->part->homeY + 2;
         effect_spawn_at(0x10A5, BASE_PX(obj), obj);
         sprite_set_action(obj, 1, 0, 0);
-        obj->flags.bits.noShadow = 1;
+        obj->flags.noShadow = 1;
         switch (obj->targetZ)
         {
         case 0:
@@ -92,12 +92,12 @@ void ice_snifit_shoot_fire(struct Actor *obj)
     struct Actor *spawned;
     struct Actor *tail;
 
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 8, 0, 0);
         effect_spawn_at(0x10B5, BASE_PX(obj), obj);
         spawned = actor_spawn(obj->part, 0x4107, obj->baseX / 0x100 - 0x12, obj->baseY / 0x100,
-                              obj->baseZ / 0x100 + 4, obj->sprite->oam.bits.flipX, 1);
+                              obj->baseZ / 0x100 + 4, obj->sprite->oam.flipX, 1);
         /* the walk always ends at NULL: a bug of the original, the store goes to address 0x30 */
         for (tail = obj->child; tail != NULL; tail = tail->child)
         {
@@ -117,7 +117,7 @@ void ice_snifit_shoot_fire(struct Actor *obj)
 
 void ice_snifit_shoot_next(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         if (obj->timer == 0)
         {
@@ -194,7 +194,7 @@ void ice_block_slide(struct Actor *obj)
 
 void ice_snifit_toss_end(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
         obj->state = enemy_go_home_when_there;
 }
 
@@ -232,7 +232,7 @@ void ice_shot_burst(struct Actor *obj)
 
 void ice_snifit_shoot_charge(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone && --obj->u.dx <= 0)
+    if (obj->sprite->flags.animDone && --obj->u.dx <= 0)
     {
         sprite_set_action(obj, 7, 0, 0);
         obj->state = ice_snifit_shoot_fire;
@@ -255,7 +255,7 @@ void ice_snifit_toss_start(struct Actor *obj)
 
 void ice_snifit_toss_raise(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 3, 0, 0);
         obj->state = ice_snifit_toss_throw;

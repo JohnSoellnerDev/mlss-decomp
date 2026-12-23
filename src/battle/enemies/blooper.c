@@ -20,7 +20,7 @@ void blooper_dive_stroke_1(struct Actor *obj)
 {
     struct Actor *target;
 
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         play_sound(SE_ENEMY_SWIM, -1);
         target = obj->target;
@@ -39,7 +39,7 @@ void blooper_dive_stroke_2(struct Actor *obj)
 {
     struct Actor *target;
 
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sound_stop_song(SE_ENEMY_SWIM);
         play_sound(SE_ENEMY_SWIM, -1);
@@ -63,7 +63,7 @@ void blooper_dive_sink_2(struct Actor *obj)
         sprite_set_action(obj, 5, 0, 0);
         contact_list_add_enemy(obj);
         obj->handlers[CONTACT_BODY] = blooper_dive_touch;
-        obj->touchFlags.bits.skipHurt = 1;
+        obj->touchFlags.skipHurt = 1;
         obj->timer = 0;
         obj->work.place.moved = 0;
         obj->state = blooper_dive_wind_up_3;
@@ -75,7 +75,7 @@ void blooper_dive_stroke_3(struct Actor *obj)
 {
     struct Actor *target;
 
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sound_stop_song(SE_ENEMY_SWIM);
         play_sound(SE_ENEMY_SWIM, -1);
@@ -118,7 +118,7 @@ void blooper_dive_return(struct Actor *obj)
     {
         MOVE_TO(obj, obj->work.place.x << 8, obj->work.place.y << 8, obj->work.place.z << 8, 0x300);
         sprite_set_action(obj, 6, 0, 0);
-        obj->sprite->oam.bits.flipX = 0;
+        obj->sprite->oam.flipX = 0;
         obj->state = blooper_dive_land;
     }
 }
@@ -177,7 +177,7 @@ s32 blooper_dive(struct Actor *obj)
 
 void blooper_dive_end(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 0, 0, 0);
         obj->state = enemy_go_home_when_there;
@@ -205,7 +205,7 @@ void blooper_dive_start(struct Actor *obj)
 
 void blooper_dive_wind_up_1(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 3, 0, 0);
         obj->sprite->animSpeed = 0x10;

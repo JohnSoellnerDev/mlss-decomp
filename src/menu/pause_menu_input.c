@@ -69,7 +69,7 @@
         (menu)->slideSpeed = 1;                                      \
         (menu)->slidePhase = 0;                                      \
         sprite_set_anim((menu)->title, (menu)->row + 1, 0, NULL, 0); \
-        (menu)->title->flags.bits.hold = 1;                          \
+        (menu)->title->flags.hold = 1;                               \
         play_sound(SE_MENU_CONFIRM, -1);                             \
         (menu)->slideMax = (menu)->title->y;                         \
         (menu)->slideStep = ((menu)->title->y + 16) / 16;            \
@@ -91,7 +91,7 @@
         sprite_set_anim((menu)->bro, 0, frame, NULL, 0); \
         sprite_turn_on((menu)->bro);                     \
         (menu)->bro->animSpeed = (speed);                \
-        (menu)->bro->flags.bits.mode = ANIM_HOLD_LAST;   \
+        (menu)->bro->flags.mode = ANIM_HOLD_LAST;        \
     }
 
 /* The voice for that, which depends on who is there */
@@ -176,7 +176,7 @@ u8 pause_menu_input(struct PauseMenu *menu)
                 rows[2] = menu->accessories;
                 sprite_set_anim(menu->badge, 6, -1, NULL, 0);
                 sprite_turn_on(menu->badge);
-                menu->badge->flags.bits.mode = ANIM_VANISH;
+                menu->badge->flags.mode = ANIM_VANISH;
                 row = GEAR_LIST(menu);
                 gear_equip(row, rows[row][menu->gearCursor], menu->gearBro, 0);
                 menu->gearSwap = 2;
@@ -186,7 +186,7 @@ u8 pause_menu_input(struct PauseMenu *menu)
         }
         else if (menu->gearSwap == 2)
         {
-            if (menu->badge->flags.bits.animDone)
+            if (menu->badge->flags.animDone)
                 menu->gearSwap = 0;
         }
         else
@@ -816,7 +816,7 @@ u8 pause_gear_input(struct PauseMenu *menu)
         {
             struct Sprite *page = menu->bro;
 
-            if (page->flags.bits.animDone || (page->frame == 0 && page->animSpeed < 0))
+            if (page->flags.animDone || (page->frame == 0 && page->animSpeed < 0))
             {
                 menu->gearState = PAUSE_BRO_SHOWN;
                 menu->gearBro ^= 1;
@@ -1024,7 +1024,7 @@ u32 pause_status_input(struct PauseMenu *menu)
         else
         {
             sprite = menu->bro;
-            if (sprite->flags.bits.animDone || (sprite->frame == 0 && sprite->animSpeed < 0))
+            if (sprite->flags.animDone || (sprite->frame == 0 && sprite->animSpeed < 0))
             {
                 menu->statusState = PAUSE_BRO_SHOWN;
                 menu->statusBro ^= 1;

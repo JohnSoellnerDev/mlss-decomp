@@ -85,7 +85,7 @@ void queen_bean_punch_walk(struct Actor *obj)
 
 void queen_bean_punch_strike(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         obj->timer--;
         if (obj->timer == 0)
@@ -103,7 +103,7 @@ void queen_bean_punch_strike(struct Actor *obj)
 
 void queen_bean_punch_land(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         PLAY_ONCE(obj, obj->part->enemyState + 7);
         obj->sprite->animSpeed = 0x10;
@@ -116,7 +116,7 @@ void queen_bean_punch_land(struct Actor *obj)
 /* Or stays, when she attacks once more. */
 void queen_bean_punch_go_home(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         if (obj->work.punch.goesHome != 0)
         {
@@ -136,14 +136,14 @@ void queen_bean_throw_bean(struct Actor *obj)
 {
     struct Actor *bean;
 
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 0x18, 0, 0);
         bean = actor_spawn_child(obj, 0x403E, NULL);
         MOVE_BY(bean, -12, 2, 48);
         bean->motionSpeed = 0x100;
         bean->state = beanie_bean_start;
-        bean->showFlags.bits.shadow = 2;
+        bean->showFlags.shadow = 2;
         contact_list_add_enemy(bean);
         bean->handlers[CONTACT_JUMP] = beanie_bean_on_jump;
         effect_spawn_at(0x28F8, BASE_PX(obj), obj);
@@ -208,7 +208,7 @@ void beanie_bean_hatch(struct Actor *bean)
 
     beanie = gWorld->slots[bean->work.bean.slot];
     body = &beanie->body;
-    beanie->sprite->oam.bits.flipX = beanie->attackFlags.bits.flip;
+    beanie->sprite->oam.flipX = beanie->attackFlags.flip;
     body->posX = beanie->homeX;
     body->posY = beanie->homeY;
     body->posZ = beanie->homeZ;
@@ -239,7 +239,7 @@ s32 beanie_bean_on_jump(struct Actor *bean, struct Actor *bro, s32 kind)
         place = &gBattleLayouts[battle->layout][slot];
         part =
             place_part_in_slot(slot, battle->enemies[slot].id, place->x, place->y, place->z, place->flag, 0);
-        part->body.mode.bits.side = SIDE_OUT;
+        part->body.mode.side = SIDE_OUT;
         gWorld->enemiesLeft--;
         bean->targetX = part->homeX;
         bean->targetY = part->homeY;
@@ -255,7 +255,7 @@ s32 beanie_bean_on_jump(struct Actor *bean, struct Actor *bro, s32 kind)
 
 void queen_bean_throw_end(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         ATTACK_OVER(obj);
     }
@@ -270,8 +270,8 @@ s32 queen_bean_punch_on_hammer(struct Actor *obj, struct Actor *bro, s32 kind)
     {
         struct ActorPart *part = bro->part;
 
-        part->body.mode.bits.hurt = 1;
-        part->body.touchFlags.bits.skipHurt = 1;
+        part->body.mode.hurt = 1;
+        part->body.touchFlags.skipHurt = 1;
         obj->state = queen_bean_punch_go_home;
         obj->sprite->animSpeed = 0x10;
         return 0;
@@ -295,7 +295,7 @@ void queen_bean_punch_end(struct Actor *obj)
 
 void queen_bean_punch_wind_up(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, obj->part->enemyState + 5, 0, 0);
         obj->timer = 3;
@@ -339,7 +339,7 @@ void queen_bean_throw_aim(struct Actor *obj)
 
 void queen_bean_throw_wind_up(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         if (obj->timer != 0)
             obj->timer--;

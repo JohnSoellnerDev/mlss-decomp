@@ -59,7 +59,7 @@ void result_bros_walk_up(struct TaskNode *owner)
     for (i = 0; i < 2; i++)
     {
         bro = gWorld->heroes[i];
-        if (bro != NULL && bro->body.mode.bits.side == SIDE_HERO)
+        if (bro != NULL && bro->body.mode.side == SIDE_HERO)
         {
             bro->body.posX += -0x300;
             if (bro->body.posX < (battle_map_camera_x(gWorld->battleMap) << 8) + 0x2000)
@@ -73,9 +73,9 @@ void result_bros_walk_up(struct TaskNode *owner)
 
     if (gWorld->heroes[1] != NULL)
     {
-        if (gWorld->heroes[0]->body.mode.bits.side == SIDE_HERO)
+        if (gWorld->heroes[0]->body.mode.side == SIDE_HERO)
             DRAW_BRO_LABEL(0, 5, LABEL_DIM);
-        if (gWorld->heroes[1]->body.mode.bits.side == SIDE_HERO)
+        if (gWorld->heroes[1]->body.mode.side == SIDE_HERO)
             DRAW_BRO_LABEL(1, 0xB, LABEL_DIM);
     }
     else
@@ -89,8 +89,8 @@ void result_bros_walk_up(struct TaskNode *owner)
 
     /* the frame around the list of rewards, n tile rows high */
     n = 3;
-    if (gWorld->status.bits.count != 0)
-        n = (gWorld->status.bits.count * 11 + 1) / 8 + 2;
+    if (gWorld->status.count != 0)
+        n = (gWorld->status.count * 11 + 1) / 8 + 2;
     tile_window_copy_rect(gWorld->tileWindow, 1, 0xE, 5, 0x10, n - 1, LANG_LABELS(0, 6) + 1, 0x8000);
     tile_window_copy_rect(gWorld->tileWindow, 1, 0xE, n + 4, 0x10, 1, LANG_LABELS(6, 7), 0x8000);
     tile_window_copy_rect(gWorld->tileWindow, 1, 0xE, n + 5, 0x10, 1, LANG_LABELS(7, 7), 0x8000);
@@ -126,8 +126,8 @@ void result_draw_rewards(struct TaskNode *owner)
     row = owner->timer;
     firstTile = (row * 0xB + 1) / 8;
     rowCount = 1;
-    if (gWorld->status.bits.count != 0)
-        rowCount = gWorld->status.bits.count;
+    if (gWorld->status.count != 0)
+        rowCount = gWorld->status.count;
     if (row == 0)
     {
         MEM_FILL(0, tiles, 0x10E0);
@@ -136,7 +136,7 @@ void result_draw_rewards(struct TaskNode *owner)
     for (;;)
     {
         icon = 0;
-        if (gWorld->status.bits.count != 0)
+        if (gWorld->status.count != 0)
         {
             icon = gWorkBuf->rewards[row];
             draw_text_number(tiles, 0xF, 0x68, row * 0xB + 1, gWorkBuf->rewardCounts[row], 1, 0, NULL);
@@ -339,8 +339,8 @@ void result_counts_start(struct TaskNode *owner)
     s32 n;
 
     n = 0;
-    if (gWorld->heroes[1] != NULL && gWorld->heroes[0]->body.mode.bits.side == SIDE_HERO &&
-        gWorld->heroes[1]->body.mode.bits.side == SIDE_HERO)
+    if (gWorld->heroes[1] != NULL && gWorld->heroes[0]->body.mode.side == SIDE_HERO &&
+        gWorld->heroes[1]->body.mode.side == SIDE_HERO)
     {
         gWorld->resultCounts[n] = result_count_add(owner, gWorld->expGain, bro_exp(gWorld->heroes[0]), -1, 0,
                                                    0x5A, 0x5A, 0x14, 0x6C, 0x2A, 0x6C, 0x40, -1234);
@@ -359,7 +359,7 @@ void result_counts_start(struct TaskNode *owner)
                                                        0, 0x28, 0x28, 0x14, 0x6C, 0x2A, 0x6C, 0x40, -1234);
             n++;
         }
-        else if (gWorld->heroes[0]->body.mode.bits.side == SIDE_HERO)
+        else if (gWorld->heroes[0]->body.mode.side == SIDE_HERO)
         {
             gWorld->resultCounts[n] = result_count_add(owner, gWorld->expGain, bro_exp(gWorld->heroes[0]), -1,
                                                        0, 0x5A, 0x5A, 0x14, 0x6C, 0x2A, 0x6C, 0x40, -1234);
@@ -385,7 +385,7 @@ void result_bro_pose(struct ActorPart *bro)
 
     if (bro == NULL)
         return;
-    if (bro->body.mode.bits.side != SIDE_HERO)
+    if (bro->body.mode.side != SIDE_HERO)
         return;
     action = gWorld->attackKinds & 3;
     if (action == 0)
@@ -395,7 +395,7 @@ void result_bro_pose(struct ActorPart *bro)
             action = 1;
     }
     bro_stand(bro, action);
-    bro->body.sprite->flags.bits.mode = ANIM_HOLD_LAST;
+    bro->body.sprite->flags.mode = ANIM_HOLD_LAST;
 }
 
 static inline void bro_add_exp(struct ActorPart *bro)
@@ -419,13 +419,13 @@ void result_count_up(struct TaskNode *owner)
 
     if (gWorld->heroes[1] != NULL)
     {
-        if (gWorld->heroes[0]->body.mode.bits.side == SIDE_HERO && owner->timer == 0x5A)
+        if (gWorld->heroes[0]->body.mode.side == SIDE_HERO && owner->timer == 0x5A)
         {
             play_sound(SE_COUNT, -1);
             result_bro_pose(gWorld->heroes[0]);
             DRAW_BRO_LABEL(0, 5, LABEL_LIT);
         }
-        if (gWorld->heroes[1]->body.mode.bits.side == SIDE_HERO && owner->timer == 0x5A)
+        if (gWorld->heroes[1]->body.mode.side == SIDE_HERO && owner->timer == 0x5A)
         {
             result_bro_pose(gWorld->heroes[1]);
             DRAW_BRO_LABEL(1, 0xB, LABEL_LIT);
@@ -455,12 +455,12 @@ void result_count_up(struct TaskNode *owner)
         {
             if (gWorld->heroes[1] != NULL)
             {
-                if (gWorld->heroes[0]->body.mode.bits.side == SIDE_HERO && owner->timer <= 0x59)
+                if (gWorld->heroes[0]->body.mode.side == SIDE_HERO && owner->timer <= 0x59)
                 {
                     result_bro_pose(gWorld->heroes[0]);
                     DRAW_BRO_LABEL(0, 5, LABEL_LIT);
                 }
-                if (gWorld->heroes[1]->body.mode.bits.side == SIDE_HERO && owner->timer <= 0x59)
+                if (gWorld->heroes[1]->body.mode.side == SIDE_HERO && owner->timer <= 0x59)
                 {
                     result_bro_pose(gWorld->heroes[1]);
                     DRAW_BRO_LABEL(1, 0xB, LABEL_LIT);
@@ -498,7 +498,7 @@ void result_count_up(struct TaskNode *owner)
             for (i = 0; i < 2; i++)
             {
                 bro = gWorld->heroes[i];
-                if (bro != NULL && bro->body.mode.bits.side == SIDE_HERO)
+                if (bro != NULL && bro->body.mode.side == SIDE_HERO)
                     bro_add_exp(bro);
             }
             owner->timer = 0;

@@ -86,7 +86,7 @@ extern s32 gSplinePathY;
 
 void goomdiver_swim_strike(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone && --obj->timer <= 0)
+    if (obj->sprite->flags.animDone && --obj->timer <= 0)
     {
         sprite_set_action(obj, 6, 0, 0);
         obj->targetX = obj->target->part->homeX;
@@ -226,7 +226,7 @@ void goomdiver_swim_end(struct Actor *obj)
 
 void goomdiver_swim_splash(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 3, 0, 0);
         effect_spawn_at(0x124C, BASE_PX(obj), obj);

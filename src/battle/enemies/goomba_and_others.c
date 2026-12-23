@@ -107,7 +107,7 @@ void bill_blaster_fire_shoot(struct Actor *obj)
     struct Actor *child;
 
     child = actor_spawn(obj->part, 0x4004, obj->baseX / 0x100 - 0x20, obj->baseY / 0x100,
-                        obj->baseZ / 0x100 + 0xE, obj->sprite->oam.bits.flipX, 1);
+                        obj->baseZ / 0x100 + 0xE, obj->sprite->oam.flipX, 1);
     obj->child = child;
     obj_child_flags(obj, child, 1);
     child->state = bullet_bill_start;
@@ -160,7 +160,7 @@ void beanie_feint_hop_back(struct Actor *obj)
         obj->targetX = target->part->homeX + 0x3000;
         obj->targetY = target->part->homeY;
         obj->targetZ = obj->baseZ;
-        obj->flags.bits.absTarget = 1;
+        obj->flags.absTarget = 1;
         obj->motionSpeed = 0;
         obj->motionStart = obj->work.args.x;
         start_motion(obj);
@@ -190,7 +190,7 @@ void beanie_feint_run(struct Actor *obj)
         obj->targetX = target->part->homeX;
         obj->targetY = target->part->homeY;
         obj->targetZ = obj->baseZ;
-        obj->flags.bits.absTarget = 1;
+        obj->flags.absTarget = 1;
         obj->motionSpeed = obj->work.args.speed << 8;
         obj->motionStart = 0;
         start_motion(obj);
@@ -236,10 +236,10 @@ void dry_bones_throw_release(struct Actor *obj)
 {
     struct Actor *child;
 
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         child = actor_spawn(obj->part, dry_bones_head_sprite(obj), obj->baseX / 0x100 - 0xA,
-                            obj->baseY / 0x100, obj->baseZ / 0x100 + 0xD, obj->sprite->oam.bits.flipX, 1);
+                            obj->baseY / 0x100, obj->baseZ / 0x100 + 0xD, obj->sprite->oam.flipX, 1);
         obj->child = child;
         obj_child_flags(obj, child, 1);
         child->state = dry_bones_head_fly;
@@ -514,7 +514,7 @@ void dry_bones_head_knocked_back(struct Actor *obj)
 
 void dry_bones_throw_end(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
         obj->state = enemy_go_home_when_there;
 }
 
@@ -590,7 +590,7 @@ void bullet_bill_start(struct Actor *obj)
 
 void bill_blaster_fire_end(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
         actor_end_attack(obj);
 }
 

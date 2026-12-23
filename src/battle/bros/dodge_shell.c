@@ -19,7 +19,7 @@ void shell_float_mario_rise(struct Actor *self)
     if (self->dh > 0)
         return;
     ACTOR_PLAY_ONCE(self, HERO_FALL, SPRITE_MARIO);
-    self->touchFlags.bits.contact = CONTACT_JUMP;
+    self->touchFlags.contact = CONTACT_JUMP;
     self->state = shell_float_mario_fall;
 }
 
@@ -28,7 +28,7 @@ void shell_float_mario_fall(struct Actor *self)
     FLOAT_JUMP_MOVE(self, A_BUTTON, 0x7A);
     if (self->posZ <= self->part->homeZ)
     {
-        self->touchFlags.bits.contact = CONTACT_BODY;
+        self->touchFlags.contact = CONTACT_BODY;
         self->posZ = self->part->homeZ;
         ACTOR_PLAY(self, HERO_LAND, SPRITE_MARIO);
         self->state = shell_float_mario_land;
@@ -41,7 +41,7 @@ void shell_float_luigi_rise(struct Actor *self)
     if (self->dh > 0)
         return;
     ACTOR_PLAY_ONCE(self, HERO_FALL, SPRITE_LUIGI);
-    self->touchFlags.bits.contact = CONTACT_JUMP;
+    self->touchFlags.contact = CONTACT_JUMP;
     self->state = shell_float_luigi_fall;
 }
 
@@ -50,7 +50,7 @@ void shell_float_luigi_fall(struct Actor *self)
     FLOAT_JUMP_MOVE(self, B_BUTTON, 0x7A);
     if (self->posZ <= self->part->homeZ)
     {
-        self->touchFlags.bits.contact = CONTACT_BODY;
+        self->touchFlags.contact = CONTACT_BODY;
         self->posZ = self->part->homeZ;
         ACTOR_PLAY(self, HERO_LAND, SPRITE_LUIGI);
         self->state = shell_float_luigi_land;

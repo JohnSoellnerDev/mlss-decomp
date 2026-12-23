@@ -438,7 +438,6 @@ void field_script_step_shake(struct FieldScript *script)
     u16 edge;
     s16 magnitude;
     s16 *offset;
-    s16 value;
 
     if (gFieldScript->shakeCount == 0 && gFieldScript->shakeMode == SHAKE_OFF)
         return;
@@ -464,28 +463,28 @@ void field_script_step_shake(struct FieldScript *script)
             if (--gFieldScript->shakeCount == 0)
                 gFieldScript->shakeMode = SHAKE_SETTLE;
         }
-        do
-        {
-            *offset = edge;
-        } while (0);
+        *offset = edge;
         gFieldScript->shakeStep *= -1;
     }
-    /* the same variable holds the offset of the mode's byte */
-    edge = 0x55F;
-    if ((((u8 *)gFieldScript)[edge] & (3 << 5)) == SHAKE_SETTLE << 5)
+    if (gFieldScript->shakeMode == (unsigned)SHAKE_SETTLE)
     {
         edge = gFieldScript->shakeStep;
         magnitude = *offset;
-        value = *offset;
-        if (value < 0)
-            magnitude = value * -1;
+        if (*offset < 0)
+        {
+            /* the same in both cases: only with the test do the registers come out right */
+            if (edge != 0)
+                magnitude *= -1;
+            else
+                magnitude *= -1;
+        }
         if ((s16)edge < 0)
             edge = (s16)edge * -1;
         if (magnitude - (s16)edge <= 0)
         {
             SCRIPT_ROOM(script->base)->shakeY = 0;
             SCRIPT_ROOM(script->base)->shakeX = 0;
-            (*(struct FieldScriptState *volatile *)&gFieldScript)->shakeMode = SHAKE_OFF;
+            gFieldScript->shakeMode = SHAKE_OFF;
         }
     }
 }

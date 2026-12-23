@@ -52,7 +52,7 @@ void bros_start_bury(struct Room *room)
     room->back->state = OBJ_STATE_TURN_PLAY;
     bro_set_sprite(room->back, BRO_SPRITE_MARIO_HAMMER);
     obj_jump_to_height(room->back, 16, BRO_JUMP_GRAVITY >> room->underwater, room->walkSpeed);
-    room->back->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+    room->back->sprite->flags.mode = ANIM_HOLD_LAST;
     FRONT_BRO_KEEP_BUTTON(room);
     room->pairMove = PAIR_MOVE_UNDERGROUND;
     play_sound(SOUND_HAMMER_SWING, -1);
@@ -86,7 +86,7 @@ void bro_dig_out(struct Room *room, struct FieldObj *bro)
     bro->u.bro.drawnBelowAll = 0;
     bro->state = OBJ_STATE_TURN_PLAY;
     bro_set_sprite(bro, BRO_SPRITE_LUIGI_DIG_OUT);
-    bro->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+    bro->sprite->flags.mode = ANIM_HOLD_LAST;
     bro->sprite->animSpeed = room->animSpeed << room->fastMoves;
     room->inAction = 1;
     play_sound(SOUND_DIG, -1);
@@ -172,7 +172,7 @@ void bros_step_bury(struct Room *room)
             }
             room->front->sprite->scaleY = gBuryHammerHeights[room->back->sprite->frame];
         }
-        if (!room->back->sprite->flags.bits.animDone)
+        if (!room->back->sprite->flags.animDone)
             break;
         room->timer = 20;
         sprite_set_anim(room->back->sprite, room->back->sprite->anim + 5, 0, NULL, 0);

@@ -65,7 +65,7 @@ static inline u32 hero_in_air(struct CartObj *hero)
 static inline void hero_reset(struct CartObj *hero)
 {
     hero->sprite->rotation = 0;
-    hero->sprite->flags.bits.hidden = 0;
+    hero->sprite->flags.hidden = 0;
     hero->u.hero.flags &= 0xFFFF & ~HERO_FLAG_HURT;
     hero->speedX = 0;
 }

@@ -18,7 +18,7 @@
 
 void troopea_charge_approach(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 3, 0, 0);
         MOVE_TO(obj, obj->target->part->homeX + (obj->work.ambush.distance << 8), obj->target->part->homeY,
@@ -67,7 +67,7 @@ void paratroopea_dive_down(struct Actor *obj)
         obj->work.arc.dx = spanX;
         obj->work.arc.dy = spanY;
         obj->timer = 0;
-        obj->touchFlags.bits.hitOnce = 1;
+        obj->touchFlags.hitOnce = 1;
         contact_list_add_enemy(obj);
         obj->handlers[CONTACT_BODY] = paratroopea_touch;
         obj->handlers[CONTACT_JUMP] = paratroopea_hit_by_jump;
@@ -213,7 +213,7 @@ void troopea_charge_start(struct Actor *obj)
 
 void paratroopea_dive_rise(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 3, 0, 0);
         MOVE_TO(obj, obj->baseX, obj->baseY, obj->baseZ + 0x8000, 0x180);

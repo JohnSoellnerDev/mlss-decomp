@@ -296,7 +296,7 @@ void ice_snifit_aim(struct Room *room, struct FieldObj *enemy, struct EnemySteps
         enemy->sprite->animSpeed = RANDOM_OF(ENEMY_PARAMS(ai, IceSnifitParams)->throwAnimSpeed, 2);
         ai->timer = ICE_SNIFIT_LOADS;
     }
-    else if (enemy->sprite->flags.bits.animDone && ai->timer == ICE_SNIFIT_LOADS)
+    else if (enemy->sprite->flags.animDone && ai->timer == ICE_SNIFIT_LOADS)
     {
         if (--ai->waitTimer == 0)
         {
@@ -316,7 +316,7 @@ void ice_snifit_aim(struct Room *room, struct FieldObj *enemy, struct EnemySteps
     else if (enemy->sprite->anim != ICE_SNIFIT_ANIM_THROW_UP && ai->timer == ICE_SNIFIT_THROWS &&
              enemy->sprite->frame == 1 && FRAME_ENDS(enemy->sprite))
     {
-        enemy->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        enemy->sprite->flags.mode = ANIM_HOLD_LAST;
         steps->now = ice_snifit_throw_ahead;
     }
     else if (enemy->sprite->anim == ICE_SNIFIT_ANIM_THROW_UP && ai->timer == ICE_SNIFIT_THROWS &&
@@ -386,7 +386,7 @@ void ice_snifit_throw_ahead(struct Room *room, struct FieldObj *enemy, struct En
     obj_place(shot, x, y, z, 1, 0);
     SET_BODY_BOX(shot, PIXELS(8), PIXELS(8), PIXELS(8));
     sprite_set_anim(shot->sprite, ICE_SNIFIT_ANIM_SHOT_AHEAD, -1, NULL, 0);
-    enemy->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+    enemy->sprite->flags.mode = ANIM_HOLD_LAST;
     steps->now = ice_snifit_shot_slide;
 }
 
@@ -396,7 +396,7 @@ void ice_snifit_shot_slide(struct Room *room, struct FieldObj *enemy, struct Ene
     struct FieldObj *shot = enemy->u.enemy.body;
 
     DIV(enemy->spriteWidth, 2); /* result unused */
-    if (enemy->sprite->flags.bits.animDone)
+    if (enemy->sprite->flags.animDone)
         enemy->state = OBJ_STATE_STILL;
     shot->posX += shot->speedX;
     shot->posY += shot->speedY;
@@ -424,7 +424,7 @@ void ice_snifit_throw_up(struct Room *room, struct FieldObj *enemy, struct Enemy
     enemy->allowsActions = 0;
     obj_set_active(shot, 1);
     obj_set_visible(shot, 1);
-    if (enemy->sprite->oam.bits.flipX)
+    if (enemy->sprite->oam.flipX)
     {
         offsetX = -PIXELS(3);
         x = enemy->posX + offsetX;
@@ -440,7 +440,7 @@ void ice_snifit_throw_up(struct Room *room, struct FieldObj *enemy, struct Enemy
     obj_place(shot, x, y, z, 1, 0);
     SET_BODY_BOX(shot, PIXELS(16), PIXELS(10), PIXELS(8));
     shot->moveStepZ = RANDOM_OF(ENEMY_PARAMS(ai, IceSnifitParams)->riseSpeed, 2);
-    enemy->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+    enemy->sprite->flags.mode = ANIM_HOLD_LAST;
     sprite_set_anim(shot->sprite, ICE_SNIFIT_ANIM_SHOT_UP, -1, NULL, 0);
     enemy->activeOffscreen = 1;
     steps->now = ice_snifit_shot_rise;
@@ -745,7 +745,7 @@ void glurp_start_bite(struct Room *room, struct FieldObj *enemy, struct EnemySte
     enemy->dir = vector_dir8(bro->posX - enemy->posX, bro->posY - enemy->posY);
     obj_set_dir_anim(enemy, UDIV(enemy->dir, 2), 0);
     enemy->state = OBJ_STATE_PLAY;
-    enemy->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+    enemy->sprite->flags.mode = ANIM_HOLD_LAST;
     enemy->sprite->animSpeed = RANDOM_OF(seek->strikeAnimSpeed, 4);
     enemy->heading = vector_heading(bro->posX - enemy->posX, bro->posY - enemy->posY);
     steps->now = glurp_bite;
@@ -764,7 +764,7 @@ void glurp_bite(struct Room *room, struct FieldObj *enemy, struct EnemySteps *st
     {
         SET_BOX(enemy, PIXELS(12), PIXELS(8), PIXELS(8));
     }
-    if (enemy->sprite->flags.bits.animDone)
+    if (enemy->sprite->flags.animDone)
     {
         enemy->state = OBJ_STATE_STILL;
         steps->now = glurp_bite_end;
@@ -852,7 +852,7 @@ void glurp_play_bite_backwards(struct Room *room, struct FieldObj *enemy)
 
     sprite_set_anim(*sprite, (*sprite)->anim, 5, NULL, noArg);
     enemy->state = OBJ_STATE_PLAY;
-    (*sprite)->flags.bits.mode = ANIM_HOLD_LAST;
+    (*sprite)->flags.mode = ANIM_HOLD_LAST;
     (*sprite)->animSpeed = -(*sprite)->animSpeed;
 }
 
@@ -862,7 +862,7 @@ void glurp_play_crawl(struct FieldObj *enemy, u8 mode)
 
     ENEMY_SHOW_ANIM(enemy, GLURP_ANIM_CRAWL, -1);
     enemy->state = OBJ_STATE_TURN_PLAY;
-    enemy->sprite->flags.bits.mode = ANIM_LOOP;
+    enemy->sprite->flags.mode = ANIM_LOOP;
     switch (mode)
     {
     case GLURP_CRAWL_WAITS:

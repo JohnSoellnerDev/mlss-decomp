@@ -674,7 +674,7 @@ void bro_step_action(struct Room *obj, struct FieldObj *sub)
             else
                 sub->action = (sub->sprite->frame == 3) ? BRO_HAMMER_STOP_HIGH : BRO_HAMMER_STOP_LOW;
         }
-        if (sub->sprite->flags.bits.animDone)
+        if (sub->sprite->flags.animDone)
             sub->action = BRO_HAMMER_STOP_LOW;
         if (sub->action == BRO_HAMMER_SWING)
             break;
@@ -732,11 +732,11 @@ void bro_step_action(struct Room *obj, struct FieldObj *sub)
         sound_stop_song(HAND_SOUND_READY(sub));
         sub->action = BRO_HAND_THROW;
         OBJ_CALL(sub, syncFacing, 1);
-        sub->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        sub->sprite->flags.mode = ANIM_HOLD_LAST;
         play_sound(HAND_SOUND_THROW(sub), -1);
         break;
     case BRO_HAND_THROW:
-        if (!sub->sprite->flags.bits.animDone)
+        if (!sub->sprite->flags.animDone)
             break;
         if (bro_tool_hits_obj(sub, 1, obj->entries, obj->entryCount) || bro_tool_hits_tile(sub, 1))
             sub->u.bro.counter = 5;
@@ -745,10 +745,10 @@ void bro_step_action(struct Room *obj, struct FieldObj *sub)
         sub->state = OBJ_STATE_STILL;
         sub->action = BRO_HAND_FLAME;
         sprite_set_anim(sub->u.bro.attached, GLOW_THROWN, 0, NULL, 0);
-        sub->u.bro.attached->flags.bits.mode = ANIM_HOLD_LAST;
+        sub->u.bro.attached->flags.mode = ANIM_HOLD_LAST;
         break;
     case BRO_HAND_FLAME:
-        if (sub->u.bro.attached->anim == GLOW_THROWN && sub->u.bro.attached->flags.bits.animDone)
+        if (sub->u.bro.attached->anim == GLOW_THROWN && sub->u.bro.attached->flags.animDone)
             sprite_set_anim(sub->u.bro.attached, GLOW_OUT, 0, NULL, 0);
         if (sub->u.bro.counter != 0 && --sub->u.bro.counter == 0)
         {
@@ -757,7 +757,7 @@ void bro_step_action(struct Room *obj, struct FieldObj *sub)
         }
         break;
     case BRO_DIG_OUT:
-        if (!sub->sprite->flags.bits.animDone)
+        if (!sub->sprite->flags.animDone)
             break;
         sub->state = OBJ_STATE_WALK;
         sub->dir = DIR8_DOWN_LEFT;

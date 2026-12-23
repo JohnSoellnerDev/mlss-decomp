@@ -56,7 +56,7 @@ void pestnut_sneak_hopping(struct Actor *obj)
     {
         obj->posZ = obj->ground;
         sprite_set_action(obj, 2, 0, 0);
-        obj->sprite->oam.flip.x ^= 1;
+        sprite_toggle_flip_x(obj->sprite);
         play_sound(0x11A, -1);
         obj->timer = 32;
         obj->state = pestnut_sneak_leave;
@@ -186,7 +186,7 @@ void pestnut_sneak_end(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         sound_stop_song(0x11A);
-        obj->sprite->oam.flip.x ^= 1;
+        sprite_toggle_flip_x(obj->sprite);
         actor_end_attack(obj);
     }
 }

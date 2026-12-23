@@ -397,7 +397,7 @@ void room_place_popups(struct Room *obj)
 
     for (i = 0; i < ROOM_POPUPS; i++, popup++)
     {
-        if (!popup->sprite->flags.bits.hidden)
+        if (!popup->sprite->flags.hidden)
         {
             popup->sprite->x = popup->x - obj->camX;
             popup->sprite->y = popup->y - obj->camY;
@@ -414,7 +414,7 @@ void room_hide_popups(struct Room *obj)
     for (i = 0; i < ROOM_POPUPS; i++)
     {
         sprite = gfx->popups[i].sprite;
-        if (!sprite->flags.bits.hidden)
+        if (!sprite->flags.hidden)
             sprite_delist(sprite);
     }
 }

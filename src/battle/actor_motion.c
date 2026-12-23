@@ -127,7 +127,7 @@ void start_motion(struct Actor *m)
     s32 ty = m->targetY;
     s32 th = m->targetZ;
 
-    if (!m->flags.motion.done)
+    if (!m->flags.arrived)
     {
         tx += m->posX;
         ty += m->posY;
@@ -147,7 +147,7 @@ void start_motion(struct Actor *m)
         index = DIV(len << 6, m->motionSpeed / 16);
     }
     m->motionLeft = index;
-    m->flags.bits.absTarget = 0;
+    m->flags.absTarget = 0;
     m->motionSpeed = 0;
     m->motionStart = 0;
     m->progress = 0x100;
@@ -281,7 +281,7 @@ s32 contact_face(struct Actor *obj, struct Actor *other)
     s32 approach2;
     s32 face2;
 
-    if (obj->sprite->oam.bits.flipX)
+    if (obj->sprite->oam.flipX)
     {
         selfLo = -selfBox[0];
         selfHi = -selfBox[1];
@@ -291,7 +291,7 @@ s32 contact_face(struct Actor *obj, struct Actor *other)
         selfLo = selfBox[1];
         selfHi = selfBox[0];
     }
-    if (other->sprite->oam.bits.flipX)
+    if (other->sprite->oam.flipX)
     {
         otherLo = -otherBox[0];
         otherHi = -otherBox[1];

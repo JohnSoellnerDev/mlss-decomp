@@ -122,10 +122,10 @@ s32 sharpea_dash_touch(struct Actor *obj, struct Actor *partner, s32 kind)
         s32 thirdX;                                                                                        \
         s32 thirdY;                                                                                        \
                                                                                                            \
-        if (obj->sprite->flags.bits.animDone)                                                              \
+        if (obj->sprite->flags.animDone)                                                                   \
         {                                                                                                  \
             child = actor_spawn(obj->part, 0x4070, obj->baseX / 0x100, obj->baseY / 0x100,                 \
-                                obj->baseZ / 0x100 + 0xC, obj->sprite->oam.bits.flipX, 1);                 \
+                                obj->baseZ / 0x100 + 0xC, obj->sprite->oam.flipX, 1);                      \
             obj->child = child;                                                                            \
             obj_child_flags(obj, child, 1);                                                                \
             child->state = eggState;                                                                       \
@@ -194,7 +194,7 @@ void hatching_egg_second_hop(struct Actor *obj)
         obj->posZ = obj->ground;
         spawned = place_part_by_layout(obj->work.egg.slot, 0x16, 1);
         enemy_start_attack(&spawned->body, obj->target, 0);
-        spawned->attackFlags.bits.hadTurn = 1;
+        spawned->attackFlags.hadTurn = 1;
         sprite_set_action(&spawned->body, 0, -1, 0);
         spawned->body.posX = obj->posX;
         spawned->body.posY = obj->posY;
@@ -294,7 +294,7 @@ void plain_egg_third_hop(struct Actor *obj)
 
 void lakipea_throw_plain_end(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
         actor_end_attack(obj);
 }
 
@@ -307,7 +307,7 @@ void hatched_sharpea_uncurl(struct Actor *obj)
 
 void lakipea_throw_hatching_end(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
         actor_end_attack(obj);
 }
 
@@ -356,7 +356,7 @@ void hatched_sharpea_hop(struct Actor *obj)
 {
     s32 targetH;
 
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         obj->ground = targetH = obj->part->homeZ;
         obj->dhStep = jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, 0, 0, targetH - obj->baseZ, 0x1400, 0x4CC,
@@ -380,20 +380,20 @@ void lakipea_egg_fall(struct Actor *obj)
 void lakipea_throw_plain_look(struct Actor *obj)
 {
     sprite_set_action(obj, obj->target->part->id == PART_ID_MARIO ? 2 : 6, 0, 0);
-    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+    obj->sprite->flags.mode = ANIM_HOLD_LAST;
     obj->state = lakipea_throw_plain_raise;
 }
 
 void lakipea_throw_hatching_look(struct Actor *obj)
 {
     sprite_set_action(obj, obj->target->part->id == PART_ID_MARIO ? 2 : 6, 0, 0);
-    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+    obj->sprite->flags.mode = ANIM_HOLD_LAST;
     obj->state = lakipea_throw_hatching_raise;
 }
 
 void lakipea_throw_plain_raise(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, obj->target->part->id == PART_ID_MARIO ? 3 : 7, 0, 0);
         obj->timer = 0x18;
@@ -403,7 +403,7 @@ void lakipea_throw_plain_raise(struct Actor *obj)
 
 void lakipea_throw_hatching_raise(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, obj->target->part->id == PART_ID_MARIO ? 3 : 7, 0, 0);
         obj->timer = 0x18;
@@ -416,7 +416,7 @@ void lakipea_throw_plain_swing(struct Actor *obj)
     if (--obj->timer < 0)
     {
         sprite_set_action(obj, obj->target->part->id == PART_ID_MARIO ? 4 : 8, 0, 0);
-        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        obj->sprite->flags.mode = ANIM_HOLD_LAST;
         obj->state = lakipea_throw_plain_release;
     }
 }
@@ -426,7 +426,7 @@ void lakipea_throw_hatching_swing(struct Actor *obj)
     if (--obj->timer < 0)
     {
         sprite_set_action(obj, obj->target->part->id == PART_ID_MARIO ? 4 : 8, 0, 0);
-        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        obj->sprite->flags.mode = ANIM_HOLD_LAST;
         obj->state = lakipea_throw_hatching_release;
     }
 }

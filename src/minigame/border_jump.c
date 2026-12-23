@@ -70,11 +70,11 @@ void border_bro_draw(struct BorderBro *bro, s32 ropeY)
     }
     mini_obj_update_frame(&bro->base);
     if (ropeY < bro->base.jumpY - 0x800)
-        bro->base.sprite->priority.bits.prio0 = bro->base.sprite->priority.bits.prio1 =
-            bro->base.sprite->priority.bits.prio2 = bro->base.sprite->priority.bits.prio3 = 3;
+        bro->base.sprite->priority.prio0 = bro->base.sprite->priority.prio1 =
+            bro->base.sprite->priority.prio2 = bro->base.sprite->priority.prio3 = 3;
     else
-        bro->base.sprite->priority.bits.prio0 = bro->base.sprite->priority.bits.prio1 =
-            bro->base.sprite->priority.bits.prio2 = bro->base.sprite->priority.bits.prio3 = 2;
+        bro->base.sprite->priority.prio0 = bro->base.sprite->priority.prio1 =
+            bro->base.sprite->priority.prio2 = bro->base.sprite->priority.prio3 = 2;
 }
 
 /* Shows a turner: the animation for what he does and where he faces, behind the rope or in front of it. */
@@ -96,14 +96,14 @@ void border_turner_draw(struct MiniObj *turner)
             sprite_set_anim(sprite, directionAnims[turner->frame] + gBorderTurnerAnims[turner->anim], 0, NULL,
                             0);
             if (turner->anim == BORDER_TURNER_STAND)
-                turner->sprite->flags.bits.hold = 1;
+                turner->sprite->flags.hold = 1;
             break;
         }
     }
     if (turner->pos.z < 0x8800)
-        turner->sprite->priority.bits.prio0 = 3;
+        turner->sprite->priority.prio0 = 3;
     else
-        turner->sprite->priority.bits.prio0 = 2;
+        turner->sprite->priority.prio0 = 2;
     mini_obj_update_shadow(turner);
 }
 
@@ -516,7 +516,7 @@ static inline struct MiniObj *emote_init(struct MiniObj *emote, u32 anim, u32 x,
     mini_obj_init(emote, BORDER_OBJ_EMOTE);
     emote->vtable = gClassBorderEmote;
     mini_obj_create_sprite(emote, 2, SPRITE_EMOTE, 0, anim, 1);
-    emote->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+    emote->sprite->flags.mode = ANIM_HOLD_LAST;
     mini_obj_set_pos(emote, x, y, z);
     mini_obj_wait(emote, 30);
     return emote;
@@ -575,7 +575,7 @@ static inline u32 rope_near(struct BorderJump *game, u32 x, u32 y, u32 z, u32 di
 static inline void emote_step(struct MiniObj *emote, struct MiniObjList *list)
 {
     mini_obj_run_script(emote);
-    if (emote->sprite->flags.bits.hold)
+    if (emote->sprite->flags.hold)
     {
         if (mini_obj_is_done(emote))
             mini_obj_list_delete(list, emote);
@@ -1537,7 +1537,7 @@ struct BorderBro *border_bro_init(struct BorderBro *bro, u32 sprite, const void 
 void border_emote_step(struct MiniObj *emote, struct MiniObjList *list)
 {
     mini_obj_run_script(emote);
-    if (emote->sprite->flags.bits.hold && mini_obj_is_done(emote))
+    if (emote->sprite->flags.hold && mini_obj_is_done(emote))
         mini_obj_list_delete(list, emote);
 }
 
@@ -1552,7 +1552,7 @@ struct MiniObj *border_emote_init(struct MiniObj *emote, u32 anim, u32 x, u32 y,
     mini_obj_init(emote, BORDER_OBJ_EMOTE);
     emote->vtable = gClassBorderEmote;
     mini_obj_create_sprite(emote, 2, SPRITE_EMOTE, 0, anim, 1);
-    emote->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+    emote->sprite->flags.mode = ANIM_HOLD_LAST;
     mini_obj_set_pos(emote, x, y, z);
     mini_obj_wait(emote, 30);
     return emote;

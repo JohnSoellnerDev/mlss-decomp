@@ -94,12 +94,12 @@ extern const u32 gSoulBallTurns[];
         hand->posZ = hand->baseZ = (obj)->baseZ + (32 << 8);                                                 \
         hand->drawDepth = (obj)->drawDepth - 1;                                                              \
         hand->state = NULL;                                                                                  \
-        hand->showFlags.bits.shadow = 3;                                                                     \
+        hand->showFlags.shadow = 3;                                                                          \
         arm =                                                                                                \
             actor_spawn((obj)->part, 0x4033, (obj)->baseX / 0x100 + (armDx), (obj)->baseY / 0x100 + (armDy), \
-                        (obj)->baseZ / 0x100 + 40, (obj)->sprite->oam.bits.flipX, 1);                        \
+                        (obj)->baseZ / 0x100 + 40, (obj)->sprite->oam.flipX, 1);                             \
         sprite_set_action(arm, 1, 0, 0);                                                                     \
-        arm->flags.bits.noShadow = 1;                                                                        \
+        arm->flags.noShadow = 1;                                                                             \
         arm->state = soul_arm_update;                                                                        \
         arm->child = (obj)->child;                                                                           \
         (obj)->child = arm;                                                                                  \
@@ -131,14 +131,14 @@ void soul_hands_appear(struct Actor *obj)
     struct Actor *arm;
     struct Actor *bro;
 
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 0x1C, 0, 0);
         arm = &gWorld->slots[SLOT_RIGHT_HAND]->body;
         arm->part->enemyState = 0;
         arm->target = obj->target;
         SOUL_HAND_ARGUMENTS(arm, obj);
-        if (arm->mode.bits.side == SIDE_ENEMY)
+        if (arm->mode.side == SIDE_ENEMY)
             soul_hand_spawn_right(arm, obj->part->enemyState & 1);
         arm = &gWorld->slots[SLOT_LEFT_HAND]->body;
         arm->part->enemyState = 0;
@@ -146,7 +146,7 @@ void soul_hands_appear(struct Actor *obj)
         SOUL_HAND_ARGUMENTS(arm, obj);
         if (obj->part->enemyState == 3)
             arm->target = &OTHER_HERO(bro->part)->body;
-        if (arm->mode.bits.side == SIDE_ENEMY)
+        if (arm->mode.side == SIDE_ENEMY)
             soul_hand_spawn_left(arm, (obj->part->enemyState >> 1) & 1);
         obj->state = soul_hands_sync;
     }
@@ -227,7 +227,7 @@ void soul_ball_spit(struct Actor *obj)
     struct Actor *ball;
     u8 *path;
 
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         PLAY_ONCE(obj, 0x1F);
         ball = actor_spawn_child(obj, 0x4036, NULL);
@@ -251,9 +251,9 @@ void soul_ball_circle(struct Actor *obj)
     s32 next;
     s32 mask;
 
-    if (obj->sprite->flags.bits.mode == ANIM_HOLD_LAST)
+    if (obj->sprite->flags.mode == ANIM_HOLD_LAST)
     {
-        if (obj->sprite->flags.bits.animDone)
+        if (obj->sprite->flags.animDone)
         {
             actor_release(obj);
             sound_stop_song(SOUND_SOUL_BALL);
@@ -302,9 +302,9 @@ s32 soul_ball_on_hammer(struct Actor *obj, struct Actor *bro, s32 kind)
 
 void soul_ball_fly_back(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.mode == ANIM_HOLD_LAST)
+    if (obj->sprite->flags.mode == ANIM_HOLD_LAST)
     {
-        if (obj->sprite->flags.bits.animDone)
+        if (obj->sprite->flags.animDone)
         {
             actor_release(obj);
             sound_stop_song(SOUND_SOUL_BALL);
@@ -329,7 +329,7 @@ void soul_ball_fly(struct Actor *obj)
 
 void soul_ball_appear(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 1, 0, 0);
         obj->timer = 0x28;
@@ -339,7 +339,7 @@ void soul_ball_appear(struct Actor *obj)
 
 void soul_ball_end(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
         ATTACK_OVER(obj);
 }
 
@@ -374,12 +374,12 @@ s32 soul_hand_on_touch(struct Actor *obj, struct Actor *partner, s32 kind)
     partner->target = obj;
     partner->state = soul_hand_bro_falls;
     obj->part->enemyState = 1;
-    if (gWorld->brosFlags.bits.carrying)
+    if (gWorld->brosFlags.carrying)
     {
         entry = OTHER_HERO(partner->part);
         entry->body.drawDepth = partner->drawDepth + 1;
         entry->body.state = soul_hand_partner_falls;
-        gWorld->brosFlags.bits.carrying = 0;
+        gWorld->brosFlags.carrying = 0;
     }
     play_sound(0x85, -1);
     return -1;
@@ -419,7 +419,7 @@ void soul_hand_strike_over(struct Actor *obj)
 {
     struct Actor *target = obj->child->child;
 
-    if (target->sprite->flags.bits.animDone)
+    if (target->sprite->flags.animDone)
     {
         PLAY_ONCE(target, 6);
         obj->state = soul_hand_strike_again;
@@ -518,7 +518,7 @@ void soul_hand_partner_lands(struct Actor *obj)
 {
     if (path_step(obj) == 0)
     {
-        gWorld->brosFlags.bits.carrying = 1;
+        gWorld->brosFlags.carrying = 1;
         sprite_set_action(obj, -1, -1, 0);
         obj->sprite->animSpeed = 0x10;
         obj->state = NULL;
@@ -557,7 +557,7 @@ void soul_hand_come_home(struct Actor *obj)
 
 void soul_hand_strike_again(struct Actor *obj)
 {
-    if (obj->child->child->sprite->flags.bits.animDone)
+    if (obj->child->child->sprite->flags.animDone)
     {
         obj->work.soulHand.strikes -= 1;
         obj->state = (obj->work.soulHand.strikes != 0) ? soul_hand_aim : soul_hand_go_home;
@@ -587,11 +587,11 @@ void soul_hands_vanish(struct Actor *obj)
     cursor = &gWorld->slots[SLOT_RIGHT_HAND]->body;
     while (cursor->child != NULL)
         actor_release(cursor->child);
-    cursor->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+    cursor->sprite->flags.mode = ANIM_HOLD_LAST;
     cursor = &gWorld->slots[SLOT_LEFT_HAND]->body;
     while (cursor->child != NULL)
         actor_release(cursor->child);
-    cursor->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+    cursor->sprite->flags.mode = ANIM_HOLD_LAST;
     obj->state = soul_hands_end;
 }
 
@@ -621,7 +621,7 @@ s32 soul_ball_on_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 
 void soul_ball_burst(struct Actor *obj)
 {
-    if (path_step(obj) == 0 || obj->sprite->flags.bits.animDone)
+    if (path_step(obj) == 0 || obj->sprite->flags.animDone)
     {
         sound_stop_song(SOUND_SOUL_BALL);
         actor_release(obj);
@@ -630,7 +630,7 @@ void soul_ball_burst(struct Actor *obj)
 
 void soul_hand_bro_recovers(struct Actor *obj)
 {
-    if (!obj->mode.bits.hold)
+    if (!obj->mode.hold)
     {
         obj->state = NULL;
         obj->target->part->enemyState = 0;
@@ -659,7 +659,7 @@ void soul_hand_change_bro(struct Actor *obj)
 
 void soul_hands_end(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         gWorld->slots[SLOT_RIGHT_HAND]->body.state = NULL;
         gWorld->slots[SLOT_LEFT_HAND]->body.state = NULL;

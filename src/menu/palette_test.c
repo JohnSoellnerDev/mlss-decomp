@@ -48,7 +48,7 @@ struct PaletteTest *palette_test_init(struct PaletteTest *test, u8 prio, const u
     test->sprite = sprite;
     sprite_set_anim(sprite, 4, -1, NULL, 0);
     sprite_turn_on(test->sprite);
-    test->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+    test->sprite->flags.mode = ANIM_HOLD_LAST;
     test->sprite->x = 80;
     test->sprite->y = 120;
     CpuFastCopy(gPaletteTestTiles, BG_TILES(0, 0), 0x780);

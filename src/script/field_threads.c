@@ -102,9 +102,9 @@ void field_script_update_objects(struct ScriptTask *script)
  * (FIELD_SCRIPT_THEN_IDLE) or goes back to the one it had. */
 void field_script_count_anim(void *ctx, struct FieldObj *obj, struct ScriptThread *thread)
 {
-    if (obj->sprite->flags.bits.mode != ANIM_HOLD_LAST)
-        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.mode != ANIM_HOLD_LAST)
+        obj->sprite->flags.mode = ANIM_HOLD_LAST;
+    if (obj->sprite->flags.animDone)
     {
         if (--thread->waitTimer == 0)
         {
@@ -117,7 +117,7 @@ void field_script_count_anim(void *ctx, struct FieldObj *obj, struct ScriptThrea
             obj_undo_override_1(obj);
             thread->flags ^= SCRIPT_WAIT_ANIM;
         }
-        obj->sprite->flags.bits.mode = ANIM_LOOP;
+        obj->sprite->flags.mode = ANIM_LOOP;
     }
 }
 

@@ -205,8 +205,8 @@ static inline void title_show_whole(struct TitleScreen *title)
     title->sprites[TITLE_ZOOM1]->y = TITLE_Y;
     title->sprites[TITLE_ZOOM1]->scaleX = 0x100;
     title->sprites[TITLE_ZOOM1]->scaleY = 0x100;
-    title->sprites[TITLE_ZOOM1]->priority.bits.prio0 = 0;
-    title->sprites[TITLE_ZOOM1]->priority.bits.prio1 = 0;
+    title->sprites[TITLE_ZOOM1]->priority.prio0 = 0;
+    title->sprites[TITLE_ZOOM1]->priority.prio1 = 0;
     title->sprites[TITLE_ZOOM1]->depth = 2;
     sprite_turn_on(title->sprites[TITLE_ZOOM1]);
 }
@@ -315,8 +315,8 @@ struct TitleScreen *title_init(struct TitleScreen *title, u32 prio, const u8 *ta
         sprite_set_anim(title->sprites[TITLE_HERO], 0, 0, NULL, 0);
         title->sprites[TITLE_HERO]->x = SCREEN_WIDTH / 2;
         title->sprites[TITLE_HERO]->y = 0;
-        title->sprites[TITLE_HERO]->priority.bits.prio0 = 0;
-        title->sprites[TITLE_HERO]->priority.bits.prio1 = 1;
+        title->sprites[TITLE_HERO]->priority.prio0 = 0;
+        title->sprites[TITLE_HERO]->priority.prio1 = 1;
         title->sprites[TITLE_HERO]->depth = 2;
         sprite_turn_on(title->sprites[TITLE_HERO]);
     }
@@ -365,10 +365,10 @@ void title_end_intro(struct TitleScreen *title)
     sprite_set_anim(title->sprites[TITLE_HERO], 2, 0, NULL, 0);
     title->sprites[TITLE_HERO]->x = SCREEN_WIDTH / 2;
     title->sprites[TITLE_HERO]->y = HERO_FLOOR_Y;
-    title->sprites[TITLE_HERO]->priority.bits.prio0 = 0;
-    title->sprites[TITLE_HERO]->priority.bits.prio1 = 1;
+    title->sprites[TITLE_HERO]->priority.prio0 = 0;
+    title->sprites[TITLE_HERO]->priority.prio1 = 1;
     title->sprites[TITLE_HERO]->depth = 2;
-    title->sprites[TITLE_HERO]->flags.bits.hold = 1;
+    title->sprites[TITLE_HERO]->flags.hold = 1;
     sprite_turn_on(title->sprites[TITLE_HERO]);
     title->heroX = SCREEN_WIDTH / 2 << 8;
     title->heroY = HERO_FLOOR_Y << 8;
@@ -417,14 +417,14 @@ void title_show_menu(struct TitleScreen *title, u32 entry)
     sprite_set_anim(title->sprites[TITLE_HERO], 4, 0, NULL, 0);
     title->sprites[TITLE_HERO]->x = HERO_MENU_X;
     title->sprites[TITLE_HERO]->y = HERO_FLOOR_Y;
-    title->sprites[TITLE_HERO]->priority.bits.prio0 = 0;
-    title->sprites[TITLE_HERO]->priority.bits.prio1 = 1;
+    title->sprites[TITLE_HERO]->priority.prio0 = 0;
+    title->sprites[TITLE_HERO]->priority.prio1 = 1;
     title->sprites[TITLE_HERO]->depth = 2;
     sprite_turn_on(title->sprites[TITLE_HERO]);
     sprite_set_anim(title->sprites[TITLE_ICON], (entry - 1) * 3 + 1, 0, NULL, 0);
     title->sprites[TITLE_ICON]->x = HERO_MENU_X;
     title->sprites[TITLE_ICON]->y = HERO_FLOOR_Y;
-    title->sprites[TITLE_ICON]->priority.bits.prio0 = 1;
+    title->sprites[TITLE_ICON]->priority.prio0 = 1;
     title->sprites[TITLE_ICON]->depth = 1;
     sprite_turn_on(title->sprites[TITLE_ICON]);
     title->iconAnim = 1;
@@ -517,28 +517,28 @@ void title_update(struct TitleScreen *title)
                     {
                         title->heroY = HERO_FLOOR_Y << 8;
                         sprite_set_anim(title->sprites[TITLE_HERO], 1, 0, NULL, 0);
-                        title->sprites[TITLE_HERO]->flags.bits.mode = ANIM_HOLD_LAST;
+                        title->sprites[TITLE_HERO]->flags.mode = ANIM_HOLD_LAST;
                         title->parts[0] = 1;
                     }
                     break;
                 case 1:
-                    if (title->sprites[TITLE_HERO]->flags.bits.animDone)
+                    if (title->sprites[TITLE_HERO]->flags.animDone)
                     {
                         sprite_set_anim(title->sprites[TITLE_HERO], 2, 0, NULL, 0);
-                        title->sprites[TITLE_HERO]->flags.bits.mode = ANIM_HOLD_LAST;
+                        title->sprites[TITLE_HERO]->flags.mode = ANIM_HOLD_LAST;
                         title->parts[0] = 2;
                     }
                     break;
                 case 2:
-                    if (title->sprites[TITLE_HERO]->flags.bits.animDone)
+                    if (title->sprites[TITLE_HERO]->flags.animDone)
                     {
                         sprite_set_anim(title->sprites[TITLE_HERO], 3, 0, NULL, 0);
-                        title->sprites[TITLE_HERO]->flags.bits.mode = ANIM_HOLD_LAST;
+                        title->sprites[TITLE_HERO]->flags.mode = ANIM_HOLD_LAST;
                         title->parts[0] = 3;
                     }
                     break;
                 case 3:
-                    if (title->sprites[TITLE_HERO]->flags.bits.animDone)
+                    if (title->sprites[TITLE_HERO]->flags.animDone)
                     {
                         sprite_set_anim(title->sprites[TITLE_HERO], 4, 0, NULL, 0);
                         REG_BUF_DISPCNT |= DISPCNT_BG2_ON;
@@ -573,8 +573,8 @@ void title_update(struct TitleScreen *title)
                             title->sprites[TITLE_ZOOM1]->y = 0x92;
                             title->sprites[TITLE_ZOOM1]->scaleX = ZOOM_SMALL;
                             title->sprites[TITLE_ZOOM1]->scaleY = ZOOM_SMALL;
-                            title->sprites[TITLE_ZOOM1]->priority.bits.prio0 = 1;
-                            title->sprites[TITLE_ZOOM1]->priority.bits.prio1 = 1;
+                            title->sprites[TITLE_ZOOM1]->priority.prio0 = 1;
+                            title->sprites[TITLE_ZOOM1]->priority.prio1 = 1;
                             title->sprites[TITLE_ZOOM1]->depth = 0;
                             sprite_turn_on(title->sprites[TITLE_ZOOM1]);
                             title->parts[2] = 0;
@@ -589,8 +589,8 @@ void title_update(struct TitleScreen *title)
                             title->sprites[TITLE_ZOOM2]->y = 0x8F;
                             title->sprites[TITLE_ZOOM2]->scaleX = ZOOM_SMALL;
                             title->sprites[TITLE_ZOOM2]->scaleY = ZOOM_SMALL;
-                            title->sprites[TITLE_ZOOM2]->priority.bits.prio0 = 1;
-                            title->sprites[TITLE_ZOOM2]->priority.bits.prio1 = 1;
+                            title->sprites[TITLE_ZOOM2]->priority.prio0 = 1;
+                            title->sprites[TITLE_ZOOM2]->priority.prio1 = 1;
                             title->sprites[TITLE_ZOOM2]->depth = 0;
                             sprite_turn_on(title->sprites[TITLE_ZOOM2]);
                             title->parts[3] = 0;
@@ -600,10 +600,10 @@ void title_update(struct TitleScreen *title)
                     }
                     break;
                 case 5:
-                    if (title->sprites[TITLE_HERO]->flags.bits.animDone)
+                    if (title->sprites[TITLE_HERO]->flags.animDone)
                     {
                         sprite_set_anim(title->sprites[TITLE_HERO], 2, 0, NULL, 0);
-                        title->sprites[TITLE_HERO]->flags.bits.hold = 1;
+                        title->sprites[TITLE_HERO]->flags.hold = 1;
                         sprite_turn_off(title->sprites[TITLE_ZOOM2]);
                         title->parts[0] = -1;
                         REG_BUF_BG0CNT = BGCNT_PRIORITY(2) | BGCNT_SCREENBASE(24);
@@ -681,8 +681,8 @@ void title_update(struct TitleScreen *title)
                     {
                         struct Sprite *sprite = title->sprites[TITLE_ZOOM2];
 
-                        sprite->priority.bits.prio1 = 0;
-                        sprite->priority.bits.prio0 = 0;
+                        sprite->priority.prio1 = 0;
+                        sprite->priority.prio0 = 0;
                     }
                     title->zooms[2].y -= title->zooms[2].t;
                     title->zooms[2].scaleX += 5;
@@ -744,8 +744,8 @@ void title_update(struct TitleScreen *title)
             sprite_set_anim(title->sprites[TITLE_PROMPT], 0, 0, NULL, 0);
             title->sprites[TITLE_PROMPT]->x = SCREEN_WIDTH / 2;
             title->sprites[TITLE_PROMPT]->y = 0x78;
-            title->sprites[TITLE_PROMPT]->priority.bits.prio0 = 0;
-            title->sprites[TITLE_PROMPT]->priority.bits.prio1 = 0;
+            title->sprites[TITLE_PROMPT]->priority.prio0 = 0;
+            title->sprites[TITLE_PROMPT]->priority.prio1 = 0;
             title->sprites[TITLE_PROMPT]->depth = 0;
             sprite_turn_on(title->sprites[TITLE_PROMPT]);
             title->task.state = TITLE_PRESS_START;
@@ -787,7 +787,7 @@ void title_update(struct TitleScreen *title)
                     }
                     break;
                 case 7:
-                    if (title->sprites[TITLE_HERO]->flags.bits.animDone)
+                    if (title->sprites[TITLE_HERO]->flags.animDone)
                     {
                         sprite_set_anim(title->sprites[TITLE_HERO], 4, 0, NULL, 0);
                         title->parts[0] = -1;
@@ -803,8 +803,8 @@ void title_update(struct TitleScreen *title)
                             sprite_set_anim(title->sprites[TITLE_CURSOR], 0xB, 0, NULL, 0);
                             title->sprites[TITLE_CURSOR]->x = HERO_MENU_X;
                             title->sprites[TITLE_CURSOR]->y = 0x82;
-                            title->sprites[TITLE_CURSOR]->priority.bits.prio0 = 0;
-                            title->sprites[TITLE_CURSOR]->priority.bits.prio1 = 0;
+                            title->sprites[TITLE_CURSOR]->priority.prio0 = 0;
+                            title->sprites[TITLE_CURSOR]->priority.prio1 = 0;
                             title->sprites[TITLE_CURSOR]->depth = 0;
                             sprite_turn_on(title->sprites[TITLE_CURSOR]);
                             title->parts[5] = 0;
@@ -863,13 +863,13 @@ void title_update(struct TitleScreen *title)
                         title->cursorY -= 0x600;
                     break;
                 case 2:
-                    if (title->sprites[TITLE_CURSOR]->flags.bits.animDone)
+                    if (title->sprites[TITLE_CURSOR]->flags.animDone)
                     {
                         sprite_set_anim(title->sprites[TITLE_CURSOR], 0xD, 0, NULL, 0);
                         sprite_set_anim(title->sprites[TITLE_ICON], 0, 0, NULL, 0);
                         title->sprites[TITLE_ICON]->x = HERO_MENU_X;
                         title->sprites[TITLE_ICON]->y = HERO_FLOOR_Y;
-                        title->sprites[TITLE_ICON]->priority.bits.prio0 = 1;
+                        title->sprites[TITLE_ICON]->priority.prio0 = 1;
                         title->sprites[TITLE_ICON]->depth = 1;
                         sprite_turn_on(title->sprites[TITLE_ICON]);
                         title->iconAnim = 0;
@@ -954,14 +954,14 @@ void title_update(struct TitleScreen *title)
     switch (title->iconAnim)
     {
     case 0:
-        if (title->sprites[TITLE_ICON]->flags.bits.animDone)
+        if (title->sprites[TITLE_ICON]->flags.animDone)
         {
             sprite_set_anim(title->sprites[TITLE_ICON], title->cursor * 3 + 1, 0, NULL, 0);
             title->iconAnim = 1;
         }
         break;
     case 2:
-        if (title->sprites[TITLE_ICON]->flags.bits.animDone)
+        if (title->sprites[TITLE_ICON]->flags.animDone)
         {
             sprite_set_anim(title->sprites[TITLE_ICON], title->cursor * 3, 0, NULL, 0);
             title->iconAnim = 0;

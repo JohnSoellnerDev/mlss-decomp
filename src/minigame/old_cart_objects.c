@@ -196,15 +196,15 @@ u32 old_cart_hero_move(struct CartObj *hero, struct TileRing *ground, s16 gravit
         if (timer < 0)
         {
             hero->u.hero.flags &= ~HERO_FLAG_HURT;
-            cart_obj_get_sprite(hero)->flags.bits.hidden = 0;
+            cart_obj_get_sprite(hero)->flags.hidden = 0;
         }
         else if (timer < 130)
         {
             cart_obj_set_anim(hero, hero->u.hero.savedAnim);
             if (hero->u.hero.hurtTimer & 8)
-                cart_obj_get_sprite(hero)->flags.bits.hidden = 0;
+                cart_obj_get_sprite(hero)->flags.hidden = 0;
             else
-                cart_obj_get_sprite(hero)->flags.bits.hidden = 1;
+                cart_obj_get_sprite(hero)->flags.hidden = 1;
         }
     }
     return 0;
@@ -225,14 +225,14 @@ struct CartObj *old_cart_mario_dropper_init(struct CartObj *obj, const struct Ca
     obj->u.dropper.shadow = sprite_new(4, SPRITE_CART_OBJS, 0, -1, -1, -1, -1);
     sprite_set_anim(obj->u.dropper.shadow, 0x1C, -1, NULL, 0);
     sprite_turn_on(obj->u.dropper.shadow);
-    obj->u.dropper.shadow->flags.bits.hidden = 1; /* hidden until armed */
+    obj->u.dropper.shadow->flags.hidden = 1; /* hidden until armed */
     obj->u.dropper.shadow->depth = obj->depth;
     SPRITE_SET_PRIORITIES(obj->u.dropper.shadow, obj->priority - 1);
 
     obj->u.dropper.dust = sprite_new(4, SPRITE_CART_OBJS, 0, -1, -1, -1, -1);
     sprite_set_anim(obj->u.dropper.dust, CART_ANIM_DROPPER_DUST, -1, NULL, 0);
     sprite_turn_on(obj->u.dropper.dust);
-    obj->u.dropper.dust->flags.bits.hidden = 1; /* hidden until it lands */
+    obj->u.dropper.dust->flags.hidden = 1; /* hidden until it lands */
     return obj;
 }
 
@@ -246,7 +246,7 @@ u32 old_cart_mario_dropper_update(struct CartObj *obj, struct TileRing *ground, 
     {
     case CART_MSG_ENTER:
         OBJ_CALL(obj, showSprite);
-        obj->u.dropper.shadow->flags.bits.hidden = 0;
+        obj->u.dropper.shadow->flags.hidden = 0;
         obj->state = DROP_STATE_ARMED;
         break;
     case CART_MSG_LEAVE:
@@ -271,9 +271,9 @@ u32 old_cart_mario_dropper_update(struct CartObj *obj, struct TileRing *ground, 
                 obj->state = DROP_STATE_SHAKING;
                 break;
             }
-            obj->u.dropper.shadow->flags.bits.hidden = 0;
+            obj->u.dropper.shadow->flags.hidden = 0;
             obj->u.dropper.shadow->depth = 10;
-            obj->u.dropper.shadow->priority.bits.prio0 = cart_obj_get_sprite(obj)->priority.bits.prio0 - 1;
+            obj->u.dropper.shadow->priority.prio0 = cart_obj_get_sprite(obj)->priority.prio0 - 1;
             break;
         case DROP_STATE_SHAKING:
             if ((s16)--obj->u.dropper.timer > 0)
@@ -282,12 +282,12 @@ u32 old_cart_mario_dropper_update(struct CartObj *obj, struct TileRing *ground, 
             cart_obj_fall(obj, gravity);
             if (obj->pos.y > obj->u.dropper.groundY)
             {
-                obj->u.dropper.shadow->flags.bits.hidden = 1;
+                obj->u.dropper.shadow->flags.hidden = 1;
                 play_sound(SOUND_OLD_CART_LANDING, -1);
-                cart_obj_get_sprite(obj)->priority.bits.prio0 = obj->priority - 1;
-                cart_obj_get_sprite(obj)->priority.bits.prio1 = obj->priority - 1;
-                cart_obj_get_sprite(obj)->priority.bits.prio2 = obj->priority - 1;
-                obj->u.dropper.dust->flags.bits.hidden = 0;
+                cart_obj_get_sprite(obj)->priority.prio0 = obj->priority - 1;
+                cart_obj_get_sprite(obj)->priority.prio1 = obj->priority - 1;
+                cart_obj_get_sprite(obj)->priority.prio2 = obj->priority - 1;
+                obj->u.dropper.dust->flags.hidden = 0;
                 old_cart_light_start_wobble(gOldCartGame->light, obj->speedY);
                 obj->u.dropper.timer = 20;
                 obj->state = DROP_STATE_LANDED;
@@ -296,7 +296,7 @@ u32 old_cart_mario_dropper_update(struct CartObj *obj, struct TileRing *ground, 
         case DROP_STATE_LANDED:
             if ((s16)--obj->u.dropper.timer > 0)
                 break;
-            obj->u.dropper.dust->flags.bits.hidden = 1;
+            obj->u.dropper.dust->flags.hidden = 1;
             obj->state = DROP_STATE_DONE;
             break;
         }
@@ -320,15 +320,15 @@ struct CartObj *old_cart_luigi_dropper_init(struct CartObj *obj, const struct Ca
     sprite_set_anim(obj->u.dropper.shadow, OLD_ANIM_DROPPER_SHADOW, -1, NULL, 0);
     sprite_turn_on(obj->u.dropper.shadow);
     obj->u.dropper.shadow->depth = 0;
-    obj->u.dropper.shadow->priority.bits.prio0 = 2;
-    obj->u.dropper.shadow->priority.bits.prio1 = 2;
-    obj->u.dropper.shadow->priority.bits.prio2 = 2;
-    obj->u.dropper.shadow->flags.bits.hidden = 1;
+    obj->u.dropper.shadow->priority.prio0 = 2;
+    obj->u.dropper.shadow->priority.prio1 = 2;
+    obj->u.dropper.shadow->priority.prio2 = 2;
+    obj->u.dropper.shadow->flags.hidden = 1;
 
     obj->u.dropper.dust = sprite_new(4, SPRITE_CART_OBJS, 0, -1, -1, -1, -1);
     sprite_set_anim(obj->u.dropper.dust, CART_ANIM_DROPPER_DUST, -1, NULL, 0);
     sprite_turn_on(obj->u.dropper.dust);
-    obj->u.dropper.dust->flags.bits.hidden = 1;
+    obj->u.dropper.dust->flags.hidden = 1;
     return obj;
 }
 
@@ -365,7 +365,7 @@ u32 old_cart_luigi_dropper_update(struct CartObj *obj, struct TileRing *ground, 
             }
             else
             {
-                obj->u.dropper.shadow->flags.bits.hidden = 0;
+                obj->u.dropper.shadow->flags.hidden = 0;
             }
             break;
         case DROP_STATE_SHAKING:
@@ -375,9 +375,9 @@ u32 old_cart_luigi_dropper_update(struct CartObj *obj, struct TileRing *ground, 
             cart_obj_fall(obj, gravity);
             if (obj->pos.y > obj->u.dropper.groundY)
             {
-                obj->u.dropper.shadow->flags.bits.hidden = 1;
+                obj->u.dropper.shadow->flags.hidden = 1;
                 play_sound(SOUND_OLD_CART_LANDING, -1);
-                obj->u.dropper.dust->flags.bits.hidden = 0;
+                obj->u.dropper.dust->flags.hidden = 0;
                 obj->u.dropper.timer = 20;
                 obj->state = DROP_STATE_LANDED;
             }
@@ -385,7 +385,7 @@ u32 old_cart_luigi_dropper_update(struct CartObj *obj, struct TileRing *ground, 
         case DROP_STATE_LANDED:
             if ((s16)--obj->u.dropper.timer > 0)
                 break;
-            obj->u.dropper.dust->flags.bits.hidden = 1;
+            obj->u.dropper.dust->flags.hidden = 1;
             obj->state = DROP_STATE_DONE;
             break;
         }
@@ -448,9 +448,9 @@ u32 old_cart_ground_bat_update(struct CartObj *obj, struct TileRing *ground, u16
                 {
                     cart_obj_set_anim(obj, OLD_ANIM_BAT_FLY);
                     if (obj->pos.x > gOldCartGame->mario->pos.x)
-                        cart_obj_get_sprite(obj)->oam.flip.x = 0;
+                        cart_obj_get_sprite(obj)->oam.flipX = 0;
                     else
-                        cart_obj_get_sprite(obj)->oam.flip.x = 1;
+                        cart_obj_get_sprite(obj)->oam.flipX = 1;
                 }
                 cart_obj_get_sprite(obj)->rotation = 0;
                 cart_obj_fall(obj, gravity);
@@ -593,9 +593,9 @@ u32 old_cart_homing_bat_update(struct CartObj *obj, u32 unused, u16 gravity, s32
             obj->speedY = gSineTable[obj->accelX >> 8] / 64;
             /* face Mario */
             if (obj->pos.x - gOldCartGame->mario->pos.x > 0)
-                cart_obj_get_sprite(obj)->oam.flip.x = 0;
+                cart_obj_get_sprite(obj)->oam.flipX = 0;
             else
-                cart_obj_get_sprite(obj)->oam.flip.x = 1;
+                cart_obj_get_sprite(obj)->oam.flipX = 1;
             break;
         }
         case HOMING_BAT_KNOCKED:
@@ -793,14 +793,14 @@ u32 old_cart_boo_update(struct CartObj *obj, struct TileRing *ground, u16 gravit
     switch (obj->state)
     {
     case BOO_POOF:
-        if (!obj->u.boo.puff->flags.bits.animDone)
+        if (!obj->u.boo.puff->flags.animDone)
         {
             obj->u.boo.puff->x = obj->sprite->x;
             obj->u.boo.puff->y = obj->sprite->y;
-            obj->sprite->flags.bits.hidden = 1;
+            obj->sprite->flags.hidden = 1;
             return 0;
         }
-        obj->u.boo.puff->flags.bits.hidden = 1;
+        obj->u.boo.puff->flags.hidden = 1;
         obj->state = BOO_GONE;
         return 1;
     case BOO_FALL:
@@ -877,9 +877,9 @@ u32 old_cart_boo_update(struct CartObj *obj, struct TileRing *ground, u16 gravit
             obj->sprite->scaleY += 4;
         }
         if (obj->speedX > 0)
-            obj->sprite->oam.flip.x = 1;
+            obj->sprite->oam.flipX = 1;
         else
-            obj->sprite->oam.flip.x = 0;
+            obj->sprite->oam.flipX = 0;
         return 0;
     }
     }
@@ -904,7 +904,7 @@ struct CartObj *old_cart_mario_sign_init(struct CartObj *obj, const struct CartS
         sprite_set_anim(obj->u.overlay.sprite, SIGN_ANIM_CAPTION(0), -1, NULL, 0);
 
     sprite_turn_on(obj->u.overlay.sprite);
-    obj->u.overlay.sprite->flags.bits.hidden = 1;
+    obj->u.overlay.sprite->flags.hidden = 1;
     obj->u.overlay.sprite->x = cart_obj_get_sprite(obj)->x;
     obj->u.overlay.sprite->y = cart_obj_get_sprite(obj)->y;
     obj->u.overlay.sprite->depth = 0x13;
@@ -924,7 +924,7 @@ u32 old_cart_mario_sign_update(struct CartObj *obj, struct TileRing *ground, u16
     {
     case CART_MSG_ENTER:
         OBJ_CALL(obj, showSprite);
-        obj->u.overlay.sprite->flags.bits.hidden = 0;
+        obj->u.overlay.sprite->flags.hidden = 0;
         obj->state = SIGN_WATCH_BROS;
         break;
     case CART_MSG_LEAVE:
@@ -976,7 +976,7 @@ u32 old_cart_mario_sign_update(struct CartObj *obj, struct TileRing *ground, u16
             break;
         case SIGN_LEVEL_END:
             cart_obj_set_anim(obj, SIGN_ANIM_DONE);
-            cart_obj_get_sprite(obj)->flags.bits.mode = ANIM_HOLD_LAST;
+            cart_obj_get_sprite(obj)->flags.mode = ANIM_HOLD_LAST;
             break;
         }
         break;
@@ -1009,9 +1009,9 @@ u32 old_cart_cheep_update(struct CartObj *obj, u32 unused1, u16 gravity, u32 unu
             obj->speedX = gCosineTable[(u8)obj->accelX] / 64 * 2 / 3;
             obj->accelX = (obj->accelX + 1) & 0xFF;
             if (obj->speedX > 0)
-                cart_obj_get_sprite(obj)->oam.flip.x = 1;
+                cart_obj_get_sprite(obj)->oam.flipX = 1;
             else
-                cart_obj_get_sprite(obj)->oam.flip.x = 0;
+                cart_obj_get_sprite(obj)->oam.flipX = 0;
             if (gOldCartGame->mario->pos.x - obj->pos.x > -CHEEP_TRIGGER_DIST)
             {
                 cart_obj_set_anim(obj, CHEEP_ANIM_LEAP);
@@ -1029,9 +1029,9 @@ u32 old_cart_cheep_update(struct CartObj *obj, u32 unused1, u16 gravity, u32 unu
                 SPRITE_SET_PRIORITIES(cart_obj_get_sprite(obj), 2);
             }
             if (gOldCartGame->mario->pos.x - obj->pos.x > 0)
-                cart_obj_get_sprite(obj)->oam.flip.x = 1;
+                cart_obj_get_sprite(obj)->oam.flipX = 1;
             else
-                cart_obj_get_sprite(obj)->oam.flip.x = 0;
+                cart_obj_get_sprite(obj)->oam.flipX = 0;
             break;
         }
         break;

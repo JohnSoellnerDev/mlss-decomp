@@ -58,7 +58,7 @@ void bros_start_squash(struct Room *room)
     bro_set_sprite(room->back, room->back->index == 0 ? BRO_SPRITE_MARIO_HAMMER : BRO_SPRITE_LUIGI_HAMMER);
     obj_jump_to_height(room->back, TO_PIXELS(OBJ_Z(room->front) - (OBJ_Z(room->back))) + 16,
                        BRO_JUMP_GRAVITY >> room->underwater, room->walkSpeed);
-    room->back->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+    room->back->sprite->flags.mode = ANIM_HOLD_LAST;
     room->timer = 0;
     room->soundTimer = 30;
     play_sound(SOUND_HAMMER_SWING, -1);
@@ -100,12 +100,12 @@ void bros_step_squash(struct Room *room)
                 room->back->zOffset = frontZ - room->back->posZ;
         }
 
-        if (!room->back->sprite->flags.bits.animDone)
+        if (!room->back->sprite->flags.animDone)
             break;
         BROS_NEXT_ACTION(room->front, room->back);
         room->pauseTimer = 16;
         room->back->state = OBJ_STATE_STILL;
-        room->back->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        room->back->sprite->flags.mode = ANIM_HOLD_LAST;
         break;
     case BRO_SQUASH_LUIGI_PAUSE:
     case BRO_SQUASH_MARIO_PAUSE:

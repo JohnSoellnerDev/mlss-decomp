@@ -17,7 +17,7 @@
 /* Where he falls over, his height is divided by 0x1000 instead of 0x100; it is 0 anyway. */
 void limbo_bro_light_limbo(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         struct ActorPart *ownerPart = obj->target->part;
 
@@ -43,7 +43,7 @@ void limbo_bro_light_limbo(struct Actor *obj)
 
 void limbo_bro_light_limbo_on(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         struct ActorPart *part = obj->target->part;
 
@@ -59,7 +59,7 @@ void limbo_bro_light_limbo_on(struct Actor *obj)
 /* The light shows on the ground under the bro before it burns. */
 void limbo_bro_light_appear(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         struct Actor *target;
         struct Actor *child;
@@ -74,11 +74,11 @@ void limbo_bro_light_appear(struct Actor *obj)
             childKind--;
         /* the target's position in pixels (8.8 fixed point, rounded toward zero) */
         child = actor_spawn(obj->part, childKind, target->posX / 0x100, target->posY / 0x100, 0,
-                            obj->sprite->oam.bits.flipX, 1);
+                            obj->sprite->oam.flipX, 1);
         obj->child = child;
         sprite_set_action(child, 2, 0, 0);
-        child->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-        child->flags.bits.noShadow = 1;
+        child->sprite->flags.mode = ANIM_HOLD_LAST;
+        child->flags.noShadow = 1;
         child->drawDepth = target->drawDepth - 1;
         obj->state = limbo_bro_light_ignite;
     }
@@ -89,7 +89,7 @@ void limbo_bro_light_burn(struct Actor *obj)
 {
     struct Actor *target = obj->target;
 
-    if (!target->mode.bits.hurt && target->posZ == 0)
+    if (!target->mode.hurt && target->posZ == 0)
         enemy_attack_hit(obj, target, 0xFF);
     if (path_advance(obj) == 0)
     {
@@ -117,7 +117,7 @@ void limbo_bro_light_burn(struct Actor *obj)
 /* He stops for a fall 0x2A px before the bro, or right before him (0x22 px). */
 void limbo_bro_ram_limbo(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         struct ActorPart *ownerPart = obj->target->part;
 
@@ -145,7 +145,7 @@ void limbo_bro_ram_limbo(struct Actor *obj)
 
 void limbo_bro_ram_limbo_on(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         struct ActorPart *ownerPart = obj->target->part;
 
@@ -166,7 +166,7 @@ static inline void place_left_targets(struct Actor *obj, s32 y, s32 z)
 
 void limbo_bro_ram_dash(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         struct ActorPart *part = obj->target->part;
 
@@ -254,7 +254,7 @@ void limbo_bro_ram_arrive(struct Actor *obj)
 {
     if (path_step(obj) == 0)
     {
-        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        obj->sprite->flags.mode = ANIM_HOLD_LAST;
         path_set_frames(obj, 0x28);
         sound_stop_song(0x112);
         obj->state = limbo_bro_ram_wind_up;
@@ -284,7 +284,7 @@ void limbo_bro_light_end(struct Actor *obj)
 
 void limbo_bro_light_ignite(struct Actor *obj)
 {
-    if (obj->child->sprite->flags.bits.animDone)
+    if (obj->child->sprite->flags.animDone)
     {
         sprite_set_action(obj->child, 0, 0, 0);
         path_set_frames(obj, 0xC);
@@ -332,7 +332,7 @@ u32 limbo_bro_light_start(struct Actor *obj)
 
 void limbo_bro_ram_end(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, -1, -1, 0);
         obj->state = NULL;
@@ -342,7 +342,7 @@ void limbo_bro_ram_end(struct Actor *obj)
 void limbo_bro_ram_wind_up(struct Actor *obj)
 {
     if (obj->sprite->frame == 1)
-        obj->sprite->flags.bits.hold = 1;
+        obj->sprite->flags.hold = 1;
     if (path_advance(obj) == 0)
     {
         PLAY_ONCE(obj, 0xB);
@@ -352,7 +352,7 @@ void limbo_bro_ram_wind_up(struct Actor *obj)
 
 void limbo_bro_ram_lie(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 0xE, 0, 0);
         path_set_frames(obj, 0x1E);
@@ -368,7 +368,7 @@ void limbo_bro_ram_prepare(struct Actor *obj)
 
 void limbo_bro_light_reach_up(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         obj->timer = 0xC;
         obj->state = limbo_bro_light_pull;
@@ -377,7 +377,7 @@ void limbo_bro_light_reach_up(struct Actor *obj)
 
 void limbo_bro_light_lie(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 0xE, 0, 0);
         path_set_frames(obj, 0x1E);
@@ -402,7 +402,7 @@ void limbo_bro_ram_get_up(struct Actor *obj)
 
 void limbo_bro_ram_approach(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         struct ActorPart *part = obj->target->part;
 
@@ -438,7 +438,7 @@ void limbo_bro_light_get_up(struct Actor *obj)
 
 void limbo_bro_light_approach(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         struct ActorPart *part = obj->target->part;
 

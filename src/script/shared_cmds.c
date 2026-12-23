@@ -381,16 +381,16 @@ void thread_start_script(void *ctx, struct ScriptThread *thread, u32 pc, u32 end
  * sprite. */
 u8 thread_wait_for_anim(void *ctx, struct ScriptThread *thread, struct Sprite *sprite, u8 wait, u8 flip)
 {
-    sprite->oam.flip.x ^= flip;
+    sprite->oam.flipX ^= flip;
     if (wait != 0)
     {
         thread->waitTimer = wait;
         thread->flags |= SCRIPT_WAIT_ANIM;
-        sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        sprite->flags.mode = ANIM_HOLD_LAST;
     }
     else
     {
-        sprite->flags.bits.mode = ANIM_LOOP;
+        sprite->flags.mode = ANIM_LOOP;
     }
     return wait == 0;
 }

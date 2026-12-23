@@ -384,7 +384,7 @@ void obj_step_blink(struct FieldObj *obj)
         {
             obj_set_visible(obj, obj->blinkMode == BLINK_SLOWER);
             obj->blinkMode = BLINK_OFF;
-            obj->sprite->flags.bits.mode = obj->blinkEnd;
+            obj->sprite->flags.mode = obj->blinkEnd;
         }
     }
 }

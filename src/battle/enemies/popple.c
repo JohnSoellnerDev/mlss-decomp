@@ -88,7 +88,7 @@ static inline void aim_off_bros(struct Actor *obj, s32 dx, s32 dy, s32 dz)
 void popple_steal_walk_up(struct Actor *obj)
 {
     aim_off_bros(obj, 0x4000, 0, 0);
-    obj->flags.bits.absTarget = 1;
+    obj->flags.absTarget = 1;
     obj->motionSpeed = obj->work.args.speed << 8;
     obj->motionStart = 0;
     start_motion(obj);
@@ -108,7 +108,7 @@ void popple_steal_dash(struct Actor *obj)
         obj->targetX = obj->target->part->homeX;
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->target->part->homeZ;
-        obj->flags.bits.absTarget = 1;
+        obj->flags.absTarget = 1;
         obj->motionSpeed = 0x199;
         obj->motionStart = 0;
         start_motion(obj);
@@ -128,12 +128,12 @@ void popple_steal_step_back(struct Actor *obj)
         sound_stop_song(0x126);
         obj->target->state = NULL;
         aim_off_bros(obj, 0x4000, 0, 0);
-        obj->flags.bits.absTarget = 1;
+        obj->flags.absTarget = 1;
         obj->motionSpeed = 0x200;
         obj->motionStart = 0;
         start_motion(obj);
         sprite_set_action(obj, 2, 0, 0);
-        obj->sprite->oam.flip.x ^= 1;
+        sprite_toggle_flip_x(obj->sprite);
         obj->state = popple_steal_show_loot;
         code = obj->part->enemyState;
         if ((code & STOLEN_ITEM) && code != STOLEN_NOTHING)
@@ -164,9 +164,9 @@ void popple_steal_show_loot(struct Actor *obj)
         play_sound(0xA3, -1);
         itemSprite =
             actor_spawn(obj->part, (u16)obj->work.args.spawnId, obj->baseX / 0x100 + 2,
-                        obj->baseY / 0x100 + 1, obj->baseZ / 0x100 + 0x27, obj->sprite->oam.bits.flipX, 1);
+                        obj->baseY / 0x100 + 1, obj->baseZ / 0x100 + 0x27, obj->sprite->oam.flipX, 1);
         obj->child = itemSprite;
-        itemSprite->flags.bits.noShadow = 1;
+        itemSprite->flags.noShadow = 1;
         itemSprite->target = obj->target;
         itemSprite->drawGroup = 0xFF;
         sprite_set_action(itemSprite, 0, 0, 0);
@@ -188,7 +188,7 @@ void popple_steal_walk_home(struct Actor *obj)
         obj->targetX = obj->part->homeX;
         obj->targetY = obj->part->homeY;
         obj->targetZ = obj->part->homeZ;
-        obj->flags.bits.absTarget = 1;
+        obj->flags.absTarget = 1;
         obj->motionSpeed = 0x200;
         obj->motionStart = 0;
         start_motion(obj);
@@ -255,10 +255,10 @@ void actor_toss_used_item(struct Actor *obj)
     itemObj->posX = itemObj->baseX;
     itemObj->posY = itemObj->baseY;
     itemObj->posZ = itemObj->baseZ;
-    itemObj->showFlags.bits.shadow = 1;
+    itemObj->showFlags.shadow = 1;
     itemObj->target = obj->target;
     itemObj->motionSpeed = obj->motionSpeed;
-    if (itemObj->mode.bits.side == SIDE_HERO || itemObj->mode.bits.side == SIDE_ENEMY)
+    if (itemObj->mode.side == SIDE_HERO || itemObj->mode.side == SIDE_ENEMY)
     {
         path_set_end(itemObj, receiver->baseX / 0x100 + receiver->ofsX,
                      receiver->baseY / 0x100 + receiver->ofsY, receiver->baseZ / 0x100 + receiver->ofsZ, -1);
@@ -289,7 +289,7 @@ void used_item_fly(struct Actor *item)
     s32 cursor;
 
     path_step(item);
-    if (item->flags.bits.absTarget)
+    if (item->flags.absTarget)
     {
         effect_spawn_at(gItemEffects[(*pw)->item], target->posX / 0x100, target->posY / 0x100 + 2,
                         target->posZ / 0x100 - 2, target);
@@ -351,7 +351,7 @@ void popple_throw_item_release(struct Actor *obj)
 {
     struct Sprite *pose = obj->sprite;
 
-    if (pose->flags.bits.animDone)
+    if (pose->flags.animDone)
     {
         struct ActorPart *data = obj->part;
 
@@ -360,10 +360,10 @@ void popple_throw_item_release(struct Actor *obj)
             struct Actor *item;
 
             item = actor_spawn(data, (u16)obj->work.args.spawnId, obj->baseX / 0x100 - 0x14,
-                               obj->baseY / 0x100 - 1, obj->baseZ / 0x100 + 0x14, pose->oam.bits.flipX,
+                               obj->baseY / 0x100 - 1, obj->baseZ / 0x100 + 0x14, pose->oam.flipX,
                                1); /* bit 6: flipped */
             obj->child = item;
-            item->showFlags.bits.shadow = 0;
+            item->showFlags.shadow = 0;
             pass_hit_flags(item, obj);
             item->state = thrown_item_start;
             item->onEnd = actor_end_attack;
@@ -380,7 +380,7 @@ void popple_throw_item_release(struct Actor *obj)
         }
         obj->attack = NULL;
         sprite_set_action(obj, 0xC, 0, 0);
-        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        obj->sprite->flags.mode = ANIM_HOLD_LAST;
         obj->state = popple_throw_item_end;
     }
 }
@@ -410,7 +410,7 @@ void thrown_item_fly(struct Actor *obj)
 void popple_rush_walk_up(struct Actor *obj)
 {
     aim_off_bros(obj, 0x4000, 0, 0);
-    obj->flags.bits.absTarget = 1;
+    obj->flags.absTarget = 1;
     obj->motionSpeed = obj->work.args.speed << 8;
     obj->motionStart = 0;
     start_motion(obj);
@@ -430,7 +430,7 @@ void popple_rush_dash(struct Actor *obj)
         obj->targetX = obj->target->part->homeX;
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->target->part->homeZ;
-        obj->flags.bits.absTarget = 1;
+        obj->flags.absTarget = 1;
         obj->motionSpeed = 0x200;
         obj->motionStart = 0;
         start_motion(obj);
@@ -450,7 +450,7 @@ void popple_rush_step_back(struct Actor *obj)
             sound_stop_song(0x11A);
             contact_list_remove(obj);
             aim_off_bros(obj, 0x4000, 0, 0);
-            obj->flags.bits.absTarget = 1;
+            obj->flags.absTarget = 1;
             obj->motionSpeed = 0x200;
             obj->motionStart = 0;
             start_motion(obj);
@@ -513,7 +513,7 @@ void thrown_item_start(struct Actor *obj)
 
 void popple_throw_item_end(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 0, 0, 0);
         actor_end_attack(obj);
@@ -534,7 +534,7 @@ void popple_steal_end(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         sprite_set_action(obj, 0, 0, 0);
-        obj->sprite->oam.flip.x ^= 1;
+        sprite_toggle_flip_x(obj->sprite);
         actor_end_attack(obj);
     }
 }
@@ -678,7 +678,7 @@ void popple_throw_item_wind_up(struct Actor *obj)
     if (is_unpacking() == 0)
     {
         sprite_set_action(obj, 0xA, 0, 0);
-        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        obj->sprite->flags.mode = ANIM_HOLD_LAST;
         obj->state = popple_throw_item_swing;
     }
 }
@@ -686,26 +686,26 @@ void popple_throw_item_wind_up(struct Actor *obj)
 void popple_use_item_wind_up(struct Actor *obj)
 {
     sprite_set_action(obj, 0xA, 0, 0);
-    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+    obj->sprite->flags.mode = ANIM_HOLD_LAST;
     obj->state = popple_use_item_swing;
 }
 
 void popple_throw_item_swing(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 0xB, 0, 0);
-        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        obj->sprite->flags.mode = ANIM_HOLD_LAST;
         obj->state = popple_throw_item_release;
     }
 }
 
 void popple_use_item_swing(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 0xB, 0, 0);
-        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        obj->sprite->flags.mode = ANIM_HOLD_LAST;
         play_sound(0x128, -1);
         obj->state = popple_use_item_toss;
     }
@@ -713,19 +713,19 @@ void popple_use_item_swing(struct Actor *obj)
 
 void popple_use_item_toss(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone && is_unpacking() == 0)
+    if (obj->sprite->flags.animDone && is_unpacking() == 0)
     {
         actor_toss_used_item(obj);
         obj->attack = NULL;
         sprite_set_action(obj, 0xC, 0, 0);
-        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        obj->sprite->flags.mode = ANIM_HOLD_LAST;
         obj->state = popple_use_item_end;
     }
 }
 
 void popple_use_item_end(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 0, 0, 0);
         actor_end_attack(obj);

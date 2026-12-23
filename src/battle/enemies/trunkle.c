@@ -33,7 +33,7 @@ void trunkle_shoot_charge(struct Actor *obj)
             effect_spawn_at(0x2434, BASE_PX(obj), obj);
         obj->timer = 8;
     }
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         obj->targetX -= 1;
         if (obj->targetX <= 0)
@@ -57,22 +57,22 @@ void trunkle_shoot_charge(struct Actor *obj)
 }
 
 /* Four of ten shots cross over to the other row on their way (dy); the others fly higher. */
-#define TRUNKLE_SHOT_CREATE(obj, child, crossing, straight, x, y, height)          \
-    {                                                                              \
-        height = 0;                                                                \
-        if ((obj)->dy != 0)                                                        \
-        {                                                                          \
-            child = actor_spawn((obj)->part, crossing, x, y, (obj)->baseZ / 0x100, \
-                                (obj)->sprite->oam.bits.flipX, 1);                 \
-            (child)->work.rowShot.crosses = 1;                                     \
-        }                                                                          \
-        else                                                                       \
-        {                                                                          \
-            child = actor_spawn((obj)->part, straight, x, y, (obj)->baseZ / 0x100, \
-                                (obj)->sprite->oam.bits.flipX, 1);                 \
-            (child)->work.rowShot.crosses = 0;                                     \
-            height = 0xC00;                                                        \
-        }                                                                          \
+#define TRUNKLE_SHOT_CREATE(obj, child, crossing, straight, x, y, height)                                    \
+    {                                                                                                        \
+        height = 0;                                                                                          \
+        if ((obj)->dy != 0)                                                                                  \
+        {                                                                                                    \
+            child =                                                                                          \
+                actor_spawn((obj)->part, crossing, x, y, (obj)->baseZ / 0x100, (obj)->sprite->oam.flipX, 1); \
+            (child)->work.rowShot.crosses = 1;                                                               \
+        }                                                                                                    \
+        else                                                                                                 \
+        {                                                                                                    \
+            child =                                                                                          \
+                actor_spawn((obj)->part, straight, x, y, (obj)->baseZ / 0x100, (obj)->sprite->oam.flipX, 1); \
+            (child)->work.rowShot.crosses = 0;                                                               \
+            height = 0xC00;                                                                                  \
+        }                                                                                                    \
     }
 
 /* The shot goes to the row of hero first. */
@@ -94,7 +94,7 @@ void trunkle_shoot_fire(struct Actor *obj)
     struct Actor *luigi;
     struct Actor *child;
 
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         switch (obj->u.dx)
         {
@@ -289,7 +289,7 @@ void trunkle_inhale_add_item(struct Actor *obj)
         break;
     }
 
-    child->showFlags.bits.shadow = 1;
+    child->showFlags.shadow = 1;
     child->child = obj->child;
     obj->child = child;
     pass_hit_flags(child, obj);
@@ -349,7 +349,7 @@ void trunkle_inhale_pull(struct Actor *obj)
         obj->targetZ = 60;
     }
     TRAIL_EFFECT(obj, 0x23D5, 16);
-    if (obj->sprite->flags.bits.animDone && --obj->targetX <= 0)
+    if (obj->sprite->flags.animDone && --obj->targetX <= 0)
     {
         sound_stop_song(0x157);
         obj->state = trunkle_inhale_swallow;
@@ -358,7 +358,7 @@ void trunkle_inhale_pull(struct Actor *obj)
 
 void trunkle_inhale_heal(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         s32 newHp = points_restored(obj->part->hp, obj->part->maxHp, 0xA);
 
@@ -400,7 +400,7 @@ s32 inhaled_item_touch(struct Actor *obj, struct Actor *owner, s32 kind)
 
 void trunkle_punch_set_off(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 3, 0, 0);
         MOVE_TO(obj, obj->target->part->homeX + 0x1C00, obj->target->part->homeY, obj->target->part->homeZ,
@@ -426,7 +426,7 @@ void trunkle_punch_run(struct Actor *obj)
 
 void trunkle_punch_hit(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone && --obj->timer <= 0)
+    if (obj->sprite->flags.animDone && --obj->timer <= 0)
     {
         sprite_set_action(obj, 6, 0, 0);
         play_sound(0xAF, -1);
@@ -440,7 +440,7 @@ void trunkle_punch_hit(struct Actor *obj)
 
 void trunkle_punch_leave(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 8, 0, 0);
         obj->timer = 8;
@@ -497,7 +497,7 @@ void trunkle_punch_next(struct Actor *obj)
 
 void trunkle_roll_start(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         obj->posZ += 0xC00;
         sprite_set_action(obj, 0xB, 0, 0);
@@ -603,7 +603,7 @@ s32 trunkle_roll_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 
 void trunkle_roll_end(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 0, 0, 0);
         obj->state = NULL;
@@ -632,7 +632,7 @@ s32 trunkle_punch_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 
 void trunkle_punch_end(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 0, 0, 0);
         obj->state = NULL;
@@ -641,7 +641,7 @@ void trunkle_punch_end(struct Actor *obj)
 
 void trunkle_punch_turn(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 7, 0, 0);
         play_sound(0x12B, -1);
@@ -652,12 +652,12 @@ void trunkle_punch_turn(struct Actor *obj)
 
 void trunkle_punch_raise(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 5, 0, 0);
         obj->timer = 4;
-        obj->touchFlags.bits.hitOnce = 0;
-        obj->touchFlags.bits.skipHurt = 0;
+        obj->touchFlags.hitOnce = 0;
+        obj->touchFlags.skipHurt = 0;
         obj->onEnd = actor_end_attack;
         contact_list_add_enemy(obj);
         obj->handlers[CONTACT_HAMMER] = trunkle_punch_hit_by_hammer;
@@ -733,7 +733,7 @@ s32 trunkle_shot_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kin
 
 void trunkle_shoot_end(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 0, 0, 0);
         obj->state = NULL;
@@ -826,7 +826,7 @@ void trunkle_shoot(struct Actor *obj)
 
 void trunkle_inhale_open(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         play_sound(0x157, -1);
         sprite_set_action(obj, 0xF, 0, 0);
@@ -840,7 +840,7 @@ void trunkle_inhale_open(struct Actor *obj)
 
 void trunkle_shoot_aim(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         play_sound(0x6C, -1);
         switch (obj->u.dx)

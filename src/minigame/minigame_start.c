@@ -32,7 +32,7 @@ void minigame_start(s32 minigame)
     case MINIGAME_CART:
         sprites_init(0, 0, 0, 0xBF);
         gCartMode.level = game_var_read(CART_VAR_MODE);
-        if (CART_LEVEL != 0)
+        if (gCartMode.level != 0)
         {
             if (read_var(VAR_CART_LEVEL) == 0)
                 gCartMode.level = 1;

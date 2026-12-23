@@ -73,7 +73,7 @@ struct Logos *logos_init(struct Logos *logos, u32 prio, const u8 *tag)
     sprite_set_anim(logos->mario, 0xC, -1, NULL, 0);
     logos->mario->x = 0x50;
     logos->mario->y = 0xFFDD;
-    logos->mario->oam.flip.x = 1;
+    logos->mario->oam.flipX = 1;
     logos->luigi = sprite_new(2, BRO_SPRITE_LUIGI, 1, -1, -1, -1, -1);
     sprite_set_anim(logos->luigi, 0xC, -1, NULL, 0);
     logos->luigi->x = 0xA0;
@@ -181,7 +181,7 @@ void logos_update(struct Logos *logos)
             gSys.bgPalDirty = 0xFFFF;
             REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(3) | BGCNT_SCREENBASE(29);
             sprite_turn_on(logos->developer);
-            logos->developer->flags.bits.hold = 1;
+            logos->developer->flags.hold = 1;
             logos->timer = FADE_FRAMES;
             logos->task.state = DEVELOPER_FADE_IN;
         }
@@ -200,8 +200,8 @@ void logos_update(struct Logos *logos)
         if (logos->timer == 0)
         {
             logos->timer = 120;
-            logos->developer->flags.bits.hold = 0;
-            logos->developer->flags.bits.mode = ANIM_HOLD_LAST;
+            logos->developer->flags.hold = 0;
+            logos->developer->flags.mode = ANIM_HOLD_LAST;
             logos->task.state = DEVELOPER_HOLD;
         }
         break;
@@ -250,12 +250,12 @@ void logos_update(struct Logos *logos)
                 sprite_change(logos->mario, 2, 0x100D, 1, -1, -1, -1, -1);
                 sprite_set_anim(logos->mario, 0, -1, NULL, 0);
                 sprite_turn_on(logos->mario);
-                logos->mario->oam.flip.x ^= 1;
-                logos->mario->flags.bits.mode = ANIM_HOLD_LAST;
+                sprite_toggle_flip_x(logos->mario);
+                logos->mario->flags.mode = ANIM_HOLD_LAST;
                 sprite_change(logos->luigi, 2, 0x100E, 1, -1, -1, -1, -1);
                 sprite_set_anim(logos->luigi, 0, -1, NULL, 0);
                 sprite_turn_on(logos->luigi);
-                logos->luigi->flags.bits.mode = ANIM_HOLD_LAST;
+                logos->luigi->flags.mode = ANIM_HOLD_LAST;
                 logos->brosMove = 0;
             }
         }

@@ -114,7 +114,7 @@ struct BattleWork
     u16 beatenIds[4]; /* gPartTemplates index of each kind of enemy beaten (World.beatenKinds) */
     u8 beatenCounts[4];
     u8 rewardCounts[4]; /* of each item won */
-    u16 rewards[4]; /* World.status.bits.count of them: kind << 7 | index, sorted */
+    u16 rewards[4]; /* World.status.count of them: kind << 7 | index, sorted */
     void (*savedState)(struct TaskNode *); /* the battle state to go back to */
 };
 

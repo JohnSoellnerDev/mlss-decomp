@@ -33,7 +33,7 @@ enum HintEmote
 #define EMOTE_OVER_BRO(emote, bro)                                                  \
     (emote)->x = (bro)->baseX / 0x100;                                              \
     (emote)->y = ((bro)->baseY - (bro)->baseZ) / 0x100 + (bro)->ofsY - (bro)->ofsZ; \
-    (emote)->flags.bits.mode = ANIM_HOLD_LAST;
+    (emote)->flags.mode = ANIM_HOLD_LAST;
 
 /* The first bro has an idea. */
 void hint_scene_notice(struct TaskNode *owner)
@@ -111,7 +111,7 @@ void hint_scene_tell(struct TaskNode *owner)
         struct Sprite *emote = owner->obj;
 
         sprite_set_action(body, 1, 0, 0);
-        body->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        body->sprite->flags.mode = ANIM_HOLD_LAST;
         switch (gSys.lang)
         {
         case LANG_ENGLISH:
@@ -176,7 +176,7 @@ void hint_scene_other_gets_it(struct TaskNode *owner)
         hidden_sprite_release(owner->obj);
         hero = &gWorld->slots[gWorld->brosCount + SLOT_MARIO]->body;
         sprite_set_action(hero, 3, gWorld->brosCount ? SPRITE_LUIGI_HINT : SPRITE_MARIO_HINT, 0);
-        hero->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        hero->sprite->flags.mode = ANIM_HOLD_LAST;
         owner->fn = hint_scene_cheer;
         play_sound(gWorld->brosCount ? 0x102 : 0xE9, -1);
     }
@@ -188,13 +188,13 @@ void hint_scene_cheer(struct TaskNode *owner)
     struct Actor *body;
 
     body = &gWorld->slots[gWorld->brosCount + SLOT_MARIO]->body;
-    if (body->sprite->flags.bits.animDone)
+    if (body->sprite->flags.animDone)
     {
         sprite_set_action(body, gWorld->brosCount ? 1 : 4,
                           gWorld->brosCount ? SPRITE_LUIGI_LOOK : SPRITE_MARIO_LOOK, 0);
         body = &gWorld->slots[gWorld->soloCount + SLOT_MARIO]->body;
         sprite_set_action(body, 3, 0, 0);
-        body->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        body->sprite->flags.mode = ANIM_HOLD_LAST;
         owner->fn = hint_scene_cheer_end;
         play_sound(0x53, -1);
     }
@@ -211,7 +211,7 @@ void hint_scene_end(struct TaskNode *owner)
     {
         sprite_set_action(&gWorld->slots[gWorld->soloCount + SLOT_MARIO]->body, -1, -1, 0);
         sprite_set_action(&gWorld->slots[gWorld->brosCount + SLOT_MARIO]->body, -1, -1, 0);
-        gWorld->displayFlags.bits.perfect = 0;
+        gWorld->displayFlags.perfect = 0;
         owner->fn = turn_check_sides;
     }
 }

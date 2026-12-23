@@ -25,9 +25,9 @@ void jojora_breath_walk(struct Actor *obj)
     s32 y;
 
     sprite_set_action(obj, 8, 0, 0);
-    if (mario->mode.bits.side != SIDE_HERO)
+    if (mario->mode.side != SIDE_HERO)
         y = luigi->baseY / 0x100;
-    else if (luigi->mode.bits.side != SIDE_HERO)
+    else if (luigi->mode.side != SIDE_HERO)
         y = mario->baseY / 0x100;
     else
         y = (mario->baseY + luigi->baseY) / 0x200;
@@ -41,7 +41,7 @@ void jojora_breath_blow(struct Actor *obj)
 {
     s32 slot;
 
-    if (obj->sprite->flags.bits.animDone && obj->sprite->anim == 9)
+    if (obj->sprite->flags.animDone && obj->sprite->anim == 9)
     {
         PLAY_LOOP(obj, 10);
     }
@@ -51,11 +51,11 @@ void jojora_breath_blow(struct Actor *obj)
         {
             struct Actor *hero = &gWorld->slots[slot]->body;
 
-            if (hero->mode.bits.side == SIDE_HERO)
+            if (hero->mode.side == SIDE_HERO)
             {
                 struct Actor *child = actor_spawn_child(hero, 0x208E, NULL);
 
-                child->flags.bits.noShadow = 1;
+                child->flags.noShadow = 1;
                 child->drawDepth = hero->drawDepth - 1;
                 child->sprite->scaleY = 2;
                 child->state = ice_block_grow;
@@ -77,9 +77,9 @@ void jojora_breath_end(struct Actor *obj)
         struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
         struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-        if (mario->mode.bits.side == SIDE_HERO && mario->child->state != NULL)
+        if (mario->mode.side == SIDE_HERO && mario->child->state != NULL)
             return;
-        if (luigi->mode.bits.side == SIDE_HERO && luigi->child->state != NULL)
+        if (luigi->mode.side == SIDE_HERO && luigi->child->state != NULL)
             return;
     }
     sprite_set_action(obj, 0xB, 0, 0);
@@ -87,9 +87,9 @@ void jojora_breath_end(struct Actor *obj)
     {
         struct Actor *hero = &gWorld->slots[slot]->body;
 
-        if (hero->mode.bits.side == SIDE_HERO)
+        if (hero->mode.side == SIDE_HERO)
         {
-            hero->mode.bits.hold = 0;
+            hero->mode.hold = 0;
             attachment = hero->child;
             if (attachment != NULL)
             {
@@ -140,9 +140,9 @@ void ice_block_grow(struct Actor *obj)
         obj->sprite->scaleY = 2;
     effect_spawn_at(0xDF, BASE_PX(obj), obj);
     path_set_end(obj, POS_PX(obj), fullScale);
-    obj->part->body.mode.bits.hold = 0;
+    obj->part->body.mode.hold = 0;
     sprite_set_action(&obj->part->body, 5, 0, 0);
-    obj->part->body.mode.bits.hold = 1;
+    obj->part->body.mode.hold = 1;
     obj->part->body.posZ = obj->posZ += 0x200;
     obj->state = ice_block_land;
 }
@@ -159,9 +159,9 @@ void ice_block_land(struct Actor *obj)
     part->body.posZ = height;
     if (height == 0)
     {
-        part->body.mode.bits.hold = 0;
+        part->body.mode.hold = 0;
         sprite_set_action(&obj->part->body, 0, 0, 0);
-        obj->part->body.mode.bits.hold = 1;
+        obj->part->body.mode.hold = 1;
         obj->state = ice_block_grow;
     }
 }
@@ -185,8 +185,8 @@ u32 jojora_breath(struct Actor *obj)
 
     for (slot = SLOT_MARIO; slot <= SLOT_LUIGI; slot++)
     {
-        if (gWorld->slots[slot]->body.mode.bits.side == SIDE_HERO)
-            gWorld->slots[slot]->body.mode.bits.hold = 1;
+        if (gWorld->slots[slot]->body.mode.side == SIDE_HERO)
+            gWorld->slots[slot]->body.mode.hold = 1;
     }
     obj->state = jojora_breath_walk;
 }

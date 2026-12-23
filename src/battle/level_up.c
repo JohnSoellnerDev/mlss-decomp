@@ -124,7 +124,7 @@ void level_up_find_bro(struct TaskNode *owner)
                 gWorld->resultCounts[j] = NULL;
             }
         }
-        bro->body.sprite->flags.bits.hold = 0;
+        bro->body.sprite->flags.hold = 0;
         owner->x = index;
         owner->data = bro;
         owner->fn = level_up_load_gfx;
@@ -206,7 +206,7 @@ void level_up_bro_jumps(struct TaskNode *owner)
     bro->body.targetX = dx + bro->body.posX;
     bro->body.targetY = dy + bro->body.posY;
     bro->body.targetZ = dh + bro->body.posZ;
-    bro->body.flags.bits.noShadow = 1;
+    bro->body.flags.noShadow = 1;
     SPRITE_SET_PRIORITIES(bro->body.sprite, 0);
     bro_stand(bro, 0);
     owner->fn = level_up_bro_lands;
@@ -257,7 +257,7 @@ void level_number_draw_big(struct TaskNode *obj)
     }
     else if (--obj->timer != 0)
     {
-        affineIndex = gWorld->affine.bits.affineNext--;
+        affineIndex = gWorld->affine.affineNext--;
         affine = OAM_AFFINE(affineIndex);
         /* 4x zoom */
         affine->pa = 0x40;
@@ -310,7 +310,7 @@ void level_number_shrink(struct TaskNode *obj)
     }
     else
     {
-        affineIndex = gWorld->affine.bits.affineNext--;
+        affineIndex = gWorld->affine.affineNext--;
         affine = OAM_AFFINE(affineIndex);
         affine->pa = 0x100 - obj->timer;
         affine->pb = 0;
@@ -380,7 +380,7 @@ void level_up_bro_lands(struct TaskNode *owner)
         bro->body.posY = bro->body.targetY;
         bro->body.posZ = bro->body.targetZ;
         bro_stand(bro, 4);
-        bro->body.sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        bro->body.sprite->flags.mode = ANIM_HOLD_LAST;
         sign = sprite_create(SPRITE_LEVEL_UP, bro->id != PART_ID_MARIO, 0, 1);
         gWorld->nameSign = sign;
         sprite_show(sign);
@@ -391,7 +391,7 @@ void level_up_bro_lands(struct TaskNode *owner)
         sprite_show(sign);
         sign->x = 0x78;
         sign->y = 0x40;
-        sign->flags.bits.hold = 1;
+        sign->flags.hold = 1;
         gWorld->levelNumber = level_number_add(bro->level);
         owner->fn = level_up_raise_level;
     }
@@ -648,8 +648,8 @@ void level_up_count_stats(struct TaskNode *owner)
                              battle_map_camera_y(gWorld->battleMap) + 0xA0, 0x84, 1, 1);
         gWorld->arrowsObj = arrows;
         SPRITE_SET_PRIORITIES(arrows->sprite, 0);
-        arrows->mode.bits.noContact = 1;
-        arrows->mode.bits.side = SIDE_OUT;
+        arrows->mode.noContact = 1;
+        arrows->mode.side = SIDE_OUT;
         gWorld->active = NULL;
         cursor_place(arrows->baseX / 0x100, arrows->baseY / 0x100,
                      0x70 - battle_map_camera_y(gWorld->battleMap), LEVEL_UP_CURSOR_COMES, SPRITE_LEVEL_UP);
@@ -659,7 +659,7 @@ void level_up_count_stats(struct TaskNode *owner)
         task = task_list_add(&gWorld->drawTasks, bonus_cursor_draw_rope);
         task->y = rowY;
         task->obj = sprite;
-        arrows->mode.bits.side = SIDE_OUT;
+        arrows->mode.side = SIDE_OUT;
         bro = owner->data;
         sound_stop_song(SE_COUNT);
         bro_stand(bro, 5);
@@ -927,7 +927,7 @@ void bonus_roulette_start(struct TaskNode *owner)
 {
     struct Actor *cursor = gWorld->cursor;
 
-    if (cursor->sprite->flags.bits.animDone)
+    if (cursor->sprite->flags.animDone)
     {
         s32 index = owner->x;
         struct BroStats *hero = &gParty->bros[index];
@@ -1084,7 +1084,7 @@ void bonus_count_up(struct TaskNode *owner)
         sound_stop_song(SE_COUNT);
         bro = owner->data;
         bro_stand(bro, 6);
-        bro->body.sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        bro->body.sprite->flags.mode = ANIM_HOLD_LAST;
         owner->fn = level_up_wait_pose;
     }
 }

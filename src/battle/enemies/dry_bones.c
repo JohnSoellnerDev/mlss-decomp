@@ -32,12 +32,12 @@ void dry_bones_toss_head_release(struct Actor *obj)
     struct Sprite *spr = obj->sprite;
     struct Actor *child;
 
-    if (spr->flags.bits.animDone)
+    if (spr->flags.animDone)
     {
         s32 art = obj->target->part->id == PART_ID_MARIO ? 0x4062 : 0x4063;
 
         child = actor_spawn(obj->part, art, obj->baseX / 0x100 - 0xA, obj->baseY / 0x100,
-                            obj->baseZ / 0x100 + 0xD, spr->oam.bits.flipX, 1);
+                            obj->baseZ / 0x100 + 0xD, spr->oam.flipX, 1);
         obj->child = child;
         obj_child_flags(obj, child, 1);
         child->state = thrown_head_fly;
@@ -131,7 +131,7 @@ void thrown_head_stop(struct Actor *obj)
 
 void dry_bones_toss_head_end(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
         obj->state = enemy_go_home_when_there;
 }
 

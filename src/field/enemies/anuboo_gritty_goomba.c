@@ -417,7 +417,7 @@ void anuboo_throw(struct Room *room, struct FieldObj *enemy, struct EnemySteps *
         if (axis_length(body->speedX) >= axis_length(body->speedY))
         {
             sprite_set_anim(body->sprite, ANUBOO_BODY_CROSSWISE, -1, NULL, 0);
-            body->sprite->oam.bits.flipX = (u32)body->speedX >> 31;
+            body->sprite->oam.flipX = (u32)body->speedX >> 31;
         }
         else
         {
@@ -430,7 +430,7 @@ void anuboo_throw(struct Room *room, struct FieldObj *enemy, struct EnemySteps *
         if (axis_length(body->speedX) <= axis_length(body->speedY))
         {
             sprite_set_anim(body->sprite, ANUBOO_BODY_CROSSWISE, -1, NULL, 0);
-            body->sprite->oam.bits.flipX = (u32)~body->speedY >> 31;
+            body->sprite->oam.flipX = (u32)~body->speedY >> 31;
         }
         else
         {
@@ -443,7 +443,7 @@ void anuboo_throw(struct Room *room, struct FieldObj *enemy, struct EnemySteps *
         if (axis_length(body->speedX) >= axis_length(body->speedY))
         {
             sprite_set_anim(body->sprite, ANUBOO_BODY_CROSSWISE, -1, NULL, 0);
-            body->sprite->oam.bits.flipX = (u32)~body->speedX >> 31;
+            body->sprite->oam.flipX = (u32)~body->speedX >> 31;
         }
         else
         {
@@ -456,7 +456,7 @@ void anuboo_throw(struct Room *room, struct FieldObj *enemy, struct EnemySteps *
         if (axis_length(body->speedX) <= axis_length(body->speedY))
         {
             sprite_set_anim(body->sprite, ANUBOO_BODY_CROSSWISE, -1, NULL, 0);
-            body->sprite->oam.bits.flipX = (u32)body->speedY >> 31;
+            body->sprite->oam.flipX = (u32)body->speedY >> 31;
         }
         else
         {

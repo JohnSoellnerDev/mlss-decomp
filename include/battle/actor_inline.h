@@ -35,8 +35,8 @@ static inline void enter_task_state(struct TaskNode *task, void (*fn)(struct Tas
 
 static inline void pass_hit_flags(struct Actor *child, const struct Actor *parent)
 {
-    child->touchFlags.bits.hitOnce = parent->touchFlags.bits.hitOnce;
-    child->touchFlags.bits.skipHurt = parent->touchFlags.bits.skipHurt;
+    child->touchFlags.hitOnce = parent->touchFlags.hitOnce;
+    child->touchFlags.skipHurt = parent->touchFlags.skipHurt;
 }
 
 /* An object the actor sends out does the damage of the actor's attack to the same target */
@@ -57,7 +57,7 @@ static inline void share_attack(struct Actor *child, const struct Actor *parent)
 /* Gives a spawned object its shadow (index in World.shadows) and two flags of its parent */
 static inline void obj_child_flags(struct Actor *obj, struct Actor *child, u32 shadow)
 {
-    child->showFlags.bits.shadow = shadow;
+    child->showFlags.shadow = shadow;
     pass_hit_flags(child, obj);
 }
 
@@ -97,27 +97,27 @@ static inline void get_screen_pos(const struct Actor *obj, s32 *screen)
     }
 
 /* Plays an action over and over, or once and stays on its last picture */
-#define PLAY_LOOP(obj, action)                      \
+#define PLAY_LOOP(obj, action)                 \
+    {                                          \
+        sprite_set_action(obj, action, 0, 0);  \
+        (obj)->sprite->flags.mode = ANIM_LOOP; \
+    }
+#define PLAY_ONCE(obj, action)                      \
     {                                               \
         sprite_set_action(obj, action, 0, 0);       \
-        (obj)->sprite->flags.bits.mode = ANIM_LOOP; \
-    }
-#define PLAY_ONCE(obj, action)                           \
-    {                                                    \
-        sprite_set_action(obj, action, 0, 0);            \
-        (obj)->sprite->flags.bits.mode = ANIM_HOLD_LAST; \
+        (obj)->sprite->flags.mode = ANIM_HOLD_LAST; \
     }
 
 /* The same with the pictures of another sprite. */
-#define PLAY_SET_LOOP(obj, action, set)             \
+#define PLAY_SET_LOOP(obj, action, set)         \
+    {                                           \
+        sprite_set_action(obj, action, set, 0); \
+        (obj)->sprite->flags.mode = ANIM_LOOP;  \
+    }
+#define PLAY_SET_ONCE(obj, action, set)             \
     {                                               \
         sprite_set_action(obj, action, set, 0);     \
-        (obj)->sprite->flags.bits.mode = ANIM_LOOP; \
-    }
-#define PLAY_SET_ONCE(obj, action, set)                  \
-    {                                                    \
-        sprite_set_action(obj, action, set, 0);          \
-        (obj)->sprite->flags.bits.mode = ANIM_HOLD_LAST; \
+        (obj)->sprite->flags.mode = ANIM_HOLD_LAST; \
     }
 
 /* The attack is over: the actor stands as before. */

@@ -365,7 +365,7 @@ struct Credits *credits_init(struct Credits *credits, u8 kind, const u8 *tag)
             credits->sprites[i] =
                 sprite_new(9, CREDITS_SPRITE_DEFS[i].id, CREDITS_SPRITE_DEFS[i].withSize, -1, -1, -1, -1);
         sprite_set_anim(credits->sprites[i], CREDITS_SPRITE_DEFS[i].anim, -1, NULL, 0);
-        credits->sprites[i]->priority.bits.prio0 = CREDITS_SPRITE_DEFS[i].prio;
+        credits->sprites[i]->priority.prio0 = CREDITS_SPRITE_DEFS[i].prio;
         credits->sprites[i]->depth = CREDITS_SPRITE_DEFS[i].depth;
         credits->sprites[i]->x = gCreditsSpriteStarts[i * 2];
         credits->sprites[i]->y = gCreditsSpriteStarts[i * 2 + 1];
@@ -430,8 +430,8 @@ extern u8 *gCreditsNames[];
 extern const u8 gCreditsFireworkBursts[]; /* the step of each animation in which it bursts */
 
 #define SPRITE_ANIM(i, number) sprite_set_anim(credits->sprites[i], number, 0, NULL, 0)
-#define SPRITE_ANIM_AFTER(i, before, number)                                             \
-    if (credits->sprites[i]->anim == before && credits->sprites[i]->flags.bits.animDone) \
+#define SPRITE_ANIM_AFTER(i, before, number)                                        \
+    if (credits->sprites[i]->anim == before && credits->sprites[i]->flags.animDone) \
     SPRITE_ANIM(i, number)
 
 #define SE_FIREWORK_RISE 0xC6
@@ -502,7 +502,7 @@ void credits_step(struct Credits *credits)
                 REG_BUF_DISPCNT &= ~DISPCNT_BG0_ON;
                 break;
             case CREDITS_BLEND_SPRITE_IN:
-                credits->sprites[0]->oam.bits.objMode = OBJ_MODE_NORMAL;
+                credits->sprites[0]->oam.objMode = OBJ_MODE_NORMAL;
                 break;
             }
             credits->blend = CREDITS_NO_BLEND;
@@ -624,7 +624,7 @@ void credits_step(struct Credits *credits)
                         gBgRequestPtr->effect = BLEND_ALPHA;
                         gBgRequestPtr->eva = 6;
                         gBgRequestPtr->evb = 0xB;
-                        credits->sprites[idx]->oam.bits.objMode = OBJ_MODE_BLEND;
+                        credits->sprites[idx]->oam.objMode = OBJ_MODE_BLEND;
                         break;
                     case CREDITS_TITLE:
                         BLEND_FROM(0, 0, 0, 0, 0, 0);
@@ -632,7 +632,7 @@ void credits_step(struct Credits *credits)
                         BLEND_WITH(1, 1, 1, 1, 0, 0);
                         gBgRequestPtr->eva = 0;
                         gBgRequestPtr->evb = 0x10;
-                        credits->sprites[idx]->oam.bits.objMode = OBJ_MODE_BLEND;
+                        credits->sprites[idx]->oam.objMode = OBJ_MODE_BLEND;
                         credits->blend = CREDITS_BLEND_SPRITE_IN;
                         credits->blendLeft = credits->blendFrames = 60;
                         break;
@@ -644,7 +644,7 @@ void credits_step(struct Credits *credits)
                         gBgRequestPtr->effect = BLEND_ALPHA;
                         gBgRequestPtr->eva = 0xC;
                         gBgRequestPtr->evb = 0xA;
-                        credits->sprites[idx]->oam.bits.objMode = OBJ_MODE_BLEND;
+                        credits->sprites[idx]->oam.objMode = OBJ_MODE_BLEND;
                         break;
                     }
                     break;
@@ -871,10 +871,10 @@ void credits_step(struct Credits *credits)
                     sprite_set_anim(credits->sprites[credits->cue->a], credits->cue->b, 0, NULL, 0);
                     break;
                 case CREDITS_HOLD_SPRITE:
-                    credits->sprites[credits->cue->a]->flags.bits.hold = 1;
+                    credits->sprites[credits->cue->a]->flags.hold = 1;
                     break;
                 case CREDITS_MOVE_SPRITE:
-                    credits->sprites[credits->cue->a]->flags.bits.hold = 0;
+                    credits->sprites[credits->cue->a]->flags.hold = 0;
                     break;
                 case CREDITS_PLAY_SOUND:
                     play_sound(credits->cue->a, -1);
@@ -1002,7 +1002,7 @@ void credits_step(struct Credits *credits)
         s32 dx;
         s32 dy;
 
-        if (credits->sprites[i]->flags.bits.hidden)
+        if (credits->sprites[i]->flags.hidden)
             continue;
         dx = 0;
         dy = 0;
@@ -1014,7 +1014,7 @@ void credits_step(struct Credits *credits)
         {
             s32 k;
 
-            if (!credits->trailPaletteLoaded && credits->sprites[i]->loadFlags.bits.palReady == 0)
+            if (!credits->trailPaletteLoaded && credits->sprites[i]->loadFlags.palReady == 0)
             {
                 palette_anim_start(credits->fader, 0, credits->trailPalette, 0x11, 0xFFFF, 0xFFFF);
                 credits->trailPaletteLoaded = 1;
@@ -1061,7 +1061,7 @@ void credits_step(struct Credits *credits)
                     gBgRequestPtr->win1Top = SCREEN_HEIGHT - gBgRequestPtr->win0Bottom;
                 }
             }
-            if (credits->sprites[i]->flags.bits.hidden)
+            if (credits->sprites[i]->flags.hidden)
                 break;
             for (k = 1; k >= 0; k--)
             {
@@ -1110,7 +1110,7 @@ void credits_step(struct Credits *credits)
                 case 2:
                 case 3:
                     SPRITE_ANIM(i, 4);
-                    credits->sprites[i]->flags.bits.mode = ANIM_HOLD_LAST;
+                    credits->sprites[i]->flags.mode = ANIM_HOLD_LAST;
                     break;
                 case 4:
                     if (!gCreditsBands->flags.on)
@@ -1155,7 +1155,7 @@ void credits_step(struct Credits *credits)
                     credits->spriteX[i] += 0x2F00;
                     break;
                 case 4:
-                    if (credits->sprites[i]->flags.bits.animDone)
+                    if (credits->sprites[i]->flags.animDone)
                         SPRITE_ANIM(i, 5);
                     break;
                 case 5:
@@ -1163,7 +1163,7 @@ void credits_step(struct Credits *credits)
                     if (credits->spriteY[i] > 0x77FF)
                     {
                         SPRITE_ANIM(i, 6);
-                        credits->sprites[i]->flags.bits.mode = ANIM_VANISH;
+                        credits->sprites[i]->flags.mode = ANIM_VANISH;
                     }
                     break;
                 case 6:
@@ -1235,7 +1235,7 @@ void credits_step(struct Credits *credits)
                     SPRITE_ANIM(i, 1);
                 else if (credits->sprites[i]->anim == 1)
                 {
-                    if (credits->sprites[i]->flags.bits.animDone)
+                    if (credits->sprites[i]->flags.animDone)
                         SPRITE_ANIM(i, 2);
                 }
                 else if (credits->sprites[i]->anim == 2)
@@ -1244,10 +1244,10 @@ void credits_step(struct Credits *credits)
             case 2:
                 if (credits->sprites[i]->anim == 2)
                     SPRITE_ANIM(i, 3);
-                else if (credits->sprites[i]->anim == 3 && credits->sprites[i]->flags.bits.animDone)
+                else if (credits->sprites[i]->anim == 3 && credits->sprites[i]->flags.animDone)
                 {
                     SPRITE_ANIM(i, 4);
-                    credits->sprites[i]->oam.bits.objMode = OBJ_MODE_BLEND;
+                    credits->sprites[i]->oam.objMode = OBJ_MODE_BLEND;
                     BLEND_FROM(0, 0, 0, 0, 0, 0);
                     gBgRequestPtr->effect = BLEND_ALPHA;
                     BLEND_WITH(1, 1, 1, 1, 0, 0);
@@ -1300,7 +1300,7 @@ void credits_step(struct Credits *credits)
                 else if (credits->sprites[i]->animTime / 16 ==
                          gCreditsFireworkBursts[credits->sprites[i]->anim - 1])
                     play_sound(SE_FIREWORK_BURST, -1);
-                if (credits->sprites[i]->flags.bits.animDone)
+                if (credits->sprites[i]->flags.animDone)
                     SPRITE_ANIM(i, 0);
             }
             dy = -credits->scrollY;
@@ -1313,7 +1313,7 @@ void credits_step(struct Credits *credits)
 
                 if (s->anim == 0 || s->anim == 3)
                     sprite_set_anim(s, s->anim + 1, 0, NULL, 0);
-                else if ((s->anim == 1 || s->anim == 4) && s->flags.bits.animDone)
+                else if ((s->anim == 1 || s->anim == 4) && s->flags.animDone)
                     sprite_set_anim(s, s->anim + 1, 0, NULL, 0);
             }
             break;
@@ -1336,7 +1336,7 @@ void credits_step(struct Credits *credits)
                 else if (m == 1)
                 {
                     credits->spriteY[i] += 0x40;
-                    if (s->flags.bits.animDone)
+                    if (s->flags.animDone)
                     {
                         sprite_set_anim(s, s->anim + 1, 0, NULL, 0);
                         credits->sprites[i]->depth = 0;

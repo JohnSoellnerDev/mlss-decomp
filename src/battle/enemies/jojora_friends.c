@@ -47,11 +47,11 @@ void sister_hug_approach(struct Actor *obj)
 
 void sister_hug_leap(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone && --obj->timer <= 0)
+    if (obj->sprite->flags.animDone && --obj->timer <= 0)
     {
         SISTER_ACTION(obj, 7);
-        obj->touchFlags.bits.hitOnce = 1;
-        obj->touchFlags.bits.skipHurt = 1;
+        obj->touchFlags.hitOnce = 1;
+        obj->touchFlags.skipHurt = 1;
         obj->onEnd = actor_end_attack;
         gEffectFollower = actor_spawn_hitbox(obj, 0x178E);
         obj->handlers[CONTACT_BODY] = sister_hug_touch;
@@ -143,7 +143,7 @@ void sister_hug_grab(struct Actor *obj)
 
 void sister_hug_release(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_show(obj->target->sprite);
         obj->target->state = NULL;
@@ -201,18 +201,18 @@ static inline u16 sister_ball_sprite(struct Actor *obj)
 /* u.dx keeps the shadow for sister_roll_toss_hero. */
 void sister_roll_launch(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_hide(obj->child->sprite);
-        obj->child->flags.bits.attached = 0;
+        obj->child->flags.attached = 0;
         sprite_set_action(obj, 0, sister_ball_sprite(obj), 0);
         obj->posY = obj->target->part->homeY;
         obj->posZ += 0x3000;
         obj->dh = 0;
         obj->targetZ = 0x300;
-        obj->u.dx = obj->showFlags.bits.shadow;
-        obj->flags.bits.noShadow = 0;
-        obj->showFlags.bits.shadow = 3;
+        obj->u.dx = obj->showFlags.shadow;
+        obj->flags.noShadow = 0;
+        obj->showFlags.shadow = 3;
         contact_list_add_enemy(obj);
         obj->handlers[CONTACT_BODY] = sister_roll_touch;
         obj->handlers[CONTACT_HAMMER] = sister_roll_hit_by_hammer;
@@ -263,8 +263,8 @@ void sister_roll_run(struct Actor *obj)
 /* The hero flies back from there; targetZ keeps sister.look, as the arc takes its place. */
 void sister_roll_toss_hero(struct Actor *obj)
 {
-    obj->showFlags.bits.shadow = obj->u.dx;
-    obj->flags.bits.noShadow = 0;
+    obj->showFlags.shadow = obj->u.dx;
+    obj->flags.noShadow = 0;
     contact_list_remove(obj);
     obj->targetZ = obj->work.sister.look;
     obj->targetX = obj->target->part->homeX;
@@ -319,7 +319,7 @@ void sister_roll_hero_fly(struct Actor *obj)
             obj->child->posX = 0x12C00;
             obj->child->posY = obj->posY;
             obj->child->posZ = obj->posZ;
-            obj->child->flags.bits.attached = 1;
+            obj->child->flags.attached = 1;
             obj->drawGroup = obj->target->drawGroup;
             obj->child->drawGroup = obj->target->drawGroup;
             obj->drawDepth = obj->target->drawDepth;
@@ -353,7 +353,7 @@ void sister_roll_knocked_back(struct Actor *obj)
 {
     effect_spawn_at(0x1FCF, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100 - 0x30, obj);
     sprite_show(obj->child->sprite);
-    obj->child->flags.bits.attached = 1;
+    obj->child->flags.attached = 1;
     if (obj->work.sister.look == 0)
     {
         sprite_set_action(obj, 0, 0x4112, 0);
@@ -397,7 +397,7 @@ void jojora_freeze_strike(struct Actor *obj)
 {
     struct Actor *companion;
 
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         if (--obj->timer > 0)
             return;
@@ -407,12 +407,11 @@ void jojora_freeze_strike(struct Actor *obj)
         obj->target->state = hero_held_wait;
         sprite_set_action(obj, 6, 0, 0);
         effect_spawn_at(0x1EC0, HOME_PX(obj->target->part), obj);
-        companion =
-            actor_spawn(obj->part, 0x4111, HOME_PX(obj->target->part), obj->sprite->oam.bits.flipX, 1);
+        companion = actor_spawn(obj->part, 0x4111, HOME_PX(obj->target->part), obj->sprite->oam.flipX, 1);
         obj->child = companion;
         companion->drawGroup = obj->drawGroup;
         companion->drawDepth = obj->drawDepth;
-        companion->flags.bits.noShadow = 1;
+        companion->flags.noShadow = 1;
         companion->state = jojora_ice_end;
         pass_hit_flags(companion, obj);
         companion->onEnd = actor_end_attack;
@@ -427,13 +426,13 @@ void jojora_freeze_strike(struct Actor *obj)
 
 void jojora_ice_end(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
         actor_release(obj);
 }
 
 void jojora_freeze_end(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         obj->target->state = NULL;
         sprite_set_action(obj, 7, 0, 0);
@@ -478,7 +477,7 @@ s32 sister_roll_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 
 void sister_roll_walk_off(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         SISTER_ACTION(obj, 0xC);
         WALK_TO(obj, obj->baseX + 0x8000, obj->baseY, obj->baseZ, 0x200);
@@ -588,7 +587,7 @@ void jojora_taunt_walk(struct Actor *obj)
 
 void jojora_freeze_wind_up(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 5, 0, 0);
         obj->timer = 0xA;
@@ -610,7 +609,7 @@ void sister_roll_curl_up(struct Actor *obj)
 
 void sister_hug_wind_up(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         SISTER_ACTION(obj, 6);
         obj->timer = 4;
@@ -623,8 +622,8 @@ static inline void sister_add_half(struct Actor *obj, u32 sprite)
     struct Actor *child;
 
     child = actor_spawn_child(obj, sprite, NULL);
-    child->flags.bits.noShadow = 1;
-    child->flags.bits.attached = 1;
+    child->flags.noShadow = 1;
+    child->flags.attached = 1;
     child->drawDepth = obj->drawDepth + 1;
     sprite_set_action(obj, 0, 0, 0);
     obj->state = NULL;
@@ -653,7 +652,7 @@ void jojora_taunt_arrive(struct Actor *obj)
 
 void jojora_taunt_wait(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 0xA, 0, 0);
         obj->timer = 0x3C;
@@ -663,7 +662,7 @@ void jojora_taunt_wait(struct Actor *obj)
 
 void jojora_taunt_end(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone && --obj->timer <= 0)
+    if (obj->sprite->flags.animDone && --obj->timer <= 0)
     {
         sprite_set_action(obj, 0xB, 0, 0);
         obj->state = enemy_go_home_when_there;

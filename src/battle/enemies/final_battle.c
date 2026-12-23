@@ -52,19 +52,19 @@ void chain_balls_create(struct Actor *obj)
     struct SpriteNode *link;
     s32 i;
 
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         PLAY_LOOP(obj, 0x19);
         part = actor_spawn_child(obj, 0x4032, NULL);
-        part->showFlags.bits.shadow = 2;
-        part->flags.bits.flatShadow = 1;
+        part->showFlags.shadow = 2;
+        part->flags.flatShadow = 1;
         part->state = chain_balls_rise;
         part = actor_spawn_child(part, 0x4031, NULL);
-        part->showFlags.bits.shadow = 2;
-        part->flags.bits.flatShadow = 1;
+        part->showFlags.shadow = 2;
+        part->flags.flatShadow = 1;
         part = actor_spawn_child(part, 0x4033, NULL);
-        part->showFlags.bits.shadow = 2;
-        part->flags.bits.flatShadow = 1;
+        part->showFlags.shadow = 2;
+        part->flags.flatShadow = 1;
         contact_list_add_enemy(part);
         link = ACTOR_NODE(part);
         part->node = draw_node_take();
@@ -79,8 +79,8 @@ void chain_balls_create(struct Actor *obj)
         node->next = NULL;
         part->state = chain_links_place;
         part = actor_spawn_child(part, 0x4033, NULL);
-        part->showFlags.bits.shadow = 2;
-        part->flags.bits.flatShadow = 1;
+        part->showFlags.shadow = 2;
+        part->flags.flatShadow = 1;
         contact_list_add_enemy(part);
         play_sound(0xD5, -1);
         obj->state = NULL;
@@ -211,7 +211,7 @@ void chain_balls_swing(struct Actor *obj)
     if ((offset < 0 && oldOffset > 0) || (offset > 0 && oldOffset < 0))
         play_sound(0x47, -1);
 
-    for (member = obj->part; !member->template->status.bits.mainPart; member = member->link)
+    for (member = obj->part; !(member->template->status & IS_MAIN_PART); member = member->link)
     {
     }
 
@@ -297,7 +297,7 @@ void chain_balls_draw_in(struct Actor *obj)
         actor_release(obj);
         obj = &obj->part->body;
         sprite_set_action(obj, 0x18, 0, 0);
-        obj->sprite->flags.bits.mode = ANIM_LOOP;
+        obj->sprite->flags.mode = ANIM_LOOP;
         effect_spawn_at(0x2AB7, POS_PX(obj), obj);
         obj->state = chain_balls_end;
     }
@@ -374,13 +374,13 @@ void twin_orbs_create(struct Actor *obj)
     struct SpriteNode *node;
     s32 i;
 
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         PLAY_ONCE(obj, 0x21);
         play_sound(0x118, -1);
 
         partA = actor_spawn_child(obj, 0x4034, NULL);
-        partA->flags.bits.noShadow = 1;
+        partA->flags.noShadow = 1;
         partA->targetX = 0x4000;
         partA->targetZ = 0x5000;
         partA->posX =
@@ -394,7 +394,7 @@ void twin_orbs_create(struct Actor *obj)
         partA->state = twin_orbs_start;
 
         partB = actor_spawn_child(partA, 0x4034, NULL);
-        partB->flags.bits.noShadow = 1;
+        partB->flags.noShadow = 1;
         partB->posX =
             0x2F00 -
             (partA->targetZ * (gCosineTable[((partA->targetX / 0x100) + 0x80) & 0xFF] / 0x40)) / 0x100;
@@ -407,7 +407,7 @@ void twin_orbs_create(struct Actor *obj)
         partB->state = twin_orbs_follow;
 
         trail = actor_spawn_child(partB, 0x4034, NULL);
-        trail->flags.bits.noShadow = 1;
+        trail->flags.noShadow = 1;
         sprite = trail->sprite;
         sprite->scaleY = 4;
         sprite->scaleX = 4;
@@ -416,7 +416,7 @@ void twin_orbs_create(struct Actor *obj)
         for (i = 1; i < 20; i++)
         {
             if (MOD(i - 1, 10) != 0)
-                node->flags.bits.hidden = 1;
+                node->flags.hidden = 1;
             if (i < 10)
                 node->next = sprite_node_alloc(partA->posX, partA->posY, partA->posZ);
             else
@@ -424,7 +424,7 @@ void twin_orbs_create(struct Actor *obj)
             node = node->next;
         }
         if (MOD(19, 10) != 0)
-            node->next->flags.bits.hidden = 1;
+            node->next->flags.hidden = 1;
         node->next = NULL;
         obj->state = twin_orbs_end;
     }
@@ -551,7 +551,7 @@ void twin_orbs_follow(struct Actor *obj)
     while (node != NULL)
     {
         if (MOD(n, 5) == 0)
-            node->flags.bits.hidden ^= 1;
+            node->flags.hidden ^= 1;
         if (n == 9)
         {
             node->x = leader->baseX;
@@ -585,7 +585,7 @@ s32 twin_orbs_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 
 void twin_orbs_end(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 0, 0, 0);
         obj->state = NULL;
@@ -594,7 +594,7 @@ void twin_orbs_end(struct Actor *obj)
 
 void chain_balls_end(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 0, 0, 0);
         obj->state = NULL;

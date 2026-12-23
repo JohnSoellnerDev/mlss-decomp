@@ -40,8 +40,8 @@ enum HammerPose
                                                    \
         bro->attack = attacks;                     \
         stats = &gParty->bros[party];              \
-        bro->touchFlags.bits.hitOnce = 0;          \
-        bro->touchFlags.bits.skipHurt = 0;         \
+        bro->touchFlags.hitOnce = 0;               \
+        bro->touchFlags.skipHurt = 0;              \
         bro->part->damageScale = stats->jumpScale; \
     }
 
@@ -91,19 +91,19 @@ enum HammerPose
     }
 
 /* On the way up; from the top on the bro stomps on what it touches. */
-#define DODGE_RISE(bro, picture, fallState)                  \
-    {                                                        \
-        bro->dh += bro->dhStep;                              \
-        bro->posZ = bro->baseZ + bro->dh;                    \
-        if (bro->dh <= 0)                                    \
-        {                                                    \
-            bro->state = fallState;                          \
-            if (dodge_jump_try_float(bro) == 0)              \
-            {                                                \
-                ACTOR_PLAY_ONCE(bro, HERO_FALL, picture);    \
-                bro->touchFlags.bits.contact = CONTACT_JUMP; \
-            }                                                \
-        }                                                    \
+#define DODGE_RISE(bro, picture, fallState)               \
+    {                                                     \
+        bro->dh += bro->dhStep;                           \
+        bro->posZ = bro->baseZ + bro->dh;                 \
+        if (bro->dh <= 0)                                 \
+        {                                                 \
+            bro->state = fallState;                       \
+            if (dodge_jump_try_float(bro) == 0)           \
+            {                                             \
+                ACTOR_PLAY_ONCE(bro, HERO_FALL, picture); \
+                bro->touchFlags.contact = CONTACT_JUMP;   \
+            }                                             \
+        }                                                 \
     }
 
 /* A step of the jumps that fall slower while the button is held (not used) */
@@ -118,23 +118,23 @@ enum HammerPose
     }
 
 /* On the way down */
-#define DODGE_FALL(bro, PLAY, picture, landState)        \
-    {                                                    \
-        bro->dh += bro->dhStep;                          \
-        bro->posZ = bro->baseZ + bro->dh;                \
-        if (bro->posZ <= bro->part->homeZ)               \
-        {                                                \
-            bro->touchFlags.bits.contact = CONTACT_BODY; \
-            bro->posZ = bro->part->homeZ;                \
-            PLAY(bro, HERO_LAND, picture);               \
-            bro->state = landState;                      \
-        }                                                \
+#define DODGE_FALL(bro, PLAY, picture, landState)   \
+    {                                               \
+        bro->dh += bro->dhStep;                     \
+        bro->posZ = bro->baseZ + bro->dh;           \
+        if (bro->posZ <= bro->part->homeZ)          \
+        {                                           \
+            bro->touchFlags.contact = CONTACT_BODY; \
+            bro->posZ = bro->part->homeZ;           \
+            PLAY(bro, HERO_LAND, picture);          \
+            bro->state = landState;                 \
+        }                                           \
     }
 
 /* Stands again when the landing picture is over */
 #define DODGE_LAND(bro, picture)                  \
     {                                             \
-        if (bro->sprite->flags.bits.animDone)     \
+        if (bro->sprite->flags.animDone)          \
         {                                         \
             ACTOR_PLAY(bro, HERO_STAND, picture); \
             bro->state = NULL;                    \
@@ -158,20 +158,20 @@ enum HammerPose
                                                                                                         \
         hammer = actor_spawn(bro->part, 0, bro->baseX / 256, bro->baseY / 256, bro->baseZ / 256, 0, 1); \
         bro->child = hammer;                                                                            \
-        hammer->mode.bits.side = SIDE_OUT;                                                              \
+        hammer->mode.side = SIDE_OUT;                                                                   \
         hammer->boxMinX = -10;                                                                          \
         hammer->boxMaxX = 8;                                                                            \
         hammer->boxMinZ = -10;                                                                          \
         hammer->boxMaxZ = 10;                                                                           \
         hammer->boxMinY = minY;                                                                         \
         hammer->boxMaxY = maxY;                                                                         \
-        hammer->touchFlags.bits.contact = CONTACT_HAMMER;                                               \
+        hammer->touchFlags.contact = CONTACT_HAMMER;                                                    \
         hammer->targetX = bro->baseX;                                                                   \
         hammer->targetZ = hammer->baseZ;                                                                \
         hammer->attack = attacks;                                                                       \
-        hammer->mode.bits.noContact = 1;                                                                \
+        hammer->mode.noContact = 1;                                                                     \
         hammer->onEnd = actor_end_attack;                                                               \
-        hammer->flags.bits.noShadow = 1;                                                                \
+        hammer->flags.noShadow = 1;                                                                     \
         bro->timer = 0;                                                                                 \
         play_sound(0x7C, -1);                                                                           \
         raise(bro);                                                                                     \
@@ -180,7 +180,7 @@ enum HammerPose
 /* An enemy hit the bro: the hammer is gone. */
 #define HAMMER_STOP_IF_HIT(bro)    \
     {                              \
-        if (bro->mode.bits.hold)   \
+        if (bro->mode.hold)        \
         {                          \
             dodge_hammer_end(bro); \
             return;                \
@@ -219,7 +219,7 @@ enum HammerPose
             bro->timer = 0;                                                     \
             bro->state = holdState;                                             \
         }                                                                       \
-        bro->sprite->flags.bits.hold = 1;                                       \
+        bro->sprite->flags.hold = 1;                                            \
         bro->timer++;                                                           \
     }
 
@@ -231,7 +231,7 @@ enum HammerPose
         {                                                                        \
             PLAY(bro, HAMMER_POSE_DOWN, 0);                                      \
             bro->sprite->animSpeed = DIV(0xC0, speed);                           \
-            bro->sprite->flags.bits.hold = 0;                                    \
+            bro->sprite->flags.hold = 0;                                         \
             bro->state = finishState;                                            \
             return;                                                              \
         }                                                                        \
@@ -250,7 +250,7 @@ enum HammerPose
             if (bro->sprite->frame > 2)                                          \
                 ACTOR_PLAY_FROM(bro, HAMMER_POSE_RAISE, picture, 2);             \
         }                                                                        \
-        bro->sprite->flags.bits.hold = 1;                                        \
+        bro->sprite->flags.hold = 1;                                             \
         bro->timer -= frames;                                                    \
     }
 
@@ -277,12 +277,12 @@ enum HammerPose
             {                                                         \
                 PLAY(bro, HAMMER_POSE_DROP, 0);                       \
             }                                                         \
-            bro->sprite->flags.bits.hold = 0;                         \
+            bro->sprite->flags.hold = 0;                              \
             bro->state = finishState;                                 \
             return;                                                   \
         }                                                             \
         if (bro->timer > (sagTime) - 1)                               \
-            bro->sprite->flags.bits.hold = 0;                         \
+            bro->sprite->flags.hold = 0;                              \
         bro->timer++;                                                 \
     }
 
@@ -295,7 +295,7 @@ enum HammerPose
         hammer->work.swing.angle = 180 << 8;            \
         hammer->work.swing.spin = startSpeed;           \
         ACTOR_PLAY(bro, HAMMER_POSE_SWING, 0);          \
-        bro->sprite->flags.bits.hold = 1;               \
+        bro->sprite->flags.hold = 1;                    \
         bro->state = swingState;                        \
     }
 
@@ -308,13 +308,13 @@ enum HammerPose
         s32 centerZ;                                                                       \
                                                                                            \
         hammer = bro->child;                                                               \
-        hammer->mode.bits.side = SIDE_HERO;                                                \
+        hammer->mode.side = SIDE_HERO;                                                     \
         hammer->work.swing.angle += hammer->work.swing.spin;                               \
         turn = DIV(hammer->work.swing.angle, 360);                                         \
         hammer->posX = bro->baseX + (gCosineTable[turn & 0xFF] / 64) * (radius);           \
         centerZ = bro->baseZ + ((height) << 8);                                            \
         hammer->posZ = centerZ + (gSineTable[turn & 0xFF] / 64) * (radius);                \
-        if (bro->sprite->oam.bits.flipX)                                                   \
+        if (bro->sprite->oam.flipX)                                                        \
             hammer->work.swing.spin += speedUp;                                            \
         else                                                                               \
             hammer->work.swing.spin -= speedUp;                                            \
@@ -331,29 +331,29 @@ enum HammerPose
             ACTOR_PLAY_FROM(bro, HAMMER_POSE_SWING, picture, 5);                           \
         if (bro->timer == (time2) + 4)                                                     \
         {                                                                                  \
-            hammer->mode.bits.side = SIDE_OUT;                                             \
+            hammer->mode.side = SIDE_OUT;                                                  \
             onEnd(bro);                                                                    \
             bro->timer = 0;                                                                \
             bro->state = endState;                                                         \
             if (bro->part != NULL)                                                         \
-                bro->part->battleFlags.bits.locked = 1;                                    \
+                bro->part->battleFlags.locked = 1;                                         \
         }                                                                                  \
         else                                                                               \
         {                                                                                  \
-            bro->sprite->flags.bits.hold = 1;                                              \
+            bro->sprite->flags.hold = 1;                                                   \
             bro->timer++;                                                                  \
         }                                                                                  \
     }
 
 /* Stands `frames` frames with the hammer on the ground */
-#define HAMMER_AFTER_SWING(bro, frames)             \
-    {                                               \
-        if (bro->part != NULL)                      \
-            bro->part->battleFlags.bits.locked = 0; \
-        if (bro->mode.bits.hold)                    \
-            dodge_hammer_end(bro);                  \
-        else if (bro->timer++ > (frames) - 1)       \
-            dodge_hammer_end(bro);                  \
+#define HAMMER_AFTER_SWING(bro, frames)        \
+    {                                          \
+        if (bro->part != NULL)                 \
+            bro->part->battleFlags.locked = 0; \
+        if (bro->mode.hold)                    \
+            dodge_hammer_end(bro);             \
+        else if (bro->timer++ > (frames) - 1)  \
+            dodge_hammer_end(bro);             \
     }
 
 /* Starts the jump of the bro whose turn it is */
@@ -369,8 +369,8 @@ enum HammerPose
 /* The hammer as an attack */
 #define DODGE_HAMMER_SETUP(bro, takeState)                                 \
     {                                                                      \
-        bro->touchFlags.bits.hitOnce = 0;                                  \
-        bro->touchFlags.bits.skipHurt = 0;                                 \
+        bro->touchFlags.hitOnce = 0;                                       \
+        bro->touchFlags.skipHurt = 0;                                      \
         bro->part->damageScale = gParty->bros[~bro->part->id].hammerScale; \
         bro->state = takeState;                                            \
         bro->onEnd = dodge_hammer_end;                                     \
@@ -380,18 +380,18 @@ enum HammerPose
 #define HAMMER_REST(bro)                      \
     {                                         \
         ACTOR_PLAY(bro, HAMMER_POSE_REST, 0); \
-        bro->sprite->flags.bits.hold = 0;     \
+        bro->sprite->flags.hold = 0;          \
     }
 #define HAMMER_REST_LOOP(bro)                      \
     {                                              \
         ACTOR_PLAY_LOOP(bro, HAMMER_POSE_REST, 0); \
-        bro->sprite->flags.bits.hold = 0;          \
+        bro->sprite->flags.hold = 0;               \
     }
 
-#define HAMMER_REST_THEN_LOOP(bro)                \
-    {                                             \
-        HAMMER_REST(bro);                         \
-        bro->sprite->flags.bits.mode = ANIM_LOOP; \
+#define HAMMER_REST_THEN_LOOP(bro)           \
+    {                                        \
+        HAMMER_REST(bro);                    \
+        bro->sprite->flags.mode = ANIM_LOOP; \
     }
 
 /* `onEnd` is one of the three macros above. */

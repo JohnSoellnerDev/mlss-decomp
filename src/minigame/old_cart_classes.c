@@ -119,7 +119,7 @@ void old_cart_pop_banner_destroy(struct OldCartPopBanner *banner, u32 flags)
 
 void old_cart_counter_stop_effect(struct OldCartCounter *counter)
 {
-    counter->marker->flags.bits.hidden = 1;
+    counter->marker->flags.hidden = 1;
     counter->effect = SCORE_EFFECT_NONE;
 }
 
@@ -295,7 +295,7 @@ s32 old_cart_luigi_sign_update(struct CartObj *obj, struct TileRing *ground, u16
             break;
         case SIGN_WAIT_BROS:
             cart_obj_set_anim(obj, SIGN_ANIM_ENDLESS_DONE);
-            cart_obj_get_sprite(obj)->flags.bits.mode = ANIM_HOLD_LAST;
+            cart_obj_get_sprite(obj)->flags.mode = ANIM_HOLD_LAST;
             break;
         }
     }

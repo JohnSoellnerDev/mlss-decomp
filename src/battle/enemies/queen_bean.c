@@ -51,7 +51,7 @@ void queen_bean_slow_wave(struct Actor *self)
     s32 i;
     struct Actor *wave;
 
-    if (self->sprite->flags.bits.animDone)
+    if (self->sprite->flags.animDone)
     {
         play_sound(0x8B, -1);
         play_sound(0x8C, -1);
@@ -60,7 +60,7 @@ void queen_bean_slow_wave(struct Actor *self)
         wave = actor_spawn(self->part, 0x403D, self->baseX / 0x100 - 0x32, self->baseY / 0x100,
                            self->baseZ / 0x100, 1, 1);
         self->child = wave;
-        wave->flags.bits.noShadow = 1;
+        wave->flags.noShadow = 1;
         wave->work.circle.radius = 0;
         wave->node = draw_node_take();
         wave->node->sprite = wave->sprite;
@@ -79,7 +79,7 @@ void queen_bean_slow_wave(struct Actor *self)
 
 #define WAVE_HIDE_LOW(node) \
     if (node->y > 0x8C00)   \
-        node->flags.bits.hidden = 1;
+        node->flags.hidden = 1;
 
 void queen_bean_slow_wave_spread(struct Actor *self)
 {
@@ -98,13 +98,13 @@ void queen_bean_slow_wave_spread(struct Actor *self)
 
     bro = self->target;
     WAVE_DISTANCE(self, bro);
-    WAVE_HITS(self, bro, !bro->mode.bits.hurt);
+    WAVE_HITS(self, bro, !bro->mode.hurt);
     other = other_active_hero(bro->part);
     if (other != NULL)
     {
         bro = &other->body;
         WAVE_DISTANCE(self, bro);
-        WAVE_HITS(self, bro, bro->mode.bits.side == SIDE_HERO && !bro->mode.bits.hurt);
+        WAVE_HITS(self, bro, bro->mode.side == SIDE_HERO && !bro->mode.hurt);
     }
     if (radius > 0xC7)
         actor_release(self);
@@ -112,7 +112,7 @@ void queen_bean_slow_wave_spread(struct Actor *self)
 
 void queen_bean_slow_end(struct Actor *self)
 {
-    if (self->sprite->flags.bits.animDone)
+    if (self->sprite->flags.animDone)
         actor_end_attack(self);
 }
 
@@ -130,7 +130,7 @@ void queen_bean_slow_raise(struct Actor *self)
 
 void queen_bean_slow_strike(struct Actor *self)
 {
-    if (self->sprite->flags.bits.animDone)
+    if (self->sprite->flags.animDone)
     {
         sprite_set_action(self, 0x13, 0, 0);
         effect_spawn_at(0x2841, BASE_PX(self), self);
@@ -144,7 +144,7 @@ void queen_bean_wave_b_send(struct Actor *self)
     s32 i;
     struct Actor *wave;
 
-    if (self->sprite->flags.bits.animDone)
+    if (self->sprite->flags.animDone)
     {
         QUEEN_BEAN_SEND_WAVE(self, 0x11, 0x28C6, 0x403C, 9, queen_bean_wave_b_spread);
         self->state = queen_bean_wave_b_end;
@@ -168,12 +168,12 @@ void queen_bean_wave_b_spread(struct Actor *self)
 
     bro = self->target;
     WAVE_DISTANCE(self, bro);
-    WAVE_HITS(self, bro, !bro->mode.bits.hurt);
+    WAVE_HITS(self, bro, !bro->mode.hurt);
     other = other_active_hero(bro->part);
     if (other != NULL)
     {
         bro = &other->body;
-        WAVE_HITS(self, bro, bro->mode.bits.side == SIDE_HERO && !bro->mode.bits.hurt);
+        WAVE_HITS(self, bro, bro->mode.side == SIDE_HERO && !bro->mode.hurt);
     }
     if (radius > 0xC7)
         actor_release(self);
@@ -181,7 +181,7 @@ void queen_bean_wave_b_spread(struct Actor *self)
 
 void queen_bean_wave_b_end(struct Actor *self)
 {
-    if (self->sprite->flags.bits.animDone)
+    if (self->sprite->flags.animDone)
         actor_end_attack(self);
 }
 
@@ -199,7 +199,7 @@ void queen_bean_wave_b_raise(struct Actor *self)
 
 void queen_bean_wave_b_strike(struct Actor *self)
 {
-    if (self->sprite->flags.bits.animDone)
+    if (self->sprite->flags.animDone)
     {
         sprite_set_action(self, 0x10, 0, 0);
         effect_spawn_at(0x2829, BASE_PX(self), self);
@@ -213,7 +213,7 @@ void queen_bean_wave_a_send(struct Actor *self)
     s32 i;
     struct Actor *wave;
 
-    if (self->sprite->flags.bits.animDone)
+    if (self->sprite->flags.animDone)
     {
         QUEEN_BEAN_SEND_WAVE(self, 0xE, 0x28AD, 0x403C, 9, queen_bean_wave_a_spread);
         self->state = queen_bean_wave_a_end;
@@ -237,12 +237,12 @@ void queen_bean_wave_a_spread(struct Actor *self)
 
     bro = self->target;
     WAVE_DISTANCE(self, bro);
-    WAVE_HITS(self, bro, !bro->mode.bits.hurt);
+    WAVE_HITS(self, bro, !bro->mode.hurt);
     other = other_active_hero(bro->part);
     if (other != NULL)
     {
         bro = &other->body;
-        WAVE_HITS(self, bro, bro->mode.bits.side == SIDE_HERO && !bro->mode.bits.hurt);
+        WAVE_HITS(self, bro, bro->mode.side == SIDE_HERO && !bro->mode.hurt);
     }
     if (radius > 0xC7)
         actor_release(self);
@@ -250,7 +250,7 @@ void queen_bean_wave_a_spread(struct Actor *self)
 
 void queen_bean_wave_a_end(struct Actor *self)
 {
-    if (self->sprite->flags.bits.animDone)
+    if (self->sprite->flags.animDone)
         actor_end_attack(self);
 }
 
@@ -268,7 +268,7 @@ void queen_bean_wave_a_raise(struct Actor *self)
 
 void queen_bean_wave_a_strike(struct Actor *self)
 {
-    if (self->sprite->flags.bits.animDone)
+    if (self->sprite->flags.animDone)
     {
         sprite_set_action(self, 0xD, 0, 0);
         effect_spawn_at(0x2811, BASE_PX(self), self);

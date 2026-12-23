@@ -39,7 +39,7 @@ void bob_omb_hop_down(struct Actor *obj)
             obj->motionSpeed = 0x100;
         }
         obj->targetZ = obj->baseZ;
-        obj->flags.bits.absTarget = 1;
+        obj->flags.absTarget = 1;
         obj->motionStart = 0;
         start_motion(obj);
         obj->timer = 20;
@@ -55,7 +55,7 @@ void bob_omb_hop_down(struct Actor *obj)
 /* The Time Bob-omb runs to the middle between the heroes and hits both; no hammer stops it. */
 void bob_omb_set_off(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone && --obj->timer <= 0)
+    if (obj->sprite->flags.animDone && --obj->timer <= 0)
     {
         sprite_set_action(obj, 5, 0, 0);
         if (obj->u.dx == 0)
@@ -72,7 +72,7 @@ void bob_omb_set_off(struct Actor *obj)
         }
         obj->motionStart = 0;
         obj->targetZ = obj->baseZ;
-        obj->flags.bits.absTarget = 1;
+        obj->flags.absTarget = 1;
         start_motion(obj);
         contact_list_add_enemy(obj);
         obj->handlers[CONTACT_BODY] = NULL;
@@ -92,7 +92,7 @@ void bob_omb_run(struct Actor *obj)
 {
     s16 aimMode = obj->u.dx;
 
-    if (aimMode == 0 && obj->target->part->battleFlags.bits.locked)
+    if (aimMode == 0 && obj->target->part->battleFlags.locked)
     {
         obj->state = bob_omb_stumble;
         obj->work.drop.fallSpeed = 0x280;
@@ -106,7 +106,7 @@ void bob_omb_run(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         sprite_set_action(obj, 6, 0, 0);
-        obj->sprite->flags.bits.mode = ANIM_VANISH;
+        obj->sprite->flags.mode = ANIM_VANISH;
         obj->state = bob_omb_explode;
         if (obj->u.dx == 0)
         {
@@ -123,7 +123,7 @@ void bob_omb_run(struct Actor *obj)
 
 void bob_omb_explode(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         if (obj->u.dx == 0)
         {
@@ -225,7 +225,7 @@ u32 bob_omb_run_and_explode(struct Actor *obj)
 
 void bob_omb_stumble_end(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 9, 0, 0);
         obj->state = enemy_go_home_when_there;

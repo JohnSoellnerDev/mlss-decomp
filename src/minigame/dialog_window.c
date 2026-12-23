@@ -221,10 +221,10 @@ struct DialogWindow *dialog_init(struct DialogWindow *win, u16 layer, u16 charBl
     obj_palettes_load(2, 0x8001, 0, 0, 0, (u16 *)&slot, -1);
     prio = layer & 3;
     win->cursor = sprite_new(2, SPRITE_DIALOG, 0, -1, -1, -1, -1);
-    win->cursor->priority.bits.prio0 = prio;
+    win->cursor->priority.prio0 = prio;
     win->cursor->depth = 0xFFFF;
     win->tail = sprite_new(2, SPRITE_DIALOG, 0, -1, -1, -1, -1);
-    win->tail->priority.bits.prio0 = prio;
+    win->tail->priority.prio0 = prio;
     win->tail->depth = 0xFFFF;
     return win;
 }
@@ -441,17 +441,17 @@ void dialog_say(struct DialogWindow *win, u8 *text, s32 x, s32 y, u32 flags)
     else
         sprite_set_anim(win->tail, DIALOG_ANIM_TAIL, -1, NULL, 0);
     if ((flags & 0xF00) == DIALOG_MIRROR_TAIL)
-        win->tail->oam.flip.x = 1;
+        win->tail->oam.flipX = 1;
     sprite_turn_on(win->tail);
     if (win->frame.y + ((win->frame.height / 2) * 8) >= y)
     {
         win->tail->y = win->frame.y + 4;
-        win->tail->oam.flip.y = 1;
+        win->tail->oam.flipY = 1;
     }
     else
     {
         win->tail->y = (win->frame.y + ((win->frame.height - 1) * 8)) + 4;
-        win->tail->oam.flip.y = 0;
+        win->tail->oam.flipY = 0;
     }
     win->tail->x = (x <= win->frame.x + 16) ? (win->frame.x + 16)
                                             : ((x >= win->frame.x + ((win->frame.width - 2) * 8))

@@ -82,51 +82,50 @@ enum CursorAnim
 
 /* Sets `useful` when an item of that kind would do something for the bro: he lacks HP or BP, is down, or has
  * a status it ends (weight counts when it has a time limit or is not the one his gear gives him). */
-#define CHECK_ITEM_USEFUL(itemKind, bro, useful)                                       \
-    switch (itemKind)                                                                  \
-    {                                                                                  \
-    case ITEM_KIND_HEAL_HP:                                                            \
-        if ((bro)->body.mode.bits.side == SIDE_HERO && (bro)->hp < (bro)->maxHp)       \
-            useful = 1;                                                                \
-        break;                                                                         \
-    case ITEM_KIND_REVIVE:                                                             \
-        if ((bro)->body.mode.bits.side == SIDE_OUT)                                    \
-            useful = 1;                                                                \
-        break;                                                                         \
-    case ITEM_KIND_HEAL_BP:                                                            \
-        if ((bro)->body.mode.bits.side == SIDE_HERO && (bro)->bp < (bro)->maxBp)       \
-            useful = 1;                                                                \
-        break;                                                                         \
-    case ITEM_KIND_HEAL_HP_BP:                                                         \
-        if ((bro)->body.mode.bits.side == SIDE_HERO &&                                 \
-            ((bro)->hp < (bro)->maxHp || (bro)->bp < (bro)->maxBp))                    \
-            useful = 1;                                                                \
-        break;                                                                         \
-    case ITEM_KIND_CURE:                                                               \
-        if ((bro)->body.mode.bits.side != SIDE_HERO)                                   \
-            break;                                                                     \
-        switch ((bro)->gearEffect[1])                                                  \
-        {                                                                              \
-        case GEAR_EFFECT_LIGHT:                                                        \
-            if (!((bro)->status & STATUS_LIGHT))                                       \
-                useful = 1;                                                            \
-            break;                                                                     \
-        case GEAR_EFFECT_HEAVY:                                                        \
-            if (!((bro)->status & STATUS_HEAVY))                                       \
-                useful = 1;                                                            \
-            break;                                                                     \
-        default:                                                                       \
-            if (((bro)->status & STATUS_WEIGHT) && ((bro)->turns.word & TURNS_WEIGHT)) \
-                useful = 1;                                                            \
-            break;                                                                     \
-        }                                                                              \
-        if ((bro)->status & STATUS_CURABLE)                                            \
-            useful = 1;                                                                \
-        break;                                                                         \
-    case ITEM_KIND_BATTLE_POW:                                                         \
-    case ITEM_KIND_BATTLE_DEF:                                                         \
-        useful = 1;                                                                    \
-        break;                                                                         \
+#define CHECK_ITEM_USEFUL(itemKind, bro, useful)                                                          \
+    switch (itemKind)                                                                                     \
+    {                                                                                                     \
+    case ITEM_KIND_HEAL_HP:                                                                               \
+        if ((bro)->body.mode.side == SIDE_HERO && (bro)->hp < (bro)->maxHp)                               \
+            useful = 1;                                                                                   \
+        break;                                                                                            \
+    case ITEM_KIND_REVIVE:                                                                                \
+        if ((bro)->body.mode.side == SIDE_OUT)                                                            \
+            useful = 1;                                                                                   \
+        break;                                                                                            \
+    case ITEM_KIND_HEAL_BP:                                                                               \
+        if ((bro)->body.mode.side == SIDE_HERO && (bro)->bp < (bro)->maxBp)                               \
+            useful = 1;                                                                                   \
+        break;                                                                                            \
+    case ITEM_KIND_HEAL_HP_BP:                                                                            \
+        if ((bro)->body.mode.side == SIDE_HERO && ((bro)->hp < (bro)->maxHp || (bro)->bp < (bro)->maxBp)) \
+            useful = 1;                                                                                   \
+        break;                                                                                            \
+    case ITEM_KIND_CURE:                                                                                  \
+        if ((bro)->body.mode.side != SIDE_HERO)                                                           \
+            break;                                                                                        \
+        switch ((bro)->gearEffect[1])                                                                     \
+        {                                                                                                 \
+        case GEAR_EFFECT_LIGHT:                                                                           \
+            if (!((bro)->status & STATUS_LIGHT))                                                          \
+                useful = 1;                                                                               \
+            break;                                                                                        \
+        case GEAR_EFFECT_HEAVY:                                                                           \
+            if (!((bro)->status & STATUS_HEAVY))                                                          \
+                useful = 1;                                                                               \
+            break;                                                                                        \
+        default:                                                                                          \
+            if (((bro)->status & STATUS_WEIGHT) && ((bro)->turns.weight != 0u))                           \
+                useful = 1;                                                                               \
+            break;                                                                                        \
+        }                                                                                                 \
+        if ((bro)->status & STATUS_CURABLE)                                                               \
+            useful = 1;                                                                                   \
+        break;                                                                                            \
+    case ITEM_KIND_BATTLE_POW:                                                                            \
+    case ITEM_KIND_BATTLE_DEF:                                                                            \
+        useful = 1;                                                                                       \
+        break;                                                                                            \
     }
 
 void bro_jump_try(s32 index);

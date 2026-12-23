@@ -21,7 +21,7 @@
 
 void hermie_slam_wait(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone && --obj->timer <= 0)
+    if (obj->sprite->flags.animDone && --obj->timer <= 0)
     {
         sound_stop_song(0x7C);
         if (obj->work.turn.action != 0)
@@ -48,7 +48,7 @@ void hermie_slam_strike(struct Actor *obj)
 {
     u32 effectId;
 
-    if (obj->sprite->flags.bits.animDone && --obj->timer <= 0)
+    if (obj->sprite->flags.animDone && --obj->timer <= 0)
     {
         play_sound(0x44, -1);
         obj->work.turn.time = 0;
@@ -63,7 +63,7 @@ void hermie_slam_strike(struct Actor *obj)
             effectId = 0x16BC;
         }
         gEffectFollower = actor_spawn_hitbox(obj, effectId);
-        obj->touchFlags.bits.hitOnce = 1;
+        obj->touchFlags.hitOnce = 1;
         obj->handlers[CONTACT_BODY] = hermie_claw_touch;
         obj->handlers[CONTACT_JUMP] = hermie_claw_hit_by_jump;
         obj->sprite->animSpeed = obj->work.turn.speed;
@@ -75,12 +75,12 @@ void hermie_spit_shoot(struct Actor *obj)
 {
     struct Actor *shot;
 
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         struct ActorPart *marioPart = gWorld->slots[SLOT_MARIO];
 
-        if (!(gWorld->slots[SLOT_LUIGI]->body.mode.bits.side == SIDE_HERO ||
-              marioPart->body.mode.bits.side == SIDE_HERO))
+        if (!(gWorld->slots[SLOT_LUIGI]->body.mode.side == SIDE_HERO ||
+              marioPart->body.mode.side == SIDE_HERO))
         {
             sprite_set_action(obj, 0, 0, 0);
             obj->state = NULL;
@@ -90,11 +90,11 @@ void hermie_spit_shoot(struct Actor *obj)
             sprite_set_action(obj, 0x16, 0, 0);
             effect_spawn_at(0x1DF0, obj->baseX / 256, obj->baseY / 256, obj->baseZ / 256, obj);
             shot = actor_spawn(obj->part, 0x4101, obj->baseX / 256 - 26, obj->baseY / 256 + 2,
-                               obj->baseZ / 256 + 11, obj->sprite->oam.bits.flipX, 1);
+                               obj->baseZ / 256 + 11, obj->sprite->oam.flipX, 1);
             obj->child = shot;
-            shot->showFlags.bits.shadow = 2;
-            shot->touchFlags.bits.hitOnce = obj->touchFlags.bits.hitOnce;
-            shot->touchFlags.bits.skipHurt = 0;
+            shot->showFlags.shadow = 2;
+            shot->touchFlags.hitOnce = obj->touchFlags.hitOnce;
+            shot->touchFlags.skipHurt = 0;
             shot->onEnd = actor_end_attack;
             share_attack(shot, obj);
             shot->drawGroup = obj->drawGroup;
@@ -124,12 +124,12 @@ void hermie_shot_aim(struct Actor *obj)
         pick = mt19937_next() & 1;
         if (pick == 0)
         {
-            if (mario->mode.bits.side == SIDE_HERO)
+            if (mario->mode.side == SIDE_HERO)
                 found = 1;
         }
-        else if (luigi->mode.bits.side == SIDE_HERO)
+        else if (luigi->mode.side == SIDE_HERO)
             found = 1;
-        if (luigi->mode.bits.side != SIDE_HERO && mario->mode.bits.side != SIDE_HERO)
+        if (luigi->mode.side != SIDE_HERO && mario->mode.side != SIDE_HERO)
         {
             actor_release(obj);
             return;
@@ -162,7 +162,7 @@ void hermie_shot_fly(struct Actor *obj)
     obj->posY = offsetY + (obj->dy << 8);
     obj->posZ = obj->targetZ + (gSineTable[(u8)obj->work.bob.phase] / 0x40 << 3);
     obj->work.bob.phase += mt19937_next() & 7;
-    if (obj->sprite->flags.bits.animDone && obj->dh == 0)
+    if (obj->sprite->flags.animDone && obj->dh == 0)
     {
         obj->dh++;
         sprite_set_action(obj, 0, 0, 0);
@@ -186,7 +186,7 @@ s32 hermie_shot_touch(struct Actor *obj, struct Actor *other, s32 kind)
 
 void hermie_spit_next(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 0, 0, 0);
         if (--obj->work.spit.shots <= 0)
@@ -230,7 +230,7 @@ void hermie_slam_follow_through(struct Actor *obj)
 {
     u32 effectId;
 
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         obj->sprite->animSpeed = 0x10;
         if (obj->work.turn.side == 0)
@@ -253,7 +253,7 @@ void hermie_slam_follow_through(struct Actor *obj)
 /* Lowers the claw it has shown and takes the other one. */
 void hermie_slam_switch(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         obj->work.turn.side = (obj->work.turn.side + 1) & 1;
         obj->work.turn.time = 0;
@@ -268,7 +268,7 @@ void hermie_slam_switch(struct Actor *obj)
 
 void hermie_slam_raise(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         if (obj->work.turn.side == 0)
             sprite_set_action(obj, 8, 0, 0);
@@ -341,7 +341,7 @@ void hermie_spit_start(struct Actor *obj)
 
 void hermie_slam_end(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 0, 0, 0);
         obj->sprite->animSpeed = 0x10;
@@ -360,7 +360,7 @@ void hermie_slam_start(struct Actor *obj)
 
 void hermie_spit_open(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 0x15, 0, 0);
         obj->state = hermie_spit_shoot;

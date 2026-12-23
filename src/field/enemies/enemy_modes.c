@@ -180,14 +180,14 @@ void laser_snifit_start_align(struct Room *room, struct FieldObj *enemy, struct 
 
 static inline void set_flip_x(struct Sprite *sprite, u32 flipX)
 {
-    sprite->oam.bits.flipX = flipX;
+    sprite->oam.flipX = flipX;
 }
 
 /* Lies down after its dash for one of the four waits, then gets up (beanie_get_up). */
 void beanie_start_rest(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     struct Sprite *sprite = enemy->sprite;
-    u32 flipX = sprite->oam.bits.flipX;
+    u32 flipX = sprite->oam.flipX;
 
     obj_set_state(enemy, OBJ_STATE_PLAY);
     obj_save_anim(enemy, 0);
@@ -343,7 +343,7 @@ void enemy_spawner_spawn(struct Room *room, struct FieldObj *enemy)
 {
     struct FieldObjAi *ai = &enemy->ai;
 
-    if (enemy->sprite->flags.bits.animDone)
+    if (enemy->sprite->flags.animDone)
     {
         obj_undo_override_0(enemy);
         enemy->ai.state = enemy_spawner_open;

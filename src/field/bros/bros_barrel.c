@@ -85,7 +85,7 @@ void bros_start_barrel_hammer(struct Room *room)
     room->back->airborne = 1;
     room->back->state = OBJ_STATE_TURN_PLAY;
     bro_set_sprite(room->back, BRO_SPRITE_MARIO_HAMMER);
-    room->back->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+    room->back->sprite->flags.mode = ANIM_HOLD_LAST;
     room->back->shadowOnGround = 1;
     room->back->sprite->animSpeed = room->animSpeed << room->fastMoves;
     room->inAction = 1;
@@ -239,7 +239,7 @@ void bros_step_barrel_ride(struct Room *room)
         {
             room->back->action = (room->back->sprite->frame == 3) ? BRO_HAMMER_HIT_HIGH : BRO_HAMMER_HIT_LOW;
         }
-        if (room->back->sprite->flags.bits.animDone)
+        if (room->back->sprite->flags.animDone)
             room->back->action = BRO_HAMMER_STOP_LOW;
         if (room->back->action == BRO_HAMMER_SWING)
             break;
@@ -301,12 +301,12 @@ void bros_step_barrel_ride(struct Room *room)
         sound_stop_song(HAND_SOUND_READY(room->back));
         room->back->action = BRO_HAND_THROW;
         OBJ_CALL(room->back, syncFacing, 1);
-        room->back->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        room->back->sprite->flags.mode = ANIM_HOLD_LAST;
         play_sound(HAND_SOUND_THROW(room->back), -1);
         break;
     }
     case BRO_HAND_THROW:
-        if (!room->back->sprite->flags.bits.animDone)
+        if (!room->back->sprite->flags.animDone)
             break;
         if (bro_tool_hits_obj(room->back, TOOL_HAND, room->entries, room->entryCount) != 0 ||
             bro_tool_hits_tile(room->back, TOOL_HAND) != 0)
@@ -318,8 +318,7 @@ void bros_step_barrel_ride(struct Room *room)
         BRO_THROW_GLOW(room->back);
         break;
     case BRO_HAND_FLAME:
-        if (room->back->u.bro.attached->anim == GLOW_THROWN &&
-            room->back->u.bro.attached->flags.bits.animDone)
+        if (room->back->u.bro.attached->anim == GLOW_THROWN && room->back->u.bro.attached->flags.animDone)
             sprite_set_anim(room->back->u.bro.attached, GLOW_OUT, 0, NULL, 0);
         if (room->back->u.bro.counter == 0)
             break;

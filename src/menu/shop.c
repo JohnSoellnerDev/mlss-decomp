@@ -595,7 +595,7 @@ void shop_menu_step(struct ShopMenu *menu)
             {
                 sprite_set_anim(menu->hand, 6, -1, NULL, 0);
                 sprite_turn_on(menu->hand);
-                menu->hand->flags.bits.mode = ANIM_VANISH;
+                menu->hand->flags.mode = ANIM_VANISH;
                 menu->redraw = SHOP_TEXTS_DRAW;
                 menu->handState = HAND_ARRIVES;
                 if (gParty->items[SHOP_ENTRY(menu)] == 0xFF)
@@ -610,7 +610,7 @@ void shop_menu_step(struct ShopMenu *menu)
         }
         else if (menu->handState == HAND_ARRIVES)
         {
-            if (menu->hand->flags.bits.animDone)
+            if (menu->hand->flags.animDone)
             {
                 menu->handState = HAND_IDLE;
                 sprite_turn_on(menu->cursor);
@@ -658,7 +658,7 @@ void shop_menu_step(struct ShopMenu *menu)
                     menu->hand->x = 0xC0;
                     menu->hand->y = 0x2C;
                 }
-                menu->hand->flags.bits.mode = ANIM_VANISH;
+                menu->hand->flags.mode = ANIM_VANISH;
                 SHOP_REDRAW(menu)
                 menu->handState = HAND_ARRIVES;
                 p = owned[GEAR_LIST(menu)] + (SHOP_ENTRY(menu));
@@ -689,7 +689,7 @@ void shop_menu_step(struct ShopMenu *menu)
         }
         else if (menu->handState == HAND_ARRIVES)
         {
-            if (menu->hand->flags.bits.animDone)
+            if (menu->hand->flags.animDone)
             {
                 menu->broPick = 0;
                 menu->pick &= 0x7F;
@@ -1285,7 +1285,7 @@ void shop_sprites_init(struct ShopMenu *menu)
     menu->hand->depth = 0xEFFF;
     SPRITE_SET_PRIORITIES(menu->hand, 0);
     SPRITE_PLAIN(menu->hand);
-    menu->hand->flags.bits.mode = ANIM_VANISH;
+    menu->hand->flags.mode = ANIM_VANISH;
     sprites_step_anims();
     sprites_draw();
     SORT_OAM_NODES();

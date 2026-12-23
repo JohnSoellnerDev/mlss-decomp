@@ -80,7 +80,7 @@ void room_start_battle_transition(struct Room *room, u32 unused, u32 toBattleArg
             case BATTLE_START_SPIKE_GEAR:
                 obj_jump_to_height(bro, 16, -1, -1);
                 bro_show_battle_hit(bro, BATTLE_HIT_STAR, 0);
-                bro->u.bro.attached->flags.bits.mode = ANIM_VANISH;
+                bro->u.bro.attached->flags.mode = ANIM_VANISH;
                 /* the second of the five animations of each direction: jumping */
                 if (bro->spriteKind == BRO_SPRITE_MARIO || bro->spriteKind == BRO_SPRITE_MINI_MARIO ||
                     bro->spriteKind == BRO_SPRITE_LUIGI)
@@ -152,7 +152,7 @@ void room_step_battle_transition(struct Room *room)
         case BATTLE_START_SPIKE_GEAR:
             if (bro->speedZ < 0)
                 obj_reset_jump(bro);
-            if (bro->u.bro.attached->flags.bits.hidden)
+            if (bro->u.bro.attached->flags.hidden)
             {
                 room->transitionTimer = 0;
                 room->gfxState = TRANSITION_END_ACTIONS;
@@ -310,7 +310,7 @@ void bros_step_battle_start(struct Room *room)
         }
         else
         {
-            room->front->sprite->flags.bits.hold = 1;
+            room->front->sprite->flags.hold = 1;
             bro_step_motion(room->front, room->entries);
         }
         if (bro_action_is_technique(room->back->action))
@@ -319,7 +319,7 @@ void bros_step_battle_start(struct Room *room)
         }
         else
         {
-            room->back->sprite->flags.bits.hold = 1;
+            room->back->sprite->flags.hold = 1;
             bro_step_motion(room->back, room->entries);
         }
     }
@@ -369,10 +369,10 @@ void bro_step_battle_start(struct Room *room, struct FieldObj *bro)
         }
         bro->action = BRO_HAND_THROW;
         OBJ_CALL(bro, syncFacing, 1);
-        bro->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        bro->sprite->flags.mode = ANIM_HOLD_LAST;
         break;
     case BRO_HAND_THROW:
-        if (!bro->sprite->flags.bits.animDone)
+        if (!bro->sprite->flags.animDone)
             break;
         if (bro_tool_hits_obj(bro, TOOL_HAND, room->entries, room->entryCount) ||
             bro_tool_hits_tile(bro, TOOL_HAND))
@@ -384,7 +384,7 @@ void bro_step_battle_start(struct Room *room, struct FieldObj *bro)
         BRO_THROW_GLOW(bro);
         break;
     case BRO_HAND_FLAME:
-        if (bro->u.bro.attached->anim == GLOW_THROWN && bro->u.bro.attached->flags.bits.animDone)
+        if (bro->u.bro.attached->anim == GLOW_THROWN && bro->u.bro.attached->flags.animDone)
             sprite_set_anim(bro->u.bro.attached, GLOW_OUT, 0, NULL, 0);
         if (bro->u.bro.counter != 0 && --bro->u.bro.counter == 0)
         {
@@ -401,7 +401,7 @@ void bro_step_battle_start(struct Room *room, struct FieldObj *bro)
         }
         break;
     case BRO_DIG_OUT:
-        if (!bro->sprite->flags.bits.animDone)
+        if (!bro->sprite->flags.animDone)
             break;
         bro->state = OBJ_STATE_WALK;
         bro->dir = DIR8_DOWN_LEFT;
@@ -568,7 +568,7 @@ void bros_step_joined_battle_start(struct Room *room)
         }
         break;
     case BRO_BLINK:
-        room->back->sprite->flags.bits.hold = 1;
+        room->back->sprite->flags.hold = 1;
         if ((s8)room->front->blinkTimer == -1)
         {
             room->back->stoppedByTiles = 1;
@@ -622,7 +622,7 @@ void bro_dig_out_for_battle(struct Room *room, struct FieldObj *bro)
     bro->u.bro.drawnBelowAll = 0;
     bro->state = OBJ_STATE_TURN_PLAY;
     bro_set_sprite(bro, BRO_SPRITE_LUIGI_DIG_OUT);
-    bro->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+    bro->sprite->flags.mode = ANIM_HOLD_LAST;
     play_sound(SOUND_DIG, -1);
 }
 

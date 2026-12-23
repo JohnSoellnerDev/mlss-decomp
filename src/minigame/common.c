@@ -239,9 +239,9 @@ void mini_obj_update_frame(struct MiniObj *obj)
                 u32 mirror = frames[obj->frame] >> 7;
 
                 sprite_set_anim(obj->sprite, record + recordTable[mode], 0, NULL, 0);
-                obj->sprite->oam.flip.x = mirror;
+                obj->sprite->oam.flipX = mirror;
                 if (obj->anim == 0)
-                    obj->sprite->flags.bits.hold = 1;
+                    obj->sprite->flags.hold = 1;
             }
         }
     }
@@ -379,21 +379,21 @@ u32 mini_obj_run_script(struct MiniObj *obj)
                 break;
             case MINI_OBJ_CMD_SET_ANIM_MODE:
                 sprite = obj->sprite;
-                sprite->flags.bits.mode = mini_obj_next_arg(obj);
+                sprite->flags.mode = mini_obj_next_arg(obj);
                 break;
             case MINI_OBJ_CMD_PLAY_ANIM:
                 obj->duration = NEXT_ARG(obj);
-                obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-                obj->sprite->flags.bits.hold = 0;
+                obj->sprite->flags.mode = ANIM_HOLD_LAST;
+                obj->sprite->flags.hold = 0;
                 obj->state = MINI_OBJ_ANIM_REPEAT;
                 break;
             case MINI_OBJ_CMD_HOLD_ANIM:
                 sprite = obj->sprite;
-                sprite->flags.bits.hold = mini_obj_next_arg(obj);
+                sprite->flags.hold = mini_obj_next_arg(obj);
                 break;
             case MINI_OBJ_CMD_MIRROR:
                 sprite = obj->sprite;
-                sprite->oam.bits.flipX = mini_obj_next_arg(obj);
+                sprite->oam.flipX = mini_obj_next_arg(obj);
                 break;
             case MINI_OBJ_CMD_PLAY_SOUND:
                 play_sound(NEXT_ARG(obj), -1);
@@ -468,7 +468,7 @@ u32 mini_obj_run_script(struct MiniObj *obj)
             obj->state = closedGates;
             continue;
         case MINI_OBJ_ANIM_REPEAT:
-            if (obj->sprite->flags.bits.hold)
+            if (obj->sprite->flags.hold)
             {
                 if ((s16)++obj->time >= (s16)obj->duration)
                 {
@@ -477,7 +477,7 @@ u32 mini_obj_run_script(struct MiniObj *obj)
                 }
                 sprite_set_anim(obj->sprite, obj->sprite->anim, -1, NULL, 0);
                 sprite_turn_on(obj->sprite);
-                obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+                obj->sprite->flags.mode = ANIM_HOLD_LAST;
             }
             return 0;
         default:
@@ -1271,7 +1271,7 @@ void mini_obj_create_shadow(struct MiniObj *obj, u32 bank, u32 spriteIndex, u32 
     obj->shadow = sprite_new(bank, spriteIndex, withSize, -1, -1, -1, -1);
     sprite_set_anim(obj->shadow, recordId, -1, NULL, 0);
     sprite_turn_on(obj->shadow);
-    obj->shadow->priority.bits.prio0 = prio & 3;
+    obj->shadow->priority.prio0 = prio & 3;
     obj->shadow->depth = 0xFFFF;
 }
 

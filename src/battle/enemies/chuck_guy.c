@@ -21,7 +21,7 @@ void chuck_guy_hop_down(struct Actor *obj)
 {
     if (obj->work.charge.variant != 0)
     {
-        if (!obj->sprite->flags.bits.animDone)
+        if (!obj->sprite->flags.animDone)
             return;
     }
     else
@@ -78,7 +78,7 @@ void chuck_guy_ram_return(struct Actor *obj)
 
 void chuck_guy_ram_end(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 0, 0, 0);
         obj->state = NULL;
@@ -150,7 +150,7 @@ void chuck_guy_attack_start(struct Actor *obj)
 
 void chuck_guy_set_off(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         if (obj->work.charge.variant == 0)
         {
@@ -211,7 +211,7 @@ void chuck_guy_ram_stop(struct Actor *obj)
 
 void chuck_guy_stab_end(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 0xB, 0, 0);
         obj->state = enemy_go_home_when_there;

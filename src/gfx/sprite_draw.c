@@ -202,7 +202,7 @@ void sprites_draw(void)
         node = list->oamNodes->next;
         do
         {
-            if (obj->gfx.bits.loaded)
+            if (obj->gfx.loaded)
             {
                 if (list->mode & LIST_SHARES_AFFINE)
                 {
@@ -210,14 +210,13 @@ void sprites_draw(void)
                     earlier = list->first;
                     while (earlier != obj)
                     {
-                        if (!earlier->flags.bits.hidden && earlier->banks.bits.bank == obj->banks.bits.bank &&
+                        if (!earlier->flags.hidden && earlier->banks.bank == obj->banks.bank &&
                             ANIM_SET_ID(earlier)->low == ANIM_SET_ID(obj)->low &&
                             ANIM_SET_ID(earlier)->high == ANIM_SET_ID(obj)->high &&
                             earlier->cell == obj->cell && earlier->scaleX == obj->scaleX &&
                             earlier->scaleY == obj->scaleY && earlier->stretchX == obj->stretchX &&
                             earlier->stretchY == obj->stretchY && earlier->rotation == obj->rotation &&
-                            earlier->oam.bits.flipX == obj->oam.bits.flipX &&
-                            earlier->oam.bits.flipY == obj->oam.bits.flipY)
+                            earlier->oam.flipX == obj->oam.flipX && earlier->oam.flipY == obj->oam.flipY)
                         {
                             sharesAffine = 1;
                             break;
@@ -228,19 +227,19 @@ void sprites_draw(void)
                     }
                     if (sharesAffine)
                     {
-                        obj->oam.bits.affineSlot = earlier->oam.bits.affineSlot;
-                        obj->gfx.bits.sharesAffine = 1;
+                        obj->oam.affineSlot = earlier->oam.affineSlot;
+                        obj->gfx.sharesAffine = 1;
                     }
                     else
                     {
-                        obj->oam.bits.affineSlot = affineNext;
-                        obj->gfx.bits.sharesAffine = 0;
+                        obj->oam.affineSlot = affineNext;
+                        obj->gfx.sharesAffine = 0;
                     }
                 }
                 else
                 {
-                    obj->oam.bits.affineSlot = affineNext;
-                    obj->gfx.bits.sharesAffine = 0;
+                    obj->oam.affineSlot = affineNext;
+                    obj->gfx.sharesAffine = 0;
                 }
                 sharesTiles = 0;
                 if (obj->tileMap != NULL)
@@ -250,10 +249,9 @@ void sprites_draw(void)
                         earlier = list->first;
                         while (earlier != obj)
                         {
-                            if (earlier->tileJob->state == UNPACK_DONE && !earlier->flags.bits.hidden &&
-                                earlier->banks.bits.bank == obj->banks.bits.bank &&
-                                earlier->tilesId == obj->tilesId && earlier->animSetId == obj->animSetId &&
-                                earlier->cell == obj->cell)
+                            if (earlier->tileJob->state == UNPACK_DONE && !earlier->flags.hidden &&
+                                earlier->banks.bank == obj->banks.bank && earlier->tilesId == obj->tilesId &&
+                                earlier->animSetId == obj->animSetId && earlier->cell == obj->cell)
                             {
                                 sharesTiles = 1;
                                 break;
@@ -265,22 +263,22 @@ void sprites_draw(void)
                         if (sharesTiles)
                         {
                             obj->vramOffset = earlier->vramOffset;
-                            obj->gfx.bits.sharesTiles = 1;
+                            obj->gfx.sharesTiles = 1;
                         }
                         else
                         {
                             obj->vramOffset = vramNext;
-                            obj->gfx.bits.sharesTiles = 0;
+                            obj->gfx.sharesTiles = 0;
                         }
                     }
                     else
                     {
                         obj->vramOffset = vramNext;
-                        obj->gfx.bits.sharesTiles = 0;
+                        obj->gfx.sharesTiles = 0;
                     }
                 }
                 node = sprite_draw(obj, node, &list->oamUsed);
-                affineNext += obj->oam.bits.affineCount;
+                affineNext += obj->oam.affineCount;
                 if (obj->tileMap != NULL && !sharesTiles)
                     vramNext += obj->vramSize;
             }

@@ -60,7 +60,7 @@ struct TaskNode *zoom_spin_start(s32 n)
         *slot = gSys.irqCallback;
     }
     set_irq_callback(2, zoom_spin_vblank);
-    gWorld->displayFlags.bits.lineBuffer = 0;
+    gWorld->displayFlags.lineBuffer = 0;
     task = late_task_add(zoom_spin_task, NULL);
     task->x = (n > 0) ? 0 : 0x4000;
     task->y = n;
@@ -79,10 +79,10 @@ void zoom_spin_vblank(void)
 {
     if (gWorld->savedIrq != NULL)
         gWorld->savedIrq();
-    MEM_COPY(gWorkBuf->lines.scroll[gWorld->displayFlags.bits.lineBuffer], (u8 *)REG_ADDR_BG0HOFS,
+    MEM_COPY(gWorkBuf->lines.scroll[gWorld->displayFlags.lineBuffer], (u8 *)REG_ADDR_BG0HOFS,
              SCROLL_LINE_SIZE);
     DmaStop(0);
-    DmaSet(0, gWorkBuf->lines.scroll[gWorld->displayFlags.bits.lineBuffer], REG_ADDR_BG0HOFS,
+    DmaSet(0, gWorkBuf->lines.scroll[gWorld->displayFlags.lineBuffer], REG_ADDR_BG0HOFS,
            DMA_EACH_HBLANK(DMA_32BIT | DMA_DEST_RELOAD, SCROLL_LINE_SIZE / 4));
 }
 
@@ -213,7 +213,7 @@ void zoom_spin_task(struct TaskNode *task)
     u16 mode;
     u16 *mat;
 
-    gWorld->displayFlags.bits.lineBuffer ^= 1;
+    gWorld->displayFlags.lineBuffer ^= 1;
     flags = task->index;
     flags2 = task->index >> 4;
     speed = task->y;
@@ -230,7 +230,7 @@ void zoom_spin_task(struct TaskNode *task)
     top = ((0x100 - cosv - sinv) * 0x50) / 0x100;
     rows = ((cosv + 0x100 - sinv) * 0x50) / 0x100;
     step = DIV(0x10000, cosv) - 0x100;
-    dst = (u32 *)gWorkBuf->lines.scroll[gWorld->displayFlags.bits.lineBuffer];
+    dst = (u32 *)gWorkBuf->lines.scroll[gWorld->displayFlags.lineBuffer];
     h0 = REG_BUF_BG0HOFS;
     h1 = REG_BUF_BG1HOFS;
     h2 = REG_BUF_BG2HOFS;

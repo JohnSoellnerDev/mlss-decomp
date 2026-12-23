@@ -39,7 +39,7 @@ void cyclone_bros_line_up(struct Actor *self)
     struct Actor *luigi;
 
     gWorld->brosMove = BROS_CYCLONE;
-    gWorld->mode.bits.advance =
+    gWorld->mode.advance =
         ((gParty->bros[1].hintHammer >> 1) & 1) + ((gParty->bros[1].advancedHammer >> 1) & 1) * 2;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -86,7 +86,7 @@ void cyclone_bros_get_ready(struct Actor *self)
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_advance_flagged(luigi);
-    if (luigi->flags.motion.done)
+    if (luigi->flags.arrived)
     {
         play_sound(SE_BRO_SWING, -1);
         HERO_PLAY_ONCE(luigi, 1, SPRITE_LUIGI_KNOCKBACK);
@@ -99,7 +99,7 @@ void cyclone_bros_raise_hammer(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    if (luigi->sprite->flags.bits.animDone)
+    if (luigi->sprite->flags.animDone)
     {
         play_sound(0x88, -1);
         HERO_PLAY_LOOP(luigi, 0xA, SPRITE_LUIGI_KNOCKBACK);
@@ -128,7 +128,7 @@ void cyclone_bros_hammer_mario(struct Actor *self)
                 luigi, target);
     ON_GOOD_PRESS(luigi, pressStart, pressEnd, cyclone_bros_strike)
 
-    if (!luigi->flags.motion.done)
+    if (!luigi->flags.arrived)
         return;
 
     HERO_PLAY_ONCE(luigi, 6, SPRITE_LUIGI_KNOCKBACK);
@@ -143,7 +143,7 @@ void cyclone_bros_missed_start(struct Actor *self)
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_advance_flagged(luigi);
-    if (luigi->flags.motion.done)
+    if (luigi->flags.arrived)
     {
         play_sound(SE_HAMMER_WEAK_HIT, -1);
         HERO_PLAY_ONCE(mario, 9, SPRITE_MARIO_KNOCKBACK);
@@ -156,7 +156,7 @@ void cyclone_bros_missed_swing(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    if (luigi->sprite->flags.bits.animDone)
+    if (luigi->sprite->flags.animDone)
     {
         play_sound(SE_BRO_SWING, -1);
         HERO_PLAY_ONCE(luigi, 7, SPRITE_LUIGI_KNOCKBACK);
@@ -172,7 +172,7 @@ void cyclone_bros_missed_push(struct Actor *self)
     struct Actor *target = self->target;
 
     path_advance_flagged(luigi);
-    if (luigi->flags.motion.done)
+    if (luigi->flags.arrived)
     {
         play_sound(SE_HAMMER_WEAK_HIT, -1);
         effect_spawn_at(0, POS_PX(mario), mario);
@@ -192,7 +192,7 @@ void cyclone_bros_missed_hit(struct Actor *self)
     struct Actor *target = self->target;
 
     path_step(mario);
-    if (mario->flags.motion.done)
+    if (mario->flags.arrived)
     {
         play_sound(SE_HIT, -1);
         HIT_TARGET(mario, target,
@@ -208,7 +208,7 @@ void cyclone_bros_missed_recoil(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
-    if (mario->sprite->flags.bits.animDone)
+    if (mario->sprite->flags.animDone)
     {
         if (mario->baseZ == 0)
         {
@@ -237,9 +237,9 @@ void cyclone_bros_missed_fall(struct Actor *self)
     if (arc_mark_reached(mario) && ACTOR_ACTIVE(mario))
     {
         HERO_SET_ACTION(mario, HERO_FALL);
-        mario->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        mario->sprite->flags.mode = ANIM_HOLD_LAST;
     }
-    if (mario->flags.motion.done)
+    if (mario->flags.arrived)
     {
         play_sound(SE_BRO_FALL, -1);
         HERO_PLAY_ONCE(mario, HERO_LAND, SPRITE_MARIO);
@@ -253,7 +253,7 @@ void cyclone_bros_missed_return(struct Actor *self)
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    if (mario->sprite->flags.bits.animDone)
+    if (mario->sprite->flags.animDone)
     {
         play_sound(SE_BRO_HURRY, -1);
         HERO_RETURN_HOME(luigi, 0x400);
@@ -276,7 +276,7 @@ void cyclone_bros_strike_wait(struct Actor *self)
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_advance_flagged(luigi);
-    if (luigi->flags.motion.done)
+    if (luigi->flags.arrived)
     {
         effect_spawn_at(0x2FE6, POS_PX(mario), mario);
         play_sound(0x7C, -1);
@@ -293,7 +293,7 @@ void cyclone_bros_flatten(struct Actor *self)
     path_advance_flagged(mario);
     /* 0x100 is normal size */
     mario->sprite->scaleY = 0x110 - mario->progress / 0x40;
-    if (mario->flags.motion.done)
+    if (mario->flags.arrived)
     {
         play_sound(SE_BRO_JUMP, -1);
         if (ACTOR_ACTIVE(luigi))
@@ -341,7 +341,7 @@ void cyclone_bros_wind_up(struct Actor *self)
         mario->sprite->scaleY = DIV(luigi->posZ, 0x10);
 
     if (luigi->progress < pressEnd)
-        luigi->flags.bits.absTarget = 0;
+        luigi->flags.absTarget = 0;
 
     if (TIMING_RESULT(luigi) == TIMING_PENDING)
     {
@@ -360,7 +360,7 @@ void cyclone_bros_wind_up(struct Actor *self)
     {
         mario->work.press.hits++;
         SET_TIMING_RESULT(luigi, TIMING_PENDING);
-        if (gWorld->turnFlags.bits.brosLevel == 0)
+        if (gWorld->turnFlags.brosLevel == 0)
         {
             limit = 3 - DIV(0x3C, mario->work.press.hits + 0x14);
             if (limit > 3)
@@ -368,7 +368,7 @@ void cyclone_bros_wind_up(struct Actor *self)
             firstMark = TURNS_FAST(3);
             secondMark = TURNS_FASTEST(3);
         }
-        else if (gWorld->turnFlags.bits.brosLevel == 1)
+        else if (gWorld->turnFlags.brosLevel == 1)
         {
             limit = 10 - DIV(200, mario->work.press.hits + 0x14);
             if (limit > 6)
@@ -401,14 +401,14 @@ void cyclone_bros_wind_up(struct Actor *self)
         }
     }
 
-    if (luigi->flags.motion.done)
+    if (luigi->flags.arrived)
     {
         body_speed_reset(mario, luigi, target);
         bros_undim_background();
         hero_hide_button(mario);
         luigi->posZ = mario->posZ - ((0x100 - mario->sprite->scaleY) << 4);
         sprite_set_action(luigi, mario->sprite->anim, SPRITE_LUIGI_CYCLONE, mario->sprite->frame);
-        luigi->sprite->flags.bits.mode = ANIM_LOOP;
+        luigi->sprite->flags.mode = ANIM_LOOP;
         self->state = cyclone_bros_unroll;
     }
 }
@@ -455,22 +455,22 @@ void cyclone_bros_spin(struct Actor *self)
 
     path_accel_step(mario);
     PUT_AT_ACTOR(luigi, mario);
-    if (!mario->flags.motion.done)
+    if (!mario->flags.arrived)
     {
         mario->u.dx = mario->baseX - mario->posX;
         mario->dy = mario->baseY - mario->posY;
     }
-    if (!mario->flags.motion.done)
+    if (!mario->flags.arrived)
         return;
 
     effect_spawn_at(0x2FF9, POS_PX(mario), mario);
     mario->work.press.stage--;
-    if (gWorld->turnFlags.bits.brosLevel == 0)
+    if (gWorld->turnFlags.brosLevel == 0)
     {
         first = TURNS_FAST(3);
         last = TURNS_FASTEST(3);
     }
-    else if (gWorld->turnFlags.bits.brosLevel == 1)
+    else if (gWorld->turnFlags.brosLevel == 1)
     {
         first = TURNS_FAST(10);
         last = TURNS_FASTEST(10);
@@ -495,22 +495,21 @@ void cyclone_bros_spin(struct Actor *self)
     while (1)
     {
         other = &gWorld->slots[i]->body;
-        if (other != target && other->mode.bits.side == SIDE_ENEMY &&
-            !other->part->attackFlags.bits.untargetable)
+        if (other != target && other->mode.side == SIDE_ENEMY && !other->part->attackFlags.untargetable)
             break;
         if (++i >= 6)
         {
-            target->part->battleFlags.bits.staysUp = 1;
+            target->part->battleFlags.staysUp = 1;
             break;
         }
     }
     if (mario->work.press.stage <= 0)
-        target->part->battleFlags.bits.staysUp = 1;
+        target->part->battleFlags.staysUp = 1;
     battle_word_show(2, luigi, 0, -0x30);
     HIT_TARGET(mario, target,
                HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_SECOND | HIT_STEP(1) | HIT_PIERCES |
                    HIT_REACHES | HIT_POPUP_ON_BODY);
-    if (target->part->hp > 0 || target->part->battleFlags.bits.staysUp)
+    if (target->part->hp > 0 || target->part->battleFlags.staysUp)
     {
         switch (self->sprite->anim)
         {
@@ -527,7 +526,7 @@ void cyclone_bros_spin(struct Actor *self)
             SPAWN_EFFECT_AT(0, target, 0, 0);
             break;
         }
-        if (target->part->battleFlags.bits.staysUp && target->part->hp <= 0)
+        if (target->part->battleFlags.staysUp && target->part->hp <= 0)
             mario->work.press.stage = 0;
     }
     if (mario->work.press.stage <= 0)
@@ -628,10 +627,10 @@ void cyclone_bros_dizzy(struct Actor *self)
     pressEnd = PATH_END;
     path_advance_flagged(luigi);
 
-    if (gWorld->mode.bits.advance != ADVANCE_NONE)
+    if (gWorld->mode.advance != ADVANCE_NONE)
     {
         if (luigi->progress < pressEnd)
-            luigi->flags.bits.absTarget = 0;
+            luigi->flags.absTarget = 0;
 
         if (TIMING_RESULT(luigi) == TIMING_PENDING)
         {
@@ -648,9 +647,9 @@ void cyclone_bros_dizzy(struct Actor *self)
         ON_GOOD_PRESS(luigi, pressStart, pressEnd, cyclone_adv_start)
     }
 
-    if (luigi->flags.motion.done)
+    if (luigi->flags.arrived)
     {
-        target->part->battleFlags.bits.staysUp = 0;
+        target->part->battleFlags.staysUp = 0;
         if (target->part->hp == 0)
             enemy_defeat(target);
         HERO_START_PATH(mario, 10);
@@ -676,9 +675,9 @@ void cyclone_bros_luigi_fall(struct Actor *self)
     if (arc_mark_reached(luigi) && ACTOR_ACTIVE(luigi))
     {
         HERO_SET_ACTION(luigi, HERO_FALL);
-        luigi->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        luigi->sprite->flags.mode = ANIM_HOLD_LAST;
     }
-    if (luigi->flags.motion.done)
+    if (luigi->flags.arrived)
     {
         play_sound(SE_BRO_FALL, -1);
         HERO_ACT_ONCE(luigi, HERO_LAND);
@@ -691,7 +690,7 @@ void cyclone_bros_luigi_return(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    if (luigi->sprite->flags.bits.animDone)
+    if (luigi->sprite->flags.animDone)
     {
         play_sound(SE_BRO_HURRY, -1);
         HERO_RETURN_HOME(luigi, 0x400);
@@ -703,7 +702,7 @@ void cyclone_bros_mario_drop(struct Actor *self)
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
     path_advance_flagged(mario);
-    if (mario->flags.motion.done)
+    if (mario->flags.arrived)
     {
         play_sound(SE_BRO_JUMP, -1);
         if (ACTOR_ACTIVE(mario))
@@ -720,7 +719,7 @@ void cyclone_bros_mario_return(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
-    if (mario->sprite->flags.bits.animDone)
+    if (mario->sprite->flags.animDone)
     {
         play_sound(SE_BRO_HURRY, -1);
         HERO_RETURN_HOME(mario, 0x400);
@@ -733,34 +732,34 @@ void cyclone_bros_mario_return(struct Actor *self)
 
 /* Adds `key` to the keys if an enemy (`cand`) lies in its direction: `ahead` is how far, `side` how far off
  * it */
-#define FIND_ENEMY_TOWARDS(key, aheadOf, sideOf)         \
-    {                                                    \
-        s32 i;                                           \
-                                                         \
-        bestScore = 0x7FFFFFFF;                          \
-        best = self->target;                             \
-        for (i = 0; i < 6; i++)                          \
-        {                                                \
-            struct ActorPart *cand = gWorld->slots[i];   \
-            s32 ahead = aheadOf;                         \
-            s32 side = sideOf;                           \
-            s32 score;                                   \
-                                                         \
-            if (cand->attackFlags.bits.untargetable)     \
-                continue;                                \
-            if (cand->body.mode.bits.side != SIDE_ENEMY) \
-                continue;                                \
-            score = ahead * ahead + side * side;         \
-            if (ahead <= 0)                              \
-                continue;                                \
-            score = DIV(score, ahead);                   \
-            if (bestScore <= score)                      \
-                continue;                                \
-            bestScore = score;                           \
-            best = &cand->body;                          \
-        }                                                \
-        if (best != self->target)                        \
-            keys |= key;                                 \
+#define FIND_ENEMY_TOWARDS(key, aheadOf, sideOf)       \
+    {                                                  \
+        s32 i;                                         \
+                                                       \
+        bestScore = 0x7FFFFFFF;                        \
+        best = self->target;                           \
+        for (i = 0; i < 6; i++)                        \
+        {                                              \
+            struct ActorPart *cand = gWorld->slots[i]; \
+            s32 ahead = aheadOf;                       \
+            s32 side = sideOf;                         \
+            s32 score;                                 \
+                                                       \
+            if (cand->attackFlags.untargetable)        \
+                continue;                              \
+            if (cand->body.mode.side != SIDE_ENEMY)    \
+                continue;                              \
+            score = ahead * ahead + side * side;       \
+            if (ahead <= 0)                            \
+                continue;                              \
+            score = DIV(score, ahead);                 \
+            if (bestScore <= score)                    \
+                continue;                              \
+            bestScore = score;                         \
+            best = &cand->body;                        \
+        }                                              \
+        if (best != self->target)                      \
+            keys |= key;                               \
     }
 
 /* Moves self's target to the nearest enemy in the direction held on the D-pad; without a target, any
@@ -775,7 +774,7 @@ void cyclone_bros_pick_target(struct Actor *self)
     s32 bestScore;
     s32 slot;
 
-    if (target == NULL || target->mode.bits.side != SIDE_ENEMY)
+    if (target == NULL || target->mode.side != SIDE_ENEMY)
     {
         u32 seen = 0;
         s32 k;
@@ -784,7 +783,7 @@ void cyclone_bros_pick_target(struct Actor *self)
         {
             struct Actor *cand = &gWorld->slots[k]->body;
 
-            if (cand->mode.bits.side == SIDE_ENEMY && !cand->part->attackFlags.bits.untargetable)
+            if (cand->mode.side == SIDE_ENEMY && !cand->part->attackFlags.untargetable)
             {
                 seen++;
                 if (rand_below(seen, mt19937_next()) == 0)
@@ -823,7 +822,7 @@ void cyclone_bros_pick_target(struct Actor *self)
                 across = PLACE_Y(obj) - fromY;
                 break;
             }
-            if (!obj->attackFlags.bits.untargetable && obj->body.mode.bits.side == SIDE_ENEMY)
+            if (!obj->attackFlags.untargetable && obj->body.mode.side == SIDE_ENEMY)
             {
                 s32 score = along * along + across * across;
 
@@ -862,7 +861,7 @@ void cyclone_adv_start(struct Actor *self)
     struct Actor *mario;
     struct Actor *luigi;
 
-    gWorld->mode.bits.advance = ADVANCE_RUNNING;
+    gWorld->mode.advance = ADVANCE_RUNNING;
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     mario->drawDepth = luigi->drawDepth - 8;
@@ -876,7 +875,7 @@ void cyclone_adv_get_ready(struct Actor *self)
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    if (luigi->sprite->flags.bits.animDone)
+    if (luigi->sprite->flags.animDone)
     {
         play_sound(0x88, -1);
         HERO_PLAY_LOOP(mario, 6, SPRITE_MARIO_CYCLONE);
@@ -906,7 +905,7 @@ void cyclone_adv_swing(struct Actor *self)
                 mario, luigi, target);
     ON_GOOD_PRESS(luigi, pressStart, pressEnd, cyclone_adv_good_swing)
 
-    if (luigi->flags.motion.done)
+    if (luigi->flags.arrived)
     {
         play_sound(0x32, -1);
         HERO_PLAY_ONCE(mario, 8, SPRITE_MARIO_CYCLONE);
@@ -922,10 +921,10 @@ void cyclone_adv_weak_hit(struct Actor *self)
     struct Actor *target = self->target;
 
     path_advance_flagged(luigi);
-    if (luigi->flags.motion.done)
+    if (luigi->flags.arrived)
     {
         play_sound(SE_HIT, -1);
-        target->part->battleFlags.bits.staysUp = 0;
+        target->part->battleFlags.staysUp = 0;
         HIT_TARGET(luigi, target,
                    HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_SECOND | HIT_STEP(2) | HIT_AS_HAMMER |
                        HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
@@ -943,7 +942,7 @@ void cyclone_adv_weak_return(struct Actor *self)
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     path_advance_flagged(luigi);
-    if (luigi->flags.motion.done)
+    if (luigi->flags.arrived)
     {
         play_sound(SE_BRO_HURRY, -1);
 
@@ -971,20 +970,20 @@ void cyclone_adv_good_hit(struct Actor *self)
     u32 effectId;
 
     path_advance_flagged(luigi);
-    if (luigi->flags.motion.done)
+    if (luigi->flags.arrived)
     {
         play_sound(SE_BRO_BUMP, -1);
-        target->part->battleFlags.bits.staysUp = 0;
+        target->part->battleFlags.staysUp = 0;
         SET_HIT_STATUS(luigi, 0x50, 0x100);
         bro_attack_hit(luigi, target, 0, 0,
                        HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_SECOND | HIT_STEP(3) | HIT_AS_HAMMER |
                            HIT_PIERCES | HIT_REACHES | HIT_DOWNS | HIT_POPUP_ON_BODY);
         luigi->count++;
-        if (target->part->hp > 0 || target->part->battleFlags.bits.staysUp)
+        if (target->part->hp > 0 || target->part->battleFlags.staysUp)
         {
             s32 x = AIM_X(target);
             s32 y = AIM_Y(target);
-            u32 kind = target->part->template->status.byte >> 4;
+            u32 kind = target->part->template->status >> 4; /* DOWN_CLASS, but IS_MAIN_PART counts, too */
 
             effectId = 0x2F6F;
             if (kind == 0)
@@ -1004,7 +1003,7 @@ void cyclone_adv_good_return(struct Actor *self)
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     path_advance_flagged(luigi);
-    if (luigi->flags.motion.done)
+    if (luigi->flags.arrived)
     {
         play_sound(SE_BRO_HURRY, -1);
 
@@ -1019,7 +1018,7 @@ void cyclone_bros_mario_land(struct Actor *self)
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
     path_step(mario);
-    if (mario->flags.motion.done)
+    if (mario->flags.arrived)
     {
         play_sound(SE_BRO_FALL, -1);
         HERO_PLAY_LOOP(mario, 0xA, SPRITE_MARIO_CYCLONE);
@@ -1031,7 +1030,7 @@ void cyclone_bros_missed_land(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
-    if (mario->sprite->flags.bits.animDone)
+    if (mario->sprite->flags.animDone)
     {
         HERO_PLAY_ONCE(mario, 8, SPRITE_MARIO_KNOCKBACK);
         self->state = cyclone_bros_missed_return;
@@ -1043,6 +1042,6 @@ void cyclone_bros_luigi_arrive(struct Actor *self)
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_step(luigi);
-    if (luigi->flags.motion.done)
+    if (luigi->flags.arrived)
         self->state = cyclone_bros_wait_mario;
 }

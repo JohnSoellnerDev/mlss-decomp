@@ -12,7 +12,7 @@ enum ObjMode
 };
 
 /* Sprite.oam: bits 10-13 go into attribute 0 of every part as they are */
-struct SpriteOamBits
+struct SpriteOam
 {
     u16 sizeFixed : 1; /* the tiles take vramSize bytes, not gfx.tileCount tiles */
     u16 affineSlot : 5; /* first affine matrix used this frame */
@@ -25,7 +25,7 @@ struct SpriteOamBits
 } __attribute__((packed, aligned(2)));
 
 /* Sprite.oam: the same two flip bits, read as a byte */
-struct SpriteFlipBits
+struct SpriteFlip
 {
     u8 filler0;
     u32 unused0 : 6;
@@ -33,13 +33,8 @@ struct SpriteFlipBits
     u32 y : 1;
 } __attribute__((packed));
 
-union SpriteOam
-{
-    u16 half;
-    u8 bytes[2];
-    struct SpriteOamBits bits;
-    struct SpriteFlipBits flip;
-} __attribute__((packed, aligned(2)));
+#define SPRITE_FLIP(sprite) ((struct SpriteFlip *)&(sprite)->oam)
+#define OAM_ATTR0_BITS(sprite) (*(u16 *)&(sprite)->oam & 0x3C00)
 
 enum AnimEnd
 {
@@ -49,7 +44,7 @@ enum AnimEnd
     ANIM_DELETE /* the sprite is freed */
 };
 
-struct SpriteFlagsBits
+struct SpriteFlags
 {
     u8 unused0 : 1;
     u8 mode : 2; /* what happens at the animation's end: ANIM_LOOP, ... */
@@ -59,13 +54,7 @@ struct SpriteFlagsBits
     u8 tilesReady : 2; /* 0, or gSys.oamSwap + 1 once the tile data is in place (sprite_set_anim) */
 } __attribute__((packed));
 
-union SpriteFlagsByte
-{
-    u8 byte;
-    struct SpriteFlagsBits bits;
-} __attribute__((packed));
-
-struct SpriteLoadBits
+struct SpriteLoadFlags
 {
     u8 palReady : 2; /* 0, or gSys.oamSwap + 1 when the palette slots were filled */
     u8 ownsTiles : 1; /* the sprite allocated tileJob itself and frees it */
@@ -73,14 +62,8 @@ struct SpriteLoadBits
     u8 paletteCount : 4;
 } __attribute__((packed));
 
-union SpriteLoadFlags
-{
-    u8 byte;
-    struct SpriteLoadBits bits;
-} __attribute__((packed));
-
 /* The four 2-bit OAM priorities; each part picks one of them. */
-struct SpritePrioBits
+struct SpritePriorities
 {
     u8 prio0 : 2;
     u8 prio1 : 2;
@@ -88,25 +71,13 @@ struct SpritePrioBits
     u8 prio3 : 2;
 } __attribute__((packed));
 
-union SpritePrioByte
-{
-    u8 byte;
-    struct SpritePrioBits bits;
-} __attribute__((packed));
-
-struct SpriteBankBits
+struct SpriteBanks
 {
     u8 bank : 4; /* of spriteId, tilesId and animSetId */
     u8 paletteBank : 4; /* of paletteId */
 } __attribute__((packed));
 
-union SpriteBankByte
-{
-    u8 byte;
-    struct SpriteBankBits bits;
-} __attribute__((packed));
-
-struct SpriteGfxBits
+struct SpriteGfxFlags
 {
     u32 tileCount : 9;
     u16 callAlways : 1; /* run callback every step, not only at the animation's end */
@@ -116,13 +87,6 @@ struct SpriteGfxBits
     u16 unpackNow : 1; /* unpack the tiles at once, not in the frame task */
     u16 loaded : 1; /* has an animation (sprite_set_anim): it is drawn */
     u16 noDoubleSize : 1; /* a rotation alone does not need the double-size affine mode */
-} __attribute__((packed, aligned(2)));
-
-union SpriteGfx
-{
-    u16 half;
-    u8 bytes[2];
-    struct SpriteGfxBits bits;
 } __attribute__((packed, aligned(2)));
 
 struct Sprite;
@@ -142,16 +106,16 @@ struct Sprite
     s16 stretchY;
     s16 rotation; /* 0x10000 = a full turn */
     u16 depth; /* draw order among sprites of the same priority: lower is in front */
-    union SpriteOam oam;
-    union SpriteFlagsByte flags;
-    union SpriteLoadFlags loadFlags;
+    struct SpriteOam oam;
+    struct SpriteFlags flags;
+    struct SpriteLoadFlags loadFlags;
     u16 palMask; /* bit n: uses OBJ palette n */
     u16 spriteId; /* entry of the bank's sprite table, which names the next three; SPRITE_ID_NONE */
     u16 tilesId;
     u16 animSetId;
     u16 paletteId;
-    union SpriteBankByte banks;
-    union SpritePrioByte priority;
+    struct SpriteBanks banks;
+    struct SpritePriorities priority;
     s8 animSpeed; /* 0x10 = normal, negative = backwards */
     u8 anim; /* current animation of the set (sprite_set_anim) */
     u8 cell; /* the picture the current frame shows */
@@ -160,7 +124,7 @@ struct Sprite
     u8 frameCount; /* frames of the current animation */
     u8 maxParts; /* most parts any cell has */
     u8 cellTiles; /* most tiles any cell has */
-    union SpriteGfx gfx;
+    struct SpriteGfxFlags gfx;
     s16 frameTime; /* time left on the frame, 0x10 per screen frame at normal speed */
     s16 animTime; /* time since the animation started */
     u16 vramOffset; /* of its tiles in OBJ VRAM */
@@ -182,6 +146,22 @@ struct Sprite
     struct Sprite *next;
 };
 
+/* The game mirrors a sprite through functions where it needs the old value as a number. */
+static inline u32 sprite_flip_x(struct Sprite *sprite)
+{
+    return sprite->oam.flipX;
+}
+
+static inline void sprite_set_flip_x(struct Sprite *sprite, u32 flip)
+{
+    sprite->oam.flipX = flip;
+}
+
+static inline void sprite_toggle_flip_x(struct Sprite *sprite)
+{
+    sprite_set_flip_x(sprite, sprite_flip_x(sprite) ^ 1);
+}
+
 static inline u8 sprite_frame(struct Sprite *sprite)
 {
     return sprite->frame;
@@ -189,34 +169,41 @@ static inline u8 sprite_frame(struct Sprite *sprite)
 
 /* Both give all four priorities the same value; the macro starts with the first, the inline with the
  * last. */
-#define SPRITE_SET_PRIORITIES(sprite, prio)     \
-    {                                           \
-        (sprite)->priority.bits.prio0 = (prio); \
-        (sprite)->priority.bits.prio1 = (prio); \
-        (sprite)->priority.bits.prio2 = (prio); \
-        (sprite)->priority.bits.prio3 = (prio); \
+#define SPRITE_SET_PRIORITIES(sprite, prio) \
+    {                                       \
+        (sprite)->priority.prio0 = (prio);  \
+        (sprite)->priority.prio1 = (prio);  \
+        (sprite)->priority.prio2 = (prio);  \
+        (sprite)->priority.prio3 = (prio);  \
     }
 
+#define SPRITE_SET_POS(sprite, px, py) \
+    do                                 \
+    {                                  \
+        (sprite)->x = (px);            \
+        (sprite)->y = (py);            \
+    } while (0)
+
 /* No affine matrix yet, no callback before the end of an animation, tiles unpacked by the frame task */
-#define SPRITE_PLAIN(sprite)               \
-    {                                      \
-        (sprite)->oam.bits.affineSlot = 0; \
-        (sprite)->gfx.bits.callAlways = 0; \
-        (sprite)->gfx.bits.unpackNow = 0;  \
+#define SPRITE_PLAIN(sprite)          \
+    {                                 \
+        (sprite)->oam.affineSlot = 0; \
+        (sprite)->gfx.callAlways = 0; \
+        (sprite)->gfx.unpackNow = 0;  \
     }
 
 static inline void sprite_set_priorities(struct Sprite *sprite, u32 prio)
 {
-    sprite->priority.bits.prio3 = prio;
-    sprite->priority.bits.prio2 = prio;
-    sprite->priority.bits.prio1 = prio;
-    sprite->priority.bits.prio0 = prio;
+    sprite->priority.prio3 = prio;
+    sprite->priority.prio2 = prio;
+    sprite->priority.prio1 = prio;
+    sprite->priority.prio0 = prio;
 }
 
 #define SPRITE_ID_NONE 0xFFFF
 
 /* The id that sprite_new takes: the bank + 1 in the top 4 bits, then the entry of its sprite table */
-#define SPRITE_ID(sprite) ((sprite)->spriteId | (((sprite)->banks.bits.bank + 1) << 12))
+#define SPRITE_ID(sprite) ((sprite)->spriteId | (((sprite)->banks.bank + 1) << 12))
 
 /* What is left of the frame (Sprite.frameTime) after the next step of the animation, and whether it ends
  * with it */

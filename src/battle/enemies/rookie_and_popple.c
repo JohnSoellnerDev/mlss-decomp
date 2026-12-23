@@ -24,14 +24,14 @@
 /* The flames are a child of Rookie with the same pictures. */
 void rookie_throw_pick_up(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
-        struct Actor *child = actor_spawn(obj->part, 0x40B5, BASE_PX(obj), obj->sprite->oam.bits.flipX, 1);
+        struct Actor *child = actor_spawn(obj->part, 0x40B5, BASE_PX(obj), obj->sprite->oam.flipX, 1);
 
         obj->child = child;
         child->drawGroup = obj->drawGroup;
         child->drawDepth = obj->drawDepth - 1;
-        child->flags.bits.attached = 1;
+        child->flags.attached = 1;
         child->state = NULL;
         sprite_set_action(obj, 2, 0x40B4, 0);
         sprite_set_action(obj->child, 2, 0, 0);
@@ -42,7 +42,7 @@ void rookie_throw_pick_up(struct Actor *obj)
 
 void rookie_throw_run(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         play_sound(0x6C, -1);
         sprite_set_action(obj, 3, 0x40B4, 0);
@@ -72,7 +72,7 @@ void rookie_throw_release(struct Actor *obj)
     s32 half;
     s32 ratio;
 
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 6, 0x40B4, 0);
         sprite_set_action(obj->child, 6, 0, 0);
@@ -85,8 +85,8 @@ void rookie_throw_release(struct Actor *obj)
         shot->posY = obj->posY;
         shot->posZ = obj->posZ + 0x800;
         shot->state = popple_thrown_fly;
-        shot->touchFlags.bits.hitOnce = 0;
-        shot->touchFlags.bits.skipHurt = 0;
+        shot->touchFlags.hitOnce = 0;
+        shot->touchFlags.skipHurt = 0;
         SEND_SHOT(shot, obj);
         shot->handlers[CONTACT_BODY] = popple_thrown_touch;
         shot->handlers[CONTACT_HAMMER] = popple_thrown_hit_by_hammer;
@@ -214,14 +214,14 @@ void rookie_slam_pick_up(struct Actor *obj)
 {
     struct Actor *child;
 
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_hide(gWorld->slots[0]->body.sprite);
-        child = actor_spawn(obj->part, 0x40B8, BASE_PX(obj), obj->sprite->oam.bits.flipX, 1);
+        child = actor_spawn(obj->part, 0x40B8, BASE_PX(obj), obj->sprite->oam.flipX, 1);
         obj->child = child;
         child->drawGroup = obj->drawGroup;
         child->drawDepth = obj->drawDepth - 1;
-        child->flags.bits.attached = 1;
+        child->flags.attached = 1;
         child->state = 0;
         sprite_set_action(obj, 2, 0x40B7, 0);
         sprite_set_action(obj->child, 2, 0, 0);
@@ -233,7 +233,7 @@ void rookie_slam_pick_up(struct Actor *obj)
 
 void rookie_slam_leap(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 4, 0x40B7, 0);
         sprite_set_action(obj->child, 4, 0, 0);
@@ -254,11 +254,11 @@ void rookie_slam_turn_over(struct Actor *obj)
         sprite_set_action(obj->child, 5, 0, 0);
         obj->work.fall.speed = 0x66;
         obj->work.fall.gravity = 0x33;
-        rider = actor_spawn(obj->part, 0x40BB, BASE_PX(obj), obj->sprite->oam.bits.flipX, 1);
+        rider = actor_spawn(obj->part, 0x40BB, BASE_PX(obj), obj->sprite->oam.flipX, 1);
         obj->child->child = rider;
         rider->drawGroup = obj->drawGroup;
         rider->drawDepth = obj->drawDepth + 10;
-        rider->flags.bits.attached = 0;
+        rider->flags.attached = 0;
         rider->state = NULL;
         obj->state = rookie_slam_fall;
     }
@@ -293,9 +293,9 @@ void rookie_slam_fall(struct Actor *obj)
         leftA->drawDepth = 0x7F;
         leftA->work.roll.side = 0;
         leftA->work.roll.speed = 0;
-        leftA->flags.bits.noShadow = 1;
-        leftA->touchFlags.bits.hitOnce = 0;
-        leftA->touchFlags.bits.skipHurt = 0;
+        leftA->flags.noShadow = 1;
+        leftA->touchFlags.hitOnce = 0;
+        leftA->touchFlags.skipHurt = 0;
         SEND_SHOT(leftA, obj);
         leftA->handlers[CONTACT_BODY] = quake_wave_touch;
         leftA->handlers[CONTACT_JUMP] = NULL;
@@ -318,10 +318,10 @@ void rookie_slam_fall(struct Actor *obj)
         leftB->work.roll.side = 0;
         leftB->work.roll.speed = 0x33;
         leftB->sprite->scaleX = 0x80;
-        leftB->flags.bits.noShadow = 1;
+        leftB->flags.noShadow = 1;
         leftB->state = quake_ripple_run;
-        leftB->touchFlags.bits.hitOnce = 0;
-        leftB->touchFlags.bits.skipHurt = 0;
+        leftB->touchFlags.hitOnce = 0;
+        leftB->touchFlags.skipHurt = 0;
         SEND_SHOT(leftB, obj);
         leftB->handlers[CONTACT_BODY] = quake_ripple_touch;
         leftB->handlers[CONTACT_JUMP] = NULL;
@@ -340,7 +340,7 @@ void rookie_slam_fall(struct Actor *obj)
 
 void rookie_slam_part(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone && --obj->timer <= 0)
+    if (obj->sprite->flags.animDone && --obj->timer <= 0)
     {
         struct Actor *partner = &gWorld->slots[0]->body;
 
@@ -487,7 +487,7 @@ void rookie_slam_charge(struct Actor *obj)
         play_sound(0xA7, -1);
     if (obj->u.dx == 0x14)
         play_sound(0x6C, -1);
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 3, 0x40B7, 0);
         sprite_set_action(obj->child, 3, 0, 0);
@@ -509,7 +509,7 @@ s32 popple_thrown_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 ki
 
 void rookie_throw_cheer(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 2, 0x40B3, 0);
         actor_release(obj->child);
@@ -520,7 +520,7 @@ void rookie_throw_cheer(struct Actor *obj)
 
 void rookie_throw_wind_up(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone && --obj->timer <= 0)
+    if (obj->sprite->flags.animDone && --obj->timer <= 0)
     {
         sprite_set_action(obj, 5, 0x40B4, 0);
         sprite_set_action(obj->child, 5, 0, 0);
@@ -557,7 +557,7 @@ void rookie_throw_call_popple(struct Actor *obj)
     {                                                                               \
         struct Actor *popple = &gWorld->slots[0]->body;                             \
                                                                                     \
-        if (popple->sprite->flags.bits.animDone)                                    \
+        if (popple->sprite->flags.animDone)                                         \
         {                                                                           \
             sprite_set_action(popple, 0x30, 0, 0);                                  \
             sprite_set_action(obj, 2, 0, 0);                                        \
@@ -601,7 +601,7 @@ void rookie_throw_load(struct Actor *obj)
     obj->u.dx++;
     if (obj->u.dx == 0x37)
         play_sound(0x9D, -1);
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         struct Actor *partner = &gWorld->slots[0]->body;
 
@@ -613,7 +613,7 @@ void rookie_throw_load(struct Actor *obj)
 
 void rookie_throw_loaded(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 0x15, 0, 0);
         obj->state = rookie_throw_pick_up;

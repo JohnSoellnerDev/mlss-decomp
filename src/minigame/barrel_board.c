@@ -331,7 +331,7 @@ static inline void barrel_set_color(struct MiniObj *piece, u8 value)
 static inline void bink_throws(struct BarrelBoard *board)
 {
     sprite_set_anim(board->bink->sprite, BARREL_ANIM_BINK_THROW, 0, NULL, 0);
-    board->bink->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+    board->bink->sprite->flags.mode = ANIM_HOLD_LAST;
 }
 
 extern const u8 gHeapTagBarrelPiece[];
@@ -430,7 +430,7 @@ void barrel_board_step(struct BarrelBoard *board, struct MiniObjList *list)
                     if (mini_obj_is_done(board->pieces[row][col]))
                     {
                         board->pieces[row][col]->frame = BARREL_AT_REST;
-                        board->pieces[row][col]->sprite->priority.bits.prio0 = 3;
+                        board->pieces[row][col]->sprite->priority.prio0 = 3;
                     }
                     else
                     {
@@ -464,7 +464,7 @@ void barrel_board_step(struct BarrelBoard *board, struct MiniObjList *list)
                         {
                         case BARREL_UNDER_WAY:
                             barrel_set_color(piece, board->values[row][col]);
-                            piece->sprite->priority.bits.prio0 = 2;
+                            piece->sprite->priority.prio0 = 2;
                             mini_obj_set_pos(piece, BINK_THROW_X, 0, BINK_THROW_Y);
                             THROW_BARREL(piece, 0, row);
                             piece->depth = 5 - col;
@@ -472,7 +472,7 @@ void barrel_board_step(struct BarrelBoard *board, struct MiniObjList *list)
                             result = 1;
                             break;
                         case BARREL_THROWN_IN:
-                            piece->sprite->priority.bits.prio0 = 3;
+                            piece->sprite->priority.prio0 = 3;
                             mini_obj_move_to(piece, BARREL_X(col), 0, BARREL_Y(row), col * 16, MOVE_STEADY);
                             piece->frame = BARREL_AT_REST;
                             break;
@@ -494,7 +494,7 @@ void barrel_board_step(struct BarrelBoard *board, struct MiniObjList *list)
                 sprite_set_anim(board->bink->sprite, BARREL_ANIM_BINK, 0, NULL, 0);
                 grid_draw_cells(8, 5, BARREL_BOARD_SIZE, BARREL_BOARD_SIZE, 0);
             }
-            else if (board->bink->sprite->flags.bits.hold)
+            else if (board->bink->sprite->flags.hold)
             {
                 sprite_set_anim(board->bink->sprite, BARREL_ANIM_BINK_WAIT, 0, NULL, 0);
             }
@@ -515,7 +515,7 @@ void barrel_board_step(struct BarrelBoard *board, struct MiniObjList *list)
                         {
                         case BARREL_UNDER_WAY:
                             barrel_set_color(piece, board->values[row][col]);
-                            piece->sprite->priority.bits.prio0 = 2;
+                            piece->sprite->priority.prio0 = 2;
                             mini_obj_set_pos(piece, BINK_THROW_X, 0, BINK_THROW_Y);
                             THROW_BARREL(piece, col, 0);
                             piece->depth = 5 - col;
@@ -523,7 +523,7 @@ void barrel_board_step(struct BarrelBoard *board, struct MiniObjList *list)
                             result = 1;
                             break;
                         case BARREL_THROWN_IN:
-                            piece->sprite->priority.bits.prio0 = 3;
+                            piece->sprite->priority.prio0 = 3;
                             mini_obj_move_to(piece, BARREL_X(col), 0, BARREL_Y(row), row * 16, MOVE_STEADY);
                             piece->frame = BARREL_AT_REST;
                             break;
@@ -545,7 +545,7 @@ void barrel_board_step(struct BarrelBoard *board, struct MiniObjList *list)
                 sprite_set_anim(board->bink->sprite, BARREL_ANIM_BINK, 0, NULL, 0);
                 grid_draw_cells(8, 5, BARREL_BOARD_SIZE, BARREL_BOARD_SIZE, 0);
             }
-            else if (board->bink->sprite->flags.bits.hold)
+            else if (board->bink->sprite->flags.hold)
             {
                 sprite_set_anim(board->bink->sprite, BARREL_ANIM_BINK_WAIT, 0, NULL, 0);
             }
@@ -999,7 +999,7 @@ struct BarrelMarks *barrel_marks_init(struct BarrelMarks *marks, struct MiniObjL
     mini_obj_create_sprite(marks->row, 4, SPRITE_BARREL_GAME, 0, BARREL_ANIM_ROW_MARK, 2);
     marks->row->pos.x = 0x6E00;
     sprite = marks->row->sprite;
-    sprite->flags.bits.hold = 1;
+    sprite->flags.hold = 1;
 
     marks->column = mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagBarrelColumnMark, 0),
                                   BARREL_OBJ_COLUMN_MARK);
@@ -1007,7 +1007,7 @@ struct BarrelMarks *barrel_marks_init(struct BarrelMarks *marks, struct MiniObjL
     mini_obj_create_sprite(marks->column, 4, SPRITE_BARREL_GAME, 0, BARREL_ANIM_COLUMN_MARK, 2);
     marks->column->pos.z = 0x5C00;
     sprite = marks->column->sprite;
-    sprite->flags.bits.hold = 1;
+    sprite->flags.hold = 1;
 
     barrel_marks_hide(marks);
     return marks;
@@ -1027,14 +1027,14 @@ void barrel_marks_step(struct BarrelMarks *marks, struct BarrelBoard *board, u32
         switch (marks->base.anim)
         {
         case MARKS_PRESSED:
-            marks->row->sprite->flags.bits.hold = 0;
-            marks->column->sprite->flags.bits.hold = 0;
-            marks->row->sprite->flags.bits.mode = ANIM_LOOP;
-            marks->column->sprite->flags.bits.mode = ANIM_LOOP;
+            marks->row->sprite->flags.hold = 0;
+            marks->column->sprite->flags.hold = 0;
+            marks->row->sprite->flags.mode = ANIM_LOOP;
+            marks->column->sprite->flags.mode = ANIM_LOOP;
             break;
         case MARKS_IDLE:
-            marks->row->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-            marks->column->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+            marks->row->sprite->flags.mode = ANIM_HOLD_LAST;
+            marks->column->sprite->flags.mode = ANIM_HOLD_LAST;
             break;
         }
     }

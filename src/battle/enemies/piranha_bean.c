@@ -89,20 +89,20 @@ void piranha_bean_spit_release(struct Actor *obj)
     struct Actor *shot;
     struct Actor *target;
 
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 7, 0, 0);
         play_sound(SE_ENEMY_SHOOT, -1);
         effect_spawn_at(0x2177, obj->baseX / 256, obj->baseY / 256 + 2, obj->baseZ / 256, obj);
         shot = actor_spawn(obj->part, 0x4103, obj->baseX / 256 - 0x11, obj->baseY / 256 + 5,
-                           obj->baseZ / 256 + 0x17, obj->sprite->oam.flip.x, 1);
+                           obj->baseZ / 256 + 0x17, obj->sprite->oam.flipX, 1);
         obj->child = shot;
-        shot->showFlags.bits.shadow = 1;
+        shot->showFlags.shadow = 1;
         pass_hit_flags(shot, obj);
         shot->onEnd = actor_end_attack;
         shot->attack = obj->attack;
         shot->target = obj->target;
-        shot->target->mode.bits.hurt = 0;
+        shot->target->mode.hurt = 0;
         contact_list_add_enemy(shot);
         BEAN_SHOT_START(shot);
         shot->targetX = obj->target->part->homeX - ((shot->u.dx - 4) << 8);
@@ -117,15 +117,15 @@ void piranha_bean_boomerang_release(struct Actor *obj)
 {
     struct Actor *shot;
 
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 0xB, 0, 0);
         play_sound(0x62, -1);
         effect_spawn_at(0x217F, obj->baseX / 256, obj->baseY / 256 + 2, obj->baseZ / 256, obj);
         shot = actor_spawn(obj->part, 0x4104, obj->baseX / 256 - 0x18, obj->baseY / 256 + 5,
-                           obj->baseZ / 256 + 0x1D, obj->sprite->oam.flip.x, 1);
+                           obj->baseZ / 256 + 0x1D, obj->sprite->oam.flipX, 1);
         obj->child = shot;
-        shot->showFlags.bits.shadow = 1;
+        shot->showFlags.shadow = 1;
         pass_hit_flags(shot, obj);
         SEND_SHOT(shot, obj);
         BEAN_SHOT_START(shot);
@@ -196,7 +196,7 @@ void bean_boomerang_return(struct Actor *part)
     {
         play_sound(0xAE, -1);
         sprite_set_action(&part->part->body, 0xD, 0, 0);
-        part->part->body.sprite->oam.flip.x = 0;
+        part->part->body.sprite->oam.flipX = 0;
         part->part->body.state = piranha_bean_boomerang_catch;
         actor_release(part);
     }
@@ -213,7 +213,7 @@ void bean_ball_bounce(struct Actor *obj)
 
 void piranha_bean_boomerang_catch(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 0, 0, 0);
         obj->state = enemy_go_home_when_there;
@@ -222,7 +222,7 @@ void piranha_bean_boomerang_catch(struct Actor *obj)
 
 void piranha_bean_boomerang_wait(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 0, 0, 0);
         obj->state = NULL;
@@ -231,7 +231,7 @@ void piranha_bean_boomerang_wait(struct Actor *obj)
 
 void piranha_bean_spit_end(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 0, 0, 0);
         obj->state = enemy_go_home_when_there;
@@ -272,7 +272,7 @@ void piranha_bean_spit_start(struct Actor *obj)
 
 void piranha_bean_boomerang_chew(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 9, 0, 0);
         obj->timer = 0x3C;
@@ -282,7 +282,7 @@ void piranha_bean_boomerang_chew(struct Actor *obj)
 
 void piranha_bean_spit_aim(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 5, 0, 0);
         obj->timer = obj->work.args.delay;

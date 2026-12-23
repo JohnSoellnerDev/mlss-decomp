@@ -228,7 +228,7 @@ void battle_setup_place_parts(struct TaskNode *task)
     for (i = 0; i < 6; i++)
     {
         parts = gWorld->slots;
-        if (slots[i].ring != 0 && parts[i]->template->status.bits.mainPart)
+        if (slots[i].ring != 0 && (parts[i]->template->status & IS_MAIN_PART))
         {
             for (j = 0; j < 6; j++)
             {
@@ -322,7 +322,7 @@ void battle_setup_make_shadows(struct TaskNode *task)
             frameCount = 0;
             sprite_draw(obj, gModelCtx->oamNodes, &frameCount);
             span = obj->vramSize;
-            obj->loadFlags.bits.ownsTiles = 0;
+            obj->loadFlags.ownsTiles = 0;
             sprite_delete(obj);
             gWorld->shadows[i] = out;
             *out = frameCount;
@@ -359,7 +359,7 @@ void battle_setup_make_shadows(struct TaskNode *task)
         for (i = 0; i < 8; i++)
         {
             part = gWorld->slots[i];
-            if (part->body.mode.bits.side == SIDE_ENEMY || part->body.mode.bits.side == SIDE_HERO)
+            if (part->body.mode.side == SIDE_ENEMY || part->body.mode.side == SIDE_HERO)
             {
                 pose = &part->body;
                 poseFrames = part->body.sprite->frameCount;
@@ -382,7 +382,7 @@ void battle_setup_load_sprites(struct TaskNode *task)
         {
             struct ActorPart *part = gWorld->slots[i];
 
-            if (part->body.mode.bits.side == SIDE_ENEMY)
+            if (part->body.mode.side == SIDE_ENEMY)
                 load_template_sprites(part->id);
         }
         load_sprite_tiles(0x7001);
@@ -462,7 +462,7 @@ void battle_setup_start_script(struct TaskNode *task)
         gWorld->tileWindow->tileHeaps[0] = battle_script_create_text(gWorld->cur, 0, 0x06004020, 0x3FE0, 0xC);
         gWorld->tileWindow->tileHeaps[1] = battle_script_create_text(gWorld->cur, 1, 0x060082C0, 0x3D40, 0xC);
         battle_script_init_text_layer(gWorld->cur, 0, 2, 0xF, gWorld->tileWindow->tilemap, 0, 0x7000, 0xF);
-        gWorld->turnFlags.bits.menuOpen = 0;
+        gWorld->turnFlags.menuOpen = 0;
         battle_script_start_main(gWorld->cur, gBattles[gWorld->battle].script);
         task->fn = battle_setup_wait_script;
     }
@@ -482,11 +482,11 @@ void battle_opening_start(struct TaskNode *task)
         u32 animValue;
         s32 *animSlot;
 
-        gWorld->mode.bits.phase = 1;
+        gWorld->mode.phase = 1;
         task->obj = NULL;
-        part = !gWorld->status.bits.luigiLeads ? gWorld->slots[SLOT_MARIO] : gWorld->slots[SLOT_LUIGI];
+        part = !gWorld->status.luigiLeads ? gWorld->slots[SLOT_MARIO] : gWorld->slots[SLOT_LUIGI];
         partObj = &part->body;
-        if (part->body.mode.bits.side == SIDE_HERO)
+        if (part->body.mode.side == SIDE_HERO)
             task->obj = partObj;
         obj = task->obj;
         if (obj == NULL)
@@ -548,7 +548,7 @@ void load_all_slot_effects(void)
         {
             struct ActorPart *part = gWorld->slots[partIndex];
 
-            if ((part->body.mode.bits.side == SIDE_ENEMY || part->body.mode.bits.side == SIDE_HERO) &&
+            if ((part->body.mode.side == SIDE_ENEMY || part->body.mode.side == SIDE_HERO) &&
                 part->setup != NULL)
                 load_effect_sprites(part->setup->tileBlockList);
         }
@@ -569,7 +569,7 @@ void actor_move_above_enemies(struct Actor *obj)
         struct ActorPart *part = gWorld->slots[i];
         struct Actor *pose = &part->body;
 
-        if (part->body.mode.bits.side == SIDE_ENEMY)
+        if (part->body.mode.side == SIDE_ENEMY)
         {
             s32 partTop;
 
@@ -643,14 +643,14 @@ void opening_hit_enemies(struct Actor *obj)
     {
         slotPart = gWorld->slots[slot];
         target = &slotPart->body;
-        if (slotPart->body.mode.bits.side == SIDE_ENEMY)
+        if (slotPart->body.mode.side == SIDE_ENEMY)
         {
             damage = hit_damage(obj->part->pow, target->part->def);
             if (obj->work.vars[0] != 0)
                 damage *= 2;
             if (obj->part->gearEffect[0] == GEAR_EFFECT_MUSHROOM_POW)
                 damage = (damage > 0) ? damage + party_gear_bonus() : damage - party_gear_bonus();
-            if (gWorld->flags.bits.doubleDamage)
+            if (gWorld->flags.doubleDamage)
                 damage *= 2;
             if (target->part->hp <= damage)
             {
@@ -682,7 +682,7 @@ static inline void show_part_scaled(struct Actor *obj, s32 index)
     s32 ratio;
     s16 kind;
 
-    if ((part->body.mode.byte & MODE_SIDE) == 4)
+    if (part->body.mode.side == SIDE_ENEMY)
     {
         objSize = obj->part->stache;
         slotSize = slotObj->part->stache;
@@ -722,12 +722,9 @@ void opening_stun_start(struct TaskNode *task)
     s32 anim;
     s32 part;
 
-    variant = gWorld->status.byte & 1;
-    anim = 0x2054;
-    if (variant == 0)
-        anim -= 0x2F;
+    anim = !gWorld->status.luigiLeads ? 0x2025 : 0x2054;
     sprite_set_action(obj, 3, anim, 0);
-    obj->sprite->flags.bits.mode = ANIM_LOOP;
+    obj->sprite->flags.mode = ANIM_LOOP;
     effect_spawn_at(0x1E0, BASE_PX(obj), obj);
     for (part = 0; part < 6; part++)
         show_part_scaled(obj, part);
@@ -752,7 +749,7 @@ void opening_hurt_start(struct TaskNode *task)
 
     actor_move_above_enemies(obj);
     damage = rand_below(3, mt19937_next()) + 1;
-    if (gWorld->flags.bits.doubleDamage)
+    if (gWorld->flags.doubleDamage)
         damage <<= 1;
     hp = &obj->part->hp;
     if (*hp <= damage)
@@ -763,10 +760,10 @@ void opening_hurt_start(struct TaskNode *task)
     number_popup(damage, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100 + obj->ofsZ, 1, 0xB,
                  NULL);
     anim = gHeroPoseSprites[0][1][2];
-    if (gWorld->status.bits.luigiLeads)
+    if (gWorld->status.luigiLeads)
         anim++;
     sprite_set_action(obj, 0, anim, 0);
-    obj->sprite->flags.bits.mode = ANIM_LOOP;
+    obj->sprite->flags.mode = ANIM_LOOP;
     task->timer = 4;
     /* first hop: (home + 3 * position) / 4 */
     div = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div);
@@ -815,12 +812,12 @@ void opening_hurt_arrive(struct TaskNode *task)
 
     if (head->hp == 0)
     {
-        head->battleFlags.bits.goingDown = 1;
+        head->battleFlags.goingDown = 1;
         late_task_add(hero_ko_start, obj);
         task->fn = opening_hurt_wait_ko;
         task->timer = 0;
-        gWorld->ko.bits.state = KO_DOWN;
-        gWorld->ko.bits.hero = ~obj->part->id;
+        gWorld->ko.state = KO_DOWN;
+        gWorld->ko.hero = ~obj->part->id;
     }
     else if (task->timer > 0)
     {
@@ -829,7 +826,7 @@ void opening_hurt_arrive(struct TaskNode *task)
     else
     {
         sprite_set_action(obj, 0, -1, 0);
-        obj->sprite->flags.bits.mode = ANIM_LOOP;
+        obj->sprite->flags.mode = ANIM_LOOP;
         task->fn = battle_opening_end;
     }
 }
@@ -842,10 +839,7 @@ void opening_trip_start(struct TaskNode *task)
     s32 flag;
 
     status_try_tripped(obj->part, 0xC8);
-    flag = gWorld->status.byte & 1;
-    effectType = 0x166;
-    if (flag == 0)
-        effectType -= 0xC;
+    effectType = !gWorld->status.luigiLeads ? 0x15A : 0x166;
     effect_spawn_at(effectType, BASE_PX(obj), obj);
     task->timer = 0x3C;
     task->fn = opening_trip_fade_in;
@@ -856,7 +850,7 @@ void opening_hurt_wait_ko(struct TaskNode *task)
 {
     struct Actor *obj = task->obj;
 
-    if (!obj->part->battleFlags.bits.goingDown)
+    if (!obj->part->battleFlags.goingDown)
         task->fn = battle_opening_end;
 }
 
@@ -888,7 +882,7 @@ void opening_jump_start(struct TaskNode *task)
     path_set_end(obj, x, y, 0, 0x100);
     path_set_jump(obj, 0x600, obj->baseZ / 0x100 + 0x20);
     sprite_set_action(obj, 5, 0, 0);
-    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+    obj->sprite->flags.mode = ANIM_HOLD_LAST;
     task->timer = 0x14;
     task->fn = opening_jump_fade_in;
 }
@@ -1021,8 +1015,7 @@ void load_slot_effects(s32 slot)
     if (slot > 5)
         return;
     part = gWorld->slots[slot];
-    if ((part->body.mode.bits.side == SIDE_ENEMY || part->body.mode.bits.side == SIDE_HERO) &&
-        part->setup != NULL)
+    if ((part->body.mode.side == SIDE_ENEMY || part->body.mode.side == SIDE_HERO) && part->setup != NULL)
         load_effect_sprites(part->setup->tileBlockList);
 }
 
@@ -1048,9 +1041,9 @@ void battle_setup_load_effects(struct TaskNode *task)
 /* Waits until the battle's script lets the battle start. */
 void battle_setup_wait_script(struct TaskNode *task)
 {
-    if (gWorld->turnFlags.bits.menuOpen)
+    if (gWorld->turnFlags.menuOpen)
     {
-        gWorld->turnFlags.bits.menuOpen = 0;
+        gWorld->turnFlags.menuOpen = 0;
         task_pause(&gWorld->cur->task);
         task->fn = battle_setup_load_effects;
         task->fn(task);
@@ -1123,7 +1116,7 @@ void opening_stun_wait(struct TaskNode *task)
     else
     {
         sprite_set_action(obj, 0, -1, 0);
-        obj->sprite->flags.bits.mode = ANIM_LOOP;
+        obj->sprite->flags.mode = ANIM_LOOP;
         task->fn = battle_opening_end;
     }
 }
@@ -1161,7 +1154,7 @@ void opening_jump_rise(struct TaskNode *task)
     if (obj->baseZ >= obj->posZ)
     {
         sprite_set_action(obj, 6, 0, 0);
-        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        obj->sprite->flags.mode = ANIM_HOLD_LAST;
         task->fn = opening_jump_fall;
     }
 }
@@ -1185,10 +1178,10 @@ void opening_jump_land(struct TaskNode *task)
     struct Actor *obj = task->obj;
 
     opening_count_to_hit(task, obj);
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 0, 0, 0);
-        obj->sprite->flags.bits.mode = ANIM_LOOP;
+        obj->sprite->flags.mode = ANIM_LOOP;
         task->fn = opening_jump_wait_numbers;
     }
 }
@@ -1207,9 +1200,9 @@ void opening_jump_wait_numbers(struct TaskNode *task)
         if ((u16)left == 0)
             opening_hit_enemies(obj);
     }
-    else if (gWorld->displayFlags.bits.popupBusy)
+    else if (gWorld->displayFlags.popupBusy)
     {
-        gWorld->displayFlags.bits.popupBusy = 0;
+        gWorld->displayFlags.popupBusy = 0;
     }
     else
     {
@@ -1229,7 +1222,7 @@ void battle_create_sprites(void)
     {
         struct Sprite *sprite = sprite_new(0, -1, 1, -1, -1, -1, -1);
 
-        sprite->gfx.bits.ownPalette = 1;
+        sprite->gfx.ownPalette = 1;
         parts[i].sprite = sprite;
         parts[i].body.sprite = sprite;
         sprite_list_remove(sprite);
@@ -1315,12 +1308,12 @@ void battle_update_vram(u8 startLine)
                 gWorld->uploadTop = gWorld->uploadTop - 1;
         }
     }
-    gWorld->displayFlags.bits.unpackBusy = 0;
+    gWorld->displayFlags.unpackBusy = 0;
     for (i = 0; i < 0x20; i++)
     {
         if (gUnpackQueue[i] != NULL)
         {
-            gWorld->displayFlags.bits.unpackBusy = 1;
+            gWorld->displayFlags.unpackBusy = 1;
             break;
         }
     }
@@ -1535,7 +1528,7 @@ s32 mark_loaded_tiles(void)
 {
     struct BlockListEntry *freeEntry;
 
-    if (gWorld->displayFlags.bits.unpackBusy)
+    if (gWorld->displayFlags.unpackBusy)
         return 1;
     freeEntry = &gWorkBuf->blocks[47];
     while (freeEntry->id != 0)
@@ -1585,7 +1578,7 @@ void load_sprite_tiles(u32 key)
 /* Whether tiles are still being unpacked. */
 u32 is_unpacking(void)
 {
-    if (gWorld->displayFlags.bits.unpackBusy)
+    if (gWorld->displayFlags.unpackBusy)
         return 1;
     return 0;
 }

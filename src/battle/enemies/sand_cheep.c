@@ -21,7 +21,7 @@
 
 void sand_fish_approach(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         struct Actor *target = obj->target;
 
@@ -44,12 +44,12 @@ void sand_fish_emerge(struct Actor *obj)
     s32 frames;
     s32 curve;
 
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         if (obj->work.pick.variant == 0)
         {
             effect_spawn_at(0x1296, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100, obj);
-            child = actor_spawn(obj->part, 0x40F8, BASE_PX(obj), obj->sprite->oam.bits.flipX, 1);
+            child = actor_spawn(obj->part, 0x40F8, BASE_PX(obj), obj->sprite->oam.flipX, 1);
             obj->child = child;
             obj_child_flags(obj, child, 1);
             SEND_SHOT(child, obj);
@@ -120,7 +120,7 @@ s32 sand_cheep_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
 
 void sharkbone_bite_open(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 0xA, 0, 0);
         obj->timer = 3;
@@ -188,7 +188,7 @@ void sand_cheep_hit_wait(struct Actor *obj)
 
 void sharkbone_bite_snap(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone && --obj->timer <= 0)
+    if (obj->sprite->flags.animDone && --obj->timer <= 0)
     {
         sprite_set_action(obj, 0xB, 0, 0);
         actor_spawn_hitbox(obj, 0x1471);
@@ -200,7 +200,7 @@ void sharkbone_bite_snap(struct Actor *obj)
 
 void sand_cheep_leap_sink(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 7, 0, 0);
         obj->state = sand_cheep_leap_swim_off;
@@ -230,7 +230,7 @@ s32 sharkbone_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
 
 void sharkbone_bite_hold(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 0xC, 0, 0);
         actor_spawn_hitbox(obj, 0x1485);
@@ -261,7 +261,7 @@ void sharkbone_hit_wait(struct Actor *obj)
 
 void sharkbone_bite_end(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 0, 0, 0);
         obj->state = enemy_go_home;
@@ -270,7 +270,7 @@ void sharkbone_bite_end(struct Actor *obj)
 
 void sharkbone_bite_close(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone && --obj->timer <= 0)
+    if (obj->sprite->flags.animDone && --obj->timer <= 0)
     {
         sprite_set_action(obj, 0xD, 0, 0);
         obj->state = sharkbone_bite_end;

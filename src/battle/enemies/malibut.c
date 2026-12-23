@@ -20,7 +20,7 @@
 #define BUBBLE_CREATE(obj, shot, up, scale)                                                            \
     {                                                                                                  \
         shot = actor_spawn((obj)->part, 0x40F1, (obj)->baseX / 0x100 - 0x10, (obj)->baseY / 0x100 + 2, \
-                           (obj)->baseZ / 0x100 + up, (obj)->sprite->oam.bits.flipX, 1);               \
+                           (obj)->baseZ / 0x100 + up, (obj)->sprite->oam.flipX, 1);                    \
         (shot)->sprite->scaleX = scale;                                                                \
         (shot)->sprite->scaleY = scale;                                                                \
         (obj)->child = shot;                                                                           \
@@ -33,7 +33,7 @@ void malibut_bubble_blow(struct Actor *obj)
 {
     struct Actor *shot;
 
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         PLAY_ONCE(obj, 4);
         effect_spawn_at(0x1079, BASE_PX(obj), obj);
@@ -68,7 +68,7 @@ void malibut_bubble_fly(struct Actor *obj)
 {
     s32 offsetX;
 
-    if (obj->sprite->flags.bits.animDone && obj->u.dx != 0)
+    if (obj->sprite->flags.animDone && obj->u.dx != 0)
     {
         sprite_set_action(obj, 0, 0, 0);
         obj->u.dx = 0;
@@ -87,11 +87,11 @@ void malibut_toss_throw(struct Actor *obj)
 {
     struct Actor *shot;
 
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 7, 0, 0);
         shot = actor_spawn(obj->part, 0x40F2, obj->baseX / 0x100 - 9, obj->baseY / 0x100,
-                           obj->baseZ / 0x100 + 0xF, obj->sprite->oam.bits.flipX, 1);
+                           obj->baseZ / 0x100 + 0xF, obj->sprite->oam.flipX, 1);
         obj->child = shot;
         obj_child_flags(obj, shot, 1);
         SEND_SHOT(shot, obj);
@@ -131,7 +131,7 @@ s32 malibut_ball_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kin
 
 void malibut_toss_end(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 0, 0, 0);
         obj->state = NULL;
@@ -160,7 +160,7 @@ s32 malibut_bubble_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 k
 
 void malibut_bubble_recover(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 0, 0, 0);
         obj->state = malibut_bubble_end;
@@ -272,13 +272,13 @@ void malibut_gesture_wait(struct Actor *obj)
 {
     if (++obj->timer == 0xF)
         play_sound(0xB5, -1);
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
         obj->state = NULL;
 }
 
 void malibut_bubble_breathe_out(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 3, 0, 0);
         obj->state = malibut_bubble_blow;
@@ -287,6 +287,6 @@ void malibut_bubble_breathe_out(struct Actor *obj)
 
 void malibut_breathe_in_end(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
         obj->state = NULL;
 }

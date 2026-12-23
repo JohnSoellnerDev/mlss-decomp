@@ -39,12 +39,12 @@ extern const u16 gSpriteSelectAnimTable[];
 #define BLOCK_LOOK(bits) (((u32)(bits) << 26) >> 29)
 
 /* A sprite takes the place of another one in the drawing order. */
-#define COPY_SPRITE_ORDER(to, from)                          \
-    (to)->depth = (from)->depth;                             \
-    (to)->priority.bits.prio0 = (from)->priority.bits.prio0; \
-    (to)->priority.bits.prio1 = (from)->priority.bits.prio1; \
-    (to)->priority.bits.prio2 = (from)->priority.bits.prio2; \
-    (to)->priority.bits.prio3 = (from)->priority.bits.prio3;
+#define COPY_SPRITE_ORDER(to, from)                \
+    (to)->depth = (from)->depth;                   \
+    (to)->priority.prio0 = (from)->priority.prio0; \
+    (to)->priority.prio1 = (from)->priority.prio1; \
+    (to)->priority.prio2 = (from)->priority.prio2; \
+    (to)->priority.prio3 = (from)->priority.prio3;
 
 /* Puts a block back to its state before the first hit. */
 static inline void block_reset_hits(struct FieldObj *block)
@@ -189,18 +189,18 @@ void block_create_sprites(struct FieldObj *block, const u16 *spriteIds, const u1
     {
         s32 tileCount = read_packed_length(sprite->tileJob->src) >> 5;
 
-        if (tileCount > sprite->gfx.bits.tileCount)
-            sprite->gfx.bits.tileCount = tileCount;
+        if (tileCount > sprite->gfx.tileCount)
+            sprite->gfx.tileCount = tileCount;
     }
     if (block->spriteSave.valid)
     {
-        sprite->priority.bits.prio0 = block->spriteSave.prio0;
-        sprite->priority.bits.prio1 = block->spriteSave.prio1;
+        sprite->priority.prio0 = block->spriteSave.prio0;
+        sprite->priority.prio1 = block->spriteSave.prio1;
     }
     else
     {
-        sprite->priority.bits.prio1 = 1;
-        sprite->priority.bits.prio0 = 1;
+        sprite->priority.prio1 = 1;
+        sprite->priority.prio0 = 1;
     }
     block->sprite = sprite;
     block->spriteSave.valid = 0;

@@ -46,7 +46,7 @@ void bros_start_spit(struct Room *room)
     bro_set_sprite(room->back, BRO_SPRITE_LUIGI_HAMMER);
     obj_jump_to_height(room->back, 16, BRO_JUMP_GRAVITY >> room->underwater, room->walkSpeed);
     BROS_RESET_ANIM_SPEED(room);
-    room->back->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+    room->back->sprite->flags.mode = ANIM_HOLD_LAST;
     room->inAction = 1;
     play_sound(SOUND_HAMMER_SWING, -1);
 }
@@ -164,7 +164,7 @@ void bros_step_water(struct Room *room)
                     play_sound(SOUND_SPLASH, -1);
                 }
             }
-            if (!room->back->sprite->flags.bits.animDone)
+            if (!room->back->sprite->flags.animDone)
                 return;
             room->timer = 20;
 

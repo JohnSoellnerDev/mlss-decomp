@@ -19,7 +19,7 @@
 
 void eeker_lob_approach(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 3, 0, 0);
         MOVE_TO(obj, obj->target->part->homeX + 0x1800, obj->target->part->homeY, obj->baseZ, 0x200);
@@ -32,16 +32,16 @@ void eeker_lob_charge(struct Actor *obj)
 {
     struct Actor *child;
 
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         play_sound(0x116, -1);
         obj->work.eeker.step = 0;
         sprite_set_action(obj, 5, 0, 0);
         child = actor_spawn(obj->part, 0x40A5, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100,
-                            obj->sprite->oam.bits.flipX, 1);
+                            obj->sprite->oam.flipX, 1);
         obj->child = child;
-        child->flags.bits.noShadow = 1;
-        child->flags.bits.attached = 1;
+        child->flags.noShadow = 1;
+        child->flags.attached = 1;
         obj->sprite->animSpeed = obj->work.eeker.animSpeed;
         contact_list_add_enemy(obj);
         obj->handlers[CONTACT_HAMMER] = eeker_hit_by_hammer;
@@ -59,16 +59,16 @@ void eeker_lob_charge_on(struct Actor *obj)
         obj->handlers[CONTACT_HAMMER] = eeker_hit_by_hammer;
         obj->work.eeker.step++;
     }
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         actor_release(obj->child);
         obj->work.eeker.step |= 0x10;
         sprite_set_action(obj, 6, 0, 0);
         child = actor_spawn(obj->part, 0x40A5, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100,
-                            obj->sprite->oam.bits.flipX, 1);
+                            obj->sprite->oam.flipX, 1);
         obj->child = child;
-        child->flags.bits.noShadow = 1;
-        child->flags.bits.attached = 1;
+        child->flags.noShadow = 1;
+        child->flags.attached = 1;
         obj->state = eeker_lob_step_back;
     }
 }
@@ -83,17 +83,17 @@ void eeker_lob_step_back(struct Actor *obj)
         obj->handlers[CONTACT_HAMMER] = eeker_hit_by_hammer;
         obj->work.eeker.step++;
     }
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         actor_release(obj->child);
         contact_list_remove(obj);
         sprite_set_action(obj, 7, 0, 0);
         obj->sprite->animSpeed = 0x10;
         child = actor_spawn(obj->part, 0x40A5, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100,
-                            obj->sprite->oam.bits.flipX, 1);
+                            obj->sprite->oam.flipX, 1);
         obj->child = child;
-        child->flags.bits.noShadow = 1;
-        child->flags.bits.attached = 1;
+        child->flags.noShadow = 1;
+        child->flags.attached = 1;
         MOVE_TO(obj, obj->target->part->homeX + 0x3000, obj->target->part->homeY, obj->baseZ, 0x200);
         obj->state = eeker_lob_ready;
     }
@@ -108,7 +108,7 @@ void eeker_spawn_drop(struct Actor *obj)
     s32 curve;
 
     child = actor_spawn(obj->part, 0x40A4, obj->baseX / 0x100, obj->baseY / 0x100 + 2,
-                        obj->baseZ / 0x100 + 0x20, obj->sprite->oam.bits.flipX, 1);
+                        obj->baseZ / 0x100 + 0x20, obj->sprite->oam.flipX, 1);
     /* walks to the end of the child list (the result is unused) */
     for (walk = obj->child; walk != NULL; walk = walk->child)
     {
@@ -197,7 +197,7 @@ void eeker_drop_fly(struct Actor *obj)
 
 void eeker_lunge_approach(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 0xD, 0, 0);
         MOVE_TO(obj, obj->target->part->homeX + 0x3000, obj->target->part->homeY, obj->baseZ, 0x180);
@@ -283,7 +283,7 @@ s32 eeker_lob(struct Actor *obj)
 
 void eeker_lunge_threaten(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         if (--obj->timer > 0)
         {
@@ -310,7 +310,7 @@ void eeker_lunge_start(struct Actor *obj)
 
 void eeker_lob_aim(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone && --obj->timer <= 0)
+    if (obj->sprite->flags.animDone && --obj->timer <= 0)
     {
         sprite_set_action(obj, 8, 0, 0);
         obj->timer = obj->work.eeker.count;
@@ -327,7 +327,7 @@ void eeker_lob_start(struct Actor *obj)
 
 void eeker_lunge_threaten_on(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         if (--obj->timer > 0)
         {
@@ -344,7 +344,7 @@ void eeker_lunge_threaten_on(struct Actor *obj)
 
 void eeker_lob_throw(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 9, 0, 0);
         effect_spawn_at(0x112B, BASE_PX(obj), obj);
@@ -362,7 +362,7 @@ void eeker_lunge_strike(struct Actor *obj)
 
 void eeker_lob_next(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         if (--obj->timer > 0)
         {
@@ -389,13 +389,13 @@ void eeker_lunge_hit(struct Actor *obj)
 
 void eeker_lob_done(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
         obj->state = eeker_lob_wait_drops;
 }
 
 void eeker_lob_wait_next(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone && --obj->work.eeker.step <= 0)
+    if (obj->sprite->flags.animDone && --obj->work.eeker.step <= 0)
     {
         sprite_set_action(obj, 8, 0, 0);
         obj->state = eeker_lob_throw;

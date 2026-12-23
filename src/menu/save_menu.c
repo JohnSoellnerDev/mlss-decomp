@@ -457,7 +457,7 @@ void save_menu_update(struct SaveMenu *obj)
 
             if (obj->nameWritten != 1)
                 break;
-            if (obj->cover[0]->flags.bits.animDone)
+            if (obj->cover[0]->flags.animDone)
             {
                 music_resume_players(obj->songMask, obj->songs, 0xFF);
                 obj->task.state = SAVE_MENU_FADE_OUT;
@@ -503,15 +503,15 @@ void save_menu_update(struct SaveMenu *obj)
                 SAVE_MENU_REDRAW(obj, REDRAW_BOX_AND_NAME);
                 break;
             }
-            if (!obj->cover[0]->flags.bits.hold)
+            if (!obj->cover[0]->flags.hold)
                 break;
             gSys.soundOn = 1;
             gSys.maySleep = 1;
             gSys.resetCombo = 1;
             for (i = 0; i < 5; i++)
             {
-                obj->cover[i]->flags.bits.hold = 0;
-                obj->cover[i]->flags.bits.mode = ANIM_HOLD_LAST;
+                obj->cover[i]->flags.hold = 0;
+                obj->cover[i]->flags.mode = ANIM_HOLD_LAST;
             }
         }
         else if (obj->timer == SAVE_TIMER_WRITING)
@@ -866,17 +866,17 @@ void save_menu_make_sprites(struct SaveMenu *obj)
     obj->writer = sprite_new(5, 0x6005, 0, -1, -1, -1, -1);
     sprite_set_anim(obj->writer, 1, -1, NULL, 0);
     MENU_SPRITE_SHOW(obj->writer, NAME_X, PEN_Y_HIDDEN, 0);
-    obj->writer->flags.bits.hold = 1;
+    obj->writer->flags.hold = 1;
 
     obj->eraser = sprite_new(5, 0x6005, 0, -1, -1, -1, -1);
     sprite_set_anim(obj->eraser, 7, -1, NULL, 0);
     MENU_SPRITE_SHOW(obj->eraser, NAME_X, PEN_Y_HIDDEN, 0);
-    obj->eraser->flags.bits.hold = 1;
+    obj->eraser->flags.hold = 1;
 
     obj->writerDone = sprite_new(5, 0x6005, 0, -1, -1, -1, -1);
     sprite_set_anim(obj->writerDone, 8, -1, NULL, 0);
     MENU_SPRITE_SHOW(obj->writerDone, NAME_X, PEN_Y_HIDDEN, 0);
-    obj->writerDone->flags.bits.hold = 1;
+    obj->writerDone->flags.hold = 1;
 
     for (i = 0; i < 4; i++)
     {
@@ -1172,17 +1172,17 @@ void save_menu_step_name(struct SaveMenu *view)
         {
             view->nameStep = NAME_WRITE;
             view->writer->y = PEN_Y;
-            view->writer->flags.bits.hold = 0;
+            view->writer->flags.hold = 0;
         }
         else
         {
             view->nameWritten = 1;
             view->nameStep = NAME_WRITER_RESTS;
             view->writer->y = PEN_Y_HIDDEN;
-            view->writer->flags.bits.hold = 1;
+            view->writer->flags.hold = 1;
             view->writerDone->x = view->writer->x;
             view->writerDone->y = PEN_Y;
-            view->writerDone->flags.bits.hold = 0;
+            view->writerDone->flags.hold = 0;
         }
         break;
 
@@ -1202,18 +1202,18 @@ void save_menu_step_name(struct SaveMenu *view)
         {
             view->nameStep = NAME_WRITER_RESTS;
             view->writer->y = PEN_Y_HIDDEN;
-            view->writer->flags.bits.hold = 1;
+            view->writer->flags.hold = 1;
             view->writerDone->x = view->writer->x;
             view->writerDone->y = PEN_Y;
-            view->writerDone->flags.bits.hold = 0;
+            view->writerDone->flags.hold = 0;
         }
         else
         {
             view->writer->y = PEN_Y_HIDDEN;
-            view->writer->flags.bits.hold = 1;
+            view->writer->flags.hold = 1;
             view->writerDone->x = view->writer->x;
             view->writerDone->y = PEN_Y;
-            view->writerDone->flags.bits.hold = 1;
+            view->writerDone->flags.hold = 1;
             view->nameStep = NAME_WRITER_LEAVES;
         }
         break;
@@ -1222,7 +1222,7 @@ void save_menu_step_name(struct SaveMenu *view)
         if (view->timer == 0)
         {
             view->nameStep = NAME_WRITER_LEAVES;
-            view->writerDone->flags.bits.hold = 1;
+            view->writerDone->flags.hold = 1;
         }
         break;
 
@@ -1247,7 +1247,7 @@ void save_menu_step_name(struct SaveMenu *view)
         }
         view->nameStep = NAME_ERASE;
         view->eraser->y = PEN_Y;
-        view->eraser->flags.bits.hold = 0;
+        view->eraser->flags.hold = 0;
         break;
 
     case NAME_ERASE:
@@ -1265,7 +1265,7 @@ void save_menu_step_name(struct SaveMenu *view)
             {
                 view->nameStep = NAME_ERASER_LEAVES;
                 view->eraser->x = view->newNameStart + NAME_X;
-                view->eraser->flags.bits.hold = 1;
+                view->eraser->flags.hold = 1;
             }
         }
         else if (view->slotFlags & SLOT_OTHER_NAME)
@@ -1279,7 +1279,7 @@ void save_menu_step_name(struct SaveMenu *view)
             {
                 view->nameStep = NAME_ERASER_LEAVES;
                 view->eraser->x = NAME_X;
-                view->eraser->flags.bits.hold = 1;
+                view->eraser->flags.hold = 1;
             }
         }
         break;

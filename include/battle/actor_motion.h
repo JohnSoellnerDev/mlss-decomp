@@ -20,12 +20,12 @@ s32 contact_face(struct Actor *obj, struct Actor *other);
 
 /* Moves obj on a straight line to the target it already has (8.8), at `speed` (8.8 pixels per frame);
  * motionLeft is 0 once it is there */
-#define START_MOVE(obj, speed)           \
-    {                                    \
-        (obj)->flags.bits.absTarget = 1; \
-        (obj)->motionSpeed = speed;      \
-        (obj)->motionStart = 0;          \
-        start_motion(obj);               \
+#define START_MOVE(obj, speed)      \
+    {                               \
+        (obj)->flags.absTarget = 1; \
+        (obj)->motionSpeed = speed; \
+        (obj)->motionStart = 0;     \
+        start_motion(obj);          \
     }
 
 /* Moves obj on a straight line to (x, y, z) */
@@ -38,15 +38,15 @@ s32 contact_face(struct Actor *obj, struct Actor *other);
     }
 
 /* MOVE_TO; the compiler makes another code of this order */
-#define WALK_TO(obj, x, y, z, speed)     \
-    {                                    \
-        (obj)->targetX = (x);            \
-        (obj)->targetY = (y);            \
-        (obj)->targetZ = (z);            \
-        (obj)->motionSpeed = (speed);    \
-        (obj)->flags.bits.absTarget = 1; \
-        (obj)->motionStart = 0;          \
-        start_motion(obj);               \
+#define WALK_TO(obj, x, y, z, speed)  \
+    {                                 \
+        (obj)->targetX = (x);         \
+        (obj)->targetY = (y);         \
+        (obj)->targetZ = (z);         \
+        (obj)->motionSpeed = (speed); \
+        (obj)->flags.absTarget = 1;   \
+        (obj)->motionStart = 0;       \
+        start_motion(obj);            \
     }
 
 #define MOVE_HOME(obj, speed) MOVE_TO(obj, (obj)->part->homeX, (obj)->part->homeY, (obj)->part->homeZ, speed)

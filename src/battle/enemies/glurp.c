@@ -22,7 +22,7 @@
 /* Where it stops: in front of the hero to strike, 64 pixels away to spit, or right on the hero. */
 void glurp_attack_approach(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         struct ActorPart *ownerPart;
         s32 mode;
@@ -70,13 +70,13 @@ void glurp_spit_shoot(struct Actor *obj)
 {
     struct Actor *shot;
 
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 0xB, 0, 0);
         shot = actor_spawn(obj->part, 0x410E, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100,
-                           obj->baseZ / 0x100 + 8, obj->sprite->oam.bits.flipX, 1);
+                           obj->baseZ / 0x100 + 8, obj->sprite->oam.flipX, 1);
         obj->child = shot;
-        shot->flags.bits.noShadow = 1;
+        shot->flags.noShadow = 1;
         pass_hit_flags(shot, obj);
         shot->state = glurp_spittle_start;
         SEND_SHOT(shot, obj);
@@ -110,7 +110,7 @@ s32 glurp_spittle_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 void glurp_spittle_start(struct Actor *obj)
 {
     obj->posX -= 0x166;
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 1, 0, 0);
         obj->timer = 8;
@@ -140,7 +140,7 @@ void glurp_spit_arrive(struct Actor *obj)
 
 void glurp_attack_go_home(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 3, 0, 0);
         MOVE_HOME(obj, 0x180);
@@ -205,7 +205,7 @@ void glurp_spittle_fly(struct Actor *obj)
 
 void glurp_cover_wind_up(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 0xC, 0, 0);
         obj->timer = 8;
@@ -215,7 +215,7 @@ void glurp_cover_wind_up(struct Actor *obj)
 
 void glurp_spit_wind_up(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 8, 0, 0);
         obj->state = glurp_spit_inhale;
@@ -233,7 +233,7 @@ void glurp_attack_back_home(struct Actor *obj)
 
 void glurp_strike_wind_up(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 5, 0, 0);
         obj->state = glurp_strike_raise;
@@ -257,7 +257,7 @@ void glurp_hit_wait(struct Actor *obj)
 
 void glurp_cover_hit(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone && --obj->timer < 0)
+    if (obj->sprite->flags.animDone && --obj->timer < 0)
     {
         sprite_set_action(obj, 0xD, 0, 0);
         play_sound(SE_ENEMY_STRIKE, -1);
@@ -267,7 +267,7 @@ void glurp_cover_hit(struct Actor *obj)
 
 void glurp_spit_inhale(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         obj->timer = 4;
         sprite_set_action(obj, 9, 0, 0);
@@ -278,7 +278,7 @@ void glurp_spit_inhale(struct Actor *obj)
 
 void glurp_attack_end(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 0, 0, 0);
         obj->state = NULL;
@@ -287,7 +287,7 @@ void glurp_attack_end(struct Actor *obj)
 
 void glurp_attack_recover(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 2, 0, 0);
         obj->state = glurp_attack_go_home;
@@ -296,7 +296,7 @@ void glurp_attack_recover(struct Actor *obj)
 
 void glurp_strike_raise(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 6, 0, 0);
         obj->timer = 1;
@@ -306,7 +306,7 @@ void glurp_strike_raise(struct Actor *obj)
 
 void glurp_spit_open_mouth(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone && --obj->timer < 0)
+    if (obj->sprite->flags.animDone && --obj->timer < 0)
     {
         sprite_set_action(obj, 0xA, 0, 0);
         effect_spawn_at(0x1107, BASE_PX(obj), obj);
@@ -316,7 +316,7 @@ void glurp_spit_open_mouth(struct Actor *obj)
 
 void glurp_strike_hit(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone && --obj->timer < 0)
+    if (obj->sprite->flags.animDone && --obj->timer < 0)
     {
         sprite_set_action(obj, 7, 0, 0);
         gEffectFollower = actor_spawn_hitbox(obj, 0x1428);

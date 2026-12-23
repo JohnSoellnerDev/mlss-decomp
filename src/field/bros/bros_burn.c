@@ -121,13 +121,13 @@ void bros_step_burn(struct Room *room)
             sound_stop_song(HAND_SOUND_READY(room->back));
             BROS_NEXT_ACTION(room->back, room->front);
             OBJ_CALL(room->back, syncFacing, 1);
-            room->back->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+            room->back->sprite->flags.mode = ANIM_HOLD_LAST;
             play_sound(HAND_SOUND_THROW(room->back), -1);
         }
         break;
     case BRO_BURN_LUIGI_THROW:
     case BRO_ZAP_MARIO_THROW:
-        if (room->back->sprite->flags.bits.animDone)
+        if (room->back->sprite->flags.animDone)
         {
             room->back->state = OBJ_STATE_STILL;
             BROS_NEXT_ACTION(room->back, room->front);
@@ -136,8 +136,7 @@ void bros_step_burn(struct Room *room)
         break;
     case BRO_BURN_LUIGI_FLAME:
     case BRO_ZAP_MARIO_FLAME:
-        if (room->back->u.bro.attached->anim != GLOW_THROWN ||
-            !room->back->u.bro.attached->flags.bits.animDone)
+        if (room->back->u.bro.attached->anim != GLOW_THROWN || !room->back->u.bro.attached->flags.animDone)
             break;
         BROS_NEXT_ACTION(room->front, room->back);
         bro_set_sprite(room->front,

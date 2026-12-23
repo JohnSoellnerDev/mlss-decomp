@@ -369,21 +369,21 @@ void bros_update_exhausted(struct Room *room)
 #define BRO_MOVES_BY_ITSELF(who) ((who)->moveMode || (who)->moveHeld)
 
 /* Moves a bro who falls, swims or walks. In water he sinks slowly and does not rise above the surface. */
-#define BRO_FALL_AND_SWIM(room, who)                                                                \
-    if ((who)->action == ACTION_FALL || (who)->action == BRO_SWIM)                                  \
-    {                                                                                               \
-        s32 slowest = (room)->underwater ? WATER_FALL_SPEED : 0;                                    \
-                                                                                                    \
-        if (slowest != 0 && (who)->speedZ < slowest)                                                \
-            (who)->speedZ = slowest;                                                                \
-    }                                                                                               \
-    bro_step_motion(who, (room)->entries);                                                          \
-    if ((who)->action == BRO_SWIM && !BRO_MOVES_BY_ITSELF(who))                                     \
-    {                                                                                               \
-        if ((who)->state == 4 && (who)->sprite->flags.bits.animDone && --(who)->u.bro.counter == 0) \
-            (who)->state = 5;                                                                       \
-        if ((who)->posZ + (who)->zOffset > (who)->u.bro.maxZ)                                       \
-            (who)->zOffset = (who)->u.bro.maxZ - (who)->posZ;                                       \
+#define BRO_FALL_AND_SWIM(room, who)                                                           \
+    if ((who)->action == ACTION_FALL || (who)->action == BRO_SWIM)                             \
+    {                                                                                          \
+        s32 slowest = (room)->underwater ? WATER_FALL_SPEED : 0;                               \
+                                                                                               \
+        if (slowest != 0 && (who)->speedZ < slowest)                                           \
+            (who)->speedZ = slowest;                                                           \
+    }                                                                                          \
+    bro_step_motion(who, (room)->entries);                                                     \
+    if ((who)->action == BRO_SWIM && !BRO_MOVES_BY_ITSELF(who))                                \
+    {                                                                                          \
+        if ((who)->state == 4 && (who)->sprite->flags.animDone && --(who)->u.bro.counter == 0) \
+            (who)->state = 5;                                                                  \
+        if ((who)->posZ + (who)->zOffset > (who)->u.bro.maxZ)                                  \
+            (who)->zOffset = (who)->u.bro.maxZ - (who)->posZ;                                  \
     }
 
 /* Barrels, rocks and blocks are the last of the room's objects. */
@@ -492,7 +492,7 @@ void bros_step_walking(struct Room *room)
             hit = room_find_bean_spot(room, room->front);
             if (hit != -1)
             {
-                if (room->front->u.bro.attached->flags.bits.hidden ||
+                if (room->front->u.bro.attached->flags.hidden ||
                     room->front->u.bro.attached->spriteId != SPRITE_BEAN_SIGN)
                 {
                     bro_attach_bean_sign(room->front);
@@ -511,7 +511,7 @@ void bros_step_walking(struct Room *room)
             }
             else
             {
-                if (!room->front->u.bro.attached->flags.bits.hidden &&
+                if (!room->front->u.bro.attached->flags.hidden &&
                     room->front->u.bro.attached->spriteId == SPRITE_BEAN_SIGN)
                 {
                     sprite_delist(room->front->u.bro.attached);

@@ -19,56 +19,36 @@ enum PaletteSlotMode
  * cleared by palette_anim_stop. */
 struct PaletteSlot
 {
-    union
+    struct
     {
-        u8 byte;
-
-        struct
-        {
-            u8 state : 2; /* 0 = free, 1 = running, 2 = stopped */
-            u8 isObj : 1; /* 1: OBJ palette, 0: BG palette */
-            u8 mode : 3; /* enum PaletteSlotMode */
-            u8 : 2;
-        } __attribute__((packed)) bits;
+        u8 state : 2; /* 0 = free, 1 = running, 2 = stopped */
+        u8 isObj : 1; /* 1: OBJ palette, 0: BG palette */
+        u8 mode : 3; /* enum PaletteSlotMode */
+        u8 : 2;
     } __attribute__((packed)) kind;
 
     /* first and last are the colours the cycle modes rotate; the other modes can take their alternate
      * palettes from the rows `last` and `first`. */
-    union
+    struct
     {
-        u8 byte;
-
-        struct
-        {
-            u8 row : 4;
-            u8 first : 4;
-        } __attribute__((packed)) bits;
+        u8 row : 4;
+        u8 first : 4;
     } __attribute__((packed)) rows;
 
-    union
+    struct
     {
-        u8 byte;
-
-        struct
-        {
-            u8 last : 4;
-            u8 : 4;
-        } __attribute__((packed)) bits;
+        u8 last : 4;
+        u8 : 4;
     } __attribute__((packed)) altRow;
 
     u8 frames; /* per step, nonzero while the slot is in use */
 
     /* Two colours with a time of their own (none if extraFrames is 0). The cycle modes stay extraFrames at
      * them. */
-    union
+    struct
     {
-        u8 byte;
-
-        struct
-        {
-            u8 a : 4;
-            u8 b : 4;
-        } __attribute__((packed)) bits;
+        u8 a : 4;
+        u8 b : 4;
     } __attribute__((packed)) extra;
 
     u8 extraFrames;
@@ -81,15 +61,10 @@ struct PaletteSlot
     s8 direction; /* of the cycle: 1 or -1; 0 = the slot stands still */
 
     /* the palettes being blended */
-    union
+    struct
     {
-        u8 byte;
-
-        struct
-        {
-            u8 step : 4;
-            u8 extraStep : 4;
-        } __attribute__((packed)) bits;
+        u8 step : 4;
+        u8 extraStep : 4;
     } __attribute__((packed)) phase;
 
     u8 filler1A[0x1C - 0x1A];

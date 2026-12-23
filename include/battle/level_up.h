@@ -38,14 +38,14 @@ enum ResultSound
 /* The bro shows an action of his standing sprite. */
 static inline void bro_stand(struct ActorPart *bro, u32 action)
 {
-    if (bro != NULL && bro->body.mode.bits.side == SIDE_HERO)
+    if (bro != NULL && bro->body.mode.side == SIDE_HERO)
     {
         if (bro->id == PART_ID_MARIO)
             sprite_set_action(&bro->body, action, SPRITE_MARIO_STAND, 0);
         else
             sprite_set_action(&bro->body, action, SPRITE_LUIGI_STAND, 0);
-        bro->body.sprite->flags.bits.hold = 0;
-        bro->body.sprite->flags.bits.mode = ANIM_LOOP;
+        bro->body.sprite->flags.hold = 0;
+        bro->body.sprite->flags.mode = ANIM_LOOP;
     }
 }
 

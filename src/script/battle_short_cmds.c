@@ -123,7 +123,7 @@ u32 cmd_battle_control_fade(void *unused0, void *unused1, u32 *cmd)
 u32 cmd_battle_wait_fade(void *unused0, struct ScriptThread *thread)
 {
     if ((u8)palette_fade_state(gWorld->fader) != 0 || battle_fade_running() != 0 ||
-        gWorld->turnFlags.bits.menuOpen || gWorld->objHook != NULL)
+        gWorld->turnFlags.menuOpen || gWorld->objHook != NULL)
     {
         thread->pc = thread->cmdStart;
         return 0;
@@ -146,7 +146,7 @@ u32 cmd_battle_fade_background(void *unused0, void *unused1, struct BattleFadeCm
 /* Waits until the screen has stopped shaking. */
 u32 cmd_battle_wait_shake(struct BattleScript *script, struct ScriptThread *thread)
 {
-    if (script->state->shakeCtrl.bits.stop || script->state->shakeCtrl.bits.swings)
+    if (script->state->shakeCtrl.stop || script->state->shakeCtrl.swings)
     {
         thread->pc = thread->cmdStart;
         return 0;
@@ -157,7 +157,7 @@ u32 cmd_battle_wait_shake(struct BattleScript *script, struct ScriptThread *thre
 /* The screen stops shaking after this swing. */
 u32 cmd_battle_stop_shake(struct BattleScript *script, void *unused)
 {
-    script->state->shakeCtrl.bits.stop = 1;
+    script->state->shakeCtrl.stop = 1;
     return 1;
 }
 
@@ -261,7 +261,7 @@ u32 cmd_set_bros_level(void *unused0, void *unused1, u32 *args)
         u32 shift = (*args++ - 7) << 1;
 
         gWorld->brosLevels = (gWorld->brosLevels & ~(3 << shift)) | ((*args - 1) << shift);
-        gWorld->turnFlags.bits.brosLevel = *args - 1;
+        gWorld->turnFlags.brosLevel = *args - 1;
     }
     return 1;
 }
@@ -315,7 +315,7 @@ u32 cmd_free_extra_slot(void *unused0, void *unused1, s32 *p)
     {
         struct Actor *obj = WORK_SLOT_ACTOR(slot);
 
-        if (obj->mode.bits.side == SIDE_OUT)
+        if (obj->mode.side == SIDE_OUT)
             actor_release(obj);
     }
     return 1;
@@ -331,7 +331,7 @@ u32 cmd_init_extra_slot(void *unused0, void *unused1, u32 *args)
 /* args[0] = 0: slot args[1] can't be a target; 1: it can. */
 u32 cmd_slot_set_targetable(void *obj, void *unused, u32 *args)
 {
-    gWorld->slots[args[1]]->attackFlags.bits.untargetable = args[0] == 0;
+    gWorld->slots[args[1]]->attackFlags.untargetable = args[0] == 0;
     return 1;
 }
 
@@ -341,9 +341,9 @@ u32 cmd_slot_set_hit_status(struct BattleScript *obj, void *unused, u32 *p)
     struct ActorPart *part = gWorld->slots[*p++];
 
     part->body.hitStatus = *p++;
-    part->body.statusArg.bits.value = *p++;
+    part->body.statusArg.value = *p++;
     part->body.statusExtra = *p;
-    part->body.statusArg.bits.keep = 1;
+    part->body.statusArg.keep = 1;
     return 1;
 }
 
@@ -353,9 +353,9 @@ u32 cmd_own_set_hit_status(struct BattleScript *script, struct BattleThread *thr
     struct ActorPart *part = gWorld->slots[thread->slot];
 
     part->body.hitStatus = *args++;
-    part->body.statusArg.bits.value = *args++;
+    part->body.statusArg.value = *args++;
     part->body.statusExtra = *args;
-    part->body.statusArg.bits.keep = 1;
+    part->body.statusArg.keep = 1;
     return 1;
 }
 
@@ -412,7 +412,7 @@ u32 cmd_own_wait_attack(struct BattleScript *script, struct BattleThread *thread
 u32 cmd_block_battle_keys(void *obj, void *unused, u32 *args)
 {
     gWorld->blockedKeys = args[0];
-    gWorld->hitFlags.bits.blocksKeys = 1;
+    gWorld->hitFlags.blocksKeys = 1;
     return 1;
 }
 
@@ -450,7 +450,7 @@ u32 cmd_battle_display(void *obj, void *unused, u32 *args)
         battle_allow_dodge(args[0]);
         break;
     case 2:
-        gWorld->displayFlags.bits.hideSigns = args[0] == 0;
+        gWorld->displayFlags.hideSigns = args[0] == 0;
         if (args[0] != 0)
             dodge_signs_update();
         else
@@ -463,7 +463,7 @@ u32 cmd_battle_display(void *obj, void *unused, u32 *args)
             hint_window_close();
         break;
     case 4:
-        gWorld->turnFlags.bits.noCancel = args[0];
+        gWorld->turnFlags.noCancel = args[0];
         break;
     }
     return 1;
@@ -589,7 +589,7 @@ u32 cmd_slot_show_frame(struct BattleScript *obj, void *unused, struct SlotShowF
     slot_save_anim(obj, cmd->slot);
     slot_set_frame(obj, cmd->slot, cmd->frame);
     slot_set_flip(obj, cmd->slot, cmd->flip);
-    slot_actor(cmd->slot)->sprite->flags.bits.hold = 1;
+    slot_actor(cmd->slot)->sprite->flags.hold = 1;
     return 1;
 }
 
@@ -658,11 +658,11 @@ u32 cmd_wait_battle(struct BattleScript *script, struct BattleThread *thread, u3
         flag = (u32)gWorld->blockingTasks;
         break;
     case 1:
-        flag = gWorld->displayFlags.bits.popupBusy;
-        gWorld->displayFlags.bits.popupBusy = 0;
+        flag = gWorld->displayFlags.popupBusy;
+        gWorld->displayFlags.popupBusy = 0;
         break;
     case 2:
-        flag = gWorld->displayFlags.bits.perfect;
+        flag = gWorld->displayFlags.perfect;
         break;
     }
     if (flag != 0)
@@ -697,7 +697,7 @@ u32 cmd_branch_if_thread_busy(struct BattleScript *script, struct BattleThread *
 u8 cmd_battle_return(struct BattleScript *script, struct ScriptThread *thread, u32 *args)
 {
     if (args[0] != 0)
-        gWorld->turnFlags.bits.scriptOver = 1;
+        gWorld->turnFlags.scriptOver = 1;
     return cmd_return(script->ctx, thread);
 }
 

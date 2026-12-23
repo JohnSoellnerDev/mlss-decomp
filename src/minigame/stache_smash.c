@@ -749,8 +749,8 @@ struct StacheMouth *stache_mouth_init(struct StacheMouth *mouth, struct MiniObjL
     if (x > 0x7800)
     {
         upperSprite = mouth->upper->sprite;
-        mouth->lower->sprite->oam.bits.flipX = 1;
-        upperSprite->oam.bits.flipX = 1;
+        mouth->lower->sprite->oam.flipX = 1;
+        upperSprite->oam.flipX = 1;
         mini_obj_create_sprite(mouth->eyes, 4, SPRITE_STACHE_GAME, 0, STACHE_ANIM_RIGHT_EYES, 2);
     }
     else
@@ -836,7 +836,7 @@ void stache_mouth_place(struct StacheMouth *mouth)
             mouth->wobble = 0;
     }
 
-    if (mouth->upper->sprite->oam.bits.flipX)
+    if (mouth->upper->sprite->oam.flipX)
     {
         offset = gSineTable[(u8)mouth->wobble];
         eyes = mouth->eyes;
@@ -1150,7 +1150,7 @@ struct StacheGame *stache_game_init(struct StacheGame *game, u8 prio, const u8 *
     game->clockStopLabel->depth = 0x100;
     game->clockStopLabel->pos.x = 0x7800;
     game->clockStopLabel->pos.y = CLOCK_Y;
-    game->clockStopLabel->sprite->flags.bits.hold = 1;
+    game->clockStopLabel->sprite->flags.hold = 1;
     mini_obj_list_place_sprites(game->objs, 0, 0);
     game->spawnTime = 0;
     game->spawnCount = 0;
@@ -1230,7 +1230,7 @@ void stache_game_step_objs(struct StacheGame *game)
             if (points == gStacheStarPoints[STAR_STOPS_CLOCK])
             {
                 game->clockStopTime += 60;
-                game->clockStopLabel->sprite->flags.bits.hold = 0;
+                game->clockStopLabel->sprite->flags.hold = 0;
             }
             if (points >= 0)
             {
@@ -1475,7 +1475,7 @@ void stache_game_play(struct StacheGame *game)
         if (game->clockStopTime == 0)
         {
             sprite_set_anim(game->clockStopLabel->sprite, STACHE_ANIM_CLOCK_STOP, 0, NULL, 0);
-            game->clockStopLabel->sprite->flags.bits.hold = 1;
+            game->clockStopLabel->sprite->flags.hold = 1;
         }
     }
     else
@@ -1525,7 +1525,7 @@ void stache_game_results(struct StacheGame *game)
     case STACHE_RESULTS_SETUP:
         game->clockStopTime = 0;
         sprite_set_anim(game->clockStopLabel->sprite, STACHE_ANIM_CLOCK_STOP, 0, NULL, 0);
-        game->clockStopLabel->sprite->flags.bits.hold = 1;
+        game->clockStopLabel->sprite->flags.hold = 1;
         bar_start_sound(game->bar);
         MOUTHS_MOVE_TO(game, MOUTH_BOTTOM);
         game->step = STACHE_RESULTS_MOUTHS_SINK;

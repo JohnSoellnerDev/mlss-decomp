@@ -28,17 +28,17 @@ void anuboo_beam_shoot(struct Actor *obj)
     struct SpriteNode *nextLink;
     struct ActorPart *ownerPart;
 
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 0xC, 0, 0);
         child = actor_spawn(obj->part, 0x40D9, obj->posX / 0x100 - 8, obj->posY / 0x100,
-                            obj->posZ / 0x100 + 0x18, obj->sprite->oam.bits.flipX, 1);
+                            obj->posZ / 0x100 + 0x18, obj->sprite->oam.flipX, 1);
         BEAM_START(obj, child);
         nextLink = ACTOR_NODE(child);
         child->node = draw_node_take();
         child->node->sprite = child->sprite;
         child->node->chain = nextLink;
-        child->node->layer = gWorld->affine.bits.affineNext--;
+        child->node->layer = gWorld->affine.affineNext--;
         beam_add_nodes(child);
         child->state = anuboo_beam_grow;
         ownerPart = obj->target->part;
@@ -94,7 +94,7 @@ void anuboo_beam_shrink(struct Actor *obj)
 /* Jumping keeps the hero out of the beam. */
 void anuboo_beam_hit(struct Actor *obj)
 {
-    if (!obj->target->mode.bits.hurt && obj->target->posZ == 0)
+    if (!obj->target->mode.hurt && obj->target->posZ == 0)
         enemy_attack_hit(obj, obj->target, 0xFF);
     if (obj->timer-- <= 0)
     {
@@ -158,7 +158,7 @@ void anuboo_beam_again(struct Actor *obj)
 
 void anuboo_beam_charge(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 0xB, 0, 0);
         obj->state = anuboo_beam_shoot;
@@ -167,7 +167,7 @@ void anuboo_beam_charge(struct Actor *obj)
 
 void anuboo_beam_start(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 0xA, 0, 0);
         effect_spawn_at(0x105D, BASE_PX(obj), obj);
@@ -187,7 +187,7 @@ void anuboo_beam_series_start(struct Actor *obj)
 
 void anuboo_beam_series_walk(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         MOVE_TO(obj, 0x7000, 0x6800, obj->baseZ, 0x100);
         sprite_set_action(obj, 3, 0, 0);
@@ -209,7 +209,7 @@ void anuboo_beam_series_arrive(struct Actor *obj)
 
 void anuboo_beam_series_point(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         if (obj->work.beam.hero == 0)
             sprite_set_action(obj, 5, 0, 0);

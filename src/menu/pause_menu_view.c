@@ -220,12 +220,12 @@ void tween_save_sprite_state(struct PauseMenu *menu)
             menu->tweens[i].savedHeight = menu->tweens[i].height;
             menu->tweens[i].savedAnimSpeed = menu->tweens[i].sprite->animSpeed;
             menu->tweens[i].savedShown = menu->tweens[i].shown;
-            menu->tweens[i].savedHold = menu->tweens[i].sprite->flags.bits.hold;
-            menu->tweens[i].savedFlipX = menu->tweens[i].sprite->oam.bits.flipX;
-            menu->tweens[i].savedPrio0 = menu->tweens[i].sprite->priority.bits.prio0;
-            menu->tweens[i].savedPrio1 = menu->tweens[i].sprite->priority.bits.prio1;
-            menu->tweens[i].savedPrio2 = menu->tweens[i].sprite->priority.bits.prio2;
-            menu->tweens[i].savedPrio3 = menu->tweens[i].sprite->priority.bits.prio3;
+            menu->tweens[i].savedHold = menu->tweens[i].sprite->flags.hold;
+            menu->tweens[i].savedFlipX = menu->tweens[i].sprite->oam.flipX;
+            menu->tweens[i].savedPrio0 = menu->tweens[i].sprite->priority.prio0;
+            menu->tweens[i].savedPrio1 = menu->tweens[i].sprite->priority.prio1;
+            menu->tweens[i].savedPrio2 = menu->tweens[i].sprite->priority.prio2;
+            menu->tweens[i].savedPrio3 = menu->tweens[i].sprite->priority.prio3;
             menu->tweens[i].savedDepth = menu->tweens[i].sprite->depth;
         }
     }
@@ -266,7 +266,7 @@ void pause_menu_draw(struct Task *task)
     {
         if (menu->layers->state == SLIDE_TO_PAGE)
         {
-            if (!menu->cursor->flags.bits.hidden)
+            if (!menu->cursor->flags.hidden)
                 sprite_turn_off(menu->cursor);
             for (num = 0; num < 2; num++)
                 sprite_turn_off(menu->bros[num]);
@@ -345,15 +345,15 @@ void pause_menu_draw(struct Task *task)
                 menu->cursor->x = 0x18;
                 menu->cursor->y = 0x46 - menu->rowCount * 8 + menu->row * 0x18;
                 sprite_turn_on(menu->cursor);
-                menu->cursor->flags.bits.hold = 0;
-                menu->cursor->flags.bits.mode = ANIM_LOOP;
+                menu->cursor->flags.hold = 0;
+                menu->cursor->flags.mode = ANIM_LOOP;
                 menu->bros[0]->x = 0xCC;
                 menu->bros[1]->x = 0x6C;
                 menu->bros[0]->y = 0x50;
                 menu->bros[1]->y = 0x50;
                 for (num = 0; num < 2; num++)
                     sprite_turn_on(menu->bros[num]);
-                menu->title->flags.bits.hold = 0;
+                menu->title->flags.hold = 0;
                 break;
             }
         }

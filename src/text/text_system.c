@@ -46,7 +46,7 @@ void *emotes_init(struct Emotes *emotes)
     {
         emote->object = 0xFF;
         emote->sprite = sprite = sprite_new(0, 0x8004, 1, -1, -1, -1, -1);
-        sprite->priority.byte = 0;
+        SPRITE_SET_PRIORITIES(sprite, 0);
         sprite_set_anim(sprite, 0, -1, NULL, 0);
     }
     return emotes;

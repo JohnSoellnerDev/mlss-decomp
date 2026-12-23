@@ -75,44 +75,44 @@ void obj_sort_among(struct FieldObj *obj, struct FieldObj **list, s32 count)
             !obj->u.bro.drawnBelowAll)
         {
             if (y - LOWER_PART < other->sprite->y &&
-                obj->sprite->priority.bits.prio1 > other->sprite->priority.bits.prio1)
-                obj->sprite->priority.bits.prio1 = other->sprite->priority.bits.prio1;
+                obj->sprite->priority.prio1 > other->sprite->priority.prio1)
+                obj->sprite->priority.prio1 = other->sprite->priority.prio1;
             if (obj->sprite->y - obj->spriteHeight < other->sprite->y - LOWER_PART &&
-                obj->sprite->priority.bits.prio0 > other->sprite->priority.bits.prio0)
-                obj->sprite->priority.bits.prio0 = other->sprite->priority.bits.prio0;
+                obj->sprite->priority.prio0 > other->sprite->priority.prio0)
+                obj->sprite->priority.prio0 = other->sprite->priority.prio0;
             if (obj->sprite->y - LOWER_PART > other->sprite->y &&
-                obj->sprite->priority.bits.prio0 > other->sprite->priority.bits.prio1)
-                obj->sprite->priority.bits.prio0 = other->sprite->priority.bits.prio1;
+                obj->sprite->priority.prio0 > other->sprite->priority.prio1)
+                obj->sprite->priority.prio0 = other->sprite->priority.prio1;
             if (obj->sprite->y < other->sprite->y &&
-                obj->sprite->priority.bits.prio1 > other->sprite->priority.bits.prio0)
-                obj->sprite->priority.bits.prio1 = other->sprite->priority.bits.prio0;
+                obj->sprite->priority.prio1 > other->sprite->priority.prio0)
+                obj->sprite->priority.prio1 = other->sprite->priority.prio0;
             if (obj->depthLayer == other->depthLayer && obj->sprite->depth >= other->sprite->depth)
                 obj->sprite->depth = other->sprite->depth - 1;
         }
         else
         {
             if (other->sprite->y - LOWER_PART < obj->sprite->y &&
-                other->sprite->priority.bits.prio1 > obj->sprite->priority.bits.prio1)
+                other->sprite->priority.prio1 > obj->sprite->priority.prio1)
             {
-                other->sprite->priority.bits.prio1 = obj->sprite->priority.bits.prio1;
+                other->sprite->priority.prio1 = obj->sprite->priority.prio1;
                 other->updateLevels = 1;
             }
             if (other->sprite->y - other->spriteHeight < obj->sprite->y - LOWER_PART &&
-                other->sprite->priority.bits.prio0 > obj->sprite->priority.bits.prio0)
+                other->sprite->priority.prio0 > obj->sprite->priority.prio0)
             {
-                other->sprite->priority.bits.prio0 = obj->sprite->priority.bits.prio0;
+                other->sprite->priority.prio0 = obj->sprite->priority.prio0;
                 other->updateLevels = 1;
             }
             if (other->sprite->y - LOWER_PART > obj->sprite->y &&
-                other->sprite->priority.bits.prio0 > obj->sprite->priority.bits.prio1)
+                other->sprite->priority.prio0 > obj->sprite->priority.prio1)
             {
-                other->sprite->priority.bits.prio0 = obj->sprite->priority.bits.prio1;
+                other->sprite->priority.prio0 = obj->sprite->priority.prio1;
                 other->updateLevels = 1;
             }
             if (other->sprite->y < obj->sprite->y &&
-                other->sprite->priority.bits.prio1 > obj->sprite->priority.bits.prio0)
+                other->sprite->priority.prio1 > obj->sprite->priority.prio0)
             {
-                other->sprite->priority.bits.prio1 = obj->sprite->priority.bits.prio0;
+                other->sprite->priority.prio1 = obj->sprite->priority.prio0;
                 other->updateLevels = 1;
             }
             if (other->depthLayer == obj->depthLayer && other->sprite->depth >= obj->sprite->depth)

@@ -141,7 +141,7 @@ void battle_init(void)
     gWorld->party = params->party;
     gWorld->background = params->background;
     gWorld->opening = params->opening;
-    gWorld->status.bits.luigiLeads = params->luigiLeads;
+    gWorld->status.luigiLeads = params->luigiLeads;
     sprites_init(0x400, 0, 0, 0xAA);
     gObjLists.mode |= 1;
     gObjLists.mode |= 2;
@@ -159,9 +159,9 @@ void battle_frame(void)
     gSys.noPoll = 1;
     if (gSys.keys[0].pressed & gWorld->blockedKeys)
         play_sound(SE_KEY_BLOCKED, -1);
-    if (!gWorld->hitFlags.bits.blocksKeys && (gSys.keys[0].pressed & (START_BUTTON | SELECT_BUTTON)))
+    if (!gWorld->hitFlags.blocksKeys && (gSys.keys[0].pressed & (START_BUTTON | SELECT_BUTTON)))
         play_sound(SE_KEY_BLOCKED, -1);
-    gWorld->affine.bits.affineNext = 31;
+    gWorld->affine.affineNext = 31;
     if (gSys.palMask != 0 && gWorld->holdTimer != 0)
     {
         gWorld->holdTimer--;
@@ -203,14 +203,14 @@ void battle_frame(void)
         u32 bit;
 
         bit = gSys.keys[1].pressed & 1;
-        gWorld->status.bits.confirm = bit;
-        gWorld->status.bits.cancel = (gSys.keys[1].pressed >> 1) & 1;
+        gWorld->status.confirm = bit;
+        gWorld->status.cancel = (gSys.keys[1].pressed >> 1) & 1;
         if (gWorld->active->id == PART_ID_LUIGI)
         {
-            u32 tmp = gWorld->status.bits.confirm;
+            u32 tmp = gWorld->status.confirm;
 
-            gWorld->status.bits.confirm = gWorld->status.bits.cancel;
-            gWorld->status.bits.cancel = tmp;
+            gWorld->status.confirm = gWorld->status.cancel;
+            gWorld->status.cancel = tmp;
         }
         /* stretched anew every frame */
         parts = gWorld->slots;

@@ -19,23 +19,23 @@
 
 static inline void pass_part_hit_flags(struct Actor *part, struct ActorPart *data)
 {
-    part->touchFlags.bits.hitOnce = data->body.touchFlags.bits.hitOnce;
-    part->touchFlags.bits.skipHurt = data->body.touchFlags.bits.skipHurt;
+    part->touchFlags.hitOnce = data->body.touchFlags.hitOnce;
+    part->touchFlags.skipHurt = data->body.touchFlags.skipHurt;
 }
 
 /* Makes a new object the beam of obj, still without length (u.dx) */
-#define BEAM_START(obj, beam)              \
-    {                                      \
-        (obj)->child = beam;               \
-        (beam)->u.dx = 0;                  \
-        (beam)->flags.bits.noShadow = 1;   \
-        (beam)->targetX = (beam)->baseX;   \
-        (beam)->targetY = (beam)->baseY;   \
-        (beam)->targetZ = (beam)->baseZ;   \
-        (beam)->drawGroup = 0;             \
-        (beam)->mode.bits.side = SIDE_OUT; \
-        (beam)->target = (obj)->target;    \
-        pass_work(beam, obj);              \
+#define BEAM_START(obj, beam)            \
+    {                                    \
+        (obj)->child = beam;             \
+        (beam)->u.dx = 0;                \
+        (beam)->flags.noShadow = 1;      \
+        (beam)->targetX = (beam)->baseX; \
+        (beam)->targetY = (beam)->baseY; \
+        (beam)->targetZ = (beam)->baseZ; \
+        (beam)->drawGroup = 0;           \
+        (beam)->mode.side = SIDE_OUT;    \
+        (beam)->target = (obj)->target;  \
+        pass_work(beam, obj);            \
     }
 
 /* The beam has arrived: what burns the hero stands at its front for a while. */
@@ -48,13 +48,13 @@ static inline void pass_part_hit_flags(struct Actor *part, struct ActorPart *dat
                                                                                                              \
         sprite_set_action(flame, 1, 0, 0);                                                                   \
         flame->drawGroup = 0xFF;                                                                             \
-        flame->flags.bits.noShadow = 1;                                                                      \
-        flame->mode.bits.side = SIDE_OUT;                                                                    \
+        flame->flags.noShadow = 1;                                                                           \
+        flame->mode.side = SIDE_OUT;                                                                         \
         flame->target = owner->target;                                                                       \
         flame->attack = owner->attack;                                                                       \
         contact_list_add(flame, NULL);                                                                       \
         pass_part_hit_flags(flame, part);                                                                    \
-        flame->sprite->flags.bits.mode = ANIM_LOOP;                                                          \
+        flame->sprite->flags.mode = ANIM_LOOP;                                                               \
         flame->state = burnState;                                                                            \
         flame->timer = 6;                                                                                    \
         (obj)->child = flame;                                                                                \

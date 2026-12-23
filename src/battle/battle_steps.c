@@ -51,7 +51,7 @@ void hint_scene_cheer_end(struct TaskNode *owner)
 {
     struct ActorPart *hero = gWorld->slots[gWorld->soloCount + SLOT_MARIO];
 
-    if (hero->body.sprite->flags.bits.animDone)
+    if (hero->body.sprite->flags.animDone)
     {
         owner->timer = 8;
         enter_task_state(owner, hint_scene_end);
@@ -165,7 +165,7 @@ void dodge_signs_show_attack(struct Actor *obj)
 void hint_window_set_mode(u8 mode)
 {
     gWorld->hintMode = mode;
-    gWorld->displayFlags.bits.textChanged = 1;
+    gWorld->displayFlags.textChanged = 1;
 }
 
 /* After a pause the "level up" sign, back in its place, plays its animation once. */
@@ -179,10 +179,10 @@ void level_up_banner_anim(struct TaskNode *owner)
     }
     else
     {
-        sprite->flags.bits.hold = 0;
+        sprite->flags.hold = 0;
         sprite->x = 0x78;
         sprite->y = 0x40;
-        sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        sprite->flags.mode = ANIM_HOLD_LAST;
         owner->fn = NULL;
     }
 }
@@ -192,7 +192,7 @@ void level_up_wait_pose(struct TaskNode *owner)
 {
     struct ActorPart *bro = owner->data;
 
-    if (bro->body.sprite->flags.bits.animDone)
+    if (bro->body.sprite->flags.animDone)
         owner->fn = level_up_wait_key;
 }
 
@@ -206,7 +206,7 @@ void bonus_burst_wait(struct TaskNode *owner)
 
     draw_big_digits_mario(number, rightX, rowY, 0);
     sprite = owner->obj;
-    if (sprite->flags.bits.animDone)
+    if (sprite->flags.animDone)
     {
         hidden_sprite_release(sprite);
         owner->timer = 0;
@@ -237,7 +237,7 @@ void bonus_cursor_ready(struct TaskNode *owner)
 {
     struct Actor *cursor = gWorld->cursor;
 
-    if (cursor->sprite->flags.bits.animDone)
+    if (cursor->sprite->flags.animDone)
     {
         sprite_set_action(cursor, LEVEL_UP_CURSOR_POINTS, 0, 0);
         cursor->sprite->animSpeed = 0x10;
@@ -311,7 +311,7 @@ void battle_end_fled(struct TaskNode *owner)
 
     gWorld->params->result = BATTLE_FLED;
     for (i = 0; i < 8; i++)
-        gWorld->slots[i]->turns.b.flags.bits.poseCached = 0;
+        gWorld->slots[i]->turns.poseCached = 0;
     owner->fn = battle_fled_start;
     battle_raise_events_and_pause(BATTLE_EVENT_FLED);
     load_flee_sprites();
@@ -340,7 +340,7 @@ void turn_wait_enemy_script(struct TaskNode *owner)
 {
     s32 i;
 
-    if (battle_is_idle() && !gWorld->turnFlags.bits.scriptBusy)
+    if (battle_is_idle() && !gWorld->turnFlags.scriptBusy)
     {
         if (gWorld->command == 2)
         {
@@ -380,7 +380,7 @@ void turn_load_attack(struct TaskNode *owner)
 /* The item is taken away as soon as the bro starts to use it. */
 void turn_start_item(struct TaskNode *owner)
 {
-    if (!(u8)is_unpacking() && !gWorld->displayFlags.bits.heroJumps)
+    if (!(u8)is_unpacking() && !gWorld->displayFlags.heroJumps)
     {
         item_use_start(&gWorld->active->body);
         battle_change_item_count(gWorld->item, -1);
@@ -421,13 +421,13 @@ void turn_start_enemy_script(struct TaskNode *owner)
         owner->fn = turn_wait_enemy_script;
         battle_raise_events(BATTLE_EVENT_ENEMY_TURN);
         battle_script_start_part(gWorld->cur, gWorld->active->slot, gWorld->active->turnScript);
-        gWorld->turnFlags.bits.scriptBusy = 1;
+        gWorld->turnFlags.scriptBusy = 1;
     }
 }
 
 void ko_pick_up_land(struct TaskNode *owner)
 {
-    u32 figSide = gWorld->ko.bits.hero;
+    u32 figSide = gWorld->ko.hero;
     s32 movingIdx = 1;
     struct Actor *moving;
 
@@ -435,7 +435,7 @@ void ko_pick_up_land(struct TaskNode *owner)
     moving = &gWorld->heroes[movingIdx]->body;
     if (path_step(moving) == 0)
     {
-        struct Actor *selected = &gWorld->heroes[gWorld->ko.bits.hero]->body;
+        struct Actor *selected = &gWorld->heroes[gWorld->ko.hero]->body;
 
         sprite_set_action(moving, 4, 0, 0);
         sprite_set_action(selected, 9, 0, 0);
@@ -445,11 +445,11 @@ void ko_pick_up_land(struct TaskNode *owner)
 
 void ko_react_wait(struct TaskNode *owner)
 {
-    u32 figSide = gWorld->ko.bits.hero;
+    u32 figSide = gWorld->ko.hero;
     s32 figIndex = 1;
 
     figIndex ^= figSide;
-    if (gWorld->heroes[figIndex]->body.sprite->flags.bits.animDone)
+    if (gWorld->heroes[figIndex]->body.sprite->flags.animDone)
         enter_task_state(owner, turn_act);
 }
 
@@ -472,7 +472,7 @@ void turn_wait_got_up(struct TaskNode *owner)
 /* Waits for the scene of a status that ends, then goes on with gWorkBuf->savedState. */
 void turn_wait_status_end(struct TaskNode *owner)
 {
-    if (!gWorld->active->turns.b.flags.bits.statusEnds)
+    if (gWorld->active->turns.statusEnds == 0u)
     {
         owner->fn = gWorkBuf->savedState;
         owner->fn(owner);
@@ -484,13 +484,13 @@ void turn_poison_wait(struct TaskNode *owner)
 {
     struct ActorPart *curObj = gWorld->active;
 
-    if (gWorld->displayFlags.bits.popupBusy)
+    if (gWorld->displayFlags.popupBusy)
     {
-        gWorld->displayFlags.bits.popupBusy = 0;
+        gWorld->displayFlags.popupBusy = 0;
     }
     else if (curObj->hp != 0)
     {
-        if (curObj->body.mode.bits.hold == 0)
+        if (curObj->body.mode.hold == 0)
             owner->fn = turn_count_statuses;
     }
     else if (!(u8)is_unpacking())
@@ -501,8 +501,8 @@ void turn_poison_wait(struct TaskNode *owner)
 
 void turn_regen_wait(struct TaskNode *owner)
 {
-    if (gWorld->displayFlags.bits.popupBusy)
-        gWorld->displayFlags.bits.popupBusy = 0;
+    if (gWorld->displayFlags.popupBusy)
+        gWorld->displayFlags.popupBusy = 0;
     else
         owner->fn = gWorkBuf->savedState;
 }
@@ -576,7 +576,7 @@ void bonus_show_points(struct TaskNode *owner)
 
 void battle_fled_start(struct TaskNode *owner)
 {
-    if (!gWorld->displayFlags.bits.heroJumps && !(u8)is_unpacking())
+    if (!gWorld->displayFlags.heroJumps && !(u8)is_unpacking())
     {
         bros_start_fleeing();
         owner->fn = battle_fled_run;

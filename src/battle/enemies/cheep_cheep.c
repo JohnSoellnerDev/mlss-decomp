@@ -63,7 +63,7 @@ void cheep_leap_dive(struct Actor *obj)
 
 void cheep_leap_swim(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         s32 variant = obj->work.pick.variant;
 
@@ -86,14 +86,14 @@ void cheep_leap_jump(struct Actor *obj)
 {
     cheep_spawn_trail(obj);
 
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         s32 variant = obj->work.pick.variant;
 
         obj->targetX = obj->target->part->homeX;
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->target->part->homeZ + (gCheepLeapParams[variant].jumpHeight << 8);
-        obj->flags.bits.absTarget = 1;
+        obj->flags.absTarget = 1;
         obj->motionSpeed = gCheepLeapParams[variant].jumpSpeed;
         obj->motionStart = 0;
         start_motion(obj);
@@ -168,7 +168,7 @@ void cheep_leap_fall_back(struct Actor *obj)
 void cheep_leap_wind_up(struct Actor *obj)
 {
     cheep_spawn_trail(obj);
-    if (obj->sprite->flags.bits.animDone && --obj->timer <= 0)
+    if (obj->sprite->flags.animDone && --obj->timer <= 0)
     {
         sprite_set_action(obj, 5, 0, 0);
         obj->state = cheep_leap_jump;

@@ -29,7 +29,7 @@ void yo_bro_yoyo_throw(struct Actor *obj)
     struct SpriteNode *node;
     s32 i;
 
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         PLAY_ONCE(obj, FOR_BRO(obj, 5, 8));
         yoyo = actor_spawn_child(obj, FOR_BRO(obj, 0x40A7, 0x40A8), NULL);
@@ -38,13 +38,13 @@ void yo_bro_yoyo_throw(struct Actor *obj)
         yoyo->posZ = yoyo->baseZ = obj->baseZ + (15 << 8);
         yoyo->drawDepth = obj->drawDepth - 1;
         yoyo->state = yoyo_start;
-        yoyo->showFlags.bits.shadow = 1;
+        yoyo->showFlags.shadow = 1;
         string = actor_spawn(obj->part, 0x40A9, obj->baseX / 0x100 - 0xE, obj->baseY / 0x100 - 1,
-                             obj->baseZ / 0x100 + 0x10, obj->sprite->oam.bits.flipX, 1);
+                             obj->baseZ / 0x100 + 0x10, obj->sprite->oam.flipX, 1);
         yoyo->child = string;
         sprite_set_action(string, 0, 0, 0);
         string->state = yoyo_string_update;
-        string->showFlags.bits.shadow = 0;
+        string->showFlags.shadow = 0;
         /* the string itself counts as the node before the first */
         tail = ACTOR_NODE(string);
         DRAW_AT_NODES(string);
@@ -150,7 +150,7 @@ void yo_bro_yoyo_feint(struct Actor *obj)
 
 void yo_bro_yoyo_end(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         ATTACK_OVER(obj);
     }
@@ -181,7 +181,7 @@ void yoyo_turn(struct Actor *obj)
 
 void yo_bro_yoyo_feint_end(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         PLAY_ONCE(obj, FOR_BRO(obj, 0xA, 0xB));
         obj->state = yo_bro_yoyo_end;
@@ -190,7 +190,7 @@ void yo_bro_yoyo_feint_end(struct Actor *obj)
 
 void yo_bro_yoyo_swing(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         PLAY_ONCE(obj, FOR_BRO(obj, 4, 7));
         obj->state = yo_bro_yoyo_throw;

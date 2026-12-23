@@ -22,7 +22,7 @@
 
 void virus_infect_approach(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         MOVE_TO(obj, obj->target->part->homeX + 0x3800, obj->target->part->homeY, obj->baseZ, 0x200);
         sprite_set_action(obj, 3, 0, 0);
@@ -90,7 +90,7 @@ void virus_infect_step(struct Actor *obj)
 static inline struct Actor *virus_spawn_effect(struct Actor *obj, struct ActorPart *target, u32 kind, s32 sp8)
 {
     struct ActorPart *part = obj->part;
-    return actor_spawn(part, kind, HOME_PX(target), obj->sprite->oam.bits.flipX, sp8);
+    return actor_spawn(part, kind, HOME_PX(target), obj->sprite->oam.flipX, sp8);
 }
 
 static inline void virus_spawn_sparks(struct Actor *obj, struct Actor *child, u32 id)

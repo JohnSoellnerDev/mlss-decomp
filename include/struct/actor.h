@@ -4,21 +4,15 @@
 #include "global.h"
 #include "struct/actor_touch_flags.h"
 
-/* Actor.statusArg as bits */
-struct ActorStatusArgBits
+/* Actor.statusArg */
+struct ActorStatusArg
 {
     u8 value : 7;
     u8 keep : 1; /* set by the script: the next attack doesn't clear hitStatus */
 } __attribute__((packed));
 
-union ActorStatusArgByte
-{
-    u8 byte;
-    struct ActorStatusArgBits bits;
-} __attribute__((packed));
-
-/* Actor.mode as bits */
-struct ActorModeBits
+/* Actor.mode */
+struct ActorMode
 {
     u8 savedFlip : 1; /* the sprite's flip while a script turns it */
     u8 side : 2; /* enum ActorSide */
@@ -29,15 +23,8 @@ struct ActorModeBits
 
 /* side and hold as masks of the byte */
 #define MODE_SIDE 0x06
-#define MODE_HOLD 0x38
 
-union ActorModeByte
-{
-    u8 byte;
-    struct ActorModeBits bits;
-} __attribute__((packed));
-
-/* ActorModeBits.side of a battler's body */
+/* ActorMode.side of a battler's body */
 enum ActorSide
 {
     SIDE_NONE = 0,
@@ -47,12 +34,11 @@ enum ActorSide
 };
 
 /* a hero or an enemy that is in play */
-#define MODE_IS_ACTIVE(mode) \
-    (((mode) & MODE_SIDE) == SIDE_HERO << 1 || ((mode) & MODE_SIDE) == SIDE_ENEMY << 1)
-#define ACTOR_ACTIVE(actor) MODE_IS_ACTIVE((actor)->mode.byte)
+#define MODE_IS_ACTIVE(mode) ((mode).side == SIDE_HERO || (mode).side == SIDE_ENEMY)
+#define ACTOR_ACTIVE(actor) MODE_IS_ACTIVE((actor)->mode)
 
-/* Actor.showFlags as bits */
-struct ActorShowFlagsBits
+/* Actor.showFlags */
+struct ActorShowFlags
 {
     u8 noPopup : 1; /* no number popup for the next hit; */
     u8 noPopupNext : 1; /* and the value noPopup gets after it */
@@ -62,39 +48,20 @@ struct ActorShowFlagsBits
     u8 shadow : 3; /* which of World.shadows is drawn under it */
 } __attribute__((packed));
 
-union ActorShowFlagsByte
-{
-    u8 byte;
-    struct ActorShowFlagsBits bits;
-} __attribute__((packed));
-
-/* Actor.flags as bits */
-struct ActorFlagsBits
+/* Actor.flags */
+struct ActorFlags
 {
     u8 noShadow : 1;
     u8 flatShadow : 1; /* the shadow doesn't shrink with the height */
     u8 ownDepth : 1; /* the depth of its sprite isn't worked out from its position */
     u8 attached : 1; /* a part of its owner's object: moved and released with it */
     u8 taskMoves : 1; /* a task moves it, not battle_actors_step */
-    /* start_motion's target is absolute, not relative to the position (start_motion clears it) */
-    u8 absTarget : 1;
+    u8 arrived : 1; /* path_step has reached the end */
     u8 unused6 : 2;
 } __attribute__((packed));
 
-/* Actor.flags of an actor whose move is under way */
-struct ActorMotionBits
-{
-    u8 : 5;
-    u8 done : 1; /* path_step has reached the end (the same bit as absTarget) */
-    u8 : 2;
-} __attribute__((packed));
-
-union ActorFlagsByte
-{
-    u8 byte;
-    struct ActorFlagsBits bits;
-    struct ActorMotionBits motion;
-} __attribute__((packed));
+/* ActorFlags.arrived until start_motion clears it: the target is absolute, not relative to the position */
+#define absTarget arrived
 
 struct Attack;
 struct OamNode;
@@ -844,10 +811,10 @@ struct Actor
     u16 returnAction;
     s8 drawGroup;
     u8 drawDepth; /* within the group */
-    union ActorModeByte mode;
-    union ActorTouchFlagsByte touchFlags;
-    union ActorShowFlagsByte showFlags;
-    union ActorFlagsByte flags;
+    struct ActorMode mode;
+    struct ActorTouchFlags touchFlags;
+    struct ActorShowFlags showFlags;
+    struct ActorFlags flags;
     s16 motionStart; /* start_motion: frames of the move, or 0 to work them out from motionSpeed */
     s16 motionSpeed; /* start_motion: speed when motionStart is 0 */
     s16 progress; /* how much of motionLeft one frame of motion_step covers */
@@ -892,7 +859,7 @@ struct Actor
      * it; actor_spawn copies them from the owner's object */
     u16 hitStatus;
     u16 statusExtra;
-    union ActorStatusArgByte statusArg; /* most often the chance in percent */
+    struct ActorStatusArg statusArg; /* most often the chance in percent */
     u8 fillerCD[0xD0 - 0xCD];
 };
 
@@ -917,7 +884,7 @@ enum TimingResult
 /* The actor's side (enum ActorSide) as a word */
 static inline u32 actor_side(struct Actor *actor)
 {
-    return actor->mode.bits.side;
+    return actor->mode.side;
 }
 
 static inline s16 actor_progress(struct Actor *actor)
@@ -957,7 +924,7 @@ struct PathEnds
     {                                                 \
         (actor)->motionStart = DIV(PATH_END, frames); \
         (actor)->progress = 0;                        \
-        (actor)->flags.bits.absTarget = 0;            \
+        (actor)->flags.arrived = 0;                   \
     }
 /* the way to the target leads left (or straight up or down): its sprite is to be mirrored */
 #define PATH_GOES_LEFT(actor) (PATH_ENDS((actor)->targetX)->from >= PATH_ENDS((actor)->targetX)->to)

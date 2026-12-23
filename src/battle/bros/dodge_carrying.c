@@ -149,9 +149,9 @@ void carry_hammer_mario_swing_start(struct Actor *self)
 
 void carry_hammer_finish(struct Actor *self)
 {
-    if (self->mode.bits.hold)
+    if (self->mode.hold)
         dodge_hammer_end(self);
-    else if (self->sprite->flags.bits.animDone)
+    else if (self->sprite->flags.animDone)
         dodge_hammer_end(self);
 }
 
@@ -361,9 +361,9 @@ void carry_heavy_hammer_mario_swing_start(struct Actor *self)
 
 void carry_heavy_hammer_finish(struct Actor *self)
 {
-    if (self->mode.bits.hold)
+    if (self->mode.hold)
         dodge_hammer_end(self);
-    else if (self->sprite->flags.bits.animDone)
+    else if (self->sprite->flags.animDone)
         dodge_hammer_end(self);
 }
 
@@ -553,9 +553,9 @@ void carry_light_hammer_mario_swing_start(struct Actor *self)
 
 void carry_light_hammer_finish(struct Actor *self)
 {
-    if (self->mode.bits.hold)
+    if (self->mode.hold)
         dodge_hammer_end(self);
-    else if (self->sprite->flags.bits.animDone)
+    else if (self->sprite->flags.animDone)
         dodge_hammer_end(self);
 }
 

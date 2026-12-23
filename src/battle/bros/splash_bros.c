@@ -35,7 +35,7 @@ void splash_bros_line_up(struct Actor *self)
     struct Actor *luigi;
 
     gWorld->brosMove = BROS_SPLASH;
-    gWorld->mode.bits.advance = (gParty->bros[0].hintJump & 1) + (gParty->bros[0].advancedJump & 1) * 2;
+    gWorld->mode.advance = (gParty->bros[0].hintJump & 1) + (gParty->bros[0].advancedJump & 1) * 2;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -77,7 +77,7 @@ void splash_bros_wind_up(struct Actor *self)
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_advance_flagged(mario);
-    if (mario->flags.motion.done)
+    if (mario->flags.arrived)
     {
         play_sound(0x88, -1);
         HERO_PLAY_ONCE(mario, 0, SPRITE_MARIO_GET_READY);
@@ -93,7 +93,7 @@ void splash_bros_leap(struct Actor *self)
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    if (mario->sprite->flags.bits.animDone)
+    if (mario->sprite->flags.animDone)
     {
         play_sound(SE_BRO_JUMP, -1);
         if (ACTOR_ACTIVE(mario))
@@ -153,14 +153,14 @@ void splash_bros_land_on_luigi(struct Actor *self)
     {
         play_sound(0x7C, -1);
         sprite_set_action(mario, 1, SPRITE_MARIO_SPLASH, 0);
-        mario->sprite->flags.bits.hold = 1;
+        mario->sprite->flags.hold = 1;
     }
 
     ofs = luigi->ofsZ - 9;
     if (mario->posZ < mario->baseZ && mario->posZ < luigi->posZ + (ofs << 8))
         luigi->sprite->scaleY = DIV(mario->posZ, ofs);
 
-    if (mario->flags.motion.done)
+    if (mario->flags.arrived)
         self->state = splash_bros_spring;
 }
 
@@ -185,9 +185,9 @@ void splash_bros_spring(struct Actor *self)
             mario->state = splash_bros_soar;
         return;
     }
-    mario->sprite->flags.bits.hold = 0;
+    mario->sprite->flags.hold = 0;
     mario->sprite->animSpeed = 8;
-    mario->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+    mario->sprite->flags.mode = ANIM_HOLD_LAST;
     play_sound(SE_BRO_JUMP, -1);
     if (ACTOR_ACTIVE(mario))
     {
@@ -233,7 +233,7 @@ void splash_bros_low_drop(struct Actor *self)
         HERO_PLAY_LOOP(mario, 2, SPRITE_MARIO_SPLASH);
     }
 
-    if (mario->flags.motion.done)
+    if (mario->flags.arrived)
         self->state = splash_bros_low_return;
 }
 
@@ -242,7 +242,7 @@ void splash_bros_low_return(struct Actor *self)
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    if (mario->sprite->flags.bits.animDone)
+    if (mario->sprite->flags.animDone)
     {
         HERO_RETURN_HOME(luigi, 0x300);
         play_sound(SE_BRO_JUMP, -1);
@@ -288,7 +288,7 @@ void splash_bros_glide(struct Actor *self)
     s32 z;
 
     path_advance_flagged(mario);
-    if (mario->flags.motion.done)
+    if (mario->flags.arrived)
     {
         if (ACTOR_ACTIVE(mario))
         {
@@ -326,7 +326,7 @@ void splash_bros_over_target(struct Actor *self)
     pressEnd += perFrame * 8;
 
     if (mario->progress < pressEnd)
-        mario->flags.bits.absTarget = 0;
+        mario->flags.absTarget = 0;
 
     if (TIMING_RESULT(mario) == TIMING_PENDING)
     {
@@ -345,12 +345,12 @@ void splash_bros_over_target(struct Actor *self)
     if (step_reached(mario, pressStart))
     {
         battle_raise_events(BATTLE_EVENT_CUE);
-        luigi->sprite->flags.bits.hold = 0;
+        luigi->sprite->flags.hold = 0;
     }
     if (step_reached(mario, pressEnd))
-        luigi->sprite->flags.bits.hold = 1;
+        luigi->sprite->flags.hold = 1;
 
-    if (mario->flags.motion.done)
+    if (mario->flags.arrived)
     {
         HERO_START_PATH(mario, 0x10);
         effect_spawn_at(0, POS_PX(mario), mario);
@@ -364,7 +364,7 @@ void splash_bros_solo_dive_start(struct Actor *self)
     struct Actor *target = self->target;
 
     path_advance_flagged(mario);
-    if (mario->flags.motion.done)
+    if (mario->flags.arrived)
     {
         if (ACTOR_ACTIVE(mario))
         {
@@ -411,7 +411,7 @@ void splash_bros_solo_dive(struct Actor *self)
         HERO_PLAY_LOOP(mario, 4, SPRITE_MARIO_SPLASH);
     }
 
-    if (mario->flags.motion.done)
+    if (mario->flags.arrived)
         self->state = splash_bros_solo_return;
 }
 
@@ -420,7 +420,7 @@ void splash_bros_solo_return(struct Actor *self)
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    if (mario->sprite->flags.bits.animDone)
+    if (mario->sprite->flags.animDone)
     {
         HERO_RETURN_HOME(luigi, 0x300);
         play_sound(SE_BRO_JUMP, -1);
@@ -453,7 +453,7 @@ void splash_bros_pair_rise(struct Actor *self)
     luigi->posX = mario->posX;
     luigi->posY = mario->posY;
     luigi->posZ = mario->posZ - (0x1E << 8);
-    if (mario->flags.motion.done)
+    if (mario->flags.arrived)
     {
         play_sound(0x8E, -1);
         PUT_AT_ACTOR(luigi, mario);
@@ -470,7 +470,7 @@ void splash_bros_pair_dive_start(struct Actor *self)
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     struct Actor *target = self->target;
 
-    if (mario->sprite->flags.bits.animDone)
+    if (mario->sprite->flags.animDone)
     {
         if (ACTOR_ACTIVE(mario))
         {
@@ -501,7 +501,7 @@ void splash_bros_pair_dive(struct Actor *self)
     pathEnd = PATH_END;
     pressStart = 0x4000;
     path_accel_step(mario);
-    gWorld->brosFlags.bits.bothReturn = 1;
+    gWorld->brosFlags.bothReturn = 1;
     perFrame = mario->motionStart;
     slowStart = pressStart + perFrame * -7;
     pressStart += perFrame * -5;
@@ -515,7 +515,7 @@ void splash_bros_pair_dive(struct Actor *self)
               4, 5, 0x70B, 0x2E47);
 
     PUT_AT_ACTOR(luigi, mario);
-    gWorld->brosFlags.bits.bothReturn = 0;
+    gWorld->brosFlags.bothReturn = 0;
 
     if (step_reached(mario, pressStart))
         battle_raise_events(BATTLE_EVENT_CUE);
@@ -527,7 +527,7 @@ void splash_bros_pair_dive(struct Actor *self)
         HERO_PLAY_LOOP(luigi, 5, SPRITE_LUIGI_SPLASH);
     }
 
-    if (mario->flags.motion.done)
+    if (mario->flags.arrived)
         self->state = splash_bros_pair_return;
 }
 
@@ -536,7 +536,7 @@ void splash_bros_pair_return(struct Actor *self)
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    if (mario->sprite->flags.bits.animDone)
+    if (mario->sprite->flags.animDone)
     {
         HERO_JUMP_HOME(luigi);
         play_sound(SE_BRO_JUMP, -1);
@@ -549,7 +549,7 @@ void splash_bros_luigi_leap(struct Actor *self)
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    if (luigi->sprite->flags.bits.animDone)
+    if (luigi->sprite->flags.animDone)
     {
         if (ACTOR_ACTIVE(luigi))
         {
@@ -568,7 +568,7 @@ void splash_bros_luigi_catch(struct Actor *self)
     struct Sprite *spriteA;
 
     path_step(luigi);
-    if (luigi->flags.motion.done)
+    if (luigi->flags.arrived)
     {
         effect_spawn_at(0x2F7D, POS_PX(mario), mario);
         play_sound(0x54, -1);
@@ -587,7 +587,7 @@ void splash_adv_turn_back(struct Actor *self)
 
     struct Actor *luigi;
 
-    gWorld->mode.bits.advance = ADVANCE_RUNNING;
+    gWorld->mode.advance = ADVANCE_RUNNING;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -614,7 +614,7 @@ void splash_adv_drop_start(struct Actor *self)
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_advance_flagged(mario);
-    if (mario->flags.motion.done)
+    if (mario->flags.arrived)
     {
         if (ACTOR_ACTIVE(mario))
         {
@@ -662,7 +662,7 @@ void splash_adv_land_on_luigi(struct Actor *self)
                 luigi, target);
     ON_GOOD_PRESS(mario, goOnFrom, pressEnd, splash_adv_launch)
 
-    if (!mario->flags.motion.done)
+    if (!mario->flags.arrived)
         return;
 
     play_sound(0x30, -1);
@@ -685,7 +685,7 @@ void splash_adv_low_hit(struct Actor *self)
 
     path_step(mario);
     SPRING_BACK(luigi, 0x10);
-    if (mario->flags.motion.done)
+    if (mario->flags.arrived)
     {
         play_sound(SE_HIT, -1);
         HERO_PLAY_ONCE(mario, 0xC, SPRITE_MARIO_SPLASH);
@@ -711,7 +711,7 @@ void splash_adv_low_bounce(struct Actor *self)
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
     path_advance_flagged(mario);
-    if (mario->flags.motion.done)
+    if (mario->flags.arrived)
     {
         play_sound(0x30, -1);
         if (ACTOR_ACTIVE(mario))
@@ -729,12 +729,12 @@ void splash_adv_low_land(struct Actor *self)
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
     path_step(mario);
-    if (mario->flags.motion.done)
+    if (mario->flags.arrived)
     {
         play_sound(SE_BRO_FALL, -1);
         effect_spawn_at(0x1E, POS_PX(mario), mario);
         HERO_PLAY_ONCE(mario, 8, SPRITE_MARIO_KNOCKBACK);
-        mario->sprite->oam.bits.flipX = 1;
+        mario->sprite->oam.flipX = 1;
         self->state = splash_adv_low_return;
     }
 }
@@ -744,7 +744,7 @@ void splash_adv_low_return(struct Actor *self)
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    if (mario->sprite->flags.bits.animDone)
+    if (mario->sprite->flags.animDone)
     {
         play_sound(SE_BRO_HURRY, -1);
         HERO_RETURN_HOME(luigi, 0x400);
@@ -777,7 +777,7 @@ void splash_adv_rise(struct Actor *self)
 
     path_step(mario);
     SPRING_BACK(luigi, 0x10);
-    if (mario->flags.motion.done)
+    if (mario->flags.arrived)
     {
         HERO_PLAY_LOOP(mario, 3, SPRITE_MARIO_SPLASH);
         HERO_START_PATH(mario, 0xC);
@@ -791,7 +791,7 @@ void splash_adv_dive_start(struct Actor *self)
     struct Actor *target = self->target;
 
     path_advance_flagged(mario);
-    if (mario->flags.motion.done)
+    if (mario->flags.arrived)
     {
         if (ACTOR_ACTIVE(mario))
         {
@@ -832,7 +832,7 @@ void splash_adv_dive(struct Actor *self)
                   HIT_LANDS_ON | HIT_POPUP_ON_BODY,
               7, 8, 0x70B, 0x2E47);
 
-    if (mario->flags.bits.absTarget == 0)
+    if (mario->flags.absTarget == 0)
         return;
     effect_spawn_at(0x2FF9, POS_PX(mario), mario);
     HERO_PLAY_LOOP(mario, 0xB, SPRITE_MARIO_SPLASH);
@@ -844,7 +844,7 @@ void splash_adv_bounce_off(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
-    if (mario->sprite->flags.bits.animDone)
+    if (mario->sprite->flags.animDone)
     {
         play_sound(SE_BRO_JUMP, -1);
         if (ACTOR_ACTIVE(mario))
@@ -873,7 +873,7 @@ void splash_adv_tumble(struct Actor *self)
     {
         ACTOR_PLAY_LOOP(mario, 3, SPRITE_MARIO_SPLASH);
     }
-    if (mario->flags.motion.done)
+    if (mario->flags.arrived)
     {
         play_sound(SE_BRO_FALL, -1);
         effect_spawn_at(0x1E, POS_PX(mario), mario);
@@ -887,7 +887,7 @@ void splash_adv_return(struct Actor *self)
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    if (mario->sprite->flags.bits.animDone)
+    if (mario->sprite->flags.animDone)
     {
         play_sound(SE_BRO_HURRY, -1);
 
@@ -903,7 +903,7 @@ void splash_bros_pair_hang(struct Actor *self)
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_advance_flagged(luigi);
-    if (luigi->flags.motion.done)
+    if (luigi->flags.arrived)
     {
         if (ACTOR_ACTIVE(mario))
             mario->state = splash_bros_pair_rise;
@@ -929,7 +929,7 @@ void splash_bros_luigi_stop(struct Actor *self)
     {
         play_sound(SE_BRO_HURRY, -1);
         HERO_PLAY_LOOP(luigi, 1, SPRITE_LUIGI_SPLASH);
-        luigi->sprite->flags.bits.hold = 1;
+        luigi->sprite->flags.hold = 1;
         luigi->state = NULL;
     }
 }
@@ -939,7 +939,7 @@ void splash_bros_mario_arrive(struct Actor *self)
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
     path_step(mario);
-    if (mario->flags.motion.done)
+    if (mario->flags.arrived)
     {
         HERO_STAND(mario);
         self->state = splash_bros_wait_luigi;

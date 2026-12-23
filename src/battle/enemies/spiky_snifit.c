@@ -26,7 +26,7 @@ void spiky_snifit_throw_release(struct Actor *obj)
     s32 spawnY;
     s32 spawnZ;
 
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         if ((obj->ground & 2) == 0)
             sprite_set_action(obj, 6, 0, 0);
@@ -57,7 +57,7 @@ void spiky_snifit_throw_release(struct Actor *obj)
         if (obj->work.thrown.item < 0)
         {
             child->handlers[CONTACT_HAMMER] = snifit_throw_hit_by_hammer;
-            child->showFlags.bits.shadow = 1;
+            child->showFlags.shadow = 1;
             play_sound(SE_ENEMY_SHOOT, -1);
         }
         else
@@ -65,7 +65,7 @@ void spiky_snifit_throw_release(struct Actor *obj)
             child->handlers[CONTACT_BODY] = snifit_throw_touch_item;
             child->handlers[CONTACT_JUMP] = snifit_throw_touch_item;
             child->handlers[CONTACT_HAMMER] = snifit_throw_hit_by_hammer;
-            child->showFlags.bits.shadow = 1;
+            child->showFlags.shadow = 1;
             play_sound(SE_ENEMY_SHOOT, -1);
         }
         snifit_throw_start_hop(child);
@@ -212,7 +212,7 @@ s32 snifit_throw_touch_item(struct Actor *obj, struct Actor *partner, s32 kind)
 
 void spiky_snifit_throw_end(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
         actor_end_attack(obj);
 }
 
@@ -265,7 +265,7 @@ void spiky_snifit_throw_start(struct Actor *obj)
 
 void spiky_snifit_throw_reach_back(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         if (!(obj->ground & 1))
             sprite_set_action(obj, 3, 0, 0);
@@ -278,7 +278,7 @@ void spiky_snifit_throw_reach_back(struct Actor *obj)
 
 void spiky_snifit_throw_swing(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         if (!(obj->ground & 2))
             sprite_set_action(obj, 5, 0, 0);

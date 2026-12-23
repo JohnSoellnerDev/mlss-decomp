@@ -1152,7 +1152,7 @@ u32 cart_clear_step_run(struct CartClearStep *step, struct CartGame *game)
     }
         hero_show_won(game->mario);
         hero_show_won(game->luigi);
-        if (CART_LEVEL == 1 || CART_LEVEL == CART_LEVEL_ENDLESS)
+        if (gCartMode.level == 1 || gCartMode.level == CART_LEVEL_ENDLESS)
             step->banner =
                 zoom_banner_init(heap_new(sizeof(struct ZoomBanner), 1, gHeapTagCartClearedBanner, 0));
         else
@@ -1160,7 +1160,7 @@ u32 cart_clear_step_run(struct CartClearStep *step, struct CartGame *game)
         step->base.state++;
         break;
     case CLEAR_BANNER:
-        if (CART_LEVEL == 1 || CART_LEVEL == CART_LEVEL_ENDLESS)
+        if (gCartMode.level == 1 || gCartMode.level == CART_LEVEL_ENDLESS)
             done = zoom_banner_step(step->banner);
         else
             done = slide_banner_step(game->clearBanner);

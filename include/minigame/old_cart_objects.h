@@ -48,13 +48,13 @@ static inline void overlay_copy_priorities(struct CartObj *obj)
     struct Sprite *sprite;
 
     sprite = cart_obj_get_sprite(obj);
-    obj->u.overlay.sprite->priority.bits.prio0 = sprite->priority.bits.prio0;
+    obj->u.overlay.sprite->priority.prio0 = sprite->priority.prio0;
     sprite = cart_obj_get_sprite(obj);
-    obj->u.overlay.sprite->priority.bits.prio1 = (sprite->priority.byte & 0xC) >> 2;
+    obj->u.overlay.sprite->priority.prio1 = sprite->priority.prio1;
     sprite = cart_obj_get_sprite(obj);
-    obj->u.overlay.sprite->priority.bits.prio2 = (sprite->priority.byte & 0x30) >> 4;
+    obj->u.overlay.sprite->priority.prio2 = sprite->priority.prio2;
     sprite = cart_obj_get_sprite(obj);
-    obj->u.overlay.sprite->priority.bits.prio3 = sprite->priority.byte >> 6;
+    obj->u.overlay.sprite->priority.prio3 = sprite->priority.prio3;
 }
 
 #endif /* GUARD_MINIGAME_OLD_CART_OBJECTS_H */

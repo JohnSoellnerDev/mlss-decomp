@@ -19,7 +19,7 @@ void gold_beanie_flee_run(struct Actor *obj)
 
     battle_allow_dodge(0);
     sprite_set_action(obj, 2, 0, 0);
-    obj->sprite->oam.flip.x ^= 1;
+    sprite_toggle_flip_x(obj->sprite);
     play_sound(0x82, -1);
     if (RANDOM(1) != 0)
     {

@@ -85,7 +85,7 @@ void sworm_ambush_dig(struct Actor *obj)
 {
     sprite_set_action(obj, 2, 0, 0);
     play_sound(SE_ENEMY_DIG, -1);
-    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+    obj->sprite->flags.mode = ANIM_HOLD_LAST;
     obj->state = sworm_ambush_go_under;
 }
 
@@ -94,7 +94,7 @@ void sworm_bite_dig(struct Actor *obj)
     obj->timer = 0;
     sprite_set_action(obj, 2, 0, 0);
     play_sound(SE_ENEMY_DIG, -1);
-    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+    obj->sprite->flags.mode = ANIM_HOLD_LAST;
     obj->state = sworm_bite_go_under;
 }
 
@@ -106,7 +106,7 @@ void sworm_retreat(struct Actor *obj)
 
 void sworm_ambush_fall(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         s32 flag = obj->work.sworm.noSecondHit;
 
@@ -128,7 +128,7 @@ void sworm_ambush_fall(struct Actor *obj)
 
 void sworm_ambush_go_under(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_hide(obj->sprite);
         MOVE_TO(obj, obj->target->part->homeX + 0x2000, obj->target->part->homeY, obj->target->part->homeZ,
@@ -139,7 +139,7 @@ void sworm_ambush_go_under(struct Actor *obj)
 
 void sworm_bite_go_under(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_hide(obj->sprite);
         MOVE_TO(obj, obj->target->part->homeX + 0x2000, obj->target->part->homeY, obj->target->part->homeZ,
@@ -189,7 +189,7 @@ void sworm_bite_surface(struct Actor *obj)
 
 void sworm_home_go_under(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_hide(obj->sprite);
         MOVE_HOME(obj, 0x400);
@@ -199,13 +199,13 @@ void sworm_home_go_under(struct Actor *obj)
 
 void sworm_ambush_surfaced(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
         obj->state = sworm_ambush_tunnel;
 }
 
 void sworm_bite_surfaced(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
         obj->state = sworm_bite_rise;
 }
 
@@ -229,14 +229,14 @@ void sworm_bite_rise(struct Actor *obj)
         obj->handlers[3] = sworm_hit_by_hammer;
         sprite_set_action(obj, 5, 0, 0);
         play_sound(SE_ENEMY_DIG, -1);
-        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        obj->sprite->flags.mode = ANIM_HOLD_LAST;
         obj->state = sworm_bite_risen;
     }
 }
 
 void sworm_home_rise(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         PLAY_ONCE(obj, 5);
         obj->state = sworm_home_stand;
@@ -255,13 +255,13 @@ s32 sworm_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
 
 void sworm_bite_risen(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
         obj->state = sworm_bite_stand;
 }
 
 void sworm_home_stand(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 6, 0, 0);
         actor_end_attack(obj);
@@ -290,7 +290,7 @@ void sworm_bite_rear_up(struct Actor *obj)
 
 void sworm_bite_reared_up(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
         obj->state = sworm_bite_snap;
 }
 
@@ -300,7 +300,7 @@ void sworm_bite_snap(struct Actor *obj)
     {
         sprite_set_action(obj, 8, 0, 0);
         play_sound(SE_ENEMY_STRIKE, -1);
-        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        obj->sprite->flags.mode = ANIM_HOLD_LAST;
         actor_spawn_hitbox(obj, 0x1349);
         obj->handlers[CONTACT_HAMMER] = sworm_hit_by_hammer;
         obj->onHit = NULL;
@@ -310,7 +310,7 @@ void sworm_bite_snap(struct Actor *obj)
 
 void sworm_bite_snapped(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         obj->timer = 0;
         obj->state = sworm_bite_end;

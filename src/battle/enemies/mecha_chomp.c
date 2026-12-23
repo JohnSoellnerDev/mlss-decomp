@@ -19,7 +19,7 @@
 
 void mecha_chomp_launch_approach(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         if (obj->work.aim.hero == 0)
             sprite_set_action(obj, 3, 0, 0);
@@ -43,7 +43,7 @@ void mecha_chomp_launch_shoot(struct Actor *obj)
     struct SpriteNode *chainLink;
     s32 i;
 
-    if (!obj->sprite->flags.bits.animDone)
+    if (!obj->sprite->flags.animDone)
         return;
     if (obj->work.aim.hero == 0)
         sprite_set_action(obj, 7, 0, 0);
@@ -51,10 +51,10 @@ void mecha_chomp_launch_shoot(struct Actor *obj)
         sprite_set_action(obj, 0xB, 0, 0);
     if (obj->work.aim.hero == 0)
         child = actor_spawn(obj->part, 0x4092, obj->baseX / 0x100 - 0xF, obj->baseY / 0x100 + 2,
-                            obj->baseZ / 0x100 + 0x13, obj->sprite->oam.bits.flipX, 1);
+                            obj->baseZ / 0x100 + 0x13, obj->sprite->oam.flipX, 1);
     else
         child = actor_spawn(obj->part, 0x4093, obj->baseX / 0x100 - 0xF, obj->baseY / 0x100 + 2,
-                            obj->baseZ / 0x100 + 0x13, obj->sprite->oam.bits.flipX, 1);
+                            obj->baseZ / 0x100 + 0x13, obj->sprite->oam.flipX, 1);
     if (obj->work.aim.variant == 1)
         obj->child->child = child;
     else
@@ -66,7 +66,7 @@ void mecha_chomp_launch_shoot(struct Actor *obj)
     child->state = chomp_head_fly;
 
     tail = actor_spawn(obj->part, 0x4094, obj->baseX / 0x100 - 9, obj->baseY / 0x100 + 2,
-                       obj->baseZ / 0x100 + 0x10, obj->sprite->oam.bits.flipX, 1);
+                       obj->baseZ / 0x100 + 0x10, obj->sprite->oam.flipX, 1);
     child->child = tail;
     obj_child_flags(obj, tail, 0);
     tail->onEnd = actor_end_attack;
@@ -269,7 +269,7 @@ void mecha_chomp_init(struct Actor *obj)
 
 void mecha_chomp_launch_go_home(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 0xD, 0, 0);
         MOVE_TO(obj, obj->u.dx << 8, obj->dy << 8, obj->baseZ, 0x14C);
@@ -279,7 +279,7 @@ void mecha_chomp_launch_go_home(struct Actor *obj)
 
 void mecha_chomp_launch_open(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         if (obj->work.aim.hero == 0)
             sprite_set_action(obj, 6, 0, 0);
@@ -306,8 +306,8 @@ void mecha_chomp_add_part(struct Actor *obj)
 {
     struct Actor *child = actor_spawn_child(obj, 0x4095, NULL);
 
-    child->flags.bits.noShadow = 1;
-    child->flags.bits.attached = 1;
+    child->flags.noShadow = 1;
+    child->flags.attached = 1;
     child->drawDepth = obj->drawDepth - 2;
     sprite_set_action(obj, 0, 0, 0);
     obj->state = NULL;

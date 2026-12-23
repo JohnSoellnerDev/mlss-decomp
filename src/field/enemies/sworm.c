@@ -112,7 +112,7 @@ void sworm_try_appear(struct Room *room, struct FieldObj *enemy, struct EnemySte
         {
             obj_set_dir_anim(enemy, 0xC, 0);
             enemy->state = OBJ_STATE_PLAY;
-            enemy->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+            enemy->sprite->flags.mode = ANIM_HOLD_LAST;
             obj_set_visible(enemy, 1);
             obj_settle_on_tiles(enemy, 1);
             enemy->updateLevels = 1;
@@ -138,7 +138,7 @@ void sworm_rise(struct Room *room, struct FieldObj *enemy, struct EnemySteps *st
 {
     struct Sprite *sprite = enemy->sprite;
 
-    if (sprite->flags.bits.animDone)
+    if (sprite->flags.animDone)
     {
         struct FieldObjAi *ai = &enemy->ai;
         struct FieldObj *bro = room_entry_or_bro(room, ROOM_ACTIVE_BRO);
@@ -149,8 +149,8 @@ void sworm_rise(struct Room *room, struct FieldObj *enemy, struct EnemySteps *st
         enemy->stoppedByBros = 1;
         enemy->touchable = 1;
         enemy->savedSolidToBros = 1;
-        sprite->flags.bits.mode = ANIM_HOLD_LAST;
-        sprite->flags.bits.animDone = 0;
+        sprite->flags.mode = ANIM_HOLD_LAST;
+        sprite->flags.animDone = 0;
         ai->timer = 0;
         steps->now = sworm_stand;
         sworm_stand(room, enemy, steps);
@@ -164,14 +164,14 @@ void sworm_stand(struct Room *room, struct FieldObj *enemy, struct EnemySteps *s
 
     if (enemy->ai.timer == 0)
     {
-        if (sprite->flags.bits.animDone)
+        if (sprite->flags.animDone)
         {
             obj_set_dir_anim(enemy, (enemy->dir >> 1) + 4, 0);
             enemy->ai.timer = enemy->ai.params.orbit.holdTimes[RANDOM(4)];
-            sprite->flags.bits.animDone = 0;
+            sprite->flags.animDone = 0;
             if (enemy->ai.timer != 0)
             {
-                sprite->flags.bits.mode = ANIM_LOOP;
+                sprite->flags.mode = ANIM_LOOP;
                 return;
             }
         }
@@ -189,8 +189,8 @@ void sworm_stand(struct Room *room, struct FieldObj *enemy, struct EnemySteps *s
         return;
     }
     obj_set_dir_anim(enemy, (enemy->dir >> 1) + 8, 0);
-    sprite->flags.bits.mode = ANIM_HOLD_LAST;
-    sprite->flags.bits.animDone = 0;
+    sprite->flags.mode = ANIM_HOLD_LAST;
+    sprite->flags.animDone = 0;
     steps->now = sworm_sink;
     sworm_sink(room, enemy, steps);
 }
@@ -198,9 +198,9 @@ void sworm_stand(struct Room *room, struct FieldObj *enemy, struct EnemySteps *s
 /* Sinks into the ground; its hitbox shrinks along. */
 void sworm_sink(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
-    if (enemy->sprite->flags.bits.animDone)
+    if (enemy->sprite->flags.animDone)
     {
-        enemy->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        enemy->sprite->flags.mode = ANIM_HOLD_LAST;
         enemy->activeOffscreen = 0;
         obj_set_visible(enemy, 0);
         if (enemy->ai.waitTimer != 0)

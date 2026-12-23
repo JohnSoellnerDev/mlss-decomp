@@ -27,9 +27,9 @@ void battle_end_start(struct TaskNode *owner)
 
     if (battle_is_idle() == 0)
         return;
-    if (gWorld->displayFlags.bits.heroJumps)
+    if (gWorld->displayFlags.heroJumps)
         return;
-    if (gWorld->brosFlags.bits.carrying && gWorld->enemiesLeft == 0 &&
+    if (gWorld->brosFlags.carrying && gWorld->enemiesLeft == 0 &&
         !((gWorld->heroes[0]->status | gWorld->heroes[1]->status) & STATUS_NO_TURN))
     {
         gWorkBuf->savedState = battle_end_start;
@@ -102,20 +102,20 @@ void battle_end_count_rewards(struct TaskNode *owner)
     s32 i;
 
     figure = gWorld->heroes[1];
-    if (figure != NULL && figure->body.mode.bits.side == SIDE_HERO)
+    if (figure != NULL && figure->body.mode.side == SIDE_HERO)
     {
         figure->status = 0;
         kind2 = figure->gearEffect[1];
         item2 = figure->gearEffect[2];
     }
     figure = gWorld->heroes[0];
-    if (figure != NULL && figure->body.mode.bits.side == SIDE_HERO)
+    if (figure != NULL && figure->body.mode.side == SIDE_HERO)
     {
         figure->status = 0;
         kind1 = figure->gearEffect[1];
         item1 = figure->gearEffect[2];
     }
-    gWorld->status.bits.count = 0;
+    gWorld->status.count = 0;
 
     tens = 0;
     if (kind1 == GEAR_EFFECT_ITEM_GRAB)
@@ -139,7 +139,7 @@ void battle_end_count_rewards(struct TaskNode *owner)
         {
             gWorld->expGain += enemy->template->exp;
             gWorld->coinGain += enemy->template->coins;
-            if (!enemy->turns.half.hi.bits.dropState)
+            if (enemy->turns.dropState == 0u)
                 reward_add_drop(enemy->template, bonus, sure);
         }
     }
@@ -151,13 +151,12 @@ void battle_end_count_rewards(struct TaskNode *owner)
     for (; count != 0; count--)
         reward_add_mushrooms();
 
-    for (i = 0; i < gWorld->status.bits.count; i++)
+    for (i = 0; i < gWorld->status.count; i++)
         party_give(gWorkBuf->rewards[i] >> 7, gWorkBuf->rewards[i] & 0x7F, gWorkBuf->rewardCounts[i]);
 
     if (item1 == GEAR_EFFECT_DOUBLE_COINS || item2 == GEAR_EFFECT_DOUBLE_COINS)
         gWorld->coinGain *= 2;
-    if (!gWorld->hitFlags.bits.heroHurt &&
-        (item1 == GEAR_EFFECT_DOUBLE_EXP || item2 == GEAR_EFFECT_DOUBLE_EXP))
+    if (!gWorld->hitFlags.heroHurt && (item1 == GEAR_EFFECT_DOUBLE_EXP || item2 == GEAR_EFFECT_DOUBLE_EXP))
         gWorld->expGain *= 2;
     owner->fn = result_screen_load;
 }
@@ -190,9 +189,9 @@ void result_screen_load(struct TaskNode *owner)
 {
     u32 glyphIndex;
 
-    if (gWorld->ko.bits.state != KO_NONE)
+    if (gWorld->ko.state != KO_NONE)
     {
-        battle_fade_start(4, 0, 0x20, 0xFF, gWorld->heroes[gWorld->ko.bits.hero]->sprite->palMask);
+        battle_fade_start(4, 0, 0x20, 0xFF, gWorld->heroes[gWorld->ko.hero]->sprite->palMask);
         glyphIndex = gBattlePictureIds[0];
     }
     else

@@ -83,14 +83,14 @@ u32 cart_boo_update(struct CartObj *obj, struct TileRing *ground, u16 gravity, s
     switch (obj->state)
     {
     case BOO_POOF:
-        if (!obj->u.boo.puff->flags.bits.animDone)
+        if (!obj->u.boo.puff->flags.animDone)
         {
             obj->u.boo.puff->x = obj->sprite->x;
             obj->u.boo.puff->y = obj->sprite->y;
-            obj->sprite->flags.bits.hidden = 1;
+            obj->sprite->flags.hidden = 1;
             return 0;
         }
-        obj->u.boo.puff->flags.bits.hidden = 1;
+        obj->u.boo.puff->flags.hidden = 1;
         obj->state = BOO_GONE;
         return 1;
     case BOO_FALL:
@@ -167,9 +167,9 @@ u32 cart_boo_update(struct CartObj *obj, struct TileRing *ground, u16 gravity, s
             obj->sprite->scaleY += 4;
         }
         if (obj->speedX > 0)
-            obj->sprite->oam.flip.x = 1;
+            obj->sprite->oam.flipX = 1;
         else
-            obj->sprite->oam.flip.x = 0;
+            obj->sprite->oam.flipX = 0;
         return 0;
     }
     }
@@ -206,7 +206,7 @@ struct CartObj *cart_mario_sign_init(struct CartObj *obj, const struct CartSpawn
         sprite_set_anim(obj->u.overlay.sprite, SIGN_ANIM_CAPTION(1), -1, NULL, 0);
     }
     sprite_turn_on(obj->u.overlay.sprite);
-    obj->u.overlay.sprite->flags.bits.hidden = 1;
+    obj->u.overlay.sprite->flags.hidden = 1;
 
     obj->u.overlay.sprite->x = cart_obj_get_sprite(obj)->x;
     obj->u.overlay.sprite->y = cart_obj_get_sprite(obj)->y;
@@ -228,7 +228,7 @@ u32 cart_mario_sign_update(struct CartObj *obj, struct TileRing *ground, u32 unu
     case CART_MSG_ENTER:
         OBJ_CALL(obj, showSprite);
         if (obj->u.overlay.sprite != NULL)
-            obj->u.overlay.sprite->flags.bits.hidden = 0;
+            obj->u.overlay.sprite->flags.hidden = 0;
         obj->state = SIGN_WATCH_BROS;
         return CART_OBJ_KEEP;
     case CART_MSG_LEAVE:
@@ -272,7 +272,7 @@ u32 cart_mario_sign_update(struct CartObj *obj, struct TileRing *ground, u32 unu
             cart_obj_set_anim(obj, SIGN_ANIM_DONE);
         else
             cart_obj_set_anim(obj, SIGN_ANIM_ENDLESS_DONE);
-        cart_obj_get_sprite(obj)->flags.bits.mode = ANIM_HOLD_LAST;
+        cart_obj_get_sprite(obj)->flags.mode = ANIM_HOLD_LAST;
         return CART_OBJ_KEEP;
     }
     return CART_OBJ_KEEP;
@@ -285,11 +285,11 @@ struct CartObj *cart_cheep_init(struct CartObj *obj, const struct CartSpawn *spa
     obj->klass = &gCartCheepClass;
     obj->u.overlay.value = kind;
     cart_obj_create_sprite(obj, 0);
-    obj->sprite->oam.bits.objMode = OBJ_MODE_BLEND;
+    obj->sprite->oam.objMode = OBJ_MODE_BLEND;
     obj->u.overlay.sprite = sprite_new(4, SPRITE_CART_WATER, 0, -1, -1, -1, -1);
     sprite_set_anim(obj->u.overlay.sprite, 2, -1, NULL, 0);
     sprite_turn_on(obj->u.overlay.sprite);
-    obj->u.overlay.sprite->flags.bits.hidden = 1;
+    obj->u.overlay.sprite->flags.hidden = 1;
     obj->u.overlay.sprite->x = SCREEN_WIDTH / 2;
     obj->u.overlay.sprite->y = SCREEN_HEIGHT / 2;
     obj->u.overlay.sprite->depth = 0x13;
@@ -312,7 +312,7 @@ u32 cart_cheep_update(struct CartObj *obj, u32 unused1, u16 gravity, u32 unused3
         break;
     case CART_MSG_LEAVE:
         OBJ_CALL(obj, hideSprite);
-        obj->u.overlay.sprite->flags.bits.hidden = 1;
+        obj->u.overlay.sprite->flags.hidden = 1;
         break;
     default:
         switch (obj->state)
@@ -324,9 +324,9 @@ u32 cart_cheep_update(struct CartObj *obj, u32 unused1, u16 gravity, u32 unused3
             obj->speedX = gCosineTable[(u8)obj->accelX] / 64 * 2 / 3;
             obj->accelX = (obj->accelX + 1) & 0xFF;
             if (obj->speedX > 0)
-                cart_obj_get_sprite(obj)->oam.flip.x = 1;
+                cart_obj_get_sprite(obj)->oam.flipX = 1;
             else
-                cart_obj_get_sprite(obj)->oam.flip.x = 0;
+                cart_obj_get_sprite(obj)->oam.flipX = 0;
             if (gCartGame->mario->pos.x - obj->pos.x > -CHEEP_TRIGGER_DIST)
             {
                 cart_obj_set_anim(obj, CHEEP_ANIM_LEAP);
@@ -347,19 +347,19 @@ u32 cart_cheep_update(struct CartObj *obj, u32 unused1, u16 gravity, u32 unused3
             {
                 if ((((u8)obj->u.overlay.value ^ 1) & 1) != 0)
                 {
-                    obj->u.overlay.sprite->flags.bits.hidden = 0;
-                    obj->sprite->oam.bits.objMode = 0;
+                    obj->u.overlay.sprite->flags.hidden = 0;
+                    obj->sprite->oam.objMode = 0;
                     obj->u.overlay.value |= 1;
                 }
-                else if (obj->u.overlay.sprite->flags.bits.animDone)
+                else if (obj->u.overlay.sprite->flags.animDone)
                 {
-                    obj->u.overlay.sprite->flags.bits.hidden = 1;
+                    obj->u.overlay.sprite->flags.hidden = 1;
                 }
             }
             if (gCartGame->mario->pos.x - obj->pos.x > 0)
-                cart_obj_get_sprite(obj)->oam.flip.x = 1;
+                cart_obj_get_sprite(obj)->oam.flipX = 1;
             else
-                cart_obj_get_sprite(obj)->oam.flip.x = 0;
+                cart_obj_get_sprite(obj)->oam.flipX = 0;
             break;
         }
         break;

@@ -59,7 +59,7 @@ void pause_menu_create_sprites(struct PauseMenu *menu)
     if (menu->mode != PAUSE_MODE_PLAYER && menu->page != PAUSE_PAGE_OVERVIEW)
     {
         menu->title->y = 0x10;
-        menu->title->flags.bits.hold = 1;
+        menu->title->flags.hold = 1;
     }
     else
     {
@@ -76,7 +76,7 @@ void pause_menu_create_sprites(struct PauseMenu *menu)
     menu->badge->depth = MENU_SPRITE_DEPTH;
     SPRITE_SET_PRIORITIES(menu->badge, 0);
     SPRITE_PLAIN(menu->badge);
-    menu->badge->flags.bits.mode = ANIM_VANISH;
+    menu->badge->flags.mode = ANIM_VANISH;
 
     if (GAME_FLAG(FLAG_MAP) && menu->mode == PAUSE_MODE_PLAYER && menu->mapForm != 0xFF)
     {
@@ -245,8 +245,8 @@ void pause_menu_create_sprites(struct PauseMenu *menu)
             menu->bros[k]->depth = MENU_SPRITE_DEPTH;
             SPRITE_SET_PRIORITIES(menu->bros[k], 3);
             SPRITE_PLAIN(menu->bros[k]);
-            menu->bros[k]->flags.bits.hold = 1;
-            menu->bros[k]->flags.bits.mode = ANIM_HOLD_LAST;
+            menu->bros[k]->flags.hold = 1;
+            menu->bros[k]->flags.mode = ANIM_HOLD_LAST;
         }
     }
 
@@ -258,8 +258,8 @@ void pause_menu_create_sprites(struct PauseMenu *menu)
     menu->pageTitle->depth = MENU_SPRITE_DEPTH;
     SPRITE_SET_PRIORITIES(menu->pageTitle, 0);
     SPRITE_PLAIN(menu->pageTitle);
-    menu->pageTitle->flags.bits.mode = ANIM_HOLD_LAST;
-    menu->pageTitle->flags.bits.hold = 1;
+    menu->pageTitle->flags.mode = ANIM_HOLD_LAST;
+    menu->pageTitle->flags.hold = 1;
     sprites_step_anims();
     sprites_draw();
     SORT_OAM_NODES();

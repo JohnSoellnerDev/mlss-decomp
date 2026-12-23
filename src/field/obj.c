@@ -253,11 +253,11 @@ void obj_build_sprite(struct FieldObj *obj, const u16 *kinds, const u16 *extras,
     {
         sprite = sprite_new(0, SPRITE_PLACEHOLDER, obj->hasTileMap != 0, -1, -1, -1, -1);
         obj->spriteKind = SPRITE_PLACEHOLDER;
-        obj->spriteExtra = (((sprite->banks.byte >> 4) + 1) << 12) | sprite->paletteId;
+        obj->spriteExtra = ((sprite->banks.paletteBank + 1) << 12) | sprite->paletteId;
     }
     obj->defaultSprite = is_bro_sprite(obj);
     obj->entryAllocated = 0;
-    entry = SPRITE_ENTRY(sprite->banks.bits.bank, sprite->spriteId);
+    entry = SPRITE_ENTRY(sprite->banks.bank, sprite->spriteId);
     obj->dirMode = entry->dirMode;
     obj->allDirsDrawn = entry->allDirsDrawn;
     frame = -1;
@@ -289,17 +289,17 @@ void obj_build_sprite(struct FieldObj *obj, const u16 *kinds, const u16 *extras,
     {
         s32 width = read_packed_length(sprite->tileJob->src) >> 5;
 
-        if (width > sprite->gfx.bits.tileCount)
-            sprite->gfx.bits.tileCount = width;
+        if (width > sprite->gfx.tileCount)
+            sprite->gfx.tileCount = width;
     }
-    sprite->oam.bits.flipX = flip;
+    sprite->oam.flipX = flip;
     if (obj->spriteSave.valid)
     {
-        sprite->priority.bits.prio0 = obj->spriteSave.prio0;
-        sprite->priority.bits.prio1 = obj->spriteSave.prio1;
-        sprite->flags.bits.mode = obj->spriteSave.mode;
-        sprite->flags.bits.animDone = obj->spriteSave.animDone;
-        sprite->flags.bits.hold = obj->spriteSave.hold;
+        sprite->priority.prio0 = obj->spriteSave.prio0;
+        sprite->priority.prio1 = obj->spriteSave.prio1;
+        sprite->flags.mode = obj->spriteSave.mode;
+        sprite->flags.animDone = obj->spriteSave.animDone;
+        sprite->flags.hold = obj->spriteSave.hold;
         sprite->frameTime = obj->spriteSave.frameTime;
         sprite->animTime = obj->spriteSave.animTime;
         sprite->scaleX = obj->spriteSave.scaleX;
@@ -307,14 +307,14 @@ void obj_build_sprite(struct FieldObj *obj, const u16 *kinds, const u16 *extras,
     }
     else
     {
-        sprite->priority.bits.prio1 = 1;
-        sprite->priority.bits.prio0 = 1;
+        sprite->priority.prio1 = 1;
+        sprite->priority.prio0 = 1;
     }
     sprite->animSpeed = obj->animSpeed;
     obj->spriteSave.valid = 0;
     if (obj->state == OBJ_STATE_STILL || obj->state == OBJ_STATE_WALK || obj->state == OBJ_STATE_TURN_WALK ||
         obj->state == OBJ_STATE_TURN_STILL)
-        sprite->flags.bits.hold = 1;
+        sprite->flags.hold = 1;
     obj->sprite = sprite;
     if (!obj->shapeLoaded)
     {
@@ -342,7 +342,7 @@ void obj_restart_anim(struct FieldObj *obj, u8 mode, s32 anim, s32 flip)
         obj->entrySprite = palette_anim_find((u32)obj->spriteTable, SPRITE_ID(obj->sprite));
         obj->entryAllocated = 0;
     }
-    entry = SPRITE_ENTRY(obj->sprite->banks.bits.bank, obj->sprite->spriteId);
+    entry = SPRITE_ENTRY(obj->sprite->banks.bank, obj->sprite->spriteId);
 
     obj->dirMode = entry->dirMode;
     obj->allDirsDrawn = entry->allDirsDrawn;
@@ -356,20 +356,20 @@ void obj_restart_anim(struct FieldObj *obj, u8 mode, s32 anim, s32 flip)
     {
         s32 width = read_packed_length(obj->sprite->tileJob->src) / 32;
 
-        if (width > obj->sprite->gfx.bits.tileCount)
-            obj->sprite->gfx.bits.tileCount = width;
+        if (width > obj->sprite->gfx.tileCount)
+            obj->sprite->gfx.tileCount = width;
     }
-    obj->sprite->oam.bits.flipX = flip;
+    obj->sprite->oam.flipX = flip;
     if (obj->state == OBJ_STATE_STILL || obj->state == OBJ_STATE_WALK || obj->state == OBJ_STATE_TURN_WALK ||
         obj->state == OBJ_STATE_TURN_STILL)
-        obj->sprite->flags.bits.hold = 1;
+        obj->sprite->flags.hold = 1;
     obj->sprite->animSpeed = obj->animSpeed;
     if (obj->visible)
     {
-        u32 animMode = obj->sprite->flags.bits.mode;
+        u32 animMode = obj->sprite->flags.mode;
 
         sprite_enlist(obj->sprite);
-        obj->sprite->flags.bits.mode = animMode;
+        obj->sprite->flags.mode = animMode;
         if (mode != 0 && obj->ownEntry)
             obj_alloc_entry(obj, NO_ENTRY);
     }
@@ -430,12 +430,12 @@ void obj_refresh_motion(struct FieldObj *obj, u32 force)
         }
         if (reload != 0)
         {
-            u32 animMode = obj->sprite->flags.bits.mode;
+            u32 animMode = obj->sprite->flags.mode;
 
             OBJ_CALL(obj, syncFacing, 1);
-            obj->sprite->flags.bits.mode = animMode;
+            obj->sprite->flags.mode = animMode;
         }
-        obj->sprite->flags.bits.hold = still;
+        obj->sprite->flags.hold = still;
     }
 }
 
@@ -458,10 +458,10 @@ void obj_sync_facing(struct FieldObj *obj, u8 force)
         anim = attr & 0x7F;
         flip = attr >> 7;
     }
-    if (obj->sprite->anim != anim || obj->sprite->oam.bits.flipX != flip || force != 0)
+    if (obj->sprite->anim != anim || obj->sprite->oam.flipX != flip || force != 0)
     {
         sprite_set_anim(obj->sprite, anim, 0, NULL, 0);
-        obj->sprite->oam.bits.flipX = flip;
+        obj->sprite->oam.flipX = flip;
     }
 }
 
@@ -507,19 +507,19 @@ void obj_place_sprite(struct FieldObj *obj, s16 camX, s16 camY, struct FieldObj 
          (obj->screenY <= spriteY || obj->screenY >= -16 - obj->spriteHeight)))
     {
         obj->disabled = 0;
-        if (obj->visible && obj->sprite->flags.bits.hidden)
+        if (obj->visible && obj->sprite->flags.hidden)
         {
             obj->updateLevels = 1;
-            mode = obj->sprite->flags.bits.mode;
+            mode = obj->sprite->flags.mode;
             sprite_enlist(obj->sprite);
-            obj->sprite->flags.bits.mode = mode;
+            obj->sprite->flags.mode = mode;
             if (obj->entry != NO_ENTRY)
                 palette_anim_resume(obj->spriteTable, obj->entry);
         }
         return;
     }
     obj->disabled = (u8)obj->activeOffscreen ^ 1;
-    if (obj->visible && !obj->sprite->flags.bits.hidden)
+    if (obj->visible && !obj->sprite->flags.hidden)
     {
         if (obj->entry != NO_ENTRY)
             palette_anim_pause(obj->spriteTable, obj->entry);
@@ -593,8 +593,8 @@ void obj_update_priority(struct FieldObj *obj)
                 tile = field_map_tile_at(obj->map, x, y);
                 if (tile->prioFinal)
                 {
-                    obj->sprite->priority.bits.prio0 = obj->sprite->priority.bits.prio1 =
-                        obj->shadowPriority = obj->onUpperFloor ? tile->prioTop : tile->prio;
+                    obj->sprite->priority.prio0 = obj->sprite->priority.prio1 = obj->shadowPriority =
+                        obj->onUpperFloor ? tile->prioTop : tile->prio;
                     return;
                 }
             }
@@ -649,10 +649,10 @@ void obj_update_priority(struct FieldObj *obj)
                 upper = tile->prio;
         }
     }
-    obj->sprite->priority.bits.prio0 = lower > 0 ? lower : 2;
-    obj->sprite->priority.bits.prio1 = upper > 0 ? upper : 2;
-    if (obj->shadowPriority < obj->sprite->priority.bits.prio1)
-        obj->shadowPriority = obj->sprite->priority.bits.prio1;
+    obj->sprite->priority.prio0 = lower > 0 ? lower : 2;
+    obj->sprite->priority.prio1 = upper > 0 ? upper : 2;
+    if (obj->shadowPriority < obj->sprite->priority.prio1)
+        obj->shadowPriority = obj->sprite->priority.prio1;
     obj->updateLevels = 0;
 }
 
@@ -714,10 +714,10 @@ struct OamNode *obj_emit_shadow(struct FieldObj *obj, struct OamNode *node, stru
             prio = obj->shadowPriority;
             if (below != NULL)
             {
-                if (prio > below->priority.bits.prio0)
-                    prio = below->priority.bits.prio0;
-                if (prio > below->priority.bits.prio1)
-                    prio = below->priority.bits.prio1;
+                if (prio > below->priority.prio0)
+                    prio = below->priority.prio0;
+                if (prio > below->priority.prio1)
+                    prio = below->priority.prio1;
                 node->key = below->oamNodes->key - 1;
             }
             else
@@ -739,7 +739,7 @@ struct OamNode *obj_emit_shadow(struct FieldObj *obj, struct OamNode *node, stru
  * sign extension of boxOfsY tests the value after scaling it, so it never happens. */
 void obj_load_boxes(struct FieldObj *obj)
 {
-    const u8 *row = gTablePartRows[obj->sprite->banks.bits.bank];
+    const u8 *row = gTablePartRows[obj->sprite->banks.bank];
 
     if (row != NULL)
     {
@@ -781,7 +781,7 @@ void obj_load_boxes(struct FieldObj *obj)
  * table. */
 void obj_set_box_size(struct FieldObj *obj, u32 box, u8 width, u8 depth, u8 height)
 {
-    const u8 *row = gTablePartRows[obj->sprite->banks.bits.bank];
+    const u8 *row = gTablePartRows[obj->sprite->banks.bank];
 
     if (row != NULL)
     {

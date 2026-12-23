@@ -107,7 +107,7 @@ void unused_motion_start(struct Actor *m)
     s32 ty = m->targetY;
     s32 th = m->targetZ;
 
-    if (!m->flags.motion.done)
+    if (!m->flags.arrived)
     {
         tx += m->posX;
         ty += m->posY;
@@ -127,7 +127,7 @@ void unused_motion_start(struct Actor *m)
         motionIndex = DIV(dist << 6, m->motionSpeed / 16);
     }
     m->motionLeft = motionIndex;
-    m->flags.bits.absTarget = 0;
+    m->flags.absTarget = 0;
     m->motionSpeed = 0;
     m->motionStart = 0;
     m->progress = 0x100;
@@ -170,10 +170,10 @@ void shadow_sprite_create_sprite(struct ShadowSprite *self, u32 bank, u32 index,
     sprite_set_anim(self->sprite, anim, -1, NULL, 0);
     sprite_turn_on(self->sprite);
     sprite = self->sprite;
-    sprite->priority.bits.prio3 = prio;
-    sprite->priority.bits.prio2 = prio;
-    sprite->priority.bits.prio1 = prio;
-    sprite->priority.bits.prio0 = prio;
+    sprite->priority.prio3 = prio;
+    sprite->priority.prio2 = prio;
+    sprite->priority.prio1 = prio;
+    sprite->priority.prio0 = prio;
     self->sprite->depth = 0;
 }
 
@@ -199,7 +199,7 @@ void shadow_sprite_update_frame(struct ShadowSprite *self)
 
                     sprite_set_anim(self->sprite, record + recordBases[mode], 0, self->callback,
                                     self->callbackArg);
-                    self->sprite->oam.flip.x = mirror;
+                    self->sprite->oam.flipX = mirror;
                     if (self->mode == 0)
                         self->standing = 1;
                 }
@@ -498,7 +498,7 @@ void shadow_sprite_create_shadow(struct ShadowSprite *self, u32 bank, u32 index,
     self->shadow = sprite_new(bank, index, withSize, -1, -1, -1, -1);
     sprite_set_anim(self->shadow, recordId, -1, NULL, 0);
     sprite_turn_on(self->shadow);
-    self->shadow->priority.bits.prio0 = flags & 3;
+    self->shadow->priority.prio0 = flags & 3;
     self->shadow->depth = 0xFFFF;
 }
 

@@ -17,7 +17,7 @@
 
 void oucher_glass_drop_raise(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 3, 0, 0);
         effect_spawn_at(0xEDB, BASE_PX(obj), obj);
@@ -37,9 +37,8 @@ void oucher_glass_drop_release(struct Actor *obj)
     if (--obj->timer > 0)
         return;
     sprite_set_action(obj, 4, 0, 0);
-    child =
-        actor_spawn(obj->part, 0x40DC, obj->target->part->homeX / 256 + 0x30, obj->target->part->homeY / 256,
-                    obj->baseZ / 256 + 0x48, obj->sprite->oam.bits.flipX, 1);
+    child = actor_spawn(obj->part, 0x40DC, obj->target->part->homeX / 256 + 0x30,
+                        obj->target->part->homeY / 256, obj->baseZ / 256 + 0x48, obj->sprite->oam.flipX, 1);
     obj->child = child;
     obj_child_flags(obj, child, 2);
     SEND_SHOT(child, obj);
@@ -58,7 +57,7 @@ void oucher_glass_spout_release(struct Actor *obj)
     if (--obj->timer > 0)
         return;
     child = actor_spawn(obj->part, 0x40DD, obj->target->part->homeX / 256, obj->target->part->homeY / 256 + 2,
-                        obj->baseZ / 256, obj->sprite->oam.bits.flipX, 1);
+                        obj->baseZ / 256, obj->sprite->oam.flipX, 1);
     obj->child = child;
     obj_child_flags(obj, child, 1);
     SEND_SHOT(child, obj);
@@ -70,7 +69,7 @@ void oucher_glass_spout_release(struct Actor *obj)
 
 void glass_spout_rise(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone && --obj->timer <= 0)
+    if (obj->sprite->flags.animDone && --obj->timer <= 0)
     {
         sprite_set_action(obj, 1, 0, 0);
         gEffectFollower = actor_spawn_hitbox(obj, 0x14F2);
@@ -95,13 +94,13 @@ s32 glass_spout_jumped_low(struct Actor *obj, struct Actor *partner, s32 kind)
 
 void glass_spout_end(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
         actor_release(obj);
 }
 
 void glass_spout_grow(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 2, 0, 0);
         gEffectFollower = actor_spawn_hitbox(obj, 0x1509);
@@ -182,7 +181,7 @@ s32 glass_spout_jumped_middle(struct Actor *obj, struct Actor *partner, s32 kind
 
 void glass_spout_full(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 3, 0, 0);
         gEffectFollower = actor_spawn_hitbox(obj, 0x151D);
@@ -223,7 +222,7 @@ s32 glass_spout_jumped_high(struct Actor *obj, struct Actor *other, s32 kind)
 
 void oucher_glass_spout_raise(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 3, 0, 0);
         effect_spawn_at(0x230A, BASE_PX(obj), obj);

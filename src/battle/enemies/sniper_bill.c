@@ -21,7 +21,7 @@
 /* The sights on the hero tell which of the two shots comes. */
 void sniper_bill_fire_aim(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 3, 0, 0);
         play_sound(0x3A, -1);
@@ -38,12 +38,12 @@ void sniper_bill_fire_shoot(struct Actor *obj)
 {
     struct Actor *shot;
 
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 4, 0, 0);
         effect_spawn_at(0xE64, BASE_PX(obj), obj);
         shot = actor_spawn(obj->part, 0x4132, obj->baseX / 0x100 - 0x20, obj->baseY / 0x100 + 2,
-                           obj->baseZ / 0x100 + 0x10, obj->sprite->oam.bits.flipX, 1);
+                           obj->baseZ / 0x100 + 0x10, obj->sprite->oam.flipX, 1);
         obj->child = shot;
         obj_child_flags(obj, shot, 2);
         SEND_SHOT(shot, obj);
@@ -77,16 +77,16 @@ void sniper_bill_fire_launch(struct Actor *obj)
 {
     struct Actor *effect;
 
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 6, 0, 0);
         obj->dh = 1;
         contact_list_add_enemy(obj);
         obj->handlers[CONTACT_JUMP] = sniper_bill_hit_by_jump;
         obj->handlers[CONTACT_HAMMER] = sniper_bill_hit_by_jump;
-        obj->touchFlags.bits.skipHurt = 1;
-        effect = actor_spawn(obj->part, 0x4131, BASE_PX(obj), obj->sprite->oam.bits.flipX, 1);
-        effect->flags.bits.noShadow = 1;
+        obj->touchFlags.skipHurt = 1;
+        effect = actor_spawn(obj->part, 0x4131, BASE_PX(obj), obj->sprite->oam.flipX, 1);
+        effect->flags.noShadow = 1;
         pass_hit_flags(effect, obj);
         effect->onEnd = actor_end_attack;
         share_attack(effect, obj);
@@ -178,10 +178,10 @@ s32 sniper_bill_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
     if (missed != 0)
         return missed;
     contact_list_remove(obj);
-    obj->sprite->oam.bits.flipX = 0;
+    obj->sprite->oam.flipX = 0;
     obj->targetX = obj->work.line.homeX;
     obj->targetY = obj->work.line.homeY;
-    obj->flags.bits.absTarget = 1;
+    obj->flags.absTarget = 1;
     obj->motionSpeed = 0x300;
     obj->motionStart = missed;
     start_motion(obj);
@@ -215,7 +215,7 @@ void sniper_bill_fire_return(struct Actor *obj)
 
 void sniper_bill_fire_lean(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 5, 0, 0);
         obj->state = sniper_bill_fire_launch;
@@ -256,7 +256,7 @@ void sniper_bill_fire_stomped(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        obj->sprite->oam.bits.flipX = 1;
+        obj->sprite->oam.flipX = 1;
         obj->dh = 0;
         obj->posX = obj->work.line.homeX;
         sprite_set_action(obj, 8, 0, 0);
@@ -266,7 +266,7 @@ void sniper_bill_fire_stomped(struct Actor *obj)
 
 void sniper_bill_fire_end(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         void (*onArrive)(struct Actor *) = obj->onEnd;
 

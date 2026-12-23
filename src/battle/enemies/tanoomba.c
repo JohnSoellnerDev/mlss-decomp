@@ -44,12 +44,12 @@ static inline void tanoomba_unmask(struct Actor *obj, struct Actor *tail)
         if ((obj)->targetY == 1)                             \
         {                                                    \
             sprite_set_action(obj, action, SPRITE_MARIO, 0); \
-            (obj)->sprite->flags.bits.mode = ANIM_HOLD_LAST; \
+            (obj)->sprite->flags.mode = ANIM_HOLD_LAST;      \
         }                                                    \
         else                                                 \
         {                                                    \
             sprite_set_action(obj, action, SPRITE_LUIGI, 0); \
-            (obj)->sprite->flags.bits.mode = ANIM_HOLD_LAST; \
+            (obj)->sprite->flags.mode = ANIM_HOLD_LAST;      \
         }                                                    \
     }
 
@@ -89,7 +89,7 @@ void tanoomba_strike_hop_down(struct Actor *obj)
 
 void tanoomba_strike_step_back(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         s32 movesLeft;
 
@@ -126,21 +126,21 @@ void tanoomba_mimic_ready(struct Actor *obj)
 {
     struct Actor *child;
 
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         if (obj->work.aim.hero == 1)
             sprite_set_action(obj, HERO_WIND_UP, SPRITE_MARIO, 0);
         else
             sprite_set_action(obj, HERO_WIND_UP, SPRITE_LUIGI, 0);
-        child = actor_spawn(obj->part, 0x4072, BASE_PX(obj), obj->sprite->oam.bits.flipX, 1);
+        child = actor_spawn(obj->part, 0x4072, BASE_PX(obj), obj->sprite->oam.flipX, 1);
         obj->child = child;
-        child->flags.bits.noShadow = 1;
-        child->touchFlags.bits.hitOnce = obj->touchFlags.bits.hitOnce;
-        child->touchFlags.bits.skipHurt = 0;
+        child->flags.noShadow = 1;
+        child->touchFlags.hitOnce = obj->touchFlags.hitOnce;
+        child->touchFlags.skipHurt = 0;
         child->onEnd = actor_end_attack;
         share_attack(child, obj);
         child->drawGroup = obj->drawGroup;
-        child->flags.bits.attached = 0;
+        child->flags.attached = 0;
         contact_list_add_enemy(child);
         child->handlers[CONTACT_BODY] = NULL;
         child->handlers[CONTACT_HAMMER] = tanoomba_tail_hit_by_hammer;
@@ -161,7 +161,7 @@ void tanoomba_mimic_next_hop(struct Actor *obj)
         tanoomba_unmask(obj, child);
         return;
     }
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         s32 peak;
         s32 goalX;
@@ -412,7 +412,7 @@ void tanoomba_mimic_fall(struct Actor *obj)
 
 void tanoomba_mimic_unmasked(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         struct Actor *target = obj->target;
 
@@ -435,7 +435,7 @@ s32 tanoomba_tail_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 ki
 
 void tanoomba_mimic_end(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 0, 0x4071, 0);
         obj->state = enemy_go_home_when_there;

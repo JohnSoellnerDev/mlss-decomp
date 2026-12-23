@@ -121,18 +121,13 @@ struct TextLayerState
     u16 palette : 4;
     u16 fontGroup : 3;
 
-    union
+    struct
     {
-        u8 byte;
-
-        struct
-        {
-            u8 : 1;
-            u8 keepMap : 1; /* the tile map isn't copied to VRAM */
-            u8 scrolling : 1; /* the boxes move to targetX, targetY */
-            u8 : 5;
-        } bits;
-    } flags;
+        u8 : 1;
+        u8 keepMap : 1; /* the tile map isn't copied to VRAM */
+        u8 scrolling : 1; /* the boxes move to targetX, targetY */
+        u8 : 5;
+    } __attribute__((packed)) flags;
 };
 
 /* What the text functions work on: a text object and the heap of its tile buffers. */

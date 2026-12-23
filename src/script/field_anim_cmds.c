@@ -135,8 +135,8 @@ s8 cmd_entry_show_anim(struct ScriptTask *script, void *unused, u32 *args)
     obj_save_anim(obj, 0);
     obj_set_dir_anim(obj, args[1], args[2]);
     obj->idOverridden = 0;
-    obj->sprite->flags.bits.mode = ANIM_LOOP;
-    obj->sprite->oam.flip.x ^= args[3];
+    obj->sprite->flags.mode = ANIM_LOOP;
+    obj->sprite->oam.flipX ^= args[3];
     return 1;
 }
 
@@ -159,8 +159,8 @@ s8 cmd_entry_show_sprite_anim(struct ScriptTask *script, void *unused, s32 *args
     obj_save_anim(obj, 0);
     OBJ_CALL(obj, overrideTableSprite, (u8)args[1]);
     obj_set_dir_anim(obj, args[2], args[3]);
-    obj->sprite->flags.bits.mode = ANIM_LOOP;
-    obj->sprite->oam.flip.x ^= args[4];
+    obj->sprite->flags.mode = ANIM_LOOP;
+    obj->sprite->oam.flipX ^= args[4];
     return 1;
 }
 
@@ -232,7 +232,7 @@ s8 cmd_show_anim(void *unused0, struct FieldObj *obj, void *unused2, u32 *block)
     obj_save_anim(obj, 0);
     obj_set_dir_anim(obj, block[0], block[1]);
     obj->idOverridden = 0;
-    obj->sprite->oam.flip.x ^= block[2];
+    obj->sprite->oam.flipX ^= block[2];
     return 1;
 }
 
@@ -252,7 +252,7 @@ s8 cmd_show_sprite_anim(struct ScriptTask *script, struct FieldObj *obj, struct 
     obj_save_anim(obj, 0);
     OBJ_CALL(obj, overrideTableSprite, (u8)*args);
     obj_set_dir_anim(obj, args[1], args[2]);
-    obj->sprite->oam.flip.x ^= args[3];
+    obj->sprite->oam.flipX ^= args[3];
     return 1;
 }
 
@@ -293,7 +293,7 @@ s8 cmd_use_up_block(void *unused0, struct FieldObj *obj, void *unused2, u32 *kin
 s8 cmd_flip_object(struct ScriptTask *script, struct FieldObj *obj, void *unused, u32 *args)
 {
     TAKE_OBJECT(obj, script, args)
-    obj->sprite->oam.flip.x ^= *args;
+    obj->sprite->oam.flipX ^= *args;
     return 1;
 }
 

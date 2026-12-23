@@ -22,15 +22,15 @@ void mom_piranha_fireball_spit(struct Actor *obj)
 {
     struct Actor *child;
 
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 4, 0, 0);
         play_sound(0x86, -1);
         effect_spawn_at(0x1C07, BASE_PX(obj), obj);
         child = actor_spawn(obj->part, 0x40D3, obj->baseX / 0x100, obj->baseY / 0x100 + 2,
-                            obj->baseZ / 0x100 + 0x20, obj->sprite->oam.bits.flipX, 1);
+                            obj->baseZ / 0x100 + 0x20, obj->sprite->oam.flipX, 1);
         obj->child = child;
-        child->showFlags.bits.shadow = 6;
+        child->showFlags.shadow = 6;
         pass_hit_flags(child, obj);
         SEND_SHOT(child, obj);
         child->handlers[CONTACT_BODY] = mom_fireball_touch;
@@ -80,7 +80,7 @@ void mom_fireball_return(struct Actor *obj)
         {
             struct Actor *enemy = &gWorld->slots[i]->body;
 
-            if (enemy->mode.bits.side == SIDE_ENEMY)
+            if (enemy->mode.side == SIDE_ENEMY)
             {
                 bro_attack_hit(body->target, enemy, enemy->posX / 0x100, enemy->posZ / 0x100, hit);
                 sprite_set_action(enemy, 1, 0, 0);
@@ -88,7 +88,7 @@ void mom_fireball_return(struct Actor *obj)
         }
         obj->targetX = 30;
         obj->state = mom_fireball_enemies_wait;
-        obj->sprite->flags.bits.hidden = 1;
+        obj->sprite->flags.hidden = 1;
         obj->posX = 0x12C00;
         play_sound(0x40, -1);
     }
@@ -118,15 +118,15 @@ void mom_piranha_lash_ready(struct Actor *obj)
 {
     struct Actor *child;
 
-    if (obj->sprite->flags.bits.animDone && --obj->timer <= 0)
+    if (obj->sprite->flags.animDone && --obj->timer <= 0)
     {
         if (obj->work.turn.side == 0)
             sprite_set_action(obj, 7, 0, 0);
         else
             sprite_set_action(obj, 0xF, 0, 0);
-        child = actor_spawn(obj->part, 0x40D0, BASE_PX(obj), obj->sprite->oam.bits.flipX, 1);
+        child = actor_spawn(obj->part, 0x40D0, BASE_PX(obj), obj->sprite->oam.flipX, 1);
         obj->child = child;
-        child->flags.bits.noShadow = 1;
+        child->flags.noShadow = 1;
         pass_hit_flags(child, obj);
         child->onEnd = actor_end_attack;
         share_attack(child, obj);
@@ -159,10 +159,10 @@ void mom_piranha_lash_ready(struct Actor *obj)
 
 void mom_piranha_lash_first(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone && --obj->timer <= 0)
+    if (obj->sprite->flags.animDone && --obj->timer <= 0)
     {
-        obj->touchFlags.bits.hitOnce = obj->touchFlags.bits.hitOnce;
-        obj->touchFlags.bits.skipHurt = 0;
+        obj->touchFlags.hitOnce = obj->touchFlags.hitOnce;
+        obj->touchFlags.skipHurt = 0;
         obj->targetX = 0;
         LASH(obj, 9, 0x1534, 0x11, 0x159E);
         obj->state = mom_piranha_lash_swing_back;
@@ -171,7 +171,7 @@ void mom_piranha_lash_first(struct Actor *obj)
 
 void mom_piranha_lash_second(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone && --obj->timer <= 0)
+    if (obj->sprite->flags.animDone && --obj->timer <= 0)
     {
         obj->targetX = 1;
         LASH(obj, 0xB, 0x1569, 0x13, 0x15D3);
@@ -181,7 +181,7 @@ void mom_piranha_lash_second(struct Actor *obj)
 
 void mom_piranha_lash_repeat(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         if (--obj->work.turn.time > 0)
         {
@@ -206,7 +206,7 @@ void mom_piranha_lash_repeat(struct Actor *obj)
 
 void mom_piranha_lash_go_home(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 0xD, 0, 0);
         MOVE_HOME(obj, 0x180);
@@ -242,7 +242,7 @@ void mom_piranha_lash_walk_home(struct Actor *obj)
 
 void mom_piranha_lash_swing_back(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         if (obj->work.turn.side == 0)
         {
@@ -261,7 +261,7 @@ void mom_piranha_lash_swing_back(struct Actor *obj)
 
 void mom_piranha_lash_wind_up(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         if (obj->work.turn.side == 0)
             sprite_set_action(obj, 8, 0, 0);
@@ -292,9 +292,9 @@ s32 mom_fireball_touch(struct Actor *obj, struct Actor *partner, s32 kind)
     play_sound(0x40, -1);
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    if (mario->mode.bits.side == SIDE_HERO)
+    if (mario->mode.side == SIDE_HERO)
         enemy_attack_hit(obj, mario, 0xFF);
-    if (luigi->mode.bits.side == SIDE_HERO)
+    if (luigi->mode.side == SIDE_HERO)
         enemy_attack_hit(obj, luigi, 0xFF);
     obj->state = NULL;
     actor_release(obj);
@@ -311,7 +311,7 @@ void mom_fireball_enemies_wait(struct Actor *obj)
         {
             struct Actor *enemy = &gWorld->slots[i]->body;
 
-            if (enemy->mode.bits.side == SIDE_ENEMY)
+            if (enemy->mode.side == SIDE_ENEMY)
             {
                 if (enemy->part->hp != 0)
                     sprite_set_action(enemy, 0, 0, 0);
@@ -341,7 +341,7 @@ void mom_fireball_top(struct Actor *obj)
 
 void mom_piranha_fireball_end(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 0, 0, 0);
         obj->state = NULL;
@@ -386,7 +386,7 @@ void mom_piranha_fireball_start(struct Actor *obj)
 
 void mom_piranha_fireball_inhale(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 3, 0, 0);
         play_sound(0x10C, -1);

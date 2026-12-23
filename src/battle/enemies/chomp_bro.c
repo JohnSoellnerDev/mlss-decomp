@@ -19,7 +19,7 @@
 /* He whirls the Chomp faster and faster. */
 void chomp_bro_throw_whirl(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         if (--obj->timer > 0)
         {
@@ -45,16 +45,16 @@ void chomp_bro_throw_release(struct Actor *obj)
 {
     struct Actor *shot;
 
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         if (obj->work.aim.hero == 0)
             sprite_set_action(obj, 6, 0, 0);
         else
             sprite_set_action(obj, 9, 0, 0);
         shot = actor_spawn(obj->part, 0x4135, obj->baseX / 256 - 0x20, obj->baseY / 256 + 5,
-                           obj->baseZ / 256 + 0x14, obj->sprite->oam.flip.x, 1);
+                           obj->baseZ / 256 + 0x14, obj->sprite->oam.flipX, 1);
         obj->child = shot;
-        shot->showFlags.bits.shadow = 1;
+        shot->showFlags.shadow = 1;
         pass_hit_flags(shot, obj);
         SEND_SHOT(shot, obj);
         shot->handlers[CONTACT_JUMP] = thrown_chomp_hit;
@@ -133,7 +133,7 @@ void thrown_chomp_return(struct Actor *part)
 
 void chomp_bro_throw_mourn(struct Actor *obj)
 {
-    if (!obj->sprite->flags.bits.animDone)
+    if (!obj->sprite->flags.animDone)
     {
         if (obj->sprite->animTime / 16 == 0x28)
             play_sound(0x7E, -1);
@@ -141,14 +141,14 @@ void chomp_bro_throw_mourn(struct Actor *obj)
     else
     {
         obj->part->enemyState = 1;
-        obj->sprite->flags.bits.hold = 1;
+        obj->sprite->flags.hold = 1;
         obj->state = NULL;
     }
 }
 
 void chomp_bro_throw_catch(struct Actor *owner)
 {
-    if (owner->sprite->flags.bits.animDone)
+    if (owner->sprite->flags.animDone)
     {
         sprite_set_action(owner, 0xD, 0, 0);
         owner->state = enemy_go_home_when_there;
@@ -157,7 +157,7 @@ void chomp_bro_throw_catch(struct Actor *owner)
 
 void chomp_bro_throw_released(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 0xD, 0, 0);
         obj->state = chomp_bro_throw_wait;
@@ -197,7 +197,7 @@ void chomp_bro_throw_start(struct Actor *obj)
 
 void chomp_bro_throw_approach(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         MOVE_TO(obj, 0x8800, 0x6800, obj->baseZ, 0x180);
         sprite_set_action(obj, 3, 0, 0);

@@ -192,21 +192,21 @@ void bros_step_surf(struct Room *room)
                 room->front->moveSpeed = room->front->walkSpeed = 0;
                 BROS_SET_ACTION(room, BRO_SURF_LIE_DOWN);
                 OBJ_CALL(room->back, syncFacing, 1);
-                room->back->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+                room->back->sprite->flags.mode = ANIM_HOLD_LAST;
                 room->timer = 0;
                 break;
 
             case BRO_SURF_LIE_DOWN:
-                if (!room->front->sprite->flags.bits.animDone)
+                if (!room->front->sprite->flags.animDone)
                     break;
                 BROS_SET_ACTION(room, BRO_SURF_PUSH_OFF);
                 OBJ_CALL(room->back, syncFacing, 1);
-                room->back->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+                room->back->sprite->flags.mode = ANIM_HOLD_LAST;
                 play_sound(SOUND_SURF_PUSH_OFF, -1);
                 break;
 
             case BRO_SURF_PUSH_OFF:
-                if (!room->front->sprite->flags.bits.animDone)
+                if (!room->front->sprite->flags.animDone)
                     break;
                 bro_set_sprite(room->back, BRO_SPRITE_MARIO_SURF);
                 bro_set_sprite(room->front, BRO_SPRITE_LUIGI_BOARD);
@@ -367,7 +367,7 @@ void bros_step_surf(struct Room *room)
                         BROS_SET_ACTION(room, BRO_SURF_RISE);
                     break;
                 case BRO_SURF_SPLASH:
-                    if (room->front->sprite->flags.bits.animDone)
+                    if (room->front->sprite->flags.animDone)
                         BROS_SET_ACTION(room, BRO_SURF);
                     else if (room->front->speedZ > 0)
                         BROS_SET_ACTION(room, BRO_SURF_RISE);
@@ -380,8 +380,8 @@ void bros_step_surf(struct Room *room)
                 OBJ_CALL(room->back, syncFacing, 1);
                 if (room->front->action != BRO_SURF_SPLASH)
                     break;
-                room->front->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-                room->back->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+                room->front->sprite->flags.mode = ANIM_HOLD_LAST;
+                room->back->sprite->flags.mode = ANIM_HOLD_LAST;
                 break;
 
             case BRO_SURF_TO_WHIRLPOOL:
@@ -404,17 +404,17 @@ void bros_step_surf(struct Room *room)
                 bro_set_sprite(room->front, BRO_SPRITE_LUIGI_BOARD_SINKS);
                 obj_restart_anim(room->back, 1, -1, -1);
                 obj_restart_anim(room->front, 1, -1, -1);
-                room->back->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-                room->front->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+                room->back->sprite->flags.mode = ANIM_HOLD_LAST;
+                room->front->sprite->flags.mode = ANIM_HOLD_LAST;
                 break;
 
             case BRO_SURF_SINK:
-                if (room->front->sprite->flags.bits.animDone)
+                if (room->front->sprite->flags.animDone)
                 {
                     obj_set_visible(room->front, 0);
                     obj_set_active(room->front, 0);
                 }
-                if (room->back->sprite->flags.bits.animDone)
+                if (room->back->sprite->flags.animDone)
                 {
                     obj_set_visible(room->back, 0);
                     obj_set_active(room->back, 0);
@@ -478,34 +478,34 @@ void bros_step_surf(struct Room *room)
                 room->front->state = OBJ_STATE_PLAY;
                 BROS_SET_ACTION(room, BRO_SURF_LIFT_HEAD);
                 OBJ_CALL(room->front, syncFacing, 1);
-                room->front->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+                room->front->sprite->flags.mode = ANIM_HOLD_LAST;
                 break;
 
             case BRO_SURF_LIFT_HEAD:
-                if (!room->front->sprite->flags.bits.animDone)
+                if (!room->front->sprite->flags.animDone)
                     break;
                 room->back->state = OBJ_STATE_PLAY;
                 room->front->state = OBJ_STATE_STILL;
                 BROS_SET_ACTION(room, BRO_SURF_PULL_UP);
                 bro_set_sprite(room->back, BRO_SPRITE_MARIO_SURF);
                 OBJ_CALL(room->back, syncFacing, 1);
-                room->back->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+                room->back->sprite->flags.mode = ANIM_HOLD_LAST;
                 break;
 
             case BRO_SURF_PULL_UP:
-                if (!room->back->sprite->flags.bits.animDone)
+                if (!room->back->sprite->flags.animDone)
                     break;
                 room->back->state = OBJ_STATE_PLAY;
                 room->front->state = OBJ_STATE_PLAY;
                 BROS_SET_ACTION(room, BRO_SURF_SHAKE_OFF);
                 OBJ_CALL(room->back, syncFacing, 1);
                 OBJ_CALL(room->front, syncFacing, 1);
-                room->front->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+                room->front->sprite->flags.mode = ANIM_HOLD_LAST;
                 play_sound(SOUND_SWIM, -1);
                 break;
 
             case BRO_SURF_SHAKE_OFF:
-                if (!room->front->sprite->flags.bits.animDone)
+                if (!room->front->sprite->flags.animDone)
                     break;
                 room->back->state = OBJ_STATE_TURN_WALK;
                 room->front->state = OBJ_STATE_TURN_WALK;

@@ -633,7 +633,7 @@ u16 text_layer_update(struct TextLayer *layer)
     }
     if (drawn == 0 || layer->state->frame > 1)
         layer->state->frame = 0;
-    if (!(layer->state->flags.byte & 2))
+    if (!layer->state->flags.keepMap)
         text_layer_copy_maps(layer, layer->state->openBoxes ^ layer->state->mappedBoxes);
     layer->state->mappedBoxes = layer->state->openBoxes;
     layer->state->busyBoxes &= drawn;
@@ -696,14 +696,14 @@ void text_layer_close_boxes(struct TextLayer *layer)
     state->busyBoxes = 0;
     state->openBoxes = 0;
     curState = layer->state;
-    if (curState->flags.byte & 4)
+    if (curState->flags.scrolling)
     {
         REG_BUF_DISPCNT ^= DISPCNT_WIN0_ON;
         *curState->bgHofs = 0;
         *curState->bgVofs = 0;
         curState->scrollY = 0;
         curState->scrollX = 0;
-        curState->flags.bits.scrolling = 0;
+        curState->flags.scrolling = 0;
     }
 }
 
@@ -736,14 +736,14 @@ void text_box_close(struct TextLayer *layer, u16 index)
         layer->state->busyBoxes &= layer->state->openBoxes;
         box->printer.text = NULL;
         curState = layer->state;
-        if (curState->openBoxes == 0 && curState->flags.bits.scrolling & one)
+        if (curState->openBoxes == 0 && curState->flags.scrolling & one)
         {
             REG_BUF_DISPCNT ^= DISPCNT_WIN0_ON;
             *curState->bgHofs = 0;
             *curState->bgVofs = 0;
             curState->scrollY = 0;
             curState->scrollX = 0;
-            curState->flags.bits.scrolling = 0;
+            curState->flags.scrolling = 0;
         }
     }
 }
@@ -815,12 +815,12 @@ void text_layer_scroll_start(struct TextLayer *layer, u8 mode, s16 x, s16 y, s16
     }
     layer->state->targetX = (x << 16) >> 12;
     layer->state->targetY = (y << 16) >> 12;
-    if ((layer->state->flags.byte & 4) == 0)
+    if (!layer->state->flags.scrolling)
     {
         layer->state->boxX1 = layer->state->boxY1 = layer->state->posX = layer->state->posY = 0;
         layer->state->boxX0 = SCREEN_WIDTH;
         layer->state->boxY0 = SCREEN_HEIGHT;
-        layer->state->flags.bits.scrolling = 1;
+        layer->state->flags.scrolling = 1;
         for (i = 0, box = layer->state->boxes; i < TEXT_BOX_COUNT; i++, box++)
         {
             state = layer->state;
@@ -856,7 +856,7 @@ void text_layer_scroll_step(struct TextLayer *layer)
     s32 scrollX;
     s32 scrollY;
 
-    if (layer->state->flags.byte & 4)
+    if (layer->state->flags.scrolling)
     {
         layer->state->posX += layer->state->velX;
         layer->state->posY += layer->state->velY;

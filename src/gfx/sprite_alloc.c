@@ -29,7 +29,7 @@ extern u8 *gSpritePaletteCounts[];
 /* Hides the sprite and gives its palettes back, unless another sprite uses the same ones. */
 #define SPRITE_HIDE(obj)                                     \
     {                                                        \
-        (obj)->flags.bits.hidden = 1;                        \
+        (obj)->flags.hidden = 1;                             \
         if (sprite_find_sharer(obj, SHARES_PALETTE) == NULL) \
             free_palettes(obj);                              \
     }
@@ -70,18 +70,18 @@ void sprite_turn_on(struct Sprite *obj)
 {
     s32 result;
 
-    if (obj->flags.bits.hidden)
+    if (obj->flags.hidden)
     {
-        obj->flags.bits.hidden = 0;
-        obj->flags.bits.mode = ANIM_LOOP;
+        obj->flags.hidden = 0;
+        obj->flags.mode = ANIM_LOOP;
         if (obj->palettes != NULL)
         {
-            result = obj_palettes_load(obj->banks.byte >> 4, obj->paletteId, obj->gfx.bits.ownPalette, 1, 1,
+            result = obj_palettes_load(obj->banks.paletteBank, obj->paletteId, obj->gfx.ownPalette, 1, 1,
                                        &obj->palMask, -1);
             if (result == PALETTES_FOUND)
-                obj->loadFlags.bits.palReady = 0;
+                obj->loadFlags.palReady = 0;
             else
-                obj->loadFlags.bits.palReady = gSys.oamSwap + 1;
+                obj->loadFlags.palReady = gSys.oamSwap + 1;
         }
     }
 }
@@ -91,7 +91,7 @@ void sprite_delist(struct Sprite *obj)
 {
     struct ObjListHead *list;
 
-    if (!obj->flags.bits.hidden)
+    if (!obj->flags.hidden)
     {
         SPRITE_HIDE(obj)
         list = &gObjLists;
@@ -120,14 +120,14 @@ static inline void list_append(struct ObjListHead *list, struct Sprite *obj)
 static inline void init_sprite(struct Sprite *obj)
 {
     MEM_FILL(0, obj, sizeof *obj);
-    obj->oam.bits.sizeFixed = 1;
+    obj->oam.sizeFixed = 1;
     obj->x = SCREEN_WIDTH / 2;
     obj->y = SCREEN_HEIGHT / 2;
     obj->scaleX = 0x100;
     obj->scaleY = 0x100;
     obj->stretchX = 0x100;
     obj->stretchY = 0x100;
-    obj->flags.bits.hidden = 1;
+    obj->flags.hidden = 1;
 }
 
 /* The palettes of a sprite, on the Game Boy Player the brighter ones if the bank has them */
@@ -218,13 +218,13 @@ struct Sprite *sprite_new(u32 bank, u32 index, u32 withTileMap, s32 tiles, s32 v
         mapSize = (mapSize + 3) & ~3;
         obj = sprite_block_alloc(BLOCK_SPRITE, sizeof *obj, 0, 0);
         init_sprite(obj);
-        obj->loadFlags.bits.paletteCount = paletteCount;
+        obj->loadFlags.paletteCount = paletteCount;
         obj->spriteId = index;
         obj->animSetId = animSetId;
         obj->tilesId = tilesId;
         obj->paletteId = paletteId;
-        obj->banks.bits.bank = bank;
-        obj->banks.bits.paletteBank = paletteBank;
+        obj->banks.bank = bank;
+        obj->banks.paletteBank = paletteBank;
         obj->vramSize = vramTiles;
         sprite_alloc_blocks(obj, src, set, palettes, tiles, withTileMap == 1 ? mapSize : 0, unpacked, 0);
     }
@@ -259,7 +259,7 @@ void sprite_change(struct Sprite *obj, u32 bank, u32 index, u32 withTileMap, s32
 
     if (obj->spriteId != SPRITE_ID_NONE)
     {
-        if (!obj->flags.bits.hidden)
+        if (!obj->flags.hidden)
             SPRITE_HIDE(obj)
         sprite_free_blocks(obj);
     }
@@ -306,14 +306,14 @@ void sprite_change(struct Sprite *obj, u32 bank, u32 index, u32 withTileMap, s32
     if (mapSize == -1)
         mapSize = cells * parts + 1;
     mapSize = (mapSize + 3) & ~3;
-    obj->flags.bits.mode = ANIM_LOOP;
-    obj->loadFlags.bits.paletteCount = paletteCount;
+    obj->flags.mode = ANIM_LOOP;
+    obj->loadFlags.paletteCount = paletteCount;
     obj->spriteId = index;
     obj->animSetId = animSetId;
     obj->tilesId = tilesId;
     obj->paletteId = paletteId;
-    obj->banks.bits.bank = bank;
-    obj->banks.bits.paletteBank = paletteBank;
+    obj->banks.bank = bank;
+    obj->banks.paletteBank = paletteBank;
     sprite_alloc_blocks(obj, src, set, palettes, tiles, withTileMap == 1 ? mapSize : 0, unpacked, 1);
 }
 
@@ -322,7 +322,7 @@ void sprite_delete(struct Sprite *obj)
 {
     struct ObjListHead *list;
 
-    if (!obj->flags.bits.hidden)
+    if (!obj->flags.hidden)
         SPRITE_HIDE(obj)
     sprite_free_blocks(obj);
     list = &gObjLists;
@@ -563,9 +563,8 @@ struct Sprite *sprite_find_sharer(struct Sprite *obj, u32 mode)
     {
         do
         {
-            if (other != obj && !other->flags.bits.hidden && !other->gfx.bits.ownPalette &&
-                other->paletteId == obj->paletteId &&
-                other->banks.bits.paletteBank == obj->banks.bits.paletteBank)
+            if (other != obj && !other->flags.hidden && !other->gfx.ownPalette &&
+                other->paletteId == obj->paletteId && other->banks.paletteBank == obj->banks.paletteBank)
                 return other;
             other = other->next;
         } while (other != NULL);
@@ -573,7 +572,7 @@ struct Sprite *sprite_find_sharer(struct Sprite *obj, u32 mode)
     }
     do
     {
-        if (other != obj && other->banks.bits.bank == obj->banks.bits.bank &&
+        if (other != obj && other->banks.bank == obj->banks.bank &&
             ((mode == SHARES_TILES && other->tilesId == obj->tilesId) ||
              (mode == SHARES_TILE_MAP && other->animSetId == obj->animSetId) ||
              (mode == SHARES_VRAM && other->vramOffset == obj->vramOffset) ||
@@ -610,24 +609,24 @@ void sprite_alloc_blocks(struct Sprite *obj, const u8 *tileSrc, const struct Ani
 
     if (!unpacked)
     {
-        job = find_block_kind(BLOCK_TILES, obj->banks.bits.bank, obj->tilesId);
+        job = find_block_kind(BLOCK_TILES, obj->banks.bank, obj->tilesId);
         if (job == NULL)
         {
-            struct UnpackJob *newJob = sprite_block_alloc(BLOCK_TILES, tileBytes + sizeof *newJob,
-                                                          obj->banks.bits.bank, obj->tilesId);
+            struct UnpackJob *newJob =
+                sprite_block_alloc(BLOCK_TILES, tileBytes + sizeof *newJob, obj->banks.bank, obj->tilesId);
 
             obj->tileJob = newJob;
             obj->packedTiles = tileSrc;
             obj->tiles = (u8 *)(newJob + 1);
             sprite_init_unpack_job(obj);
-            obj->loadFlags.bits.ownsTiles = 1;
+            obj->loadFlags.ownsTiles = 1;
         }
         else
         {
             obj->tileJob = job;
             obj->packedTiles = job->src;
             obj->tiles = (u8 *)(job + 1);
-            obj->loadFlags.bits.ownsTiles = 0;
+            obj->loadFlags.ownsTiles = 0;
         }
     }
     else
@@ -641,14 +640,14 @@ void sprite_alloc_blocks(struct Sprite *obj, const u8 *tileSrc, const struct Ani
         tileMapOffset = READ_U16(set->tileMapOffset);
         if (tileMapOffset == 0)
         {
-            tileMap = find_block_kind(BLOCK_TILE_MAP, obj->banks.bits.bank, obj->animSetId);
+            tileMap = find_block_kind(BLOCK_TILE_MAP, obj->banks.bank, obj->animSetId);
             if (tileMap == NULL)
             {
-                tileMap = sprite_block_alloc(BLOCK_TILE_MAP, mapSize, obj->banks.bits.bank, obj->animSetId);
-                obj->loadFlags.bits.ownsTileMap = 1;
+                tileMap = sprite_block_alloc(BLOCK_TILE_MAP, mapSize, obj->banks.bank, obj->animSetId);
+                obj->loadFlags.ownsTileMap = 1;
             }
             else
-                obj->loadFlags.bits.ownsTileMap = 0;
+                obj->loadFlags.ownsTileMap = 0;
         }
         else
             tileMap = (u8 *)set - tileMapOffset;
@@ -680,23 +679,23 @@ void sprite_free_blocks(struct Sprite *obj)
     struct Sprite *sharer;
     struct ObjListHead *list;
 
-    if (obj->tileJob != NULL && obj->loadFlags.bits.ownsTiles)
+    if (obj->tileJob != NULL && obj->loadFlags.ownsTiles)
     {
         sharer = sprite_find_sharer(obj, SHARES_TILES);
         if (sharer == NULL)
             sprite_block_free(obj->tileJob);
         else
-            sharer->loadFlags.bits.ownsTiles = 1;
+            sharer->loadFlags.ownsTiles = 1;
     }
     if (obj->tileMap != NULL)
     {
-        if ((u32)obj->tileMap <= 0x07FFFFFF && obj->loadFlags.bits.ownsTileMap)
+        if ((u32)obj->tileMap <= 0x07FFFFFF && obj->loadFlags.ownsTileMap)
         {
             sharer = sprite_find_sharer(obj, SHARES_TILE_MAP);
             if (sharer == NULL)
                 sprite_block_free(obj->tileMap);
             else
-                sharer->loadFlags.bits.ownsTileMap = 1;
+                sharer->loadFlags.ownsTileMap = 1;
         }
     }
     else
@@ -829,7 +828,7 @@ void sprite_enlist(struct Sprite *obj)
 {
     struct ObjListHead *list;
 
-    if (obj->flags.bits.hidden)
+    if (obj->flags.hidden)
     {
         if (obj->prev == obj->next)
         {
@@ -852,7 +851,7 @@ void sprite_enlist(struct Sprite *obj)
 /* Hides a sprite that stays on the list; sprite_turn_on brings it back. */
 void sprite_turn_off(struct Sprite *obj)
 {
-    if (!obj->flags.bits.hidden)
+    if (!obj->flags.hidden)
         SPRITE_HIDE(obj)
 }
 
@@ -865,14 +864,14 @@ void sprites_step_anims(void)
     while (obj != NULL)
     {
         next = obj->next;
-        if (obj->gfx.bits.loaded)
+        if (obj->gfx.loaded)
         {
             sprite_step_anim(obj);
-            if (obj->flags.bits.animDone)
+            if (obj->flags.animDone)
             {
-                if (obj->flags.bits.mode == ANIM_VANISH)
+                if (obj->flags.mode == ANIM_VANISH)
                     sprite_turn_off(obj);
-                else if (obj->flags.bits.mode == ANIM_DELETE)
+                else if (obj->flags.mode == ANIM_DELETE)
                     sprite_delete(obj);
             }
         }

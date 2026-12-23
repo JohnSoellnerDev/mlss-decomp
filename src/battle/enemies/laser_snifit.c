@@ -22,13 +22,13 @@ void laser_snifit_beam_shoot(struct Actor *obj)
     struct Actor *upper;
     struct Actor *lower;
 
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 6, 0, 0);
         effect_spawn_at(0x10EE, BASE_PX(obj), obj);
         obj->state = laser_snifit_beam_end;
         upper = actor_spawn(obj->part, 0x408E, obj->baseX / 0x100, obj->baseY / 0x100 + 1,
-                            obj->baseZ / 0x100 + obj->work.laser.height, obj->sprite->oam.bits.flipX, 1);
+                            obj->baseZ / 0x100 + obj->work.laser.height, obj->sprite->oam.flipX, 1);
         obj->child = upper;
         obj_child_flags(obj, upper, 2);
         upper->state = laser_beam_grow;
@@ -40,7 +40,7 @@ void laser_snifit_beam_shoot(struct Actor *obj)
         upper->sprite->scaleX = 0x10;
         upper->sprite->scaleY = 0x10;
         lower = actor_spawn(obj->part, 0x408F, obj->baseX / 0x100, obj->baseY / 0x100 - 1,
-                            obj->baseZ / 0x100 + obj->work.laser.height, obj->sprite->oam.bits.flipX, 1);
+                            obj->baseZ / 0x100 + obj->work.laser.height, obj->sprite->oam.flipX, 1);
         upper->child = lower;
         obj_child_flags(obj, lower, 2);
         lower->state = laser_beam_grow;
@@ -102,7 +102,7 @@ void laser_beam_fly(struct Actor *obj)
 
 void laser_snifit_beam_end(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 2, 0, 0);
         obj->state = enemy_go_home_when_there;
@@ -147,7 +147,7 @@ void laser_snifit_beam_ready(struct Actor *obj)
 
 void laser_snifit_beam_charge(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 4, 0, 0);
         obj->timer = obj->work.laser.charge;
@@ -159,7 +159,7 @@ void laser_snifit_beam_charge(struct Actor *obj)
 
 void laser_snifit_beam_charge_wait(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone && --obj->timer <= 0)
+    if (obj->sprite->flags.animDone && --obj->timer <= 0)
     {
         sprite_set_action(obj, 5, 0, 0);
         obj->state = laser_snifit_beam_shoot;

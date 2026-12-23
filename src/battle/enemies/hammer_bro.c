@@ -20,7 +20,7 @@
 /* Lets go of a hammer that flies to the target. The caller has the locals child and target. */
 #define THROW_HAMMER(obj, flyState)                                                                       \
     child = actor_spawn((obj)->part, 0x4138, (obj)->baseX / 0x100 - 0x14, (obj)->baseY / 0x100 - 1,       \
-                        (obj)->baseZ / 0x100 + 0x14, (obj)->sprite->oam.bits.flipX, 1);                   \
+                        (obj)->baseZ / 0x100 + 0x14, (obj)->sprite->oam.flipX, 1);                        \
     (obj)->child = child;                                                                                 \
     obj_child_flags(obj, child, 1);                                                                       \
     child->state = flyState;                                                                              \
@@ -45,7 +45,7 @@ void hammer_bro_throw_release(struct Actor *obj)
     struct Actor *child;
     struct ActorPart *target;
 
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         THROW_HAMMER(obj, hammer_fly);
         PLAY_ONCE(obj, 3);
@@ -104,13 +104,13 @@ void jump_hammer_fly(struct Actor *obj)
 
 void hammer_bro_jump_throw_end(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
         actor_end_attack(obj);
 }
 
 void hammer_bro_throw_end(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
         actor_end_attack(obj);
 }
 

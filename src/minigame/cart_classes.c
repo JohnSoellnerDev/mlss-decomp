@@ -314,7 +314,7 @@ s32 cart_luigi_sign_update(struct CartObj *obj, struct TileRing *ground, u16 spe
             break;
         case SIGN_WAIT_BROS:
             cart_obj_set_anim(obj, SIGN_ANIM_ENDLESS_DONE);
-            cart_obj_get_sprite(obj)->flags.bits.mode = ANIM_HOLD_LAST;
+            cart_obj_get_sprite(obj)->flags.mode = ANIM_HOLD_LAST;
             break;
         }
     }
@@ -638,7 +638,7 @@ struct CartObj *cart_luigi_dropper_init(struct CartObj *obj, const struct CartSp
     obj->u.dropper.dust = sprite_new(4, SPRITE_CART_OBJS, 0, -1, -1, -1, -1);
     sprite_set_anim(obj->u.dropper.dust, CART_ANIM_DROPPER_DUST, -1, NULL, 0);
     sprite_turn_on(obj->u.dropper.dust);
-    obj->u.dropper.dust->flags.bits.hidden = 1;
+    obj->u.dropper.dust->flags.hidden = 1;
     return obj;
 }
 
@@ -682,7 +682,7 @@ struct CartObj *cart_mario_dropper_init(struct CartObj *obj, const struct CartSp
     obj->u.dropper.dust = sprite_new(4, SPRITE_CART_OBJS, 0, -1, -1, -1, -1);
     sprite_set_anim(obj->u.dropper.dust, CART_ANIM_DROPPER_DUST, -1, NULL, 0);
     sprite_turn_on(obj->u.dropper.dust);
-    obj->u.dropper.dust->flags.bits.hidden = 1;
+    obj->u.dropper.dust->flags.hidden = 1;
     return obj;
 }
 

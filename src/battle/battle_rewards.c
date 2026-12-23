@@ -26,7 +26,7 @@ extern void *const *gHintTexts[][3];
     {                                                          \
         struct BroStats *stats = gParty->bros - (bro)->id - 1; \
                                                                \
-        (bro)->body.mode.bits.side = SIDE_HERO;                \
+        (bro)->body.mode.side = SIDE_HERO;                     \
         (bro)->level = stats->level;                           \
         (bro)->hp = stats->hp != 0 ? stats->hp : 1;            \
         (bro)->maxHp = stats->maxHp;                           \
@@ -76,14 +76,14 @@ void battle_end_finish(struct TaskNode *owner)
     {
         owner->timer--;
     }
-    else if (gWorld->turnFlags.bits.scriptOver && (u8)palette_fade_state(gWorld->fader) == 0)
+    else if (gWorld->turnFlags.scriptOver && (u8)palette_fade_state(gWorld->fader) == 0)
     {
-        if (gWorld->heroesLeft == 0 && !gWorld->ko.bits.gameOver)
+        if (gWorld->heroesLeft == 0 && !gWorld->ko.gameOver)
         {
             game_over_start();
             return;
         }
-        if (!gWorld->turnFlags.bits.menuOpen)
+        if (!gWorld->turnFlags.menuOpen)
         {
             music_stop(1);
             BRO_SAVE_POINTS(gWorld->heroes[0])
@@ -146,16 +146,16 @@ u8 battle_is_idle(void)
         return 0;
     if (gWorld->modelTasks != NULL)
         return 0;
-    if (gWorld->displayFlags.bits.popupBusy)
+    if (gWorld->displayFlags.popupBusy)
     {
-        gWorld->displayFlags.bits.popupBusy = 0;
+        gWorld->displayFlags.popupBusy = 0;
         return 0;
     }
     for (i = 0; i < 8; i++)
     {
-        if (gWorld->slots[i]->battleFlags.bits.goingDown)
+        if (gWorld->slots[i]->battleFlags.goingDown)
             return 0;
-        if (gWorld->slots[i]->body.mode.bits.hold)
+        if (gWorld->slots[i]->body.mode.hold)
             return 0;
     }
     return 1;
@@ -167,7 +167,7 @@ void reward_add(s32 icon, s32 amount)
     s32 i;
     s32 j;
 
-    for (i = 0; i < gWorld->status.bits.count; i++)
+    for (i = 0; i < gWorld->status.count; i++)
     {
         if (gWorkBuf->rewards[i] > icon)
         {
@@ -183,18 +183,18 @@ void reward_add(s32 icon, s32 amount)
             return;
         }
     }
-    if (gWorld->status.bits.count > 3)
+    if (gWorld->status.count > 3)
     {
         return;
     }
-    for (j = gWorld->status.bits.count; j > i; j--)
+    for (j = gWorld->status.count; j > i; j--)
     {
         gWorkBuf->rewardCounts[j] = gWorkBuf->rewardCounts[j - 1];
         gWorkBuf->rewards[j] = gWorkBuf->rewards[j - 1];
     }
     gWorkBuf->rewardCounts[j] = amount;
     gWorkBuf->rewards[j] = icon;
-    gWorld->status.bits.count++;
+    gWorld->status.count++;
 }
 
 /* Draws the icons of the rewards. */
@@ -207,7 +207,7 @@ void reward_icons_draw(void)
     u32 icon;
 
     dst = gSys.oamCur;
-    count = gWorld->status.bits.count;
+    count = gWorld->status.count;
     for (i = 0, sys2 = &gSys; i < count; i++)
     {
         switch (gWorkBuf->rewards[i] >> 7)

@@ -54,7 +54,7 @@ static inline void pick_side_slot(u32 *target, s32 side)
     {
         struct ActorPart *other = gWorld->slots[i];
 
-        if (other != NULL && other->body.mode.bits.side == side)
+        if (other != NULL && other->body.mode.side == side)
         {
             matches++;
             if (rand_below(matches, mt19937_next()) == 0)
@@ -69,7 +69,7 @@ static inline void pick_side_slot(u32 *target, s32 side)
 static inline void attack_from_script(struct BattleScript *script, struct ScriptThread *thread,
                                       struct ActorPart *part, u32 *args)
 {
-    gWorld->ko.bits.acted = 1;
+    gWorld->ko.acted = 1;
     if (args[2] & 2)
         enemy_start_attack_alone(&part->body, &gWorld->slots[args[0]]->body, args[1]);
     else
@@ -107,14 +107,13 @@ u32 cmd_own_attack(struct BattleScript *script, struct BattleThread *thread, u32
         thread->thread.pc = thread->thread.cmdStart;
         return 0;
     }
-    if (cmd[6] != 0 && !gWorld->ko.bits.acted && (koState = gWorld->ko.byte & 3) != 0 &&
-        (gWorld->brosFlags.byte & 0x80) == 0 &&
+    if (cmd[6] != 0 && !gWorld->ko.acted && gWorld->ko.state != KO_NONE && !gWorld->brosFlags.carrying &&
         ((gWorld->heroes[0]->status | gWorld->heroes[1]->status) & STATUS_NO_TURN) == 0)
     {
-        if (koState != 3)
+        if (gWorld->ko.state != KO_PICKING_UP)
         {
             late_task_add(ko_pick_up_start, NULL);
-            gWorld->ko.bits.state = KO_PICKING_UP;
+            gWorld->ko.state = KO_PICKING_UP;
         }
         thread->thread.pc = thread->thread.cmdStart;
         return 0;
@@ -147,14 +146,13 @@ u32 cmd_slot_attack(struct BattleScript *script, struct ScriptThread *thread, u3
         thread->pc = thread->cmdStart;
         return 0;
     }
-    if (args[6] != 0 && !gWorld->ko.bits.acted && (koState = gWorld->ko.byte & 3) != 0 &&
-        (gWorld->brosFlags.byte & 0x80) == 0 &&
+    if (args[6] != 0 && !gWorld->ko.acted && gWorld->ko.state != KO_NONE && !gWorld->brosFlags.carrying &&
         ((gWorld->heroes[0]->status | gWorld->heroes[1]->status) & STATUS_NO_TURN) == 0)
     {
-        if (koState != 3)
+        if (gWorld->ko.state != KO_PICKING_UP)
         {
             late_task_add(ko_pick_up_start, NULL);
-            gWorld->ko.bits.state = KO_PICKING_UP;
+            gWorld->ko.state = KO_PICKING_UP;
         }
         thread->pc = thread->cmdStart;
         return 0;
@@ -187,13 +185,13 @@ u32 cmd_slot_remove(void *unused0, struct ScriptThread *thread, u32 *cmd)
     {
     case 0:
         home = gWorld->slots[args[0]];
-        place_part_in_slot(args[0], home->id, HOME_PX(home), home->attackFlags.bits.flip, 0);
+        place_part_in_slot(args[0], home->id, HOME_PX(home), home->attackFlags.flip, 0);
         load_slot_effects(args[0]);
         sprite_show(home->body.sprite);
         break;
     case 1:
         slot = gWorld->slots[args[0]];
-        if (slot->battleFlags.bits.staysUp)
+        if (slot->battleFlags.staysUp)
         {
             thread->pc = thread->cmdStart;
             return 0;
@@ -214,7 +212,7 @@ u32 cmd_slot_remove(void *unused0, struct ScriptThread *thread, u32 *cmd)
         break;
     case 5:
         slot = gWorld->slots[args[0]];
-        if (slot->battleFlags.bits.staysUp)
+        if (slot->battleFlags.staysUp)
         {
             thread->pc = thread->cmdStart;
             return 0;
@@ -246,7 +244,7 @@ u32 cmd_slot_change_hp(void *unused0, struct ScriptThread *thread, u32 *cmd)
         kind = 0;
         if (slot->hp <= amount)
         {
-            if (slot->battleFlags.bits.staysUp)
+            if (slot->battleFlags.staysUp)
             {
                 thread->pc = thread->cmdStart;
                 return 0;
@@ -286,26 +284,26 @@ u32 cmd_pause_active(void *unused0, void *unused1, u32 *cmd)
     {
     case 0:
     case 2:
-        cur->body.showFlags.bits.paused = 1;
+        cur->body.showFlags.paused = 1;
         if (cur->body.sprite != NULL)
-            cur->body.sprite->flags.bits.hold = 1;
+            cur->body.sprite->flags.hold = 1;
         if (child != NULL)
         {
-            child->showFlags.bits.paused = 1;
+            child->showFlags.paused = 1;
             if (child->sprite != NULL)
-                child->sprite->flags.bits.hold = 1;
+                child->sprite->flags.hold = 1;
         }
         break;
     case 1:
     case 3:
-        cur->body.showFlags.bits.paused = 0;
+        cur->body.showFlags.paused = 0;
         if (cur->body.sprite != NULL)
-            cur->body.sprite->flags.bits.hold = 0;
+            cur->body.sprite->flags.hold = 0;
         if (child != NULL)
         {
-            child->showFlags.bits.paused = 0;
+            child->showFlags.paused = 0;
             if (child->sprite != NULL)
-                child->sprite->flags.bits.hold = 0;
+                child->sprite->flags.hold = 0;
         }
         break;
     }
@@ -330,14 +328,14 @@ u32 cmd_slot_set_hit_flags(void *unused0, struct BattleThread *thread, u32 *cmd)
     {
     case 0:
         on = arg & 1;
-        slot->body.touchFlags.bits.noDamage = on;
-        slot->body.showFlags.bits.noPopup = on;
-        slot->body.showFlags.bits.noPopupNext = on;
+        slot->body.touchFlags.noDamage = on;
+        slot->body.showFlags.noPopup = on;
+        slot->body.showFlags.noPopupNext = on;
         break;
     case 1:
         /* mode is 1 here, so this is the same bit */
-        slot->body.showFlags.bits.noPose = arg & mode;
-        slot->body.showFlags.bits.noPoseNext = arg & mode;
+        slot->body.showFlags.noPose = arg & mode;
+        slot->body.showFlags.noPoseNext = arg & mode;
         break;
     }
     return 1;
@@ -438,8 +436,8 @@ u32 cmd_load_or_swap_parts(void *unused0, void *unused1, u32 *cmd)
         spriteB = b->body.sprite;
         a->body.sprite = spriteB;
         b->body.sprite = spriteA;
-        activeA = spriteA->flags.bits.hidden;
-        activeB = spriteB->flags.bits.hidden;
+        activeA = spriteA->flags.hidden;
+        activeB = spriteB->flags.hidden;
         if (activeA)
         {
             if (!activeB)
@@ -520,14 +518,14 @@ u32 cmd_own_pass_damage(struct BattleScript *script, struct BattleThread *thread
  * of swings. */
 u32 cmd_battle_start_shake(struct BattleScript *script, void *unused, s32 *args)
 {
-    script->state->shakeCtrl.bits.vertical = *args++;
+    script->state->shakeCtrl.vertical = *args++;
     if (*args < 0)
         *args = -*args;
     script->state->shake.timer = script->state->shake.period = args[0] / args[1];
     args++;
     script->state->shake.amplitude = *args++;
-    script->state->shakeCtrl.bits.swings = *args;
-    script->state->shakeCtrl.bits.stop = 2;
+    script->state->shakeCtrl.swings = *args;
+    script->state->shakeCtrl.stop = 2;
     return 1;
 }
 
@@ -616,7 +614,7 @@ u32 cmd_open_menu_or_fade(void *unused0, void *unused1, u32 *cmd)
         if ((flags & 4) != 0 || gWorld->heroesLeft != 0)
         {
             MEM_COPY(BG_PALETTE(0), gWorkBuf->savedPalettes, 0x400);
-            gWorld->turnFlags.bits.fadedOut = 1;
+            gWorld->turnFlags.fadedOut = 1;
             fader = gWorld->fader;
             if ((*cmd & 2) != 0)
                 colour = 0x7FFF;
@@ -631,7 +629,7 @@ u32 cmd_open_menu_or_fade(void *unused0, void *unused1, u32 *cmd)
     }
     else
     {
-        gWorld->turnFlags.bits.menuOpen = 1;
+        gWorld->turnFlags.menuOpen = 1;
     }
     return 1;
 }
@@ -665,7 +663,7 @@ u32 cmd_battle_turn(void *unused0, void *unused1, s32 *cmd)
         break;
     case 2:
         gWorld->blockedKeys = 0;
-        gWorld->hitFlags.bits.blocksKeys = 0;
+        gWorld->hitFlags.blocksKeys = 0;
         break;
     }
     return 1;
@@ -741,7 +739,7 @@ void slot_save_anim(void *unused0, s16 idx)
         obj->returnSprite = SPRITE_ID(sprite);
         obj->returnAction = obj->sprite->anim;
         if (idx <= 7)
-            obj->mode.bits.savedFlip = gWorld->slots[idx]->attackFlags.bits.flip;
+            obj->mode.savedFlip = gWorld->slots[idx]->attackFlags.flip;
     }
 }
 
@@ -751,10 +749,10 @@ void slot_restore_anim(void *unused0, s16 idx)
 
     obj = slot_actor(idx);
     if (idx <= 7)
-        gWorld->slots[idx]->attackFlags.bits.flip = obj->mode.bits.savedFlip;
+        gWorld->slots[idx]->attackFlags.flip = obj->mode.savedFlip;
     if (obj->sprite != NULL)
     {
-        obj->sprite->oam.bits.flipX = obj->mode.bits.savedFlip;
+        obj->sprite->oam.flipX = obj->mode.savedFlip;
         sprite_set_action(obj, obj->returnAction, obj->returnSprite, 0);
         obj->returnAction = 0;
         obj->returnSprite = 0;
@@ -772,17 +770,17 @@ void slot_set_frame(void *unused0, s16 idx, s32 recordArg)
     sprite = obj->sprite;
     if (sprite != NULL)
     {
-        u8 flip = sprite->oam.bits.flipX;
+        u8 flip = sprite->oam.flipX;
         u16 savedE = sprite->depth;
         SpriteCallback callback = sprite->callback;
         s32 callbackArg = sprite->callbackArg;
-        u8 bit29 = sprite->gfx.bits.callAlways;
+        u8 bit29 = sprite->gfx.callAlways;
 
         sprite_set_anim(sprite, sprite->anim, (s16)record, NULL, 0);
-        sprite->oam.bits.flipX = flip;
+        sprite->oam.flipX = flip;
         sprite->depth = savedE;
         sprite->callback = callback;
         sprite->callbackArg = callbackArg;
-        sprite->gfx.bits.callAlways = bit29;
+        sprite->gfx.callAlways = bit29;
     }
 }

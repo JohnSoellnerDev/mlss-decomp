@@ -53,7 +53,7 @@ u32 shell_start_bouncing(struct Actor *self)
     struct Actor *target;
     const struct Attack *attack;
 
-    gWorld->brosFlags.bits.showButtons = 1;
+    gWorld->brosFlags.showButtons = 1;
     self->work.vars[3] = 0;
     target = self->target;
     attack = self->attack;
@@ -62,8 +62,8 @@ u32 shell_start_bouncing(struct Actor *self)
     self->target = target;
     self->attack = attack;
     contact_list_add_enemy(self);
-    self->touchFlags.bits.skipHurt = 0;
-    self->touchFlags.bits.hitOnce = 0;
+    self->touchFlags.skipHurt = 0;
+    self->touchFlags.hitOnce = 0;
     self->handlers[0] = shell_contact_hurt;
     self->handlers[1] = shell_contact_jump;
     self->handlers[2] = shell_contact_jump;
@@ -92,8 +92,7 @@ void shell_kick_at_enemy(struct Actor *self)
     for (slot = 0; slot < 6; slot++)
     {
         candidate = &gWorld->slots[slot]->body;
-        if (candidate->mode.bits.side == SIDE_ENEMY && candidate != self &&
-            candidate->posZ < (self->boxMaxZ << 8))
+        if (candidate->mode.side == SIDE_ENEMY && candidate != self && candidate->posZ < (self->boxMaxZ << 8))
         {
             count++;
             if (rand_below(count, mt19937_next()) == 0)
@@ -107,7 +106,7 @@ void shell_kick_at_enemy(struct Actor *self)
         path_set_end(self, self->baseX / 0x100 + 100, self->baseY / 0x100, 0, -1);
     SHELL_SET_OFF(self)
     sprite_set_action(self, 0xA, 0, 0);
-    self->sprite->oam.bits.flipX = 0;
+    self->sprite->oam.flipX = 0;
     self->vz = SHELL_DUST_FRAMES;
     self->state = shell_fly_to_enemy;
 }
@@ -131,7 +130,7 @@ void shell_fly_to_enemy(struct Actor *self)
     if (SHELL_LEFT_SCREEN(self, screenX))
     {
         self->state = NULL;
-        gWorld->brosFlags.bits.showButtons = 0;
+        gWorld->brosFlags.showButtons = 0;
         return;
     }
     if (actors_touch(self, target) == 0)
@@ -142,10 +141,10 @@ void shell_fly_to_enemy(struct Actor *self)
     effect_spawn_at(0x1D00, POS_PX(self), self);
     if (self->vy == SHELL_TO_MARIO)
     {
-        if (luigi->mode.bits.side == SIDE_HERO)
+        if (luigi->mode.side == SIDE_HERO)
             self->vy = SHELL_TO_LUIGI;
     }
-    else if (mario->mode.bits.side == SIDE_HERO)
+    else if (mario->mode.side == SIDE_HERO)
     {
         self->vy = SHELL_TO_MARIO;
     }
@@ -156,7 +155,7 @@ void shell_fly_to_enemy(struct Actor *self)
     else
         path_set_end(self, self->baseX / 0x100 - 0x64, self->baseY / 0x100, 0, -1);
     SHELL_SET_OFF(self)
-    self->sprite->oam.bits.flipX = 1;
+    self->sprite->oam.flipX = 1;
     self->vz = SHELL_DUST_FRAMES;
     self->state = shell_fly_to_bro;
 }
@@ -171,7 +170,7 @@ void shell_fly_to_bro(struct Actor *self)
     if (SHELL_LEFT_SCREEN(self, screenX))
     {
         self->state = NULL;
-        gWorld->brosFlags.bits.showButtons = 0;
+        gWorld->brosFlags.showButtons = 0;
     }
 }
 
@@ -206,7 +205,7 @@ s32 shell_contact_jump(struct Actor *body, struct Actor *other, s32 kind)
         path_set_speed(body, body->vx + SHELL_SPEED_STEP);
     }
     body->work.vars[3]++;
-    body->mode.bits.hold = 0;
+    body->mode.hold = 0;
     return -2;
 }
 
@@ -219,7 +218,7 @@ s32 shell_contact_hurt(struct Actor *body, struct Actor *partner, s32 kind)
 
 void shell_withdraw(struct Actor *self)
 {
-    if (self->sprite->flags.bits.animDone)
+    if (self->sprite->flags.animDone)
     {
         sprite_set_action(self, 8, 0, 0);
         self->state = shell_spin;
@@ -228,7 +227,7 @@ void shell_withdraw(struct Actor *self)
 
 void shell_spin(struct Actor *self)
 {
-    if (self->sprite->flags.bits.animDone)
+    if (self->sprite->flags.animDone)
     {
         ACTOR_PLAY_LOOP(self, 9, 0);
         self->state = shell_spin_wait;

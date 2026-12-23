@@ -143,12 +143,12 @@ void enemy_start_defeat(struct FieldObj *enemy)
 {
     enemy->active = 0;
     enemy->u.enemy.afterBattle = ENEMY_DEFEATED;
-    enemy->sprite->flags.bits.hold = 1;
+    enemy->sprite->flags.hold = 1;
     OBJ_CALL(enemy, startBlink, BLINK_FASTER);
     if (enemy->u.enemy.body != NULL && enemy->u.enemy.body->visible)
     {
         enemy->u.enemy.body->active = 0;
-        enemy->u.enemy.body->sprite->flags.bits.hold = 1;
+        enemy->u.enemy.body->sprite->flags.hold = 1;
         OBJ_CALL(enemy->u.enemy.body, startBlink, BLINK_FASTER);
     }
     set_flag(gGameVars->roomFlags, NULL, FLAG_ENEMY_DEFEATED(enemy->defWord1.bits.flagId), 1);

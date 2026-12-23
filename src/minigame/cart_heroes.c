@@ -178,15 +178,15 @@ u32 cart_hero_move(struct CartObj *hero, struct TileRing *ground, s16 gravity, s
         if (timer < 0)
         {
             hero->u.hero.flags &= ~HERO_FLAG_HURT;
-            cart_obj_get_sprite(hero)->flags.bits.hidden = 0;
+            cart_obj_get_sprite(hero)->flags.hidden = 0;
         }
         else if (timer < 70)
         {
             cart_obj_set_anim(hero, hero->u.hero.savedAnim);
             if (hero->u.hero.hurtTimer & 8)
-                cart_obj_get_sprite(hero)->flags.bits.hidden = 0;
+                cart_obj_get_sprite(hero)->flags.hidden = 0;
             else
-                cart_obj_get_sprite(hero)->flags.bits.hidden = 1;
+                cart_obj_get_sprite(hero)->flags.hidden = 1;
         }
     }
     return 0;
@@ -208,7 +208,7 @@ u32 cart_mario_dropper_update(struct CartObj *obj, struct TileRing *ground, u16 
         break;
     case CART_MSG_LEAVE:
         OBJ_CALL(obj, hideSprite);
-        obj->u.dropper.dust->flags.bits.hidden = 1;
+        obj->u.dropper.dust->flags.hidden = 1;
         obj->state = DROP_STATE_IDLE;
         break;
     default:
@@ -234,10 +234,10 @@ u32 cart_mario_dropper_update(struct CartObj *obj, struct TileRing *ground, u16 
             if (obj->pos.y > obj->u.dropper.groundY)
             {
                 play_sound(SOUND_CART_LANDING, -1);
-                cart_obj_get_sprite(obj)->priority.bits.prio0 = obj->priority;
-                cart_obj_get_sprite(obj)->priority.bits.prio1 = obj->priority;
-                cart_obj_get_sprite(obj)->priority.bits.prio2 = obj->priority;
-                obj->u.dropper.dust->flags.bits.hidden = 0;
+                cart_obj_get_sprite(obj)->priority.prio0 = obj->priority;
+                cart_obj_get_sprite(obj)->priority.prio1 = obj->priority;
+                cart_obj_get_sprite(obj)->priority.prio2 = obj->priority;
+                obj->u.dropper.dust->flags.hidden = 0;
                 cart_light_start_wobble(gCartGame->light, obj->speedY);
                 obj->u.dropper.timer = 20;
                 obj->state = DROP_STATE_LANDED;
@@ -246,7 +246,7 @@ u32 cart_mario_dropper_update(struct CartObj *obj, struct TileRing *ground, u16 
         case DROP_STATE_LANDED:
             if ((s16)--obj->u.dropper.timer > 0)
                 break;
-            obj->u.dropper.dust->flags.bits.hidden = 1;
+            obj->u.dropper.dust->flags.hidden = 1;
             obj->state = DROP_STATE_DONE;
             break;
         default:
@@ -272,7 +272,7 @@ u32 cart_luigi_dropper_update(struct CartObj *obj, struct TileRing *ground, u16 
         break;
     case CART_MSG_LEAVE:
         OBJ_CALL(obj, hideSprite);
-        obj->u.dropper.dust->flags.bits.hidden = 1;
+        obj->u.dropper.dust->flags.hidden = 1;
         obj->state = DROP_STATE_IDLE;
         break;
     default:
@@ -298,7 +298,7 @@ u32 cart_luigi_dropper_update(struct CartObj *obj, struct TileRing *ground, u16 
             if (obj->pos.y > obj->u.dropper.groundY)
             {
                 play_sound(SOUND_CART_LANDING, -1);
-                obj->u.dropper.dust->flags.bits.hidden = 0;
+                obj->u.dropper.dust->flags.hidden = 0;
                 obj->u.dropper.timer = 20;
                 obj->state = DROP_STATE_LANDED;
             }
@@ -306,7 +306,7 @@ u32 cart_luigi_dropper_update(struct CartObj *obj, struct TileRing *ground, u16 
         case DROP_STATE_LANDED:
             if ((s16)--obj->u.dropper.timer > 0)
                 break;
-            obj->u.dropper.dust->flags.bits.hidden = 1;
+            obj->u.dropper.dust->flags.hidden = 1;
             obj->state = DROP_STATE_DONE;
             break;
         default:

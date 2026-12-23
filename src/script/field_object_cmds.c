@@ -50,11 +50,11 @@
     else                            \
         FIELD_OBJ_SET(obj, u.enemy.spiked, (obj)->u.enemy.spiked & ~1)
 
-#define SPRITE_SET_OBJ_MODE(sprite, mode)      \
-    {                                          \
-        struct Sprite *sprite_ = (sprite);     \
-        s32 mode_ = (mode);                    \
-        sprite_->oam.bits.objMode = mode_ & 3; \
+#define SPRITE_SET_OBJ_MODE(sprite, mode)  \
+    {                                      \
+        struct Sprite *sprite_ = (sprite); \
+        s32 mode_ = (mode);                \
+        sprite_->oam.objMode = mode_ & 3;  \
     }
 
 #define ARG_BIT(arg, bit) (((s32)(arg) >> (bit)) & 1)
@@ -467,8 +467,8 @@ s8 cmd_entry_show_frame(struct ScriptTask *script, void *unused, u32 *args)
     sprite_set_anim(obj->sprite, obj->sprite->anim, args[1], NULL, 0);
     obj->idOverridden = 0;
     obj->hasAnim0 = 0;
-    obj->sprite->flags.bits.mode = ANIM_LOOP;
-    obj->sprite->oam.flip.x ^= args[2];
+    obj->sprite->flags.mode = ANIM_LOOP;
+    obj->sprite->oam.flipX ^= args[2];
     return 1;
 }
 

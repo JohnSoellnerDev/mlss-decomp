@@ -59,10 +59,10 @@ s32 unpack_to(const u8 *src, void *dst, u32 direct);
     }
 
 /* stays on the last frame of its animation */
-#define SPRITE_HOLD_LAST(sprite)                    \
-    {                                               \
-        (sprite)->flags.bits.hold = 1;              \
-        (sprite)->flags.bits.mode = ANIM_HOLD_LAST; \
+#define SPRITE_HOLD_LAST(sprite)               \
+    {                                          \
+        (sprite)->flags.hold = 1;              \
+        (sprite)->flags.mode = ANIM_HOLD_LAST; \
     }
 
 /* The bros in the box of a slot */

@@ -62,21 +62,12 @@ struct EnemyAttack
     u16 unused12 : 1;
 };
 
-/* How likely the statuses are to take hold on an enemy: classes 0-3 for 0 (immune), 30, 60 and 100% */
-struct PartStatusBits
-{
-    u8 stats : 2; /* a lowered stat (gStatChancePct) */
-    u8 poison : 2; /* STATUS_POISONED (gPoisonChancePct) */
-    u8 down : 2; /* STATUS_DOWN (gDownChancePct) */
-    u8 bit6 : 1;
-    u8 mainPart : 1; /* the main part of an enemy made of several parts */
-} __attribute__((packed));
-
-union PartStatusByte
-{
-    u8 byte;
-    struct PartStatusBits bits;
-} __attribute__((packed));
+/* PartTemplate.status: how likely the statuses are to take hold on an enemy, classes 0-3 for 0 (immune), 30, 60
+ * and 100% */
+#define STATS_CLASS(status) ((status) & 3) /* a lowered stat (gStatChancePct) */
+#define POISON_CLASS(status) (((status) >> 2) & 3) /* STATUS_POISONED (gPoisonChancePct) */
+#define DOWN_CLASS(status) (((status) >> 4) & 3) /* STATUS_DOWN (gDownChancePct) */
+#define IS_MAIN_PART 0x80 /* the main part of an enemy made of several parts */
 
 /* What happens when a hero hits it with a kind of attack (part_reaction_to) */
 enum PartReaction
@@ -86,21 +77,11 @@ enum PartReaction
     REACTION_IMMUNE = 2 /* 1 damage */
 };
 
-#define REACTION_AVOIDS_HAMMER 0x10 /* PartReactionByte.byte: hammer is REACTION_AVOID */
-
-struct PartReactionBits
-{
-    u8 unused0 : 2;
-    u8 hand : 2;
-    u8 hammer : 2;
-    u8 jump : 2;
-} __attribute__((packed));
-
-union PartReactionByte
-{
-    u8 byte;
-    struct PartReactionBits bits;
-} __attribute__((packed));
+/* PartTemplate.reaction */
+#define HAND_REACTION(reaction) (((reaction) >> 2) & 3)
+#define HAMMER_REACTION(reaction) (((reaction) >> 4) & 3)
+#define JUMP_REACTION(reaction) ((u32)(reaction) >> 6)
+#define AVOIDS_HAMMER 0x10 /* the hammer's is REACTION_AVOID */
 
 /* What fire and thunder do to it */
 enum PartElement
@@ -117,12 +98,6 @@ struct PartElementBits
     u8 fire : 2;
 } __attribute__((packed));
 
-union PartElementByte
-{
-    u8 byte;
-    struct PartElementBits bits;
-} __attribute__((packed));
-
 /* An enemy (gPartTemplates, indexed by ActorPart.id); place_part_in_slot copies it to
  * BattleWork.templates. */
 struct PartTemplate
@@ -137,9 +112,9 @@ struct PartTemplate
     u16 *sequence; /* load_template_sprites: three id groups, the first two 0xFFFF-ended, the last 0-ended */
     s16 def;
     s16 speed;
-    union PartStatusByte status;
-    union PartReactionByte reaction;
-    union PartElementByte element;
+    u8 status; /* STATS_CLASS, ... */
+    u8 reaction; /* JUMP_REACTION, ... */
+    struct PartElementBits element;
     u8 filler1F;
     u32 turnScript; /* ActorPart.turnScript */
     u16 exp; /* added to gWorld->expGain when it is beaten */

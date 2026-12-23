@@ -37,12 +37,12 @@ void fuzzbush_throw_release(struct Actor *obj)
     s32 curve;
     u32 one;
 
-    if (!obj->sprite->flags.bits.animDone)
+    if (!obj->sprite->flags.animDone)
         return;
     sprite_set_action(obj, 8, 0, 0);
     effect_spawn_at(0xCFA, BASE_PX(obj), obj);
     child = actor_spawn(obj->part, 0x407F, obj->posX / 0x100 - 6, obj->posY / 0x100, obj->posZ / 0x100 + 0xC,
-                        obj->sprite->oam.bits.flipX, one = 1);
+                        obj->sprite->oam.flipX, one = 1);
     if (obj->child != NULL)
         obj_child_flags(obj, child, 1);
     else
@@ -132,7 +132,7 @@ s32 burr_touch(struct Actor *obj, struct Actor *other, s32 kind)
 
 void fuzzbush_throw_recover(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 9, 0, 0);
         obj->timer = 2;
@@ -156,7 +156,7 @@ u32 fuzzbush_throw(struct Actor *obj)
 
 void fuzzbush_throw_next(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone && --obj->timer <= 0)
+    if (obj->sprite->flags.animDone && --obj->timer <= 0)
     {
         obj->work.volley.next++;
         if (--obj->work.volley.left > 0)
@@ -183,7 +183,7 @@ void fuzzbush_throw_start(struct Actor *obj)
 
 void fuzzbush_throw_end(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 0xB, 0, 0);
         obj->state = enemy_go_home_when_there;
@@ -192,7 +192,7 @@ void fuzzbush_throw_end(struct Actor *obj)
 
 void fuzzbush_throw_walk(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         MOVE_TO(obj, 0x7800, 0x6800, obj->baseZ, 0x180);
         sprite_set_action(obj, 3, 0, 0);
@@ -217,7 +217,7 @@ void fuzzbush_throw_arrive(struct Actor *obj)
 /* Three or four burrs. */
 void fuzzbush_throw_shake(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone && --obj->timer <= 0)
+    if (obj->sprite->flags.animDone && --obj->timer <= 0)
     {
         sprite_set_action(obj, 6, 0, 0);
         obj->work.volley.next = obj->work.volley.first;
@@ -228,7 +228,7 @@ void fuzzbush_throw_shake(struct Actor *obj)
 
 void fuzzbush_throw_raise(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 7, 0, 0);
         obj->state = fuzzbush_throw_release;

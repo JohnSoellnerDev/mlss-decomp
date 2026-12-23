@@ -75,15 +75,15 @@ s32 slot_get_value(void *unused0, s16 slotIdx, s32 field)
     case SLOT_FIELD_TURNS:
         return slot->turnCount;
     case SLOT_FIELD_SIDE:
-        return slot->body.mode.bits.side;
+        return slot->body.mode.side;
     case SLOT_FIELD_ACTIVE:
         if (ACTOR_ACTIVE(&slot->body))
             return 1;
         return 0;
     case SLOT_FIELD_STAYS_UP:
-        return slot->battleFlags.bits.staysUp;
+        return slot->battleFlags.staysUp;
     case SLOT_FIELD_HAD_TURN:
-        return slot->attackFlags.bits.hadTurn;
+        return slot->attackFlags.hadTurn;
     default:
         if (id < 0)
         {
@@ -192,7 +192,7 @@ u32 battle_chosen_bros_level(struct BattleScript *script)
     if (entry->work.icon.kind == COMMAND_BACK)
         return 0x10;
     if ((gWorld->brosCursor & CURSOR_AWAY) == 0)
-        return gWorld->turnFlags.bits.brosLevel;
+        return gWorld->turnFlags.brosLevel;
     return -1;
 }
 
@@ -422,7 +422,7 @@ void battle_allow_dodge(u8 active)
         dodge_signs_update();
     else
         dodge_signs_release();
-    gWorld->turnFlags.bits.canDodge = active;
+    gWorld->turnFlags.canDodge = active;
 }
 
 /* The actor of the slot sets off for its target. With moveHome its home place becomes the target too. */
@@ -460,14 +460,14 @@ void slot_set_target(s32 idxArg, s32 x, s32 y, s32 z, u8 absolute)
     obj->targetX = x << 8;
     obj->targetY = y << 8;
     obj->targetZ = z << 8;
-    obj->flags.bits.absTarget = absolute;
+    obj->flags.absTarget = absolute;
 }
 
 /* Runs the part's turn script; what its thread was doing goes on afterwards. */
 void part_interrupt_script(struct ActorPart *obj)
 {
     battle_script_interrupt_part(gWorld->cur, obj->slot, obj->turnScript);
-    gWorld->turnFlags.bits.scriptBusy = 1;
+    gWorld->turnFlags.scriptBusy = 1;
 }
 
 /* The same as battle_script_start_part */
@@ -485,7 +485,7 @@ static inline void script_start_part(struct BattleScript *script, u8 slot, u32 p
 void part_start_script(struct ActorPart *obj)
 {
     script_start_part(gWorld->cur, obj->slot, obj->turnScript);
-    gWorld->turnFlags.bits.scriptBusy = 1;
+    gWorld->turnFlags.scriptBusy = 1;
 }
 
 /* The enemy that has lost the most HP, more than `threshold`, or -1. */
@@ -499,7 +499,7 @@ u32 slot_find_most_hurt(void *unused0, s32 threshold)
     {
         struct ActorPart *slot = gWorld->slots[i];
 
-        if (slot != NULL && slot->body.mode.bits.side == SIDE_ENEMY)
+        if (slot != NULL && slot->body.mode.side == SIDE_ENEMY)
         {
             s32 span = slot->maxHp - slot->hp;
 
@@ -524,7 +524,7 @@ u32 slot_find_lowest_hp(void *unused0, s32 threshold)
     {
         struct ActorPart *slot = gWorld->slots[i];
 
-        if (slot != NULL && slot->body.mode.bits.side == SIDE_ENEMY)
+        if (slot != NULL && slot->body.mode.side == SIDE_ENEMY)
         {
             s32 key = slot->hp;
 
@@ -549,7 +549,7 @@ u32 slot_find_highest_hp(void *unused0, s32 threshold)
     {
         struct ActorPart *slot = gWorld->slots[i];
 
-        if (slot != NULL && slot->body.mode.bits.side == SIDE_ENEMY)
+        if (slot != NULL && slot->body.mode.side == SIDE_ENEMY)
         {
             s32 key = slot->hp;
 
@@ -602,9 +602,9 @@ void slot_set_flip(void *unused0, s16 idx, s8 flag)
 
     sprite = obj->sprite;
     if (idx <= 7)
-        gWorld->slots[idx]->attackFlags.bits.flip = flag;
+        gWorld->slots[idx]->attackFlags.flip = flag;
     if (sprite != NULL)
-        sprite->oam.flip.x = flag;
+        sprite_set_flip_x(sprite, flag);
 }
 
 /* Sets how high above the slot its emotes and damage numbers are. */

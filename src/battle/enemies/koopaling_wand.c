@@ -59,13 +59,13 @@ void koopaling_fireball_raise_wand(struct Actor *obj)
     }
     sprite_set_action(obj, 3, 0, 0);
 
-    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+    obj->sprite->flags.mode = ANIM_HOLD_LAST;
     obj->state = koopaling_fireball_charge;
 }
 
 void koopaling_fireball_charge(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         play_sound(0x116, -1);
         PLAY_LOOP(obj, 4);
@@ -73,7 +73,7 @@ void koopaling_fireball_charge(struct Actor *obj)
         {
             obj->motionStart = UDIV(0x4000, 0x3C);
             obj->progress = 0;
-            obj->flags.bits.absTarget = 0;
+            obj->flags.absTarget = 0;
         }
         obj->work.wand.effectTimer = 0;
         obj->state = koopaling_fireball_charging;
@@ -90,18 +90,18 @@ void koopaling_fireball_charging(struct Actor *obj)
         effect_spawn_at(0x2622, obj->posX / 0x100 + obj->targetX, obj->posY / 0x100 + obj->targetY,
                         obj->posZ / 0x100 + obj->targetZ, obj);
     }
-    if (obj->flags.motion.done)
+    if (obj->flags.arrived)
     {
         play_sound(SE_ENEMY_SHOOT, -1);
         sprite_set_action(obj, 5, 0, 0);
-        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        obj->sprite->flags.mode = ANIM_HOLD_LAST;
         obj->state = koopaling_fireball_shoot;
     }
 }
 
 void koopaling_fireball_shoot(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         struct Actor *shot;
 
@@ -111,10 +111,10 @@ void koopaling_fireball_shoot(struct Actor *obj)
         shot->posX += obj->targetX << 8;
         shot->posY += obj->targetY << 8;
         shot->posZ += obj->targetZ << 8;
-        shot->showFlags.bits.shadow = 2;
+        shot->showFlags.shadow = 2;
         shot->state = wand_fireball_start;
         sprite_set_action(obj, 6, 0, 0);
-        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        obj->sprite->flags.mode = ANIM_HOLD_LAST;
         obj->state = koopaling_fireball_end;
     }
 }
@@ -142,7 +142,7 @@ void wand_fireball_fly_back(struct Actor *obj)
     struct Actor *partner = obj->target;
 
     path_step(obj);
-    if (obj->flags.motion.done)
+    if (obj->flags.arrived)
     {
         struct Actor *member = obj->part->body.target;
 
@@ -166,7 +166,7 @@ void wand_fireball_wait(struct Actor *obj)
 void wand_fireball_fly(struct Actor *obj)
 {
     path_step(obj);
-    if (obj->flags.motion.done)
+    if (obj->flags.arrived)
         actor_release(obj);
 }
 
@@ -195,7 +195,7 @@ s32 wand_fireball_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 
 void koopaling_fireball_end(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         PLAY_LOOP(obj, 7);
         obj->state = NULL;

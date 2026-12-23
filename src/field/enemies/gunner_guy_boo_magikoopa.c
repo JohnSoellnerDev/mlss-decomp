@@ -61,7 +61,7 @@ enum SpellAnim
     if (absX > absY)                                         \
     {                                                        \
         (obj)->sprite->anim = DIR4_RIGHT;                    \
-        (obj)->sprite->oam.bits.flipX = dx >> 31;            \
+        (obj)->sprite->oam.flipX = dx >> 31;                 \
         (obj)->dir = dx < 0 ? DIR8_LEFT : DIR8_RIGHT;        \
     }                                                        \
     else                                                     \
@@ -90,7 +90,7 @@ void gunner_guy_start(struct Room *room, struct FieldObj *enemy)
     sprite = enemy->sprite;
     sensor = enemy->ai.sensor;
     flipX = sensor->flipX;
-    sprite->oam.bits.flipX = flipX;
+    sprite->oam.flipX = flipX;
     GUN_DIRECTION(&enemy->ai) = enemy->sprite->anim;
     enemy->ai.homeX = enemy->posX;
     enemy->ai.homeY = enemy->posY;
@@ -158,7 +158,7 @@ void gunner_guy_start_shot(struct Room *room, struct FieldObj *enemy, struct Ene
     struct FieldObjAi *ai = &enemy->ai;
     struct FieldObjWander *wander = &enemy->ai.params.wander;
 
-    enemy->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+    enemy->sprite->flags.mode = ANIM_HOLD_LAST;
     enemy->sprite->animSpeed = RANDOM_OF(wander->animSpeed, 4);
     switch (GUN_DIRECTION(&enemy->ai))
     {
@@ -275,7 +275,7 @@ void gunner_guy_rest(struct FieldObj *enemy, struct EnemySteps *steps)
     struct FieldObjWander *wander = &enemy->ai.params.wander;
 
     enemy->allowsActions = 1;
-    enemy->sprite->flags.bits.mode = ANIM_LOOP;
+    enemy->sprite->flags.mode = ANIM_LOOP;
     enemy->state = OBJ_STATE_PLAY;
     ENEMY_SHOW_ANIM(enemy, GUN_DIRECTION(&enemy->ai), -1);
     ENEMY_WAIT(&enemy->ai, steps, RANDOM_OF(wander->wait, 4), gunner_guy_watch);
@@ -319,7 +319,7 @@ void gunner_shot_launch(struct FieldObj *shot, u8 kind)
     {
     case GUN_SIDEWAYS:
         gunner = shot->u.enemy.body;
-        if (gunner->sprite->oam.bits.flipX)
+        if (gunner->sprite->oam.flipX)
         {
             obj_place(shot, gunner->posX - PIXELS(20), gunner->posY, OBJ_Z(gunner) + PIXELS(11), 1,
                       direction);
@@ -379,7 +379,7 @@ u32 gunner_guy_bro_ahead_unused(struct Room *room, struct FieldObj *enemy, struc
     switch (GUN_DIRECTION(&enemy->ai))
     {
     case GUN_SIDEWAYS:
-        if (enemy->sprite->oam.bits.flipX)
+        if (enemy->sprite->oam.flipX)
         {
             SET_REACH(100, 0, 4, 4);
         }
@@ -786,14 +786,14 @@ void magikoopa_wave_wand(struct Room *room, struct FieldObj *enemy, struct Enemy
     switch (enemy->ai.timer)
     {
     case CAST_RAISES_WAND:
-        if (enemy->sprite->flags.bits.animDone)
+        if (enemy->sprite->flags.animDone)
         {
             magikoopa_play_cast(room, enemy, CAST_SWINGS_WAND, 1);
             enemy->ai.timer++;
         }
         break;
     case CAST_SWINGS_WAND:
-        if (enemy->sprite->flags.bits.animDone)
+        if (enemy->sprite->flags.animDone)
         {
             magikoopa_play_cast(room, enemy, CAST_HOLDS_WAND, 1);
             enemy->ai.timer++;
@@ -1006,7 +1006,7 @@ void magikoopa_run_spell(struct Room *room, struct FieldObj *enemy, struct Enemy
         }
         break;
     case SPELL_FAILS:
-        if (SPELL(enemy)->sprite->flags.bits.animDone)
+        if (SPELL(enemy)->sprite->flags.animDone)
         {
             obj_set_visible(SPELL(enemy), 0);
             obj_set_active(SPELL(enemy), 0);
@@ -1019,7 +1019,7 @@ void magikoopa_run_spell(struct Room *room, struct FieldObj *enemy, struct Enemy
     case SPELL_FAILED:
         magikoopa_play_cast(room, enemy, CAST_HOLDS_WAND, 0);
         enemy->state = OBJ_STATE_PLAY;
-        enemy->sprite->flags.bits.mode = ANIM_LOOP;
+        enemy->sprite->flags.mode = ANIM_LOOP;
         enemy->ai.waitTimer = 60;
         steps->now = enemy_wait;
         steps->afterWait = enemy_start_stroll;
@@ -1100,7 +1100,7 @@ void magikoopa_play_cast(struct Room *room, struct FieldObj *enemy, u16 phase, u
         return;
     }
     obj_set_dir_anim(enemy, pose, 0);
-    enemy->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+    enemy->sprite->flags.mode = ANIM_HOLD_LAST;
 }
 
 /* Puts the spell in front of the wand and shows it. */

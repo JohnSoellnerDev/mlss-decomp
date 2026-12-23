@@ -216,7 +216,7 @@ void shock_wave_spread(struct Actor *obj)
 
 void unused_roy_quake_end(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 0x10, 0, 0);
         obj->state = enemy_go_home_when_there;
@@ -234,7 +234,7 @@ void roy_quake_landed(struct Actor *obj)
 
 void roy_quake_next_spin(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         if (obj->timer < obj->work.quake.waves)
         {
@@ -283,7 +283,7 @@ void roy_quake_rise(struct Actor *obj)
 
 void roy_quake_jump(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         effect_spawn_at(0x2734, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100, obj);
         obj->targetZ = 0x800;
@@ -346,8 +346,8 @@ u32 koopaling_spin(struct Actor *obj)
     case 0:
     case 1:
         obj->target = &gWorld->slots[obj->work.shellSpin.path + SLOT_MARIO]->body;
-        obj->touchFlags.bits.hitOnce = 0;
-        obj->touchFlags.bits.skipHurt = 0;
+        obj->touchFlags.hitOnce = 0;
+        obj->touchFlags.skipHurt = 0;
         contact_list_add_enemy(obj);
         obj->timer = 8;
         obj->work.shellSpin.x = obj->baseX;
@@ -359,8 +359,8 @@ u32 koopaling_spin(struct Actor *obj)
         play_sound(0xDB, -1);
         break;
     case 2:
-        obj->touchFlags.bits.hitOnce = 0;
-        obj->touchFlags.bits.skipHurt = 0;
+        obj->touchFlags.hitOnce = 0;
+        obj->touchFlags.skipHurt = 0;
         contact_list_add_enemy(obj);
         obj->targetX = (gWorld->slots[SLOT_MARIO]->body.baseX + gWorld->slots[SLOT_LUIGI]->body.baseX) / 2;
         obj->targetY = (gWorld->slots[SLOT_MARIO]->body.baseY + gWorld->slots[SLOT_LUIGI]->body.baseY) / 2;
@@ -371,8 +371,8 @@ u32 koopaling_spin(struct Actor *obj)
         play_sound(0xDB, -1);
         break;
     case 3:
-        obj->touchFlags.bits.hitOnce = 0;
-        obj->touchFlags.bits.skipHurt = 0;
+        obj->touchFlags.hitOnce = 0;
+        obj->touchFlags.skipHurt = 0;
         contact_list_add_enemy(obj);
         obj->targetX = obj->baseX / 0x100 - 0x54;
         obj->timer = 8;

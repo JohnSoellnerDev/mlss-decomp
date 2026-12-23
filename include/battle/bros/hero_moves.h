@@ -17,15 +17,15 @@
  * the last frame, or over and over */
 #define ACTOR_PLAY(actor, action, picture) sprite_set_action(actor, action, picture, 0)
 #define ACTOR_PLAY_FROM(actor, action, picture, frame) sprite_set_action(actor, action, picture, frame)
-#define ACTOR_PLAY_ONCE(actor, action, picture)            \
-    {                                                      \
-        sprite_set_action(actor, action, picture, 0);      \
-        (actor)->sprite->flags.bits.mode = ANIM_HOLD_LAST; \
+#define ACTOR_PLAY_ONCE(actor, action, picture)       \
+    {                                                 \
+        sprite_set_action(actor, action, picture, 0); \
+        (actor)->sprite->flags.mode = ANIM_HOLD_LAST; \
     }
 #define ACTOR_PLAY_LOOP(actor, action, picture)       \
     {                                                 \
         sprite_set_action(actor, action, picture, 0); \
-        (actor)->sprite->flags.bits.mode = ANIM_LOOP; \
+        (actor)->sprite->flags.mode = ANIM_LOOP;      \
     }
 
 /* Bends the path the actor has just got (path_set_end) into a jump that rises to `height` pixels */
@@ -57,16 +57,16 @@
     }
 
 /* Both for a hit, as long as the target is still standing */
-#define SPAWN_HIT_EFFECT(effect, target)                                        \
-    {                                                                           \
-        if ((target)->part->hp > 0 || (target)->part->battleFlags.bits.staysUp) \
-            SPAWN_EFFECT_ON(effect, target);                                    \
+#define SPAWN_HIT_EFFECT(effect, target)                                   \
+    {                                                                      \
+        if ((target)->part->hp > 0 || (target)->part->battleFlags.staysUp) \
+            SPAWN_EFFECT_ON(effect, target);                               \
     }
 
-#define SPAWN_HIT_EFFECT_AT(effect, target, dx, z)                              \
-    {                                                                           \
-        if ((target)->part->hp > 0 || (target)->part->battleFlags.bits.staysUp) \
-            SPAWN_EFFECT_AT(effect, target, dx, z);                             \
+#define SPAWN_HIT_EFFECT_AT(effect, target, dx, z)                         \
+    {                                                                      \
+        if ((target)->part->hp > 0 || (target)->part->battleFlags.staysUp) \
+            SPAWN_EFFECT_AT(effect, target, dx, z);                        \
     }
 
 /* Bends the path the actor has just got (path_set_end) into a jump onto the target's top. The jump rises
@@ -115,13 +115,13 @@
     }
 
 /* One of them, once, as long as the hero is in play */
-#define HERO_ACT_ONCE(hero, action)                           \
-    {                                                         \
-        if (ACTOR_ACTIVE(hero))                               \
-        {                                                     \
-            HERO_SET_ACTION(hero, action);                    \
-            (hero)->sprite->flags.bits.mode = ANIM_HOLD_LAST; \
-        }                                                     \
+#define HERO_ACT_ONCE(hero, action)                      \
+    {                                                    \
+        if (ACTOR_ACTIVE(hero))                          \
+        {                                                \
+            HERO_SET_ACTION(hero, action);               \
+            (hero)->sprite->flags.mode = ANIM_HOLD_LAST; \
+        }                                                \
     }
 
 /* The hero stands at rest */
@@ -148,22 +148,22 @@
     }
 
 /* The hero stops where it is and looks at the enemies */
-#define HERO_STAND(body)                                 \
-    {                                                    \
-        if (ACTOR_ACTIVE(body))                          \
-        {                                                \
-            sprite_set_action(body, 0, -1, 0);           \
-            (body)->sprite->oam.bits.flipX = 0;          \
-            (body)->sprite->flags.bits.mode = ANIM_LOOP; \
-        }                                                \
+#define HERO_STAND(body)                            \
+    {                                               \
+        if (ACTOR_ACTIVE(body))                     \
+        {                                           \
+            sprite_set_action(body, 0, -1, 0);      \
+            (body)->sprite->oam.flipX = 0;          \
+            (body)->sprite->flags.mode = ANIM_LOOP; \
+        }                                           \
     }
 
 /* Gives the hero its resting pose, turned the way it is going */
-#define HERO_REST_POSE(body)                                   \
-    {                                                          \
-        HERO_SET_REST(body);                                   \
-        (body)->sprite->oam.bits.flipX = PATH_GOES_LEFT(body); \
-        (body)->sprite->flags.bits.mode = ANIM_LOOP;           \
+#define HERO_REST_POSE(body)                              \
+    {                                                     \
+        HERO_SET_REST(body);                              \
+        (body)->sprite->oam.flipX = PATH_GOES_LEFT(body); \
+        (body)->sprite->flags.mode = ANIM_LOOP;           \
     }
 
 #define HERO_REST(hero)           \
@@ -232,10 +232,10 @@
     }
 
 /* What the actor's next hit does if it inflicts a status: how likely in percent, and how strong (8.8) */
-#define SET_HIT_STATUS(actor, percent, amount)     \
-    {                                              \
-        (actor)->statusArg.bits.value = (percent); \
-        (actor)->statusExtra = (amount);           \
+#define SET_HIT_STATUS(actor, percent, amount) \
+    {                                          \
+        (actor)->statusArg.value = (percent);  \
+        (actor)->statusExtra = (amount);       \
     }
 
 /* Both bros' way home at the end of an attack */

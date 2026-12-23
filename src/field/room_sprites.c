@@ -554,7 +554,7 @@ void room_run_triggers(struct Task *task)
                                 break;
                             touched->state = OBJ_STATE_PLAY;
                             sprite_set_anim(touched->sprite, 1, 0, NULL, 0);
-                            touched->sprite->flags.bits.mode = ANIM_VANISH;
+                            touched->sprite->flags.mode = ANIM_VANISH;
                             obj_set_active(touched, 0);
                             set_flag(gGameVars->roomFlags, NULL,
                                      FLAG_ROCK_BROKEN(touched->defWord1.bits.flagId), 1);
@@ -564,7 +564,7 @@ void room_run_triggers(struct Task *task)
                                 break;
                             touched->state = OBJ_STATE_PLAY;
                             sprite_set_anim(touched->sprite, 1, 0, NULL, 0);
-                            touched->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+                            touched->sprite->flags.mode = ANIM_HOLD_LAST;
                             obj_set_active(touched, 0);
                             break;
                         }

@@ -28,7 +28,7 @@ void bowletta_countdown_add_blocks(struct Actor *obj)
     struct Actor *children[2];
     s32 i;
 
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 3, 0, 0);
         for (i = 0; i < 2; i++)
@@ -41,9 +41,9 @@ void bowletta_countdown_add_blocks(struct Actor *obj)
             sprite_set_action(children[i], obj->work.countdown.hits, 0, 0);
             children[i]->child = obj->child;
             obj->child = children[i];
-            children[i]->flags.bits.noShadow = 1;
-            children[i]->touchFlags.bits.hitOnce = 0;
-            children[i]->touchFlags.bits.skipHurt = 0;
+            children[i]->flags.noShadow = 1;
+            children[i]->touchFlags.hitOnce = 0;
+            children[i]->touchFlags.skipHurt = 0;
             children[i]->onEnd = actor_end_attack;
             children[i]->attack = obj->attack;
             children[i]->target = obj->target;
@@ -67,7 +67,7 @@ void bowletta_countdown_add_clock(struct Actor *obj)
     struct ActorPart *part;
     struct Actor *digit;
 
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 5, 0, 0);
         part = obj->part;
@@ -76,9 +76,9 @@ void bowletta_countdown_add_clock(struct Actor *obj)
         sprite_set_action(digit, obj->work.countdown.seconds, 0, 0);
         digit->child = obj->child;
         obj->child = digit;
-        digit->flags.bits.noShadow = 1;
-        digit->touchFlags.bits.hitOnce = 0;
-        digit->touchFlags.bits.skipHurt = 0;
+        digit->flags.noShadow = 1;
+        digit->touchFlags.hitOnce = 0;
+        digit->touchFlags.skipHurt = 0;
         digit->onEnd = actor_end_attack;
         share_attack(digit, obj);
         digit->timer = obj->work.countdown.seconds;
@@ -104,15 +104,15 @@ void bowletta_countdown_blow(struct Actor *obj)
 {
     struct Actor *child;
 
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 7, 0, 0);
         effect_spawn_at(0x2503, obj->baseX / 0x100, obj->baseY / 0x100 + 5, obj->baseZ / 0x100, obj);
         child = actor_spawn(obj->part, 0x4046, obj->part->homeX / 0x100 - 72, obj->part->homeY / 0x100 + 2,
-                            obj->part->homeZ / 0x100, obj->sprite->oam.bits.flipX, 1);
+                            obj->part->homeZ / 0x100, obj->sprite->oam.flipX, 1);
         child->child = obj->child;
         obj->child = child;
-        child->flags.bits.noShadow = 1;
+        child->flags.noShadow = 1;
         play_sound(0x9D, -1);
         obj->state = bowletta_countdown_blow_start;
     }
@@ -146,18 +146,18 @@ void bowletta_spit_release(struct Actor *obj)
     s32 aimDx;
     s32 aimDy;
 
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 0xB, 0, 0);
         place_effect_at_base(obj, 0x2539);
         child = actor_spawn(obj->part, 0x4048, obj->part->homeX / 0x100 - 0x10, obj->part->homeY / 0x100 + 8,
-                            obj->part->homeZ / 0x100 + 0x10, obj->sprite->oam.bits.flipX, 1);
+                            obj->part->homeZ / 0x100 + 0x10, obj->sprite->oam.flipX, 1);
         sprite_set_action(child, 2, 0, 0);
         child->child = obj->child;
         obj->child = child;
-        child->showFlags.bits.shadow = 1;
-        child->touchFlags.bits.hitOnce = 0;
-        child->touchFlags.bits.skipHurt = 0;
+        child->showFlags.shadow = 1;
+        child->touchFlags.hitOnce = 0;
+        child->touchFlags.skipHurt = 0;
         SEND_SHOT(child, obj);
         child->state = spit_ball_fly;
 
@@ -173,7 +173,7 @@ void bowletta_spit_release(struct Actor *obj)
         }
         child->targetZ = 0x800;
         child->motionSpeed = 0x400;
-        child->flags.bits.absTarget = 1;
+        child->flags.absTarget = 1;
         child->motionStart = 0;
         start_motion(child);
         child->work.spitBall.spot = obj->work.spitBall.spot;
@@ -232,23 +232,23 @@ u32 bowletta_add_meteor(struct Actor *obj, u32 lastKindArg)
     {
     case 0:
         child = actor_spawn(obj->part, 0x404A, obj->part->homeX / 0x100 + 0x40, obj->part->homeY / 0x100,
-                            obj->part->homeZ / 0x100 + 0xA0, obj->sprite->oam.bits.flipX, 1);
+                            obj->part->homeZ / 0x100 + 0xA0, obj->sprite->oam.flipX, 1);
         break;
     case 1:
         child = actor_spawn(obj->part, 0x404B, obj->part->homeX / 0x100 + 0x40, obj->part->homeY / 0x100,
-                            obj->part->homeZ / 0x100 + 0xA0, obj->sprite->oam.bits.flipX, kind);
+                            obj->part->homeZ / 0x100 + 0xA0, obj->sprite->oam.flipX, kind);
         break;
     default:
         child = actor_spawn(obj->part, 0x404C, obj->part->homeX / 0x100 + 0x40, obj->part->homeY / 0x100,
-                            obj->part->homeZ / 0x100 + 0xA0, obj->sprite->oam.bits.flipX, 1);
+                            obj->part->homeZ / 0x100 + 0xA0, obj->sprite->oam.flipX, 1);
         break;
     }
     child->child = obj->child;
     obj->child = child;
 
     WALK_TO(child, gMeteorSpotX[kind] << 8, gMeteorSpotY[kind] << 8, 0x1000, 0x2CC);
-    child->touchFlags.bits.hitOnce = 0;
-    child->touchFlags.bits.skipHurt = 0;
+    child->touchFlags.hitOnce = 0;
+    child->touchFlags.skipHurt = 0;
     SEND_SHOT(child, obj);
 
     child->handlers[CONTACT_BODY] = meteor_touch;
@@ -356,16 +356,15 @@ void flaret_fireball_throw(struct Actor *obj)
     s32 half;
     s32 curve;
 
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
-        struct Actor *child =
-            actor_spawn(obj->part, 0x4049, HOME_PX(obj->part), obj->sprite->oam.bits.flipX, 1);
+        struct Actor *child = actor_spawn(obj->part, 0x4049, HOME_PX(obj->part), obj->sprite->oam.flipX, 1);
 
         child->child = obj->child;
         obj->child = child;
-        child->showFlags.bits.shadow = 1;
-        child->touchFlags.bits.hitOnce = 0;
-        child->touchFlags.bits.skipHurt = 0;
+        child->showFlags.shadow = 1;
+        child->touchFlags.hitOnce = 0;
+        child->touchFlags.skipHurt = 0;
         SEND_SHOT(child, obj);
 
         startX = child->posX;
@@ -429,7 +428,7 @@ void flaret_fireball_hop(struct Actor *obj)
 
 void flaret_fireball_end(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 0, 0, 0);
         obj->state = NULL;
@@ -459,7 +458,7 @@ void bowletta_meteors_hurt(struct Actor *obj)
 
 void bowletta_meteors_end(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 0, 0, 0);
         obj->state = NULL;
@@ -486,7 +485,7 @@ void meteor_land(struct Actor *obj)
 
 void bowletta_spit_end(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 0, 0, 0);
         obj->state = NULL;
@@ -537,7 +536,7 @@ void count_clock_tick(struct Actor *obj)
 
 void bowletta_countdown_blow_stop(struct Actor *obj)
 {
-    if (obj->child->sprite->flags.bits.animDone)
+    if (obj->child->sprite->flags.animDone)
     {
         actor_release(obj->child);
         sprite_set_action(obj, 8, 0, 0);
@@ -548,7 +547,7 @@ void bowletta_countdown_blow_stop(struct Actor *obj)
 
 void bowletta_countdown_blow_start(struct Actor *obj)
 {
-    if (obj->child->sprite->flags.bits.animDone)
+    if (obj->child->sprite->flags.animDone)
     {
         sprite_set_action(obj->child, 1, 0, 0);
         obj->timer = 0x14;
@@ -571,7 +570,7 @@ void bowletta_countdown_wait(struct Actor *obj)
 
 void bowletta_countdown_laugh(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 4, 0, 0);
         place_effect_at_base(obj, 0x25F5);
@@ -663,7 +662,7 @@ void count_block_bounce(struct Actor *obj)
 
 void bowletta_countdown_end(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 0, 0, 0);
         while (obj->child != NULL)
@@ -677,7 +676,7 @@ void bowletta_countdown_end(struct Actor *obj)
 
 void bowletta_countdown_inhale(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 6, 0, 0);
         place_effect_at_base(obj, 0x24FB);
@@ -694,7 +693,7 @@ void bowletta_countdown_conjure(struct Actor *obj)
 
 void bowletta_meteors_start(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, 0xE, 0, 0);
         obj->timer = obj->work.meteors.wait;

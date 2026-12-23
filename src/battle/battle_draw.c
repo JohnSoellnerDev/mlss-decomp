@@ -26,11 +26,11 @@ static inline void sprite_update_part(struct Sprite *p, s32 mode, u32 flags, s32
 
     sprite_set_anim(p, mode, flags, NULL, 0);
     p->depth = img;
-    p->flags.bits.animDone = 0;
-    p->oam.bits.flipX = flip;
+    p->flags.animDone = 0;
+    p->oam.flipX = flip;
     sprite_show(p);
     p->animSpeed = anim;
-    p->flags.bits.hold = bit4;
+    p->flags.hold = bit4;
 }
 
 extern const u8 gObjWidths[];
@@ -63,7 +63,7 @@ void sprite_set_action(struct Actor *obj, s32 mode, s32 image, s32 flags)
     s32 altB;
     struct ActorPart *ring;
 
-    if (obj->mode.bits.hold && obj->part->id < 0)
+    if (obj->mode.hold && obj->part->id < 0)
         return;
 
     part = obj->sprite;
@@ -71,7 +71,7 @@ void sprite_set_action(struct Actor *obj, s32 mode, s32 image, s32 flags)
     defImage = SPRITE_ID(part);
     defMode = obj->defMode;
     bit4 = 0;
-    flip = part->oam.bits.flipX;
+    flip = part->oam.flipX;
     if (obj->part == NULL || obj != &obj->part->body)
     {
         headImage = 0;
@@ -82,7 +82,7 @@ void sprite_set_action(struct Actor *obj, s32 mode, s32 image, s32 flags)
         if (headImage == 0)
         {
             scan = obj->part->link;
-            while (!scan->template->status.bits.mainPart)
+            while (!(scan->template->status & IS_MAIN_PART))
                 scan = scan->link;
             headImage = scan->setup->spriteId;
         }
@@ -97,7 +97,7 @@ void sprite_set_action(struct Actor *obj, s32 mode, s32 image, s32 flags)
 
     if (obj == &obj->part->body)
     {
-        if (obj->mode.bits.side == SIDE_HERO)
+        if (obj->mode.side == SIDE_HERO)
         {
             s16 anim;
 
@@ -136,7 +136,7 @@ void sprite_set_action(struct Actor *obj, s32 mode, s32 image, s32 flags)
                     mode = 0xE;
             }
 
-            if (gWorld->brosFlags.bits.carrying)
+            if (gWorld->brosFlags.carrying)
             {
                 switch (image)
                 {
@@ -283,7 +283,7 @@ void sprite_set_action(struct Actor *obj, s32 mode, s32 image, s32 flags)
                 return;
             }
         }
-        else if (obj->mode.bits.side == SIDE_ENEMY)
+        else if (obj->mode.side == SIDE_ENEMY)
         {
             if (image == headImage && mode == 0)
             {
@@ -294,7 +294,7 @@ void sprite_set_action(struct Actor *obj, s32 mode, s32 image, s32 flags)
                         mode = 1;
                     bit4 = 1;
                 }
-                obj->mode.bits.hold = 0;
+                obj->mode.hold = 0;
             }
         }
     }
@@ -302,12 +302,12 @@ void sprite_set_action(struct Actor *obj, s32 mode, s32 image, s32 flags)
     if (image != defImage)
         hidden_sprite_set_id(part, image);
     ring = obj->part;
-    if (ring != NULL && (&ring->body == obj || obj->flags.bits.attached))
+    if (ring != NULL && (&ring->body == obj || obj->flags.attached))
     {
         sprite_update_part(ring->body.sprite, mode, flags, flip, bit4, poseAnim);
         for (child = ring->body.child; child != NULL; child = child->child)
         {
-            if (child->flags.bits.attached)
+            if (child->flags.attached)
                 sprite_update_part(child->sprite, mode, flags, flip, bit4, poseAnim);
         }
 
@@ -319,7 +319,7 @@ void sprite_set_action(struct Actor *obj, s32 mode, s32 image, s32 flags)
             sprite_update_part(node->body.sprite, mode, flags, flip, bit4, poseAnim);
             for (child = node->body.child; child != NULL; child = child->child)
             {
-                if (child->flags.bits.attached)
+                if (child->flags.attached)
                     sprite_update_part(child->sprite, mode, flags, flip, bit4, poseAnim);
             }
             node = node->link;
@@ -338,9 +338,9 @@ static inline void sprite_copy_pose(struct Sprite *p, s32 a, s32 b, s32 c, s32 d
     p->stretchX = c;
     p->stretchY = d;
     p->rotation = e;
-    p->oam.bits.flipX = flip;
-    p->flags.bits.mode = mid;
-    p->flags.bits.hold = bit4;
+    p->oam.flipX = flip;
+    p->flags.mode = mid;
+    p->flags.hold = bit4;
     p->animSpeed = anim;
 }
 
@@ -367,22 +367,22 @@ void sprite_copy_pose_to_ring(struct Actor *obj)
     c = part->stretchX;
     d = part->stretchY;
     e = part->rotation;
-    flip = part->oam.bits.flipX;
-    mid = ((u32)part->flags.byte << 29) >> 30;
-    bit4 = part->flags.bits.hold;
+    flip = part->oam.flipX;
+    mid = ((u32) * (u8 *)&part->flags << 29) >> 30;
+    bit4 = part->flags.hold;
     anim = part->animSpeed;
     ring = obj->part;
     if (ring == NULL)
         return;
     if (&ring->body != obj)
     {
-        if (!obj->flags.bits.attached)
+        if (!obj->flags.attached)
             return;
         sprite_copy_pose(ring->body.sprite, a, b, c, d, e, flip, mid, bit4, anim);
     }
     for (child = ring->body.child; child != NULL; child = child->child)
     {
-        if (child->flags.bits.attached)
+        if (child->flags.attached)
             sprite_copy_pose(child->sprite, a, b, c, d, e, flip, mid, bit4, anim);
     }
 
@@ -394,7 +394,7 @@ void sprite_copy_pose_to_ring(struct Actor *obj)
         sprite_copy_pose(node->body.sprite, a, b, c, d, e, flip, mid, bit4, anim);
         for (child = node->body.child; child != NULL; child = child->child)
         {
-            if (child->flags.bits.attached)
+            if (child->flags.attached)
                 sprite_copy_pose(child->sprite, a, b, c, d, e, flip, mid, bit4, anim);
         }
         node = node->link;
@@ -539,14 +539,14 @@ s32 actor_load_touch_box(struct Actor *obj, s32 index)
     s32 anim;
     s16 id;
 
-    if (obj->mode.bits.noContact)
+    if (obj->mode.noContact)
         return -1;
     if (obj->part == NULL)
         return -1;
     sprite = obj->sprite;
     if (sprite == NULL)
         return -1;
-    if (sprite->banks.bits.bank == 1)
+    if (sprite->banks.bank == 1)
     {
         s32 offset;
 
@@ -560,7 +560,7 @@ s32 actor_load_touch_box(struct Actor *obj, s32 index)
             return -1;
         LOAD_BOX(obj, sprite, gBroBoxes + offset, index)
     }
-    else if (sprite->banks.bits.bank == 3)
+    else if (sprite->banks.bank == 3)
     {
         s32 offset;
 
@@ -579,9 +579,9 @@ void menu_palette_give_back(void)
     s32 i;
     struct Sprite *obj;
 
-    if (gWorld->brosFlags.bits.refreshPalette)
+    if (gWorld->brosFlags.refreshPalette)
     {
-        gWorld->brosFlags.bits.refreshPalette = 0;
+        gWorld->brosFlags.refreshPalette = 0;
         i = 13;
         while (gModelCtx->palSlots[i] != 0xFFFF)
         {
@@ -595,12 +595,11 @@ void menu_palette_give_back(void)
             MEM_COPY(OBJ_PALETTE(13), OBJ_PALETTE(i), 0x20);
             gSys.objPalDirty |= 1 << i;
             for (obj = gModelCtx->first; obj != NULL; obj = obj->next)
-                if (!obj->flags.bits.hidden && (obj->palMask & 0x2000))
+                if (!obj->flags.hidden && (obj->palMask & 0x2000))
                     obj->palMask = (obj->palMask & 0xDFFF) | (1 << i);
             for (i = 0; i < 8; i++)
             {
-                if (gWorld->fader->slots[i].rows.bits.row == 13 &&
-                    gWorld->fader->slots[i].kind.bits.state != 0)
+                if (gWorld->fader->slots[i].rows.row == 13 && gWorld->fader->slots[i].kind.state != 0)
                 {
                     palette_anim_stop(gWorld->fader, i, 0);
                     break;
@@ -618,7 +617,7 @@ void menu_palette_borrow(void)
 {
     MEM_COPY(OBJ_PALETTE(13), gWorkBuf->savedPalettes[13], 0x20);
     gModelCtx->palSlots[13] = 0xFFFF;
-    gWorld->brosFlags.bits.refreshPalette = 1;
+    gWorld->brosFlags.refreshPalette = 1;
 }
 
 /* The height of the top of a battler, in pixels. */
@@ -660,16 +659,16 @@ void sprite_move_tiles(struct Sprite *sprite, u32 row)
  * other kinds. */
 s32 part_reaction_to(struct ActorPart *part, s32 kind)
 {
-    s32 stateByte = part->template->reaction.byte;
+    s32 reaction = part->template->reaction;
 
     switch (kind)
     {
     case 0:
-        return (u32)stateByte >> 6;
+        return JUMP_REACTION(reaction);
     case 1:
-        return (stateByte >> 4) & 3;
+        return HAMMER_REACTION(reaction);
     case 2:
-        return (stateByte >> 2) & 3;
+        return HAND_REACTION(reaction);
     }
     return -1;
 }
@@ -885,7 +884,7 @@ void sprite_list_remove(struct Sprite *node)
 
     if (node == NULL)
         return;
-    node->flags.bits.hidden = 1;
+    node->flags.hidden = 1;
     next = node->next;
     prev = node->prev;
     if (next == prev && node != gModelCtx->first)
@@ -898,7 +897,7 @@ void sprite_list_remove(struct Sprite *node)
         next->prev = prev;
     else
         gModelCtx->last = prev;
-    node->oam.bits.mosaic = 0;
+    node->oam.mosaic = 0;
     node->prev = NULL;
     node->next = NULL;
     gModelCtx->count--;
@@ -912,10 +911,10 @@ struct Sprite *sprite_create(u16 id, u32 variant, u32 attr, u32 mode)
 
     obj = sprite_new(0, id, mode, -1, -1, -1, -1);
     sprite_set_anim(obj, variant, -1, NULL, 0);
-    obj->priority.bits.prio0 = attr;
-    obj->priority.bits.prio1 = attr;
-    obj->priority.bits.prio2 = attr;
-    obj->priority.bits.prio3 = attr;
+    obj->priority.prio0 = attr;
+    obj->priority.prio1 = attr;
+    obj->priority.prio2 = attr;
+    obj->priority.prio3 = attr;
     if (mode == 1)
         sprite_list_remove(obj);
     return obj;

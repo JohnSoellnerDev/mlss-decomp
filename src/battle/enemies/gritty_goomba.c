@@ -18,7 +18,7 @@
 
 void gritty_goomba_charge_run(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         contact_list_add_enemy(obj);
         obj->handlers[CONTACT_BODY] = gritty_goomba_touch;
@@ -96,7 +96,7 @@ void gritty_goomba_charge_start(struct Actor *obj)
 
 void gritty_goomba_charge_dig_out(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         effect_spawn_at(0xE92, BASE_PX(obj), obj);
         sprite_set_action(obj, 3, 0, 0);
@@ -107,7 +107,7 @@ void gritty_goomba_charge_dig_out(struct Actor *obj)
 
 void gritty_goomba_charge_approach(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.animDone)
     {
         MOVE_TO(obj, 0x6800, obj->work.place.y << 8, obj->baseZ, 0x200);
         sprite_set_action(obj, 4, 0, 0);
@@ -132,7 +132,7 @@ void gritty_goomba_charge_show_target(struct Actor *obj)
 
 void gritty_goomba_charge_wind_up(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone && --obj->timer < 0)
+    if (obj->sprite->flags.animDone && --obj->timer < 0)
     {
         if (obj->work.aim.hero == 0)
             sprite_set_action(obj, 6, 0, 0);

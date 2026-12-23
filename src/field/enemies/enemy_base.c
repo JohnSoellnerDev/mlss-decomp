@@ -1564,12 +1564,10 @@ void axis_chaser_pick_step(struct FieldObj *enemy, struct FieldObj *target, u8 s
     }
 }
 
-/* Behaviour 50, unused: makes the sprite's OAM entry a wide one. */
+/* Behaviour 50, unused: shows the sprite mirrored. */
 void enemy_mode_50(struct Room *room, struct FieldObj *enemy)
 {
-    u8 *flags = &enemy->sprite->oam.bytes[1];
-
-    *flags |= 0x40;
+    enemy->sprite->oam.flipX = 1;
     enemy->state = OBJ_STATE_TURN_PLAY;
 }
 

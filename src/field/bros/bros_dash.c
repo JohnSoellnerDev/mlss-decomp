@@ -212,12 +212,12 @@ void bros_step_dash(struct Room *room)
         sound_stop_song(SOUND_FIRE_READY);
         BROS_SET_ACTION(room, BRO_DASH_THROW);
         OBJ_CALL(room->back, syncFacing, 1);
-        room->back->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        room->back->sprite->flags.mode = ANIM_HOLD_LAST;
         play_sound(SOUND_FIRE_THROW, -1);
         break;
 
     case BRO_DASH_THROW:
-        if (!room->back->sprite->flags.bits.animDone)
+        if (!room->back->sprite->flags.animDone)
             break;
         room->back->state = OBJ_STATE_STILL;
         BROS_SET_ACTION(room, BRO_DASH_FLAME);
@@ -227,7 +227,7 @@ void bros_step_dash(struct Room *room)
     case BRO_DASH_FLAME:
         if (room->back->u.bro.attached->anim != GLOW_THROWN)
             break;
-        if (!room->back->u.bro.attached->flags.bits.animDone)
+        if (!room->back->u.bro.attached->flags.animDone)
             break;
         BROS_SET_WALK_SPEED(room, PIXELS(1));
         room->back->u.bro.busy = room->front->u.bro.busy = 0;

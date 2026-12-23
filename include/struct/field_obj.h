@@ -309,17 +309,17 @@ struct SpriteSave
     {                                           \
         u32 bits_;                              \
                                                 \
-        bits_ = (sprite)->oam.bits.flipX;       \
+        bits_ = (sprite)->oam.flipX;            \
         (save).flipX = bits_;                   \
-        bits_ = (sprite)->priority.bits.prio0;  \
+        bits_ = (sprite)->priority.prio0;       \
         (save).prio0 = bits_;                   \
-        bits_ = (sprite)->priority.bits.prio1;  \
+        bits_ = (sprite)->priority.prio1;       \
         (save).prio1 = bits_;                   \
-        bits_ = (sprite)->flags.bits.mode;      \
+        bits_ = (sprite)->flags.mode;           \
         (save).mode = bits_;                    \
-        bits_ = (sprite)->flags.bits.animDone;  \
+        bits_ = (sprite)->flags.animDone;       \
         (save).animDone = bits_;                \
-        bits_ = (sprite)->flags.bits.hold;      \
+        bits_ = (sprite)->flags.hold;           \
         (save).hold = bits_;                    \
         (save).anim = (sprite)->anim;           \
         (save).frame = (sprite)->frame;         \

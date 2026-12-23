@@ -417,7 +417,7 @@ void hidden_blooper_appear(struct Room *room, struct FieldObj *enemy, struct Ene
 
     enemy->ai.index = RANDOM(4);
     obj_set_visible(enemy, 1);
-    enemy->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+    enemy->sprite->flags.mode = ANIM_HOLD_LAST;
     enemy->state = OBJ_STATE_PLAY;
     ENEMY_SHOW_ANIM(enemy, HIDDEN_BLOOPER_ANIM_APPEAR, -1);
     enemy->sprite->animSpeed = params->appearAnimSpeed[enemy->ai.index];
@@ -443,7 +443,7 @@ void hidden_blooper_first_dive(struct Room *room, struct FieldObj *enemy, struct
 
     if (enemy->ai.bit4)
     {
-        if (enemy->sprite->flags.bits.animDone)
+        if (enemy->sprite->flags.animDone)
         {
             struct FieldObj *bro = enemy_target_bro(room);
 
@@ -615,7 +615,7 @@ void hidden_blooper_leave(struct Room *room, struct FieldObj *enemy, struct Enem
         if (OBJ_Z(enemy) <= enemy->moveDestZ)
         {
             enemy->state = OBJ_STATE_PLAY;
-            enemy->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+            enemy->sprite->flags.mode = ANIM_HOLD_LAST;
             ENEMY_SHOW_ANIM(enemy, HIDDEN_BLOOPER_ANIM_LEAVE, -1);
             enemy->sprite->animSpeed = OF_MOOD(params->leaveAnimSpeed, &enemy->ai);
             enemy->touchable = 0;
@@ -1019,7 +1019,7 @@ void buried_fish_play_state(struct Room *room, struct FieldObj *enemy, u8 state)
         struct FieldObjWander *wander = &enemy->ai.params.wander;
 
         enemy->sprite->animSpeed = RANDOM_OF(wander->animSpeed, 4);
-        enemy->sprite->flags.bits.mode = ANIM_LOOP;
+        enemy->sprite->flags.mode = ANIM_LOOP;
         enemy->state = OBJ_STATE_TURN_PLAY;
     }
     else if (state == BURIED_FISH_CHASE)
@@ -1027,7 +1027,7 @@ void buried_fish_play_state(struct Room *room, struct FieldObj *enemy, u8 state)
         struct FieldObj *bro;
 
         enemy->sprite->animSpeed = ANIM_SPEED(3);
-        enemy->sprite->flags.bits.mode = ANIM_LOOP;
+        enemy->sprite->flags.mode = ANIM_LOOP;
         enemy->state = OBJ_STATE_TURN_PLAY;
         bro = room->front;
         obj_set_dir_anim(enemy, vector_dir4(bro->posX - enemy->posX, bro->posY - enemy->posY), 0);
@@ -1035,29 +1035,29 @@ void buried_fish_play_state(struct Room *room, struct FieldObj *enemy, u8 state)
     else if (state == BURIED_FISH_EMERGE)
     {
         enemy->sprite->animSpeed = 0x31;
-        enemy->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        enemy->sprite->flags.mode = ANIM_HOLD_LAST;
         enemy->state = OBJ_STATE_PLAY;
         ENEMY_SHOW_ANIM(enemy, 3, 0);
     }
     else if (state == BURIED_FISH_JUMP_UP)
     {
-        enemy->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        enemy->sprite->flags.mode = ANIM_HOLD_LAST;
         enemy->state = OBJ_STATE_PLAY;
         if (enemy->moveDestX >= enemy->posX)
-            enemy->sprite->oam.bits.flipX = 0;
+            enemy->sprite->oam.flipX = 0;
         else
-            enemy->sprite->oam.bits.flipX = 1;
+            enemy->sprite->oam.flipX = 1;
         ENEMY_SHOW_ANIM(enemy, 4, 0);
     }
     else if (state == BURIED_FISH_LEAP)
     {
-        enemy->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        enemy->sprite->flags.mode = ANIM_HOLD_LAST;
         enemy->state = OBJ_STATE_STILL;
         sprite_set_anim(enemy->sprite, 5, 0, NULL, 0);
         if (enemy->moveDestX >= enemy->posX)
-            enemy->sprite->oam.bits.flipX = 0;
+            enemy->sprite->oam.flipX = 0;
         else
-            enemy->sprite->oam.bits.flipX = 1;
+            enemy->sprite->oam.flipX = 1;
         sprite_step_anim(enemy->sprite);
     }
     else if (state == BURIED_FISH_5)
@@ -1065,32 +1065,32 @@ void buried_fish_play_state(struct Room *room, struct FieldObj *enemy, u8 state)
     }
     else if (state == BURIED_FISH_FALL)
     {
-        enemy->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        enemy->sprite->flags.mode = ANIM_HOLD_LAST;
         enemy->state = OBJ_STATE_STILL;
         ENEMY_SHOW_ANIM(enemy, 7, 0);
     }
     else if (state == BURIED_FISH_DIG_IN)
     {
-        enemy->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        enemy->sprite->flags.mode = ANIM_HOLD_LAST;
         enemy->state = OBJ_STATE_PLAY;
         ENEMY_SHOW_ANIM(enemy, 8, 0);
     }
     else if (state == BURIED_FISH_UNDER)
     {
-        enemy->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        enemy->sprite->flags.mode = ANIM_HOLD_LAST;
         enemy->state = OBJ_STATE_PLAY;
         ENEMY_SHOW_ANIM(enemy, 9, 0);
     }
     else if (state == BURIED_FISH_GO_HOME)
     {
         enemy->heading = vector_heading(enemy->ai.homeX - enemy->posX, enemy->ai.homeY - enemy->posY);
-        enemy->sprite->flags.bits.mode = ANIM_LOOP;
+        enemy->sprite->flags.mode = ANIM_LOOP;
         enemy->state = OBJ_STATE_TURN_PLAY;
         obj_set_dir_anim(enemy, vector_dir4(ai->homeX - enemy->posX, ai->homeY - enemy->posY), 0);
     }
     else if (state == BURIED_FISH_WAIT)
     {
-        enemy->sprite->flags.bits.mode = ANIM_LOOP;
+        enemy->sprite->flags.mode = ANIM_LOOP;
         enemy->state = OBJ_STATE_PLAY;
         ENEMY_SHOW_ANIM(enemy, speed_dir8(&enemy->speedX, &enemy->speedY), -1);
     }
@@ -1103,7 +1103,7 @@ void buried_fish_play_state(struct Room *room, struct FieldObj *enemy, u8 state)
     else if (state == BURIED_FISH_HOP_OFF)
     {
         enemy->sprite->animSpeed = 0x11;
-        enemy->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        enemy->sprite->flags.mode = ANIM_HOLD_LAST;
         enemy->state = OBJ_STATE_PLAY;
         ENEMY_SHOW_ANIM(enemy, 5, 0);
     }
@@ -1468,7 +1468,7 @@ void drifter_start_sink_on_unused(struct Room *room, struct FieldObj *enemy, str
  * its way. */
 #define DRIFTER_DROP(enemy, steps, chase, wander)                    \
     {                                                                \
-        if ((enemy)->sprite->flags.bits.animDone)                    \
+        if ((enemy)->sprite->flags.animDone)                         \
             (enemy)->state = OBJ_STATE_STILL;                        \
         (enemy)->zOffset -= (enemy)->moveStepZ;                      \
         if (!HIT_TILE_Z(enemy) && OBJ_Z(enemy) > (enemy)->moveDestZ) \

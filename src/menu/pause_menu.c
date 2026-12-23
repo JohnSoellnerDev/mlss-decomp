@@ -576,17 +576,17 @@ void pause_menu_step(struct PauseMenu *menu)
         }
         break;
     case PAUSE_SHOW_TITLE:
-        if (menu->pageTitle->flags.bits.hold)
+        if (menu->pageTitle->flags.hold)
         {
             play_sound(SE_MENU_OPEN, -1);
             pause_fade_in(menu);
-            menu->pageTitle->flags.bits.hold = 0;
+            menu->pageTitle->flags.hold = 0;
             menu->waveFlag = 1;
         }
         menu->task.state = PAUSE_WAIT_TITLE;
         break;
     case PAUSE_WAIT_TITLE:
-        if (menu->pageTitle->flags.bits.animDone)
+        if (menu->pageTitle->flags.animDone)
         {
             sprite_turn_off(menu->pageTitle);
             menu->waveFlag = 0;

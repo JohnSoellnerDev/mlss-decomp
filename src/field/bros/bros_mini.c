@@ -55,7 +55,7 @@ void bros_start_resize(struct Room *room)
     {
         luigi->action = mario->action = BRO_GROW_SWING;
         /* the sign that shows him a hidden bean */
-        if (!mario->u.bro.attached->flags.bits.hidden && mario->u.bro.attached->spriteId == SPRITE_BEAN_SIGN)
+        if (!mario->u.bro.attached->flags.hidden && mario->u.bro.attached->spriteId == SPRITE_BEAN_SIGN)
             sprite_delist(mario->u.bro.attached);
         room->soundTimer = !room->underwater ? 30 : 20;
     }
@@ -77,7 +77,7 @@ void bros_start_resize(struct Room *room)
         luigi->dir += 4;
     bro_set_sprite(luigi, BRO_SPRITE_LUIGI_HAMMER);
     obj_jump_to_height(luigi, 16, BRO_JUMP_GRAVITY >> room->underwater, room->walkSpeed);
-    luigi->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+    luigi->sprite->flags.mode = ANIM_HOLD_LAST;
     luigi->sprite->animSpeed = room->animSpeed << room->fastMoves;
     room->pairMove = PAIR_MOVE_MINI;
     play_sound(SOUND_HAMMER_SWING, -1);
@@ -297,7 +297,7 @@ void bros_step_mini(struct Room *room)
                 room->front->sprite->scaleY = gShrinkHammerHeights[room->back->sprite->frame];
             if (room->front->sprite->scaleY <= 0xFF)
                 room->front->spriteOfsY = 0xFF;
-            if (!room->back->sprite->flags.bits.animDone)
+            if (!room->back->sprite->flags.animDone)
                 break;
             room->timer = 20;
             sprite_set_anim(room->back->sprite, room->back->sprite->anim + 5, 0, NULL, 0);
@@ -345,12 +345,12 @@ void bros_step_mini(struct Room *room)
                 mario->sprite->scaleY = gGrowHammerHeights[room->back->sprite->frame];
             if (mario->sprite->scaleY <= 0xFF)
                 mario->spriteOfsY = 0xFF;
-            if (!luigi->sprite->flags.bits.animDone)
+            if (!luigi->sprite->flags.animDone)
                 break;
             luigi->action = mario->action = BRO_GROW_FLAT;
             luigi->state = OBJ_STATE_STILL;
-            luigi->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-            mario->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+            luigi->sprite->flags.mode = ANIM_HOLD_LAST;
+            mario->sprite->flags.mode = ANIM_HOLD_LAST;
             mario->state = OBJ_STATE_TURN_WALK;
             bro_set_sprite(mario, BRO_SPRITE_MARIO);
             mario->sprite->scaleY = gGrowHeights[0] << 4;
