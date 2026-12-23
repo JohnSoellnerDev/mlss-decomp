@@ -152,7 +152,7 @@ void limbo_bro_light_burn(struct Actor *obj)
     }
 }
 
-/* He stops for a fall 0x2A px before the bro, or right before him (0x22 px). */
+/* He stops for a fall 42 pixels before the bro, or right before him (34 pixels). */
 void limbo_bro_ram_limbo(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)

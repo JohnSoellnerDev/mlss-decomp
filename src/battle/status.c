@@ -22,22 +22,22 @@
 
 extern s8 gPoisonChancePct[];
 
-/* Looks up and caches the figure's lowest-order pose once (flags bit 6 marks it cached). */
-static inline void anim_cache_lowest_pose(struct ActorPart *obj)
+/* Looks up the sprite in front of all others of the battler, once. */
+static inline void status_find_front_sprite(struct ActorPart *obj)
 {
-    if (obj->turns.poseCached == 0u)
+    if (obj->turns.frontCached == 0u)
     {
-        obj->lowestPose = enemy_front_sprite(&obj->body);
-        obj->turns.poseCached = 1;
+        obj->frontSprite = enemy_front_sprite(&obj->body);
+        obj->turns.frontCached = 1;
     }
 }
 
 static inline void part_show_stat_mark(struct ActorPart *battler)
 {
-    if (battler->turns.poseCached == 0u)
+    if (battler->turns.frontCached == 0u)
     {
-        battler->lowestPose = enemy_front_sprite(&battler->body);
-        battler->turns.poseCached = 1;
+        battler->frontSprite = enemy_front_sprite(&battler->body);
+        battler->turns.frontCached = 1;
     }
     battler->statMark = -1;
 }
@@ -72,16 +72,20 @@ static inline void part_show_stat_mark(struct ActorPart *battler)
         battler->markTimer = 1;   \
     }
 
-#define STATUS_CACHE_FRONT_SPRITE(battler)                            \
-    {                                                                 \
-        if (battler->turns.poseCached == 0u)                          \
-        {                                                             \
-            battler->lowestPose = enemy_front_sprite(&battler->body); \
-            battler->turns.poseCached = 1;                            \
-        }                                                             \
+#define STATUS_CACHE_FRONT_SPRITE(battler)                             \
+    {                                                                  \
+        if (battler->turns.frontCached == 0u)                          \
+        {                                                              \
+            battler->frontSprite = enemy_front_sprite(&battler->body); \
+            battler->turns.frontCached = 1;                            \
+        }                                                              \
     }
 
-/* A battler has only one kind of poison at a time. */
+/* A battler has only one kind of poison at a time.
+ *
+ * A bug: gearStat is a GEAR_EFFECT_* less 1, but it is compared with the effect itself. So the trousers whose effect
+ * comes next in the enum help: against poison the ones against STATUS_DOWN, against that the ones for poison and,
+ * with 60 %, GEAR_EFFECT_LIGHT. */
 #define STATUS_TRY_POISON(battler, chance, newStatus, turnCount)                                   \
     {                                                                                              \
         if (battler->status & (newStatus))                                                         \
@@ -262,7 +266,7 @@ bool status_try_down(struct ActorPart *battler, s32 value)
         return false;
     if (battler->id < 0)
     {
-        kind = gParty->bros[~battler->id].gearStat[3];
+        kind = gParty->bros[~battler->id].gearStat[3]; /* the same bug as in STATUS_TRY_POISON */
         world = gWorld;
         if (kind != GEAR_EFFECT_DOWN_DODGE_30)
         {
@@ -329,8 +333,8 @@ bool status_try_down(struct ActorPart *battler, s32 value)
             return false;
         battler->markFrame = -1;
         battler->markTimer = 1;
-        if (battler->turns.poseCached == 0u)
-            anim_cache_lowest_pose(battler);
+        if (battler->turns.frontCached == 0u)
+            status_find_front_sprite(battler);
     }
     battler->status = (battler->status & ~STATUS_NO_TURN) | STATUS_DOWN;
     return true;
@@ -345,7 +349,7 @@ bool status_try_tripped(struct ActorPart *battler, s32 chance)
 
     if (battler->status & STATUS_NO_TURN)
         return false;
-    kind = gParty->bros[~battler->id].gearStat[3];
+    kind = gParty->bros[~battler->id].gearStat[3]; /* the same bug as in STATUS_TRY_POISON */
     if (kind != GEAR_EFFECT_DOWN_DODGE_30)
     {
         if (kind == GEAR_EFFECT_DOWN_DODGE_60)
@@ -443,7 +447,7 @@ void status_end_weight(struct ActorPart *battler)
             battler->markFrame = -1;
             battler->markTimer = 1;
             battler->hadStatus = 1;
-            battler->turns.poseCached = 1;
+            battler->turns.frontCached = 1;
         }
         battler->turns.weight = 0;
     }
@@ -604,10 +608,10 @@ s32 status_try_no_jump(struct ActorPart *battler, s32 chance)
 /* Remembers which sprite of the battler is in front: its marks go before that one. */
 void part_cache_front_sprite(struct ActorPart *battler)
 {
-    if (battler->turns.poseCached == 0u)
+    if (battler->turns.frontCached == 0u)
     {
-        battler->lowestPose = enemy_front_sprite(&battler->body);
-        battler->turns.poseCached = 1;
+        battler->frontSprite = enemy_front_sprite(&battler->body);
+        battler->turns.frontCached = 1;
     }
 }
 

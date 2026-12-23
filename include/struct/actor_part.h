@@ -82,7 +82,7 @@ struct ActorPartTurns
     unsigned weight : 3; /* STATUS_WEIGHT; 0 when it comes from the worn gear */
     unsigned sealed : 3; /* STATUS_SEALED */
     unsigned statusEnds : 1; /* a task plays the end of a status (status_end_down, status_end_poison) */
-    unsigned poseCached : 1; /* lowestPose is set */
+    unsigned frontCached : 1; /* frontSprite is set */
     unsigned dropState : 2; /* not 0: the item drop roll is done */
     unsigned unused25 : 7;
 };
@@ -124,7 +124,7 @@ struct ActorPart
      * (popple_steal_touch: 0x80 | item, 0xFF nothing) */
     u8 enemyState;
     s32 damageScale; /* 8.8 multiplier on the damage dealt, used only above 1.0 */
-    struct Sprite *lowestPose; /* the sprite of the ring drawn lowest (enemy_front_sprite) */
+    struct Sprite *frontSprite; /* what is drawn in front of the rest of it (enemy_front_sprite) */
     u16 speedScale; /* 8.8 multiplier set by STATUS_SPEED */
     u16 status; /* enum BattleStatus */
     struct ActorPartTurns turns;

@@ -551,6 +551,7 @@ s32 hammer_contact_check(struct Actor *obj, struct Actor *partner, s32 face)
     if (angle - facing > FULL_TURN / 2)
         return CONTACT_IGNORED;
     play_sound(SE_HAMMER_HIT, -1);
+    /* A bug: the hammer counts as a jump. */
     if (partner->part->id == PART_ID_MARIO)
         gWorld->attackKinds = MARIO_ATTACKS(ATTACK_KIND_JUMP);
     if (partner->part->id == PART_ID_LUIGI)
@@ -1241,7 +1242,7 @@ void hero_jump_wait_landing(struct Actor *obj)
     }
 }
 
-/* One step along the path from PATH_ENDS()->from to ->to, straight or, with `ground` set, on a jump's curve.
+/* One step along the path from PATH_ENDS()->from to ->to, straight or, with arcBend set, on a jump's curve.
  * Returns false at the end. */
 bool path_step(struct Actor *obj)
 {
@@ -1299,7 +1300,7 @@ u32 path_jump_step(struct Actor *obj)
     return 1;
 }
 
-/* The same with a changing speed: the way covered is ground * p^2 + dhStep * p (path_set_accel). */
+/* The same with a changing speed: the way covered is arcBend * p^2 + dhStep * p (path_set_accel). */
 u32 path_accel_step(struct Actor *obj)
 {
     s32 p = obj->progress + (obj->motionStart * obj->motionSpeed) / 256;

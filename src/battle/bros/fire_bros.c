@@ -203,7 +203,7 @@ void fire_bros_load(struct Actor *self)
                 body_speed_50(mario, luigi, target);
             else
                 body_speed_100(mario, luigi, target);
-            bros_dim_background(76, 12);
+            bros_dim_background(HIT_DIM_DEPTH, HIT_DIM_FRAMES);
         }
 
         PRESS_FIRST(mario, pressStart, pressEnd, mario, A_BUTTON, 30, 0);

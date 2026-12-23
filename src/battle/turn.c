@@ -183,6 +183,7 @@ void turn_next_battler(struct TaskNode *task)
     {
         cand = gWorld->heroes[0];
         luigiBlocked = 0;
+        /* A bug: the second condition is always true. Meant is that Mario can act. */
         if (cand->body.mode.side == SIDE_HERO && ~(cand->status & STATUS_NO_TURN) != 0 &&
             !gWorld->heroes[1]->attackFlags.hadTurn)
             luigiBlocked = 1;
@@ -495,7 +496,7 @@ void turn_act(struct TaskNode *owner)
             owner->fn = turn_start_enemy_script;
             /* enemy_front_sprite has to look again */
             for (i = 0; i < 8; i++)
-                gWorld->slots[i]->turns.poseCached = 0;
+                gWorld->slots[i]->turns.frontCached = 0;
             gWorld->ko.marksHeld = 1;
         }
         else
@@ -1650,11 +1651,11 @@ extern u8 **gHeroMenuTextA[];
 
 /* The target marks go and the turn goes on with `next`. The marks of the statuses stand still until the next
  * choice, and enemy_front_sprite has to look again. */
-#define LEAVE_TARGET_CHOICE(next)               \
-    gWorkBuf->savedState = next;                \
-    owner->fn = target_marks_hide;              \
-    for (i = 0; i < 8; i++)                     \
-        gWorld->slots[i]->turns.poseCached = 0; \
+#define LEAVE_TARGET_CHOICE(next)                \
+    gWorkBuf->savedState = next;                 \
+    owner->fn = target_marks_hide;               \
+    for (i = 0; i < 8; i++)                      \
+        gWorld->slots[i]->turns.frontCached = 0; \
     gWorld->ko.marksHeld = 1
 
 /* Everything the menu shows goes. */
@@ -1930,7 +1931,7 @@ void turn_choose_both_bros(struct TaskNode *owner)
             {
                 sprite_show(gWorld->nameSign);
                 gWorld->nameSign->frame = 0;
-                /* draw the marker just above the leader's sprite */
+                /* the sign and the cursor play in step */
                 gWorld->nameSign->frameTime = gWorld->cursor->sprite->frameTime + 1;
             }
         }

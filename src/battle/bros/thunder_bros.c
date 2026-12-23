@@ -309,7 +309,7 @@ void thunder_bros_mario_fall(struct Actor *self)
                     body_speed_30(mario, luigi, target);
                 else
                     body_speed_100(mario, luigi, target);
-                bros_dim_background(76, 12);
+                bros_dim_background(HIT_DIM_DEPTH, HIT_DIM_FRAMES);
             }
             PRESS_WINDOW_ADVANCE(luigi, pressStart, pressEnd, -22, 0, 8, -40, mario, luigi, target);
             if (TIMING_RESULT(luigi) == TIMING_PENDING)

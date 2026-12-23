@@ -618,7 +618,8 @@ static inline s32 hit_damage(s32 attack, s32 defense)
     return damage;
 }
 
-/* The first strike hits all enemies, twice as hard in the opening with the hammer (obj->work.vars[0]). */
+/* The first strike hits all enemies, twice as hard after a jump on spikes with the gear for it
+ * (obj->work.vars[0]). */
 void opening_hit_enemies(struct Actor *obj)
 {
     s32 slot;

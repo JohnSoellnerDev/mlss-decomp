@@ -539,7 +539,7 @@ void swing_bros_slip_hop(struct Actor *self)
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_step(luigi);
-    if (arc_mark_reached(luigi) && ACTOR_ACTIVE(luigi))
+    if (arc_top_reached(luigi) && ACTOR_ACTIVE(luigi))
     {
         PLAY_SPRITE_ONCE(luigi, LUIGI_SWING_SLIP_LEVEL, SPRITE_LUIGI_SWING);
     }
@@ -565,7 +565,7 @@ void swing_bros_slip_hit(struct Actor *self)
     s32 linked;
 
     path_step(luigi);
-    if (arc_mark_reached(luigi) && ACTOR_ACTIVE(luigi))
+    if (arc_top_reached(luigi) && ACTOR_ACTIVE(luigi))
     {
         PLAY_SPRITE_ONCE(luigi, LUIGI_SWING_SLIP_LEVEL, SPRITE_LUIGI_SWING);
     }
@@ -746,7 +746,7 @@ void swing_bros_weak_land(struct Actor *self)
 
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     path_step(luigi);
-    if (arc_mark_reached(luigi) && ACTOR_ACTIVE(luigi))
+    if (arc_top_reached(luigi) && ACTOR_ACTIVE(luigi))
     {
         HERO_SET_ACTION(luigi, HERO_FALL);
         luigi->sprite->flags.mode = ANIM_HOLD_LAST;
@@ -1085,7 +1085,7 @@ void swing_adv_weak_hit(struct Actor *self)
         mario->posX = mario->targetX * 2 - luigi->posX;            \
         mario->posY = luigi->posY;                                 \
         mario->posZ = luigi->posZ;                                 \
-        if (arc_mark_reached(luigi))                               \
+        if (arc_top_reached(luigi))                                \
         {                                                          \
             HERO_ACT_ONCE(mario, HERO_FALL);                       \
             HERO_ACT_ONCE(luigi, HERO_FALL);                       \

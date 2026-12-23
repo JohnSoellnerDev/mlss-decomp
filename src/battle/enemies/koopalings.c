@@ -121,7 +121,7 @@ extern const u16 gKoopalingWhirlSpeedChanges[][4]; /* laps in 1/256 after which 
 extern const u16 gKoopalingWhirlSounds[]; /* one for each speed, 0: none */
 /* by the number of strokes so far */
 extern const u16 gLarryTennisChances[]; /* of hitting back, percent */
-extern u32 gTennisBallFrames[]; /* of the flight */
+extern u32 gTennisBallSpeeds[]; /* 8.8 pixels a frame */
 extern u16 gTennisBallSizes[]; /* 8.8 */
 extern u32 gTennisBallDamage[]; /* ActorPart.onceScale */
 extern u16 gTennisBallShadows[];
@@ -347,7 +347,7 @@ void tennis_ball_start(struct Actor *ball)
     u32 stroke = ball->part->body.work.tennis.count;
 
     path_set_end(ball, TO_PIXELS(bro->homeX) - 8, TO_PIXELS(bro->homeY), TO_PIXELS(bro->homeZ) + 16, -1);
-    path_set_jump(ball, gTennisBallFrames[stroke], 80);
+    path_set_jump(ball, gTennisBallSpeeds[stroke], 80);
     ball->part->onceScale = gTennisBallDamage[stroke];
     ball->sprite->scaleX = ball->sprite->scaleY = gTennisBallSizes[stroke];
     ball->sprite->oam.flipX = 1;
@@ -368,7 +368,7 @@ s32 tennis_ball_on_hammer(struct Actor *ball, struct Actor *bro, s32 face)
 
         path_set_end(ball, TO_PIXELS(thrower->baseX) + 4, TO_PIXELS(thrower->baseY) + 1,
                      TO_PIXELS(thrower->baseZ) + 40, -1);
-        path_set_jump(ball, gTennisBallFrames[larry->body.work.tennis.count], 80);
+        path_set_jump(ball, gTennisBallSpeeds[larry->body.work.tennis.count], 80);
         effect_spawn_at(EFFECT_SHOT_RETURNED, BASE_PX(bro), bro);
         ball->sprite->oam.flipX = 0;
         ball->work.tennis.count = 0;

@@ -282,7 +282,8 @@ void battle_update_sprites(void)
     }
 }
 
-/* Colours the hammer in the palettes of the two bros' sprites after the hammer they own, brighter on a Game Boy Player. A poisoned bro gets a poisoned palette first. */
+/* Colours the hammer in the palettes of the two bros' sprites after the hammer they own, a little darker on a
+ * Game Boy Player. A poisoned bro gets a poisoned palette first. */
 void hammer_sprites_set_colour(void)
 {
     u32 palBase = (u32)OBJ_PALETTE(0);

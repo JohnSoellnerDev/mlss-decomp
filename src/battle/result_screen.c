@@ -108,11 +108,10 @@ void result_bros_walk_up(struct TaskNode *owner)
     owner->fn = result_draw_rewards;
 }
 
-/* Table records that start with (or hold) a per-language list of text pointers. */
 extern u8 **gNoRewardTexts[];
 
 /* Draws the names and amounts of the rewards, or "nothing", 11 pixels a row, as many per frame as the time
- * until scanline 0x8C allows; owner->timer is the next row. */
+ * until scanline 140 allows; owner->timer is the next row. */
 void result_draw_rewards(struct TaskNode *owner)
 {
     u8 *tiles;
@@ -175,10 +174,13 @@ void result_draw_rewards(struct TaskNode *owner)
     }
 }
 
+/* result_count_add: no x for the arrow */
+#define ARROW_LEFT_OF_GAIN -1234
+
 /* Makes a task of gWorld->drawTasks that shows `gain` and `total` and counts the one down and the other up,
  * from owner->timer == start for `frames` frames. The limit of the total is -1 (999999), -2 (9999) or the
  * number itself. Both numbers are drawn in palette 12 until their "until" time and in palette 11 from then
- * on; width -1234 puts the arrow between them left of the gain's digits. */
+ * on; with ARROW_LEFT_OF_GAIN the arrow between them goes left of the gain's digits. */
 struct ResultCount *result_count_add(struct TaskNode *owner, u32 gain, u32 total, u32 limit,
                                      HalfArg gainUntil, HalfArg totalUntil, HalfArg start, HalfArg frames,
                                      u32 gainX, u32 gainY, u32 totalX, u32 totalY, s32 arrowX)
@@ -207,7 +209,7 @@ struct ResultCount *result_count_add(struct TaskNode *owner, u32 gain, u32 total
     info->y = gainY & 0xFF;
     count->x = OAM_X(totalX);
     count->y = totalY & 0xFF;
-    if (arrowX == -1234)
+    if (arrowX == ARROW_LEFT_OF_GAIN)
     {
         arrowX = gainX - 8;
         do
@@ -325,7 +327,7 @@ void result_count_draw(struct ResultCount *count)
     }
 }
 
-/* The experience of the hero `bro` shows: party stats 0 for anim -1, else stats 1. */
+/* The experience of Mario or Luigi */
 static inline u32 bro_exp(struct ActorPart *bro)
 {
     if (bro->id == PART_ID_MARIO)
@@ -343,15 +345,16 @@ void result_counts_start(struct TaskNode *owner)
     if (gWorld->heroes[1] != NULL && gWorld->heroes[0]->body.mode.side == SIDE_HERO &&
         gWorld->heroes[1]->body.mode.side == SIDE_HERO)
     {
-        gWorld->resultCounts[n] = result_count_add(owner, gWorld->expGain, bro_exp(gWorld->heroes[0]),
-                                                   LIMIT_IS_6_DIGITS, 0, 90, 90, 20, 108, 42, 108, 64, -1234);
+        gWorld->resultCounts[n] =
+            result_count_add(owner, gWorld->expGain, bro_exp(gWorld->heroes[0]), LIMIT_IS_6_DIGITS, 0, 90, 90,
+                             20, 108, 42, 108, 64, ARROW_LEFT_OF_GAIN);
         n++;
         gWorld->resultCounts[n] =
             result_count_add(owner, gWorld->expGain, bro_exp(gWorld->heroes[1]), LIMIT_IS_6_DIGITS, 0, 90, 90,
-                             20, 108, 90, 108, 112, -1234);
+                             20, 108, 90, 108, 112, ARROW_LEFT_OF_GAIN);
         n++;
         gWorld->resultCounts[n] = result_count_add(owner, gWorld->coinGain, gParty->coins, LIMIT_IS_4_DIGITS,
-                                                   0, 90, 90, 20, 164, 110, 204, 112, -1234);
+                                                   0, 90, 90, 20, 164, 110, 204, 112, ARROW_LEFT_OF_GAIN);
     }
     else
     {
@@ -359,25 +362,25 @@ void result_counts_start(struct TaskNode *owner)
         {
             gWorld->resultCounts[n] =
                 result_count_add(owner, gWorld->expGain, bro_exp(gWorld->heroes[0]), LIMIT_IS_6_DIGITS, 0, 40,
-                                 40, 20, 108, 42, 108, 64, -1234);
+                                 40, 20, 108, 42, 108, 64, ARROW_LEFT_OF_GAIN);
             n++;
         }
         else if (gWorld->heroes[0]->body.mode.side == SIDE_HERO)
         {
             gWorld->resultCounts[n] =
                 result_count_add(owner, gWorld->expGain, bro_exp(gWorld->heroes[0]), LIMIT_IS_6_DIGITS, 0, 90,
-                                 90, 20, 108, 42, 108, 64, -1234);
+                                 90, 20, 108, 42, 108, 64, ARROW_LEFT_OF_GAIN);
             n++;
         }
         else
         {
             gWorld->resultCounts[n] =
                 result_count_add(owner, gWorld->expGain, bro_exp(gWorld->heroes[1]), LIMIT_IS_6_DIGITS, 0, 90,
-                                 90, 20, 108, 90, 108, 112, -1234);
+                                 90, 20, 108, 90, 108, 112, ARROW_LEFT_OF_GAIN);
             n++;
         }
         gWorld->resultCounts[n] = result_count_add(owner, gWorld->coinGain, gParty->coins, LIMIT_IS_4_DIGITS,
-                                                   0, 60, 60, 20, 164, 110, 204, 112, -1234);
+                                                   0, 60, 60, 20, 164, 110, 204, 112, ARROW_LEFT_OF_GAIN);
     }
     owner->timer = 0;
     owner->fn = result_count_up;
@@ -413,7 +416,7 @@ static inline void bro_add_exp(struct ActorPart *bro)
         m->exp = MAX_EXP;
 }
 
-/* The numbers count up for up to 0x5A frames; each label lights up and the bros show their poses when they
+/* The numbers count up for up to 90 frames; each label lights up and the bros show their poses when they
  * are done. A skips to the end. Another A adds the coins and the EXP to the party data and goes on with the
  * level ups. */
 void result_count_up(struct TaskNode *owner)

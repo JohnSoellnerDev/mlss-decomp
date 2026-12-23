@@ -60,24 +60,25 @@ static inline bool step_reached_byte(struct Actor *a, s32 x)
     return step_covers(a, x);
 }
 
-/* The step reached the arc mark: the ground height over the height per step (2.14 fixed point). */
-static inline u32 arc_mark_reached(struct Actor *a)
+/* The step passed the top of the jump: the share of the rise (arcBend) in the whole curve (dhStep), as a 2.14
+ * number. */
+static inline u32 arc_top_reached(struct Actor *a)
 {
-    s32 dist = a->dhStep;
-    s32 total = a->arcBend;
+    s32 whole = a->dhStep;
+    s32 rise = a->arcBend;
 
-    return step_reached_at(a, DIV(total << 14, dist));
+    return step_reached_at(a, DIV(rise << 14, whole));
 }
 
-static inline bool arc_mark_reached_byte(struct Actor *a)
+static inline bool arc_top_reached_byte(struct Actor *a)
 {
-    s32 dist = a->dhStep;
-    s32 total = a->arcBend;
+    s32 whole = a->dhStep;
+    s32 rise = a->arcBend;
 
-    return step_covers(a, DIV(total << 14, dist));
+    return step_covers(a, DIV(rise << 14, whole));
 }
 
-/* Progress at least lo and step length within hi (both clamped, lo at most hi). */
+/* The last step touched the part lo to hi of the path: it ended at lo or later and began at hi or earlier. */
 static inline u32 step_in_window(struct Actor *a, s32 lo, s32 hi)
 {
     u32 r;

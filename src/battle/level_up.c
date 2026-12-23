@@ -669,7 +669,7 @@ void level_up_count_stats(struct TaskNode *owner)
     }
 }
 
-/* Lakitu brings the cursor for the bonus on his rope. They come in from the right, a pixel a frame, up to x 0xD0. */
+/* Lakitu brings the cursor for the bonus on his rope. They come in from the right, a pixel a frame, up to x 208. */
 void bonus_cursor_slide_in(struct TaskNode *owner)
 {
     struct Actor *lakitu = gWorld->lakitu;
@@ -732,7 +732,7 @@ void bonus_choose_stat(struct TaskNode *owner)
         s32 cameraY;
         s32 rowY;
 
-        /* the cursor slides to the new row, 16 pixels per row from y 0x30 */
+        /* the cursor slides to the new row, 16 pixels per row from y 48 */
         gWorld->commandCursor = row;
         cameraY = battle_map_camera_y(gWorld->battleMap);
         rowY = row << 4;
@@ -795,23 +795,23 @@ void bonus_digits_roll(u8 *digits, u32 level, u16 *statList, u16 *gains, u32 sta
     {
         switch (stat)
         {
-        case LEVEL_HP:
+        case BONUS_HP:
             classScale = FACTOR_1_3;
             scale = FACTOR_1_2;
             break;
-        case LEVEL_BP:
+        case BONUS_BP:
             classScale = scale = FACTOR_1_2;
             break;
-        case LEVEL_POW:
+        case BONUS_POW:
             classScale = scale = FACTOR_1_2;
             break;
-        case LEVEL_SPEED:
+        case BONUS_DEF:
             classScale = scale = FACTOR_1_2;
             break;
-        case LEVEL_STACHE:
+        case BONUS_SPEED:
             classScale = scale = FACTOR_1_2;
             break;
-        case LEVEL_DEF:
+        case BONUS_STACHE:
             classScale = scale = FACTOR_1_3;
             break;
         }
@@ -820,23 +820,23 @@ void bonus_digits_roll(u8 *digits, u32 level, u16 *statList, u16 *gains, u32 sta
     {
         switch (stat)
         {
-        case LEVEL_HP:
+        case BONUS_HP:
             classScale = FACTOR_1_1;
             scale = FACTOR_1_2;
             break;
-        case LEVEL_BP:
+        case BONUS_BP:
             classScale = scale = FACTOR_1_2;
             break;
-        case LEVEL_POW:
+        case BONUS_POW:
             classScale = scale = FACTOR_1_2;
             break;
-        case LEVEL_SPEED:
+        case BONUS_DEF:
             classScale = scale = FACTOR_1_1;
             break;
-        case LEVEL_STACHE:
+        case BONUS_SPEED:
             classScale = scale = FACTOR_1_2;
             break;
-        case LEVEL_DEF:
+        case BONUS_STACHE:
             classScale = scale = FACTOR_1_3;
             break;
         }

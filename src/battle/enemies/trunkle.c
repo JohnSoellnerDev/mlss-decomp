@@ -319,8 +319,8 @@ void trunkle_shot_2_pass(struct Actor *obj)
     }
 }
 
-/* 30 % mushrooms, 10 % poison mushrooms, 60 % Sharpeas. They come from the left edge, on a line that
- * starts in one of three rows and ends in Trunkle's mouth. */
+/* 30 % mushrooms, 10 % poison mushrooms, 60 % Sharpeas. They come from the left edge, on a line
+ * through the place of one of the bros to Trunkle's mouth. (A third place, between them, is never chosen.) */
 void trunkle_inhale_add_item(struct Actor *obj)
 {
     u8 roll = mt19937_next() % 100;

@@ -72,11 +72,11 @@ extern const u8 gBrosMoveHintCounts[];
 extern const u8 gBrosMoveHints[];
 
 /* draw_number for the functions of this file: writes the digits of a BCD number from right to left */
-static inline void draw_digits(u32 tiles, s32 x, s32 y, u32 prio, u32 right)
+static inline void draw_digits(u32 tiles, s32 x, s32 y, u32 palette, u32 centred)
 {
     u16 *oam;
 
-    if (right != 0)
+    if (centred != 0)
         x = number_right_edge(tiles, x);
     y &= 0xFF;
     oam = gSys.oamCur;
@@ -87,7 +87,7 @@ static inline void draw_digits(u32 tiles, s32 x, s32 y, u32 prio, u32 right)
         x = OAM_X(x - 8);
         oam[0] = y | OAM_TALL;
         oam[1] = x;
-        oam[2] = tile | OAM_PALETTE(prio);
+        oam[2] = tile | OAM_PALETTE(palette);
         oam += 4;
         tiles >>= 4;
     } while (tiles != 0);
@@ -309,9 +309,9 @@ void heal_popup_fly_off(struct TaskNode *task)
     }
 }
 
-/* Draws a BCD number at (x, y) at scale / 256 of its size; from 256 on at full size. With rightAlign
- * set x is where it starts from the left. */
-void draw_number_scaled(u32 digits, s32 x, s32 y, s32 scale, s32 rightAlign)
+/* Draws a BCD number at (x, y) at scale / 256 of its size; from 256 on at full size. With centred
+ * set x is its middle. */
+void draw_number_scaled(u32 digits, s32 x, s32 y, s32 scale, s32 centred)
 {
     u16 *oam;
     s32 affineSlot;
@@ -335,7 +335,7 @@ void draw_number_scaled(u32 digits, s32 x, s32 y, s32 scale, s32 rightAlign)
     params->pd = scale;
     y = OAM_Y(y - 8);
     x -= 4;
-    if (rightAlign != 0)
+    if (centred != 0)
         x = number_right_edge(digits, x);
     do
     {
@@ -1028,12 +1028,12 @@ s32 draw_actor_box(struct Actor *obj, s32 slot)
 struct SpriteNode;
 
 /* The hero a body sprite belongs to, as an index into gWorld->buttonGlows/buttons: its part's hero index
-   (slot: -1 Mario, -2 Luigi) + 2, so Luigi's parts are at 0 and Mario's at 1. */
+   (ActorPart.id: -1 Mario, -2 Luigi) + 2, so Luigi's parts are at 0 and Mario's at 1. */
 #define HERO_PART_SLOT(obj) ((obj)->part->id + 2)
 
-/* Darkens the background by step / total of the way, or takes back the darkness of the last step. Only
- * while the bros' move dims at all. */
-void bros_dim_background(u32 tileCol, u32 tileRow)
+/* Darkens the background at once by depth / 256; it takes `frames` frames to get bright again. Only while the
+ * bros' move dims at all. */
+void bros_dim_background(u32 depth, u32 frames)
 {
     if (gWorld->brosFlags.dims)
     {
@@ -1049,10 +1049,10 @@ void bros_dim_background(u32 tileCol, u32 tileRow)
             if (palette_fade_state(gWorld->fader) != PALETTE_FADE_NONE)
                 return;
             palette_fade_start(gWorld->fader, PALETTE_FADE_OUT, RGB_BLACK,
-                               UDIV((tileRow << 8) + ((s32)tileCol / 2), tileCol), PALETTES_BELOW(8), 0, NULL,
+                               UDIV((frames << 8) + ((s32)depth / 2), depth), PALETTES_BELOW(8), 0, NULL,
                                NULL);
         }
-        gWorld->fader->fadeLevel = tileRow;
+        gWorld->fader->fadeLevel = frames;
         palette_fader_blend_rows(gWorld->fader, gWorld->fader->palettes, BG_PALETTE(0),
                                  UDIV(gWorld->fader->fadeLevel << 5, gWorld->fader->fadeFrames),
                                  gWorld->fader->fadeBgRows, gWorld->fader->fadeColour, 0);
@@ -1650,13 +1650,12 @@ void raster_frame_nop(void)
 {
 }
 
-/* Draws a BCD number whose last digit ends at x, in OBJ palette prio. With rightAlign set x is where it
- * starts from the left. */
-void draw_number(u32 digits, s32 x, s32 y, u32 prio, u32 rightAlign)
+/* Draws a BCD number whose last digit ends at x. With centred set x is its middle. */
+void draw_number(u32 digits, s32 x, s32 y, u32 palette, u32 centred)
 {
     u16 *oam;
 
-    if (rightAlign != 0)
+    if (centred != 0)
         x = number_right_edge(digits, x);
     y &= 0xFF;
     oam = gSys.oamCur;
@@ -1667,7 +1666,7 @@ void draw_number(u32 digits, s32 x, s32 y, u32 prio, u32 rightAlign)
         x = OAM_X(x - 8);
         oam[0] = y | OAM_TALL;
         oam[1] = x;
-        oam[2] = tile | OAM_PALETTE(prio);
+        oam[2] = tile | OAM_PALETTE(palette);
         oam += 4;
         digits >>= 4;
     } while (digits != 0);

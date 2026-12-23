@@ -235,7 +235,7 @@ void cyclone_bros_missed_fall(struct Actor *self)
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     path_step(mario);
-    if (arc_mark_reached(mario) && ACTOR_ACTIVE(mario))
+    if (arc_top_reached(mario) && ACTOR_ACTIVE(mario))
     {
         HERO_SET_ACTION(mario, HERO_FALL);
         mario->sprite->flags.mode = ANIM_HOLD_LAST;
@@ -442,8 +442,8 @@ void cyclone_bros_unroll(struct Actor *self)
     }
 }
 
-/* The flight to the target and the hit. As long as another enemy stands, or turns are left, the target stays
- * up even without HP. */
+/* The flight to the target and the hit. When no other enemy can be attacked, or the turns are over, the target
+ * stays up even without HP. */
 void cyclone_bros_spin(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -545,7 +545,7 @@ void cyclone_bros_spin(struct Actor *self)
         mario->work.press.hits = 40;
         mario->work.vars[1] = cyclone_bros_target_keys(luigi);
         if (mario->work.vars[1] != 0)
-            bros_dim_background(76, 12);
+            bros_dim_background(HIT_DIM_DEPTH, HIT_DIM_FRAMES);
         self->state = cyclone_bros_pick_next;
     }
 }
@@ -673,7 +673,7 @@ void cyclone_bros_luigi_fall(struct Actor *self)
 
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     path_step(luigi);
-    if (arc_mark_reached(luigi) && ACTOR_ACTIVE(luigi))
+    if (arc_top_reached(luigi) && ACTOR_ACTIVE(luigi))
     {
         HERO_SET_ACTION(luigi, HERO_FALL);
         luigi->sprite->flags.mode = ANIM_HOLD_LAST;

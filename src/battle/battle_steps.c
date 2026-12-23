@@ -43,9 +43,6 @@
 #include "system/interwork_glue.h"
 #include "system/sound.h"
 
-/* The sprites of the result screen: the icons, the level up and the game over sign (an action per
- * language) */
-
 struct Actor;
 
 void hint_scene_cheer_end(struct TaskNode *owner)
@@ -306,7 +303,7 @@ void battle_end_fled(struct TaskNode *owner)
 
     gWorld->params->result = BATTLE_FLED;
     for (i = 0; i < 8; i++)
-        gWorld->slots[i]->turns.poseCached = 0;
+        gWorld->slots[i]->turns.frontCached = 0;
     owner->fn = battle_fled_start;
     battle_raise_events_and_pause(BATTLE_EVENT_FLED);
     load_flee_sprites();

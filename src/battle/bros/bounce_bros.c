@@ -123,7 +123,7 @@ void bounce_bros_over_mario(struct Actor *self)
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     target = self->target;
     path_step(luigi);
-    if (arc_mark_reached(luigi))
+    if (arc_top_reached(luigi))
     {
         play_sound(SE_WIND_UP, -1);
         HERO_PLAY_LOOP(mario, MARIO_BOUNCE_TOSS, SPRITE_MARIO_BOUNCE);
@@ -247,7 +247,7 @@ void bounce_bros_low_fly(struct Actor *self)
 
     SPRING_BACK(mario, 8);
 
-    if (arc_mark_reached(luigi) && ACTOR_ACTIVE(luigi))
+    if (arc_top_reached(luigi) && ACTOR_ACTIVE(luigi))
     {
         HERO_SET_ACTION(luigi, HERO_FALL);
         luigi->sprite->flags.mode = ANIM_HOLD_LAST;
@@ -367,7 +367,7 @@ void bounce_bros_high_rise(struct Actor *self)
         }
     }
 
-    if (arc_mark_reached_byte(luigi) && ACTOR_ACTIVE(luigi))
+    if (arc_top_reached_byte(luigi) && ACTOR_ACTIVE(luigi))
     {
         HERO_SET_ACTION(luigi, HERO_FALL);
         luigi->sprite->flags.mode = ANIM_HOLD_LAST;

@@ -55,16 +55,17 @@ enum HitPopup
     POPUP_NORMAL = 0,
     POPUP_LUCKY = 1,
     POPUP_CRITICAL = 2, /* it is weak against the element: twice the damage */
-    POPUP_HEALS = 3 /* the element heals it */
+    POPUP_HEALS = 3, /* the element heals it */
+    POPUP_POISON = 4
 };
 
 s32 bro_attack_hit(struct Actor *actor, struct Actor *target, s32 unusedX, s32 unusedZ, s32 hit);
 s32 enemy_attack_hit(struct Actor *enemy, struct Actor *target, s32 face);
 u32 poison_hurt(struct Actor *actor);
-/* Deals `strength` damage from a to b (scaled, subtracted from b's owner's HP) and records the hit on b. */
+/* Takes `amount` off the HP of the target's part and records the hit in the target. */
 void hit_apply(struct Actor *attacker, struct Actor *target, s32 amount, s32 row, s32 popupX, s32 popupZ,
                s32 popupKind);
-void hit_apply_to_bro(struct Actor *attacker, struct Actor *target, s32 damage, s32 column, s32 popupX,
+void hit_apply_to_bro(struct Actor *attacker, struct Actor *target, s32 damage, s32 pose, s32 popupX,
                       s32 popupZ, s32 popupKind);
 s32 bro_attack_damage(struct Actor *obj, struct Actor *target, s32 hit);
 

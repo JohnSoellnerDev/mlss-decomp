@@ -199,7 +199,7 @@ void mario_jump_weak_land(struct Actor *self)
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     path_step(mario);
-    if (arc_mark_reached(mario))
+    if (arc_top_reached(mario))
     {
         HERO_ACT_ONCE(mario, HERO_FALL);
     }
@@ -294,7 +294,7 @@ void mario_jump_good_land(struct Actor *self)
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     path_step(mario);
-    if (arc_mark_reached(mario))
+    if (arc_top_reached(mario))
     {
         HERO_ACT_ONCE(mario, HERO_FALL);
         HERO_RETURN_HOME(luigi, FIXED(4));
@@ -447,7 +447,7 @@ void luigi_jump_fly(struct Actor *self)
         luigi->flags.absTarget = 0;
     PRESS_ALONE(luigi, B_BUTTON, pressStart, pressEnd);
     ON_GOOD_PRESS(luigi, pathEnd, pressEnd, luigi_jump_good_hit)
-    if (arc_mark_reached(luigi) && ACTOR_ACTIVE(luigi))
+    if (arc_top_reached(luigi) && ACTOR_ACTIVE(luigi))
     {
         HERO_SET_ACTION(luigi, HERO_FALL);
         luigi->sprite->flags.mode = ANIM_HOLD_LAST;
@@ -519,7 +519,7 @@ void luigi_jump_weak_land(struct Actor *self)
 
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     path_step(luigi);
-    if (arc_mark_reached(luigi) && ACTOR_ACTIVE(luigi))
+    if (arc_top_reached(luigi) && ACTOR_ACTIVE(luigi))
     {
         HERO_SET_ACTION(luigi, HERO_FALL);
         luigi->sprite->flags.mode = ANIM_HOLD_LAST;
@@ -610,7 +610,7 @@ void luigi_jump_good_land(struct Actor *self)
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     path_step(luigi);
-    if (arc_mark_reached(luigi))
+    if (arc_top_reached(luigi))
     {
         HERO_ACT_ONCE(luigi, HERO_FALL);
         HERO_RETURN_HOME(mario, FIXED(4));

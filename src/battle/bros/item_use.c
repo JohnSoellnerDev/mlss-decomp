@@ -542,7 +542,7 @@ void item_drink_arrive(struct Actor *self)
     struct Actor *target = self->target;
 
     path_step(self);
-    if (arc_mark_reached(self) && ACTOR_ACTIVE(self))
+    if (arc_top_reached(self) && ACTOR_ACTIVE(self))
     {
         PLAY_ONCE(self, ITEM_PICTURE_DROP_FALLS);
     }

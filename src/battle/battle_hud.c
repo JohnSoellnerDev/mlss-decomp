@@ -45,7 +45,7 @@
 #define SE_BLOCKS_TURN 0x78
 
 /* a figure jump's vertical speed (dh, added to its height) drops by this each frame */
-#define FIGURE_JUMP_GRAVITY FIXED(0.7)
+#define KEY_JUMP_GRAVITY FIXED(0.7)
 
 /* A bro that isn't there or can't jump only gets a buzz. */
 void bro_jump_try(s32 index)
@@ -59,7 +59,7 @@ void bro_jump_try(s32 index)
             play_sound(SE_KEY_BLOCKED, -1);
         return;
     }
-    /* control mode (bits 1-2) must be 1 */
+    /* only a bro who still fights */
     if (bro->body.mode.side != SIDE_HERO)
     {
         if (!gWorld->hitFlags.blocksKeys)
@@ -108,7 +108,7 @@ void bro_jump_start(struct TaskNode *task)
         return;
     }
     play_sound(SE_BRO_JUMP, -1);
-    bro->dh = jump_speed(PIXELS(32), FIGURE_JUMP_GRAVITY);
+    bro->dh = jump_speed(PIXELS(32), KEY_JUMP_GRAVITY);
     if (bro == &gWorld->active->body)
         PLAY(bro, gWorld->active->body.touchFlags.hitMario ? HERO_JUMP : HERO_JUMP_UP);
     else
@@ -128,7 +128,7 @@ void bro_jump_rise(struct TaskNode *task)
         task->fn = NULL;
         return;
     }
-    bro->dh -= FIGURE_JUMP_GRAVITY;
+    bro->dh -= KEY_JUMP_GRAVITY;
     bro->posZ = bro->baseZ + bro->dh;
     if (bro->dh > 0)
         return;
@@ -150,7 +150,7 @@ void bro_jump_fall(struct TaskNode *task)
         task->fn = NULL;
         return;
     }
-    bro->dh -= FIGURE_JUMP_GRAVITY;
+    bro->dh -= KEY_JUMP_GRAVITY;
     bro->posZ = bro->baseZ + bro->dh;
     if (bro->posZ > bro->part->homeZ)
         return;
@@ -483,7 +483,7 @@ void command_ring_update(struct CommandRing *ring)
             slot->posX = activeX + (dx * scale) / 4096;
             slot->posY = activeY + (scale * RING_EYE_HEIGHT) / 4096 - RING_EYE_HEIGHT;
             slot->targetX = activeX + dx;
-            slot->targetY = activeX + dy;
+            slot->targetY = activeX + dy; /* a bug: activeY is meant; command_block_fly sets it anew */
         }
         else
         {
@@ -882,7 +882,7 @@ void draw_number_rolling(u32 oldDigits, u32 newDigits, s32 x, s32 y, u32 angle)
     }
 }
 
-void draw_battle_number_scaled(u32 digits, s32 x, s32 y, s32 scale, s32 alignRight)
+void draw_battle_number_scaled(u32 digits, s32 x, s32 y, s32 scale, s32 centred)
 {
     u16 *oam;
     s32 slot;
@@ -906,7 +906,7 @@ void draw_battle_number_scaled(u32 digits, s32 x, s32 y, s32 scale, s32 alignRig
     affine->pd = scale;
     y = OAM_Y(y - 8);
     x -= 4;
-    if (alignRight != 0)
+    if (centred != 0)
         x = number_right_edge(digits, x);
     do
     {
@@ -1219,10 +1219,10 @@ void list_window_set_registers(void)
     *win = ((gListWindowY[kind] + gListWindowHeight[kind] - 1) << 3) | ((gListWindowY[kind] + 1) << 11);
 }
 
-/* A figure's handle: the target pointer stored for it is its Fig record at +8. */
-static inline struct Actor *fig_handle(struct ActorPart *f)
+/* The actor of a battler, as Actor.target points to it */
+static inline struct Actor *part_actor(struct ActorPart *part)
 {
-    return &f->body;
+    return &part->body;
 }
 
 extern u32 *gTextLangTable[];
@@ -2151,7 +2151,7 @@ bool target_pick_by_dpad(struct ActorPart *actor, s32 mode)
         if (target == NULL)
         {
             if (gSys.keys[1].fired & DPAD_DOWN)
-                target = fig_handle(other_hero(actor));
+                target = part_actor(other_hero(actor));
         }
         else if (gSys.keys[1].fired & DPAD_UP)
         {
@@ -2160,7 +2160,7 @@ bool target_pick_by_dpad(struct ActorPart *actor, s32 mode)
     }
     else if (mode == SIDE_HERO)
     {
-        self = fig_handle(actor);
+        self = part_actor(actor);
         if (target == self && (gSys.keys[1].fired & DPAD_UP))
         {
             target = NULL;
@@ -2172,14 +2172,14 @@ bool target_pick_by_dpad(struct ActorPart *actor, s32 mode)
         }
         else if (gSys.keys[1].fired & DPAD_ANY)
         {
-            if (gWorld->heroes[1] != NULL && target == fig_handle(gWorld->heroes[0]))
+            if (gWorld->heroes[1] != NULL && target == part_actor(gWorld->heroes[0]))
             {
                 if (gWorld->heroes[1]->body.mode.side == SIDE_HERO)
-                    target = fig_handle(gWorld->heroes[1]);
+                    target = part_actor(gWorld->heroes[1]);
             }
             else if (gWorld->heroes[0]->body.mode.side == SIDE_HERO)
             {
-                target = fig_handle(gWorld->heroes[0]);
+                target = part_actor(gWorld->heroes[0]);
             }
         }
     }
@@ -2188,7 +2188,7 @@ bool target_pick_by_dpad(struct ActorPart *actor, s32 mode)
         if (gSys.keys[1].fired & DPAD_UP)
             target = NULL;
         else if (gSys.keys[1].fired & DPAD_DOWN)
-            target = fig_handle(actor);
+            target = part_actor(actor);
     }
     else if (target == NULL)
     {
@@ -2234,9 +2234,9 @@ bool target_pick_by_dpad(struct ActorPart *actor, s32 mode)
         }
 
         if (bestAhead != NULL)
-            target = fig_handle(bestAhead);
+            target = part_actor(bestAhead);
         else if (bestBehind != NULL)
-            target = fig_handle(bestBehind);
+            target = part_actor(bestBehind);
     }
 
     actor->body.target = target;
@@ -2612,18 +2612,17 @@ void cursor_set_position(s32 x, s32 y, s32 z)
     cursor->posZ = PIXELS(z);
 }
 
-/* Returns x moved right by 4 for each hex digit of value (at least one digit), i.e. where a
- * right-aligned number with that many digits ends. */
+/* The right end of a number whose middle is at x: 4 pixels, half a digit, further for each of its digits. */
 s32 number_right_edge(u32 value, s32 x)
 {
-    s32 width = 0;
+    s32 halfWidth = 0;
 
     do
     {
         value >>= 4;
-        width += 4;
+        halfWidth += 4;
     } while (value != 0);
-    return x + width;
+    return x + halfWidth;
 }
 
 /* Digits are 8x16 sprites in the colours of the bro, drawn from the right end of the number; with `centred`

@@ -130,7 +130,7 @@ void boo_swoop_rise(struct Actor *obj)
     }
 }
 
-/* Bobs for 0x40 frames, then aims at the bro and swoops. */
+/* Bobs for 64 frames, then aims at the bro and swoops. */
 void boo_swoop_hover(struct Actor *obj)
 {
     struct ActorPart *dest;
@@ -178,10 +178,10 @@ void boo_swoop_fly(struct Actor *obj)
     struct Actor *trail;
     struct Sprite *sprite;
     s32 dist;
-    s32 fromApex;
+    s32 fromBro;
     s32 anim;
     s32 *progress;
-    s16 *apex;
+    s16 *frames;
 
     if (obj->imagesLeft != 0)
     {
@@ -207,16 +207,16 @@ void boo_swoop_fly(struct Actor *obj)
         }
     }
 
-    /* x, y move linearly with progress; height is level * (progress - apex)^2 */
-    obj->posX = (obj->u.dx * *(progress = &obj->dhStep)) / *(apex = &obj->dh) + obj->vx;
-    obj->posY = (obj->dy * *progress) / *apex + obj->vy;
-    fromApex = *progress / 256 - *apex;
-    dist = fromApex * fromApex;
+    /* x and y move evenly; the height is swoop.curve * (progress - frames)^2, 0 at the bro */
+    obj->posX = (obj->u.dx * *(progress = &obj->dhStep)) / *(frames = &obj->dh) + obj->vx;
+    obj->posY = (obj->dy * *progress) / *frames + obj->vy;
+    fromBro = *progress / 256 - *frames;
+    dist = fromBro * fromBro;
     obj->posZ = obj->work.swoop.curve * dist;
     obj->timer += 20;
     *progress += obj->timer;
     dist = *progress / 256;
-    if (dist > *apex * 2)
+    if (dist > *frames * 2)
     {
         obj->posX = obj->targetX = PIXELS(256);
         obj->posY = obj->targetY = obj->part->homeY;

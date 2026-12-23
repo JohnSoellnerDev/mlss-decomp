@@ -404,7 +404,6 @@ void chopper_bros_lift_off(struct Actor *self)
     self->state = chopper_bros_rise;
 }
 
-/* body_speed_50 or body_speed_100, by the world's slow-timing flag. */
 /* A at the top keeps Mario in the air for the whirl. */
 void chopper_bros_rise(struct Actor *self)
 {
@@ -442,7 +441,7 @@ void chopper_bros_rise(struct Actor *self)
             else
                 body_speed_100(mario, luigi, target);
 
-            bros_dim_background(76, 12);
+            bros_dim_background(HIT_DIM_DEPTH, HIT_DIM_FRAMES);
         }
         if (step_in_window(mario, pressStart, pressEnd))
         {
@@ -779,8 +778,8 @@ void chopper_bros_whirl_down(struct Actor *self)
     self->state = chopper_bros_whirl;
 }
 
-/* Every press of A is another hit; while the player's help slows things down it takes three. The whirl ends
- * when the presses stop for too long. */
+/* Every press of A is another hit; while the player's help slows things down it takes three. The whirl
+ * lasts 50 frames at full speed: the limit for a pause (dash.until) is ten times as long and never reached. */
 void chopper_bros_whirl(struct Actor *self)
 {
     struct Actor *mario;
@@ -912,7 +911,7 @@ void chopper_adv_luigi_jump(struct Actor *self)
     struct Actor *target = self->target;
 
     path_step(luigi);
-    if (arc_mark_reached_byte(luigi))
+    if (arc_top_reached_byte(luigi))
     {
         if (target->work.partner.joined != 0)
         {
@@ -1030,7 +1029,7 @@ void chopper_adv_target_launch(struct Actor *self)
         self->work.partner.joined = 0;
         if (self->part->link != NULL)
         {
-            /* a multi-part object: data->first starts its list of parts */
+            /* a part of a bigger enemy: the main part flies */
             self->state = NULL;
             part = self->part;
             while (!(part->template->status & IS_MAIN_PART))
@@ -1343,7 +1342,7 @@ void chopper_adv_luigi_jump_again(struct Actor *self)
     struct Actor *target = self->target;
 
     path_step(luigi);
-    if (arc_mark_reached_byte(luigi))
+    if (arc_top_reached_byte(luigi))
     {
         if (target->work.partner.joined != 0)
         {

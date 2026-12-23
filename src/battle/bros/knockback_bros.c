@@ -204,7 +204,6 @@ void knockback_bros_missed_hit(struct Actor *self)
         HIT_TARGET(mario, target,
                    HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_STEP(0) | HIT_PIERCES | HIT_REACHES |
                        HIT_POPUP_ON_GROUND);
-        /* still has hp, or can't be defeated */
         SPAWN_HIT_EFFECT_AT(EFFECT_WEAK_HIT, target, 4, 16);
         HERO_PLAY_ONCE(mario, MARIO_KNOCKBACK_FALL_FLAT, SPRITE_MARIO_KNOCKBACK);
         self->state = knockback_bros_missed_recoil;
@@ -242,7 +241,7 @@ void knockback_bros_missed_fall(struct Actor *self)
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     path_step(mario);
-    if (arc_mark_reached(mario) && ACTOR_ACTIVE(mario))
+    if (arc_top_reached(mario) && ACTOR_ACTIVE(mario))
     {
         HERO_SET_ACTION(mario, HERO_FALL);
         mario->sprite->flags.mode = ANIM_HOLD_LAST;
@@ -327,7 +326,7 @@ void knockback_bros_flatten(struct Actor *self)
                     body_speed_20(mario, luigi, target);
                 else
                     body_speed_100(mario, luigi, target);
-                bros_dim_background(76, 12);
+                bros_dim_background(HIT_DIM_DEPTH, HIT_DIM_FRAMES);
             }
 
             PRESS_WINDOW_ADVANCE(mario, pressStart, full, 24, 0, 22, 0, mario, luigi, target);

@@ -125,7 +125,7 @@ enum EarlyBossEffect
     EFFECT_TOLSTAR_BALL_BURSTS = 0xC67
 };
 
-/* How Tolstar throws; the actor's field ground keeps it. */
+/* How Tolstar throws; Actor.throwKind keeps it. */
 enum TolstarThrow
 {
     THROW_LOW_MARIO,
@@ -452,7 +452,8 @@ void hoohooros_beam_shoot(struct Actor *obj)
         if (mario->id == PART_ID_LUIGI)
             mario--;
         luigi = mario + 1;
-        dy = -FIXED(0.125);
+        dy = -32;
+        /* (14, -32) is the way from Luigi's place to Mario's */
         set_velocity_3d(&offsetX, &offsetY, &offsetH, 14, dy, 0, FIXED(32));
         if (obj->target->part == luigi)
         {

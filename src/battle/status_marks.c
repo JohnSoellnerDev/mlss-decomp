@@ -68,15 +68,15 @@ void status_marks_update(void)
         if ((unit->status & STATUS_DOWN) != 0)
         {
             /* the cached pose is only valid while the unit is linked to itself */
-            if (unit != unit->link || unit->body.sprite != unit->lowestPose)
-                unit->lowestPose = enemy_front_sprite(&unit->body);
+            if (unit != unit->link || unit->body.sprite != unit->frontSprite)
+                unit->frontSprite = enemy_front_sprite(&unit->body);
             status_mark_down(unit);
-            if (unit->turns.poseCached == 0u)
+            if (unit->turns.frontCached == 0u)
                 continue;
         }
         else
         {
-            if (unit->turns.poseCached == 0u)
+            if (unit->turns.frontCached == 0u)
                 continue;
             if ((unit->status & STATUS_POISON_SHORT) != 0)
                 status_mark_poison_short(unit);
@@ -90,7 +90,7 @@ void status_marks_update(void)
     for (i = 0; i < 2; i++, slot++)
     {
         unit = *slot;
-        if (unit != NULL && unit->body.mode.side == SIDE_HERO && unit->turns.poseCached != 0u)
+        if (unit != NULL && unit->body.mode.side == SIDE_HERO && unit->turns.frontCached != 0u)
         {
             if ((unit->status & STATUS_HEAVY) != 0)
                 status_mark_heavy(unit);
@@ -143,13 +143,13 @@ void status_mark_down(struct ActorPart *obj)
         xB = obj->setup->ofsX + (u16)sprite->x;
         other->attr1 = OAM_X(gDownStarX[otherStep] + xB);
         other->attr2 = OAM_PALETTE(11) | OAM_PRIORITY(2) | 0x9C;
-        if (obj->lowestPose == NULL)
-            obj->lowestPose = enemy_front_sprite(&obj->body);
-        OAM_PUT_BEFORE_SPRITE(star, other, obj->lowestPose);
+        if (obj->frontSprite == NULL)
+            obj->frontSprite = enemy_front_sprite(&obj->body);
+        OAM_PUT_BEFORE_SPRITE(star, other, obj->frontSprite);
     }
 }
 
-/* Draws a poison mark over the battler; it goes up for five frames and back down for three. */
+/* Draws a poison mark over the battler; it goes up for five steps and back down for three. */
 static inline void draw_poison_mark(struct ActorPart *obj, u32 picture)
 {
     struct Sprite *sprite;
@@ -169,7 +169,7 @@ static inline void draw_poison_mark(struct ActorPart *obj, u32 picture)
         oam->attr3 = 0;
         top = sprite->y + obj->setup->ofsY - obj->setup->ofsZ;
         rest = top - 8;
-        /* up by one pixel a frame for frames 0-4, back down for 5-7 */
+        /* one pixel up in each of the steps 0-4, back down in 5-7 */
         if (obj->markFrame <= 4)
         {
             screenY = rest - obj->markFrame;
@@ -184,12 +184,12 @@ static inline void draw_poison_mark(struct ActorPart *obj, u32 picture)
         }
         oam->attr1 = OAM_X(obj->setup->ofsX + sprite->x - 3);
         oam->attr2 = picture;
-        if (obj->lowestPose == NULL)
-            obj->lowestPose = enemy_front_sprite(&obj->body);
+        if (obj->frontSprite == NULL)
+            obj->frontSprite = enemy_front_sprite(&obj->body);
         /* move the entry from the free list into the pose's ring */
         oam->prev->next = oam->next;
         oam->next->prev = oam->prev;
-        ring = obj->lowestPose->oamNodes;
+        ring = obj->frontSprite->oamNodes;
         oam->next = ring;
         ringPrev = ring->prev;
         oam->prev = ringPrev;
@@ -211,7 +211,7 @@ void status_mark_poison_short(struct ActorPart *obj)
     draw_poison_mark(obj, OAM_PALETTE(11) | OAM_PRIORITY(2) | 0x99);
 }
 
-/* STATUS_POISON: the same with another picture, which stays shorter at both ends. */
+/* STATUS_POISON: the same with another picture, which passes the middle of its way faster. */
 void status_mark_poison(struct ActorPart *obj)
 {
     if (--obj->markTimer == 0)
@@ -274,9 +274,9 @@ void status_mark_stats(struct ActorPart *obj)
         arrow->attr0 = arrowY;
         arrow->attr1 = OAM_X(obj->setup->markX + sprite->x + 8);
         arrow->attr2 = (stat * 2 + 149) | (OAM_PALETTE(11) | OAM_PRIORITY(2));
-        if (obj->lowestPose == NULL)
-            obj->lowestPose = enemy_front_sprite(&obj->body);
-        OAM_PUT_BEFORE_SPRITE(name, arrow, obj->lowestPose);
+        if (obj->frontSprite == NULL)
+            obj->frontSprite = enemy_front_sprite(&obj->body);
+        OAM_PUT_BEFORE_SPRITE(name, arrow, obj->frontSprite);
     }
 }
 

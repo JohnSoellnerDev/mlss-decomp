@@ -97,7 +97,7 @@ struct BattleWork
         } tiles;
     } lines;
 
-    struct Vec3 points[32]; /* World.count270 of them */
+    struct Vec3 points[32]; /* World.pointCount of them */
 
     struct FleeTuning flee; /* shares its place with the tiles (WORK_TILES) */
     u8 tiles[0x39A0 - sizeof(struct FleeTuning)];

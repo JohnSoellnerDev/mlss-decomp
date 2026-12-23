@@ -552,7 +552,7 @@ void flee_carrying_run(struct Actor *self)
 
     gWorld->brosFlags.showButtons = 1;
     FLEE_SHOW_BUTTON(self, mario);
-    /* a coin every 16-19 frames */
+    /* a coin every 17-20 frames */
     if (rand_below(4, mt19937_next()) + 16 < (u32)self->work.flee.frames)
     {
         self->work.flee.frames = 0;

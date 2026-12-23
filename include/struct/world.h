@@ -121,7 +121,7 @@ enum BrosMove
 struct WorldMode
 {
     u8 phase : 2; /* 0 setup, 1 the opening, 2 the battle */
-    /* bros attacks, a bit per hero (1: A, 2: B): the presses still to come, and those made in this frame */
+    /* bros attacks, a bit per bro (1: Mario, 2: Luigi): the presses still to come, and those made in this frame */
     u8 pressOpen : 2;
     u8 pressDone : 2;
     u8 advance : 2; /* enum BrosAdvance */
@@ -159,7 +159,8 @@ struct WorldFlags
 {
     u8 doubleDamage : 1; /* a hero wears the gear for it: hits do twice the damage, on both sides */
     u8 mapMoves : 1; /* a movement stream shifts the battle map */
-    u8 heroDone : 2; /* a bit per hero (1: A, 2: B) whose part has run this frame (contact_list_update) */
+    u8 heroDone
+        : 2; /* a bit per bro (1: Mario, 2: Luigi) whose part has run this frame (contact_list_update) */
     u8 : 4;
 } __attribute__((packed));
 
@@ -271,7 +272,7 @@ struct World
     struct TaskNode *lateTasks; /* run at the end of the frame */
     struct TaskNode *frameTasks;
     struct Actor *objs;
-    /* 0-5: party slots (in battle the six enemy parts), SLOT_MARIO/B: the two heroes */
+    /* 0-5: party slots (in battle the six enemy parts), SLOT_MARIO and SLOT_LUIGI: the two bros */
     struct ActorPart *slots[8];
     struct Actor *layers; /* bodies of the parts in play, linked by next */
     struct ActorPart *active; /* the battler whose turn it is */
@@ -308,8 +309,8 @@ struct World
     struct RasterNode *rasterCur;
     void (*frameHook)(void);
     void (*savedIrq)(
-        void); /* the IRQ 2 callback before light_shape_start or zoom_spin_start, NULL when both are off */
-    /* each hero's state while it is parked (dodge_jump_try_float), by ~Data.slot */
+        void); /* the VBlank callback before light_shape_start or zoom_spin_start, NULL when both are off */
+    /* each hero's state while it is parked (dodge_jump_try_float), by ~ActorPart.id */
     void (*savedState[2])(struct Actor *);
 
     union

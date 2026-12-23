@@ -37,7 +37,10 @@ void contact_list_update(void);
 s32 draw_actor_box(struct Actor *obj, s32 slot);
 /* The OBJ tiles of a full square of 32 x 32 pixels, for draw_actor_box */
 #define BOX_TILE 0x3B0
-void bros_dim_background(u32 tileCol, u32 tileRow);
+/* The dark background of a hit: what the bros' moves pass to bros_dim_background */
+#define HIT_DIM_DEPTH 76
+#define HIT_DIM_FRAMES 12
+void bros_dim_background(u32 depth, u32 frames);
 
 /* Actions of SPRITE_BUTTONS: A, then B */
 enum ButtonPicture

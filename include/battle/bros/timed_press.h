@@ -30,7 +30,7 @@
             body_speed_##percent(a, b, partner);              \
         else                                                  \
             body_speed_100(a, b, partner);                    \
-        bros_dim_background(76, 12);                          \
+        bros_dim_background(HIT_DIM_DEPTH, HIT_DIM_FRAMES);   \
     }
 
 /* Between the progresses `start` and `end` `shown` is displayed at (promptX, promptY) and pressing `key` is a

@@ -508,7 +508,7 @@ void flaret_fireball_throw(struct Actor *obj)
             dist = SQRT(dx * dx + dy * dy);
             child->targetZ = dist / FIXED(2);
             if (child->targetZ < 48)
-                child->targetZ = FIXED(0.19);
+                child->targetZ = 48;
         }
 
         child->u.dx = TO_PIXELS(startX);

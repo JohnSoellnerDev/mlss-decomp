@@ -274,7 +274,7 @@ void splash_bros_reach_top(struct Actor *self)
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
     path_step(mario);
-    if (arc_mark_reached(mario))
+    if (arc_top_reached(mario))
     {
         play_sound(SE_LIFT_OFF, -1);
         HERO_START_PATH(mario, 12);
@@ -581,7 +581,7 @@ void splash_bros_luigi_catch(struct Actor *self)
     }
 }
 
-/* Mario flies on until he is over Luigi, faster when Luigi is behind him. */
+/* Mario flies on until he is over Luigi, or back the way he came when Luigi is behind him. */
 void splash_adv_turn_back(struct Actor *self)
 {
     struct Actor *mario;

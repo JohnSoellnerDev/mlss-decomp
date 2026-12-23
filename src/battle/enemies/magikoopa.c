@@ -304,7 +304,7 @@ void ring_sweep_approach(struct Actor *obj)
     obj->timer = (obj->timer + 2) & 0xFF;
     if (obj->targetX < obj->work.ringSweep.x)
     {
-        obj->work.ringSweep.x -= 48;
+        obj->work.ringSweep.x -= 48; /* a bug: PIXELS(48) is meant, this is less than one */
         obj->dy = 0;
         obj->state = ring_sweep_hold;
     }
@@ -344,7 +344,7 @@ void ring_sweep_pass(struct Actor *obj)
     if (obj->targetX < obj->target->part->homeX - PIXELS(48))
     {
         obj->state = ring_sweep_hold_behind;
-        obj->dh = FIXED(0.19);
+        obj->dh = 48; /* frames */
     }
 }
 
