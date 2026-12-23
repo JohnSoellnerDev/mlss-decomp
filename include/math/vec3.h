@@ -2,9 +2,19 @@
 #define GUARD_MATH_VEC3_H
 
 #include "global.h"
+#include "math/matrix.h"
 
-struct Mat4;
-struct Vector;
+extern const u8 gVectorClass[];
+
+/* A vector as an object, for the 3D models */
+struct Vector
+{
+    s32 x;
+    s32 y;
+    s32 z;
+    u8 fillerC[0x10 - 0xC];
+    const void *vtable;
+};
 
 void mat4_set_identity(struct Mat4 *mat);
 void mat4_translate_v(struct Mat4 *m, struct Vector *v);
@@ -41,5 +51,31 @@ void vector_destroy(struct Vector *obj, u32 flags);
 struct Vector *vector_new_copy(struct Vector *dst, struct Vector *src);
 struct Vector *vector_new(struct Vector *v, s32 x, s32 y, s32 z);
 struct Vector *vector_new_zero(struct Vector *v);
+
+/* The constructors and the destructor, which were inline functions */
+static inline void vector_construct(struct Vector *v)
+{
+    v->vtable = gVectorClass;
+    vector_zero(v);
+}
+
+static inline void vector_build(struct Vector *v, s32 x, s32 y, s32 z)
+{
+    v->vtable = gVectorClass;
+    v->x = x;
+    v->y = y;
+    v->z = z;
+}
+
+static inline void vector_destruct(struct Vector *v)
+{
+    v->vtable = gVectorClass;
+}
+
+static inline void mat4_construct(struct Mat4 *m)
+{
+    m->vtable = gMat4Class;
+    mat4_set_identity(m);
+}
 
 #endif /* GUARD_MATH_VEC3_H */

@@ -3,15 +3,7 @@
 
 #include "global.h"
 #include "math/matrix.h"
-
-struct Vector
-{
-    s32 x;
-    s32 y;
-    s32 z;
-    u8 fillerC[0x10 - 0xC];
-    const void *vtable;
-};
+#include "math/vec3.h"
 
 struct T3dVertex
 {
@@ -76,19 +68,20 @@ struct T3dModel
 
 struct T3dNode *t3d_node_init(struct T3dNode *node);
 void t3d_node_free(struct T3dNode *node, u32 flags);
-void t3d_load_nodes(struct T3dNode *node, s32 nVerts, u32 *verts, s32 nFaces, u16 *const volatile *faces);
-void t3d_node_update(struct T3dNode *node, struct Mat4 *m);
+void t3d_load_nodes(struct T3dNode *node, s32 vertexCount, const u32 *vertices, s32 faceCount,
+                    const u16 *const *faces);
+void t3d_node_update(struct T3dNode *node, struct Mat4 *parent);
 struct T3dModel *t3d_model_new(struct T3dModel *model);
 void t3d_model_free(struct T3dModel *model, u32 flags);
 void t3d_model_update(struct T3dModel *model);
 void t3d_model_walk(struct T3dModel *model);
 void t3d_model_add_node(struct T3dModel *model, struct T3dNode *node);
 void t3d_light_free(void);
-void t3d_light_destroy(struct T3dLight *obj, u32 flags);
-struct T3dLight *t3d_light_init(struct T3dLight *obj);
+void t3d_light_destroy(struct T3dLight *light, u32 flags);
+struct T3dLight *t3d_light_init(struct T3dLight *light);
 void t3d_camera_free(void);
-void t3d_camera_destroy(struct T3dCamera *obj, u32 flags);
-struct T3dCamera *t3d_camera_init(struct T3dCamera *t3dc);
+void t3d_camera_destroy(struct T3dCamera *camera, u32 flags);
+struct T3dCamera *t3d_camera_init(struct T3dCamera *camera);
 void t3d_node_walk(struct T3dNode *node);
 
 #endif /* GUARD_GFX_T3D_MODEL_H */
