@@ -99,10 +99,10 @@ void clumph_quake_hit(struct Actor *obj)
         s32 angle = DIV(i * 0x60, count) + 0x50;                                   \
         s32 x = (obj)->targetX + (gCosineTable[angle & 0xFF] / 0x40) * radius;     \
         s32 y = (obj)->targetY + ((gSineTable[angle & 0xFF] / 0x40) * radius) / 2; \
-        if ((battle_map_camera_x(gWorld->battleMap) << 8) - 0x1000 < x &&          \
-            (battle_map_camera_x(gWorld->battleMap) << 8) + 0x10000 > x &&         \
-            battle_map_camera_y(gWorld->battleMap) << 8 < y &&                     \
-            (battle_map_camera_y(gWorld->battleMap) << 8) + 0xC000 > y)            \
+        if (PIXELS(battle_map_camera_x(gWorld->battleMap)) - PIXELS(16) < x &&     \
+            PIXELS(battle_map_camera_x(gWorld->battleMap)) + PIXELS(256) > x &&    \
+            PIXELS(battle_map_camera_y(gWorld->battleMap)) < y &&                  \
+            PIXELS(battle_map_camera_y(gWorld->battleMap)) + PIXELS(192) > y)      \
             visible |= 1;                                                          \
         node->x = x;                                                               \
         node->y = y;                                                               \

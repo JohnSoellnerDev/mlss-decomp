@@ -90,9 +90,9 @@ extern const u32 gSoulBallTurns[];
         hand->vx = (obj)->baseX / 0x100 + (homeDx);                                                          \
         hand->vy = (obj)->baseY / 0x100 + (dy);                                                              \
         hand->vz = (obj)->baseZ / 0x100 + 32;                                                                \
-        hand->posX = hand->baseX = (obj)->baseX + ((dx) << 8);                                               \
-        hand->posY = hand->baseY = (obj)->baseY + ((dy) << 8);                                               \
-        hand->posZ = hand->baseZ = (obj)->baseZ + (32 << 8);                                                 \
+        hand->posX = hand->baseX = (obj)->baseX + PIXELS(dx);                                                \
+        hand->posY = hand->baseY = (obj)->baseY + PIXELS(dy);                                                \
+        hand->posZ = hand->baseZ = (obj)->baseZ + PIXELS(32);                                                \
         hand->drawDepth = (obj)->drawDepth - 1;                                                              \
         hand->state = NULL;                                                                                  \
         hand->showFlags.shadow = 3;                                                                          \

@@ -322,7 +322,7 @@ enum OldCartEndState
     END_BANNER_CLOSE,
 };
 
-#define END_BARS_SPEED (4 << 8)
+#define END_BARS_SPEED PIXELS(4)
 
 /* The end of the game: the brothers run on out of the screen, or after the last level a banner shows; then
  * the picture closes. Returns 0 when it is black. */

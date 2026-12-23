@@ -585,7 +585,7 @@ s32 cart_tutorial_step_run(struct CartTutorialStep *step, struct CartGame *game)
         pos.y += cart_light_get_offset(game->light)->y;
         dx = game->luigi->pos.x - pos.x;
         dy = game->luigi->pos.y - pos.y;
-        if (SQRT(dx * dx + dy * dy) >= 16 << 8)
+        if (SQRT(dx * dx + dy * dy) >= PIXELS(16))
             break;
         game->flags &= 0xFFFF & ~CART_FLAG_LIGHT_KEYS;
         cart_tutorial_show_text(step, LANG_TEXT(TEXT_CART_LIGHT_DONE));
@@ -1120,7 +1120,7 @@ enum CartClearState
     CLEAR_END,
 };
 
-#define CLEAR_BARS_SPEED (4 << 8)
+#define CLEAR_BARS_SPEED PIXELS(4)
 
 /* The end of the last level: the brothers cheer in full light under a banner. Returns 0 at the end. */
 u32 cart_clear_step_run(struct CartClearStep *step, struct CartGame *game)

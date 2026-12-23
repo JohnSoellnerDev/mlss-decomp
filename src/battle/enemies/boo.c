@@ -74,8 +74,8 @@ void boo_swoop_rise(struct Actor *obj)
     s32 ownerKind;
     s32 action;
 
-    obj->posX = ((obj->u.dx * obj->timer) << 8) / obj->dh + obj->part->homeX;
-    obj->posY = ((obj->dy * obj->timer) << 8) / obj->dh + obj->part->homeY;
+    obj->posX = PIXELS(obj->u.dx * obj->timer) / obj->dh + obj->part->homeX;
+    obj->posY = PIXELS(obj->dy * obj->timer) / obj->dh + obj->part->homeY;
     obj->posZ = (obj->timer * obj->timer) * obj->work.entrance.curve + obj->part->homeZ;
     if (++obj->timer > obj->dh)
     {
@@ -223,8 +223,8 @@ void boo_swoop_fly_home(struct Actor *obj)
     s32 y;
     s32 z;
 
-    obj->posX = ((obj->u.dx * obj->timer) << 8) / obj->dh + obj->targetX;
-    obj->posY = ((obj->dy * obj->timer) << 8) / obj->dh + obj->targetY;
+    obj->posX = PIXELS(obj->u.dx * obj->timer) / obj->dh + obj->targetX;
+    obj->posY = PIXELS(obj->dy * obj->timer) / obj->dh + obj->targetY;
     obj->posZ =
         ((obj->timer - obj->dh) * (obj->timer - obj->dh)) * obj->work.entrance.curve + obj->part->homeZ;
     if (++obj->timer > obj->dh)

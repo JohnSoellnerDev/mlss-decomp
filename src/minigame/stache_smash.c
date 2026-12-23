@@ -374,8 +374,8 @@ enum StacheStarKind
 #define PLAYFIELD_LEFT 0x2000
 #define PLAYFIELD_RIGHT 0xD000
 
-#define SCREEN_WIDTH_FIXED (240 << 8)
-#define SCREEN_HEIGHT_FIXED (160 << 8)
+#define SCREEN_WIDTH_FIXED PIXELS(SCREEN_WIDTH)
+#define SCREEN_HEIGHT_FIXED PIXELS(SCREEN_HEIGHT)
 
 /* StacheStar.state */
 enum StacheStarState

@@ -987,7 +987,7 @@ u32 old_cart_mario_sign_update(struct CartObj *obj, struct TileRing *ground, u16
 }
 
 #define OLD_CHEEP_JUMP_SPEED -1000
-#define CHEEP_TRIGGER_DIST (40 << 8)
+#define CHEEP_TRIGGER_DIST PIXELS(40)
 
 /* Update of the Cheep Cheep: it sways in the water until Mario is near, then leaps out. */
 u32 old_cart_cheep_update(struct CartObj *obj, u32 unused1, u16 gravity, u32 unused3, u8 msg)

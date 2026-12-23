@@ -42,7 +42,7 @@ struct LayerTileTask
 
 #define WAVE_SHOW_ALL(node)
 
-#define WIGGLER_DISTANCE (80 << 8)
+#define WIGGLER_DISTANCE PIXELS(80)
 
 /* One of the steps of 1/8 pixel towards the bro (both runs take them alike); it stops WIGGLER_DISTANCE right
  * of it. */

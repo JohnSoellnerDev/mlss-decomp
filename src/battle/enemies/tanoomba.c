@@ -56,20 +56,20 @@ static inline void tanoomba_unmask(struct Actor *obj, struct Actor *tail)
     }
 
 /* 40 frames from (u.dx, dy) to the goal, peak pixels high */
-#define START_HOP(obj, goalX, goalY, peak)        \
-    {                                             \
-        s32 distX = (goalX) - ((obj)->u.dx << 8); \
-        s32 distY = (goalY) - ((obj)->dy << 8);   \
-        s32 curve;                                \
-                                                  \
-        SQRT(distX * distX + distY * distY);      \
-        curve = ((peak) << 8) / (20 * 20);        \
-        if (curve == 1)                           \
-            curve = 2;                            \
-        (obj)->work.arc.curve = -curve;           \
-        (obj)->work.arc.frames = 40;              \
-        (obj)->work.arc.dx = distX;               \
-        (obj)->work.arc.dy = distY;               \
+#define START_HOP(obj, goalX, goalY, peak)         \
+    {                                              \
+        s32 distX = (goalX) - PIXELS((obj)->u.dx); \
+        s32 distY = (goalY) - PIXELS((obj)->dy);   \
+        s32 curve;                                 \
+                                                   \
+        SQRT(distX * distX + distY * distY);       \
+        curve = ((peak) << 8) / (20 * 20);         \
+        if (curve == 1)                            \
+            curve = 2;                             \
+        (obj)->work.arc.curve = -curve;            \
+        (obj)->work.arc.frames = 40;               \
+        (obj)->work.arc.dx = distX;                \
+        (obj)->work.arc.dy = distY;                \
     }
 
 void tanoomba_strike_hop_down(struct Actor *obj)

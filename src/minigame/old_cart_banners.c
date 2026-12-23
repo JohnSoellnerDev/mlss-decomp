@@ -203,7 +203,7 @@ struct OldCartTitle *old_cart_title_init(struct OldCartTitle *banner)
     banner->accel = 30;
     banner->x = -PIXELS(32);
     banner->y = PIXELS(60);
-    banner->speed = SQRT(banner->accel * (SCREEN_WIDTH << 8));
+    banner->speed = SQRT(banner->accel * PIXELS(SCREEN_WIDTH));
     banner->speedY = 0;
     for (i = 0; i < 5; i++)
     {

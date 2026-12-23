@@ -320,11 +320,11 @@ void level_number_shrink(struct TaskNode *obj)
         x = obj->x;
         if (obj->index <= 8)
         {
-            x += DIV(((0x68 - x) * obj->timer) << 8, ((0x100 - obj->timer) * 3) << 8);
+            x += DIV(PIXELS((0x68 - x) * obj->timer), PIXELS((0x100 - obj->timer) * 3));
         }
         else
         {
-            x += DIV(((0x78 - x) * obj->timer) << 8, ((0x100 - obj->timer) * 3) << 8);
+            x += DIV(PIXELS((0x78 - x) * obj->timer), PIXELS((0x100 - obj->timer) * 3));
             if (obj->index == 9)
                 x += 4;
         }

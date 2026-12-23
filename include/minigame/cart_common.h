@@ -154,8 +154,8 @@ static inline void hblank_irq_on(void)
 }
 
 /* The black bars that close the picture: 8.8 heights */
-#define BARS_CLOSED (SCREEN_HEIGHT / 2 << 8) /* they meet in the middle */
-#define BARS_SPEED (2 << 8)
+#define BARS_CLOSED PIXELS(SCREEN_HEIGHT / 2) /* they meet in the middle */
+#define BARS_SPEED PIXELS(2)
 
 #define BLDCNT_DARKEN_ALL (BLDCNT_TGT1_BG_ALL | BLDCNT_TGT1_OBJ | BLDCNT_EFFECT_DARKEN)
 #define BLDY_BLACK 0x1F

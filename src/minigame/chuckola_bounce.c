@@ -256,8 +256,8 @@ enum ChuckolaObjKind
 };
 
 /* The clock: the host walks across the screen to the goal and arrives when the time is over. */
-#define TIME_BAR_START (16 << 8)
-#define TIME_BAR_END (224 << 8)
+#define TIME_BAR_START PIXELS(16)
+#define TIME_BAR_END PIXELS(224)
 
 struct TimeBar
 {

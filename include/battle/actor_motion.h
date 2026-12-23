@@ -79,8 +79,8 @@ s32 contact_face(struct Actor *obj, struct Actor *other);
 /* Sets up a jump from (u.dx, dy) to the target; at half of the frames it is rise (8.8) above both ends. */
 #define START_ARC(obj, rise, speed)                                 \
     {                                                               \
-        s32 distX = (obj)->targetX - ((obj)->u.dx << 8);            \
-        s32 distY = (obj)->targetY - ((obj)->dy << 8);              \
+        s32 distX = (obj)->targetX - PIXELS((obj)->u.dx);           \
+        s32 distY = (obj)->targetY - PIXELS((obj)->dy);             \
         s32 frames = SQRT(distX * distX + distY * distY) / (speed); \
         s32 curve = (rise) / ((frames / 2) * (frames / 2));         \
                                                                     \
@@ -88,10 +88,10 @@ s32 contact_face(struct Actor *obj, struct Actor *other);
     }
 
 /* Moves an object along a jump over the ground: x and y after obj->timer frames */
-#define ARC_MOVE(obj, moved)                                                                               \
-    {                                                                                                      \
-        (moved)->posX = ((obj)->work.arc.dx * (obj)->timer) / (obj)->work.arc.frames + ((obj)->u.dx << 8); \
-        (moved)->posY = ((obj)->work.arc.dy * (obj)->timer) / (obj)->work.arc.frames + ((obj)->dy << 8);   \
+#define ARC_MOVE(obj, moved)                                                                                \
+    {                                                                                                       \
+        (moved)->posX = ((obj)->work.arc.dx * (obj)->timer) / (obj)->work.arc.frames + PIXELS((obj)->u.dx); \
+        (moved)->posY = ((obj)->work.arc.dy * (obj)->timer) / (obj)->work.arc.frames + PIXELS((obj)->dy);   \
     }
 
 /* One frame of that jump, with the same rise */
@@ -104,21 +104,21 @@ s32 contact_face(struct Actor *obj, struct Actor *other);
         ARC_MOVE(obj, obj);                                     \
         fromMiddle = (obj)->timer - (obj)->work.arc.frames / 2; \
         drop = fromMiddle * fromMiddle * (obj)->work.arc.curve; \
-        top = (obj)->dh << 8;                                   \
+        top = PIXELS((obj)->dh);                                \
         top += (rise);                                          \
         (obj)->posZ = drop + top;                               \
         (obj)->timer++;                                         \
     }
 
 /* The same for a rise that is not a constant */
-#define FLY_ARC_TO(obj, rise)                                                                      \
-    {                                                                                              \
-        s32 fromMiddle;                                                                            \
-                                                                                                   \
-        ARC_MOVE(obj, obj);                                                                        \
-        fromMiddle = (obj)->timer - (obj)->work.arc.frames / 2;                                    \
-        (obj)->posZ = fromMiddle * fromMiddle * (obj)->work.arc.curve + (rise) + ((obj)->dh << 8); \
-        (obj)->timer++;                                                                            \
+#define FLY_ARC_TO(obj, rise)                                                                       \
+    {                                                                                               \
+        s32 fromMiddle;                                                                             \
+                                                                                                    \
+        ARC_MOVE(obj, obj);                                                                         \
+        fromMiddle = (obj)->timer - (obj)->work.arc.frames / 2;                                     \
+        (obj)->posZ = fromMiddle * fromMiddle * (obj)->work.arc.curve + (rise) + PIXELS((obj)->dh); \
+        (obj)->timer++;                                                                             \
     }
 
 /* Jumps to a point with a horizontal speed that fades. The caller has a local s32 groundH. */

@@ -59,7 +59,7 @@ struct CartTitle *cart_title_init(struct CartTitle *title)
     title->accel = accel;
     title->x = 0;
     title->y = PIXELS(60);
-    title->speed = SQRT(2 * (SCREEN_WIDTH / 2 << 8) * accel);
+    title->speed = SQRT(2 * PIXELS(SCREEN_WIDTH / 2) * accel);
     title->speedY = 0;
     title->sprite = NULL;
     title->timer = 0;
@@ -407,7 +407,7 @@ struct CartObj *cart_diamond_goal_init(struct CartObj *obj, const struct CartSpa
 }
 
 /* How far a pole comes back to the right of where it left: 512-1023 pixels */
-#define POLE_GAP() (((mt19937_next() & 0x1FF) + 512) << 8)
+#define POLE_GAP() (PIXELS((mt19937_next() & 0x1FF) + 512))
 
 /* Update of a pole in the foreground: drifts left, and comes back a random distance further right. */
 s32 cart_pole_update(struct CartObj *obj, u32 unused1, u32 unused2, struct Vec2 *scroll)

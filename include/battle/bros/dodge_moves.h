@@ -31,7 +31,7 @@ enum HammerPose
 
 /* Start speed of the swing, in 256ths of a degree per frame */
 #define MARIO_SWING_SPEED -460
-#define LUIGI_SWING_SPEED (10 << 8)
+#define LUIGI_SWING_SPEED PIXELS(10)
 
 /* The jump as an attack: its hit data and strength */
 #define DODGE_JUMP_SETUP(bro, attacks, party)      \
@@ -84,7 +84,7 @@ enum HammerPose
 #define DODGE_TAKE_OFF_TO(bro, height, gravity, picture, riseState) \
     {                                                               \
         play_sound(SE_BRO_JUMP, -1);                                \
-        bro->dh = jump_speed((height) << 8, gravity);               \
+        bro->dh = jump_speed(PIXELS(height), gravity);              \
         bro->dhStep = -(gravity);                                   \
         ACTOR_PLAY_ONCE(bro, HERO_JUMP, picture);                   \
         bro->state = riseState;                                     \
@@ -312,7 +312,7 @@ enum HammerPose
         hammer->work.swing.angle += hammer->work.swing.spin;                               \
         turn = DIV(hammer->work.swing.angle, 360);                                         \
         hammer->posX = bro->baseX + (gCosineTable[turn & 0xFF] / 64) * (radius);           \
-        centerZ = bro->baseZ + ((height) << 8);                                            \
+        centerZ = bro->baseZ + PIXELS(height);                                             \
         hammer->posZ = centerZ + (gSineTable[turn & 0xFF] / 64) * (radius);                \
         if (bro->sprite->oam.flipX)                                                        \
             hammer->work.swing.spin += speedUp;                                            \
@@ -396,7 +396,7 @@ enum HammerPose
 
 /* `onEnd` is one of the three macros above. */
 #define HAMMER_SWING_MARIO(bro, onEnd, endState) \
-    HAMMER_SWING(bro, SPRITE_MARIO_DODGE_HAMMER, 22, 22, 12 << 8, 2, 3, onEnd, endState)
+    HAMMER_SWING(bro, SPRITE_MARIO_DODGE_HAMMER, 22, 22, PIXELS(12), 2, 3, onEnd, endState)
 #define HAMMER_SWING_LUIGI(bro, onEnd, endState) \
     HAMMER_SWING(bro, SPRITE_LUIGI_DODGE_HAMMER, 24, 26, 0x998, 3, 5, onEnd, endState)
 

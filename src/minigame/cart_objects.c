@@ -40,7 +40,7 @@ enum GuideFollow
     GUIDE_FOLLOW_STOP,
 };
 
-#define GUIDE_JUMP_X (895 << 8)
+#define GUIDE_JUMP_X PIXELS(895)
 
 /* Makes a Boo with the puff it vanishes in. */
 struct CartObj *cart_boo_init(struct CartObj *obj, const struct CartSpawn *spawn, u16 kind)
@@ -299,7 +299,7 @@ struct CartObj *cart_cheep_init(struct CartObj *obj, const struct CartSpawn *spa
 }
 
 #define CHEEP_JUMP_SPEED -800
-#define CHEEP_TRIGGER_DIST (40 << 8)
+#define CHEEP_TRIGGER_DIST PIXELS(40)
 
 /* It sways below the surface until Mario is within 40 pixels, then leaps. The splash shows once. */
 u32 cart_cheep_update(struct CartObj *obj, u32 unused1, u16 gravity, u32 unused3, u8 msg)

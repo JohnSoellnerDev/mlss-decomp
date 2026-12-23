@@ -248,9 +248,9 @@ void fawful_dive_knocked_up(struct Actor *obj)
 #define BEAM_FLOW(obj, links)                                    \
     {                                                            \
         struct SpriteNode *node = ACTOR_NODE(obj);               \
-        s32 dX = (obj->u.dx << 8) - obj->targetX;                \
-        s32 dY = (obj->dy << 8) - obj->targetY;                  \
-        s32 dH = ((obj->dh + 8) << 8) - obj->targetZ;            \
+        s32 dX = PIXELS(obj->u.dx) - obj->targetX;               \
+        s32 dY = PIXELS(obj->dy) - obj->targetY;                 \
+        s32 dH = PIXELS(obj->dh + 8) - obj->targetZ;             \
         s32 unit = 0x100;                                        \
         s32 i = 0;                                               \
                                                                  \

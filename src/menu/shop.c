@@ -123,7 +123,7 @@
 #define SHOP_HAND_START(menu, y0)                                     \
     spline_path_start((menu)->spline, (menu)->handPath[0], 3, 0xA00); \
     (menu)->handX = 0x1C00;                                           \
-    (menu)->handY = ((menu)->row * 11 + (y0)) << 8;
+    (menu)->handY = PIXELS((menu)->row * 11 + (y0));
 
 #define SHOP_HAND_TO_BAG(menu, y0)                    \
     (menu)->handState = HAND_FLIES;                   \

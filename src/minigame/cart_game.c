@@ -841,7 +841,7 @@ void cart_draw_task_update(struct Task *task)
     {
         gCartLines->wavePhase += 4;
         phase = gCartLines->wavePhase;
-        gCartLines->surfaceY = ((gSineTable[(phase >> 1) & 0xFF] / 64) * 2 + (waterLine << 8)) >> 8;
+        gCartLines->surfaceY = ((gSineTable[(phase >> 1) & 0xFF] / 64) * 2 + PIXELS(waterLine)) >> 8;
         MEM_FILL(0, (void *)(u32)gCartLines->surfaceY, sizeof(gCartLines->waveScroll));
         for (row = gCartLines->surfaceY; row < SCREEN_HEIGHT; row++)
         {

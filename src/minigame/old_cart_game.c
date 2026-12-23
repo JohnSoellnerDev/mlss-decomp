@@ -65,7 +65,7 @@ void old_cart_irq_vblank(void)
     {
         gOldCartGame->wavePhase += 2;
         gOldCartLines->waterLine =
-            ((gSineTable[(gOldCartGame->wavePhase / 2) & 0xFF] / 64) * 2 + (gOldCartGame->waterLine << 8)) >>
+            ((gSineTable[(gOldCartGame->wavePhase / 2) & 0xFF] / 64) * 2 + PIXELS(gOldCartGame->waterLine)) >>
             8;
         phase = gOldCartGame->wavePhase;
         for (line = gOldCartLines->waterLine; line < SCREEN_HEIGHT; line++)

@@ -14,11 +14,11 @@ struct Actor;
     }
 
 /* Moves an object from where it appeared, in pixels. */
-#define MOVE_BY(obj, dx, dy, dz)                 \
-    {                                            \
-        (obj)->posX = (obj)->baseX += (dx) << 8; \
-        (obj)->posY = (obj)->baseY += (dy) << 8; \
-        (obj)->posZ = (obj)->baseZ += (dz) << 8; \
+#define MOVE_BY(obj, dx, dy, dz)                  \
+    {                                             \
+        (obj)->posX = (obj)->baseX += PIXELS(dx); \
+        (obj)->posY = (obj)->baseY += PIXELS(dy); \
+        (obj)->posZ = (obj)->baseZ += PIXELS(dz); \
     }
 
 void koopaling_whirl_approach(struct Actor *obj);

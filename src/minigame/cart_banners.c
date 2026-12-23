@@ -50,8 +50,8 @@
 
 /* A banner that waits above the middle of the screen */
 #define DROP_BANNER_INIT(banner, first, other)                                                \
-    banner->startX = SCREEN_WIDTH / 2 << 8;                                                   \
-    banner->floorY = BANNER_Y << 8;                                                           \
+    banner->startX = PIXELS(SCREEN_WIDTH / 2);                                                \
+    banner->floorY = PIXELS(BANNER_Y);                                                        \
     banner->unused = 0;                                                                       \
     banner->unused2 = 0;                                                                      \
     banner->timer = 300;                                                                      \
@@ -63,7 +63,7 @@
         BANNER_SET_LANGUAGE(banner->parts[i].sprite, sprite, i * 6 + (first), i * 6 + other); \
         sprite_turn_on(banner->parts[i].sprite);                                              \
         banner->parts[i].x = banner->startX;                                                  \
-        banner->parts[i].y = -(40 << 8);                                                      \
+        banner->parts[i].y = -PIXELS(40);                                                     \
         banner->parts[i].ofsX = 0;                                                            \
         banner->parts[i].ofsY = 0;                                                            \
         banner->parts[i].speedX = 0;                                                          \
@@ -81,7 +81,7 @@
         {                                                                   \
             banner->parts[i].speedY += 20;                                  \
             banner->parts[i].y += banner->parts[i].speedY;                  \
-            if (banner->parts[i].y >= BANNER_Y << 8)                        \
+            if (banner->parts[i].y >= PIXELS(BANNER_Y))                     \
             {                                                               \
                 banner->parts[i].speedY = -banner->parts[i].speedY * 2 / 3; \
                 if (banner->parts[i].speedY >> 8 == 0)                      \
@@ -188,7 +188,7 @@ void slide_banner_start(struct SlideBanner *banner)
             break;
         }
         sprite_turn_on(banner->sprites[i]);
-        banner->x[i] = i * (SCREEN_WIDTH << 8);
+        banner->x[i] = i * PIXELS(SCREEN_WIDTH);
         banner->sprites[i]->x = banner->x[i] >> 8;
         banner->sprites[i]->y = BANNER_Y;
     }
