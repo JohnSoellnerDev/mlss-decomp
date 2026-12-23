@@ -31,40 +31,40 @@ extern struct ComboGlowStep gDashChargeSteps[];
 extern u16 gDashSteerKeys[];
 
 /* Dash technique: Luigi burns Mario, who runs off. */
-void bros_start_dash(struct Room *obj)
+void bros_start_dash(struct Room *room)
 {
-    bros_halt(obj);
-    obj->back->u.bro.button->actionSet = obj->front->u.bro.button->actionSet = ACTIONS_DASH;
-    obj->back->action = obj->front->action = BRO_DASH_CHARGE;
-    BROS_ENGAGE(obj);
-    obj->back->u.bro.onTileCorners = 1;
-    bro_attach_glow(obj->back, GLOW_BEHIND);
-    obj->timer = 0;
-    obj->maySwitch = 0;
-    obj->inAction = 1;
-    obj->front->state = OBJ_STATE_TURN_PLAY;
-    bro_set_sprite(obj->front, BRO_SPRITE_LUIGI_GETS_BURNT);
-    obj->back->state = OBJ_STATE_TURN_PLAY;
-    bro_set_sprite(obj->back, BRO_SPRITE_MARIO_HAND);
-    obj->front->animSpeed = obj->front->sprite->animSpeed = 8;
-    obj->pairMove = PAIR_MOVE_DASH;
+    bros_halt(room);
+    room->back->u.bro.button->actionSet = room->front->u.bro.button->actionSet = ACTIONS_DASH;
+    room->back->action = room->front->action = BRO_DASH_CHARGE;
+    BROS_ENGAGE(room);
+    room->back->u.bro.onTileCorners = 1;
+    bro_attach_glow(room->back, GLOW_BEHIND);
+    room->timer = 0;
+    room->maySwitch = 0;
+    room->inAction = 1;
+    room->front->state = OBJ_STATE_TURN_PLAY;
+    bro_set_sprite(room->front, BRO_SPRITE_LUIGI_GETS_BURNT);
+    room->back->state = OBJ_STATE_TURN_PLAY;
+    bro_set_sprite(room->back, BRO_SPRITE_MARIO_HAND);
+    room->front->animSpeed = room->front->sprite->animSpeed = 8;
+    room->pairMove = PAIR_MOVE_DASH;
     play_sound(SOUND_FIRE_CHARGE, -1);
 }
 
 /* One frame of the dash. */
-void bros_step_dash(struct Room *obj)
+void bros_step_dash(struct Room *room)
 {
     u32 moved = 0;
     u32 mode;
     u8 zero;
 
-    if (obj->entering)
+    if (room->entering)
     {
-        obj->front->stoppedByTiles = 0;
-        obj->back->stoppedByTiles = 0;
+        room->front->stoppedByTiles = 0;
+        room->back->stoppedByTiles = 0;
     }
 
-    switch (obj->front->action)
+    switch (room->front->action)
     {
     case BRO_DASH_CHARGE:
     case BRO_DASH_THROW:
@@ -75,63 +75,63 @@ void bros_step_dash(struct Room *obj)
     case BRO_DASH_SPEED_UP:
     case BRO_DASH_RUN:
     case BRO_DASH_SLOW_DOWN:
-        if (obj->front->u.bro.busy)
+        if (room->front->u.bro.busy)
             break;
     case BRO_DASH_FALL:
 
-        front_bro_set_heading(obj, obj->front->heading);
-        bro_step_motion(obj->front, obj->entries);
+        front_bro_set_heading(room, room->front->heading);
+        bro_step_motion(room->front, room->entries);
         moved = 1;
         break;
     }
 
-    if (obj->entering)
+    if (room->entering)
     {
-        bros_check_on_map(obj);
-        if (!obj->front->u.bro.offMap)
-            bro_settle_on_floor(obj->front, obj->entries, 0, 1);
-        bros_extend_trail(obj);
+        bros_check_on_map(room);
+        if (!room->front->u.bro.offMap)
+            bro_settle_on_floor(room->front, room->entries, 0, 1);
+        bros_extend_trail(room);
     }
     else
     {
-        bro_resolve_room_contacts(obj, obj->front);
-        obj_check_move_end(obj->front);
-        OBJ_CALL(obj->front, stopAtTiles);
+        bro_resolve_room_contacts(room, room->front);
+        obj_check_move_end(room->front);
+        OBJ_CALL(room->front, stopAtTiles);
         if (moved)
         {
-            bro_slip_around_corner(obj->front);
-            bro_settle_on_floor(obj->front, obj->entries, 0, 0);
-            bro_mark_link(obj, obj->front);
-            bros_extend_trail(obj);
+            bro_slip_around_corner(room->front);
+            bro_settle_on_floor(room->front, room->entries, 0, 0);
+            bro_mark_link(room, room->front);
+            bros_extend_trail(room);
 
-            if (obj->front->u.bro.canTurn)
-                bro_update_slowdown(obj->front);
+            if (room->front->u.bro.canTurn)
+                bro_update_slowdown(room->front);
         }
-        else if (obj->front->action == BRO_DASH_LANDED)
-            bro_settle_on_floor(obj->front, obj->entries, 0, 0);
+        else if (room->front->action == BRO_DASH_LANDED)
+            bro_settle_on_floor(room->front, room->entries, 0, 0);
     }
 
-    if (((obj->front->action >= BRO_DASH_SPEED_UP && obj->front->action <= BRO_DASH_SLOW_DOWN) ||
-         obj->front->action == BRO_DASH_LANDED) &&
-        obj->front->jumpFrame >= 0)
+    if (((room->front->action >= BRO_DASH_SPEED_UP && room->front->action <= BRO_DASH_SLOW_DOWN) ||
+         room->front->action == BRO_DASH_LANDED) &&
+        room->front->jumpFrame >= 0)
     {
-        obj->front->state = OBJ_STATE_TURN_WALK;
-        obj->front->action = BRO_DASH_FALL;
-        bro_set_sprite(obj->front, BRO_SPRITE_LUIGI);
+        room->front->state = OBJ_STATE_TURN_WALK;
+        room->front->action = BRO_DASH_FALL;
+        bro_set_sprite(room->front, BRO_SPRITE_LUIGI);
 
-        obj->back->followsFloor = 1;
-        sprite_delist(obj->back->u.bro.attached);
+        room->back->followsFloor = 1;
+        sprite_delist(room->back->u.bro.attached);
     }
 
     {
-        if (obj->front->action == BRO_DASH_FALL && obj->front->jumpFrame == -1)
+        if (room->front->action == BRO_DASH_FALL && room->front->jumpFrame == -1)
         {
-            obj->front->speedX = obj->front->speedY = 0;
-            obj->front->action = BRO_DASH_LANDED;
+            room->front->speedX = room->front->speedY = 0;
+            room->front->action = BRO_DASH_LANDED;
         }
     }
 
-    switch (obj->back->action)
+    switch (room->back->action)
     {
     case BRO_DASH_CHARGE:
     case BRO_DASH_THROW:
@@ -143,42 +143,42 @@ void bros_step_dash(struct Room *obj)
     case BRO_DASH_RUN:
     case BRO_DASH_SLOW_DOWN:
     case BRO_DASH_FALL:
-        back_bro_follow_trail(obj);
-        bro_step_motion(obj->back, obj->entries);
+        back_bro_follow_trail(room);
+        bro_step_motion(room->back, room->entries);
         break;
     }
 
-    if (obj->entering)
+    if (room->entering)
     {
-        if (!obj->back->u.bro.offMap)
-            bro_settle_on_floor(obj->back, obj->entries, 0, 1);
+        if (!room->back->u.bro.offMap)
+            bro_settle_on_floor(room->back, room->entries, 0, 1);
     }
     else
     {
-        BRO_SETTLE_IN_ROOM(obj, obj->back);
-        back_bro_update_slowdown(obj);
-        if (obj->front->action <= BRO_DASH_CRASH_PAUSE && obj->front->jumpFrame == -1)
-            obj->back->jumpFrame = obj->front->jumpFrame;
+        BRO_SETTLE_IN_ROOM(room, room->back);
+        back_bro_update_slowdown(room);
+        if (room->front->action <= BRO_DASH_CRASH_PAUSE && room->front->jumpFrame == -1)
+            room->back->jumpFrame = room->front->jumpFrame;
     }
 
     mode = 0;
-    switch (obj->back->action)
+    switch (room->back->action)
     {
     case BRO_DASH_CHARGE:
-        if (obj->timer < HAND_CHARGE_FRAMES)
+        if (room->timer < HAND_CHARGE_FRAMES)
         {
             struct ComboGlowStep *row;
             u32 i;
 
-            obj->timer++;
+            room->timer++;
             row = gDashChargeSteps;
             for (i = 0; i < 4; i++, row++)
             {
-                if (row->frame == obj->timer)
+                if (row->frame == room->timer)
                 {
-                    sprite_set_anim(obj->back->u.bro.attached, row->anim, 0, NULL, 0);
-                    obj->front->animSpeed = obj->front->sprite->animSpeed = row->frontAnimSpeed;
-                    if (obj->timer == HAND_CHARGE_FRAMES - 1)
+                    sprite_set_anim(room->back->u.bro.attached, row->anim, 0, NULL, 0);
+                    room->front->animSpeed = room->front->sprite->animSpeed = row->frontAnimSpeed;
+                    if (room->timer == HAND_CHARGE_FRAMES - 1)
                     {
                         sound_stop_song(SOUND_FIRE_CHARGE);
                         play_sound(SOUND_FIRE_READY, -1);
@@ -186,203 +186,205 @@ void bros_step_dash(struct Room *obj)
                 }
             }
         }
-        if (obj->fastMoves)
+        if (room->fastMoves)
         {
             mode = 3;
             break;
         }
 
-        if (obj->keys->held & obj->back->u.bro.button->key)
+        if (room->keys->held & room->back->u.bro.button->key)
             break;
-        if (obj->timer < HAND_CHARGE_FRAMES)
+        if (room->timer < HAND_CHARGE_FRAMES)
         {
             sound_stop_song(SOUND_FIRE_CHARGE);
             mode = 3;
             break;
         }
         sound_stop_song(SOUND_FIRE_READY);
-        obj->back->action = obj->front->action = BRO_DASH_THROW;
-        OBJ_CALL(obj->back, syncFacing, 1);
-        obj->back->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        room->back->action = room->front->action = BRO_DASH_THROW;
+        OBJ_CALL(room->back, syncFacing, 1);
+        room->back->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         play_sound(SOUND_FIRE_THROW, -1);
         break;
 
     case BRO_DASH_THROW:
 
-        if (!obj->back->sprite->flags.bits.animDone)
+        if (!room->back->sprite->flags.bits.animDone)
             break;
-        obj->back->state = OBJ_STATE_STILL;
-        obj->back->action = obj->front->action = BRO_DASH_FLAME;
-        sprite_set_anim(obj->back->u.bro.attached, GLOW_THROWN, 0, NULL, 0);
-        obj->back->u.bro.attached->flags.bits.mode = ANIM_HOLD_LAST;
+        room->back->state = OBJ_STATE_STILL;
+        room->back->action = room->front->action = BRO_DASH_FLAME;
+        sprite_set_anim(room->back->u.bro.attached, GLOW_THROWN, 0, NULL, 0);
+        room->back->u.bro.attached->flags.bits.mode = ANIM_HOLD_LAST;
         break;
 
     case BRO_DASH_FLAME:
-        if (obj->back->u.bro.attached->anim != GLOW_THROWN)
+        if (room->back->u.bro.attached->anim != GLOW_THROWN)
             break;
-        if (!obj->back->u.bro.attached->flags.bits.animDone)
+        if (!room->back->u.bro.attached->flags.bits.animDone)
             break;
-        obj->back->walkSpeed = obj->front->walkSpeed = obj->back->moveSpeed = obj->front->moveSpeed = 0x100;
-        obj->back->u.bro.busy = obj->front->u.bro.busy = 0;
-        obj->timer = 4;
-        obj->front->action = obj->back->action = BRO_DASH_SPEED_UP;
-        bros_line_up(obj, 0);
-        obj->back->state = OBJ_STATE_TURN_PLAY;
-        sprite_set_anim(obj->back->u.bro.attached, GLOW_DASH, 0, NULL, 0);
-        bro_set_sprite(obj->front, BRO_SPRITE_LUIGI_BURNS);
-        bro_set_sprite(obj->back, BRO_SPRITE_MARIO_DASH);
-        obj->flying = 0;
+        room->back->walkSpeed = room->front->walkSpeed = room->back->moveSpeed = room->front->moveSpeed =
+            0x100;
+        room->back->u.bro.busy = room->front->u.bro.busy = 0;
+        room->timer = 4;
+        room->front->action = room->back->action = BRO_DASH_SPEED_UP;
+        bros_line_up(room, 0);
+        room->back->state = OBJ_STATE_TURN_PLAY;
+        sprite_set_anim(room->back->u.bro.attached, GLOW_DASH, 0, NULL, 0);
+        bro_set_sprite(room->front, BRO_SPRITE_LUIGI_BURNS);
+        bro_set_sprite(room->back, BRO_SPRITE_MARIO_DASH);
+        room->flying = 0;
 
-        obj->front->animSpeed = obj->front->sprite->animSpeed = obj->animSpeed;
+        room->front->animSpeed = room->front->sprite->animSpeed = room->animSpeed;
         play_sound(SOUND_DASH, -1);
         break;
 
     case BRO_DASH_SPEED_UP:
     case BRO_DASH_SLOW_DOWN:
-        if (obj->front->action <= BRO_DASH_CRASH_PAUSE)
+        if (room->front->action <= BRO_DASH_CRASH_PAUSE)
         {
-            if (obj->fastMoves)
+            if (room->fastMoves)
             {
-                obj->back->walkSpeed = obj->front->walkSpeed = obj->back->moveSpeed = obj->front->moveSpeed =
-                    0;
+                room->back->walkSpeed = room->front->walkSpeed = room->back->moveSpeed =
+                    room->front->moveSpeed = 0;
                 mode = 3;
             }
-            else if (--obj->timer == 0)
+            else if (--room->timer == 0)
             {
-                obj->front->moveSpeed +=
-                    (obj->back->action == BRO_DASH_SPEED_UP ? 0x100 : -0x100) >> obj->underwater;
-                obj->back->walkSpeed = obj->front->walkSpeed = obj->back->moveSpeed = obj->front->moveSpeed;
+                room->front->moveSpeed +=
+                    (room->back->action == BRO_DASH_SPEED_UP ? 0x100 : -0x100) >> room->underwater;
+                room->back->walkSpeed = room->front->walkSpeed = room->back->moveSpeed =
+                    room->front->moveSpeed;
 
-                if (obj->front->moveSpeed <= 0)
+                if (room->front->moveSpeed <= 0)
                 {
-                    obj->back->walkSpeed = obj->front->walkSpeed = obj->back->moveSpeed =
-                        obj->front->moveSpeed = 0;
+                    room->back->walkSpeed = room->front->walkSpeed = room->back->moveSpeed =
+                        room->front->moveSpeed = 0;
                     mode = 3;
                 }
-                else if (obj->front->moveSpeed == (0x400 >> obj->underwater))
+                else if (room->front->moveSpeed == (0x400 >> room->underwater))
                 {
-                    obj->front->action = obj->back->action = BRO_DASH_RUN;
+                    room->front->action = room->back->action = BRO_DASH_RUN;
                 }
                 else
                 {
-                    obj->timer = 4;
+                    room->timer = 4;
                 }
             }
         }
         /* fallthrough */
     case BRO_DASH_RUN:
 
-        if (obj->back->jumpFrame >= 0)
+        if (room->back->jumpFrame >= 0)
         {
-            obj->back->state = OBJ_STATE_TURN_WALK;
-            obj->back->action = BRO_DASH_FALL;
-            bro_set_sprite(obj->back, BRO_SPRITE_MARIO);
+            room->back->state = OBJ_STATE_TURN_WALK;
+            room->back->action = BRO_DASH_FALL;
+            bro_set_sprite(room->back, BRO_SPRITE_MARIO);
             break;
         }
-        if (obj->fastMoves)
+        if (room->fastMoves)
         {
             mode = 3;
             break;
         }
-        if (obj->phase > ROOM_PLAY)
+        if (room->phase > ROOM_PLAY)
             break;
-        if (room_test_keys(obj, KEYS_CHANGE_PLACES) || room_test_keys(obj, KEYS_BACK_BUTTON) ||
-            room_test_keys(obj, KEYS_FRONT_SWITCH) || room_test_keys(obj, KEYS_BACK_SWITCH))
-            play_buzzer(obj);
+        if (room_test_keys(room, KEYS_CHANGE_PLACES) || room_test_keys(room, KEYS_BACK_BUTTON) ||
+            room_test_keys(room, KEYS_FRONT_SWITCH) || room_test_keys(room, KEYS_BACK_SWITCH))
+            play_buzzer(room);
 
-        if (obj->front->posZ + obj->front->zOffset == obj->front->prev.posZ + obj->front->prev.zOffset &&
-            (obj->front->zOffset == 0 || obj->front->standingOn != -1) &&
-            (obj->back->zOffset == 0 || obj->back->standingOn != -1) &&
-            (obj->front->objSides || obj->front->tileSides) &&
-            ((obj->front->speedX != 0 && obj->front->speedY != 0) ||
-             (obj->front->posX == obj->front->prev.posX && obj->front->posY == obj->front->prev.posY)))
+        if (room->front->posZ + room->front->zOffset == room->front->prev.posZ + room->front->prev.zOffset &&
+            (room->front->zOffset == 0 || room->front->standingOn != -1) &&
+            (room->back->zOffset == 0 || room->back->standingOn != -1) &&
+            (room->front->objSides || room->front->tileSides) &&
+            ((room->front->speedX != 0 && room->front->speedY != 0) ||
+             (room->front->posX == room->front->prev.posX && room->front->posY == room->front->prev.posY)))
         {
             s16 state;
 
             sound_stop_song(SOUND_DASH);
-            state = obj->front->action;
+            state = room->front->action;
             if (state == BRO_DASH_RUN)
             {
                 u32 inRange = 0;
-                s16 vx = obj->front->speedX;
+                s16 vx = room->front->speedX;
 
                 if (vx == 0)
                 {
-                    s32 dy = obj->front->posY - obj->front->prev.posY;
+                    s32 dy = room->front->posY - room->front->prev.posY;
 
-                    if (obj->front->speedY < 0)
+                    if (room->front->speedY < 0)
                     {
-                        if (dy > obj->front->speedY)
+                        if (dy > room->front->speedY)
                             inRange = 1;
                     }
-                    else if (dy < obj->front->speedY)
+                    else if (dy < room->front->speedY)
                         inRange = 1;
                 }
-                else if (obj->front->speedY == 0)
+                else if (room->front->speedY == 0)
                 {
-                    s32 dx = obj->front->posX - obj->front->prev.posX;
+                    s32 dx = room->front->posX - room->front->prev.posX;
 
                     if (vx < 0)
                     {
-                        if (dx > obj->front->speedX)
+                        if (dx > room->front->speedX)
                             inRange = 1;
                     }
-                    else if (dx < obj->front->speedX)
+                    else if (dx < room->front->speedX)
                         inRange = 1;
                 }
 
-                if (obj->front->objSides)
+                if (room->front->objSides)
                 {
                     if (inRange)
                     {
-                        if (obj->front->posX == obj->front->prev.posX &&
-                            obj->front->posY == obj->front->prev.posY)
+                        if (room->front->posX == room->front->prev.posX &&
+                            room->front->posY == room->front->prev.posY)
                         {
-                            if (obj->entries[obj->front->u.bro.contactIndex]->type == FIELD_OBJ_ROCK)
+                            if (room->entries[room->front->u.bro.contactIndex]->type == FIELD_OBJ_ROCK)
                             {
-                                obj->back->action = obj->front->action = BRO_DASH_CRASH;
+                                room->back->action = room->front->action = BRO_DASH_CRASH;
                             }
                             else
                                 mode = 3;
                         }
                     }
-                    else if ((obj->front->posX == obj->front->prev.posX && obj->front->speedX != 0) ||
-                             (obj->front->posY == obj->front->prev.posY && obj->front->speedY != 0))
+                    else if ((room->front->posX == room->front->prev.posX && room->front->speedX != 0) ||
+                             (room->front->posY == room->front->prev.posY && room->front->speedY != 0))
                         mode = 3;
                 }
-                else if (obj->front->hitTile->openTop && obj->front->hitTile->floor +
-                                                                 obj->front->hitTile->height +
-                                                                 obj->front->hitTile->top <=
-                                                             1U)
+                else if (room->front->hitTile->openTop && room->front->hitTile->floor +
+                                                                  room->front->hitTile->height +
+                                                                  room->front->hitTile->top <=
+                                                              1U)
                     mode = 3;
                 else if (inRange)
                 {
-                    obj->back->action = obj->front->action = BRO_DASH_CRASH;
+                    room->back->action = room->front->action = BRO_DASH_CRASH;
                 }
                 else
                     mode = 3;
 
-                if (obj->back->action == BRO_DASH_CRASH)
+                if (room->back->action == BRO_DASH_CRASH)
                 {
-                    bro_set_sprite(obj->front, BRO_SPRITE_LUIGI_CRASH);
-                    sprite_delist(obj->back->u.bro.attached);
-                    obj->back->dir = obj->front->dir;
-                    obj->back->posX = obj->front->posX - (gDirVectors[obj->front->dir * 2] << 2);
-                    obj->back->posY = obj->front->posY - (gDirVectors[obj->front->dir * 2 + 1] << 2);
-                    obj->timer = 15;
-                    obj->soundTimer = 8;
+                    bro_set_sprite(room->front, BRO_SPRITE_LUIGI_CRASH);
+                    sprite_delist(room->back->u.bro.attached);
+                    room->back->dir = room->front->dir;
+                    room->back->posX = room->front->posX - (gDirVectors[room->front->dir * 2] << 2);
+                    room->back->posY = room->front->posY - (gDirVectors[room->front->dir * 2 + 1] << 2);
+                    room->timer = 15;
+                    room->soundTimer = 8;
                 }
             }
             else if (state == BRO_DASH_SPEED_UP)
                 mode = 3;
         }
-        else if (obj->back->action == BRO_DASH_RUN)
+        else if (room->back->action == BRO_DASH_RUN)
         {
-            u16 mask = obj->keys->held & DPAD_ANY;
+            u16 mask = room->keys->held & DPAD_ANY;
 
             if (mask)
             {
-                u16 *row = &gDashSteerKeys[obj->front->dir * 3];
+                u16 *row = &gDashSteerKeys[room->front->dir * 3];
                 s32 i;
 
                 for (i = 3; i != 0; i--, row++)
@@ -393,135 +395,136 @@ void bros_step_dash(struct Room *obj)
                 if (i == 0)
                     mode = 1;
             }
-            if (obj->keys->held & obj->front->u.bro.button->key)
+            if (room->keys->held & room->front->u.bro.button->key)
                 mode = 1;
         }
-        if (obj->back->action <= BRO_DASH_RUN && obj->front->slopeDir)
+        if (room->back->action <= BRO_DASH_RUN && room->front->slopeDir)
             mode = 1;
         break;
 
     case BRO_DASH_CRASH:
-        if (--obj->soundTimer == 0)
+        if (--room->soundTimer == 0)
             play_sound(0x43, -1);
-        if (--obj->timer != 0)
+        if (--room->timer != 0)
             break;
-        obj->back->posX = obj->front->posX - (gDirVectors[obj->front->dir * 2] << 4);
-        obj->back->posY = obj->front->posY - (gDirVectors[obj->front->dir * 2 + 1] << 4);
-        obj->back->action = obj->front->action = BRO_DASH_CRASH_PAUSE;
-        obj->timer = 20;
-        OBJ_CALL(obj->front, syncFacing, 1);
+        room->back->posX = room->front->posX - (gDirVectors[room->front->dir * 2] << 4);
+        room->back->posY = room->front->posY - (gDirVectors[room->front->dir * 2 + 1] << 4);
+        room->back->action = room->front->action = BRO_DASH_CRASH_PAUSE;
+        room->timer = 20;
+        OBJ_CALL(room->front, syncFacing, 1);
         rumble_start(0, 20, 0);
         break;
 
     case BRO_DASH_CRASH_PAUSE:
-        if (--obj->timer != 0)
+        if (--room->timer != 0)
             break;
-        BROS_RESET_SPEED(obj);
+        BROS_RESET_SPEED(room);
         mode = 3;
         break;
 
     case BRO_DASH_FALL:
 
-        if (obj->back->jumpFrame == -1)
-            obj->back->action = BRO_DASH_LANDED;
+        if (room->back->jumpFrame == -1)
+            room->back->action = BRO_DASH_LANDED;
         break;
 
     case BRO_DASH_BACK:
-        if ((bro_is_stuck(obj, obj->back) == 0 && (obj->back->zOffset == 0 || obj->back->standingOn != -1)) ||
-            obj_move_running(obj->back) == 0)
+        if ((bro_is_stuck(room, room->back) == 0 &&
+             (room->back->zOffset == 0 || room->back->standingOn != -1)) ||
+            obj_move_running(room->back) == 0)
         {
-            if (obj_move_running(obj->back) == 1)
+            if (obj_move_running(room->back) == 1)
             {
-                BRO_SNAP_TO_PIXEL(obj->back);
+                BRO_SNAP_TO_PIXEL(room->back);
             }
-            obj_end_move(obj->back);
+            obj_end_move(room->back);
             mode = 3;
         }
         else
         {
-            obj_step_move(obj->back, obj->entries);
-            obj_check_move_end(obj->back);
-            bro_settle_on_floor(obj->back, obj->entries, 0, 0);
+            obj_step_move(room->back, room->entries);
+            obj_check_move_end(room->back);
+            bro_settle_on_floor(room->back, room->entries, 0, 0);
         }
         break;
     }
 
     zero = 0;
-    if (obj->front->action <= BRO_DASH_CRASH_PAUSE && obj->back->action <= BRO_DASH_CRASH_PAUSE)
+    if (room->front->action <= BRO_DASH_CRASH_PAUSE && room->back->action <= BRO_DASH_CRASH_PAUSE)
     {
-        bro_check_exit(obj, obj->front, 1, 1, zero);
-        if (FIELD_OBJ_BYTE(obj->back, 0x35A) & 2)
+        bro_check_exit(room, room->front, 1, 1, zero);
+        if (FIELD_OBJ_BYTE(room->back, 0x35A) & 2)
         {
-            obj->back->u.bro.onTileCorners = bro_hits_tile(obj->back);
-            obj->back->airborne = obj->back->u.bro.onTileCorners;
+            room->back->u.bro.onTileCorners = bro_hits_tile(room->back);
+            room->back->airborne = room->back->u.bro.onTileCorners;
         }
     }
-    if (obj->front->action == BRO_DASH_LANDED && obj->back->action == BRO_DASH_LANDED)
+    if (room->front->action == BRO_DASH_LANDED && room->back->action == BRO_DASH_LANDED)
         mode = 3;
 
-    if ((obj->phase <= ROOM_PLAY || obj->phase == ROOM_MENU) && mode != 0)
+    if ((room->phase <= ROOM_PLAY || room->phase == ROOM_MENU) && mode != 0)
     {
         if (mode == 1)
         {
-            obj->front->moveSpeed -= 0x100;
-            obj->back->walkSpeed = obj->front->walkSpeed = obj->back->moveSpeed = obj->front->moveSpeed;
-            obj->timer = 4;
-            obj->front->action = obj->back->action = BRO_DASH_SLOW_DOWN;
+            room->front->moveSpeed -= 0x100;
+            room->back->walkSpeed = room->front->walkSpeed = room->back->moveSpeed = room->front->moveSpeed;
+            room->timer = 4;
+            room->front->action = room->back->action = BRO_DASH_SLOW_DOWN;
         }
         else
         {
-            obj->back->walkSpeed = obj->front->walkSpeed = obj->back->moveSpeed = obj->front->moveSpeed =
-                obj->walkSpeed;
+            room->back->walkSpeed = room->front->walkSpeed = room->back->moveSpeed = room->front->moveSpeed =
+                room->walkSpeed;
 
-            obj->back->heading = DIR8_HEADING(obj->back->dir);
+            room->back->heading = DIR8_HEADING(room->back->dir);
 
-            obj->front->heading = DIR8_HEADING(obj->front->dir);
-            obj->back->state = OBJ_STATE_TURN_WALK;
-            obj->front->state = OBJ_STATE_TURN_WALK;
-            bro_set_sprite(obj->back, BRO_SPRITE_MARIO);
-            bro_set_sprite(obj->front, BRO_SPRITE_LUIGI);
-            sprite_delist(obj->back->u.bro.attached);
+            room->front->heading = DIR8_HEADING(room->front->dir);
+            room->back->state = OBJ_STATE_TURN_WALK;
+            room->front->state = OBJ_STATE_TURN_WALK;
+            bro_set_sprite(room->back, BRO_SPRITE_MARIO);
+            bro_set_sprite(room->front, BRO_SPRITE_LUIGI);
+            sprite_delist(room->back->u.bro.attached);
 
-            obj->front->animSpeed = obj->front->sprite->animSpeed = obj->animSpeed;
+            room->front->animSpeed = room->front->sprite->animSpeed = room->animSpeed;
             sound_stop_song(SOUND_FIRE_READY);
             sound_stop_song(SOUND_DASH);
-            if (!obj->entering && mode == 2)
+            if (!room->entering && mode == 2)
             {
-                obj->back->followsFloor = 0;
+                room->back->followsFloor = 0;
 
-                obj_start_straight_move(obj->back, MOVE_BY_SPEED, 0, TO_PIXELS(obj->front->posX),
-                                        TO_PIXELS(obj->front->posY), TO_PIXELS(obj->front->posZ),
-                                        obj->walkSpeed);
-                obj->back->action = obj->front->action = BRO_DASH_BACK;
+                obj_start_straight_move(room->back, MOVE_BY_SPEED, 0, TO_PIXELS(room->front->posX),
+                                        TO_PIXELS(room->front->posY), TO_PIXELS(room->front->posZ),
+                                        room->walkSpeed);
+                room->back->action = room->front->action = BRO_DASH_BACK;
             }
             else
             {
-                obj->back->u.bro.button->actionSet = obj->front->u.bro.button->actionSet = ACTIONS_NORMAL;
-                obj->back->action = obj->front->action = ACTION_STAND;
-                obj->back->u.bro.busy = obj->front->u.bro.busy = 0;
-                obj->back->u.bro.joined = obj->front->u.bro.joined = 0;
-                obj->back->airborne = 0;
-                obj->back->followsFloor = 1;
-                obj->back->u.bro.onTileCorners = 0;
-                obj->pairMove = PAIR_MOVE_NONE;
-                obj->maySwitch = 1;
-                obj->inAction = 0;
-                obj->flying = 0;
-                if (obj->dashesIn)
+                room->back->u.bro.button->actionSet = room->front->u.bro.button->actionSet = ACTIONS_NORMAL;
+                room->back->action = room->front->action = ACTION_STAND;
+                room->back->u.bro.busy = room->front->u.bro.busy = 0;
+                room->back->u.bro.joined = room->front->u.bro.joined = 0;
+                room->back->airborne = 0;
+                room->back->followsFloor = 1;
+                room->back->u.bro.onTileCorners = 0;
+                room->pairMove = PAIR_MOVE_NONE;
+                room->maySwitch = 1;
+                room->inAction = 0;
+                room->flying = 0;
+                if (room->dashesIn)
                 {
-                    obj->dashesIn = 0;
-                    obj->entering = 0;
-                    obj->front->stoppedByTiles = 1;
-                    obj->back->stoppedByTiles = 1;
+                    room->dashesIn = 0;
+                    room->entering = 0;
+                    room->front->stoppedByTiles = 1;
+                    room->back->stoppedByTiles = 1;
                 }
-                obj->back->hasShadow = obj->front->hasShadow = 1;
-                bros_line_up(obj, 0);
+                room->back->hasShadow = room->front->hasShadow = 1;
+                bros_line_up(room, 0);
             }
         }
     }
 
-    if (obj->back->action >= BRO_DASH_SPEED_UP && obj->back->action <= BRO_DASH_SLOW_DOWN)
-        obj->back->sprite->animSpeed = obj->back->moveSpeed / 16;
+    if (room->back->action >= BRO_DASH_SPEED_UP && room->back->action <= BRO_DASH_SLOW_DOWN)
+        room->back->sprite->animSpeed = room->back->moveSpeed / 16;
     else
-        obj->back->sprite->animSpeed = obj->animSpeed;
+        room->back->sprite->animSpeed = room->animSpeed;
 }

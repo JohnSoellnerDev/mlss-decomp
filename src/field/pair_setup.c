@@ -36,89 +36,89 @@ static inline void room_set_leaves_by_whirlpool(struct Room *room, u32 leaves)
 }
 
 /* The bros get onto their surfboards. */
-void bros_start_surf(struct Room *obj)
+void bros_start_surf(struct Room *room)
 {
-    bros_stop(obj, 1, 1);
-    obj->back->u.bro.button->actionSet = obj->front->u.bro.button->actionSet = ACTIONS_SURF;
-    obj->back->action = obj->front->action = BRO_SURF_SET_OUT;
-    obj->back->u.bro.joined = obj->front->u.bro.joined = 1;
-    obj->back->state = obj->front->state = OBJ_STATE_PLAY;
-    bro_set_sprite(obj->back, BRO_SPRITE_MARIO_BOARDS);
-    bro_set_sprite(obj->front, BRO_SPRITE_LUIGI_BOARD_FALLS);
-    obj_restart_anim(obj->back, 1, 1, -1);
-    obj_restart_anim(obj->front, 1, 2, -1);
-    obj->back->stoppedByTiles = obj->front->stoppedByTiles = 0;
-    obj->front->speedX = 0x99;
-    obj->front->speedY = 0;
-    obj->front->cellX = obj->front->cellY = obj->back->cellX = obj->back->cellY = -1;
-    obj->back->depthLayer = 0xe;
-    obj->timer = 0;
-    obj->turned = 0;
-    obj->turnSpeed = 0;
-    obj->turnAngle = 0;
-    obj->braking = 0;
-    obj->drawnInFront = 2;
-    obj->pairMove = PAIR_MOVE_SURF;
+    bros_stop(room, 1, 1);
+    room->back->u.bro.button->actionSet = room->front->u.bro.button->actionSet = ACTIONS_SURF;
+    room->back->action = room->front->action = BRO_SURF_SET_OUT;
+    room->back->u.bro.joined = room->front->u.bro.joined = 1;
+    room->back->state = room->front->state = OBJ_STATE_PLAY;
+    bro_set_sprite(room->back, BRO_SPRITE_MARIO_BOARDS);
+    bro_set_sprite(room->front, BRO_SPRITE_LUIGI_BOARD_FALLS);
+    obj_restart_anim(room->back, 1, 1, -1);
+    obj_restart_anim(room->front, 1, 2, -1);
+    room->back->stoppedByTiles = room->front->stoppedByTiles = 0;
+    room->front->speedX = 0x99;
+    room->front->speedY = 0;
+    room->front->cellX = room->front->cellY = room->back->cellX = room->back->cellY = -1;
+    room->back->depthLayer = 0xe;
+    room->timer = 0;
+    room->turned = 0;
+    room->turnSpeed = 0;
+    room->turnAngle = 0;
+    room->braking = 0;
+    room->drawnInFront = 2;
+    room->pairMove = PAIR_MOVE_SURF;
     play_sound(0x59, -1);
 }
 
 /* The bros wait on their boards for the start; the buttons are put away. */
-void bros_ready_surf(struct Room *obj)
+void bros_ready_surf(struct Room *room)
 {
-    obj->together = 1;
-    bros_stop(obj, 1, 1);
-    bros_update_buttons(obj, 3);
-    obj->back->u.bro.button->actionSet = obj->front->u.bro.button->actionSet = ACTIONS_SURF_READY;
-    obj->back->action = obj->front->action = BRO_SURF_READY;
-    obj->back->u.bro.joined = obj->front->u.bro.joined = 1;
-    obj->front->u.bro.button->savedPos[0] = obj->front->u.bro.button->listPos[0];
-    obj->front->u.bro.button->listPos[0] = 0;
-    obj->back->u.bro.button->savedPosB[1] = obj->back->u.bro.button->listPos[1];
-    obj->back->u.bro.button->listPos[1] = 0;
+    room->together = 1;
+    bros_stop(room, 1, 1);
+    bros_update_buttons(room, 3);
+    room->back->u.bro.button->actionSet = room->front->u.bro.button->actionSet = ACTIONS_SURF_READY;
+    room->back->action = room->front->action = BRO_SURF_READY;
+    room->back->u.bro.joined = room->front->u.bro.joined = 1;
+    room->front->u.bro.button->savedPos[0] = room->front->u.bro.button->listPos[0];
+    room->front->u.bro.button->listPos[0] = 0;
+    room->back->u.bro.button->savedPosB[1] = room->back->u.bro.button->listPos[1];
+    room->back->u.bro.button->listPos[1] = 0;
 
-    obj->maySwitch = 0;
-    obj->drawnInFront = 2;
-    obj->pairMove = PAIR_MOVE_SURF;
+    room->maySwitch = 0;
+    room->drawnInFront = 2;
+    room->pairMove = PAIR_MOVE_SURF;
 }
 
 /* The whirlpool they touch pulls the bros in. */
-void bros_surf_into_whirlpool(struct Room *obj, u8 leavesRoom)
+void bros_surf_into_whirlpool(struct Room *room, u8 leavesRoom)
 {
     struct FieldObj *entry;
 
-    obj->back->action = obj->front->action = BRO_SURF_TO_WHIRLPOOL;
-    entry = obj->entries[obj->front->u.bro.contactIndex];
-    obj_start_straight_move(obj->front, MOVE_BY_SPEED, 0, TO_PIXELS(entry->posX), TO_PIXELS(entry->posY), 0,
+    room->back->action = room->front->action = BRO_SURF_TO_WHIRLPOOL;
+    entry = room->entries[room->front->u.bro.contactIndex];
+    obj_start_straight_move(room->front, MOVE_BY_SPEED, 0, TO_PIXELS(entry->posX), TO_PIXELS(entry->posY), 0,
                             0x200);
-    room_set_leaves_by_whirlpool(obj, leavesRoom);
+    room_set_leaves_by_whirlpool(room, leavesRoom);
 
-    obj->inAction = 1;
+    room->inAction = 1;
 }
 
 /* The bros get off their boards and walk again. */
-void bros_end_surf(struct Room *obj)
+void bros_end_surf(struct Room *room)
 {
-    obj->together = 0;
-    obj->back->u.bro.button->actionSet = obj->front->u.bro.button->actionSet = ACTIONS_NORMAL;
-    obj->back->action = obj->front->action = ACTION_STAND;
-    obj->back->u.bro.busy = obj->front->u.bro.busy = 0;
-    obj->back->u.bro.joined = obj->front->u.bro.joined = 0;
-    obj->back->blockedByOpenTop = obj->front->blockedByOpenTop = 1;
-    obj->back->airborne = obj->front->airborne = 0;
-    obj->front->walkSpeed = obj->front->moveSpeed = obj->walkSpeed;
-    obj->maySwitch = 1;
-    obj->back->state = OBJ_STATE_TURN_WALK;
-    obj->front->state = OBJ_STATE_TURN_WALK;
-    obj->drawnInFront = 0;
-    obj->pairMove = PAIR_MOVE_NONE;
+    room->together = 0;
+    room->back->u.bro.button->actionSet = room->front->u.bro.button->actionSet = ACTIONS_NORMAL;
+    room->back->action = room->front->action = ACTION_STAND;
+    room->back->u.bro.busy = room->front->u.bro.busy = 0;
+    room->back->u.bro.joined = room->front->u.bro.joined = 0;
+    room->back->blockedByOpenTop = room->front->blockedByOpenTop = 1;
+    room->back->airborne = room->front->airborne = 0;
+    room->front->walkSpeed = room->front->moveSpeed = room->walkSpeed;
+    room->maySwitch = 1;
+    room->back->state = OBJ_STATE_TURN_WALK;
+    room->front->state = OBJ_STATE_TURN_WALK;
+    room->drawnInFront = 0;
+    room->pairMove = PAIR_MOVE_NONE;
 
-    obj->front->u.bro.button->listPos[0] = obj->front->u.bro.button->savedPos[0];
-    obj->front->u.bro.button->savedPos[0] = 0xFF;
-    obj->back->u.bro.button->listPos[1] = obj->back->u.bro.button->savedPosB[1];
-    obj->back->u.bro.button->savedPosB[1] = -1;
-    bro_set_sprite(obj->back, BRO_SPRITE_MARIO);
-    bro_set_sprite(obj->front, BRO_SPRITE_LUIGI);
-    bros_join(obj, 1);
+    room->front->u.bro.button->listPos[0] = room->front->u.bro.button->savedPos[0];
+    room->front->u.bro.button->savedPos[0] = 0xFF;
+    room->back->u.bro.button->listPos[1] = room->back->u.bro.button->savedPosB[1];
+    room->back->u.bro.button->savedPosB[1] = -1;
+    bro_set_sprite(room->back, BRO_SPRITE_MARIO);
+    bro_set_sprite(room->front, BRO_SPRITE_LUIGI);
+    bros_join(room, 1);
 }
 
 extern s8 gSurfTurnAngles[];
@@ -128,7 +128,7 @@ extern u16 gWhirlpoolExits[];
 u8 bro_check_exit(void *obj, void *sub, u8 engage, u8 zoneFlag, ByteArg flag2);
 
 /* One frame of surfing (BRO_SURF and on). */
-void bros_step_surf(struct Room *obj)
+void bros_step_surf(struct Room *room)
 {
     s32 i;
     s32 oldTurn;
@@ -137,388 +137,390 @@ void bros_step_surf(struct Room *obj)
     u16 *p;
     struct FieldObj *back;
 
-    if (obj->back->u.bro.button->actionSet == ACTIONS_SURF_READY)
+    if (room->back->u.bro.button->actionSet == ACTIONS_SURF_READY)
     {
-        if (obj->back->jumpFrame >= 0)
-            OBJ_CALL(obj->back, syncFacing, 1);
+        if (room->back->jumpFrame >= 0)
+            OBJ_CALL(room->back, syncFacing, 1);
     }
     else
     {
-        if (obj->phase != ROOM_IDLE && obj->entering)
+        if (room->phase != ROOM_IDLE && room->entering)
         {
-            obj->front->stoppedByTiles = 0;
-            obj_step_move(obj->front, obj->entries);
-            obj_check_move_end(obj->front);
-            obj->entering = obj_move_running(obj->front);
-            if (obj->entering == 0)
+            room->front->stoppedByTiles = 0;
+            obj_step_move(room->front, room->entries);
+            obj_check_move_end(room->front);
+            room->entering = obj_move_running(room->front);
+            if (room->entering == 0)
             {
-                obj->front->stoppedByTiles = 1;
-                obj->front->followsFloor = 1;
-                obj->front->airborne = 0;
-                obj->back->hasShadow = obj->front->hasShadow = 1;
+                room->front->stoppedByTiles = 1;
+                room->front->followsFloor = 1;
+                room->front->airborne = 0;
+                room->back->hasShadow = room->front->hasShadow = 1;
             }
         }
 
-        if (obj->phase >= ROOM_PLAY)
+        if (room->phase >= ROOM_PLAY)
         {
-            switch (obj->back->action)
+            switch (room->back->action)
             {
             case BRO_SURF_SET_OUT:
-                bro_step_motion(obj->front, obj->entries);
-                obj->timer += obj->front->speedX;
-                if (obj->timer <= 0x1FFF)
+                bro_step_motion(room->front, room->entries);
+                room->timer += room->front->speedX;
+                if (room->timer <= 0x1FFF)
                     break;
-                obj->back->stoppedByTiles = obj->front->stoppedByTiles = 1;
-                obj->back->airborne = obj->front->airborne = 1;
-                obj->back->blockedByOpenTop = obj->front->blockedByOpenTop = 0;
-                obj->front->moveSpeed = obj->front->walkSpeed = 0;
-                obj->back->action = obj->front->action = BRO_SURF_LIE_DOWN;
-                OBJ_CALL(obj->back, syncFacing, 1);
-                obj->back->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-                obj->timer = 0;
+                room->back->stoppedByTiles = room->front->stoppedByTiles = 1;
+                room->back->airborne = room->front->airborne = 1;
+                room->back->blockedByOpenTop = room->front->blockedByOpenTop = 0;
+                room->front->moveSpeed = room->front->walkSpeed = 0;
+                room->back->action = room->front->action = BRO_SURF_LIE_DOWN;
+                OBJ_CALL(room->back, syncFacing, 1);
+                room->back->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+                room->timer = 0;
                 break;
 
             case BRO_SURF_LIE_DOWN:
-                if (!obj->front->sprite->flags.bits.animDone)
+                if (!room->front->sprite->flags.bits.animDone)
                     break;
-                obj->back->action = obj->front->action = BRO_SURF_PUSH_OFF;
-                OBJ_CALL(obj->back, syncFacing, 1);
-                obj->back->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+                room->back->action = room->front->action = BRO_SURF_PUSH_OFF;
+                OBJ_CALL(room->back, syncFacing, 1);
+                room->back->sprite->flags.bits.mode = ANIM_HOLD_LAST;
                 play_sound(0x58, -1);
                 break;
 
             case BRO_SURF_PUSH_OFF:
-                if (!obj->front->sprite->flags.bits.animDone)
+                if (!room->front->sprite->flags.bits.animDone)
                     break;
-                bro_set_sprite(obj->back, BRO_SPRITE_MARIO_SURF);
-                bro_set_sprite(obj->front, BRO_SPRITE_LUIGI_BOARD);
-                obj->back->airborne = obj->front->airborne = 0;
-                obj->back->action = obj->front->action = BRO_SURF;
+                bro_set_sprite(room->back, BRO_SPRITE_MARIO_SURF);
+                bro_set_sprite(room->front, BRO_SPRITE_LUIGI_BOARD);
+                room->back->airborne = room->front->airborne = 0;
+                room->back->action = room->front->action = BRO_SURF;
                 /* fall through */
             case BRO_SURF:
-                if (obj->phase == ROOM_PLAY)
+                if (room->phase == ROOM_PLAY)
                 {
-                    if (obj->front->zOffset == 0 && room_test_keys(obj, KEYS_FRONT_BUTTON))
+                    if (room->front->zOffset == 0 && room_test_keys(room, KEYS_FRONT_BUTTON))
                     {
-                        if (obj->braking)
+                        if (room->braking)
                         {
-                            obj_jump_at_speed(obj->front, 0x200, 0x3F, obj->front->moveSpeed);
-                            obj->lowJump = 1;
+                            obj_jump_at_speed(room->front, 0x200, 0x3F, room->front->moveSpeed);
+                            room->lowJump = 1;
                         }
                         else
                         {
-                            obj_jump_at_speed(obj->front, 0x3F8, 0x3F, obj->front->moveSpeed);
-                            obj->lowJump = 0;
+                            obj_jump_at_speed(room->front, 0x3F8, 0x3F, room->front->moveSpeed);
+                            room->lowJump = 0;
                         }
                         play_sound(SOUND_BRO_JUMP, -1);
                     }
-                    if (room_test_keys(obj, KEYS_CHANGE_PLACES) || room_test_keys(obj, KEYS_BACK_BUTTON))
-                        play_buzzer(obj);
+                    if (room_test_keys(room, KEYS_CHANGE_PLACES) || room_test_keys(room, KEYS_BACK_BUTTON))
+                        play_buzzer(room);
                 }
-                if (obj->front->jumpFrame != -1)
-                    obj->back->action = obj->front->action = BRO_SURF_RISE;
+                if (room->front->jumpFrame != -1)
+                    room->back->action = room->front->action = BRO_SURF_RISE;
                 /* fall through */
             case BRO_SURF_RISE:
             case BRO_SURF_FALL:
             case BRO_SURF_SPLASH:
-                if (obj->back->action == BRO_SURF_SPLASH)
+                if (room->back->action == BRO_SURF_SPLASH)
                 {
-                    s32 spd = obj->front->moveSpeed;
+                    s32 spd = room->front->moveSpeed;
                     s32 slowed;
 
-                    if (obj_dir(obj->front) == (obj->front->heading >> 5))
+                    if (obj_dir(room->front) == (room->front->heading >> 5))
                         slowed = spd - 0xC;
                     else
                         slowed = spd - 0x80;
-                    obj->front->moveSpeed = slowed;
-                    if (obj->front->moveSpeed < 0)
-                        obj->front->moveSpeed = 0;
+                    room->front->moveSpeed = slowed;
+                    if (room->front->moveSpeed < 0)
+                        room->front->moveSpeed = 0;
                 }
-                if (obj->timer > 0)
-                    obj->timer--;
-                if (obj->phase == ROOM_PLAY && !obj->front->moveMode && !obj->front->moveHeld)
+                if (room->timer > 0)
+                    room->timer--;
+                if (room->phase == ROOM_PLAY && !room->front->moveMode && !room->front->moveHeld)
                 {
-                    if (obj->timer == 0 && obj->front->moveSpeed > 0x18)
+                    if (room->timer == 0 && room->front->moveSpeed > 0x18)
                     {
-                        if (obj->front->action == BRO_SURF)
+                        if (room->front->action == BRO_SURF)
                         {
-                            u16 *row = &gSurfTurnKeys[obj->front->dir * 4];
+                            u16 *row = &gSurfTurnKeys[room->front->dir * 4];
                             s32 j;
 
                             for (j = 0; j < 4; j++, row++)
                             {
-                                if ((obj->keys->held & DPAD_ANY) == *row)
+                                if ((room->keys->held & DPAD_ANY) == *row)
                                 {
-                                    ((struct Lo3BitsU *)&FIELD_OBJ_BYTE(obj->front, 0x24))->lo3 +=
+                                    ((struct Lo3BitsU *)&FIELD_OBJ_BYTE(room->front, 0x24))->lo3 +=
                                         gSurfTurnAngles[j] / 32;
                                     break;
                                 }
                             }
                         }
-                        else if (obj->front->action >= BRO_SURF_RISE && obj->front->action <= BRO_SURF_FALL)
+                        else if (room->front->action >= BRO_SURF_RISE && room->front->action <= BRO_SURF_FALL)
                         {
-                            u8 dirv = *(gDpadHeadingTable + ((obj->keys->held & DPAD_ANY) >> 4));
+                            u8 dirv = *(gDpadHeadingTable + ((room->keys->held & DPAD_ANY) >> 4));
 
                             if (dirv != 0xFF)
-                                obj->front->dir = dirv >> 5;
+                                room->front->dir = dirv >> 5;
                         }
                     }
-                    if (obj->front->action == BRO_SURF && obj->turnAngle == 0)
-                        obj->front->heading = DIR8_HEADING(obj->front->dir);
-                    obj->braking = 0;
-                    if (obj->front->moveSpeed > 0xFF && obj->turnAngle == 0)
+                    if (room->front->action == BRO_SURF && room->turnAngle == 0)
+                        room->front->heading = DIR8_HEADING(room->front->dir);
+                    room->braking = 0;
+                    if (room->front->moveSpeed > 0xFF && room->turnAngle == 0)
                     {
-                        u16 *row = &gSurfBrakeKeys[obj->front->dir * 3];
+                        u16 *row = &gSurfBrakeKeys[room->front->dir * 3];
                         s32 j;
 
                         for (j = 0; j < 3; j++, row++)
                         {
-                            if ((obj->keys->held & DPAD_ANY) == *row)
+                            if ((room->keys->held & DPAD_ANY) == *row)
                             {
-                                obj->braking = 1;
-                                obj->front->moveSpeed -= 12;
-                                if (obj->front->moveSpeed <= 0xFF)
-                                    obj->front->moveSpeed = 0x100;
+                                room->braking = 1;
+                                room->front->moveSpeed -= 12;
+                                if (room->front->moveSpeed <= 0xFF)
+                                    room->front->moveSpeed = 0x100;
                                 break;
                             }
                         }
                     }
-                    if (obj->front->action == BRO_SURF && !obj->braking)
+                    if (room->front->action == BRO_SURF && !room->braking)
                     {
-                        obj->front->moveSpeed += 0x19;
-                        if (obj->front->moveSpeed > 0x300)
-                            obj->front->moveSpeed = 0x300;
+                        room->front->moveSpeed += 0x19;
+                        if (room->front->moveSpeed > 0x300)
+                            room->front->moveSpeed = 0x300;
                     }
                 }
-                if (obj->turnAngle != 0)
+                if (room->turnAngle != 0)
                 {
-                    obj->turnSpeed = arc_tan2(obj->front->moveSpeed, 0x1D);
-                    if (obj->turnAngle < 0)
-                        obj->turnSpeed = -obj->turnSpeed;
-                    oldTurn = obj->turned;
-                    obj->turned = oldTurn + obj->turnSpeed;
-                    obj->front->heading = obj->turnFrom + obj->turned / 256;
-                    if (obj->turnAngle > 0)
+                    room->turnSpeed = arc_tan2(room->front->moveSpeed, 0x1D);
+                    if (room->turnAngle < 0)
+                        room->turnSpeed = -room->turnSpeed;
+                    oldTurn = room->turned;
+                    room->turned = oldTurn + room->turnSpeed;
+                    room->front->heading = room->turnFrom + room->turned / 256;
+                    if (room->turnAngle > 0)
                     {
                         if (oldTurn <= 0x1554)
                         {
-                            if (obj->turned > 0x1554)
-                                obj->front->dir = obj->turnFrom / 32 + 1;
+                            if (room->turned > 0x1554)
+                                room->front->dir = room->turnFrom / 32 + 1;
                         }
-                        else if (oldTurn <= 0x3554 && obj->turned > 0x3554)
-                            obj->front->dir = obj->turnFrom / 32 + 2;
+                        else if (oldTurn <= 0x3554 && room->turned > 0x3554)
+                            room->front->dir = room->turnFrom / 32 + 2;
                     }
                     else if (oldTurn > -0x1555)
                     {
-                        if (obj->turned <= -0x1555)
-                            obj->front->dir = obj->turnFrom / 32 - 1;
+                        if (room->turned <= -0x1555)
+                            room->front->dir = room->turnFrom / 32 - 1;
                     }
-                    else if (oldTurn > -0x3555 && obj->turned <= -0x3555)
-                        obj->front->dir = obj->turnFrom / 32 - 2;
-                    if ((obj->turnAngle > 0 && (obj->turnAngle << 8) <= obj->turned) ||
-                        (obj->turnAngle < 0 && (obj->turnAngle << 8) >= obj->turned))
+                    else if (oldTurn > -0x3555 && room->turned <= -0x3555)
+                        room->front->dir = room->turnFrom / 32 - 2;
+                    if ((room->turnAngle > 0 && (room->turnAngle << 8) <= room->turned) ||
+                        (room->turnAngle < 0 && (room->turnAngle << 8) >= room->turned))
                     {
-                        obj->front->heading = obj->turnFrom + obj->turnAngle;
-                        obj->front->dir = obj->front->heading >> 5;
-                        obj->turnAngle = 0;
-                        obj->turnSpeed = 0;
-                        obj->turned = 0;
+                        room->front->heading = room->turnFrom + room->turnAngle;
+                        room->front->dir = room->front->heading >> 5;
+                        room->turnAngle = 0;
+                        room->turnSpeed = 0;
+                        room->turned = 0;
                     }
                 }
-                obj->front->speedX = obj->front->moveSpeed * gSineTable[obj->front->heading] / 0x4000;
-                obj->front->speedY = -obj->front->moveSpeed * gCosineTable[obj->front->heading] / 0x4000;
-                bro_step_motion(obj->front, obj->entries);
-                switch (obj->back->action)
+                room->front->speedX = room->front->moveSpeed * gSineTable[room->front->heading] / 0x4000;
+                room->front->speedY = -room->front->moveSpeed * gCosineTable[room->front->heading] / 0x4000;
+                bro_step_motion(room->front, room->entries);
+                switch (room->back->action)
                 {
                 case BRO_SURF_RISE:
-                    if (obj->front->speedZ < 0)
-                        obj->back->action = obj->front->action = BRO_SURF_FALL;
+                    if (room->front->speedZ < 0)
+                        room->back->action = room->front->action = BRO_SURF_FALL;
                     break;
                 case BRO_SURF_FALL:
-                    if (obj->front->jumpFrame == -1)
+                    if (room->front->jumpFrame == -1)
                     {
-                        obj->back->action = obj->front->action = BRO_SURF_SPLASH;
+                        room->back->action = room->front->action = BRO_SURF_SPLASH;
                         play_sound(SOUND_SPLASH, -1);
                     }
-                    else if (obj->front->speedZ > 0)
-                        obj->back->action = obj->front->action = BRO_SURF_RISE;
+                    else if (room->front->speedZ > 0)
+                        room->back->action = room->front->action = BRO_SURF_RISE;
                     break;
                 case BRO_SURF_SPLASH:
-                    if (obj->front->sprite->flags.bits.animDone)
-                        obj->back->action = obj->front->action = BRO_SURF;
-                    else if (obj->front->speedZ > 0)
-                        obj->back->action = obj->front->action = BRO_SURF_RISE;
+                    if (room->front->sprite->flags.bits.animDone)
+                        room->back->action = room->front->action = BRO_SURF;
+                    else if (room->front->speedZ > 0)
+                        room->back->action = room->front->action = BRO_SURF_RISE;
                     break;
                 }
-                if (obj->front->action == obj->front->prev.action && obj->front->dir == obj->front->prev.dir)
+                if (room->front->action == room->front->prev.action &&
+                    room->front->dir == room->front->prev.dir)
                     break;
-                OBJ_CALL(obj->front, syncFacing, 1);
-                OBJ_CALL(obj->back, syncFacing, 1);
-                if (obj->front->action != BRO_SURF_SPLASH)
+                OBJ_CALL(room->front, syncFacing, 1);
+                OBJ_CALL(room->back, syncFacing, 1);
+                if (room->front->action != BRO_SURF_SPLASH)
                     break;
-                obj->front->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-                obj->back->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+                room->front->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+                room->back->sprite->flags.bits.mode = ANIM_HOLD_LAST;
                 break;
 
             case BRO_SURF_TO_WHIRLPOOL:
-                obj_step_move(obj->front, obj->entries);
-                if (obj_move_running(obj->front))
+                obj_step_move(room->front, room->entries);
+                if (obj_move_running(room->front))
                     break;
-                obj->timer = 0x3C;
-                obj->back->action = obj->front->action = BRO_SURF_WHIRL;
+                room->timer = 0x3C;
+                room->back->action = room->front->action = BRO_SURF_WHIRL;
                 break;
 
             case BRO_SURF_WHIRL:
-                if ((obj->timer % 2) == 0)
-                    obj->front->dir += 1;
-                if (obj->timer > 0)
-                    obj->timer--;
-                if (obj->timer != 0)
+                if ((room->timer % 2) == 0)
+                    room->front->dir += 1;
+                if (room->timer > 0)
+                    room->timer--;
+                if (room->timer != 0)
                     break;
-                obj->back->action = obj->front->action = BRO_SURF_SINK;
-                bro_set_sprite(obj->back, BRO_SPRITE_MARIO_SINK);
-                bro_set_sprite(obj->front, BRO_SPRITE_LUIGI_BOARD_SINKS);
-                obj_restart_anim(obj->back, 1, -1, -1);
-                obj_restart_anim(obj->front, 1, -1, -1);
-                obj->back->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-                obj->front->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+                room->back->action = room->front->action = BRO_SURF_SINK;
+                bro_set_sprite(room->back, BRO_SPRITE_MARIO_SINK);
+                bro_set_sprite(room->front, BRO_SPRITE_LUIGI_BOARD_SINKS);
+                obj_restart_anim(room->back, 1, -1, -1);
+                obj_restart_anim(room->front, 1, -1, -1);
+                room->back->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+                room->front->sprite->flags.bits.mode = ANIM_HOLD_LAST;
                 break;
 
             case BRO_SURF_SINK:
-                if (obj->front->sprite->flags.bits.animDone)
+                if (room->front->sprite->flags.bits.animDone)
                 {
-                    obj_set_visible(obj->front, 0);
-                    obj_set_active(obj->front, 0);
+                    obj_set_visible(room->front, 0);
+                    obj_set_active(room->front, 0);
                 }
-                if (obj->back->sprite->flags.bits.animDone)
+                if (room->back->sprite->flags.bits.animDone)
                 {
-                    obj_set_visible(obj->back, 0);
-                    obj_set_active(obj->back, 0);
+                    obj_set_visible(room->back, 0);
+                    obj_set_active(room->back, 0);
                 }
-                if (obj->front->visible || obj->back->visible || !obj->leavesByWhirlpool)
+                if (room->front->visible || room->back->visible || !room->leavesByWhirlpool)
                     break;
                 p = gWhirlpoolExits;
 
-                while (*p != obj->room)
+                while (*p != room->room)
                     p += 8;
-                *(u8 **)((u8 *)obj + 0xE4) = (u8 *)p + 4;
-                bros_end_surf(obj);
-                room_start_fade(obj, 2, 0x10, 0, 0xFFFF, 0xFFFF);
-                obj->front->u.bro.busy = 1;
-                obj->back->u.bro.busy = 1;
-                obj->inAction = 0;
-                obj->phase = ROOM_CHANGE_ROOM_SURFING;
+                *(u8 **)((u8 *)room + 0xE4) = (u8 *)p + 4;
+                bros_end_surf(room);
+                room_start_fade(room, 2, 0x10, 0, 0xFFFF, 0xFFFF);
+                room->front->u.bro.busy = 1;
+                room->back->u.bro.busy = 1;
+                room->inAction = 0;
+                room->phase = ROOM_CHANGE_ROOM_SURFING;
                 break;
 
             case BRO_SURF_ASHORE:
-                if (obj->timer > 0xFFF)
+                if (room->timer > 0xFFF)
                 {
-                    obj->front->moveSpeed -= 8;
-                    if (obj->front->moveSpeed <= 7)
-                        obj->front->moveSpeed = 8;
-                    obj->front->speedX = obj->front->moveSpeed * gSineTable[obj->front->heading] / 0x4000;
-                    obj->front->speedY = -obj->front->moveSpeed * gCosineTable[obj->front->heading] / 0x4000;
+                    room->front->moveSpeed -= 8;
+                    if (room->front->moveSpeed <= 7)
+                        room->front->moveSpeed = 8;
+                    room->front->speedX = room->front->moveSpeed * gSineTable[room->front->heading] / 0x4000;
+                    room->front->speedY =
+                        -room->front->moveSpeed * gCosineTable[room->front->heading] / 0x4000;
                 }
-                obj->timer += obj->front->moveSpeed;
-                bro_step_motion(obj->front, obj->entries);
-                if (obj->timer > 0x4FFF)
+                room->timer += room->front->moveSpeed;
+                bro_step_motion(room->front, room->entries);
+                if (room->timer > 0x4FFF)
                 {
-                    obj->back->blockedByOpenTop = obj->front->blockedByOpenTop = 1;
-                    obj->back->airborne = obj->front->airborne = 0;
-                    obj->front->state = OBJ_STATE_TURN_WALK;
-                    bro_set_sprite(obj->back, BRO_SPRITE_MARIO);
-                    obj_start_straight_move(obj->back, MOVE_BY_FRAMES, 1,
-                                            -(gSineTable[obj->front->heading] * 24) / 0x4000,
-                                            gCosineTable[obj->front->heading] * 24 / 0x4000, 0, 0x19);
-                    obj_start_jump(obj->back, 1, 0x20);
-                    obj->back->action = obj->front->action = BRO_SURF_OFF_UP;
-                    OBJ_CALL(obj->back, syncFacing, 1);
+                    room->back->blockedByOpenTop = room->front->blockedByOpenTop = 1;
+                    room->back->airborne = room->front->airborne = 0;
+                    room->front->state = OBJ_STATE_TURN_WALK;
+                    bro_set_sprite(room->back, BRO_SPRITE_MARIO);
+                    obj_start_straight_move(room->back, MOVE_BY_FRAMES, 1,
+                                            -(gSineTable[room->front->heading] * 24) / 0x4000,
+                                            gCosineTable[room->front->heading] * 24 / 0x4000, 0, 0x19);
+                    obj_start_jump(room->back, 1, 0x20);
+                    room->back->action = room->front->action = BRO_SURF_OFF_UP;
+                    OBJ_CALL(room->back, syncFacing, 1);
                     play_sound(SOUND_BRO_JUMP, -1);
                 }
                 break;
 
             case BRO_SURF_OFF_UP:
-                if (obj->back->speedZ < 0)
+                if (room->back->speedZ < 0)
                 {
-                    obj->back->action = obj->front->action = BRO_SURF_OFF_DOWN;
-                    OBJ_CALL(obj->back, syncFacing, 1);
+                    room->back->action = room->front->action = BRO_SURF_OFF_DOWN;
+                    OBJ_CALL(room->back, syncFacing, 1);
                 }
                 /* fall through */
             case BRO_SURF_OFF_DOWN:
-                obj_step_move(obj->back, obj->entries);
-                obj_check_move_end(obj->back);
-                bro_settle_on_floor(obj->back, obj->entries, 0, 0);
-                if (obj->back->jumpFrame != -1)
+                obj_step_move(room->back, room->entries);
+                obj_check_move_end(room->back);
+                bro_settle_on_floor(room->back, room->entries, 0, 0);
+                if (room->back->jumpFrame != -1)
                     break;
-                obj_end_move(obj->back);
-                obj->back->heading = DIR8_HEADING(obj->back->dir);
-                obj->back->state = OBJ_STATE_TURN_WALK;
-                obj->front->state = OBJ_STATE_PLAY;
-                obj->back->action = obj->front->action = BRO_SURF_LIFT_HEAD;
-                OBJ_CALL(obj->front, syncFacing, 1);
-                obj->front->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+                obj_end_move(room->back);
+                room->back->heading = DIR8_HEADING(room->back->dir);
+                room->back->state = OBJ_STATE_TURN_WALK;
+                room->front->state = OBJ_STATE_PLAY;
+                room->back->action = room->front->action = BRO_SURF_LIFT_HEAD;
+                OBJ_CALL(room->front, syncFacing, 1);
+                room->front->sprite->flags.bits.mode = ANIM_HOLD_LAST;
                 break;
 
             case BRO_SURF_LIFT_HEAD:
-                if (!obj->front->sprite->flags.bits.animDone)
+                if (!room->front->sprite->flags.bits.animDone)
                     break;
-                obj->back->state = OBJ_STATE_PLAY;
-                obj->front->state = OBJ_STATE_STILL;
-                obj->back->action = obj->front->action = BRO_SURF_PULL_UP;
-                bro_set_sprite(obj->back, BRO_SPRITE_MARIO_SURF);
-                OBJ_CALL(obj->back, syncFacing, 1);
-                obj->back->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+                room->back->state = OBJ_STATE_PLAY;
+                room->front->state = OBJ_STATE_STILL;
+                room->back->action = room->front->action = BRO_SURF_PULL_UP;
+                bro_set_sprite(room->back, BRO_SPRITE_MARIO_SURF);
+                OBJ_CALL(room->back, syncFacing, 1);
+                room->back->sprite->flags.bits.mode = ANIM_HOLD_LAST;
                 break;
 
             case BRO_SURF_PULL_UP:
-                if (!obj->back->sprite->flags.bits.animDone)
+                if (!room->back->sprite->flags.bits.animDone)
                     break;
-                obj->back->state = OBJ_STATE_PLAY;
-                obj->front->state = OBJ_STATE_PLAY;
-                obj->back->action = obj->front->action = BRO_SURF_SHAKE_OFF;
-                OBJ_CALL(obj->back, syncFacing, 1);
-                OBJ_CALL(obj->front, syncFacing, 1);
-                obj->front->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+                room->back->state = OBJ_STATE_PLAY;
+                room->front->state = OBJ_STATE_PLAY;
+                room->back->action = room->front->action = BRO_SURF_SHAKE_OFF;
+                OBJ_CALL(room->back, syncFacing, 1);
+                OBJ_CALL(room->front, syncFacing, 1);
+                room->front->sprite->flags.bits.mode = ANIM_HOLD_LAST;
                 play_sound(SOUND_SWIM, -1);
                 break;
 
             case BRO_SURF_SHAKE_OFF:
-                if (!obj->front->sprite->flags.bits.animDone)
+                if (!room->front->sprite->flags.bits.animDone)
                     break;
-                obj->back->state = OBJ_STATE_TURN_WALK;
-                obj->front->state = OBJ_STATE_TURN_WALK;
-                obj->front->dir += 4;
-                obj->front->heading = DIR8_HEADING(obj->front->dir);
-                bro_set_sprite(obj->back, BRO_SPRITE_MARIO);
-                bro_set_sprite(obj->front, BRO_SPRITE_LUIGI);
+                room->back->state = OBJ_STATE_TURN_WALK;
+                room->front->state = OBJ_STATE_TURN_WALK;
+                room->front->dir += 4;
+                room->front->heading = DIR8_HEADING(room->front->dir);
+                bro_set_sprite(room->back, BRO_SPRITE_MARIO);
+                bro_set_sprite(room->front, BRO_SPRITE_LUIGI);
                 sound_stop_song(SOUND_SWIM);
                 {
-                    s32 px = obj->front->posX;
-                    s32 py = obj->front->posY;
-                    u8 dir = DIR8_HEADING(obj->front->dir ^ 4);
-                    s32 spd = obj->followDistance;
+                    s32 px = room->front->posX;
+                    s32 py = room->front->posY;
+                    u8 dir = DIR8_HEADING(room->front->dir ^ 4);
+                    s32 spd = room->followDistance;
 
                     px += gSineTable[dir] * spd / 0x4000;
                     py -= gCosineTable[dir] * spd / 0x4000;
-                    obj_start_straight_move(obj->back, MOVE_BY_SPEED, 0, px / 256, py / 256, 0,
-                                            obj->back->moveSpeed);
+                    obj_start_straight_move(room->back, MOVE_BY_SPEED, 0, px / 256, py / 256, 0,
+                                            room->back->moveSpeed);
                 }
-                back = obj->back;
+                back = room->back;
 
                 back->moveStopsAtTiles = 1;
                 back->moveStopsAtObjs = 1;
-                obj->front->u.bro.busy = 1;
-                obj->front->speedX = obj->front->speedY = 0;
-                obj->back->action = obj->front->action = BRO_SURF_BACK;
+                room->front->u.bro.busy = 1;
+                room->front->speedX = room->front->speedY = 0;
+                room->back->action = room->front->action = BRO_SURF_BACK;
                 break;
 
             case BRO_SURF_BACK:
-                obj_step_move(obj->back, obj->entries);
-                obj_check_move_end(obj->back);
-                if (obj_move_running(obj->back))
+                obj_step_move(room->back, room->entries);
+                obj_check_move_end(room->back);
+                if (obj_move_running(room->back))
                     break;
-                obj_end_move(obj->back);
-                bros_end_surf(obj);
+                obj_end_move(room->back);
+                bros_end_surf(room);
                 return;
 
             case BRO_SURF_STOP:
@@ -526,32 +528,33 @@ void bros_step_surf(struct Room *obj)
                 break;
             }
         }
-        if ((obj->phase <= ROOM_PLAY || obj->phase == ROOM_CHANGE_ROOM || obj->phase == ROOM_MENU) &&
-            !obj->entering && obj->back->action > BRO_SURF_PUSH_OFF && obj->back->action <= BRO_SURF_SPLASH)
+        if ((room->phase <= ROOM_PLAY || room->phase == ROOM_CHANGE_ROOM || room->phase == ROOM_MENU) &&
+            !room->entering && room->back->action > BRO_SURF_PUSH_OFF &&
+            room->back->action <= BRO_SURF_SPLASH)
         {
-            s32 saved18 = obj->front->zOffset;
+            s32 saved18 = room->front->zOffset;
 
-            obj->front->zOffset = 0;
-            f = OBJ_CALL(obj->front, stopAtTiles);
-            obj->front->zOffset = saved18;
-            if (obj->back->action == BRO_SURF && f != 0)
+            room->front->zOffset = 0;
+            f = OBJ_CALL(room->front, stopAtTiles);
+            room->front->zOffset = saved18;
+            if (room->back->action == BRO_SURF && f != 0)
             {
-                if (((obj->front->dir ^ 1) & 1) != 0)
+                if (((room->front->dir ^ 1) & 1) != 0)
                 {
-                    if (((f >> (obj->front->dir >> 1)) & 1) != 0)
+                    if (((f >> (room->front->dir >> 1)) & 1) != 0)
                     {
                         s32 ok;
 
-                        if (obj->front->dir == DIR8_UP || obj->front->dir == DIR8_LEFT ||
-                            obj->front->dir == DIR8_RIGHT)
+                        if (room->front->dir == DIR8_UP || room->front->dir == DIR8_LEFT ||
+                            room->front->dir == DIR8_RIGHT)
                         {
                             s32 nx, ny;
-                            nx = obj->front->posX + (obj->front->dir == DIR8_RIGHT
-                                                         ? obj->front->tileBoxWidth
-                                                         : -obj->front->tileBoxWidth) /
-                                                        2;
-                            ny = obj->front->posY + obj->front->boxOfsY - obj->front->tileBoxDepth;
-                            switch ((u32)obj->front->dir)
+                            nx = room->front->posX + (room->front->dir == DIR8_RIGHT
+                                                          ? room->front->tileBoxWidth
+                                                          : -room->front->tileBoxWidth) /
+                                                         2;
+                            ny = room->front->posY + room->front->boxOfsY - room->front->tileBoxDepth;
+                            switch ((u32)room->front->dir)
                             {
                             case 0:
                                 ny -= 0x100;
@@ -568,58 +571,58 @@ void bros_step_surf(struct Room *obj)
                             ny = (ny + 0xFF) & ~0xFF;
                             for (i = 2; i != 0; i--)
                             {
-                                struct MapTile *tile = field_map_tile_at(obj->map, TO_CELL(nx), TO_CELL(ny));
+                                struct MapTile *tile = field_map_tile_at(room->map, TO_CELL(nx), TO_CELL(ny));
 
                                 if (tile->kind != 2 ||
-                                    (obj->front->dir == DIR8_UP && tile->floorSlope != 6) ||
-                                    (obj->front->dir == DIR8_LEFT && tile->floorSlope != 5) ||
-                                    (obj->front->dir == DIR8_RIGHT && tile->floorSlope != 4))
+                                    (room->front->dir == DIR8_UP && tile->floorSlope != 6) ||
+                                    (room->front->dir == DIR8_LEFT && tile->floorSlope != 5) ||
+                                    (room->front->dir == DIR8_RIGHT && tile->floorSlope != 4))
                                 {
                                     ok = FALSE;
                                     break;
                                 }
-                                if (obj->front->dir == DIR8_UP)
-                                    nx += obj->front->tileBoxWidth;
+                                if (room->front->dir == DIR8_UP)
+                                    nx += room->front->tileBoxWidth;
                                 else
-                                    ny += obj->front->tileBoxDepth;
+                                    ny += room->front->tileBoxDepth;
                             }
                         }
                         else
                             ok = FALSE;
                         if (ok)
                         {
-                            obj->timer = 0;
-                            obj->front->heading = DIR8_HEADING(obj->front->dir);
-                            obj->front->speedX = gSineTable[obj->front->heading] * 0x200 / 0x4000;
-                            obj->front->speedY = -(gCosineTable[obj->front->heading] * 0x200) / 0x4000;
-                            obj->front->walkSpeed = obj->front->moveSpeed = 0x200;
-                            obj->back->action = obj->front->action = BRO_SURF_ASHORE;
-                            OBJ_CALL(obj->back, syncFacing, 1);
-                            OBJ_CALL(obj->front, syncFacing, 1);
+                            room->timer = 0;
+                            room->front->heading = DIR8_HEADING(room->front->dir);
+                            room->front->speedX = gSineTable[room->front->heading] * 0x200 / 0x4000;
+                            room->front->speedY = -(gCosineTable[room->front->heading] * 0x200) / 0x4000;
+                            room->front->walkSpeed = room->front->moveSpeed = 0x200;
+                            room->back->action = room->front->action = BRO_SURF_ASHORE;
+                            OBJ_CALL(room->back, syncFacing, 1);
+                            OBJ_CALL(room->front, syncFacing, 1);
                             play_sound(0x8A, -1);
                         }
                         else
-                            obj->front->moveSpeed = 0x19;
+                            room->front->moveSpeed = 0x19;
                     }
                     else
-                        obj->front->moveSpeed = 0x19;
+                        room->front->moveSpeed = 0x19;
                 }
                 else
-                    obj->front->moveSpeed = 0x19;
+                    room->front->moveSpeed = 0x19;
             }
             one = 1;
-            if (obj->front->zOffset < 0)
-                obj->front->zOffset = 0;
-            if (obj->front->action == BRO_SURF)
-                bro_check_exit(obj, obj->front, 1, 1, one);
+            if (room->front->zOffset < 0)
+                room->front->zOffset = 0;
+            if (room->front->action == BRO_SURF)
+                bro_check_exit(room, room->front, 1, 1, one);
         }
-        if (obj->back->action <= BRO_SURF_ASHORE)
+        if (room->back->action <= BRO_SURF_ASHORE)
         {
-            BACK_BRO_PUT_ONTO_FRONT(obj);
-            obj->back->dir = obj->front->dir;
-            obj->back->heading = obj->front->heading;
+            BACK_BRO_PUT_ONTO_FRONT(room);
+            room->back->dir = room->front->dir;
+            room->back->heading = room->front->heading;
         }
     }
-    obj_check_move_end(obj->front);
-    obj_check_move_end(obj->back);
+    obj_check_move_end(room->front);
+    obj_check_move_end(room->back);
 }

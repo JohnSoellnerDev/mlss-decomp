@@ -62,7 +62,7 @@ extern const u8 gBattleStarFaces[][5]; /* kind (0: triangle, else quad), then th
 
 /* One frame of the star that turns out of the picture before a battle: a solid with 20 corners and 26 faces,
  * drawn by hand into a bitmap, until it fills the screen. */
-void room_step_battle_star(struct Room *obj)
+void room_step_battle_star(struct Room *room)
 {
     s32 n;
     u32 vtx;
@@ -80,46 +80,46 @@ void room_step_battle_star(struct Room *obj)
     struct CullFlag cull;
     struct CullFlag cull2;
 
-    switch ((s8)obj->gfxState)
+    switch ((s8)room->gfxState)
     {
     case 0:
         gSys.oamHold = 1;
         gBgRequestPtr->bg0On = 0;
-        task_pause(&obj->script->base->task);
-        if (obj->fader != NULL)
-            palette_fader_destroy(obj->fader, 3);
-        obj->fader = NULL;
-        field_script_free_text(obj->script);
-        if (obj->ringWipe != NULL)
-            ring_wipe_destroy(obj->ringWipe, 3);
-        obj->ringWipe = NULL;
-        if (obj->map != NULL)
-            field_map_destroy(obj->map, 3);
-        obj->map = NULL;
-        if (obj->entryTask != NULL)
+        task_pause(&room->script->base->task);
+        if (room->fader != NULL)
+            palette_fader_destroy(room->fader, 3);
+        room->fader = NULL;
+        field_script_free_text(room->script);
+        if (room->ringWipe != NULL)
+            ring_wipe_destroy(room->ringWipe, 3);
+        room->ringWipe = NULL;
+        if (room->map != NULL)
+            field_map_destroy(room->map, 3);
+        room->map = NULL;
+        if (room->entryTask != NULL)
         {
-            obj->entryTask->vtable = gRoomTriggerTaskClass;
-            task_remove(obj->entryTask, 3);
+            room->entryTask->vtable = gRoomTriggerTaskClass;
+            task_remove(room->entryTask, 3);
         }
-        obj->entryTask = NULL;
-        room_keep_palettes(obj, 0xFFFF, 0xFFFF);
+        room->entryTask = NULL;
+        room_keep_palettes(room, 0xFFFF, 0xFFFF);
         set_vblank_handler(NULL, 0);
         DmaStop(0);
-        obj->gfxState++;
+        room->gfxState++;
         break;
     case 1:
-        if (obj->oamTask != NULL)
-            task_remove(obj->oamTask, 3);
-        obj->oamTask = NULL;
+        if (room->oamTask != NULL)
+            task_remove(room->oamTask, 3);
+        room->oamTask = NULL;
         for (n = 0; n < 128; n++)
         {
             if (gSys.oam[0][n].attr2.bits.priority == 0)
                 gSys.oam[0][n].attr2.bits.priority = 1;
         }
-        if (obj->callbacksPending)
+        if (room->callbacksPending)
         {
             sprites_free();
-            obj->callbacksPending = 0;
+            room->callbacksPending = 0;
         }
         STORE_NEW(gBattleStarGfx, canvas_init(heap_new(sizeof(struct Canvas), 0, gPointModelAnimTag, 1),
                                               0xB000, 0xA800, 0xF));
@@ -130,7 +130,7 @@ void room_step_battle_star(struct Room *obj)
         gBattleStarAngleY = 0;
         gBattleStarAngleZ = 0;
         gBattleStarScale = 0;
-        obj->gfxState++;
+        room->gfxState++;
         break;
     case 2:
         canvas_upload_map(gBattleStarGfx);
@@ -140,13 +140,13 @@ void room_step_battle_star(struct Room *obj)
         CpuCopy32(gGradientPaletteTable, BG_PALETTE(15), 0x20);
         gSys.bgPalDirty |= 0x8000;
         gBgRequestPtr->bg0On = 1;
-        if (obj->together || obj->switching)
-            play_sound(gSlotValueTable[obj->battleStart], -1);
-        else if (obj->transitionToBattle)
-            play_sound(gSlotValueTable[(obj->battleBro + 1) * 6 + obj->battleStart], -1);
+        if (room->together || room->switching)
+            play_sound(gSlotValueTable[room->battleStart], -1);
+        else if (room->transitionToBattle)
+            play_sound(gSlotValueTable[(room->battleBro + 1) * 6 + room->battleStart], -1);
         else
-            play_sound(gSlotValueTable[(obj->leader + 1) * 6 + obj->battleStart], -1);
-        obj->gfxState++;
+            play_sound(gSlotValueTable[(room->leader + 1) * 6 + room->battleStart], -1);
+        room->gfxState++;
         break;
     case 3:
         if (gBattleStarScale > 0xEF)
@@ -154,7 +154,7 @@ void room_step_battle_star(struct Room *obj)
             gSys.palMask = 0;
             MEM_FILL(0x03DE03DE, BG_PALETTE(0), 0x400);
             MEM_FILL(0x03DE03DE, (void *)0x05000000, 0x400);
-            obj->gfxState++;
+            room->gfxState++;
             gBattleStarScale = 0;
             gBattleStarAngleX = 0;
             gBattleStarAngleY = 0;
@@ -265,19 +265,19 @@ void room_step_battle_star(struct Room *obj)
         heap_delete(gBattleStarVerts);
         if (gBattleStarGfx != NULL)
             canvas_destroy(gBattleStarGfx, 3);
-        obj->inTransition = 0;
+        room->inTransition = 0;
         gSys.oamHold = 0;
-        obj->battle.fadeColour = 0x3DE;
-        if (!obj->transitionToBattle)
-            task_resume(&obj->script->base->task);
+        room->battle.fadeColour = 0x3DE;
+        if (!room->transitionToBattle)
+            task_resume(&room->script->base->task);
         break;
     }
 }
 
 /* Is the way into a battle still going on? */
-u8 room_in_transition(struct Room *obj)
+u8 room_in_transition(struct Room *room)
 {
-    return obj->inTransition != 0;
+    return room->inTransition != 0;
 }
 
 static inline u32 zone_script(struct RoomZone *zone)

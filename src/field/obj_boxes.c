@@ -115,7 +115,7 @@ void obj_sort_among(struct FieldObj *obj, struct FieldObj **list, s32 count)
 
 /* Finds the first zone the bro is in, in pixels. Zones that only need to be touched grow by the size of his
  * feet. Returns NULL when he is in none. */
-struct RoomZone *bro_find_zone(struct FieldObj *obj, struct RoomZoneTable *table)
+struct RoomZone *bro_find_zone(struct FieldObj *bro, struct RoomZoneTable *table)
 {
     s32 unitX;
     s32 unitY;
@@ -131,13 +131,13 @@ struct RoomZone *bro_find_zone(struct FieldObj *obj, struct RoomZoneTable *table
     s32 zHeight;
     struct RoomZone *zone;
 
-    if (obj->active && obj->interacts)
+    if (bro->active && bro->interacts)
     {
-        unitX = TO_PIXELS(obj->posX);
-        unitY = TO_PIXELS(obj->posY);
-        unitZ = TO_PIXELS(obj->posZ + obj->zOffset);
-        unitW = obj->tileBoxWidth >> 8;
-        unitH = obj->tileBoxDepth >> 8;
+        unitX = TO_PIXELS(bro->posX);
+        unitY = TO_PIXELS(bro->posY);
+        unitZ = TO_PIXELS(bro->posZ + bro->zOffset);
+        unitW = bro->tileBoxWidth >> 8;
+        unitH = bro->tileBoxDepth >> 8;
         zoneCount = table->count;
         zone = (struct RoomZone *)((u8 *)table - ((table->offset[1] << 8) | table->offset[0]));
         for (i = 0; i < zoneCount; i++, zone++)
@@ -171,7 +171,7 @@ struct RoomZone *bro_find_zone(struct FieldObj *obj, struct RoomZoneTable *table
             if (unitX < left || unitX > lastX || unitY < top || unitY > lastY || unitZ < zBase ||
                 unitZ > zTop)
                 continue;
-            if (zSpan == 0 && obj->zOffset > 0)
+            if (zSpan == 0 && bro->zOffset > 0)
                 continue;
             return zone;
         }
@@ -181,7 +181,7 @@ struct RoomZone *bro_find_zone(struct FieldObj *obj, struct RoomZoneTable *table
 
 /* Finds the exit the bro stands in with his whole width, on the floor if `grounded` and facing its way if
  * useDir; outX and outY get his place in it. (y0 is tested before it is set.) */
-struct RoomExit *bro_find_exit(struct FieldObj *obj, struct RoomExit *e, s32 *outX, s32 *outY,
+struct RoomExit *bro_find_exit(struct FieldObj *bro, struct RoomExit *e, s32 *outX, s32 *outY,
                                ByteArg groundedArg, ByteArg useDirArg)
 {
     u32 grounded = groundedArg.value;
@@ -199,30 +199,30 @@ struct RoomExit *bro_find_exit(struct FieldObj *obj, struct RoomExit *e, s32 *ou
     s32 j;
     u32 w;
 
-    if (grounded && obj->zOffset != 0)
+    if (grounded && bro->zOffset != 0)
         return NULL;
     if (e == NULL)
         return NULL;
-    w = obj->u.bro.zoneWidth;
-    x0 = obj->posX - PIXELS(w >> 1);
+    w = bro->u.bro.zoneWidth;
+    x0 = bro->posX - PIXELS(w >> 1);
     x1 = x0 + PIXELS(w - 1);
     if (x0 < 0 || y0 < 0)
         return NULL;
-    y0 = obj->posY - PIXELS(obj->u.bro.zoneHeight - 1);
-    y1 = y0 + PIXELS(obj->u.bro.zoneHeight - 1);
+    y0 = bro->posY - PIXELS(bro->u.bro.zoneHeight - 1);
+    y1 = y0 + PIXELS(bro->u.bro.zoneHeight - 1);
     mask = 0;
-    z = TO_CELL(obj->posZ);
+    z = TO_CELL(bro->posZ);
 
-    map_tile_heights(obj->map, x0, y0, &outA, &outB, &outC, (u8)0, (u8)(obj->stoppedByTiles != 0));
+    map_tile_heights(bro->map, x0, y0, &outA, &outB, &outC, (u8)0, (u8)(bro->stoppedByTiles != 0));
     if (z == TO_CELL(outA) || (outC != -1 && z == TO_CELL(outC)))
         mask |= 1;
-    map_tile_heights(obj->map, x1, y0, &outA, &outB, &outC, (u8)0, (u8)(obj->stoppedByTiles != 0));
+    map_tile_heights(bro->map, x1, y0, &outA, &outB, &outC, (u8)0, (u8)(bro->stoppedByTiles != 0));
     if (z == TO_CELL(outA) || (outC != -1 && z == TO_CELL(outC)))
         mask |= 2;
-    map_tile_heights(obj->map, x0, y1, &outA, &outB, &outC, (u8)0, (u8)(obj->stoppedByTiles != 0));
+    map_tile_heights(bro->map, x0, y1, &outA, &outB, &outC, (u8)0, (u8)(bro->stoppedByTiles != 0));
     if (z == TO_CELL(outA) || (outC != -1 && z == TO_CELL(outC)))
         mask |= 4;
-    map_tile_heights(obj->map, x1, y1, &outA, &outB, &outC, (u8)0, (u8)(obj->stoppedByTiles != 0));
+    map_tile_heights(bro->map, x1, y1, &outA, &outB, &outC, (u8)0, (u8)(bro->stoppedByTiles != 0));
     if (z == TO_CELL(outA) || (outC != -1 && z == TO_CELL(outC)))
         mask |= 8;
 
@@ -268,11 +268,11 @@ struct RoomExit *bro_find_exit(struct FieldObj *obj, struct RoomExit *e, s32 *ou
     }
 
     if (useDir)
-        dir = &gTableDirClass[obj->dir];
+        dir = &gTableDirClass[bro->dir];
     for (;;)
     {
         if ((u32)x0 >= e->left && (u32)x1 <= e->right && (u32)y0 >= e->top && (u32)y1 <= e->bottom &&
-            obj_on_upper_floor(obj) == e->upperFloor)
+            obj_on_upper_floor(bro) == e->upperFloor)
         {
             if (useDir)
             {
@@ -282,16 +282,16 @@ struct RoomExit *bro_find_exit(struct FieldObj *obj, struct RoomExit *e, s32 *ou
                 {
                     if (dir[j] == k)
                     {
-                        *outX = obj->posX - CELLS(e->left);
-                        *outY = obj->posY - CELLS(e->top);
+                        *outX = bro->posX - CELLS(e->left);
+                        *outY = bro->posY - CELLS(e->top);
                         return e;
                     }
                 }
             }
             else
             {
-                *outX = obj->posX - CELLS(e->left);
-                *outY = obj->posY - CELLS(e->top);
+                *outX = bro->posX - CELLS(e->left);
+                *outY = bro->posY - CELLS(e->top);
                 return e;
             }
         }
@@ -306,42 +306,42 @@ struct RoomExit *bro_find_exit(struct FieldObj *obj, struct RoomExit *e, s32 *ou
 }
 
 /* Forgets what the bro touches, and looks up what he can touch while he does what he does now. */
-void bro_clear_contacts(struct FieldObj *unit)
+void bro_clear_contacts(struct FieldObj *bro)
 {
     u8 code;
     u8 one;
 
-    obj_clear_contacts(unit);
-    unit->u.bro.contactIndex = 0x7F;
-    unit->u.bro.contactByShot = 0;
-    unit->u.enemy.statePending = 0;
-    unit->u.bro.sides = 0;
-    unit->u.bro.kind = 0;
-    unit->u.bro.blockIndex = 0xFF;
-    unit->u.bro.contactTrigger = 0;
-    unit->u.bro.contactTool = 0xFF;
-    unit->u.bro.inZone = 0;
-    if (unit->u.bro.onlyMeetsBoards)
+    obj_clear_contacts(bro);
+    bro->u.bro.contactIndex = 0x7F;
+    bro->u.bro.contactByShot = 0;
+    bro->u.enemy.statePending = 0;
+    bro->u.bro.sides = 0;
+    bro->u.bro.kind = 0;
+    bro->u.bro.blockIndex = 0xFF;
+    bro->u.bro.contactTrigger = 0;
+    bro->u.bro.contactTool = 0xFF;
+    bro->u.bro.inZone = 0;
+    if (bro->u.bro.onlyMeetsBoards)
         code = 2;
     else
-        code = gAttachedSpriteCodePtrTable[(FIELD_OBJ_BYTE(unit, 0x352) >> 7) ^ 1][unit->action];
+        code = gAttachedSpriteCodePtrTable[(FIELD_OBJ_BYTE(bro, 0x352) >> 7) ^ 1][bro->action];
     one = 1;
-    unit->u.bro.meetsChars = code & one;
+    bro->u.bro.meetsChars = code & one;
     code >>= 1;
-    unit->u.bro.meetsBoards = code & one;
+    bro->u.bro.meetsBoards = code & one;
     code >>= 1;
-    unit->u.bro.meetsBlocks = code & one;
+    bro->u.bro.meetsBlocks = code & one;
     code >>= 1;
-    unit->u.bro.meetsEnemies = code & one;
+    bro->u.bro.meetsEnemies = code & one;
     code >>= 1;
-    unit->u.bro.unk352_4 = code & one;
+    bro->u.bro.unk352_4 = code & one;
     code >>= 1;
-    unit->u.bro.unk352_5 = code & one;
+    bro->u.bro.unk352_5 = code & one;
 }
 
 /* obj_resolve_contacts for a bro. Also goes through the bodies of the enemies, and notes who he touches and
  * how. */
-void bro_resolve_contacts(struct FieldObj *obj, struct FieldObj **list, s32 count, u8 flag)
+void bro_resolve_contacts(struct FieldObj *bro, struct FieldObj **list, s32 count, u8 flag)
 {
     s32 left;
     s32 top;
@@ -349,30 +349,30 @@ void bro_resolve_contacts(struct FieldObj *obj, struct FieldObj **list, s32 coun
     s16 best;
     u32 byBros;
 
-    if (!obj->active)
+    if (!bro->active)
         return;
-    if (obj->disabled)
+    if (bro->disabled)
         return;
-    byBros = obj->stoppedByBros;
+    byBros = bro->stoppedByBros;
 
-    if (!(byBros | obj->stoppedByObjs))
+    if (!(byBros | bro->stoppedByObjs))
         return;
-    left = obj->posX - (obj->boxWidth >> 1);
-    top = obj->posY;
-    z = obj->posZ;
-    if (obj->zOffset > 0 || (obj->zOffset < 0 && obj->prev.zOffset < 0))
-        z += obj->zOffset;
-    best = (obj->linkIndex != -1)
-               ? obj->posZ + obj->zOffset - (list[obj->linkIndex]->posZ + list[obj->linkIndex]->zOffset)
+    left = bro->posX - (bro->boxWidth >> 1);
+    top = bro->posY;
+    z = bro->posZ;
+    if (bro->zOffset > 0 || (bro->zOffset < 0 && bro->prev.zOffset < 0))
+        z += bro->zOffset;
+    best = (bro->linkIndex != -1)
+               ? bro->posZ + bro->zOffset - (list[bro->linkIndex]->posZ + list[bro->linkIndex]->zOffset)
                : 0;
     {
-        s32 n = obj->stoppedByObjs ? count : 2;
+        s32 n = bro->stoppedByObjs ? count : 2;
         struct FieldObj *e;
 
         for (; n != 0; n--, list++)
         {
             e = *list;
-            if (obj->index != e->index && (flag == 0 || e->stopsBuried))
+            if (bro->index != e->index && (flag == 0 || e->stopsBuried))
             {
                 s32 hops = 0;
                 u32 push;
@@ -380,18 +380,18 @@ void bro_resolve_contacts(struct FieldObj *obj, struct FieldObj **list, s32 coun
 
                 while (1)
                 {
-                    if (e->active && (!e->disabled || e->index == obj->prev.standingOn) &&
-                        e->prev.standingOn != obj->index)
+                    if (e->active && (!e->disabled || e->index == bro->prev.standingOn) &&
+                        e->prev.standingOn != bro->index)
                     {
                         if (!e->type)
                         {
-                            push = obj->stoppedByBros & e->solidToBros;
-                            pushed = e->stoppedByBros & obj->solidToBros;
+                            push = bro->stoppedByBros & e->solidToBros;
+                            pushed = e->stoppedByBros & bro->solidToBros;
                         }
                         else
                         {
-                            push = obj->stoppedByObjs & e->solidToBros;
-                            pushed = e->stoppedByBros & obj->solidToObjs;
+                            push = bro->stoppedByObjs & e->solidToBros;
+                            pushed = e->stoppedByBros & bro->solidToObjs;
                         }
                         if (push)
                         {
@@ -401,7 +401,7 @@ void bro_resolve_contacts(struct FieldObj *obj, struct FieldObj **list, s32 coun
 
                             ew = e->boxWidth;
                             ex = e->posX - (e->boxWidth >> 1);
-                            ow = obj->boxWidth;
+                            ow = bro->boxWidth;
                             ox = left;
                             if (ex < ox)
                                 dx = ex + ew - ox;
@@ -412,8 +412,8 @@ void bro_resolve_contacts(struct FieldObj *obj, struct FieldObj **list, s32 coun
                                 eyo = e->boxOfsY;
                                 eh = e->boxDepth;
                                 ey = e->posY + eyo;
-                                oyo = obj->boxOfsY;
-                                oh = obj->boxDepth;
+                                oyo = bro->boxOfsY;
+                                oh = bro->boxDepth;
                                 oy = top + oyo;
                                 if (ey > oy)
                                     dy = oy - (ey - eh);
@@ -426,16 +426,16 @@ void bro_resolve_contacts(struct FieldObj *obj, struct FieldObj **list, s32 coun
                                     if (ez <= oz)
                                     {
                                         dz = ez + e->boxHeight - oz;
-                                        if (dz <= 0 && ez + e->boxHeight >= obj->posZ &&
-                                            (obj->linkIndex == -1 || -dz < best))
+                                        if (dz <= 0 && ez + e->boxHeight >= bro->posZ &&
+                                            (bro->linkIndex == -1 || -dz < best))
                                         {
                                             best = -dz;
-                                            obj->linkIndex = e->index;
+                                            bro->linkIndex = e->index;
                                         }
                                     }
                                     else
                                     {
-                                        dz = oz + obj->boxHeight - ez;
+                                        dz = oz + bro->boxHeight - ez;
                                     }
                                     if (dz >= 0)
                                     {
@@ -447,40 +447,40 @@ void bro_resolve_contacts(struct FieldObj *obj, struct FieldObj **list, s32 coun
                                         eside = 0;
                                         vert = 0;
                                         evert = 0;
-                                        if (obj->prev.standingOn == e->index)
+                                        if (bro->prev.standingOn == e->index)
                                         {
                                             vert = 2;
                                             evert = 1;
                                         }
-                                        else if (obj->prev.posZ + obj->prev.zOffset + obj->boxHeight <= ez)
+                                        else if (bro->prev.posZ + bro->prev.zOffset + bro->boxHeight <= ez)
                                         {
                                             vert = 1;
                                             evert = 2;
                                         }
-                                        else if (obj->prev.posZ + obj->prev.zOffset >= ez + e->boxHeight)
+                                        else if (bro->prev.posZ + bro->prev.zOffset >= ez + e->boxHeight)
                                         {
                                             vert = 2;
                                             evert = 1;
                                         }
                                         if (e->standable && vert == 2)
                                         {
-                                            if (obj->prev.standingOn != e->index)
-                                                obj->zOffset = (obj->zOffset + dz) & ~0xFF;
-                                            obj->linkIndex = e->index;
-                                            obj->standingOn = e->index;
+                                            if (bro->prev.standingOn != e->index)
+                                                bro->zOffset = (bro->zOffset + dz) & ~0xFF;
+                                            bro->linkIndex = e->index;
+                                            bro->standingOn = e->index;
                                             best = 0;
-                                            if (obj->moveHeld)
-                                                obj_end_jump(obj);
-                                            else if (obj->jumpFrame >= 0)
-                                                obj_reset_jump(obj);
+                                            if (bro->moveHeld)
+                                                obj_end_jump(bro);
+                                            else if (bro->jumpFrame >= 0)
+                                                obj_reset_jump(bro);
                                         }
                                         else if (vert == 1)
                                         {
-                                            if (obj->prev.objContact != 1 && e->prev.standingOn != obj->index)
+                                            if (bro->prev.objContact != 1 && e->prev.standingOn != bro->index)
                                             {
-                                                obj->zOffset -= dz;
-                                                if (obj->jumpFrame >= 0 && obj->speedZ > 0)
-                                                    obj->speedZ = -obj->speedZ;
+                                                bro->zOffset -= dz;
+                                                if (bro->jumpFrame >= 0 && bro->speedZ > 0)
+                                                    bro->speedZ = -bro->speedZ;
                                             }
                                         }
                                         else
@@ -488,7 +488,7 @@ void bro_resolve_contacts(struct FieldObj *obj, struct FieldObj **list, s32 coun
                                             kind = 0;
                                             if (!e->standable)
                                             {
-                                                if (ez <= oz && obj->prev.zOffset > 0)
+                                                if (ez <= oz && bro->prev.zOffset > 0)
                                                 {
                                                     ew = DIV(ew * dz, e->boxHeight);
                                                     ex = e->posX - ew / 2;
@@ -499,11 +499,11 @@ void bro_resolve_contacts(struct FieldObj *obj, struct FieldObj **list, s32 coun
                                                 }
                                                 else if (vert == 0 && oz <= ez && e->prev.zOffset > 0)
                                                 {
-                                                    ow = DIV(ow * dz, obj->boxHeight);
-                                                    ox = obj->posX - ow / 2;
-                                                    oh = DIV(oh * dz, obj->boxHeight);
-                                                    oyo = DIV(oyo * dz, obj->boxHeight);
-                                                    oy = obj->posY + oyo;
+                                                    ow = DIV(ow * dz, bro->boxHeight);
+                                                    ox = bro->posX - ow / 2;
+                                                    oh = DIV(oh * dz, bro->boxHeight);
+                                                    oyo = DIV(oyo * dz, bro->boxHeight);
+                                                    oy = bro->posY + oyo;
                                                     kind = 2;
                                                 }
                                                 if (kind != 0)
@@ -522,13 +522,13 @@ void bro_resolve_contacts(struct FieldObj *obj, struct FieldObj **list, s32 coun
                                                         goto skip;
                                                 }
                                             }
-                                            sx = obj->prev.posX;
+                                            sx = bro->prev.posX;
                                             esx = e->prev.posX;
-                                            sy = obj->prev.posY;
+                                            sy = bro->prev.posY;
                                             esy = e->prev.posY;
                                             if (sx == esx && sy == esy)
                                             {
-                                                dir = obj->dir;
+                                                dir = bro->dir;
                                                 if (dir < 2)
                                                 {
                                                     side = 1;
@@ -564,7 +564,7 @@ void bro_resolve_contacts(struct FieldObj *obj, struct FieldObj **list, s32 coun
 
                                                 if (kind == 1)
                                                 {
-                                                    s32 ob = obj->prev.posZ + obj->prev.zOffset;
+                                                    s32 ob = bro->prev.posZ + bro->prev.zOffset;
                                                     s32 d =
                                                         e->prev.posZ + e->prev.zOffset + e->boxHeight - ob;
 
@@ -573,17 +573,17 @@ void bro_resolve_contacts(struct FieldObj *obj, struct FieldObj **list, s32 coun
                                                 }
                                                 else if (kind == 2)
                                                 {
-                                                    s32 ob = obj->prev.posZ + obj->prev.zOffset;
+                                                    s32 ob = bro->prev.posZ + bro->prev.zOffset;
                                                     s32 eb = e->prev.posZ + e->prev.zOffset;
-                                                    s32 d = ob + obj->boxHeight - eb;
+                                                    s32 d = ob + bro->boxHeight - eb;
 
-                                                    oh2 = DIV(obj->boxDepth * d, obj->boxHeight);
-                                                    oyo2 = DIV(obj->boxOfsY * d, obj->boxHeight);
+                                                    oh2 = DIV(bro->boxDepth * d, bro->boxHeight);
+                                                    oyo2 = DIV(bro->boxOfsY * d, bro->boxHeight);
                                                 }
                                                 if (sy + oyo2 - oh2 < esy + eyo2 &&
                                                     sy + oyo2 > esy + eyo2 - eh2)
                                                 {
-                                                    if (obj->prev.posX < e->prev.posX)
+                                                    if (bro->prev.posX < e->prev.posX)
                                                     {
                                                         side = 2;
                                                         eside = 8;
@@ -594,7 +594,7 @@ void bro_resolve_contacts(struct FieldObj *obj, struct FieldObj **list, s32 coun
                                                         eside = 2;
                                                     }
                                                 }
-                                                else if (obj->prev.posY > e->prev.posY)
+                                                else if (bro->prev.posY > e->prev.posY)
                                                 {
                                                     side = 1;
                                                     eside = 4;
@@ -607,99 +607,99 @@ void bro_resolve_contacts(struct FieldObj *obj, struct FieldObj **list, s32 coun
                                             }
                                             if (side == 8)
                                             {
-                                                if (obj->posX < obj->prev.posX ||
-                                                    (kind == 1 && obj->prev.zOffset > 0))
+                                                if (bro->posX < bro->prev.posX ||
+                                                    (kind == 1 && bro->prev.zOffset > 0))
                                                 {
                                                     s32 lim, pos;
 
                                                     if (pushed ||
-                                                        (obj->followsFloor &&
-                                                         (obj->zOffset > 0 || obj->prev.zOffset > 0)))
-                                                        lim = e->posX + ((e->boxWidth + obj->boxWidth) >> 1);
+                                                        (bro->followsFloor &&
+                                                         (bro->zOffset > 0 || bro->prev.zOffset > 0)))
+                                                        lim = e->posX + ((e->boxWidth + bro->boxWidth) >> 1);
                                                     else
-                                                        lim = obj->prev.posX;
+                                                        lim = bro->prev.posX;
                                                     pos = e->posX + (ew + ow) / 2;
                                                     if (pos > lim)
                                                         pos = lim;
-                                                    if (pos > obj->posX)
-                                                        obj->posX = pos;
+                                                    if (pos > bro->posX)
+                                                        bro->posX = pos;
                                                 }
                                             }
                                             else if (side == 2)
                                             {
-                                                if (obj->posX > obj->prev.posX ||
-                                                    (kind == 1 && obj->prev.zOffset > 0))
+                                                if (bro->posX > bro->prev.posX ||
+                                                    (kind == 1 && bro->prev.zOffset > 0))
                                                 {
                                                     s32 lim, pos;
 
                                                     if (pushed ||
-                                                        (obj->followsFloor &&
-                                                         (obj->zOffset > 0 || obj->prev.zOffset > 0)))
-                                                        lim = e->posX - ((e->boxWidth + obj->boxWidth) >> 1);
+                                                        (bro->followsFloor &&
+                                                         (bro->zOffset > 0 || bro->prev.zOffset > 0)))
+                                                        lim = e->posX - ((e->boxWidth + bro->boxWidth) >> 1);
                                                     else
-                                                        lim = obj->prev.posX;
+                                                        lim = bro->prev.posX;
                                                     pos = e->posX - (ew + ow) / 2;
                                                     if (pos < lim)
                                                         pos = lim;
-                                                    if (pos < obj->posX)
-                                                        obj->posX = pos;
+                                                    if (pos < bro->posX)
+                                                        bro->posX = pos;
                                                 }
                                             }
                                             else if (side == 1)
                                             {
-                                                if (obj->posY < obj->prev.posY ||
-                                                    (kind == 1 && obj->prev.zOffset > 0))
+                                                if (bro->posY < bro->prev.posY ||
+                                                    (kind == 1 && bro->prev.zOffset > 0))
                                                 {
                                                     s32 lim, pos;
 
                                                     if (pushed ||
-                                                        (obj->followsFloor &&
-                                                         (obj->zOffset > 0 || obj->prev.zOffset > 0)))
+                                                        (bro->followsFloor &&
+                                                         (bro->zOffset > 0 || bro->prev.zOffset > 0)))
                                                         lim = e->posY +
-                                                              (e->boxOfsY + obj->boxDepth - obj->boxOfsY);
+                                                              (e->boxOfsY + bro->boxDepth - bro->boxOfsY);
                                                     else
-                                                        lim = obj->prev.posY;
+                                                        lim = bro->prev.posY;
                                                     pos = e->posY + (eyo + oh - oyo);
                                                     if (pos > lim)
                                                         pos = lim;
-                                                    if (pos > obj->posY)
-                                                        obj->posY = pos;
+                                                    if (pos > bro->posY)
+                                                        bro->posY = pos;
                                                 }
                                             }
-                                            else if (obj->posY > obj->prev.posY ||
-                                                     (kind == 1 && obj->prev.zOffset > 0))
+                                            else if (bro->posY > bro->prev.posY ||
+                                                     (kind == 1 && bro->prev.zOffset > 0))
                                             {
                                                 s32 lim, pos;
 
-                                                if (pushed || (obj->followsFloor &&
-                                                               (obj->zOffset > 0 || obj->prev.zOffset > 0)))
-                                                    lim = e->posY + (e->boxOfsY - e->boxDepth - obj->boxOfsY);
+                                                if (pushed || (bro->followsFloor &&
+                                                               (bro->zOffset > 0 || bro->prev.zOffset > 0)))
+                                                    lim = e->posY + (e->boxOfsY - e->boxDepth - bro->boxOfsY);
                                                 else
-                                                    lim = obj->prev.posY;
+                                                    lim = bro->prev.posY;
                                                 pos = e->posY + (eyo - eh - oyo);
                                                 if (pos < lim)
                                                     pos = lim;
-                                                if (pos < obj->posY)
-                                                    obj->posY = pos;
+                                                if (pos < bro->posY)
+                                                    bro->posY = pos;
                                             }
                                         }
                                         if (push)
                                         {
-                                            obj->objSides |= side;
-                                            obj->objContact |= vert;
-                                            if (obj->touchedIndex == -1)
-                                                obj->touchedIndex = e->index;
+                                            bro->objSides |= side;
+                                            bro->objContact |= vert;
+                                            if (bro->touchedIndex == -1)
+                                                bro->touchedIndex = e->index;
                                             if (!e->type)
-                                                obj->touchedBro = 1;
+                                                bro->touchedBro = 1;
                                             else
-                                                obj->touchedObj = 1;
+                                                bro->touchedObj = 1;
                                         }
                                         if (pushed)
                                         {
                                             e->objSides |= eside;
                                             e->objContact |= evert;
-                                            if (obj->touchedIndex == -1)
-                                                obj->touchedIndex = e->index;
+                                            if (bro->touchedIndex == -1)
+                                                bro->touchedIndex = e->index;
                                             e->touchedBro = 1;
                                         }
                                     }
@@ -719,16 +719,16 @@ void bro_resolve_contacts(struct FieldObj *obj, struct FieldObj **list, s32 coun
             }
         }
     }
-    if (obj->objSides && obj->moveMode && obj->moveStopsAtObjs)
+    if (bro->objSides && bro->moveMode && bro->moveStopsAtObjs)
     {
-        obj_end_move(obj);
-        obj_end_jump(obj);
+        obj_end_move(bro);
+        obj_end_jump(bro);
     }
 }
 
 /* Works out on which side the bro touches `other` (1, 2, 4, 8) and whether from below or above (0x10, 0x20),
  * keeps both and returns them; 0 when the boxes do not touch. */
-u8 bro_touches_obj(struct FieldObj *obj, struct FieldObj *other)
+u8 bro_touches_obj(struct FieldObj *bro, struct FieldObj *other)
 {
     s32 aw, ad, ah;
     u16 bw, bd, bh;
@@ -737,15 +737,15 @@ u8 bro_touches_obj(struct FieldObj *obj, struct FieldObj *other)
 
     if (other->active && !other->disabled && other->touchable)
     {
-        aw = obj->boxWidth;
-        ad = obj->boxDepth;
-        ah = obj->boxHeight;
+        aw = bro->boxWidth;
+        ad = bro->boxDepth;
+        ah = bro->boxHeight;
         bw = other->boxWidth;
         bd = other->boxDepth;
         bh = other->boxHeight;
 
         left = other->posX - (bw >> 1);
-        limX = obj->boxX;
+        limX = bro->boxX;
         if (left < limX)
             ox = left + bw - limX;
         else
@@ -753,7 +753,7 @@ u8 bro_touches_obj(struct FieldObj *obj, struct FieldObj *other)
         if (ox >= 0)
         {
             top = other->posY + other->boxOfsY;
-            limY = obj->boxY;
+            limY = bro->boxY;
             if (top > limY)
                 oy = limY - (top - bd);
             else
@@ -764,7 +764,7 @@ u8 bro_touches_obj(struct FieldObj *obj, struct FieldObj *other)
                 zd = other->zOffset;
                 if (zd > 0 || (zd < 0 && other->prev.zOffset < 0))
                     z += zd;
-                limZ = obj->boxZ;
+                limZ = bro->boxZ;
                 if (z <= limZ)
                     oz = z + bh - limZ;
                 else
@@ -774,11 +774,11 @@ u8 bro_touches_obj(struct FieldObj *obj, struct FieldObj *other)
                     u8 bits = 0;
 
                     kind = 0;
-                    if (obj->prev.standingOn == other->index)
+                    if (bro->prev.standingOn == other->index)
                         kind = 2;
                     else if (ox > 0 && oy > 0)
                     {
-                        zlo = obj->prev.posZ + obj->prev.zOffset;
+                        zlo = bro->prev.posZ + bro->prev.zOffset;
                         if (zlo + ah <= z)
                             kind = 1;
                         else if (zlo >= z + bh)
@@ -786,11 +786,11 @@ u8 bro_touches_obj(struct FieldObj *obj, struct FieldObj *other)
                     }
 
                     bx34 = other->prev.posX;
-                    yA = obj->prev.posY + obj->boxOfsY - ad / 2;
+                    yA = bro->prev.posY + bro->boxOfsY - ad / 2;
                     yB = other->prev.posY + other->boxOfsY - (bd >> 1);
-                    if (obj->prev.posX == bx34 && yA == yB)
+                    if (bro->prev.posX == bx34 && yA == yB)
                     {
-                        u32 facing = obj->dir;
+                        u32 facing = bro->dir;
 
                         if (facing <= 1)
                             bits |= 1;
@@ -808,7 +808,7 @@ u8 bro_touches_obj(struct FieldObj *obj, struct FieldObj *other)
                         sum = (ad + bd) >> 1;
                         if (yA < yB + sum && yA > yB - sum)
                         {
-                            if (obj->prev.posX < other->posX)
+                            if (bro->prev.posX < other->posX)
                                 bits |= 2;
                             else
                                 bits |= 8;
@@ -819,9 +819,9 @@ u8 bro_touches_obj(struct FieldObj *obj, struct FieldObj *other)
                             bits |= 4;
                     }
 
-                    obj->u.bro.contactIndex = other->index;
-                    obj->u.bro.sides = bits;
-                    obj->u.bro.kind = kind;
+                    bro->u.bro.contactIndex = other->index;
+                    bro->u.bro.sides = bits;
+                    bro->u.bro.kind = kind;
                     return bits | (kind << 4);
                 }
             }
@@ -831,7 +831,7 @@ u8 bro_touches_obj(struct FieldObj *obj, struct FieldObj *other)
 }
 
 /* Is the bro inside the box of `other`, which stops him? */
-u8 bro_overlaps_obj(struct FieldObj *obj, struct FieldObj *other)
+u8 bro_overlaps_obj(struct FieldObj *bro, struct FieldObj *other)
 {
     s32 aw, ad, ah, bd, bh;
     u32 bw;
@@ -843,18 +843,18 @@ u8 bro_overlaps_obj(struct FieldObj *obj, struct FieldObj *other)
         return 0;
     if (!other->solidToBros)
         return 0;
-    if (obj->standingOn == other->index)
+    if (bro->standingOn == other->index)
         return 0;
 
-    aw = obj->boxWidth;
-    ad = obj->boxDepth;
-    ah = obj->boxHeight;
+    aw = bro->boxWidth;
+    ad = bro->boxDepth;
+    ah = bro->boxHeight;
     bw = other->boxWidth;
     bd = other->boxDepth;
     bh = other->boxHeight;
 
     left = other->posX - (bw >> 1);
-    limX = obj->boxX;
+    limX = bro->boxX;
     if (left < limX)
         ox = left + bw - limX;
     else
@@ -863,7 +863,7 @@ u8 bro_overlaps_obj(struct FieldObj *obj, struct FieldObj *other)
         return 0;
 
     top = other->posY + other->boxOfsY;
-    limY = obj->boxY;
+    limY = bro->boxY;
     if (top > limY)
         oy = limY - (top - bd);
     else
@@ -875,7 +875,7 @@ u8 bro_overlaps_obj(struct FieldObj *obj, struct FieldObj *other)
     zd = other->zOffset;
     if (zd > 0 || (zd < 0 && other->prev.zOffset < 0))
         z += zd;
-    limZ = obj->boxZ;
+    limZ = bro->boxZ;
     if (z <= limZ)
         oz = z + bh - limZ;
     else

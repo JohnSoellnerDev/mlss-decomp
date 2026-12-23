@@ -13,8 +13,8 @@ struct Task;
 /* The room's sprite task (objects and buttons), its triggers, and the star that breaks up the picture
  * before a battle. */
 
-void room_step_battle_star(struct Room *obj);
-u8 room_in_transition(struct Room *obj);
+void room_step_battle_star(struct Room *room);
+u8 room_in_transition(struct Room *room);
 void room_run_triggers(struct Task *task);
 void room_draw_sprites(struct Task *task);
 u16 *room_draw_button(struct Task *task, u16 *oam, u32 part_index, u32 flip);
