@@ -2,17 +2,18 @@
 
 #include "global.h"
 #include "field/hit_block.h"
-#include "field/obj_motion.h"
-#include "gfx/sprite_parts.h"
-#include "menu/item_use.h"
-#include "scene/obj_blocks.h"
-#include "system/agb_main.h"
-#include "text/text_window.h"
-#include "field/obj_flags.h"
-#include "struct/sprite.h"
+#include "field/obj.h"
+#include "field/obj_state.h"
+#include "gfx/sprite.h"
+#include "gfx/sprite_alloc.h"
+#include "menu/items.h"
+#include "script/script_vars.h"
 #include "struct/field_obj.h"
+#include "struct/field_obj_class.h"
 #include "struct/game_vars.h"
 #include "struct/map_units.h"
+#include "struct/sprite.h"
+#include "system/unpack.h"
 
 /* the game's flags (test_flag, set_flag) */
 #define GAME_FLAGS (gGameVars->roomFlags)
@@ -21,6 +22,7 @@
 
 /* pairs of sprite and animation, by FieldObjBlock.look */
 extern const u16 gSpriteSelectAnimTable[];
+
 #define LOOK_SPRITE(look) gSpriteSelectAnimTable[(look) * 2]
 #define LOOK_ANIM(look) gSpriteSelectAnimTable[(look) * 2 + 1]
 

@@ -2,8 +2,8 @@
 #define GUARD_TEXT_SPEECH_BOX_H
 
 #include "global.h"
-#include "text/text_box.h"
-#include "text/text_window.h"
+#include "text/text_box_tiles.h"
+#include "text/text_layer.h"
 
 /* Steps of the script commands that put a text box next to its speaker. The speaker is at (x, y) on the
  * screen, `height` pixels tall. The box is `rows` x `cols` tiles and its tail points at tailX. All of them

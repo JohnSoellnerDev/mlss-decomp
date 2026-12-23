@@ -1,0 +1,233 @@
+/* Attacks of the Anuboo: a beam from its eyes. */
+
+#include "global.h"
+#include "battle/actor.h"
+#include "battle/actor_inline.h"
+#include "battle/actor_motion.h"
+#include "battle/battle_draw.h"
+#include "battle/battle_engine.h"
+#include "battle/battle_setup.h"
+#include "battle/battle_sprites.h"
+#include "battle/damage.h"
+#include "battle/enemies/anuboo.h"
+#include "battle/enemies/beam.h"
+#include "effect/battle_effects.h"
+#include "math/mt19937.h"
+#include "struct/actor.h"
+#include "struct/actor_part.h"
+#include "struct/sprite_node.h"
+#include "struct/world.h"
+#include "system/ram_routines.h"
+#include "system/sound.h"
+
+/* The beam: a head and 12 pictures on the line from the Anuboo to the hero. */
+void anuboo_beam_shoot(struct Actor *obj)
+{
+    struct Actor *child;
+    struct SpriteNode *node;
+    struct SpriteNode *nextLink;
+    struct ActorPart *ownerPart;
+
+    if (obj->sprite->flags.bits.animDone)
+    {
+        sprite_set_action(obj, 0xC, 0, 0);
+        child = actor_spawn(obj->part, 0x40D9, obj->posX / 0x100 - 8, obj->posY / 0x100,
+                            obj->posZ / 0x100 + 0x18, obj->sprite->oam.bits.flipX, 1);
+        BEAM_START(obj, child);
+        nextLink = ACTOR_NODE(child);
+        child->node = draw_node_take();
+        child->node->sprite = child->sprite;
+        child->node->chain = nextLink;
+        child->node->layer = gWorld->affine.bits.affineNext--;
+        beam_add_nodes(child);
+        child->state = anuboo_beam_grow;
+        ownerPart = obj->target->part;
+        obj->targetX = ownerPart->homeX;
+        obj->targetY = ownerPart->homeY;
+        obj->targetZ = ownerPart->homeZ;
+        play_sound(0x10B, -1);
+        obj->state = anuboo_beam_wait;
+    }
+}
+
+/* Places the pictures between the hero and the front of the beam and turns them into its direction. Returns the
+ * length of the whole way; once the beam has arrived (child is the hit actor) the value means nothing. */
+s32 anuboo_beam_place(struct Actor *obj)
+{
+    s32 length;
+
+    BEAM_PLACE(obj, length);
+    return length;
+}
+
+/* On arrival, a second actor at the hero does the damage. */
+void anuboo_beam_grow(struct Actor *obj)
+{
+    s32 length;
+
+    obj->u.dx += 0x280;
+    length = anuboo_beam_place(obj);
+    if ((obj->u.dx << 1) >= length)
+    {
+        BEAM_ARRIVE(obj, 0x40D9, anuboo_beam_hit);
+        obj->state = anuboo_beam_shrink;
+    }
+}
+
+void anuboo_beam_shrink(struct Actor *obj)
+{
+    anuboo_beam_place(obj);
+    if (--obj->timer <= 0x12)
+    {
+        s32 cosScaled = DIV(obj->part->body.u.dx * 18, obj->timer);
+        s32 sinScaled = DIV(obj->part->body.dy * 18, obj->timer);
+
+        beam_set_affine(obj, cosScaled, sinScaled);
+        if (obj->timer == 1)
+        {
+            obj->part->body.timer = 0;
+            actor_release(obj);
+        }
+    }
+}
+
+/* Jumping keeps the hero out of the beam. */
+void anuboo_beam_hit(struct Actor *obj)
+{
+    if (!obj->target->mode.bits.hurt && obj->target->posZ == 0)
+        enemy_attack_hit(obj, obj->target, 0xFF);
+    if (obj->timer-- <= 0)
+    {
+        if (obj->part->body.child == NULL)
+            obj->part->body.timer = 0;
+        actor_release(obj);
+    }
+}
+
+/* Waits for the beam to end, then shoots again or stops. */
+void anuboo_beam_wait(struct Actor *obj)
+{
+    if (obj->child == NULL)
+    {
+        sound_stop_song(0x10B);
+        sprite_set_action(obj, 0xD, 0, 0);
+        if (--obj->work.beam.shots > 0)
+        {
+            obj->timer = 0xC;
+            obj->state = anuboo_beam_again;
+        }
+        else
+        {
+            obj->state = anuboo_beam_end;
+        }
+    }
+}
+
+u32 anuboo_beam(struct Actor *obj)
+{
+    SET_ATTACKED_HERO(obj->work.beam.hero, obj);
+    obj->work.beam.shots = 1;
+    obj->state = anuboo_beam_start;
+    return 1;
+}
+
+/* No Anuboo uses this one: walks to the middle, shows which hero it aims at and shoots two or three times. */
+u32 anuboo_beam_series(struct Actor *obj)
+{
+    SET_ATTACKED_HERO(obj->work.beam.hero, obj);
+    obj->work.beam.shots = (mt19937_next() & 1) + 2;
+    obj->state = anuboo_beam_series_start;
+    return 1;
+}
+
+void anuboo_beam_end(struct Actor *obj)
+{
+    sprite_set_action(obj, 0xE, 0, 0);
+    obj->state = enemy_go_home_when_there;
+}
+
+void anuboo_beam_again(struct Actor *obj)
+{
+    if (--obj->timer <= 0)
+    {
+        sprite_set_action(obj, 0xA, 0, 0);
+        effect_spawn_at(0x105D, BASE_PX(obj), obj);
+        obj->state = anuboo_beam_charge;
+    }
+}
+
+void anuboo_beam_charge(struct Actor *obj)
+{
+    if (obj->sprite->flags.bits.animDone)
+    {
+        sprite_set_action(obj, 0xB, 0, 0);
+        obj->state = anuboo_beam_shoot;
+    }
+}
+
+void anuboo_beam_start(struct Actor *obj)
+{
+    if (obj->sprite->flags.bits.animDone)
+    {
+        sprite_set_action(obj, 0xA, 0, 0);
+        effect_spawn_at(0x105D, BASE_PX(obj), obj);
+        play_sound(0x10A, -1);
+        obj->state = anuboo_beam_charge;
+    }
+}
+
+void anuboo_beam_series_start(struct Actor *obj)
+{
+    if (is_unpacking() == 0)
+    {
+        sprite_set_action(obj, 2, 0, 0);
+        obj->state = anuboo_beam_series_walk;
+    }
+}
+
+void anuboo_beam_series_walk(struct Actor *obj)
+{
+    if (obj->sprite->flags.bits.animDone)
+    {
+        MOVE_TO(obj, 0x7000, 0x6800, obj->baseZ, 0x100);
+        sprite_set_action(obj, 3, 0, 0);
+        obj->state = anuboo_beam_series_arrive;
+    }
+}
+
+void anuboo_beam_series_arrive(struct Actor *obj)
+{
+    if (obj->motionLeft == 0)
+    {
+        if (obj->work.beam.hero == 0)
+            sprite_set_action(obj, 4, 0, 0);
+        else
+            sprite_set_action(obj, 7, 0, 0);
+        obj->state = anuboo_beam_series_point;
+    }
+}
+
+void anuboo_beam_series_point(struct Actor *obj)
+{
+    if (obj->sprite->flags.bits.animDone)
+    {
+        if (obj->work.beam.hero == 0)
+            sprite_set_action(obj, 5, 0, 0);
+        else
+            sprite_set_action(obj, 8, 0, 0);
+        obj->timer = 0x1E;
+        obj->state = anuboo_beam_series_ready;
+    }
+}
+
+void anuboo_beam_series_ready(struct Actor *obj)
+{
+    if (--obj->timer <= 0)
+    {
+        if (obj->work.beam.hero == 0)
+            sprite_set_action(obj, 6, 0, 0);
+        else
+            sprite_set_action(obj, 9, 0, 0);
+        obj->state = anuboo_beam_start;
+    }
+}

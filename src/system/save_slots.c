@@ -1,10 +1,10 @@
 /* The flags and variables of the game, copied to and from the save slot that is played */
 
 #include "global.h"
-#include "struct/save_file.h"
-#include "system/save_slots.h"
 #include "agb/libagbsyscall.h"
 #include "struct/game_vars.h"
+#include "struct/save_file.h"
+#include "system/save_slots.h"
 
 /* Puts the flags and variables of the chosen save slot into the game. */
 void save_slot_load_vars(void)

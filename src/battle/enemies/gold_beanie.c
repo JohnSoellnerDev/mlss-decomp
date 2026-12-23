@@ -1,0 +1,99 @@
+/* The Gold Beanie runs away. */
+
+#include "global.h"
+#include "battle/actor.h"
+#include "battle/actor_motion.h"
+#include "battle/battle_draw.h"
+#include "battle/battle_engine.h"
+#include "battle/enemies/gold_beanie.h"
+#include "math/mt19937.h"
+#include "script/battle_values.h"
+#include "struct/actor.h"
+#include "struct/actor_part.h"
+#include "struct/sprite.h"
+#include "system/sound.h"
+
+void gold_beanie_flee_run(struct Actor *obj)
+{
+    s32 dist;
+
+    battle_allow_dodge(0);
+    sprite_set_action(obj, 2, 0, 0);
+    obj->sprite->oam.flip.x ^= 1;
+    play_sound(0x82, -1);
+    if (RANDOM(1) != 0)
+    {
+        obj->state = gold_beanie_flee_part_way;
+    }
+    else
+    {
+        struct ActorPart *part = obj->part;
+        s32 screenX = part->homeX / 0x100;
+        s32 screenY = part->homeY / 0x100;
+        s32 screenH = part->homeZ / 0x100;
+
+        world_to_screen(&screenX, &screenY, &screenH, 0);
+        dist = 0x110 - screenX;
+        MOVE_TO(obj, obj->part->homeX + dist * 0x100, obj->part->homeY, obj->part->homeZ, 0x400);
+        obj->state = gold_beanie_flee_gone;
+    }
+}
+
+void gold_beanie_flee_part_way(struct Actor *obj)
+{
+    struct ActorPart *part = obj->part;
+    s32 screenX = part->homeX / 0x100;
+    s32 screenY = part->homeY / 0x100;
+    s32 screenH = part->homeZ / 0x100;
+
+    world_to_screen(&screenX, &screenY, &screenH, 0);
+    MOVE_TO(obj, obj->part->homeX + RANDOM(0xf0 - screenX) * 0x100, obj->part->homeY, obj->part->homeZ,
+            0x400);
+    obj->state = gold_beanie_flee_taunt;
+}
+
+void gold_beanie_flee_on(struct Actor *obj)
+{
+    s32 dist;
+
+    if (--obj->timer < 0)
+    {
+        struct ActorPart *part = obj->part;
+        s32 screenX = part->homeX / 0x100;
+        s32 screenY = part->homeY / 0x100;
+        s32 screenH = part->homeZ / 0x100;
+
+        world_to_screen(&screenX, &screenY, &screenH, 0);
+        dist = 0x110 - screenX;
+        MOVE_TO(obj, obj->part->homeX + dist * 0x100, obj->part->homeY, obj->part->homeZ, 0x400);
+        sprite_set_action(obj, 2, 0, 0);
+        obj->state = gold_beanie_flee_gone;
+    }
+}
+
+void gold_beanie_flee_taunt(struct Actor *obj)
+{
+    if (obj->motionLeft == 0)
+    {
+        sprite_set_action(obj, 5, 0, 0);
+        play_sound(0x84, -1);
+        obj->timer = 0x20;
+        obj->state = gold_beanie_flee_on;
+    }
+}
+
+void gold_beanie_flee_gone(struct Actor *obj)
+{
+    if (obj->motionLeft == 0)
+    {
+        part_remove(obj->part);
+        actor_end_attack(obj);
+    }
+}
+
+/* It runs off the screen and is out of the battle. */
+u32 gold_beanie_flee(struct Actor *obj)
+{
+    obj->state = gold_beanie_flee_run;
+    return 1;
+}

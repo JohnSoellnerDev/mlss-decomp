@@ -4,9 +4,6 @@
 #include "global.h"
 #include "struct/text_printer.h"
 
-/* The text printer: draws strings glyph by glyph into tile buffers through the ARM routines of the
-   IWRAM overlay, runs the text control codes and measures strings for alignment. */
-
 u8 *text_printer_init(u8 *ramBuf, u32 **const *fonts);
 u16 text_print_char(struct TextPrinter *printer);
 void text_run_command(struct TextPrinter *printer, u32 measuring);

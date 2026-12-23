@@ -1,0 +1,278 @@
+/* Attacks of the two fish that hide in the sand ("????"): the Sand Cheep leaps, the Sharkbone bites. */
+
+#include "global.h"
+#include "battle/actor.h"
+#include "battle/actor_inline.h"
+#include "battle/actor_motion.h"
+#include "battle/battle_draw.h"
+#include "battle/battle_engine.h"
+#include "battle/battle_setup.h"
+#include "battle/battle_sprites.h"
+#include "battle/damage.h"
+#include "battle/enemies/sand_cheep.h"
+#include "battle/enemies/shot.h"
+#include "effect/battle_effects.h"
+#include "struct/actor.h"
+#include "struct/actor_touch_flags.h"
+#include "struct/battle_sound.h"
+#include "struct/sprite.h"
+#include "system/ram_routines.h"
+#include "system/sound.h"
+
+void sand_fish_approach(struct Actor *obj)
+{
+    if (obj->sprite->flags.bits.animDone)
+    {
+        struct Actor *target = obj->target;
+
+        MOVE_TO(obj, target->part->homeX + 0x2000, target->part->homeY + 0x100, obj->baseZ, 0x100);
+        sprite_set_action(obj, 4, 0, 0);
+        if (obj->work.pick.variant == 0)
+            play_sound(0x58, -1);
+        else
+            play_sound(0x58, -1);
+        obj->state = sand_fish_arrive;
+    }
+}
+
+/* The leaping fish is an actor of its own; until it lands, the ripple waits off the screen. */
+void sand_fish_emerge(struct Actor *obj)
+{
+    struct Actor *child;
+    s32 deltaX;
+    s32 deltaY;
+    s32 frames;
+    s32 curve;
+
+    if (obj->sprite->flags.bits.animDone)
+    {
+        if (obj->work.pick.variant == 0)
+        {
+            effect_spawn_at(0x1296, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100, obj);
+            child = actor_spawn(obj->part, 0x40F8, BASE_PX(obj), obj->sprite->oam.bits.flipX, 1);
+            obj->child = child;
+            obj_child_flags(obj, child, 1);
+            SEND_SHOT(child, obj);
+            child->handlers[CONTACT_HAMMER] = sand_cheep_hit_by_hammer;
+            child->drawGroup = obj->drawGroup;
+            child->posZ = obj->posZ + 0x800;
+            child->baseZ = child->posZ;
+            /* fly 64 px to the left, starting from its whole-pixel position */
+            child->targetX = child->baseX - 0x4000;
+            child->targetY = child->baseY;
+            child->targetZ = child->baseZ;
+            ARC_FROM_BASE(child);
+            deltaX = child->targetX - (child->u.dx << 8);
+            deltaY = child->targetY - (child->dy << 8);
+            frames = SQRT(deltaX * deltaX + deltaY * deltaY) / 0x133;
+            /* height = 0x3000 - curve * (t - frames / 2)^2 (sand_cheep_leap_fly) */
+            curve = 0x3000 / ((frames / 2) * (frames / 2));
+            SET_ARC(child, curve, frames, deltaX, deltaY);
+            child->timer = 0;
+            child->state = sand_cheep_leap_fly;
+            /* spin speed: a quarter turn over the flight */
+            child->targetZ = 0x4000 / frames;
+            /* hide off the map until the child has landed */
+            obj->targetX = obj->posX - 0x4000;
+            obj->targetY = obj->posY;
+            obj->posX = 0x10000;
+            obj->baseX = 0x10000;
+            obj->posY = 0x10000;
+            obj->baseY = 0x10000;
+            obj->state = sand_cheep_leap_land;
+            play_sound(0x57, -1);
+        }
+        else
+        {
+            effect_spawn_at(0x129B, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100, obj);
+            sprite_set_action(obj, 8, 0, 0);
+            obj->state = sharkbone_bite_open;
+            play_sound(SE_ENEMY_DIG, -1);
+        }
+    }
+}
+
+void sand_cheep_leap_fly(struct Actor *obj)
+{
+    obj->sprite->rotation += obj->targetZ;
+    FLY_ARC(obj, 0x3000);
+    if (obj->timer > obj->work.arc.frames)
+    {
+        play_sound(0x45, -1);
+        contact_list_remove(obj);
+        actor_release(obj);
+    }
+}
+
+s32 sand_cheep_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
+{
+    u32 status = hammer_contact_check(obj, partner, kind);
+
+    if (status != 0)
+        return status;
+    bro_attack_hit(partner, obj, obj->posX / 0x100, obj->posZ / 0x100,
+                   HIT_BY(partner) | HIT_HAMMER | HIT_COUNTER);
+    sprite_set_action(obj, 1, 0, 0);
+    obj->targetX = 0x1E;
+    obj->state = sand_cheep_hit_wait;
+    return 0;
+}
+
+void sharkbone_bite_open(struct Actor *obj)
+{
+    if (obj->sprite->flags.bits.animDone)
+    {
+        sprite_set_action(obj, 0xA, 0, 0);
+        obj->timer = 3;
+        obj->state = sharkbone_bite_snap;
+    }
+}
+
+void sand_cheep_leap_land(struct Actor *obj)
+{
+    if (obj->child == NULL)
+    {
+        obj->baseX = obj->posX = obj->targetX;
+        obj->baseY = obj->posY = obj->targetY;
+        effect_spawn_at(0x1296, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100, obj);
+        sprite_set_action(obj, 6, 0, 0);
+        obj->state = sand_cheep_leap_sink;
+    }
+}
+
+void sand_fish_arrive(struct Actor *obj)
+{
+    if (obj->motionLeft == 0)
+    {
+        sprite_set_action(obj, 5, 0, 0);
+        obj->state = sand_fish_emerge;
+    }
+}
+
+u32 sharkbone_bite(struct Actor *obj)
+{
+    obj->work.pick.variant = 1;
+    obj->state = sand_fish_start;
+    return 1;
+}
+
+u32 sand_cheep_leap(struct Actor *obj)
+{
+    obj->work.pick.variant = 0;
+    obj->state = sand_fish_start;
+    return 1;
+}
+
+/* Defeated, or it falls on along its arc. */
+void sand_cheep_hit_wait(struct Actor *obj)
+{
+    if (--obj->targetX <= 0)
+    {
+        struct Actor *sub = &obj->part->body;
+
+        sub->onEnd = actor_end_attack;
+        sub->attack = obj->attack;
+        obj->attack = NULL;
+        if (sub->part->hp != 0)
+        {
+            sprite_set_action(obj, 0, 0, 0);
+            obj->state = sand_cheep_leap_fly;
+        }
+        else
+        {
+            enemy_defeat(sub);
+            actor_release(obj);
+        }
+    }
+}
+
+void sharkbone_bite_snap(struct Actor *obj)
+{
+    if (obj->sprite->flags.bits.animDone && --obj->timer <= 0)
+    {
+        sprite_set_action(obj, 0xB, 0, 0);
+        actor_spawn_hitbox(obj, 0x1471);
+        obj->handlers[CONTACT_JUMP] = sharkbone_hit_by_jump;
+        play_sound(SE_ENEMY_STRIKE, -1);
+        obj->state = sharkbone_bite_hold;
+    }
+}
+
+void sand_cheep_leap_sink(struct Actor *obj)
+{
+    if (obj->sprite->flags.bits.animDone)
+    {
+        sprite_set_action(obj, 7, 0, 0);
+        obj->state = sand_cheep_leap_swim_off;
+    }
+}
+
+void sand_fish_start(struct Actor *obj)
+{
+    if (is_unpacking() == 0)
+    {
+        sprite_set_action(obj, 3, 0, 0);
+        obj->state = sand_fish_approach;
+    }
+}
+
+s32 sharkbone_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
+{
+    u32 result = enemy_hit_by_jump(obj, partner, kind);
+
+    if (result == 0)
+    {
+        obj->state = sharkbone_hit_wait;
+        obj->targetX = 0x10;
+    }
+    return result;
+}
+
+void sharkbone_bite_hold(struct Actor *obj)
+{
+    if (obj->sprite->flags.bits.animDone)
+    {
+        sprite_set_action(obj, 0xC, 0, 0);
+        actor_spawn_hitbox(obj, 0x1485);
+        obj->handlers[CONTACT_JUMP] = sharkbone_hit_by_jump;
+        obj->timer = 3;
+        obj->state = sharkbone_bite_close;
+    }
+}
+
+void sand_cheep_leap_swim_off(struct Actor *obj)
+{
+    obj->posX -= 0x200;
+    if (obj->posX / 0x100 < -0x20)
+    {
+        obj->posX = 0x10000;
+        obj->state = enemy_go_home_when_there;
+    }
+}
+
+void sharkbone_hit_wait(struct Actor *obj)
+{
+    if (--obj->targetX <= 0)
+    {
+        PLAY_ONCE(obj, 1);
+        obj->state = sharkbone_bite_end;
+    }
+}
+
+void sharkbone_bite_end(struct Actor *obj)
+{
+    if (obj->sprite->flags.bits.animDone)
+    {
+        sprite_set_action(obj, 0, 0, 0);
+        obj->state = enemy_go_home;
+    }
+}
+
+void sharkbone_bite_close(struct Actor *obj)
+{
+    if (obj->sprite->flags.bits.animDone && --obj->timer <= 0)
+    {
+        sprite_set_action(obj, 0xD, 0, 0);
+        obj->state = sharkbone_bite_end;
+    }
+}

@@ -2,8 +2,8 @@
 #define GUARD_ACTOR_PICKUP_STEPS_H
 
 #include "global.h"
-#include "effect/effect_scene.h"
-#include "scene/transition_scene.h"
+#include "minigame/cart_obj.h"
+#include "minigame/tile_ring.h"
 #include "struct/sprite.h"
 #include "struct/cart_obj.h"
 

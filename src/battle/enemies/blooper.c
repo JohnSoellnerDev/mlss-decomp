@@ -1,0 +1,214 @@
+/* Attack of the Blooper: it dives at the heroes. */
+
+#include "global.h"
+#include "battle/actor.h"
+#include "battle/actor_motion.h"
+#include "battle/battle_draw.h"
+#include "battle/battle_engine.h"
+#include "battle/battle_setup.h"
+#include "battle/damage.h"
+#include "battle/enemies/blooper.h"
+#include "effect/battle_effects.h"
+#include "struct/actor.h"
+#include "struct/actor_touch_flags.h"
+#include "struct/battle_sound.h"
+#include "struct/sprite.h"
+#include "system/sound.h"
+
+/* Up and a third of the way to the hero. */
+void blooper_dive_stroke_1(struct Actor *obj)
+{
+    struct Actor *target;
+
+    if (obj->sprite->flags.bits.animDone)
+    {
+        play_sound(SE_ENEMY_SWIM, -1);
+        target = obj->target;
+        MOVE_TO(obj, target->part->homeX + ((obj->work.place.x << 8) - target->part->homeX) * 2 / 3,
+                target->part->homeY + ((obj->work.place.y << 8) - target->part->homeY) * 2 / 3,
+                (obj->work.place.z + 0x30) << 8, 0x380);
+        sprite_set_action(obj, 4, 0, 0);
+        obj->sprite->animSpeed = 0x10;
+        effect_spawn_at(0x1071, BASE_PX(obj), obj);
+        obj->state = blooper_dive_sink_1;
+    }
+}
+
+/* Two thirds of the way. */
+void blooper_dive_stroke_2(struct Actor *obj)
+{
+    struct Actor *target;
+
+    if (obj->sprite->flags.bits.animDone)
+    {
+        sound_stop_song(SE_ENEMY_SWIM);
+        play_sound(SE_ENEMY_SWIM, -1);
+        target = obj->target;
+        MOVE_TO(obj, target->part->homeX + ((obj->work.place.x << 8) - target->part->homeX) / 3,
+                target->part->homeY + ((obj->work.place.y << 8) - target->part->homeY) / 3,
+                (obj->work.place.z + 0x30) << 8, 0x380);
+        sprite_set_action(obj, 4, 0, 0);
+        obj->sprite->animSpeed = 0x10;
+        effect_spawn_at(0x1071, BASE_PX(obj), obj);
+        obj->state = blooper_dive_sink_2;
+    }
+}
+
+/* From here on it can touch a hero who jumps. */
+void blooper_dive_sink_2(struct Actor *obj)
+{
+    if (obj->motionLeft == 0)
+    {
+        MOVE_TO(obj, obj->baseX, obj->baseY, obj->baseZ - 0x3000, 0x280);
+        sprite_set_action(obj, 5, 0, 0);
+        contact_list_add_enemy(obj);
+        obj->handlers[CONTACT_BODY] = blooper_dive_touch;
+        obj->touchFlags.bits.skipHurt = 1;
+        obj->timer = 0;
+        obj->work.place.moved = 0;
+        obj->state = blooper_dive_wind_up_3;
+    }
+}
+
+/* Above the hero, higher when it has seen the hero jump. */
+void blooper_dive_stroke_3(struct Actor *obj)
+{
+    struct Actor *target;
+
+    if (obj->sprite->flags.bits.animDone)
+    {
+        sound_stop_song(SE_ENEMY_SWIM);
+        play_sound(SE_ENEMY_SWIM, -1);
+        target = obj->target;
+        obj->targetX = target->part->homeX;
+        obj->targetY = target->part->homeY;
+        if (obj->work.place.moved == 0)
+            obj->targetZ = (obj->work.place.z + 0x30) << 8;
+        else
+            obj->targetZ = (obj->work.place.z + 0x48) << 8;
+        START_MOVE(obj, 0x380);
+        sprite_set_action(obj, 4, 0, 0);
+        obj->sprite->animSpeed = 0x10;
+        effect_spawn_at(0x1071, BASE_PX(obj), obj);
+        obj->state = blooper_dive_drop;
+    }
+}
+
+void blooper_dive_drop(struct Actor *obj)
+{
+    if (obj->motionLeft == 0)
+    {
+        sound_stop_song(SE_ENEMY_SWIM);
+        play_sound(SE_ENEMY_SWIM, -1);
+        obj->targetX = obj->baseX;
+        obj->targetY = obj->baseY;
+        if (obj->timer == 0)
+            obj->targetZ = obj->baseZ - 0x5000;
+        else
+            obj->targetZ = obj->baseZ - 0x6000;
+        START_MOVE(obj, 0x280);
+        sprite_set_action(obj, 5, 0, 0);
+        obj->state = blooper_dive_return;
+    }
+}
+
+void blooper_dive_return(struct Actor *obj)
+{
+    if (obj->motionLeft == 0)
+    {
+        MOVE_TO(obj, obj->work.place.x << 8, obj->work.place.y << 8, obj->work.place.z << 8, 0x300);
+        sprite_set_action(obj, 6, 0, 0);
+        obj->sprite->oam.bits.flipX = 0;
+        obj->state = blooper_dive_land;
+    }
+}
+
+s32 blooper_dive_touch(struct Actor *obj, struct Actor *partner, s32 kind)
+{
+    enemy_attack_hit(obj, partner, kind);
+    obj->motionLeft = 0;
+    obj->state = blooper_dive_return;
+    return 0;
+}
+
+void blooper_dive_land(struct Actor *obj)
+{
+    if (obj->motionLeft == 0)
+    {
+        sprite_set_action(obj, 7, 0, 0);
+        obj->state = blooper_dive_end;
+    }
+}
+
+/* Notes in place.moved whether the hero has jumped, and in timer how long it took. */
+void blooper_dive_wind_up_3(struct Actor *obj)
+{
+    if ((u16)obj->timer <= 0x3FFF && obj->target->baseZ > 0)
+        obj->work.place.moved = 1;
+    obj->timer++;
+    if (obj->motionLeft == 0)
+    {
+        sprite_set_action(obj, 3, 0, 0);
+        obj->sprite->animSpeed = 0x10;
+        obj->state = blooper_dive_stroke_3;
+    }
+}
+
+void blooper_dive_sink_1(struct Actor *obj)
+{
+    if (obj->motionLeft == 0)
+    {
+        MOVE_TO(obj, obj->baseX, obj->baseY, obj->baseZ - 0x3000, 0x280);
+        sprite_set_action(obj, 5, 0, 0);
+        obj->state = blooper_dive_wind_up_2;
+    }
+}
+
+/* The Blooper's attack: swims to the hero in three strokes, sinking after each, and drops on it. Its place on
+ * the field is kept in work.place. */
+s32 blooper_dive(struct Actor *obj)
+{
+    obj->work.place.x = obj->baseX / 0x100;
+    obj->work.place.y = obj->baseY / 0x100;
+    obj->work.place.z = obj->baseZ / 0x100;
+    obj->state = blooper_dive_start;
+    return 1;
+}
+
+void blooper_dive_end(struct Actor *obj)
+{
+    if (obj->sprite->flags.bits.animDone)
+    {
+        sprite_set_action(obj, 0, 0, 0);
+        obj->state = enemy_go_home_when_there;
+    }
+}
+
+void blooper_dive_wind_up_2(struct Actor *obj)
+{
+    if (obj->motionLeft == 0)
+    {
+        sprite_set_action(obj, 3, 0, 0);
+        obj->sprite->animSpeed = 0x10;
+        obj->state = blooper_dive_stroke_2;
+    }
+}
+
+void blooper_dive_start(struct Actor *obj)
+{
+    if (!is_unpacking())
+    {
+        sprite_set_action(obj, 2, 0, 0);
+        obj->state = blooper_dive_wind_up_1;
+    }
+}
+
+void blooper_dive_wind_up_1(struct Actor *obj)
+{
+    if (obj->sprite->flags.bits.animDone)
+    {
+        sprite_set_action(obj, 3, 0, 0);
+        obj->sprite->animSpeed = 0x10;
+        obj->state = blooper_dive_stroke_1;
+    }
+}

@@ -1,0 +1,143 @@
+/* Attack of the Gritty Goomba: a charge through the sand. */
+
+#include "global.h"
+#include "battle/actor.h"
+#include "battle/actor_inline.h"
+#include "battle/actor_motion.h"
+#include "battle/battle_draw.h"
+#include "battle/battle_engine.h"
+#include "battle/battle_setup.h"
+#include "battle/damage.h"
+#include "battle/enemies/gritty_goomba.h"
+#include "effect/battle_effects.h"
+#include "struct/actor.h"
+#include "struct/actor_touch_flags.h"
+#include "struct/battle_sound.h"
+#include "struct/sprite.h"
+#include "system/sound.h"
+
+void gritty_goomba_charge_run(struct Actor *obj)
+{
+    if (obj->sprite->flags.bits.animDone)
+    {
+        contact_list_add_enemy(obj);
+        obj->handlers[CONTACT_BODY] = gritty_goomba_touch;
+        obj->handlers[CONTACT_HAMMER] = gritty_goomba_hit_by_hammer;
+        MOVE_TO(obj, obj->target->part->homeX, obj->target->part->homeY, obj->baseZ, 0x199);
+        sprite_set_action(obj, 9, 0, 0);
+        effect_spawn_at(0xED2, BASE_PX(obj), obj);
+        obj->timer = 0;
+        obj->state = gritty_goomba_charge_dust;
+        play_sound(SE_ENEMY_RUN, -1);
+    }
+}
+
+void gritty_goomba_charge_dust(struct Actor *obj)
+{
+    if (++obj->timer > 15)
+    {
+        effect_spawn_at(0xED2, BASE_PX(obj), obj);
+        obj->timer = 0;
+    }
+    if (obj->motionLeft == 0)
+    {
+        sound_stop_song(SE_ENEMY_RUN);
+        obj->timer = 8;
+        obj->state = gritty_goomba_charge_end;
+    }
+}
+
+s32 gritty_goomba_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
+{
+    u32 missed = hammer_contact_check(obj, partner, kind);
+
+    if (missed != 0)
+        return missed;
+    sound_stop_song(SE_ENEMY_RUN);
+    bro_attack_hit(partner, obj, obj->posX / 0x100, obj->posZ / 0x100,
+                   HIT_BY(partner) | HIT_HAMMER | HIT_COUNTER);
+    obj->state = enemy_go_home_when_there;
+    return 0;
+}
+
+s32 gritty_goomba_touch(struct Actor *obj, struct Actor *partner, s32 kind)
+{
+    sound_stop_song(SE_ENEMY_RUN);
+    enemy_attack_hit(obj, partner, 0xFF);
+    obj->state = enemy_go_home_when_there;
+    return 0;
+}
+
+void gritty_goomba_charge_end(struct Actor *obj)
+{
+    if (--obj->timer <= 0)
+    {
+        sprite_set_action(obj, 0xA, 0, 0);
+        obj->state = enemy_go_home_when_there;
+    }
+}
+
+/* The Gritty Goomba's attack: walks to the middle, shows who it is after and runs into that hero. */
+u32 gritty_goomba_charge(struct Actor *obj)
+{
+    SET_ATTACKED_HERO(obj->work.aim.hero, obj);
+    obj->state = gritty_goomba_charge_start;
+    return 1;
+}
+
+void gritty_goomba_charge_start(struct Actor *obj)
+{
+    if (is_unpacking() == 0)
+    {
+        sprite_set_action(obj, 2, 0, 0);
+        obj->state = gritty_goomba_charge_dig_out;
+    }
+}
+
+void gritty_goomba_charge_dig_out(struct Actor *obj)
+{
+    if (obj->sprite->flags.bits.animDone)
+    {
+        effect_spawn_at(0xE92, BASE_PX(obj), obj);
+        sprite_set_action(obj, 3, 0, 0);
+        obj->state = gritty_goomba_charge_approach;
+        play_sound(0x127, -1);
+    }
+}
+
+void gritty_goomba_charge_approach(struct Actor *obj)
+{
+    if (obj->sprite->flags.bits.animDone)
+    {
+        MOVE_TO(obj, 0x6800, obj->work.place.y << 8, obj->baseZ, 0x200);
+        sprite_set_action(obj, 4, 0, 0);
+        obj->state = gritty_goomba_charge_show_target;
+        play_sound(SE_ENEMY_RUN, -1);
+    }
+}
+
+void gritty_goomba_charge_show_target(struct Actor *obj)
+{
+    if (obj->motionLeft == 0)
+    {
+        sound_stop_song(SE_ENEMY_RUN);
+        if (obj->work.aim.hero == 0)
+            sprite_set_action(obj, 5, 0, 0);
+        else
+            sprite_set_action(obj, 7, 0, 0);
+        obj->timer = 4;
+        obj->state = gritty_goomba_charge_wind_up;
+    }
+}
+
+void gritty_goomba_charge_wind_up(struct Actor *obj)
+{
+    if (obj->sprite->flags.bits.animDone && --obj->timer < 0)
+    {
+        if (obj->work.aim.hero == 0)
+            sprite_set_action(obj, 6, 0, 0);
+        else
+            sprite_set_action(obj, 8, 0, 0);
+        obj->state = gritty_goomba_charge_run;
+    }
+}

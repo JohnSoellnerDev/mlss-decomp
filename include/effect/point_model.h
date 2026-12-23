@@ -2,13 +2,13 @@
 #define GUARD_EFFECT_POINT_MODEL_H
 
 #include "global.h"
-#include "gfx/model_parts.h"
-#include "gfx/sprite_list.h"
-#include "gfx/sprite_objects.h"
+#include "battle/battle_draw.h"
+#include "battle/battle_engine.h"
+#include "battle/battle_sprites.h"
+#include "system/ram_routines.h"
 #include "struct/obj_list_head.h"
 #include "struct/point_model.h"
 #include "struct/sprite.h"
-#include "system/ram_routines.h"
 
 /* The steps that all point models share. A model is a list of points (x, y and z, 8.8 fixed point) in
  * the object's data, behind the words of its state. Each point is read, scaled, turned and moved to

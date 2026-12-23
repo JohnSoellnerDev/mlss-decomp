@@ -1,0 +1,2206 @@
+/* agbcc: -fno-builtin */
+/* The core of the battle: numbers that pop up, the VBlank and scanline tasks, how the bros and enemies are
+ * hurt, the contact list, button and word sprites, and the task lists. */
+
+#include <string.h>
+#include "global.h"
+#include "battle/actor.h"
+#include "battle/actor_motion.h"
+#include "battle/battle_draw.h"
+#include "battle/battle_engine.h"
+#include "battle/battle_hud.h"
+#include "battle/battle_map.h"
+#include "battle/battle_setup.h"
+#include "battle/battle_sprites.h"
+#include "battle/bros/hero_moves.h"
+#include "battle/damage.h"
+#include "battle/tile_window.h"
+#include "effect/battle_effects.h"
+#include "gfx/archive.h"
+#include "gfx/palette_fader.h"
+#include "gfx/sprite.h"
+#include "gfx/sprite_alloc.h"
+#include "script/battle_values.h"
+#include "script/script_vars.h"
+#include "struct/actor.h"
+#include "struct/actor_part.h"
+#include "struct/actor_touch_flags.h"
+#include "struct/battle_params.h"
+#include "struct/battle_work.h"
+#include "struct/game_vars.h"
+#include "struct/obj_list_head.h"
+#include "struct/palette_fader.h"
+#include "struct/party.h"
+#include "struct/script.h"
+#include "struct/sprite.h"
+#include "struct/sprite_node.h"
+#include "struct/sys.h"
+#include "struct/task.h"
+#include "struct/world.h"
+#include "system/hardware.h"
+#include "system/ram_routines.h"
+#include "system/sound.h"
+
+#define IRQ_SLOT_VCOUNT 3 /* for set_irq_callback */
+
+/* OBJ palettes of the number popups (number_popup's kind) */
+#define POPUP_PAL_NUMBER 11
+#define POPUP_PAL_SPECIAL 14 /* OBJ_PALETTE(14), loaded before use */
+
+/* The number of number_popup or heal_popup_spawn, from World.nodePool */
+struct PopupNode
+{
+    struct PopupNode *next;
+    s32 x;      /* screen position, 8.8 fixed point */
+    s32 y;
+    u8 *out;    /* 1 while the number shows, then 0; may be NULL */
+    s16 vx;     /* speed per frame, 8.8 fixed point */
+    u16 vy;
+    u8 filler14[2];
+    u16 life;   /* frames left in the current step */
+    s16 kind;   /* OBJ palette (POPUP_PAL_*) */
+};
+
+extern const u8 gBattleWordRecords[];
+extern const u16 gBattleWordSounds[];
+extern const u8 gBattleWordHalfWidths[];
+extern const u16 gBattleWordSprites[];
+extern const u8 gBrosMoveCounters[];
+extern const u8 gBrosMoveHintCounts[];
+extern const u8 gBrosMoveHints[];
+
+/* draw_number for the functions of this file: writes the digits of a BCD number from right to left */
+static inline void draw_digits(u32 tiles, s32 x, s32 y, u32 prio, u32 right)
+{
+    u16 *oam;
+
+    if (right != 0)
+        x = number_right_edge(tiles, x);
+    y &= 0xFF;
+    oam = gSys.oamCur;
+    do
+    {
+        s32 tile = (tiles & 0xF) * 2 + 0x49;
+
+        x = (x - 8) & 0x1FF;
+        oam[0] = y | 0x8000;
+        oam[1] = x;
+        oam[2] = tile | (prio << 12);
+        oam += 4;
+        tiles >>= 4;
+    } while (tiles != 0);
+    gSys.oamCur = oam;
+}
+
+/* As draw_task_add and late_task_add, for the functions of this file */
+static inline struct TaskNode *new_draw_task(struct World *world, void *fn)
+{
+    struct TaskNode *task = world->taskFree;
+
+    world->taskFree = task->next;
+    task->next = world->drawTasks;
+    task->fn = fn;
+    task->timer = 0;
+    world->drawTasks = task;
+    return task;
+}
+
+static inline struct TaskNode *new_late_task(void *fn, struct World *world)
+{
+    struct TaskNode *task = world->taskFree;
+
+    world->taskFree = task->next;
+    task->next = world->lateTasks;
+    task->fn = fn;
+    task->timer = 0;
+    world->lateTasks = task;
+    return task;
+}
+
+/* Takes a cleared node for a popup number from the pool. */
+static inline struct PopupNode *new_popup(struct World **world)
+{
+    struct PopupNode *node = (*world)->nodePool.popups;
+
+    (*world)->nodePool.popups = node->next;
+    MEM_FILL(0, node, sizeof(struct PopupNode));
+    return node;
+}
+
+/* Shows `value` as a number that flies off from the world point (x, y, z), to the left for side 1, else
+ * to the right. kind is its OBJ palette (POPUP_PAL_*); *out is 1 until it is gone. */
+struct TaskNode *number_popup(u32 value, s32 x, s32 y, s32 z, s32 side, s32 kind, u8 *out)
+{
+    struct TaskNode *task;
+    struct PopupNode *node;
+    struct World **pworld;
+
+    if (side == 1)
+        return number_popup_left(value, x, y, z, kind);
+    pworld = &gWorld;
+    task = new_draw_task(*pworld, number_popup_wait_right);
+    node = new_popup(pworld);
+    /* world point to screen */
+    battle_map_world_to_screen((*pworld)->battleMap, &x, &y, &z, 0);
+    if (out != NULL)
+        *out = 1;
+    node->out = out;
+    node->x = (x + 8) << 8;
+    node->vx = 0x100;
+    node->y = (y - 0x10) << 8;
+    node->vy = 0xFD9A;
+    node->kind = kind;
+    node->life = 14;
+    task->fn = number_popup_fly_right;
+    task->obj = (u8 *)to_bcd(value);
+    task->data = node;
+    return task;
+}
+
+/* Gives a popup's node back to the pool. */
+static inline void free_popup(struct PopupNode *node)
+{
+    if (node != NULL)
+    {
+        node->next = gWorld->nodePool.popups;
+        gWorld->nodePool.popups = node;
+    }
+}
+
+/* Moves and draws a flying number: it slows down sideways and falls ever faster. */
+static inline void number_popup_fly(struct TaskNode *task, struct PopupNode *node)
+{
+    node->vx = (node->vx * 0xFA) / 0x100;
+    node->vy += 0x3D;
+    node->x += node->vx;
+    node->y += (s16)node->vy;
+    draw_number((u32)task->obj, node->x / 0x100, node->y / 0x100, node->kind, 0);
+    gWorld->displayFlags.bits.popupBusy = 1;
+}
+
+/* After 14 frames of flying the number rests for 24 frames. */
+void number_popup_fly_right(struct TaskNode *task)
+{
+    struct PopupNode *node = task->data;
+
+    number_popup_fly(task, node);
+    if (--node->life == 0)
+    {
+        node->life = 24;
+        task->fn = number_popup_rest_right;
+    }
+}
+
+/* Draws the number where it is until its time is over, then ends it. */
+static inline void number_popup_rest(struct TaskNode *task)
+{
+    struct PopupNode *node = task->data;
+    u8 *out;
+    s16 life;
+    s32 lifeLeft;
+
+    draw_number((u32)task->obj, node->x / 0x100, node->y / 0x100, node->kind, 0);
+    gWorld->displayFlags.bits.popupBusy = 1;
+    lifeLeft = node->life - 1;
+    node->life = lifeLeft;
+    life = lifeLeft;
+    if (life == 0)
+    {
+        out = node->out;
+        if (out != NULL)
+            *out = 0;
+        free_popup(node);
+        task->fn = NULL;
+    }
+}
+
+void number_popup_rest_right(struct TaskNode *task)
+{
+    number_popup_rest(task);
+}
+
+/* number_popup's side 1. It has no `out`. */
+struct TaskNode *number_popup_left(u32 value, s32 x, s32 y, s32 z, s32 kind)
+{
+    struct TaskNode *task;
+    struct PopupNode *node;
+    struct World **pworld;
+
+    pworld = &gWorld;
+    task = new_draw_task(*pworld, number_popup_wait_left);
+    node = new_popup(pworld);
+    /* world point to screen */
+    battle_map_world_to_screen((*pworld)->battleMap, &x, &y, &z, 0);
+    node->x = (x - 12) << 8;
+    node->vx = -0xCC;
+    node->y = (y - 24) << 8;
+    node->vy = -0x166;
+    node->kind = kind;
+    node->life = 14;
+    task->fn = number_popup_fly_left;
+    task->obj = (u8 *)to_bcd(value);
+    task->data = node;
+    return task;
+}
+
+void number_popup_fly_left(struct TaskNode *task)
+{
+    struct PopupNode *node = task->data;
+
+    number_popup_fly(task, node);
+    if (--node->life == 0)
+    {
+        node->life = 24;
+        task->fn = number_popup_rest_left;
+    }
+}
+
+void number_popup_rest_left(struct TaskNode *task)
+{
+    number_popup_rest(task);
+}
+
+/* Shows `value` as healed points: the number waits for 10 frames, rises for 20, rests for 30, then flies
+ * off to the top while it shrinks. flag is not used. */
+struct TaskNode *heal_popup_spawn(u32 digit, s32 x, s32 y, s32 z, u32 flag)
+{
+    struct World **pworld;
+    struct PopupNode *node;
+    struct TaskNode *task;
+
+    MEM_COPY(battle_picture_palette(13), OBJ_PALETTE(14), 0x20);
+    gSys.objPalDirty |= 0x4000;
+    pworld = &gWorld;
+    task = new_draw_task(*pworld, heal_popup_wait);
+    node = new_popup(pworld);
+    battle_map_world_to_screen((*pworld)->battleMap, &x, &y, &z, 0);
+    if (digit <= 9)
+        node->x = x + 4;
+    else
+        node->x = x + 8;
+    node->x = node->x << 8;
+    node->y = y << 8;
+    node->vy = 0xFF00;
+    node->life = 0xA;
+    task->obj = (u8 *)to_bcd(digit);
+    task->data = node;
+    return task;
+}
+
+/* The number speeds up and shrinks, and ends above the screen. */
+void heal_popup_fly_off(struct TaskNode *task)
+{
+    struct PopupNode *node = task->data;
+    s32 life;
+
+    node->vy -= 0xB4;
+    node->y += (s16)node->vy;
+    life = node->life - 1;
+    node->life = life;
+    draw_number_scaled((u32)task->obj, node->x / 0x100, node->y / 0x100,
+                       ((s16)node->life * 2 + (s16)node->life) * 4, 0);
+    gWorld->displayFlags.bits.popupBusy = 1;
+    if (node->y / 0x100 <= -16)
+    {
+        free_popup(node);
+        task->fn = NULL;
+    }
+}
+
+/* Draws a BCD number at (x, y) at scale / 0x100 of its size; from 0x100 on at full size. With rightAlign
+ * set x is where it starts from the left. */
+void draw_number_scaled(u32 digits, s32 x, s32 y, s32 scale, s32 rightAlign)
+{
+    u16 *oam;
+    s32 affineSlot;
+    s32 invScale;
+    struct OamAffineParams *params;
+
+    if (scale <= 0)
+        return;
+    if (scale > 0xFF)
+    {
+        draw_digits(digits, x, y, 0xE, 0);
+        return;
+    }
+    oam = gSys.oamCur;
+    affineSlot = gWorld->affine.bits.affineNext--;
+    invScale = DIV(0x10000, scale);
+    params = OAM_AFFINE(affineSlot);
+    params->pa = invScale;
+    params->pb = 0;
+    params->pc = 0;
+    params->pd = scale;
+    y = (y - 8) & 0xFF;
+    x -= 4;
+    if (rightAlign != 0)
+        x = number_right_edge(digits, x);
+    do
+    {
+        s32 tile = (digits & 0xF) * 2 + 0x49;
+
+        x = (x - 8) & 0x1FF;
+        oam[0] = y | 0x8300;
+        oam[1] = x | (affineSlot << 9);
+        oam[2] = tile | 0xE000;
+        oam += 4;
+        digits >>= 4;
+    } while (digits != 0);
+    gSys.oamCur = oam;
+}
+
+/* Calls `handler` in every frame when the screen reaches scanline `line`. frameFn runs once a frame, and
+ * the node ends when it sets node->fn to NULL; without one it stays. Nodes with the same line run in the
+ * order they came. */
+struct RasterNode *raster_line_add(void *handler, s32 line, void *frameFn)
+{
+    struct RasterNode *node;
+    struct RasterNode *cur;
+    struct RasterNode *prev;
+    vu16 *irqReg;
+
+    set_irq_callback(IRQ_SLOT_VCOUNT, raster_irq_vcount);
+    REG_IME = 0;
+    REG_BUF_DISPSTAT &= 0xFF; // clear the VCOUNT line setting
+    REG_BUF_DISPSTAT |= DISPSTAT_VCOUNT_IRQ;
+    irqReg = (vu16 *)REG_ADDR_IE;
+    *irqReg |= IRQ_VCOUNT;
+    irqReg++; // REG_IF
+    *irqReg |= IRQ_VCOUNT;
+    REG_IME = 1;
+
+    node = (struct RasterNode *)gWorld->taskFree;
+    gWorld->taskFree = ((struct TaskNode *)node)->next;
+
+    cur = gWorld->rasterList;
+    prev = NULL;
+    while (1)
+    {
+        if (cur == NULL || line < cur->line)
+        {
+            node->next = cur;
+            if (prev == NULL)
+            {
+                gWorld->rasterList = node;
+                break;
+            }
+            prev->next = node;
+            break;
+        }
+        prev = cur;
+        cur = cur->next;
+    }
+    if (frameFn != NULL)
+        node->fn = frameFn;
+    else
+        node->fn = (void *)raster_frame_nop;
+    node->handler = handler;
+    node->line = line;
+    return node;
+}
+
+/* Runs every task of a list in order. The nodes whose fn is NULL afterwards go back to the pool. */
+static inline void step_task_list(struct TaskNode **list)
+{
+    struct TaskNode *prev;
+    struct TaskNode *node;
+    struct TaskNode *next;
+
+    prev = NULL;
+    node = *list;
+    while (node != NULL)
+    {
+        next = node->next;
+
+        if (node->fn != NULL)
+            node->fn(node);
+        if (node->fn != NULL)
+        {
+            prev = node;
+        }
+        else
+        {
+            if (prev != NULL)
+            {
+                prev->next = next;
+            }
+            else if (*list == node)
+            {
+                *list = next;
+            }
+            else
+            {
+                struct TaskNode *cur = *list;
+
+                do
+                {
+                    prev = cur;
+                    cur = prev->next;
+                } while (cur != node);
+                prev->next = next;
+            }
+            node->next = gWorld->taskFree;
+            gWorld->taskFree = node;
+        }
+        node = next;
+    }
+}
+
+/* The battle's VBlank callback: runs the VBlank tasks and what the raster nodes do once a frame, sends
+ * the tile window's changes, and sets the VCOUNT interrupt up for the first raster line. */
+void battle_vblank(void)
+{
+    struct RasterNode *first;
+
+    if (gWorld->frameHook != NULL)
+        gWorld->frameHook();
+
+    step_task_list(&gWorld->frameTasks);
+
+    if (gWorld->tileWindow != NULL)
+        tile_window_flush(gWorld->tileWindow);
+
+    if (gWorld->rasterList != NULL)
+    {
+        step_task_list((struct TaskNode **)&gWorld->rasterList);
+
+        first = gWorld->rasterList;
+        if (first != NULL)
+        {
+            REG_IME = 0;
+            REG_DISPSTAT &= 0xFF;
+            REG_DISPSTAT = (first->line << DISPSTAT_VCOUNT_SHIFT) | DISPSTAT_VCOUNT_IRQ | REG_DISPSTAT;
+            REG_IE |= IRQ_VCOUNT;
+            REG_IF |= IRQ_VCOUNT;
+            REG_IME = 1;
+            gWorld->rasterCur = first;
+        }
+        else
+        {
+            set_irq_callback(IRQ_SLOT_VCOUNT, NULL);
+            REG_IME = 0;
+            REG_BUF_DISPSTAT &= ~DISPSTAT_VCOUNT_IRQ;
+            REG_IE &= ~IRQ_VCOUNT;
+            REG_IF |= IRQ_VCOUNT;
+            REG_IME = 1;
+        }
+    }
+}
+
+/* VCOUNT interrupt: runs the raster nodes of this line and sets the interrupt up for the next line. It
+ * waits for the HBlank before that, so what the handlers of the next line do starts between two lines. */
+void raster_irq_vcount(void)
+{
+    struct RasterNode *node;
+    struct RasterNode *next;
+    s32 line;
+    s32 nextLine;
+    u32 dispstat;
+    s32 (*hblankFlag)(void);
+
+    node = gWorld->rasterCur;
+    line = node->line;
+    hblankFlag = in_hblank;
+    for (;;)
+    {
+        if (node->handler != NULL)
+            node->handler(node);
+        next = node->next;
+        if (next == NULL)
+            return;
+        nextLine = next->line;
+        if (line < nextLine)
+        {
+            gWorld->rasterCur = next;
+            dispstat = nextLine << DISPSTAT_VCOUNT_SHIFT;
+            while (hblankFlag() == 0)
+                ;
+            REG_IME = 0;
+            REG_DISPSTAT = REG_DISPSTAT & 0xFF;
+            dispstat |= DISPSTAT_VCOUNT_IRQ;
+            dispstat |= REG_DISPSTAT;
+            REG_DISPSTAT = dispstat;
+            REG_IE |= IRQ_VCOUNT;
+            REG_IF |= IRQ_VCOUNT;
+            REG_IME = 1;
+            return;
+        }
+        node = next;
+    }
+}
+
+/* Shows a number for a hit (kinds 0-2 in white, 4 in the colours of palette 17) or for healing (3). It flies to
+ * the left for a bro (side->id < 0) */
+#define SHOW_NUMBER(value, kind, x, y, z, side, shown)                 \
+    switch (kind)                                                      \
+    {                                                                  \
+    case 0:                                                            \
+    case 1:                                                            \
+    case 2:                                                            \
+        if ((side)->id < 0)                                            \
+            number_popup(value, x, y, z, 1, POPUP_PAL_NUMBER, shown);  \
+        else                                                           \
+            number_popup(value, x, y, z, 0, POPUP_PAL_NUMBER, shown);  \
+        break;                                                         \
+    case 4:                                                            \
+        gWorld->usedPalettes |= 0x4000;                                \
+        if ((side)->id < 0)                                            \
+            number_popup(value, x, y, z, 1, POPUP_PAL_SPECIAL, shown); \
+        else                                                           \
+            number_popup(value, x, y, z, 0, POPUP_PAL_SPECIAL, shown); \
+        MEM_COPY(battle_picture_palette(17), OBJ_PALETTE(14), 0x20);   \
+        gSys.objPalDirty |= 0x4000;                                    \
+        break;                                                         \
+    case 3:                                                            \
+        if ((side)->id < 0)                                            \
+            heal_popup_spawn(value, x, y, z, 1);                       \
+        else                                                           \
+            heal_popup_spawn(value, x, y, z, 0);                       \
+        break;                                                         \
+    }
+
+/* Pops `value` up at the actor's position plus (x, y, z); kind as for SHOW_NUMBER. Nothing for a negative
+ * value. */
+void actor_show_number(struct Actor *obj, s32 value, s32 kind, s32 x, s32 y, s32 z)
+{
+    if (value < 0)
+        return;
+    x += obj->baseX / 0x100 + obj->ofsX;
+    y += obj->baseY / 0x100 + obj->ofsY;
+    z += obj->baseZ / 0x100 + obj->ofsZ;
+    SHOW_NUMBER(value, kind, x, y, z, obj->part, &obj->popupY.shown)
+}
+
+/* A bro without HP who carries the other one drops him */
+#define DROP_CARRIED_HERO(world, part_)                                  \
+    if ((world)->brosFlags.bits.carrying && part_->hp == 0)              \
+    {                                                                    \
+        (world)->brosFlags.bits.carrying = 0;                            \
+        if (part_->id == PART_ID_MARIO)                                  \
+            (world)->slots[SLOT_LUIGI]->body.state = hero_dropped_start; \
+        else                                                             \
+            (world)->slots[SLOT_MARIO]->body.state = hero_dropped_start; \
+    }
+
+/* Shows what the last hit did: the number at the point it was given, then the hurt pose of a bro, or for
+ * an enemy the hit effect and its hurt action, and the word for a lucky or critical hit. */
+void actor_show_hit(struct Actor *obj)
+{
+    u32 pose;
+    s32 popupValue;
+    s32 posX;
+    s32 posY;
+    s32 posZ;
+    s32 kind;
+    struct ActorPart *ring;
+    u8 busy;
+    s8 action;
+    s32 shift;
+
+    pose = obj->jumpInit;
+    popupValue = obj->damage;
+    posX = obj->popupX;
+    posY = obj->popupY.start;
+    posZ = obj->popupZ;
+    kind = obj->popupKind;
+    ring = obj->part;
+    if (popupValue >= 0 && !obj->showFlags.bits.noPopup)
+    {
+        SHOW_NUMBER(popupValue, kind, posX, posY, posZ, ring, &obj->popupY.shown)
+    }
+    if (pose != 0 && !obj->showFlags.bits.noPose)
+    {
+        if (ring->id < 0)
+        {
+            DROP_CARRIED_HERO(gWorld, ring)
+            new_late_task(hero_hurt_step, gWorld)->obj = obj;
+            shift = ring->id + 1;
+            sprite_set_action(obj, 0, pose - shift, 0);
+            obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+            obj->mode.bits.hold = 1;
+        }
+        else
+        {
+            if (!ring->battleFlags.bits.bit3)
+                effect_spawn_at(pose, posX, posY, posZ, obj);
+            busy = obj->sprite->flags.byte & 0x20;
+            if (busy == 0)
+            {
+                if (ring->battleFlags.bits.bit3)
+                {
+                    struct TaskNode *task;
+
+                    action = ring->setup->filler9;
+                    task = new_late_task(enemy_hurt_wait, gWorld);
+                    task->obj = obj;
+                    task->timer = 12;
+                }
+                else
+                {
+                    action = ring->setup->mode8;
+                }
+                if (action != -1)
+                    sprite_set_action(obj, action, 0, 0);
+                ring->battleFlags.bits.bit3 = 0;
+                obj->mode.bits.hold = 1;
+            }
+        }
+    }
+    switch (kind)
+    {
+    case 0:
+        break;
+    case 1:
+        battle_word_show(4, obj, -0x20, -0x13);
+        break;
+    case 2:
+        battle_word_show(5, obj, -0x20, -0x13);
+        break;
+    case 3:
+        break;
+    case 4:
+        break;
+    }
+    obj->showFlags.bits.noPopup = obj->showFlags.bits.noPopupNext;
+    obj->showFlags.bits.noPose = obj->showFlags.bits.noPoseNext;
+    obj->attacker = 0;
+}
+
+/* Lets a bro show how he is hurt: 0x100 down, 0x200 tripped, 1 and 2 the two hurt poses. */
+void hero_hurt_start(struct Actor *obj, s32 mode)
+{
+    struct ActorPart *ring = obj->part;
+    struct World **worldSlot;
+    void *step;
+
+    switch (mode)
+    {
+    case 0x100:
+        if (ring->id == PART_ID_MARIO)
+        {
+            sprite_set_action(obj, 1, SPRITE_MARIO_DOWN, 0);
+            play_sound(0x148, -1);
+        }
+        else
+        {
+            sprite_set_action(obj, 1, SPRITE_LUIGI_DOWN, 0);
+            play_sound(0x14C, -1);
+        }
+        break;
+    case 0x200:
+        if (ring->id == PART_ID_MARIO)
+        {
+            sprite_set_action(obj, 1, SPRITE_MARIO_TRIPPED, 0);
+            play_sound(0xE7, -1);
+        }
+        else
+        {
+            sprite_set_action(obj, 1, SPRITE_LUIGI_TRIPPED, 0);
+            play_sound(0x14B, -1);
+        }
+        break;
+    case 1:
+        if (ring->id == PART_ID_MARIO)
+        {
+            sprite_set_action(obj, 0, 0x202A, 0);
+            play_sound(0x149, -1);
+        }
+        else
+        {
+            sprite_set_action(obj, 0, 0x2059, 0);
+            play_sound(0x104, -1);
+        }
+        break;
+    case 2:
+        if (ring->id == PART_ID_MARIO)
+        {
+            sprite_set_action(obj, 0, 0x202C, 0);
+            play_sound(0x149, -1);
+        }
+        else
+        {
+            sprite_set_action(obj, 0, 0x205B, 0);
+            play_sound(0x104, -1);
+        }
+        break;
+    default:
+        return;
+    }
+    obj->sprite->flags.bits.mode = ANIM_LOOP;
+    obj->mode.bits.hold = 1;
+    obj->jumpInit = 0;
+    step = hero_hurt_step;
+    worldSlot = &gWorld;
+    new_late_task(step, *worldSlot)->obj = obj;
+    DROP_CARRIED_HERO(*worldSlot, ring)
+}
+
+/* Task: the bro is over the hit. He gets up, or is knocked out when he has no HP left. */
+void hero_hurt_end(struct TaskNode *task)
+{
+    struct Actor *obj = task->obj;
+
+    obj->mode.bits.hold = 0;
+    if (obj->part->hp == 0)
+    {
+        obj->part->battleFlags.bits.goingDown = 1;
+        hero_ko_start(task);
+        load_effect_sprites(0x24);
+        return;
+    }
+    HERO_SET_ACTION(obj, HERO_STAND);
+    if (obj->part->status & STATUS_TRIPPED)
+    {
+        if (obj->part->id == PART_ID_MARIO)
+            play_sound(0x47, -1);
+        else
+            play_sound(0x47, -1);
+    }
+    task->fn = NULL;
+}
+
+/* Task: knocks a bro out. He flies 22 pixels back. */
+void hero_ko_start(struct TaskNode *task)
+{
+    struct Actor *obj = task->obj;
+
+    part_release(obj->part);
+    obj->state = NULL;
+    obj->onEnd = NULL;
+    if (obj->part->id == PART_ID_MARIO)
+    {
+        sprite_set_action(obj, 1, SPRITE_MARIO_DOWN, 0);
+        play_sound(0x71, -1);
+    }
+    else
+    {
+        sprite_set_action(obj, 1, SPRITE_LUIGI_DOWN, 0);
+        play_sound(0x71, -1);
+    }
+    obj->sprite->flags.bits.mode = ANIM_LOOP;
+    path_set_end(obj, obj->baseX / 0x100 - 0x16, obj->baseY / 0x100, obj->baseZ / 0x100, 0x100);
+    path_set_speed(obj, 0x80);
+    task->fn = hero_ko_move;
+}
+
+/* Takes actor off the contact list and clears its handlers (prev, cur and next are scratch variables) */
+#define CONTACT_LIST_UNLINK(actor, prev, cur, next) \
+    prev = NULL;                                    \
+    cur = gWorld->objs;                             \
+    if (cur != NULL)                                \
+    {                                               \
+        do                                          \
+        {                                           \
+            next = cur->link.activeNext;            \
+            if (cur == actor)                       \
+            {                                       \
+                if (prev != NULL)                   \
+                    prev->link.activeNext = next;   \
+                else                                \
+                    gWorld->objs = next;            \
+                actor->handlers[0] = NULL;          \
+                actor->handlers[1] = NULL;          \
+                actor->handlers[2] = NULL;          \
+                actor->handlers[3] = NULL;          \
+                actor->link.activeNext = NULL;      \
+                break;                              \
+            }                                       \
+            prev = cur;                             \
+            cur = next;                             \
+        } while (cur != NULL);                      \
+    }
+
+/* Checks an object of the contact list against a bro. How the bro moves (part->touchFlags.contact) picks
+ * the handler: 1 for a jump, 2 and 3 for tools. If it returns 0 the object is done and leaves the list,
+ * -1 ends the check. Otherwise handlers[0] runs too: the object hits the bro. An effect that follows an
+ * actor (hitbox_follow) stands for that actor. */
+void contact_check_hero(struct Actor *obj, struct Actor *part)
+{
+    struct Actor *owner;
+    struct Actor *cur;
+    struct Actor *prev;
+    struct Actor *next;
+    ContactHandler handler;
+    u32 handlerIndex;
+    s32 frames;
+    s32 handlerResult;
+    u32 levelBit;
+
+    if (obj->state == hitbox_follow)
+        owner = obj->child;
+    else
+        owner = obj;
+    handlerIndex = part->touchFlags.bits.contact;
+    handler = owner->handlers[handlerIndex];
+    if (part->mode.bits.hold)
+        return;
+    if (owner->touchFlags.bits.skipHurt && part->mode.bits.hurt)
+        return;
+    if (owner->touchFlags.bits.hitOnce)
+    {
+        if (part->part->id == PART_ID_LUIGI)
+        {
+            if (owner->touchFlags.bits.hitLuigi)
+                return;
+        }
+        else if (part->part->id == PART_ID_MARIO)
+        {
+            if (owner->touchFlags.bits.hitMario)
+                return;
+        }
+    }
+    frames = actors_touch(obj, part);
+    if (frames == 0)
+        return;
+    if (owner != obj)
+        owner->onHit = NULL;
+    if (handlerIndex != 0 && handler != NULL)
+    {
+        if (handlerIndex != 1)
+        {
+            handlerResult = handler(owner, part, frames);
+            if (handlerResult == -1)
+                return;
+            if (handlerResult == 0)
+            {
+                CONTACT_LIST_UNLINK(obj, prev, cur, next)
+            }
+            if (handlerResult <= 0)
+                return;
+        }
+        else
+        {
+            if (part == &gWorld->slots[SLOT_MARIO]->body)
+                levelBit = 1;
+            else
+                levelBit = 2;
+            if (gWorld->flags.bits.heroDone & levelBit)
+                return;
+            handlerResult = handler(owner, part, frames);
+            if (handlerResult == -1)
+                return;
+            if (handlerResult == 0)
+            {
+                CONTACT_LIST_UNLINK(obj, prev, cur, next)
+                gWorld->flags.bits.heroDone |= levelBit;
+            }
+            if (handlerResult <= 0)
+            {
+                if (frames != 3)
+                    return;
+                if (part->dhStep > -0x30)
+                    part->dhStep = -0x30;
+                part->dh = -part->dhStep * 10;
+                sprite_set_action(part, 7, -1, 0);
+                return;
+            }
+        }
+    }
+    if (owner->handlers[0] != NULL)
+        owner->handlers[0](owner, &part->part->body, frames);
+}
+
+/* The same for a bro's tool, like his hammer. Returns 1 when the tool's handler ran and the object left
+ * the list. */
+s32 contact_check_tool(struct Actor *obj, struct Actor *part)
+{
+    struct Actor *owner;
+    struct Actor *cur;
+    struct Actor *prev;
+    struct Actor *next;
+    ContactHandler handler;
+    s32 kind;
+
+    if (part->touchFlags.bits.contact != 0)
+    {
+        if (obj->state == hitbox_follow)
+            owner = obj->child;
+        else
+            owner = obj;
+        handler = owner->handlers[part->touchFlags.bits.contact];
+        if (handler != NULL)
+        {
+            kind = actors_touch(obj, part);
+            if (kind != 0)
+            {
+                if (owner != obj)
+                    owner->onHit = NULL;
+                if (handler(owner, part, kind) == 0)
+                {
+                    CONTACT_LIST_UNLINK(obj, prev, cur, next)
+                    return 1;
+                }
+            }
+        }
+    }
+    return 0;
+}
+
+/* Checks every object of the contact list against both bros, or first against the tool a bro uses. */
+void contact_list_update(void)
+{
+    s32 i;
+    struct Actor *obj;
+    struct Actor *next;
+    struct ActorPart *slot;
+    struct Actor *link;
+
+    gWorld->flags.bits.heroDone = 0;
+    obj = gWorld->objs;
+    while (obj != NULL)
+    {
+        next = obj->link.activeNext; /* contact_check_tool may unlink obj */
+        for (i = 0; i < 2; i++)
+        {
+            slot = gWorld->heroes[i];
+            if (slot != NULL && slot->body.mode.bits.side == SIDE_HERO)
+            {
+                link = slot->body.child;
+                if (link == NULL || link->mode.bits.side != SIDE_HERO)
+                    contact_check_hero(obj, &slot->body);
+                else if (contact_check_tool(obj, link) == 0)
+                    contact_check_hero(obj, &slot->body);
+            }
+        }
+        obj = next;
+    }
+}
+
+/* Draws the front and the back face of a box with one stretched sprite of objW x objH pixels each */
+#define DRAW_BOX(objW, objH, widthScale, attr0, attr1) \
+    struct OamAffineParams *affine = OAM_AFFINE(slot); \
+    affine->pa = DIV(widthScale, w);                   \
+    affine->pb = 0;                                    \
+    affine->pc = 0;                                    \
+    affine->pd = DIV(0x2000, h);                       \
+    x = (x - (objW - w) / 2) & 0x1FF;                  \
+    y = (y - (objH - h) / 2) & 0xFF;                   \
+    oam[0] = y | attr0;                                \
+    oam[1] = (slot << 9) | x | attr1;                  \
+    oam[2] = 0xBBB0;                                   \
+    y = (y - depthY) & 0xFF;                           \
+    oam[4] = y | attr0;                                \
+    oam[5] = (slot << 9) | x | attr1;                  \
+    slot--;                                            \
+    oam[6] = 0xCBB0;
+
+/* Draws the front and the back of the actor's box, for looking at the boxes. slot is the first free
+ * affine slot; returns the next one. */
+s32 draw_actor_box(struct Actor *obj, s32 slot)
+{
+    u16 *oam;
+    s32 x, y, z;
+    s32 w, depthY, h;
+
+    oam = gSys.oamCur;
+    y = obj->boxMaxY;
+    z = obj->boxMaxZ;
+    w = obj->boxMaxX - obj->boxMinX;
+    depthY = y - obj->boxMinY;
+    h = z - obj->boxMinZ;
+    if (obj->sprite->oam.bits.flipX)
+        x = -obj->boxMaxX;
+    else
+        x = obj->boxMinX;
+    x += obj->baseX / 256;
+    y += obj->baseY / 256;
+    z += obj->baseZ / 256;
+    battle_map_world_to_screen(gWorld->battleMap, &x, &y, &z, 0);
+    if (w <= 8 && h <= 32)
+    {
+        DRAW_BOX(8, 32, 0x800, 0x8500, 0x4000)
+    }
+    else if (w <= 16)
+    {
+        DRAW_BOX(16, 64, 0x800, 0x8700, 0x4000)
+    }
+    else if (w <= 32)
+    {
+        DRAW_BOX(32, 64, 0x1000, 0x8700, 0x8000)
+    }
+    else if (w <= 64)
+    {
+        DRAW_BOX(64, 64, 0x2000, 0x700, 0x8000)
+    }
+    else
+    {
+        oam -= 8;
+    }
+    gSys.oamCur = oam + 8;
+    return slot;
+}
+
+struct SpriteNode;
+
+/* The hero a body sprite belongs to, as an index into gWorld->partsA/partsB: its part's hero index
+   (slot: -1 Mario, -2 Luigi) + 2, so Luigi's parts are at 0 and Mario's at 1. */
+#define HERO_PART_SLOT(obj) ((obj)->part->id + 2)
+
+/* Darkens the background by step / total of the way, or takes back the darkness of the last step. Only
+ * while the bros' move dims at all. */
+void bros_dim_background(u32 tileCol, u32 tileRow)
+{
+    if (gWorld->brosFlags.bits.dims)
+    {
+        if ((u8)palette_fade_state(gWorld->fader) == 1)
+        {
+            u16 savedFrames = gWorld->fader->fadeFrames;
+
+            palette_fade_resume(gWorld->fader, 1);
+            gWorld->fader->fadeFrames = savedFrames;
+        }
+        else
+        {
+            u8 zero = palette_fade_state(gWorld->fader);
+
+            if (zero != 0)
+                return;
+            palette_fade_start(gWorld->fader, PALETTE_FADE_OUT, 0,
+                               UDIV((tileRow << 8) + ((s32)tileCol / 2), tileCol), 0xFF, 0, NULL, NULL);
+        }
+        gWorld->fader->fadeLevel = tileRow;
+        palette_fader_blend_rows(gWorld->fader, gWorld->fader->palettes, BG_PALETTE(0),
+                                 UDIV(gWorld->fader->fadeLevel << 5, gWorld->fader->fadeFrames),
+                                 gWorld->fader->fadeBgRows, gWorld->fader->fadeColour, 0);
+        gSys.bgPalDirty |= gWorld->fader->fadeBgRows;
+        palette_fade_hold(gWorld->fader);
+        gWorld->brosFlags.bits.dimmed = 1;
+    }
+}
+
+static inline u32 part_key(struct Sprite *part)
+{
+    return SPRITE_ID(part);
+}
+
+static inline void part_copy_flags(struct Actor *body, struct Sprite *part)
+{
+    part->priority.bits.prio0 = body->sprite->priority.bits.prio0;
+    part->priority.bits.prio1 = body->sprite->priority.bits.prio1;
+    part->priority.bits.prio2 = body->sprite->priority.bits.prio2;
+    part->priority.bits.prio3 = body->sprite->priority.bits.prio3;
+    part->depth = body->sprite->depth + 0xFF;
+}
+
+/* Gives a sprite that is not on the active list another sprite id (all is -1) */
+#define SET_HIDDEN_SPRITE_ID(sprite, id, all)            \
+    sprite_release_palettes(sprite);                     \
+    (sprite)->loadFlags.bits.ownsTiles = 0;              \
+    (sprite)->loadFlags.bits.ownsTileMap = 0;            \
+    sprite_change(sprite, 0, id, 1, all, all, all, all); \
+    (sprite)->loadFlags.bits.ownsTiles = 1;              \
+    (sprite)->loadFlags.bits.ownsTileMap = 1;            \
+    sprite_set_anim(sprite, 0, all, NULL, 0);            \
+    sprite_list_remove(sprite);
+
+/* Shows which button a bro has to press: a mark at the bro (A or B) and, at (dx, dy) from him, the
+ * picture of the button. kind is the key mask, 3 both buttons, -1 an arrow in the direction of (dx, dy),
+ * -2 nothing; with 0xFF in the top byte it depends on whether the move is known. step 1 shows the button
+ * pressed. */
+void hero_show_button(struct Actor *body, s32 kind, s32 dx, s32 dy, s32 step)
+{
+    struct Sprite *pose_part;
+    struct Sprite *side_part;
+    s32 side;
+    s32 pose_index;
+    s32 aim_dir;
+
+    side_part = gWorld->partsA[HERO_PART_SLOT(body)];
+    if ((kind & 0xFF000000) == 0xFF000000)
+    {
+        if (gWorld->mode.bits.advance == ADVANCE_KNOWN)
+            kind &= 0x00FFFFFF;
+        else
+        {
+            kind = -2;
+            if (gWorld->mode.bits.advance == ADVANCE_HINT)
+                kind++;
+        }
+    }
+    side = -1;
+    if (kind != -1)
+    {
+        if (kind == 1)
+            side = 0;
+        else if (kind == 2)
+            side = 1;
+        if (side != -1)
+        {
+            if (side_part == NULL)
+            {
+                side_part = sprite_create(0x20B1, side, 0, 1);
+                sprite_show(side_part);
+                part_copy_flags(body, side_part);
+            }
+            else if (side_part->anim != side)
+            {
+                sprite_set_anim(side_part, side, -1, NULL, 0);
+                sprite_show(side_part);
+            }
+        }
+    }
+    if (kind != -2)
+    {
+        side_part->x = body->sprite->x;
+        side_part->y = body->sprite->y;
+        gWorld->partsA[HERO_PART_SLOT(body)] = side_part;
+    }
+    if (!gWorld->brosFlags.bits.showButtons)
+        return;
+    pose_part = gWorld->partsB[HERO_PART_SLOT(body)];
+    if ((kind & 0xFF000000) == 0xFF000000)
+    {
+        if (gWorld->mode.bits.advance == ADVANCE_KNOWN)
+            kind &= 0x00FFFFFF;
+        else
+        {
+            if (gWorld->mode.bits.advance != ADVANCE_HINT)
+                return;
+            kind = -1;
+        }
+    }
+    if (kind == -1)
+    {
+        s32 angle = atan2_angle(dx, dy);
+
+        aim_dir = ((angle / 16 + 5) / 2) & 7;
+        if (pose_part == NULL)
+        {
+            pose_part = sprite_create(0x20B2, aim_dir, 0, 1);
+            sprite_show(pose_part);
+            pose_part->depth = 0;
+        }
+        else if (part_key(pose_part) != 0x20B2)
+        {
+            SET_HIDDEN_SPRITE_ID(pose_part, 0x20B2, kind)
+            sprite_set_anim(pose_part, aim_dir, kind, NULL, 0);
+            sprite_show(pose_part);
+        }
+        else if (pose_part->anim != aim_dir)
+        {
+            sprite_set_anim(pose_part, aim_dir, kind, NULL, 0);
+            sprite_show(pose_part);
+        }
+    }
+    else
+    {
+        pose_index = 0;
+        switch (kind)
+        {
+        case 1:
+            pose_index = 2;
+            break;
+        case 2:
+            pose_index = 3;
+            break;
+        case 3:
+            pose_index = 0x1A - (step << 1);
+            break;
+        case 0:
+            pose_index = 0xA;
+            break;
+        case 0x40:
+            pose_index = 0xB;
+            break;
+        case 0x10:
+            pose_index = 0xC;
+            break;
+        case 0x80:
+            pose_index = 0xD;
+            break;
+        case 0x20:
+            pose_index = 0xE;
+            break;
+        case 0x50:
+            pose_index = 0xF;
+            break;
+        case 0xC0:
+            pose_index = 0x10;
+            break;
+        case 0x60:
+            pose_index = 0x11;
+            break;
+        case 0x90:
+            pose_index = 0x12;
+            break;
+        case 0x30:
+            pose_index = 0x13;
+            break;
+        case 0xA0:
+            pose_index = 0x14;
+            break;
+        case 0xD0:
+            pose_index = 0x15;
+            break;
+        case 0x70:
+            pose_index = 0x16;
+            break;
+        case 0xE0:
+            pose_index = 0x17;
+            break;
+        case 0xB0:
+            pose_index = 0x18;
+            break;
+        case 0xF0:
+            pose_index = 0x19;
+            break;
+        }
+        pose_index += step << 1;
+        if (pose_part == NULL)
+        {
+            pose_part = sprite_create(0x2083, pose_index, 0, 1);
+            sprite_show(pose_part);
+            pose_part->depth = 0;
+        }
+        else if (pose_part->anim != pose_index)
+        {
+            sprite_set_anim(pose_part, pose_index, -1, NULL, 0);
+            sprite_show(pose_part);
+        }
+    }
+    pose_part->x = body->sprite->x + dx;
+    pose_part->y = body->sprite->y + dy;
+    gWorld->partsB[HERO_PART_SLOT(body)] = pose_part;
+}
+
+/* Releases a sprite that is not on the active list. */
+static inline void release_hidden_sprite(struct Sprite *sprite)
+{
+    sprite_release_palettes(sprite);
+    sprite->loadFlags.bits.ownsTiles = 0;
+    sprite->loadFlags.bits.ownsTileMap = 0;
+    sprite_list_push(sprite);
+    sprite_delete(sprite);
+}
+
+/* Takes away what hero_show_button shows. */
+void hero_hide_button(struct Actor *obj)
+{
+    struct Sprite *part;
+
+    part = gWorld->partsA[HERO_PART_SLOT(obj)];
+    if (part != NULL)
+    {
+        release_hidden_sprite(part);
+        gWorld->partsA[HERO_PART_SLOT(obj)] = NULL;
+    }
+    part = gWorld->partsB[HERO_PART_SLOT(obj)];
+    if (part != NULL)
+    {
+        release_hidden_sprite(part);
+        gWorld->partsB[HERO_PART_SLOT(obj)] = NULL;
+    }
+}
+
+/* An advanced move was done right: the bro knows it now and needs no hint any more. */
+#define LEARN_ADVANCED(bro, move, bit)         \
+    gParty->bros[bro].advanced##move |= (bit); \
+    gParty->bros[bro].hint##move &= ~(bit)
+
+/* Shows a word like the ones for a well timed press at (x, y) from the actor, in the game's language, and
+ * plays its sound. Word 2 is the best one: it also marks the attack as perfect, and with the advanced
+ * form of a move the bro knows that form from now on. */
+void battle_word_show(u32 art, struct Actor *body, s32 x, s32 y)
+{
+    u8 unitByArt[8];
+    u16 slotByArt[8];
+    u8 limitByArt[8];
+    u16 poseKeys[5][8];
+    struct Sprite *part;
+    s32 z;
+    s32 xLimit;
+
+    part = gWorld->sprites[body->part->slot];
+    if (art == 6 && !part->flags.bits.hidden)
+        return;
+    memcpy(unitByArt, gBattleWordRecords, 8);
+    memcpy(slotByArt, gBattleWordSounds, 0x10);
+    memcpy(limitByArt, gBattleWordHalfWidths, 8);
+    memcpy(poseKeys, gBattleWordSprites, 0x50);
+    z = body->posZ / 0x100 - y + 0x40;
+    x += body->posX / 0x100;
+    y = body->posY / 0x100 + 0x40;
+    xLimit = limitByArt[art];
+    battle_map_world_to_screen(gWorld->battleMap, &x, &y, &z, 0);
+    if (x < xLimit)
+        x = xLimit;
+    else if (0xF0 - xLimit < x)
+        x = 0xF0 - xLimit;
+    if (y < 0x1C)
+        y = 0x1C;
+    if (part_key(part) != poseKeys[UMOD(gSys.lang, 5)][art])
+    {
+        u16 key = poseKeys[gSys.lang][art];
+
+        SET_HIDDEN_SPRITE_ID(part, key, -1)
+    }
+    sprite_set_anim(part, unitByArt[art], -1, NULL, 0);
+    sprite_show(part);
+    part->x = x;
+    part->y = y;
+    part->depth = z;
+    part->flags.bits.mode = ANIM_HOLD_LAST;
+    play_sound(slotByArt[art], -1);
+    if (art == 2)
+    {
+        gWorld->displayFlags.bits.perfect = 1;
+        if (gWorld->mode.bits.advance == ADVANCE_RUNNING)
+        {
+            switch (gWorld->brosMove)
+            {
+            case BROS_SPLASH:
+                LEARN_ADVANCED(0, Jump, 1);
+                break;
+            case BROS_SWING:
+                LEARN_ADVANCED(0, Jump, 2);
+                break;
+            case BROS_CHOPPER:
+                LEARN_ADVANCED(0, Hammer, 1);
+                break;
+            case BROS_FIRE:
+                LEARN_ADVANCED(0, Hand, 1);
+                break;
+            case BROS_BOUNCE:
+                LEARN_ADVANCED(1, Jump, 1);
+                break;
+            case BROS_KNOCKBACK:
+                LEARN_ADVANCED(1, Hammer, 1);
+                break;
+            case BROS_CYCLONE:
+                LEARN_ADVANCED(1, Hammer, 2);
+                break;
+            case BROS_THUNDER:
+                LEARN_ADVANCED(1, Hand, 1);
+                break;
+            }
+        }
+    }
+}
+
+/* The bits of `mask` that are set in a byte-sized flag set. */
+static inline u8 flags_test(u8 flags, u8 mask)
+{
+    return flags & mask;
+}
+
+/* Hints at the advanced form of move n once it was perfect often enough, unless the hint was given or the form is
+ * known */
+#define HINT_IF_DUE(n, hint, known, bit)                                      \
+    if (indices[n] != 0 && !(hint & bit) && !known && thresholds[n] <= count) \
+    {                                                                         \
+        hint |= bit;                                                          \
+        return indices[n];                                                    \
+    }
+
+/* Counts how often the bros move that just ended was done perfectly. Returns the number of the hint for
+ * its advanced form when it is time for it, else 0. */
+u16 bros_move_count_perfect(void)
+{
+    s32 count;
+    u8 counterIds[8];
+    u8 thresholds[8];
+    u8 indices[8];
+
+    if (!gWorld->displayFlags.bits.perfect)
+        return 0;
+    memcpy(counterIds, gBrosMoveCounters, 8);
+    memcpy(thresholds, gBrosMoveHintCounts, 8);
+    memcpy(indices, gBrosMoveHints, 8);
+    count = 0;
+    if (gWorld->active->id == PART_ID_MARIO)
+    {
+        switch (gWorld->lastPick[1][0])
+        {
+        case 0:
+            count = var_count_up(counterIds[0] + VAR16_FIRST);
+            break;
+        case 1:
+            count = var_count_up(counterIds[1] + VAR16_FIRST);
+            break;
+        case 3:
+            count = var_count_up(counterIds[2] + VAR16_FIRST);
+            break;
+        case 6:
+            count = var_count_up(counterIds[3] + VAR16_FIRST);
+            break;
+        }
+    }
+    else
+    {
+        switch (gWorld->lastPick[1][1])
+        {
+        case 0:
+            count = var_count_up(counterIds[4] + VAR16_FIRST);
+            break;
+        case 3:
+            count = var_count_up(counterIds[5] + VAR16_FIRST);
+            break;
+        case 4:
+            count = var_count_up(counterIds[6] + VAR16_FIRST);
+            break;
+        case 6:
+            count = var_count_up(counterIds[7] + VAR16_FIRST);
+            break;
+        }
+    }
+    if (!test_flag(gGameVars->roomFlags, NULL, 0x22F))
+        return 0;
+    if (gWorld->active->id == PART_ID_MARIO)
+    {
+        switch (gWorld->lastPick[1][0])
+        {
+        case 0:
+            HINT_IF_DUE(0, gParty->bros[0].hintJump, (gParty->bros[0].advancedJump & 1), 1)
+            break;
+        case 1:
+            HINT_IF_DUE(1, gParty->bros[0].hintJump, (gParty->bros[0].advancedJump & 2), 2)
+            break;
+        case 3:
+            HINT_IF_DUE(2, gParty->bros[0].hintHammer, flags_test(gParty->bros[0].advancedHammer, 1), 1)
+            break;
+        case 6:
+            HINT_IF_DUE(3, gParty->bros[0].hintHand, flags_test(gParty->bros[0].advancedHand, 1), 1)
+            break;
+        }
+    }
+    else
+    {
+        switch (gWorld->lastPick[1][1])
+        {
+        case 0:
+            HINT_IF_DUE(4, gParty->bros[1].hintJump, (gParty->bros[1].advancedJump & 1), 1)
+            break;
+        case 3:
+            HINT_IF_DUE(5, gParty->bros[1].hintHammer, flags_test(gParty->bros[1].advancedHammer, 1), 1)
+            break;
+        case 4:
+            HINT_IF_DUE(6, gParty->bros[1].hintHammer, flags_test(gParty->bros[1].advancedHammer, 2), 2)
+            break;
+        case 6:
+            HINT_IF_DUE(7, gParty->bros[1].hintHand, flags_test(gParty->bros[1].advancedHand, 1), 1)
+            break;
+        }
+    }
+    return 0;
+}
+
+#define HIT_EFFECT_DEFAULT 0x193
+
+/* Damages victim (or, when it has no sprite, the body of its part). Returns -1 when that defeats it, else
+ * 0. */
+s32 enemy_take_damage(void *attacker, struct Actor *victim, u32 damage)
+{
+    struct ActorPart *owner;
+    struct Actor *body;
+
+    body = victim;
+    owner = victim->part;
+    if (owner == NULL)
+        return 0;
+    if (victim->sprite == NULL)
+        body = &owner->body;
+    hit_apply(attacker, body, damage, 0, body->posX / 0x100 + body->ofsX, body->posZ / 0x100 + body->ofsZ, 0);
+    body->jumpInit = HIT_EFFECT_DEFAULT;
+    if (owner->battleFlags.bits.staysUp)
+        return 0;
+    if (owner->hp != 0)
+        return 0;
+    enemy_defeat(&owner->body);
+    return -1;
+}
+
+/* Lets the background get bright again after bros_dim_background. */
+void bros_undim_background(void)
+{
+    if (gWorld->brosFlags.bits.dimmed)
+    {
+        palette_fade_resume(gWorld->fader, 1);
+        gWorld->brosFlags.bits.dimmed = 0;
+    }
+}
+
+/* Takes an actor off the contact list. */
+void contact_list_remove(struct Actor *obj)
+{
+    struct Actor *prev;
+    struct Actor *cur;
+    struct Actor *next;
+
+    CONTACT_LIST_UNLINK(obj, prev, cur, next)
+}
+
+/* Puts an actor on the contact list; handler is called for a jump and for the tools. */
+void contact_list_add(struct Actor *obj, ContactHandler handler)
+{
+    if (obj->link.activeNext == NULL)
+    {
+        obj->link.activeNext = gWorld->objs;
+        gWorld->objs = obj;
+        obj->handlers[0] = enemy_attack_hit;
+        obj->handlers[1] = handler;
+        obj->handlers[2] = handler;
+        obj->handlers[3] = handler;
+        obj->touchFlags.bits.contact = CONTACT_BODY;
+    }
+}
+
+/* Puts an enemy on the contact list that jumps and hammers can hit. */
+void contact_list_add_enemy(struct Actor *obj)
+{
+    if (obj->link.activeNext == NULL)
+    {
+        obj->link.activeNext = gWorld->objs;
+        gWorld->objs = obj;
+        obj->handlers[0] = enemy_attack_hit;
+        obj->handlers[1] = enemy_hit_by_jump;
+        obj->handlers[2] = enemy_hit_by_hammer;
+        obj->touchFlags.bits.contact = CONTACT_BODY;
+    }
+}
+
+/* The bro who was carried falls, as the other one is knocked out now. */
+void hero_dropped_start(struct Actor *obj)
+{
+    sprite_set_action(obj, 0xB, obj->part->id == PART_ID_MARIO ? SPRITE_MARIO_KO : SPRITE_LUIGI_KO, 0);
+    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+    path_set_end(obj, obj->baseX / 0x100 - 0x18, obj->baseY / 0x100 + 6, 0, 0x100);
+    path_set_jump(obj, 0x400, 0x10);
+    obj->state = hero_dropped_fall;
+}
+
+/* Task: once the bro has landed he collapses. */
+void hero_ko_move(struct TaskNode *task)
+{
+    struct Actor *obj = task->obj;
+
+    if (path_step(obj) == 0)
+    {
+        if (obj->part->id == PART_ID_MARIO)
+            sprite_set_action(obj, 0, SPRITE_MARIO_KO, 0);
+        else
+            sprite_set_action(obj, 0, SPRITE_LUIGI_KO, 0);
+        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        effect_spawn_at(0x33, BASE_PX(obj), obj);
+        task->fn = hero_ko_lie;
+    }
+}
+
+/* Task: waits for the end of the hurt pose, and for the bro to land. */
+void hero_hurt_step(struct TaskNode *task)
+{
+    struct Actor *obj = task->obj;
+    u8 inAir = hero_hurt_fall(obj);
+
+    if (obj->sprite->flags.bits.animDone)
+    {
+        if (inAir == 0)
+            hero_hurt_end(task);
+        else
+            task->fn = hero_hurt_land;
+    }
+}
+
+/* Task: ends the enemy's hold after a while and lets it stand again once it is near the ground. */
+void enemy_hurt_wait(struct TaskNode *task)
+{
+    struct Actor *obj = task->obj;
+    u16 timer = task->timer;
+
+    if (task->timer > 0)
+    {
+        s32 t = timer - 1;
+
+        task->timer = t;
+        if ((t << 16) == 0)
+            obj->mode.bits.hold = 0;
+    }
+    else if (obj->baseZ >= obj->posZ && obj->baseZ <= 0xC00)
+    {
+        sprite_set_action(obj, 0, 0, 0);
+        task->fn = NULL;
+    }
+}
+
+/* Holds the running fade where it is. */
+void battle_fade_hold(void)
+{
+    palette_fade_hold(gWorld->fader);
+}
+
+/* Goes on with a fade that is on hold; fade set: in the other direction. */
+void battle_fade_resume(u32 fade, s32 b)
+{
+    palette_fade_resume(gWorld->fader, fade);
+}
+
+/* Fades the palettes in the masks to or from a colour (see palette_fade_start). */
+void battle_fade_start(u32 kind, u32 x, u32 y, u32 w, u32 h)
+{
+    u16 left = x;
+    u16 width = w;
+    u16 height = h;
+
+    palette_fade_start(gWorld->fader, kind, left, y, width, height, NULL, NULL);
+}
+
+/* The same for all BG palettes and those of OBJ palettes 13 and 14 that are in use. */
+void battle_fade_start_background(u32 kind, u32 x, u32 y)
+{
+    u16 px = x;
+
+    palette_fade_start(gWorld->fader, kind, px, y, 0xFF, gSys.objPalDirty & 0x6000, NULL, NULL);
+}
+
+/* Nonzero during the HBlank. */
+s32 in_hblank(void)
+{
+    return REG_DISPSTAT & DISPSTAT_HBLANK_FLAG;
+}
+
+void raster_frame_nop(void)
+{
+}
+
+/* Draws a BCD number whose last digit ends at x, in OBJ palette prio. With rightAlign set x is where it
+ * starts from the left. */
+void draw_number(u32 digits, s32 x, s32 y, u32 prio, u32 rightAlign)
+{
+    u16 *oam;
+
+    if (rightAlign != 0)
+        x = number_right_edge(digits, x);
+    y &= 0xFF;
+    oam = gSys.oamCur;
+    do
+    {
+        s32 tile = (digits & 0xF) * 2 + 0x49;
+
+        x = (x - 8) & 0x1FF;
+        oam[0] = y | 0x8000;
+        oam[1] = x;
+        oam[2] = tile | (prio << 12);
+        oam += 4;
+        digits >>= 4;
+    } while (digits != 0);
+    gSys.oamCur = oam;
+}
+
+void heal_popup_wait(struct TaskNode *task)
+{
+    struct PopupNode *node = task->data;
+
+    gWorld->displayFlags.bits.popupBusy = 1;
+
+    if (--node->life == 0)
+    {
+        node->life = 0x14;
+        task->fn = heal_popup_rise;
+    }
+}
+
+void number_popup_wait_left(struct TaskNode *task)
+{
+    struct PopupNode *node = task->data;
+
+    draw_number((u32)task->obj, node->x / 0x100, node->y / 0x100, node->kind, 0);
+    gWorld->displayFlags.bits.popupBusy = 1;
+    if (--node->life == 0)
+    {
+        node->life = 0xE;
+        task->fn = number_popup_fly_left;
+    }
+}
+
+/* The popups start with the flight, so nothing runs this wait. */
+void number_popup_wait_right(struct TaskNode *task)
+{
+    struct PopupNode *node = task->data;
+
+    draw_number((u32)task->obj, node->x / 0x100, node->y / 0x100, node->kind, 0);
+    gWorld->displayFlags.bits.popupBusy = 1;
+    if (--node->life == 0)
+    {
+        node->life = 0xE;
+        task->fn = number_popup_fly_right;
+    }
+}
+
+/* Writes a list of OAM nodes to BattleWork.oamRows, five halfwords each with the position from the middle
+ * of the screen, as sprites with affine slot `layer`. The nodes count as drawn then. */
+void oam_nodes_copy_affine(struct OamNode *row, u32 count, u32 layer)
+{
+    u16 *out;
+    u32 layerBits;
+    u16 yAttr;
+    u16 xAttr;
+
+    out = (u16 *)gWorkBuf->oamRows;
+    layerBits = layer << 9;
+    while (--count != -1)
+    {
+        yAttr = row->attr0;
+        *out++ = *(u8 *)row - 0x50;
+        *out++ = (yAttr & 0xFF00) | 0x100;
+        xAttr = row->attr1;
+        *out++ = (xAttr & 0x1FF) - 0x78;
+        *out++ = (xAttr & 0xC000) | layerBits;
+        *out++ = row->attr2;
+        row->attr3 = 1;
+        row = row->next;
+    }
+}
+
+/* The same for sprites without an affine slot. */
+void oam_nodes_copy(struct OamNode *row, u32 count)
+{
+    u16 *dst;
+    u16 attr;
+
+    dst = (u16 *)gWorkBuf->oamRows;
+    while (--count != -1)
+    {
+        attr = row->attr0;
+        *dst++ = (u8)attr - 0x50;
+        *dst++ = attr & 0xFF00;
+        attr = row->attr1;
+        *dst++ = (attr & 0x1FF) - 0x78;
+        *dst++ = attr & 0xFE00;
+        *dst++ = row->attr2;
+        row->attr3 = 1;
+        row = row->next;
+    }
+}
+
+/* Takes a draw node that shows the actor's sprite at each point of its chain. */
+struct DrawNode *draw_node_take_for_actor(struct Actor *actor)
+{
+    struct DrawNode *node;
+
+    node = gWorld->nodeFree;
+    gWorld->nodeFree = node->next;
+    node->next = gWorld->nodeUsed;
+    gWorld->nodeUsed = node;
+    node->layer = 0;
+    actor->node = node;
+    node->sprite = actor->sprite;
+    node->chain = ACTOR_NODE(actor);
+    return node;
+}
+
+/* Takes a draw node from the free ones. */
+struct DrawNode *draw_node_take(void)
+{
+    struct DrawNode *node = gWorld->nodeFree;
+
+    gWorld->nodeFree = node->next;
+    node->next = gWorld->nodeUsed;
+    gWorld->nodeUsed = node;
+    node->layer = 0;
+    return node;
+}
+
+/* One of the 8 actors that are always there. */
+u8 *fixed_actor(u32 slot)
+{
+    return (u8 *)&gWorkBuf->fixedObjs[slot];
+}
+
+/* Gives a point back to the pool and returns the next one of its chain. */
+struct SpriteNode *sprite_node_release(struct SpriteNode *node)
+{
+    struct SpriteNode *rest;
+
+    if (node == NULL)
+        return NULL;
+    rest = node->next;
+    node->next = gWorld->nodePool.points;
+    gWorld->nodePool.points = node;
+    return rest;
+}
+
+/* Takes a cleared point at (x, y, z) from the pool. */
+struct SpriteNode *sprite_node_alloc(s32 x, s32 y, s32 z)
+{
+    struct SpriteNode *node = gWorld->nodePool.points;
+
+    gWorld->nodePool.points = node->next;
+    MEM_FILL(0, node, sizeof(struct SpriteNode));
+    node->x = x;
+    node->y = y;
+    node->z = z;
+    return node;
+}
+
+/* Takes a cleared point from the pool. */
+struct SpriteNode *sprite_node_alloc_empty(void)
+{
+    struct SpriteNode *node = gWorld->nodePool.points;
+
+    gWorld->nodePool.points = node->next;
+    MEM_FILL(0, node, sizeof(struct SpriteNode));
+    return node;
+}
+
+void hidden_sprite_release(struct Sprite *obj)
+{
+    if (obj != NULL)
+        release_hidden_sprite(obj);
+}
+
+/* Takes a sprite off the active list, so that it is only shown where something draws it. */
+void sprite_hide(void *obj)
+{
+    // Frees the object's slots, then takes it off the active list.
+    sprite_release_palettes(obj);
+    sprite_list_remove(obj);
+}
+
+void hidden_sprite_set_id(struct Sprite *obj, u32 spriteId)
+{
+    SET_HIDDEN_SPRITE_ID(obj, spriteId, -1)
+}
+
+/* Turns a point on the battle's map into a screen position. */
+void map_point_to_screen(s32 *x, s32 *y, s32 *z, u32 w)
+{
+    battle_map_point_to_screen(gWorld->battleMap, x, y, z, w);
+}
+
+/* Turns a point of the battle into a screen position (x, y) and a drawing depth (z). hide is not used. */
+void world_to_screen(s32 *x, s32 *y, s32 *z, u32 hide)
+{
+    battle_map_world_to_screen(gWorld->battleMap, x, y, z, hide);
+}
+
+/* Puts the actor's sprite where the actor is. */
+void actor_place_sprite(struct Actor *value)
+{
+    battle_map_place_actor_sprite(gWorld->battleMap, value);
+}
+
+/* Puts a sprite at a point of the battle. */
+void sprite_place_at(u16 *entry, u32 x, u32 y, u32 z, u32 unused)
+{
+    battle_map_place_sprite(gWorld->battleMap, entry, x, y, z, unused);
+}
+
+/* The slot of the first enemy that is hidden and has the given id (any id when it is negative), or -1. */
+s32 find_enemy_slot(s32 kind)
+{
+    struct World *world = gWorld;
+    s32 i = 0;
+    const struct BattleEnemy *enemies = world->pickedBattle->enemies;
+    struct ActorPart **parts = world->slots;
+    struct ActorPart *part;
+
+    for (; i < 6; i++)
+    {
+        if ((u8)enemies[i].gfx <= 2)
+        {
+            part = parts[i];
+            if (part->body.sprite->flags.bits.hidden)
+            {
+                if (kind < 0)
+                    return i;
+                if (part->id == kind)
+                    return i;
+            }
+        }
+    }
+    return -1;
+}
+
+/* How many battlers of a side can be aimed at. */
+u32 count_targets_on_side(u32 mode)
+{
+    u32 count = 0;
+    struct World *world = gWorld;
+    s32 i;
+
+    for (i = 0; i < 8; i++)
+    {
+        struct ActorPart *part = world->slots[i];
+
+        if ((((u32)part->body.mode.byte << 29) >> 30) == mode && !part->attackFlags.bits.untargetable)
+            count++;
+    }
+    return count;
+}
+
+/* Joins the rings of two parts of one enemy. A part without a sprite of its own shows the sprite of the
+ * first part in the ring that has one. */
+void part_rings_join(struct ActorPart *head_a, struct ActorPart *head_b)
+{
+    struct ActorPart *next_a = head_a->link;
+    struct ActorPart *link_b = head_b->link;
+    struct ActorPart *node;
+
+    if (next_a == NULL || link_b == NULL)
+    {
+        if (next_a == NULL)
+            next_a = head_a;
+        if (link_b == NULL)
+            link_b = head_b;
+        head_b->link = next_a;
+        head_a->link = link_b;
+    }
+
+    node = head_a;
+    for (;;)
+    {
+        if (node->setup->spriteId != 0)
+            break;
+        node = node->link;
+        if (node == head_a)
+            return;
+    }
+    if (head_a->setup->spriteId == 0)
+        head_a->body.sprite = node->sprite;
+    if (head_b->setup->spriteId == 0)
+        head_b->body.sprite = node->sprite;
+}
+
+/* Takes a part out of its ring and releases its body. Parts that showed its sprite get their own back. */
+void part_leave_ring(struct ActorPart *head)
+{
+    if (head != NULL)
+    {
+        struct ActorPart *first = head->link;
+
+        if (first != NULL)
+        {
+            struct ActorPart *node = first;
+            struct ActorPart *next;
+
+            for (;;)
+            {
+                if (node->body.sprite == head->sprite)
+                    node->body.sprite = node->sprite;
+                next = node->link;
+                if (next == head)
+                    break;
+                node = next;
+            }
+            node->link = first;
+            head->link = NULL;
+        }
+        actor_release(&head->body);
+    }
+}
+
+/* Lets a task move the actor until it has arrived and landed. */
+void actor_start_motion_task(struct Actor *obj)
+{
+    struct World *world;
+
+    obj->flags.bits.taskMoves = 1;
+    world = gWorld;
+    new_late_task(actor_motion_task, world)->obj = obj;
+}
+
+void actor_motion_task(struct TaskNode *task)
+{
+    struct Actor *obj = task->obj;
+
+    obj->flags.bits.taskMoves = 0;
+    if (obj->motionLeft != 0 && motion_step(obj) == 0)
+        obj->flags.bits.taskMoves = 1;
+    if (obj->dhStep != 0 && actor_fall_step(obj) == 0)
+        obj->flags.bits.taskMoves = 1;
+    if (!obj->flags.bits.taskMoves)
+        task->fn = NULL;
+}
+
+/* Takes a node from the pool of free ones and puts it at the front of list */
+#define PUSH_TASK(node, list, callback) \
+    node = gWorld->taskFree;            \
+    gWorld->taskFree = node->next;      \
+    node->next = list;                  \
+    node->fn = callback;                \
+    node->timer = 0;                    \
+    list = node;
+
+/* The task runs in the VBlank. The functions below do the same for the other lists; see struct World for
+ * when they run. */
+void *vblank_task_add(void *next, void *obj)
+{
+    struct TaskNode *node;
+
+    PUSH_TASK(node, gWorld->frameTasks, next)
+    node->obj = obj;
+    return node;
+}
+
+void *late_task_add(void *fn, void *obj)
+{
+    struct TaskNode *node;
+
+    PUSH_TASK(node, gWorld->lateTasks, fn)
+    node->obj = obj;
+    return node;
+}
+
+void *draw_task_add(void *fn, void *obj)
+{
+    struct TaskNode *node;
+
+    PUSH_TASK(node, gWorld->drawTasks, fn)
+    node->obj = obj;
+    return node;
+}
+
+void *model_task_add(void *fn)
+{
+    struct TaskNode *node;
+
+    PUSH_TASK(node, gWorld->modelTasks, fn)
+    return node;
+}
+
+void *blocking_task_add(void *fn)
+{
+    struct TaskNode *node;
+
+    PUSH_TASK(node, gWorld->blockingTasks, fn)
+    return node;
+}
+
+void *task_list_add(struct TaskNode **list, void *fn)
+{
+    struct TaskNode *node;
+
+    PUSH_TASK(node, *list, fn)
+    return node;
+}
+
+/* Runs every task of a list in order. */
+void run_task_list(struct TaskNode **list)
+{
+    step_task_list(list);
+}
+
+/* Once the bro has hit the ground he collapses. */
+void hero_dropped_fall(struct Actor *obj)
+{
+    u32 anim;
+
+    if (path_step(obj) == 0)
+    {
+        if (obj->part->id == -1)
+            anim = SPRITE_MARIO_KO;
+        else
+            anim = SPRITE_LUIGI_KO;
+        sprite_set_action(obj, 0xC, anim, 0);
+        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        effect_spawn_at(0x33, BASE_PX(obj), obj);
+        obj->state = hero_dropped_lie;
+    }
+}
+
+/* Task: the bro stays down, and the scripts learn that he is out. */
+void hero_ko_lie(struct TaskNode *task)
+{
+    struct Actor *obj = task->obj;
+
+    if (obj->sprite->flags.bits.animDone)
+    {
+        if (obj->part->id == PART_ID_MARIO)
+        {
+            sprite_set_action(obj, 1, SPRITE_MARIO_KO, 0);
+            play_sound(0x14A, -1);
+        }
+        else
+        {
+            sprite_set_action(obj, 1, SPRITE_LUIGI_KO, 0);
+            play_sound(0x14E, -1);
+        }
+        obj->sprite->flags.bits.mode = ANIM_LOOP;
+        battle_raise_events_and_pause(BATTLE_EVENT_BRO_DOWN);
+        obj->part->battleFlags.bits.goingDown = 0;
+        task->fn = NULL;
+    }
+}
+
+/* Lets the bro fall for one frame. Returns 0 once he is on the ground. */
+u8 hero_hurt_fall(struct Actor *obj)
+{
+    u8 inAir;
+
+    if (obj->baseZ <= 0)
+    {
+        inAir = 0;
+    }
+    else
+    {
+        s32 newZ;
+
+        obj->dh -= 0x5E;
+        newZ = obj->baseZ + obj->dh;
+        obj->posZ = newZ;
+        if (newZ <= 0)
+        {
+            obj->dh = 0;
+            obj->posZ = 0;
+            inAir = 0;
+        }
+        else
+        {
+            inAir = 1;
+        }
+    }
+    return inAir;
+}
+
+/* Task: waits until the bro has landed. */
+void hero_hurt_land(struct TaskNode *task)
+{
+    if (hero_hurt_fall(task->obj) == 0)
+        hero_hurt_end(task);
+}
+
+void heal_popup_rise(struct TaskNode *task)
+{
+    struct PopupNode *node = task->data;
+
+    node->y += (s16)node->vy;
+    draw_number((u32)task->obj, node->x / 0x100, node->y / 0x100, 0xE, 0);
+    gWorld->displayFlags.bits.popupBusy = 1;
+    node->life -= 1;
+    if (node->life == 0)
+    {
+        node->life = 0x1E;
+        task->fn = heal_popup_rest;
+    }
+}
+
+/* The bro stays down. */
+void hero_dropped_lie(struct Actor *obj)
+{
+    if (obj->sprite->flags.bits.animDone)
+    {
+        if (obj->part->id == PART_ID_MARIO)
+            sprite_set_action(obj, 1, SPRITE_MARIO_KO, 0);
+        else
+            sprite_set_action(obj, 1, SPRITE_LUIGI_KO, 0);
+        obj->sprite->flags.bits.mode = ANIM_LOOP;
+        obj->state = NULL;
+    }
+}
+
+void heal_popup_rest(struct TaskNode *task)
+{
+    struct PopupNode *node = task->data;
+
+    draw_number((u32)task->obj, node->x / 0x100, node->y / 0x100, 0xE, 0);
+    gWorld->displayFlags.bits.popupBusy = 1;
+    if ((s16)node->life > 0)
+    {
+        node->life = node->life - 1;
+    }
+    else
+    {
+        node->vy = 0;
+        node->life = 0x16;
+        task->fn = heal_popup_fly_off;
+    }
+}

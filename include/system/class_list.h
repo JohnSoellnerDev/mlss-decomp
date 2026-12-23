@@ -3,14 +3,11 @@
 
 #include "global.h"
 
+struct BaseObj;
 struct CartStep;
 struct FieldObj;
 struct ObjList;
-struct BaseObj;
 struct RingTestObj;
-
-/* Class runtime helpers: destructors that reset an object's class pointer and free it when asked
-   (flags bit 0), and a doubly linked list of class objects. */
 
 void bro_destroy(struct FieldObj *obj, u32 flags);
 void enemy_body_destroy(struct FieldObj *obj, u32 flags);

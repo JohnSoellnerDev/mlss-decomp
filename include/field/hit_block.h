@@ -5,8 +5,6 @@
 
 struct FieldObj;
 
-/* The blocks the bros hit from below: what they give, their look once they are used up, and the bump. */
-
 /* The first byte of an entry of the room's block table */
 enum BlockKind
 {

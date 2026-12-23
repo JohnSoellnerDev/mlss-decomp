@@ -1,0 +1,96 @@
+#ifndef GUARD_BATTLE_BATTLE_ENGINE_H
+#define GUARD_BATTLE_BATTLE_ENGINE_H
+
+#include "global.h"
+#include "struct/actor.h"
+
+struct ActorPart;
+struct DrawNode;
+struct OamNode;
+struct RasterNode;
+struct Sprite;
+struct SpriteNode;
+struct TaskNode;
+
+struct TaskNode *number_popup(u32 value, s32 x, s32 y, s32 z, s32 side, s32 kind, u8 *out);
+void number_popup_fly_right(struct TaskNode *task);
+void number_popup_rest_right(struct TaskNode *task);
+struct TaskNode *number_popup_left(u32 value, s32 x, s32 y, s32 z, s32 kind);
+void number_popup_fly_left(struct TaskNode *task);
+void number_popup_rest_left(struct TaskNode *task);
+struct TaskNode *heal_popup_spawn(u32 digit, s32 x, s32 y, s32 z, u32 flag);
+void heal_popup_fly_off(struct TaskNode *task);
+void draw_number_scaled(u32 digits, s32 x, s32 y, s32 scale, s32 rightAlign);
+struct RasterNode *raster_line_add(void *handler, s32 line, void *frameFn);
+void battle_vblank(void);
+void raster_irq_vcount(void);
+void actor_show_number(struct Actor *obj, s32 value, s32 kind, s32 x, s32 y, s32 z);
+void actor_show_hit(struct Actor *obj);
+void hero_hurt_start(struct Actor *obj, s32 mode);
+void hero_hurt_end(struct TaskNode *task);
+void hero_ko_start(struct TaskNode *task);
+void contact_check_hero(struct Actor *obj, struct Actor *part);
+s32 contact_check_tool(struct Actor *obj, struct Actor *part);
+void contact_list_update(void);
+s32 draw_actor_box(struct Actor *obj, s32 slot);
+void bros_dim_background(u32 tileCol, u32 tileRow);
+void hero_show_button(struct Actor *body, s32 kind, s32 dx, s32 dy, s32 step);
+void hero_hide_button(struct Actor *obj);
+void battle_word_show(u32 art, struct Actor *body, s32 x, s32 y);
+u16 bros_move_count_perfect(void);
+s32 enemy_take_damage(void *attacker, struct Actor *victim, u32 damage);
+void bros_undim_background(void);
+void contact_list_remove(struct Actor *obj);
+void contact_list_add(struct Actor *obj, ContactHandler handler);
+void contact_list_add_enemy(struct Actor *obj);
+void hero_dropped_start(struct Actor *obj);
+void hero_ko_move(struct TaskNode *task);
+void hero_hurt_step(struct TaskNode *task);
+void enemy_hurt_wait(struct TaskNode *task);
+void battle_fade_hold(void);
+void battle_fade_resume(u32 fade, s32 b);
+void battle_fade_start(u32 kind, u32 x, u32 y, u32 w, u32 h);
+void battle_fade_start_background(u32 kind, u32 x, u32 y);
+s32 in_hblank(void);
+void raster_frame_nop(void);
+void draw_number(u32 digits, s32 x, s32 y, u32 prio, u32 rightAlign);
+void heal_popup_wait(struct TaskNode *task);
+void number_popup_wait_left(struct TaskNode *task);
+void number_popup_wait_right(struct TaskNode *task);
+void oam_nodes_copy_affine(struct OamNode *row, u32 count, u32 layer);
+void oam_nodes_copy(struct OamNode *row, u32 count);
+struct DrawNode *draw_node_take_for_actor(struct Actor *actor);
+struct DrawNode *draw_node_take(void);
+u8 *fixed_actor(u32 slot);
+struct SpriteNode *sprite_node_release(struct SpriteNode *node);
+struct SpriteNode *sprite_node_alloc(s32 x, s32 y, s32 z);
+struct SpriteNode *sprite_node_alloc_empty(void);
+void hidden_sprite_release(struct Sprite *obj);
+void sprite_hide(void *obj);
+void hidden_sprite_set_id(struct Sprite *obj, u32 spriteId);
+void map_point_to_screen(s32 *x, s32 *y, s32 *z, u32 w);
+void world_to_screen(s32 *x, s32 *y, s32 *z, u32 hide);
+void actor_place_sprite(struct Actor *value);
+void sprite_place_at(u16 *entry, u32 x, u32 y, u32 z, u32 unused);
+s32 find_enemy_slot(s32 kind);
+u32 count_targets_on_side(u32 mode);
+void part_rings_join(struct ActorPart *head_a, struct ActorPart *head_b);
+void part_leave_ring(struct ActorPart *head);
+void actor_start_motion_task(struct Actor *obj);
+void actor_motion_task(struct TaskNode *task);
+void *vblank_task_add(void *next, void *obj);
+void *late_task_add(void *fn, void *obj);
+void *draw_task_add(void *fn, void *obj);
+void *model_task_add(void *fn);
+void *blocking_task_add(void *fn);
+void *task_list_add(struct TaskNode **list, void *fn);
+void run_task_list(struct TaskNode **list);
+void hero_dropped_fall(struct Actor *obj);
+void hero_ko_lie(struct TaskNode *task);
+u8 hero_hurt_fall(struct Actor *obj);
+void hero_hurt_land(struct TaskNode *task);
+void heal_popup_rise(struct TaskNode *task);
+void hero_dropped_lie(struct Actor *obj);
+void heal_popup_rest(struct TaskNode *task);
+
+#endif /* GUARD_BATTLE_BATTLE_ENGINE_H */

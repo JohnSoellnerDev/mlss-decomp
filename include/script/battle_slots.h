@@ -9,7 +9,7 @@
 #include "struct/slot_entry.h"
 #include "struct/sprite.h"
 #include "struct/world.h"
-#include "gfx/sprite_objects.h"
+#include "battle/battle_engine.h"
 
 /* The slots of the battle scripts: 0-5 are the enemies, 6 and 7 the bros, 8-15 extra objects. */
 

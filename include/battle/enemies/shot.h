@@ -1,0 +1,199 @@
+#ifndef GUARD_BATTLE_ENEMIES_SHOT_H
+#define GUARD_BATTLE_ENEMIES_SHOT_H
+
+#include "global.h"
+#include "struct/actor.h"
+#include "battle/actor.h"
+#include "battle/battle_draw.h"
+#include "battle/battle_engine.h"
+#include "battle/battle_sprites.h"
+#include "effect/battle_effects.h"
+#include "math/spline_path.h"
+#include "system/heap.h"
+#include "system/ram_routines.h"
+#include "battle/actor_inline.h"
+#include "struct/spline_path.h"
+
+/* What the shots of the enemies have in common */
+
+/* An object the actor sends out hits whom it touches with the attack of the actor. It ends with the turn. */
+#define SEND_SHOT(child, parent)           \
+    {                                      \
+        (child)->onEnd = actor_end_attack; \
+        share_attack(child, parent);       \
+        contact_list_add_enemy(child);     \
+    }
+
+/* A shot that a hammer knocked back (KNOCK_BACK_SHOT) falls until it is off the screen. */
+static inline void knocked_shot_fall(struct Actor *obj)
+{
+    s32 screen[3];
+
+    obj->posX = obj->baseX + obj->u.dx;
+    obj->posZ = obj->baseZ + obj->dh;
+    obj->dh -= 0x5E;
+    get_screen_pos(obj, screen);
+    if (screen[0] < -16 || screen[1] > 272)
+        actor_release(obj);
+}
+
+#define KNOCK_BACK_SHOT(obj, fall)        \
+    {                                     \
+        (obj)->u.dx = -(obj)->u.dx / 2;   \
+        (obj)->dy = 0;                    \
+        (obj)->dh = 0;                    \
+        (obj)->state = fall;              \
+        sprite_set_action(obj, -1, 0, 0); \
+    }
+
+/* A hammer breaks the shot. Returns what hammer_contact_check does. */
+static inline s32 smash_shot(struct Actor *obj, struct Actor *partner, s32 kind, u32 effect)
+{
+    u32 missed = hammer_contact_check(obj, partner, kind);
+
+    if (missed != 0)
+        return missed;
+    effect_spawn_at(effect, BASE_PX(obj), obj);
+    actor_release(obj);
+    return 0;
+}
+
+/* A shot drops off the screen; dh is how far it has fallen in this frame, dx its speed to the left. */
+static inline void shot_drop(struct Actor *obj)
+{
+    s32 screenX;
+    s32 screenY;
+    s32 screenZ;
+
+    obj->posX = obj->baseX - obj->u.dx;
+    obj->posZ = obj->baseZ - obj->dh;
+    obj->dh += 0x20;
+    screenX = obj->posX / 0x100;
+    screenY = obj->posY / 0x100;
+    screenZ = obj->posZ / 0x100;
+    world_to_screen(&screenX, &screenY, &screenZ, 0);
+    if (screenY > 0x110)
+        actor_release(obj);
+    else if (screenX < -0x10)
+        actor_release(obj);
+}
+
+/* The head of a Dry Bones comes back: its body goes on, or falls apart when it has no HP left. */
+#define DRY_BONES_CATCH_HEAD(obj, action, endState) \
+    {                                               \
+        struct Actor *owner = &(obj)->part->body;   \
+                                                    \
+        owner->onEnd = actor_end_attack;            \
+        owner->attack = (obj)->attack;              \
+        (obj)->attack = NULL;                       \
+        if (owner->part->hp != 0)                   \
+        {                                           \
+            owner->state = endState;                \
+            sprite_set_action(owner, action, 0, 0); \
+        }                                           \
+        else                                        \
+        {                                           \
+            enemy_defeat(owner);                    \
+        }                                           \
+        actor_release(obj);                         \
+    }
+
+/* A place in front of the heroes: halfway between their homes, or before the one who still stands. */
+#define AIM_BEFORE_HEROES(obj, distance)                                                  \
+    {                                                                                     \
+        struct Actor *hero = (obj)->target;                                               \
+        struct ActorPart *heroPart = hero->part;                                          \
+        struct ActorPart *second;                                                         \
+        struct ActorPart *first;                                                          \
+                                                                                          \
+        if (heroPart->id == PART_ID_MARIO)                                                \
+        {                                                                                 \
+            first = heroPart;                                                             \
+            second = heroPart + 1;                                                        \
+        }                                                                                 \
+        else if (heroPart->id == PART_ID_LUIGI)                                           \
+        {                                                                                 \
+            first = heroPart - 1;                                                         \
+            second = heroPart;                                                            \
+        }                                                                                 \
+        if (first->id != 0)                                                               \
+        {                                                                                 \
+            if (second->id != 0)                                                          \
+            {                                                                             \
+                (obj)->targetX = (first->homeX + second->homeX) / 2 + (distance) * 0x100; \
+                (obj)->targetY = (first->homeY + second->homeY) / 2 + 0x200;              \
+            }                                                                             \
+            else                                                                          \
+            {                                                                             \
+                (obj)->targetX = first->body.baseX + (distance) * 0x100;                  \
+                (obj)->targetY = first->body.baseY + 0x200;                               \
+            }                                                                             \
+        }                                                                                 \
+        else                                                                              \
+        {                                                                                 \
+            (obj)->targetX = second->body.baseX + (distance) * 0x100;                     \
+            (obj)->targetY = second->body.baseY + 0x200;                                  \
+        }                                                                                 \
+        (obj)->targetZ = hero->part->homeZ;                                               \
+    }
+
+/* The head slows down on its way to the target, turns and is caught by its body. */
+#define DRY_BONES_HEAD_FLY(obj, action, endState)                                              \
+    {                                                                                          \
+        struct ActorPart *part = (obj)->part;                                                  \
+        struct Actor *target = (obj)->target;                                                  \
+        s16 stepX;                                                                             \
+        s16 stepY;                                                                             \
+        s16 stepH;                                                                             \
+        s32 heightOffset = 0x500;                                                              \
+                                                                                               \
+        (obj)->u.dx += (obj)->dy;                                                              \
+        set_velocity_3d(&stepX, &stepY, &stepH, target->part->homeX - part->body.baseX,        \
+                        target->part->homeY - part->body.baseY,                                \
+                        target->part->homeZ - (part->body.baseZ + heightOffset), (obj)->u.dx); \
+        (obj)->posX = (obj)->baseX + stepX;                                                    \
+        (obj)->posY = (obj)->baseY + stepY;                                                    \
+        (obj)->posZ = (obj)->baseZ + stepH;                                                    \
+        if ((obj)->u.dx <= -(obj)->work.toss.speed)                                            \
+        {                                                                                      \
+            struct Actor *owner = &part->body;                                                 \
+                                                                                               \
+            owner->state = endState;                                                           \
+            owner->onEnd = actor_end_attack;                                                   \
+            owner->attack = (obj)->attack;                                                     \
+            sprite_set_action(owner, action, 0, 0);                                            \
+            (obj)->attack = NULL;                                                              \
+            actor_release(obj);                                                                \
+        }                                                                                      \
+    }
+
+/* The head is thrown so that it stops at its target and comes back. */
+#define THROW_AND_RETURN(child, speed)                             \
+    {                                                              \
+        struct ActorPart *targetPart = (child)->target->part;      \
+        s32 dx = (targetPart->homeX - (child)->baseX) / 4;         \
+        s32 dy = (targetPart->homeY - (child)->baseY) / 4;         \
+        s32 dz = (targetPart->homeZ - (child)->baseZ + 0x800) / 4; \
+        s32 distance = SQRT(dx * dx + dy * dy + dz * dz);          \
+                                                                   \
+        (child)->u.dx = speed;                                     \
+        (child)->dy = stop_accel((child)->u.dx, distance * 4);     \
+    }
+
+/* A curve from the actor through four points around its target; offsets has them for each path the attack can take. */
+#define START_CURVE(obj, points, offsets, heapTag, speed)                                                  \
+    {                                                                                                      \
+        s32 i;                                                                                             \
+                                                                                                           \
+        gActorSplinePath = spline_path_clear(heap_new(sizeof(struct SplinePath), 0, heapTag, 0));          \
+        points[0][0] = (obj)->baseX / 0x100;                                                               \
+        points[0][1] = (obj)->baseY / 0x100;                                                               \
+        for (i = 1; i <= 4; i++)                                                                           \
+        {                                                                                                  \
+            points[i][0] = (obj)->target->part->homeX / 0x100 + offsets[(obj)->work.curve.path][i - 1][0]; \
+            points[i][1] = (obj)->target->part->homeY / 0x100 + offsets[(obj)->work.curve.path][i - 1][1]; \
+        }                                                                                                  \
+        spline_path_start(gActorSplinePath, points, 5, speed);                                             \
+    }
+
+#endif // GUARD_BATTLE_ENEMIES_SHOT_H

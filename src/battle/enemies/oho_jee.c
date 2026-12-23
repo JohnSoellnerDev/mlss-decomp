@@ -1,0 +1,325 @@
+/* Attacks of the Oho Jee: it circles the heroes or runs around them. */
+
+#include "global.h"
+#include "battle/actor.h"
+#include "battle/actor_inline.h"
+#include "battle/actor_motion.h"
+#include "battle/battle_draw.h"
+#include "battle/battle_engine.h"
+#include "battle/damage.h"
+#include "battle/enemies/oho_jee.h"
+#include "effect/battle_effects.h"
+#include "math/mt19937.h"
+#include "struct/actor.h"
+#include "struct/actor_touch_flags.h"
+#include "struct/battle_sound.h"
+#include "struct/sprite.h"
+#include "struct/world.h"
+#include "system/ram_routines.h"
+#include "system/sound.h"
+
+/* Lands, then walks in front of the heroes: to bothX when two are left (u.dx is 1), to oneX for a single one. */
+#define OHO_JEE_HOP_DOWN(obj, bothX, oneX, nextState)                                  \
+    {                                                                                  \
+        struct Actor *mario;                                                           \
+                                                                                       \
+        obj->posZ += obj->targetX;                                                     \
+        obj->targetX -= obj->targetZ;                                                  \
+        if (obj->posZ <= 0)                                                            \
+        {                                                                              \
+            obj->posZ = 0;                                                             \
+            sprite_set_action(obj, 3, 0, 0);                                           \
+            mario = &gWorld->slots[SLOT_MARIO]->body;                                  \
+            if (gWorld->slots[SLOT_LUIGI]->body.part->id >= 0 || mario->part->id >= 0) \
+            {                                                                          \
+                obj->u.dx = 1;                                                         \
+                WALK_TO(obj, bothX, 0x6C00, obj->baseZ, 0x200);                        \
+            }                                                                          \
+            else                                                                       \
+            {                                                                          \
+                obj->u.dx = 0;                                                         \
+                WALK_TO(obj, oneX, 0x6C00, obj->baseZ, 0x200);                         \
+            }                                                                          \
+            obj->state = nextState;                                                    \
+            play_sound(SE_ENEMY_RUN, -1);                                              \
+        }                                                                              \
+    }
+
+/* u.dx: whether a hero stands in the front row; otherwise the circle lies further left. */
+void oho_jee_circle_hop_down(struct Actor *obj)
+{
+    OHO_JEE_HOP_DOWN(obj, 0x7800, 0x5800, oho_jee_circle_arrive);
+}
+
+/* targetX and targetY are now the radii of the ellipse, targetZ the angle. */
+void oho_jee_circle_set_off(struct Actor *obj)
+{
+    if (obj->sprite->flags.bits.animDone && --obj->timer <= 0)
+    {
+        sprite_set_action(obj, 5, 0, 0);
+        play_sound(0xD2, -1);
+        obj->onEnd = actor_end_attack;
+        obj->touchFlags.bits.hitOnce = 0;
+        obj->touchFlags.bits.skipHurt = 0;
+        contact_list_add_enemy(obj);
+        obj->handlers[CONTACT_BODY] = oho_jee_circle_touch;
+        if (obj->u.dx != 0)
+            obj->targetX = (obj->baseX - 0x5000) / 0x100;
+        else
+            obj->targetX = (obj->baseX - 0x3000) / 0x100;
+        obj->targetY = 18;
+        obj->targetZ = 0;
+        obj->timer = 10;
+        obj->state = oho_jee_circle_run;
+    }
+}
+
+void oho_jee_circle_run(struct Actor *obj)
+{
+    s32 limit;
+
+    if (--obj->timer <= 0)
+    {
+        if (obj->targetZ > 0x80)
+            effect_spawn_at(0x20F5, BASE_PX(obj), obj);
+        else
+            effect_spawn_at(0x20EC, BASE_PX(obj), obj);
+        obj->timer = 10;
+    }
+
+    if (obj->u.dx != 0)
+        obj->posX = (gCosineTable[(u8)obj->targetZ] / 0x40) * obj->targetX + 0x5000;
+    else
+        obj->posX = (gCosineTable[(u8)obj->targetZ] / 0x40) * obj->targetX + 0x3000;
+    obj->posY = (gSineTable[(u8)obj->targetZ] / 0x40) * obj->targetY + 0x6C00;
+
+    obj->targetZ += obj->work.sway.speed;
+    limit = obj->work.sway.count << 8;
+    if (obj->targetZ > limit || obj->targetZ < -limit)
+    {
+        if (obj->u.dx != 0)
+            obj->posX = 0x7800;
+        else
+            obj->posX = 0x5800;
+        obj->posY = 0x6C00;
+        obj->timer = 0x2D;
+        obj->state = oho_jee_circle_end;
+    }
+}
+
+void oho_jee_round_hop_down(struct Actor *obj)
+{
+    OHO_JEE_HOP_DOWN(obj, 0x8000, 0x6800, oho_jee_round_arrive);
+}
+
+/* The next side of the way round the heroes; it is longer with both of them there (u.dx is 1). */
+#define OHO_JEE_WALK_SIDE(obj, bothX, oneX)          \
+    {                                                \
+        if ((obj)->u.dx != 0)                        \
+            (obj)->targetX = bothX;                  \
+        else                                         \
+            (obj)->targetX = oneX;                   \
+        (obj)->targetZ = (obj)->baseZ;               \
+        (obj)->motionSpeed = (obj)->work.sway.speed; \
+        (obj)->flags.bits.absTarget = 1;             \
+        (obj)->motionStart = 0;                      \
+        start_motion(obj);                           \
+    }
+
+/* Runs along the sides of a diamond around the heroes; sway.step is the side. */
+void oho_jee_round_begin(struct Actor *obj)
+{
+    obj->work.sway.step = 0;
+    if (obj->work.sway.side != 0)
+        obj->targetY = 0x5A00;
+    else
+        obj->targetY = 0x7E00;
+    OHO_JEE_WALK_SIDE(obj, 0x4800, 0x3000);
+    obj->timer = 10;
+    obj->state = oho_jee_round_side_1;
+}
+
+void oho_jee_round_side_1(struct Actor *obj)
+{
+    TRAIL_EFFECT(obj, 0x2122, 10);
+    if (obj->motionLeft == 0)
+    {
+        obj->work.sway.step = 1;
+        obj->targetY = 0x6C00;
+        OHO_JEE_WALK_SIDE(obj, 0x2800, -0x800);
+        obj->state = oho_jee_round_side_2;
+    }
+}
+
+void oho_jee_round_side_2(struct Actor *obj)
+{
+    TRAIL_EFFECT(obj, 0x2122, 10);
+    if (obj->motionLeft == 0)
+    {
+        obj->work.sway.step = 2;
+        if (obj->work.sway.side != 0)
+            obj->targetY = 0x7E00;
+        else
+            obj->targetY = 0x5A00;
+        OHO_JEE_WALK_SIDE(obj, 0x4800, 0x3000);
+        obj->state = oho_jee_round_side_3;
+    }
+}
+
+void oho_jee_round_side_3(struct Actor *obj)
+{
+    TRAIL_EFFECT(obj, 0x212B, 10);
+    if (obj->motionLeft == 0)
+    {
+        obj->work.sway.step = 3;
+        obj->targetY = 0x6C00;
+        OHO_JEE_WALK_SIDE(obj, 0x8000, 0x6800);
+        obj->state = oho_jee_round_side_4;
+    }
+}
+
+void oho_jee_round_side_4(struct Actor *obj)
+{
+    TRAIL_EFFECT(obj, 0x212B, 10);
+    if (obj->motionLeft == 0)
+    {
+        if (--obj->work.sway.count > 0)
+        {
+            oho_jee_round_begin(obj);
+        }
+        else
+        {
+            obj->timer = 0x2D;
+            obj->state = oho_jee_round_end;
+        }
+    }
+}
+
+void oho_jee_round_arrive(struct Actor *obj)
+{
+    if (obj->motionLeft == 0)
+    {
+        sound_stop_song(SE_ENEMY_RUN);
+        sprite_set_action(obj, 4, 0, 0);
+        obj->timer = 4;
+        obj->state = oho_jee_round_set_off;
+    }
+}
+
+s32 oho_jee_circle_touch(struct Actor *obj, struct Actor *partner, s32 kind)
+{
+    enemy_attack_hit(obj, partner, 0xFF);
+    obj->state = oho_jee_circle_run;
+    return 0;
+}
+
+void oho_jee_round_end(struct Actor *obj)
+{
+    if (--obj->timer <= 0)
+    {
+        sound_stop_song(0xD2);
+        sprite_set_action(obj, 6, 0, 0);
+        obj->state = enemy_go_home_when_there;
+    }
+}
+
+void oho_jee_circle_end(struct Actor *obj)
+{
+    if (--obj->timer <= 0)
+    {
+        sound_stop_song(0xD2);
+        sprite_set_action(obj, 6, 0, 0);
+        obj->state = enemy_go_home_when_there;
+    }
+}
+
+void oho_jee_circle_arrive(struct Actor *obj)
+{
+    if (obj->motionLeft == 0)
+    {
+        sound_stop_song(SE_ENEMY_RUN);
+        sprite_set_action(obj, 4, 0, 0);
+        obj->timer = 4;
+        obj->state = oho_jee_circle_set_off;
+    }
+}
+
+/* The arguments: which way round, how many rounds (0: 2, and the way by chance) and the speed. */
+u32 oho_jee_round(struct Actor *obj)
+{
+    if (obj->work.sway.count == 0)
+    {
+        obj->work.sway.side = mt19937_next() & 1;
+        obj->work.sway.count = 2;
+        obj->work.sway.speed = 0x280;
+    }
+    obj->state = oho_jee_round_hop_up;
+    return 1;
+}
+
+/* The same arguments. */
+u32 oho_jee_circle(struct Actor *obj)
+{
+    if (obj->work.sway.count == 0)
+    {
+        obj->work.sway.side = mt19937_next() & 1;
+        obj->work.sway.count = 3;
+        obj->work.sway.speed = 2;
+    }
+    if (obj->work.sway.side != 0)
+        obj->work.sway.speed = -obj->work.sway.speed;
+    obj->state = oho_jee_circle_hop_up;
+    return 1;
+}
+
+void oho_jee_round_set_off(struct Actor *obj)
+{
+    if (obj->sprite->flags.bits.animDone && --obj->timer <= 0)
+    {
+        play_sound(0xD2, -1);
+        sprite_set_action(obj, 5, 0, 0);
+        obj->onEnd = actor_end_attack;
+        obj->touchFlags.bits.hitOnce = 0;
+        obj->touchFlags.bits.skipHurt = 0;
+        contact_list_add_enemy(obj);
+        obj->handlers[CONTACT_BODY] = oho_jee_round_touch;
+        obj->state = oho_jee_round_begin;
+    }
+}
+
+void oho_jee_round_hop_up(struct Actor *obj)
+{
+    sprite_set_action(obj, 2, 0, 0);
+    obj->targetX = 0x300;
+    obj->targetZ = 0x33;
+    obj->state = oho_jee_round_hop_down;
+}
+
+void oho_jee_circle_hop_up(struct Actor *obj)
+{
+    sprite_set_action(obj, 2, 0, 0);
+    obj->targetX = 0x300;
+    obj->targetZ = 0x33;
+    obj->state = oho_jee_circle_hop_down;
+}
+
+s32 oho_jee_round_touch(struct Actor *obj, struct Actor *part, s32 kind)
+{
+    enemy_attack_hit(obj, part, 0xFF);
+    switch (obj->work.sway.step)
+    {
+    case 0:
+        obj->state = oho_jee_round_side_1;
+        break;
+    case 1:
+        obj->state = oho_jee_round_side_2;
+        break;
+    case 2:
+        obj->state = oho_jee_round_side_3;
+        break;
+    default:
+        obj->state = oho_jee_round_side_4;
+        break;
+    }
+    return 0;
+}

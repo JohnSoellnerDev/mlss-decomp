@@ -1,0 +1,830 @@
+/* Attacks of the Goomba, Fighter Fly, Beanie, Rex, Bill Blaster and Dry Bones. */
+
+#include "global.h"
+#include "battle/actor.h"
+#include "battle/actor_inline.h"
+#include "battle/actor_motion.h"
+#include "battle/battle_draw.h"
+#include "battle/battle_engine.h"
+#include "battle/battle_sprites.h"
+#include "battle/damage.h"
+#include "battle/enemies/goomba_and_others.h"
+#include "battle/enemies/shot.h"
+#include "effect/battle_effects.h"
+#include "math/motion.h"
+#include "struct/actor.h"
+#include "struct/actor_part.h"
+#include "struct/actor_touch_flags.h"
+#include "struct/battle_sound.h"
+#include "struct/sprite.h"
+#include "system/sound.h"
+
+/* Has this frame's step brought obj closer to the home of goal? */
+static inline s32 came_closer(const struct Actor *obj, const struct ActorPart *goal)
+{
+    s32 posDX = (obj->posX - goal->homeX) / 0x10;
+    s32 posDY = (obj->posY - goal->homeY) / 0x10;
+    s32 posDH = (obj->posZ - goal->homeZ) / 0x10;
+    s32 baseDX = (obj->baseX - goal->homeX) / 0x10;
+    s32 baseDY = (obj->baseY - goal->homeY) / 0x10;
+    s32 baseDH = (obj->baseZ - goal->homeZ) / 0x10;
+
+    return posDX * posDX + posDY * posDY + posDH * posDH <
+           baseDX * baseDX + baseDY * baseDY + baseDH * baseDH;
+}
+
+/* Turns back once it no longer comes closer to the target. */
+void attack_ram_fly(struct Actor *obj)
+{
+    struct Actor *target = obj->target;
+
+    apply_velocity(obj);
+    if (!came_closer(obj, target->part))
+    {
+        struct ActorPart *part = obj->part;
+
+        set_velocity_3d(&obj->u.dx, &obj->dy, &obj->dh, part->homeX - obj->baseX, part->homeY - obj->baseY,
+                        part->homeZ - obj->baseZ, 0x500);
+        obj->state = attack_ram_return;
+    }
+}
+
+static inline s32 part_came_closer(const struct ActorPart *part)
+{
+    s32 posDX = (part->body.posX - part->homeX) / 0x10;
+    s32 posDY = (part->body.posY - part->homeY) / 0x10;
+    s32 posDH = (part->body.posZ - part->homeZ) / 0x10;
+    s32 baseDX = (part->body.baseX - part->homeX) / 0x10;
+    s32 baseDY = (part->body.baseY - part->homeY) / 0x10;
+    s32 baseDH = (part->body.baseZ - part->homeZ) / 0x10;
+
+    return posDX * posDX + posDY * posDY + posDH * posDH <
+           baseDX * baseDX + baseDY * baseDY + baseDH * baseDH;
+}
+
+void attack_ram_return(struct Actor *obj)
+{
+    struct ActorPart *part = obj->part;
+
+    apply_velocity(obj);
+    if (!part_came_closer(part))
+    {
+        obj->posX = part->homeX;
+        obj->posY = part->homeY;
+        obj->posZ = part->homeZ;
+        actor_end_attack(obj);
+    }
+}
+
+void goomba_charge_run(struct Actor *obj)
+{
+    struct Actor *target = obj->target;
+
+    MOVE_TO(obj, target->part->homeX, target->part->homeY, obj->baseZ, 0x200);
+    obj->timer = obj->work.args.delay;
+    contact_list_add_enemy(obj);
+    PLAY_LOOP(obj, 7);
+    sound_stop_song(SE_ENEMY_RUN);
+    play_sound(SE_ENEMY_STRIKE, -1);
+    obj->state = goomba_charge_back_off;
+}
+
+/* A little after it has run into the hero, it steps back 48 pixels and goes home. */
+void goomba_charge_back_off(struct Actor *obj)
+{
+    if (obj->motionLeft == 0 && --obj->timer <= 0)
+    {
+        contact_list_remove(obj);
+        MOVE_TO(obj, obj->baseX + 0x3000, obj->baseY, obj->baseZ, 0x400);
+        PLAY_LOOP(obj, 2);
+        obj->state = enemy_go_home_when_there;
+    }
+}
+
+/* Fires a Bullet Bill (0x4004) that carries the attack from here on. */
+void bill_blaster_fire_shoot(struct Actor *obj)
+{
+    struct Actor *child;
+
+    child = actor_spawn(obj->part, 0x4004, obj->baseX / 0x100 - 0x20, obj->baseY / 0x100,
+                        obj->baseZ / 0x100 + 0xE, obj->sprite->oam.bits.flipX, 1);
+    obj->child = child;
+    obj_child_flags(obj, child, 1);
+    child->state = bullet_bill_start;
+    SEND_SHOT(child, obj);
+    child->handlers[CONTACT_JUMP] = bullet_bill_hit_by_jump;
+    child->handlers[CONTACT_HAMMER] = bullet_bill_hit_by_hammer;
+    child->u.dx = -0x100;
+    child->timer = 0;
+    child->work.args.delay = obj->work.args.delay;
+    child->work.args.speed = obj->work.args.speed;
+    child->work.args.x = obj->work.args.x;
+    child->work.args.spawnId = obj->work.args.spawnId;
+    child->drawGroup = 0xFF;
+    effect_spawn_at(0xBDA, BASE_PX(obj), obj);
+    sprite_set_action(obj, 3, 0, 0);
+    obj->attack = NULL;
+    obj->state = bill_blaster_fire_end;
+}
+
+void beanie_rush_run(struct Actor *obj)
+{
+    struct Actor *target = obj->target;
+
+    obj->state = beanie_rush_back_off;
+    MOVE_TO(obj, target->part->homeX, target->part->homeY, obj->baseZ, obj->work.args.speed << 8);
+    obj->timer = 0x10;
+    PLAY_LOOP(obj, 4);
+    obj->state = beanie_rush_back_off;
+}
+
+void beanie_rush_back_off(struct Actor *obj)
+{
+    if (obj->motionLeft == 0 && --obj->timer <= 0)
+    {
+        sound_stop_song(SE_ENEMY_RUN);
+        contact_list_remove(obj);
+        MOVE_TO(obj, obj->baseX + 0x2800, obj->baseY, obj->baseZ, 0x400);
+        PLAY_LOOP(obj, 2);
+        obj->state = enemy_go_home_when_there;
+    }
+}
+
+/* Jumps back before it has reached the hero. */
+void beanie_feint_hop_back(struct Actor *obj)
+{
+    if (obj->motionLeft == 0)
+    {
+        struct Actor *target = obj->target;
+
+        obj->targetX = target->part->homeX + 0x3000;
+        obj->targetY = target->part->homeY;
+        obj->targetZ = obj->baseZ;
+        obj->flags.bits.absTarget = 1;
+        obj->motionSpeed = 0;
+        obj->motionStart = obj->work.args.x;
+        start_motion(obj);
+        obj->dh = 0x300;
+        sprite_set_action(obj, 5, 0, 0);
+        sound_stop_song(SE_ENEMY_RUN);
+        play_sound(0x84, -1);
+        obj->state = beanie_feint_run;
+    }
+}
+
+/* Lands and runs again, all the way this time. */
+void beanie_feint_run(struct Actor *obj)
+{
+    struct ActorPart *part = obj->part;
+
+    obj->dh -= 0x5E;
+    obj->posZ += obj->dh;
+    if (obj->posZ < part->homeZ)
+        obj->posZ = part->homeZ;
+    if (obj->motionLeft == 0)
+    {
+        struct Actor *target = obj->target;
+
+        obj->dh = 0;
+        obj->posZ = obj->part->homeZ;
+        obj->targetX = target->part->homeX;
+        obj->targetY = target->part->homeY;
+        obj->targetZ = obj->baseZ;
+        obj->flags.bits.absTarget = 1;
+        obj->motionSpeed = obj->work.args.speed << 8;
+        obj->motionStart = 0;
+        start_motion(obj);
+        sprite_set_action(obj, 4, 0, 0);
+        play_sound(SE_ENEMY_RUN, -1);
+        obj->state = beanie_feint_back_off;
+    }
+}
+
+void beanie_feint_back_off(struct Actor *obj)
+{
+    if (obj->motionLeft == 0 && --obj->timer <= 0)
+    {
+        contact_list_remove(obj);
+        sound_stop_song(SE_ENEMY_RUN);
+        MOVE_TO(obj, obj->baseX + 0x3800, obj->baseY, obj->baseZ, 0x400);
+        PLAY_LOOP(obj, 2);
+        obj->state = enemy_go_home_when_there;
+    }
+}
+
+/* Goes to a place in front of the two heroes, or of the only one. */
+void dry_bones_throw_approach(struct Actor *obj)
+{
+    AIM_BEFORE_HEROES(obj, obj->work.args.x);
+    START_MOVE(obj, 0x600);
+    sprite_set_action(obj, 2, 0, 0);
+    obj->state = dry_bones_throw_wind_up;
+}
+
+/* The sprite of the thrown head; each kind of Dry Bones has one for either hero. */
+static inline u32 dry_bones_head_sprite(struct Actor *obj)
+{
+    if (obj->part->id == 0x10)
+        return obj->target->part->id == PART_ID_MARIO ? 0x405F : 0x4060;
+    else
+        return obj->target->part->id == PART_ID_MARIO ? 0x4062 : 0x4063;
+}
+
+/* Throws its head: the red one at Mario, the green one at Luigi. It slows down so that it turns around just
+ * behind the hero. */
+void dry_bones_throw_release(struct Actor *obj)
+{
+    struct Actor *child;
+
+    if (obj->sprite->flags.bits.animDone)
+    {
+        child = actor_spawn(obj->part, dry_bones_head_sprite(obj), obj->baseX / 0x100 - 0xA,
+                            obj->baseY / 0x100, obj->baseZ / 0x100 + 0xD, obj->sprite->oam.bits.flipX, 1);
+        obj->child = child;
+        obj_child_flags(obj, child, 1);
+        child->state = dry_bones_head_fly;
+        child->onEnd = actor_end_attack;
+        child->onHit = dry_bones_head_knocked_back;
+        child->attack = obj->attack;
+        contact_list_add_enemy(child);
+        child->handlers[CONTACT_JUMP] = dry_bones_head_hit_by_jump;
+        child->handlers[CONTACT_HAMMER] = dry_bones_head_hit_by_hammer;
+        child->work.args.delay = obj->work.args.delay;
+        child->work.args.speed = obj->work.args.speed;
+        child->work.args.x = obj->work.args.x;
+        child->work.args.spawnId = obj->work.args.spawnId;
+        child->target = obj->target;
+        THROW_AND_RETURN(child, obj->work.toss.speed);
+        play_sound(0x89, -1);
+        sprite_set_action(obj, 5, 0, 0);
+        obj->attack = NULL;
+        obj->state = NULL;
+        obj->onEnd = NULL;
+    }
+}
+
+/* Flies out and back; the body puts it on again. */
+void dry_bones_head_fly(struct Actor *obj)
+{
+    DRY_BONES_HEAD_FLY(obj, 6, dry_bones_throw_end);
+}
+
+/* Hitting the head hurts the Dry Bones itself. */
+s32 dry_bones_head_hit_by_jump(struct Actor *obj, struct Actor *other, s32 kind)
+{
+    s32 contact = jump_contact_check(obj, other, kind);
+
+    if (contact == 0)
+    {
+        s32 damage = counter_damage(other, obj, other->part->damageScale);
+
+        hit_apply(other, obj, damage, 0, other->posX / 0x100, other->posZ / 0x100, 0);
+        dry_bones_head_knocked_back(obj);
+        obj->timer = 8;
+    }
+    return contact;
+}
+
+s32 dry_bones_head_hit_by_hammer(struct Actor *obj, struct Actor *other, s32 kind)
+{
+    s32 contact = hammer_contact_check(obj, other, kind);
+
+    if (contact == 0)
+    {
+        s32 damage = counter_damage(other, obj, other->part->damageScale);
+
+        hit_apply(other, obj, damage, 0, other->posX / 0x100, other->posZ / 0x100, 0);
+        dry_bones_head_knocked_back(obj);
+        obj->timer = 8;
+    }
+    return contact;
+}
+
+void dry_bones_head_fly_back(struct Actor *obj)
+{
+    if (obj->timer != 0)
+    {
+        obj->timer--;
+    }
+    else if (obj->sprite->anim == 0)
+    {
+        struct ActorPart *part = obj->part;
+
+        MOVE_TO(obj, part->body.baseX - 0xA00, part->body.baseY, part->body.baseZ + 0xD00, 0x400);
+        obj->dy = part->body.baseZ + 0x680;
+        obj->dh = 0;
+        obj->state = dry_bones_head_return;
+    }
+}
+
+void rex_charge_run(struct Actor *obj)
+{
+    struct Actor *target = obj->target;
+
+    MOVE_TO(obj, target->part->homeX, target->part->homeY, obj->baseZ, 0x200);
+    obj->timer = 0xA;
+    contact_list_add_enemy(obj);
+    obj->handlers[CONTACT_BODY] = rex_touch;
+    obj->handlers[CONTACT_JUMP] = rex_hit_by_jump;
+    obj->handlers[CONTACT_HAMMER] = rex_hit_by_hammer;
+    PLAY_LOOP(obj, 4);
+    obj->state = rex_charge_back_off;
+}
+
+void rex_charge_back_off(struct Actor *obj)
+{
+    if (obj->motionLeft == 0 && --obj->timer <= 0)
+    {
+        sound_stop_song(0x6C);
+        contact_list_remove(obj);
+        MOVE_TO(obj, obj->baseX + 0x3400, obj->baseY, obj->baseZ, 0x400);
+        PLAY_LOOP(obj, 2);
+        obj->state = enemy_go_home_when_there;
+    }
+}
+
+void fighter_fly_hop_approach_fly(struct Actor *obj)
+{
+    obj->dh += obj->dhStep;
+    add_velocity(obj);
+    if (obj->targetZ >= obj->posZ)
+    {
+        obj->posX = obj->targetX;
+        obj->posY = obj->targetY;
+        obj->posZ = obj->targetZ;
+        obj->sprite->animSpeed = 0x10;
+        sprite_set_action(obj, 4, 0, 0);
+        obj->timer = 0x20;
+        obj->ground = 0;
+        obj->state = fighter_fly_hop_halfway;
+    }
+}
+
+/* Hops in place as often as `ground` says, then half the way to the hero. */
+void fighter_fly_hop_halfway(struct Actor *obj)
+{
+    if (--obj->timer <= 0)
+    {
+        sprite_set_action(obj, 3, 0, 0);
+        if (obj->ground < 0)
+        {
+            /* small hop in place, 4 px high */
+            obj->dh = 0x80;
+            obj->dhStep = stop_accel(0x80, 4 << 8);
+            obj->state = fighter_fly_hop_in_place;
+            play_sound(SE_ENEMY_FLAP, -1);
+        }
+        else
+        {
+            struct Actor *target;
+
+            contact_list_add_enemy(obj);
+            target = obj->target;
+            obj->targetX = (target->part->homeX + obj->baseX) / 2 + 0x100;
+            obj->targetY = (target->part->homeY + obj->baseY) / 2;
+            obj->targetZ = (target->part->homeZ + obj->baseZ) / 2;
+            obj->dhStep = jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX,
+                                        obj->targetY - obj->baseY, obj->targetZ - obj->baseZ, 0x400, 0x200,
+                                        0x100, NULL);
+            play_sound(SE_ENEMY_FLAP, -1);
+            obj->state = fighter_fly_hop_halfway_fly;
+        }
+    }
+}
+
+/* One frame of a hop to the target; the Fighter Fly waits there for some frames. */
+#define FIGHTER_FLY_FALL(obj, frames, next)  \
+    {                                        \
+        (obj)->dh += (obj)->dhStep;          \
+        add_velocity(obj);                   \
+        if ((obj)->targetZ >= (obj)->posZ)   \
+        {                                    \
+            sprite_set_action(obj, 4, 0, 0); \
+            (obj)->posX = (obj)->targetX;    \
+            (obj)->posY = (obj)->targetY;    \
+            (obj)->posZ = (obj)->targetZ;    \
+            (obj)->timer = frames;           \
+            (obj)->state = next;             \
+        }                                    \
+    }
+
+void fighter_fly_hop_halfway_fly(struct Actor *obj)
+{
+    FIGHTER_FLY_FALL(obj, 0x20, fighter_fly_hop_at_hero);
+}
+
+/* The last hop goes at the hero. */
+void fighter_fly_hop_at_hero(struct Actor *obj)
+{
+    if (--obj->timer <= 0)
+    {
+        struct Actor *target;
+
+        sprite_set_action(obj, 3, 0, 0);
+        target = obj->target;
+        obj->targetX = target->part->homeX + 0x200;
+        obj->targetY = target->part->homeY;
+        obj->targetZ = target->part->homeZ;
+        obj->dhStep =
+            jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX,
+                          obj->targetY - obj->baseY, obj->targetZ - obj->baseZ, 0x400, 0x200, 0x100, NULL);
+        play_sound(SE_ENEMY_FLAP, -1);
+        obj->state = fighter_fly_hop_at_hero_fly;
+    }
+}
+
+void fighter_fly_hop_at_hero_fly(struct Actor *obj)
+{
+    FIGHTER_FLY_FALL(obj, 10, fighter_fly_hop_end);
+}
+
+void fighter_fly_hop_end(struct Actor *obj)
+{
+    if (--obj->timer <= 0)
+    {
+        PLAY_LOOP(obj, 2);
+        obj->state = enemy_go_home_when_there;
+    }
+}
+
+void fighter_fly_hop_in_place(struct Actor *obj)
+{
+    obj->dh += obj->dhStep;
+    obj->posZ += obj->dh;
+    if (obj->targetZ >= obj->posZ)
+    {
+        sprite_set_action(obj, 4, 0, 0);
+        obj->posZ = obj->targetZ;
+        obj->ground++;
+        obj->timer = 8;
+        obj->state = fighter_fly_hop_halfway;
+    }
+}
+
+/* The Fighter Fly's attack: hops towards the hero and at last onto it. */
+s32 fighter_fly_hop(struct Actor *obj)
+{
+    obj->state = fighter_fly_hop_approach;
+    return 1;
+}
+
+s32 rex_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
+{
+    sound_stop_song(0x6C);
+    return enemy_hit_by_hammer(obj, partner, kind);
+}
+
+s32 rex_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
+{
+    sound_stop_song(0x6C);
+    return enemy_hit_by_jump(obj, partner, kind);
+}
+
+s32 rex_touch(struct Actor *obj, struct Actor *partner, s32 kind)
+{
+    sound_stop_song(0x6C);
+    return enemy_attack_hit(obj, partner, kind);
+}
+
+/* The Rex's attack: walks up to the hero and charges. */
+s32 rex_charge(struct Actor *obj)
+{
+    obj->state = rex_charge_approach;
+    return 1;
+}
+
+/* The head lands on the body, which goes on with the attack's end, or falls apart when the hit has defeated it. */
+void dry_bones_head_return(struct Actor *obj)
+{
+    obj->dh += (obj->dy - obj->baseZ) / 8;
+    obj->posZ += obj->dh;
+    if (obj->motionLeft == 0)
+    {
+        DRY_BONES_CATCH_HEAD(obj, 6, dry_bones_throw_end);
+    }
+}
+
+void dry_bones_head_knocked_back(struct Actor *obj)
+{
+    obj->motionLeft = 0;
+    obj->state = dry_bones_head_fly_back;
+    obj->timer = 0;
+}
+
+void dry_bones_throw_end(struct Actor *obj)
+{
+    if (obj->sprite->flags.bits.animDone)
+        obj->state = enemy_go_home_when_there;
+}
+
+/* The action tells who it throws at. */
+void dry_bones_throw_wind_up(struct Actor *obj)
+{
+    if (obj->motionLeft == 0)
+    {
+        struct Actor *target = obj->target;
+
+        PLAY_THEN(obj, 2 - target->part->id, obj->work.args.speed, dry_bones_throw_swing);
+        play_sound(0x62, -1);
+    }
+}
+
+/* The Dry Bones' attack: throws its head, which comes back like a boomerang. */
+s32 dry_bones_throw_head(struct Actor *obj)
+{
+    obj->state = dry_bones_throw_approach;
+    return 1;
+}
+
+/* The Beanie's second attack: runs at the hero, hops back and runs again. */
+s32 beanie_feint(struct Actor *obj)
+{
+    obj->state = beanie_feint_approach;
+    return 1;
+}
+
+/* The Beanie's first attack: runs at the hero. */
+s32 beanie_rush(struct Actor *obj)
+{
+    obj->state = beanie_rush_approach;
+    return 1;
+}
+
+s32 bullet_bill_hit_by_hammer(struct Actor *obj, struct Actor *other, s32 kind)
+{
+    u32 missed = hammer_contact_check(obj, other, kind);
+
+    if (missed == 0)
+    {
+        obj->state = bullet_bill_fall;
+        obj->u.dx /= 2;
+        obj->dy = 0;
+        obj->dh = 0;
+        sprite_set_action(obj, 1, 0, 0);
+    }
+    return missed;
+}
+
+s32 bullet_bill_hit_by_jump(struct Actor *obj, struct Actor *other, s32 kind)
+{
+    u32 contact = jump_contact_check(obj, other, kind);
+
+    if (contact == 0)
+    {
+        obj->state = bullet_bill_fall;
+        obj->u.dx /= 2;
+        obj->dy = 0;
+        obj->dh = 0;
+        sprite_set_action(obj, 1, 0, 0);
+    }
+    return contact;
+}
+
+void bullet_bill_start(struct Actor *obj)
+{
+    obj->posX = obj->baseX + obj->u.dx;
+    if (--obj->timer <= 0)
+        obj->state = bullet_bill_fly;
+}
+
+void bill_blaster_fire_end(struct Actor *obj)
+{
+    if (obj->sprite->flags.bits.animDone)
+        actor_end_attack(obj);
+}
+
+/* The Bill Blaster's attack. */
+s32 bill_blaster_fire(struct Actor *obj)
+{
+    PLAY_THEN(obj, 2, 0x10, bill_blaster_fire_shoot);
+    return 1;
+}
+
+/* The Goomba's attack: walks up to the hero, winds up and runs into it. */
+s32 goomba_charge(struct Actor *obj)
+{
+    obj->state = goomba_charge_approach;
+    return 1;
+}
+
+/* An unused attack: flies straight at the hero and home again. */
+s32 attack_ram(struct Actor *obj)
+{
+    obj->timer = 0x10;
+    obj->state = attack_ram_start;
+    return 1;
+}
+
+/* Routine of an attack that is over at once. */
+s32 attack_end(struct Actor *obj)
+{
+    obj->state = attack_end_state;
+    return 1;
+}
+
+/* Routine of an attack that does nothing until something else changes the enemy's state. */
+s32 attack_wait(struct Actor *obj)
+{
+    obj->state = attack_wait_state;
+    return 1;
+}
+
+/* Routine of an attack that only hurts who touches the enemy. */
+s32 attack_touch(struct Actor *obj)
+{
+    obj->state = attack_touch_start;
+    return 1;
+}
+
+void fighter_fly_hop_approach(struct Actor *obj)
+{
+    struct Actor *target = obj->target;
+
+    obj->targetX = target->part->homeX + 0x3000;
+    obj->targetY = target->part->homeY;
+    obj->targetZ = obj->part->homeZ;
+    obj->dhStep =
+        jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX, obj->targetY - obj->baseY,
+                      obj->targetZ - obj->baseZ, 0x400, 0x400, 0x100, NULL);
+    play_sound(SE_ENEMY_FLAP, -1);
+    obj->state = fighter_fly_hop_approach_fly;
+}
+
+void rex_charge_approach(struct Actor *obj)
+{
+    struct Actor *target = obj->target;
+
+    MOVE_TO(obj, target->part->homeX + 0x3400, target->part->homeY, target->part->homeZ, 0x600);
+    sprite_set_action(obj, 2, 0, 0);
+    play_sound(0x6C, -1);
+    obj->state = rex_charge_wind_up;
+}
+
+void dry_bones_throw_swing(struct Actor *obj)
+{
+    struct Actor *target = obj->target;
+
+    if (target->part->id == PART_ID_MARIO)
+        sprite_set_action(obj, 7, 0, 0);
+    if (target->part->id == PART_ID_LUIGI)
+        sprite_set_action(obj, 8, 0, 0);
+    obj->state = dry_bones_throw_release;
+}
+
+void beanie_feint_approach(struct Actor *obj)
+{
+    struct Actor *target = obj->target;
+
+    MOVE_TO(obj, target->part->homeX + 0x3800, target->part->homeY, target->part->homeZ, 0x400);
+    sprite_set_action(obj, 2, 0, 0);
+    play_sound(SE_ENEMY_RUN, -1);
+    obj->state = beanie_feint_wind_up;
+}
+
+void beanie_rush_approach(struct Actor *obj)
+{
+    struct Actor *target = obj->target;
+
+    MOVE_TO(obj, target->part->homeX + 0x2800, target->part->homeY, target->part->homeZ, 0x400);
+    sprite_set_action(obj, 2, 0, 0);
+    play_sound(SE_ENEMY_RUN, -1);
+    obj->state = beanie_rush_wind_up;
+}
+
+void bullet_bill_fall(struct Actor *obj)
+{
+    s32 camPos[3];
+
+    obj->posX = obj->baseX + obj->u.dx;
+    obj->posZ = obj->baseZ + obj->dh;
+    obj->dh -= 0x5E;
+    get_screen_pos(obj, camPos);
+    if (camPos[1] > 0x110)
+        actor_release(obj);
+    else if (camPos[0] < -16)
+        actor_release(obj);
+}
+
+void bullet_bill_fly(struct Actor *obj)
+{
+    s32 screen[3];
+
+    obj->u.dx -= 8;
+    obj->posX = obj->baseX + obj->u.dx;
+    screen[0] = obj->posX / 0x100;
+    screen[1] = obj->posY / 0x100;
+    screen[2] = obj->posZ / 0x100;
+    world_to_screen(&screen[0], &screen[1], &screen[2], 0);
+    if (screen[0] < -16)
+        actor_release(obj);
+}
+
+void goomba_charge_approach(struct Actor *obj)
+{
+    struct Actor *target = obj->target;
+
+    MOVE_TO(obj, target->part->homeX + 0x3000, target->part->homeY, target->part->homeZ, 0x200);
+    sprite_set_action(obj, 2, 0, 0);
+    play_sound(SE_ENEMY_RUN, -1);
+    obj->state = goomba_charge_wind_up;
+}
+
+void attack_ram_start(struct Actor *obj)
+{
+    struct ActorPart *part = obj->part;
+    struct Actor *target = obj->target;
+
+    obj->posZ = part->homeZ;
+    set_velocity_3d(&obj->u.dx, &obj->dy, &obj->dh, target->posX - obj->baseX, target->posY - obj->baseY,
+                    target->posZ - obj->baseZ, 0x300);
+    sprite_set_action(obj, 2, 0, 0);
+    contact_list_add_enemy(obj);
+    obj->state = attack_ram_fly;
+}
+
+void attack_end_state(struct Actor *obj)
+{
+    obj->state = NULL;
+}
+
+void attack_wait_state(struct Actor *obj)
+{
+}
+
+void attack_touch_start(struct Actor *obj)
+{
+    contact_list_add_enemy(obj);
+    obj->state = attack_touch_state;
+}
+
+void rex_charge_wind_up(struct Actor *obj)
+{
+    if (obj->motionLeft == 0)
+    {
+        PLAY_THEN(obj, 3, 0x1E, rex_charge_run);
+    }
+}
+
+void beanie_feint_wind_up(struct Actor *obj)
+{
+    if (obj->motionLeft == 0)
+    {
+        contact_list_add_enemy(obj);
+        obj->handlers[CONTACT_BODY] = beanie_touch;
+        obj->handlers[CONTACT_JUMP] = beanie_hit_by_jump;
+        obj->handlers[CONTACT_HAMMER] = beanie_hit_by_hammer;
+        PLAY_THEN(obj, 3, obj->work.args.delay, beanie_feint_first_run);
+    }
+}
+
+void beanie_rush_wind_up(struct Actor *obj)
+{
+    if (obj->motionLeft == 0)
+    {
+        contact_list_add_enemy(obj);
+        obj->handlers[CONTACT_BODY] = beanie_touch;
+        obj->handlers[CONTACT_JUMP] = beanie_hit_by_jump;
+        obj->handlers[CONTACT_HAMMER] = beanie_hit_by_hammer;
+        PLAY_THEN(obj, 3, obj->work.args.delay, beanie_rush_run);
+    }
+}
+
+s32 beanie_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
+{
+    sound_stop_song(SE_ENEMY_RUN);
+    return enemy_hit_by_hammer(obj, partner, kind);
+}
+
+s32 beanie_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
+{
+    sound_stop_song(SE_ENEMY_RUN);
+    return enemy_hit_by_jump(obj, partner, kind);
+}
+
+s32 beanie_touch(struct Actor *obj, struct Actor *partner, s32 kind)
+{
+    sound_stop_song(SE_ENEMY_RUN);
+    return enemy_attack_hit(obj, partner, kind);
+}
+
+void goomba_charge_wind_up(struct Actor *obj)
+{
+    if (obj->motionLeft == 0)
+    {
+        PLAY_THEN(obj, 6, 0x18, goomba_charge_run);
+    }
+}
+
+void attack_touch_state(struct Actor *obj)
+{
+}
+
+void beanie_feint_first_run(struct Actor *obj)
+{
+    struct Actor *target = obj->target;
+
+    obj->state = beanie_feint_hop_back;
+    MOVE_TO(obj, target->part->homeX + 0x3400, target->part->homeY, obj->baseZ, obj->work.args.speed << 8);
+    PLAY_LOOP(obj, 4);
+    obj->state = beanie_feint_hop_back;
+}

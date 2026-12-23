@@ -1,13 +1,13 @@
 /* Screen wipes: a shape opens or closes over the whole screen (enum WipeKind). */
 
 #include "global.h"
-#include "struct/wipe_task.h"
-#include "struct/vec.h"
-#include "struct/sprite.h"
-#include "system/ram_routines.h"
-#include "effect/particle_points.h"
+#include "effect/line_window.h"
 #include "gfx/screen_wipe.h"
-#include "system/agb_main.h"
+#include "struct/vec.h"
+#include "struct/wipe_task.h"
+#include "system/heap.h"
+#include "system/ram_routines.h"
+#include "system/task.h"
 
 /* Turns the point (*pa, *pb) by a / 256 of a full turn. */
 static inline void wipe_rotate(s32 *pa, s32 *pb, u8 a)
@@ -41,6 +41,7 @@ static inline void shape_task_release(struct WipeTask *obj, u32 freeMem)
 }
 
 #define FX8(n) ((n) << 8)
+
 extern const u8 gHeapTagWipePoints[];
 
 /* Starts a wipe that takes `duration` frames. shape is the struct WipeCircle or the point function of the
@@ -146,6 +147,7 @@ struct WipeTask *wipe_init(struct WipeTask *obj, u8 taskKind, const u8 *tag, u8 
 }
 
 extern s16 gWipeStarPoints[];
+
 /* The corner (a, b) turned by ang / 256 of a full turn, in 1/256 pixels */
 #define WIPE_ROT_X(a, b, ang) \
     ((a) * (gCosineTable[(ang) & 0xFF] / 64) - (b) * (gSineTable[(ang) & 0xFF] / 64))

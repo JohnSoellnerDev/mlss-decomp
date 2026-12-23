@@ -1,0 +1,33 @@
+#ifndef GUARD_SCRIPT_SCRIPT_VARS_H
+#define GUARD_SCRIPT_SCRIPT_VARS_H
+
+#include "global.h"
+#include "struct/game_vars.h"
+
+struct ScriptThread;
+
+u16 vector_angle(s32 x, s32 y);
+void bros_attack_enable(s16 slot, s16 field, u16 bitIndex);
+void bros_attack_disable(s16 slot, s16 field, u16 bitIndex);
+u32 script_fetch_command(struct ScriptThread *thread, u32 *out, struct GameVars *unused, u32 *vars,
+                         u32 *localFlags, u32 *threadFlags);
+u8 test_flag(u32 *localFlags, u32 *threadFlags, u16 flag);
+
+/* A flag of the game */
+#define GAME_FLAG(flag) test_flag(gGameVars->roomFlags, NULL, flag)
+
+void set_flag(u32 *localFlags, u32 *threadFlags, u16 flag, u8 value);
+u16 read_var(u16 id);
+void write_var(u16 id, u16 value);
+void script_reader_free(void);
+void script_reader_alloc(void);
+u32 var_count_down(u16 id);
+u16 var_count_up(u16 id);
+void set_script_var(u32 *vars, u32 *threadVars, s16 index, u32 value);
+u32 get_script_var(u32 *vars, u32 *threadVars, s16 index);
+void set_var(u32 *vars, u32 *threadVars, u32 *localFlags, u32 *threadFlags, s16 id, u32 value);
+u32 get_var(u32 *vars, u32 *threadVars, u32 *localFlags, u32 *threadFlags, s16 id);
+void game_vars_free(void);
+void game_vars_alloc(void);
+
+#endif /* GUARD_SCRIPT_SCRIPT_VARS_H */

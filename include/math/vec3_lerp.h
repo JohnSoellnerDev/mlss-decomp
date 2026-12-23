@@ -2,12 +2,9 @@
 #define GUARD_MATH_VEC3_LERP_H
 
 #include "global.h"
-#include "struct/vec.h"
 
 struct MiniObj;
 struct Vec3;
-
-/* Interpolation, smoothstep, random roll, three-component vector helpers and small object field getters. */
 
 s32 lerp_step(s32 from, s32 to, s32 steps, s32 step);
 u32 smoothstep_lerp(s32 start, s32 end, s32 steps, s32 step);

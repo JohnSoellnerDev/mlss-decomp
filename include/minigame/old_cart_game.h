@@ -1,0 +1,227 @@
+#ifndef GUARD_MINIGAME_OLD_CART_GAME_H
+#define GUARD_MINIGAME_OLD_CART_GAME_H
+
+#include "global.h"
+#include "minigame/old_cart_steps.h"
+#include "struct/cart_obj.h"
+#include "struct/dialog_window.h"
+#include "struct/sprite.h"
+#include "struct/task.h"
+#include "struct/tile_ring.h"
+#include "struct/vec.h"
+
+/* The counter of the diamonds at the top right */
+struct OldCartCounter
+{
+    struct Sprite *digits[3]; /* hundreds, tens and ones */
+    struct Sprite *marker; /* the diamond that swings beside it, at SPRITE_OFFSCREEN when unused */
+    s32 markerX; /* 8.8, the middle of its swing */
+    s32 markerY;
+    s16 value;
+    u8 effect; /* enum OldCartCounterEffect */
+    u8 effectTimer; /* frames left of it */
+    u8 shake; /* SCORE_EFFECT_SHAKE: 0 or 4, the digits move by it - 2 each frame */
+    u8 swingPhase; /* SCORE_EFFECT_SWING: gCosineTable index */
+};
+
+/* The banner at the end of a level: two words of nine letters that turn into view one after the other */
+struct OldCartEndBanner
+{
+    u16 timer; /* frames left, from 1000 */
+    u8 filler02[2];
+    struct Sprite *parts[9]; /* left to right */
+    u16 shown[9]; /* it has turned */
+    u16 delay[9]; /* frames before it starts to turn */
+    u16 phase[9]; /* of its turn: gCosineTable index, +4 a frame */
+};
+
+struct OldCartLine
+{
+    u16 scrollX; /* BG2HOFS */
+    u16 scrollY; /* BG2VOFS */
+    u16 blend; /* BLDALPHA: EVA | EVB << 8 */
+    u16 unused;
+};
+
+/* The circle of light around Mario. BG2 is a picture of it, which the HBlank interrupt scrolls and blends line
+ * by line. Positions are 24.8. */
+struct OldCartLight
+{
+    struct OldCartLine lines[0xA0];
+    struct Vec2 scroll; /* minus the centre */
+    struct Vec2 offset; /* the centre, seen from Mario; the D-pad moves it */
+    s16 wobbleX; /* added to the offset each frame of the wobble */
+    u8 filler512[2];
+    s16 wobbleY;
+    u8 filler516[2];
+    s16 wobblePhase; /* gCosineTable index, +12 a frame from 1 until it passes 0xFF; 0: no wobble */
+    u8 filler51A[2];
+    s16 lastWobbleY; /* copy of wobbleY */
+    u8 filler51E[2];
+    u16 unused;
+    u8 filler522[2];
+    struct Sprite *sprite;
+
+    s16 flags; /* OLD_CART_LIGHT_* */
+    u8 filler52E[2];
+
+    s32 radius; /* pixels */
+    s32 scale; /* 16.16 */
+    s32 targetScale;
+    s32 scaleStep;
+    s32 unused2;
+};
+
+/* The title at the start of a level: five letters that slide in from the left, wait and leave on the right */
+struct OldCartTitle
+{
+    u16 timer; /* frames it has waited on screen */
+    u8 filler02[2];
+    struct Sprite *parts[5]; /* left to right */
+    u16 delay[5];
+    s16 shown[5];
+    s16 phase[5];
+    s16 state; /* enum OldCartTitleState */
+    s32 x; /* of the leftmost part, 8.8 */
+    s32 y;
+    s32 speed; /* 8.8 px a frame */
+    s32 speedY;
+    s32 accel;
+};
+
+/* The game. In a level with water the interrupts use darker colours below the water line and shift BG1 there
+ * by the waves. Positions and scrolls are 24.8. */
+struct OldCartGame
+{
+    struct Task task;
+    struct TileRing tileBufs[3]; /* BG1 (Mario's ground), BG3 (Luigi's ground), BG0 */
+    s32 bg1OffsetX; /* added to the camera's scroll */
+    s32 bg1OffsetY;
+    s32 bg3OffsetX; /* BG0 scrolls at a quarter of it */
+    s32 bg3OffsetY;
+    struct CartObj *objects[256];
+    struct CartObj *mario; /* the first two objects again */
+    struct CartObj *luigi;
+    s16 gravity; /* passed to every object's update */
+    u8 filler1CA2[2];
+    struct Vec2 scroll; /* BG1's */
+    u8 filler1CAC[4];
+    u16 unused;
+    u8 unused2;
+    u8 unused3;
+    u16 flags; /* CART_FLAG_JUMP_KEYS: Mario's light moves */
+    u8 filler1CB6[2];
+    struct OldCartCounter *counter;
+    struct OldCartLight *light;
+    u16 unused4;
+    s16 waterLine; /* scanline; 0: no water */
+    u16 waterPalette[0x40]; /* used below the water line: the level's palette at half brightness */
+    u16 waveOffsets[0xA0]; /* added to BG1's horizontal scroll, per scanline */
+    u16 wavePhase; /* +2 each frame */
+    u8 filler1E86[2];
+    struct OldCartTitle *title;
+    struct OldCartEndBanner *endBanner;
+    struct DialogWindow *window;
+    struct CartStep *step; /* the step running now */
+    u16 heroSpeed; /* the level's walkSpeed */
+    u16 heroSlowSpeed; /* the same less 100 */
+    u16 startGravity;
+    u16 jumpSpeed; /* upward speed a jump starts with */
+    u8 filler1EA0[2];
+    u8 level; /* index into gOldCartLevels (gCartMode & 0x1F) */
+    u8 filler1EA3;
+    struct Task *drawTask; /* runs old_cart_draw_task_update */
+};
+
+extern struct OldCartGame *gOldCartGame;
+
+#define OLD_CART_LIGHT_ON 1 /* the lines give BG2's scroll and blend */
+
+/* What the interrupts read (gOldCartLines) */
+struct OldCartLines
+{
+    s16 waterLine; /* first line of the water, with the waves */
+    u16 barLines; /* height of the black bars at the top and bottom of the screen, scanlines */
+    struct OldCartLine lines[0xA0]; /* per scanline: BG2HOFS, BG2VOFS, BLDALPHA */
+};
+
+/* Animations of SPRITE_CART_OBJS that only this version has */
+#define OLD_ANIM_BAT_FLY 0x16
+
+enum OldCartCounterEffect
+{
+    SCORE_EFFECT_NONE = 0,
+    SCORE_EFFECT_SHAKE = 1, /* the digits jitter 2 px left and right */
+    SCORE_EFFECT_SWING = 2, /* the marker swings left and right around its base x */
+};
+
+/* What the updates of the banners return */
+enum BannerResult
+{
+    BANNER_BUSY = 0,
+    BANNER_GONE = 2, /* it has left the screen and its parts are released */
+    BANNER_LEAVING = 3, /* the wait is over, it starts to slide out (returned once) */
+};
+
+/* Five letters that turn into view the same way. Nothing shows it. */
+struct OldCartPopBanner
+{
+    u16 timer;
+    u8 filler02[2];
+    struct Sprite *parts[5];
+    u16 delay[5];
+    s16 shown[5];
+    s16 phase[5];
+    s16 unused;
+};
+
+/* The banner after the last level: its five letters turn into view after a wait. */
+struct OldCartFinalBanner
+{
+    struct Sprite *parts[5];
+    s16 shown[5];
+    u16 phase[5];
+    u16 delay[5];
+    u8 filler32[0x3A - 0x32];
+    s16 state; /* enum OldCartFinalBannerState */
+    u16 timer;
+};
+
+extern struct OldCartLines *gOldCartLines;
+
+extern const u8 gOldCartDrawTaskClass[];
+extern const struct CartLevel gOldCartLevels[];
+
+static inline struct CartStep *old_setup_step_init(struct CartStep *step)
+{
+    old_cart_step_init(step);
+    step->klass = &gOldCartSetupStepClass;
+    return step;
+}
+
+enum OldGroundBatState
+{
+    OLD_GROUND_BAT_GONE,
+    OLD_GROUND_BAT_KNOCKED,
+    OLD_GROUND_BAT_HANG,
+    OLD_GROUND_BAT_FALL,
+    OLD_GROUND_BAT_GLIDE,
+    OLD_GROUND_BAT_DONE,
+};
+
+extern const u8 gHeapTagOldCartNewStep[];
+
+void old_cart_irq_vblank(void);
+void old_cart_irq_hblank(void);
+void old_cart_irq_hblank_bars(void);
+u32 old_cart_obj_overlap(struct CartObj *a, struct CartObj *b);
+struct OldCartGame *old_cart_game_init(struct OldCartGame *game, u8 kind, const u8 *tag);
+void old_cart_game_destroy(struct OldCartGame *game, u32 flags);
+void old_cart_game_load_level(struct OldCartGame *game);
+void old_cart_game_free_level(struct OldCartGame *game);
+s32 old_cart_game_update_objects(struct OldCartGame *game);
+void old_cart_game_center_camera(struct OldCartGame *game);
+struct CartObj *old_cart_obj_create(struct OldCartGame *game, const struct CartSpawn *spawn);
+void old_cart_draw_task_update(struct Task *task);
+
+#endif /* GUARD_MINIGAME_OLD_CART_GAME_H */

@@ -4,10 +4,10 @@
 
 #include <string.h>
 #include "global.h"
-#include "struct/text_printer.h"
-#include "text/text_printer.h"
-#include "system/umull_high.h"
 #include "agb/libagbsyscall.h"
+#include "struct/text_printer.h"
+#include "system/umull_high.h"
+#include "text/text_printer.h"
 
 extern void (*gTextControlHandler)(struct TextPrinter *printer, u32 measuring);
 extern u32 **const *gTextFonts;

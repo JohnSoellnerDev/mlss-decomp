@@ -1,0 +1,208 @@
+/* Attack of the Yo Bro: the yo-yo. */
+
+#include "global.h"
+#include "battle/actor.h"
+#include "battle/actor_inline.h"
+#include "battle/battle_draw.h"
+#include "battle/battle_engine.h"
+#include "battle/battle_sprites.h"
+#include "battle/enemies/yo_bro.h"
+#include "effect/battle_effects.h"
+#include "struct/actor.h"
+#include "struct/actor_part.h"
+#include "struct/actor_touch_flags.h"
+#include "struct/sprite.h"
+#include "struct/sprite_node.h"
+#include "system/sound.h"
+
+/* The action (or the sprite) for the bro it attacks. */
+#define FOR_BRO(obj, mario, luigi) (-(obj)->target->part->id != -PART_ID_MARIO ? (luigi) : (mario))
+
+#define YOYO_STRING_NODES 5
+
+/* The yo-yo, and the string between it and his hand, which is drawn at several places. */
+void yo_bro_yoyo_throw(struct Actor *obj)
+{
+    struct Actor *yoyo;
+    struct Actor *string;
+    struct SpriteNode *tail;
+    struct SpriteNode *node;
+    s32 i;
+
+    if (obj->sprite->flags.bits.animDone)
+    {
+        PLAY_ONCE(obj, FOR_BRO(obj, 5, 8));
+        yoyo = actor_spawn_child(obj, FOR_BRO(obj, 0x40A7, 0x40A8), NULL);
+        yoyo->posX = yoyo->baseX = obj->baseX - (27 << 8);
+        yoyo->posY = yoyo->baseY = obj->baseY + (2 << 8);
+        yoyo->posZ = yoyo->baseZ = obj->baseZ + (15 << 8);
+        yoyo->drawDepth = obj->drawDepth - 1;
+        yoyo->state = yoyo_start;
+        yoyo->showFlags.bits.shadow = 1;
+        string = actor_spawn(obj->part, 0x40A9, obj->baseX / 0x100 - 0xE, obj->baseY / 0x100 - 1,
+                             obj->baseZ / 0x100 + 0x10, obj->sprite->oam.bits.flipX, 1);
+        yoyo->child = string;
+        sprite_set_action(string, 0, 0, 0);
+        string->state = yoyo_string_update;
+        string->showFlags.bits.shadow = 0;
+        /* the string itself counts as the node before the first */
+        tail = ACTOR_NODE(string);
+        DRAW_AT_NODES(string);
+        for (i = 0; i < YOYO_STRING_NODES; i++)
+        {
+            node = sprite_node_alloc(string->posX, string->posY, string->posZ);
+            tail->next = node;
+            tail = node;
+        }
+        tail->next = NULL;
+        obj->state = yo_bro_yoyo_catch;
+    }
+}
+
+/* Spreads the pieces of the string evenly between the hand and the yo-yo. */
+void yoyo_string_update(struct Actor *obj)
+{
+    struct ActorPart *part;
+    struct SpriteNode *anchor;
+    s32 baseX;
+    s32 baseY;
+    s32 baseZ;
+    s32 targetY;
+    s32 stepX;
+    s32 stepY;
+    s32 stepZ;
+    struct SpriteNode *node;
+    s32 i;
+
+    part = obj->part;
+    node = ACTOR_NODE(&part->body);
+    anchor = ACTOR_NODE(part->body.child);
+    baseX = node->x - 0xE00;
+    targetY = node->y;
+    baseY = targetY - 0x100;
+    baseZ = node->z + 0x1000;
+    stepX = anchor->x - baseX;
+    targetY += 0x100;
+    stepY = anchor->y - targetY;
+    stepZ = anchor->z - baseZ;
+    for (node = ACTOR_NODE(obj), i = 1; node != NULL; node = node->next, i++)
+    {
+        node->x = (stepX * i) / 6 + baseX;
+        node->y = (stepY * i) / 6 + baseY;
+        node->z = (stepZ * i) / 6 + baseZ;
+    }
+}
+
+void yoyo_start(struct Actor *obj)
+{
+    struct ActorPart *part = obj->target->part;
+
+    path_set_end(obj, part->homeX / 0x100, part->homeY / 0x100, part->homeZ / 0x100 + 4, 0x100);
+    path_set_speed(obj, 0x300);
+    obj->drawDepth = part->body.drawDepth - 1;
+    contact_list_add_enemy(obj);
+    obj->handlers[CONTACT_JUMP] = yoyo_on_jump;
+    obj->state = yoyo_fly;
+    play_sound(0x89, -1);
+}
+
+/* Waits until the yo-yo is back. */
+void yo_bro_yoyo_catch(struct Actor *obj)
+{
+    if (obj->child == NULL)
+    {
+        PLAY_ONCE(obj, FOR_BRO(obj, 6, 9));
+        obj->state = yo_bro_yoyo_end;
+    }
+}
+
+/* Yo Bro throws his yo-yo at the bro, who has to jump over it. With an argument he only pretends to. */
+u32 yo_bro_yoyo_start(struct Actor *obj)
+{
+    obj->state = obj->work.pick.variant != 0 ? yo_bro_yoyo_feint : yo_bro_yoyo_wind_up;
+    return 1;
+}
+
+/* A jump does not stop it. */
+s32 yoyo_on_jump(struct Actor *obj, struct Actor *partner, s32 kind)
+{
+    return 1;
+}
+
+void yoyo_fly(struct Actor *obj)
+{
+    if (path_step(obj) == 0)
+    {
+        sprite_set_action(obj, 1, 0, 0);
+        path_set_frames(obj, 4);
+        effect_spawn_at(FOR_BRO(obj, 0x20CD, 0x20D5), BASE_PX(obj), obj);
+        obj->state = yoyo_turn;
+        sound_stop_song(0x89);
+        play_sound(0x41, -1);
+    }
+}
+
+void yo_bro_yoyo_feint(struct Actor *obj)
+{
+    PLAY_ONCE(obj, FOR_BRO(obj, 0x11, 0x12));
+    obj->state = yo_bro_yoyo_feint_end;
+}
+
+void yo_bro_yoyo_end(struct Actor *obj)
+{
+    if (obj->sprite->flags.bits.animDone)
+    {
+        ATTACK_OVER(obj);
+    }
+}
+
+void yo_bro_yoyo_wind_up(struct Actor *obj)
+{
+    PLAY_ONCE(obj, FOR_BRO(obj, 0xF, 0x10));
+    obj->state = yo_bro_yoyo_swing;
+    play_sound(0x89, -1);
+}
+
+/* At the bro it stays for a moment before it goes back. */
+void yoyo_turn(struct Actor *obj)
+{
+    struct Actor *src;
+
+    if (path_advance(obj) == 0)
+    {
+        src = &obj->part->body;
+        path_set_end(obj, src->baseX / 0x100 - 0x1B, src->baseY / 0x100 + 2, src->baseZ / 0x100 + 0xF, 0x100);
+        path_set_speed(obj, 0x600);
+        sprite_set_action(obj, 0, 0, 0);
+        obj->state = yoyo_return;
+        sound_stop_song(0x41);
+    }
+}
+
+void yo_bro_yoyo_feint_end(struct Actor *obj)
+{
+    if (obj->sprite->flags.bits.animDone)
+    {
+        PLAY_ONCE(obj, FOR_BRO(obj, 0xA, 0xB));
+        obj->state = yo_bro_yoyo_end;
+    }
+}
+
+void yo_bro_yoyo_swing(struct Actor *obj)
+{
+    if (obj->sprite->flags.bits.animDone)
+    {
+        PLAY_ONCE(obj, FOR_BRO(obj, 4, 7));
+        obj->state = yo_bro_yoyo_throw;
+        sound_stop_song(0x89);
+    }
+}
+
+void yoyo_return(struct Actor *obj)
+{
+    if (path_step(obj) == 0)
+    {
+        actor_release(obj->child);
+        actor_release(obj);
+    }
+}

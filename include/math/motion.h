@@ -2,8 +2,8 @@
 #define GUARD_MATH_MOTION_H
 
 #include "global.h"
+#include "script/script_vars.h"
 #include "system/ram_routines.h"
-#include "text/text_window.h"
 
 /* Start speed of a jump that rises to `height` and slows down by `gravity` per frame. */
 static inline s32 jump_speed(s32 height, s32 gravity)

@@ -1,0 +1,68 @@
+#ifndef GUARD_EFFECT_BATTLE_EFFECTS_H
+#define GUARD_EFFECT_BATTLE_EFFECTS_H
+
+#include "global.h"
+
+struct Actor;
+struct ActorPart;
+struct ChainLink;
+struct EffectTask;
+struct PointModel;
+struct Sprite;
+struct SpriteNode;
+struct TaskNode;
+struct TileStrip;
+
+void point_model_spawn(u32 x, u32 y, u32 z, u32 frames, void (*step)(struct PointModel *), u32 spriteId,
+                       u32 anim, u32 noPoints, u32 count, u32 mirrored, u32 flipX, const u32 *state,
+                       u32 stateWords);
+void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct Actor *owner);
+void fx_script_step(struct EffectTask *fx);
+void fx_spawn_list_step(struct EffectTask *fx);
+void fx_keyframes_step(struct EffectTask *fx);
+u32 particle_starfield_init(struct SpriteNode *node, s16 *src);
+u32 particle_fountain_init(struct SpriteNode *node, s16 *src);
+void particle_spiral_step(struct SpriteNode *node, s16 *params);
+void particle_orbit_step(struct SpriteNode *node);
+void fx_particles_start(struct EffectTask *task);
+void fx_particles_step(struct EffectTask *task);
+void chain_step_and_draw(struct ChainLink *links, s32 count);
+void light_shape_start(u32 color);
+void light_shape_stop(void);
+void light_shape_draw_circle(s32 x, s32 y, s32 z, u32 radius);
+void light_shape_scale(s32 scaleX, s32 scaleY, s32 scaleZ);
+void light_shape_rotate_x(s32 angle);
+void light_shape_rotate_y(s32 angle);
+void light_shape_rotate_z(s32 angle);
+void light_shape_draw_polygon(s32 x, s32 y, s32 z);
+void fx_move_map_step(struct EffectTask *task);
+void fx_picture_show(u32 index);
+void fx_picture_remove(void);
+void build_corner_affine_inverse(void);
+void sprite_copy_tile_strip(struct Sprite *obj, struct TileStrip *rec);
+void fx_picture_copy_tiles(struct TaskNode *task);
+void fx_picture_scroll(s32 x, s32 y);
+void fx_picture_load_map(struct TaskNode *task);
+void fx_move_map_start(struct EffectTask *task);
+void light_shape_move(s32 dx, s32 dy, s32 dz);
+void light_shape_load_points(s16 *stream);
+void light_shape_first_vblank(void);
+struct ChainLink *chain_create(s32 count, s32 x, s32 y, s32 z);
+s32 particle_orbit_init(struct SpriteNode *node, s16 *params, struct EffectTask *task);
+s32 particle_spiral_init(struct SpriteNode *node, s16 *params);
+void particle_fountain_step(struct SpriteNode *node, s16 *params);
+void particle_starfield_step(struct SpriteNode *node, s16 *params);
+void actor_apply_keyframes(struct Actor *obj, u32 offsetTrack, u32 sizeTrack);
+void fx_sprite_start(struct EffectTask *task);
+void fx_spawn_list_start(struct EffectTask *task);
+void fx_sequence_start(struct EffectTask *task);
+void fx_script_start(struct EffectTask *task);
+void actor_end_fx_action(struct Sprite *sprite, struct ActorPart *part);
+void fx_dim_countdown(struct TaskNode *task);
+u32 fx_script_word(s32 *value, u32 index);
+void fx_picture_scroll_step(struct TaskNode *task);
+void light_shape_vblank(u32 arg0, u32 arg1, u32 arg2, u32 arg3);
+void fx_sprite_step(struct EffectTask *task);
+void fx_sequence_step(struct EffectTask *task);
+
+#endif /* GUARD_EFFECT_BATTLE_EFFECTS_H */

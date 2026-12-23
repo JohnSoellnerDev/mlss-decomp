@@ -1,15 +1,16 @@
 /* Scripted moves of an object: straight ones by speed or by time, and the swing on a circle. */
 
 #include "global.h"
+#include "agb/libagbsyscall.h"
+#include "field/obj.h"
+#include "field/obj_move.h"
+#include "field/tile_settle.h"
+#include "math/spline_path.h"
 #include "struct/field_obj.h"
+#include "struct/map_tile.h"
 #include "struct/map_units.h"
 #include "struct/sprite.h"
 #include "system/ram_routines.h"
-#include "field/obj_move.h"
-#include "field/tile_settle.h"
-#include "system/link_window.h"
-#include "field/obj_motion.h"
-#include "agb/libagbsyscall.h"
 
 /* FieldObj.moveMode as an unsigned field */
 struct FieldObjMoveMode

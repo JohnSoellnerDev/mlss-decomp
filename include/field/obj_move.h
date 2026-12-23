@@ -5,8 +5,6 @@
 
 struct FieldObj;
 
-/* Scripted moves of an object: straight ones by speed or by time, and the swing on a circle. */
-
 /* The moves (FieldObj.moveMode while one runs), and with it what speedOrFrames of the functions that start them
  * means: the speed, in 8.8 pixels a frame, or the time in frames */
 enum MoveKind

@@ -1,0 +1,229 @@
+/* Firebrand on Luigi or Thunderhand on Mario before the technique is learned: he jumps and complains. */
+
+#include "global.h"
+#include "field/bros/bro_class.h"
+#include "field/bros/bro_sounds.h"
+#include "field/bros/bros.h"
+#include "field/bros/bros_burn.h"
+#include "field/bros/bros_pair_move.h"
+#include "field/bros/bros_walk.h"
+#include "field/obj.h"
+#include "field/obj_move.h"
+#include "field/obj_state.h"
+#include "gfx/sprite.h"
+#include "gfx/sprite_alloc.h"
+#include "struct/bro_action.h"
+#include "struct/bro_sprite.h"
+#include "struct/field_obj.h"
+#include "struct/map_units.h"
+#include "struct/room.h"
+#include "struct/sprite.h"
+#include "struct/vtable.h"
+#include "system/sound.h"
+
+/* The one behind charges his hand for longer: he burns or zaps the other. */
+void bros_start_burn(struct Room *room)
+{
+    bros_stop(room, 1, 1);
+    bros_update_buttons(room, 1);
+
+    BROS_SET_BUTTONS(room, ACTIONS_BURN_LUIGI);
+    BROS_SET_ACTION(room, BRO_BURN_LUIGI_CHARGE);
+    BROS_ENGAGE(room);
+    room->back->airborne = 1;
+    room->back->u.bro.onTileCorners = 1;
+    bro_attach_glow(room->back, GLOW_BEHIND);
+
+    room->timer = 0;
+    room->maySwitch = 0;
+    room->inAction = 1;
+    room->front->state = OBJ_STATE_TURN_PLAY;
+    bro_set_sprite(room->front, BRO_SPRITE_LUIGI_GETS_BURNT);
+    room->back->state = OBJ_STATE_TURN_PLAY;
+    bro_set_sprite(room->back, BRO_SPRITE_MARIO_HAND);
+    room->front->animSpeed = room->front->sprite->animSpeed = 8;
+    play_sound(SOUND_FIRE_CHARGE, -1);
+}
+
+/* The same with Mario behind. */
+void bros_start_zap(struct Room *room)
+{
+    bros_stop(room, 1, 1);
+    bros_update_buttons(room, 1);
+
+    BROS_SET_BUTTONS(room, ACTIONS_ZAP_MARIO);
+    BROS_SET_ACTION(room, BRO_ZAP_MARIO_CHARGE);
+    BROS_ENGAGE(room);
+    room->back->airborne = 1;
+    room->back->u.bro.onTileCorners = 1;
+    bro_attach_glow(room->back, GLOW_BEHIND);
+
+    room->timer = 0;
+    room->maySwitch = 0;
+    room->inAction = 1;
+    room->front->state = OBJ_STATE_TURN_PLAY;
+    bro_set_sprite(room->front, BRO_SPRITE_MARIO_GETS_ZAPPED);
+    room->back->state = OBJ_STATE_TURN_PLAY;
+    bro_set_sprite(room->back, BRO_SPRITE_LUIGI_HAND);
+    play_sound(SOUND_THUNDER_CHARGE, -1);
+}
+
+extern const struct ComboGlowStep gBurnChargeSteps[];
+extern const struct ComboGlowStep gZapChargeSteps[];
+
+/* One frame of it, for both bros' variants: charging until the button is let go, then what it does to the other. */
+void bros_step_burn(struct Room *room)
+{
+    s32 finished = 0;
+
+    bro_resolve_room_contacts(room, room->front);
+    bro_resolve_room_contacts(room, room->back);
+    switch (room->back->action)
+    {
+    case BRO_BURN_LUIGI_CHARGE:
+    case BRO_ZAP_MARIO_CHARGE:
+        if (room->timer < HAND_CHARGE_FRAMES)
+        {
+            const struct ComboGlowStep *step;
+            s32 i;
+            s32 count;
+
+            room->timer++;
+            count = 4;
+            if (room->back->action == BRO_BURN_LUIGI_CHARGE)
+                step = gBurnChargeSteps;
+            else
+                step = gZapChargeSteps;
+            for (i = 0; i < count; i++, step++)
+            {
+                if (step->frame == room->timer)
+                {
+                    sprite_set_anim(room->back->u.bro.attached, step->anim, 0, NULL, 0);
+                    room->front->animSpeed = room->front->sprite->animSpeed = step->frontAnimSpeed;
+                    if (room->timer == HAND_CHARGE_FRAMES - 1)
+                    {
+                        sound_stop_song(HAND_SOUND_CHARGE(room->back));
+                        play_sound(HAND_SOUND_READY(room->back), -1);
+                    }
+                }
+            }
+        }
+        if (room->keys->held & room->back->u.bro.button->key)
+            break;
+        if (room->timer < HAND_CHARGE_FRAMES)
+        {
+            sound_stop_song(HAND_SOUND_CHARGE(room->back));
+            finished = 1;
+        }
+        else
+        {
+            sound_stop_song(HAND_SOUND_READY(room->back));
+            BROS_NEXT_ACTION(room->back, room->front);
+            OBJ_CALL(room->back, syncFacing, 1);
+            room->back->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+            play_sound(HAND_SOUND_THROW(room->back), -1);
+        }
+        break;
+    case BRO_BURN_LUIGI_THROW:
+    case BRO_ZAP_MARIO_THROW:
+        if (room->back->sprite->flags.bits.animDone)
+        {
+            room->back->state = OBJ_STATE_STILL;
+            BROS_NEXT_ACTION(room->back, room->front);
+            BRO_THROW_GLOW(room->back);
+        }
+        break;
+    case BRO_BURN_LUIGI_FLAME:
+    case BRO_ZAP_MARIO_FLAME:
+        if (room->back->u.bro.attached->anim != GLOW_THROWN ||
+            !room->back->u.bro.attached->flags.bits.animDone)
+            break;
+        BROS_NEXT_ACTION(room->front, room->back);
+        bro_set_sprite(room->front,
+                       room->front->index == 0 ? BRO_SPRITE_MARIO_ZAPPED : BRO_SPRITE_LUIGI_BURNS);
+        sprite_delist(room->back->u.bro.attached);
+        room->front->animSpeed = room->front->sprite->animSpeed = room->animSpeed;
+        obj_jump_at_speed(room->front, DEFAULT_JUMP_SPEED, DEFAULT_GRAVITY, -1);
+        play_sound(room->front->index == 0 ? SOUND_MARIO_ZAPPED : SOUND_LUIGI_BURNT, -1);
+        break;
+    case BRO_BURN_LUIGI_JUMP:
+    case BRO_ZAP_MARIO_JUMP:
+        obj_step_jump(room->front);
+        obj_check_move_end(room->front);
+        bro_settle_on_floor(room->front, room->entries, 0, 0);
+        if (room->front->jumpFrame == -1)
+        {
+            BROS_NEXT_ACTION(room->front, room->back);
+            room->back->state = OBJ_STATE_TURN_WALK;
+            room->front->state = OBJ_STATE_TURN_WALK;
+            BROS_SHOW_NORMAL(room->front, room->back);
+            room->timer = 8;
+        }
+        break;
+    case BRO_BURN_LUIGI_WAIT:
+    case BRO_ZAP_MARIO_WAIT:
+        if (--room->timer == 0)
+        {
+            room->front->dir += 4;
+            obj_jump_at_speed(room->front, 0x27A, DEFAULT_GRAVITY, -1);
+            room->front->state = OBJ_STATE_PLAY;
+            BROS_NEXT_ACTION(room->front, room->back);
+        }
+        break;
+    case BRO_BURN_LUIGI_TURN:
+    case BRO_ZAP_MARIO_TURN:
+        obj_step_jump(room->front);
+        obj_check_move_end(room->front);
+        bro_settle_on_floor(room->front, room->entries, 0, 0);
+        if (room->front->jumpFrame == -1)
+        {
+            bro_set_sprite(room->front,
+                           room->front->index == 0 ? BRO_SPRITE_MARIO_COMPLAIN : BRO_SPRITE_LUIGI_COMPLAIN);
+            BROS_NEXT_ACTION(room->front, room->back);
+            room->timer = 60;
+            sound_stop_song(HAND_SOUND_THROW(room->back));
+            play_sound(room->front->index == 0 ? SOUND_MARIO_COMPLAINS : SOUND_LUIGI_COMPLAINS, -1);
+        }
+        break;
+    case BRO_BURN_LUIGI_COMPLAIN:
+    case BRO_ZAP_MARIO_COMPLAIN:
+        if (--room->timer == 0)
+            finished = 1;
+        break;
+    case BRO_BURN_LUIGI_BACK:
+    case BRO_ZAP_MARIO_BACK:
+        if (BRO_IS_CLEAR(room, room->back))
+        {
+            BRO_STOP_ON_PIXEL(room->back);
+            BROS_SET_BUTTONS(room, ACTIONS_NORMAL);
+            BROS_SET_ACTION(room, ACTION_STAND);
+            BROS_RELEASE(room);
+            BRO_STAND_ON_FLOOR(room->back);
+            room->flying = 0;
+            bros_line_up(room, 0);
+        }
+        else
+        {
+            BRO_WALK_ON(room, room->back);
+        }
+        break;
+    }
+
+    if (finished)
+    {
+        room->maySwitch = 1;
+        room->inAction = 0;
+        if (room->front->index == 0)
+            room->front->action = room->back->action = BRO_ZAP_MARIO_BACK;
+        else
+            room->front->action = room->back->action = BRO_BURN_LUIGI_BACK;
+        room->back->state = OBJ_STATE_TURN_WALK;
+        room->front->state = OBJ_STATE_TURN_WALK;
+        BROS_SHOW_NORMAL(room->front, room->back);
+        sprite_delist(room->back->u.bro.attached);
+        room->front->animSpeed = room->front->sprite->animSpeed = room->animSpeed;
+        room->back->followsFloor = 0;
+        if (!room->noCombos)
+            BACK_BRO_WALK_TO_FRONT(room, TO_PIXELS(room->front->posZ), room->walkSpeed);
+    }
+}

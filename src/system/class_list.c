@@ -2,13 +2,15 @@
    and a list of objects */
 
 #include "global.h"
+#include "minigame/tile_ring.h"
+#include "minigame/tile_ring_test.h"
 #include "struct/cart_obj.h"
 #include "struct/field_obj.h"
+#include "struct/field_obj_class.h"
 #include "struct/obj_list.h"
 #include "struct/vtable.h"
 #include "system/class_list.h"
-#include "system/agb_main.h"
-#include "effect/effect_scene.h"
+#include "system/heap.h"
 
 /* A copy of an object on the stack; it cannot be kept in a register. */
 struct ClassObjCopy

@@ -1,0 +1,307 @@
+/* agbcc: -fno-builtin */
+/* Tiles, palettes and fades of the battle's screen. */
+
+#include "global.h"
+#include "agb/libagbsyscall.h"
+#include "battle/battle_map.h"
+#include "battle/battle_screen.h"
+#include "battle/battle_setup.h"
+#include "effect/model_defs.h"
+#include "gfx/palette_fader.h"
+#include "struct/battle_params.h"
+#include "struct/obj_list_head.h"
+#include "struct/sys.h"
+#include "struct/world.h"
+#include "system/ram_routines.h"
+#include "text/get_font.h"
+
+extern u8 gShadowShapeTiles[];
+/* RAM copy of rect_fill_routine, copied by var_block_routines_load */
+extern void *gRectFillRoutinePtr;
+/* RAM copy of the var-block routines (base of the block starting at var_block_routines) */
+extern void *gVarBlockRoutineBase;
+extern s8 gObjPaletteOwners[];
+
+void shadow_upload_tiles(void)
+{
+    queue_tile_upload(2, gShadowShapeTiles, (void *)0x06004000, -1, NULL, 0);
+}
+
+/* Draws two tiles of a background layer as a sprite in front of everything, brightened: the ones at (x,
+ * y, z). They are copied to OBJ VRAM at slot, their palette to a free OBJ palette. */
+void place_layer_tile(s32 x, s32 y, s32 z, u32 layer, u32 slot)
+{
+    u16 bgcnt;
+    s32 col;
+    s32 row;
+    u32 idx;
+    u8 *objTiles;
+    u8 *chars;
+    u16 *map;
+    u16 tile0;
+    u16 tile1;
+    u32 pal;
+    s32 i;
+    struct OamNode *oam;
+    s32 scrollX;
+    s32 px;
+    s32 scrollY;
+    s32 n;
+    u32 dofs;
+    u32 add;
+    u32 fix;
+    u32 *dst;
+    u32 *src;
+
+    battle_map_world_to_screen(gWorld->battleMap, &x, &y, &z, 0);
+    bgcnt = ((u16 *)&REG_BUF_BG0CNT)[layer];
+    scrollX = (&REG_BUF_BG0HOFS)[layer * 2] + 4;
+    px = x + scrollX;
+    /* Rounds toward zero like a division by 8. */
+    if (px < 0)
+        px += 7;
+    col = px >> 3;
+    scrollY = (&REG_BUF_BG0VOFS)[layer * 2] + 4;
+
+    row = (y + scrollY) / 8;
+    idx = col & 0x1F;
+    if ((bgcnt & 0x4000) && (col & 0x3F) > 0x1F)
+        idx += 0x400;
+    idx += (((bgcnt & 0x8000) ? 0x3F : 0x1F) & row) << 5;
+    map = (u16 *)(VRAM + (((bgcnt >> 8) & 0x1F) << 11));
+    tile0 = map[idx];
+    tile1 = map[idx + 1];
+    chars = (u8 *)VRAM + (((bgcnt >> 2) & 3) << 14);
+    objTiles = (u8 *)0x06010000;
+    MEM_COPY(chars + (tile0 & 0x3FF) * 32, objTiles + slot * 32, 0x20);
+    MEM_COPY(chars + (tile1 & 0x3FF) * 32, objTiles + (slot + 1) * 32, 0x20);
+    pal = tile0 >> 12;
+    for (i = 0; i < 16; i++)
+    {
+        if (gObjPaletteOwners[i] == pal)
+            goto found;
+    }
+    /* No slot holds this bank: take the highest free slot (owner byte -1) and blend the bank's
+     * palette row into it. */
+    for (i = 15; gObjPaletteOwners[i] != -1; i--)
+        ;
+    gModelCtx->palSlots[i] = 0x1FFF;
+    dofs = i << 5;
+    add = 0x04430443;
+    /* The base is set before fix and the row offset added afterwards. */
+    dst = (u32 *)OBJ_PLTT_BUF;
+    fix = 0x3DEF3DEF;
+    dst = (u32 *)((u8 *)dst + dofs);
+    src = (u32 *)(BG_PLTT_BUF + pal * 0x20);
+    for (n = 0; n < 8; n++)
+    {
+        u32 c = *src;
+        int carry = ((((c & add) << 1) + ((c ^ add) & 0x7BDE7BDE)) & 0x84208420) >> 5;
+
+        carry = (carry + fix) ^ fix;
+        c += add;
+        *dst = (c - carry) | carry;
+        dst++;
+        src++;
+    }
+    gSys.objPalDirty |= 1 << i;
+    gObjPaletteOwners[i] = pal;
+found:
+    oam = gModelCtx->oamCur;
+    oam->attr0 = (y & 0xFF) | 0x4000;
+    oam->attr1 = (x & 0x1FF) | ((tile0 & 0xC00) << 2);
+    oam->attr2 = (slot & 0x3FF) | (i << 12) | 0x800;
+    oam->key = 0x8FFFFFFF;
+    oam->attr3 = 0;
+    gModelCtx->oamUsed += 2;
+    gModelCtx->oamCur = oam->next;
+}
+
+/* Marks in gObjPaletteOwners which OBJ palettes place_layer_tile may take (-1) and which not (-2). */
+void layer_tile_find_free_palettes(void)
+{
+    s32 palette;
+
+    for (palette = 0; palette < 16; palette++)
+        gObjPaletteOwners[palette] =
+            gModelCtx->palSlots[palette] == 0xFFFF || gModelCtx->palSlots[palette] == 0x1FFF ? -1 : -2;
+}
+
+u8 battle_fade_running(void)
+{
+    if ((u8)palette_fade_state(gWorld->fader) != 0)
+        return 1;
+    return 0;
+}
+
+/* Fades in from the colour of the battle's parameters. */
+void battle_fade_in(u32 arg)
+{
+    struct BattleParams *obj;
+    u32 n;
+
+    obj = gWorld->params;
+    n = 0;
+    if (obj != NULL)
+        n = obj->fadeColour;
+    palette_fade_start(gWorld->fader, 0, n, 0x10, 0xFFFF, 0xFFFF, NULL, NULL);
+    gSys.palMask = -1;
+}
+
+void battle_clear_bg_vram(void)
+{
+    MEM_FILL(0, (void *)0x06004000, 0x9000);
+    MEM_FILL(0, (void *)0x0600F000, 0x1000);
+}
+
+/* Once nothing is going on any more, the palettes are no longer reloaded every frame. */
+u8 battle_setup_busy(void)
+{
+    u8 busy = is_unpacking();
+
+    if (busy != 0)
+        return 1;
+    gSys.palMask = busy;
+    return 0;
+}
+
+/* Sets every colour to the one the battle fades in from. */
+void battle_fill_palettes(void)
+{
+    struct BattleParams *obj;
+    u32 fillValue;
+
+    obj = gWorld->params;
+    fillValue = 0;
+    if (obj != NULL)
+        fillValue = obj->fadeColour;
+    MEM_FILL(fillValue, BG_PALETTE(0), 0x200);
+    fillValue |= fillValue << 16;
+    MEM_FILL(fillValue, BG_PALETTE(0), 0x400);
+    gSys.bgPalDirty = 0xFFFF;
+    gSys.objPalDirty = -1;
+    gSys.palMask = -1;
+}
+
+/* The speed (*outVx, *outVy) of a jump from the start to the end that is at its highest at topY, y
+ * pointing down. Returns 0 when that is not possible. */
+s32 jump_solve_speed(s32 *outVx, s32 *outVy, s32 startX, s32 startY, s32 endX, s32 endY, s32 topY,
+                     s32 gravity)
+{
+    s32 v0;
+    s32 v1;
+    s32 dy;
+
+    if (gravity <= 0)
+        return 0;
+    v0 = startY - topY;
+    v1 = endY - topY;
+    if (v0 <= 0 || v1 <= 0)
+        return 0;
+    v0 = SQRT((v0 << 1) * gravity);
+    *outVy = -v0;
+    dy = startY - endY;
+    if (dy != 0)
+    {
+        v1 = SQRT((v1 << 1) * gravity);
+        *outVx = DIV((endX - startX) * (v0 - v1) - dy, dy << 1);
+    }
+    else
+    {
+        *outVx = DIV((endX - startX) * gravity, v0) / 2;
+    }
+    return 1;
+}
+
+/* Draws a run-length coded picture in one colour into tiles, clipped at the top and bottom. A row is
+ * pairs of the pixels to skip and to draw, ended by 0xFF; a length of 0 ends the picture. */
+void tile_draw_rle_rows(u32 *dst, s32 pitch, s32 h, unsigned int x0, s32 row, s32 color, u8 *data)
+{
+    s32 acc;
+    s32 x;
+    s32 len;
+    u32 *line;
+    s32 end;
+
+    if (dst == NULL || color == 0 || data == NULL || pitch < 0 || h < 0)
+        return;
+    end = h * 8;
+    if (row >= end)
+        return;
+    acc = 0;
+    row--;
+skip_row:
+    row++;
+    if (row < 0)
+    {
+    skip_run:
+        if (*data++ == 0xFF)
+            goto skip_row;
+        len = *data++;
+        if (len == 0)
+            return;
+        acc += len;
+        goto skip_run;
+    next_row:
+        row++;
+        if (row >= end)
+            return;
+    }
+    line = dst + (row & 7) + pitch * (row & ~7);
+    x = x0;
+draw_run:
+    len = *data++;
+    if (len == 0xFF)
+        goto next_row;
+    x += len;
+    len = *data++;
+    if (len == 0)
+        return;
+    ((void (*)(u32 *, u8, s32, s32, s32, s32))(
+        gVarBlockRoutineBase + (rle_row_draw_routine - var_block_routines)))(line, pitch, x, len, color, acc);
+    acc += len;
+    goto draw_run;
+}
+
+/* Copies the rect fill routine into IWRAM; returns the first free byte. Without buf the one in ROM is
+ * used. */
+u8 *rect_fill_load(u8 *buf)
+{
+    u32 size;
+    u8 *dst;
+    u8 *src;
+
+    if (buf == NULL)
+    {
+        gRectFillRoutinePtr = rect_fill_routine;
+        return NULL;
+    }
+    dst = (u8 *)(((u32)buf + 3) & -4);
+    src = rect_fill_routine;
+    size = var_block_routine - src;
+    CpuCopy16(src, dst, size);
+    gRectFillRoutinePtr = dst;
+    return dst + size;
+}
+
+/* The same for all routines of the text printer that draw blocks. */
+u8 *var_block_routines_load(u8 *buf)
+{
+    u8 *dst;
+    u8 *src;
+    u32 size;
+    u32 off;
+
+    if (buf == NULL)
+    {
+        gVarBlockRoutineBase = var_block_routines;
+        return NULL;
+    }
+    dst = (u8 *)(((u32)buf + 3) & -4);
+    src = var_block_routines;
+    size = var_block_routine - src;
+    CpuCopy16(src, dst, size);
+    gVarBlockRoutineBase = dst;
+    gRectFillRoutinePtr = dst + (off = rect_fill_routine - src);
+    return dst + size;
+}

@@ -1,0 +1,240 @@
+/* The shell of a Troopea after a bro has jumped on it: it bounces between the enemies and the two bros until
+ * somebody misses it. */
+
+#include "global.h"
+#include "battle/actor.h"
+#include "battle/battle_draw.h"
+#include "battle/battle_engine.h"
+#include "battle/bros/hero_moves.h"
+#include "battle/bros/shell.h"
+#include "battle/damage.h"
+#include "effect/battle_effects.h"
+#include "math/mt19937.h"
+#include "struct/actor.h"
+#include "struct/actor_part.h"
+#include "struct/part_template.h"
+#include "struct/sprite.h"
+#include "struct/world.h"
+#include "system/interwork_glue.h"
+
+/* While the shell bounces: vx is its speed, vy tells which bro is next (enum ShellTarget), vz counts the frames to
+ * the next puff of dust and work.vars[3] the jumps so far. */
+enum ShellTarget
+{
+    SHELL_TO_MARIO,
+    SHELL_TO_LUIGI
+};
+
+#define SHELL_SPEED_STEP 0x4C
+#define SHELL_SPEED_MAX 0x380
+#define SHELL_DUST_FRAMES 10
+
+/* Off with the speed so far, the next time a bit faster */
+#define SHELL_SET_OFF(self)         \
+    path_set_speed(self, self->vx); \
+    self->vx += SHELL_SPEED_STEP;   \
+    if (self->vx > SHELL_SPEED_MAX) \
+        self->vx = SHELL_SPEED_MAX;
+
+#define SHELL_MAKE_DUST(self, effect)                \
+    if (--self->vz < 0)                              \
+    {                                                \
+        effect_spawn_at(effect, POS_PX(self), self); \
+        self->vz = SHELL_DUST_FRAMES;                \
+    }
+
+/* Somebody has missed the shell: it is over. */
+#define SHELL_LEFT_SCREEN(self, screenX) \
+    (screenX + self->boxMaxX <= 0 || screenX + self->boxMinX >= SCREEN_WIDTH)
+
+/* A bro has jumped on the shell (obj->target). */
+u32 shell_start_bouncing(struct Actor *self)
+{
+    struct Actor *target;
+    const struct Attack *attack;
+
+    gWorld->brosFlags.bits.showButtons = 1;
+    self->work.vars[3] = 0;
+    target = self->target;
+    attack = self->attack;
+    if (self->onEnd != NULL)
+        self->onEnd(self);
+    self->target = target;
+    self->attack = attack;
+    contact_list_add_enemy(self);
+    self->touchFlags.bits.skipHurt = 0;
+    self->touchFlags.bits.hitOnce = 0;
+    self->handlers[0] = shell_contact_hurt;
+    self->handlers[1] = shell_contact_jump;
+    self->handlers[2] = shell_contact_jump;
+    self->handlers[3] = shell_contact_jump;
+    self->jumpInit = 0x1AA8;
+    self->vx = 0x200;
+    self->vy = SHELL_TO_MARIO;
+    if (target->part->id == PART_ID_MARIO)
+        target->dh = 0x300;
+    else
+        target->dh = 0x300;
+    self->savedState = NULL;
+    self->state = shell_wait;
+    self->motionSpeed = 0x100;
+    return 1;
+}
+
+/* Off to any enemy the shell can hit, faster with every bounce */
+void shell_kick_at_enemy(struct Actor *self)
+{
+    struct Actor *partner = NULL;
+    struct Actor *candidate;
+    s32 count = 0;
+    s32 slot;
+
+    for (slot = 0; slot < 6; slot++)
+    {
+        candidate = &gWorld->slots[slot]->body;
+        if (candidate->mode.bits.side == SIDE_ENEMY && candidate != self &&
+            candidate->posZ < (self->boxMaxZ << 8))
+        {
+            count++;
+            if (rand_below(count, mt19937_next()) == 0)
+                partner = candidate;
+        }
+    }
+    self->target = partner;
+    if (partner != NULL)
+        path_set_end(self, partner->baseX / 0x100, partner->baseY / 0x100, 0, -1);
+    else
+        path_set_end(self, self->baseX / 0x100 + 100, self->baseY / 0x100, 0, -1);
+    SHELL_SET_OFF(self)
+    sprite_set_action(self, 0xA, 0, 0);
+    self->sprite->oam.bits.flipX = 0;
+    self->vz = SHELL_DUST_FRAMES;
+    self->state = shell_fly_to_enemy;
+}
+
+/* From an enemy the shell comes back to the other bro, if that one still stands. */
+void shell_fly_to_enemy(struct Actor *self)
+{
+    struct Actor *mario;
+    struct Actor *luigi;
+    struct Actor *target;
+    s32 screenX;
+    u16 hitStatus;
+
+    mario = &gWorld->slots[SLOT_MARIO]->body;
+    luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    target = self->target;
+
+    path_coarse_step(self);
+    SHELL_MAKE_DUST(self, 0x1CF0);
+    screenX = self->sprite->x;
+    if (SHELL_LEFT_SCREEN(self, screenX))
+    {
+        self->state = NULL;
+        gWorld->brosFlags.bits.showButtons = 0;
+        return;
+    }
+    if (actors_touch(self, target) == 0)
+        return;
+    hitStatus = self->hitStatus;
+    enemy_take_damage(self, target, (self->work.vars[3] << 1) + 6);
+    self->hitStatus = hitStatus;
+    effect_spawn_at(0x1D00, POS_PX(self), self);
+    if (self->vy == SHELL_TO_MARIO)
+    {
+        if (luigi->mode.bits.side == SIDE_HERO)
+            self->vy = SHELL_TO_LUIGI;
+    }
+    else if (mario->mode.bits.side == SIDE_HERO)
+    {
+        self->vy = SHELL_TO_MARIO;
+    }
+    target = (self->vy == SHELL_TO_MARIO) ? mario : luigi;
+    self->target = target;
+    if (target != NULL)
+        path_set_end(self, target->baseX / 0x100, target->baseY / 0x100, 0, -1);
+    else
+        path_set_end(self, self->baseX / 0x100 - 0x64, self->baseY / 0x100, 0, -1);
+    SHELL_SET_OFF(self)
+    self->sprite->oam.bits.flipX = 1;
+    self->vz = SHELL_DUST_FRAMES;
+    self->state = shell_fly_to_bro;
+}
+
+void shell_fly_to_bro(struct Actor *self)
+{
+    s32 screenX;
+
+    path_coarse_step(self);
+    SHELL_MAKE_DUST(self, 0x1CE7);
+    screenX = self->sprite->x;
+    if (SHELL_LEFT_SCREEN(self, screenX))
+    {
+        self->state = NULL;
+        gWorld->brosFlags.bits.showButtons = 0;
+    }
+}
+
+void shell_wait(struct Actor *self)
+{
+    self->state = shell_withdraw;
+}
+
+/* A bro has jumped on the shell again. It counts the bounces for the damage. */
+s32 shell_contact_jump(struct Actor *body, struct Actor *other, s32 kind)
+{
+    s32 result;
+    s32 speed;
+
+    result = jump_contact_check(body, other, kind);
+    if (result != 0)
+        return result;
+    if (other->part->id == PART_ID_MARIO)
+        body->vy = SHELL_TO_MARIO;
+    else
+        body->vy = SHELL_TO_LUIGI;
+    if (other->baseX < body->baseX)
+    {
+        body->state = shell_kick_at_enemy;
+    }
+    else
+    {
+        /* the limit has no effect here */
+        speed = body->vx + SHELL_SPEED_STEP;
+        if (speed > SHELL_SPEED_MAX)
+            speed = SHELL_SPEED_MAX;
+        path_set_speed(body, body->vx + SHELL_SPEED_STEP);
+    }
+    body->work.vars[3]++;
+    body->mode.bits.hold = 0;
+    return -2;
+}
+
+s32 shell_contact_hurt(struct Actor *body, struct Actor *partner, s32 kind)
+{
+    enemy_attack_hit(body, partner, kind);
+    effect_spawn_at(0x1CF9, POS_PX(body), body);
+    return 0;
+}
+
+void shell_withdraw(struct Actor *self)
+{
+    if (self->sprite->flags.bits.animDone)
+    {
+        sprite_set_action(self, 8, 0, 0);
+        self->state = shell_spin;
+    }
+}
+
+void shell_spin(struct Actor *self)
+{
+    if (self->sprite->flags.bits.animDone)
+    {
+        ACTOR_PLAY_LOOP(self, 9, 0);
+        self->state = shell_spin_wait;
+    }
+}
+
+void shell_spin_wait(struct Actor *self)
+{
+}

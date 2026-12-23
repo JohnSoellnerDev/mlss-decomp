@@ -3,9 +3,10 @@
  * getters. */
 
 #include "global.h"
-#include "system/ram_routines.h"
 #include "math/vec3_lerp.h"
 #include "struct/mini_obj.h"
+#include "struct/vec.h"
+#include "system/ram_routines.h"
 
 extern u32 gLerpRandSeed;
 

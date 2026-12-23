@@ -1,0 +1,307 @@
+/* Attack of the Blue, Red and Yellow Virus: they jump into the hero. */
+
+#include "global.h"
+#include "battle/actor.h"
+#include "battle/actor_inline.h"
+#include "battle/actor_motion.h"
+#include "battle/battle_draw.h"
+#include "battle/battle_engine.h"
+#include "battle/battle_setup.h"
+#include "battle/battle_sprites.h"
+#include "battle/damage.h"
+#include "battle/enemies/virus.h"
+#include "effect/battle_effects.h"
+#include "math/mt19937.h"
+#include "struct/actor.h"
+#include "struct/actor_part.h"
+#include "struct/actor_touch_flags.h"
+#include "struct/battle_sound.h"
+#include "struct/sprite.h"
+#include "system/ram_routines.h"
+#include "system/sound.h"
+
+void virus_infect_approach(struct Actor *obj)
+{
+    if (obj->sprite->flags.bits.animDone)
+    {
+        MOVE_TO(obj, obj->target->part->homeX + 0x3800, obj->target->part->homeY, obj->baseZ, 0x200);
+        sprite_set_action(obj, 3, 0, 0);
+        obj->state = virus_infect_arrive;
+        play_sound(0x11C, -1);
+    }
+}
+
+/* Goes back and forth one to four times before it jumps, so that the hero cannot know when. */
+void virus_infect_arrive(struct Actor *obj)
+{
+    if (obj->motionLeft == 0)
+    {
+        sound_stop_song(0x11C);
+        sprite_set_action(obj, 4, 0, 0);
+        MOVE_TO(obj, obj->target->part->homeX + 0x1600, obj->target->part->homeY, obj->baseZ, 0x200);
+        contact_list_add_enemy(obj);
+        obj->handlers[CONTACT_BODY] = virus_ignore_touch;
+        obj->handlers[CONTACT_HAMMER] = virus_hit_by_hammer;
+        obj->timer = (mt19937_next() & 3) + 1;
+        obj->state = virus_infect_step;
+    }
+}
+
+/* targetX and targetZ keep the kind of virus and the hero, as the arc takes their place in work. */
+void virus_infect_step(struct Actor *obj)
+{
+    if (obj->motionLeft == 0)
+    {
+        if (--obj->timer < 0)
+        {
+            s32 toTargetX;
+            s32 toTargetY;
+            s32 frames;
+            s32 curve;
+
+            sprite_set_action(obj, 5, 0, 0);
+            obj->targetZ = obj->work.aim.hero;
+            obj->targetX = obj->target->part->homeX;
+            obj->targetY = obj->target->part->homeY;
+            ARC_FROM_BASE(obj);
+            toTargetX = obj->targetX - (obj->u.dx << 8);
+            toTargetY = obj->targetY - (obj->dy << 8);
+            frames = SQRT(toTargetX * toTargetX + toTargetY * toTargetY) / 0x100;
+            curve = 0x3000 / ((frames / 2) * (frames / 2));
+            if (curve == 1)
+                curve = 2;
+            obj->work.arc.curve = -curve;
+            obj->targetX = obj->work.aim.variant;
+            obj->work.arc.frames = frames;
+            obj->work.arc.dx = toTargetX;
+            obj->work.arc.dy = toTargetY;
+            obj->timer = 0;
+            obj->state = virus_infect_enter;
+        }
+        else
+        {
+            MOVE_TO(obj, obj->target->part->homeX + 0x2600 + ((mt19937_next() & 0x1D) << 8),
+                    obj->target->part->homeY, obj->baseZ, 0x200);
+            obj->state = virus_infect_step_back;
+        }
+    }
+}
+
+static inline struct Actor *virus_spawn_effect(struct Actor *obj, struct ActorPart *target, u32 kind, s32 sp8)
+{
+    struct ActorPart *part = obj->part;
+    return actor_spawn(part, kind, HOME_PX(target), obj->sprite->oam.bits.flipX, sp8);
+}
+
+static inline void virus_spawn_sparks(struct Actor *obj, struct Actor *child, u32 id)
+{
+    s32 x = child->baseX / 0x100;
+    s32 y = child->baseY / 0x100;
+    s32 h = child->baseZ / 0x100;
+
+    effect_spawn_at(id, x, y, h, obj);
+}
+
+/* The hero is seen inside the virus; a poisoned one has a set of its own. */
+#define VIRUS_TAKE_HERO(obj, child, hero, poisoned, set, sparks) \
+    {                                                            \
+        if (poisoned == 0)                                       \
+            child = virus_spawn_effect(obj, hero, set, 1);       \
+        else                                                     \
+            child = virus_spawn_effect(obj, hero, (set) + 2, 1); \
+        virus_spawn_sparks(obj, child, sparks);                  \
+    }
+
+/* Takes the hero's place for 30 frames: one picture for every virus, hero and state of health. */
+void virus_infect_enter(struct Actor *obj)
+{
+    struct Actor *child;
+    struct Actor *target;
+    struct ActorPart *targetPart;
+    s32 poisoned;
+
+    FLY_ARC(obj, 0x3000);
+    if (obj->timer >= obj->work.arc.frames / 2 && obj->posZ <= 0x1000)
+    {
+        if (obj->target->onEnd != NULL)
+            obj->target->onEnd(obj->target);
+        target = obj->target;
+        target->state = virus_host_wait;
+        targetPart = target->part;
+        poisoned = (targetPart->status & STATUS_POISONED) != 0;
+        switch (obj->targetX)
+        {
+        case 0:
+            if (obj->targetZ == 0)
+            {
+                VIRUS_TAKE_HERO(obj, child, targetPart, poisoned, 0x4096, 0x114F);
+            }
+            else
+            {
+                VIRUS_TAKE_HERO(obj, child, targetPart, poisoned, 0x4097, 0x115C);
+            }
+            break;
+        case 1:
+            if (obj->targetZ == 0)
+            {
+                VIRUS_TAKE_HERO(obj, child, targetPart, poisoned, 0x409A, 0x1172);
+            }
+            else
+            {
+                VIRUS_TAKE_HERO(obj, child, targetPart, poisoned, 0x409B, 0x117F);
+            }
+            break;
+        case 2:
+            if (obj->targetZ == 0)
+            {
+                VIRUS_TAKE_HERO(obj, child, targetPart, poisoned, 0x409E, 0x1195);
+            }
+            else
+            {
+                VIRUS_TAKE_HERO(obj, child, targetPart, poisoned, 0x409F, 0x11A2);
+            }
+            break;
+        default:
+            break;
+        }
+
+        obj->child = child;
+        obj_child_flags(obj, child, 1);
+        child->onEnd = actor_end_attack;
+        share_attack(child, obj);
+        child->drawGroup = obj->drawGroup;
+        child->timer = 30;
+        child->state = virus_effect_wait;
+        sprite_hide(obj->sprite);
+        sprite_hide(obj->target->sprite);
+        obj->state = virus_infect_leave;
+        play_sound(SE_ENEMY_STRIKE, -1);
+    }
+}
+
+/* The same arc backwards. */
+void virus_infect_fly_back(struct Actor *obj)
+{
+    s32 fromPeak;
+    s32 drop;
+    s32 peakH;
+
+    ARC_MOVE(obj, obj);
+    fromPeak = obj->timer - obj->work.arc.frames / 2;
+    drop = fromPeak * fromPeak * obj->work.arc.curve;
+    peakH = obj->dh << 8;
+    peakH += 0x3000;
+    obj->posZ = drop + peakH;
+    if (--obj->timer < 0)
+    {
+        sprite_set_action(obj, 7, 0, 0);
+        obj->state = enemy_go_home_when_there;
+    }
+}
+
+s32 virus_ignore_touch(struct Actor *obj, struct Actor *partner, s32 kind)
+{
+    return -1;
+}
+
+s32 virus_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
+{
+    u32 contact = enemy_hit_by_hammer(obj, partner, kind);
+
+    if (contact != 0)
+        return contact;
+    sprite_set_action(obj, 1, 0, 0);
+    obj->motionLeft = 0;
+    obj->targetX = 0x14;
+    obj->state = virus_hit_wait;
+    return 0;
+}
+
+void virus_effect_wait(struct Actor *obj)
+{
+    if (--obj->timer <= 0)
+        actor_release(obj);
+}
+
+void virus_infect_leave(struct Actor *obj)
+{
+    if (obj->child == NULL)
+    {
+        sound_stop_song(SE_ENEMY_STRIKE);
+        obj->target->state = NULL;
+        sprite_show(obj->sprite);
+        sprite_show(obj->target->sprite);
+        sprite_set_action(obj, 6, 0, 0);
+        obj->timer--;
+        enemy_attack_hit(obj, obj->target, 0xFF);
+        obj->state = virus_infect_fly_back;
+    }
+}
+
+/* State of the hero while the virus is in it. */
+void virus_host_wait(struct Actor *obj)
+{
+}
+
+void virus_infect_step_back(struct Actor *obj)
+{
+    if (obj->motionLeft == 0)
+    {
+        MOVE_TO(obj, obj->target->part->homeX + 0x1600, obj->target->part->homeY, obj->baseZ, 0x200);
+        obj->state = virus_infect_step;
+    }
+}
+
+u32 yellow_virus_infect(struct Actor *obj)
+{
+    obj->work.aim.variant = 2;
+    SET_ATTACKED_HERO(obj->work.aim.hero, obj);
+    obj->state = virus_infect_start;
+    return 1;
+}
+
+u32 red_virus_infect(struct Actor *obj)
+{
+    obj->work.aim.variant = 1;
+    SET_ATTACKED_HERO(obj->work.aim.hero, obj);
+    obj->state = virus_infect_start;
+    return 1;
+}
+
+u32 blue_virus_infect(struct Actor *obj)
+{
+    obj->work.aim.variant = 0;
+    SET_ATTACKED_HERO(obj->work.aim.hero, obj);
+    obj->state = virus_infect_start;
+    return 1;
+}
+
+void virus_hit_wait(struct Actor *obj)
+{
+    if (--obj->targetX <= 0)
+    {
+        obj->targetZ = 0x300;
+        obj->state = virus_knocked_back;
+    }
+}
+
+void virus_infect_start(struct Actor *obj)
+{
+    if (!is_unpacking())
+    {
+        sprite_set_action(obj, 2, 0, 0);
+        obj->state = virus_infect_approach;
+    }
+}
+
+void virus_knocked_back(struct Actor *obj)
+{
+    obj->posX += 0x200;
+    obj->posZ -= obj->targetZ;
+    obj->targetZ += 0x66;
+    if (obj->posZ <= 0)
+    {
+        obj->posZ = 0;
+        obj->state = enemy_go_home_when_there;
+    }
+}

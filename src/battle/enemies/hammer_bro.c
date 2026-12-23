@@ -1,0 +1,180 @@
+/* Attacks of the Hammer Bro. */
+
+#include "global.h"
+#include "battle/actor.h"
+#include "battle/actor_inline.h"
+#include "battle/actor_motion.h"
+#include "battle/battle_draw.h"
+#include "battle/battle_engine.h"
+#include "battle/battle_sprites.h"
+#include "battle/enemies/hammer_bro.h"
+#include "battle/enemies/shot.h"
+#include "math/mt19937.h"
+#include "struct/actor.h"
+#include "struct/actor_part.h"
+#include "struct/actor_touch_flags.h"
+#include "struct/battle_sound.h"
+#include "struct/sprite.h"
+#include "system/sound.h"
+
+/* Lets go of a hammer that flies to the target. The caller has the locals child and target. */
+#define THROW_HAMMER(obj, flyState)                                                                       \
+    child = actor_spawn((obj)->part, 0x4138, (obj)->baseX / 0x100 - 0x14, (obj)->baseY / 0x100 - 1,       \
+                        (obj)->baseZ / 0x100 + 0x14, (obj)->sprite->oam.bits.flipX, 1);                   \
+    (obj)->child = child;                                                                                 \
+    obj_child_flags(obj, child, 1);                                                                       \
+    child->state = flyState;                                                                              \
+    child->onEnd = actor_end_attack;                                                                      \
+    share_attack(child, obj);                                                                             \
+    contact_list_add_enemy(child);                                                                        \
+    child->handlers[CONTACT_HAMMER] = hammer_hit_by_hammer;                                               \
+    pass_work(child, obj);                                                                                \
+    child->drawGroup = 0xFF;                                                                              \
+    sprite_set_action(child, 0, 0, 0);                                                                    \
+    child->ground = (obj)->target->part->homeZ;                                                           \
+    target = (obj)->target->part;                                                                         \
+    child->dhStep = jump_velocity(&child->u.dx, &child->dy, &child->dh,                                   \
+                                  target->homeX - (child->baseX - aimXOfs), target->homeY - child->baseY, \
+                                  child->ground - (child->baseZ - aimHOfs), 0x5C00, 0x466, 0x100, NULL);  \
+    (obj)->attack = NULL
+
+void hammer_bro_throw_release(struct Actor *obj)
+{
+    s32 aimHOfs = 4;
+    s32 aimXOfs = 0xA;
+    struct Actor *child;
+    struct ActorPart *target;
+
+    if (obj->sprite->flags.bits.animDone)
+    {
+        THROW_HAMMER(obj, hammer_fly);
+        PLAY_ONCE(obj, 3);
+        play_sound(SE_ENEMY_THROW, -1);
+        obj->state = hammer_bro_throw_end;
+    }
+}
+
+void hammer_fly(struct Actor *obj)
+{
+    HOP_FRAME(obj, 0x100);
+    if (obj->dh <= 0 && obj->posZ <= obj->ground)
+    {
+        obj->posZ = obj->ground;
+        actor_release(obj);
+    }
+}
+
+/* At the top of the jump. */
+void hammer_bro_jump_throw_release(struct Actor *obj)
+{
+    s32 aimHOfs = 4;
+    s32 aimXOfs = 0xA;
+    struct Actor *child;
+    struct ActorPart *target;
+
+    HOP_FRAME(obj, 0xFD);
+    if (obj->dh <= 0)
+    {
+        THROW_HAMMER(obj, jump_hammer_fly);
+        PLAY_ONCE(obj, 5);
+        play_sound(SE_ENEMY_THROW, -1);
+        obj->state = hammer_bro_jump_throw_fall;
+    }
+}
+
+void hammer_bro_jump_throw_fall(struct Actor *obj)
+{
+    HOP_FRAME(obj, 0xFD);
+    if (obj->dh <= 0 && obj->posZ <= obj->part->homeZ)
+    {
+        obj->posZ = obj->part->homeZ;
+        obj->state = hammer_bro_jump_throw_end;
+    }
+}
+
+void jump_hammer_fly(struct Actor *obj)
+{
+    HOP_FRAME(obj, 0x100);
+    if (obj->dh <= 0 && obj->posZ <= obj->ground)
+    {
+        obj->posZ = obj->ground;
+        actor_release(obj);
+    }
+}
+
+void hammer_bro_jump_throw_end(struct Actor *obj)
+{
+    if (obj->sprite->flags.bits.animDone)
+        actor_end_attack(obj);
+}
+
+void hammer_bro_throw_end(struct Actor *obj)
+{
+    if (obj->sprite->flags.bits.animDone)
+        actor_end_attack(obj);
+}
+
+s32 hammer_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
+{
+    u32 result = hammer_contact_check(obj, partner, kind);
+
+    if (result == 0)
+    {
+        KNOCK_BACK_SHOT(obj, hammer_deflected);
+    }
+    return result;
+}
+
+u32 hammer_bro_jump_throw(struct Actor *obj)
+{
+    obj->state = hammer_bro_jump_throw_crouch;
+    return 1;
+}
+
+u32 hammer_bro_throw(struct Actor *obj)
+{
+    obj->state = hammer_bro_throw_wind_up;
+    return 1;
+}
+
+u32 hammer_bro_random(struct Actor *obj)
+{
+    if (RANDOM(1) != 0)
+        obj->state = hammer_bro_throw_wind_up;
+    else
+        obj->state = hammer_bro_jump_throw_crouch;
+    return 1;
+}
+
+void hammer_bro_jump_throw_crouch(struct Actor *obj)
+{
+    obj->timer = 0x30;
+    actor_play_timed(obj, 4, 0x1B);
+    obj->savedState = hammer_bro_jump_throw_jump;
+}
+
+void hammer_bro_throw_wind_up(struct Actor *obj)
+{
+    obj->timer = 0x30;
+    actor_play_timed(obj, 2, 0x1B);
+    obj->savedState = hammer_bro_throw_swing;
+}
+
+void hammer_deflected(struct Actor *obj)
+{
+    knocked_shot_fall(obj);
+}
+
+void hammer_bro_jump_throw_jump(struct Actor *obj)
+{
+    obj->dhStep = jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, 0, 0, 0, 0x1400, 0x499, 0xFD, NULL);
+    play_sound(0x69, -1);
+    PLAY_ONCE(obj, 4);
+    obj->state = hammer_bro_jump_throw_release;
+}
+
+void hammer_bro_throw_swing(struct Actor *obj)
+{
+    PLAY_ONCE(obj, 2);
+    obj->state = hammer_bro_throw_release;
+}

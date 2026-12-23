@@ -1,0 +1,244 @@
+/* Attacks of the Bob-omb and the Time Bob-omb. */
+
+#include "global.h"
+#include "battle/actor.h"
+#include "battle/actor_inline.h"
+#include "battle/actor_motion.h"
+#include "battle/battle_draw.h"
+#include "battle/battle_engine.h"
+#include "battle/battle_setup.h"
+#include "battle/battle_sprites.h"
+#include "battle/damage.h"
+#include "battle/enemies/bob_omb.h"
+#include "effect/battle_effects.h"
+#include "struct/actor.h"
+#include "struct/actor_touch_flags.h"
+#include "struct/battle_sound.h"
+#include "struct/sprite.h"
+#include "struct/world.h"
+#include "system/sound.h"
+
+void bob_omb_hop_down(struct Actor *obj)
+{
+    obj->posZ += obj->work.drop.fallSpeed;
+    obj->work.drop.fallSpeed -= obj->work.drop.gravity;
+    if (obj->posZ <= 0)
+    {
+        obj->posZ = 0;
+        sprite_set_action(obj, 3, 0, 0);
+        if (obj->u.dx == 0)
+        {
+            obj->targetX = obj->target->part->homeX + (obj->work.drop.distance << 8);
+            obj->targetY = obj->target->part->homeY;
+            obj->motionSpeed = 0x100;
+        }
+        else
+        {
+            obj->targetX = obj->work.drop.distance;
+            obj->targetY = obj->work.drop.speed;
+            obj->motionSpeed = 0x100;
+        }
+        obj->targetZ = obj->baseZ;
+        obj->flags.bits.absTarget = 1;
+        obj->motionStart = 0;
+        start_motion(obj);
+        obj->timer = 20;
+        obj->state = bob_omb_arrive;
+
+        if (obj->u.dx == 0)
+            play_sound(SE_ENEMY_RUN, -1);
+        else
+            play_sound(SE_ENEMY_RUN, -1);
+    }
+}
+
+/* The Time Bob-omb runs to the middle between the heroes and hits both; no hammer stops it. */
+void bob_omb_set_off(struct Actor *obj)
+{
+    if (obj->sprite->flags.bits.animDone && --obj->timer <= 0)
+    {
+        sprite_set_action(obj, 5, 0, 0);
+        if (obj->u.dx == 0)
+        {
+            obj->targetX = obj->target->part->homeX;
+            obj->targetY = obj->target->part->homeY;
+            obj->motionSpeed = obj->work.drop.speed;
+        }
+        else
+        {
+            obj->targetX = 0x3000;
+            obj->targetY = obj->baseY;
+            obj->motionSpeed = 0x200;
+        }
+        obj->motionStart = 0;
+        obj->targetZ = obj->baseZ;
+        obj->flags.bits.absTarget = 1;
+        start_motion(obj);
+        contact_list_add_enemy(obj);
+        obj->handlers[CONTACT_BODY] = NULL;
+        obj->timer = 15;
+        if (obj->u.dx == 0)
+            obj->handlers[CONTACT_HAMMER] = bob_omb_hit_by_hammer;
+        obj->state = bob_omb_run;
+        if (obj->u.dx == 0)
+            play_sound(SE_ENEMY_RUN, -1);
+        else
+            play_sound(SE_ENEMY_RUN, -1);
+    }
+}
+
+/* If the hero is out of reach by then, the Bob-omb stumbles instead. */
+void bob_omb_run(struct Actor *obj)
+{
+    s16 aimMode = obj->u.dx;
+
+    if (aimMode == 0 && obj->target->part->battleFlags.bits.locked)
+    {
+        obj->state = bob_omb_stumble;
+        obj->work.drop.fallSpeed = 0x280;
+        obj->work.drop.gravity = 0x66;
+        obj->motionLeft = aimMode;
+        sprite_set_action(obj, 7, 0, 0);
+        sound_stop_song(SE_ENEMY_RUN);
+        return;
+    }
+    TRAIL_EFFECT(obj, 0x1C9F, 15);
+    if (obj->motionLeft == 0)
+    {
+        sprite_set_action(obj, 6, 0, 0);
+        obj->sprite->flags.bits.mode = ANIM_VANISH;
+        obj->state = bob_omb_explode;
+        if (obj->u.dx == 0)
+        {
+            sound_stop_song(SE_ENEMY_RUN);
+            play_sound(0x40, -1);
+        }
+        else
+        {
+            sound_stop_song(SE_ENEMY_RUN);
+            play_sound(0xCC, -1);
+        }
+    }
+}
+
+void bob_omb_explode(struct Actor *obj)
+{
+    if (obj->sprite->flags.bits.animDone)
+    {
+        if (obj->u.dx == 0)
+        {
+            enemy_attack_hit(obj, obj->target, 0xFF);
+        }
+        else
+        {
+            struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+            struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+
+            if (mario->part->hp != 0)
+                enemy_attack_hit(obj, mario, 0xFF);
+            if (luigi->part->hp != 0)
+                enemy_attack_hit(obj, luigi, 0xFF);
+        }
+        if (obj->u.dx == 0)
+            effect_spawn_at(0x1C8A, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100, obj);
+        else
+            effect_spawn_at(0x1CB1, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100, obj);
+        obj->timer = 20;
+        obj->state = bob_omb_gone;
+    }
+}
+
+void bob_omb_stumble(struct Actor *obj)
+{
+    obj->posX -= 0x80;
+    obj->posZ += obj->work.drop.fallSpeed;
+    obj->work.drop.fallSpeed -= obj->work.drop.gravity;
+    if (obj->posZ <= 0)
+    {
+        obj->posZ = 0;
+        effect_spawn_at(0x1CA8, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100, obj);
+        sprite_set_action(obj, 8, 0, 0);
+        obj->state = bob_omb_stumble_end;
+    }
+}
+
+s32 bob_omb_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
+{
+    u32 contact = hammer_contact_check(obj, partner, kind);
+
+    if (contact != 0)
+        return contact;
+    if (obj->u.dx == 0)
+        sound_stop_song(SE_ENEMY_RUN);
+    else
+        sound_stop_song(SE_ENEMY_RUN);
+    obj->motionLeft = 0;
+    obj->state = bob_omb_run;
+    return 0;
+}
+
+void bob_omb_gone(struct Actor *obj)
+{
+    if (--obj->timer > 0)
+        return;
+    part_release(obj->part);
+    part_leave_ring(obj->part);
+}
+
+void bob_omb_arrive(struct Actor *obj)
+{
+    if (obj->motionLeft == 0)
+    {
+        if (obj->u.dx == 0)
+            sound_stop_song(SE_ENEMY_RUN);
+        else
+            sound_stop_song(SE_ENEMY_RUN);
+        sprite_set_action(obj, 4, 0, 0);
+        if (obj->u.dx == 0)
+            obj->timer = 4;
+        else
+            obj->timer = 4;
+        obj->state = bob_omb_set_off;
+    }
+}
+
+/* u.dx tells the two apart. For the Time Bob-omb the arguments are the place it stops at first, for the Bob-omb
+ * the distance from the hero and the speed. */
+u32 time_bob_omb_run_and_explode(struct Actor *obj)
+{
+    obj->u.dx = 1;
+    obj->state = bob_omb_hop_up;
+    return 1;
+}
+
+u32 bob_omb_run_and_explode(struct Actor *obj)
+{
+    if (obj->work.drop.distance == 0)
+    {
+        obj->work.drop.distance = 0x48;
+        obj->work.drop.speed = 0x200;
+    }
+    obj->u.dx = 0;
+    obj->state = bob_omb_hop_up;
+    return 1;
+}
+
+void bob_omb_stumble_end(struct Actor *obj)
+{
+    if (obj->sprite->flags.bits.animDone)
+    {
+        sprite_set_action(obj, 9, 0, 0);
+        obj->state = enemy_go_home_when_there;
+    }
+}
+
+void bob_omb_hop_up(struct Actor *obj)
+{
+    if (is_unpacking() == 0)
+    {
+        sprite_set_action(obj, 2, 0, 0);
+        obj->work.drop.fallSpeed = 0x300;
+        obj->work.drop.gravity = 0x66;
+        obj->state = bob_omb_hop_down;
+    }
+}

@@ -1,8 +1,8 @@
 #ifndef GUARD_SYSTEM_RAM_ROUTINES_H
 #define GUARD_SYSTEM_RAM_ROUTINES_H
 
-// Routines that are copied from ROM into IWRAM at start-up and called through a pointer to
-// the copy. The offset of a routine inside its block is taken from the ROM addresses.
+#include "global.h"
+#include "struct/unpack_job.h"
 
 // copy of the block starting with iwram_fill: +0 fill(value, dst, bytes), +0x7C copy(src, dst, bytes)
 extern u8 *gMemRoutines;
@@ -41,9 +41,6 @@ extern s16 gCosineTable[];
 #define SINE(angle) (gSineTable[(angle) & 0xFF] / 64)
 #define COSINE(angle) (gCosineTable[(angle) & 0xFF] / 64)
 
-/* ARM routines in the block at the start of the ROM. The game copies them to RAM and calls the
-   copies; the names here mark where each routine starts inside its block. */
-
 /* From now on data is unpacked in the frame task, not at once. */
 #define QUEUE_UNPACKING()    \
     if (gUnpackMode == NULL) \
@@ -70,4 +67,4 @@ u8 vcount_store(u8 *scanline);
 u32 atan2_angle(s32 dxArg, s32 dyArg);
 u8 *math_routines_init(u8 *buf);
 
-#endif // GUARD_SYSTEM_RAM_ROUTINES_H
+#endif /* GUARD_SYSTEM_RAM_ROUTINES_H */

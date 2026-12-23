@@ -1,0 +1,352 @@
+/* Attacks of Queen Bean: the punch, and the bean that hatches a Beanie. */
+
+#include "global.h"
+#include "battle/actor.h"
+#include "battle/actor_inline.h"
+#include "battle/battle_draw.h"
+#include "battle/battle_engine.h"
+#include "battle/battle_sprites.h"
+#include "battle/enemies/koopalings.h"
+#include "battle/enemies/queen_bean_punch.h"
+#include "effect/battle_effects.h"
+#include "struct/actor.h"
+#include "struct/actor_part.h"
+#include "struct/actor_touch_flags.h"
+#include "struct/battle_params.h"
+#include "struct/sprite.h"
+#include "struct/world.h"
+#include "system/ram_routines.h"
+#include "system/sound.h"
+
+/* Sets a bean off to (targetX, targetY), `step` (8.8) pixels per frame on the ground: dh frames. */
+#define BEAN_FLY(bean, step)                           \
+    {                                                  \
+        s32 dx = (bean)->targetX - (bean)->baseX;      \
+        s32 dy = (bean)->targetY - (bean)->baseY;      \
+        s32 frames = SQRT(dx * dx + dy * dy) / (step); \
+        s32 fall = (bean)->baseZ / (frames * frames);  \
+        s32 *beanFall = &(bean)->work.bean.fall;       \
+                                                       \
+        if (fall <= 1)                                 \
+        {                                              \
+            if (fall < -1)                             \
+                *beanFall = -fall;                     \
+            else                                       \
+                *beanFall = 2;                         \
+        }                                              \
+        else                                           \
+            *beanFall = fall;                          \
+        (bean)->u.dx = dx / 0x100;                     \
+        (bean)->dy = dy / 0x100;                       \
+        (bean)->dh = frames;                           \
+        (bean)->timer = 0;                             \
+    }
+#define EFFECT_BEAN_DUST_LEFT 0x2971
+#define EFFECT_BEAN_DUST_RIGHT 0x297A
+
+void queen_bean_punch_approach(struct Actor *obj)
+{
+    struct ActorPart *bro = obj->target->part;
+
+    if (obj->part->enemyState != 0)
+    {
+        obj->u.dx = bro->homeX / 0x100 + 46;
+        path_set_end(obj, bro->homeX / 0x100 + 46, bro->homeY / 0x100 - 2, bro->homeZ / 0x100, 0x100);
+    }
+    else
+    {
+        obj->u.dx = bro->homeX / 0x100 + 64;
+        path_set_end(obj, bro->homeX / 0x100 + 64, bro->homeY / 0x100, bro->homeZ / 0x100, 0x100);
+    }
+    path_set_speed(obj, 0x100);
+    sprite_set_action(obj, 0x19, 0, 0);
+    obj->work.punch.dustTimer = 0;
+    obj->state = queen_bean_punch_walk;
+}
+
+void queen_bean_punch_walk(struct Actor *obj)
+{
+    if ((obj->targetX & 0xFFFFFF00) != (obj->baseX & 0xFFFFFF00))
+    {
+        if (obj->work.punch.dustTimer == 0)
+        {
+            effect_spawn_at(obj->baseX / 0x100 < obj->u.dx ? EFFECT_BEAN_DUST_RIGHT : EFFECT_BEAN_DUST_LEFT,
+                            BASE_PX(obj), obj);
+            obj->work.punch.dustTimer = 10;
+        }
+        obj->work.punch.dustTimer--;
+    }
+    if (path_step(obj) == 0)
+    {
+        PLAY_ONCE(obj, obj->part->enemyState + 4);
+        obj->state = queen_bean_punch_wind_up;
+    }
+}
+
+void queen_bean_punch_strike(struct Actor *obj)
+{
+    if (obj->sprite->flags.bits.animDone)
+    {
+        obj->timer--;
+        if (obj->timer == 0)
+        {
+            PLAY_ONCE(obj, obj->part->enemyState + 6);
+            obj->sprite->animSpeed = 6;
+            actor_spawn_hitbox(obj, obj->part->enemyState != 0 ? 0x18BA : 0x18A6);
+            obj->handlers[CONTACT_HAMMER] = queen_bean_punch_on_hammer;
+            obj->state = queen_bean_punch_land;
+            sound_stop_song(0x8A);
+            play_sound(0x119, -1);
+        }
+    }
+}
+
+void queen_bean_punch_land(struct Actor *obj)
+{
+    if (obj->sprite->flags.bits.animDone)
+    {
+        PLAY_ONCE(obj, obj->part->enemyState + 7);
+        obj->sprite->animSpeed = 0x10;
+        effect_spawn_at(obj->part->enemyState != 0 ? 0x2803 : 0x27F5, BASE_PX(obj), obj);
+        obj->state = queen_bean_punch_go_home;
+        play_sound(0x55, -1);
+    }
+}
+
+/* Or stays, when she attacks once more. */
+void queen_bean_punch_go_home(struct Actor *obj)
+{
+    if (obj->sprite->flags.bits.animDone)
+    {
+        if (obj->work.punch.goesHome != 0)
+        {
+            GO_HOME(obj, 0x200);
+            sprite_set_action(obj, 0x19, 0, 0);
+            obj->work.punch.dustTimer = 0;
+            obj->state = queen_bean_punch_end;
+        }
+        else
+        {
+            ATTACK_OVER(obj);
+        }
+    }
+}
+
+void queen_bean_throw_bean(struct Actor *obj)
+{
+    struct Actor *bean;
+
+    if (obj->sprite->flags.bits.animDone)
+    {
+        sprite_set_action(obj, 0x18, 0, 0);
+        bean = actor_spawn_child(obj, 0x403E, NULL);
+        MOVE_BY(bean, -12, 2, 48);
+        bean->motionSpeed = 0x100;
+        bean->state = beanie_bean_start;
+        bean->showFlags.bits.shadow = 2;
+        contact_list_add_enemy(bean);
+        bean->handlers[CONTACT_JUMP] = beanie_bean_on_jump;
+        effect_spawn_at(0x28F8, BASE_PX(obj), obj);
+        obj->state = queen_bean_throw_end;
+        play_sound(0xA0, -1);
+    }
+}
+
+void beanie_bean_start(struct Actor *bean)
+{
+    struct ActorPart *bro = bean->part->body.target->part;
+
+    bean->targetX = bro->homeX;
+    bean->targetY = bro->homeY;
+    bean->targetZ = 8 << 8;
+    bean->vx = bean->baseX / 0x100;
+    bean->vy = bean->baseY / 0x100;
+    bean->vz = bean->baseZ / 0x100;
+    BEAN_FLY(bean, 0x1CC);
+    bean->arcHeight = 0x400;
+    bean->drawDepth = bro->body.drawDepth - 10;
+    bean->state = beanie_bean_bounce;
+}
+
+/* It is gone when it has left the screen on the left. */
+void beanie_bean_bounce(struct Actor *bean)
+{
+    bean->posX = ((bean->u.dx * bean->timer) << 8) / bean->dh + (bean->vx << 8);
+    bean->posY = ((bean->dy * bean->timer) << 8) / bean->dh + (bean->vy << 8);
+    bean->posZ += bean->arcHeight;
+    bean->arcHeight -= 0xCC;
+    bean->sprite->rotation += 0xB4C;
+    bean->timer++;
+    if (bean->posZ <= 8 << 8)
+    {
+        bean->posZ = 8 << 8;
+        bean->arcHeight = -(bean->arcHeight << 8) / 0x180;
+        play_sound(0x2F, -1);
+    }
+    if (bean->posX / 0x100 <= -32)
+        actor_release(bean);
+}
+
+void beanie_bean_fly_back(struct Actor *bean)
+{
+    bean->posX = ((bean->u.dx * bean->timer) << 8) / bean->dh + (bean->vx << 8);
+    bean->posY = ((bean->dy * bean->timer) << 8) / bean->dh + (bean->vy << 8);
+    bean->sprite->rotation -= 0xB4C;
+    bean->timer++;
+    if (bean->dh <= bean->timer)
+    {
+        bean->posX = bean->targetX;
+        bean->posY = bean->targetY;
+        bean->state = beanie_bean_hatch;
+    }
+}
+
+void beanie_bean_hatch(struct Actor *bean)
+{
+    struct ActorPart *beanie;
+    struct Actor *body;
+
+    beanie = gWorld->slots[bean->work.bean.slot];
+    body = &beanie->body;
+    beanie->sprite->oam.bits.flipX = beanie->attackFlags.bits.flip;
+    body->posX = beanie->homeX;
+    body->posY = beanie->homeY;
+    body->posZ = beanie->homeZ;
+    sprite_set_action(body, -1, -1, 0);
+    sprite_show(body->sprite);
+    effect_spawn_at(0x2900, BASE_PX(bean), bean);
+    actor_release(bean);
+    bean->state = NULL;
+    play_sound(0xAD, -1);
+}
+
+s32 beanie_bean_on_jump(struct Actor *bean, struct Actor *bro, s32 kind)
+{
+    struct ActorPart *part;
+    const struct BattleEntry *battle;
+    const struct MotionEntry *place;
+    s32 slot;
+    s32 hit = jump_contact_check(bean, bro, kind);
+
+    if (hit != 0)
+        return hit;
+    bean->posZ = 8 << 8;
+    bean->arcHeight = 0;
+    slot = bean->work.bean.slot;
+    if (slot > 2)
+    {
+        battle = gWorld->pickedBattle;
+        place = &gBattleLayouts[battle->layout][slot];
+        part =
+            place_part_in_slot(slot, battle->enemies[slot].id, place->x, place->y, place->z, place->flag, 0);
+        part->body.mode.bits.side = SIDE_OUT;
+        gWorld->enemiesLeft--;
+        bean->targetX = part->homeX;
+        bean->targetY = part->homeY;
+        bean->targetZ = part->homeZ;
+        bean->vx = bean->baseX / 0x100;
+        bean->vy = bean->baseY / 0x100;
+        BEAN_FLY(bean, 0x280);
+        bean->part->enemyState = 1;
+        bean->state = beanie_bean_fly_back;
+    }
+    return 0;
+}
+
+void queen_bean_throw_end(struct Actor *obj)
+{
+    if (obj->sprite->flags.bits.animDone)
+    {
+        ATTACK_OVER(obj);
+    }
+}
+
+/* She does not hurt him any more. */
+s32 queen_bean_punch_on_hammer(struct Actor *obj, struct Actor *bro, s32 kind)
+{
+    s32 hit = enemy_hit_by_hammer(obj, bro, kind);
+
+    if (hit == 0)
+    {
+        struct ActorPart *part = bro->part;
+
+        part->body.mode.bits.hurt = 1;
+        part->body.touchFlags.bits.skipHurt = 1;
+        obj->state = queen_bean_punch_go_home;
+        obj->sprite->animSpeed = 0x10;
+        return 0;
+    }
+    return hit;
+}
+
+void queen_bean_punch_end(struct Actor *obj)
+{
+    if (obj->work.punch.dustTimer == 0)
+    {
+        effect_spawn_at(EFFECT_BEAN_DUST_RIGHT, BASE_PX(obj), obj);
+        obj->work.punch.dustTimer = 10;
+    }
+    obj->work.punch.dustTimer -= 1;
+    if (path_step(obj) == 0)
+    {
+        ATTACK_OVER(obj);
+    }
+}
+
+void queen_bean_punch_wind_up(struct Actor *obj)
+{
+    if (obj->sprite->flags.bits.animDone)
+    {
+        sprite_set_action(obj, obj->part->enemyState + 5, 0, 0);
+        obj->timer = 3;
+        obj->state = queen_bean_punch_strike;
+        play_sound(0x8A, -1);
+    }
+}
+
+/* Queen Bean spits a bean that bounces towards the bro. When he jumps on it, it flies behind her and a
+ * Beanie hatches from it. */
+u32 queen_bean_throw_start(struct Actor *obj)
+{
+    obj->state = queen_bean_throw_aim;
+    obj->part->enemyState = 0;
+    return 1;
+}
+
+/* The same with the other arm. */
+u32 queen_bean_punch_start_near(struct Actor *obj)
+{
+    obj->state = queen_bean_punch_approach;
+    obj->part->enemyState = 4;
+    return 1;
+}
+
+/* Queen Bean walks up to the bro and punches with one arm; he can hit the fist with the hammer.
+ * ActorPart.enemyState is added to the actions: 0 or 4 for the other arm. */
+u32 queen_bean_punch_start_far(struct Actor *obj)
+{
+    obj->state = queen_bean_punch_approach;
+    obj->part->enemyState = 0;
+    return 1;
+}
+
+void queen_bean_throw_aim(struct Actor *obj)
+{
+    sprite_set_action(obj, (u16)~obj->target->part->id != 0 ? 0x16 : 0x15, 0, 0);
+    obj->timer = 2;
+    obj->state = queen_bean_throw_wind_up;
+}
+
+void queen_bean_throw_wind_up(struct Actor *obj)
+{
+    if (obj->sprite->flags.bits.animDone)
+    {
+        if (obj->timer != 0)
+            obj->timer--;
+        else
+        {
+            PLAY_ONCE(obj, 0x17);
+            obj->state = queen_bean_throw_bean;
+        }
+    }
+}

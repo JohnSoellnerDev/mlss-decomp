@@ -2,8 +2,8 @@
 /* The routines that run in RAM are copied there at the start; and two short helpers */
 
 #include "global.h"
-#include "system/ram_routines.h"
 #include "agb/libagbsyscall.h"
+#include "system/ram_routines.h"
 
 /* Copies the routines that fill and copy memory into buf, from where they run faster, and returns the end of the copy.
    Without buf they stay where they are. */

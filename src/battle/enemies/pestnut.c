@@ -1,0 +1,223 @@
+/* Attacks of the Pestnut: it rolls at the hero or sneaks up on it. */
+
+#include "global.h"
+#include "battle/actor.h"
+#include "battle/actor_motion.h"
+#include "battle/battle_draw.h"
+#include "battle/battle_engine.h"
+#include "battle/battle_setup.h"
+#include "battle/enemies/pestnut.h"
+#include "math/mt19937.h"
+#include "struct/actor.h"
+#include "struct/actor_part.h"
+#include "struct/actor_touch_flags.h"
+#include "struct/sprite.h"
+#include "system/sound.h"
+
+void pestnut_roll_approach(struct Actor *obj)
+{
+    if (--obj->timer < 0)
+    {
+        MOVE_TO(obj, obj->target->part->homeX + 0x2C00, obj->target->part->homeY, obj->target->part->homeZ,
+                0x400);
+        sprite_set_action(obj, 2, 0, 0);
+        obj->state = pestnut_roll_aim;
+    }
+}
+
+void pestnut_roll_run(struct Actor *obj)
+{
+    if (--obj->timer < 0)
+    {
+        contact_list_add_enemy(obj);
+        MOVE_TO(obj, obj->target->part->homeX, obj->target->part->homeY, obj->target->part->homeZ,
+                obj->work.pestnutRoll.speed << 8);
+        sprite_set_action(obj, 4, 0, 0);
+        obj->timer = 8;
+        obj->state = pestnut_roll_go_home;
+    }
+}
+
+void pestnut_roll_go_home(struct Actor *obj)
+{
+    if (obj->motionLeft == 0 && --obj->timer <= 0)
+    {
+        contact_list_remove(obj);
+        MOVE_HOME(obj, 0x600);
+        sprite_set_action(obj, 5, 0, 0);
+        obj->state = pestnut_roll_end;
+    }
+}
+
+void pestnut_sneak_hopping(struct Actor *obj)
+{
+    HOP_FRAME(obj, 0xFD);
+    if (obj->posZ <= obj->ground)
+    {
+        obj->posZ = obj->ground;
+        sprite_set_action(obj, 2, 0, 0);
+        obj->sprite->oam.flip.x ^= 1;
+        play_sound(0x11A, -1);
+        obj->timer = 32;
+        obj->state = pestnut_sneak_leave;
+    }
+}
+
+void pestnut_sneak_leave(struct Actor *obj)
+{
+    if (--obj->timer < 0)
+    {
+        obj->targetX = obj->target->part->homeX + (obj->work.pestnutSneak.unused << 8);
+        obj->targetY = obj->target->part->homeY;
+        obj->targetZ = obj->target->part->homeZ;
+        obj->targetX = 0x11000;
+        START_MOVE(obj, obj->work.pestnutSneak.speed << 8);
+        obj->timer = 0x14;
+        obj->state = pestnut_sneak_run;
+    }
+}
+
+void pestnut_sneak_run(struct Actor *obj)
+{
+    if (obj->motionLeft == 0)
+    {
+        struct ActorPart *part;
+
+        if (--obj->timer < 0)
+        {
+            contact_list_add_enemy(obj);
+            obj->handlers[CONTACT_JUMP] = pestnut_sneak_hit_by_jump;
+            part = obj->target->part;
+            obj->baseX = part->homeX + (obj->work.pestnutSneak.fromX << 8);
+            obj->posX = obj->baseX;
+            obj->baseY = part->homeY;
+            obj->posY = obj->baseY;
+            obj->baseZ = part->homeZ;
+            obj->posZ = obj->baseZ;
+            obj->targetX = part->homeX + 0x400;
+            obj->targetY = part->homeY;
+            obj->targetZ = part->homeZ;
+            START_MOVE(obj, obj->work.pestnutSneak.speed << 8);
+            sprite_set_action(obj, 4, 0, 0);
+            obj->state = pestnut_sneak_go_home;
+        }
+    }
+}
+
+void pestnut_sneak_go_home(struct Actor *obj)
+{
+    if (obj->motionLeft == 0)
+    {
+        contact_list_remove(obj);
+        obj->targetX = obj->part->homeX;
+        obj->targetY = obj->part->homeY;
+        obj->targetZ = obj->part->homeZ;
+        START_MOVE(obj, 0x400);
+        sprite_set_action(obj, 2, 0, 0);
+        obj->state = pestnut_sneak_end;
+    }
+}
+
+s32 pestnut_sneak_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
+{
+    u32 result;
+
+    obj->onHit = obj->state;
+    result = enemy_hit_by_jump(obj, partner, kind);
+    if (result == 0)
+        obj->state = pestnut_sneak_resume;
+    return result;
+}
+
+void pestnut_sneak_resume(struct Actor *obj)
+{
+    if (obj->sprite->anim == 0)
+    {
+        sprite_set_action(obj, 2, 0, 0);
+        obj->state = obj->onHit;
+    }
+}
+
+void pestnut_roll_end(struct Actor *obj)
+{
+    if (obj->motionLeft == 0)
+    {
+        sound_stop_song(0x11A);
+        actor_end_attack(obj);
+    }
+}
+
+void pestnut_roll_aim(struct Actor *obj)
+{
+    if (obj->motionLeft == 0)
+    {
+        sprite_set_action(obj, 3, 0, 0);
+        obj->timer = obj->work.pestnutRoll.aimTime;
+        obj->state = pestnut_roll_run;
+    }
+}
+
+/* It leaves the screen on the right and comes back at the hero from a given side. The arguments: unused, where
+ * it comes back, in pixels from the hero, and its speed. */
+u32 pestnut_sneak(struct Actor *obj)
+{
+    obj->state = pestnut_sneak_start;
+    return 1;
+}
+
+/* The arguments: its speed and how long it takes aim. */
+u32 pestnut_roll(struct Actor *obj)
+{
+    obj->state = pestnut_roll_start;
+    return 1;
+}
+
+u32 pestnut_random(struct Actor *obj)
+{
+    if (RANDOM(1) != 0)
+        obj->state = pestnut_roll_start;
+    else
+        obj->state = pestnut_sneak_start;
+    return 1;
+}
+
+void pestnut_sneak_end(struct Actor *obj)
+{
+    if (obj->motionLeft == 0)
+    {
+        sound_stop_song(0x11A);
+        obj->sprite->oam.flip.x ^= 1;
+        actor_end_attack(obj);
+    }
+}
+
+void pestnut_sneak_start(struct Actor *obj)
+{
+    if (is_unpacking() == 0)
+        obj->state = pestnut_sneak_hop;
+}
+
+void pestnut_roll_start(struct Actor *obj)
+{
+    if (is_unpacking() == 0)
+        obj->state = pestnut_roll_curl_up;
+}
+
+void pestnut_sneak_hop(struct Actor *obj)
+{
+    s32 ground_h;
+
+    obj->ground = ground_h = obj->part->homeZ;
+    obj->dhStep =
+        jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, 0, 0, ground_h - obj->baseZ, 0x1400, 0x4CC, 0xFD, NULL);
+    play_sound(0x30, -1);
+    obj->state = pestnut_sneak_hopping;
+}
+
+void pestnut_roll_curl_up(struct Actor *obj)
+{
+    sprite_set_action(obj, 2, 0, 0);
+    play_sound(0x11A, -1);
+    obj->timer = 0x30;
+    obj->state = pestnut_roll_approach;
+}

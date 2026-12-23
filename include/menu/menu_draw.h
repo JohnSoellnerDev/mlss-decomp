@@ -2,15 +2,13 @@
 #define GUARD_MENU_MENU_DRAW_H
 
 #include "global.h"
-#include "gfx/model_parts.h"
-#include "menu/party_stats.h"
+#include "gfx/tile_heap.h"
+#include "menu/file_select.h"
 #include "struct/script.h"
-#include "struct/text_obj.h"
-#include "system/agb_main.h"
+#include "system/dma_queue.h"
 #include "system/ram_routines.h"
-#include "system/save_game.h"
 
-/* What the pause menu and the shop draw with */
+struct OamAttrs;
 
 /* Sprite tiles of the menus */
 enum MenuTile
@@ -111,4 +109,20 @@ enum MenuTextColor
 #define TEXT_SHOW_(menu, buffer, x, y, width, height) \
     dma_copy_or_queue(buffer, TEXT_VRAM(menu, buffer), TEXT_SIZE(width, height), 0x20, 0)
 
-#endif // GUARD_MENU_MENU_DRAW_H
+u16 *draw_number_sprites(u8 flags, u32 value, u16 *oam, u16 x, u16 y, u16 width, s32 palette, s32 spacing);
+u8 draw_number_attrs(u8 flags, s32 value, struct OamAttrs *oam, u16 x, u16 y, u16 width);
+u16 *draw_coins_and_time(u16 *oam, u8 hours, u8 minutes, u16 value);
+u16 *draw_file_portraits(u16 *oam, u8 member0Active, u8 member1Active);
+u16 *draw_file_levels(u16 *oam, u8 first, u8 second, u8 onlyFirst);
+u16 *draw_raised_stat(u16 *oam, u8 member, u8 stat);
+u16 *draw_pants_stats(u16 *oam, u8 bro, u8 prevGear, u8 gear, u8 forceDraw);
+u16 *draw_badge_stats(u16 *oam, u8 member, u8 prevRow, u8 row, u8 force);
+u16 *draw_gear_effects(u16 *oam, u8 prev, u8 cur);
+void label_tiles_unpack(u8 *ctx);
+u16 *draw_sprite(u16 *oam, s16 x, s16 y, u8 mode, u8 shape, u8 size, u16 tile, u8 prio, u8 palette, u8 flipH,
+                 u8 flipV);
+u16 *oam_write_attrs(u16 *oam, u16 y, u8 affineMode, u8 objMode, u8 mosaic, u8 is8bpp, u8 shape, u16 x,
+                     u8 matrixOrFlip, u8 size, u16 tile, u8 priority, u8 palette);
+void menu_open(u32 slot, u32 flag);
+
+#endif /* GUARD_MENU_MENU_DRAW_H */
