@@ -402,28 +402,28 @@
 08F62378 mb_koopa_taunt thumb
 08F623D0 mb_koopa_animate_walk thumb
 08F62424 mb_koopa_update thumb
-08F624A4 mb_kind1_set_speed thumb
-08F624CC mb_kind1_set_pose thumb
-08F624F4 mb_kind1_switch_mode thumb
-08F626A0 mb_actor_kick_probe thumb
-08F626EC mb_actor_flip_cb thumb
-08F627DC mb_actor_landing_check thumb
-08F628B8 mb_actor_tick_cb thumb
-08F628F0 mb_actor_state0_setup thumb
-08F629AC mb_actor_state2_wait thumb
-08F629E4 sub_08F629E4 thumb
-08F62AFC mb_actor_state4_turn thumb
-08F62B50 mb_actor_fall_land thumb
-08F62B90 mb_actor_wait_then_turn thumb
-08F62C54 mb_actor_fall_to_walk thumb
-08F62C9C mb_actor_stunned thumb
-08F62D10 mb_actor_state9_setup_next thumb
-08F62D28 mb_actor_state10_step thumb
-08F62D34 mb_actor_turn_and_walk thumb
-08F62D84 mb_actor_frame_cycle thumb
-08F62DE0 mb_actor_walk_frame thumb
-08F62EA0 mb_actor_pose_cycle thumb
-08F62EF0 mb_actor_update thumb
+08F624A4 mb_spiny_set_speed thumb
+08F624CC mb_spiny_set_palette thumb
+08F624F4 mb_spiny_bump thumb
+08F626A0 mb_spiny_on_bump thumb
+08F626EC mb_spiny_on_pow thumb
+08F627DC mb_spiny_land thumb
+08F628B8 mb_spiny_on_last_one thumb
+08F628F0 mb_spiny_setup thumb
+08F629AC mb_spiny_leave_pipe thumb
+08F629E4 mb_spiny_walk thumb
+08F62AFC mb_spiny_enter_pipe thumb
+08F62B50 mb_spiny_knocked_over thumb
+08F62B90 mb_spiny_on_back thumb
+08F62C54 mb_spiny_hop thumb
+08F62C9C mb_spiny_turn thumb
+08F62D10 mb_spiny_kicked thumb
+08F62D28 mb_spiny_fall_out thumb
+08F62D34 mb_spiny_taunt thumb
+08F62D84 mb_spiny_animate_walk thumb
+08F62DE0 mb_spiny_animate_on_back thumb
+08F62EA0 mb_spiny_animate_turn thumb
+08F62EF0 mb_spiny_update thumb
 08F62F70 mb_actor_set_velocity thumb
 08F62FCC mb_actor_flip_over thumb
 08F62FE4 mb_actor_kicked thumb
@@ -962,14 +962,14 @@
 08FA013E gKoopaWalkFrames data size=6
 08FA0144 gKoopaStateTable data size=20
 08FA0164 gKoopaAnimateTable data size=20
-08FA0184 gKind1SpeedTable data size=20
-08FA01A4 gActorPoseTable data size=4
-08FA01A8 gActorCycleTiles data size=6
-08FA01AE gActorCycleLen data size=4
-08FA01B2 gWalkStepFrames data size=16
-08FA01C8 gActorPoseTiles data size=8
-08FA01D0 gActorStateJumpTable data size=34
-08FA0204 gActorStatePostJumpTable data size=34
+08FA0184 gSpinySpeed data size=20
+08FA01A4 gSpinyPalettes data size=4
+08FA01A8 gSpinyWalkTiles data size=6
+08FA01AE gSpinyWalkFrames data size=4
+08FA01B2 gSpinyKickFrames data size=16
+08FA01C8 gSpinyTurnTiles data size=8
+08FA01D0 gSpinyStateTable data size=34
+08FA0204 gSpinyAnimateTable data size=34
 08FA0238 gActorStepFrames data size=C
 08FA0244 gSpawnXTable data size=10
 08FA0254 gActorRiseVx data size=8
