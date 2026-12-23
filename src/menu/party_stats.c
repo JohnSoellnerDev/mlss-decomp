@@ -26,6 +26,7 @@
 #include "struct/obj_list_head.h"
 #include "struct/menu_sound.h"
 #include "struct/sprite.h"
+#include "struct/save_menu.h"
 
 /* One OAM entry, as draw_number_attrs writes it */
 struct OamAttrs
@@ -314,7 +315,7 @@ void pause_menu_draw(struct Task *task)
     memcpy(langTiles, gMapButtonSprites, 0xA);
     menu = (struct PauseMenu *)task->parent;
     oam = gSys.oamCur;
-    if (menu->task.state <= 4)
+    if (menu->task.state <= PAUSE_MAKE_SPRITES)
     {
         return;
     }
@@ -958,7 +959,7 @@ u16 *draw_gear_effects(u16 *oam, u8 oldEffect, u8 newEffect)
 /* Unpacks the letters of the language into the buffer. */
 void label_tiles_unpack(u8 *buffer)
 {
-    const void *tiles = menu_gfx_get(gSys.lang + 7, NULL);
+    const void *tiles = menu_gfx_get(gSys.lang + MENU_GFX_LABELS_LANG, NULL);
     unpack_to(tiles, buffer + 0x840, 0);
 }
 
@@ -999,12 +1000,12 @@ void menu_open(u32 slot, u32 flag)
 {
     if (flag == 0)
     {
-        void *window = heap_new(0x260, 0, gHeapTagPauseMenu, 0);
-        pause_menu_init(window, 8, gHeapTagPauseMenu, slot, -2, flag);
+        struct PauseMenu *menu = heap_new(sizeof(struct PauseMenu), 0, gHeapTagPauseMenu, 0);
+        pause_menu_init(menu, 8, gHeapTagPauseMenu, slot, -2, flag);
     }
     else
     {
-        void *menu = heap_new(0x128, 0, gHeapTagSaveMenu, 0);
+        struct SaveMenu *menu = heap_new(sizeof(struct SaveMenu), 0, gHeapTagSaveMenu, 0);
         save_menu_create(menu, 8, gHeapTagSaveMenu, -2);
     }
 }

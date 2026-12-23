@@ -123,7 +123,7 @@ u16 *pause_items_draw(struct PauseMenu *menu, u16 *oam)
         for (n = 0; n < 2; n++)
             oam = draw_sprite(oam, 0x7C, n * 0x49, 0, 0, 0, TILE_LIST_ARROW, 0, 2, 0, n);
     }
-    if (menu->itemList != PAUSE_KEY_ITEMS)
+    if (menu->itemList != BAG_KEY_ITEMS)
     {
         idx = ITEM_PICK(menu) - menu->itemRow[menu->itemList];
         if (idx < 0)
@@ -133,11 +133,11 @@ u16 *pause_items_draw(struct PauseMenu *menu, u16 *oam)
         {
             u32 tile;
 
-            if (menu->itemList != PAUSE_ITEMS)
+            if (menu->itemList != BAG_ITEMS)
                 tile = menu->beans[idx];
             else
                 tile = menu->items[idx];
-            if (menu->itemList != PAUSE_ITEMS)
+            if (menu->itemList != BAG_ITEMS)
                 tile += 0x1B5;
             else
                 tile = (u16)(0x1AC + gItemTable[tile].icon);
@@ -166,7 +166,7 @@ u16 *pause_items_draw(struct PauseMenu *menu, u16 *oam)
         u16 max[6];
 
         memcpy(max, gStatMaxima, sizeof max);
-        if (menu->itemList == PAUSE_ITEMS && PICKED_ITEM(menu).kind >= ITEM_KIND_RAISE_MAX_HP &&
+        if (menu->itemList == BAG_ITEMS && PICKED_ITEM(menu).kind >= ITEM_KIND_RAISE_MAX_HP &&
             PICKED_ITEM(menu).kind <= ITEM_KIND_RAISE_DEF)
         {
             u8 stat = row->kind - ITEM_KIND_RAISE_MAX_HP;
@@ -183,7 +183,7 @@ u16 *pause_items_draw(struct PauseMenu *menu, u16 *oam)
                 oam = draw_sprite(oam, 0xC2 - bro * 0x70, 0x74, 0, 0, 0, TILE_ARROW, 1, 0, 0, 0);
             }
         }
-        else if (menu->itemList == PAUSE_ITEMS && PICKED_ITEM(menu).kind == ITEM_KIND_RAISE_CHOSEN)
+        else if (menu->itemList == BAG_ITEMS && PICKED_ITEM(menu).kind == ITEM_KIND_RAISE_CHOSEN)
         {
             oam = draw_number_sprites(NUMBER_RIGHT | NUMBER_FONT_1, cur[menu->reelStat], oam,
                                       0xA8 - bro * 0x70, 0x6C, 3, -1, -1);
@@ -222,13 +222,13 @@ u16 *pause_items_draw_labels(struct PauseMenu *menu, u16 *oam)
     for (i = 0; i < 2; i++)
     {
         memcpy(tiles, gStatLabelTiles, sizeof tiles);
-        if (menu->itemList == PAUSE_ITEMS && PICKED_ITEM(menu).kind >= ITEM_KIND_RAISE_MAX_HP &&
+        if (menu->itemList == BAG_ITEMS && PICKED_ITEM(menu).kind >= ITEM_KIND_RAISE_MAX_HP &&
             PICKED_ITEM(menu).kind <= ITEM_KIND_RAISE_DEF)
         {
             oam = DRAW_STAT_NAME(oam, 0x88 - i * 0x70, 0x6C,
                                  (u16)(tiles[PICKED_ITEM(menu).kind - ITEM_KIND_RAISE_MAX_HP] + 0x20));
         }
-        else if (menu->itemList == PAUSE_ITEMS && PICKED_ITEM(menu).kind == ITEM_KIND_RAISE_CHOSEN)
+        else if (menu->itemList == BAG_ITEMS && PICKED_ITEM(menu).kind == ITEM_KIND_RAISE_CHOSEN)
         {
             oam = DRAW_STAT_NAME(oam, 0x88 - i * 0x70, 0x6C, (u16)(tiles[menu->reelStat] + 0x20));
         }

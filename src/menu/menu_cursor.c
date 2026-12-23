@@ -120,98 +120,98 @@
 static inline u8 pause_menu_leave(u32 se)
 {
     play_sound(se, -1);
-    return 2;
+    return PAUSE_LEAVE;
 }
 
 /* One frame of the open menu: waits while a page slides in or out, else runs the page. On the gear page the icon of a
- * gear that is put on flies to its place first. Returns 2 when the menu is to close. */
-u8 pause_menu_input(struct PauseMenu *obj)
+ * gear that is put on flies to its place first. Returns PAUSE_LEAVE when the menu is to close. */
+u8 pause_menu_input(struct PauseMenu *menu)
 {
-    struct PaletteFader *menu;
+    struct PaletteFader *fader;
 
-    if (obj->busy != 0)
+    if (menu->busy != 0)
     {
-        menu = obj->fader;
-        if (menu->fadeFrames - menu->fadeLevel == 5)
+        fader = menu->fader;
+        if (fader->fadeFrames - fader->fadeLevel == 5)
         {
-            palette_fade_hold(menu);
-            obj->busy = 2;
+            palette_fade_hold(fader);
+            menu->busy = 2;
         }
-        if (obj->busy == 2)
+        if (menu->busy == 2)
         {
-            if (obj->page <= PAUSE_PAGE_MAP)
+            if (menu->page <= PAUSE_PAGE_MAP)
             {
-                palette_fade_resume(obj->fader, 1);
-                obj->busy = 3;
+                palette_fade_resume(menu->fader, 1);
+                menu->busy = 3;
             }
         }
-        else if (obj->busy == 3)
+        else if (menu->busy == 3)
         {
-            if ((u8)palette_fade_state(obj->fader) == 0)
+            if ((u8)palette_fade_state(menu->fader) == 0)
             {
-                obj->busy = 0;
-                if (obj->page == PAUSE_PAGE_ITEMS && obj->itemList == PAUSE_KEY_ITEMS)
-                    sprite_turn_on(obj->item);
+                menu->busy = 0;
+                if (menu->page == PAUSE_PAGE_ITEMS && menu->itemList == BAG_KEY_ITEMS)
+                    sprite_turn_on(menu->item);
             }
         }
         return 0;
     }
-    if (obj->mode != PAUSE_MODE_PLAYER && menu_script_mode(obj->script) == 0)
+    if (menu->mode != PAUSE_MODE_PLAYER && menu_script_mode(menu->script) == 0)
     {
-        menu_script_freeze(obj->script);
-        return 2;
+        menu_script_freeze(menu->script);
+        return PAUSE_LEAVE;
     }
-    switch (obj->page)
+    switch (menu->page)
     {
     case PAUSE_PAGE_OVERVIEW:
-        if (pause_overview_input(obj) == 2)
-            return 2;
+        if (pause_overview_input(menu) == PAUSE_LEAVE)
+            return PAUSE_LEAVE;
         break;
     case PAUSE_PAGE_ITEMS:
-        pause_items_input(obj);
+        pause_items_input(menu);
         break;
     case PAUSE_PAGE_GEAR:
-        if (obj->gearSwap == 1)
+        if (menu->gearSwap == 1)
         {
-            if (spline_path_step(obj->spline, &obj->iconX, &obj->iconY) == 0)
+            if (spline_path_step(menu->spline, &menu->iconX, &menu->iconY) == 0)
             {
                 u8 *rows[3];
                 u32 row;
 
-                rows[0] = obj->pants;
-                rows[1] = obj->badges;
-                rows[2] = obj->accessories;
-                sprite_set_anim(obj->badge, 6, -1, NULL, 0);
-                sprite_turn_on(obj->badge);
-                obj->badge->flags.bits.mode = ANIM_VANISH;
-                row = GEAR_LIST(obj);
-                gear_equip(row, rows[row][obj->gearCursor], obj->gearBro, 0);
-                obj->gearSwap = 2;
-                PAUSE_REDRAW(obj);
+                rows[0] = menu->pants;
+                rows[1] = menu->badges;
+                rows[2] = menu->accessories;
+                sprite_set_anim(menu->badge, 6, -1, NULL, 0);
+                sprite_turn_on(menu->badge);
+                menu->badge->flags.bits.mode = ANIM_VANISH;
+                row = GEAR_LIST(menu);
+                gear_equip(row, rows[row][menu->gearCursor], menu->gearBro, 0);
+                menu->gearSwap = 2;
+                PAUSE_REDRAW(menu);
                 play_sound(SE_ITEM_USED, -1);
             }
         }
-        else if (obj->gearSwap == 2)
+        else if (menu->gearSwap == 2)
         {
-            if (obj->badge->flags.bits.animDone)
-                obj->gearSwap = 0;
+            if (menu->badge->flags.bits.animDone)
+                menu->gearSwap = 0;
         }
         else
         {
-            pause_gear_input(obj);
+            pause_gear_input(menu);
         }
         break;
     case PAUSE_PAGE_STATUS:
-        pause_status_input(obj);
+        pause_status_input(menu);
         break;
     case PAUSE_PAGE_MAP:
-        pause_map_input(obj);
+        pause_map_input(menu);
         break;
     }
     return 0;
 }
 
-/* The overview: Up and Down choose a page, A opens it, B or Select closes the menu (returns 2). */
+/* The overview: Up and Down choose a page, A opens it, B or Select closes the menu (returns PAUSE_LEAVE). */
 u8 pause_overview_input(struct PauseMenu *menu)
 {
     struct KeyRecord *menuKeys = menu->keys;
@@ -340,7 +340,7 @@ u8 pause_overview_input(struct PauseMenu *menu)
     else if (menuKeys->pressed & B_BUTTON)
     {
         play_sound(SE_MENU_BACK, -1);
-        return 2;
+        return PAUSE_LEAVE;
     }
     else if (*(u32 *)menuKeys == 0x40004)
     {
@@ -421,14 +421,14 @@ static inline u16 item_details_bgcnt(struct PauseMenu *menu)
         if ((obj)->itemCount[(obj)->itemList] != 1)                                                          \
             play_sound(SE_MENU_MOVE, -1);                                                                    \
         ITEM_CURSOR_PLACE(obj);                                                                              \
-        if ((obj)->itemList == PAUSE_ITEMS)                                                                  \
+        if ((obj)->itemList == BAG_ITEMS)                                                                    \
         {                                                                                                    \
             if ((u8)(CHOSEN_ITEM_KIND(obj) - 4) <= 5)                                                        \
                 REG_BUF_BG2CNT = item_details_bgcnt(obj);                                                    \
             else                                                                                             \
                 REG_BUF_BG2CNT = (((obj)->vramEnd / 0x800) << 8) | 2;                                        \
         }                                                                                                    \
-        else if ((obj)->itemList == PAUSE_KEY_ITEMS)                                                         \
+        else if ((obj)->itemList == BAG_KEY_ITEMS)                                                           \
         {                                                                                                    \
             if ((oldSprite) != gKeyItemTable[(obj)->keyItems[(obj)->itemPick[(obj)->itemList]]].sprite)      \
             {                                                                                                \
@@ -447,24 +447,25 @@ static inline u16 item_details_bgcnt(struct PauseMenu *menu)
     }
 
 /* Another list is shown. */
-#define ITEM_LIST_CHANGED(obj)                                                                        \
-    {                                                                                                 \
-        u8 kind_;                                                                                     \
-                                                                                                      \
-        if ((obj)->itemCount[(obj)->itemList] == 0)                                                   \
-            sprite_turn_off((obj)->cursor);                                                           \
-        else                                                                                          \
-            sprite_turn_on((obj)->cursor);                                                            \
-        if ((obj)->itemList == PAUSE_KEY_ITEMS)                                                       \
-            sprite_turn_on((obj)->item);                                                              \
-        else if ((obj)->itemList == PAUSE_ITEMS && (kind_ = CHOSEN_ITEM_KIND(obj)) > 3 && kind_ <= 9) \
-            REG_BUF_BG2CNT = item_details_bgcnt(obj);                                                 \
-        else                                                                                          \
-            REG_BUF_BG2CNT = (((obj)->vramEnd / 0x800) << 8) | 2;                                     \
-        play_sound(SE_MENU_MOVE, -1);                                                                 \
-        ITEM_CURSOR_PLACE(obj);                                                                       \
-        PAUSE_REDRAW(obj);                                                                            \
-        (obj)->reelMode = STAT_REEL_ROLLS;                                                            \
+#define ITEM_LIST_CHANGED(obj)                                                                              \
+    {                                                                                                       \
+        u8 kind_;                                                                                           \
+                                                                                                            \
+        if ((obj)->itemCount[(obj)->itemList] == 0)                                                         \
+            sprite_turn_off((obj)->cursor);                                                                 \
+        else                                                                                                \
+            sprite_turn_on((obj)->cursor);                                                                  \
+        if ((obj)->itemList == BAG_KEY_ITEMS)                                                               \
+            sprite_turn_on((obj)->item);                                                                    \
+        else if ((obj)->itemList == BAG_ITEMS &&                                                            \
+                 (kind_ = CHOSEN_ITEM_KIND(obj)) >= ITEM_KIND_RAISE_MAX_HP && kind_ <= ITEM_KIND_RAISE_DEF) \
+            REG_BUF_BG2CNT = item_details_bgcnt(obj);                                                       \
+        else                                                                                                \
+            REG_BUF_BG2CNT = (((obj)->vramEnd / 0x800) << 8) | 2;                                           \
+        play_sound(SE_MENU_MOVE, -1);                                                                       \
+        ITEM_CURSOR_PLACE(obj);                                                                             \
+        PAUSE_REDRAW(obj);                                                                                  \
+        (obj)->reelMode = STAT_REEL_ROLLS;                                                                  \
     }
 
 /* The items page with its three lists. Up and Down choose an item, L and R another list, A picks an item and then the bro
@@ -654,7 +655,7 @@ u8 pause_items_input(struct PauseMenu *menu)
             u16 oldSprite;
             u8 place;
 
-            if (menu->itemList == PAUSE_KEY_ITEMS)
+            if (menu->itemList == BAG_KEY_ITEMS)
                 oldSprite = gKeyItemTable[menu->keyItems[menu->itemPick[menu->itemList]]].sprite;
             if (menu->itemPick[menu->itemList] == 0)
                 menu->itemPick[menu->itemList] = count - 1;
@@ -674,7 +675,7 @@ u8 pause_items_input(struct PauseMenu *menu)
                 u16 oldSprite;
                 u8 place;
 
-                if (menu->itemList == PAUSE_KEY_ITEMS)
+                if (menu->itemList == BAG_KEY_ITEMS)
                     oldSprite = gKeyItemTable[menu->keyItems[menu->itemPick[menu->itemList]]].sprite;
                 if (menu->itemPick[menu->itemList] == menu->itemCount[menu->itemList] - 1)
                     menu->itemPick[menu->itemList] = 0;
@@ -742,7 +743,7 @@ u8 pause_items_input(struct PauseMenu *menu)
                     if (menu->keys->pressed & B_BUTTON)
                     {
                         PAUSE_PAGE_FADE(menu);
-                        if (menu->itemList == PAUSE_KEY_ITEMS)
+                        if (menu->itemList == BAG_KEY_ITEMS)
                             sprite_turn_off(menu->item);
                         menu->page = PAUSE_SLIDE_ITEMS;
                         menu->dispcnt = PAUSE_DISPCNT(DISPCNT_BG1_ON | DISPCNT_BG2_ON | DISPCNT_WIN0_ON);
@@ -759,9 +760,9 @@ u8 pause_items_input(struct PauseMenu *menu)
                     }
                     if (menu->keys->pressed & L_BUTTON)
                     {
-                        if (menu->itemList == PAUSE_KEY_ITEMS)
+                        if (menu->itemList == BAG_KEY_ITEMS)
                             sprite_turn_off(menu->item);
-                        if (menu->itemList == PAUSE_ITEMS)
+                        if (menu->itemList == BAG_ITEMS)
                             menu->itemList = 2;
                         else
                             menu->itemList--;
@@ -769,9 +770,9 @@ u8 pause_items_input(struct PauseMenu *menu)
                     }
                     else if (menu->keys->pressed & R_BUTTON)
                     {
-                        if (menu->itemList == PAUSE_KEY_ITEMS)
+                        if (menu->itemList == BAG_KEY_ITEMS)
                             sprite_turn_off(menu->item);
-                        if (menu->itemList == PAUSE_BEANS)
+                        if (menu->itemList == BAG_BEANS)
                             menu->itemList = 0;
                         else
                             menu->itemList++;

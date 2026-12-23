@@ -464,23 +464,23 @@ void shop_menu_step(struct ShopMenu *menu)
         }
         menu->broPick = 0;
         menu->textMap = heap_new_array(0x800, 1, gHeapTagShopTextMap, 1);
-        dma_copy_or_queue(menu->textMap, (void *)0x0600D000, 0x800, 0x20, 1);
+        dma_copy_or_queue(menu->textMap, BG_MAP(26), 0x800, 0x20, 1);
         menu->task.state = SHOP_LOAD_SPRITES;
         break;
     }
     case SHOP_LOAD_SPRITES:
         gUnpackMode = NULL;
         gSys.palMask = 0;
-        menu->packed = menu_gfx_get(0, NULL);
+        menu->packed = menu_gfx_get(MENU_GFX_SPRITES, NULL);
         menu->gfxSize = read_packed_length(menu->packed);
         menu->unpacked = heap_alloc_block(1, menu->gfxSize, gHeapTagShopUnpack);
         gRamDecompressRoutine(menu->packed, menu->unpacked);
-        menu->packed = menu_gfx_get(gSys.lang + 1, NULL);
+        menu->packed = menu_gfx_get(gSys.lang + MENU_GFX_SPRITES_LANG, NULL);
         unpack_to(menu->packed, menu->unpacked + 0x1400, 0);
         menu->task.state = SHOP_COPY_SPRITES;
         break;
     case SHOP_COPY_SPRITES:
-        CpuCopy32(menu->unpacked, (void *)0x06010400, menu->gfxSize);
+        CpuCopy32(menu->unpacked, OBJ_TILES(0x20), menu->gfxSize);
         heap_free(menu->unpacked);
         menu->task.state = SHOP_INIT_SPRITES;
         break;
@@ -496,7 +496,7 @@ void shop_menu_step(struct ShopMenu *menu)
         menu->script = menu_script_init(heap_new(sizeof(struct MenuScript), 0, gHeapTagShopScript, 0), 7,
                                         gHeapTagShopScript);
         menu->script->task.parent = &menu->task;
-        MEM_FILL(0, (void *)0x06008000, 0x4000);
+        MEM_FILL(0, BG_TILES(2, 0), 0x4000);
         menu->textHeap =
             menu_script_init_text(menu->script, 0, 0xF, 0x06008000, 0x4B00, menu->textMap, 0, 0x7000, 0xF, 1);
         menu->redraw = SHOP_TEXTS_ALLOC;
@@ -505,18 +505,17 @@ void shop_menu_step(struct ShopMenu *menu)
         break;
     case SHOP_LOAD_TILES:
         menu->vramEnd = 0;
-        menu->packed = menu_gfx_get(0x31, NULL);
+        menu->packed = menu_gfx_get(MENU_GFX_SHOP_BG, NULL);
         menu->mapSize = read_packed_length(menu->packed);
         menu->unpacked = heap_alloc_block(1, menu->mapSize, gHeapTagShopUnpack);
         gRamDecompressRoutine(menu->packed, menu->unpacked);
         menu->task.state = SHOP_COPY_TILES;
         break;
     case SHOP_COPY_TILES:
-        CpuCopy32(menu->unpacked, (void *)(menu->vramEnd + 0x06000000), menu->mapSize);
+        CpuCopy32(menu->unpacked, (void *)(menu->vramEnd + VRAM), menu->mapSize);
         heap_free(menu->unpacked);
         menu->vramEnd += menu->mapSize;
-        if (MOD(menu->vramEnd, 0x800) != 0)
-            menu->vramEnd = DIV(menu->vramEnd, 0x800) * 0x800 + 0x800;
+        VRAM_END_ROUND_UP(menu);
         menu->task.state = SHOP_LOAD_MAPS;
         break;
     case SHOP_LOAD_MAPS:
@@ -531,11 +530,10 @@ void shop_menu_step(struct ShopMenu *menu)
             {
                 menu->packed = menu_gfx_get(ids[i], NULL);
                 menu->maps[i] = menu->vramEnd;
-                MEM_FILL(0, (void *)(menu->vramEnd + 0x06000000), 0x800);
-                menu->mapSize = unpack_to(menu->packed, (void *)(menu->vramEnd + 0x06000000), 0);
+                MEM_FILL(0, (void *)(menu->vramEnd + VRAM), 0x800);
+                menu->mapSize = unpack_to(menu->packed, (void *)(menu->vramEnd + VRAM), 0);
                 menu->vramEnd += menu->mapSize;
-                if (MOD(menu->vramEnd, 0x800) != 0)
-                    menu->vramEnd = DIV(menu->vramEnd, 0x800) * 0x800 + 0x800;
+                VRAM_END_ROUND_UP(menu);
             }
             menu->task.state = SHOP_INIT_BGS;
         }
@@ -546,9 +544,9 @@ void shop_menu_step(struct ShopMenu *menu)
         s32 len;
 
         if (gSys.gbPlayer == 0)
-            menu->packed = menu_gfx_get(0x32, &len);
+            menu->packed = menu_gfx_get(MENU_GFX_SHOP_PALETTES, &len);
         else
-            menu->packed = menu_gfx_get(0x33, &len);
+            menu->packed = menu_gfx_get(MENU_GFX_SHOP_PALETTES_GBPLAYER, &len);
         CpuCopy32(menu->packed, BG_PALETTE(0), len);
         gSys.bgPalDirty = 0xFFFF;
         REG_BUF_BG0VOFS = REG_BUF_BG1HOFS = 0;

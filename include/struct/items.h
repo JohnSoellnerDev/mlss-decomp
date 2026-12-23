@@ -64,12 +64,13 @@ enum Goods
 /* The end of a list of items */
 #define ITEM_NONE 0xFF
 
-/* The lists of item_list_fill */
+/* What the bros carry: the lists of the items page and of item_list_fill */
 enum Bag
 {
     BAG_ITEMS,
     BAG_KEY_ITEMS,
-    BAG_BEANS
+    BAG_BEANS,
+    BAGS
 };
 
 /* Whom an item can be used on (item_find_target) besides Mario (0) and Luigi (1) */

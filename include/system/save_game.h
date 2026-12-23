@@ -69,4 +69,33 @@ void save_menu_fade_in(struct SaveMenu *obj);
 u16 *save_menu_draw_levels(struct SaveMenu *view, u16 *oam);
 void *save_menu_draw_task_create(struct Task *obj, u8 kind, const u8 *tag);
 
+/* The graphics of the menus in gMenuGfx (menu_gfx_get). _LANG: one entry per language */
+enum MenuGfx
+{
+    MENU_GFX_SPRITES, /* of the pause menu and the shop */
+    MENU_GFX_SPRITES_LANG,
+    MENU_GFX_SAVE_SPRITES = 6,
+    MENU_GFX_LABELS_LANG,
+    MENU_GFX_PAUSE_BG = 0xD,
+    MENU_GFX_PAUSE_BG_LANG,
+    MENU_GFX_PAUSE_PALETTES = 0x13,
+    MENU_GFX_PAUSE_PALETTES_GBPLAYER,
+    MENU_GFX_SAVE_BG = 0x25,
+    MENU_GFX_SAVE_BG_LANG,
+    MENU_GFX_SAVE_PALETTES = 0x2B,
+    MENU_GFX_SAVE_PALETTES_GBPLAYER,
+    MENU_GFX_SAVE_SLOT_MAP = 0x2E, /* the box of a slot without bros */
+    MENU_GFX_SAVE_FRAME_MAP,
+    MENU_GFX_SHOP_BG = 0x31,
+    MENU_GFX_SHOP_PALETTES,
+    MENU_GFX_SHOP_PALETTES_GBPLAYER
+};
+
+/* the next map starts at a multiple of its size */
+#define VRAM_END_ROUND_UP(menu)                                            \
+    {                                                                      \
+        if (MOD((menu)->vramEnd, 0x800) != 0)                              \
+            (menu)->vramEnd = DIV((menu)->vramEnd, 0x800) * 0x800 + 0x800; \
+    }
+
 #endif /* GUARD_SYSTEM_SAVE_GAME_H */

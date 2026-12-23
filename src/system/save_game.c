@@ -42,6 +42,7 @@
 #include "struct/sprite.h"
 #include "struct/task.h"
 #include "struct/file_select.h"
+#include "struct/save_menu.h"
 #include "struct/menu_sound.h"
 
 /* FileSelect.task.state */
@@ -66,18 +67,6 @@ enum FileSelectState
     FILE_SELECT_CLOSE
 };
 
-/* The graphics of the file select screen and the save menu in gMenuGfx (menu_gfx_get) */
-enum SaveMenuGfx
-{
-    MENU_GFX_SAVE_SPRITES = 6,
-    MENU_GFX_SAVE_BG = 0x25,
-    MENU_GFX_SAVE_BG_LANG, /* its tiles with words, one entry per language */
-    MENU_GFX_SAVE_PALETTES = 0x2B,
-    MENU_GFX_SAVE_PALETTES_GBPLAYER,
-    MENU_GFX_SAVE_SLOT_MAP = 0x2E, /* the box of a slot without bros */
-    MENU_GFX_SAVE_FRAME_MAP
-};
-
 #define MENU_LANG_TILES 0x1400 /* offset of the tiles with words */
 
 /* Both screens: the text and the frame, and BG2 with the box of the slot if it isn't in use or shows Mario alone */
@@ -89,13 +78,6 @@ enum SaveMenuGfx
 /* BG control for the tile map at offset map of VRAM */
 #define SLOT_MAP_BGCNT(map) (((map) >> 11) & 0x1F) << 8 | BGCNT_PRIORITY(2)
 #define SLOT_MAP_BGCNT_AT(map) ((map) >> 11) << 8 | BGCNT_PRIORITY(2)
-
-/* the next map starts at a multiple of its size */
-#define VRAM_END_ROUND_UP(obj)                                           \
-    {                                                                    \
-        if (MOD((obj)->vramEnd, 0x800) != 0)                             \
-            (obj)->vramEnd = DIV((obj)->vramEnd, 0x800) * 0x800 + 0x800; \
-    }
 
 /* unpacks tile map `entry` of the menu graphics to the end of the background data, its offset goes to map */
 #define LOAD_TILE_MAP(obj, map, entry)                                                \
@@ -2444,70 +2426,6 @@ enum SaveMenuRow
 #define SAVE_MENU_ANSWER_Y(row) ((row) * 13 + 86)
 
 #define SAVE_TIMER_WRITING 0xFF /* SaveMenu.timer: the blocks are being written */
-
-struct SaveMenu
-{
-    struct Task task;
-    struct Task *drawTask;
-    struct PaletteFader *fader;
-    struct MenuScript *script; /* owns the text layer */
-    struct Sprite *cursor;
-    struct Sprite *oldHeroes[2]; /* the bros of the save in the slot */
-    struct Sprite *newHeroes[2]; /* the bros now; below the screen until the game is saved */
-    struct Sprite *writer; /* uncovers the area's new name from left to right */
-    struct Sprite *eraser; /* covers the old one from right to left */
-    struct Sprite *writerDone; /* takes the writer's place at the end of the name */
-    struct Sprite *cover[5]; /* the animation during which the new bros replace the old ones */
-    struct SaveFile *saveFile;
-    u16 slotMask; /* what obj_palettes_load returned, not read */
-    u8 songMask;
-    u8 songs[2];
-    u8 unk65;
-    u8 unk66;
-    u8 redraw; /* SAVE_MENU_REDRAW_TEXT, ...: what save_menu_draw_text has to do */
-    u8 redrawPart; /* REDRAW_* */
-    u8 fading; /* set by save_menu_fade_in/out, cleared once the fade is done */
-    u8 filler6A[0x6C - 0x6A];
-    struct TileHeap *tileHeap;
-    struct SaveSlotInfo slot; /* the save in the slot */
-    struct KeyRecord *keys;
-    s32 objTilesSize;
-    const u8 *packed; /* the graphics being unpacked */
-    u8 *unpacked;
-    s32 bgSize; /* of the data unpacked last */
-    u16 vramEnd; /* where the next background data goes */
-    u16 dispcnt; /* what save_menu_fade_in restores */
-    u16 timer;
-    u16 savedKeyMask; /* the key settings from before the menu was opened */
-    u8 savedKeyDelay;
-    u8 savedKeyInterval;
-    u8 rowY[3]; /* cursor Y of each row */
-    u8 row; /* enum SaveMenuRow, SAVE_MENU_CONFIRM */
-    u8 choice; /* row of the question: 0 yes, 1 no; 0x80 once the game is being saved */
-    u8 marioAlone; /* OLD_SAVE_IN_113, NEW_SAVE_IN_113 */
-    u8 slotFlags; /* SLOT_* */
-    u8 showNew; /* the new save is shown instead of the old one */
-    u8 nameReady; /* the new name is drawn: the save may be written */
-    u8 saving; /* 2: yes */
-    u8 oldNameWidth;
-    u8 newNameWidth;
-    u8 newNameStart; /* width of the new name's first part */
-    u8 nameWritten; /* the writer is at the end of the name */
-    u8 nameStep; /* save_menu_step_name's step, 1-8 */
-    u8 fillerB9;
-    u16 nextBlock; /* EEPROM block to write next, 0xFFFF: a write failed */
-    u16 textPos; /* characters of the text while saving printed so far, 0: a new text */
-    vu16 win0H; /* set at the next redraw, unless 0 */
-    u16 maps
-        [3]; /* VRAM offsets of the tilemaps: the frame, the empty slot, a slot with a save in area 0x113 */
-    u8 fillerC6[0xC8 - 0xC6];
-    u16 *map; /* of the text, copied to VRAM */
-    struct TextPrinter printers[3]; /* the lines of the box with the question */
-    struct TextPrinter areaPrinter; /* the name of the slot's area */
-    u8 filler11C[0x120 - 0x11C];
-    u8 *boxTiles;
-    u8 *areaTiles;
-};
 
 /* The area entry the selected save slot was written in. */
 static inline u32 save_area_entry(struct SaveFile *file)

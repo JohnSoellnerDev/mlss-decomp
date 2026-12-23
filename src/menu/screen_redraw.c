@@ -728,14 +728,14 @@ void pause_texts_redraw(struct PauseMenu *menu)
             if (menu->redrawStep == 1)
             {
                 TEXT_CLEAR(menu->description, TEXT_AREA_DESCRIPTION);
-                if (menu->itemList == PAUSE_ITEMS && menu->itemCount[PAUSE_ITEMS] != 0)
+                if (menu->itemList == BAG_ITEMS && menu->itemCount[BAG_ITEMS] != 0)
                     draw_text(menu->description, 0x1B, 0, 6,
                               gItemTable[menu->items[ITEM_PICK(menu)]].names[gSys.lang][1], TEXT_NORMAL);
-                else if (menu->itemList == PAUSE_KEY_ITEMS && menu->itemCount[PAUSE_KEY_ITEMS] != 0)
+                else if (menu->itemList == BAG_KEY_ITEMS && menu->itemCount[BAG_KEY_ITEMS] != 0)
                     draw_text(menu->description, 0x1B, 0, y,
                               gKeyItemTable[menu->keyItems[ITEM_PICK(menu)]].names[gSys.lang][1],
                               TEXT_NORMAL);
-                else if (menu->itemList == PAUSE_BEANS && menu->itemCount[PAUSE_BEANS] != 0)
+                else if (menu->itemList == BAG_BEANS && menu->itemCount[BAG_BEANS] != 0)
                     draw_text(menu->description, 0x1B, 0, y,
                               gBeanTable[menu->beans[ITEM_PICK(menu)]].names[gSys.lang][1], TEXT_NORMAL);
                 TEXT_SHOW(menu, menu->description, TEXT_AREA_DESCRIPTION);
@@ -749,7 +749,7 @@ void pause_texts_redraw(struct PauseMenu *menu)
                 s32 pal = TEXT_NORMAL;
                 u8 ids[3] = { menu->items[idx], menu->keyItems[idx], menu->beans[idx] };
 
-                if (menu->itemList == PAUSE_ITEMS)
+                if (menu->itemList == BAG_ITEMS)
                 {
                     if ((menu->itemPick[menu->itemList] & ITEM_CHOSEN) &&
                         menu->itemRow[menu->itemList] != row)
@@ -766,7 +766,7 @@ void pause_texts_redraw(struct PauseMenu *menu)
                     if (!(gItemTable[ids[menu->itemList]].flags & 1))
                         pal = TEXT_GREYED;
                 }
-                if (menu->itemList == PAUSE_ITEMS)
+                if (menu->itemList == BAG_ITEMS)
                 {
                     if (menu->redrawStep == 1)
                         draw_text_number(menu->list, 0x12, 0x90, row * 11, gParty->items[ids[menu->itemList]],
@@ -775,13 +775,13 @@ void pause_texts_redraw(struct PauseMenu *menu)
                         draw_text(menu->list, 0x12, 0x20, row * 11,
                                   gItemTable[ids[menu->itemList]].names[*lang][0], pal);
                 }
-                else if (menu->itemList == PAUSE_KEY_ITEMS)
+                else if (menu->itemList == BAG_KEY_ITEMS)
                 {
                     if (menu->redrawStep == 2)
                         draw_text(menu->list, 0x12, 0x20, row * 11,
                                   gKeyItemTable[ids[menu->itemList]].names[*lang][0], pal);
                 }
-                else if (menu->itemList == PAUSE_BEANS)
+                else if (menu->itemList == BAG_BEANS)
                 {
                     if (menu->redrawStep == 1)
                         draw_text_number(menu->list, 0x12, 0x90, row * 11, gParty->beans[ids[menu->itemList]],

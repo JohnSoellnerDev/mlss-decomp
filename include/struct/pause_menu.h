@@ -79,6 +79,36 @@ enum MenuTweenMode
     TWEEN_IN_TIME /* is there after `duration` frames */
 };
 
+/* PauseMenu.task.state */
+enum PauseMenuState
+{
+    PAUSE_SETUP,
+    PAUSE_UNPACK_SPRITES,
+    PAUSE_COPY_SPRITES,
+    PAUSE_INIT_SPRITES,
+    PAUSE_MAKE_SPRITES,
+    PAUSE_MAKE_TEXTS,
+    PAUSE_LOAD_MAP_PICTURE,
+    PAUSE_UNPACK_TILES,
+    PAUSE_COPY_TILES,
+    PAUSE_LOAD_MAPS,
+    PAUSE_SET_DISPLAY,
+    PAUSE_WAIT_UNPACK,
+    PAUSE_FADE_IN, /* once the page has changed */
+    PAUSE_WAIT_FADE_IN,
+    PAUSE_SHOW_TITLE,
+    PAUSE_WAIT_TITLE,
+    PAUSE_OPEN, /* runs the page */
+    PAUSE_RUN_SCRIPT = 19, /* before the title; not for a menu that the player has opened */
+    PAUSE_FADE_OUT,
+    PAUSE_CLOSE
+};
+
+#define PAUSE_LEAVE 2 /* pause_menu_input returns this when the menu is to close, else 0 */
+
+#define PAUSE_LAYERS 4 /* PauseMenu.layers */
+#define PAUSE_TWEENS 12 /* PauseMenu.tweens */
+
 /* PauseMenu.page */
 enum PauseMenuPage
 {
@@ -115,7 +145,7 @@ struct PauseMenu
     struct Sprite *neonEggs[7];
     struct Sprite *badge;
     struct BgLayer *layers; /* the slider, then the layers of BG2, BG1 and BG0 */
-    u8 items[26]; /* the lists of enum PauseItemList */
+    u8 items[26]; /* the lists of enum Bag */
     u8 keyItems[52];
     u8 beans[4];
     u8 pants[46]; /* the lists of enum GearList */
@@ -161,7 +191,7 @@ struct PauseMenu
     u8 itemPick[3]; /* per item list: entry under the cursor, bit 7: ITEM_CHOSEN */
     u8 itemRow[3]; /* per item list: rows it is scrolled by */
     u8 itemCount[3]; /* per item list: number of entries */
-    u8 itemList; /* enum PauseItemList: the one shown */
+    u8 itemList; /* enum Bag: the one shown */
     u8 filler195;
     u8 target; /* bro the chosen item is for, or ITEM_TARGET_* */
     u8 rebuildItem; /* the item's sprite has to be set up again */
@@ -217,15 +247,6 @@ enum SlideState
 
 /* BGxCNT of a layer whose tilemap lies at `base` in VRAM */
 #define PAUSE_BGCNT(base, priority) (((base) >> 11) << 8 | (priority))
-
-/* the lists of the items page */
-enum PauseItemList
-{
-    PAUSE_ITEMS,
-    PAUSE_KEY_ITEMS,
-    PAUSE_BEANS,
-    PAUSE_ITEM_LISTS
-};
 
 /* PauseMenu.itemPick: the item is chosen, now its target is */
 #define ITEM_CHOSEN 0x80
