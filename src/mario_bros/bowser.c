@@ -9,6 +9,7 @@
 #include "mario_bros/heap.h"
 #include "mario_bros/m4a.h"
 #include "mario_bros/main.h"
+#include "mario_bros/song.h"
 #include "mario_bros/sprite.h"
 #include "mario_bros/sprite_list.h"
 
@@ -47,7 +48,7 @@ void mb_bowser_hop(struct MbActor *actor, u8 cell)
     actor->frame = 0;
     actor->frameTimer = 0;
     actor->state = BOWSER_THROWN;
-    m4a_song_start(57);
+    m4a_song_start(SONG_BOWSER);
 }
 
 void mb_bowser_on_bump(struct MbActor *actor)
@@ -77,7 +78,7 @@ void mb_bowser_on_pow(struct MbActor *actor)
     actor->frame = 0;
     actor->frameTimer = 0;
     actor->state = BOWSER_THROWN;
-    m4a_song_start(25);
+    m4a_song_start(SONG_BUMP);
 }
 
 /* What is below him: air, a floor that is just hit from below, or a floor on which he stands. After a throw he bounces. */
@@ -426,7 +427,7 @@ void mb_flame_setup(struct MbActor *actor)
     actor->onLastOne = mb_actor_no_step;
     actor->timer = 0;
     actor->state++;
-    m4a_song_start(44);
+    m4a_song_start(SONG_FLAME);
 }
 
 /* FLAME_BURN: it hurts only while it is large. */

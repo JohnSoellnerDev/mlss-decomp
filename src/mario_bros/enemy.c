@@ -8,6 +8,8 @@
 #include "mario_bros/m4a.h"
 #include "mario_bros/main.h"
 #include "mario_bros/pipe.h"
+#include "mario_bros/player.h"
+#include "mario_bros/song.h"
 #include "mario_bros/sprite_list.h"
 
 #define NO_PLAYER 0xFF
@@ -105,7 +107,7 @@ void mb_show_points(s32 x, s32 y, u16 points, u8 player)
         index = mb_effect_spawn(EFFECT_POINTS, x, y - (16 << 8));
         if (index != NO_EFFECT)
             gMb.effects[index]->tile = points;
-        m4a_song_start(205);
+        m4a_song_start(SONG_COMBO_LIFE);
         index = mb_effect_spawn(EFFECT_POINTS, x, y);
         if (index != NO_EFFECT)
             gMb.effects[index]->tile = POINTS_3200;
@@ -341,16 +343,17 @@ void mb_enemy_kick(u8 index, u8 toRight)
         {
             struct MbPlayer *player = gMb.players[index];
 
-            if (!(player->state >= 8 && player->state <= 12) && player->state != PLAYER_CONTINUE)
+            if (!(player->state >= PLAYER_HIT && player->state <= PLAYER_BUBBLE) &&
+                player->state != PLAYER_CONTINUE)
             {
-                player->state = 16;
+                player->state = PLAYER_FINISHED;
                 i++;
             }
         }
         gMb.game->timer = 0;
         if (i >= gMb.game->playerMax + 1)
             gMb.phase = CLASSIC_CLEARED;
-        m4a_song_start(3);
+        m4a_song_start(SONG_CLEARED);
     }
 }
 
@@ -384,7 +387,7 @@ void mb_actor_fall_out(struct MbActor *actor, u8 nextState)
     if (y > 496 << 8)
     {
         mb_enemy_splash(actor);
-        m4a_song_start(27);
+        m4a_song_start(SONG_SPLASH);
         if (gMbGameKind == GAME_CLASSIC)
         {
             mb_actor_remove(actor);

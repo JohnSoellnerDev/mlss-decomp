@@ -7,6 +7,7 @@
 #include "mario_bros/m4a.h"
 #include "mario_bros/main.h"
 #include "mario_bros/pipe.h"
+#include "mario_bros/song.h"
 #include "mario_bros/sprite_list.h"
 
 void mb_spiny_set_speed(struct MbActor *actor)
@@ -101,7 +102,7 @@ void mb_spiny_bump(struct MbActor *actor, u8 cell)
     actor->frameTimer = 0;
     actor->untouchable = 0;
     actor->edgeTimer = 0;
-    m4a_song_start(25);
+    m4a_song_start(SONG_BUMP);
 }
 
 void mb_spiny_on_bump(struct MbActor *actor)
@@ -251,7 +252,7 @@ void mb_spiny_leave_pipe(struct MbActor *actor)
         actor->untouchable = 0;
         actor->inAir = 1;
         actor->state = SPINY_WALK;
-        m4a_song_start(21);
+        m4a_song_start(SONG_KOOPA);
     }
 }
 

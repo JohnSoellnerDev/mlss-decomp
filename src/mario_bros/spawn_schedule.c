@@ -4,6 +4,7 @@
 #include "mario_bros/actor_slots.h"
 #include "mario_bros/fireball.h"
 #include "mario_bros/main.h"
+#include "mario_bros/player.h"
 
 /* mb_actor_spawn returns 0xFFFF when there is no room, so this never happens. */
 #define NO_ROOM 0xFF
@@ -125,7 +126,7 @@ void mb_spawn_fireballs(void)
             {
                 struct MbPlayer *player = gMb.players[target];
 
-                if (player->state <= 4)
+                if (player->state <= PLAYER_LIFT_PLAYER)
                 {
                     if (mb_fireball_spawn_at(FIREBALL_RED, player))
                     {
@@ -158,7 +159,7 @@ void mb_spawn_fireballs(void)
             {
                 struct MbPlayer *player = gMb.players[target];
 
-                if (player->state <= 4)
+                if (player->state <= PLAYER_LIFT_PLAYER)
                 {
                     if (mb_fireball_spawn_at(FIREBALL_GREEN, player))
                     {

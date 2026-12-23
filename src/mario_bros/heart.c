@@ -9,6 +9,7 @@
 #include "mario_bros/main.h"
 #include "mario_bros/player.h"
 #include "mario_bros/player_collision.h"
+#include "mario_bros/song.h"
 #include "mario_bros/sprite_list.h"
 
 #define HEART_SPEED 0x80
@@ -89,11 +90,11 @@ void mb_heart_update(struct MbActor *actor)
             player->nextState = player->state;
             player->state = PLAYER_GROW;
             player->flashFrame = 1;
-            m4a_song_start(54);
+            m4a_song_start(SONG_GROW);
         }
         else
         {
-            m4a_song_start(53);
+            m4a_song_start(SONG_HEART);
         }
         player->size = SIZE_SUPER;
         mb_player_show_coins(player);

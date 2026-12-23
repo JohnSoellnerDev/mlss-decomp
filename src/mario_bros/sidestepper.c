@@ -7,6 +7,7 @@
 #include "mario_bros/m4a.h"
 #include "mario_bros/main.h"
 #include "mario_bros/pipe.h"
+#include "mario_bros/song.h"
 #include "mario_bros/sprite_list.h"
 
 void mb_sidestepper_set_speed(struct MbActor *actor)
@@ -124,7 +125,7 @@ void mb_sidestepper_bump(struct MbActor *actor, u8 cell)
     actor->inAir = 1;
     actor->untouchable = 0;
     actor->edgeTimer = 0;
-    m4a_song_start(25);
+    m4a_song_start(SONG_BUMP);
 }
 
 void mb_sidestepper_on_bump(struct MbActor *actor)
@@ -284,7 +285,7 @@ void mb_sidestepper_leave_pipe(struct MbActor *actor)
         actor->untouchable = 0;
         actor->inAir = 1;
         actor->state = SIDESTEPPER_WALK;
-        m4a_song_start(22);
+        m4a_song_start(SONG_SIDESTEPPER);
     }
 }
 

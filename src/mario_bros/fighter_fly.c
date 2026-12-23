@@ -7,6 +7,7 @@
 #include "mario_bros/m4a.h"
 #include "mario_bros/main.h"
 #include "mario_bros/pipe.h"
+#include "mario_bros/song.h"
 #include "mario_bros/sprite_list.h"
 
 void mb_fly_set_speed(struct MbActor *actor)
@@ -105,7 +106,7 @@ void mb_fly_bump(struct MbActor *actor, u8 cell)
     actor->frameTimer = 0;
     actor->untouchable = 0;
     actor->edgeTimer = 0;
-    m4a_song_start(25);
+    m4a_song_start(SONG_BUMP);
 }
 
 void mb_fly_on_bump(struct MbActor *actor)
@@ -233,7 +234,7 @@ void mb_fly_leave_pipe(struct MbActor *actor)
         actor->untouchable = 0;
         actor->inAir = 1;
         actor->state = FLY_JUMP;
-        m4a_song_start(23);
+        m4a_song_start(SONG_FIGHTER_FLY);
     }
 }
 

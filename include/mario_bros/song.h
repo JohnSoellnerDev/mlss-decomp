@@ -5,6 +5,7 @@
 enum MbSong
 {
     SONG_TITLE = 0,
+    SONG_CLEARED = 3, /* the last enemy of a stage is kicked off */
     SONG_GAME_OVER = 4,
     SONG_TIME_TICK = 5,
     SONG_COIN = 6,
@@ -17,14 +18,20 @@ enum MbSong
     SONG_POW = 19,
     SONG_PAUSE = 20,
     SONG_EXTRA_LIFE = 20,
+    SONG_KOOPA = 21, /* a koopa or a Spiny comes out of a pipe */
+    SONG_SIDESTEPPER = 22,
+    SONG_FIGHTER_FLY = 23,
     SONG_COIN_ROLLS = 24,
+    SONG_BUMP = 25, /* a hit from below against the floor of an enemy */
     SONG_KICK = 26,
     SONG_SPLASH = 27,
     SONG_JOIN = 28,
     SONG_TAKE_COIN = 28,
+    SONG_FIREBALL = 31, /* it turns */
     SONG_STAR = 33,
     SONG_CONTINUE = 37,
     SONG_BONUS_RESULT = 42,
+    SONG_FLAME = 44,
     SONG_CAN = 45, /* the lid of the trash can */
     SONG_LIFT = 46,
     SONG_THROW_AWAY = 47,
@@ -33,14 +40,20 @@ enum MbSong
     SONG_STEP_ON = 51, /* a player jumps on another one */
     SONG_RUN_INTO = 52,
     SONG_CURSOR = 53,
+    SONG_HEART = 53, /* a player who is big already takes it */
+    SONG_GROW = 54,
     SONG_CONTINUE_OFFER = 56,
+    SONG_BOWSER = 57, /* a hit from below throws him up */
     SONG_SIGN = 58, /* battle: the sign that a player is out */
     SONG_LOOK = 59, /* L moves the camera */
     SONG_CHANGE = 62,
+    SONG_EGG = 62, /* it breaks */
     SONG_REFUSED = 67,
+    SONG_FIREBALL_OUT = 69,
     SONG_ICICLE = 70, /* it breaks */
     SONG_NO_BONUS = 124,
     SONG_START = 186,
+    SONG_COMBO_LIFE = 205, /* an extra life for enemies kicked in a row */
     SONG_SWITCH = 232,
     SONG_HIGH_JUMP_ALONE = 274, /* these are for a single player */
     SONG_CHARGED_ALONE = 279,

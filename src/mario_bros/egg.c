@@ -8,6 +8,8 @@
 #include "mario_bros/heart.h"
 #include "mario_bros/m4a.h"
 #include "mario_bros/main.h"
+#include "mario_bros/player.h"
+#include "mario_bros/song.h"
 #include "mario_bros/sprite_list.h"
 #include "mario_bros/star.h"
 
@@ -46,7 +48,7 @@ void mb_egg_carried(struct MbActor *actor)
 {
     struct MbPlayer *player = actor->work.egg->player;
 
-    if (player->state <= 15)
+    if (player->state < PLAYER_FINISHED)
     {
         actor->y =
             player->y + (player->boxY << 8) - (player->boxH << 8) - ((actor->boxH + 1) * 2 << 8) + 0x200;
@@ -71,7 +73,7 @@ struct MbPlayer *mb_egg_find_player(struct MbActor *actor)
     {
         struct MbPlayer *player = gMb.players[i];
 
-        if (player != thrower && player->state <= 4 && !player->untouchable)
+        if (player != thrower && player->state <= PLAYER_LIFT_PLAYER && !player->untouchable)
         {
             s16 dx, dy;
             u8 reach;
@@ -166,7 +168,7 @@ void mb_egg_thrown(struct MbActor *actor)
             actor->vx = 0;
             actor->tile = 0x2A2;
             actor->state = EGG_BROKEN;
-            m4a_song_start(62);
+            m4a_song_start(SONG_EGG);
             mb_actor_draw_wide(actor);
             actor->priority = 2;
             switch (actor->frame)

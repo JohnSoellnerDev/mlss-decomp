@@ -8,6 +8,7 @@
 #include "mario_bros/main.h"
 #include "mario_bros/pipe.h"
 #include "mario_bros/shell.h"
+#include "mario_bros/song.h"
 #include "mario_bros/sprite_list.h"
 
 /* Not used, and its pictures are not those of a Koopa. */
@@ -56,7 +57,7 @@ void mb_koopa_to_shell(struct MbActor *actor)
     actor->inAir = 1;
     actor->untouchable = 1;
     actor->priority = 2;
-    m4a_song_start(25);
+    m4a_song_start(SONG_BUMP);
 }
 
 /* The floor below it is hit at a cell of the bump: the shell flies to that side. */
@@ -189,7 +190,7 @@ void mb_koopa_leave_pipe(struct MbActor *actor)
         actor->priority = 2;
         actor->untouchable = 0;
         actor->state = KOOPA_WALK;
-        m4a_song_start(21);
+        m4a_song_start(SONG_KOOPA);
     }
 }
 

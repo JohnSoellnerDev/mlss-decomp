@@ -9,6 +9,7 @@
 #include "mario_bros/main.h"
 #include "mario_bros/player.h"
 #include "mario_bros/scene.h"
+#include "mario_bros/song.h"
 #include "mario_bros/sprite.h"
 #include "mario_bros/sprite_list.h"
 
@@ -130,7 +131,7 @@ void mb_fireball_bounce(struct MbActor *actor)
         }
     }
     if (bounced)
-        m4a_song_start(31);
+        m4a_song_start(SONG_FIREBALL);
 }
 
 /* A player puts it out with a hit against the floor below it. */
@@ -144,7 +145,7 @@ void mb_fireball_check_bump(struct MbActor *actor)
     {
         actor->work.fireball->player = mb_bumped_floor_player(x, y);
         mb_fireball_on_bump(actor);
-        m4a_song_start(69);
+        m4a_song_start(SONG_FIREBALL_OUT);
     }
 }
 
@@ -240,7 +241,7 @@ void mb_fireball_appear(struct MbActor *actor)
         }
         actor->frame = frame;
         if (frame == 8 && (actor->work.fireball->age & 1))
-            m4a_song_start(31);
+            m4a_song_start(SONG_FIREBALL);
     }
     actor->frameTimer = frameTimer;
 }
@@ -279,13 +280,13 @@ void mb_fireball_fly(struct MbActor *actor)
         if (timer == 12 || timer == 24 || timer == 48)
         {
             actor->vy = -actor->vy;
-            m4a_song_start(31);
+            m4a_song_start(SONG_FIREBALL);
         }
         else if (timer == 0)
         {
             actor->vy = -actor->vy;
             actor->timer = 72;
-            m4a_song_start(31);
+            m4a_song_start(SONG_FIREBALL);
         }
         if (x < 8 << 8 || x > 248 << 8)
         {
