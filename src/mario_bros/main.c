@@ -1,5 +1,6 @@
 /* The frame of Mario Bros.: start, main loop, VBlank interrupt, keys, sleep and restart */
 
+#include "mario_bros/battle_draw.h"
 #include "mario_bros/main.h"
 #include "agb/libagbsyscall.h"
 #include "mario_bros/link.h"

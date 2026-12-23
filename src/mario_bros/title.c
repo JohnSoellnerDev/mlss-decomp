@@ -636,11 +636,11 @@ void mb_title_free_memory(void)
     }
     if (gMb.game != NULL)
     {
-        if (gMb.game->drawPlayers != NULL)
+        if (gMb.game->drawPlayer != NULL)
         {
-            gMb.game->drawPlayers = (void *)((u32)gMb.game->drawPlayers - 1);
-            mb_heap_free(&gMb.heap, gMb.game->drawPlayers);
-            gMb.game->drawPlayers = NULL;
+            gMb.game->drawPlayer = (void *)((u32)gMb.game->drawPlayer - 1);
+            mb_heap_free(&gMb.heap, gMb.game->drawPlayer);
+            gMb.game->drawPlayer = NULL;
         }
         if (gMb.game->drawSprite != NULL)
         {
