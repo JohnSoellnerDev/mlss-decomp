@@ -3,11 +3,11 @@
 # label = a place inside a function that other code refers to
 020000D0 gMbBootFlags ram
 020000D2 gMbBootOptions ram
-0203FFF8 gMbResetInfo ram
+0203FFF8 gResetInfo ram
 03000000 gMbLinkUpdateCode ram
 03000B48 gMbSoundUnk0B48 ram
 03000F50 gMb ram size=49A4
-03005900 gMbIrqCode ram
+03005900 gIrqHandlerTable ram
 03005940 gMbLink ram size=D8
 03005A20 gMbUnk_03005A20 ram
 03005A24 gMbUnk_03005A24 ram
@@ -27,14 +27,18 @@
 03006FF0 gMbSoundUnk6FF0 ram
 08F50000 mb_rom_entry data
 08F500C0 mb_crt0_start arm
+08F500FC mb_irq_handler arm
+08F501CC mb_irq_handler_no_timers arm
 08F50288 mb_soft_reset thumb
 08F502C8 mb_main_step thumb
-08F50430 mb_sleep_control_08F50430 thumb
+08F50430 mb_sleep_control thumb
 08F505E8 mb_agb_main thumb
 08F507C0 mb_io_flush_main thumb
 08F5097C mb_io_flush_alt thumb
 08F50B34 mb_vblank_handler thumb
-08F50BB4 mb_noop_stubs_3 thumb
+08F50BB4 mb_hblank_handler thumb
+08F50BB8 mb_vcount_handler thumb
+08F50BBC mb_irq_nop thumb
 08F50BC0 mb_update_keys thumb
 08F50BF8 mb_fill_oam_shadow thumb
 08F50C30 mb_reset_io_shadow thumb
@@ -681,15 +685,15 @@
 08F6F210 mb_call_hook_6a60 thumb
 08F6F224 mb_track_read_addr thumb
 08F6F26C mb_track_cmd_store_fields thumb
-08F6F314 sub_08F6F314 thumb
-08F6F318 sub_08F6F318 thumb
-08F6F31C sub_08F6F31C thumb
-08F6F320 sub_08F6F320 thumb
-08F6F324 mb_multiboot_multiplay thumb
-08F6F32C sub_08F6F32C thumb
-08F6F330 mb_sound_bias_down thumb
-08F6F338 mb_sound_bias_up thumb
-08F6F340 sub_08F6F340 thumb
+08F6F314 cpu_fast_set thumb
+08F6F318 cpu_set thumb
+08F6F31C huff_uncomp thumb
+08F6F320 lz77_uncomp_vram thumb
+08F6F324 multi_boot thumb
+08F6F32C register_ram_reset thumb
+08F6F330 sound_bias_off thumb
+08F6F338 sound_bias_on thumb
+08F6F340 soft_reset thumb
 08F6F35C _call_via_r0 thumb
 08F6F360 _call_via_r1 thumb
 08F6F364 _call_via_r2 thumb
@@ -745,7 +749,7 @@
 08F81B18 gMbUnk_08F81B18 data size=E4
 08F81BFC mb_code_08f81bfc data
 08F9DE6C gBgTilemapDefault data size=D00
-08F9EB6C gIwramInitTable data size=38
+08F9EB6C gIrqHandlers data size=38
 08F9EBA4 gStageHandlerTable data size=10
 08F9EBB4 gMainPhaseTable data size=C
 08F9EBC0 gVblankCallbackTable data size=8

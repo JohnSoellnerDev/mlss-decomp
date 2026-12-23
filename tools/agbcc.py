@@ -27,7 +27,7 @@ def run(cmd, **kw):
 
 # Folders under src/ whose units were not built with the game's -funroll-loops: the sound driver
 # and the libraries (Nintendo's AGB libraries, libgcc, newlib's libc).
-LIBRARY_DIRS = ("sound", "agb", "libgcc", "libc")
+LIBRARY_DIRS = ("sound", "agb", "libgcc", "libc", "mario_bros")
 
 
 def game_flags(src):

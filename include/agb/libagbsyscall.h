@@ -21,4 +21,9 @@ void sound_bias_on(void);
 void vblank_intr_wait(void);
 void soft_reset(u32 resetFlags);
 
+/* only in Mario Bros. */
+void huff_uncomp(const void *src, void *dst);
+void lz77_uncomp_vram(const void *src, void *dst);
+s32 multi_boot(void *param);
+
 #endif /* GUARD_AGB_LIBAGBSYSCALL_H */

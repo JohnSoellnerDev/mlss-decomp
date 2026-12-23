@@ -1,4 +1,7 @@
 # Source files of Mario Bros. in ROM order: START END NAME (src/NAME.c or src/NAME.s)
+08F500C0 08F50288 mario_bros/crt0
+08F50288 08F50EA0 mario_bros/main
+08F6F314 08F6F35C mario_bros/libagbsyscall
 08F6F35C 08F6F398 libgcc/_call_via_rX
 08F6F398 08F6F42C libgcc/_divsi3
 08F6F42C 08F6F430 libgcc/_dvmd_tls

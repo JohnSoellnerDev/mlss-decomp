@@ -300,6 +300,10 @@
 #define IRQ_KEYPAD 0x1000
 #define IRQ_GAMEPAK 0x2000 // the cartridge was pulled out
 
+// REG_WAITCNT bits: ROM wait states 3 for the first and 1 for the next accesses, prefetch buffer
+#define WAITCNT_ROM_3_1 0x0014
+#define WAITCNT_PREFETCH 0x4000
+
 // REG_SIOCNT bits (normal mode)
 #define SIO_INTERNAL_CLOCK 0x0001 // shift clock: 0 = external (the other GBA drives it)
 #define SIO_SO_HIGH 0x0008 // SO line high while idle

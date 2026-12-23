@@ -98,7 +98,7 @@ def main():
         out += ["\t/DISCARD/ : { *(.comment) *(.note.*) }", "}", ""]
         in_code = lambda a: any(start <= a < end for start, end, _ in program.units)
         for a, s in sorted(program.syms.items()):
-            if s.is_func and in_code(a):
+            if s.is_func and (in_code(a) or s.kind == "thumb"):
                 continue
             value = a | 1 if s.kind == "thumb" else a
             out.append(f"PROVIDE({s.name} = 0x{value:08X});")
@@ -121,6 +121,14 @@ def main():
                 obj = {"data": f"build/data/{name}.o", "program": f"build/data/{name}_{build}.o",
                        "code": f"build/{build}/{name}.o"}[kind]
                 objects.setdefault((p.name, build), []).append(obj)
+        # Thumb functions that no unit has yet: the linker has to know that they are Thumb code
+        outside = [s for a, s in sorted(p.syms.items())
+                   if s.kind == "thumb" and not any(start <= a < end for start, end, _ in p.units)]
+        if outside:
+            write_if_changed(gen("data", f"{p.name}_functions.s"), "".join(
+                f"\t.globl {s.name}\n\t.type {s.name}, %function\n\t.thumb_set {s.name}, 0x{s.addr | 1:08X}\n" for s in outside))
+            for build in ("src", "expected"):
+                objects[p.name, build].append(f"build/data/{p.name}_functions.o")
         write_if_changed(gen(f"{p.name}_src.ld"), link_script(p, objects[p.name, "src"]))
         write_if_changed(gen(f"{p.name}_expected.ld"), link_script(p, objects[p.name, "expected"]))
 
@@ -158,6 +166,8 @@ def main():
         n.append(f"build build/src/{name}.o: {'as' if src.endswith('.s') else 'cc'} {src}"
                  + "".join(f" | {p}" for p in packed.get(name, [])))
     for p in programs:
+        if f"build/data/{p.name}_functions.o" in objects[p.name, "src"]:
+            n.append(f"build build/data/{p.name}_functions.o: as build/data/{p.name}_functions.s")
         for kind, start, end, name in segs[p.name]:
             if kind == "data":
                 n.append(f"build build/data/{name}.o: as build/data/{name}.s | baserom.gba")
