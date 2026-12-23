@@ -137,7 +137,8 @@ void bro_update_contacts(struct Room *room, struct FieldObj *bro, u8 skipEntitie
                                     }
                                     else
                                     {
-                                        /* touched on the side he faces: does he overlap it along that side? */
+                                        /* touched on the side he faces: does he overlap it along that
+                                         * side? */
                                         if (gDirSideMasks[bro->heading >> 5] & (sides = bro->u.bro.sides))
                                         {
                                             switch (sides)
@@ -592,7 +593,8 @@ void bro_press_button(struct Room *obj, struct FieldObj *sub)
 
 extern const struct GlowStep gHandChargeSteps[];
 
-/* The hammer meets the object the bro touches: a barrel breaks, a rock only if the hammer is good enough for it. */
+/* The hammer meets the object the bro touches: a barrel breaks, a rock only if the hammer is good enough
+ * for it. */
 #define BRO_HAMMER_HIT_OBJ(room, unit)                                                                \
     {                                                                                                 \
         struct FieldObj *entry = (room)->entries[(unit)->u.bro.contactIndex];                         \
@@ -1688,34 +1690,33 @@ static inline void bro_set_swim_sprite(struct FieldObj *sub)
 }
 
 /* Leaves the room when the bro steps into an exit (and has not just come out of it). Returns 1 if so. */
-u8 bro_check_exit(struct Room *obj, struct FieldObj *other, u8 engage, u8 zoneFlag, ByteArg zoneFlag2Arg)
+u8 bro_check_exit(struct Room *room, struct FieldObj *bro, u8 engage, u8 grounded, ByteArg useDirArg)
 {
     struct RoomExit *exit;
-    u8 zoneFlag2;
-    zoneFlag2 = zoneFlag2Arg.value;
+    u8 useDir = useDirArg.value;
 
-    if ((u8)(obj->phase - ROOM_ENTER) <= ROOM_PLAY - ROOM_ENTER && (!obj->suspended && !obj->noContacts) &&
-        other->moveMode == 0)
+    if ((u8)(room->phase - ROOM_ENTER) <= ROOM_PLAY - ROOM_ENTER && (!room->suspended && !room->noContacts) &&
+        bro->moveMode == 0)
     {
-        exit = bro_find_exit(other, obj->exits, &obj->exitOffsetX, &obj->exitOffsetY, zoneFlag, zoneFlag2);
-        obj->exit = exit;
+        exit = bro_find_exit(bro, room->exits, &room->exitOffsetX, &room->exitOffsetY, grounded, useDir);
+        room->exit = exit;
         if (exit != NULL)
         {
-            other->u.bro.inZone = 1;
-            if (!other->u.bro.wasInZone && engage != 0 && obj->phase == ROOM_PLAY)
+            bro->u.bro.inZone = 1;
+            if (!bro->u.bro.wasInZone && engage != 0 && room->phase == ROOM_PLAY)
             {
-                bro_restore_action_set(obj->front);
-                bro_restore_action_set(obj->back);
-                if (obj->together && obj_compare_depth(other, other->u.bro.partner) != 0)
+                bro_restore_action_set(room->front);
+                bro_restore_action_set(room->back);
+                if (room->together && obj_compare_depth(bro, bro->u.bro.partner) != 0)
                 {
-                    obj->backWaits = 1;
-                    obj->timer = 60;
+                    room->backWaits = 1;
+                    room->timer = 60;
                 }
 
-                room_start_fade(obj, 2, 0x10, 0, 0xFFFF, 0xFFFF);
-                obj->front->u.bro.busy = 1;
-                obj->back->u.bro.busy = 1;
-                obj->phase = ROOM_CHANGE_ROOM;
+                room_start_fade(room, 2, 0x10, 0, 0xFFFF, 0xFFFF);
+                room->front->u.bro.busy = 1;
+                room->back->u.bro.busy = 1;
+                room->phase = ROOM_CHANGE_ROOM;
                 return 1;
             }
         }

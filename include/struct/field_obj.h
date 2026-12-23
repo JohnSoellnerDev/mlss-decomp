@@ -749,6 +749,9 @@ enum FieldObjSide
 /* A byte that several flags are in */
 #define FIELD_OBJ_BYTE(obj, offset) (((u8 *)(obj))[offset])
 
+/* u.bro.onTileCorners, where the code reads the whole byte */
+#define BRO_ON_TILE_CORNERS(bro) (FIELD_OBJ_BYTE(bro, 0x35A) & 2)
+
 /* Sets a flag or another bit field to a value that is a whole word */
 #define FIELD_OBJ_SET(obj, field, value) \
     {                                    \

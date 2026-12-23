@@ -3,8 +3,12 @@
 
 #include "global.h"
 
-struct Room;
 struct FieldObj;
+struct Room;
+
+/* What the tables of the growing (gRegrowSteps and the like) hold for every four frames */
+#define REGROW_SIZE 0x7F /* index of the sprite and its height in the table of the sizes */
+#define REGROW_LAST 0x80
 
 /* How each technique is broken off when a battle begins. */
 

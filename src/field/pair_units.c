@@ -24,16 +24,16 @@ extern const u16 gRegrowSizes[];
 void bro_step_regrow(struct Room *room, struct FieldObj *bro)
 {
     u8 step = gRegrowSteps[bro->u.bro.counter / 4];
-    u32 last = step & 0x80;
-    u8 recA = bro->sprite->anim;
-    u8 recB = bro->sprite->frame;
-    u32 entry = step & 0x7F;
-    bro_set_sprite(bro, gRegrowSizes[entry + (bro->u.bro.statusIndex << 1)]);
-    sprite_set_anim(bro->sprite, recA, recB, NULL, 0);
-    bro->sprite->scaleY = gRegrowSizes[(entry + (bro->u.bro.statusIndex << 1)) + 1];
+    u32 last = step & REGROW_LAST;
+    u8 anim = bro->sprite->anim;
+    u8 frame = bro->sprite->frame;
+    u32 size = step & REGROW_SIZE;
+    bro_set_sprite(bro, gRegrowSizes[size + bro->u.bro.statusIndex * 2]);
+    sprite_set_anim(bro->sprite, anim, frame, NULL, 0);
+    bro->sprite->scaleY = gRegrowSizes[size + bro->u.bro.statusIndex * 2 + 1];
     if (last != 0)
     {
-        room->gfxState = 0;
+        room->gfxState = TRANSITION_STAR;
         room->resetsAction = 1;
     }
     else
@@ -59,7 +59,7 @@ void bro_dig_out_for_battle(struct Room *room, struct FieldObj *bro)
     play_sound(SOUND_DIG, -1);
 }
 
-extern const u16 gMiniMarioSprites[]; /* 5 ids; a unit's position in it goes in the unit's status */
+extern const u16 gMiniMarioSprites[]; /* 5 ids; the place of his one in it goes into statusIndex */
 
 /* Mini Mario begins to grow. */
 void bro_regrow_for_battle(struct Room *room, struct FieldObj *bro)
@@ -104,7 +104,7 @@ void bro_break_barrel_for_battle(struct Room *room, struct FieldObj *bro)
         bro->u.bro.partner->spriteOfsY = 0;
     }
     bro_set_sprite(bro, BRO_SPRITE_LUIGI);
-    obj_jump_to_height(bro, 0x18, 0x75, room->walkSpeed);
+    obj_jump_to_height(bro, 24, DEFAULT_GRAVITY, room->walkSpeed);
     OBJ_CALL(bro, syncFacing, 1);
     bro->spriteOfsY = 0;
     bro_attach_barrel_debris(bro);
@@ -120,7 +120,7 @@ void bros_break_barrel_for_battle(struct Room *room)
     room->back->u.bro.busy = room->front->u.bro.busy = 1;
     room->back->spriteOfsY = room->front->spriteOfsY = 0;
     bro_set_sprite(room->front, BRO_SPRITE_LUIGI);
-    obj_jump_to_height(room->front, 0x18, 0x75, room->walkSpeed);
+    obj_jump_to_height(room->front, 24, DEFAULT_GRAVITY, room->walkSpeed);
     OBJ_CALL(room->front, syncFacing, 1);
     room->drawnInFront = 0;
     bro_attach_barrel_debris(room->front);
@@ -138,8 +138,8 @@ void bro_spit_out_for_battle(struct Room *room, struct FieldObj *bro)
     bro->state = OBJ_STATE_TURN_PLAY;
     bro_set_sprite(bro, BRO_SPRITE_MARIO_SPIT);
     bro->animSpeed = bro->sprite->animSpeed = room->animSpeed;
-    shot_start(room->shots[0], 4, room->front, 0);
-    bro->u.bro.counter = 0x46;
+    shot_start(room->shots[0], TOOL_SPIT_ALL, room->front, 0);
+    bro->u.bro.counter = 70;
     play_sound(SOUND_SPRAY, -1);
 }
 
@@ -147,21 +147,21 @@ void bro_spit_out_for_battle(struct Room *room, struct FieldObj *bro)
 void bro_drop_technique(struct Room *room, struct FieldObj *bro)
 {
     s32 i;
-    s32 id;
+    s32 normalSprite;
     struct Sprite *sprite;
 
     bro->action = BRO_BLINK;
     if (bro->u.bro.joined)
         bro->u.bro.partner->action = BRO_BLINK;
-    for (i = 0; i < 8; i++)
+    for (i = 0; i < ROOM_SHOTS; i++)
         shot_end(room->shots[i]);
     if (bro->index == 0)
-        id = BRO_SPRITE_MARIO;
+        normalSprite = BRO_SPRITE_MARIO;
     else
-        id = BRO_SPRITE_LUIGI;
-    bro_set_sprite(bro, id);
+        normalSprite = BRO_SPRITE_LUIGI;
+    bro_set_sprite(bro, normalSprite);
     sprite = bro->sprite;
-    sprite->scaleY = 0x100; /* scale 1.0 */
+    sprite->scaleY = 0x100;
     sprite->scaleX = 0x100;
     bro->spriteOfsY = 0;
     OBJ_CALL(bro, startBlink, 1);

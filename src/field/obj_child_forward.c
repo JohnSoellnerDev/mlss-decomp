@@ -92,15 +92,15 @@ void bro_settle_on_floor(struct FieldObj *bro, struct FieldObj **entries, u32 a,
 /* obj_stop_at_tiles for a bro, who can stand on the corners of tiles during a technique. */
 u8 bro_stop_at_tiles(struct FieldObj *bro)
 {
-    u8 moved = 0;
+    u8 stoppedSides = 0;
 
-    if ((bro->active && bro->stoppedByTiles) && (FIELD_OBJ_BYTE(bro, 0x35A) & 2) == 0)
+    if (bro->active && bro->stoppedByTiles && !BRO_ON_TILE_CORNERS(bro))
     {
         bro->u.bro.slideX = bro->posX;
         bro->u.bro.slideY = bro->posY;
-        moved = obj_stop_at_tiles(bro);
+        stoppedSides = obj_stop_at_tiles(bro);
     }
-    return moved;
+    return stoppedSides;
 }
 
 /* How much the stairs slow the bro down, by his direction. */
@@ -224,7 +224,8 @@ void bro_step_motion(struct FieldObj *bro, struct FieldObj **entries)
     }
 }
 
-/* Constructor of an enemy, with its body if its definition has one. It stays away once it has been defeated. */
+/* Constructor of an enemy, with its body if its definition has one. It stays away once it has been
+ * defeated. */
 struct FieldObj *enemy_init(struct FieldObj *enemy, u32 defId, u32 childArg)
 {
     u8 defIndex;

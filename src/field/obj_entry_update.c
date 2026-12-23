@@ -80,7 +80,7 @@ void room_step_battle_star(struct Room *room)
     struct CullFlag cull;
     struct CullFlag cull2;
 
-    switch ((s8)room->gfxState)
+    switch (room->gfxState)
     {
     case 0:
         gSys.oamHold = 1;

@@ -151,6 +151,14 @@ enum RoomFade
     FADE_CIRCLE_CLOSE
 };
 
+/* What comes before the star that breaks up the picture (Room.gfxState) */
+enum TransitionStep
+{
+    TRANSITION_HIT = -2, /* the move that opens the battle hits the enemy */
+    TRANSITION_END_ACTIONS = -1, /* the bros end what they are doing */
+    TRANSITION_STAR = 0
+};
+
 /* The minigames a script can start (Room.minigame, minigame_start) */
 #define NO_MINIGAME (-1)
 #define ROOM_SHOTS 8
@@ -262,7 +270,8 @@ struct Room
     u8 entryCount;
     u8 spriteCount;
     u8 paletteCount;
-    /* entries[] is sorted by enum FieldObjType: index of the first one of each kind (0: none) and how many */
+    /* entries[] is sorted by enum FieldObjType: index of the first one of each kind (0: none) and how
+     * many */
     u8 charStart;
     u8 charCount;
     u8 boardStart;
@@ -406,7 +415,7 @@ struct Room
     u8 followBottom;
     u8 jumpFollowTop; /* the same while he jumps */
     u8 jumpFollowBottom;
-    u8 gfxState; /* step of room_step_battle_star */
+    s8 gfxState; /* enum TransitionStep, then the step of room_step_battle_star */
     /* 0x291 */
     u8 inTransition : 1; /* the room fades out or in (room_step_battle_star) */
     u8 restoresBg0 : 1; /* the transition used BG0: savedBg0Cnt goes back into it */

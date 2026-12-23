@@ -396,8 +396,6 @@ void bros_update_exhausted(struct Room *room)
     else                            \
         first = 0;
 
-#define SPRITE_BEAN_SIGN 0x54
-
 /* bro_check_exit, called here as if its third argument were a ByteArg too (stack_arg.h) */
 #define BRO_CHECK_EXIT ((u8 (*)(struct Room *, struct FieldObj *, ByteArg, u8, ByteArg))bro_check_exit)
 

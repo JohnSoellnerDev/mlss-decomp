@@ -26,6 +26,17 @@
 
 extern struct GlowStep gSyncChargeSteps[];
 
+/* How long the bros walk in step */
+#define SYNC_FRAMES 240
+
+/* How it goes on after a frame */
+enum SyncChange
+{
+    SYNC_GOES_ON,
+    SYNC_WALK_BACK, /* unused: ends it with the one behind walking up to the other */
+    SYNC_ENDS
+};
+
 /* bros_update_buttons, whose argument has to be a byte here to match */
 static inline void bros_update_buttons_u8(struct Room *room, u8 which)
 {
@@ -71,34 +82,32 @@ void bros_start_sync(struct Room *room)
 /* One frame of walking in step. */
 void bros_step_sync(struct Room *room)
 {
-    s32 settle;
-
+    s32 change;
     if (room->phase > ROOM_ENTER)
     {
         if ((room->front->action >= BRO_SYNC_STAND && room->front->action <= BRO_SYNC_WALK) &&
             room->back->action > BRO_SYNC_FLAME && room->back->action <= BRO_SYNC_WALK)
         {
-            u16 ofsX = 0;
-            u16 ofsY = 0;
-            u8 dir;
+            u16 speedX = 0;
+            u16 speedY = 0;
+            u8 heading;
 
             if (!room->front->u.bro.busy && room->keys != NULL)
             {
-                u32 code = (room->keys->held & DPAD_ANY) >> 4;
-
-                dir = gDpadHeadingTable[code];
-                if (dir != 0xFF)
+                u32 pad = (room->keys->held & DPAD_ANY) >> 4;
+                heading = gDpadHeadingTable[pad];
+                if (heading != 0xFF)
                 {
-                    ofsX = gTileCodeOffsets[code * 2];
-                    ofsY = gTileCodeOffsets[code * 2 + 1];
+                    speedX = gTileCodeOffsets[pad * 2];
+                    speedY = gTileCodeOffsets[pad * 2 + 1];
                 }
             }
-            room->front->speedX = room->back->speedX = ofsX;
-            room->front->speedY = room->back->speedY = ofsY;
-            if (ofsX != 0 || ofsY != 0)
+            room->front->speedX = room->back->speedX = speedX;
+            room->front->speedY = room->back->speedY = speedY;
+            if (speedX != 0 || speedY != 0)
             {
                 room->front->action = room->back->action = BRO_SYNC_WALK;
-                room->front->heading = room->back->heading = dir;
+                room->front->heading = room->back->heading = heading;
             }
             else
             {
@@ -118,49 +127,48 @@ void bros_step_sync(struct Room *room)
             room->front->u.bro.wasInZone = room->back->u.bro.wasInZone = 1;
         }
         {
-            u8 zero = 0;
-            u8 engaged = bro_check_exit(room, room->front, room->front->action == BRO_SYNC_WALK, 1, zero);
-
-            if (engaged == 0)
-                bro_check_exit(room, room->back, room->front->action == BRO_SYNC_WALK, 1, engaged);
+            u8 useDir = 0;
+            u8 leaves = bro_check_exit(room, room->front, room->front->action == BRO_SYNC_WALK, 1, useDir);
+            if (!leaves)
+                bro_check_exit(room, room->back, room->front->action == BRO_SYNC_WALK, 1, leaves);
         }
-        {
-            struct FieldObj *lead;
-            struct FieldObj *follow;
+        { /* what stops one of them holds the other back as far; first the one who walks in front */
+            struct FieldObj *first;
+            struct FieldObj *second;
             s32 x;
             s32 y;
 
             if (room->back->action == BRO_SYNC_FALL || room->back->action > BRO_SYNC_FOLLOW)
             {
-                lead = room->back;
-                follow = room->front;
+                first = room->back;
+                second = room->front;
             }
             else
             {
-                lead = room->front;
-                follow = room->back;
+                first = room->front;
+                second = room->back;
             }
-            x = lead->posX;
-            y = lead->posY;
-            bro_resolve_room_contacts(room, lead);
-            obj_check_move_end(lead);
-            obj_check_move_end(follow);
-            OBJ_CALL(lead, stopAtTiles);
-            follow->posX -= x - lead->posX;
-            follow->posY -= y - lead->posY;
-            x = follow->posX;
-            y = follow->posY;
-            bro_resolve_room_contacts(room, follow);
-            OBJ_CALL(follow, stopAtTiles);
-            if (follow->action == BRO_SYNC_FOLLOW && HIT_TILE(follow))
+            x = first->posX;
+            y = first->posY;
+            bro_resolve_room_contacts(room, first);
+            obj_check_move_end(first);
+            obj_check_move_end(second);
+            OBJ_CALL(first, stopAtTiles);
+            second->posX -= x - first->posX;
+            second->posY -= y - first->posY;
+            x = second->posX;
+            y = second->posY;
+            bro_resolve_room_contacts(room, second);
+            OBJ_CALL(second, stopAtTiles);
+            if (second->action == BRO_SYNC_FOLLOW && HIT_TILE(second))
             {
-                follow->posX = lead->posX;
-                follow->posY = lead->posY;
+                second->posX = first->posX;
+                second->posY = first->posY;
             }
             else
             {
-                lead->posX -= x - follow->posX;
-                lead->posY -= y - follow->posY;
+                first->posX -= x - second->posX;
+                first->posY -= y - second->posY;
             }
         }
         bro_settle_on_floor(room->front, room->entries, 0, 0);
@@ -168,8 +176,7 @@ void bros_step_sync(struct Room *room)
         bro_mark_link(room, room->front);
         bro_mark_link(room, room->back);
     }
-    settle = 0;
-
+    change = SYNC_GOES_ON;
     switch (room->front->action)
     {
     case BRO_SYNC_FALL:
@@ -182,7 +189,7 @@ void bros_step_sync(struct Room *room)
         if (room->front->jumpFrame >= 0)
         {
             room->front->action = BRO_SYNC_FALL;
-            room->front->speedX = room->front->speedY = settle;
+            room->front->speedX = room->front->speedY = change;
         }
         break;
     }
@@ -206,11 +213,11 @@ void bros_step_sync(struct Room *room)
 
     if (room->front->action == BRO_SYNC_LANDED && room->back->action == BRO_SYNC_LANDED)
     {
-        settle = 2;
+        change = SYNC_ENDS;
     }
     else if (room->front->slopeDir || room->back->slopeDir)
     {
-        settle = 2;
+        change = SYNC_ENDS;
     }
     else if (room->phase <= ROOM_PLAY)
     {
@@ -219,16 +226,15 @@ void bros_step_sync(struct Room *room)
         case BRO_SYNC_CHARGE:
             if (room->timer < HAND_CHARGE_FRAMES)
             {
-                struct GlowStep *entry;
+                struct GlowStep *step;
                 u32 i;
-
                 room->timer++;
-                entry = gSyncChargeSteps;
-                for (i = 0; i < 4; i++, entry++)
+                step = gSyncChargeSteps;
+                for (i = 0; i < 4; i++, step++)
                 {
-                    if (entry->frame == room->timer)
+                    if (step->frame == room->timer)
                     {
-                        sprite_set_anim(room->back->u.bro.attached, entry->anim, 0, NULL, 0);
+                        sprite_set_anim(room->back->u.bro.attached, step->anim, 0, NULL, 0);
                         if (room->timer == HAND_CHARGE_FRAMES - 1)
                         {
                             sound_stop_song(SOUND_THUNDER_CHARGE);
@@ -239,7 +245,7 @@ void bros_step_sync(struct Room *room)
             }
             if (room->fastMoves)
             {
-                settle = 2;
+                change = SYNC_ENDS;
                 break;
             }
 
@@ -248,7 +254,7 @@ void bros_step_sync(struct Room *room)
             if (room->timer < HAND_CHARGE_FRAMES)
             {
                 sound_stop_song(SOUND_THUNDER_CHARGE);
-                settle = 2;
+                change = SYNC_ENDS;
                 break;
             }
             sound_stop_song(SOUND_THUNDER_READY);
@@ -258,7 +264,6 @@ void bros_step_sync(struct Room *room)
             play_sound(SOUND_SYNC, -1);
             break;
         case BRO_SYNC_THROW:
-
             if (!room->back->sprite->flags.bits.animDone)
                 break;
             room->back->state = OBJ_STATE_STILL;
@@ -282,7 +287,7 @@ void bros_step_sync(struct Room *room)
             sprite_set_anim(room->back->u.bro.attached, GLOW_OUT, 0, NULL, 0);
             bro_set_sprite(room->front, BRO_SPRITE_MARIO_ZAPPED);
             bro_set_sprite(room->back, BRO_SPRITE_LUIGI_SYNC);
-            room->timer = 0xF0;
+            room->timer = SYNC_FRAMES;
             room->back->u.bro.onTileCorners = bro_hits_tile(room->back);
             room->back->airborne = room->back->u.bro.onTileCorners;
             entry = &room->entries[2];
@@ -332,7 +337,7 @@ void bros_step_sync(struct Room *room)
 
             if (room->back->zOffset == 0)
                 room->back->followsFloor = 1;
-            if (FIELD_OBJ_BYTE(room->back, 0x35A) & 2)
+            if (BRO_ON_TILE_CORNERS(room->back))
             {
                 room->back->u.bro.onTileCorners = bro_hits_tile(room->back);
                 room->back->airborne = room->back->u.bro.onTileCorners;
@@ -367,13 +372,13 @@ void bros_step_sync(struct Room *room)
                 room->timer--;
             if (!room->fastMoves && room->timer > 0)
                 break;
-            settle = 2;
+            change = SYNC_ENDS;
             break;
         case BRO_SYNC_BACK:
             if (BRO_IS_CLEAR(room, room->back))
             {
                 BRO_STOP_ON_PIXEL(room->back);
-                settle = 2;
+                change = SYNC_ENDS;
             }
             else
             {
@@ -383,7 +388,7 @@ void bros_step_sync(struct Room *room)
         }
     }
 
-    if (settle != 0)
+    if (change != SYNC_GOES_ON)
     {
         BROS_SET_WALK_SPEED(room, room->walkSpeed);
         room->back->heading = DIR8_HEADING(room->back->dir);
@@ -395,7 +400,7 @@ void bros_step_sync(struct Room *room)
         sprite_delist(room->back->u.bro.attached);
         sound_stop_song(SOUND_THUNDER_READY);
         sound_stop_song(SOUND_SYNC);
-        if (settle == 1)
+        if (change == SYNC_WALK_BACK)
         {
             room->back->followsFloor = 0;
             room->front->speedX = room->back->speedX = 0;
