@@ -12,7 +12,7 @@ enum MbBowserState
     BOWSER_THROWN = 2, /* a hit from below or the POW block has thrown him up */
     BOWSER_REST = 3,
     BOWSER_BREATHE_FIRE = 4, /* at both ends of his way */
-    BOWSER_KICKED = 5 /* does not happen: nobody can kick him */
+    BOWSER_KICKED = 5 /* a player with a star has run into him */
 };
 
 /* MbActor.state of his flame: index into gFlameStateTable */

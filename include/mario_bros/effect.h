@@ -13,6 +13,7 @@ enum MbEffectKind
     EFFECT_POINTS = 3,
     EFFECT_BURST = 4, /* stars where two players run into each other or something is kicked */
     EFFECT_CLOSE_MESSAGE = 5, /* battle: "P1 CLOSE!" */
+    EFFECT_STAR_SPARKLE = 6, /* around a player with a star */
     EFFECT_POW_DUST = 7 /* a thrown POW block has landed */
 };
 

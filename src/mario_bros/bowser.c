@@ -1,5 +1,5 @@
-/* Bowser in the battle and the flame that he breathes. He walks to and fro on his floor, breathes fire at both ends, and
- * cannot be defeated: a hit from below or the POW block only throws him up. */
+/* Bowser in the battle and the flame that he breathes. He walks to and fro on his floor and breathes fire at both ends. A
+ * hit from below or the POW block only throws him up, and a player with a star stops him. */
 
 #include "mario_bros/bowser.h"
 #include "mario_bros/actor_slots.h"
@@ -278,7 +278,8 @@ void mb_bowser_breathe_fire(struct MbActor *actor)
     mb_bowser_land(actor);
 }
 
-/* BOWSER_KICKED */
+/* BOWSER_KICKED: nobody sets the timer before. He walks when the star meets him, then it is 0 and runs through all of its
+ * 65536 values first. */
 void mb_bowser_kicked(struct MbActor *actor)
 {
     actor->timer--;
