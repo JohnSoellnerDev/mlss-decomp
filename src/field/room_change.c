@@ -586,7 +586,7 @@ void room_start_game_over(struct Room *obj)
             room_destroy(obj, 3);
         party_free();
         MEM_FILL(0, gGameVars, sizeof(struct GameVars));
-        if (save_slot_in_use() != 0)
+        if (save_slot_in_use())
         {
             gSaveSlotCtl.bits.fromSave = 1;
             save_slot_load_vars();

@@ -7,7 +7,7 @@ struct Task;
 
 struct Task *task_insert(struct Task *task, u8 prio, const u8 *tag);
 void run_tasks(void);
-u8 task_is_linked(struct Task *task);
+bool task_is_linked(struct Task *task);
 void tasks_resume_all(void);
 void tasks_pause_all(void);
 void task_resume(struct Task *task);

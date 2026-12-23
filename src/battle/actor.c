@@ -838,7 +838,7 @@ void enemy_defeated_wait(struct Actor *obj)
 }
 
 /* Defeats all parts of an enemy, those that stay up in spite of their last hit when that ends. */
-s32 enemy_defeat_all_parts(struct Actor *obj)
+bool enemy_defeat_all_parts(struct Actor *obj)
 {
     struct ActorPart *head = obj->part;
     struct ActorPart *cur;
@@ -859,7 +859,7 @@ s32 enemy_defeat_all_parts(struct Actor *obj)
         late_task_add(enemy_defeat_when_down, head);
     else
         enemy_defeat(obj);
-    return 1;
+    return true;
 }
 
 /* Slides back to its home position; that ends the attack. */
@@ -1002,11 +1002,11 @@ u32 actor_tick_progress(struct Actor *obj)
     return done;
 }
 
-u32 actor_progress_done(struct Actor *obj)
+bool actor_progress_done(struct Actor *obj)
 {
     if (obj->progress != 0)
-        return 0;
-    return 1;
+        return false;
+    return true;
 }
 
 /* Speed of a glide (glide_step_to_base) that covers `speed` a frame of the way (dx, dy, dh). */
@@ -1024,15 +1024,15 @@ void actor_set_glide_frames(struct Actor *obj, s32 divisor)
 }
 
 /* One frame of a fall: returns 1 once it has landed on `ground`. */
-u8 actor_fall_step(struct Actor *obj)
+bool actor_fall_step(struct Actor *obj)
 {
     obj->arcHeight += obj->dhStep;
     obj->posZ = obj->baseZ + obj->arcHeight;
     if (obj->ground < obj->posZ)
-        return 0;
+        return false;
     obj->posZ = obj->ground;
     obj->dhStep = 0;
-    return 1;
+    return true;
 }
 
 /* Height on a jump's curve at `fraction` (0x4000: the end) of the way. span and offset are the square roots
@@ -1451,12 +1451,12 @@ void path_set_frames(struct Actor *obj, s32 value)
 }
 
 /* Advances only the progress; returns 0 at the end. */
-u8 path_advance(struct Actor *obj)
+bool path_advance(struct Actor *obj)
 {
     obj->progress += obj->motionStart * obj->motionSpeed / 0x100;
     if (obj->progress <= 0x3FFF)
-        return 1;
-    return 0;
+        return true;
+    return false;
 }
 
 /* Makes the path a jump over the height heightStep. */

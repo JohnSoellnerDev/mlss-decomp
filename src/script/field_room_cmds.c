@@ -186,7 +186,7 @@ s8 cmd_wait_bros_action(struct ScriptTask *script, struct ScriptThread *thread)
 {
     u32 result;
 
-    if (bros_in_technique(SCRIPT_ROOM(script)) == 0)
+    if (!bros_in_technique(SCRIPT_ROOM(script)))
     {
         result = 1;
     }
@@ -203,7 +203,7 @@ s8 cmd_wait_room_transition(struct ScriptTask *script, struct ScriptThread *thre
 {
     u32 result;
 
-    if (room_in_transition(SCRIPT_ROOM(script)) == 0)
+    if (!room_in_transition(SCRIPT_ROOM(script)))
     {
         result = 1;
     }
@@ -298,7 +298,7 @@ s8 cmd_pair_land_on_entry(struct ScriptTask *script, struct ScriptThread *thread
             break;
         case 1:
             /* 1 while the pair is still in state 0x27/0x28 */
-            if (bros_on_peg(SCRIPT_ROOM(script)) != 0)
+            if (bros_on_peg(SCRIPT_ROOM(script)))
             {
                 thread->pc = thread->cmdStart;
                 return 0;
@@ -314,7 +314,7 @@ s8 cmd_pair_land_on_entry(struct ScriptTask *script, struct ScriptThread *thread
             break;
         case 1:
             /* 1 while the pair is still in state 0x2A/0x2B */
-            if (bros_in_whirl(SCRIPT_ROOM(script)) != 0)
+            if (bros_in_whirl(SCRIPT_ROOM(script)))
             {
                 thread->pc = thread->cmdStart;
                 return 0;

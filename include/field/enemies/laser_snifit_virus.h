@@ -21,7 +21,7 @@ void virus_ready(struct Room *room, struct FieldObj *enemy, struct EnemySteps *s
 void virus_start_leap(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void virus_land(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void virus_landed_wait(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
-u8 virus_sees_bro(struct Room *room, struct FieldObj *enemy);
+bool virus_sees_bro(struct Room *room, struct FieldObj *enemy);
 void virus_start_move(struct FieldObj *enemy, s32 x, s32 y, s32 z, u32 arg4, ByteArg arg5,
                       struct EnemySteps *handler, EnemyStep next);
 void virus_leap(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);

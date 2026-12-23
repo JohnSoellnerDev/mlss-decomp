@@ -15,7 +15,7 @@ u16 *save_menu_draw_info(struct SaveMenu *view, u16 *oam);
 void save_menu_draw_text(struct SaveMenu *view);
 void save_menu_step_name(struct SaveMenu *view);
 void save_menu_draw(struct Task *task);
-u8 save_menu_fading(struct SaveMenu *obj);
+bool save_menu_fading(struct SaveMenu *obj);
 void save_menu_fade_out(struct SaveMenu *obj, u16 colour);
 void save_menu_fade_in(struct SaveMenu *obj);
 u16 *save_menu_draw_levels(struct SaveMenu *view, u16 *oam);

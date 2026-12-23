@@ -58,7 +58,7 @@ struct MovingSprite *moving_sprite_create(struct MovingSprite *obj, u8 kind, con
 
 /* Moves a path on and writes the position, in 1/256 pixels. Each control point (the first and the last count
    for those beyond the ends) is weighted with the cubic B-spline of its distance. Returns 0 at the end. */
-u8 spline_path_step(struct SplinePath *obj, s32 *out_x, s32 *out_y)
+bool spline_path_step(struct SplinePath *obj, s32 *out_x, s32 *out_y)
 {
     s32 sumX;
     s32 sumY;
@@ -107,11 +107,11 @@ u8 spline_path_step(struct SplinePath *obj, s32 *out_x, s32 *out_y)
             *out_x = obj->points[obj->count - 1].x << 8;
             *out_y = ((s16 *)obj->points)[obj->count * 2 - 1] << 8;
             obj->points = NULL;
-            return 0;
+            return false;
         }
-        return 1;
+        return true;
     }
-    return 0;
+    return false;
 }
 
 /* Quaternions are x, y, z, w in 8.8 fixed point. A zero one stays as it is. */

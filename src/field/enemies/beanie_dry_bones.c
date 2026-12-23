@@ -308,7 +308,7 @@ void dry_bones_fly_bone(struct Room *room, struct FieldObj *enemy, struct EnemyS
         bone->moveStepX = -speed;
         bone->stoppedByTiles = 0;
     }
-    if (enemy_check_move(room, bone) == 1)
+    if (enemy_check_move(room, bone) == true)
     {
         enemy_boomerang_step(bone);
     }

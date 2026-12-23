@@ -552,19 +552,19 @@ void bro_settle_on_tiles(struct FieldObj *obj, u8 cellStep, u8 force)
 }
 
 /* Is mini Mario in a passage only he fits through? */
-u8 bro_in_mini_passage(struct FieldObj *obj)
+bool bro_in_mini_passage(struct FieldObj *obj)
 {
     if (obj->index != 0)
-        return 0;
+        return false;
     if (!obj->u.bro.mini)
-        return 0;
+        return false;
     if (field_map_tile_at(obj->map, TO_CELL(obj->prev.posX), TO_CELL(obj->prev.posY))->kind ==
         TILE_KIND_MINI_PASSAGE)
-        return 1;
+        return true;
     if ((field_map_tile_at(obj->map, TO_CELL(obj->prev.posX), TO_CELL(obj->prev.posY - obj->tileBoxDepth)))
             ->kind != TILE_KIND_MINI_PASSAGE)
-        return 0;
-    return 1;
+        return false;
+    return true;
 }
 
 /* The corner of the box at (x, y) is in the floor or in a block */
@@ -576,7 +576,7 @@ u8 bro_in_mini_passage(struct FieldObj *obj)
     return 1
 
 /* Is one of the bro's four corners inside a tile? */
-u8 bro_hits_tile(struct FieldObj *obj)
+bool bro_hits_tile(struct FieldObj *obj)
 {
     u32 width = obj->tileBoxWidth;
     s32 left = obj->posX - (width >> 1);
@@ -597,7 +597,7 @@ u8 bro_hits_tile(struct FieldObj *obj)
     RETURN_IF_CORNER_HITS(right, back);
     RETURN_IF_CORNER_HITS(left, front);
     RETURN_IF_CORNER_HITS(right, front);
-    return 0;
+    return false;
 }
 
 #define TILE_STOPS_BRO                                                                \

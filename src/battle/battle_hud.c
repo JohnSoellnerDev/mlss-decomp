@@ -2117,7 +2117,7 @@ void dodge_sign_shrink(struct TaskNode *sign)
 /* Moves the target to the nearest one in the direction pressed, or the farthest one the other way when there
  * is none. `mode` (World.targetMode): SIDE_HERO one of the bros or going back (NULL), SIDE_OUT the other bro,
  * with TARGET_BOTH the bro itself, else the enemies. Returns 1. */
-u8 target_pick_by_dpad(struct ActorPart *actor, s32 mode)
+bool target_pick_by_dpad(struct ActorPart *actor, s32 mode)
 {
     struct Actor *target;
     struct Actor *self;
@@ -2238,7 +2238,7 @@ u8 target_pick_by_dpad(struct ActorPart *actor, s32 mode)
     }
 
     actor->body.target = target;
-    return 1;
+    return true;
 }
 
 void dodge_signs_release(void)
@@ -2583,7 +2583,7 @@ void cursor_glide_step(struct TaskNode *task)
     struct Actor *cursor = task->obj;
 
     cursor->flags.taskMoves = 0;
-    if (cursor->motionLeft != 0 && motion_step(cursor) == 0)
+    if (cursor->motionLeft != 0 && !motion_step(cursor))
         return;
     task->fn = NULL;
 }

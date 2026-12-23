@@ -824,20 +824,20 @@ u8 bro_touches_obj(struct FieldObj *bro, struct FieldObj *other)
 }
 
 /* Is the bro inside the box of `other`, which stops him? */
-u8 bro_overlaps_obj(struct FieldObj *bro, struct FieldObj *other)
+bool bro_overlaps_obj(struct FieldObj *bro, struct FieldObj *other)
 {
     s32 width, depth, height, otherDepth, otherHeight;
     u32 otherWidth;
     s32 otherLeft, left, overlapX, otherFront, front, overlapY, otherBottom, zOffset, bottom, overlapZ;
 
     if (!other->active)
-        return 0;
+        return false;
     if (other->disabled)
-        return 0;
+        return false;
     if (!other->solidToBros)
-        return 0;
+        return false;
     if (bro->standingOn == other->index)
-        return 0;
+        return false;
 
     width = bro->boxWidth;
     depth = bro->boxDepth;
@@ -850,13 +850,13 @@ u8 bro_overlaps_obj(struct FieldObj *bro, struct FieldObj *other)
     left = bro->boxX;
     OVERLAP_X(overlapX, left, width, otherLeft, otherWidth);
     if (overlapX <= 0)
-        return 0;
+        return false;
 
     otherFront = other->posY + other->boxOfsY;
     front = bro->boxY;
     OVERLAP_Y(overlapY, front, depth, otherFront, otherDepth);
     if (overlapY <= 0)
-        return 0;
+        return false;
 
     otherBottom = other->posZ;
     zOffset = other->zOffset;
@@ -868,6 +868,6 @@ u8 bro_overlaps_obj(struct FieldObj *bro, struct FieldObj *other)
     else
         overlapZ = bottom + height - otherBottom;
     if (overlapZ <= 0)
-        return 0;
-    return 1;
+        return false;
+    return true;
 }

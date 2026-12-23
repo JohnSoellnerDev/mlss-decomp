@@ -191,7 +191,7 @@ struct BarrelBro *barrel_mario_init(struct BarrelBro *bro);
 void barrel_board_stop_sound(struct BarrelBoard *board);
 void barrel_board_start_sound(struct BarrelBoard *board);
 void barrel_board_reset_score(struct BarrelBoard *board);
-u8 barrel_board_is_moving(struct BarrelBoard *board);
+bool barrel_board_is_moving(struct BarrelBoard *board);
 s32 barrel_board_level(struct BarrelBoard *board);
 void barrel_board_set_color(u32 unused, struct MiniObj *piece, u32 value);
 void barrel_board_destroy(void *ptr, u32 flags);

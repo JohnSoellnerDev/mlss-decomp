@@ -42,7 +42,7 @@ void ring_test_draw_task_update(void);
 void ring_test_destroy(struct RingTest *scene, u32 flags);
 struct RingTest *ring_test_init(struct RingTest *scene, u8 prio, const u8 *tag);
 void ring_test_load_bg(struct RingTest *scene);
-u32 ring_test_obj_in_view(struct RingTest *scene, struct RingTestObj *child);
+bool ring_test_obj_in_view(struct RingTest *scene, struct RingTestObj *child);
 struct Task *ring_test_draw_task_init(struct Task *task, u8 prio, const u8 *tag);
 void ring_test_ground_obj_move(struct RingTestObj *child);
 void ring_test_ground_obj_update(void);

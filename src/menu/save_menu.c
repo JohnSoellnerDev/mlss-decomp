@@ -429,7 +429,7 @@ void save_menu_update(struct SaveMenu *obj)
         obj->task.state = SAVE_MENU_WAIT_FADE_IN;
         break;
     case SAVE_MENU_WAIT_FADE_IN:
-        if (save_menu_fading(obj) != 0)
+        if (save_menu_fading(obj))
             break;
         obj->task.state = SAVE_MENU_CHOOSE;
         break;
@@ -582,7 +582,7 @@ void save_menu_update(struct SaveMenu *obj)
     {
         u8 row;
 
-        if (save_menu_fading(obj) != 0)
+        if (save_menu_fading(obj))
             break;
         row = obj->row & SAVE_MENU_ROW;
         BG_PALETTE(0)[0] = 0;
@@ -1369,16 +1369,16 @@ void save_menu_draw(struct Task *task)
 }
 
 /* Whether the menu still fades in or out. */
-u8 save_menu_fading(struct SaveMenu *obj)
+bool save_menu_fading(struct SaveMenu *obj)
 {
     u8 running = palette_fade_state(obj->fader);
 
     if (running == 0)
     {
         obj->fading = 0;
-        return 0;
+        return false;
     }
-    return 1;
+    return true;
 }
 
 /* Fades the menu to a colour. */

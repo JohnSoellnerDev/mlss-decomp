@@ -80,7 +80,7 @@ void menu_script_update(struct MenuScript *script)
     {
         for (i = 0, emote = script->emotes->entries; i < 4; i++, emote++)
         {
-            if (emote_countdown(script->emotes, i) != 0)
+            if (emote_countdown(script->emotes, i))
             {
                 if (emote->follow != 0)
                 {
@@ -246,12 +246,12 @@ void menu_slot_restore_sprite(struct MenuScript *script, u8 idx)
 
 /* Returns 0 when the thread has a command to run. At the end of its script its caller goes on and the queued
  * script starts; without one the thread stops. */
-u8 menu_script_next_command(struct MenuScript *script, struct ScriptThread *thread)
+bool menu_script_next_command(struct MenuScript *script, struct ScriptThread *thread)
 {
     struct MenuScriptState *state;
 
     if (thread->pc != thread->end)
-        return 0;
+        return false;
     if (thread->flags & SCRIPT_RESUME_CALLER)
     {
         struct ScriptThread *caller = &script->state->threads[thread->caller];
@@ -271,14 +271,14 @@ u8 menu_script_next_command(struct MenuScript *script, struct ScriptThread *thre
             thread->nextPc = 0;
             thread->nextFlags = 0;
             thread->nextCaller = 0;
-            return 0;
+            return false;
         }
         thread->flags = 0;
     }
     state = script->state;
     if (state->curThread == 0 && state->mode != MENU_SCRIPT_RETURNED)
         state->mode = MENU_SCRIPT_OVER;
-    return 1;
+    return true;
 }
 
 /* Runs the command the thread has read. Returns 0 when the thread waits. */
@@ -750,7 +750,7 @@ u32 cmd_menu_own_show_emote(struct MenuScript *script, void *unused, u32 *args)
 /* Waits until the screen has faded. */
 u32 cmd_menu_wait_fade(struct MenuScript *script, struct ScriptThread *thread)
 {
-    if (pause_fade_busy(SCRIPT_SCREEN(script)) != 0)
+    if (pause_fade_busy(SCRIPT_SCREEN(script)))
     {
         thread->pc = thread->cmdStart;
         return 0;
@@ -1007,7 +1007,7 @@ u32 menu_script_run_thread(struct MenuScript *script, struct ScriptThread *threa
 
     if (SCRIPT_THREAD_IDLE(thread))
         return 0;
-    while (menu_script_next_command(script, thread) == 0)
+    while (!menu_script_next_command(script, thread))
     {
         script_fetch_command(thread, args, gGameVars, script->state->vars, &script->state->localFlags, NULL);
         if (menu_script_run_command(script, thread, args) == 0)

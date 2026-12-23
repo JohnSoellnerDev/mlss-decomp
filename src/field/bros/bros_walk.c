@@ -650,7 +650,7 @@ void bro_step_action(struct Room *obj, struct FieldObj *sub)
         contact = 0;
         if (!sub->u.bro.hasStruck)
             contact = bro_tool_hits_obj(sub, 0, obj->entries, obj->entryCount);
-        if (sub->u.bro.hasStruck || contact != 0 || bro_tool_hits_tile(sub, 0) != 0)
+        if (sub->u.bro.hasStruck || contact != 0 || bro_tool_hits_tile(sub, 0))
         {
             if (sub->u.bro.mini)
             {
@@ -1125,7 +1125,7 @@ void bros_start_tool_technique(struct Room *obj)
 }
 
 /* Is there no room for the bro where he stands? */
-u8 bro_is_stuck(struct Room *obj, struct FieldObj *sub)
+bool bro_is_stuck(struct Room *obj, struct FieldObj *sub)
 {
     struct FieldObj **entry;
     s32 countA;
@@ -1133,14 +1133,14 @@ u8 bro_is_stuck(struct Room *obj, struct FieldObj *sub)
     s32 startB;
 
     if (bro_hits_tile(sub))
-        return 1;
+        return true;
     if (obj->boardStart != 0)
     {
         entry = &obj->entries[obj->boardStart];
         for (countA = obj->boardCount; countA != 0; countA--, entry++)
         {
             if (bro_overlaps_obj(sub, *entry))
-                return 1;
+                return true;
         }
     }
     if (obj->barrelStart != 0)
@@ -1155,10 +1155,10 @@ u8 bro_is_stuck(struct Room *obj, struct FieldObj *sub)
         for (countB = obj->barrelCount + obj->rockCount; countB != 0; countB--, entry++)
         {
             if (bro_overlaps_obj(sub, *entry))
-                return 1;
+                return true;
         }
     }
-    return 0;
+    return false;
 }
 
 extern const u16 gButtonSwitchFlags[];
@@ -1446,7 +1446,7 @@ void bros_join(struct Room *obj, u32 atOnce)
 }
 
 /* Does the one in front face a passage for mini Mario (underground 0) or for the buried Luigi (1)? */
-u8 front_bro_at_passage(struct Room *obj, u32 mode)
+bool front_bro_at_passage(struct Room *obj, u32 mode)
 {
     struct FieldObj *anchor;
     s32 facing;
@@ -1461,7 +1461,7 @@ u8 front_bro_at_passage(struct Room *obj, u32 mode)
     anchor = obj->front;
     facing = anchor->heading >> 5;
     if (((u8)(facing ^ 1) & 1) == 0)
-        return 0;
+        return false;
     x = anchor->prev.posX;
     y = anchor->prev.posY;
     switch (facing)
@@ -1492,13 +1492,13 @@ u8 front_bro_at_passage(struct Room *obj, u32 mode)
     if (mode == 0)
     {
         if (tile->kind == TILE_KIND_MINI_PASSAGE)
-            return 1;
+            return true;
     }
     else if (tile->kind == TILE_KIND_LEDGE || tile->kind == TILE_KIND_LEDGE_SHOTS_PASS)
     {
-        return 1;
+        return true;
     }
-    return 0;
+    return false;
 }
 
 /* The bros walk on their own from now on. */

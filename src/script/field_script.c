@@ -200,7 +200,7 @@ void field_script_update_sprites(struct FieldScript *script)
     slot = gFieldEmotes->entries;
     for (; i < EMOTE_COUNT; i++, slot++)
     {
-        if (emote_countdown(gFieldEmotes, (idx = i)) != 0)
+        if (emote_countdown(gFieldEmotes, (idx = i)))
         {
             if (slot->follow != 0)
             {
@@ -383,7 +383,7 @@ void field_script_update_waits(struct FieldScript *script)
         {
             if ((objThread->flags & SCRIPT_WAIT_MOVE) && obj_move_running(*entry) == 0)
                 objThread->flags ^= SCRIPT_WAIT_MOVE;
-            if ((objThread->flags & SCRIPT_WAIT_MOTION) && obj_jump_running(*entry) == 0)
+            if ((objThread->flags & SCRIPT_WAIT_MOTION) && !obj_jump_running(*entry))
                 objThread->flags ^= SCRIPT_WAIT_MOTION;
             if (objThread->flags & SCRIPT_WAIT_ANIM)
                 field_script_count_anim(script->base, *entry, objThread);

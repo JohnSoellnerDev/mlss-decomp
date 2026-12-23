@@ -49,7 +49,7 @@ void attack_ram_fly(struct Actor *obj)
     }
 }
 
-static inline s32 part_came_closer(const struct ActorPart *part)
+static inline bool part_came_closer(const struct ActorPart *part)
 {
     s32 posDX = (part->body.posX - part->homeX) / 0x10;
     s32 posDY = (part->body.posY - part->homeY) / 0x10;

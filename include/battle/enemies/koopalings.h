@@ -38,7 +38,7 @@ void wendy_ring_wait_for_wendy(struct Actor *obj);
 void wendy_ring_spawn(struct Actor *obj, struct Actor *bro, s16 dx, s16 dy, s16 dz, u16 shadow,
                       void (*state)(struct Actor *));
 void wendy_ring_set_curve(struct Actor *obj, u32 speed, u32 peak);
-u8 wendy_ring_step_curve(struct Actor *obj);
+bool wendy_ring_step_curve(struct Actor *obj);
 void wendy_ring_threaten(struct Actor *obj);
 void wendy_ring_wait_for_others(struct Actor *obj);
 void wendy_ring_start_front(struct Actor *obj);

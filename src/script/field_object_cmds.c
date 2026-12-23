@@ -625,7 +625,7 @@ struct SwingToPointCmd
 };
 
 /* SwingToPointCmd.flags bit 1: the point is not relative */
-static inline u8 swing_is_absolute(u32 flags)
+static inline bool swing_is_absolute(u32 flags)
 {
     return ((u8)(flags >> 1) ^ 1) & 1;
 }

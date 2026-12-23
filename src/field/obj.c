@@ -212,7 +212,7 @@ void obj_update_action(struct FieldObj *obj)
 }
 
 /* Mario, Luigi or mini Mario as they stand, walk and jump */
-static inline u32 is_bro_sprite(struct FieldObj *obj)
+static inline bool is_bro_sprite(struct FieldObj *obj)
 {
     u32 isBro = FALSE;
 

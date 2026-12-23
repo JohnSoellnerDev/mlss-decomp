@@ -25,7 +25,7 @@ enum RoomKeys
 void room_step_contacts(struct Room *obj);
 void room_step_entries(struct Room *obj);
 u32 room_bros_touching(struct Room *owner, u32 idx);
-u8 room_test_keys(struct Room *room, u32 which);
-u32 room_step_konami_code(struct Room *obj);
+bool room_test_keys(struct Room *room, u32 which);
+bool room_step_konami_code(struct Room *obj);
 
 #endif /* GUARD_FIELD_ROOM_UPDATE_H */

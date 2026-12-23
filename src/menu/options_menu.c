@@ -380,7 +380,7 @@ void options_menu_update(struct OptionsMenu *menu)
         }
         if (gSys.keys[0].pressed & B_BUTTON)
         {
-            if ((u8)options_menu_save(menu))
+            if (options_menu_save(menu))
             {
                 menu->timer = 0x10;
                 music_set_volume(0, 0, 0x10);
@@ -485,7 +485,7 @@ void options_menu_update(struct OptionsMenu *menu)
                     break;
                 }
                 menu->lang = menu->langItem;
-                if ((u8)options_menu_save(menu))
+                if (options_menu_save(menu))
                 {
                     POPUP_CLOSE(menu->window);
                     menu->task.state = OPTIONS_CLOSE;
@@ -632,7 +632,7 @@ void options_menu_update(struct OptionsMenu *menu)
 }
 
 /* Takes the settings over and saves them. */
-u32 options_menu_save(struct OptionsMenu *menu)
+bool options_menu_save(struct OptionsMenu *menu)
 {
     u32 rumble;
 

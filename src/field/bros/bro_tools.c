@@ -101,7 +101,7 @@ static inline s32 area_hits_obj(struct FieldObj *other, s32 left, s32 right, s32
 /* Looks for an object that the bro's hammer or hand reaches, in front of him or, for enemies, a
  * little further. The hammer only hits while its sprite comes down. Returns 1 when it is stopped by the
  * object. */
-u8 bro_tool_hits_obj(struct FieldObj *bro, u32 tool, struct FieldObj **list, u32 count)
+bool bro_tool_hits_obj(struct FieldObj *bro, u32 tool, struct FieldObj **list, u32 count)
 {
     s32 reachTop;
     s32 reachBottom;
@@ -119,7 +119,7 @@ u8 bro_tool_hits_obj(struct FieldObj *bro, u32 tool, struct FieldObj **list, u32
     u32 dir;
 
     if (tool != TOOL_HAND && HAMMER_IS_UP(bro))
-        return 0;
+        return false;
     TOOL_REACH(bro->sprite->frame)
 
     enemyLeft = bro->posX + TOOL_BOX_ENEMIES[(dir = bro->dir) * 4];
@@ -171,7 +171,7 @@ u8 bro_tool_hits_obj(struct FieldObj *bro, u32 tool, struct FieldObj **list, u32
                             }
                         }
                         if (tool == TOOL_HAMMER ? other->savedSolidToBros : other->solidToBros)
-                            return 1;
+                            return true;
                     }
                 }
             }
@@ -183,7 +183,7 @@ u8 bro_tool_hits_obj(struct FieldObj *bro, u32 tool, struct FieldObj **list, u32
                 break;
         }
     }
-    return 0;
+    return false;
 }
 
 extern const s16 gProbeRows[][8][6];
@@ -191,7 +191,7 @@ extern const u8 gShotProbePoints[];
 
 /* Does the bro's hammer or hand hit a wall? The hammer passes some tiles (TILE_KIND_HAMMER_PASSES), by their
  * layers. */
-u8 bro_tool_hits_tile(struct FieldObj *bro, u32 tool)
+bool bro_tool_hits_tile(struct FieldObj *bro, u32 tool)
 {
     const s16 *offsets;
     s32 reachTop;
@@ -203,7 +203,7 @@ u8 bro_tool_hits_tile(struct FieldObj *bro, u32 tool)
     struct MapTile *tile;
 
     if (tool != TOOL_HAND && HAMMER_IS_UP(bro))
-        return 0;
+        return false;
     offsets = gProbeRows[tool][bro->dir];
     TOOL_REACH(sprite_frame(bro->sprite))
     reachTop += bro->posZ;
@@ -220,15 +220,15 @@ u8 bro_tool_hits_tile(struct FieldObj *bro, u32 tool)
             /* Byte-wide "flip then mask" test of the first layer bit: its 1 shares one hoisted register with
                the byte arguments of map_tile_heights above. */
             if (tool != TOOL_HAMMER || tile->kind != TILE_KIND_HAMMER_PASSES || ((tile->layers ^ 1) & 1))
-                return 1;
+                return true;
         }
         else if (blockBottom >= 0 && reachBottom <= blockTop && reachTop > blockBottom &&
                  (!(tile->openTop & (bro->stoppedByTiles & 1)) ||
                   tile->floor + tile->height + tile->top != 0) &&
                  (tool != TOOL_HAMMER || tile->kind != TILE_KIND_HAMMER_PASSES || !(tile->layers & 2)))
-            return 1;
+            return true;
     }
-    return 0;
+    return false;
 }
 
 /* Looks for something above the buried bro. He cannot come out there unless it allows it. */

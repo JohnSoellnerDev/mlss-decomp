@@ -1006,8 +1006,8 @@ void credits_step(struct Credits *credits)
                 palette_anim_start(credits->fader, 0, credits->trailPalette, 0x11, 0xFFFF, 0xFFFF);
                 credits->trailPaletteLoaded = 1;
             }
-            if (spline_path_step(&credits->path, &credits->spriteX[CREDITS_FLYER],
-                                 &credits->spriteY[CREDITS_FLYER]) == 0)
+            if (!spline_path_step(&credits->path, &credits->spriteX[CREDITS_FLYER],
+                                  &credits->spriteY[CREDITS_FLYER]))
             {
                 palette_anim_pause(credits->fader, 0);
                 sprite_turn_off(credits->sprites[CREDITS_FLYER]);

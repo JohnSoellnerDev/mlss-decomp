@@ -115,17 +115,17 @@ void ring_test_load_bg(struct RingTest *scene)
     gSys.bgPalDirty |= 0x7FFF;
 }
 
-u32 ring_test_obj_in_view(struct RingTest *scene, struct RingTestObj *child)
+bool ring_test_obj_in_view(struct RingTest *scene, struct RingTestObj *child)
 {
     if (child->pos.x < scene->camera.x - (32 << 8))
-        return 0;
+        return false;
     if (child->pos.x > scene->camera.x + ((SCREEN_WIDTH + 32) << 8))
-        return 0;
+        return false;
     if (child->pos.y < scene->camera.y)
-        return 0;
+        return false;
     if (child->pos.y > scene->camera.y + (SCREEN_HEIGHT << 8))
-        return 0;
-    return 1;
+        return false;
+    return true;
 }
 
 struct Task *ring_test_draw_task_init(struct Task *task, u8 prio, const u8 *tag)

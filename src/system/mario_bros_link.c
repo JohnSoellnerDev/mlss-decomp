@@ -46,7 +46,7 @@ void sio_start_multi(void)
 
 /* Saves the record that Mario Bros. left in gResetInfo if it is a new one; then both go back to the default.
  * Returns 1 when there was nothing to save, else the result of saving. */
-u32 save_mario_bros_record(void)
+bool save_mario_bros_record(void)
 {
     struct ScoreRecord *record;
     struct ScoreRecord *fresh;
@@ -82,5 +82,5 @@ u32 save_mario_bros_record(void)
         }
         return result;
     }
-    return 1;
+    return true;
 }

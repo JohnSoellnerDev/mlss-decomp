@@ -417,7 +417,7 @@ u32 obj_tween_rotation(struct FieldObj *obj, u32 mode, u16 angle, s32 turn, u16 
 }
 
 /* Whether a jump started by obj_start_jump goes on. */
-u8 obj_jump_running(struct FieldObj *obj)
+bool obj_jump_running(struct FieldObj *obj)
 {
     return obj->moveHeld != 0;
 }

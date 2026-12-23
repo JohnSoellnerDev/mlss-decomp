@@ -606,11 +606,11 @@ static inline void mouth_shut(struct StacheMouth *mouth)
 #define DOOR_FULL_GAP 0x2400
 
 /* stache_mouth_is_closed, inline */
-static inline u32 mouth_is_closed(struct StacheMouth *mouth)
+static inline bool mouth_is_closed(struct StacheMouth *mouth)
 {
     if (mouth->state == MOUTH_CLOSED)
-        return 1;
-    return 0;
+        return true;
+    return false;
 }
 
 extern const struct MiniObjClass gClassStacheStar[];
@@ -634,11 +634,11 @@ static inline struct StacheStar *star_init(struct StacheStar *star, u32 kind)
 }
 
 /* stache_clock_is_done, inline */
-static inline u32 clock_is_done(struct StacheClock *clock)
+static inline bool clock_is_done(struct StacheClock *clock)
 {
     if (clock->value == 0 && mini_obj_is_done(clock->digits[0]) && mini_obj_is_done(clock->digits[1]))
-        return 1;
-    return 0;
+        return true;
+    return false;
 }
 
 extern const struct MiniObjClass gClassStacheBar[];
@@ -1708,18 +1708,18 @@ struct StacheStar *stache_star_init(struct StacheStar *star, u32 kind)
     return star;
 }
 
-u32 stache_mouth_is_closed(struct StacheMouth *mouth)
+bool stache_mouth_is_closed(struct StacheMouth *mouth)
 {
     if (mouth->state == MOUTH_CLOSED)
-        return 1;
-    return 0;
+        return true;
+    return false;
 }
 
-u32 stache_mouth_is_open(struct StacheMouth *mouth)
+bool stache_mouth_is_open(struct StacheMouth *mouth)
 {
     if (mouth->state == MOUTH_OPEN)
-        return 1;
-    return 0;
+        return true;
+    return false;
 }
 
 void stache_mouth_destroy(struct MiniObj *obj, u32 flags)
@@ -1821,11 +1821,11 @@ void stache_scores_destroy(void *obj, u32 flags)
         heap_delete(obj);
 }
 
-u32 stache_clock_is_done(struct StacheClock *clock)
+bool stache_clock_is_done(struct StacheClock *clock)
 {
     if (clock->value == 0 && mini_obj_is_done(clock->digits[0]) && mini_obj_is_done(clock->digits[1]))
-        return 1;
-    return 0;
+        return true;
+    return false;
 }
 
 void stache_clock_wind_up(struct StacheClock *clock)

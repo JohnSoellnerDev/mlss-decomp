@@ -92,26 +92,26 @@ s32 hero_dodge_by_jump(struct Actor *self)
 
 /* With the gear for it the bro floats at the top of its jump as long as its button is held, 12 frames at
  * most. */
-u8 dodge_jump_try_float(struct Actor *self)
+bool dodge_jump_try_float(struct Actor *self)
 {
     if (self->part->gearEffect[2] != GEAR_EFFECT_FLOAT_JUMP)
-        return 0;
+        return false;
     if (self->part->id == PART_ID_MARIO)
     {
         if (((gSys.keys[1].held ^ A_BUTTON) & A_BUTTON) != 0)
-            return 0;
+            return false;
         sprite_set_action(self, 0xF, -1, 0);
     }
     else
     {
         if ((gSys.keys[1].held & B_BUTTON) == 0)
-            return 0;
+            return false;
         sprite_set_action(self, 0xF, -1, 0);
     }
     self->timer = 12;
     gWorld->savedState[~self->part->id] = self->state;
     self->state = dodge_jump_float;
-    return 1;
+    return true;
 }
 
 void dodge_jump_float(struct Actor *self)
@@ -152,12 +152,12 @@ s32 hero_dodge_by_hammer(struct Actor *self)
 }
 
 /* Ends the action when the bro was hit meanwhile. */
-s32 dodge_hammer_interrupted(struct Actor *self)
+u32 dodge_hammer_interrupted(struct Actor *self)
 {
     if (self->mode.hold == 0)
-        return 0;
+        return false;
     hammer_put_away(self);
-    return 1;
+    return true;
 }
 
 void dodge_hammer_finish(struct Actor *self)

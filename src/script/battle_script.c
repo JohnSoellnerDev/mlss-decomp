@@ -193,7 +193,7 @@ void battle_script_update(struct BattleScript *script)
         script->bgText->state->openBoxes = text_layer_update(script->bgText);
     for (i = 0, entry = script->emotes->entries; i < EMOTE_COUNT; i++, entry++)
     {
-        if (emote_countdown_inline(script->emotes, i) != 0)
+        if (emote_countdown_inline(script->emotes, i))
         {
             if (entry->follow != 0)
             {
@@ -415,7 +415,7 @@ void battle_script_step_shake(struct BattleScript *script)
 
 /* Returns 0 when the thread has a command to run. At the end of its script it lets the caller go on and takes
  * up the script that is queued or was interrupted. */
-u8 battle_script_next_command(struct BattleScript *script, struct BattleThread *thread)
+bool battle_script_next_command(struct BattleScript *script, struct BattleThread *thread)
 {
     struct BattleScriptState *state;
     struct Actor *entry;
@@ -423,7 +423,7 @@ u8 battle_script_next_command(struct BattleScript *script, struct BattleThread *
     s16 i;
 
     if (thread->thread.pc != thread->thread.end)
-        return 0;
+        return false;
     if (thread->thread.flags & SCRIPT_RESUME_CALLER)
     {
         struct BattleThread *caller = &script->state->main + thread->thread.caller;
@@ -468,8 +468,8 @@ u8 battle_script_next_command(struct BattleScript *script, struct BattleThread *
             if (thread->thread.flags &
                 (SCRIPT_PAUSED | SCRIPT_WAIT_TIMER | SCRIPT_WAIT_ANIM | BATTLE_SCRIPT_WAIT_ATTACK |
                  BATTLE_SCRIPT_HOLD | BATTLE_SCRIPT_WAIT_SLOT))
-                return 1;
-            return 0;
+                return true;
+            return false;
         }
         thread->thread.flags = 0;
     }
@@ -480,12 +480,12 @@ u8 battle_script_next_command(struct BattleScript *script, struct BattleThread *
         for (i = 6; i > 0; i--)
         {
             if (thread->thread.flags & SCRIPT_RUNNING)
-                return 1;
+                return true;
             thread++;
         }
         gWorld->turnFlags.scriptBusy = 0;
     }
-    return 1;
+    return true;
 }
 
 /* Runs the command the thread has read. Returns 0 when the thread waits. */

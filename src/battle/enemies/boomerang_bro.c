@@ -117,7 +117,7 @@ void boomerang_loop_fly(struct Actor *obj)
     s32 pos[3];
 
     obj->sprite->rotation += 0x1000;
-    if (spline_path_step(gActorSplinePath, &gBoomerangPathX, &gBoomerangPathZ) == 1)
+    if (spline_path_step(gActorSplinePath, &gBoomerangPathX, &gBoomerangPathZ) == true)
     {
         obj->posX = gBoomerangPathX;
         obj->posZ = gBoomerangPathZ;

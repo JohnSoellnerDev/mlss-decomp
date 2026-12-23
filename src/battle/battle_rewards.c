@@ -138,27 +138,27 @@ u8 *hint_text_next(void)
 
 /* 1 when nothing is going on in the battle, so its next state may start: no task that blocks it, nobody who
  * falls or is held. A popup that is still busy costs one more frame. */
-u8 battle_is_idle(void)
+bool battle_is_idle(void)
 {
     s32 i;
 
     if (gWorld->blockingTasks != NULL)
-        return 0;
+        return false;
     if (gWorld->modelTasks != NULL)
-        return 0;
+        return false;
     if (gWorld->displayFlags.popupBusy)
     {
         gWorld->displayFlags.popupBusy = 0;
-        return 0;
+        return false;
     }
     for (i = 0; i < 8; i++)
     {
         if (gWorld->slots[i]->battleFlags.goingDown)
-            return 0;
+            return false;
         if (gWorld->slots[i]->body.mode.hold)
-            return 0;
+            return false;
     }
-    return 1;
+    return true;
 }
 
 /* Adds `amount` (up to 9) of a reward to the list of the result screen. The list is sorted and holds four. */

@@ -16,6 +16,6 @@ struct RoomExit *bro_find_exit(struct FieldObj *bro, struct RoomExit *exit, s32 
 void bro_clear_contacts(struct FieldObj *bro);
 void bro_resolve_contacts(struct FieldObj *bro, struct FieldObj **list, s32 count, u8 buried);
 u8 bro_touches_obj(struct FieldObj *bro, struct FieldObj *other);
-u8 bro_overlaps_obj(struct FieldObj *bro, struct FieldObj *other);
+bool bro_overlaps_obj(struct FieldObj *bro, struct FieldObj *other);
 
 #endif /* GUARD_FIELD_BROS_BRO_CONTACTS_H */

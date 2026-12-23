@@ -403,22 +403,22 @@ static inline s32 points_raised(u16 *points, s32 max, s32 amount)
 /* Uses an item on a bro or on both, and takes it away. stat is the stat that ITEM_KIND_RAISE_CHOSEN raises.
  * Returns 0 if it had no effect. Raising the BP limits maxBpBase twice and never maxBp, as in the original
  * game. */
-u8 item_apply(u8 id, u8 target, u8 stat)
+bool item_apply(u8 id, u8 target, u8 stat)
 {
     const struct ItemEntry *item = &gItemTable[id];
     u8 kind;
 
     if (gParty->items[id] == ITEM_NEVER_HAD)
-        return 0;
+        return false;
     if (gParty->items[id] == 0)
-        return 0;
+        return false;
 
     if (item->kind == ITEM_KIND_RAISE_CHOSEN)
     {
         if (stat != ITEM_STAT_NONE)
             kind = stat + ITEM_KIND_RAISE_MAX_HP;
         else
-            return 0;
+            return false;
     }
     else
     {
@@ -443,20 +443,20 @@ u8 item_apply(u8 id, u8 target, u8 stat)
             break;
         }
         if (BRO(target).hp == 0)
-            return 0;
+            return false;
         if (!(BRO(target).maxHp > BRO(target).hp))
-            return 0;
+            return false;
         BRO(target).hp = points_raised(&BRO(target).hp, BRO(target).maxHp, item->amount);
         break;
     case ITEM_KIND_HEAL_BP:
         if (!(BRO(target).maxBp > BRO(target).bp))
-            return 0;
+            return false;
         BRO(target).bp = points_raised(&BRO(target).bp, BRO(target).maxBp, item->amount);
         break;
     case ITEM_KIND_HEAL_HP_BP:
         if (BRO(target).hp == 0 ||
             (BRO(target).maxHp <= BRO(target).hp && BRO(target).maxBp <= BRO(target).bp))
-            return 0;
+            return false;
         if (BRO(target).maxHp > BRO(target).hp)
             BRO(target).hp = points_raised(&BRO(target).hp, BRO(target).maxHp, item->amount);
         if (BRO(target).maxBp > BRO(target).bp)
@@ -464,7 +464,7 @@ u8 item_apply(u8 id, u8 target, u8 stat)
         break;
     case ITEM_KIND_REVIVE:
         if (BRO(target).hp != 0)
-            return 0;
+            return false;
         BRO(target).hp = points_raised(&BRO(target).hp, BRO(target).maxHp, item->amount);
         break;
     case ITEM_KIND_RAISE_MAX_HP:
@@ -478,7 +478,7 @@ u8 item_apply(u8 id, u8 target, u8 stat)
         break;
     case ITEM_KIND_RAISE_MAX_BP:
         if (BRO(target).maxBpBase >= STAT_MAX)
-            return 0;
+            return false;
         BRO(target).maxBpBase += item->amount;
         LIMIT_STAT(maxBpBase);
         BRO(target).maxBp += item->amount;
@@ -492,5 +492,5 @@ u8 item_apply(u8 id, u8 target, u8 stat)
         break;
     }
     gParty->items[id]--;
-    return 1;
+    return true;
 }

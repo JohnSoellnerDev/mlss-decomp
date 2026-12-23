@@ -164,7 +164,7 @@ struct EepromBlock
 extern const u8 gHeapTagSaveFile[];
 extern const u8 *gSaveMagic;
 
-u8 save_init(void)
+bool save_init(void)
 {
     vu16 savedIe;
     u8 spare[4];
@@ -176,9 +176,9 @@ u8 save_init(void)
     s32 tries;
 
     if (eeprom_select_type_kbits(0x40) != 0)
-        return 0;
+        return false;
     if (gSaveFile != NULL)
-        return 0;
+        return false;
     gSaveFile = NEW(heap_new_array(sizeof(struct SaveFile), 1, gHeapTagSaveFile, 1));
     savedIe = REG_IE;
     REG_IME = 0;
@@ -276,13 +276,13 @@ u8 save_init(void)
     }
     save->damaged = 0;
     if (tries == SAVE_TRIES)
-        return 0;
-    return 1;
+        return false;
+    return true;
 }
 
 /* songs reuses the second parameter, which the original never reads: a call result assigned to a
  * promoted u8 parameter is stored as a byte (`strb` to its stack slot, read back with `ldr`). */
-u32 save_slot_write_at_once(u32 mode, u8 songs, u8 *out)
+bool save_slot_write_at_once(u32 mode, u8 songs, u8 *out)
 {
     struct SaveFile *save;
     vu16 savedIe;
@@ -344,7 +344,7 @@ u32 save_slot_write_at_once(u32 mode, u8 songs, u8 *out)
     {
         resume_music(songs);
         REG_IE = savedIe;
-        return 0;
+        return false;
     }
     blk = SAVE_SLOT_FIRST_BLOCK(CUR_SAVE_SLOT);
     blocks = SAVE_SLOT_BLOCKS;
@@ -365,8 +365,8 @@ u32 save_slot_write_at_once(u32 mode, u8 songs, u8 *out)
     }
     REG_IE = savedIe;
     if (attempt == SAVE_TRIES)
-        return 0;
-    return 1;
+        return false;
+    return true;
 }
 
 /*
@@ -621,7 +621,7 @@ u32 save_options_write(void)
 /* Saves the 8-byte save slot in buf to EEPROM block 0x3FF (checksum in byte 7, written and then
  * verified, up to 5 tries each), with interrupts, DMA, timers and keypad stopped meanwhile. Unless
  * keepSound is set, the sound is stopped and its slots restarted afterwards. Returns 1 on success. */
-u32 save_record_write(struct ScoreRecord *record, u8 keepSound)
+bool save_record_write(struct ScoreRecord *record, u8 keepSound)
 {
     vu16 savedIe;
     vu16 savedDispstat;
@@ -669,11 +669,11 @@ u32 save_record_write(struct ScoreRecord *record, u8 keepSound)
         resume_music(players);
     }
     if (tries == SAVE_TRIES)
-        return 0;
-    return 1;
+        return false;
+    return true;
 }
 
-u32 eeprom_fill(u32 mode, u8 fill)
+bool eeprom_fill(u32 mode, u8 fill)
 {
     vu16 savedIe;
     vu16 savedDispstat;
@@ -749,7 +749,7 @@ u32 eeprom_fill(u32 mode, u8 fill)
     ok = 1;
     REG_IME = ok;
     if (tries == SAVE_TRIES)
-        return 0;
+        return false;
     return ok;
 }
 
@@ -835,7 +835,7 @@ u16 eeprom_clear_block(u32 unused0, u32 unused1, u16 block)
 /* Reads the whole EEPROM save image into buf, one 8-byte block at a time, retrying the whole
  * read up to 5 times. Interrupts are off meanwhile, and the song slots that were playing are
  * restarted afterwards. Returns 1. */
-u32 eeprom_read_all(void *buf)
+bool eeprom_read_all(void *buf)
 {
     vu16 savedIe;
     u8 songIds[2];
@@ -865,13 +865,13 @@ u32 eeprom_read_all(void *buf)
     }
     resume_music(playingSlots);
     REG_IE = savedIe;
-    return 1;
+    return true;
 }
 
 /* Writes the save data in buf to every EEPROM block, reads it back to verify, and retries the whole
  * write up to 5 times. The song slots are stopped meanwhile and restarted afterward. Returns 1 when
  * a pass verified, 0 when all 5 passes failed. */
-u32 eeprom_write_all(void *buf)
+bool eeprom_write_all(void *buf)
 {
     vu16 savedIe;
     u8 songIds[2];
@@ -917,8 +917,8 @@ u32 eeprom_write_all(void *buf)
     REG_IE = savedIe;
     resume_music(playingSlots);
     if (attempt == SAVE_TRIES)
-        return 0;
-    return 1;
+        return false;
+    return true;
 }
 
 /* Returns the save image's 8-byte trailer, the last block of the EEPROM save buffer at gSaveFile
@@ -930,11 +930,11 @@ struct ScoreRecord *save_record_get(void)
 
 /* Returns 1 when the selected save slot (gSaveSlotCtl bits 2-3) has its bit set in byte 6 of the
    save image (gSaveFile), one bit per slot; 0 otherwise. */
-u8 save_slot_in_use(void)
+bool save_slot_in_use(void)
 {
     if (((gSaveFile->slotsUsed >> gSaveSlotCtl.bits.slot) & 1) != 0)
-        return 1;
-    return 0;
+        return true;
+    return false;
 }
 
 /* Sets the volume of each song slot picked by slotMask (bit 0 = slot 0, bit 1 = slot 1), fading over 30

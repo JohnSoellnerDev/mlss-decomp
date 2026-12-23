@@ -349,13 +349,13 @@ void node_list_init(struct ObjList *list)
     list->count = 0;
 }
 
-u32 shadow_sprite_is_idle(struct ShadowSprite *self)
+bool shadow_sprite_is_idle(struct ShadowSprite *self)
 {
     if (self->script == NULL)
-        return 1;
+        return true;
     if (self->running == 0)
-        return 1;
-    return 0;
+        return true;
+    return false;
 }
 
 /* The higher the sprite, the smaller its shadow. */
@@ -554,7 +554,7 @@ s8 screen_fade_step(struct ScreenFade *obj)
 {
     u16 level = 0x10;
 
-    if (screen_fade_is_done(obj) != 0)
+    if (screen_fade_is_done(obj))
         return 1;
     obj->elapsed++;
     switch (obj->mode)
@@ -573,11 +573,11 @@ s8 screen_fade_step(struct ScreenFade *obj)
     return screen_fade_is_done(obj);
 }
 
-s8 screen_fade_is_done(struct ScreenFade *obj)
+bool screen_fade_is_done(struct ScreenFade *obj)
 {
     if (obj->elapsed >= obj->duration)
-        return 1;
-    return 0;
+        return true;
+    return false;
 }
 
 void screen_fade_start(struct ScreenFade *obj, u16 mode, u16 frames)

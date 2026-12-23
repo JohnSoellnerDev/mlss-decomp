@@ -45,16 +45,16 @@ static inline u32 step_reached(struct Actor *a, s32 x)
 }
 
 /* The same as bytes, which the compiler tests in another way */
-static inline u32 step_covers(struct Actor *a, s32 x)
+static inline bool step_covers(struct Actor *a, s32 x)
 {
     if (a->timer > x)
-        return 0;
+        return false;
     if (a->progress < x)
-        return 0;
-    return 1;
+        return false;
+    return true;
 }
 
-static inline u8 step_reached_byte(struct Actor *a, s32 x)
+static inline bool step_reached_byte(struct Actor *a, s32 x)
 {
     CLAMP_TO_PATH(x)
     return step_covers(a, x);
@@ -69,7 +69,7 @@ static inline u32 arc_mark_reached(struct Actor *a)
     return step_reached_at(a, DIV(total << 14, dist));
 }
 
-static inline u8 arc_mark_reached_byte(struct Actor *a)
+static inline bool arc_mark_reached_byte(struct Actor *a)
 {
     s32 dist = a->dhStep;
     s32 total = a->ground;

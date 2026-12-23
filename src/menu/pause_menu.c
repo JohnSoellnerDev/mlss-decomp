@@ -581,7 +581,7 @@ void pause_menu_step(struct PauseMenu *menu)
         menu->task.state = PAUSE_WAIT_FADE_IN;
         break;
     case PAUSE_WAIT_FADE_IN:
-        if (pause_fade_busy(menu) == 0)
+        if (!pause_fade_busy(menu))
             menu->task.state = PAUSE_OPEN;
         break;
     case PAUSE_OPEN:
@@ -606,7 +606,7 @@ void pause_menu_step(struct PauseMenu *menu)
         menu->task.state = PAUSE_CLOSE;
         break;
     case PAUSE_CLOSE:
-        if (pause_fade_busy(menu) == 0)
+        if (!pause_fade_busy(menu))
         {
             if (menu->page == PAUSE_PAGE_GEAR)
             {

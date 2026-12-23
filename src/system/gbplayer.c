@@ -356,7 +356,7 @@ u32 gbplayer_check_packet(u8 phase)
 {
     u32 rxType = gGbPlayerLink.rx >> 28;
 
-    if (gbplayer_checksum_wrong() != 0)
+    if (gbplayer_checksum_wrong())
         return 1;
 
     switch (phase)
@@ -559,7 +559,7 @@ u32 gbplayer_rumble_bits(u32 state)
 }
 
 /* The low nibble of a word must be the XOR of the seven others. */
-u8 gbplayer_checksum_wrong(void)
+bool gbplayer_checksum_wrong(void)
 {
     u32 word = gGbPlayerLink.rx;
     u32 payload = word >> 4;

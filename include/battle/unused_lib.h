@@ -28,7 +28,7 @@ void node_list_remove(struct ObjList *list, struct ObjListNode *node);
 void node_list_append(struct ObjList *list, struct ObjListNode *node);
 void node_list_destroy(struct ObjList *obj, u32 flags);
 void node_list_init(struct ObjList *list);
-u32 shadow_sprite_is_idle(struct ShadowSprite *self);
+bool shadow_sprite_is_idle(struct ShadowSprite *self);
 void shadow_sprite_update_shadow(struct ShadowSprite *self);
 u32 shadow_sprite_update(struct ShadowSprite *self);
 u32 shadow_sprite_update_method(struct ShadowSprite *self);
@@ -58,7 +58,7 @@ struct ShadowSprite *shadow_sprite_init_with_sprite(struct ShadowSprite *self, u
                                                     u32 with_size, u32 anim, u32 prio);
 struct ShadowSprite *shadow_sprite_init(struct ShadowSprite *self);
 s8 screen_fade_step(struct ScreenFade *obj);
-s8 screen_fade_is_done(struct ScreenFade *obj);
+bool screen_fade_is_done(struct ScreenFade *obj);
 void screen_fade_start(struct ScreenFade *obj, u16 mode, u16 frames);
 void screen_fade_reset(struct ScreenFade *obj);
 void screen_fade_destroy(struct ScreenFade *obj, u32 flags);

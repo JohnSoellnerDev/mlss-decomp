@@ -446,7 +446,7 @@ void pestnut_enter_wander(struct Room *room, struct FieldObj *enemy)
 /* Walks away from the tree. From then on tiles stop it. */
 void pestnut_leave(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
-    if (enemy_check_move(room, enemy) == 1)
+    if (enemy_check_move(room, enemy) == true)
     {
         enemy_straight_move_step(enemy);
     }

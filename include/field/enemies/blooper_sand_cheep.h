@@ -32,7 +32,7 @@ void drifter_run(struct Room *room, struct FieldObj *enemy);
 void drifter_start_sink(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 
 void drifter_start_chase(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
-u8 drifter_bro_in_reach(struct Room *room, struct FieldObj *enemy);
+bool drifter_bro_in_reach(struct Room *room, struct FieldObj *enemy);
 void hidden_blooper_appear(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void hidden_blooper_first_dive(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void hidden_blooper_first_drop(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
@@ -53,7 +53,7 @@ void buried_fish_set_handler(struct Room *room, struct FieldObj *enemy, u8 state
 void buried_fish_play_state(struct Room *room, struct FieldObj *enemy, u8 state);
 void buried_fish_set_timers(struct Room *room, struct FieldObj *enemy, u8 state);
 void buried_fish_set_state(struct Room *room, struct FieldObj *enemy, u8 state);
-u32 buried_fish_bro_in_reach(struct Room *room, struct FieldObj *enemy);
+bool buried_fish_bro_in_reach(struct Room *room, struct FieldObj *enemy);
 void buried_fish_leap_upright(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void buried_fish_go_home(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void buried_fish_start(struct Room *room, struct FieldObj *enemy);

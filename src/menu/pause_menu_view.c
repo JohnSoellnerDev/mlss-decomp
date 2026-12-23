@@ -474,11 +474,11 @@ void tween_set_sprite(struct PauseMenu *menu, u8 index, s32 spriteId)
     }
 }
 
-u32 unpack_queue_empty(void)
+bool unpack_queue_empty(void)
 {
     if (gUnpackQueueCount == 0)
-        return 1;
-    return 0;
+        return true;
+    return false;
 }
 
 void tween_create_sprite(struct PauseMenu *menu, u8 index, s32 spriteId)
@@ -487,7 +487,7 @@ void tween_create_sprite(struct PauseMenu *menu, u8 index, s32 spriteId)
 }
 
 /* Returns 1 as long as the palettes fade. */
-u8 pause_fade_busy(struct PauseMenu *menu)
+bool pause_fade_busy(struct PauseMenu *menu)
 {
     u32 busy;
 

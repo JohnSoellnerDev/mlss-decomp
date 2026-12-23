@@ -99,7 +99,7 @@ void enemy_wander_hop(struct Room *room, struct FieldObj *enemy, struct EnemySte
 {
     u8 done = 0;
 
-    if (enemy_check_move(room, enemy) == 1)
+    if (enemy_check_move(room, enemy) == true)
         enemy_walk_step(enemy);
     else
         done = enemy->ai.hopHeight == 0;
@@ -239,7 +239,7 @@ void laser_snifit_align(struct Room *room, struct FieldObj *enemy, struct EnemyS
     s32 broPos;
     s32 step;
 
-    if (enemy_check_move(room, enemy) == 1)
+    if (enemy_check_move(room, enemy) == true)
     {
         enemy_walk_step(enemy);
         FIND_ABLE_BRO(room, bro, broIndex);
@@ -1313,18 +1313,18 @@ void sworm_load_orbit(struct FieldObj *enemy, s16 index)
 }
 
 /* Whether the enemy's move still goes on (1) or has ended (0): it has arrived, or something blocked it. */
-u8 enemy_check_move(struct Room *room, struct FieldObj *enemy)
+bool enemy_check_move(struct Room *room, struct FieldObj *enemy)
 {
     struct FieldObjAi *ai = &enemy->ai;
     s32 blocked = 0;
 
     if (!(enemy->ai.thread.flags & FIELD_SCRIPT_ENEMY_MOVES))
-        return 0;
+        return false;
     if (enemy->posX == enemy->moveDestX && enemy->posY == enemy->moveDestY)
     {
         obj_end_move(enemy);
         enemy->ai.thread.flags ^= FIELD_SCRIPT_ENEMY_MOVES;
-        return 0;
+        return false;
     }
     ai->bit2 = 0;
     ai->bit3 = 0;
@@ -1347,7 +1347,7 @@ u8 enemy_check_move(struct Room *room, struct FieldObj *enemy)
                         enemy->moveTime--;
                     enemy->jumpFrame = -1;
                     enemy->moveHeld = 0;
-                    return 0;
+                    return false;
                 }
             }
             blocked |= 1;
@@ -1365,7 +1365,7 @@ u8 enemy_check_move(struct Room *room, struct FieldObj *enemy)
                     enemy->moveTime--;
                 enemy->jumpFrame = -1;
                 enemy->moveHeld = 0;
-                return 0;
+                return false;
             }
         }
         blocked |= 1;
@@ -1379,12 +1379,12 @@ u8 enemy_check_move(struct Room *room, struct FieldObj *enemy)
         enemy->speedX = enemy->moveStepX;
         enemy->speedY = enemy->moveStepY;
     }
-    return 1;
+    return true;
 }
 
 /* Whether an enemy at (x, y, z) would stand on Luigi while he is buried in the ground. (The last test mixes
  * pixels with the 24.8 depth of the enemy, so it never fails.) */
-u8 enemy_on_buried_luigi(struct Room *room, struct FieldObj *enemy, u32 x, u32 y, u32 z)
+bool enemy_on_buried_luigi(struct Room *room, struct FieldObj *enemy, u32 x, u32 y, u32 z)
 {
     s32 luigiX, luigiY, luigiZ;
     s32 pixelX = x, pixelY = y, pixelZ = z;
@@ -1401,23 +1401,23 @@ u8 enemy_on_buried_luigi(struct Room *room, struct FieldObj *enemy, u32 x, u32 y
     pixelZ /= 0x100;
 
     if (room->pairMove != PAIR_MOVE_UNDERGROUND)
-        return 0;
+        return false;
     if (!room->entries[1]->active)
-        return 0;
+        return false;
     if (luigiZ != pixelZ)
-        return 0;
+        return false;
     luigiHalfWidth = luigiWidth >> 1;
     left = luigiX - luigiHalfWidth - 2;
     halfWidth = enemy->tileBoxWidth >> 9;
     if (left > pixelX + halfWidth)
-        return 0;
+        return false;
     if (luigiX + luigiHalfWidth + 2 < pixelX - halfWidth)
-        return 0;
+        return false;
     if (luigiY - luigiDepth - 2 > pixelY)
-        return 0;
+        return false;
     if (luigiY + 2 < pixelY - enemy->tileBoxDepth)
-        return 0;
-    return 1;
+        return false;
+    return true;
 }
 
 /* Height of a hop after `frames` frames: a parabola as wide as the hop's length and `height` high. */
@@ -1618,7 +1618,7 @@ void enemy_start_dash(struct Room *room, struct FieldObj *enemy, struct EnemySte
 /* Dashes until the move is over, then goes on with steps->next. */
 void enemy_dash(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
-    if (enemy_check_move(room, enemy) == 1)
+    if (enemy_check_move(room, enemy) == true)
     {
         enemy_straight_move_step(enemy);
     }
@@ -1729,7 +1729,7 @@ void enemy_circle(struct Room *room, struct FieldObj *enemy)
  * on with steps->next. */
 void enemy_turn_hop(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
-    if (enemy_check_move(room, enemy) == 1)
+    if (enemy_check_move(room, enemy) == true)
     {
         enemy_walk_step(enemy);
         if (!enemy->moveHeld)
@@ -1802,7 +1802,7 @@ static inline void enemy_rest_after_move(struct FieldObj *enemy, struct EnemySte
  * ai.steps.afterWait. */
 void enemy_path_move(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
-    if (enemy_check_move(room, enemy) == 1)
+    if (enemy_check_move(room, enemy) == true)
         enemy_straight_move_step(enemy);
     else
         enemy_rest_after_move(enemy, steps);
@@ -1820,7 +1820,7 @@ void enemy_path_start_move(struct Room *room, struct FieldObj *enemy, struct Ene
 /* Wandering. Once the move is over the enemy waits one of its four times, then starts the next one. */
 void enemy_wander_move(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
-    if (enemy_check_move(room, enemy) == 1)
+    if (enemy_check_move(room, enemy) == true)
         enemy_walk_step(enemy);
     else
         enemy_rest_after_move(enemy, steps);

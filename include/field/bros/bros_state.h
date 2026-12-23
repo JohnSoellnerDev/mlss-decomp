@@ -6,11 +6,11 @@
 struct FieldObj;
 struct Room;
 
-u8 bros_dashing(struct Room *room);
-u8 bros_in_whirl(struct Room *room);
-u8 bros_on_peg(struct Room *room);
-u8 bros_pair_jumping(struct Room *room);
-u8 bros_in_technique(struct Room *room);
+bool bros_dashing(struct Room *room);
+bool bros_in_whirl(struct Room *room);
+bool bros_on_peg(struct Room *room);
+bool bros_pair_jumping(struct Room *room);
+bool bros_in_technique(struct Room *room);
 void bros_end_pair_move_unstuck(struct Room *room, u32 miniOnly);
 u32 hammer_level(void *obj);
 void bros_step_change_places(struct Room *room);

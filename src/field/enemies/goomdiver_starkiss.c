@@ -214,8 +214,7 @@ void cheep_cheep_wander(struct Room *room, struct FieldObj *enemy, struct EnemyS
 
             enemy_load_box_mirrored(box, enemy, BOX_IN_PARAMS | BOX_S8,
                                     OFFSET_OF(struct CheepCheepParams, chaseReach));
-            if ((u8)obj_reaches(box, enemy, bro, 0x7ff, 0x7fff) != 0 &&
-                cheep_cheep_sees_bro(room, enemy) != 0)
+            if ((u8)obj_reaches(box, enemy, bro, 0x7ff, 0x7fff) != 0 && cheep_cheep_sees_bro(room, enemy))
             {
                 steps->now = cheep_cheep_start_chase;
                 return;
@@ -335,7 +334,7 @@ void starkiss_wander(struct Room *room, struct FieldObj *enemy, struct EnemyStep
 
     if (enemy->ai.timer == 0)
     {
-        if ((u8)starkiss_sees_bro(room, enemy))
+        if (starkiss_sees_bro(room, enemy))
         {
             steps->now = starkiss_notice;
             return;
@@ -499,8 +498,7 @@ void starkiss_swing_star(struct Room *room, struct FieldObj *enemy, struct Enemy
     }
     bro = room_entry(room, broIndex);
     /* the body touches a brother in state 5: fast turn rates, go on with the body step */
-    if (objs_overlap_x_1(body, bro) != 0 && objs_overlap_y_1(body, bro) != 0 &&
-        bro->action == BRO_HAMMER_SWING)
+    if (objs_overlap_x_1(body, bro) && objs_overlap_y_1(body, bro) && bro->action == BRO_HAMMER_SWING)
     {
         body->stretchXStep = 0x500;
         body->stretchYStep = 0x500;
@@ -665,7 +663,7 @@ void starkiss_place_star(struct FieldObj *star)
 }
 
 /* Whether the active bro is in the enemy's sight. */
-u32 starkiss_sees_bro(struct Room *room, struct FieldObj *enemy)
+bool starkiss_sees_bro(struct Room *room, struct FieldObj *enemy)
 {
     s16 box[BOX_SIZE];
     u8 broIndex;
@@ -673,7 +671,7 @@ u32 starkiss_sees_bro(struct Room *room, struct FieldObj *enemy)
     u32 seen;
 
     if (!room_find_able_bro(room, &broIndex))
-        return 0;
+        return false;
     bro = room_entry(room, broIndex);
     enemy_load_box_oriented(box, enemy, BOX_IN_PARAMS | BOX_U8, OFFSET_OF(struct SightParams, sight));
     seen = obj_sees(box, enemy, bro, box[BOX_ABOVE], box[BOX_BELOW]);
@@ -697,19 +695,19 @@ void starkiss_start(struct Room *room, struct FieldObj *enemy)
 }
 
 /* Whether the active bro is in the enemy's sight. */
-u8 cheep_cheep_sees_bro(struct Room *room, struct FieldObj *enemy)
+bool cheep_cheep_sees_bro(struct Room *room, struct FieldObj *enemy)
 {
     s16 box[BOX_SIZE];
     u8 broIndex;
     struct FieldObj *bro;
 
     if (!room_find_able_bro(room, &broIndex))
-        return 0;
+        return false;
     bro = room_entry(room, broIndex);
     enemy_load_box_oriented(box, enemy, BOX_IN_PARAMS | BOX_U8, OFFSET_OF(struct SightParams, sight));
     if (TOUCHES_BOX(box, enemy, bro))
-        return 1;
-    return 0;
+        return true;
+    return false;
 }
 
 /* Flies home, then waits and goes on wandering. */

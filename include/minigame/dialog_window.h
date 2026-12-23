@@ -23,7 +23,7 @@ void dialog_open_plain(struct DialogWindow *win, u8 *text, s32 x, s32 y);
 void dialog_open(struct DialogWindow *win, u8 *text, s32 x, s32 y);
 void dialog_say(struct DialogWindow *win, u8 *text, s32 x, s32 y, u32 flags);
 u32 dialog_step(struct DialogWindow *win);
-u8 dialog_slide_step(struct DialogWindow *win);
+bool dialog_slide_step(struct DialogWindow *win);
 void dialog_slide_to(struct DialogWindow *win, s32 x, s32 y, s32 frames);
 s32 dialog_update(struct DialogWindow *win);
 void dialog_clear(struct DialogWindow *win);

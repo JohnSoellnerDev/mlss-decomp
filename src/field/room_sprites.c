@@ -297,7 +297,7 @@ void room_step_battle_star(struct Room *room)
 }
 
 /* Is the way into a battle still going on? */
-u8 room_in_transition(struct Room *room)
+bool room_in_transition(struct Room *room)
 {
     return room->inTransition != 0;
 }

@@ -140,7 +140,7 @@ struct BarrelBoard
 #define BARREL_BOARD_SCORE_SHOWN 0x1000
 
 /* Whether a line is still moving. */
-static inline u8 board_is_moving(struct BarrelBoard *board)
+static inline bool board_is_moving(struct BarrelBoard *board)
 {
     s32 i;
 

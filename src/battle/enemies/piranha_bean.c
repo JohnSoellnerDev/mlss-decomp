@@ -41,7 +41,7 @@ void unused_dash_arrive(struct Actor *obj)
 
 void unused_dash_run(struct Actor *obj)
 {
-    if (path_advance(obj) == 0)
+    if (!path_advance(obj))
     {
         path_set_end(obj, obj->target->baseX / 0x100, obj->target->baseY / 0x100, 0, 0x100);
         path_set_speed(obj, 0x300);

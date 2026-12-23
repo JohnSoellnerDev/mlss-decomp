@@ -164,7 +164,7 @@ void chain_balls_wind_up(struct Actor *obj)
     child = obj->child;
     child->targetX = (child->targetX * 0xCC + 0xD0000) / 0x100;
     chain_ball_place(child, group);
-    if (path_advance(obj) != 0)
+    if (path_advance(obj))
         return;
     pos = 0;
     for (count = obj->work.script.skip; count > 0; count--)
@@ -278,7 +278,7 @@ void chain_balls_swing(struct Actor *obj)
 #define PATH_STEP_INT(obj) (((s32 (*)(struct Actor *))path_step)(obj))
 
 /* Both balls go on along their paths; FALSE once neither moves any more. */
-static inline s32 chain_balls_step(struct Actor *obj)
+static inline bool chain_balls_step(struct Actor *obj)
 {
     s32 bodyMoving = PATH_STEP_INT(obj);
     s32 childMoving = PATH_STEP_INT(obj->child);

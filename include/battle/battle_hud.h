@@ -168,7 +168,7 @@ void hp_panel_slide_out(struct TaskNode *panel);
 void dodge_sign_update(u32 index);
 void dodge_sign_idle(struct TaskNode *sign);
 void dodge_sign_shrink(struct TaskNode *sign);
-u8 target_pick_by_dpad(struct ActorPart *actor, s32 mode);
+bool target_pick_by_dpad(struct ActorPart *actor, s32 mode);
 void dodge_signs_release(void);
 void dodge_sign_release(u32 index);
 struct TaskNode *dodge_sign_get(u32 index);

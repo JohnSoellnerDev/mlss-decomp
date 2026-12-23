@@ -137,16 +137,16 @@ void run_tasks(void)
     }
 }
 
-u8 task_is_linked(struct Task *task)
+bool task_is_linked(struct Task *task)
 {
     struct Task *node;
 
     for (node = gSys.listHead; node != NULL; node = node->next)
     {
         if (node == task)
-            return 1;
+            return true;
     }
-    return 0;
+    return false;
 }
 
 void tasks_resume_all(void)

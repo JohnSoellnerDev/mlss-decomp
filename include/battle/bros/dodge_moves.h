@@ -98,7 +98,7 @@ enum HammerPose
         if (bro->dh <= 0)                                 \
         {                                                 \
             bro->state = fallState;                       \
-            if (dodge_jump_try_float(bro) == 0)           \
+            if (!dodge_jump_try_float(bro))               \
             {                                             \
                 ACTOR_PLAY_ONCE(bro, HERO_FALL, picture); \
                 bro->touchFlags.contact = CONTACT_JUMP;   \

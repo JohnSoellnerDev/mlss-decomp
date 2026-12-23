@@ -259,7 +259,7 @@ void boo_afterimage_step(struct Actor *obj)
     s32 z;
     s32 anim;
 
-    if (path_advance(obj) == 0)
+    if (!path_advance(obj))
     {
         flyer = &obj->part->body;
         if (obj->work.vars[3] == 0 && flyer->posX < flyer->part->homeX)
@@ -446,7 +446,7 @@ void boo_ambush_wind_up(struct Actor *obj)
 
 void boo_ambush_dash(struct Actor *obj)
 {
-    if (path_advance(obj) == 0)
+    if (!path_advance(obj))
     {
         path_set_end(obj, -0x20, obj->baseY / 0x100, obj->baseZ / 0x100, 0x100);
         path_set_speed(obj, 0x200);

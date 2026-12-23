@@ -27,11 +27,11 @@ static inline void obj_clear_near(struct CartObj *obj)
 }
 
 /* Whether an object is on the screen or close to it */
-static inline s32 obj_in_view(struct Vec2 *scroll, struct CartObj *obj)
+static inline bool obj_in_view(struct Vec2 *scroll, struct CartObj *obj)
 {
     if (obj->pos.x >= scroll->x - (32 << 8) && obj->pos.x <= scroll->x + ((SCREEN_WIDTH + 32) << 8))
-        return 1;
-    return 0;
+        return true;
+    return false;
 }
 
 /* Destroys an object of the level and frees its place */
@@ -54,7 +54,7 @@ static inline void hero_set_pos(struct CartObj *hero, struct Vec2 *pos)
     hero->prev = *pos;
 }
 
-static inline u32 hero_in_air(struct CartObj *hero)
+static inline bool hero_in_air(struct CartObj *hero)
 {
     s32 y = hero->pos.y;
     s32 floorY = hero->u.hero.floorY;

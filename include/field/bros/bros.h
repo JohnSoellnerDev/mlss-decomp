@@ -280,8 +280,8 @@ static inline void back_bro_step_jump(struct Room *room)
                             TO_PIXELS((room)->front->posY), z, speed)
 
 /* On his way he goes until he is no longer stuck in something and stands, or is there: */
-#define BRO_IS_CLEAR(room, bro)                                                            \
-    ((bro_is_stuck(room, bro) == 0 && ((bro)->zOffset == 0 || (bro)->standingOn != -1)) || \
+#define BRO_IS_CLEAR(room, bro)                                                        \
+    ((!bro_is_stuck(room, bro) && ((bro)->zOffset == 0 || (bro)->standingOn != -1)) || \
      obj_move_running(bro) == 0)
 
 /* then he stops on a whole pixel, */

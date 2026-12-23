@@ -38,7 +38,7 @@ u8 obj_scale_y_tween_running(struct FieldObj *obj);
 u8 obj_scale_x_tween_running(struct FieldObj *obj);
 /* Old-style definition: callers pass the arguments as full words. */
 u32 obj_tween_rotation(struct FieldObj *obj, u32 mode, u16 angle, s32 turn, u16 stepOrFrames);
-u8 obj_jump_running(struct FieldObj *obj);
+bool obj_jump_running(struct FieldObj *obj);
 void obj_start_jump(struct FieldObj *obj, u32 mode, u32 speedOrHeight);
 void obj_set_jump_gravity(struct FieldObj *obj, s32 gravity);
 u8 obj_move_running(struct FieldObj *obj);

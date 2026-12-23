@@ -1995,9 +1995,9 @@ void actor_motion_task(struct TaskNode *task)
     struct Actor *obj = task->obj;
 
     obj->flags.taskMoves = 0;
-    if (obj->motionLeft != 0 && motion_step(obj) == 0)
+    if (obj->motionLeft != 0 && !motion_step(obj))
         obj->flags.taskMoves = 1;
-    if (obj->dhStep != 0 && actor_fall_step(obj) == 0)
+    if (obj->dhStep != 0 && !actor_fall_step(obj))
         obj->flags.taskMoves = 1;
     if (!obj->flags.taskMoves)
         task->fn = NULL;
@@ -2114,7 +2114,7 @@ void hero_ko_lie(struct TaskNode *task)
 }
 
 /* Lets the bro fall for one frame. Returns 0 once he is on the ground. */
-u8 hero_hurt_fall(struct Actor *obj)
+bool hero_hurt_fall(struct Actor *obj)
 {
     u8 inAir;
 
@@ -2146,7 +2146,7 @@ u8 hero_hurt_fall(struct Actor *obj)
 /* Task: waits until the bro has landed. */
 void hero_hurt_land(struct TaskNode *task)
 {
-    if (hero_hurt_fall(task->obj) == 0)
+    if (!hero_hurt_fall(task->obj))
         hero_hurt_end(task);
 }
 

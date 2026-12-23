@@ -22,10 +22,11 @@ void chuckola_pair_step(struct ChuckolaPair *pair, void *region, struct MiniObjL
 struct ChuckolaRock *chuckola_rock_init(struct ChuckolaRock *rock, struct Vec3 *src, struct Vec3 *dst,
                                         u32 kind);
 void chuckola_rock_step(struct ChuckolaRock *rock, struct ChuckolaPair *pair, struct MiniObjList *objs);
-u8 chuckola_rock_touches(struct ChuckolaRock *rock, struct ChuckolaBro *bro);
+bool chuckola_rock_touches(struct ChuckolaRock *rock, struct ChuckolaBro *bro);
 struct Chuckorok *chuckorok_init(struct Chuckorok *chuckorok, s32 centerX, s32 centerZ, s32 angle,
                                  u32 radiusX, u32 radiusZ, s32 moveTime);
-u8 chuckorok_step(struct Chuckorok *chuckorok, struct ChuckolaPair *pair, u32 turn, struct MiniObjList *list);
+bool chuckorok_step(struct Chuckorok *chuckorok, struct ChuckolaPair *pair, u32 turn,
+                    struct MiniObjList *list);
 struct TimeBar *time_bar_init(struct TimeBar *bar);
 void time_bar_step(struct TimeBar *bar);
 void chuckola_field_keep_inside(void *unused, struct Vec3 *pos, struct Vec3 *vel);
@@ -43,7 +44,7 @@ void chuckola_game_paused(struct ChuckolaGame *game);
 void chuckola_field_destroy(void *field, u32 flags);
 void chuckola_field_init(void);
 void time_bar_boost(struct TimeBar *bar, s32 frames);
-s32 time_bar_is_over(struct TimeBar *bar);
+bool time_bar_is_over(struct TimeBar *bar);
 void time_bar_reset(struct TimeBar *bar);
 void time_bar_destroy(struct TimeBar *bar, u32 flags);
 void chuckola_trail_step(struct MiniObj *trail, struct MiniObjList *list);
@@ -52,7 +53,7 @@ struct MiniObj *chuckola_trail_init(struct MiniObj *trail, struct Vec3 *pos, s32
 void chuckorok_start_throw(struct Chuckorok *chuckorok, struct Vec3 *target, u16 rockKind);
 void chuckorok_orbit(struct Chuckorok *chuckorok);
 void chuckorok_destroy(struct MiniObj *chuckorok, u32 flags);
-u8 chuckola_rock_try_catch(struct ChuckolaRock *rock, struct ChuckolaBro *bro);
+bool chuckola_rock_try_catch(struct ChuckolaRock *rock, struct ChuckolaBro *bro);
 void chuckola_rock_fire(struct ChuckolaRock *rock, struct ChuckolaBro *bro);
 void chuckola_rock_destroy(struct MiniObj *rock, u32 flags);
 void chuckola_pair_reset(struct ChuckolaPair *pair);
@@ -62,10 +63,10 @@ struct ChuckolaBro *chuckola_bro_init(struct ChuckolaBro *bro, u32 kind, s32 dis
 void start_hblank_scroll_dma(void);
 void chuckola_draw_task_destroy(struct MiniDrawTask *drawTask, u32 flags);
 struct MiniDrawTask *chuckola_draw_task_init(struct MiniDrawTask *drawTask, u8 prio, const u8 *tag);
-u32 chuckorok_has_flag(struct Chuckorok *chuckorok, u32 mask);
+bool chuckorok_has_flag(struct Chuckorok *chuckorok, u32 mask);
 void chuckorok_clear_flag(struct Chuckorok *chuckorok, u16 mask);
 void chuckorok_set_flag(struct Chuckorok *chuckorok, u16 mask);
-u32 chuckola_bro_has_flag(struct ChuckolaBro *bro, u32 mask);
+bool chuckola_bro_has_flag(struct ChuckolaBro *bro, u32 mask);
 void chuckola_bro_clear_flag(struct ChuckolaBro *bro, u16 mask);
 void chuckola_bro_set_flag(struct ChuckolaBro *bro, u16 mask);
 

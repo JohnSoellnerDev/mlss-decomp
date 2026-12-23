@@ -30,8 +30,8 @@ struct FieldObjMoveMode
 
 /* Starts a move in a straight line to pixel (x, y, z), or by (x, y, z) if relative is 1. speedOrFrames
  * depends on kind (enum MoveKind); 0 takes moveSpeed. Returns 0 if the object is there already. */
-u8 obj_start_straight_move(struct FieldObj *obj, s32 kind, s32 relative, s32 x, s32 y, s32 z,
-                           u16 speedOrFrames)
+bool obj_start_straight_move(struct FieldObj *obj, s32 kind, s32 relative, s32 x, s32 y, s32 z,
+                             u16 speedOrFrames)
 {
     s32 dx;
     s32 dy;
@@ -64,7 +64,7 @@ u8 obj_start_straight_move(struct FieldObj *obj, s32 kind, s32 relative, s32 x, 
     /* already there in whole pixels: nothing to do */
     if (obj->moveStartX >> 8 == obj->moveDestX >> 8 && obj->moveStartY >> 8 == obj->moveDestY >> 8 &&
         (obj->followsFloor || (obj->moveStartZ >> 8) == (z >> 8)))
-        return 0;
+        return false;
 
     dx = obj->moveDestX - obj->moveStartX;
     dy = obj->moveStartY - obj->moveDestY;
@@ -139,7 +139,7 @@ u8 obj_start_straight_move(struct FieldObj *obj, s32 kind, s32 relative, s32 x, 
 
     obj->moveTime = 0;
     obj->moveMode = kind;
-    return 1;
+    return true;
 }
 
 static inline u32 round_to_pixel(u32 pos)

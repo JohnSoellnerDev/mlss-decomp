@@ -259,7 +259,7 @@ void battle_start_music(struct TaskNode *node)
     u8 kind;
     s32 music;
 
-    if (battle_fade_running() == 0)
+    if (!battle_fade_running())
     {
         params = gWorld->params;
         kind = params->music;

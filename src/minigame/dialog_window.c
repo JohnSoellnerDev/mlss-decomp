@@ -679,14 +679,14 @@ u32 dialog_step(struct DialogWindow *win)
 }
 
 /* One frame of a slide. Returns 1 once it is over. */
-u8 dialog_slide_step(struct DialogWindow *win)
+bool dialog_slide_step(struct DialogWindow *win)
 {
     if (win->slideTime > win->slideLength)
-        return 1;
+        return true;
     *win->hofs = -smoothstep_lerp(win->frame.x, win->slideX, win->slideLength, win->slideTime);
     *win->vofs = -smoothstep_lerp(win->frame.y, win->slideY, win->slideLength, win->slideTime);
     win->slideTime += 1;
-    return 0;
+    return false;
 }
 
 /* Starts sliding the window to (x, y), kept inside the screen; hides the cursor and the tail. */

@@ -10,7 +10,7 @@ struct Room;
 struct Task;
 
 void room_step_battle_star(struct Room *room);
-u8 room_in_transition(struct Room *room);
+bool room_in_transition(struct Room *room);
 void room_run_triggers(struct Task *task);
 void room_draw_sprites(struct Task *task);
 u16 *room_draw_button(struct Task *task, u16 *oam, u32 broIndex, u32 small);

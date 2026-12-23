@@ -187,7 +187,7 @@ enum WanderDirs
 };
 
 /* Whether two hitboxes overlap on one axis: x and y are at the middle of the hitbox's front edge. */
-static inline u32 objs_overlap_x(struct FieldObj *a, struct FieldObj *b)
+static inline bool objs_overlap_x(struct FieldObj *a, struct FieldObj *b)
 {
     u16 halfA = DIV(a->boxWidth, 2);
     u16 halfB = DIV(b->boxWidth, 2);
@@ -198,7 +198,7 @@ static inline u32 objs_overlap_x(struct FieldObj *a, struct FieldObj *b)
     return hit;
 }
 
-static inline u32 objs_overlap_y(struct FieldObj *a, struct FieldObj *b)
+static inline bool objs_overlap_y(struct FieldObj *a, struct FieldObj *b)
 {
     u32 hit = 0;
 
@@ -207,7 +207,7 @@ static inline u32 objs_overlap_y(struct FieldObj *a, struct FieldObj *b)
     return hit;
 }
 
-static inline u32 objs_overlap_z(struct FieldObj *a, struct FieldObj *b)
+static inline bool objs_overlap_z(struct FieldObj *a, struct FieldObj *b)
 {
     s32 za = OBJ_Z(a);
     s32 zb = OBJ_Z(b);
@@ -288,37 +288,37 @@ s8 enemy_bros_in_reach(struct Room *room, struct FieldObj *enemy, u32 margin)
 
 /* Whether the enemy's box (see enemy_load_box_oriented) touches the bros that `kind` asks for (enum
  * BoxHitKind). */
-u8 enemy_box_hits_bros(struct Room *room, struct FieldObj *enemy, u16 boxFlags, u16 boxIndex, u16 kind)
+bool enemy_box_hits_bros(struct Room *room, struct FieldObj *enemy, u16 boxFlags, u16 boxIndex, u16 kind)
 {
     s16 box[BOX_SIZE];
 
     if (kind == BOX_HIT_NONE)
-        return 0;
+        return false;
     enemy_load_box_oriented(box, enemy, boxFlags, boxIndex);
     switch (kind)
     {
     case BOX_HIT_FRONT:
         if (TOUCHES_BOX(box, enemy, room->front))
-            return 1;
-        return 0;
+            return true;
+        return false;
     case BOX_HIT_BACK:
         if (TOUCHES_BOX(box, enemy, room->back))
-            return 1;
-        return 0;
+            return true;
+        return false;
     case BOX_HIT_EITHER:
         if (TOUCHES_BOX(box, enemy, room->front))
-            return 1;
+            return true;
         if (TOUCHES_BOX(box, enemy, room->back))
-            return 1;
-        return 0;
+            return true;
+        return false;
     case BOX_HIT_BOTH:
         if (!TOUCHES_BOX(box, enemy, room->front))
-            return 0;
+            return false;
         if (TOUCHES_BOX(box, enemy, room->back))
-            return 1;
-        return 0;
+            return true;
+        return false;
     }
-    return 1;
+    return true;
 }
 
 /* Whether the enemy's hitbox at (x, y, z) runs into a blocking tile: looks at the point itself, then at the
@@ -345,7 +345,7 @@ u8 enemy_body_blocked(struct Room *room, struct FieldObj *enemy, s32 x, s32 y, s
 }
 
 /* Whether two hitboxes overlap. */
-u32 objs_overlap(struct FieldObj *a, struct FieldObj *b)
+bool objs_overlap(struct FieldObj *a, struct FieldObj *b)
 {
     u32 result = 0;
 
@@ -735,7 +735,7 @@ s8 enemy_wander_to_diagonal(struct Room *room, struct FieldObj *enemy, struct Fi
 
 /* One frame of a leap (enemy_start_leap_z): up while the speed lasts, then down again to moveStartOffset.
  * Returns 0 when it is over. */
-u8 enemy_leap_z_step(struct FieldObj *enemy)
+bool enemy_leap_z_step(struct FieldObj *enemy)
 {
     s32 rise = DIV(enemy->moveDestZ - enemy->moveStartZ, 4);
 
@@ -757,20 +757,20 @@ u8 enemy_leap_z_step(struct FieldObj *enemy)
     if (enemy->gravity > 0)
     {
         if ((s16)speed > 0)
-            return 1;
+            return true;
         if (enemy->zOffset > enemy->moveStartOffset)
-            return 1;
+            return true;
         enemy->zOffset = enemy->moveStartOffset;
-        return 0;
+        return false;
     }
     else
     {
         if ((s16)speed > 0)
-            return 1;
+            return true;
         if (enemy->zOffset < enemy->moveStartOffset)
-            return 1;
+            return true;
         enemy->zOffset = enemy->moveStartOffset;
-        return 0;
+        return false;
     }
 }
 
@@ -837,7 +837,7 @@ void enemy_start_random_wander(struct FieldObj *enemy, s8 (*start_move)(struct F
 
 /* Whether `point` lies in the box around `center`, edges included; the box says in pixels how far it reaches
  * to each side. */
-u32 box_around_contains(struct Box6 *box, struct FieldObj *center, struct FieldObj *point)
+bool box_around_contains(struct Box6 *box, struct FieldObj *center, struct FieldObj *point)
 {
     s32 x = DIV(center->posX, ONE_PIXEL);
     s32 y = DIV(center->posY, ONE_PIXEL);
@@ -847,18 +847,18 @@ u32 box_around_contains(struct Box6 *box, struct FieldObj *center, struct FieldO
     s32 pointZ = DIV(point->posZ, ONE_PIXEL);
 
     if (x - box->left > pointX)
-        return 0;
+        return false;
     if (box->right + x < pointX)
-        return 0;
+        return false;
     if (y - box->bottom > pointY)
-        return 0;
+        return false;
     if (y + box->top < pointY)
-        return 0;
+        return false;
     if (z - box->zBottom > pointZ)
-        return 0;
+        return false;
     if (box->zTop + z < pointZ)
-        return 0;
-    return 1;
+        return false;
+    return true;
 }
 
 /* Straight-line distance between two objects in 3D. Height is z plus dz for both. */
@@ -1037,10 +1037,10 @@ u8 enemy_move_step_4(struct FieldObj *enemy)
 }
 
 /* The same for a move through the air (enemy_start_move_xyz). */
-u8 enemy_move_step_xyz(struct FieldObj *enemy)
+bool enemy_move_step_xyz(struct FieldObj *enemy)
 {
     if (enemy->moveTime == 0)
-        return 0;
+        return false;
     enemy->posX += enemy->speedX;
     enemy->posY += enemy->speedY;
     enemy->zOffset += enemy->moveStepZ;
@@ -1058,20 +1058,20 @@ u32 enemy_move_step_z_1(struct FieldObj *enemy)
     return enemy->moveTime != 0;
 }
 
-u8 enemy_move_step_5(struct FieldObj *enemy)
+bool enemy_move_step_5(struct FieldObj *enemy)
 {
     if (enemy->moveTime == 0)
-        return 0;
+        return false;
     enemy->posX += enemy->speedX;
     enemy->posY += enemy->speedY;
     enemy->moveTime--;
     return enemy->moveTime != 0;
 }
 
-u32 enemy_move_step_z_2(struct FieldObj *enemy)
+bool enemy_move_step_z_2(struct FieldObj *enemy)
 {
     if (enemy->moveTime == 0)
-        return 0;
+        return false;
     enemy->zOffset += enemy->moveStepZ;
     enemy->moveTime--;
     return enemy->moveTime != 0;
@@ -1121,7 +1121,7 @@ void enemy_start_timed_move(struct FieldObj *enemy, s32 x, s32 y, u16 frames, By
 }
 
 /* Whether two hitboxes overlap in height; as objs_overlap_z. */
-s32 objs_overlap_z_1(struct FieldObj *a, struct FieldObj *b)
+bool objs_overlap_z_1(struct FieldObj *a, struct FieldObj *b)
 {
     s32 aStart = OBJ_Z(a);
     s32 bStart = OBJ_Z(b);
@@ -1131,12 +1131,12 @@ s32 objs_overlap_z_1(struct FieldObj *a, struct FieldObj *b)
     return aStart + aSpan >= bStart && aStart <= bStart + bSpan;
 }
 
-u8 objs_overlap_y_1(struct FieldObj *enemy, struct FieldObj *other)
+bool objs_overlap_y_1(struct FieldObj *enemy, struct FieldObj *other)
 {
     return enemy->posY >= other->posY - other->boxDepth && enemy->posY - enemy->boxDepth <= other->posY;
 }
 
-u8 objs_overlap_x_1(struct FieldObj *a, struct FieldObj *b)
+bool objs_overlap_x_1(struct FieldObj *a, struct FieldObj *b)
 {
     u16 halfA = DIV(a->boxWidth, 2);
     u16 halfB = DIV(b->boxWidth, 2);
@@ -1146,7 +1146,7 @@ u8 objs_overlap_x_1(struct FieldObj *a, struct FieldObj *b)
 
 /* Whether the tile at (x, y) stops an enemy that is `span` high and stands at height z. Sets bit 0 of
  * *hitFlags for a tile that is open at the top. */
-u32 enemy_cell_blocks(struct Room *obj, s32 x, s32 y, s32 z, s32 span, u8 dir, u16 *hitFlags)
+bool enemy_cell_blocks(struct Room *obj, s32 x, s32 y, s32 z, s32 span, u8 dir, u16 *hitFlags)
 {
     s32 floorZ;
     s32 stepZ;
@@ -1161,23 +1161,23 @@ u32 enemy_cell_blocks(struct Room *obj, s32 x, s32 y, s32 z, s32 span, u8 dir, u
         if (z <= stepZ)
         {
             if (z >= floorZ && z + span < stepZ)
-                return 0;
+                return false;
         }
         else
         {
             if (z >= ceilZ && stepZ >= 0)
-                return 0;
+                return false;
             if (z >= floorZ && stepZ == -1)
-                return 0;
+                return false;
         }
     }
-    return 1;
+    return true;
 }
 
-static inline u8 enemy_advance_move(struct FieldObj *enemy)
+static inline bool enemy_advance_move(struct FieldObj *enemy)
 {
     if (enemy->moveTime == 0)
-        return 0;
+        return false;
     enemy->posX += enemy->speedX;
     enemy->posY += enemy->speedY;
     enemy->moveTime--;
@@ -1187,7 +1187,7 @@ static inline u8 enemy_advance_move(struct FieldObj *enemy)
 /* Moves to the place the bro was at, then goes on with steps->extra. */
 void enemy_rush(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
-    if (enemy_advance_move(enemy) == 0)
+    if (!enemy_advance_move(enemy))
         steps->now = steps->extra;
 }
 
@@ -1200,7 +1200,7 @@ void enemy_wander_rush(struct Room *room, struct FieldObj *enemy, struct EnemySt
         return;
     }
 
-    if (enemy_advance_move(enemy) == 0)
+    if (!enemy_advance_move(enemy))
         steps->now = steps->next;
 }
 
@@ -1213,7 +1213,7 @@ void enemy_watch_reach(struct Room *room, struct FieldObj *enemy, struct EnemySt
         return;
     }
 
-    if (enemy_advance_move(enemy) == 0)
+    if (!enemy_advance_move(enemy))
         steps->now = steps->next;
 }
 
@@ -1227,14 +1227,14 @@ void enemy_watch_home(struct Room *room, struct FieldObj *enemy, struct EnemySte
         return;
     }
 
-    if (enemy_advance_move(enemy) == 0)
+    if (!enemy_advance_move(enemy))
         steps->now = steps->next;
 }
 
 /* Wanders to the end of the move, then goes on with steps->next. */
 void enemy_stroll(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
-    if (enemy_advance_move(enemy) == 0)
+    if (!enemy_advance_move(enemy))
         steps->now = steps->next;
 }
 

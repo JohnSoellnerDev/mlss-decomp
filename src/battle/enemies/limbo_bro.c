@@ -91,7 +91,7 @@ void limbo_bro_light_burn(struct Actor *obj)
 
     if (!target->mode.hurt && target->posZ == 0)
         enemy_attack_hit(obj, target, 0xFF);
-    if (path_advance(obj) == 0)
+    if (!path_advance(obj))
     {
         struct Actor *child = obj->child;
         struct ActorPart *part;
@@ -343,7 +343,7 @@ void limbo_bro_ram_wind_up(struct Actor *obj)
 {
     if (obj->sprite->frame == 1)
         obj->sprite->flags.hold = 1;
-    if (path_advance(obj) == 0)
+    if (!path_advance(obj))
     {
         PLAY_ONCE(obj, 0xB);
         obj->state = limbo_bro_ram_dash;
@@ -393,7 +393,7 @@ void limbo_bro_light_prepare(struct Actor *obj)
 
 void limbo_bro_ram_get_up(struct Actor *obj)
 {
-    if (path_advance(obj) == 0)
+    if (!path_advance(obj))
     {
         PLAY_ONCE(obj, 7);
         obj->state = limbo_bro_ram_limbo_on;
@@ -429,7 +429,7 @@ void limbo_bro_light_pull(struct Actor *obj)
 
 void limbo_bro_light_get_up(struct Actor *obj)
 {
-    if (path_advance(obj) == 0)
+    if (!path_advance(obj))
     {
         PLAY_ONCE(obj, 7);
         obj->state = limbo_bro_light_limbo_on;

@@ -595,12 +595,12 @@ void glurp_lurk(struct Room *room, struct FieldObj *enemy, struct EnemySteps *st
     s16 box[BOX_SIZE];
     u8 broIndex;
 
-    if (room_find_able_bro(room, &broIndex) != 0)
+    if (room_find_able_bro(room, &broIndex))
     {
         struct FieldObj *bro = room_entry(room, broIndex);
 
         enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_U16, OFFSET_OF(struct GlurpSensor, zone));
-        if (obj_is_in_area(box, bro, BOX_ANY_HEIGHT, 0) != 0)
+        if (obj_is_in_area(box, bro, BOX_ANY_HEIGHT, 0))
         {
             s8 speed;
 
@@ -706,8 +706,8 @@ void glurp_crawl(struct Room *room, struct FieldObj *enemy, struct EnemySteps *s
     u16 boxDepth = enemy->boxDepth;
 
     SET_BOX(enemy, PIXELS(8), PIXELS(4), PIXELS(6));
-    if ((objs_overlap_x_1(enemy, room->front) != 0 && objs_overlap_y_1(enemy, room->front) != 0) ||
-        (objs_overlap_x_1(enemy, room->back) != 0 && objs_overlap_y_1(enemy, room->back) != 0))
+    if ((objs_overlap_x_1(enemy, room->front) && objs_overlap_y_1(enemy, room->front)) ||
+        (objs_overlap_x_1(enemy, room->back) && objs_overlap_y_1(enemy, room->back)))
     {
         SET_BOX(enemy, boxWidth, boxHeight, boxDepth);
         steps->now = glurp_start_bite;
@@ -715,7 +715,7 @@ void glurp_crawl(struct Room *room, struct FieldObj *enemy, struct EnemySteps *s
     else
     {
         SET_BOX(enemy, boxWidth, boxHeight, boxDepth);
-        if (enemy_move_step_5(enemy) == 0)
+        if (!enemy_move_step_5(enemy))
         {
             if ((u8)glurp_is_in_home(enemy) == 0)
             {
@@ -909,7 +909,7 @@ void glurp_bite_end(struct Room *room, struct FieldObj *enemy, struct EnemySteps
 
 void glurp_go_home(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
-    if (enemy_move_step_5(enemy) == 0)
+    if (!enemy_move_step_5(enemy))
         steps->now = glurp_start_crawl;
 }
 

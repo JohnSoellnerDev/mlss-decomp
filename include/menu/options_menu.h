@@ -152,7 +152,7 @@ void popup_open(struct PopupWindow *window, u16 *map, u8 x, u8 y, u8 w, u8 h, u1
 void popup_step(struct PopupWindow *win);
 struct OptionsMenu *options_menu_create(struct OptionsMenu *menu, u8 prio, const u8 *tag, u32 mode);
 void options_menu_update(struct OptionsMenu *menu);
-u32 options_menu_save(struct OptionsMenu *menu);
+bool options_menu_save(struct OptionsMenu *menu);
 void options_menu_draw_items(struct OptionsMenu *menu, u32 queue);
 void options_menu_draw_pages(struct OptionsMenu *menu, s32 stage);
 void options_menu_draw_save_error(struct OptionsMenu *menu);

@@ -614,7 +614,7 @@ void paratroopea_start_return(struct Room *room, struct FieldObj *enemy, struct 
 }
 
 /* Whether the active bro is in the enemy's sight. If it has a zone, a bro in there is not seen. */
-u8 enemy_bro_in_sight(struct Room *room, struct FieldObj *enemy)
+bool enemy_bro_in_sight(struct Room *room, struct FieldObj *enemy)
 {
     u8 broIndex;
     s16 box[BOX_SIZE];
@@ -638,26 +638,26 @@ u8 enemy_bro_in_sight(struct Room *room, struct FieldObj *enemy)
 }
 
 /* Whether it may come down on the floor that was found: not at a ledge and not left of the room's edge. */
-u8 paratroopea_can_land(struct Room *room, struct FieldObj *enemy, s32 floor, s32 underside, s32 top)
+bool paratroopea_can_land(struct Room *room, struct FieldObj *enemy, s32 floor, s32 underside, s32 top)
 {
     switch ((u32)enemy->dir)
     {
     case DIR8_RIGHT:
         if (IS_FILLED_FROM(0, floor, underside, top))
-            return 0;
+            return false;
         break;
     case DIR8_LEFT:
         if (IS_ENDLESS_WALL(floor, underside, top))
-            return 0;
+            return false;
     case DIR8_UP:
     case DIR8_DOWN:
         if (IS_FILLED_FROM(0, floor, underside, top))
-            return 0;
+            return false;
         if (floor == CELLS(2) && underside == NO_HEIGHT && top == underside && enemy->posX <= CELLS(5))
-            return 0;
+            return false;
         break;
     }
-    return 1;
+    return true;
 }
 
 /* Turns to the bro and takes off from the ground, up to the height at which it hovers. */
@@ -1047,7 +1047,7 @@ static inline u8 facing_offset(struct FieldObj *enemy, s32 *dx, s32 *dy, s32 ste
     return 0xFF;
 }
 
-static inline u8 active_bro(struct Room *room, u8 *broIndex)
+static inline bool active_bro(struct Room *room, u8 *broIndex)
 {
     return room_find_able_bro(room, broIndex);
 }
@@ -1078,7 +1078,7 @@ void lakipea_throw_sharpea(struct Room *room, struct FieldObj *enemy, struct Ene
 
     if (enemy->sprite->animTime <= 0x5F)
         return;
-    if (active_bro(room, &broIndex) != 0)
+    if (active_bro(room, &broIndex))
         bro = room_entry(room, broIndex);
     else
         bro = room_entry(room, room->playerSteers);
@@ -1555,21 +1555,21 @@ void tanoomba_start_return(struct Room *room, struct FieldObj *enemy, struct Ene
 }
 
 /* tanoomba_sees_bro without the test for NULL. */
-static inline u8 bob_omb_sees_bro(struct Room *room, struct FieldObj *enemy, struct FieldObj **out)
+static inline bool bob_omb_sees_bro(struct Room *room, struct FieldObj *enemy, struct FieldObj **out)
 {
     u8 broIndex;
     s16 box[BOX_SIZE];
     struct FieldObj *bro;
 
     if (!room_find_able_bro(room, &broIndex))
-        return 0;
+        return false;
     bro = room_entry(room, broIndex);
     enemy_load_box_oriented(box, enemy, BOX_IN_PARAMS | BOX_U8, OFFSET_OF(struct SightParams, sight));
     if (!TOUCHES_BOX(box, enemy, bro))
-        return 0;
+        return false;
     if (out)
         *out = bro;
-    return 1;
+    return true;
 }
 
 /* Starts a wandering move near the bro; with its fuse lit (ai.bit4) it runs fast. */
@@ -1822,21 +1822,21 @@ void bob_omb_start(struct Room *room, struct FieldObj *enemy)
 }
 
 /* Whether the active bro is in the enemy's sight; they go to *out, which may be NULL. */
-u8 tanoomba_sees_bro(struct Room *room, struct FieldObj *enemy, struct FieldObj **out)
+bool tanoomba_sees_bro(struct Room *room, struct FieldObj *enemy, struct FieldObj **out)
 {
     u8 broIndex;
     s16 box[BOX_SIZE];
     struct FieldObj *bro;
 
     if (!room_find_able_bro(room, &broIndex))
-        return 0;
+        return false;
     bro = room_entry(room, broIndex);
     enemy_load_box_oriented(box, enemy, BOX_IN_PARAMS | BOX_U8, OFFSET_OF(struct SightParams, sight));
     if (!TOUCHES_BOX(box, enemy, bro))
-        return 0;
+        return false;
     if (out)
         *out = bro;
-    return 1;
+    return true;
 }
 
 /* Walks home, then waits and goes on wandering. */
@@ -1932,7 +1932,7 @@ void lakipea_pick_mood(struct FieldObj *enemy)
 }
 
 /* Whether `target` is behind one of the enemy's barriers, seen from the enemy. */
-u8 sharpea_behind_barrier(struct FieldObj *enemy, struct FieldObj *bro)
+bool sharpea_behind_barrier(struct FieldObj *enemy, struct FieldObj *bro)
 {
     const struct SharpeaSensor *sensor = enemy->ai.sensor;
     u8 count = sensor->barrierCount;
@@ -1943,9 +1943,9 @@ u8 sharpea_behind_barrier(struct FieldObj *enemy, struct FieldObj *bro)
     {
         enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_U16, OFFSET_OF(struct SharpeaSensor, barriers[i]));
         if (obj_is_in_area(box, bro, BOX_ANY_HEIGHT, 0))
-            return 1;
+            return true;
     }
-    return 0;
+    return false;
 }
 
 /* Does nothing while the Lakipea holds it. */
@@ -2059,21 +2059,21 @@ void paratroopea_rise(struct Room *room, struct FieldObj *enemy, struct EnemySte
 }
 
 /* Whether the active bro is in the enemy's sight; they go to *out, which may be NULL. */
-u8 troopea_sees_bro(struct Room *room, struct FieldObj *enemy, struct FieldObj **out)
+bool troopea_sees_bro(struct Room *room, struct FieldObj *enemy, struct FieldObj **out)
 {
     u8 broIndex;
     s16 box[BOX_SIZE];
     struct FieldObj *bro;
 
     if (!room_find_able_bro(room, &broIndex))
-        return 0;
+        return false;
     bro = room_entry(room, broIndex);
     if (out)
         *out = bro;
     enemy_load_box_oriented(box, enemy, BOX_IN_PARAMS | BOX_U8, OFFSET_OF(struct SightParams, sight));
     if (TOUCHES_BOX(box, enemy, bro))
-        return 1;
-    return 0;
+        return true;
+    return false;
 }
 
 /* Walks back until it is in its home or can get no further. */

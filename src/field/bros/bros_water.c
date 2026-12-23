@@ -189,7 +189,7 @@ void bros_step_water(struct Room *room)
             room->front->sprite->scaleY = SPRITE_FULL_SCALE;
             return;
         case BRO_SPIT_BACK:
-            if ((bro_is_stuck(room, room->back) == 0 && room->back->zOffset == 0) ||
+            if ((!bro_is_stuck(room, room->back) && room->back->zOffset == 0) ||
                 obj_move_running(room->back) == 0)
             {
                 BRO_STOP_ON_PIXEL(room->back);

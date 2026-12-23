@@ -31,7 +31,7 @@ u32 battle_script_run_thread(struct BattleScript *script, struct BattleThread *n
 
     if (SCRIPT_THREAD_IDLE(&node->thread))
         return 0;
-    while (battle_script_next_command(script, node) == 0)
+    while (!battle_script_next_command(script, node))
     {
         script_fetch_command(&node->thread, args, gGameVars, script->state->vars, &script->state->localFlags,
                              &node->localFlags);

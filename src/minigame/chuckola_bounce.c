@@ -586,12 +586,12 @@ static inline void time_boost(struct TimeBar *bar, s32 frames)
     bar->boostFrames += frames;
 }
 
-static inline u32 time_is_over(struct TimeBar *bar)
+static inline bool time_is_over(struct TimeBar *bar)
 {
     if (bar->elapsed >= bar->limit)
-        return 1;
+        return true;
     else
-        return 0;
+        return false;
 }
 
 static inline void time_bar_delete(struct TimeBar *bar)
@@ -858,7 +858,7 @@ void chuckola_rock_step(struct ChuckolaRock *rock, struct ChuckolaPair *pair, st
 }
 
 /* A rock against a brother: within 7 px it hits him, or fires his barrier. Returns whether it touched him. */
-u8 chuckola_rock_touches(struct ChuckolaRock *rock, struct ChuckolaBro *bro)
+bool chuckola_rock_touches(struct ChuckolaRock *rock, struct ChuckolaBro *bro)
 {
     s32 dx;
     s32 dz;
@@ -883,10 +883,10 @@ u8 chuckola_rock_touches(struct ChuckolaRock *rock, struct ChuckolaBro *bro)
             {
                 fire_rock(rock, bro);
             }
-            return 1;
+            return true;
         }
     }
-    return 0;
+    return false;
 }
 
 /* Sets up a Chuckorok: it comes in from twice the radius of its orbit, over moveTime + 60 frames. */
@@ -928,7 +928,8 @@ struct Chuckorok *chuckorok_init(struct Chuckorok *chuckorok, s32 centerX, s32 c
 }
 
 /* One frame of a Chuckorok, which always looks at the pair. Returns whether it is free to throw something. */
-u8 chuckorok_step(struct Chuckorok *chuckorok, struct ChuckolaPair *pair, u32 turn, struct MiniObjList *list)
+bool chuckorok_step(struct Chuckorok *chuckorok, struct ChuckolaPair *pair, u32 turn,
+                    struct MiniObjList *list)
 {
     struct ChuckolaRock *rock;
     struct Sprite *sprite;
@@ -978,7 +979,7 @@ u8 chuckorok_step(struct Chuckorok *chuckorok, struct ChuckolaPair *pair, u32 tu
         if (pairMode == PAIR_ENDING)
         {
             DELETE_OBJ(list, chuckorok);
-            return 0;
+            return false;
         }
         if (pairMode != PAIR_CHUCKOROKS_STOP)
             chuckorok_orbit(chuckorok);
@@ -1008,7 +1009,7 @@ u8 chuckorok_step(struct Chuckorok *chuckorok, struct ChuckolaPair *pair, u32 tu
         if (pairMode == PAIR_ENDING)
         {
             DELETE_OBJ(list, chuckorok);
-            return 0;
+            return false;
         }
         if (pairMode != PAIR_CHUCKOROKS_STOP)
             chuckorok_orbit(chuckorok);
@@ -1049,7 +1050,7 @@ u8 chuckorok_step(struct Chuckorok *chuckorok, struct ChuckolaPair *pair, u32 tu
         if (++chuckorok->hitTimer >= 60)
         {
             DELETE_OBJ(list, chuckorok);
-            return 0;
+            return false;
         }
         scale = smoothstep_lerp(0x100, 0x10, 60, chuckorok->hitTimer);
         sprite = chuckorok->base.sprite;
@@ -1060,7 +1061,7 @@ u8 chuckorok_step(struct Chuckorok *chuckorok, struct ChuckolaPair *pair, u32 tu
         if (pair->mode == PAIR_ENDING)
         {
             DELETE_OBJ(list, chuckorok);
-            return 0;
+            return false;
         }
         if (++chuckorok->stateTimer >= 120)
         {
@@ -1073,7 +1074,7 @@ u8 chuckorok_step(struct Chuckorok *chuckorok, struct ChuckolaPair *pair, u32 tu
         if (pair->mode == PAIR_ENDING)
         {
             DELETE_OBJ(list, chuckorok);
-            return 0;
+            return false;
         }
         chuckorok->idleTime = rand_scaled(0, 128);
         mini_obj_show(&chuckorok->base);
@@ -1087,8 +1088,8 @@ u8 chuckorok_step(struct Chuckorok *chuckorok, struct ChuckolaPair *pair, u32 tu
     chuckorok->base.sprite->rotation = arc_tan2(((pair->pos.z - chuckorok->base.pos.z) << 8) >> 16,
                                                 ((pair->pos.x - chuckorok->base.pos.x) << 8) >> 16);
     if (chuckorok->state == CHUCKOROK_ORBIT)
-        return 1;
-    return 0;
+        return true;
+    return false;
 }
 
 struct TimeBar *time_bar_init(struct TimeBar *bar)
@@ -2156,12 +2157,12 @@ void time_bar_boost(struct TimeBar *bar, s32 frames)
     time_boost(bar, frames);
 }
 
-s32 time_bar_is_over(struct TimeBar *bar)
+bool time_bar_is_over(struct TimeBar *bar)
 {
     if (bar->elapsed >= bar->limit)
-        return 1;
+        return true;
     else
-        return 0;
+        return false;
 }
 
 void time_bar_reset(struct TimeBar *bar)
@@ -2220,21 +2221,21 @@ void chuckorok_destroy(struct MiniObj *chuckorok, u32 flags)
 }
 
 /* A Barrier Mushroom against a brother: within 12 px it wraps him in a barrier. Returns whether it did. */
-u8 chuckola_rock_try_catch(struct ChuckolaRock *rock, struct ChuckolaBro *bro)
+bool chuckola_rock_try_catch(struct ChuckolaRock *rock, struct ChuckolaBro *bro)
 {
     s32 dx;
     s32 dz;
 
     if (bro_has_flag(bro, CHUCKOLA_BRO_BARRIER))
-        return 0;
+        return false;
     dx = rock->base.pos.x - bro->base.pos.x;
     dz = rock->base.pos.z - bro->base.pos.z;
     if (((dx * dx + dz * dz) >> 8) >= ((12 * 12) << 8))
-        return 0;
+        return false;
     play_sound(SE_CHUCKOLA_BARRIER, -1);
     bro_set_flag(bro, CHUCKOLA_BRO_BARRIER);
     rock->state = ROCK_HIT;
-    return 1;
+    return true;
 }
 
 void chuckola_rock_fire(struct ChuckolaRock *rock, struct ChuckolaBro *bro)
@@ -2299,7 +2300,7 @@ struct MiniDrawTask *chuckola_draw_task_init(struct MiniDrawTask *drawTask, u8 p
     return chuckola_draw_task(drawTask, prio, tag);
 }
 
-u32 chuckorok_has_flag(struct Chuckorok *chuckorok, u32 mask)
+bool chuckorok_has_flag(struct Chuckorok *chuckorok, u32 mask)
 {
     u8 has = (chuckorok->flags & mask) != 0;
 
@@ -2316,7 +2317,7 @@ void chuckorok_set_flag(struct Chuckorok *chuckorok, u16 mask)
     chuckorok->flags |= mask;
 }
 
-u32 chuckola_bro_has_flag(struct ChuckolaBro *bro, u32 mask)
+bool chuckola_bro_has_flag(struct ChuckolaBro *bro, u32 mask)
 {
     u8 has = (bro->flags & mask) != 0;
 

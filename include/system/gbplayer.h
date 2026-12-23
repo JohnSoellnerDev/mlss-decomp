@@ -22,7 +22,7 @@ void rumble_start_endless(void);
 void rumble_reset(void);
 void gbplayer_timeout_irq(void);
 u32 gbplayer_rumble_bits(u32 state);
-u8 gbplayer_checksum_wrong(void);
+bool gbplayer_checksum_wrong(void);
 void gbplayer_logo_destroy(struct Task *task, u32 kind);
 
 #endif /* GUARD_SYSTEM_GBPLAYER_H */

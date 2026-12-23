@@ -132,18 +132,18 @@ void gunner_guy_watch(struct Room *room, struct FieldObj *enemy, struct EnemySte
     s16 unusedBox[BOX_SIZE];
     u8 broIndex;
 
-    if (room_find_able_bro(room, &broIndex) != 0)
+    if (room_find_able_bro(room, &broIndex))
     {
         struct FieldObj *bro = room_entry(room, broIndex);
 
-        if (gunner_guy_bro_beside(enemy, bro) != 0)
+        if (gunner_guy_bro_beside(enemy, bro))
         {
             steps->now = gunner_guy_start_follow;
             return;
         }
         broIndex = !broIndex;
         bro = room_entry(room, broIndex);
-        if (bro->active & bro->u.bro.meetsEnemies && gunner_guy_bro_beside(enemy, bro) != 0)
+        if (bro->active & bro->u.bro.meetsEnemies && gunner_guy_bro_beside(enemy, bro))
         {
             steps->now = gunner_guy_start_follow;
             return;
@@ -177,7 +177,7 @@ void gunner_guy_start_shot(struct Room *room, struct FieldObj *enemy, struct Ene
 /* Follows the other bro when the active one is not beside the Gunner Guy, and gives up when neither is. */
 #define GUNNER_GUY_CHOOSE_BRO(room, enemy, bro, broIndex, steps) \
     {                                                            \
-        if (gunner_guy_bro_beside(enemy, bro) == 0)              \
+        if (!gunner_guy_bro_beside(enemy, bro))                  \
         {                                                        \
             broIndex = !broIndex;                                \
             bro = room_entry(room, broIndex);                    \
@@ -186,7 +186,7 @@ void gunner_guy_start_shot(struct Room *room, struct FieldObj *enemy, struct Ene
                 (steps)->now = gunner_guy_watch;                 \
                 return;                                          \
             }                                                    \
-            if (gunner_guy_bro_beside(enemy, bro) == 0)          \
+            if (!gunner_guy_bro_beside(enemy, bro))              \
             {                                                    \
                 (steps)->now = gunner_guy_watch;                 \
                 return;                                          \
@@ -203,7 +203,7 @@ void gunner_guy_follow_bro(struct Room *room, struct FieldObj *enemy, struct Ene
     struct FieldObjWander *wander = &enemy->ai.params.wander;
     struct FieldObj *bro;
 
-    if (room_find_able_bro(room, &broIndex) == 0)
+    if (!room_find_able_bro(room, &broIndex))
     {
         steps->now = gunner_guy_watch;
         return;
@@ -360,7 +360,7 @@ void gunner_shot_launch(struct FieldObj *shot, u8 kind)
     }
 
 /* Whether the bro is within 100 pixels before the barrel. */
-u32 gunner_guy_bro_ahead_unused(struct Room *room, struct FieldObj *enemy, struct FieldObj *bro)
+bool gunner_guy_bro_ahead_unused(struct Room *room, struct FieldObj *enemy, struct FieldObj *bro)
 {
     /* how far the box reaches to each side */
     s32 left;
@@ -395,12 +395,12 @@ u32 gunner_guy_bro_ahead_unused(struct Room *room, struct FieldObj *enemy, struc
     if (enemy->posX + right >= bro->posX && enemy->posX - left <= bro->posX &&
         enemy->posY + down >= bro->posY && enemy->posY - up <= bro->posY &&
         OBJ_Z(enemy) + above >= OBJ_Z(bro) && OBJ_Z(enemy) - below <= OBJ_Z(bro))
-        return 1;
-    return 0;
+        return true;
+    return false;
 }
 
 /* Whether the bro is beside the cannon, so that it cannot hit them. */
-u8 gunner_guy_bro_beside(struct FieldObj *enemy, struct FieldObj *bro)
+bool gunner_guy_bro_beside(struct FieldObj *enemy, struct FieldObj *bro)
 {
     const struct GunnerGuySensor *sensor = enemy->ai.sensor;
 
@@ -411,15 +411,15 @@ u8 gunner_guy_bro_beside(struct FieldObj *enemy, struct FieldObj *bro)
             u16 half = DIV(enemy->tileBoxWidth, 2);
 
             if (enemy->posX - half <= bro->posX && enemy->posX + half >= bro->posX)
-                return 1;
+                return true;
         }
     }
     else if (GUN_DIRECTION(&enemy->ai) == GUN_DOWN && sensor->kind == 1)
     {
         if (enemy->posY >= bro->posY && enemy->posY - enemy->tileBoxDepth <= bro->posY)
-            return 1;
+            return true;
     }
-    return 0;
+    return false;
 }
 
 /* It stops as soon as the bro looks at it; the longer it has chased, the longer it will hide its face. */
@@ -462,7 +462,7 @@ void boo_chase(struct Room *room, struct FieldObj *enemy, struct EnemySteps *ste
     dy = target->posY - enemy->posY;
     TURN_TO_TARGET(enemy, absX, absY, down);
     /* the longer the chase, the longer it hides */
-    if ((u8)boo_is_seen(enemy, target))
+    if (boo_is_seen(enemy, target))
     {
         if (ai->timer >= ENEMY_PARAMS(ai, BooParams)->chaseTime)
         {
@@ -614,7 +614,7 @@ void boo_load_params(struct FieldObj *enemy)
 
 /* Whether the bro is near and looks at the Boo. Beyond 48 pixels what counts is whether it lies in the bro's
  * quadrant. */
-u32 boo_is_seen(struct FieldObj *boo, struct FieldObj *bro)
+bool boo_is_seen(struct FieldObj *boo, struct FieldObj *bro)
 {
     s16 reach[BOX_SIZE];
     s32 broX = bro->posX;
@@ -632,7 +632,7 @@ u32 boo_is_seen(struct FieldObj *boo, struct FieldObj *bro)
     reach[BOX_LEFT] = -reach[BOX_LEFT];
     reach[BOX_TOP] = -reach[BOX_TOP];
     if ((u8)obj_reaches(reach, boo, bro, BOX_ANY_HEIGHT, BOX_ANY_HEIGHT) == 0)
-        return 0;
+        return false;
 
     dx = broX - booX;
     absDx = dx < 0 ? -dx : dx;
@@ -695,7 +695,7 @@ u32 boo_is_seen(struct FieldObj *boo, struct FieldObj *bro)
             return boo_bro_faces_quadrant(bro, pastFirst, beforeLast, DIR8_UP, DIR8_UP_LEFT, DIR8_UP_RIGHT);
         }
     }
-    return 0;
+    return false;
 }
 
 /* FieldObjAi.timer of a Magikoopa that casts a spell (magikoopa_wave_wand, then magikoopa_run_spell) */
@@ -745,7 +745,7 @@ void magikoopa_wander(struct Room *room, struct FieldObj *enemy, struct EnemySte
     {
         struct FieldObj *target = *(room->entries + broIndex);
 
-        if ((u8)magikoopa_sees(enemy, target))
+        if (magikoopa_sees(enemy, target))
         {
             s32 aimX;
             s32 aimY;
@@ -1175,7 +1175,7 @@ s16 spell_scale(s8 kind)
 }
 
 /* Its sensor box lies in front of it. */
-u32 magikoopa_sees(struct FieldObj *enemy, struct FieldObj *bro)
+bool magikoopa_sees(struct FieldObj *enemy, struct FieldObj *bro)
 {
     s16 box[BOX_SIZE];
     u32 hit;
@@ -1255,7 +1255,7 @@ void boo_hide_face(struct Room *room, struct FieldObj *enemy, struct EnemySteps 
 {
     if (enemy_bros_in_home(room, enemy, 0) == -1)
         boo_change_visibility(enemy, 1);
-    else if ((u8)boo_is_seen(enemy, room->front) == 0)
+    else if (!boo_is_seen(enemy, room->front))
     {
         enemy->ai.waitTimer = enemy->ai.index;
         steps->now = boo_hide_face_wait;

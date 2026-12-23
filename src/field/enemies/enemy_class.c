@@ -27,7 +27,7 @@ struct FieldObj *enemy_init(struct FieldObj *enemy, u32 defId, u32 index)
     obj_init(enemy, defId, index);
     enemy->klass = &gEnemyClass;
     enemy->climbsInAir = 0;
-    if (enemy_find_body_def(defId, &bodyDef, enemy) != 0)
+    if (enemy_find_body_def(defId, &bodyDef, enemy))
     {
         enemy->u.enemy.body =
             NEW(enemy_body_init(heap_new(FIELD_OBJ_SIZE_WITH(FieldObjEnemy), 1, gHeapTagEnemyBody, 1), -1,

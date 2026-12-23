@@ -17,7 +17,7 @@ void text_insert_alloc(void);
 void text_system_close(void);
 void text_system_open(void);
 void emote_place(struct Emotes *table, u8 idx);
-u8 emote_countdown(struct Emotes *table, u8 idx);
+bool emote_countdown(struct Emotes *table, u8 idx);
 void emote_hide(struct Emotes *table, u8 idx);
 void emotes_destroy(struct Emotes *emotes, u32 flags);
 

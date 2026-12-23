@@ -25,7 +25,7 @@ void battle_end_start(struct TaskNode *owner)
 {
     s32 i;
 
-    if (battle_is_idle() == 0)
+    if (!battle_is_idle())
         return;
     if (gWorld->displayFlags.heroJumps)
         return;

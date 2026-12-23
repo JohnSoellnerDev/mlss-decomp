@@ -19,7 +19,7 @@ void menu_script_update_waits(struct MenuScript *script);
 void menu_script_reset(struct MenuScript *script);
 void menu_slot_save_sprite(struct MenuScript *script, u8 index);
 void menu_slot_restore_sprite(struct MenuScript *script, u8 idx);
-u8 menu_script_next_command(struct MenuScript *script, struct ScriptThread *thread);
+bool menu_script_next_command(struct MenuScript *script, struct ScriptThread *thread);
 s8 menu_script_run_command(struct MenuScript *script, struct ScriptThread *thread, u32 *args);
 u32 cmd_menu_start_slot_script(struct MenuScript *script, struct ScriptThread *thread, u32 *args, u8 caller);
 u32 cmd_menu_own_set_shown(struct MenuScript *script, void *unused, u32 *args);

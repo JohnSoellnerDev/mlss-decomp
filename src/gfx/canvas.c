@@ -15,7 +15,7 @@ extern const u8 gHeapTagCanvasTilesRoutine[];
 extern const u8 gHeapTagCanvasClearRoutine[];
 
 /* Cuts off what is above or below the screen. Returns 0 when nothing of the line is left. */
-static inline u8 clip_edge_rows(s16 *x0, s16 *y0, s16 *x1, s16 *y1)
+static inline bool clip_edge_rows(s16 *x0, s16 *y0, s16 *x1, s16 *y1)
 {
     u8 code0;
     u8 code1;
@@ -32,9 +32,9 @@ static inline u8 clip_edge_rows(s16 *x0, s16 *y0, s16 *x1, s16 *y1)
         code1 |= 8;
 
     if (code0 == 0 && code1 == 0)
-        return 1;
+        return true;
     if (code0 & code1)
-        return 0;
+        return false;
 
     if (code0 != 0)
     {
@@ -62,7 +62,7 @@ static inline u8 clip_edge_rows(s16 *x0, s16 *y0, s16 *x1, s16 *y1)
             *y1 = 0x9F;
         }
     }
-    return 1;
+    return true;
 }
 
 /* Makes a row of the span table take in column x */
@@ -168,7 +168,7 @@ static inline s32 clip_line_end(u8 out, s16 *x, s16 *y, s16 *x0, s16 *y0, s16 *x
 
 /* Cuts a line off at the edges of the screen (Cohen-Sutherland). Returns 0 when nothing of it is left.
  * canvas is not used. */
-u8 canvas_clip_line(struct Canvas *canvas, s16 *x0, s16 *y0, s16 *x1, s16 *y1)
+bool canvas_clip_line(struct Canvas *canvas, s16 *x0, s16 *y0, s16 *x1, s16 *y1)
 {
     u8 out0;
     u8 out1;
@@ -193,14 +193,14 @@ u8 canvas_clip_line(struct Canvas *canvas, s16 *x0, s16 *y0, s16 *x1, s16 *y1)
         out1 |= OUT_BOTTOM;
 
     if (out0 == 0 && out1 == 0)
-        return 1;
+        return true;
     if (out0 & out1)
-        return 0;
+        return false;
     if (out0 != 0 && !clip_line_end(out0, x0, y0, x0, y0, x1, y1))
-        return 0;
+        return false;
     if (out1 != 0 && !clip_line_end(out1, x1, y1, x0, y0, x1, y1))
-        return 0;
-    return 1;
+        return false;
+    return true;
 }
 
 /* Sets a pixel. */

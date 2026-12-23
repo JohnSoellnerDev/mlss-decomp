@@ -105,13 +105,13 @@ static inline struct Sprite *own_slot_sprite(u8 slot)
 }
 
 /* The same as battle_emote_countdown, battle_emote_place and battle_emote_hide */
-static inline u8 emote_countdown_inline(struct Emotes *table, u8 idx)
+static inline bool emote_countdown_inline(struct Emotes *table, u8 idx)
 {
     struct Emote *entry = &table->entries[idx];
     u8 left;
 
     if (entry->inUse == 0)
-        return 0;
+        return false;
     if (entry->lifetime != 0)
     {
         left = --entry->lifetime;
@@ -121,10 +121,10 @@ static inline u8 emote_countdown_inline(struct Emotes *table, u8 idx)
 
             sprite_hide(emote->sprite);
             emote->inUse = left;
-            return 0;
+            return false;
         }
     }
-    return 1;
+    return true;
 }
 
 static inline void emote_place_inline(struct Emotes *table, u8 idx)

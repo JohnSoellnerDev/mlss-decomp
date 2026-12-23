@@ -760,7 +760,7 @@ u32 *game_flag_word(u16 flagId)
     return &gGameVars->flags[flagId >> 5];
 }
 
-u8 game_flag_get(u16 flagId)
+bool game_flag_get(u16 flagId)
 {
     u32 bit = flagId & 0x1F;
 
@@ -799,7 +799,7 @@ void scroller_apply(struct Scroller *obj)
     }
 }
 
-u8 scroller_is_idle(struct Scroller *obj)
+bool scroller_is_idle(struct Scroller *obj)
 {
     u32 idle = 0;
 
@@ -877,7 +877,7 @@ struct Scroller *scroller_init(struct Scroller *obj, u16 flags)
     return obj;
 }
 
-u32 timer_is_done(struct Timer *timer)
+bool timer_is_done(struct Timer *timer)
 {
     u32 result = 0;
 
@@ -888,17 +888,17 @@ u32 timer_is_done(struct Timer *timer)
 
 /* Counts the timer up by one frame toward its limit. Returns 1 once the counter has reached the
  * limit (this tick or earlier), else 0. */
-u8 timer_tick(struct Timer *timer)
+bool timer_tick(struct Timer *timer)
 {
     u16 counter = timer->counter;
     u16 limit = timer->limit;
 
     if (counter >= limit)
-        return 1;
+        return true;
     timer->counter = counter + 1;
     if (timer->counter >= limit)
-        return 1;
-    return 0;
+        return true;
+    return false;
 }
 
 /* Sets the timer to count up to limit frames (at least one) and restarts the counter at 0. */
@@ -924,7 +924,7 @@ void timer_init_default(struct Timer *timer)
 }
 
 /* Whether an object's script has ended (or it has none). */
-static inline u32 obj_script_done(struct MiniObj *obj)
+static inline bool obj_script_done(struct MiniObj *obj)
 {
     u32 state;
     u32 done;
@@ -934,18 +934,18 @@ static inline u32 obj_script_done(struct MiniObj *obj)
     return done;
 }
 
-u8 number_label_is_done(struct NumberLabel *number)
+bool number_label_is_done(struct NumberLabel *number)
 {
     s32 i;
 
     for (i = 0; i < 3; i++)
     {
         if (!obj_script_done(number->parts[i]))
-            return 0;
+            return false;
     }
     if (obj_script_done(number->parts[NUMBER_LABEL_TEXT]))
-        return 1;
-    return 0;
+        return true;
+    return false;
 }
 
 extern const struct MiniObjClass gMiniObjListClass[];
@@ -1011,7 +1011,7 @@ void number_label_destroy(struct NumberLabel *number, u32 flags)
         heap_delete(number);
 }
 
-u8 miss_marks_are_done(struct MissMarks *obj)
+bool miss_marks_are_done(struct MissMarks *obj)
 {
     s32 group, slot;
 
@@ -1020,10 +1020,10 @@ u8 miss_marks_are_done(struct MissMarks *obj)
         for (slot = 0; slot < 3; slot++)
         {
             if (!obj_script_done(obj->marks[group][slot]))
-                return 0;
+                return false;
         }
     }
-    return 1;
+    return true;
 }
 
 void miss_marks_hide(struct MissMarks *obj)
@@ -1073,7 +1073,7 @@ void miss_marks_destroy(struct MissMarks *obj, u32 flags)
         heap_delete(obj);
 }
 
-u8 banner_is_done(struct Banner *banner)
+bool banner_is_done(struct Banner *banner)
 {
     u32 empty = 0;
 
@@ -1220,7 +1220,7 @@ void mini_obj_start_script(struct MiniObj *obj, const void *script)
     play_script(obj, script);
 }
 
-u8 mini_obj_is_done(struct MiniObj *obj)
+bool mini_obj_is_done(struct MiniObj *obj)
 {
     if (obj->script == NULL)
         return TRUE;

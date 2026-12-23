@@ -155,7 +155,7 @@ s32 cart_guide_update(struct CartObj *obj, struct TileRing *ground, u16 gravity,
     return 0;
 }
 
-s32 cart_guide_stands(struct CartObj *obj)
+bool cart_guide_stands(struct CartObj *obj)
 {
     return guide_stands(obj);
 }
@@ -711,11 +711,11 @@ void cart_hero_follow_camera(struct CartObj *obj, u32 enable)
         obj->u.hero.flags |= HERO_FLAG_FIXED;
 }
 
-s32 cart_hero_in_air(struct CartObj *obj)
+bool cart_hero_in_air(struct CartObj *obj)
 {
     if (obj->pos.y < obj->u.hero.floorY)
-        return 1;
-    return 0;
+        return true;
+    return false;
 }
 
 void cart_hero_set_pos(struct CartObj *obj, struct Vec2 *pos)

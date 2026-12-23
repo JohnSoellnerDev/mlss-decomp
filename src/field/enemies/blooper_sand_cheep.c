@@ -165,7 +165,7 @@ void drifter_run_unused(struct Room *room, struct FieldObj *enemy)
     drifter_check_reach(room, enemy, &enemy->ai.steps);
     if (((!enemy_moves_in_z(enemy) && !enemy_chases_bro(enemy) && room->entries[0]->action == BRO_SWIM) ||
          room->entries[1]->action == BRO_SWIM) &&
-        room_find_able_bro(room, &broIndex) != 0)
+        room_find_able_bro(room, &broIndex))
         ai->chasesBro = 1;
     if (room->front->zOffset == 0 && room->back->zOffset == 0)
         ai->chasesBro = 0;
@@ -180,7 +180,7 @@ void drifter_check_reach(struct Room *room, struct FieldObj *enemy, struct Enemy
     u8 broIndex;
 
     home = enemy->ai.sensor;
-    if (room_find_able_bro(room, &broIndex) == 0)
+    if (!room_find_able_bro(room, &broIndex))
         enemy->ai.broInReach = 0;
     else
     {
@@ -248,7 +248,7 @@ void drifter_sink_unused(struct Room *room, struct FieldObj *enemy, struct Enemy
             steps->now = drifter_start_wander_unused;
         return;
     }
-    if (room_find_able_bro(room, &broIndex) == 0)
+    if (!room_find_able_bro(room, &broIndex))
     {
         enemy->ai.broInReach = 0;
         return;
@@ -275,7 +275,7 @@ void drifter_start_chase_unused(struct Room *room, struct FieldObj *enemy, struc
     u8 relative = MOVE_RELATIVE;
     u8 broIndex;
 
-    if (room_find_able_bro(room, &broIndex) == 0)
+    if (!room_find_able_bro(room, &broIndex))
     {
         enemy_wander_straight(enemy, 64, speed);
         enemy_start_timed_move_z(enemy, height, 0, MOVE_RELATIVE);
@@ -316,7 +316,7 @@ void drifter_run(struct Room *room, struct FieldObj *enemy)
     drifter_check_reach(room, enemy, &enemy->ai.steps);
     if (((!enemy_moves_in_z(enemy) && !enemy_chases_bro(enemy) && room->entries[0]->action == BRO_SWIM) ||
          room->entries[1]->action == BRO_SWIM) &&
-        room_find_able_bro(room, &broIndex) != 0)
+        room_find_able_bro(room, &broIndex))
     {
         struct FieldObj *bro = room_entry(room, broIndex);
         s16 x = TO_PIXELS(enemy->posX);
@@ -382,7 +382,7 @@ void drifter_start_chase(struct Room *room, struct FieldObj *enemy, struct Enemy
 }
 
 /* Whether the bro is in the box around the drifter in which it goes for them */
-u8 drifter_bro_in_reach(struct Room *room, struct FieldObj *enemy)
+bool drifter_bro_in_reach(struct Room *room, struct FieldObj *enemy)
 {
     const struct DiveSensor *sensor;
     s16 box[BOX_SIZE];
@@ -393,11 +393,11 @@ u8 drifter_bro_in_reach(struct Room *room, struct FieldObj *enemy)
 
     sensor = enemy->ai.sensor;
     if (!enemy->ai.broInReach)
-        return 0;
-    if (room_find_able_bro(room, &slot) == 0)
-        return 0;
+        return false;
+    if (!room_find_able_bro(room, &slot))
+        return false;
     if (!enemy->ai.chasesBro)
-        return 0;
+        return false;
     member = room_entry(room, slot);
     x = TO_PIXELS(enemy->posX);
     y = TO_PIXELS(enemy->posY);
@@ -405,7 +405,7 @@ u8 drifter_bro_in_reach(struct Room *room, struct FieldObj *enemy)
     box[BOX_TOP] = y - CELL_PIXELS(sensor->reach.top);
     box[BOX_RIGHT] = x + CELL_PIXELS(sensor->reach.right);
     box[BOX_BOTTOM] = y + CELL_PIXELS(sensor->reach.bottom);
-    return obj_is_in_area(box, member, BOX_ANY_HEIGHT, 0) == 1;
+    return obj_is_in_area(box, member, BOX_ANY_HEIGHT, 0) == true;
 }
 
 /* The hidden Blooper: it lurks unseen at its home, appears when a bro comes near and dives at them, sinks
@@ -468,7 +468,7 @@ void hidden_blooper_first_dive(struct Room *room, struct FieldObj *enemy, struct
     {
         if (enemy->sprite->animTime > 0xFF)
             enemy->state = OBJ_STATE_TURN_STILL;
-        if (enemy_move_step_xyz(enemy) == 0)
+        if (!enemy_move_step_xyz(enemy))
             steps->now = hidden_blooper_first_drop;
     }
 }
@@ -535,7 +535,7 @@ void hidden_blooper_start_drop(struct Room *room, struct FieldObj *enemy, struct
     HIDDEN_BLOOPER_AIM_DROP(room, enemy, sinkSpeed);
     steps->now = hidden_blooper_drop;
     enemy_load_box(box, enemy, BOX_IN_PARAMS | BOX_U16, 0);
-    if (obj_is_in_area(box, enemy, BOX_ANY_HEIGHT, 0) != 0)
+    if (obj_is_in_area(box, enemy, BOX_ANY_HEIGHT, 0))
         steps->next = hidden_blooper_start_chase;
     else
         steps->next = hidden_blooper_start_home;
@@ -669,13 +669,13 @@ void buried_fish_chase_unused(struct Room *room, struct FieldObj *enemy)
     u16 speed;
     const struct SandCheepSensor *sensor;
 
-    if (room_find_able_bro(room, &broIndex) == 0 || enemy_bros_in_home(room, enemy, 0) == -1)
+    if (!room_find_able_bro(room, &broIndex) || enemy_bros_in_home(room, enemy, 0) == -1)
     {
         buried_fish_set_state(room, enemy, BURIED_FISH_WANDER);
         return;
     }
     sensor = enemy->ai.sensor;
-    if (sensor->strikes != 0 && (u8)buried_fish_bro_in_reach(room, enemy) != 0 &&
+    if (sensor->strikes != 0 && buried_fish_bro_in_reach(room, enemy) &&
         (room->front->action == ACTION_RISE || room->back->action == ACTION_RISE))
     {
         buried_fish_set_state(room, enemy, BURIED_FISH_EMERGE);
@@ -718,7 +718,7 @@ static inline void buried_fish_land(struct Room *room, struct FieldObj *enemy)
 {
     enemy->zOffset = 0;
     enemy->hasShadow = 0;
-    if (enemy_on_buried_luigi(room, enemy, enemy->posX, enemy->posY, OBJ_Z(enemy)) != 0)
+    if (enemy_on_buried_luigi(room, enemy, enemy->posX, enemy->posY, OBJ_Z(enemy)))
         buried_fish_set_state(room, enemy, BURIED_FISH_SHAKE);
     else
         buried_fish_set_state(room, enemy, BURIED_FISH_DIG_IN);
@@ -798,7 +798,7 @@ void buried_fish_wander(struct Room *room, struct FieldObj *enemy, struct EnemyS
 
     if (enemy->ai.waitTimer == 0)
     {
-        if ((u8)buried_fish_bro_in_reach(room, enemy))
+        if (buried_fish_bro_in_reach(room, enemy))
         {
             buried_fish_set_state(room, enemy, BURIED_FISH_CHASE);
             return;
@@ -823,10 +823,10 @@ void buried_fish_chase(struct Room *room, struct FieldObj *enemy, struct EnemySt
     struct FieldObj *bro;
     u16 speed;
 
-    if (room_find_able_bro(room, &broIndex) == 0)
+    if (!room_find_able_bro(room, &broIndex))
     {
         enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
-        if (obj_is_in_area(box, enemy, BOX_ANY_HEIGHT, 0) != 0)
+        if (obj_is_in_area(box, enemy, BOX_ANY_HEIGHT, 0))
         {
             buried_fish_set_state(room, enemy, BURIED_FISH_WANDER);
             return;
@@ -837,14 +837,14 @@ void buried_fish_chase(struct Room *room, struct FieldObj *enemy, struct EnemySt
     else
     {
         enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
-        if (obj_is_in_area(box, enemy, BOX_ANY_HEIGHT, 0) == 0)
+        if (!obj_is_in_area(box, enemy, BOX_ANY_HEIGHT, 0))
         {
             buried_fish_set_state(room, enemy, BURIED_FISH_GO_HOME);
             return;
         }
     }
     if (room->pairMove != PAIR_MOVE_UNDERGROUND && ENEMY_SENSOR(&enemy->ai, SandCheepSensor)->strikes != 0 &&
-        (u8)buried_fish_bro_in_reach(room, enemy) != 0)
+        buried_fish_bro_in_reach(room, enemy))
     {
         buried_fish_set_state(room, enemy, BURIED_FISH_EMERGE);
         return;
@@ -854,7 +854,7 @@ void buried_fish_chase(struct Room *room, struct FieldObj *enemy, struct EnemySt
     enemy->heading = vector_heading(bro->posX - enemy->posX, bro->posY - enemy->posY);
     enemy_start_move(enemy, bro->posX, bro->posY, speed, MOVE_ABSOLUTE);
     if (enemy_on_buried_luigi(room, enemy, enemy->posX + enemy->speedX, enemy->posY + enemy->speedY,
-                              OBJ_Z(enemy)) != 0)
+                              OBJ_Z(enemy)))
         buried_fish_set_state(room, enemy, BURIED_FISH_WANDER);
     else
         enemy_move_step_5(enemy);
@@ -877,7 +877,7 @@ void buried_fish_shake(struct Room *room, struct FieldObj *enemy, struct EnemySt
             ai->timer++;
         ai->bit2 = !ai->bit2;
     }
-    if (ai->timer >= 30 && enemy_on_buried_luigi(room, enemy, enemy->posX, enemy->posY, OBJ_Z(enemy)) == 0)
+    if (ai->timer >= 30 && !enemy_on_buried_luigi(room, enemy, enemy->posX, enemy->posY, OBJ_Z(enemy)))
         buried_fish_set_state(room, enemy, BURIED_FISH_HOP_OFF);
 }
 
@@ -1169,7 +1169,7 @@ void buried_fish_set_state(struct Room *room, struct FieldObj *enemy, u8 state)
 }
 
 /* Whether the bro in front is close enough to jump at */
-u32 buried_fish_bro_in_reach(struct Room *room, struct FieldObj *enemy)
+bool buried_fish_bro_in_reach(struct Room *room, struct FieldObj *enemy)
 {
     s16 box[BOX_SIZE];
     u32 hit;
@@ -1297,7 +1297,7 @@ void drifter_chase(struct Room *room, struct FieldObj *enemy, struct EnemySteps 
     if (enemy->sprite->frame == 2)
         enemy->state = OBJ_STATE_TURN_STILL;
     enemy_move_step_6(enemy);
-    if (!(u8)enemy_move_step_z_2(enemy))
+    if (!enemy_move_step_z_2(enemy))
     {
         enemy->ai.movesInZ = 0;
         steps->now = drifter_start_drop;
@@ -1325,7 +1325,7 @@ void drifter_wander(struct Room *room, struct FieldObj *enemy, struct EnemySteps
     if (enemy->sprite->frame == 2 && FRAME_ENDS(enemy->sprite))
         enemy->state = OBJ_STATE_TURN_STILL;
     enemy_move_step_4(enemy);
-    if (!(u8)enemy_move_step_z_2(enemy))
+    if (!enemy_move_step_z_2(enemy))
         steps->now = drifter_start_sink;
 }
 
@@ -1355,7 +1355,7 @@ void drifter_chase_unused(struct Room *room, struct FieldObj *enemy, struct Enem
     if (enemy->sprite->frame == 2)
         enemy->state = OBJ_STATE_TURN_STILL;
     enemy_move_step_6(enemy);
-    if (!(u8)enemy_move_step_z_2(enemy))
+    if (!enemy_move_step_z_2(enemy))
     {
         enemy->ai.movesInZ = 0;
         steps->now = drifter_start_drop_unused;
@@ -1386,7 +1386,7 @@ void drifter_wander_unused(struct Room *room, struct FieldObj *enemy, struct Ene
     if (enemy->sprite->frame == 2)
         enemy->state = OBJ_STATE_TURN_STILL;
     enemy_move_step_4(enemy);
-    if (!(u8)enemy_move_step_z_2(enemy))
+    if (!enemy_move_step_z_2(enemy))
         steps->now = drifter_start_sink_unused;
 }
 
@@ -1409,7 +1409,7 @@ void blooper_start(struct Room *room, struct FieldObj *enemy)
     enemy->ai.steps.now = blooper_start_rise;
 }
 
-static inline u8 bro_comes_near(s16 *box, struct FieldObj *bro, s16 zAbove, s16 zBelow)
+static inline bool bro_comes_near(s16 *box, struct FieldObj *bro, s16 zAbove, s16 zBelow)
 {
     return obj_is_in_area(box, bro, zAbove, zBelow);
 }

@@ -206,11 +206,11 @@ s8 cmd_branch_if_bros(struct ScriptTask *script, struct ScriptThread *thread, u3
             thread->pc = *args;
         break;
     case 8:
-        if (bros_dashing(SCRIPT_ROOM(script)) != 0)
+        if (bros_dashing(SCRIPT_ROOM(script)))
             thread->pc = *args;
         break;
     case 9:
-        if (bros_pair_jumping(SCRIPT_ROOM(script)) != 0)
+        if (bros_pair_jumping(SCRIPT_ROOM(script)))
             thread->pc = *args;
         break;
     case 10:

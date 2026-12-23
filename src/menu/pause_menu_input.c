@@ -166,7 +166,7 @@ u8 pause_menu_input(struct PauseMenu *menu)
     case PAUSE_PAGE_GEAR:
         if (menu->gearSwap == 1)
         {
-            if (spline_path_step(menu->spline, &menu->iconX, &menu->iconY) == 0)
+            if (!spline_path_step(menu->spline, &menu->iconX, &menu->iconY))
             {
                 u8 *rows[3];
                 u32 row;
@@ -599,15 +599,15 @@ u8 pause_items_input(struct PauseMenu *menu)
                     if (!room->together)
                     {
                         if (room->leader == menu->target &&
-                            item_apply(menu->items[ITEM_PICK(menu)], menu->target, menu->reelStat) == 1)
+                            item_apply(menu->items[ITEM_PICK(menu)], menu->target, menu->reelStat) == true)
                             result = 1;
                     }
                     else if ((u8)(menu->items[ITEM_PICK(menu)] - 4) <= 3)
                     {
-                        if (item_apply(menu->items[ITEM_PICK(menu)], menu->target, menu->reelStat) == 1)
+                        if (item_apply(menu->items[ITEM_PICK(menu)], menu->target, menu->reelStat) == true)
                             result = 1;
                     }
-                    else if (item_apply(menu->items[ITEM_PICK(menu)], menu->target, menu->reelStat) == 1)
+                    else if (item_apply(menu->items[ITEM_PICK(menu)], menu->target, menu->reelStat) == true)
                     {
                         result = 1;
                     }

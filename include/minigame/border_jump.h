@@ -40,7 +40,7 @@ void border_emote_destroy(struct MiniObj *emote, u32 flags);
 struct MiniObj *border_emote_init(struct MiniObj *emote, u32 anim, u32 x, u32 y, u32 z);
 s32 rope_middle_z(struct Rope *rope);
 s32 rope_middle_x(struct Rope *rope);
-u32 rope_touches(struct Rope *rope, u32 x, u32 y, u32 z, u32 dist);
+bool rope_touches(struct Rope *rope, u32 x, u32 y, u32 z, u32 dist);
 void rope_step(struct Rope *rope);
 void rope_destroy(struct Rope *rope, u32 flags);
 struct Rope *rope_init(struct Rope *rope, u32 gravity, u32 damping, u32 segmentLength);

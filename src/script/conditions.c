@@ -13,31 +13,31 @@
 
 /* Finds the map object a watch's box belongs to: entry box->entry of the room, or for a negative one the
  * hero that is active (the leader when useLeader is set). Leaves the function with 0 when none is. */
-#define FIND_BOX_TARGET(target, room, watch, box)           \
-    {                                                       \
-        u8 active;                                          \
-        s32 index;                                          \
-                                                            \
-        if (box->entry < 0)                                 \
-        {                                                   \
-            if (!watch->useLeader)                          \
-            {                                               \
-                if (room_find_able_bro(room, &active) == 0) \
-                    return 0;                               \
-            }                                               \
-            else                                            \
-            {                                               \
-                u32 leader = room->leader;                  \
-                                                            \
-                active = leader;                            \
-            }                                               \
-            index = active;                                 \
-        }                                                   \
-        else                                                \
-        {                                                   \
-            index = box->entry;                             \
-        }                                                   \
-        target = room_entry(room, index);                   \
+#define FIND_BOX_TARGET(target, room, watch, box)       \
+    {                                                   \
+        u8 active;                                      \
+        s32 index;                                      \
+                                                        \
+        if (box->entry < 0)                             \
+        {                                               \
+            if (!watch->useLeader)                      \
+            {                                           \
+                if (!room_find_able_bro(room, &active)) \
+                    return 0;                           \
+            }                                           \
+            else                                        \
+            {                                           \
+                u32 leader = room->leader;              \
+                                                        \
+                active = leader;                        \
+            }                                           \
+            index = active;                             \
+        }                                               \
+        else                                            \
+        {                                               \
+            index = box->entry;                         \
+        }                                               \
+        target = room_entry(room, index);               \
     }
 
 /* The object is in the first box and sees the bro in the second one. */
@@ -47,7 +47,7 @@ u8 cond_obj_in_area_bro_in_view(struct Room *room, struct ScriptWatch *watch)
     struct FieldObj *obj = watch->obj;
     struct FieldObj *bro;
 
-    if (obj_is_in_area(box->box, obj, ANY_HEIGHT, 0) == 0)
+    if (!obj_is_in_area(box->box, obj, ANY_HEIGHT, 0))
         return 0;
     box = &watch->boxes[1];
     FIND_BOX_TARGET(bro, room, watch, box);
@@ -60,7 +60,7 @@ u8 cond_obj_in_area_bro_in_view_z(struct Room *room, struct ScriptWatch *watch)
     struct FieldObj *obj = watch->obj;
     struct FieldObj *bro;
 
-    if (obj_is_in_area(box->box, obj, ANY_HEIGHT, 0) == 0)
+    if (!obj_is_in_area(box->box, obj, ANY_HEIGHT, 0))
         return 0;
     box = &watch->boxes[1];
     FIND_BOX_TARGET(bro, room, watch, box);
@@ -79,7 +79,7 @@ u8 cond_bro_in_area_and_view(struct Room *room, struct ScriptWatch *watch)
     {
         if (!watch->useLeader)
         {
-            if (room_find_able_bro(room, &activeIdx) == 0)
+            if (!room_find_able_bro(room, &activeIdx))
                 return 0;
         }
         else
@@ -94,7 +94,7 @@ u8 cond_bro_in_area_and_view(struct Room *room, struct ScriptWatch *watch)
     {
         entry = room_entry(room, box->entry);
     }
-    if (obj_is_in_area(box->box, entry, ANY_HEIGHT, 0) == 0)
+    if (!obj_is_in_area(box->box, entry, ANY_HEIGHT, 0))
         return 0;
     box++;
     return obj_sees(box->box, obj, entry, ANY_HEIGHT, ANY_HEIGHT);
@@ -107,14 +107,14 @@ u8 cond_bro_in_area_and_view_z(struct Room *room, struct ScriptWatch *watch)
     struct FieldObj *bro;
 
     FIND_BOX_TARGET(bro, room, watch, box);
-    if (obj_is_in_area(box->box, bro, ANY_HEIGHT, 0) == 0)
+    if (!obj_is_in_area(box->box, bro, ANY_HEIGHT, 0))
         return 0;
     box++;
     return obj_sees(box->box, obj, bro, box->box[4], box->box[5]);
 }
 
 /* He looks at the object, or past it by one of the 8 directions. */
-u32 cond_bro_faces_obj(struct Room *room, struct ScriptWatch *watch)
+bool cond_bro_faces_obj(struct Room *room, struct ScriptWatch *watch)
 {
     struct WatchBox *box = &watch->boxes[0];
     struct FieldObj *obj = watch->obj;
@@ -131,41 +131,41 @@ u32 cond_bro_faces_obj(struct Room *room, struct ScriptWatch *watch)
     case DIR8_UP:
         dir = bro->dir;
         if (dir < DIR8_RIGHT || dir > DIR8_LEFT)
-            return 1;
+            return true;
         break;
     case DIR8_UP_RIGHT:
         if (bro->dir <= DIR8_RIGHT)
-            return 1;
+            return true;
         break;
     case DIR8_RIGHT:
         if (bro->dir != DIR8_UP && bro->dir <= DIR8_DOWN_RIGHT)
-            return 1;
+            return true;
         break;
     case DIR8_DOWN_RIGHT:
         dir = bro->dir;
         if (dir >= DIR8_RIGHT && dir <= DIR8_DOWN)
-            return 1;
+            return true;
         break;
     case DIR8_DOWN:
         dir = bro->dir;
         if (dir >= DIR8_DOWN_RIGHT && dir <= DIR8_DOWN_LEFT)
-            return 1;
+            return true;
         break;
     case DIR8_DOWN_LEFT:
         dir = bro->dir;
         if (dir >= DIR8_DOWN && dir <= DIR8_LEFT)
-            return 1;
+            return true;
         break;
     case DIR8_LEFT:
         if (bro->dir >= DIR8_DOWN_LEFT)
-            return 1;
+            return true;
         break;
     case DIR8_UP_LEFT:
         if (bro->dir >= DIR8_LEFT || bro->dir == DIR8_UP)
-            return 1;
+            return true;
         break;
     }
-    return 0;
+    return false;
 }
 
 /* Whether other is within reach of self: reach holds how far that is to the left, right, front and back. */
@@ -227,7 +227,7 @@ u32 obj_sees(s16 *reach, struct FieldObj *self, struct FieldObj *other, s16 abov
 }
 
 /* The bro who leads, or the other one when he can't meet enemies now; returns 0 when neither can. */
-u8 room_find_able_bro(struct Room *room, u8 *chosen)
+bool room_find_able_bro(struct Room *room, u8 *chosen)
 {
     u32 select;
     u32 sel;
@@ -244,50 +244,50 @@ u8 room_find_able_bro(struct Room *room, u8 *chosen)
             slot++;
         entry = *slot;
         if ((entry->active & entry->u.bro.meetsEnemies) == 0)
-            return 0;
+            return false;
         *chosen = ((select >> 2) ^ 1) & 1;
     }
     else
     {
         *chosen = sel;
     }
-    return 1;
+    return true;
 }
 
 /* Whether the object is between the edges in area (left, right, front and back), in pixels. */
-u8 obj_is_in_area(s16 *area, struct FieldObj *obj, s16 above, s16 below)
+bool obj_is_in_area(s16 *area, struct FieldObj *obj, s16 above, s16 below)
 {
     s16 x = obj->posX / 0x100;
     s16 y = obj->posY / 0x100;
     s16 z = (obj->posZ + obj->zOffset) / 0x100;
 
     if (x < area[0])
-        return 0;
+        return false;
     if (x > area[1])
-        return 0;
+        return false;
     if (y < area[3])
-        return 0;
+        return false;
     if (y > area[2])
-        return 0;
+        return false;
     if (z < below)
-        return 0;
+        return false;
     if (z > above)
-        return 0;
-    return 1;
+        return false;
+    return true;
 }
 
-u32 cond_obj_ready(struct Room *room, struct ScriptWatch *watch)
+bool cond_obj_ready(struct Room *room, struct ScriptWatch *watch)
 {
     if (watch->obj->ai.ready)
-        return 1;
-    return 0;
+        return true;
+    return false;
 }
 
-u32 cond_obj_ai_bits_unset(struct Room *room, struct ScriptWatch *watch)
+bool cond_obj_ai_bits_unset(struct Room *room, struct ScriptWatch *watch)
 {
     if (watch->obj->ai.bit2 & watch->obj->ai.bit3)
-        return 0;
-    return 1;
+        return false;
+    return true;
 }
 
 u8 cond_bro_in_view_z(struct Room *room, struct ScriptWatch *watch)
@@ -363,7 +363,7 @@ u8 cond_obj_in_area(struct Room *room, struct ScriptWatch *watch)
 }
 
 /* A bro has touched the object. */
-u32 cond_obj_touched(struct Room *room, struct ScriptWatch *watch)
+bool cond_obj_touched(struct Room *room, struct ScriptWatch *watch)
 {
     struct FieldObj *obj = watch->obj;
     struct WatchBox *box = watch->boxes;
@@ -374,6 +374,6 @@ u32 cond_obj_touched(struct Room *room, struct ScriptWatch *watch)
     else
         index = room->leader;
     if (obj->touchedIndex == index)
-        return 1;
-    return 0;
+        return true;
+    return false;
 }

@@ -12,7 +12,7 @@
 #include "struct/map_units.h"
 #include "struct/room.h"
 
-static inline s32 jump_is_over(struct FieldObj *enemy)
+static inline bool jump_is_over(struct FieldObj *enemy)
 {
     s32 over = 0;
 
@@ -27,7 +27,7 @@ void fly_hop(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps
 {
     s32 done = 0;
 
-    if (enemy_check_move(room, enemy) == 1)
+    if (enemy_check_move(room, enemy) == true)
         enemy_walk_step(enemy);
     else
         done = jump_is_over(enemy);

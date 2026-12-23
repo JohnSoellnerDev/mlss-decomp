@@ -148,12 +148,12 @@ struct BarrelGame *barrel_game_init(struct BarrelGame *game, u8 prio, const u8 *
     script_gates_open_all();
     MINIGAME_FADE(&game->timer, FADE_FROM_BLACK, gHeapTagBarrelFade);
     game->flags = 0;
-    if (game_flag_get(FLAG_BARREL_VISITED) == 0)
+    if (!game_flag_get(FLAG_BARREL_VISITED))
     {
         game_flag_set(FLAG_BARREL_VISITED, 1);
         game->flags |= BARREL_GAME_OFFER_TUTORIAL | BARREL_GAME_FIRST_TEXT;
     }
-    if (game_flag_get(FLAG_BARREL_WON) != 0)
+    if (game_flag_get(FLAG_BARREL_WON))
         game->flags |= BARREL_GAME_WON;
     /* the brothers, their cheers and their other poses, then the barrels and Bink */
     LOAD_SPRITE(0, SPRITE_MINI_MARIO);
@@ -918,21 +918,21 @@ void barrel_board_reset_score(struct BarrelBoard *board)
 }
 
 /* Whether a line is still moving. */
-u8 barrel_board_is_moving(struct BarrelBoard *board)
+bool barrel_board_is_moving(struct BarrelBoard *board)
 {
     s32 i;
 
     for (i = 0; i < 6; i++)
     {
         if (board->timers[BARREL_ROWS][i] != 0)
-            return 1;
+            return true;
     }
     for (i = 0; i < 6; i++)
     {
         if (board->timers[BARREL_COLUMNS][i] != 0)
-            return 1;
+            return true;
     }
-    return 0;
+    return false;
 }
 
 /* The difficulty that goes with the lines cleared so far, 0 to 2. */

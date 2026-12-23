@@ -163,7 +163,7 @@ void file_select_draw_text(struct FileSelect *obj);
 void file_select_load_infos(struct FileSelect *obj);
 void file_select_draw(struct FileSelect *obj);
 struct Task *file_select_draw_task_create(struct Task *task, u8 kind, const u8 *tag);
-u8 file_select_fading(struct FileSelect *screen);
+bool file_select_fading(struct FileSelect *screen);
 void file_select_fade_out(struct FileSelect *obj, u16 colour);
 void file_select_fade_in(struct FileSelect *obj);
 u16 *file_select_draw_levels(struct FileSelect *obj, u16 *oam);

@@ -68,7 +68,7 @@ static inline void dropper_set_pos(struct CartObj *dropper, struct Vec2 *pos)
     dropper->state = DROP_STATE_IDLE;
 }
 
-static inline u32 guide_stands(struct CartObj *guide)
+static inline bool guide_stands(struct CartObj *guide)
 {
     return guide->state == GUIDE_STAND;
 }

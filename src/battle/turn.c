@@ -107,7 +107,7 @@ void battle_begin_wait(struct TaskNode *task)
 {
     s32 bro;
 
-    if (battle_fade_running() == 0)
+    if (!battle_fade_running())
     {
         tile_window_load_frames(gWorld->tileWindow);
         hint_texts_set(0);
@@ -1069,7 +1069,7 @@ void turn_aim_solo_attack(void)
     const struct Attack *attack;
 
     hero = gWorld->active;
-    if (target_pick_by_dpad(hero, SIDE_ENEMY) != 0)
+    if (target_pick_by_dpad(hero, SIDE_ENEMY))
     {
         target = first_target();
         gWorld->target = &target->body;
@@ -1264,7 +1264,7 @@ void turn_choose_bros_attack(struct TaskNode *owner)
 
         if (sel > 2 ? !(bits & (sel <= 5 ? 2 : 4)) : (bits ^ 1) & 1)
         {
-            if (target_pick_by_dpad(active, SIDE_ENEMY) != 0)
+            if (target_pick_by_dpad(active, SIDE_ENEMY))
             {
                 struct ActorPart *best = first_target();
 
@@ -2187,7 +2187,7 @@ void turn_drain_start(struct TaskNode *owner)
     s32 index;
 
     owner->fn = turn_drain_start;
-    if (battle_is_idle() == 0)
+    if (!battle_is_idle())
         return;
     curObj = gWorld->active;
     owner->x = 0;
@@ -2232,7 +2232,7 @@ void turn_finish_action(struct TaskNode *owner)
     u32 pick;
 
     owner->fn = turn_finish_action;
-    if (battle_is_idle() == 0)
+    if (!battle_is_idle())
         return;
     owner->fn = turn_check_sides;
     if (gWorld->active->id >= 0)

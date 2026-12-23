@@ -366,7 +366,7 @@ void virus_wander(struct Room *room, struct FieldObj *enemy, struct EnemySteps *
     if (enemy->ai.timer == 0)
     {
         if (enemy_box_hits_bros(room, enemy, BOX_IN_PARAMS | BOX_U8, OFFSET_OF(struct VirusParams, sight),
-                                BOX_HIT_EITHER) != 0)
+                                BOX_HIT_EITHER))
         {
             if (!virus_sees_bro(room, enemy))
                 return;
@@ -548,27 +548,27 @@ void virus_landed_wait(struct Room *room, struct FieldObj *enemy, struct EnemySt
 }
 
 /* Whether the bro is on a side that the enemy looks to. One that is not oneSided looks everywhere. */
-u8 virus_sees_bro(struct Room *room, struct FieldObj *enemy)
+bool virus_sees_bro(struct Room *room, struct FieldObj *enemy)
 {
     const struct VirusSensor *sensor = enemy->ai.sensor;
     struct FieldObj *bro;
     u8 sides;
 
     if (sensor->oneSided == 0)
-        return 1;
+        return true;
     bro = enemy_target_bro(room);
     sides = sensor->sides;
     if (((sides ^ 1) & 1) != 0 && bro->posY - enemy->posY <= 0)
-        return 0;
+        return false;
     if ((sides & 2) == 0 && bro->posX - enemy->posX >= 0)
-        return 0;
+        return false;
     if ((sides & 4) == 0 && bro->posY - enemy->posY >= 0)
-        return 0;
+        return false;
     if (sides & 8)
-        return 1;
+        return true;
     if (bro->posX - enemy->posX > 0)
-        return 1;
-    return 0;
+        return true;
+    return false;
 }
 
 /* Starts a move through the air; `next` follows on it. */

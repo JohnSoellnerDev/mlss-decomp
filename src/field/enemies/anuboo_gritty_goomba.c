@@ -122,7 +122,7 @@ void anuboo_look(struct Room *room, struct FieldObj *enemy, struct EnemySteps *s
         enemy->ai.waitTimer = 30;
     }
     if (enemy_box_hits_bros(room, enemy, BOX_IN_PARAMS | BOX_U8, OFFSET_OF(struct AnubooParams, sight),
-                            BOX_HIT_EITHER) != 0)
+                            BOX_HIT_EITHER))
     {
         struct FieldObj *bro = enemy_target_bro(room);
         u8 facing = UDIV(vector_dir8(bro->posX - enemy->posX, bro->posY - enemy->posY), 2);

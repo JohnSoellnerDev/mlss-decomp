@@ -566,7 +566,7 @@ void shop_menu_step(struct ShopMenu *menu)
         menu->task.state = SHOP_WAIT_FADE_IN;
         break;
     case SHOP_WAIT_FADE_IN:
-        if (shop_is_fading(menu) != 0)
+        if (shop_is_fading(menu))
             break;
         if (menu->buying == 0)
             menu->task.state = SHOP_SELL;
@@ -591,7 +591,7 @@ void shop_menu_step(struct ShopMenu *menu)
 
         if (menu->handState == HAND_FLIES)
         {
-            if (spline_path_step(menu->spline, &menu->handX, &menu->handY) == 0)
+            if (!spline_path_step(menu->spline, &menu->handX, &menu->handY))
             {
                 sprite_set_anim(menu->hand, 6, -1, NULL, 0);
                 sprite_turn_on(menu->hand);
@@ -633,7 +633,7 @@ void shop_menu_step(struct ShopMenu *menu)
 
         if (menu->handState == HAND_FLIES)
         {
-            if (spline_path_step(menu->spline, &menu->handX, &menu->handY) == 0)
+            if (!spline_path_step(menu->spline, &menu->handX, &menu->handY))
             {
                 u8 counts[2];
                 u8 *owned[2];

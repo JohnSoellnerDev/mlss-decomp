@@ -126,11 +126,11 @@ void layer_tile_find_free_palettes(void)
             gModelCtx->palSlots[palette] == 0xFFFF || gModelCtx->palSlots[palette] == 0x1FFF ? -1 : -2;
 }
 
-u8 battle_fade_running(void)
+bool battle_fade_running(void)
 {
     if ((u8)palette_fade_state(gWorld->fader) != 0)
-        return 1;
-    return 0;
+        return true;
+    return false;
 }
 
 /* Fades in from the colour of the battle's parameters. */
@@ -154,14 +154,14 @@ void battle_clear_bg_vram(void)
 }
 
 /* Once nothing is going on any more, the palettes are no longer reloaded every frame. */
-u8 battle_setup_busy(void)
+bool battle_setup_busy(void)
 {
     u8 busy = is_unpacking();
 
     if (busy != 0)
-        return 1;
+        return true;
     gSys.palMask = busy;
-    return 0;
+    return false;
 }
 
 /* Sets every colour to the one the battle fades in from. */

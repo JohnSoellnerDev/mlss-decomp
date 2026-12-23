@@ -8,6 +8,6 @@ u8 item_list_fill(u8 *out, u8 mask, u8 bag);
 u32 bro_needing_hp(void);
 u32 bro_needing_bp(void);
 u32 item_find_target(u8 id);
-u8 item_apply(u8 id, u8 target, u8 stat);
+bool item_apply(u8 id, u8 target, u8 stat);
 
 #endif /* GUARD_MENU_ITEMS_H */

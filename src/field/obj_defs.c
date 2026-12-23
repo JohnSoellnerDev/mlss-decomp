@@ -130,7 +130,7 @@ extern u8 *const gRoomBlockTables[];
 
 /* Looks for a second body for the enemy's sprite. Returns 1 and its number in the body table when it has
  * one. */
-u8 enemy_find_body_def(u16 objList, u8 *index, struct FieldObj *obj)
+bool enemy_find_body_def(u16 objList, u8 *index, struct FieldObj *obj)
 {
     u16 *sprites;
     u8 *entry;
@@ -144,11 +144,11 @@ u8 enemy_find_body_def(u16 objList, u8 *index, struct FieldObj *obj)
     for (*index = 0; bodySprite != 0; (*index)++)
     {
         if (bodySprite == sprite)
-            return 1;
+            return true;
         entry += ENEMY_BODY_DEF_SIZE;
         bodySprite = entry[1] << 8 | entry[0];
     }
-    return 0;
+    return false;
 }
 
 /* The enum FieldObjType of entry `index` of a room's list; the first two are the bros. */

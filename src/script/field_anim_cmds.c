@@ -420,17 +420,17 @@ s8 cmd_pause_object_script(struct ScriptTask *script, struct ScriptThread *unuse
 }
 
 /* Whether the object is on its way and nothing that would stop it is in the way. */
-u32 obj_move_is_free(void *unused, struct FieldObj *obj)
+bool obj_move_is_free(void *unused, struct FieldObj *obj)
 {
     if (obj->moveMode == 0)
-        return 0;
+        return false;
     if (obj->moveStopsAtObjs && obj->objSides)
-        return 0;
+        return false;
     if (!obj->moveStopsAtTiles)
-        return 1;
+        return true;
     if (!HIT_TILE(obj))
-        return 1;
-    return 0;
+        return true;
+    return false;
 }
 
 /* Starts the script queued behind the one the thread has finished. */
@@ -443,7 +443,7 @@ void thread_start_queued(struct ScriptTask *script, struct ScriptThread *thread)
 
 void field_script_check_jump(void *unused, struct FieldObj *obj, struct ScriptThread *thread)
 {
-    if (obj_jump_running(obj) == 0)
+    if (!obj_jump_running(obj))
         thread->flags ^= SCRIPT_WAIT_MOTION;
 }
 
@@ -466,7 +466,7 @@ u32 field_script_run_thread(struct ScriptTask *script, struct FieldObj *obj, str
 
     if (SCRIPT_THREAD_IDLE(thread))
         return 0;
-    while (field_script_next_command(script, obj, thread) == 0)
+    while (!field_script_next_command(script, obj, thread))
     {
         script_fetch_command(thread, args, gGameVars, gFieldScript->vars, gGameVars->roomFlags, NULL);
         if (field_script_run_command(script, obj, thread, args) == 0)

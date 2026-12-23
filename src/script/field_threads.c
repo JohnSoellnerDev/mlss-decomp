@@ -60,7 +60,7 @@ void field_script_update_objects(struct ScriptTask *script)
         scripted = *entry;
         if (SCRIPT_THREAD_IDLE(thread))
             continue;
-        while (field_script_next_command(script, scripted, thread) == 0)
+        while (!field_script_next_command(script, scripted, thread))
         {
             script_fetch_command(thread, cmdArgs, gGameVars, gFieldScript->vars, gGameVars->roomFlags, NULL);
             if (field_script_run_command(script, scripted, thread, cmdArgs) == 0)
@@ -200,12 +200,12 @@ void field_script_start_on_free(struct ScriptTask *script, struct FieldObj *obj,
 /* Returns 0 when the thread has a command to run. At the end of its script the caller and the object that
  * waited for it go on and the queued script starts; without one the bros and keys are free again. obj is
  * NULL for the threads of the room. */
-u8 field_script_next_command(struct ScriptTask *script, struct FieldObj *obj, struct ScriptThread *thread)
+bool field_script_next_command(struct ScriptTask *script, struct FieldObj *obj, struct ScriptThread *thread)
 {
     u8 cur;
 
     if (thread->pc != thread->end)
-        return 0;
+        return false;
     if (thread->flags & SCRIPT_RESUME_CALLER)
     {
         struct ScriptThread *caller;
@@ -239,7 +239,7 @@ u8 field_script_next_command(struct ScriptTask *script, struct FieldObj *obj, st
         }
     }
     if (thread->flags & ~(FIELD_SCRIPT_BEHAVE | SCRIPT_WAIT_MOVE | SCRIPT_RUNNING))
-        return 1;
+        return true;
     if (thread->nextPc != 0)
     {
         thread->pc = thread->nextPc;
@@ -250,11 +250,11 @@ u8 field_script_next_command(struct ScriptTask *script, struct FieldObj *obj, st
         thread->nextPc = 0;
         thread->nextFlags = 0;
         thread->nextCaller = 0;
-        return 0;
+        return false;
     }
     thread->flags &= ~SCRIPT_RUNNING;
     if (obj != NULL)
-        return 1;
+        return true;
     cur = gFieldScript->curThread;
     if (cur == FIELD_THREAD_EVENT_1)
     {
@@ -285,7 +285,7 @@ u8 field_script_next_command(struct ScriptTask *script, struct FieldObj *obj, st
         gFieldScript->keysSet = gFieldScript->keysForAll = gFieldScript->keys[0] != 0;
         gFieldScript->keysThread = 0;
     }
-    return 1;
+    return true;
 }
 
 /* Runs the command the thread has read. Returns 0 when the thread waits. obj is the object whose script it

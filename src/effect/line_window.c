@@ -228,7 +228,7 @@ void line_window_draw_ellipse(s32 cx, s32 cy, s32 scale, s32 radius)
 
 /* Windows 0 and 1 with a shape for each line, which show `layers`. dmaChannel is the DMA channel for it.
  * Returns 0 when the windows are in use already. */
-u8 line_window_start(s32 dmaChannel, u32 layers)
+bool line_window_start(s32 dmaChannel, u32 layers)
 {
     u32 started;
 

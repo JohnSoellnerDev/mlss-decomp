@@ -87,7 +87,7 @@ void *task_list_add(struct TaskNode **list, void *fn);
 void run_task_list(struct TaskNode **list);
 void hero_dropped_fall(struct Actor *obj);
 void hero_ko_lie(struct TaskNode *task);
-u8 hero_hurt_fall(struct Actor *obj);
+bool hero_hurt_fall(struct Actor *obj);
 void hero_hurt_land(struct TaskNode *task);
 void heal_popup_rise(struct TaskNode *task);
 void hero_dropped_lie(struct Actor *obj);

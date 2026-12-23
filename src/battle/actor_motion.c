@@ -96,7 +96,7 @@ s32 plan_jump_axis(s32 *outLandFrame, s32 *outVelH, s32 distance, s32 height, s3
 
 /* One frame of a straight line: the part progress / motionLeft of the way that is left. Returns 1 at its
  * end. */
-u8 motion_step(struct Actor *m)
+bool motion_step(struct Actor *m)
 {
     s32 left = m->motionLeft;
     s32 dx = m->targetX - m->posX;
@@ -114,8 +114,8 @@ u8 motion_step(struct Actor *m)
         m->posZ += DIV(dh * step, left);
     m->motionLeft -= step;
     if (m->motionLeft != 0)
-        return 0;
-    return 1;
+        return false;
+    return true;
 }
 
 /* Starts a straight line to the target, which is an offset unless absTarget is set. It takes motionStart

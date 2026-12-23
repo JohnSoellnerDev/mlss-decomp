@@ -25,9 +25,9 @@ void starkiss_release_star(struct Room *room, struct FieldObj *enemy, struct Ene
 void starkiss_swing_star(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void starkiss_star_rise(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void starkiss_place_star(struct FieldObj *part);
-u32 starkiss_sees_bro(struct Room *room, struct FieldObj *enemy);
+bool starkiss_sees_bro(struct Room *room, struct FieldObj *enemy);
 void starkiss_start(struct Room *room, struct FieldObj *enemy);
-u8 cheep_cheep_sees_bro(struct Room *room, struct FieldObj *enemy);
+bool cheep_cheep_sees_bro(struct Room *room, struct FieldObj *enemy);
 void cheep_cheep_return(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void cheep_cheep_hop(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void cheep_cheep_start(struct Room *room, struct FieldObj *enemy);

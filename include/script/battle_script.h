@@ -28,7 +28,7 @@ void battle_script_update_waits(struct BattleScript *script);
 void battle_script_count_anim(struct BattleScript *script, struct BattleThread *thread, u8 slot);
 void battle_script_step_scroll(struct BattleScript *script, struct BattleThread *thread);
 void battle_script_step_shake(struct BattleScript *script);
-u8 battle_script_next_command(struct BattleScript *script, struct BattleThread *thread);
+bool battle_script_next_command(struct BattleScript *script, struct BattleThread *thread);
 s8 battle_script_run_command(struct BattleScript *script, struct BattleThread *thread, u32 *args);
 
 #endif /* GUARD_SCRIPT_BATTLE_SCRIPT_H */

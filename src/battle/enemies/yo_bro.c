@@ -168,7 +168,7 @@ void yoyo_turn(struct Actor *obj)
 {
     struct Actor *src;
 
-    if (path_advance(obj) == 0)
+    if (!path_advance(obj))
     {
         src = &obj->part->body;
         path_set_end(obj, src->baseX / 0x100 - 0x1B, src->baseY / 0x100 + 2, src->baseZ / 0x100 + 0xF, 0x100);

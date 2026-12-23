@@ -26,7 +26,7 @@
 extern const u8 gButtonScriptValues[];
 
 /* For the scripts: are the bros dashing? */
-u8 bros_dashing(struct Room *room)
+bool bros_dashing(struct Room *room)
 {
     u32 dashing = 0;
     s8 doing = room->front->u.bro.doing;
@@ -37,41 +37,41 @@ u8 bros_dashing(struct Room *room)
 }
 
 /* 1 while a whirlwind carries the bros. After that the icons show as usual. */
-u8 bros_in_whirl(struct Room *room)
+bool bros_in_whirl(struct Room *room)
 {
     if (room->front->action >= BRO_SPIN_TO_WHIRL && room->front->action <= BRO_SPIN_WHIRL_UP)
-        return 1;
+        return true;
     room->iconsForce = 0;
-    return 0;
+    return false;
 }
 
 /* 1 while the bros turn on a peg. */
-u8 bros_on_peg(struct Room *room)
+bool bros_on_peg(struct Room *room)
 {
     if (room->front->action >= BRO_SPIN_TO_PEG && room->front->action <= BRO_SPIN_ON_PEG)
-        return 1;
+        return true;
     room->iconsForce = 0;
-    return 0;
+    return false;
 }
 
 /* Is the high jump or the spin jump under way? */
-u8 bros_pair_jumping(struct Room *room)
+bool bros_pair_jumping(struct Room *room)
 {
     if (room->front->action >= BRO_HIGH_JUMP_ON_UP && room->front->action <= BRO_HIGH_JUMP_HOP_DOWN)
-        return 1;
+        return true;
     if (room->front->action < BRO_SPIN_ON_UP || room->front->action > BRO_SPIN_READY)
-        return 0;
-    return 1;
+        return false;
+    return true;
 }
 
 /* Is one of the bros doing something other than walking, jumping and using his own tool? */
-u8 bros_in_technique(struct Room *room)
+bool bros_in_technique(struct Room *room)
 {
     if (room->front->action > BRO_HAND_FLAME)
-        return 1;
+        return true;
     if (room->back->action > BRO_HAND_FLAME)
-        return 1;
-    return 0;
+        return true;
+    return false;
 }
 
 void bros_end_pair_move_unstuck(struct Room *room, u32 miniOnly)
@@ -206,7 +206,7 @@ void bro_check_dig_out(struct Room *room, struct FieldObj *bro)
     if (bro->u.bro.underground)
     {
         bro_scan_objs_above(bro, &room->entries[2], room->entryCount - 2);
-        if (bro_in_low_passage(bro) != 0 && bro->u.bro.button->actionSet != ACTIONS_UNDERGROUND_TALK)
+        if (bro_in_low_passage(bro) && bro->u.bro.button->actionSet != ACTIONS_UNDERGROUND_TALK)
             bro->u.bro.button->blockReasons |= BLOCK_JUMP;
     }
 }

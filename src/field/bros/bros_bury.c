@@ -192,7 +192,7 @@ void bros_step_bury(struct Room *room)
         BROS_SET_ACTION(room, BRO_BURY_BACK);
         break;
     case BRO_BURY_BACK:
-        if ((bro_is_stuck(room, room->back) == 0 && room->back->zOffset == 0) ||
+        if ((!bro_is_stuck(room, room->back) && room->back->zOffset == 0) ||
             obj_move_running(room->back) == 0)
         {
             BRO_STOP_ON_PIXEL(room->back);
@@ -223,8 +223,7 @@ void bros_step_bury(struct Room *room)
         if (buried->u.bro.underground)
         {
             bro_scan_objs_above(buried, &room->entries[2], room->entryCount - 2);
-            if (bro_in_low_passage(buried) != 0 &&
-                buried->u.bro.button->actionSet != ACTIONS_UNDERGROUND_TALK)
+            if (bro_in_low_passage(buried) && buried->u.bro.button->actionSet != ACTIONS_UNDERGROUND_TALK)
                 buried->u.bro.button->blockReasons |= BLOCK_JUMP;
         }
         obj_step_jump(room->back);

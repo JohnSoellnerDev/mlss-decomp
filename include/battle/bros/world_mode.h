@@ -23,13 +23,13 @@ static inline void press_mark_b_done(void)
 }
 
 /* World mode bit 2 is set (bits 2-3 hold more than bit 3). */
-static inline u32 press_a_open(void)
+static inline bool press_a_open(void)
 {
     return (gWorld->mode.pressOpen & ~2) != 0;
 }
 
 /* World mode bit 3 is set (bits 2-3 hold more than bit 2). */
-static inline u32 press_b_open(void)
+static inline bool press_b_open(void)
 {
     return (gWorld->mode.pressOpen & ~1) != 0;
 }

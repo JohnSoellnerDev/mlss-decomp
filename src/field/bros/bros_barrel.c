@@ -148,7 +148,7 @@ void bros_step_barrel(struct Room *room)
         BROS_SET_ACTION(room, BRO_BARREL_BACK);
         break;
     case BRO_BARREL_BACK:
-        if ((bro_is_stuck(room, room->back) == 0 && room->back->zOffset == 0) ||
+        if ((!bro_is_stuck(room, room->back) && room->back->zOffset == 0) ||
             obj_move_running(room->back) == 0)
         {
             BRO_STOP_ON_PIXEL(room->back);
@@ -229,9 +229,9 @@ void bros_step_barrel_ride(struct Room *room)
         u32 frame;
         u32 stopAnim;
 
-        if (bro_tool_hits_obj(room->back, TOOL_HAMMER, room->entries, room->entryCount) == 0)
+        if (!bro_tool_hits_obj(room->back, TOOL_HAMMER, room->entries, room->entryCount))
         {
-            if (bro_tool_hits_tile(room->back, TOOL_HAMMER) != 0)
+            if (bro_tool_hits_tile(room->back, TOOL_HAMMER))
                 room->back->action =
                     (room->back->sprite->frame == 3) ? BRO_HAMMER_STOP_HIGH : BRO_HAMMER_STOP_LOW;
         }
@@ -308,8 +308,8 @@ void bros_step_barrel_ride(struct Room *room)
     case BRO_HAND_THROW:
         if (!room->back->sprite->flags.animDone)
             break;
-        if (bro_tool_hits_obj(room->back, TOOL_HAND, room->entries, room->entryCount) != 0 ||
-            bro_tool_hits_tile(room->back, TOOL_HAND) != 0)
+        if (bro_tool_hits_obj(room->back, TOOL_HAND, room->entries, room->entryCount) ||
+            bro_tool_hits_tile(room->back, TOOL_HAND))
             room->back->u.bro.counter = 5;
         else
             room->back->u.bro.counter = 40;

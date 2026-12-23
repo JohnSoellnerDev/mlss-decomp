@@ -368,7 +368,7 @@ void wendy_ring_fly(struct Actor *obj)
     else
         depth = broDepth + 2;
     obj->drawDepth = depth;
-    if (wendy_ring_step_curve(obj) == 0)
+    if (!wendy_ring_step_curve(obj))
     {
         sprite_set_action(obj, 2, 0, 0);
         contact_list_remove(obj);
@@ -458,7 +458,7 @@ void wendy_ring_set_curve(struct Actor *obj, u32 speed, u32 peak)
 }
 
 /* path_step for such a curve. */
-u8 wendy_ring_step_curve(struct Actor *obj)
+bool wendy_ring_step_curve(struct Actor *obj)
 {
     s32 progress = obj->progress + (obj->motionStart * obj->motionSpeed) / 0x100;
 
@@ -475,13 +475,13 @@ u8 wendy_ring_step_curve(struct Actor *obj)
                 (PATH_TO(obj->targetY) * progress + PATH_FROM(obj->targetY) * (PATH_END - progress)) / 0x40;
         else
             obj->posY = parabola_height(progress, obj->dhStep, obj->ground, obj->arcHeight << 8);
-        return 1;
+        return true;
     }
     obj->posX = PATH_TO(obj->targetX) << 8;
     obj->posY = PATH_TO(obj->targetY) << 8;
     obj->posZ = PATH_TO(obj->targetZ) << 8;
     obj->flags.absTarget = 1;
-    return 0;
+    return false;
 }
 
 void wendy_ring_threaten(struct Actor *obj)

@@ -540,11 +540,11 @@ void shop_draw_task_step(struct Task *task)
     }
 }
 
-u8 shop_is_fading(struct ShopMenu *menu)
+bool shop_is_fading(struct ShopMenu *menu)
 {
     if (!(u8)palette_fade_state(menu->fader))
-        return 0;
-    return 1;
+        return false;
+    return true;
 }
 
 void shop_fade_out(struct ShopMenu *menu)

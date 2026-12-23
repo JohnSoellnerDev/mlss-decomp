@@ -52,7 +52,7 @@ struct WipeTask *wipe_init(struct WipeTask *obj, u8 taskKind, const u8 *tag, u8 
 {
     task_insert(&obj->task, taskKind, tag);
     obj->task.vtable = gWipeTaskClass;
-    if (line_window_start(window, windowArg) == 0)
+    if (!line_window_start(window, windowArg))
     {
         obj->buffer = (void *)-1;
         if (obj != NULL)

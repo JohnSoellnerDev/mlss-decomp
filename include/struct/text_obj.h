@@ -192,7 +192,7 @@ static inline u8 text_open_boxes(struct TextLayerState *obj)
     return obj->openBoxes;
 }
 
-static inline u8 text_box_closed(struct TextLayerState *obj, u32 slot)
+static inline bool text_box_closed(struct TextLayerState *obj, u32 slot)
 {
     return ((obj->openBoxes >> slot) ^ 1) & 1;
 }

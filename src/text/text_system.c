@@ -415,18 +415,18 @@ void emote_place(struct Emotes *emotes, u8 index)
 }
 
 /* Counts an emote's frames down and hides it at the end. Returns whether it is still shown. */
-u8 emote_countdown(struct Emotes *emotes, u8 index)
+bool emote_countdown(struct Emotes *emotes, u8 index)
 {
     struct Emote *emote = &emotes->entries[index];
 
     if (emote->inUse == 0)
-        return 0;
+        return false;
     if (emote->lifetime == 0)
-        return 1;
+        return true;
     if (--emote->lifetime != 0)
-        return 1;
+        return true;
     emote_turn_off(emotes, index);
-    return 0;
+    return false;
 }
 
 void emote_hide(struct Emotes *emotes, u8 index)

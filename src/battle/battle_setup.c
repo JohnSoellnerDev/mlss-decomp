@@ -108,7 +108,7 @@ void battle_setup_start(struct TaskNode *task)
 /* Makes the map of the battle's background. */
 void battle_setup_load_map(struct TaskNode *task)
 {
-    if (battle_setup_busy() == 0)
+    if (!battle_setup_busy())
     {
         tile_window_show(gWorld->tileWindow);
         battle_clear_bg_vram();

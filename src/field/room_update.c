@@ -811,12 +811,12 @@ u32 room_bros_touching(struct Room *room, u32 idx)
 }
 
 /* Whether the player asks for something (enum RoomKeys). */
-u8 room_test_keys(struct Room *room, u32 which)
+bool room_test_keys(struct Room *room, u32 which)
 {
     if (room->phase <= ROOM_ENTER)
-        return 0;
+        return false;
     if (which > KEYS_SHOULDERS_HELD)
-        return 0;
+        return false;
     switch (which)
     {
     case KEYS_FRONT_BUTTON:
@@ -828,7 +828,7 @@ u8 room_test_keys(struct Room *room, u32 which)
             struct BroButtonState *bro = room->front->u.bro.button;
 
             if (keys->pressed & bro->key)
-                return 1;
+                return true;
         }
         break;
     }
@@ -841,7 +841,7 @@ u8 room_test_keys(struct Room *room, u32 which)
             struct BroButtonState *bro = room->back->u.bro.button;
 
             if (keys->pressed & bro->key)
-                return 1;
+                return true;
         }
         break;
     }
@@ -854,7 +854,7 @@ u8 room_test_keys(struct Room *room, u32 which)
             break;
         bro = room->front->u.bro.button;
         if (keys->pressed & bro->switchKey)
-            return 1;
+            return true;
         break;
     }
     case KEYS_BACK_SWITCH:
@@ -866,36 +866,36 @@ u8 room_test_keys(struct Room *room, u32 which)
             break;
         bro = room->back->u.bro.button;
         if (keys->pressed & bro->switchKey)
-            return 1;
+            return true;
         break;
     }
     case KEYS_CHANGE_PLACES:
         if (room->keys->pressed & START_BUTTON)
-            return 1;
+            return true;
         break;
     case KEYS_MENU:
         if ((room->keys->held & (L_BUTTON | R_BUTTON)) == 0 && room->keys->pressed == SELECT_BUTTON)
-            return 1;
+            return true;
         break;
     case KEYS_SHOULDERS_PRESSED:
         /* pressed R with L held */
         if ((room->keys->held & L_BUTTON) && (room->keys->pressed & R_BUTTON))
-            return 1;
+            return true;
         /* pressed L with R held */
         if ((room->keys->held & R_BUTTON) && (room->keys->pressed & L_BUTTON))
-            return 1;
+            return true;
         break;
     case KEYS_SHOULDERS_HELD:
         if ((gSys.keys[0].held & (L_BUTTON | R_BUTTON)) == (L_BUTTON | R_BUTTON))
-            return 1;
+            return true;
         break;
     }
-    return 0;
+    return false;
 }
 
 /* Follows the Konami code: up to half a second between the keys, then it starts over. Returns 1 when it is
  * complete; nothing in the game uses that. */
-u32 room_step_konami_code(struct Room *obj)
+bool room_step_konami_code(struct Room *obj)
 {
     if (gSys.keys[0].pressed != 0)
     {
@@ -906,7 +906,7 @@ u32 room_step_konami_code(struct Room *obj)
             {
                 obj->konamiPos = 0;
                 obj->konamiTimer = -1;
-                return 1;
+                return true;
             }
             obj->konamiTimer = 30;
         }
@@ -922,5 +922,5 @@ u32 room_step_konami_code(struct Room *obj)
         obj->konamiPos = 0;
         obj->konamiTimer = -1;
     }
-    return 0;
+    return false;
 }
