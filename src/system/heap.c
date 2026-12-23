@@ -22,6 +22,7 @@ struct HeapBlock
 };
 
 #define HEAP_BLOCK_FREE 1
+#define EWRAM_HEAP_SIZE 0x3F378 /* what is left of EWRAM behind gHeapBase */
 #define HEAP_FREE_TAG gHeapTagBootFree /* tag of a free block */
 
 /* Makes both heaps one free block each: heap 0 in IWRAM, heap 1 in EWRAM. Between heap 0 and the other stacks
@@ -32,10 +33,7 @@ void init_heaps(void)
     struct HeapBlock *heap;
     const u32 *top;
     u32 start;
-    u8 tag0;
-    u8 tag1;
-    u8 tag2;
-    u8 tag3;
+    s32 k;
 
     fill = 0;
     heap = &end;
@@ -45,18 +43,14 @@ void init_heaps(void)
     heap->prev = NULL;
     heap->next = NULL;
     heap->size = (*top - start) | HEAP_BLOCK_FREE;
-    tag0 = heap->tag[0] = HEAP_FREE_TAG[0];
-    tag1 = heap->tag[1] = HEAP_FREE_TAG[1];
-    tag2 = heap->tag[2] = HEAP_FREE_TAG[2];
-    tag3 = heap->tag[3] = HEAP_FREE_TAG[3];
-    CpuFillFrom(fill, 0, &gHeapBase, 0x3F378);
+    for (k = 0; k < 4; k++)
+        heap->tag[k] = HEAP_FREE_TAG[k];
+    CpuFillFrom(fill, 0, &gHeapBase, EWRAM_HEAP_SIZE);
     gHeapBase.prev = NULL;
     gHeapBase.next = NULL;
-    gHeapBase.size = 0x3F378 | HEAP_BLOCK_FREE;
-    gHeapInitTags[0] = tag0;
-    gHeapInitTags[1] = tag1;
-    gHeapInitTags[2] = tag2;
-    gHeapInitTags[3] = tag3;
+    gHeapBase.size = EWRAM_HEAP_SIZE | HEAP_BLOCK_FREE;
+    for (k = 0; k < 4; k++)
+        gHeapInitTags[k] = HEAP_FREE_TAG[k];
 }
 
 /* Frees a block and merges it with free neighbours. */

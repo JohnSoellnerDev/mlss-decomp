@@ -9,41 +9,42 @@
 
 extern const u16 gKeyRepeatMaskPairs[];
 
+/* Copies a word of the registers, or its lower half, and goes on to the next word. */
+#define COPY_REG32(dst, src) *(dst)++ = *(src)++
+#define COPY_REG16(dst, src)       \
+    *(u16 *)(dst) = *(u16 *)(src); \
+    (src)++;                       \
+    (dst)++
+
 /* Copies the shadow of the LCD I/O registers to the hardware, register by register: halfwords where a
-   register has 16 bits, words otherwise. */
+   register has 16 bits and nothing behind it, words otherwise. */
 void copy_shadow_to_io(void)
 {
     u32 *src = (u32 *)EWRAM_START;
     u32 *dst = (u32 *)REG_BASE;
 
-    *(u16 *)dst = *(u16 *)src;
-    src++;
-    dst++;
-    *(u16 *)dst = *(u16 *)src;
-    src++;
-    dst++;
-    *dst++ = *src++;
-    *dst++ = *src++;
-    *dst++ = *src++;
-    *dst++ = *src++;
-    *dst++ = *src++;
-    *dst++ = *src++;
-    *dst++ = *src++;
-    *dst++ = *src++;
-    *dst++ = *src++;
-    *dst++ = *src++;
-    *dst++ = *src++;
-    *dst++ = *src++;
-    *dst++ = *src++;
-    *dst++ = *src++;
-    *dst++ = *src++;
-    *dst++ = *src++;
-    *dst++ = *src++;
-    *(u16 *)dst = *(u16 *)src;
-    src++;
-    dst++;
-    *dst++ = *src++;
-    *(u16 *)dst = *(u16 *)src;
+    COPY_REG16(dst, src); /* DISPCNT */
+    COPY_REG16(dst, src); /* DISPSTAT */
+    COPY_REG32(dst, src); /* BG0CNT, BG1CNT */
+    COPY_REG32(dst, src); /* BG2CNT, BG3CNT */
+    COPY_REG32(dst, src); /* BG0HOFS, BG0VOFS */
+    COPY_REG32(dst, src); /* BG1HOFS, BG1VOFS */
+    COPY_REG32(dst, src); /* BG2HOFS, BG2VOFS */
+    COPY_REG32(dst, src); /* BG3HOFS, BG3VOFS */
+    COPY_REG32(dst, src); /* BG2PA, BG2PB */
+    COPY_REG32(dst, src); /* BG2PC, BG2PD */
+    COPY_REG32(dst, src); /* BG2X */
+    COPY_REG32(dst, src); /* BG2Y */
+    COPY_REG32(dst, src); /* BG3PA, BG3PB */
+    COPY_REG32(dst, src); /* BG3PC, BG3PD */
+    COPY_REG32(dst, src); /* BG3X */
+    COPY_REG32(dst, src); /* BG3Y */
+    COPY_REG32(dst, src); /* WIN0H, WIN1H */
+    COPY_REG32(dst, src); /* WIN0V, WIN1V */
+    COPY_REG32(dst, src); /* WININ, WINOUT */
+    COPY_REG16(dst, src); /* MOSAIC */
+    COPY_REG32(dst, src); /* BLDCNT, BLDALPHA */
+    COPY_REG16(dst, src); /* BLDY */
 }
 
 /* Makes the keys the game reads (keys[1]) out of the pad's (keys[0]): turns and swaps the d-pad as the

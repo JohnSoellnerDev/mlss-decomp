@@ -20,6 +20,14 @@
         method_->fn((void *)((u8 *)self_ + method_->thisOffset), ##args);        \
     })
 
+/* The same with the class at hand */
+#define CLASS_CALL(klass, obj, method, args...) \
+    (klass)->method.fn((void *)((u8 *)(obj) + (klass)->method.thisOffset), ##args)
+
+/* The same with the class at hand */
+#define CLASS_CALL(klass, obj, method, args...) \
+    (klass)->method.fn((void *)((u8 *)(obj) + (klass)->method.thisOffset), ##args)
+
 /* The first entry of every class table: the place of the type information, which the game does without. */
 struct ClassInfo
 {

@@ -46,7 +46,7 @@ static inline void task_run(struct Task *task)
 {
     const struct TaskDesc *vt = task->vtable;
 
-    vt->run.fn((u8 *)task + vt->run.thisOffset);
+    CLASS_CALL(vt, task, run);
 }
 
 /* Destroys the object a task belongs to and frees it. */
@@ -54,7 +54,7 @@ static inline void task_delete(struct Task *task)
 {
     const struct TaskClass *vt = task->vtable;
 
-    vt->destroy.fn((u8 *)task + vt->destroy.thisOffset, 3);
+    CLASS_CALL(vt, task, destroy, 3);
 }
 
 /* A node of the pool World.taskFree, on one of the per-frame task lists (World.blockingTasks to

@@ -73,13 +73,15 @@ struct Task *task_insert(struct Task *task, u8 prio, const u8 *tag)
     return task;
 }
 
+/* Task.period has 4 bits. */
+#define TASK_PERIOD_SIGN 8
+
 /* Runs the active tasks. A task's period makes it run several times a frame or, if negative, only every
    -period frames. */
 void run_tasks(void)
 {
     struct Task *task;
-    const struct TaskDesc *desc;
-    u32 done;
+    bool done;
     s32 period;
     struct Task *node;
 
@@ -97,12 +99,11 @@ void run_tasks(void)
                     if (!task->ranThisFrame)
                     {
                         period = task->period;
-                        if (period & 8)
+                        if (period & TASK_PERIOD_SIGN)
                         {
                             if (++task->periodCount >= -period)
                             {
-                                desc = task->vtable;
-                                desc->run.fn((u8 *)task + desc->run.thisOffset);
+                                task_run(task);
                                 task->periodCount = 0;
                             }
                             if (gSys.current != NULL)
@@ -113,8 +114,7 @@ void run_tasks(void)
                         }
                         else
                         {
-                            desc = task->vtable;
-                            desc->run.fn((u8 *)task + desc->run.thisOffset);
+                            task_run(task);
                             if (gSys.current != NULL)
                             {
                                 task->runCount++;
@@ -132,7 +132,7 @@ void run_tasks(void)
     for (node = gSys.listHead; node != NULL; node = node->next)
     {
         node->ranThisFrame = 0;
-        if (!(node->period & 8))
+        if (!(node->period & TASK_PERIOD_SIGN))
             node->periodCount = 0;
     }
 }

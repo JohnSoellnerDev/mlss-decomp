@@ -131,7 +131,7 @@ void obj_list_clear(struct ObjList *list, u32 flags)
         const struct BaseObjClass *klass = node->obj.klass;
         struct BaseObj *obj = &node->obj;
 
-        klass->destroy.fn((void *)((u8 *)obj + klass->destroy.thisOffset), 2);
+        CLASS_CALL(klass, obj, destroy, 2);
         if (node != NULL)
         {
             node->obj.klass = &gBaseObjClass;

@@ -16,7 +16,7 @@ struct MiniObjClass
 };
 
 /* Destroys an object with such a class and frees it. */
-#define MINI_OBJ_DELETE(obj) ((obj)->vtable->destroy.fn((u8 *)(obj) + (obj)->vtable->destroy.thisOffset, 3))
+#define MINI_OBJ_DELETE(obj) CLASS_CALL((obj)->vtable, obj, destroy, 3)
 
 /* The next step of an object's script (MiniObj.state) */
 enum MiniObjState
