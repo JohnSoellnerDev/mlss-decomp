@@ -243,15 +243,15 @@ void limbo_bro_ram_come_back(struct Actor *obj)
         /* the part's target in pixels (8.8 fixed point, rounded toward zero) */
         fixed = part->homeX;
         if (fixed < 0)
-            fixed += 0xFF;
+            fixed += ONE_PIXEL - 1;
         x = fixed >> 8;
         fixed = part->homeY;
         if (fixed < 0)
-            fixed += 0xFF;
+            fixed += ONE_PIXEL - 1;
         y = fixed >> 8;
         fixed = part->homeZ;
         if (fixed < 0)
-            fixed += 0xFF;
+            fixed += ONE_PIXEL - 1;
         path_set_end(obj, x, y, fixed >> 8, FIXED(1));
         path_set_speed(obj, FIXED(2));
         PLAY(obj, LIMBO_BRO_LIMBOS);

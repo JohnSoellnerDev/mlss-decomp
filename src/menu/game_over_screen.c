@@ -79,6 +79,8 @@ static inline void game_over_tear_down(struct GameOver *obj, u32 flags)
     task_remove(&obj->task, flags);
 }
 
+#define TEXT_LAST_SAVE 0x110DE4 /* "Continue from last saved area" */
+
 /* The two rows of the map in which the name of the chosen place is shown */
 #define PLACE_NAME_MAP (BG_MAP(24) + BG_MAP_SIZE / 2)
 
@@ -218,7 +220,7 @@ struct GameOver *game_over_init(struct GameOver *screen, u8 kind, const u8 *tag,
     text_printer_setup(screen->printer, screen->canvas, 16, 32, 0, 0, 1, 2, 5, 0);
     if (screen->flags.hasSave)
     {
-        text_set_string(screen->printer, 0, 43, LANG_TEXT(0x110DE4) + 2);
+        text_set_string(screen->printer, 0, 43, LANG_TEXT(TEXT_LAST_SAVE) + 2);
         TEXT_PRINT_ALL(screen->printer);
     }
     textId = 69;

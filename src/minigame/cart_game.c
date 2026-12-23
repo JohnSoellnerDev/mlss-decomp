@@ -314,8 +314,8 @@ void cart_game_load_level(struct CartGame *game)
     else
         game->flags |= CART_FLAG_BG0;
 
-    red = 0x1F00;
-    green = 0x1800;
+    red = FIXED(31);
+    green = FIXED(24);
     redStep = 34;
     greenStep = 26;
     for (i = 0; i < CART_LINES; i++)

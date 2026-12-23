@@ -226,7 +226,7 @@ void cheep_cheep_wander(struct Room *room, struct FieldObj *enemy, struct EnemyS
 
             enemy_load_box_mirrored(box, enemy, BOX_IN_PARAMS | BOX_S8,
                                     OFFSET_OF(struct CheepCheepParams, chaseReach));
-            if (obj_reaches(box, enemy, bro, 0x7FF, S16_MAX) != 0 && cheep_cheep_sees_bro(room, enemy))
+            if (obj_reaches(box, enemy, bro, 2047, S16_MAX) != 0 && cheep_cheep_sees_bro(room, enemy))
             {
                 steps->now = cheep_cheep_start_chase;
                 return;

@@ -1048,7 +1048,8 @@ void bros_dim_background(u32 tileCol, u32 tileRow)
             if (palette_fade_state(gWorld->fader) != PALETTE_FADE_NONE)
                 return;
             palette_fade_start(gWorld->fader, PALETTE_FADE_OUT, RGB_BLACK,
-                               UDIV((tileRow << 8) + ((s32)tileCol / 2), tileCol), 0xFF, 0, NULL, NULL);
+                               UDIV((tileRow << 8) + ((s32)tileCol / 2), tileCol), PALETTES_BELOW(8), 0, NULL,
+                               NULL);
         }
         gWorld->fader->fadeLevel = tileRow;
         palette_fader_blend_rows(gWorld->fader, gWorld->fader->palettes, BG_PALETTE(0),
@@ -1635,7 +1636,7 @@ void battle_fade_start(u32 kind, u16 colour, u32 frames, u16 bgRows, u16 objRows
 /* The same for all BG palettes and those of OBJ palettes 13 and 14 that are in use. */
 void battle_fade_start_background(u32 kind, u16 x, u32 y)
 {
-    palette_fade_start(gWorld->fader, kind, x, y, 0xFF, gSys.objPalDirty & 0x6000, NULL, NULL);
+    palette_fade_start(gWorld->fader, kind, x, y, PALETTES_BELOW(8), gSys.objPalDirty & 0x6000, NULL, NULL);
 }
 
 /* Nonzero during the HBlank. */

@@ -40,6 +40,10 @@ static inline void sprite_set_flip(struct Sprite *spr, u32 flag)
     spr->oam.flipX = flag;
 }
 
+/* Sprite.depth: the usual one, and behind all others of the menu */
+#define DEPTH_MIDDLE 0x8000
+#define DEPTH_BACK 0xF000
+
 /* the menu screen a script runs in */
 #define SCRIPT_SCREEN(script) ((struct PauseMenu *)(script)->task.parent)
 
@@ -222,7 +226,7 @@ void menu_slot_save_sprite(struct MenuScript *script, u8 index)
     }
     else
     {
-        entry->savedDepth = 0x8000;
+        entry->savedDepth = DEPTH_MIDDLE;
         entry->savedAnimSpeed = ANIM_SPEED(1);
         entry->savedPrio3 = 1;
         entry->savedPrio2 = 1;
@@ -506,10 +510,10 @@ u32 cmd_menu_own_set_shown(struct MenuScript *script, void *unused, u32 *args)
         SCRIPT_TWEEN(script, OWN_TWEEN(script)).sprite->depth = 0;
         break;
     case 3:
-        SCRIPT_TWEEN(script, OWN_TWEEN(script)).sprite->depth = 0xF000;
+        SCRIPT_TWEEN(script, OWN_TWEEN(script)).sprite->depth = DEPTH_BACK;
         break;
     case 4:
-        SCRIPT_TWEEN(script, OWN_TWEEN(script)).sprite->depth = 0x8000;
+        SCRIPT_TWEEN(script, OWN_TWEEN(script)).sprite->depth = DEPTH_MIDDLE;
         break;
     }
     return 1;
@@ -562,7 +566,7 @@ u32 cmd_menu_own_set_value(struct MenuScript *script, void *unused, u32 *args)
         struct Sprite *sprite = SCRIPT_TWEEN(script, index).sprite;
 
         depth = SCRIPT_TWEEN(script, *args).sprite->depth;
-        if (depth > 0xF000)
+        if (depth > DEPTH_BACK)
             sprite->depth = depth + 1;
         break;
     }

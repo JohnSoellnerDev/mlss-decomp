@@ -1271,7 +1271,7 @@ void bros_line_up(struct Room *room, u32 backLeads)
         if (follower->state >= OBJ_STATE_TURN_WALK)
             follower->dir = facing;
     }
-    follower->u.bro.queuePos = 0xFF;
+    follower->u.bro.queuePos = 255;
     follower->u.bro.queueing = 0;
     leader->u.bro.queuePos = 0;
     leader->u.bro.queueing = 0;

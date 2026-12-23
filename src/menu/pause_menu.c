@@ -446,7 +446,7 @@ void pause_menu_step(struct PauseMenu *menu)
         script->task.parent = &menu->task;
         MEM_FILL(0, BG_TILES(2, 0), BG_CHAR_SIZE);
         menu->textHeap = menu_script_init_text(menu->script, 0, 15, (u32)BG_TILES(2, 0), 600 * TILE_SIZE_4BPP,
-                                               menu->textMap, 0, TILEMAP_PALETTE(7), 15, 0);
+                                               menu->textMap, 0, 896 * TILE_SIZE_4BPP, 15, 0);
         menu->redraw = PAUSE_REDRAW_ALLOC;
         pause_texts_redraw(menu);
         if (!GAME_FLAG(FLAG_MAP) || menu->mode != PAUSE_MODE_PLAYER)

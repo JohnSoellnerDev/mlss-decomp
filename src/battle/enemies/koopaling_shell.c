@@ -152,7 +152,7 @@ void shock_wave_tile_task(struct ShockWaveTask *task)
 
     if (part->child != NULL)
     {
-        u32 tile = 0x200;
+        u32 tile = 512;
 
         layer_tile_find_free_palettes();
         for (chain = part->child; chain != NULL; chain = chain->child)

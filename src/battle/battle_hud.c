@@ -367,7 +367,7 @@ void command_ring_close(struct CommandRing *ring)
 #define BRO_HELPLESS(bro) ((bro)->body.mode.side == SIDE_HERO && ((bro)->status & STATUS_NO_TURN) != 0)
 
 /* Size (0x1000: normal) of a block `depth` in front of the middle of the ring, or behind it (negative) */
-#define RING_SCALE(depth) DIV(0xC80000, 3200 - (depth) / 16)
+#define RING_SCALE(depth) DIV(3200 * 4096, 3200 - (depth) / 16)
 
 /* Turns the ring until the chosen block is in front, places the blocks in perspective and greys out the
  * commands that are not possible now. The chosen one bobs. */
@@ -607,7 +607,7 @@ struct BlockFlight *command_block_fly(struct Actor *block, s32 x, s32 y, s32 hei
     arc_through_peak(&offsetX, &offsetY, block->posZ, height, peak);
     block->work.vars[2] = offsetX;
     block->work.vars[3] = offsetY;
-    block->motionSpeed = DIV(0x2CC000, offsetX / 32 * offsetX / 64);
+    block->motionSpeed = DIV(FIXED(0.7) * 0x4000, offsetX / 32 * offsetX / 64);
     block->targetX = x;
     block->targetY = y;
     block->targetZ = height;

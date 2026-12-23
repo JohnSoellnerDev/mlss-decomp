@@ -9,6 +9,7 @@
 #include "gfx/sprite_alloc.h"
 #include "gfx/sprite_draw.h"
 #include "menu/menu_draw.h"
+#include "menu/menu_sprites.h"
 #include "menu/pause_menu_pages.h"
 #include "menu/pause_menu_slides.h"
 #include "menu/pause_menu_texts.h"
@@ -331,7 +332,7 @@ void pause_menu_draw(struct Task *task)
                     if (menu->neonEggs[k] != NULL)
                         sprite_turn_on(menu->neonEggs[k]);
                 }
-                if (menu->mapForm != 0xFF)
+                if (menu->mapForm != NO_MAP)
                 {
                     sprite_change(menu->cursor, 7, langTiles[gSys.lang], 1, -1, -1, -1, -1);
                     sprite_set_anim(menu->cursor, menu->mapForm, -1, NULL, 0);
@@ -341,8 +342,8 @@ void pause_menu_draw(struct Task *task)
                 }
                 break;
             case PAUSE_PAGE_OVERVIEW:
-                if (menu->cursor->spriteId == (langTiles[gSys.lang] & 0xFFF) && menu->mapForm != 0xFF)
-                    sprite_change(menu->cursor, 5, 0x6000, 1, -1, -1, -1, -1);
+                if (menu->cursor->spriteId == (langTiles[gSys.lang] & 0xFFF) && menu->mapForm != NO_MAP)
+                    sprite_change(menu->cursor, 5, SPRITE_PAUSE_MENU, 1, -1, -1, -1, -1);
                 sprite_set_anim(menu->cursor, 0, -1, NULL, 0);
                 menu->cursor->x = 24;
                 menu->cursor->y = 70 - menu->rowCount * 8 + menu->row * 24;

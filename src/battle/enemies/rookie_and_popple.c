@@ -467,24 +467,19 @@ void rookie_slam_jump_home(struct Actor *obj)
 void quake_ripple_run(struct Actor *obj)
 {
     s32 speed = obj->work.roll.speed + 20;
-    s32 posX;
 
     obj->work.roll.speed = speed;
     if (obj->work.roll.side == 0)
     {
-        posX = obj->posX - speed;
-        obj->posX = posX;
-        if (posX < 0)
-            posX += 0xFF;
-        if ((posX >> 8) > -32)
+        obj->posX -= speed;
+        if (TO_PIXELS(obj->posX) > -32)
             return;
         contact_list_remove(obj);
     }
     else
     {
-        posX = obj->posX + speed;
-        obj->posX = posX;
-        if (TO_PIXELS(posX) < 256)
+        obj->posX += speed;
+        if (TO_PIXELS(obj->posX) < 256)
             return;
     }
     actor_release(obj);
@@ -514,23 +509,18 @@ s32 quake_wave_touch(struct Actor *obj, struct Actor *part, s32 face)
 void quake_wave_run(struct Actor *obj)
 {
     s32 speed = obj->work.roll.speed + 20;
-    s32 newX;
 
     obj->work.roll.speed = speed;
     if (obj->work.roll.side == 0)
     {
-        newX = obj->posX - speed;
-        obj->posX = newX;
-        if (newX < 0)
-            newX += 0xFF;
-        if ((newX >> 8) > -32)
+        obj->posX -= speed;
+        if (TO_PIXELS(obj->posX) > -32)
             return;
     }
     else
     {
-        newX = obj->posX + speed;
-        obj->posX = newX;
-        if (TO_PIXELS(newX) < 256)
+        obj->posX += speed;
+        if (TO_PIXELS(obj->posX) < 256)
             return;
     }
     contact_list_remove(obj);

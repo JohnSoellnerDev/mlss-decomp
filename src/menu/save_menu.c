@@ -340,7 +340,7 @@ void save_menu_update(struct SaveMenu *obj)
         obj->script->task.parent = &obj->task;
         MEM_FILL(0, BG_TILES(2, 0), BG_CHAR_SIZE);
         obj->tileHeap = menu_script_init_text(obj->script, 0, 15, (u32)BG_TILES(2, 0), 600 * TILE_SIZE_4BPP,
-                                              obj->map, 0, TILEMAP_PALETTE(7), 15, 1);
+                                              obj->map, 0, 896 * TILE_SIZE_4BPP, 15, 1);
         obj->redraw = SAVE_MENU_ALLOC_TEXT;
         save_menu_draw_text(obj);
         obj->task.state = SAVE_MENU_UNPACK_BG;

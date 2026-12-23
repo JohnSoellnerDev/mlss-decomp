@@ -93,9 +93,9 @@ void multi_link_open(void)
     REG_SIOCNT = SIO_MULTI_MODE;
     REG_SIOCNT = REG_SIOCNT | SIO_IRQ_ENABLE | SIO_115200_BPS;
     gMultiLink = NEW(heap_new(sizeof(struct LinkState), 0, HEAP_TAG_MULTI_LINK, 0));
-    CpuFillFrom(zero, 0, gMultiLink, 0x188);
+    CpuFillFrom(zero, 0, gMultiLink, sizeof(struct LinkState));
     gMultiLinkBuf = NEW(heap_new(sizeof(struct LinkBuf), 0, HEAP_TAG_MULTI_LINK_BUF, 0));
-    CpuFillFrom(zero, 0, gMultiLinkBuf, 0x54);
+    CpuFillFrom(zero, 0, gMultiLinkBuf, sizeof(struct LinkBuf));
     gMultiLink->code =
         NEW(heap_new_array((TAKE_PACKETS_SIZE + SERIAL_IRQ_SIZE) / 4 * 4, 0, HEAP_TAG_MULTI_LINK_CODE, 0));
     gMultiLink->code2 = gMultiLink->code + TAKE_PACKETS_SIZE / 4;

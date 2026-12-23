@@ -832,6 +832,7 @@ enum BlinkMode /* FieldObj.blinkMode */
 };
 
 #define NO_SPRITE_KIND 0xFF /* FieldObj.spriteKindIndex */
+#define NO_SPRITE_EXTRA 0xFF /* FieldObj.spriteExtraIndex */
 
 #define SPRITE_PLACEHOLDER 0x8006 /* the sprite of an object without one */
 

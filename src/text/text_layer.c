@@ -414,7 +414,7 @@ u16 text_layer_update(struct TextLayer *layer)
     cleared = 0;
     drawn = 0;
     idle = 0;
-    layer->state->busyBoxes = 0x7F;
+    layer->state->busyBoxes = (1 << 7) - 1;
     if (!layer->state->skip)
         idle = layer->state->frame != 1;
     for (i = 0, box = layer->state->boxes; i < TEXT_BOX_COUNT; i++, box++)

@@ -623,7 +623,7 @@ void hidden_blooper_leave(struct Room *room, struct FieldObj *enemy, struct Enem
             enemy->ai.timer = 0;
         }
     }
-    else if (enemy->sprite->animTime > 0x84F)
+    else if (enemy->sprite->animTime >= ANIM_SPEED(133))
     {
         enemy->state = OBJ_STATE_STILL;
         steps->now = hidden_blooper_hide;

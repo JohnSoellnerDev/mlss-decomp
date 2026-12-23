@@ -151,7 +151,7 @@ void restart_game(void)
     DmaStop(1);
     DmaStop(2);
     DmaStop(3);
-    soft_reset(0xFC);
+    soft_reset(RESET_ALL_BUT_RAM);
 }
 
 void sys_unused_nop(void)

@@ -306,7 +306,7 @@ struct OptionsMenu *options_menu_create(struct OptionsMenu *menu, u8 prio, const
     }
     else
     {
-        popup_open(&menu->window, menu->windowMap, 9, 4, 12, 13, (u32)BG_MAP(25) - VRAM);
+        popup_open(&menu->window, menu->windowMap, 9, 4, 12, 13, VRAM_OFFSET(BG_MAP(25)));
         menu->langItem = menu->lang;
         menu->task.state = OPTIONS_LANGUAGE;
     }
@@ -365,7 +365,7 @@ void options_menu_update(struct OptionsMenu *menu)
         {
             if (menu->item != OPTION_ITEM_LANGUAGE)
                 break;
-            popup_open(&menu->window, menu->windowMap, 9, 4, 12, 13, (u32)BG_MAP(25) - VRAM);
+            popup_open(&menu->window, menu->windowMap, 9, 4, 12, 13, VRAM_OFFSET(BG_MAP(25)));
             menu->langItem = menu->lang;
             play_sound(SE_MENU_CONFIRM, -1);
             menu->task.state = OPTIONS_LANGUAGE;
@@ -756,7 +756,7 @@ void options_menu_open_save_error(struct OptionsMenu *menu)
     u8 h = gOptionsSaveErrorSizes[((u8)(bits >> 28) >> 1) * 2 + 1];
     u8 x = 15 - w / 2, y = 10 - h / 2;
 
-    popup_open(&menu->window, menu->windowMap, x, y, w, h, (u32)BG_MAP(25) - VRAM);
+    popup_open(&menu->window, menu->windowMap, x, y, w, h, VRAM_OFFSET(BG_MAP(25)));
 }
 
 #define LANGUAGE_TILES(lang) ((lang) * 16 + 40)

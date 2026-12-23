@@ -448,7 +448,8 @@ void battle_setup_start_script(struct TaskNode *task)
             battle_script_create_text(gWorld->cur, 0, (u32)BG_TILES(1, 1), 511 * TILE_SIZE_4BPP, 12);
         gWorld->tileWindow->tileHeaps[1] =
             battle_script_create_text(gWorld->cur, 1, (u32)BG_TILES(2, 22), 490 * TILE_SIZE_4BPP, 12);
-        battle_script_init_text_layer(gWorld->cur, 0, 2, 15, gWorld->tileWindow->tilemap, 0, 0x7000, 15);
+        battle_script_init_text_layer(gWorld->cur, 0, 2, 15, gWorld->tileWindow->tilemap, 0,
+                                      896 * TILE_SIZE_4BPP, 15);
         gWorld->turnFlags.menuOpen = 0;
         battle_script_start_main(gWorld->cur, gBattles[gWorld->battle].script);
         task->fn = battle_setup_wait_script;

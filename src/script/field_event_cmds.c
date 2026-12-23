@@ -22,6 +22,8 @@
 #include "text/speech_box.h"
 #include "text/text_system.h"
 
+#define ALL_AREAS 0x3FF /* cmd_set_record_done */
+
 /* Arguments of cmd_set_var_object_property */
 struct ObjectPropCmd
 {
@@ -221,10 +223,10 @@ s8 cmd_branch_if_bros(struct ScriptTask *script, struct ScriptThread *thread, u3
 }
 
 /* Script command: marks object record args[1] of area args[0] as done or not (args[2]). Only records of
- * kind 3 have such a flag. Area 0x3FF means the records of all areas. */
+ * kind 3 have such a flag. ALL_AREAS means the records of all areas. */
 s8 cmd_set_record_done(void *unused0, void *unused1, u32 *args)
 {
-    if (args[0] != 0x3FF)
+    if (args[0] != ALL_AREAS)
     {
         const struct AreaEntry *area = &gAreaEntryTable[*args++];
         u8 *header = *(gRoomObjLists + area->objList);
@@ -350,7 +352,7 @@ s8 cmd_set_var_object_property(struct ScriptTask *script, struct ScriptThread *t
         else if (back->u.bro.contactIndex == cmd->object)
             value = back->index;
         else
-            value = 0xFF;
+            value = 0xFF; /* neither */
         break;
     }
     case OBJECT_PROP_TOUCHED_INDEX:

@@ -55,7 +55,7 @@ u16 vector_angle(s32 x, s32 y)
         absX = -absX;
     if (negY)
         absY = -absY;
-    return arc_tan2(absX, absY) + 0x5000;
+    return arc_tan2(absX, absY) + FULL_TURN * 5 / 16;
 }
 
 enum

@@ -101,7 +101,7 @@ u8 gear_list_fill(u8 kind, u8 *out, u8 skipWorn)
             *out++ = itemLists[kind][i];
     }
     while (out < end)
-        *out++ = 0xFF;
+        *out++ = GEAR_NONE;
     return count;
 }
 

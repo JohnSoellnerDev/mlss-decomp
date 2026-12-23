@@ -70,7 +70,7 @@ struct FieldObj *obj_load_def(u16 objList, u8 index, struct FieldObj *obj)
     number = DEF_BITS(def->spriteKind, 0, 7);
     obj->spriteKindIndex = (number == NO_DEF_SPRITE_KIND) ? NO_SPRITE_KIND : number;
     number = DEF_BITS(def->spriteExtra, 0, 6);
-    obj->spriteExtraIndex = (number == NO_DEF_SPRITE_EXTRA) ? 0xFF : number;
+    obj->spriteExtraIndex = (number == NO_DEF_SPRITE_EXTRA) ? NO_SPRITE_EXTRA : number;
     FIELD_OBJ_SET(obj, hasTileMap, DEF_BITS(def->cellZ, 7, 1));
     obj->defaultRecord = def->defaultRecord;
     obj->defWord0 = DEF_WORD(def->word0);

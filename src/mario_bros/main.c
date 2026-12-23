@@ -17,7 +17,7 @@ void mb_soft_reset(void)
     RESET_TOP_SCORE = gMb.topScore;
     RESET_TOP_LEVEL = gMb.topLevel;
     RESET_FLAGS = (RESET_FLAGS & ~RESET_BOOT_MODE) | BOOT_RESTARTED;
-    soft_reset(0x9C);
+    soft_reset(RESET_REGS | RESET_OAM | RESET_VRAM | RESET_PALETTE);
 }
 
 /* The main phase of the game: one frame, or the pause */

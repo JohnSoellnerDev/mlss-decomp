@@ -47,6 +47,8 @@ struct CreditsCue
     u16 c;
 };
 
+#define PALETTE_ANIM_TRAIL 0xA012 /* of the sparks */
+
 enum CreditsCommand
 {
     CREDITS_SHOW_SPRITE, /* a: sprite */
@@ -236,7 +238,7 @@ struct Credits *credits_init(struct Credits *credits, u8 kind, const u8 *tag)
     task_pause(&credits->fader->task);
     credits->map = NEW(menu_map_init(heap_new(sizeof(struct MenuMap), 0, gHeapTagCreditsMap, 0), 8,
                                      gHeapTagCreditsMap, MAP_OF_THE_CREDITS, 0, 0, credits->fader));
-    MEM_COPY(gSys.gbPlayer ? gTextPalettes + 0x20 : gTextPalettes, BG_PALETTE(15), PALETTE_SIZE);
+    MEM_COPY(gSys.gbPlayer ? gTextPalettes + 32 : gTextPalettes, BG_PALETTE(15), PALETTE_SIZE);
     gSys.bgPalDirty |= 1 << 15;
     credits->scrolls = 0;
     credits->printsText = 0;
@@ -456,7 +458,7 @@ void credits_step(struct Credits *credits)
                             spline_path_start(&credits->path, gCreditsFlight1, 18, FIXED(1));
                             credits->sprites[idx]->y = gCreditsFlight1[1];
                             credits->spriteY[idx] = PIXELS(gCreditsFlight1[1]);
-                            credits->trailPalette = palette_anim_find(credits->fader, 0xA012);
+                            credits->trailPalette = palette_anim_find(credits->fader, PALETTE_ANIM_TRAIL);
                         }
                         else
                         {

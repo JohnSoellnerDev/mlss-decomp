@@ -352,7 +352,7 @@ void swing_bros_spin_start(struct Actor *self)
     luigi->work.queue.next = mario->work.queue.next;
     luigi->work.queue.turns = 1;
     luigi->work.queue.tooSoon = 1;
-    luigi->work.queue.frames = 0x1400;
+    luigi->work.queue.frames = FIXED(20);
     mario->target = &gWorld->slots[luigi->work.queue.next]->body;
     copy_pose_offsets(mario->target, mario->child);
     PLAY_SPRITE(mario->child, gWorld->brosFlags.showButtons ? SWING_MARKER_WITH_BUTTON : SWING_MARKER_CIRCLE,
@@ -418,13 +418,13 @@ void swing_bros_spin_slow(struct Actor *self)
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    SWING_BROS_SPIN(self, mario, luigi, 0x1400, 0x1E00, swing_bros_throw_slow);
+    SWING_BROS_SPIN(self, mario, luigi, FIXED(20), FIXED(30), swing_bros_throw_slow);
 
     play_sound(SE_SPIN, -1);
     HERO_PLAY_LOOP(mario, SWING_SPIN_FAST, SPRITE_MARIO_SWING);
     HERO_PLAY_LOOP(luigi, SWING_SPIN_FAST, SPRITE_LUIGI_SWING);
     luigi->work.queue.turns = 2;
-    luigi->work.queue.frames = 0xF00;
+    luigi->work.queue.frames = FIXED(15);
     self->state = swing_bros_spin_medium;
 }
 
@@ -434,7 +434,7 @@ void swing_bros_spin_medium(struct Actor *self)
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     u8 depth;
 
-    SWING_BROS_SPIN(self, mario, luigi, 0xF00, 0x1400, swing_bros_throw_medium);
+    SWING_BROS_SPIN(self, mario, luigi, FIXED(15), FIXED(20), swing_bros_throw_medium);
 
     play_sound(SE_SPIN, -1);
     HERO_PLAY_LOOP(mario, SWING_SPIN_FASTEST, SPRITE_MARIO_SWING);
@@ -889,7 +889,7 @@ void swing_adv_catch(struct Actor *self)
         mario->targetY = target->posY + PIXELS(target->ofsY);
         mario->targetZ = target->posZ + PIXELS(target->ofsZ) + PIXELS(48);
         timer2 = mario->timer2;
-        highBits = 0xFFFFF000;
+        highBits = ~0xFFF;
         highBits &= timer2;
         mario->timer2 = highBits | 1;
         self->state = swing_adv_hover;
@@ -919,7 +919,7 @@ void swing_adv_hover(struct Actor *self)
     dist = SQRT(mario->u.dx * mario->u.dx + mario->dy * mario->dy);
     if (dist < 0x10 && (mario->timer2 & 0xFFF))
     {
-        u32 highBits = 0xFFFFF000;
+        u32 highBits = ~0xFFF;
 
         mario->timer2 &= highBits;
         effect_spawn_at(EFFECT_SWING_TURN, POS_PX(mario) - 14, mario);
@@ -947,7 +947,7 @@ void swing_adv_drop(struct Actor *self)
         battle_word_show(WORD_MISS, luigi, 22, 0);
         mario->work.mash.landed = 0;
     }
-    mario->dh = (mario->dh * 217 - 0x4CCC) / 256;
+    mario->dh = (mario->dh * FIXED(0.85) - (s32)(0.3 * 0x10000)) / 256;
     mario->posZ += mario->dh;
     luigi->posZ = mario->posZ;
     if (mario->targetZ >= mario->posZ)

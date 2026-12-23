@@ -78,13 +78,13 @@ void save_set_minigame_byte(s32 index, u8 value)
 /* Reads one of the first game variables by its number. */
 u8 game_var_read(s32 index)
 {
-    return read_var(index + 0x1B90);
+    return read_var(index + VAR8_FIRST);
 }
 
 /* Sets one of the first game variables by its number. */
 void game_var_write(s32 index, u8 value)
 {
-    write_var(index + 0x1B90, value);
+    write_var(index + VAR8_FIRST, value);
 }
 
 /* Frees the sprite list of a minigame that ends. */

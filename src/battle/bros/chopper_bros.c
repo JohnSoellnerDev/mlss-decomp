@@ -755,7 +755,7 @@ void chopper_bros_whirl_start(struct Actor *self)
                HIT_MARIO | HIT_HAMMER | HIT_BROS_ATTACK | HIT_STEP(4) | HIT_AS_HAMMER | HIT_PIERCES |
                    HIT_REACHES | HIT_POPUP_ON_BODY);
     SPAWN_HIT_EFFECT_AT(EFFECT_WHIRL_HIT, target, 0, 16);
-    mario->work.dash.until = mario->progress + 0x28000;
+    mario->work.dash.until = mario->progress + 10 * PATH_END;
     mario->work.dash.presses = 0;
     HERO_PLAY_LOOP(mario, MARIO_CHOPPER_WHIRL, SPRITE_MARIO_CHOPPER);
     hero_show_button(mario, A_BUTTON, 24, 4, BUTTON_TAP);
@@ -809,7 +809,7 @@ void chopper_bros_whirl(struct Actor *self)
             y = AIM_Y(target);
             effect_spawn_at(EFFECT_WHIRL_HIT, x, y, 16, target);
         }
-        mario->work.dash.until = mario->progress + 0x28000;
+        mario->work.dash.until = mario->progress + 10 * PATH_END;
         mario->work.dash.presses = 0;
     }
     if (mario->work.dash.until < mario->progress)

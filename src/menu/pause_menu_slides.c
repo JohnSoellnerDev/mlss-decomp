@@ -115,7 +115,7 @@ u32 pause_layer_step(struct PauseMenu *menu, struct BgLayer *layer, u8 bg)
         break;
     case LAYER_CHANGES:
     {
-        u16 bank = layer->charBase > 0x8000 ? 0x8000 : 0;
+        u16 bank = layer->charBase > 2 * BG_CHAR_SIZE ? 2 * BG_CHAR_SIZE : 0;
         u16 *disp;
 
         layer->state = LAYER_RETURNS;

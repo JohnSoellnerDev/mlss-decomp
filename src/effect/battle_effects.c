@@ -71,6 +71,8 @@ enum FxWait
     FX_WAIT_OWNER_LANDED = -4, /* until the owner is at its target height */
 };
 
+#define FX_ROUTINE 0xF000 /* + an index into gEffectRoutineTable: an effect that is a function */
+
 /* Effect script commands; any other value spawns that effect at base + (x, y, h). */
 enum FxOp
 {
@@ -211,7 +213,7 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct Actor *owner)
         battle_fade_resume(1, -1);
         break;
     default:
-        if ((type & 0xF000) == 0xF000)
+        if ((type & FX_ROUTINE) == FX_ROUTINE)
         {
             gEffectRoutineTable[type & 0xFFF](x, y - h, -y, mirror);
             break;
@@ -467,7 +469,7 @@ void fx_spawn_list_step(struct EffectTask *fx)
         s16 *rec = fx->script;
         u16 type = rec[0];
 
-        if (type == 0xFFFD)
+        if (type == FX_OP_DIM)
         {
             effect_spawn_at(type, rec[1], rec[2], rec[3], NULL);
         }
@@ -1314,7 +1316,7 @@ void fx_picture_show(u32 index)
     MEM_COPY(BG_PALETTE(8), gWorkBuf->savedPalettes[24], palSize);
     MEM_COPY(picture_palette(index + 2), BG_PALETTE(8), palSize);
     /* one dirty bit per 32-byte palette bank, from bank 8 up */
-    gSys.bgPalDirty |= (0xFF00 >> (8 - palSize / 0x20)) & 0xFF00;
+    gSys.bgPalDirty |= (0xFF00 >> (8 - palSize / PALETTE_SIZE)) & 0xFF00;
     vblank_task_add(fx_picture_load_map, NULL);
 }
 
@@ -1329,7 +1331,7 @@ void fx_picture_remove(void)
     bgPal = BG_PALETTE(8);
     MEM_COPY(gWorkBuf->savedPalettes[24], bgPal, palSize);
     /* one dirty bit per 32-byte palette bank, from bank 8 up */
-    gSys.bgPalDirty |= (0xFF00 >> (8 - palSize / 0x20)) & 0xFF00;
+    gSys.bgPalDirty |= (0xFF00 >> (8 - palSize / PALETTE_SIZE)) & 0xFF00;
     scroll = gWorld->scrollBlock;
     if (scroll != NULL)
     {

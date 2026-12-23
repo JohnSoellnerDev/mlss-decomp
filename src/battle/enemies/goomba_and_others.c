@@ -363,7 +363,7 @@ void dry_bones_head_fly_back(struct Actor *obj)
 
         MOVE_TO(obj, part->body.baseX - PIXELS(10), part->body.baseY, part->body.baseZ + PIXELS(13),
                 FIXED(4));
-        obj->dy = part->body.baseZ + 0x680;
+        obj->dy = part->body.baseZ + FIXED(6.5);
         obj->dh = 0;
         obj->state = dry_bones_head_return;
     }

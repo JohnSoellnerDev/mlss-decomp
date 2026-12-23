@@ -146,7 +146,7 @@ void fawful_ball_fly_back(struct Actor *obj)
     struct Actor *hitOwner;
     s32 arc;
 
-    obj->sprite->rotation += 0x400;
+    obj->sprite->rotation += FULL_TURN / 64;
     FLY_ARC(obj, PIXELS(48));
     if (obj->timer > obj->work.arc.frames)
     {
@@ -252,7 +252,7 @@ void fawful_dive_circle(struct Actor *obj)
         effect_spawn_at(EFFECT_SLIDE_TRAIL, BASE_PX(obj), obj);
         obj->targetX = 5;
     }
-    phase[0] = obj->timer - 0x180;
+    phase[0] = obj->timer - 384;
     reset = 0; /* these two are loaded here already */
     none = -1;
     set_hover_phase(obj, phase);
@@ -292,7 +292,7 @@ void fawful_dive_circle(struct Actor *obj)
 
 void fawful_dive_knocked_up(struct Actor *obj)
 {
-    obj->timer += 0x800;
+    obj->timer += FULL_TURN / 32;
     obj->sprite->rotation = obj->timer;
     if (obj->motionLeft == 0)
     {

@@ -865,12 +865,12 @@ void splash_adv_tumble(struct Actor *self)
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     path_step(mario);
-    if (step_reached(mario, 0x1555) && ACTOR_ACTIVE(mario))
+    if (step_reached(mario, PATH_END / 3) && ACTOR_ACTIVE(mario))
     {
         PLAY_SPRITE_LOOP(mario, MARIO_SPLASH_SPIN_FAST, SPRITE_MARIO_SPLASH);
     }
     /* two thirds */
-    if (step_reached(mario, 0x2AAA) && ACTOR_ACTIVE(mario))
+    if (step_reached(mario, PATH_END * 2 / 3) && ACTOR_ACTIVE(mario))
     {
         PLAY_SPRITE_LOOP(mario, MARIO_SPLASH_SPIN, SPRITE_MARIO_SPLASH);
     }

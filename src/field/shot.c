@@ -271,7 +271,7 @@ struct RoomZone *shot_find_zone(struct WaterShot *shot, struct RoomZoneTable *ta
             front = frontEnd - 1;
             bottom = (zone->z & ZONE_SIZE_MASK) << 3;
             eighths = zone->height & ZONE_SIZE_MASK;
-            height = 0xFF << 3;
+            height = 255 << 3;
             if (eighths != 0x7F)
                 height = eighths << 3;
             top = bottom + height;

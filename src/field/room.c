@@ -536,8 +536,8 @@ void room_step(struct Room *room)
         room->task.state = ROOM_LOAD_SCRIPT_TEXT;
         break;
     case ROOM_LOAD_SCRIPT_TEXT:
-        field_script_init_text(room->script, 0xA800, 0xB000);
-        field_script_init_sprites(room->script, 0x7000, 15);
+        field_script_init_text(room->script, VRAM_OFFSET(BG_MAP(21)), VRAM_OFFSET(BG_MAP(22)));
+        field_script_init_sprites(room->script, 896 * TILE_SIZE_4BPP, 15);
         room->task.state = ROOM_WAIT_UNPACKING;
         break;
     case ROOM_WAIT_UNPACKING:

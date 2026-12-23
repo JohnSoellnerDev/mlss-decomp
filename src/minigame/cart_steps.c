@@ -209,7 +209,7 @@ s32 cart_setup_step_run(struct CartStep *step, struct CartGame *game)
     pos.x -= game->scroll.pos.x;
     pos.y -= game->scroll.pos.y;
     cart_light_set(game->light, &centre, &pos, 50);
-    cart_light_grow_to(game->light, 0xFE01);
+    cart_light_grow_to(game->light, 255 * 255);
     cart_light_turn_on(game->light);
     music_play(0, SONG_CART, -1);
 

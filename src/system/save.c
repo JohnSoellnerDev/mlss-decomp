@@ -178,7 +178,7 @@ bool save_init(void)
     s32 i;
     s32 tries;
 
-    if (eeprom_select_type_kbits(0x40) != 0)
+    if (eeprom_select_type_kbits(64) != 0)
         return false;
     if (gSaveFile != NULL)
         return false;

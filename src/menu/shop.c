@@ -477,7 +477,7 @@ void shop_menu_step(struct ShopMenu *menu)
         menu->script->task.parent = &menu->task;
         MEM_FILL(0, BG_TILES(2, 0), BG_CHAR_SIZE);
         menu->textHeap = menu_script_init_text(menu->script, 0, 15, (u32)BG_TILES(2, 0), 600 * TILE_SIZE_4BPP,
-                                               menu->textMap, 0, TILEMAP_PALETTE(7), 15, 1);
+                                               menu->textMap, 0, 896 * TILE_SIZE_4BPP, 15, 1);
         menu->redraw = SHOP_TEXTS_ALLOC;
         shop_texts_step(menu);
         menu->task.state = SHOP_LOAD_TILES;
@@ -784,9 +784,9 @@ u8 shop_sell_input(struct ShopMenu *menu)
                     menu->basePrices[i] = menu->basePrices[i + 1];
                     menu->prices[i] = menu->prices[i + 1];
                 }
-                menu->entries[menu->count - 1] = 0xFF;
-                menu->basePrices[menu->count - 1] = 0xFFFF;
-                menu->prices[menu->count - 1] = 0xFFFF;
+                menu->entries[menu->count - 1] = GEAR_NONE;
+                menu->basePrices[menu->count - 1] = -1;
+                menu->prices[menu->count - 1] = -1;
                 (*lists[list - 1])--;
                 menu->count--;
             }

@@ -82,7 +82,7 @@ void screen_timer_update(struct ScreenTimer *timer)
     if (!timer->shown)
         return;
 
-    digits[2] = digits[5] = 0x20;
+    digits[2] = digits[5] = 32;
     tileOfs = 0;
     for (n = timer->minutes; n > 9; n -= 10)
         tileOfs += 2;

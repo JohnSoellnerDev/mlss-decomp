@@ -54,7 +54,7 @@ struct PaletteTest *palette_test_init(struct PaletteTest *test, u8 prio, const u
     CpuFastCopy(gPaletteTestTiles, BG_TILES(0, 0), 60 * PALETTE_SIZE);
     CpuFastCopy(gPaletteTestMap, BG_MAP(2), 44 * PALETTE_SIZE);
     CpuCopy32(gPaletteTestPalette, BG_PALETTE(0), PALETTE_SIZE);
-    gSys.bgPalDirty = 0xFF;
+    gSys.bgPalDirty = PALETTES_BELOW(8);
     REG_BUF_BG1CNT = BGCNT_PRIORITY(1) | BGCNT_SCREENBASE(2);
     REG_BUF_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_BG1_ON | DISPCNT_OBJ_ON;
     return test;

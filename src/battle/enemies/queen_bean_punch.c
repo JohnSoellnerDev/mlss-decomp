@@ -213,7 +213,7 @@ void beanie_bean_bounce(struct Actor *bean)
     bean->posY = PIXELS(bean->dy * bean->timer) / bean->dh + PIXELS(bean->vy);
     bean->posZ += bean->arcHeight;
     bean->arcHeight -= FIXED(0.8);
-    bean->sprite->rotation += 0xB4C;
+    bean->sprite->rotation += 2892;
     bean->timer++;
     if (bean->posZ <= PIXELS(8))
     {
@@ -229,7 +229,7 @@ void beanie_bean_fly_back(struct Actor *bean)
 {
     bean->posX = PIXELS(bean->u.dx * bean->timer) / bean->dh + PIXELS(bean->vx);
     bean->posY = PIXELS(bean->dy * bean->timer) / bean->dh + PIXELS(bean->vy);
-    bean->sprite->rotation -= 0xB4C;
+    bean->sprite->rotation -= 2892;
     bean->timer++;
     if (bean->dh <= bean->timer)
     {

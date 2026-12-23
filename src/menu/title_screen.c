@@ -191,7 +191,7 @@ struct TitleScreen *title_init(struct TitleScreen *title, u32 prio, const u8 *ta
     CpuFastCopy(block, BG_TILES(1, 0), read_packed_length(gTitleLogoTiles));
     CpuFastCopy(gTitleCopyrightMap, BG_MAP(24), SCREEN_MAP_SIZE);
     CpuFastCopy(gTitleSkyMap, BG_MAP(26), 2 * BG_MAP_SIZE);
-    CpuFastCopy(gTitleLogoMap, BG_MAP(25), 0x4E0);
+    CpuFastCopy(gTitleLogoMap, BG_MAP(25), 39 * 32);
     heap_delete(block);
     sprites_init(0, 0, 0, 0);
     first = (u16 *)gTitlePromptSprites;
@@ -462,7 +462,7 @@ void title_update(struct TitleScreen *title)
                         switch (title->frame)
                         {
                         case 32:
-                            title->zooms[1].t = 0x9A6;
+                            title->zooms[1].t = 2470;
                             title->zooms[1].y = PIXELS(146);
                             title->zooms[1].scaleX = ZOOM_SMALL;
                             title->zooms[1].scaleY = ZOOM_SMALL;
@@ -478,7 +478,7 @@ void title_update(struct TitleScreen *title)
                             title->parts[2] = 0;
                             break;
                         case 64:
-                            title->zooms[2].t = 0x799;
+                            title->zooms[2].t = 1945;
                             title->zooms[2].y = PIXELS(143);
                             title->zooms[2].scaleX = ZOOM_SMALL;
                             title->zooms[2].scaleY = ZOOM_SMALL;
@@ -839,7 +839,7 @@ void title_update(struct TitleScreen *title)
         case 1:
             gResetInfo.bootMode = BOOT_MARIO_BROS;
             REG_BUF_BLDCNT = 0;
-            soft_reset(0x40);
+            soft_reset(RESET_SOUND_REGS);
             break;
         case 2:
             sio_stop();

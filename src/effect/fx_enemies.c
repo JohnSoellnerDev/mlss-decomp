@@ -1430,7 +1430,7 @@ void fx_small_star_ring8_pulse(struct PointModel *obj)
 
 void fx_small_star_circle10_spread(struct PointModel *obj)
 {
-    MODEL_SPREAD_EASE(obj, 10, 64, 0x1000, 8);
+    MODEL_SPREAD_EASE(obj, 10, 64, 4096, 8);
 }
 
 void fx_small_star_ring10_spread(struct PointModel *obj)

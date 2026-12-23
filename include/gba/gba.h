@@ -42,6 +42,7 @@
 #define BG_MAP_SIZE 0x800 /* 32x32 tiles */
 #define SCREEN_MAP_SIZE 0x500 /* the 20 rows that the screen shows */
 #define BG_MAP(block) ((void *)(VRAM + (block) * BG_MAP_SIZE))
+#define VRAM_OFFSET(address) ((u32)(address) - VRAM) // where a parameter has no room for the whole address
 #define OBJ_TILES(tile) ((void *)(OBJ_VRAM + (tile) * TILE_SIZE_4BPP))
 
 // The BIOS's interrupt check flags: IRQ handlers set the IRQ_* bit of the interrupt they served,

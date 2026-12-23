@@ -204,14 +204,14 @@ void line_window_draw_ellipse(s32 cx, s32 cy, s32 scale, s32 radius)
     MEM_FILL(-1, line, SCREEN_HEIGHT * 4);
     midY = cy;
     radSq = radius * radius;
-    rcp = DIV(0x40000000, radSq);
+    rcp = DIV(1 << 30, radSq);
     for (cy = 0; cy < SCREEN_HEIGHT; line += 4, cy++)
     {
         dy = cy - midY;
         dySq = dy * dy;
         if (dySq >= radSq)
             continue;
-        half = scale * SQRT(0x4000 - dySq * rcp / (256 * 256)) / 128;
+        half = scale * SQRT(128 * 128 - dySq * rcp / (256 * 256)) / 128;
         left = cx - half;
         if (left >= SCREEN_WIDTH)
             continue;

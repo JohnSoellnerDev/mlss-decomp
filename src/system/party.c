@@ -11,7 +11,6 @@
 
 extern const struct BroStats gBrosStartStats[];
 
-#define NO_GEAR 0xFF
 #define NEVER_HAD 0xFF
 
 #define MAX_GEAR 9 /* of one kind */
@@ -38,23 +37,23 @@ extern const struct BroStats gBrosStartStats[];
     }
 
 /* Gives gear: a new kind is listed after the others. */
-#define GIVE_GEAR(order, counts, kinds)    \
-    for (i = 0; i < (kinds); i++)          \
-    {                                      \
-        slot = (order)[i];                 \
-        if (slot == NO_GEAR || slot == id) \
-        {                                  \
-            if (slot == NO_GEAR)           \
-            {                              \
-                (order)[i] = id;           \
-                (counts)[id] = 0;          \
-            }                              \
-            (counts)[id] += amount;        \
-            if ((counts)[id] > MAX_GEAR)   \
-                (counts)[id] = MAX_GEAR;   \
-            result = 1;                    \
-            break;                         \
-        }                                  \
+#define GIVE_GEAR(order, counts, kinds)      \
+    for (i = 0; i < (kinds); i++)            \
+    {                                        \
+        slot = (order)[i];                   \
+        if (slot == GEAR_NONE || slot == id) \
+        {                                    \
+            if (slot == GEAR_NONE)           \
+            {                                \
+                (order)[i] = id;             \
+                (counts)[id] = 0;            \
+            }                                \
+            (counts)[id] += amount;          \
+            if ((counts)[id] > MAX_GEAR)     \
+                (counts)[id] = MAX_GEAR;     \
+            result = 1;                      \
+            break;                           \
+        }                                    \
     }
 
 /* Gives items or beans; more than 99 are lost. */
@@ -106,11 +105,11 @@ void party_init(void)
     for (i = 0; i < 16; i++)
         gParty->accessoryCount[i] |= NEVER_HAD;
     for (i = 0; i < 56; i++)
-        gParty->badgeOrder[i] |= NO_GEAR;
+        gParty->badgeOrder[i] |= GEAR_NONE;
     for (i = 0; i < 56; i++)
-        gParty->pantsOrder[i] |= NO_GEAR;
+        gParty->pantsOrder[i] |= GEAR_NONE;
     for (i = 0; i < 16; i++)
-        gParty->accessoryOrder[i] |= NO_GEAR;
+        gParty->accessoryOrder[i] |= GEAR_NONE;
 
     gParty->pantsCount[gParty->bros[PARTY_MARIO].gear[1]] = 1;
     gParty->pantsCount[gParty->bros[PARTY_LUIGI].gear[1]] = 1;
@@ -178,27 +177,27 @@ void party_update_stats(u8 bro)
 
     bonusKind[0] = gPantsTable[gParty->bros[bro].gear[1]].stat1;
     bonusKind[1] = gPantsTable[gParty->bros[bro].gear[1]].stat2;
-    if (gParty->bros[bro].gear[0] != NO_GEAR)
+    if (gParty->bros[bro].gear[0] != GEAR_NONE)
     {
         bonusKind[2] = gBadgeTable[gParty->bros[bro].gear[0]].stat1;
         bonusKind[3] = gBadgeTable[gParty->bros[bro].gear[0]].stat2;
     }
     else
     {
-        bonusKind[2] = 0xFF;
-        bonusKind[3] = 0xFF;
+        bonusKind[2] = GEAR_NONE;
+        bonusKind[3] = GEAR_NONE;
     }
     bonusAmount[0] = gPantsTable[gParty->bros[bro].gear[1]].amount1;
     bonusAmount[1] = gPantsTable[gParty->bros[bro].gear[1]].amount2;
-    if (gParty->bros[bro].gear[0] != NO_GEAR)
+    if (gParty->bros[bro].gear[0] != GEAR_NONE)
     {
         bonusAmount[2] = gBadgeTable[gParty->bros[bro].gear[0]].amount1;
         bonusAmount[3] = gBadgeTable[gParty->bros[bro].gear[0]].amount2;
     }
     else
     {
-        bonusAmount[2] = 0xFF;
-        bonusAmount[3] = 0xFF;
+        bonusAmount[2] = 255;
+        bonusAmount[3] = 255;
     }
     gParty->bros[bro].maxHp = gParty->bros[bro].maxHpBase;
     gParty->bros[bro].pow = gParty->bros[bro].powBase;

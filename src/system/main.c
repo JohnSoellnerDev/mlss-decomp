@@ -57,10 +57,11 @@ void agb_main(void)
         __mario_bros_start_from_thumb();
     REG_SOUNDCNT_L = 0;
     REG_SOUNDCNT_H &= ~0x3300; /* both FIFOs off on both sides */
-    register_ram_reset(0xFC); /* all but EWRAM and IWRAM */
+    register_ram_reset(RESET_ALL_BUT_RAM);
     REG_WAITCNT = WAITCNT_ROM_FAST;
     CpuFillFrom(fill, 0, (void *)IWRAM_START, gUnpackStackTop - (IWRAM_START + UNPACK_STACK_SIZE));
-    CpuFillFrom(fill, 0, (void *)EWRAM_START, 0x3FFF8); /* all but gResetInfo */
+    CpuFillFrom(fill, 0, (void *)EWRAM_START,
+                EWRAM_END - EWRAM_START - sizeof(gResetInfo)); /* all but gResetInfo */
     gSys.gbPlayer = gResetInfo.gbPlayer;
     gSys.maySleep = false;
     REG_IME = 0;

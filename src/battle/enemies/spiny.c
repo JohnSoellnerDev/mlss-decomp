@@ -54,7 +54,7 @@ void spiny_roll_run(struct Actor *obj)
         quarterH = (ownerData->homeZ - obj->baseZ) / 4;
         quarterDist = SQRT(quarterX * quarterX + quarterY * quarterY + quarterH * quarterH);
         span = quarterDist * 8 + (obj->u.dx = FIXED(2));
-        obj->dy = DIV((span >> 1) - 0x40000, span);
+        obj->dy = DIV((span >> 1) - 4 * 256 * 256, span);
         obj->onHit = spiny_roll_bounce_back;
         PLAY(obj, SPINY_ROLLS);
         obj->state = spiny_roll_running;

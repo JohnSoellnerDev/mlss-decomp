@@ -23,6 +23,7 @@
 #include "struct/sprite.h"
 #include "struct/stack_arg.h"
 #include "struct/sys.h"
+#include "struct/text_obj.h"
 #include "struct/vtable.h"
 #include "struct/water_shot.h"
 #include "system/heap.h"
@@ -228,11 +229,11 @@ void room_build_item_message(struct Room *room, u32 unused, u32 kind, u32 id, u3
         name++;
         while (*name != 0)
             *dst++ = *name++;
-        *dst++ = 0xFF;
-        *dst++ = 0xC;
-        *dst++ = 0x1E;
-        *dst++ = 0xFF;
-        *dst = 0xA;
+        *dst++ = TEXT_COMMAND;
+        *dst++ = TEXT_CODE_WAIT;
+        *dst++ = 30;
+        *dst++ = TEXT_COMMAND;
+        *dst = TEXT_CODE_RETURN;
         dst[1] = 0;
         room->messageAtBottom = flag;
         room->messageDelay = 20;

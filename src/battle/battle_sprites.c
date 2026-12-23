@@ -20,6 +20,7 @@
 #include "struct/battle_params.h"
 #include "struct/battle_work.h"
 #include "struct/game_vars.h"
+#include "struct/hero_sprite.h"
 #include "struct/items.h"
 #include "struct/map_units.h"
 #include "struct/obj_list_head.h"
@@ -810,8 +811,8 @@ void sprite_show(struct Sprite *sprite)
             gWorld->usedPalettes |= sprite->palMask;
         }
         code = sprite->paletteId;
-        if ((code | ((sprite->banks.bank + 1) << 12)) == 0x2000 ||
-            (code | ((sprite->banks.bank + 1) << 12)) == 0x2001)
+        if ((code | ((sprite->banks.bank + 1) << 12)) == SPRITE_MARIO ||
+            (code | ((sprite->banks.bank + 1) << 12)) == SPRITE_MARIO + 1)
         {
             if (gWorld->hammerSprites[0] == NULL)
                 gWorld->hammerSprites[0] = sprite;

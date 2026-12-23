@@ -505,7 +505,7 @@ void options_menu_open_page(struct OptionsMenu *menu, s32 w, s32 h)
 
     left = 15 - w / 2;
     top = 10 - h / 2;
-    popup_open(&menu->window, menu->windowMap, left, top, (u8)w, (u8)h, (u32)BG_MAP(25) - VRAM);
+    popup_open(&menu->window, menu->windowMap, left, top, (u8)w, (u8)h, VRAM_OFFSET(BG_MAP(25)));
     menu->promptX = (left << 3) + (w << 2) - 16;
     menu->promptY = ((top + h) << 3) - 22;
 }

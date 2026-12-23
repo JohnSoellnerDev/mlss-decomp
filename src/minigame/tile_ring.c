@@ -389,7 +389,7 @@ s32 tile_ring_slope_step(struct TileRing *ring, s32 pos)
     case SURFACE_SOLID:
         return 0;
     case SURFACE_SLOPE:
-        return 0x20;
+        return 32;
     case SURFACE_SLOPE_FLIPPED:
         return -32;
     case SURFACE_SLOPE2_B_FLIPPED:
@@ -397,7 +397,7 @@ s32 tile_ring_slope_step(struct TileRing *ring, s32 pos)
         return -16;
     case SURFACE_SLOPE2_A:
     case SURFACE_SLOPE2_B:
-        return 0x10;
+        return 16;
     }
     return 0;
 }

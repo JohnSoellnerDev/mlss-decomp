@@ -235,7 +235,7 @@ void wiggler_wave_draw_task(struct LayerTileTask *task)
     if (owner->child != NULL)
     {
         layer_tile_find_free_palettes();
-        tile = 0x200;
+        tile = 512;
         /* the trail object itself starts like a node (its nodes, then its position) */
         for (node = (struct TileNode *)&owner->child->nodes; node != NULL; node = node->next)
         {

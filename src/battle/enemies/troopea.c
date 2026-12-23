@@ -176,7 +176,7 @@ void troopea_charge_missed(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         sound_stop_song(SE_ENEMY_RUN);
-        obj->timer = 0xFF;
+        obj->timer = 255;
         obj->state = troopea_charge_end;
     }
 }

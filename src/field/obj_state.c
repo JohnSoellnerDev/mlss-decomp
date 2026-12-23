@@ -438,7 +438,7 @@ void obj_start_blink(struct FieldObj *obj, u32 blinkMode)
 {
     obj->blinkEnd = obj->sprite->flags.mode;
     obj->blinkMode = blinkMode;
-    obj->blinkPtr = blinkMode == BLINK_SLOWER ? (u8 *)(gObjMoveTableMode1 + 1) : (u8 *)&gFrameAttrTable[0x31];
+    obj->blinkPtr = blinkMode == BLINK_SLOWER ? (u8 *)(gObjMoveTableMode1 + 1) : (u8 *)&gFrameAttrTable[49];
     obj->blinkTimer = *obj->blinkPtr;
     obj_set_visible(obj, 0);
 }

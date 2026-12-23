@@ -259,7 +259,7 @@ void file_select_update(struct FileSelect *obj)
         obj->script->task.parent = &obj->task;
         MEM_FILL(0, BG_TILES(2, 0), TILE_SIZE_4BPP);
         obj->tileHeap = menu_script_init_text(obj->script, 0, 15, (u32)BG_TILES(2, 0), 600 * TILE_SIZE_4BPP,
-                                              obj->textMap, 0, TILEMAP_PALETTE(7), 15, 1);
+                                              obj->textMap, 0, 896 * TILE_SIZE_4BPP, 15, 1);
         obj->redraw = SAVE_ALLOC_TEXT;
         file_select_draw_text(obj);
         obj->step = 0;

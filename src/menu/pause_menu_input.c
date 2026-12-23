@@ -312,11 +312,11 @@ u8 pause_overview_input(struct PauseMenu *menu)
             menu->dispcnt = PAUSE_DISPCNT(DISPCNT_BG2_ON | DISPCNT_WIN0_ON);
             menu->transActive = 1;
             menu->layers->state = SLIDE_TO_PAGE;
-            PAUSE_LAYER_START(menu->layers[1], 0xF600, -120, -15, 160, -20, 1);
-            PAUSE_LAYER_START(menu->layers[2], 0xE800, 0, 8, 160, -20, 0);
+            PAUSE_LAYER_START(menu->layers[1], VRAM_OFFSET(BG_MAP(30)) + 24 * 64, -120, -15, 160, -20, 1);
+            PAUSE_LAYER_START(menu->layers[2], VRAM_OFFSET(BG_MAP(29)), 0, 8, 160, -20, 0);
             if (GAME_FLAG(FLAG_MAP_BG0))
             {
-                PAUSE_LAYER_START(menu->layers[3], 0xE000, 0, 8, 160, -20, 0);
+                PAUSE_LAYER_START(menu->layers[3], VRAM_OFFSET(BG_MAP(28)), 0, 8, 160, -20, 0);
             }
             REG_BUF_WININ = WIN_BG3 | WIN_OBJ;
             PAUSE_TITLE_TO_TOP(menu);
@@ -333,7 +333,7 @@ u8 pause_overview_input(struct PauseMenu *menu)
     }
     else if (menu->keys->held == SELECT_BUTTON && menu->keys->pressed == SELECT_BUTTON)
     {
-        return pause_menu_leave(0x61);
+        return pause_menu_leave(SE_MENU_BACK);
     }
     return 0;
 }

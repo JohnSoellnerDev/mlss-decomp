@@ -88,7 +88,7 @@ static inline void attack_from_script(struct BattleScript *script, struct Script
         part->body.work.vars[2] = args[5];
     if (gWorld->stateTask.fn != turn_run_action)
     {
-        script_raise_event(script, 0x200);
+        script_raise_event(script, BATTLE_EVENT_ENEMY_ATTACK);
         gWorld->stateTask.timer = 10;
         gWorld->stateTask.fn = turn_resume_action;
     }
@@ -508,7 +508,7 @@ u32 cmd_battle_scroll_in_direction(void *unused0, struct ScriptThread *thread, u
     s32 scaled;
     s32 diagonal;
 
-    scaled = SQRT(0x200) * args[1];
+    scaled = SQRT(2 * 16 * 16) * args[1];
     diagonal = scaled / 32;
     gWorld->scrollDY = 0;
     gWorld->scrollDX = 0;
