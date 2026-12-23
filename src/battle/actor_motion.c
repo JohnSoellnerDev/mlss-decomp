@@ -150,7 +150,7 @@ void start_motion(struct Actor *m)
     m->flags.absTarget = 0;
     m->motionSpeed = 0;
     m->motionStart = 0;
-    m->progress = 0x100;
+    m->progress = FIXED(1);
 }
 
 /* How high a jump is with `left` of its PATH_END still to go: with dhStep on a curve, measured from its peak,
@@ -181,7 +181,7 @@ static inline s32 jump_height_at(struct Actor *obj, s32 left)
     }
     else
     {
-        height = obj->targetZ - (obj->dh * left) / 0x1000;
+        height = obj->targetZ - (obj->dh * left) / 4096;
     }
     return height;
 }
@@ -195,8 +195,8 @@ bool glide_step_to_base(struct Actor *mover)
     {
         s32 remaining = mover->progress;
 
-        mover->posX = mover->targetX - (mover->u.dx * remaining) / 0x1000;
-        mover->posY = mover->targetY - (mover->dy * remaining) / 0x1000;
+        mover->posX = mover->targetX - (mover->u.dx * remaining) / 4096;
+        mover->posY = mover->targetY - (mover->dy * remaining) / 4096;
         mover->posZ = jump_height_at(mover, remaining);
         return false;
     }

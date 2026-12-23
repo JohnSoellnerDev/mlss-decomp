@@ -192,7 +192,7 @@ struct Credits *credits_init(struct Credits *credits, u8 kind, const u8 *tag)
     MEM_COPY(gCreditsBank0Gfx, credits->banks[0], 32 * TILE_SIZE_4BPP);
     MEM_COPY(gCreditsBank1Gfx, credits->banks[1], 128 * TILE_SIZE_4BPP);
     MEM_COPY(gCreditsBank2Gfx, credits->banks[2], 108 * TILE_SIZE_4BPP);
-    MEM_FILL(0x10001, credits->banks[3], BG_MAP_SIZE);
+    MEM_FILL(TWICE(1), credits->banks[3], BG_MAP_SIZE);
     MEM_COPY(gCreditsEndMaps[gSysLang], credits->langMap, gCreditsEndMapSizes[gSysLang]);
     for (t = 0; t < (gCreditsEndMapSizes[gSysLang] >> 1); t++)
     {

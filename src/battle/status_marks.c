@@ -234,7 +234,7 @@ void status_mark_stats(struct ActorPart *obj)
     struct Sprite *sprite;
     s32 attr2;
 
-    if (!gWorld->ko.marksHeld && (gWorld->frameCount & 0x3F) == 0x20)
+    if (!gWorld->ko.marksHeld && gWorld->frameCount % 64 == 32)
     {
         s32 mask = (obj->status & STATUS_STATS) >> 2;
 
@@ -267,13 +267,13 @@ void status_mark_stats(struct ActorPart *obj)
         name->attr2 = attr2;
         stat &= 1;
         bob = 0;
-        if ((gWorld->frameCount & 0x3F) < 0x20)
+        if (gWorld->frameCount % 64 < 32)
             bob = 1;
         arrowY = sprite->y + obj->setup->markY - 12 + (stat ? 2 : -2) * bob;
         arrowY = OAM_Y(arrowY) | OAM_TALL;
         arrow->attr0 = arrowY;
         arrow->attr1 = OAM_X(obj->setup->markX + sprite->x + 8);
-        arrow->attr2 = (stat * 2 + 0x95) | (OAM_PALETTE(11) | OAM_PRIORITY(2));
+        arrow->attr2 = (stat * 2 + 149) | (OAM_PALETTE(11) | OAM_PRIORITY(2));
         if (obj->lowestPose == NULL)
             obj->lowestPose = enemy_front_sprite(&obj->body);
         OAM_PUT_BEFORE_SPRITE(name, arrow, obj->lowestPose);
@@ -371,7 +371,7 @@ void status_mark_light(struct ActorPart *obj)
                 node->attr0 = OAM_Y(gFeatherY[i] + y - age);
                 startX = gFeatherX[i] + x;
                 node->attr1 = OAM_X(gFeatherSway[swayStep] + startX) | (gFeatherFlip[swayStep] << 12);
-                node->attr2 = (((bank << 16) >> 4) | OAM_PRIORITY(2)) | (gFeatherTiles[swayStep] + 0xB8);
+                node->attr2 = (((bank << 16) >> 4) | OAM_PRIORITY(2)) | (gFeatherTiles[swayStep] + 184);
                 gModelCtx->oamUsed += 1;
                 node->attr3 = 0;
                 node = node->next;

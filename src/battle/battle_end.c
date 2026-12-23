@@ -151,7 +151,8 @@ void battle_end_count_rewards(struct TaskNode *owner)
         reward_add_mushrooms();
 
     for (i = 0; i < gWorld->status.count; i++)
-        party_give(gWorkBuf->rewards[i] >> 7, gWorkBuf->rewards[i] & 0x7F, gWorkBuf->rewardCounts[i]);
+        party_give(GOODS_KIND(gWorkBuf->rewards[i]), GOODS_NUMBER(gWorkBuf->rewards[i]),
+                   gWorkBuf->rewardCounts[i]);
 
     if (marioAccessory == GEAR_EFFECT_DOUBLE_COINS || luigiAccessory == GEAR_EFFECT_DOUBLE_COINS)
         gWorld->coinGain *= 2;

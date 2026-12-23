@@ -605,7 +605,7 @@ void knockback_bros_shoot(struct Actor *self)
 #define KNOCKBACK_HIT(mario, start, end, target)                                                           \
     PRESS_HIT_AT(mario, start, end, target,                                                                \
                  HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY, \
-                 2, 3, EFFECT_WEAK_HIT_2, IN_FRONT_OF(mario), 0x2E7A)
+                 2, 3, EFFECT_WEAK_HIT_2, IN_FRONT_OF(mario), EFFECT_GREAT_HIT_2)
 #define IN_FRONT_OF(mario) \
     TO_PIXELS((mario)->posX) + 4, TO_PIXELS((mario)->posY), TO_PIXELS((mario)->posZ) + 20
 
@@ -868,7 +868,7 @@ void knockback_adv_kick(struct Actor *self)
     HIT_TARGET(mario, target,
                HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_STEP(5) | HIT_PIERCES | HIT_REACHES |
                    HIT_POPUP_ON_BODY);
-    SPAWN_HIT_EFFECT_AT(0x2E93, target, 0, 0);
+    SPAWN_HIT_EFFECT_AT(EFFECT_GREAT_HIT_3, target, 0, 0);
     HERO_PLAY_ONCE(mario, MARIO_KNOCKBACK_TUCK, SPRITE_MARIO_KNOCKBACK);
     self->state = knockback_adv_rebound;
 }

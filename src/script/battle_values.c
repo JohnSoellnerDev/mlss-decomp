@@ -206,19 +206,19 @@ u32 battle_change_goods(u16 id, u16 amount)
     s16 delta;
     s8 changed = false;
 
-    switch (id >> 7)
+    switch (GOODS_KIND(id))
     {
     case GOODS_BADGE:
-        addr = &gParty->badgeCount[id & 0x7F];
+        addr = &gParty->badgeCount[GOODS_NUMBER(id)];
         break;
     case GOODS_PANTS:
-        addr = &gParty->pantsCount[id & 0x7F];
+        addr = &gParty->pantsCount[GOODS_NUMBER(id)];
         break;
     case GOODS_BEAN:
-        addr = &gParty->beans[id & 0x7F];
+        addr = &gParty->beans[GOODS_NUMBER(id)];
         break;
     case GOODS_ACCESSORY:
-        addr = &gParty->accessoryCount[id & 0x7F];
+        addr = &gParty->accessoryCount[GOODS_NUMBER(id)];
         break;
     case GOODS_ITEM:
         return battle_change_item_count(id, amount);
@@ -230,7 +230,7 @@ u32 battle_change_goods(u16 id, u16 amount)
     if (delta > 0)
     {
         count += delta;
-        party_give(id >> 7, id & 0x7F, amount);
+        party_give(GOODS_KIND(id), GOODS_NUMBER(id), amount);
         return *addr == count;
     }
     count += delta;

@@ -218,7 +218,7 @@ void tile_slot_draw_frame(struct TileWindow *win, u8 slot, u8 rect_index, u32 ki
     }
 
     tile_slot_set(win, slot, 1, x, y, w, h);
-    first_cell = (y << 5) + 0x280 + x;
+    first_cell = (y << 5) + 20 * TILE_WINDOW_MAP_WIDTH + x;
     cell = win->tilemap + first_cell;
     tile_window_mark_changed(win, first_cell, ((h - 1) << 5) + w);
 

@@ -126,22 +126,22 @@ u32 cmd_change_goods(void *ctx, struct ScriptThread *thread, s32 *args, u32 *var
     {
     case 0:
         sel = *args++;
-        switch (sel >> 7)
+        switch (GOODS_KIND(sel))
         {
         case GOODS_BADGE:
-            field = &gParty->badgeCount[sel & 0x7F];
+            field = &gParty->badgeCount[GOODS_NUMBER(sel)];
             break;
         case GOODS_PANTS:
-            field = &gParty->pantsCount[sel & 0x7F];
+            field = &gParty->pantsCount[GOODS_NUMBER(sel)];
             break;
         case GOODS_ITEM:
-            field = &gParty->items[sel & 0x7F];
+            field = &gParty->items[GOODS_NUMBER(sel)];
             break;
         case GOODS_BEAN:
-            field = &gParty->beans[sel & 0x7F];
+            field = &gParty->beans[GOODS_NUMBER(sel)];
             break;
         case GOODS_ACCESSORY:
-            field = &gParty->accessoryCount[sel & 0x7F];
+            field = &gParty->accessoryCount[GOODS_NUMBER(sel)];
             break;
         case GOODS_KEY_ITEM:
             args--;
@@ -153,7 +153,7 @@ u32 cmd_change_goods(void *ctx, struct ScriptThread *thread, s32 *args, u32 *var
         {
         case 0:
             value += *args;
-            party_give(sel >> 7, sel & 0x7F, *args);
+            party_give(GOODS_KIND(sel), GOODS_NUMBER(sel), *args);
             ok = *field == value;
             break;
         case 1:

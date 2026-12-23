@@ -275,7 +275,7 @@ void battle_setup_init_parts(struct TaskNode *task)
     gWorld->screen.tiles = sprite_load_tiles(0, SPRITE_SHADOW, -1, 1);
     task->fn = battle_setup_make_shadows;
     task->timer = 0;
-    queue_tile_upload(2, picture_entry(gPictureOffsets[54]), OBJ_TILES(0x340), 16 * TILE_SIZE_4BPP, NULL, 0);
+    queue_tile_upload(2, picture_entry(gPictureOffsets[54]), OBJ_TILES(832), 16 * TILE_SIZE_4BPP, NULL, 0);
     MEM_COPY(picture_entry(gPictureOffsets[gSys.gbPlayer != 0 ? 56 : 55]), OBJ_PALETTE(10), PALETTE_SIZE);
     gSys.objPalDirty |= 1 << 10;
     task->fn = battle_setup_make_shadows;
@@ -334,7 +334,7 @@ void battle_setup_make_shadows(struct TaskNode *task)
                     out++;
                     *out = pos & 0xFE00;
                     out++;
-                    *out = ((s16)node->attr2 & 0xFFF) | -0x4800;
+                    *out = ((s16)node->attr2 & 0xFFF) | OAM_PALETTE(11) | OAM_PRIORITY(2);
                     out++;
                     node = node->next;
                     frameCount--;
@@ -430,8 +430,8 @@ void battle_setup_load_sprites(struct TaskNode *task)
                 load_sprite_tiles(gHeroPoseSprites[1][k][HURT_UPWARDS] + 1);
             }
         }
-        load_effect_sprites(0x17B);
-        load_effect_sprites(0x172);
+        load_effect_sprites(EFFECT_OPENING_HIT);
+        load_effect_sprites(EFFECT_OPENING_HIT_STARS);
         sprite_load_tile_map(0, SPRITE_EMOTES, -1, 1);
         task->fn = battle_setup_make_sprites;
     }
@@ -444,8 +444,10 @@ void battle_setup_start_script(struct TaskNode *task)
     {
         sprite_block_free(gWorld->screen.sprite->tileJob->dst);
         task_resume(&gWorld->cur->task);
-        gWorld->tileWindow->tileHeaps[0] = battle_script_create_text(gWorld->cur, 0, 0x06004020, 0x3FE0, 12);
-        gWorld->tileWindow->tileHeaps[1] = battle_script_create_text(gWorld->cur, 1, 0x060082C0, 0x3D40, 12);
+        gWorld->tileWindow->tileHeaps[0] =
+            battle_script_create_text(gWorld->cur, 0, (u32)BG_TILES(1, 1), 511 * TILE_SIZE_4BPP, 12);
+        gWorld->tileWindow->tileHeaps[1] =
+            battle_script_create_text(gWorld->cur, 1, (u32)BG_TILES(2, 22), 490 * TILE_SIZE_4BPP, 12);
         battle_script_init_text_layer(gWorld->cur, 0, 2, 15, gWorld->tileWindow->tilemap, 0, 0x7000, 15);
         gWorld->turnFlags.menuOpen = 0;
         battle_script_start_main(gWorld->cur, gBattles[gWorld->battle].script);
@@ -524,7 +526,7 @@ void load_all_slot_effects(void)
 {
     s32 partIndex;
 
-    load_effect_sprites(0x17B);
+    load_effect_sprites(EFFECT_OPENING_HIT);
     for (partIndex = 0; partIndex < 8; partIndex++)
     {
         if (gWorld->loadedBlocks != NULL && partIndex >= 0 && partIndex <= 5)
@@ -818,7 +820,7 @@ void opening_trip_start(struct TaskNode *task)
     s32 flag;
 
     status_try_tripped(obj->part, 200);
-    effectType = !gWorld->status.luigiLeads ? 0x15A : 0x166;
+    effectType = !gWorld->status.luigiLeads ? EFFECT_MARIO_TRIPS : EFFECT_LUIGI_TRIPS;
     effect_spawn_at(effectType, BASE_PX(obj), obj);
     task->timer = 60;
     task->fn = opening_trip_fade_in;

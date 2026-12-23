@@ -107,9 +107,16 @@ enum BattleSprite
     SPRITE_LEVEL_UP_LAKITU = 0x401F, /* the cursor for the bonus hangs on his rope */
     SPRITE_POISON_MUSHROOM = 0x40B1,
     SPRITE_ITEM = 0x4188, /* + ItemEntry.icon */
+    SPRITE_STOLEN_BADGE = 0x4193,
+    SPRITE_STOLEN_PANTS = 0x4194,
     SPRITE_STAT_MARKS = 0x7000, /* the raised and lowered stats (STATUS_STATS) */
     SPRITE_BATTLE_ICONS = 0x7001, /* enum BattleIcon */
     SPRITE_RESULT = 0x7002, /* the result screen */
+    SPRITE_LEVEL_UP_ENGLISH = 0x7004,
+    SPRITE_LEVEL_UP_FRENCH,
+    SPRITE_LEVEL_UP_GERMAN,
+    SPRITE_LEVEL_UP_ITALIAN,
+    SPRITE_LEVEL_UP_SPANISH,
     SPRITE_SHADOW = 0x700A /* + the size, 0-7 */
 };
 

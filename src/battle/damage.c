@@ -424,7 +424,7 @@ u32 poison_hurt(struct Actor *actor)
     }
     else
     {
-        actor->hitEffect = 0x193;
+        actor->hitEffect = HIT_EFFECT_DEFAULT;
     }
     return 1;
 }

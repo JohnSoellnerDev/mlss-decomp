@@ -606,9 +606,9 @@ u32 particle_starfield_init(struct SpriteNode *node, s16 *src)
     rnd >>= 8;
     if ((rnd & 1) != 0)
         vert = -vert;
-    node->x = (dirX * dist) / 0x2000;
-    node->y = (s32)(vert * dist) / 0x2000;
-    node->z = (dirY * dist) / 0x2000 + PIXELS(src[1]);
+    node->x = (dirX * dist) / 8192;
+    node->y = (s32)(vert * dist) / 8192;
+    node->z = (dirY * dist) / 8192 + PIXELS(src[1]);
     node->vx = 0;
     node->vy = 0;
     t = src[2];
@@ -707,8 +707,8 @@ void fx_particles_start(struct EffectTask *task)
 {
     struct NodeEffectScript *script = (struct NodeEffectScript *)task->script;
 
-    queue_tile_upload(2, picture_entry(gPictureOffsets[script->picture]), OBJ_TILES(0x340),
-                      8 * TILE_SIZE_4BPP, NULL, 0);
+    queue_tile_upload(2, picture_entry(gPictureOffsets[script->picture]), OBJ_TILES(832), 8 * TILE_SIZE_4BPP,
+                      NULL, 0);
     MEM_COPY(picture_palette(script->picture + 1), OBJ_PALETTE(15), PALETTE_SIZE);
     gSys.objPalDirty |= 1 << 15;
     gWorld->palette15Users++;
@@ -950,7 +950,7 @@ void light_shape_start(u16 color)
         REG_BUF_WIN0H = 0;
         set_irq_callback(2, light_shape_first_vblank);
         MEM_FILL(0, gWorkBuf->lines.windows, 4);
-        p = (u32 *)0x06007FFC;
+        p = (u32 *)BG_TILES(1, 512) - 1; /* the last tile of the map is of colour 14 */
         for (i = 0; i < 8; i++)
             *p-- = ALL_PIXELS(14);
         BG_PALETTE(14)[14] = color;
@@ -1489,7 +1489,7 @@ void fx_picture_load_map(struct TaskNode *task)
     u32 *map = BG_MAP(30);
 
     for (i = 0; i < BG_MAP_SIZE / 4; i++)
-        map[i] = src[i] + 0x80008000;
+        map[i] = src[i] + TWICE(TILEMAP_PALETTE(8));
     task->fn = NULL;
 }
 
@@ -1563,7 +1563,7 @@ void light_shape_first_vblank(void)
     gWorld->savedIrq();
     REG_WIN0H = 0;
     REG_WIN1H = 0;
-    MEM_FILL(0xE1FFE1FF, BG_MAP(30), SCREEN_MAP_SIZE);
+    MEM_FILL(TWICE(TILEMAP_PALETTE(14) | 511), BG_MAP(30), SCREEN_MAP_SIZE);
     set_irq_callback(IRQ_SLOT_SPECIAL_MODE, light_shape_vblank);
 }
 
@@ -1579,7 +1579,7 @@ struct ChainLink *chain_create(s32 count, s32 x, s32 y, s32 z)
         links[i].x = x;
         links[i].y = y;
         links[i].z = z;
-        links[i].len = 0x900;
+        links[i].len = PIXELS(9);
         links[i].moves = 1;
     }
     links->moves = 0;

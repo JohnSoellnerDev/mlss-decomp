@@ -140,15 +140,15 @@ static inline u32 level_up_sign(void)
     switch (gSys.lang)
     {
     case LANG_ENGLISH:
-        return 0x7004;
+        return SPRITE_LEVEL_UP_ENGLISH;
     case LANG_FRENCH:
-        return 0x7005;
+        return SPRITE_LEVEL_UP_FRENCH;
     case LANG_GERMAN:
-        return 0x7006;
+        return SPRITE_LEVEL_UP_GERMAN;
     case LANG_ITALIAN:
-        return 0x7007;
+        return SPRITE_LEVEL_UP_ITALIAN;
     case LANG_SPANISH:
-        return 0x7008;
+        return SPRITE_LEVEL_UP_SPANISH;
     }
 }
 
@@ -535,7 +535,7 @@ void level_up_slide_left(struct TaskNode *owner)
     {
         gWorld->resultCounts[i] = result_count_add(
             owner, gWorkBuf->after.list[i] - gWorkBuf->before.stats.list[i], gWorkBuf->before.stats.list[i],
-            0x999, row_y2, row_y, row_y, 12, 192, stat_x, width, gain_x, width);
+            LIMIT_3_DIGITS, row_y2, row_y, row_y, 12, 192, stat_x, width, gain_x, width);
         gain_x += 16;
         stat_x += 16;
         row_y += 12;
@@ -596,7 +596,7 @@ void level_up_count_stats(struct TaskNode *owner)
     {
         if (gWorld->resultCounts[i]->u.gain->until == owner->timer + 1)
             tile_window_copy_rect(gWorld->tileWindow, 0, 12, layer, 6, 2,
-                                  (void *)(gBattlePictures[*cell] + row), 0x8200);
+                                  (void *)(gBattlePictures[*cell] + row), TILEMAP_PALETTE(8) | 512);
         layer += 2;
         next = row + 128;
         row = next;
@@ -609,7 +609,8 @@ void level_up_count_stats(struct TaskNode *owner)
         {
             owner->timer = 92;
             tile_window_copy_rect(gWorld->tileWindow, 0, 12, 5, 6, 12,
-                                  BATTLE_PICTURE(gBattlePictureIds[PICTURE_STAT_BARS]), 0x8200);
+                                  BATTLE_PICTURE(gBattlePictureIds[PICTURE_STAT_BARS]),
+                                  TILEMAP_PALETTE(8) | 512);
         }
     }
     else if (owner->timer == 92)
@@ -1038,8 +1039,8 @@ void bonus_add_points(struct TaskNode *owner)
 
         owner->index = (bcd & 0xF) + ((s16)bcd >> 4) * 10;
         gWorld->resultCounts[statRow]->fn = NULL;
-        entry = result_count_add(owner, owner->index, gWorkBuf->after.list[statRow], 0x999, 0, 0, 32, 12,
-                                 (owner->index <= 9) ? 188 : 192, rowY, 168, (statRow << 4) + 42, 168);
+        entry = result_count_add(owner, owner->index, gWorkBuf->after.list[statRow], LIMIT_3_DIGITS, 0, 0, 32,
+                                 12, (owner->index <= 9) ? 188 : 192, rowY, 168, (statRow << 4) + 42, 168);
         gWorld->resultCounts[statRow] = entry;
         hero = &gParty->bros[owner->x];
         switch (gWorld->commandCursor)
@@ -1168,7 +1169,7 @@ void level_up_bro_returns(struct TaskNode *owner)
 
     obj = owner->data;
     if (set_velocity_3d(&stepX, &stepY, &stepH, obj->homeX - obj->body.posX, obj->homeY - obj->body.posY,
-                        obj->homeZ - obj->body.posZ, FIXED(4)) > 0x480)
+                        obj->homeZ - obj->body.posZ, FIXED(4)) > FIXED(4.5))
     {
         obj->body.posX += stepX;
         obj->body.posY += stepY;
@@ -1205,14 +1206,18 @@ void level_up_new_number(struct TaskNode *owner)
         gWorld->levelNumber->obj = (void *)digits;
         gWorld->levelNumber->timer = 30;
         vram = (u8 *)OBJ_VRAM;
-        MEM_FILL(0, vram + 0x7200, 0x400);
-        MEM_COPY(vram + ((digits & 0xF) * 2 + 0x49) * TILE_SIZE_4BPP, vram + 0x72C0, TILE_SIZE_4BPP);
-        MEM_COPY(vram + ((digits & 0xF) * 2 + 0x4A) * TILE_SIZE_4BPP, vram + 0x7340, TILE_SIZE_4BPP);
+        MEM_FILL(0, vram + 912 * TILE_SIZE_4BPP, 32 * TILE_SIZE_4BPP);
+        MEM_COPY(vram + ((digits & 0xF) * 2 + 73) * TILE_SIZE_4BPP, vram + 918 * TILE_SIZE_4BPP,
+                 TILE_SIZE_4BPP);
+        MEM_COPY(vram + ((digits & 0xF) * 2 + 74) * TILE_SIZE_4BPP, vram + 922 * TILE_SIZE_4BPP,
+                 TILE_SIZE_4BPP);
         digits >>= 4;
         if (digits != 0)
         {
-            MEM_COPY(vram + ((digits & 0xF) * 2 + 0x49) * TILE_SIZE_4BPP, vram + 0x74A0, TILE_SIZE_4BPP);
-            MEM_COPY(vram + ((digits & 0xF) * 2 + 0x4A) * TILE_SIZE_4BPP, vram + 0x7520, TILE_SIZE_4BPP);
+            MEM_COPY(vram + ((digits & 0xF) * 2 + 73) * TILE_SIZE_4BPP, vram + 933 * TILE_SIZE_4BPP,
+                     TILE_SIZE_4BPP);
+            MEM_COPY(vram + ((digits & 0xF) * 2 + 74) * TILE_SIZE_4BPP, vram + 937 * TILE_SIZE_4BPP,
+                     TILE_SIZE_4BPP);
         }
         owner->fn = level_up_ring_start;
     }
@@ -1280,7 +1285,7 @@ void level_up_ring_grow(struct TaskNode *owner)
     {
         angle = UDIV(i << 8, 12);
         scale = &chain->work.circle.radius;
-        centerX = PIXELS(battle_map_camera_x(gWorld->battleMap)) + 0x7800;
+        centerX = PIXELS(battle_map_camera_x(gWorld->battleMap)) + PIXELS(SCREEN_WIDTH / 2);
         node->x = centerX + COSINE(angle) * *scale;
         node->z = SINE(angle) * *scale + PIXELS(80);
         node = node->next;

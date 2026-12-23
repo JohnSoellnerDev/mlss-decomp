@@ -228,11 +228,11 @@ s8 cmd_set_record_done(void *unused0, void *unused1, u32 *args)
     {
         const struct AreaEntry *area = &gAreaEntryTable[*args++];
         u8 *header = *(gRoomObjLists + area->objList);
-        u8 *def = ROOM_OBJS_DEFS(header) + *args++ * OBJ_DEF_SIZE;
+        const struct ObjDef *def = ROOM_OBJS_DEFS(header) + *args++;
 
         if (OBJ_DEF_TYPE(def) == FIELD_OBJ_ENEMY)
         {
-            set_flag(NULL, NULL, FLAG_ENEMY_DEFEATED((u32)OBJ_DEF_WORD1(def) >> 10), *args);
+            set_flag(NULL, NULL, FLAG_ENEMY_DEFEATED((u32)DEF_WORD(def->word1) >> 10), *args);
         }
     }
     else

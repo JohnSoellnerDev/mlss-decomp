@@ -515,13 +515,13 @@ void cyclone_bros_spin(struct Actor *self)
         switch (self->sprite->anim)
         {
         case 0:
-            SPAWN_EFFECT_AT(0x2E65, target, 0, 0);
+            SPAWN_EFFECT_AT(EFFECT_GREAT_HIT, target, 0, 0);
             break;
         case 1:
-            SPAWN_EFFECT_AT(0x2E7A, target, 0, 0);
+            SPAWN_EFFECT_AT(EFFECT_GREAT_HIT_2, target, 0, 0);
             break;
         case 2:
-            SPAWN_EFFECT_AT(0x2E93, target, 0, 0);
+            SPAWN_EFFECT_AT(EFFECT_GREAT_HIT_3, target, 0, 0);
             break;
         default:
             SPAWN_EFFECT_AT(0, target, 0, 0);
@@ -929,7 +929,7 @@ void cyclone_adv_weak_hit(struct Actor *self)
         HIT_TARGET(luigi, target,
                    HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_SECOND | HIT_STEP(2) | HIT_AS_HAMMER |
                        HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
-        SPAWN_HIT_EFFECT_AT(0x71F, target, 0, 16);
+        SPAWN_HIT_EFFECT_AT(EFFECT_PUFF_RING_HIT, target, 0, 16);
         HERO_START_PATH(luigi, 20);
         self->state = cyclone_adv_weak_return;
     }
@@ -986,9 +986,9 @@ void cyclone_adv_good_hit(struct Actor *self)
             s32 y = AIM_Y(target);
             u32 kind = target->part->template->status >> 4; /* DOWN_CLASS, but IS_MAIN_PART counts, too */
 
-            effectId = 0x2F6F;
+            effectId = EFFECT_GREAT_HIT_LAST;
             if (kind == 0)
-                effectId -= 220;
+                effectId -= EFFECT_GREAT_HIT_LAST - EFFECT_GREAT_HIT_3;
             effect_spawn_at(effectId, x, y, 0, target);
         }
         HERO_START_PATH(luigi, 20);

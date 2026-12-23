@@ -739,7 +739,7 @@ void hero_hurt_end(struct TaskNode *task)
     {
         obj->part->battleFlags.goingDown = 1;
         hero_ko_start(task);
-        load_effect_sprites(0x24);
+        load_effect_sprites(EFFECT_KNOCKED_OUT);
         return;
     }
     HERO_SET_ACTION(obj, HERO_STAND);

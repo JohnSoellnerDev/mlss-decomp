@@ -9,6 +9,7 @@
 #include "field/enemies/enemy_class.h"
 #include "field/field_map_anim.h"
 #include "field/field_map_load.h"
+#include "field/hit_block.h"
 #include "field/obj.h"
 #include "field/obj_floor.h"
 #include "field/obj_move.h"
@@ -100,8 +101,8 @@ void bro_dig_out(struct Room *room, struct FieldObj *bro)
         spot = &room->beanSpots[spotIndex];
         spot->dug = 1;
         /* the item (enum DropKind) in bits 0-3, bit 4: he gets it, how many in bits 5-11 */
-        tableHigh = spot->data[7] << 8;
-        drop = DROP_ROLL(spot->data[6] | tableHigh, spot->data[0], bro->index);
+        tableHigh = spot->def->drops[1] << 8;
+        drop = DROP_ROLL(spot->def->drops[0] | tableHigh, spot->def->kind, bro->index);
         item = drop & 0xF;
         given = (drop >> 4) & 1;
         count = (drop >> 5) & 0x7F;

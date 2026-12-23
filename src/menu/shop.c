@@ -167,7 +167,7 @@ struct ShopGoods
     const s16 *list[4];
 };
 
-#define IS_BADGE_GOODS(entry) (((entry) >> 7) == 1)
+#define IS_BADGE_GOODS(entry) (GOODS_KIND(entry) == GOODS_BADGE)
 
 /* The stage of the story the goods depend on (1-5), and whether a shop has something new since */
 #define FLAG_SHOP_STAGE(stage) (0x227 + (stage))

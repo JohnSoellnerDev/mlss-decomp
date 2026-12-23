@@ -3,6 +3,8 @@
 
 #include "global.h"
 
+struct BlockDef;
+
 /* A place in the ground where Luigi can dig up a bean. */
 struct BeanSpot
 {
@@ -14,7 +16,7 @@ struct BeanSpot
     u8 tileZ; /* height in half tiles */
     u16 flagId; /* FLAG_BLOCK_HIT(flagId) is set in the save once it is dug up */
     u8 filler6[0x8 - 0x6];
-    u8 *data; /* [0]: drop kind, [6..7]: drop table index */
+    struct BlockDef *def; /* its entry in the block table */
 };
 
 #endif /* GUARD_STRUCT_BEAN_SPOT_H */

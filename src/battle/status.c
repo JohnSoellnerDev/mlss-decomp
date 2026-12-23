@@ -39,7 +39,7 @@ static inline void part_show_stat_mark(struct ActorPart *battler)
         battler->lowestPose = enemy_front_sprite(&battler->body);
         battler->turns.poseCached = 1;
     }
-    battler->statMark = 0xFF;
+    battler->statMark = -1;
 }
 
 /* An enemy whose class has `percent` 0 is immune, one with 100 gets the status always, and the others take a
@@ -66,10 +66,10 @@ static inline void part_show_stat_mark(struct ActorPart *battler)
     }
 
 /* Its mark shows at once */
-#define STATUS_SHOW_MARK(battler)  \
-    {                              \
-        battler->markFrame = 0xFF; \
-        battler->markTimer = 1;    \
+#define STATUS_SHOW_MARK(battler) \
+    {                             \
+        battler->markFrame = -1;  \
+        battler->markTimer = 1;   \
     }
 
 #define STATUS_CACHE_FRONT_SPRITE(battler)                            \
@@ -327,7 +327,7 @@ bool status_try_down(struct ActorPart *battler, s32 value)
         battler->turns.down = result;
         if (battler->turns.down == 0u)
             return false;
-        battler->markFrame = 0xFF;
+        battler->markFrame = -1;
         battler->markTimer = 1;
         if (battler->turns.poseCached == 0u)
             anim_cache_lowest_pose(battler);
@@ -440,7 +440,7 @@ void status_end_weight(struct ActorPart *battler)
                 next = STATUS_LIGHT | bits;
             }
             battler->status = next;
-            battler->markFrame = 0xFF;
+            battler->markFrame = -1;
             battler->markTimer = 1;
             battler->hadStatus = 1;
             battler->turns.poseCached = 1;

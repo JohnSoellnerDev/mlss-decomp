@@ -60,6 +60,10 @@ enum Goods
     GOODS_10_COINS = 12
 };
 
+#define GOODS_ID(kind, id) ((kind) << 7 | (id))
+#define GOODS_KIND(goods) ((goods) >> 7)
+#define GOODS_NUMBER(goods) ((goods) & 0x7F)
+
 /* Rows of gItemTable (Party.items) */
 #define ITEM_MUSHROOM 0
 #define ITEM_SUPER_MUSHROOM 1

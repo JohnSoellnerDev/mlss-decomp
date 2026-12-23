@@ -11,6 +11,7 @@
 #include "struct/script.h"
 
 struct MapTile;
+struct BlockDef;
 
 struct FieldMap;
 
@@ -495,7 +496,7 @@ struct FieldObjBlock
     s16 hitsLeft; /* 0x340 */
     s16 hitTimer; /* frames left for the next hit, -1: not hit yet */
     s16 blockId; /* 0x344: its story flag is 0x1360 + blockId; -1: none */
-    u8 *mapEntry; /* 0x348: its 8 bytes in the block table */
+    struct BlockDef *mapDef; /* 0x348: its entry in the block table */
     struct Sprite *pendingSprite; /* built in the background, shown once it is loaded */
 };
 

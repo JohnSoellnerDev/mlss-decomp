@@ -419,7 +419,7 @@ extern const u8 gHeapTagMapBlock[];
 void room_build_blocks(struct Room *room)
 {
     u8 *header;
-    u8 *block;
+    struct BlockDef *def;
     u16 blockId;
     s32 count;
     s32 i;
@@ -430,19 +430,19 @@ void room_build_blocks(struct Room *room)
     header = room->blockTable;
     blockId = (header[2] << 8) | header[1];
     count = header[0];
-    block = header - ((header[4] << 8) | header[3]);
+    def = (struct BlockDef *)(header - ((header[4] << 8) | header[3]));
     room->beanSpotCount = 0;
-    for (i = 0; i < count; i++, blockId++, block += 8)
+    for (i = 0; i < count; i++, blockId++, def++)
     {
-        type = block[0];
-        switch (type & ~0x10)
+        type = def->kind;
+        switch (type & ~BLOCK_HIDDEN)
         {
         case 0:
-        case 0x20:
-        case 0x40:
+        case BLOCK_PER_BRO:
+        case BLOCK_SECOND_LOOK:
             item = block_init_from_map(heap_new(FIELD_OBJ_SIZE_WITH(FieldObjBlock), 1, gHeapTagMapBlock, 1),
-                                       block, blockId, -1, -1);
-            if ((type & 0x10) && item->u.block.hittable)
+                                       def, blockId, -1, -1);
+            if ((type & BLOCK_HIDDEN) && item->u.block.hittable)
                 item->visible = 0;
             item->index = room->entryCount;
             room->entries[room->entryCount] = item;
@@ -451,16 +451,17 @@ void room_build_blocks(struct Room *room)
             room->blockCount++;
             room->entryCount++;
             break;
-        case 0xA0:
-        case 0xC0:
-            room->beanSpots[room->beanSpotCount].hidden = type != 0xA0;
+        case BEAN_SPOT:
+        case BEAN_SPOT_HIDDEN:
+            room->beanSpots[room->beanSpotCount].hidden = type != BEAN_SPOT;
             room->beanSpots[room->beanSpotCount].dug = GAME_FLAG(FLAG_BLOCK_HIT(blockId));
-            room->beanSpots[room->beanSpotCount].tileX = block[1];
-            room->beanSpots[room->beanSpotCount].tileY = block[2];
+            room->beanSpots[room->beanSpotCount].tileX = def->cellX;
+            room->beanSpots[room->beanSpotCount].tileY = def->cellY;
             room->beanSpots[room->beanSpotCount].tileZ = tag =
-                (block[3] & 0x7F) + ((((block[5] & 0x20) ? 0xFFFFFFE0 : 0) | (block[5] >> 1)) >> 3);
+                (def->cellZ & 0x7F) +
+                ((((def->offsets[1] & 0x20) ? (u32)-0x20 : 0) | (def->offsets[1] >> 1)) >> 3);
             room->beanSpots[room->beanSpotCount].flagId = blockId;
-            room->beanSpots[room->beanSpotCount].data = block;
+            room->beanSpots[room->beanSpotCount].def = def;
             room->beanSpotCount++;
             break;
         }

@@ -61,31 +61,33 @@ struct FieldObj *block_init(struct FieldObj *block, u32 def, u32 index)
     block->u.block.drop = DROP_NOTHING;
     block_reset_hits(block);
     block->u.block.blockId = -1;
-    block->u.block.mapEntry = NULL;
+    block->u.block.mapDef = NULL;
     block->u.block.pendingSprite = NULL;
     return block;
 }
 
 /* Constructor of block blockId of the map, from its 8-byte entry. It is empty if it has been hit before. */
-struct FieldObj *block_init_from_map(struct FieldObj *block, u8 *entry, u16 blockId, u32 def, u32 index)
+struct FieldObj *block_init_from_map(struct FieldObj *block, struct BlockDef *def, u16 blockId, u32 unused,
+                                     u32 index)
 {
     s32 x;
     s32 y;
     s32 offset;
     u32 look;
 
-    obj_init(block, def, index);
+    obj_init(block, unused, index);
     block->klass = &gBlockClass;
 
     /* the cell (its height in 8 pixels) and an offset in pixels from it: 5 bits with a sign for each
-     * axis, packed into the bytes 3-5 */
-    offset = (entry[3] >> 7) | ((entry[4] << 1) & 0x1E);
-    x = PIXELS(CELL_PIXELS(entry[1]) + ((entry[4] & 8) ? NEGATIVE_OFFSET(offset) : offset));
-    offset = (entry[4] >> 4) | ((entry[5] << 4) & 0x10);
-    y = PIXELS(CELL_PIXELS(entry[2]) + ((entry[5] & 1) ? NEGATIVE_OFFSET(offset) : offset));
-    offset = entry[5] >> 1;
+     * axis, one after the other from the highest bit of cellZ on */
+    offset = (def->cellZ >> 7) | ((def->offsets[0] << 1) & 0x1E);
+    x = PIXELS(CELL_PIXELS(def->cellX) + ((def->offsets[0] & 8) ? NEGATIVE_OFFSET(offset) : offset));
+    offset = (def->offsets[0] >> 4) | ((def->offsets[1] << 4) & 0x10);
+    y = PIXELS(CELL_PIXELS(def->cellY) + ((def->offsets[1] & 1) ? NEGATIVE_OFFSET(offset) : offset));
+    offset = def->offsets[1] >> 1;
     obj_place(block, x, y,
-              PIXELS((entry[3] & 0x7F) * 8 + ((entry[5] & 0x20) ? NEGATIVE_OFFSET(offset) : offset)), 0, 0);
+              PIXELS((def->cellZ & 0x7F) * 8 + ((def->offsets[1] & 0x20) ? NEGATIVE_OFFSET(offset) : offset)),
+              0, 0);
 
     block->visible = 1;
     block->hasShadow = 1;
@@ -117,7 +119,7 @@ struct FieldObj *block_init_from_map(struct FieldObj *block, u8 *entry, u16 bloc
     if (!GAME_FLAG(FLAG_BLOCK_HIT(blockId)))
     {
         /* not hit yet */
-        look = entry[0] == BLOCK_PER_BRO ? 2 : entry[0] == BLOCK_SECOND_LOOK;
+        look = def->kind == BLOCK_PER_BRO ? 2 : def->kind == BLOCK_SECOND_LOOK;
         block->u.block.look = look;
         block->u.block.hittable = 1;
     }
@@ -130,7 +132,7 @@ struct FieldObj *block_init_from_map(struct FieldObj *block, u8 *entry, u16 bloc
     block->u.block.drop = DROP_NOTHING;
     block_reset_hits(block);
     block->u.block.blockId = blockId;
-    block->u.block.mapEntry = entry;
+    block->u.block.mapDef = def;
     block->u.block.pendingSprite = NULL;
     return block;
 }
@@ -211,13 +213,13 @@ void block_save_sprite(struct FieldObj *block)
  * many times within 17 frames each. Returns 0 if nothing comes out. */
 bool block_roll_drop(struct FieldObj *block, u32 broIndex)
 {
-    u8 *mapEntry = block->u.block.mapEntry;
+    struct BlockDef *def = block->u.block.mapDef;
     u16 drop;
     u32 count;
     u32 kind;
 
     /* what it is (enum DropKind) in bits 0-3, bit 4: something comes out, how many in bits 5-11 */
-    drop = drop_roll((mapEntry[7] << 8) | mapEntry[6], mapEntry[0], broIndex);
+    drop = drop_roll((def->drops[1] << 8) | def->drops[0], def->kind, broIndex);
     count = (drop >> 5) & 0x7F;
     kind = drop & 0xF;
     block->u.block.drop = kind;

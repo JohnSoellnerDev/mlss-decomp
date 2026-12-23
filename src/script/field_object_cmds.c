@@ -26,22 +26,22 @@
 
 /* The collision flags of an object as its record in the room's object list has them, or all off. For the bros
  * a script's choice stays (brosMarked). */
-#define OBJ_RESET_COLLISION(obj, def, on)                                    \
-    if ((obj)->index <= 1)                                                   \
-    {                                                                        \
-        gFieldScript->brosMarked |= 1 << (obj)->index;                       \
-        (obj)->solidToBros = 0;                                              \
-        (obj)->stoppedByBros = 0;                                            \
-        (obj)->touchable = 0;                                                \
-    }                                                                        \
-    else                                                                     \
-    {                                                                        \
-        FIELD_OBJ_SET(obj, solidToBros, (on) ? ((def)[0x10] >> 5) & 1 : 0)   \
-        FIELD_OBJ_SET(obj, stoppedByBros, (on) ? ((def)[0x10] >> 6) & 1 : 0) \
-        FIELD_OBJ_SET(obj, touchable, (on) ? ((def)[0x10] >> 7) & 1 : 0)     \
-    }                                                                        \
-    FIELD_OBJ_SET(obj, stoppedByObjs, (on) ? (def)[0x11] & 1 : 0)            \
-    FIELD_OBJ_SET(obj, solidToObjs, (on) ? ((def)[0x11] >> 1) & 1 : 0)
+#define OBJ_RESET_COLLISION(obj, def, on)                                             \
+    if ((obj)->index <= 1)                                                            \
+    {                                                                                 \
+        gFieldScript->brosMarked |= 1 << (obj)->index;                                \
+        (obj)->solidToBros = 0;                                                       \
+        (obj)->stoppedByBros = 0;                                                     \
+        (obj)->touchable = 0;                                                         \
+    }                                                                                 \
+    else                                                                              \
+    {                                                                                 \
+        FIELD_OBJ_SET(obj, solidToBros, (on) ? DEF_BITS((def)->flags[0], 5, 1) : 0)   \
+        FIELD_OBJ_SET(obj, stoppedByBros, (on) ? DEF_BITS((def)->flags[0], 6, 1) : 0) \
+        FIELD_OBJ_SET(obj, touchable, (on) ? DEF_BITS((def)->flags[0], 7, 1) : 0)     \
+    }                                                                                 \
+    FIELD_OBJ_SET(obj, stoppedByObjs, (on) ? DEF_BITS((def)->flags[1], 0, 1) : 0)     \
+    FIELD_OBJ_SET(obj, solidToObjs, (on) ? DEF_BITS((def)->flags[1], 1, 1) : 0)
 
 /* Whether jumping on the enemy hurts */
 #define OBJ_SET_SPIKED(obj, on)     \
@@ -190,7 +190,7 @@ s8 cmd_set_object_flag(struct ScriptTask *script, struct FieldObj *obj, void *un
     case 4: /* the collision flags of its record, or none */
     {
         u8 *table = *(gRoomObjLists + SCRIPT_ROOM(script)->objList);
-        u8 *def = ROOM_OBJS_DEFS(table) + obj->index * OBJ_DEF_SIZE;
+        const struct ObjDef *def = ROOM_OBJS_DEFS(table) + obj->index;
 
         OBJ_RESET_COLLISION(obj, def, *args)
         break;
@@ -363,7 +363,7 @@ s8 cmd_entry_set_flag(struct ScriptTask *script, void *unused, u32 *args)
     case 3:
     {
         u8 *table = *(gRoomObjLists + SCRIPT_ROOM(script)->objList);
-        u8 *def = ROOM_OBJS_DEFS(table) + obj->index * OBJ_DEF_SIZE;
+        const struct ObjDef *def = ROOM_OBJS_DEFS(table) + obj->index;
 
         OBJ_RESET_COLLISION(obj, def, *args)
         break;

@@ -1183,23 +1183,23 @@ void swing_adv_shake(struct Actor *self)
             battle_change_goods(itemId, 1);
             target->part->turns.dropState = 1;
             fxId = 0;
-            itemKind = itemId >> 7;
-            if (itemKind == 4)
+            itemKind = GOODS_KIND(itemId);
+            if (itemKind == GOODS_ITEM)
             {
-                fxId = gItemTable[itemId & 0x7F].icon + SPRITE_ITEM;
-                info_line_show(*gItemTable[itemId & 0x7F].names[gSys.lang]);
+                fxId = gItemTable[GOODS_NUMBER(itemId)].icon + SPRITE_ITEM;
+                info_line_show(*gItemTable[GOODS_NUMBER(itemId)].names[gSys.lang]);
                 play_sound(SE_ITEM_USED, -1);
             }
-            else if (itemKind == 1)
+            else if (itemKind == GOODS_BADGE)
             {
-                fxId = 0x4193;
-                info_line_show(*gBadgeTable[itemId & 0x7F].names[gSys.lang]);
+                fxId = SPRITE_STOLEN_BADGE;
+                info_line_show(*gBadgeTable[GOODS_NUMBER(itemId)].names[gSys.lang]);
                 play_sound(SE_ITEM_USED, -1);
             }
-            else if (itemKind == 2)
+            else if (itemKind == GOODS_PANTS)
             {
-                fxId = 0x4194;
-                info_line_show(*gPantsTable[itemId & 0x7F].names[gSys.lang]);
+                fxId = SPRITE_STOLEN_PANTS;
+                info_line_show(*gPantsTable[GOODS_NUMBER(itemId)].names[gSys.lang]);
                 play_sound(SE_ITEM_USED, -1);
             }
             if (fxId != 0)

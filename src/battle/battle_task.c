@@ -50,7 +50,7 @@ struct Task *battle_task_init(struct Task *task, u32 kind, const u8 *tag, struct
     task->vtable = gBattleTaskClass;
     gWorkBuf = (struct BattleWork *)params;
     mt19937_seed(gSys.mt, gSys.updateCount);
-    gSys.keyMask = 0x3FF;
+    gSys.keyMask = KEYS_ALL;
     gSys.dpadTurns = 0;
     gSys.swapUpDown = 0;
     gSys.swapRightLeft = 0;
@@ -130,7 +130,7 @@ void battle_init(void)
     gWorld->params = (struct BattleParams *)gWorkBuf;
     gWorkBuf = heap_alloc_block(1, sizeof(struct BattleWork), gHeapTagBattleWork);
     MEM_FILL(0, gWorkBuf, sizeof(struct BattleWork));
-    gWorld->params->menu = 0xFFFE;
+    gWorld->params->menu = NO_MENU;
     gWorld->tileBank = (u8 *)ALIGN_UP(WORK_TILES, 32);
     for (i = 0; i < 8; i++)
         gWorld->slots[i] = &gWorkBuf->parts[i];
@@ -142,7 +142,7 @@ void battle_init(void)
     gWorld->background = params->background;
     gWorld->opening = params->opening;
     gWorld->status.luigiLeads = params->luigiLeads;
-    sprites_init(0x400, 0, 0, 170);
+    sprites_init(32 * TILE_SIZE_4BPP, 0, 0, 170);
     gObjLists.mode |= 1;
     gObjLists.mode |= 2;
 }
@@ -267,7 +267,7 @@ void battle_start_music(struct TaskNode *node)
         music = params->music;
         if (music > 0)
             music_play(1, music, -1);
-        else if (music == -1 || ((kind == 0xFD || kind == 0xFE) && music_current_song(1) != SONG_BATTLE))
+        else if (music == -1 || ((kind == (u8)-3 || kind == (u8)-2) && music_current_song(1) != SONG_BATTLE))
             music_play(1, SONG_BATTLE, -1);
         else
         {

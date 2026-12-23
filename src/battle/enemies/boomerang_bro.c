@@ -112,7 +112,7 @@ void boomerang_bro_throw_release(struct Actor *obj)
             shot->dy = TO_PIXELS(shot->baseY - obj->target->part->homeY);
             shot->targetX = shot->baseX;
             shot->targetY = shot->baseY;
-            shot->work.velocity.x = 0x480;
+            shot->work.velocity.x = FIXED(4.5);
             shot->state = boomerang_fly_out;
             play_sound(SE_ENEMY_THROW, -1);
         }

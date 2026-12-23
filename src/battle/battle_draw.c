@@ -421,9 +421,9 @@ void oam_node_set_position(struct OamNode *node, s32 x, s32 y)
         node->attr3 = 1;
         return;
     }
-    xMask = 0x1FF;
+    xMask = OAM_X(-1);
     node->attr1 = (x & xMask) | (node->attr1 & 0xFE00);
-    yMask = 0xFF;
+    yMask = OAM_Y(-1);
     node->attr0 = (y & yMask) | (node->attr0 & 0xFF00);
 }
 
@@ -561,7 +561,7 @@ s32 actor_load_touch_box(struct Actor *obj, s32 index)
         if (id == PART_ID_MARIO)
             anim = 0;
         if (id == PART_ID_LUIGI)
-            anim = 0x4D;
+            anim = 77;
         offset = gBroBoxOffsets[anim];
         if (offset < 0)
             return -1;

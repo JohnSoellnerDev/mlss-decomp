@@ -328,23 +328,23 @@ void hammer_sprites_set_colour(void)
         if (gSys.gbPlayer == 0)
         {
             if (level == 1)
-                pal[1] = 0x214A;
+                pal[1] = RGB(10, 10, 8);
             else if (level == 2)
-                pal[1] = 0x56F7;
+                pal[1] = RGB(23, 23, 21);
             else if (level == 3)
-                pal[1] = 0x33BF;
+                pal[1] = RGB(31, 29, 12);
         }
         else if (level == 1)
         {
-            pal[1] = 0x14E6;
+            pal[1] = RGB(6, 7, 5);
         }
         else if (level == 2)
         {
-            pal[1] = 0x4A93;
+            pal[1] = RGB(19, 20, 18);
         }
         else if (level == 3)
         {
-            pal[1] = 0x275B;
+            pal[1] = RGB(27, 26, 9);
         }
     }
 }
@@ -845,7 +845,7 @@ void sprite_show(struct Sprite *sprite)
             return;
         sprite->flags.hidden = 0;
         sprite->flags.mode = ANIM_LOOP;
-        sprite->palMask = 0x7800;
+        sprite->palMask = 1 << 11 | 1 << 12 | 1 << 13 | 1 << 14;
         sprite->loadFlags.palReady = 0;
     }
 }

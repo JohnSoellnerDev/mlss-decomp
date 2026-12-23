@@ -8,18 +8,29 @@
 #include "struct/map_units.h"
 #include "struct/room.h"
 
-/* The second bodies of enemies: 9 bytes each (sprite, box, box with the map, shadow), a zero sprite ends
- * them */
+/* The second body of an enemy, in pixels. All in bytes, as it need not be aligned; a zero sprite ends the
+ * table. */
+struct EnemyBodyDef
+{
+    /* 00 */ u8 sprite[2]; /* of the enemy that has it */
+    /* 02 */ u8 boxWidth;
+    /* 03 */ u8 boxHeight;
+    /* 04 */ u8 boxDepth;
+    /* 05 */ u8 tileBoxWidth;
+    /* 06 */ u8 tileBoxHeight;
+    /* 07 */ u8 tileBoxDepth;
+    /* 08 */ u8 shadowKind; /* not used, see enemy_body_load_def */
+} __attribute__((packed));
+
 extern const u8 gTeeheeValleyRodsAndOrbsAnim[];
 
-#define ENEMY_BODY_DEFS (gTeeheeValleyRodsAndOrbsAnim + 0x15E1E)
-#define ENEMY_BODY_DEF_SIZE 9
+#define ENEMY_BODY_DEFS ((const struct EnemyBodyDef *)(gTeeheeValleyRodsAndOrbsAnim + 0x15E1E))
 
 /* Sets up an object from entry `index` of a room's list. Each axis of its place is a tile and a signed 5-bit
  * offset in pixels. */
 struct FieldObj *obj_load_def(u16 objList, u8 index, struct FieldObj *obj)
 {
-    u8 *entry;
+    const struct ObjDef *def;
     s32 offsetX;
     s32 offsetY;
     s32 offsetZ;
@@ -29,42 +40,42 @@ struct FieldObj *obj_load_def(u16 objList, u8 index, struct FieldObj *obj)
     u32 enabled;
     u32 number;
 
-    entry = ROOM_OBJS_DEFS(*(gRoomObjLists + objList)) + index * OBJ_DEF_SIZE;
-    offsetX = entry[3] & 0x1F;
-    x = PIXELS(CELL_PIXELS(entry[0]) + ((entry[3] & 0x10) ? NEGATIVE_OFFSET(offsetX) : offsetX));
-    offsetY = entry[4] & 0x1F;
-    y = PIXELS(CELL_PIXELS(entry[1]) + ((entry[4] & 0x10) ? NEGATIVE_OFFSET(offsetY) : offsetY));
-    offsetZ = ((entry[4] >> 2) & 0x18) | (entry[3] >> 5);
-    z = PIXELS((entry[2] & 0x7F) * 8 + ((entry[4] & 0x40) ? NEGATIVE_OFFSET(offsetZ) : offsetZ));
+    def = ROOM_OBJS_DEFS(*(gRoomObjLists + objList)) + index;
+    offsetX = DEF_BITS(def->offsetX, 0, 5);
+    x = PIXELS(CELL_PIXELS(def->cellX) + ((def->offsetX & 0x10) ? NEGATIVE_OFFSET(offsetX) : offsetX));
+    offsetY = DEF_BITS(def->offsetY, 0, 5);
+    y = PIXELS(CELL_PIXELS(def->cellY) + ((def->offsetY & 0x10) ? NEGATIVE_OFFSET(offsetY) : offsetY));
+    offsetZ = ((def->offsetY >> 2) & 0x18) | (def->offsetX >> 5);
+    z = PIXELS(DEF_BITS(def->cellZ, 0, 7) * 8 + ((def->offsetY & 0x40) ? NEGATIVE_OFFSET(offsetZ) : offsetZ));
     obj_place(obj, x, y, z, 1, 0);
-    enabled = entry[0x10] & 1;
+    enabled = DEF_BITS(def->flags[0], 0, 1);
     obj->active = enabled;
     obj->visible = enabled;
-    FIELD_OBJ_SET(obj, trigger, (entry[0x10] >> 1) & 7)
-    FIELD_OBJ_SET(obj, turnsToBro, (entry[0x10] >> 4) & 1)
-    FIELD_OBJ_SET(obj, solidToBros, (entry[0x10] >> 5) & 1)
-    FIELD_OBJ_SET(obj, stoppedByBros, (entry[0x10] >> 6) & 1)
-    obj->touchable = (entry[0x10] >> 7) & 1;
-    FIELD_OBJ_SET(obj, stoppedByObjs, entry[0x11] & 1)
-    FIELD_OBJ_SET(obj, solidToObjs, (entry[0x11] >> 1) & 1)
-    FIELD_OBJ_SET(obj, stoppedByTiles, (entry[0x11] >> 2) & 1)
-    FIELD_OBJ_SET(obj, autoPriority, (entry[0x11] >> 3) & 1)
-    FIELD_OBJ_SET(obj, allowsActions, (entry[0x12] >> 7) & 1)
-    FIELD_OBJ_SET(obj, airborne, (entry[0x11] >> 4) & 1)
-    FIELD_OBJ_SET(obj, followsFloor, (entry[0x11] >> 5) & 1)
-    FIELD_OBJ_SET(obj, activeOffscreen, (entry[0x11] >> 6) & 1)
-    FIELD_OBJ_SET(obj, type, (entry[0x12] >> 3) & 7)
-    FIELD_OBJ_SET(obj, ownPaletteAnim, (entry[0x11] >> 7) & 1)
-    obj->standable = (entry[0x12] >> 6) & 1;
-    number = entry[5] & 0x7F;
-    obj->spriteKindIndex = (number == 0x7F) ? 0xFF : number;
-    number = entry[6] & 0x3F;
-    obj->spriteExtraIndex = (number == 0x3F) ? 0xFF : number;
-    FIELD_OBJ_SET(obj, hasTileMap, (entry[2] >> 7) & 1);
-    obj->defaultRecord = entry[7];
-    obj->defWord0 = DEF_WORD(entry + 8);
-    obj->defWord1.word = OBJ_DEF_WORD1(entry);
-    if ((obj->shadowKind = entry[0x12] & 7) == SHADOW_NONE)
+    FIELD_OBJ_SET(obj, trigger, DEF_BITS(def->flags[0], 1, 3))
+    FIELD_OBJ_SET(obj, turnsToBro, DEF_BITS(def->flags[0], 4, 1))
+    FIELD_OBJ_SET(obj, solidToBros, DEF_BITS(def->flags[0], 5, 1))
+    FIELD_OBJ_SET(obj, stoppedByBros, DEF_BITS(def->flags[0], 6, 1))
+    obj->touchable = DEF_BITS(def->flags[0], 7, 1);
+    FIELD_OBJ_SET(obj, stoppedByObjs, DEF_BITS(def->flags[1], 0, 1))
+    FIELD_OBJ_SET(obj, solidToObjs, DEF_BITS(def->flags[1], 1, 1))
+    FIELD_OBJ_SET(obj, stoppedByTiles, DEF_BITS(def->flags[1], 2, 1))
+    FIELD_OBJ_SET(obj, autoPriority, DEF_BITS(def->flags[1], 3, 1))
+    FIELD_OBJ_SET(obj, allowsActions, DEF_BITS(def->flags[2], 7, 1))
+    FIELD_OBJ_SET(obj, airborne, DEF_BITS(def->flags[1], 4, 1))
+    FIELD_OBJ_SET(obj, followsFloor, DEF_BITS(def->flags[1], 5, 1))
+    FIELD_OBJ_SET(obj, activeOffscreen, DEF_BITS(def->flags[1], 6, 1))
+    FIELD_OBJ_SET(obj, type, DEF_BITS(def->flags[2], 3, 3))
+    FIELD_OBJ_SET(obj, ownPaletteAnim, DEF_BITS(def->flags[1], 7, 1))
+    obj->standable = DEF_BITS(def->flags[2], 6, 1);
+    number = DEF_BITS(def->spriteKind, 0, 7);
+    obj->spriteKindIndex = (number == NO_DEF_SPRITE_KIND) ? NO_SPRITE_KIND : number;
+    number = DEF_BITS(def->spriteExtra, 0, 6);
+    obj->spriteExtraIndex = (number == NO_DEF_SPRITE_EXTRA) ? 0xFF : number;
+    FIELD_OBJ_SET(obj, hasTileMap, DEF_BITS(def->cellZ, 7, 1));
+    obj->defaultRecord = def->defaultRecord;
+    obj->defWord0 = DEF_WORD(def->word0);
+    obj->defWord1.word = DEF_WORD(def->word1);
+    if ((obj->shadowKind = DEF_BITS(def->flags[2], 0, 3)) == SHADOW_NONE)
     {
         obj->shadowKind = SHADOW_SMALL;
         obj->hasShadow = 0;
@@ -81,17 +92,17 @@ struct FieldObj *obj_load_def(u16 objList, u8 index, struct FieldObj *obj)
  * comes from the enemy. */
 void enemy_body_load_def(u8 index, struct FieldObj *source, struct FieldObj *obj)
 {
-    const u8 *entry;
+    const struct EnemyBodyDef *def;
 
-    entry = ENEMY_BODY_DEFS + index * ENEMY_BODY_DEF_SIZE;
+    def = ENEMY_BODY_DEFS + index;
     obj->active = 0;
     obj->visible = 0;
-    obj->tileBoxWidth = PIXELS(entry[5]);
-    obj->tileBoxHeight = PIXELS(entry[6]);
-    obj->tileBoxDepth = PIXELS(entry[7]);
-    obj->boxWidth = PIXELS(entry[2]);
-    obj->boxHeight = PIXELS(entry[3]);
-    obj->boxDepth = PIXELS(entry[4]);
+    obj->tileBoxWidth = PIXELS(def->tileBoxWidth);
+    obj->tileBoxHeight = PIXELS(def->tileBoxHeight);
+    obj->tileBoxDepth = PIXELS(def->tileBoxDepth);
+    obj->boxWidth = PIXELS(def->boxWidth);
+    obj->boxHeight = PIXELS(def->boxHeight);
+    obj->boxDepth = PIXELS(def->boxDepth);
     FIELD_OBJ_SET(obj, trigger, source->trigger)
     obj->turnsToBro = source->turnsToBro;
     obj->solidToBros = source->solidToBros;
@@ -114,7 +125,8 @@ void enemy_body_load_def(u8 index, struct FieldObj *source, struct FieldObj *obj
     obj->defaultRecord = source->defaultRecord;
     obj->defWord0 = source->defWord0;
     obj->defWord1.word = source->defWord1.word;
-    if ((obj->shadowKind = entry[0x12] & 7) == SHADOW_NONE)
+    /* sic: as in the definition of an object, but this one is shorter: it is a byte of a later entry */
+    if ((obj->shadowKind = DEF_BITS(((const struct ObjDef *)def)->flags[2], 0, 3)) == SHADOW_NONE)
     {
         obj->shadowKind = SHADOW_SMALL;
         obj->hasShadow = 0;
@@ -134,20 +146,20 @@ extern u8 *const gRoomBlockTables[];
 bool enemy_find_body_def(u16 objList, u8 *index, struct FieldObj *obj)
 {
     u16 *sprites;
-    u8 *entry;
+    const struct EnemyBodyDef *def;
     u16 sprite;
     u16 bodySprite;
 
     sprites = (u16 *)ROOM_OBJS_SPRITES(*(gRoomObjLists + objList));
-    entry = (u8 *)(ENEMY_BODY_DEFS);
+    def = ENEMY_BODY_DEFS;
     sprite = sprites[obj->spriteKindIndex];
-    bodySprite = entry[1] << 8 | entry[0];
+    bodySprite = def->sprite[1] << 8 | def->sprite[0];
     for (*index = 0; bodySprite != 0; (*index)++)
     {
         if (bodySprite == sprite)
             return true;
-        entry += ENEMY_BODY_DEF_SIZE;
-        bodySprite = entry[1] << 8 | entry[0];
+        def++;
+        bodySprite = def->sprite[1] << 8 | def->sprite[0];
     }
     return false;
 }
@@ -155,13 +167,11 @@ bool enemy_find_body_def(u16 objList, u8 *index, struct FieldObj *obj)
 /* The enum FieldObjType of entry `index` of a room's list; the first two are the bros. */
 u32 room_objs_type(u16 objList, u8 index)
 {
-    u8 *defs;
-    u8 *def;
+    const struct ObjDef *def;
 
     if (index <= 1)
         return FIELD_OBJ_BRO;
-    defs = ROOM_OBJS_DEFS(*(gRoomObjLists + objList));
-    def = defs + index * OBJ_DEF_SIZE;
+    def = ROOM_OBJS_DEFS(*(gRoomObjLists + objList)) + index;
     return OBJ_DEF_TYPE(def);
 }
 

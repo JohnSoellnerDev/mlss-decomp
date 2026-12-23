@@ -361,7 +361,7 @@ void fire_bros_unloaded_hit(struct Actor *self)
         play_sound(SE_BUMP, -1);
         HIT_TARGET(luigi, target,
                    HIT_MARIO | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(0) | HIT_PIERCES | HIT_POPUP_ON_GROUND);
-        SPAWN_HIT_EFFECT_AT(0x7D, target, 0, 0);
+        SPAWN_HIT_EFFECT_AT(EFFECT_FIRE_HIT_BIG, target, 0, 0);
         HERO_PLAY_ONCE(luigi, LUIGI_FIRE_RUN, SPRITE_LUIGI_FIRE);
         self->state = fire_bros_unloaded_stop;
     }
@@ -539,7 +539,7 @@ void fire_bros_missed_hit(struct Actor *self)
         play_sound(SE_HIT, -1);
         HIT_TARGET(luigi, target,
                    HIT_MARIO | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(1) | HIT_PIERCES | HIT_POPUP_ON_GROUND);
-        SPAWN_HIT_EFFECT_AT(0x7D, target, 0, 0);
+        SPAWN_HIT_EFFECT_AT(EFFECT_FIRE_HIT_BIG, target, 0, 0);
         HERO_PLAY_ONCE(luigi, LUIGI_FIRE_RUN, SPRITE_LUIGI_FIRE);
         self->state = fire_bros_missed_stop;
     }
@@ -667,7 +667,7 @@ void fire_bros_ball_fly(struct Actor *self)
                    HIT_MARIO | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(2) | HIT_FIRE | HIT_PIERCES |
                        HIT_REACHES | HIT_POISONS_SHORT | HIT_POPUP_ON_BODY);
     self->count++;
-    SPAWN_HIT_EFFECT_AT(0x6A, target, 0, 0);
+    SPAWN_HIT_EFFECT_AT(EFFECT_FIRE_HIT, target, 0, 0);
     actor_release(self);
     if (mario->child != NULL)
         return;
@@ -959,7 +959,7 @@ void fire_adv_missed_ball_hit(struct Actor *self)
                        HIT_MARIO | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(3) | HIT_FIRE | HIT_PIERCES |
                            HIT_REACHES | HIT_POISONS_SHORT | HIT_POPUP_ON_BODY);
         mario->child->count++;
-        SPAWN_HIT_EFFECT_AT(0x7D, target, 0, 0);
+        SPAWN_HIT_EFFECT_AT(EFFECT_FIRE_HIT_BIG, target, 0, 0);
         self->state = fire_adv_missed_ball_end;
     }
 }
@@ -1052,7 +1052,7 @@ void fire_adv_ball_fly(struct Actor *self)
                    HIT_MARIO | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(2) | HIT_FIRE | HIT_PIERCES |
                        HIT_REACHES | HIT_POISONS_SHORT | HIT_POPUP_ON_BODY);
     self->count++;
-    SPAWN_HIT_EFFECT_AT(0x6A, target, 0, 0);
+    SPAWN_HIT_EFFECT_AT(EFFECT_FIRE_HIT, target, 0, 0);
     self->state = fire_bros_ball_end;
 }
 
@@ -1254,7 +1254,7 @@ void fire_adv_weak_ball_hit(struct Actor *self)
             case 4:
             case 6:
             case 8:
-                SPAWN_EFFECT_AT(0x7D, target, 0, 0);
+                SPAWN_EFFECT_AT(EFFECT_FIRE_HIT_BIG, target, 0, 0);
                 break;
             default:
                 SPAWN_EFFECT_AT(0, target, 0, 0);
@@ -1380,19 +1380,19 @@ void fire_adv_good_ball_hit(struct Actor *self)
             switch (self->sprite->anim)
             {
             case 3:
-                SPAWN_EFFECT_AT(0x2EAC, target, 0, 0);
+                SPAWN_EFFECT_AT(EFFECT_BURNING_BRO_HIT, target, 0, 0);
                 break;
             case 5:
-                SPAWN_EFFECT_AT(0x2EC5, target, 0, 0);
+                SPAWN_EFFECT_AT(EFFECT_BURNING_BRO_HIT_2, target, 0, 0);
                 break;
             case 7:
-                SPAWN_EFFECT_AT(0x2EE3, target, 0, 0);
+                SPAWN_EFFECT_AT(EFFECT_BURNING_BRO_HIT_3, target, 0, 0);
                 break;
             case 9:
-                SPAWN_EFFECT_AT(0x2F01, target, 0, 0);
+                SPAWN_EFFECT_AT(EFFECT_BURNING_BRO_HIT_4, target, 0, 0);
                 break;
             case 11:
-                SPAWN_EFFECT_AT(0x2F1F, target, 0, 0);
+                SPAWN_EFFECT_AT(EFFECT_BURNING_BRO_HIT_5, target, 0, 0);
                 break;
             default:
                 SPAWN_EFFECT_AT(0, target, 0, 0);

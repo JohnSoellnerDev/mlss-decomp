@@ -32,15 +32,16 @@ void shadow_upload_tiles(void)
 static inline void palette_brighten(u16 *to, u16 *from)
 {
     s32 n;
-    u32 add = 0x04430443; /* red 3, green 2, blue 1 */
-    u32 fix = 0x3DEF3DEF;
+    u32 add = TWICE(RGB(3, 2, 1));
+    u32 fix = TWICE(RGB(15, 15, 15));
     u32 *dst = (u32 *)to;
     u32 *src = (u32 *)from;
 
     for (n = 0; n < 8; n++)
     {
         u32 c = *src;
-        int carry = ((((c & add) << 1) + ((c ^ add) & 0x7BDE7BDE)) & 0x84208420) >> 5;
+        int carry = ((((c & add) << 1) + ((c ^ add) & TWICE(RGB(30, 30, 30)))) & 0x84208420) >>
+                    5; /* the bit above each channel */
 
         carry = (carry + fix) ^ fix;
         c += add;
@@ -75,14 +76,14 @@ void place_layer_tile(s32 x, s32 y, s32 z, u32 layer, u32 slot)
     col = (x + scrollX) / 8;
     scrollY = BG_SCROLL_BUF(layer)[1] + 4;
     row = (y + scrollY) / 8;
-    idx = col & 0x1F;
+    idx = col & 31;
     if (bgcnt & BGCNT_TXT512x256)
     {
-        col &= 0x3F;
+        col &= 63;
         if (col >= 32)
-            idx += 0x400;
+            idx += BG_MAP_SIZE / 2;
     }
-    idx += (row & ((bgcnt & BGCNT_TXT256x512) ? 0x3F : 0x1F)) * 32;
+    idx += (row & ((bgcnt & BGCNT_TXT256x512) ? 63 : 31)) * 32;
     map = BG_MAP((bgcnt >> 8) & 0x1F);
     tile0 = map[idx];
     tile1 = map[idx + 1];

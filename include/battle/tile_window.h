@@ -6,6 +6,9 @@
 struct TileWindow;
 
 /* Clears tile `n` of `tiles` (u32 *, 8 words a tile). */
+/* The colour of a text or of the ground of a slot, and the palette the slot gets */
+#define SLOT_COLOR(palette, color) ((palette) << 4 | (color))
+
 #define CLEAR_TILE(tiles, n)      \
     {                             \
         (tiles)[(n) * 8 + 0] = 0; \

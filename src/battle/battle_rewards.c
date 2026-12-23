@@ -210,23 +210,23 @@ void reward_icons_draw(void)
     count = gWorld->status.count;
     for (i = 0, sys2 = &gSys; i < count; i++)
     {
-        switch (gWorkBuf->rewards[i] >> 7)
+        switch (GOODS_KIND(gWorkBuf->rewards[i]))
         {
         case GOODS_BADGE:
             icon = 12;
             break;
         case GOODS_PANTS:
-            icon = (gPantsTable + (gWorkBuf->rewards[i] & 0x7F))->wearers + 12;
+            icon = (gPantsTable + GOODS_NUMBER(gWorkBuf->rewards[i]))->wearers + 12;
             break;
         case GOODS_BEAN:
-            icon = (gWorkBuf->rewards[i] & 0x7F) + 8;
+            icon = GOODS_NUMBER(gWorkBuf->rewards[i]) + 8;
             break;
         case GOODS_ITEM:
-            icon = (gItemTable + (gWorkBuf->rewards[i] & 0x7F))->icon;
+            icon = (gItemTable + GOODS_NUMBER(gWorkBuf->rewards[i]))->icon;
             break;
         }
-        *dst++ = (i * 11 + 0x32) & 0xFF;
-        *dst++ = 0x77;
+        *dst++ = OAM_Y(i * 11 + 50);
+        *dst++ = OAM_X(119);
         *dst = (icon + 168) | (((icon == 5 || icon == 7 || icon == 8 || icon == 9) + 11) << 12);
         dst += 2;
     }

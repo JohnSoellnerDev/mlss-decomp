@@ -477,8 +477,8 @@ void command_ring_update(struct CommandRing *ring)
             dx = (ringRadius * SINE(ownAngle)) / 256;
             dy = (ringRadius * COSINE(ownAngle)) / 256 - RING_RADIUS;
             scale = RING_SCALE(dy);
-            slot->posX = activeX + (dx * scale) / 0x1000;
-            slot->posY = activeY + (scale * RING_EYE_HEIGHT) / 0x1000 - RING_EYE_HEIGHT;
+            slot->posX = activeX + (dx * scale) / 4096;
+            slot->posY = activeY + (scale * RING_EYE_HEIGHT) / 4096 - RING_EYE_HEIGHT;
             slot->targetX = activeX + dx;
             slot->targetY = activeX + dy;
         }
@@ -486,7 +486,7 @@ void command_ring_update(struct CommandRing *ring)
         {
             scale = RING_SCALE(ringRadius - RING_RADIUS);
             slot->posX = activeX;
-            slot->posY = activeY + (scale * RING_EYE_HEIGHT) / 0x1000 - RING_EYE_HEIGHT;
+            slot->posY = activeY + (scale * RING_EYE_HEIGHT) / 4096 - RING_EYE_HEIGHT;
         }
 
         if (i == index && state == CMD_BLOCK_STATE_NORMAL)
@@ -559,7 +559,7 @@ void command_ring_draw_labels(void)
                 kind -= COMMAND_GREYED;
             posX = pic->x;
             posY = pic->y;
-            tile = gCommandLabelTiles[kind] + 0x5D;
+            tile = gCommandLabelTiles[kind] + 93;
             if (kind == COMMAND_FLEE)
             {
                 attrX = OAM_X(posX - 8);
@@ -1093,7 +1093,7 @@ void hint_window_show_text(struct HintWindow *task)
     task->holdTime = 0;
     tile_slot_set(gWorld->tileWindow, 4, 0, 15, 17, 17, 2);
     tile_slot_draw_frame(gWorld->tileWindow, 5, 4, 4);
-    tile_slot_fill(gWorld->tileWindow, 4, 0x90);
+    tile_slot_fill(gWorld->tileWindow, 4, SLOT_COLOR(9, 0));
     tiles = tile_slot_tiles(gWorld->tileWindow, 4);
     printer = &gWorld->hintText;
     text_printer_setup(printer, tiles, 17, 0, 0, 0, 1, 2, 1, 3);
@@ -1135,8 +1135,8 @@ void hint_window_scroll_text(struct RasterNode *task)
         /* the text moves one tile to the left, the last column is cleared */
         tiles = tile_slot_tiles(gWorld->tileWindow, 4);
         MEM_COPY(tiles + 8, tiles, 33 * TILE_SIZE_4BPP);
-        CLEAR_TILE(tiles, 0x10);
-        CLEAR_TILE(tiles, 0x21);
+        CLEAR_TILE(tiles, 16);
+        CLEAR_TILE(tiles, 33);
         printer = &gWorld->hintText;
         if (*printer->text != 0)
         {
@@ -1397,7 +1397,7 @@ void list_window_fill(struct ListWindow *list)
                 tile_slot_set(gWorld->tileWindow, 2, 0, gListWindowX[kind] + 1, gListWindowY[kind] + 1,
                               gListWindowWidth[kind], gListWindowHeight[kind] - 2 < units ? 9 : units + 2);
                 tile_slot_draw_frame(gWorld->tileWindow, 3, 2, 2);
-                tile_slot_fill(gWorld->tileWindow, 2, 0x90);
+                tile_slot_fill(gWorld->tileWindow, 2, SLOT_COLOR(9, 0));
                 list->fn = list_window_upload;
             }
             else
@@ -1439,7 +1439,7 @@ void list_window_draw_sprites(struct ListWindow *list)
         top = gListWindowY[LIST_BROS] * 8;
         *oam++ = OAM_Y(gWorld->listRow[LIST_BROS] * LIST_ROW_HEIGHT + top + 6) | OAM_WIDE;
         *oam++ = OAM_X(gListWindowX[LIST_BROS] * 8 + 104) | OAM_SIZE(2);
-        *oam++ = OAM_PALETTE(13) | 0x9D;
+        *oam++ = OAM_PALETTE(13) | 157;
         oam++;
         gSys.oamCur = oam;
         break;
@@ -1464,8 +1464,8 @@ void list_window_draw_sprites(struct ListWindow *list)
                 entry -= gWorld->itemCount;
             icon = gItemTable[gWorld->items[entry]].icon;
             *oam++ = OAM_Y(y + 33);
-            *oam++ = 0x6E;
-            *oam = (icon + 0xA8) | OAM_PALETTE(((icon == 5 || icon == 7) ? 1 : 0) + 11);
+            *oam++ = OAM_X(110);
+            *oam = (icon + 168) | OAM_PALETTE(((icon == 5 || icon == 7) ? 1 : 0) + 11);
             oam += 2;
         }
         gSys.oamCur = oam;
@@ -1580,7 +1580,7 @@ void info_line_open(void)
     info_line_release();
     tile_slot_set(tile_window(), 0, zero, 13, zero, 18, 3);
     tile_slot_draw_frame(tile_window(), 1, 0, 0);
-    tile_slot_draw_text(tile_window(), 0, 7, 6, (void *)zero, 0x91);
+    tile_slot_draw_text(tile_window(), 0, 7, 6, (void *)zero, SLOT_COLOR(9, 1));
     slideOut = raster_line_add(info_line_slide_in, 0, NULL);
     slideOut->slide = 24;
     raster_line_add(info_line_slide_in_gap, 2, NULL)->link = slideOut;
@@ -1656,7 +1656,7 @@ struct TaskNode *hp_panel_create(u32 index)
         panel->x = 4;
     panel->y = 160;
     panel->index = 0;
-    panel->step = 0xFFFF;
+    panel->step = -1;
     gWorld->hpPanels[index] = panel;
     return panel;
 }
@@ -1756,7 +1756,7 @@ void hp_panel_draw(struct TaskNode *panel)
         s16 idx;
         s32 sel;
 
-        if ((gWorld->frameCount & 0x3F) == 0x20)
+        if (gWorld->frameCount % 64 == 32)
         {
             do
             {
@@ -1777,27 +1777,27 @@ void hp_panel_draw(struct TaskNode *panel)
             u32 tileAttr;
 
             oam++;
-            if ((gWorld->frameCount & 0x3F) < 0x20)
+            if (gWorld->frameCount % 64 < 32)
                 bob = 1;
             bobAttr = OAM_Y(y - 8 + (s8)((sel & 1) ? bob << 1 : -(bob << 1))) | OAM_TALL;
             *p = bobAttr;
             *oam++ = OAM_X(x + 39);
-            *oam = ((idx & 1) * 2 + 0x95) | OAM_PALETTE(12);
+            *oam = ((idx & 1) * 2 + 149) | OAM_PALETTE(12);
             oam += 2;
             *oam++ = OAM_Y(y - 8);
             *oam++ = OAM_X(x + 25) | OAM_SIZE(1);
-            tileAttr = ((idx / 2) * 4 + 0x89) | (idx <= 3 ? OAM_PALETTE(11) : OAM_PALETTE(12));
+            tileAttr = ((idx / 2) * 4 + 137) | (idx <= 3 ? OAM_PALETTE(11) : OAM_PALETTE(12));
             *oam = tileAttr;
             oam += 2;
         }
     }
     else
     {
-        panel->step = 0xFFFF;
+        panel->step = -1;
     }
     *oam++ = OAM_Y(y) | OAM_WIDE;
     *oam++ = OAM_X(x) | OAM_SIZE(3);
-    *oam = OAM_PALETTE(pal) | 0x6F;
+    *oam = OAM_PALETTE(pal) | 111;
     gSys.oamCur = oam + 2;
 }
 
@@ -1874,7 +1874,7 @@ void hp_panel_draw_with_max(struct TaskNode *panel)
         oam = gSys.oamCur;
         *oam++ = OAM_Y(y) | OAM_WIDE;
         *oam++ = OAM_X(x) | OAM_SIZE(3);
-        *oam++ = OAM_PALETTE(pal) | 0x6F;
+        *oam++ = OAM_PALETTE(pal) | 111;
         oam++;
         gSys.oamCur = oam;
     }
@@ -2313,7 +2313,7 @@ void hp_panel_set_mode(u32 index, u32 mode)
     if (panel != NULL && panel->index != mode)
     {
         panel->index = mode;
-        dma_copy_or_queue(gWorld->tileBank + (((mode * 3) << 8) + 0x1880), OBJ_TILES(0x6F),
+        dma_copy_or_queue(gWorld->tileBank + (((mode * 3) << 8) + 196 * TILE_SIZE_4BPP), OBJ_TILES(111),
                           24 * TILE_SIZE_4BPP, 32, DMA_NEXT_VBLANK);
         switch ((s32)mode)
         {
@@ -2335,7 +2335,8 @@ void hp_panel_set_mode(u32 index, u32 mode)
 
 void hp_panel_load_tiles(void)
 {
-    queue_tile_upload(0, battle_picture(gBattlePictureIds[7]), gWorld->tileBank + 0x1880, 0x900, NULL, 0);
+    queue_tile_upload(0, battle_picture(gBattlePictureIds[7]), gWorld->tileBank + 196 * TILE_SIZE_4BPP,
+                      72 * TILE_SIZE_4BPP, NULL, 0);
 }
 
 void hp_panels_create(void)
@@ -2530,7 +2531,7 @@ void info_line_show_centered(void *text)
     tile_slot_set(gWorld->tileWindow, 0, 0, 0, 0, 14, 3);
     tile_slot_draw_frame(gWorld->tileWindow, 1, 0, 1);
     width = measure_text(3, text, 0);
-    tile_slot_draw_text(gWorld->tileWindow, 0, 96 - width, 6, text, 145);
+    tile_slot_draw_text(gWorld->tileWindow, 0, 96 - width, 6, text, SLOT_COLOR(9, 1));
 }
 
 void info_line_release(void)
@@ -2544,7 +2545,7 @@ void info_line_show(void *text)
     info_line_release();
     tile_slot_set(gWorld->tileWindow, 0, 0, 13, 0, 18, 3);
     tile_slot_draw_frame(gWorld->tileWindow, 1, 0, 0);
-    tile_slot_draw_text(gWorld->tileWindow, 0, 7, 6, text, 0x91);
+    tile_slot_draw_text(gWorld->tileWindow, 0, 7, 6, text, SLOT_COLOR(9, 1));
 }
 
 /* At once, when the level changes */
@@ -2661,7 +2662,7 @@ u32 command_block_put_back(void)
     {
     }
     return (u32)command_block_fly(held, gWorld->active->body.baseX, gWorld->active->body.baseY, RING_BLOCK_Z,
-                                  0x3800);
+                                  PIXELS(56));
 }
 
 /* The picked block leaves the ring and waits at the bro's side. */
@@ -2675,7 +2676,7 @@ u32 command_block_take_out(void)
 
     gWorld->takenBlock[0] = block;
     gWorld->commandBlocks[index] = none;
-    return (u32)command_block_fly(block, active->body.baseX - PIXELS(32), targetY, 0, 0x3800);
+    return (u32)command_block_fly(block, active->body.baseX - PIXELS(32), targetY, 0, PIXELS(56));
 }
 
 void command_block_hop(void)

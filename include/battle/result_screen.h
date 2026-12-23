@@ -25,6 +25,14 @@ struct ResultGain
 
 /* A number of the result screen that counts up by a gain (result_count_add), a task of
  * World.drawTasks. */
+/* The highest number that is shown (BCD) */
+#define LIMIT_3_DIGITS 0x999
+#define LIMIT_4_DIGITS 0x9999
+#define LIMIT_6_DIGITS 0x999999
+/* ResultCount.limit of the ones that do not fit there */
+#define LIMIT_IS_4_DIGITS -2
+#define LIMIT_IS_6_DIGITS -1
+
 struct ResultCount
 {
     struct ResultCount *next;
@@ -41,7 +49,7 @@ struct ResultCount
     s16 x;
     s16 y;
     s16 arrowX;
-    s16 limit; /* -1: 999999, -2: 9999, else the number itself */
+    s16 limit; /* LIMIT_3_DIGITS, or LIMIT_IS_4_DIGITS, LIMIT_IS_6_DIGITS */
     u8 filler1A[2];
 };
 

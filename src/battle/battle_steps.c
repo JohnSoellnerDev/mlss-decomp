@@ -130,7 +130,7 @@ void reward_add_mushrooms(void)
         tier++;
     if (roll > 97)
         tier++;
-    reward_add(0x200, tier);
+    reward_add(GOODS_ID(GOODS_ITEM, ITEM_MUSHROOM), tier);
 }
 
 /* Adds one of the two items an enemy may drop: the first for certain (sure != 0), else the second when a roll
@@ -249,7 +249,7 @@ void level_up_show_stats(struct TaskNode *owner)
 {
     REG_BUF_BG3HOFS = 0;
     tile_window_copy_rect(gWorld->tileWindow, 0, 12, 5, 6, 12,
-                          BATTLE_PICTURE(gBattlePictureIds[PICTURE_STAT_BARS]), 0x9200);
+                          BATTLE_PICTURE(gBattlePictureIds[PICTURE_STAT_BARS]), TILEMAP_PALETTE(9) | 512);
     gWorld->levelUpBorder = task_list_add(&gWorld->lateTasks, level_up_border_start);
     owner->fn = level_up_count_stats;
     play_sound(SE_STATS_COUNT, -1);

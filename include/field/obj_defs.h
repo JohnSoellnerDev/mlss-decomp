@@ -11,8 +11,6 @@ struct RoomZoneTable;
  * tables. */
 #define ROOM_OBJS_SPRITES(header) ((header) - (((header)[3] << 8) | (header)[2]))
 #define ROOM_OBJS_PALETTES(header) ((header) - (((header)[5] << 8) | (header)[4]))
-#define ROOM_OBJS_DEFS(header) ((header) - (((header)[7] << 8) | (header)[6]))
-#define OBJ_DEF_SIZE 20
 
 /* A word of a definition, which need not be aligned */
 #define DEF_WORD(bytes) (((bytes)[3] << 24) | ((bytes)[2] << 16) | ((bytes)[1] << 8) | (bytes)[0])
@@ -21,9 +19,34 @@ struct RoomZoneTable;
  * a negative one. */
 #define NEGATIVE_OFFSET(bits) ((bits) | -0x20)
 
-/* Parts of a definition: enum FieldObjType, and what becomes FieldObj.defWord1 */
-#define OBJ_DEF_TYPE(def) (((def)[0x12] >> 3) & 7)
-#define OBJ_DEF_WORD1(def) DEF_WORD((def) + 0xC)
+/* The definition of an object. All in bytes, as it need not be aligned; several values share some of them. */
+struct ObjDef
+{
+    /* 00 */ u8 cellX;
+    /* 01 */ u8 cellY;
+    /* 02 */ u8 cellZ;   /* bits 0-6: in half cells, 7: hasTileMap */
+    /* 03 */ u8 offsetX; /* bits 0-4: from the cell, 5-7: the lower bits of the offset along z */
+    /* 04 */ u8 offsetY; /* bits 0-4: from the cell, 5-6: the upper bits of the offset along z */
+    /* 05 */ u8 spriteKind;  /* bits 0-6, NO_DEF_SPRITE_KIND */
+    /* 06 */ u8 spriteExtra; /* bits 0-5, NO_DEF_SPRITE_EXTRA */
+    /* 07 */ u8 defaultRecord;
+    /* 08 */ u8 word0[4]; /* FieldObj.defWord0 */
+    /* 0C */ u8 word1[4]; /* FieldObj.defWord1 */
+    /* 10 */ u8 flags[3]; /* see obj_load_def */
+    /* 13 */ u8 unk13;
+};
+
+#define NO_DEF_SPRITE_KIND 0x7F
+#define NO_DEF_SPRITE_EXTRA 0x3F
+
+/* Bits of a byte: `count` of them from `first` on */
+#define DEF_BITS(byte, first, count) (((byte) >> (first)) & ((1 << (count)) - 1))
+
+/* enum FieldObjType */
+#define OBJ_DEF_TYPE(def) DEF_BITS((def)->flags[2], 3, 3)
+
+/* The definitions of a room; header: the one of its list */
+#define ROOM_OBJS_DEFS(header) ((const struct ObjDef *)((header) - (((header)[7] << 8) | (header)[6])))
 
 struct FieldObj *obj_load_def(u16 objList, u8 index, struct FieldObj *obj);
 void enemy_body_load_def(u8 index, struct FieldObj *source, struct FieldObj *obj);

@@ -53,7 +53,7 @@ void game_over_show_text(struct TaskNode *owner)
         gWorld->nameSign = menu;
         sprite_show(menu);
         menu->x = 120;
-        menu->y = 0xFFF0; /* -16: just above the screen, game_over_text_falls brings it down */
+        menu->y = -16; /* just above the screen, game_over_text_falls brings it down */
         menu->depth = 0;
         menu->flags.hold = 1;
         bgMask = ALL_PALETTES;
@@ -234,7 +234,7 @@ void game_over_start(void)
     world->turnFlags.menuOpen = 1;
     load_sprite_tiles(SPRITE_GAME_OVER);
     load_sprite_tile_map(SPRITE_GAME_OVER);
-    MEM_FILL(0x80008000, BG_MAP(31), SCREEN_MAP_SIZE);
+    MEM_FILL(TWICE(TILEMAP_PALETTE(8)), BG_MAP(31), SCREEN_MAP_SIZE);
     text = late_task_add(game_over_show_text, NULL);
     text->timer = 0;
 }

@@ -130,7 +130,7 @@ void unused_motion_start(struct Actor *m)
     m->flags.absTarget = 0;
     m->motionSpeed = 0;
     m->motionStart = 0;
-    m->progress = 0x100;
+    m->progress = FIXED(1);
 }
 
 u32 unused_fall_step(struct Actor *obj)
@@ -223,7 +223,7 @@ void shadow_sprite_place(struct ShadowSprite *self, s32 off_x, s32 off_y)
         self->shadow->y = self->sprite->y;
     }
     self->sprite->y += self->height / 256;
-    self->sprite->depth = self->baseDepth - (TO_PIXELS(self->z) - 0x400);
+    self->sprite->depth = self->baseDepth - (TO_PIXELS(self->z) - 1024);
 }
 
 void node_list_update_all(struct ObjList *head)

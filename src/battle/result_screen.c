@@ -97,7 +97,7 @@ void result_bros_walk_up(struct TaskNode *owner)
     tile_window_copy_rect(gWorld->tileWindow, 1, 14, 13, 7, 4, LANG_LABELS(8, 7), TILEMAP_PALETTE(8));
     DRAW_COIN_LABEL(LABEL_DIM);
     tile_slot_set(gWorld->tileWindow, 2, 0, 15, 6, 15, 11);
-    tile_slot_fill(gWorld->tileWindow, 2, 0x90);
+    tile_slot_fill(gWorld->tileWindow, 2, SLOT_COLOR(9, 0));
 
     bro = gWorld->heroes[0];
     bro_pose(bro, WIN_SPIN);
@@ -141,19 +141,19 @@ void result_draw_rewards(struct TaskNode *owner)
             icon = gWorkBuf->rewards[row];
             draw_text_number(tiles, 15, 104, row * 11 + 1, gWorkBuf->rewardCounts[row], 1, 0, NULL);
         }
-        switch (icon >> 7)
+        switch (GOODS_KIND(icon))
         {
         case GOODS_BADGE:
-            text = *gBadgeTable[0x7F & icon].names[gSysLang];
+            text = *gBadgeTable[GOODS_NUMBER(icon)].names[gSysLang];
             break;
         case GOODS_PANTS:
-            text = *gPantsTable[0x7F & icon].names[gSysLang];
+            text = *gPantsTable[GOODS_NUMBER(icon)].names[gSysLang];
             break;
         case GOODS_BEAN:
-            text = *gBeanTable[0x7F & icon].names[gSysLang];
+            text = *gBeanTable[GOODS_NUMBER(icon)].names[gSysLang];
             break;
         case GOODS_ITEM:
-            text = *gItemTable[0x7F & icon].names[gSysLang];
+            text = *gItemTable[GOODS_NUMBER(icon)].names[gSysLang];
             break;
         default:
             text = *gNoRewardTexts[gSysLang];
@@ -255,10 +255,10 @@ void result_count_draw(struct ResultCount *count)
     totalUntil = count->until & 0xFFF;
     if (count->limit > 0)
         limit = count->limit;
-    else if (count->limit == -2)
-        limit = 0x9999;
+    else if (count->limit == LIMIT_IS_4_DIGITS)
+        limit = LIMIT_4_DIGITS;
     else
-        limit = 0x999999;
+        limit = LIMIT_6_DIGITS;
     start = info->start;
     frames = info->frames;
     gainX = info->x;
@@ -342,37 +342,41 @@ void result_counts_start(struct TaskNode *owner)
     if (gWorld->heroes[1] != NULL && gWorld->heroes[0]->body.mode.side == SIDE_HERO &&
         gWorld->heroes[1]->body.mode.side == SIDE_HERO)
     {
-        gWorld->resultCounts[n] = result_count_add(owner, gWorld->expGain, bro_exp(gWorld->heroes[0]), -1, 0,
-                                                   90, 90, 20, 108, 42, 108, 64, -1234);
+        gWorld->resultCounts[n] = result_count_add(owner, gWorld->expGain, bro_exp(gWorld->heroes[0]),
+                                                   LIMIT_IS_6_DIGITS, 0, 90, 90, 20, 108, 42, 108, 64, -1234);
         n++;
-        gWorld->resultCounts[n] = result_count_add(owner, gWorld->expGain, bro_exp(gWorld->heroes[1]), -1, 0,
-                                                   90, 90, 20, 108, 90, 108, 112, -1234);
+        gWorld->resultCounts[n] =
+            result_count_add(owner, gWorld->expGain, bro_exp(gWorld->heroes[1]), LIMIT_IS_6_DIGITS, 0, 90, 90,
+                             20, 108, 90, 108, 112, -1234);
         n++;
-        gWorld->resultCounts[n] = result_count_add(owner, gWorld->coinGain, gParty->coins, -2, 0, 90, 90, 20,
-                                                   164, 110, 204, 112, -1234);
+        gWorld->resultCounts[n] = result_count_add(owner, gWorld->coinGain, gParty->coins, LIMIT_IS_4_DIGITS,
+                                                   0, 90, 90, 20, 164, 110, 204, 112, -1234);
     }
     else
     {
         if (gWorld->heroes[1] == NULL)
         {
-            gWorld->resultCounts[n] = result_count_add(owner, gWorld->expGain, bro_exp(gWorld->heroes[0]), -1,
-                                                       0, 40, 40, 20, 108, 42, 108, 64, -1234);
+            gWorld->resultCounts[n] =
+                result_count_add(owner, gWorld->expGain, bro_exp(gWorld->heroes[0]), LIMIT_IS_6_DIGITS, 0, 40,
+                                 40, 20, 108, 42, 108, 64, -1234);
             n++;
         }
         else if (gWorld->heroes[0]->body.mode.side == SIDE_HERO)
         {
-            gWorld->resultCounts[n] = result_count_add(owner, gWorld->expGain, bro_exp(gWorld->heroes[0]), -1,
-                                                       0, 90, 90, 20, 108, 42, 108, 64, -1234);
+            gWorld->resultCounts[n] =
+                result_count_add(owner, gWorld->expGain, bro_exp(gWorld->heroes[0]), LIMIT_IS_6_DIGITS, 0, 90,
+                                 90, 20, 108, 42, 108, 64, -1234);
             n++;
         }
         else
         {
-            gWorld->resultCounts[n] = result_count_add(owner, gWorld->expGain, bro_exp(gWorld->heroes[1]), -1,
-                                                       0, 90, 90, 20, 108, 90, 108, 112, -1234);
+            gWorld->resultCounts[n] =
+                result_count_add(owner, gWorld->expGain, bro_exp(gWorld->heroes[1]), LIMIT_IS_6_DIGITS, 0, 90,
+                                 90, 20, 108, 90, 108, 112, -1234);
             n++;
         }
-        gWorld->resultCounts[n] = result_count_add(owner, gWorld->coinGain, gParty->coins, -2, 0, 60, 60, 20,
-                                                   164, 110, 204, 112, -1234);
+        gWorld->resultCounts[n] = result_count_add(owner, gWorld->coinGain, gParty->coins, LIMIT_IS_4_DIGITS,
+                                                   0, 60, 60, 20, 164, 110, 204, 112, -1234);
     }
     owner->timer = 0;
     owner->fn = result_count_up;

@@ -547,7 +547,7 @@ s32 hammer_contact_check(struct Actor *obj, struct Actor *partner, s32 face)
     if (partner->part->body.sprite->oam.flipX)
         angle = (angle + FULL_TURN / 2) & 0xFFFF;
     if (angle < facing)
-        angle += 0xFFFF;
+        angle += 0xFFFF; /* FULL_TURN - 1 */
     if (angle - facing > FULL_TURN / 2)
         return CONTACT_IGNORED;
     play_sound(SE_HAMMER_HIT, -1);
@@ -814,7 +814,7 @@ void actor_play_timed(struct Actor *obj, s32 action, s32 duration)
         if (duration <= 0)
             duration = 1;
         if (duration > 126)
-            duration = 0x7F;
+            duration = 127;
         pose->animSpeed = duration;
         pose->flags.mode = ANIM_HOLD_LAST;
     }
@@ -1330,7 +1330,7 @@ u32 path_accel_step(struct Actor *obj)
 /* A straight path whose end is at progress 0x800. The actor isn't put on the end point. */
 u32 path_coarse_step(struct Actor *obj)
 {
-    s32 progress = obj->progress + ((obj->motionStart * obj->motionSpeed) / 0x800);
+    s32 progress = obj->progress + ((obj->motionStart * obj->motionSpeed) / 2048);
 
     obj->timer = obj->progress;
     obj->progress = progress;

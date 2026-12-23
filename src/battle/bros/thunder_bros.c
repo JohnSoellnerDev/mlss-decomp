@@ -212,7 +212,7 @@ void thunder_bros_missed_hit(struct Actor *self)
         HIT_TARGET(luigi, target,
                    HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(0) | HIT_THUNDER | HIT_PIERCES |
                        HIT_POPUP_ON_GROUND);
-        SPAWN_HIT_EFFECT_AT(0x6C4, target, 0, 0);
+        SPAWN_HIT_EFFECT_AT(EFFECT_THUNDER_HIT, target, 0, 0);
         HERO_START_PATH(luigi, 16);
         self->state = thunder_bros_missed_return;
     }
@@ -404,7 +404,7 @@ void thunder_bros_weak_hit(struct Actor *self)
         HIT_TARGET(luigi, target,
                    HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(1) | HIT_THUNDER | HIT_PIERCES |
                        HIT_REACHES | HIT_LOWERS_DEF | HIT_POPUP_ON_BODY);
-        SPAWN_HIT_EFFECT_AT(0x6C4, target, 0, 0);
+        SPAWN_HIT_EFFECT_AT(EFFECT_THUNDER_HIT, target, 0, 0);
         THUNDER_PLAY_ONCE(luigi, LUIGI_THUNDER_DIVE);
         self->state = thunder_bros_weak_hop;
     }
@@ -536,7 +536,7 @@ void thunder_bros_fizzled_hit(struct Actor *self)
                                HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(2) | HIT_THUNDER |
                                    HIT_PIERCES | HIT_LOWERS_DEF | HIT_POPUP_ON_GROUND);
                 luigi->count++;
-                SPAWN_HIT_EFFECT_AT(0x6D4, targetBody, 0, 0);
+                SPAWN_HIT_EFFECT_AT(EFFECT_THUNDER_HITS_ALL, targetBody, 0, 0);
             }
         }
         HERO_START_PATH(luigi, 32);
@@ -750,7 +750,7 @@ void thunder_adv_weak_hit(struct Actor *self)
                        HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(4) | HIT_THUNDER | HIT_PIERCES |
                            HIT_LOWERS_DEF | HIT_POPUP_ON_GROUND);
         luigi->count++;
-        SPAWN_HIT_EFFECT_AT(0x6C4, target, 0, 0);
+        SPAWN_HIT_EFFECT_AT(EFFECT_THUNDER_HIT, target, 0, 0);
         THUNDER_PLAY_ONCE(luigi, LUIGI_THUNDER_FALL_FLAT);
         self->state = thunder_adv_weak_wait;
     }
@@ -966,7 +966,7 @@ void thunder_adv_enemy_tossed(struct Actor *self)
                    HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(5) | HIT_THUNDER | HIT_PIERCES |
                        HIT_LOWERS_DEF | HIT_POPUP_ON_GROUND);
     luigi->count++;
-    SPAWN_HIT_EFFECT_AT(0x6C4, self, 0, 0);
+    SPAWN_HIT_EFFECT_AT(EFFECT_THUNDER_HIT, self, 0, 0);
     self->work.partner.joined = 0;
     head = self->part;
     if (head->link != NULL)
@@ -1082,7 +1082,7 @@ void thunder_adv_enemy_blasted(struct Actor *self)
                        HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(6) | HIT_THUNDER | HIT_PIERCES |
                            HIT_REACHES | HIT_LOWERS_POW | HIT_POPUP_ON_GROUND);
         luigi->count++;
-        SPAWN_HIT_EFFECT_AT(0x6C4, self, 0, 0);
+        SPAWN_HIT_EFFECT_AT(EFFECT_THUNDER_HIT, self, 0, 0);
         self->state = NULL;
         return;
     }
@@ -1092,7 +1092,7 @@ void thunder_adv_enemy_blasted(struct Actor *self)
                    HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(6) | HIT_THUNDER | HIT_PIERCES |
                        HIT_REACHES | HIT_LOWERS_POW | HIT_POPUP_ON_GROUND);
     luigi->count++;
-    SPAWN_HIT_EFFECT_AT(0x6C4, self, 0, 0);
+    SPAWN_HIT_EFFECT_AT(EFFECT_THUNDER_HIT, self, 0, 0);
 
     if (self->part->link != NULL)
     {

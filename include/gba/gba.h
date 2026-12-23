@@ -18,6 +18,7 @@
 // Colours are 5 bits each of red, green and blue, from the lowest on
 #define RGB_BLACK 0
 #define RGB_WHITE 0x7FFF
+#define RGB(red, green, blue) ((red) | (green) << 5 | (blue) << 10) // 0-31 each
 #define FADE_WHITE 0xFFFF /* the same, as the menus and scripts give it to a fade */
 #define RGB_BLUE 0x7C00 // only its blue
 
@@ -34,6 +35,7 @@
 /* Places in VRAM: tile number `tile` of a background tile block (0-3), a tile map block (0-31), a sprite tile */
 /* A colour in all eight pixels of a tile row */
 #define ALL_PIXELS(colour) ((colour) * 0x11111111u)
+#define TWICE(halfword) ((halfword) * 0x10001u) // two of them, for a fill with words
 #define TILE_SIZE_4BPP 32
 #define BG_CHAR_SIZE 0x4000
 #define BG_TILES(block, tile) ((void *)(VRAM + (block) * BG_CHAR_SIZE + (tile) * TILE_SIZE_4BPP))
