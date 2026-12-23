@@ -19,6 +19,14 @@ struct OamHalf
     u16 v;
 } __attribute__((packed, aligned(2)));
 
+struct OamAttrs
+{
+    u16 attr0;
+    struct OamHalf attr1;
+    u16 attr2;
+    u16 affine;
+};
+
 extern u8 gPaletteGrayPink[];
 extern const u32 gTileBlock5x2Table[];
 extern const u8 gSpriteHalfSizes[];
@@ -112,51 +120,49 @@ void zoom_spin_end_vblank(void)
 
 /* Turns and squeezes the sprites of the OAM buffer with the background: `centre` is where line 80 goes,
  * `slope` the height of a line there. */
-#define ZOOM_SPRITES(lineStep, centre, slope)                                             \
-    {                                                                                     \
-        s32 k;                                                                            \
-        u16 scale;                                                                        \
-        u16 oldY; /* old Y of the sprite, not used */                                     \
-        struct OamHalf a1;                                                                \
-        u32 bits;                                                                         \
-        s32 dy;                                                                           \
-        s32 y;                                                                            \
-                                                                                          \
-        scale = (lineStep) + 0x100;                                                       \
-        SET_SCALE(OAM_AFFINE(28), 0x100, scale);                                          \
-        SET_SCALE(OAM_AFFINE(29), -0x100, scale);                                         \
-        SET_SCALE(OAM_AFFINE(30), 0x100, -scale);                                         \
-        SET_SCALE(OAM_AFFINE(31), -0x100, -scale);                                        \
-        for (k = 127; k >= 0; k--)                                                        \
-        {                                                                                 \
-            memcpy(halfSizes, gSpriteHalfSizes, sizeof halfSizes);                        \
-            a1 = *(struct OamHalf *)&oam[1]; /* attr1, kept as a halfword */              \
-            bits = a1.v << 16;                                                            \
-            half = halfSizes[(bits >> 30) | ((oam[0] >> 14) << 2)];                       \
-            a0 = oam[0];                                                                  \
-            mode = oam[0] & 0x300;                                                        \
-            if (mode != 0x200)                                                            \
-            {                                                                             \
-                if (mode == 0x300)                                                        \
-                    half <<= 1;                                                           \
-                oldY = a0 & 0xFF;                                                         \
-                dy = 0x50 - ((a0 & 0xFF) + half);                                         \
-                y = (centre) - (dy * (slope)) / 0x100 - half;                             \
-                if (mode != 0)                                                            \
-                {                                                                         \
-                    oam[0] = (a0 & 0xFF00) | (y & 0xFF);                                  \
-                    mat = oamBase + ((a1.v >> 9) & 0x1F) * 16;                            \
-                    mat[15] = (mat[15] * scale) / 0x100;                                  \
-                }                                                                         \
-                else                                                                      \
-                {                                                                         \
-                    oam[0] = (a0 & 0xFF00) | (y & 0xFF) | 0x100;                          \
-                    size = a1.v & 0x3000;                                                 \
-                    oam[1] = (a1.v & 0xCFFF) + (size >> 3) + 0x3800 - ((size >> 12) & 1); \
-                }                                                                         \
-            }                                                                             \
-            oam += 4;                                                                     \
-        }                                                                                 \
+#define ZOOM_SPRITES(lineStep, centre, slope)                                                   \
+    {                                                                                           \
+        s32 k;                                                                                  \
+        u16 scale;                                                                              \
+        u16 oldY; /* old Y of the sprite, not used */                                           \
+        struct OamHalf a1;                                                                      \
+        s32 dy;                                                                                 \
+        s32 y;                                                                                  \
+                                                                                                \
+        scale = (lineStep) + 0x100;                                                             \
+        SET_SCALE(OAM_AFFINE(28), 0x100, scale);                                                \
+        SET_SCALE(OAM_AFFINE(29), -0x100, scale);                                               \
+        SET_SCALE(OAM_AFFINE(30), 0x100, -scale);                                               \
+        SET_SCALE(OAM_AFFINE(31), -0x100, -scale);                                              \
+        for (k = 127; k >= 0; k--)                                                              \
+        {                                                                                       \
+            memcpy(halfSizes, gSpriteHalfSizes, sizeof halfSizes);                              \
+            a1 = oam->attr1;                                                                    \
+            half = halfSizes[(a1.v >> 14) | ((oam->attr0 >> 14) << 2)];                         \
+            a0 = oam->attr0;                                                                    \
+            mode = oam->attr0 & 0x300;                                                          \
+            if (mode != 0x200)                                                                  \
+            {                                                                                   \
+                if (mode == 0x300)                                                              \
+                    half *= 2;                                                                  \
+                oldY = a0 & 0xFF;                                                               \
+                dy = 0x50 - ((a0 & 0xFF) + half);                                               \
+                y = (centre) - (dy * (slope)) / 0x100 - half;                                   \
+                if (mode != 0)                                                                  \
+                {                                                                               \
+                    oam->attr0 = (a0 & 0xFF00) | (y & 0xFF);                                    \
+                    mat = &oamBase[((a1.v >> 9) & 0x1F) * 4];                                   \
+                    mat[3].affine = mat[3].affine * scale / 0x100;                              \
+                }                                                                               \
+                else                                                                            \
+                {                                                                               \
+                    oam->attr0 = (a0 & 0xFF00) | (y & 0xFF) | 0x100;                            \
+                    size = a1.v & 0x3000;                                                       \
+                    oam->attr1.v = (a1.v & 0xCFFF) + (size >> 3) + 0x3800 - ((size >> 12) & 1); \
+                }                                                                               \
+            }                                                                                   \
+            oam++;                                                                              \
+        }                                                                                       \
     }
 
 /* One line of the scroll table: the layers whose bit is set in `flags` are moved by t, the others are off the
@@ -201,13 +207,13 @@ void zoom_spin_task(struct TaskNode *task)
     s32 t;
     s32 line;
     u32 vofs;
-    u16 *oamBase;
-    u16 *oam;
+    struct OamAttrs *oamBase;
+    struct OamAttrs *oam;
     u32 a0;
     u16 size;
     s32 half;
     u16 mode;
-    u16 *mat;
+    struct OamAttrs *mat;
 
     gWorld->displayFlags.lineBuffer ^= 1;
     flags = task->index;
@@ -246,7 +252,7 @@ void zoom_spin_task(struct TaskNode *task)
         t = ((line - rows) * step2) / 0x100 - rows;
         SCROLL_LINE(flags2);
     }
-    oamBase = (u16 *)((gSys.oamBank << 10) + (u32)&gSys.oam);
+    oamBase = (struct OamAttrs *)gSys.oam[gSys.oamBank];
     oam = oamBase;
     if (speed > 0)
         ZOOM_SPRITES(step2, ((cosv + 0x100) * 0x50) / 0x100, sinv)

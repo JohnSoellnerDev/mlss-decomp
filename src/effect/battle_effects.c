@@ -336,12 +336,12 @@ void fx_script_step(struct EffectTask *fx)
         case FX_OP_OWNER_REMOVE:
             if (fx->u.owner != NULL)
             {
-                struct ActorPart *data = fx->u.owner->part;
+                struct ActorPart *part = fx->u.owner->part;
 
-                if (data != NULL)
+                if (part != NULL)
                 {
-                    data->battleFlags.goingDown = 0;
-                    part_leave_ring(data);
+                    part->battleFlags.goingDown = 0;
+                    part_leave_ring(part);
                     battle_raise_events_and_pause(BATTLE_EVENT_ENEMY_GONE);
                 }
             }
@@ -351,7 +351,7 @@ void fx_script_step(struct EffectTask *fx)
                 sprite_hide(fx->u.owner->sprite);
             break;
         case FX_OP_DIM:
-            /* only one at a time: gWorld[0xC] bit 1 is cleared by FX_OP_DIM_END */
+            /* only one at a time, until FX_OP_DIM_END */
             if (!gWorld->brosFlags.dimmed)
             {
                 battle_fade_start_background(4, (u16)args[0], args[1]);
@@ -977,7 +977,7 @@ void light_shape_draw_circle(s32 x, s32 y, s32 z, u32 radius)
         battle_map_world_to_screen(gWorld->battleMap, &x, &y, &z, 0);
         out = gWorkBuf->lines.windows[gWorld->displayFlags.lineBuffer];
         radiusSq = radius * radius;
-        for (row = 0; row < 160; row++)
+        for (row = 0; row < SCREEN_HEIGHT; row++)
         {
             s32 half;
             s32 right;
@@ -999,10 +999,10 @@ void light_shape_draw_circle(s32 x, s32 y, s32 z, u32 radius)
                 *out++ = 0;
                 continue;
             }
-            if (right > 240)
-                right = 240;
+            if (right > SCREEN_WIDTH)
+                right = SCREEN_WIDTH;
             half = x - half; /* the left edge */
-            if (half > 239)
+            if (half >= SCREEN_WIDTH)
             {
                 *out++ = 0;
                 continue;
@@ -1154,58 +1154,59 @@ void light_shape_rotate_z(s32 angle)
     }
 }
 
+/* Where a point of the light shape is on the screen when the shape's middle is at (x, y, z) */
+static inline void light_point_to_screen(struct Vec3 *screen, const struct Vec3 *point, s32 x, s32 y, s32 z)
+{
+    screen->x = point->x / 0x100 + x;
+    screen->y = point->y / 0x100 + y;
+    screen->z = point->z / 0x100 + z;
+    battle_map_world_to_screen(gWorld->battleMap, &screen->x, &screen->y, &screen->z, 0);
+}
+
 /* Draws the edges of the polygon around (x, y, z) into the line table, each as the left or right end of
  * its lines. */
 void light_shape_draw_polygon(s32 x, s32 y, s32 z)
 {
     u8 *rows;
-    struct Vec3 *pts;
-    struct Vec3 *p;
+    struct Vec3 *points;
+    struct Vec3 *point;
     struct Vec3 cur;
-    u32 n;
+    u32 count;
     s32 prevX;
     s32 prevY;
     s32 x0;
     s32 y0;
     s32 x1;
     s32 y1;
-    u8 *out;
+    u8 *ends; /* [0] in window 0, [2] in window 1 */
     s32 dx;
     s32 dy;
     s32 step;
     s32 err;
-    u8 v;
-    u32 old;
-    u8 left;
+    u8 column;
 
     if (gWorld->savedIrq == NULL)
         return;
     gWorld->displayFlags.lineBuffer ^= 1;
     rows = (u8 *)gWorkBuf->lines.windows[gWorld->displayFlags.lineBuffer];
-    pts = gWorkBuf->points;
-    n = gWorld->pointCount;
-    MEM_FILL(-1, rows, 0x280);
-    p = pts + n - 1;
-    cur.x = p->x / 0x100 + x;
-    cur.y = p->y / 0x100 + y;
-    cur.z = p->z / 0x100 + z;
-    battle_map_world_to_screen(gWorld->battleMap, &cur.x, &cur.y, &cur.z, 0);
-    while (n-- != 0)
+    points = gWorkBuf->points;
+    count = gWorld->pointCount;
+    MEM_FILL(-1, rows, SCREEN_HEIGHT * 4);
+    point = points + count - 1;
+    light_point_to_screen(&cur, point, x, y, z);
+    while (count-- != 0)
     {
-        p = pts++;
+        point = points++;
         prevX = cur.x;
         prevY = cur.y;
-        cur.x = p->x / 0x100 + x;
-        cur.y = p->y / 0x100 + y;
-        cur.z = p->z / 0x100 + z;
-        battle_map_world_to_screen(gWorld->battleMap, &cur.x, &cur.y, &cur.z, 0);
+        light_point_to_screen(&cur, point, x, y, z);
         if (prevY < cur.y)
         {
             x0 = prevX;
             y0 = prevY;
             x1 = cur.x;
             y1 = cur.y;
-            out = rows;
+            ends = rows;
         }
         else
         {
@@ -1213,9 +1214,9 @@ void light_shape_draw_polygon(s32 x, s32 y, s32 z)
             y0 = cur.y;
             x1 = prevX;
             y1 = prevY;
-            out = rows + 1;
+            ends = rows + 1;
         }
-        if (y1 > 0 && y0 < 0xA0)
+        if (y1 > 0 && y0 < SCREEN_HEIGHT)
         {
             dx = x1 - x0;
             y1++;
@@ -1238,12 +1239,11 @@ void light_shape_draw_polygon(s32 x, s32 y, s32 z)
             else
             {
                 err = 0;
-                out += y0 * 4;
+                ends += y0 * 4;
             }
-            if (y1 > 0xA0)
-                y1 = 0xA0;
-            y1 -= y0;
-            while (--y1 != 0)
+            if (y1 > SCREEN_HEIGHT)
+                y1 = SCREEN_HEIGHT;
+            for (y1 -= y0; --y1 != 0;)
             {
                 err -= dx;
                 while (err < 0)
@@ -1252,23 +1252,21 @@ void light_shape_draw_polygon(s32 x, s32 y, s32 z)
                     err += dy;
                 }
                 if (x0 < 0)
-                    v = 0;
-                else if (x0 < 0xF0)
-                    v = x0;
+                    column = 0;
+                else if (x0 < SCREEN_WIDTH)
+                    column = x0;
                 else
-                    v = 0xF0;
-                old = out[0];
-                left = old;
-                if (left == 0xFF)
-                    out[0] = v;
-                else if (left < v)
-                    out[2] = v;
+                    column = SCREEN_WIDTH;
+                if (ends[0] == 0xFF)
+                    ends[0] = column;
+                else if (ends[0] < column)
+                    ends[2] = column;
                 else
                 {
-                    out[2] = old;
-                    out[0] = v;
+                    ends[2] = ends[0];
+                    ends[0] = column;
                 }
-                out += 4;
+                ends += 4;
             }
         }
     }
@@ -1392,7 +1390,6 @@ void build_corner_affine_inverse(void)
         s32 a, b, c, d, det;
         s32 pa, pb, pc, pd;
         u32 slot;
-        struct OamAffineParams *affine;
 
         a = (ux - ox) * scaleX / 256;
         b = (uy - ox) * scaleY / 256;
@@ -1420,11 +1417,7 @@ void build_corner_affine_inverse(void)
         if (pd < -0x7FFF)
             return;
         slot = gWorld->affine.affineNext--;
-        affine = OAM_AFFINE(slot);
-        affine->pa = pa;
-        affine->pb = pb;
-        affine->pc = pc;
-        affine->pd = pd;
+        SET_AFFINE(slot, pa, pb, pc, pd);
     }
 }
 

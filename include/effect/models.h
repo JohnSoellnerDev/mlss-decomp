@@ -10,7 +10,7 @@ struct ViewModel;
 
 struct ViewModel *view_model_build(struct ViewModel *model, struct ModelFace *tris, s32 count, u32 tile,
                                    u32 palette, u32 affine);
-void view_model_draw(struct ViewModel *model, u32 *slotCounter);
+void view_model_draw(struct ViewModel *model, u32 *colourCount);
 void view_model_free(struct ViewModel *model, u32 flags);
 struct SpinModel *spin_model_build(struct SpinModel *model, struct ModelFace *tris, s32 count, u32 palette,
                                    u32 affine);

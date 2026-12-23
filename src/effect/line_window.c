@@ -84,52 +84,52 @@ void line_window_vblank(void)
 }
 
 /* The windows show the inside of the polygon (24.8 fixed point). */
-void line_window_draw_polygon(struct Vec2 *pts, s32 count)
+void line_window_draw_polygon(struct Vec2 *points, s32 count)
 {
     u8 *line;
-    struct Vec2 *prev;
+    struct Vec2 *to;
     struct Vec2 *from;
-    s32 x;
-    s32 y;
+    s32 x0;
+    s32 y0;
     s32 x1;
     s32 y1;
     s32 dx;
     s32 dy;
     s32 err;
     s32 step;
-    u8 *p;
+    u8 *ends; /* [0] in window 0, [2] in window 1 */
     u32 old;
-    u8 v;
+    u8 column;
 
     line = (u8 *)gWindowLineTable[gWindowLineBank];
-    MEM_FILL(0xFFFFFFFF, line, 0x280);
-    prev = pts + count - 1;
+    MEM_FILL(0xFFFFFFFF, line, SCREEN_HEIGHT * 4);
+    to = points + count - 1;
     while (--count != -1)
     {
-        from = prev;
-        prev = pts;
-        pts++;
-        if (from->y < prev->y)
+        from = to;
+        to = points;
+        points++;
+        if (from->y < to->y)
         {
-            x = from->x / 256;
-            y = from->y / 256;
-            x1 = prev->x / 256;
-            y1 = prev->y / 256;
-            p = line;
+            x0 = from->x / 256;
+            y0 = from->y / 256;
+            x1 = to->x / 256;
+            y1 = to->y / 256;
+            ends = line;
         }
         else
         {
-            x = prev->x / 256;
-            y = prev->y / 256;
+            x0 = to->x / 256;
+            y0 = to->y / 256;
             x1 = from->x / 256;
             y1 = from->y / 256;
-            p = line + 1;
+            ends = line + 1;
         }
-        if (y1 > 0 && y < 160)
+        if (y1 > 0 && y0 < SCREEN_HEIGHT)
         {
-            dx = x1 - x;
+            dx = x1 - x0;
             y1++;
-            dy = y1 - y;
+            dy = y1 - y0;
             if (dx < 0)
             {
                 step = -1;
@@ -139,47 +139,45 @@ void line_window_draw_polygon(struct Vec2 *pts, s32 count)
             {
                 step = 1;
             }
-            if (y < 0)
+            if (y0 < 0)
             {
-                for (err = dx * y; err < 0; err += dy)
-                    x += step;
-                y = 0;
+                for (err = dx * y0; err < 0; err += dy)
+                    x0 += step;
+                y0 = 0;
             }
             else
             {
                 err = 0;
-                p += y * 4;
+                ends += y0 * 4;
             }
-            if (y1 > 160)
-                y1 = 160;
-            y1 -= y;
+            if (y1 > SCREEN_HEIGHT)
+                y1 = SCREEN_HEIGHT;
+            y1 -= y0;
             while (--y1 != 0)
             {
                 err -= dx;
                 while (err < 0)
                 {
-                    x += step;
+                    x0 += step;
                     err += dy;
                 }
-                if (x < 0)
-                    v = 0;
-                else if (x < 240)
-                    v = x;
+                if (x0 < 0)
+                    column = 0;
+                else if (x0 < SCREEN_WIDTH)
+                    column = x0;
                 else
-                    v = 240;
-                old = *p;
+                    column = SCREEN_WIDTH;
+                old = ends[0];
                 if (old == 0xFF)
-                    *p = v;
-                else if (old < v)
-                {
-                    p[2] = v;
-                }
+                    ends[0] = column;
+                else if (old < column)
+                    ends[2] = column;
                 else
                 {
-                    p[2] = old;
-                    *p = v;
+                    ends[2] = old;
+                    ends[0] = column;
                 }
-                p += 4;
+                ends += 4;
             }
         }
     }

@@ -159,32 +159,32 @@ struct ViewModel *view_model_build(struct ViewModel *model, struct ModelFace *tr
 }
 
 /* Draws the faces that look at the viewer, each as an affine sprite of a triangle in its own colour,
- * shaded by the light. *slotCounter counts the colours and matrices used so far. */
-void view_model_draw(struct ViewModel *model, u32 *slotCounter)
+ * shaded by the light. *colourCount counts the colours and matrices used so far. */
+void view_model_draw(struct ViewModel *model, u32 *colourCount)
 {
     struct OamNode *oam;
     s32 i;
-    struct ModelVertex *entry;
-    u32 slot;
-    s32 affIndex;
-    s32 tileAttr;
+    struct ModelVertex *vertex;
+    u32 colours;
+    s32 matrix;
+    s32 attr2;
     struct ModelFace *face;
     const struct Vec3 *v0;
     const struct Vec3 *v1;
     const struct Vec3 *v2;
-    s32 v1x;
-    s32 v1y;
-    s32 v2x;
-    s32 v2y;
+    s32 x1;
+    s32 y1;
+    s32 x2;
+    s32 y2;
     s32 e1x;
     s32 e1y;
     s32 e2x;
     s32 e2y;
     s32 det;
-    s32 invA;
-    s32 invB;
-    s32 invC;
-    s32 invD;
+    s32 pa;
+    s32 pb;
+    s32 pc;
+    s32 pd;
     s32 z1;
     s32 z2;
     s32 nx;
@@ -198,32 +198,29 @@ void view_model_draw(struct ViewModel *model, u32 *slotCounter)
     s32 light;
     u32 color;
     u32 rb;
-    s32 f;
+    s32 weight;
     u32 addRB;
     u32 addG;
     u16 *paletteBuf;
     s32 pos[3];
-    struct OamAffineParams *affine;
 
     paletteBuf = OBJ_PALETTE(0);
     oam = gModelCtx->oamCur;
     for (i = 0; i < model->vertexCount; i++)
     {
-        entry = &model->vertices[i];
-        entry->pos.x = entry->src->x;
-        entry->pos.y = entry->src->y;
-        entry->pos.z = entry->src->z;
-        spin_rotate(&entry->pos.y, &entry->pos.z, model->angleX);
-        spin_rotate(&entry->pos.z, &entry->pos.x, model->angleY);
-        spin_rotate(&entry->pos.x, &entry->pos.y, model->angleZ);
-        entry->pos.x = entry->pos.x * model->scale / 0x100;
-        entry->pos.y = entry->pos.y * model->scale / 0x100;
-        entry->pos.z = entry->pos.z * model->scaleZ / 0x100;
+        vertex = &model->vertices[i];
+        vertex->pos.x = vertex->src->x;
+        vertex->pos.y = vertex->src->y;
+        vertex->pos.z = vertex->src->z;
+        ROTATE_XYZ(vertex->pos, model);
+        vertex->pos.x = vertex->pos.x * model->scale / 0x100;
+        vertex->pos.y = vertex->pos.y * model->scale / 0x100;
+        vertex->pos.z = vertex->pos.z * model->scaleZ / 0x100;
     }
 
-    slot = *slotCounter;
-    affIndex = slot + model->affine;
-    tileAttr = slot * 16 + model->tile + (model->palette << 12) + 0x800;
+    colours = *colourCount;
+    matrix = colours + model->affine;
+    attr2 = colours * 16 + model->tile + (model->palette << 12) + 0x800;
     for (i = 0; i < model->faceCount; i++)
     {
         face = &model->faces[i];
@@ -233,51 +230,30 @@ void view_model_draw(struct ViewModel *model, u32 *slotCounter)
         pos[0] = v0->x;
         pos[1] = -v0->z;
         pos[2] = v0->y;
-        v1x = v1->x;
-        v1y = -v1->z;
-        v2x = v2->x;
-        v2y = -v2->z;
-        e1x = v1x - pos[0];
-        e1y = v1y - pos[1];
-        e2x = v2x - pos[0];
-        e2y = v2y - pos[1];
+        x1 = v1->x;
+        y1 = -v1->z;
+        x2 = v2->x;
+        y2 = -v2->z;
+        e1x = x1 - pos[0];
+        e1y = y1 - pos[1];
+        e2x = x2 - pos[0];
+        e2y = y2 - pos[1];
         det = (e2y * e1x - e1y * e2x) / 0x100;
         if (det <= 0)
             continue;
-        pos[0] = (v1x + v2x) / 0x200 - 0x10;
-        pos[1] = (v1y + v2y) / 0x200 - 0x10;
+        pos[0] = (x1 + x2) / 0x200 - 0x10;
+        pos[1] = (y1 + y2) / 0x200 - 0x10;
         pos[0] += model->x / 0x100;
         pos[1] += model->y / 0x100;
         pos[2] = model->z / 0x100;
         world_to_screen(&pos[0], &pos[1], &pos[2], 0);
         if (pos[0] < -0x20 || pos[1] < -0x20 || pos[0] > 0x110 || pos[1] > 0xC0)
             continue;
-        invA = DIV(e2y << 13, det);
-        if (invA > 0x7FFF)
-            continue;
-        if (invA < -0x7FFF)
-            continue;
-        invB = DIV((-e2x) << 13, det);
-        if (invB > 0x7FFF)
-            continue;
-        if (invB < -0x7FFF)
-            continue;
-        invC = DIV((-e1y) << 13, det);
-        if (invC > 0x7FFF)
-            continue;
-        if (invC < -0x7FFF)
-            continue;
-        invD = DIV(e1x << 13, det);
-        if (invD > 0x7FFF)
-            continue;
-        if (invD < -0x7FFF)
-            continue;
-        affine = OAM_AFFINE(affIndex);
-
-        affine->pa = invA;
-        affine->pb = invB;
-        affine->pc = invC;
-        affine->pd = invD;
+        AFFINE_PARAM(pa, e2y << 13, det);
+        AFFINE_PARAM(pb, (-e2x) << 13, det);
+        AFFINE_PARAM(pc, (-e1y) << 13, det);
+        AFFINE_PARAM(pd, e1x << 13, det);
+        SET_AFFINE(matrix, pa, pb, pc, pd);
 
         e1x = v1->x - v0->x;
         e2x = v2->x - v0->x;
@@ -301,31 +277,31 @@ void view_model_draw(struct ViewModel *model, u32 *slotCounter)
         {
             if (light < 0)
             {
-                f = light + 0x20;
+                weight = light + 0x20;
                 addRB = 0;
                 addG = 0;
             }
             else
             {
-                f = 0x20 - light;
+                weight = 0x20 - light;
                 addRB = (light << 5) | (light << 15);
                 addG = light << 10;
             }
             rb = color & 0x7C1F;
             color &= 0x3E0;
-            color = (((rb * f + addRB) >> 5) & 0x7C1F) | (((color * f + addG) >> 5) & 0x3E0);
+            color = (((rb * weight + addRB) >> 5) & 0x7C1F) | (((color * weight + addG) >> 5) & 0x3E0);
         }
-        paletteBuf[model->palette * 16 + ++slot] = color;
+        paletteBuf[model->palette * 16 + ++colours] = color;
         oam->attr0 = (pos[1] & 0xFF) | 0x100;
-        oam->attr1 = (pos[0] & 0x1FF) | 0x8000 | (affIndex << 9);
-        affIndex++;
-        oam->attr2 = tileAttr;
-        tileAttr += 0x10;
+        oam->attr1 = (pos[0] & 0x1FF) | 0x8000 | (matrix << 9);
+        matrix++;
+        oam->attr2 = attr2;
+        attr2 += 0x10;
         oam->key = (pos[2] << 14) | 0x80000000;
         oam->attr3 = 0;
         oam = oam->next;
     }
-    *slotCounter = slot;
+    *colourCount = colours;
     gSys.objPalDirty |= 1 << model->palette;
     gModelCtx->oamCur = oam;
 }
@@ -386,8 +362,8 @@ void spin_model_draw(struct SpinModel *model, u32 *matrixCount)
 {
     struct OamNode *oam;
     s32 i;
-    u32 base;
-    s32 rotIndex;
+    u32 count;
+    s32 matrix;
     s32 attr2;
     struct ModelFace *face;
     s32 e1x;
@@ -396,9 +372,9 @@ void spin_model_draw(struct SpinModel *model, u32 *matrixCount)
     s32 e2y;
     s32 det;
     struct ModelVertex *vertex;
-    const struct Vec3 *p0;
-    const struct Vec3 *p1;
-    const struct Vec3 *p2;
+    const struct Vec3 *v0;
+    const struct Vec3 *v1;
+    const struct Vec3 *v2;
     s32 x1;
     s32 y1;
     s32 x2;
@@ -408,7 +384,6 @@ void spin_model_draw(struct SpinModel *model, u32 *matrixCount)
     s32 pc;
     s32 pd;
     s32 pos[3];
-    struct OamAffineParams *affine;
 
     oam = gModelCtx->oamCur;
     for (i = 0; i < model->vertexCount; i++)
@@ -425,22 +400,22 @@ void spin_model_draw(struct SpinModel *model, u32 *matrixCount)
         vertex->pos.z = vertex->pos.z * model->scaleZ / 0x100;
     }
 
-    base = *matrixCount;
-    rotIndex = base + model->affine;
+    count = *matrixCount;
+    matrix = count + model->affine;
     attr2 = (model->palette << 12) + 0x800;
     for (i = 0; i < model->faceCount; i++)
     {
         face = &model->faces[i];
-        p0 = face->v[0];
-        p1 = face->v[1];
-        p2 = face->v[2];
-        pos[0] = p0->x;
-        pos[1] = -p0->y;
-        pos[2] = p0->z;
-        x1 = p1->x;
-        y1 = -p1->y;
-        x2 = p2->x;
-        y2 = -p2->y;
+        v0 = face->v[0];
+        v1 = face->v[1];
+        v2 = face->v[2];
+        pos[0] = v0->x;
+        pos[1] = -v0->y;
+        pos[2] = v0->z;
+        x1 = v1->x;
+        y1 = -v1->y;
+        x2 = v2->x;
+        y2 = -v2->y;
         e1x = (x1 - pos[0]) * 0xF8 / 0x100;
         e1y = (y1 - pos[1]) * 0xF8 / 0x100;
         e2x = (x2 - pos[0]) * 0xF8 / 0x100;
@@ -456,41 +431,20 @@ void spin_model_draw(struct SpinModel *model, u32 *matrixCount)
         world_to_screen(&pos[0], &pos[1], &pos[2], 0);
         if (pos[0] < -0x10 || pos[1] < -0x10 || pos[0] > 0x100 || pos[1] > 0xB0)
             continue;
-        pa = DIV(e2y << 12, det);
-        if (pa > 0x7FFF)
-            continue;
-        if (pa < -0x7FFF)
-            continue;
-        pb = DIV((-e2x) << 12, det);
-        if (pb > 0x7FFF)
-            continue;
-        if (pb < -0x7FFF)
-            continue;
-        pc = DIV((-e1y) << 12, det);
-        if (pc > 0x7FFF)
-            continue;
-        if (pc < -0x7FFF)
-            continue;
-        pd = DIV(e1x << 12, det);
-        if (pd > 0x7FFF)
-            continue;
-        if (pd < -0x7FFF)
-            continue;
-        affine = OAM_AFFINE(rotIndex);
-
-        affine->pa = pa;
-        affine->pb = pb;
-        affine->pc = pc;
-        affine->pd = pd;
+        AFFINE_PARAM(pa, e2y << 12, det);
+        AFFINE_PARAM(pb, (-e2x) << 12, det);
+        AFFINE_PARAM(pc, (-e1y) << 12, det);
+        AFFINE_PARAM(pd, e1x << 12, det);
+        SET_AFFINE(matrix, pa, pb, pc, pd);
         oam->attr0 = (pos[1] & 0xFF) | 0x300;
-        oam->attr1 = (pos[0] & 0x1FF) | 0x4000 | (rotIndex << 9);
-        rotIndex++;
+        oam->attr1 = (pos[0] & 0x1FF) | 0x4000 | (matrix << 9);
+        matrix++;
         oam->attr2 = attr2 | face->tile;
         oam->key = (pos[2] << 14) | 0x80000000;
         oam->attr3 = 0;
         oam = oam->next;
     }
-    *matrixCount = base;
+    *matrixCount = count; /* the same as before: the matrices used aren't counted */
     gSys.objPalDirty |= 1 << model->palette;
     gModelCtx->oamCur = oam;
 }

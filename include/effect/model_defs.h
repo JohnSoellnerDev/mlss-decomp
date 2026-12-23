@@ -50,4 +50,30 @@ static inline void spin_rotate(s32 *pa, s32 *pb, s32 angle)
     }
 }
 
+/* Turns a point around the three axes by the angles of a model or mesh */
+#define ROTATE_XYZ(v, model)                          \
+    {                                                 \
+        spin_rotate(&(v).y, &(v).z, (model)->angleX); \
+        spin_rotate(&(v).z, &(v).x, (model)->angleY); \
+        spin_rotate(&(v).x, &(v).y, (model)->angleZ); \
+    }
+
+/* A number of an affine matrix; a face for which it is too large is left out */
+#define AFFINE_PARAM(param, dividend, divisor) \
+    param = DIV(dividend, divisor);            \
+    if (param > 0x7FFF)                        \
+        continue;                              \
+    if (param < -0x7FFF)                       \
+    continue
+
+#define SET_AFFINE(n, a, b, c, d)                       \
+    {                                                   \
+        struct OamAffineParams *affine = OAM_AFFINE(n); \
+                                                        \
+        affine->pa = a;                                 \
+        affine->pb = b;                                 \
+        affine->pc = c;                                 \
+        affine->pd = d;                                 \
+    }
+
 #endif /* GUARD_EFFECT_MODEL_DEFS_H */

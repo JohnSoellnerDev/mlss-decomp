@@ -251,12 +251,11 @@ struct SpinMesh *spin_mesh_build(struct SpinMesh *list, struct SpinMesh *parent,
  * an affine sprite with matrix n and up. Meshes that are too near or too far are left out. */
 struct OamNode *spin_mesh_emit_oam(struct SpinMesh *mesh, struct OamNode *oam, s32 n)
 {
-    s32 pos[3];
+    struct Vec3 pos;
     struct SpinMesh *p;
     s32 i;
     struct MeshFace *face;
     s32 count;
-    struct OamAffineParams *affine;
 
     if (gLightShadeCtx == NULL)
         return oam;
@@ -264,21 +263,19 @@ struct OamNode *spin_mesh_emit_oam(struct SpinMesh *mesh, struct OamNode *oam, s
     {
         struct MeshVertex *verts;
 
-        pos[0] = mesh->x;
-        pos[1] = mesh->y;
-        pos[2] = mesh->z;
+        pos.x = mesh->x;
+        pos.y = mesh->y;
+        pos.z = mesh->z;
         for (p = mesh->parent; p != NULL; p = p->parent)
         {
-            spin_rotate(&pos[1], &pos[2], p->angleX);
-            spin_rotate(&pos[2], &pos[0], p->angleY);
-            spin_rotate(&pos[0], &pos[1], p->angleZ);
-            pos[0] += p->x;
-            pos[1] += p->y;
-            pos[2] += p->z;
+            ROTATE_XYZ(pos, p);
+            pos.x += p->x;
+            pos.y += p->y;
+            pos.z += p->z;
         }
-        if (pos[2] <= 0x7FFF)
+        if (pos.z <= 0x7FFF)
             continue;
-        if (pos[2] > 0x100000)
+        if (pos.z > 0x100000)
             continue;
 
         verts = mesh->verts;
@@ -289,11 +286,7 @@ struct OamNode *spin_mesh_emit_oam(struct SpinMesh *mesh, struct OamNode *oam, s
 
             v->pos = *v->src;
             for (p = mesh; p != NULL; p = p->parent)
-            {
-                spin_rotate(&v->pos.y, &v->pos.z, p->angleX);
-                spin_rotate(&v->pos.z, &v->pos.x, p->angleY);
-                spin_rotate(&v->pos.x, &v->pos.y, p->angleZ);
-            }
+                ROTATE_XYZ(v->pos, p);
         }
 
         count = mesh->faceCount;
@@ -342,37 +335,16 @@ struct OamNode *spin_mesh_emit_oam(struct SpinMesh *mesh, struct OamNode *oam, s
                 continue;
             x = (bx + cx) / 2 - face->half * 256;
             y = (by + cy) / 2 - face->half * 256;
-            x = DIV((x + pos[0] - 0x7800) * 256, pos[2]) + 0x78;
-            y = DIV((y + pos[1] - 0x5000) * 256, pos[2]) + 0x50;
+            x = DIV((x + pos.x - 0x7800) * 256, pos.z) + 0x78;
+            y = DIV((y + pos.y - 0x5000) * 256, pos.z) + 0x50;
             if (x < -0x20 || y < -0x20 || x > 0x110 || y > 0xC0)
                 continue;
-            s = face->half * pos[2] / 16;
-            pa = DIV(s * dy2, area);
-            if (pa > 0x7FFF)
-                continue;
-            if (pa < -0x7FFF)
-                continue;
-            pb = DIV(s * -dx2, area);
-            if (pb > 0x7FFF)
-                continue;
-            if (pb < -0x7FFF)
-                continue;
-            pc = DIV(s * -dy1, area);
-            if (pc > 0x7FFF)
-                continue;
-            if (pc < -0x7FFF)
-                continue;
-            pd = DIV(dx1 * s, area);
-            if (pd > 0x7FFF)
-                continue;
-            if (pd < -0x7FFF)
-                continue;
-            affine = OAM_AFFINE(n);
-
-            affine->pa = pa;
-            affine->pb = pb;
-            affine->pc = pc;
-            affine->pd = pd;
+            s = face->half * pos.z / 16;
+            AFFINE_PARAM(pa, s * dy2, area);
+            AFFINE_PARAM(pb, s * -dx2, area);
+            AFFINE_PARAM(pc, s * -dy1, area);
+            AFFINE_PARAM(pd, dx1 * s, area);
+            SET_AFFINE(n, pa, pb, pc, pd);
             if (mesh->shaded)
                 pal = light_obj_palette_for_shade(face->palette, mesh_face_shade(face));
             else
@@ -381,7 +353,7 @@ struct OamNode *spin_mesh_emit_oam(struct SpinMesh *mesh, struct OamNode *oam, s
             oam->attr1 = (x & 0x1FF) | (face->size << 14) | (n << 9);
             n++;
             oam->attr2 = (pal << 12) | face->tile;
-            oam->key = (pos[2] + (a->z + b->z + c->z) / 2) >> 8;
+            oam->key = (pos.z + (a->z + b->z + c->z) / 2) >> 8;
             oam->attr3 = 0;
             oam = oam->next;
         }
