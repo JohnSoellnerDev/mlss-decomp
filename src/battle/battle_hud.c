@@ -638,7 +638,7 @@ void command_block_fly_step(struct BlockFlight *task)
 
     block = task->obj;
     task->progress += block->motionSpeed;
-    if ((s16)task->progress > PATH_END)
+    if (task->progress > PATH_END)
     {
         block->posX = block->targetX;
         block->posY = block->targetY;
@@ -650,7 +650,7 @@ void command_block_fly_step(struct BlockFlight *task)
     }
     else
     {
-        t = (s16)task->progress;
+        t = task->progress;
         fromX = PIXELS(task->startX);
         fromY = PIXELS(task->startY);
         toX = block->targetX;

@@ -58,6 +58,9 @@ enum FileSelectRow
 #define SAVE_FREE_TEXT 2
 #define SAVE_ALLOC_TEXT 3
 
+/* FileSelect.timer while the save file is written */
+#define TIMER_WRITES 0xFFFF
+
 /* The screen with the three save slots shown before a game (menu/file_select.c): the parties, the cursor
  * and the box with the menu of the selected slot. */
 struct FileSelect
@@ -90,7 +93,7 @@ struct FileSelect
     u16 dispcnt;
     u16 nextBlock; /* EEPROM block to write next, or SAVE_BLOCK_FAILED */
     u16 noFreeSlotTimer; /* runs while the text shows that there is no slot to copy to */
-    u16 timer;
+    u16 timer; /* TIMER_WRITES as long as the save file is written */
     u8 redraw; /* SAVE_REDRAW_TEXT, SAVE_FREE_TEXT or SAVE_ALLOC_TEXT: what file_select_draw_text has to do */
     u8 fading;
     u8 action; /* enum FileSelectAction */

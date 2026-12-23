@@ -31,7 +31,7 @@
 #define DLG_FAST 3 /* print the rest up to the next stop at once */
 #define DLG_CHOICE 4 /* a choice starts here */
 #define DLG_END 10
-#define DLG_ALIGN 11 /* + byte: the line is left-aligned (0), centred (1) or right-aligned (2) */
+#define DLG_PLACE 11 /* + byte: the page goes to the top, the middle or the bottom (enum TextPlace) */
 #define DLG_WAIT 12 /* + byte: frames to wait */
 #define DLG_BRANCH 13 /* + byte: goes to one of two texts (by whether the byte is 0), then back */
 #define DLG_STOP 17 /* + byte: wait for A (byte 1: another arrow), or let the player choose */
@@ -567,30 +567,30 @@ u32 dialog_step(struct DialogWindow *win)
                 win->printer.text = win->returnText;
                 win->returnText = NULL;
                 continue;
-            case DLG_ALIGN:
+            case DLG_PLACE:
             {
                 struct TextPrinter run;
-                s32 x;
-                s32 width;
+                s32 y;
+                s32 height;
 
                 c = *win->printer.text;
                 win->printer.text++;
                 memcpy(&run, &win->printer, sizeof(run));
-                width = text_measure_pages(run, 0) & 0xFFFF;
-                x = 0;
+                height = TEXT_HEIGHT(text_measure_pages(run, 0));
+                y = 0;
                 switch (c)
                 {
-                case 0:
-                    x = 9;
+                case TEXT_PLACE_TOP:
+                    y = 9;
                     break;
-                case 1:
-                    x = ((s16)((win->frame.height - 1) * 8) - width + 10) >> 1;
+                case TEXT_PLACE_MIDDLE:
+                    y = ((s16)((win->frame.height - 1) * 8) - height + 10) >> 1;
                     break;
-                case 2:
-                    x = (s16)(win->frame.height - 1) * 8 - width - 4;
+                case TEXT_PLACE_BOTTOM:
+                    y = (s16)(win->frame.height - 1) * 8 - height - 4;
                     break;
                 }
-                text_set_string(&win->printer, 0, x, win->printer.text);
+                text_set_string(&win->printer, 0, y, win->printer.text);
                 continue;
             }
             case DLG_WAIT:

@@ -28,7 +28,7 @@ struct BlockFlight
     void (*fn)(struct BlockFlight *);
     struct Actor *obj;
     u8 fillerC[4];
-    u16 progress; /* 0 to 0x4000 */
+    s16 progress; /* 0 to 0x4000 */
     s16 startX;
     s16 startY;
 };

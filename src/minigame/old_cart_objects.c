@@ -580,7 +580,7 @@ u32 old_cart_homing_bat_update(struct CartObj *obj, u32 unused, u16 gravity, s32
                 angle -= 256;
             else if (angle < -127)
                 angle = 256 - angle;
-            angle = ((s16)obj->accelX >> 8) - angle;
+            angle = (obj->accelX >> 8) - angle;
             if (angle >= 128)
                 angle -= 256;
             else if (angle < -127)

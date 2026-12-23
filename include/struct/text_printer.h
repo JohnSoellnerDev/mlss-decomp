@@ -12,6 +12,14 @@ enum TextAlign
     TEXT_ALIGN_RIGHT
 };
 
+/* Where a page of text goes in its box */
+enum TextPlace
+{
+    TEXT_PLACE_TOP,
+    TEXT_PLACE_MIDDLE,
+    TEXT_PLACE_BOTTOM
+};
+
 /* The byte after 0xFF in a text. 0x01-0x1F go to the control handler (enum TextCode); most of the others
  * contain a number. */
 enum TextCommand

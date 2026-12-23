@@ -910,9 +910,9 @@ void load_template_sprites(s32 index)
     {
         entry = *list;
         list++;
-        if (entry == 0)
+        if (entry == PRELOAD_LIST_END)
             return;
-    } while (entry != 0xFFFF);
+    } while (entry != PRELOAD_GROUPS_END);
     entry = *list;
     list++;
     LOAD_SPRITE_LIST(list, entry)

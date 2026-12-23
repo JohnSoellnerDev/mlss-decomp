@@ -4,6 +4,7 @@
 #include "global.h"
 #include "text/text_box_tiles.h"
 #include "text/text_layer.h"
+#include "text/text_printer.h"
 
 /* Steps of the script commands that put a text box next to its speaker. The speaker is at (x, y) on the
  * screen, `height` pixels tall. The box is `rows` x `cols` tiles and its tail points at tailX. All of them
@@ -186,7 +187,7 @@
         SPEECH_BOX_PLACE_Y(y, rows, height, flags, flags & SPEECH_BOX_SIDE);                                \
         cols = ((s32)args[2] >> 8) & 0xFF;                                                                  \
         if (cols == 0)                                                                                      \
-            cols = (lang_text_size(text, (u8 **)args[5]) >> 16) & 0xFF;                                     \
+            cols = TEXT_WIDTH(lang_text_size(text, (u8 **)args[5])) & 0xFF;                                 \
         if (SPEECH_BOX_BIG_FRAME(flags))                                                                    \
         {                                                                                                   \
             cols = ((cols + 2) / 3) * 3;                                                                    \

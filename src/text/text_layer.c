@@ -214,7 +214,7 @@ void text_box_open(struct TextLayer *layer, u8 index, s16 x, s16 y, u8 width, u8
     u32 size;
 
     if (width == 0)
-        width = lang_text_size(layer, langTable) >> 16;
+        width = TEXT_WIDTH(lang_text_size(layer, langTable));
     text = langTable[gSys.lang];
     TEXT_BOX_ADD_FRAME(width, height, flags);
     if (index != 4)
@@ -532,16 +532,16 @@ u16 text_layer_update(struct TextLayer *layer)
                 /* A bug: unless this is 0, the boxes after this one do nothing in this frame. */
                 idle = box->y % 8;
                 memcpy(&copy, printer, sizeof(struct TextPrinter));
-                textHeight = text_measure_pages(copy, 0) & 0xFFFF;
+                textHeight = TEXT_HEIGHT(text_measure_pages(copy, 0));
                 switch (code)
                 {
-                case 0:
+                case TEXT_PLACE_TOP:
                     lineY = 9;
                     break;
-                case 1:
+                case TEXT_PLACE_MIDDLE:
                     lineY = (u16)((box->height - 1) * 8 - textHeight + 10) / 2;
                     break;
-                case 2:
+                case TEXT_PLACE_BOTTOM:
                     lineY = (box->height - 1) * 8 - textHeight - 4;
                     break;
                 }

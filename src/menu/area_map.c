@@ -20,6 +20,9 @@
 #include "system/sound.h"
 #include "system/task.h"
 
+/* Ends gAreaMapTable */
+#define AREA_MAPS_END 0xFFFF
+
 #define SPRITE_AREA_MAP_MARKER 0x80FD
 #define SPRITE_AREA_MAP_ARROW 0x80FE
 
@@ -59,7 +62,7 @@ struct AreaMapScreen *area_map_create(struct AreaMapScreen *window, u8 kind, con
     window->mapHeight = 0;
     window->markerX = SCREEN_WIDTH / 2;
     window->markerY = SCREEN_HEIGHT / 2;
-    for (entry = gAreaMapTable; entry->room != 0xFFFF; entry++)
+    for (entry = gAreaMapTable; entry->room != AREA_MAPS_END; entry++)
     {
         if (entry->room == room)
         {

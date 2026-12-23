@@ -27,6 +27,7 @@
 #include "text/speech_box.h"
 #include "text/text_box_tiles.h"
 #include "text/text_layer.h"
+#include "text/text_printer.h"
 #include "text/text_system.h"
 
 extern u8 gMenuScriptClass[];
@@ -115,7 +116,7 @@ void menu_script_speech_box_at(struct MenuScript *script, s32 x, s32 y, u32 text
     room_entry_screen_pos(SCRIPT_ROOM(script), number, &leadX, &leadY);
     SPEECH_BOX_AVOID_LEADER(x, y, 3, 8, leadX, leadY, leader->spriteHeight, tailX, flags);
     SPEECH_BOX_PLACE_Y(y, 3, 8, flags, (u16)(flags & SPEECH_BOX_SIDE));
-    cols = (lang_text_size(script->text, (u8 **)text) >> 16) & 0xFF;
+    cols = TEXT_WIDTH(lang_text_size(script->text, (u8 **)text)) & 0xFF;
     SPEECH_BOX_PLACE_X(x, tailX, cols, flags, 200);
     if (x < 0)
         x = 0;

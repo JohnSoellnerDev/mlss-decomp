@@ -9,6 +9,7 @@
 #include "system/task.h"
 #include "text/text_box_tiles.h"
 #include "text/text_layer.h"
+#include "text/text_printer.h"
 
 #define PARTY_HERO_COUNT 2
 
@@ -26,7 +27,7 @@ u32 cmd_text_box(void *ctx, struct TextLayer *text, void *unused, s32 *args)
     s32 left;
 
     if (width == 0)
-        width = (lang_text_size(text, (u8 **)args[5]) >> 16) & 0xFF;
+        width = TEXT_WIDTH(lang_text_size(text, (u8 **)args[5])) & 0xFF;
     left = 112 - (width + 2) * 4;
     if (left < 0)
         left = 10;

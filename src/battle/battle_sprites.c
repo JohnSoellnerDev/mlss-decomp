@@ -823,7 +823,7 @@ void sprite_show(struct Sprite *sprite)
         else
         {
             found = palette_anim_find(gWorld->fader, SPRITE_ID(sprite));
-            if (found == 0xFFFF)
+            if (found == NO_PALETTE_ANIM)
                 return;
             for (other = gModelCtx->first; other != NULL; other = other->next)
             {

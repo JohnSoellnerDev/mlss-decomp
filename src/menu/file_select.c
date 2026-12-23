@@ -300,7 +300,7 @@ void file_select_update(struct FileSelect *obj)
             obj->task.state = FILE_SELECT_FADE_OUT;
         break;
     case FILE_SELECT_WRITE:
-        if (obj->timer == 0xFFFF)
+        if (obj->timer == TIMER_WRITES)
         {
             obj->nextBlock = save_slot_write_blocks(obj->nextBlock, 8);
             if (obj->nextBlock == SAVE_BLOCK_FAILED)
@@ -404,7 +404,7 @@ void file_select_update(struct FileSelect *obj)
         {
             if (obj->action == SAVE_ACTION_ERASE)
             {
-                obj->timer |= 0xFFFF;
+                obj->timer |= TIMER_WRITES;
                 CUR_SAVE_SLOT = obj->slot;
                 save_slot_update(1);
                 obj->nextBlock = 0;
@@ -412,7 +412,7 @@ void file_select_update(struct FileSelect *obj)
             }
             else if (obj->action == SAVE_ACTION_COPY)
             {
-                obj->timer |= 0xFFFF;
+                obj->timer |= TIMER_WRITES;
                 CUR_SAVE_SLOT = COPY_TARGET(obj);
                 CpuCopy16(&obj->save->slots[obj->slot].data, &obj->save->slots[COPY_TARGET(obj)].data,
                           sizeof(struct SaveData));

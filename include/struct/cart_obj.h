@@ -241,7 +241,7 @@ struct CartObj
     u8 filler16[2];
     s16 speedY;
     u8 filler1A[2];
-    u16 accelX; /* some classes keep an angle here */
+    s16 accelX; /* some classes keep an angle here */
     u8 filler1E[2];
     u16 accelY; /* on top of the game's gravity */
     u8 filler22[2];

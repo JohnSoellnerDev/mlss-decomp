@@ -40,12 +40,14 @@
 /* A command of the credits' script: at tick `time`, run `cmd` with as many of the arguments as it takes. */
 struct CreditsCue
 {
-    u16 time; /* 0xFFFF: the end */
+    u16 time; /* CREDITS_END: no more commands */
     u16 cmd;  /* enum CreditsCommand */
     u16 a;
     u16 b;
     u16 c;
 };
+
+#define CREDITS_END 0xFFFF
 
 #define PALETTE_ANIM_TRAIL 0xA012 /* of the sparks */
 
@@ -433,7 +435,7 @@ void credits_step(struct Credits *credits)
         }
         break;
     case CREDITS_RUNNING:
-        if (credits->cue->time != 0xFFFF)
+        if (credits->cue->time != CREDITS_END)
         {
             while (credits->tick == credits->cue->time)
             {

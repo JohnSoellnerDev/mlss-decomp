@@ -156,7 +156,7 @@ u16 text_print_char(struct TextPrinter *printer)
         memcpy(&copy, printer, sizeof(copy));
         measure = text_measure_line(copy);
         printer->y += measure + printer->lineGap;
-        ALIGN_LINE(printer, measure >> 16);
+        ALIGN_LINE(printer, TEXT_WIDTH(measure));
     }
     if (c == TEXT_COMMAND)
     {
@@ -243,7 +243,7 @@ void text_run_command(struct TextPrinter *printer, u32 measuring)
                 if (printer->align != arg - 4)
                 {
                     printer->align = arg - 4;
-                    ALIGN_LINE(printer, measure >> 16);
+                    ALIGN_LINE(printer, TEXT_WIDTH(measure));
                 }
             }
         }
@@ -278,7 +278,7 @@ void text_run_command(struct TextPrinter *printer, u32 measuring)
     }
 }
 
-/* Measures the rest of a line: its height, and in the upper half its width. The printer is a copy, so the
+/* Measures the rest of a line: its size (TEXT_MEASURED). The printer is a copy, so the
  * original one keeps its place. */
 u32 text_measure_line(struct TextPrinter printer)
 {
@@ -299,7 +299,7 @@ u32 text_measure_line(struct TextPrinter printer)
     {
         ch = *printer.text;
         if (ch == 0 || !printer.inLine)
-            return (lineHeight & 0xFFFF) | (maxRight << 16);
+            return TEXT_MEASURED(maxRight, lineHeight);
         if (ch == TEXT_COMMAND)
         {
             printer.text = printer.text + 2;
@@ -387,7 +387,7 @@ u32 text_measure_block(struct TextPrinter printer)
         {
             right += printer.rightMargin;
             bottom -= 32;
-            return (bottom & 0xFFFF) | (right << 16);
+            return TEXT_MEASURED(right, bottom);
         }
         if (ch == TEXT_COMMAND)
         {

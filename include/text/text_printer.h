@@ -4,6 +4,11 @@
 #include "global.h"
 #include "struct/text_printer.h"
 
+/* The size of a text as the text_measure functions return it, in pixels */
+#define TEXT_MEASURED(width, height) (((height) & 0xFFFF) | ((width) << 16))
+#define TEXT_WIDTH(size) ((size) >> 16)
+#define TEXT_HEIGHT(size) ((size) & 0xFFFF)
+
 u8 *text_printer_init(u8 *ramBuf, u32 **const *fonts);
 u16 text_print_char(struct TextPrinter *printer);
 void text_run_command(struct TextPrinter *printer, u32 measuring);

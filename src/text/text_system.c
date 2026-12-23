@@ -85,7 +85,7 @@ u8 emote_show(struct Emotes *emotes, u8 objIndex, u8 record, u8 follow, s16 x, s
     return NO_EMOTE;
 }
 
-/* Measures a text without drawing it: the width in the upper half of the result, the height in the lower one.
+/* Measures a text without drawing it (TEXT_MEASURED).
  * With mode bit 0 the text is measured page by page (the wait for a key starts a page) and the largest page
  * counts, otherwise it ends at the first wait for a key. */
 u32 text_measure_pages(struct TextPrinter printer, u32 mode)
@@ -138,7 +138,7 @@ u32 text_measure_pages(struct TextPrinter printer, u32 mode)
                 width = maxRight;
             if (height < maxBottom)
                 height = maxBottom;
-            return (height & 0xFFFF) | (width << 16);
+            return TEXT_MEASURED(width, height);
         }
         if (ch == TEXT_COMMAND)
         {
