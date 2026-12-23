@@ -534,15 +534,15 @@
 08F67C10 mb_player_check_players thumb
 08F67C7C mb_battle_end_round thumb
 08F67D50 mb_player_show_coins thumb
-08F67DE8 mb_obj_draw_cells thumb
-08F67EF4 mb_obj_put_sprites thumb
-08F6812C mb_obj_move_x thumb
-08F68250 mb_obj_move_y thumb
-08F68404 mb_obj_steer_x thumb
-08F68504 mb_cell_index thumb
-08F68534 mb_approach_zero thumb
-08F68574 mb_obj_release_partner thumb
-08F685B8 mb_obj_contact thumb
+08F67DE8 mb_player_turn_coins thumb
+08F67EF4 mb_player_kick thumb
+08F6812C mb_player_move_x thumb
+08F68250 mb_player_move_y thumb
+08F68404 mb_player_run thumb
+08F68504 mb_player_gravity thumb
+08F68534 mb_player_friction thumb
+08F68574 mb_player_throw thumb
+08F685B8 mb_player_touch_thing thumb
 08F6883C mb_obj_hit_effect thumb
 08F6892C mb_obj_state1_walk thumb
 08F68CA0 sub_08F68CA0 thumb
@@ -1035,11 +1035,11 @@
 08FA139C gFigureMaskTable data size=4
 08FA13A0 gPlayerStartX data size=10
 08FA13B0 gPlayerStartCameraX data size=8
-08FA13B8 gAnimCellRows data size=50
+08FA13B8 gCoinTurnTiles data size=50
 08FA1408 gFxTileTable data size=6
 08FA140E gBlinkMaskTable data size=10
-08FA141E gStageTileIds data size=A
-08FA1428 gStageSfxIds data size=A
+08FA141E gKickPoints data size=A
+08FA1428 gKickSongs data size=A
 08FA1432 gSpriteXOffsets data size=A
 08FA143C gFixedSprites data size=3C
 08FA1478 gPlayerStartFacesRight data size=4

@@ -91,6 +91,13 @@ struct MbFishBoneWork
     struct MbPlayer *player; /* who has it on the head */
 };
 
+/* MbActor.work of a shell */
+struct MbShellWork
+{
+    u32 unk0;
+    struct MbPlayer *player; /* who carries it or has thrown it */
+};
+
 /* An enemy, a coin or another thing that moves over the playing field (gMb.actors) */
 struct MbActor
 {
@@ -136,6 +143,7 @@ struct MbActor
         void *any;
         struct MbEggWork *egg;
         struct MbCanWork *can;
+        struct MbShellWork *shell;
         struct MbSidestepperWork *sidestepper;
         struct MbCoinWork *coin;
         struct MbFireballWork *fireball;
