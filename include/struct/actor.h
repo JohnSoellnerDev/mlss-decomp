@@ -565,10 +565,10 @@ union ActorWork
         s32 effectTimer;
     } countdown;
 
-    /* the ball she spits */
+    /* the Flaret she spits */
     struct
     {
-        s32 spot; /* index of gSpitSpotX, 3 and 4: the hero */
+        s32 spot; /* enum SpitSpot */
         s32 rotation;
     } spitBall;
 
@@ -578,7 +578,7 @@ union ActorWork
         s32 wait; /* until the next one; first the number of meteors */
         s32 effectTimer;
         s32 unused;
-        s32 hit; /* set by a meteor that comes back */
+        s32 hit; /* set by a meteor that comes back; then enum MeteorsGoOn */
     } meteors;
 
     /* the helper of Cackletta's soul; what he does ends the turn of hers that waits for it */

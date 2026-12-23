@@ -11,7 +11,7 @@ void bowletta_countdown_blow(struct Actor *obj);
 void bowletta_countdown_blowing(struct Actor *obj);
 void bowletta_spit_release(struct Actor *obj);
 void spit_ball_fly(struct Actor *obj);
-u32 bowletta_add_meteor(struct Actor *obj, s16 lastKind);
+u32 bowletta_add_meteor(struct Actor *obj, s16 lastSpot);
 s32 meteor_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind);
 void meteor_fly_back(struct Actor *obj);
 void bowletta_meteors_rain(struct Actor *obj);
