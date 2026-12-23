@@ -7,7 +7,7 @@ byte-for-byte identical to the original.
 
 ![Code](https://git.johnsoellner.me/swoopy/mlss/raw/branch/progress/badge-code.svg) ![Functions](https://git.johnsoellner.me/swoopy/mlss/raw/branch/progress/badge-functions.svg) ![Complete units](https://git.johnsoellner.me/swoopy/mlss/raw/branch/progress/badge-complete.svg)
 
-![Progress: the share of matched code, the code split into matched C, drafts and code not started yet, and a map of all code units](https://git.johnsoellner.me/swoopy/mlss/raw/branch/progress/progress.svg)
+![Progress: the share of the code that matches the original, and a map of all source files](https://git.johnsoellner.me/swoopy/mlss/raw/branch/progress/progress.svg)
 
 ![Progress over time: the share of matched code and the fuzzy match after every push](https://git.johnsoellner.me/swoopy/mlss/raw/branch/progress/history.svg)
 

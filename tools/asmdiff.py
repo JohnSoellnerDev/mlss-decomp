@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Compare a decompiled function with the original: the function from your C (src/UNIT.c,
-compiled without the ASM_FUNC functions) against the original assembly, line by line.
+"""Compare a function with the original: what the compiler makes of your C (src/UNIT.c)
+against the original assembly, line by line.
 
     tools/asmdiff.py FUNC
 
@@ -58,10 +58,10 @@ def main(func):
     unit = p.unit_of(sym.addr)
     with tempfile.TemporaryDirectory(prefix="asmdiff-") as tmp:
         exp = p.build_expected(unit, tmp)
-        mine = p.build_src(unit, tmp, report=True)
+        mine = p.build_src(unit, tmp)
         a, b = disasm(exp, func), disasm(mine, func)
     if not b:
-        sys.exit(f"{func} is not in your C yet (still ASM_FUNC in src/{unit[2]}.c?)")
+        sys.exit(f"{func} is not in src/{unit[2]}.c")
     if a == b:
         print(f"MATCH {func} ({len(a)} lines)")
         return 0

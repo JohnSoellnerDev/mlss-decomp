@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
-"""Check that src/UNIT.c (with its remaining ASM_FUNC functions) or src/UNIT.s still gives the
-original ROM: builds the unit in a private directory, links it with the original objects of
+"""Check that src/UNIT.c or src/UNIT.s still gives the original ROM: builds the unit in a private directory, links it with the original objects of
 every other unit and compares the result with baserom.gba.
 
     tools/check_unit.py UNIT
@@ -29,7 +28,7 @@ def main(name):
     if not os.path.exists(script) or not os.path.exists(os.path.join(ROOT, "baserom.gba")):
         sys.exit("needs baserom.gba and the shared objects: run tools/bin/ninja expected first")
     with tempfile.TemporaryDirectory(prefix="check-unit-") as tmp:
-        obj = p.build_src(unit, tmp, report=False)
+        obj = p.build_src(unit, tmp)
         text = open(script).read()
         key = f"build/expected/{name}.o("
         if key not in text:

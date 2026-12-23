@@ -336,8 +336,8 @@ def lab(a):
 def load_numeric_pool():
     """Pool words written differently from the symbol that has their value
     (config/pool_numbers.txt), as {ROM address: text}. A line ending in "written as a number"
-    gives None: the original source used a plain address there, e.g. a display register shadow
-    written as *(u16 *)0x02000008, and only a number lets GCC build the next addresses from it.
+    gives None: the original source used a plain address there, e.g. gObjLists as a number, and
+    only a number lets GCC build the next addresses from it.
     A line ending in "written as SYMBOL+0xOFF" gives that text: the original reached the
     address as an offset into another object (e.g. a field of gSys)."""
     path = os.path.join(ROOT, "config/pool_numbers.txt")
@@ -557,21 +557,21 @@ def unit_functions(syms, unit):
     return [syms[a] for a in sorted(syms) if start <= a < end and syms[a].is_func]
 
 
-def write_units(dis, units, which, outroot):
+def write_some_units(job):
+    """The part of write_units one process does: (functions, texts kept raw, files written, all files)."""
     import tempfile
+    rom, syms, units, todo, outroot = job
+    dis = Disassembler(rom, syms)
     w = Writer(dis, [(s, e) for s, e, _ in units])
-    todo = [u for u in units if not which or u[2] in which]
     funcs = []
     for u in todo:
         for s in unit_functions(dis.syms, u):
-            f = dis.analyze(s, limit=min(dis.next_symbol(s.addr), u[1]))
-            funcs.append((u, f))
+            funcs.append((u, dis.analyze(s, limit=min(dis.next_symbol(s.addr), u[1]))))
     items = set()
     for _, f in funcs:
         items |= w.plain_texts(f)
     with tempfile.TemporaryDirectory() as tmp:
         w.check_encodings(items, tmp)
-    print(f"{len(funcs)} functions, {len(w.raw_texts)} instruction texts kept as raw bytes", file=sys.stderr)
     written, wanted = 0, set()
     for u, f in funcs:
         d = os.path.join(outroot, u[2])
@@ -584,6 +584,22 @@ def write_units(dis, units, which, outroot):
         with open(path, "w") as fh:
             fh.write(text)
         written += 1
+    return len(funcs), w.raw_texts, written, wanted
+
+
+def write_units(dis, units, which, outroot):
+    from concurrent.futures import ProcessPoolExecutor
+    todo = [u for u in units if not which or u[2] in which]
+    # one part per process, each with about the same amount of code
+    n = min(len(os.sched_getaffinity(0)), 8)
+    parts = [[] for _ in range(n)]
+    for u in sorted(todo, key=lambda u: u[0] - u[1]):
+        min(parts, key=lambda p: sum(e - s for s, e, _ in p)).append(u)
+    with ProcessPoolExecutor(n) as pool:
+        done = list(pool.map(write_some_units, [(dis.rom, dis.syms, units, p, outroot) for p in parts if p]))
+    raw_texts = set().union(*(d[1] for d in done))
+    print(f"{sum(d[0] for d in done)} functions, {len(raw_texts)} instruction texts kept as raw bytes", file=sys.stderr)
+    written, wanted = sum(d[2] for d in done), set().union(*(d[3] for d in done))
     # files of functions that were renamed, merged or moved to another unit
     removed = 0
     for top in ([os.path.join(outroot, u[2]) for u in todo] if which else [outroot]):

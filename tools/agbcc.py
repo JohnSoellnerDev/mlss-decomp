@@ -1,11 +1,9 @@
 #!/usr/bin/env python3
 """Compile a C file with agbcc the way the original was built (cpp -> agbcc -> as).
 
-    tools/agbcc.py [--report] -o OUT.o IN.c
+    tools/agbcc.py -o OUT.o IN.c
 
---report leaves out the functions that are still assembly (ASM_FUNC): that object is the
-"base" objdiff compares, so only real C counts as decompiled. Writes OUT.o.d (headers and
-included .s files) for ninja.
+Writes OUT.o.d (the headers) for ninja.
 """
 import os
 import re
@@ -51,15 +49,12 @@ def unit_flags(path):
 
 def main():
     args = sys.argv[1:]
-    report = "--report" in args
-    args = [a for a in args if a != "--report"]
     out = args[args.index("-o") + 1]
     src = [a for i, a in enumerate(args) if a != "-o" and (i == 0 or args[i - 1] != "-o")][0]
     os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
     base = out[:-2]
-    defs = ["-DREPORT"] if report else []
     run(["cpp", "-nostdinc", "-undef", "-std=gnu89",
-         "-I", "include", "-I", "tools/agbcc/include", "-iquote", "include", *defs,
+         "-I", "include", "-I", "tools/agbcc/include", "-iquote", "include",
          "-MMD", "-MF", base + ".cpp.d", "-MT", out, src, "-o", base + ".i"], cwd=ROOT)
     flags = unit_flags(os.path.join(ROOT, src))
     if "--old" in flags:

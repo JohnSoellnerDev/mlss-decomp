@@ -33,7 +33,7 @@ def mark_asm_current():
 
 def generate_asm():
     """asm/UNIT/FUNC.s, the original assembly of every function, disassembled from baserom.gba.
-    The game's code is not in the repository; this runs when config/ changed (about a minute)."""
+    The game's code is not in the repository; this runs when config/ changed (up to a minute)."""
     if asm_is_current():
         return
     rom = os.path.join(ROOT, "baserom.gba")
@@ -49,13 +49,13 @@ def generate_asm():
 
 
 def unit_source(name):
-    """Source of a unit relative to the root, or None: src/UNIT.c (C, with ASM_FUNC for what is not
-    decompiled yet) or src/UNIT.s (code that was hand-written assembly in the original, assembled
-    like the expected objects)."""
+    """Source of a unit relative to the root: src/UNIT.c or src/UNIT.s (code that was
+    hand-written assembly in the original, assembled like the expected objects)."""
     found = [p for p in (f"src/{name}.c", f"src/{name}.s") if os.path.exists(os.path.join(ROOT, p))]
-    if len(found) > 1:
-        sys.exit(f"{' and '.join(found)}: a unit has one source file")
-    return found[0] if found else None
+    if len(found) != 1:
+        sys.exit(f"{name}: {' and '.join(found)}: a unit has one source file" if found else
+                 f"config/units.txt: src/{name}.c does not exist")
+    return found[0]
 
 
 def expected_source(name, funcs):
@@ -103,18 +103,14 @@ class Project:
         run([binutil("as"), "-mcpu=arm7tdmi", "-I", ".", "-o", obj, src])
         return obj
 
-    def build_src(self, unit, tmp, report):
-        """The unit's source compiled into tmp (report: without the ASM_FUNC functions); src/UNIT.s
-        is assembled like the expected objects, report or not."""
+    def build_src(self, unit, tmp):
+        """The unit's source compiled or assembled into tmp."""
         src = unit_source(unit[2])
-        if src is None:
-            sys.exit(f"src/{unit[2]}.c does not exist yet (tools/new_c_unit.py {unit[2]})")
-        obj = os.path.join(tmp, unit[2].replace("/", "_") + (".report.o" if report else ".o"))
+        obj = os.path.join(tmp, unit[2].replace("/", "_") + ".o")
         if src.endswith(".s"):
             run([binutil("as"), "-mcpu=arm7tdmi", "-I", ".", "-o", obj, src])
         else:
-            run([sys.executable, os.path.join(ROOT, "tools/agbcc.py")] + (["--report"] if report else []) +
-                ["-o", obj, src])
+            run([sys.executable, os.path.join(ROOT, "tools/agbcc.py"), "-o", obj, src])
         return obj
 
 

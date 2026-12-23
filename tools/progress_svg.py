@@ -4,9 +4,9 @@
     tools/progress_svg.py [build/report.json] [OUTDIR] [--history PREV.json] [--sha SHA] [--date ISO]
 
 Writes into OUTDIR (default build/progress):
-- progress.svg: the headline numbers, one bar that splits the code into matched C, C drafts
-  that do not match yet (NONMATCH) and code nobody has started, and a map of all code units
-  (area = size of the code) in which every unit is split the same way;
+- progress.svg: the headline numbers, one bar that splits the code into what matches and what
+  does not, and a map of all code units (area = size of the code) in which every unit is split
+  the same way;
 - history.svg and history.json: the share of matched code over time. history.json holds one
   entry per measured commit: the entries of tools/progress_history.json (measured afterwards
   for the commits before the pictures kept a history), those of PREV.json (the history.json
@@ -29,22 +29,22 @@ SEED = os.path.join(ROOT, "tools/progress_history.json")
 W = 950
 PAD = 24
 FONT = 'system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif'
-STATES = [("matched", "Matched"), ("draft", "Draft (NONMATCH)"), ("none", "Not started")]
+STATES = [("matched", "Matches the original"), ("none", "Differs")]
 KEEP = ["matched_code", "total_code", "matched_code_percent", "fuzzy_match_percent", "matched_functions",
         "total_functions", "complete_code_percent", "complete_units", "total_units"]
 
 # Colors by role, light and dark (the dark steps are their own, checked against the dark surface).
-# matched/draft are the green and blue of a palette whose pair passes the color-vision checks in
-# both modes; "not started" is a neutral gray one step off the surface.
+# matched/fuzzy are the green and blue of a palette whose pair passes the color-vision checks in
+# both modes; code that differs is a neutral gray one step off the surface.
 STYLE = """<style>
 svg{--surface:#ffffff;--ink:#191919;--ink2:#666666;--grid:#e7e7e7;--axis:#c2c2c2;
---matched:#2ea043;--draft:#257de0;--none:#d4d4d4}
+--matched:#2ea043;--fuzzy:#257de0;--none:#d4d4d4}
 @media (prefers-color-scheme:dark){svg{--surface:#191919;--ink:#efefef;--ink2:#9c9c9c;--grid:#303030;
---axis:#474747;--matched:#238636;--draft:#338ced;--none:#3b3b3b}}
+--axis:#474747;--matched:#238636;--fuzzy:#338ced;--none:#3b3b3b}}
 .bg{fill:var(--surface)}.ink{fill:var(--ink)}.ink2{fill:var(--ink2)}
-.matched{fill:var(--matched)}.draft{fill:var(--draft)}.none{fill:var(--none)}
+.matched{fill:var(--matched)}.fuzzy{fill:var(--fuzzy)}.none{fill:var(--none)}
 .grid{stroke:var(--grid);stroke-width:1}.axis{stroke:var(--axis);stroke-width:1}
-.l-matched{stroke:var(--matched)}.l-draft{stroke:var(--draft)}
+.l-matched{stroke:var(--matched)}.l-fuzzy{stroke:var(--fuzzy)}
 .line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
 .ring{stroke:var(--surface);stroke-width:2}
 text{font-family:%s}.num{font-variant-numeric:tabular-nums}
@@ -88,13 +88,13 @@ def svg(w, h, label, body):
 
 
 def state_bytes(units):
-    """Bytes and function counts per state: matched (100 %), draft (some C, not 100 %), none."""
+    """Bytes and function counts per state: matched (100 %) or not."""
     b = {k: 0 for k, _ in STATES}
     n = {k: 0 for k, _ in STATES}
     for u in units:
         for f in u.get("functions", []):
             p = f.get("fuzzy_match_percent", 0) or 0
-            k = "matched" if p >= 100 else "draft" if p > 0 else "none"
+            k = "matched" if p >= 100 else "none"
             b[k] += int(f.get("size", 0))
             n[k] += 1
     return b, n
@@ -173,7 +173,7 @@ def progress(report, sha, date):
     body.append(text(PAD, 54, f"{code:.2f}%", 40, weight=600))
     body.append(text(PAD, 76, "of the code matches the original", 13, "ink2"))
     tiles = [(f"{m['matched_functions']} / {m['total_functions']}", "functions matched"),
-             (f"{num(m, 'fuzzy_match_percent'):.2f}%", "fuzzy match (drafts count in part)"),
+             (f"{num(m, 'fuzzy_match_percent'):.2f}%", "fuzzy match"),
              (f"{m.get('complete_units', 0)} / {m.get('total_units', 0)}", "units complete")]
     x = 300
     for value, label in tiles:
@@ -206,7 +206,7 @@ def progress(report, sha, date):
         size = sum(ub.values()) or 1
         um = u["measures"]
         title = (f"{u['name']}: {num(um, 'matched_code_percent'):.1f}% matched, {un['matched']} of "
-                 f"{sum(un.values())} functions" + (f", {un['draft']} drafts" if un["draft"] else ""))
+                 f"{sum(un.values())} functions")
         # a 2px gap of surface between units, 1px between the parts of a unit
         parts = [rect(sx, sy, sw, sh, STATES[i][0]) for sx, sy, sw, sh, i in
                  split(x0 + 1, y0 + 1, w0 - 2, h0 - 2, [ub[k] / size for k, _ in STATES], 1)]
@@ -233,7 +233,7 @@ def history_svg(hist):
             text(PAD, 52, "Share of the code that matches, measured after every push", 12, "ink2")]
     # legend (two series): a line swatch and the name
     lx = W - PAD
-    for cls, name in reversed([("matched", "Matched code"), ("draft", "Fuzzy match")]):
+    for cls, name in reversed([("matched", "Matched code"), ("fuzzy", "Fuzzy match")]):
         lx -= text_width(name, 12)
         body.append(text(lx, 52, name, 12))
         lx -= 24
@@ -263,7 +263,7 @@ def history_svg(hist):
             body.append(text(px(day), y1 + 18, day.strftime("%b %-d"), 11, "ink2", anchor="middle"))
         day += datetime.timedelta(days=step)
     ends = []
-    for key, cls in (("fuzzy_match_percent", "draft"), ("matched_code_percent", "matched")):
+    for key, cls in (("fuzzy_match_percent", "fuzzy"), ("matched_code_percent", "matched")):
         pts = [(px(d), py(num(h, key))) for d, h in zip(t, hist)]
         body.append(f'<polyline class="line l-{cls}" points="{" ".join(f"{a:.1f},{b:.1f}" for a, b in pts)}"/>')
         for i, (a, b) in enumerate(pts):

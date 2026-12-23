@@ -1,60 +1,15 @@
 # Symbols of Mario & Luigi: Superstar Saga (EU, A88P): ADDR NAME KIND [size=N]
 # KIND: thumb/arm = function, data = ROM data, ram = EWRAM/IWRAM variable,
 # label = a place inside a function that other code refers to
-02000001 gDispCntHiShadow ram
-02000004 gDispStatShadow ram
-02000008 gBg0CntShadow ram
-0200000A gBg1CntShadow ram
-0200000C gBg2CntShadow ram
-0200000E gBg3CntShadow ram
-02000010 gBg0HOfsShadow ram
-02000012 gBg0VOfsShadow ram
-02000014 gBg1HOfsShadow ram
-02000016 gBg1VOfsShadow ram
-02000018 gBg2HOfsShadow ram
-0200001A gBg2VOfsShadow ram
-0200001C gBg3HOfsShadow ram
-0200001E gBg3VOfsShadow ram
-02000020 gUnk_02000020 ram
-02000040 gWin0HShadow ram
-02000044 gWin0VShadow ram
-02000048 gWinInShadow ram
-0200004A gWinOutShadow ram
-02000050 gBldCntShadow ram
-02000052 gBldAlphaShadow ram
-02000054 gBldYShadow ram
-02000080 gBgPaletteShadow ram
-02000082 gUnk_02000082 ram
-020000A0 gBgPalette1Shadow ram
-02000100 gBgPalette4Shadow ram
-02000110 gBgPalette4Color8Shadow ram
-02000160 gBgPalette7Shadow ram
-02000180 gBgPalette8Shadow ram
-0200025C gBgPalette14Color14Shadow ram
-02000260 gBgPalette15Shadow ram
-02000272 gBgPalette15Color9Shadow ram
-02000280 gObjPaletteShadow ram
-02000282 gObjPalette0Color1Shadow ram
-020002A2 gObjPalette1Color1Shadow ram
-020003C0 gObjPalette10Shadow ram
-02000400 gObjPalette12Shadow ram
-02000420 gObjPalette13Shadow ram
-02000440 gObjPalette14Shadow ram
-02000460 gObjPalette15Shadow ram
 02000480 gSoundInfo ram
 02000C80 gHeapBase ram
 02000C8C gHeapInitTags ram
 0203FFA8 gFirstSpriteBlock ram
-0203FFB8 gObjLists ram
-0203FFC0 gObjTileBumpPtr ram
-0203FFC4 gObjSlotTable ram
+0203FFB8 gObjLists ram size=40
 0203FFF8 gResetInfo ram
 03000014 gIrqHandlerTable ram
 0300004C gIrqHandlerCode ram
-0300034C gSys ram
-03000388 gKeySettings ram
-030003CC gModelOamMatrices ram
-03000BD4 gSysLinkModeByte ram
+0300034C gSys ram size=8D8
 03000C0C gSysLang ram
 03000C24 gRunningScreen ram
 03000C28 gUnpackSuspended ram
