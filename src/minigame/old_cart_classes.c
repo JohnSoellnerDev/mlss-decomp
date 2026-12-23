@@ -200,7 +200,7 @@ struct CartObj *old_cart_flame_init(struct CartObj *obj, const struct CartSpawn 
 {
     cart_obj_init(obj, spawn);
     obj->klass = &gOldCartFlameClass;
-    obj->u.param = param;
+    obj->u.plain.param = param;
     cart_obj_create_sprite(obj, 0);
     return obj;
 }
@@ -234,7 +234,7 @@ struct CartObj *old_cart_lamp_init(struct CartObj *obj, const struct CartSpawn *
 {
     cart_obj_init(obj, spawn);
     obj->klass = &gOldCartLampClass;
-    obj->u.param = param;
+    obj->u.lamp.param = param;
     cart_obj_create_sprite(obj, 0);
     return obj;
 }
@@ -265,7 +265,7 @@ struct CartObj *old_cart_cheep_init(struct CartObj *obj, const struct CartSpawn 
 {
     cart_obj_init(obj, spawn);
     obj->klass = &gOldCartCheepClass;
-    obj->u.param = kind;
+    obj->u.plain.param = kind;
     cart_obj_create_sprite(obj, 0);
     return obj;
 }
@@ -312,7 +312,7 @@ struct CartObj *old_cart_luigi_sign_init(struct CartObj *obj, const struct CartS
 {
     cart_obj_init(obj, spawn);
     obj->klass = &gOldCartLuigiSignClass;
-    obj->u.param = param;
+    obj->u.plain.param = param;
     cart_obj_create_sprite(obj, 0);
     return obj;
 }
@@ -381,7 +381,7 @@ struct CartObj *old_cart_diamond_goal_init(struct CartObj *obj, const struct Car
 {
     cart_obj_init(obj, spawn);
     obj->klass = &gOldCartDiamondGoalClass;
-    obj->u.param = param;
+    obj->u.plain.param = param;
     obj->state = 1;
     return obj;
 }
@@ -441,7 +441,7 @@ struct CartObj *old_cart_empty_obj_init(struct CartObj *obj, const struct CartSp
 {
     cart_obj_init(obj, spawn);
     obj->klass = &gOldCartEmptyObjClass;
-    obj->u.param = param;
+    obj->u.plain.param = param;
     return obj;
 }
 
@@ -468,7 +468,7 @@ struct CartObj *old_cart_late_diamond_init(struct CartObj *obj, const struct Car
 {
     cart_obj_init(obj, spawn);
     obj->klass = &gOldCartLateDiamondClass;
-    obj->u.param = param;
+    obj->u.plain.param = param;
     obj->state = 0;
     return obj;
 }
@@ -489,7 +489,7 @@ struct CartObj *old_cart_diamond_init(struct CartObj *obj, const struct CartSpaw
 {
     cart_obj_init(obj, spawn);
     obj->klass = &gOldCartDiamondClass;
-    obj->u.param = kind;
+    obj->u.plain.param = kind;
     obj->state = 0;
     cart_obj_create_sprite(obj, 0);
     if (obj->variant == 0)

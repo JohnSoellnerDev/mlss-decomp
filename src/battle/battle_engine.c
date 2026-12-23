@@ -269,7 +269,7 @@ struct TaskNode *heal_popup_spawn(u32 digit, s32 x, s32 y, s32 z, u32 flag)
     struct PopupNode *node;
     struct TaskNode *task;
 
-    MEM_COPY(battle_picture_palette(13), OBJ_PALETTE(14), 0x20);
+    MEM_COPY(battle_picture_palette(13), OBJ_PALETTE(14), PALETTE_SIZE);
     gSys.objPalDirty |= 0x4000;
     pworld = &gWorld;
     task = new_draw_task(*pworld, heal_popup_wait);
@@ -527,32 +527,32 @@ void raster_irq_vcount(void)
 
 /* Shows a number for a hit (kinds 0-2 in white, 4 in the colours of palette 17) or for healing (3). It flies
  * to the left for a bro (side->id < 0) */
-#define SHOW_NUMBER(value, kind, x, y, z, side, shown)                 \
-    switch (kind)                                                      \
-    {                                                                  \
-    case 0:                                                            \
-    case 1:                                                            \
-    case 2:                                                            \
-        if ((side)->id < 0)                                            \
-            number_popup(value, x, y, z, 1, POPUP_PAL_NUMBER, shown);  \
-        else                                                           \
-            number_popup(value, x, y, z, 0, POPUP_PAL_NUMBER, shown);  \
-        break;                                                         \
-    case 4:                                                            \
-        gWorld->usedPalettes |= 0x4000;                                \
-        if ((side)->id < 0)                                            \
-            number_popup(value, x, y, z, 1, POPUP_PAL_SPECIAL, shown); \
-        else                                                           \
-            number_popup(value, x, y, z, 0, POPUP_PAL_SPECIAL, shown); \
-        MEM_COPY(battle_picture_palette(17), OBJ_PALETTE(14), 0x20);   \
-        gSys.objPalDirty |= 0x4000;                                    \
-        break;                                                         \
-    case 3:                                                            \
-        if ((side)->id < 0)                                            \
-            heal_popup_spawn(value, x, y, z, 1);                       \
-        else                                                           \
-            heal_popup_spawn(value, x, y, z, 0);                       \
-        break;                                                         \
+#define SHOW_NUMBER(value, kind, x, y, z, side, shown)                       \
+    switch (kind)                                                            \
+    {                                                                        \
+    case 0:                                                                  \
+    case 1:                                                                  \
+    case 2:                                                                  \
+        if ((side)->id < 0)                                                  \
+            number_popup(value, x, y, z, 1, POPUP_PAL_NUMBER, shown);        \
+        else                                                                 \
+            number_popup(value, x, y, z, 0, POPUP_PAL_NUMBER, shown);        \
+        break;                                                               \
+    case 4:                                                                  \
+        gWorld->usedPalettes |= 0x4000;                                      \
+        if ((side)->id < 0)                                                  \
+            number_popup(value, x, y, z, 1, POPUP_PAL_SPECIAL, shown);       \
+        else                                                                 \
+            number_popup(value, x, y, z, 0, POPUP_PAL_SPECIAL, shown);       \
+        MEM_COPY(battle_picture_palette(17), OBJ_PALETTE(14), PALETTE_SIZE); \
+        gSys.objPalDirty |= 0x4000;                                          \
+        break;                                                               \
+    case 3:                                                                  \
+        if ((side)->id < 0)                                                  \
+            heal_popup_spawn(value, x, y, z, 1);                             \
+        else                                                                 \
+            heal_popup_spawn(value, x, y, z, 0);                             \
+        break;                                                               \
     }
 
 /* Pops `value` up at the actor's position plus (x, y, z); kind as for SHOW_NUMBER. Nothing for a negative

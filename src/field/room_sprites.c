@@ -155,7 +155,7 @@ void room_step_battle_star(struct Room *room)
         gBgRequestPtr->bg0Vofs = 0;
         gBgRequestPtr->bg0Hofs = 0;
         REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(21);
-        CpuCopy32(gGradientPaletteTable, BG_PALETTE(15), 0x20);
+        CpuCopy32(gGradientPaletteTable, BG_PALETTE(15), PALETTE_SIZE);
         gSys.bgPalDirty |= 0x8000;
         gBgRequestPtr->bg0On = 1;
         if (room->together || room->switching)
@@ -170,8 +170,8 @@ void room_step_battle_star(struct Room *room)
         if (gBattleStarScale >= STAR_FULL_SCALE)
         {
             gSys.palMask = 0;
-            MEM_FILL(STAR_COLOUR << 16 | STAR_COLOUR, BG_PALETTE(0), 0x400);
-            MEM_FILL(STAR_COLOUR << 16 | STAR_COLOUR, (void *)PLTT, 0x400);
+            MEM_FILL(STAR_COLOUR << 16 | STAR_COLOUR, BG_PALETTE(0), PLTT_SIZE);
+            MEM_FILL(STAR_COLOUR << 16 | STAR_COLOUR, (void *)PLTT, PLTT_SIZE);
             room->gfxState++;
             gBattleStarScale = 0;
             gBattleStarAngleX = 0;

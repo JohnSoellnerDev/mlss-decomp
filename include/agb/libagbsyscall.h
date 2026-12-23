@@ -3,8 +3,28 @@
 
 #include "global.h"
 
-struct BgAffineSrc;
-struct BgAffineDst;
+/* bg_affine_set's source and result (BgAffineSet). */
+struct BgAffineSrc
+{
+    s32 texX;
+    s32 texY;
+    s16 scrX;
+    s16 scrY;
+    s16 sx;
+    s16 sy;
+    u16 alpha;
+    u8 filler12[2];
+};
+
+struct BgAffineDst
+{
+    s16 pa;
+    s16 pb;
+    s16 pc;
+    s16 pd;
+    s32 dx;
+    s32 dy;
+};
 
 /* BIOS call wrappers from the SDK's libagbsyscall: each passes its arguments on to the BIOS
    function of the same name. */

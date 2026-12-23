@@ -299,8 +299,9 @@ u8 pause_overview_input(struct PauseMenu *menu)
         {
             PAUSE_PAGE_FADE(menu);
             menu->page = PAUSE_SLIDE_MAP;
-            dma_copy_or_queue(menu->mapPicture->tileBuf, BG_TILES(2, 0), 0x6000, 0x20, 0);
-            dma_copy_or_queue(menu->mapPicture->bgBuf, BG_MAP(28), 0x1800, 0x20, 0);
+            dma_copy_or_queue(menu->mapPicture->tileBuf, BG_TILES(2, 0), 768 * TILE_SIZE_4BPP, 32,
+                              DMA_NEXT_VBLANK);
+            dma_copy_or_queue(menu->mapPicture->bgBuf, BG_MAP(28), 3 * BG_MAP_SIZE, 32, DMA_NEXT_VBLANK);
             if (menu->labelGfx[0] != NULL)
                 cpu_fast_set((void *)ALIGN_UP(menu->labelGfx[0], 32),
                              (void *)(VRAM_END - menu->labelWidth[0] * 8), menu->labelWidth[0] * 2);

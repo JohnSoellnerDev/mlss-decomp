@@ -40,7 +40,7 @@ u32 ring_wipe_start(struct RingWipe *wipe, u8 mode)
     wipe->tiles = NEW(heap_new_array(RING_WIPE_TILES_SIZE, 1, gHeapTagRingWipeTiles, 0));
     fill = gRingWipes[mode].fill;
     cpu_fast_set(&fill, wipe->tiles, CPU_SET_SRC_FIXED | RING_WIPE_TILES_SIZE / 4);
-    dma_copy_or_queue(wipe->tiles, RING_WIPE_TILES_VRAM, RING_WIPE_TILES_SIZE, 0x20, 2);
+    dma_copy_or_queue(wipe->tiles, RING_WIPE_TILES_VRAM, RING_WIPE_TILES_SIZE, 32, DMA_AT_ONCE);
     wipe->map = NEW(heap_new_array(RING_WIPE_MAP_SIZE, 1, gHeapTagRingWipeMap, 0));
     fill = 0;
     cpu_fast_set(&fill, wipe->map, CPU_SET_SRC_FIXED | RING_WIPE_MAP_SIZE / 4);
@@ -56,7 +56,7 @@ u32 ring_wipe_start(struct RingWipe *wipe, u8 mode)
                 (RING_WIPE_TILE | TILEMAP_HFLIP | TILEMAP_VFLIP) + rings[y * 15 + x];
         }
     }
-    dma_copy_or_queue(wipe->map, RING_WIPE_MAP_VRAM, RING_WIPE_MAP_SIZE, 0x20, 2);
+    dma_copy_or_queue(wipe->map, RING_WIPE_MAP_VRAM, RING_WIPE_MAP_SIZE, 32, DMA_AT_ONCE);
     REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_SCREENBASE(6);
     REG_BUF_BG0HOFS = 0;
     REG_BUF_BG0VOFS = 0;
@@ -120,7 +120,7 @@ u32 ring_wipe_step(struct RingWipe *wipe)
             }
         }
     }
-    dma_copy_or_queue(wipe->tiles, RING_WIPE_TILES_VRAM, RING_WIPE_TILES_SIZE, 0x20, 0);
+    dma_copy_or_queue(wipe->tiles, RING_WIPE_TILES_VRAM, RING_WIPE_TILES_SIZE, 32, DMA_NEXT_VBLANK);
     if (++wipe->step > 32)
     {
         end_ring_wipe(wipe);

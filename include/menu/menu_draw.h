@@ -107,7 +107,7 @@ enum MenuTextColor
 /* Copies the finished text to VRAM. */
 #define TEXT_SHOW(menu, buffer, area) TEXT_SHOW_(menu, buffer, area)
 #define TEXT_SHOW_(menu, buffer, x, y, width, height) \
-    dma_copy_or_queue(buffer, TEXT_VRAM(menu, buffer), TEXT_SIZE(width, height), 0x20, 0)
+    dma_copy_or_queue(buffer, TEXT_VRAM(menu, buffer), TEXT_SIZE(width, height), 32, DMA_NEXT_VBLANK)
 
 u16 *draw_number_sprites(u8 flags, u32 value, u16 *oam, u16 x, u16 y, u16 width, s32 palette, s32 spacing);
 u8 draw_number_attrs(u8 flags, s32 value, struct OamAttrs *oam, u16 x, u16 y, u16 width);

@@ -483,7 +483,7 @@ u32 obj_palettes_load(u32 bank, u32 index, u32 own, u32 noCopy, u32 freed, u16 *
             slots[slot] = key;
             if (noCopy == 0)
             {
-                CpuCopy16(palettes + n * 16, OBJ_PALETTE(slot), 0x20);
+                CpuCopy16(palettes + n * 16, OBJ_PALETTE(slot), PALETTE_SIZE);
                 gSys.objPalDirty |= 1 << slot;
             }
             slot++;

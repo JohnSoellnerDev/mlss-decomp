@@ -1069,14 +1069,14 @@ void bros_level_icon_step(u16 block)
     countdown = gWorld->uploadState;
     if (countdown == 0)
     {
-        dma_copy_or_queue(gWorkBuf->lines.tiles.animTiles[block * 16], ANIM_TILES_VRAM, ANIM_FRAME_BYTES,
-                          0x20, 0);
+        dma_copy_or_queue(gWorkBuf->lines.tiles.animTiles[block * 16], ANIM_TILES_VRAM, ANIM_FRAME_BYTES, 32,
+                          DMA_NEXT_VBLANK);
         gWorld->uploadState = ANIM_PERIOD;
     }
     else if (countdown == ANIM_SECOND_HALF)
     {
         dma_copy_or_queue((u8 *)gWorkBuf->lines.tiles.animTiles + (((block << 4) + 8) << 5), ANIM_TILES_VRAM,
-                          ANIM_FRAME_BYTES, 0x20, 0);
+                          ANIM_FRAME_BYTES, 32, DMA_NEXT_VBLANK);
     }
     gWorld->uploadState--;
 }
@@ -1100,7 +1100,7 @@ void hint_window_show_text(struct HintWindow *task)
     text = hint_text_next();
     task->fits = measure_text(3, text, 0) < 0x68;
     /* gMemRoutines + 0: the IWRAM fill routine (value, dst, bytes) */
-    MEM_FILL(0, tiles, 0x440);
+    MEM_FILL(0, tiles, 34 * TILE_SIZE_4BPP);
     printer->text = text;
     printer->x = 0;
     printer->y = 13;
@@ -1134,7 +1134,7 @@ void hint_window_scroll_text(struct RasterNode *task)
         window->scroll = timerNext;
         /* the text moves one tile to the left, the last column is cleared */
         tiles = tile_slot_tiles(gWorld->tileWindow, 4);
-        MEM_COPY(tiles + 8, tiles, 0x420);
+        MEM_COPY(tiles + 8, tiles, 33 * TILE_SIZE_4BPP);
         CLEAR_TILE(tiles, 0x10);
         CLEAR_TILE(tiles, 0x21);
         printer = &gWorld->hintText;
@@ -1275,7 +1275,7 @@ void list_window_fill(struct ListWindow *list)
     }
     if (row == 0)
     {
-        MEM_FILL(0, tiles, 0x10E0);
+        MEM_FILL(0, tiles, 135 * TILE_SIZE_4BPP);
     }
     scroll = gWorld->listScroll[kind];
 
@@ -2313,7 +2313,8 @@ void hp_panel_set_mode(u32 index, u32 mode)
     if (panel != NULL && panel->index != mode)
     {
         panel->index = mode;
-        dma_copy_or_queue(gWorld->tileBank + (((mode * 3) << 8) + 0x1880), OBJ_TILES(0x6F), 0x300, 0x20, 0);
+        dma_copy_or_queue(gWorld->tileBank + (((mode * 3) << 8) + 0x1880), OBJ_TILES(0x6F),
+                          24 * TILE_SIZE_4BPP, 32, DMA_NEXT_VBLANK);
         switch ((s32)mode)
         {
         case HP_PANEL_HP_AND_BP:
@@ -2552,11 +2553,11 @@ void bros_level_icon_show(u16 block)
     u8 countdown = gWorld->uploadState;
 
     if (countdown > ANIM_SECOND_HALF)
-        dma_copy_or_queue(gWorkBuf->lines.tiles.animTiles[block * 16], ANIM_TILES_VRAM, ANIM_FRAME_BYTES,
-                          0x20, 0);
+        dma_copy_or_queue(gWorkBuf->lines.tiles.animTiles[block * 16], ANIM_TILES_VRAM, ANIM_FRAME_BYTES, 32,
+                          DMA_NEXT_VBLANK);
     else if (countdown > 0 && countdown <= 0x12)
         dma_copy_or_queue((u8 *)gWorkBuf->lines.tiles.animTiles + (((block << 4) + 8) << 5), ANIM_TILES_VRAM,
-                          ANIM_FRAME_BYTES, 0x20, 0);
+                          ANIM_FRAME_BYTES, 32, DMA_NEXT_VBLANK);
 }
 
 void bros_level_icon_load(void)

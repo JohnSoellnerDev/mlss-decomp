@@ -231,7 +231,7 @@ void battle_bg_draw(struct BattleMap *map)
     battle_bg_load_layouts(map);
     battle_bg_load_metatiles(map);
     battle_bg_draw_layers(map);
-    dma_copy_or_queue(map->bgBuf, BATTLE_BG_VRAM, BATTLE_BG_MAP_SIZE, 0x20, 0);
+    dma_copy_or_queue(map->bgBuf, BATTLE_BG_VRAM, BATTLE_BG_MAP_SIZE, 32, DMA_NEXT_VBLANK);
     PICK_PALETTES(palettes, offsets, gBattleBgPalettes, gBattleBgPalettesGbp);
     CpuFastCopy(palettes + offsets[gBattleBgPaletteNumbers[gBattleBgs[map->selector].palette]], BG_PALETTE(0),
                 8 * 32);
@@ -415,7 +415,7 @@ void battle_bg_step_rect_anims(struct BattleMap *map)
         }
     }
     if (changed)
-        dma_copy_or_queue(map->bgBuf, BATTLE_BG_VRAM, BATTLE_BG_MAP_SIZE, 0x20, 0);
+        dma_copy_or_queue(map->bgBuf, BATTLE_BG_VRAM, BATTLE_BG_MAP_SIZE, 32, DMA_NEXT_VBLANK);
 }
 
 /* Puts a rectangle of metatiles on a layer: its place (x and y in a byte each), its size, then the
@@ -521,5 +521,5 @@ void battle_bg_start_palette_anims(struct BattleMap *map)
 void battle_bg_upload_tiles(struct BattleMap *unused, u16 tileSlot, u8 tileCount, u16 tileset)
 {
     dma_copy_or_queue(archive_entry(gMapAnimTiles, tileset), (void *)(VRAM + tileSlot * TILE_SIZE_4BPP),
-                      tileCount * TILE_SIZE_4BPP, 0x20, 0);
+                      tileCount * TILE_SIZE_4BPP, 32, DMA_NEXT_VBLANK);
 }

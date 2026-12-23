@@ -20,6 +20,7 @@
 #include "struct/sys.h"
 #include "struct/task.h"
 #include "struct/text_printer.h"
+#include "struct/title_screen.h"
 #include "system/dma_queue.h"
 #include "system/heap.h"
 #include "system/main.h"
@@ -40,6 +41,13 @@ extern u16 gFormatTextY[];
 extern u16 gFormatPageSizes[];
 extern u8 **gFormatPageTexts[]; /* of a page: one text per language */
 extern const u8 gHeapTagFormatNextScene[];
+
+/* Shows one of the five pages from the next VBlank on. The last two arguments are the wrong way round; that only
+ * makes it copy 16 bits at a time. */
+#define FORMAT_SHOW_PAGE(screen, page)                                                                     \
+    dma_copy_or_queue((screen)->pageTiles + (page) * FORMAT_PAGE_TILES, BG_TILES(1, 1), FORMAT_PAGE_TILES, \
+                      0, 32);                                                                              \
+    dma_copy_or_queue((screen)->pageMaps + (page) * FORMAT_PAGE_MAP, BG_MAP(4), FORMAT_PAGE_MAP * 2, 0, 32);
 
 /* What the screens say: offsets for TEXT_IN */
 #define TEXT_SAVE_ERROR 0x110DD0 /* "Failed to save MARIO BROS. data" */
@@ -102,11 +110,11 @@ struct FormatScreen *format_screen_create(struct FormatScreen *screen, u8 prio, 
     screen->cursor->y = 90;
     if (gSys.gbPlayer == 0)
     {
-        CpuFastCopy(gOptionsBgPalette, BG_PALETTE(0), 0x1E0);
+        CpuFastCopy(gOptionsBgPalette, BG_PALETTE(0), 15 * PALETTE_SIZE);
     }
     else
     {
-        CpuFastCopy(gOptionsBgPaletteGbPlayer, BG_PALETTE(0), 0x1E0);
+        CpuFastCopy(gOptionsBgPaletteGbPlayer, BG_PALETTE(0), 15 * PALETTE_SIZE);
     }
     BG_PALETTE(0)[0] = RGB_WHITE;
     gSys.bgPalDirty = ALL_PALETTES;
@@ -116,7 +124,7 @@ struct FormatScreen *format_screen_create(struct FormatScreen *screen, u8 prio, 
     screen->textBuf = NEW(heap_new_array(5 * FORMAT_PAGE_TILES + 0x1F, 1, gHeapTagTextTiles, 1));
     screen->pageTiles = (void *)ALIGN_UP(screen->textBuf, 32);
     screen->pageMaps = NEW(heap_new_array(5 * FORMAT_PAGE_MAP * 2, 1, gHeapTagTextMap, 1));
-    CpuFastFill(0, BG_TILES(1, 0), 0x20);
+    CpuFastFill(0, BG_TILES(1, 0), TILE_SIZE_4BPP);
     text = heap_new_array(0x100, 0, gHeapTagFormatText, 0);
     for (page = 0; page < 5; page++)
     {
@@ -199,10 +207,7 @@ void format_screen_update(struct FormatScreen *screen)
             {
                 if (screen->window.closing)
                 {
-                    dma_copy_or_queue(screen->pageTiles + FORMAT_PAGE_TILES, BG_TILES(1, 1),
-                                      FORMAT_PAGE_TILES, 0, 0x20);
-                    dma_copy_or_queue(screen->pageMaps + FORMAT_PAGE_MAP, BG_MAP(4), FORMAT_PAGE_MAP * 2, 0,
-                                      0x20);
+                    FORMAT_SHOW_PAGE(screen, 1)
                     screen->answerNo = 1;
                     format_screen_open_popup(screen, gFormatPageSizes[gSys.lang * 10 + 2],
                                              gFormatPageSizes[gSys.lang * 10 + 3]);
@@ -234,10 +239,7 @@ void format_screen_update(struct FormatScreen *screen)
             {
                 if (screen->window.closing)
                 {
-                    dma_copy_or_queue(screen->pageTiles + 2 * FORMAT_PAGE_TILES, BG_TILES(1, 1),
-                                      FORMAT_PAGE_TILES, 0, 0x20);
-                    dma_copy_or_queue(screen->pageMaps + 2 * FORMAT_PAGE_MAP, BG_MAP(4), FORMAT_PAGE_MAP * 2,
-                                      0, 0x20);
+                    FORMAT_SHOW_PAGE(screen, 2)
                 }
             }
             if (screen->window.step == 0)
@@ -298,10 +300,7 @@ void format_screen_update(struct FormatScreen *screen)
             sys->easySleep = 0;
             sys->rumble = 0;
             sys->resetCombo = 1;
-            dma_copy_or_queue(screen->pageTiles + 4 * FORMAT_PAGE_TILES, BG_TILES(1, 1), FORMAT_PAGE_TILES, 0,
-                              0x20);
-            dma_copy_or_queue(screen->pageMaps + 4 * FORMAT_PAGE_MAP, BG_MAP(4), FORMAT_PAGE_MAP * 2, 0,
-                              0x20);
+            FORMAT_SHOW_PAGE(screen, 4)
             screen->timer = 240;
             REG_BUF_DISPCNT &= ~DISPCNT_BG2_ON;
             screen->task.state = FORMAT_FAILED;
@@ -321,9 +320,7 @@ void format_screen_update(struct FormatScreen *screen)
             sys->resetCombo = 1;
         }
         gBgRequestPtr->win1On = 0;
-        dma_copy_or_queue(screen->pageTiles + 3 * FORMAT_PAGE_TILES, BG_TILES(1, 1), FORMAT_PAGE_TILES, 0,
-                          0x20);
-        dma_copy_or_queue(screen->pageMaps + 3 * FORMAT_PAGE_MAP, BG_MAP(4), FORMAT_PAGE_MAP * 2, 0, 0x20);
+        FORMAT_SHOW_PAGE(screen, 3)
         screen->timer = 240;
         screen->task.state = FORMAT_DONE;
         break;
@@ -346,7 +343,7 @@ void format_screen_update(struct FormatScreen *screen)
             break;
         if (screen != NULL)
             format_screen_destroy(screen, 3);
-        logos_init(heap_new(0x4C, 0, gHeapTagTitleScreen, 0), 8, gHeapTagFormatNextScene);
+        logos_init(heap_new(sizeof(struct Logos), 0, gHeapTagTitleScreen, 0), 8, gHeapTagFormatNextScene);
         return;
     }
     sprites_step_anims();
@@ -392,11 +389,11 @@ struct SaveErrorScreen *save_error_screen_create(struct SaveErrorScreen *screen,
         heap_delete_array(tiles);
     if (gSys.gbPlayer == 0)
     {
-        CpuFastCopy(gOptionsBgPalette, BG_PALETTE(0), 0x1E0);
+        CpuFastCopy(gOptionsBgPalette, BG_PALETTE(0), 15 * PALETTE_SIZE);
     }
     else
     {
-        CpuFastCopy(gOptionsBgPaletteGbPlayer, BG_PALETTE(0), 0x1E0);
+        CpuFastCopy(gOptionsBgPaletteGbPlayer, BG_PALETTE(0), 15 * PALETTE_SIZE);
     }
     BG_PALETTE(0)[0] = RGB_WHITE;
     gSys.bgPalDirty = ALL_PALETTES;
@@ -406,7 +403,7 @@ struct SaveErrorScreen *save_error_screen_create(struct SaveErrorScreen *screen,
     screen->textBuf = NEW(heap_new_array(0x1001F, 1, gHeapTagTextTiles, 1));
     screen->tiles = (void *)ALIGN_UP(screen->textBuf, 32);
     screen->map = NEW(heap_new_array(0x2000, 1, gHeapTagTextMap, 1));
-    CpuFastFill(0, BG_TILES(1, 0), 0x20);
+    CpuFastFill(0, BG_TILES(1, 0), TILE_SIZE_4BPP);
     lang_idx = gSys.lang == LANG_NONE ? 0 : gSys.lang;
     text_ptr = TEXT_IN(lang_idx, TEXT_SAVE_ERROR);
     box_w = gSaveErrorScreenSizes[gSys.lang * 2];
@@ -415,7 +412,7 @@ struct SaveErrorScreen *save_error_screen_create(struct SaveErrorScreen *screen,
     TEXT_PRINT_ALL(screen->printer);
     map = screen->map;
     CENTRE_TEXT_MAP(map, box_w);
-    CpuFastCopy(screen->tiles, BG_TILES(1, 1), 0x4000);
+    CpuFastCopy(screen->tiles, BG_TILES(1, 1), BG_CHAR_SIZE);
     CpuFastCopy(screen->map, BG_MAP(4), BG_MAP_SIZE);
     REG_BUF_BG0CNT = BGCNT_PRIORITY(2) | BGCNT_CHARBASE(1) | BGCNT_SCREENBASE(4);
     REG_BUF_BG1CNT = BGCNT_PRIORITY(2) | BGCNT_CHARBASE(0) | BGCNT_SCREENBASE(28);
@@ -452,7 +449,8 @@ void save_error_screen_update(struct SaveErrorScreen *screen)
             break;
         if (screen != NULL)
             save_error_screen_free(screen, 3);
-        title_init(heap_new(0xE4, 0, gHeapTagTitleScreen, 0), 8, gHeapTagTitleScreen, 2);
+        title_init(heap_new(sizeof(struct TitleScreen), 0, gHeapTagTitleScreen, 0), 8, gHeapTagTitleScreen,
+                   2);
         break;
     }
 }

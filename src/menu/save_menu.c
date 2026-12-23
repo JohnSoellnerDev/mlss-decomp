@@ -221,7 +221,7 @@ void save_menu_update(struct SaveMenu *obj)
         if (((obj->saveFile->slotsUsed >> gSaveSlotCtl.bits.slot) & 1) == 0)
         {
             obj->slotFlags = SLOT_EMPTY;
-            MEM_FILL(0, &obj->slot, 0x1C);
+            MEM_FILL(0, &obj->slot, sizeof(obj->slot));
             obj->oldNameWidth = 0;
         }
         else
@@ -231,7 +231,7 @@ void save_menu_update(struct SaveMenu *obj)
             {
                 tables = gSaveMenuTexts[gSys.lang];
                 obj->slotFlags = SLOT_EMPTY;
-                MEM_FILL(0, &obj->slot, 0x1C);
+                MEM_FILL(0, &obj->slot, sizeof(obj->slot));
                 obj->slot.area = NO_AREA;
                 text = tables[SAVE_MENU_TEXT_NO_SAVE];
             }
@@ -338,7 +338,7 @@ void save_menu_update(struct SaveMenu *obj)
         obj->script = menu_script_init(heap_new(sizeof(struct MenuScript), 0, gHeapTagSaveMenuScript, 0), 7,
                                        gHeapTagSaveMenuScript);
         obj->script->task.parent = &obj->task;
-        MEM_FILL(0, BG_TILES(2, 0), 0x4000);
+        MEM_FILL(0, BG_TILES(2, 0), BG_CHAR_SIZE);
         obj->tileHeap = menu_script_init_text(obj->script, 0, 0xF, (u32)BG_TILES(2, 0), 0x4B00, obj->map, 0,
                                               0x7000, 0xF, 1);
         obj->redraw = SAVE_MENU_ALLOC_TEXT;

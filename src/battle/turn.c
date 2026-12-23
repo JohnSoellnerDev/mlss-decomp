@@ -119,7 +119,7 @@ void battle_begin_wait(struct TaskNode *task)
             gWorld->lastPick[LIST_ITEMS][bro] = NOT_PICKED;
             gWorld->lastTarget[bro] = NO_LAST_TARGET;
         }
-        MEM_FILL(0x33333333, OBJ_TILES(0x3B0), 0x200);
+        MEM_FILL(0x33333333, OBJ_TILES(0x3B0), 16 * TILE_SIZE_4BPP);
         gWorld->mode.phase = 2;
         battle_raise_events(BATTLE_EVENT_BEGUN);
         gWorld->params->fadeColour = 0;
@@ -812,7 +812,7 @@ void turn_bros_stand(struct TaskNode *owner)
             bro->body.sprite->oam.flipX = 0;
         }
     }
-    MEM_COPY(battle_picture_palette(0xF), OBJ_PALETTE(14), 0x20);
+    MEM_COPY(battle_picture_palette(0xF), OBJ_PALETTE(14), PALETTE_SIZE);
     gSys.objPalDirty |= 1 << 14;
     hint_window_open_sliding();
     owner->fn = turn_show_commands;

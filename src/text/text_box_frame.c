@@ -39,7 +39,8 @@ extern const u8 gHeapTagTiles[];
     (dst, tiles, x, y, stride, n, count)
 
 /* Loads a tile of the frame set as the i-th tile to draw */
-#define LOAD_TILE(i, tile) DmaCopy32(3, src + (tile) * 0x20, buf + (i) * 0x20, 0x20)
+#define LOAD_TILE(i, tile) \
+    DmaCopy32(3, src + (tile) * TILE_SIZE_4BPP, buf + (i) * TILE_SIZE_4BPP, TILE_SIZE_4BPP)
 
 /* The frame of a speech balloon: round corners, thin edges. w and h are the size of the box in tiles. */
 void text_box_draw_speech_frame(struct TextLayer *layer, u32 target, s16 x, s16 y, u8 w, u8 h)
@@ -50,7 +51,7 @@ void text_box_draw_speech_frame(struct TextLayer *layer, u32 target, s16 x, s16 
 
     src = layer->state->frameTiles;
     stride = w + 1;
-    buf = heap_alloc_block(1, 0x80, gHeapTagTiles);
+    buf = heap_alloc_block(1, 4 * TILE_SIZE_4BPP, gHeapTagTiles);
 
     LOAD_TILE(0, 6);
     LOAD_TILE(1, 7);
@@ -94,7 +95,7 @@ void text_box_draw_shout_frame(struct TextLayer *layer, u32 target, s16 x, s16 y
 
     src = layer->state->frameTiles;
     stride = w + 1;
-    buf = heap_alloc_block(1, 0x80, gHeapTagTiles);
+    buf = heap_alloc_block(1, 4 * TILE_SIZE_4BPP, gHeapTagTiles);
 
     LOAD_TILE(0, 25);
     LOAD_TILE(1, 26);
@@ -158,7 +159,7 @@ void text_box_draw_plaque_frame(struct TextLayer *layer, u32 target, s16 x, s16 
 
     src = layer->state->frameTiles;
     stride = w + 1;
-    buf = heap_alloc_block(1, 0x80, gHeapTagTiles);
+    buf = heap_alloc_block(1, 4 * TILE_SIZE_4BPP, gHeapTagTiles);
 
     LOAD_TILE(0, 36);
     LOAD_TILE(1, 37);
@@ -287,7 +288,7 @@ void text_box_new_page(struct TextLayer *layer, struct TextBox *slot)
         break;
     }
     dma_copy_or_queue((void *)slot->buffer, (void *)(slot->buffer - layer->state->bufferOffset),
-                      (slot->width + 1) * ((slot->height + 1) << 2) << 3, 0x20, 0);
+                      (slot->width + 1) * ((slot->height + 1) << 2) << 3, 32, DMA_NEXT_VBLANK);
     printed = slot;
     printed->printer.x = 0;
     yInTile = printed->y % 8;

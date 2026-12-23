@@ -310,20 +310,20 @@ void hammer_sprites_set_colour(void)
             hero = gWorld->slots[SLOT_LUIGI];
             if (hero->status & STATUS_POISON)
             {
-                MEM_COPY(battle_picture_palette(0x19), pal, 0x20);
+                MEM_COPY(battle_picture_palette(0x19), pal, PALETTE_SIZE);
             }
             else if (hero->status & STATUS_POISON_SHORT)
             {
-                MEM_COPY(battle_picture_palette(0x17), pal, 0x20);
+                MEM_COPY(battle_picture_palette(0x17), pal, PALETTE_SIZE);
             }
         }
         else if (hero->status & STATUS_POISON)
         {
-            MEM_COPY(battle_picture_palette(0x15), pal, 0x20);
+            MEM_COPY(battle_picture_palette(0x15), pal, PALETTE_SIZE);
         }
         else if (hero->status & STATUS_POISON_SHORT)
         {
-            MEM_COPY(battle_picture_palette(0x13), pal, 0x20);
+            MEM_COPY(battle_picture_palette(0x13), pal, PALETTE_SIZE);
         }
         if (gSys.gbPlayer == 0)
         {
@@ -443,7 +443,7 @@ struct ActorPart *place_part_in_slot(u32 slot, s32 id, s32 x, s32 y, s32 z, s32 
     status_copy(part, &gWorld->savedPart);
     part_release(part);
     part_leave_ring(part);
-    MEM_FILL(0, part, 0x130);
+    MEM_FILL(0, part, sizeof(struct ActorPart));
     part->body.part = part;
     part->sprite = gWorld->savedPart.sprite;
     part->slot = slot;
@@ -930,7 +930,7 @@ struct Actor *actor_spawn(struct ActorPart *parent, u16 spriteId, s32 x, s32 y, 
     while (actor->mode.side != SIDE_NONE)
         actor++;
     sprite = actor->sprite;
-    MEM_FILL(0, actor, 0xD0);
+    MEM_FILL(0, actor, sizeof(struct Actor));
     actor->sprite = sprite;
     actor->part = parent;
     actor->next = gWorld->layers;

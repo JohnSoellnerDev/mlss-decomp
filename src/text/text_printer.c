@@ -237,7 +237,7 @@ void text_run_command(struct TextPrinter *printer, u32 measuring)
                 struct TextPrinter copy;
                 u32 measure;
 
-                memcpy(&copy, printer, 0x14);
+                memcpy(&copy, printer, sizeof(copy));
                 measure = text_measure_line(copy);
                 if (printer->align != arg - 4)
                 {
@@ -361,7 +361,7 @@ u32 text_measure_block(struct TextPrinter printer)
     {
         struct TextPrinter copy;
 
-        memcpy(&copy, &printer, 0x14);
+        memcpy(&copy, &printer, sizeof(copy));
         printer.y -= text_measure_line(copy);
     }
     else

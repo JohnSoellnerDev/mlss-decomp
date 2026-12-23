@@ -68,7 +68,7 @@ void tile_canvas_ramp_palette(struct TileCanvas *canvas, u16 red, u16 green, u16
     for (i = 0; i < 16; i++)
         colors[i] =
             lerp_step(0, red, 16, i) | (lerp_step(0, green, 16, i) << 5) | (lerp_step(0, blue, 16, i) << 10);
-    CpuFastCopy(colors, canvas->palette, 0x20);
+    CpuFastCopy(colors, canvas->palette, PALETTE_SIZE);
 }
 
 /* Draws a line of one pixel between two points. */
@@ -117,7 +117,7 @@ void tile_canvas_clear(struct TileCanvas *canvas)
 /* The canvas' tiles go to VRAM, and its scroll position to the layer. */
 void tile_canvas_upload(struct TileCanvas *canvas)
 {
-    dma_copy_or_queue(canvas->tiles, canvas->charBase, CANVAS_SIZE, 0x20, 0);
+    dma_copy_or_queue(canvas->tiles, canvas->charBase, CANVAS_SIZE, 32, DMA_NEXT_VBLANK);
     *canvas->hofs = canvas->scrollX;
     *canvas->vofs = canvas->scrollY;
 }

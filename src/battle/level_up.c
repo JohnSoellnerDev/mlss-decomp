@@ -163,10 +163,10 @@ void level_up_load_gfx(struct TaskNode *owner)
     load_sprite_tiles(sign);
     load_sprite_tile_map(sign);
 
-    queue_tile_upload(2, battle_picture(gBattlePictureIds[PICTURE_LEVEL_UP_TILES]), BG_TILES(2, 0), 0x920,
-                      NULL, 0);
+    queue_tile_upload(2, battle_picture(gBattlePictureIds[PICTURE_LEVEL_UP_TILES]), BG_TILES(2, 0),
+                      73 * TILE_SIZE_4BPP, NULL, 0);
     queue_tile_upload(2, battle_picture(gBattlePictureIds[PICTURE_LEVEL_UP_LANG_TILES + gSys.lang]),
-                      BG_TILES(2, 0x49), 0x520, NULL, 0);
+                      BG_TILES(2, 0x49), 41 * TILE_SIZE_4BPP, NULL, 0);
 
     owner->timer = 0;
     owner->step = 3;
@@ -1206,13 +1206,13 @@ void level_up_new_number(struct TaskNode *owner)
         gWorld->levelNumber->timer = 30;
         vram = (u8 *)OBJ_VRAM;
         MEM_FILL(0, vram + 0x7200, 0x400);
-        MEM_COPY(vram + ((digits & 0xF) * 2 + 0x49) * 0x20, vram + 0x72C0, 0x20);
-        MEM_COPY(vram + ((digits & 0xF) * 2 + 0x4A) * 0x20, vram + 0x7340, 0x20);
+        MEM_COPY(vram + ((digits & 0xF) * 2 + 0x49) * TILE_SIZE_4BPP, vram + 0x72C0, TILE_SIZE_4BPP);
+        MEM_COPY(vram + ((digits & 0xF) * 2 + 0x4A) * TILE_SIZE_4BPP, vram + 0x7340, TILE_SIZE_4BPP);
         digits >>= 4;
         if (digits != 0)
         {
-            MEM_COPY(vram + ((digits & 0xF) * 2 + 0x49) * 0x20, vram + 0x74A0, 0x20);
-            MEM_COPY(vram + ((digits & 0xF) * 2 + 0x4A) * 0x20, vram + 0x7520, 0x20);
+            MEM_COPY(vram + ((digits & 0xF) * 2 + 0x49) * TILE_SIZE_4BPP, vram + 0x74A0, TILE_SIZE_4BPP);
+            MEM_COPY(vram + ((digits & 0xF) * 2 + 0x4A) * TILE_SIZE_4BPP, vram + 0x7520, TILE_SIZE_4BPP);
         }
         owner->fn = level_up_ring_start;
     }

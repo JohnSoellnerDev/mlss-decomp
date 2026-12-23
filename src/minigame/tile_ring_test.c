@@ -103,10 +103,10 @@ void ring_test_load_bg(struct RingTest *scene)
     u8 *tiles = heap_new_array(read_packed_length(packed), 1, gHeapTagRingTestBg, 0);
 
     gRamDecompressRoutine(packed, tiles);
-    CpuFastCopy(tiles, BG_TILES(0, 0), 0x8000);
+    CpuFastCopy(tiles, BG_TILES(0, 0), 2 * BG_CHAR_SIZE);
     if (tiles != NULL)
         heap_delete_array(tiles);
-    CpuFastCopy(gCartPalette, BG_PALETTE(0), 0x200);
+    CpuFastCopy(gCartPalette, BG_PALETTE(0), BG_PLTT_SIZE);
     BG_PALETTE(0)[0] = 0x190; /* backdrop colour */
     /* the BG1CNT and BG3CNT shadows */
     REG_BUF_BG1CNT = BGCNT_SCREENBASE(23) | BGCNT_PRIORITY(1);

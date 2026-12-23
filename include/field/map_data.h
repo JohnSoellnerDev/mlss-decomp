@@ -23,7 +23,6 @@ struct UnpackJob;
 #define METATILE_SET_SIZE 0x800 /* tiles; four of them are a metatile */
 
 /* Where they go in VRAM */
-#define TILE_SIZE_4BPP 32
 #define MAP_TILE_VRAM(tile) ((void *)(VRAM + 0x4000 + (tile) * TILE_SIZE_4BPP))
 #define MAP_TILE_PART_VRAM(part) ((void *)(VRAM + 0x4000 + (part) * MAP_TILE_PART_SIZE))
 

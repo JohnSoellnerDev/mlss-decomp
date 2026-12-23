@@ -120,9 +120,14 @@ enum CartHeroState
 };
 
 /* What the classes keep behind the common part of a CartObj. */
-struct CartHeroData
+struct CartPlainData
 {
     s16 param; /* the constructor's last argument, always 0 (so in the others) */
+};
+
+struct CartHeroData
+{
+    s16 param;
     u16 flags; /* HERO_FLAG_* */
     s16 hurtTimer;
     u8 filler6[2];
@@ -161,8 +166,8 @@ struct CartBooData
 
 struct CartOverlayData
 {
-    struct Sprite *sprite; /* a second sprite: a sign's caption, the splash of a leaper */
-    u16 value;             /* sign: heroes past it this frame; leaper: 1 once the splash was shown */
+    struct Sprite *sprite; /* a second sprite: the caption */
+    u16 value; /* heroes past it this frame */
 };
 
 struct CartBatteryData
@@ -181,9 +186,22 @@ struct CartPoleData
     u16 param;
 };
 
-union CartObjData
+struct CartLampData
 {
     s16 param;
+    u32 unused4;
+};
+
+struct CartCheepData
+{
+    struct Sprite *splash;
+    u16 splashed; /* 1 once the splash was shown */
+    u32 unused8;
+};
+
+union CartObjData
+{
+    struct CartPlainData plain;
     struct CartHeroData hero;
     struct CartMoverData mover;
     struct CartDropperData dropper;
@@ -191,6 +209,8 @@ union CartObjData
     struct CartOverlayData overlay;
     struct CartBatteryData battery;
     struct CartPoleData pole;
+    struct CartLampData lamp;
+    struct CartCheepData cheep;
 };
 
 struct CartObj;
@@ -242,8 +262,8 @@ struct CartObj
     union CartObjData u;
 };
 
-/* The size of an object whose class keeps `data` */
-#define CART_OBJ_SIZE(data) ((u32) & ((struct CartObj *)0)->u + sizeof(data))
+/* The memory for an object whose class keeps `data` */
+#define CART_OBJ_NEW(data, tag) heap_new(OFFSET_OF(struct CartObj, u) + sizeof(struct data), 1, tag, 0)
 
 /* the older version of the game */
 extern const struct CartObjClass gOldCartFlameClass;

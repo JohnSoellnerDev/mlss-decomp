@@ -27,7 +27,6 @@ extern const u8 gPaletteTestPalette[];
 struct PaletteTest *palette_test_init(struct PaletteTest *test, u8 prio, const u8 *tag)
 {
     struct PaletteTestView *child;
-    void *menu;
     struct Sprite *sprite;
 
     task_insert(&test->task, prio, tag);
@@ -41,8 +40,8 @@ struct PaletteTest *palette_test_init(struct PaletteTest *test, u8 prio, const u
     child->task.vtable = gPaletteTestViewClass;
     child->drawn = 0;
     test->toggle = child;
-    menu = heap_new(0x5C, 0, gHeapTagPaletteTestFader, 0);
-    test->fader = palette_fader_init(menu, 8, gHeapTagPaletteTestFader, 0x10);
+    test->fader = palette_fader_init(heap_new(sizeof(struct PaletteFader), 0, gHeapTagPaletteTestFader, 0), 8,
+                                     gHeapTagPaletteTestFader, 0x10);
     test->toggle->task.parent = &test->task;
     sprites_init(0, 0, 0, 0);
     sprite = sprite_new(0, BRO_SPRITE_MARIO, 0, -1, -1, -1, -1);
@@ -52,9 +51,9 @@ struct PaletteTest *palette_test_init(struct PaletteTest *test, u8 prio, const u
     test->sprite->flags.mode = ANIM_HOLD_LAST;
     test->sprite->x = 80;
     test->sprite->y = 120;
-    CpuFastCopy(gPaletteTestTiles, BG_TILES(0, 0), 0x780);
-    CpuFastCopy(gPaletteTestMap, BG_MAP(2), 0x580);
-    CpuCopy32(gPaletteTestPalette, BG_PALETTE(0), 0x20);
+    CpuFastCopy(gPaletteTestTiles, BG_TILES(0, 0), 60 * PALETTE_SIZE);
+    CpuFastCopy(gPaletteTestMap, BG_MAP(2), 44 * PALETTE_SIZE);
+    CpuCopy32(gPaletteTestPalette, BG_PALETTE(0), PALETTE_SIZE);
     gSys.bgPalDirty = 0xFF;
     REG_BUF_BG1CNT = BGCNT_PRIORITY(1) | BGCNT_SCREENBASE(2);
     REG_BUF_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_BG1_ON | DISPCNT_OBJ_ON;

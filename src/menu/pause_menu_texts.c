@@ -463,5 +463,5 @@ void pause_texts_redraw(struct PauseMenu *menu)
         break;
     }
     }
-    dma_copy_or_queue(menu->textMap, BG_MAP(26), BG_MAP_SIZE, 0x20, 2);
+    dma_copy_or_queue(menu->textMap, BG_MAP(26), BG_MAP_SIZE, 32, DMA_AT_ONCE);
 }

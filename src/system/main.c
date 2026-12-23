@@ -7,6 +7,7 @@
 #include "menu/title_screen.h"
 #include "struct/reset_info.h"
 #include "struct/sys.h"
+#include "struct/title_screen.h"
 #include "system/dma_queue.h"
 #include "system/gbplayer.h"
 #include "system/hardware.h"
@@ -41,7 +42,7 @@ extern u8 irq_handler[];
 #define SLEEP_KEYS (L_BUTTON | R_BUTTON | SELECT_BUTTON)
 
 #define WAITCNT_ROM_FAST (WAITCNT_PREFETCH | WAITCNT_ROM_3_1)
-#define DMA_QUEUE_SIZE 0x800
+#define DMA_QUEUE_SIZE (DMA_QUEUE_ENTRIES * sizeof(struct DmaQueueEntry))
 
 void agb_main(void)
 {
@@ -130,11 +131,13 @@ void agb_main(void)
         if (!gResetInfo.recordSaved)
         {
             gResetInfo.recordSaved = 0;
-            save_error_screen_create(heap_new(0x40, 0, gHeapTagBootTextbox, 0), 8, gHeapTagBootScene);
+            save_error_screen_create(heap_new(sizeof(struct SaveErrorScreen), 0, gHeapTagBootTextbox, 0), 8,
+                                     gHeapTagBootScene);
         }
         else
         {
-            title_init(heap_new(0xE4, 0, gHeapTagBootScene, 0), 8, gHeapTagBootScene, 2);
+            title_init(heap_new(sizeof(struct TitleScreen), 0, gHeapTagBootScene, 0), 8, gHeapTagBootScene,
+                       2);
         }
     }
     else
@@ -243,11 +246,11 @@ void vblank_irq_callback(void)
     copy_shadow_to_io();
     if (!gSys.cpuCopy)
     {
-        DmaCopy32(3, gSys.oam[gSys.oamBank ^ gSys.oamSwap], OAM, 0x400);
+        DmaCopy32(3, gSys.oam[gSys.oamBank ^ gSys.oamSwap], OAM, sizeof(gSys.oam[0]));
     }
     else
     {
-        MEM_COPY((void *)gSys.oam[gSys.oamBank ^ gSys.oamSwap], (u8 *)OAM, 0x400);
+        MEM_COPY((void *)gSys.oam[gSys.oamBank ^ gSys.oamSwap], (u8 *)OAM, sizeof(gSys.oam[0]));
     }
     flush_palette_blocks();
     dma_queue_drain();
@@ -279,7 +282,7 @@ void flush_palette_blocks(void)
         {
             if ((dirty & 1) != 0)
             {
-                DmaCopy32(3, src, dst, 0x20);
+                DmaCopy32(3, src, dst, PALETTE_SIZE);
             }
             src += 16;
             dst += 16;
@@ -293,7 +296,7 @@ void flush_palette_blocks(void)
         while (dirty != 0)
         {
             if ((dirty & 1) != 0)
-                CpuFastCopy(src, dst, 0x20);
+                CpuFastCopy(src, dst, PALETTE_SIZE);
             src += 16;
             dst += 16;
             dirty >>= 1;

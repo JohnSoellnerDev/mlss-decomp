@@ -18,6 +18,7 @@
 #include "struct/sys.h"
 #include "struct/task.h"
 #include "struct/text_printer.h"
+#include "struct/title_screen.h"
 #include "system/dma_queue.h"
 #include "system/gbplayer.h"
 #include "system/heap.h"
@@ -88,7 +89,7 @@ void popup_open(struct PopupWindow *window, u16 *map, u8 x, u8 y, u8 w, u8 h, u1
         for (l = 0; l < w - 2; l++)
             *row++ = 0x6B;
     }
-    dma_copy_or_queue(map, (void *)(VRAM + vram), BG_MAP_SIZE, 0x20, 0);
+    dma_copy_or_queue(map, (void *)(VRAM + vram), BG_MAP_SIZE, 32, DMA_NEXT_VBLANK);
     window->closing = 0;
     window->step = 1;
     window->x = x * 8;
@@ -163,10 +164,10 @@ static inline void options_menu_place_cursor(struct OptionsMenu *menu)
         step = (menu)->window.step;                                                                         \
         if (step == 6)                                                                                      \
             dma_copy_or_queue((menu)->pageTiles + (page) * OPTION_PAGE_TILES, BG_TILES(1, 1),               \
-                              OPTION_PAGE_TILES, 0x20, 0);                                                  \
+                              OPTION_PAGE_TILES, 32, DMA_NEXT_VBLANK);                                      \
         else if (step == 7)                                                                                 \
             dma_copy_or_queue((menu)->pageMaps + (page) * OPTION_PAGE_MAP, BG_MAP(24), OPTION_PAGE_MAP * 2, \
-                              0x20, 0);                                                                     \
+                              0x20, DMA_NEXT_VBLANK);                                                       \
         else if (step == 0)                                                                                 \
         {                                                                                                   \
             (menu)->cursor->x = (menu)->promptX + 6;                                                        \
@@ -249,13 +250,13 @@ struct OptionsMenu *options_menu_create(struct OptionsMenu *menu, u8 prio, const
     }
     if (gSys.gbPlayer == 0)
     {
-        CpuFastCopy(gOptionsObjPalette, OBJ_PALETTE(0), 0x40);
-        CpuFastCopy(gOptionsBgPalette, BG_PALETTE(0), 0x1E0);
+        CpuFastCopy(gOptionsObjPalette, OBJ_PALETTE(0), 2 * PALETTE_SIZE);
+        CpuFastCopy(gOptionsBgPalette, BG_PALETTE(0), 15 * PALETTE_SIZE);
     }
     else
     {
-        CpuFastCopy(gOptionsObjPaletteGbPlayer, OBJ_PALETTE(0), 0x40);
-        CpuFastCopy(gOptionsBgPaletteGbPlayer, BG_PALETTE(0), 0x1E0);
+        CpuFastCopy(gOptionsObjPaletteGbPlayer, OBJ_PALETTE(0), 2 * PALETTE_SIZE);
+        CpuFastCopy(gOptionsBgPaletteGbPlayer, BG_PALETTE(0), 15 * PALETTE_SIZE);
     }
     if (mode == 1)
     {
@@ -291,7 +292,7 @@ struct OptionsMenu *options_menu_create(struct OptionsMenu *menu, u8 prio, const
         }
     }
     CpuFastCopy(map, BG_MAP(26), BG_MAP_SIZE);
-    CpuFastFill(0, BG_TILES(1, 0), 0x20);
+    CpuFastFill(0, BG_TILES(1, 0), TILE_SIZE_4BPP);
     options_menu_draw_items(menu, 0);
     MEM_FILL(0, menu->pageTiles, 3 * OPTION_PAGE_TILES);
     for (i = 1; i < 8; i++)
@@ -593,9 +594,9 @@ void options_menu_update(struct OptionsMenu *menu)
         popup_step(&menu->window);
         anim = menu->window.step;
         if (anim == 6)
-            dma_copy_or_queue(menu->pageTiles, BG_TILES(1, 1), OPTION_PAGE_TILES, 0x20, 0);
+            dma_copy_or_queue(menu->pageTiles, BG_TILES(1, 1), OPTION_PAGE_TILES, 32, DMA_NEXT_VBLANK);
         else if (anim == 7)
-            dma_copy_or_queue(menu->pageMaps, BG_MAP(24), OPTION_PAGE_MAP * 2, 0x20, 0);
+            dma_copy_or_queue(menu->pageMaps, BG_MAP(24), OPTION_PAGE_MAP * 2, 32, DMA_NEXT_VBLANK);
         else if (anim == 0)
             REG_BUF_DISPCNT |= DISPCNT_BG0_ON;
         break;
@@ -609,7 +610,8 @@ void options_menu_update(struct OptionsMenu *menu)
                 break;
             if (menu != NULL)
                 options_menu_free(menu, 3);
-            title_init(heap_new(0xE4, 0, gHeapTagTitleScreen, 0), 8, gHeapTagTitleScreen, 3);
+            title_init(heap_new(sizeof(struct TitleScreen), 0, gHeapTagTitleScreen, 0), 8,
+                       gHeapTagTitleScreen, 3);
             return;
         }
         popup_step(&menu->window);
@@ -617,7 +619,8 @@ void options_menu_update(struct OptionsMenu *menu)
             break;
         if (menu != NULL)
             options_menu_free(menu, 3);
-        title_init(heap_new(0xE4, 0, gHeapTagTitleScreen, 0), 8, gHeapTagTitleScreen, 0);
+        title_init(heap_new(sizeof(struct TitleScreen), 0, gHeapTagTitleScreen, 0), 8, gHeapTagTitleScreen,
+                   0);
         return;
     }
     sprites_step_anims();
@@ -657,7 +660,7 @@ void options_menu_draw_items(struct OptionsMenu *menu, u32 queue)
     }
 
     if (queue)
-        dma_copy_or_queue(menu->itemTiles, BG_TILES(0, 0x80), OPTION_ITEM_TILES, 0x20, 0);
+        dma_copy_or_queue(menu->itemTiles, BG_TILES(0, 0x80), OPTION_ITEM_TILES, 32, DMA_NEXT_VBLANK);
     else
         CpuFastCopy(menu->itemTiles, BG_TILES(0, 0x80), OPTION_ITEM_TILES);
 }

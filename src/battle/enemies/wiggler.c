@@ -206,7 +206,7 @@ void load_obj_palette_picture(s32 entry, s32 picture)
         palette++;
     palette += entry;
     MEM_COPY(picture_entry(gPictureOffsets[gSys.gbPlayer != 0 ? picture + 1 : picture]), OBJ_PALETTE(palette),
-             0x20);
+             PALETTE_SIZE);
     gSys.objPalDirty |= 1 << palette;
 }
 
@@ -245,7 +245,7 @@ void wiggler_wave_draw_task(struct LayerTileTask *task)
     }
     else
     {
-        MEM_COPY(gWorkBuf->savedPalettes[15], OBJ_PALETTE(15), 0x20);
+        MEM_COPY(gWorkBuf->savedPalettes[15], OBJ_PALETTE(15), PALETTE_SIZE);
         gSys.objPalDirty |= 0x8000;
         gModelCtx->palSlots[15] = gModelCtx->palSlots[14];
         gModelCtx->palSlots[14] = gModelCtx->palSlots[13];
@@ -326,7 +326,7 @@ void wiggler_wave_spread(struct Actor *self)
 /* The ring takes the picture palette 15 while it is drawn from the tiles of the BG. */
 void wiggler_wave_start_draw(struct Actor *self)
 {
-    MEM_COPY(OBJ_PALETTE(15), gWorkBuf->savedPalettes[15], 0x20);
+    MEM_COPY(OBJ_PALETTE(15), gWorkBuf->savedPalettes[15], PALETTE_SIZE);
     gModelCtx->palSlots[14] = gModelCtx->palSlots[15];
     gModelCtx->palSlots[15] |= OBJ_SLOT_FREE;
     draw_task_add(wiggler_wave_draw_task, self);

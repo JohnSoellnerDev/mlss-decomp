@@ -47,8 +47,8 @@ struct Emotes *battle_emotes_init(struct Emotes *table)
     u16 slotMask;
     s16 i;
 
-    entry = table->entries = heap_alloc_block(1, 0x40, gHeapTagBattleEmoteList);
-    MEM_FILL(0, table->entries, 0x40);
+    entry = table->entries = heap_alloc_block(1, EMOTE_COUNT * sizeof(struct Emote), gHeapTagBattleEmoteList);
+    MEM_FILL(0, table->entries, EMOTE_COUNT * sizeof(struct Emote));
     obj_palettes_load(7, PALETTES_BUBBLES, 1, 0, 0, &slotMask, 0xF);
     load_sprite_tiles(SPRITE_EMOTES);
     load_sprite_tile_map(SPRITE_EMOTES);
@@ -241,7 +241,7 @@ void battle_script_interrupt_part(struct BattleScript *script, u8 slot, u32 pc)
             part->savedSwitchValue = part->thread.switchValue;
             part->savedWaitTimer = part->thread.waitTimer;
             part->savedLoopDepth = part->thread.loopDepth;
-            CpuCopy16(part->thread.loopCounters, part->savedLoopCounters, 0x40);
+            CpuCopy16(part->thread.loopCounters, part->savedLoopCounters, sizeof(part->savedLoopCounters));
         }
         else
         {
@@ -442,7 +442,8 @@ bool battle_script_next_command(struct BattleScript *script, struct BattleThread
             thread->thread.switchValue = thread->savedSwitchValue;
             thread->thread.waitTimer = thread->savedWaitTimer;
             thread->thread.loopDepth = thread->savedLoopDepth;
-            CpuCopy16(thread->savedLoopCounters, thread->thread.loopCounters, 0x40);
+            CpuCopy16(thread->savedLoopCounters, thread->thread.loopCounters,
+                      sizeof(thread->savedLoopCounters));
             if (script->state->curThread >= 1 && script->state->curThread <= 12)
             {
                 if (script->state->curThread - 1 <= 7)

@@ -244,10 +244,10 @@ struct OldCartGame *old_cart_game_init(struct OldCartGame *game, u8 kind, const 
     src = CART_BG_TILES;
     buf = heap_new_array(read_packed_length(src), 1, gHeapTagOldCartUnpack, 0);
     gRamDecompressRoutine(src, buf);
-    CpuFastCopy(buf, BG_TILES(0, 0), 0x8000);
+    CpuFastCopy(buf, BG_TILES(0, 0), 2 * BG_CHAR_SIZE);
     if (buf != NULL)
         heap_delete_array(buf);
-    CpuFastCopy(gCartPalette, BG_PALETTE(0), 0x200);
+    CpuFastCopy(gCartPalette, BG_PALETTE(0), BG_PLTT_SIZE);
     BG_PALETTE(0)[0] = 0;
     for (i = 0; i < 0x80; i++)
     {
@@ -644,51 +644,53 @@ struct CartObj *old_cart_obj_create(struct OldCartGame *game, const struct CartS
         OBJ_CALL(obj, update, 0, 0, 0, CART_MSG_CREATED);
         return obj;
     case CART_OBJ_BOO:
-        obj = old_cart_boo_init(heap_new(0x44, 1, gHeapTagOldCartBoo, 0), spawn, 0);
+        obj = old_cart_boo_init(CART_OBJ_NEW(CartBooData, gHeapTagOldCartBoo), spawn, 0);
         return obj;
     case CART_OBJ_POLE:
-        obj = old_cart_pole_init(heap_new(0x40, 1, gHeapTagOldCartPole, 0), spawn, 0);
+        obj = old_cart_pole_init(CART_OBJ_NEW(CartPoleData, gHeapTagOldCartPole), spawn, 0);
         old_cart_pole_create_sprite(obj);
         return obj;
     case CART_OBJ_MARIO_DROPPER:
-        obj = old_cart_mario_dropper_init(heap_new(0x44, 1, gHeapTagOldCartMarioDropper, 0), spawn, 0);
+        obj =
+            old_cart_mario_dropper_init(CART_OBJ_NEW(CartDropperData, gHeapTagOldCartMarioDropper), spawn, 0);
         return obj;
     case CART_OBJ_LUIGI_DROPPER:
-        obj = old_cart_luigi_dropper_init(heap_new(0x44, 1, gHeapTagOldCartLuigiDropper, 0), spawn, 0);
+        obj =
+            old_cart_luigi_dropper_init(CART_OBJ_NEW(CartDropperData, gHeapTagOldCartLuigiDropper), spawn, 0);
         return obj;
     case CART_OBJ_GROUND_BAT:
-        obj = old_cart_ground_bat_init(heap_new(0x3C, 1, gHeapTagOldCartGroundBat, 0), spawn, 0);
+        obj = old_cart_ground_bat_init(CART_OBJ_NEW(CartMoverData, gHeapTagOldCartGroundBat), spawn, 0);
         return obj;
     case CART_OBJ_HOMING_BAT:
-        obj = old_cart_homing_bat_init(heap_new(0x3C, 1, gHeapTagOldCartHomingBat, 0), spawn, 0);
+        obj = old_cart_homing_bat_init(CART_OBJ_NEW(CartMoverData, gHeapTagOldCartHomingBat), spawn, 0);
         return obj;
     case CART_OBJ_DIAMOND:
-        obj = old_cart_diamond_init(heap_new(0x38, 1, gHeapTagOldCartDiamond, 0), spawn, 0);
+        obj = old_cart_diamond_init(CART_OBJ_NEW(CartPlainData, gHeapTagOldCartDiamond), spawn, 0);
         return obj;
     case CART_OBJ_LATE_DIAMOND:
         /* shares kind 8's heap tag */
-        obj = old_cart_late_diamond_init(heap_new(0x38, 1, gHeapTagOldCartDiamond, 0), spawn, 0);
+        obj = old_cart_late_diamond_init(CART_OBJ_NEW(CartPlainData, gHeapTagOldCartDiamond), spawn, 0);
         return obj;
     case CART_OBJ_DIAMOND_GOAL:
-        obj = old_cart_diamond_goal_init(heap_new(0x38, 1, gHeapTagOldCartDiamondGoal, 0), spawn, 0);
+        obj = old_cart_diamond_goal_init(CART_OBJ_NEW(CartPlainData, gHeapTagOldCartDiamondGoal), spawn, 0);
         return obj;
     case CART_OBJ_MARIO_SIGN:
-        obj = old_cart_mario_sign_init(heap_new(0x3C, 1, gHeapTagOldCartMarioSign, 0), spawn, 0);
+        obj = old_cart_mario_sign_init(CART_OBJ_NEW(CartOverlayData, gHeapTagOldCartMarioSign), spawn, 0);
         return obj;
     case CART_OBJ_LUIGI_SIGN:
-        obj = old_cart_luigi_sign_init(heap_new(0x38, 1, gHeapTagOldCartLuigiSign, 0), spawn, 0);
+        obj = old_cart_luigi_sign_init(CART_OBJ_NEW(CartPlainData, gHeapTagOldCartLuigiSign), spawn, 0);
         return obj;
     case CART_OBJ_CHEEP:
-        obj = old_cart_cheep_init(heap_new(0x38, 1, gHeapTagOldCartCheep, 0), spawn, 0);
+        obj = old_cart_cheep_init(CART_OBJ_NEW(CartPlainData, gHeapTagOldCartCheep), spawn, 0);
         return obj;
     case CART_OBJ_BATTERY:
-        obj = old_cart_battery_init(heap_new(0x40, 1, gHeapTagOldCartBattery, 0), spawn, 0);
+        obj = old_cart_battery_init(CART_OBJ_NEW(CartBatteryData, gHeapTagOldCartBattery), spawn, 0);
         return obj;
     case CART_OBJ_LAMP:
-        obj = old_cart_lamp_init(heap_new(0x3C, 1, gHeapTagOldCartLamp, 0), spawn, 0);
+        obj = old_cart_lamp_init(CART_OBJ_NEW(CartLampData, gHeapTagOldCartLamp), spawn, 0);
         return obj;
     case CART_OBJ_FLAME:
-        obj = old_cart_flame_init(heap_new(0x38, 1, gHeapTagOldCartFlame, 0), spawn, 0);
+        obj = old_cart_flame_init(CART_OBJ_NEW(CartPlainData, gHeapTagOldCartFlame), spawn, 0);
         return obj;
     default:
         return NULL;

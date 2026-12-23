@@ -447,7 +447,7 @@ static inline void load_palettes(struct Sprite *obj)
             bit++;
             mask >>= 1;
         }
-        CpuCopy32(obj->palettes + j * 16, OBJ_PALETTE(bit), 0x20);
+        CpuCopy32(obj->palettes + j * 16, OBJ_PALETTE(bit), PALETTE_SIZE);
         gSys.objPalDirty |= 1 << bit;
         bit++;
         mask >>= 1;
@@ -506,7 +506,7 @@ struct OamNode *sprite_draw(struct Sprite *sprite, struct OamNode *node, u8 *dra
                 if (sprite->flags.tilesReady == 1)
                     dma_copy_or_queue(sprite->tiles, OBJ_TILES(0) + sprite->vramOffset,
                                       sprite->oam.sizeFixed ? sprite->vramSize : sprite->gfx.tileCount * 32,
-                                      0x20, 0);
+                                      32, DMA_NEXT_VBLANK);
                 sprite->flags.tilesReady--;
             }
             if (sprite->tileMap != NULL)
@@ -630,7 +630,8 @@ struct OamNode *sprite_draw(struct Sprite *sprite, struct OamNode *node, u8 *dra
                         s32 len = list[2] * 32;
 
                         if (!noDma)
-                            dma_copy_or_queue(sprite->tiles + tile * 0x20, OBJ_TILES(0) + vram, len, 0x20, 0);
+                            dma_copy_or_queue(sprite->tiles + tile * 0x20, OBJ_TILES(0) + vram, len, 32,
+                                              DMA_NEXT_VBLANK);
                         vram += len;
                         size += len;
                     }

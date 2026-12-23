@@ -117,8 +117,8 @@ void battle_setup_load_map(struct TaskNode *task)
         if (gWorld->battleMap != NULL)
             battle_map_destroy(gWorld->battleMap, 3);
         gWorld->battleMap =
-            NEW(battle_map_init(heap_new(0x77C, 0, gHeapTagBattleMap, 0), 9, gHeapTagBattleMap,
-                                gWorld->background, 0x10, 0x50, (u32)gWorld->fader));
+            NEW(battle_map_init(heap_new(sizeof(struct BattleMap), 0, gHeapTagBattleMap, 0), 9,
+                                gHeapTagBattleMap, gWorld->background, 0x10, 0x50, (u32)gWorld->fader));
         task->fn = battle_setup_pick_battle;
     }
 }
@@ -161,8 +161,8 @@ void battle_setup_pick_battle(struct TaskNode *task)
         return;
     if (gWorld->cur != NULL)
         battle_script_destroy(gWorld->cur, 3);
-    gWorld->cur =
-        NEW(battle_script_init(heap_new(0x34, 0, gHeapTagBattleScript, 0), 7, gHeapTagBattleScript));
+    gWorld->cur = NEW(battle_script_init(heap_new(sizeof(struct BattleScript), 0, gHeapTagBattleScript, 0), 7,
+                                         gHeapTagBattleScript));
     task_pause(&gWorld->cur->task);
     first = &gBattles[gWorld->battle];
     gWorld->pickedBattle = first;
@@ -275,8 +275,8 @@ void battle_setup_init_parts(struct TaskNode *task)
     gWorld->screen.tiles = sprite_load_tiles(0, SPRITE_SHADOW, -1, 1);
     task->fn = battle_setup_make_shadows;
     task->timer = 0;
-    queue_tile_upload(2, picture_entry(gPictureOffsets[54]), OBJ_TILES(0x340), 0x200, NULL, 0);
-    MEM_COPY(picture_entry(gPictureOffsets[gSys.gbPlayer != 0 ? 56 : 55]), OBJ_PALETTE(10), 0x20);
+    queue_tile_upload(2, picture_entry(gPictureOffsets[54]), OBJ_TILES(0x340), 16 * TILE_SIZE_4BPP, NULL, 0);
+    MEM_COPY(picture_entry(gPictureOffsets[gSys.gbPlayer != 0 ? 56 : 55]), OBJ_PALETTE(10), PALETTE_SIZE);
     gSys.objPalDirty |= 0x400;
     task->fn = battle_setup_make_shadows;
 }
@@ -1236,7 +1236,7 @@ void battle_update_vram(u8 startLine)
         {
             if ((dirty & 1) != 0)
             {
-                MEM_COPY(palDst, palSrc, 0x20);
+                MEM_COPY(palDst, palSrc, PALETTE_SIZE);
             }
             dirty >>= 1;
             palDst += 16;
@@ -1262,7 +1262,7 @@ void battle_update_vram(u8 startLine)
                 break;
             case UPLOAD_DMA: /* at the next VBlank */
                 dma_copy_or_queue((u8 *)upload->job.dst + upload->srcOffset, upload->dst, upload->tiles << 5,
-                                  0x20, 0);
+                                  32, DMA_NEXT_VBLANK);
                 break;
             case UPLOAD_NONE:
                 break;

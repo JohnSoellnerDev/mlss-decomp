@@ -24,6 +24,7 @@
 #include "struct/room.h"
 #include "struct/script.h"
 #include "struct/shop_menu.h"
+#include "struct/spline_path.h"
 #include "struct/sprite.h"
 #include "struct/sys.h"
 #include "struct/task.h"
@@ -202,7 +203,7 @@ struct ShopMenu *shop_menu_init(struct ShopMenu *menu, u32 prio, const u8 *tag, 
     menu->drawTask = subTask;
     menuBlock = heap_new(sizeof(struct PaletteFader), 0, gHeapTagShopFader, 1);
     menu->fader = palette_fader_init(menuBlock, 8, gHeapTagShopFader, 8);
-    menu->spline = NEW(spline_path_clear(heap_new(0x10, 0, gHeapTagShopHandPath, 1)));
+    menu->spline = NEW(spline_path_clear(heap_new(sizeof(struct SplinePath), 0, gHeapTagShopHandPath, 1)));
     menu->drawTask->parent = &menu->task;
     menu->fader->task.parent = &menu->task;
     return menu;
@@ -441,7 +442,7 @@ void shop_menu_step(struct ShopMenu *menu)
         }
         menu->broPick = 0;
         menu->textMap = NEW(heap_new_array(BG_MAP_SIZE, 1, gHeapTagShopTextMap, 1));
-        dma_copy_or_queue(menu->textMap, BG_MAP(26), BG_MAP_SIZE, 0x20, 1);
+        dma_copy_or_queue(menu->textMap, BG_MAP(26), BG_MAP_SIZE, 32, DMA_EVERY_VBLANK);
         menu->task.state = SHOP_LOAD_SPRITES;
         break;
     }
@@ -473,7 +474,7 @@ void shop_menu_step(struct ShopMenu *menu)
         menu->script = NEW(menu_script_init(heap_new(sizeof(struct MenuScript), 0, gHeapTagShopScript, 0), 7,
                                             gHeapTagShopScript));
         menu->script->task.parent = &menu->task;
-        MEM_FILL(0, BG_TILES(2, 0), 0x4000);
+        MEM_FILL(0, BG_TILES(2, 0), BG_CHAR_SIZE);
         menu->textHeap = menu_script_init_text(menu->script, 0, 0xF, (u32)BG_TILES(2, 0), 0x4B00,
                                                menu->textMap, 0, 0x7000, 0xF, 1);
         menu->redraw = SHOP_TEXTS_ALLOC;

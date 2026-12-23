@@ -165,7 +165,7 @@ void pause_menu_step(struct PauseMenu *menu)
     switch (menu->task.state)
     {
     case PAUSE_SETUP:
-        MEM_FILL(0, BG_TILES(0, 0), 0x10000);
+        MEM_FILL(0, BG_TILES(0, 0), 4 * BG_CHAR_SIZE);
         menu->textMap = NEW(heap_new_array(BG_MAP_SIZE, 1, gHeapTagPauseMenuTextMap, 1));
         menu->lineTable = NEW(heap_new_array(SCREEN_HEIGHT * sizeof(u16), 1, gHeapTagPauseMenuLineTable, 1));
         gCircleWindowLines = gCircleWindowNext = menu->lineTable;
@@ -441,7 +441,7 @@ void pause_menu_step(struct PauseMenu *menu)
 
         menu->script = script;
         script->task.parent = &menu->task;
-        MEM_FILL(0, BG_TILES(2, 0), 0x4000);
+        MEM_FILL(0, BG_TILES(2, 0), BG_CHAR_SIZE);
         menu->textHeap = menu_script_init_text(menu->script, 0, 0xF, (u32)BG_TILES(2, 0), 0x4B00,
                                                menu->textMap, 0, 0x7000, 0xF, 0);
         menu->redraw = PAUSE_REDRAW_ALLOC;
@@ -480,7 +480,7 @@ void pause_menu_step(struct PauseMenu *menu)
         s32 i;
         s32 k;
 
-        memcpy(ids, gPauseMenuMapFiles, 0x10);
+        memcpy(ids, gPauseMenuMapFiles, sizeof(ids));
         k = 0;
         for (i = 0; i <= 2; i++)
         {
@@ -541,7 +541,7 @@ void pause_menu_step(struct PauseMenu *menu)
         {
             if (menu->mapPicture->phase != 0)
                 break;
-            CpuCopy32(menu->mapPicture->paletteBuf, BG_PALETTE(7), 0xA0);
+            CpuCopy32(menu->mapPicture->paletteBuf, BG_PALETTE(7), 5 * PALETTE_SIZE);
             gSys.bgPalDirty = ALL_PALETTES;
         }
         gUnpackTask = unpack_queue_run;

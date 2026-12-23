@@ -119,7 +119,7 @@ struct TileCanvas *tile_canvas_init(struct TileCanvas *canvas, u16 layer, u16 ch
             map[i * 32 + j] = (i * 16 + j) | (palette << 12);
     }
     tile_canvas_ramp_palette(canvas, 31, 31, 31);
-    CpuFastCopy(gDialogEmptyTile, canvas->charBase + CANVAS_SIZE, 0x20);
+    CpuFastCopy(gDialogEmptyTile, canvas->charBase + CANVAS_SIZE, TILE_SIZE_4BPP);
     CpuFastCopy(canvas->tiles, canvas->charBase, CANVAS_SIZE);
     canvas->scrollX = -56;
     canvas->scrollY = -16;
@@ -155,7 +155,7 @@ struct DialogWindow *dialog_init(struct DialogWindow *win, u16 layer, u16 charBl
     text_insert_alloc();
     win->tilesBlock = NULL;
     win->frame.tiles = NULL;
-    win->frame.frameTiles = heap_alloc_block(1, 0x120, gHeapTagDialogFrame);
+    win->frame.frameTiles = heap_alloc_block(1, 9 * TILE_SIZE_4BPP, gHeapTagDialogFrame);
     dialog_build_frame_tiles(win, gWindowTileGraphics);
     win->frame.y = 0;
     win->frame.x = 0;
@@ -184,7 +184,7 @@ struct DialogWindow *dialog_init(struct DialogWindow *win, u16 layer, u16 charBl
     src = gTextPalettes;
     if (gSys.gbPlayer)
         src += 32; /* the brighter one */
-    CpuFastCopy(src, win->palette, 0x20);
+    CpuFastCopy(src, win->palette, PALETTE_SIZE);
     win->tilesBlock = heap_alloc_block(1, DIALOG_TILES_SIZE + 31, gHeapTagDialogTiles);
     if (win->tilesBlock == NULL)
         return win;
@@ -202,7 +202,7 @@ struct DialogWindow *dialog_init(struct DialogWindow *win, u16 layer, u16 charBl
             map[i * 32 + j] = (i * 32 + j) | (palette << 12);
     }
     CpuFastCopy(win->frame.tiles, win->charBase, DIALOG_TILES_SIZE);
-    CpuFastCopy(gDialogEmptyTile, win->charBase + DIALOG_TILES_SIZE, 0x20);
+    CpuFastCopy(gDialogEmptyTile, win->charBase + DIALOG_TILES_SIZE, TILE_SIZE_4BPP);
     SET_UP_LAYER(win, layer, screenBlock, charBlock, s16);
     size = GLYPH_ROUTINES_SIZE;
     win->printerBlock = heap_alloc_block(0, size, gHeapTagDialogPrinter);
@@ -237,9 +237,9 @@ void dialog_build_frame_tiles(struct DialogWindow *win, u32 (*gfx)[8])
     s32 i;
     s32 j;
 
-    CpuFill32(0, win->frame.frameTiles, 0x120);
-    CpuFastCopy(gfx[1], win->frame.frameTiles, 0x20);
-    CpuFastCopy(gfx[2], win->frame.frameTiles[4], 0x20);
+    CpuFill32(0, win->frame.frameTiles, 9 * TILE_SIZE_4BPP);
+    CpuFastCopy(gfx[1], win->frame.frameTiles, TILE_SIZE_4BPP);
+    CpuFastCopy(gfx[2], win->frame.frameTiles[4], TILE_SIZE_4BPP);
     dst = win->frame.frameTiles;
     for (i = 0; i < 8; i++)
     {
@@ -256,7 +256,7 @@ void dialog_build_frame_tiles(struct DialogWindow *win, u32 (*gfx)[8])
     }
     for (i = 0; i < 8; i++)
         dst[7][i] = dst[6][7 - i];
-    CpuFastCopy(gfx[0], dst[8], 0x20);
+    CpuFastCopy(gfx[0], dst[8], TILE_SIZE_4BPP);
 }
 
 /* dialog_text_width and dialog_text_height, inline: the size of the window for a text, in tiles. */
@@ -716,7 +716,7 @@ void dialog_slide_to(struct DialogWindow *win, s32 x, s32 y, s32 frames)
 static inline void dialog_upload(struct DialogWindow *win)
 {
     dma_cancel_request((u32)win->charBase);
-    dma_copy_or_queue(win->frame.tiles, win->charBase, DIALOG_TILES_SIZE, 0x20, 0);
+    dma_copy_or_queue(win->frame.tiles, win->charBase, DIALOG_TILES_SIZE, 32, DMA_NEXT_VBLANK);
 }
 
 /* One frame of a text window (dialog_step), then its tiles go to VRAM. */
@@ -749,7 +749,7 @@ void dialog_close(struct DialogWindow *win, u8 flush)
 void dialog_upload_tiles(struct DialogWindow *win)
 {
     dma_cancel_request((u32)win->charBase);
-    dma_copy_or_queue(win->frame.tiles, win->charBase, DIALOG_TILES_SIZE, 0x20, 0);
+    dma_copy_or_queue(win->frame.tiles, win->charBase, DIALOG_TILES_SIZE, 32, DMA_NEXT_VBLANK);
 }
 
 /* The height of the window for a text, in tiles: its lines and the frame. */

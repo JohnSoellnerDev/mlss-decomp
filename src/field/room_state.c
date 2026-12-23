@@ -20,6 +20,7 @@
 #include "minigame/minigame_start.h"
 #include "struct/battle_params.h"
 #include "struct/bro_action.h"
+#include "struct/credits.h"
 #include "struct/field_obj.h"
 #include "struct/room.h"
 #include "struct/sprite.h"
@@ -117,13 +118,10 @@ void camera_start_following(struct Room *room)
 /* Starts the ending in place of the room. */
 void room_start_ending(struct Room *scene)
 {
-    void *endObj;
-
     gbplayer_link_close();
     if (scene != NULL)
         room_destroy(scene, 3);
-    endObj = heap_new(0x4AC, 0, gHeapTagEnding, 0);
-    credits_init(endObj, 8, gHeapTagEnding);
+    credits_init(heap_new(sizeof(struct Credits), 0, gHeapTagEnding, 0), 8, gHeapTagEnding);
 }
 
 void room_request_ending(struct Room *room)
@@ -210,7 +208,7 @@ void room_restore_palettes(struct Room *room)
         do
         {
             if (room->dirtyMask & 1)
-                CpuFastCopy(palette, shadow, 0x20);
+                CpuFastCopy(palette, shadow, PALETTE_SIZE);
             palette += 16;
             shadow += 16;
             room->dirtyMask >>= 1;
@@ -235,7 +233,7 @@ void room_keep_palettes(struct Room *room, u32 maskHi, u16 maskLo)
     {
         if (mask & 1)
         {
-            CpuFastCopy(shadow, palette, 0x20);
+            CpuFastCopy(shadow, palette, PALETTE_SIZE);
             room->dirtyMask |= bit;
         }
         shadow += 16;
@@ -301,7 +299,7 @@ void room_circle_wipe_done(void *shape)
     gSys.cpuCopy = 0;
     if (wipe->mode == FADE_CIRCLE_OPEN)
     {
-        MEM_FILL(0, BG_TILES(3, 0), 0x20);
+        MEM_FILL(0, BG_TILES(3, 0), TILE_SIZE_4BPP);
         REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(21);
     }
 }
@@ -354,8 +352,8 @@ void room_load_tiles(struct Room *room, u16 bank)
 /* Copies the tiles of the popups and the buttons to the video memory. */
 void room_copy_shared_tiles(struct Room *room)
 {
-    dma_copy_or_queue(room->gfx->tiles[0]->dst, OBJ_TILES(0x20), 0x4C0, 32, 0);
-    dma_copy_or_queue(room->gfx->tiles[3]->dst, OBJ_TILES(0x46), 0x500, 32, 0);
+    dma_copy_or_queue(room->gfx->tiles[0]->dst, OBJ_TILES(0x20), 38 * TILE_SIZE_4BPP, 32, DMA_NEXT_VBLANK);
+    dma_copy_or_queue(room->gfx->tiles[3]->dst, OBJ_TILES(0x46), 40 * TILE_SIZE_4BPP, 32, DMA_NEXT_VBLANK);
 }
 
 /* Unpacks the frames of the sprites that every room uses. */

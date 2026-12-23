@@ -20,6 +20,10 @@
 #define RGB_WHITE 0x7FFF
 #define RGB_BLUE 0x7C00 // only its blue
 
+#define PALETTE_SIZE 32 // of 16 colours
+#define BG_PLTT_SIZE 0x200
+#define PLTT_SIZE 0x400
+
 #define VRAM 0x06000000
 #define VRAM_END (VRAM + 0x18000)
 #define OBJ_VRAM (VRAM + 0x10000)
@@ -27,10 +31,13 @@
 #define ROM_START 0x08000000
 
 /* Places in VRAM: tile number `tile` of a background tile block (0-3), a tile map block (0-31), a sprite tile */
-#define BG_TILES(block, tile) ((void *)(VRAM + (block) * 0x4000 + (tile) * 0x20))
+#define TILE_SIZE_4BPP 32
+#define BG_CHAR_SIZE 0x4000
+#define BG_TILES(block, tile) ((void *)(VRAM + (block) * BG_CHAR_SIZE + (tile) * TILE_SIZE_4BPP))
 #define BG_MAP_SIZE 0x800 /* 32x32 tiles */
+#define SCREEN_MAP_SIZE 0x500 /* the 20 rows that the screen shows */
 #define BG_MAP(block) ((void *)(VRAM + (block) * BG_MAP_SIZE))
-#define OBJ_TILES(tile) ((void *)(VRAM + 0x10000 + (tile) * 0x20))
+#define OBJ_TILES(tile) ((void *)(OBJ_VRAM + (tile) * TILE_SIZE_4BPP))
 
 // The BIOS's interrupt check flags: IRQ handlers set the IRQ_* bit of the interrupt they served,
 // and VBlankIntrWait / IntrWait wait for it.
@@ -91,7 +98,7 @@
 #define BG_PLTT_BUF (EWRAM_START + 0x080)
 #define OBJ_PLTT_BUF (EWRAM_START + 0x280)
 // Palette n of those copies, as an array of 16 colours; colour 0 of BG palette 0 is the backdrop.
-#define BG_PALETTE(n) ((u16 *)(BG_PLTT_BUF + (n) * 0x20))
-#define OBJ_PALETTE(n) ((u16 *)(OBJ_PLTT_BUF + (n) * 0x20))
+#define BG_PALETTE(n) ((u16 *)(BG_PLTT_BUF + (n) * PALETTE_SIZE))
+#define OBJ_PALETTE(n) ((u16 *)(OBJ_PLTT_BUF + (n) * PALETTE_SIZE))
 
 #endif // GUARD_GBA_GBA_H

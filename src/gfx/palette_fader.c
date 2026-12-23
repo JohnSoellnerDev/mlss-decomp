@@ -61,7 +61,7 @@ struct PaletteFader *palette_fader_init(struct PaletteFader *fader, u8 kind, con
 
     task_insert(&fader->task, kind, tag);
     fader->task.vtable = gPaletteFaderClass;
-    fader->palettes = NEW(heap_new_array(0x400, 0, gHeapTagFaderPalettes, 0));
+    fader->palettes = NEW(heap_new_array(PLTT_SIZE, 0, gHeapTagFaderPalettes, 0));
     fader->routines = NEW(heap_new_array(0x258, 0, gHeapTagFaderRoutines, 0));
     CpuCopy32(palette_routines, fader->routines, 0x258); /* 0x96 words */
     fader->blendRows = fader->routines;
@@ -151,38 +151,39 @@ u8 palette_anim_start(struct PaletteFader *fader, u8 mode, u16 key, u8 attr, u16
     {
         struct PaletteSlot *e = (struct PaletteSlot *)(slot * sizeof(struct PaletteSlot) + (u32)fader->slots);
 
-        e->colours = NEW(heap_new_array(0x20, 0, gHeapTagPaletteAnim, 0));
+        e->colours = NEW(heap_new_array(PALETTE_SIZE, 0, gHeapTagPaletteAnim, 0));
     }
     fader->colourIndex = (fader->slots[slot].kind.isObj << 8) + (fader->slots[slot].rows.row << 4);
-    CpuCopy32(BG_PALETTE(0) + fader->colourIndex, fader->palettes + fader->colourIndex, 0x20);
-    CpuCopy32(BG_PALETTE(0) + fader->colourIndex, fader->slots[slot].colours, 0x20);
+    CpuCopy32(BG_PALETTE(0) + fader->colourIndex, fader->palettes + fader->colourIndex, PALETTE_SIZE);
+    CpuCopy32(BG_PALETTE(0) + fader->colourIndex, fader->slots[slot].colours, PALETTE_SIZE);
     if (fader->slots[slot].kind.mode & 6)
     {
         {
-            fader->slots[slot].altColours = NEW(heap_new_array(0x20, 0, gHeapTagPaletteAnimAlt, 0));
+            fader->slots[slot].altColours = NEW(heap_new_array(PALETTE_SIZE, 0, gHeapTagPaletteAnimAlt, 0));
         }
         if (fader->slots[slot].altRow.last == fader->slots[slot].rows.row || fader->slots[slot].kind.isObj)
         {
             if (gSys.gbPlayer == 0)
             {
-                CpuCopy32(anims[idx]->altColours[0], fader->slots[slot].altColours, 0x20);
+                CpuCopy32(anims[idx]->altColours[0], fader->slots[slot].altColours, PALETTE_SIZE);
             }
             else
             {
-                CpuCopy32(anims[idx]->altColours[1], fader->slots[slot].altColours, 0x20);
+                CpuCopy32(anims[idx]->altColours[1], fader->slots[slot].altColours, PALETTE_SIZE);
             }
             if (fader->slots[slot].rows.first == fader->slots[slot].altRow.last)
             {
                 {
-                    fader->slots[slot].altColours2 = NEW(heap_new_array(0x20, 0, gHeapTagPaletteAnimAlt2, 0));
+                    fader->slots[slot].altColours2 =
+                        NEW(heap_new_array(PALETTE_SIZE, 0, gHeapTagPaletteAnimAlt2, 0));
                 }
                 if (gSys.gbPlayer == 0)
                 {
-                    CpuCopy32(anims[idx]->altColours2[0], fader->slots[slot].altColours2, 0x20);
+                    CpuCopy32(anims[idx]->altColours2[0], fader->slots[slot].altColours2, PALETTE_SIZE);
                 }
                 else
                 {
-                    CpuCopy32(anims[idx]->altColours2[1], fader->slots[slot].altColours2, 0x20);
+                    CpuCopy32(anims[idx]->altColours2[1], fader->slots[slot].altColours2, PALETTE_SIZE);
                 }
             }
             else
@@ -193,16 +194,17 @@ u8 palette_anim_start(struct PaletteFader *fader, u8 mode, u16 key, u8 attr, u16
         else
         {
             fader->colourIndex = (fader->slots[slot].kind.isObj << 8) + (fader->slots[slot].altRow.last << 4);
-            CpuCopy32(BG_PALETTE(0) + fader->colourIndex, fader->slots[slot].altColours, 0x20);
+            CpuCopy32(BG_PALETTE(0) + fader->colourIndex, fader->slots[slot].altColours, PALETTE_SIZE);
             if (fader->slots[slot].rows.first != 0xF &&
                 fader->slots[slot].rows.first != fader->slots[slot].rows.row)
             {
                 {
-                    fader->slots[slot].altColours2 = NEW(heap_new_array(0x20, 0, gHeapTagPaletteAnimAlt2, 0));
+                    fader->slots[slot].altColours2 =
+                        NEW(heap_new_array(PALETTE_SIZE, 0, gHeapTagPaletteAnimAlt2, 0));
                 }
                 fader->colourIndex =
                     (fader->slots[slot].kind.isObj << 8) + (fader->slots[slot].rows.first << 4);
-                CpuCopy32(BG_PALETTE(0) + fader->colourIndex, fader->slots[slot].altColours2, 0x20);
+                CpuCopy32(BG_PALETTE(0) + fader->colourIndex, fader->slots[slot].altColours2, PALETTE_SIZE);
             }
             else
             {
@@ -227,7 +229,7 @@ u32 palette_anim_stop(struct PaletteFader *fader, u8 slotIndex, u8 restorePalett
     fader->colourIndex = (fader->slots[slotIndex].kind.isObj << 8) + (fader->slots[slotIndex].rows.row << 4);
     if (restorePalette != 0)
     {
-        CpuCopy32(fader->slots[slotIndex].colours, BG_PALETTE(0) + fader->colourIndex, 0x20);
+        CpuCopy32(fader->slots[slotIndex].colours, BG_PALETTE(0) + fader->colourIndex, PALETTE_SIZE);
         if (fader->slots[slotIndex].kind.isObj)
             gSys.objPalDirty |= 1 << fader->slots[slotIndex].rows.row;
         else
@@ -290,7 +292,7 @@ void palette_fade_start(struct PaletteFader *fader, u8 mode, u16 colour, u16 fra
     fader->fadeObjRows = objRows;
     fader->extraSrc = extraSrc;
     fader->extraDst = extraDst;
-    CpuCopy32(BG_PALETTE(0), fader->palettes, 0x400);
+    CpuCopy32(BG_PALETTE(0), fader->palettes, PLTT_SIZE);
     if ((fader->fadeFlags & PALETTE_FADE_OUT) != 0)
         return;
     /* fading back in: fill the rows with the fade colour now, and mark them for upload */
@@ -458,7 +460,7 @@ void palette_fader_step(struct PaletteFader *fader)
             if (slot->altRow.last < slot->extraTimer)
                 slot->extraTimer = slot->rows.first;
             slot->timer = rem;
-            CpuCopy32(SLOT_PALETTE(fader), SHOWN_PALETTE(fader), 0x20);
+            CpuCopy32(SLOT_PALETTE(fader), SHOWN_PALETTE(fader), PALETTE_SIZE);
             MARK_SLOT_DIRTY(slot)
             break;
         }
@@ -483,7 +485,7 @@ void palette_fader_step(struct PaletteFader *fader)
                 slot->direction = -1;
             slot->extraTimer += slot->direction;
             slot->timer = 0;
-            CpuCopy32(SLOT_PALETTE(fader), SHOWN_PALETTE(fader), 0x20);
+            CpuCopy32(SLOT_PALETTE(fader), SHOWN_PALETTE(fader), PALETTE_SIZE);
             MARK_SLOT_DIRTY(slot)
             break;
         case PAL_SLOT_SWAP:
@@ -500,17 +502,17 @@ void palette_fader_step(struct PaletteFader *fader)
                 switch (DIV(slot->timer, slot->frames))
                 {
                 case 1:
-                    CpuCopy32(slot->altColours, SLOT_PALETTE(fader), 0x20);
+                    CpuCopy32(slot->altColours, SLOT_PALETTE(fader), PALETTE_SIZE);
                     break;
                 case 2:
                     if (slot->altColours2 == NULL)
-                        CpuCopy32(slot->colours, SLOT_PALETTE(fader), 0x20);
+                        CpuCopy32(slot->colours, SLOT_PALETTE(fader), PALETTE_SIZE);
                     else
-                        CpuCopy32(slot->altColours2, SLOT_PALETTE(fader), 0x20);
+                        CpuCopy32(slot->altColours2, SLOT_PALETTE(fader), PALETTE_SIZE);
                     break;
                 case 0:
                 case 3:
-                    CpuCopy32(slot->colours, SLOT_PALETTE(fader), 0x20);
+                    CpuCopy32(slot->colours, SLOT_PALETTE(fader), PALETTE_SIZE);
                     slot->timer = 0;
                     break;
                 }
@@ -521,7 +523,7 @@ void palette_fader_step(struct PaletteFader *fader)
                     if (slot->extra.b != 0)
                         SLOT_PALETTE(fader)[slot->extra.b] = colors[1];
                 }
-                CpuCopy32(SLOT_PALETTE(fader), SHOWN_PALETTE(fader), 0x20);
+                CpuCopy32(SLOT_PALETTE(fader), SHOWN_PALETTE(fader), PALETTE_SIZE);
                 MARK_SLOT_DIRTY(slot)
                 if (DIV(slot->timer, slot->frames) == 1)
                 {
@@ -657,7 +659,7 @@ void palette_fader_step(struct PaletteFader *fader)
                     if (slot->extra.b != 0)
                         SLOT_PALETTE(fader)[slot->extra.b] = colors[1];
                 }
-                CpuCopy32(SLOT_PALETTE(fader), SHOWN_PALETTE(fader), 0x20);
+                CpuCopy32(SLOT_PALETTE(fader), SHOWN_PALETTE(fader), PALETTE_SIZE);
                 MARK_SLOT_DIRTY(slot)
                 if (slot->frames <= slot->timer)
                 {
@@ -871,7 +873,7 @@ void palette_fader_blend_rows(struct PaletteFader *fader, u16 *src, u16 *dst, u1
     {
         if (fill)
         {
-            CpuFill16(colour, fader->extraDst, 0x140);
+            CpuFill16(colour, fader->extraDst, 10 * PALETTE_SIZE);
         }
         else
         {

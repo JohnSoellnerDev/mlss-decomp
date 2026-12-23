@@ -6,25 +6,12 @@
 #include "system/dma_queue.h"
 #include "system/ram_routines.h"
 
-struct DmaQueueEntry
+/* Copies len bytes, 16 or 32 bits at a time. Returns 0 if the queue is full. */
+u32 dma_copy_or_queue(const void *src, void *dst, u32 len, u32 bits, u32 when)
 {
-    u32 src;           /* or the fill value */
-    u32 dst;
-    u32 len : 19;      /* bytes */
-    u8 isFill : 1;     /* a fill (src is the value), not a copy */
-    u8 is32 : 1;       /* unit 0x20: 32-bit transfer */
-    u8 keep : 1;       /* kept in the queue after it ran */
-    u32 unused8_22 : 10;
-    u32 control;       /* of DMA3 */
-};
-
-/* Copies len bytes in units of 16 or 32 bits. flags 2: at once; 0: in the next VBlank; 1: in every
-   VBlank. Returns 0 if the queue is full. */
-u32 dma_copy_or_queue(const void *src, void *dst, u32 len, u32 unit, u32 flags)
-{
-    if (flags == 2)
+    if (when == DMA_AT_ONCE)
     {
-        if (unit == 0x20)
+        if (bits == 32)
         {
             if (gSys.cpuCopy)
             {
@@ -52,7 +39,7 @@ u32 dma_copy_or_queue(const void *src, void *dst, u32 len, u32 unit, u32 flags)
 
         REG_IME = 0;
         entry = gSys.dmaQueue;
-        for (i = 0x80; i != 0; i--, entry++)
+        for (i = DMA_QUEUE_ENTRIES; i != 0; i--, entry++)
         {
             if (entry->dst != 0)
             {
@@ -67,10 +54,10 @@ u32 dma_copy_or_queue(const void *src, void *dst, u32 len, u32 unit, u32 flags)
             entry->dst = (u32)dst;
             entry->len = len;
             entry->isFill = 0;
-            is32 = unit == 0x20;
+            is32 = bits == 32;
             entry->is32 = is32;
-            entry->keep = flags;
-            if (unit == 0x20)
+            entry->keep = when;
+            if (bits == 32)
                 entry->control = ((DMA_ENABLE | DMA_32BIT) << 16) | (len / 4);
             else
                 entry->control = (DMA_ENABLE << 16) | (len / 2);
@@ -84,13 +71,13 @@ u32 dma_copy_or_queue(const void *src, void *dst, u32 len, u32 unit, u32 flags)
 }
 
 /* Like dma_copy_or_queue, but fills with a value. */
-u32 dma_fill_or_queue(u32 value, void *dst, u32 len, u32 unit, u32 flags)
+u32 dma_fill_or_queue(u32 value, void *dst, u32 len, u32 bits, u32 when)
 {
     vu16 fill;
 
-    if (flags == 2)
+    if (when == DMA_AT_ONCE)
     {
-        if (unit == 0x20)
+        if (bits == 32)
         {
             MEM_FILL(value, dst, len);
         }
@@ -113,7 +100,7 @@ u32 dma_fill_or_queue(u32 value, void *dst, u32 len, u32 unit, u32 flags)
 
         REG_IME = 0;
         entry = gSys.dmaQueue;
-        for (i = 0x80; i != 0; i--, entry++)
+        for (i = DMA_QUEUE_ENTRIES; i != 0; i--, entry++)
         {
             if (entry->dst != 0)
             {
@@ -128,10 +115,10 @@ u32 dma_fill_or_queue(u32 value, void *dst, u32 len, u32 unit, u32 flags)
             entry->dst = (u32)dst;
             entry->len = len;
             entry->isFill = 1;
-            is32 = unit == 0x20;
+            is32 = bits == 32;
             entry->is32 = is32;
-            entry->keep = flags;
-            if (unit == 0x20)
+            entry->keep = when;
+            if (bits == 32)
                 entry->control = ((DMA_ENABLE | DMA_32BIT | DMA_SRC_FIXED) << 16) | (len / 4);
             else
                 entry->control = ((DMA_ENABLE | DMA_SRC_FIXED) << 16) | (len / 2);

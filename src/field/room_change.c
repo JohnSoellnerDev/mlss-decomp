@@ -27,6 +27,7 @@
 #include "struct/battle_params.h"
 #include "struct/field_obj.h"
 #include "struct/file_select.h"
+#include "struct/game_over.h"
 #include "struct/game_vars.h"
 #include "struct/io_shadow.h"
 #include "struct/ring_wipe.h"
@@ -65,7 +66,7 @@ void room_restore_display(struct Room *room)
     if (room->restoresBg0)
     {
         REG_BUF_BG0CNT = room->savedBg0Cnt;
-        MEM_FILL(0, BG_TILES(3, 0), 0x20);
+        MEM_FILL(0, BG_TILES(3, 0), TILE_SIZE_4BPP);
         MEM_FILL(0, BG_MAP(25), BG_MAP_SIZE);
         room->restoresBg0 = 0;
     }
@@ -163,7 +164,7 @@ void room_start_circle_wipe(struct Room *room, u32 mode, u32 duration, s16 x, s1
 
     field_script_clear_text_box(room->script);
     room->messageDelay = 0;
-    MEM_FILL(0x99999999, BG_TILES(3, 0), 0x20);
+    MEM_FILL(0x99999999, BG_TILES(3, 0), TILE_SIZE_4BPP);
     MEM_FILL(0xF000F000, BG_MAP(25), BG_MAP_SIZE);
     switch (mode)
     {
@@ -298,16 +299,14 @@ void room_open_save_menu(struct Room *room)
 /* Opens the map of the area. */
 void room_open_map(struct Room *room)
 {
-    void *window;
-
     gbplayer_link_close();
     room_lower_music(room);
     room_tear_down(room);
     DESTROY_AND_CLEAR(room->map, field_map_destroy)
     set_irq_callback(2, NULL);
     ROOM_GIVE_WAY(room, SCREEN_MENU)
-    window = heap_new(0x4C, 0, gHeapTagAreaMap, 0);
-    area_map_create(window, 8, gHeapTagAreaMap, room->room);
+    area_map_create(heap_new(sizeof(struct AreaMapScreen), 0, gHeapTagAreaMap, 0), 8, gHeapTagAreaMap,
+                    room->room);
 }
 
 /* Opens the shop that room_request_shop asked for. */
@@ -572,8 +571,8 @@ void room_start_game_over(struct Room *room)
     {
         task_pause(&room->task);
         room->task.state = 2;
-        block = heap_new(0x68, 0, gHeapTagGameOver, 0);
-        game_over_init(block, 8, gHeapTagGameOver, gameOverKind);
+        game_over_init(heap_new(sizeof(struct GameOver), 0, gHeapTagGameOver, 0), 8, gHeapTagGameOver,
+                       gameOverKind);
     }
     else
     {

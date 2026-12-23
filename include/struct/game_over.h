@@ -1,0 +1,52 @@
+#ifndef GUARD_STRUCT_GAME_OVER_H
+#define GUARD_STRUCT_GAME_OVER_H
+
+#include "global.h"
+#include "struct/task.h"
+
+struct SaveData;
+struct Sprite;
+struct TextPrinter;
+
+/* The Game Over screen: the first choice loads the save, the others go on in a room. */
+struct GameOver
+{
+    struct Task task;
+    u16 timer; /* fades */
+    u8 filler1E[0x20 - 0x1E];
+    void *canvasBuf;
+    void *canvas; /* canvasBuf, aligned to 32 bytes */
+    void *textDriver;
+    struct TextPrinter *printer;
+    struct Task *drawTask; /* game_over_draw_task_update */
+
+    struct
+    {
+        u8 hasSave : 1;
+        u8 showsParty : 1; /* the bros as they are, not as they were saved */
+        u8 rest : 6;
+    } __attribute__((packed)) flags;
+
+    u8 style;
+    s8 cursor;
+    u8 firstChoice; /* 1 without a save */
+    u8 lastChoice;
+    u8 hud[4]; /* PartySpriteRec.hud of the bros in the save, then of those in the party */
+    u8 filler3D[0x40 - 0x3D];
+    struct SaveData *save; /* of the slot in use, or NULL */
+    struct Sprite *cursorSprite;
+    struct Sprite *broSprites[4]; /* like hud */
+    struct Sprite *signs[4];
+};
+
+/* GameOver.task.state */
+enum GameOverState
+{
+    GAME_OVER_START,
+    GAME_OVER_FADE_IN,
+    GAME_OVER_CHOOSE,
+    GAME_OVER_LOAD_SAVE, /* after a fade out */
+    GAME_OVER_GO_ON
+};
+
+#endif /* GUARD_STRUCT_GAME_OVER_H */

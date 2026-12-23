@@ -45,10 +45,10 @@ struct TileWindow *tile_window_init(struct TileWindow *win)
 /* Clears the VRAM of the text layer and loads the tiles and palettes of the window frames. */
 void tile_window_load_frames(struct TileWindow *win)
 {
-    MEM_FILL(0, BG_TILES(1, 0), 0x9000);
+    MEM_FILL(0, BG_TILES(1, 0), 1152 * TILE_SIZE_4BPP);
     MEM_FILL(0, BG_MAP(30), 2 * BG_MAP_SIZE);
-    queue_tile_upload(2, battle_picture(gBattlePictureIds[0]), BG_TILES(2, 0), 0x2C0, NULL, 0);
-    MEM_COPY(battle_picture_palette(9), BG_PALETTE(8), 0xC0);
+    queue_tile_upload(2, battle_picture(gBattlePictureIds[0]), BG_TILES(2, 0), 22 * TILE_SIZE_4BPP, NULL, 0);
+    MEM_COPY(battle_picture_palette(9), BG_PALETTE(8), 6 * PALETTE_SIZE);
     gSys.bgPalDirty |= 0x3F00; /* BG palette banks 8-13 */
 }
 
@@ -414,7 +414,7 @@ void tile_slot_queue_tiles(struct TileWindow *win, u8 idx, void *tiles, u32 firs
     struct TileSlot *slot = &win->slots[idx];
     u32 byteOffset = firstTile << 5;
 
-    dma_copy_or_queue(tiles, slot->block + byteOffset, tileCount << 5, 0x20, 0);
+    dma_copy_or_queue(tiles, slot->block + byteOffset, tileCount << 5, 32, DMA_NEXT_VBLANK);
 }
 
 /* Fills a slot with tiles. */
@@ -559,8 +559,8 @@ void tile_window_show(struct TileWindow *win)
     REG_BUF_WIN0V = WIN_RANGE(0, SCREEN_HEIGHT);
     REG_BUF_WIN1H = WIN_RANGE(0, SCREEN_WIDTH);
     REG_BUF_WIN1V = WIN_RANGE(0, SCREEN_HEIGHT);
-    dma_fill_or_queue(0, BG_TILES(2, 0), 0x5000, 0x20, 0);
-    dma_fill_or_queue(0, BG_MAP(31), BG_MAP_SIZE, 0x20, 0);
+    dma_fill_or_queue(0, BG_TILES(2, 0), 640 * TILE_SIZE_4BPP, 32, DMA_NEXT_VBLANK);
+    dma_fill_or_queue(0, BG_MAP(31), BG_MAP_SIZE, 32, DMA_NEXT_VBLANK);
 }
 
 /* Destructor of a tile window: the display is as before tile_window_show. */

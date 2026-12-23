@@ -367,7 +367,7 @@ struct LightCtx *light_ctx_get_or_alloc(void)
     if (gLightShadeCtx == NULL)
     {
         gLightShadeCtx = heap_alloc_block(1, sizeof(struct LightCtx), gTagOb3l);
-        MEM_FILL(0, gLightShadeCtx, 0x60);
+        MEM_FILL(0, gLightShadeCtx, sizeof(struct LightCtx));
         gLightShadeCtx->min = -0x10;
         gLightShadeCtx->max = 0x10;
         gLightShadeCtx->start = 0;
@@ -443,7 +443,7 @@ s32 light_obj_palette_for_shade(const u16 *pal, s32 shade)
     gSys.objPalDirty |= 1 << slot;
     if (shade == 0)
     {
-        MEM_COPY(pal, dst, 0x20);
+        MEM_COPY(pal, dst, PALETTE_SIZE);
     }
     else
     {

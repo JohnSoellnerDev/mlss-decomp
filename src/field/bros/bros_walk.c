@@ -511,7 +511,7 @@ void bro_select_button(struct Room *room, u32 idx, s32 count)
     iconTiles = gButtonIconTiles;
     icon = bro->u.bro.button->action;
     dma_copy_or_queue(icons->dst + (iconTiles[icon] << 5), BUTTON_ICON_TILES(bro),
-                      gButtonIconSizes[icon] << 5, 0x20, 0);
+                      gButtonIconSizes[icon] << 5, 32, DMA_NEXT_VBLANK);
 }
 
 /* Stops the one in front and the one behind; the latter turns to the other one. */
@@ -1218,7 +1218,7 @@ void bro_update_button(struct Room *room, struct FieldObj *bro, u32 list, u32 sw
         iconTiles = gButtonIconTiles;
         icon = bro->u.bro.button->action;
         dma_copy_or_queue((u8 *)icons->dst + (iconTiles[icon] << 5), BUTTON_ICON_TILES(bro),
-                          gButtonIconSizes[icon] << 5, 0x20, 0);
+                          gButtonIconSizes[icon] << 5, 32, DMA_NEXT_VBLANK);
         if (advanced)
         {
             sound = gButtonActionSounds[BUTTON_ACTION(bro, list, button->action)];

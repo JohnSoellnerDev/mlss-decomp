@@ -909,7 +909,7 @@ struct CartObj *old_cart_mario_sign_init(struct CartObj *obj, const struct CartS
     obj->u.overlay.sprite->y = cart_obj_get_sprite(obj)->y;
     obj->u.overlay.sprite->depth = 0x13;
 
-    overlay_copy_priorities(obj);
+    COPY_PRIORITIES(obj, obj->u.overlay.sprite)
     return obj;
 }
 

@@ -707,8 +707,9 @@ void fx_particles_start(struct EffectTask *task)
 {
     struct NodeEffectScript *script = (struct NodeEffectScript *)task->script;
 
-    queue_tile_upload(2, picture_entry(gPictureOffsets[script->picture]), OBJ_TILES(0x340), 0x100, NULL, 0);
-    MEM_COPY(picture_palette(script->picture + 1), OBJ_PALETTE(15), 0x20);
+    queue_tile_upload(2, picture_entry(gPictureOffsets[script->picture]), OBJ_TILES(0x340),
+                      8 * TILE_SIZE_4BPP, NULL, 0);
+    MEM_COPY(picture_palette(script->picture + 1), OBJ_PALETTE(15), PALETTE_SIZE);
     gSys.objPalDirty |= 1 << 15;
     gWorld->palette15Users++;
     task->u.nodes = NULL;
@@ -718,18 +719,18 @@ void fx_particles_start(struct EffectTask *task)
 }
 
 /* Gives OBJ palette 15 its own colours back. */
-#define RESTORE_PARTICLE_PALETTE()                                  \
-    {                                                               \
-        u8 *pal;                                                    \
-                                                                    \
-        if (gSys.gbPlayer == 1 && gSpritePalettes[7] != NULL)       \
-            pal = (u8 *)gSpritePalettesBright[7][1];                \
-        else                                                        \
-            pal = (u8 *)gSpritePalettes[7][1];                      \
-        MEM_COPY(pal, OBJ_PALETTE(15), 0x20);                       \
-        gSys.objPalDirty |= 1 << 15;                                \
-        if (palette_fade_state(gWorld->fader))                      \
-            MEM_COPY(pal, gWorld->fader->palettes + 31 * 16, 0x20); \
+#define RESTORE_PARTICLE_PALETTE()                                          \
+    {                                                                       \
+        u8 *pal;                                                            \
+                                                                            \
+        if (gSys.gbPlayer == 1 && gSpritePalettes[7] != NULL)               \
+            pal = (u8 *)gSpritePalettesBright[7][1];                        \
+        else                                                                \
+            pal = (u8 *)gSpritePalettes[7][1];                              \
+        MEM_COPY(pal, OBJ_PALETTE(15), PALETTE_SIZE);                       \
+        gSys.objPalDirty |= 1 << 15;                                        \
+        if (palette_fade_state(gWorld->fader))                              \
+            MEM_COPY(pal, gWorld->fader->palettes + 31 * 16, PALETTE_SIZE); \
     }
 
 /* Adds new particles, moves all of them and draws the ones on the screen. With a depth, the farther ones
@@ -963,7 +964,7 @@ void light_shape_stop(void)
         gWorld->effectState.bldCnt = 0;
         gWorld->savedWinOut = 0;
         gWorld->savedIrq = NULL;
-        MEM_FILL(0, BG_MAP(30), 0x500);
+        MEM_FILL(0, BG_MAP(30), SCREEN_MAP_SIZE);
         DmaStop(0);
     }
 }
@@ -1329,7 +1330,7 @@ void fx_picture_remove(void)
         REG_BUF_BG2HOFS = 0;
         REG_BUF_BG2VOFS = 0;
     }
-    dma_fill_or_queue(0, BG_MAP(30), BG_MAP_SIZE, 0x20, 0);
+    dma_fill_or_queue(0, BG_MAP(30), BG_MAP_SIZE, 32, DMA_NEXT_VBLANK);
 }
 
 /* Turns the pair (*a, *b) by angle (0-255) in its plane. The table values are used at 1/64, so the
@@ -1554,7 +1555,7 @@ void light_shape_first_vblank(void)
     gWorld->savedIrq();
     REG_WIN0H = 0;
     REG_WIN1H = 0;
-    MEM_FILL(0xE1FFE1FF, BG_MAP(30), 0x500);
+    MEM_FILL(0xE1FFE1FF, BG_MAP(30), SCREEN_MAP_SIZE);
     set_irq_callback(IRQ_SLOT_SPECIAL_MODE, light_shape_vblank);
 }
 

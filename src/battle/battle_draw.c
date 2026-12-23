@@ -598,7 +598,7 @@ void menu_palette_give_back(void)
         if (i >= 1 && i <= 12)
         {
             gModelCtx->palSlots[i] = gModelCtx->palSlots[13];
-            MEM_COPY(OBJ_PALETTE(13), OBJ_PALETTE(i), 0x20);
+            MEM_COPY(OBJ_PALETTE(13), OBJ_PALETTE(i), PALETTE_SIZE);
             gSys.objPalDirty |= 1 << i;
             for (obj = gModelCtx->first; obj != NULL; obj = obj->next)
                 if (!obj->flags.hidden && (obj->palMask & 0x2000))
@@ -613,7 +613,7 @@ void menu_palette_give_back(void)
             }
         }
         gModelCtx->palSlots[13] = gModelCtx->palSlots[12];
-        MEM_COPY(gWorkBuf->savedPalettes[13], OBJ_PALETTE(13), 0x20);
+        MEM_COPY(gWorkBuf->savedPalettes[13], OBJ_PALETTE(13), PALETTE_SIZE);
         gSys.objPalDirty |= 0x2000;
     }
 }
@@ -621,7 +621,7 @@ void menu_palette_give_back(void)
 /* Keeps the colours of OBJ palette 13 aside and frees it, for the menu over the bros. */
 void menu_palette_borrow(void)
 {
-    MEM_COPY(OBJ_PALETTE(13), gWorkBuf->savedPalettes[13], 0x20);
+    MEM_COPY(OBJ_PALETTE(13), gWorkBuf->savedPalettes[13], PALETTE_SIZE);
     gModelCtx->palSlots[13] = OBJ_SLOT_FREE;
     gWorld->brosFlags.refreshPalette = 1;
 }

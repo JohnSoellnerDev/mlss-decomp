@@ -109,15 +109,14 @@ void game_over_wipe_start(struct TaskNode *owner)
     {
         struct World *world = gWorld;
         struct Actor *pose;
-        void *task;
 
         pose = &world->heroes[world->heroes[1] != NULL && world->ko.hero]->body;
         gWorkBuf->before.wipeCircle.x = TO_PIXELS(pose->baseX);
         gWorkBuf->before.wipeCircle.y = TO_PIXELS(pose->baseY - pose->baseZ) - 8;
         gWorkBuf->before.wipeCircle.radius = 0xF0;
-        task = heap_new(0x44, 0, gHeapTagGameOverWipe, 0);
-        world->screen.wipe = wipe_init(task, 7, gHeapTagGameOverWipe, WIPE_CIRCLE_CLOSE, 360,
-                                       &gWorkBuf->before.wipeCircle, 0, 0x37, game_over_wipe_done);
+        world->screen.wipe =
+            wipe_init(heap_new(sizeof(struct WipeTask), 0, gHeapTagGameOverWipe, 0), 7, gHeapTagGameOverWipe,
+                      WIPE_CIRCLE_CLOSE, 360, &gWorkBuf->before.wipeCircle, 0, 0x37, game_over_wipe_done);
         owner->fn = game_over_prepare_bg;
     }
 }
@@ -147,8 +146,8 @@ void game_over_wipe_done(void *shape)
     struct TaskNode *end;
 
     gWorld->fader->savedFrames = 0;
-    MEM_FILL(0, BG_PALETTE(0), 0x200);
-    MEM_FILL(0, OBJ_PALETTE(0), 0x200);
+    MEM_FILL(0, BG_PALETTE(0), BG_PLTT_SIZE);
+    MEM_FILL(0, OBJ_PALETTE(0), BG_PLTT_SIZE);
     gSys.objPalDirty = ALL_PALETTES;
     gSys.bgPalDirty = ALL_PALETTES;
     end = late_task_add(game_over_end, NULL);
@@ -204,7 +203,7 @@ void game_over_prepare_bg(struct TaskNode *owner)
 {
     REG_BUF_BG2CNT |= 1;
     REG_BUF_BG3HOFS = REG_BUF_BG3VOFS = 0;
-    MEM_FILL(0x11111111, BG_TILES(2, 0), 0x20);
+    MEM_FILL(0x11111111, BG_TILES(2, 0), TILE_SIZE_4BPP);
     owner->timer = 64;
     owner->step = 0;
     owner->fn = game_over_wipe_close;
@@ -235,7 +234,7 @@ void game_over_start(void)
     world->turnFlags.menuOpen = 1;
     load_sprite_tiles(SPRITE_GAME_OVER);
     load_sprite_tile_map(SPRITE_GAME_OVER);
-    MEM_FILL(0x80008000, BG_MAP(31), 0x500);
+    MEM_FILL(0x80008000, BG_MAP(31), SCREEN_MAP_SIZE);
     text = late_task_add(game_over_show_text, NULL);
     text->timer = 0;
 }

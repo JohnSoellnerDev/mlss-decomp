@@ -126,7 +126,7 @@ void battle_init(void)
     struct BattleParams *params;
 
     gWorld = heap_alloc_block(0, sizeof(struct World), gHeapTagWorld);
-    MEM_FILL(0, gWorld, 0x3A8);
+    MEM_FILL(0, gWorld, sizeof(struct World));
     gWorld->params = (struct BattleParams *)gWorkBuf;
     gWorkBuf = heap_alloc_block(1, sizeof(struct BattleWork), gHeapTagBattleWork);
     MEM_FILL(0, gWorkBuf, sizeof(struct BattleWork));

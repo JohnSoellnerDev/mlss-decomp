@@ -88,8 +88,8 @@ void place_layer_tile(s32 x, s32 y, s32 z, u32 layer, u32 slot)
     tile1 = map[idx + 1];
     chars = BG_TILES((bgcnt >> 2) & 3, 0);
     objTiles = OBJ_TILES(0);
-    MEM_COPY(chars + (tile0 & 0x3FF) * 32, objTiles + slot * 32, 0x20);
-    MEM_COPY(chars + (tile1 & 0x3FF) * 32, objTiles + (slot + 1) * 32, 0x20);
+    MEM_COPY(chars + (tile0 & 0x3FF) * 32, objTiles + slot * 32, TILE_SIZE_4BPP);
+    MEM_COPY(chars + (tile1 & 0x3FF) * 32, objTiles + (slot + 1) * 32, TILE_SIZE_4BPP);
     pal = tile0 >> 12;
     for (i = 0; i < 16; i++)
     {
@@ -149,7 +149,7 @@ void battle_fade_in(u32 arg)
 
 void battle_clear_bg_vram(void)
 {
-    MEM_FILL(0, BG_TILES(1, 0), 0x9000);
+    MEM_FILL(0, BG_TILES(1, 0), 1152 * TILE_SIZE_4BPP);
     MEM_FILL(0, BG_MAP(30), 2 * BG_MAP_SIZE);
 }
 
@@ -174,9 +174,9 @@ void battle_fill_palettes(void)
     fillValue = 0;
     if (obj != NULL)
         fillValue = obj->fadeColour;
-    MEM_FILL(fillValue, BG_PALETTE(0), 0x200);
+    MEM_FILL(fillValue, BG_PALETTE(0), BG_PLTT_SIZE);
     fillValue |= fillValue << 16;
-    MEM_FILL(fillValue, BG_PALETTE(0), 0x400);
+    MEM_FILL(fillValue, BG_PALETTE(0), PLTT_SIZE);
     gSys.bgPalDirty = ALL_PALETTES;
     gSys.objPalDirty = -1;
     gSys.palMask = -1;

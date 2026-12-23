@@ -26,6 +26,7 @@
 #include "struct/sys.h"
 #include "struct/task.h"
 #include "struct/text_obj.h"
+#include "struct/title_screen.h"
 #include "struct/unpack_job.h"
 #include "system/dma_queue.h"
 #include "system/hardware.h"
@@ -206,7 +207,7 @@ void file_select_update(struct FileSelect *obj)
         REG_BUF_BG3VOFS = 0;
         REG_BUF_BG3HOFS = 0;
         obj->packed = menu_gfx_get(MENU_GFX_SAVE_BG, NULL);
-        MEM_FILL(0, (void *)(obj->vramEnd + VRAM), 0x8000);
+        MEM_FILL(0, (void *)(obj->vramEnd + VRAM), 2 * BG_CHAR_SIZE);
         obj->bgSize = unpack_to(obj->packed, (void *)(obj->vramEnd + VRAM), 0);
         obj->packed = menu_gfx_get(MENU_GFX_SAVE_BG_LANG + gSys.lang, NULL);
         unpack_to(obj->packed, (void *)(obj->vramEnd + VRAM + MENU_LANG_TILES), 0);
@@ -256,7 +257,7 @@ void file_select_update(struct FileSelect *obj)
             NEW(menu_script_init(heap_new(sizeof(struct MenuScript), 0, gHeapTagFileSelectScript, 0), 7,
                                  gHeapTagFileSelectScript));
         obj->script->task.parent = &obj->task;
-        MEM_FILL(0, BG_TILES(2, 0), 0x20);
+        MEM_FILL(0, BG_TILES(2, 0), TILE_SIZE_4BPP);
         obj->tileHeap = menu_script_init_text(obj->script, 0, 0xF, (u32)BG_TILES(2, 0), 0x4B00, obj->textMap,
                                               0, 0x7000, 0xF, 1);
         obj->redraw = SAVE_ALLOC_TEXT;
@@ -357,7 +358,7 @@ void file_select_update(struct FileSelect *obj)
             }
             else if (obj->action == SAVE_ACTION_COPY)
             {
-                CpuCopy32(&obj->infos[obj->slot], &obj->infos[COPY_TARGET(obj)], 0x1C);
+                CpuCopy32(&obj->infos[obj->slot], &obj->infos[COPY_TARGET(obj)], sizeof(obj->infos[0]));
                 for (i = 0; i < 2; i++)
                 {
                     if (obj->infos[COPY_TARGET(obj)].sprites[i].spriteId != 0 &&
@@ -467,7 +468,8 @@ void file_select_update(struct FileSelect *obj)
             if (obj != NULL)
                 file_select_destroy(obj, 3);
             session_free();
-            title_init(heap_new(0xE4, 0, gHeapTagFileSelectTitle, 0), 8, gHeapTagFileSelectTitle, 1);
+            title_init(heap_new(sizeof(struct TitleScreen), 0, gHeapTagFileSelectTitle, 0), 8,
+                       gHeapTagFileSelectTitle, 1);
             break;
         }
         if ((obj->slotsUsed >> obj->slot) & 1)
@@ -996,7 +998,8 @@ void file_select_draw_text(struct FileSelect *obj)
         }
 
         /* common tail of the mode 1 path */
-        dma_copy_or_queue(obj->boxTiles, obj->boxTiles - TEXT_VRAM_BASE(obj), TEXT_BOX_SIZE, 0x20, 0);
+        dma_copy_or_queue(obj->boxTiles, obj->boxTiles - TEXT_VRAM_BASE(obj), TEXT_BOX_SIZE, 32,
+                          DMA_NEXT_VBLANK);
         MEM_FILL(0, obj->areaTiles, AREA_NAME_SIZE);
         if (obj->infos[obj->slot].area == NO_AREA)
         {
@@ -1008,7 +1011,8 @@ void file_select_draw_text(struct FileSelect *obj)
         {
             AREA_NAME_PRINT(obj, room_area_name(obj->infos[obj->slot].area));
         }
-        dma_copy_or_queue(obj->areaTiles, obj->areaTiles - TEXT_VRAM_BASE(obj), AREA_NAME_SIZE, 0x20, 0);
+        dma_copy_or_queue(obj->areaTiles, obj->areaTiles - TEXT_VRAM_BASE(obj), AREA_NAME_SIZE, 32,
+                          DMA_NEXT_VBLANK);
     }
     else if (mode == SAVE_FREE_TEXT)
     {
@@ -1050,7 +1054,7 @@ void file_select_load_infos(struct FileSelect *obj)
         {
             obj->freeSlots[*count] = k;
             (*count)++;
-            CpuFill16(0, &obj->infos[k], 0x1C);
+            CpuFill16(0, &obj->infos[k], sizeof(obj->infos[0]));
             obj->infos[k].minutes = 0;
             if (obj->save->slots[k].index == 0xFF)
                 obj->infos[k].area = NO_AREA;

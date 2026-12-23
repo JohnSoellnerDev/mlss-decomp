@@ -18,6 +18,7 @@
 #include "minigame/tile_ring.h"
 #include "struct/bro_sprite.h"
 #include "struct/bro_voice.h"
+#include "struct/game_over.h"
 #include "struct/game_vars.h"
 #include "struct/io_shadow.h"
 #include "struct/lang_text.h"
@@ -48,47 +49,6 @@ struct GameOverChoice
 {
     struct RoomExit exit; /* where it goes on */
     u8 **text; /* one per language */
-};
-
-/* The Game Over screen: the first choice loads the save, the others go on in a room. */
-struct GameOver
-{
-    struct Task task;
-    u16 timer; /* fades */
-    u8 filler1E[0x20 - 0x1E];
-    void *canvasBuf;
-    void *canvas; /* canvasBuf, aligned to 32 bytes */
-    void *textDriver;
-    struct TextPrinter *printer;
-    struct Task *drawTask; /* game_over_draw_task_update */
-
-    struct
-    {
-        u8 hasSave : 1;
-        u8 showsParty : 1; /* the bros as they are, not as they were saved */
-        u8 rest : 6;
-    } __attribute__((packed)) flags;
-
-    u8 style;
-    s8 cursor;
-    u8 firstChoice; /* 1 without a save */
-    u8 lastChoice;
-    u8 hud[4]; /* PartySpriteRec.hud of the bros in the save, then of those in the party */
-    u8 filler3D[0x40 - 0x3D];
-    struct SaveData *save; /* of the slot in use, or NULL */
-    struct Sprite *cursorSprite;
-    struct Sprite *broSprites[4]; /* like hud */
-    struct Sprite *signs[4];
-};
-
-/* GameOver.task.state */
-enum GameOverState
-{
-    GAME_OVER_START,
-    GAME_OVER_FADE_IN,
-    GAME_OVER_CHOOSE,
-    GAME_OVER_LOAD_SAVE, /* after a fade out */
-    GAME_OVER_GO_ON
 };
 
 extern const u8 gGameOverClass[];
@@ -273,7 +233,7 @@ struct GameOver *game_over_init(struct GameOver *screen, u8 kind, const u8 *tag,
         choice++;
         textId += 26;
     }
-    CpuFastCopy(screen->canvas, BG_TILES(0, 0), 0x2000);
+    CpuFastCopy(screen->canvas, BG_TILES(0, 0), 256 * TILE_SIZE_4BPP);
     MEM_FILL(0, screen->canvas, 0x1800);
     text_printer_setup(screen->printer, screen->canvas, 32, 32, 0, 0, 1, 2, 0xB, 3);
     if (screen->flags.hasSave)
@@ -290,7 +250,7 @@ struct GameOver *game_over_init(struct GameOver *screen, u8 kind, const u8 *tag,
         text_set_string(screen->printer, 0, (k + 1) * 16, text);
         TEXT_PRINT_IN_LINE(screen->printer);
     }
-    CpuFastCopy(screen->canvas, BG_TILES(0, 0x100), 0x1800);
+    CpuFastCopy(screen->canvas, BG_TILES(0, 0x100), 192 * TILE_SIZE_4BPP);
     map = screen->canvasBuf;
     tile = 0xE000;
     MEM_FILL(0, map, 0x400);
@@ -315,7 +275,7 @@ struct GameOver *game_over_init(struct GameOver *screen, u8 kind, const u8 *tag,
     CpuFastCopy(screen->canvasBuf + screen->cursor * 0x80, PLACE_NAME_MAP, 0x80);
     gUnpackTask = unpack_queue_run;
     CpuFastCopy(gSys.gbPlayer == 0 ? gGameOverObjPalette : gGameOverObjPaletteGbPlayer, OBJ_PALETTE(12),
-                0x20);
+                PALETTE_SIZE);
     gSys.objPalDirty = ALL_PALETTES;
     BG_PALETTE(0)[0] = 0;
     gSys.bgPalDirty |= 1;
@@ -388,7 +348,8 @@ void game_over_update(struct GameOver *screen)
                 sprite_turn_off(screen->broSprites[old * 2 + 1]);
             }
             if (prev != screen->cursor)
-                dma_copy_or_queue(screen->canvasBuf + (screen->cursor * 0x80), PLACE_NAME_MAP, 0x80, 0x20, 0);
+                dma_copy_or_queue(screen->canvasBuf + (screen->cursor * 0x80), PLACE_NAME_MAP, 0x80, 32,
+                                  DMA_NEXT_VBLANK);
             screen->cursorSprite->y = (screen->cursor * 26) + 49;
         }
         break;

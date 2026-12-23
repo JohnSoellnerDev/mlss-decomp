@@ -20,6 +20,7 @@
 #include "struct/sprite.h"
 #include "struct/sys.h"
 #include "struct/task.h"
+#include "struct/title_screen.h"
 #include "struct/unpack_job.h"
 #include "system/hardware.h"
 #include "system/heap.h"
@@ -57,108 +58,6 @@ extern u8 gTitlePromptSprites[];
 extern u8 gTitleSprites[];
 extern u8 gTitlePaletteGbPlayer[];
 extern u8 gTitlePalette[];
-
-/* bg_affine_set's source and result (BgAffineSet). */
-struct BgAffineSrc
-{
-    s32 texX;
-    s32 texY;
-    s16 scrX;
-    s16 scrY;
-    s16 sx;
-    s16 sy;
-    u16 alpha;
-    u8 filler12[2];
-};
-
-struct BgAffineDst
-{
-    s16 pa;
-    s16 pb;
-    s16 pc;
-    s16 pd;
-    s32 dx;
-    s32 dy;
-};
-
-/* Task that draws the title screen's sprites and the record of Mario Bros. */
-struct TitleRecord
-{
-    struct Task task;
-    u8 score[6]; /* decimal digits, the first is the highest */
-    u8 phase[2];
-};
-
-/* A part of the title that flies in and grows; then a table makes it wobble. */
-struct TitleZoom
-{
-    s16 t; /* speed, then the row of the table */
-    u8 filler2[2];
-    s32 y;
-    s32 scaleX; /* 0x100: normal */
-    s32 scaleY;
-};
-
-#define TITLE_PARTS 6
-
-/* TitleScreen.sprites */
-enum TitleSprite
-{
-    TITLE_PROMPT, /* "press start" */
-    TITLE_CURSOR,
-    TITLE_ENTRIES, /* three of them */
-    TITLE_HERO = 5, /* falls in and throws the title up */
-    TITLE_ZOOM2,
-    TITLE_ICON, /* of the entry under the cursor */
-    TITLE_ZOOM1
-};
-
-/* TitleScreen.task.state */
-enum TitleState
-{
-    TITLE_FADE_IN,
-    TITLE_INTRO,
-    TITLE_WAIT,
-    TITLE_PRESS_START,
-    TITLE_OPEN_MENU,
-    TITLE_MENU,
-    TITLE_LEAVE
-};
-
-/* The title screen with the main menu: the game, Mario Bros. and the options (title_init). */
-struct TitleScreen
-{
-    struct Task task;
-    s8 timer;
-    u8 iconAnim : 2; /* 0: comes, 1: rests, 2: goes */
-    u8 fadeNext : 2; /* index of the state after TITLE_FADE_IN */
-    u8 skipping : 1; /* fades out of the intro */
-    u8 canSkip : 1;
-    u8 row : 2; /* the cursor jumps up to it */
-    u8 filler1E[2];
-    s32 heroX; /* 24.8, like the others */
-    s32 heroY;
-    s16 heroSpeedX;
-    s16 heroSpeedY;
-    struct TitleZoom zooms[3]; /* BG2, TITLE_ZOOM1 and TITLE_ZOOM2 */
-    s16 promptSpeed;
-    u8 filler5E[2];
-    s32 promptY;
-    s32 cursorX;
-    s32 cursorY;
-    s16 cursorSpeedX;
-    s16 cursorSpeedY;
-    u8 filler70[0x80 - 0x70];
-    s8 parts[TITLE_PARTS]; /* step of the hero, the zooms, the prompt and the cursor; < 0: does not move */
-    u16 frame; /* since the hero's last step began */
-    u8 filler88[0x94 - 0x88];
-    struct BgAffineSrc affSrc; /* BG2 */
-    struct BgAffineDst affDst;
-    struct TitleRecord *record;
-    s8 cursor;
-    u8 fillerBD[3];
-    struct Sprite *sprites[9]; /* enum TitleSprite */
-};
 
 #define TITLE_X 121
 #define TITLE_Y 80
@@ -290,7 +189,7 @@ struct TitleScreen *title_init(struct TitleScreen *title, u32 prio, const u8 *ta
     CpuFastCopy(block, BG_TILES(0, 0), read_packed_length(gTitleSkyCopyright));
     gRamDecompressRoutine(gTitleLogoTiles, block);
     CpuFastCopy(block, BG_TILES(1, 0), read_packed_length(gTitleLogoTiles));
-    CpuFastCopy(gTitleCopyrightMap, BG_MAP(24), 0x500);
+    CpuFastCopy(gTitleCopyrightMap, BG_MAP(24), SCREEN_MAP_SIZE);
     CpuFastCopy(gTitleSkyMap, BG_MAP(26), 2 * BG_MAP_SIZE);
     CpuFastCopy(gTitleLogoMap, BG_MAP(25), 0x4E0);
     heap_delete(block);
@@ -336,7 +235,7 @@ struct TitleScreen *title_init(struct TitleScreen *title, u32 prio, const u8 *ta
         palette = gTitlePalette;
     else
         palette = gTitlePaletteGbPlayer;
-    CpuFastCopy(palette, BG_PALETTE(0), 0x1C0);
+    CpuFastCopy(palette, BG_PALETTE(0), 14 * PALETTE_SIZE);
     BG_PALETTE(0)[0] = RGB_WHITE;
     gSys.bgPalDirty = ALL_PALETTES;
     gSys.objPalDirty = ALL_PALETTES;
@@ -944,7 +843,8 @@ void title_update(struct TitleScreen *title)
             break;
         case 2:
             sio_stop();
-            options_menu_create(heap_new(0x54, 0, gHeapTagOptionsMenu, 0), 8, gHeapTagOptionsMenu, 0);
+            options_menu_create(heap_new(sizeof(struct OptionsMenu), 0, gHeapTagOptionsMenu, 0), 8,
+                                gHeapTagOptionsMenu, 0);
             break;
         }
         return;

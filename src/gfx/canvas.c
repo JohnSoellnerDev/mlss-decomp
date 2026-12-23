@@ -107,7 +107,7 @@ struct Canvas *canvas_init(struct Canvas *canvas, u16 tilesVram, u16 mapVram, u8
     canvas->tilesVram = tilesVram;
     canvas->mapVram = mapVram;
     canvas->palette = palette;
-    dma_copy_or_queue(canvas->tiles, (void *)(VRAM + tilesVram), CANVAS_TILES_SIZE, 0x20, 0);
+    dma_copy_or_queue(canvas->tiles, (void *)(VRAM + tilesVram), CANVAS_TILES_SIZE, 32, DMA_NEXT_VBLANK);
     return canvas;
 }
 
@@ -689,10 +689,11 @@ void canvas_fill_spans(struct Canvas *canvas, u8 color)
 /* The tiles go to VRAM in four parts, with the interrupts off for each. */
 #define CHUNK_SIZE (CANVAS_TILES_SIZE / 4)
 
-#define UPLOAD_CHUNK(canvas, n)                                                                      \
-    REG_IME = 0;                                                                                     \
-    dma_copy_or_queue((canvas)->tiles + (n) * CHUNK_SIZE,                                            \
-                      (void *)(VRAM + (n) * CHUNK_SIZE + (canvas)->tilesVram), CHUNK_SIZE, 0x20, 0); \
+#define UPLOAD_CHUNK(canvas, n)                                                                \
+    REG_IME = 0;                                                                               \
+    dma_copy_or_queue((canvas)->tiles + (n) * CHUNK_SIZE,                                      \
+                      (void *)(VRAM + (n) * CHUNK_SIZE + (canvas)->tilesVram), CHUNK_SIZE, 32, \
+                      DMA_NEXT_VBLANK);                                                        \
     REG_IME = 1
 
 #define CANCEL_CHUNK(canvas, n)                                        \
@@ -778,7 +779,8 @@ void canvas_upload_map(struct Canvas *canvas)
         *dst = (((canvas->tilesVram & 0x7FFF) >> 5) + i) | 0xF000;
         dst++;
     }
-    dma_copy_or_queue(canvas->tiles, (void *)(VRAM + canvas->mapVram), 0x500, 0x20, 0);
+    dma_copy_or_queue(canvas->tiles, (void *)(VRAM + canvas->mapVram), 40 * TILE_SIZE_4BPP, 32,
+                      DMA_NEXT_VBLANK);
 }
 
 /* Destructor of a canvas; with bit 0 of flags its memory goes too. */

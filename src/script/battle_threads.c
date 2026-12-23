@@ -121,8 +121,8 @@ void battle_script_init_text_layer(struct BattleScript *script, u8 idx, u8 layer
 struct TileHeap *battle_script_create_text(struct BattleScript *script, u8 idx, u32 regionBase,
                                            u32 regionSize, u32 recordCount)
 {
-    script->texts[idx] =
-        NEW(text_layer_init(heap_new(8, 0, gHeapTagBattleText, 0), regionBase, regionSize, recordCount));
+    script->texts[idx] = NEW(text_layer_init(heap_new(sizeof(struct TextLayer), 0, gHeapTagBattleText, 0),
+                                             regionBase, regionSize, recordCount));
     return text_layer_heap(script->texts[idx]);
 }
 

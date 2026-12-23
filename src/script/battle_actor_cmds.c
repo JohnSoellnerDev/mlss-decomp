@@ -694,7 +694,8 @@ u32 cmd_slot_load_palette(struct BattleScript *script, struct BattleThread *thre
         palette++;
     palette += args[0];
     args++;
-    MEM_COPY(picture_entry(gPictureOffsets[*args + (gSys.gbPlayer != 0)]), OBJ_PALETTE(palette), 0x20);
+    MEM_COPY(picture_entry(gPictureOffsets[*args + (gSys.gbPlayer != 0)]), OBJ_PALETTE(palette),
+             PALETTE_SIZE);
     gSys.objPalDirty |= 1 << palette;
     return 1;
 }

@@ -1449,6 +1449,6 @@ void vram_load_packed(const u8 *src, void *dst)
     void *buf = heap_alloc_block(1, len, gPackedGfxBufferTag);
 
     gRamDecompressRoutine(src, buf);
-    dma_copy_or_queue(buf, dst, len, 0x10, 2);
+    dma_copy_or_queue(buf, dst, len, 16, DMA_AT_ONCE);
     heap_free(buf);
 }

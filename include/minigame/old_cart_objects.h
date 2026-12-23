@@ -43,18 +43,18 @@ u32 old_cart_battery_update(struct CartObj *obj, u32 unused1, u16 gravity, u32 u
 #define MOVER_BOB(obj) (COSINE((obj)->u.mover.phase) >> 1)
 
 /* Draws the second sprite of an object at the same priorities as its first one. */
-static inline void overlay_copy_priorities(struct CartObj *obj)
-{
-    struct Sprite *sprite;
-
-    sprite = cart_obj_get_sprite(obj);
-    obj->u.overlay.sprite->priority.prio0 = sprite->priority.prio0;
-    sprite = cart_obj_get_sprite(obj);
-    obj->u.overlay.sprite->priority.prio1 = sprite->priority.prio1;
-    sprite = cart_obj_get_sprite(obj);
-    obj->u.overlay.sprite->priority.prio2 = sprite->priority.prio2;
-    sprite = cart_obj_get_sprite(obj);
-    obj->u.overlay.sprite->priority.prio3 = sprite->priority.prio3;
-}
+#define COPY_PRIORITIES(obj, second)                       \
+    {                                                      \
+        struct Sprite *sprite;                             \
+                                                           \
+        sprite = cart_obj_get_sprite(obj);                 \
+        (second)->priority.prio0 = sprite->priority.prio0; \
+        sprite = cart_obj_get_sprite(obj);                 \
+        (second)->priority.prio1 = sprite->priority.prio1; \
+        sprite = cart_obj_get_sprite(obj);                 \
+        (second)->priority.prio2 = sprite->priority.prio2; \
+        sprite = cart_obj_get_sprite(obj);                 \
+        (second)->priority.prio3 = sprite->priority.prio3; \
+    }
 
 #endif /* GUARD_MINIGAME_OLD_CART_OBJECTS_H */

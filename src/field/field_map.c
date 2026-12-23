@@ -315,7 +315,7 @@ void field_map_step(struct FieldMap *map)
 
     if (map->bgDirty != 0)
     {
-        dma_copy_or_queue(map->bgBuf, BG_MAP(0), MAP_BG_SIZE, 0x20, 0);
+        dma_copy_or_queue(map->bgBuf, BG_MAP(0), MAP_BG_SIZE, 32, DMA_NEXT_VBLANK);
         map->bgDirty = 0;
     }
 }

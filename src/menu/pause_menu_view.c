@@ -38,7 +38,7 @@ u32 pause_title_wave_step(struct PauseMenu *menu)
     u8 *counter;
     u16 win0v;
 
-    memcpy(wave, gTitleWaveTops, 0x14);
+    memcpy(wave, gTitleWaveTops, sizeof(wave));
     scroll_y = 0xE0;
     win0v = (wave[menu->pageTitle->frame] << 8) | 0xA0;
     REG_BUF_WIN0V = win0v;
@@ -255,7 +255,7 @@ void pause_menu_draw(struct Task *task)
     s32 j;
     s32 k;
 
-    memcpy(langTiles, gMapButtonSprites, 0xA);
+    memcpy(langTiles, gMapButtonSprites, sizeof(langTiles));
     menu = (struct PauseMenu *)task->parent;
     oam = gSys.oamCur;
     if (menu->task.state <= PAUSE_MAKE_SPRITES)

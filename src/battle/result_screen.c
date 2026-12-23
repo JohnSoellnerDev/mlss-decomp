@@ -130,7 +130,7 @@ void result_draw_rewards(struct TaskNode *owner)
         rowCount = gWorld->status.count;
     if (row == 0)
     {
-        MEM_FILL(0, tiles, 0x10E0);
+        MEM_FILL(0, tiles, 135 * TILE_SIZE_4BPP);
         gWorld->levelNumber = draw_task_add(reward_icons_draw, NULL);
     }
     for (;;)

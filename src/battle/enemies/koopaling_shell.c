@@ -166,7 +166,7 @@ void shock_wave_tile_task(struct ShockWaveTask *task)
     }
     else
     {
-        MEM_COPY(gWorkBuf->savedPalettes[15], OBJ_PALETTE(15), 0x20);
+        MEM_COPY(gWorkBuf->savedPalettes[15], OBJ_PALETTE(15), PALETTE_SIZE);
         gSys.objPalDirty |= 1 << 15;
         gModelCtx->palSlots[15] = gModelCtx->palSlots[14];
         gModelCtx->palSlots[14] = gModelCtx->palSlots[13];
@@ -260,7 +260,7 @@ void unused_roy_quake_end(struct Actor *obj)
 
 void roy_quake_landed(struct Actor *obj)
 {
-    MEM_COPY(OBJ_PALETTE(15), gWorkBuf->savedPalettes[15], 0x20);
+    MEM_COPY(OBJ_PALETTE(15), gWorkBuf->savedPalettes[15], PALETTE_SIZE);
     gModelCtx->palSlots[14] = gModelCtx->palSlots[15];
     gModelCtx->palSlots[15] |= OBJ_SLOT_FREE;
     draw_task_add(shock_wave_tile_task, obj);

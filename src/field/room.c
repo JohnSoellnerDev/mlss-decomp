@@ -384,7 +384,7 @@ void room_step(struct Room *room)
         room->blockTable = get_room_blocks(room->area->blocks);
         room->exits = room_get_exits(room->room);
         field_script_reset(room->script);
-        MEM_FILL(0, room->entries, 0x80);
+        MEM_FILL(0, room->entries, sizeof(room->entries));
         room_build_entries(room, room->objList);
         if (room->fromSave)
         {
@@ -554,7 +554,7 @@ void room_step(struct Room *room)
             CpuFastCopy(buf, BG_TILES(3, 0), read_packed_length(gRoom1C1Tiles));
             if (buf != NULL)
                 heap_delete_array(buf);
-            dma_copy_or_queue(gRoom1C1TileMap, BG_MAP(30), 0x500, 0x20, 0);
+            dma_copy_or_queue(gRoom1C1TileMap, BG_MAP(30), SCREEN_MAP_SIZE, 32, DMA_NEXT_VBLANK);
             REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(3) | BGCNT_SCREENBASE(30);
             room->cameraCentered = 1;
         }
@@ -819,13 +819,15 @@ void room_step(struct Room *room)
         bro_load_button_icon(room, room->front);
         if (room->front->u.bro.button->prevBlocked)
             dma_copy_or_queue(room->gfx->tiles[4]->dst + 0x1100,
-                              (void *)(room->front->index * 0x400 + 0x06010FC0), 0x80, 0x20, 0);
+                              (void *)(room->front->index * 0x400 + 0x06010FC0), 4 * TILE_SIZE_4BPP, 32,
+                              DMA_NEXT_VBLANK);
         room->buttons[1].key = room->leader == LEADER_MARIO ? B_BUTTON : A_BUTTON;
         room->buttons[1].switchKey = room->leader == LEADER_MARIO ? L_BUTTON : R_BUTTON;
         bro_load_button_icon(room, room->back);
         if (room->back->u.bro.button->prevBlocked)
             dma_copy_or_queue(room->gfx->tiles[4]->dst + 0x1100,
-                              (void *)(room->back->index * 0x400 + 0x06010FC0), 0x80, 0x20, 0);
+                              (void *)(room->back->index * 0x400 + 0x06010FC0), 4 * TILE_SIZE_4BPP, 32,
+                              DMA_NEXT_VBLANK);
         room->task.state = ROOM_RUN;
         if (room->phase != ROOM_BROS_JOIN)
             room->phase = ROOM_IDLE;

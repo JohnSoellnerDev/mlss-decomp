@@ -88,15 +88,12 @@ void start_logo_or_format(void)
 {
     if (gSys.keys[0].held == KEYS_FORMAT)
     {
-        struct FormatScreen *screen = heap_new(sizeof(struct FormatScreen), 0, gHeapTagFormatScreen, 0);
-
-        format_screen_create(screen, 8, gHeapTagFormatScreen);
+        format_screen_create(heap_new(sizeof(struct FormatScreen), 0, gHeapTagFormatScreen, 0), 8,
+                             gHeapTagFormatScreen);
     }
     else
     {
-        void *scene = heap_new(0x4C, 0, gHeapTagLogoScene, 0);
-
-        logos_init(scene, 8, gHeapTagLogoScene);
+        logos_init(heap_new(sizeof(struct Logos), 0, gHeapTagLogoScene, 0), 8, gHeapTagLogoScene);
     }
 }
 

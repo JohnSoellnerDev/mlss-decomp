@@ -216,7 +216,7 @@ struct CartObj *cart_flame_init(struct CartObj *obj, const struct CartSpawn *spa
 {
     cart_obj_init(obj, spawn);
     obj->klass = &gCartFlameClass;
-    obj->u.param = param;
+    obj->u.plain.param = param;
     cart_obj_create_sprite(obj, 0);
     return obj;
 }
@@ -251,7 +251,7 @@ struct CartObj *cart_lamp_init(struct CartObj *obj, const struct CartSpawn *spaw
 {
     cart_obj_init(obj, spawn);
     obj->klass = &gCartLampClass;
-    obj->u.param = param;
+    obj->u.lamp.param = param;
     cart_obj_create_sprite(obj, 0);
     return obj;
 }
@@ -331,7 +331,7 @@ struct CartObj *cart_luigi_sign_init(struct CartObj *obj, const struct CartSpawn
 {
     cart_obj_init(obj, spawn);
     obj->klass = &gCartLuigiSignClass;
-    obj->u.param = param;
+    obj->u.plain.param = param;
     cart_obj_create_sprite(obj, 0);
     return obj;
 }
@@ -401,7 +401,7 @@ struct CartObj *cart_diamond_goal_init(struct CartObj *obj, const struct CartSpa
 {
     cart_obj_init(obj, spawn);
     obj->klass = &gCartDiamondGoalClass;
-    obj->u.param = param;
+    obj->u.plain.param = param;
     obj->state = 1;
     return obj;
 }
@@ -464,7 +464,7 @@ struct CartObj *cart_empty_obj_init(struct CartObj *obj, const struct CartSpawn 
 {
     cart_obj_init(obj, spawn);
     obj->klass = &gCartEmptyObjClass;
-    obj->u.param = param;
+    obj->u.plain.param = param;
     return obj;
 }
 
@@ -492,7 +492,7 @@ struct CartObj *cart_late_diamond_init(struct CartObj *obj, const struct CartSpa
 {
     cart_obj_init(obj, spawn);
     obj->klass = &gCartLateDiamondClass;
-    obj->u.param = param;
+    obj->u.plain.param = param;
     obj->state = 0;
     return obj;
 }
@@ -512,7 +512,7 @@ struct CartObj *cart_diamond_init(struct CartObj *obj, const struct CartSpawn *s
 {
     cart_obj_init(obj, spawn);
     obj->klass = &gCartDiamondClass;
-    obj->u.param = param;
+    obj->u.plain.param = param;
     obj->state = 0;
     cart_obj_create_sprite(obj, 0);
     return obj;

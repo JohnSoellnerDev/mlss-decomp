@@ -11,6 +11,7 @@
 #include "menu/menu_map.h"
 #include "script/script_vars.h"
 #include "struct/anim_set.h"
+#include "struct/credits.h"
 #include "struct/io_shadow.h"
 #include "struct/map_units.h"
 #include "struct/menu_map.h"
@@ -84,193 +85,14 @@ enum CreditsCommand
     CREDITS_STOP_SOUND /* a: sound */
 };
 
-/* The sprites of the credits that the code treats in a way of their own (places in gCreditsSprites) */
-enum CreditsSprite
-{
-    CREDITS_THE_END,
-    CREDITS_STAR, /* the Beanstar flies along a path and leaves sparks */
-    CREDITS_AIRPLANE,
-    CREDITS_BOWSER, /* packed as a present; the airplane takes him along on a chain */
-    CREDITS_CASTLE,
-    CREDITS_SUN, /* half of it is over the sea */
-    CREDITS_SUN_IN_SEA, /* half transparent, like the beams */
-    CREDITS_MOON,
-    CREDITS_CLOUDS_TOP, /* clouds that come in from the edges */
-    CREDITS_CLOUDS_LEFT1,
-    CREDITS_CLOUDS_LEFT2,
-    CREDITS_CLOUDS_RIGHT1,
-    CREDITS_CLOUDS_RIGHT2,
-    CREDITS_BIRD,
-    CREDITS_PEASLEY, /* on his cushion */
-    CREDITS_TOAD,
-    CREDITS_TOADS,
-    CREDITS_HERMIE, /* comes out of the water, with his star or without it */
-    CREDITS_SURFER1,
-    CREDITS_SURFER2,
-    CREDITS_SURFER3,
-    CREDITS_FISH_FIRST, /* they jump out of the water, one behind the other */
-    CREDITS_FISH_LAST = 25,
-    CREDITS_WALKERS1,
-    CREDITS_WALKERS2,
-    CREDITS_BOO, /* scares the walkers */
-    CREDITS_LAMP1, /* the lamps cross the picture at twice the speed, each with its beam */
-    CREDITS_BEAM1,
-    CREDITS_LAMP2,
-    CREDITS_BEAM2,
-    CREDITS_LAMP3,
-    CREDITS_BEAM3,
-    CREDITS_FIREWORK_FIRST, /* they rise and burst */
-    CREDITS_FIREWORK_LAST = 38,
-    CREDITS_YOSHI_FIRST, /* the audience */
-    CREDITS_YOSHI_LAST = 54,
-    CREDITS_THE_END2,
-    CREDITS_SPRITES
-};
-
-/* Credits.blend: the blend that is running */
-enum CreditsBlend
-{
-    CREDITS_NO_BLEND,
-    CREDITS_BLEND_FADE_IN,
-    CREDITS_BLEND_BG1_OUT, /* BG2 shows instead */
-    CREDITS_BLEND_BG2_OUT, /* BG1 shows instead */
-    CREDITS_BLEND_FADE_OUT,
-    CREDITS_BLEND_END, /* to white, then the game restarts */
-    CREDITS_BLEND_BG0_OUT,
-    CREDITS_BLEND_SPRITE_IN,
-    CREDITS_BLEND_SPRITE_OUT
-};
-
-/* Credits.task.state */
-enum CreditsState
-{
-    CREDITS_LOADING, /* the first picture */
-    CREDITS_RUNNING,
-    CREDITS_WAITING, /* for a key */
-    CREDITS_LEAVING
-};
-
-/* One sprite of the credits (gCreditsSprites). */
-struct CreditsSpriteDef
-{
-    u16 id;
-    u16 withSize;
-    u16 anim;
-    u8 prio;
-    u8 filler7;
-    u16 depth;
-    u16 paletteShift; /* its palettes are moved up by so many rows */
-};
-
-/* A spark of the trail behind the star */
-struct CreditsSpark
-{
-    u8 x;
-    u8 y;
-    u8 frames; /* left */
-    u8 filler3;
-};
-
-struct CreditsBandFlags
-{
-    u8 on : 1; /* the bands scroll each frame */
-    u8 fast : 1;
-    u8 onBg1 : 1; /* they are on this layer */
-    u8 onBg2 : 2;
-    u8 rest : 3;
-} __attribute__((packed));
-
-/* Four bands of the picture that scroll at their own speed: BG1's and BG2's offsets of each scanline, which
- * HBlank DMA feeds to the registers */
-struct CreditsBands
-{
-    struct CreditsBandFlags flags;
-    u8 filler1;
-    u16 top; /* how far the picture has scrolled up */
-    s32 scroll[4]; /* per band, 24.8 */
-    u16 lines[SCREEN_HEIGHT][4]; /* BG1HOFS, BG1VOFS, BG2HOFS, BG2VOFS */
-};
-
 #define CREDITS_SPRITE_DEFS ((const struct CreditsSpriteDef *)gCreditsSprites)
 #define CREDITS_PALETTE_SHIFT(i) gCreditsSprites[(i) * 6 + 5]
-
-#define CREDITS_SPARKS 48
-#define CREDITS_SPARK_FRAMES 24
-#define CREDITS_SPARK_LAST_TILE 0x16 /* they show the tiles 0x12-0x16, one for 6 frames */
-
-/* The names: lines of 30 tiles. Four rows of tiles are ready in the buffer, the first of them is copied to
- * BG0. */
-#define CREDITS_TEXT_ROW (30 * 32)
-#define CREDITS_TEXT_LINES 540
-#define CREDITS_LINE_HEIGHT 14
 
 /* The backgrounds that CREDITS_SHOW_BG sets up: rows of four numbers */
 #define CREDITS_BG(id) gCreditsBgSetups[(id) * 4] /* 0-3 */
 #define CREDITS_BG_X(id) gCreditsBgSetups[(id) * 4 + 1]
 #define CREDITS_BG_Y(id) gCreditsBgSetups[(id) * 4 + 2]
 #define CREDITS_BG_CONTROL(id) gCreditsBgSetups[(id) * 4 + 3]
-
-enum CreditsBgSetupId
-{
-    CREDITS_BG_SKY, /* scrolls by itself */
-    CREDITS_BG_END = 3, /* shows in the two windows only */
-    CREDITS_BG_LAST_TEXT /* in the lower third, in the language */
-};
-
-/* The credits after the end of the game: pictures with moving sprites, run by a script (gCreditsScript), and
- * the names that scroll over them */
-struct Credits
-{
-    struct Task task;
-    u16 scrolls : 1; /* the picture moves up */
-    u16 printsText : 1;
-    u16 secondFlight : 1; /* the star has flown its first path */
-    u16 windowFollowsX : 1; /* window 0 opens behind the star */
-    u16 windowsFollowY : 1; /* the windows' edges follow the star */
-    u16 trailPaletteLoaded : 1;
-    u16 nextSpark : 6;
-    u16 rest12 : 4;
-    u16 picture; /* its map */
-    u8 filler20[0x22 - 0x20];
-    u8 pictureCount; /* odd: the picture is on BG1 */
-    u8 blend; /* enum CreditsBlend */
-    s16 blendLeft; /* frames */
-    u16 blendFrames;
-    u16 trailPalette; /* code of the moving palette of the star (palette_anim_find) */
-    u16 spriteAction[CREDITS_SPRITES]; /* what it does now; a number of its own for each sprite */
-    u8 filler9A[0x9C - 0x9A];
-    s32 spriteX[CREDITS_SPRITES]; /* 24.8 */
-    s32 spriteY[CREDITS_SPRITES];
-    s32 scrollY; /* 24.8 */
-    s32 skyX; /* BG3's scroll, 24.8 */
-    u16 textLine; /* the next one to print */
-    u16 textWait; /* frames until then */
-    u16 tilesSize;
-    u8 filler26A[0x26C - 0x26A];
-    u8 *tiles; /* of the last picture's text, in the language */
-    u8 *banks[4]; /* graphics that the script copies to VRAM */
-    u16 *langMap; /* a fifth one: the text's tilemap */
-    void *textDriver;
-    u8 *textBuf;
-    u8 *textTiles; /* textBuf, aligned to 32 bytes */
-    struct TextPrinter *printer;
-    /* two palettes that fade to other colours */
-    u8 fadeRow[2]; /* BG rows, then OBJ rows */
-    u16 fadeLeft[2]; /* frames, 0: not in use */
-    u16 fadeFrames[2];
-    u8 filler29E[0x2A0 - 0x29E];
-    u16 *fadeTo[2];
-    struct SplinePath path; /* the flight of the star */
-    struct PaletteFader *fader;
-    struct MenuMap *map;
-    struct Task *drawTask; /* draws the sparks and the sprites (credits_draw_task_step) */
-    u16 fadeFrom[2][16];
-    u16 tick;
-    u8 filler306[0x308 - 0x306];
-    struct CreditsCue *cue;
-    struct CreditsSpark sparks[CREDITS_SPARKS];
-    struct Sprite *sprites[CREDITS_SPRITES];
-};
 
 extern const u8 gClassCredits[];
 
@@ -352,7 +174,7 @@ struct Credits *credits_init(struct Credits *credits, u8 kind, const u8 *tag)
     MEM_COPY(tilemap, BG_MAP(31), BG_MAP_SIZE);
     if (tilemap != NULL)
         heap_delete_array(tilemap);
-    MEM_FILL(0, BG_TILES(2, 0), 0x7800);
+    MEM_FILL(0, BG_TILES(2, 0), 960 * TILE_SIZE_4BPP);
     sprites_init(0, 0, 0, 0x80);
     gUnpackTask = NULL;
 
@@ -411,7 +233,7 @@ struct Credits *credits_init(struct Credits *credits, u8 kind, const u8 *tag)
     task_pause(&credits->fader->task);
     credits->map = NEW(menu_map_init(heap_new(sizeof(struct MenuMap), 0, gHeapTagCreditsMap, 0), 8,
                                      gHeapTagCreditsMap, 0x207, 0, 0, credits->fader));
-    MEM_COPY(gSys.gbPlayer ? gTextPalettes + 0x20 : gTextPalettes, BG_PALETTE(15), 0x20);
+    MEM_COPY(gSys.gbPlayer ? gTextPalettes + 0x20 : gTextPalettes, BG_PALETTE(15), PALETTE_SIZE);
     gSys.bgPalDirty |= 0x8000;
     credits->scrolls = 0;
     credits->printsText = 0;
@@ -751,14 +573,15 @@ void credits_step(struct Credits *credits)
                     menu_map_change(credits->map, credits->picture);
                     break;
                 case CREDITS_COPY_TILES:
-                    dma_copy_or_queue(credits->tiles, BG_TILES(2, 0), 0x2000, 0x20, 0);
+                    dma_copy_or_queue(credits->tiles, BG_TILES(2, 0), 256 * TILE_SIZE_4BPP, 32,
+                                      DMA_NEXT_VBLANK);
                     break;
                 case CREDITS_COPY_BANK:
                 {
                     u32 bank = credits->cue->a;
 
                     dma_copy_or_queue(credits->banks[bank], (void *)(gCreditsBankTargets[bank] + VRAM),
-                                      0x1000, 0x20, 0);
+                                      0x1000, 32, DMA_NEXT_VBLANK);
                     break;
                 }
                 case CREDITS_SHOW_BG:
@@ -780,7 +603,7 @@ void credits_step(struct Credits *credits)
                     case CREDITS_BG_LAST_TEXT:
                     {
                         MEM_COPY(gSys.gbPlayer == 0 ? gCreditsEndPalette : gCreditsEndPaletteBright,
-                                 BG_PALETTE(1), 0x20);
+                                 BG_PALETTE(1), PALETTE_SIZE);
                         gSys.bgPalDirty |= 2;
                         gBgRequestPtr->win0On = 1;
                         WINDOW0_EDGES(0, 0x68, SCREEN_WIDTH, SCREEN_HEIGHT);
@@ -837,7 +660,7 @@ void credits_step(struct Credits *credits)
                                                      ? gSpritePalettesBright[bank][n]
                                                      : gSpritePalettes[bank][n];
                             credits->fadeLeft[k] = credits->fadeFrames[k] = credits->cue->c;
-                            MEM_COPY(OBJ_PALETTE(bit), credits->fadeFrom[k], 0x20);
+                            MEM_COPY(OBJ_PALETTE(bit), credits->fadeFrom[k], PALETTE_SIZE);
                             break;
                         }
                     }
@@ -852,7 +675,7 @@ void credits_step(struct Credits *credits)
                                                      ? gCreditsFadePalettesBright[credits->cue->b]
                                                      : gCreditsFadePalettes[credits->cue->b];
                             credits->fadeLeft[j] = credits->fadeFrames[j] = credits->cue->c;
-                            MEM_COPY(BG_PALETTE(credits->cue->a), credits->fadeFrom[j], 0x20);
+                            MEM_COPY(BG_PALETTE(credits->cue->a), credits->fadeFrom[j], PALETTE_SIZE);
                             break;
                         }
                     }

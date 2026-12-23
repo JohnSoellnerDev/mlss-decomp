@@ -50,7 +50,7 @@ struct MovingSprite *moving_sprite_create(struct MovingSprite *obj, u8 kind, con
             bit >>= 1;
         }
     }
-    CpuFastCopy(tile, OBJ_TILES(0) + tileOffset, 0x20);
+    CpuFastCopy(tile, OBJ_TILES(0) + tileOffset, TILE_SIZE_4BPP);
     if (tile != NULL)
         heap_delete_array(tile);
     return obj;

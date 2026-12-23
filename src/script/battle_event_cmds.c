@@ -577,7 +577,7 @@ u32 cmd_open_menu_or_fade(void *unused0, void *unused1, u32 *args)
     {
         if ((flags & 4) != 0 || gWorld->heroesLeft != 0)
         {
-            MEM_COPY(BG_PALETTE(0), gWorkBuf->savedPalettes, 0x400);
+            MEM_COPY(BG_PALETTE(0), gWorkBuf->savedPalettes, PLTT_SIZE);
             gWorld->turnFlags.fadedOut = 1;
             fader = gWorld->fader;
             if ((*args & 2) != 0)

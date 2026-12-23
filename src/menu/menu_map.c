@@ -152,7 +152,7 @@ void menu_map_load_palettes(struct MenuMap *map)
 
         if (used != 0)
         {
-            CpuFastCopy(palettes + pal * 32, BG_PALETTE(pal), 32);
+            CpuFastCopy(palettes + pal * 32, BG_PALETTE(pal), PALETTE_SIZE);
         }
     }
 
@@ -304,7 +304,7 @@ void menu_map_start_tile_anim(struct MenuMap *map, u16 entryId)
 void menu_map_upload_tiles(struct MenuMap *map, u16 tileSlot, u8 tileCount, u16 tileset)
 {
     dma_copy_or_queue(archive_entry(gMapAnimTiles, tileset), MAP_TILE_VRAM(tileSlot),
-                      tileCount * TILE_SIZE_4BPP, 0x20, 0);
+                      tileCount * TILE_SIZE_4BPP, 32, DMA_NEXT_VBLANK);
 }
 
 /* Makes an area the current one. */
@@ -337,7 +337,7 @@ void menu_map_draw(struct MenuMap *map)
     menu_map_load_layouts(map);
     menu_map_load_metatiles(map, 0);
     menu_map_draw_layers(map);
-    dma_copy_or_queue(map->bgBuf, BG_MAP(0), MAP_BG_SIZE, 0x20, 0);
+    dma_copy_or_queue(map->bgBuf, BG_MAP(0), MAP_BG_SIZE, 32, DMA_NEXT_VBLANK);
 }
 
 /* Changes to another map: it is loaded from the start again. */

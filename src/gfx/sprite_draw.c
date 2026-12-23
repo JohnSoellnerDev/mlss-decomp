@@ -171,7 +171,7 @@ void sprites_init(u16 vramEnd, u8 firstPalette, u8 firstAffine, u8 routines)
     block->prev = NULL;
     block->size = SPRITE_HEAP_SIZE;
     block->kind = 0;
-    MEM_FILL(0, list, 0x40);
+    MEM_FILL(0, list, sizeof(*list));
     list->vramEnd = list->initialVramEnd = vramEnd;
     SET_FIRST(list->firstPalette, list->initialPalette, firstPalette);
     SET_FIRST(list->firstAffine, list->initialAffine, firstAffine);

@@ -39,8 +39,8 @@ void *emotes_init(struct Emotes *emotes)
     u16 slotMask;
     s16 i;
 
-    emote = emotes->entries = heap_alloc_block(1, 0x40, gHeapTagEmotes);
-    MEM_FILL(0, emote, 0x40);
+    emote = emotes->entries = heap_alloc_block(1, EMOTE_COUNT * sizeof(struct Emote), gHeapTagEmotes);
+    MEM_FILL(0, emote, EMOTE_COUNT * sizeof(struct Emote));
     obj_palettes_load(7, PALETTES_BUBBLES, 1, 0, 0, &slotMask, 0xF);
     for (i = EMOTE_COUNT; i > 0; i--, emote++)
     {
@@ -356,11 +356,8 @@ void text_insert_free(void)
 
 void text_insert_alloc(void)
 {
-    struct TextInsert **statePtr = &gTextInsert;
-    struct TextInsert *state = heap_alloc_block(1, sizeof(struct TextInsert), gHeapTagTextInsert);
-
-    *statePtr = state;
-    MEM_FILL(0, state, sizeof(struct TextInsert));
+    gTextInsert = heap_alloc_block(1, sizeof(struct TextInsert), gHeapTagTextInsert);
+    MEM_FILL(0, gTextInsert, sizeof(struct TextInsert));
 }
 
 /* Frees what text_system_open allocated. */
@@ -383,24 +380,20 @@ extern void (*gRamDecompressRoutine)(const void *src, void *dst);
  * cursor and the boxes' pointers, which go to the start of the sprite tiles. */
 void text_system_open(void)
 {
-    u8 **boxSlot;
-    void *box;
     const u8 *gfxRecord;
     const union TileArchive *archive;
     u8 *gfxBuf;
 
     load_engine_block();
     text_set_control_handler(text_insert_command);
-    boxSlot = (u8 **)&gTextCursor;
-    box = heap_alloc_block(1, 0x34, gHeapTagTextCursor);
-    *boxSlot = box;
-    MEM_FILL(0, box, 0x34);
+    gTextCursor = heap_alloc_block(1, sizeof(struct TextCursor), gHeapTagTextCursor);
+    MEM_FILL(0, gTextCursor, sizeof(struct TextCursor));
     text_insert_alloc();
     archive = gTileArchives[7];
     gfxRecord = archive->data + archive->offsets[3];
     gfxBuf = heap_alloc_block(1, read_packed_length(gfxRecord), gHeapTagTextGfx);
     gRamDecompressRoutine(gfxRecord, gfxBuf);
-    DmaCopy32(3, gfxBuf, 0x06010000, 0x280);
+    DmaCopy32(3, gfxBuf, OBJ_TILES(0), 20 * TILE_SIZE_4BPP);
     heap_free(gfxBuf);
 }
 

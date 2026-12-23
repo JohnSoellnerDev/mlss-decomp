@@ -166,7 +166,7 @@ void field_map_clear_vram(struct FieldMap *map)
     dma_cancel_request(VRAM);
     if (map->tileBuf != NULL)
         heap_delete_array(map->tileBuf);
-    CpuFastFill(0, BG_TILES(0, 0), 0x8000);
+    CpuFastFill(0, BG_TILES(0, 0), 2 * BG_CHAR_SIZE);
 }
 
 /* The task's step: nothing to do. */

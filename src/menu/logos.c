@@ -16,6 +16,7 @@
 #include "struct/sprite.h"
 #include "struct/sys.h"
 #include "struct/task.h"
+#include "struct/title_screen.h"
 #include "struct/unpack_job.h"
 #include "system/heap.h"
 #include "system/main.h"
@@ -99,11 +100,11 @@ struct Logos *logos_init(struct Logos *logos, u32 prio, const u8 *tag)
     block = heap_new_array(0x8000, 1, gHeapTagTitleUnpack, 0);
     gRamDecompressRoutine(gNintendoLogo, block);
     CpuFastCopy(block, BG_TILES(2, 0), read_packed_length(gNintendoLogo));
-    CpuFastCopy(gNintendoLogoMap, BG_MAP(28), 0x500);
-    CpuFastFill(0, BG_MAP(28) + 0x500, 0x300);
+    CpuFastCopy(gNintendoLogoMap, BG_MAP(28), SCREEN_MAP_SIZE);
+    CpuFastFill(0, BG_MAP(28) + SCREEN_MAP_SIZE, BG_MAP_SIZE - SCREEN_MAP_SIZE);
     gRamDecompressRoutine(gDeveloperLogoTiles, block);
     CpuFastCopy(block, BG_TILES(3, 0), read_packed_length(gDeveloperLogoTiles));
-    CpuFastCopy(gDeveloperLogoMap, BG_MAP(29), 0x500);
+    CpuFastCopy(gDeveloperLogoMap, BG_MAP(29), SCREEN_MAP_SIZE);
     heap_delete(block);
     gUnpackTask = unpack_queue_run;
     record = save_record_get();
@@ -118,7 +119,7 @@ struct Logos *logos_init(struct Logos *logos, u32 prio, const u8 *tag)
     REG_BUF_BG0HOFS = 0;
     REG_BUF_BG0VOFS = 99;
     logos->logoY = PIXELS(99);
-    CpuFastCopy(gNintendoLogoPalette, BG_PALETTE(0), 0x20);
+    CpuFastCopy(gNintendoLogoPalette, BG_PALETTE(0), PALETTE_SIZE);
     BG_PALETTE(0)[0] = RGB_WHITE;
     gSys.bgPalDirty = ALL_PALETTES;
     sprite_turn_on(logos->mario);
@@ -185,7 +186,7 @@ void logos_update(struct Logos *logos)
         {
             sprite_turn_off(logos->mario);
             sprite_turn_off(logos->luigi);
-            CpuFastCopy(gDeveloperLogoPalette, BG_PALETTE(0), 0x20);
+            CpuFastCopy(gDeveloperLogoPalette, BG_PALETTE(0), PALETTE_SIZE);
             gSys.bgPalDirty = ALL_PALETTES;
             REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(3) | BGCNT_SCREENBASE(29);
             sprite_turn_on(logos->developer);
@@ -231,10 +232,11 @@ void logos_update(struct Logos *logos)
             if (gSys.lang == LANG_NONE)
             {
                 gSys.lang = 0;
-                options_menu_create(heap_new(0x54, 0, gHeapTagOptionsMenu, 0), 8, gHeapTagOptionsMenu, 1);
+                options_menu_create(heap_new(sizeof(struct OptionsMenu), 0, gHeapTagOptionsMenu, 0), 8,
+                                    gHeapTagOptionsMenu, 1);
             }
             else
-                title_init(heap_new(0xE4, 0, gHeapTagTitle, 0), 8, gHeapTagTitle, 0);
+                title_init(heap_new(sizeof(struct TitleScreen), 0, gHeapTagTitle, 0), 8, gHeapTagTitle, 0);
             return;
         }
         break;

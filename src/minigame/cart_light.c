@@ -111,7 +111,7 @@ void cart_light_follow_mario(struct CartLight *light, struct Vec2 *mario)
     light->scroll.x = -(mario->x + light->offset.x);
     light->scroll.y = -(mario->y + light->offset.y);
     cart_light_build_rows(light, mario);
-    dma_copy_or_queue(light->rows, gCartLines->win0h, sizeof(gCartLines->win0h), 0x10, 1);
+    dma_copy_or_queue(light->rows, gCartLines->win0h, sizeof(gCartLines->win0h), 16, DMA_EVERY_VBLANK);
 }
 
 /* Computes the left and right edge of the light for every line, 0 where it does not reach. */

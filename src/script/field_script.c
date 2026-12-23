@@ -185,7 +185,7 @@ void field_script_show_window(u32 unused, u16 y, u8 *text, u16 width)
     pal = gTextPalettes;
     if (gSys.gbPlayer != 0)
         pal += 32;
-    CpuFastCopy(pal, BG_PALETTE(15), 0x20);
+    CpuFastCopy(pal, BG_PALETTE(15), PALETTE_SIZE);
     gSys.bgPalDirty |= 0x8000;
     text_box_open_text(gFieldText, 4, x, top, width, lines, 0, 0x803, 0, text - 2);
 }
@@ -305,7 +305,7 @@ void field_script_init_text(struct FieldScript *script, u16 screenOfs, u16 charO
     gFieldText = NEW(text_layer_init(heap_new(sizeof(struct TextLayer), 0, gHeapTagFieldText, 0),
                                      VRAM + 0x20 + charOfs, 0x4AE0, 6));
     MEM_FILL(0x01800180, (void *)(VRAM + screenOfs), BG_MAP_SIZE);
-    MEM_FILL(0, (void *)(VRAM + charOfs), 0x20);
+    MEM_FILL(0, (void *)(VRAM + charOfs), TILE_SIZE_4BPP);
     mapBuf = heap_alloc_block(1, BG_MAP_SIZE, gHeapTagFieldTextMap);
     gFieldScript->mapBuf = mapBuf;
     MEM_FILL(0x01800180, mapBuf, BG_MAP_SIZE);

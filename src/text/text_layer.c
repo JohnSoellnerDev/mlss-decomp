@@ -41,8 +41,8 @@ struct TextLayer *text_layer_init(struct TextLayer *layer, u32 regionBase, u32 r
     u32 block;
     u32 aligned;
 
-    MEM_FILL(0, gTextCursor, 0x34);
-    MEM_FILL(0, gTextInsert, 0x34);
+    MEM_FILL(0, gTextCursor, sizeof(struct TextCursor));
+    MEM_FILL(0, gTextInsert, sizeof(struct TextInsert));
     gTextCursor->nextKeys = A_BUTTON;
     gTextCursor->chooseKeys = A_BUTTON;
     gTextCursor->cancelKeys = B_BUTTON;
@@ -124,7 +124,7 @@ void text_layer_set_bg(struct TextLayer *layer, u8 bg, u8 palette, u16 *tileMap,
         src = gTextPalettes;
         if (gSys.gbPlayer)
             src += 32;
-        CpuFastCopy(src, BG_PALETTE(palette), 0x20);
+        CpuFastCopy(src, BG_PALETTE(palette), PALETTE_SIZE);
         gSys.bgPalDirty |= 1 << palette;
     }
 }
@@ -192,7 +192,7 @@ void text_layer_set_bg(struct TextLayer *layer, u8 bg, u8 palette, u16 *tileMap,
         if ((obj->mappedBoxes >> index) & 1)                                                           \
         {                                                                                              \
             dma_copy_or_queue((const void *)tiles, (void *)(tiles - obj->bufferOffset),                \
-                              (width + 1) * 4 * (height + 1) * 8, 0x20, 0);                            \
+                              (width + 1) * 4 * (height + 1) * 8, 32, DMA_NEXT_VBLANK);                \
         }                                                                                              \
         else                                                                                           \
         {                                                                                              \
@@ -631,7 +631,7 @@ u16 text_layer_update(struct TextLayer *layer)
         if (box->dirtyLength)
         {
             dma_copy_or_queue((const void *)box->buffer, (void *)(box->buffer - layer->state->bufferOffset),
-                              (box->width + 1) * (box->height + 1) * 32, 0x20, 0);
+                              (box->width + 1) * (box->height + 1) * 32, 32, DMA_NEXT_VBLANK);
             box->dirtyLength = 0;
         }
         text_box_draw_pointer(layer, box, i);
@@ -775,7 +775,7 @@ void text_layer_copy_maps(struct TextLayer *layer, u8 mask)
                 u32 size = (u32)end - (u32)map;
 
                 place = (u32)(vram + place);
-                dma_copy_or_queue(map, (void *)place, size, 0x20, 0);
+                dma_copy_or_queue(map, (void *)place, size, 32, DMA_NEXT_VBLANK);
             }
         }
     }

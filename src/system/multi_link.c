@@ -196,7 +196,7 @@ void multi_link_build_packet(void)
     gMultiLink->packet->counter = gMultiLink->counter;
     gMultiLink->packet->missing = gMultiLink->connected ^ gMultiLink->received;
     gMultiLink->packet->checksum = 0;
-    CpuCopy32(gMultiLinkBuf->send, gMultiLink->packet->data, 0x10);
+    CpuCopy32(gMultiLinkBuf->send, gMultiLink->packet->data, sizeof(gMultiLink->packet->data));
     words = (u16 *)gMultiLink->packet;
     sum = 0;
     for (i = 0; i < 10; i++)
