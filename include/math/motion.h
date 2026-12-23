@@ -27,12 +27,12 @@ static inline s32 vector_dir8(s32 dx, s32 dy)
     return -1;
 }
 
-/* The same with 0xFFFF for a zero vector. */
+/* The same with -1 as a u16 for a zero vector. */
 static inline s32 vector_dir8_u16(s32 dx, s32 dy)
 {
     if ((dx | dy) != 0)
         return ((vector_angle(dx, dy) + FULL_TURN / 16) >> 13) & 7;
-    return 0xFFFF;
+    return (u16)-1;
 }
 
 /* The quarter (0-3) that direction lies in: up, right, down, left. 0 for a zero vector. */
@@ -43,12 +43,14 @@ static inline s32 vector_dir4(s32 dx, s32 dy)
     return 0;
 }
 
-/* The direction of a vector in 1/256 turns, 0xFF for a zero vector. */
+#define NO_HEADING 0xFF
+
+/* The direction of a vector in 1/256 turns, NO_HEADING for a zero vector. */
 static inline s32 vector_heading(s32 dx, s32 dy)
 {
     if ((dx | dy) != 0)
         return ((u32)vector_angle(dx, dy) + 16) >> 8;
-    return 0xFF;
+    return NO_HEADING;
 }
 
 /* The same for a speed, which has 16-bit parts. */
@@ -63,7 +65,7 @@ static inline s32 speed_heading(const s16 *vx, const s16 *vy)
 {
     if ((*vx | *vy) != 0)
         return ((u32)vector_angle(*vx, *vy) + 16) >> 8;
-    return 0xFF;
+    return NO_HEADING;
 }
 
 #endif /* GUARD_MATH_MOTION_H */

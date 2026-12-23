@@ -49,7 +49,7 @@ struct Emotes *battle_emotes_init(struct Emotes *table)
 
     entry = table->entries = heap_alloc_block(1, EMOTE_COUNT * sizeof(struct Emote), gHeapTagBattleEmoteList);
     MEM_FILL(0, table->entries, EMOTE_COUNT * sizeof(struct Emote));
-    obj_palettes_load(7, PALETTES_BUBBLES, 1, 0, 0, &slotMask, 0xF);
+    obj_palettes_load(7, PALETTES_BUBBLES, 1, 0, 0, &slotMask, 15);
     load_sprite_tiles(SPRITE_EMOTES);
     load_sprite_tile_map(SPRITE_EMOTES);
     for (i = EMOTE_COUNT; i > 0; i--, entry++)

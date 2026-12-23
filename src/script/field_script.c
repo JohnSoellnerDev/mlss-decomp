@@ -313,7 +313,7 @@ void field_script_init_text(struct FieldScript *script, u16 screenOfs, u16 charO
     mapBuf = heap_alloc_block(1, BG_MAP_SIZE, gHeapTagFieldTextMap);
     gFieldScript->mapBuf = mapBuf;
     MEM_FILL(NO_TEXT_TILES, mapBuf, BG_MAP_SIZE);
-    text_layer_set_bg(gFieldText, 0, 0xF, gFieldScript->mapBuf, 2, TEXT_BLANK_TILE,
+    text_layer_set_bg(gFieldText, 0, 15, gFieldScript->mapBuf, 2, TEXT_BLANK_TILE,
                       &state->vars[SCRIPT_VAR(52)], (u16 *)&state->vars[SCRIPT_VAR(50)],
                       &state->vars[SCRIPT_VAR(FIELD_VAR_LEAD_HERO)]);
 }

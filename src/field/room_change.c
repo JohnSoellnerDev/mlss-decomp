@@ -75,7 +75,7 @@ void room_restore_display(struct Room *room)
     {
         if (room->entering)
         {
-            if ((gSys.keyMask & 0xF0) == 0xF0)
+            if ((gSys.keyMask & DPAD_ANY) == DPAD_ANY)
             {
                 bros_enter_room(room);
             }
@@ -165,7 +165,7 @@ void room_start_circle_wipe(struct Room *room, u32 mode, u32 duration, s16 x, s1
     field_script_clear_text_box(room->script);
     room->messageDelay = 0;
     MEM_FILL(ALL_PIXELS(9), BG_TILES(3, 0), TILE_SIZE_4BPP);
-    MEM_FILL(0xF000F000, BG_MAP(25), BG_MAP_SIZE);
+    MEM_FILL(TWICE(TILEMAP_PALETTE(15)), BG_MAP(25), BG_MAP_SIZE);
     switch (mode)
     {
     case FADE_CIRCLE_OPEN:
@@ -489,7 +489,7 @@ void room_take_exit(struct Room *room)
     }
     room_change_room(room, room->exit->room, room->exit->walkIn, room->exit->dir, posX, posY,
                      room->exit->toUpperFloor == 0 ? ENTER_ON_FLOOR : ENTER_ON_UPPER_FLOOR,
-                     room->front->zOffset > PIXELS(30) ? 0x1E00 : room->front->zOffset, 0,
+                     room->front->zOffset > PIXELS(30) ? PIXELS(30) : room->front->zOffset, 0,
                      ENTER_MUSIC_IF_OTHER, true);
     room->exit = NULL;
 }

@@ -827,13 +827,13 @@ void bro_step_action(struct Room *room, struct FieldObj *sub)
             break;
         sub->action = ACTION_STAND;
         sub->u.bro.busy = 0;
-        sub->walkSpeed = sub->moveSpeed = 0x100 >> room->underwater;
+        sub->walkSpeed = sub->moveSpeed = FIXED(1) >> room->underwater;
         sub->u.bro.partner->action = ACTION_STAND;
         sub->u.bro.partner->u.bro.busy = 0;
         room->inAction = 0;
         if (!room->together)
             break;
-        sub->u.bro.partner->walkSpeed = sub->u.bro.partner->moveSpeed = 0x100 >> room->underwater;
+        sub->u.bro.partner->walkSpeed = sub->u.bro.partner->moveSpeed = FIXED(1) >> room->underwater;
         bros_line_up(room, 0);
         break;
     case BRO_BARREL_BREAK:
@@ -1743,7 +1743,7 @@ void bros_enter_room(struct Room *room)
             if ((++count) == 4)
             {
                 if (step > 0)
-                    step -= 0x100 >> room->underwater;
+                    step -= FIXED(1) >> room->underwater;
                 count = 0;
             }
         }

@@ -148,7 +148,7 @@ void mini_obj_place_sprites(struct MiniObj *obj, u32 camX, u32 camY)
         if (spriteA3->y > 208)
             spriteA3->x = 376;
         height = obj->pos.z;
-        obj->sprite->depth = obj->depth - ((height >> 8) - 0x400);
+        obj->sprite->depth = obj->depth - ((height >> 8) - 1024);
     }
 }
 

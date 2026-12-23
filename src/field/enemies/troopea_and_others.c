@@ -373,10 +373,15 @@ void paratroopea_start_strike(struct Room *room, struct FieldObj *enemy, struct 
 #define IS_ENDLESS_BLOCK(floor, underside, top) \
     ((((floor) != 0 && (underside) != 0) || ((floor) == 0 && (underside) == 0)) && (top) == ENDLESS_HEIGHT)
 
-/* What paratroopea_strike does in some rooms, the same for every direction. The second one goes on after the
- * `if` for room 0x83. */
-#define RULES_OF_ROOM_81                            \
-    if (room->room == 0x81)                         \
+/* The rooms where paratroopea_strike treats the walls in a way of its own: in the northeast and southeast of the
+ * fields, the others in Joke's End */
+#define ROOM_NE_BEANBEAN 129
+#define ROOM_SE_BEANBEAN 131
+
+/* What it does there, the same for every direction. The second one goes on after the `if` for
+ * ROOM_SE_BEANBEAN. */
+#define RULES_OF_NE_BEANBEAN                        \
+    if (room->room == ROOM_NE_BEANBEAN)             \
     {                                               \
         if (IS_ENDLESS_WALL(floor, underside, top)) \
         {                                           \
@@ -389,21 +394,21 @@ void paratroopea_start_strike(struct Room *room, struct FieldObj *enemy, struct 
             break;                                  \
     }
 
-#define RULES_OF_OTHER_ROOMS                                                                 \
-    else if (room->room == 0x157 || room->room == 0x16D)                                     \
+#define RULES_OF_JOKES_END                                                                   \
+    else if (room->room == 343 || room->room == 365)                                         \
     {                                                                                        \
         if (IS_ENDLESS_WALL(floor, underside, top))                                          \
             return;                                                                          \
         if (IS_FILLED_FROM(CELLS(14), floor, underside, top) && enemy->zOffset <= PIXELS(8)) \
             break;                                                                           \
-        if (room->room == 0x16D && floor >= 0 && underside == NO_HEIGHT && top == NO_HEIGHT) \
+        if (room->room == 365 && floor >= 0 && underside == NO_HEIGHT && top == NO_HEIGHT)   \
         {                                                                                    \
             if (enemy->zOffset <= PIXELS(12))                                                \
                 break;                                                                       \
             return;                                                                          \
         }                                                                                    \
     }                                                                                        \
-    else if (room->room == 0x165 || room->room == 0x170 || room->room == 0x171)              \
+    else if (room->room == 357 || room->room == 368 || room->room == 369)                    \
     {                                                                                        \
         if (IS_ENDLESS_WALL(floor, underside, top))                                          \
             return;                                                                          \
@@ -418,7 +423,7 @@ void paratroopea_start_strike(struct Room *room, struct FieldObj *enemy, struct 
         else if (IS_FILLED_FROM(CELLS(4), floor, underside, top))                            \
             break;                                                                           \
     }                                                                                        \
-    else if (room->room == 0x16B)                                                            \
+    else if (room->room == 363)                                                              \
     {                                                                                        \
         if (IS_ENDLESS_WALL(floor, underside, top))                                          \
             return;                                                                          \
@@ -457,8 +462,8 @@ void paratroopea_strike(struct Room *room, struct FieldObj *enemy, struct EnemyS
             y--;
             tile = obj_tile_heights(enemy, x, y, &floor, &underside, &top);
         }
-        RULES_OF_ROOM_81;
-        if (room->room == 0x83)
+        RULES_OF_NE_BEANBEAN;
+        if (room->room == ROOM_SE_BEANBEAN)
         {
             if (!paratroopea_can_land(room, enemy, floor, underside, top))
                 return;
@@ -471,7 +476,7 @@ void paratroopea_strike(struct Room *room, struct FieldObj *enemy, struct EnemyS
             if (enemy->posX >= PIXELS(412) && OBJ_Z(enemy) <= CELLS(3))
                 break;
         }
-        RULES_OF_OTHER_ROOMS;
+        RULES_OF_JOKES_END;
         if (!IS_ENDLESS_BLOCK(floor, underside, top))
             break;
         return;
@@ -486,15 +491,15 @@ void paratroopea_strike(struct Room *room, struct FieldObj *enemy, struct EnemyS
             y = DIV(enemy->posY, ONE_CELL);
             tile = obj_tile_heights(enemy, x, y, &floor, &underside, &top);
         }
-        if (room->room == 0x7A && enemy->posX >= PIXELS(708))
+        if (room->room == 122 && enemy->posX >= PIXELS(708))
             return;
-        RULES_OF_ROOM_81;
-        if (room->room == 0x83)
+        RULES_OF_NE_BEANBEAN;
+        if (room->room == ROOM_SE_BEANBEAN)
         {
             if (enemy->posX >= PIXELS(412) && OBJ_Z(enemy) <= CELLS(3))
                 break;
         }
-        RULES_OF_OTHER_ROOMS;
+        RULES_OF_JOKES_END;
         if (!IS_ENDLESS_BLOCK(floor, underside, top))
             break;
         return;
@@ -508,8 +513,8 @@ void paratroopea_strike(struct Room *room, struct FieldObj *enemy, struct EnemyS
             y++;
             tile = obj_tile_heights(enemy, x, y, &floor, &underside, &top);
         }
-        RULES_OF_ROOM_81;
-        if (room->room == 0x83)
+        RULES_OF_NE_BEANBEAN;
+        if (room->room == ROOM_SE_BEANBEAN)
         {
             if (!paratroopea_can_land(room, enemy, floor, underside, top))
                 return;
@@ -518,7 +523,7 @@ void paratroopea_strike(struct Room *room, struct FieldObj *enemy, struct EnemyS
             if (enemy->posX >= PIXELS(412) && OBJ_Z(enemy) <= CELLS(3))
                 break;
         }
-        RULES_OF_OTHER_ROOMS;
+        RULES_OF_JOKES_END;
         if (IS_ENDLESS_BLOCK(floor, underside, top))
             return;
         {
@@ -553,8 +558,8 @@ void paratroopea_strike(struct Room *room, struct FieldObj *enemy, struct EnemyS
             x--;
             tile = obj_tile_heights(enemy, x, DIV(enemy->posY, ONE_CELL), &floor, &underside, &top);
         }
-        RULES_OF_ROOM_81;
-        if (room->room == 0x83)
+        RULES_OF_NE_BEANBEAN;
+        if (room->room == ROOM_SE_BEANBEAN)
         {
             if (!paratroopea_can_land(room, enemy, floor, underside, top))
                 return;
@@ -568,7 +573,7 @@ void paratroopea_strike(struct Room *room, struct FieldObj *enemy, struct EnemyS
                     break;
             }
         }
-        RULES_OF_OTHER_ROOMS;
+        RULES_OF_JOKES_END;
         if (!IS_ENDLESS_BLOCK(floor, underside, top))
             break;
         return;
@@ -1060,7 +1065,7 @@ static inline u8 facing_offset(struct FieldObj *enemy, s32 *dx, s32 *dy, s32 ste
         *dy = -stepY;
         return 7;
     }
-    return 0xFF;
+    return (u8)-1;
 }
 
 static inline bool active_bro(struct Room *room, u8 *broIndex)

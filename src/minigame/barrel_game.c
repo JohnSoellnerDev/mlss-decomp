@@ -231,7 +231,7 @@ struct BarrelGame *barrel_game_init(struct BarrelGame *game, u8 prio, const u8 *
         game->clock = clock;
         mini_obj_list_append(list, &clock->base);
     }
-    game->view = NEW(scroller_init(heap_new(sizeof(struct Scroller), 0, gHeapTagBarrelView, 0), 0xD));
+    game->view = NEW(scroller_init(heap_new(sizeof(struct Scroller), 0, gHeapTagBarrelView, 0), 13));
     game->board =
         barrel_board_init(heap_new(sizeof(struct BarrelBoard), 0, gHeapTagBarrelBoard, 0), game->objs);
     game->bestScore = BARREL_GAME_WIN_SCORE - 1;

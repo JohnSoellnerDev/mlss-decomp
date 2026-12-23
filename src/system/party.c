@@ -145,10 +145,10 @@ u32 party_give(u8 kind, u8 id, u8 amount)
         GIVE_COINS(amount * 10);
         break;
     case GOODS_PANTS:
-        GIVE_GEAR(gParty->pantsOrder, gParty->pantsCount, 0x2E);
+        GIVE_GEAR(gParty->pantsOrder, gParty->pantsCount, 46);
         break;
     case GOODS_BADGE:
-        GIVE_GEAR(gParty->badgeOrder, gParty->badgeCount, 0x2C);
+        GIVE_GEAR(gParty->badgeOrder, gParty->badgeCount, 44);
         break;
     case GOODS_ACCESSORY:
         GIVE_GEAR(gParty->accessoryOrder, gParty->accessoryCount, 7);

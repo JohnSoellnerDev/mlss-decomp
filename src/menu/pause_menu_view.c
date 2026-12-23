@@ -53,7 +53,7 @@ u32 pause_title_wave_step(struct PauseMenu *menu)
     if (++*counter > 16)
     {
         scroll_y = (*counter - 16) * (*counter - 16) + 224;
-        if (scroll_y > 0x60 && *counter > 0x1A)
+        if (scroll_y > 96 && *counter > 26)
         {
             menu->busy = 0;
             REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(26);
@@ -533,7 +533,7 @@ void window_v_follow(void *unused, s16 value, u8 index)
     if (value <= 0)
         (&REG_BUF_WIN0V)[index] = magnitude;
     else
-        (&REG_BUF_WIN0V)[index] = ((0xA0 - magnitude) << 8) | 0xA0;
+        (&REG_BUF_WIN0V)[index] = ((SCREEN_HEIGHT - magnitude) << 8) | SCREEN_HEIGHT;
 }
 
 /* Draws the levels of the bros on the overview. */

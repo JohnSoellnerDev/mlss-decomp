@@ -303,7 +303,7 @@ void shop_texts_step(struct ShopMenu *menu)
                             {
                                 const struct GearEffectText *tiles = gGearEffectTexts;
                                 const struct GearEffectText *tile = &tiles[icon];
-                                u16 x = tile->icon ? 0x80 : 0x6B;
+                                u16 x = tile->icon ? 128 : 107;
 
                                 if (icon != icons[GEAR_LIST(menu)])
                                     draw_text(menu->question, 26, x, 18, tile->names[gSys.lang][0],
@@ -314,7 +314,7 @@ void shop_texts_step(struct ShopMenu *menu)
                         {
                             const struct GearEffectText *tiles = gGearEffectTexts;
                             const struct GearEffectText *tile = &tiles[icons[GEAR_LIST(menu)]];
-                            u16 x = tile->icon ? 0x18 : 3;
+                            u16 x = tile->icon ? 24 : 3;
 
                             draw_text(menu->question, 26, x, 18, tile->names[gSys.lang][0], TEXT_ON_BOX);
                         }

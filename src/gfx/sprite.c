@@ -633,8 +633,8 @@ struct OamNode *sprite_draw(struct Sprite *sprite, struct OamNode *node, u8 *dra
                         s32 len = list[2] * 32;
 
                         if (!noDma)
-                            dma_copy_or_queue(sprite->tiles + tile * 0x20, OBJ_TILES(0) + vram, len, 32,
-                                              DMA_NEXT_VBLANK);
+                            dma_copy_or_queue(sprite->tiles + tile * TILE_SIZE_4BPP, OBJ_TILES(0) + vram, len,
+                                              32, DMA_NEXT_VBLANK);
                         vram += len;
                         size += len;
                     }

@@ -71,6 +71,10 @@ struct AreaEntry
     u32 blocks : 16;   /* Room.blockTable (get_room_blocks) */
 };
 
+/* The pictures of maps, after the maps themselves (field_map_init, menu_map_init) */
+#define MAP_OF_THE_WORLD 0x200
+#define MAP_OF_THE_CREDITS 0x207 /* the first one */
+
 extern struct AreaEntry gAreaLayerCfg;
 extern const struct AreaEntry gAreaEntryTable[];
 extern u8 *const gRoomObjLists[];

@@ -95,6 +95,8 @@ enum ShopState
 };
 
 /* The menu of a shop (shop_menu_init): lists the shop's goods, or what the bros can sell. */
+#define NO_SHOP_BRO 0xFF /* ShopMenu.bro */
+
 struct ShopMenu
 {
     struct Task task;
@@ -143,7 +145,7 @@ struct ShopMenu
     u8 redrawStep;
     u8 greeting; /* the text box shows the text for entering the shop */
     u8 handState; /* enum ShopHandState */
-    u8 bro; /* the bro who tries the gear on (0xFF: none) */
+    u8 bro; /* the bro who tries the gear on, NO_SHOP_BRO */
     u8 buying; /* 0: the bros sell */
     u8 shop; /* row of the goods list, bit 0: a gear shop */
     u8 newGoods; /* the shop has goods the bros have not seen */

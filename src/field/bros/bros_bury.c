@@ -202,7 +202,7 @@ void bros_step_bury(struct Room *room)
             BRO_STAND_ON_FLOOR(room->back);
             room->flying = 0;
             room->inAction = 0;
-            BROS_SET_WALK_SPEED(room, 0x100 >> room->underwater);
+            BROS_SET_WALK_SPEED(room, FIXED(1) >> room->underwater);
             bros_line_up(room, 0);
             if (room->fastMoves)
                 bro_dig_out(room, room->front);
@@ -283,7 +283,7 @@ void bros_step_bury(struct Room *room)
             obj_end_move(room->back);
             back = room->back;
             front = room->front;
-            speed = 0x100 >> room->underwater;
+            speed = FIXED(1) >> room->underwater;
             back->moveSpeed = front->moveSpeed = speed;
             back->walkSpeed = front->walkSpeed = speed;
             room->inAction = 0;

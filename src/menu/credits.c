@@ -11,6 +11,7 @@
 #include "menu/menu_map.h"
 #include "script/script_vars.h"
 #include "struct/anim_set.h"
+#include "struct/area_entry.h"
 #include "struct/credits.h"
 #include "struct/io_shadow.h"
 #include "struct/map_units.h"
@@ -177,7 +178,7 @@ struct Credits *credits_init(struct Credits *credits, u8 kind, const u8 *tag)
     if (tilemap != NULL)
         heap_delete_array(tilemap);
     MEM_FILL(0, BG_TILES(2, 0), 960 * TILE_SIZE_4BPP);
-    sprites_init(0, 0, 0, 0x80);
+    sprites_init(0, 0, 0, 128);
     gUnpackTask = NULL;
 
     credits->tilesSize = read_packed_length(gCreditsEndTiles[gSysLang]);
@@ -234,7 +235,7 @@ struct Credits *credits_init(struct Credits *credits, u8 kind, const u8 *tag)
     credits->fader->task.parent = &credits->task;
     task_pause(&credits->fader->task);
     credits->map = NEW(menu_map_init(heap_new(sizeof(struct MenuMap), 0, gHeapTagCreditsMap, 0), 8,
-                                     gHeapTagCreditsMap, 0x207, 0, 0, credits->fader));
+                                     gHeapTagCreditsMap, MAP_OF_THE_CREDITS, 0, 0, credits->fader));
     MEM_COPY(gSys.gbPlayer ? gTextPalettes + 0x20 : gTextPalettes, BG_PALETTE(15), PALETTE_SIZE);
     gSys.bgPalDirty |= 1 << 15;
     credits->scrolls = 0;
@@ -244,7 +245,7 @@ struct Credits *credits_init(struct Credits *credits, u8 kind, const u8 *tag)
     credits->secondFlight = 0;
     credits->trailPaletteLoaded = 0;
     credits->nextSpark = 0;
-    credits->picture = 0x207;
+    credits->picture = MAP_OF_THE_CREDITS;
     credits->pictureCount = 0;
     credits->blend = CREDITS_NO_BLEND;
     credits->blendLeft = 0;
@@ -417,7 +418,7 @@ void credits_step(struct Credits *credits)
             credits->pictureCount++;
             gBgRequestPtr->effect = BLEND_NONE;
             gBgRequestPtr->win0On = 1;
-            WINDOW0_EDGES(0, 0, SCREEN_WIDTH, 0x50);
+            WINDOW0_EDGES(0, 0, SCREEN_WIDTH, 80);
             WINDOW0_SHOWS(0, 0, 0, 0, 1, 0);
             gBgRequestPtr->win1On = 1;
             WINDOW1_EDGES(0, 80, SCREEN_WIDTH, SCREEN_HEIGHT);
@@ -583,7 +584,7 @@ void credits_step(struct Credits *credits)
                     u32 bank = credits->cue->a;
 
                     dma_copy_or_queue(credits->banks[bank], (void *)(gCreditsBankTargets[bank] + VRAM),
-                                      0x1000, 32, DMA_NEXT_VBLANK);
+                                      2 * BG_MAP_SIZE, 32, DMA_NEXT_VBLANK);
                     break;
                 }
                 case CREDITS_SHOW_BG:
@@ -608,7 +609,7 @@ void credits_step(struct Credits *credits)
                                  BG_PALETTE(1), PALETTE_SIZE);
                         gSys.bgPalDirty |= 2;
                         gBgRequestPtr->win0On = 1;
-                        WINDOW0_EDGES(0, 0x68, SCREEN_WIDTH, SCREEN_HEIGHT);
+                        WINDOW0_EDGES(0, 104, SCREEN_WIDTH, SCREEN_HEIGHT);
                         WINDOW0_SHOWS(0, 0, 0, 0, 1, 0);
                         OUTSIDE_SHOWS(1, 1, 1, 1, 1, 0);
                         break;
@@ -756,7 +757,8 @@ void credits_step(struct Credits *credits)
         MEM_COPY(credits->textTiles + 3 * CREDITS_TEXT_ROW, credits->textTiles + 2 * CREDITS_TEXT_ROW,
                  CREDITS_TEXT_ROW);
         MEM_FILL(0, credits->textTiles + 3 * CREDITS_TEXT_ROW, CREDITS_TEXT_ROW);
-        MEM_COPY(credits->textTiles, (void *)((gCreditsTextScroll >> 11) * CREDITS_TEXT_ROW + VRAM + 0x8000),
+        MEM_COPY(credits->textTiles,
+                 (void *)((gCreditsTextScroll >> 11) * CREDITS_TEXT_ROW + (u32)BG_TILES(2, 0)),
                  CREDITS_TEXT_ROW);
     }
 
@@ -847,8 +849,7 @@ void credits_step(struct Credits *credits)
 
             if (!credits->trailPaletteLoaded && credits->sprites[i]->loadFlags.palReady == 0)
             {
-                palette_anim_start(credits->fader, 0, credits->trailPalette, 0x11, ALL_PALETTES,
-                                   ALL_PALETTES);
+                palette_anim_start(credits->fader, 0, credits->trailPalette, 17, ALL_PALETTES, ALL_PALETTES);
                 credits->trailPaletteLoaded = 1;
             }
             if (!spline_path_step(&credits->path, &credits->spriteX[CREDITS_STAR],
@@ -1304,7 +1305,7 @@ void credits_vblank_irq(void)
     dma = &REG_DMA0SAD;
     dma[0] = (u32)gCreditsBands->lines[1];
     dma[1] = (u32)&REG_BG1HOFS;
-    dma[2] = 0xA6600002;
+    dma[2] = DMA_EACH_HBLANK(DMA_32BIT | DMA_DEST_RELOAD, 2);
 }
 
 void credits_destroy(struct Credits *credits, u32 taskKind)

@@ -321,12 +321,12 @@ void save_menu_update(struct SaveMenu *obj)
         obj->task.state = SAVE_MENU_LOAD_TILES;
         break;
     case SAVE_MENU_LOAD_TILES:
-        CpuCopy32(obj->unpacked, OBJ_TILES(0x20), obj->objTilesSize);
+        CpuCopy32(obj->unpacked, OBJ_TILES(32), obj->objTilesSize);
         heap_free(obj->unpacked);
         obj->task.state = SAVE_MENU_INIT_SPRITES;
         break;
     case SAVE_MENU_INIT_SPRITES:
-        sprites_init(obj->objTilesSize + 0x400, 0, 0, 0);
+        sprites_init(obj->objTilesSize + 32 * TILE_SIZE_4BPP, 0, 0, 0);
         obj->task.state = SAVE_MENU_MAKE_SPRITES;
         break;
     case SAVE_MENU_MAKE_SPRITES:
@@ -339,8 +339,8 @@ void save_menu_update(struct SaveMenu *obj)
                                        gHeapTagSaveMenuScript);
         obj->script->task.parent = &obj->task;
         MEM_FILL(0, BG_TILES(2, 0), BG_CHAR_SIZE);
-        obj->tileHeap = menu_script_init_text(obj->script, 0, 0xF, (u32)BG_TILES(2, 0), 0x4B00, obj->map, 0,
-                                              0x7000, 0xF, 1);
+        obj->tileHeap = menu_script_init_text(obj->script, 0, 15, (u32)BG_TILES(2, 0), 600 * TILE_SIZE_4BPP,
+                                              obj->map, 0, TILEMAP_PALETTE(7), 15, 1);
         obj->redraw = SAVE_MENU_ALLOC_TEXT;
         save_menu_draw_text(obj);
         obj->task.state = SAVE_MENU_UNPACK_BG;
@@ -1016,13 +1016,13 @@ void save_menu_draw_text(struct SaveMenu *view)
                 MEM_FILL(0, view->boxTiles, TEXT_BOX_SIZE);
             if (view->nextBlock == SAVE_BLOCK_FAILED)
             {
-                BOX_PRINT(&view->printers[0], view->boxTiles, 9, 0xB, tbl[SAVE_MENU_TEXT_FAILED])
+                BOX_PRINT(&view->printers[0], view->boxTiles, 9, 11, tbl[SAVE_MENU_TEXT_FAILED])
             }
             else if (view->choice & 0x80)
             {
                 if (view->saving == 2 && view->timer == 0)
                 {
-                    BOX_PRINT(&view->printers[0], view->boxTiles, 5, 0xB, tbl[SAVE_MENU_TEXT_SAVED])
+                    BOX_PRINT(&view->printers[0], view->boxTiles, 5, 11, tbl[SAVE_MENU_TEXT_SAVED])
                 }
                 else
                 {
@@ -1063,7 +1063,7 @@ void save_menu_draw_text(struct SaveMenu *view)
             {
                 s32 lines = 0;
 
-                BOX_PRINT_ROW(view, SAVE_MENU_ROW_SAVE, 0xB, tbl, lines)
+                BOX_PRINT_ROW(view, SAVE_MENU_ROW_SAVE, 11, tbl, lines)
                 BOX_PRINT_ROW(view, SAVE_MENU_ROW_TITLE, lines * 13 + 24, tbl, lines)
                 BOX_PRINT_ROW(view, SAVE_MENU_ROW_BACK, lines * 13 + 37, tbl, lines)
             }

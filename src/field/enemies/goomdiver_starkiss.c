@@ -174,7 +174,7 @@ static inline void cheep_cheep_hover(s32 *hoverZ, struct FieldObj *enemy, s32 ta
         z = enemy->posZ;
         if (*hoverZ - z < target)
             return;
-        *hoverZ = z + 0x2000;
+        *hoverZ = z + PIXELS(32);
     }
 }
 
@@ -226,7 +226,7 @@ void cheep_cheep_wander(struct Room *room, struct FieldObj *enemy, struct EnemyS
 
             enemy_load_box_mirrored(box, enemy, BOX_IN_PARAMS | BOX_S8,
                                     OFFSET_OF(struct CheepCheepParams, chaseReach));
-            if (obj_reaches(box, enemy, bro, 0x7ff, 0x7fff) != 0 && cheep_cheep_sees_bro(room, enemy))
+            if (obj_reaches(box, enemy, bro, 0x7FF, S16_MAX) != 0 && cheep_cheep_sees_bro(room, enemy))
             {
                 steps->now = cheep_cheep_start_chase;
                 return;
@@ -636,10 +636,10 @@ void starkiss_star_rise(struct Room *room, struct FieldObj *enemy, struct EnemyS
     if (body->arcAngle < 0 || body->arcAngle > step + PIXELS(12))
         body->arcAngle = step + PIXELS(12);
     body->rotationOffset += body->stretchXStep;
-    if (body->rotationOffset > 0xFF00)
+    if (body->rotationOffset > PIXELS(255))
         body->rotationOffset = 0;
     body->rotationTarget += body->stretchYStep;
-    if (body->rotationTarget > 0xFF00)
+    if (body->rotationTarget > PIXELS(255))
         body->rotationTarget = 0;
     body->speedX = body->posX - body->prev.posX;
     body->speedY = body->posY - body->prev.posY;
@@ -796,7 +796,7 @@ void goomdiver_mark_wait(struct Room *room, struct FieldObj *enemy, struct Enemy
 {
     struct FieldObj *body = enemy->u.enemy.body;
 
-    body->spriteOfsY = 0xF0;
+    body->spriteOfsY = -16;
     if (++body->ai.timer >= 60)
     {
         obj_set_active(enemy->u.enemy.body, 0);

@@ -148,9 +148,9 @@ void chain_links_step(struct ChainLink *links, s32 count)
             {
                 dist = SQRT(dist);
                 dist = DIV((dist - restLen) << 12, dist);
-                dx = dx * dist / 0x10000;
-                dy = dy * dist / 0x10000;
-                dz = dz * dist / 0x10000;
+                dx = dx * dist / (256 * 256);
+                dy = dy * dist / (256 * 256);
+                dz = dz * dist / (256 * 256);
                 cur->vx += dx;
                 cur->vy += dy;
                 cur->vz += dz;
@@ -171,9 +171,9 @@ void chain_links_step(struct ChainLink *links, s32 count)
             {
                 dist = SQRT(dist);
                 dist = DIV((dist - restLen) << 12, dist);
-                dx = dx * dist / 0x10000;
-                dy = dy * dist / 0x10000;
-                dz = dz * dist / 0x10000;
+                dx = dx * dist / (256 * 256);
+                dy = dy * dist / (256 * 256);
+                dz = dz * dist / (256 * 256);
                 cur->vx += dx;
                 cur->vy += dy;
                 cur->vz += dz;

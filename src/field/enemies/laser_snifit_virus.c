@@ -265,7 +265,7 @@ void laser_snifit_fire(struct Room *room, struct FieldObj *enemy, struct EnemySt
     {
     case 0:
         moveX = 0;
-        moveY = -0x80000000;
+        moveY = S32_MIN;
         break;
     case 1:
         moveX = 0x03FFFFFF;
@@ -276,7 +276,7 @@ void laser_snifit_fire(struct Room *room, struct FieldObj *enemy, struct EnemySt
         moveY = 0x03FFFFFF;
         break;
     case 3:
-        moveX = -0x80000000;
+        moveX = S32_MIN;
         moveY = 0;
         break;
     }

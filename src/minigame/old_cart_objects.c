@@ -140,7 +140,7 @@ u32 old_cart_hero_move(struct CartObj *hero, struct TileRing *ground, s16 gravit
             if (hero->kind == CART_OBJ_MARIO)
                 old_cart_light_start_wobble(gOldCartGame->light, hero->speedY);
             slope = tile_ring_ground_angle(ground, hero->pos.x - PIXELS(8), hero->pos.x + PIXELS(8));
-            if (slope <= 0x30 || slope >= 0xD0)
+            if (slope <= 48 || slope >= 208)
                 hero->state = HERO_STATE_GROUND;
             else
             {
@@ -498,7 +498,7 @@ u32 old_cart_ground_bat_update(struct CartObj *obj, struct TileRing *ground, s16
 /* It flies off at an angle of 64: straight down at first */
 static inline void old_homing_bat_start_chase(struct CartObj *obj)
 {
-    obj->accelX = 0x4000;
+    obj->accelX = PIXELS(64);
     cart_obj_set_anim(obj, OLD_ANIM_BAT_FLY);
     cart_obj_get_sprite(obj)->rotation = 0;
     obj->state = HOMING_BAT_CHASE;

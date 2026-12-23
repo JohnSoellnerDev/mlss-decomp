@@ -184,7 +184,7 @@ void room_show_popup(struct Room *room, s32 x, s32 y, s32 z, s32 h, s32 drop, Bo
     sprite_set_anim(slot->sprite, picture, 0, NULL, 0);
     sprite_enlist(slot->sprite);
     slot->sprite->flags.mode = ANIM_VANISH;
-    slot->sprite->depth = 0x800 - y;
+    slot->sprite->depth = 2048 - y;
     slot->sprite->priority.prio0 = 1;
     slot->x = x;
     slot->y = y;
@@ -326,7 +326,7 @@ void room_build_entries(struct Room *room, u32 def)
         case FIELD_OBJ_BRO:
             entry = bro_init(heap_new(sizeof(struct FieldObj), 1, gHeapTagBro, 1), def, index);
             if (room->underwater)
-                obj_set_speeds(entry, 0x100, 0x100, 0xD2, 0xD);
+                obj_set_speeds(entry, FIXED(1), FIXED(1), 210, 13);
             else
                 obj_set_speeds(entry, FIXED(2), FIXED(2), FIXED(5.172), DEFAULT_GRAVITY);
             entry->u.bro.button = &room->buttons[index];

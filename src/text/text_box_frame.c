@@ -78,10 +78,10 @@ void text_box_draw_speech_frame(struct TextLayer *layer, u32 target, s16 x, s16 
     REPEAT_TILE_RIGHT(target, buf, 24, y + (h - 1) * 8 - 4, stride, w - 5);
 
     LOAD_TILE(0, 4);
-    REPEAT_TILE_DOWN(target, buf, x, y + 0xC, stride, h - 3);
+    REPEAT_TILE_DOWN(target, buf, x, y + 12, stride, h - 3);
 
     LOAD_TILE(0, 5);
-    REPEAT_TILE_DOWN(target, buf, x + (w - 1) * 8, y + 0xC, stride, h - 3);
+    REPEAT_TILE_DOWN(target, buf, x + (w - 1) * 8, y + 12, stride, h - 3);
 
     heap_free(buf);
 }
@@ -131,21 +131,21 @@ void text_box_draw_shout_frame(struct TextLayer *layer, u32 target, s16 x, s16 y
 
     LOAD_TILE(0, 20);
     LOAD_TILE(1, 21);
-    REPEAT_TILES_DOWN(target, buf, x, y + 0x10, stride, 2, (u32)(h - 3) >> 1);
+    REPEAT_TILES_DOWN(target, buf, x, y + 16, stride, 2, (u32)(h - 3) >> 1);
 
     LOAD_TILE(0, 14);
     LOAD_TILE(1, 15);
     LOAD_TILE(2, 16);
-    REPEAT_TILES_RIGHT(target, buf, x + 0x18, y, stride, 3, (w - 4) / 3);
+    REPEAT_TILES_RIGHT(target, buf, x + 24, y, stride, 3, (w - 4) / 3);
 
     LOAD_TILE(0, 17);
     LOAD_TILE(1, 18);
     LOAD_TILE(2, 19);
-    REPEAT_TILES_RIGHT(target, buf, x + 0x18, y + (h - 1) * 8, stride, 3, (w - 4) / 3);
+    REPEAT_TILES_RIGHT(target, buf, x + 24, y + (h - 1) * 8, stride, 3, (w - 4) / 3);
 
     LOAD_TILE(0, 22);
     LOAD_TILE(1, 23);
-    REPEAT_TILES_DOWN(target, buf, x + (w - 1) * 8, y + 0x10, stride, 2, (u32)(h - 3) >> 1);
+    REPEAT_TILES_DOWN(target, buf, x + (w - 1) * 8, y + 16, stride, 2, (u32)(h - 3) >> 1);
 
     heap_free(buf);
 }

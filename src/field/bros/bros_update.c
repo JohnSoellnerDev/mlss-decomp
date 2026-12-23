@@ -614,12 +614,12 @@ void bros_step_walking(struct Room *room)
                 if (room->front->u.bro.button->savedPosB[0] != -1)
                 {
                     room->front->u.bro.button->listPos[0] = room->front->u.bro.button->savedPosB[0];
-                    room->front->u.bro.button->savedPosB[0] = 0xFF;
+                    room->front->u.bro.button->savedPosB[0] = -1;
                 }
                 if (room->back->u.bro.button->savedPosB[0] != -1)
                 {
                     room->back->u.bro.button->listPos[0] = room->back->u.bro.button->savedPosB[0];
-                    room->back->u.bro.button->savedPosB[0] = 0xFF;
+                    room->back->u.bro.button->savedPosB[0] = -1;
                 }
                 bros_stop(room, 1, 1);
                 bros_join(room, 0);

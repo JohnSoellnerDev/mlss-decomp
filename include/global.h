@@ -21,6 +21,7 @@ typedef enum
 #define U16_MAX 0xFFFF
 #define S16_MAX 0x7FFF
 #define S32_MAX 0x7FFFFFFF
+#define S32_MIN (-0x80000000)
 #define U32_MAX 0xFFFFFFFF
 #define ARRAY_COUNT(a) (sizeof(a) / sizeof((a)[0]))
 #define OFFSET_OF(type, member) ((u32) & ((type *)0)->member)

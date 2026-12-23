@@ -182,12 +182,12 @@ void file_select_update(struct FileSelect *obj)
     }
     case FILE_SELECT_LOAD_TILES:
         label_tiles_unpack(obj->unpacked);
-        CpuCopy32(obj->unpacked, OBJ_TILES(0x20), obj->objTilesSize);
+        CpuCopy32(obj->unpacked, OBJ_TILES(32), obj->objTilesSize);
         heap_free(obj->unpacked);
         obj->task.state = FILE_SELECT_INIT_SPRITES;
         break;
     case FILE_SELECT_INIT_SPRITES:
-        sprites_init(obj->objTilesSize + 0x400, 0, 0, 0);
+        sprites_init(obj->objTilesSize + 32 * TILE_SIZE_4BPP, 0, 0, 0);
         sprite_load_tiles(5, SPRITE_SAVE_MENU, -1, 1);
         obj->task.state = FILE_SELECT_MAKE_SPRITES;
         break;
@@ -258,8 +258,8 @@ void file_select_update(struct FileSelect *obj)
                                  gHeapTagFileSelectScript));
         obj->script->task.parent = &obj->task;
         MEM_FILL(0, BG_TILES(2, 0), TILE_SIZE_4BPP);
-        obj->tileHeap = menu_script_init_text(obj->script, 0, 0xF, (u32)BG_TILES(2, 0), 0x4B00, obj->textMap,
-                                              0, 0x7000, 0xF, 1);
+        obj->tileHeap = menu_script_init_text(obj->script, 0, 15, (u32)BG_TILES(2, 0), 600 * TILE_SIZE_4BPP,
+                                              obj->textMap, 0, TILEMAP_PALETTE(7), 15, 1);
         obj->redraw = SAVE_ALLOC_TEXT;
         file_select_draw_text(obj);
         obj->step = 0;
@@ -897,23 +897,23 @@ u16 *file_select_draw_tabs(struct FileSelect *obj, u16 *oam)
     {
         y = 8;
         rowY = 13;
-        tile = 0x52;
+        tile = 82;
         shape = OAM_SHAPE_WIDE;
         if (obj->slot == i)
         {
             y = 0;
             rowY = 6;
-            tile = 0x42;
+            tile = 66;
             shape = OAM_SHAPE_SQUARE;
         }
         if (((obj->slotsUsed >> i) & 1) == 0)
         {
-            oam = draw_sprite(oam, i * 32 + 24, y, 0, shape, 2, tile + 0x20, 2, 3, 0, 0);
+            oam = draw_sprite(oam, i * 32 + 24, y, 0, shape, 2, tile + 32, 2, 3, 0, 0);
         }
         else
         {
             oam = draw_sprite(oam, i * 32 + 32, rowY, 0, OAM_SHAPE_WIDE, 0, (u16)(146 + i * 2), 2, 3, 0, 0);
-            oam = draw_sprite(oam, i * 32 + 24, y, 0, shape, 2, (u16)(tile + 0x38), 2, 3, 0, 0);
+            oam = draw_sprite(oam, i * 32 + 24, y, 0, shape, 2, (u16)(tile + 56), 2, 3, 0, 0);
         }
     }
     return oam;

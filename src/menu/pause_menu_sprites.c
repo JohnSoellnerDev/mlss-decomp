@@ -73,25 +73,27 @@ void pause_menu_create_sprites(struct PauseMenu *menu)
     MENU_SPRITE_PLACE(menu->badge, 108, 16, 0)
     menu->badge->flags.mode = ANIM_VANISH;
 
-    if (GAME_FLAG(FLAG_MAP) && menu->mode == PAUSE_MODE_PLAYER && menu->mapForm != 0xFF)
+    if (GAME_FLAG(FLAG_MAP) && menu->mode == PAUSE_MODE_PLAYER && menu->mapForm != NO_MAP)
     {
         obj_palettes_load(7, PALETTES_MAP_BROS, 0, 0, 0, &menu->slotMask, -1);
         for (i = 0; i < 2; i++)
         {
             menu->marks[i] = sprite_new(7, SPRITE_MAP_BRO, 1, -1, -1, -1, -1);
-            if ((read_var(VAR_MAP_GOAL) == 0x16 || read_var(VAR_MAP_GOAL) == 0x19) && i == 0)
+            if ((read_var(VAR_MAP_GOAL) == PLACE_GUFFAWHA_RUINS ||
+                 read_var(VAR_MAP_GOAL) == PLACE_LITTLE_FUNGITOWN_BACK) &&
+                i == 0)
                 sprite_set_anim(menu->marks[i], 2, -1, NULL, 0);
             else
                 sprite_set_anim(menu->marks[i], i, -1, NULL, 0);
-            if (read_var(VAR_MAP_GOAL) == 0x16 && i == 0)
+            if (read_var(VAR_MAP_GOAL) == PLACE_GUFFAWHA_RUINS && i == 0)
             {
-                menu->marks[i]->x = gMapPlaces[21].x;
-                menu->marks[i]->y = gMapPlaces[21].y;
+                menu->marks[i]->x = gMapPlaces[PLACE_LITTLE_FUNGITOWN].x;
+                menu->marks[i]->y = gMapPlaces[PLACE_LITTLE_FUNGITOWN].y;
             }
-            else if (read_var(VAR_MAP_GOAL) == 0x19 && i == 0)
+            else if (read_var(VAR_MAP_GOAL) == PLACE_LITTLE_FUNGITOWN_BACK && i == 0)
             {
-                menu->marks[i]->x = gMapPlaces[25].x;
-                menu->marks[i]->y = gMapPlaces[25].y;
+                menu->marks[i]->x = gMapPlaces[PLACE_LITTLE_FUNGITOWN_BACK].x;
+                menu->marks[i]->y = gMapPlaces[PLACE_LITTLE_FUNGITOWN_BACK].y;
             }
             else
             {
@@ -109,7 +111,7 @@ void pause_menu_create_sprites(struct PauseMenu *menu)
                 menu->marks[i]->y = gMapPlaces[menu->area[i]].y;
             }
             if (i == room->leader)
-                menu->marks[i]->depth = 0xDFFF;
+                menu->marks[i]->depth = MENU_SPRITE_DEPTH - 0x1000; /* in front of the other */
             else
                 menu->marks[i]->depth = MENU_SPRITE_DEPTH;
             SPRITE_SET_PRIORITIES(menu->marks[i], 0);
@@ -146,7 +148,7 @@ void pause_menu_create_sprites(struct PauseMenu *menu)
                 }
             }
         }
-        else if (read_var(VAR_MAP_GOAL) != 0 && read_var(VAR_MAP_GOAL) != 0x19)
+        else if (read_var(VAR_MAP_GOAL) != 0 && read_var(VAR_MAP_GOAL) != PLACE_LITTLE_FUNGITOWN_BACK)
         {
             menu->mark = sprite_new(7, SPRITE_MAP_GOAL, 1, -1, -1, -1, -1);
             sprite_set_anim(menu->mark, 0, -1, NULL, 0);

@@ -378,7 +378,7 @@ void pause_texts_redraw(struct PauseMenu *menu)
                     }
                     if (effect < GEAR_STAT_MAX_HP)
                     {
-                        u8 x = gGearEffectTexts[effect].icon ? 0x80 : 0x6B;
+                        u8 x = gGearEffectTexts[effect].icon ? 128 : 107;
 
                         if (effect != effects[GEAR_LIST(menu)])
                             draw_text(menu->effects, 26, x, 2, gGearEffectTexts[effect].names[gSys.lang][0],
@@ -387,7 +387,7 @@ void pause_texts_redraw(struct PauseMenu *menu)
                 }
                 if (worn[GEAR_LIST(menu)] != GEAR_NONE && effects[GEAR_LIST(menu)] < GEAR_STAT_MAX_HP)
                 {
-                    u8 x = gGearEffectTexts[effects[GEAR_LIST(menu)]].icon ? 0x18 : 3;
+                    u8 x = gGearEffectTexts[effects[GEAR_LIST(menu)]].icon ? 24 : 3;
 
                     draw_text(menu->effects, 26, x, 2,
                               gGearEffectTexts[effects[GEAR_LIST(menu)]].names[gSys.lang][0], TEXT_ON_BOX);

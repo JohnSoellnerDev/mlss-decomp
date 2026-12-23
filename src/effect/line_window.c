@@ -211,7 +211,7 @@ void line_window_draw_ellipse(s32 cx, s32 cy, s32 scale, s32 radius)
         dySq = dy * dy;
         if (dySq >= radSq)
             continue;
-        half = scale * SQRT(0x4000 - dySq * rcp / 0x10000) / 128;
+        half = scale * SQRT(0x4000 - dySq * rcp / (256 * 256)) / 128;
         left = cx - half;
         if (left >= SCREEN_WIDTH)
             continue;
@@ -287,7 +287,7 @@ void line_scroll_fill_wave(s32 phase, s32 lines, s32 start, s32 amp, s32 freq)
     for (depth = 0, i = lines; i < SCREEN_HEIGHT; i++)
     {
         shift = DIV(freq << 8, depth + start);
-        shift = depth * 2 + amp * (depth + start) * (SINE(shift + phase) + FIXED(1)) / 0x10000;
+        shift = depth * 2 + amp * (depth + start) * (SINE(shift + phase) + FIXED(1)) / (256 * 256);
         depth++;
         end = gLineScrollFirstBg + gLineScrollBgCount;
         for (j = gLineScrollFirstBg; j < end; j++)

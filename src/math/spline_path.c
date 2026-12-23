@@ -90,7 +90,7 @@ bool spline_path_step(struct SplinePath *path, s32 *outX, s32 *outY)
             if (dist < PATH_POS(1))
             {
                 near = dist >> 8;
-                weight = ((3 * near * near * near >> 8) - 6 * near * near + 0x40000) / 6;
+                weight = ((3 * near * near * near >> 8) - 6 * near * near + 4 * 256 * 256) / 6;
             }
             else if (dist < PATH_POS(2))
             {
@@ -164,9 +164,9 @@ void swing_rotate(struct Swing *swing, u8 angle, s32 *outX, s32 *outY, s32 *outZ
     x = (midW * ax + midX * cosine + midY * az - midZ * ay) / 256;
     y = (midW * ay - midX * az + midY * cosine + midZ * ax) / 256;
     z = (midW * az + midX * ay - midY * ax + midZ * cosine) / 256;
-    *outX = (x * swing->scale[0]) / 0x10000;
-    *outY = (y * swing->scale[1]) / 0x10000;
-    *outZ = (z * swing->scale[2]) / 0x10000;
+    *outX = (x * swing->scale[0]) / (256 * 256);
+    *outY = (y * swing->scale[1]) / (256 * 256);
+    *outZ = (z * swing->scale[2]) / (256 * 256);
 }
 
 void vec3_normalize(s32 *vec)
@@ -248,7 +248,7 @@ void spline_path_start(struct SplinePath *path, const void *points, u16 count, s
     path->points = points;
     path->count = count;
     path->speed = speed;
-    path->pos = -0x10000;
+    path->pos = PATH_POS(-1);
 }
 
 void *spline_path_clear(struct SplinePath *path)

@@ -407,7 +407,7 @@ void bros_step_spin_jump(struct Room *room)
             break;
         switch (room->whirlSpeed)
         {
-        case 0x80:
+        case FIXED(0.5):
             room->whirlSpeed = FIXED(1);
             break;
         case FIXED(1):

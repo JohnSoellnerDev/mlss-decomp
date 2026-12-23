@@ -122,7 +122,7 @@ u32 cart_hero_move(struct CartObj *hero, struct TileRing *ground, s16 gravity, s
             if (hero->kind == CART_OBJ_MARIO)
                 cart_light_start_wobble(gCartGame->light, hero->speedY);
             slope = tile_ring_ground_angle(ground, hero->pos.x - PIXELS(8), hero->pos.x + PIXELS(8));
-            if (slope <= 0x30 || slope >= 0xD0)
+            if (slope <= 48 || slope >= 208)
                 hero->state = HERO_STATE_GROUND;
             else
             {

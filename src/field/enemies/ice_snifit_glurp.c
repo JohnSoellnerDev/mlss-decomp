@@ -881,9 +881,9 @@ void glurp_play_crawl(struct FieldObj *enemy, u8 mode)
 void glurp_start_wander(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     if ((RANDOM(100) & 1) != 0)
-        enemy_wander_straight(enemy, 16, 0x100);
+        enemy_wander_straight(enemy, 16, FIXED(1));
     else
-        enemy_wander_diagonal(enemy, 16, 0x100);
+        enemy_wander_diagonal(enemy, 16, FIXED(1));
     enemy->state = OBJ_STATE_PLAY;
     steps->now = glurp_wander;
 }

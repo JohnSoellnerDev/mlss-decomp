@@ -107,7 +107,7 @@ void ring_test_load_bg(struct RingTest *scene)
     if (tiles != NULL)
         heap_delete_array(tiles);
     CpuFastCopy(gCartPalette, BG_PALETTE(0), BG_PLTT_SIZE);
-    BG_PALETTE(0)[0] = 0x190; /* backdrop colour */
+    BG_PALETTE(0)[0] = RGB(16, 12, 0); /* backdrop colour */
     /* the BG1CNT and BG3CNT shadows */
     REG_BUF_BG1CNT = BGCNT_SCREENBASE(23) | BGCNT_PRIORITY(1);
     REG_BUF_BG3CNT = BGCNT_SCREENBASE(29) | BGCNT_PRIORITY(2);
@@ -284,14 +284,14 @@ s32 ring_test_state_step(struct RingTestState *state, struct RingTest *scene)
         gRingTest = scene;
         scene->tilesA =
             tile_ring_clear_buffers(heap_new(sizeof(struct TileRing), 1, gHeapTagRingTestTilesA, 0));
-        tile_ring_init_packed(scene->tilesA, gCartLevel0MapA, 224, 32, 0, 0, 0x0600B800, 0);
+        tile_ring_init_packed(scene->tilesA, gCartLevel0MapA, 224, 32, 0, 0, (u32)BG_MAP(23), 0);
         scene->tilesB =
             tile_ring_clear_buffers(heap_new(sizeof(struct TileRing), 1, gHeapTagRingTestTilesB, 0));
-        tile_ring_init_packed(scene->tilesB, gCartLevel0MapB, 224, 32, 0, 0, 0x0600E800, 0);
+        tile_ring_init_packed(scene->tilesB, gCartLevel0MapB, 224, 32, 0, 0, (u32)BG_MAP(29), 0);
         ring_test_load_bg(scene);
         scene->child =
             ring_test_ground_obj_init(heap_new(sizeof(struct RingTestObj), 1, gHeapTagRingTestObj, 0),
-                                      &gRingTestObjInit, scene->tilesA, 0x14);
+                                      &gRingTestObjInit, scene->tilesA, 20);
         OBJ_CALL(scene->child, createSprite, 1);
         OBJ_CALL(scene->child, refreshSprite, 1);
         REG_BUF_BLDCNT = 0;

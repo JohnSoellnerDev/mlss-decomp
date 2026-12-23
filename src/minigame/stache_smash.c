@@ -533,7 +533,7 @@ static inline struct StacheStar *star_init(struct StacheStar *star, u32 kind)
     star->state = STAR_FALLING;
     mini_obj_create_sprite(&star->base, 4, SPRITE_STACHE_GAME, 0, STACHE_ANIM_STAR + kind, 2);
     star->radius = PIXELS(gStacheStarRadii[star->kind]);
-    star->base.pos.x = PIXELS(rand_between(0x58, 0x98));
+    star->base.pos.x = PIXELS(rand_between(88, 152));
     star->base.pos.y = -PIXELS(8);
     star->base.pos.z = 0;
     star->speedX = rand_between(-FIXED(1), FIXED(1));
@@ -1035,12 +1035,12 @@ struct StacheGame *stache_game_init(struct StacheGame *game, u8 prio, const u8 *
     mini_obj_list_append(game->objs,
                          &(game->leftMouth = stache_mouth_init(
                                heap_new(sizeof(struct StacheMouth), 0, gHeapTagStacheLeftMouth, 0),
-                               game->objs, 0, PIXELS(128), 0x80))
+                               game->objs, 0, PIXELS(128), FIXED(0.5)))
                               ->base);
     mini_obj_list_append(game->objs,
                          &(game->rightMouth = stache_mouth_init(
                                heap_new(sizeof(struct StacheMouth), 0, gHeapTagStacheRightMouth, 0),
-                               game->objs, PIXELS(240), PIXELS(128), -0x80))
+                               game->objs, PIXELS(240), PIXELS(128), -FIXED(0.5)))
                               ->base);
     game->scores = NEW(stache_scores_init(heap_new(sizeof(struct StacheScores), 0, gHeapTagStacheScroller, 0),
                                           game->objs, best));
@@ -1607,7 +1607,7 @@ struct StacheStar *stache_star_init(struct StacheStar *star, u32 kind)
     star->state = STAR_FALLING;
     mini_obj_create_sprite(&star->base, 4, SPRITE_STACHE_GAME, 0, STACHE_ANIM_STAR + kind, 2);
     star->radius = PIXELS(gStacheStarRadii[star->kind]);
-    star->base.pos.x = PIXELS(rand_between(0x58, 0x98));
+    star->base.pos.x = PIXELS(rand_between(88, 152));
     star->base.pos.y = -PIXELS(8);
     star->base.pos.z = 0;
     star->speedX = rand_between(-FIXED(1), FIXED(1));

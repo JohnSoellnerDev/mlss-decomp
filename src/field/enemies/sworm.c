@@ -55,7 +55,7 @@ void hoverer_look(struct Room *room, struct FieldObj *enemy, struct EnemySteps *
         else
         {
             steps->now = hoverer_wait;
-            enemy->animSpeed = 0x7F;
+            enemy->animSpeed = 127;
             enemy->ai.timer = 120;
             enemy->ai.ready = 0;
             enemy->ai.busy = 1;
@@ -256,7 +256,7 @@ void hoverer_wait(struct Room *room, struct FieldObj *enemy, struct EnemySteps *
 {
     if (--enemy->ai.timer == 0)
     {
-        enemy->animSpeed = 0x7F;
+        enemy->animSpeed = 127;
         steps->now = hoverer_leave;
     }
 }

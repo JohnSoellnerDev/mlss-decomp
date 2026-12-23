@@ -31,7 +31,7 @@ extern const u8 gSpriteFacingTable[];
 struct FieldObj *obj_init(struct FieldObj *obj, s32 def, u32 index)
 {
     obj->klass = &gObjBaseClass;
-    obj->standingOn = 0xFF;
+    obj->standingOn = -1;
     obj->prev.standingOn = -1;
     obj->active = 1;
     obj->type = FIELD_OBJ_CHAR;

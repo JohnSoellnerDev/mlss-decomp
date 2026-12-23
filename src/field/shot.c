@@ -50,7 +50,7 @@ void shot_create_sprite(struct WaterShot *shot)
         return;
     }
     spriteId = gAttachedSpriteProtoTable[shot->kind - TOOL_SPRAY];
-    obj_palettes_load(0, PALETTES_WATER, 0, 0, 0, &paletteSlots, 0xc);
+    obj_palettes_load(0, PALETTES_WATER, 0, 0, 0, &paletteSlots, 12);
     sprite = sprite_new(0, spriteId, 1, -1, -1, -1, -1);
     shot->sprite = sprite;
     attr = gFrameAttrTable[FRAME_ATTR_8DIR_MIRRORED + shot->dir];
@@ -127,7 +127,7 @@ void shot_start(struct WaterShot *shot, u32 kind, struct FieldObj *bro, s32 fram
     shot->range = PIXELS(gAttachedSpriteLimitTable[kind]);
     shot->posX = x + gAttachedSpriteOffsetTable[kind * 16 + shot->dir * 2];
     shot->posY = y + gAttachedSpriteOffsetTable[kind * 16 + shot->dir * 2 + 1];
-    shot->depthLayer = (shot->dir >= DIR8_DOWN_RIGHT && shot->dir <= DIR8_DOWN_LEFT) ? 0xD : 0xE;
+    shot->depthLayer = (shot->dir >= DIR8_DOWN_RIGHT && shot->dir <= DIR8_DOWN_LEFT) ? 13 : 14;
     shot->map = bro->map;
     shot->solid = gSpriteFlipTable[kind];
     shot->active = 1;

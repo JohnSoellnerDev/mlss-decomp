@@ -715,10 +715,10 @@ extern const s8
 extern const u16 gButtonPictureAttrs[]; /* and its shape and size (attributes 0 and 1) */
 
 /* The tiles of the buttons */
-#define BUTTON_FRAME_TILE(index) ((index) * 16 + 0x46)
-#define BUTTON_LETTER_TILE(second) ((second) * 4 + 0x66)
-#define BUTTON_ACTION_TILE(index) ((index) * 32 + 0x6E)
-#define BUTTON_CROSS_TILE(index) ((index) * 32 + 0x7E)
+#define BUTTON_FRAME_TILE(index) ((index) * 16 + 70)
+#define BUTTON_LETTER_TILE(second) ((second) * 4 + 102)
+#define BUTTON_ACTION_TILE(index) ((index) * 32 + 110)
+#define BUTTON_CROSS_TILE(index) ((index) * 32 + 126)
 
 #define BUTTON_PALETTE OAM_PALETTE(14)
 

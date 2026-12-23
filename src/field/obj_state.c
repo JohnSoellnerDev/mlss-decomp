@@ -467,8 +467,8 @@ void obj_update_depth(struct FieldObj *obj, struct FieldObj **list, u8 index)
         carrier = list[obj->linkIndex];
         if (obj->posZ >= OBJ_Z(carrier) + carrier->boxHeight)
         {
-            obj->prev.standingOn = 0xFF;
-            obj->standingOn = 0xFF;
+            obj->prev.standingOn = -1;
+            obj->standingOn = -1;
             obj->linkIndex = -1;
             carrier = NULL;
         }
@@ -482,8 +482,8 @@ void obj_update_depth(struct FieldObj *obj, struct FieldObj **list, u8 index)
 /* Forgets what the object touches and stands on. */
 void obj_clear_contacts(struct FieldObj *obj)
 {
-    obj->touchedIndex = 0xFF;
-    obj->standingOn = 0xFF;
+    obj->touchedIndex = -1;
+    obj->standingOn = -1;
     obj->linkIndex = -1;
     obj->objSides = 0;
     obj->objContact = 0;
@@ -627,9 +627,9 @@ struct FieldObj *bro_init(struct FieldObj *bro, s32 def, u32 index)
     obj_init(bro, def, index);
     bro->klass = &gBroClass;
     bro->u.bro.counter = 0;
-    bro->u.bro.contactIndex = 0x7F;
-    bro->u.bro.prevContactIndex = 0x7F;
-    bro->u.bro.blockIndex = 0xFF;
+    bro->u.bro.contactIndex = -1;
+    bro->u.bro.prevContactIndex = -1;
+    bro->u.bro.blockIndex = -1;
     bro->u.bro.zoneWidth = 14;
     bro->u.bro.zoneHeight = 7;
     bro->u.bro.contactTrigger = 0;

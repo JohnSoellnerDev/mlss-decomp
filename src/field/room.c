@@ -208,7 +208,7 @@ struct Room *room_init(struct Room *room, u8 kind, const u8 *tag, u32 id, BoolAr
     room->oamTask = NULL;
     room->entryTask = NULL;
     room->fader = NULL;
-    room->konamiTimer = 0xFFFF;
+    room->konamiTimer = -1;
     room->konamiPos = 0;
     room->battle.menu = NO_MENU;
     room->wipe = NULL;
@@ -494,7 +494,7 @@ void room_step(struct Room *room)
             room->map = NEW(field_map_init(heap_new(sizeof(struct FieldMap), 0, gHeapTagRoomMap, 0), 8,
                                            gHeapTagRoomMap, room->room, 0, 0, room->fader));
         }
-        sprites_init(0x15C0, 0, 1, 190);
+        sprites_init(174 * TILE_SIZE_4BPP, 0, 1, 190);
         room->callbacksPending = 1;
         room->task.state = ROOM_WAIT_MAP;
         break;

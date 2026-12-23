@@ -2,6 +2,7 @@
 
 #include "global.h"
 #include "menu/choice_screen.h"
+#include "struct/map_units.h"
 #include "struct/sys.h"
 #include "struct/task.h"
 #include "system/heap.h"
@@ -97,7 +98,7 @@ struct ChoiceScreen *choice_screen_init(struct ChoiceScreen *screen, u8 kind, co
     screen->drawTask = task;
     task->parent = &screen->task;
     screen->choice = 0;
-    screen->darkness = 0x1000;
+    screen->darkness = FIXED(16);
     screen->savedBldcnt = REG_BUF_BLDCNT;
     REG_BUF_BLDCNT = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_DARKEN;
     screen->savedBldy = REG_BUF_BLDY;

@@ -8,6 +8,7 @@
 #include "gfx/sprite_alloc.h"
 #include "gfx/sprite_draw.h"
 #include "menu/area_map.h"
+#include "struct/area_entry.h"
 #include "struct/field_map.h"
 #include "struct/menu_sound.h"
 #include "struct/palette_fader.h"
@@ -51,7 +52,7 @@ struct AreaMapScreen *area_map_create(struct AreaMapScreen *window, u8 kind, con
     REG_BUF_DISPCNT = 0;
     gSys.palMask = 0;
     window->room = room;
-    window->mapLayout = 0x200;
+    window->mapLayout = MAP_OF_THE_WORLD;
     window->scrollX = 0;
     window->scrollY = 0;
     window->mapWidth = 0;
@@ -83,7 +84,7 @@ struct AreaMapScreen *area_map_create(struct AreaMapScreen *window, u8 kind, con
                          window->mapLayout, window->scrollX, window->scrollY, window->fader);
     window->map = map;
     map->task.parent = &window->task;
-    sprites_init(0x15C0, 0, 1, 0x80);
+    sprites_init(174 * TILE_SIZE_4BPP, 0, 1, 128);
     return window;
 }
 

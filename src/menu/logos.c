@@ -71,7 +71,7 @@ struct Logos *logos_init(struct Logos *logos, u32 prio, const u8 *tag)
     logos->drawTask = drawTask;
     drawTask->parent = &logos->task;
     gUnpackTask = NULL;
-    sprites_init(0, 0, 0, 0x80);
+    sprites_init(0, 0, 0, 128);
     ((struct {
         u8 lo2 : 2;
         u8 b2 : 1;

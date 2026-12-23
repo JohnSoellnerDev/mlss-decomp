@@ -66,8 +66,8 @@ struct LinkBuf
     u32 badId : 1;
     u16 settled : 1; /* LinkState.settled reached 8 */
     u16 rest : 1;
-    u8 send[0x10]; /* copied into each packet */
-    u8 recv[4][0x10]; /* the packets received from each GBA (multi_link_receive) */
+    u8 send[16]; /* copied into each packet */
+    u8 recv[4][16]; /* the packets received from each GBA (multi_link_receive) */
     u8 filler52[2];
 };
 
@@ -142,7 +142,7 @@ void multi_link_frame(void)
     switch (gMultiLink->phase)
     {
     case LINK_HANDSHAKE:
-        if (gMultiLink->recvPos == 0x17)
+        if (gMultiLink->recvPos == 23)
         {
             if (!sio.sd || sio.busy)
                 break;
@@ -227,10 +227,10 @@ u8 multi_link_receive(u8 *base)
                 sum += rec[word];
             if ((s16)sum == -13)
             {
-                CpuCopy32(rec + 2, base + recIdx * 16, 0x10);
+                CpuCopy32(rec + 2, base + recIdx * 16, 16);
                 gMultiLink->received |= 1 << recIdx;
             }
-            CpuFill32(0, rec + 2, 0x10);
+            CpuFill32(0, rec + 2, 16);
         }
     }
     gMultiLink->connected |= gMultiLink->received;
@@ -252,7 +252,7 @@ void multi_link_vblank(void)
                 vu16 *sio;
                 u32 sync;
 
-                gMultiLink->recvPos = 0xFFFFFFFE;
+                gMultiLink->recvPos = -2;
                 recv = gMultiLink->arrived;
                 gMultiLink->arrived = gMultiLink->receiving;
                 gMultiLink->receiving = recv;

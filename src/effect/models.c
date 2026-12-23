@@ -270,9 +270,9 @@ void view_model_draw(struct ViewModel *model, u32 *colourCount)
         acY = c->y - a->y;
         abZ = b->z + a->z;
         acZ = c->z + a->z;
-        normalX = (abY * acZ - acY * abZ) / 0x8000;
-        normalY = (abZ * acX - acZ * abX) / 0x8000;
-        normalZ = (abX * acY - acX * abY) / 0x8000;
+        normalX = (abY * acZ - acY * abZ) / (128 * 256);
+        normalY = (abZ * acX - acZ * abX) / (128 * 256);
+        normalZ = (abX * acY - acX * abY) / (128 * 256);
         lightX = (PIXELS(120) - model->lightX) / 128;
         lightY = (PIXELS(80) - model->lightY) / 128;
         lightZ = (-model->lightZ) / 128;

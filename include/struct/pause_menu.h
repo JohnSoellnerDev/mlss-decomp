@@ -214,7 +214,7 @@ struct PauseMenu
     s16 iconPath[3][2];
     u8 statusBro; /* the bro whose status is shown */
     u8 statusState; /* enum PauseBroState */
-    u8 mapForm; /* frame of the bros' mark, 0xFF: no map */
+    u8 mapForm; /* frame of the bros' mark, NO_MAP */
     u8 area[2]; /* area ids of the two map labels */
     u8 labelWidth[2]; /* pixel width of each label, rounded up */
     u8 labelX[2];
@@ -287,6 +287,20 @@ enum PauseRedraw
     PAUSE_REDRAW_TEXTS,
     PAUSE_REDRAW_FREE, /* frees the buffers of the texts */
     PAUSE_REDRAW_ALLOC
+};
+
+#define NO_MAP 0xFF /* PauseMenu.mapForm */
+
+/* VAR_MAP_GOAL and AreaEntry.layout, which are rows of gMapPlaces: some of the places */
+enum MapPlaceId
+{
+    PLACE_HOOHOO_VILLAGE = 2,
+    PLACE_HOOHOO_MOUNTAIN = 3,
+    PLACE_WOOHOO_HOONIVERSITY = 16,
+    PLACE_LITTLE_FUNGITOWN = 21,
+    PLACE_GUFFAWHA_RUINS = 22, /* Luigi goes there alone, Mario stays in Little Fungitown */
+    PLACE_LITTLE_FUNGITOWN_BACK = 25, /* Luigi goes back to Mario */
+    PLACE_SE_BEANBEAN_WOOHOO = 53 /* in front of the university */
 };
 
 /* A place on the world map (gMapPlaces) */

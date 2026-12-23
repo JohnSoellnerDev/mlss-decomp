@@ -111,7 +111,7 @@ u16 *draw_number_sprites(u8 flags, u32 value, u16 *oam, u16 x, u16 y, u16 width,
         }
         for (j = 0; j < count - i - 1; j++)
             place *= 10;
-        tile = bases.tile[flags & 3] + DIV(value, place) * 2 + 0x20;
+        tile = bases.tile[flags & 3] + DIV(value, place) * 2 + 32;
         value -= DIV(value, place) * place;
         if (palette != -1)
             pal = palette;
@@ -163,9 +163,9 @@ u8 draw_number_attrs(u8 flags, s32 value, struct OamAttrs *oam, u16 x, u16 y, u1
         for (j = 0; j < digits - i - 1; j++)
             placeValue *= 10;
         if (flags & NUMBER_FONT_1)
-            oam->tileNum = DIV(value, placeValue) * 2 + 0x35;
+            oam->tileNum = DIV(value, placeValue) * 2 + 53;
         else
-            oam->tileNum = DIV(value, placeValue) * 2 + 0x21;
+            oam->tileNum = DIV(value, placeValue) * 2 + 33;
         value -= DIV(value, placeValue) * placeValue;
         oam->priority = 1;
         if (flags & 4)
@@ -198,24 +198,24 @@ u16 *draw_coins_and_time(u16 *oam, u8 hours, u8 minutes, u16 value)
         oam = draw_number_sprites(NUMBER_RIGHT | NUMBER_FONT_2, minutes, oam, 200, 40, 2, -1, 6);
     }
     oam = draw_sprite_inline(oam, 197, 40, 0, OAM_SHAPE_TALL, 0, TILE_COLON, 2, 1, 0, 0);
-    oam = draw_sprite_inline(oam, 124, 32, 0, OAM_SHAPE_WIDE, 3, 0xAC, 2, 1, 0, 0);
-    oam = draw_sprite_inline(oam, 188, 32, 0, OAM_SHAPE_SQUARE, 2, 0xCC, 2, 1, 0, 0);
+    oam = draw_sprite_inline(oam, 124, 32, 0, OAM_SHAPE_WIDE, 3, 172, 2, 1, 0, 0);
+    oam = draw_sprite_inline(oam, 188, 32, 0, OAM_SHAPE_SQUARE, 2, 204, 2, 1, 0, 0);
     return oam;
 }
 
 /* Draws the faces of the bros in a file; a flag says that he looks different (other tiles and colours). */
 u16 *draw_file_portraits(u16 *oam, u8 member0Active, u8 member1Active)
 {
-    u16 tiles[2] = { member0Active ? 0xD4 : 0xC0, member1Active ? 0xD4 : 0xC0 };
+    u16 tiles[2] = { member0Active ? 212 : 192, member1Active ? 212 : 192 };
     u8 pals[2] = { member0Active ? 3 : 2, member1Active ? 3 : 2 };
     s32 i;
 
     for (i = 0; i < 2; i++)
     {
-        oam = draw_sprite_inline(oam, 172 - (i * 40), 68, 0, OAM_SHAPE_SQUARE, 2, tiles[i] + 0x20, 3, pals[i],
+        oam = draw_sprite_inline(oam, 172 - (i * 40), 68, 0, OAM_SHAPE_SQUARE, 2, tiles[i] + 32, 3, pals[i],
                                  0, 0);
-        oam = draw_sprite_inline(oam, 172 - (i * 40), 100, 0, OAM_SHAPE_WIDE, 1, tiles[i] + 0x30, 3, pals[i],
-                                 0, 0);
+        oam = draw_sprite_inline(oam, 172 - (i * 40), 100, 0, OAM_SHAPE_WIDE, 1, tiles[i] + 48, 3, pals[i], 0,
+                                 0);
     }
 
     return oam;
@@ -233,7 +233,7 @@ u16 *draw_file_levels(u16 *oam, u8 first, u8 second, u8 onlyFirst)
     {
         if (i != 0 && onlyFirst)
             break;
-        oam = draw_sprite_inline(oam, 160 - i * 40, 96, 0, OAM_SHAPE_WIDE, 1, 0x98, 0, 0, 0, 0);
+        oam = draw_sprite_inline(oam, 160 - i * 40, 96, 0, OAM_SHAPE_WIDE, 1, 152, 0, 0, 0, 0);
         oam = draw_number_sprites(NUMBER_RIGHT, values[i], oam, 185 - i * 40, 89, 2, -1, -1);
     }
     return oam;
@@ -342,14 +342,14 @@ u16 *draw_gear_effects(u16 *oam, u8 oldEffect, u8 newEffect)
     if (oldEffect < GEAR_STAT_MAX_HP)
     {
         if (oldEffect != newEffect && oldEffect != GEAR_NONE)
-            oam = draw_sprite_inline(oam, 32, 120, 0, OAM_SHAPE_SQUARE, 1, 0x148, 0, 0, 0, 0);
+            oam = draw_sprite_inline(oam, 32, 120, 0, OAM_SHAPE_SQUARE, 1, 328, 0, 0, 0, 0);
         if (gGearEffectTexts[oldEffect].icon != 0)
             oam = draw_sprite_inline(oam, 8, 116, 0, OAM_SHAPE_WIDE, 2,
-                                     gGearEffectTexts[oldEffect].icon * 8 - 0x260, 2, 2, 0, 0);
+                                     gGearEffectTexts[oldEffect].icon * 8 - 608, 2, 2, 0, 0);
     }
     if (newEffect < GEAR_STAT_MAX_HP && oldEffect != newEffect && gGearEffectTexts[newEffect].icon != 0)
         oam = draw_sprite_inline(oam, 112, 116, 0, OAM_SHAPE_WIDE, 2,
-                                 gGearEffectTexts[newEffect].icon * 8 - 0x260, 2, 2, 0, 0);
+                                 gGearEffectTexts[newEffect].icon * 8 - 608, 2, 2, 0, 0);
     return oam;
 }
 
@@ -358,7 +358,7 @@ void label_tiles_unpack(u8 *buffer)
 {
     const void *tiles = menu_gfx_get(gSys.lang + MENU_GFX_LABELS_LANG, NULL);
 
-    unpack_to(tiles, buffer + 0x840, 0);
+    unpack_to(tiles, buffer + 66 * TILE_SIZE_4BPP, 0);
 }
 
 /* Writes a sprite to the OAM buffer. Returns the next free entry. */

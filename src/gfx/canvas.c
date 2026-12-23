@@ -649,7 +649,7 @@ void canvas_fill_spans(struct Canvas *canvas, u8 color)
     u8 *line = canvas->bitmap;
     s32 row;
 
-    for (row = 0; row < SCREEN_HEIGHT; row++, span += 2, line += 0x80)
+    for (row = 0; row < SCREEN_HEIGHT; row++, span += 2, line += 128)
     {
         s16 x0 = span[0];
         s16 x1 = span[1];

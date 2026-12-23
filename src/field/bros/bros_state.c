@@ -166,9 +166,8 @@ void bro_load_button_icon(struct Room *room, struct FieldObj *bro)
     const u8 *firstTiles = gButtonIconTiles;
     u32 action = bro->u.bro.button->action;
 
-    dma_copy_or_queue(tiles->dst + (firstTiles[action] << 5),
-                      (void *)(OBJ_VRAM + 0x6E * 0x20 + (bro->index << 10)), gButtonIconSizes[action] << 5,
-                      32, DMA_NEXT_VBLANK);
+    dma_copy_or_queue(tiles->dst + (firstTiles[action] << 5), OBJ_TILES(110 + bro->index * 32),
+                      gButtonIconSizes[action] << 5, 32, DMA_NEXT_VBLANK);
 }
 
 /* The bro steps on a spot that shows something on layer 3 for the first time. */

@@ -135,7 +135,7 @@ u32 cart_ground_bat_update(struct CartObj *obj, void *view, s16 gravity, u32 unu
 
 static inline void cart_homing_bat_start_chase(struct CartObj *obj)
 {
-    obj->accelX = 0x4000;
+    obj->accelX = PIXELS(64);
     cart_obj_set_anim(obj, BAT_ANIM_FLY);
     cart_obj_get_sprite(obj)->rotation = 0;
     obj->state = HOMING_BAT_CHASE;

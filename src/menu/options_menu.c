@@ -63,23 +63,23 @@ void popup_open(struct PopupWindow *window, u16 *map, u8 x, u8 y, u8 w, u8 h, u1
     u16 *row;
 
     MEM_FILL(0, map, BG_MAP_SIZE);
-    map[y * 32 + x] = 0x68;
-    map[y * 32 + x + w - 1] = 0x468;
-    map[(y + h - 1) * 32 + x] = 0x868;
-    map[(y + h - 1) * 32 + x + w - 1] = 0xC68;
+    map[y * 32 + x] = 104;
+    map[y * 32 + x + w - 1] = 104 | TILEMAP_HFLIP;
+    map[(y + h - 1) * 32 + x] = 104 | TILEMAP_VFLIP;
+    map[(y + h - 1) * 32 + x + w - 1] = 104 | TILEMAP_HFLIP | TILEMAP_VFLIP;
     top = &map[y * 32 + x + 1];
     bottom = &map[(y + h - 1) * 32 + x + 1];
     for (i = 0; i < w - 2; i++)
     {
-        *top++ = 0x69;
-        *bottom++ = 0x869;
+        *top++ = 105;
+        *bottom++ = 105 | TILEMAP_VFLIP;
     }
     left = &map[(y + 1) * 32 + x];
     right = &map[(y + 1) * 32 + x + w - 1];
     for (j = 0; j < h - 2; j++)
     {
         *left = 106;
-        *right = 0x46A;
+        *right = 106 | TILEMAP_HFLIP;
         left += 32;
         right += 32;
     }
@@ -87,7 +87,7 @@ void popup_open(struct PopupWindow *window, u16 *map, u8 x, u8 y, u8 w, u8 h, u1
     {
         row = &map[(y + k + 1) * 32 + x + 1];
         for (l = 0; l < w - 2; l++)
-            *row++ = 0x6B;
+            *row++ = 107;
     }
     dma_copy_or_queue(map, (void *)(VRAM + vram), BG_MAP_SIZE, 32, DMA_NEXT_VBLANK);
     window->closing = 0;
@@ -167,7 +167,7 @@ static inline void options_menu_place_cursor(struct OptionsMenu *menu)
                               OPTION_PAGE_TILES, 32, DMA_NEXT_VBLANK);                                      \
         else if (step == 7)                                                                                 \
             dma_copy_or_queue((menu)->pageMaps + (page) * OPTION_PAGE_MAP, BG_MAP(24), OPTION_PAGE_MAP * 2, \
-                              0x20, DMA_NEXT_VBLANK);                                                       \
+                              32, DMA_NEXT_VBLANK);                                                         \
         else if (step == 0)                                                                                 \
         {                                                                                                   \
             (menu)->cursor->x = (menu)->promptX + 6;                                                        \
@@ -218,20 +218,20 @@ struct OptionsMenu *options_menu_create(struct OptionsMenu *menu, u8 prio, const
 
         CpuFastCopy(gOptionsMenuTilemap, buf, BG_MAP_SIZE);
         /* the boxes of the four items */
-        for (row = buf + 160, count = 4; count != 0; count--, row += 0x60)
+        for (row = buf + 160, count = 4; count != 0; count--, row += 3 * 32)
         {
             u16 *a;
             s32 k;
 
             row[4] = 1;
-            row[0x24] = 3;
-            row[0x19] = 0x401;
-            row[0x39] = 0x403;
+            row[32 + 4] = 3;
+            row[25] = 1 | TILEMAP_HFLIP;
+            row[32 + 25] = 3 | TILEMAP_HFLIP;
             a = row + 5;
             for (k = 0; k < 20; k++)
             {
                 a[k] = 2;
-                row[0x25 + k] = 0x11;
+                row[32 + 5 + k] = 17;
             }
         }
 
@@ -239,7 +239,7 @@ struct OptionsMenu *options_menu_create(struct OptionsMenu *menu, u8 prio, const
     }
     if (buf != NULL)
         heap_delete_array(buf);
-    sprites_init(0x3000, 8, 0, 0x80);
+    sprites_init(384 * TILE_SIZE_4BPP, 8, 0, 128);
     menu->cursor = sprite_new(5, SPRITE_SAVE_MENU, 1, -1, -1, -1, -1);
     sprite_set_anim(menu->cursor, 0, -1, NULL, 0);
     if (mode == 0)
@@ -277,7 +277,7 @@ struct OptionsMenu *options_menu_create(struct OptionsMenu *menu, u8 prio, const
         s32 line;
         s32 k;
 
-        for (row = menu->pageMaps + 160, line = 0, map = menu->pageMaps; line < 4; line++, row += 0x60)
+        for (row = menu->pageMaps + 160, line = 0, map = menu->pageMaps; line < 4; line++, row += 3 * 32)
         {
             u16 tile = (line * 64 + 128) | TILEMAP_PALETTE(14);
 
@@ -287,7 +287,7 @@ struct OptionsMenu *options_menu_create(struct OptionsMenu *menu, u8 prio, const
             for (k = 0; k < 22; k++, tile++)
             {
                 top[k] = tile;
-                bottom[k] = tile + 0x20;
+                bottom[k] = tile + 32;
             }
         }
     }
@@ -306,7 +306,7 @@ struct OptionsMenu *options_menu_create(struct OptionsMenu *menu, u8 prio, const
     }
     else
     {
-        popup_open(&menu->window, menu->windowMap, 9, 4, 0xC, 0xD, 0xC800);
+        popup_open(&menu->window, menu->windowMap, 9, 4, 12, 13, (u32)BG_MAP(25) - VRAM);
         menu->langItem = menu->lang;
         menu->task.state = OPTIONS_LANGUAGE;
     }
@@ -365,7 +365,7 @@ void options_menu_update(struct OptionsMenu *menu)
         {
             if (menu->item != OPTION_ITEM_LANGUAGE)
                 break;
-            popup_open(&menu->window, menu->windowMap, 9, 4, 0xC, 0xD, 0xC800);
+            popup_open(&menu->window, menu->windowMap, 9, 4, 12, 13, (u32)BG_MAP(25) - VRAM);
             menu->langItem = menu->lang;
             play_sound(SE_MENU_CONFIRM, -1);
             menu->task.state = OPTIONS_LANGUAGE;
@@ -660,9 +660,9 @@ void options_menu_draw_items(struct OptionsMenu *menu, u32 queue)
     }
 
     if (queue)
-        dma_copy_or_queue(menu->itemTiles, BG_TILES(0, 0x80), OPTION_ITEM_TILES, 32, DMA_NEXT_VBLANK);
+        dma_copy_or_queue(menu->itemTiles, BG_TILES(0, 128), OPTION_ITEM_TILES, 32, DMA_NEXT_VBLANK);
     else
-        CpuFastCopy(menu->itemTiles, BG_TILES(0, 0x80), OPTION_ITEM_TILES);
+        CpuFastCopy(menu->itemTiles, BG_TILES(0, 128), OPTION_ITEM_TILES);
 }
 
 /* Draws the three info pages, each with a heading and a text. The work can be spread over frames: stage 1
@@ -756,10 +756,10 @@ void options_menu_open_save_error(struct OptionsMenu *menu)
     u8 h = gOptionsSaveErrorSizes[((u8)(bits >> 28) >> 1) * 2 + 1];
     u8 x = 15 - w / 2, y = 10 - h / 2;
 
-    popup_open(&menu->window, menu->windowMap, x, y, w, h, 0xC800);
+    popup_open(&menu->window, menu->windowMap, x, y, w, h, (u32)BG_MAP(25) - VRAM);
 }
 
-#define LANGUAGE_TILES(lang) ((lang) * 16 + 0x28)
+#define LANGUAGE_TILES(lang) ((lang) * 16 + 40)
 
 /* Writes a wide sprite, 32x8 (size 1) or 32x16 (size 2) pixels, and goes on to the next OAM entry */
 #define PUT_WIDE_SPRITE(oam, x, y, size, tile, prio, palette) \

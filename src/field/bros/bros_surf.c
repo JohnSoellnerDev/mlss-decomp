@@ -586,8 +586,8 @@ void bros_step_surf(struct Room *room)
                                 break;
                             }
                             reachesLand = true;
-                            tileX = WHOLE_PIXELS(tileX + 0xFF);
-                            tileY = WHOLE_PIXELS(tileY + 0xFF);
+                            tileX = WHOLE_PIXELS(tileX + ONE_PIXEL - 1);
+                            tileY = WHOLE_PIXELS(tileY + ONE_PIXEL - 1);
                             for (i = 2; i != 0; i--)
                             {
                                 struct MapTile *tile =

@@ -297,7 +297,7 @@ void bros_step_mini(struct Room *room)
             if (room->back->sprite->frameTime == room->animSpeed)
                 room->front->sprite->scaleY = gShrinkHammerHeights[room->back->sprite->frame];
             if (room->front->sprite->scaleY < FIXED(1))
-                room->front->spriteOfsY = 0xFF;
+                room->front->spriteOfsY = -1;
             if (!room->back->sprite->flags.animDone)
                 break;
             room->timer = 20;
@@ -345,7 +345,7 @@ void bros_step_mini(struct Room *room)
             if (luigi->sprite->frameTime == room->animSpeed << room->fastMoves)
                 mario->sprite->scaleY = gGrowHammerHeights[room->back->sprite->frame];
             if (mario->sprite->scaleY < FIXED(1))
-                mario->spriteOfsY = 0xFF;
+                mario->spriteOfsY = -1;
             if (!luigi->sprite->flags.animDone)
                 break;
             luigi->action = mario->action = BRO_GROW_FLAT;

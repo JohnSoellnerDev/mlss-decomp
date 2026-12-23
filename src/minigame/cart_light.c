@@ -76,7 +76,7 @@ void cart_light_update(struct CartLight *light, u32 unused)
             if (light->scale < 0)
                 light->scale = 0;
         }
-        evb = light->scale / 0x1000 + 1;
+        evb = light->scale / 4096 + 1;
         REG_BUF_BLDALPHA = BLDALPHA_BLEND(8, evb);
     }
 }

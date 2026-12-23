@@ -19,6 +19,7 @@
 #include "struct/sprite.h"
 #include "struct/sys.h"
 #include "struct/task.h"
+#include "struct/text_obj.h"
 #include "struct/text_printer.h"
 #include "struct/title_screen.h"
 #include "system/dma_queue.h"
@@ -99,12 +100,12 @@ struct FormatScreen *format_screen_create(struct FormatScreen *screen, u8 prio, 
         heap_delete_array(gfx);
     map = heap_new_array(BG_MAP_SIZE, 1, gHeapTagFormatBarMap, 1);
     for (i = 0; i < 16; i++)
-        map[0x167 + i] = 0x106C + i;
+        map[11 * 32 + 7 + i] = (TILEMAP_PALETTE(1) | 108) + i;
 
     CpuFastCopy(map, BG_MAP(29), BG_MAP_SIZE);
     if (map != NULL)
         heap_delete_array(map);
-    sprites_init(0x2000, 8, 0, 0);
+    sprites_init(256 * TILE_SIZE_4BPP, 8, 0, 0);
     screen->cursor = sprite_new(5, SPRITE_SAVE_MENU, 1, -1, -1, -1, -1);
     sprite_set_anim(screen->cursor, 0, -1, NULL, 0);
     sprite_turn_on(screen->cursor);
@@ -134,7 +135,7 @@ struct FormatScreen *format_screen_create(struct FormatScreen *screen, u8 prio, 
         y = gFormatTextY[(lang * 5) + page];
         boxW = gFormatPageSizes[(lang * 10) + (page * 2)];
         source = gFormatPageTexts[page][lang];
-        text[0] = 0xFF;
+        text[0] = TEXT_COMMAND;
         text[1] = 0x35;
         CpuCopy16(source + 2, text + 2, FORMAT_TEXT_SIZE - 2);
         text_printer_setup(screen->printer, screen->pageTiles + (page * FORMAT_PAGE_TILES), boxW, 0, 0, 0, 1,
@@ -504,7 +505,7 @@ void options_menu_open_page(struct OptionsMenu *menu, s32 w, s32 h)
 
     left = 15 - w / 2;
     top = 10 - h / 2;
-    popup_open(&menu->window, menu->windowMap, left, top, (u8)w, (u8)h, 0xC800);
+    popup_open(&menu->window, menu->windowMap, left, top, (u8)w, (u8)h, (u32)BG_MAP(25) - VRAM);
     menu->promptX = (left << 3) + (w << 2) - 16;
     menu->promptY = ((top + h) << 3) - 22;
 }

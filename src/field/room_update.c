@@ -564,7 +564,7 @@ void room_update(struct Room *room)
     {
         u8 *text = room->gfx->message;
 
-        field_script_show_window((u32)room->script, !room->messageAtBottom ? 4 : 0x74, text, 0);
+        field_script_show_window((u32)room->script, !room->messageAtBottom ? 4 : 116, text, 0);
         room->messageDue = 0;
     }
 }

@@ -1308,7 +1308,7 @@ void cart_tutorial_show_text(struct CartTutorialStep *step, u8 *text)
 {
     s32 x = (step->guide->pos.x - gCartGame->scroll.pos.x) >> 8;
 
-    dialog_say(gCartGame->window, text, x, 0x50, 1);
+    dialog_say(gCartGame->window, text, x, 80, 1);
 }
 
 /* Runs the text window; 1 until its text was read. */

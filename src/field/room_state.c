@@ -352,8 +352,8 @@ void room_load_tiles(struct Room *room, u16 bank)
 /* Copies the tiles of the popups and the buttons to the video memory. */
 void room_copy_shared_tiles(struct Room *room)
 {
-    dma_copy_or_queue(room->gfx->tiles[0]->dst, OBJ_TILES(0x20), 38 * TILE_SIZE_4BPP, 32, DMA_NEXT_VBLANK);
-    dma_copy_or_queue(room->gfx->tiles[3]->dst, OBJ_TILES(0x46), 40 * TILE_SIZE_4BPP, 32, DMA_NEXT_VBLANK);
+    dma_copy_or_queue(room->gfx->tiles[0]->dst, OBJ_TILES(32), 38 * TILE_SIZE_4BPP, 32, DMA_NEXT_VBLANK);
+    dma_copy_or_queue(room->gfx->tiles[3]->dst, OBJ_TILES(70), 40 * TILE_SIZE_4BPP, 32, DMA_NEXT_VBLANK);
 }
 
 /* Unpacks the frames of the sprites that every room uses. */

@@ -107,7 +107,7 @@ struct DropBanner *endless_over_banner_init(struct DropBanner *banner)
     struct Sprite *sprite;
     s32 i;
 
-    DROP_BANNER_INIT(banner, BANNER_ANIM_ENDLESS_OVER, 0x3E);
+    DROP_BANNER_INIT(banner, BANNER_ANIM_ENDLESS_OVER, 62);
     return banner;
 }
 
@@ -231,7 +231,7 @@ struct ZoomBanner *zoom_banner_init(struct ZoomBanner *banner)
 
     sprite = sprite_new(4, SPRITE_CART_BANNERS, 1, -1, -1, -1, -1);
     banner->sprite = sprite;
-    BANNER_SET_LANGUAGE(banner->sprite, sprite, BANNER_ANIM_CLEARED, 0x21);
+    BANNER_SET_LANGUAGE(banner->sprite, sprite, BANNER_ANIM_CLEARED, 33);
     sprite_turn_on(banner->sprite);
     banner->sprite->x = SCREEN_WIDTH / 2;
     banner->sprite->y = BANNER_Y;
@@ -262,7 +262,7 @@ u32 zoom_banner_step(struct ZoomBanner *banner)
         break;
     case ZOOM_BANNER_SHRINK:
         zoom_banner_set_scale(banner, phase);
-        banner->angle += 0x400;
+        banner->angle += FULL_TURN / 64;
         if (phase > 96)
         {
             banner->timer = BANNER_HOLD_FRAMES;
@@ -290,7 +290,7 @@ struct DropBanner *game_over_banner_init(struct DropBanner *banner)
     struct Sprite *sprite;
     s32 i;
 
-    DROP_BANNER_INIT(banner, BANNER_ANIM_GAME_OVER, 0x4A);
+    DROP_BANNER_INIT(banner, BANNER_ANIM_GAME_OVER, 74);
     return banner;
 }
 

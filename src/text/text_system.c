@@ -41,7 +41,7 @@ void *emotes_init(struct Emotes *emotes)
 
     emote = emotes->entries = heap_alloc_block(1, EMOTE_COUNT * sizeof(struct Emote), gHeapTagEmotes);
     MEM_FILL(0, emote, EMOTE_COUNT * sizeof(struct Emote));
-    obj_palettes_load(7, PALETTES_BUBBLES, 1, 0, 0, &slotMask, 0xF);
+    obj_palettes_load(7, PALETTES_BUBBLES, 1, 0, 0, &slotMask, 15);
     for (i = EMOTE_COUNT; i > 0; i--, emote++)
     {
         emote->object = NO_EMOTE_OBJECT;

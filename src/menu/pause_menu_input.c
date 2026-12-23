@@ -249,7 +249,7 @@ u8 pause_overview_input(struct PauseMenu *menu)
             menu->transActive = 1;
             menu->layers->state = SLIDE_TO_PAGE;
             PAUSE_LAYER_START(menu->layers[1], menu->vramEnd, -136, -16, -80, 9, 1);
-            PAUSE_LAYER_START(menu->layers[2], menu->vramEnd + 0x1000, 0, 2, 80, -6, 0);
+            PAUSE_LAYER_START(menu->layers[2], menu->vramEnd + 2 * BG_MAP_SIZE, 0, 2, 80, -6, 0);
             menu->redraw = PAUSE_REDRAW_ALLOC;
             PAUSE_TITLE_TO_TOP(menu);
         }
@@ -263,8 +263,8 @@ u8 pause_overview_input(struct PauseMenu *menu)
             PAUSE_LOAD_MAP(menu, 10, 3);
             menu->bgBase[3] = menu->vramEnd;
             menu->bgBase[4] = menu->vramEnd + BG_MAP_SIZE;
-            menu->bgBase[5] = menu->vramEnd + 0x1000;
-            menu->bgBase[6] = menu->vramEnd + 0x1800;
+            menu->bgBase[5] = menu->vramEnd + 2 * BG_MAP_SIZE;
+            menu->bgBase[6] = menu->vramEnd + 3 * BG_MAP_SIZE;
             menu->dispcnt = PAUSE_DISPCNT(DISPCNT_BG2_ON | DISPCNT_WIN0_ON);
             REG_BUF_WININ = WIN_BG0 | WIN_BG1 | WIN_BG3 | WIN_OBJ;
             menu->transActive = 1;
@@ -284,8 +284,8 @@ u8 pause_overview_input(struct PauseMenu *menu)
             PAUSE_LOAD_MAP(menu, 6, 3);
             menu->bgBase[3] = menu->vramEnd;
             menu->bgBase[4] = menu->vramEnd + BG_MAP_SIZE;
-            menu->bgBase[5] = menu->vramEnd + 0x1000;
-            menu->bgBase[6] = menu->vramEnd + 0x1800;
+            menu->bgBase[5] = menu->vramEnd + 2 * BG_MAP_SIZE;
+            menu->bgBase[6] = menu->vramEnd + 3 * BG_MAP_SIZE;
             menu->dispcnt = PAUSE_DISPCNT(DISPCNT_BG2_ON | DISPCNT_WIN0_ON);
             REG_BUF_WININ = WIN_BG0 | WIN_BG3 | WIN_OBJ;
             menu->transActive = 1;
@@ -830,14 +830,14 @@ u8 pause_gear_input(struct PauseMenu *menu)
                          gear_equip(cat, tables[cat][menu->gearCursor], menu->gearBro, 1))
                 {
                     menu->gearSwap = 1;
-                    menu->iconPath[0][0] = 0x64;
+                    menu->iconPath[0][0] = 100;
                     menu->iconPath[0][1] = menu->gearScroll * 11 + 24;
-                    menu->iconPath[2][0] = 0x64;
+                    menu->iconPath[2][0] = 100;
                     menu->iconPath[2][1] = 8;
-                    menu->iconPath[1][0] = 0x50;
+                    menu->iconPath[1][0] = 80;
                     menu->iconPath[1][1] = DIV(menu->iconPath[0][1] + menu->iconPath[2][1], 2);
-                    spline_path_start(menu->spline, menu->iconPath[0], 3, 0x1000);
-                    menu->iconX = 0x6400;
+                    spline_path_start(menu->spline, menu->iconPath[0], 3, FIXED(16));
+                    menu->iconX = PIXELS(100);
                     menu->iconY = PIXELS(menu->gearScroll * 11 + 24);
                     play_sound(SE_MENU_CONFIRM, -1);
                 }

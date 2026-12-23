@@ -112,7 +112,7 @@ void bros_step_high_jump(struct Room *room)
         {
             BROS_SET_ACTION(room, BRO_HIGH_JUMP_LEAVE);
         }
-        room->front->spriteOfsY = 0xFF;
+        room->front->spriteOfsY = -1;
         room->back->shadowKind = SHADOW_NONE;
         room->curveStep = 0;
         room->back->heading = room->front->heading;

@@ -205,7 +205,7 @@ void frame_update(void)
     }
     else
     {
-        intr_wait(1, 0x80);
+        intr_wait(1, IRQ_SERIAL);
     }
 
     gSys.vblankCount = 0;

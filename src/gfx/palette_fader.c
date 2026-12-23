@@ -24,8 +24,8 @@ struct PaletteAnim
     u16 extra; /* bits 0-3 and 4-7: the two extra colours */
     u16 extraFrames;
     u16 id;
-    u16 altColours[2][0x10];
-    u16 altColours2[2][0x10];
+    u16 altColours[2][16];
+    u16 altColours2[2][16];
 };
 
 /* PaletteSlot.timer and extraTimer: that half of a slot that runs once is over; the slot is freed when both
@@ -353,7 +353,7 @@ u16 palette_anim_find(struct PaletteFader *unused, u16 spriteId)
     case 9:
         entries = gPaletteAnimsA;
         count = 2;
-        table = 0xA;
+        table = 10;
         break;
     case 4:
         entries = gPaletteAnims6;
@@ -456,7 +456,7 @@ void palette_fader_step(struct PaletteFader *fader)
             rem = MOD(slot->timer, colors[0]);
             if (rem != 0)
                 break;
-            fader->rotate(SLOT_PALETTE(fader), slot->colours, slot->rows.first, slot->altRow.last, 0x10,
+            fader->rotate(SLOT_PALETTE(fader), slot->colours, slot->rows.first, slot->altRow.last, 16,
                           slot->extraTimer);
             slot->extraTimer++;
             if (slot->altRow.last < slot->extraTimer)
@@ -479,7 +479,7 @@ void palette_fader_step(struct PaletteFader *fader)
                 colors[0] = slot->frames;
             if (MOD(slot->timer, colors[0]) != 0)
                 break;
-            fader->rotate(SLOT_PALETTE(fader), slot->colours, slot->rows.first, slot->altRow.last, 0x10,
+            fader->rotate(SLOT_PALETTE(fader), slot->colours, slot->rows.first, slot->altRow.last, 16,
                           slot->extraTimer);
             if (slot->direction == -1 && slot->extraTimer == 0)
                 slot->direction = 1;
@@ -638,19 +638,19 @@ void palette_fader_step(struct PaletteFader *fader)
                 switch (slot->phase.step)
                 {
                 case 0:
-                    fader->blendRows(SLOT_PALETTE(fader), slot->colours, slot->altColours, 0x10,
+                    fader->blendRows(SLOT_PALETTE(fader), slot->colours, slot->altColours, 16,
                                      BLEND_LEVEL(slot->timer, slot->frames));
                     break;
                 case 1:
-                    fader->blendRows(SLOT_PALETTE(fader), slot->altColours, slot->altColours2, 0x10,
+                    fader->blendRows(SLOT_PALETTE(fader), slot->altColours, slot->altColours2, 16,
                                      BLEND_LEVEL(slot->timer, slot->frames));
                     break;
                 case 2:
-                    fader->blendRows(SLOT_PALETTE(fader), slot->altColours2, slot->colours, 0x10,
+                    fader->blendRows(SLOT_PALETTE(fader), slot->altColours2, slot->colours, 16,
                                      BLEND_LEVEL(slot->timer, slot->frames));
                     break;
                 case 3:
-                    fader->blendRows(SLOT_PALETTE(fader), slot->altColours, slot->colours, 0x10,
+                    fader->blendRows(SLOT_PALETTE(fader), slot->altColours, slot->colours, 16,
                                      BLEND_LEVEL(slot->timer, slot->frames));
                     break;
                 }
@@ -879,7 +879,7 @@ void palette_fader_blend_rows(struct PaletteFader *fader, u16 *src, u16 *dst, u1
         }
         else
         {
-            fader->blend(fader->extraDst, fader->extraSrc, colour, 0xA0, level);
+            fader->blend(fader->extraDst, fader->extraSrc, colour, 160, level);
         }
     }
 }

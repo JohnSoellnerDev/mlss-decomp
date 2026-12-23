@@ -98,8 +98,8 @@ void super_fly_chase(struct Room *room, struct FieldObj *enemy)
 
 void super_fly_enter_chase(struct Room *room, struct FieldObj *enemy)
 {
-    enemy_load_wander(enemy, 0x15);
-    enemy_load_area_bytes(enemy, 0x28);
+    enemy_load_wander(enemy, 21);
+    enemy_load_area_bytes(enemy, 40);
     enemy->ai.state = super_fly_chase;
     enemy->ai.steps.now = super_fly_start_chase_hop;
     enemy->ai.steps.next = super_fly_start_chase_hop;

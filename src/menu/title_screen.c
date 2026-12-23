@@ -457,11 +457,11 @@ void title_update(struct TitleScreen *title)
                     }
                     break;
                 case 4:
-                    if (title->frame < 0xFFFF)
+                    if (title->frame < U16_MAX)
                     {
                         switch (title->frame)
                         {
-                        case 0x20:
+                        case 32:
                             title->zooms[1].t = 0x9A6;
                             title->zooms[1].y = PIXELS(146);
                             title->zooms[1].scaleX = ZOOM_SMALL;
@@ -477,7 +477,7 @@ void title_update(struct TitleScreen *title)
                             sprite_turn_on(title->sprites[TITLE_ZOOM1]);
                             title->parts[2] = 0;
                             break;
-                        case 0x40:
+                        case 64:
                             title->zooms[2].t = 0x799;
                             title->zooms[2].y = PIXELS(143);
                             title->zooms[2].scaleX = ZOOM_SMALL;
@@ -690,7 +690,7 @@ void title_update(struct TitleScreen *title)
                         sprite_set_anim(title->sprites[TITLE_HERO], 4, 0, NULL, 0);
                         title->parts[0] = -1;
                     }
-                    if (title->frame < 0xFFFF)
+                    if (title->frame < U16_MAX)
                     {
                         if (title->frame == 15)
                         {
@@ -896,7 +896,7 @@ void title_record_update(struct TitleRecord *record)
         {
             node->attr0 = top - 34;
             node->attr1 = 43 + i * 7;
-            node->attr2 = (record->score[i] + 0x2C) | OAM_PALETTE(2) | OAM_PRIORITY(1);
+            node->attr2 = (record->score[i] + 44) | OAM_PALETTE(2) | OAM_PRIORITY(1);
             node->attr3 = 0;
             node->key = OAM_KEY_PRIORITY(1);
             node = node->next;
@@ -907,7 +907,7 @@ void title_record_update(struct TitleRecord *record)
         {
             node->attr0 = bottom - 21;
             node->attr1 = 64 + j * 7;
-            node->attr2 = (record->phase[j] + 0x2C) | OAM_PALETTE(2) | OAM_PRIORITY(1);
+            node->attr2 = (record->phase[j] + 44) | OAM_PALETTE(2) | OAM_PRIORITY(1);
             node->attr3 = 0;
             node->key = OAM_KEY_PRIORITY(1);
             node = node->next;

@@ -275,13 +275,13 @@ void pause_menu_step(struct PauseMenu *menu)
             s32 font;
 
             menu->area[room->leader] = gAreaEntryTable[room->room].layout;
-            if (room->together || room->leftBro == 0x1F)
+            if (room->together || room->leftBro == NO_BRO_LEFT)
                 menu->area[1 - room->leader] = gAreaEntryTable[room->room].layout;
             else
                 menu->area[1 - room->leader] = gAreaEntryTable[room->leftBroRoom].layout;
             if (menu->area[room->leader] == 0)
             {
-                menu->mapForm = 0xFF;
+                menu->mapForm = NO_MAP;
             }
             else
             {
@@ -295,12 +295,14 @@ void pause_menu_step(struct PauseMenu *menu)
                             menu->labelGfx[n] = NULL;
                             break;
                         }
-                        if (menu->area[room->leader] == 0x35 && read_var(VAR_MAP_GOAL) == 0x10)
+                        if (menu->area[room->leader] == PLACE_SE_BEANBEAN_WOOHOO &&
+                            read_var(VAR_MAP_GOAL) == PLACE_WOOHOO_HOONIVERSITY)
                         {
                             menu->labelGfx[n] = NULL;
                             break;
                         }
-                        if (menu->area[room->leader] == 2 && read_var(VAR_MAP_GOAL) == 3)
+                        if (menu->area[room->leader] == PLACE_HOOHOO_VILLAGE &&
+                            read_var(VAR_MAP_GOAL) == PLACE_HOOHOO_MOUNTAIN)
                         {
                             menu->labelGfx[n] = NULL;
                             break;
@@ -419,16 +421,16 @@ void pause_menu_step(struct PauseMenu *menu)
         menu->work = heap_alloc_block(1, menu->gfxSize, gHeapTagPauseMenuGfx);
         gRamDecompressRoutine(menu->packed, menu->work);
         menu->packed = menu_gfx_get(gSys.lang + MENU_GFX_SPRITES_LANG, NULL);
-        unpack_to(menu->packed, menu->work + 0x1400, 0);
+        unpack_to(menu->packed, menu->work + 160 * TILE_SIZE_4BPP, 0);
         menu->task.state = PAUSE_COPY_SPRITES;
         break;
     case PAUSE_COPY_SPRITES:
-        CpuCopy32(menu->work, OBJ_TILES(0x20), menu->gfxSize);
+        CpuCopy32(menu->work, OBJ_TILES(32), menu->gfxSize);
         heap_free(menu->work);
         menu->task.state = PAUSE_INIT_SPRITES;
         break;
     case PAUSE_INIT_SPRITES:
-        sprites_init(menu->gfxSize + 0x400, 0, 0, 0);
+        sprites_init(menu->gfxSize + 32 * TILE_SIZE_4BPP, 0, 0, 0);
         menu->task.state = PAUSE_MAKE_SPRITES;
         break;
     case PAUSE_MAKE_SPRITES:
@@ -443,8 +445,8 @@ void pause_menu_step(struct PauseMenu *menu)
         menu->script = script;
         script->task.parent = &menu->task;
         MEM_FILL(0, BG_TILES(2, 0), BG_CHAR_SIZE);
-        menu->textHeap = menu_script_init_text(menu->script, 0, 0xF, (u32)BG_TILES(2, 0), 0x4B00,
-                                               menu->textMap, 0, 0x7000, 0xF, 0);
+        menu->textHeap = menu_script_init_text(menu->script, 0, 15, (u32)BG_TILES(2, 0), 600 * TILE_SIZE_4BPP,
+                                               menu->textMap, 0, TILEMAP_PALETTE(7), 15, 0);
         menu->redraw = PAUSE_REDRAW_ALLOC;
         pause_texts_redraw(menu);
         if (!GAME_FLAG(FLAG_MAP) || menu->mode != PAUSE_MODE_PLAYER)
@@ -456,7 +458,7 @@ void pause_menu_step(struct PauseMenu *menu)
     case PAUSE_LOAD_MAP_PICTURE:
         menu->mapPicture =
             NEW(map_picture_init(heap_new(sizeof(struct MapPicture), 0, gHeapTagPauseMenuMap, 1), 8,
-                                 gHeapTagPauseMenuMap, 0x200, 7));
+                                 gHeapTagPauseMenuMap, MAP_OF_THE_WORLD, 7));
         menu->task.state = PAUSE_UNPACK_TILES;
         break;
     case PAUSE_UNPACK_TILES:
@@ -466,7 +468,7 @@ void pause_menu_step(struct PauseMenu *menu)
         menu->work = heap_alloc_block(1, menu->mapSize, gHeapTagPauseMenuGfx);
         gRamDecompressRoutine(menu->packed, menu->work);
         menu->packed = menu_gfx_get(gSys.lang + MENU_GFX_PAUSE_BG_LANG, NULL);
-        unpack_to(menu->packed, menu->work + 0x3800, 0);
+        unpack_to(menu->packed, menu->work + 448 * TILE_SIZE_4BPP, 0);
         menu->task.state = PAUSE_COPY_TILES;
         break;
     case PAUSE_COPY_TILES:

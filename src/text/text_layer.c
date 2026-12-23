@@ -54,7 +54,7 @@ struct TextLayer *text_layer_init(struct TextLayer *layer, u32 regionBase, u32 r
     layer->heap = tile_heap_init(table, regionBase, regionSize, recordCount);
     block = (u32)heap_alloc_block(1, regionSize + 32, gHeapTagTextTileBuffer);
     layer->state->tileBlock = (u8 *)block;
-    aligned = (block + 0x1F) & 0xFFFFFFE0;
+    aligned = (block + 31) & ~31;
     layer->state->bufferOffset = aligned - regionBase;
     layer->state->frameTiles = gTextFrameTiles;
     return layer;
@@ -994,7 +994,7 @@ void text_cursor_draw(struct TextLayer *layer, struct TextCursor *cursor)
                         }
                         break;
                     }
-                    *oam++ = (cursor->frame + 0x11) | (u32)OAM_PALETTE(15);
+                    *oam++ = (cursor->frame + 17) | (u32)OAM_PALETTE(15);
                     break;
                 case TEXT_CURSOR_HAND:
                     *oam++ = OAM_Y(screenY - 8);

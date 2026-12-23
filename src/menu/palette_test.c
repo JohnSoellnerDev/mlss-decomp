@@ -41,7 +41,7 @@ struct PaletteTest *palette_test_init(struct PaletteTest *test, u8 prio, const u
     child->drawn = 0;
     test->toggle = child;
     test->fader = palette_fader_init(heap_new(sizeof(struct PaletteFader), 0, gHeapTagPaletteTestFader, 0), 8,
-                                     gHeapTagPaletteTestFader, 0x10);
+                                     gHeapTagPaletteTestFader, 16);
     test->toggle->task.parent = &test->task;
     sprites_init(0, 0, 0, 0);
     sprite = sprite_new(0, BRO_SPRITE_MARIO, 0, -1, -1, -1, -1);

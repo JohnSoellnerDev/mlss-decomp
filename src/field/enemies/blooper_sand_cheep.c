@@ -882,7 +882,7 @@ void buried_fish_shake(struct Room *room, struct FieldObj *enemy, struct EnemySt
             enemy->posX -= PIXELS(4);
         enemy->speedX = enemy->posX - enemy->prev.posX;
         enemy->moveTime = 0;
-        if (ai->timer < 0xFFFF)
+        if (ai->timer < U16_MAX)
             ai->timer++;
         ai->bit2 = !ai->bit2;
     }

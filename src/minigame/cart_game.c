@@ -121,27 +121,27 @@ extern const u8 gHeapTagCartLight[];
 extern const u8 gHeapTagCartStep[];
 
 /* Makes a palette of the BG buffer brighter: num / 2 times every channel */
-#define BRIGHTEN_PALETTE(pal, num)                                    \
-    {                                                                 \
-        s32 i;                                                        \
-                                                                      \
-        for (i = 0; i < 16; i++)                                      \
-        {                                                             \
-            u16 *color = (u16 *)(i * 2 + (pal) * 0x20 + BG_PLTT_BUF); \
-            u16 old = *color;                                         \
-            u16 r, g, b;                                              \
-                                                                      \
-            b = ((old >> 10) & 0x1F) * (num) / 2;                     \
-            if (b > 31)                                               \
-                b = 31;                                               \
-            g = ((old >> 5) & 0x1F) * (num) / 2;                      \
-            if (g > 31)                                               \
-                g = 31;                                               \
-            r = (old & 0x1F) * (num) / 2;                             \
-            if (r > 31)                                               \
-                r = 31;                                               \
-            *color = r | (g << 5) | (b << 10);                        \
-        }                                                             \
+#define BRIGHTEN_PALETTE(pal, num)                                            \
+    {                                                                         \
+        s32 i;                                                                \
+                                                                              \
+        for (i = 0; i < 16; i++)                                              \
+        {                                                                     \
+            u16 *color = (u16 *)(i * 2 + (pal) * PALETTE_SIZE + BG_PLTT_BUF); \
+            u16 old = *color;                                                 \
+            u16 r, g, b;                                                      \
+                                                                              \
+            b = ((old >> 10) & 0x1F) * (num) / 2;                             \
+            if (b > 31)                                                       \
+                b = 31;                                                       \
+            g = ((old >> 5) & 0x1F) * (num) / 2;                              \
+            if (g > 31)                                                       \
+                g = 31;                                                       \
+            r = (old & 0x1F) * (num) / 2;                                     \
+            if (r > 31)                                                       \
+                r = 31;                                                       \
+            *color = r | (g << 5) | (b << 10);                                \
+        }                                                                     \
     }
 
 static inline struct Task *draw_task_init(struct Task *task, u8 prio, const u8 *tag)
@@ -223,7 +223,7 @@ struct CartGame *cart_game_init(struct CartGame *game, u8 kind, const u8 *tag)
         CpuFastCopy(gCartPaletteBright, BG_PALETTE(0), BG_PLTT_SIZE);
     else
         CpuFastCopy(gCartPalette, BG_PALETTE(0), BG_PLTT_SIZE);
-    BG_PALETTE(0)[0] = 0x190;
+    BG_PALETTE(0)[0] = RGB(16, 12, 0);
 
     for (pal = 0; pal < 16; pal++)
     {
