@@ -14,6 +14,7 @@
 #include "gfx/archive.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
+#include "struct/actor_touch_flags.h"
 #include "struct/battle_sound.h"
 #include "struct/battle_work.h"
 #include "struct/obj_list_head.h"
@@ -23,6 +24,27 @@
 #include "struct/world.h"
 #include "system/ram_routines.h"
 #include "system/sound.h"
+
+enum WigglerAction
+{
+    WIGGLER_STANDS = 0,
+    WIGGLER_WALKS_UP = 2,
+    WIGGLER_RUNS_ON_THE_SPOT = 3,
+    WIGGLER_RUNS = 5,
+    WIGGLER_LIFTS_HEAD = 6,
+    WIGGLER_STEAMS = 7, /* its head bobs up and down */
+    WIGGLER_REARS_UP = 8,
+    WIGGLER_STANDS_UPRIGHT = 9,
+    WIGGLER_DROPS = 10,
+    WIGGLER_LANDS = 11
+};
+
+enum WigglerEffect
+{
+    EFFECT_WIGGLER_RUNS = 0xD1D, /* dust behind it */
+    EFFECT_WIGGLER_STEAMS = 0xD26, /* smoke to both sides, with a sound */
+    EFFECT_WIGGLER_LANDS = 0xD5F /* a ring of dust, the map shakes, with a sound */
+};
 
 struct TileNode
 {
@@ -65,7 +87,7 @@ struct LayerTileTask
         if ((self->timer << 7) >= distance)                                          \
         {                                                                            \
             play_sound(SE_APPARITION, -1);                                           \
-            sprite_set_action(self, 3, 0, 0);                                        \
+            sprite_set_action(self, WIGGLER_RUNS_ON_THE_SPOT, 0, 0);                 \
             self->timer = 0;                                                         \
             target = self->target;                                                   \
             self->posX = target->baseX + WIGGLER_DISTANCE;                           \
@@ -82,7 +104,7 @@ struct LayerTileTask
                                                                                  \
         if (++self->timer >= frames)                                             \
         {                                                                        \
-            sprite_set_action(self, 5, 0, 0);                                    \
+            sprite_set_action(self, WIGGLER_RUNS, 0, 0);                         \
             play_sound(SE_ENEMY_ROLL, -1);                                       \
             entry = self->part->link;                                            \
             while (1)                                                            \
@@ -99,8 +121,8 @@ struct LayerTileTask
                 part->work.vars[1] = self->work.vars[1];                         \
                 part->work.vars[2] = self->work.vars[2];                         \
                 contact_list_add_enemy(part);                                    \
-                part->handlers[1] = wiggler_part_contact_jump;                   \
-                part->handlers[2] = NULL;                                        \
+                part->handlers[CONTACT_JUMP] = wiggler_part_contact_jump;        \
+                part->handlers[CONTACT_HAMMER] = NULL;                           \
                 if (entry == self->part)                                         \
                     break;                                                       \
                 entry = entry->link;                                             \
@@ -122,11 +144,11 @@ struct LayerTileTask
         if (self->timer > 5)                                                           \
         {                                                                              \
             self->timer = 0;                                                           \
-            effect_spawn_at(0xD1D, BASE_PX(self), self);                               \
+            effect_spawn_at(EFFECT_WIGGLER_RUNS, BASE_PX(self), self);                 \
         }                                                                              \
-        if (self->sprite->x < -0x30)                                                   \
+        if (self->sprite->x < -48)                                                     \
         {                                                                              \
-            self->posX = (battle_map_camera_x(gWorld->battleMap) << 8) + (0x120 << 8); \
+            self->posX = PIXELS(battle_map_camera_x(gWorld->battleMap)) + PIXELS(288); \
             self->posY = self->part->homeY;                                            \
             node = self->part->link;                                                   \
             for (;;)                                                                   \
@@ -245,9 +267,9 @@ void wiggler_stamp_wave(struct Actor *self)
 
     if (self->sprite->flags.animDone)
     {
-        sprite_set_action(self, 0xB, 0, 0);
-        effect_spawn_at(0xD5F, BASE_PX(self), self);
-        trail = actor_spawn(self->part, 0, TO_PIXELS(self->baseX) - 0x14, TO_PIXELS(self->baseY) - 8,
+        sprite_set_action(self, WIGGLER_LANDS, 0, 0);
+        effect_spawn_at(EFFECT_WIGGLER_LANDS, BASE_PX(self), self);
+        trail = actor_spawn(self->part, 0, TO_PIXELS(self->baseX) - 20, TO_PIXELS(self->baseY) - 8,
                             TO_PIXELS(self->baseZ), 1, 1);
         self->child = trail;
         trail->work.circle.radius = 0;
@@ -293,7 +315,7 @@ void wiggler_wave_spread(struct Actor *self)
         WAVE_DISTANCE(self, bro);
         WAVE_HITS(self, bro, !other->body.mode.hurt);
     }
-    if (radius > 0xC7)
+    if (radius >= 200)
     {
         sound_stop_song(SE_QUAKE);
         actor_release(self);
@@ -347,13 +369,13 @@ void wiggler_stamp_end(struct Actor *self)
 
 void wiggler_stamp_rear_up(struct Actor *self)
 {
-    sprite_set_action(self, 6, 0, 0);
+    sprite_set_action(self, WIGGLER_LIFTS_HEAD, 0, 0);
     self->state = wiggler_stamp_wave_feet;
 }
 
 void wiggler_run_approach(struct Actor *self)
 {
-    sprite_set_action(self, 2, 0, 0);
+    sprite_set_action(self, WIGGLER_WALKS_UP, 0, 0);
     self->timer = 0;
     self->targetX = self->baseX;
     self->targetY = self->baseY;
@@ -372,16 +394,16 @@ void wiggler_hurt_run(struct Actor *self)
         self->savedState = self->state;
         self->state = wiggler_hurt_run;
     }
-    if (self->sprite->anim == 0)
+    if (self->sprite->anim == WIGGLER_STANDS)
     {
-        sprite_set_action(self, 5, 0, 0);
+        sprite_set_action(self, WIGGLER_RUNS, 0, 0);
         self->state = self->savedState;
     }
 }
 
 void wiggler_run_slow_approach(struct Actor *self)
 {
-    sprite_set_action(self, 2, 0, 0);
+    sprite_set_action(self, WIGGLER_WALKS_UP, 0, 0);
     self->timer = 0;
     self->targetX = self->baseX;
     self->targetY = self->baseY;
@@ -392,8 +414,8 @@ void wiggler_stamp_wave_feet(struct Actor *self)
 {
     if (self->sprite->flags.animDone)
     {
-        sprite_set_action(self, 7, 0, 0);
-        effect_spawn_at(0xD26, BASE_PX(self), self);
+        sprite_set_action(self, WIGGLER_STEAMS, 0, 0);
+        effect_spawn_at(EFFECT_WIGGLER_STEAMS, BASE_PX(self), self);
         self->state = wiggler_stamp_wave_feet_2;
     }
 }
@@ -402,7 +424,7 @@ void wiggler_stamp_wave_feet_2(struct Actor *self)
 {
     if (self->sprite->flags.animDone)
     {
-        sprite_set_action(self, 8, 0, 0);
+        sprite_set_action(self, WIGGLER_REARS_UP, 0, 0);
         self->state = wiggler_stamp_wave_feet_3;
     }
 }
@@ -411,7 +433,7 @@ void wiggler_stamp_wave_feet_3(struct Actor *self)
 {
     if (self->sprite->flags.animDone)
     {
-        sprite_set_action(self, 9, 0, 0);
+        sprite_set_action(self, WIGGLER_STANDS_UPRIGHT, 0, 0);
         self->state = wiggler_stamp_drop;
     }
 }
@@ -420,7 +442,7 @@ void wiggler_stamp_drop(struct Actor *self)
 {
     if (self->sprite->flags.animDone)
     {
-        sprite_set_action(self, 0xA, 0, 0);
+        sprite_set_action(self, WIGGLER_DROPS, 0, 0);
         self->state = wiggler_stamp_wave;
     }
 }

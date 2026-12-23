@@ -11,12 +11,50 @@
 #include "struct/actor.h"
 #include "struct/actor_part.h"
 #include "struct/actor_touch_flags.h"
+#include "struct/battle_sound.h"
 #include "struct/sprite.h"
 #include "struct/sprite_node.h"
 #include "system/sound.h"
 
-#define SE_YOYO 0x89
-#define SE_YOYO_TURN 0x41
+enum YoBroAction
+{
+    YO_BRO_THROWS_RED = 4,
+    YO_BRO_WAITS_FOR_RED = 5,
+    YO_BRO_CATCHES_RED = 6,
+    YO_BRO_THROWS_GREEN = 7,
+    YO_BRO_WAITS_FOR_GREEN = 8,
+    YO_BRO_CATCHES_GREEN = 9,
+    YO_BRO_HOLDS_OUT_RED = 10, /* and takes it back */
+    YO_BRO_HOLDS_OUT_GREEN = 11,
+    YO_BRO_WHIRLS_RED = 15,
+    YO_BRO_WHIRLS_GREEN = 16,
+    YO_BRO_FEINTS_RED = 17, /* whirls it the other way round */
+    YO_BRO_FEINTS_GREEN = 18
+};
+
+enum YoyoAction
+{
+    YOYO_FLIES = 0,
+    YOYO_GRINDS = 1 /* spins on the ground, sparks fly */
+};
+
+enum YoBroSprite
+{
+    SPRITE_RED_YOYO = 0x40A7, /* for Mario */
+    SPRITE_GREEN_YOYO = 0x40A8, /* for Luigi */
+    SPRITE_YOYO_STRING = 0x40A9 /* one link */
+};
+
+enum YoBroEffect
+{
+    EFFECT_YOYO_GRINDS_AT_MARIO = 0x20CD, /* four white sparks */
+    EFFECT_YOYO_GRINDS_AT_LUIGI = 0x20D5
+};
+
+enum YoBroSound
+{
+    SE_YOYO_GRINDS = 0x41 /* until it is stopped */
+};
 
 /* The action (or the sprite) for the bro it attacks. */
 #define FOR_BRO(obj, mario, luigi) (-(obj)->target->part->id != -PART_ID_MARIO ? (luigi) : (mario))
@@ -34,18 +72,19 @@ void yo_bro_yoyo_throw(struct Actor *obj)
 
     if (obj->sprite->flags.animDone)
     {
-        PLAY_ONCE(obj, FOR_BRO(obj, 5, 8));
-        yoyo = actor_spawn_child(obj, FOR_BRO(obj, 0x40A7, 0x40A8), NULL);
+        PLAY_ONCE(obj, FOR_BRO(obj, YO_BRO_WAITS_FOR_RED, YO_BRO_WAITS_FOR_GREEN));
+        yoyo = actor_spawn_child(obj, FOR_BRO(obj, SPRITE_RED_YOYO, SPRITE_GREEN_YOYO), NULL);
         yoyo->posX = yoyo->baseX = obj->baseX - PIXELS(27);
         yoyo->posY = yoyo->baseY = obj->baseY + PIXELS(2);
         yoyo->posZ = yoyo->baseZ = obj->baseZ + PIXELS(15);
         yoyo->drawDepth = obj->drawDepth - 1;
         yoyo->state = yoyo_start;
         yoyo->showFlags.shadow = 1;
-        string = actor_spawn(obj->part, 0x40A9, TO_PIXELS(obj->baseX) - 0xE, TO_PIXELS(obj->baseY) - 1,
-                             TO_PIXELS(obj->baseZ) + 0x10, obj->sprite->oam.flipX, 1);
+        string =
+            actor_spawn(obj->part, SPRITE_YOYO_STRING, TO_PIXELS(obj->baseX) - 14, TO_PIXELS(obj->baseY) - 1,
+                        TO_PIXELS(obj->baseZ) + 16, obj->sprite->oam.flipX, 1);
         yoyo->child = string;
-        sprite_set_action(string, 0, 0, 0);
+        sprite_set_action(string, ONLY_ACTION, 0, 0);
         string->state = yoyo_string_update;
         string->showFlags.shadow = 0;
         /* the string itself counts as the node before the first */
@@ -85,14 +124,14 @@ void yoyo_string_update(struct Actor *obj)
     baseY = targetY - ONE_PIXEL;
     baseZ = node->z + PIXELS(16);
     stepX = anchor->x - baseX;
-    targetY += 0x100;
+    targetY += ONE_PIXEL;
     stepY = anchor->y - targetY;
     stepZ = anchor->z - baseZ;
     for (node = ACTOR_NODE(obj), i = 1; node != NULL; node = node->next, i++)
     {
-        node->x = (stepX * i) / 6 + baseX;
-        node->y = (stepY * i) / 6 + baseY;
-        node->z = (stepZ * i) / 6 + baseZ;
+        node->x = (stepX * i) / (YOYO_STRING_NODES + 1) + baseX;
+        node->y = (stepY * i) / (YOYO_STRING_NODES + 1) + baseY;
+        node->z = (stepZ * i) / (YOYO_STRING_NODES + 1) + baseZ;
     }
 }
 
@@ -106,7 +145,7 @@ void yoyo_start(struct Actor *obj)
     contact_list_add_enemy(obj);
     obj->handlers[CONTACT_JUMP] = yoyo_on_jump;
     obj->state = yoyo_fly;
-    play_sound(SE_YOYO, -1);
+    play_sound(SE_THROW_RELEASE, -1);
 }
 
 /* Waits until the yo-yo is back. */
@@ -114,7 +153,7 @@ void yo_bro_yoyo_catch(struct Actor *obj)
 {
     if (obj->child == NULL)
     {
-        PLAY_ONCE(obj, FOR_BRO(obj, 6, 9));
+        PLAY_ONCE(obj, FOR_BRO(obj, YO_BRO_CATCHES_RED, YO_BRO_CATCHES_GREEN));
         obj->state = yo_bro_yoyo_end;
     }
 }
@@ -136,18 +175,19 @@ void yoyo_fly(struct Actor *obj)
 {
     if (path_step(obj) == 0)
     {
-        sprite_set_action(obj, 1, 0, 0);
+        sprite_set_action(obj, YOYO_GRINDS, 0, 0);
         path_set_frames(obj, 4);
-        effect_spawn_at(FOR_BRO(obj, 0x20CD, 0x20D5), BASE_PX(obj), obj);
+        effect_spawn_at(FOR_BRO(obj, EFFECT_YOYO_GRINDS_AT_MARIO, EFFECT_YOYO_GRINDS_AT_LUIGI), BASE_PX(obj),
+                        obj);
         obj->state = yoyo_turn;
-        sound_stop_song(SE_YOYO);
-        play_sound(SE_YOYO_TURN, -1);
+        sound_stop_song(SE_THROW_RELEASE);
+        play_sound(SE_YOYO_GRINDS, -1);
     }
 }
 
 void yo_bro_yoyo_feint(struct Actor *obj)
 {
-    PLAY_ONCE(obj, FOR_BRO(obj, 0x11, 0x12));
+    PLAY_ONCE(obj, FOR_BRO(obj, YO_BRO_FEINTS_RED, YO_BRO_FEINTS_GREEN));
     obj->state = yo_bro_yoyo_feint_end;
 }
 
@@ -161,9 +201,9 @@ void yo_bro_yoyo_end(struct Actor *obj)
 
 void yo_bro_yoyo_wind_up(struct Actor *obj)
 {
-    PLAY_ONCE(obj, FOR_BRO(obj, 0xF, 0x10));
+    PLAY_ONCE(obj, FOR_BRO(obj, YO_BRO_WHIRLS_RED, YO_BRO_WHIRLS_GREEN));
     obj->state = yo_bro_yoyo_swing;
-    play_sound(SE_YOYO, -1);
+    play_sound(SE_THROW_RELEASE, -1);
 }
 
 /* At the bro it stays for a moment before it goes back. */
@@ -174,12 +214,12 @@ void yoyo_turn(struct Actor *obj)
     if (!path_advance(obj))
     {
         src = &obj->part->body;
-        path_set_end(obj, TO_PIXELS(src->baseX) - 0x1B, TO_PIXELS(src->baseY) + 2,
-                     TO_PIXELS(src->baseZ) + 0xF, 0x100);
+        path_set_end(obj, TO_PIXELS(src->baseX) - 27, TO_PIXELS(src->baseY) + 2, TO_PIXELS(src->baseZ) + 15,
+                     0x100);
         path_set_speed(obj, 0x600);
-        sprite_set_action(obj, 0, 0, 0);
+        sprite_set_action(obj, YOYO_FLIES, 0, 0);
         obj->state = yoyo_return;
-        sound_stop_song(SE_YOYO_TURN);
+        sound_stop_song(SE_YOYO_GRINDS);
     }
 }
 
@@ -187,7 +227,7 @@ void yo_bro_yoyo_feint_end(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        PLAY_ONCE(obj, FOR_BRO(obj, 0xA, 0xB));
+        PLAY_ONCE(obj, FOR_BRO(obj, YO_BRO_HOLDS_OUT_RED, YO_BRO_HOLDS_OUT_GREEN));
         obj->state = yo_bro_yoyo_end;
     }
 }
@@ -196,9 +236,9 @@ void yo_bro_yoyo_swing(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        PLAY_ONCE(obj, FOR_BRO(obj, 4, 7));
+        PLAY_ONCE(obj, FOR_BRO(obj, YO_BRO_THROWS_RED, YO_BRO_THROWS_GREEN));
         obj->state = yo_bro_yoyo_throw;
-        sound_stop_song(SE_YOYO);
+        sound_stop_song(SE_THROW_RELEASE);
     }
 }
 

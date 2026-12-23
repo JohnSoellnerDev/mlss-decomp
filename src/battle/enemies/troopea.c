@@ -16,13 +16,37 @@
 #include "system/ram_routines.h"
 #include "system/sound.h"
 
-#define SE_DIVE 0x111
+/* The Dry Bones has the same ones. They only differ in the speed of the steps. */
+enum TroopeaAction
+{
+    TROOPEA_STARTS = 2,
+    TROOPEA_WALKS_UP = 3,
+    TROOPEA_RUNS_ON_THE_SPOT = 4,
+    TROOPEA_RUNS = 5,
+    TROOPEA_WALKS_HOME = 6
+};
+
+/* Its wings beat in all of them. */
+enum ParatroopeaAction
+{
+    PARATROOPEA_FLUTTERS = 0,
+    PARATROOPEA_STARTS = 2,
+    PARATROOPEA_RISES = 3,
+    PARATROOPEA_DIVES = 4,
+    PARATROOPEA_FLIES_HOME = 5
+};
+
+enum ParatroopeaSound
+{
+    SE_PARATROOPEA_DIVES = 0x111, /* until it is stopped */
+    SE_PARATROOPEA_RISES = 0x112
+};
 
 void troopea_charge_approach(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, 3, 0, 0);
+        sprite_set_action(obj, TROOPEA_WALKS_UP, 0, 0);
         MOVE_TO(obj, obj->target->part->homeX + PIXELS(obj->work.ambush.distance), obj->target->part->homeY,
                 obj->baseZ, 0x200);
         obj->state = troopea_charge_arrive;
@@ -34,7 +58,7 @@ void troopea_charge_run(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
-        sprite_set_action(obj, 5, 0, 0);
+        sprite_set_action(obj, TROOPEA_RUNS, 0, 0);
         MOVE_TO(obj, obj->target->part->homeX + PIXELS(8), obj->target->part->homeY, obj->baseZ, 0x200);
         contact_list_add_enemy(obj);
         obj->handlers[CONTACT_BODY] = troopea_touch;
@@ -53,7 +77,7 @@ void paratroopea_dive_down(struct Actor *obj)
 
     if (--obj->timer <= 0)
     {
-        sprite_set_action(obj, 4, 0, 0);
+        sprite_set_action(obj, PARATROOPEA_DIVES, 0, 0);
         obj->targetX = obj->target->part->homeX;
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->target->part->homeZ;
@@ -74,7 +98,7 @@ void paratroopea_dive_down(struct Actor *obj)
         obj->handlers[CONTACT_BODY] = paratroopea_touch;
         obj->handlers[CONTACT_JUMP] = paratroopea_hit_by_jump;
         obj->state = paratroopea_dive_fly;
-        play_sound(SE_DIVE, -1);
+        play_sound(SE_PARATROOPEA_DIVES, -1);
     }
 }
 
@@ -91,10 +115,10 @@ void paratroopea_dive_fly(struct Actor *obj)
         obj->posX = PIXELS(256);
         obj->posY = obj->part->homeY;
         obj->posZ = obj->part->homeZ;
-        sprite_set_action(obj, 5, 0, 0);
+        sprite_set_action(obj, PARATROOPEA_FLIES_HOME, 0, 0);
         MOVE_HOME(obj, 0x180);
         obj->state = paratroopea_dive_end;
-        sound_stop_song(SE_DIVE);
+        sound_stop_song(SE_PARATROOPEA_DIVES);
     }
 }
 
@@ -102,7 +126,7 @@ s32 paratroopea_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     u32 result;
 
-    sound_stop_song(SE_DIVE);
+    sound_stop_song(SE_PARATROOPEA_DIVES);
     result = enemy_hit_by_jump(obj, partner, kind);
     if (result != 0)
         return result;
@@ -131,7 +155,7 @@ void paratroopea_dive_end(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        sprite_set_action(obj, 0, 0, 0);
+        sprite_set_action(obj, PARATROOPEA_FLUTTERS, 0, 0);
         obj->state = NULL;
     }
 }
@@ -171,7 +195,7 @@ void troopea_charge_arrive(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         sound_stop_song(SE_ENEMY_RUN);
-        sprite_set_action(obj, 4, 0, 0);
+        sprite_set_action(obj, TROOPEA_RUNS_ON_THE_SPOT, 0, 0);
         obj->timer = obj->work.ambush.minWait + mt19937_next() % obj->work.ambush.waitRange;
         obj->state = troopea_charge_run;
     }
@@ -191,7 +215,7 @@ u32 troopea_charge(struct Actor *obj)
 
 void paratroopea_dive_start(struct Actor *obj)
 {
-    sprite_set_action(obj, 2, 0, 0);
+    sprite_set_action(obj, PARATROOPEA_STARTS, 0, 0);
     obj->state = paratroopea_dive_rise;
 }
 
@@ -199,7 +223,7 @@ void troopea_charge_end(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
-        sprite_set_action(obj, 6, 0, 0);
+        sprite_set_action(obj, TROOPEA_WALKS_HOME, 0, 0);
         obj->state = enemy_go_home_when_there;
     }
 }
@@ -208,7 +232,7 @@ void troopea_charge_start(struct Actor *obj)
 {
     if (is_unpacking() == 0)
     {
-        sprite_set_action(obj, 2, 0, 0);
+        sprite_set_action(obj, TROOPEA_STARTS, 0, 0);
         obj->state = troopea_charge_approach;
     }
 }
@@ -217,10 +241,10 @@ void paratroopea_dive_rise(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, 3, 0, 0);
+        sprite_set_action(obj, PARATROOPEA_RISES, 0, 0);
         MOVE_TO(obj, obj->baseX, obj->baseY, obj->baseZ + PIXELS(128), 0x180);
         obj->state = paratroopea_dive_hover;
-        play_sound(0x112, -1);
+        play_sound(SE_PARATROOPEA_RISES, -1);
     }
 }
 
@@ -228,7 +252,7 @@ void paratroopea_dive_hover(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        obj->timer = 0x1E;
+        obj->timer = 30;
         obj->state = paratroopea_dive_down;
     }
 }

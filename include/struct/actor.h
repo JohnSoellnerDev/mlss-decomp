@@ -542,6 +542,12 @@ union ActorWork
         s32 radius;
     } orbs;
 
+    /* the tail of a Tanoomba that looks like a bro */
+    struct
+    {
+        s32 wasHit; /* by a hammer */
+    } tail;
+
     /* one of Trunkle's shots */
     struct
     {

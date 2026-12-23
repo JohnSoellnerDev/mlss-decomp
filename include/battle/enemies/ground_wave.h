@@ -25,7 +25,7 @@ static inline s32 wave_node_angle(s32 i, s32 count)
     {                                                                                   \
         self->u.dx += speedUp;                                                          \
         self->work.circle.radius += self->u.dx;                                         \
-        radius = self->work.circle.radius / 0x100;                                      \
+        radius = TO_PIXELS(self->work.circle.radius);                                   \
         node = ACTOR_NODE(self);                                                        \
         prev = node;                                                                    \
         i = 0;                                                                          \
@@ -35,7 +35,7 @@ static inline s32 wave_node_angle(s32 i, s32 count)
             node->x = self->targetX + radius * (gCosineTable[angle & 0xFF] / 0x40);     \
             node->y = self->targetY + (radius * (gSineTable[angle & 0xFF] / 0x40)) / 2; \
             HIDE_LOW(node)                                                              \
-            if (node->y <= 0x4000)                                                      \
+            if (node->y <= PIXELS(64))                                                  \
             {                                                                           \
                 prev->next = NULL;                                                      \
                 while (node != NULL)                                                    \
@@ -49,11 +49,11 @@ static inline s32 wave_node_angle(s32 i, s32 count)
     }
 
 /* The distance of a bro from the middle of the wave; the field is seen from the side, so y counts twice */
-#define WAVE_DISTANCE(self, bro)                   \
-    {                                              \
-        dx = (bro->baseX - self->targetX) / 0x100; \
-        dy = (bro->baseY - self->targetY) / 0x100; \
-        distance = SQRT(dx * dx + dy * (dy << 2)); \
+#define WAVE_DISTANCE(self, bro)                    \
+    {                                               \
+        dx = TO_PIXELS(bro->baseX - self->targetX); \
+        dy = TO_PIXELS(bro->baseY - self->targetY); \
+        distance = SQRT(dx * dx + dy * (dy << 2));  \
     }
 
 /* The wave runs over the bro, unless it is in the air */
