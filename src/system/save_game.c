@@ -300,7 +300,7 @@ void party_load(void)
 
 struct EepromBlock
 {
-    u16 data[4];
+    u16 data[EEPROM_BLOCK_SIZE / 2];
 };
 
 #define EEPROM_BLOCKS(data) ((struct EepromBlock *)(data))
