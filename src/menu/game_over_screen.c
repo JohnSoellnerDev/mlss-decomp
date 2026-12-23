@@ -85,7 +85,7 @@ static inline void game_over_tear_down(struct GameOver *obj, u32 flags)
 #define PLACE_NAME_MAP (BG_MAP(24) + BG_MAP_SIZE / 2)
 
 /* Starts the Game Over screen over a room; style selects where one can go on (gGameOverChoices). */
-struct GameOver *game_over_init(struct GameOver *screen, u8 kind, const u8 *tag, u8 style)
+struct GameOver *game_over_init(struct GameOver *screen, u8 prio, const u8 *tag, u8 style)
 {
     struct GameOverChoice *choice;
     struct Task *drawTask;
@@ -107,7 +107,7 @@ struct GameOver *game_over_init(struct GameOver *screen, u8 kind, const u8 *tag,
     void *text;
     u8 *lang;
 
-    task_insert(&screen->task, kind, tag);
+    task_insert(&screen->task, prio, tag);
     screen->task.vtable = gGameOverClass;
     REG_BUF_BLDCNT = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_DARKEN;
     REG_BUF_BLDY = FADE_FRAMES;
@@ -184,7 +184,7 @@ struct GameOver *game_over_init(struct GameOver *screen, u8 kind, const u8 *tag,
         else
             id = SPRITE_MISSING_BRO;
         screen->broSprites[i] = sprite_new(0, id, 1, -1, -1, -1, -1);
-        sprite_set_anim(screen->broSprites[i], !hide ? party->sprites[i & 1].record : (i & 1), -1, NULL, 0);
+        sprite_set_anim(screen->broSprites[i], !hide ? party->sprites[i & 1].anim : (i & 1), -1, NULL, 0);
         sprite_set_anim(screen->broSprites[i], screen->broSprites[i]->anim,
                         !hide ? party->sprites[i & 1].frame : 0, NULL, 0);
         screen->broSprites[i]->oam.flipX = party->sprites[i & 1].flipped;
@@ -199,7 +199,7 @@ struct GameOver *game_over_init(struct GameOver *screen, u8 kind, const u8 *tag,
             s->priority.prio1 = 3;
             s->priority.prio0 = 3;
         }
-        screen->hud[i] = party->sprites[i & 1].hud;
+        screen->otherFaces[i] = party->sprites[i & 1].otherFace;
     }
     sprite_turn_on(screen->broSprites[screen->flags.showsParty * 2]);
     sprite_turn_on(screen->broSprites[screen->flags.showsParty * 2 + 1]);
@@ -428,7 +428,7 @@ void game_over_draw_task_update(struct Task *task)
 {
     struct GameOver *screen = (struct GameOver *)task->parent;
     u16 *oam = gSys.oamCur;
-    u8 *hud;
+    u8 *otherFaces;
     u32 playTime;
     struct Party *party;
     u32 seconds;
@@ -455,15 +455,15 @@ void game_over_draw_task_update(struct Task *task)
         playTime = screen->save->playTime;
     else
         playTime = gSys.playTime;
-    hud = screen->hud;
+    otherFaces = screen->otherFaces;
     if (screen->flags.showsParty)
-        hud = &screen->hud[2];
+        otherFaces = &screen->otherFaces[2];
     oam = draw_file_levels(oam, party->bros[0].level, party->bros[1].level, 0);
     seconds = UDIV(playTime, 60 * 60);
     oam = draw_coins_and_time(oam, UDIV(seconds, 60), UMOD(seconds, 60), party->coins);
     sprites_draw();
     WRITE_OAM_NODES(oam);
-    oam = draw_file_portraits(oam, hud[0], hud[1]);
+    oam = draw_file_portraits(oam, otherFaces[0], otherFaces[1]);
     gSys.oamCur = oam;
 }
 
@@ -474,9 +474,9 @@ void game_over_destroy(struct GameOver *screen, u32 flags)
 }
 
 /* Makes obj the task that draws the Game Over screen. */
-struct Task *game_over_draw_task_init(struct Task *obj, u8 kind, const u8 *tag)
+struct Task *game_over_draw_task_init(struct Task *obj, u8 prio, const u8 *tag)
 {
-    task_insert(obj, kind, tag);
+    task_insert(obj, prio, tag);
     obj->vtable = gGameOverDrawTaskClass;
     return obj;
 }

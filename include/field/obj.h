@@ -44,15 +44,15 @@ void obj_jump_to_height(struct FieldObj *obj, s32 height, s32 gravity, s32 airSp
 void obj_jump_at_speed(struct FieldObj *obj, u32 velocity, u32 gravity, s32 airSpeed);
 void obj_step_jump(struct FieldObj *obj);
 void obj_update_action(struct FieldObj *obj);
-void obj_build_sprite(struct FieldObj *obj, const u16 *ids, const u16 *extras, struct PaletteFader *fader);
+void obj_build_sprite(struct FieldObj *obj, const u16 *kinds, const u16 *extras, struct PaletteFader *fader);
 void obj_load_sprite(struct FieldObj *obj);
-void obj_restart_anim(struct FieldObj *obj, u8 mode, s32 record, s32 flip);
+void obj_restart_anim(struct FieldObj *obj, u8 mode, s32 anim, s32 flip);
 void obj_save_sprite(struct FieldObj *obj);
 void obj_refresh_motion(struct FieldObj *obj, u32 force);
 void obj_sync_facing(struct FieldObj *obj, u8 force);
 void obj_place_sprite(struct FieldObj *obj, s16 camX, s16 camY, struct FieldObj **objs);
 void obj_update_priority(struct FieldObj *obj);
-struct OamNode *obj_emit_shadow(struct FieldObj *obj, struct OamNode *oam, struct FieldObj **list);
+struct OamNode *obj_emit_shadow(struct FieldObj *obj, struct OamNode *node, struct FieldObj **list);
 void obj_load_boxes(struct FieldObj *obj);
 void obj_set_box_size(struct FieldObj *obj, u32 box, u8 width, u8 depth, u8 height);
 void obj_ride_platform(struct FieldObj *obj, struct FieldObj **list);

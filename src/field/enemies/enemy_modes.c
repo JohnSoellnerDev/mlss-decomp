@@ -107,7 +107,7 @@ void enemy_wander_hop(struct Room *room, struct FieldObj *enemy, struct EnemySte
         enemy_walk_step(enemy);
     else
         done = enemy->ai.hopHeight == 0;
-    if (enemy->moveHeld)
+    if (enemy->jumpRuns)
         enemy_hop_step(enemy);
     else
         done |= enemy->ai.hopHeight;
@@ -860,7 +860,7 @@ void enemy_try_start_hop(struct FieldObj *enemy)
             enemy->jumpStartOffset = enemy->zOffset;
             enemy->jumpSpeed = enemy->moveSpeed;
             enemy->jumpFrame = 0;
-            enemy->moveHeld = 1;
+            enemy->jumpRuns = 1;
         }
         else
         {
@@ -888,7 +888,7 @@ void enemy_try_start_jump(struct FieldObj *enemy)
             enemy->jumpSpeed = enemy->speedZ = jumpSpeed;
             enemy->gravity = gravity;
             enemy->jumpFrame = 0;
-            enemy->moveHeld = 1;
+            enemy->jumpRuns = 1;
         }
         else
         {
@@ -913,7 +913,7 @@ void enemy_try_start_swoop(struct FieldObj *enemy)
             enemy->jumpStartOffset = 0;
             enemy->jumpSpeed = enemy->moveSpeed / 2;
             enemy->jumpFrame = enemy->ai.moveLength / (enemy->jumpSpeed * 8);
-            enemy->moveHeld = 1;
+            enemy->jumpRuns = 1;
         }
         else
         {
@@ -1070,7 +1070,7 @@ void enemy_hop_step(struct FieldObj *enemy)
         {
             enemy->zOffset = 0;
             enemy->jumpFrame = -1;
-            enemy->moveHeld = 0;
+            enemy->jumpRuns = 0;
         }
     }
 }
@@ -1337,7 +1337,7 @@ bool enemy_check_move(struct Room *room, struct FieldObj *enemy)
                     if (enemy->moveTime != 0)
                         enemy->moveTime--;
                     enemy->jumpFrame = -1;
-                    enemy->moveHeld = 0;
+                    enemy->jumpRuns = 0;
                     return false;
                 }
             }
@@ -1355,7 +1355,7 @@ bool enemy_check_move(struct Room *room, struct FieldObj *enemy)
                 if (enemy->moveTime != 0)
                     enemy->moveTime--;
                 enemy->jumpFrame = -1;
-                enemy->moveHeld = 0;
+                enemy->jumpRuns = 0;
                 return false;
             }
         }
@@ -1552,7 +1552,7 @@ void enemy_jump_step(struct FieldObj *enemy)
         {
             enemy->zOffset = 0;
             enemy->jumpFrame = -1;
-            enemy->moveHeld = 0;
+            enemy->jumpRuns = 0;
         }
     }
 }
@@ -1723,7 +1723,7 @@ void enemy_turn_hop(struct Room *room, struct FieldObj *enemy, struct EnemySteps
     if (enemy_check_move(room, enemy) == true)
     {
         enemy_walk_step(enemy);
-        if (!enemy->moveHeld)
+        if (!enemy->jumpRuns)
             enemy_try_start_hop(enemy);
     }
     else
@@ -1749,7 +1749,7 @@ void enemy_run_hopping(struct Room *room, struct FieldObj *enemy)
     struct EnemySteps *steps = &enemy->ai.steps;
 
     steps->now(room, enemy, steps);
-    if (enemy->moveHeld)
+    if (enemy->jumpRuns)
         enemy_hop_step(enemy);
 }
 

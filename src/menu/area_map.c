@@ -43,14 +43,14 @@ extern u8 gHeapTagAreaMapMap[];
 extern const struct AreaMapEntry gAreaMapTable[];
 
 /* Opens the map of the area a room belongs to. */
-struct AreaMapScreen *area_map_create(struct AreaMapScreen *window, u8 kind, const u8 *tag, u16 room)
+struct AreaMapScreen *area_map_create(struct AreaMapScreen *window, u8 prio, const u8 *tag, u16 room)
 {
     const struct AreaMapEntry *entry;
     struct Task *block;
     struct PaletteFader *fader;
     struct FieldMap *map;
 
-    task_insert(&window->task, kind, tag);
+    task_insert(&window->task, prio, tag);
     window->task.vtable = gAreaMapClass;
     REG_BUF_DISPCNT = 0;
     gSys.palMask = 0;
@@ -240,9 +240,9 @@ void area_map_clamp_scroll(struct AreaMapScreen *window)
     field_map_aim_camera(window->map, window->scrollX, window->scrollY);
 }
 
-void area_map_destroy(struct AreaMapScreen *window, u32 kind)
+void area_map_destroy(struct AreaMapScreen *window, u32 flags)
 {
-    area_map_free(window, kind);
+    area_map_free(window, flags);
 }
 
 void area_map_sprite_task_destroy(struct Task *task, u32 flags)

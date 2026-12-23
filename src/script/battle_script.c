@@ -115,7 +115,7 @@ struct BattleScript *battle_script_init(struct BattleScript *script, u8 prio, co
 }
 
 /* Frees the texts, the emotes and the state and goes back to the command tables of the field. */
-void battle_script_destroy(struct BattleScript *script, u32 kind)
+void battle_script_destroy(struct BattleScript *script, u32 flags)
 {
     struct Emotes *table;
     struct TextLayer **text;
@@ -142,7 +142,7 @@ void battle_script_destroy(struct BattleScript *script, u32 kind)
     }
     script->bgText = NULL;
     set_script_commands(gGameVars, SCRIPT_COMMANDS_FIELD);
-    task_remove(&script->task, kind);
+    task_remove(&script->task, flags);
 }
 
 /* One frame: checks what the threads wait for, runs those that wait for nothing, then steps the screen shake,

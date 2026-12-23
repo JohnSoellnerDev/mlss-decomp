@@ -31,7 +31,7 @@ struct GameOver
     s8 cursor;
     u8 firstChoice; /* 1 without a save */
     u8 lastChoice;
-    u8 hud[4]; /* PartySpriteRec.hud of the bros in the save, then of those in the party */
+    u8 otherFaces[4]; /* PartySpriteRec.otherFace of the bros in the save, then of those in the party */
     u8 filler3D[0x40 - 0x3D];
     struct SaveData *save; /* of the slot in use, or NULL */
     struct Sprite *cursorSprite;

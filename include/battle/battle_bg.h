@@ -7,7 +7,7 @@ struct BattleMap;
 struct PaletteFader;
 
 /* Old-style definition: callers pass the arguments as full words. */
-struct BattleMap *battle_bg_init(struct BattleMap *map, u8 kind, const u8 *tag, u16 selector, s16 x, s16 y,
+struct BattleMap *battle_bg_init(struct BattleMap *map, u8 prio, const u8 *tag, u16 selector, s16 x, s16 y,
                                  struct PaletteFader *fader);
 void battle_bg_step(struct BattleMap *map);
 void battle_bg_draw(struct BattleMap *map);
@@ -17,10 +17,10 @@ void battle_bg_draw_metatile(struct BattleMap *map, u16 layer, s16 col, s16 row,
 void battle_bg_load_metatiles(struct BattleMap *map);
 void battle_bg_move(struct BattleMap *map, s32 x, s32 y);
 void battle_bg_write_scroll(struct BattleMap *map);
-void battle_bg_destroy(struct BattleMap *map, u32 kind);
+void battle_bg_destroy(struct BattleMap *map, u32 flags);
 void battle_bg_load_rect_anims(struct BattleMap *map);
 void battle_bg_step_rect_anims(struct BattleMap *map);
-void battle_bg_put_rect(struct BattleMap *const obj, u16 layer, u16 *rect);
+void battle_bg_put_rect(struct BattleMap *const map, u16 layer, u16 *rect);
 void battle_bg_step_tile_anims(struct BattleMap *map);
 void battle_bg_load_tile_anims(struct BattleMap *map);
 void battle_bg_start_palette_anims(struct BattleMap *map);

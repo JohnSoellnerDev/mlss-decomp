@@ -54,13 +54,13 @@ extern const struct PaletteAnim *const gPaletteAnimsA[];
 
 /* Sets up a palette fader: it fades all palettes and keeps `entryCount` palettes that animate. The blend
  * routines are copied to RAM. */
-struct PaletteFader *palette_fader_init(struct PaletteFader *fader, u8 kind, const u8 *tag, u8 entryCount)
+struct PaletteFader *palette_fader_init(struct PaletteFader *fader, u8 prio, const u8 *tag, u8 entryCount)
 {
     u32 entryWords;
     u16 zero;
     u16 *src = &zero;
 
-    task_insert(&fader->task, kind, tag);
+    task_insert(&fader->task, prio, tag);
     fader->task.vtable = gPaletteFaderClass;
     fader->palettes = NEW(heap_new_array(PLTT_SIZE, 0, gHeapTagFaderPalettes, 0));
     fader->routines = NEW(heap_new_array(PALETTE_ROUTINES_SIZE, 0, gHeapTagFaderRoutines, 0));
@@ -76,8 +76,8 @@ struct PaletteFader *palette_fader_init(struct PaletteFader *fader, u8 kind, con
     cpu_set(src, fader->slots, CPU_SET_SRC_FIXED | (entryWords * 4 / 2 & 0x1FFFFF));
     CLEAR_FADE(fader)
     fader->fadeLevel = 0;
-    fader->fadeBgRows = 0;
-    fader->fadeObjRows = 0;
+    fader->fadeBgMask = 0;
+    fader->fadeObjMask = 0;
     fader->savedFrames = 0;
     return fader;
 }
@@ -267,15 +267,15 @@ bool palette_anim_stop(struct PaletteFader *fader, u8 slotIndex, u8 restorePalet
 
 /* Starts fading the given rows of the BG and the OBJ palettes to a colour (PALETTE_FADE_OUT) or from it, over
  * `frames` frames, and 160 more colours from extraSrc to extraDst. Does nothing while a fade runs. */
-void palette_fade_start(struct PaletteFader *fader, u8 mode, u16 colour, u16 frames, u16 bgRows, u16 objRows,
+void palette_fade_start(struct PaletteFader *fader, u8 mode, u16 colour, u16 frames, u16 bgMask, u16 objMask,
                         u16 *extraSrc, u16 *extraDst)
 {
     if (fader->fadeFrames != 0)
         return;
     fader->fadeFlags = mode;
-    if (objRows == 0)
+    if (objMask == 0)
         fader->fadeFlags = mode | PALETTE_FADE_NO_OBJ;
-    if (bgRows == 0)
+    if (bgMask == 0)
         fader->fadeFlags |= PALETTE_FADE_NO_BG;
     fader->savedFrames = 0;
     fader->fadeColour = colour;
@@ -291,18 +291,18 @@ void palette_fade_start(struct PaletteFader *fader, u8 mode, u16 colour, u16 fra
         fader->fadeStep = -1;
         fader->fadeLevel = frames;
     }
-    fader->fadeBgRows = bgRows;
-    fader->fadeObjRows = objRows;
+    fader->fadeBgMask = bgMask;
+    fader->fadeObjMask = objMask;
     fader->extraSrc = extraSrc;
     fader->extraDst = extraDst;
     CpuCopy32(BG_PALETTE(0), fader->palettes, PLTT_SIZE);
     if ((fader->fadeFlags & PALETTE_FADE_OUT) != 0)
         return;
     /* fading back in: fill the rows with the fade colour now, and mark them for upload */
-    palette_fader_blend_rows(fader, NULL, BG_PALETTE(0), 0, fader->fadeBgRows, colour, 1);
-    palette_fader_blend_rows(fader, NULL, OBJ_PALETTE(0), 0, fader->fadeObjRows, colour, 1);
-    gSys.bgPalDirty |= fader->fadeBgRows;
-    gSys.objPalDirty |= fader->fadeObjRows;
+    palette_fader_blend_rows(fader, NULL, BG_PALETTE(0), 0, fader->fadeBgMask, colour, 1);
+    palette_fader_blend_rows(fader, NULL, OBJ_PALETTE(0), 0, fader->fadeObjMask, colour, 1);
+    gSys.bgPalDirty |= fader->fadeBgMask;
+    gSys.objPalDirty |= fader->fadeObjMask;
 }
 
 /* The number of the animated palette that a graphic (bank + 1 in bits 12-15, id) has, or NO_PALETTE_ANIM */
@@ -375,8 +375,9 @@ u16 palette_anim_find(struct PaletteFader *unused, u16 spriteId)
     return NO_PALETTE_ANIM;
 }
 
-/* Frees the palettes of the slots and the buffers of the table, and takes it off task list `taskKind`. */
-static inline void fader_free(struct PaletteFader *fader, u32 taskKind)
+/* Frees the palettes of the slots and the buffers of the table, and removes the task (flags: see
+ * task_remove). */
+static inline void fader_free(struct PaletteFader *fader, u32 flags)
 {
     struct PaletteSlot *entry;
     s32 i;
@@ -402,7 +403,7 @@ static inline void fader_free(struct PaletteFader *fader, u32 taskKind)
         heap_delete_array(fader->routines);
     if (fader->palettes != NULL)
         heap_delete_array(fader->palettes);
-    task_remove(&fader->task, taskKind);
+    task_remove(&fader->task, flags);
 }
 
 /* The palette of the slot being worked on: the fader's copy of it, and the one that goes to the screen */
@@ -780,13 +781,13 @@ void palette_fader_step(struct PaletteFader *fader)
     if (BLEND_LEVEL_CHANGES(fader->fadeLevel, fader->fadeFrames))
     {
         palette_fader_blend_rows(fader, fader->palettes, BG_PALETTE(0),
-                                 BLEND_LEVEL(fader->fadeLevel, fader->fadeFrames), fader->fadeBgRows,
+                                 BLEND_LEVEL(fader->fadeLevel, fader->fadeFrames), fader->fadeBgMask,
                                  fader->fadeColour, 0);
         palette_fader_blend_rows(fader, fader->palettes + 16 * 16, OBJ_PALETTE(0),
-                                 BLEND_LEVEL(fader->fadeLevel, fader->fadeFrames), fader->fadeObjRows,
+                                 BLEND_LEVEL(fader->fadeLevel, fader->fadeFrames), fader->fadeObjMask,
                                  fader->fadeColour, 0);
-        gSys.bgPalDirty |= fader->fadeBgRows;
-        gSys.objPalDirty |= fader->fadeObjRows;
+        gSys.bgPalDirty |= fader->fadeBgMask;
+        gSys.objPalDirty |= fader->fadeObjMask;
     }
     if (fader->fadeFlags & PALETTE_FADE_AND_BACK)
     {
@@ -936,7 +937,7 @@ void palette_anim_pause(struct PaletteFader *fader, u8 index)
         fader->slots[index].kind.state = 2;
 }
 
-void palette_fader_destroy(struct PaletteFader *fader, u32 taskKind)
+void palette_fader_destroy(struct PaletteFader *fader, u32 flags)
 {
-    fader_free(fader, taskKind);
+    fader_free(fader, flags);
 }

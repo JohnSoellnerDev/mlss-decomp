@@ -184,7 +184,7 @@ struct KeyItemEntry
     u8 ***names; /* per language: name, description */
     u16 sprite;
     u16 filler6;
-    u32 record;
+    u32 anim;
 };
 
 /* What the menus say about a bonus of a piece of gear (enum GearEffect counts the rows) */

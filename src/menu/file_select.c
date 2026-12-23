@@ -92,11 +92,11 @@ extern const u8 gHeapTagFileSelectDraw[];
 extern const u8 gHeapTagFileSelectFader[];
 
 /* Opens the file select screen; it fades in from fadeColor. The keys repeat faster while it is open. */
-struct FileSelect *file_select_create(struct FileSelect *obj, u8 kind, const u8 *tag, u16 flags)
+struct FileSelect *file_select_create(struct FileSelect *obj, u8 prio, const u8 *tag, u16 flags)
 {
     struct PaletteFader *fader;
 
-    task_insert(&obj->task, kind, tag);
+    task_insert(&obj->task, prio, tag);
     obj->task.vtable = gFileSelectClass;
     obj->fadeColor = flags;
     obj->keys = &gSys.keys[1];
@@ -118,7 +118,7 @@ struct FileSelect *file_select_create(struct FileSelect *obj, u8 kind, const u8 
 }
 
 /* Closes the screen. */
-void file_select_destroy(struct FileSelect *screen, u32 kind)
+void file_select_destroy(struct FileSelect *screen, u32 flags)
 {
     screen->task.vtable = gFileSelectClass;
     REG_BUF_DISPCNT = 0;
@@ -137,7 +137,7 @@ void file_select_destroy(struct FileSelect *screen, u32 kind)
         palette_fader_destroy(screen->fader, 3);
     if (screen->drawTask != NULL)
         task_remove(screen->drawTask, 3);
-    task_remove(&screen->task, kind);
+    task_remove(&screen->task, flags);
 }
 
 extern const u8 gHeapTagFileSelectMap[];
@@ -636,7 +636,7 @@ u8 file_select_input(struct FileSelect *obj)
                     {
                         play_sound(SE_MENU_CONFIRM, -1);
                         *choice = 1;
-                        CURSOR_TO_TAB(obj, obj->freeSlots[rowVal - 2]);
+                        CURSOR_TO_TAB(obj, obj->freeSlots[rowVal - 2]); /* [0] */
                     }
                     obj->redraw = SAVE_REDRAW_TEXT;
                     break;
@@ -891,8 +891,8 @@ u16 *file_select_draw_tabs(struct FileSelect *obj, u16 *oam)
 
     oam = draw_coins_and_time(oam, obj->infos[obj->slot].hours, obj->infos[obj->slot].minutes,
                               obj->infos[obj->slot].coins);
-    oam =
-        draw_file_portraits(oam, obj->infos[obj->slot].sprites[0].hud, obj->infos[obj->slot].sprites[1].hud);
+    oam = draw_file_portraits(oam, obj->infos[obj->slot].sprites[0].otherFace,
+                              obj->infos[obj->slot].sprites[1].otherFace);
     for (i = 0; i < 3; i++)
     {
         y = 8;
@@ -1029,7 +1029,7 @@ void file_select_draw_text(struct FileSelect *obj)
                        vram_tile_index((u32)(obj->boxTiles - TEXT_VRAM_BASE(obj))) | TILEMAP_PALETTE(14), 1);
         obj->areaTiles = (u8 *)tile_heap_alloc(obj->tileHeap, AREA_NAME_SIZE) + TEXT_VRAM_BASE(obj);
         MEM_FILL(0, obj->areaTiles, AREA_NAME_SIZE);
-        fill_tile_rect(obj->textMap, 32, 120, AREA_NAME_WIDTH, mode,
+        fill_tile_rect(obj->textMap, 32, 120, AREA_NAME_WIDTH, AREA_NAME_HEIGHT,
                        vram_tile_index((u32)(obj->areaTiles - TEXT_VRAM_BASE(obj))) | TILEMAP_PALETTE(14), 1);
     }
 
@@ -1069,10 +1069,10 @@ void file_select_load_infos(struct FileSelect *obj)
 
 /* The draw task of the screen: the texts if they changed, the levels of the selected slot, the sprites and
  * the tabs. */
-void file_select_draw(struct FileSelect *obj)
+void file_select_draw(struct Task *task)
 {
     u16 *oam = gSys.oamCur;
-    struct FileSelect *menu = (struct FileSelect *)obj->task.parent;
+    struct FileSelect *menu = (struct FileSelect *)task->parent;
 
     if (menu->task.state > FILE_SELECT_INIT_SPRITES)
     {
@@ -1097,9 +1097,9 @@ void file_select_draw(struct FileSelect *obj)
 }
 
 /* Makes the task that draws the screen. */
-struct Task *file_select_draw_task_create(struct Task *task, u8 kind, const u8 *tag)
+struct Task *file_select_draw_task_create(struct Task *task, u8 prio, const u8 *tag)
 {
-    task_insert(task, kind, tag);
+    task_insert(task, prio, tag);
     task->vtable = gFileSelectDrawTaskClass;
     return task;
 }

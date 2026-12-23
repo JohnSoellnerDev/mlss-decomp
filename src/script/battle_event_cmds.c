@@ -727,9 +727,9 @@ void slot_restore_anim(void *unused0, s16 idx)
 }
 
 /* Goes to a frame of the slot's animation without losing its flip, depth and callback. */
-void slot_set_frame(void *unused0, s16 idx, s32 recordArg)
+void slot_set_frame(void *unused0, s16 idx, s32 frameArg)
 {
-    s16 record = recordArg;
+    s16 frame = frameArg;
     struct Actor *obj;
     struct Sprite *sprite;
 
@@ -738,16 +738,16 @@ void slot_set_frame(void *unused0, s16 idx, s32 recordArg)
     if (sprite != NULL)
     {
         u8 flip = sprite->oam.flipX;
-        u16 savedE = sprite->depth;
+        u16 depth = sprite->depth;
         SpriteCallback callback = sprite->callback;
         s32 callbackArg = sprite->callbackArg;
-        u8 bit29 = sprite->gfx.callAlways;
+        u8 callAlways = sprite->gfx.callAlways;
 
-        sprite_set_anim(sprite, sprite->anim, record, NULL, 0);
+        sprite_set_anim(sprite, sprite->anim, frame, NULL, 0);
         sprite->oam.flipX = flip;
-        sprite->depth = savedE;
+        sprite->depth = depth;
         sprite->callback = callback;
         sprite->callbackArg = callbackArg;
-        sprite->gfx.callAlways = bit29;
+        sprite->gfx.callAlways = callAlways;
     }
 }

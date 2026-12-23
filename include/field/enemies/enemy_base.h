@@ -37,12 +37,12 @@ enum ZoneHit
 
 void enemy_load_wander_raw(struct FieldObj *enemy);
 void enemy_load_box(s16 *box, struct FieldObj *enemy, u16 flags, u16 index);
-void enemy_load_box_mirrored(s16 *out, struct FieldObj *enemy, u16 flags, u16 index);
-void enemy_load_box_oriented(s16 *out, struct FieldObj *enemy, u16 flags, u16 index);
+void enemy_load_box_mirrored(s16 *box, struct FieldObj *enemy, u16 flags, u16 index);
+void enemy_load_box_oriented(s16 *box, struct FieldObj *enemy, u16 flags, u16 index);
 s8 enemy_bros_in_home(struct Room *room, struct FieldObj *enemy, s32 margin);
 s8 enemy_bros_in_reach(struct Room *room, struct FieldObj *enemy, u32 margin);
-bool enemy_box_hits_bros(struct Room *room, struct FieldObj *enemy, u16 boxFmt, u16 boxOffset, u16 kind);
-u8 enemy_body_blocked(struct Room *room, struct FieldObj *enemy, s32 x, s32 y, s32 z, u8 dir, u16 *flags);
+bool enemy_box_hits_bros(struct Room *room, struct FieldObj *enemy, u16 boxFlags, u16 boxIndex, u16 kind);
+u8 enemy_body_blocked(struct Room *room, struct FieldObj *enemy, s32 x, s32 y, s32 z, u8 dir, u16 *hitFlags);
 bool objs_overlap(struct FieldObj *a, struct FieldObj *b);
 void enemy_start_move(struct FieldObj *enemy, s32 x, s32 y, s32 speed, BoolSlotArg relative);
 void enemy_start_move_z(struct FieldObj *enemy, s32 z, s32 speed, BoolArg relative);
@@ -62,7 +62,7 @@ s8 enemy_wander_to_diagonal(struct Room *room, struct FieldObj *enemy, struct Fi
 bool enemy_leap_z_step(struct FieldObj *enemy);
 u8 enemy_dirs_to(struct FieldObj *enemy, struct FieldObj *other, u16 margin, s8 chanceX, s8 chanceY,
                  u16 boxFlags, u16 boxIndex);
-void enemy_start_random_wander(struct FieldObj *enemy, s8 (*callback)(struct FieldObj *, u16, s32));
+void enemy_start_random_wander(struct FieldObj *enemy, s8 (*start_move)(struct FieldObj *, u16, s32));
 bool box_around_contains(struct Box6 *box, struct FieldObj *center, struct FieldObj *point);
 u32 enemy_distance_xyz(struct FieldObj *from, struct FieldObj *to);
 u32 enemy_distance_xy(struct FieldObj *from, struct FieldObj *to);
@@ -76,9 +76,9 @@ void enemy_start_watch_home(struct Room *room, struct FieldObj *enemy, struct En
 void enemy_start_stroll_diagonal(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void enemy_start_stroll(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void enemy_run(struct Room *room, struct FieldObj *enemy);
-void enemy_start_leap_z(struct FieldObj *enemy, s32 zTo, u16 speed, u8 relative, s32 zLimit);
+void enemy_start_leap_z(struct FieldObj *enemy, s32 target, u16 speed, u8 relative, s32 endOffset);
 u32 enemy_fall_step_z(struct FieldObj *enemy);
-void enemy_set_fall(struct FieldObj *enemy, s32 zVel, s32 zRest);
+void enemy_set_fall(struct FieldObj *enemy, s32 speed, s32 gravity);
 u32 enemy_move_step_1(struct FieldObj *enemy);
 u8 enemy_move_step_2(struct FieldObj *enemy);
 u8 enemy_move_step_3(struct FieldObj *enemy);
@@ -87,7 +87,7 @@ bool enemy_move_step_xyz(struct FieldObj *enemy);
 bool enemy_move_step_z_1(struct FieldObj *enemy);
 bool enemy_move_step_5(struct FieldObj *enemy);
 bool enemy_move_step_z_2(struct FieldObj *enemy);
-void enemy_start_timed_move_z(struct FieldObj *enemy, s32 target, u16 frames, u8 rel);
+void enemy_start_timed_move_z(struct FieldObj *enemy, s32 target, u16 frames, u8 relative);
 bool enemy_move_step_6(struct FieldObj *enemy);
 void enemy_start_timed_move(struct FieldObj *enemy, s32 x, s32 y, u16 frames, BoolArg relative);
 bool objs_overlap_z_1(struct FieldObj *a, struct FieldObj *b);

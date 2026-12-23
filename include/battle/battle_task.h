@@ -7,7 +7,7 @@ struct BattleParams;
 struct Task;
 struct TaskNode;
 
-struct Task *battle_task_init(struct Task *task, u32 kind, const u8 *tag, struct BattleParams *params);
+struct Task *battle_task_init(struct Task *task, u32 prio, const u8 *tag, struct BattleParams *params);
 void battle_task_destroy(struct Task *task, u32 flags);
 void battle_init(void);
 void battle_frame(void);

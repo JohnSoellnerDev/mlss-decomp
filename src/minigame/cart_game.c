@@ -153,7 +153,7 @@ static inline struct Task *draw_task_init(struct Task *task, u8 prio, const u8 *
 
 /* Constructor of the mine cart game: loads its graphics, makes the light and starts with the step that sets
  * the level up. */
-struct CartGame *cart_game_init(struct CartGame *game, u8 kind, const u8 *tag)
+struct CartGame *cart_game_init(struct CartGame *game, u8 prio, const u8 *tag)
 {
     s32 mode;
     s32 pal;
@@ -162,7 +162,7 @@ struct CartGame *cart_game_init(struct CartGame *game, u8 kind, const u8 *tag)
     const u8 *packedGfx;
     u16 *src;
 
-    task_insert(&game->task, kind, tag);
+    task_insert(&game->task, prio, tag);
     game->task.vtable = gCartGameClass;
     tile_ring_clear_buffers(&game->tileBufs[0]);
     tile_ring_clear_buffers(&game->tileBufs[1]);

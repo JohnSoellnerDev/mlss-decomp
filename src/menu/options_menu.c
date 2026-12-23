@@ -672,16 +672,16 @@ void options_menu_draw_pages(struct OptionsMenu *menu, s32 stage)
     s32 line;
     s32 page;
     u32 lang;
-    u8 *top_text;
-    u8 *bottom_text;
+    u8 *headingText;
+    u8 *bodyText;
     u16 width;
     s16 height;
-    u16 top_tile;
-    u16 bottom_tile;
-    u16 y_off;
+    u16 headingY;
+    u16 bodyY;
+    u16 topY;
     u32 margin;
-    u8 is_top;
-    u16 *map_dst;
+    u8 isHeading;
+    u16 *map;
 
     if (stage <= 1)
     {
@@ -694,29 +694,29 @@ void options_menu_draw_pages(struct OptionsMenu *menu, s32 stage)
     {
         page = line / 2;
         lang = menu->lang;
-        top_text = gOptionPageTexts[page * 2][lang];
-        bottom_text = gOptionPageTexts[page * 2 + 1][lang];
+        headingText = gOptionPageTexts[page * 2][lang];
+        bodyText = gOptionPageTexts[page * 2 + 1][lang];
         width = OPTION_PAGE_WIDTH(lang, page) - 4;
         height = OPTION_PAGE_HEIGHT(lang, page);
-        top_tile = gOptionPageTextY[lang * 6 + page * 2];
-        bottom_tile = gOptionPageTextY[lang * 6 + page * 2 + 1];
-        y_off = SCREEN_HEIGHT / 2 - height * 4;
+        headingY = gOptionPageTextY[lang * 6 + page * 2];
+        bodyY = gOptionPageTextY[lang * 6 + page * 2 + 1];
+        topY = SCREEN_HEIGHT / 2 - height * 4;
         margin = ((u8)width & 1) ? 4 : 0;
-        is_top = is_even(line);
-        if (is_top)
+        isHeading = is_even(line);
+        if (isHeading)
         {
             text_printer_setup(menu->printer, menu->pageTiles + page * OPTION_PAGE_TILES, (s16)width, margin,
                                0, 0, 1, 2, 5, 0);
-            text_set_string(menu->printer, 0, top_tile + y_off, top_text + 2);
+            text_set_string(menu->printer, 0, headingY + topY, headingText + 2);
             TEXT_PRINT_ALL(menu->printer);
-            map_dst = menu->pageMaps + page * OPTION_PAGE_MAP;
-            CENTRE_TEXT_MAP(map_dst, (s16)width);
+            map = menu->pageMaps + page * OPTION_PAGE_MAP;
+            CENTRE_TEXT_MAP(map, (s16)width);
         }
         else
         {
             text_printer_setup(menu->printer, menu->pageTiles + page * OPTION_PAGE_TILES, (s16)width, margin,
                                0, 0, 1, 2, 5, 0);
-            text_set_string(menu->printer, 0, y_off + bottom_tile, bottom_text + 2);
+            text_set_string(menu->printer, 0, topY + bodyY, bodyText + 2);
             TEXT_PRINT_ALL(menu->printer);
         }
     }

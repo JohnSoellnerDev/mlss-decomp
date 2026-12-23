@@ -66,7 +66,7 @@ extern void *gRoom;
 extern void *gRoomScript;
 
 /* Makes the room object for room `id`, or with -1 for the one in the save slot. */
-struct Room *room_init(struct Room *room, u8 kind, const u8 *tag, u32 id, BoolArg runsEnterScript,
+struct Room *room_init(struct Room *room, u8 prio, const u8 *tag, u32 id, BoolArg runsEnterScript,
                        BoolArg unusedArg)
 {
     u32 runsScript;
@@ -79,7 +79,7 @@ struct Room *room_init(struct Room *room, u8 kind, const u8 *tag, u32 id, BoolAr
 
     runsScript = runsEnterScript.value;
     unused = unusedArg.value;
-    task_insert(&room->task, kind, tag);
+    task_insert(&room->task, prio, tag);
     room->task.vtable = gRoomClass;
     fromSave = 0;
     if (id == -1)

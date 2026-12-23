@@ -57,13 +57,13 @@ extern const u8 gHeapTagFieldMapGridTiles[];
 
 /* Constructor of a room's map: takes the settings of the area (gAreaLayerCfg) and places its layers.
  * field_map_step loads the rest. (x, y) is the camera, fader runs the palette animations. */
-struct FieldMap *field_map_init(struct FieldMap *map, u8 kind, const u8 *tag, u16 selector, s16 x, s16 y,
+struct FieldMap *field_map_init(struct FieldMap *map, u8 prio, const u8 *tag, u16 selector, s16 x, s16 y,
                                 struct PaletteFader *fader)
 {
     u32 zero;
     s16 i;
 
-    task_insert(&map->task, kind, tag);
+    task_insert(&map->task, prio, tag);
     map->task.vtable = gFieldMapClass;
     map->fader = fader;
     map->phase = MAP_PHASE_START;
@@ -892,7 +892,7 @@ void area_set_field(u32 unused, u8 field, u16 value)
         gAreaLayerCfg.tileAnims = value;
         break;
     case AREA_FIELD_SPRITE_SET:
-        gAreaLayerCfg.spriteSet = value;
+        gAreaLayerCfg.paletteAnims = value;
         break;
     case AREA_FIELD_BLEND_ANIM:
         gAreaLayerCfg.blendAnim = value;

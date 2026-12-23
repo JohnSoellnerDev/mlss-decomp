@@ -28,6 +28,6 @@ void fade_task_set_blend(struct FadeTask *fade, s32 mode, s32 elapsed, s32 total
 void fade_task_update(struct FadeTask *obj);
 void fade_task_destroy(struct FadeTask *fade, u32 prio);
 struct FadeTask *fade_task_create(struct FadeTask *fade, u8 prio, const u8 *tag, u32 mode, u16 duration);
-void moving_sprite_destroy(struct MovingSprite *sprite, u32 kind);
+void moving_sprite_destroy(struct MovingSprite *sprite, u32 flags);
 
 #endif /* GUARD_SYSTEM_FADE_TASK_H */

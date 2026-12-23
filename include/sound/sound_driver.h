@@ -56,7 +56,7 @@ u32 cmd_queue_push(u16 cmd);
 void track_step(struct SndTrack *track, struct TrackClass *cls, s32 tickLength);
 void players_update(void);
 void sound_tick(void);
-u32 queue_player_start(u32 player, u32 songId);
+u32 queue_player_start(u32 player, u32 song);
 u32 queue_player_stop(u32 player);
 u32 queue_player_resume(u32 player);
 u32 queue_player_volume(s32 player, s32 volume);

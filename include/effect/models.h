@@ -17,7 +17,7 @@ struct SpinModel *spin_model_build(struct SpinModel *model, struct ModelFace *tr
 void spin_model_draw(struct SpinModel *model, u32 *matrixCount);
 void spin_model_free(struct SpinModel *model, u32 flags);
 void cell_grid_step(struct CellGrid *obj);
-void cell_grid_destroy(struct CellGrid *obj, u32 kind);
-struct CellGrid *cell_grid_init(struct CellGrid *obj, u32 kind, const u8 *tag, u32 tile, u32 palette);
+void cell_grid_destroy(struct CellGrid *obj, u32 flags);
+struct CellGrid *cell_grid_init(struct CellGrid *obj, u32 prio, const u8 *tag, u32 tile, u32 palette);
 
 #endif /* GUARD_EFFECT_MODELS_H */

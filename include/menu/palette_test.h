@@ -33,7 +33,7 @@ struct PaletteTest *palette_test_init(struct PaletteTest *test, u8 prio, const u
 void palette_test_step(struct PaletteTest *test);
 void palette_test_view_draw(void);
 void palette_test_view_toggle(struct PaletteTestView *view);
-void palette_test_destroy(struct PaletteTest *test, u32 kind);
-struct PaletteTestView *palette_test_view_init(struct PaletteTestView *view, u8 kind, const u8 *tag);
+void palette_test_destroy(struct PaletteTest *test, u32 flags);
+struct PaletteTestView *palette_test_view_init(struct PaletteTestView *view, u8 prio, const u8 *tag);
 
 #endif /* GUARD_MENU_PALETTE_TEST_H */

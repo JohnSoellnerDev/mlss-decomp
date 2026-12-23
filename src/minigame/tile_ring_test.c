@@ -220,7 +220,7 @@ void ring_test_obj_refresh_sprite(struct RingTestObj *child, u32 show)
     struct Sprite *sprite = child->sprite;
 
     if (!sprite->gfx.loaded)
-        sprite_set_anim(sprite, child->init.record, -1, NULL, 0);
+        sprite_set_anim(sprite, child->init.anim, -1, NULL, 0);
     if (show != 0)
         sprite_turn_on(child->sprite);
     else

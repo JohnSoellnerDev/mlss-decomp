@@ -130,7 +130,7 @@ static inline void room_prepare_opening(struct Room *room)
 
 /* Opens or closes the picture (enum RoomFade): with a fade of the palettes in the masks to or from `colour`,
  * or with the rings. */
-void room_start_fade(struct Room *room, u32 mode, u32 drawArgA, u16 colour, u16 bgRows, u16 objRows)
+void room_start_fade(struct Room *room, u32 mode, u32 frames, u16 colour, u16 bgMask, u16 objMask)
 {
     switch (mode)
     {
@@ -139,7 +139,7 @@ void room_start_fade(struct Room *room, u32 mode, u32 drawArgA, u16 colour, u16 
         /* fall through */
     case FADE_OUT:
         room->fadeColour = colour;
-        room_fade_palettes(room, (mode != FADE_IN) ? 4 : 0, drawArgA, colour, bgRows, objRows);
+        room_fade_palettes(room, (mode != FADE_IN) ? 4 : 0, frames, colour, bgMask, objMask);
         break;
     case FADE_RINGS_OPEN:
         room_prepare_opening(room);

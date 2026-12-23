@@ -25,7 +25,7 @@ void ring_loop_turn(struct Actor *obj);
 void ring_loop_return(struct Actor *obj);
 void ring_place(struct Actor *obj, s32 cx, s32 cy, s32 ch, s32 radius, s32 angle, s32 tilt);
 void ring_half_follow(struct Actor *obj);
-void ring_place_halves(struct Actor *obj, s32 x, s32 y, s32 h, s32 depthOfs);
+void ring_place_halves(struct Actor *obj, s32 x, s32 y, s32 h, s32 radius);
 void magikoopa_cast_end(struct Actor *obj);
 s32 magikoopa_cast_looping_ring(struct Actor *obj);
 s32 magikoopa_cast_sweeping_ring(struct Actor *obj);

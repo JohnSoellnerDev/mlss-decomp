@@ -61,11 +61,11 @@ s32 unpack_to(const u8 *src, void *dst, u32 direct);
 #define HERO_SPRITE_Y_HIDDEN 180
 
 /* a bro as the sprite record of his party has him */
-#define HERO_SPRITE_NEW(sprite, rec)                                 \
-    {                                                                \
-        sprite = sprite_new(0, (rec).spriteId, 1, -1, -1, -1, -1);   \
-        sprite_set_anim(sprite, (rec).record, -1, NULL, 0);          \
-        sprite_set_anim(sprite, (rec).record, (rec).frame, NULL, 0); \
+#define HERO_SPRITE_NEW(sprite, rec)                               \
+    {                                                              \
+        sprite = sprite_new(0, (rec).spriteId, 1, -1, -1, -1, -1); \
+        sprite_set_anim(sprite, (rec).anim, -1, NULL, 0);          \
+        sprite_set_anim(sprite, (rec).anim, (rec).frame, NULL, 0); \
     }
 /* the picture in the place of a bro who isn't there */
 #define MISSING_HERO_SPRITE_NEW(sprite, bro, arg, palMask)               \
@@ -143,16 +143,16 @@ static inline s32 glyph_width(u32 **fonts, s32 font, s32 ch)
     return (fonts[font][ch / 8 + 1] >> ((ch & 7) << 2)) & 0xF;
 }
 
-struct FileSelect *file_select_create(struct FileSelect *obj, u8 kind, const u8 *tag, u16 flags);
-void file_select_destroy(struct FileSelect *screen, u32 kind);
+struct FileSelect *file_select_create(struct FileSelect *obj, u8 prio, const u8 *tag, u16 flags);
+void file_select_destroy(struct FileSelect *screen, u32 flags);
 void file_select_update(struct FileSelect *obj);
 u8 file_select_input(struct FileSelect *obj);
 void file_select_make_sprites(struct FileSelect *obj);
 u16 *file_select_draw_tabs(struct FileSelect *obj, u16 *oam);
 void file_select_draw_text(struct FileSelect *obj);
 void file_select_load_infos(struct FileSelect *obj);
-void file_select_draw(struct FileSelect *obj);
-struct Task *file_select_draw_task_create(struct Task *task, u8 kind, const u8 *tag);
+void file_select_draw(struct Task *task);
+struct Task *file_select_draw_task_create(struct Task *task, u8 prio, const u8 *tag);
 bool file_select_fading(struct FileSelect *screen);
 void file_select_fade_out(struct FileSelect *obj, u16 colour);
 void file_select_fade_in(struct FileSelect *obj);

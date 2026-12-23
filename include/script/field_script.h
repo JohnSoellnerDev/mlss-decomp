@@ -11,7 +11,7 @@ typedef u8 (*ScriptCondition)(struct Room *room, struct ScriptWatch *watch);
 extern const ScriptCondition gScriptConditions[];
 
 void side_script_update(struct FieldScript *script);
-struct FieldScript *field_script_init(struct FieldScript *script, u32 inCharge, u8 kind, const u8 *tag);
+struct FieldScript *field_script_init(struct FieldScript *script, u32 inCharge, u8 prio, const u8 *tag);
 void field_script_update(struct FieldScript *script);
 void field_script_show_window(u32 unused, u16 y, u8 *text, u16 width);
 void field_script_update_sprites(struct FieldScript *script);
@@ -31,6 +31,6 @@ void field_script_clear_text_box(struct FieldScript *script);
 void field_script_destroy(struct FieldScript *script, u32 flags);
 void side_script_update_waits(struct FieldScript *script);
 void side_script_destroy(struct FieldScript *script, u32 flags);
-struct FieldScript *side_script_init(struct FieldScript *script, u32 inCharge, u8 kind, const u8 *tag);
+struct FieldScript *side_script_init(struct FieldScript *script, u32 inCharge, u8 prio, const u8 *tag);
 
 #endif /* GUARD_SCRIPT_FIELD_SCRIPT_H */

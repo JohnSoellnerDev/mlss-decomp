@@ -58,7 +58,7 @@ struct AreaEntry
     u8 palette;        /* the BG palette set, through gMapPaletteNumbers */
     u8 collisionTiles; /* the 256 collision tiles in gMapGridTiles */
     u8 tileAnims;      /* the list of tile animations in gMapTileAnims */
-    u8 spriteSet;      /* the list of sprites in gMapPaletteAnims */
+    u8 paletteAnims;   /* the list of palette animations in gMapPaletteAnims */
     u8 blendAnim;      /* the alpha-blend animation in gMapBlendAnims */
     u8 changeSet;      /* the list of changes in gMapChanges, 0: none */
     u8 lineScroll;     /* low 5 bits: the line scroll in gMapWaves */
@@ -66,7 +66,7 @@ struct AreaEntry
     u16 zones;         /* Room.zoneTable (get_room_zones) */
     u16 objList;     /* the area's record set in gRoomObjLists */
     u16 layerOffset;   /* where BG1 and BG2 start (field_map_init) */
-    u32 music : 8;     /* the slot target of slot 0 when the scene starts */
+    u32 music : 8;     /* the song of the room */
     u32 filler15 : 8;
     u32 blocks : 16;   /* Room.blockTable (get_room_blocks) */
 };

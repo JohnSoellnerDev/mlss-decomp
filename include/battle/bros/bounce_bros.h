@@ -10,7 +10,7 @@ void bounce_bros_line_up(struct Actor *self);
 void bounce_bros_wait_mario(struct Actor *self);
 void bounce_bros_wind_up(struct Actor *self);
 void bounce_bros_jump(struct Actor *self);
-void bounce_bros_over_mario(struct Actor *owner);
+void bounce_bros_over_mario(struct Actor *self);
 void bounce_bros_weak_land(struct Actor *self);
 void bounce_bros_low_jump(struct Actor *self);
 void bounce_bros_low_fly(struct Actor *self);

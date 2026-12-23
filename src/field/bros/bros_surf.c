@@ -249,7 +249,7 @@ void bros_step_surf(struct Room *room)
                 }
                 if (room->timer > 0)
                     room->timer--;
-                if (room->phase == ROOM_PLAY && !room->front->moveMode && !room->front->moveHeld)
+                if (room->phase == ROOM_PLAY && !room->front->moveMode && !room->front->jumpRuns)
                 {
                     /* the pad turns the board, in the air to any direction */
                     if (room->timer == 0 && room->front->moveSpeed > SURF_MIN_TURN_SPEED)

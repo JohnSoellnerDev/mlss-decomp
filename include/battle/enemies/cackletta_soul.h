@@ -39,7 +39,7 @@ void soul_lightning_raise_arms(struct Actor *obj);
 void soul_lightning_freeze(struct Actor *obj);
 void soul_lightning_gather(struct Actor *obj);
 void soul_lightning_shoot(struct Actor *obj);
-void soul_lightning_unfreeze(struct Actor *shot);
+void soul_lightning_unfreeze(struct Actor *obj);
 void lightning_strike(struct Actor *obj);
 void lightning_fade(struct Actor *obj);
 void lightning_impact(struct Actor *obj);

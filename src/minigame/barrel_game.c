@@ -1011,16 +1011,16 @@ struct BarrelClock *barrel_clock_init(struct BarrelClock *clock)
 }
 
 /* Destroys the draw task. */
-void barrel_draw_task_destroy(struct MiniDrawTask *drawTask, u32 kind)
+void barrel_draw_task_destroy(struct MiniDrawTask *drawTask, u32 flags)
 {
     drawTask->task.vtable = gClassBarrelDrawTask;
-    task_remove(&drawTask->task, kind);
+    task_remove(&drawTask->task, flags);
 }
 
 /* Makes the draw task. */
-struct MiniDrawTask *barrel_draw_task_init(struct MiniDrawTask *drawTask, u8 kind, const u8 *tag)
+struct MiniDrawTask *barrel_draw_task_init(struct MiniDrawTask *drawTask, u8 prio, const u8 *tag)
 {
-    task_insert(&drawTask->task, kind, tag);
+    task_insert(&drawTask->task, prio, tag);
     drawTask->task.vtable = gClassBarrelDrawTask;
     drawTask->scrollY = 0;
     drawTask->scrollX = 0;

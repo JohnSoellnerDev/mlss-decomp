@@ -85,7 +85,7 @@ void side_script_update(struct FieldScript *script)
 /* Constructor of the field's script task. With inCharge set it builds its virtual base (the task) too;
  * otherwise a derived constructor owns the base, and the class gets a stack copy whose offset fits this
  * object. */
-struct FieldScript *field_script_init(struct FieldScript *script, u32 inCharge, u8 kind, const u8 *tag)
+struct FieldScript *field_script_init(struct FieldScript *script, u32 inCharge, u8 prio, const u8 *tag)
 {
     struct TaskDesc ownClass;
     struct Task *baseTask;
@@ -94,7 +94,7 @@ struct FieldScript *field_script_init(struct FieldScript *script, u32 inCharge, 
     {
         baseTask = &script->task.task;
         script->base = (struct ScriptTask *)baseTask;
-        task_insert(baseTask, kind, tag);
+        task_insert(baseTask, prio, tag);
         baseTask->vtable = &gDefaultTaskDesc;
     }
     script->base->task.vtable = &gFieldScriptClass;
@@ -682,14 +682,14 @@ void side_script_destroy(struct FieldScript *script, u32 flags)
 }
 
 /* Constructor of the task that runs the side thread; inCharge as for field_script_init. */
-struct FieldScript *side_script_init(struct FieldScript *script, u32 inCharge, u8 kind, const u8 *tag)
+struct FieldScript *side_script_init(struct FieldScript *script, u32 inCharge, u8 prio, const u8 *tag)
 {
     if (inCharge != 0)
     {
         struct Task *baseTask = &script->task.task;
 
         script->base = (struct ScriptTask *)baseTask;
-        task_insert(baseTask, kind, tag);
+        task_insert(baseTask, prio, tag);
         baseTask->vtable = &gDefaultTaskDesc;
     }
     script->base->task.vtable = &gSideScriptClass;

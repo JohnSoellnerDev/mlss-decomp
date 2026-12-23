@@ -921,11 +921,11 @@ void title_record_update(struct TitleRecord *record)
 }
 
 /* Makes record the task that draws the title's sprites and the record of Mario Bros. */
-struct TitleRecord *title_record_init(struct TitleRecord *record, u8 kind, const u8 *tag, u32 score, u8 phase)
+struct TitleRecord *title_record_init(struct TitleRecord *record, u8 prio, const u8 *tag, u32 score, u8 phase)
 {
     s32 i;
 
-    task_insert(&record->task, kind, tag);
+    task_insert(&record->task, prio, tag);
     record->task.vtable = gTitleRecordClass;
     for (i = 5; i >= 0; i--)
     {

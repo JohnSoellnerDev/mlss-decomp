@@ -550,18 +550,18 @@ void cell_grid_step(struct CellGrid *obj)
     }
 }
 
-void cell_grid_destroy(struct CellGrid *obj, u32 kind)
+void cell_grid_destroy(struct CellGrid *obj, u32 flags)
 {
     obj->task.vtable = gCellVtable;
     if (obj->flag != NULL)
         *obj->flag = 0;
-    task_remove(&obj->task, kind);
+    task_remove(&obj->task, flags);
 }
 
 /* Constructor: a screen of 12 x 5 squares made of the tile. */
-struct CellGrid *cell_grid_init(struct CellGrid *obj, u32 kind, const u8 *tag, u32 tile, u32 palette)
+struct CellGrid *cell_grid_init(struct CellGrid *obj, u32 prio, const u8 *tag, u32 tile, u32 palette)
 {
-    task_insert(&obj->task, kind, tag);
+    task_insert(&obj->task, prio, tag);
     obj->task.vtable = gCellVtable;
     obj->frame = 0;
     obj->flag = NULL;

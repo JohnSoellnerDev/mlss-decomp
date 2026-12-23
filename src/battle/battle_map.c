@@ -121,10 +121,10 @@ s16 battle_map_camera_x(struct BattleMap *obj)
 }
 
 /* Destructor of the battle's map. */
-void battle_map_destroy(struct BattleMap *obj, u32 kind)
+void battle_map_destroy(struct BattleMap *obj, u32 flags)
 {
     obj->task.vtable = gBattleMapClass;
-    battle_bg_destroy(obj, kind);
+    battle_bg_destroy(obj, flags);
 }
 
 static inline struct BattleMap *battle_map_setup(struct BattleMap *obj, u8 prio, const u8 *tag, u8 cfg, s16 x,

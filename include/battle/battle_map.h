@@ -23,7 +23,7 @@ void battle_map_move_camera(struct BattleMap *obj, s32 dx, s32 dy);
 void battle_map_set_camera(struct BattleMap *obj, s32 x, s32 y);
 s16 battle_map_camera_y(struct BattleMap *obj);
 s16 battle_map_camera_x(struct BattleMap *obj);
-void battle_map_destroy(struct BattleMap *obj, u32 kind);
+void battle_map_destroy(struct BattleMap *obj, u32 flags);
 struct BattleMap *battle_map_init(struct BattleMap *obj, u8 prio, const u8 *tag, u8 cfg, s16 x, s16 y,
                                   u32 ptr);
 struct BattleMap *battle_map_init_at_origin(struct BattleMap *obj, u8 prio, const u8 *tag, u8 cfg, u32 ptr);

@@ -323,7 +323,7 @@ void obj_step_move(struct FieldObj *obj, struct FieldObj **entries)
                     obj->zOffset = 0;
             }
         }
-        if (obj->moveHeld)
+        if (obj->jumpRuns)
             obj_step_jump(obj);
     }
 }
@@ -405,7 +405,7 @@ void obj_check_move_end(struct FieldObj *obj)
                 obj_end_move(obj);
             break;
         }
-        if (obj->moveHeld && obj->jumpFrame == -1)
+        if (obj->jumpRuns && obj->jumpFrame == -1)
             obj_end_jump(obj);
     }
     if (obj->visible)
@@ -446,7 +446,7 @@ void obj_end_move(struct FieldObj *obj)
 /* Ends the jump and gives back the speed and gravity from before it. */
 void obj_end_jump(struct FieldObj *obj)
 {
-    if (obj->moveHeld)
+    if (obj->jumpRuns)
     {
         obj->jumpFrame = -1;
         obj->rising = 0;
@@ -457,6 +457,6 @@ void obj_end_jump(struct FieldObj *obj)
             obj->defaultGravity = obj->savedGravity;
             obj->savedGravity = -1;
         }
-        obj->moveHeld = 0;
+        obj->jumpRuns = 0;
     }
 }

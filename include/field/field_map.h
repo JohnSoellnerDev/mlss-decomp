@@ -6,7 +6,7 @@
 struct FieldMap;
 struct PaletteFader;
 
-struct FieldMap *field_map_init(struct FieldMap *map, u8 kind, const u8 *tag, u16 selector, s16 x, s16 y,
+struct FieldMap *field_map_init(struct FieldMap *map, u8 prio, const u8 *tag, u16 selector, s16 x, s16 y,
                                 struct PaletteFader *fader);
 void field_map_destroy(struct FieldMap *map, u32 mode);
 void field_map_reload_vram(struct FieldMap *map);

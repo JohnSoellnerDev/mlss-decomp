@@ -96,13 +96,13 @@ enum
     GBP_LOGO_FADE_OUT,
 };
 
-struct GbPlayerLogoTask *gbplayer_logo_create(struct GbPlayerLogoTask *obj, u8 kind, const u8 *tag,
+struct GbPlayerLogoTask *gbplayer_logo_create(struct GbPlayerLogoTask *obj, u8 prio, const u8 *tag,
                                               void (*onDone)(void))
 {
     u32 mask;
     u32 flags;
 
-    task_insert(&obj->task, kind, tag);
+    task_insert(&obj->task, prio, tag);
     obj->task.vtable = gGbPlayerLogoTaskDesc;
     gSys.resetCombo = 0;
     obj->timer = 16;
@@ -576,11 +576,11 @@ bool gbplayer_checksum_wrong(void)
     return sum != check;
 }
 
-void gbplayer_logo_destroy(struct Task *task, u32 kind)
+void gbplayer_logo_destroy(struct Task *task, u32 flags)
 {
     task->vtable = gGbPlayerLogoTaskDesc;
     gSys.resetCombo = 1;
     REG_BUF_DISPCNT = 0;
     REG_BUF_BLDCNT = 0;
-    task_remove(task, kind);
+    task_remove(task, flags);
 }

@@ -64,16 +64,16 @@ struct SaveErrorScreen
 };
 
 struct FormatScreen *format_screen_create(struct FormatScreen *screen, u8 prio, const u8 *tag);
-void format_screen_destroy(struct FormatScreen *screen, u32 taskKind);
+void format_screen_destroy(struct FormatScreen *screen, u32 flags);
 void format_screen_update(struct FormatScreen *screen);
-struct SaveErrorScreen *save_error_screen_create(struct SaveErrorScreen *screen, u32 kind, const u8 *tag);
+struct SaveErrorScreen *save_error_screen_create(struct SaveErrorScreen *screen, u32 prio, const u8 *tag);
 void save_error_screen_update(struct SaveErrorScreen *screen);
 void save_error_screen_open_popup(struct SaveErrorScreen *screen);
-void save_error_screen_destroy(struct SaveErrorScreen *screen, u32 kind);
+void save_error_screen_destroy(struct SaveErrorScreen *screen, u32 flags);
 void format_screen_draw_sprites(void);
 void format_screen_open_popup(struct FormatScreen *screen, s32 width, s32 height);
 void options_menu_open_page(struct OptionsMenu *menu, s32 w, s32 h);
-void options_menu_destroy(struct OptionsMenu *menu, u32 taskKind);
+void options_menu_destroy(struct OptionsMenu *menu, u32 flags);
 struct Task *format_screen_sprite_task_create(struct Task *obj, u8 prio, const u8 *tag);
 struct Task *options_menu_sprite_task_create(struct Task *obj, u8 prio, const u8 *tag);
 

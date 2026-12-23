@@ -237,7 +237,7 @@ void map_picture_draw(struct MapPicture *picture)
 }
 
 /* Destructor of a map's picture. */
-void map_picture_destroy(struct MapPicture *picture, u32 kind)
+void map_picture_destroy(struct MapPicture *picture, u32 flags)
 {
     picture->task.vtable = gMapPictureClass;
     if (picture->paletteBuf != NULL)
@@ -246,5 +246,5 @@ void map_picture_destroy(struct MapPicture *picture, u32 kind)
         heap_delete_array(picture->tileBuf);
     if (picture->bgBuf != NULL)
         heap_delete_array(picture->bgBuf);
-    task_remove(&picture->task, kind);
+    task_remove(&picture->task, flags);
 }

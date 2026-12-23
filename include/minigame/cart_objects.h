@@ -35,7 +35,7 @@ enum BooState
 struct CartObj *cart_boo_init(struct CartObj *obj, const struct CartSpawn *spawn, u16 kind);
 u32 cart_boo_update(struct CartObj *obj, struct TileRing *ground, s16 gravity, struct Vec2 *scroll, u8 msg);
 struct CartObj *cart_mario_sign_init(struct CartObj *obj, const struct CartSpawn *spawn, u16 kind);
-u32 cart_mario_sign_update(struct CartObj *obj, struct TileRing *ctx, u32 unused2, u32 unused3, u8 msg);
+u32 cart_mario_sign_update(struct CartObj *obj, struct TileRing *ground, u32 unused2, u32 unused3, u8 msg);
 
 enum CheepState
 {
@@ -56,7 +56,7 @@ enum BatteryState
 #define BATTERY_JUMP_SPEED -500
 
 struct CartObj *cart_cheep_init(struct CartObj *obj, const struct CartSpawn *spawn, u16 kind);
-u32 cart_cheep_update(struct CartObj *obj, u32 ctx, u16 gravity, u32 unused3, u8 msg);
+u32 cart_cheep_update(struct CartObj *obj, u32 unused1, u16 gravity, u32 unused3, u8 msg);
 u32 cart_battery_update(struct CartObj *obj, u32 unused1, u16 gravity, u32 unused3, u8 msg);
 
 enum GuideState

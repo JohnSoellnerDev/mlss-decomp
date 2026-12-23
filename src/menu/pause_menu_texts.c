@@ -59,7 +59,7 @@ void pause_texts_redraw(struct PauseMenu *menu)
 
             TEXT_CLEAR(menu->description, TEXT_AREA_DESCRIPTION);
             if (!GAME_FLAG(FLAG_MAP) && menu->row == menu->rowCount)
-                draw_text(menu->description, 27, 0, 6, texts->text[menu->row + step], step);
+                draw_text(menu->description, 27, 0, 6, texts->text[menu->row + 1], TEXT_NORMAL);
             else
                 draw_text(menu->description, 27, 0, 6, texts->text[menu->row], TEXT_NORMAL);
             TEXT_SHOW(menu, menu->description, TEXT_AREA_DESCRIPTION);

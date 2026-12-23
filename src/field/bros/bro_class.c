@@ -153,7 +153,7 @@ void bro_step_motion(struct FieldObj *bro, struct FieldObj **entries)
             bro->posX += bro->speedX;
             bro->posY += bro->speedY;
         }
-        if (!bro->moveHeld)
+        if (!bro->jumpRuns)
             obj_step_jump(bro);
     }
 }

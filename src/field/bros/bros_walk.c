@@ -907,7 +907,7 @@ void front_bro_check_button(struct Room *room, u32 animFlag)
     if (!room->entering && !room->inTransition)
     {
         lead = room->front;
-        if (!lead->moveHeld && animFlag != 0 && room->back->action <= BRO_SWIM)
+        if (!lead->jumpRuns && animFlag != 0 && room->back->action <= BRO_SWIM)
         {
             if ((room->underwater && lead->u.bro.button->action == BUTTON_JUMP && lead->action <= BRO_SWIM) ||
                 room->front->action <= ACTION_WALK)
@@ -932,7 +932,7 @@ void back_bro_check_button(struct Room *room, u32 active)
 {
     u32 spriteId;
 
-    if (!room->entering && !room->inTransition && !room->back->moveHeld && active != 0 &&
+    if (!room->entering && !room->inTransition && !room->back->jumpRuns && active != 0 &&
         ((room->underwater && room->back->u.bro.button->action == BUTTON_JUMP &&
           room->back->action <= BRO_SWIM) ||
          room->back->action <= ACTION_WALK) &&
@@ -1191,7 +1191,7 @@ void bro_update_button(struct Room *room, struct FieldObj *bro, u32 list, u32 sw
         return;
     prevAction = button->action;
     advanced = false;
-    if (!bro->moveMode && !bro->moveHeld && switchable &&
+    if (!bro->moveMode && !bro->jumpRuns && switchable &&
         room_test_keys(room, KEYS_FRONT_SWITCH + bro_is_behind(bro)) &&
         GAME_FLAG(gButtonSwitchFlags[bro->index * 2 + list]))
     {

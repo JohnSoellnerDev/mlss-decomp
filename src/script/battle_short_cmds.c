@@ -33,9 +33,9 @@ struct BattleFadeCmd
 {
     u32 mode; /* 0, 1: from and to black, 2, 3: from and to white */
     u32 frames;
-    u16 bgRows;
+    u16 bgMask;
     u8 fillerA[2];
-    u16 objRows;
+    u16 objMask;
 };
 
 struct SlotShowFrameCmd
@@ -133,7 +133,7 @@ u32 cmd_battle_wait_fade(void *unused0, struct ScriptThread *thread)
 
 u32 cmd_battle_fade_palettes(void *unused0, void *unused1, struct BattleFadeCmd *cmd)
 {
-    battle_fade_start(FADE_KIND(cmd), FADE_COLOUR(cmd), cmd->frames, cmd->bgRows, cmd->objRows);
+    battle_fade_start(FADE_KIND(cmd), FADE_COLOUR(cmd), cmd->frames, cmd->bgMask, cmd->objMask);
     return 1;
 }
 

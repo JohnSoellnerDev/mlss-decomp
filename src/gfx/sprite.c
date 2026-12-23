@@ -124,9 +124,9 @@ void sprite_routines_init(u8 mask)
 }
 
 /* Starts animation `id` of a sprite. frame is its first frame; with -1 it starts from the beginning at
- * normal speed, and a sprite that is new gets ready to be drawn. cb is called at the end of the
+ * normal speed, and a sprite that is new gets ready to be drawn. callback is called at the end of the
  * animation. */
-void sprite_set_anim(struct Sprite *sprite, u32 id, s32 frame, SpriteCallback cb, s32 cbArg)
+void sprite_set_anim(struct Sprite *sprite, u32 id, s32 frame, SpriteCallback callback, s32 callbackArg)
 {
     const struct AnimSet *set = sprite->animSet;
     const struct CellTable *table;
@@ -149,8 +149,8 @@ void sprite_set_anim(struct Sprite *sprite, u32 id, s32 frame, SpriteCallback cb
     anim = ANIM_SET_ANIM(set, id);
     sprite->flags.hold = 0;
     sprite->flags.mode = ANIM_LOOP;
-    sprite->callback = cb;
-    sprite->callbackArg = cbArg;
+    sprite->callback = callback;
+    sprite->callbackArg = callbackArg;
     if (frame == -1)
     {
         sprite->frame = 0;

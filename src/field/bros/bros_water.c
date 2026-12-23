@@ -281,7 +281,7 @@ void bros_step_water(struct Room *room)
             room->maySwitch = 1;
             bro_set_sprite(room->front, BRO_SPRITE_MARIO);
             room->front->spriteKind = BRO_SPRITE_MARIO;
-            room->front->idOverridden = 0;
+            room->front->kindSaved0 = 0;
             room->front->stateChanged = 0;
             BROS_SET_ACTION(room, BRO_SPRAY_STRETCH);
             break;

@@ -57,9 +57,9 @@ void choice_screen_view_destroy(struct Task *task, u32 flags)
     task_remove(task, flags);
 }
 
-struct Task *choice_screen_view_init(struct Task *task, u8 kind, const u8 *tag)
+struct Task *choice_screen_view_init(struct Task *task, u8 prio, const u8 *tag)
 {
-    task_insert(task, kind, tag);
+    task_insert(task, prio, tag);
     task->vtable = gChoiceScreenViewClass;
     return task;
 }
@@ -86,11 +86,11 @@ void choice_screen_destroy(struct ChoiceScreen *screen, u32 flags)
 }
 
 /* Opens the question on a black screen. The blend registers are kept until it closes. */
-struct ChoiceScreen *choice_screen_init(struct ChoiceScreen *screen, u8 kind, const u8 *tag)
+struct ChoiceScreen *choice_screen_init(struct ChoiceScreen *screen, u8 prio, const u8 *tag)
 {
     struct Task *task;
 
-    task_insert(&screen->task, kind, tag);
+    task_insert(&screen->task, prio, tag);
     screen->task.vtable = gChoiceScreenClass;
     screen->unused1C = 0;
     task = choice_screen_view_init(heap_new(sizeof(struct Task), 0, gHeapTagChoiceScreenView, 0), 8,

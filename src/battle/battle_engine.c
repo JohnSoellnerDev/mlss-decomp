@@ -1054,8 +1054,8 @@ void bros_dim_background(u32 depth, u32 frames)
         gWorld->fader->fadeLevel = frames;
         palette_fader_blend_rows(gWorld->fader, gWorld->fader->palettes, BG_PALETTE(0),
                                  UDIV(gWorld->fader->fadeLevel << 5, gWorld->fader->fadeFrames),
-                                 gWorld->fader->fadeBgRows, gWorld->fader->fadeColour, 0);
-        gSys.bgPalDirty |= gWorld->fader->fadeBgRows;
+                                 gWorld->fader->fadeBgMask, gWorld->fader->fadeColour, 0);
+        gSys.bgPalDirty |= gWorld->fader->fadeBgMask;
         palette_fade_hold(gWorld->fader);
         gWorld->brosFlags.dimmed = 1;
     }
@@ -1628,9 +1628,9 @@ void battle_fade_resume(u32 reverse, s32 unused)
 }
 
 /* Fades the palettes in the masks to or from a colour (see palette_fade_start). */
-void battle_fade_start(u32 kind, u16 colour, u32 frames, u16 bgRows, u16 objRows)
+void battle_fade_start(u32 kind, u16 colour, u32 frames, u16 bgMask, u16 objMask)
 {
-    palette_fade_start(gWorld->fader, kind, colour, frames, bgRows, objRows, NULL, NULL);
+    palette_fade_start(gWorld->fader, kind, colour, frames, bgMask, objMask, NULL, NULL);
 }
 
 /* The same for all BG palettes and those of OBJ palettes 13 and 14 that are in use. */

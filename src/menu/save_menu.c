@@ -135,13 +135,13 @@ extern const u8 gHeapTagSaveMenuDraw[];
 extern const u8 gHeapTagSaveMenuFader[];
 
 /* Opens the save menu. All keys work while it is open and repeat faster. */
-void *save_menu_create(struct SaveMenu *obj, u32 kind, const u8 *tag, s32 b)
+void *save_menu_create(struct SaveMenu *obj, u32 prio, const u8 *tag, s32 b)
 {
     struct Task *child;
     void *menuMem;
     void *menu;
 
-    task_insert(&obj->task, kind, tag);
+    task_insert(&obj->task, prio, tag);
     obj->task.vtable = gSaveMenuClass;
     obj->keys = &gSys.keys[1];
     obj->savedKeyMask = gSys.keyMask;
@@ -167,7 +167,7 @@ void *save_menu_create(struct SaveMenu *obj, u32 kind, const u8 *tag, s32 b)
 }
 
 /* Closes the save menu. */
-void save_menu_destroy(struct SaveMenu *screen, u32 taskKind)
+void save_menu_destroy(struct SaveMenu *screen, u32 flags)
 {
     screen->task.vtable = gSaveMenuClass;
     REG_BUF_DISPCNT = 0;
@@ -186,7 +186,7 @@ void save_menu_destroy(struct SaveMenu *screen, u32 taskKind)
         palette_fader_destroy(screen->fader, 3);
     if (screen->drawTask != NULL)
         task_remove(screen->drawTask, 3);
-    task_remove(&screen->task, taskKind);
+    task_remove(&screen->task, flags);
 }
 
 extern const u8 gHeapTagSaveMenuMap[];
@@ -965,13 +965,13 @@ u16 *save_menu_draw_info(struct SaveMenu *view, u16 *oam)
             minutes = UMOD(t, 60);
         }
         oam = draw_coins_and_time(oam, hours, minutes, view->saveFile->slots[CUR_SAVE_SLOT].data.party.coins);
-        oam = draw_file_portraits(oam, view->saveFile->slots[CUR_SAVE_SLOT].data.party.sprites[0].hud,
-                                  view->saveFile->slots[CUR_SAVE_SLOT].data.party.sprites[1].hud);
+        oam = draw_file_portraits(oam, view->saveFile->slots[CUR_SAVE_SLOT].data.party.sprites[0].otherFace,
+                                  view->saveFile->slots[CUR_SAVE_SLOT].data.party.sprites[1].otherFace);
     }
     else
     {
         oam = draw_coins_and_time(oam, view->slot.hours, view->slot.minutes, view->slot.coins);
-        oam = draw_file_portraits(oam, view->slot.sprites[0].hud, view->slot.sprites[1].hud);
+        oam = draw_file_portraits(oam, view->slot.sprites[0].otherFace, view->slot.sprites[1].otherFace);
     }
     return oam;
 }
@@ -1394,9 +1394,9 @@ u16 *save_menu_draw_levels(struct SaveMenu *view, u16 *oam)
 }
 
 /* Makes the task that draws the menu (not called; save_menu_create does it itself). */
-void *save_menu_draw_task_create(struct Task *obj, u8 kind, const u8 *tag)
+void *save_menu_draw_task_create(struct Task *obj, u8 prio, const u8 *tag)
 {
-    task_insert(obj, kind, tag);
+    task_insert(obj, prio, tag);
     obj->vtable = gSaveMenuDrawTaskClass;
     return obj;
 }

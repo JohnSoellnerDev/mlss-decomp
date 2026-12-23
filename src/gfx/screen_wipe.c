@@ -52,10 +52,10 @@ extern const u8 gHeapTagWipePoints[];
 /* Starts a wipe that takes `duration` frames. shape is the struct WipeCircle or the point function of the
  * kinds that have one (the function returns the number of points for -1); window is the DMA channel and
  * windowArg the layers of line_window_start. If the windows are in use already the task ends at once. */
-struct WipeTask *wipe_init(struct WipeTask *obj, u8 taskKind, const u8 *tag, u8 kind, u16 duration,
-                           void *shape, u32 window, u32 windowArg, void (*release)(void *shape))
+struct WipeTask *wipe_init(struct WipeTask *obj, u8 prio, const u8 *tag, u8 kind, u16 duration, void *shape,
+                           u32 window, u32 windowArg, void (*release)(void *shape))
 {
-    task_insert(&obj->task, taskKind, tag);
+    task_insert(&obj->task, prio, tag);
     obj->task.vtable = gWipeTaskClass;
     if (!line_window_start(window, windowArg))
     {

@@ -29,7 +29,7 @@ static inline void window_set_sound(struct DialogWindow *window, u16 sound)
 void cart_save_results(void);
 void cart_irq_hblank_bars(void);
 u32 cart_obj_overlap(struct CartObj *a, struct CartObj *b);
-struct CartGame *cart_game_init(struct CartGame *game, u8 kind, const u8 *tag);
+struct CartGame *cart_game_init(struct CartGame *game, u8 prio, const u8 *tag);
 void cart_game_destroy(struct CartGame *game, u32 flags);
 void cart_game_load_level(struct CartGame *game);
 void cart_game_free_level(struct CartGame *game);

@@ -92,8 +92,8 @@ struct PaletteFader
     u8 fadeFlags; /* PALETTE_FADE_* flags */
     u8 filler33;
     u16 fadeFrames; /* fade length in frames, nonzero while a fade runs */
-    u16 fadeBgRows; /* BG palette rows to fade (bit n = row n) */
-    u16 fadeObjRows; /* OBJ palette rows to fade (bit n = row n) */
+    u16 fadeBgMask; /* BG palette rows to fade (bit n = row n) */
+    u16 fadeObjMask; /* OBJ palette rows to fade (bit n = row n) */
     u8 filler3A[0x3C - 0x3A];
     u16 *extraSrc; /* extra 0xA0 colours to fade: source */
     u16 *extraDst; /* extra 0xA0 colours to fade: destination */

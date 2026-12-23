@@ -406,34 +406,34 @@ static inline u16 item_details_bgcnt(struct PauseMenu *menu)
 #define CHOSEN_ITEM_KIND(obj) (gItemTable[(obj)->items[(obj)->itemPick[(obj)->itemList] & 0x7F]].kind)
 
 /* The cursor is on another item. */
-#define ITEM_ENTRY_CHANGED(obj, oldSprite)                                                                   \
-    {                                                                                                        \
-        if ((obj)->itemCount[(obj)->itemList] != 1)                                                          \
-            play_sound(SE_MENU_MOVE, -1);                                                                    \
-        ITEM_CURSOR_PLACE(obj);                                                                              \
-        if ((obj)->itemList == BAG_ITEMS)                                                                    \
-        {                                                                                                    \
-            if (CHOSEN_ITEM_KIND(obj) >= 4 && CHOSEN_ITEM_KIND(obj) <= 9)                                    \
-                REG_BUF_BG2CNT = item_details_bgcnt(obj);                                                    \
-            else                                                                                             \
-                REG_BUF_BG2CNT = BGCNT_SCREENBASE((obj)->vramEnd / BG_MAP_SIZE) | BGCNT_PRIORITY(2);         \
-        }                                                                                                    \
-        else if ((obj)->itemList == BAG_KEY_ITEMS)                                                           \
-        {                                                                                                    \
-            if ((oldSprite) != gKeyItemTable[(obj)->keyItems[(obj)->itemPick[(obj)->itemList]]].sprite)      \
-            {                                                                                                \
-                (obj)->rebuildItem = 1;                                                                      \
-            }                                                                                                \
-            else                                                                                             \
-            {                                                                                                \
-                sprite_set_anim((obj)->item,                                                                 \
-                                gKeyItemTable[(obj)->keyItems[(obj)->itemPick[(obj)->itemList]]].record, -1, \
-                                0, 0);                                                                       \
-                sprite_turn_on((obj)->item);                                                                 \
-            }                                                                                                \
-        }                                                                                                    \
-        PAUSE_REDRAW(obj);                                                                                   \
-        (obj)->reelMode = STAT_REEL_ROLLS;                                                                   \
+#define ITEM_ENTRY_CHANGED(obj, oldSprite)                                                                 \
+    {                                                                                                      \
+        if ((obj)->itemCount[(obj)->itemList] != 1)                                                        \
+            play_sound(SE_MENU_MOVE, -1);                                                                  \
+        ITEM_CURSOR_PLACE(obj);                                                                            \
+        if ((obj)->itemList == BAG_ITEMS)                                                                  \
+        {                                                                                                  \
+            if (CHOSEN_ITEM_KIND(obj) >= 4 && CHOSEN_ITEM_KIND(obj) <= 9)                                  \
+                REG_BUF_BG2CNT = item_details_bgcnt(obj);                                                  \
+            else                                                                                           \
+                REG_BUF_BG2CNT = BGCNT_SCREENBASE((obj)->vramEnd / BG_MAP_SIZE) | BGCNT_PRIORITY(2);       \
+        }                                                                                                  \
+        else if ((obj)->itemList == BAG_KEY_ITEMS)                                                         \
+        {                                                                                                  \
+            if ((oldSprite) != gKeyItemTable[(obj)->keyItems[(obj)->itemPick[(obj)->itemList]]].sprite)    \
+            {                                                                                              \
+                (obj)->rebuildItem = 1;                                                                    \
+            }                                                                                              \
+            else                                                                                           \
+            {                                                                                              \
+                sprite_set_anim((obj)->item,                                                               \
+                                gKeyItemTable[(obj)->keyItems[(obj)->itemPick[(obj)->itemList]]].anim, -1, \
+                                0, 0);                                                                     \
+                sprite_turn_on((obj)->item);                                                               \
+            }                                                                                              \
+        }                                                                                                  \
+        PAUSE_REDRAW(obj);                                                                                 \
+        (obj)->reelMode = STAT_REEL_ROLLS;                                                                 \
     }
 
 /* Another list is shown. */
@@ -505,7 +505,7 @@ u8 pause_items_input(struct PauseMenu *menu)
     {
         sprite_change(menu->item, 7, gKeyItemTable[menu->keyItems[menu->itemPick[menu->itemList]]].sprite, 1,
                       -1, -1, -1, -1);
-        sprite_set_anim(menu->item, gKeyItemTable[menu->keyItems[menu->itemPick[menu->itemList]]].record, -1,
+        sprite_set_anim(menu->item, gKeyItemTable[menu->keyItems[menu->itemPick[menu->itemList]]].anim, -1,
                         NULL, 0);
         sprite_turn_on(menu->item);
         menu->rebuildItem = 0;
@@ -790,7 +790,7 @@ u8 pause_gear_input(struct PauseMenu *menu)
             menu->layers->state = SLIDE_TO_OVERVIEW;
             PAUSE_LAYER_BACK(menu->layers[1], menu->bgBase[1], -160, -20, -136, 16, 1);
             PAUSE_LAYER_START(menu->layers[2], 0, 80, 8, 0, 0, 1);
-            menu->redraw = mode;
+            menu->redraw = PAUSE_REDRAW_FREE;
             set_irq_callback(IRQ_SLOT_VBLANK, NULL);
             DmaStop(0);
             menu->slideSpeed = 1;

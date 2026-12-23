@@ -14,6 +14,6 @@ void map_picture_load_layouts(struct MapPicture *picture);
 void map_picture_load_metatiles(struct MapPicture *picture, u32 unused);
 void map_picture_load_palettes(struct MapPicture *picture);
 void map_picture_draw(struct MapPicture *picture);
-void map_picture_destroy(struct MapPicture *picture, u32 kind);
+void map_picture_destroy(struct MapPicture *picture, u32 flags);
 
 #endif /* GUARD_FIELD_MAP_PICTURE_H */

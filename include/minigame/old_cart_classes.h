@@ -86,7 +86,7 @@ struct CartObj *old_cart_game_find_obj(struct OldCartGame *game, s32 kind);
 struct CartObj *old_cart_game_spawn(struct OldCartGame *game, const struct CartSpawn *spawn);
 s32 old_cart_game_find_free_slot(struct OldCartGame *game);
 void old_cart_game_update(struct OldCartGame *game);
-struct Task *old_cart_draw_task_init(struct Task *task, u8 kind, const u8 *tag);
+struct Task *old_cart_draw_task_init(struct Task *task, u8 prio, const u8 *tag);
 void old_cart_end_step_nop(void);
 void old_cart_end_step_destroy(struct CartStep *step, u32 flags);
 struct CartStep *old_cart_end_step_init(struct CartStep *step);

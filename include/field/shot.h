@@ -16,7 +16,7 @@ void shot_step(struct WaterShot *shot, struct FieldObj **list, u32 count);
 void shot_update_priority(struct WaterShot *shot);
 struct RoomZone *shot_find_zone(struct WaterShot *shot, struct RoomZoneTable *table);
 void shot_resolve_contacts(struct WaterShot *shot, struct FieldObj **list, s32 count);
-u8 shot_stop_at_tiles(struct WaterShot *shot);
+u8 shot_stop_at_tiles(struct WaterShot *obj);
 void shot_settle_on_tiles(struct WaterShot *shot);
 struct MapTile *shot_tile_heights(struct WaterShot *shot, s32 x, s32 y, s32 *floor, s32 *blockBottom,
                                   s32 *blockTop);

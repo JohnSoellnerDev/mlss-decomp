@@ -90,14 +90,14 @@ extern const u32 gBattleBgLayouts[];
 
 /* Constructor of a battle's background. BG1 is the ground, which follows the camera at (x, y), and BG0
  * the layer behind it, which can be slower or faster. */
-struct BattleMap *battle_bg_init(struct BattleMap *map, u8 kind, const u8 *tag, u16 selector, s16 x, s16 y,
+struct BattleMap *battle_bg_init(struct BattleMap *map, u8 prio, const u8 *tag, u16 selector, s16 x, s16 y,
                                  struct PaletteFader *fader)
 {
     u32 zero;
     u8 backPriority;
     u8 groundPriority;
 
-    task_insert(&map->task, kind, tag);
+    task_insert(&map->task, prio, tag);
     map->task.vtable = gBattleMapClass;
     map->fader = fader;
     map->bgBuf = NEW(heap_new_array(BATTLE_BG_MAP_SIZE, 1, gHeapTagBattleBgMap, 0));
@@ -339,7 +339,7 @@ void battle_bg_write_scroll(struct BattleMap *map)
 }
 
 /* Destructor of a battle's background. */
-void battle_bg_destroy(struct BattleMap *map, u32 kind)
+void battle_bg_destroy(struct BattleMap *map, u32 flags)
 {
     map->task.vtable = gBattleMapClass;
     dma_cancel_request(VRAM);
@@ -351,7 +351,7 @@ void battle_bg_destroy(struct BattleMap *map, u32 kind)
         heap_delete_array(map->tilemap);
     if (map->bgBuf != NULL)
         heap_delete_array(map->bgBuf);
-    task_remove(&map->task, kind);
+    task_remove(&map->task, flags);
 }
 
 /* Starts the animations of the background that change rectangles of metatiles. Never used, like

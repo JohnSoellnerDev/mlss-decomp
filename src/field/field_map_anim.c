@@ -302,7 +302,7 @@ void field_map_start_palette_anims(struct FieldMap *map)
 
     if (map->fader != NULL)
     {
-        u8 listIndex = gAreaLayerCfg.spriteSet;
+        u8 listIndex = gAreaLayerCfg.paletteAnims;
         const struct MapPaletteAnim *list = gMapPaletteAnims[listIndex];
 
         if (list != NULL)
@@ -320,7 +320,7 @@ void field_map_start_palette_anims(struct FieldMap *map)
 /* Constructor of the gradient behind a map: colour 0 of the background for each line, blended from the
  * first three colours of the map's palettes. lowerLines is too long, as upperLines is
  * subtracted from a line and not from a length. Never used. */
-struct GradientTask *map_gradient_init(struct GradientTask *gradient, u8 kind, const u8 *tag, u16 mapId)
+struct GradientTask *map_gradient_init(struct GradientTask *gradient, u8 prio, const u8 *tag, u16 mapId)
 {
     u16 lineIndex;
     const u8 *palettes;
@@ -344,7 +344,7 @@ struct GradientTask *map_gradient_init(struct GradientTask *gradient, u8 kind, c
     s16 green;
     s16 blue;
 
-    task_insert(&gradient->task, kind, tag);
+    task_insert(&gradient->task, prio, tag);
     gradient->task.vtable = gMapGradientClass;
     gradient->active = 0;
     lineIndex = mapId * 3;
@@ -615,7 +615,7 @@ void map_gradient_nop(void)
 }
 
 /* Destructor of a map's gradient. */
-void map_gradient_destroy(struct GradientTask *gradient, u32 taskKind)
+void map_gradient_destroy(struct GradientTask *gradient, u32 flags)
 {
     gradient->task.vtable = gMapGradientClass;
     REG_DMA0CNT_H = 0;
@@ -625,7 +625,7 @@ void map_gradient_destroy(struct GradientTask *gradient, u32 taskKind)
         heap_delete_array(gGradientLines);
     if (gGradientColors != NULL)
         heap_delete_array(gGradientColors);
-    task_remove(&gradient->task, taskKind);
+    task_remove(&gradient->task, flags);
 }
 
 /* Stops a palette animation. restore set: the palette gets its old colours back. */
@@ -639,7 +639,7 @@ void field_map_start_palette_anim(struct FieldMap *map, u8 slot)
 {
     if (map->fader != NULL)
     {
-        u8 listIndex = gAreaLayerCfg.spriteSet;
+        u8 listIndex = gAreaLayerCfg.paletteAnims;
         const struct MapPaletteAnim *list = gMapPaletteAnims[listIndex];
 
         if (list != NULL && list[slot].flags & PALETTE_ANIM_ON_DEMAND)

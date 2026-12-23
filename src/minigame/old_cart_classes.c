@@ -753,9 +753,9 @@ void old_cart_game_update(struct OldCartGame *game)
         old_cart_game_destroy(game, 3);
 }
 
-struct Task *old_cart_draw_task_init(struct Task *task, u8 kind, const u8 *tag)
+struct Task *old_cart_draw_task_init(struct Task *task, u8 prio, const u8 *tag)
 {
-    task_insert(task, kind, tag);
+    task_insert(task, prio, tag);
     task->vtable = gOldCartDrawTaskClass;
     return task;
 }

@@ -321,7 +321,7 @@ struct MapTile *obj_tile_heights(struct FieldObj *obj, s32 x, s32 y, s32 *floor,
 }
 
 /* Is the buried bro in a passage too low to come out of the ground? */
-bool bro_in_low_passage(struct FieldObj *obj)
+bool bro_in_low_passage(struct FieldObj *bro)
 {
     s32 floor;
     s32 blockBottom;
@@ -331,11 +331,11 @@ bool bro_in_low_passage(struct FieldObj *obj)
     for (i = 0; i < 10; i++)
     {
         struct MapTile *tile =
-            map_tile_heights(obj->map, obj->posX + gTableLedge[i * 2], obj->posY + gTableLedge[i * 2 + 1],
-                             &floor, &blockBottom, &blockTop, false, (bool)(obj->stoppedByTiles != 0));
+            map_tile_heights(bro->map, bro->posX + gTableLedge[i * 2], bro->posY + gTableLedge[i * 2 + 1],
+                             &floor, &blockBottom, &blockTop, false, (bool)(bro->stoppedByTiles != 0));
 
         if ((tile->kind == TILE_KIND_LEDGE || tile->kind == TILE_KIND_LEDGE_SHOTS_PASS) &&
-            blockTop > obj->posZ && blockBottom <= obj->posZ + obj->tileBoxHeight)
+            blockTop > bro->posZ && blockBottom <= bro->posZ + bro->tileBoxHeight)
             return true;
     }
     return false;

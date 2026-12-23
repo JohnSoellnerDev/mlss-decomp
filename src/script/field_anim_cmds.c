@@ -37,9 +37,9 @@ struct EntryChangeSpriteCmd
     obj_save_anim(obj, times);              \
     obj_set_dir_anim(obj, anim, 0);         \
     if ((times) != 0)                       \
-        (obj)->prevIdOverridden = 0;        \
+        (obj)->kindSaved1 = 0;              \
     else                                    \
-        (obj)->idOverridden = 0;
+        (obj)->kindSaved0 = 0;
 
 /* The object an argument names, which can be the one whose script runs */
 #define TAKE_OBJECT(obj, script, args)      \
@@ -132,7 +132,7 @@ s8 cmd_entry_show_anim(struct ScriptTask *script, void *unused, u32 *args)
     obj_set_state(obj, 0);
     obj_save_anim(obj, 0);
     obj_set_dir_anim(obj, args[1], args[2]);
-    obj->idOverridden = 0;
+    obj->kindSaved0 = 0;
     obj->sprite->flags.mode = ANIM_LOOP;
     obj->sprite->oam.flipX ^= args[3];
     return 1;
@@ -229,7 +229,7 @@ s8 cmd_show_anim(void *unused0, struct FieldObj *obj, void *unused2, u32 *args)
         args[0] = obj->sprite->anim;
     obj_save_anim(obj, 0);
     obj_set_dir_anim(obj, args[0], args[1]);
-    obj->idOverridden = 0;
+    obj->kindSaved0 = 0;
     obj->sprite->oam.flipX ^= args[2];
     return 1;
 }
@@ -475,9 +475,9 @@ void script_task_destroy(struct Task *task, u32 flags)
     task_remove(task, flags);
 }
 
-struct Task *script_task_init(struct Task *obj, u8 kind, const u8 *tag)
+struct Task *script_task_init(struct Task *obj, u8 prio, const u8 *tag)
 {
-    task_insert(obj, kind, tag);
+    task_insert(obj, prio, tag);
     obj->vtable = &gDefaultTaskDesc;
     return obj;
 }

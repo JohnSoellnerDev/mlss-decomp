@@ -104,7 +104,7 @@ void cart_game_light_mario(struct CartGame *game);
 void cart_game_update(struct CartGame *game);
 void cart_irq_hblank(void);
 void cart_irq_vblank(void);
-struct Task *cart_draw_task_init(struct Task *task, u8 kind, const u8 *tag);
+struct Task *cart_draw_task_init(struct Task *task, u8 prio, const u8 *tag);
 void cart_game_over_step_nop(void);
 void cart_clear_step_nop(void);
 void cart_clear_step_destroy(struct CartStep *step, u32 flags);

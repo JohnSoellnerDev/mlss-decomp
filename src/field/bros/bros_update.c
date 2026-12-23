@@ -368,7 +368,7 @@ void bros_update_exhausted(struct Room *room)
     case BRO_BARREL_BREAK
 
 #define WATER_FALL_SPEED -FIXED(2)
-#define BRO_MOVES_BY_ITSELF(who) ((who)->moveMode || (who)->moveHeld)
+#define BRO_MOVES_BY_ITSELF(who) ((who)->moveMode || (who)->jumpRuns)
 
 /* Moves a bro who falls, swims or walks. In water he sinks slowly and does not rise above the surface. */
 #define BRO_FALL_AND_SWIM(room, who)                                                           \
@@ -533,7 +533,7 @@ void bros_step_walking(struct Room *room)
         }
         if (room->together)
         {
-            if (!(room->back->idOverridden || room->back->prevIdOverridden))
+            if (!(room->back->kindSaved0 || room->back->kindSaved1))
                 room->back->animSpeed = room->back->sprite->animSpeed =
                     (room->back->action == ACTION_WALK) ? (room->back->moveSpeed / 32) : room->animSpeed;
         }
@@ -566,7 +566,7 @@ void bros_step_walking(struct Room *room)
             FIRST_OBSTACLE(first)
             if (first > 0)
                 OBJ_CALL(room->back, resolveContacts, &room->entries[first], room->entryCount - first, 0);
-            if (room->back->moveHeld && room->back->jumpFrame == -1)
+            if (room->back->jumpRuns && room->back->jumpFrame == -1)
             {
                 obj_end_jump(room->back);
                 room->back->moveSpeed = room->front->moveSpeed;

@@ -138,7 +138,7 @@ static inline struct Task *new_draw_task(struct Task *task, u8 prio, const u8 *t
 }
 
 /* Starts the credits: loads their graphics, makes all the sprites and loads the first picture. */
-struct Credits *credits_init(struct Credits *credits, u8 kind, const u8 *tag)
+struct Credits *credits_init(struct Credits *credits, u8 prio, const u8 *tag)
 {
     u16 *tilemap;
     u16 *p;
@@ -151,7 +151,7 @@ struct Credits *credits_init(struct Credits *credits, u8 kind, const u8 *tag)
     u32 i;
     u16 loadedRows;
 
-    task_insert(&credits->task, kind, tag);
+    task_insert(&credits->task, prio, tag);
     credits->task.vtable = gClassCredits;
     spline_path_clear(&credits->path);
     REG_BUF_DISPCNT = 0;
@@ -1312,7 +1312,7 @@ void credits_vblank_irq(void)
     dma[2] = DMA_EACH_HBLANK(DMA_32BIT | DMA_DEST_RELOAD, 2);
 }
 
-void credits_destroy(struct Credits *credits, u32 taskKind)
+void credits_destroy(struct Credits *credits, u32 flags)
 {
     credits->task.vtable = gClassCredits;
     sprites_free();
@@ -1327,7 +1327,7 @@ void credits_destroy(struct Credits *credits, u32 taskKind)
         menu_map_destroy(credits->map, 3);
     if (credits->drawTask != NULL)
         task_remove(credits->drawTask, 3);
-    task_remove(&credits->task, taskKind);
+    task_remove(&credits->task, flags);
 }
 
 struct Task *credits_draw_task_init(struct Task *task, u8 prio, const u8 *tag)

@@ -215,7 +215,7 @@ void old_cart_irq_vblank(void);
 void old_cart_irq_hblank(void);
 void old_cart_irq_hblank_bars(void);
 u32 old_cart_obj_overlap(struct CartObj *a, struct CartObj *b);
-struct OldCartGame *old_cart_game_init(struct OldCartGame *game, u8 kind, const u8 *tag);
+struct OldCartGame *old_cart_game_init(struct OldCartGame *game, u8 prio, const u8 *tag);
 void old_cart_game_destroy(struct OldCartGame *game, u32 flags);
 void old_cart_game_load_level(struct OldCartGame *game);
 void old_cart_game_free_level(struct OldCartGame *game);

@@ -6,7 +6,7 @@
 
 struct Room;
 
-struct Room *room_init(struct Room *room, u8 kind, const u8 *tag, u32 id, BoolArg runsEnterScript,
+struct Room *room_init(struct Room *room, u8 prio, const u8 *tag, u32 id, BoolArg runsEnterScript,
                        BoolArg unusedArg);
 void room_destroy(struct Room *room, u32 flags);
 void room_step(struct Room *room);

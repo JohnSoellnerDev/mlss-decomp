@@ -199,8 +199,8 @@ void barrel_clock_wind_up(struct BarrelClock *clock);
 void barrel_clock_step(struct BarrelClock *clock);
 void barrel_clock_destroy(struct BarrelClock *clock, u32 flags);
 struct BarrelClock *barrel_clock_init(struct BarrelClock *clock);
-void barrel_draw_task_destroy(struct MiniDrawTask *drawTask, u32 kind);
-struct MiniDrawTask *barrel_draw_task_init(struct MiniDrawTask *drawTask, u8 kind, const u8 *tag);
+void barrel_draw_task_destroy(struct MiniDrawTask *drawTask, u32 flags);
+struct MiniDrawTask *barrel_draw_task_init(struct MiniDrawTask *drawTask, u8 prio, const u8 *tag);
 
 extern const u8 gHeapTagBarrelFade[];
 extern const u8 gSpriteFrameBaseByMode[];

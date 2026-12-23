@@ -160,7 +160,6 @@ static inline void obj_back_to_prev_state(struct FieldObj *obj)
 {
     if (obj->stateChanged)
     {
-        /* state changed: cur = prev */
         obj->state = obj->prevState;
         if (obj->state >= OBJ_STATE_TURN_WALK)
             obj->heading = DIR8_HEADING(obj->dir);
@@ -173,14 +172,14 @@ static inline void obj_back_to_prev_state(struct FieldObj *obj)
 void obj_undo_override_0(struct FieldObj *obj)
 {
     obj_back_to_prev_state(obj);
-    if (obj->idOverridden && obj->nextSpriteKind != obj->spriteKind)
+    if (obj->kindSaved0 && obj->savedKind0 != obj->spriteKind)
     {
-        obj->spriteKind = obj->nextSpriteKind;
+        obj->spriteKind = obj->savedKind0;
         obj_load_sprite(obj);
     }
-    obj_restart_anim(obj, obj->idOverridden, obj->hasAnim0 ? obj->slotAnim[0] : -1,
+    obj_restart_anim(obj, obj->kindSaved0, obj->hasAnim0 ? obj->slotAnim[0] : -1,
                      obj->hasAnim0 ? obj->flipAnim0 : -1);
-    obj->idOverridden = 0;
+    obj->kindSaved0 = 0;
     obj->hasAnim0 = 0;
     OBJ_CALL(obj, syncFacing, 1);
 }
@@ -189,14 +188,14 @@ void obj_undo_override_0(struct FieldObj *obj)
 void obj_undo_override_1(struct FieldObj *obj)
 {
     obj_back_to_prev_state(obj);
-    if (obj->prevIdOverridden && obj->prevSpriteKind != obj->spriteKind)
+    if (obj->kindSaved1 && obj->savedKind1 != obj->spriteKind)
     {
-        obj->spriteKind = obj->prevSpriteKind;
+        obj->spriteKind = obj->savedKind1;
         obj_load_sprite(obj);
     }
-    obj_restart_anim(obj, obj->prevIdOverridden != 0, obj->hasAnim1 ? obj->slotAnim[1] : -1,
+    obj_restart_anim(obj, obj->kindSaved1 != 0, obj->hasAnim1 ? obj->slotAnim[1] : -1,
                      obj->hasAnim1 ? obj->flipAnim1 : -1);
-    obj->prevIdOverridden = 0;
+    obj->kindSaved1 = 0;
     obj->hasAnim1 = 0;
 }
 
@@ -275,14 +274,14 @@ void obj_set_table_sprite(struct FieldObj *obj, u8 tableIdx)
 {
     u16 newId = obj->spriteKinds[tableIdx];
 
-    obj->prevSpriteKind = obj->spriteKind;
+    obj->savedKind1 = obj->spriteKind;
     obj->spriteKind = newId;
-    if (obj->prevSpriteKind != newId)
+    if (obj->savedKind1 != newId)
     {
         obj_load_sprite(obj);
         obj_restart_anim(obj, 1, -1, -1);
     }
-    obj->prevIdOverridden = 1;
+    obj->kindSaved1 = 1;
 }
 
 /* Shows sprite idx of the object's table for a while; obj_undo_override_0 undoes it. */
@@ -290,14 +289,14 @@ void obj_override_table_sprite(struct FieldObj *obj, u8 kindIndex)
 {
     u16 newId = obj->spriteKinds[kindIndex];
 
-    obj->nextSpriteKind = obj->spriteKind;
+    obj->savedKind0 = obj->spriteKind;
     obj->spriteKind = newId;
-    if (obj->nextSpriteKind != newId)
+    if (obj->savedKind0 != newId)
     {
         obj_load_sprite(obj);
         obj_restart_anim(obj, 1, -1, -1);
     }
-    obj->idOverridden = 1;
+    obj->kindSaved0 = 1;
 }
 
 /* Turns the object to direction `dir` (0-7). */
@@ -403,7 +402,7 @@ bool obj_tween_rotation(struct FieldObj *obj, u32 mode, u16 angle, s32 turn, u16
 /* Whether a jump started by obj_start_jump goes on. */
 bool obj_jump_running(struct FieldObj *obj)
 {
-    return obj->moveHeld != 0;
+    return obj->jumpRuns != 0;
 }
 
 /* Starts a jump with the launch speed `value` (mode 0) or `value` pixels high. */
@@ -416,7 +415,7 @@ void obj_start_jump(struct FieldObj *obj, u32 mode, u32 speedOrHeight)
     else
         obj_jump_to_height(obj, speedOrHeight, -1, -1);
     obj->moveSpeed = speed;
-    obj->moveHeld = 1;
+    obj->jumpRuns = 1;
 }
 
 /* Sets the gravity of the next jump; obj_end_jump puts the old one back. */
@@ -1104,7 +1103,7 @@ void bro_update_action(struct FieldObj *bro, u8 underwater)
         return;
     if (bro->jumpFrame >= 0)
     {
-        if (underwater && !bro->moveMode && !bro->moveHeld)
+        if (underwater && !bro->moveMode && !bro->jumpRuns)
         {
             bro->action = BRO_SWIM;
             BRO_SET_SPRITE(bro, BRO_SPRITE_MARIO_SWIM, BRO_SPRITE_MINI_MARIO_SWIM, BRO_SPRITE_LUIGI_SWIM);
@@ -1124,7 +1123,7 @@ void bro_update_action(struct FieldObj *bro, u8 underwater)
         bro->action = ACTION_STAND;
     if (!underwater)
         return;
-    if (bro->moveMode || bro->moveHeld)
+    if (bro->moveMode || bro->jumpRuns)
         return;
     if (bro->prev.action != BRO_SWIM)
         return;

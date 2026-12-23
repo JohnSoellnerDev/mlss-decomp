@@ -21,12 +21,12 @@ extern const u8 gHeapTagMenuMapMetatiles[];
 extern const u8 gHeapTagMenuMapTiles[];
 
 /* Constructor of the map of the map menu. */
-struct MenuMap *menu_map_init(struct MenuMap *map, u8 kind, const u8 *tag, u16 selector, u16 x, u16 y,
+struct MenuMap *menu_map_init(struct MenuMap *map, u8 prio, const u8 *tag, u16 selector, u16 x, u16 y,
                               void *menu)
 {
     u32 zero;
 
-    task_insert(&map->task, kind, tag);
+    task_insert(&map->task, prio, tag);
     map->task.vtable = gMenuMapClass;
     map->menu = menu;
     map->bgBuf = NEW(heap_new_array(MAP_BG_SIZE, 1, gHeapTagMenuMapBg, 0));
@@ -349,7 +349,7 @@ void menu_map_change(struct MenuMap *map, u16 selector)
 }
 
 /* Destructor of the map. */
-void menu_map_destroy(struct MenuMap *map, u32 kind)
+void menu_map_destroy(struct MenuMap *map, u32 flags)
 {
     map->task.vtable = gMenuMapClass;
     dma_cancel_request(VRAM);
@@ -361,5 +361,5 @@ void menu_map_destroy(struct MenuMap *map, u32 kind)
         heap_delete_array(map->tilemap);
     if (map->bgBuf != NULL)
         heap_delete_array(map->bgBuf);
-    task_remove(&map->task, kind);
+    task_remove(&map->task, flags);
 }

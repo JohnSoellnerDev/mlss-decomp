@@ -114,15 +114,15 @@ u8 draw_number_attrs(u8 flags, s32 value, struct OamAttrs *oam, u16 x, u16 y, u1
 u16 *draw_coins_and_time(u16 *oam, u8 hours, u8 minutes, u16 value);
 u16 *draw_file_portraits(u16 *oam, u8 member0Active, u8 member1Active);
 u16 *draw_file_levels(u16 *oam, u8 first, u8 second, u8 onlyFirst);
-u16 *draw_raised_stat(u16 *oam, u8 member, u8 stat);
+u16 *draw_raised_stat(u16 *oam, u8 bro, u8 stat);
 u16 *draw_pants_stats(u16 *oam, u8 bro, u8 prevGear, u8 gear, u8 forceDraw);
-u16 *draw_badge_stats(u16 *oam, u8 member, u8 prevRow, u8 row, u8 force);
-u16 *draw_gear_effects(u16 *oam, u8 prev, u8 cur);
-void label_tiles_unpack(u8 *ctx);
+u16 *draw_badge_stats(u16 *oam, u8 bro, u8 prevGear, u8 gear, u8 forceDraw);
+u16 *draw_gear_effects(u16 *oam, u8 oldEffect, u8 newEffect);
+void label_tiles_unpack(u8 *buffer);
 u16 *draw_sprite(u16 *oam, s16 x, s16 y, u8 mode, u8 shape, u8 size, u16 tile, u8 prio, u8 palette, u8 flipH,
                  u8 flipV);
 u16 *oam_write_attrs(u16 *oam, u16 y, u8 affineMode, u8 objMode, u8 mosaic, u8 is8bpp, u8 shape, u16 x,
                      u8 matrixOrFlip, u8 size, u16 tile, u8 priority, u8 palette);
-void menu_open(u32 slot, u32 toSave);
+void menu_open(u32 mode, u32 toSave);
 
 #endif /* GUARD_MENU_MENU_DRAW_H */

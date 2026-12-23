@@ -20,11 +20,11 @@ struct MovingSprite
 
 extern const u8 gMovingSpriteClass[];
 
-struct MovingSprite *moving_sprite_create(struct MovingSprite *obj, u8 kind, const u8 *tag, u16 y,
+struct MovingSprite *moving_sprite_create(struct MovingSprite *obj, u8 prio, const u8 *tag, u16 y,
                                           u16 tileOffset, u8 colour, u8 priority);
-bool spline_path_step(struct SplinePath *obj, s32 *out_x, s32 *out_y);
-void quat_normalize(s32 *v);
-void swing_rotate(struct Swing *v, u8 angle, s32 *outX, s32 *outY, s32 *outZ);
+bool spline_path_step(struct SplinePath *path, s32 *outX, s32 *outY);
+void quat_normalize(s32 *quat);
+void swing_rotate(struct Swing *swing, u8 angle, s32 *outX, s32 *outY, s32 *outZ);
 void vec3_normalize(s32 *vec);
 void swing_init(struct Swing *swing, s32 dx, s32 dy, s32 dz, s32 axisX, s32 axisY, s32 axisZ, u16 scaleX,
                 u16 scaleY, u16 scaleZ);

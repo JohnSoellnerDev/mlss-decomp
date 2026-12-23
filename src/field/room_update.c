@@ -444,7 +444,7 @@ void room_update(struct Room *room)
             j = room->walkerCount;
             for (; j != 0; j--, parts++)
             {
-                if (!(*parts)->moveHeld)
+                if (!(*parts)->jumpRuns)
                     obj_step_jump(*parts);
             }
         }

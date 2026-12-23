@@ -885,9 +885,9 @@ void cart_irq_vblank(void)
 }
 
 /* Makes the task that draws the game. */
-struct Task *cart_draw_task_init(struct Task *task, u8 kind, const u8 *tag)
+struct Task *cart_draw_task_init(struct Task *task, u8 prio, const u8 *tag)
 {
-    task_insert(task, kind, tag);
+    task_insert(task, prio, tag);
     task->vtable = gCartDrawTaskClass;
     return task;
 }

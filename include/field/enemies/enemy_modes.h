@@ -55,7 +55,7 @@ void sworm_load_orbit(struct FieldObj *enemy, s16 index);
 bool enemy_check_move(struct Room *room, struct FieldObj *enemy);
 bool enemy_on_buried_luigi(struct Room *room, struct FieldObj *enemy, u32 x, u32 y, u32 z);
 u32 hop_height(u32 frames, u32 dist, u32 height, u32 speed);
-struct FieldObj *room_entry_or_bro(struct Room *owner, u16 index);
+struct FieldObj *room_entry_or_bro(struct Room *room, u16 index);
 void enemy_load_bob(struct FieldObj *enemy, s16 index);
 void enemy_load_timer(struct FieldObj *enemy, s16 index);
 void enemy_load_area_bytes(struct FieldObj *enemy, s16 index);

@@ -31,8 +31,8 @@
 /* Draws the overview: the play time, the stars and coins, and HP, BP and level of the bros. */
 u16 *pause_overview_draw(struct PauseMenu *menu, u16 *oam)
 {
-    u16 tiles[2] = { gPartySpriteRecs[0].hud ? 624 : 272, gPartySpriteRecs[1].hud ? 624 : 272 };
-    u8 pals[2] = { gPartySpriteRecs[0].hud ? 7 : 6, gPartySpriteRecs[1].hud ? 7 : 6 };
+    u16 tiles[2] = { gPartySpriteRecs[0].otherFace ? 624 : 272, gPartySpriteRecs[1].otherFace ? 624 : 272 };
+    u8 pals[2] = { gPartySpriteRecs[0].otherFace ? 7 : 6, gPartySpriteRecs[1].otherFace ? 7 : 6 };
     u32 frames;
     s32 time;
     s32 value;
@@ -120,13 +120,15 @@ extern const u16 gStatMaxima[];
  * the stat it raises. */
 u16 *pause_items_draw(struct PauseMenu *menu, u16 *oam)
 {
-    u16 tileBases[2] = { gPartySpriteRecs[0].hud != 0 ? 624 : 272, gPartySpriteRecs[1].hud != 0 ? 624 : 272 };
+    u16 tileBases[2] = { gPartySpriteRecs[0].otherFace != 0 ? 624 : 272,
+                         gPartySpriteRecs[1].otherFace != 0 ? 624 : 272 };
     s32 slot;
     s32 idx;
     s32 i;
     s32 bro;
 
-    u8 palettes[2] = { gPartySpriteRecs[0].hud != 0 ? 7 : 6, gPartySpriteRecs[1].hud != 0 ? 7 : 6 };
+    u8 palettes[2] = { gPartySpriteRecs[0].otherFace != 0 ? 7 : 6,
+                       gPartySpriteRecs[1].otherFace != 0 ? 7 : 6 };
 
     if (menu->itemCount[menu->itemList] > 6)
     {

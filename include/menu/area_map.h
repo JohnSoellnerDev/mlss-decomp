@@ -47,13 +47,13 @@ struct AreaMapScreen
     struct PaletteFader *fader;          /* fades the screen in and out */
 };
 
-struct AreaMapScreen *area_map_create(struct AreaMapScreen *window, u8 kind, const u8 *tag, u16 id);
+struct AreaMapScreen *area_map_create(struct AreaMapScreen *window, u8 prio, const u8 *tag, u16 room);
 void area_map_update(struct AreaMapScreen *window);
 void area_map_place_sprites(struct AreaMapScreen *window);
 void area_map_draw_sprites(void);
 void area_map_clamp_scroll(struct AreaMapScreen *window);
-void area_map_destroy(struct AreaMapScreen *window, u32 kind);
-void area_map_sprite_task_destroy(struct Task *block, u32 kind);
+void area_map_destroy(struct AreaMapScreen *window, u32 flags);
+void area_map_sprite_task_destroy(struct Task *task, u32 flags);
 struct Task *area_map_sprite_task_create(struct Task *task, u8 prio, const u8 *tag);
 
 #endif /* GUARD_MENU_AREA_MAP_H */

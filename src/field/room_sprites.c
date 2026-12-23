@@ -945,22 +945,22 @@ void sprite_dir_anim(u32 bank, u32 index, s32 frame, u8 *outRecord, u8 *outFlip)
     }
 }
 
-void room_trigger_task_destroy(struct Task *task, u32 kind)
+void room_trigger_task_destroy(struct Task *task, u32 flags)
 {
     task->vtable = gRoomTriggerTaskClass;
-    task_remove(task, kind);
+    task_remove(task, flags);
 }
 
-struct Task *room_trigger_task_init(struct Task *task, u8 kind, const u8 *tag)
+struct Task *room_trigger_task_init(struct Task *task, u8 prio, const u8 *tag)
 {
-    task_insert(task, kind, tag);
+    task_insert(task, prio, tag);
     task->vtable = gRoomTriggerTaskClass;
     return task;
 }
 
-struct Task *room_sprite_task_init(struct Task *task, u8 kind, const u8 *tag)
+struct Task *room_sprite_task_init(struct Task *task, u8 prio, const u8 *tag)
 {
-    task_insert(task, kind, tag);
+    task_insert(task, prio, tag);
     task->vtable = gRoomSpriteTaskClass;
     return task;
 }

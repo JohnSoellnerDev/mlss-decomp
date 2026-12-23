@@ -131,21 +131,21 @@ void debug_menu_view_draw(void)
 {
 }
 
-void debug_menu_destroy(struct DebugMenu *menu, u32 kind)
+void debug_menu_destroy(struct DebugMenu *menu, u32 flags)
 {
     menu->task.vtable = gDebugMenuClass;
     if (menu->view != NULL)
         task_remove(menu->view, 3);
     if (menu->fader != NULL)
         palette_fader_destroy(menu->fader, 3);
-    task_remove(&menu->task, kind);
+    task_remove(&menu->task, flags);
 }
 
-struct DebugMenu *debug_menu_init(struct DebugMenu *menu, u8 kind, const u8 *tag)
+struct DebugMenu *debug_menu_init(struct DebugMenu *menu, u8 prio, const u8 *tag)
 {
     struct Task *view;
 
-    task_insert(&menu->task, kind, tag);
+    task_insert(&menu->task, prio, tag);
     menu->task.vtable = gDebugMenuClass;
     menu->cursor = 0;
     menu->state = 0;
@@ -160,9 +160,9 @@ struct DebugMenu *debug_menu_init(struct DebugMenu *menu, u8 kind, const u8 *tag
     return menu;
 }
 
-struct Task *debug_menu_view_init(struct Task *obj, u8 kind, const u8 *tag)
+struct Task *debug_menu_view_init(struct Task *obj, u8 prio, const u8 *tag)
 {
-    task_insert(obj, kind, tag);
+    task_insert(obj, prio, tag);
     obj->vtable = gDebugMenuViewClass;
     return obj;
 }

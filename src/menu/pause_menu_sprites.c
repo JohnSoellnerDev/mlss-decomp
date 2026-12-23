@@ -202,7 +202,7 @@ void pause_menu_create_sprites(struct PauseMenu *menu)
     {
         menu->item = sprite_new(7, gKeyItemTable[menu->keyItems[menu->itemPick[menu->itemList]]].sprite, 1,
                                 -1, -1, -1, -1);
-        sprite_set_anim(menu->item, gKeyItemTable[menu->keyItems[menu->itemPick[menu->itemList]]].record, -1,
+        sprite_set_anim(menu->item, gKeyItemTable[menu->keyItems[menu->itemPick[menu->itemList]]].anim, -1,
                         NULL, 0);
         MENU_SPRITE_PLACE(menu->item, 200, 52, 1)
     }
@@ -221,8 +221,8 @@ void pause_menu_create_sprites(struct PauseMenu *menu)
             obj_palettes_load(0, sprite_entry(0, gPartySpriteRecs[k].spriteId)->paletteId, 0, 0, 0,
                               &menu->slotMask, -1);
             menu->bros[k] = sprite_new(0, gPartySpriteRecs[k].spriteId, 1, -1, -1, -1, -1);
-            sprite_set_anim(menu->bros[k], gPartySpriteRecs[k].record, -1, NULL, 0);
-            sprite_set_anim(menu->bros[k], gPartySpriteRecs[k].record, gPartySpriteRecs[k].frame, NULL, 0);
+            sprite_set_anim(menu->bros[k], gPartySpriteRecs[k].anim, -1, NULL, 0);
+            sprite_set_anim(menu->bros[k], gPartySpriteRecs[k].anim, gPartySpriteRecs[k].frame, NULL, 0);
             MENU_SPRITE_SHOW(menu->bros[k], 204 - k * 96, 80, 3)
             menu->bros[k]->flags.hold = 1;
             menu->bros[k]->flags.mode = ANIM_HOLD_LAST;

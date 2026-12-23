@@ -5,10 +5,10 @@
 
 struct Actor;
 
-s32 hero_dodge_by_jump(struct Actor *hero);
-bool dodge_jump_try_float(struct Actor *hero);
-void dodge_jump_float(struct Actor *hero);
-s32 hero_dodge_by_hammer(struct Actor *hero);
+s32 hero_dodge_by_jump(struct Actor *self);
+bool dodge_jump_try_float(struct Actor *self);
+void dodge_jump_float(struct Actor *self);
+s32 hero_dodge_by_hammer(struct Actor *self);
 u32 dodge_hammer_interrupted(struct Actor *self);
 void dodge_hammer_finish(struct Actor *self);
 void dodge_hammer_mario_start(struct Actor *self);

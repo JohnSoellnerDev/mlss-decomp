@@ -521,7 +521,7 @@ void bro_resolve_contacts(struct FieldObj *bro, struct FieldObj **list, s32 coun
                                     bro->linkIndex = other->index;
                                     bro->standingOn = other->index;
                                     nearestBelow = 0;
-                                    if (bro->moveHeld)
+                                    if (bro->jumpRuns)
                                         obj_end_jump(bro);
                                     else if (bro->jumpFrame >= 0)
                                         obj_reset_jump(bro);

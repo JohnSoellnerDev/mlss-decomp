@@ -6,7 +6,7 @@
 struct GbPlayerLogoTask;
 struct Task;
 
-struct GbPlayerLogoTask *gbplayer_logo_create(struct GbPlayerLogoTask *obj, u8 kind, const u8 *tag,
+struct GbPlayerLogoTask *gbplayer_logo_create(struct GbPlayerLogoTask *obj, u8 prio, const u8 *tag,
                                               void (*onDone)(void));
 void gbplayer_logo_update(struct GbPlayerLogoTask *task);
 void gbplayer_link_open(void);
@@ -23,6 +23,6 @@ void rumble_reset(void);
 void gbplayer_timeout_irq(void);
 u32 gbplayer_rumble_bits(u32 state);
 bool gbplayer_checksum_wrong(void);
-void gbplayer_logo_destroy(struct Task *task, u32 kind);
+void gbplayer_logo_destroy(struct Task *task, u32 flags);
 
 #endif /* GUARD_SYSTEM_GBPLAYER_H */

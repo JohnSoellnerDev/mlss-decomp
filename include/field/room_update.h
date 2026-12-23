@@ -24,7 +24,7 @@ enum RoomKeys
 
 void room_step_contacts(struct Room *room);
 void room_step_entries(struct Room *room);
-u32 room_bros_touching(struct Room *owner, u32 idx);
+u32 room_bros_touching(struct Room *room, u32 idx);
 bool room_test_keys(struct Room *room, u32 which);
 bool room_step_konami_code(struct Room *room);
 

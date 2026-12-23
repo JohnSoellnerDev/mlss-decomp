@@ -111,7 +111,7 @@ void hero_hurt_step(struct TaskNode *task);
 void enemy_hurt_wait(struct TaskNode *task);
 void battle_fade_hold(void);
 void battle_fade_resume(u32 reverse, s32 unused);
-void battle_fade_start(u32 kind, u16 colour, u32 frames, u16 bgRows, u16 objRows);
+void battle_fade_start(u32 kind, u16 colour, u32 frames, u16 bgMask, u16 objMask);
 void battle_fade_start_background(u32 kind, u16 colour, u32 frames);
 s32 in_hblank(void);
 void raster_frame_nop(void);

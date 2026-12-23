@@ -57,7 +57,7 @@ struct Sprite *sprite_find_sharer(struct Sprite *obj, u32 mode);
 void sprite_alloc_blocks(struct Sprite *obj, const u8 *tileSrc, const struct AnimSet *set, u16 *palettes,
                          s32 tileBytes, s32 mapSize, s32 unpacked, s32 keepsVram);
 void sprite_free_blocks(struct Sprite *obj);
-void *sprite_block_alloc(s32 kind, u32 payloadSize, u8 sub, u16 id);
+void *sprite_block_alloc(s32 kind, u32 size, u8 sub, u16 id);
 void sprite_block_free(void *node);
 void *sprite_block_find(u32 kind, u8 sub, u16 id);
 u16 obj_palettes_free(u32 bank, u32 id);

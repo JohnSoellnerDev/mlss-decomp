@@ -42,11 +42,11 @@ extern void (*gBattleFrameFunc)(void);
 
 /* Starts the battle that room_start_next_battle has worked out (params). The background comes from the
  * battle, or from the room. */
-struct Task *battle_task_init(struct Task *task, u32 kind, const u8 *tag, struct BattleParams *params)
+struct Task *battle_task_init(struct Task *task, u32 prio, const u8 *tag, struct BattleParams *params)
 {
     s8 background;
 
-    task_insert(task, kind, tag);
+    task_insert(task, prio, tag);
     task->vtable = gBattleTaskClass;
     gWorkBuf = (struct BattleWork *)params;
     mt19937_seed(gSys.mt, gSys.updateCount);

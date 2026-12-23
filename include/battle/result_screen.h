@@ -62,7 +62,7 @@ struct ResultCount *result_count_add(struct TaskNode *owner, u32 gain, u32 total
                                      u32 gainX, u32 gainY, u32 totalX, u32 totalY, s32 arrowX);
 void result_count_draw(struct ResultCount *count);
 void result_counts_start(struct TaskNode *owner);
-void result_bro_pose(struct ActorPart *fig);
+void result_bro_pose(struct ActorPart *bro);
 void result_count_up(struct TaskNode *owner);
 
 #endif /* GUARD_BATTLE_RESULT_SCREEN_H */

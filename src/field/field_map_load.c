@@ -175,17 +175,17 @@ void ring_wipe_task_nop(void)
 }
 
 /* Destructor of struct RingWipeTask. */
-void ring_wipe_task_destroy(struct RingWipeTask *task, u32 kind)
+void ring_wipe_task_destroy(struct RingWipeTask *task, u32 flags)
 {
     task->task.vtable = gRingWipeTaskClass;
     ring_wipe_destroy(&task->wipe, 2);
-    task_remove(&task->task, kind);
+    task_remove(&task->task, flags);
 }
 
 /* Constructor of struct RingWipeTask. */
-struct RingWipeTask *ring_wipe_task_init(struct RingWipeTask *task, u8 kind, const u8 *tag)
+struct RingWipeTask *ring_wipe_task_init(struct RingWipeTask *task, u8 prio, const u8 *tag)
 {
-    task_insert(&task->task, kind, tag);
+    task_insert(&task->task, prio, tag);
     task->task.vtable = gRingWipeTaskClass;
     ring_wipe_init(&task->wipe);
     return task;

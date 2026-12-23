@@ -31,7 +31,7 @@ void fly_hop(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps
         enemy_walk_step(enemy);
     else
         done = jump_is_over(enemy);
-    if (enemy->moveHeld)
+    if (enemy->jumpRuns)
         enemy_jump_step(enemy);
     else
         done = jump_is_over(enemy);

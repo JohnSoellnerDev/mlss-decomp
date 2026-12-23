@@ -550,9 +550,9 @@ void pause_circle_window_vblank(void)
     DMA_START(0, gCircleWindowNext, REG_ADDR_WIN0H, DMA_EACH_HBLANK(DMA_DEST_FIXED, 1));
 }
 
-struct PauseMenu *pause_menu_view_init(struct PauseMenu *menu, u8 kind, const u8 *tag)
+struct Task *pause_menu_view_init(struct Task *task, u8 prio, const u8 *tag)
 {
-    task_insert(&menu->task, kind, tag);
-    menu->task.vtable = gPauseMenuViewClass;
-    return menu;
+    task_insert(task, prio, tag);
+    task->vtable = gPauseMenuViewClass;
+    return task;
 }

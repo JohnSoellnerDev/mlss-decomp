@@ -9,7 +9,7 @@ u32 flee_start(struct Actor *self);
 void flee_init(struct Actor *self);
 void flee_hop_back(struct Actor *self);
 void flee_first_run(struct Actor *self);
-void flee_run(struct Actor *hero);
+void flee_run(struct Actor *self);
 void flee_stumble(struct Actor *self);
 void flee_stumble_wait(struct Actor *self);
 void flee_other_wait_start(struct Actor *self);

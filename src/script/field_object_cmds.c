@@ -467,7 +467,7 @@ s8 cmd_entry_show_frame(struct ScriptTask *script, void *unused, u32 *args)
 
     obj_set_state(obj, 0);
     sprite_set_anim(obj->sprite, obj->sprite->anim, args[1], NULL, 0);
-    obj->idOverridden = 0;
+    obj->kindSaved0 = 0;
     obj->hasAnim0 = 0;
     obj->sprite->flags.mode = ANIM_LOOP;
     obj->sprite->oam.flipX ^= args[2];
@@ -482,8 +482,8 @@ u32 cmd_play_sprite_anim_then_idle(struct ScriptTask *script, struct FieldObj *o
     obj_save_anim(obj, args->times);
     if (args->times != 0)
     {
-        obj->prevSpriteKind = obj->spriteKind;
-        obj->prevIdOverridden = 1;
+        obj->savedKind1 = obj->spriteKind;
+        obj->kindSaved1 = 1;
     }
     OBJ_CALL(obj, overrideTableSprite, args->sprite);
     obj_set_dir_anim(obj, args->anim, 0);
@@ -512,8 +512,8 @@ u32 cmd_entry_play_sprite_anim_then_idle(struct ScriptTask *script, void *unused
     obj_save_anim(obj, 0);
     if (args->times != 0)
     {
-        obj->prevSpriteKind = obj->spriteKind;
-        obj->prevIdOverridden = 1;
+        obj->savedKind1 = obj->spriteKind;
+        obj->kindSaved1 = 1;
     }
     OBJ_CALL(obj, overrideTableSprite, args->sprite);
     obj_set_dir_anim(obj, args->anim, 0);
@@ -522,25 +522,23 @@ u32 cmd_entry_play_sprite_anim_then_idle(struct ScriptTask *script, void *unused
 }
 
 /* Sets which sprite, animation and frame stand for party member args[0]: sprite args[1] of the room's list,
- * args[2..5] are the animation, frame, whether it is on the HUD, and mirrored. */
+ * args[2..5] are the animation, frame, whether the menus show his other face, and mirrored. */
 s8 cmd_set_party_sprite(struct ScriptTask *script, void *unused, u32 *args)
 {
-    u8 record;
+    u8 anim;
     u8 flipped;
     struct PartySpriteRec *rec = &gPartySpriteRecs[*args++];
-    u16 recordSet = SCRIPT_ROOM(script)->objList;
-    u8 *block = *(gRoomObjLists + recordSet);
-    /* the block's bytes 2-3 hold how far back its sprite id table starts */
-    u16 *spriteIds = (u16 *)(block - ((block[3] << 8) | block[2]));
+    u16 objList = SCRIPT_ROOM(script)->objList;
+    u8 *block = *(gRoomObjLists + objList);
+    u16 *spriteIds = (u16 *)ROOM_OBJS_SPRITES(block);
     u32 entry = *args++;
 
     rec->spriteId = spriteIds[entry];
-    record = *args++;
-    sprite_dir_anim(SPRITE_ID_BANK(rec->spriteId), SPRITE_ID_NUMBER(rec->spriteId), record, &record,
-                    &flipped);
-    rec->record = record;
+    anim = *args++;
+    sprite_dir_anim(SPRITE_ID_BANK(rec->spriteId), SPRITE_ID_NUMBER(rec->spriteId), anim, &anim, &flipped);
+    rec->anim = anim;
     rec->frame = *args++;
-    rec->hud = *args++;
+    rec->otherFace = *args++;
     rec->flipped = (*args ^ flipped) & 1;
     rec->bit1 = 0;
     return 1;

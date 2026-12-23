@@ -198,7 +198,7 @@ static inline struct Task *draw_task_init(struct Task *task, u8 prio, const u8 *
 }
 
 /* Makes the game with its three tile layers, its light, its counter and its banners. */
-struct OldCartGame *old_cart_game_init(struct OldCartGame *game, u8 kind, const u8 *tag)
+struct OldCartGame *old_cart_game_init(struct OldCartGame *game, u8 prio, const u8 *tag)
 {
     const u8 *src;
     void *buf;
@@ -206,7 +206,7 @@ struct OldCartGame *old_cart_game_init(struct OldCartGame *game, u8 kind, const 
     s32 j;
     s32 k;
 
-    task_insert(&game->task, kind, tag);
+    task_insert(&game->task, prio, tag);
     game->task.vtable = gOldCartGameClass;
     tile_ring_clear_buffers(&game->tileBufs[0]);
     tile_ring_clear_buffers(&game->tileBufs[1]);

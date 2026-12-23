@@ -26,6 +26,6 @@ u32 cmd_slot_speech_box(struct BattleScript *script, struct TextLayer *unused1, 
 u32 cmd_battle_show_emote(struct BattleScript *script, void *unused, s32 *args);
 void slot_save_anim(void *unused0, s16 idx);
 void slot_restore_anim(void *unused0, s16 idx);
-void slot_set_frame(void *unused0, s16 idx, s32 recordArg);
+void slot_set_frame(void *unused0, s16 idx, s32 frameArg);
 
 #endif /* GUARD_SCRIPT_BATTLE_EVENT_CMDS_H */

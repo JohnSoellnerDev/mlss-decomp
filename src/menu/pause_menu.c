@@ -47,8 +47,8 @@
 /* gPauseMenuScripts: 0x10 bytes each */
 struct PauseMenuScript
 {
-    void *script0;
-    void *script4;
+    void *before;
+    void *script;
     u8 filler8[0xC - 0x8];
     u8 page;
     u8 fillerD[0x10 - 0xD];
@@ -60,13 +60,13 @@ extern const u8 gHeapTagPauseMenuFader[];
 extern const u8 gHeapTagPauseMenuSpline[];
 
 /* Opens the pause menu. It changes the repeat of the keys until it is closed. */
-struct PauseMenu *pause_menu_init(struct PauseMenu *menu, u32 prio, const u8 *tag, u32 flags, s32 b, u32 flag)
+struct PauseMenu *pause_menu_init(struct PauseMenu *menu, u32 prio, const u8 *tag, u32 mode, s32 b, u32 flag)
 {
     struct Task *child;
 
     task_insert(&menu->task, prio, tag);
     menu->task.vtable = gPauseMenuClass;
-    menu->mode = flags;
+    menu->mode = mode;
     menu->keys = &gSys.keys[1];
     menu->savedKeyMask = gSys.keyMask;
     gSys.keyMask = KEYS_ALL;
@@ -552,7 +552,7 @@ void pause_menu_step(struct PauseMenu *menu)
         menu->redraw = PAUSE_REDRAW_TEXTS;
         if (menu->mode != PAUSE_MODE_PLAYER)
         {
-            menu_script_start(menu->script, (u32)gPauseMenuScripts[menu->mode].script0);
+            menu_script_start(menu->script, (u32)gPauseMenuScripts[menu->mode].before);
             menu->task.state = PAUSE_RUN_SCRIPT;
         }
         break;
@@ -600,7 +600,7 @@ void pause_menu_step(struct PauseMenu *menu)
         if (menu_script_mode(menu->script) == 1)
         {
             menu->task.state = PAUSE_SHOW_TITLE;
-            menu_script_start(menu->script, (u32)gPauseMenuScripts[menu->mode].script4);
+            menu_script_start(menu->script, (u32)gPauseMenuScripts[menu->mode].script);
         }
         break;
     case PAUSE_FADE_OUT:

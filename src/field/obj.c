@@ -989,7 +989,7 @@ void obj_resolve_contacts(struct FieldObj *obj, struct FieldObj **list, u32 coun
                     obj->zOffset = (obj->zOffset + overlapZ) & ~0xFF;
                 obj->linkIndex = other->index;
                 obj->standingOn = other->index;
-                if (obj->moveHeld)
+                if (obj->jumpRuns)
                     obj_end_jump(obj);
                 else if (obj->jumpFrame >= 0)
                 {

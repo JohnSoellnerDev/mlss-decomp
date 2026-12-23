@@ -14,7 +14,7 @@ extern const u8 gMovingSpriteGlyph[];
 extern const u8 gHeapTagMovingSprite[];
 
 /* Makes a glyph with two colours into a tile and shows it as a sprite that moves to the right. Not used. */
-struct MovingSprite *moving_sprite_create(struct MovingSprite *obj, u8 kind, const u8 *tag, u16 y,
+struct MovingSprite *moving_sprite_create(struct MovingSprite *obj, u8 prio, const u8 *tag, u16 y,
                                           u16 tileOffset, u8 colour, u8 priority)
 {
     u8 *tile;
@@ -25,7 +25,7 @@ struct MovingSprite *moving_sprite_create(struct MovingSprite *obj, u8 kind, con
     u32 row;
     s32 pair;
 
-    task_insert(&obj->task, kind, tag);
+    task_insert(&obj->task, prio, tag);
     obj->task.vtable = gMovingSpriteClass;
     obj->y = y;
     obj->tile = tileOffset / TILE_SIZE_4BPP;

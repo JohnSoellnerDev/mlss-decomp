@@ -8,10 +8,10 @@
 struct AnimSet;
 
 void sprite_routines_init(u8 mask);
-void sprite_set_anim(struct Sprite *sprite, u32 id, s32 frame, void (*cb)(struct Sprite *, s32), s32 cbArg);
+void sprite_set_anim(struct Sprite *sprite, u32 id, s32 frame, SpriteCallback callback, s32 callbackArg);
 void sprite_make_tile_map(u8 *out, const struct AnimSet *set);
 void sprite_step_anim(struct Sprite *sprite);
-struct OamNode *sprite_draw(struct Sprite *sprite, struct OamNode *node, u8 *count);
+struct OamNode *sprite_draw(struct Sprite *sprite, struct OamNode *node, u8 *drawn);
 
 /* A routine that adds the parts of a cell to the OAM list at `node`, those that are on screen: one for each
  * of the formats the parts come in. *cells ends up behind the parts. `tiles` has the tile of each part when

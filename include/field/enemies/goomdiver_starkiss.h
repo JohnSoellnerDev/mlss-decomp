@@ -24,7 +24,7 @@ void starkiss_pose(struct Room *room, struct FieldObj *enemy, struct EnemySteps 
 void starkiss_release_heart(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void starkiss_swing_heart(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void starkiss_star_rise(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
-void starkiss_place_heart(struct FieldObj *part);
+void starkiss_place_heart(struct FieldObj *heart);
 bool starkiss_sees_bro(struct Room *room, struct FieldObj *enemy);
 void starkiss_start(struct Room *room, struct FieldObj *enemy);
 bool cheep_cheep_sees_bro(struct Room *room, struct FieldObj *enemy);

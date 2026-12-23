@@ -17,7 +17,7 @@ void text_box_open_text(struct TextLayer *layer, u8 index, s16 x, s16 y, u8 widt
                         u16 flags, u8 sound, u8 *text);
 u16 text_layer_update(struct TextLayer *layer);
 void text_layer_close_boxes(struct TextLayer *layer);
-void text_box_close(struct TextLayer *layer, u16 slot);
+void text_box_close(struct TextLayer *layer, u16 index);
 void text_layer_copy_maps(struct TextLayer *layer, u8 mask);
 void text_layer_scroll_start(struct TextLayer *layer, u8 mode, s16 x, s16 y, s16 speed);
 void text_layer_scroll_step(struct TextLayer *layer);

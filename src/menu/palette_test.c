@@ -121,7 +121,7 @@ void palette_test_view_toggle(struct PaletteTestView *view)
     view->drawn ^= 1;
 }
 
-void palette_test_destroy(struct PaletteTest *test, u32 kind)
+void palette_test_destroy(struct PaletteTest *test, u32 flags)
 {
     test->task.vtable = gPaletteTestClass;
     sprites_free();
@@ -129,12 +129,12 @@ void palette_test_destroy(struct PaletteTest *test, u32 kind)
         palette_fader_destroy(test->fader, 3);
     if (test->toggle != NULL)
         task_remove(&test->toggle->task, 3);
-    task_remove(&test->task, kind);
+    task_remove(&test->task, flags);
 }
 
-struct PaletteTestView *palette_test_view_init(struct PaletteTestView *view, u8 kind, const u8 *tag)
+struct PaletteTestView *palette_test_view_init(struct PaletteTestView *view, u8 prio, const u8 *tag)
 {
-    task_insert(&view->task, kind, tag);
+    task_insert(&view->task, prio, tag);
     view->task.vtable = gPaletteTestViewClass;
     view->drawn = 0;
     return view;

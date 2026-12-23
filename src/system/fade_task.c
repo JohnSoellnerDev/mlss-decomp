@@ -69,8 +69,8 @@ struct FadeTask *fade_task_create(struct FadeTask *fade, u8 prio, const u8 *tag,
     return fade;
 }
 
-void moving_sprite_destroy(struct MovingSprite *sprite, u32 kind)
+void moving_sprite_destroy(struct MovingSprite *sprite, u32 flags)
 {
     sprite->task.vtable = gMovingSpriteClass;
-    task_remove(&sprite->task, kind);
+    task_remove(&sprite->task, flags);
 }

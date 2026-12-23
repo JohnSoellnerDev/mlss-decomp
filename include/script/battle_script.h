@@ -21,7 +21,7 @@ u8 battle_emote_show(struct Emotes *table, u8 objIndex, u8 record, u8 follow, s1
                      u8 lifetime);
 
 struct BattleScript *battle_script_init(struct BattleScript *script, u8 prio, const u8 *tag);
-void battle_script_destroy(struct BattleScript *script, u32 kind);
+void battle_script_destroy(struct BattleScript *script, u32 flags);
 void battle_script_update(struct BattleScript *script);
 void battle_script_interrupt_part(struct BattleScript *script, u8 slot, u32 pc);
 void battle_script_update_waits(struct BattleScript *script);

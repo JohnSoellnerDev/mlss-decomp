@@ -95,7 +95,7 @@ void fx_move_map_step(struct EffectTask *task);
 void fx_picture_show(u32 index);
 void fx_picture_remove(void);
 void build_corner_affine_inverse(void);
-void sprite_copy_tile_strip(struct Sprite *obj, struct TileStrip *rec);
+void sprite_copy_tile_strip(struct Sprite *obj, struct TileStrip *strip);
 void fx_picture_copy_tiles(struct TaskNode *task);
 void fx_picture_scroll(s32 x, s32 y);
 void fx_picture_load_map(struct TaskNode *task);

@@ -24,7 +24,7 @@ struct RingTestObjInit
     s16 y;
     s16 unused;
     s16 spriteId;
-    s8 record;
+    s8 anim;
     u8 filler9[3];
 };
 

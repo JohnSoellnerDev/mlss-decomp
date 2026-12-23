@@ -166,7 +166,7 @@ struct FormatScreen *format_screen_create(struct FormatScreen *screen, u8 prio, 
     return screen;
 }
 
-void format_screen_destroy(struct FormatScreen *screen, u32 taskKind)
+void format_screen_destroy(struct FormatScreen *screen, u32 flags)
 {
     screen->task.vtable = gFormatScreenClass;
     if (screen->oamTask)
@@ -187,7 +187,7 @@ void format_screen_destroy(struct FormatScreen *screen, u32 taskKind)
     gSys.keys[0].interval = 2;
     REG_BUF_DISPCNT = 0;
     REG_BUF_BLDCNT = 0;
-    task_remove(&screen->task, taskKind);
+    task_remove(&screen->task, flags);
 }
 
 #define KEY_LEFT_RIGHT 0x30
@@ -369,7 +369,7 @@ static inline void save_error_screen_free(struct SaveErrorScreen *screen, u32 fl
     task_remove(&screen->task, flags);
 }
 
-struct SaveErrorScreen *save_error_screen_create(struct SaveErrorScreen *screen, u32 kind, const u8 *tag)
+struct SaveErrorScreen *save_error_screen_create(struct SaveErrorScreen *screen, u32 prio, const u8 *tag)
 {
     void *tiles;
     u32 lang_idx;
@@ -377,7 +377,7 @@ struct SaveErrorScreen *save_error_screen_create(struct SaveErrorScreen *screen,
     u16 box_w;
     u16 *map;
 
-    task_insert(&screen->task, kind & 0xFF, tag);
+    task_insert(&screen->task, prio & 0xFF, tag);
     screen->task.vtable = gSaveErrorScreenClass;
     REG_BUF_BLDCNT = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_LIGHTEN;
     REG_BUF_BLDY = 16;
@@ -510,9 +510,9 @@ void options_menu_open_page(struct OptionsMenu *menu, s32 w, s32 h)
     menu->promptY = ((top + h) << 3) - 22;
 }
 
-void options_menu_destroy(struct OptionsMenu *menu, u32 taskKind)
+void options_menu_destroy(struct OptionsMenu *menu, u32 flags)
 {
-    options_menu_free(menu, taskKind);
+    options_menu_free(menu, flags);
 }
 
 struct Task *format_screen_sprite_task_create(struct Task *obj, u8 prio, const u8 *tag)

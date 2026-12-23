@@ -19,7 +19,7 @@ void paratroopea_start_wander(struct Room *room, struct FieldObj *enemy, struct 
 void paratroopea_wander(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void paratroopea_start_rise(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 bool enemy_bro_in_sight(struct Room *room, struct FieldObj *enemy);
-bool paratroopea_can_land(struct Room *room, struct FieldObj *enemy, s32 h0, s32 h1, s32 h2);
+bool paratroopea_can_land(struct Room *room, struct FieldObj *enemy, s32 floor, s32 underside, s32 top);
 void paratroopea_take_off(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void sharpea_held_start(struct Room *room, struct FieldObj *enemy);
 void sharpea_fly(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
@@ -118,7 +118,7 @@ void parabeanie_start_return(struct Room *room, struct FieldObj *enemy, struct E
 void parabeanie_start_wander(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void parabeanie_start(struct Room *room, struct FieldObj *enemy);
 void lakipea_pick_mood(struct FieldObj *enemy);
-bool sharpea_behind_barrier(struct FieldObj *enemy, struct FieldObj *target);
+bool sharpea_behind_barrier(struct FieldObj *enemy, struct FieldObj *bro);
 void sharpea_held(struct Room *room, struct FieldObj *enemy);
 void sharpea_thrown_start(struct Room *room, struct FieldObj *enemy);
 void sharpea_start(struct Room *room, struct FieldObj *enemy);

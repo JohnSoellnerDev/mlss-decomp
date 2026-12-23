@@ -7,8 +7,8 @@
 struct ScriptThread;
 
 u16 vector_angle(s32 x, s32 y);
-void bros_attack_enable(s16 slot, s16 field, u16 bitIndex);
-void bros_attack_disable(s16 slot, s16 field, u16 bitIndex);
+void bros_attack_enable(s16 index, s16 kind, u16 attack);
+void bros_attack_disable(s16 index, s16 kind, u16 attack);
 u32 script_fetch_command(struct ScriptThread *thread, u32 *out, struct GameVars *unused, u32 *vars,
                          u32 *localFlags, u32 *threadFlags);
 u8 test_flag(u32 *localFlags, u32 *threadFlags, u16 flag);

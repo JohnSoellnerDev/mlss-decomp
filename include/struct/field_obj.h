@@ -593,9 +593,9 @@ struct FieldObj
     u16 state : 3; /* what the sprite shows (obj_set_state) */
     u8 prevState : 3;
     u8 stateChanged : 1;
-    u8 idOverridden : 1; /* nextSpriteKind holds the id to restore */
+    u8 kindSaved0 : 1; /* savedKind0 is what obj_undo_override_0 puts back */
     /* 0x215 */
-    u8 prevIdOverridden : 1; /* prevSpriteKind holds the id to restore */
+    u8 kindSaved1 : 1; /* savedKind1 is what obj_undo_override_1 puts back */
     u8 hasAnim0 : 1;
     u8 hasAnim1 : 1;
     u8 flipAnim0 : 1;
@@ -612,8 +612,8 @@ struct FieldObj
     u8 updateLevels : 1; /* look at the map cell even when not moving */
     u8 : 7;
     u16 spriteKind; /* 0x218: what sprite table entry it shows */
-    u16 nextSpriteKind;
-    u16 prevSpriteKind;
+    u16 savedKind0;
+    u16 savedKind1;
     u16 spriteExtra;
     u8 slotAnim[2]; /* 0x220: sprite animation saved per slot (obj_save_anim) */
     u8 spriteKindIndex; /* index into spriteKinds, 0xFF: sprite 0x8006 */
@@ -672,7 +672,7 @@ struct FieldObj
     s8 blinkTimer;
     /* 0x2B5 */
     u8 moveMode : 3; /* enum MoveKind: the move that runs, 0: none */
-    u8 moveHeld : 1;
+    u8 jumpRuns : 1; /* a jump goes on (obj_start_jump) */
     u8 scaleXMode : 2; /* TweenMode of the sprite tweens below */
     u8 scaleYMode : 2;
     u8 stretchXMode : 2;
