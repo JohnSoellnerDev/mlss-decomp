@@ -171,13 +171,13 @@ extern const u8 gHeapTagFieldMapTiles[];
 extern const struct MetatilePair gMapMetatilePairs[];
 extern const u32 gMapMetatileSets[];
 extern const u32 gMapChangeMetatileSets[];
-extern const u8 gMapLayouts[];
+extern const u32 gMapLayouts[];
 extern const u8 gHeapTagFieldMapBg[];
 extern const u8 gHeapTagFieldMapTilemap[];
 extern const u8 gHeapTagFieldMapMetatiles[];
 extern const u8 gHeapTagFieldMapGrid[];
 extern const u8 gHeapTagFieldMapGridTiles[];
-extern const u8 gMapTilesets[];
+extern const u32 gMapTilesets[];
 extern const u8
     gMapTilesetParts[]; /* 4 bytes for each tileset: its three parts in gMapTilesets, or NO_TILE_PART */
 extern struct UnpackJob gTileUnpackJob;
@@ -185,7 +185,7 @@ extern struct RoomExit *const gRoomExits[];
 extern const u8 gRingWipeTaskClass[];
 extern const u8 gMapPictureClass[];
 extern struct MapTile gMapTileOutside[];
-extern const u8 gCollisionGrids[];
+extern const u32 gCollisionGrids[];
 extern const u8 gHeapTagMapPictureTilemap[];
 extern const u8 gHeapTagMapPictureMetatiles[];
 extern const u8 gHeapTagMapPictureBg[];
@@ -193,11 +193,11 @@ extern const u8 gHeapTagMapPictureTiles[];
 extern const u8 gHeapTagMapPicturePalette[];
 extern struct AreaEntry gCurAreaEntry;
 extern const struct BattleBg gBattleBgs[];
-extern const u8 gBattleBgPalettesGbp[];
-extern const u8 gBattleBgPalettes[];
+extern const u32 gBattleBgPalettesGbp[];
+extern const u32 gBattleBgPalettes[];
 extern const u8 gBattleBgPaletteNumbers[];
-extern const u8 gMapPalettes[];
-extern const u8 gMapPalettesGbp[];
+extern const u32 gMapPalettes[];
+extern const u32 gMapPalettesGbp[];
 extern const u8 gMapPaletteNumbers[];
 extern const struct MapTile *const gMapGridTiles[];
 extern const u8 gHeapTagBattleBgMap[];
@@ -205,7 +205,7 @@ extern const u8 gHeapTagBattleBgTilemap[];
 extern const u8 gHeapTagBattleBgMetatiles[];
 extern const u8 gHeapTagBattleBgTiles[];
 extern const u16 gBattleBgPriorities[];
-extern const u8 gBattleBgTilesets[];
+extern const u32 gBattleBgTilesets[];
 extern const struct TilesetParts gBattleBgTilesetParts[];
 extern const u32 gMapAnimTiles[];
 extern const u32 gBattleBgMetatileSets[];
@@ -245,6 +245,24 @@ extern const u8 gHeapTagMenuMapTiles[];
 
 /* The number of a layer's layout (gMapLayoutSets has the main layer first) */
 #define LAYER_LAYOUT(map, layer) (gMapLayoutSets[(map)->selector].layers[MAP_MAIN - (layer)])
+
+/* An entry of an archive, by a pointer to its bytes and one to the offsets it begins with */
+#define ENTRY_AT(bytes, offsets, index) ((const void *)((bytes) + (offsets)[index]))
+
+/* The archive of palettes for this console: the Game Boy Player has its own, with other colours. */
+#define PICK_PALETTES(bytes, offsets, own, forPlayer) \
+    {                                                 \
+        if (gSys.gbPlayer == 1)                       \
+        {                                             \
+            bytes = (const u8 *)forPlayer;            \
+            offsets = forPlayer;                      \
+        }                                             \
+        else                                          \
+        {                                             \
+            bytes = (const u8 *)own;                  \
+            offsets = own;                            \
+        }                                             \
+    }
 
 /* A layer scrolls only as far as the map goes. */
 #define CLAMP_LAYER_SCROLL(map, layer)                                         \
@@ -520,8 +538,8 @@ u8 field_map_aim_camera(struct FieldMap *map, s16 x, s16 y)
 /* One frame of the map: loads it step by step (phase), then scrolls it and runs its animations. */
 void field_map_step(struct FieldMap *map)
 {
-    const u8 *gfx = gMapTilesets;
-    const u32 *offsets = (const u32 *)gfx;
+    const u8 *tiles = (const u8 *)gMapTilesets;
+    const u32 *offsets = gMapTilesets;
     u8 tileset = gAreaLayerCfg.tileset;
     u32 zero;
 
@@ -535,7 +553,7 @@ void field_map_step(struct FieldMap *map)
         gTileUnpackJob.state = zero;
         if (gMapTilesetParts[tileset * 4] != NO_TILE_PART)
         {
-            UNPACK_TILES(gfx + offsets[gMapTilesetParts[tileset * 4]], map->tileBuf);
+            UNPACK_TILES(ENTRY_AT(tiles, offsets, gMapTilesetParts[tileset * 4]), map->tileBuf);
         }
         map->phase++;
         break;
@@ -546,7 +564,7 @@ void field_map_step(struct FieldMap *map)
         gTileUnpackJob.state = 0;
         if (gMapTilesetParts[tileset * 4 + 1] != NO_TILE_PART)
         {
-            UNPACK_TILES(gfx + offsets[gMapTilesetParts[tileset * 4 + 1]], map->tileBuf);
+            UNPACK_TILES(ENTRY_AT(tiles, offsets, gMapTilesetParts[tileset * 4 + 1]), map->tileBuf);
         }
         map->phase++;
         break;
@@ -557,7 +575,7 @@ void field_map_step(struct FieldMap *map)
         gTileUnpackJob.state = 0;
         if (gMapTilesetParts[tileset * 4 + 2] != NO_TILE_PART)
         {
-            UNPACK_TILES(gfx + offsets[gMapTilesetParts[tileset * 4 + 2]], map->tileBuf);
+            UNPACK_TILES(ENTRY_AT(tiles, offsets, gMapTilesetParts[tileset * 4 + 2]), map->tileBuf);
             map->phase++;
         }
         else
@@ -783,14 +801,14 @@ void field_map_place_layers(struct FieldMap *map)
 /* Loads the layouts of the map's layers. */
 void field_map_load_layouts(struct FieldMap *map)
 {
-    const u8 *layouts = gMapLayouts;
+    const u8 *layouts = (const u8 *)gMapLayouts;
     u16 layer;
 
     for (layer = 0; layer <= MAP_MAIN; layer++)
     {
         if (LAYER_LAYOUT(map, layer) != NO_LAYOUT)
         {
-            const u8 *layout = layouts + ((const u32 *)gMapLayouts)[LAYER_LAYOUT(map, layer)];
+            const u8 *layout = ENTRY_AT(layouts, gMapLayouts, LAYER_LAYOUT(map, layer));
             u16 row;
 
             LOAD_MAP_LAYOUT(map, layer, layout, row);
@@ -891,10 +909,10 @@ void field_map_draw_layers(struct FieldMap *map)
 /* Loads the metatiles of the map and those for its changes. mode is not used. */
 void field_map_load_metatiles(struct FieldMap *map, u32 mode)
 {
-    const u8 *setBase = (const u8 *)gMapMetatileSets;
+    const u8 *sets = (const u8 *)gMapMetatileSets;
     const u32 *offsets = gMapMetatileSets;
     u8 pair = gAreaLayerCfg.metatileSet;
-    const u16 *src = (const u16 *)(setBase + offsets[gMapMetatilePairs[pair].low]);
+    const u16 *src = ENTRY_AT(sets, offsets, gMapMetatilePairs[pair].low);
     u16 i;
     u8 variant;
 
@@ -902,7 +920,7 @@ void field_map_load_metatiles(struct FieldMap *map, u32 mode)
     {
         map->metatiles[0][i] = src[i];
     }
-    src = (const u16 *)(setBase + offsets[gMapMetatilePairs[pair].high]);
+    src = ENTRY_AT(sets, offsets, gMapMetatilePairs[pair].high);
     for (i = 0; i < METATILE_SET_SIZE; i++)
     {
         map->metatiles[0][METATILE_SET_SIZE + i] = src[i];
@@ -910,8 +928,9 @@ void field_map_load_metatiles(struct FieldMap *map, u32 mode)
     variant = gAreaLayerCfg.changeSet;
     if (variant != 0)
     {
-        src = (const u16 *)((const u8 *)gMapChangeMetatileSets +
-                            gMapChangeMetatileSets[gMapChanges[variant].set]);
+        const u8 *changeSets = (const u8 *)gMapChangeMetatileSets;
+
+        src = ENTRY_AT(changeSets, gMapChangeMetatileSets, gMapChanges[variant].set);
         for (i = 0; i < METATILE_SET_SIZE / 2; i++)
         {
             map->metatiles[0][2 * METATILE_SET_SIZE + i] = src[i];
@@ -1416,8 +1435,8 @@ struct MapPicture *map_picture_init(struct MapPicture *picture, u8 prio, const u
 /* One frame of loading the picture: it is complete when phase is 0. */
 void map_picture_step(struct MapPicture *picture)
 {
-    const u8 *gfx = gMapTilesets;
-    const u32 *offsets = (const u32 *)gfx;
+    const u8 *tiles = (const u8 *)gMapTilesets;
+    const u32 *offsets = gMapTilesets;
     u32 tileset = gCurAreaEntry.tileset;
     u32 zero;
     u32 state;
@@ -1430,7 +1449,7 @@ void map_picture_step(struct MapPicture *picture)
         gTileUnpackJob.state = zero;
         if (gMapTilesetParts[tileset * 4] != NO_TILE_PART)
         {
-            UNPACK_TILES(gfx + offsets[gMapTilesetParts[tileset * 4]], picture->tileBuf);
+            UNPACK_TILES(ENTRY_AT(tiles, offsets, gMapTilesetParts[tileset * 4]), picture->tileBuf);
         }
         picture->phase++;
         break;
@@ -1440,7 +1459,7 @@ void map_picture_step(struct MapPicture *picture)
             break;
         if (gMapTilesetParts[tileset * 4 + 1] != NO_TILE_PART)
         {
-            UNPACK_TILES(gfx + offsets[gMapTilesetParts[tileset * 4 + 1]],
+            UNPACK_TILES(ENTRY_AT(tiles, offsets, gMapTilesetParts[tileset * 4 + 1]),
                          picture->tileBuf + MAP_TILE_PART_SIZE);
         }
         picture->phase++;
@@ -1451,7 +1470,7 @@ void map_picture_step(struct MapPicture *picture)
             break;
         if (gMapTilesetParts[tileset * 4 + 2] != NO_TILE_PART)
         {
-            UNPACK_TILES(gfx + offsets[gMapTilesetParts[tileset * 4 + 2]],
+            UNPACK_TILES(ENTRY_AT(tiles, offsets, gMapTilesetParts[tileset * 4 + 2]),
                          picture->tileBuf + 2 * MAP_TILE_PART_SIZE);
         }
         picture->phase++;
@@ -1539,14 +1558,14 @@ void map_picture_draw_metatile(struct MapPicture *picture, u16 layer, s16 col, s
 /* Loads the layouts of the map's layers. */
 void map_picture_load_layouts(struct MapPicture *picture)
 {
-    const u8 *layouts = gMapLayouts;
+    const u8 *layouts = (const u8 *)gMapLayouts;
     u16 layer;
 
     for (layer = 0; layer <= MAP_MAIN; layer++)
     {
         if (LAYER_LAYOUT(picture, layer) != NO_LAYOUT)
         {
-            const u8 *layout = layouts + ((const u32 *)gMapLayouts)[LAYER_LAYOUT(picture, layer)];
+            const u8 *layout = ENTRY_AT(layouts, gMapLayouts, LAYER_LAYOUT(picture, layer));
             u16 row;
 
             LOAD_MAP_LAYOUT(picture, layer, layout, row);
@@ -1561,14 +1580,14 @@ void map_picture_load_metatiles(struct MapPicture *picture, u32 unused)
     const u8 *sets = (const u8 *)gMapMetatileSets;
     const u32 *offsets = gMapMetatileSets;
     u8 pair = gCurAreaEntry.metatileSet;
-    const u16 *src = (const u16 *)(sets + offsets[gMapMetatilePairs[pair].low]);
+    const u16 *src = ENTRY_AT(sets, offsets, gMapMetatilePairs[pair].low);
     u16 i;
 
     for (i = 0; i < METATILE_SET_SIZE; i++)
     {
         picture->metatiles[0][i] = src[i];
     }
-    src = (const u16 *)(sets + offsets[gMapMetatilePairs[pair].high]);
+    src = ENTRY_AT(sets, offsets, gMapMetatilePairs[pair].high);
     for (i = 0; i < METATILE_SET_SIZE; i++)
     {
         picture->metatiles[0][METATILE_SET_SIZE + i] = src[i];
@@ -1581,16 +1600,7 @@ void map_picture_load_palettes(struct MapPicture *picture)
     const u8 *palettes;
     const u32 *offsets;
 
-    if (gSys.gbPlayer == 1)
-    {
-        palettes = gMapPalettesGbp;
-        offsets = (const u32 *)gMapPalettesGbp;
-    }
-    else
-    {
-        palettes = gMapPalettes;
-        offsets = (const u32 *)gMapPalettes;
-    }
+    PICK_PALETTES(palettes, offsets, gMapPalettes, gMapPalettesGbp);
     CpuFastCopy(palettes + offsets[gMapPaletteNumbers[gCurAreaEntry.palette]], picture->paletteBuf, 15 * 32);
 }
 
@@ -1692,16 +1702,7 @@ void field_map_load_palettes(struct FieldMap *map)
     const u8 *palettes;
     const u32 *offsets;
 
-    if (gSys.gbPlayer == 1)
-    {
-        palettes = gMapPalettesGbp;
-        offsets = (const u32 *)gMapPalettesGbp;
-    }
-    else
-    {
-        palettes = gMapPalettes;
-        offsets = (const u32 *)gMapPalettes;
-    }
+    PICK_PALETTES(palettes, offsets, gMapPalettes, gMapPalettesGbp);
     CpuFastCopy(palettes + offsets[gMapPaletteNumbers[gAreaLayerCfg.palette]], BG_PALETTE(0), 15 * 32);
     gSys.bgPalDirty = BG_PALETTES_BUT_TEXT;
 }
@@ -1719,10 +1720,10 @@ void field_map_load_layers(struct FieldMap *map)
 /* Loads the collision grid. */
 void field_map_load_grid(struct FieldMap *map)
 {
-    const u8 *grids = gCollisionGrids;
+    const u32 *grids = gCollisionGrids;
     s32 row;
     s32 col;
-    const u8 *src = ARCHIVE_ENTRY(grids, gMapLayoutSets[map->selector].grid);
+    const u8 *src = archive_entry(grids, gMapLayoutSets[map->selector].grid);
 
     for (row = 0; row < map->gridRows; row++)
     {
@@ -1886,7 +1887,7 @@ struct BattleMap *battle_bg_init(struct BattleMap *map, u8 kind, const u8 *tag, 
  * battle_bg_move has asked for and runs the animations. */
 void battle_bg_step(struct BattleMap *map)
 {
-    const u32 *offsets = (const u32 *)gBattleBgTilesets;
+    const u32 *offsets = gBattleBgTilesets;
     u8 tileset = gBattleBgs[map->selector].tileset;
     u32 part;
 
@@ -1896,7 +1897,7 @@ void battle_bg_step(struct BattleMap *map)
         gTileUnpackJob.state = 0;
         part = gBattleBgTilesetParts[tileset].part0;
         part = offsets[part];
-        UNPACK_TILES(gBattleBgTilesets + part, map->tileBuf);
+        UNPACK_TILES((const u8 *)gBattleBgTilesets + part, map->tileBuf);
         map->phase++;
         break;
     case MAP_PHASE_TILES_2:
@@ -1907,7 +1908,7 @@ void battle_bg_step(struct BattleMap *map)
         gTileUnpackJob.state = 0;
         part = gBattleBgTilesetParts[tileset].part1;
         part = offsets[part];
-        UNPACK_TILES(gBattleBgTilesets + part, map->tileBuf);
+        UNPACK_TILES((const u8 *)gBattleBgTilesets + part, map->tileBuf);
         break;
     case MAP_PHASE_TILES_3:
         if (gTileUnpackJob.state != 0)
@@ -1963,16 +1964,7 @@ void battle_bg_draw(struct BattleMap *map)
     battle_bg_load_metatiles(map);
     battle_bg_draw_layers(map);
     dma_copy_or_queue(map->bgBuf, BATTLE_BG_VRAM, BATTLE_BG_MAP_SIZE, 0x20, 0);
-    if (gSys.gbPlayer == 1)
-    {
-        palettes = gBattleBgPalettesGbp;
-        offsets = (const u32 *)gBattleBgPalettesGbp;
-    }
-    else
-    {
-        palettes = gBattleBgPalettes;
-        offsets = (const u32 *)gBattleBgPalettes;
-    }
+    PICK_PALETTES(palettes, offsets, gBattleBgPalettes, gBattleBgPalettesGbp);
     CpuFastCopy(palettes + offsets[gBattleBgPaletteNumbers[gBattleBgs[map->selector].palette]], BG_PALETTE(0),
                 8 * 32);
     gSys.bgPalDirty = BG_PALETTES_BUT_TEXT;
@@ -1981,7 +1973,7 @@ void battle_bg_draw(struct BattleMap *map)
 /* Loads the layouts of the two layers, 32 x 16 metatiles each. A layer without one is empty. */
 void battle_bg_load_layouts(struct BattleMap *map)
 {
-    u8 *layouts = (u8 *)gBattleBgLayouts;
+    const u8 *layouts = (const u8 *)gBattleBgLayouts;
     u8 set = gBattleBgs[map->selector].layouts;
     u16 layer;
     u16 row;
@@ -1993,7 +1985,7 @@ void battle_bg_load_layouts(struct BattleMap *map)
 
         if (layout != NO_LAYOUT)
         {
-            u8 *grid = layouts + gBattleBgLayouts[layout];
+            const u8 *grid = ENTRY_AT(layouts, gBattleBgLayouts, layout);
 
             for (row = 0; row < 16; row++)
             {
@@ -2062,7 +2054,7 @@ void battle_bg_load_metatiles(struct BattleMap *map)
 {
     const u8 *sets = (const u8 *)gBattleBgMetatileSets;
     u8 pair = gBattleBgs[map->selector].metatiles;
-    const u16 *src = (const u16 *)(sets + gBattleBgMetatileSets[gBattleBgMetatilePairs[pair][0]]);
+    const u16 *src = ENTRY_AT(sets, gBattleBgMetatileSets, gBattleBgMetatilePairs[pair][0]);
     u16 i;
 
     for (i = 0; i < METATILE_SET_SIZE / 2; i++)
@@ -2366,8 +2358,8 @@ void battle_bg_start_palette_anims(struct BattleMap *map)
 /* Copies the tiles of an animation's frame to VRAM. */
 void battle_bg_upload_tiles(struct BattleMap *unused, u16 tileSlot, u8 tileCount, u16 tileset)
 {
-    dma_copy_or_queue((u8 *)gMapAnimTiles + gMapAnimTiles[tileset],
-                      (void *)(VRAM + tileSlot * TILE_SIZE_4BPP), tileCount * TILE_SIZE_4BPP, 0x20, 0);
+    dma_copy_or_queue(archive_entry(gMapAnimTiles, tileset), (void *)(VRAM + tileSlot * TILE_SIZE_4BPP),
+                      tileCount * TILE_SIZE_4BPP, 0x20, 0);
 }
 
 /* One frame of the tile animations. */
@@ -2662,16 +2654,7 @@ struct GradientTask *map_gradient_init(struct GradientTask *gradient, u8 kind, c
     gGradientLines = heap_new_array(2 * GRADIENT_LINES_SIZE, 0, gHeapTagGradientLines, 0);
     if (gMapGradientLineTable[lineIndex] != NO_GRADIENT)
     {
-        if (gSys.gbPlayer == 1)
-        {
-            palettes = gMapPalettesGbp;
-            offsets = (const u32 *)gMapPalettesGbp;
-        }
-        else
-        {
-            palettes = gMapPalettes;
-            offsets = (const u32 *)gMapPalettes;
-        }
+        PICK_PALETTES(palettes, offsets, gMapPalettes, gMapPalettesGbp);
         palette = (const u16 *)palettes +
                   (offsets[*(gMapPaletteNumbers + gAreaEntryTable[mapId & 0x7FFF].palette)] >> 1);
         topRed = palette[0] & RGB_RED;
@@ -3042,7 +3025,7 @@ void field_map_set_metatiles(struct FieldMap *map, u16 first, u16 count, u16 *sr
 /* Copies the tiles of an animation's frame to VRAM. */
 void field_map_upload_tiles(struct FieldMap *unused, u16 vramTile, u8 tileCount, u16 frameIndex)
 {
-    const u8 *src = (const u8 *)gMapAnimTiles + gMapAnimTiles[frameIndex];
+    const u8 *src = archive_entry(gMapAnimTiles, frameIndex);
 
     dma_copy_or_queue(src, MAP_TILE_VRAM(vramTile), tileCount * TILE_SIZE_4BPP, 0x20, 0);
 }
@@ -3204,8 +3187,8 @@ struct MenuMap *menu_map_init(struct MenuMap *map, u8 kind, const u8 *tag, u16 s
 /* One frame of the map: loads it step by step (phase), then runs its tile animations. */
 void menu_map_step(struct MenuMap *map)
 {
-    const u8 *gfx = gMapTilesets;
-    const u32 *offsets = (const u32 *)gfx;
+    const u8 *tiles = (const u8 *)gMapTilesets;
+    const u32 *offsets = gMapTilesets;
     u8 tileset = gAreaLayerCfg.tileset;
     u32 zero;
 
@@ -3218,7 +3201,7 @@ void menu_map_step(struct MenuMap *map)
         gTileUnpackJob.state = zero;
         if (gMapTilesetParts[tileset * 4] != NO_TILE_PART)
         {
-            UNPACK_TILES(gfx + offsets[gMapTilesetParts[tileset * 4]], map->tileBuf);
+            UNPACK_TILES(ENTRY_AT(tiles, offsets, gMapTilesetParts[tileset * 4]), map->tileBuf);
         }
         map->phase++;
         break;
@@ -3234,7 +3217,7 @@ void menu_map_step(struct MenuMap *map)
         gTileUnpackJob.state = 0;
         if (gMapTilesetParts[tileset * 4 + 1] != NO_TILE_PART)
         {
-            UNPACK_TILES(gfx + offsets[gMapTilesetParts[tileset * 4 + 1]], map->tileBuf);
+            UNPACK_TILES(ENTRY_AT(tiles, offsets, gMapTilesetParts[tileset * 4 + 1]), map->tileBuf);
         }
         map->phase++;
         break;
@@ -3251,7 +3234,7 @@ void menu_map_step(struct MenuMap *map)
         gTileUnpackJob.state = 0;
         if (gMapTilesetParts[tileset * 4 + 2] != NO_TILE_PART)
         {
-            UNPACK_TILES(gfx + offsets[gMapTilesetParts[tileset * 4 + 2]], map->tileBuf);
+            UNPACK_TILES(ENTRY_AT(tiles, offsets, gMapTilesetParts[tileset * 4 + 2]), map->tileBuf);
             map->phase++;
         }
         else
@@ -3292,16 +3275,7 @@ void menu_map_load_palettes(struct MenuMap *map)
     u16 pal;
     u16 color;
 
-    if (gSys.gbPlayer == 1)
-    {
-        set = gMapPalettesGbp;
-        offsets = (const u32 *)gMapPalettesGbp;
-    }
-    else
-    {
-        set = gMapPalettes;
-        offsets = (const u32 *)gMapPalettes;
-    }
+    PICK_PALETTES(set, offsets, gMapPalettes, gMapPalettesGbp);
     palettes = set + offsets[gMapPaletteNumbers[gAreaLayerCfg.palette]];
 
     for (pal = 0; pal < 15; pal++)
@@ -3326,7 +3300,7 @@ void menu_map_load_palettes(struct MenuMap *map)
 /* Loads the layouts of the map's layers. */
 void menu_map_load_layouts(struct MenuMap *map)
 {
-    const u8 *layouts = gMapLayouts;
+    const u8 *layouts = (const u8 *)gMapLayouts;
     u16 row;
     u16 layer;
 
@@ -3336,7 +3310,7 @@ void menu_map_load_layouts(struct MenuMap *map)
 
         if (*number != NO_LAYOUT)
         {
-            const u8 *layout = layouts + ((const u32 *)gMapLayouts)[*number];
+            const u8 *layout = ENTRY_AT(layouts, gMapLayouts, *number);
 
             LOAD_MAP_LAYOUT(map, layer, layout, row);
         }
@@ -3468,8 +3442,8 @@ void menu_map_start_tile_anim(struct MenuMap *map, u16 entryId)
 /* Copies the tiles of an animation's frame to VRAM. */
 void menu_map_upload_tiles(struct MenuMap *map, u16 tileSlot, u8 tileCount, u16 tileset)
 {
-    dma_copy_or_queue((u8 *)gMapAnimTiles + gMapAnimTiles[tileset], (void *)(0x06004000 + tileSlot * 0x20),
-                      tileCount * 0x20, 0x20, 0);
+    dma_copy_or_queue(archive_entry(gMapAnimTiles, tileset), MAP_TILE_VRAM(tileSlot),
+                      tileCount * TILE_SIZE_4BPP, 0x20, 0);
 }
 
 /* Makes an area the current one. */
@@ -3486,14 +3460,14 @@ void menu_map_load_metatiles(struct MenuMap *map, u32 unused)
     const u8 *sets = (const u8 *)gMapMetatileSets;
     const u32 *offsets = gMapMetatileSets;
     u8 pair = gAreaLayerCfg.metatileSet;
-    const u16 *src = (const u16 *)(sets + offsets[gMapMetatilePairs[pair].low]);
+    const u16 *src = ENTRY_AT(sets, offsets, gMapMetatilePairs[pair].low);
     u16 i;
 
     for (i = 0; i < METATILE_SET_SIZE; i++)
     {
         map->metatiles[0][i] = src[i];
     }
-    src = (const u16 *)(sets + offsets[gMapMetatilePairs[pair].high]);
+    src = ENTRY_AT(sets, offsets, gMapMetatilePairs[pair].high);
     for (i = 0; i < METATILE_SET_SIZE; i++)
     {
         map->metatiles[0][METATILE_SET_SIZE + i] = src[i];

@@ -10,9 +10,13 @@ extern u32 gBattlePictures[];
 extern u16 gBattlePictureIds[];
 
 /* An archive begins with the offsets of its entries, counted from its own start. */
+static inline const void *archive_entry(const void *archive, u32 index)
+{
+    const u8 *bytes = archive;
+    const u32 *offsets = archive;
 
-#define ARCHIVE_ENTRY(archive, index) \
-    ((const void *)((const u8 *)(archive) + ((const u32 *)(archive))[index]))
+    return bytes + offsets[index];
+}
 
 /* gBattlePictures: tiles, tilemaps and palettes of the battle. gBattlePictureIds has the entry for each of these: */
 enum BattlePicture
