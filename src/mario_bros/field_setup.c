@@ -13,6 +13,7 @@
 #include "mario_bros/player_draw.h"
 #include "mario_bros/player_setup.h"
 #include "mario_bros/result_draw.h"
+#include "mario_bros/score_panel.h"
 #include "mario_bros/sprite_list.h"
 
 #define METER_MAP (VRAM + 0x8800) /* BG0: the lower half is on the screen */
@@ -20,10 +21,8 @@
 #define BACK_MAP ((u16 *)BG_MAP(22)) /* BG3 */
 #define RESULT_MAP ((u16 *)BG_MAP(23)) /* BG2 */
 
-#define TILE_METER_P 0x5130
-#define TILE_METER_NUMBER 0x5111
-#define TILE_FRAME_TOP_LEFT 0x510D
-#define TILE_FRAME_TOP_RIGHT 0x550D
+#define TILE_FRAME_GAP_LEFT 0x5D1E /* the lower edge ends beside the name */
+#define TILE_FRAME_GAP_RIGHT 0x591E
 
 /* A place in METER_MAP: the row with the coins and the row with the names below it */
 #define METER_COIN_PLACE(x) (18 * 32 + (x))
@@ -72,12 +71,12 @@ void mb_draw_coin_meters(void)
     right = &TILE_AT(map, gMeterPlaces[gMb.game->localPlayer]) + 6;
     *right = TILE_FRAME_TOP_RIGHT;
     left = &TILE_AT(map, gMeterPlaces[gMb.game->localPlayer]) + 32;
-    *left++ = 0x590B;
-    *left = 0x5D1E;
+    *left++ = TILE_FRAME_BOTTOM_LEFT;
+    *left = TILE_FRAME_GAP_LEFT;
     left += 3;
-    *left++ = 0x591E;
-    *left++ = 0x590C;
-    *left = 0x5D0B;
+    *left++ = TILE_FRAME_GAP_RIGHT;
+    *left++ = TILE_FRAME_BOTTOM;
+    *left = TILE_FRAME_BOTTOM_RIGHT;
 }
 
 /* 8 x 8 blocks of 4 x 4 tiles */

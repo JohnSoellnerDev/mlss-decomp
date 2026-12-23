@@ -515,8 +515,8 @@ u32 slot_find_most_hurt(void *unused0, s32 threshold)
 /* The enemy with the least HP, less than `threshold`, or -1. */
 u32 slot_find_lowest_hp(void *unused0, s32 threshold)
 {
-    s32 bestKey = threshold;
-    u32 bestIdx = 0xFFFFFFFF;
+    s32 bestHp = threshold;
+    u32 bestSlot = 0xFFFFFFFF;
     s16 i;
 
     for (i = 0; i <= 5; i++)
@@ -525,23 +525,21 @@ u32 slot_find_lowest_hp(void *unused0, s32 threshold)
 
         if (slot != NULL && slot->body.mode.side == SIDE_ENEMY)
         {
-            s32 key = slot->hp;
-
-            if (key < bestKey)
+            if (slot->hp < bestHp)
             {
-                bestKey = key;
-                bestIdx = i;
+                bestHp = slot->hp;
+                bestSlot = i;
             }
         }
     }
-    return bestIdx;
+    return bestSlot;
 }
 
 /* The enemy with the most HP, more than `threshold`, or -1. */
 u32 slot_find_highest_hp(void *unused0, s32 threshold)
 {
-    s32 bestKey = threshold;
-    u32 bestIndex = 0xFFFFFFFF;
+    s32 bestHp = threshold;
+    u32 bestSlot = 0xFFFFFFFF;
     s16 i;
 
     for (i = 0; i <= 5; i++)
@@ -550,16 +548,14 @@ u32 slot_find_highest_hp(void *unused0, s32 threshold)
 
         if (slot != NULL && slot->body.mode.side == SIDE_ENEMY)
         {
-            s32 key = slot->hp;
-
-            if (key > bestKey)
+            if (slot->hp > bestHp)
             {
-                bestKey = key;
-                bestIndex = i;
+                bestHp = slot->hp;
+                bestSlot = i;
             }
         }
     }
-    return bestIndex;
+    return bestSlot;
 }
 
 /* Where the slot is, in pixels. */

@@ -240,14 +240,12 @@ u32 item_find_target(u8 id)
 {
     const struct ItemEntry *item = &gItemTable[id];
     u32 result = ITEM_TARGET_NONE;
-    u8 *counts;
     struct BroStats *bros;
     s32 i;
     u32 hp;
     u32 bp;
 
-    counts = gParty->items;
-    if (counts[id] == ITEM_NEVER_HAD || counts[id] == 0)
+    if (gParty->items[id] == ITEM_NEVER_HAD || gParty->items[id] == 0)
         return ITEM_TARGET_NONE;
 
     switch (item->kind)

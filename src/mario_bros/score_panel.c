@@ -15,6 +15,8 @@
 
 #define TILE_DIGIT 0x4140
 #define TILE_NO_DIGIT 0x4170
+#define TILE_TIMES 0x175
+#define TILE_PLAYER_ICON 0x7160 /* two tiles for each player */
 
 /* The six digits of number */
 void mb_number_to_tiles(u32 number, u16 *tiles)
@@ -99,25 +101,25 @@ void mb_redraw_panel(void)
             tile++;
         }
         *tile = digits[5];
-        PANEL_PUT(gPanelPlaces[i], 2, 1, 0x5130)
-        PANEL_PUT(gPanelPlaces[i], 3, 1, 0x5111 + i)
+        PANEL_PUT(gPanelPlaces[i], 2, 1, TILE_METER_P)
+        PANEL_PUT(gPanelPlaces[i], 3, 1, TILE_METER_NUMBER + i)
     }
     place = gPanelPlaces[gMb.game->localPlayer];
-    PANEL_PUT(place, -1, 0, 0x5158)
-    PANEL_CELL(place, -1, 1) = 0x590B;
-    PANEL_CELL(place, 0, 1) = 0x590C;
-    PANEL_CELL(place, 1, 1) = 0x550D;
-    PANEL_CELL(place, 4, 1) = 0x510D;
-    PANEL_CELL(place, 5, 1) = 0x590C;
-    tile[7] = 0x5558;
-    PANEL_CELL(place, 6, 1) = 0x5D0B;
+    PANEL_PUT(place, -1, 0, TILE_FRAME_LEFT)
+    PANEL_CELL(place, -1, 1) = TILE_FRAME_BOTTOM_LEFT;
+    PANEL_CELL(place, 0, 1) = TILE_FRAME_BOTTOM;
+    PANEL_CELL(place, 1, 1) = TILE_FRAME_TOP_RIGHT;
+    PANEL_CELL(place, 4, 1) = TILE_FRAME_TOP_LEFT;
+    PANEL_CELL(place, 5, 1) = TILE_FRAME_BOTTOM;
+    tile[7] = TILE_FRAME_RIGHT;
+    PANEL_CELL(place, 6, 1) = TILE_FRAME_BOTTOM_RIGHT;
     for (i = 0; i <= gMb.game->playerMax; i++)
     {
         if (gMb.pause)
         {
-            PANEL_PUT(gPanelPlaces[i], 1, -1, 0x7160 + i * 2)
-            PANEL_PUT(gPanelPlaces[i], 2, -1, 0x7161 + i * 2)
-            PANEL_PUT(gPanelPlaces[i], 3, -1, 0x175)
+            PANEL_PUT(gPanelPlaces[i], 1, -1, TILE_PLAYER_ICON + i * 2)
+            PANEL_PUT(gPanelPlaces[i], 2, -1, TILE_PLAYER_ICON + 1 + i * 2)
+            PANEL_PUT(gPanelPlaces[i], 3, -1, TILE_TIMES)
             tile = &PANEL_CELL(gPanelPlaces[i], 4, -1);
             if (gMb.game->lives[i] > 9)
             {

@@ -25,7 +25,6 @@ void *mb_heap_alloc(struct MbHeap *heap, u32 size)
     u32 needed;
     u16 *block;
     u16 *next;
-    u16 *firstFree;
     u32 length; /* of the block with its header */
     u32 usable;
     u16 *rest;
@@ -38,9 +37,8 @@ void *mb_heap_alloc(struct MbHeap *heap, u32 size)
     if (needed > heap->size)
         return NULL;
     block = heap->blocks;
-    firstFree = heap->firstFree;
-    if (firstFree)
-        block = firstFree;
+    if (heap->firstFree)
+        block = heap->firstFree;
     while (*block != HEAP_END)
     {
         length = (*block & ~HEAP_BLOCK_USED) + 2;
@@ -91,7 +89,7 @@ void *mb_heap_alloc(struct MbHeap *heap, u32 size)
                         rest = BLOCK_AT(block, needed);
                         restLength = length - needed;
                         *rest = (restLength - 2) & ~HEAP_BLOCK_USED;
-                        if (firstFree > rest)
+                        if (heap->firstFree > rest)
                             heap->firstFree = rest;
                     }
                     *block = size | HEAP_BLOCK_USED;

@@ -511,7 +511,6 @@ u8 file_select_input(struct FileSelect *obj)
     s8 *choice2;
     u8 *sel;
     struct Sys *sys;
-    s8 bit;
     s32 rowVal;
     s32 i;
     s32 selecting;
@@ -562,7 +561,7 @@ u8 file_select_input(struct FileSelect *obj)
             choice = &obj->choice;
             if (*choice != 0)
             {
-                if ((bit = *choice & SAVE_ASK_ERASE) != 0)
+                if (*choice & SAVE_ASK_ERASE)
                 {
                     if ((*choice & SAVE_ANSWER) != 0)
                     {
@@ -579,7 +578,7 @@ u8 file_select_input(struct FileSelect *obj)
                         obj->redraw = SAVE_REDRAW_TEXT;
                     }
                 }
-                else if ((bit = *choice & SAVE_ASK_ERASE_AGAIN) != 0)
+                else if (*choice & SAVE_ASK_ERASE_AGAIN)
                 {
                     if (*choice == (SAVE_ASK_ERASE_AGAIN | 1))
                     {
@@ -965,15 +964,13 @@ void file_select_draw_text(struct FileSelect *obj)
         }
         else
         {
-            s8 bit;
-
-            if ((bit = obj->choice & SAVE_ASK_ERASE_AGAIN) != 0)
+            if (obj->choice & SAVE_ASK_ERASE_AGAIN)
             {
                 BOX_PRINT(&obj->boxPrinter, obj->boxTiles, 9, 4, tbl[SAVE_TEXT_ERASE_AGAIN])
                 draw_text(obj->boxTiles, TEXT_BOX_WIDTH, 0xC, 0x30, tbl[SAVE_TEXT_YES], 5);
                 draw_text(obj->boxTiles, TEXT_BOX_WIDTH, 0xC, 0x3C, tbl[SAVE_TEXT_NO], 5);
             }
-            else if ((bit = obj->choice & SAVE_ASK_ERASE) != 0)
+            else if (obj->choice & SAVE_ASK_ERASE)
             {
                 BOX_PRINT(&obj->boxPrinter, obj->boxTiles, 5, 4, tbl[SAVE_TEXT_ERASE])
                 draw_text(obj->boxTiles, TEXT_BOX_WIDTH, 0xC, 0x30, tbl[SAVE_TEXT_YES], 5);

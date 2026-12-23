@@ -426,7 +426,6 @@ void game_over_update(struct GameOver *screen)
         {
             struct GameOverChoice *rec = &gGameOverChoices[screen->style][screen->cursor - 1];
             struct Room *owner = (struct Room *)screen->task.parent;
-            struct BroStats *bros;
 
             music_stop(1);
             if (screen != NULL)
@@ -444,11 +443,10 @@ void game_over_update(struct GameOver *screen)
             room_take_exit(owner);
             owner->afterGameOver = 1;
             gSys.tickOn = 1;
-            bros = gParty->bros;
-            bros[0].hp = bros[0].maxHp;
-            bros[0].bp = bros[0].maxBp;
-            bros[1].hp = bros[1].maxHp;
-            bros[1].bp = bros[1].maxBp;
+            gParty->bros[0].hp = gParty->bros[0].maxHp;
+            gParty->bros[0].bp = gParty->bros[0].maxBp;
+            gParty->bros[1].hp = gParty->bros[1].maxHp;
+            gParty->bros[1].bp = gParty->bros[1].maxBp;
             return;
         }
         gBgRequestPtr->evy = FADE_FRAMES - timer;

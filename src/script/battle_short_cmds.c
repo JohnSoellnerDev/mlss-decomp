@@ -164,18 +164,12 @@ u32 cmd_battle_stop_shake(struct BattleScript *script, void *unused)
 /* Shows effect args[1] at slot args[0] plus the offset args[2..4]. */
 u32 cmd_slot_spawn_effect(void *unused0, void *unused1, s32 *args)
 {
-    s32 index = args[0];
-    struct Actor *obj;
-    u32 effectId;
-    s32 x;
-    s32 y;
-    s32 z;
+    struct Actor *obj = slot_actor(args[0]);
+    u32 effectId = args[1];
+    s32 x = obj->baseX / 0x100 + args[2];
+    s32 y = obj->baseY / 0x100 + args[3];
+    s32 z = obj->baseZ / 0x100 + args[4];
 
-    obj = slot_actor(index);
-    effectId = args[1];
-    x = obj->baseX / 0x100 + args[2];
-    y = obj->baseY / 0x100 + args[3];
-    z = obj->baseZ / 0x100 + args[4];
     effect_spawn_at(effectId, x, y, z, obj);
     return 1;
 }
@@ -473,16 +467,14 @@ u32 cmd_battle_display(void *obj, void *unused, u32 *args)
 u32 cmd_end_battle(void *obj, void *unused, u32 *args)
 {
     struct BattleParams *params = gWorld->params;
-    u32 op = *args;
     u32 result;
 
-    if (BIT_IS_CLEAR(op, 0))
+    if (BIT_IS_CLEAR(args[0], 0))
     {
-        u32 bit = op & 2;
-
-        result = BATTLE_LOST;
-        if (bit != 0)
+        if (args[0] & 2)
             result = BATTLE_FLED;
+        else
+            result = BATTLE_LOST;
     }
     else
     {

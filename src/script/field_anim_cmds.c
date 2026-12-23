@@ -84,9 +84,7 @@ s8 cmd_entry_load_sprite(struct ScriptTask *script, void *unused, u32 *args)
 /* The same for the own object. */
 s8 cmd_control_sprite(void *unused0, struct FieldObj *obj, void *unused2, s32 *args)
 {
-    s32 mode = *args;
-
-    switch (mode)
+    switch (args[0])
     {
     case 0:
         obj_free_entry(obj, 1);

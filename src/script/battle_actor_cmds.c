@@ -682,19 +682,17 @@ u32 cmd_slot_hold_sprite(struct BattleScript *script, void *unused, s32 *args)
 u32 cmd_slot_load_palette(struct BattleScript *script, struct BattleThread *thread, s32 *args)
 {
     struct Actor *entry;
-    s32 idx;
     s32 paletteMask;
     s32 palette;
 
     if (args[0] == 0x3F)
         args[0] = thread->slot;
-    idx = args[0];
-    entry = slot_actor(idx);
+    entry = slot_actor(args[0]);
     paletteMask = entry->sprite->palMask;
     palette = 0;
     while (((paletteMask >> palette) & 1) == 0)
         palette++;
-    palette += idx;
+    palette += args[0];
     args++;
     MEM_COPY(picture_entry(gPictureOffsets[*args + (gSys.gbPlayer != 0)]), OBJ_PALETTE(palette), 0x20);
     gSys.objPalDirty |= 1 << palette;

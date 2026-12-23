@@ -107,7 +107,6 @@ static inline void area_map_free(struct AreaMapScreen *map, u32 flags)
  * is pressed. */
 void area_map_update(struct AreaMapScreen *window)
 {
-    struct Sprite **arrows;
     s32 i;
     u32 dir;
     struct Pos16 *points;
@@ -118,14 +117,13 @@ void area_map_update(struct AreaMapScreen *window)
         if (window->map->phase != 0)
             break;
         i = 0;
-        arrows = window->arrows;
         points = gAreaMapArrowPos;
         for (; i < 4; i++)
         {
-            arrows[i] = sprite_new(0, 0x80FE, 1, -1, -1, -1, -1);
-            sprite_set_anim(arrows[i], i, -1, NULL, 0);
-            arrows[i]->x = points[i].x;
-            arrows[i]->y = points[i].y;
+            window->arrows[i] = sprite_new(0, 0x80FE, 1, -1, -1, -1, -1);
+            sprite_set_anim(window->arrows[i], i, -1, NULL, 0);
+            window->arrows[i]->x = points[i].x;
+            window->arrows[i]->y = points[i].y;
         }
         window->marker = sprite_new(0, 0x80FD, 1, -1, -1, -1, -1);
         sprite_set_anim(window->marker, 0, -1, NULL, 0);

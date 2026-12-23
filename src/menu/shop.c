@@ -736,12 +736,8 @@ void shop_menu_step(struct ShopMenu *menu)
  * SHOP_LEAVE when B closes the shop or nothing is left to sell. */
 u8 shop_sell_input(struct ShopMenu *menu)
 {
-    struct KeyRecord *keys;
-
     if (menu->pick & SHOP_CHOSEN)
     {
-        struct KeyRecord *input;
-
         if (menu->keySettings->pressed & A_BUTTON)
         {
             u16 *lists[3];
@@ -815,23 +811,21 @@ u8 shop_sell_input(struct ShopMenu *menu)
             SHOP_CURSOR_TO_ROW(menu, SHOP_LIST_Y)
             SHOP_REDRAW(menu)
         }
-        input = menu->keySettings;
-        if (input->pressed & B_BUTTON)
+        if (menu->keySettings->pressed & B_BUTTON)
         {
             SHOP_AMOUNT_CLOSE(menu)
             return 0;
         }
-        SHOP_AMOUNT_INPUT(menu, input)
+        SHOP_AMOUNT_INPUT(menu, menu->keySettings)
         return 0;
     }
 
-    keys = menu->keySettings;
-    if (keys->pressed & B_BUTTON)
+    if (menu->keySettings->pressed & B_BUTTON)
     {
         play_sound(SE_MENU_BACK, -1);
         return SHOP_LEAVE;
     }
-    if (keys->pressed & A_BUTTON)
+    if (menu->keySettings->pressed & A_BUTTON)
     {
         menu->amount = 1;
         if (IS_ITEM_ENTRY(menu, menu->pick))
@@ -857,11 +851,11 @@ u8 shop_sell_input(struct ShopMenu *menu)
         play_sound(SE_MENU_CONFIRM, -1);
         return 0;
     }
-    if (keys->fired & DPAD_UP)
+    if (menu->keySettings->fired & DPAD_UP)
     {
         SHOP_LIST_UP(menu)
     }
-    else if (keys->fired & DPAD_DOWN)
+    else if (menu->keySettings->fired & DPAD_DOWN)
     {
         SHOP_LIST_DOWN(menu)
     }
@@ -880,35 +874,29 @@ u8 shop_sell_input(struct ShopMenu *menu)
  * bag. */
 u8 shop_buy_input(struct ShopMenu *menu)
 {
-    struct KeyRecord *keys;
-
     if (menu->pick & SHOP_CHOSEN)
     {
-        struct KeyRecord *input;
-
         if (menu->keySettings->pressed & A_BUTTON)
         {
             SHOP_HAND_TO_BAG(menu, SHOP_LIST_Y - 4)
             play_sound(SE_MENU_CONFIRM, -1);
             sprite_turn_off(menu->cursor);
         }
-        input = menu->keySettings;
-        if (input->pressed & B_BUTTON)
+        if (menu->keySettings->pressed & B_BUTTON)
         {
             SHOP_AMOUNT_CLOSE(menu)
             return 0;
         }
-        SHOP_AMOUNT_INPUT(menu, input)
+        SHOP_AMOUNT_INPUT(menu, menu->keySettings)
         return 0;
     }
 
-    keys = menu->keySettings;
-    if (keys->pressed & B_BUTTON)
+    if (menu->keySettings->pressed & B_BUTTON)
     {
         play_sound(SE_MENU_BACK, -1);
         return SHOP_LEAVE;
     }
-    if (keys->pressed & A_BUTTON)
+    if (menu->keySettings->pressed & A_BUTTON)
     {
         u16 price = menu->prices[menu->pick];
         u16 most = UDIV(gParty->coins, price);
@@ -941,7 +929,7 @@ u8 shop_buy_input(struct ShopMenu *menu)
             return 0;
         }
     }
-    if (keys->fired & DPAD_UP)
+    if (menu->keySettings->fired & DPAD_UP)
     {
         SHOP_LIST_UP(menu)
         menu->cursor->y = menu->row * 11 + SHOP_LIST_Y;
@@ -949,7 +937,7 @@ u8 shop_buy_input(struct ShopMenu *menu)
         SHOP_REDRAW(menu)
         play_sound(SE_MENU_MOVE, -1);
     }
-    else if (keys->fired & DPAD_DOWN)
+    else if (menu->keySettings->fired & DPAD_DOWN)
     {
         SHOP_LIST_DOWN(menu)
         menu->cursor->y = menu->row * 11 + SHOP_LIST_Y;
@@ -966,7 +954,6 @@ u8 shop_gear_input(struct ShopMenu *menu)
 {
     struct Room *room = (struct Room *)menu->task.parent;
     u8 *carried[2];
-    u32 chosen;
 
     carried[0] = gParty->pantsCount;
     carried[1] = gParty->badgeCount;
@@ -1087,7 +1074,7 @@ u8 shop_gear_input(struct ShopMenu *menu)
                 play_sound(SE_MENU_MOVE, -1);
             }
         }
-        else if ((chosen = menu->pick & SHOP_CHOSEN) != 0)
+        else if (menu->pick & SHOP_CHOSEN)
         {
             struct KeyRecord *input = menu->keySettings;
             u16 keys = input->pressed;
@@ -1160,7 +1147,7 @@ u8 shop_gear_input(struct ShopMenu *menu)
                 if (carried[GEAR_LIST(menu)][menu->entries[menu->pick] & 0x7F] != 9 &&
                     menu->prices[menu->pick] <= gParty->coins)
                 {
-                    menu->broPick = chosen;
+                    menu->broPick = 0;
                     menu->pick |= SHOP_CHOSEN;
                     menu->cursor->x = SHOP_BRO_X(menu->broPick);
                     menu->cursor->y = 0x7E;

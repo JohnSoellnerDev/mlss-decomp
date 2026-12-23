@@ -120,14 +120,11 @@ static inline u8 pause_menu_leave(u32 se)
  * icon of a gear that is put on flies to its place first. Returns PAUSE_LEAVE when the menu is to close. */
 u8 pause_menu_input(struct PauseMenu *menu)
 {
-    struct PaletteFader *fader;
-
     if (menu->busy != 0)
     {
-        fader = menu->fader;
-        if (fader->fadeFrames - fader->fadeLevel == 5)
+        if (menu->fader->fadeFrames - menu->fader->fadeLevel == 5)
         {
-            palette_fade_hold(fader);
+            palette_fade_hold(menu->fader);
             menu->busy = 2;
         }
         if (menu->busy == 2)
@@ -207,9 +204,7 @@ u8 pause_menu_input(struct PauseMenu *menu)
 /* The overview: Up and Down choose a page, A opens it, B or Select closes the menu (returns PAUSE_LEAVE). */
 u8 pause_overview_input(struct PauseMenu *menu)
 {
-    struct KeyRecord *menuKeys = menu->keys;
-
-    if (menuKeys->fired & DPAD_UP)
+    if (menu->keys->fired & DPAD_UP)
     {
         if (menu->row == 0)
             menu->row = menu->rowCount - 1;
@@ -224,7 +219,7 @@ u8 pause_overview_input(struct PauseMenu *menu)
         else
             sprite_set_anim(menu->title, menu->row + 1, 0, NULL, 0);
     }
-    else if (menuKeys->fired & DPAD_DOWN)
+    else if (menu->keys->fired & DPAD_DOWN)
     {
         if (menu->row == menu->rowCount - 1)
             menu->row = 0;
@@ -239,7 +234,7 @@ u8 pause_overview_input(struct PauseMenu *menu)
         else
             sprite_set_anim(menu->title, menu->row + 1, 0, NULL, 0);
     }
-    else if (menuKeys->pressed & A_BUTTON)
+    else if (menu->keys->pressed & A_BUTTON)
     {
         if (menu->row == 0 && (menu->itemCount[0] != 0 || menu->itemCount[1] != 0 || menu->itemCount[2] != 0))
         {
@@ -330,12 +325,12 @@ u8 pause_overview_input(struct PauseMenu *menu)
             play_sound(SE_MENU_INVALID, -1);
         }
     }
-    else if (menuKeys->pressed & B_BUTTON)
+    else if (menu->keys->pressed & B_BUTTON)
     {
         play_sound(SE_MENU_BACK, -1);
         return PAUSE_LEAVE;
     }
-    else if (menuKeys->held == SELECT_BUTTON && menuKeys->pressed == SELECT_BUTTON)
+    else if (menu->keys->held == SELECT_BUTTON && menu->keys->pressed == SELECT_BUTTON)
     {
         return pause_menu_leave(0x61);
     }
@@ -469,17 +464,11 @@ u8 pause_items_input(struct PauseMenu *menu)
 {
     struct Room *room;
     struct BroCursorX icons;
-    u8 mode;
-    u8 count;
-    u32 pressed;
-    u32 result;
-    u32 aPlace; /* place under the cursor when A is pressed (0 in that path) */
-    u8 done;
+    bool applied;
 
     room = (struct Room *)menu->task.parent;
     icons = gBroCursorX;
-    mode = menu->reelMode;
-    if (mode == 0)
+    if (menu->reelMode == STAT_REEL_ROLLS)
     {
         if (++menu->reelTimer % 6 == 0)
         {
@@ -492,13 +481,11 @@ u8 pause_items_input(struct PauseMenu *menu)
             }
         }
     }
-    else if (mode == 2)
+    else if (menu->reelMode == STAT_REEL_HOLDS)
     {
-        u8 oldCount;
-
         if (++menu->reelTimer > 60)
         {
-            oldCount = menu->itemCount[menu->itemList];
+            u8 oldCount = menu->itemCount[menu->itemList];
             item_apply(menu->items[ITEM_PICK(menu)], menu->target, menu->reelStat);
             menu->target = 0;
             menu->itemCount[menu->itemList] = item_list_fill(menu->items, ITEM_ANYWHERE, BAG_ITEMS);
@@ -513,14 +500,14 @@ u8 pause_items_input(struct PauseMenu *menu)
         return 0;
     }
     /* the picture of the key item changes once the texts are drawn */
-    if (menu->rebuildItem != 0 && (done = menu->redraw) == 0)
+    if (menu->rebuildItem != 0 && menu->redraw == 0)
     {
         sprite_change(menu->item, 7, gKeyItemTable[menu->keyItems[menu->itemPick[menu->itemList]]].sprite, 1,
                       -1, -1, -1, -1);
         sprite_set_anim(menu->item, gKeyItemTable[menu->keyItems[menu->itemPick[menu->itemList]]].record, -1,
-                        NULL, done);
+                        NULL, 0);
         sprite_turn_on(menu->item);
-        menu->rebuildItem = done;
+        menu->rebuildItem = 0;
     }
     else if (menu->itemPick[menu->itemList] & ITEM_CHOSEN)
     {
@@ -547,8 +534,7 @@ u8 pause_items_input(struct PauseMenu *menu)
         }
         else
         {
-            pressed = menu->keys->pressed & A_BUTTON;
-            if (pressed)
+            if (menu->keys->pressed & A_BUTTON)
             {
                 u16 stats[6] = {
                     gParty->bros[menu->target].maxHpBase,  gParty->bros[menu->target].speedBase,
@@ -556,7 +542,7 @@ u8 pause_items_input(struct PauseMenu *menu)
                     gParty->bros[menu->target].powBase,    gParty->bros[menu->target].defBase,
                 };
 
-                result = 0;
+                applied = false;
                 if (PICKED_ITEM(menu).kind == ITEM_KIND_RAISE_CHOSEN)
                 {
                     /* the reel stops at a stat that is not at its maximum yet */
@@ -600,31 +586,29 @@ u8 pause_items_input(struct PauseMenu *menu)
                     {
                         if (room->leader == menu->target &&
                             item_apply(menu->items[ITEM_PICK(menu)], menu->target, menu->reelStat) == true)
-                            result = 1;
+                            applied = true;
                     }
                     else if (menu->items[ITEM_PICK(menu)] >= 4 && menu->items[ITEM_PICK(menu)] <= 7)
                     {
                         if (item_apply(menu->items[ITEM_PICK(menu)], menu->target, menu->reelStat) == true)
-                            result = 1;
+                            applied = true;
                     }
                     else if (item_apply(menu->items[ITEM_PICK(menu)], menu->target, menu->reelStat) == true)
                     {
-                        result = 1;
+                        applied = true;
                     }
-                    if (!result)
+                    if (!applied)
                     {
                         play_sound(SE_MENU_INVALID, -1);
                     }
                     else
                     {
-                        {
-                            u8 oldCount = menu->itemCount[menu->itemList];
+                        u8 oldCount = menu->itemCount[menu->itemList];
 
-                            menu->target = 0;
-                            menu->itemCount[menu->itemList] =
-                                item_list_fill(menu->items, ITEM_ANYWHERE, BAG_ITEMS);
-                            ITEM_LIST_FIX_CURSOR(menu, oldCount);
-                        }
+                        menu->target = 0;
+                        menu->itemCount[menu->itemList] =
+                            item_list_fill(menu->items, ITEM_ANYWHERE, BAG_ITEMS);
+                        ITEM_LIST_FIX_CURSOR(menu, oldCount);
                         sprite_set_anim(menu->cursor, 0, 0, NULL, 0);
                         item_cursor_place(menu);
                         play_sound(SE_ITEM_USED, -1);
@@ -634,10 +618,10 @@ u8 pause_items_input(struct PauseMenu *menu)
             }
             else if (menu->keys->pressed & B_BUTTON)
             {
-                menu->itemPick[menu->itemList] &= 0x7F;
-                menu->target = pressed;
+                menu->itemPick[menu->itemList] &= ~ITEM_CHOSEN;
+                menu->target = 0;
                 play_sound(SE_MENU_BACK, -1);
-                sprite_set_anim(menu->cursor, 0, 0, NULL, pressed);
+                sprite_set_anim(menu->cursor, 0, 0, NULL, 0);
                 ITEM_CURSOR_PLACE(menu);
                 PAUSE_REDRAW(menu);
             }
@@ -645,7 +629,7 @@ u8 pause_items_input(struct PauseMenu *menu)
     }
     else
     {
-        if ((menu->keys->fired & DPAD_UP) && (count = menu->itemCount[menu->itemList]) != 0)
+        if ((menu->keys->fired & DPAD_UP) && menu->itemCount[menu->itemList] != 0)
         {
             u16 oldSprite;
             u8 place;
@@ -653,9 +637,9 @@ u8 pause_items_input(struct PauseMenu *menu)
             if (menu->itemList == BAG_KEY_ITEMS)
                 oldSprite = gKeyItemTable[menu->keyItems[menu->itemPick[menu->itemList]]].sprite;
             if (menu->itemPick[menu->itemList] == 0)
-                menu->itemPick[menu->itemList] = count - 1;
+                menu->itemPick[menu->itemList] = menu->itemCount[menu->itemList] - 1;
             else
-                menu->itemPick[menu->itemList] = menu->itemPick[menu->itemList] - 1;
+                menu->itemPick[menu->itemList]--;
             place = menu->itemList;
             if (menu->itemCount[place] <= 6 && menu->itemPick[place] == menu->itemCount[place] - 1)
                 menu->itemRow[place] = menu->itemPick[place];
@@ -686,21 +670,20 @@ u8 pause_items_input(struct PauseMenu *menu)
             else
             {
                 /* choose an item; a bro who is not there counts as fallen */
-                if ((menu->keys->pressed & A_BUTTON) && (aPlace = menu->itemList) == 0)
+                if ((menu->keys->pressed & A_BUTTON) && menu->itemList == BAG_ITEMS)
                 {
                     u32 savedHp = 0;
-                    u32 side;
 
                     if (!room->together)
                     {
-                        savedHp = gParty->bros[(side = room->leader) ^ 1].hp;
-                        gParty->bros[side ^ 1].hp = aPlace;
+                        savedHp = gParty->bros[room->leader ^ 1].hp;
+                        gParty->bros[room->leader ^ 1].hp = 0;
                     }
                     menu->target = item_find_target(menu->items[menu->itemPick[menu->itemList]]);
                     if (!(PICKED_ITEM(menu).flags & 1))
                         menu->target |= 0xFF;
-                    if (gParty->bros[(side = room->leader) ^ 1].hp == 0)
-                        gParty->bros[side ^ 1].hp = savedHp;
+                    if (gParty->bros[room->leader ^ 1].hp == 0)
+                        gParty->bros[room->leader ^ 1].hp = savedHp;
                     if (menu->target == ITEM_TARGET_NONE)
                     {
                         play_sound(SE_MENU_INVALID, -1);
@@ -717,7 +700,7 @@ u8 pause_items_input(struct PauseMenu *menu)
                         {
                             menu->cursor->x = 0x66;
                             menu->cursor->y = 0x35;
-                            sprite_set_anim(menu->cursor, 5, 0, NULL, aPlace);
+                            sprite_set_anim(menu->cursor, 5, 0, NULL, 0);
                         }
                         menu->itemPick[menu->itemList] |= ITEM_CHOSEN;
                         play_sound(SE_MENU_CONFIRM, -1);
@@ -728,7 +711,7 @@ u8 pause_items_input(struct PauseMenu *menu)
                         menu->itemPick[menu->itemList] |= ITEM_CHOSEN;
                         play_sound(SE_MENU_CONFIRM, -1);
                         PAUSE_REDRAW(menu);
-                        menu->reelMode = aPlace;
+                        menu->reelMode = STAT_REEL_ROLLS;
                         menu->cursor->x = icons.image[menu->target];
                         menu->cursor->y = 0x5D;
                     }
@@ -814,9 +797,7 @@ u8 pause_gear_input(struct PauseMenu *menu)
         }
         else
         {
-            struct Sprite *page = menu->bro;
-
-            if (page->flags.animDone || (page->frame == 0 && page->animSpeed < 0))
+            if (menu->bro->flags.animDone || (menu->bro->frame == 0 && menu->bro->animSpeed < 0))
             {
                 menu->gearState = PAUSE_BRO_SHOWN;
                 menu->gearBro ^= 1;
@@ -994,8 +975,6 @@ u8 pause_gear_input(struct PauseMenu *menu)
 u32 pause_status_input(struct PauseMenu *menu)
 {
     struct Room *room;
-    struct BgLayer **layers;
-    struct Sprite *sprite;
 
     room = (struct Room *)menu->task.parent;
     if (menu->statusState != 0)
@@ -1010,10 +989,9 @@ u32 pause_status_input(struct PauseMenu *menu)
             REG_BUF_WINOUT = WIN_BG_ALL | WIN_OBJ;
             menu->transActive = 1;
             play_sound(SE_MENU_BACK, -1);
-            layers = &menu->layers;
-            (*layers)->state = SLIDE_TO_OVERVIEW;
-            PAUSE_LAYER_BACK((*layers)[1], menu->bgBase[1], -0xA0, -0x10, -0x78, 0xF, 1);
-            PAUSE_LAYER_START((*layers)[2], 0, -0xA0, -0x10, 0, 0, 1);
+            menu->layers->state = SLIDE_TO_OVERVIEW;
+            PAUSE_LAYER_BACK(menu->layers[1], menu->bgBase[1], -0xA0, -0x10, -0x78, 0xF, 1);
+            PAUSE_LAYER_START(menu->layers[2], 0, -0xA0, -0x10, 0, 0, 1);
             menu->redraw = PAUSE_REDRAW_FREE;
             set_irq_callback(IRQ_SLOT_VBLANK, NULL);
             DmaStop(0);
@@ -1023,8 +1001,7 @@ u32 pause_status_input(struct PauseMenu *menu)
         }
         else
         {
-            sprite = menu->bro;
-            if (sprite->flags.animDone || (sprite->frame == 0 && sprite->animSpeed < 0))
+            if (menu->bro->flags.animDone || (menu->bro->frame == 0 && menu->bro->animSpeed < 0))
             {
                 menu->statusState = PAUSE_BRO_SHOWN;
                 menu->statusBro ^= 1;
@@ -1064,25 +1041,16 @@ u32 pause_status_input(struct PauseMenu *menu)
 s32 pause_map_input(struct PauseMenu *menu)
 {
     s32 j;
-    struct KeyRecord *keys;
-    u16 pressed;
-    struct Sprite **sprites;
     struct Sprite **beans;
-    struct BgLayer **layers;
     s32 i;
-    u8 *form;
 
-    keys = menu->keys;
-    pressed = keys->pressed & B_BUTTON;
-    if (pressed)
+    if (menu->keys->pressed & B_BUTTON)
     {
         beans = menu->neonEggs;
-        layers = &menu->layers;
-        sprites = menu->marks;
         for (i = 0; i < 9; i++)
         {
-            if (sprites[i] != NULL)
-                sprite_turn_off(sprites[i]);
+            if (menu->marks[i] != NULL)
+                sprite_turn_off(menu->marks[i]);
         }
         for (j = 0; j < 5; j++)
         {
@@ -1097,24 +1065,23 @@ s32 pause_map_input(struct PauseMenu *menu)
             menu->dispcnt = PAUSE_DISPCNT(DISPCNT_BG1_ON | DISPCNT_BG2_ON | DISPCNT_WIN0_ON);
         menu->transActive = 1;
         play_sound(SE_MENU_BACK, -1);
-        (*layers)->state = SLIDE_TO_OVERVIEW;
-        PAUSE_LAYER_BACK((*layers)[1], menu->bgBase[1], 0xA0, 0x14, -0x78, 0xF, 1);
-        PAUSE_LAYER_START((*layers)[2], 0, 0xA0, 0x14, 0, 0, 1);
+        menu->layers->state = SLIDE_TO_OVERVIEW;
+        PAUSE_LAYER_BACK(menu->layers[1], menu->bgBase[1], 0xA0, 0x14, -0x78, 0xF, 1);
+        PAUSE_LAYER_START(menu->layers[2], 0, 0xA0, 0x14, 0, 0, 1);
         if (GAME_FLAG(FLAG_MAP_BG0))
         {
-            PAUSE_LAYER_START((*layers)[3], 0, 0xA0, 0x14, 0, 0, 1);
+            PAUSE_LAYER_START(menu->layers[3], 0, 0xA0, 0x14, 0, 0, 1);
         }
         menu->slideSpeed = 1;
         menu->slidePhase = 0;
     }
-    else if (keys->pressed & A_BUTTON)
+    else if (menu->keys->pressed & A_BUTTON)
     {
-        form = &menu->mapForm;
-        if (*form != 0xFF)
+        if (menu->mapForm != 0xFF)
         {
             play_sound(SE_MENU_MOVE, -1);
-            *form ^= 1;
-            sprite_set_anim(menu->cursor, *form, -1, NULL, 0);
+            menu->mapForm ^= 1;
+            sprite_set_anim(menu->cursor, menu->mapForm, -1, NULL, 0);
             sprite_turn_on(menu->cursor);
         }
     }
