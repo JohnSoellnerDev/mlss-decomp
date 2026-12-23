@@ -77,6 +77,12 @@ below for all of them). For the code it hardly matters, so this is C.
 - A field that holds a number is often `u32 x : n` in the original. `p->field = v` and `p->field + 1` then need no
   casts and no helpers that pack nibbles (`struct TextPrinter`). Compared with a constant it wants an unsigned one:
   `p->colour > 14u`.
+- A mask with the upper half set although the value is a halfword (`ldr r0, =0xFFFFF000; ands; strh`) is an assignment
+  to a bit field of a `u16` (`swingTurnDue` in `struct Actor`).
+- A bit field of a `u8` is read with two shifts like the others, `(byte >> 2) & 7` with a shift and a mask. Records in the
+  ROM that are read the second way are structs of whole bytes, and `DEF_BITS` takes the bits out of one
+  (`include/field/obj_defs.h`).
+- `(x >> 1) & 1` and `(x & 2) >> 1` differ, `x & 0xFF` as the index into a table and `(u8)x` often do.
 - Conditions on neighbouring fields are merged into one test of the byte or word: `!a.hold && !a.hidden`,
   `stop == 0 && swings == 0`, `animDone && !hidden`, and also `a->x != b->x || a->y != b->y` on two `s16`. A mask over
   several fields in the original is such a condition.
@@ -111,6 +117,14 @@ below for all of them). For the code it hardly matters, so this is C.
 - The terms of a sum keep their order, a constant in the middle as well: `z + PIXELS(15) + PIXELS(offset)`
   (`room_show_popup_above`).
 - `angle > 0 && angle < 0x5800` on a `u16` is the original of `(u16)(angle - 1) <= 0x57FE`.
+- Constants are folded wherever they stand: `(x | A) | B` is `x | (A | B)`, `FIXED(0.96)` a number (cut off, not
+  rounded: `FIXED(0.82031)` is 209), `x < 256` the same as `x <= 255`, `x <<= 6` the same as `x *= 64`. Names, enums and
+  macros of constants therefore never change the code. `x <= -1` stays different from `x < 0`.
+- `x * 4` and `x << 2` differ only inside a longer product: `((a * b) << 2) * c` keeps its order, `a * b * 4 * c` is put
+  together anew. The same in an index: `table[a + (x << 1)]` and `table[a + x * 2]`.
+- `hi - lo + 1` and `hi + 1 - lo` differ, and so do `table[i * 6 + 5]` and the field of a struct of six bytes.
+- `y = a + b; obj->field = y - C;` works out the address of the field after the sum; in one statement it comes first.
+- 0xFF stored into an `s8` is -1. In an `s16` or `s32` that is compared later it is not.
 
 - `cond ? A : B` with two constants loads the one for "false", tests, and adds the difference. If the constants
   come out the other way around, the condition was negated.
@@ -150,6 +164,8 @@ below for all of them). For the code it hardly matters, so this is C.
   again in every pass although it never changes (`tile_draw_rle_rows` in `src/battle/battle_screen.c`).
 - A pointer to an array of a struct in a local (`slots = gWorld->slots;`) puts its address in front of the constants of the
   loop; the array written out in the loop comes after them (`count_targets_on_side`).
+- Pointers and values that the original holds in registers over a loop are mostly found by the compiler: declare them in
+  the body of the loop, where they are used, before you move them in front of it.
 
 ## Branches
 
@@ -162,6 +178,8 @@ below for all of them). For the code it hardly matters, so this is C.
 - Two `return false;` are merged as well. One that stays on its own in the original returns a variable that is
   false since the start (`s8 changed = false;` in `battle_change_goods`).
 - `a ? x & A : x & B` for a button that depends on something matches where `x & (a ? A : B)` does not.
+- `default: return x;` in a `switch` and leaving it for a `return x;` behind it are merged differently with the other
+  cases.
 
 ## Functions, inlines, macros
 
@@ -189,6 +207,9 @@ below for all of them). For the code it hardly matters, so this is C.
   `src/gfx/canvas.c`).
 - Jumps to a common "done" or "failed" label are usually early `return`s of an inline function, called once per case.
 - A function that returns nothing but ends in `pop {r1}; bx r1` was declared with a result (`pause_map_input`).
+- A constructor around the allocation, `cart_game_init(heap_new(sizeof(struct CartGame), ...), ...)`, needs no variable
+  for the new object.
+- An argument that seems to be passed although the function does not take it is what happens to be in the register.
 - A small argument that is passed on the stack as a byte or halfword has a union type
   (`include/struct/stack_arg.h`).
 - Routines that are copied to IWRAM are called as `base + (routine - start of the block)`:
@@ -237,6 +258,8 @@ below for all of them). For the code it hardly matters, so this is C.
   as an argument. Both are a plain `0` in the source, not the variable (`pause_items_input`, `menu_open`).
 - A local array that nothing uses still gets space on the stack (`s32 unused[4]` in `virus_wander` in
   `src/field/enemies/laser_snifit_virus.c`).
+- A `u16` variable between a sum and the halfword it goes into keeps the masks of both apart, where one expression would
+  put them together (`SHADOW_PIECE_PUT` in `src/battle/battle_sprites.c`).
 - A register that is read on a path that never set it is an uninitialised variable in the original.
 - Nothing uses r0 after a call until the end of the function, not even for short-lived values: the function is
   declared with a result but has no `return`, so r0 counts as in use (`pause_title_wave_step`).

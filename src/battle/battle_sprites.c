@@ -799,7 +799,7 @@ void sprite_show(struct Sprite *sprite)
         u32 slotBits = sprite->loadFlags.palReady;
         u32 bankBits;
         u16 code;
-        u32 found;
+        u16 found;
         struct Sprite *other;
         struct TaskNode *task;
         void (*taskFn)(struct TaskNode *);
@@ -823,7 +823,7 @@ void sprite_show(struct Sprite *sprite)
         else
         {
             found = palette_anim_find(gWorld->fader, SPRITE_ID(sprite));
-            if ((u16)found == 0xFFFF)
+            if (found == 0xFFFF)
                 return;
             for (other = gModelCtx->first; other != NULL; other = other->next)
             {
