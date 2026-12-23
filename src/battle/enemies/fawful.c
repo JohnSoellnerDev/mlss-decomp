@@ -786,7 +786,7 @@ s32 fawful_dive_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind
     {
         MOVE_TO(obj, obj->part->homeX, obj->part->homeY, PIXELS(192), 0x500);
         obj->timer = 0;
-        play_sound(0xA7, -1);
+        play_sound(SE_DIVE, -1);
         obj->state = fawful_dive_knocked_up;
         result = 0;
     }

@@ -502,7 +502,7 @@ void thunder_bros_high_rise(struct Actor *self)
 
     if (luigi->flags.arrived)
     {
-        play_sound(0x11F, -1);
+        play_sound(SE_CLASH, -1);
         THUNDER_PLAY_ONCE(luigi, 10);
         if (ACTOR_ACTIVE(luigi))
         {
@@ -724,7 +724,7 @@ void thunder_adv_weak_start(struct Actor *self)
     path_advance_flagged(luigi);
     if (luigi->flags.arrived)
     {
-        play_sound(0x11F, -1);
+        play_sound(SE_CLASH, -1);
         THUNDER_PLAY_LOOP(luigi, 0xE);
         if (ACTOR_ACTIVE(luigi))
         {
@@ -907,7 +907,7 @@ void thunder_adv_toss_fly(struct Actor *self)
         target->state = thunder_adv_enemy_tossed;
     if (luigi->flags.arrived)
     {
-        play_sound(0x65, -1);
+        play_sound(SE_LANDING, -1);
         HERO_PLAY_ONCE(luigi, 0, SPRITE_LUIGI_STUMBLE);
         self->state = thunder_adv_toss_return;
     }

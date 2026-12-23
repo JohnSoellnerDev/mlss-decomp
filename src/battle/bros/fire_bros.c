@@ -308,7 +308,7 @@ void fire_bros_unloaded_burn(struct Actor *self)
     path_advance_flagged(luigi);
     if (luigi->flags.arrived)
     {
-        play_sound(0xA7, -1);
+        play_sound(SE_DIVE, -1);
         HERO_PLAY_LOOP(luigi, 1, SPRITE_LUIGI_FIRE);
         if (ACTOR_ACTIVE(luigi))
         {
@@ -485,7 +485,7 @@ void fire_bros_missed_burn(struct Actor *self)
     path_advance_flagged(luigi);
     if (luigi->flags.arrived)
     {
-        play_sound(0xA7, -1);
+        play_sound(SE_DIVE, -1);
         HERO_PLAY_LOOP(luigi, 1, SPRITE_LUIGI_FIRE);
         if (ACTOR_ACTIVE(luigi))
         {
@@ -695,7 +695,7 @@ void fire_adv_ball_join(struct Actor *self)
     self->posZ = (self->posZ * 0xE6 + 0x82000) / 256; /* 0x50 pixels up */
     if (self->baseZ + 0x80 < self->posZ)
         return;
-    play_sound(0x120, -1);
+    play_sound(SE_CHARGE_UP, -1);
     self->posZ -= PIXELS(3);
     /* the ball that is up there is Mario's oldest child, the last one in the chain */
     for (;;)
@@ -761,7 +761,7 @@ void fire_adv_land(struct Actor *self)
     path_step(mario);
     if (mario->flags.arrived)
     {
-        play_sound(0x65, -1);
+        play_sound(SE_LANDING, -1);
         HERO_STAND(luigi);
         HERO_STAND(mario);
         mario->sprite->oam.flipX = 1;
@@ -885,7 +885,7 @@ void fire_adv_missed_burn(struct Actor *self)
 
     if (luigi->sprite->flags.animDone)
     {
-        play_sound(0x11F, -1);
+        play_sound(SE_CLASH, -1);
         HERO_PLAY_LOOP(luigi, HERO_STAND, SPRITE_LUIGI);
         actor_release(mario->child);
         if (ACTOR_ACTIVE(mario->child))
@@ -1304,7 +1304,7 @@ void fire_adv_good_fall(struct Actor *self)
     path_accel_step(mario);
     if (mario->flags.arrived)
     {
-        play_sound(0x65, -1);
+        play_sound(SE_LANDING, -1);
         effect_spawn_at(EFFECT_LANDING, POS_PX(mario), mario);
         HERO_ACT_ONCE(mario, HERO_LAND);
         self->state = (void(*))fire_adv_good_return;

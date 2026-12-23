@@ -455,7 +455,7 @@ void splash_bros_pair_rise(struct Actor *self)
     luigi->posZ = mario->posZ - PIXELS(0x1E);
     if (mario->flags.arrived)
     {
-        play_sound(0x8E, -1);
+        play_sound(SE_HEAVE, -1);
         PUT_AT_ACTOR(luigi, mario);
         HERO_PLAY_ONCE(mario, 5, SPRITE_MARIO_SPLASH);
         HERO_PLAY_ONCE(luigi, 3, SPRITE_LUIGI_SPLASH);

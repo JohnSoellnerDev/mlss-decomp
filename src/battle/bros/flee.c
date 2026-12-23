@@ -128,13 +128,13 @@ enum FleeAction
             if (ACTOR_ACTIVE(active))                                         \
             {                                                                 \
                 path_set_end(self, AIM_X(active) + 10, AIM_Y(active), 0, -1); \
-                SET_JUMP_ARC(active, self->baseZ / 0x100 + 14, 0x200);        \
+                SET_JUMP_ARC(active, TO_PIXELS(self->baseZ) + 14, 0x200);     \
             }                                                                 \
         }                                                                     \
         else if (ACTOR_ACTIVE(self))                                          \
         {                                                                     \
             path_set_end(self, AIM_X(self) + 14, AIM_Y(self), 0, -1);         \
-            SET_JUMP_ARC(self, self->baseZ / 0x100 + 14, 0x200);              \
+            SET_JUMP_ARC(self, TO_PIXELS(self->baseZ) + 14, 0x200);           \
         }                                                                     \
     }
 

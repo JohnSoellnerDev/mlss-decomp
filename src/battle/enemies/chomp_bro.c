@@ -106,7 +106,7 @@ s32 thrown_chomp_hit(struct Actor *obj, struct Actor *partner, s32 kind)
         obj->dy = 0;
         obj->dh = 0;
         sprite_set_action(obj, 1, 0, 0);
-        play_sound(0x11F, -1);
+        play_sound(SE_CLASH, -1);
         sprite_set_action(&obj->part->body, 0xC, 0, 0);
         obj->part->body.state = chomp_bro_throw_mourn;
         obj->state = thrown_chomp_deflected;

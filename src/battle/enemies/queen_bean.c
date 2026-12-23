@@ -26,27 +26,27 @@ static inline void wave_add_node(struct Actor *self)
 }
 
 /* Queen Bean strikes on the ground: a wave of `count` pictures starts at her left */
-#define QUEEN_BEAN_SEND_WAVE(self, action, effect, picture, count, spread)                       \
-    {                                                                                            \
-        play_sound(SE_THUD, -1);                                                                 \
-        play_sound(SE_QUAKE, -1);                                                                \
-        sprite_set_action(self, action, 0, 0);                                                   \
-        effect_spawn_at(effect, BASE_PX(self), self);                                            \
-        wave = actor_spawn(self->part, picture, self->baseX / 0x100 - 0x32, self->baseY / 0x100, \
-                           self->baseZ / 0x100, 1, 1);                                           \
-        self->child = wave;                                                                      \
-        wave->work.circle.radius = 0;                                                            \
-        wave->node = draw_node_take();                                                           \
-        wave->node->sprite = wave->sprite;                                                       \
-        wave->node->chain = ACTOR_NODE(wave);                                                    \
-        wave->attack = self->attack;                                                             \
-        wave->target = self->target;                                                             \
-        wave->targetX = wave->posX;                                                              \
-        wave->targetY = wave->posY;                                                              \
-        wave->u.dx = 0;                                                                          \
-        for (i = 0; i < (count) - 1; i++)                                                        \
-            wave_add_node(wave);                                                                 \
-        wave->state = spread;                                                                    \
+#define QUEEN_BEAN_SEND_WAVE(self, action, effect, picture, count, spread)                             \
+    {                                                                                                  \
+        play_sound(SE_THUD, -1);                                                                       \
+        play_sound(SE_QUAKE, -1);                                                                      \
+        sprite_set_action(self, action, 0, 0);                                                         \
+        effect_spawn_at(effect, BASE_PX(self), self);                                                  \
+        wave = actor_spawn(self->part, picture, TO_PIXELS(self->baseX) - 0x32, TO_PIXELS(self->baseY), \
+                           TO_PIXELS(self->baseZ), 1, 1);                                              \
+        self->child = wave;                                                                            \
+        wave->work.circle.radius = 0;                                                                  \
+        wave->node = draw_node_take();                                                                 \
+        wave->node->sprite = wave->sprite;                                                             \
+        wave->node->chain = ACTOR_NODE(wave);                                                          \
+        wave->attack = self->attack;                                                                   \
+        wave->target = self->target;                                                                   \
+        wave->targetX = wave->posX;                                                                    \
+        wave->targetY = wave->posY;                                                                    \
+        wave->u.dx = 0;                                                                                \
+        for (i = 0; i < (count) - 1; i++)                                                              \
+            wave_add_node(wave);                                                                       \
+        wave->state = spread;                                                                          \
     }
 
 void queen_bean_slow_wave(struct Actor *self)

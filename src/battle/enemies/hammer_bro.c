@@ -18,24 +18,25 @@
 #include "system/sound.h"
 
 /* Lets go of a hammer that flies to the target. The caller has the locals child and target. */
-#define THROW_HAMMER(obj, flyState)                                                                       \
-    child = actor_spawn((obj)->part, 0x4138, (obj)->baseX / 0x100 - 0x14, (obj)->baseY / 0x100 - 1,       \
-                        (obj)->baseZ / 0x100 + 0x14, (obj)->sprite->oam.flipX, 1);                        \
-    (obj)->child = child;                                                                                 \
-    obj_child_flags(obj, child, 1);                                                                       \
-    child->state = flyState;                                                                              \
-    child->onEnd = actor_end_attack;                                                                      \
-    share_attack(child, obj);                                                                             \
-    contact_list_add_enemy(child);                                                                        \
-    child->handlers[CONTACT_HAMMER] = hammer_hit_by_hammer;                                               \
-    pass_work(child, obj);                                                                                \
-    child->drawGroup = 0xFF;                                                                              \
-    sprite_set_action(child, 0, 0, 0);                                                                    \
-    child->ground = (obj)->target->part->homeZ;                                                           \
-    target = (obj)->target->part;                                                                         \
-    child->dhStep = jump_velocity(&child->u.dx, &child->dy, &child->dh,                                   \
-                                  target->homeX - (child->baseX - aimXOfs), target->homeY - child->baseY, \
-                                  child->ground - (child->baseZ - aimHOfs), 0x5C00, 0x466, 0x100, NULL);  \
+#define THROW_HAMMER(obj, flyState)                                                                          \
+    child =                                                                                                  \
+        actor_spawn((obj)->part, SPRITE_HAMMER, TO_PIXELS((obj)->baseX) - 0x14, TO_PIXELS((obj)->baseY) - 1, \
+                    TO_PIXELS((obj)->baseZ) + 0x14, (obj)->sprite->oam.flipX, 1);                            \
+    (obj)->child = child;                                                                                    \
+    obj_child_flags(obj, child, 1);                                                                          \
+    child->state = flyState;                                                                                 \
+    child->onEnd = actor_end_attack;                                                                         \
+    share_attack(child, obj);                                                                                \
+    contact_list_add_enemy(child);                                                                           \
+    child->handlers[CONTACT_HAMMER] = hammer_hit_by_hammer;                                                  \
+    pass_work(child, obj);                                                                                   \
+    child->drawGroup = 0xFF;                                                                                 \
+    sprite_set_action(child, 0, 0, 0);                                                                       \
+    child->ground = (obj)->target->part->homeZ;                                                              \
+    target = (obj)->target->part;                                                                            \
+    child->dhStep = jump_velocity(&child->u.dx, &child->dy, &child->dh,                                      \
+                                  target->homeX - (child->baseX - aimXOfs), target->homeY - child->baseY,    \
+                                  child->ground - (child->baseZ - aimHOfs), 0x5C00, 0x466, 0x100, NULL);     \
     (obj)->attack = NULL
 
 void hammer_bro_throw_release(struct Actor *obj)

@@ -171,9 +171,9 @@ void snifit_throw_fly(struct Actor *obj)
     if (obj->targetZ >= obj->posZ)
     {
         if (SPRITE_ID(obj->sprite) == 0x40D7)
-            play_sound(0x6A, -1);
+            play_sound(SE_SHOT_BOUNCES, -1);
         else
-            play_sound(0x6A, -1);
+            play_sound(SE_SHOT_BOUNCES, -1);
         if (!(obj->throwKind & 4))
         {
             obj->throwKind |= 4;

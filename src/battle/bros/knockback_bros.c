@@ -605,7 +605,8 @@ void knockback_bros_shoot(struct Actor *self)
     PRESS_HIT_AT(mario, start, end, target,                                                                \
                  HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY, \
                  2, 3, 0x6F7, IN_FRONT_OF(mario), 0x2E7A)
-#define IN_FRONT_OF(mario) (mario)->posX / 0x100 + 4, (mario)->posY / 0x100, (mario)->posZ / 0x100 + 0x14
+#define IN_FRONT_OF(mario) \
+    TO_PIXELS((mario)->posX) + 4, TO_PIXELS((mario)->posY), TO_PIXELS((mario)->posZ) + 0x14
 
 /* The press can already come while Mario still unrolls ... */
 void knockback_bros_fly(struct Actor *self)

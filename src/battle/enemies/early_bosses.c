@@ -11,6 +11,7 @@
 #include "battle/damage.h"
 #include "battle/enemies/beam.h"
 #include "battle/enemies/early_bosses.h"
+#include "battle/enemies/shot.h"
 #include "effect/battle_effects.h"
 #include "script/battle_values.h"
 #include "struct/actor.h"
@@ -59,9 +60,9 @@ static inline struct Actor *beam_create(struct Actor *obj)
     (obj)->state = endState;                                                                                \
     play_sound(SE_ENEMY_SHOOT, -1);                                                                         \
                                                                                                             \
-    x = (obj)->posX / 0x100;                                                                                \
-    y = (obj)->posY / 0x100;                                                                                \
-    z = (obj)->posZ / 0x100;                                                                                \
+    x = TO_PIXELS((obj)->posX);                                                                             \
+    y = TO_PIXELS((obj)->posY);                                                                             \
+    z = TO_PIXELS((obj)->posZ);                                                                             \
     target = (obj)->target;                                                                                 \
     shot = actor_spawn((obj)->part, 0x4068, x + (mouthX), y, z + (mouthZ), 1, 1);                           \
     effect_spawn_at(effect, x, y, z, obj);                                                                  \
@@ -105,22 +106,22 @@ void bowser_fire_go_home(struct Actor *obj)
 }
 
 /* The shot leaves the headgear for the place of the hero. */
-#define FAWFUL_FIRE(obj)                                                                     \
-    {                                                                                        \
-        struct Actor *target;                                                                \
-        struct Actor *shot;                                                                  \
-                                                                                             \
-        target = obj->target;                                                                \
-        shot = actor_spawn(obj->part, 0x4059, obj->posX / 0x100 - 0xC, obj->posY / 0x100,    \
-                           obj->posZ / 0x100 + 0x32, 1, 1);                                  \
-        obj->child = shot;                                                                   \
-        shot->drawGroup = 0xFF;                                                              \
-        shot->showFlags.shadow = 1;                                                          \
-        pass_work(shot, obj);                                                                \
-        MOVE_TO(shot, target->part->homeX, target->part->homeY, target->part->homeZ, 0x300); \
-        shot->attack = obj->attack;                                                          \
-        contact_list_add(shot, NULL);                                                        \
-        shot->state = fawful_shot_land;                                                      \
+#define FAWFUL_FIRE(obj)                                                                                    \
+    {                                                                                                       \
+        struct Actor *target;                                                                               \
+        struct Actor *shot;                                                                                 \
+                                                                                                            \
+        target = obj->target;                                                                               \
+        shot = actor_spawn(obj->part, SPRITE_ENERGY_BALL, TO_PIXELS(obj->posX) - 0xC, TO_PIXELS(obj->posY), \
+                           TO_PIXELS(obj->posZ) + 0x32, 1, 1);                                              \
+        obj->child = shot;                                                                                  \
+        shot->drawGroup = 0xFF;                                                                             \
+        shot->showFlags.shadow = 1;                                                                         \
+        pass_work(shot, obj);                                                                               \
+        MOVE_TO(shot, target->part->homeX, target->part->homeY, target->part->homeZ, 0x300);                \
+        shot->attack = obj->attack;                                                                         \
+        contact_list_add(shot, NULL);                                                                       \
+        shot->state = fawful_shot_land;                                                                     \
     }
 
 void fawful_shoot_mario_fire(struct Actor *obj)

@@ -76,8 +76,9 @@
     }
 
 /* The effect of an item, over the one who got it */
-#define ITEM_SPAWN_EFFECT(effect, target) \
-    effect_spawn_at(effect, target->posX / 0x100, target->posY / 0x100 + 2, target->posZ / 0x100 - 2, target)
+#define ITEM_SPAWN_EFFECT(effect, target)                                         \
+    effect_spawn_at(effect, TO_PIXELS(target->posX), TO_PIXELS(target->posY) + 2, \
+                    TO_PIXELS(target->posZ) - 2, target)
 
 /* The food flies on to the head of the one who eats it. */
 static inline void food_jump_to(struct Actor *food, struct Actor *eater, struct Actor *target)

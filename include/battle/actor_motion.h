@@ -52,17 +52,17 @@ s32 contact_face(struct Actor *obj, struct Actor *other);
 #define MOVE_HOME(obj, speed) MOVE_TO(obj, (obj)->part->homeX, (obj)->part->homeY, (obj)->part->homeZ, speed)
 
 /* The point that START_ARC and FLY_ARC start from, in pixels */
-#define ARC_FROM_BASE(obj)                  \
-    {                                       \
-        (obj)->u.dx = (obj)->baseX / 0x100; \
-        (obj)->dy = (obj)->baseY / 0x100;   \
-        (obj)->dh = (obj)->baseZ / 0x100;   \
+#define ARC_FROM_BASE(obj)                     \
+    {                                          \
+        (obj)->u.dx = TO_PIXELS((obj)->baseX); \
+        (obj)->dy = TO_PIXELS((obj)->baseY);   \
+        (obj)->dh = TO_PIXELS((obj)->baseZ);   \
     }
-#define ARC_FROM_POS(obj)                  \
-    {                                      \
-        (obj)->u.dx = (obj)->posX / 0x100; \
-        (obj)->dy = (obj)->posY / 0x100;   \
-        (obj)->dh = (obj)->posZ / 0x100;   \
+#define ARC_FROM_POS(obj)                     \
+    {                                         \
+        (obj)->u.dx = TO_PIXELS((obj)->posX); \
+        (obj)->dy = TO_PIXELS((obj)->posY);   \
+        (obj)->dh = TO_PIXELS((obj)->posZ);   \
     }
 
 /* What a jump over the ground needs: its curve (never 1, which would be too flat), frames and length */

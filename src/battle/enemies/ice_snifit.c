@@ -71,7 +71,7 @@ void ice_block_fly(struct Actor *obj)
             break;
         }
         obj->state = ice_block_slide;
-        play_sound(0x3B, -1);
+        play_sound(SE_SHOT_HITS, -1);
     }
 }
 

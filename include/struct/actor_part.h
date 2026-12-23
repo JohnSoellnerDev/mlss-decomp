@@ -250,6 +250,6 @@ struct ActorPart
 };
 
 /* The home position in whole pixels: the arguments x, y and z of a call */
-#define HOME_PX(part) (part)->homeX / 0x100, (part)->homeY / 0x100, (part)->homeZ / 0x100
+#define HOME_PX(part) TO_PIXELS((part)->homeX), TO_PIXELS((part)->homeY), TO_PIXELS((part)->homeZ)
 
 #endif /* GUARD_STRUCT_ACTOR_PART_H */

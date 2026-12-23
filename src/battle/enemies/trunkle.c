@@ -70,22 +70,22 @@ void trunkle_shoot_charge(struct Actor *obj)
 }
 
 /* Four of ten shots cross over to the other row on their way (dy); the others fly higher. */
-#define TRUNKLE_SHOT_CREATE(obj, child, crossing, straight, x, y, height)                                    \
-    {                                                                                                        \
-        height = 0;                                                                                          \
-        if ((obj)->dy != 0)                                                                                  \
-        {                                                                                                    \
-            child =                                                                                          \
-                actor_spawn((obj)->part, crossing, x, y, (obj)->baseZ / 0x100, (obj)->sprite->oam.flipX, 1); \
-            (child)->work.rowShot.crosses = 1;                                                               \
-        }                                                                                                    \
-        else                                                                                                 \
-        {                                                                                                    \
-            child =                                                                                          \
-                actor_spawn((obj)->part, straight, x, y, (obj)->baseZ / 0x100, (obj)->sprite->oam.flipX, 1); \
-            (child)->work.rowShot.crosses = 0;                                                               \
-            height = 0xC00;                                                                                  \
-        }                                                                                                    \
+#define TRUNKLE_SHOT_CREATE(obj, child, crossing, straight, x, y, height)             \
+    {                                                                                 \
+        height = 0;                                                                   \
+        if ((obj)->dy != 0)                                                           \
+        {                                                                             \
+            child = actor_spawn((obj)->part, crossing, x, y, TO_PIXELS((obj)->baseZ), \
+                                (obj)->sprite->oam.flipX, 1);                         \
+            (child)->work.rowShot.crosses = 1;                                        \
+        }                                                                             \
+        else                                                                          \
+        {                                                                             \
+            child = actor_spawn((obj)->part, straight, x, y, TO_PIXELS((obj)->baseZ), \
+                                (obj)->sprite->oam.flipX, 1);                         \
+            (child)->work.rowShot.crosses = 0;                                        \
+            height = 0xC00;                                                           \
+        }                                                                             \
     }
 
 /* The shot goes to the row of hero first. */
@@ -157,25 +157,25 @@ void trunkle_shoot_fire(struct Actor *obj)
 }
 
 /* Smoke every 10 frames. The shot that stays in its row spins, too. */
-#define TRUNKLE_SHOT_TRAIL(obj, spin)                                                                    \
-    {                                                                                                    \
-        if (obj->work.rowShot.crosses == 0)                                                              \
-        {                                                                                                \
-            obj->sprite->rotation += spin;                                                               \
-        }                                                                                                \
-        if (--obj->timer <= 0)                                                                           \
-        {                                                                                                \
-            if (obj->work.rowShot.crosses == 0)                                                          \
-            {                                                                                            \
-                effect_spawn_at(0x23C3, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100 - 12, \
-                                obj);                                                                    \
-            }                                                                                            \
-            else                                                                                         \
-            {                                                                                            \
-                effect_spawn_at(EFFECT_TRUNKLE_SHOT, BASE_PX(obj), obj);                                 \
-            }                                                                                            \
-            obj->timer = 10;                                                                             \
-        }                                                                                                \
+#define TRUNKLE_SHOT_TRAIL(obj, spin)                                                 \
+    {                                                                                 \
+        if (obj->work.rowShot.crosses == 0)                                           \
+        {                                                                             \
+            obj->sprite->rotation += spin;                                            \
+        }                                                                             \
+        if (--obj->timer <= 0)                                                        \
+        {                                                                             \
+            if (obj->work.rowShot.crosses == 0)                                       \
+            {                                                                         \
+                effect_spawn_at(0x23C3, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY), \
+                                TO_PIXELS(obj->baseZ) - 12, obj);                     \
+            }                                                                         \
+            else                                                                      \
+            {                                                                         \
+                effect_spawn_at(EFFECT_TRUNKLE_SHOT, BASE_PX(obj), obj);              \
+            }                                                                         \
+            obj->timer = 10;                                                          \
+        }                                                                             \
     }
 
 void trunkle_shot_1_approach(struct Actor *obj)
@@ -698,7 +698,7 @@ void trunkle_inhale_swallow(struct Actor *obj)
         sprite_set_action(obj, 0x10, 0, 0);
         obj->state = trunkle_inhale_heal;
         effect_spawn_at(0x23DE, BASE_PX(obj), obj);
-        play_sound(0x46, -1);
+        play_sound(SE_SWALLOW, -1);
     }
 }
 

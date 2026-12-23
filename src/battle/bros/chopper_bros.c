@@ -471,7 +471,7 @@ void chopper_bros_rise(struct Actor *self)
     }
     if (!mario->flags.arrived)
         return;
-    play_sound(0x65, -1);
+    play_sound(SE_LANDING, -1);
     HERO_PLAY_LOOP(mario, 3, SPRITE_MARIO_CHOPPER);
     if (ACTOR_ACTIVE(mario))
     {

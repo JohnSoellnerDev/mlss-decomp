@@ -164,7 +164,7 @@ void popple_steal_show_loot(struct Actor *obj)
     else
     {
         sprite_set_action(obj, 9, 0, 0);
-        play_sound(0xA3, -1);
+        play_sound(SE_COMES_DOWN, -1);
         itemSprite =
             actor_spawn(obj->part, (u16)obj->work.args.spawnId, TO_PIXELS(obj->baseX) + 2,
                         TO_PIXELS(obj->baseY) + 1, TO_PIXELS(obj->baseZ) + 0x27, obj->sprite->oam.flipX, 1);

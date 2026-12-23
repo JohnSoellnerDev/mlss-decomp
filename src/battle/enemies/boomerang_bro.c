@@ -34,9 +34,9 @@ void boomerang_bro_throw_show_hero(struct Actor *obj)
             effect_spawn_at(0x128D, BASE_PX(obj), obj);
         }
         if (obj->work.aim.variant == 0)
-            play_sound(0x28, -1);
+            play_sound(SE_NOTICE, -1);
         else
-            play_sound(0x28, -1);
+            play_sound(SE_NOTICE, -1);
         obj->state = boomerang_bro_throw_swing;
     }
 }

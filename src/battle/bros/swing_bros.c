@@ -92,7 +92,7 @@ void swing_bros_get_ready(struct Actor *self)
     path_advance_flagged(mario);
     if (mario->flags.arrived)
     {
-        play_sound(0x65, -1);
+        play_sound(SE_LANDING, -1);
         HERO_PLAY_ONCE(mario, 0, SPRITE_MARIO_SWING);
         HERO_PLAY_ONCE(luigi, 0, SPRITE_LUIGI_SWING);
         self->state = swing_bros_luigi_run;
@@ -483,7 +483,7 @@ void swing_bros_slip_throw(struct Actor *self)
         luigi->baseX = luigi->posX = mario->baseX + PIXELS(10);
         luigi->baseY = luigi->posY = mario->baseY;
         luigi->baseZ = luigi->posZ = mario->baseZ + PIXELS(6);
-        play_sound(0xA7, -1);
+        play_sound(SE_DIVE, -1);
         self->state = swing_bros_slip_aim;
     }
 }
@@ -595,7 +595,7 @@ void swing_bros_slip_hit(struct Actor *self)
                                                                                                    \
         if (mario->sprite->flags.animDone)                                                         \
         {                                                                                          \
-            play_sound(0xA7, -1);                                                                  \
+            play_sound(SE_DIVE, -1);                                                               \
             if (mario->child->sprite->anim != 3)                                                   \
                 sprite_set_action(mario->child, 3, 0, 0);                                          \
             luigi->drawDepth = mario->drawDepth;                                                   \
@@ -919,7 +919,7 @@ void swing_adv_hover(struct Actor *self)
     }
     if (dist < 9)
     {
-        play_sound(0x8E, -1);
+        play_sound(SE_HEAVE, -1);
         HERO_PLAY_LOOP(mario, 0xA, SPRITE_MARIO_SWING);
         HERO_PLAY_LOOP(luigi, 0xE, SPRITE_LUIGI_SWING);
         mario->dh = mario->posZ - mario->baseZ;
@@ -1049,7 +1049,7 @@ void swing_adv_squash(struct Actor *self)
         if (ACTOR_ACTIVE(luigi))                                                                         \
         {                                                                                                \
             path_set_end(luigi, AIM_X(luigi) + 0x28, AIM_Y(luigi), 0, -1);                               \
-            SET_JUMP_ARC(luigi, (luigi)->baseZ / 0x100 + 0x28, 0x600);                                   \
+            SET_JUMP_ARC(luigi, TO_PIXELS((luigi)->baseZ) + 0x28, 0x600);                                \
         }                                                                                                \
         (mario)->targetX = (mario)->posX;                                                                \
         (self)->state = next;                                                                            \

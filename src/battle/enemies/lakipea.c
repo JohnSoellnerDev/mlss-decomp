@@ -124,8 +124,8 @@ s32 sharpea_dash_touch(struct Actor *obj, struct Actor *partner, s32 kind)
                                                                                                            \
         if (obj->sprite->flags.animDone)                                                                   \
         {                                                                                                  \
-            child = actor_spawn(obj->part, 0x4070, obj->baseX / 0x100, obj->baseY / 0x100,                 \
-                                obj->baseZ / 0x100 + 0xC, obj->sprite->oam.flipX, 1);                      \
+            child = actor_spawn(obj->part, 0x4070, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),           \
+                                TO_PIXELS(obj->baseZ) + 0xC, obj->sprite->oam.flipX, 1);                   \
             obj->child = child;                                                                            \
             obj_child_flags(obj, child, 1);                                                                \
             child->state = eggState;                                                                       \
@@ -163,7 +163,7 @@ void lakipea_throw_hatching_release(struct Actor *obj)
         s32 halfY;                                                                            \
                                                                                               \
         (obj)->posZ = (obj)->ground;                                                          \
-        play_sound(0x65, -1);                                                                 \
+        play_sound(SE_LANDING, -1);                                                           \
         ownerPart = (obj)->target->part;                                                      \
         (obj)->ground = ownerPart->homeZ;                                                     \
         halfX = (ownerPart->homeX - (obj)->baseX) / 2;                                        \

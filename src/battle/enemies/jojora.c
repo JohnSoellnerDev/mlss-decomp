@@ -173,8 +173,8 @@ void jojora_breath_inhale(struct Actor *obj)
     {
         sprite_set_action(obj, 9, 0, 0);
         play_sound(SE_CAST, -1);
-        play_sound(0x127, -1);
-        effect_spawn_at(0x1E8A, BASE_PX(obj), obj);
+        play_sound(SE_INHALE, -1);
+        effect_spawn_at(EFFECT_JOJORA_INHALES, BASE_PX(obj), obj);
         obj->timer = 0x96;
         obj->state = jojora_breath_blow;
     }

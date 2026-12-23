@@ -286,7 +286,7 @@ void piranha_bean_spit_aim(struct Actor *obj)
     {
         sprite_set_action(obj, 5, 0, 0);
         obj->timer = obj->work.args.delay;
-        play_sound(0xA0, -1);
+        play_sound(SE_SEED, -1);
         obj->state = piranha_bean_spit_aiming;
     }
 }

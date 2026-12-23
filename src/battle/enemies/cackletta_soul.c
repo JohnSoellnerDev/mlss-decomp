@@ -61,29 +61,30 @@ extern s32 gLightningTargetH[];
     }
 
 /* Creates one of the bolts at a place given relative to the soul, in pixels. */
-#define ADD_BOLT(shot, prev, id, ofsX, ofsY, ofsZ)                                                          \
-    shot = actor_spawn(obj->part, SPRITE_SOUL_BOLT, obj->posX / 0x100 + (ofsX), obj->posY / 0x100 + (ofsY), \
-                       obj->posZ / 0x100 + (ofsZ), obj->sprite->oam.flipX, 1);                              \
-    prev->child = shot;                                                                                     \
-    shot->u.dx = 0;                                                                                         \
-    shot->flags.noShadow = 1;                                                                               \
-    shot->targetX = shot->baseX;                                                                            \
-    shot->targetY = shot->baseY;                                                                            \
-    shot->targetZ = shot->baseZ;                                                                            \
-    shot->drawGroup = 0;                                                                                    \
-    shot->mode.side = SIDE_OUT;                                                                             \
-    shot->target = obj->target;                                                                             \
-    attach_sprite(shot, ACTOR_NODE(shot));                                                                  \
-    last = ACTOR_NODE(shot);                                                                                \
-    for (i = 0; i < 11; i++)                                                                                \
-    {                                                                                                       \
-        node = alloc_node_at(shot);                                                                         \
-        last->next = node;                                                                                  \
-        last = node;                                                                                        \
-    }                                                                                                       \
-    last->next = NULL;                                                                                      \
-    shot->work.bolt.index = (id);                                                                           \
-    shot->work.bolt.over = obj->work.pick.variant;                                                          \
+#define ADD_BOLT(shot, prev, id, ofsX, ofsY, ofsZ)                                                           \
+    shot = actor_spawn(obj->part, SPRITE_SOUL_BOLT, TO_PIXELS(obj->posX) + (ofsX),                           \
+                       TO_PIXELS(obj->posY) + (ofsY), TO_PIXELS(obj->posZ) + (ofsZ), obj->sprite->oam.flipX, \
+                       1);                                                                                   \
+    prev->child = shot;                                                                                      \
+    shot->u.dx = 0;                                                                                          \
+    shot->flags.noShadow = 1;                                                                                \
+    shot->targetX = shot->baseX;                                                                             \
+    shot->targetY = shot->baseY;                                                                             \
+    shot->targetZ = shot->baseZ;                                                                             \
+    shot->drawGroup = 0;                                                                                     \
+    shot->mode.side = SIDE_OUT;                                                                              \
+    shot->target = obj->target;                                                                              \
+    attach_sprite(shot, ACTOR_NODE(shot));                                                                   \
+    last = ACTOR_NODE(shot);                                                                                 \
+    for (i = 0; i < 11; i++)                                                                                 \
+    {                                                                                                        \
+        node = alloc_node_at(shot);                                                                          \
+        last->next = node;                                                                                   \
+        last = node;                                                                                         \
+    }                                                                                                        \
+    last->next = NULL;                                                                                       \
+    shot->work.bolt.index = (id);                                                                            \
+    shot->work.bolt.over = obj->work.pick.variant;                                                           \
     shot->state = lightning_strike;
 
 /* Aims a bolt at its hero, or over them at the left edge of the screen. */
@@ -562,7 +563,7 @@ void dark_ball_sink(struct Actor *shot)
         else
             shot->part->onceScale = 0;
         enemy_attack_hit(shot, shot->target, 0xFF);
-        play_sound(0x3B, -1);
+        play_sound(SE_SHOT_HITS, -1);
         shot->part->onceScale = 0x100;
         effect_spawn_at(0x2A0C, BASE_PX(shot), shot);
         shot->state = dark_ball_remove;
@@ -597,7 +598,7 @@ s32 dark_ball_hit_by_hammer(struct Actor *shot, struct Actor *hero, s32 kind)
         default:
             effect_spawn_at(0x2A32, BASE_PX(shot), shot);
             actor_release(shot);
-            play_sound(0x3B, -1);
+            play_sound(SE_SHOT_HITS, -1);
             return 0;
         }
         shot->u.dx++;
@@ -867,7 +868,7 @@ void helper_shoot_add_shot(struct Actor *obj)
     destX = stepX * spot + PIXELS(64);
     destY = spot;
     destY = destY * stepY + PIXELS(80);
-    child = actor_spawn(obj->part, 0x4059, TO_PIXELS(obj->baseX) - 16, TO_PIXELS(obj->baseY) + 4,
+    child = actor_spawn(obj->part, SPRITE_ENERGY_BALL, TO_PIXELS(obj->baseX) - 16, TO_PIXELS(obj->baseY) + 4,
                         TO_PIXELS(obj->baseZ) + 56, obj->sprite->oam.flipX, 1);
     child->child = obj->child;
     obj->child = child;

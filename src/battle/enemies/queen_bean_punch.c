@@ -153,7 +153,7 @@ void queen_bean_throw_bean(struct Actor *obj)
         bean->handlers[CONTACT_JUMP] = beanie_bean_on_jump;
         effect_spawn_at(0x28F8, BASE_PX(obj), obj);
         obj->state = queen_bean_throw_end;
-        play_sound(0xA0, -1);
+        play_sound(SE_SEED, -1);
     }
 }
 

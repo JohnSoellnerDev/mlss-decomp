@@ -167,7 +167,7 @@ void beanie_feint_hop_back(struct Actor *obj)
         obj->dh = PIXELS(3);
         sprite_set_action(obj, 5, 0, 0);
         sound_stop_song(SE_ENEMY_RUN);
-        play_sound(0x84, -1);
+        play_sound(SE_ENEMY_HOP, -1);
         obj->state = beanie_feint_run;
     }
 }

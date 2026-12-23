@@ -103,7 +103,7 @@ void gritty_goomba_charge_dig_out(struct Actor *obj)
         effect_spawn_at(0xE92, BASE_PX(obj), obj);
         sprite_set_action(obj, 3, 0, 0);
         obj->state = gritty_goomba_charge_approach;
-        play_sound(0x127, -1);
+        play_sound(SE_INHALE, -1);
     }
 }
 

@@ -8,6 +8,7 @@
 #include "battle/battle_sprites.h"
 #include "battle/damage.h"
 #include "battle/enemies/koopaling_wand.h"
+#include "battle/enemies/shot.h"
 #include "effect/battle_effects.h"
 #include "struct/actor.h"
 #include "struct/actor_touch_flags.h"
@@ -107,7 +108,7 @@ void koopaling_fireball_shoot(struct Actor *obj)
 
         effect_spawn_at(0x263A, TO_PIXELS(obj->posX) + obj->targetX, TO_PIXELS(obj->posY) + obj->targetY,
                         TO_PIXELS(obj->posZ) + obj->targetZ, obj);
-        shot = actor_spawn_child(obj, 0x4040, NULL);
+        shot = actor_spawn_child(obj, SPRITE_KOOPALING_FIRE, NULL);
         shot->posX += PIXELS(obj->targetX);
         shot->posY += PIXELS(obj->targetY);
         shot->posZ += PIXELS(obj->targetZ);

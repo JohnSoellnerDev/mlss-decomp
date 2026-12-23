@@ -492,7 +492,7 @@ void rookie_slam_charge(struct Actor *obj)
 {
     obj->u.dx++;
     if (obj->u.dx == 0x46)
-        play_sound(0xA7, -1);
+        play_sound(SE_DIVE, -1);
     if (obj->u.dx == 0x14)
         play_sound(SE_ENEMY_CHARGE, -1);
     if (obj->sprite->flags.animDone)

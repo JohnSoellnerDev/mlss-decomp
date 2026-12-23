@@ -32,33 +32,33 @@ static inline void body_push_part(struct Actor *obj)
 }
 
 /* The club hits the ground: a ring of dust (first actor and its nodes) spreads from there. */
-#define CLUMPH_HIT_GROUND(obj, setNo, radiusStep, dust, addDust, dustState, endState)                \
-    {                                                                                                \
-        s32 i;                                                                                       \
-        struct Actor *child;                                                                         \
-                                                                                                     \
-        if (obj->sprite->flags.animDone)                                                             \
-        {                                                                                            \
-            play_sound(SE_THUD, -1);                                                                 \
-            play_sound(SE_QUAKE, -1);                                                                \
-            sprite_set_action(obj, 7, 0, 0);                                                         \
-            effect_spawn_at(0x1E47, BASE_PX(obj), obj);                                              \
-            child = actor_spawn(obj->part, setNo, obj->baseX / 0x100 - 0x15, obj->baseY / 0x100 + 1, \
-                                obj->baseZ / 0x100, 1, 1);                                           \
-            child->child = obj->child;                                                               \
-            obj->child = child;                                                                      \
-            child->flags.noShadow = 1;                                                               \
-            child->work.circle.radius = 0;                                                           \
-            DRAW_AT_NODES(child);                                                                    \
-            share_attack(child, obj);                                                                \
-            child->targetX = child->posX;                                                            \
-            child->targetY = child->posY;                                                            \
-            child->u.dx = radiusStep;                                                                \
-            for (i = 0; i < dust; i++)                                                               \
-                addDust(child);                                                                      \
-            child->state = dustState;                                                                \
-            obj->state = endState;                                                                   \
-        }                                                                                            \
+#define CLUMPH_HIT_GROUND(obj, setNo, radiusStep, dust, addDust, dustState, endState)                      \
+    {                                                                                                      \
+        s32 i;                                                                                             \
+        struct Actor *child;                                                                               \
+                                                                                                           \
+        if (obj->sprite->flags.animDone)                                                                   \
+        {                                                                                                  \
+            play_sound(SE_THUD, -1);                                                                       \
+            play_sound(SE_QUAKE, -1);                                                                      \
+            sprite_set_action(obj, 7, 0, 0);                                                               \
+            effect_spawn_at(0x1E47, BASE_PX(obj), obj);                                                    \
+            child = actor_spawn(obj->part, setNo, TO_PIXELS(obj->baseX) - 0x15, TO_PIXELS(obj->baseY) + 1, \
+                                TO_PIXELS(obj->baseZ), 1, 1);                                              \
+            child->child = obj->child;                                                                     \
+            obj->child = child;                                                                            \
+            child->flags.noShadow = 1;                                                                     \
+            child->work.circle.radius = 0;                                                                 \
+            DRAW_AT_NODES(child);                                                                          \
+            share_attack(child, obj);                                                                      \
+            child->targetX = child->posX;                                                                  \
+            child->targetY = child->posY;                                                                  \
+            child->u.dx = radiusStep;                                                                      \
+            for (i = 0; i < dust; i++)                                                                     \
+                addDust(child);                                                                            \
+            child->state = dustState;                                                                      \
+            obj->state = endState;                                                                         \
+        }                                                                                                  \
     }
 
 void clumph_quake_hit(struct Actor *obj)

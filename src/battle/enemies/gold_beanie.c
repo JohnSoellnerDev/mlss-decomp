@@ -10,6 +10,7 @@
 #include "script/battle_values.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
+#include "struct/battle_sound.h"
 #include "struct/sprite.h"
 #include "system/sound.h"
 
@@ -76,7 +77,7 @@ void gold_beanie_flee_taunt(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         sprite_set_action(obj, 5, 0, 0);
-        play_sound(0x84, -1);
+        play_sound(SE_ENEMY_HOP, -1);
         obj->timer = 0x20;
         obj->state = gold_beanie_flee_on;
     }

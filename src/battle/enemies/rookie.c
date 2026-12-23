@@ -52,17 +52,18 @@ void rookie_jump_fire_fall(struct Actor *obj)
 }
 
 /* The hammer that leaves the Rookie's hand */
-#define ROOKIE_HAMMER_CREATE(obj, child, launch, hitByHammer)                                         \
-    {                                                                                                 \
-        child = actor_spawn((obj)->part, 0x4138, (obj)->baseX / 0x100 - 37, (obj)->baseY / 0x100 - 1, \
-                            (obj)->baseZ / 0x100 + 38, (obj)->sprite->oam.flipX, 1);                  \
-        (child)->child = (obj)->child;                                                                \
-        (obj)->child = child;                                                                         \
-        obj_child_flags(obj, child, 1);                                                               \
-        (child)->state = launch;                                                                      \
-        SEND_SHOT(child, obj);                                                                        \
-        (child)->handlers[CONTACT_HAMMER] = hitByHammer;                                              \
-        pass_work(child, obj);                                                                        \
+#define ROOKIE_HAMMER_CREATE(obj, child, launch, hitByHammer)                          \
+    {                                                                                  \
+        child = actor_spawn((obj)->part, SPRITE_HAMMER, TO_PIXELS((obj)->baseX) - 37,  \
+                            TO_PIXELS((obj)->baseY) - 1, TO_PIXELS((obj)->baseZ) + 38, \
+                            (obj)->sprite->oam.flipX, 1);                              \
+        (child)->child = (obj)->child;                                                 \
+        (obj)->child = child;                                                          \
+        obj_child_flags(obj, child, 1);                                                \
+        (child)->state = launch;                                                       \
+        SEND_SHOT(child, obj);                                                         \
+        (child)->handlers[CONTACT_HAMMER] = hitByHammer;                               \
+        pass_work(child, obj);                                                         \
     }
 
 void rookie_hammer_throw(struct Actor *obj)

@@ -9,6 +9,7 @@
 #include "battle/battle_sprites.h"
 #include "battle/damage.h"
 #include "battle/enemies/final_battle.h"
+#include "battle/enemies/shot.h"
 #include "effect/battle_effects.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
@@ -63,7 +64,7 @@ void chain_balls_create(struct Actor *obj)
         part = actor_spawn_child(part, 0x4031, NULL);
         part->showFlags.shadow = 2;
         part->flags.flatShadow = 1;
-        part = actor_spawn_child(part, 0x4033, NULL);
+        part = actor_spawn_child(part, SPRITE_SOUL_ARM_PART, NULL);
         part->showFlags.shadow = 2;
         part->flags.flatShadow = 1;
         contact_list_add_enemy(part);
@@ -79,7 +80,7 @@ void chain_balls_create(struct Actor *obj)
         }
         node->next = NULL;
         part->state = chain_links_place;
-        part = actor_spawn_child(part, 0x4033, NULL);
+        part = actor_spawn_child(part, SPRITE_SOUL_ARM_PART, NULL);
         part->showFlags.shadow = 2;
         part->flags.flatShadow = 1;
         contact_list_add_enemy(part);
@@ -642,6 +643,6 @@ void twin_orbs_charge(struct Actor *obj)
 void chain_balls_charge(struct Actor *obj)
 {
     PLAY_LOOP(obj, 0x18);
-    effect_spawn_at(0x2AAF, POS_PX(obj), obj);
+    effect_spawn_at(EFFECT_SOUL_QUAKE, POS_PX(obj), obj);
     obj->state = chain_balls_create;
 }

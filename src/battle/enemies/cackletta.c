@@ -545,7 +545,7 @@ void cackletta_thunder_point(struct Actor *obj)
 
     if (obj->work.thunder.windUp == 0 || obj->sprite->flags.animDone)
     {
-        play_sound(0x65, -1);
+        play_sound(SE_LANDING, -1);
         if (partner == mario)
         {
             PLAY_SET_ONCE(obj, 3, 0x40BF);
@@ -781,7 +781,7 @@ void cackletta_thunder_both_point(struct Actor *obj)
 {
     if (obj->work.thunder.windUp == 0 || obj->sprite->flags.animDone)
     {
-        play_sound(0x65, -1);
+        play_sound(SE_LANDING, -1);
         PLAY_SET_ONCE(obj, 9, 0x40BF);
         obj->state = cackletta_thunder_both_lower;
     }

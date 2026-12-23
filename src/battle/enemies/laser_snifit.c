@@ -154,7 +154,7 @@ void laser_snifit_beam_charge(struct Actor *obj)
         obj->timer = obj->work.laser.charge;
         obj->state = laser_snifit_beam_charge_wait;
         effect_spawn_at(0x10E6, BASE_PX(obj), obj);
-        play_sound(0x120, -1);
+        play_sound(SE_CHARGE_UP, -1);
     }
 }
 

@@ -46,22 +46,22 @@ static inline void ring_release(struct Actor *ring)
     }
 
 /* One of the two halves of the ring; half is 0 or 1. */
-#define RING_HALF_CREATE(obj, parent, piece, half)                                                           \
-    {                                                                                                        \
-        piece =                                                                                              \
-            actor_spawn((parent)->part, SPRITE_RING_HALF, (obj)->baseX / 0x100 - 0x10,                       \
-                        (obj)->baseY / 0x100 + 2, (obj)->baseZ / 0x100 + 0x30, (obj)->sprite->oam.flipX, 1); \
-        (parent)->child = piece;                                                                             \
-        (piece)->flags.noShadow = 1;                                                                         \
-        pass_hit_flags(piece, obj);                                                                          \
-        SEND_SHOT(piece, obj);                                                                               \
-        (piece)->drawGroup = (obj)->drawGroup;                                                               \
-        (piece)->work.ringHalf.released = 0;                                                                 \
-        (piece)->u.dx = (obj)->baseX / 0x100 - 0x10;                                                         \
-        (piece)->dy = (obj)->baseY / 0x100 + 2;                                                              \
-        (piece)->dh = (obj)->baseZ / 0x100 + 0x30;                                                           \
-        (piece)->timer = half;                                                                               \
-        (piece)->state = ring_half_follow;                                                                   \
+#define RING_HALF_CREATE(obj, parent, piece, half)                                            \
+    {                                                                                         \
+        piece = actor_spawn((parent)->part, SPRITE_RING_HALF, TO_PIXELS((obj)->baseX) - 0x10, \
+                            TO_PIXELS((obj)->baseY) + 2, TO_PIXELS((obj)->baseZ) + 0x30,      \
+                            (obj)->sprite->oam.flipX, 1);                                     \
+        (parent)->child = piece;                                                              \
+        (piece)->flags.noShadow = 1;                                                          \
+        pass_hit_flags(piece, obj);                                                           \
+        SEND_SHOT(piece, obj);                                                                \
+        (piece)->drawGroup = (obj)->drawGroup;                                                \
+        (piece)->work.ringHalf.released = 0;                                                  \
+        (piece)->u.dx = TO_PIXELS((obj)->baseX) - 0x10;                                       \
+        (piece)->dy = TO_PIXELS((obj)->baseY) + 2;                                            \
+        (piece)->dh = TO_PIXELS((obj)->baseZ) + 0x30;                                         \
+        (piece)->timer = half;                                                                \
+        (piece)->state = ring_half_follow;                                                    \
     }
 
 /* The ring starts at the tip of the wand; it keeps the place in pixels. */

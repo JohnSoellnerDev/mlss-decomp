@@ -17,15 +17,15 @@
 #include "system/sound.h"
 
 /* The bubble leaves the mouth; the big one comes from higher up. */
-#define BUBBLE_CREATE(obj, shot, up, scale)                                                            \
-    {                                                                                                  \
-        shot = actor_spawn((obj)->part, 0x40F1, (obj)->baseX / 0x100 - 0x10, (obj)->baseY / 0x100 + 2, \
-                           (obj)->baseZ / 0x100 + up, (obj)->sprite->oam.flipX, 1);                    \
-        (shot)->sprite->scaleX = scale;                                                                \
-        (shot)->sprite->scaleY = scale;                                                                \
-        (obj)->child = shot;                                                                           \
-        obj_child_flags(obj, shot, 1);                                                                 \
-        SEND_SHOT(shot, obj);                                                                          \
+#define BUBBLE_CREATE(obj, shot, up, scale)                                                                  \
+    {                                                                                                        \
+        shot = actor_spawn((obj)->part, 0x40F1, TO_PIXELS((obj)->baseX) - 0x10, TO_PIXELS((obj)->baseY) + 2, \
+                           TO_PIXELS((obj)->baseZ) + up, (obj)->sprite->oam.flipX, 1);                       \
+        (shot)->sprite->scaleX = scale;                                                                      \
+        (shot)->sprite->scaleY = scale;                                                                      \
+        (obj)->child = shot;                                                                                 \
+        obj_child_flags(obj, shot, 1);                                                                       \
+        SEND_SHOT(shot, obj);                                                                                \
     }
 
 /* The small bubble can be jumped on, the big one has to be burst with the hammer. */

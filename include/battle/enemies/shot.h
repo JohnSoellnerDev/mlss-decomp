@@ -16,6 +16,15 @@
 
 /* What the shots of the enemies have in common */
 
+/* The sprites of the shots that more than one of them has */
+enum ShotSprite
+{
+    SPRITE_SOUL_ARM_PART = 0x4033, /* the purple lumps arms and orbs are made of */
+    SPRITE_KOOPALING_FIRE = 0x4040,
+    SPRITE_ENERGY_BALL = 0x4059, /* its second action is the explosion */
+    SPRITE_HAMMER = 0x4138
+};
+
 /* An object the actor sends out hits whom it touches with the attack of the actor. It ends with the turn. */
 #define SEND_SHOT(child, parent)           \
     {                                      \
@@ -182,19 +191,21 @@ static inline void shot_drop(struct Actor *obj)
 
 /* A curve from the actor through four points around its target; offsets has them for each path the attack can
  * take. */
-#define START_CURVE(obj, points, offsets, heapTag, speed)                                                  \
-    {                                                                                                      \
-        s32 i;                                                                                             \
-                                                                                                           \
-        gActorSplinePath = spline_path_clear(heap_new(sizeof(struct SplinePath), 0, heapTag, 0));          \
-        points[0][0] = (obj)->baseX / 0x100;                                                               \
-        points[0][1] = (obj)->baseY / 0x100;                                                               \
-        for (i = 1; i <= 4; i++)                                                                           \
-        {                                                                                                  \
-            points[i][0] = (obj)->target->part->homeX / 0x100 + offsets[(obj)->work.curve.path][i - 1][0]; \
-            points[i][1] = (obj)->target->part->homeY / 0x100 + offsets[(obj)->work.curve.path][i - 1][1]; \
-        }                                                                                                  \
-        spline_path_start(gActorSplinePath, points, 5, speed);                                             \
+#define START_CURVE(obj, points, offsets, heapTag, speed)                                          \
+    {                                                                                              \
+        s32 i;                                                                                     \
+                                                                                                   \
+        gActorSplinePath = spline_path_clear(heap_new(sizeof(struct SplinePath), 0, heapTag, 0));  \
+        points[0][0] = TO_PIXELS((obj)->baseX);                                                    \
+        points[0][1] = TO_PIXELS((obj)->baseY);                                                    \
+        for (i = 1; i <= 4; i++)                                                                   \
+        {                                                                                          \
+            points[i][0] =                                                                         \
+                TO_PIXELS((obj)->target->part->homeX) + offsets[(obj)->work.curve.path][i - 1][0]; \
+            points[i][1] =                                                                         \
+                TO_PIXELS((obj)->target->part->homeY) + offsets[(obj)->work.curve.path][i - 1][1]; \
+        }                                                                                          \
+        spline_path_start(gActorSplinePath, points, 5, speed);                                     \
     }
 
 #endif /* GUARD_BATTLE_ENEMIES_SHOT_H */

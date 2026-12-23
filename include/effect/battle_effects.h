@@ -20,7 +20,9 @@ enum BroEffect
     EFFECT_FALL_FLAT = 0x33, /* falls down, SE_FALL_FLAT */
     EFFECT_ITEM_HEALS = 0xF93, /* a thrown mushroom */
     EFFECT_ITEM_POISONS = 0x2396,
+    EFFECT_JOJORA_INHALES = 0x1E8A, /* the screen gets dark and snow is drawn in */
     EFFECT_SHOT_RETURNED = 0x2661, /* the hammer hits the ball of a Koopaling */
+    EFFECT_SOUL_QUAKE = 0x2AAF, /* Cackletta's soul gathers its strength: the map shakes */
     EFFECT_ON_BRO = 0x2F7D, /* lands on the other one, or is caught by him */
     EFFECT_HIT_BRO = 0x2FE6, /* the hammer hits the other one */
     EFFECT_BOUNCE = 0x2FF9 /* bounces off, or is turned faster */

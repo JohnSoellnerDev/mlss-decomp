@@ -9,6 +9,7 @@
 #include "battle/battle_sprites.h"
 #include "battle/damage.h"
 #include "battle/enemies/koopalings.h"
+#include "battle/enemies/shot.h"
 #include "effect/battle_effects.h"
 #include "math/mt19937.h"
 #include "struct/actor.h"
@@ -235,7 +236,7 @@ void larry_tennis_serve(struct Actor *obj)
     {
         PLAY_ONCE(obj, 6);
         effect_spawn_at(0x270E, BASE_PX(obj), obj);
-        ball = actor_spawn_child(obj, 0x4040, NULL);
+        ball = actor_spawn_child(obj, SPRITE_KOOPALING_FIRE, NULL);
         MOVE_BY(ball, -4, 1, 20);
         BALL_SHADOW(ball, obj->work.tennis.count);
         contact_list_add_enemy(ball);
@@ -279,7 +280,7 @@ void larry_tennis_hit_back(struct Actor *obj)
     ball = obj->child;
     if (ball == NULL)
     {
-        ball = actor_spawn_child(obj, 0x4040, NULL);
+        ball = actor_spawn_child(obj, SPRITE_KOOPALING_FIRE, NULL);
         MOVE_BY(ball, 4, 1, 40);
         BALL_SHADOW(ball, obj->work.tennis.count);
     }
@@ -288,7 +289,7 @@ void larry_tennis_hit_back(struct Actor *obj)
     effect_spawn_at(0x2716, BASE_PX(obj), obj);
     ball->state = tennis_ball_start;
     obj->state = larry_tennis_follow_through;
-    play_sound(0x6A, -1);
+    play_sound(SE_SHOT_BOUNCES, -1);
 }
 
 void tennis_ball_start(struct Actor *ball)
@@ -663,7 +664,7 @@ void wendy_ring_rise(struct Actor *obj)
     {
         PLAY_ONCE(obj, 5);
         obj->state = wendy_ring_close;
-        play_sound(0xA3, -1);
+        play_sound(SE_COMES_DOWN, -1);
     }
 }
 
@@ -841,7 +842,7 @@ void wendy_ring_hurt(struct Actor *obj)
         effect_spawn_at(0x2764, BASE_PX(obj), obj);
         actor_release(obj);
         play_sound(SE_WIND_UP, -1);
-        play_sound(0xA3, -1);
+        play_sound(SE_COMES_DOWN, -1);
     }
 }
 

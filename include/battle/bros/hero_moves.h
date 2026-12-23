@@ -82,7 +82,7 @@
             actor_load_touch_box(target, 0);                  \
             top = (target)->boxMaxZ;                          \
         }                                                     \
-        top += (target)->baseZ / 0x100;                       \
+        top += TO_PIXELS((target)->baseZ);                    \
         top += DIV((rise) * (rise), (rise) + top * top / 64); \
         (actor)->arcHeight = top;                             \
         path_set_jump_speed(actor, speed);                    \
@@ -202,18 +202,18 @@
     }
 
 /* The same with one jump; the hero lands there (hero_crouch_and_jump) after the attack is over */
-#define HERO_JUMP_HOME(body)                                         \
-    {                                                                \
-        if (ACTOR_ACTIVE(body))                                      \
-        {                                                            \
-            path_set_end(body, HOME_PX((body)->part), -1);           \
-            SET_JUMP_ARC(body, (body)->baseZ / 0x100 + 0x28, 0x7CC); \
-        }                                                            \
-        if (ACTOR_ACTIVE(body))                                      \
-        {                                                            \
-            (body)->state = NULL;                                    \
-            hero_crouch_and_jump(body);                              \
-        }                                                            \
+#define HERO_JUMP_HOME(body)                                            \
+    {                                                                   \
+        if (ACTOR_ACTIVE(body))                                         \
+        {                                                               \
+            path_set_end(body, HOME_PX((body)->part), -1);              \
+            SET_JUMP_ARC(body, TO_PIXELS((body)->baseZ) + 0x28, 0x7CC); \
+        }                                                               \
+        if (ACTOR_ACTIVE(body))                                         \
+        {                                                               \
+            (body)->state = NULL;                                       \
+            hero_crouch_and_jump(body);                                 \
+        }                                                               \
     }
 
 /* The same with a jump of any height and speed; `land` ends the action (hero_jump, hero_crouch_and_jump) */
@@ -253,11 +253,12 @@
     }
 
 /* The way to a place near the bro's own one in the battle */
-#define AIM_NEAR_HOME(bro, dx, dy)                                                                          \
-    {                                                                                                       \
-        struct ActorPart *part = (bro)->part;                                                               \
-                                                                                                            \
-        path_set_end(bro, part->homeX / 0x100 + (dx), part->homeY / 0x100 + (dy), part->homeZ / 0x100, -1); \
+#define AIM_NEAR_HOME(bro, dx, dy)                                                      \
+    {                                                                                   \
+        struct ActorPart *part = (bro)->part;                                           \
+                                                                                        \
+        path_set_end(bro, TO_PIXELS(part->homeX) + (dx), TO_PIXELS(part->homeY) + (dy), \
+                     TO_PIXELS(part->homeZ), -1);                                       \
     }
 
 /* Puts an actor where another one is. */

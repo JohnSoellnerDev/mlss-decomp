@@ -114,9 +114,9 @@ static inline void beam_set_affine(struct Actor *obj, s32 dirCos, s32 dirSin)
         fromH = obj->targetZ / 0x100;                                                        \
         if (obj->child != NULL)                                                              \
         {                                                                                    \
-            toX = obj->child->baseX / 0x100;                                                 \
-            toY = obj->child->baseY / 0x100;                                                 \
-            toH = obj->child->baseZ / 0x100;                                                 \
+            toX = TO_PIXELS(obj->child->baseX);                                              \
+            toY = TO_PIXELS(obj->child->baseY);                                              \
+            toH = TO_PIXELS(obj->child->baseZ);                                              \
         }                                                                                    \
         else                                                                                 \
         {                                                                                    \

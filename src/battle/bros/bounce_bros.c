@@ -480,7 +480,7 @@ void bounce_bros_joint_dive(struct Actor *self)
 
     if (luigi->sprite->flags.animDone)
     {
-        play_sound(0xA7, -1);
+        play_sound(SE_DIVE, -1);
         if (ACTOR_ACTIVE(luigi))
         {
             path_set_end(luigi, AIM_PX(target), -1);

@@ -94,7 +94,7 @@ void birdo_egg_fly(struct Actor *obj)
     if (obj->timer >= obj->work.arc.frames / 2 && obj->posZ <= 0)
     {
         effect_spawn_at(0x2049, BASE_PX(obj), obj);
-        play_sound(0x65, -1);
+        play_sound(SE_LANDING, -1);
         obj->posZ = 0;
         obj->timer = 32;
         obj->state = birdo_egg_landed;
@@ -486,7 +486,7 @@ void popple_blows_land(struct Actor *obj)
     {
         obj->posZ = 0;
         sprite_set_action(obj, 0x1A, 0, 0);
-        play_sound(0xA3, -1);
+        play_sound(SE_COMES_DOWN, -1);
         effect_spawn_at(0x2001, BASE_PX(obj), obj);
         obj->work.blows.left = obj->targetZ;
         obj->state = popple_blows_start;
@@ -712,7 +712,7 @@ s32 popple_item_touch(struct Actor *item, struct Actor *unit, s32 kind)
     case 2:
         status_try_poison_short(unit->part, 200);
         effect_spawn_at(EFFECT_ITEM_POISONS, BASE_PX(unit), unit);
-        play_sound(0xA0, -1);
+        play_sound(SE_SEED, -1);
         break;
     default:
         enemy_attack_hit(item, unit, 0xFF);
@@ -1104,7 +1104,7 @@ void egg_hatch_run(struct Actor *obj)
 void egg_hatch_start(struct Actor *obj)
 {
     sprite_set_action(obj, 5, 0, 0);
-    play_sound(0x46, -1);
+    play_sound(SE_SWALLOW, -1);
     obj->state = egg_hatch_jump_out;
 }
 

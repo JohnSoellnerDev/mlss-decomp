@@ -657,7 +657,7 @@ void jojora_taunt_arrive(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         sprite_set_action(obj, 9, 0, 0);
-        effect_spawn_at(0x1E8A, BASE_PX(obj), obj);
+        effect_spawn_at(EFFECT_JOJORA_INHALES, BASE_PX(obj), obj);
         obj->state = jojora_taunt_wait;
     }
 }
