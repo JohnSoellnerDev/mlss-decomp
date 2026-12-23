@@ -25,7 +25,7 @@ struct MapPicture *map_picture_init(struct MapPicture *picture, u8 prio, const u
 {
     u32 zero;
 
-    task_insert((struct Task *)picture, prio, tag);
+    task_insert(&picture->task, prio, tag);
     picture->task.vtable = gMapPictureClass;
     picture->phase = MAP_PHASE_START;
     picture->selector = areaIndex;
@@ -246,5 +246,5 @@ void map_picture_destroy(struct MapPicture *picture, u32 kind)
         heap_delete_array(picture->tileBuf);
     if (picture->bgBuf != NULL)
         heap_delete_array(picture->bgBuf);
-    task_remove((struct Task *)picture, kind);
+    task_remove(&picture->task, kind);
 }

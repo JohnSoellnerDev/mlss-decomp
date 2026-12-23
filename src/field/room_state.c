@@ -415,8 +415,8 @@ void room_hide_popups(struct Room *room)
 void room_show_popup_above(struct Room *room, struct FieldObj *entry, u32 count, BoolArg unused, s32 offset,
                            BoolArg sound)
 {
-    room_show_popup(room, entry->posX, entry->posY, entry->posZ,
-                    (s32)((u8 *)entry->zOffset + ((offset << 8) + 0xF00)), count, unused, sound);
+    room_show_popup(room, entry->posX, entry->posY, entry->posZ, entry->zOffset + PIXELS(15) + PIXELS(offset),
+                    count, unused, sound);
 }
 
 /* Ends the waves of an underwater picture. */

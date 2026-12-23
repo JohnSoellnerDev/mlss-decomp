@@ -2,6 +2,7 @@
 
 #include "global.h"
 #include "field/hit_block.h"
+#include "field/obj_defs.h"
 #include "field/obj.h"
 #include "field/obj_state.h"
 #include "gfx/sprite.h"
@@ -67,8 +68,6 @@ struct FieldObj *block_init(struct FieldObj *block, u32 def, u32 index)
     return block;
 }
 
-#define SIGNED_OFFSET(bits) ((bits) | -0x20) /* a negative number of 5 bits */
-
 /* Constructor of block blockId of the map, from its 8-byte entry. It is empty if it has been hit before. */
 struct FieldObj *block_init_from_map(struct FieldObj *block, u8 *entry, u16 blockId, u32 def, u32 index)
 {
@@ -83,12 +82,12 @@ struct FieldObj *block_init_from_map(struct FieldObj *block, u8 *entry, u16 bloc
     /* the cell (its height in 8 pixels) and an offset in pixels from it: 5 bits with a sign for each
      * axis, packed into the bytes 3-5 */
     offset = (entry[3] >> 7) | ((entry[4] << 1) & 0x1E);
-    x = PIXELS(CELL_PIXELS(entry[1]) + ((entry[4] & 8) ? SIGNED_OFFSET(offset) : offset));
+    x = PIXELS(CELL_PIXELS(entry[1]) + ((entry[4] & 8) ? NEGATIVE_OFFSET(offset) : offset));
     offset = (entry[4] >> 4) | ((entry[5] << 4) & 0x10);
-    y = PIXELS(CELL_PIXELS(entry[2]) + ((entry[5] & 1) ? SIGNED_OFFSET(offset) : offset));
+    y = PIXELS(CELL_PIXELS(entry[2]) + ((entry[5] & 1) ? NEGATIVE_OFFSET(offset) : offset));
     offset = entry[5] >> 1;
     obj_place(block, x, y,
-              PIXELS((entry[3] & 0x7F) * 8 + ((entry[5] & 0x20) ? SIGNED_OFFSET(offset) : offset)), 0, 0);
+              PIXELS((entry[3] & 0x7F) * 8 + ((entry[5] & 0x20) ? NEGATIVE_OFFSET(offset) : offset)), 0, 0);
 
     block->visible = 1;
     block->hasShadow = 1;

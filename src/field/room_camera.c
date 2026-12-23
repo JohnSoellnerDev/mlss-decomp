@@ -105,9 +105,9 @@ void room_place_bros(struct Room *room)
  * `snap`: the whole map is drawn again, which is also done for more than 32 pixels. */
 void camera_jump_to_entry(struct Room *room, s32 idx, u32 snap)
 {
-    struct FieldObj *ent;
-    s32 oldX;
-    s32 oldY;
+    struct FieldObj *target;
+    s32 prevX;
+    s32 prevY;
     u16 newX;
     s32 camY;
     s16 relX;
@@ -118,13 +118,13 @@ void camera_jump_to_entry(struct Room *room, s32 idx, u32 snap)
 
     if (idx >= 0)
     {
-        oldX = (u16)room->scrollX;
-        oldY = (u16)room->scrollY;
-        ent = room->entries[idx];
-        relX = (ent->posX / 0x100) - oldX;
-        relY = (((ent->posY - ent->posZ) - ent->zOffset) / 0x100) - oldY;
+        prevX = (u16)room->scrollX;
+        prevY = (u16)room->scrollY;
+        target = room->entries[idx];
+        relX = TO_PIXELS(target->posX) - prevX;
+        relY = TO_PIXELS(target->posY - target->posZ - target->zOffset) - prevY;
         if (relX < room->followLeft || relX > room->followRight)
-            room->scrollX = relX + oldX - SCREEN_WIDTH / 2;
+            room->scrollX = relX + prevX - SCREEN_WIDTH / 2;
         if (relY < room->followTop || relY > room->followBottom)
         {
             camY = (u16)room->scrollY;
@@ -136,15 +136,15 @@ void camera_jump_to_entry(struct Room *room, s32 idx, u32 snap)
         else
         {
             newX = room->scrollX;
-            if ((s16)oldX != room->scrollX || (s16)oldY != room->scrollY)
+            if ((s16)prevX != room->scrollX || (s16)prevY != room->scrollY)
             {
-                s32 d = ((s16)oldX) - newX;
+                s32 d = ((s16)prevX) - newX;
                 u16 newY;
                 s32 e;
 
                 dx = d;
                 newY = room->scrollY;
-                e = ((s16)oldY) - newY;
+                e = ((s16)prevY) - newY;
                 dy = e;
                 if (dx >= 32 || dx <= -32 || dy >= 32 || dy <= -32)
                     field_map_jump_to(room->map, room->scrollX, room->scrollY);
@@ -153,11 +153,11 @@ void camera_jump_to_entry(struct Room *room, s32 idx, u32 snap)
             }
         }
         room->focusX = relX;
-        floorZ = ent->jumpFrame >= 0 ? ent->jumpStartZ : ent->posZ;
-        if (ent->zOffset < 0)
-            floorZ += ent->zOffset;
-        room->focusFloorY = (ent->posY - floorZ) / 0x100;
-        room->focusY = room->focusFloorY - (ent->posZ + ent->zOffset - floorZ) / 0x100;
+        floorZ = target->jumpFrame >= 0 ? target->jumpStartZ : target->posZ;
+        if (target->zOffset < 0)
+            floorZ += target->zOffset;
+        room->focusFloorY = TO_PIXELS(target->posY - floorZ);
+        room->focusY = room->focusFloorY - TO_PIXELS(target->posZ + target->zOffset - floorZ);
     }
     room->camX = room->scrollX + room->shakeX;
     room->camY = room->scrollY + room->shakeY;

@@ -5,6 +5,7 @@
 #include "field/obj_state.h"
 #include "struct/area_entry.h"
 #include "struct/field_obj.h"
+#include "struct/map_units.h"
 #include "struct/room.h"
 
 /* The second bodies of enemies: 9 bytes each (sprite, box, box with the map, shadow), a zero sprite ends
@@ -19,22 +20,22 @@ extern const u8 gTeeheeValleyRodsAndOrbsAnim[];
 struct FieldObj *obj_load_def(u16 objList, u8 index, struct FieldObj *obj)
 {
     u8 *entry;
-    s32 frac_x;
-    s32 frac_y;
-    s32 frac_z;
+    s32 offsetX;
+    s32 offsetY;
+    s32 offsetZ;
     s32 x;
     s32 y;
     s32 z;
     u32 enabled;
-    u32 v;
+    u32 number;
 
     entry = ROOM_OBJS_DEFS(*(gRoomObjLists + objList)) + index * OBJ_DEF_SIZE;
-    frac_x = entry[3] & 0x1F;
-    x = ((entry[0] << 4) + ((entry[3] & 0x10) ? (frac_x | ~0x1F) : frac_x)) << 8;
-    frac_y = entry[4] & 0x1F;
-    y = ((entry[1] << 4) + ((entry[4] & 0x10) ? (frac_y | ~0x1F) : frac_y)) << 8;
-    frac_z = ((entry[4] >> 2) & 0x18) | (entry[3] >> 5);
-    z = (((entry[2] & 0x7F) << 3) + ((entry[4] & 0x40) ? (frac_z | ~0x1F) : frac_z)) << 8;
+    offsetX = entry[3] & 0x1F;
+    x = PIXELS(CELL_PIXELS(entry[0]) + ((entry[3] & 0x10) ? NEGATIVE_OFFSET(offsetX) : offsetX));
+    offsetY = entry[4] & 0x1F;
+    y = PIXELS(CELL_PIXELS(entry[1]) + ((entry[4] & 0x10) ? NEGATIVE_OFFSET(offsetY) : offsetY));
+    offsetZ = ((entry[4] >> 2) & 0x18) | (entry[3] >> 5);
+    z = PIXELS((entry[2] & 0x7F) * 8 + ((entry[4] & 0x40) ? NEGATIVE_OFFSET(offsetZ) : offsetZ));
     obj_place(obj, x, y, z, 1, 0);
     enabled = entry[0x10] & 1;
     obj->active = enabled;
@@ -55,14 +56,14 @@ struct FieldObj *obj_load_def(u16 objList, u8 index, struct FieldObj *obj)
     FIELD_OBJ_SET(obj, type, (entry[0x12] >> 3) & 7)
     FIELD_OBJ_SET(obj, ownEntry, (entry[0x11] >> 7) & 1)
     obj->standable = (entry[0x12] >> 6) & 1;
-    v = entry[5] & 0x7F;
-    obj->spriteKindIndex = (v == 0x7F) ? 0xFF : v;
-    v = entry[6] & 0x3F;
-    obj->spriteExtraIndex = (v == 0x3F) ? 0xFF : v;
+    number = entry[5] & 0x7F;
+    obj->spriteKindIndex = (number == 0x7F) ? 0xFF : number;
+    number = entry[6] & 0x3F;
+    obj->spriteExtraIndex = (number == 0x3F) ? 0xFF : number;
     FIELD_OBJ_SET(obj, hasTileMap, (entry[2] >> 7) & 1);
     obj->defaultRecord = entry[7];
-    obj->defWord0 = (entry[0xB] << 24) | (entry[0xA] << 16) | (entry[9] << 8) | entry[8];
-    obj->defWord1.word = (entry[0xF] << 24) | (entry[0xE] << 16) | (entry[0xD] << 8) | entry[0xC];
+    obj->defWord0 = DEF_WORD(entry + 8);
+    obj->defWord1.word = OBJ_DEF_WORD1(entry);
     if ((obj->shadowKind = entry[0x12] & 7) == SHADOW_NONE)
     {
         obj->shadowKind = SHADOW_SMALL;
@@ -85,12 +86,12 @@ void enemy_body_load_def(u8 index, struct FieldObj *source, struct FieldObj *obj
     entry = ENEMY_BODY_DEFS + index * ENEMY_BODY_DEF_SIZE;
     obj->active = 0;
     obj->visible = 0;
-    obj->tileBoxWidth = entry[5] << 8;
-    obj->tileBoxHeight = entry[6] << 8;
-    obj->tileBoxDepth = entry[7] << 8;
-    obj->boxWidth = entry[2] << 8;
-    obj->boxHeight = entry[3] << 8;
-    obj->boxDepth = entry[4] << 8;
+    obj->tileBoxWidth = PIXELS(entry[5]);
+    obj->tileBoxHeight = PIXELS(entry[6]);
+    obj->tileBoxDepth = PIXELS(entry[7]);
+    obj->boxWidth = PIXELS(entry[2]);
+    obj->boxHeight = PIXELS(entry[3]);
+    obj->boxDepth = PIXELS(entry[4]);
     FIELD_OBJ_SET(obj, trigger, source->trigger)
     obj->turnsToBro = source->turnsToBro;
     obj->solidToBros = source->solidToBros;
@@ -161,7 +162,7 @@ u32 room_objs_type(u16 objList, u8 index)
         return FIELD_OBJ_BRO;
     defs = ROOM_OBJS_DEFS(*(gRoomObjLists + objList));
     def = defs + index * OBJ_DEF_SIZE;
-    return (def[0x12] >> 3) & 7;
+    return OBJ_DEF_TYPE(def);
 }
 
 u8 room_objs_count(u16 objList, u8 *count)

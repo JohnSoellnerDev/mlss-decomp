@@ -10,6 +10,7 @@
 #include "field/field_map.h"
 #include "field/field_map_load.h"
 #include "field/hit_block.h"
+#include "field/obj_defs.h"
 #include "field/obj_state.h"
 #include "field/room_build.h"
 #include "field/room_camera.h"
@@ -304,7 +305,7 @@ bool room_in_transition(struct Room *room)
 
 static inline u32 zone_script(struct RoomZone *zone)
 {
-    return (zone->script[3] << 24) | (zone->script[2] << 16) | (zone->script[1] << 8) | zone->script[0];
+    return DEF_WORD(zone->script);
 }
 
 /* Whether the object starts its script because of what bro `which` does (enum ObjTrigger). */

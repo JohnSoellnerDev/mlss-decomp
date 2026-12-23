@@ -39,6 +39,9 @@ extern const u8 gHeapTagFieldScreenObj[];
 extern const u8 gHeapTagBlock[];
 extern const u8 gHeapTagWaterShot[];
 
+/* The byte of SaveBro.dir. `partner->dir = room->leftBroDir` masks the direction once more. */
+#define SAVED_DIR_BYTE(bro) (((s8 *)(bro))[2])
+
 /* Writes what the save file keeps of the room: how the bros act together, and where each of them is. */
 void room_write_save(struct Room *room)
 {
@@ -62,20 +65,20 @@ void room_write_save(struct Room *room)
     lead = &saved->bros[room->leader];
     lead->room = room->room;
     lead->dir = room->front->dir;
-    lead->x = room->front->posX / 0x100;
-    lead->y = room->front->posY / 0x100;
-    lead->z = room->front->posZ / 0x100;
-    lead->zOffset = room->front->zOffset / 0x100;
+    lead->x = TO_PIXELS(room->front->posX);
+    lead->y = TO_PIXELS(room->front->posY);
+    lead->z = TO_PIXELS(room->front->posZ);
+    lead->zOffset = TO_PIXELS(room->front->zOffset);
 
     partner = &saved->bros[room->leader ^ 1];
     if (room->leftBro == NO_BRO_LEFT)
     {
         partner->room = room->room;
         partner->dir = room->back->dir;
-        partner->x = room->back->posX / 0x100;
-        partner->y = room->back->posY / 0x100;
-        partner->z = room->back->posZ / 0x100;
-        partner->zOffset = room->back->zOffset / 0x100;
+        partner->x = TO_PIXELS(room->back->posX);
+        partner->y = TO_PIXELS(room->back->posY);
+        partner->z = TO_PIXELS(room->back->posZ);
+        partner->zOffset = TO_PIXELS(room->back->zOffset);
     }
     else
     {
@@ -83,11 +86,11 @@ void room_write_save(struct Room *room)
 
         partner->room = room->leftBroRoom;
         dir = room->leftBroDir;
-        ((s8 *)partner)[2] = (((s8 *)partner)[2] & ~7) | dir;
-        partner->x = room->leftBroX / 0x100;
-        partner->y = room->leftBroY / 0x100;
-        partner->z = room->leftBroZ / 0x100;
-        partner->zOffset = room->leftBroZOffset / 0x100;
+        SAVED_DIR_BYTE(partner) = (SAVED_DIR_BYTE(partner) & ~7) | dir;
+        partner->x = TO_PIXELS(room->leftBroX);
+        partner->y = TO_PIXELS(room->leftBroY);
+        partner->z = TO_PIXELS(room->leftBroZ);
+        partner->zOffset = TO_PIXELS(room->leftBroZOffset);
     }
 }
 
@@ -95,11 +98,11 @@ void room_write_save(struct Room *room)
  * only the hidden ones. */
 u32 room_find_bean_spot(struct Room *room, struct FieldObj *entry)
 {
-    struct BeanSpot *e;
+    struct BeanSpot *spot;
     s32 i;
-    s16 px;
-    s16 py;
-    s16 tag;
+    s16 x;
+    s16 y;
+    s16 tileZ;
     s32 left;
     s32 right;
     s32 top;
@@ -107,34 +110,34 @@ u32 room_find_bean_spot(struct Room *room, struct FieldObj *entry)
 
     if (room->beanSpotCount != 0)
     {
-        e = room->beanSpots;
-        px = entry->posX / 0x100;
-        py = entry->posY / 0x100;
-        tag = entry->posZ / 0x800;
-        for (i = 0; i < room->beanSpotCount; e++, i++)
+        spot = room->beanSpots;
+        x = TO_PIXELS(entry->posX);
+        y = TO_PIXELS(entry->posY);
+        tileZ = entry->posZ / PIXELS(8);
+        for (i = 0; i < room->beanSpotCount; spot++, i++)
         {
-            if (e->dug)
+            if (spot->dug)
                 continue;
             if (entry->zOffset != 0)
                 continue;
-            if (tag != e->tileZ)
+            if (tileZ != spot->tileZ)
                 continue;
-            if (entry->index != 1 && !e->hidden)
+            if (entry->index != 1 && !spot->hidden)
                 continue;
-            left = e->tileX << 4;
+            left = CELL_PIXELS(spot->tileX);
             right = left + 0xF;
-            top = e->tileY << 4;
+            top = CELL_PIXELS(spot->tileY);
             bottom = top + 0xF;
             left += 4;
             right -= 4;
             top += 7;
-            if (px >= left && px <= right && py >= top && py <= bottom)
+            if (x >= left && x <= right && y >= top && y <= bottom)
                 return i;
             left -= 8;
             right += 8;
             top -= 8;
             bottom += 8;
-            if (px >= left && px <= right && py >= top && py <= bottom)
+            if (x >= left && x <= right && y >= top && y <= bottom)
                 return i | 0x80;
         }
     }
