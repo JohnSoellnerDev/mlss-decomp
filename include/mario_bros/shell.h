@@ -18,5 +18,6 @@ enum MbShellState
 extern const s32 gShellBumpSpeed[2]; /* when a hit from below throws it to the left or to the right */
 
 void mb_shell_init(struct MbActor *actor);
+u16 mb_slot_spawn_from_rec(struct MbPlayer *player);
 
 #endif /* GUARD_MARIO_BROS_SHELL_H */

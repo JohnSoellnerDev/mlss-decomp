@@ -62,9 +62,13 @@ struct MbCoinWork
 /* MbActor.work of a trash can */
 struct MbCanWork
 {
-    u32 unk0;
+    u8 unk0; /* not used */
+    u8 hasItem; /* the player who has just fallen into it finds something */
+    u8 wobble; /* enum MbCanWobble */
     struct MbPlayer *inside; /* who has fallen into it */
     struct MbPlayer *onLid; /* who stands on it */
+    u16 opened : 1; /* it is open because of a player who was thrown */
+    u16 timer : 10; /* until the lid opens or closes */
 };
 
 /* MbActor.work of a Freezie */

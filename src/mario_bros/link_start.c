@@ -35,7 +35,7 @@ void mb_link_start_init(void)
     gMb.phase++;
     gMb.sceneReady = TRUE;
     gMb.pause = PAUSE_OFF;
-    gMb.game->unk28_0 = 0;
+    gMb.game->powShake = 0;
     gMb.palRequest = 0;
     gMb.game->timer = 0;
     if (gMbGameKind == GAME_BATTLE)

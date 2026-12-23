@@ -16,7 +16,9 @@ enum MbSong
     SONG_JOIN = 28,
     SONG_TAKE_COIN = 28,
     SONG_BONUS_RESULT = 42,
+    SONG_CAN = 45, /* the lid of the trash can */
     SONG_LIFT = 46,
+    SONG_CHARGED = 48,
     SONG_SHRINK = 50,
     SONG_STEP_ON = 51, /* a player jumps on another one */
     SONG_RUN_INTO = 52,

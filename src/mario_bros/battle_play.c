@@ -124,7 +124,7 @@ void mb_battle_load(void)
 
     gMb.phase = BATTLE_TITLE;
     gMb.sceneReady = TRUE;
-    gMb.game->unk28_0 = 0;
+    gMb.game->powShake = 0;
     gMb.palRequest = 0;
     gMb.game->timer = 0;
     gMb.game->redrawPanel = FALSE;

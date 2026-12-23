@@ -255,21 +255,21 @@
 08F5D490 mb_trash_can_bounce thumb
 08F5D4B8 mb_trash_can_init thumb
 08F5D538 mb_trash_can_fall thumb
-08F5D60C mb_enemy_state1_alert thumb
-08F5D790 mb_enemy_state2_drop thumb
-08F5D7F8 mb_spawn_rec_linked_actor thumb
-08F5D840 mb_noop_stub_08f5d840 thumb
-08F5D844 mb_spawn_enemy_mode0 thumb
-08F5D88C mb_spawn_enemy_or_actor thumb
-08F5D940 mb_spawn_enemy_mode2 thumb
-08F5D988 mb_spawn_rec_at_row thumb
-08F5D9DC mb_spawn_rec_block_or_slot thumb
-08F5DA40 mb_spawn_rec_by_table thumb
-08F5DAF0 mb_enemy_state3_steer thumb
-08F5DD50 mb_enemy_state4_wait thumb
-08F5DDAC mb_enemy_pose_step thumb
-08F5DE28 mb_enemy_per_frame thumb
-08F5DFC4 mb_enemy_set_vx_by_dir thumb
+08F5D60C mb_trash_can_wait thumb
+08F5D790 mb_trash_can_catch thumb
+08F5D7F8 mb_can_give_fish_bone thumb
+08F5D840 mb_can_give_nothing thumb
+08F5D844 mb_can_give_coin_egg thumb
+08F5D88C mb_can_give_star_egg thumb
+08F5D940 mb_can_give_heart_egg thumb
+08F5D988 mb_can_give_pow thumb
+08F5D9DC mb_can_give_shell thumb
+08F5DA40 mb_can_give_item thumb
+08F5DAF0 mb_trash_can_occupied thumb
+08F5DD50 mb_trash_can_let_out thumb
+08F5DDAC mb_trash_can_animate thumb
+08F5DE28 mb_trash_can_update thumb
+08F5DFC4 mb_coin_set_speed thumb
 08F5DFE4 mb_kind9_spawn_if_idle thumb
 08F5E004 mb_actor_pop_dir thumb
 08F5E0D0 mb_actor_pop_out thumb
@@ -905,13 +905,13 @@
 08F9FAB0 gActorUpdateTable data size=4C
 08F9FAFC gSpriteRotations data size=40
 08F9FB3C gBumpedFloorTiles data size=90
-08F9FBCC gEnemySpriteTemplates data size=E8
-08F9FCB4 gEnemySpriteTemplatePtrs data size=18
-08F9FCCC gEnemyPoseFrames data size=18
-08F9FCE4 gSpawnKindTable_08F9FCE4 data size=3C
-08F9FD20 gSpawnHandlerTable data size=1C
-08F9FD3C gEnemySpawnStateTable data size=14
-08F9FD50 gEnemyVxPair data size=8
+08F9FBCC gTrashCanSprites data size=E8
+08F9FCB4 gTrashCanPictures data size=18
+08F9FCCC gTrashCanWobbles data size=18
+08F9FCE4 gTrashCanItems data size=3C
+08F9FD20 gTrashCanGiveTable data size=1C
+08F9FD3C gTrashCanStateTable data size=14
+08F9FD50 gCoinSpeed data size=8
 08F9FD58 gActorFrameCounts data size=8
 08F9FD60 gActorShapeTable data size=78
 08F9FDD8 gActorPreDrawTable data size=1C

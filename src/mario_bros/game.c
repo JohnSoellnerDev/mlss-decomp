@@ -106,7 +106,7 @@ void mb_game_init(void)
 
     if (gMb.game == NULL)
         gMb.game = mb_heap_alloc(&gMb.heap, sizeof(struct MbGame));
-    gMb.game->unk28_0 = 0;
+    gMb.game->powShake = 0;
     gMb.palRequest = 0;
     gMb.pause = PAUSE_OFF;
     gMb.game->redrawPanel = FALSE;

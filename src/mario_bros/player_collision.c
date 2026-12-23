@@ -191,7 +191,7 @@ void mb_player_check_floor(struct MbPlayer *player)
         if (CELL_IS_ICE(cell))
             player->onIce = TRUE;
         player->airMode = AIR_NONE;
-        if (gMb.game->unk28_0 == 0)
+        if (gMb.game->powShake == 0)
             player->vy = 0x10;
         player->bumped = FALSE;
         floor = cell;

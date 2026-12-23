@@ -18,7 +18,7 @@ struct MbGame
     /* 22 */ u16 song;
     /* 24 */ u16 bonusTime; /* frames that are left in a bonus stage */
     /* 26 */ u16 burstCount; /* bursting effects that are still there */
-    /* 28 */ u8 unk28_0 : 2;
+    /* 28 */ u8 powShake : 2; /* 1: a player hits the POW block, 2: the playing field shakes */
     /* 28 */ u8 unk28_2 : 2;
     /* 28 */ u8 frozen : 1; /* the playing field stands still */
     /* 28 */ u8 redrawPanel : 1;
