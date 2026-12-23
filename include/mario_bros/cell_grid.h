@@ -32,6 +32,7 @@ enum MbCell
 
 #define CELL_IS_THIN(cell) ((cell) >= CELL_THIN && (cell) <= CELL_THIN + 3)
 #define CELL_IS_FLOOR(cell) ((cell) >= CELL_FLOOR && (cell) <= CELL_ICE + 1)
+#define CELL_IS_ANY_FLOOR(cell) ((cell) > CELL_AIR && (cell) < CELL_BACKGROUND)
 #define CELL_IS_ICE(cell) ((cell) >= CELL_ICE && (cell) <= CELL_ICE + 1)
 #define CELL_IS_COIN(cell) ((cell) >= CELL_COIN && (cell) <= CELL_COIN + 7)
 #define CELL_IS_BUMP(cell) ((cell) >= CELL_BUMP_LEFT && (cell) <= CELL_BUMP_RIGHT + 1)

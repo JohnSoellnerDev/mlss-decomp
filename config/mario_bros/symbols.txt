@@ -424,25 +424,25 @@
 08F62DE0 mb_spiny_animate_on_back thumb
 08F62EA0 mb_spiny_animate_turn thumb
 08F62EF0 mb_spiny_update thumb
-08F62F70 mb_actor_set_velocity thumb
-08F62FCC mb_actor_flip_over thumb
-08F62FE4 mb_actor_kicked thumb
-08F63028 mb_actor_move_and_collide thumb
-08F63254 mb_actor_bump_check thumb
-08F632B8 mb_hide_actor_sprite thumb
-08F632E0 mb_actor_activate thumb
-08F63400 mb_actor_emerge thumb
-08F634AC mb_actor_step thumb
-08F63584 mb_actor_advance_timer thumb
-08F635DC mb_actor_flip_step thumb
-08F63634 mb_actor_anim_cycle thumb
-08F6365C mb_actor_draw_stage thumb
-08F63814 mb_actor_b_update thumb
+08F62F70 mb_fireball_set_speed thumb
+08F62FCC mb_fireball_on_pow thumb
+08F62FE4 mb_fireball_on_bump thumb
+08F63028 mb_fireball_bounce thumb
+08F63254 mb_fireball_check_bump thumb
+08F632B8 mb_fireball_schedule_next thumb
+08F632E0 mb_fireball_setup thumb
+08F63400 mb_fireball_appear thumb
+08F634AC mb_fireball_fly thumb
+08F63584 mb_fireball_vanish thumb
+08F635DC mb_fireball_die thumb
+08F63634 mb_fireball_animate_fly thumb
+08F6365C mb_fireball_draw thumb
+08F63814 mb_fireball_update thumb
 08F63870 mb_fireball_spawn_at thumb
-08F63968 mb_spawn_rec_actor thumb
-08F63A54 mb_rec_actor_follow thumb
-08F63ABC mb_obj_fall_step thumb
-08F63B14 mb_actor_b_dispatch thumb
+08F63968 mb_fish_bone_spawn thumb
+08F63A54 mb_fish_bone_follow thumb
+08F63ABC mb_fish_bone_fall thumb
+08F63B14 mb_fish_bone_update thumb
 08F63B2C mb_heart_spawn thumb
 08F63BC8 mb_obj_sway_step thumb
 08F63D08 mb_actor_set_vx_facing thumb
@@ -970,16 +970,16 @@
 08FA01C8 gSpinyTurnTiles data size=8
 08FA01D0 gSpinyStateTable data size=34
 08FA0204 gSpinyAnimateTable data size=34
-08FA0238 gActorStepFrames data size=C
-08FA0244 gSpawnXTable data size=10
-08FA0254 gActorRiseVx data size=8
-08FA025C gActorGroundVx data size=10
-08FA026C gActorGroundVy data size=8
-08FA0274 gStageTileTable data size=18
-08FA028C gStageFlipTable data size=10
-08FA029C gLaneStateJumpTable data size=18
-08FA02B4 gLaneStatePostJumpTable data size=18
-08FA02CC gLaneDispatchJumpTable data size=8
+08FA0238 gFireballVanishFrames data size=C
+08FA0244 gFireballStartX data size=10
+08FA0254 gGreenFireballVx data size=8
+08FA025C gRedFireballVx data size=10
+08FA026C gRedFireballVy data size=8
+08FA0274 gFireballTiles data size=18
+08FA028C gFireballFlips data size=10
+08FA029C gFireballStateTable data size=18
+08FA02B4 gFireballAnimateTable data size=18
+08FA02CC gFishBoneStateTable data size=8
 08FA02D4 gLaneFacingVx data size=8
 08FA02DC gEnemyModeFrames data size=8
 08FA02E4 gEnemyPartRecords data size=B8

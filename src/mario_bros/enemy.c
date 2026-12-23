@@ -88,7 +88,7 @@ void mb_enemy_give_points(struct MbActor *actor, u8 points)
 }
 
 /* Lets a number rise from a place of the field: enum MbPoints. A battle has no points. */
-void mb_show_points(s32 x, s32 y, u16 points)
+void mb_show_points(s32 x, s32 y, u16 points, u8 player)
 {
     u16 index;
 

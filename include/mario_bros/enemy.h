@@ -23,7 +23,7 @@ void mb_enemy_wait_pipe(struct MbActor *actor);
 u8 mb_enemy_leave_pipe(struct MbActor *actor);
 s32 mb_wrap_x(s32 x, s32 vx);
 void mb_enemy_give_points(struct MbActor *actor, u8 points);
-void mb_show_points(s32 x, s32 y, u16 points);
+void mb_show_points(s32 x, s32 y, u16 points, u8 player);
 void mb_enemy_splash(struct MbActor *actor);
 u8 mb_enemy_find_overlap(struct MbActor *actor);
 void mb_actor_pow(struct MbActor *actor, u8 player);

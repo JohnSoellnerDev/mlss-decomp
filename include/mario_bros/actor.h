@@ -67,18 +67,24 @@ struct MbCanWork
     struct MbPlayer *onLid; /* who stands on it */
 };
 
-/* MbActor.work of a fireball */
-struct MbFireballWork
-{
-    u8 color;
-    u16 counter;
-    u8 player; /* who has hit it, 0xFF: nobody */
-};
-
 /* MbActor.work of a Freezie */
 struct MbFreezieWork
 {
     u8 player; /* who has hit it */
+};
+
+/* MbActor.work of a fireball */
+struct MbFireballWork
+{
+    u8 kind; /* enum MbFireballKind */
+    u16 age; /* frames in the air; before that: how often it has flickered */
+    u8 player; /* who has put it out, 0xFF: nobody */
+};
+
+/* MbActor.work of a fish bone */
+struct MbFishBoneWork
+{
+    struct MbPlayer *player; /* who has it on the head */
 };
 
 /* An enemy, a coin or another thing that moves over the playing field (gMb.actors) */
@@ -128,8 +134,9 @@ struct MbActor
         struct MbCanWork *can;
         struct MbSidestepperWork *sidestepper;
         struct MbCoinWork *coin;
-        struct MbBumpWork *bump;
         struct MbFireballWork *fireball;
+        struct MbFishBoneWork *fishBone;
+        struct MbBumpWork *bump;
         struct MbFreezieWork *freezie;
     } work;
 };
