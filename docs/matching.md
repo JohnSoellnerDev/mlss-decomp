@@ -59,6 +59,8 @@ a macro has nearly always replaced it.
 - A loop whose counter agbcc cannot analyse is not unrolled: `u8 i` stays one body, `s32 i` becomes copies.
 - A counter that runs down to 0 and is not used in the body is a loop that counts up, reversed by the
   compiler.
+- A field that the condition of a `while` has read is not loaded again in the body. When the original does load it
+  again, the condition reads it through an inline getter (`span_start` in `src/battle/tile_window.c`).
 - Counters declared in the block of each loop get other registers than one counter for the whole function.
 
 ## Branches

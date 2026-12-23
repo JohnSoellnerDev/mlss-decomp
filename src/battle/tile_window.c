@@ -71,6 +71,16 @@ void tile_slot_set(struct TileWindow *win, u8 idx, u32 tilemap, u32 column, u32 
     slot->block = NULL;
 }
 
+static inline s32 span_start(struct SpanNode *span)
+{
+    return span->start;
+}
+
+static inline s32 span_end(struct SpanNode *span)
+{
+    return span->start + span->len;
+}
+
 /* Marks cells of the tile maps for the next copy to VRAM. Spans of cells that touch become one. */
 void tile_window_mark_changed(struct TileWindow *win, s32 start, s32 len)
 {
@@ -79,31 +89,23 @@ void tile_window_mark_changed(struct TileWindow *win, s32 start, s32 len)
     struct SpanNode *node = win->dirtySpans;
     struct SpanNode *span;
 
-    if (node != NULL && end >= node->start)
+    while (node != NULL && end >= span_start(node))
     {
-        do
+        if (span_end(node) < start)
         {
-            if (node->start + node->len >= start)
-            {
-                goto merge;
-            }
             prev = node;
             node = node->next;
-            if (node == NULL)
-                break;
-        } while (end >= node->start);
-        goto alloc;
-    merge:
-        if (start < node->start)
+            continue;
+        }
+        if (start < span_start(node))
         {
-            node->len = node->start - start + node->len;
+            node->len += node->start - start;
             node->start = start;
         }
-        if (node->start + node->len < end)
+        if (span_end(node) < end)
             node->len = end - node->start;
         return;
     }
-alloc:
     span = win->freeSpans;
     win->freeSpans = span->next;
     if (prev != NULL)
