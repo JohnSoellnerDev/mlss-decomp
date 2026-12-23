@@ -13,6 +13,7 @@ config/symbols.txt, config/units.txt or tools/disasm.py changed (tools/unitbuild
 Objects per code unit:
   build/expected/UNIT.o  all functions from asm/UNIT/ (the target objdiff compares against)
   build/src/UNIT.o       src/UNIT.c or src/UNIT.s (objdiff's base)
+  build/packed/FILE.lz   src/FILE.s of PACKED_CODE, assembled and packed; the unit that unpacks it includes it
 A unit from src/UNIT.s (code that was hand-written assembly in the original) is objdiff's target
 as well: the source is the original form, and the ROM check proves its bytes.
 """
@@ -36,6 +37,8 @@ FIXED_SECTIONS = {
     "libc/sbrkr": [("COMMON", 0x03001BD4)],        # sbrkr.c: errno
     "libc/syscalls": [(".bss", 0x03001A68), (".rodata", 0x0821ECC0)],  # syscalls.c
 }
+# Code that lies packed inside a unit and runs in IWRAM: src/FILE.s, and the unit that includes build/packed/FILE.lz
+PACKED_CODE = {"sound/mixer_iwram": "sound/mixer"}
 CATEGORIES = [("game", "Game"), ("sound", "Sound engine"), ("lib", "Library")]
 
 
@@ -126,6 +129,9 @@ def main():
           "  description = configure", "",
           "rule as", "  command = $AS -mcpu=arm7tdmi -I . --MD $out.d -o $out $in",
           "  depfile = $out.d", "  deps = gcc", "  description = as $in", "",
+          "rule pack", "  command = $AS -mcpu=arm7tdmi -I . -o $out.o $in && $OBJCOPY -O binary $out.o $out.bin && "
+          "$PYTHON tools/lz77.py $out.bin $out",
+          "  description = pack $in", "",
           "rule cc", "  command = $PYTHON tools/agbcc.py -o $out $in",
           "  depfile = $out.d", "  deps = gcc", "  description = cc $in", "",
           "rule link", "  command = $LD --no-check-sections -T $script -Map $map -o $out", "  description = link $out", "",
@@ -138,13 +144,18 @@ def main():
     src_dirs = sorted({os.path.dirname(os.path.join("src", u[2] + ".c")) for u in units})
     n += [f"build build.ninja: configure | {' '.join(config_files)} " + " ".join(d for d in src_dirs if os.path.isdir(os.path.join(ROOT, d))), ""]
 
+    packed = {}  # unit -> the packed files it includes
+    for file, unit in PACKED_CODE.items():
+        n.append(f"build build/packed/{file}.lz: pack src/{file}.s | tools/lz77.py")
+        packed.setdefault(unit, []).append(f"build/packed/{file}.lz")
     for kind, start, end, name in segs:
         if kind == "data":
             n.append(f"build build/data/{name}.o: as build/data/{name}.s | baserom.gba")
             continue
         n.append(f"build build/expected/{name}.o: as build/expected/{name}.s")
         src = unit_source(name)
-        n.append(f"build build/src/{name}.o: {'as' if src.endswith('.s') else 'cc'} {src}")
+        n.append(f"build build/src/{name}.o: {'as' if src.endswith('.s') else 'cc'} {src}"
+                 + "".join(f" | {p}" for p in packed.get(name, [])))
     unit_objs = [f"build/{kind}/{u[2]}.o" for kind in ("expected", "src") for u in units]
     n += ["", "build build/mlss.elf: link | build/ld_script.ld " + " ".join(rom_objs),
           "  script = build/ld_script.ld", "  map = build/mlss.map",

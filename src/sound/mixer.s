@@ -11,13 +11,8 @@
 @ Sample (gToneTable holds offsets to them from the table's start):
 @   +0x03 flags (0x40: loops)   +0x04 rate   +0x08 loop start   +0x0C length   +0x10 8-bit data
 @
-@ The inner loops are ARM code in IWRAM (unpacked by sound_driver_init), entered with
-@ `bl .Lcall_r0` and the address in r0:
-@   sub_03001080_1  adds r2 samples of one voice (data r1, position r11, step r12) times the
-@                   packed volumes r4 to the 32-bit mix buffer at r9
-@   sub_0300111c_1  adds the constant r4 to the next r10 words of the mix buffer
-@   sub_0300117c_0  turns the mix buffer at r12 into the 8-bit output buffers r1 and r2 (minus
-@                   the offset r5) and clears it with r6-r9
+@ The inner loops are ARM code in IWRAM (mixer_iwram.s, unpacked by sound_driver_init), entered with
+@ `bl .Lcall_r0` and the address in r0.
 
 	.include "asm/macros.inc"
 	.syntax unified
@@ -274,10 +269,9 @@
 	bx lr
 	func_end sound_driver_init
 
-@ The ARM routines (sub_03001080_1 up to the end of sub_0300117c_0), LZ77-compressed: taken from
-@ baserom.gba like the data between the code units.
+@ The ARM routines (mixer_iwram.s), LZ77-compressed by the build.
 .Lmixer_lz:
-	.incbin "baserom.gba", 0x19B580, 0x121
+	.incbin "build/packed/sound/mixer_iwram.lz"
 	.align 2, 0
 
 @ `bl .Lcall_r0` calls the ARM routine at r0.
@@ -357,15 +351,15 @@
 .Lvoices:
 	.4byte gSndVoiceSlots
 .Lmix_output:
-	.4byte sub_0300117c_0
+	.4byte iwram_mix_output
 .Ltones:
 	.4byte gToneTable
 .Lmix_add:
-	.4byte sub_03001080_1
+	.4byte iwram_mix_voice
 .Lmix_fill:
-	.4byte sub_0300111c_1
+	.4byte iwram_mix_constant
 .Lmixer_code:
-	.4byte sub_03001080_1
+	.4byte iwram_mix_voice
 .Lvoices_init:
 	.4byte gSndVoiceSlots
 .Lbuf_flags_init:

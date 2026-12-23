@@ -95,5 +95,6 @@ in `include/gba/gba.h`.
 | `tools/rename.py OLD NEW` | Renames a symbol everywhere |
 | `tools/split_unit.py UNIT ADDR…` | Splits a file at function addresses |
 | `tools/check_rom.py ROM` | SHA-1 check; on a mismatch names the first misplaced function and the first differing byte |
+| `tools/lz77.py` | Packs code that the original has LZ77-compressed (`PACKED_CODE` in `configure.py`: the mixer's inner loops, `src/sound/mixer_iwram.s`) |
 | `tools/disasm.py` | The disassembler behind `asm/`; `tools/disasm.py FUNC` prints one function |
 | `tools/progress.py`, `tools/progress_svg.py` | Summary of `build/report.json`, and the pictures of the README |
