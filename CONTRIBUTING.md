@@ -13,8 +13,8 @@ style the code follows.
 2. **The ROM stays identical.** After every change `tools/bin/ninja` has to print `mlss.gba: OK (fa2314c2…)`.
    If you changed anything in `config/`, `tools/bin/ninja expected` has to be OK as well.
 3. **No tricks to force a match.** No inline assembly, no `register` variables, `asm("")`, `volatile` or dummy
-   variables. The few that are still there are leftovers: remove them, do not add any. If a nicer version does
-   not match after a few attempts, leave the old one.
+   variables: there are none, and none are needed. A few `goto`s and `do { } while (0)` are leftovers. If a nicer
+   version does not match after a few attempts, leave the old one.
 
 ## Changing a function
 

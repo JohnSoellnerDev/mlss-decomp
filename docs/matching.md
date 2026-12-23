@@ -10,8 +10,8 @@ function or a macro has nearly always replaced it.
 
 The original was probably C++, written like C: objects begin with the table of their class, a few classes have a
 virtual base (`FieldScript`), fields are read through small inline getters, unsigned bit fields are compared
-the way only the C++ front end does it, and objects are made with `new` (see below for both). For the code it
-hardly matters, so this is C.
+the way only the C++ front end does it, truth values are one byte (`bool`), and objects are made with `new` (see
+below for all of them). For the code it hardly matters, so this is C.
 
 ## Types and fields
 
@@ -32,6 +32,26 @@ hardly matters, so this is C.
 - agbcc is a C89 compiler with few extensions: no anonymous unions or structs, declarations at the start of
   a block.
 
+- A narrow parameter that is read as a whole word in some places and as a halfword in others is mostly just a
+  `u16`/`s16` parameter. A second variable (`s32 xArg; s16 x = xArg;`) is hardly ever needed.
+
+## Truth values
+
+`bool` (`include/global.h`) is the type of C++: one byte, and `true` and `false` have this type as well.
+
+- A function that returns a `bool` does not narrow its result; every caller does (`lsls r0, #24; cmp r0, #0`).
+- `bool` made from a value that is only known as a number: `if (x) x = 1; return x;`
+  (`cmp; beq; movs #1`), which is what `return x != 0;` of C++ became.
+- A getter `static inline bool f(x) { return x->flag != 0; }` gives `(byte >> n) & 1`, one with `!x->flag`
+  `((byte >> n) ^ 1) & 1`. The 1 is a byte and is not shared with another 1 of the function: when the original
+  loads a 1 although one is at hand, the flag comes from such a getter (`room_is_underwater`,
+  `box_not_in_mask`).
+- A `bool` parameter is passed as a byte, on the stack with `strb`. C widens it, so those parameters have the types
+  `BoolArg` and `BoolSlotArg` of `include/struct/stack_arg.h`. They differ in what is worked out first, the value or
+  its place on the stack.
+- `(bool)(v & 1) ? A : 0` is `v & 1 ? A : 0` with two instructions more until the loops have been handled: enough to
+  keep a constant in the loop, or to change how often the loop is unrolled (`MT_TWIST` in `src/math/mt19937.c`).
+
 ## Bit fields
 
 - Bit fields are laid out from bit 0 upwards. The base type decides about the code: `u32 x : 3` is read
@@ -49,6 +69,9 @@ hardly matters, so this is C.
   of `u8` fields a plain `field == CONSTANT` does it. In a struct of words the field has to be declared with plain
   `unsigned` and compared with an unsigned constant (`turns.weight != 0u`), or with plain `int` and an int;
   the names `u32` and `s32` are other types to the compiler and give the shifts.
+- A field that holds a number is often `u32 x : n` in the original. `p->field = v` and `p->field + 1` then need no
+  casts and no helpers that pack nibbles (`struct TextPrinter`). Compared with a constant it wants an unsigned one:
+  `p->colour > 14u`.
 - Conditions on neighbouring fields are merged into one test of the byte or word: `!a.hold && !a.hidden`,
   `stop == 0 && swings == 0`, `animDone && !hidden`, and also `a->x != b->x || a->y != b->y` on two `s16`. A mask over
   several fields in the original is such a condition.
@@ -105,7 +128,8 @@ hardly matters, so this is C.
 - A search loop that ends in the middle is often an inline function that leaves with `return`; `break` gives other
   code (`dma_queue_fill_gap` in `src/system/dma_queue.c`).
 - A constant that is used once per pass is moved in front of a short loop and stays in a loop of about 27 or more
-  instructions. Masks that an inline function applies to its own parameter (`u &= MASK; return u;`) add
+  instructions (in `loop.c`: only if `26 * uses * lifetime` is not less than the number of instructions). How many
+  copies a loop is unrolled to depends on that number as well (at most 100 instructions altogether). Masks that an inline function applies to its own parameter (`u &= MASK; return u;`) add
   instructions to that count which are gone in the end.
 - Variables used in a loop count more in the choice of registers, the deeper the loop. A function that matches with
   `goto` and differs with loops only in its registers was probably written with `goto` (`track_step` in
@@ -167,6 +191,12 @@ hardly matters, so this is C.
   the function.
 - A `do { } while (0)` counts as a loop: what is used in it gets a higher priority, and values read before it are read
   again after it. If a statement matches only in such a wrapper, it came from a macro. Those places have a comment.
+- A value that is worked out in one block and goes straight into an argument register gets that register from
+  the start. If a variable that is set more than once takes the sum, this hint is gone and the terms land in
+  other registers: `place = tileY * 32 + tileX; …; place = vram + place` in `text_layer_copy_maps`.
+- A small inline function (`glyph_width`, `glyph_advance` in `src/text/text_printer.c`) adds instructions that are
+  gone in the end, but make the variables of the caller live longer and so change the order in which they get
+  their registers. Nearly every `register` variable that was here once became unnecessary this way.
 - A pointer to a field in a variable of its own is loaded once; the field written out at every use lets the
   compiler share the address.
 - A local array that nothing uses still gets space on the stack (`s32 unused[4]` in `virus_wander` in
@@ -177,5 +207,5 @@ hardly matters, so this is C.
 - A value sits in r2 although r0 is free: it is still used further down by code that left no instruction. A store
   that writes back what is already in memory is dropped only after the registers are given out: in
   `if (thread->returnPc == 0) { …; thread->returnPc = 0; }` nothing is left of the assignment but the register.
-- What stays is in the code with a short comment: a few `goto`s, `register` variables and `do { } while (0)`
-  for which nobody has found the natural form yet. Corrections are welcome.
+- What stays is in the code with a short comment: a few `goto`s and `do { } while (0)` for which nobody has
+  found the natural form yet. Corrections are welcome.
