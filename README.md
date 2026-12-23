@@ -31,7 +31,7 @@ Linux (x86-64) with a C compiler, `make`, `curl`, `git`, `xz`, `unzip` and Pytho
 ```sh
 tools/setup.sh                 # agbcc, binutils, ninja, objdiff, capstone into tools/ (a few minutes, once)
 cp /path/to/your/rom.gba baserom.gba
-python3 configure.py           # the first time also disassembles the ROM into asm/ (about a minute)
+python3 configure.py           # the first time also disassembles the ROM into asm/ (up to a minute)
 tools/bin/ninja                # builds mlss.gba and checks it: "mlss.gba: OK (fa2314c2…)"
 ```
 

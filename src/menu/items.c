@@ -1,4 +1,3 @@
-/* agbcc: -fno-builtin */
 /* Items: what a block gives, the lists in the menus, which bro needs one, and what using it does. */
 
 #include <string.h>

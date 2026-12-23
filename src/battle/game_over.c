@@ -1,4 +1,3 @@
-/* agbcc: -fno-builtin */
 /* The end of a lost battle: the text falls down, a wipe closes, and the game over screen follows. */
 
 #include "global.h"

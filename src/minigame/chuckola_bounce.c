@@ -1,4 +1,3 @@
-/* agbcc: -fno-builtin */
 /* "Chuckola Bounce": the bros carry a barrel around and catch the Chuckoroks that are thrown in. */
 
 #include "global.h"

@@ -1,4 +1,3 @@
-/* agbcc: -fno-builtin */
 /* The level up: the bro jumps, his stats are raised, and a roulette adds a bonus to the one the player
  * chooses. */
 

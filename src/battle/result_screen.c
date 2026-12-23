@@ -1,4 +1,3 @@
-/* agbcc: -fno-builtin */
 /* After a battle is won: the bros walk up, and the experience and the coins are counted. */
 
 #include "global.h"

@@ -1,4 +1,3 @@
-/* agbcc: -fno-builtin */
 /* A canvas of tiles on a background: lines, dots, rectangles and triangles. */
 
 #include "global.h"

@@ -1,4 +1,3 @@
-/* agbcc: -fno-builtin */
 /* The picture that zooms in and spins on BG2. */
 
 #include <string.h>

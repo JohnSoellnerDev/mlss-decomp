@@ -1,4 +1,3 @@
-/* agbcc: -fno-builtin */
 /* The variables and flags of the scripts, the reader that fetches a command with its arguments, and which
  * bros attacks the bros may use. */
 

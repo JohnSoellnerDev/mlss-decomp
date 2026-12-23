@@ -1,4 +1,3 @@
-/* agbcc: -fno-builtin */
 /* Attacks of Popple: he steals, rushes at a hero, throws things or uses an item. */
 
 #include "global.h"

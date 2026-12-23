@@ -1,4 +1,3 @@
-/* agbcc: -fno-builtin */
 /* The sprites of the pause menu, made anew for each page. */
 
 #include "global.h"

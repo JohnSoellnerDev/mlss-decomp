@@ -1,4 +1,3 @@
-/* agbcc: -fno-builtin */
 /* What the menus draw alike: numbers, coins and time, portraits, levels, the stats with another piece of gear
  * on, single sprites; and how the pause menu is opened. */
 

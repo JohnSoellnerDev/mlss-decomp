@@ -1,4 +1,3 @@
-/* agbcc: -fno-builtin */
 /* Gear: putting it on, the lists of it, what its bonuses do, and how many points an item gives back. */
 
 #include <string.h>

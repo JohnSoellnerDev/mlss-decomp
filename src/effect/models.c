@@ -1,4 +1,3 @@
-/* agbcc: -fno-builtin */
 /* Models of triangles drawn as affine sprites, and a grid of cells. */
 
 #include "global.h"

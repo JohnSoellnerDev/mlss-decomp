@@ -1,4 +1,3 @@
-/* agbcc: -fno-builtin */
 /* The credits: pictures and sprites run by a script, and the names that scroll over them. */
 
 #include "global.h"

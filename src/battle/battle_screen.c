@@ -1,4 +1,3 @@
-/* agbcc: -fno-builtin */
 /* Tiles, palettes and fades of the battle's screen. */
 
 #include "global.h"

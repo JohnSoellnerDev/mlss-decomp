@@ -1,4 +1,3 @@
-/* agbcc: -fno-builtin */
 /* The frames of the text boxes (speech, shout, plaque) and their pointers. */
 
 #include "global.h"

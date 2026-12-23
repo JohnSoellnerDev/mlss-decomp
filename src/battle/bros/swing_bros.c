@@ -1,4 +1,3 @@
-/* agbcc: -fno-builtin */
 /* Swing Bros. (gMarioBrosAttacks[1]): Luigi runs to Mario, who grabs him (A) and swings him round while A is
  * held; letting go throws him at the marked enemy, and B on arrival makes it a good hit. In the advanced
  * form Mario jumps after him, and both drop on the target and squash it. */

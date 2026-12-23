@@ -54,7 +54,8 @@ a macro has nearly always replaced it.
 
 - `-funroll-loops` is on: a loop with a constant count shows up as copies of its body, one with a variable
   count as four copies with a jump into the middle. Write the plain loop
-  (`rope_middle_z` in `src/minigame/border_jump.c`, `tile_window_clear_rect` in `src/battle/tile_window.c`); never unroll by hand. Entry-by-entry code is usually a `for` over an array.
+  (`rope_middle_z` in `src/minigame/border_jump.c`, `tile_window_clear_rect` in `src/battle/tile_window.c`);
+  never unroll by hand. Entry-by-entry code is usually a `for` over an array.
 - A loop whose counter agbcc cannot analyse is not unrolled: `u8 i` stays one body, `s32 i` becomes copies.
 - A counter that runs down to 0 and is not used in the body is a loop that counts up, reversed by the
   compiler.
@@ -80,6 +81,8 @@ a macro has nearly always replaced it.
   (`include/struct/stack_arg.h`).
 - Routines that are copied to IWRAM are called as `base + (routine - start of the block)`:
   `MATH_ROUTINE` and `MEM_ROUTINE` in `include/system/ram_routines.h`.
+- `bl memcpy` with a constant size is a `memcpy` in a file compiled with `-fno-builtin`: the first line of such a
+  file is `/* agbcc: -fno-builtin */` (`tools/agbcc.py`). An assignment of the struct becomes `ldmia`/`stmia`.
 - `bl _call_via_rN` is a call through a function pointer, `__divsi3`, `__modsi3` and the like are `/` and `%`,
   `__muldf3` and friends `double` arithmetic, `__muldi3` and `__lshrdi3` `long long`.
 
@@ -90,7 +93,8 @@ a macro has nearly always replaced it.
   the first or it does not.
 - A pointer to a field in a variable of its own is loaded once; the field written out at every use lets the
   compiler share the address.
-- A local array that nothing uses still gets space on the stack (`s32 unused[4]` in `virus_wander` in `src/field/enemies/laser_snifit_virus.c`).
+- A local array that nothing uses still gets space on the stack (`s32 unused[4]` in `virus_wander` in
+  `src/field/enemies/laser_snifit_virus.c`).
 - A register that is read on a path that never set it is an uninitialised variable in the original.
 - What stays is in the code with a short comment: a few `goto`s, `register` variables and `do { } while (0)`
   for which nobody has found the natural form yet. Corrections are welcome.

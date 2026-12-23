@@ -1,4 +1,3 @@
-/* agbcc: -fno-builtin */
 /* A test screen for the moving palettes. */
 
 #include "global.h"

@@ -1,4 +1,3 @@
-/* agbcc: -fno-builtin */
 /* The keys on each page of the pause menu: overview, items, gear, status and map. */
 
 #include "global.h"

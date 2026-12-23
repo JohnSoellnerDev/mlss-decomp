@@ -1,4 +1,3 @@
-/* agbcc: -fno-builtin */
 /* The routines that run in RAM are copied there at the start; and two short helpers */
 
 #include "global.h"

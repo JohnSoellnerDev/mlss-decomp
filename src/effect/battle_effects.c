@@ -1,4 +1,3 @@
-/* agbcc: -fno-builtin */
 /* The effects of a battle: effect scripts (gEffectScriptTable), particles, a shape of light, and pictures on
  * BG2. */
 

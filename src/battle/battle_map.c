@@ -1,4 +1,3 @@
-/* agbcc: -fno-builtin */
 /* The map a battle takes place on: camera, and points of the ground on the screen. */
 
 #include "global.h"

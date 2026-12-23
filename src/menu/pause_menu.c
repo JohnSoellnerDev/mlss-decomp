@@ -1,4 +1,3 @@
-/* agbcc: -fno-builtin */
 /* The pause menu: opening and closing it, loading its graphics in steps, and running the page that is
  * open. */
 

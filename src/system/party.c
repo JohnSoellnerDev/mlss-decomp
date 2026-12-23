@@ -1,4 +1,3 @@
-/* agbcc: -fno-builtin */
 /* The party (gParty): a new one, giving things to it, and the stats with the gear counted in. */
 
 #include "global.h"

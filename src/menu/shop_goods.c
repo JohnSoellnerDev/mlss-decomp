@@ -1,4 +1,3 @@
-/* agbcc: -fno-builtin */
 /* What a shop sells and buys for how much, the texts of its menu, and how it is opened. */
 
 #include "global.h"

@@ -1,4 +1,3 @@
-/* agbcc: -fno-builtin */
 /* The view of the pause menu: moving its sprites (struct TweenEntry), drawing them, and the short functions
  * of the menu. */
 

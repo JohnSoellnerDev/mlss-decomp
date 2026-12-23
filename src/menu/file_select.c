@@ -1,4 +1,3 @@
-/* agbcc: -fno-builtin */
 /* The screen with the three save slots at the start of the game: play, copy and erase; and the lines of text,
  * tiles and graphics it shares with the save menu. */
 

@@ -1,4 +1,3 @@
-/* agbcc: -fno-builtin */
 /* Fades of whole palettes, and moving palettes of the ROM in their slots (struct PaletteFader). */
 
 #include "global.h"

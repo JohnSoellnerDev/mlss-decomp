@@ -1,4 +1,3 @@
-/* agbcc: -fno-builtin */
 /* The core of the battle: numbers that pop up, the VBlank and scanline tasks, how the bros and enemies are
  * hurt, the contact list, button and word sprites, and the task lists. */
 

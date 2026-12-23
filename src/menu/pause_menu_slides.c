@@ -1,4 +1,3 @@
-/* agbcc: -fno-builtin */
 /* How the pause menu goes from one page to another: the slider, the layers that move in and out, and the
  * round window. */
 

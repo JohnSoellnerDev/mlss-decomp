@@ -1,4 +1,3 @@
-/* agbcc: -fno-builtin */
 /* The save menu in the game: choosing a slot, writing it block by block, and the copy to it. */
 
 #include <string.h>

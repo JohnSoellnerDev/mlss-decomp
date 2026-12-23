@@ -1,4 +1,3 @@
-/* agbcc: -fno-builtin */
 /* The scene in which one bro has found out the advanced form of a bros attack and tells the other. */
 
 #include "global.h"

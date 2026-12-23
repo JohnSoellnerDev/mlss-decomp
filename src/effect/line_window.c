@@ -1,4 +1,3 @@
-/* agbcc: -fno-builtin */
 /* Shaped windows and wavy lines made during HBlank. */
 
 #include "global.h"

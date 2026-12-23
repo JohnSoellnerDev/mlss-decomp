@@ -1,4 +1,3 @@
-/* agbcc: -fno-builtin */
 /* When a battle is over: the bros' sprites, the icons of what they got, and the texts of the hints. */
 
 #include "global.h"

@@ -1,4 +1,3 @@
-/* agbcc: -fno-builtin */
 /* The menu of a shop: buying, selling, and putting on what was bought. */
 
 #include <string.h>

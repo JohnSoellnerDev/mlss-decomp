@@ -1,4 +1,3 @@
-/* agbcc: -fno-builtin */
 /* The texts of the pause menu: names, descriptions and labels of the page that is shown. */
 
 #include "global.h"

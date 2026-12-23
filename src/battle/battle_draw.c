@@ -1,4 +1,3 @@
-/* agbcc: -fno-builtin */
 /* The picture a battler shows for what it does, and helpers for single OBJs, texts and numbers in tiles, the
  * boxes and palettes of battlers, and the list of the sprites that are drawn (gModelCtx). */
 

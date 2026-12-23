@@ -1,4 +1,3 @@
-/* agbcc: -fno-builtin */
 /* The short states of a battle, one after the other as the game has them: of the hint scene, the level up,
  * the end of the battle, a turn, and of battlers that are knocked out, poisoned or healed. */
 

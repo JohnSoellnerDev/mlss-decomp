@@ -1,4 +1,3 @@
-/* agbcc: -fno-builtin */
 /* Script commands: text boxes, the screen timer and the bros' stats. */
 
 #include "global.h"

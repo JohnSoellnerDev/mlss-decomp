@@ -1,4 +1,3 @@
-/* agbcc: -fno-builtin */
 /* What comes with the texts: emotes, names and numbers put into a text, how large a text is, the sound of
  * typing, and opening and closing it all. */
 

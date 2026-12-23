@@ -1,4 +1,3 @@
-/* agbcc: -fno-builtin */
 /* "Border Jump": the bros jump over the rope that the two turners swing. */
 
 #include "global.h"

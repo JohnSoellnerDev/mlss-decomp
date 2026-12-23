@@ -1,4 +1,3 @@
-/* agbcc: -fno-builtin */
 /* The debug menu: start the game, test palettes, choose a save slot. */
 
 #include "global.h"

@@ -1,4 +1,3 @@
-/* agbcc: -fno-builtin */
 /* How a battle begins: the steps of its setup, the openings, and what gets loaded for an attack, an item or
  * an effect. */
 

@@ -1,4 +1,3 @@
-/* agbcc: -fno-builtin */
 /* Interpolation, smoothstep, random roll, three-component vector helpers and small object field
  * getters. */
 

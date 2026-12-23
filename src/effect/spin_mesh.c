@@ -1,4 +1,3 @@
-/* agbcc: -fno-builtin */
 /* A chain of links, and the lit, spinning meshes. */
 
 #include <string.h>

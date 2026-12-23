@@ -1,4 +1,3 @@
-/* agbcc: -fno-builtin */
 /* The saved data in the EEPROM: slots, options and records with their checksums, the party of a new game, and
  * the names of the areas. */
 

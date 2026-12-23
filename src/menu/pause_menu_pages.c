@@ -1,4 +1,3 @@
-/* agbcc: -fno-builtin */
 /* How the sprites of each page of the pause menu are drawn: portraits, numbers, icons, lists. */
 
 #include <string.h>

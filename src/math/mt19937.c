@@ -1,4 +1,3 @@
-/* agbcc: -fno-builtin */
 /* The game's random number generator, a Mersenne Twister (MT19937). */
 
 #include "global.h"
@@ -22,11 +21,11 @@ struct Mt19937
     u32 *next;              /* next state word to temper and return */
 };
 
-/*
- * Returns the next 32-bit random number of the Mersenne Twister (MT19937),
- * regenerating all MT_N state words first once they are used up.
- * (The dead "= 0" initializers keep each mask inside its loop.)
- */
+/* Returns the next 32-bit random number. Once the state words are used up, all of them are made anew first.
+   This is the code its authors published in 2002 (mt19937ar-cok.c); the bodies of the two loops say
+       *word = word[MT_M] ^ MT_TWIST(word[0], word[1]);
+       *word = word[MT_M - MT_N] ^ MT_TWIST(word[0], word[1]);
+   and are spelled out only because the compiler moves the masks out of the loops otherwise (hence the "= 0"). */
 u32 mt19937_next(void)
 {
     u32 y;

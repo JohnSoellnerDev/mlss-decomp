@@ -1,4 +1,3 @@
-/* agbcc: -fno-builtin */
 /* 4x4 matrices: product, scaling, turning and moving. */
 
 #include "global.h"

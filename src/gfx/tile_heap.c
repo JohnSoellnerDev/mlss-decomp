@@ -1,4 +1,3 @@
-/* agbcc: -fno-builtin */
 /* A heap of tiles in VRAM: taking and giving back runs of tiles. */
 
 #include "global.h"
