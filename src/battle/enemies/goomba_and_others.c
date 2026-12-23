@@ -443,19 +443,19 @@ void fighter_fly_hop_halfway(struct Actor *obj)
 }
 
 /* One frame of a hop to the target; the Fighter Fly waits there for some frames. */
-#define FIGHTER_FLY_FALL(obj, frames, next)  \
-    {                                        \
-        (obj)->dh += (obj)->dhStep;          \
-        add_velocity(obj);                   \
-        if ((obj)->targetZ >= (obj)->posZ)   \
-        {                                    \
-            sprite_set_action(obj, 4, 0, 0); \
-            (obj)->posX = (obj)->targetX;    \
-            (obj)->posY = (obj)->targetY;    \
-            (obj)->posZ = (obj)->targetZ;    \
-            (obj)->timer = frames;           \
-            (obj)->state = next;             \
-        }                                    \
+#define FIGHTER_FLY_FALL(obj, frames, next)                  \
+    {                                                        \
+        (obj)->dh += (obj)->dhStep;                          \
+        add_velocity(obj);                                   \
+        if ((obj)->targetZ >= (obj)->posZ)                   \
+        {                                                    \
+            sprite_set_action(obj, FIGHTER_FLY_WAITS, 0, 0); \
+            (obj)->posX = (obj)->targetX;                    \
+            (obj)->posY = (obj)->targetY;                    \
+            (obj)->posZ = (obj)->targetZ;                    \
+            (obj)->timer = frames;                           \
+            (obj)->state = next;                             \
+        }                                                    \
     }
 
 void fighter_fly_hop_halfway_fly(struct Actor *obj)
