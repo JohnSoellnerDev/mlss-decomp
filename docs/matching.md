@@ -87,6 +87,9 @@ a macro has nearly always replaced it.
 - `switch` with neighbouring cases compares with the outer bounds, an `if` chain does not; with enough
   cases it becomes a jump table. Nested `if`s that will not match are often a `switch`.
 - The same last statement in both branches is written out twice; the compiler merges it.
+- Equal ends of branches are merged, but not a whole block with branches of its own that is written twice: the
+  compiler stops at the labels it made while merging. A jump to the start of such a block is a `goto` in the
+  original (`cmd_change_goods`).
 - Two `return FALSE;` are merged as well. One that stays on its own in the original returns a variable that is
   FALSE since the start (`s8 changed = FALSE;` in `battle_change_goods`).
 - `a ? x & A : x & B` for a button that depends on something matches where `x & (a ? A : B)` does not.
@@ -130,8 +133,8 @@ a macro has nearly always replaced it.
 - A register that is read on a path that never set it is an uninitialised variable in the original.
 - Nothing uses r0 after a call until the end of the function, not even for short-lived values: the function is
   declared with a result but has no `return`, so r0 counts as in use (`pause_title_wave_step`).
-- What stays is in the code with a short comment: a few `goto`s, `register` variables and `do { } while (0)`
-  for which nobody has found the natural form yet. Corrections are welcome.
 - A value sits in r2 although r0 is free: it is still used further down by code that left no instruction. A store
   that writes back what is already in memory is dropped only after the registers are given out: in
   `if (thread->returnPc == 0) { …; thread->returnPc = 0; }` nothing is left of the assignment but the register.
+- What stays is in the code with a short comment: a few `goto`s, `register` variables and `do { } while (0)`
+  for which nobody has found the natural form yet. Corrections are welcome.
