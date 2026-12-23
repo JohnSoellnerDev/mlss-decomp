@@ -315,4 +315,34 @@ static inline s32 axis_length(s32 delta)
     return delta;
 }
 
+/* The bro an enemy goes for: the active one, or the leader if none is active. */
+#define FIND_ABLE_BRO(room, bro, broIndex)        \
+    {                                             \
+        if (!room_find_able_bro(room, &broIndex)) \
+            broIndex = (room)->leader;            \
+        bro = room_entry(room, broIndex);         \
+    }
+
+/* The same, and the enemy turns to it. */
+#define FACE_ABLE_BRO(room, enemy, bro, broIndex, dir8)                                   \
+    {                                                                                     \
+        FIND_ABLE_BRO(room, bro, broIndex);                                               \
+        dir8 = vector_dir8_u16((bro)->posX - (enemy)->posX, (bro)->posY - (enemy)->posY); \
+        if (dir8 != (enemy)->dir)                                                         \
+            obj_set_dir(enemy, dir8);                                                     \
+    }
+
+/* Before a move to a target: keeps where it began and makes a relative target a place on the map. */
+#define MOVE_FROM_HERE(enemy, mode, targetX, targetY)     \
+    {                                                     \
+        (enemy)->ai.moveFromX = TO_PIXELS((enemy)->posX); \
+        (enemy)->ai.moveFromY = TO_PIXELS((enemy)->posY); \
+        (enemy)->ai.moveFromZ = TO_PIXELS(OBJ_Z(enemy));  \
+        if (mode == MOVE_RELATIVE)                        \
+        {                                                 \
+            targetX += (enemy)->posX;                     \
+            targetY += (enemy)->posY;                     \
+        }                                                 \
+    }
+
 #endif /* GUARD_ENEMY_ENEMY_MOTION_H */

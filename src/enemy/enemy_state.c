@@ -136,11 +136,7 @@ void laser_snifit_start_align(struct Room *room, struct FieldObj *enemy, struct 
     u8 broIndex;
     struct FieldObj *bro;
 
-    if (room_find_able_bro(room, &broIndex) == 0)
-    {
-        broIndex = room->leader;
-    }
-    bro = room_entry(room, broIndex);
+    FIND_ABLE_BRO(room, bro, broIndex);
     switch (OBJ_ANIM_DIR(enemy))
     {
     case DIR4_UP:
@@ -250,9 +246,7 @@ void laser_snifit_align(struct Room *room, struct FieldObj *enemy, struct EnemyS
     if (enemy_check_move(room, enemy) == 1)
     {
         enemy_walk_step(enemy);
-        if (room_find_able_bro(room, &broIndex) == 0)
-            broIndex = room->leader;
-        bro = room_entry(room, broIndex);
+        FIND_ABLE_BRO(room, bro, broIndex);
         switch (OBJ_ANIM_DIR(enemy))
         {
         case DIR4_UP:
@@ -664,15 +658,7 @@ void enemy_start_walk(struct FieldObj *enemy, u8 mode, s32 targetX, s32 targetY)
     s32 stepX;
     s32 stepY;
 
-    enemy->ai.moveFromX = TO_PIXELS(enemy->posX);
-    enemy->ai.moveFromY = TO_PIXELS(enemy->posY);
-    enemy->ai.moveFromZ = TO_PIXELS(OBJ_Z(enemy));
-
-    if (mode == MOVE_RELATIVE)
-    {
-        targetX += enemy->posX;
-        targetY += enemy->posY;
-    }
+    MOVE_FROM_HERE(enemy, mode, targetX, targetY);
     enemy->moveStartX = enemy->posX;
     enemy->moveStartY = enemy->posY;
     enemy->moveDestX = targetX;
@@ -725,14 +711,7 @@ void enemy_start_straight_move(struct FieldObj *enemy, u8 mode, s32 targetX, s32
     s32 quarterX;
     s32 quarterY;
 
-    enemy->ai.moveFromX = TO_PIXELS(enemy->posX);
-    enemy->ai.moveFromY = TO_PIXELS(enemy->posY);
-    enemy->ai.moveFromZ = TO_PIXELS(OBJ_Z(enemy));
-    if (mode == MOVE_RELATIVE)
-    {
-        targetX += enemy->posX;
-        targetY += enemy->posY;
-    }
+    MOVE_FROM_HERE(enemy, mode, targetX, targetY);
     enemy->moveStartX = enemy->posX;
     enemy->moveStartY = enemy->posY;
     enemy->moveDestX = targetX;

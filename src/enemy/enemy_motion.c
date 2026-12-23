@@ -36,15 +36,7 @@ void enemy_start_boomerang(struct FieldObj *enemy, u8 mode, s32 targetX, s32 tar
 {
     s32 dist;
 
-    enemy->ai.moveFromX = TO_PIXELS(enemy->posX);
-    enemy->ai.moveFromY = TO_PIXELS(enemy->posY);
-    enemy->ai.moveFromZ = TO_PIXELS(OBJ_Z(enemy));
-
-    if (mode == 1)
-    {
-        targetX += enemy->posX;
-        targetY += enemy->posY;
-    }
+    MOVE_FROM_HERE(enemy, mode, targetX, targetY);
     enemy->moveDestX = enemy->posX;
     enemy->moveDestY = enemy->posY;
     enemy->moveStartX = targetX;
@@ -72,15 +64,7 @@ void enemy_start_accel_move(struct FieldObj *enemy, u8 mode, s32 targetX, s32 ta
     s32 vx;
     s32 vy;
 
-    enemy->ai.moveFromX = TO_PIXELS(enemy->posX);
-    enemy->ai.moveFromY = TO_PIXELS(enemy->posY);
-    enemy->ai.moveFromZ = TO_PIXELS(OBJ_Z(enemy));
-
-    if (mode == 1)
-    {
-        targetX += enemy->posX;
-        targetY += enemy->posY;
-    }
+    MOVE_FROM_HERE(enemy, mode, targetX, targetY);
     enemy->moveStartX = 0;
     enemy->moveStartY = 0;
     enemy->moveDestX = targetX;
@@ -1008,11 +992,7 @@ void enemy_start_dash(struct Room *room, struct FieldObj *enemy, struct EnemySte
     u8 broIndex;
     struct FieldObj *bro;
 
-    if (!room_find_able_bro(room, &broIndex))
-    {
-        broIndex = room->leader;
-    }
-    bro = room_entry(room, broIndex);
+    FIND_ABLE_BRO(room, bro, broIndex);
     enemy_start_straight_move(enemy, MOVE_ABSOLUTE, bro->posX, bro->posY);
     enemy_straight_move_step(enemy);
     enemy->ai.busy = 1;
@@ -2341,72 +2321,37 @@ void enemy_set_fall(struct FieldObj *enemy, s32 speed, s32 gravity)
 }
 
 /* One frame of a move that is counted in frames (chuck_guy_start_wander). Returns 0 once it is over. */
+static inline u32 step_timed_move(struct FieldObj *enemy)
+{
+    u32 framesLeft;
+
+    if (enemy->moveTime == 0)
+        return 0;
+    enemy->posX += enemy->speedX;
+    enemy->posY += enemy->speedY;
+    framesLeft = enemy->moveTime - 1;
+    enemy->moveTime = framesLeft;
+    return (0u - (u16)framesLeft) >> 31; /* 1 while frames are left */
+}
+
 u32 enemy_move_step_1(struct FieldObj *enemy)
 {
-    u32 moving;
-    if (enemy->moveTime == 0)
-        moving = 0;
-    else
-    {
-        u32 framesLeft;
-        enemy->posX += enemy->speedX;
-        enemy->posY += enemy->speedY;
-        framesLeft = enemy->moveTime - 1;
-        enemy->moveTime = framesLeft;
-        moving = (0u - (u16)framesLeft) >> 31;
-    }
-    return moving;
+    return step_timed_move(enemy);
 }
 
 u8 enemy_move_step_2(struct FieldObj *enemy)
 {
-    u32 moving;
-    if (enemy->moveTime == 0)
-        moving = 0;
-    else
-    {
-        u32 framesLeft;
-        enemy->posX += enemy->speedX;
-        enemy->posY += enemy->speedY;
-        framesLeft = enemy->moveTime - 1;
-        enemy->moveTime = framesLeft;
-        moving = (0u - (u16)framesLeft) >> 31;
-    }
-    return moving;
+    return step_timed_move(enemy);
 }
 
 u8 enemy_move_step_3(struct FieldObj *enemy)
 {
-    u32 moving;
-    if (enemy->moveTime == 0)
-        moving = 0;
-    else
-    {
-        u32 framesLeft;
-        enemy->posX += enemy->speedX;
-        enemy->posY += enemy->speedY;
-        framesLeft = enemy->moveTime - 1;
-        enemy->moveTime = framesLeft;
-        moving = (0u - (u16)framesLeft) >> 31;
-    }
-    return moving;
+    return step_timed_move(enemy);
 }
 
 u8 enemy_move_step_4(struct FieldObj *enemy)
 {
-    u32 moving;
-    if (enemy->moveTime == 0)
-        moving = 0;
-    else
-    {
-        u32 framesLeft;
-        enemy->posX += enemy->speedX;
-        enemy->posY += enemy->speedY;
-        framesLeft = enemy->moveTime - 1;
-        enemy->moveTime = framesLeft;
-        moving = (0u - (u16)framesLeft) >> 31;
-    }
-    return moving;
+    return step_timed_move(enemy);
 }
 
 /* The same for a move through the air (enemy_start_move_xyz). */
@@ -3194,12 +3139,7 @@ void beanie_chase(struct Room *room, struct FieldObj *enemy)
     u8 broIndex;
     s32 dir;
 
-    if (!room_find_able_bro(room, &broIndex))
-        broIndex = room->leader;
-    bro = room_entry(room, broIndex);
-    dir = vector_dir8_u16(bro->posX - enemy->posX, bro->posY - enemy->posY);
-    if (dir != enemy->dir)
-        obj_set_dir(enemy, dir);
+    FACE_ABLE_BRO(room, enemy, bro, broIndex, dir);
 
     steps = &ai->steps;
     steps->now(room, enemy, steps);
@@ -3270,14 +3210,7 @@ void beanie_zone_chase(struct Room *room, struct FieldObj *enemy)
     struct EnemySteps *steps;
     struct FieldObjAi *ai = &enemy->ai;
 
-    if (!room_find_able_bro(room, &broIndex))
-    {
-        broIndex = room->leader;
-    }
-    bro = room_entry(room, broIndex);
-    heading = vector_dir8_u16(bro->posX - enemy->posX, bro->posY - enemy->posY);
-    if (heading != enemy->dir)
-        obj_set_dir(enemy, heading);
+    FACE_ABLE_BRO(room, enemy, bro, broIndex, heading);
 
     steps = &ai->steps;
     steps->now(room, enemy, steps);

@@ -1217,16 +1217,7 @@ void pestnut_chase(struct Room *room, struct FieldObj *enemy)
     s32 dir;
     struct EnemySteps *steps;
 
-    if (!room_find_able_bro(room, &broIndex))
-    {
-        broIndex = room->leader;
-    }
-    bro = room_entry(room, broIndex);
-    dir = vector_dir8_u16(bro->posX - enemy->posX, bro->posY - enemy->posY);
-    if (dir != enemy->dir)
-    {
-        obj_set_dir(enemy, dir);
-    }
+    FACE_ABLE_BRO(room, enemy, bro, broIndex, dir);
     steps = &ai->steps;
     steps->now(room, enemy, steps);
     if (ai->ready)
@@ -1521,11 +1512,7 @@ void pestnut_start_dash(struct Room *room, struct FieldObj *enemy, struct EnemyS
     u8 broIndex;
     struct FieldObj *bro;
 
-    if (!room_find_able_bro(room, &broIndex))
-    {
-        broIndex = room->leader;
-    }
-    bro = room_entry(room, broIndex);
+    FIND_ABLE_BRO(room, bro, broIndex);
     enemy_start_straight_move(enemy, MOVE_ABSOLUTE, bro->posX, bro->posY);
     enemy_straight_move_step(enemy);
     enemy->ai.busy = 1;
@@ -1644,19 +1631,9 @@ void laser_snifit_face_bro(struct Room *room, struct FieldObj *enemy)
     struct FieldObjAi *bodyAi = &enemy->u.enemy.body->ai;
     struct FieldObj *bro;
     s32 dir;
-
     struct EnemySteps *steps;
 
-    if (!room_find_able_bro(room, &broIndex))
-    {
-        broIndex = room->leader;
-    }
-    bro = room_entry(room, broIndex);
-    dir = vector_dir8_u16(bro->posX - enemy->posX, bro->posY - enemy->posY);
-    if (dir != enemy->dir)
-    {
-        obj_set_dir(enemy, dir);
-    }
+    FACE_ABLE_BRO(room, enemy, bro, broIndex, dir);
     steps = &ai->steps;
     steps->now(room, enemy, steps);
     if (bodyAi->steps.now != NULL)
@@ -1746,11 +1723,7 @@ void laser_snifit_line_up(struct Room *room, struct FieldObj *enemy)
         struct FieldObj *bro;
         const s8 *edge = &((const struct HuntParams *)ai->rec)->attack.left;
 
-        if (!room_find_able_bro(room, &broIndex))
-        {
-            broIndex = room->leader;
-        }
-        bro = room_entry(room, broIndex);
+        FIND_ABLE_BRO(room, bro, broIndex);
         ENEMY_EDGES_TO_PIXELS(sightBox, edge);
         if (!TOUCHES_BOX(sightBox, enemy, bro))
         {
