@@ -213,8 +213,7 @@ void chain_balls_swing(struct Actor *obj)
         play_sound(0x47, -1);
 
     for (member = obj->part; !(member->template->status & IS_MAIN_PART); member = member->link)
-    {
-    }
+        ;
 
     angle = obj->targetX;
     if (angle > 0 && angle < 0x5800 && obj->dy < 0)

@@ -929,8 +929,7 @@ void load_attack_sprites(struct Actor *obj)
 
     if (cursor == NULL)
         return;
-    item = base[1];
-    cursor++;
+    item = *cursor++;
     LOAD_SPRITE_LIST(cursor, item)
 }
 
@@ -942,8 +941,7 @@ void load_actor_sprites(struct Actor *obj)
 
     if (cursor == NULL)
         return;
-    id = *cursor;
-    cursor++;
+    id = *cursor++;
     LOAD_SPRITE_LIST(cursor, id)
 }
 

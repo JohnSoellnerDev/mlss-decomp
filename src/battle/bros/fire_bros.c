@@ -112,7 +112,7 @@ void fire_bros_line_up(struct Actor *self)
                      0, -1);
         path_set_speed(luigi, 0x200);
     }
-    luigi->targetY = (target->baseY / 0x100 << 16) | (u16)(luigi->baseY / 0x100);
+    luigi->targetY = PATH_BETWEEN(luigi->baseY / 0x100, target->baseY / 0x100);
     HERO_REST_AND_END(luigi);
     if (ACTOR_ACTIVE(mario))
     {
@@ -120,7 +120,7 @@ void fire_bros_line_up(struct Actor *self)
                      battle_map_camera_y(battle_map()) + 0x64, 0, -1);
         path_set_speed(mario, 0x200);
     }
-    mario->targetY = (target->baseY / 0x100 << 16) | (u16)(mario->baseY / 0x100);
+    mario->targetY = PATH_BETWEEN(mario->baseY / 0x100, target->baseY / 0x100);
     HERO_REST(mario);
     self->state = fire_bros_mario_arrive;
 }

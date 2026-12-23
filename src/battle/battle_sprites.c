@@ -802,7 +802,6 @@ void sprite_show(struct Sprite *sprite)
         u32 bankBits;
         u16 code;
         u32 found;
-        u16 dirtyMask;
         struct Sprite *other;
         struct TaskNode *task;
         void (*taskFn)(struct TaskNode *);
@@ -812,8 +811,7 @@ void sprite_show(struct Sprite *sprite)
             sprite->loadFlags.palReady = slotBits;
         if (oldMask != sprite->palMask)
         {
-            dirtyMask = gWorld->usedPalettes;
-            gWorld->usedPalettes = dirtyMask | sprite->palMask;
+            gWorld->usedPalettes |= sprite->palMask;
         }
         code = sprite->paletteId;
         if ((code | ((sprite->banks.bank + 1) << 12)) == 0x2000 ||
@@ -826,9 +824,8 @@ void sprite_show(struct Sprite *sprite)
         }
         else
         {
-            found =
-                palette_anim_find((u32)gWorld->fader, ((sprite->banks.bank + 1) << 12) | sprite->spriteId);
-            if ((found << 16) == 0xFFFF0000)
+            found = palette_anim_find((u32)gWorld->fader, SPRITE_ID(sprite));
+            if ((u16)found == 0xFFFF)
                 return;
             for (other = gModelCtx->first; other != NULL; other = other->next)
             {
@@ -1036,17 +1033,13 @@ void actor_release(struct Actor *actor)
 {
     struct SpriteNode *node;
     struct Sprite *sprite;
-    u32 poolOfs;
 
     if (actor != NULL)
     {
-        u32 onRelease;
-
         actor->mode.hold = 0;
         contact_list_remove(actor);
-        onRelease = (u32)actor->onEnd;
-        if (onRelease != 0 && onRelease != (u32)actor_release)
-            ((void (*)(void *))onRelease)(actor);
+        if (actor->onEnd != NULL && actor->onEnd != actor_release)
+            actor->onEnd(actor);
         if (actor->part != NULL)
         {
             if (actor == &actor->part->body)
@@ -1126,9 +1119,7 @@ void actor_release(struct Actor *actor)
                 break;
             }
         }
-        poolOfs = (u32)actor - (u32)((struct BattleWork *)0)->objPool;
-
-        if (poolOfs - (u32)gWorkBuf <= sizeof(gWorkBuf->objPool) - 1)
+        if ((u32)actor - (u32)gWorkBuf->objPool < sizeof(gWorkBuf->objPool))
             actor->mode.side = 0;
         actor->onHit = NULL;
     }

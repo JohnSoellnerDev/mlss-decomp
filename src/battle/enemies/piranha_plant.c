@@ -75,20 +75,20 @@ void piranha_plant_spit_shoot(struct Actor *obj)
         {
         case 0:
         case 1:
-            shot->targetX = obj->target->part->homeX + shot->u.dx * -0x100;
-            shot->targetY = obj->target->part->homeY + shot->dy * -0x100;
+            shot->targetX = obj->target->part->homeX - (shot->u.dx << 8);
+            shot->targetY = obj->target->part->homeY - (shot->dy << 8);
             break;
         case 2:
-            shot->targetX = shot->u.dx * -0x100 + 0x3000;
-            shot->targetY = shot->dy * -0x100 + 0x3000;
+            shot->targetX = 0x3000 - (shot->u.dx << 8);
+            shot->targetY = 0x3000 - (shot->dy << 8);
             break;
         case 3:
-            shot->targetX = shot->u.dx * -0x100 + 0x3000;
-            shot->targetY = 0x6800 + shot->dy * -0x100;
+            shot->targetX = 0x3000 - (shot->u.dx << 8);
+            shot->targetY = 0x6800 - (shot->dy << 8);
             break;
         default:
-            shot->targetX = shot->u.dx * -0x100 + 0x3000;
-            shot->targetY = 0x9800 + shot->dy * -0x100;
+            shot->targetX = 0x3000 - (shot->u.dx << 8);
+            shot->targetY = 0x9800 - (shot->dy << 8);
             break;
         }
         shot->state = piranha_ball_fly;

@@ -285,7 +285,7 @@ void trunkle_inhale_add_item(struct Actor *obj)
         child = actor_spawn(obj->part, 0x4188, xStart / 0x100, y / 0x100, 0, 0, 1);
         break;
     case 1:
-        child = actor_spawn(obj->part, 0x40B1, xStart / 0x100, y / 0x100, 0, 0, kind);
+        child = actor_spawn(obj->part, 0x40B1, xStart / 0x100, y / 0x100, 0, 0, true);
         break;
     default:
         child = actor_spawn(obj->part, 0x4055, xStart / 0x100, y / 0x100, 0, 0, 1);

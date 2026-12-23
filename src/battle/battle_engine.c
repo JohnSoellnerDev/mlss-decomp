@@ -357,20 +357,17 @@ struct RasterNode *raster_line_add(void *handler, s32 line, void *frameFn)
     struct RasterNode *node;
     struct RasterNode *cur;
     struct RasterNode *prev;
-    vu16 *irqReg;
 
     set_irq_callback(IRQ_SLOT_VCOUNT, raster_irq_vcount);
     REG_IME = 0;
     REG_BUF_DISPSTAT &= 0xFF; /* clear the VCOUNT line setting */
     REG_BUF_DISPSTAT |= DISPSTAT_VCOUNT_IRQ;
-    irqReg = (vu16 *)REG_ADDR_IE;
-    *irqReg |= IRQ_VCOUNT;
-    irqReg++; /* REG_IF */
-    *irqReg |= IRQ_VCOUNT;
+    REG_IE |= IRQ_VCOUNT;
+    REG_IF |= IRQ_VCOUNT;
     REG_IME = 1;
 
     node = (struct RasterNode *)gWorld->taskFree;
-    gWorld->taskFree = ((struct TaskNode *)node)->next;
+    gWorld->taskFree = gWorld->taskFree->next;
 
     cur = gWorld->rasterList;
     prev = NULL;
@@ -380,11 +377,9 @@ struct RasterNode *raster_line_add(void *handler, s32 line, void *frameFn)
         {
             node->next = cur;
             if (prev == NULL)
-            {
                 gWorld->rasterList = node;
-                break;
-            }
-            prev->next = node;
+            else
+                prev->next = node;
             break;
         }
         prev = cur;

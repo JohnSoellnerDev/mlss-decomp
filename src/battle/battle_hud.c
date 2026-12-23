@@ -328,6 +328,8 @@ void command_ring_open(struct CommandRing *ring)
     }
 }
 
+#define BLOCK_FLIGHT(block) ((struct BlockFlight *)(block)->state)
+
 void command_ring_close(struct CommandRing *ring)
 {
     struct Actor *slot;
@@ -337,14 +339,14 @@ void command_ring_close(struct CommandRing *ring)
         ;
     command_ring_update(ring);
     ring->fn = command_ring_close;
-    if (((gWorld->blockRadius -= 0x400) << 16) <= 0)
+    if ((gWorld->blockRadius -= 0x400) <= 0)
     {
         for (i = 0; i < 5; i++)
         {
             slot = gWorld->commandBlocks[i];
             if (slot != NULL)
             {
-                ((struct BlockFlight *)slot->state)->fn = NULL;
+                BLOCK_FLIGHT(slot)->fn = NULL;
                 actor_release(slot);
                 gWorld->commandBlocks[i] = NULL;
             }
@@ -629,9 +631,8 @@ void command_block_fly_step(struct BlockFlight *task)
     s32 startScale;
 
     block = task->obj;
-    progress = (u16)block->motionSpeed + task->progress;
-    task->progress = progress;
-    if ((progress << 16) > 0x40000000)
+    task->progress += block->motionSpeed;
+    if ((s16)task->progress > PATH_END)
     {
         block->posX = block->targetX;
         block->posY = block->targetY;
