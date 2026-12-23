@@ -7,6 +7,7 @@
 #include "struct/vec.h"
 #include "struct/text_printer.h"
 #include "struct/sprite.h"
+#include "struct/songs.h"
 #include "struct/sys.h"
 #include "struct/vtable.h"
 #include "struct/lang_text.h"
@@ -2618,7 +2619,6 @@ struct MiniDrawTask *border_draw_task_init(struct MiniDrawTask *drawTask, u8 pri
 #define FLAG_CHUCKOLA_RECORD_SET 0x1EF /* the first record has been beaten */
 
 #define CHUCKOLA_FIRST_RECORD 20
-#define SONG_CHUCKOLA_BOUNCE 3
 
 #define SE_CHUCKOLA_BOUNCE 0x36 /* a rock bounces off the line */
 #define SE_CHUCKOLA_BARRIER 0x37 /* a brother gets a barrier */
@@ -4105,7 +4105,7 @@ void chuckola_game_step(struct ChuckolaGame *game)
     {
     case CHUCKOLA_GAME_START:
         gSys.palMask = -1;
-        music_play(0, SONG_CHUCKOLA_BOUNCE, -1);
+        music_play(0, SONG_MINIGAME, -1);
         game->stage = CHUCKOLA_GAME_FADE_IN;
     case CHUCKOLA_GAME_FADE_IN:
         if (timer_tick(&game->wait))

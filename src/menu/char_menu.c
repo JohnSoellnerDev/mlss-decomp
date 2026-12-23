@@ -321,7 +321,7 @@ extern const u8 gPauseMenuMapFiles[];
 /* Lists a bag, also the items that are of no use here. */
 static inline u8 menu_items(u8 bag, u8 *out)
 {
-    return item_list_fill(out, bag == BAG_ITEMS ? 3 : 1, bag);
+    return item_list_fill(out, bag == BAG_ITEMS ? ITEM_ANYWHERE : ITEM_IN_FIELD, bag);
 }
 
 /* Name text of a map layout (gMapPlaces) */

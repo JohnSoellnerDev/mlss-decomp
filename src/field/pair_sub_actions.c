@@ -27,13 +27,9 @@
 #include "struct/sprite.h"
 #include "struct/bro_button.h"
 #include "struct/bro_sprite.h"
+#include "struct/game_vars.h"
 
 extern const u8 gButtonScriptValues[];
-
-/* Game flags for the hammers the bros have got */
-#define FLAG_HAMMER 0x203
-#define FLAG_SUPER_HAMMER 0x204
-#define FLAG_ULTRA_HAMMER 0x205
 
 /* The way into the battle has come to a bro who has nothing (more) to end: the star begins. */
 #define BRO_ACTIONS_ENDED(room)             \
@@ -123,10 +119,10 @@ u32 hammer_level(void *obj)
 {
     u32 level;
 
-    if (test_flag(gGameVars->roomFlags, NULL, FLAG_ULTRA_HAMMER) == 0)
+    if (test_flag(gGameVars->roomFlags, NULL, FLAG_ULTRA_HAMMERS) == 0)
     {
-        if (test_flag(gGameVars->roomFlags, NULL, FLAG_SUPER_HAMMER) == 0)
-            level = test_flag(gGameVars->roomFlags, NULL, FLAG_HAMMER) != 0;
+        if (test_flag(gGameVars->roomFlags, NULL, FLAG_SUPER_HAMMERS) == 0)
+            level = test_flag(gGameVars->roomFlags, NULL, FLAG_HAMMERS) != 0;
         else
             level = 2;
     }

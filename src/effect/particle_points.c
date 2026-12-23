@@ -324,7 +324,7 @@ static inline s32 model_find_vertex(const struct Vec3 **verts, const struct Vec3
 }
 
 #define ITEM_COUNT_UNUSABLE 0xFF /* the count of an item that can't be used */
-#define SPRITE_ITEM 0x4188 /* the first of the item pictures (struct ItemData.icon) */
+#define SPRITE_ITEM 0x4188 /* the first of the item pictures (ItemEntry.icon) */
 
 /* What Popple stole, in his enemyState */
 #define STOLEN_ITEM 0x80 /* | the item */

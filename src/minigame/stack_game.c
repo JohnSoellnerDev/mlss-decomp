@@ -24,6 +24,7 @@
 #include "struct/mini_obj.h"
 #include "struct/task.h"
 #include "struct/sprite.h"
+#include "struct/songs.h"
 
 /* What is said in the game: offsets for LANG_TEXT */
 #define TEXT_STACHE_WELCOME 0x11C824 /* "our most popular machine" */
@@ -440,8 +441,6 @@ enum StacheGameStage
     STACHE_STAGE_FADE_OUT,
     STACHE_STAGE_EXIT,     /* delete the game */
 };
-
-#define SONG_STACHE_GAME 5
 
 extern const s8 gStacheStarPoints[];
 
@@ -1121,7 +1120,7 @@ void stache_game_step(struct StacheGame *game)
     {
     case STACHE_STAGE_INIT:
         gSys.palMask = -1;
-        music_play(0, SONG_STACHE_GAME, -1);
+        music_play(0, SONG_STACHE_SMASH, -1);
         game->stage = STACHE_STAGE_FADE_IN;
         break;
     case STACHE_STAGE_FADE_IN:

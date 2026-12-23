@@ -4,8 +4,7 @@
 #include "global.h"
 #include "struct/sys.h"
 
-/* One entry in each of the five languages. As a struct member the array is indexed with an
- * ARRAY_REF, which loads the table's address before the language. */
+/* A text in each of the five languages (index: gSys.lang) */
 struct LangText
 {
     u8 *text[5];

@@ -40,14 +40,20 @@ struct GameVars
 #define VAR_GAME_LAST 60
 
 /* Flags and variables the code itself uses */
-#define FLAG_HAMMERS 0x203
+#define FLAG_HAMMERS 0x203 /* the bros have their hammers */
 #define FLAG_SUPER_HAMMERS 0x204
 #define FLAG_ULTRA_HAMMERS 0x205
-#define FLAG_HAND(bro) ((bro) + 0x208) /* Mario's Firebrand, Luigi's Thunderhand */
+#define FLAG_FIREBRAND 0x208
+#define FLAG_THUNDERHAND 0x209
+#define FLAG_HAND(bro) ((bro) + FLAG_FIREBRAND)
 #define FLAG_BADGES 0x220 /* the bros can wear badges */
 #define FLAG_ACCESSORIES 0x222
 #define FLAG_MAP 0x225 /* the menu has a map */
 #define FLAG_MAP_BG0 0x226 /* the map uses a third background layer */
+#define FLAG_DODGE_WITH_HAMMERS 0x230 /* in battle */
+#define FLAG_BROS_ATTACKS 0x232 /* the commands of a battle that can be chosen */
+#define FLAG_ITEMS 0x233
+#define FLAG_FLEE 0x234
 #define FLAG_MENU_ON 0x224 /* the menu can be opened */
 #define FLAG_ACTIONS_OFF 0x2A2 /* the bros can do nothing with their buttons */
 #define FLAG_ENEMY_DEFEATED(id) ((id) + 0x960)

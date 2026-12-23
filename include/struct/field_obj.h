@@ -254,7 +254,7 @@ struct FieldObjAi
     u8 filler172[2];
     s32 moveFrames; /* the frames a move takes; step moves: its length */
     u16 index; /* which of the four speeds, waits, ... it uses now */
-    u16 waitTimer; /* counts down, then nextHandler takes over */
+    u16 waitTimer; /* counts down to the next step of a move */
     u16 timer;
 
     /* 0x1D6: bits 2 to 5 mean something else for each enemy */

@@ -38,6 +38,7 @@
 #include "struct/slot_entry.h"
 #include "struct/text_obj.h"
 #include "struct/field_obj.h"
+#include "struct/items.h"
 
 /* Tests one kind of condition for a watch */
 typedef u32 (*ScriptCondition)(struct Room *room, struct ScriptWatch *watch);
@@ -1617,7 +1618,7 @@ s8 cmd_allow_switch(struct ScriptTask *owner, void *unused, u32 *flag)
 /* Script command: jumps to args[1] if the bros have no items and no gear (args[0] = 1), or some (0). */
 s8 cmd_branch_if_inventory_empty(void *unused0, struct ScriptThread *thread, u32 *args)
 {
-    u32 found = item_list_fill(NULL, 3, 0);
+    u32 found = item_list_fill(NULL, ITEM_ANYWHERE, BAG_ITEMS);
     u32 match;
     u32 expect;
     if (found == 0)

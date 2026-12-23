@@ -1,7 +1,7 @@
 #ifndef GUARD_WORLD_SHAKE_H
 #define GUARD_WORLD_SHAKE_H
 
-/* Shake of the world's map object (gWorld->focus24C), in BattleScriptState */
+/* How the screen of the battle shakes (BattleScriptState.shakeCtrl) */
 struct ShakeCtrl
 {
     u8 stop : 2;     /* 1: stop when the current swing ends */

@@ -183,6 +183,13 @@ struct BarrelGame
 #define BARREL_GAME_WON 0x08 /* ten points were reached once */
 #define BARREL_GAME_OFFER_TUTORIAL 0x10 /* the menu starts on the third choice */
 
+/* Variables and flags of the game */
+#define VAR_BARREL_BEST_SCORE 0x1CDC /* of this visit */
+#define VAR_BARREL_RECORD 0x1CE2
+#define FLAG_BARREL_NEW_BEST 0x1EC /* the visit's best score is a win */
+#define FLAG_BARREL_VISITED 0x1F2
+#define FLAG_BARREL_WON 0x1F3
+
 #define BARREL_GAME_WIN_SCORE 10
 #define BARREL_GAME_SECONDS 180
 #define BARREL_PRACTICE_LINES 32 /* then Bink takes a rest */

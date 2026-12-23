@@ -68,7 +68,7 @@ struct ListWindow
     u16 count; /* rows */
 };
 
-/* What the hint window tells about (World.menuMode) */
+/* What the hint window tells about (World.hintMode) */
 enum HintMode
 {
     HINT_COMMANDS = 0,

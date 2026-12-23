@@ -26,6 +26,7 @@
 #include "struct/task.h"
 #include "struct/sprite.h"
 #include "struct/field_map.h"
+#include "struct/songs.h"
 
 struct Pos16
 {
@@ -672,7 +673,7 @@ struct OptionsMenu *options_menu_create(struct OptionsMenu *menu, u8 prio, const
     if (mode == 0)
     {
         REG_BUF_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG2_ON | DISPCNT_BG3_ON | DISPCNT_OBJ_ON;
-        music_play(0, 0x1E, -1);
+        music_play(0, SONG_FILE_SELECT, -1);
         music_set_volume(0, 0xFF, 0x10);
     }
     else

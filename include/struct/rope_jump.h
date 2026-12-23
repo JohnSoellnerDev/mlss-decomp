@@ -213,7 +213,6 @@ enum BorderAnim
     BORDER_ANIM_FIREWORKS
 };
 
-#define SONG_BORDER_JUMP 4
 #define SE_BORDER_HIT 0x50
 #define SE_BORDER_TALK 0x6E
 #define SE_BORDER_GAME_OVER 0x76

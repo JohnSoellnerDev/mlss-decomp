@@ -32,9 +32,6 @@
 /* The bit of a side in the masks of busy sides */
 #define SIDE_BIT(side) (1 << (side))
 
-/* test_flag number: the bros have their hammers */
-#define FLAG_HAVE_HAMMERS 0x230
-
 /* sprite resources of the heroes' figures (SPRITE_MARIO + 3, SPRITE_LUIGI + 3) */
 
 /* Runs one frame of all actors: shows the hits, moves them and runs their states. Returns the sides that are
@@ -181,7 +178,7 @@ void turn_run_action(struct TaskNode *owner)
                 }
                 break;
             case DODGE_HAMMER:
-                if (test_flag(gGameVars->roomFlags, NULL, FLAG_HAVE_HAMMERS) &&
+                if (test_flag(gGameVars->roomFlags, NULL, FLAG_DODGE_WITH_HAMMERS) &&
                     !(hero->status & STATUS_NO_HAMMER))
                 {
                     if (gWorld->attackKinds == 0)
@@ -214,7 +211,7 @@ void turn_run_action(struct TaskNode *owner)
                 }
                 break;
             case DODGE_HAMMER:
-                if (test_flag(gGameVars->roomFlags, NULL, FLAG_HAVE_HAMMERS) &&
+                if (test_flag(gGameVars->roomFlags, NULL, FLAG_DODGE_WITH_HAMMERS) &&
                     !(hero->status & STATUS_NO_HAMMER))
                 {
                     if (gWorld->attackKinds == 0)

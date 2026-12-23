@@ -26,14 +26,19 @@ enum ItemKind
 #define ITEM_AMOUNT_HALF 0xFFFE
 #define ITEM_AMOUNT_FULL 0xFFFF
 
-/* A 16-byte gItemTable entry: per language, its texts (name, description) at +0xC. */
+/* Where an item is of use (ItemEntry.flags) */
+#define ITEM_IN_FIELD 1
+#define ITEM_IN_BATTLE 2
+#define ITEM_ANYWHERE (ITEM_IN_FIELD | ITEM_IN_BATTLE)
+
+/* An entry of gItemTable; names: per language, its texts (name, description) */
 struct ItemEntry
 {
     u8 kind;     /* enum ItemKind */
     u8 shopIcon;    /* its icon among the shop's tiles */
     u8 icon;     /* its icon among the bag's tiles */
     u8 rateClass;
-    u8 flags;   /* bit 0: usable here */
+    u8 flags;    /* ITEM_IN_FIELD, ITEM_IN_BATTLE */
     u8 forBoth;  /* both bros get it */
     u8 filler6[0x8 - 0x6];
     u16 amount;  /* how much it restores or raises, or ITEM_AMOUNT_QUARTER, ... */

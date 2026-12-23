@@ -42,7 +42,7 @@ struct TextBox
     struct TextPrinter printer;
     u8 insert[0x14]; /* an inserted string (item name, number) */
     u8 *resumeText; /* where the text goes on after the inserted string; 0: none */
-    u32 buffer; /* tile buffer (in textBlock) the box is drawn into */
+    u32 buffer; /* tile buffer (in tileBlock) the box is drawn into */
     u16 dirtyStart; /* the changed bytes of the buffer, to be copied to VRAM */
     u16 dirtyLength; /* 0: none (text boxes copy the whole buffer when it is set) */
     s16 x; /* in pixels */
@@ -84,7 +84,7 @@ struct TextLayerState
     u16 *bgCnt; /* shadow BGxCNT of its background layer */
     u16 *bgHofs; /* shadow BGxHOFS */
     u16 *bgVofs; /* shadow BGxVOFS */
-    u32 bufferOffset; /* added to an address in the record region to get its copy in textBlock */
+    u32 bufferOffset; /* added to an address in the record region to get its copy in tileBlock */
     u16 scrollX; /* scroll of the moving box (text_layer_scroll_start), in pixels */
     u16 scrollY;
     u16 targetX; /* where the move ends, in 1/16 pixels, as the speed and the position */
@@ -99,7 +99,7 @@ struct TextLayerState
     s16 boxY1;
     u16 blankTile;
     u8 openBoxes; /* slots with an open box */
-    u8 mappedBoxes; /* visibleSlots when the tile map was last copied to VRAM */
+    u8 mappedBoxes; /* openBoxes when the tile map was last copied to VRAM */
     u8 busyBoxes; /* slots whose text isn't over */
     u8 choiceBox; /* the slot whose text waits for a key or a choice */
     u16 cursorNew : 1; /* the cursor was just turned on */

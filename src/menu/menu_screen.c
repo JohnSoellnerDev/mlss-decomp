@@ -34,6 +34,7 @@
 #include "system/interwork_glue.h"
 #include "agb/libagbsyscall.h"
 #include "struct/items.h"
+#include "struct/songs.h"
 #include "struct/obj_list_head.h"
 #include "struct/io_shadow.h"
 #include "struct/task.h"
@@ -502,7 +503,7 @@ void shop_sell_list_fill(struct ShopMenu *menu)
     cpu_set(&fillWord, menu->basePrices, CPU_SET_SRC_FIXED | CPU_SET_32BIT | 0x200 / 4);
     fillWord = -1;
     cpu_set(&fillWord, menu->prices, CPU_SET_SRC_FIXED | CPU_SET_32BIT | 0x200 / 4);
-    menu->itemCount = item_list_fill(menu->entries, 3, BAG_ITEMS);
+    menu->itemCount = item_list_fill(menu->entries, ITEM_ANYWHERE, BAG_ITEMS);
     menu->pants = menu->entries + menu->itemCount;
     menu->pantsCount = gear_list_fill(0, menu->pants, 1);
     menu->badges = menu->pants + menu->pantsCount;
@@ -1208,7 +1209,7 @@ void credits_step(struct Credits *credits)
                     sprite_turn_off(credits->sprites[credits->cue->a]);
                     break;
                 case CREDITS_START_MUSIC:
-                    music_play(0, 0x28, -1);
+                    music_play(0, SONG_CREDITS, -1);
                     break;
                 case CREDITS_STOP_MUSIC:
                     music_stop(0);

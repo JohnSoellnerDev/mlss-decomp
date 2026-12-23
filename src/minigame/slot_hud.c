@@ -357,8 +357,8 @@ void barrel_game_play(struct BarrelGame *game)
         if (game->bestScore < game->board->score)
         {
             game->bestScore = game->board->score;
-            write_var(0x1CDC, game->bestScore);
-            game_flag_set(0x1EC, 1);
+            write_var(VAR_BARREL_BEST_SCORE, game->bestScore);
+            game_flag_set(FLAG_BARREL_NEW_BEST, 1);
         }
         if (game->flags & BARREL_GAME_WON)
         {
@@ -368,10 +368,10 @@ void barrel_game_play(struct BarrelGame *game)
             game->step = 9;
             break;
         }
-        if (game->board->score > 9)
+        if (game->board->score >= BARREL_GAME_WIN_SCORE)
         {
             dialog_say(game->window, LANG_TEXT(TEXT_BARREL_WON), spot.x, spot.y, flags);
-            game_flag_set(0x1F3, 1);
+            game_flag_set(FLAG_BARREL_WON, 1);
             game->flags |= BARREL_GAME_WON;
             game->step = 13;
         }
@@ -422,7 +422,7 @@ void barrel_game_paused(struct BarrelGame *game)
 void barrel_game_destroy(struct BarrelGame *game, u32 flag)
 {
     game->task.vtable = gClassBarrelGame;
-    write_var(0x1CE2, game->board->bestScore);
+    write_var(VAR_BARREL_RECORD, game->board->bestScore);
     if (game->board != NULL)
     {
         heap_delete(game->board);

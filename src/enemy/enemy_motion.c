@@ -306,7 +306,7 @@ void enemy_boomerang_step(struct FieldObj *enemy)
     if (!enemy->disabled)
     {
         enemy->moveTime++;
-        /* one step along the line from the start (moveDest) to the target (moveStart) */
+        /* one step along the line from the start (moveDestX, moveDestY) to the target (moveStartX, moveStartY) */
         dx = (enemy->moveStartX - enemy->moveDestX) / 4;
         dy = (enemy->moveStartY - enemy->moveDestY) / 4;
         if ((dx | dy) != 0)

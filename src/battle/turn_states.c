@@ -38,14 +38,6 @@
 #include "struct/battle_sound.h"
 #include "actor/actor_inline.h"
 
-/* What the bros have learned (test_flag) */
-#define FLAG_SOLO_HAMMERS 0x203
-#define FLAG_FIREBRAND 0x208
-#define FLAG_THUNDERHAND 0x209
-#define FLAG_BROS_ATTACKS 0x232
-#define FLAG_ITEMS 0x233
-#define FLAG_FLEE 0x234
-
 /* The first round starts: everybody stands at home, gear raises the bros' POW and DEF, and the items the player
  * owns are listed. */
 void battle_begin_rounds(struct TaskNode *task)
@@ -708,7 +700,7 @@ void turn_build_commands(struct TaskNode *obj)
     gWorld->commandCount = i;
     i = 0;
     gWorld->soloAttacks[i++] = 0;
-    if (test_flag(gGameVars->roomFlags, NULL, FLAG_SOLO_HAMMERS))
+    if (test_flag(gGameVars->roomFlags, NULL, FLAG_HAMMERS))
         gWorld->soloAttacks[i++] = 1;
     if (side == 0)
     {

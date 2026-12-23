@@ -189,7 +189,7 @@ struct RoomPopup
 };
 
 /* The graphics a room keeps loaded: tiles and cell maps of the sprites every room uses, and of those its own
- * list (Room.idTable) names. */
+ * list (Room.spriteList) names. */
 struct RoomGfx
 {
     struct UnpackJob *tiles[11];

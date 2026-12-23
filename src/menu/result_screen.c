@@ -12,6 +12,7 @@
 #include "struct/battle_params.h"
 #include "struct/world.h"
 #include "struct/items.h"
+#include "struct/songs.h"
 #include "struct/sprite.h"
 #include "struct/wipe_task.h"
 #include "struct/actor_part.h"
@@ -2789,7 +2790,7 @@ void battle_end_won(struct TaskNode *owner)
     gWorld->params->result = BATTLE_WON;
     hp_panels_close();
     dodge_signs_release();
-    music_play(1, 0xB, -1);
+    music_play(1, SONG_BATTLE_WON, -1);
     owner->fn = battle_end_count_rewards;
     battle_raise_events_and_pause(0x400000);
 }

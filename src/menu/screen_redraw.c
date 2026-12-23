@@ -763,7 +763,7 @@ void pause_texts_redraw(struct PauseMenu *menu)
                         pal = TEXT_GREYED;
                     if (gParty->bros[room->leader ^ 1].hp == 0)
                         gParty->bros[room->leader ^ 1].hp = savedHp;
-                    if (!(gItemTable[ids[menu->itemList]].flags & 1))
+                    if (!(gItemTable[ids[menu->itemList]].flags & ITEM_IN_FIELD))
                         pal = TEXT_GREYED;
                 }
                 if (menu->itemList == BAG_ITEMS)

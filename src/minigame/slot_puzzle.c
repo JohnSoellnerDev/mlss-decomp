@@ -19,6 +19,7 @@
 #include "agb/libagbsyscall.h"
 #include "struct/task.h"
 #include "struct/sprite.h"
+#include "struct/songs.h"
 
 extern const s16 gBarrelLabelRows[];
 
@@ -221,9 +222,8 @@ void barrel_board_empty(struct BarrelBoard *board)
 }
 
 /*
- * Refills one row of the board: each cell gets a random key and a value picked by level
- * (levels 0-7 use the low table, 8-15 the mid table, above that a table that rotates with
- * fillCount). The cells are then sorted by key, which shuffles them, and written into the row.
+ * Deals new barrels to one row: the six values of the level (the hard ones take turns: linesDealt), shuffled by
+ * sorting them by random keys.
  */
 void barrel_board_refill_row(struct BarrelBoard *board, s32 row)
 {
@@ -255,9 +255,7 @@ void barrel_board_refill_row(struct BarrelBoard *board, s32 row)
     board->linesDealt++;
 }
 
-/* Fills column col of the grid with six values, the column version of barrel_board_refill_row: the
- * value set depends on the level (low, mid, or cycling through gBarrelRefillHard by fillCount).
- * The values are shuffled by random keys, then written down the column, and fillCount advances. */
+/* The same for one column */
 void barrel_board_refill_column(struct BarrelBoard *board, s32 col)
 {
     struct BarrelDraw cells[BARREL_BOARD_SIZE];
@@ -1153,12 +1151,12 @@ struct BarrelGame *barrel_game_init(struct BarrelGame *game, u8 prio, const u8 *
     fade_task_create(heap_new(sizeof(struct FadeTask), 0, gHeapTagBarrelFade, 0), 8, gHeapTagBarrelFade,
                      FADE_FROM_BLACK, 0x20);
     game->flags = 0;
-    if (game_flag_get(0x1F2) == 0)
+    if (game_flag_get(FLAG_BARREL_VISITED) == 0)
     {
-        game_flag_set(0x1F2, 1);
+        game_flag_set(FLAG_BARREL_VISITED, 1);
         game->flags |= BARREL_GAME_OFFER_TUTORIAL | BARREL_GAME_FIRST_TEXT;
     }
-    if (game_flag_get(0x1F3) != 0)
+    if (game_flag_get(FLAG_BARREL_WON) != 0)
         game->flags |= BARREL_GAME_WON;
     // the brothers, their cheers and their other poses, then the barrels and Bink
     LOAD_SPRITE(0, SPRITE_MINI_MARIO);
@@ -1239,12 +1237,12 @@ struct BarrelGame *barrel_game_init(struct BarrelGame *game, u8 prio, const u8 *
     game->view = scroller_init(heap_new(sizeof(struct Scroller), 0, gHeapTagBarrelView, 0), 0xD);
     game->board =
         barrel_board_init(heap_new(sizeof(struct BarrelBoard), 0, gHeapTagBarrelBoard, 0), game->objs);
-    game->bestScore = 9;
-    game_flag_set(0x1EC, 0);
-    write_var(0x1CDC, 0);
-    game->board->bestScore = read_var(0x1CE2);
-    if (game->board->bestScore <= 8)
-        game->board->bestScore = 9;
+    game->bestScore = BARREL_GAME_WIN_SCORE - 1;
+    game_flag_set(FLAG_BARREL_NEW_BEST, 0);
+    write_var(VAR_BARREL_BEST_SCORE, 0);
+    game->board->bestScore = read_var(VAR_BARREL_RECORD);
+    if (game->board->bestScore < BARREL_GAME_WIN_SCORE - 1)
+        game->board->bestScore = BARREL_GAME_WIN_SCORE - 1;
     mini_obj_list_place_sprites(game->objs, 0, 0);
     BG_PALETTE(0)[0] = 0;
     gSys.bgPalDirty = 0xFFFF; // upload every palette
@@ -1259,7 +1257,7 @@ void barrel_game_step(struct BarrelGame *game)
     {
     case BARREL_GAME_START:
         gSys.palMask = -1; /* reload every palette */
-        music_play(0, 3, -1);
+        music_play(0, SONG_MINIGAME, -1);
         game->state = BARREL_GAME_FADE_IN;
         /* fall through */
     case BARREL_GAME_FADE_IN:

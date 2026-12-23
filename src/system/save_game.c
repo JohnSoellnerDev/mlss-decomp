@@ -42,6 +42,7 @@
 #include "struct/sprite.h"
 #include "struct/task.h"
 #include "struct/file_select.h"
+#include "struct/songs.h"
 #include "struct/save_menu.h"
 #include "struct/menu_sound.h"
 
@@ -53,7 +54,7 @@ enum FileSelectState
     FILE_SELECT_LOAD_TILES,
     FILE_SELECT_INIT_SPRITES,
     FILE_SELECT_MAKE_SPRITES,
-    FILE_SELECT_MAKE_TEXT, /* comes after SET_DISPLAY */
+    FILE_SELECT_MAKE_TEXT, /* comes after FILE_SELECT_SET_DISPLAY */
     FILE_SELECT_LOAD_BG,
     FILE_SELECT_LOAD_MAPS = 8,
     FILE_SELECT_SET_DISPLAY,
@@ -2268,7 +2269,7 @@ void file_select_fade_in(struct FileSelect *obj)
 {
     gSys.palMask = -1;
     palette_fade_start(obj->fader, 0, obj->fadeColor, 0x10, 0xFFFF, 0xFFFF, NULL, NULL);
-    music_play(0, 0x1E, 0);
+    music_play(0, SONG_FILE_SELECT, 0);
     music_set_volume(0, 0xFF, 0x10);
     REG_BUF_DISPCNT = obj->dispcnt;
     obj->fading = 1;

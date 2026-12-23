@@ -228,7 +228,7 @@ struct BattleThread
     s32 savedWaitTimer;
     u8 savedLoopDepth;
     u8 slot : 4; /* the battle slot it belongs to */
-    u8 linkedSlot : 4; /* the slot SCRIPT_WAIT_SLOT waits for */
+    u8 linkedSlot : 4; /* the slot BATTLE_SCRIPT_WAIT_SLOT waits for */
     u16 level : 3;
     u16 unkFE_3 : 13;
 };

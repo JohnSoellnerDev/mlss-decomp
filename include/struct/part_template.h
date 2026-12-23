@@ -141,7 +141,7 @@ struct PartTemplate
     union PartReactionByte reaction;
     union PartElementByte element;
     u8 filler1F;
-    u32 turnScript; /* ActorPart.unkE8 */
+    u32 turnScript; /* ActorPart.turnScript */
     u16 exp; /* added to gWorld->expGain when it is beaten */
     u16 coins; /* added to gWorld->coinGain */
     /* the two items it may drop: chance weight and item (kind << 7 | index) */
