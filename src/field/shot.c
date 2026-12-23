@@ -338,137 +338,136 @@ void shot_resolve_contacts(struct WaterShot *shot, struct FieldObj **list, s32 c
     for (i = 0; i < count; i++, list++)
     {
         other = *list;
-        part = 0;
-    again:
-        if (shot->owner->index != other->index && other->active && !other->disabled)
+        for (part = 0; part <= 1; part++)
         {
-            otherWidth = other->boxWidth;
-            otherDepth = other->boxDepth;
-            otherHeight = other->boxHeight;
-            shotWidth = shot->boxWidth;
-            shotDepth = shot->boxDepth;
-            shotHeight = shot->boxHeight;
-            start = otherWidth >> 1;
-            start = other->posX - start;
-            if (start < left)
+            if (shot->owner->index != other->index && other->active && !other->disabled)
             {
-                end = start + otherWidth;
-                start = left;
-            }
-            else
-                end = left + shotWidth;
-            if (end - start > 0)
-            {
-                otherY = other->posY;
-                otherFront = otherY;
-                if (otherY > front)
-                    overlapY = front - (otherY - otherDepth);
-                else
-                    overlapY = otherY - (front - shotDepth);
-                if (overlapY > 0)
+                otherWidth = other->boxWidth;
+                otherDepth = other->boxDepth;
+                otherHeight = other->boxHeight;
+                shotWidth = shot->boxWidth;
+                shotDepth = shot->boxDepth;
+                shotHeight = shot->boxHeight;
+                start = otherWidth / 2;
+                start = other->posX - start;
+                if (start < left)
                 {
-                    start = OBJ_Z(other);
-                    if (start <= bottom)
-                    {
-                        end = start + otherHeight;
-                        start = bottom;
-                    }
+                    end = start + otherWidth;
+                    start = left;
+                }
+                else
+                    end = left + shotWidth;
+                if (end - start > 0)
+                {
+                    otherY = other->posY;
+                    otherFront = otherY;
+                    if (otherY > front)
+                        overlapY = front - (otherY - otherDepth);
                     else
-                        end = bottom + shotHeight;
-                    if (end - start > 0)
+                        overlapY = otherY - (front - shotDepth);
+                    if (overlapY > 0)
                     {
-                        otherPrevX = other->prev.posX;
-                        prevMiddle = shot->prevY - (shotDepth / 2);
-                        otherPrevMiddle = other->prev.posY - (otherDepth >> 1);
-                        prevX = shot->prevX;
-                        if (prevX == otherPrevX && prevMiddle == otherPrevMiddle)
+                        start = OBJ_Z(other);
+                        if (start <= bottom)
                         {
-                            dir = shot->dir;
-                            if (dir <= DIR8_UP_RIGHT)
-                            {
-                                side = OBJ_SIDE_UP;
-                                otherSide = OBJ_SIDE_DOWN;
-                            }
-                            else if (dir <= DIR8_RIGHT)
-                            {
-                                side = OBJ_SIDE_LEFT;
-                                otherSide = OBJ_SIDE_RIGHT;
-                            }
-                            else if (dir <= DIR8_DOWN_LEFT)
-                            {
-                                side = OBJ_SIDE_DOWN;
-                                otherSide = OBJ_SIDE_UP;
-                            }
-                            else if (dir <= DIR8_LEFT)
-                            {
-                                side = OBJ_SIDE_RIGHT;
-                                otherSide = OBJ_SIDE_LEFT;
-                            }
-                            else
-                            {
-                                side = OBJ_SIDE_UP;
-                                otherSide = OBJ_SIDE_DOWN;
-                            }
+                            end = start + otherHeight;
+                            start = bottom;
                         }
                         else
+                            end = bottom + shotHeight;
+                        if (end - start > 0)
                         {
-                            halfDepths = (shotDepth + otherDepth) >> 1;
-                            if (prevMiddle < otherPrevMiddle + halfDepths &&
-                                prevMiddle > otherPrevMiddle - halfDepths)
+                            otherPrevX = other->prev.posX;
+                            prevMiddle = shot->prevY - (shotDepth / 2);
+                            otherPrevMiddle = other->prev.posY - (otherDepth / 2);
+                            prevX = shot->prevX;
+                            if (prevX == otherPrevX && prevMiddle == otherPrevMiddle)
                             {
-                                if (prevX < other->posX)
+                                dir = shot->dir;
+                                if (dir <= DIR8_UP_RIGHT)
                                 {
-                                    side = OBJ_SIDE_RIGHT;
-                                    otherSide = OBJ_SIDE_LEFT;
-                                    if (other->solidToBros && shot->solid)
-                                        shot->posX = other->posX - ((shot->boxWidth + other->boxWidth) >> 1);
+                                    side = OBJ_SIDE_UP;
+                                    otherSide = OBJ_SIDE_DOWN;
                                 }
-                                else
+                                else if (dir <= DIR8_RIGHT)
                                 {
                                     side = OBJ_SIDE_LEFT;
                                     otherSide = OBJ_SIDE_RIGHT;
-                                    if (other->solidToBros && shot->solid)
-                                        shot->posX = other->posX + ((shot->boxWidth + other->boxWidth) >> 1);
                                 }
-                            }
-                            else if (prevMiddle > otherFront - (shotDepth / 2))
-                            {
-                                side = OBJ_SIDE_UP;
-                                otherSide = OBJ_SIDE_DOWN;
-                                if (other->solidToBros && shot->solid)
-                                    shot->posY = otherY + shot->boxDepth;
+                                else if (dir <= DIR8_DOWN_LEFT)
+                                {
+                                    side = OBJ_SIDE_DOWN;
+                                    otherSide = OBJ_SIDE_UP;
+                                }
+                                else if (dir <= DIR8_LEFT)
+                                {
+                                    side = OBJ_SIDE_RIGHT;
+                                    otherSide = OBJ_SIDE_LEFT;
+                                }
+                                else
+                                {
+                                    side = OBJ_SIDE_UP;
+                                    otherSide = OBJ_SIDE_DOWN;
+                                }
                             }
                             else
                             {
-                                side = OBJ_SIDE_DOWN;
-                                otherSide = OBJ_SIDE_UP;
-                                if (other->solidToBros && shot->solid)
-                                    shot->posY = otherY - other->boxDepth;
+                                halfDepths = (shotDepth + otherDepth) / 2;
+                                if (prevMiddle < otherPrevMiddle + halfDepths &&
+                                    prevMiddle > otherPrevMiddle - halfDepths)
+                                {
+                                    if (prevX < other->posX)
+                                    {
+                                        side = OBJ_SIDE_RIGHT;
+                                        otherSide = OBJ_SIDE_LEFT;
+                                        if (other->solidToBros && shot->solid)
+                                            shot->posX =
+                                                other->posX - ((shot->boxWidth + other->boxWidth) / 2);
+                                    }
+                                    else
+                                    {
+                                        side = OBJ_SIDE_LEFT;
+                                        otherSide = OBJ_SIDE_RIGHT;
+                                        if (other->solidToBros && shot->solid)
+                                            shot->posX =
+                                                other->posX + ((shot->boxWidth + other->boxWidth) / 2);
+                                    }
+                                }
+                                else if (prevMiddle > otherFront - (shotDepth / 2))
+                                {
+                                    side = OBJ_SIDE_UP;
+                                    otherSide = OBJ_SIDE_DOWN;
+                                    if (other->solidToBros && shot->solid)
+                                        shot->posY = otherY + shot->boxDepth;
+                                }
+                                else
+                                {
+                                    side = OBJ_SIDE_DOWN;
+                                    otherSide = OBJ_SIDE_UP;
+                                    if (other->solidToBros && shot->solid)
+                                        shot->posY = otherY - other->boxDepth;
+                                }
                             }
-                        }
-                        if (other->solidToBros && shot->solid)
-                        {
-                            shot->objSides |= side;
-                            other->objSides |= otherSide;
-                        }
-                        if (shot->owner->u.bro.sides == 0 || !shot->owner->u.bro.contactByShot)
-                        {
-                            shot->owner->u.bro.contactByShot = 1;
-                            shot->owner->u.bro.contactIndex = other->index;
-                            shot->owner->u.bro.contactChild = part;
-                            shot->owner->u.bro.sides |= side;
-                            shot->owner->u.bro.contactTool = shot->kind;
+                            if (other->solidToBros && shot->solid)
+                            {
+                                shot->objSides |= side;
+                                other->objSides |= otherSide;
+                            }
+                            if (shot->owner->u.bro.sides == 0 || !shot->owner->u.bro.contactByShot)
+                            {
+                                shot->owner->u.bro.contactByShot = 1;
+                                shot->owner->u.bro.contactIndex = other->index;
+                                shot->owner->u.bro.contactChild = part;
+                                shot->owner->u.bro.sides |= side;
+                                shot->owner->u.bro.contactTool = shot->kind;
+                            }
                         }
                     }
                 }
             }
-        }
-        /* the second part of an enemy */
-        if (other->type == FIELD_OBJ_ENEMY && other->u.enemy.body != NULL && other->u.enemy.body->active)
-        {
+            if (other->type != FIELD_OBJ_ENEMY || other->u.enemy.body == NULL || !other->u.enemy.body->active)
+                break;
             other = other->u.enemy.body;
-            if (++part <= 1)
-                goto again;
         }
     }
 }

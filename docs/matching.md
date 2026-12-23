@@ -48,6 +48,9 @@ a macro has nearly always replaced it.
   struct keeps it in the load (`ldrh r1, [r0, #0x2A]`).
 - `x / 0x100` and `(x < 0 ? x + 0xFF : x) >> 8` do the same with other temporaries. Division is what the
   original uses for its 24.8 fixed-point numbers.
+- `(a->boxWidth + b->boxWidth) / 2` ends up as the same single shift as `>> 1` when the compiler sees that the
+  sum cannot be negative, but it lives a few instructions longer before that and can turn the registers
+  around. Halves are `/ 2` in the original.
 - `A - (B + 0x500)` is folded into `(A - 0x500) - B`. `x <= -y` gives `cmn`, `x + y <= 0` an addition.
 
 ## Loops
@@ -70,6 +73,8 @@ a macro has nearly always replaced it.
 - `switch` with neighbouring cases compares with the outer bounds, an `if` chain does not; with enough
   cases it becomes a jump table. Nested `if`s that will not match are often a `switch`.
 - The same last statement in both branches is written out twice; the compiler merges it.
+- Two `return FALSE;` are merged as well. One that stays on its own in the original returns a variable that is
+  FALSE since the start (`s8 changed = FALSE;` in `battle_change_goods`).
 - `a ? x & A : x & B` for a button that depends on something matches where `x & (a ? A : B)` does not.
 
 ## Functions, inlines, macros
