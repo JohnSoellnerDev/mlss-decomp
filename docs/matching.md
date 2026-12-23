@@ -66,6 +66,9 @@ a macro has nearly always replaced it.
   compiler.
 - A field that the condition of a `while` has read is not loaded again in the body. When the original does load it
   again, the condition reads it through an inline getter (`span_start` in `src/battle/tile_window.c`).
+- A `do { ... continue; ... } while (a && b)` moves its test to the top of the loop as soon as one part of the
+  condition leaves it. When the original keeps it at the end, `while (a ? b : FALSE)` does
+  (`bro_resolve_contacts`).
 - Counters declared in the block of each loop get other registers than one counter for the whole function.
 
 ## Branches
