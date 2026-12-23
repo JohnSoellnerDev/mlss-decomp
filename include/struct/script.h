@@ -97,8 +97,8 @@ struct WatchBox
     u8 fillerD[3];
 };
 
-/* After `delay` frames, when gScriptConditions[kind] returns `expect` for it, `script` is started (field_script_start_on_free)
- * and the watch is turned off. */
+/* After `delay` frames, when gScriptConditions[kind] returns `expect` for it, `script` is started
+ * (field_script_start_on_free) and the watch is turned off. */
 struct ScriptWatch
 {
     struct FieldObj *obj;
@@ -329,4 +329,4 @@ static inline void set_script_commands(struct GameVars *vars, u32 set)
 
 extern struct FieldScriptState *gFieldScript;
 
-#endif // GUARD_STRUCT_SCRIPT_H
+#endif /* GUARD_STRUCT_SCRIPT_H */

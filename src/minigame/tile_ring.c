@@ -12,7 +12,8 @@
 
 extern const u8 gHeapTagTileRing[];
 
-/* Fills the whole ring with the map tiles from tileCol, tileRow on (cursor, row and col are scratch variables) */
+/* Fills the whole ring with the map tiles from tileCol, tileRow on (cursor, row and col are scratch
+ * variables) */
 #define FILL_TILE_RING(ring_, cursor, row, col)                                                       \
     cursor = (ring_)->cursor;                                                                         \
     for (row = 0; row < 32; row++)                                                                    \
@@ -80,7 +81,8 @@ void tile_ring_init(struct TileRing *ring, u16 *srcMap, u16 mapW, u16 mapH, s32 
     FILL_TILE_RING(ring, cursor, row, col);
 }
 
-/* Copies map column srcCol, from row srcRow on, into the ring's column at the cursor (i is a loop variable) */
+/* Copies map column srcCol, from row srcRow on, into the ring's column at the cursor (i is a loop
+ * variable) */
 #define COPY_MAP_COLUMN(ring_, cursor, srcCol, srcRow)                      \
     for (i = 0; i < 32; i++)                                                \
     {                                                                       \

@@ -28,7 +28,8 @@
 #define ELLIPSE_OFFSET_Y(slot) \
     ((((gSineTable[slot] / 0x40) * ELLIPSE_RADIUS_X) / 0x100) * ELLIPSE_RADIUS_Y / 0x100)
 
-/* Swings as pairs of speed (its sign is the direction) and, for the chained balls, how high they are; 0 ends a row. */
+/* Swings as pairs of speed (its sign is the direction) and, for the chained balls, how high they are; 0 ends
+ * a row. */
 extern s8 gChainBallScript[];
 extern s8 gTwinOrbScript[];
 
@@ -189,8 +190,8 @@ static inline struct Actor *sway_group(struct Actor *obj)
     return &obj->part->body;
 }
 
-/* A swing goes half or all the way round, and each ball low enough to hit or high enough to miss. The main part
- * looks up or down as a warning. */
+/* A swing goes half or all the way round, and each ball low enough to hit or high enough to miss. The main
+ * part looks up or down as a warning. */
 void chain_balls_swing(struct Actor *obj)
 {
     struct Actor *group = sway_group(obj);
@@ -272,8 +273,8 @@ void chain_balls_swing(struct Actor *obj)
     }
 }
 
-/* path_step returns a u8, but chain_balls_step narrows its two results only once it has both, as if it returned an
- * int. */
+/* path_step returns a u8, but chain_balls_step narrows its two results only once it has both, as if it
+ * returned an int. */
 #define PATH_STEP_INT(obj) (((s32 (*)(struct Actor *))path_step)(obj))
 
 /* Both balls go on along their paths; FALSE once neither moves any more. */
@@ -302,7 +303,8 @@ void chain_balls_draw_in(struct Actor *obj)
     }
 }
 
-/* The way from the owner to a ball (dx, dy, dz), and how far from the owner the links start: 36 pixels (ofsX, ofsY) */
+/* The way from the owner to a ball (dx, dy, dz), and how far from the owner the links start: 36 pixels (ofsX,
+ * ofsY) */
 #define CHAIN_SPAN(owner, ball, progress)                             \
     {                                                                 \
         dx = (ball)->posX - (owner)->posX;                            \
@@ -478,8 +480,8 @@ static inline void orb_move(struct Actor *orb)
     orb_place(orb, orb, 0);
 }
 
-/* The first orb leads. The circle around the heroes gets smaller, and once it has its final size, the orbs hurt
- * and follow the script. */
+/* The first orb leads. The circle around the heroes gets smaller, and once it has its final size, the orbs
+ * hurt and follow the script. */
 void twin_orbs_circle(struct Actor *obj)
 {
     obj->targetY = (obj->targetY * 0xF8 + obj->dy * 0x80) / 0x100;

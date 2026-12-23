@@ -7,8 +7,8 @@ struct EnemySteps;
 struct FieldObj;
 struct Room;
 
-/* The Gunner Guy, a cannon that shoots to its side or towards the viewer. Its body is the shot, which has steps of its
- * own. The second half is in gunner_guy_boo_magikoopa.c. */
+/* The Gunner Guy, a cannon that shoots to its side or towards the viewer. Its body is the shot, which has
+ * steps of its own. The second half is in gunner_guy_boo_magikoopa.c. */
 enum GunDirection
 {
     GUN_SIDEWAYS,

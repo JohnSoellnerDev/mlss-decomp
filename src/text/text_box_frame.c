@@ -191,8 +191,9 @@ void text_box_draw_plaque_frame(struct TextLayer *layer, u32 target, s16 x, s16 
     heap_free(buf);
 }
 
-/* The sprite that points from the box to the speaker, as the flags say: at the upper edge (upside down) or below tile
- * row `row`, mirrored or not, small (8x16) or large (16x16). x is its place from the left edge of the box. */
+/* The sprite that points from the box to the speaker, as the flags say: at the upper edge (upside down) or
+ * below tile row `row`, mirrored or not, small (8x16) or large (16x16). x is its place from the left edge of
+ * the box. */
 void text_box_set_pointer(struct TextLayer *unused0, struct TextBox *rec, u32 unused2, u32 unused3, u8 row,
                           u16 x, u16 flags)
 {
@@ -267,7 +268,8 @@ static inline void fill_none(s16 x, s16 y, u8 cols, u8 rows, u32 tiles)
     gRectFillRoutinePtr(tiles, (u8)(cols + 1), x, y, x + (cols << 3), y + (rows << 3), 0);
 }
 
-/* Empties a box for the next page: fills it, copies it to VRAM and puts the printer back to its first line. */
+/* Empties a box for the next page: fills it, copies it to VRAM and puts the printer back to its first
+ * line. */
 void text_box_new_page(struct TextLayer *layer, struct TextBox *slot)
 {
     struct TextBox *printed;

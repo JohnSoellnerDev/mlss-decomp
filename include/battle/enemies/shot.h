@@ -180,7 +180,8 @@ static inline void shot_drop(struct Actor *obj)
         (child)->dy = stop_accel((child)->u.dx, distance * 4);     \
     }
 
-/* A curve from the actor through four points around its target; offsets has them for each path the attack can take. */
+/* A curve from the actor through four points around its target; offsets has them for each path the attack can
+ * take. */
 #define START_CURVE(obj, points, offsets, heapTag, speed)                                                  \
     {                                                                                                      \
         s32 i;                                                                                             \
@@ -196,4 +197,4 @@ static inline void shot_drop(struct Actor *obj)
         spline_path_start(gActorSplinePath, points, 5, speed);                                             \
     }
 
-#endif // GUARD_BATTLE_ENEMIES_SHOT_H
+#endif /* GUARD_BATTLE_ENEMIES_SHOT_H */

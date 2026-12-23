@@ -230,8 +230,8 @@ struct DialogWindow *dialog_init(struct DialogWindow *win, u16 layer, u16 charBl
     return win;
 }
 
-/* Makes the nine tiles of a window's frame from three: gfx[0] is the middle (tile 8), gfx[1] a side (tile 0) and
-   gfx[2] a corner (tile 4). The other sides and corners are these two mirrored and turned. */
+/* Makes the nine tiles of a window's frame from three: gfx[0] is the middle (tile 8), gfx[1] a side (tile 0)
+ * and gfx[2] a corner (tile 4). The other sides and corners are these two mirrored and turned. */
 void dialog_build_frame_tiles(struct DialogWindow *win, u32 (*gfx)[8])
 {
     u32(*dst)[8];
@@ -321,8 +321,8 @@ static inline void dialog_restart(struct DialogWindow *win)
 #define WIN_MAX_RIGHT (240 - WIN_MARGIN)
 #define WIN_MAX_BOTTOM (160 - WIN_MARGIN)
 
-/* Opens a window without a frame for a text, at (x, y) but inside the screen. A text starts with its width and its
-   height in tiles. */
+/* Opens a window without a frame for a text, at (x, y) but inside the screen. A text starts with its width
+ * and its height in tiles. */
 void dialog_open_plain(struct DialogWindow *win, u8 *text, s32 x, s32 y)
 {
     dialog_clear(win);
@@ -375,8 +375,8 @@ void dialog_open(struct DialogWindow *win, u8 *text, s32 x, s32 y)
     dialog_upload_tiles(win);
 }
 
-/* Opens a window for what somebody at (x, y) says: above them or, if there is no room, below, with the tail pointing
-   at them. */
+/* Opens a window for what somebody at (x, y) says: above them or, if there is no room, below, with the tail
+ * pointing at them. */
 void dialog_say(struct DialogWindow *win, u8 *text, s32 x, s32 y, u32 flags)
 {
     s32 widthPx;
@@ -478,9 +478,9 @@ static inline void dialog_stop_sound(struct DialogWindow *win)
 extern u8 *gDialogJumpTargetFlagNonzero;
 extern u8 *gDialogJumpTargetFlagZero;
 
-/* One frame of a text window: prints the next character (all of them up to the next stop once A is pressed), with the
-   typing sound, and runs the text codes. Returns DIALOG_BUSY while it runs, 0 once the text has ended, and after a
-   choice the chosen one (1 for the first) or DIALOG_CANCEL for B. */
+/* One frame of a text window: prints the next character (all of them up to the next stop once A is pressed),
+ * with the typing sound, and runs the text codes. Returns DIALOG_BUSY while it runs, 0 once the text has
+ * ended, and after a choice the chosen one (1 for the first) or DIALOG_CANCEL for B. */
 u32 dialog_step(struct DialogWindow *win)
 {
     struct KeyRecord *input = &gSys.keys[0];

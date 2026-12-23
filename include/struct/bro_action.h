@@ -236,7 +236,8 @@ enum BroButton
     BUTTON_NONE
 };
 
-/* The list of actions the switch button goes through (BroButtonState.actionSet). Most techniques have none. */
+/* The list of actions the switch button goes through (BroButtonState.actionSet). Most techniques have
+ * none. */
 enum BroActionSet
 {
     ACTIONS_NORMAL,
@@ -294,4 +295,4 @@ enum BroDoing
     DOING_DASH_SLOW_DOWN
 };
 
-#endif // GUARD_STRUCT_BRO_ACTION_H
+#endif /* GUARD_STRUCT_BRO_ACTION_H */

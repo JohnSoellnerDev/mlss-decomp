@@ -7,7 +7,8 @@
 /* ScreenTimer.tile: the digits have no place in VRAM yet */
 #define SCREEN_TIMER_NO_TILE 0xFFFF
 
-/* The timer on the screen that scripts start (gScreenTimer): mm:ss:hh, drawn with eight sprites (screen_timer_update). */
+/* The timer on the screen that scripts start (gScreenTimer): mm:ss:hh, drawn with eight sprites
+ * (screen_timer_update). */
 struct ScreenTimer
 {
     struct Task task;
@@ -28,4 +29,4 @@ struct ScreenTimer
 
 extern struct ScreenTimer *gScreenTimer;
 
-#endif // GUARD_STRUCT_SCREEN_TIMER_H
+#endif /* GUARD_STRUCT_SCREEN_TIMER_H */

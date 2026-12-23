@@ -5,8 +5,8 @@
 
 struct Sprite;
 
-/* A model of points, each drawn with the same sprite: a task on World.modelTasks (made by point_model_spawn, run by
- * model_tasks_step), whose step function moves the model and draws it once per frame. */
+/* A model of points, each drawn with the same sprite: a task on World.modelTasks (made by point_model_spawn,
+ * run by model_tasks_step), whose step function moves the model and draws it once per frame. */
 struct PointModel
 {
     struct PointModel *next;
@@ -22,4 +22,4 @@ struct PointModel
     u8 mirrored : 1; /* faces left */
 };
 
-#endif // GUARD_STRUCT_POINT_MODEL_H
+#endif /* GUARD_STRUCT_POINT_MODEL_H */

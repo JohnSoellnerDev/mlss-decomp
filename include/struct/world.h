@@ -422,4 +422,4 @@ static inline void *world_focus(struct World *world)
 
 extern struct World *gWorld;
 
-#endif // GUARD_STRUCT_WORLD_H
+#endif /* GUARD_STRUCT_WORLD_H */

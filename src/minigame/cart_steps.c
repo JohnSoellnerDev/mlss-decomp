@@ -38,8 +38,8 @@ struct CartGameOverStep
     s32 timer;
 };
 
-/* CartStep.state of the tutorial. *_TEXT shows a text, *_READ waits until it was read; after a failed exercise
- * black bars close and open the picture (*_CLOSE, *_OPEN). */
+/* CartStep.state of the tutorial. *_TEXT shows a text, *_READ waits until it was read; after a failed
+ * exercise black bars close and open the picture (*_CLOSE, *_OPEN). */
 enum CartTutorialState
 {
     TUTORIAL_START = 0,

@@ -150,9 +150,9 @@ static inline u32 round_to_pixel(u32 pos)
 #define AXIS_ONE 0x100
 #define FULL_TURN 0x10000
 
-/* Starts a move on an arc of `angle` (a heading) around the pixel (pivotX, pivotY, pivotZ) or, if pivotEntry is
- * not negative, around that object. The arc goes around the axis (24.8, of length 1); `scale` flattens it (struct
- * Swing). The sign of `direction` is the way round. Returns 0 if there is nothing to move. */
+/* Starts a move on an arc of `angle` (a heading) around the pixel (pivotX, pivotY, pivotZ) or, if pivotEntry
+ * is not negative, around that object. The arc goes around the axis (24.8, of length 1); `scale` flattens it
+ * (struct Swing). The sign of `direction` is the way round. Returns 0 if there is nothing to move. */
 u8 obj_start_swing_move(struct FieldObj *obj, u32 kind, u32 relative, s32 pivotX, s32 pivotY, s32 pivotZ,
                         s32 axisX, s32 axisY, s32 axisZ, u16 scaleX, u16 scaleY, u16 scaleZ, u16 angle,
                         u16 speedOrFrames, s32 direction, u32 pivotEntry)

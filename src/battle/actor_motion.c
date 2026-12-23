@@ -1,4 +1,5 @@
-/* How actors move: planned jumps, straight lines and glides, and which side of an actor another one touches. */
+/* How actors move: planned jumps, straight lines and glides, and which side of an actor another one
+ * touches. */
 
 #include "global.h"
 #include "battle/actor.h"
@@ -7,9 +8,9 @@
 #include "struct/sprite.h"
 #include "system/ram_routines.h"
 
-/* Plans a jump to a point (dx, dy) away and `height` above the start. `rise` is how high it goes, `speed` how far
- * it gets per frame along its path (8.8). The horizontal speed fades to damping / 256 every frame. Returns the
- * acceleration to add to *outVh each frame. */
+/* Plans a jump to a point (dx, dy) away and `height` above the start. `rise` is how high it goes, `speed` how
+ * far it gets per frame along its path (8.8). The horizontal speed fades to damping / 256 every frame.
+ * Returns the acceleration to add to *outVh each frame. */
 static inline s32 plan_jump(u16 *outVx, u16 *outVy, u16 *outVh, s32 dx, s32 dy, s32 height, s32 dist,
                             s32 rise, s32 speed, s32 damping, s32 *outLandFrame)
 {
@@ -74,8 +75,8 @@ s32 plan_jump_deltas_damped(u16 *outVx, u16 *outVy, u16 *outVh, s32 dx, s32 dy, 
     return plan_jump(outVx, outVy, outVh, dx, dy, height, dist, rise, speed, damping, outLandFrame);
 }
 
-/* Plans a jump like jump_velocity, but only its height: returns the acceleration and puts the start speed into
- * *outVelH. */
+/* Plans a jump like jump_velocity, but only its height: returns the acceleration and puts the start speed
+ * into *outVelH. */
 s32 plan_jump_axis(s32 *outLandFrame, s32 *outVelH, s32 distance, s32 height, s32 peak, s32 speed)
 {
     s32 rise = SQRT((peak * (peak / 2)) / 2 - (peak * (height / 2)) / 2);
@@ -93,7 +94,8 @@ s32 plan_jump_axis(s32 *outLandFrame, s32 *outVelH, s32 distance, s32 height, s3
     return gravity;
 }
 
-/* One frame of a straight line: the part progress / motionLeft of the way that is left. Returns 1 at its end. */
+/* One frame of a straight line: the part progress / motionLeft of the way that is left. Returns 1 at its
+ * end. */
 u8 motion_step(struct Actor *m)
 {
     s32 left = m->motionLeft;
@@ -116,8 +118,8 @@ u8 motion_step(struct Actor *m)
     return 1;
 }
 
-/* Starts a straight line to the target, which is an offset unless absTarget is set. It takes motionStart frames, or
- * as many as motionSpeed needs. */
+/* Starts a straight line to the target, which is an offset unless absTarget is set. It takes motionStart
+ * frames, or as many as motionSpeed needs. */
 void start_motion(struct Actor *m)
 {
     s32 index = m->motionStart << 8;
@@ -182,7 +184,8 @@ static inline s32 jump_height_at(struct Actor *o, s32 tm)
     return h;
 }
 
-/* One frame of a jump that start_jump_to_point has set up; progress counts down from 0x4000. Returns 1 at its end. */
+/* One frame of a jump that start_jump_to_point has set up; progress counts down from 0x4000. Returns 1 at its
+ * end. */
 u32 glide_step_to_base(struct Actor *mover)
 {
     mover->progress -= mover->motionSpeed;
@@ -231,9 +234,9 @@ static inline void split_arc(s32 *total, s32 *riseRoot, s32 startZ, s32 endZ, s3
     }
 }
 
-/* Starts a jump of 32 frames to (x, y, z), in pixels, over the height peakH; with a lower peakH it is a straight
- * line. The shape of the arc: ground is the square root of the rise, dhStep that of the rise plus that of the fall
- * (0: a straight line). */
+/* Starts a jump of 32 frames to (x, y, z), in pixels, over the height peakH; with a lower peakH it is a
+ * straight line. The shape of the arc: ground is the square root of the rise, dhStep that of the rise plus
+ * that of the fall (0: a straight line). */
 void start_jump_to_point(struct Actor *obj, s32 x, s32 y, s32 z, s32 peakH)
 {
     x <<= 8;
@@ -261,8 +264,8 @@ void start_jump_to_point(struct Actor *obj, s32 x, s32 y, s32 z, s32 peakH)
 }
 
 /* Returns the face code of the first axis on which the hit boxes of self and other touch (0 if they don't
- * meet): 1 and 2 are x faces, 3 and 4 height, 5 and 6 y. Each axis gives the gap between the boxes and how fast
- * they close; the axis with the shortest time to contact wins. */
+ * meet): 1 and 2 are x faces, 3 and 4 height, 5 and 6 y. Each axis gives the gap between the boxes and how
+ * fast they close; the axis with the shortest time to contact wins. */
 s32 contact_face(struct Actor *obj, struct Actor *other)
 {
     s8 *selfBox = &obj->boxMinX;

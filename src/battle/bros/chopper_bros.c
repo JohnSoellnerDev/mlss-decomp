@@ -998,8 +998,8 @@ void chopper_adv_stop_return(struct Actor *self)
     }
 }
 
-/* State of the enemy: hit from below it flies up and back to its place, with the whole enemy if it is a part of
- * one. Enemies that dodge hammers do not mind. */
+/* State of the enemy: hit from below it flies up and back to its place, with the whole enemy if it is a part
+ * of one. Enemies that dodge hammers do not mind. */
 void chopper_adv_target_launch(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;

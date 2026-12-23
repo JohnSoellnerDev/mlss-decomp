@@ -27,13 +27,13 @@ extern const u8 gSpriteHalfSizes[];
 /* Puts the pattern of gTileBlock5x2Table on BG2, in palette 8. */
 void zoom_spin_load_bg2(s32 n)
 {
-    // the shadows of BG2CNT (REG_BUF_BG2CNT), BG2HOFS and BG2VOFS
+    /* the shadows of BG2CNT (REG_BUF_BG2CNT), BG2HOFS and BG2VOFS */
     s32 i;
 
     REG_BUF_BG2CNT = BGCNT_SCREENBASE(30) | BGCNT_CHARBASE(1) | BGCNT_PRIORITY(0);
     REG_BUF_BG2HOFS = 0;
     REG_BUF_BG2VOFS = 8;
-    // two tilemap entries per word
+    /* two tilemap entries per word */
     for (i = 0; i < 0x150; i++)
     {
         struct BattleWork *work = gWorkBuf;
@@ -115,8 +115,8 @@ void zoom_spin_end_vblank(void)
         affine->pd = scaleY;                     \
     }
 
-/* Turns and squeezes the sprites of the OAM buffer with the background: `centre` is where line 80 goes, `slope`
- * the height of a line there. */
+/* Turns and squeezes the sprites of the OAM buffer with the background: `centre` is where line 80 goes,
+ * `slope` the height of a line there. */
 #define ZOOM_SPRITES(lineStep, centre, slope)                                             \
     {                                                                                     \
         s32 k;                                                                            \

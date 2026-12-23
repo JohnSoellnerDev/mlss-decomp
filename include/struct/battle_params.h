@@ -145,4 +145,4 @@ struct BattleMap
 extern const struct BattleEntry gBattles[];
 extern const struct MotionEntry gBattleLayouts[][6];
 
-#endif // GUARD_STRUCT_BATTLE_PARAMS_H
+#endif /* GUARD_STRUCT_BATTLE_PARAMS_H */

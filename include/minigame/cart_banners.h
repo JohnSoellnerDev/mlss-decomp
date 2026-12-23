@@ -84,4 +84,4 @@ struct DropBanner *game_over_banner_init(struct DropBanner *banner);
 s32 game_over_banner_step(struct DropBanner *banner);
 void game_over_banner_destroy(struct DropBanner *banner, u32 flags);
 
-#endif // GUARD_MINIGAME_CART_BANNERS_H
+#endif /* GUARD_MINIGAME_CART_BANNERS_H */

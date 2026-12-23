@@ -124,4 +124,4 @@ static inline void dialog_set_sound(struct DialogWindow *win, u16 sound)
 #define DIALOG_YES 1
 #define DIALOG_NO 2
 
-#endif // GUARD_STRUCT_DIALOG_WINDOW_H
+#endif /* GUARD_STRUCT_DIALOG_WINDOW_H */

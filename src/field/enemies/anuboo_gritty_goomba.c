@@ -100,7 +100,8 @@ void anuboo_start(struct Room *room, struct FieldObj *enemy)
     enemy->ai.steps.now = anuboo_look;
 }
 
-/* Stands and turns to a random side every 30 frames. A bro in its sight makes it vanish and come up next to them. */
+/* Stands and turns to a random side every 30 frames. A bro in its sight makes it vanish and come up next to
+ * them. */
 void anuboo_look(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     struct FieldObjAi *ai = &enemy->ai;
@@ -180,7 +181,8 @@ void anuboo_start_vanish(struct Room *room, struct FieldObj *enemy, struct Enemy
         (ai)->timer = 0;                           \
     }
 
-/* Shakes from side to side, two steps each way, flickering; after moveTime frames goes on with steps->extra. */
+/* Shakes from side to side, two steps each way, flickering; after moveTime frames goes on with
+ * steps->extra. */
 void anuboo_vanish(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     struct FieldObjAi *ai = &enemy->ai;
@@ -335,7 +337,8 @@ void anuboo_aim(struct Room *room, struct FieldObj *enemy, struct EnemySteps *st
     ENEMY_WAIT(ai, steps, OF_MOOD(params->aimTime, ai), anuboo_throw);
 }
 
-/* The pictures of what an Anuboo throws; CROSSWISE is for when it flies more to the side than away from it. */
+/* The pictures of what an Anuboo throws; CROSSWISE is for when it flies more to the side than away from
+ * it. */
 enum AnubooBodyAnim
 {
     ANUBOO_BODY_ALONG_Y = 9,
@@ -351,8 +354,8 @@ enum AnubooBodyAnim
         (steps)->now = anuboo_start_vanish; \
     }
 
-/* Throws at the bro, unless they are no longer in front of it: then it vanishes again. The picture and the box of
- * what it throws depend on the way it flies. */
+/* Throws at the bro, unless they are no longer in front of it: then it vanishes again. The picture and the
+ * box of what it throws depend on the way it flies. */
 void anuboo_throw(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     struct FieldObjAi *ai = &enemy->ai;

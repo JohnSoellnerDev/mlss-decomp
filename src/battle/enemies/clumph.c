@@ -72,7 +72,8 @@ void clumph_quake_hit(struct Actor *obj)
         ((hero)->mode.bits.side == SIDE_HERO && !(hero)->mode.bits.hurt))       \
         enemy_attack_hit(obj, hero, 0xFF);
 
-/* Moves the clouds of a quake, which form a half ring of the given number, and ends it when none is on the screen. */
+/* Moves the clouds of a quake, which form a half ring of the given number, and ends it when none is on the
+ * screen. */
 #define QUAKE_SPREAD(obj, accel, count)                                            \
     struct SpriteNode *node;                                                       \
     struct SpriteNode *prev;                                                       \
@@ -123,8 +124,8 @@ void clumph_quake_hit(struct Actor *obj)
     if (visible == 0)                                                              \
         actor_release(obj);
 
-/* Six clouds on a half ring that grows faster and faster. It hurts a hero whose distance is within 8 pixels of
- * the radius unless they are 8 pixels up. */
+/* Six clouds on a half ring that grows faster and faster. It hurts a hero whose distance is within 8 pixels
+ * of the radius unless they are 8 pixels up. */
 void quake_dust_spread(struct Actor *obj)
 {
     QUAKE_SPREAD(obj, 0x23, 6);

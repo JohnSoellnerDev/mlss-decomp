@@ -192,8 +192,9 @@ extern const u8 gHeapTagSaveMenuGfx[];
 extern const u8 gHeapTagSaveMenuScript[];
 extern const u8 gSaveMenuMapEntries[];
 
-/* The save menu, one frame: loads its graphics step by step, takes the input, saves (one block of the EEPROM per frame)
- * while the new area name is written over the old one, and returns to the room or resets the game. */
+/* The save menu, one frame: loads its graphics step by step, takes the input, saves (one block of the EEPROM
+ * per frame) while the new area name is written over the old one, and returns to the room or resets the
+ * game. */
 void save_menu_update(struct SaveMenu *obj)
 {
     void *state = obj->task.parent;
@@ -632,8 +633,9 @@ void save_menu_update(struct SaveMenu *obj)
         }                                                  \
     }
 
-/* The keys in the menu and in the question about a row. Returns 1 when the menu is to be left, 2 when the game is to be
- * saved: then the save file has the current game already and the pens for the area's name are set up. */
+/* The keys in the menu and in the question about a row. Returns 1 when the menu is to be left, 2 when the
+ * game is to be saved: then the save file has the current game already and the pens for the area's name are
+ * set up. */
 u32 save_menu_input(struct SaveMenu *menu)
 {
     void *room = menu->task.parent;
@@ -979,8 +981,8 @@ u16 *save_menu_draw_info(struct SaveMenu *view, u16 *oam)
     return oam;
 }
 
-/* Redraws, frees or allocates the two texts, as redraw and redrawPart say. While the game is saved the text in the box
- * appears two lines per frame. */
+/* Redraws, frees or allocates the two texts, as redraw and redrawPart say. While the game is saved the text
+ * in the box appears two lines per frame. */
 void save_menu_draw_text(struct SaveMenu *view)
 {
     u32 mode = view->redraw;
@@ -1152,8 +1154,8 @@ void save_menu_draw_text(struct SaveMenu *view)
     MEM_COPY(view->map, BG_MAP(26), 0x800);
 }
 
-/* Moves the pens, one frame: the eraser covers the old name as far as it differs (steps 5-7), the writer uncovers
- * the new one (steps 1-4). */
+/* Moves the pens, one frame: the eraser covers the old name as far as it differs (steps 5-7), the writer
+ * uncovers the new one (steps 1-4). */
 void save_menu_step_name(struct SaveMenu *view)
 {
     s32 pos;

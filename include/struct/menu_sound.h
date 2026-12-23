@@ -21,4 +21,4 @@ enum MenuSound
     SE_KEY_BLOCKED = 0x15F /* the buzzer for a button that does nothing now */
 };
 
-#endif // GUARD_STRUCT_MENU_SOUND_H
+#endif /* GUARD_STRUCT_MENU_SOUND_H */

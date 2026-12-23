@@ -39,8 +39,8 @@ extern const u8 gHeapTagFieldMapGridTiles[];
             (map)->scrollY[layer] = (map)->pixelH[layer] - SCREEN_HEIGHT;      \
     }
 
-/* Where a layer starts: count pairs of screens (size pixels), a bit field of layerOffset at shift with its sign
- * in the bit above it. */
+/* Where a layer starts: count pairs of screens (size pixels), a bit field of layerOffset at shift with its
+ * sign in the bit above it. */
 #define SET_LAYER_BASE(dest, field, shift, size)                       \
     if (gAreaLayerCfg.layerOffset & field##_NEGATIVE)                  \
         dest = -((gAreaLayerCfg.layerOffset & field) >> shift) * size; \
@@ -458,7 +458,8 @@ void field_map_load_layouts(struct FieldMap *map)
     SIZE_EMPTY_MAP_LAYERS(map, layer);
 }
 
-/* Draws all layers around the camera. When the camera is near the bottom ncols shrinks instead of nrows, a mistake. */
+/* Draws all layers around the camera. When the camera is near the bottom ncols shrinks instead of nrows, a
+ * mistake. */
 void field_map_draw_layers(struct FieldMap *map)
 {
     u16 layer;

@@ -50,8 +50,8 @@ void anuboo_beam_shoot(struct Actor *obj)
     }
 }
 
-/* Places the pictures between the hero and the front of the beam and turns them into its direction. Returns the
- * length of the whole way; once the beam has arrived (child is the hit actor) the value means nothing. */
+/* Places the pictures between the hero and the front of the beam and turns them into its direction. Returns
+ * the length of the whole way; once the beam has arrived (child is the hit actor) the value means nothing. */
 s32 anuboo_beam_place(struct Actor *obj)
 {
     s32 length;

@@ -53,8 +53,8 @@ void *emotes_init(struct Emotes *emotes)
     return emotes;
 }
 
-/* Shows an emote (`record`: which one) at (x, y), or with `follow` at that place from the object, for `lifetime` frames
- * (0: until it is hidden). Returns its index, 0xFF if all are in use. */
+/* Shows an emote (`record`: which one) at (x, y), or with `follow` at that place from the object, for
+ * `lifetime` frames (0: until it is hidden). Returns its index, 0xFF if all are in use. */
 u8 emote_show(struct Emotes *emotes, u8 objIndex, u8 record, u8 follow, s16 x, s16 y, u8 lifetime)
 {
     struct Emote *emote;
@@ -86,9 +86,9 @@ u8 emote_show(struct Emotes *emotes, u8 objIndex, u8 record, u8 follow, s16 x, s
     return 0xFF;
 }
 
-/* Measures a text without drawing it: the width in the upper half of the result, the height in the lower one. With mode
- * bit 0 the text is measured page by page (the wait for a key starts a page) and the largest page counts, otherwise
- * it ends at the first wait for a key. */
+/* Measures a text without drawing it: the width in the upper half of the result, the height in the lower one.
+ * With mode bit 0 the text is measured page by page (the wait for a key starts a page) and the largest page
+ * counts, otherwise it ends at the first wait for a key. */
 u32 text_measure_pages(struct TextPrinter printer, u32 mode)
 {
     u32 *glyphs;
@@ -211,9 +211,9 @@ u32 text_measure_pages(struct TextPrinter printer, u32 mode)
     }
 }
 
-/* The control codes of a text that inserts something, for a printer without a text box (text_set_control_handler). The
- * printer goes through the inserted string and then back to the text. While a text is only measured (advance 0)
- * nothing is inserted. */
+/* The control codes of a text that inserts something, for a printer without a text box
+ * (text_set_control_handler). The printer goes through the inserted string and then back to the text. While a
+ * text is only measured (advance 0) nothing is inserted. */
 void text_insert_command(struct TextPrinter *printer, u32 advance)
 {
     u8 *p;
@@ -256,8 +256,8 @@ void text_insert_command(struct TextPrinter *printer, u32 advance)
     }
 }
 
-/* Writes a number to dst, right-aligned in `width` places or, with 0, from the left. The minus sign stands before the first
- * digit. Ends with TEXT_CODE_RETURN. */
+/* Writes a number to dst, right-aligned in `width` places or, with 0, from the left. The minus sign stands
+ * before the first digit. Ends with TEXT_CODE_RETURN. */
 void *format_decimal(void *dst, u16 width, s32 value)
 {
     s16 pad = width;
@@ -379,8 +379,8 @@ extern u8 gHeapTagTextCursor[];
 extern u8 gHeapTagTextGfx[];
 extern void (*gRamDecompressRoutine)(const void *src, void *dst);
 
-/* Prepares for text: the drawing routines, the text cursor and what the texts insert, and the tiles of the cursor and the
- * boxes' pointers, which go to the start of the sprite tiles. */
+/* Prepares for text: the drawing routines, the text cursor and what the texts insert, and the tiles of the
+ * cursor and the boxes' pointers, which go to the start of the sprite tiles. */
 void text_system_open(void)
 {
     u8 **boxSlot;

@@ -1,6 +1,6 @@
 /* agbcc: -fno-builtin */
-/* The short states of a battle, one after the other as the game has them: of the hint scene, the level up, the
- * end of the battle, a turn, and of battlers that are knocked out, poisoned or healed. */
+/* The short states of a battle, one after the other as the game has them: of the hint scene, the level up,
+ * the end of the battle, a turn, and of battlers that are knocked out, poisoned or healed. */
 
 #include "global.h"
 #include "battle/actor.h"
@@ -42,7 +42,8 @@
 #include "system/interwork_glue.h"
 #include "system/sound.h"
 
-/* The sprites of the result screen: the icons, the level up and the game over sign (an action per language) */
+/* The sprites of the result screen: the icons, the level up and the game over sign (an action per
+ * language) */
 #define SPRITE_RESULT 0x7002
 
 struct Actor;

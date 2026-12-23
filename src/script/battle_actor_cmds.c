@@ -25,8 +25,8 @@
 #include "struct/world.h"
 #include "system/ram_routines.h"
 
-/* Arguments of the commands that give a sprite an animation. "Play" commands play it `times` times while the script waits
- * (0: it goes on at once and the animation repeats), "show" commands hold it at a frame. */
+/* Arguments of the commands that give a sprite an animation. "Play" commands play it `times` times while the
+ * script waits (0: it goes on at once and the animation repeats), "show" commands hold it at a frame. */
 struct OwnPlayCmd
 {
     u32 action;
@@ -880,8 +880,8 @@ u32 cmd_slot_set_stat(void *unused0, void *unused1, u32 *cmd)
     return 1;
 }
 
-/* cmd[1]: 0 shows effect cmd[2] at slot cmd[0], 1 links it with slot cmd[2] (part_rings_join), 2 gives its next hit
- * the damage factor cmd[2]. */
+/* cmd[1]: 0 shows effect cmd[2] at slot cmd[0], 1 links it with slot cmd[2] (part_rings_join), 2 gives its
+ * next hit the damage factor cmd[2]. */
 u32 cmd_slot_effect_or_join(void *unused0, void *unused1, u32 *cmd)
 {
     u32 *cursor;

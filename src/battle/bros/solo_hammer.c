@@ -1,5 +1,5 @@
-/* The solo hammer attacks of Mario and Luigi (gMarioSoloAttacks[1], gLuigiSoloAttacks[1]): the hero walks up to
- * the target, holds the hammer up and swings it on the button. */
+/* The solo hammer attacks of Mario and Luigi (gMarioSoloAttacks[1], gLuigiSoloAttacks[1]): the hero walks up
+ * to the target, holds the hammer up and swings it on the button. */
 
 #include "global.h"
 #include "battle/actor.h"

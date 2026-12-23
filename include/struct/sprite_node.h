@@ -49,4 +49,4 @@ struct DrawNode
     u8 fillerD[0x10 - 0xD];
 };
 
-#endif // GUARD_STRUCT_SPRITE_NODE_H
+#endif /* GUARD_STRUCT_SPRITE_NODE_H */

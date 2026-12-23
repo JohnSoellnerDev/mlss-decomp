@@ -21,8 +21,8 @@ struct GameVars
     u16 *cmdFirstArg;   /* where the command's entries start in cmdArgWidth and cmdArgSigned */
 };
 
-/* Numbers of the flags and game variables. Threads of a script have flags of their own; a script variable is meant by a
- * number up to VAR_GAME_LAST, behind which script commands count the flags and game variables. */
+/* Numbers of the flags and game variables. Threads of a script have flags of their own; a script variable is
+ * meant by a number up to VAR_GAME_LAST, behind which script commands count the flags and game variables. */
 #define FLAG_LAST 0x1B5F
 #define ROOM_FLAG_FIRST 0x1B60
 #define ROOM_FLAG_LAST 0x1B7F
@@ -67,4 +67,4 @@ struct GameVars
 
 extern struct GameVars *gGameVars;
 
-#endif // GUARD_STRUCT_GAME_VARS_H
+#endif /* GUARD_STRUCT_GAME_VARS_H */

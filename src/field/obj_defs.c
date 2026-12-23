@@ -7,7 +7,8 @@
 #include "struct/field_obj.h"
 #include "struct/room.h"
 
-/* The second bodies of enemies: 9 bytes each (sprite, box, box with the map, shadow), a zero sprite ends them */
+/* The second bodies of enemies: 9 bytes each (sprite, box, box with the map, shadow), a zero sprite ends
+ * them */
 extern const u8 gTeeheeValleyRodsAndOrbsAnim[];
 
 #define ENEMY_BODY_DEFS (gTeeheeValleyRodsAndOrbsAnim + 0x15E1E)

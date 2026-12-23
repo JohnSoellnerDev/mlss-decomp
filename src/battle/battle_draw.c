@@ -36,8 +36,9 @@ static inline void sprite_update_part(struct Sprite *p, s32 mode, u32 flags, s32
 
 extern const u8 gObjWidths[];
 extern const u8 gObjHeights[];
-/* The boxes: for each sprite rows of 9 bytes, which are the frame (-1 ends the sprite's rows), the box, an unused byte
- * and whether this is the frame's last box. The offsets say where the rows of a sprite start, -1: none. */
+/* The boxes: for each sprite rows of 9 bytes, which are the frame (-1 ends the sprite's rows), the box, an
+ * unused byte and whether this is the frame's last box. The offsets say where the rows of a sprite start, -1:
+ * none. */
 extern const s16 gBroBoxOffsets[];
 extern const s8 gBroBoxes[];
 extern const s16 gEnemyBoxOffsets[];
@@ -504,8 +505,8 @@ void draw_text_number(u8 *base, u8 maxTiles, u16 x, u16 y, s32 value, u8 palette
     }
 }
 
-/* Finds the row and gives the actor its box at the sprite's scale; returns the number of the next row from the
- * function there, unless this is the frame's last box. */
+/* Finds the row and gives the actor its box at the sprite's scale; returns the number of the next row from
+ * the function there, unless this is the frame's last box. */
 #define LOAD_BOX(actor, sprite, rows, index)              \
     row = (rows) + index * 9;                             \
     if (index == 0)                                       \

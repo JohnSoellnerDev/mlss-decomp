@@ -159,4 +159,4 @@ static inline s32 counter_damage(struct Actor *attacker, struct Actor *target, s
     return damage;
 }
 
-#endif // GUARD_BATTLE_ACTOR_INLINE_H
+#endif /* GUARD_BATTLE_ACTOR_INLINE_H */

@@ -4,16 +4,16 @@
 #include "global.h"
 #include "struct/unpack_job.h"
 
-// copy of the block starting with iwram_fill: +0 fill(value, dst, bytes), +0x7C copy(src, dst, bytes)
+/* copy of the block starting with iwram_fill: +0 fill(value, dst, bytes), +0x7C copy(src, dst, bytes) */
 extern u8 *gMemRoutines;
 extern u8 iwram_fill[];
 extern u8 iwram_copy[];
 
-// copy of the block starting with iwram_sqrt: +0 square root, +0x10C division
+/* copy of the block starting with iwram_sqrt: +0 square root, +0x10C division */
 extern u8 *gMathRoutines;
 extern u8 iwram_sqrt[];
-extern u8 iwram_div[];            // (a, b) -> a / b
-extern u8 iwram_modulo[];  // (a, b) -> a % b
+extern u8 iwram_div[];            /* (a, b) -> a / b */
+extern u8 iwram_modulo[];  /* (a, b) -> a % b */
 
 #define MEM_ROUTINE(type, name) ((type)(gMemRoutines + ((u32)name - (u32)iwram_fill)))
 #define MATH_ROUTINE_AT(base, type, name) ((type)((base) + ((u32)name - (u32)iwram_sqrt)))
@@ -31,9 +31,9 @@ extern u8 iwram_modulo[];  // (a, b) -> a % b
 #define UMOD(num, den) MATH_ROUTINE(u32 (*)(u32, u32), iwram_modulo)(num, den)
 #define USQRT(x) MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(x)
 
-// Sine and cosine over 256 steps (1.0 = 0x4000). The two tables overlap in ROM (the cosine
-// table starts 64 entries into the sine table) but the code always uses them by name. Not const:
-// the original reads the entries again after stores instead of keeping them in registers.
+/* Sine and cosine over 256 steps (1.0 = 0x4000). The two tables overlap in ROM (the cosine
+ * table starts 64 entries into the sine table) but the code always uses them by name. Not const:
+ * the original reads the entries again after stores instead of keeping them in registers. */
 extern s16 gSineTable[];
 extern s16 gCosineTable[];
 

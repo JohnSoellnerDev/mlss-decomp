@@ -202,8 +202,8 @@ void format_screen_destroy(struct FormatScreen *screen, u32 taskKind)
 #define NO_SAVE_BLOCK 0xFFFF
 #define SAVE_INDEX_END 0x400
 
-/* One frame of the format screen: asks twice, then erases a block of the EEPROM a frame, with a bar that shows
-   how far it is. */
+/* One frame of the format screen: asks twice, then erases a block of the EEPROM a frame, with a bar that
+ * shows how far it is. */
 void format_screen_update(struct FormatScreen *screen)
 {
     u32 nextIndex;

@@ -104,8 +104,8 @@ struct StacheClock
     s32 frames; /* of the current second */
 };
 
-/* Counts the clock down when tick is set, then shows the seconds: with snap both digits at once, otherwise each
-   digit that differs rolls down to the next number. */
+/* Counts the clock down when tick is set, then shows the seconds: with snap both digits at once, otherwise
+ * each digit that differs rolls down to the next number. */
 void stache_clock_step(struct StacheClock *clock, u8 snap, u8 tick)
 {
     s32 digit[2];
@@ -212,8 +212,8 @@ struct StacheScores *stache_scores_init(struct StacheScores *scores, struct Mini
     return scores;
 }
 
-/* Shows the score and the best score: with snap all digits at once, otherwise each digit that differs rolls up
-   to the next number. */
+/* Shows the score and the best score: with snap all digits at once, otherwise each digit that differs rolls
+ * up to the next number. */
 void stache_scores_step(struct StacheScores *scores, u8 snap)
 {
     s32 score[3];
@@ -397,7 +397,8 @@ struct StacheStar
     s32 radius;
 };
 
-/* The game: the player thrusts the bar up to bounce the falling stars into the open mouth until the time is up. */
+/* The game: the player thrusts the bar up to bounce the falling stars into the open mouth until the time is
+ * up. */
 struct StacheGame
 {
     struct Task task;
@@ -726,7 +727,8 @@ void stache_bar_place(struct StacheBar *bar)
     bar->right->base.pos.y = bar->right->y + 0x2000;
 }
 
-/* Makes a mouth at (x, y); the one at the right border is mirrored. It starts closed and moves by yStep a frame. */
+/* Makes a mouth at (x, y); the one at the right border is mirrored. It starts closed and moves by yStep a
+ * frame. */
 struct StacheMouth *stache_mouth_init(struct StacheMouth *mouth, struct MiniObjList *list, s32 x, s32 y,
                                       s32 yStep)
 {
@@ -767,7 +769,8 @@ struct StacheMouth *stache_mouth_init(struct StacheMouth *mouth, struct MiniObjL
     return mouth;
 }
 
-/* One frame of a mouth: it moves up and down between MOUTH_TOP and MOUTH_BOTTOM, and opens or closes by a pixel a frame. */
+/* One frame of a mouth: it moves up and down between MOUTH_TOP and MOUTH_BOTTOM, and opens or closes by a
+ * pixel a frame. */
 void stache_mouth_step(struct StacheMouth *mouth)
 {
     s32 *ySpeed = &mouth->ySpeed;
@@ -813,7 +816,8 @@ void stache_mouth_step(struct StacheMouth *mouth)
     stache_mouth_place(mouth);
 }
 
-/* Places the parts of a mouth. The eyes sit behind it, off the screen, and swing out by half a sine wave when they wobble. */
+/* Places the parts of a mouth. The eyes sit behind it, off the screen, and swing out by half a sine wave when
+ * they wobble. */
 void stache_mouth_place(struct StacheMouth *mouth)
 {
     struct MiniObj *eyes;
@@ -858,8 +862,8 @@ void stache_mouth_place(struct StacheMouth *mouth)
     eyes->pos.y = mouth->base.pos.y;
 }
 
-/* One frame of a star: it falls, bounces off the bar and the walls, and flies into an open mouth. Returns its points
-   once it is through (negative for a bomb), else 0. A star that has left the screen is deleted. */
+/* One frame of a star: it falls, bounces off the bar and the walls, and flies into an open mouth. Returns its
+ * points once it is through (negative for a bomb), else 0. A star that has left the screen is deleted. */
 s32 stache_star_step(struct StacheStar *star, struct MiniObjList *list, struct StacheBar *bar,
                      struct StacheMouth *left, struct StacheMouth *right)
 {
@@ -1200,8 +1204,8 @@ void stache_game_step(struct StacheGame *game)
     scroller_apply(game->pausePanel);
 }
 
-/* One frame of the bar, the mouths and the stars. The points of a caught star go to the score; a bomb shuts the open
-   mouth, and a star that stops the clock does so for a second. */
+/* One frame of the bar, the mouths and the stars. The points of a caught star go to the score; a bomb shuts
+ * the open mouth, and a star that stops the clock does so for a second. */
 void stache_game_step_objs(struct StacheGame *game)
 {
     struct MiniObj *node;
@@ -1251,8 +1255,8 @@ void stache_game_step_objs(struct StacheGame *game)
     stache_scores_step(game->scores, 0);
 }
 
-/* Before a try: the first time the host comes in and tells the rules or welcomes the player; then the mouths take
-   their places and show for a moment that they can open. */
+/* Before a try: the first time the host comes in and tells the rules or welcomes the player; then the mouths
+ * take their places and show for a moment that they can open. */
 void stache_game_intro(struct StacheGame *game)
 {
     switch (game->step)
@@ -1387,8 +1391,8 @@ void stache_game_intro(struct StacheGame *game)
 
 extern const u8 gHeapTagStacheStar[];
 
-/* A try: stars rain down, and the mouths open in turn, the next one once a bomb has shut the other. It is over when
-   the clock is and both mouths have closed. */
+/* A try: stars rain down, and the mouths open in turn, the next one once a bomb has shut the other. It is
+ * over when the clock is and both mouths have closed. */
 void stache_game_play(struct StacheGame *game)
 {
     s32 kind;
@@ -1482,8 +1486,8 @@ void stache_game_play(struct StacheGame *game)
     sprites_step_anims();
 }
 
-/* After a try: the stars that are left still count, and when they are gone the host tells how it went and asks
-   whether to play again. */
+/* After a try: the stars that are left still count, and when they are gone the host tells how it went and
+ * asks whether to play again. */
 void stache_game_results(struct StacheGame *game)
 {
     struct MiniObj *node;

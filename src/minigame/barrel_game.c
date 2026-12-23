@@ -155,7 +155,7 @@ struct BarrelGame *barrel_game_init(struct BarrelGame *game, u8 prio, const u8 *
     }
     if (game_flag_get(FLAG_BARREL_WON) != 0)
         game->flags |= BARREL_GAME_WON;
-    // the brothers, their cheers and their other poses, then the barrels and Bink
+    /* the brothers, their cheers and their other poses, then the barrels and Bink */
     LOAD_SPRITE(0, SPRITE_MINI_MARIO);
     obj_palettes_load(0, SPRITE_MINI_MARIO, 0, 0, 0, &found, -1);
     LOAD_SPRITE(0, SPRITE_MINI_LUIGI);
@@ -171,8 +171,8 @@ struct BarrelGame *barrel_game_init(struct BarrelGame *game, u8 prio, const u8 *
     game->window =
         dialog_init(heap_new(sizeof(struct DialogWindow), 0, gHeapTagBarrelWindow, 0), 1, 2, 0x17, 0xE);
     dialog_set_sound(game->window, SE_BINK_TALK);
-    // backgrounds: tiles at VRAM + 0 (BG2, BG3) and + 0x4000 (BG0), maps at + 0x7000 (BG2),
-    // + 0x6800 (BG3) and + 0x7800 (BG0, cleared)
+    /* backgrounds: tiles at VRAM + 0 (BG2, BG3) and + 0x4000 (BG0), maps at + 0x7000 (BG2),
+     * + 0x6800 (BG3) and + 0x7800 (BG0, cleared) */
     vram_load_packed(gBarrelTiles, (void *)VRAM);
     vram_load_packed(gBarrelHudMap, HUD_MAP);
     vram_load_packed(gBarrelBoardMap, BOARD_MAP);
@@ -188,8 +188,7 @@ struct BarrelGame *barrel_game_init(struct BarrelGame *game, u8 prio, const u8 *
         vram_load_packed(gBarrelCellPalette, BG_PALETTE(15));
     }
     zero = 0;
-    cpu_set(&zero, CELL_MAP,
-            CPU_SET_SRC_FIXED | CPU_SET_32BIT | 0x800 / 4); // fill 0x200 words
+    cpu_set(&zero, CELL_MAP, CPU_SET_SRC_FIXED | CPU_SET_32BIT | 0x800 / 4); /* fill 0x200 words */
     REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(1) | BGCNT_SCREENBASE(15);
     REG_BUF_BG2CNT = BGCNT_PRIORITY(2) | BGCNT_SCREENBASE(14);
     REG_BUF_BG3CNT = BGCNT_PRIORITY(3) | BGCNT_SCREENBASE(13);
@@ -243,7 +242,7 @@ struct BarrelGame *barrel_game_init(struct BarrelGame *game, u8 prio, const u8 *
         game->board->bestScore = BARREL_GAME_WIN_SCORE - 1;
     mini_obj_list_place_sprites(game->objs, 0, 0);
     BG_PALETTE(0)[0] = 0;
-    gSys.bgPalDirty = 0xFFFF; // upload every palette
+    gSys.bgPalDirty = 0xFFFF; /* upload every palette */
     return game;
 }
 

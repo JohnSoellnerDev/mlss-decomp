@@ -7,8 +7,8 @@
 #include "system/heap.h"
 #include "system/ram_routines.h"
 
-/* Frees the block at blockStart and joins it with the free blocks before and behind it. The program hangs if there is no
- * such block. */
+/* Frees the block at blockStart and joins it with the free blocks before and behind it. The program hangs if
+ * there is no such block. */
 void tile_heap_free(struct TileHeap *heap, u32 blockStart)
 {
     struct TileHeapBlock *prev;
@@ -57,8 +57,8 @@ void tile_heap_free(struct TileHeap *heap, u32 blockStart)
     }
 }
 
-/* Allocates `wanted` bytes: a free block of that size, otherwise the end of the first larger one. Returns the start of the
- * block, 0 if there is none. */
+/* Allocates `wanted` bytes: a free block of that size, otherwise the end of the first larger one. Returns the
+ * start of the block, 0 if there is none. */
 u32 tile_heap_alloc(struct TileHeap *heap, u32 wanted)
 {
     struct TileHeapBlock *larger;

@@ -32,7 +32,8 @@
         bros_dim_background(0x4C, 0xC);                       \
     }
 
-/* Between the progresses `start` and `end` `shown` is displayed at (promptX, promptY) and pressing `key` is a hit */
+/* Between the progresses `start` and `end` `shown` is displayed at (promptX, promptY) and pressing `key` is a
+ * hit */
 #define PRESS_WINDOW_SHOWN(mover, start, end, presser, shown, key, promptX, promptY, pose, poseX, poseY, a, \
                            b, partner)                                                                      \
     if (step_in_window(mover, start, end))                                                                  \
@@ -73,7 +74,8 @@
         }                                                                                    \
     }
 
-/* The window before a run of presses: the first one only counts as a hit, and the button stays on the screen */
+/* The window before a run of presses: the first one only counts as a hit, and the button stays on the
+ * screen */
 #define PRESS_FIRST(mover, start, end, presser, key, promptX, promptY) \
     if (step_in_window(mover, start, end))                             \
     {                                                                  \
@@ -99,7 +101,8 @@
         }                                                                                            \
     }
 
-/* Mario's button for the advanced form of a Bros. Attack: always shown once it is known, else only a glimpse */
+/* Mario's button for the advanced form of a Bros. Attack: always shown once it is known, else only a
+ * glimpse */
 #define SHOW_ADVANCE_PROMPT(mario, x, y)                \
     if (gWorld->mode.bits.advance == ADVANCE_KNOWN)     \
         hero_show_button(mario, A_BUTTON, x, y, 0);     \
@@ -125,7 +128,8 @@
         }                                                                                         \
     }
 
-/* The window in which the attack splits: Luigi's button goes on with the normal form, Mario's with the advanced one */
+/* The window in which the attack splits: Luigi's button goes on with the normal form, Mario's with the
+ * advanced one */
 #define PRESS_WINDOW_FORK(mover, start, end, promptX, promptY, hintX, hintY, advPoseX, advPoseY, pose, \
                           poseX, poseY, mario, luigi, target)                                          \
     if (step_in_window(mover, start, end))                                                             \
@@ -258,8 +262,9 @@
         }                                                                 \
     }
 
-/* A whole press: everything slows down from `slowStart` on, pressing `key` between `pressStart` and `pressEnd` is a
- * hit, and later or earlier it is a miss. The path of `mover` goes on until `pressEnd`, if that lies behind its end. */
+/* A whole press: everything slows down from `slowStart` on, pressing `key` between `pressStart` and
+ * `pressEnd` is a hit, and later or earlier it is a miss. The path of `mover` goes on until `pressEnd`, if
+ * that lies behind its end. */
 #define TIMED_PRESS(mover, slowStart, percent, pressStart, pressEnd, presser, key, promptX, promptY, pose,   \
                     poseX, poseY, mario, luigi, target)                                                      \
     if (actor_progress(mover) < pressEnd)                                                                    \
@@ -276,8 +281,8 @@
     }
 
 /* The blow after such a window (`start` to `end`): a hit counts as step `goodStep` of the attack and shows
- * `goodEffect`, a miss as `weakStep` with `weakEffect`; `hits` are the other HIT_ flags. Leaves the state when the
- * hero is hurt by it. `weakPos` (x, y, z) is where the effect of a miss appears. */
+ * `goodEffect`, a miss as `weakStep` with `weakEffect`; `hits` are the other HIT_ flags. Leaves the state
+ * when the hero is hurt by it. `weakPos` (x, y, z) is where the effect of a miss appears. */
 #define PRESS_HIT_AT(hero, start, end, target, hits, weakStep, goodStep, weakEffect, weakPos, goodEffect) \
     {                                                                                                     \
         s32 result = TIMING_RESULT(hero);                                                                 \
@@ -315,8 +320,8 @@
 #define PRESS_HIT(hero, start, end, target, hits, weakStep, goodStep, weakEffect, goodEffect) \
     PRESS_HIT_AT(hero, start, end, target, hits, weakStep, goodStep, weakEffect, POS_PX(hero), goodEffect)
 
-/* The one press of a solo attack: `key` between the progresses `start` and `end`. Nothing slows down or shows the
- * button. */
+/* The one press of a solo attack: `key` between the progresses `start` and `end`. Nothing slows down or shows
+ * the button. */
 #define PRESS_ALONE(hero, key, start, end)                                           \
     if (TIMING_RESULT(hero) == TIMING_PENDING)                                       \
     {                                                                                \
@@ -352,9 +357,10 @@
         mario->dh = end;                             \
     }
 
-/* The next press of an advanced form that goes on round after round: dy and dh of Mario get the frames from the
- * end of the path to the start and the end of the window. The first `known` rounds have fixed windows (start, end),
- * the later ones random ones out of `range` (lowest start and end, highest start and end). Needs hero_inline.h. */
+/* The next press of an advanced form that goes on round after round: dy and dh of Mario get the frames from
+ * the end of the path to the start and the end of the window. The first `known` rounds have fixed windows
+ * (start, end), the later ones random ones out of `range` (lowest start and end, highest start and end).
+ * Needs hero_inline.h. */
 #define PICK_NEXT_WINDOW(mario, startField, known, first, range) \
     {                                                            \
         s16 round = TIMING_COUNT(mario);                         \
@@ -368,4 +374,4 @@
             PICK_RANDOM_WINDOW(mario, startField, range)         \
     }
 
-#endif // GUARD_BATTLE_BROS_TIMED_PRESS_H
+#endif /* GUARD_BATTLE_BROS_TIMED_PRESS_H */

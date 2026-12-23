@@ -5,8 +5,8 @@
 #include "struct/actor.h"
 #include "system/ram_routines.h"
 
-/* The last step passed the mark x of the path (`timer`: where it began, `progress`: where it ended). The jumps
- * give the code of the original; plain returns do not. */
+/* The last step passed the mark x of the path (`timer`: where it began, `progress`: where it ended). The
+ * jumps give the code of the original; plain returns do not. */
 static inline u32 step_reached_at(struct Actor *a, s32 x)
 {
     u32 reached;
@@ -105,4 +105,4 @@ done:
     return r;
 }
 
-#endif // GUARD_BATTLE_BROS_BODY_STEPS_H
+#endif /* GUARD_BATTLE_BROS_BODY_STEPS_H */

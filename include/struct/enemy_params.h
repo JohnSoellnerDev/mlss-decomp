@@ -64,8 +64,8 @@ struct PackedWanderParams
     s8 stepYChance;
 } __attribute__((packed, aligned(2)));
 
-/* A box around the enemy, turned with it, in cells. The enemies that load it with enemy_load_box_oriented have
- * another order: left, behind, below, right, ahead, above. */
+/* A box around the enemy, turned with it, in cells. The enemies that load it with enemy_load_box_oriented
+ * have another order: left, behind, below, right, ahead, above. */
 struct EnemyBox
 {
     s8 left;
@@ -487,4 +487,4 @@ struct GunnerGuyParams
         (box)[BOX_BELOW] = CELL_PIXELS(*(edge));  \
     }
 
-#endif // GUARD_STRUCT_ENEMY_PARAMS_H
+#endif /* GUARD_STRUCT_ENEMY_PARAMS_H */

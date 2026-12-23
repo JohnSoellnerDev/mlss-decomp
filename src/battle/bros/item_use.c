@@ -27,7 +27,8 @@
 
 #define FOOD_PICTURE 0x4188 /* + ItemEntry.icon */
 
-/* An action of a bro, with the picture as Luigi has it. If the bro is in play, or (BRO_ANSWER) can move, too */
+/* An action of a bro, with the picture as Luigi has it. If the bro is in play, or (BRO_ANSWER) can move,
+ * too */
 #define BRO_PLAY(bro, action, luigiPicture)    \
     if ((bro)->mode.bits.side == SIDE_HERO)    \
     {                                          \
@@ -56,8 +57,8 @@
         play_sound(SE_LUIGI_THANKS, -1); \
     }
 
-/* A helping for the target, and one for the other bro, too, if the item is for both. The one who is served first
- * comes last in the chain. */
+/* A helping for the target, and one for the other bro, too, if the item is for both. The one who is served
+ * first comes last in the chain. */
 #define ITEM_SERVE(self, target, mario, luigi, picture) \
     for (served = 0; served < 2; served++)              \
     {                                                   \

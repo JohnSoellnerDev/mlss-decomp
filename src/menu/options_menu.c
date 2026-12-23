@@ -651,8 +651,8 @@ u32 options_menu_save(struct OptionsMenu *menu)
     return save_options_write();
 }
 
-/* Draws the menu's four items in the current language; queue: copies them to VRAM in the next VBlank instead of
-   at once. The rumble's item is grey unless the game runs on a Game Boy Player. */
+/* Draws the menu's four items in the current language; queue: copies them to VRAM in the next VBlank instead
+ * of at once. The rumble's item is grey unless the game runs on a Game Boy Player. */
 void options_menu_draw_items(struct OptionsMenu *menu, u32 queue)
 {
     s32 item;
@@ -674,8 +674,8 @@ void options_menu_draw_items(struct OptionsMenu *menu, u32 queue)
         CpuFastCopy(menu->itemTiles, BG_TILES(0, 0x80), OPTION_ITEM_TILES);
 }
 
-/* Draws the three info pages, each with a heading and a text. The work can be spread over frames: stage 1 clears
-   the pages, 2-7 draw one text each; 0 does all. */
+/* Draws the three info pages, each with a heading and a text. The work can be spread over frames: stage 1
+ * clears the pages, 2-7 draw one text each; 0 does all. */
 void options_menu_draw_pages(struct OptionsMenu *menu, s32 stage)
 {
     s32 line;

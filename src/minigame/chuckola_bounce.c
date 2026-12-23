@@ -139,8 +139,8 @@ enum ChuckolaPairMode
     PAIR_CHUCKOROKS_STOP /* no input, and the Chuckoroks stop moving */
 };
 
-/* The two brothers with the line between them: the d-pad moves them, A and B turn them, R fires Mario's barrier and L
-   Luigi's. */
+/* The two brothers with the line between them: the d-pad moves them, A and B turn them, R fires Mario's
+ * barrier and L Luigi's. */
 struct ChuckolaPair
 {
     struct ChuckolaBro *bros[2];
@@ -388,8 +388,8 @@ static inline struct ChuckolaBro *bro_init_at(struct ChuckolaBro *bro, u32 kind,
     return bro;
 }
 
-/* Places a brother at his end of the line, and turns him. After a hit he blinks and shows animation anim + 1 until
-   hitTime is over. */
+/* Places a brother at his end of the line, and turns him. After a hit he blinks and shows animation anim + 1
+ * until hitTime is over. */
 void chuckola_bro_place(struct ChuckolaBro *bro, u32 mode, u32 angle, struct Vec3 *center, u32 anim)
 {
     s32 distance = bro->distance;
@@ -604,8 +604,8 @@ static inline void time_bar_delete(struct TimeBar *bar)
     heap_delete(bar);
 }
 
-/* One frame of the pair: the d-pad moves it, A and B turn it (a hit of one brother turns it too), R and L fire the
-   barriers. */
+/* One frame of the pair: the d-pad moves it, A and B turn it (a hit of one brother turns it too), R and L
+ * fire the barriers. */
 void chuckola_pair_step(struct ChuckolaPair *pair, void *region, struct MiniObjList *list)
 {
     s32 i;
@@ -708,7 +708,8 @@ struct ChuckolaRock *chuckola_rock_init(struct ChuckolaRock *rock, struct Vec3 *
     return rock;
 }
 
-/* A rock that comes near a Chuckorok on its orbit hits it: within `small` px of a hurt one, `big` px of another. */
+/* A rock that comes near a Chuckorok on its orbit hits it: within `small` px of a hurt one, `big` px of
+ * another. */
 #define HIT_CHUCKOROKS(small, big)                                      \
     for (chuckorok = (struct Chuckorok *)objs->head; chuckorok != NULL; \
          chuckorok = (struct Chuckorok *)chuckorok->base.next)          \
@@ -1149,8 +1150,8 @@ void time_bar_step(struct TimeBar *bar)
     bar->label->sprite->depth = 4;
 }
 
-/* Moves pos by vel but not over the edge of the field. A step straight against a cut corner turns to go along it; if
-   that does not work either, the edge stops it. */
+/* Moves pos by vel but not over the edge of the field. A step straight against a cut corner turns to go along
+ * it; if that does not work either, the edge stops it. */
 void chuckola_field_keep_inside(void *unused, struct Vec3 *pos, struct Vec3 *vel)
 {
     s32 turned;
@@ -1852,8 +1853,8 @@ void chuckola_game_tutorial(struct ChuckolaGame *game)
     sprites_step_anims();
 }
 
-/* One round: first the record is shown, then the Chuckoroks come in and throw until the time is over. At the end the
-   host tells the result and asks whether to play again. */
+/* One round: first the record is shown, then the Chuckoroks come in and throw until the time is over. At the
+ * end the host tells the result and asks whether to play again. */
 void chuckola_game_play(struct ChuckolaGame *game)
 {
     s32 rocks;
@@ -2076,8 +2077,8 @@ void chuckola_game_play(struct ChuckolaGame *game)
     sprites_step_anims();
 }
 
-/* Places everything for the frame. The view follows the pair at half its speed; BG3 waves, by a scroll table whose
-   first row moves on. */
+/* Places everything for the frame. The view follows the pair at half its speed; BG3 waves, by a scroll table
+ * whose first row moves on. */
 void chuckola_game_draw(struct ChuckolaGame *game)
 {
     struct ChuckolaPair *pair = game->pair;

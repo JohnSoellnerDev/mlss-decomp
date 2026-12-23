@@ -165,8 +165,8 @@ void t3d_node_free(struct T3dNode *node, u32 flags)
 extern const u8 gHeapTagT3dv[];
 extern const u8 gHeapTagT3dp[];
 
-/* Gives a node its vertices and faces, and works out the normals: of a face from its corners, of a vertex as the mean of its
-   faces' normals. */
+/* Gives a node its vertices and faces, and works out the normals: of a face from its corners, of a vertex as
+ * the mean of its faces' normals. */
 void t3d_load_nodes(struct T3dNode *node, s32 nVerts, u32 *verts, s32 nFaces, u16 *const volatile *faces)
 {
     s32 i;
@@ -246,8 +246,8 @@ void t3d_load_nodes(struct T3dNode *node, s32 nVerts, u32 *verts, s32 nFaces, u1
     }
 }
 
-/* Works out the matrices of a node, its siblings and all below it, and puts its vertices onto the screen. The tree is drawn
-   nowhere: the game has no 3D models. */
+/* Works out the matrices of a node, its siblings and all below it, and puts its vertices onto the screen. The
+ * tree is drawn nowhere: the game has no 3D models. */
 void t3d_node_update(struct T3dNode *node, struct Mat4 *m)
 {
     struct Vector p;
@@ -440,7 +440,8 @@ void t3d_model_free(struct T3dModel *model, u32 flags)
         heap_delete(model);
 }
 
-/* Updates the model's nodes: their matrices start from the camera's, or from the identity without a camera. */
+/* Updates the model's nodes: their matrices start from the camera's, or from the identity without a
+ * camera. */
 void t3d_model_update(struct T3dModel *model)
 {
     struct Mat4 base;

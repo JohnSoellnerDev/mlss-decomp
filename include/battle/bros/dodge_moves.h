@@ -223,7 +223,8 @@ enum HammerPose
         bro->timer++;                                                           \
     }
 
-/* The button was let go too early: the hammer goes down without a swing. HAMMER_RAISE_STEP has scaled the timer. */
+/* The button was let go too early: the hammer goes down without a swing. HAMMER_RAISE_STEP has scaled the
+ * timer. */
 #define HAMMER_LOWER(bro, PLAY, picture, frames, downFrames, speed, finishState) \
     {                                                                            \
         if (bro->timer < 0)                                                      \
@@ -253,8 +254,8 @@ enum HammerPose
         bro->timer -= frames;                                                    \
     }
 
-/* The bro holds the hammer up: it starts to shake after `sagTime` frames and drops it after `dropTime`, unless it
- * wears the gear for a firm grip. */
+/* The bro holds the hammer up: it starts to shake after `sagTime` frames and drops it after `dropTime`,
+ * unless it wears the gear for a firm grip. */
 #define HAMMER_TIRE(bro, PLAY, dropTime, sagTime, speed, finishState) \
     {                                                                 \
         if (bro->timer > (dropTime) - 1)                              \
@@ -298,8 +299,8 @@ enum HammerPose
         bro->state = swingState;                        \
     }
 
-/* The head runs on a circle around the bro, ever faster, and hits what it touches. `time1` and `time2` are the
- * frames of the second and third picture. */
+/* The head runs on a circle around the bro, ever faster, and hits what it touches. `time1` and `time2` are
+ * the frames of the second and third picture. */
 #define HAMMER_SWING(bro, picture, radius, height, speedUp, time1, time2, onEnd, endState) \
     {                                                                                      \
         struct Actor *hammer;                                                              \

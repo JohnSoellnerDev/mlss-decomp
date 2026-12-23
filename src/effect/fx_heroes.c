@@ -1,4 +1,5 @@
-/* Effects 1 to 39: the stars and puffs of the heroes' attacks and jumps, and the functions that start them. */
+/* Effects 1 to 39: the stars and puffs of the heroes' attacks and jumps, and the functions that start
+ * them. */
 
 #include "global.h"
 #include "effect/battle_effects.h"

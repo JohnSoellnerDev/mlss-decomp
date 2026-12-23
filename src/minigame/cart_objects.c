@@ -1,4 +1,5 @@
-/* The mine cart game: Boo, the sign at the end, the Cheep Cheep, the battery, and the guide of the tutorial. */
+/* The mine cart game: Boo, the sign at the end, the Cheep Cheep, the battery, and the guide of the
+ * tutorial. */
 
 #include "global.h"
 #include "gfx/sprite.h"

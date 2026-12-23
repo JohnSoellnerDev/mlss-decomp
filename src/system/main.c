@@ -29,7 +29,8 @@ extern u8 iwram_math_start[];
 extern u8 gIrqHandlerCode[];
 extern u8 irq_handler[];
 
-/* The heap tags of the system's own blocks lie in one table with the words of the Game Boy Player handshake. */
+/* The heap tags of the system's own blocks lie in one table with the words of the Game Boy Player
+ * handshake. */
 #define HEAP_TAG_DMA_QUEUE (gHeapTags + 0x08)
 #define HEAP_TAG_MATH (gHeapTags + 0x10)
 #define HEAP_TAG_MEMORY (gHeapTags + 0x18)

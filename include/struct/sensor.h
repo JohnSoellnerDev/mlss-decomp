@@ -23,7 +23,7 @@ struct TileReach
     s8 bottom;
 } __attribute__((packed));
 
-/* DiveParams, BlooperParams and the enemies of enemy_fall_landing.c */
+/* DiveParams, BlooperParams and the enemies of field/enemies/blooper_sand_cheep.c */
 struct DiveSensor
 {
     struct TileBox home;
@@ -120,8 +120,8 @@ struct BooSensor
     u16 maxHeight;
 };
 
-/* Where enemy_load_box, enemy_load_box_mirrored and enemy_load_box_oriented find a box (with its offset there) and
- * the type of its edges */
+/* Where enemy_load_box, enemy_load_box_mirrored and enemy_load_box_oriented find a box (with its offset
+ * there) and the type of its edges */
 #define BOX_U8 0x1
 #define BOX_U16 0x2
 #define BOX_S8 0x4
@@ -131,4 +131,4 @@ struct BooSensor
 
 #define SENSOR_HOME 0 /* offset of the home in nearly all of them */
 
-#endif // GUARD_STRUCT_SENSOR_H
+#endif /* GUARD_STRUCT_SENSOR_H */

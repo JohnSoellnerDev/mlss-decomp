@@ -43,7 +43,8 @@ struct LayerTileTask
 
 #define WIGGLER_DISTANCE (80 << 8)
 
-/* One of the steps of 1/8 pixel towards the bro (both runs take them alike); it stops WIGGLER_DISTANCE right of it. */
+/* One of the steps of 1/8 pixel towards the bro (both runs take them alike); it stops WIGGLER_DISTANCE right
+ * of it. */
 #define WIGGLER_STEP_TO_BRO(self, next)                                              \
     {                                                                                \
         s16 offset[2]; /* in quarters */                                             \

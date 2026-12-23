@@ -37,4 +37,4 @@ struct BroButtonState
     u8 prevBlocked : 1;
 };
 
-#endif // GUARD_STRUCT_BRO_BUTTON_H
+#endif /* GUARD_STRUCT_BRO_BUTTON_H */

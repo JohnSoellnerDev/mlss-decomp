@@ -43,8 +43,8 @@ struct OldCartLine
     u16 unused;
 };
 
-/* The circle of light around Mario. BG2 is a picture of it, which the HBlank interrupt scrolls and blends line
- * by line. Positions are 24.8. */
+/* The circle of light around Mario. BG2 is a picture of it, which the HBlank interrupt scrolls and blends
+ * line by line. Positions are 24.8. */
 struct OldCartLight
 {
     struct OldCartLine lines[0xA0];

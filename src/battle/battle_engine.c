@@ -361,11 +361,11 @@ struct RasterNode *raster_line_add(void *handler, s32 line, void *frameFn)
 
     set_irq_callback(IRQ_SLOT_VCOUNT, raster_irq_vcount);
     REG_IME = 0;
-    REG_BUF_DISPSTAT &= 0xFF; // clear the VCOUNT line setting
+    REG_BUF_DISPSTAT &= 0xFF; /* clear the VCOUNT line setting */
     REG_BUF_DISPSTAT |= DISPSTAT_VCOUNT_IRQ;
     irqReg = (vu16 *)REG_ADDR_IE;
     *irqReg |= IRQ_VCOUNT;
-    irqReg++; // REG_IF
+    irqReg++; /* REG_IF */
     *irqReg |= IRQ_VCOUNT;
     REG_IME = 1;
 
@@ -529,8 +529,8 @@ void raster_irq_vcount(void)
     }
 }
 
-/* Shows a number for a hit (kinds 0-2 in white, 4 in the colours of palette 17) or for healing (3). It flies to
- * the left for a bro (side->id < 0) */
+/* Shows a number for a hit (kinds 0-2 in white, 4 in the colours of palette 17) or for healing (3). It flies
+ * to the left for a bro (side->id < 0) */
 #define SHOW_NUMBER(value, kind, x, y, z, side, shown)                 \
     switch (kind)                                                      \
     {                                                                  \
@@ -1383,8 +1383,8 @@ static inline u8 flags_test(u8 flags, u8 mask)
     return flags & mask;
 }
 
-/* Hints at the advanced form of move n once it was perfect often enough, unless the hint was given or the form is
- * known */
+/* Hints at the advanced form of move n once it was perfect often enough, unless the hint was given or the
+ * form is known */
 #define HINT_IF_DUE(n, hint, known, bit)                                      \
     if (indices[n] != 0 && !(hint & bit) && !known && thresholds[n] <= count) \
     {                                                                         \
@@ -1850,7 +1850,7 @@ void hidden_sprite_release(struct Sprite *obj)
 /* Takes a sprite off the active list, so that it is only shown where something draws it. */
 void sprite_hide(void *obj)
 {
-    // Frees the object's slots, then takes it off the active list.
+    /* Frees the object's slots, then takes it off the active list. */
     sprite_release_palettes(obj);
     sprite_list_remove(obj);
 }

@@ -1,6 +1,6 @@
 /* agbcc: -fno-builtin */
-/* How a battle begins: the steps of its setup, the openings, and what gets loaded for an attack, an item or an
- * effect. */
+/* How a battle begins: the steps of its setup, the openings, and what gets loaded for an attack, an item or
+ * an effect. */
 
 #include "global.h"
 #include "battle/actor.h"
@@ -894,8 +894,8 @@ void opening_jump_start(struct TaskNode *task)
     task->fn = opening_jump_fade_in;
 }
 
-/* Loads the effects of a list up to 0xFFFF, then its sprites up to 0, and returns from the function there. id is the
- * first entry, list the rest */
+/* Loads the effects of a list up to 0xFFFF, then its sprites up to 0, and returns from the function there. id
+ * is the first entry, list the rest */
 #define LOAD_SPRITE_LIST(list, id)   \
     if (id == PRELOAD_LIST_END)      \
     {                                \

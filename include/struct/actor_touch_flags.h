@@ -3,8 +3,8 @@
 
 #include "global.h"
 
-/* ActorTouchFlagsBits.contact: the part of a hero (or of what the hero uses) an attacker touches; it picks the
- * attacker's handler (Actor.handlers) */
+/* ActorTouchFlagsBits.contact: the part of a hero (or of what the hero uses) an attacker touches; it picks
+ * the attacker's handler (Actor.handlers) */
 enum ContactKind
 {
     CONTACT_BODY = 0,
@@ -38,4 +38,4 @@ union ActorTouchFlagsByte
     struct ActorMenuBits menu;
 } __attribute__((packed));
 
-#endif // GUARD_STRUCT_ACTOR_TOUCH_FLAGS_H
+#endif /* GUARD_STRUCT_ACTOR_TOUCH_FLAGS_H */

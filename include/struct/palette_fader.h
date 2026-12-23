@@ -58,7 +58,8 @@ struct PaletteSlot
 
     u8 frames; /* per step, nonzero while the slot is in use */
 
-    /* Two colours with a time of their own (none if extraFrames is 0). The cycle modes stay extraFrames at them. */
+    /* Two colours with a time of their own (none if extraFrames is 0). The cycle modes stay extraFrames at
+     * them. */
     union
     {
         u8 byte;
@@ -136,4 +137,4 @@ struct PaletteFader
 
 extern u8 palette_blend_code[];
 
-#endif // GUARD_STRUCT_PALETTE_FADER_H
+#endif /* GUARD_STRUCT_PALETTE_FADER_H */

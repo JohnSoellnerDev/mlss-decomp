@@ -29,8 +29,8 @@ s32 mario_hand_start(struct Actor *self)
     return 1;
 }
 
-/* The weight changes the speed at random here: 0.4 to 0.7 times the normal one when Mario is heavy, 1.5 to 1.8
- * times when he is light. */
+/* The weight changes the speed at random here: 0.4 to 0.7 times the normal one when Mario is heavy, 1.5 to
+ * 1.8 times when he is light. */
 void mario_hand_walk(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;

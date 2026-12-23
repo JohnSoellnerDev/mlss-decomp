@@ -1,4 +1,5 @@
-/* Attacks of the Koopalings: Roy's and Morton's shock waves, and the spin of Ludwig and Roy in their shells. */
+/* Attacks of the Koopalings: Roy's and Morton's shock waves, and the spin of Ludwig and Roy in their
+ * shells. */
 
 #include "global.h"
 #include "battle/actor.h"

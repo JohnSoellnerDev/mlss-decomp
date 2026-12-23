@@ -1,4 +1,5 @@
-/* The conditions that scripts ask for and enemies attack by: a bro near an object, in its view or in its area. */
+/* The conditions that scripts ask for and enemies attack by: a bro near an object, in its view or in its
+ * area. */
 
 #include "global.h"
 #include "script/conditions.h"

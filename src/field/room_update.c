@@ -1,4 +1,5 @@
-/* One frame of a room that is played: the bros, contacts, objects and keys; and the backup for a lost battle. */
+/* One frame of a room that is played: the bros, contacts, objects and keys; and the backup for a lost
+ * battle. */
 
 #include "global.h"
 #include "agb/libagbsyscall.h"

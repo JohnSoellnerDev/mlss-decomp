@@ -40,8 +40,8 @@
         path_set_jump_speed(mario->child, speed); \
     }
 
-/* Luigi's button for the ball that comes down on him, between two progresses of the ball: `hit` and `missed` are done
- * at the press */
+/* Luigi's button for the ball that comes down on him, between two progresses of the ball: `hit` and `missed`
+ * are done at the press */
 #define PRESS_WINDOW_BALL(ball, start, end, mario, luigi, target, hit) \
     if (step_in_window(ball, start, end))                              \
     {                                                                  \
@@ -590,8 +590,8 @@ void fire_bros_ball_launch(struct Actor *self)
     }
 }
 
-/* The ball flies to the target; A starts the advanced form. Mario throws the next ball while this one is on its
- * way. */
+/* The ball flies to the target; A starts the advanced form. Mario throws the next ball while this one is on
+ * its way. */
 void fire_bros_ball_fly(struct Actor *self)
 {
     s32 pressStart;

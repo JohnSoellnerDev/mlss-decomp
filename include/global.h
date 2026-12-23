@@ -9,8 +9,8 @@
 #define ARRAY_COUNT(a) (sizeof(a) / sizeof((a)[0]))
 #define OFFSET_OF(type, member) ((u32) & ((type *)0)->member)
 
-// A function that is not decompiled yet: its original assembly from asm/, unchanged.
-// The objdiff report build (-DREPORT) leaves it out, so only real C counts as done.
+/* A function that is not decompiled yet: its original assembly from asm/, unchanged.
+ * The objdiff report build (-DREPORT) leaves it out, so only real C counts as done. */
 #ifdef REPORT
 #define ASM_FUNC(path, decl)
 #else
@@ -23,14 +23,14 @@
     }
 #endif
 
-// C that does the same as the original but does not compile to identical code yet: the ROM
-// gets the original assembly (the C sits behind `if (0)` and is dropped), NON_MATCHING and
-// report builds compile the C.
-//     NONMATCH("asm/UNIT/func.s", void func(int a))
-//     {
-//         ...
-//     }
-//     END_NONMATCH
+/* C that does the same as the original but does not compile to identical code yet: the ROM
+ * gets the original assembly (the C sits behind `if (0)` and is dropped), NON_MATCHING and
+ * report builds compile the C.
+ * NONMATCH("asm/UNIT/func.s", void func(int a))
+ * {
+ * ...
+ * }
+ * END_NONMATCH */
 #if defined(NON_MATCHING) || defined(REPORT)
 #define NONMATCH(path, decl) decl
 #define END_NONMATCH
@@ -45,4 +45,4 @@
 #define END_NONMATCH }
 #endif
 
-#endif // GUARD_GLOBAL_H
+#endif /* GUARD_GLOBAL_H */

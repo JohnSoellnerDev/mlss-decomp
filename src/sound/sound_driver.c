@@ -911,7 +911,8 @@ u32 cmd_queue_push(u16 cmd)
 }
 
 /* The commands in a track's data. Lower values are notes: the command is the length in ticks (0: the note
-   goes on until the next one) and the next byte the key; bit 7 of the key ties the next command to the note. */
+ * goes on until the next one) and the next byte the key; bit 7 of the key ties the next command to the
+ * note. */
 enum TrackCmd
 {
     TRACK_CMD_PITCH_LFO = 0xE0, /* depth, frames of a half, delay */

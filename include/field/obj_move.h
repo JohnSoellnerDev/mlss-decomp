@@ -5,8 +5,8 @@
 
 struct FieldObj;
 
-/* The moves (FieldObj.moveMode while one runs), and with it what speedOrFrames of the functions that start them
- * means: the speed, in 8.8 pixels a frame, or the time in frames */
+/* The moves (FieldObj.moveMode while one runs), and with it what speedOrFrames of the functions that start
+ * them means: the speed, in 8.8 pixels a frame, or the time in frames */
 enum MoveKind
 {
     MOVE_NONE,

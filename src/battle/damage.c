@@ -39,9 +39,9 @@ static inline s32 strength_8_8(struct ActorPart *p)
         q = cap;                             \
     }
 
-/* A bro's attack hits a battler: takes the damage off its HP, shows the number and gives it the statuses of the
- * hit (the HIT_ bits). Returns 0 when it was hit, -1 when that beat it, and 1 or 2 when it avoided or blocked
- * it (1: a jump landed on spikes). */
+/* A bro's attack hits a battler: takes the damage off its HP, shows the number and gives it the statuses of
+ * the hit (the HIT_ bits). Returns 0 when it was hit, -1 when that beat it, and 1 or 2 when it avoided or
+ * blocked it (1: a jump landed on spikes). */
 s32 bro_attack_hit(struct Actor *actor, struct Actor *target, s32 unusedX, s32 unusedZ, s32 hit)
 {
     struct ActorPart *attacker;
@@ -429,8 +429,8 @@ u32 poison_hurt(struct Actor *actor)
     return 1;
 }
 
-/* GEAR_EFFECT_MUSHROOM_POW: `value` plus 0x33, 0x33, 0x40 and 0x4C / 0x100 for each of the first four items (the
- * Mushrooms) carried (0xFF: never had one); minus it when `sub` is set. */
+/* GEAR_EFFECT_MUSHROOM_POW: `value` plus 0x33, 0x33, 0x40 and 0x4C / 0x100 for each of the first four items
+ * (the Mushrooms) carried (0xFF: never had one); minus it when `sub` is set. */
 static inline s32 mushroom_bonus(s32 value, s32 sub)
 {
     s32 first = (gParty->items[0] != 0xFF) ? gParty->items[0] * 0x33 : 0;
@@ -451,8 +451,8 @@ static inline s32 mushroom_bonus(s32 value, s32 sub)
     return value + sum / 0x100;
 }
 
-/* Takes the damage of a hit off the target's HP (negative: heals it) and notes what actor_show_hit is to show.
- * `row` is the row of Attack.codes, or for a bro the column of gHeroPoseSprites. */
+/* Takes the damage of a hit off the target's HP (negative: heals it) and notes what actor_show_hit is to
+ * show. `row` is the row of Attack.codes, or for a bro the column of gHeroPoseSprites. */
 void hit_apply(struct Actor *attacker, struct Actor *target, s32 amount, s32 row, s32 popupX, s32 popupZ,
                s32 popupKind)
 {
@@ -639,8 +639,9 @@ static inline s32 plain_damage(struct Actor *obj, struct Actor *target, s32 mult
     return damage;
 }
 
-/* Starts the damage of a Bros. Attack: declares `kind` (which hit of the attack it is), the factor for the level
- * the player picked (8.8), the damage of the two battlers' stats, and `scale`, which the attack sets for the hit. */
+/* Starts the damage of a Bros. Attack: declares `kind` (which hit of the attack it is), the factor for the
+ * level the player picked (8.8), the damage of the two battlers' stats, and `scale`, which the attack sets
+ * for the hit. */
 #define BROS_ATTACK_BASE(slow, normal, expert)       \
     s32 kind = HIT_GET_STEP(hit);                    \
     s32 attack = obj->part->pow;                     \
@@ -692,8 +693,8 @@ static inline s32 plain_damage(struct Actor *obj, struct Actor *target, s32 mult
         scale = value;           \
         break
 
-/* A hit of an advanced form gets weaker with the hits before it (Actor.count): the first one, up to the third, the
- * fifth, the seventh, and all later ones. */
+/* A hit of an advanced form gets weaker with the hits before it (Actor.count): the first one, up to the
+ * third, the fifth, the seventh, and all later ones. */
 #define TIRING_STEP_SCALE(step, first, third, fifth, seventh, later) \
     case step:                                                       \
         if ((s16)obj->count == 0)                                    \
@@ -718,9 +719,9 @@ static inline s32 plain_damage(struct Actor *obj, struct Actor *target, s32 mult
 #define IF_SAME_TARGET(same, apart) \
     (gWorld->slots[SLOT_MARIO]->body.target == gWorld->slots[SLOT_LUIGI]->body.target ? (same) : (apart))
 
-/* The damage of a bro's attack: 0.4 of his POW less 0.2 of the target's DEF, times a factor for the attack and
- * how well it was timed. A Bros. Attack has one more for its level (slow, normal, expert) and does at least 2
- * before both. */
+/* The damage of a bro's attack: 0.4 of his POW less 0.2 of the target's DEF, times a factor for the attack
+ * and how well it was timed. A Bros. Attack has one more for its level (slow, normal, expert) and does at
+ * least 2 before both. */
 s32 bro_attack_damage(struct Actor *obj, struct Actor *target, s32 hit)
 {
     s32 type;

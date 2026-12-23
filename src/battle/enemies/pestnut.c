@@ -157,8 +157,8 @@ void pestnut_roll_aim(struct Actor *obj)
     }
 }
 
-/* It leaves the screen on the right and comes back at the hero from a given side. The arguments: unused, where
- * it comes back, in pixels from the hero, and its speed. */
+/* It leaves the screen on the right and comes back at the hero from a given side. The arguments: unused,
+ * where it comes back, in pixels from the hero, and its speed. */
 u32 pestnut_sneak(struct Actor *obj)
 {
     obj->state = pestnut_sneak_start;

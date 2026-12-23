@@ -1,4 +1,5 @@
-/* Field commands: speech boxes, emotes, the bros' formation, flags of the room, and watching for a contact. */
+/* Field commands: speech boxes, emotes, the bros' formation, flags of the room, and watching for a
+ * contact. */
 
 #include "global.h"
 #include "field/bros/bros_state.h"

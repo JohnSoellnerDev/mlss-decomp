@@ -30,7 +30,8 @@
         (to)->work.soulHand.unused = (from)->work.soulHand.unused;         \
     }
 
-/* The soul's hands do the attack, and its heart starts them; hands: 1 the right one, 2 the left one, 3 both. */
+/* The soul's hands do the attack, and its heart starts them; hands: 1 the right one, 2 the left one, 3
+ * both. */
 #define SOUL_HANDS_START(obj, hands)                      \
     {                                                     \
         struct Actor *bro;                                \
@@ -72,8 +73,8 @@ extern const u32 gSoulBallTurns[];
 #define SOUND_SOUL_BALL 0x10C
 #define SOUND_SOUL_HAND_AIM 0x120
 
-/* Makes a hand (sprite) at (dx, dy, 32) from the shoulder, where it comes back to a few pixels further out, and
- * the pieces of the arm between them. Then the hand flies to the bro, or waits. */
+/* Makes a hand (sprite) at (dx, dy, 32) from the shoulder, where it comes back to a few pixels further out,
+ * and the pieces of the arm between them. Then the hand flies to the bro, or waits. */
 #define SOUL_HAND_SPAWN(obj, sprite_, dx, dy, homeDx, armDx, armDy, attacks)                                 \
     {                                                                                                        \
         struct Actor *hand;                                                                                  \

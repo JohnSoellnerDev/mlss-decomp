@@ -118,8 +118,8 @@ static inline struct SpriteNode *alloc_node_at(struct Actor *obj)
     return sprite_node_alloc(obj->posX, obj->posY, obj->posZ);
 }
 
-/* The heroes stand still in mid-air until the bolts are gone; their states and those of all they carry are kept
- * meanwhile. */
+/* The heroes stand still in mid-air until the bolts are gone; their states and those of all they carry are
+ * kept meanwhile. */
 void soul_lightning_freeze(struct Actor *obj)
 {
     struct Actor *mario;

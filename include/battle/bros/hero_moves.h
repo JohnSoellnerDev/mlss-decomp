@@ -13,8 +13,8 @@
 /* The last steps of a hero's action. They are macros because the compiler orders the arguments of the calls
  * differently in inline functions. */
 
-/* Starts an action of a picture (0: the picture stays): as the picture says, from a frame on, once holding the
- * last frame, or over and over */
+/* Starts an action of a picture (0: the picture stays): as the picture says, from a frame on, once holding
+ * the last frame, or over and over */
 #define ACTOR_PLAY(actor, action, picture) sprite_set_action(actor, action, picture, 0)
 #define ACTOR_PLAY_FROM(actor, action, picture, frame) sprite_set_action(actor, action, picture, frame)
 #define ACTOR_PLAY_ONCE(actor, action, picture)            \
@@ -69,8 +69,8 @@
             SPAWN_EFFECT_AT(effect, target, dx, z);                             \
     }
 
-/* Bends the path the actor has just got (path_set_end) into a jump onto the target's top. The jump rises `rise`
- * pixels above a target without any height, and the less above it the higher the target is. */
+/* Bends the path the actor has just got (path_set_end) into a jump onto the target's top. The jump rises
+ * `rise` pixels above a target without any height, and the less above it the higher the target is. */
 #define JUMP_ON_TOP(actor, target, rise, speed)               \
     {                                                         \
         s32 top;                                              \
@@ -296,4 +296,4 @@ static inline s32 hit_target(struct Actor *actor, struct Actor *target, u32 hits
         }                                                     \
     }
 
-#endif // GUARD_BATTLE_BROS_HERO_MOVES_H
+#endif /* GUARD_BATTLE_BROS_HERO_MOVES_H */

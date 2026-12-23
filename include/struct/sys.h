@@ -160,4 +160,4 @@ struct Sys
 extern struct Sys gSys;
 extern u8 gSysLang;
 
-#endif // GUARD_STRUCT_SYS_H
+#endif /* GUARD_STRUCT_SYS_H */

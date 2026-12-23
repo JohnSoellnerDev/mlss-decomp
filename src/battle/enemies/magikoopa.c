@@ -473,8 +473,8 @@ void ring_loop_return(struct Actor *obj)
 }
 
 /* Puts the pictures on a circle around (cx, cy, ch): angle is the first one's place on it, tilt turns the
- * circle around the upright axis (both 256 for a full turn). Switches the picture once the action under way is
- * over. */
+ * circle around the upright axis (both 256 for a full turn). Switches the picture once the action under way
+ * is over. */
 void ring_place(struct Actor *obj, s32 cx, s32 cy, s32 ch, s32 radius, s32 angle, s32 tilt)
 {
     s32 screen[3];

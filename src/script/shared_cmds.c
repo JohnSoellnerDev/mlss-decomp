@@ -622,8 +622,8 @@ u32 cmd_set_key_sounds(void *ctx, void *unused, u16 *rec)
     return 1;
 }
 
-/* Jumps to rec->value if none of the keys in rec->mask are in `held` (kind 0) or all others are (1); bit 0 of rec->flag
- * turns that round. */
+/* Jumps to rec->value if none of the keys in rec->mask are in `held` (kind 0) or all others are (1); bit 0 of
+ * rec->flag turns that round. */
 static inline void branch_if_keys(struct ScriptThread *thread, struct BranchIfKeysCmd *cmd, u32 held)
 {
     u32 mask = cmd->keys;

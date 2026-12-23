@@ -50,4 +50,4 @@ struct TileRing
     u16 mapH;
 };
 
-#endif // GUARD_STRUCT_TILE_RING_H
+#endif /* GUARD_STRUCT_TILE_RING_H */

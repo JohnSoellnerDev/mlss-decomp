@@ -27,7 +27,8 @@
 /* The values of a slot that the scripts read (slot_get_value) and write (cmd_slot_set_stat) */
 enum SlotField
 {
-    /* read only: a bro's saved values, an enemy's template (it has only HP, speed, level, experience and coins) */
+    /* read only: a bro's saved values, an enemy's template (it has only HP, speed, level, experience and
+     * coins) */
     SLOT_FIELD_MAX_HP_BASE,
     SLOT_FIELD_POW_BASE,
     SLOT_FIELD_SPEED_BASE,
@@ -75,8 +76,8 @@ static inline struct Actor *own_slot_actor(u8 slot)
     return WORK_SLOT_ACTOR(slot);
 }
 
-/* The sprite of a slot. For the commands on sprites 16 is the cursor, 17 and 18 are the bros' dodge signs and 19 is the
- * sign with a name. */
+/* The sprite of a slot. For the commands on sprites 16 is the cursor, 17 and 18 are the bros' dodge signs and
+ * 19 is the sign with a name. */
 static inline struct Sprite *slot_sprite(s32 slot)
 {
     if (slot <= 15)
@@ -144,4 +145,4 @@ static inline void emote_hide_inline(struct Emotes *table, u8 idx)
     entry->inUse = 0;
 }
 
-#endif // GUARD_SCRIPT_BATTLE_SLOTS_H
+#endif /* GUARD_SCRIPT_BATTLE_SLOTS_H */

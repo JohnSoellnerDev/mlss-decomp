@@ -34,7 +34,8 @@ enum TextAlign
     TEXT_ALIGN_RIGHT
 };
 
-/* The byte after 0xFF in a text. 0x01-0x1F go to the control handler (enum TextCode); most of the others contain a number. */
+/* The byte after 0xFF in a text. 0x01-0x1F go to the control handler (enum TextCode); most of the others
+ * contain a number. */
 enum TextCommand
 {
     TEXT_CMD_END_LINE = 0,
@@ -88,4 +89,4 @@ extern u8 iwram_text_routine_9[];
 extern u8 iwram_text_routine_10[];
 extern u8 iwram_text_routine_11[];
 
-#endif // GUARD_STRUCT_TEXT_PRINTER_H
+#endif /* GUARD_STRUCT_TEXT_PRINTER_H */

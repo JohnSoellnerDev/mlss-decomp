@@ -294,7 +294,8 @@ enum CartLightFlags
     CART_LIGHT_NO_WOBBLE = 0x20,
 };
 
-/* Mario's light: a circle around him whose edges the HBlank interrupt sets for every line. 24.8 fixed point. */
+/* Mario's light: a circle around him whose edges the HBlank interrupt sets for every line. 24.8 fixed
+ * point. */
 struct CartLight
 {
     u16 *rows;          /* REG_WIN0H for each scanline */
@@ -365,8 +366,8 @@ struct CartStepClass
     OBJ_METHOD(void, unused18, struct CartStep *self);
 };
 
-/* What the game does now (CartGame.step): explain it, set the level up, play, end the level... A step replaces
- * itself with the next one. */
+/* What the game does now (CartGame.step): explain it, set the level up, play, end the level... A step
+ * replaces itself with the next one. */
 struct CartStep
 {
     s32 state;
@@ -433,4 +434,4 @@ static inline void cart_obj_fall(struct CartObj *obj, s16 gravity)
 
 extern struct CartLines *gCartLines;
 
-#endif // GUARD_STRUCT_CART_OBJ_H
+#endif /* GUARD_STRUCT_CART_OBJ_H */

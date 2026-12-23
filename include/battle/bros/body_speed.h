@@ -6,8 +6,8 @@
 #include "struct/sprite.h"
 #include "struct/world.h"
 
-/* body_speed_N(a, b, partner): lets these three bodies with all their children move, and the world's layers play
- * their animations, at N percent of the normal speed */
+/* body_speed_N(a, b, partner): lets these three bodies with all their children move, and the world's layers
+ * play their animations, at N percent of the normal speed */
 #define DEFINE_BODY_SPEED(name, percent)                                             \
     static inline void name(struct Actor *a, struct Actor *b, struct Actor *partner) \
     {                                                                                \
@@ -41,4 +41,4 @@ static inline void body_speed_reset(struct Actor *a, struct Actor *b, struct Act
         body_speed_100(a, b, partner);
 }
 
-#endif // GUARD_BATTLE_BROS_BODY_SPEED_H
+#endif /* GUARD_BATTLE_BROS_BODY_SPEED_H */

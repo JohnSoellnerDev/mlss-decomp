@@ -28,4 +28,4 @@ struct ResetInfo
 
 extern struct ResetInfo gResetInfo;
 
-#endif // GUARD_STRUCT_RESET_INFO_H
+#endif /* GUARD_STRUCT_RESET_INFO_H */

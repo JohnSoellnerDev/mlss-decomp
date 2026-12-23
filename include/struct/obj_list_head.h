@@ -76,4 +76,4 @@ struct ObjListHead
 extern struct ObjListHead gObjLists;
 extern struct ObjListHead *gModelCtx; /* the object list (gObjLists) once sprites_init set it up */
 
-#endif // GUARD_STRUCT_OBJ_LIST_HEAD_H
+#endif /* GUARD_STRUCT_OBJ_LIST_HEAD_H */

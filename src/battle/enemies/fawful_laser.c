@@ -102,7 +102,8 @@ void fawful_laser_count_down(struct Actor *obj)
     }
 }
 
-/* The beam is an actor for its bright end, and that one's child is the chain of 13 points it is drawn with. */
+/* The beam is an actor for its bright end, and that one's child is the chain of 13 points it is drawn
+ * with. */
 void fawful_laser_shoot(struct Actor *obj)
 {
     struct Actor *child;

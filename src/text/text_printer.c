@@ -1,6 +1,6 @@
 /* agbcc: -fno-builtin */
-/* The text printer: draws texts glyph by glyph into a buffer of tiles with the ARM routines in text_blit.s, runs the
- * commands in them and measures them. */
+/* The text printer: draws texts glyph by glyph into a buffer of tiles with the ARM routines in text_blit.s,
+ * runs the commands in them and measures them. */
 
 #include <string.h>
 #include "global.h"
@@ -12,7 +12,8 @@
 extern void (*gTextControlHandler)(struct TextPrinter *printer, u32 measuring);
 extern u32 **const *gTextFonts;
 
-/* The routines that draw a glyph: for the widths of 8, 12 and 16 pixels each a plain, a tall, a wide and a big one */
+/* The routines that draw a glyph: for the widths of 8, 12 and 16 pixels each a plain, a tall, a wide and a
+ * big one */
 extern u32 gTextRoutines[];
 
 typedef void (*GlyphRoutine)(u32 *dst, u32 height, u32 color, u32 shift, u32 nextRow, u32 *bitmap, u32 mask);
@@ -20,8 +21,8 @@ typedef void (*GlyphRoutine)(u32 *dst, u32 height, u32 color, u32 shift, u32 nex
 #define GLYPH_ROUTINE(header, flags) \
     ((GlyphRoutine)gTextRoutines[(((flags) << 2) | (((header) & 0xF0) - 0x20)) >> 2])
 
-/* A set of glyphs: a word with their size in units of 4 pixels, the width - 1 of each one that a proportional text
- * uses (4 bits) and from word 0x21 on the bitmaps. */
+/* A set of glyphs: a word with their size in units of 4 pixels, the width - 1 of each one that a proportional
+ * text uses (4 bits) and from word 0x21 on the bitmaps. */
 #define GLYPH_HEIGHT(header) (((header) & 0xF) << 2)
 #define GLYPH_WIDTH(header) (((header) >> 4) << 2)
 #define GLYPH_ADVANCE(glyphs, ch) ((((glyphs)[((ch) >> 3) + 1] >> (((ch) & 7) << 2)) & 0xF) + 1)
@@ -58,8 +59,8 @@ typedef void (*GlyphRoutine)(u32 *dst, u32 height, u32 color, u32 shift, u32 nex
 /* Where a routine lies in the copy at ramBuf */
 #define COPIED_ROUTINE(routine) ((u32)ramBuf - (romBase - (u32)routine))
 
-/* Sets the fonts and prepares the routines that draw glyphs. With a buffer they are copied there (it lies in the fast
- * RAM), and the end of the copy is returned; without one they run in the ROM. */
+/* Sets the fonts and prepares the routines that draw glyphs. With a buffer they are copied there (it lies in
+ * the fast RAM), and the end of the copy is returned; without one they run in the ROM. */
 u8 *text_printer_init(u8 *ramBuf, u32 **const *fonts)
 {
     u32 romBase;
@@ -128,8 +129,8 @@ static inline void glyph_draw(u32 *dst, s32 pitch, u32 x, u32 y, u32 *font, u8 c
     GLYPH_ROUTINE(hdr, flags)(dst, width, color, shift << 2, pitch, font, 0x11111111);
 }
 
-/* Prints the next character or runs the next command and returns it (a command as 0xFF00 | command, 0 at the end). At the
- * start of a line it is measured and aligned; y is where its glyphs end. */
+/* Prints the next character or runs the next command and returns it (a command as 0xFF00 | command, 0 at the
+ * end). At the start of a line it is measured and aligned; y is where its glyphs end. */
 u16 text_print_char(struct TextPrinter *printer)
 {
     u16 c;
@@ -195,7 +196,8 @@ u16 text_print_char(struct TextPrinter *printer)
     return c;
 }
 
-/* Runs a command of a text, whose byte (enum TextCommand) has just been read. measuring: nothing gets aligned. */
+/* Runs a command of a text, whose byte (enum TextCommand) has just been read. measuring: nothing gets
+ * aligned. */
 void text_run_command(struct TextPrinter *printer, u32 measuring)
 {
     u8 cmd = printer->text[-1];
@@ -269,8 +271,8 @@ void text_run_command(struct TextPrinter *printer, u32 measuring)
     }
 }
 
-/* Measures the rest of a line: its height, and in the upper half its width. The printer is a copy, so the original one
- * keeps its place. */
+/* Measures the rest of a line: its height, and in the upper half its width. The printer is a copy, so the
+ * original one keeps its place. */
 u32 text_measure_line(struct TextPrinter printer)
 {
     u32 *glyphs;
@@ -331,8 +333,8 @@ u32 text_measure_line(struct TextPrinter printer)
     }
 }
 
-/* Measures a text of several lines: the y of its end, and in the upper half its width with the right margin. (0x20 is added to
- * y meanwhile, so that it does not get negative.) */
+/* Measures a text of several lines: the y of its end, and in the upper half its width with the right margin.
+ * (0x20 is added to y meanwhile, so that it does not get negative.) */
 u32 text_measure_block(struct TextPrinter printer)
 {
     u32 *glyphs;
@@ -447,8 +449,8 @@ static inline void set_font(struct TextPrinter *printer, s16 dx, u8 dy, u8 space
     text_set_font(printer, font);
 }
 
-/* Prepares a printer for a buffer of tiles, which has to be aligned to a tile (-1 if it is not). width: of a line, in
- * tiles. */
+/* Prepares a printer for a buffer of tiles, which has to be aligned to a tile (-1 if it is not). width: of a
+ * line, in tiles. */
 s32 text_printer_setup(struct TextPrinter *printer, void *buf, u32 width, u8 leftMargin, u8 rightMargin,
                        u8 charGap, u8 lineGap, u8 spaceWidth, u8 colour, u8 font)
 {
@@ -477,8 +479,8 @@ s32 text_printer_setup(struct TextPrinter *printer, void *buf, u32 width, u8 lef
     return ret;
 }
 
-/* Draws glyph `chArg` of a set, its lower left corner at (x, y), into a buffer that is `pitch` tiles wide. flags bit 0: twice as high,
- * bit 1: twice as wide. */
+/* Draws glyph `chArg` of a set, its lower left corner at (x, y), into a buffer that is `pitch` tiles wide.
+ * flags bit 0: twice as high, bit 1: twice as wide. */
 void text_draw_glyph(u32 *dst, s32 pitch, u32 x, u32 y, u32 *font, s32 chArg, u32 color, s32 flagsArg)
 {
     u8 ch = chArg;

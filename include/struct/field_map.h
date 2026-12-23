@@ -201,4 +201,4 @@ struct FieldMap
 extern const u8 gBattleMapClass[];
 extern const struct MapChangeSet gMapChanges[];
 
-#endif // GUARD_STRUCT_FIELD_MAP_H
+#endif /* GUARD_STRUCT_FIELD_MAP_H */

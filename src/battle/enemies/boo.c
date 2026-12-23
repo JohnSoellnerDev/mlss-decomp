@@ -131,8 +131,8 @@ void boo_swoop_hover(struct Actor *obj)
     }
 }
 
-/* Flies past the bro and up again, faster and faster, and leaves afterimages behind. From twice the way to the
- * bro on it comes back over the right edge. */
+/* Flies past the bro and up again, faster and faster, and leaves afterimages behind. From twice the way to
+ * the bro on it comes back over the right edge. */
 void boo_swoop_fly(struct Actor *obj)
 {
     struct Actor *trail;
@@ -291,8 +291,8 @@ void boo_afterimage_step(struct Actor *obj)
     }
 }
 
-/* Contact with the bro: when the hit has sealed something that was free before, the Boo carries it (action 0-3:
- * jump, hammer, hand, items). */
+/* Contact with the bro: when the hit has sealed something that was free before, the Boo carries it (action
+ * 0-3: jump, hammer, hand, items). */
 s32 boo_swoop_on_bro(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     struct Actor *target = obj->target;

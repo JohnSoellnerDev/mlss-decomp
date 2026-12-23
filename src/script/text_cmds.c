@@ -13,9 +13,9 @@
 
 #define PARTY_HERO_COUNT 2
 
-/* Script command: opens a text box. Arguments: the box, its top, the size (low byte: one of four heights, high byte: the
- * width in tiles, 0: that of the text), the frame and whether the box closes by itself, the sound, the texts. The box
- * stands in the middle and is kept on the screen. */
+/* Script command: opens a text box. Arguments: the box, its top, the size (low byte: one of four heights,
+ * high byte: the width in tiles, 0: that of the text), the frame and whether the box closes by itself, the
+ * sound, the texts. The box stands in the middle and is kept on the screen. */
 u32 cmd_text_box(void *ctx, struct TextLayer *text, void *unused, s32 *args)
 {
     s32 top = args[1];
@@ -49,8 +49,8 @@ enum
     SCREEN_TIMER_STOP
 };
 
-/* Script command for the timer on the screen: hides it, shows it, lets it run or stops it. Its task sleeps while
- * it is hidden and runs neither. */
+/* Script command for the timer on the screen: hides it, shows it, lets it run or stops it. Its task sleeps
+ * while it is hidden and runs neither. */
 u32 cmd_screen_timer(void *unused0, void *unused1, s32 *args)
 {
     switch (*args)
@@ -91,8 +91,8 @@ enum
     CHANGE_TAKE
 };
 
-/* Script command: adds to or takes from the HP or BP of a bro or of both. Arguments: the bro (2: both), HP or BP, add or
- * take, the amount. The HP stay above 0. */
+/* Script command: adds to or takes from the HP or BP of a bro or of both. Arguments: the bro (2: both), HP or
+ * BP, add or take, the amount. The HP stay above 0. */
 u32 cmd_change_bro_stats(void *unused0, void *unused1, s32 *args)
 {
     struct BroStats *hero;

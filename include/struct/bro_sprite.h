@@ -63,4 +63,4 @@ enum BroSprite
 /* A bro who does nothing special */
 #define BRO_SPRITE_NORMAL(bro) ((bro)->index == 0 ? BRO_SPRITE_MARIO : BRO_SPRITE_LUIGI)
 
-#endif // GUARD_STRUCT_BRO_SPRITE_H
+#endif /* GUARD_STRUCT_BRO_SPRITE_H */

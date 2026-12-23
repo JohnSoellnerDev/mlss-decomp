@@ -319,7 +319,8 @@ void mario_jump_good_end(struct Actor *self)
     }
 }
 
-/* A target in the air sinks, ever slower, and an enemy it stands on with it; then it goes back to its place. */
+/* A target in the air sinks, ever slower, and an enemy it stands on with it; then it goes back to its
+ * place. */
 void mario_jump_target_sink(struct Actor *self)
 {
     struct Actor *target;

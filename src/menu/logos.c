@@ -126,8 +126,8 @@ struct Logos *logos_init(struct Logos *logos, u32 prio, const u8 *tag)
 extern const u8 gDeveloperLogoPalette[];
 extern const u8 gHeapTagTitle[];
 
-/* Runs the logos: moves the bros and Nintendo's logo, fades to the developer's, which a key skips, and goes on to
- * the title screen, or to the choice of the language when there is none yet. */
+/* Runs the logos: moves the bros and Nintendo's logo, fades to the developer's, which a key skips, and goes
+ * on to the title screen, or to the choice of the language when there is none yet. */
 void logos_update(struct Logos *logos)
 {
     switch (logos->task.state)

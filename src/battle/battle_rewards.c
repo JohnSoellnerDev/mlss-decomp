@@ -108,8 +108,8 @@ void hint_texts_set(u32 entry)
     gWorld->hintTexts[2] = gHintTexts[entry][2] != NULL ? gHintTexts[entry][2][gSys.lang] : NULL;
 }
 
-/* The next text of the hint window. The second one is a table of the controls, 8 (enum HintMode) for each bro; there is
- * another table for a ring with only one block. */
+/* The next text of the hint window. The second one is a table of the controls, 8 (enum HintMode) for each
+ * bro; there is another table for a ring with only one block. */
 u8 *hint_text_next(void)
 {
     void *text;
@@ -137,8 +137,8 @@ u8 *hint_text_next(void)
     return text;
 }
 
-/* 1 when nothing is going on in the battle, so its next state may start: no task that blocks it, nobody who falls or
- * is held. A popup that is still busy costs one more frame. */
+/* 1 when nothing is going on in the battle, so its next state may start: no task that blocks it, nobody who
+ * falls or is held. A popup that is still busy costs one more frame. */
 u8 battle_is_idle(void)
 {
     s32 i;

@@ -68,7 +68,8 @@ static inline void bro_mark_link(struct Room *room, struct FieldObj *bro)
     }
 }
 
-/* Gives the buttons of the bros (bit 0 the one in front, bit 1 the one behind) back their actions and icons. */
+/* Gives the buttons of the bros (bit 0 the one in front, bit 1 the one behind) back their actions and
+ * icons. */
 static inline void bros_update_buttons(struct Room *room, u32 which)
 {
     if ((which & 1) != 0)
@@ -105,7 +106,8 @@ static inline void back_bro_step_jump(struct Room *room)
 
 /* These are macros because the compiler does not treat the same lines in an inline function alike. */
 
-/* What both do now (enum BroAction), and which lists of actions their buttons go through (enum BroActionSet) */
+/* What both do now (enum BroAction), and which lists of actions their buttons go through (enum
+ * BroActionSet) */
 #define BROS_SET_ACTION(room, what) ((room)->back->action = (room)->front->action = (what))
 /* Both go on with the next action, `bro` first. */
 #define BROS_NEXT_ACTION(bro, other) ((bro)->action++, (other)->action++)
@@ -402,8 +404,8 @@ static inline void back_bro_step_jump(struct Room *room)
         bro_settle_on_floor(bro, (room)->entries, 0, 0); \
     }
 
-/* The button of the one in front goes back to the jump until the technique is over; then it does again what it
- * did before. */
+/* The button of the one in front goes back to the jump until the technique is over; then it does again what
+ * it did before. */
 #define FRONT_BRO_KEEP_BUTTON(room)                                                         \
     {                                                                                       \
         (room)->front->u.bro.button->savedPos[0] = (room)->front->u.bro.button->listPos[0]; \

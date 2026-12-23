@@ -41,7 +41,8 @@ void troopea_start_wander(struct Room *room, struct FieldObj *enemy, struct Enem
     steps->now = troopea_wander;
 }
 
-/* Wanders and looks for the active bro every lookInterval frames, in its sight and, if it has one, in its zone. */
+/* Wanders and looks for the active bro every lookInterval frames, in its sight and, if it has one, in its
+ * zone. */
 void troopea_wander(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     struct FieldObjAi *ai = &enemy->ai;
@@ -211,8 +212,8 @@ void paratroopea_wander(struct Room *room, struct FieldObj *enemy, struct EnemyS
     ENEMY_WAIT(ai, steps, RANDOM_OF(wander->wait, 4), paratroopea_start_wander);
 }
 
-/* Rises for its attack, to one of four heights above the bro and turned to them. Where it began is kept for the
- * way back. */
+/* Rises for its attack, to one of four heights above the bro and turned to them. Where it began is kept for
+ * the way back. */
 void paratroopea_start_rise(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     u8 relative = TRUE;
@@ -346,8 +347,8 @@ void paratroopea_start_strike(struct Room *room, struct FieldObj *enemy, struct 
     steps->now = paratroopea_strike;
 }
 
-/* What obj_tile_heights finds in the way: `floor` is the height of the ground there, `underside` and `top` those of
- * a block above it (NO_HEIGHT: there is none). */
+/* What obj_tile_heights finds in the way: `floor` is the height of the ground there, `underside` and `top`
+ * those of a block above it (NO_HEIGHT: there is none). */
 #define IS_ENDLESS_WALL(floor, underside, top) \
     ((floor) == ENDLESS_HEIGHT && (underside) == NO_HEIGHT && (top) == NO_HEIGHT)
 #define IS_FILLED_FROM(height, floor, underside, top) \
@@ -356,8 +357,8 @@ void paratroopea_start_strike(struct Room *room, struct FieldObj *enemy, struct 
 #define IS_ENDLESS_BLOCK(floor, underside, top) \
     ((((floor) != 0 && (underside) != 0) || ((floor) == 0 && (underside) == 0)) && (top) == ENDLESS_HEIGHT)
 
-/* What paratroopea_strike does in some rooms, the same for every direction. The second one goes on after the `if`
- * for room 0x83. */
+/* What paratroopea_strike does in some rooms, the same for every direction. The second one goes on after the
+ * `if` for room 0x83. */
 #define RULES_OF_ROOM_81                            \
     if (room->room == 0x81)                         \
     {                                               \
@@ -409,9 +410,9 @@ void paratroopea_start_strike(struct Room *room, struct FieldObj *enemy, struct 
             break;                                                                           \
     }
 
-/* Flies down at the bro; at the height of their feet it climbs again. If it bumps into something on the way it may
- * fall to the ground: in the cases below and in the rules above `break` lets it fall and `return` lets it fly on.
- * Which tiles stop it depends on the room. */
+/* Flies down at the bro; at the height of their feet it climbs again. If it bumps into something on the way
+ * it may fall to the ground: in the cases below and in the rules above `break` lets it fall and `return` lets
+ * it fly on. Which tiles stop it depends on the room. */
 void paratroopea_strike(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     s32 floor;
@@ -1380,7 +1381,8 @@ void tanoomba_start_wander(struct Room *room, struct FieldObj *enemy, struct Ene
     steps->now = tanoomba_wander;
 }
 
-/* Wanders and looks for the bros every lookInterval frames. It only goes for one that stands on its own floor. */
+/* Wanders and looks for the bros every lookInterval frames. It only goes for one that stands on its own
+ * floor. */
 void tanoomba_wander(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     struct FieldObjAi *ai = &enemy->ai;
@@ -2005,7 +2007,8 @@ void paratroopea_return(struct Room *room, struct FieldObj *enemy, struct EnemyS
     }
 }
 
-/* Climbs back to its hovering height. After that it wanders on if it is still in its home, else it goes back. */
+/* Climbs back to its hovering height. After that it wanders on if it is still in its home, else it goes
+ * back. */
 void paratroopea_climb(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     s16 box[BOX_SIZE];
@@ -2170,7 +2173,8 @@ void paratroopea_sit_wait(struct Room *room, struct FieldObj *enemy, struct Enem
     }
 }
 
-/* Dashes, then comes out of its shell. After that it wanders on if it is still in its home, else it goes back. */
+/* Dashes, then comes out of its shell. After that it wanders on if it is still in its home, else it goes
+ * back. */
 void troopea_dash(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     s16 box[BOX_SIZE];

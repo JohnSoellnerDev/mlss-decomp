@@ -30,4 +30,4 @@ struct ObjList
     const struct ObjListClass *klass;
 };
 
-#endif // GUARD_STRUCT_OBJ_LIST_H
+#endif /* GUARD_STRUCT_OBJ_LIST_H */

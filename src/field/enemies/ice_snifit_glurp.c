@@ -61,8 +61,8 @@ void ice_snifit_shot_init(struct FieldObj *enemy)
         (enemy)->heading = speed_heading(&(enemy)->speedX, &(enemy)->speedY); \
     }
 
-/* The Ice Snifit: it strolls around, walks towards a bro in its home and throws an ice ball at one it sees, either
- * ahead or high up, so that it comes down on them. Its body is the ball. */
+/* The Ice Snifit: it strolls around, walks towards a bro in its home and throws an ice ball at one it sees,
+ * either ahead or high up, so that it comes down on them. Its body is the ball. */
 void ice_snifit_start_stroll(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     struct FieldObjWander *wander = &enemy->ai.params.wander;

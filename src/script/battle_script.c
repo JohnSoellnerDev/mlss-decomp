@@ -1,4 +1,5 @@
-/* The task of the battle scripts: its threads, what they do in a frame, and the switch over their commands. */
+/* The task of the battle scripts: its threads, what they do in a frame, and the switch over their
+ * commands. */
 
 #include "global.h"
 #include "agb/libagbsyscall.h"

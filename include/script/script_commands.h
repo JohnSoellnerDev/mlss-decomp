@@ -297,4 +297,4 @@ enum MenuScriptCommand
     MENU_CMD_SHOW_CURSOR
 };
 
-#endif // GUARD_SCRIPT_SCRIPT_COMMANDS_H
+#endif /* GUARD_SCRIPT_SCRIPT_COMMANDS_H */

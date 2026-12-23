@@ -26,7 +26,8 @@ struct Room;
 
 struct FieldObj;
 
-/* Behaviour 32: a Goomdiver; its body is the shadow that falls ahead of a bro. It is invisible until it dives. */
+/* Behaviour 32: a Goomdiver; its body is the shadow that falls ahead of a bro. It is invisible until it
+ * dives. */
 void goomdiver_start(struct Room *room, struct FieldObj *enemy)
 {
     enemy->u.enemy.startsWithBody = 0;
@@ -474,8 +475,8 @@ void starkiss_release_star(struct Room *room, struct FieldObj *enemy, struct Ene
     steps->now = starkiss_swing_star;
 }
 
-/* The star circles on an ellipse that grows and shrinks, and the middle of the ellipse follows the bro. When it
- * has hit one, or after swingTime, it goes back up; without an active bro the enemy just waits. */
+/* The star circles on an ellipse that grows and shrinks, and the middle of the ellipse follows the bro. When
+ * it has hit one, or after swingTime, it goes back up; without an active bro the enemy just waits. */
 void starkiss_swing_star(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     u8 relative = FALSE;
@@ -603,7 +604,8 @@ void starkiss_swing_star(struct Room *room, struct FieldObj *enemy, struct Enemy
     }
 }
 
-/* The star circles upwards around a fixed centre with a growing radius and disappears at a height of 320 pixels. */
+/* The star circles upwards around a fixed centre with a growing radius and disappears at a height of 320
+ * pixels. */
 void starkiss_star_rise(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     struct FieldObj *body = enemy->u.enemy.body;

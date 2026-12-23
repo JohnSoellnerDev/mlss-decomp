@@ -109,4 +109,4 @@ struct RasterNode
 
 extern const struct TaskDesc gDefaultTaskDesc;
 
-#endif // GUARD_STRUCT_TASK_H
+#endif /* GUARD_STRUCT_TASK_H */

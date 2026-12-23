@@ -128,8 +128,8 @@ void quat_normalize(s32 *v)
     }
 }
 
-/* Turns the arm by an angle (0x100: a full turn) around the axis, as q^-1 * arm * q with the quaternion of half
-   the angle. */
+/* Turns the arm by an angle (0x100: a full turn) around the axis, as q^-1 * arm * q with the quaternion of
+ * half the angle. */
 void swing_rotate(struct Swing *v, u8 angle, s32 *outX, s32 *outY, s32 *outZ)
 {
     s32 c;

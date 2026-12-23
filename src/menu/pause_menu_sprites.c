@@ -19,8 +19,8 @@
 
 extern const struct MapPlace gMapPlaces[];
 
-/* Creates the sprites of the menu: the cursor, the titles, the bros, the picture of the key item and what stands on the
- * map: the bros, the goal, the missing pieces of the Beanstar and neon eggs. */
+/* Creates the sprites of the menu: the cursor, the titles, the bros, the picture of the key item and what
+ * stands on the map: the bros, the goal, the missing pieces of the Beanstar and neon eggs. */
 void pause_menu_create_sprites(struct PauseMenu *menu)
 {
     struct Room *room;

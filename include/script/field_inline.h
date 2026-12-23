@@ -42,8 +42,8 @@ static inline struct ScriptThread *thread_by_number(s32 number)
     return thread;
 }
 
-/* A script has just started on the first event thread: the bros stop colliding with objects unless a script wants it, and
- * the keys are off unless a script chose some. `room` is a variable for the macro. */
+/* A script has just started on the first event thread: the bros stop colliding with objects unless a script
+ * wants it, and the keys are off unless a script chose some. `room` is a variable for the macro. */
 #define FIELD_EVENT_STARTED(script, room)    \
     room = SCRIPT_ROOM(script);              \
     if (room->entries[0]->stoppedByObjs)     \
@@ -59,4 +59,4 @@ static inline struct ScriptThread *thread_by_number(s32 number)
     if (!gFieldScript->keysSet)              \
         room_block_keys(SCRIPT_ROOM(script), 0x3FF);
 
-#endif // GUARD_SCRIPT_FIELD_INLINE_H
+#endif /* GUARD_SCRIPT_FIELD_INLINE_H */

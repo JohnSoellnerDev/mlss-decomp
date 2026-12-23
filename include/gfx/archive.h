@@ -18,7 +18,8 @@ static inline const void *archive_entry(const void *archive, u32 index)
     return bytes + offsets[index];
 }
 
-/* gBattlePictures: tiles, tilemaps and palettes of the battle. gBattlePictureIds has the entry for each of these: */
+/* gBattlePictures: tiles, tilemaps and palettes of the battle. gBattlePictureIds has the entry for each of
+ * these: */
 enum BattlePicture
 {
     PICTURE_LEVEL_UP_TILES = 1,
@@ -67,4 +68,4 @@ static inline s32 picture_palette_size(u32 picture)
     return *end - *start;
 }
 
-#endif // GUARD_GFX_ARCHIVE_H
+#endif /* GUARD_GFX_ARCHIVE_H */

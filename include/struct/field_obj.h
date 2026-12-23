@@ -220,8 +220,8 @@ struct Swing
     u16 scale[3]; /* 1.0 = 0x10000; flattens the circle */
 };
 
-/* What an enemy does is a state machine in two layers: the state runs every frame and calls the current step (a
- * move, a wait, ...); the steps choose which one follows. */
+/* What an enemy does is a state machine in two layers: the state runs every frame and calls the current step
+ * (a move, a wait, ...); the steps choose which one follows. */
 typedef void (*EnemyState)(struct Room *room, struct FieldObj *enemy);
 typedef void (*EnemyStep)(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 
@@ -891,4 +891,4 @@ extern const u8 gFrameAttrTable[];
 /* the direction number the animations of an object have for the way it faces */
 #define OBJ_ANIM_DIR(obj) gFrameAttrTable[((obj)->dirMode << 4) + (obj)->dir + 8]
 
-#endif // GUARD_STRUCT_FIELD_OBJ_H
+#endif /* GUARD_STRUCT_FIELD_OBJ_H */

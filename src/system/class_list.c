@@ -1,5 +1,5 @@
-/* The destructors and empty methods of some classes that come from their base class (bit 0 of flags: free the object, too),
-   and a list of objects */
+/* The destructors and empty methods of some classes that come from their base class (bit 0 of flags: free the
+ * object, too), and a list of objects */
 
 #include "global.h"
 #include "minigame/tile_ring.h"

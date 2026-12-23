@@ -19,4 +19,4 @@ struct Vec3
     s32 z;
 };
 
-#endif // GUARD_STRUCT_VEC_H
+#endif /* GUARD_STRUCT_VEC_H */

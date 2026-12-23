@@ -4,8 +4,8 @@
 #include "global.h"
 #include "struct/task.h"
 
-/* A wipe drawn on BG0: rings of 8x8 tiles from the screen's edge to its middle, each tile filled or emptied step
- * by step (ring_wipe_start, ring_wipe_step). */
+/* A wipe drawn on BG0: rings of 8x8 tiles from the screen's edge to its middle, each tile filled or emptied
+ * step by step (ring_wipe_start, ring_wipe_step). */
 struct RingWipe
 {
     u16 *map; /* 32x20 tiles */
@@ -31,4 +31,4 @@ struct GradientTask
     u8 filler1D[3];
 };
 
-#endif // GUARD_STRUCT_RING_WIPE_H
+#endif /* GUARD_STRUCT_RING_WIPE_H */

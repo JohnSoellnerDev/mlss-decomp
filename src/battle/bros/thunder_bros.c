@@ -17,7 +17,6 @@
 #include "battle/bros/hero_moves.h"
 #include "battle/bros/pair_start.h"
 #include "battle/bros/thunder_bros.h"
-#include "battle/bros/thunder_moves.h"
 #include "battle/bros/timed_press.h"
 #include "battle/damage.h"
 #include "effect/battle_effects.h"
@@ -30,6 +29,22 @@
 #include "struct/world.h"
 #include "system/ram_routines.h"
 #include "system/sound.h"
+
+/* The glow around Luigi (his child) plays the action, too. */
+#define THUNDER_GLOW_PLAY(luigi, action)                                   \
+    if ((luigi)->child != NULL)                                            \
+    {                                                                      \
+        sprite_set_action((luigi)->child, action, SPRITE_THUNDER_GLOW, 0); \
+        (luigi)->child->sprite->flags.bits.mode = ANIM_LOOP;               \
+    }
+
+/* The charged Luigi plays an action once, or over and over. */
+#define THUNDER_PLAY_ONCE(luigi, action)                 \
+    HERO_PLAY_ONCE(luigi, action, SPRITE_LUIGI_THUNDER); \
+    THUNDER_GLOW_PLAY(luigi, action)
+#define THUNDER_PLAY_LOOP(luigi, action)                 \
+    HERO_PLAY_LOOP(luigi, action, SPRITE_LUIGI_THUNDER); \
+    THUNDER_GLOW_PLAY(luigi, action)
 
 /* Starts a bros move with thunder_bros_line_up. */
 u32 thunder_bros_start(struct Actor *self)

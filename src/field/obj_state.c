@@ -223,7 +223,8 @@ void obj_set_palette_slot(struct FieldObj *obj, u32 slot)
         obj->sprite->palMask |= 1 << slot;
 }
 
-/* Shows or hides the object's sprite. An object with a sprite entry of its own takes the entry or gives it up. */
+/* Shows or hides the object's sprite. An object with a sprite entry of its own takes the entry or gives it
+ * up. */
 void obj_set_visible(struct FieldObj *obj, u32 visible)
 {
     if (obj->spriteKindIndex == NO_SPRITE_KIND)
@@ -371,8 +372,8 @@ void obj_stop_scale_x_tween(struct FieldObj *obj)
     }                    \
     return any
 
-/* The two bytes from moveMode to moveStopsAtTiles. The masks below are its fields: moveMode, scaleXMode and scaleYMode
- * in the first byte, stretchXMode, stretchYMode and rotationMode in the second. */
+/* The two bytes from moveMode to moveStopsAtTiles. The masks below are its fields: moveMode, scaleXMode and
+ * scaleYMode in the first byte, stretchXMode, stretchYMode and rotationMode in the second. */
 #define MOVE_BYTE(obj, n) (&(obj)->blinkTimer)[1 + (n)]
 
 u8 obj_rotation_tween_running(struct FieldObj *obj)
@@ -1312,7 +1313,8 @@ void bro_attach_hit_star(struct FieldObj *bro)
     bro->u.bro.attached->flags.bits.mode = ANIM_VANISH;
 }
 
-/* At the start of a battle: the attached sprite is the star of a hit (animation anim), or the bro himself gets hurt. */
+/* At the start of a battle: the attached sprite is the star of a hit (animation anim), or the bro himself
+ * gets hurt. */
 void bro_show_battle_hit(struct FieldObj *bro, u32 what, u32 anim)
 {
     switch (what)

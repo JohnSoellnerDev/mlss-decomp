@@ -19,7 +19,6 @@
 #include "struct/actor_part.h"
 #include "struct/anim_set.h"
 #include "struct/battle_work.h"
-#include "struct/frame_rec.h"
 #include "struct/obj_list_head.h"
 #include "struct/palette_fader.h"
 #include "struct/point_model.h"
@@ -35,6 +34,17 @@
 #include "system/heap.h"
 #include "system/ram_routines.h"
 #include "system/sound.h"
+
+/* The script of a node effect (fx_particles_step): this header, then the parameters its spawn and
+ * movement routines read. */
+struct NodeEffectScript
+{
+    u16 kind;     /* bits 0-5: which routines (gParticleInitFns/gParticleStepFns), bits 6-7: projection */
+    s16 picture;  /* gPictureOffsets entry of its tiles; its palette follows */
+    u16 count;    /* points to spawn */
+    s16 duration; /* frames to run, 0: until the points are gone */
+    s16 params[1];
+};
 
 /* What follows the header of an effect in gEffectScriptTable */
 enum FxKind
@@ -106,8 +116,8 @@ extern void (*gParticleStepFns[])(struct SpriteNode *node, u16 *data, struct Eff
 extern const u8 gTagYbtb[];
 
 /* Starts a point model: `step` draws it at (x, y, z) each frame for `frames` frames, as `count` sprites of
- * spriteId. Its data starts with the state, `stateWords` words. Behind it come the points: `count` of them on a unit
- * circle, unless noPoints is set (then they are part of the state). */
+ * spriteId. Its data starts with the state, `stateWords` words. Behind it come the points: `count` of them on
+ * a unit circle, unless noPoints is set (then they are part of the state). */
 void point_model_spawn(u32 x, u32 y, u32 z, u32 frames, void (*step)(struct PointModel *), u32 spriteId,
                        u32 anim, u32 noPoints, u32 count, u32 mirrored, u32 flipX, const u32 *state,
                        u32 stateWords)

@@ -15,7 +15,8 @@ struct Task;
 
 #define MENU_LANG_TILES 0x1400 /* offset of the tiles with words */
 
-/* Both screens: the text and the frame, and BG2 with the box of the slot if it isn't in use or shows Mario alone */
+/* Both screens: the text and the frame, and BG2 with the box of the slot if it isn't in use or shows Mario
+ * alone */
 #define DISPLAY_BROS (DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_BG3_ON | DISPCNT_OBJ_ON)
 #define DISPLAY_SLOT_MAP (DISPLAY_BROS | DISPCNT_BG2_ON)
 

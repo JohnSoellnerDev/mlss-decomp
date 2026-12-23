@@ -36,8 +36,8 @@
 
 extern const u8 gTitleScrollGroupEnds[]; /* last scanline of each scroll group */
 
-/* The clouds behind the title: groups of scanlines, each with its own speed. An HBlank DMA writes lineHofs to the
- * scroll register of BG1. */
+/* The clouds behind the title: groups of scanlines, each with its own speed. An HBlank DMA writes lineHofs to
+ * the scroll register of BG1. */
 struct TitleScroll
 {
     s32 groupPos[5]; /* 24.8 */
@@ -245,7 +245,8 @@ static inline void title_window_open(void)
     (zoom).scaleY = table[(zoom).t * 2 + 1]; \
     if ((u16)++(zoom).t == WOBBLE_STEPS)
 
-/* Starts the title screen: with its intro when mode is 0, else at the menu with the cursor on entry mode - 1. */
+/* Starts the title screen: with its intro when mode is 0, else at the menu with the cursor on entry mode -
+ * 1. */
 struct TitleScreen *title_init(struct TitleScreen *title, u32 prio, const u8 *tag, u32 mode)
 {
     struct ScoreRecord *record;

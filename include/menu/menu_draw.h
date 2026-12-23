@@ -68,9 +68,9 @@ enum MenuTextColor
     TEXT_GOODS_GREYED = 0xB
 };
 
-/* A text of a menu has a buffer (0x20 bytes per tile) that is copied to its tiles in VRAM. An area is the place of a
- * text on the screen: x and y in pixels, width and height in tiles. It is one argument of the macros below, which hand
- * it on to a second macro that takes it as four. */
+/* A text of a menu has a buffer (0x20 bytes per tile) that is copied to its tiles in VRAM. An area is the
+ * place of a text on the screen: x and y in pixels, width and height in tiles. It is one argument of the
+ * macros below, which hand it on to a second macro that takes it as four. */
 #define TEXT_AREA_DESCRIPTION 0x10, 0x88, 0x1B, 3 /* at the bottom of the screen */
 #define TEXT_AREA_ITEMS 0x30, 8, 0x12, 9
 #define TEXT_AREA_GEAR 0x58, 0, 0x11, 0xC

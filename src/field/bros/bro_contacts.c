@@ -358,8 +358,8 @@ void bro_clear_contacts(struct FieldObj *bro)
     bro->u.bro.unk352_5 = kinds & one;
 }
 
-/* How far two boxes go into each other, 0 or less if they do not touch: from left to right, and from the back to
- * the front, which is where the position of an object is */
+/* How far two boxes go into each other, 0 or less if they do not touch: from left to right, and from the back
+ * to the front, which is where the position of an object is */
 #define OVERLAP_X(overlap, left, width, otherLeft, otherWidth) \
     if ((otherLeft) < (left))                                  \
         overlap = (otherLeft) + (otherWidth) - (left);         \
@@ -380,8 +380,8 @@ enum Tapers
     TAPERS_BRO
 };
 
-/* Puts the bro who went that way (LESS: `<` to the left and the back) back to `edge`: no further than where he
- * came from, unless he pushes the other one as well or is in the air, then up to `limit`. */
+/* Puts the bro who went that way (LESS: `<` to the left and the back) back to `edge`: no further than where
+ * he came from, unless he pushes the other one as well or is in the air, then up to `limit`. */
 #define STOP_BRO_AT(pos, LESS, MORE, limit, edge)                                             \
     if (bro->pos LESS bro->prev.pos || (tapers == TAPERS_OTHER && bro->prev.zOffset > 0))     \
     {                                                                                         \
@@ -398,7 +398,8 @@ enum Tapers
             bro->pos = stop;                                                                  \
     }
 
-/* obj_resolve_contacts for a bro. Also goes through the bodies of the enemies, and notes who he touches and how. */
+/* obj_resolve_contacts for a bro. Also goes through the bodies of the enemies, and notes who he touches and
+ * how. */
 void bro_resolve_contacts(struct FieldObj *bro, struct FieldObj **list, s32 count, u8 buried)
 {
     s32 boxLeft;
@@ -742,8 +743,8 @@ void bro_resolve_contacts(struct FieldObj *bro, struct FieldObj **list, s32 coun
     }
 }
 
-/* Works out on which side the bro touches `other` (enum FieldObjSide) and whether he is below or above it (enum
- * ObjContact, in bits 4 and 5), keeps both and returns them; 0 when the boxes do not touch. */
+/* Works out on which side the bro touches `other` (enum FieldObjSide) and whether he is below or above it
+ * (enum ObjContact, in bits 4 and 5), keeps both and returns them; 0 when the boxes do not touch. */
 u8 bro_touches_obj(struct FieldObj *bro, struct FieldObj *other)
 {
     s32 width, depth, height;

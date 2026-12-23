@@ -46,8 +46,8 @@
 #include "system/ram_routines.h"
 #include "system/sound.h"
 
-/* The first round starts: everybody stands at home, gear raises the bros' POW and DEF, and the items the player
- * owns are listed. */
+/* The first round starts: everybody stands at home, gear raises the bros' POW and DEF, and the items the
+ * player owns are listed. */
 void battle_begin_rounds(struct TaskNode *task)
 {
     s32 i;
@@ -126,7 +126,8 @@ void battle_begin_wait(struct TaskNode *task)
     }
 }
 
-/* Everything the last turn left on the eight battlers goes. The battle is over when a side has nobody left. */
+/* Everything the last turn left on the eight battlers goes. The battle is over when a side has nobody
+ * left. */
 void turn_end(struct TaskNode *owner)
 {
     s32 i;
@@ -306,7 +307,8 @@ void turn_start(struct TaskNode *owner)
     }
 }
 
-/* Gear gives the bro 2 HP or BP (or both) at the start of the turn; a bro who is carried is put down before. */
+/* Gear gives the bro 2 HP or BP (or both) at the start of the turn; a bro who is carried is put down
+ * before. */
 void turn_regen_start(struct TaskNode *owner)
 {
     void (*fn)(struct TaskNode *);
@@ -391,7 +393,8 @@ void turn_poison_check(struct TaskNode *owner)
     owner->fn = turn_count_statuses;
 }
 
-/* Counts the turns of the battler's statuses down and ends those that have run out. Who can't act is skipped. */
+/* Counts the turns of the battler's statuses down and ends those that have run out. Who can't act is
+ * skipped. */
 void turn_count_statuses(struct TaskNode *owner)
 {
     struct ActorPart *battler;
@@ -518,8 +521,8 @@ void ko_react_start(struct TaskNode *owner)
     owner->fn = ko_react_wait;
 }
 
-/* The bro who is still standing jumps to the one who is down to take him on his back; runs before the bros flee
- * or are attacked. owner->obj is the state after it. */
+/* The bro who is still standing jumps to the one who is down to take him on his back; runs before the bros
+ * flee or are attacked. owner->obj is the state after it. */
 void ko_pick_up_start(struct TaskNode *owner)
 {
     struct Actor *body;
@@ -649,8 +652,8 @@ extern struct BrosAttack gLuigiBrosAttacks[];
         bit <<= 1;                                 \
     }
 
-/* Lists the commands, solo attacks and Bros. Attacks the bro has learned. The Bros. Attack list counts as empty
- * when he can't pay for any of them. */
+/* Lists the commands, solo attacks and Bros. Attacks the bro has learned. The Bros. Attack list counts as
+ * empty when he can't pay for any of them. */
 void turn_build_commands(struct TaskNode *obj)
 {
     struct ActorPart *cur;
@@ -920,8 +923,8 @@ static inline u32 flag_bit(u32 flags, s32 n)
     return flags & (1 << n);
 }
 
-/* The cursor that points at a Bros. Attack with an advanced form has a sign beside it, in the player's language.
- * Returns the first animation of that cursor; `english` is the one with the English sign. */
+/* The cursor that points at a Bros. Attack with an advanced form has a sign beside it, in the player's
+ * language. Returns the first animation of that cursor; `english` is the one with the English sign. */
 static inline s32 advanced_cursor(s32 english)
 {
     return gSys.lang != 0 ? english + (gSys.lang * 2 + 10) : english;
@@ -1501,8 +1504,8 @@ void turn_choose_item(struct TaskNode *owner)
     }
 }
 
-/* Puts a mark over everybody who can be picked now, except the one the cursor is on. Marks without use wait far
- * outside the screen. */
+/* Puts a mark over everybody who can be picked now, except the one the cursor is on. Marks without use wait
+ * far outside the screen. */
 void target_marks_place(void)
 {
     struct ActorPart *active = gWorld->active;
@@ -1576,8 +1579,8 @@ void target_marks_place(void)
         m->x = 0x80000000;
 }
 
-/* Makes a mark for everybody on the target side. An item for both bros also gets a second cursor over the other
- * bro. */
+/* Makes a mark for everybody on the target side. An item for both bros also gets a second cursor over the
+ * other bro. */
 void target_marks_show(struct TaskNode *owner)
 {
     struct CommandRing *panel;
@@ -1673,8 +1676,8 @@ static inline void menu_close(void)
     gWorkBuf->savedState = next;                                  \
     owner->fn = target_marks_hide
 
-/* The player picks the target. Without one (the cursor on the bro himself) the block takes the choice back, as
- * L and R do. */
+/* The player picks the target. Without one (the cursor on the bro himself) the block takes the choice back,
+ * as L and R do. */
 void turn_choose_target(struct TaskNode *owner)
 {
     struct ActorPart *fig;
@@ -2095,8 +2098,8 @@ void turn_start_attack(struct TaskNode *owner)
     battle_set_events(BATTLE_EVENT_ACTION);
 }
 
-/* Runs the turn's action until nobody is busy. While an enemy attacks, A and B make the bros dodge by a jump or
- * with the hammer, whichever the attack asks for; the buttons of a bro who can't only buzz. */
+/* Runs the turn's action until nobody is busy. While an enemy attacks, A and B make the bros dodge by a jump
+ * or with the hammer, whichever the attack asks for; the buttons of a bro who can't only buzz. */
 void turn_run_action(struct TaskNode *owner)
 {
     struct ActorPart *hero;
@@ -2229,7 +2232,8 @@ void turn_drain_start(struct TaskNode *owner)
     load_effect_sprites(gItemEffects[(u16)owner->index]);
 }
 
-/* After a Bros. Attack that was done perfectly often enough, the bros find out that it has an advanced form. */
+/* After a Bros. Attack that was done perfectly often enough, the bros find out that it has an advanced
+ * form. */
 void turn_finish_action(struct TaskNode *owner)
 {
     struct ActorPart *mario;

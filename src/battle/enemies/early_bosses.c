@@ -307,7 +307,8 @@ void pillar_beam_fade(struct Actor *obj)
     }
 }
 
-/* The beam is a chain of 13 points. It starts 32 pixels outside the attacked hero and sweeps to the other one. */
+/* The beam is a chain of 13 points. It starts 32 pixels outside the attacked hero and sweeps to the other
+ * one. */
 void hoohooros_beam_shoot(struct Actor *obj)
 {
     struct Actor *walker;

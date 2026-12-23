@@ -1,5 +1,5 @@
 /* The jumps of dodge.c as they are while the shell of a Troopea bounces between the bros and the enemies
- * (shell_* in partner_chase.c) */
+ * (shell_* in shell.c) */
 
 #include "global.h"
 #include "battle/bros/dodge_moves.h"

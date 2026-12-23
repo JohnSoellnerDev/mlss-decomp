@@ -1,6 +1,6 @@
 /* agbcc: -fno-builtin */
-/* How the pause menu goes from one page to another: the slider, the layers that move in and out, and the round
- * window. */
+/* How the pause menu goes from one page to another: the slider, the layers that move in and out, and the
+ * round window. */
 
 #include "global.h"
 #include "menu/pause_menu_slides.h"
@@ -188,8 +188,8 @@ static inline void win0v_follow_layer(struct PauseMenu *menu)
     pause_layer_step(menu, &(menu)->layers[1], 2); \
     pause_layer_step(menu, &(menu)->layers[2], 1)
 
-/* The picture of the bro on the gear and the status page is cut out by two windows: a circle (WIN0, whose edges change in
- * each line) and a box below it. */
+/* The picture of the bro on the gear and the status page is cut out by two windows: a circle (WIN0, whose
+ * edges change in each line) and a box below it. */
 #define BRO_WINDOWS_ON()                                                 \
     REG_BUF_WIN0H = WIN_RANGE(8, 0x49);                                  \
     REG_BUF_WIN0V = WIN_RANGE(0x10, 0x51);                               \

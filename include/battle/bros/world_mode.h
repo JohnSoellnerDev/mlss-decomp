@@ -40,4 +40,4 @@ static inline u32 press_others_open(u32 key)
     return (gWorld->mode.bits.pressOpen & ~key) != 0;
 }
 
-#endif // GUARD_BATTLE_BROS_WORLD_MODE_H
+#endif /* GUARD_BATTLE_BROS_WORLD_MODE_H */

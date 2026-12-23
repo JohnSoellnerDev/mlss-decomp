@@ -21,4 +21,4 @@ struct CartMode
 
 extern struct CartMode gCartMode;
 
-#endif // GUARD_STRUCT_CART_MODE_H
+#endif /* GUARD_STRUCT_CART_MODE_H */

@@ -236,8 +236,8 @@ void shot_update_priority(struct WaterShot *shot)
     shot->sprite->priority.bits.prio0 = prio;
 }
 
-/* Returns the first zone that contains a shot of kind 4, or NULL. A zone without a height only counts when the
- * shot is on the ground. */
+/* Returns the first zone that contains a shot of kind 4, or NULL. A zone without a height only counts when
+ * the shot is on the ground. */
 struct RoomZone *shot_find_zone(struct WaterShot *shot, struct RoomZoneTable *table)
 {
     s32 pointX;
@@ -302,7 +302,8 @@ struct RoomZone *shot_find_zone(struct WaterShot *shot, struct RoomZoneTable *ta
     return NULL;
 }
 
-/* Stops the shot at the first object it hits; one that puts up a script gets it as the leading bro's touch. */
+/* Stops the shot at the first object it hits; one that puts up a script gets it as the leading bro's
+ * touch. */
 void shot_resolve_contacts(struct WaterShot *shot, struct FieldObj **list, s32 count)
 {
     struct FieldObj *other;
@@ -493,8 +494,8 @@ extern const s8 gWallSnapCommandTable[];
 #define TILE_STOPS_SHOTS(tile) \
     ((tile)->kind != TILE_KIND_SHOTS_PASS && (tile)->kind != TILE_KIND_LEDGE_SHOTS_PASS)
 
-/* Stops the shot at the walls it has flown into since the last frame, or lets it slide along slanted corners, and notes
- * the sides in tileSides, which it returns. It works like obj_stop_at_tiles. */
+/* Stops the shot at the walls it has flown into since the last frame, or lets it slide along slanted corners,
+ * and notes the sides in tileSides, which it returns. It works like obj_stop_at_tiles. */
 u8 shot_stop_at_tiles(struct WaterShot *obj)
 {
     s32 floor;

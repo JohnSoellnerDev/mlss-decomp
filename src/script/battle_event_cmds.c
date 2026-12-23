@@ -58,9 +58,9 @@ static inline void pick_side_slot(u32 *target, s32 side)
     }
 }
 
-/* The actor attacks slot args[0] with attack args[1]. args[2]: bit 0 lets the thread wait for its end, with bit 1 it is
- * enemy_start_attack_alone. args[3..5] are the first three words of the attack's own values unless they are below
- * -0x10000. */
+/* The actor attacks slot args[0] with attack args[1]. args[2]: bit 0 lets the thread wait for its end, with
+ * bit 1 it is enemy_start_attack_alone. args[3..5] are the first three words of the attack's own values
+ * unless they are below -0x10000. */
 static inline void attack_from_script(struct BattleScript *script, struct ScriptThread *thread,
                                       struct ActorPart *part, u32 *args)
 {

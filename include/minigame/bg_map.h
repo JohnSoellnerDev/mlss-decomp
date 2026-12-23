@@ -33,4 +33,4 @@ static inline void copy_map_tiles_2x2(u16 *map, s32 srcX, s32 srcY, s32 dstX, s3
     dst[33] = src[33];
 }
 
-#endif // GUARD_MINIGAME_BG_MAP_H
+#endif /* GUARD_MINIGAME_BG_MAP_H */

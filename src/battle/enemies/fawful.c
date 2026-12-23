@@ -346,8 +346,8 @@ static inline struct Actor *beam_mark_create(struct Actor *obj, struct Actor *pr
         *centerYA = y1;                                \
     }
 
-/* Creates a flash and a beam for each eye of the headgear and the two spots on the ground, which do the harm. A
- * beam's ring is the circle its end moves on. */
+/* Creates a flash and a beam for each eye of the headgear and the two spots on the ground, which do the harm.
+ * A beam's ring is the circle its end moves on. */
 void fawful_beams_shoot(struct Actor *obj)
 {
     struct Actor *flashA;

@@ -197,8 +197,8 @@ void bro_jump_land(struct TaskNode *task)
             kind += base;                        \
     }
 
-/* Gives the ring one block for each entry of `kinds` (0x7F: the blank block); without a list there is just the
- * block to go back. A block the bro has picked goes back to its place first. */
+/* Gives the ring one block for each entry of `kinds` (0x7F: the blank block); without a list there is just
+ * the block to go back. A block the bro has picked goes back to its place first. */
 void command_ring_fill(struct CommandRing *ring)
 {
     s32 count;
@@ -1236,8 +1236,8 @@ static inline struct TileWindow *tile_window(void)
         (dst) *= LIST_ROW_HEIGHT; \
     } while (0)
 
-/* Draws the lines of the list, grey when the entry can't be used now, until the scanline is over 0x46 and goes
- * on in the next frame. */
+/* Draws the lines of the list, grey when the entry can't be used now, until the scanline is over 0x46 and
+ * goes on in the next frame. */
 void list_window_fill(struct ListWindow *list)
 {
     void *tiles;
@@ -1520,8 +1520,8 @@ void list_window_draw_sprites(struct ListWindow *list)
     }
 }
 
-/* The window of the text and the one of its frame lie side by side: WIN0V and WIN1V in one write, the bottom edge
- * in the low byte, the top edge in the high byte. */
+/* The window of the text and the one of its frame lie side by side: WIN0V and WIN1V in one write, the bottom
+ * edge in the low byte, the top edge in the high byte. */
 #define HINT_WINDOW_SET_EDGES(line)                                                   \
     {                                                                                 \
         vu32 *winV = (vu32 *)REG_ADDR_WIN0V;                                          \
@@ -1669,7 +1669,8 @@ static inline u8 bit_clear(s32 mask, s32 bit)
     return ((mask >> bit) ^ 1) & 1;
 }
 
-/* HP over BP; a value that changed rolls to the new one. The raised and lowered stats show in turn beside it. */
+/* HP over BP; a value that changed rolls to the new one. The raised and lowered stats show in turn beside
+ * it. */
 void hp_panel_draw(struct TaskNode *panel)
 {
     struct ActorPart *bro = panel->obj;
@@ -2077,8 +2078,8 @@ void dodge_sign_shrink(struct TaskNode *sign)
     }
 }
 
-/* `along`: how far the enemy is in the direction pressed, `across`: to the side of it. Ahead, the distance counts more
- * the farther it is to the side; behind, the farthest one wins. */
+/* `along`: how far the enemy is in the direction pressed, `across`: to the side of it. Ahead, the distance
+ * counts more the farther it is to the side; behind, the farthest one wins. */
 #define TARGET_SEARCH(alongExpr, acrossExpr)                                                     \
     {                                                                                            \
         for (k = 0; k < 8; k++)                                                                  \
@@ -2113,10 +2114,9 @@ void dodge_sign_shrink(struct TaskNode *sign)
         }                                                                                        \
     }
 
-/* Moves the target to the nearest one in the direction pressed, or the farthest one the other way when there is
- * none. `mode` (World.targetMode): SIDE_HERO one of the bros or going back (NULL), SIDE_OUT the other bro,
- * with TARGET_BOTH the bro itself, else the enemies.
- * Returns 1. */
+/* Moves the target to the nearest one in the direction pressed, or the farthest one the other way when there
+ * is none. `mode` (World.targetMode): SIDE_HERO one of the bros or going back (NULL), SIDE_OUT the other bro,
+ * with TARGET_BOTH the bro itself, else the enemies. Returns 1. */
 u8 target_pick_by_dpad(struct ActorPart *actor, s32 mode)
 {
     struct Actor *target;
@@ -2622,7 +2622,8 @@ s32 number_right_edge(u32 value, s32 x)
     return x + width;
 }
 
-/* Digits are 8x16 sprites in the colours of the bro, drawn from the right end of the number; with `centred` set `x` is the middle. */
+/* Digits are 8x16 sprites in the colours of the bro, drawn from the right end of the number; with `centred`
+ * set `x` is the middle. */
 void draw_big_digits_luigi(u32 value, u32 x, s32 y, s32 centred)
 {
     if (centred != 0)

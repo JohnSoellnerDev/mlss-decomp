@@ -34,7 +34,8 @@
 #include "system/interwork_glue.h"
 #include "system/ram_routines.h"
 
-/* How an enemy that is down shakes: x, y and the last frame for this offset; -1 as the frame ends the table */
+/* How an enemy that is down shakes: x, y and the last frame for this offset; -1 as the frame ends the
+ * table */
 extern const s16 gDownShakeSteps[];
 
 /* Moves the sprites of the battle to where their actors are, once a frame: the parts of an enemy follow

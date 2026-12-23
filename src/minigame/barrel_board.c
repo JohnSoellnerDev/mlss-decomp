@@ -55,7 +55,7 @@ extern const u8 gBarrelRefillEasy[];
 extern const u8 gBarrelRefillMedium[];
 extern const u8 gBarrelRefillHard[];
 
-// A value placed in the grid, with the random key it is shuffled by.
+/* A value placed in the grid, with the random key it is shuffled by. */
 struct BarrelDraw
 {
     u16 value;
@@ -139,9 +139,9 @@ static inline s32 board_level(struct BarrelBoard *board)
     return 2;
 }
 
-// Fills the 6x6 grid of a board from a 36-byte table. Each cell gets a random key; with
-// shuffle set the cells are sorted by key, so the table's values land in random order.
-// With reset set, the board's flags and column timers are cleared first.
+/* Fills the 6x6 grid of a board from a 36-byte table. Each cell gets a random key; with
+ * shuffle set the cells are sorted by key, so the table's values land in random order.
+ * With reset set, the board's flags and column timers are cleared first. */
 void barrel_board_deal(struct BarrelBoard *board, const u8 *src, u8 shuffle, u8 reset)
 {
     struct BarrelDraw cells[BARREL_CELLS];
@@ -261,8 +261,8 @@ void barrel_board_refill_column(struct BarrelBoard *board, s32 col)
     board->linesDealt++;
 }
 
-// Draws a w x h block of grid cells (2x2 tiles each, palette 15) on the BG map, starting at
-// map tile (mx, my). Callers pass map coordinates so constants reach the unrolled loops.
+/* Draws a w x h block of grid cells (2x2 tiles each, palette 15) on the BG map, starting at
+ * map tile (mx, my). Callers pass map coordinates so constants reach the unrolled loops. */
 static inline void grid_draw_cells(s32 mx, s32 my, s32 w, s32 h, s32 tile)
 {
     u16 tl = tile | 0xF000;
@@ -286,7 +286,7 @@ static inline void grid_draw_cells(s32 mx, s32 my, s32 w, s32 h, s32 tile)
     }
 }
 
-// Gives a piece the look of grid value `value` (1-5).
+/* Gives a piece the look of grid value `value` (1-5). */
 static inline void barrel_set_color(struct MiniObj *piece, u8 value)
 {
     if (value != 0)
@@ -826,8 +826,8 @@ void barrel_board_draw_scores(struct BarrelBoard *board)
     draw_hud_number(board->bestScore, 2, 15);
 }
 
-/* Shows the score and the best score with their labels. In German, Italian and Spanish the best score has a label
-   of its own; in the others it is a word above the score's label. */
+/* Shows the score and the best score with their labels. In German, Italian and Spanish the best score has a
+ * label of its own; in the others it is a word above the score's label. */
 void barrel_board_show_scores(struct BarrelBoard *board)
 {
     board->flags |= BARREL_BOARD_SCORE_SHOWN;

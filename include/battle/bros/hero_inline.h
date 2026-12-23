@@ -21,4 +21,4 @@ static inline void *battle_map(void)
             result = (b) + rand_below((a) - (b), mt19937_next()); \
     }
 
-#endif // GUARD_BATTLE_BROS_HERO_INLINE_H
+#endif /* GUARD_BATTLE_BROS_HERO_INLINE_H */

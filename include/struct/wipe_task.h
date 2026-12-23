@@ -42,8 +42,8 @@ struct WipeTime
     u16 duration;
 };
 
-/* A screen wipe: windows 0 and 1 show the inside of a shape that changes from frame to frame. release is called with
- * shape at the end. */
+/* A screen wipe: windows 0 and 1 show the inside of a shape that changes from frame to frame. release is
+ * called with shape at the end. */
 struct WipeTask
 {
     struct Task task;
@@ -57,4 +57,4 @@ struct WipeTask
     struct WipeTime time;
 };
 
-#endif // GUARD_STRUCT_WIPE_TASK_H
+#endif /* GUARD_STRUCT_WIPE_TASK_H */

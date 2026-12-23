@@ -5,8 +5,8 @@
 #include "struct/task.h"
 #include "struct/dialog_window.h"
 
-/* "Border Jump": the Border Bros. swing the Border Line, and Mario and Luigi have to jump it until the flag has
-   reached the top of the flagpole. Three misses of either brother end the try. */
+/* "Border Jump": the Border Bros. swing the Border Line, and Mario and Luigi have to jump it until the flag
+ * has reached the top of the flagpole. Three misses of either brother end the try. */
 
 #define ROPE_POINTS 15
 
@@ -256,4 +256,4 @@ enum BorderAnim
 #define TEXT_BORDER_BE_CAREFUL 0x11C2FC /* "Just beyond here is Beanbean Kingdom." */
 #define TEXT_BORDER_ASK_AGAIN 0x11C89C /* "You guys want to try again?" */
 
-#endif // GUARD_ROPE_JUMP_H
+#endif /* GUARD_ROPE_JUMP_H */

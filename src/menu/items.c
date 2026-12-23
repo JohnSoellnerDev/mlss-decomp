@@ -39,8 +39,8 @@ enum DropPicture
     DROP_BEAN = 12 /* + the kind of bean */
 };
 
-/* Rolls which of its two drops a block gives, and gives it. Returns what comes out of the block: bits 0-3 the picture,
-   bit 4 set, and the amount from bit 5 on. */
+/* Rolls which of its two drops a block gives, and gives it. Returns what comes out of the block: bits 0-3 the
+ * picture, bit 4 set, and the amount from bit 5 on. */
 u32 drop_roll(u16 index, u8 blockKind, u8 bro)
 {
     u8 drop;
@@ -119,8 +119,8 @@ u32 drop_roll(u16 index, u8 blockKind, u8 bro)
 
 extern const u16 gItemListSizes[];
 
-/* Lists what the bros have in a bag (enum Bag); an item also has to have one of the bits of mask in its flags. The rest
-   of the list is filled up with ITEM_NONE. Returns how many there are; out may be NULL. */
+/* Lists what the bros have in a bag (enum Bag); an item also has to have one of the bits of mask in its
+ * flags. The rest of the list is filled up with ITEM_NONE. Returns how many there are; out may be NULL. */
 u8 item_list_fill(u8 *out, u8 mask, u8 bag)
 {
     u8 count = 0;
@@ -149,7 +149,8 @@ u8 item_list_fill(u8 *out, u8 mask, u8 bag)
     return count;
 }
 
-/* The bro who has lost the larger share of his HP, 0xFF if nobody needs any. A bro who is down does not count. */
+/* The bro who has lost the larger share of his HP, 0xFF if nobody needs any. A bro who is down does not
+ * count. */
 u32 bro_needing_hp(void)
 {
     struct BroStats *bros;
@@ -234,7 +235,8 @@ u32 bro_needing_bp(void)
     else                                                                      \
         result = bros[PARTY_MARIO].stat > bros[PARTY_LUIGI].stat
 
-/* Whom an item can be used on: a bro or an ITEM_TARGET_..., ITEM_TARGET_NONE also if the bros do not have it. */
+/* Whom an item can be used on: a bro or an ITEM_TARGET_..., ITEM_TARGET_NONE also if the bros do not have
+ * it. */
 u32 item_find_target(u8 id)
 {
     const struct ItemEntry *item = &gItemTable[id];
@@ -399,8 +401,9 @@ static inline s32 points_raised(u16 *points, s32 max, s32 amount)
     BRO(target).worn += item->amount; \
     LIMIT_STAT(worn)
 
-/* Uses an item on a bro or on both, and takes it away. stat is the stat that ITEM_KIND_RAISE_CHOSEN raises. Returns 0
-   if it had no effect. Raising the BP limits maxBpBase twice and never maxBp, as in the original game. */
+/* Uses an item on a bro or on both, and takes it away. stat is the stat that ITEM_KIND_RAISE_CHOSEN raises.
+ * Returns 0 if it had no effect. Raising the BP limits maxBpBase twice and never maxBp, as in the original
+ * game. */
 u8 item_apply(u8 id, u8 target, u8 stat)
 {
     const struct ItemEntry *item = &gItemTable[id];

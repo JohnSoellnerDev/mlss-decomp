@@ -10,7 +10,8 @@
 
 extern u32 gLerpRandSeed;
 
-/* The value between from and to after `step` of `steps` steps. steps is at least 1, and step is kept within 0..steps. */
+/* The value between from and to after `step` of `steps` steps. steps is at least 1, and step is kept within
+ * 0..steps. */
 s32 lerp_step(s32 from, s32 to, s32 steps, s32 step)
 {
     s32 count = steps;

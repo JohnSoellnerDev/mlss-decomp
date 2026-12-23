@@ -1,6 +1,6 @@
 /* agbcc: -fno-builtin */
-/* The variables and flags of the scripts, the reader that fetches a command with its arguments, and which bros
- * attacks the bros may use. */
+/* The variables and flags of the scripts, the reader that fetches a command with its arguments, and which
+ * bros attacks the bros may use. */
 
 #include "global.h"
 #include "agb/libagbsyscall.h"
@@ -16,7 +16,8 @@ extern u32 (*gScriptReadBits)(u32 *pc, s16 *bits, u32 count);
 extern u8 gHeapTagGameVars[];
 extern u8 gHeapTagScriptReader[];
 
-/* The angle of a vector (0x10000: a full turn), counted from 5/16 of a turn. The BIOS takes only 16 bits per part. */
+/* The angle of a vector (0x10000: a full turn), counted from 5/16 of a turn. The BIOS takes only 16 bits per
+ * part. */
 u16 vector_angle(s32 x, s32 y)
 {
     s32 absX;
@@ -101,9 +102,10 @@ void bros_attack_disable(s16 index, s16 kind, u16 attack)
     }
 }
 
-/* Reads the next command of a script: its number into thread->command, its arguments into out. The command tables say
- * how many arguments it has, how many bits each takes (0x80: 4 whole bytes) and which are signed. An argument whose
- * bit is set in the mask before them is the number of a variable (get_var). Returns the new pc. */
+/* Reads the next command of a script: its number into thread->command, its arguments into out. The command
+ * tables say how many arguments it has, how many bits each takes (0x80: 4 whole bytes) and which are signed.
+ * An argument whose bit is set in the mask before them is the number of a variable (get_var). Returns the new
+ * pc. */
 u32 script_fetch_command(struct ScriptThread *thread, u32 *out, struct GameVars *unused, u32 *vars,
                          u32 *localFlags, u32 *threadFlags)
 {
@@ -170,8 +172,8 @@ u32 script_fetch_command(struct ScriptThread *thread, u32 *out, struct GameVars 
     return stream->pc;
 }
 
-/* Whether a flag is set: one of the game, of the room (roomFlags), or of a thread, whose flags follow those of the room if
- * threadFlags is NULL. */
+/* Whether a flag is set: one of the game, of the room (roomFlags), or of a thread, whose flags follow those
+ * of the room if threadFlags is NULL. */
 u8 test_flag(u32 *localFlags, u32 *threadFlags, u16 flag)
 {
     u32 bit;

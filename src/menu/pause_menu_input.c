@@ -84,7 +84,8 @@
         (menu)->redrawStep = 1;              \
     }
 
-/* L or R on the gear and the status page: the picture of the bro turns to the other one (backwards to Mario). */
+/* L or R on the gear and the status page: the picture of the bro turns to the other one (backwards to
+ * Mario). */
 #define BRO_TURN_START(menu, state, frame, speed)        \
     {                                                    \
         state = PAUSE_BRO_TURNS;                         \
@@ -116,8 +117,8 @@ static inline u8 pause_menu_leave(u32 se)
     return PAUSE_LEAVE;
 }
 
-/* One frame of the open menu: waits while a page slides in or out, else runs the page. On the gear page the icon of a
- * gear that is put on flies to its place first. Returns PAUSE_LEAVE when the menu is to close. */
+/* One frame of the open menu: waits while a page slides in or out, else runs the page. On the gear page the
+ * icon of a gear that is put on flies to its place first. Returns PAUSE_LEAVE when the menu is to close. */
 u8 pause_menu_input(struct PauseMenu *menu)
 {
     struct PaletteFader *fader;
@@ -392,7 +393,8 @@ static inline void item_cursor_show(struct PauseMenu *menu)
     menu->cursor->y = menu->itemRow[menu->itemList] * 11 + 12;
 }
 
-/* BG2CNT with the tilemap for items that raise a stat, which shows one number per bro instead of HP and BP. */
+/* BG2CNT with the tilemap for items that raise a stat, which shows one number per bro instead of HP and
+ * BP. */
 static inline u16 item_details_bgcnt(struct PauseMenu *menu)
 {
     return ((((menu->vramEnd + 0x800) / 0x800) & 0x1F) << 8) | 2;
@@ -461,9 +463,9 @@ static inline u16 item_details_bgcnt(struct PauseMenu *menu)
         (obj)->reelMode = STAT_REEL_ROLLS;                                                                  \
     }
 
-/* The items page with its three lists. Up and Down choose an item, L and R another list, A picks an item and then the bro
- * it is for, B goes back. An item that raises a random stat shows a reel with the stats, which stops when the item is
- * used; the stat stays for 60 frames. Returns 2 when the page closes. */
+/* The items page with its three lists. Up and Down choose an item, L and R another list, A picks an item and
+ * then the bro it is for, B goes back. An item that raises a random stat shows a reel with the stats, which
+ * stops when the item is used; the stat stays for 60 frames. Returns 2 when the page closes. */
 u8 pause_items_input(struct PauseMenu *menu)
 {
     struct Room *room;
@@ -779,7 +781,8 @@ u8 pause_items_input(struct PauseMenu *menu)
     return 0;
 }
 
-/* The gear page: A opens a list and puts a gear on, B closes the list or the page, L and R turn to the other bro. */
+/* The gear page: A opens a list and puts a gear on, B closes the list or the page, L and R turn to the other
+ * bro. */
 u8 pause_gear_input(struct PauseMenu *menu)
 {
     struct Room *room;

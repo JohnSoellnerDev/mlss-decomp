@@ -117,8 +117,8 @@ void bros_update(struct Room *room)
         (room)->back->prev.zOffset = (room)->front->prev.zOffset; \
     }
 
-/* Ends what the bros do together and has them stand up normally: mini Mario grows again with `miniOnly` 1, every
- * other technique ends with 0. */
+/* Ends what the bros do together and has them stand up normally: mini Mario grows again with `miniOnly` 1,
+ * every other technique ends with 0. */
 void bros_end_pair_move(struct Room *room, u32 miniOnly, u32 unstick)
 {
     if (miniOnly == 1)

@@ -41,4 +41,4 @@ extern const struct FieldObjClass gEnemyBodyClass; /* the body of such an object
 extern const struct FieldObjClass gBlockClass; /* hit blocks */
 extern const struct FieldObjClass gOverlayObjClass; /* objects of the scripts */
 
-#endif // GUARD_STRUCT_FIELD_OBJ_CLASS_H
+#endif /* GUARD_STRUCT_FIELD_OBJ_CLASS_H */

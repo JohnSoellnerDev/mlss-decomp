@@ -28,9 +28,9 @@ struct Actor;
 
 extern u8 gHeapTagGameOverWipe[];
 
-/* Game over, second step: once the timer has run out and nothing else is busy, shows the "game over" sprite of
- * the language (SPRITE_GAME_OVER) just above the screen and darkens every palette except its own and those of the fallen
- * heroes, whose panels go. */
+/* Game over, second step: once the timer has run out and nothing else is busy, shows the "game over" sprite
+ * of the language (SPRITE_GAME_OVER) just above the screen and darkens every palette except its own and those
+ * of the fallen heroes, whose panels go. */
 void game_over_show_text(struct TaskNode *owner)
 {
     s32 i;
@@ -70,8 +70,8 @@ void game_over_show_text(struct TaskNode *owner)
     }
 }
 
-/* Game over: the text comes down 16 pixels a frame until y 0x60, where its animation starts and a sound plays;
- * 0x60 frames later the screen closes. */
+/* Game over: the text comes down 16 pixels a frame until y 0x60, where its animation starts and a sound
+ * plays; 0x60 frames later the screen closes. */
 void game_over_text_falls(struct TaskNode *owner)
 {
     if (owner->timer != 0)
@@ -142,7 +142,8 @@ void game_over_wipe_close(struct TaskNode *owner)
     }
 }
 
-/* The game over circle has closed: makes all palettes black and lets a task end the scene 0x20 frames later. */
+/* The game over circle has closed: makes all palettes black and lets a task end the scene 0x20 frames
+ * later. */
 void game_over_wipe_done(void *shape)
 {
     gWorld->fader->savedFrames = 0;
@@ -223,7 +224,8 @@ void game_over_wait_panels(struct TaskNode *owner)
     }
 }
 
-/* The battle is lost: loads the "game over" sprite (SPRITE_GAME_OVER) and starts the scene as a task of its own. */
+/* The battle is lost: loads the "game over" sprite (SPRITE_GAME_OVER) and starts the scene as a task of its
+ * own. */
 void game_over_start(void)
 {
     struct World *world = gWorld;

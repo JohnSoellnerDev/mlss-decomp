@@ -89,4 +89,4 @@ struct CartGame
 
 extern struct CartGame *gCartGame;
 
-#endif // GUARD_STRUCT_CART_GAME_H
+#endif /* GUARD_STRUCT_CART_GAME_H */

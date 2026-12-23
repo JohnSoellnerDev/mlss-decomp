@@ -8,8 +8,8 @@
 #include "struct/party.h"
 #include "system/party.h"
 
-/* Puts a piece of gear on a bro and works out his stats. Returns 0 if he cannot wear it, or the other bro wears the only
-   one. With probeOnly set it only finds that out. */
+/* Puts a piece of gear on a bro and works out his stats. Returns 0 if he cannot wear it, or the other bro
+ * wears the only one. With probeOnly set it only finds that out. */
 u8 gear_equip(u8 slotKind, u8 item, u8 member, u8 probeOnly)
 {
     u8 *slots[3] = { &BRO(member).gear[WORN_PANTS], &BRO(member).gear[WORN_BADGE],
@@ -62,8 +62,8 @@ u8 gear_equip(u8 slotKind, u8 item, u8 member, u8 probeOnly)
 
 extern const u8 gGearListSizes[];
 
-/* Lists the gear of one kind that the bros have, with skipWorn only what nobody wears. The rest of the list is filled up
-   with GEAR_NONE. Returns how many there are; out may be NULL. */
+/* Lists the gear of one kind that the bros have, with skipWorn only what nobody wears. The rest of the list
+ * is filled up with GEAR_NONE. Returns how many there are; out may be NULL. */
 u8 gear_list_fill(u8 kind, u8 *out, u8 skipWorn)
 {
     u8 count = 0;

@@ -18,7 +18,8 @@
 #include "system/ram_routines.h"
 #include "system/sound.h"
 
-/* Lands, then walks in front of the heroes: to bothX when two are left (u.dx is 1), to oneX for a single one. */
+/* Lands, then walks in front of the heroes: to bothX when two are left (u.dx is 1), to oneX for a single
+ * one. */
 #define OHO_JEE_HOP_DOWN(obj, bothX, oneX, nextState)                                  \
     {                                                                                  \
         struct Actor *mario;                                                           \

@@ -15,7 +15,8 @@
 #include "struct/sprite.h"
 #include "system/sound.h"
 
-/* Sends out the front and the back half of the beam. They grow until the timer of the Snifit, then fly off. */
+/* Sends out the front and the back half of the beam. They grow until the timer of the Snifit, then fly
+ * off. */
 void laser_snifit_beam_shoot(struct Actor *obj)
 {
     struct Actor *upper;

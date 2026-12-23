@@ -43,7 +43,8 @@ struct BroStats
     u16 hammerScale; /* the same for hammer blows */
     u8 filler2E[0x30 - 0x2E];
     u8 level;
-    /* worn gear: badge (gBadgeTable row, or 0xFF), trousers (gPantsTable row), accessory (gAccessoryTable row) */
+    /* worn gear: badge (gBadgeTable row, or 0xFF), trousers (gPantsTable row), accessory (gAccessoryTable
+     * row) */
     u8 gear[3];
     u8 gearStat
         [5]; /* what the worn gear does, as in GearRow.stat1 / stat2: badge's two, trousers' two, accessory's */
@@ -126,4 +127,4 @@ extern struct Party *gParty; /* the party block: the bros' records, money, items
 extern struct PartySpriteRec *gPartySpriteRecs;
 extern const struct LevelExp gLevelExpTable[2][99];
 
-#endif // GUARD_STRUCT_PARTY_H
+#endif /* GUARD_STRUCT_PARTY_H */

@@ -1448,8 +1448,8 @@ void palette_fill(u16 color)
 }
 
 /* Copies packed graphics from src to dst: the size is read from the packed header, the data is decompressed
-   into a temporary buffer (gRamDecompressRoutine is the RAM copy of the decompressor), then copied to VRAM and the
-   buffer is freed. */
+ * into a temporary buffer (gRamDecompressRoutine is the RAM copy of the decompressor), then copied to VRAM
+ * and the buffer is freed. */
 void vram_load_packed(const u8 *src, void *dst)
 {
     u32 len = read_packed_length(src);

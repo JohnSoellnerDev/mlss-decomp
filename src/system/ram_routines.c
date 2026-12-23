@@ -5,8 +5,8 @@
 #include "agb/libagbsyscall.h"
 #include "system/ram_routines.h"
 
-/* Copies the routines that fill and copy memory into buf, from where they run faster, and returns the end of the copy.
-   Without buf they stay where they are. */
+/* Copies the routines that fill and copy memory into buf, from where they run faster, and returns the end of
+ * the copy. Without buf they stay where they are. */
 u8 *mem_routines_init(u8 *buf)
 {
     u8 *copy;

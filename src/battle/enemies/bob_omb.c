@@ -202,8 +202,8 @@ void bob_omb_arrive(struct Actor *obj)
     }
 }
 
-/* u.dx tells the two apart. For the Time Bob-omb the arguments are the place it stops at first, for the Bob-omb
- * the distance from the hero and the speed. */
+/* u.dx tells the two apart. For the Time Bob-omb the arguments are the place it stops at first, for the
+ * Bob-omb the distance from the hero and the speed. */
 u32 time_bob_omb_run_and_explode(struct Actor *obj)
 {
     obj->u.dx = 1;

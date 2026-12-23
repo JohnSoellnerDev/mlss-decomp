@@ -1,5 +1,5 @@
-/* What the commands of the battle scripts work with: values and places of the slots, goods, events, starting a
- * part's script. */
+/* What the commands of the battle scripts work with: values and places of the slots, goods, events, starting
+ * a part's script. */
 
 #include "global.h"
 #include "battle/actor_motion.h"

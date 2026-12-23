@@ -71,7 +71,8 @@ void bros_start_zap(struct Room *room)
 extern const struct ComboGlowStep gBurnChargeSteps[];
 extern const struct ComboGlowStep gZapChargeSteps[];
 
-/* One frame of it, for both bros' variants: charging until the button is let go, then what it does to the other. */
+/* One frame of it, for both bros' variants: charging until the button is let go, then what it does to the
+ * other. */
 void bros_step_burn(struct Room *room)
 {
     s32 finished = 0;

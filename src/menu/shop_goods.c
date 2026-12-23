@@ -371,9 +371,9 @@ extern s32 gPriceRateSteps[][5];
 #define PRICE_RATE_MAX (50 << 8)
 
 /* What the shop asks for something that costs `price`, or pays for it (selling). The discount depends on the
-   STACHE of whoever can wear it (WEARERS_BOTH: the average of the two bros) and grows with it in five
-   steps of a class of its own (gPriceRate...); the shop pays a quarter of the price and twice the percentage on
-   top. With price 0 it returns the percentage. */
+ * STACHE of whoever can wear it (WEARERS_BOTH: the average of the two bros) and grows with it in five steps
+ * of a class of its own (gPriceRate...); the shop pays a quarter of the price and twice the percentage on
+ * top. With price 0 it returns the percentage. */
 u16 shop_price(struct ShopMenu *menu, u16 price, u8 rateClass, u8 wearers, u8 selling)
 {
     u16 stache;
@@ -522,7 +522,8 @@ void shop_sell_list_fill(struct ShopMenu *menu)
     }
 }
 
-/* Frame step of the shop's drawing task: the texts that changed, the sprites, then the numbers and icons of the menu */
+/* Frame step of the shop's drawing task: the texts that changed, the sprites, then the numbers and icons of
+ * the menu */
 void shop_draw_task_step(struct Task *task)
 {
     struct ShopMenu *menu = (struct ShopMenu *)task->parent;

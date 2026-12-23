@@ -24,4 +24,4 @@ union ShakeCtrlByte
     struct ShakeCtrl bits;
 } __attribute__((packed));
 
-#endif // GUARD_WORLD_SHAKE_H
+#endif /* GUARD_WORLD_SHAKE_H */

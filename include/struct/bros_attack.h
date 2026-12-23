@@ -18,4 +18,4 @@ extern const u16 gHeroPoseSprites[2][6][3];
 extern const struct Attack gMarioSoloAttacks[];
 extern const struct Attack gLuigiSoloAttacks[];
 
-#endif // GUARD_STRUCT_BROS_ATTACK_H
+#endif /* GUARD_STRUCT_BROS_ATTACK_H */

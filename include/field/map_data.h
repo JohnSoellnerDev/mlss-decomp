@@ -147,9 +147,9 @@ static inline void set_map_bg_controls(void)
         submit_unpack_job(&gTileUnpackJob); \
     }
 
-/* Unpacks a layout into the tilemap of a map's layer and sets the layer's size. A layout is the number of 15x10
- * screens across and down and then the metatile numbers, four at a time: a byte with their high bits and the
- * four low bytes. */
+/* Unpacks a layout into the tilemap of a map's layer and sets the layer's size. A layout is the number of
+ * 15x10 screens across and down and then the metatile numbers, four at a time: a byte with their high bits
+ * and the four low bytes. */
 #define LOAD_MAP_LAYOUT(map, layer, layout, row)                     \
     {                                                                \
         s32 width = layout[0] * 15;                                  \
@@ -305,7 +305,8 @@ static inline void set_map_bg_controls(void)
         }                          \
     }
 
-/* Fills a slot from an entry of the map's list; i counts the frames, the first step goes to firstFrame + 1. */
+/* Fills a slot from an entry of the map's list; i counts the frames, the first step goes to firstFrame +
+ * 1. */
 #define START_MAP_ANIM(slot, entry, i, firstFrame)                         \
     {                                                                      \
         const struct MapAnimFrame *frames;                                 \

@@ -20,9 +20,9 @@
 #include "system/interwork_glue.h"
 #include "system/ram_routines.h"
 
-/* Moves the number `point` of a path one on, or one back if the path is run backwards, or either by chance if it is
- * `random`. Behind an end the path starts over, turns round or stays; `atEnd` is what else happens when it stays at the
- * last point. */
+/* Moves the number `point` of a path one on, or one back if the path is run backwards, or either by chance if
+ * it is `random`. Behind an end the path starts over, turns round or stays; `atEnd` is what else happens when
+ * it stays at the last point. */
 #define STEP_ALONG_PATH(path, point, atEnd)                                              \
     if (((path).backward == 0 && (path).random == 0) ||                                  \
         ((path).random && (seed = mt19937_next(), (u32)rand_below(10000, seed) < 5000))) \
@@ -430,7 +430,8 @@ void enemy_pick_wander_move(struct FieldObj *enemy, u16 side)
     ai->floorHeight = 0;
 }
 
-/* Picks one of the four speeds and steps on to the next point of the enemy's path. The path's end follows path.mode. */
+/* Picks one of the four speeds and steps on to the next point of the enemy's path. The path's end follows
+ * path.mode. */
 void enemy_pick_path_point(struct FieldObj *enemy)
 {
     union FieldObjAiParams *params;
@@ -865,7 +866,8 @@ void enemy_try_start_hop(struct FieldObj *enemy)
     }
 }
 
-/* Makes the enemy jump with the jump speed and gravity of its walking speed, unless it is in the air already. */
+/* Makes the enemy jump with the jump speed and gravity of its walking speed, unless it is in the air
+ * already. */
 void enemy_try_start_jump(struct FieldObj *enemy)
 {
     s16 jumpSpeed = enemy->ai.params.wander.jumpSpeed[enemy->ai.index];
@@ -939,7 +941,8 @@ void enemy_walk_step(struct FieldObj *enemy)
     }
 }
 
-/* One frame of a straight move: the enemy stands at the elapsed part of the way, so it ends exactly at the target. */
+/* One frame of a straight move: the enemy stands at the elapsed part of the way, so it ends exactly at the
+ * target. */
 void enemy_straight_move_step(struct FieldObj *enemy)
 {
     if (!enemy->disabled)
@@ -970,7 +973,8 @@ void enemy_boomerang_step(struct FieldObj *enemy)
     if (!enemy->disabled)
     {
         enemy->moveTime++;
-        /* one step along the line from the start (moveDestX, moveDestY) to the target (moveStartX, moveStartY) */
+        /* one step along the line from the start (moveDestX, moveDestY) to the target (moveStartX,
+         * moveStartY) */
         dx = (enemy->moveStartX - enemy->moveDestX) / 4;
         dy = (enemy->moveStartY - enemy->moveDestY) / 4;
         if ((dx | dy) != 0)
@@ -1183,7 +1187,8 @@ void enemy_load_wander(struct FieldObj *enemy, s16 index)
         enemy->u.enemy.spiked = (u16)groups >> 12;
 }
 
-/* The same for PackedWanderParams, whose speeds are one byte each: whole pixels, or 1/16 of them with bit 6. */
+/* The same for PackedWanderParams, whose speeds are one byte each: whole pixels, or 1/16 of them with bit
+ * 6. */
 void enemy_load_packed_wander(struct FieldObj *enemy, s16 index)
 {
     struct FieldObjWander *wander = &enemy->ai.params.wander;
@@ -1344,8 +1349,8 @@ u8 enemy_check_move(struct Room *room, struct FieldObj *enemy)
     ai->bit5 = 0;
     if (enemy->objSides)
     {
-        /* Something is in the way. Meant is probably to go on into an enemy with some bit set, but this takes the
-         * room for an array of objects, so the byte is some other one of the room. */
+        /* Something is in the way. Meant is probably to go on into an enemy with some bit set, but this takes
+         * the room for an array of objects, so the byte is some other one of the room. */
         if (enemy->type != FIELD_OBJ_ENEMY || (enemy->touchedIndex & 0xFE) != 0 ||
             !(((struct FieldObj *)room)[enemy->touchedIndex].u.bro.attachedSave.filler2 & 8))
         {
@@ -1441,7 +1446,8 @@ u32 hop_height(u32 frames, u32 dist, u32 height, u32 speed)
     return (DIV(-height * frames * frames, dist * dist) + height) << 8;
 }
 
-/* The room entry at index; for an index behind the last one (ROOM_ACTIVE_BRO) the active bro, NULL if there is none. */
+/* The room entry at index; for an index behind the last one (ROOM_ACTIVE_BRO) the active bro, NULL if there
+ * is none. */
 struct FieldObj *room_entry_or_bro(struct Room *room, u16 index)
 {
     u8 active;
@@ -1482,7 +1488,8 @@ void enemy_load_area_bytes(struct FieldObj *enemy, s16 index)
     wander->areaBottom = CELL_MIDDLE(edge[1]);
 }
 
-/* Loads the enemy's home from its sensor: the tiles at its corners. The edges go through the middle of these tiles. */
+/* Loads the enemy's home from its sensor: the tiles at its corners. The edges go through the middle of these
+ * tiles. */
 void enemy_load_area_tiles(struct FieldObj *enemy, s16 index)
 {
     struct FieldObjWander *wander = &enemy->ai.params.wander;
@@ -1808,7 +1815,8 @@ static inline void enemy_rest_after_move(struct FieldObj *enemy, struct EnemySte
     }
 }
 
-/* Walks to the next point of the path, then waits one of the four times and goes on with ai.steps.afterWait. */
+/* Walks to the next point of the path, then waits one of the four times and goes on with
+ * ai.steps.afterWait. */
 void enemy_path_move(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     if (enemy_check_move(room, enemy) == 1)

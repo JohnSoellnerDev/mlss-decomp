@@ -121,8 +121,8 @@ enum RoomPhase
     ROOM_SWITCH_ROOM /* the other bro takes the lead in the room he was left in */
 };
 
-/* How far the room is loaded (Room.task.state). A new room starts with the first step, the way back from a minigame
- * with ROOM_LOAD_TEXT and from other screens with ROOM_LOAD_FADER. */
+/* How far the room is loaded (Room.task.state). A new room starts with the first step, the way back from a
+ * minigame with ROOM_LOAD_TEXT and from other screens with ROOM_LOAD_FADER. */
 enum RoomStep
 {
     ROOM_LOAD_OBJECTS,
@@ -558,4 +558,4 @@ extern const u8 gRoomTriggerTaskClass[];
 extern const u8 gRoomSpriteTaskClass[];
 extern u8 gRunningScreen; /* enum RunningScreen; nothing reads it */
 
-#endif // GUARD_STRUCT_ROOM_H
+#endif /* GUARD_STRUCT_ROOM_H */

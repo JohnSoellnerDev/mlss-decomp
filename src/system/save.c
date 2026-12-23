@@ -111,7 +111,8 @@ u8 *area_name(u16 idx)
     return *gAreaNames[idx][gSys.lang];
 }
 
-/* The name of the area that room `entry` (an index into gAreaEntryTable) belongs to, in the current language. */
+/* The name of the area that room `entry` (an index into gAreaEntryTable) belongs to, in the current
+ * language. */
 u8 *room_area_name(u16 entry)
 {
     return *gAreaNames[gAreaEntryTable[entry].area][gSys.lang];
@@ -478,8 +479,8 @@ u16 save_slot_write_blocks(u16 firstBlock, u16 sizeBytes)
     return firstBlock;
 }
 
-extern u8 gEepromClearPlayers; // song slots playing (bit 0, bit 1) when an EEPROM erase started
-extern u8 gEepromClearSongs[]; // both slots' song ids, saved when an EEPROM erase started
+extern u8 gEepromClearPlayers; /* song slots playing (bit 0, bit 1) when an EEPROM erase started */
+extern u8 gEepromClearSongs[]; /* both slots' song ids, saved when an EEPROM erase started */
 
 /* Starts a blank save: clears the 8 KiB EEPROM image at gSaveFile and writes its header
  * ("MALRPG", no save slots in use, the default option bits and their checksum at byte 15) and the
@@ -753,9 +754,9 @@ u32 eeprom_fill(u32 mode, u8 fill)
     return ok;
 }
 
-// Writes buf (8-byte blocks) to the EEPROM from block `offset` counted back from the end of the save
-// area to its last block, then reads each block back and checks it. Runs with interrupts off:
-// stops the song slots, resets the sound driver and restarts the slots that were playing.
+/* Writes buf (8-byte blocks) to the EEPROM from block `offset` counted back from the end of the save
+ * area to its last block, then reads each block back and checks it. Runs with interrupts off:
+ * stops the song slots, resets the sound driver and restarts the slots that were playing. */
 void eeprom_write_end(void *buf, u16 offset)
 {
     vu16 savedIe;
@@ -792,9 +793,9 @@ void eeprom_write_end(void *buf, u16 offset)
     REG_IE = savedIe;
 }
 
-// One step of wiping the save EEPROM: writes 8 zero bytes to `block` and verifies them,
-// with interrupts off. Block 0 stops both song slots (remembering which were playing);
-// after the last block they are started again.
+/* One step of wiping the save EEPROM: writes 8 zero bytes to `block` and verifies them,
+ * with interrupts off. Block 0 stops both song slots (remembering which were playing);
+ * after the last block they are started again. */
 u16 eeprom_clear_block(u32 unused0, u32 unused1, u16 block)
 {
     vu16 savedIe;
@@ -937,8 +938,8 @@ u8 save_slot_in_use(void)
     return 0;
 }
 
-/* Sets the volume of each song slot picked by slotMask (bit 0 = slot 0, bit 1 = slot 1), fading over 30 frames.
- * songs is not used here. */
+/* Sets the volume of each song slot picked by slotMask (bit 0 = slot 0, bit 1 = slot 1), fading over 30
+ * frames. songs is not used here. */
 void music_resume_players(u8 slotMask, u8 *songs, u8 volume)
 {
     if (slotMask != 0)

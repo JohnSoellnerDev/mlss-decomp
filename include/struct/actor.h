@@ -888,8 +888,8 @@ struct Actor
     s8 ofsZ; /* height of its top above posZ: number popups and markers are raised by it */
     u8 defMode; /* the mode sprite_set_action uses when it is given none */
     s8 biasX;
-    /* the status its next hit inflicts (bits of ActorPart.status, 0: none), and what status_inflict gets with it;
-     * actor_spawn copies them from the owner's object */
+    /* the status its next hit inflicts (bits of ActorPart.status, 0: none), and what status_inflict gets with
+     * it; actor_spawn copies them from the owner's object */
     u16 hitStatus;
     u16 statusExtra;
     union ActorStatusArgByte statusArg; /* most often the chance in percent */
@@ -939,8 +939,8 @@ static inline s16 actor_progress(struct Actor *actor)
 #define AIM_Z(actor) ((actor)->baseZ / 0x100 + (actor)->ofsZ)
 #define AIM_PX(actor) AIM_X(actor), AIM_Y(actor), AIM_Z(actor)
 
-/* The moves along a path (path_set_end, path_step) keep both ends of an axis, in pixels, in targetX, targetY and
- * targetZ: PATH_ENDS(actor->targetX) */
+/* The moves along a path (path_set_end, path_step) keep both ends of an axis, in pixels, in targetX, targetY
+ * and targetZ: PATH_ENDS(actor->targetX) */
 struct PathEnds
 {
     s16 from;
@@ -962,8 +962,8 @@ struct PathEnds
 /* the way to the target leads left (or straight up or down): its sprite is to be mirrored */
 #define PATH_GOES_LEFT(actor) (PATH_ENDS((actor)->targetX)->from >= PATH_ENDS((actor)->targetX)->to)
 
-/* An actor starts its own list of extra sprite positions: nodes, posX, posY, posZ and the fields up to timer2 are
- * laid out like a struct SpriteNode */
+/* An actor starts its own list of extra sprite positions: nodes, posX, posY, posZ and the fields up to timer2
+ * are laid out like a struct SpriteNode */
 #define ACTOR_NODE(actor) ((struct SpriteNode *)&(actor)->nodes)
 
-#endif // GUARD_STRUCT_ACTOR_H
+#endif /* GUARD_STRUCT_ACTOR_H */

@@ -8,9 +8,9 @@
 #include "struct/party.h"
 #include "struct/world.h"
 
-/* Starts a hero's attack: `self`, the hero whose turn it is, goes on with the state `next`. The hero's jumpScale
- * counts for the hits, both heroes get the target and the attack of `self`, and the speeds of the three actors start
- * fresh. */
+/* Starts a hero's attack: `self`, the hero whose turn it is, goes on with the state `next`. The hero's
+ * jumpScale counts for the hits, both heroes get the target and the attack of `self`, and the speeds of the
+ * three actors start fresh. */
 #define START_HERO_ATTACK(self, next)                      \
     {                                                      \
         struct BroStats *stats = HERO_STATS((self)->part); \

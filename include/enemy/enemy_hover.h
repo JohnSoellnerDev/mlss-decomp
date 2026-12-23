@@ -5,8 +5,9 @@
 #include "struct/field_obj.h"
 #include "system/ram_routines.h"
 
-/* What the flying enemies do in every frame. pivotZ is the height they hover at, zOffset swings around it; arcPos is
- * the angle of that swing (0x100 = a full turn) and advances with the speed of the sprite's animation. */
+/* What the flying enemies do in every frame. pivotZ is the height they hover at, zOffset swings around it;
+ * arcPos is the angle of that swing (0x100 = a full turn) and advances with the speed of the sprite's
+ * animation. */
 
 #define ENEMY_BOB_ADVANCE(enemy)                                                                           \
     {                                                                                                      \

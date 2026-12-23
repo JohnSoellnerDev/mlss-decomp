@@ -26,4 +26,4 @@ struct Emotes
     struct Emote *entries; /* EMOTE_COUNT of them */
 };
 
-#endif // GUARD_STRUCT_SLOT_ENTRY_H
+#endif /* GUARD_STRUCT_SLOT_ENTRY_H */

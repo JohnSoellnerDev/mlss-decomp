@@ -35,4 +35,4 @@ enum EnemySound
     SE_ENEMY_THROW = 0x117 /* hammers and boomerangs */
 };
 
-#endif // GUARD_STRUCT_BATTLE_SOUND_H
+#endif /* GUARD_STRUCT_BATTLE_SOUND_H */

@@ -34,7 +34,7 @@ extern u8 gHeapTagMenuScriptState[];
 extern const u8 gHeapTagMenuText[];
 extern const u8 gHeapTagMenuEmotes[];
 
-// Sets the sprite's mirror bit.
+/* Sets the sprite's mirror bit. */
 static inline void sprite_set_flip(struct Sprite *spr, u32 flag)
 {
     spr->oam.bits.flipX = flag;
@@ -515,7 +515,7 @@ u32 cmd_menu_own_set_shown(struct MenuScript *script, void *unused, u32 *args)
     return 1;
 }
 
-// A speed argument (ARG_FRACTION) as the speed of a sprite of the screen
+/* A speed argument (ARG_FRACTION) as the speed of a sprite of the screen */
 static inline void tween_set_speed(struct MenuScript *script, u8 index, u32 speed)
 {
     if (speed & ARG_FRACTION)
@@ -524,7 +524,7 @@ static inline void tween_set_speed(struct MenuScript *script, u8 index, u32 spee
         SCRIPT_TWEEN(script, index).speed = speed << 8;
 }
 
-// The same as the speed of its animation
+/* The same as the speed of its animation */
 static inline void tween_set_anim_speed(struct MenuScript *script, u8 index, u32 speed)
 {
     if (speed & ARG_FRACTION)
@@ -719,8 +719,8 @@ u32 cmd_menu_speech_box(struct MenuScript *script, struct TextLayer *unused1, vo
     return 1;
 }
 
-/* Shows emote args[1] for args[5] frames (0xFF: as long as usual), at (args[3], args[4]) or, with args[2] set,
- * that far from sprite args[0]. */
+/* Shows emote args[1] for args[5] frames (0xFF: as long as usual), at (args[3], args[4]) or, with args[2]
+ * set, that far from sprite args[0]. */
 u32 cmd_menu_own_show_emote(struct MenuScript *script, void *unused, u32 *args)
 {
     u8 slot;

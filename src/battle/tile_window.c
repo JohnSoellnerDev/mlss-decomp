@@ -1,4 +1,5 @@
-/* The battle's text layer (struct TileWindow): two tile maps with slots for texts, numbers and window frames. */
+/* The battle's text layer (struct TileWindow): two tile maps with slots for texts, numbers and window
+ * frames. */
 
 #include "global.h"
 #include "agb/libagbsyscall.h"

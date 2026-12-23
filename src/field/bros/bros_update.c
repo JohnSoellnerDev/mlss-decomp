@@ -26,7 +26,8 @@
 #include "struct/vtable.h"
 #include "system/gbplayer.h"
 
-/* Gives the bro's button a new set of actions; while he can talk or look at something, the new one comes next. */
+/* Gives the bro's button a new set of actions; while he can talk or look at something, the new one comes
+ * next. */
 #define BRO_SET_NEXT_ACTIONS(slot, set)                                         \
     if ((slot)->actionSet == ACTIONS_TALK || (slot)->actionSet == ACTIONS_LOOK) \
         (slot)->nextActionSet = (set);                                          \
@@ -53,8 +54,8 @@ static inline void bro_reset_speed(struct Room *room, struct FieldObj *who)
     who->walkSpeed = room->walkSpeed;
 }
 
-/* Keeps the action the button had, for the end of the technique. The bro who stays behind alone has another one
- * to go back to. */
+/* Keeps the action the button had, for the end of the technique. The bro who stays behind alone has another
+ * one to go back to. */
 #define BRO_SAVE_ACTION(room, who)                                                \
     if ((room)->together || (who)->u.bro.leads)                                   \
     {                                                                             \

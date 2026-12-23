@@ -1,5 +1,5 @@
-/* Attacks of Cackletta in her first battle: lightning on one hero after the other or on both, bats that fly in
- * rows, and dark holes that wander about until a hero falls in. */
+/* Attacks of Cackletta in her first battle: lightning on one hero after the other or on both, bats that fly
+ * in rows, and dark holes that wander about until a hero falls in. */
 
 #include "global.h"
 #include "battle/actor.h"
@@ -59,7 +59,8 @@
         }                                                         \
     }
 
-/* The bytes of a spot a hole flies to; at the end the indices of the spots it can go to from there and 0xFF */
+/* The bytes of a spot a hole flies to; at the end the indices of the spots it can go to from there and
+ * 0xFF */
 enum HoleSpotByte
 {
     HOLE_SPEED, /* 1/64 pixel per frame */

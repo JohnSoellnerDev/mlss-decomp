@@ -123,8 +123,8 @@ void enemy_load_wander_raw(struct FieldObj *enemy)
         (box)[BOX_ABOVE] = CELL_PIXELS(edge[1]);  \
     }
 
-/* Loads four edges, in tiles of the map, as a pixel box for obj_is_in_area. flags (BOX_*) say where they are and
- * their type, `index` is their offset there. */
+/* Loads four edges, in tiles of the map, as a pixel box for obj_is_in_area. flags (BOX_*) say where they are
+ * and their type, `index` is their offset there. */
 void enemy_load_box(s16 *box, struct FieldObj *enemy, u16 flags, u16 index)
 {
     u32 inSensor = !(flags & BOX_IN_PARAMS);
@@ -246,7 +246,8 @@ s8 enemy_bros_in_home(struct Room *room, struct FieldObj *enemy, s32 margin)
     return found;
 }
 
-/* Which of the bros are in the enemy's home, grown by margin pixels, and also touch the given box (enum ZoneHit). */
+/* Which of the bros are in the enemy's home, grown by margin pixels, and also touch the given box (enum
+ * ZoneHit). */
 s8 enemy_bros_in_reach(struct Room *room, struct FieldObj *enemy, u32 margin)
 {
     s16 box[BOX_SIZE];
@@ -287,7 +288,8 @@ s8 enemy_bros_in_reach(struct Room *room, struct FieldObj *enemy, u32 margin)
     return found;
 }
 
-/* Whether the enemy's box (see enemy_load_box_oriented) touches the bros that `kind` asks for (enum BoxHitKind). */
+/* Whether the enemy's box (see enemy_load_box_oriented) touches the bros that `kind` asks for (enum
+ * BoxHitKind). */
 u8 enemy_box_hits_bros(struct Room *room, struct FieldObj *enemy, u16 boxFlags, u16 boxIndex, u16 kind)
 {
     s16 box[BOX_SIZE];
@@ -476,8 +478,8 @@ enum DiagonalWay
     GO_DOWN_RIGHT
 };
 
-/* Starts a move of `dist` pixels to one of the sides where it stays inside the enemy's home. Returns which (enum
- * StraightWay), -1 if there is none. */
+/* Starts a move of `dist` pixels to one of the sides where it stays inside the enemy's home. Returns which
+ * (enum StraightWay), -1 if there is none. */
 s8 enemy_wander_straight(struct FieldObj *enemy, u16 dist, s32 speed)
 {
     s16 *edge = enemy->ai.sensor;
@@ -613,8 +615,8 @@ s8 enemy_wander_diagonal(struct FieldObj *enemy, u16 dist, s32 speed)
 }
 
 /* Starts a move of `dist` pixels along one axis towards `other`, with a chance per axis (enemy_dirs_to); if
- * none comes up the enemy goes to a random side. Returns the side (0 left, 1 down, 2 right, 3 up), -1 if there is
- * no room. */
+ * none comes up the enemy goes to a random side. Returns the side (0 left, 1 down, 2 right, 3 up), -1 if
+ * there is no room. */
 s8 enemy_wander_to(struct Room *room, struct FieldObj *enemy, struct FieldObj *other, s32 distArg,
                    s32 speedArg, s8 chanceX, s8 chanceY, s32 boxFlagsArg, s32 boxIndexArg)
 {
@@ -689,7 +691,8 @@ s8 enemy_wander_to(struct Room *room, struct FieldObj *enemy, struct FieldObj *o
     return dir;
 }
 
-/* The same for the four diagonals. The diagonal towards `other` is never taken: the test for it can not be true. */
+/* The same for the four diagonals. The diagonal towards `other` is never taken: the test for it can not be
+ * true. */
 s8 enemy_wander_to_diagonal(struct Room *room, struct FieldObj *enemy, struct FieldObj *other, u16 dist,
                             u16 speed, s8 chanceX, s8 chanceY, u16 boxFlags, u16 boxIndex)
 {
@@ -1220,7 +1223,8 @@ void enemy_watch_reach(struct Room *room, struct FieldObj *enemy, struct EnemySt
         steps->now = steps->next;
 }
 
-/* Wanders; goes on with steps->extra once a bro is in the enemy's home, with steps->next when the move is over. */
+/* Wanders; goes on with steps->extra once a bro is in the enemy's home, with steps->next when the move is
+ * over. */
 void enemy_watch_home(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     if (enemy_bros_in_home(room, enemy, 0) != ZONE_HIT_NONE)

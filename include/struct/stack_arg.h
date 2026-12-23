@@ -8,7 +8,7 @@
  * like their first member:
  * - ByteArg: a u8, so a stack slot gets its value first and then the slot address.
  * - SlotFlagArg: a BLKmode one-byte aggregate, built straight in its stack slot (slot address
- *   first, then the value), as map_tile_heights's `withSlopes` is (see src/minigame/slot_hud.c). */
+ *   first, then the value), as map_tile_heights's `withSlopes` is. */
 struct SlotFlag
 {
     u8 value;
@@ -34,4 +34,4 @@ typedef union
     u16 value;
 } HalfArg __attribute__((transparent_union));
 
-#endif // GUARD_STACK_ARG_H
+#endif /* GUARD_STACK_ARG_H */

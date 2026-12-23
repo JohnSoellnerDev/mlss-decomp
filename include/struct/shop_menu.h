@@ -156,4 +156,4 @@ struct ShopMenu
 
 extern const u8 gClassShopDrawTask[];
 
-#endif // GUARD_STRUCT_SHOP_MENU_H
+#endif /* GUARD_STRUCT_SHOP_MENU_H */

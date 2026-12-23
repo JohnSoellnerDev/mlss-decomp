@@ -286,7 +286,8 @@ s32 piranha_plant_sow(struct Actor *obj)
     return 1;
 }
 
-/* The red Piranha Plant spits a fireball at the hero, the blue one (piranha_plant_spark) a ball of lightning. */
+/* The red Piranha Plant spits a fireball at the hero, the blue one (piranha_plant_spark) a ball of
+ * lightning. */
 s32 piranha_plant_fire(struct Actor *obj)
 {
     SET_ATTACKED_HERO(obj->work.aim.hero, obj);

@@ -59,7 +59,8 @@ struct FieldMap;
 extern const u8 gDirSideMasks[];
 
 /* Looks for what a bro touches this frame: the first enemy (or its body), else the first character or sign,
- * else the first block. Something he can talk to or look at gives his button that action while he faces it. */
+ * else the first block. Something he can talk to or look at gives his button that action while he faces
+ * it. */
 void bro_update_contacts(struct Room *room, struct FieldObj *bro, u8 skipEntities)
 {
     struct FieldObj **slot;

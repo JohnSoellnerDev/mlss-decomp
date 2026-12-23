@@ -51,8 +51,8 @@ extern u8 gFeatherFlip[];
         (last)->next->prev = (last);               \
     }
 
-/* One mark for each battler, and for an enemy also the arrows of changed stats. The stars of STATUS_DOWN go on
- * turning while nothing is drawn. */
+/* One mark for each battler, and for an enemy also the arrows of changed stats. The stars of STATUS_DOWN go
+ * on turning while nothing is drawn. */
 void status_marks_update(void)
 {
     struct ActorPart **slot;

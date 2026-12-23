@@ -1,6 +1,6 @@
 /* agbcc: -fno-builtin */
-/* The view of the pause menu: moving its sprites (struct TweenEntry), drawing them, and the short functions of
- * the menu. */
+/* The view of the pause menu: moving its sprites (struct TweenEntry), drawing them, and the short functions
+ * of the menu. */
 
 #include <string.h>
 #include "global.h"
@@ -29,8 +29,8 @@ extern const u16 gMapButtonSprites[];
 
 extern const u8 gTitleWaveTops[];
 
-/* One frame of the wave that brings in the title of a page: the window over BG0 opens from below, the title gets
-   brighter, and after 16 frames BG0 falls away. Returns the frame, modulo 5. */
+/* One frame of the wave that brings in the title of a page: the window over BG0 opens from below, the title
+ * gets brighter, and after 16 frames BG0 falls away. Returns the frame, modulo 5. */
 u32 pause_title_wave_step(struct PauseMenu *menu)
 {
     u8 wave[20];
@@ -72,8 +72,8 @@ u32 pause_title_wave_step(struct PauseMenu *menu)
     return phase;
 }
 
-/* Starts moving a sprite to (x, y), or by (x, y). speedArg is its speed (0: its own) or, for TWEEN_IN_TIME, how many
-   frames it takes. */
+/* Starts moving a sprite to (x, y), or by (x, y). speedArg is its speed (0: its own) or, for TWEEN_IN_TIME,
+ * how many frames it takes. */
 void tween_move_to(struct PauseMenu *menu, u8 index, u32 mode, u32 relative, s32 x, s32 y, s32 speedArg)
 {
     u16 speed = speedArg;
@@ -142,7 +142,8 @@ void tween_move_to(struct PauseMenu *menu, u8 index, u32 mode, u32 relative, s32
     menu->tweens[index].mode = mode;
 }
 
-/* Moves a sprite for a frame. Returns 1 when it has just got to its end, 0 on the way and 0xFF when it stands. */
+/* Moves a sprite for a frame. Returns 1 when it has just got to its end, 0 on the way and 0xFF when it
+ * stands. */
 u8 tween_step(struct PauseMenu *menu, u8 index)
 {
     u8 done;
@@ -412,8 +413,8 @@ void pause_menu_draw(struct Task *task)
         pause_title_wave_step(menu);
 }
 
-/* Fills w x h tiles of a tilemap that is 32 tiles wide, from the pixel (x, y) on: with mode 0 empty, otherwise with the
-   tiles from start on. */
+/* Fills w x h tiles of a tilemap that is 32 tiles wide, from the pixel (x, y) on: with mode 0 empty,
+ * otherwise with the tiles from start on. */
 void tilemap_fill_block(void *unused, u16 *map, s32 x, s32 y, s32 w, s32 h, u16 start, u8 mode)
 {
     u16 i;

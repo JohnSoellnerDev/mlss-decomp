@@ -45,7 +45,8 @@ enum TextSoundMode
 #define TEXT_BOX_POINTER_HFLIP 0x80
 #define TEXT_BOX_AUTO_CLOSE 0x800 /* the box closes when its text ends */
 
-/* One of the 5 text boxes of a TextLayerState (text_box_open_text sets it up); starts with its text printer. */
+/* One of the 5 text boxes of a TextLayerState (text_box_open_text sets it up); starts with its text
+ * printer. */
 struct TextBox
 {
     struct TextPrinter printer;
@@ -82,8 +83,8 @@ struct TextBox
 
 #define TEXT_BOX_COUNT 5
 
-/* A text object (0x1BC bytes, text_layer_init): its text boxes and the background layer they are drawn on. In the
- * slot masks bit i stands for slots[i]. */
+/* A text object (0x1BC bytes, text_layer_init): its text boxes and the background layer they are drawn on. In
+ * the slot masks bit i stands for slots[i]. */
 struct TextLayerState
 {
     struct TextBox boxes[TEXT_BOX_COUNT];
@@ -163,8 +164,8 @@ struct TextCursor
     u8 cancelChoice;
 };
 
-/* The control codes of the texts (after 0xFF; 0x20 and above are the printer's own, text_run_command). Those from
- * TEXT_CODE_PLACE on have an argument. */
+/* The control codes of the texts (after 0xFF; 0x20 and above are the printer's own, text_run_command). Those
+ * from TEXT_CODE_PLACE on have an argument. */
 enum TextCode
 {
     TEXT_CODE_NEW_PAGE = 1,
@@ -215,4 +216,4 @@ extern const u16 gTextSounds[];
 extern const u8 gTextBoxTopGaps[];
 extern const u16 gTextBoxHeights[]; /* text box height in tiles, by box size */
 
-#endif // GUARD_STRUCT_TEXT_OBJ_H
+#endif /* GUARD_STRUCT_TEXT_OBJ_H */

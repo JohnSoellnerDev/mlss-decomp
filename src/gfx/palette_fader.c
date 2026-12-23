@@ -15,8 +15,8 @@ extern const u8 gHeapTagFaderPalettes[];
 extern const u8 gHeapTagFaderRoutines[];
 extern const u8 gHeapTagFaderSlots[];
 
-/* A moving palette in the ROM: what palette_anim_start fills a slot of a PaletteFader with. The colours come twice,
- * the second time for the Game Boy Player. */
+/* A moving palette in the ROM: what palette_anim_start fills a slot of a PaletteFader with. The colours come
+ * twice, the second time for the Game Boy Player. */
 struct PaletteAnim
 {
     u16 kind; /* bits 0-3 palette row, 4-6 mode, 7 OBJ palette */
@@ -39,8 +39,8 @@ extern const struct PaletteAnim *const gPaletteAnims8[];
 extern const struct PaletteAnim *const gPaletteAnims9[];
 extern const struct PaletteAnim *const gPaletteAnimsA[];
 
-/* Sets up a palette fader: it fades all palettes and keeps `entryCount` palettes that animate. The blend routines are
-   copied to RAM. */
+/* Sets up a palette fader: it fades all palettes and keeps `entryCount` palettes that animate. The blend
+ * routines are copied to RAM. */
 struct PaletteFader *palette_fader_init(struct PaletteFader *fader, u8 kind, const u8 *tag, u8 entryCount)
 {
     u32 entryWords;
@@ -216,8 +216,8 @@ u8 palette_anim_start(struct PaletteFader *fader, u8 mode, u16 key, u8 attr, u16
     return slot;
 }
 
-/* Stops the animated palette of a slot and frees its row, with restorePalette after putting its colours back. Returns 0
-   if the slot was free. */
+/* Stops the animated palette of a slot and frees its row, with restorePalette after putting its colours back.
+ * Returns 0 if the slot was free. */
 u32 palette_anim_stop(struct PaletteFader *fader, u8 slotIndex, u8 restorePalette)
 {
     if (fader->slots[slotIndex].frames == 0)
@@ -262,8 +262,8 @@ u32 palette_anim_stop(struct PaletteFader *fader, u8 slotIndex, u8 restorePalett
     return 1;
 }
 
-/* Starts fading the given rows of the BG and the OBJ palettes to a colour (PALETTE_FADE_OUT) or from it, over `frames`
-   frames, and 160 more colours from extraSrc to extraDst. Does nothing while a fade runs. */
+/* Starts fading the given rows of the BG and the OBJ palettes to a colour (PALETTE_FADE_OUT) or from it, over
+ * `frames` frames, and 160 more colours from extraSrc to extraDst. Does nothing while a fade runs. */
 void palette_fade_start(struct PaletteFader *fader, u8 mode, u16 colour, u16 frames, u32 bgRows, u32 objRows,
                         u16 *extraSrc, u16 *extraDst)
 {

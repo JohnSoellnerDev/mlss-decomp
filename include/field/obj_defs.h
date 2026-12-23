@@ -6,8 +6,9 @@
 struct FieldObj;
 struct RoomZoneTable;
 
-/* A list of the objects of a room, with the sprites and palettes they need (gRoomObjLists). The header has how many
- * there are (bits 0-5 sprites, 6-10 palettes, 11-15 objects) and the distances back to the three tables. */
+/* A list of the objects of a room, with the sprites and palettes they need (gRoomObjLists). The header has
+ * how many there are (bits 0-5 sprites, 6-10 palettes, 11-15 objects) and the distances back to the three
+ * tables. */
 #define ROOM_OBJS_SPRITES(header) ((header) - (((header)[3] << 8) | (header)[2]))
 #define ROOM_OBJS_PALETTES(header) ((header) - (((header)[5] << 8) | (header)[4]))
 #define ROOM_OBJS_DEFS(header) ((header) - (((header)[7] << 8) | (header)[6]))

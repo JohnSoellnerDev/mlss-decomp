@@ -27,8 +27,8 @@ void unpack_reset(void)
     gUnpackMode = NULL;
 }
 
-/* Decompresses a block: queued for the unpack interrupt, or at once when gUnpackMode is NULL. Returns 1 if the
-   job was queued. */
+/* Decompresses a block: queued for the unpack interrupt, or at once when gUnpackMode is NULL. Returns 1 if
+ * the job was queued. */
 u32 submit_unpack_job(struct UnpackJob *job)
 {
     if (gUnpackMode == decompress_routine_tail)

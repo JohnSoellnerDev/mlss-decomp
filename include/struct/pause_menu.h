@@ -13,7 +13,8 @@ struct MenuScript;
 struct PaletteFader;
 struct Sprite;
 
-/* A background layer of the pause menu. The first one is its slider, which uses pos and state the same way. */
+/* A background layer of the pause menu. The first one is its slider, which uses pos and state the same
+ * way. */
 struct BgLayer
 {
     s16 x;        /* horizontal scroll */
@@ -273,7 +274,8 @@ enum PauseBroState
 
 #define STAT_REEL_NONE 0xFF /* PauseMenu.reelStat */
 
-/* Puts the cursor of the gear page on the list it chooses from. The lists stand further apart as long as some are missing. */
+/* Puts the cursor of the gear page on the list it chooses from. The lists stand further apart as long as some
+ * are missing. */
 #define GEAR_CURSOR_PLACE(menu)                                                                      \
     ((menu)->cursor->y = 0x2C - (GAME_FLAG(FLAG_BADGES) << 4) - (GAME_FLAG(FLAG_ACCESSORIES) << 3) + \
                          (menu)->gearList * (0x20 - (GAME_FLAG(FLAG_ACCESSORIES) << 3)))
@@ -299,4 +301,4 @@ struct MapPlace
 extern u16 *gCircleWindowNext;
 extern const u8 gPauseMenuViewClass[];
 
-#endif // GUARD_STRUCT_PAUSE_MENU_H
+#endif /* GUARD_STRUCT_PAUSE_MENU_H */

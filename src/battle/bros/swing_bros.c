@@ -301,8 +301,8 @@ static inline void copy_pose_offsets(struct Actor *src, struct Actor *dst)
     dst->posZ = src->posZ + src->part->setup->ofsZ * 0x100 - 0xC00;
 }
 
-/* Links the enemies that can be thrown at in a ring (work.queue.next, -2 = not in it, -1 = last) for the marker
- * to go round, starting with the chosen target. */
+/* Links the enemies that can be thrown at in a ring (work.queue.next, -2 = not in it, -1 = last) for the
+ * marker to go round, starting with the chosen target. */
 void swing_bros_spin_start(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -356,9 +356,9 @@ void swing_bros_spin_start(struct Actor *self)
     self->state = swing_bros_spin_slow;
 }
 
-/* While A is held Mario swings Luigi, and the marker goes from enemy to enemy. For `badFrames` letting go is too
- * soon, then for `goodFrames` it throws Luigi (state `throw`). The code after the macro runs when all turns are
- * over. */
+/* While A is held Mario swings Luigi, and the marker goes from enemy to enemy. For `badFrames` letting go is
+ * too soon, then for `goodFrames` it throws Luigi (state `throw`). The code after the macro runs when all
+ * turns are over. */
 #define SWING_BROS_SPIN(self, mario, luigi, badFrames, goodFrames, throw)                                  \
     {                                                                                                      \
         if (((gSys.keys[1].held ^ A_BUTTON) & A_BUTTON) != 0)                                              \
@@ -616,8 +616,8 @@ void swing_bros_slip_hit(struct Actor *self)
         }                                                                                          \
     }
 
-/* Luigi in the air: B on time, from `pressLead` frames before the target on, makes him kick it (goodStep) and bounce
- * off it; else he bumps into it (badStep) */
+/* Luigi in the air: B on time, from `pressLead` frames before the target on, makes him kick it (goodStep) and
+ * bounce off it; else he bumps into it (badStep) */
 #define SWING_BROS_FLY(self, slowLead, pressLead, badStep, goodStep, badEffect, goodEffect)                 \
     {                                                                                                       \
         struct Actor *mario;                                                                                \
@@ -1140,8 +1140,8 @@ void swing_adv_shake_start(struct Actor *self)
 
 extern const u8 gSwingAdvPresses[];
 
-/* Enough presses of A and B in turn make the target drop one of its two items, once per battle. The more likely
- * it drops them at all, the fewer presses it takes. */
+/* Enough presses of A and B in turn make the target drop one of its two items, once per battle. The more
+ * likely it drops them at all, the fewer presses it takes. */
 void swing_adv_shake(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;

@@ -48,4 +48,4 @@ struct WaterShot
     struct FieldObj *owner; /* 0x48: the bro who spat it */
 };
 
-#endif // GUARD_STRUCT_WATER_SHOT_H
+#endif /* GUARD_STRUCT_WATER_SHOT_H */

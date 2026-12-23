@@ -4,10 +4,11 @@
 #include "struct/field_obj.h"
 #include "struct/map_units.h"
 
-/* What obj_stop_at_tiles and shot_stop_at_tiles have in common. Both have the edges of the box in left, right, back and
- * front, those of the last frame in oldLeft, oldRight, oldBack and oldFront, the edges of the solid part of a cell in
- * x0, x1, y0 and y1, and collect in stopX, stopY and `stopped` where the object stops. The file defines
- * NOTE_STOP(side), what it keeps of a stop, and SLIDE_POS(pos), how it rounds a position on a slant. */
+/* What obj_stop_at_tiles and shot_stop_at_tiles have in common. Both have the edges of the box in left,
+ * right, back and front, those of the last frame in oldLeft, oldRight, oldBack and oldFront, the edges of the
+ * solid part of a cell in x0, x1, y0 and y1, and collect in stopX, stopY and `stopped` where the object
+ * stops. The file defines NOTE_STOP(side), what it keeps of a stop, and SLIDE_POS(pos), how it rounds a
+ * position on a slant. */
 
 /* What they look at next: the cells along one edge of the object's box or the one at a corner */
 enum TileStep
@@ -62,8 +63,9 @@ enum TileStep
         STOP_AT(STOPPED_X, OBJ_SIDE_RIGHT); \
     }
 
-/* A corner of the object's box is in the solid half of a cell that is cut slantwise: it goes to the slant, half of the
- * way in x and half in y. SLIDE_BACK_AT_LEFT: the object moves to the back, its left corner is in the block. */
+/* A corner of the object's box is in the solid half of a cell that is cut slantwise: it goes to the slant,
+ * half of the way in x and half in y. SLIDE_BACK_AT_LEFT: the object moves to the back, its left corner is in
+ * the block. */
 #define SLIDE(x, y, side)            \
     stopX = SLIDE_POS(x);            \
     stopY = SLIDE_POS(y);            \
@@ -147,4 +149,4 @@ enum TileStep
               inY + (ONE_CELL - inY - inX) / 2 + y0 - ONE_PIXEL, OBJ_SIDE_RIGHT); \
     }
 
-#endif // GUARD_FIELD_TILE_STOP_H
+#endif /* GUARD_FIELD_TILE_STOP_H */

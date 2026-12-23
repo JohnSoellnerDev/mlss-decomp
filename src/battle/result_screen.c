@@ -46,8 +46,8 @@
 #define DRAW_COIN_LABEL(palette) \
     tile_window_copy_rect(gWorld->tileWindow, 1, 0x15, 0xD, 7, 4, LANG_LABELS(8, 14), palette)
 
-/* The bros walk to the left edge of the screen. When both are there, the labels appear, dim as long as the numbers
- * count, and the list of the rewards is drawn. */
+/* The bros walk to the left edge of the screen. When both are there, the labels appear, dim as long as the
+ * numbers count, and the list of the rewards is drawn. */
 void result_bros_walk_up(struct TaskNode *owner)
 {
     struct ActorPart *bro;
@@ -111,8 +111,8 @@ void result_bros_walk_up(struct TaskNode *owner)
 /* Table records that start with (or hold) a per-language list of text pointers. */
 extern u8 **gNoRewardTexts[];
 
-/* Draws the names and amounts of the rewards, or "nothing", 11 pixels a row, as many per frame as the time until scanline
- * 0x8C allows; owner->timer is the next row. */
+/* Draws the names and amounts of the rewards, or "nothing", 11 pixels a row, as many per frame as the time
+ * until scanline 0x8C allows; owner->timer is the next row. */
 void result_draw_rewards(struct TaskNode *owner)
 {
     u8 *tiles;
@@ -177,8 +177,8 @@ void result_draw_rewards(struct TaskNode *owner)
 
 /* Makes a task of gWorld->drawTasks that shows `gain` and `total` and counts the one down and the other up,
  * from owner->timer == start for `frames` frames. The limit of the total is -1 (999999), -2 (9999) or the
- * number itself. Both numbers are drawn in palette 12 until their "until" time and in palette 11 from then on;
- * width -1234 puts the arrow between them left of the gain's digits. */
+ * number itself. Both numbers are drawn in palette 12 until their "until" time and in palette 11 from then
+ * on; width -1234 puts the arrow between them left of the gain's digits. */
 struct ResultCount *result_count_add(struct TaskNode *owner, u32 gain, u32 total, u32 limit,
                                      HalfArg gainUntil, HalfArg totalUntil, HalfArg start, HalfArg frames,
                                      u32 gainX, u32 gainY, u32 totalX, u32 totalY, s32 arrowX)
@@ -409,8 +409,9 @@ static inline void bro_add_exp(struct ActorPart *bro)
         m->exp = MAX_EXP;
 }
 
-/* The numbers count up for up to 0x5A frames; each label lights up and the bros show their poses when they are done. A
- * skips to the end. Another A adds the coins and the EXP to the party data and goes on with the level ups. */
+/* The numbers count up for up to 0x5A frames; each label lights up and the bros show their poses when they
+ * are done. A skips to the end. Another A adds the coins and the EXP to the party data and goes on with the
+ * level ups. */
 void result_count_up(struct TaskNode *owner)
 {
     void *banner_tiles;

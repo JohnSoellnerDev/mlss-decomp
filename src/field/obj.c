@@ -162,7 +162,8 @@ void obj_jump_at_speed(struct FieldObj *obj, u32 velocity, u32 gravity, s32 airS
     obj->rising = obj->speedZ > 0;
 }
 
-/* One frame of a jump. It ends on the floor, or for an object that floats (airborne) at the height it began at. */
+/* One frame of a jump. It ends on the floor, or for an object that floats (airborne) at the height it began
+ * at. */
 void obj_step_jump(struct FieldObj *obj)
 {
     s32 *jumpFrame = &obj->jumpFrame;
@@ -381,7 +382,8 @@ void obj_save_sprite(struct FieldObj *obj)
     SAVE_SPRITE(obj->spriteSave, obj->sprite)
 }
 
-/* Turns the object the way it moves and starts its animation again when the direction or the action has changed. */
+/* Turns the object the way it moves and starts its animation again when the direction or the action has
+ * changed. */
 void obj_refresh_motion(struct FieldObj *obj, u32 force)
 {
     s32 reload;
@@ -391,7 +393,8 @@ void obj_refresh_motion(struct FieldObj *obj, u32 force)
     {
         if (obj->state >= OBJ_STATE_TURN_WALK)
         {
-            /* the closest of the drawn directions for each of 16 headings: four of them (dirMode 1), then eight */
+            /* the closest of the drawn directions for each of 16 headings: four of them (dirMode 1), then
+             * eight */
             const u8 *closestDirs = gSpriteFacingTable;
             u32 heading = obj->heading >> 4;
 
@@ -539,7 +542,8 @@ extern const struct OamTemplate gOamEntryTemplateTable[];
 
 extern const u8 *const gTablePartRows[];
 
-/* The bottom of the object's box: posZ, moved by zOffset while that is above 0 (or below 0 in two frames running). */
+/* The bottom of the object's box: posZ, moved by zOffset while that is above 0 (or below 0 in two frames
+ * running). */
 static inline s32 obj_contact_bottom(struct FieldObj *obj)
 {
     s32 z = obj->posZ;
@@ -773,7 +777,8 @@ void obj_load_boxes(struct FieldObj *obj)
     }
 }
 
-/* Sets the size of the object's box for other objects or for tiles, in pixels; 0 takes the one from the table. */
+/* Sets the size of the object's box for other objects or for tiles, in pixels; 0 takes the one from the
+ * table. */
 void obj_set_box_size(struct FieldObj *obj, u32 box, u8 width, u8 depth, u8 height)
 {
     const u8 *row = gTablePartRows[obj->sprite->banks.bits.bank];
@@ -1027,8 +1032,8 @@ void obj_resolve_contacts(struct FieldObj *obj, struct FieldObj **list, u32 coun
                 otherPrevX = other->prev.posX;
                 overlapZ = prevY;
                 otherPrevY = otherPrevFront;
-                /* The side: from the direction if both were at the same place. For left and right it is the wrong
-                   one. */
+                /* The side: from the direction if both were at the same place. For left and right it is the
+                 * wrong one. */
                 if (prevX == otherPrevX && overlapZ == otherPrevY)
                 {
                     dir = (u8)((struct DirHalf *)obj)->dir & 7;
@@ -1166,10 +1171,11 @@ void obj_resolve_contacts(struct FieldObj *obj, struct FieldObj **list, u32 coun
 /* The steps for each of the eight directions of the move */
 extern const s8 gDirStepLists[][4];
 
-/* Adds what a slope (`slopes`: the tile has one) rises up to where the object is, to `height`, that of its lower end.
- * `margin` is how far above the object it may be without stopping it. An object that floats sees a step of four
- * pixels. The first one is for cells beside each other (cell i in x), the second one for cells behind each other (cell
- * i in y; `towards`: the slope that rises to the object), the third for one at a corner. */
+/* Adds what a slope (`slopes`: the tile has one) rises up to where the object is, to `height`, that of its
+ * lower end. `margin` is how far above the object it may be without stopping it. An object that floats sees a
+ * step of four pixels. The first one is for cells beside each other (cell i in x), the second one for cells
+ * behind each other (cell i in y; `towards`: the slope that rises to the object), the third for one at a
+ * corner. */
 #define ADD_SLOPE_X(slopes, shape, height, margin)                  \
     if (slopes)                                                     \
     {                                                               \
@@ -1280,9 +1286,9 @@ static inline s32 to_dir8(s32 angle)
     return dir;
 }
 
-/* Stops the object at the tiles it has run into since the last frame, or lets it slide along slanted corners, and
- * notes the sides in tileSides, which it returns. The first pass takes the cells the box was in (parts of a cell can be
- * solid), the second one those beyond. old*: the edges of the box in the last frame. */
+/* Stops the object at the tiles it has run into since the last frame, or lets it slide along slanted corners,
+ * and notes the sides in tileSides, which it returns. The first pass takes the cells the box was in (parts of
+ * a cell can be solid), the second one those beyond. old*: the edges of the box in the last frame. */
 u32 obj_stop_at_tiles(struct FieldObj *obj)
 {
     s32 floor;

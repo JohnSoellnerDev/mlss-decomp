@@ -441,8 +441,8 @@ void cyclone_bros_unroll(struct Actor *self)
     }
 }
 
-/* The flight to the target and the hit. As long as another enemy stands, or turns are left, the target stays up
- * even without HP. */
+/* The flight to the target and the hit. As long as another enemy stands, or turns are left, the target stays
+ * up even without HP. */
 void cyclone_bros_spin(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -731,7 +731,8 @@ void cyclone_bros_mario_return(struct Actor *self)
 #define PLACE_X(part) ((part)->body.baseX / 0x100 + (part)->setup->ofsX)
 #define PLACE_Y(part) ((part)->body.baseY / 0x100 + (part)->setup->ofsY)
 
-/* Adds `key` to the keys if an enemy (`cand`) lies in its direction: `ahead` is how far, `side` how far off it */
+/* Adds `key` to the keys if an enemy (`cand`) lies in its direction: `ahead` is how far, `side` how far off
+ * it */
 #define FIND_ENEMY_TOWARDS(key, aheadOf, sideOf)         \
     {                                                    \
         s32 i;                                           \
@@ -762,7 +763,8 @@ void cyclone_bros_mario_return(struct Actor *self)
             keys |= key;                                 \
     }
 
-/* Moves self's target to the nearest enemy in the direction held on the D-pad; without a target, any enemy. */
+/* Moves self's target to the nearest enemy in the direction held on the D-pad; without a target, any
+ * enemy. */
 void cyclone_bros_pick_target(struct Actor *self)
 {
     struct Actor *target = self->target;

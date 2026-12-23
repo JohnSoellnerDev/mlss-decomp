@@ -334,7 +334,8 @@ u32 lakipea_throw_hatching_start(struct Actor *obj)
     return 1;
 }
 
-/* If there is room for another enemy, a Sharpea hatches where the egg lands; else the egg flies on at the hero. */
+/* If there is room for another enemy, a Sharpea hatches where the egg lands; else the egg flies on at the
+ * hero. */
 u32 lakipea_throw_egg(struct Actor *obj)
 {
     obj->work.egg.slot = find_enemy_slot(0x16);

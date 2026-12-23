@@ -52,4 +52,4 @@ enum BoxEdge
     ((x) >= PIXELS((box)[BOX_LEFT]) && (x) <= PIXELS((box)[BOX_RIGHT]) && (y) >= PIXELS((box)[BOX_TOP]) && \
      (y) <= PIXELS((box)[BOX_BOTTOM]))
 
-#endif // GUARD_STRUCT_BOX_H
+#endif /* GUARD_STRUCT_BOX_H */

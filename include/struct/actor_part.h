@@ -122,8 +122,8 @@ union ActorPartBattleFlagsByte
     struct ActorPartBattleFlagsBits bits;
 } __attribute__((packed));
 
-/* The statuses a battler is under (ActorPart.status); status_inflict inflicts them. Poison replaces poison, raised and
- * lowered replace each other, heavy and light cancel out. */
+/* The statuses a battler is under (ActorPart.status); status_inflict inflicts them. Poison replaces poison,
+ * raised and lowered replace each other, heavy and light cancel out. */
 enum BattleStatus
 {
     STATUS_POISON_SHORT = 0x0001, /* 2 to 6 HP lost a turn, for three turns */

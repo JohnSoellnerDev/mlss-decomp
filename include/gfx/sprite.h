@@ -15,8 +15,8 @@ struct OamNode *sprite_draw(struct Sprite *sprite, struct OamNode *node, u8 *cou
 
 /* A routine that adds the parts of a cell to the OAM list at `node`, those that are on screen: one for each
  * of the formats the parts come in. *cells ends up behind the parts. `tiles` has the tile of each part when
- * they were placed one by one (Sprite.tileMap), else it is NULL. `matrices` has the affine matrix for each way
- * of mirroring (-1: none yet), nextMatrix is the next free one. *drawn counts the parts drawn, for the
+ * they were placed one by one (Sprite.tileMap), else it is NULL. `matrices` has the affine matrix for each
+ * way of mirroring (-1: none yet), nextMatrix is the next free one. *drawn counts the parts drawn, for the
  * sort key. Returns the next free node. */
 typedef struct OamNode *DrawPartsFn(struct OamNode *node, struct Sprite *obj, u8 **cells, s32 count,
                                     u8 *tiles, s8 *matrices, u32 nextMatrix, u8 *drawn);

@@ -171,7 +171,8 @@ struct CreditsBands
 #define CREDITS_SPARK_FRAMES 24
 #define CREDITS_SPARK_LAST_TILE 0x16 /* they show the tiles 0x12-0x16, one for 6 frames */
 
-/* The names: lines of 30 tiles. Four rows of tiles are ready in the buffer, the first of them is copied to BG0. */
+/* The names: lines of 30 tiles. Four rows of tiles are ready in the buffer, the first of them is copied to
+ * BG0. */
 #define CREDITS_TEXT_ROW (30 * 0x20)
 #define CREDITS_TEXT_LINES 540
 #define CREDITS_LINE_HEIGHT 14

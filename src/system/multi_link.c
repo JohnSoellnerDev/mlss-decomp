@@ -254,8 +254,8 @@ u8 multi_link_receive(u8 *base)
     return gMultiLink->received;
 }
 
-/* The parent starts the transfer of a packet: sync word first, timer 3 sends the rest. A child without a serial
-   interrupt since the last frame lets the frame go on. */
+/* The parent starts the transfer of a packet: sync word first, timer 3 sends the rest. A child without a
+ * serial interrupt since the last frame lets the frame go on. */
 void multi_link_vblank(void)
 {
     if (gMultiLink != NULL)

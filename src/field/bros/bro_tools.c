@@ -24,8 +24,8 @@ static inline void bro_shift_slots(struct FieldObj *bro)
     }
 }
 
-/* The areas the hammer and the hand reach, one for enemies and one for other objects: for each direction left, right,
- * back and front, from the bro's position */
+/* The areas the hammer and the hand reach, one for enemies and one for other objects: for each direction
+ * left, right, back and front, from the bro's position */
 extern const s16 gBoxOffsetTable[][32];
 
 #define TOOL_BOX_ENEMIES gBoxOffsetTable[tool * 2]
@@ -189,7 +189,8 @@ u8 bro_tool_hits_obj(struct FieldObj *bro, u32 tool, struct FieldObj **list, u32
 extern const s16 gProbeRows[][8][6];
 extern const u8 gShotProbePoints[];
 
-/* Does the bro's hammer or hand hit a wall? The hammer passes some tiles (TILE_KIND_HAMMER_PASSES), by their layers. */
+/* Does the bro's hammer or hand hit a wall? The hammer passes some tiles (TILE_KIND_HAMMER_PASSES), by their
+ * layers. */
 u8 bro_tool_hits_tile(struct FieldObj *bro, u32 tool)
 {
     const s16 *offsets;

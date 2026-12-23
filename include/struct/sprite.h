@@ -230,4 +230,4 @@ static inline void sprite_set_priorities(struct Sprite *sprite, u32 prio)
 #define ANIM_SPEED(n) ((n) * 16)
 #define SPRITE_FULL_SCALE 0x100
 
-#endif // GUARD_STRUCT_SPRITE_H
+#endif /* GUARD_STRUCT_SPRITE_H */

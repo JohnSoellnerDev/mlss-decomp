@@ -41,8 +41,8 @@ struct AnimSet
 #define ANIM_SET_TILES(set) (((set)->tileCount[0] | (((set)->tileCount[1] & 1) << 8)) + 1)
 #define ANIM_SET_PARTS(set) (((set)->maxParts & 0x7F) + 1)
 
-/* An animation is the number of its frames, then the cell and the duration (in 1/60 s) of each. Without frames
- * it is another one mirrored: the next byte has its number (ANIM_MIRRORED) and the ANIM_FLIP bits. */
+/* An animation is the number of its frames, then the cell and the duration (in 1/60 s) of each. Without
+ * frames it is another one mirrored: the next byte has its number (ANIM_MIRRORED) and the ANIM_FLIP bits. */
 #define ANIM_FRAME(frame) ((frame) * 2 + 1)
 #define ANIM_MIRRORED 0x3F
 #define ANIM_FLIP_X 0x40
@@ -71,4 +71,4 @@ extern const union TileArchive *const gTileArchives[];
 extern u16 **gSpritePalettes[];
 extern u16 **gSpritePalettesBright[];
 
-#endif // GUARD_STRUCT_ANIM_SET_H
+#endif /* GUARD_STRUCT_ANIM_SET_H */

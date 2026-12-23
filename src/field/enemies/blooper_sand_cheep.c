@@ -54,7 +54,8 @@ void blooper_start_rise(struct Room *room, struct FieldObj *enemy, struct EnemyS
     steps->now = blooper_rise_and_sink;
 }
 
-/* The way up. At its end the Blooper sinks by fallSpeed a frame until it is dropHeight pixels above the ground. */
+/* The way up. At its end the Blooper sinks by fallSpeed a frame until it is dropHeight pixels above the
+ * ground. */
 #define BLOOPER_RISE(enemy, dropHeight, fallSpeed)   \
     {                                                \
         if ((enemy)->sprite->frame > 1)              \
@@ -93,8 +94,8 @@ void blooper_rise_and_sink(struct Room *room, struct FieldObj *enemy, struct Ene
     }
 }
 
-/* Swims hopLength pixels towards the bro and to flyHeight above them. It goes on with blooper_start_rise, not with
- * blooper_chase, so that the next frame replaces this move: the Blooper never really goes for a bro. */
+/* Swims hopLength pixels towards the bro and to flyHeight above them. It goes on with blooper_start_rise, not
+ * with blooper_chase, so that the next frame replaces this move: the Blooper never really goes for a bro. */
 void blooper_start_chase(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     struct FieldObjAi *ai = &enemy->ai;
@@ -407,8 +408,9 @@ u8 drifter_bro_in_reach(struct Room *room, struct FieldObj *enemy)
     return obj_is_in_area(box, member, BOX_ANY_HEIGHT, 0) == 1;
 }
 
-/* The hidden Blooper: it lurks unseen at its home, appears when a bro comes near and dives at them, sinks down on
- * them and starts again; away from its home it returns, sinking now and then, and hides. ai.bit4: it still appears. */
+/* The hidden Blooper: it lurks unseen at its home, appears when a bro comes near and dives at them, sinks
+ * down on them and starts again; away from its home it returns, sinking now and then, and hides. ai.bit4: it
+ * still appears. */
 void hidden_blooper_appear(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     const struct DiveParams *params = enemy->ai.rec;
@@ -631,7 +633,8 @@ void hidden_blooper_leave(struct Room *room, struct FieldObj *enemy, struct Enem
     }
 }
 
-/* States of the fish in the sand. The jump out of the sand, the fall and what is under it are only pictures. */
+/* States of the fish in the sand. The jump out of the sand, the fall and what is under it are only
+ * pictures. */
 enum BuriedFishState
 {
     BURIED_FISH_WANDER,
@@ -1461,7 +1464,8 @@ void drifter_start_sink_on_unused(struct Room *room, struct FieldObj *enemy, str
     steps->now = drifter_sink_unused;
 }
 
-/* Drops until it reaches its height or a tile; then it goes for a bro in reach, if its kind does so, or on its way. */
+/* Drops until it reaches its height or a tile; then it goes for a bro in reach, if its kind does so, or on
+ * its way. */
 #define DRIFTER_DROP(enemy, steps, chase, wander)                    \
     {                                                                \
         if ((enemy)->sprite->flags.bits.animDone)                    \

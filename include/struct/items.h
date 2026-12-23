@@ -96,9 +96,9 @@ enum GearList
 #define GEAR_LIST_OPEN 0x80
 #define GEAR_LIST(menu) ((menu)->gearList & 0x7F)
 
-/* What a piece of gear does besides raising a stat, in the order of the texts of gGearEffectTexts. ActorPart.gearEffect
- * holds these numbers; GearRow.stat1 / stat2, AccessoryRow.stat and BroStats.gearStat hold them less 1 (or a GEAR_STAT_*, or
- * 0xFF for none). */
+/* What a piece of gear does besides raising a stat, in the order of the texts of gGearEffectTexts.
+ * ActorPart.gearEffect holds these numbers; GearRow.stat1 / stat2, AccessoryRow.stat and BroStats.gearStat
+ * hold them less 1 (or a GEAR_STAT_*, or 0xFF for none). */
 enum GearEffect
 {
     /* badges, ActorPart.gearEffect[0] */
@@ -196,4 +196,4 @@ extern struct AccessoryRow gAccessoryTable[];
 extern const struct GearEffectText gGearEffectTexts[];
 extern u16 gItemEffects[];
 
-#endif // GUARD_STRUCT_ITEMS_H
+#endif /* GUARD_STRUCT_ITEMS_H */

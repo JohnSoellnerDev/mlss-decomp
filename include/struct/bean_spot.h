@@ -17,4 +17,4 @@ struct BeanSpot
     u8 *data; /* [0]: drop kind, [6..7]: drop table index */
 };
 
-#endif // GUARD_STRUCT_BEAN_SPOT_H
+#endif /* GUARD_STRUCT_BEAN_SPOT_H */

@@ -1,5 +1,5 @@
-/* What all battle actors share: starting an enemy's attack, going home after it, being defeated, moves along a
- * path (path_*), and the contact handlers of attacks the heroes can hit back. */
+/* What all battle actors share: starting an enemy's attack, going home after it, being defeated, moves along
+ * a path (path_*), and the contact handlers of attacks the heroes can hit back. */
 
 #include "global.h"
 #include "agb/libagbsyscall.h"
@@ -356,8 +356,8 @@ struct Actor *actor_spawn_hitbox(struct Actor *obj, u32 row)
     return follower;
 }
 
-/* Stays with the picture its actor shows; gone once the actor plays another action or no other attack object is
- * left. */
+/* Stays with the picture its actor shows; gone once the actor plays another action or no other attack object
+ * is left. */
 void hitbox_follow(struct Actor *obj)
 {
     struct Sprite *pose = obj->child->sprite;
@@ -803,8 +803,8 @@ void part_remove(struct ActorPart *obj)
     }
 }
 
-/* Plays an action for obj->timer frames and then goes on to savedState. With a duration the action is stretched
- * to it and played once, else it is repeated. */
+/* Plays an action for obj->timer frames and then goes on to savedState. With a duration the action is
+ * stretched to it and played once, else it is repeated. */
 void actor_play_timed(struct Actor *obj, s32 action, s32 duration)
 {
     struct Sprite *pose;
@@ -1039,8 +1039,8 @@ u8 actor_fall_step(struct Actor *obj)
     return 1;
 }
 
-/* Height on a jump's curve at `fraction` (0x4000: the end) of the way. span and offset are the square roots of
- * the fall and rise around its top; a negative offset turns the curve upside down. */
+/* Height on a jump's curve at `fraction` (0x4000: the end) of the way. span and offset are the square roots
+ * of the fall and rise around its top; a negative offset turns the curve upside down. */
 s32 parabola_height(s32 fraction, s32 span, s32 offset, s32 baseHeight)
 {
     if (offset < 0)
@@ -1058,9 +1058,9 @@ s32 parabola_height(s32 fraction, s32 span, s32 offset, s32 baseHeight)
     }
 }
 
-/* Works out the curve of a jump from height lo to height hi over the peak v: outA gets the square roots of fall
- * and rise added up, outB that of the rise, both negative for a curve that hangs through. Returns the peak in
- * pixels, at least the higher end. */
+/* Works out the curve of a jump from height lo to height hi over the peak v: outA gets the square roots of
+ * fall and rise added up, outB that of the rise, both negative for a curve that hangs through. Returns the
+ * peak in pixels, at least the higher end. */
 u32 arc_through_peak(s32 *outA, s32 *outB, s32 lo, s32 hi, s32 v)
 {
     s32 flip = 0;
@@ -1111,8 +1111,8 @@ s32 actor_fall_frames(struct Actor *obj)
     return fall_frames(obj->dh, obj->dhStep, obj->ground - obj->baseZ);
 }
 
-/* Sets the velocity to `speed` in the direction (dx, dy, dh); returns the distance / 4. The distances are taken
- * / 4 so that their squares don't overflow. */
+/* Sets the velocity to `speed` in the direction (dx, dy, dh); returns the distance / 4. The distances are
+ * taken / 4 so that their squares don't overflow. */
 s32 set_velocity_3d(u16 *outX, u16 *outY, u16 *outH, s32 dx, s32 dy, s32 dh, s32 speed)
 {
     s32 qx = dx;

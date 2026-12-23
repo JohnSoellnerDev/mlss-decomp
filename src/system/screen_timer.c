@@ -16,8 +16,8 @@ extern const u8 gScreenTimerGlyphs[];
 extern const u8 gHeapTagScreenTimer[];
 extern void (*gRamDecompressRoutine)(const void *src, void *dst);
 
-/* Counts the timer and draws it as mm:ss:hh. A digit is two tiles of the font, one above the other; the colons
-   sit a pixel higher. */
+/* Counts the timer and draws it as mm:ss:hh. A digit is two tiles of the font, one above the other; the
+ * colons sit a pixel higher. */
 void screen_timer_update(struct ScreenTimer *timer)
 {
     u8 digits[8];

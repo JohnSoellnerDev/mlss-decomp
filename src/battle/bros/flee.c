@@ -1,6 +1,7 @@
-/* The bros run from the battle, each with the own button (mash A for Mario, B for Luigi), and lose coins on the
- * way. The file has two ways of it: flee_* when both run, where the level, speed and stache of the enemies decide
- * how fast it goes (struct FleeTuning), and flee_carrying_* with fixed values when one bro carries the other. */
+/* The bros run from the battle, each with the own button (mash A for Mario, B for Luigi), and lose coins on
+ * the way. The file has two ways of it: flee_* when both run, where the level, speed and stache of the
+ * enemies decide how fast it goes (struct FleeTuning), and flee_carrying_* with fixed values when one bro
+ * carries the other. */
 
 #include "global.h"
 #include "battle/actor.h"

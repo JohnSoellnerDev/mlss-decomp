@@ -21,4 +21,4 @@ extern void (*gUnpackMode)(void);
 extern u8 gUnpackQueueCount;
 extern struct UnpackJob *gUnpackQueue[]; /* unpack queue: jobs waiting to decompress */
 
-#endif // GUARD_STRUCT_UNPACK_JOB_H
+#endif /* GUARD_STRUCT_UNPACK_JOB_H */

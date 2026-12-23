@@ -86,8 +86,8 @@ static inline void beam_set_affine(struct Actor *obj, s32 dirCos, s32 dirSin)
     affine->pd = dirCos;
 }
 
-/* Lays the nodes between the start and the front of the beam and turns the sprite that way. length becomes the
- * whole length while the beam still grows; once it has arrived (child is the hit actor) it is not set. */
+/* Lays the nodes between the start and the front of the beam and turns the sprite that way. length becomes
+ * the whole length while the beam still grows; once it has arrived (child is the hit actor) it is not set. */
 #define BEAM_PLACE(obj, length)                                                              \
     {                                                                                        \
         struct Actor *tmpl;                                                                  \
@@ -181,4 +181,4 @@ static inline void beam_set_affine(struct Actor *obj, s32 dirCos, s32 dirSin)
         }                                                                                    \
     }
 
-#endif // GUARD_BATTLE_ENEMIES_BEAM_H
+#endif /* GUARD_BATTLE_ENEMIES_BEAM_H */

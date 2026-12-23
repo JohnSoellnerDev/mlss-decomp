@@ -146,4 +146,4 @@ enum BlendEffect
 
 extern struct IoShadow *gBgRequestPtr; /* points at the I/O register shadows at 0x02000000 */
 
-#endif // GUARD_STRUCT_IO_SHADOW_H
+#endif /* GUARD_STRUCT_IO_SHADOW_H */

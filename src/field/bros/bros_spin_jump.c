@@ -1,4 +1,5 @@
-/* The spin jump: Luigi jumps over to Mario and whirls him around, over gaps, onto a peg or into a whirlwind. */
+/* The spin jump: Luigi jumps over to Mario and whirls him around, over gaps, onto a peg or into a
+ * whirlwind. */
 
 #include "global.h"
 #include "field/bros/bro_class.h"

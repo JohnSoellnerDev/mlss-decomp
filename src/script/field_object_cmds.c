@@ -24,8 +24,8 @@
 #include "system/interwork_glue.h"
 #include "system/ram_routines.h"
 
-/* The collision flags of an object as its record in the room's object list has them, or all off. For the bros a script's
- * choice stays (brosMarked). */
+/* The collision flags of an object as its record in the room's object list has them, or all off. For the bros
+ * a script's choice stays (brosMarked). */
 #define OBJ_RESET_COLLISION(obj, def, on)                                    \
     if ((obj)->index <= 1)                                                   \
     {                                                                        \
@@ -376,7 +376,8 @@ s8 cmd_entry_set_flag(struct ScriptTask *script, void *unused, u32 *args)
 }
 
 /* args[0]: 0: walking speed of object args[1] (ENTRY_LEADER: the leading bro), 1: mode of its sprite, 2: its
- * trigger, 3: how far its box is moved along y, 4: the collision flags with a bit in args[2] become bit 15. */
+ * trigger, 3: how far its box is moved along y, 4: the collision flags with a bit in args[2] become bit
+ * 15. */
 s8 cmd_entry_set_value(struct ScriptTask *script, void *unused, u32 *args)
 {
     struct FieldObj *obj;
@@ -625,7 +626,7 @@ struct SwingToPointCmd
     u32 speed; /* a speed (0: the object's own) or the number of frames */
 };
 
-// SwingToPointCmd.flags bit 1: the point is not relative
+/* SwingToPointCmd.flags bit 1: the point is not relative */
 static inline u8 swing_is_absolute(u32 flags)
 {
     return ((u8)(flags >> 1) ^ 1) & 1;
@@ -1019,8 +1020,8 @@ s8 cmd_set_behaviour_values(void *unused0, struct FieldObj *obj, void *unused2, 
     return 1;
 }
 
-/* What the enemy does from now on: gFieldBehaviours[number], or nothing when there is no such behaviour. The first two also
- * say whether objects stop its moves. */
+/* What the enemy does from now on: gFieldBehaviours[number], or nothing when there is no such behaviour. The
+ * first two also say whether objects stop its moves. */
 #define OBJ_SET_BEHAVIOUR(obj, number)            \
     (obj)->moveStopsAtTiles = 1;                  \
     switch (number)                               \

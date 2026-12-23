@@ -52,7 +52,7 @@ struct AreaEntry
 {
     u8 area;
     u8 layout;
-    u8 flags;          /* bit 4: copied to the scene's flags (scene_obj.c) */
+    u8 flags;          /* bit 4: copied to the scene's flags (field/room.c) */
     u8 tileset;        /* the row of gMapTilesetParts with its three parts of tile graphics */
     u8 metatileSet;    /* the pair of metatile sets in gMapMetatilePairs */
     u8 palette;        /* the BG palette set, through gMapPaletteNumbers */
@@ -75,4 +75,4 @@ extern struct AreaEntry gAreaLayerCfg;
 extern const struct AreaEntry gAreaEntryTable[];
 extern u8 *const gRoomObjLists[];
 
-#endif // GUARD_STRUCT_AREA_ENTRY_H
+#endif /* GUARD_STRUCT_AREA_ENTRY_H */

@@ -36,8 +36,8 @@ extern s16 gTableLedge[];
     obj->zOffset = aboveFloor;                                                                  \
     obj->posZ = best
 
-/* Puts the object on the highest floor below its box and stops its jump there. With cellStep it does so even if the object
- * has not moved. */
+/* Puts the object on the highest floor below its box and stops its jump there. With cellStep it does so even
+ * if the object has not moved. */
 void obj_settle_on_tiles(struct FieldObj *obj, u8 cellStep)
 {
     u8 zero = 0;
@@ -218,8 +218,8 @@ void obj_settle_on_tiles(struct FieldObj *obj, u8 cellStep)
                 }
             }
 
-            /* the back right corner; of two corners on the same layers the left one goes first, except on a slope to the
-             * left */
+            /* the back right corner; of two corners on the same layers the left one goes first, except on a
+             * slope to the left */
             rightLayers = 0;
             PROBE_AT(obj->posX + TO_RIGHT(obj), obj->posY - TO_BACK(obj));
             if (JOINS_LAYERS(tile))

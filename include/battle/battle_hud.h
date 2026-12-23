@@ -80,8 +80,8 @@ enum CursorAnim
     CURSOR_ON_BRO = 0x11
 };
 
-/* Sets `useful` when an item of that kind would do something for the bro: he lacks HP or BP, is down, or has a status it
- * ends (weight counts when it has a time limit or is not the one his gear gives him). */
+/* Sets `useful` when an item of that kind would do something for the bro: he lacks HP or BP, is down, or has
+ * a status it ends (weight counts when it has a time limit or is not the one his gear gives him). */
 #define CHECK_ITEM_USEFUL(itemKind, bro, useful)                                       \
     switch (itemKind)                                                                  \
     {                                                                                  \

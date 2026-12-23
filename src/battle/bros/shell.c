@@ -17,8 +17,8 @@
 #include "struct/world.h"
 #include "system/interwork_glue.h"
 
-/* While the shell bounces: vx is its speed, vy tells which bro is next (enum ShellTarget), vz counts the frames to
- * the next puff of dust and work.vars[3] the jumps so far. */
+/* While the shell bounces: vx is its speed, vy tells which bro is next (enum ShellTarget), vz counts the
+ * frames to the next puff of dust and work.vars[3] the jumps so far. */
 enum ShellTarget
 {
     SHELL_TO_MARIO,

@@ -60,7 +60,7 @@ static inline void mat4_mul_into(struct Mat4 *m, struct Mat4 *sc)
     mat4_copy_temp(m, &out);
 }
 
-// The rotation builders construct their matrices with mat4_build (defined above mat4_mul).
+/* The rotation builders construct their matrices with mat4_build (defined above mat4_mul). */
 #define mat4_set mat4_build
 
 /* Scales m by x, y and z. */

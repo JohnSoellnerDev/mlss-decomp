@@ -38,8 +38,8 @@ enum DodgeKind
 /* Attack.openFlags */
 #define ATTACK_OPEN 0x80 /* the heroes can hit the enemy during it */
 
-/* What every attack starts with (Actor.attack). The heroes' solo attacks are just this: gMarioSoloAttacks (Mario) and
- * gLuigiSoloAttacks (Luigi), indexed by World.soloAttack. */
+/* What every attack starts with (Actor.attack). The heroes' solo attacks are just this: gMarioSoloAttacks
+ * (Mario) and gLuigiSoloAttacks (Luigi), indexed by World.soloAttack. */
 struct Attack
 {
     const u16 *codes; /* the reaction codes of a target that is hit, [0]: the kind of the attack */
@@ -155,4 +155,4 @@ extern struct PartSetup gPartSetupB;
 extern struct PartSetup gPartSetupA;
 extern const struct PartTemplate gPartTemplates[];
 
-#endif // GUARD_STRUCT_PART_TEMPLATE_H
+#endif /* GUARD_STRUCT_PART_TEMPLATE_H */

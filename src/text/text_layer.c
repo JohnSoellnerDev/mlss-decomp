@@ -1,6 +1,6 @@
 /* agbcc: -fno-builtin */
-/* The text layer (struct TextLayer): its boxes from opening to closing, the text that runs in them, scrolling,
- * the cursor and the pointers of speech boxes. */
+/* The text layer (struct TextLayer): its boxes from opening to closing, the text that runs in them,
+ * scrolling, the cursor and the pointers of speech boxes. */
 
 #include <string.h>
 #include "global.h"
@@ -33,8 +33,8 @@ extern const u8 gHeapTagTextTileHeap[];
 extern const u8 gHeapTagTextTileBuffer[];
 extern u8 gTextFrameTiles[];
 
-/* Makes a text layer whose tiles lie in VRAM from regionBase on; recordCount: how many blocks they may be divided into. The
- * boxes are drawn in a copy of that region in the RAM (tileBlock, bufferOffset). */
+/* Makes a text layer whose tiles lie in VRAM from regionBase on; recordCount: how many blocks they may be
+ * divided into. The boxes are drawn in a copy of that region in the RAM (tileBlock, bufferOffset). */
 struct TextLayer *text_layer_init(struct TextLayer *layer, u32 regionBase, u32 regionSize, u32 recordCount)
 {
     void *table;
@@ -90,8 +90,8 @@ void text_layer_destroy(struct TextLayer *layer, u32 keep)
         heap_delete(layer);
 }
 
-/* Shows the text layer on a background layer, with its tile map and palette (loaded, if it is one of the 16). number,
- * itemId and compare are what the texts insert. */
+/* Shows the text layer on a background layer, with its tile map and palette (loaded, if it is one of the 16).
+ * number, itemId and compare are what the texts insert. */
 void text_layer_set_bg(struct TextLayer *layer, u8 bg, u8 palette, u16 *tileMap, u8 fontGroup, u16 blankTile,
                        u32 *number, u16 *itemId, u32 *compare)
 {
@@ -205,8 +205,9 @@ void text_layer_set_bg(struct TextLayer *layer, u8 bg, u8 palette, u16 *tileMap,
         }                                                                                              \
     }
 
-/* Opens a text box at (x, y) with the text of the current language. The size is in tiles without the frame; width 0: that
- * of the text. pointerX is where the pointer to the speaker stands. The last box closes when another one opens. */
+/* Opens a text box at (x, y) with the text of the current language. The size is in tiles without the frame;
+ * width 0: that of the text. pointerX is where the pointer to the speaker stands. The last box closes when
+ * another one opens. */
 void text_box_open(struct TextLayer *layer, u8 index, s16 x, s16 y, u8 width, u8 height, u16 pointerX,
                    u16 flags, u8 sound, u8 **langTable)
 {
@@ -274,8 +275,8 @@ void text_box_open_text(struct TextLayer *layer, u8 index, s16 x, s16 y, u8 widt
 extern u8 *gTextMarkSelected;
 extern u8 *gTextMarkOther;
 
-/* One frame of the text layer: the cursor and the keys, then the boxes, each of which prints a letter every other frame, or
- * the rest of its page at once. Returns the boxes that are still there, bit i for box i. */
+/* One frame of the text layer: the cursor and the keys, then the boxes, each of which prints a letter every
+ * other frame, or the rest of its page at once. Returns the boxes that are still there, bit i for box i. */
 u16 text_layer_update(struct TextLayer *layer)
 {
     struct TextCursor *cursor;
@@ -781,9 +782,9 @@ void text_layer_copy_maps(struct TextLayer *layer, u8 mask)
     }
 }
 
-/* Starts to move the boxes by (x, y), in pixels, or in map tiles (16 pixels) if mode bit 0 is set. The way takes `speed`
- * frames; if mode bits 1-2 are 1, `speed` is the pixels per frame, or with bit 6 set in it, 1/16 pixels. A window around
- * the boxes hides what the layer repeats beside them. */
+/* Starts to move the boxes by (x, y), in pixels, or in map tiles (16 pixels) if mode bit 0 is set. The way
+ * takes `speed` frames; if mode bits 1-2 are 1, `speed` is the pixels per frame, or with bit 6 set in it,
+ * 1/16 pixels. A window around the boxes hides what the layer repeats beside them. */
 void text_layer_scroll_start(struct TextLayer *layer, u8 mode, s16 x, s16 y, s16 speed)
 {
     struct TextLayerState *state;
@@ -926,8 +927,8 @@ void text_layer_scroll_step(struct TextLayer *layer)
     }
 }
 
-/* Draws the cursor of the texts at its place in the scrolled layer, if that is on the screen: an arrow that goes up and
- * down, the sign for the end of a text, or a hand that points to a choice. */
+/* Draws the cursor of the texts at its place in the scrolled layer, if that is on the screen: an arrow that
+ * goes up and down, the sign for the end of a text, or a hand that points to a choice. */
 void text_cursor_draw(struct TextLayer *layer, struct TextCursor *cursor)
 {
     struct TextLayerState *state;

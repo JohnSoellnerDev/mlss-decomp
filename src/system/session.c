@@ -1,4 +1,5 @@
-/* The start of the field and of the first scene, what lives as long as a session, and the sound of the keys. */
+/* The start of the field and of the first scene, what lives as long as a session, and the sound of the
+ * keys. */
 
 #include "global.h"
 #include "agb/libagbsyscall.h"

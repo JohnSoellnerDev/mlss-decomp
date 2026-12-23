@@ -5,11 +5,11 @@
 #include "struct/map_tile.h"
 #include "struct/map_units.h"
 
-/* What obj_settle_on_tiles and bro_settle_on_tiles have in common. Both look for the highest floor and the highest top of
- * a block below the object: under its middle, its left and right edge and the two back corners of its floor box. They
- * collect them in bestFloor and bestTop, with the place (floorX, floorY and topX, topY), the tile (floorTile and topTile)
- * and which of the five it was (floorProbe and topProbe).
- * The file defines HEIGHTS_AT(x, y, withSlopes): the tile there, its heights go to floor, blockBottom and blockTop. */
+/* What obj_settle_on_tiles and bro_settle_on_tiles have in common. Both look for the highest floor and the
+ * highest top of a block below the object: under its middle, its left and right edge and the two back corners
+ * of its floor box. They collect them in bestFloor and bestTop, with the place (floorX, floorY and topX,
+ * topY), the tile (floorTile and topTile) and which of the five it was (floorProbe and topProbe). The file
+ * defines HEIGHTS_AT(x, y, withSlopes): the tile there, its heights go to floor, blockBottom and blockTop. */
 enum FloorProbe
 {
     AT_MIDDLE,
@@ -55,8 +55,8 @@ enum FloorProbe
         obj->layers = 0;                                     \
     }
 
-/* Whether the floor or the block at a probe is higher than what was found so far. Where the slope under the middle goes
- * on to the edge, only what is higher than its upper end counts (floorLimit, topLimit). */
+/* Whether the floor or the block at a probe is higher than what was found so far. Where the slope under the
+ * middle goes on to the edge, only what is higher than its upper end counts (floorLimit, topLimit). */
 #define IS_BEST_FLOOR(seam) (floorLimit < floor && topLimit <= floor && bestFloor < floor + (seam))
 #define IS_BEST_TOP(seam) (floorLimit < blockTop && topLimit < blockTop && bestTop < blockTop + (seam))
 
@@ -92,8 +92,8 @@ enum FloorProbe
     else if (shape == TILE_RISES_BACK)                                                            \
     height -= TO_BACK(obj)
 
-/* The same at the back right corner. `seam` is how much more or less than the left corner this one needs to count if both
- * are on the same layers. */
+/* The same at the back right corner. `seam` is how much more or less than the left corner this one needs to
+ * count if both are on the same layers. */
 #define SLOPE_FROM_BACK_RIGHT_FLOOR()             \
     if (tile->floorSlope == TILE_RISES_RIGHT)     \
         floor -= TO_RIGHT(obj);                   \
@@ -147,8 +147,9 @@ enum FloorProbe
 /* FieldObj.slopeDir from the shape of a slope */
 #define SLOPE_DIR(shape) ((shape) - (TILE_RISES_RIGHT - 1))
 
-/* The object stands on a slope that one of its edges has found: `best` becomes the height of the slope below its middle.
- * If the slope ends before, that is the border of a cell. AT_SIDE does it for a slope to the back. */
+/* The object stands on a slope that one of its edges has found: `best` becomes the height of the slope below
+ * its middle. If the slope ends before, that is the border of a cell. AT_SIDE does it for a slope to the
+ * back. */
 #define FOLLOW_SLOPE(best, slopeTile, shape, probe, heightThere, AT_SIDE)     \
     switch (probe)                                                            \
     {                                                                         \
@@ -260,4 +261,4 @@ enum FloorProbe
             obj_jump_at_speed(obj, 0, -1, obj->moveSpeed);                                        \
     }
 
-#endif // GUARD_FIELD_TILE_SETTLE_H
+#endif /* GUARD_FIELD_TILE_SETTLE_H */

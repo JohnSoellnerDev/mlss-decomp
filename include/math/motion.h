@@ -66,4 +66,4 @@ static inline s32 speed_heading(const s16 *vx, const s16 *vy)
     return 0xFF;
 }
 
-#endif // GUARD_MATH_MOTION_H
+#endif /* GUARD_MATH_MOTION_H */

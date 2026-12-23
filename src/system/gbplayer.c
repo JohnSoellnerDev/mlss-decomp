@@ -197,7 +197,7 @@ void gbplayer_link_open(void)
         gGbPlayerLink.rumble = RUMBLE_OFF;
         gGbPlayerLink.port = 0;
         gGbPlayerLink.on = 1;
-        // both IRQs off and acknowledged while the link is set up
+        /* both IRQs off and acknowledged while the link is set up */
         IRQ_OFF(IRQ_TIMER3);
         IRQ_OFF(IRQ_SERIAL);
         REG_RCNT = 0;
@@ -207,10 +207,10 @@ void gbplayer_link_open(void)
         set_irq_callback(IRQ_SLOT_TIMER3, gbplayer_timeout_irq);
         IRQ_ON(IRQ_SERIAL);
         IRQ_ON(IRQ_TIMER3);
-        // external shift clock
+        /* external shift clock */
         ((struct BitB0 *)REG_ADDR_SIOCNT)->b0 = 0;
         gGbPlayerLink.phase = GBPLAYER_HANDSHAKE;
-        CpuFill32(0, &gGbPlayerHandshake, 0xC); // fill 3 words with 0
+        CpuFill32(0, &gGbPlayerHandshake, 0xC); /* fill 3 words with 0 */
         REG_IME = 0;
         REG_SIOCNT = REG_SIOCNT | SIO_START;
         REG_IME = 1;
@@ -422,8 +422,8 @@ u32 gbplayer_make_packet(u8 phase)
     return packet;
 }
 
-/* Makes the controller of a Game Boy Player rumble for a number of frames, after a delay, if the option Rumble is
-   on. brake: stop the motor at the end instead of letting it run down (not with delay 0). */
+/* Makes the controller of a Game Boy Player rumble for a number of frames, after a delay, if the option
+ * Rumble is on. brake: stop the motor at the end instead of letting it run down (not with delay 0). */
 void rumble_start(u16 delay, u16 frames, u32 brake)
 {
     u32 value = frames;

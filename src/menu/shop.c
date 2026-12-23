@@ -49,8 +49,8 @@
     (menu)->cursor->x = 0x24;        \
     (menu)->cursor->y = (menu)->row * 11 + (y0);
 
-/* The cursor moves in the list, which wraps around; a list longer than the screen scrolls when the cursor is on its
- * first or last row. */
+/* The cursor moves in the list, which wraps around; a list longer than the screen scrolls when the cursor is
+ * on its first or last row. */
 #define SHOP_LIST_UP(menu)                                               \
     if ((menu)->pick == 0)                                               \
         (menu)->pick = (menu)->count - 1;                                \
@@ -159,8 +159,8 @@
     }                                                    \
     (menu)->rate = shop_price(menu, 0, (menu)->rateClass, (menu)->wearers, 0);
 
-/* The goods of the four kinds of shops. An entry < 0 starts the goods of the next stage of the story; in a gear shop
- * bit 7 marks a badge. */
+/* The goods of the four kinds of shops. An entry < 0 starts the goods of the next stage of the story; in a
+ * gear shop bit 7 marks a badge. */
 struct ShopGoods
 {
     const s16 *list[4];
@@ -735,8 +735,8 @@ void shop_menu_step(struct ShopMenu *menu)
     }
 }
 
-/* The sell list. A asks how many to sell, then sells them; what has run out leaves the list. Returns SHOP_LEAVE when B
-   closes the shop or nothing is left to sell. */
+/* The sell list. A asks how many to sell, then sells them; what has run out leaves the list. Returns
+ * SHOP_LEAVE when B closes the shop or nothing is left to sell. */
 u8 shop_sell_input(struct ShopMenu *menu)
 {
     struct KeyRecord *keys;
@@ -881,7 +881,8 @@ u8 shop_sell_input(struct ShopMenu *menu)
     return 0;
 }
 
-/* The list of an item shop. A asks how many to buy (99 of a kind at most), then the hand carries them to the bag. */
+/* The list of an item shop. A asks how many to buy (99 of a kind at most), then the hand carries them to the
+ * bag. */
 u8 shop_buy_input(struct ShopMenu *menu)
 {
     struct KeyRecord *keys;
@@ -966,8 +967,8 @@ u8 shop_buy_input(struct ShopMenu *menu)
     return 0;
 }
 
-/* The gear shop: first the kind of gear, then the list, then whether to buy it and who puts it on (or nobody). The hand
-   carries it there. L and R show the stats of the other bro. */
+/* The gear shop: first the kind of gear, then the list, then whether to buy it and who puts it on (or
+ * nobody). The hand carries it there. L and R show the stats of the other bro. */
 u8 shop_gear_input(struct ShopMenu *menu)
 {
     struct Room *room = (struct Room *)menu->task.parent;
@@ -1291,8 +1292,8 @@ void shop_sprites_init(struct ShopMenu *menu)
     SORT_OAM_NODES();
 }
 
-/* Draws the numbers and icons of the menu: the flying hand, the price with the discount, the list, the coins, what the
-   bros already have, the amount and the stats of a bro. Returns the next free OAM entry. */
+/* Draws the numbers and icons of the menu: the flying hand, the price with the discount, the list, the coins,
+ * what the bros already have, the amount and the stats of a bro. Returns the next free OAM entry. */
 u16 *shop_menu_draw(struct ShopMenu *menu, u16 *oam)
 {
     u8 *carried[2];

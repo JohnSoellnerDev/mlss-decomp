@@ -1,5 +1,5 @@
-/* Part of a small library that nothing in the game uses: moves of an actor, a list of objects, a sprite with a
- * shadow, fades and interpolation. */
+/* Part of a small library that nothing in the game uses: moves of an actor, a list of objects, a sprite with
+ * a shadow, fades and interpolation. */
 
 #include "global.h"
 #include "battle/actor.h"

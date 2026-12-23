@@ -35,7 +35,8 @@ void spiny_wander(struct Room *room, struct FieldObj *enemy)
     }
 }
 
-/* Turns to the bro. Once ready it dashes if they are close enough (attack), else it goes back to wandering. */
+/* Turns to the bro. Once ready it dashes if they are close enough (attack), else it goes back to
+ * wandering. */
 void spiny_chase(struct Room *room, struct FieldObj *enemy)
 {
     struct FieldObjAi *ai = &enemy->ai;

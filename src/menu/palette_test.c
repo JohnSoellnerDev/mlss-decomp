@@ -61,8 +61,8 @@ struct PaletteTest *palette_test_init(struct PaletteTest *test, u8 prio, const u
     return test;
 }
 
-/* One frame of the palette test: Up and Down choose a palette, A starts or stops its animation, R fades everything out, B
-   switches the view on and off, START closes the test. */
+/* One frame of the palette test: Up and Down choose a palette, A starts or stops its animation, R fades
+ * everything out, B switches the view on and off, START closes the test. */
 void palette_test_step(struct PaletteTest *test)
 {
     if (gSys.keys[0].pressed & DPAD_UP)

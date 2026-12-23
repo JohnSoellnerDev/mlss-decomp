@@ -75,8 +75,8 @@ static inline u8 clip_edge_rows(s16 *x0, s16 *y0, s16 *x1, s16 *y1)
     if ((row)[1] < (x))   \
         (row)[1] = (x);
 
-/* Makes a canvas whose tiles and tile map go to the given places in VRAM, and copies the two routines that work
-   on it to RAM. */
+/* Makes a canvas whose tiles and tile map go to the given places in VRAM, and copies the two routines that
+ * work on it to RAM. */
 struct Canvas *canvas_init(struct Canvas *canvas, u16 tilesVram, u16 mapVram, u8 palette)
 {
     void *buf;

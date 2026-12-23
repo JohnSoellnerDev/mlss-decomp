@@ -79,7 +79,8 @@ static inline void end_ring_wipe(struct RingWipe *wipe)
         REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(21);
 }
 
-/* One frame of a wipe: the next ring starts and the rings before it go one step on. Returns 0 when it is over. */
+/* One frame of a wipe: the next ring starts and the rings before it go one step on. Returns 0 when it is
+ * over. */
 u32 ring_wipe_step(struct RingWipe *wipe)
 {
     const u8 *shapes;

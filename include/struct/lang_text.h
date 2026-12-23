@@ -16,4 +16,4 @@ extern const u8 gText[];
 #define TEXT_IN(lang, off) (((const struct LangText *)(gText + (off)))->text[lang])
 #define LANG_TEXT(off) TEXT_IN(gSys.lang, off)
 
-#endif // GUARD_STRUCT_LANG_TEXT_H
+#endif /* GUARD_STRUCT_LANG_TEXT_H */

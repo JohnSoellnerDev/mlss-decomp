@@ -35,4 +35,4 @@ struct MapPicture
     u8 filler7E[0x80 - 0x7E];
 };
 
-#endif // GUARD_STRUCT_MAP_PICTURE_H
+#endif /* GUARD_STRUCT_MAP_PICTURE_H */

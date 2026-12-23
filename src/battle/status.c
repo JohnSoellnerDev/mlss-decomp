@@ -40,8 +40,8 @@ static inline void part_show_stat_mark(struct ActorPart *battler)
     battler->statMark = 0xFF;
 }
 
-/* An enemy whose class has `percent` 0 is immune, one with 100 gets the status always, and the others take a third
- * of what is missing to 100 off the chance. */
+/* An enemy whose class has `percent` 0 is immune, one with 100 gets the status always, and the others take a
+ * third of what is missing to 100 off the chance. */
 #define STATUS_RESIST_ROLL(chance, percent)         \
     {                                               \
         s32 resist = 100 - (percent);               \

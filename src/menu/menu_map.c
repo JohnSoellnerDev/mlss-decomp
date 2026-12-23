@@ -129,7 +129,8 @@ void menu_map_step(struct MenuMap *map)
     }
 }
 
-/* Loads the palettes of the area. Those that are all black are left out, so that what the menu has there stays. */
+/* Loads the palettes of the area. Those that are all black are left out, so that what the menu has there
+ * stays. */
 void menu_map_load_palettes(struct MenuMap *map)
 {
     const u8 *set;

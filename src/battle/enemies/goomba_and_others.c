@@ -493,7 +493,8 @@ s32 rex_charge(struct Actor *obj)
     return 1;
 }
 
-/* The head lands on the body, which goes on with the attack's end, or falls apart when the hit has defeated it. */
+/* The head lands on the body, which goes on with the attack's end, or falls apart when the hit has defeated
+ * it. */
 void dry_bones_head_return(struct Actor *obj)
 {
     obj->dh += (obj->dy - obj->baseZ) / 8;

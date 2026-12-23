@@ -39,4 +39,4 @@ struct MenuMap
     u8 fillerA5B;
 };
 
-#endif // GUARD_STRUCT_MENU_MAP_H
+#endif /* GUARD_STRUCT_MENU_MAP_H */

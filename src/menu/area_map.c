@@ -103,8 +103,8 @@ static inline void area_map_free(struct AreaMapScreen *map, u32 flags)
     task_remove(&map->task, flags);
 }
 
-/* Runs the map: once it is loaded, puts the marker in the middle, fades in and scrolls with the d-pad until B is
-   pressed. */
+/* Runs the map: once it is loaded, puts the marker in the middle, fades in and scrolls with the d-pad until B
+ * is pressed. */
 void area_map_update(struct AreaMapScreen *window)
 {
     struct Sprite **arrows;

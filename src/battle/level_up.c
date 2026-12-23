@@ -60,8 +60,8 @@ enum BonusStat
 
 #define MAX_LEVEL 99
 
-/* Clears the screen and starts the level up of the first bro whose EXP are enough for the next level. When there is
- * none, the battle ends. */
+/* Clears the screen and starts the level up of the first bro whose EXP are enough for the next level. When
+ * there is none, the battle ends. */
 void level_up_find_bro(struct TaskNode *owner)
 {
     struct ActorPart *bro;
@@ -173,7 +173,8 @@ void level_up_load_gfx(struct TaskNode *owner)
     owner->fn = level_up_wait_load;
 }
 
-/* The bro jumps to the middle of the screen. The gains so far (of all his levels) and his stats go to the work buffer. */
+/* The bro jumps to the middle of the screen. The gains so far (of all his levels) and his stats go to the
+ * work buffer. */
 void level_up_bro_jumps(struct TaskNode *owner)
 {
     struct ActorPart *bro;
@@ -243,8 +244,8 @@ void level_up_bro_jumps(struct TaskNode *owner)
     owner->step = index;
 }
 
-/* Draws the level. While the timer runs, the new number is also shown at four times its size (two affine sprites) in
- * the middle; then it shrinks into place. */
+/* Draws the level. While the timer runs, the new number is also shown at four times its size (two affine
+ * sprites) in the middle; then it shrinks into place. */
 void level_number_draw_big(struct TaskNode *obj)
 {
     s32 affineIndex;
@@ -397,8 +398,8 @@ void level_up_bro_lands(struct TaskNode *owner)
     }
 }
 
-/* After the pause the bro gets the next level and its gains (up to STAT_MAX), as long as it is not the last one and his
- * EXP are enough. Then tasks animate the "level up" sign and change the number. */
+/* After the pause the bro gets the next level and its gains (up to STAT_MAX), as long as it is not the last
+ * one and his EXP are enough. Then tasks animate the "level up" sign and change the number. */
 void level_up_raise_level(struct TaskNode *owner)
 {
     if (owner->timer != 0)
@@ -483,8 +484,8 @@ void level_up_slide_start(struct TaskNode *owner)
     }
 }
 
-/* Moves the bro, the signs, the number and BG3 to the left. Once they are there, the six stats appear at the right,
- * which count up one after the other. */
+/* Moves the bro, the signs, the number and BG3 to the left. Once they are there, the six stats appear at the
+ * right, which count up one after the other. */
 void level_up_slide_left(struct TaskNode *owner)
 {
     struct ActorPart *bro = owner->data;
@@ -575,8 +576,8 @@ void bonus_cursor_draw_rope(struct TaskNode *owner)
     gSys.oamCur = oam;
 }
 
-/* The stats count up; the bar of each lights up when its number starts. A skips to the end of the count, another A
- * ends it. Then the bros's stats are stored and the cursor for the bonus comes in. */
+/* The stats count up; the bar of each lights up when its number starts. A skips to the end of the count,
+ * another A ends it. Then the bros's stats are stored and the cursor for the bonus comes in. */
 void level_up_count_stats(struct TaskNode *owner)
 {
     s32 i;
@@ -762,9 +763,9 @@ void bonus_choose_stat(struct TaskNode *owner)
 #define FACTOR_1_2 0x133
 #define FACTOR_1_3 0x14C
 
-/* Rolls the ten numbers (1-5) of the bonus roulette from two random rows of gBonusDigitTable. The table is chosen by how
- * far the stat is behind (or ahead of) what the bro should have at his level, so a neglected stat gets more, and the
- * numbers grow with the level. */
+/* Rolls the ten numbers (1-5) of the bonus roulette from two random rows of gBonusDigitTable. The table is
+ * chosen by how far the stat is behind (or ahead of) what the bro should have at his level, so a neglected
+ * stat gets more, and the numbers grow with the level. */
 void bonus_digits_roll(u8 *digits, u32 level, u16 *statList, u16 *gains, u32 stat, s32 hero)
 {
     s32 table[4][20];
@@ -941,8 +942,8 @@ void bonus_roulette_start(struct TaskNode *owner)
     }
 }
 
-/* Draws a frame of the roulette and returns its new timer: the numbers follow each other every framesPerDigit frames and
- * roll in from above. The current one is in owner->index (decimal digits). */
+/* Draws a frame of the roulette and returns its new timer: the numbers follow each other every framesPerDigit
+ * frames and roll in from above. The current one is in owner->index (decimal digits). */
 u32 bonus_roulette_draw(struct TaskNode *owner, s32 framesPerDigit)
 {
     u32 frame;
@@ -1020,8 +1021,8 @@ void bonus_roulette_stop(struct TaskNode *owner)
     }
 }
 
-/* The points of the bonus (decimal digits in owner->index) stand beside the row for ten frames, then they are added to the
- * bro's stat, and the row counts up. */
+/* The points of the bonus (decimal digits in owner->index) stand beside the row for ten frames, then they are
+ * added to the bro's stat, and the row counts up. */
 void bonus_add_points(struct TaskNode *owner)
 {
     u8 statRow = gWorld->commandCursor;
@@ -1091,8 +1092,8 @@ void bonus_count_up(struct TaskNode *owner)
 
 struct Actor;
 
-/* A ends the level up: the bro's stats are worked out anew, and the next level up starts, of the same bro at once, of the
- * other one after this one has gone back. Without another one the battle ends. */
+/* A ends the level up: the bro's stats are worked out anew, and the next level up starts, of the same bro at
+ * once, of the other one after this one has gone back. Without another one the battle ends. */
 void level_up_wait_key(struct TaskNode *owner)
 {
     struct BroStats *stats;
@@ -1184,7 +1185,8 @@ void level_up_bro_returns(struct TaskNode *owner)
     }
 }
 
-/* After a pause the digits of the new level are copied to the tiles of the big number, and the stars appear. */
+/* After a pause the digits of the new level are copied to the tiles of the big number, and the stars
+ * appear. */
 void level_up_new_number(struct TaskNode *owner)
 {
     u32 digits;

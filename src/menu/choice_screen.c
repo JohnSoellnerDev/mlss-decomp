@@ -12,8 +12,8 @@ extern const u8 gChoiceScreenViewClass[];
 extern const u8 gHeapTagChoiceScreenView[];
 extern const u8 gTaskTagChoiceScreenView[];
 
-/* One frame of a question with two answers: the screen gets bright, Up and Down choose, A on the second answer or
-   SELECT closes it. */
+/* One frame of a question with two answers: the screen gets bright, Up and Down choose, A on the second
+ * answer or SELECT closes it. */
 void choice_screen_step(struct ChoiceScreen *screen)
 {
     s32 down;
@@ -46,7 +46,7 @@ void choice_screen_step(struct ChoiceScreen *screen)
             screen->choice = cursor;
             if ((s8)cursor > 1)
             {
-                // up is 0 here: wrap round to the first choice
+                /* up is 0 here: wrap round to the first choice */
                 screen->choice = 0;
             }
         }

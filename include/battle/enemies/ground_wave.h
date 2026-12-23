@@ -13,9 +13,9 @@ static inline s32 wave_node_angle(s32 i, s32 count)
     return DIV(i * 0x60, count) + 0x50;
 }
 
-/* The next step of a wave: it widens by self->u.dx (8.8, `speedUp` more every frame) and its `count` nodes go round on
- * the half circle that points at the bros. Those that leave the field to the top end; `HIDE_LOW` hides the ones
- * behind the menu. Leaves the radius in `radius`. */
+/* The next step of a wave: it widens by self->u.dx (8.8, `speedUp` more every frame) and its `count` nodes go
+ * round on the half circle that points at the bros. Those that leave the field to the top end; `HIDE_LOW`
+ * hides the ones behind the menu. Leaves the radius in `radius`. */
 #define WAVE_WIDEN(self, speedUp, count, HIDE_LOW)                                      \
     {                                                                                   \
         self->u.dx += speedUp;                                                          \

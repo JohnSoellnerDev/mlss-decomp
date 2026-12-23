@@ -36,7 +36,8 @@ extern const u8 gHeapTagFieldScript[];
 extern const struct TaskDesc gSideScriptClass;
 extern struct FieldScript *gSideScript;
 
-/* Runs commands of a thread until one of them yields, or the script is over (cmd and done are scratch variables) */
+/* Runs commands of a thread until one of them yields, or the script is over (cmd and done are scratch
+ * variables) */
 #define RUN_SCRIPT_THREAD(owner, thread, cmd, done)                                                          \
     done = field_script_next_command(owner, NULL, thread);                                                   \
     while (done == 0)                                                                                        \

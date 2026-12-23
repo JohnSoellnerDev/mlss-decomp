@@ -26,7 +26,8 @@
  *   spray   flies out in arcs
  * Numbers such as 125 are the size in percent; _flip is the same with its sprite mirrored like its owner. */
 
-/* The sprites of the effects: the first group belongs to the heroes and their hits, the second to the enemies. */
+/* The sprites of the effects: the first group belongs to the heroes and their hits, the second to the
+ * enemies. */
 enum FxSprite
 {
     FX_SPRITE_STAR_RISE = 0x207C,
@@ -253,4 +254,4 @@ static inline void model_point_to_screen(s32 *x, s32 *y, s32 *z)
         speedY = rebound << 8;               \
     }
 
-#endif // GUARD_EFFECT_POINT_MODEL_H
+#endif /* GUARD_EFFECT_POINT_MODEL_H */

@@ -4,9 +4,9 @@
 #include "effect/point_model.h"
 
 /* The steps that several effects share: each draws the model where its state says and moves the state on by a
- * frame. The names point_... are for models of one piece. The state is the locals that are read from obj->data, in
- * this order; the start states (gFx...Start) give them their first values.
- * Sizes, zooms and offsets are 8.8 fixed point, angles 0x100 to a full turn. */
+ * frame. The names point_... are for models of one piece. The state is the locals that are read from
+ * obj->data, in this order; the start states (gFx...Start) give them their first values. Sizes, zooms and
+ * offsets are 8.8 fixed point, angles 0x100 to a full turn. */
 
 /* Draws the piece as it is. */
 static inline void point_draw(struct PointModel *obj)
@@ -582,4 +582,4 @@ static inline void model_spray(struct PointModel *obj)
         *data = speedX;                         \
     }
 
-#endif // GUARD_EFFECT_POINT_MODEL_STEPS_H
+#endif /* GUARD_EFFECT_POINT_MODEL_STEPS_H */

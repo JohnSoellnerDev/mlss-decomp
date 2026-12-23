@@ -17,8 +17,8 @@ u32 text_tile_number(struct TextLayer *layer, u32 addr)
     return ((addr - ((0xC & *layer->state->bgCnt) << 12)) << 16) >> 21;
 }
 
-/* The sound of the letters (index into gTextSounds, 0: none); mode: enum TextSoundMode. When the rest of the page comes
- * at once, it is the shorter sound of the second half of the table. */
+/* The sound of the letters (index into gTextSounds, 0: none); mode: enum TextSoundMode. When the rest of the
+ * page comes at once, it is the shorter sound of the second half of the table. */
 void text_sound_update(struct TextLayer *unused, u32 sound, u32 mode)
 {
     u16 index;
@@ -65,7 +65,8 @@ void text_box_map_tiles(struct TextLayer *layer, struct TextBox *slot, u16 x, u1
     }
 }
 
-/* Marks the tiles from (left, top) to (right, bottom) of a box as changed, besides those marked already (not used). */
+/* Marks the tiles from (left, top) to (right, bottom) of a box as changed, besides those marked already (not
+ * used). */
 void text_box_mark_dirty(struct TextLayer *unused, struct TextBox *slot, s16 left, s16 top, s16 right,
                          s16 bottom)
 {
@@ -144,8 +145,8 @@ u32 text_box_text_size(struct TextLayer *layer, void *data, u32 mode)
     return text_measure_pages(voice[1], mode);
 }
 
-/* The texts of the scripts start with their size: the width in tiles goes to the upper half of the result, the height
- * to the lower one. */
+/* The texts of the scripts start with their size: the width in tiles goes to the upper half of the result,
+ * the height to the lower one. */
 u32 lang_text_size(struct TextLayer *unused, u8 **table)
 {
     u8 *entry = table[gSys.lang];

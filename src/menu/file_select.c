@@ -149,8 +149,8 @@ extern const u8 gHeapTagFileSelectGfx[];
 extern const u8 gHeapTagFileSelectScript[];
 extern const u8 gHeapTagFileSelectTitle[];
 
-/* The screen, one frame: loads its graphics step by step, takes the input, erases or copies a slot (one block of
- * the EEPROM per frame) and leaves to the title screen, to the saved game or to a new one. */
+/* The screen, one frame: loads its graphics step by step, takes the input, erases or copies a slot (one block
+ * of the EEPROM per frame) and leaves to the title screen, to the saved game or to a new one. */
 void file_select_update(struct FileSelect *obj)
 {
     s32 i;
@@ -509,8 +509,8 @@ extern const struct Quad gFileSelectCoverX;
 extern const struct Quad gFileSelectCoverY;
 extern const u8 gFileSelectDrawTaskClass[];
 
-/* The keys, while the slots or the menu of a slot are shown. Returns 1 when a slot is to be erased or copied, 2 when
- * the screen is to be left (action says how). */
+/* The keys, while the slots or the menu of a slot are shown. Returns 1 when a slot is to be erased or copied,
+ * 2 when the screen is to be left (action says how). */
 u8 file_select_input(struct FileSelect *obj)
 {
     s8 *choice;
@@ -885,7 +885,8 @@ void file_select_make_sprites(struct FileSelect *obj)
     }
 }
 
-/* Draws the selected slot's play time, coins and HP, and the tabs of the three slots; the selected one is higher. */
+/* Draws the selected slot's play time, coins and HP, and the tabs of the three slots; the selected one is
+ * higher. */
 u16 *file_select_draw_tabs(struct FileSelect *obj, u16 *oam)
 {
     u32 rowY;
@@ -1072,7 +1073,8 @@ void file_select_load_infos(struct FileSelect *obj)
     }
 }
 
-/* The draw task of the screen: the texts if they changed, the levels of the selected slot, the sprites and the tabs. */
+/* The draw task of the screen: the texts if they changed, the levels of the selected slot, the sprites and
+ * the tabs. */
 void file_select_draw(struct FileSelect *obj)
 {
     u16 *oam = gSys.oamCur;
@@ -1186,8 +1188,8 @@ void save_slot_get_info(struct SaveSlotInfo *info, u8 slotIndex)
                      : save->slots[slotIndex].data.room.leader;
 }
 
-/* Draws a text in one line at (x, y) of the tiles at base, as far as it fits into maxTiles tiles. 0xFF is skipped, 0xFE
- * takes the next character from font 1, if there is one. */
+/* Draws a text in one line at (x, y) of the tiles at base, as far as it fits into maxTiles tiles. 0xFF is
+ * skipped, 0xFE takes the next character from font 1, if there is one. */
 void draw_text_line(u8 *base, u8 maxTiles, u16 x, u16 y, u8 *text, u8 palette)
 {
     u32 **fonts;
@@ -1227,8 +1229,8 @@ void draw_text_line(u8 *base, u8 maxTiles, u16 x, u16 y, u8 *text, u8 palette)
 extern const u8 gMenuGfx[];
 extern const u8 gHeapTagUnpack[];
 
-/* Fills a rectangle of a tile map with numbers counted up from firstTile, or with 0 without flag. The position is in
- * pixels, the size in tiles. */
+/* Fills a rectangle of a tile map with numbers counted up from firstTile, or with 0 without flag. The
+ * position is in pixels, the size in tiles. */
 void fill_tile_rect(u16 *map, s32 x, s32 y, s32 width, s32 height, u16 firstTile, u8 flag)
 {
     u16 tileY;
@@ -1269,8 +1271,8 @@ u32 vram_tile_index(u32 addr)
     return ((addr - charBase) << 17) >> 22;
 }
 
-/* Unpacks src to dst over a block of the heap and returns the unpacked size. With direct the data stays in the new block,
- * which the caller doesn't get (not used). */
+/* Unpacks src to dst over a block of the heap and returns the unpacked size. With direct the data stays in
+ * the new block, which the caller doesn't get (not used). */
 s32 unpack_to(const u8 *src, void *dst, u32 direct)
 {
     s32 size = read_packed_length(src);
@@ -1296,7 +1298,8 @@ s32 unpack_to(const u8 *src, void *dst, u32 direct)
     return size;
 }
 
-/* Entry idx of the menu graphics, a table of offsets with the data behind it, and its length, if len_out is given. */
+/* Entry idx of the menu graphics, a table of offsets with the data behind it, and its length, if len_out is
+ * given. */
 const u8 *menu_gfx_get(u32 idx, u32 *len_out)
 {
     u32 off = idx << 2;

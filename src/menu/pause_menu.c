@@ -1,5 +1,6 @@
 /* agbcc: -fno-builtin */
-/* The pause menu: opening and closing it, loading its graphics in steps, and running the page that is open. */
+/* The pause menu: opening and closing it, loading its graphics in steps, and running the page that is
+ * open. */
 
 #include <string.h>
 #include "global.h"
@@ -156,7 +157,8 @@ static inline u8 *map_place_name(u16 layout)
     return area_name(gMapPlaces[layout].text);
 }
 
-/* One frame of the pause menu: loads its lists, graphics and maps in several steps, then runs the page that is open. */
+/* One frame of the pause menu: loads its lists, graphics and maps in several steps, then runs the page that
+ * is open. */
 void pause_menu_step(struct PauseMenu *menu)
 {
     struct Room *room = (struct Room *)menu->task.parent;

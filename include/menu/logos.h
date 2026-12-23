@@ -13,8 +13,8 @@
 
 extern void (*gRamDecompressRoutine)(const void *src, void *dst);
 
-/* The logos at the start: Mario and Luigi run into Nintendo's logo, which falls down to them, and fly off, then
- * the developer's logo shows. */
+/* The logos at the start: Mario and Luigi run into Nintendo's logo, which falls down to them, and fly off,
+ * then the developer's logo shows. */
 struct Logos
 {
     struct Task task;

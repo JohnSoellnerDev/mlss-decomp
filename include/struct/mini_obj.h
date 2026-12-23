@@ -201,4 +201,4 @@ struct MiniDrawTask
     s32 scrollY;
 };
 
-#endif // GUARD_STRUCT_MINI_OBJ_H
+#endif /* GUARD_STRUCT_MINI_OBJ_H */

@@ -66,8 +66,8 @@ static inline u16 *draw_sprite_inline(u16 *oam, s16 x, s16 y, u8 mode, u8 shape,
     return oam;
 }
 
-/* Draws a number, one sprite per digit, in a field of width digits (NUMBER_CENTERED, NUMBER_RIGHT). spacing is the
-   distance of the digits (-1: 8 pixels), palette -1 the one of the font. */
+/* Draws a number, one sprite per digit, in a field of width digits (NUMBER_CENTERED, NUMBER_RIGHT). spacing
+ * is the distance of the digits (-1: 8 pixels), palette -1 the one of the font. */
 u16 *draw_number_sprites(u8 flags, u32 value, u16 *oam, u16 x, u16 y, u16 width, s32 palette, s32 spacing)
 {
     u16 count;
@@ -138,7 +138,8 @@ u16 *draw_number_sprites(u8 flags, u32 value, u16 *oam, u16 x, u16 y, u16 width,
     return oam;
 }
 
-/* Draws a number like draw_number_sprites, with fixed colours and distances. Returns how many digits it has. */
+/* Draws a number like draw_number_sprites, with fixed colours and distances. Returns how many digits it
+ * has. */
 u8 draw_number_attrs(u8 flags, s32 value, struct OamAttrs *oam, u16 x, u16 y, u16 width)
 {
     u16 digits;
@@ -297,8 +298,8 @@ u16 *draw_raised_stat(u16 *oam, u8 bro, u8 stat)
             oam = draw_sprite_inline(oam, x, 0x6C, 0, 0, 0, TILE_SAME, 2, 0, 0, 0);      \
     }
 
-/* Draws what HP and DEF the bro would have with other pants, and what else they do. Nothing if he cannot have them: the
-   other bro wears the only ones (unless forceDraw), or they do not fit him. */
+/* Draws what HP and DEF the bro would have with other pants, and what else they do. Nothing if he cannot have
+ * them: the other bro wears the only ones (unless forceDraw), or they do not fit him. */
 u16 *draw_pants_stats(u16 *oam, u8 bro, u8 prevGear, u8 gear, u8 forceDraw)
 {
     s32 value;
@@ -323,8 +324,8 @@ u16 *draw_pants_stats(u16 *oam, u8 bro, u8 prevGear, u8 gear, u8 forceDraw)
 extern const u8 gHeapTagPauseMenu[];
 extern const u8 gHeapTagSaveMenu[];
 
-/* Draws what BP and POW the bro would have with another badge, and what else it does. Nothing if the other bro wears
-   the only one (unless forceDraw). */
+/* Draws what BP and POW the bro would have with another badge, and what else it does. Nothing if the other
+ * bro wears the only one (unless forceDraw). */
 u16 *draw_badge_stats(u16 *oam, u8 bro, u8 prevGear, u8 gear, u8 forceDraw)
 {
     s32 value;

@@ -264,7 +264,7 @@ void room_tear_down(struct Room *obj)
         obj->callbacksPending = 0;
     }
     DESTROY_AND_CLEAR(obj->fader, palette_fader_destroy)
-    // each of these holds its task node first
+    /* each of these holds its task node first */
     task_pause(&obj->script->base->task);
     task_pause(&obj->sideScript->base->task);
     task_pause(&obj->task);

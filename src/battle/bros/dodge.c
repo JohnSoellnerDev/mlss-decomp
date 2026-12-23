@@ -1,9 +1,10 @@
-/* How the bros get out of the way of the enemies' attacks (World.dodge): dodge_* by a jump or with the hammer,
- * which strikes back at what it hits; heavy_* and light_* are the same with STATUS_HEAVY and STATUS_LIGHT,
- * where gravity and the weight of the hammer are different. The forms for a bro that carries the other one are
- * in dodge_carrying.c, those against the shell of a Troopea in dodge_shell.c and dodge_shell_carrying.c. All have
- * the same steps: a jump has start, wind_up, take_off, rise, fall and land, the hammer start, raise, hold,
- * swing and swing_end, or lower and finish when the button was let go too early. */
+/* How the bros get out of the way of the enemies' attacks (World.dodge): dodge_* by a jump or with the
+ * hammer, which strikes back at what it hits; heavy_* and light_* are the same with STATUS_HEAVY and
+ * STATUS_LIGHT, where gravity and the weight of the hammer are different. The forms for a bro that carries
+ * the other one are in dodge_carrying.c, those against the shell of a Troopea in dodge_shell.c and
+ * dodge_shell_carrying.c. All have the same steps: a jump has start, wind_up, take_off, rise, fall and land,
+ * the hammer start, raise, hold, swing and swing_end, or lower and finish when the button was let go too
+ * early. */
 
 #include "global.h"
 #include "battle/battle_draw.h"
@@ -89,7 +90,8 @@ s32 hero_dodge_by_jump(struct Actor *self)
     return 1;
 }
 
-/* With the gear for it the bro floats at the top of its jump as long as its button is held, 12 frames at most. */
+/* With the gear for it the bro floats at the top of its jump as long as its button is held, 12 frames at
+ * most. */
 u8 dodge_jump_try_float(struct Actor *self)
 {
     if (self->part->gearEffect[2] != GEAR_EFFECT_FLOAT_JUMP)
@@ -190,7 +192,8 @@ void dodge_hammer_mario_lower(struct Actor *self)
     HAMMER_LOWER(self, ACTOR_PLAY_ONCE, SPRITE_MARIO_DODGE_HAMMER, 2, 2, 8, dodge_hammer_finish);
 }
 
-/* HAMMER_TIRE of the plain dodge, which also tells the battle script when the hammer falls out of the bro's hands */
+/* HAMMER_TIRE of the plain dodge, which also tells the battle script when the hammer falls out of the bro's
+ * hands */
 #define DODGE_HAMMER_TIRE(bro, dropTime, sagTime, speed)             \
     {                                                                \
         if (bro->timer > (dropTime) - 1)                             \

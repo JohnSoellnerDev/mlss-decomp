@@ -116,8 +116,8 @@ u16 *pause_overview_draw(struct PauseMenu *menu, u16 *oam)
 extern const u16 gStatLabelTiles[];
 extern const u16 gStatMaxima[];
 
-/* Draws the items page: the icons of the list, and below what the item does for each bro: his HP and BP, or the stat it
-   raises. */
+/* Draws the items page: the icons of the list, and below what the item does for each bro: his HP and BP, or
+ * the stat it raises. */
 u16 *pause_items_draw(struct PauseMenu *menu, u16 *oam)
 {
     u16 tileBases[2] = { gPartySpriteRecs[0].hud != 0 ? 0x270 : 0x110,
@@ -254,8 +254,8 @@ u16 *pause_items_draw_labels(struct PauseMenu *menu, u16 *oam)
     return oam;
 }
 
-/* Draws the gear page: the icon on its way to the bro, then either the open list, with who wears what and how the gear
-   under the cursor would change the stats, or the kinds of gear with the stats they raise. */
+/* Draws the gear page: the icon on its way to the bro, then either the open list, with who wears what and how
+ * the gear under the cursor would change the stats, or the kinds of gear with the stats they raise. */
 u16 *pause_gear_draw(struct PauseMenu *menu, u16 *oam)
 {
     u8 worn[3] = { gParty->bros[menu->gearBro].gear[WORN_PANTS], gParty->bros[menu->gearBro].gear[WORN_BADGE],
@@ -419,8 +419,8 @@ u16 *pause_gear_draw(struct PauseMenu *menu, u16 *oam)
     return oam;
 }
 
-/* Draws the status page of a bro: what he can do (hammer, hand power), his level, HP, BP and stats, the experience he
-   has and still needs, and what he wears. */
+/* Draws the status page of a bro: what he can do (hammer, hand power), his level, HP, BP and stats, the
+ * experience he has and still needs, and what he wears. */
 u16 *pause_status_draw(struct PauseMenu *menu, u16 *oam)
 {
     oam = draw_sprite(oam, 0x10, 0x80, 0, 0, 2, 0x1E0, 2, 5, 0, 0);

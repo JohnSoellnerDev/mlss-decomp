@@ -30,4 +30,4 @@
 /* The heading (0-0xFF, clockwise from the back of the map) of one of the eight directions */
 #define DIR8_HEADING(dir) ((dir) << 5)
 
-#endif // GUARD_STRUCT_MAP_UNITS_H
+#endif /* GUARD_STRUCT_MAP_UNITS_H */

@@ -56,7 +56,7 @@ enum FileSelectRow
 #define SAVE_FREE_TEXT 2
 #define SAVE_ALLOC_TEXT 3
 
-/* The screen with the three save slots shown before a game (system/save_game.c): the parties, the cursor
+/* The screen with the three save slots shown before a game (menu/file_select.c): the parties, the cursor
  * and the box with the menu of the selected slot. */
 struct FileSelect
 {

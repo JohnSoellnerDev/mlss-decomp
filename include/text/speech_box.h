@@ -125,7 +125,8 @@
         }                                                       \
     }
 
-/* The box's left edge x, so that the tail is on the box, and the tail inside of the screen (up to tailMax). */
+/* The box's left edge x, so that the tail is on the box, and the tail inside of the screen (up to
+ * tailMax). */
 #define SPEECH_BOX_PLACE_X(x, tailX, cols, flags, tailMax)                               \
     {                                                                                    \
         if (x < 0)                                                                       \
@@ -169,7 +170,8 @@
         }                                                                                \
     }
 
-/* text_box_open with the flags passed as a full word: they are cut to 16 bits before the other arguments are loaded */
+/* text_box_open with the flags passed as a full word: they are cut to 16 bits before the other arguments are
+ * loaded */
 #define TEXT_BOX_OPEN_WORD_FLAGS \
     ((void (*)(struct TextLayer *, u8, s16, s16, u8, u8, u16, u32, u8, u8 **))text_box_open)
 

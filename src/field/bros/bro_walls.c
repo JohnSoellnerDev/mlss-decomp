@@ -10,8 +10,8 @@
 #include "struct/map_tile.h"
 #include "struct/map_units.h"
 
-/* Per direction: the side that counts as blocked when only the back left, back right, front left or front right corner
- * is (enum BoxCorner) */
+/* Per direction: the side that counts as blocked when only the back left, back right, front left or front
+ * right corner is (enum BoxCorner) */
 extern const u8 gTileFacingDirATable[];
 extern const u8 gTileFacingDirBTable[];
 extern const u8 gTileFacingDirCTable[];
@@ -59,9 +59,10 @@ enum BoxCorner
     CORNER_FRONT_RIGHT = 8
 };
 
-/* Whether a corner at the height `z` is in the floor or the block of its tile. On the layers he walks on, he may be a
- * cell below it. If the ground is a slope towards the corner (`inwards`: to the side he would come from), it only counts
- * together with another one. `cutShape` is the slanted block whose slant this corner touches. */
+/* Whether a corner at the height `z` is in the floor or the block of its tile. On the layers he walks on, he
+ * may be a cell below it. If the ground is a slope towards the corner (`inwards`: to the side he would come
+ * from), it only counts together with another one. `cutShape` is the slanted block whose slant this corner
+ * touches. */
 #define LOOK_AT_CORNER(cornerTile, corner, inwards, cutShape)                                        \
     if (obj->slopeDir == 0 && !(cornerTile->layers & obj->layers))                                   \
     {                                                                                                \
@@ -107,8 +108,9 @@ enum BoxCorner
 /* A corner is in a block of this shape */
 #define CORNER_IN(corner, cornerTile, shape) ((inBlocks & corner) && cornerTile->blockShape == shape)
 
-/* Puts a bro on the highest floor below his box and stops his jump there or at a ceiling, then pushes him out of the
- * tiles his corners are in. With cellStep he is put there even if he has not moved, with `force` also in the air. */
+/* Puts a bro on the highest floor below his box and stops his jump there or at a ceiling, then pushes him out
+ * of the tiles his corners are in. With cellStep he is put there even if he has not moved, with `force` also
+ * in the air. */
 void bro_settle_on_tiles(struct FieldObj *obj, u8 cellStep, u8 force)
 {
     struct MapTile *floorTile;
@@ -293,7 +295,8 @@ void bro_settle_on_tiles(struct FieldObj *obj, u8 cellStep, u8 force)
                                         obj->posY - (obj->tileBoxDepth - ONE_PIXEL));
                     }
 
-                    /* of two corners on the same layers the left one goes first, except on a slope to the left */
+                    /* of two corners on the same layers the left one goes first, except on a slope to the
+                     * left */
                     rightLayers = 0;
                     PROBE_AT(obj->posX + TO_RIGHT(obj), obj->posY - TO_BACK(obj));
                     if (JOINS_LAYERS(tile))

@@ -3,8 +3,8 @@
 
 #include "global.h"
 
-/* The collision tile of a map cell: a floor, and above it a block from floor + height to floor + height + top.
- * Heights are in 8 pixels, twice that when `doubled` is set. */
+/* The collision tile of a map cell: a floor, and above it a block from floor + height to floor + height +
+ * top. Heights are in 8 pixels, twice that when `doubled` is set. */
 struct MapTile
 {
     u8 floorSlope : 3; /* 4: rises to the right, 5: to the left, 6: to the back */
@@ -33,8 +33,8 @@ enum TileKind /* MapTile.kind */
     TILE_KIND_NONE = 15 /* not there for the objects */
 };
 
-/* MapTile.floorSlope and MapTile.blockShape. The ones from 8 on are only for blocks: the part of the cell that is
- * solid. */
+/* MapTile.floorSlope and MapTile.blockShape. The ones from 8 on are only for blocks: the part of the cell
+ * that is solid. */
 enum TileShape
 {
     TILE_HARD = 1, /* with TILE_KIND_HARD: stops objects without FieldObj.passesHardFloor */
@@ -73,4 +73,4 @@ static inline u8 tile_open_top(struct MapTile *tile)
 #define MAP_TILE_BLOCK_SHAPE(tile) ((*(u32 *)(tile) << 12) >> 28)
 #define MAP_TILE_SHAPE_MASKED(tile) ((*(u32 *)(tile) & 0xF0000) >> 16)
 
-#endif // GUARD_STRUCT_MAP_TILE_H
+#endif /* GUARD_STRUCT_MAP_TILE_H */

@@ -294,7 +294,8 @@ void gunner_shot_init(struct FieldObj *shot)
     shot->hasShadow = 1;
 }
 
-/* `kind`: 0 comes down after a while, 1 flies straight on. `direction` is also used where the number is just 0 or 1. */
+/* `kind`: 0 comes down after a while, 1 flies straight on. `direction` is also used where the number is just
+ * 0 or 1. */
 void gunner_shot_launch(struct FieldObj *shot, u8 kind)
 {
     struct FieldObjAi *gunnerAi = &shot->u.enemy.body->ai;
@@ -711,8 +712,8 @@ enum CastPhase
     SPELL_FAILED
 };
 
-/* Where the spell leaves the wand of a Magikoopa which faces `facing`. To the right and down the place depends on
- * whether the spell is one that flies (rightY and downY: -6, 0) or fails (0, 10). */
+/* Where the spell leaves the wand of a Magikoopa which faces `facing`. To the right and down the place
+ * depends on whether the spell is one that flies (rightY and downY: -6, 0) or fails (0, 10). */
 #define WAND_PLACE(facing, enemy, x, y, rightY, downY) \
     switch (facing)                                    \
     {                                                  \
@@ -853,8 +854,8 @@ void magikoopa_wave_wand(struct Room *room, struct FieldObj *enemy, struct Enemy
     (steps)->afterWait = enemy_start_stroll;                                   \
     (ai)->steps.next = magikoopa_wander
 
-/* Six in ten spells fail. The others rise, then follow the bro and shrink. Once the bro was away from the Magikoopa and
- * comes near it again, the spell flies straight on. It ends when it has shrunk. */
+/* Six in ten spells fail. The others rise, then follow the bro and shrink. Once the bro was away from the
+ * Magikoopa and comes near it again, the spell flies straight on. It ends when it has shrunk. */
 void magikoopa_run_spell(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     struct FieldObjAi *ai;
@@ -1215,8 +1216,8 @@ static inline u8 bro_dir(struct FieldObj *bro)
     return bro->dir;
 }
 
-/* Whether a bro who is not close looks at the Boo: straight ahead when it is well inside what he sees there, else
- * also diagonally past the edge it is near to. */
+/* Whether a bro who is not close looks at the Boo: straight ahead when it is well inside what he sees there,
+ * else also diagonally past the edge it is near to. */
 u32 boo_bro_faces_quadrant(struct FieldObj *bro, s32 pastFirst, s32 beforeLast, u8 ahead, u8 first, u8 last)
 {
     s32 edge = PIXELS(bro->spriteHeight);

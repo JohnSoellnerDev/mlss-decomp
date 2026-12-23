@@ -120,8 +120,8 @@ void tanoomba_mimic_start(struct Actor *obj)
     }
 }
 
-/* Its tail is an actor of its own: the hammer has to hit it. targetX counts the hops left, targetY is the hero
- * it looks like. */
+/* Its tail is an actor of its own: the hammer has to hit it. targetX counts the hops left, targetY is the
+ * hero it looks like. */
 void tanoomba_mimic_ready(struct Actor *obj)
 {
     struct Actor *child;

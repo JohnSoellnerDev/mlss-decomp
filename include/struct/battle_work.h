@@ -33,8 +33,8 @@ struct DispEntry
 #define UPLOAD_CPU 1
 #define UPLOAD_DMA 2
 
-/* The numbers of a flight (pair_setup.c): the heroes run while A and B are pressed, lose coins on the way and
- * stumble now and then */
+/* The numbers of a flight (battle/bros/flee.c): the heroes run while A and B are pressed, lose coins on the
+ * way and stumble now and then */
 struct FleeTuning
 {
     s32 speedFactor; /* 3 if the hero is at least as fast as the enemies' average, else 2 */

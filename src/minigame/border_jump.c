@@ -54,7 +54,8 @@ extern const u8 gBorderBroRecords[];
 extern const u8 gBorderDirectionAnims[]; /* the first animation of each way to face */
 extern const u8 gBorderTurnerAnims[]; /* those of the turners' states, for the first way to face */
 
-/* Shows a brother (he flickers after a hit), behind the rope or in front of it, by the height of its middle. */
+/* Shows a brother (he flickers after a hit), behind the rope or in front of it, by the height of its
+ * middle. */
 void border_bro_draw(struct BorderBro *bro, s32 ropeY)
 {
     if (bro->hitTime != 0)
@@ -275,7 +276,8 @@ extern const u8 gBorderLuigiPlaceLeftScript[];
 extern const u8 gBorderMarioEnterLeftScript[];
 extern const u8 gBorderLuigiEnterLeftScript[];
 
-/* Makes the game. The first time the brothers stand at the right of the turners, once they have passed at the left. */
+/* Makes the game. The first time the brothers stand at the right of the turners, once they have passed at the
+ * left. */
 struct BorderJump *border_jump_init(struct BorderJump *game, u8 prio, const u8 *tag)
 {
     s32 i;
@@ -581,8 +583,8 @@ static inline void emote_step(struct MiniObj *emote, struct MiniObjList *list)
     }
 }
 
-/* One frame of everything but the talking: the turners, the rope, the brothers (with BORDER_JUMP_JUMP_INPUT Mario
-   jumps with A, Luigi with B), whether the rope hits them, and the other objects. */
+/* One frame of everything but the talking: the turners, the rope, the brothers (with BORDER_JUMP_JUMP_INPUT
+ * Mario jumps with A, Luigi with B), whether the rope hits them, and the other objects. */
 void border_jump_step_objs(struct BorderJump *game)
 {
     s32 ropeX;
@@ -690,8 +692,8 @@ extern const u8 gBorderLuigiLeaveLeftScript[];
                          emote_init(heap_new(sizeof(struct MiniObj), 1, gHeapTagBorderEmote, 0), anim, \
                                     (bro)->base.pos.x, (bro)->base.pos.y - 0x2000, (bro)->base.pos.z))
 
-/* The turners greet the brothers and ask whether they want to jump, and which level; then everyone goes to the rope,
-   or the brothers leave. */
+/* The turners greet the brothers and ask whether they want to jump, and which level; then everyone goes to
+ * the rope, or the brothers leave. */
 void border_jump_menu(struct BorderJump *game)
 {
     s32 i;
@@ -967,8 +969,8 @@ extern const u8 gBorderPracticeRightScript[];
 extern const u8 gBorderPracticeLeftScript[];
 extern const u8 gBorderPracticeBothScript[];
 
-/* The practice: Mario jumps, Luigi jumps, then each over the rope and both together, again and again until they
-   make it. */
+/* The practice: Mario jumps, Luigi jumps, then each over the rope and both together, again and again until
+ * they make it. */
 void border_jump_tutorial(struct BorderJump *game)
 {
     struct KeyRecord *keys = &gSys.keys[0];
@@ -1183,8 +1185,8 @@ void border_jump_tutorial(struct BorderJump *game)
     sprites_step_anims();
 }
 
-/* Plays the chosen level until its pattern is over or a brother has missed three times; then the score or the question
-   whether to try again, and back to the menu. */
+/* Plays the chosen level until its pattern is over or a brother has missed three times; then the score or the
+ * question whether to try again, and back to the menu. */
 void border_jump_play(struct BorderJump *game)
 {
     struct DialogSpot spot0;

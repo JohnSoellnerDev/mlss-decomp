@@ -1,5 +1,5 @@
-/* The room's sprite task (objects and buttons), its triggers, and the star that breaks up the picture before a
- * battle. */
+/* The room's sprite task (objects and buttons), its triggers, and the star that breaks up the picture before
+ * a battle. */
 
 #include "global.h"
 #include "agb/libagbsyscall.h"
@@ -604,11 +604,12 @@ void room_run_triggers(struct Task *task)
 #define ICONS_HIDDEN_Y (-56)
 #define ICON_SWAP_FRAMES 9
 
-/* Where the hammer's head is among the parts of the sprite, for each direction: a hit, one high up, and both for
- * mini Mario */
+/* Where the hammer's head is among the parts of the sprite, for each direction: a hit, one high up, and both
+ * for mini Mario */
 extern const u8 gHammerHeadNodes[];
 
-/* Draws the bros' button icons and the sprites of the map. The hammer's head is brought in front of what it hits. */
+/* Draws the bros' button icons and the sprites of the map. The hammer's head is brought in front of what it
+ * hits. */
 void room_draw_sprites(struct Task *task)
 {
     struct Room *room = (struct Room *)task->parent;
@@ -801,9 +802,9 @@ u16 *room_draw_button(struct Task *task, u16 *oam, u32 broIndex, u32 small)
     return oam;
 }
 
-/* The tile at (x, y) and its heights there: floor, and bottom and top of the block above it (NO_HEIGHT without
- * one). A block whose top is open has no end there if `openTops` is set. Blocks that fill only a part of the
- * cell count in that part; `withSlopes` adds the height of the slopes. */
+/* The tile at (x, y) and its heights there: floor, and bottom and top of the block above it (NO_HEIGHT
+ * without one). A block whose top is open has no end there if `openTops` is set. Blocks that fill only a part
+ * of the cell count in that part; `withSlopes` adds the height of the slopes. */
 struct MapTile *map_tile_heights(struct FieldMap *map, s32 x, s32 y, s32 *floor, s32 *blockBottom,
                                  s32 *blockTop, ByteArg withSlopesArg, ByteArg openTopsArg)
 {

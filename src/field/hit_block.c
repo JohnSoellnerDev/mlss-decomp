@@ -328,7 +328,8 @@ void block_use_up(struct FieldObj *block)
 extern const u8 gObjAnimOffsetTable[];
 extern u8 gBlockBumpOffsets[]; /* not const: its frames are tested as plain bytes */
 
-/* One frame of the block: it bobs, or jumps when it has been hit. When the time for more hits is over it is used up. */
+/* One frame of the block: it bobs, or jumps when it has been hit. When the time for more hits is over it is
+ * used up. */
 void block_step_anim(struct FieldObj *block, u32 frame)
 {
     if (block->u.block.hittable)
