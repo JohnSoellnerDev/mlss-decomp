@@ -43,7 +43,7 @@ void mb_fly_set_palette(struct MbActor *actor);
 void mb_fly_bump(struct MbActor *actor, u8 cell);
 void mb_fly_on_bump(struct MbActor *actor);
 void mb_fly_on_pow(struct MbActor *actor);
-u8 mb_fly_land(struct MbActor *actor);
+bool mb_fly_land(struct MbActor *actor);
 void mb_fly_on_last_one(struct MbActor *actor);
 void mb_fly_setup(struct MbActor *actor);
 void mb_fly_leave_pipe(struct MbActor *actor);

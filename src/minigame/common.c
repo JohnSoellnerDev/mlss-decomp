@@ -116,7 +116,7 @@ void mini_obj_place_sprites(struct MiniObj *obj, u32 camX, u32 camY)
     struct Sprite *spriteA3;
     s32 screenX;
     s32 screenY;
-    s32 height;
+    s32 z;
 
     if (spriteA != NULL)
     {
@@ -147,8 +147,8 @@ void mini_obj_place_sprites(struct MiniObj *obj, u32 camX, u32 camY)
         spriteA3 = obj->sprite;
         if (spriteA3->y > 208)
             spriteA3->x = 376;
-        height = obj->pos.z;
-        obj->sprite->depth = obj->depth - ((height >> 8) - 1024);
+        z = obj->pos.z;
+        obj->sprite->depth = obj->depth - ((z >> 8) - 1024);
     }
 }
 
@@ -309,9 +309,9 @@ bool mini_obj_run_script(struct MiniObj *obj)
                     s32 x = PIXELS(ARG(obj, 0));
                     s32 y = PIXELS(ARG(obj, 1));
                     s32 z = PIXELS(ARG(obj, 2));
-                    u8 four = cmd == MINI_OBJ_CMD_MOVE_EASED;
+                    u8 eased = cmd == MINI_OBJ_CMD_MOVE_EASED;
 
-                    mini_obj_set_move(obj, x, y, z, four);
+                    mini_obj_set_move(obj, x, y, z, eased);
                 }
                 obj->duration = ARG(obj, 3);
                 obj->scriptPos += 4;
@@ -696,8 +696,8 @@ static inline void set_pos(struct MiniObj *obj, s32 x, s32 y, s32 z)
     obj->pos.z = z;
 }
 
-/* The parts start one after the other. The other text needs more room. */
-void number_label_show(struct NumberLabel *number, u8 flagged)
+/* The parts start one after the other. The word for the record needs more room than the one for the score. */
+void number_label_show(struct NumberLabel *number, u8 isRecord)
 {
     s32 i;
     const s16 *script;
@@ -711,7 +711,7 @@ void number_label_show(struct NumberLabel *number, u8 flagged)
         number->parts[i]->script = script;
         number->parts[i]->scriptPos = 0;
     }
-    if (flagged)
+    if (isRecord)
     {
         sprite_set_anim(number->parts[NUMBER_LABEL_TEXT]->sprite, gNumberLabelOtherTextRecords[gSys.lang], 0,
                         NULL, 0);
@@ -826,7 +826,7 @@ void scroller_glide_to(struct Scroller *obj, u32 x, u32 y)
     obj->state = SCROLL_LINEAR;
 }
 
-void scroller_scroll_to(struct Scroller *obj, u32 x, u32 y, u32 frames, u32 phase2)
+void scroller_scroll_to(struct Scroller *obj, u32 x, u32 y, u32 frames, u32 linear)
 {
     obj->startX = obj->x;
     obj->startY = obj->y;
@@ -834,7 +834,7 @@ void scroller_scroll_to(struct Scroller *obj, u32 x, u32 y, u32 frames, u32 phas
     obj->targetY = y;
     obj->length = frames;
     obj->time = 0;
-    if (phase2 == 0)
+    if (!linear)
         obj->state = SCROLL_EASED;
     else
         obj->state = SCROLL_LINEAR;
@@ -859,9 +859,9 @@ void scroller_destroy(void *mem, u32 flags)
         heap_delete(mem);
 }
 
-struct Scroller *scroller_init(struct Scroller *obj, u16 flags)
+struct Scroller *scroller_init(struct Scroller *obj, u16 layers)
 {
-    obj->layers = flags;
+    obj->layers = layers;
     obj->state = SCROLL_IDLE;
     obj->pixelY = 0;
     obj->pixelX = 0;

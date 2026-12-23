@@ -631,7 +631,7 @@ void save_menu_update(struct SaveMenu *obj)
 /* The keys in the menu and in the question about a row. Returns 1 when the menu is to be left, 2 when the
  * game is to be saved: then the save file has the current game already and the pens for the area's name are
  * set up. */
-bool save_menu_input(struct SaveMenu *menu)
+u8 save_menu_input(struct SaveMenu *menu)
 {
     void *room = menu->task.parent;
     u32 **fonts;
@@ -659,7 +659,7 @@ bool save_menu_input(struct SaveMenu *menu)
                 if ((menu->saveFile->slotsUsed >> CUR_SAVE_SLOT) & 1)
                     menu->nextBlock = SAVE_SLOT_FIRST_BLOCK(CUR_SAVE_SLOT);
                 room_write_save(room);
-                save_slot_update(0);
+                save_slot_update(SAVE_SLOT_STORE);
                 gSys.maySleep = 0;
                 gSys.resetCombo = 0;
                 if (save_area_entry(menu->saveFile) == ROOM_MARIO_ALONE)

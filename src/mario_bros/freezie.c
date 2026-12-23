@@ -28,7 +28,7 @@ void mb_freezie_set_speed(struct MbActor *actor)
 
 void mb_freezie_shatter(struct MbActor *actor)
 {
-    actor->untouchable = 1;
+    actor->untouchable = true;
     actor->frame = 4;
     actor->frameTimer = 0;
     actor->vx = 0;
@@ -70,12 +70,12 @@ void mb_freezie_land(struct MbActor *actor)
     cell = gMb.game->tileKindAt(x, y >> 8);
     if (CELL_IS_BACKGROUND(cell))
     {
-        actor->inAir = 1;
+        actor->inAir = true;
         return;
     }
     if (cell == CELL_AIR)
     {
-        actor->inAir = 1;
+        actor->inAir = true;
         return;
     }
     if (CELL_IS_BUMP(cell))
@@ -85,15 +85,15 @@ void mb_freezie_land(struct MbActor *actor)
     }
     if (mb_actor_lift_out(actor, x, y, cell) == 1)
     {
-        actor->inAir = 1;
+        actor->inAir = true;
         return;
     }
-    actor->inAir = 0;
+    actor->inAir = false;
     actor->vy = 0;
 }
 
-/* It is in the middle of a floor: returns 1 when it stops there because the floor is not frozen yet. */
-u8 mb_freezie_find_floor(s16 x, s16 y, struct MbActor *actor, u8 floor)
+/* It is in the middle of a floor: returns true when it stops there because the floor is not frozen yet. */
+bool mb_freezie_find_floor(s16 x, s16 y, struct MbActor *actor, u8 floor)
 {
     struct MbField *field = &gMb.scene->field;
     u8 cell;
@@ -107,11 +107,11 @@ u8 mb_freezie_find_floor(s16 x, s16 y, struct MbActor *actor, u8 floor)
             actor->frame = 3;
             actor->state = FREEZIE_STOP;
             m4a_song_start(SONG_FREEZIE_STOP);
-            return 1;
+            return true;
         }
         field->frozenFloors |= floor;
     }
-    return 0;
+    return false;
 }
 
 /* FREEZIE_SETUP. When all floors are frozen it is removed, but set up nevertheless. */
@@ -134,8 +134,8 @@ void mb_freezie_setup(struct MbActor *actor)
     actor->boxY = 8;
     actor->boxW = 8;
     actor->boxH = 6;
-    actor->untouchable = 1;
-    actor->onBack = 0;
+    actor->untouchable = true;
+    actor->onBack = false;
     actor->tile = 0x238;
     actor->frame = 1;
     actor->palette = 13;
@@ -162,7 +162,7 @@ void mb_freezie_leave_pipe(struct MbActor *actor)
     if (mb_enemy_leave_pipe(actor))
     {
         actor->priority = 2;
-        actor->untouchable = 0;
+        actor->untouchable = false;
         actor->state = FREEZIE_WALK;
         m4a_song_start(SONG_ROLLS_OUT);
     }
@@ -190,21 +190,21 @@ void mb_freezie_walk(struct MbActor *actor)
         if (actor->edgeTimer == 0)
         {
             actor->edgeTimer = 8;
-            actor->untouchable = 1;
+            actor->untouchable = true;
         }
         else
         {
             actor->edgeTimer--;
             if (actor->edgeTimer == 0)
             {
-                actor->untouchable = 0;
+                actor->untouchable = false;
                 x = mb_wrap_x(x, vx);
             }
         }
     }
     else
     {
-        actor->untouchable = 0;
+        actor->untouchable = false;
         x = mb_wrap_x(x, vx);
     }
     y += vy;
@@ -225,7 +225,7 @@ void mb_freezie_walk(struct MbActor *actor)
     {
         actor->vy = -0x1B0;
         actor->priority = 3;
-        actor->untouchable = 1;
+        actor->untouchable = true;
         actor->state = FREEZIE_ENTER_PIPE;
         mb_pipe_open_lower(actor);
     }
@@ -310,7 +310,7 @@ void mb_freezie_burst(struct MbActor *actor)
         {
             if ((gMb.scene->field.frozenFloors & ALL_FLOORS_FROZEN) != ALL_FLOORS_FROZEN)
             {
-                actor->untouchable = 1;
+                actor->untouchable = true;
                 actor->frame = 0;
                 actor->timer = 255;
                 actor->state = FREEZIE_GONE;
@@ -508,7 +508,7 @@ void mb_freezie_freeze_floor(struct MbActor *actor)
         field->frozenFloors = frozen;
         if ((field->frozenFloors & ALL_FLOORS_FROZEN) != ALL_FLOORS_FROZEN)
         {
-            actor->untouchable = 1;
+            actor->untouchable = true;
             actor->frame = 0;
             actor->timer = 255;
             actor->state = FREEZIE_GONE;

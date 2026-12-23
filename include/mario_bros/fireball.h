@@ -48,6 +48,6 @@ void mb_fireball_die(struct MbActor *actor);
 void mb_fireball_animate_fly(struct MbActor *actor);
 void mb_fireball_draw(struct MbActor *actor);
 void mb_fireball_update(struct MbActor *actor);
-u8 mb_fireball_spawn_at(u8 kind, struct MbPlayer *player);
+bool mb_fireball_spawn_at(u8 kind, struct MbPlayer *player);
 
 #endif /* GUARD_MARIO_BROS_FIREBALL_H */

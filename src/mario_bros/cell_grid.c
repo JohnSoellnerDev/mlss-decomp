@@ -76,6 +76,6 @@ void mb_reset_players(void)
         gMb.game->lives[i] = 3;
         gMb.game->continueQueue[i] = 0;
     }
-    gMb.game->redrawPanel = 0;
+    gMb.game->redrawPanel = false;
     gMb.game->playersOver = 0;
 }

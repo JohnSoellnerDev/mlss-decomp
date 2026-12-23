@@ -53,20 +53,20 @@ void mb_fly_bump(struct MbActor *actor, u8 cell)
         else
             actor->timer = 194;
         actor->vy = -0xE0;
-        actor->onBack = 1;
+        actor->onBack = true;
         actor->tile = 0x1B2;
         actor->frame = 0;
         if (cell >= CELL_BUMP_LEFT && cell <= CELL_BUMP_LEFT + 1)
         {
             actor->vx = -0x80;
-            actor->hFlip = 1;
-            actor->goesRight = 1;
+            actor->hFlip = true;
+            actor->goesRight = true;
         }
         else if (cell >= CELL_BUMP_RIGHT && cell <= CELL_BUMP_RIGHT + 1)
         {
             actor->vx = 0x80;
-            actor->hFlip = 0;
-            actor->goesRight = 0;
+            actor->hFlip = false;
+            actor->goesRight = false;
         }
         else
         {
@@ -82,17 +82,17 @@ void mb_fly_bump(struct MbActor *actor, u8 cell)
     {
         actor->state = FLY_TURNED_UP;
         actor->vy = -0xE0;
-        actor->onBack = 0;
+        actor->onBack = false;
         actor->tile = 0x1AE;
         if (cell >= CELL_BUMP_LEFT && cell <= CELL_BUMP_LEFT + 1)
         {
-            actor->hFlip = 0;
-            actor->goesRight = 0;
+            actor->hFlip = false;
+            actor->goesRight = false;
         }
         else if (cell >= CELL_BUMP_RIGHT && cell <= CELL_BUMP_RIGHT + 1)
         {
-            actor->hFlip = 1;
-            actor->goesRight = 1;
+            actor->hFlip = true;
+            actor->goesRight = true;
         }
         else
         {
@@ -102,9 +102,9 @@ void mb_fly_bump(struct MbActor *actor, u8 cell)
         mb_fly_set_palette(actor);
         actor->frame = 1;
     }
-    actor->inAir = 1;
+    actor->inAir = true;
     actor->frameTimer = 0;
-    actor->untouchable = 0;
+    actor->untouchable = false;
     actor->edgeTimer = 0;
     m4a_song_start(SONG_BUMP);
 }
@@ -129,7 +129,7 @@ void mb_fly_on_pow(struct MbActor *actor)
         else
             actor->timer = 194;
         actor->vy = -0xE0;
-        actor->onBack = 1;
+        actor->onBack = true;
         actor->tile = 0x1B2;
         actor->hFlip ^= 1;
         if (actor->vx < 0)
@@ -142,19 +142,19 @@ void mb_fly_on_pow(struct MbActor *actor)
     {
         actor->state = FLY_TURNED_UP;
         actor->vy = -0xE0;
-        actor->onBack = 0;
+        actor->onBack = false;
         actor->tile = 0x1AE;
         actor->hFlip = actor->goesRight;
         mb_fly_set_speed(actor);
         mb_fly_set_palette(actor);
         actor->frame = 1;
     }
-    actor->inAir = 1;
+    actor->inAir = true;
     actor->frameTimer = 0;
 }
 
-/* Lands the fly: moves it to the top of the floor under its feet and returns 1; 0 when there is only air. */
-u8 mb_fly_land(struct MbActor *actor)
+/* Lands the fly: moves it to the top of the floor under its feet and returns true; false when there is only air. */
+bool mb_fly_land(struct MbActor *actor)
 {
     s32 x = actor->x;
     s32 y = actor->y;
@@ -165,35 +165,35 @@ u8 mb_fly_land(struct MbActor *actor)
     cell = gMb.game->tileKindAt(x, y >> 8);
     if (CELL_IS_BACKGROUND(cell) || cell == CELL_AIR)
     {
-        actor->inAir = 1;
-        return 0;
+        actor->inAir = true;
+        return false;
     }
     if (CELL_IS_BUMP(cell))
     {
         mb_fly_bump(actor, cell);
-        return 0;
+        return false;
     }
     if (CELL_IS_POW(cell))
     {
         if (CELL_IS_POW_BOTTOM(cell))
         {
-            actor->inAir = 1;
-            return 0;
+            actor->inAir = true;
+            return false;
         }
     }
     else if (cell > CELL_SOLID_LAST)
     {
-        actor->inAir = 1;
-        return 0;
+        actor->inAir = true;
+        return false;
     }
     if (mb_actor_lift_out(actor, x, y, cell) == 1)
     {
-        actor->inAir = 1;
-        return 0;
+        actor->inAir = true;
+        return false;
     }
-    actor->inAir = 0;
+    actor->inAir = false;
     actor->vy = 0;
-    return 1;
+    return true;
 }
 
 void mb_fly_on_last_one(struct MbActor *actor)
@@ -211,8 +211,8 @@ void mb_fly_setup(struct MbActor *actor)
     actor->boxY = 8;
     actor->boxW = 6;
     actor->boxH = 6;
-    actor->untouchable = 1;
-    actor->onBack = 0;
+    actor->untouchable = true;
+    actor->onBack = false;
     actor->tile = 0x1AC;
     mb_fly_set_palette(actor);
     actor->priority = 3;
@@ -231,8 +231,8 @@ void mb_fly_leave_pipe(struct MbActor *actor)
     if (mb_enemy_leave_pipe(actor))
     {
         actor->priority = 2;
-        actor->untouchable = 0;
-        actor->inAir = 1;
+        actor->untouchable = false;
+        actor->inAir = true;
         actor->state = FLY_JUMP;
         m4a_song_start(SONG_FIGHTER_FLY);
     }
@@ -255,20 +255,20 @@ void mb_fly_jump(struct MbActor *actor)
             actor->edgeTimer--;
             if (actor->edgeTimer == 0)
             {
-                actor->untouchable = 0;
+                actor->untouchable = false;
                 x = mb_wrap_x(x, vx);
             }
         }
         else
         {
             actor->edgeTimer = 8;
-            actor->untouchable = 1;
+            actor->untouchable = true;
         }
     }
     else
     {
         actor->edgeTimer = 0;
-        actor->untouchable = 0;
+        actor->untouchable = false;
         x = mb_wrap_x(x, vx);
     }
     y += vy;
@@ -320,7 +320,7 @@ void mb_fly_rest(struct MbActor *actor)
             {
                 actor->vy = -0x1B0;
                 actor->priority = 3;
-                actor->untouchable = 1;
+                actor->untouchable = true;
                 actor->state = FLY_ENTER_PIPE;
                 actor->vx = gFlySpeed[0][actor->goesRight];
             }
@@ -403,7 +403,7 @@ void mb_fly_on_back(struct MbActor *actor)
         mb_fly_set_palette(actor);
         actor->goesRight ^= 1;
         actor->hFlip = actor->goesRight;
-        actor->onBack = 0;
+        actor->onBack = false;
         mb_fly_set_speed(actor);
         mb_fly_set_jump_speed(actor);
         actor->tile = 0x1AC;
@@ -411,7 +411,7 @@ void mb_fly_on_back(struct MbActor *actor)
         actor->frameTimer = 0;
         actor->state = FLY_JUMP;
     }
-    actor->untouchable = 0;
+    actor->untouchable = false;
 }
 
 /* FLY_TURNED_UP */

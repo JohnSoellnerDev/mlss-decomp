@@ -295,7 +295,7 @@ static inline struct ChuckolaBro *bro_init_at(struct ChuckolaBro *bro, u32 kind,
 
 /* Places a brother at his end of the line, and turns him. After a hit he blinks and shows animation anim + 1
  * until hitTime is over. */
-void chuckola_bro_place(struct ChuckolaBro *bro, u32 mode, u32 angle, struct Vec3 *center, u32 anim)
+void chuckola_bro_place(struct ChuckolaBro *bro, u32 moved, u32 angle, struct Vec3 *center, u32 anim)
 {
     s32 distance = bro->distance;
 
@@ -320,11 +320,11 @@ void chuckola_bro_place(struct ChuckolaBro *bro, u32 mode, u32 angle, struct Vec
             mini_obj_show(&bro->base);
         }
     }
-    else if (mode != bro->base.prevAnim)
+    else if (moved != bro->base.prevAnim)
     {
         sprite_set_anim(bro->base.sprite, anim, 0, NULL, 0);
-        bro->base.anim = mode;
-        if (mode == 0)
+        bro->base.anim = moved;
+        if (!moved)
             bro->base.sprite->flags.hold = 1;
     }
 }
@@ -378,7 +378,7 @@ struct ChuckolaPair *chuckola_pair_init(struct ChuckolaPair *pair, struct MiniOb
 }
 
 /* Places the brothers, their barriers and the line around the middle of the pair. */
-void chuckola_pair_place(struct ChuckolaPair *pair, u32 mode)
+void chuckola_pair_place(struct ChuckolaPair *pair, u32 moved)
 {
     u32 barrier = CHUCKOLA_BRO_BARRIER;
     s32 side;
@@ -389,7 +389,7 @@ void chuckola_pair_place(struct ChuckolaPair *pair, u32 mode)
 
     for (side = 0; side < 2; side++)
     {
-        chuckola_bro_place(pair->bros[side], mode, pair->angle + 128, &pair->pos,
+        chuckola_bro_place(pair->bros[side], moved, pair->angle + 128, &pair->pos,
                            CHUCKOLA_ANIM_MARIO + side * 2);
         vec3_copy(&pair->barriers[side]->pos, &pair->bros[side]->base.pos);
         if (pair->bros[side]->flags & barrier)

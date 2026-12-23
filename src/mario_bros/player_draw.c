@@ -42,17 +42,17 @@ void mb_player_choose_pose(struct MbPlayer *player)
     if (comboTimer != 0)
         comboTimer--;
     player->comboTimer = comboTimer;
-    player->safe = FALSE;
+    player->safe = false;
     if (safeTimer != 0)
     {
         safeTimer--;
         player->safeTimer = safeTimer;
-        player->safe = TRUE;
+        player->safe = true;
         hidden = (gSafeBlinkMasks[safeTimer >> 4] & safeTimer) != 0;
     }
     else if (hidden)
     {
-        hidden = FALSE;
+        hidden = false;
     }
     player->hidden = hidden;
     if (state > PLAYER_BUBBLE)
@@ -238,8 +238,8 @@ void mb_draw_sign_player(struct MbSprite *sprite, struct MbPlayer *player)
 {
     sprite->x = (player->signX >> 8) - player->cameraX;
     sprite->y = (player->signY >> 8) - player->cameraY;
-    sprite->hFlip = FALSE;
-    sprite->vFlip = FALSE;
+    sprite->hFlip = false;
+    sprite->vFlip = false;
     sprite->palette = 15;
     sprite->priority = 0;
     sprite->objMode = 0;
@@ -306,8 +306,8 @@ void mb_draw_clear(void)
     sprite.shape = OAM_SHAPE_TALL;
     sprite.size = 0;
     sprite.palette = 10;
-    sprite.hFlip = FALSE;
-    sprite.vFlip = FALSE;
+    sprite.hFlip = false;
+    sprite.vFlip = false;
     sprite.priority = 0;
     sprite.objMode = 0;
     sprite.x = 96;
@@ -363,8 +363,8 @@ void mb_player_draw_lives(struct MbPlayer *player)
         digits[0] = gMb.game->lives[player->id] % 10;
         sprite.x = (player->x >> 8) - gMb.scroll[1].x - 12;
         sprite.y = y;
-        sprite.hFlip = FALSE;
-        sprite.vFlip = FALSE;
+        sprite.hFlip = false;
+        sprite.vFlip = false;
         sprite.palette = player->palette;
         sprite.tile = LIVES_FACE_TILE;
         sprite.priority = 0;
@@ -413,8 +413,8 @@ void mb_players_draw_caps(void)
             else
                 oam->x = gBattleCapX[player->id];
             oam->matrixNum = 0;
-            oam->vFlip = 0;
-            oam->hFlip = 0;
+            oam->vFlip = false;
+            oam->hFlip = false;
             oam->size = 1;
             oam->tile = CAP_TILE;
             oam->priority = 0;
@@ -508,8 +508,8 @@ void mb_player_draw(struct MbPlayer *player)
             oam->shape = gCloseSprites[n++];
             oam->x = x + gCloseSprites[n++];
             oam->matrixNum = 0;
-            oam->vFlip = 0;
-            oam->hFlip = 0;
+            oam->vFlip = false;
+            oam->hFlip = false;
             oam->size = 0;
             oam->tile = gCloseSprites[n++];
             oam->priority = priority;

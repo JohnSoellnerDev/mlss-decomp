@@ -314,7 +314,7 @@ void file_select_update(struct FileSelect *obj)
                 {
                     CUR_SAVE_SLOT = COPY_TARGET(obj);
                     obj->slot = COPY_TARGET(obj);
-                    save_slot_update(1);
+                    save_slot_update(SAVE_SLOT_ERASE);
                 }
                 CUR_SAVE_SLOT = 0;
                 obj->slotsUsed = obj->save->slotsUsed;
@@ -406,7 +406,7 @@ void file_select_update(struct FileSelect *obj)
             {
                 obj->timer |= TIMER_WRITES;
                 CUR_SAVE_SLOT = obj->slot;
-                save_slot_update(1);
+                save_slot_update(SAVE_SLOT_ERASE);
                 obj->nextBlock = 0;
                 sound_dma_reset();
             }
@@ -416,7 +416,7 @@ void file_select_update(struct FileSelect *obj)
                 CUR_SAVE_SLOT = COPY_TARGET(obj);
                 CpuCopy16(&obj->save->slots[obj->slot].data, &obj->save->slots[COPY_TARGET(obj)].data,
                           sizeof(struct SaveData));
-                save_slot_update(2);
+                save_slot_update(SAVE_SLOT_REFRESH);
                 obj->nextBlock = 0;
                 sound_dma_reset();
             }

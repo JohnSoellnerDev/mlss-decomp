@@ -1,6 +1,7 @@
 /* The trash can in a battle between two players. Its lid opens and closes; who is thrown into it finds something that
  * helps him, but he cannot jump out again for five seconds. */
 
+#include "mario_bros/player_motion.h"
 #include "mario_bros/trash_can.h"
 #include "mario_bros/actor_slots.h"
 #include "mario_bros/battle_result.h"
@@ -25,7 +26,7 @@ void mb_trash_can_bounce(struct MbActor *actor)
 {
     if (!actor->inAir)
     {
-        actor->inAir = TRUE;
+        actor->inAir = true;
         actor->vy = -CAN_BOUNCE_SPEED;
         m4a_song_start(SONG_CAN);
     }
@@ -43,11 +44,11 @@ void mb_trash_can_init(struct MbActor *actor)
     }
     work = actor->work.can;
     work->unused0 = 0;
-    work->hasItem = FALSE;
+    work->hasItem = false;
     work->wobble = WOBBLE_NONE;
     work->inside = NULL;
     work->onLid = NULL;
-    work->opened = FALSE;
+    work->opened = false;
     work->timer = LID_FRAMES;
     actor->x = 123 << 8;
     actor->y = 456 << 8;
@@ -80,7 +81,7 @@ void mb_trash_can_fall(struct MbActor *actor)
         {
             if (CELL_IS_BUMP(cell))
             {
-                actor->inAir = TRUE;
+                actor->inAir = true;
                 actor->vy = -CAN_BOUNCE_SPEED;
                 m4a_song_start(SONG_CAN);
             }
@@ -96,7 +97,7 @@ void mb_trash_can_fall(struct MbActor *actor)
                 } while (cell == floor);
                 if (actor->inAir)
                     m4a_song_start(SONG_CAN);
-                actor->inAir = FALSE;
+                actor->inAir = false;
                 actor->vy = 0;
             }
         }
@@ -130,14 +131,14 @@ void mb_trash_can_wait(struct MbActor *actor)
             if (distance <= 0x4000 && player->helpless)
             {
                 picture = CAN_OPEN;
-                work->opened = TRUE;
+                work->opened = true;
             }
         }
     }
     if (work->opened && actor->tile == CAN_OPEN && picture == CAN_CLOSED)
     {
         work->timer = LID_FRAMES;
-        work->opened = FALSE;
+        work->opened = false;
     }
     else if (gMb.phase == BATTLE_PLAY && picture == CAN_CLOSED)
     {
@@ -180,13 +181,13 @@ void mb_trash_can_catch(struct MbActor *actor)
     {
         player->vy = 0;
         player->y = canY;
-        player->hidden = TRUE;
+        player->hidden = true;
         actor->goesRight = player->goesRight;
         actor->timer = 0;
         actor->state++;
         player->state = PLAYER_FINISHED;
         m4a_song_start(SONG_CAN);
-        work->hasItem = TRUE;
+        work->hasItem = true;
     }
 }
 
@@ -385,17 +386,17 @@ void mb_trash_can_occupied(struct MbActor *actor)
         mb_player_set_posture(player, POSTURE_STAND);
         if (work->hasItem)
             mb_can_give_item(actor, player);
-        work->hasItem = FALSE;
+        work->hasItem = false;
         player->state = PLAYER_WALK;
         player->airMode = AIR_JUMP;
-        player->untouchable = TRUE;
+        player->untouchable = true;
         player->safeTimer = 127;
-        player->helpless = FALSE;
-        player->hidden = FALSE;
+        player->helpless = false;
+        player->hidden = false;
         if (charged)
         {
-            player->vy = -0x492;
-            charged = FALSE;
+            player->vy = -RUN_JUMP_SPEED;
+            charged = false;
             if (player->holds != HOLDS_NOTHING)
                 player->airMode = AIR_JUMP;
             else
@@ -403,7 +404,7 @@ void mb_trash_can_occupied(struct MbActor *actor)
         }
         else
         {
-            player->vy = -0x410;
+            player->vy = -JUMP_SPEED;
         }
         m4a_song_start(SONG_JUMP);
         player->vx = 0;
@@ -436,7 +437,7 @@ void mb_trash_can_occupied(struct MbActor *actor)
             {
                 if (!charged)
                     m4a_song_start(SONG_CHARGED);
-                charged = TRUE;
+                charged = true;
                 player->spinTimer = 0;
                 player->spinFrame = 0;
                 chargeTimer = 0;
@@ -465,7 +466,7 @@ void mb_trash_can_let_out(struct MbActor *actor)
     if (player->vy >= 0)
     {
         player->priority = 1;
-        player->untouchable = FALSE;
+        player->untouchable = false;
     }
     timer++;
     if (timer > 47)
@@ -558,7 +559,7 @@ void mb_trash_can_update(struct MbActor *actor)
         sprite.x = (actor->x >> 8) - gMb.scroll[1].x + 4;
         sprite.y = (actor->y >> 8) - gMb.scroll[1].y - 8;
         sprite.hFlip = player->facesRight;
-        sprite.vFlip = FALSE;
+        sprite.vFlip = false;
         sprite.palette = player->palette;
         sprite.tile = 0;
         if (player->size <= SIZE_SMALL)

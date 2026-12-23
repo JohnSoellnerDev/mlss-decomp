@@ -400,14 +400,14 @@ s32 cart_play_step_run(struct CartPlayStep *step, struct CartGame *game)
 
     case PLAY_QUIT_ASK:
         result = dialog_update(game->window);
-        if (result != -1)
+        if (result != DIALOG_BUSY)
         {
             dialog_close(game->window, 0);
-            if (result == 1)
+            if (result == DIALOG_YES)
             {
                 step->base.state = PLAY_LEAVE;
             }
-            else if (result == 2 || result == 999)
+            else if (result == DIALOG_NO || result == DIALOG_CANCEL)
             {
                 REG_BUF_DISPCNT &= ~DISPCNT_BG0_ON;
                 step->base.state++;

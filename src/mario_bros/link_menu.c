@@ -37,12 +37,12 @@ void mb_link_to_title(void)
     gMb.mainPhase = MAIN_PHASE_SETUP;
     gMb.dispatchStep = 0;
     gMb.phase = 0;
-    gMb.resetLocked = FALSE;
-    gMb.sleepLocked = FALSE;
+    gMb.resetLocked = false;
+    gMb.sleepLocked = false;
     if (gMb.soundOff)
     {
         m4a_sound_vsync_on();
-        gMb.soundOff = FALSE;
+        gMb.soundOff = false;
     }
     if (gMb.scene != NULL)
     {
@@ -66,8 +66,8 @@ void mb_link_fail(void)
     gMb.bldcnt = BLDCNT_TGT1_BG2 | BLDCNT_TGT1_BD | BLDCNT_EFFECT_DARKEN;
     gMb.bldy = 4;
     gMb.phase = LINK_PHASE_ERROR;
-    gMb.resetLocked = FALSE;
-    gMb.sleepLocked = FALSE;
+    gMb.resetLocked = false;
+    gMb.sleepLocked = false;
 }
 
 /* Copies the program for the other consoles to EWRAM, because its parameters are written into it. This console
@@ -91,7 +91,7 @@ void mb_link_init_options(void)
     for (i = 0; i < gMbPlayerCount; i++)
         title->handicaps[i] = 0;
     title->level = 0;
-    title->fireballs = FALSE;
+    title->fireballs = false;
     title->optionRow = LINK_ROW_LEVEL;
     title->handicapPlayer = 0;
     gMb.waitTimer = 0;
@@ -313,10 +313,10 @@ void mb_link_menu_init(void)
     title->paletteFrame = 0;
     title->chosenPalette = 0;
     title->chosenPaletteTimer = 0;
-    title->badgeDimmed = FALSE;
+    title->badgeDimmed = false;
     title->badgeTimer = 0;
     gMb.phase++;
-    gMb.resetLocked = FALSE;
+    gMb.resetLocked = false;
     REG_BLDCNT = gMb.bldcnt = BLDCNT_TGT1_BG_ALL | BLDCNT_TGT1_OBJ | BLDCNT_EFFECT_DARKEN | BLDCNT_TGT2_BG0 |
                               BLDCNT_TGT2_BG1 | BLDCNT_TGT2_BG2 | BLDCNT_TGT2_BG3;
     REG_BLDY = gMb.bldy = 4;
@@ -328,12 +328,12 @@ void mb_link_menu_init(void)
     gMbMultiBoot.serverType = MULTIBOOT_SERVER_TYPE_NORMAL;
     multi_boot_init(&gMbMultiBoot);
     gMbLinkState = LINK_STATE_CHILD;
-    gMb.soundOff = FALSE;
+    gMb.soundOff = false;
     gMb.ie = IRQ_VBLANK | IRQ_SERIAL;
     REG_IE = IRQ_VBLANK;
     REG_IE |= IRQ_SERIAL;
     REG_DISPSTAT = DISPSTAT_VBLANK_IRQ;
-    gMb.soundStopped = FALSE;
+    gMb.soundStopped = false;
     mb_title_draw_letters();
     gMb.dispcnt &= ~DISPCNT_FORCED_BLANK;
     REG_DISPCNT = gMb.dispcnt;
@@ -365,11 +365,11 @@ void mb_link_check_cable(void)
             REG_SIOCNT |= SIO_IRQ_ENABLE;
             gMb.ie |= IRQ_SERIAL;
             REG_IE |= IRQ_SERIAL;
-            found = FALSE;
+            found = false;
             for (i = 0; i < LINK_PLAYERS_MAX; i++)
             {
                 if (gMbPartnerWords[i] != 0)
-                    found = TRUE;
+                    found = true;
             }
             if (found)
             {
@@ -474,8 +474,8 @@ void mb_link_find_players(void)
             }
             BOOT_FLAGS |= count & BOOT_FLAG_PLAYERS;
             gMbPlayerCount = count + 1;
-            gMb.resetLocked = TRUE;
-            gMb.sleepLocked = TRUE;
+            gMb.resetLocked = true;
+            gMb.sleepLocked = true;
             REG_SIOCNT &= ~SIO_IRQ_ENABLE;
             gMb.ie &= ~IRQ_SERIAL;
             REG_IE &= ~IRQ_SERIAL;
@@ -495,8 +495,8 @@ void mb_link_boot_press_start(void)
                      BLDCNT_TGT2_BG2 | BLDCNT_TGT2_BG3;
         gMb.bldy = 4;
         gMb.phase = LINK_PHASE_FIND_PLAYERS;
-        gMb.resetLocked = FALSE;
-        gMb.sleepLocked = FALSE;
+        gMb.resetLocked = false;
+        gMb.sleepLocked = false;
         gMb.ie |= IRQ_SERIAL;
         REG_IE |= IRQ_SERIAL;
     }
@@ -545,8 +545,8 @@ void mb_link_boot_options(void)
         gMb.bldcnt = BLDCNT_TGT1_BG_ALL | BLDCNT_EFFECT_DARKEN;
         gMb.bldy = 4;
         gMb.phase = LINK_PHASE_FIND_PLAYERS;
-        gMb.resetLocked = FALSE;
-        gMb.sleepLocked = FALSE;
+        gMb.resetLocked = false;
+        gMb.sleepLocked = false;
         gMb.ie |= IRQ_SERIAL;
         REG_IE |= IRQ_SERIAL;
     }
@@ -583,8 +583,8 @@ void mb_link_boot_options(void)
             mb_link_draw_message(LINK_MESSAGE_TRANSMITTING, 96);
             gMb.phase++;
             m4a_mplay_all_stop();
-            gMb.soundPending = TRUE;
-            gMb.soundOff = TRUE;
+            gMb.soundPending = true;
+            gMb.soundOff = true;
         }
     }
 }
@@ -594,9 +594,9 @@ void mb_link_boot_send(void)
     multi_boot_start_master(&gMbMultiBoot, (const u8 *)EWRAM_START + MULTIBOOT_HEADER_SIZE,
                             gMbBootProgramSize - MULTIBOOT_HEADER_SIZE, 4, 1);
     multi_boot_main(&gMbMultiBoot);
-    gMb.soundStopped = TRUE;
+    gMb.soundStopped = true;
     gMb.phase++;
-    gMb.resetLocked = TRUE;
+    gMb.resetLocked = true;
 }
 
 /* Sends the program and starts it on this console, too. */
@@ -626,7 +626,7 @@ void mb_link_boot_wait(void)
     }
 }
 
-/* TRUE if this console is not the parent any more, because the cable was plugged in again the other way round */
+/* true if this console is not the parent any more, because the cable was plugged in again the other way round */
 u8 mb_link_parent_lost(void)
 {
     if (REG_SIO_MULTI->sd)
@@ -635,10 +635,10 @@ u8 mb_link_parent_lost(void)
         {
             gMb.waitTimer = 1;
             mb_link_fail();
-            return TRUE;
+            return true;
         }
     }
-    return FALSE;
+    return false;
 }
 
 /* After a second the players are counted again. If nobody left, the parent asks for the game codes. */
@@ -710,8 +710,8 @@ void mb_link_check_game_code(void)
         gMb.bldcnt = 0;
         gMb.bldy = 16;
         gMb.phase = LINK_PHASE_PRESS_START;
-        gMb.resetLocked = TRUE;
-        gMb.sleepLocked = TRUE;
+        gMb.resetLocked = true;
+        gMb.sleepLocked = true;
         m4a_song_start(SONG_CONFIRM);
         REG_SIOMLT_SEND = gMbPlayerCount;
     }
@@ -811,7 +811,7 @@ void mb_link_choose_options(void)
 
     mb_title_draw_letters();
     mb_sprite_add_list(gTitleSigns[gMbGameKind], SIGN_X, SIGN_Y);
-    if (mb_link_parent_lost() == TRUE)
+    if (mb_link_parent_lost() == true)
     {
         if (gMbGameKind == GAME_BATTLE)
         {
@@ -913,7 +913,7 @@ void mb_link_wait_for_start(void)
     mb_draw_press_start(132);
     mb_title_draw_letters();
     mb_sprite_add_list(gTitleSigns[gMbGameKind], SIGN_X, SIGN_Y);
-    if (mb_link_parent_lost() == TRUE)
+    if (mb_link_parent_lost() == true)
         return;
     keys = 0;
     for (i = 1; i < gMbPlayerCount; i++)
@@ -954,7 +954,7 @@ static inline void start_game(void)
         BOOT_BG_TILES = gBattleBgTiles;
         BOOT_FLAGS = gMbPlayerCount | (gMbGameKind << 5);
         m4a_sound_vsync_off();
-        gMb.soundStopped = TRUE;
+        gMb.soundStopped = true;
         REG_IME = 0;
         REG_IF = 0xFFFF;
         if (gMb.scene != NULL)

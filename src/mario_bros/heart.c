@@ -86,7 +86,7 @@ void mb_heart_update(struct MbActor *actor)
     {
         if (player->size <= SIZE_SMALL)
         {
-            player->untouchable = 1;
+            player->untouchable = true;
             player->nextState = player->state;
             player->state = PLAYER_GROW;
             player->flashFrame = 1;

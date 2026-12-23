@@ -59,8 +59,8 @@ void mb_title_draw_letters(void)
             oam->shape = OAM_SHAPE_SQUARE;
             oam->x = title->letters[i].x;
             oam->matrixNum = 0;
-            oam->vFlip = 0;
-            oam->hFlip = 0;
+            oam->vFlip = false;
+            oam->hFlip = false;
             oam->size = 2;
             oam->tile = gTitleLetterTiles[i * LETTER_FRAMES + frame];
             oam->priority = 0;
@@ -111,8 +111,8 @@ void mb_draw_press_start(u8 y)
             oam->shape = OAM_SHAPE_SQUARE;
             oam->x = gPressStartLetters[i][0] + 76;
             oam->matrixNum = 0;
-            oam->vFlip = 0;
-            oam->hFlip = 0;
+            oam->vFlip = false;
+            oam->hFlip = false;
             oam->size = 0;
             oam->tile = gPressStartLetters[i][1];
             oam->priority = 0;
@@ -130,19 +130,19 @@ void mb_title_init_bros(void)
     title->bros[0].y = BRO_FLOOR_Y;
     title->bros[0].vx = 0;
     title->bros[0].vy = 0;
-    title->bros[0].airborne = FALSE;
+    title->bros[0].airborne = false;
     title->bros[0].frame = 2;
     title->bros[0].frameTimer = 0;
-    title->bros[0].facesRight = TRUE;
+    title->bros[0].facesRight = true;
     title->bros[0].palette = 0;
     title->bros[1].x = 224 << 8;
     title->bros[1].y = BRO_FLOOR_Y;
     title->bros[1].vx = 0;
     title->bros[1].vy = 0;
-    title->bros[1].airborne = FALSE;
+    title->bros[1].airborne = false;
     title->bros[1].frame = 2;
     title->bros[1].frameTimer = 0;
-    title->bros[1].facesRight = FALSE;
+    title->bros[1].facesRight = false;
     title->bros[1].palette = 1;
 }
 
@@ -164,7 +164,7 @@ void mb_title_move_bro(u8 bro)
     {
         y = BRO_FLOOR_Y;
         vy = 0;
-        title->bros[bro].airborne = FALSE;
+        title->bros[bro].airborne = false;
     }
     if (timer == 140)
     {
@@ -173,13 +173,13 @@ void mb_title_move_bro(u8 bro)
     else if (timer == 156 || timer == 196)
     {
         vy = -0x500;
-        title->bros[bro].airborne = TRUE;
+        title->bros[bro].airborne = true;
         m4a_song_start(SONG_JUMP);
     }
     else if (timer == 236)
     {
         vy = -0x500;
-        title->bros[bro].airborne = TRUE;
+        title->bros[bro].airborne = true;
         vx = 0;
         m4a_song_start(SONG_JUMP);
     }
@@ -247,7 +247,7 @@ void mb_title_draw_bro(u8 bro)
     oam->shape = OAM_SHAPE_TALL;
     oam->x = x;
     oam->matrixNum = 0;
-    oam->vFlip = 0;
+    oam->vFlip = false;
     oam->hFlip = title->bros[bro].facesRight;
     oam->size = 2;
     oam->tile = title->bros[bro].frame * 2 + 408;
@@ -294,11 +294,11 @@ void mb_title_init(void)
     gMb.scroll[2].y = 0;
     mb_bg_scroll_to_regs();
     gMb.phase++;
-    gMb.sceneReady = TRUE;
+    gMb.sceneReady = true;
     gMb.pause = PAUSE_OFF;
     gMb.game->playerMax = 0;
     gMb.waitTimer = 0;
-    gMb.game->classicChosen = FALSE;
+    gMb.game->classicChosen = false;
     gMb.bldcnt = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_LIGHTEN;
     gMb.bldy = 0;
     gMb.vblankCallback = 1;
@@ -315,7 +315,7 @@ void mb_title_init(void)
     REG_IME = 1;
     m4a_sound_vsync_on();
     m4a_song_start(SONG_TITLE);
-    gMb.soundStopped = FALSE;
+    gMb.soundStopped = false;
 }
 
 /* The logo comes down from the upper edge. A or Start: straight to the menu. */
@@ -527,7 +527,7 @@ void mb_title_menu(void)
     {
         if (gMb.titleChoice != TITLE_CHOICE_SINGLE)
         {
-            if (mb_link_words_valid() != TRUE)
+            if (mb_link_words_valid() != true)
             {
                 m4a_song_start(SONG_REFUSED);
             }
@@ -544,7 +544,7 @@ void mb_title_menu(void)
         }
         else
         {
-            gMb.game->classicChosen = TRUE;
+            gMb.game->classicChosen = true;
             gMb.phase = TITLE_PHASE_PRESS_START;
             m4a_song_start(SONG_START);
         }
@@ -562,7 +562,7 @@ void mb_title_press_start(void)
     mb_title_cycle_palette();
     if (keys & B_BUTTON)
     {
-        gMb.game->classicChosen = FALSE;
+        gMb.game->classicChosen = false;
         gMb.phase = TITLE_PHASE_MENU;
     }
     else if (keys & (A_BUTTON | START_BUTTON))
@@ -603,7 +603,7 @@ void mb_title_leave(void)
             mb_heap_free(&gMb.heap, gMb.scene);
             gMb.scene = NULL;
         }
-        gMb.soundPending = TRUE;
+        gMb.soundPending = true;
         m4a_mplay_all_stop();
     }
 }
@@ -695,6 +695,6 @@ void mb_title_quit(void)
         gMb.vblankCallback = 1;
         gMb.stage++;
         gMb.dispcnt &= ~(DISPCNT_BG0_ON | DISPCNT_BG1_ON | DISPCNT_BG2_ON | DISPCNT_BG3_ON | DISPCNT_OBJ_ON);
-        gMb.resetLocked = FALSE;
+        gMb.resetLocked = false;
     }
 }

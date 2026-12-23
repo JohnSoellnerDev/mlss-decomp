@@ -10,9 +10,9 @@ struct ScreenFade;
 struct ShadowSprite;
 struct Sprite;
 
-s32 unused_motion_step(struct Actor *obj);
+bool unused_motion_step(struct Actor *obj);
 void unused_motion_start(struct Actor *m);
-u32 unused_fall_step(struct Actor *obj);
+bool unused_fall_step(struct Actor *obj);
 void unused_other_hero_go_home(struct Actor *obj);
 void shadow_sprite_create_sprite(struct ShadowSprite *self, u32 bank, u32 index, u32 with_size, u32 anim,
                                  u32 prio);

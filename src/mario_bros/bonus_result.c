@@ -105,8 +105,8 @@ void mb_bonus_result_load(void)
             player->x = (gMb.scroll[1].x << 8) + PLAYER_X;
             player->y = gBonusPlayerY[gMb.game->playerMax][gMb.game->localPlayer] + (gMb.scroll[1].y << 8);
             player->pose = POSE_FRONT;
-            player->facesRight = FALSE;
-            player->helpless = FALSE;
+            player->facesRight = false;
+            player->helpless = false;
             mb_player_load_palette(player->id);
         }
         m4a_song_start(SONG_RESULT);
@@ -345,8 +345,8 @@ void mb_bonus_leave(void)
     mb_bonus_draw_players();
     if (gMb.game->bonusCoins == 0)
     {
-        sprite.hFlip = FALSE;
-        sprite.vFlip = FALSE;
+        sprite.hFlip = false;
+        sprite.vFlip = false;
         sprite.priority = 0;
         sprite.objMode = 0;
         sprite.shape = OAM_SHAPE_WIDE;

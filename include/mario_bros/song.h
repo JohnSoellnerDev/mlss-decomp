@@ -70,4 +70,9 @@ enum MbSong
     SONG_BATTLE = 322
 };
 
+/* For m4a_mplay_volume_control: the tracks of the music, and its volumes while the game is paused and otherwise */
+#define MUSIC_TRACKS 0x1F
+#define MUSIC_VOLUME_LOW 0x64
+#define MUSIC_VOLUME_FULL 0x100
+
 #endif /* GUARD_MARIO_BROS_SONG_H */

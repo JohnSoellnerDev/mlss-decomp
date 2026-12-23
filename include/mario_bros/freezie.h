@@ -48,7 +48,7 @@ void mb_freezie_shatter(struct MbActor *actor);
 void mb_freezie_on_bump(struct MbActor *actor);
 void mb_freezie_on_pow(struct MbActor *actor);
 void mb_freezie_land(struct MbActor *actor);
-u8 mb_freezie_find_floor(s16 x, s16 y, struct MbActor *actor, u8 floor);
+bool mb_freezie_find_floor(s16 x, s16 y, struct MbActor *actor, u8 floor);
 void mb_freezie_setup(struct MbActor *actor);
 void mb_freezie_leave_pipe(struct MbActor *actor);
 void mb_freezie_walk(struct MbActor *actor);

@@ -142,7 +142,7 @@ u16 mb_actor_find_kind(u16 kind)
     return NO_ACTOR_U16;
 }
 
-/* The foot of an actor, x and y, is inside a solid cell: moves the actor up until it stands on it. Returns TRUE when it
+/* The foot of an actor, x and y, is inside a solid cell: moves the actor up until it stands on it. Returns true when it
  * is only in the free part above a POW block, which becomes flatter with every hit. */
 u8 mb_actor_lift_out(struct MbActor *actor, s16 x, s32 y, u8 cell)
 {
@@ -152,13 +152,13 @@ u8 mb_actor_lift_out(struct MbActor *actor, s16 x, s32 y, u8 cell)
     if (newCell >= CELL_POW_HIT_ONCE && newCell <= CELL_POW_HIT_ONCE + 1)
     {
         if ((y & 0x700) < 0x200)
-            return TRUE;
+            return true;
         y -= 0x200;
     }
     if (newCell >= CELL_POW_HIT_TWICE && newCell <= CELL_POW_HIT_TWICE + 1)
     {
         if ((y & 0x700) < 0x400)
-            return TRUE;
+            return true;
         y -= 0x400;
     }
     tileKindAt = gMb.game->tileKindAt;
@@ -168,7 +168,7 @@ u8 mb_actor_lift_out(struct MbActor *actor, s16 x, s32 y, u8 cell)
         y -= 16;
         newCell = tileKindAt(x, y >> 8);
     }
-    return FALSE;
+    return false;
 }
 
 /* Fills a square of two by two cells and draws it. */
@@ -288,7 +288,7 @@ void mb_add_score(u8 player, u8 points)
                 m4a_song_start(SONG_EXTRA_LIFE);
             }
         }
-        gMb.game->redrawPanel = TRUE;
+        gMb.game->redrawPanel = true;
     }
 }
 

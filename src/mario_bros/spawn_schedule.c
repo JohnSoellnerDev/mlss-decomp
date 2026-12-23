@@ -44,7 +44,7 @@ void mb_spawn_enemies(void)
         index = mb_actor_spawn(field->nextRight.kind, 0, 0);
         if (index == NO_ACTOR)
             return;
-        gMb.actors[index]->goesRight = 1;
+        gMb.actors[index]->goesRight = true;
         gMb.actors[index]->fromRight = 0;
         spawns = field->spawns;
         count = field->rightCount;
@@ -62,7 +62,7 @@ void mb_spawn_enemies(void)
         index = mb_actor_spawn(field->nextLeft.kind, 0, 0);
         if (index == NO_ACTOR)
             return;
-        gMb.actors[index]->goesRight = 0;
+        gMb.actors[index]->goesRight = false;
         gMb.actors[index]->fromRight = 1;
         spawns = field->spawns;
         count = field->leftCount;
@@ -208,12 +208,12 @@ void mb_spawn_freezie(void)
     {
         if (gMb.frameCounter & 1)
         {
-            gMb.actors[index]->goesRight = 1;
+            gMb.actors[index]->goesRight = true;
             gMb.actors[index]->fromRight = 0;
         }
         else
         {
-            gMb.actors[index]->goesRight = 0;
+            gMb.actors[index]->goesRight = false;
             gMb.actors[index]->fromRight = 1;
         }
         gMb.actors[index]->timer = 255;

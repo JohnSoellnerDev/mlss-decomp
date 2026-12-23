@@ -30,8 +30,8 @@ void mb_link_draw_message(u8 message, u8 y)
         oam->shape = OAM_SHAPE_TALL;
         oam->x = letters[i].x;
         oam->matrixNum = 0;
-        oam->vFlip = 0;
-        oam->hFlip = 0;
+        oam->vFlip = false;
+        oam->hFlip = false;
         oam->size = 0;
         oam->tile = letters[i].tile;
         oam->priority = 0;
@@ -133,8 +133,8 @@ void mb_link_draw_badges(void)
             oam->shape = gBadgeSprites[i].shape;
             oam->x = gBadgeSprites[i].x + gBadgeX[player];
             oam->matrixNum = 0;
-            oam->vFlip = 0;
-            oam->hFlip = 0;
+            oam->vFlip = false;
+            oam->hFlip = false;
             oam->size = gBadgeSprites[i].size;
             oam->tile = gBadgeSprites[i].tile;
             oam->priority = 0;
@@ -152,8 +152,8 @@ void mb_link_draw_badges(void)
         oam->shape = OAM_SHAPE_SQUARE;
         oam->x = gBadgeX[player] + 24;
         oam->matrixNum = 0;
-        oam->vFlip = 0;
-        oam->hFlip = 0;
+        oam->vFlip = false;
+        oam->hFlip = false;
         oam->size = 1;
         oam->tile = player * 2 + 0x2C0;
         oam->priority = 0;
@@ -175,7 +175,7 @@ void mb_link_init_bros(void)
     {
         title->bros[i].x = gLinkBroX[i];
         title->bros[i].y = 96 << 8;
-        title->bros[0].airborne = FALSE;
+        title->bros[0].airborne = false;
         title->bros[i].frame = 2;
         title->bros[i].frameTimer = 0;
         title->bros[i].facesRight = ~(i & 1);
@@ -213,8 +213,8 @@ void mb_link_draw_bros(void)
     oam->shape = OAM_SHAPE_TALL;
     oam->x = (gLinkBroX[id] >> 8) + 8;
     oam->matrixNum = 0;
-    oam->vFlip = 0;
-    oam->hFlip = 0;
+    oam->vFlip = false;
+    oam->hFlip = false;
     oam->size = 0;
     oam->tile = id + 0x252;
     oam->priority = 0;
@@ -228,15 +228,15 @@ void mb_link_draw_bros(void)
     oam->shape = OAM_SHAPE_TALL;
     oam->x = gLinkBroX[id] >> 8;
     oam->matrixNum = 0;
-    oam->vFlip = 0;
-    oam->hFlip = 0;
+    oam->vFlip = false;
+    oam->hFlip = false;
     oam->size = 0;
     oam->tile = 0x256;
     oam->priority = 0;
     oam->palette = 10;
 }
 
-/* Counts the consoles on the cable. TRUE if there is at least one more and all the others are ready */
+/* Counts the consoles on the cable. true if there is at least one more and all the others are ready */
 u8 mb_link_players_ready(void)
 {
     u8 mask = 0xE;
@@ -251,12 +251,12 @@ u8 mb_link_players_ready(void)
     mask &= 0xE;
     gMbPlayerCount = i + 1;
     if (mask == 0)
-        return FALSE;
-    ready = TRUE;
+        return false;
+    ready = true;
     for (i = 1; i < gMbPlayerCount; i++)
     {
         if (SIO_MULTI_RECV(i) != LINK_WORD_CHILD)
-            ready = FALSE;
+            ready = false;
     }
     return ready;
 }

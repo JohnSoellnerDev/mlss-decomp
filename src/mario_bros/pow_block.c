@@ -35,7 +35,7 @@ void mb_players_pow(u8 id)
                 mb_player_squash(player);
                 player->shockTimer = SHOCK_FRAMES;
             }
-            player->charged = FALSE;
+            player->charged = false;
             player->airMode = AIR_JUMP;
             player->vx = 0;
             player->vy = -0x208;
@@ -219,8 +219,8 @@ void mb_pow_draw(struct MbActor *actor)
 
     sprite.x = (actor->x >> 8) - gMb.scroll[1].x;
     sprite.y = (actor->y >> 8) - gMb.scroll[1].y;
-    sprite.hFlip = FALSE;
-    sprite.vFlip = FALSE;
+    sprite.hFlip = false;
+    sprite.vFlip = false;
     sprite.palette = actor->palette;
     sprite.tile = tile;
     sprite.priority = actor->priority;

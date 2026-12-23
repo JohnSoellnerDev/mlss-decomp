@@ -130,14 +130,14 @@ struct TileHeap *text_layer_heap(struct TextLayer *layer)
 }
 
 /* The size of a text in the font of the text boxes, as text_measure_pages gives it. */
-u32 text_box_text_size(struct TextLayer *layer, void *data, u32 mode)
+u32 text_box_text_size(struct TextLayer *layer, void *text, u32 mode)
 {
-    struct TextPrinter voice[2];
+    struct TextPrinter printers[2];
 
-    text_printer_setup(&voice[0], NULL, 32, 0, 0, 0, 0, 6, 1, layer->state->fontGroup);
-    text_set_string(&voice[0], 0, 0, data);
-    memcpy(&voice[1], &voice[0], sizeof(voice[1]));
-    return text_measure_pages(voice[1], mode);
+    text_printer_setup(&printers[0], NULL, 32, 0, 0, 0, 0, 6, 1, layer->state->fontGroup);
+    text_set_string(&printers[0], 0, 0, text);
+    memcpy(&printers[1], &printers[0], sizeof(printers[1]));
+    return text_measure_pages(printers[1], mode);
 }
 
 /* The texts of the scripts start with their size: the width in tiles goes to the upper half of the result,

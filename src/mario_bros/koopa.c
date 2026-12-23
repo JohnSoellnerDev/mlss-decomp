@@ -14,7 +14,7 @@
 /* Not used, and its pictures are not those of a Koopa. */
 void mb_koopa_stop(struct MbActor *actor)
 {
-    actor->untouchable = 1;
+    actor->untouchable = true;
     actor->timer = 90;
     actor->tile = actor->hFlip + 9;
     actor->frame = 0;
@@ -54,8 +54,8 @@ void mb_koopa_to_shell(struct MbActor *actor)
     actor->y = y;
     actor->hFlip = actor->goesRight;
     actor->state = SHELL_SLIDE;
-    actor->inAir = 1;
-    actor->untouchable = 1;
+    actor->inAir = true;
+    actor->untouchable = true;
     actor->priority = 2;
     m4a_song_start(SONG_BUMP);
 }
@@ -67,21 +67,21 @@ void mb_koopa_bump(struct MbActor *actor, u8 cell)
     if (cell >= CELL_BUMP_LEFT && cell <= CELL_BUMP_LEFT + 1)
     {
         actor->vx = gShellBumpSpeed[0];
-        actor->hFlip = 0;
-        actor->goesRight = 0;
+        actor->hFlip = false;
+        actor->goesRight = false;
     }
     else if (cell >= CELL_BUMP_RIGHT && cell <= CELL_BUMP_RIGHT + 1)
     {
         actor->vx = gShellBumpSpeed[1];
-        actor->hFlip = 1;
-        actor->goesRight = 1;
+        actor->hFlip = true;
+        actor->goesRight = true;
     }
     else
     {
         actor->vx = 0;
     }
     actor->vy = -0x200;
-    actor->untouchable = 0;
+    actor->untouchable = false;
     actor->edgeTimer = 0;
 }
 
@@ -105,7 +105,7 @@ void mb_koopa_on_pow(struct MbActor *actor)
     if (actor->edgeTimer != 0)
     {
         actor->edgeTimer = 0;
-        actor->untouchable = 0;
+        actor->untouchable = false;
     }
 }
 
@@ -135,7 +135,7 @@ void mb_koopa_land(struct MbActor *actor)
     cell = gMb.game->tileKindAt(x, y >> 8);
     if (CELL_IS_BACKGROUND(cell) || cell == CELL_AIR)
     {
-        actor->inAir = 1;
+        actor->inAir = true;
         return;
     }
     if (CELL_IS_BUMP(cell))
@@ -143,18 +143,18 @@ void mb_koopa_land(struct MbActor *actor)
         if (actor->edgeTimer != 0)
         {
             actor->edgeTimer = 0;
-            actor->untouchable = 0;
+            actor->untouchable = false;
         }
         mb_koopa_bump(actor, cell);
         return;
     }
     if (CELL_IS_POW(cell) && CELL_IS_POW_BOTTOM(cell))
     {
-        actor->inAir = 1;
+        actor->inAir = true;
         return;
     }
     mb_actor_lift_out(actor, x, y, cell);
-    actor->inAir = 0;
+    actor->inAir = false;
     actor->vy = 0;
 }
 
@@ -169,8 +169,8 @@ void mb_koopa_setup(struct MbActor *actor)
     actor->boxY = 15;
     actor->boxW = 8;
     actor->boxH = 8;
-    actor->untouchable = 1;
-    actor->onBack = 0;
+    actor->untouchable = true;
+    actor->onBack = false;
     actor->tile = 0x142;
     mb_koopa_set_palette(actor);
     actor->priority = 3;
@@ -188,7 +188,7 @@ void mb_koopa_leave_pipe(struct MbActor *actor)
     if (mb_enemy_leave_pipe(actor))
     {
         actor->priority = 2;
-        actor->untouchable = 0;
+        actor->untouchable = false;
         actor->state = KOOPA_WALK;
         m4a_song_start(SONG_KOOPA);
     }
@@ -208,21 +208,21 @@ void mb_koopa_walk(struct MbActor *actor)
         if (actor->edgeTimer == 0)
         {
             actor->edgeTimer = 8;
-            actor->untouchable = 1;
+            actor->untouchable = true;
         }
         else
         {
             actor->edgeTimer--;
             if (actor->edgeTimer == 0)
             {
-                actor->untouchable = 0;
+                actor->untouchable = false;
                 x = mb_wrap_x(x, vx);
             }
         }
     }
     else
     {
-        actor->untouchable = 0;
+        actor->untouchable = false;
         x = mb_wrap_x(x, vx);
     }
     y += vy;
@@ -246,7 +246,7 @@ void mb_koopa_walk(struct MbActor *actor)
     {
         actor->vy = -0x170;
         actor->priority = 3;
-        actor->untouchable = 1;
+        actor->untouchable = true;
         actor->state = KOOPA_ENTER_PIPE;
         mb_pipe_open_lower(actor);
     }
@@ -264,7 +264,7 @@ void mb_koopa_enter_pipe(struct MbActor *actor)
         actor->vy = 0;
         actor->boxY = 15;
         actor->boxH = 8;
-        actor->isThing = 0;
+        actor->isThing = false;
         actor->state = KOOPA_WAIT_PIPE;
     }
 }

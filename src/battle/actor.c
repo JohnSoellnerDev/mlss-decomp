@@ -251,26 +251,26 @@ void actor_walk_home_step(struct Actor *obj)
 }
 
 /* Takes an enemy out of the battle. Does nothing for heroes, for what is out already and while the part stays
- * up in spite of its last hit. Returns 1 when it is out. */
-s32 enemy_defeat(struct Actor *obj)
+ * up in spite of its last hit. Returns true when it is out. */
+bool enemy_defeat(struct Actor *obj)
 {
     struct ActorPart *part;
 
     if (obj->mode.side == SIDE_OUT)
-        return 0;
+        return false;
     if (obj->mode.side == SIDE_HERO)
-        return 0;
+        return false;
     part = obj->part;
     if (part == NULL)
-        return 0;
+        return false;
     if (part->battleFlags.staysUp)
-        return 0;
+        return false;
     obj->state = enemy_defeated_wait;
     obj->motionLeft = 0;
     late_task_add(enemy_defeat_land, part);
     part->battleFlags.goingDown = 1;
     part_release(obj->part);
-    return 1;
+    return true;
 }
 
 /* Starts a hero's way back after a bros attack. The partner goes home as well: on foot when it is on the
@@ -1271,7 +1271,7 @@ bool path_step(struct Actor *obj)
 }
 
 /* The same for a jump that may end above the ground: past the end of the path the actor goes on falling. */
-u32 path_jump_step(struct Actor *obj)
+bool path_jump_step(struct Actor *obj)
 {
     s32 progress = obj->progress + (obj->motionStart * obj->motionSpeed) / 256;
 
@@ -1282,7 +1282,7 @@ u32 path_jump_step(struct Actor *obj)
         obj->posX = (PATH_TO(obj->targetX) * progress + PATH_FROM(obj->targetX) * (PATH_END - progress)) / 64;
         obj->posY = (PATH_TO(obj->targetY) * progress + PATH_FROM(obj->targetY) * (PATH_END - progress)) / 64;
         obj->posZ = parabola_height(progress, obj->dhStep, obj->arcBend, PIXELS(obj->arcHeight));
-        return 1;
+        return true;
     }
     obj->posX = PIXELS(PATH_ENDS(obj->targetX)->to);
     obj->posY = PIXELS(PATH_ENDS(obj->targetY)->to);
@@ -1294,14 +1294,14 @@ u32 path_jump_step(struct Actor *obj)
         obj->posY = PIXELS(PATH_ENDS(obj->targetY)->to);
         obj->posZ = 0;
         obj->flags.arrived = 1;
-        return 0;
+        return false;
     }
     obj->flags.arrived = 0;
-    return 1;
+    return true;
 }
 
 /* The same with a changing speed: the way covered is arcBend * p^2 + dhStep * p (path_set_accel). */
-u32 path_accel_step(struct Actor *obj)
+bool path_accel_step(struct Actor *obj)
 {
     s32 p = obj->progress + (obj->motionStart * obj->motionSpeed) / 256;
 
@@ -1319,17 +1319,17 @@ u32 path_accel_step(struct Actor *obj)
         obj->posX = PIXELS(PATH_FROM(obj->targetX)) + (dx * dist) / PATH_END;
         obj->posY = PIXELS(PATH_FROM(obj->targetY)) + (dy * dist) / PATH_END;
         obj->posZ = PIXELS(PATH_FROM(obj->targetZ)) + (dh * dist) / PATH_END;
-        return 1;
+        return true;
     }
     obj->posX = PIXELS(PATH_ENDS(obj->targetX)->to);
     obj->posY = PIXELS(PATH_ENDS(obj->targetY)->to);
     obj->posZ = PIXELS(PATH_ENDS(obj->targetZ)->to);
     obj->flags.arrived = 1;
-    return 0;
+    return false;
 }
 
 /* A straight path whose end is at progress 0x800. The actor isn't put on the end point. */
-u32 path_coarse_step(struct Actor *obj)
+bool path_coarse_step(struct Actor *obj)
 {
     s32 progress = obj->progress + ((obj->motionStart * obj->motionSpeed) / 2048);
 
@@ -1343,8 +1343,8 @@ u32 path_coarse_step(struct Actor *obj)
     obj->posZ = (PATH_TO(obj->targetZ) * progress + PATH_FROM(obj->targetZ) * (PATH_END / 8 - progress)) / 8;
 
     if (progress < PATH_END / 8)
-        return 1;
-    return 0;
+        return true;
+    return false;
 }
 
 /* Sets the progress per frame for a straight path at `speed`. */
@@ -1478,16 +1478,16 @@ void path_set_end(struct Actor *obj, s32 toX, s32 toY, s32 toH, s32 speed)
 }
 
 /* Advances only the progress; returns 0 and marks the move as done at the end. */
-u32 path_advance_flagged(struct Actor *obj)
+bool path_advance_flagged(struct Actor *obj)
 {
     s32 next = obj->progress + (obj->motionStart * obj->motionSpeed) / 256;
 
     obj->timer = obj->progress;
     obj->progress = next;
     if (next < PATH_END)
-        return 1;
+        return true;
     obj->flags.arrived = 1;
-    return 0;
+    return false;
 }
 
 /* A hero whose move along a path is done stands, and the state it had before comes back. */

@@ -15,8 +15,8 @@ void mb_dust_update(struct MbEffect *effect)
 
     sprite.x = (effect->x >> 8) - gMb.scroll[1].x;
     sprite.y = (effect->y >> 8) - gMb.scroll[1].y;
-    sprite.hFlip = FALSE;
-    sprite.vFlip = FALSE;
+    sprite.hFlip = false;
+    sprite.vFlip = false;
     sprite.palette = 8;
     sprite.tile = gDustTiles[picture];
     sprite.priority = 8; /* only two bits of it count: 0 */

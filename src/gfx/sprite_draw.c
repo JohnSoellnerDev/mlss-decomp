@@ -126,7 +126,7 @@ void sprite_routines_free(void)
     gSortOamNodes = NULL;
     gWriteOamNodes = NULL;
     gClearOamNodes = NULL;
-    for (i = 0; i < SPRITE_CMD_HANDLER_COUNT; i++)
+    for (i = 0; i < PART_FORMAT_COUNT; i++)
     {
         if ((gDrawPartsInRam >> i) & 1)
         {

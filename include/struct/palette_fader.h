@@ -17,11 +17,18 @@ enum PaletteSlotMode
 
 /* One moving palette of a PaletteFader (slots); filled by palette_anim_start,
  * cleared by palette_anim_stop. */
+enum FaderSlotState
+{
+    FADER_SLOT_FREE,
+    FADER_SLOT_RUNNING,
+    FADER_SLOT_PAUSED
+};
+
 struct PaletteSlot
 {
     struct
     {
-        u8 state : 2; /* 0 = free, 1 = running, 2 = stopped */
+        u8 state : 2; /* enum FaderSlotState */
         u8 isObj : 1; /* 1: OBJ palette, 0: BG palette */
         u8 mode : 3; /* enum PaletteSlotMode */
         u8 : 2;
@@ -97,7 +104,7 @@ struct PaletteFader
     u8 filler3A[0x3C - 0x3A];
     u16 *extraSrc; /* extra 0xA0 colours to fade: source */
     u16 *extraDst; /* extra 0xA0 colours to fade: destination */
-    u16 savedFrames; /* fadeFrames while the menu is paused (palette_fade_hold) */
+    u16 savedFrames; /* fadeFrames while the fade is held (palette_fade_hold) */
     u16 fadeSixteenth; /* fadeFrames / 16; nothing reads it */
     s8 fadeStep; /* level step per update: 1 (towards the colour) or -1 (away from it) */
     u8 filler49;

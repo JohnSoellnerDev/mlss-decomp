@@ -14,7 +14,7 @@ void mb_link_start_sound(void)
     REG_IE = IRQ_VBLANK;
     REG_DISPSTAT = DISPSTAT_VBLANK_IRQ;
     REG_IME = 1;
-    gMb.soundPending = TRUE;
+    gMb.soundPending = true;
     gMb.phase++;
 }
 
@@ -33,7 +33,7 @@ void mb_link_start_init(void)
     gMb.scroll[0].y = 0;
     mb_bg_scroll_to_regs();
     gMb.phase++;
-    gMb.sceneReady = TRUE;
+    gMb.sceneReady = true;
     gMb.pause = PAUSE_OFF;
     gMb.game->powShake = 0;
     gMb.palRequest = 0;
@@ -52,7 +52,7 @@ void mb_link_start_init(void)
     }
     gMb.vblankFlag &= ~1;
     m4a_sound_vsync_on();
-    gMb.soundStopped = FALSE;
+    gMb.soundStopped = false;
     mb_link_init();
     gMbLinkWordOut[0] = LINK_WORD_READY;
     gMbLinkState = GAME_LINK_READY;
@@ -76,12 +76,12 @@ void mb_link_start_wait(void)
     }
     else if (gMbLink.type == SIO_MULTI_SD)
     {
-        all = TRUE;
+        all = true;
         for (i = 0; i < gMbPlayerCount; i++)
         {
             if (gMbPartnerWords[i] != LINK_WORD_READY)
             {
-                all = FALSE;
+                all = false;
                 break;
             }
         }
@@ -98,7 +98,7 @@ void mb_link_start_game(void)
         gMb.game->localPlayer = (REG_SIOCNT & SIO_ID) >> 4;
         gMb.stage++;
         gMb.phase = 0;
-        gMb.soundPending = TRUE;
+        gMb.soundPending = true;
     }
 }
 

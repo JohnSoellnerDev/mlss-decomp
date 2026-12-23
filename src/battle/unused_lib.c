@@ -78,7 +78,7 @@ struct ShadowSprite
     const void *vtable;
 };
 
-s32 unused_motion_step(struct Actor *obj)
+bool unused_motion_step(struct Actor *obj)
 {
     s32 remaining = obj->motionLeft;
     s32 dx = obj->targetX - obj->posX;
@@ -96,8 +96,8 @@ s32 unused_motion_step(struct Actor *obj)
         obj->posZ += DIV(dh * step, remaining);
     obj->motionLeft -= step;
     if (remaining != 0)
-        return 0;
-    return 1;
+        return false;
+    return true;
 }
 
 void unused_motion_start(struct Actor *m)
@@ -133,15 +133,15 @@ void unused_motion_start(struct Actor *m)
     m->progress = FIXED(1);
 }
 
-u32 unused_fall_step(struct Actor *obj)
+bool unused_fall_step(struct Actor *obj)
 {
     obj->arcHeight += obj->dhStep;
     obj->posZ = obj->baseZ + obj->arcHeight;
     if (obj->ground < obj->posZ)
-        return 0;
+        return false;
     obj->posZ = obj->ground;
     obj->dhStep = 0;
-    return 1;
+    return true;
 }
 
 void unused_other_hero_go_home(struct Actor *obj)

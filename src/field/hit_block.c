@@ -250,9 +250,9 @@ bool block_roll_drop(struct FieldObj *block, u32 broIndex)
             block->u.block.hitTimer = 0;
         }
         SET_GAME_FLAG(FLAG_BLOCK_HIT(block->u.block.blockId), true);
-        return 1;
+        return true;
     }
-    return 0;
+    return false;
 }
 
 /* Lets a used up block be hit again. */

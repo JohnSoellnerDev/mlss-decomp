@@ -11,6 +11,15 @@ void party_free(void);
 void party_load(void);
 bool save_init(void);
 bool save_slot_write_at_once(u32 mode, u8 songs, u8 *out);
+
+/* What save_slot_update does with the current slot */
+enum SaveSlotUpdate
+{
+    SAVE_SLOT_STORE, /* fills it with the game */
+    SAVE_SLOT_ERASE,
+    SAVE_SLOT_REFRESH /* only its header and checksum, after it was copied */
+};
+
 void save_slot_update(u32 mode);
 u16 save_slot_write_blocks(u16 firstBlock, u16 sizeBytes);
 void save_image_format(void);

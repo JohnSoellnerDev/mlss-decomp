@@ -845,7 +845,7 @@ void border_jump_menu(struct BorderJump *game)
             game->phase = BORDER_JUMP_TUTORIAL;
         else
             game->phase = BORDER_JUMP_PLAY;
-        game->step = MENU_ASK;
+        game->step = 0; /* PRACTICE_GET_READY or PLAY_GET_READY */
         break;
     case MENU_SAY_LATER:
         if (!mini_obj_is_done(&game->bros[0]->base))

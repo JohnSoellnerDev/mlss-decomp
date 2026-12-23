@@ -74,7 +74,7 @@ void mb_pipe_draw_lower(struct MbActor *pipe)
     }
 }
 
-/* An enemy wants to come out of an upper pipe: FALSE when the pipe on the other side is still in use. */
+/* An enemy wants to come out of an upper pipe: false when the pipe on the other side is still in use. */
 u8 mb_pipe_open_upper(struct MbActor *actor)
 {
     s32 x = actor->x;
@@ -86,19 +86,19 @@ u8 mb_pipe_open_upper(struct MbActor *actor)
     s32 way;
 
     if (slot == NO_ACTOR)
-        return FALSE;
+        return false;
     for (i = 0; i < ACTOR_COUNT; i++)
     {
         if (slot != i && gMb.actorKinds[i] == ACTOR_PIPE && gMb.actors[i]->goesRight != right)
         {
             mb_actor_remove(gMb.actors[slot]);
-            return FALSE;
+            return false;
         }
     }
     if (right)
-        gMb.actors[slot]->goesRight = 0;
+        gMb.actors[slot]->goesRight = false;
     else
-        gMb.actors[slot]->goesRight = 1;
+        gMb.actors[slot]->goesRight = true;
     gMb.actors[slot]->tile = PIPE_UPPER;
     speed = actor->vx;
     if (speed < 0)
@@ -111,7 +111,7 @@ u8 mb_pipe_open_upper(struct MbActor *actor)
         way += speed;
     } while (way <= 0x3FF);
     gMb.actors[slot]->frameTimer = i;
-    return TRUE;
+    return true;
 }
 
 /* An enemy goes into a lower pipe. The mouth bulges once it has walked 14 pixels. */

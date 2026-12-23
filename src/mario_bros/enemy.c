@@ -44,7 +44,7 @@ void mb_enemy_wait_pipe(struct MbActor *actor)
 }
 
 /* Moves it through the upper pipe, 1 when it is outside. */
-u8 mb_enemy_leave_pipe(struct MbActor *actor)
+bool mb_enemy_leave_pipe(struct MbActor *actor)
 {
     s32 x = actor->x;
     u16 kind = actor->kind;
@@ -57,14 +57,14 @@ u8 mb_enemy_leave_pipe(struct MbActor *actor)
     if (kind == ACTOR_COIN || kind == ACTOR_FREEZIE)
     {
         if (x > 58 << 8 && x < 198 << 8)
-            return 1;
+            return true;
     }
     else
     {
         if (x > 64 << 8 && x < 192 << 8)
-            return 1;
+            return true;
     }
-    return 0;
+    return false;
 }
 
 /* The field is a ring: x + vx, on the other side when it leaves the field. */
@@ -227,7 +227,7 @@ void mb_actor_pow(struct MbActor *actor, u8 player)
             if (gMbGameKind == GAME_BATTLE)
             {
                 actor->vy = -0x200;
-                actor->inAir = 1;
+                actor->inAir = true;
             }
             else
             {
@@ -256,7 +256,7 @@ void mb_enemy_catch_player(struct MbPlayer *player, struct MbActor *actor)
     if (actor->kind == ACTOR_FIREBALL)
     {
         actor->timer = actor->frame;
-        actor->untouchable = 1;
+        actor->untouchable = true;
     }
     else
     {
@@ -267,16 +267,16 @@ void mb_enemy_catch_player(struct MbPlayer *player, struct MbActor *actor)
         if (playerX < x)
         {
             if (x - playerX >= 120 << 8)
-                actor->hFlip = 1;
+                actor->hFlip = true;
             else
-                actor->hFlip = 0;
+                actor->hFlip = false;
         }
         else
         {
             if (playerX - x < 120 << 8)
-                actor->hFlip = 1;
+                actor->hFlip = true;
             else
-                actor->hFlip = 0;
+                actor->hFlip = false;
         }
         actor->timer = 60;
     }
@@ -312,8 +312,8 @@ void mb_enemy_kick(u8 index, u8 toRight)
             actor->vx = -0x280;
     }
     actor->vy = -0x200;
-    actor->inAir = 1;
-    actor->untouchable = 1;
+    actor->inAir = true;
+    actor->untouchable = true;
     actor->kicked = 1;
     actor->state = actor->kickedState;
     if (gMbGameKind == GAME_BATTLE)
@@ -448,7 +448,7 @@ void mb_actor_no_step(struct MbActor *actor)
 }
 
 /* Has it come to the mouth of a lower pipe, on the side to which it goes? */
-u8 mb_enemy_at_lower_pipe(struct MbActor *actor)
+bool mb_enemy_at_lower_pipe(struct MbActor *actor)
 {
     s16 y = actor->y >> 8;
 
@@ -462,15 +462,15 @@ u8 mb_enemy_at_lower_pipe(struct MbActor *actor)
             x += 16;
         cell = gMb.game->tileKindAt(x, y);
         if ((CELL_IS_PIPE_MOUTH(cell, CELL_RIGHT_PIPE)) && goesRight)
-            return 1;
+            return true;
         if ((CELL_IS_PIPE_MOUTH(cell, CELL_LEFT_PIPE)) && !goesRight)
-            return 1;
+            return true;
     }
-    return 0;
+    return false;
 }
 
 /* Moves it into the lower pipe, 1 when it is inside. */
-u8 mb_enemy_enter_pipe(struct MbActor *actor)
+bool mb_enemy_enter_pipe(struct MbActor *actor)
 {
     s32 x = actor->x;
     s32 y = actor->y;
@@ -487,6 +487,6 @@ u8 mb_enemy_enter_pipe(struct MbActor *actor)
     actor->vx = vx;
     actor->vy = vy;
     if (x < 12 << 8 || x > 244 << 8)
-        return 1;
-    return 0;
+        return true;
+    return false;
 }

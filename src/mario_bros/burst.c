@@ -42,7 +42,7 @@ void mb_burst_spawn(s32 x, s32 y, s32 otherX, s32 otherY)
         return;
     }
     /* Counted only on a console without the cartridge, but mb_burst_fly subtracts always. */
-    if (gMbNoCartridge == TRUE)
+    if (gMbNoCartridge == true)
         gMb.game->burstCount++;
     work = mb_heap_alloc(&gMb.heap, sizeof(struct MbBurstWork));
     gMb.effects[index]->work.burst = work;
@@ -77,8 +77,8 @@ void mb_burst_flash(struct MbEffect *effect)
     effect->picture = picture;
     sprite.x = (effect->x >> 8) - gMb.scroll[1].x;
     sprite.y = (effect->y >> 8) - gMb.scroll[1].y;
-    sprite.hFlip = FALSE;
-    sprite.vFlip = FALSE;
+    sprite.hFlip = false;
+    sprite.vFlip = false;
     sprite.palette = 8;
     sprite.tile = gBurstFlashTiles[picture];
     sprite.priority = 0;
@@ -96,8 +96,8 @@ void mb_burst_draw_star(s32 x, s32 y)
 
     sprite.x = x;
     sprite.y = y;
-    sprite.hFlip = FALSE;
-    sprite.vFlip = FALSE;
+    sprite.hFlip = false;
+    sprite.vFlip = false;
     sprite.palette = 10;
     sprite.tile = STAR_TILE;
     sprite.priority = 10; /* only two bits of it count: 2 */

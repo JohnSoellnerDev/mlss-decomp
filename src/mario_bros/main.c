@@ -1,6 +1,7 @@
 /* The frame of Mario Bros.: start, main loop, VBlank interrupt, keys, sleep and restart */
 
 #include "mario_bros/battle_draw.h"
+#include "mario_bros/classic.h"
 #include "mario_bros/main.h"
 #include "agb/libagbsyscall.h"
 #include "mario_bros/link.h"
@@ -40,22 +41,22 @@ void mb_main_step(void)
                     gMb.game->playersOver = 0;
             }
             gMb.pause = PAUSE_OFF;
-            gMb.game->frozen = 0;
-            gMb.game->redrawPanel = 1;
+            gMb.game->frozen = false;
+            gMb.game->redrawPanel = true;
             mb_redraw_panel();
             m4a_song_start(SONG_PAUSE);
-            m4a_mplay_volume_control(&gMPlayMusic, 0x1F, 0x100);
+            m4a_mplay_volume_control(&gMPlayMusic, MUSIC_TRACKS, MUSIC_VOLUME_FULL);
         }
         return;
     }
-    if (gMb.stage == STAGE_GAME && gMb.phase == 2 && (keys & START_BUTTON))
+    if (gMb.stage == STAGE_GAME && gMb.phase == CLASSIC_PLAY && (keys & START_BUTTON))
     {
         gMb.pause = PAUSE_CONTINUE;
-        gMb.game->frozen = 1;
-        gMb.game->redrawPanel = 1;
+        gMb.game->frozen = true;
+        gMb.game->redrawPanel = true;
         mb_redraw_panel();
         m4a_song_start(SONG_PAUSE);
-        m4a_mplay_volume_control(&gMPlayMusic, 0x1F, 0x64);
+        m4a_mplay_volume_control(&gMPlayMusic, MUSIC_TRACKS, MUSIC_VOLUME_LOW);
     }
     gStageHandlerTable[gMb.stage]();
     if (gMb.stage == STAGE_GAME && gMb.mainPhase == MAIN_PHASE_RUN)
@@ -151,8 +152,8 @@ void mb_agb_main(void)
     REG_IE = gMb.ie;
     REG_BLDCNT = gMb.bldcnt;
     gMb.mainPhase = MAIN_PHASE_SETUP;
-    gMb.resetLocked = 1;
-    gMb.sleepLocked = 1;
+    gMb.resetLocked = true;
+    gMb.sleepLocked = true;
     REG_RCNT = 0;
     REG_SIOCNT = SIO_MULTI_MODE;
     REG_SIOCNT |= SIO_IRQ_ENABLE | SIO_115200_BPS;
@@ -263,7 +264,7 @@ void mb_vblank_handler(void)
     if (gMb.soundPending)
     {
         m4a_sound_vsync_off();
-        gMb.soundPending = 0;
+        gMb.soundPending = false;
     }
     gVblankCallbackTable[gMb.vblankCallback]();
     gMb.vblankMissed = 1;
@@ -329,7 +330,7 @@ void mb_reset_io_shadow(void)
 void mb_setup_screen(void)
 {
     REG_BLDY = gMb.bldy = 16;
-    REG_BLDCNT = gMb.bldcnt = 0xBF;
+    REG_BLDCNT = gMb.bldcnt = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_LIGHTEN;
     CpuFill16(0xF8, (void *)VRAM, 0x18000);
     CpuFill16(0xFC, BG_MAP(15), 0x2000);
     mb_reset_io_shadow();
@@ -340,7 +341,7 @@ void mb_setup_screen(void)
     gMb.dispcnt = 0;
     gMb.frameCounter = 0;
     gMb.dispatchStep++;
-    gMb.bldcnt = 0xFF;
+    gMb.bldcnt = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_DARKEN;
     gMb.bldy = 0;
 }
 
@@ -356,8 +357,8 @@ void mb_fade_tick(void)
         gMb.topLevel = RESET_TOP_LEVEL;
         RESET_FLAGS = (RESET_FLAGS & ~RESET_BOOT_MODE) | BOOT_RESTARTED;
         m4a_sound_vsync_off();
-        gMb.resetLocked = 0;
-        gMb.sleepLocked = 0;
+        gMb.resetLocked = false;
+        gMb.sleepLocked = false;
     }
 }
 

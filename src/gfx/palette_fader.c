@@ -108,7 +108,7 @@ u8 palette_anim_start(struct PaletteFader *fader, u8 useSlot, u16 anim, u8 attr,
     {
         for (i = 0; i < fader->slotCount; i++, walk++)
         {
-            if (walk->kind.state == 0)
+            if (walk->kind.state == FADER_SLOT_FREE)
             {
                 slot = i;
                 break;
@@ -127,7 +127,7 @@ u8 palette_anim_start(struct PaletteFader *fader, u8 useSlot, u16 anim, u8 attr,
     if (tbl > 10)
         return NO_PALETTE_SLOT;
     anims = tables.table[tbl];
-    fader->slots[slot].kind.state = 1;
+    fader->slots[slot].kind.state = FADER_SLOT_RUNNING;
     fader->slots[slot].kind.mode = (anims[idx]->kind & 0x70) >> 4;
     if (attr == 0xFF)
     {
@@ -247,7 +247,7 @@ bool palette_anim_stop(struct PaletteFader *fader, u8 slotIndex, u8 restorePalet
     }
     if (fader->slots[slotIndex].colours != NULL)
         heap_delete_array(fader->slots[slotIndex].colours);
-    fader->slots[slotIndex].kind.state = 0;
+    fader->slots[slotIndex].kind.state = FADER_SLOT_FREE;
     fader->slots[slotIndex].kind.isObj = 0;
     fader->slots[slotIndex].kind.mode = 0;
     fader->slots[slotIndex].rows.row = 0;
@@ -386,7 +386,7 @@ static inline void fader_free(struct PaletteFader *fader, u32 flags)
     entry = fader->slots;
     for (i = 0; i < fader->slotCount; i++, entry++)
     {
-        if (entry->kind.state != 0)
+        if (entry->kind.state != FADER_SLOT_FREE)
         {
             if (entry->kind.mode & 6)
             {
@@ -436,7 +436,7 @@ void palette_fader_step(struct PaletteFader *fader)
     {
         if (slot->direction == 0)
             continue;
-        if (slot->kind.state != 1)
+        if (slot->kind.state != FADER_SLOT_RUNNING)
             continue;
         fader->colourIndex = (slot->kind.isObj << 8) + (slot->rows.row << 4);
         switch (slot->kind.mode)
@@ -928,14 +928,14 @@ PaletteFadeState palette_fade_state(struct PaletteFader *fader)
 
 void palette_anim_resume(struct PaletteFader *fader, u8 index)
 {
-    if (fader->slots[index].kind.state == 2)
-        fader->slots[index].kind.state = 1;
+    if (fader->slots[index].kind.state == FADER_SLOT_PAUSED)
+        fader->slots[index].kind.state = FADER_SLOT_RUNNING;
 }
 
 void palette_anim_pause(struct PaletteFader *fader, u8 index)
 {
-    if (fader->slots[index].kind.state == 1)
-        fader->slots[index].kind.state = 2;
+    if (fader->slots[index].kind.state == FADER_SLOT_RUNNING)
+        fader->slots[index].kind.state = FADER_SLOT_PAUSED;
 }
 
 void palette_fader_destroy(struct PaletteFader *fader, u32 flags)

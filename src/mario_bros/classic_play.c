@@ -107,7 +107,7 @@ void mb_classic_load(void)
         huff_uncomp(gFieldBgTiles, BG_TILES(0, 0));
         CpuFastCopy(BG_TILES(0, 0), (void *)FIELD_TILES_COPY, 0x1800);
         huff_uncomp(gFieldObjTiles, OBJ_TILES(0));
-        gMb.game->tilesLoaded = TRUE;
+        gMb.game->tilesLoaded = true;
     }
     CpuCopy32((void *)(FIELD_TILES_COPY + gFieldFirstTiles[scene->style]), BG_TILES(0, 1), 0x20);
     CpuCopy32((void *)(FIELD_TILES_COPY + gFieldSecondTiles[scene->style]), BG_TILES(0, 16), 0x240);
@@ -184,12 +184,12 @@ void mb_classic_load(void)
     }
 
     gMb.phase = CLASSIC_TITLE;
-    gMb.sceneReady = TRUE;
+    gMb.sceneReady = true;
     gMb.game->powShake = 0;
     gMb.palRequest = 0;
     gMb.game->timer = 0;
-    gMb.game->redrawPanel = FALSE;
-    gMb.game->frozen = FALSE;
+    gMb.game->redrawPanel = false;
+    gMb.game->frozen = false;
     gMb.game->winners = 0;
     gMb.game->fieldStyle = scene->style;
     gMb.game->fieldAnimStep = 0;
@@ -197,7 +197,7 @@ void mb_classic_load(void)
     title = gMb.game->stageTitle;
     title->signX = BONUS_SIGN_START_X;
     title->signEndX = -BONUS_SIGN_START_X;
-    title->signArrived = FALSE;
+    title->signArrived = false;
     title->signTimer = 0;
     title->colorTimer = 0;
     title->color = 0;
@@ -208,7 +208,7 @@ void mb_classic_load(void)
     if (gMb.level == 1)
         gMb.game->credits = gMbPlayerCount;
     mb_players_init();
-    gMb.game->redrawPanel = TRUE;
+    gMb.game->redrawPanel = true;
     mb_redraw_panel();
     mb_init_actors();
     mb_effects_init();
@@ -264,8 +264,8 @@ void mb_classic_load(void)
         for (i = 0; i < LINK_PLAYERS_MAX; i++)
         {
             gMbLink.recvCount[i] = -1;
-            gMbLink.joined[i] = FALSE;
-            gMbLink.complete[i] = FALSE;
+            gMbLink.joined[i] = false;
+            gMbLink.complete[i] = false;
             if ((gMbFigureMask >> i) & 1)
                 REG_SIOMULTI(i) = LINK_WORD_SYNC;
         }
@@ -284,7 +284,7 @@ void mb_classic_load(void)
     REG_IME = 1;
     REG_DISPCNT = gMb.dispcnt;
     gMb.vblankFlag &= ~1;
-    while (TRUE)
+    while (true)
     {
         if (gMb.vblankFlag & 1)
             break;
@@ -297,7 +297,7 @@ void mb_classic_load(void)
         m4a_song_start(scene->jingle);
 }
 
-/* The sign "BONUS GAME". Returns TRUE while it is on the screen. */
+/* The sign "BONUS GAME". Returns true while it is on the screen. */
 u8 mb_bonus_sign_step(void)
 {
     struct MbStageTitle *title = gMb.game->stageTitle;
@@ -307,7 +307,7 @@ u8 mb_bonus_sign_step(void)
     struct MbSprite sprite;
 
     if (gMb.game->bonusCoins == 0 || gMb.game->timer <= 24 || signTimer == SIGN_GONE)
-        return FALSE;
+        return false;
     colorTimer++;
     if (colorTimer >= gBonusSignDurations[color])
     {
@@ -321,8 +321,8 @@ u8 mb_bonus_sign_step(void)
     sprite.x = (title->signX >> 8) + 64;
     sprite.y = 24;
     sprite.shape = OAM_SHAPE_WIDE;
-    sprite.hFlip = FALSE;
-    sprite.vFlip = FALSE;
+    sprite.hFlip = false;
+    sprite.vFlip = false;
     sprite.palette = 10;
     sprite.priority = 0;
     sprite.objMode = 0;
@@ -350,7 +350,7 @@ u8 mb_bonus_sign_step(void)
         }
         title->signX = x;
         if (x == 0)
-            title->signArrived = TRUE;
+            title->signArrived = true;
     }
     else
     {
@@ -371,7 +371,7 @@ u8 mb_bonus_sign_step(void)
         }
     }
     gMb.game->timer--;
-    return TRUE;
+    return true;
 }
 
 /* "PHASE n" and the jingle, then the stage begins. */
@@ -394,7 +394,7 @@ void mb_classic_title(void)
         if (gMPlayMusic.status & PLAYER_PAUSED)
         {
             m4a_song_start(gMb.game->song);
-            gMb.game->frozen = FALSE;
+            gMb.game->frozen = false;
             if (gMb.game->playersOver)
                 gMb.phase = CLASSIC_PLAY_ON;
             else
@@ -414,7 +414,7 @@ void mb_classic_play(void)
             if (gMb.game->bonusTime == 0)
             {
                 gMb.game->timer = 0;
-                gMb.game->frozen = TRUE;
+                gMb.game->frozen = true;
                 gMb.phase = CLASSIC_TIME_UP;
             }
         }
@@ -446,8 +446,8 @@ void mb_draw_game_over(struct MbPlayer *player)
     {
         sprite.x = 52;
         sprite.y = 48;
-        sprite.hFlip = FALSE;
-        sprite.vFlip = FALSE;
+        sprite.hFlip = false;
+        sprite.vFlip = false;
         sprite.palette = 15;
         sprite.priority = 0;
         sprite.objMode = 0;
@@ -516,8 +516,8 @@ void mb_draw_continue(struct MbPlayer *player)
     {
         sprite.x = 84;
         sprite.y = 48;
-        sprite.hFlip = FALSE;
-        sprite.vFlip = FALSE;
+        sprite.hFlip = false;
+        sprite.vFlip = false;
         sprite.priority = 0;
         sprite.objMode = 0;
         sprite.palette = 12;

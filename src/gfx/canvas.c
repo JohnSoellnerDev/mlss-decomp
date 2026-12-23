@@ -774,12 +774,12 @@ void canvas_upload_map(struct Canvas *canvas)
     u16 *dst = (u16 *)canvas->tiles;
     s32 i;
 
-    for (i = 0; i < 640; i++)
+    for (i = 0; i < 32 * 20; i++)
     {
-        *dst = (((canvas->tilesVram & 0x7FFF) >> 5) + i) | 0xF000;
+        *dst = (((canvas->tilesVram & 0x7FFF) >> 5) + i) | TILEMAP_PALETTE(15);
         dst++;
     }
-    dma_copy_or_queue(canvas->tiles, (void *)(VRAM + canvas->mapVram), 40 * TILE_SIZE_4BPP, 32,
+    dma_copy_or_queue(canvas->tiles, (void *)(VRAM + canvas->mapVram), 32 * 20 * sizeof(u16), 32,
                       DMA_NEXT_VBLANK);
 }
 

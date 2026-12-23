@@ -164,9 +164,9 @@ struct CartGame *cart_game_init(struct CartGame *game, u8 prio, const u8 *tag)
 
     task_insert(&game->task, prio, tag);
     game->task.vtable = gCartGameClass;
-    tile_ring_clear_buffers(&game->tileBufs[0]);
-    tile_ring_clear_buffers(&game->tileBufs[1]);
-    tile_ring_clear_buffers(&game->tileBufs[2]);
+    tile_ring_clear_buffers(&game->tileBufs[MARIO_GROUND]);
+    tile_ring_clear_buffers(&game->tileBufs[LUIGI_GROUND]);
+    tile_ring_clear_buffers(&game->tileBufs[CART_BACK]);
     REG_BUF_DISPCNT = 0;
     game->flags = 0;
 
@@ -310,7 +310,7 @@ void cart_game_load_level(struct CartGame *game)
     struct DialogWindow **window;
 
     if (game->level == 0)
-        game->flags &= 4;
+        game->flags &= CART_FLAG_BG0;
     else
         game->flags |= CART_FLAG_BG0;
 
@@ -337,12 +337,12 @@ void cart_game_load_level(struct CartGame *game)
     game->unused2 = 0;
 
     game->waterLine = gCartLevels[game->level].waterLine;
-    tile_ring_init_packed(&game->tileBufs[0], gCartLevels[game->level].mapA,
+    tile_ring_init_packed(&game->tileBufs[MARIO_GROUND], gCartLevels[game->level].marioMap,
                           gCartLevels[game->level].width * 32, 32, 0, 0, (u32)BG_MAP(23),
-                          gCartLevels[game->level].surfacesA);
-    tile_ring_init_packed(&game->tileBufs[1], gCartLevels[game->level].mapB,
+                          gCartLevels[game->level].marioSurfaces);
+    tile_ring_init_packed(&game->tileBufs[LUIGI_GROUND], gCartLevels[game->level].luigiMap,
                           gCartLevels[game->level].width * 32, 32, 0, 0, (u32)BG_MAP(29),
-                          gCartLevels[game->level].surfacesB);
+                          gCartLevels[game->level].luigiSurfaces);
 
     game->title = NEW(cart_title_init(heap_new(sizeof(struct CartTitle), 1, gHeapTagCartTitle, 0)));
     game->clearBanner =
@@ -361,7 +361,7 @@ void cart_game_load_level(struct CartGame *game)
     else
     {
         REG_BUF_BG0CNT = BGCNT_PRIORITY(3) | BGCNT_SCREENBASE(28);
-        tile_ring_init_packed(&game->tileBufs[2], gCartLevels[game->level].mapBack, 96, 32, 0, 0,
+        tile_ring_init_packed(&game->tileBufs[CART_BACK], gCartLevels[game->level].mapBack, 96, 32, 0, 0,
                               (u32)BG_MAP(28), NULL);
     }
 
@@ -808,13 +808,13 @@ void cart_draw_task_update(struct Task *task)
     WRITE_OAM_NODES(oam);
     gSys.oamCur = oam;
 
-    tile_ring_scroll(&game->tileBufs[0], (game->bg1OffsetX + game->scroll.pos.x) >> 8,
+    tile_ring_scroll(&game->tileBufs[MARIO_GROUND], (game->bg1OffsetX + game->scroll.pos.x) >> 8,
                      (game->bg1OffsetY + game->scroll.pos.y) >> 8);
-    tile_ring_scroll(&game->tileBufs[1], (game->bg3OffsetX + game->scroll.pos.x) >> 8,
+    tile_ring_scroll(&game->tileBufs[LUIGI_GROUND], (game->bg3OffsetX + game->scroll.pos.x) >> 8,
                      (game->bg3OffsetY + game->scroll.pos.y) >> 8);
     if (game->flags & CART_FLAG_BG0)
     {
-        tile_ring_scroll(&game->tileBufs[2], (game->bg3OffsetX + game->scroll.pos.x) / 4 >> 8,
+        tile_ring_scroll(&game->tileBufs[CART_BACK], (game->bg3OffsetX + game->scroll.pos.x) / 4 >> 8,
                          (game->bg3OffsetY + game->scroll.pos.y) / 4 >> 8);
         REG_BUF_BG0HOFS = (game->bg3OffsetX + game->scroll.pos.x) / 4 >> 8;
         REG_BUF_BG0VOFS = (game->bg3OffsetY + game->scroll.pos.y) / 4 >> 8;

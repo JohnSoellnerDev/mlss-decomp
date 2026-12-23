@@ -48,8 +48,8 @@ void mb_icicle_start(struct MbActor *actor)
         actor->boxY = 6;
         actor->boxW = 4;
         actor->boxH = 6;
-        actor->untouchable = TRUE;
-        actor->onBack = FALSE;
+        actor->untouchable = true;
+        actor->onBack = false;
         actor->frame = ICICLE_HIDDEN;
         actor->frameTimer = 0;
         actor->palette = 13;
@@ -85,11 +85,11 @@ void mb_icicle_grow(struct MbActor *actor)
     }
     actor->frameTimer = timer;
     if (picture >= ICICLE_SMALL)
-        actor->untouchable = FALSE;
+        actor->untouchable = false;
     if (picture == ICICLE_SMALL)
-        actor->isThing = TRUE;
+        actor->isThing = true;
     else
-        actor->isThing = FALSE;
+        actor->isThing = false;
 }
 
 /* ICICLE_FALL */
@@ -124,7 +124,7 @@ void mb_icicle_fall(struct MbActor *actor)
         u16 index = mb_effect_spawn(EFFECT_SPLASH, actor->x, 0);
 
         if (index != NO_EFFECT)
-            gMb.effects[index]->noCoin = TRUE;
+            gMb.effects[index]->noCoin = true;
         mb_icicle_rest(actor);
         m4a_song_start(SONG_SPLASH);
     }
@@ -133,7 +133,7 @@ void mb_icicle_fall(struct MbActor *actor)
 /* ICICLE_BREAK */
 void mb_icicle_break(struct MbActor *actor)
 {
-    actor->untouchable = TRUE;
+    actor->untouchable = true;
     actor->frame = ICICLE_PIECES;
     actor->frameTimer = 0;
     actor->state = ICICLE_CRUMBLE;
@@ -197,7 +197,7 @@ void mb_icicle_draw(struct MbActor *actor)
             oam->affineMode = 0;
             oam->x = x + tremble;
             oam->size = list->size;
-            oam->vFlip = 0;
+            oam->vFlip = false;
             oam->hFlip = list->hFlip;
             oam->matrixNum = 0;
             oam->tile = list->tile;

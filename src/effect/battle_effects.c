@@ -169,13 +169,13 @@ void point_model_spawn(u32 x, u32 y, u32 z, u32 frames, void (*step)(struct Poin
 void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct Actor *owner)
 {
     struct TaskNode *countdown;
-    struct ActorPart *data;
+    struct ActorPart *part;
     void (*routine)();
     s16 *cursor;
     s32 skipWords;
     u32 mirror;
-    u32 tile;
-    u32 attr;
+    u32 spriteId;
+    u32 anim;
 
     if (type == 0)
         return NULL;
@@ -197,11 +197,11 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct Actor *owner)
     case FX_OP_OWNER_REMOVE:
         if (owner == NULL)
             return NULL;
-        data = owner->part;
-        if (data == NULL)
+        part = owner->part;
+        if (part == NULL)
             return NULL;
-        data->battleFlags.goingDown = 0;
-        part_leave_ring(data);
+        part->battleFlags.goingDown = 0;
+        part_leave_ring(part);
         battle_raise_events_and_pause(BATTLE_EVENT_ENEMY_GONE);
         break;
     case FX_OP_DIM:
@@ -247,13 +247,13 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct Actor *owner)
         case FX_KIND_ACTION:
             if (owner->part->id == PART_ID_LUIGI)
                 cursor += 2;
-            tile = SPRITE_ID(owner->sprite);
-            attr = owner->sprite->anim;
+            spriteId = SPRITE_ID(owner->sprite);
+            anim = owner->sprite->anim;
             owner->returnSprite = 0;
             owner->returnAction = 0;
             PLAY_SPRITE(owner, cursor[1], cursor[0]);
-            owner->returnSprite = tile;
-            owner->returnAction = attr;
+            owner->returnSprite = spriteId;
+            owner->returnAction = anim;
             owner->sprite->callback = (SpriteCallback)actor_end_fx_action;
             owner->sprite->gfx.callAlways = 0;
             owner->sprite->callbackArg = (s32)owner->part;
@@ -1485,8 +1485,8 @@ void fx_picture_scroll(s32 x, s32 y)
 void fx_picture_load_map(struct TaskNode *task)
 {
     s32 i;
-    u32 tile = gWorld->effectState.picture;
-    u32 *src = picture_entry(gPictureOffsets[tile + 1]);
+    u32 picture = gWorld->effectState.picture;
+    u32 *src = picture_entry(gPictureOffsets[picture + 1]);
     u32 *map = BG_MAP(30);
 
     for (i = 0; i < BG_MAP_SIZE / 4; i++)

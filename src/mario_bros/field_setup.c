@@ -135,7 +135,7 @@ void mb_place_coins(const u8 *coins)
     u16 row;
     u32 line; /* y of two cells, then the address of their tiles */
 
-    gMb.game->hasCoins = FALSE;
+    gMb.game->hasCoins = false;
     if (coins == NULL)
         return;
     while (*coins != 0xFF)
@@ -172,7 +172,7 @@ void mb_place_coins(const u8 *coins)
         cell++;
         TILE_AT(line, 1) = gCellTiles[cell];
     }
-    gMb.game->hasCoins = TRUE;
+    gMb.game->hasCoins = true;
 }
 
 /* A routine that is called often is copied into RAM, where it runs faster. The size is the distance to the function
@@ -268,5 +268,5 @@ void mb_field_setup(const struct MbSceneRecord *scene)
     mb_draw_box(RESULT_MAP + 9, 10, 2, 2);
     gMb.game->waterFrame = gMb.game->waterTimer = 0;
     gMb.game->timer = 0;
-    gMb.game->frozen = TRUE;
+    gMb.game->frozen = true;
 }

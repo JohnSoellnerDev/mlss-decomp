@@ -32,7 +32,7 @@ void mb_player_turn_coins(struct MbPlayer *player)
             {
                 map = gMeterTilemaps[player->id];
                 player->coinTimer = 0;
-                player->coinsTurn = FALSE;
+                player->coinsTurn = false;
                 player->coinFrame = 0;
                 for (i = 1; i <= METER_COINS; i++)
                 {
@@ -67,7 +67,7 @@ void mb_player_turn_coins(struct MbPlayer *player)
             player->coinTimer = timer;
             player->coinFrame = frame;
             map = gMeterTilemaps[player->id];
-            player->coinsTurn = TRUE;
+            player->coinsTurn = true;
             for (i = 0; i < METER_COINS - 1; i++)
             {
                 *map = gCoinTurnTiles[frame][i];
@@ -86,13 +86,13 @@ void mb_player_kick(struct MbPlayer *player, u8 index)
     struct MbActor *actor = gMb.actors[index];
     s32 middleX = x + (player->boxX << 8);
     s32 otherX = actor->x + (actor->boxX << 8);
-    u8 toRight = FALSE;
+    u8 toRight = false;
     u8 combo;
     u16 points;
     struct MbCoinWork *coin;
 
     if (middleX < otherX)
-        toRight = TRUE;
+        toRight = true;
     mb_enemy_kick(index, toRight);
     if (gMbGameKind == GAME_CLASSIC && gMb.game->targetsLeft == 0)
     {
@@ -104,7 +104,7 @@ void mb_player_kick(struct MbPlayer *player, u8 index)
 
             if (other->state == PLAYER_FINISHED ||
                 (other->state >= PLAYER_HIT && other->state <= PLAYER_COME_BACK))
-                other->missedEnd = TRUE;
+                other->missedEnd = true;
         }
     }
     if (toRight)
@@ -263,7 +263,7 @@ void mb_player_move_y(struct MbPlayer *player)
         if (vy >= 0)
         {
             y += vy;
-            player->headStopped = FALSE;
+            player->headStopped = false;
         }
     }
     else
@@ -445,8 +445,8 @@ s32 mb_player_gravity(s32 vy, u16 keys)
         vy += 0x38;
     if (vy >= 0)
     {
-        if (vy > 0x40F)
-            vy = 0x410;
+        if (vy >= FALL_SPEED_MAX)
+            vy = FALL_SPEED_MAX;
     }
     return vy;
 }
@@ -548,7 +548,7 @@ void mb_player_touch_thing(struct MbPlayer *player, struct MbActor *actor)
                     if (player->facesRight)
                         vx = -vx;
                     actor->vx = vx;
-                    actor->untouchable = TRUE;
+                    actor->untouchable = true;
                     actor->state = actor->kickedState;
                     actor->timer = 0;
                     m4a_song_start(SONG_KNOCK);
@@ -558,14 +558,14 @@ void mb_player_touch_thing(struct MbPlayer *player, struct MbActor *actor)
             {
                 actor->vx = 0;
                 player->airMode = AIR_JUMP;
-                player->vy = -0x410;
+                player->vy = -JUMP_SPEED;
                 actor->priority = 2;
                 m4a_song_start(SONG_STEP_ON);
             }
             else if (player->vy >= 0)
             {
                 player->airMode = AIR_NONE;
-                player->bumped = FALSE;
+                player->bumped = false;
                 player->vy = 0x10;
                 top -= 5;
                 if (feet >= top)

@@ -27,7 +27,7 @@ void mb_shell_init(struct MbActor *actor)
     actor->boxY = 9;
     actor->boxW = 6;
     actor->boxH = 6;
-    actor->isThing = 1;
+    actor->isThing = true;
     actor->priority = 3;
     actor->tauntState = SHELL_SLIDE;
     actor->kickedState = SHELL_SLIDE;
@@ -41,7 +41,7 @@ void mb_shell_init(struct MbActor *actor)
         actor->work.shell = work;
     }
     work = actor->work.shell;
-    work->fromCan = FALSE;
+    work->fromCan = false;
     work->player = NULL;
     work->hits = 0;
 }
@@ -59,7 +59,7 @@ u16 mb_shell_spawn_carried(struct MbPlayer *player)
     mb_shell_init(actor);
     actor->state = SHELL_CARRIED;
     work = actor->work.shell;
-    work->fromCan = TRUE;
+    work->fromCan = true;
     work->player = player;
     return index;
 }
@@ -68,8 +68,8 @@ u16 mb_shell_spawn_carried(struct MbPlayer *player)
 void mb_shell_on_bump(struct MbActor *actor)
 {
     actor->vy = -0x200;
-    actor->inAir = 1;
-    actor->untouchable = 1;
+    actor->inAir = true;
+    actor->untouchable = true;
     if (actor->edgeTimer != 0)
         actor->edgeTimer = 0;
 }
@@ -90,7 +90,7 @@ void mb_shell_leave_pipe(struct MbActor *actor)
     if (mb_enemy_leave_pipe(actor))
     {
         actor->priority = 2;
-        actor->untouchable = 0;
+        actor->untouchable = false;
         actor->state = SHELL_SLIDE;
     }
 }
@@ -105,7 +105,7 @@ void mb_shell_carried(struct MbActor *actor)
     actor->work.shell->hits = 0;
     actor->priority = 0;
     actor->timer = 0;
-    actor->untouchable = 1;
+    actor->untouchable = true;
     actor->vx = 0;
     if (player->state == PLAYER_LIFT_THING)
     {
@@ -128,7 +128,7 @@ void mb_shell_slide(struct MbActor *actor)
 {
     u16 timer = actor->timer;
     struct MbShellWork *work = actor->work.shell;
-    u8 hit = FALSE;
+    u8 hit = false;
     s32 x = actor->x;
     s32 vx = actor->vx;
     s32 vy = actor->vy;
@@ -148,20 +148,20 @@ void mb_shell_slide(struct MbActor *actor)
             actor->edgeTimer--;
             if (actor->edgeTimer == 0)
             {
-                actor->untouchable = 0;
+                actor->untouchable = false;
                 actor->x = mb_wrap_x(actor->x, actor->vx);
             }
         }
         else
         {
             actor->edgeTimer = 8;
-            actor->untouchable = 1;
+            actor->untouchable = true;
         }
     }
     else
     {
         actor->edgeTimer = 0;
-        actor->untouchable = 0;
+        actor->untouchable = false;
         actor->x = mb_wrap_x(actor->x, actor->vx);
     }
     actor->y += actor->vy;
@@ -170,14 +170,14 @@ void mb_shell_slide(struct MbActor *actor)
         actor->vx >>= 2;
         actor->vy = -0x1B0;
         actor->priority = 3;
-        actor->untouchable = 1;
+        actor->untouchable = true;
         actor->state = SHELL_ENTER_PIPE;
         mb_pipe_open_lower(actor);
         return;
     }
     actor->priority = 2;
     vx = actor->vx;
-    actor->untouchable = 0;
+    actor->untouchable = false;
     index = gMb.game->findOverlap(actor);
     if (index != NO_ACTOR && vx != 0)
     {
@@ -188,13 +188,13 @@ void mb_shell_slide(struct MbActor *actor)
         {
             if (kind == ACTOR_SIDESTEPPER)
             {
-                other->work.sidestepper->angry = TRUE;
-                hit = TRUE;
+                other->work.sidestepper->angry = true;
+                hit = true;
             }
             if (kind == ACTOR_COIN)
             {
                 other->vy = -0x100;
-                other->inAir = 1;
+                other->inAir = true;
             }
             else if (kind == ACTOR_BOWSER)
             {
@@ -207,14 +207,14 @@ void mb_shell_slide(struct MbActor *actor)
                 vx = -vx;
                 actor->goesRight ^= 1;
                 mb_enemy_kick(actor->index, actor->goesRight);
-                hit = TRUE;
+                hit = true;
                 mb_burst_spawn(actor->x + (actor->boxX << 8), actor->y + (actor->boxY << 8),
                                other->x + (other->boxX << 8), other->y + (other->boxY << 8));
             }
             else
             {
                 mb_enemy_kick(index, actor->goesRight);
-                hit = TRUE;
+                hit = true;
             }
             if (hit && work)
             {
@@ -229,15 +229,15 @@ void mb_shell_slide(struct MbActor *actor)
     }
     if (timer < 8)
     {
-        actor->untouchable = 1;
+        actor->untouchable = true;
         actor->timer = timer + 1;
     }
     else
     {
         if (actor->edgeTimer != 0)
-            actor->untouchable = 1;
+            actor->untouchable = true;
         else
-            actor->untouchable = 0;
+            actor->untouchable = false;
         work->player = NULL;
     }
     cellX = (actor->x >> 8) + actor->boxX;
@@ -248,45 +248,45 @@ void mb_shell_slide(struct MbActor *actor)
         if (CELL_IS_BUMP(cell))
         {
             actor->edgeTimer = 0;
-            actor->untouchable = 0;
+            actor->untouchable = false;
             actor->vy = -0x280;
-            actor->inAir = 1;
+            actor->inAir = true;
             return;
         }
         if (cell > CELL_SOLID_LAST)
         {
-            actor->inAir = 1;
+            actor->inAir = true;
         }
         else
         {
-            actor->inAir = 0;
+            actor->inAir = false;
             if (actor->vy > 0)
             {
                 if (mb_actor_lift_out(actor, cellX, bottom, cell) == 0)
                     actor->vy = 0;
                 else
-                    actor->inAir = 1;
+                    actor->inAir = true;
             }
         }
     }
     else
     {
-        actor->inAir = 1;
+        actor->inAir = true;
     }
     if (vx != 0)
     {
         if (vx > 0)
         {
-            actor->goesRight = 1;
-            actor->hFlip = 1;
+            actor->goesRight = true;
+            actor->hFlip = true;
             vx -= 0x10;
             if (vx <= SHELL_MIN_SPEED)
                 vx = SHELL_MIN_SPEED;
         }
         else
         {
-            actor->goesRight = 0;
-            actor->hFlip = 0;
+            actor->goesRight = false;
+            actor->hFlip = false;
             vx += 0x10;
             if (vx >= -SHELL_MIN_SPEED)
                 vx = -SHELL_MIN_SPEED;

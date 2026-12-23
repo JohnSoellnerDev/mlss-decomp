@@ -51,7 +51,7 @@ void mb_battle_load(void)
     if (!gMb.game->tilesLoaded)
     {
         CpuFastCopy(BG_TILES(0, 0), (void *)FIELD_TILES_COPY, 0x1800);
-        gMb.game->tilesLoaded = TRUE;
+        gMb.game->tilesLoaded = true;
     }
     DmaCopy32(3, FIELD_TILES_COPY + gFieldFirstTiles[scene->style], BG_TILES(0, 1), 0x20);
     DmaCopy32(3, FIELD_TILES_COPY + gFieldSecondTiles[scene->style], BG_TILES(0, 16), 0x240);
@@ -62,7 +62,7 @@ void mb_battle_load(void)
     place = 0;
     block = 0;
     layout = gBattleLayouts[gMb.game->sceneNumber];
-    powPlaced = FALSE;
+    powPlaced = false;
     while (*layout != LAYOUT_END)
     {
         if (*layout == LAYOUT_NEXT_BLOCK)
@@ -84,14 +84,14 @@ void mb_battle_load(void)
             {
                 if (*layout >= CELL_POW && *layout <= CELL_POW + 3)
                 {
-                    if (powPlaced == TRUE)
+                    if (powPlaced == true)
                     {
                         cell = CELL_AIR;
                     }
                     else
                     {
                         if (*layout == CELL_POW + 3)
-                            powPlaced = TRUE;
+                            powPlaced = true;
                         cell = *layout;
                     }
                 }
@@ -122,12 +122,12 @@ void mb_battle_load(void)
     mb_place_coins(scene->coins);
 
     gMb.phase = BATTLE_TITLE;
-    gMb.sceneReady = TRUE;
+    gMb.sceneReady = true;
     gMb.game->powShake = 0;
     gMb.palRequest = 0;
     gMb.game->timer = 0;
-    gMb.game->redrawPanel = FALSE;
-    gMb.game->frozen = FALSE;
+    gMb.game->redrawPanel = false;
+    gMb.game->frozen = false;
     gMb.game->winners = 0;
     gMb.game->fieldStyle = scene->style;
     gMb.game->fieldAnimStep = 0;
@@ -156,7 +156,7 @@ void mb_battle_load(void)
         i = mb_actor_spawn(ACTOR_BOWSER, 0, 0);
         mb_bowser_update(gMb.actors[i]);
     }
-    gMb.game->frozen = TRUE;
+    gMb.game->frozen = true;
     if (gMb.game->playerMax <= 1)
     {
         i = ACTOR_COUNT - 1;
@@ -185,8 +185,8 @@ void mb_battle_load(void)
     for (i = 0; i < LINK_PLAYERS_MAX; i++)
     {
         gMbLink.recvCount[i] = -1;
-        gMbLink.joined[i] = FALSE;
-        gMbLink.complete[i] = FALSE;
+        gMbLink.joined[i] = false;
+        gMbLink.complete[i] = false;
         if ((gMbFigureMask >> i) & 1)
             REG_SIOMULTI(i) = LINK_WORD_SYNC;
     }
@@ -199,7 +199,7 @@ void mb_battle_load(void)
     REG_IME = 1;
     REG_DISPCNT = gMb.dispcnt;
     gMb.vblankFlag &= ~1;
-    while (TRUE)
+    while (true)
     {
         if (gMb.vblankFlag & 1)
             break;
@@ -261,7 +261,7 @@ void mb_battle_next_round(void)
         if (gMb.bldy == 30)
             m4a_mplay_all_stop();
         if (gMb.bldy == 31)
-            gMb.soundPending = TRUE;
+            gMb.soundPending = true;
     }
 }
 

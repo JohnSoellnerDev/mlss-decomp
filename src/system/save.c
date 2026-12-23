@@ -380,9 +380,9 @@ void save_slot_update(u32 mode)
     save = gSaveFile;
     SET_SAVE_MAGIC(save);
     save->damaged = 0;
-    if (mode != 1)
+    if (mode != SAVE_SLOT_ERASE)
     {
-        if (mode == 0)
+        if (mode == SAVE_SLOT_STORE)
         {
             save_slot_store();
             save->slots[CUR_SAVE_SLOT].data.playTime = gSys.playTime;
@@ -569,7 +569,7 @@ u16 save_image_write_blocks(u16 firstBlock, u16 sizeBytes)
 /* Writes the save block to EEPROM with interrupts, DMA and timers switched off, retrying each
    write up to 5 times and verifying it when a write fails. The checksum of bytes 8..14 goes into
    byte 15 first. The registers are restored and sound is reinitialised afterwards.
-   Returns 1 on success, 0 if the write could not be made good. */
+   Returns true on success, false if the write could not be made good. */
 bool save_options_write(void)
 {
     vu16 savedIe;
@@ -614,8 +614,8 @@ bool save_options_write(void)
     RESUME_IRQS(savedIe, savedDispstat);
     sound_driver_init();
     if (tries == SAVE_TRIES)
-        return 0;
-    return 1;
+        return false;
+    return true;
 }
 
 /* Saves the record with its checksum in the last block of the EEPROM. Interrupts, DMA, timers and keypad are

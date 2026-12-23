@@ -45,8 +45,6 @@ static inline void shape_task_release(struct WipeTask *obj, u32 freeMem)
     task_remove(&obj->task, freeMem);
 }
 
-#define FX8(n) ((n) << 8)
-
 extern const u8 gHeapTagWipePoints[];
 
 /* Starts a wipe that takes `duration` frames. shape is the struct WipeCircle or the point function of the
@@ -83,14 +81,14 @@ struct WipeTask *wipe_init(struct WipeTask *obj, u8 prio, const u8 *tag, u8 kind
         obj->vertexCount = 8;
         obj->buffer = heap_alloc_block(1, 8 * sizeof(struct Vec2), gHeapTagWipePoints);
         obj->time.left = duration;
-        WIPE_VERTS(obj)[1].x = FX8(SCREEN_WIDTH / 2);
+        WIPE_VERTS(obj)[1].x = PIXELS(SCREEN_WIDTH / 2);
         WIPE_VERTS(obj)[1].y = 0;
-        WIPE_VERTS(obj)[3].x = FX8(SCREEN_WIDTH);
-        WIPE_VERTS(obj)[3].y = FX8(SCREEN_HEIGHT / 2);
-        WIPE_VERTS(obj)[5].x = FX8(SCREEN_WIDTH / 2);
-        WIPE_VERTS(obj)[5].y = FX8(SCREEN_HEIGHT);
+        WIPE_VERTS(obj)[3].x = PIXELS(SCREEN_WIDTH);
+        WIPE_VERTS(obj)[3].y = PIXELS(SCREEN_HEIGHT / 2);
+        WIPE_VERTS(obj)[5].x = PIXELS(SCREEN_WIDTH / 2);
+        WIPE_VERTS(obj)[5].y = PIXELS(SCREEN_HEIGHT);
         WIPE_VERTS(obj)[7].x = 0;
-        WIPE_VERTS(obj)[7].y = FX8(SCREEN_HEIGHT / 2);
+        WIPE_VERTS(obj)[7].y = PIXELS(SCREEN_HEIGHT / 2);
         wipe_step(obj);
         break;
     case WIPE_DIAGONAL_OPEN:
@@ -100,16 +98,16 @@ struct WipeTask *wipe_init(struct WipeTask *obj, u8 prio, const u8 *tag, u8 kind
         obj->time.left = duration;
         WIPE_VERTS(obj)[0].x = 0;
         WIPE_VERTS(obj)[0].y = 0;
-        WIPE_VERTS(obj)[1].x = FX8(SCREEN_WIDTH / 2);
-        WIPE_VERTS(obj)[2].x = FX8(SCREEN_WIDTH);
+        WIPE_VERTS(obj)[1].x = PIXELS(SCREEN_WIDTH / 2);
+        WIPE_VERTS(obj)[2].x = PIXELS(SCREEN_WIDTH);
         WIPE_VERTS(obj)[2].y = 0;
-        WIPE_VERTS(obj)[3].y = FX8(SCREEN_HEIGHT / 2);
-        WIPE_VERTS(obj)[4].x = FX8(SCREEN_WIDTH);
-        WIPE_VERTS(obj)[4].y = FX8(SCREEN_HEIGHT);
-        WIPE_VERTS(obj)[5].x = FX8(SCREEN_WIDTH / 2);
+        WIPE_VERTS(obj)[3].y = PIXELS(SCREEN_HEIGHT / 2);
+        WIPE_VERTS(obj)[4].x = PIXELS(SCREEN_WIDTH);
+        WIPE_VERTS(obj)[4].y = PIXELS(SCREEN_HEIGHT);
+        WIPE_VERTS(obj)[5].x = PIXELS(SCREEN_WIDTH / 2);
         WIPE_VERTS(obj)[6].x = 0;
-        WIPE_VERTS(obj)[6].y = FX8(SCREEN_HEIGHT);
-        WIPE_VERTS(obj)[7].y = FX8(SCREEN_HEIGHT / 2);
+        WIPE_VERTS(obj)[6].y = PIXELS(SCREEN_HEIGHT);
+        WIPE_VERTS(obj)[7].y = PIXELS(SCREEN_HEIGHT / 2);
         wipe_step(obj);
         break;
     case WIPE_SWEEP_OPEN:
@@ -119,10 +117,10 @@ struct WipeTask *wipe_init(struct WipeTask *obj, u8 prio, const u8 *tag, u8 kind
         obj->time.left = duration;
         WIPE_VERTS(obj)[0].x = 0;
         WIPE_VERTS(obj)[0].y = 0;
-        WIPE_VERTS(obj)[2].x = FX8(SCREEN_WIDTH);
-        WIPE_VERTS(obj)[2].y = FX8(SCREEN_HEIGHT);
+        WIPE_VERTS(obj)[2].x = PIXELS(SCREEN_WIDTH);
+        WIPE_VERTS(obj)[2].y = PIXELS(SCREEN_HEIGHT);
         WIPE_VERTS(obj)[3].x = 0;
-        WIPE_VERTS(obj)[3].y = FX8(SCREEN_HEIGHT);
+        WIPE_VERTS(obj)[3].y = PIXELS(SCREEN_HEIGHT);
         wipe_step(obj);
         break;
     case WIPE_SPIN_OPEN:
@@ -200,8 +198,8 @@ void wipe_step(struct WipeTask *task)
             wipe_rotate(&x, &y, frames * 3);
             x *= scale;
             y *= scale;
-            x += FX8(SCREEN_WIDTH / 2);
-            y += FX8(SCREEN_HEIGHT / 2);
+            x += PIXELS(SCREEN_WIDTH / 2);
+            y += PIXELS(SCREEN_HEIGHT / 2);
             WIPE_VERTS(task)[i].x = x;
             WIPE_VERTS(task)[i].y = y;
         }
@@ -216,17 +214,17 @@ void wipe_step(struct WipeTask *task)
         struct Vec2 *verts;
 
         GET_WIPE_TIME(frames, task, WIPE_CROSS_OPEN)
-        x = DIV(frames * FX8(SCREEN_WIDTH / 2), task->time.duration);
-        y = DIV(frames * FX8(SCREEN_HEIGHT / 2), task->time.duration);
+        x = DIV(frames * PIXELS(SCREEN_WIDTH / 2), task->time.duration);
+        y = DIV(frames * PIXELS(SCREEN_HEIGHT / 2), task->time.duration);
         verts = WIPE_VERTS(task);
         verts[0].x = x;
         verts[0].y = y;
-        verts[2].x = FX8(SCREEN_WIDTH) - x;
+        verts[2].x = PIXELS(SCREEN_WIDTH) - x;
         verts[2].y = y;
-        verts[4].x = FX8(SCREEN_WIDTH) - x;
-        verts[4].y = FX8(SCREEN_HEIGHT) - y;
+        verts[4].x = PIXELS(SCREEN_WIDTH) - x;
+        verts[4].y = PIXELS(SCREEN_HEIGHT) - y;
         verts[6].x = x;
-        verts[6].y = FX8(SCREEN_HEIGHT) - y;
+        verts[6].y = PIXELS(SCREEN_HEIGHT) - y;
         line_window_draw_polygon(verts, task->vertexCount);
         break;
     }
@@ -238,12 +236,12 @@ void wipe_step(struct WipeTask *task)
         struct Vec2 *verts;
 
         GET_WIPE_TIME(frames, task, WIPE_DIAGONAL_OPEN)
-        x = DIV(frames * FX8(SCREEN_WIDTH / 2), task->time.duration);
-        y = DIV(frames * FX8(SCREEN_HEIGHT / 2), task->time.duration);
+        x = DIV(frames * PIXELS(SCREEN_WIDTH / 2), task->time.duration);
+        y = DIV(frames * PIXELS(SCREEN_HEIGHT / 2), task->time.duration);
         verts = WIPE_VERTS(task);
         verts[1].y = y;
-        verts[3].x = FX8(SCREEN_WIDTH) - x;
-        verts[5].y = FX8(SCREEN_HEIGHT) - y;
+        verts[3].x = PIXELS(SCREEN_WIDTH) - x;
+        verts[5].y = PIXELS(SCREEN_HEIGHT) - y;
         verts[7].x = x;
         line_window_draw_polygon(verts, task->vertexCount);
         break;
@@ -276,17 +274,17 @@ void wipe_step(struct WipeTask *task)
         cornerY = frames * -(SCREEN_HEIGHT / 2) / 1024;
         if (task->kind == WIPE_SPIN_OPEN)
             frames = -frames;
-        WIPE_VERTS(task)[0].x = WIPE_ROT_X(cornerX, cornerY, frames / 8) + FX8(SCREEN_WIDTH / 2);
-        WIPE_VERTS(task)[0].y = WIPE_ROT_Y(cornerX, cornerY, frames / 8) + FX8(SCREEN_HEIGHT / 2);
+        WIPE_VERTS(task)[0].x = WIPE_ROT_X(cornerX, cornerY, frames / 8) + PIXELS(SCREEN_WIDTH / 2);
+        WIPE_VERTS(task)[0].y = WIPE_ROT_Y(cornerX, cornerY, frames / 8) + PIXELS(SCREEN_HEIGHT / 2);
         cornerX = -cornerX;
-        WIPE_VERTS(task)[1].x = WIPE_ROT_X(cornerX, cornerY, frames / 8) + FX8(SCREEN_WIDTH / 2);
-        WIPE_VERTS(task)[1].y = WIPE_ROT_Y(cornerX, cornerY, frames / 8) + FX8(SCREEN_HEIGHT / 2);
+        WIPE_VERTS(task)[1].x = WIPE_ROT_X(cornerX, cornerY, frames / 8) + PIXELS(SCREEN_WIDTH / 2);
+        WIPE_VERTS(task)[1].y = WIPE_ROT_Y(cornerX, cornerY, frames / 8) + PIXELS(SCREEN_HEIGHT / 2);
         cornerY = -cornerY;
-        WIPE_VERTS(task)[2].x = WIPE_ROT_X(cornerX, cornerY, frames / 8) + FX8(SCREEN_WIDTH / 2);
-        WIPE_VERTS(task)[2].y = WIPE_ROT_Y(cornerX, cornerY, frames / 8) + FX8(SCREEN_HEIGHT / 2);
+        WIPE_VERTS(task)[2].x = WIPE_ROT_X(cornerX, cornerY, frames / 8) + PIXELS(SCREEN_WIDTH / 2);
+        WIPE_VERTS(task)[2].y = WIPE_ROT_Y(cornerX, cornerY, frames / 8) + PIXELS(SCREEN_HEIGHT / 2);
         cornerX = -cornerX;
-        WIPE_VERTS(task)[3].x = WIPE_ROT_X(cornerX, cornerY, frames / 8) + FX8(SCREEN_WIDTH / 2);
-        WIPE_VERTS(task)[3].y = WIPE_ROT_Y(cornerX, cornerY, frames / 8) + FX8(SCREEN_HEIGHT / 2);
+        WIPE_VERTS(task)[3].x = WIPE_ROT_X(cornerX, cornerY, frames / 8) + PIXELS(SCREEN_WIDTH / 2);
+        WIPE_VERTS(task)[3].y = WIPE_ROT_Y(cornerX, cornerY, frames / 8) + PIXELS(SCREEN_HEIGHT / 2);
         line_window_draw_polygon(WIPE_VERTS(task), task->vertexCount);
         break;
     }
@@ -348,8 +346,8 @@ void wipe_step(struct WipeTask *task)
         for (i = 0; i < task->vertexCount; i++)
         {
             verts = &WIPE_VERTS(task)[i];
-            verts->x = FX8(*++coords);
-            verts->y = FX8(*++coords);
+            verts->x = PIXELS(*++coords);
+            verts->y = PIXELS(*++coords);
         }
         line_window_draw_polygon(WIPE_VERTS(task), task->vertexCount);
         break;

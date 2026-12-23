@@ -71,7 +71,7 @@ void mb_player_state_walk(struct MbPlayer *player)
     }
     else
     {
-        player->untouchable = FALSE;
+        player->untouchable = false;
     }
     index = gMb.game->findHitActor(player);
     if (index != NO_ACTOR)
@@ -79,7 +79,7 @@ void mb_player_state_walk(struct MbPlayer *player)
         actor = gMb.actors[index];
         if (actor->onBack || starTimer != 0)
         {
-            u8 roundOver = FALSE;
+            u8 roundOver = false;
 
             if (actor->kind == ACTOR_COIN && player->coins < METER_COINS)
             {
@@ -87,7 +87,7 @@ void mb_player_state_walk(struct MbPlayer *player)
                 roundOver = mb_player_show_coins(player);
             }
             mb_player_kick(player, index);
-            if (roundOver == TRUE)
+            if (roundOver == true)
                 return;
         }
         else
@@ -102,15 +102,15 @@ void mb_player_state_walk(struct MbPlayer *player)
     {
         if (pressed & A_BUTTON)
         {
-            vy = -0x410;
+            vy = -JUMP_SPEED;
             if (vx > 0x7F || vx < -0x7F)
-                vy -= 0x82;
+                vy -= RUN_JUMP_SPEED - JUMP_SPEED;
             airMode = AIR_JUMP;
             m4a_song_start(SONG_JUMP);
             if (player->charged)
             {
-                vy = -0x548;
-                player->charged = FALSE;
+                vy = -HIGH_JUMP_SPEED;
+                player->charged = false;
                 if (!player->holds)
                 {
                     airMode = AIR_HIGH_JUMP;
@@ -127,7 +127,7 @@ void mb_player_state_walk(struct MbPlayer *player)
 
     if (keys & (DPAD_LEFT | DPAD_RIGHT))
     {
-        player->charged = FALSE;
+        player->charged = false;
         if (size <= SIZE_SMALL)
             speedUp = 32;
         if (player->onIce)
@@ -137,7 +137,7 @@ void mb_player_state_walk(struct MbPlayer *player)
         if (keys & DPAD_RIGHT)
         {
             if (player->kickTimer == 0)
-                player->facesRight = TRUE;
+                player->facesRight = true;
             skids = vx < 0;
             if (starTimer == 0)
             {
@@ -161,7 +161,7 @@ void mb_player_state_walk(struct MbPlayer *player)
         else
         {
             if (player->kickTimer == 0)
-                player->facesRight = FALSE;
+                player->facesRight = false;
             skids = vx >= 0;
             if (starTimer == 0)
             {
@@ -185,9 +185,9 @@ void mb_player_state_walk(struct MbPlayer *player)
         if (vx != 0)
         {
             if (vx > 0)
-                player->goesRight = TRUE;
+                player->goesRight = true;
             else
-                player->goesRight = FALSE;
+                player->goesRight = false;
         }
     }
     else
@@ -203,7 +203,7 @@ void mb_player_state_walk(struct MbPlayer *player)
     player->airMode = airMode;
     player->vx = vx;
     if (vx == 0)
-        skids = FALSE;
+        skids = false;
     player->skids = skids;
     if (!player->holds)
         mb_player_run(player);
@@ -246,7 +246,7 @@ void mb_player_state_crouch(struct MbPlayer *player)
         actor = gMb.actors[index];
         if (actor->onBack || player->starTimer != 0)
         {
-            u8 roundOver = FALSE;
+            u8 roundOver = false;
 
             if (actor->kind == ACTOR_COIN && player->coins < METER_COINS)
             {
@@ -254,13 +254,13 @@ void mb_player_state_crouch(struct MbPlayer *player)
                 roundOver = mb_player_show_coins(player);
             }
             mb_player_kick(player, index);
-            if (roundOver == TRUE)
+            if (roundOver == true)
                 return;
         }
         else
         {
             mb_player_hurt(player, actor, actor->kind);
-            if (gMb.game->playerMax == 0 || gMbNoCartridge == TRUE)
+            if (gMb.game->playerMax == 0 || gMbNoCartridge == true)
             {
                 if (player->state != PLAYER_CROUCH)
                     return;
@@ -283,7 +283,7 @@ void mb_player_state_crouch(struct MbPlayer *player)
                 timer++;
             if (timer >= CHARGE_FRAMES)
             {
-                player->charged = TRUE;
+                player->charged = true;
                 player->spinTimer = 0;
                 player->spinFrame = 0;
                 timer = 0;
@@ -310,13 +310,13 @@ void mb_player_state_crouch(struct MbPlayer *player)
     {
         mb_player_set_posture(player, POSTURE_STAND);
         player->state = PLAYER_WALK;
-        vy = -0x410;
+        vy = -JUMP_SPEED;
         airMode = AIR_JUMP;
         m4a_song_start(SONG_JUMP);
         if (player->charged)
         {
-            vy = -0x548;
-            player->charged = FALSE;
+            vy = -HIGH_JUMP_SPEED;
+            player->charged = false;
             if (!player->holds)
             {
                 airMode = AIR_HIGH_JUMP;
@@ -400,7 +400,7 @@ void mb_player_state_squashed(struct MbPlayer *player)
         actor = gMb.actors[index];
         if (actor->onBack || player->starTimer != 0)
         {
-            u8 roundOver = FALSE;
+            u8 roundOver = false;
 
             if (actor->kind == ACTOR_COIN && player->coins < METER_COINS)
             {
@@ -408,7 +408,7 @@ void mb_player_state_squashed(struct MbPlayer *player)
                 roundOver = mb_player_show_coins(player);
             }
             mb_player_kick(player, index);
-            if (roundOver == TRUE)
+            if (roundOver == true)
                 return;
         }
         else
@@ -449,7 +449,7 @@ void mb_player_state_squashed(struct MbPlayer *player)
         if (player->charged)
         {
             player->flashFrame = 1;
-            player->charged = FALSE;
+            player->charged = false;
         }
     }
     else if (player->vx == 0)
@@ -460,7 +460,7 @@ void mb_player_state_squashed(struct MbPlayer *player)
             if (player->charged)
             {
                 player->flashFrame = 1;
-                player->charged = FALSE;
+                player->charged = false;
             }
         }
         if (pressed & DPAD_LEFT)
@@ -469,7 +469,7 @@ void mb_player_state_squashed(struct MbPlayer *player)
             if (player->charged)
             {
                 player->flashFrame = 1;
-                player->charged = FALSE;
+                player->charged = false;
             }
         }
     }
@@ -484,9 +484,9 @@ void mb_player_state_squashed(struct MbPlayer *player)
         if (rider)
         {
             rider->airMode = AIR_JUMP;
-            rider->bumped = FALSE;
-            rider->vy = -0x492;
-            rider->charged = FALSE;
+            rider->bumped = false;
+            rider->vy = -RUN_JUMP_SPEED;
+            rider->charged = false;
         }
     }
 }
@@ -502,7 +502,7 @@ void mb_player_state_lift_player(struct MbPlayer *player)
     {
         other->airMode = AIR_NONE;
         other->vy = 0;
-        other->onIce = FALSE;
+        other->onIce = false;
         player->priority = 2;
         player->frameTimer = 0;
         player->frame = 0;
@@ -540,7 +540,7 @@ void mb_player_state_carried(struct MbPlayer *player)
 
         if (actor->onBack || player->starTimer != 0)
         {
-            u8 roundOver = FALSE;
+            u8 roundOver = false;
 
             if (actor->kind == ACTOR_COIN && player->coins < METER_COINS)
             {
@@ -548,7 +548,7 @@ void mb_player_state_carried(struct MbPlayer *player)
                 roundOver = mb_player_show_coins(player);
             }
             mb_player_kick(player, index);
-            if (roundOver == TRUE)
+            if (roundOver == true)
                 return;
         }
         else
@@ -594,7 +594,7 @@ void mb_player_state_carried(struct MbPlayer *player)
     }
     if (carrierState == PLAYER_CROUCH || carrier->squashTimer != 0)
         height = 0x800;
-    player->helpless = TRUE;
+    player->helpless = true;
     player->x = carrier->x;
     player->y = carrier->y - height;
     if (carrier->pose == POSE_CARRY_1)
@@ -609,9 +609,9 @@ void mb_player_state_carried(struct MbPlayer *player)
     {
         presses++;
         if (pressed & DPAD_RIGHT)
-            player->facesRight = TRUE;
+            player->facesRight = true;
         if (pressed & DPAD_LEFT)
-            player->facesRight = FALSE;
+            player->facesRight = false;
         player->squashTimer = presses;
     }
     x = (player->x >> 8) + player->boxX;
@@ -682,7 +682,7 @@ void mb_player_state_hit(struct MbPlayer *player)
         if (gMbGameKind != GAME_CLASSIC && player->size == SIZE_OUT)
         {
             player->state = PLAYER_BUBBLE;
-            player->goesRight = TRUE;
+            player->goesRight = true;
             player->vx = 0x100;
             player->vy = -0x80;
         }
@@ -722,7 +722,7 @@ void mb_player_state_drop(struct MbPlayer *player)
         m4a_song_start(SONG_SPLASH);
         index = mb_effect_spawn(EFFECT_SPLASH, player->x, 200 << 8);
         if (index != NO_EFFECT)
-            gMb.effects[index]->noCoin = TRUE;
+            gMb.effects[index]->noCoin = true;
         player->stateTimer = 100;
         player->state++;
     }
@@ -737,8 +737,8 @@ void mb_player_come_back(struct MbPlayer *player)
     player->cameraY = 264;
     player->vy = 0;
     player->vx = 0;
-    player->facesRight = FALSE;
-    player->skids = FALSE;
+    player->facesRight = false;
+    player->skids = false;
     player->airMode = AIR_NONE;
     player->cameraTurn = CAMERA_STAYS;
     player->state = PLAYER_COME_BACK;
@@ -759,7 +759,7 @@ void mb_player_state_lost(struct MbPlayer *player)
         {
             u8 lives = gMb.game->lives[player->id];
 
-            gMb.game->redrawPanel = TRUE;
+            gMb.game->redrawPanel = true;
             if (lives != 0)
             {
                 if (gMb.game->targetsLeft != 0)
@@ -787,9 +787,9 @@ void mb_player_state_lost(struct MbPlayer *player)
             {
                 u8 id;
 
-                player->hidden = TRUE;
+                player->hidden = true;
                 player->overTimer = 0;
-                player->declines = FALSE;
+                player->declines = false;
                 id = player->id;
                 for (i = 0; i < PLAYER_COUNT; i++)
                 {
@@ -807,7 +807,7 @@ void mb_player_state_lost(struct MbPlayer *player)
                     if (id == gMb.game->localPlayer)
                     {
                         m4a_song_start(SONG_CONTINUE);
-                        m4a_mplay_volume_control(&gMPlayMusic, 0x1F, 0x64);
+                        m4a_mplay_volume_control(&gMPlayMusic, MUSIC_TRACKS, MUSIC_VOLUME_LOW);
                     }
                 }
                 else
@@ -842,7 +842,7 @@ void mb_player_state_lost(struct MbPlayer *player)
 
                 for (i = 0; i < METER_COINS - 1; i++)
                     *map++ = METER_TILE_COIN;
-                if (gMbNoCartridge == TRUE)
+                if (gMbNoCartridge == true)
                     player->size = SIZE_OUT;
             }
         }
@@ -856,8 +856,8 @@ void mb_draw_platform(s32 x, s32 y, u16 tile)
 
     sprite.x = x;
     sprite.y = y;
-    sprite.hFlip = FALSE;
-    sprite.vFlip = FALSE;
+    sprite.hFlip = false;
+    sprite.vFlip = false;
     sprite.palette = 8;
     sprite.tile = tile;
     sprite.priority = 1;
@@ -890,7 +890,7 @@ void mb_player_state_come_back(struct MbPlayer *player)
     mb_draw_platform(x, screenY - top, gPlatformTiles[0]);
     if (y >= 248 << 8)
     {
-        player->untouchable = FALSE;
+        player->untouchable = false;
         player->frameTimer = 0;
         player->frame = 0;
         player->squashTimer = 0;
@@ -938,23 +938,23 @@ void mb_player_state_on_platform(struct MbPlayer *player)
 
             if (pressed == A_BUTTON)
             {
-                player->vy = -0x410;
+                player->vy = -JUMP_SPEED;
                 m4a_song_start(SONG_JUMP);
             }
             vx = 0;
             if (pressed == DPAD_LEFT)
             {
                 vx = -WALK_SPEED;
-                player->facesRight = FALSE;
+                player->facesRight = false;
             }
             if (pressed == DPAD_RIGHT)
             {
                 vx = WALK_SPEED;
-                player->facesRight = TRUE;
+                player->facesRight = true;
             }
             player->vx = vx;
             player->airMode = AIR_JUMP;
-            player->charged = FALSE;
+            player->charged = false;
             player->frameTimer = 0;
             player->frame = 0;
             player->state = PLAYER_WALK;
@@ -974,7 +974,7 @@ void mb_player_state_grow(struct MbPlayer *player)
     if (timer >= GROW_FRAMES)
     {
         mb_player_set_posture(player, POSTURE_STAND);
-        player->untouchable = FALSE;
+        player->untouchable = false;
         player->growTimer = 0;
         player->state = player->nextState;
     }
@@ -997,7 +997,7 @@ void mb_player_state_shrink(struct MbPlayer *player)
             size = SIZE_SMALL;
         player->size = size;
         mb_player_set_posture(player, POSTURE_STAND);
-        player->untouchable = FALSE;
+        player->untouchable = false;
         player->growTimer = 0;
         player->state = player->nextState;
         player->flashFrame = 1;
@@ -1021,7 +1021,7 @@ void mb_player_state_bubble(struct MbPlayer *player)
         if (vx <= -0x100)
         {
             vx = -0x100;
-            goesRight = FALSE;
+            goesRight = false;
         }
     }
     else
@@ -1030,7 +1030,7 @@ void mb_player_state_bubble(struct MbPlayer *player)
         if (vx >= 0x100)
         {
             vx = 0x100;
-            goesRight = TRUE;
+            goesRight = true;
         }
     }
     player->goesRight = goesRight;
@@ -1113,7 +1113,7 @@ void mb_player_state_winner(struct MbPlayer *player)
 
     if (player->size != SIZE_OUT && gMb.game->winners == gFigureMaskTable[player->id])
     {
-        player->helpless = FALSE;
+        player->helpless = false;
         for (i = 0; i <= gMb.game->playerMax; i++)
         {
             struct MbPlayer *other = gMb.players[i];
@@ -1123,14 +1123,14 @@ void mb_player_state_winner(struct MbPlayer *player)
                 mb_player_load_palette(other->id);
                 if (other->safeTimer != 0)
                 {
-                    other->hidden = FALSE;
+                    other->hidden = false;
                     other->safeTimer = 0;
                 }
             }
         }
-        if (!player->airMode || (gMbNoCartridge == TRUE && player->standsOn))
+        if (!player->airMode || (gMbNoCartridge == true && player->standsOn))
         {
-            player->facesRight = FALSE;
+            player->facesRight = false;
             player->pose = POSE_WIN;
         }
         gMb.game->timer = 0;
@@ -1145,12 +1145,12 @@ void mb_classic_leave(void)
 {
     if (gMb.game->playerMax != 0)
     {
-        gMb.bldcnt = 0xBF;
+        gMb.bldcnt = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_LIGHTEN;
     }
     else
     {
         gMb.bldy = 0;
-        gMb.bldcnt = 0xFF;
+        gMb.bldcnt = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_DARKEN;
     }
     gMb.phase = CLASSIC_END;
 }
@@ -1225,12 +1225,12 @@ void mb_player_state_continue(struct MbPlayer *player)
         else
         {
             player->state = PLAYER_FINISHED;
-            player->missedEnd = TRUE;
+            player->missedEnd = true;
             gMb.game->timer = 100;
         }
         player->size = SIZE_SMALL;
         gMb.game->scores[id] = 0;
-        gMb.game->redrawPanel = TRUE;
+        gMb.game->redrawPanel = true;
         gMb.game->lives[id] = 3;
         gMb.game->scoreToLife[id] = EXTRA_LIFE_SCORE;
         gMb.game->credits--;
@@ -1239,10 +1239,10 @@ void mb_player_state_continue(struct MbPlayer *player)
         if (gMb.game->continueQueue[1] != 0)
             gMb.phase = CLASSIC_PLAY_ON;
         if (id == gMb.game->localPlayer)
-            m4a_mplay_volume_control(&gMPlayMusic, 0x1F, 0x100);
+            m4a_mplay_volume_control(&gMPlayMusic, MUSIC_TRACKS, MUSIC_VOLUME_FULL);
     }
     player->frameTimer = 0;
-    player->hidden = FALSE;
+    player->hidden = false;
     gMb.game->continueQueue[0] = gMb.game->continueQueue[1];
     gMb.game->continueQueue[1] = gMb.game->continueQueue[2];
     gMb.game->continueQueue[2] = gMb.game->continueQueue[3];
@@ -1299,7 +1299,7 @@ void mb_player_state_over(struct MbPlayer *player)
         m4a_song_start(SONG_CONFIRM);
         if (gMb.game->playerMax != 0)
         {
-            gMb.bldcnt = 0xBF;
+            gMb.bldcnt = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_LIGHTEN;
             gMb.phase = CLASSIC_NEXT_STAGE;
             gMb.game->sceneNumber = 0xFF;
             gMb.level = 0;
@@ -1388,7 +1388,7 @@ void mb_player_state_watch(struct MbPlayer *player)
         gMb.phase = BATTLE_END;
         gMb.game->timer = 0;
         gMb.game->winners = 0;
-        gMb.game->frozen = TRUE;
+        gMb.game->frozen = true;
         m4a_song_stop(SONG_STAR);
         m4a_song_stop(gMb.game->song);
         return;
@@ -1403,7 +1403,7 @@ void mb_player_state_watch(struct MbPlayer *player)
             if (state < PLAYER_WATCH || state >= PLAYER_NONE)
                 break;
         }
-        if ((!other->airMode || (gMbNoCartridge == TRUE && other->standsOn)) && state <= PLAYER_CARRIED)
+        if ((!other->airMode || (gMbNoCartridge == true && other->standsOn)) && state <= PLAYER_CARRIED)
         {
             player->signFalls = 0;
             other->signFalls = 0;

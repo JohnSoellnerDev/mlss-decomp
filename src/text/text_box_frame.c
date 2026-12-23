@@ -248,7 +248,7 @@ void text_box_set_pointer(struct TextLayer *unused0, struct TextBox *rec, u32 un
     }
 }
 
-/* The rectangle fills of this file (text_box_fill_white, text_box_fill_blue, text_box_clear),
+/* The rectangle fills of text_box_tiles.c (text_box_fill_white, text_box_fill_blue, text_box_clear),
  * inlined: fill the tile rectangle at (x, y), cols x rows tiles, with a pattern. */
 static inline void fill_white(s16 x, s16 y, u8 cols, u8 rows, u32 tiles)
 {

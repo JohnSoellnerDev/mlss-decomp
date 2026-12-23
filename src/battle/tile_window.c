@@ -226,24 +226,24 @@ void tile_slot_draw_frame(struct TileWindow *win, u8 slot, u8 rect_index, u32 ki
     {
     case 0:
         palette = 8;
-        cell[0] = (palette << 12) | 1;
+        cell[0] = TILEMAP_PALETTE(palette) | 1;
         inner_rows = h - 2;
         next_row = cell + 32;
         for (col = 1; col < w; col++)
-            cell[col] = (palette << 12) | 2;
+            cell[col] = TILEMAP_PALETTE(palette) | 2;
         h = inner_rows;
         while (--h >= 0)
         {
             cell += 32;
-            cell[0] = (palette << 12) | 3;
+            cell[0] = TILEMAP_PALETTE(palette) | 3;
             for (col = 1; col < w; col++)
-                cell[col] = (palette << 12) | 4;
+                cell[col] = TILEMAP_PALETTE(palette) | 4;
             next_row = cell + 32;
         }
         cell = next_row;
-        cell[0] = (palette << 12) | 5;
+        cell[0] = TILEMAP_PALETTE(palette) | 5;
         for (col = 1; col < w; col++)
-            cell[col] = (palette << 12) | 6;
+            cell[col] = TILEMAP_PALETTE(palette) | 6;
         break;
     case 1:
         palette = 8;
@@ -252,85 +252,85 @@ void tile_slot_draw_frame(struct TileWindow *win, u8 slot, u8 rect_index, u32 ki
         inner_rows = h - 2;
         next_row = cell + 32;
         for (; col < w; col++)
-            cell[col] = (palette << 12) | 2;
-        cell[col] = (palette << 12) | 0x401;
+            cell[col] = TILEMAP_PALETTE(palette) | 2;
+        cell[col] = TILEMAP_PALETTE(palette) | TILEMAP_HFLIP | 1;
         h = inner_rows;
         while (--h >= 0)
         {
             cell += 32;
             for (col = 0; col < w; col++)
-                cell[col] = (palette << 12) | 4;
-            cell[col] = (palette << 12) | 0x403;
+                cell[col] = TILEMAP_PALETTE(palette) | 4;
+            cell[col] = TILEMAP_PALETTE(palette) | TILEMAP_HFLIP | 3;
             next_row = cell + 32;
         }
         cell = next_row;
         for (col = 0; col < w; col++)
-            cell[col] = (palette << 12) | 6;
-        cell[col] = (palette << 12) | 0x405;
+            cell[col] = TILEMAP_PALETTE(palette) | 6;
+        cell[col] = TILEMAP_PALETTE(palette) | TILEMAP_HFLIP | 5;
         break;
     case 2:
     case 3:
         palette = 8;
-        cell[0] = (palette << 12) | 0x12;
-        cell[1] = (palette << 12) | 0xD;
+        cell[0] = TILEMAP_PALETTE(palette) | 0x12;
+        cell[1] = TILEMAP_PALETTE(palette) | 0xD;
         w -= 2;
         col = 2;
         mid_rows = h - 4;
         for (; col < w; col++)
-            cell[col] = (palette << 12) | 0xE;
-        cell[col] = (palette << 12) | 0x40D;
+            cell[col] = TILEMAP_PALETTE(palette) | 0xE;
+        cell[col] = TILEMAP_PALETTE(palette) | TILEMAP_HFLIP | 0xD;
         col++;
-        cell[col] = (palette << 12) | 0x412;
+        cell[col] = TILEMAP_PALETTE(palette) | TILEMAP_HFLIP | 0x12;
         w++;
         cell += 32;
-        cell[0] = (palette << 12) | 0x13;
+        cell[0] = TILEMAP_PALETTE(palette) | 0x13;
         for (col = 1; col < w; col++)
-            cell[col] = (palette << 12) | 4;
-        cell[col] = (palette << 12) | 0x413;
+            cell[col] = TILEMAP_PALETTE(palette) | 4;
+        cell[col] = TILEMAP_PALETTE(palette) | TILEMAP_HFLIP | 0x13;
         h = mid_rows;
         while (--h >= 0)
         {
             cell += 32;
-            cell[0] = (palette << 12) | 0xF;
+            cell[0] = TILEMAP_PALETTE(palette) | 0xF;
             for (col = 1; col < w; col++)
-                cell[col] = (palette << 12) | 4;
-            cell[col] = (palette << 12) | 0x40F;
+                cell[col] = TILEMAP_PALETTE(palette) | 4;
+            cell[col] = TILEMAP_PALETTE(palette) | TILEMAP_HFLIP | 0xF;
         }
         cell += 32;
-        cell[0] = (palette << 12) | 0x14;
+        cell[0] = TILEMAP_PALETTE(palette) | 0x14;
         for (col = 1; col < w; col++)
-            cell[col] = (palette << 12) | 4;
-        cell[col] = (palette << 12) | 0x414;
+            cell[col] = TILEMAP_PALETTE(palette) | 4;
+        cell[col] = TILEMAP_PALETTE(palette) | TILEMAP_HFLIP | 0x14;
         cell += 32;
-        cell[0] = (palette << 12) | 0x15;
-        cell[1] = (palette << 12) | 0x10;
+        cell[0] = TILEMAP_PALETTE(palette) | 0x15;
+        cell[1] = TILEMAP_PALETTE(palette) | 0x10;
         w--;
         for (col = 2; col < w; col++)
-            cell[col] = (palette << 12) | 0x11;
-        cell[col] = (palette << 12) | 0x410;
+            cell[col] = TILEMAP_PALETTE(palette) | 0x11;
+        cell[col] = TILEMAP_PALETTE(palette) | TILEMAP_HFLIP | 0x10;
         col++;
-        cell[col] = (palette << 12) | 0x415;
+        cell[col] = TILEMAP_PALETTE(palette) | TILEMAP_HFLIP | 0x15;
         break;
     case 4:
         palette = 8;
-        cell[0] = (palette << 12) | 7;
+        cell[0] = TILEMAP_PALETTE(palette) | 7;
         inner_rows = h - 2;
         next_row = cell + 32;
         for (col = 1; col < w; col++)
-            cell[col] = (palette << 12) | 8;
+            cell[col] = TILEMAP_PALETTE(palette) | 8;
         h = inner_rows;
         while (--h >= 0)
         {
             cell += 32;
-            cell[0] = (palette << 12) | 9;
+            cell[0] = TILEMAP_PALETTE(palette) | 9;
             for (col = 1; col < w; col++)
-                cell[col] = (palette << 12) | 0xA;
+                cell[col] = TILEMAP_PALETTE(palette) | 0xA;
             next_row = cell + 32;
         }
         cell = next_row;
-        cell[0] = (palette << 12) | 0xB;
+        cell[0] = TILEMAP_PALETTE(palette) | 0xB;
         for (col = 1; col < w; col++)
-            cell[col] = (palette << 12) | 0xC;
+            cell[col] = TILEMAP_PALETTE(palette) | 0xC;
         break;
     default:
         break;

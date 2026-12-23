@@ -53,7 +53,7 @@ void mb_link_vblank_handler(void)
     if (gMb.soundPending)
     {
         m4a_sound_vsync_off();
-        gMb.soundPending = FALSE;
+        gMb.soundPending = false;
     }
     mb_bg_scroll_to_regs();
     if (gMb.bldcnt)
@@ -83,15 +83,15 @@ void mb_link_game_init(void)
     mb_heap_init(&gMb.heap, 0x3800);
     mb_game_init();
     mb_reset_players();
-    gMb.linkGame = TRUE;
+    gMb.linkGame = true;
     gMb.phase = 0;
     gMb.stage = LINK_STAGE_START;
-    gMb.soundStopped = FALSE;
+    gMb.soundStopped = false;
     gMbLinkResult = 0;
     gMbLinkState = GAME_LINK_NONE;
     gMbPlayerCount = BOOT_FLAGS & BOOT_FLAG_PLAYERS;
     gMb.game->playerMax = gMbPlayerCount - 1;
-    gMbNoCartridge = FALSE;
+    gMbNoCartridge = false;
     gMbGameKind = (BOOT_FLAGS & BOOT_FLAG_BATTLE) >> 5;
     if (gMbGameKind)
     {
@@ -128,14 +128,14 @@ u8 mb_link_classic_can_pause(u16 keys)
     u8 i;
 
     if (gMb.stage != STAGE_GAME || (state != CLASSIC_PLAY && state != CLASSIC_PLAY_ON))
-        return FALSE;
+        return false;
     if (gMbGameKind == GAME_CLASSIC)
     {
         if (gMb.game->playerMax == 0)
         {
             if (keys & START_BUTTON)
-                return TRUE;
-            return FALSE;
+                return true;
+            return false;
         }
         else
         {
@@ -145,24 +145,24 @@ u8 mb_link_classic_can_pause(u16 keys)
                 {
                     state = gMb.players[i]->state;
                     if (state == PLAYER_CONTINUE || state == PLAYER_OVER)
-                        return FALSE;
-                    return TRUE;
+                        return false;
+                    return true;
                 }
             }
-            return FALSE;
+            return false;
         }
     }
     else
     {
         if (!(keys & START_BUTTON))
-            return FALSE;
+            return false;
         for (i = 0; i < gMbPlayerCount; i++)
         {
             if (gMb.players[i]->signFalls)
-                return FALSE;
+                return false;
         }
     }
-    return TRUE;
+    return true;
 }
 
 /* Until the keys come over the cable this console controls its own player. */
@@ -253,7 +253,7 @@ void mb_link_classic_loop(void)
             {
                 if (gMb.pause == PAUSE_QUIT)
                 {
-                    gMb.bldcnt = 0xFF;
+                    gMb.bldcnt = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_DARKEN;
                     gMb.phase = CLASSIC_NEXT_STAGE;
                     gMb.game->sceneNumber = 0xFF;
                     gMb.level = 0;
@@ -268,24 +268,24 @@ void mb_link_classic_loop(void)
                     }
                 }
                 gMb.pause = PAUSE_OFF;
-                gMb.game->frozen = FALSE;
-                gMb.game->redrawPanel = TRUE;
+                gMb.game->frozen = false;
+                gMb.game->redrawPanel = true;
                 mb_redraw_panel();
                 m4a_song_start(SONG_PAUSE);
-                m4a_mplay_volume_control(&gMPlayMusic, 0x1F, 0x100);
+                m4a_mplay_volume_control(&gMPlayMusic, MUSIC_TRACKS, MUSIC_VOLUME_FULL);
             }
         }
         else
         {
             gMb.frameCounter++;
-            if (mb_link_classic_can_pause(keys) == TRUE)
+            if (mb_link_classic_can_pause(keys) == true)
             {
                 gMb.pause = PAUSE_CONTINUE;
-                gMb.game->frozen = TRUE;
-                gMb.game->redrawPanel = TRUE;
+                gMb.game->frozen = true;
+                gMb.game->redrawPanel = true;
                 mb_redraw_panel();
                 m4a_song_start(SONG_PAUSE);
-                m4a_mplay_volume_control(&gMPlayMusic, 0x1F, 0x64);
+                m4a_mplay_volume_control(&gMPlayMusic, MUSIC_TRACKS, MUSIC_VOLUME_LOW);
             }
             gLinkClassicStageTable[gMb.stage]();
         }
@@ -306,11 +306,11 @@ void mb_link_classic_loop(void)
                 tries = 0;
                 while (1)
                 {
-                    all = TRUE;
+                    all = true;
                     for (i = 1; i < gMbPlayerCount; i++)
                     {
                         if (!gMbLink.complete[i] || gMbLink.recvCount[i] < 2)
-                            all = FALSE;
+                            all = false;
                     }
                     if (all)
                         break;
@@ -330,11 +330,11 @@ void mb_link_classic_loop(void)
                 /* tries goes on from the last frame */
                 while (1)
                 {
-                    all = TRUE;
+                    all = true;
                     for (i = 0; i < gMbPlayerCount; i++)
                     {
                         if (gMbLink.recvCount[i] < 2)
-                            all = FALSE;
+                            all = false;
                     }
                     if (all)
                         break;
@@ -350,11 +350,11 @@ void mb_link_classic_loop(void)
             tries = 0;
             while (1)
             {
-                all = TRUE;
+                all = true;
                 for (i = 0; i < gMbPlayerCount; i++)
                 {
                     if (!gMbLink.complete[i])
-                        all = FALSE;
+                        all = false;
                 }
                 if (all || gMbLinkState == GAME_LINK_LOST)
                     break;
@@ -378,8 +378,8 @@ void mb_link_classic_loop(void)
             gMbLink.checkRecv[i] = gMbLink.currentRecv[i];
             gMbLink.currentRecv[i] = packet;
             gMbLink.recvCount[i] = -1;
-            gMbLink.joined[i] = FALSE;
-            gMbLink.complete[i] = FALSE;
+            gMbLink.joined[i] = false;
+            gMbLink.complete[i] = false;
         }
         REG_IE = ie;
         mb_anim_coins();
@@ -424,15 +424,15 @@ u8 mb_link_battle_can_pause(u16 keys)
     u8 i;
 
     if (!(keys & START_BUTTON) && (!(keys & A_BUTTON) || !gMb.pause))
-        return FALSE;
+        return false;
     if (gMb.stage != STAGE_GAME || phase != BATTLE_PLAY)
-        return FALSE;
+        return false;
     for (i = 0; i < gMbPlayerCount; i++)
     {
         if (gMb.players[i]->signFalls)
-            return FALSE;
+            return false;
     }
-    return TRUE;
+    return true;
 }
 
 /* The others do not answer any more: stops the game and shows "ERROR". */
@@ -551,26 +551,26 @@ void mb_link_battle_loop(void)
             {
                 if (gMb.pause == PAUSE_QUIT)
                 {
-                    gMb.bldcnt = 0xFF;
+                    gMb.bldcnt = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_DARKEN;
                     gMb.phase = BATTLE_NEXT_ROUND;
                     mb_battle_reset();
                 }
                 gMb.pause = PAUSE_OFF;
-                gMb.game->frozen = FALSE;
+                gMb.game->frozen = false;
                 m4a_song_start(SONG_PAUSE);
-                m4a_mplay_volume_control(&gMPlayMusic, 0x1F, 0x100);
+                m4a_mplay_volume_control(&gMPlayMusic, MUSIC_TRACKS, MUSIC_VOLUME_FULL);
             }
         }
         else
         {
             gMb.frameCounter++;
             gLinkBattleStageTable[gMb.stage]();
-            if (mb_link_battle_can_pause(keys) == TRUE)
+            if (mb_link_battle_can_pause(keys) == true)
             {
                 gMb.pause = PAUSE_CONTINUE;
-                gMb.game->frozen = TRUE;
+                gMb.game->frozen = true;
                 m4a_song_start(SONG_PAUSE);
-                m4a_mplay_volume_control(&gMPlayMusic, 0x1F, 0x64);
+                m4a_mplay_volume_control(&gMPlayMusic, MUSIC_TRACKS, MUSIC_VOLUME_LOW);
             }
         }
         gMb.pressedKeys = pressedKeys;
@@ -592,11 +592,11 @@ void mb_link_battle_loop(void)
                 tries = 0;
                 while (1)
                 {
-                    all = TRUE;
+                    all = true;
                     for (i = 1; i < gMbPlayerCount; i++)
                     {
                         if (!gMbLink.complete[i] || gMbLink.recvCount[i] < 2)
-                            all = FALSE;
+                            all = false;
                     }
                     if (all)
                         break;
@@ -616,11 +616,11 @@ void mb_link_battle_loop(void)
                 tries = 0;
                 while (1)
                 {
-                    all = TRUE;
+                    all = true;
                     for (i = 0; i < gMbPlayerCount; i++)
                     {
                         if (gMbLink.recvCount[i] < 2)
-                            all = FALSE;
+                            all = false;
                     }
                     if (all)
                         break;
@@ -636,11 +636,11 @@ void mb_link_battle_loop(void)
             tries = 0;
             while (1)
             {
-                all = TRUE;
+                all = true;
                 for (i = 0; i < gMbPlayerCount; i++)
                 {
                     if (!gMbLink.complete[i])
-                        all = FALSE;
+                        all = false;
                 }
                 if (all || gMbLinkState == GAME_LINK_LOST)
                     break;
@@ -663,8 +663,8 @@ void mb_link_battle_loop(void)
                 gMbLink.checkRecv[i] = gMbLink.currentRecv[i];
                 gMbLink.currentRecv[i] = packet;
                 gMbLink.recvCount[i] = -1;
-                gMbLink.joined[i] = FALSE;
-                gMbLink.complete[i] = FALSE;
+                gMbLink.joined[i] = false;
+                gMbLink.complete[i] = false;
             }
             REG_IE = ie;
         }

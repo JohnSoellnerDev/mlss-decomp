@@ -19,7 +19,7 @@ void mb_draw_stage_title(u16 age, s32 x, s32 y)
 {
     struct MbSprite sprite;
     u8 i;
-    s32 started = FALSE;
+    s32 started = false;
     struct MbStageTitle *title = gMb.game->stageTitle;
     u8 word;
 
@@ -31,8 +31,8 @@ void mb_draw_stage_title(u16 age, s32 x, s32 y)
         sprite.tile = RESULT_TILE_SMALL_DOT;
     else if (age <= 24)
         sprite.tile = RESULT_TILE_BIG_DOT;
-    sprite.hFlip = FALSE;
-    sprite.vFlip = FALSE;
+    sprite.hFlip = false;
+    sprite.vFlip = false;
     sprite.palette = 6;
     sprite.priority = 0;
     sprite.objMode = 0;
@@ -56,7 +56,7 @@ void mb_draw_stage_title(u16 age, s32 x, s32 y)
             sprite.tile = RESULT_TILE_DIGIT + title->hundreds;
         gMb.game->drawSprite(&sprite);
         x += 8;
-        started = TRUE;
+        started = true;
     }
     if (started || title->tens != 0)
     {
@@ -82,8 +82,8 @@ void mb_draw_total_title(s32 x, s32 y)
         return;
     sprite.y = y - 1;
     sprite.shape = OAM_SHAPE_TALL;
-    sprite.hFlip = FALSE;
-    sprite.vFlip = FALSE;
+    sprite.hFlip = false;
+    sprite.vFlip = false;
     sprite.palette = 6;
     sprite.priority = 0;
     sprite.objMode = 0;
@@ -179,8 +179,8 @@ void mb_result_draw_winner(s32 x, s32 y)
     s32 numberX;
 
     sprite.y = y;
-    sprite.hFlip = FALSE;
-    sprite.vFlip = FALSE;
+    sprite.hFlip = false;
+    sprite.vFlip = false;
     sprite.palette = winner;
     sprite.priority = 0;
     sprite.objMode = 0;
@@ -289,8 +289,8 @@ void mb_draw_framed_number(s32 x, s32 y)
 
     sprite.x = x;
     sprite.y = y;
-    sprite.hFlip = FALSE;
-    sprite.vFlip = FALSE;
+    sprite.hFlip = false;
+    sprite.vFlip = false;
     sprite.palette = 6;
     sprite.tile = RESULT_TILE_CORNER_TOP;
     sprite.priority = 0;
@@ -303,7 +303,7 @@ void mb_draw_framed_number(s32 x, s32 y)
     gMb.game->drawSprite(&sprite);
     sprite.x = x + 24;
     sprite.y = y;
-    sprite.hFlip = TRUE;
+    sprite.hFlip = true;
     sprite.tile = RESULT_TILE_CORNER_TOP;
     gMb.game->drawSprite(&sprite);
     sprite.y = y + 8;
@@ -313,8 +313,8 @@ void mb_draw_framed_number(s32 x, s32 y)
     sprite.palette = 11;
     sprite.x = x + 8;
     sprite.y = y;
-    sprite.hFlip = FALSE;
-    sprite.vFlip = FALSE;
+    sprite.hFlip = false;
+    sprite.vFlip = false;
     sprite.shape = OAM_SHAPE_TALL;
     sprite.tile = RESULT_TILE_P;
     gMb.game->drawSprite(&sprite);
@@ -330,26 +330,26 @@ void mb_draw_box(u16 *map, u8 columns, u8 rows, u8 palette)
     u8 i;
     u8 j;
 
-    *map++ = 0xA4 | palette << 12;
+    *map++ = 0xA4 | TILEMAP_PALETTE(palette);
     for (i = 0; i < columns; i++)
-        *map++ = 0x6A | palette << 12;
-    *map = 0xA5 | palette << 12;
+        *map++ = 0x6A | TILEMAP_PALETTE(palette);
+    *map = 0xA5 | TILEMAP_PALETTE(palette);
     map = line + 32;
     line = map;
-    *map = 0xA4 | palette << 12;
+    *map = 0xA4 | TILEMAP_PALETTE(palette);
     for (i = 0; i < rows; i++)
     {
-        *map++ = 0x7F | palette << 12;
+        *map++ = 0x7F | TILEMAP_PALETTE(palette);
         for (j = 0; j < columns; j++)
-            *map++ = 0x13F | palette << 12;
-        *map = 0x8F | palette << 12;
+            *map++ = 0x13F | TILEMAP_PALETTE(palette);
+        *map = 0x8F | TILEMAP_PALETTE(palette);
         line += 32;
         map = line;
     }
-    *map++ = 0xB4 | palette << 12;
+    *map++ = 0xB4 | TILEMAP_PALETTE(palette);
     for (i = 0; i < columns; i++)
-        *map++ = 0x6B | palette << 12;
-    *map = 0xB5 | palette << 12;
+        *map++ = 0x6B | TILEMAP_PALETTE(palette);
+    *map = 0xB5 | TILEMAP_PALETTE(palette);
 }
 
 /* A box for the face of every player */
@@ -385,8 +385,8 @@ void mb_result_draw_press_start(s32 x)
     u8 i;
 
     sprite.y = 144;
-    sprite.hFlip = FALSE;
-    sprite.vFlip = FALSE;
+    sprite.hFlip = false;
+    sprite.vFlip = false;
     sprite.palette = 9;
     if (gMbGameKind == GAME_CLASSIC)
         sprite.palette = 15;
@@ -418,8 +418,8 @@ void mb_draw_unused_label(s32 x)
     u8 i;
 
     sprite.y = 136;
-    sprite.hFlip = FALSE;
-    sprite.vFlip = FALSE;
+    sprite.hFlip = false;
+    sprite.vFlip = false;
     sprite.palette = 9;
     sprite.priority = 0;
     sprite.objMode = 0;
@@ -444,8 +444,8 @@ void mb_result_draw_try_again(s32 x)
     struct MbSprite sprite;
     u8 i;
 
-    sprite.hFlip = FALSE;
-    sprite.vFlip = FALSE;
+    sprite.hFlip = false;
+    sprite.vFlip = false;
     sprite.palette = 9;
     sprite.priority = 0;
     sprite.objMode = 0;
@@ -480,8 +480,8 @@ void mb_draw_burst(s32 x, s32 y)
     sprite.size = 0;
     sprite.palette = 0;
     sprite.shape = OAM_SHAPE_TALL;
-    sprite.hFlip = FALSE;
-    sprite.vFlip = FALSE;
+    sprite.hFlip = false;
+    sprite.vFlip = false;
     sprite.x = x;
     sprite.y = y;
     sprite.tile = RESULT_TILE_BURST_LEFT_TOP;
@@ -489,8 +489,8 @@ void mb_draw_burst(s32 x, s32 y)
     sprite.y = y + 16;
     sprite.tile = RESULT_TILE_BURST_LEFT_BOTTOM;
     gMb.game->drawSprite(&sprite);
-    sprite.hFlip = TRUE;
-    sprite.vFlip = TRUE;
+    sprite.hFlip = true;
+    sprite.vFlip = true;
     sprite.x = x + 32;
     sprite.y = y;
     sprite.tile = RESULT_TILE_BURST_LEFT_BOTTOM;
@@ -500,35 +500,35 @@ void mb_draw_burst(s32 x, s32 y)
     gMb.game->drawSprite(&sprite);
 
     sprite.shape = OAM_SHAPE_WIDE;
-    sprite.hFlip = FALSE;
-    sprite.vFlip = FALSE;
+    sprite.hFlip = false;
+    sprite.vFlip = false;
     sprite.x = x + 8;
     sprite.y = y;
     sprite.tile = RESULT_TILE_BURST_EDGE;
     gMb.game->drawSprite(&sprite);
-    sprite.hFlip = TRUE;
-    sprite.vFlip = TRUE;
+    sprite.hFlip = true;
+    sprite.vFlip = true;
     sprite.x = x + 16;
     sprite.y = y + 24;
     sprite.tile = RESULT_TILE_BURST_EDGE;
     gMb.game->drawSprite(&sprite);
     sprite.shape = OAM_SHAPE_SQUARE;
-    sprite.hFlip = TRUE;
-    sprite.vFlip = FALSE;
+    sprite.hFlip = true;
+    sprite.vFlip = false;
     sprite.x = x + 24;
     sprite.y = y;
     sprite.tile = RESULT_TILE_BURST_EDGE;
     gMb.game->drawSprite(&sprite);
-    sprite.hFlip = FALSE;
-    sprite.vFlip = TRUE;
+    sprite.hFlip = false;
+    sprite.vFlip = true;
     sprite.x = x + 8;
     sprite.y = y + 24;
     sprite.tile = RESULT_TILE_BURST_EDGE;
     gMb.game->drawSprite(&sprite);
 
     sprite.shape = OAM_SHAPE_SQUARE;
-    sprite.hFlip = FALSE;
-    sprite.vFlip = FALSE;
+    sprite.hFlip = false;
+    sprite.vFlip = false;
     sprite.x = x + 8;
     sprite.y = y + 8;
     sprite.tile = RESULT_TILE_BURST_INSIDE;
@@ -555,8 +555,8 @@ void mb_draw_face_number(s32 x, s32 y, u8 player)
 {
     struct MbSprite sprite;
 
-    sprite.hFlip = FALSE;
-    sprite.vFlip = FALSE;
+    sprite.hFlip = false;
+    sprite.vFlip = false;
     sprite.priority = 0;
     sprite.objMode = 0;
     sprite.x = x;
@@ -581,8 +581,8 @@ void mb_draw_wins(s32 x, s32 y, u8 view, u8 player)
         return;
     sprite.shape = OAM_SHAPE_TALL;
     sprite.size = 0;
-    sprite.hFlip = FALSE;
-    sprite.vFlip = FALSE;
+    sprite.hFlip = false;
+    sprite.vFlip = false;
     sprite.priority = 0;
     sprite.objMode = 0;
     sprite.palette = 6;
@@ -639,8 +639,8 @@ void mb_result_draw_table(s32 x, u8 view)
         if (view != RESULT_VIEW_LOCAL_BLINK || i != gMb.game->localPlayer || (gMb.frameCounter & 0x20))
             mb_draw_wins(x + gResultPlayerX[gMb.game->playerMax][i] + 16, y + 72, view, i);
     }
-    sprite.hFlip = FALSE;
-    sprite.vFlip = FALSE;
+    sprite.hFlip = false;
+    sprite.vFlip = false;
     sprite.priority = 0;
     sprite.objMode = 0;
     for (i = 0; i <= gMb.game->playerMax; i++)
@@ -874,7 +874,7 @@ void mb_result_draw_table(s32 x, u8 view)
         gMb.game->drawSprite(&sprite);
         sprite.x += 24;
         sprite.y = y;
-        sprite.hFlip = TRUE;
+        sprite.hFlip = true;
         sprite.tile = RESULT_TILE_CORNER_TOP;
         gMb.game->drawSprite(&sprite);
         sprite.y = y + 8;

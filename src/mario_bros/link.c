@@ -25,8 +25,8 @@ void mb_link_init(void)
         gMbLink.currentRecv[i] = &gMbLink.recvBuf[i][0];
         gMbLink.checkRecv[i] = &gMbLink.recvBuf[i][2];
         gMbLink.recvCount[i] = -1;
-        gMbLink.joined[i] = FALSE;
-        gMbLink.complete[i] = FALSE;
+        gMbLink.joined[i] = false;
+        gMbLink.complete[i] = false;
     }
     REG_IE |= IRQ_SERIAL;
 }
@@ -105,26 +105,26 @@ void mb_link_intr(void)
         if (gMbLink.recvCount[i] == -1)
         {
             if (words[i] == LINK_WORD_IDLE)
-                gMbLink.joined[i] = TRUE;
+                gMbLink.joined[i] = true;
         }
         else
         {
             PACKET_WORD(gMbLink.currentRecv[i], gMbLink.recvCount[i]) = words[i];
             if (words[i] == LINK_WORD_END)
-                gMbLink.complete[i] = TRUE;
+                gMbLink.complete[i] = true;
             if (gMbLink.recvCount[i] < 2)
                 gMbLink.recvCount[i]++;
         }
     }
     if (gMbLink.sendCount == -1)
     {
-        u8 all = TRUE;
+        u8 all = true;
 
         for (i = 0; i < gMbPlayerCount; i++)
         {
             if (!gMbLink.joined[i])
             {
-                all = FALSE;
+                all = false;
                 break;
             }
         }
@@ -178,16 +178,16 @@ u8 mb_link_words_valid(void)
         if (sio.si)
         {
             if (sio.error)
-                return FALSE;
+                return false;
             for (i = 0; i <= sio.id; i++)
             {
                 if (gMbPartnerWords[i] == LINK_WORD_FREE || gMbPartnerWords[i] == 0)
-                    return FALSE;
+                    return false;
             }
         }
-        return TRUE;
+        return true;
     }
-    return FALSE;
+    return false;
 }
 
 /* Serial interrupt before the game: a child answers the parent. */
@@ -205,8 +205,8 @@ void mb_link_handshake_intr(void)
     if (gMbLinkState == LINK_STATE_CHILD && gMbPartnerWords[0] == LINK_WORD_START)
     {
         gMbLinkState = LINK_STATE_GAME_CODE_1;
-        gMb.resetLocked = 1;
-        gMb.sleepLocked = 1;
+        gMb.resetLocked = true;
+        gMb.sleepLocked = true;
     }
     if (gMbLinkState == LINK_STATE_JOINED && (gMbPartnerWords[0] & 0xFFFE) == LINK_WORD_MODE)
         gMbLinkState = LINK_STATE_MODE;

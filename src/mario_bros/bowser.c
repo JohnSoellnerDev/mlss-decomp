@@ -43,7 +43,7 @@ void mb_bowser_hop(struct MbActor *actor, u8 cell)
         actor->tile = actor->hFlip + BOWSER_FRAME_THROWN;
     }
     actor->vy = -0x200;
-    actor->inAir = 1;
+    actor->inAir = true;
     actor->timer = 0;
     actor->frame = 0;
     actor->frameTimer = 0;
@@ -72,7 +72,7 @@ void mb_bowser_on_pow(struct MbActor *actor)
     }
     actor->vx = 0;
     actor->vy = -0x200;
-    actor->inAir = 1;
+    actor->inAir = true;
     actor->timer = 0;
     actor->tile = actor->hFlip + BOWSER_FRAME_THROWN;
     actor->frame = 0;
@@ -94,12 +94,12 @@ void mb_bowser_land(struct MbActor *actor)
     cell = gMb.game->tileKindAt(x, y >> 8);
     if (CELL_IS_BACKGROUND(cell))
     {
-        actor->inAir = 1;
+        actor->inAir = true;
         return;
     }
     if (cell == CELL_AIR)
     {
-        actor->inAir = 1;
+        actor->inAir = true;
         return;
     }
     if (CELL_IS_BUMP(cell))
@@ -120,7 +120,7 @@ void mb_bowser_land(struct MbActor *actor)
         vy = actor->vy >> 1;
         if (vy < BOWSER_GRAVITY)
         {
-            actor->inAir = 0;
+            actor->inAir = false;
             actor->vy = 0;
         }
         else
@@ -136,7 +136,7 @@ void mb_bowser_land(struct MbActor *actor)
             actor->state = BOWSER_REST;
             actor->timer = 30;
         }
-        actor->inAir = 0;
+        actor->inAir = false;
         actor->vy = 0;
     }
 }
@@ -161,7 +161,7 @@ void mb_bowser_setup(struct MbActor *actor)
     actor->boxY = 16;
     actor->boxW = 8;
     actor->boxH = 12;
-    actor->untouchable = 0;
+    actor->untouchable = false;
     actor->work.bowser->unused0 = 1;
     actor->work.bowser->unused2 = 3;
     actor->tile = actor->hFlip * 4 + BOWSER_FRAME_WALK + 1;
@@ -287,7 +287,7 @@ void mb_bowser_kicked(struct MbActor *actor)
     if (actor->timer == 0)
     {
         mb_bowser_set_speed(actor);
-        actor->untouchable = 0;
+        actor->untouchable = false;
         actor->tile = actor->hFlip * 4 + BOWSER_FRAME_WALK;
         actor->frame = 0;
         actor->frameTimer = 0;
@@ -376,7 +376,7 @@ void mb_bowser_update(struct MbActor *actor)
 {
     if (!gMb.game->frozen)
     {
-        if (gMbNoCartridge == TRUE)
+        if (gMbNoCartridge == true)
         {
             if (actor->state == BOWSER_WALK)
             {
@@ -413,7 +413,7 @@ void mb_flame_setup(struct MbActor *actor)
     actor->boxY = 16;
     actor->boxW = 20;
     actor->boxH = 4;
-    actor->untouchable = 1;
+    actor->untouchable = true;
     actor->tile = actor->goesRight * FLAME_FRAMES + 1;
     actor->frame = 0;
     actor->frameTimer = 0;
@@ -439,9 +439,9 @@ void mb_flame_burn(struct MbActor *actor)
     if ((frameTimer & 3) == 0)
         actor->tile++;
     if (frameTimer == 8)
-        actor->untouchable = 0;
+        actor->untouchable = false;
     else if (frameTimer == 48)
-        actor->untouchable = 1;
+        actor->untouchable = true;
     if (frameTimer >= 4 * FLAME_FRAMES)
         mb_actor_remove(actor);
     else
@@ -454,7 +454,7 @@ void mb_flame_draw(struct MbActor *actor)
     s32 y = (actor->y >> 8) - gMb.scroll[1].y;
     const struct MbSpritePart *part;
 
-    if (gMbNoCartridge == TRUE)
+    if (gMbNoCartridge == true)
     {
         actor->boxX = gFlameBoxes[actor->tile][0];
         actor->boxW = gFlameBoxes[actor->tile][1];

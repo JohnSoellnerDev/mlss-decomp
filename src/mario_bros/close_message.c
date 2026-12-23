@@ -64,8 +64,8 @@ void mb_close_message_update(struct MbEffect *effect)
     y = effect->y >> 8;
     sprite.x = x >> 8;
     sprite.y = y;
-    sprite.hFlip = FALSE;
-    sprite.vFlip = FALSE;
+    sprite.hFlip = false;
+    sprite.vFlip = false;
     sprite.priority = 0;
     sprite.objMode = 0;
     sprite.shape = OAM_SHAPE_SQUARE;

@@ -21,7 +21,7 @@ struct OamNode *sprite_draw(struct Sprite *sprite, struct OamNode *node, u8 *dra
 typedef struct OamNode *DrawPartsFn(struct OamNode *node, struct Sprite *obj, u8 **cells, s32 count,
                                     u8 *tiles, s8 *matrices, u32 nextMatrix, u8 *drawn);
 
-#define SPRITE_CMD_HANDLER_COUNT 6 /* formats: entries of gDrawPartsRoutines */
+#define PART_FORMAT_COUNT 6 /* entries of gDrawPartsRoutines */
 #define THUMB_BIT 1 /* set in the address of a Thumb routine */
 
 DrawPartsFn draw_parts_format0;

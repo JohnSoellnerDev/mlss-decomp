@@ -22,7 +22,7 @@ void mb_classic_end(void)
     mb_fade_to_stage(STAGE_TITLE);
     if (gMb.stage == STAGE_TITLE)
     {
-        gMb.game->hasCoins = FALSE;
+        gMb.game->hasCoins = false;
         gMb.phase = 0;
         mb_game_free();
         if (gMb.topScore < gMb.highScore)
@@ -32,7 +32,7 @@ void mb_classic_end(void)
     }
     else if (gMb.bldy > 30)
     {
-        gMb.soundPending = TRUE;
+        gMb.soundPending = true;
         m4a_mplay_all_stop();
     }
 }
@@ -55,7 +55,7 @@ void mb_classic_next_stage(void)
         if (gMb.bldy == 30)
             m4a_mplay_all_stop();
         if (gMb.bldy == 31)
-            gMb.soundPending = TRUE;
+            gMb.soundPending = true;
     }
 }
 
@@ -107,7 +107,7 @@ void mb_game_init(void)
     gMb.game->powShake = 0;
     gMb.palRequest = 0;
     gMb.pause = PAUSE_OFF;
-    gMb.game->redrawPanel = FALSE;
+    gMb.game->redrawPanel = false;
     gMb.game->unused28_7 = 0;
     gMb.game->unused29 = 0;
     gMb.game->targetsLeft = 0;
@@ -116,7 +116,7 @@ void mb_game_init(void)
     gMb.level = 0;
     gMb.game->playerMax = 0;
     gMb.game->localPlayer = 0;
-    gMb.game->tilesLoaded = FALSE;
+    gMb.game->tilesLoaded = false;
     gMb.game->wins[0] = 0;
     gMb.game->wins[1] = 0;
     gMb.game->wins[2] = 0;

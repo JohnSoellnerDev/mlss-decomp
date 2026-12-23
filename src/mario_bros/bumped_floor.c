@@ -29,7 +29,7 @@ void mb_floor_bump(u8 cell, struct MbPlayer *player)
         {
             u16 index;
 
-            player->bumped = TRUE;
+            player->bumped = true;
             index = mb_actor_spawn(ACTOR_BUMPED_FLOOR, player->x & ~0x7FF,
                                    (player->y + (boxY << 8) - (boxH << 8)) & ~0x7FF);
             if (index != NO_ACTOR)
@@ -189,7 +189,7 @@ void mb_bumped_floor_update(struct MbActor *actor)
     tilemap = row + FIELD_MAP_OFFSET;
     if (x >= 0)
     {
-        if (gMb.game->playerMax == 0 || gMbNoCartridge == TRUE)
+        if (gMb.game->playerMax == 0 || gMbNoCartridge == true)
         {
             s16 cellX = x;
 
@@ -301,7 +301,7 @@ void mb_bumped_floor_update(struct MbActor *actor)
                         else
                         {
                             other->vy = -0x200;
-                            other->inAir = TRUE;
+                            other->inAir = true;
                         }
                     }
                     else

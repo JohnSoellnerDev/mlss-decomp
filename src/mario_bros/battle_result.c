@@ -28,7 +28,7 @@ void mb_battle_title(void)
         if (gMPlayMusic.status & PLAYER_PAUSED)
         {
             m4a_song_start(gMb.game->song);
-            gMb.game->frozen = 0;
+            gMb.game->frozen = false;
             gMb.phase = BATTLE_PLAY;
         }
     }
@@ -458,7 +458,7 @@ static inline void close_result(struct MbBattleResult *result)
     gMb.game->stageTitle = NULL;
     mb_heap_free(&gMb.heap, result);
     gMb.game->result = NULL;
-    gMb.bldcnt = 0xFF;
+    gMb.bldcnt = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_DARKEN;
     gMb.phase = BATTLE_NEXT_ROUND;
 }
 

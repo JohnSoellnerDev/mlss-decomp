@@ -48,8 +48,8 @@ void mb_pause_menu(u16 keys)
     gMb.pause = pause;
 
     sprite.shape = OAM_SHAPE_TALL;
-    sprite.hFlip = FALSE;
-    sprite.vFlip = FALSE;
+    sprite.hFlip = false;
+    sprite.vFlip = false;
     sprite.priority = 0;
     sprite.objMode = 0;
     sprite.size = 0;
@@ -121,9 +121,9 @@ void mb_pause_menu(u16 keys)
         {
             sprite.tile = gPauseBoxTiles[i * PAUSE_BOX_COLUMNS + j];
             if (j != PAUSE_BOX_COLUMNS - 1)
-                sprite.hFlip = FALSE;
+                sprite.hFlip = false;
             else
-                sprite.hFlip = TRUE;
+                sprite.hFlip = true;
             gMb.game->drawSprite(&sprite);
         }
     }

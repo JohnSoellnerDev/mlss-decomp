@@ -19,7 +19,7 @@ extern const s32 gPipeStartXWide[2]; /* a coin and a Freezie */
 void mb_enemy_gone(struct MbActor *actor);
 void mb_enemy_set_spawn_pos(struct MbActor *actor);
 void mb_enemy_wait_pipe(struct MbActor *actor);
-u8 mb_enemy_leave_pipe(struct MbActor *actor);
+bool mb_enemy_leave_pipe(struct MbActor *actor);
 s32 mb_wrap_x(s32 x, s32 vx);
 void mb_enemy_give_points(struct MbActor *actor, u8 points);
 void mb_show_points(s32 x, s32 y, u16 points, u8 player);
@@ -32,7 +32,7 @@ void mb_actor_fall_out(struct MbActor *actor, u8 nextState);
 void mb_actor_spin(struct MbActor *actor);
 void mb_actor_draw_spinning(struct MbActor *actor);
 void mb_actor_no_step(struct MbActor *actor);
-u8 mb_enemy_at_lower_pipe(struct MbActor *actor);
-u8 mb_enemy_enter_pipe(struct MbActor *actor);
+bool mb_enemy_at_lower_pipe(struct MbActor *actor);
+bool mb_enemy_enter_pipe(struct MbActor *actor);
 
 #endif /* GUARD_MARIO_BROS_ENEMY_H */

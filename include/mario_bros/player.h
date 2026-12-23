@@ -145,8 +145,7 @@ struct MbPlayer
     /* 3B */ u8 chargeTimer; /* of the high jump, then of the flashing */
     /* 3C */ u8 stepTimer; /* between the sounds of two steps */
     /* 3D */ u8 comboTimer; /* frames in which the next enemy counts more */
-    /* 3E */ u8
-        squashTimer; /* PLAYER_SQUASHED: frames until he gets up; carried: how often he has pressed a key */
+    /* 3E */ u8 squashTimer; /* until he gets up; while he is carried: keys he has pressed */
     /* 3F */ u8 throwTimer;
     /* 40 */ u8 shockTimer; /* the POW block has thrown him over */
     /* 41 */ u8 squashFrame; /* always 0 */

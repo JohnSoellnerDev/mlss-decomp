@@ -187,8 +187,7 @@ struct BarrelGame *barrel_game_init(struct BarrelGame *game, u8 prio, const u8 *
         vram_load_packed(gBarrelPalettes, BG_PALETTE(0));
         vram_load_packed(gBarrelCellPalette, BG_PALETTE(15));
     }
-    zero = 0;
-    cpu_set(&zero, CELL_MAP, CPU_SET_SRC_FIXED | CPU_SET_32BIT | 0x800 / 4); /* fill 0x200 words */
+    CpuFillFrom(zero, 0, CELL_MAP, BG_MAP_SIZE);
     REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(1) | BGCNT_SCREENBASE(15);
     REG_BUF_BG2CNT = BGCNT_PRIORITY(2) | BGCNT_SCREENBASE(14);
     REG_BUF_BG3CNT = BGCNT_PRIORITY(3) | BGCNT_SCREENBASE(13);

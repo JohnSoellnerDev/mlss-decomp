@@ -77,12 +77,12 @@ void mb_redraw_panel(void)
         return;
     if (!gMb.game->redrawPanel)
         return;
-    gMb.game->redrawPanel = 0;
+    gMb.game->redrawPanel = false;
     for (i = 0; i <= gMb.game->playerMax; i++)
     {
         tile = &PANEL_CELL(gPanelPlaces[i], 0, 0);
         mb_number_to_tiles(gMb.game->scores[i], digits);
-        shown = FALSE;
+        shown = false;
         for (j = 0; j < 5; j++)
         {
             if (shown)
@@ -96,7 +96,7 @@ void mb_redraw_panel(void)
             else
             {
                 *tile = digits[j];
-                shown = TRUE;
+                shown = true;
             }
             tile++;
         }

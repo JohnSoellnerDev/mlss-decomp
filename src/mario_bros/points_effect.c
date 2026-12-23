@@ -54,8 +54,8 @@ void mb_points_rise(struct MbEffect *effect)
         x = (effect->x >> 8) - gMb.scroll[1].x;
         sprite.x = x;
         sprite.y = (y >> 8) - gMb.scroll[1].y;
-        sprite.hFlip = FALSE;
-        sprite.vFlip = FALSE;
+        sprite.hFlip = false;
+        sprite.vFlip = false;
         sprite.palette = 13;
         sprite.tile = effect->tile;
         sprite.priority = 2;
@@ -71,8 +71,8 @@ void mb_points_rise(struct MbEffect *effect)
         x = (effect->x >> 8) - gMb.scroll[1].x;
         sprite.x = x - 8;
         sprite.y = (y >> 8) - gMb.scroll[1].y - 4;
-        sprite.hFlip = FALSE;
-        sprite.vFlip = FALSE;
+        sprite.hFlip = false;
+        sprite.vFlip = false;
         sprite.palette = 11;
         sprite.tile = effect->tile;
         sprite.priority = 2;

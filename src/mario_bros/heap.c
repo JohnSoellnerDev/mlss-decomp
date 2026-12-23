@@ -21,7 +21,7 @@ void mb_heap_init(struct MbHeap *heap, u32 size)
  * left over becomes an empty block. */
 void *mb_heap_alloc(struct MbHeap *heap, u32 size)
 {
-    s32 aligned = FALSE;
+    s32 aligned = false;
     u32 needed;
     u16 *block;
     u16 *next;
@@ -31,7 +31,7 @@ void *mb_heap_alloc(struct MbHeap *heap, u32 size)
     u32 restLength;
 
     if (!(size & 3))
-        aligned = TRUE;
+        aligned = true;
     size = (size + 1) & ~1;
     needed = size + 2;
     if (needed > heap->size)

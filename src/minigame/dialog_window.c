@@ -112,11 +112,11 @@ struct TileCanvas *tile_canvas_init(struct TileCanvas *canvas, u16 layer, u16 ch
     canvas->palette = BG_PALETTE(palette);
     map = canvas->mapBase;
     for (i = 0; i < 32 * 32; i++)
-        map[i] = (palette << 12) | CANVAS_EMPTY_TILE;
+        map[i] = TILEMAP_PALETTE(palette) | CANVAS_EMPTY_TILE;
     for (i = 0; i < 16; i++)
     {
         for (j = 0; j < 16; j++)
-            map[i * 32 + j] = (i * 16 + j) | (palette << 12);
+            map[i * 32 + j] = (i * 16 + j) | TILEMAP_PALETTE(palette);
     }
     tile_canvas_ramp_palette(canvas, 31, 31, 31);
     CpuFastCopy(gDialogEmptyTile, canvas->charBase + CANVAS_SIZE, TILE_SIZE_4BPP);
@@ -195,11 +195,11 @@ struct DialogWindow *dialog_init(struct DialogWindow *win, u16 layer, u16 charBl
     cpu_set(&zero, &win->printer, CPU_SET_SRC_FIXED | CPU_SET_32BIT | sizeof(win->printer) / 4);
     map = win->mapBase;
     for (i = 0; i < 32 * 32; i++)
-        map[i] = (palette << 12) | DIALOG_EMPTY_TILE;
+        map[i] = TILEMAP_PALETTE(palette) | DIALOG_EMPTY_TILE;
     for (i = 0; i < 12; i++)
     {
         for (j = 0; j < 32; j++)
-            map[i * 32 + j] = (i * 32 + j) | (palette << 12);
+            map[i * 32 + j] = (i * 32 + j) | TILEMAP_PALETTE(palette);
     }
     CpuFastCopy(win->frame.tiles, win->charBase, DIALOG_TILES_SIZE);
     CpuFastCopy(gDialogEmptyTile, win->charBase + DIALOG_TILES_SIZE, TILE_SIZE_4BPP);

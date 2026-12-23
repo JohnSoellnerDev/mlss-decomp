@@ -1,5 +1,6 @@
 /* The players of Mario Bros.: their records, palettes and touch boxes, and what a hit does to them */
 
+#include "mario_bros/cell_grid.h"
 #include "mario_bros/player_setup.h"
 #include "mario_bros/m4a.h"
 #include "mario_bros/main.h"
@@ -47,10 +48,10 @@ void mb_players_init(void)
         {
             if ((gMb.game->playersOver & gFigureMaskTable[i]) || gMb.game->lives[i] >= 100)
             {
-                player->untouchable = TRUE;
+                player->untouchable = true;
                 player->size = SIZE_OUT;
                 player->state = PLAYER_OVER;
-                player->hidden = TRUE;
+                player->hidden = true;
                 player->out = 1;
                 mb_player_load_palette(player->id);
                 gMb.game->lives[i] = 0;
@@ -207,7 +208,7 @@ u8 mb_player_find_actor(struct MbPlayer *player)
     s32 y = (player->y >> 8) + player->boxY;
     s32 w = player->boxW;
     s32 h = player->boxH;
-    s32 wrapX = x + 0x180;
+    s32 wrapX = x + BATTLE_FIELD_WIDTH;
     u8 i;
 
     player->standsOn = NULL;
@@ -277,11 +278,11 @@ u8 mb_player_find_actor(struct MbPlayer *player)
                         {
                             player->airMode = AIR_JUMP;
                             player->y = (player->y + (dy << 8)) & ~0xFF;
-                            player->bumped = FALSE;
+                            player->bumped = false;
                             if (player->helpless)
                             {
                                 player->vy = -player->vy;
-                                player->helpless = FALSE;
+                                player->helpless = false;
                             }
                             else
                             {
@@ -327,8 +328,8 @@ void mb_player_hit(struct MbPlayer *player)
     if (state <= PLAYER_CARRIED && !player->safe)
     {
         player->stateTimer = 50;
-        player->untouchable = TRUE;
-        player->helpless = FALSE;
+        player->untouchable = true;
+        player->helpless = false;
         if (size > SIZE_SMALL)
         {
             player->nextState = state;
@@ -346,7 +347,7 @@ void mb_player_hit(struct MbPlayer *player)
             player->look = LOOK_AHEAD;
             m4a_song_start(SONG_HIT);
         }
-        player->charged = FALSE;
+        player->charged = false;
         mb_player_flash_step(player);
         if (player->holds == HOLDS_ACTOR)
         {
@@ -395,7 +396,7 @@ void mb_player_start(struct MbPlayer *player)
     mb_player_set_posture(player, POSTURE_STAND);
     player->vx = 0;
     player->vy = 0x10;
-    player->untouchable = FALSE;
+    player->untouchable = false;
     player->state++;
     gMb.game->burstCount = 0;
 }

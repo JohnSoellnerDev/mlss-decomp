@@ -361,10 +361,10 @@ struct CartSpawn
 /* A level of the mine cart game (gCartLevels) */
 struct CartLevel
 {
-    const void *mapA;     /* packed map of BG1, and its surface table (not used) */
-    struct Surface *surfacesA;
-    const void *mapB;     /* BG3 */
-    struct Surface *surfacesB;
+    const void *marioMap;     /* packed map of BG1, and its surface table (not used) */
+    struct Surface *marioSurfaces;
+    const void *luigiMap;     /* BG3 */
+    struct Surface *luigiSurfaces;
     struct CartSpawn *spawns;
     const void *mapBack;  /* BG0 */
     u16 width;            /* 256 px units */

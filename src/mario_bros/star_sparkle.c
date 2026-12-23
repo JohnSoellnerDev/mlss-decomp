@@ -43,19 +43,19 @@ void mb_star_sparkle_update(struct MbEffect *effect)
     sprite.tile = gStarSparkleTiles[picture];
     sprite.x = x;
     sprite.y = y;
-    sprite.hFlip = FALSE;
-    sprite.vFlip = FALSE;
+    sprite.hFlip = false;
+    sprite.vFlip = false;
     gMb.game->drawSprite(&sprite);
     sprite.x = x + 8;
-    sprite.hFlip = TRUE;
+    sprite.hFlip = true;
     gMb.game->drawSprite(&sprite);
     sprite.x = x;
     sprite.y = y + 8;
-    sprite.hFlip = FALSE;
-    sprite.vFlip = TRUE;
+    sprite.hFlip = false;
+    sprite.vFlip = true;
     gMb.game->drawSprite(&sprite);
     sprite.x = x + 8;
-    sprite.hFlip = TRUE;
+    sprite.hFlip = true;
     gMb.game->drawSprite(&sprite);
     if (!gMb.game->frozen)
     {

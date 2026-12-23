@@ -106,8 +106,8 @@ void sprite_routines_init(u8 mask)
     gClearOamNodes = (void *)(gWriteOamNodes + ROUTINE_SIZE(oam_nodes_write_arm, oam_nodes_write_arm_end));
     CpuCopy32(oam_nodes_clear_arm, gClearOamNodes,
               ROUTINE_SIZE(oam_nodes_clear_arm, oam_nodes_clear_arm_end));
-    CpuFill32(0, gDrawPartsRoutines, SPRITE_CMD_HANDLER_COUNT * 4);
-    for (i = 0; i < SPRITE_CMD_HANDLER_COUNT; i++)
+    CpuFill32(0, gDrawPartsRoutines, PART_FORMAT_COUNT * 4);
+    for (i = 0; i < PART_FORMAT_COUNT; i++)
     {
         if ((mask >> i) & 1)
         {

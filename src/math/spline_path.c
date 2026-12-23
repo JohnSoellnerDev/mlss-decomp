@@ -225,21 +225,21 @@ void quat_mul(s32 *q, s32 *p)
     q[3] = (qw * p[3] - qx * px - qy * p[1] - qz * p[2]) / 256;
 }
 
-u32 *quat_set(u32 *rec, u32 w0, u32 w1, u32 w2, u32 w3)
+u32 *quat_set(u32 *quat, u32 x, u32 y, u32 z, u32 w)
 {
-    rec[0] = w0;
-    rec[1] = w1;
-    rec[2] = w2;
-    rec[3] = w3;
-    return rec;
+    quat[0] = x;
+    quat[1] = y;
+    quat[2] = z;
+    quat[3] = w;
+    return quat;
 }
 
-void quat_clear(u32 *rec)
+void quat_clear(u32 *quat)
 {
-    rec[0] = 0;
-    rec[1] = 0;
-    rec[2] = 0;
-    rec[3] = 0;
+    quat[0] = 0;
+    quat[1] = 0;
+    quat[2] = 0;
+    quat[3] = 0;
 }
 
 /* Starts one segment before the first point, where it weighs all. */

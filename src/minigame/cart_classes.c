@@ -290,7 +290,7 @@ void cart_cheep_destroy(struct CartObj *obj, u32 flags)
 }
 
 /* Update of the sign at the end of Luigi's track, which turns once the level is over. */
-s32 cart_luigi_sign_update(struct CartObj *obj, struct TileRing *ground, u16 speed, u32 unused, u8 msg)
+s32 cart_luigi_sign_update(struct CartObj *obj, struct TileRing *ground, u16 gravity, u32 unused, u8 msg)
 {
     switch (msg)
     {
