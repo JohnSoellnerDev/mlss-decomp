@@ -98,7 +98,7 @@ void roy_quake_fall(struct Actor *obj)
         effect_spawn_at(0x273D, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100, obj);
         play_sound(0x8B, -1);
 
-        shock_wave_create(obj, TRUE);
+        shock_wave_create(obj, true);
 
         sprite_set_action(obj, 0xF, 0, 0);
         obj->timer = 1;
@@ -153,7 +153,7 @@ void roy_quake_send_waves(struct Actor *obj)
         obj->timer += 1;
         if (obj->timer <= obj->work.quake.waves)
         {
-            shock_wave_create(obj, FALSE);
+            shock_wave_create(obj, false);
         }
         else
         {

@@ -87,7 +87,7 @@ void run_tasks(void)
     {
         do
         {
-            done = TRUE;
+            done = true;
             for (task = gSys.listHead; task != NULL; task = gSys.iter)
             {
                 gSys.iter = task->next;
@@ -121,7 +121,7 @@ void run_tasks(void)
                                 if (++task->periodCount >= task->period)
                                     task->ranThisFrame = 1;
                                 else
-                                    done = FALSE;
+                                    done = false;
                             }
                         }
                     }

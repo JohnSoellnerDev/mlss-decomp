@@ -238,7 +238,7 @@ void room_step_battle_star(struct Room *room)
             }
             do
             {
-                swapped = FALSE;
+                swapped = false;
                 order = gBattleStarFaceOrder;
                 for (pos = 0; pos < STAR_FACES - 1; pos++)
                 {
@@ -248,7 +248,7 @@ void room_step_battle_star(struct Room *room)
 
                         order[0] = order[1];
                         order[1] = nearer;
-                        swapped = TRUE;
+                        swapped = true;
                     }
                     order++;
                 }
@@ -263,13 +263,13 @@ void room_step_battle_star(struct Room *room)
                     CANVAS_DRAW_TRIANGLE_CONST(gBattleStarGfx, gBattleStarVerts[face[1]][0],
                                                gBattleStarVerts[face[1]][1], gBattleStarVerts[face[2]][0],
                                                gBattleStarVerts[face[2]][1], gBattleStarVerts[face[3]][0],
-                                               gBattleStarVerts[face[3]][1], 0xF, (u8)TRUE);
+                                               gBattleStarVerts[face[3]][1], 0xF, (u8) true);
                 else
                     CANVAS_DRAW_QUAD_CONST(gBattleStarGfx, gBattleStarVerts[face[1]][0],
                                            gBattleStarVerts[face[1]][1], gBattleStarVerts[face[2]][0],
                                            gBattleStarVerts[face[2]][1], gBattleStarVerts[face[3]][0],
                                            gBattleStarVerts[face[3]][1], gBattleStarVerts[face[4]][0],
-                                           gBattleStarVerts[face[4]][1], 8, (u8)TRUE);
+                                           gBattleStarVerts[face[4]][1], 8, (u8) true);
             }
             /* the longer the picture took, the further it goes on */
             canvas_make_tiles(gBattleStarGfx);
@@ -803,7 +803,7 @@ struct MapTile *map_tile_heights(struct FieldMap *map, s32 x, s32 y, s32 *floor,
     *floor = TILE_HEIGHT(tile, floor);
     if (tile->top != 0 || (tile->openTop & openTops))
     {
-        bool32 outside = FALSE;
+        bool32 outside = false;
         s32 cellX = CELL_REST(x);
         s32 cellY = CELL_REST(y);
 
@@ -811,35 +811,35 @@ struct MapTile *map_tile_heights(struct FieldMap *map, s32 x, s32 y, s32 *floor,
         {
         case BLOCK_BACK_HALF:
             if (cellY >= ONE_CELL / 2)
-                outside = TRUE;
+                outside = true;
             break;
         case BLOCK_FRONT_HALF:
             if (cellY < ONE_CELL / 2)
-                outside = TRUE;
+                outside = true;
             break;
         case BLOCK_RIGHT_HALF:
             if (cellX < ONE_CELL / 2)
-                outside = TRUE;
+                outside = true;
             break;
         case BLOCK_LEFT_HALF:
             if (cellX >= ONE_CELL / 2)
-                outside = TRUE;
+                outside = true;
             break;
         case BLOCK_BACK_RIGHT:
             if (cellX < cellY)
-                outside = TRUE;
+                outside = true;
             break;
         case BLOCK_FRONT_RIGHT:
             if (cellX < PIXELS(15) - cellY)
-                outside = TRUE;
+                outside = true;
             break;
         case BLOCK_BACK_LEFT:
             if (cellX > PIXELS(15) - cellY)
-                outside = TRUE;
+                outside = true;
             break;
         case BLOCK_FRONT_LEFT:
             if (cellX > cellY)
-                outside = TRUE;
+                outside = true;
             break;
         }
         if (outside)

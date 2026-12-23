@@ -277,7 +277,7 @@ void chain_balls_swing(struct Actor *obj)
  * returned an int. */
 #define PATH_STEP_INT(obj) (((s32 (*)(struct Actor *))path_step)(obj))
 
-/* Both balls go on along their paths; FALSE once neither moves any more. */
+/* Both balls go on along their paths; false once neither moves any more. */
 static inline bool chain_balls_step(struct Actor *obj)
 {
     s32 bodyMoving = PATH_STEP_INT(obj);
@@ -321,7 +321,7 @@ void chain_balls_draw_in(struct Actor *obj)
 #define CHAIN_LINKS(owner, last)                                      \
     {                                                                 \
         i = last;                                                     \
-        while (TRUE)                                                  \
+        while (true)                                                  \
         {                                                             \
             node->x = DIV((dx - ofsX) * i, 5) + ofsX + (owner)->posX; \
             node->y = DIV((dy - ofsY) * i, 5) + ofsY + (owner)->posY; \

@@ -147,7 +147,7 @@ static inline void tile_job_set_state(u32 state)
 /* The copy of the tile maps to VRAM is due. */
 static inline void request_bg_copy(u8 *dirty)
 {
-    *dirty = TRUE;
+    *dirty = true;
 }
 
 /* Queues packed tiles for unpacking; gTileUnpackJob.state is UNPACK_DONE when they are ready. */

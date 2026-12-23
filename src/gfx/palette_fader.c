@@ -834,10 +834,10 @@ void palette_fader_blend_rows(struct PaletteFader *fader, u16 *src, u16 *dst, u1
     s32 row;
 
     runStart = 0;
-    inRun = FALSE;
+    inRun = false;
     for (row = 0; row < 16; row++)
     {
-        if ((!((rows >> row) & 1)) && runStart != row && inRun == TRUE)
+        if ((!((rows >> row) & 1)) && runStart != row && inRun == true)
         {
             if (fill)
             {
@@ -847,20 +847,20 @@ void palette_fader_blend_rows(struct PaletteFader *fader, u16 *src, u16 *dst, u1
             {
                 fader->blend(dst + runStart * 16, src + runStart * 16, colour, (row - runStart) * 16, level);
             }
-            inRun = FALSE;
+            inRun = false;
             runStart = row + 1;
             if (row == 15)
                 break;
         }
         bitIndex = row;
-        if (((rows >> bitIndex) & 1) && inRun == FALSE)
+        if (((rows >> bitIndex) & 1) && inRun == false)
         {
             runStart = row;
-            inRun = TRUE;
+            inRun = true;
         }
     }
 
-    if (row == 16 && inRun == TRUE)
+    if (row == 16 && inRun == true)
     {
         if (fill)
         {

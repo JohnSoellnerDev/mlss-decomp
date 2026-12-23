@@ -479,7 +479,7 @@ static inline s32 query_contact_inline(struct Actor *obj, struct Actor *other, s
         {                                                             \
             if ((actor) == cur)                                       \
             {                                                         \
-                found = TRUE;                                         \
+                found = true;                                         \
                 break;                                                \
             }                                                         \
         }                                                             \
@@ -503,7 +503,7 @@ s32 enemy_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
     part = obj->part;
     if (part == NULL)
         return 0;
-    found = FALSE;
+    found = false;
     if (obj != &part->body)
     {
         FIND_PART_CHILD(found, part, obj);
@@ -706,7 +706,7 @@ s32 enemy_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
     part = obj->part;
     if (part != NULL)
     {
-        u8 found = FALSE;
+        u8 found = false;
 
         if (obj != &part->body)
         {

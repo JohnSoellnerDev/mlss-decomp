@@ -324,7 +324,7 @@ void bro_settle_on_tiles(struct FieldObj *obj, u8 cellStep, u8 force)
                     ceiling = 0;
 
                 height = bottom;
-                hitCeiling = FALSE;
+                hitCeiling = false;
                 if (height > oldBottom)
                 {
                     /* he rises: a ceiling throws him back, a block he comes up through carries him */
@@ -333,7 +333,7 @@ void bro_settle_on_tiles(struct FieldObj *obj, u8 cellStep, u8 force)
                         if (oldTop < ceiling + PIXELS(8) && top > ceiling)
                         {
                             height = ceiling - obj->tileBoxHeight;
-                            hitCeiling = TRUE;
+                            hitCeiling = true;
                             if (obj->jumpFrame >= 0 && obj->speedZ > 0)
                                 obj->speedZ = -obj->speedZ;
                         }

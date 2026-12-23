@@ -714,7 +714,7 @@ void bro_resolve_contacts(struct FieldObj *bro, struct FieldObj **list, s32 coun
                 } while ((other->type == FIELD_OBJ_ENEMY && other->u.enemy.body != NULL &&
                           other->u.enemy.body->active)
                              ? (other = other->u.enemy.body, ++bodies <= 1)
-                             : FALSE);
+                             : false);
             }
         }
     }

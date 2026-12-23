@@ -576,7 +576,7 @@ struct Banner *banner_init(struct Banner *banner)
     s32 i;
     u16 slot;
 
-    banner->active = FALSE;
+    banner->active = false;
     sprite_load_tiles(4, SPRITE_CART_BANNERS, -1, 1);
     sprite_load_tile_map(4, SPRITE_CART_BANNERS, -1, 1);
     obj_palettes_load(4, SPRITE_CART_BANNERS, 0, 0, 0, &slot, -1);
@@ -929,8 +929,8 @@ static inline bool obj_script_done(struct MiniObj *obj)
     u32 state;
     bool done;
 
-    if (obj->script == NULL || (state = obj->state, done = FALSE, state == MINI_OBJ_STOPPED))
-        done = TRUE;
+    if (obj->script == NULL || (state = obj->state, done = false, state == MINI_OBJ_STOPPED))
+        done = true;
     return done;
 }
 
@@ -1223,10 +1223,10 @@ void mini_obj_start_script(struct MiniObj *obj, const void *script)
 bool mini_obj_is_done(struct MiniObj *obj)
 {
     if (obj->script == NULL)
-        return TRUE;
+        return true;
     if (obj->state == MINI_OBJ_STOPPED)
-        return TRUE;
-    return FALSE;
+        return true;
+    return false;
 }
 
 void mini_obj_hide(struct MiniObj *obj)

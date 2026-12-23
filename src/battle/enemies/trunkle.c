@@ -465,8 +465,8 @@ void trunkle_punch_run_home(struct Actor *obj)
 static inline s32 hero_is_down(struct Actor *hero)
 {
     if (hero->part->hp != 0)
-        return FALSE;
-    return TRUE;
+        return false;
+    return true;
 }
 
 /* The heroes in turn, as long as they are up. */

@@ -35,10 +35,10 @@ enum FloorProbe
 /* In the air the object only remembers the tile below it and counts its height from there. */
 #define HANG_OVER_TILE(obj)                                  \
     {                                                        \
-        s32 overBlock = FALSE;                               \
+        s32 overBlock = false;                               \
                                                              \
         if (blockTop != NO_HEIGHT && OBJ_Z(obj) >= blockTop) \
-            overBlock = TRUE;                                \
+            overBlock = true;                                \
         obj->onUpperFloor = overBlock;                       \
         obj->cellX = obj->posX;                              \
         obj->cellY = obj->posY;                              \
@@ -132,16 +132,16 @@ enum FloorProbe
     climb = 0;                              \
     if (topTile->layers & obj->layers)      \
         climb = obj->moveSpeed;             \
-    onBlock = FALSE;                        \
+    onBlock = false;                        \
     if (bestTop > 0)                        \
     {                                       \
         if (bestFloor >= bestTop)           \
         {                                   \
             if (bestFloor > height)         \
-                onBlock = TRUE;             \
+                onBlock = true;             \
         }                                   \
         else if (bestTop <= height + climb) \
-            onBlock = TRUE;                 \
+            onBlock = true;                 \
     }
 
 /* FieldObj.slopeDir from the shape of a slope */

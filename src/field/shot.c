@@ -590,7 +590,7 @@ u8 shot_stop_at_tiles(struct WaterShot *obj)
                             break;
                         case BLOCK_LEFT_HALF:
                             x1 -= ONE_CELL / 2;
-                            solid = TRUE;
+                            solid = true;
                             /* fallthrough */
                         case BLOCK_FRONT_HALF:
                         default:
@@ -652,7 +652,7 @@ u8 shot_stop_at_tiles(struct WaterShot *obj)
                             break;
                         case BLOCK_LEFT_HALF:
                             x1 -= ONE_CELL / 2;
-                            solid = TRUE;
+                            solid = true;
                             /* fallthrough */
                         case BLOCK_BACK_HALF:
                         default:
@@ -714,7 +714,7 @@ u8 shot_stop_at_tiles(struct WaterShot *obj)
                             break;
                         case BLOCK_LEFT_HALF:
                             x1 -= ONE_CELL / 2;
-                            solid = TRUE;
+                            solid = true;
                             /* fallthrough */
                         case BLOCK_RIGHT_HALF:
                         default:
@@ -776,7 +776,7 @@ u8 shot_stop_at_tiles(struct WaterShot *obj)
                             break;
                         case BLOCK_RIGHT_HALF:
                             x0 += ONE_CELL / 2;
-                            solid = TRUE;
+                            solid = true;
                             /* fallthrough */
                         default:
                             if (!solid)
@@ -935,17 +935,17 @@ void shot_settle_on_tiles(struct WaterShot *shot)
     if (ceilZ == MAX_HEIGHT)
         ceilZ = 0;
     height = shotZ;
-    onBlock = FALSE;
+    onBlock = false;
     if (blockZ > 0)
     {
         if (floorZ >= blockZ)
         {
             if (floorZ > height)
-                onBlock = TRUE;
+                onBlock = true;
         }
         else if (blockZ <= height)
         {
-            onBlock = TRUE;
+            onBlock = true;
         }
     }
     if (onBlock)

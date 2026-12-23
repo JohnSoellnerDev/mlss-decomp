@@ -261,7 +261,7 @@ void *format_decimal(void *dst, u16 width, s32 value)
 {
     s16 pad = width;
     u8 *p = dst;
-    u32 signLast = FALSE;
+    u32 signLast = false;
     u32 started;
     u32 i;
     u16 first;
@@ -272,7 +272,7 @@ void *format_decimal(void *dst, u16 width, s32 value)
     {
         if (pad != 0)
         {
-            signLast = TRUE;
+            signLast = true;
         }
         else
         {
@@ -282,14 +282,14 @@ void *format_decimal(void *dst, u16 width, s32 value)
         value = -value;
     }
     value %= 1000000;
-    started = FALSE;
+    started = false;
     first = pad ? 6 - pad : 0;
     for (i = first; (u16)i < 6; i = ((i << 16) + 0x10000) >> 16)
     {
         digit = 0;
         pow = gDecPowers[(s16)i];
         if ((u16)i == 5)
-            started = TRUE;
+            started = true;
         while (value >= pow)
         {
             value -= pow;
@@ -298,7 +298,7 @@ void *format_decimal(void *dst, u16 width, s32 value)
         if (digit != 0 || started)
         {
             *p = digit + '0';
-            started = TRUE;
+            started = true;
             p++;
         }
         else

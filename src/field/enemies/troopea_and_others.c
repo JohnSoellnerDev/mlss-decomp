@@ -216,7 +216,7 @@ void paratroopea_wander(struct Room *room, struct FieldObj *enemy, struct EnemyS
  * the way back. */
 void paratroopea_start_rise(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
-    u8 relative = TRUE;
+    u8 relative = true;
     struct FieldObjAi *ai = &enemy->ai;
     const struct ParatroopeaParams *params = enemy->ai.rec;
     s32 broZ;
@@ -581,7 +581,7 @@ void paratroopea_start_fall(struct Room *room, struct FieldObj *enemy, struct En
 /* Climbs to three cells above the floor. */
 void paratroopea_start_climb(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
-    u8 relative = FALSE;
+    u8 relative = false;
     s32 floor;
     s32 underside;
     s32 top;
@@ -621,20 +621,20 @@ bool enemy_bro_in_sight(struct Room *room, struct FieldObj *enemy)
     struct FieldObj *bro;
 
     if (!room_find_able_bro(room, &broIndex))
-        return FALSE;
+        return false;
 
     bro = room_entry(room, broIndex);
     if (ENEMY_SENSOR(&enemy->ai, ParatroopeaSensor)->hasZone)
     {
         enemy_load_box(box, enemy, BOX_IN_PARAMS | BOX_U16, 0);
         if (obj_is_in_area(box, bro, BOX_ANY_HEIGHT, 0))
-            return FALSE;
+            return false;
     }
 
     enemy_load_box_oriented(box, enemy, BOX_IN_PARAMS | BOX_U8, OFFSET_OF(struct SightParams, sight));
     if (TOUCHES_BOX(box, enemy, bro))
-        return TRUE;
-    return FALSE;
+        return true;
+    return false;
 }
 
 /* Whether it may come down on the floor that was found: not at a ledge and not left of the room's edge. */

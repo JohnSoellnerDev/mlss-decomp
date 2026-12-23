@@ -321,7 +321,7 @@ static inline void barrel_set_color(struct MiniObj *piece, u8 value)
 
 /* Bink's throw ends in a cell */
 #define THROW_BARREL(piece, column, row) \
-    JUMP_TO(piece, BARREL_X(column), 0, BARREL_Y(row), -32, 32, FALSE, FALSE)
+    JUMP_TO(piece, BARREL_X(column), 0, BARREL_Y(row), -32, 32, false, false)
 
 #define ROLL_BARREL(piece)                                              \
     do                                                                  \

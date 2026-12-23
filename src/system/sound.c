@@ -10,7 +10,7 @@
 
 extern u8 gSoundInfo[];
 
-/* One step of a fade: TRUE while it is still running. */
+/* One step of a fade: true while it is still running. */
 static inline u8 fade_step(u16 *value, u8 *count, s16 speed, u16 target, u8 period)
 {
     s32 v;
@@ -18,7 +18,7 @@ static inline u8 fade_step(u16 *value, u8 *count, s16 speed, u16 target, u8 peri
     if (++*count == period)
     {
         *value = target;
-        return FALSE;
+        return false;
     }
     v = *value;
     v += speed;
@@ -33,7 +33,7 @@ static inline u8 fade_step(u16 *value, u8 *count, s16 speed, u16 target, u8 peri
             v = target;
     }
     *value = v;
-    return TRUE;
+    return true;
 }
 
 void sound_init(void)

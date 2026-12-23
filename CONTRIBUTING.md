@@ -45,6 +45,8 @@ defines the function.
   wrong name.
 - **Constants** for ids, states, flags and sizes: an enum or `#define` in the header of the thing they belong
   to, once.
+- **Truth values** are `bool` with `true` and `false`. A `bool` that is passed as an argument needs the type
+  `BoolArg` in the prototype (`include/struct/stack_arg.h`), because C++ passes it as a byte.
 - **Fixed-point numbers**: positions and speeds are 24.8 (0x100 is one pixel). Use the macros that convert them.
 - **Control flow** with `if`, `switch`, loops and early `return`. No `goto`.
 - **Repetition** goes into a `static inline` function or a macro in the module's header. Which of the two
@@ -67,6 +69,10 @@ defines the function.
   of a block is the start of the next routine and gets its name with `end=NAME`. A symbol of kind `label` is a
   place inside a function that other code refers to.
 - `config/pool_numbers.txt` lists literals that look like addresses and are numbers.
+- *Mario Bros.* (`src/mario_bros`) is a program of its own with its own `config/mario_bros/symbols.txt`: its names are
+  independent of those of the main game, and it shares only a few headers with it (`global.h`, `gba/`, `agb/`, the link port). A
+  symbol of kind `number` there is no address but a number that the linker gives (Nintendo's sound driver asks for
+  the address of the symbol).
 
 ## Files
 
@@ -82,7 +88,9 @@ sound driver and the Thumb-to-ARM veneers. Those files are `src/UNIT.s`. Everyth
 Inline assembly exists only in two macros that come from Nintendo's SDK, `SystemCall(n)` and `DMA_WAIT_NOPS()`
 in `include/gba/gba.h`.
 
-`src/libc`, `src/libgcc` and `src/agb` are library code; they keep the style they came with.
+`src/libc`, `src/libgcc`, `src/agb`, and in `src/mario_bros` the sound driver (`m4a.c`) and `multiboot.c`, are library
+code; they keep the style they came with, `goto`s included. `m4a.c` was compiled with an older version of the compiler:
+the first line of a file (`/* agbcc: … */`) gives the options that are special to it.
 
 ## Tools
 

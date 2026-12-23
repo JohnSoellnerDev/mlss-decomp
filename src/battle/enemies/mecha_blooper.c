@@ -53,7 +53,7 @@ void mecha_blooper_launch_part(struct Actor *obj)
             obj->sprite->flags.mode = ANIM_HOLD_LAST;
             sprite_copy_pose_to_ring(obj);
             i = 0;
-            for (child = obj->child; TRUE; child = child->child)
+            for (child = obj->child; true; child = child->child)
             {
                 if (child->child == NULL || child->child->state != NULL)
                 {

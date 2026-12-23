@@ -101,7 +101,7 @@ void obj_settle_on_tiles(struct FieldObj *obj, u8 cellStep)
     if (posX != oldX || obj->posY != obj->prev.posY || posZ != oldZ || obj->zOffset != oldOffset ||
         cellStep != 0)
     {
-        s32 hitCeiling = FALSE;
+        s32 hitCeiling = false;
         s32 floor;
         s32 blockBottom;
         s32 blockTop;

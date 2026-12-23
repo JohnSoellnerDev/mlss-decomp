@@ -122,7 +122,7 @@ below for all of them). For the code it hardly matters, so this is C.
 - A field that the condition of a `while` has read is not loaded again in the body. When the original does load it
   again, the condition reads it through an inline getter (`span_start` in `src/battle/tile_window.c`).
 - A `do { ... continue; ... } while (a && b)` moves its test to the top of the loop as soon as one part of the
-  condition leaves it. When the original keeps it at the end, `while (a ? b : FALSE)` does
+  condition leaves it. When the original keeps it at the end, `while (a ? b : false)` does
   (`bro_resolve_contacts`).
 - Counters declared in the block of each loop get other registers than one counter for the whole function.
 - A search loop that ends in the middle is often an inline function that leaves with `return`; `break` gives other
@@ -143,8 +143,8 @@ below for all of them). For the code it hardly matters, so this is C.
 - Equal ends of branches are merged, but not a whole block with branches of its own that is written twice: the
   compiler stops at the labels it made while merging. A jump to the start of such a block is a `goto` in the
   original (`cmd_change_goods`).
-- Two `return FALSE;` are merged as well. One that stays on its own in the original returns a variable that is
-  FALSE since the start (`s8 changed = FALSE;` in `battle_change_goods`).
+- Two `return false;` are merged as well. One that stays on its own in the original returns a variable that is
+  false since the start (`s8 changed = false;` in `battle_change_goods`).
 - `a ? x & A : x & B` for a button that depends on something matches where `x & (a ? A : B)` does not.
 
 ## Functions, inlines, macros

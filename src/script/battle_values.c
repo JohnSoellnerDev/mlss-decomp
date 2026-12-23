@@ -203,7 +203,7 @@ u32 battle_change_goods(u16 id, u16 amount)
     u8 *addr;
     s16 count;
     s16 delta;
-    s8 changed = FALSE;
+    s8 changed = false;
 
     switch (id >> 7)
     {
@@ -236,10 +236,10 @@ u32 battle_change_goods(u16 id, u16 amount)
     if (count >= 0)
     {
         *addr = count;
-        return TRUE;
+        return true;
     }
     *addr = 0;
-    return FALSE;
+    return false;
 }
 
 /* GEAR_EFFECT_MUSHROOM_LUCK: the stache of a bro who wears it is his own value

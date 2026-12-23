@@ -478,7 +478,7 @@ void starkiss_release_star(struct Room *room, struct FieldObj *enemy, struct Ene
  * it has hit one, or after swingTime, it goes back up; without an active bro the enemy just waits. */
 void starkiss_swing_star(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
-    u8 relative = FALSE;
+    u8 relative = false;
     struct FieldObjAi *ai = &enemy->ai;
     const struct StarkissParams *params = enemy->ai.rec;
     struct FieldObjWander *wander = &enemy->ai.params.wander;

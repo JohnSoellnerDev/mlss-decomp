@@ -147,9 +147,9 @@ static inline bool board_is_moving(struct BarrelBoard *board)
     for (i = 0; i < 2 * BARREL_BOARD_SIZE; i++)
     {
         if (board->timers[0][i] != 0)
-            return TRUE;
+            return true;
     }
-    return FALSE;
+    return false;
 }
 
 void barrel_clock_draw(struct BarrelClock *clock);

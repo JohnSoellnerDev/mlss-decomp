@@ -11,11 +11,14 @@ byte-for-byte identical to the original.
 
 ![Progress over time: the share of matched code and the fuzzy match after every push](https://git.johnsoellner.me/swoopy/mlss/raw/branch/progress/history.svg)
 
-The code of the game is complete: all of it is C, or assembly where the original was assembly. The work now is to
-make it read the way its developers would have written it. What still comes from the ROM is data, and one program
-of its own at its end (08F50000 to 08FDF73C): *Mario Bros.*, which the other games of the series have too, with the
-part it sends to other systems over the link cable. CI rebuilds the ROM and redraws the pictures after every push;
-every block of the map is one source file, its area the size of its code.
+The code is complete: all of it is C, or assembly where the original was assembly. The work now is to make it read
+the way its developers would have written it. What still comes from the ROM is data. CI rebuilds the ROM and redraws
+the pictures after every push; every block of the map is one source file, its area the size of its code.
+
+The cartridge holds two programs, and both are here. *Mario Bros.*, the arcade game that comes with the main game, lies
+at the end of the ROM (08F50000 to 08FDF73C) and has its own start code, heap, sound driver and link library. It is
+started like a cartridge of its own and is also what the console sends to others over the link cable. The build
+links it first and puts it into the ROM of the main game.
 
 This repository contains **nothing of the game**: no ROM, no graphics, music or text, and none of
 its code. The original assembly that the C is compared against is generated from your own copy
@@ -60,9 +63,11 @@ OK), `tools/bin/ninja report` writes the progress report `build/report.json`,
 | `src/math/` | Fixed point, vectors and matrices, splines, random numbers |
 | `src/sound/` | The sound driver |
 | `src/agb/`, `src/libc/`, `src/libgcc/` | Libraries: BIOS calls, newlib, the compiler's helpers |
+| `src/mario_bros/` | The second program: the classic game, the battle for up to four players, the link cable, Nintendo's sound driver (`m4a.c`) and multiboot library |
 | `include/` | One header per source file at the same path; `include/struct/` has the structs that many of them share, `include/gba/` the hardware. |
 | `config/units.txt` | The source files in ROM order with their address ranges. Everything between them is data (graphics, text, tables, music) and comes from `baserom.gba`. |
 | `config/symbols.txt` | Names of functions, data and RAM variables with their addresses. |
+| `config/mario_bros/` | The same two files for *Mario Bros.*, whose variables lie at the same addresses in RAM. |
 | `configure.py` | Writes `build.ninja`, the linker script and `objdiff.json`, and `asm/` when `config/` changed. |
 | `asm/UNIT/FUNC.s` | The original assembly of every function: what the C is compared against. Generated from `baserom.gba` by `configure.py` and not part of the repository. |
 | `tools/` | Toolchain setup, compiler wrapper, ROM check, `asmdiff.py`, `rename.py`, the disassembler that generates `asm/`. |

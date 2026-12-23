@@ -592,7 +592,7 @@ void bros_step_surf(struct Room *room)
                                 tileX += ONE_PIXEL;
                                 break;
                             }
-                            reachesLand = TRUE;
+                            reachesLand = true;
                             tileX = WHOLE_PIXELS(tileX + 0xFF);
                             tileY = WHOLE_PIXELS(tileY + 0xFF);
                             for (i = 2; i != 0; i--)
@@ -605,7 +605,7 @@ void bros_step_surf(struct Room *room)
                                     (room->front->dir == DIR8_LEFT && tile->floorSlope != TILE_RISES_LEFT) ||
                                     (room->front->dir == DIR8_RIGHT && tile->floorSlope != TILE_RISES_RIGHT))
                                 {
-                                    reachesLand = FALSE;
+                                    reachesLand = false;
                                     break;
                                 }
                                 if (room->front->dir == DIR8_UP)
@@ -615,7 +615,7 @@ void bros_step_surf(struct Room *room)
                             }
                         }
                         else
-                            reachesLand = FALSE;
+                            reachesLand = false;
                         if (reachesLand)
                         {
                             room->timer = 0;

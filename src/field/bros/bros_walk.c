@@ -1185,7 +1185,7 @@ void bro_update_button(struct Room *obj, struct FieldObj *sub, u32 part, u32 ani
     if (seq[0] == -1)
         return;
     prevFrame = frames->action;
-    advanced = FALSE;
+    advanced = false;
     if (!sub->moveMode && !sub->moveHeld && animate != 0 &&
         room_test_keys(obj, KEYS_FRONT_SWITCH + (bro_leads(sub) ^ 1)) &&
         test_flag(gGameVars->roomFlags, NULL, gButtonSwitchFlags[sub->index * 2 + part]))
@@ -1201,7 +1201,7 @@ void bro_update_button(struct Room *obj, struct FieldObj *sub, u32 part, u32 ani
             }
             slotFlag = gButtonActionFlags[sub->index * 28 + part * 14 + frameId];
         } while (slotFlag != 0 && !test_flag(gGameVars->roomFlags, NULL, slotFlag));
-        advanced = TRUE;
+        advanced = true;
     }
     frames->action = seq[frames->listPos[part]];
     if (frames->action != prevFrame)

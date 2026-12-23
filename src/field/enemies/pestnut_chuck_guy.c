@@ -312,7 +312,7 @@ void chuck_guy_start_throw(struct Room *room, struct FieldObj *enemy, struct Ene
 /* Throws the body: it flies over the bro to the point as far behind them as the Chuck Guy is in front. */
 void chuck_guy_throw(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
-    u8 relative = FALSE;
+    u8 relative = false;
     struct FieldObjAi *ai = &enemy->ai;
     const struct ChuckGuyParams *params = enemy->ai.rec;
     struct FieldObj *body = enemy->u.enemy.body;

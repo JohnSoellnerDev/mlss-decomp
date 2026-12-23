@@ -696,12 +696,12 @@ void buried_fish_emerge(struct Room *room, struct FieldObj *enemy, struct EnemyS
     {
         if (sprite->frame > 8)
         {
-            BURIED_FISH_SET_SOLID(enemy, FALSE);
+            BURIED_FISH_SET_SOLID(enemy, false);
         }
 
         if (sprite->frame > 13 && FRAME_TIME_LEFT(sprite) <= 0)
         {
-            BURIED_FISH_SET_SOLID(enemy, TRUE);
+            BURIED_FISH_SET_SOLID(enemy, true);
             buried_fish_play_state(room, enemy, BURIED_FISH_JUMP_UP);
             enemy->ai.timer = 0;
         }
@@ -763,7 +763,7 @@ void buried_fish_dig_in(struct Room *room, struct FieldObj *enemy, struct EnemyS
     {
         if (sprite->frame > 2)
         {
-            BURIED_FISH_SET_SOLID(enemy, FALSE);
+            BURIED_FISH_SET_SOLID(enemy, false);
         }
 
         if (sprite->frame > 3 && FRAME_TIME_LEFT(sprite) <= 0)
@@ -776,7 +776,7 @@ void buried_fish_dig_in(struct Room *room, struct FieldObj *enemy, struct EnemyS
     {
         if (sprite->frame != 0)
         {
-            BURIED_FISH_SET_SOLID(enemy, TRUE);
+            BURIED_FISH_SET_SOLID(enemy, true);
         }
         if (sprite->frame > 2 && FRAME_TIME_LEFT(sprite) <= 0)
         {
