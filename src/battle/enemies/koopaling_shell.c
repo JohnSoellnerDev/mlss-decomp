@@ -52,8 +52,8 @@ enum ShellEffect
 {
     EFFECT_ROY_LEAPS = 0x2734,
     EFFECT_ROY_LANDS = 0x273D, /* the map shakes, dust all around */
-    EFFECT_SHELL_DUST_LEFT = 0x27A9,
-    EFFECT_SHELL_DUST_RIGHT = 0x27B2
+    EFFECT_SPIN_DUST_LEFT = 0x27A9,
+    EFFECT_SPIN_DUST_RIGHT = 0x27B2
 };
 
 #define SE_SHELL_SPIN 0xDB
@@ -115,9 +115,9 @@ static inline void koopaling_spin_dust(struct Actor *obj)
     if (--obj->timer <= 0)
     {
         if (obj->spinPos > FULL_SPIN / 2)
-            effect_spawn_at(EFFECT_SHELL_DUST_LEFT, BASE_PX(obj), obj);
+            effect_spawn_at(EFFECT_SPIN_DUST_LEFT, BASE_PX(obj), obj);
         else
-            effect_spawn_at(EFFECT_SHELL_DUST_RIGHT, BASE_PX(obj), obj);
+            effect_spawn_at(EFFECT_SPIN_DUST_RIGHT, BASE_PX(obj), obj);
         obj->timer = 8;
     }
 }
