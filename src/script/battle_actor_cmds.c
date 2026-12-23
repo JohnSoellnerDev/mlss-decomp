@@ -495,7 +495,7 @@ u32 cmd_own_play_sprite_anim(struct BattleScript *script, struct ScriptThread *t
 
     slot_save_anim(script, slot);
     sprite = own_slot_actor(slot)->sprite;
-    speed = sprite != NULL ? sprite->animSpeed : 0x10;
+    speed = sprite != NULL ? sprite->animSpeed : ANIM_SPEED(1);
     PLAY_SPRITE(own_slot_actor(slot), cmd->action, cmd->sprite);
     slot_set_flip(script, slot, cmd->flip);
     sprite = own_slot_actor(slot)->sprite;
@@ -516,7 +516,7 @@ u32 cmd_own_show_sprite_anim(struct BattleScript *script, void *unused, struct O
     if (sprite != NULL)
         speed = sprite->animSpeed;
     else
-        speed = 0x10;
+        speed = ANIM_SPEED(1);
     PLAY_SPRITE(own_slot_actor(slot), cmd->action, cmd->sprite);
     slot_set_frame(script, slot, cmd->frame);
     slot_set_flip(script, slot, cmd->flip);
@@ -570,7 +570,7 @@ u32 cmd_slot_play_sprite_anim(struct BattleScript *script, struct BattleThread *
     thread = &script->state->slots[cmd->slot];
     slot_save_anim(script, cmd->slot);
     sprite = slot_actor(cmd->slot)->sprite;
-    speed = sprite != NULL ? sprite->animSpeed : 0x10;
+    speed = sprite != NULL ? sprite->animSpeed : ANIM_SPEED(1);
     PLAY_SPRITE(slot_actor(cmd->slot), cmd->action, cmd->sprite);
     slot_set_flip(script, cmd->slot, cmd->flip);
     sprite = slot_actor(cmd->slot)->sprite;
@@ -589,7 +589,7 @@ u32 cmd_slot_show_sprite_anim(struct BattleScript *script, void *unused, struct 
     if (sprite != NULL)
         speed = sprite->animSpeed;
     else
-        speed = 0x10;
+        speed = ANIM_SPEED(1);
     PLAY_SPRITE(slot_actor(cmd->slot), cmd->action, cmd->sprite);
     slot_set_frame(script, cmd->slot, cmd->frame);
     slot_set_flip(script, cmd->slot, cmd->flip);

@@ -652,7 +652,7 @@ void dark_ball_sink(struct Actor *shot)
         contact_list_remove(shot);
         cut = shot->dh * 3;
         cut += cut << 4;
-        if (cut <= 0x100)
+        if (cut <= FIXED(1))
             shot->part->onceScale = FIXED(1) - cut;
         else
             shot->part->onceScale = 0;

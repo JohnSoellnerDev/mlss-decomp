@@ -395,7 +395,7 @@ void trunkle_inhale_add_item(struct Actor *obj)
     child->targetZ = PIXELS(2);
     child->work.spin.kind = kind;
     child->sprite->rotation = child->work.spin.rotation = 0;
-    child->sprite->scaleX = child->sprite->scaleY = child->work.spin.scale = SPRITE_FULL_SCALE;
+    child->sprite->scaleX = child->sprite->scaleY = child->work.spin.scale = FIXED(1);
 }
 
 void inhaled_item_hop(struct Actor *obj)

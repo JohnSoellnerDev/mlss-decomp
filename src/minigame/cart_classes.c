@@ -424,8 +424,8 @@ void cart_pole_create_sprite(struct CartObj *obj)
     cart_obj_create_sprite(obj, 0);
     if (obj->variant == 1)
     {
-        cart_obj_get_sprite(obj)->scaleX = 0x140;
-        cart_obj_get_sprite(obj)->scaleY = 0x140;
+        cart_obj_get_sprite(obj)->scaleX = FIXED(1.25);
+        cart_obj_get_sprite(obj)->scaleY = FIXED(1.25);
     }
     obj->pos.y = PIXELS(160);
     OBJ_CALL(obj, showSprite);
@@ -609,8 +609,8 @@ void cart_luigi_dropper_place_sprite(struct CartObj *obj, struct Vec2 *scroll)
 void cart_dropper_create_sprite(struct CartObj *obj)
 {
     cart_obj_create_sprite(obj, 0);
-    cart_obj_get_sprite(obj)->scaleX = 0xC0;
-    cart_obj_get_sprite(obj)->scaleY = 0xC0;
+    cart_obj_get_sprite(obj)->scaleX = FIXED(0.75);
+    cart_obj_get_sprite(obj)->scaleY = FIXED(0.75);
 }
 
 void cart_luigi_dropper_destroy(struct CartObj *obj, u32 flags)

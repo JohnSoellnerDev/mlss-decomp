@@ -452,7 +452,7 @@ void hoohooros_beam_shoot(struct Actor *obj)
         if (mario->id == PART_ID_LUIGI)
             mario--;
         luigi = mario + 1;
-        dy = -0x20;
+        dy = -FIXED(0.125);
         set_velocity_3d(&offsetX, &offsetY, &offsetH, 0xE, dy, 0, FIXED(32));
         if (obj->target->part == luigi)
         {
@@ -634,7 +634,7 @@ void spike_ball_start(struct Actor *obj)
         riseH = 1;
     BY_THROW(obj, baseGravity, FIXED(4), FIXED(4), FIXED(6), FIXED(6));
     BY_THROW(obj, gravityScale, FIXED(1), FIXED(1), FIXED(1), FIXED(1));
-    gravity = baseGravity * gravityScale / 0x100;
+    gravity = baseGravity * gravityScale / 256;
     obj->dhStep =
         jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX, obj->targetY - obj->baseY,
                       obj->targetZ - obj->baseZ, riseH, gravity, FIXED(1), NULL);
@@ -673,7 +673,7 @@ void spike_ball_first_hop(struct Actor *obj)
             apexH = PIXELS(apexPx);
             BY_THROW(obj, gravityAccel, FIXED(4), FIXED(4), FIXED(6), FIXED(6));
             BY_THROW(obj, gravityScale, FIXED(1), FIXED(1), FIXED(1), FIXED(1));
-            gravity = gravityAccel * gravityScale / 0x100;
+            gravity = gravityAccel * gravityScale / 256;
             obj->dhStep = jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX,
                                         obj->targetY - obj->baseY, obj->targetZ - obj->baseZ, apexH, gravity,
                                         FIXED(1), NULL);

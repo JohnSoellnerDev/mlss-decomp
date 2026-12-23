@@ -392,7 +392,7 @@ void room_build_entries(struct Room *room, u32 def)
             break;
         }
         room->entries[index]->savedSolidToBros = room->entries[index]->solidToBros;
-        room->entries[index]->animSpeed = 0x10 >> room->underwater;
+        room->entries[index]->animSpeed = ANIM_SPEED(1) >> room->underwater;
         room->entries[index]->index = index;
     }
 

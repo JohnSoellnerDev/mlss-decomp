@@ -145,7 +145,7 @@ void anuboo_start_vanish(struct Room *room, struct FieldObj *enemy, struct Enemy
 {
     const struct AnubooParams *params = enemy->ai.rec;
 
-    enemy->moveStepZ = 0x200;
+    enemy->moveStepZ = FIXED(2);
     enemy->ai.index = RANDOM(4);
     enemy->moveTime = OF_MOOD(params->runTime, &enemy->ai);
     enemy->solidToBros = 0;
@@ -222,7 +222,7 @@ void anuboo_appear(struct Room *room, struct FieldObj *enemy, struct EnemySteps 
     enemy->state = OBJ_STATE_STILL;
     obj_set_visible(enemy, 1);
     enemy->moveTime = OF_MOOD(params->shakeTime, &enemy->ai);
-    enemy->moveStepZ = 0x200;
+    enemy->moveStepZ = FIXED(2);
     index = room_find_able_bro(room, &broIndex) ? broIndex : room->playerSteers;
     bro = room_entry(room, index);
     for (attempt = 0; attempt < 4; attempt++)
@@ -549,7 +549,7 @@ void anuboo_reset_body(struct FieldObj *enemy)
 void anuboo_return(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     obj_place(enemy, enemy->ai.homeX, enemy->ai.homeY, enemy->ai.homeZ + enemy->ai.homeZOffset, 0, 0);
-    enemy->moveStepZ = 0x200;
+    enemy->moveStepZ = FIXED(2);
     enemy->moveTime = 60;
     steps->now = anuboo_return_shake;
 }

@@ -384,7 +384,7 @@ void bros_step_spin_jump(struct Room *room)
             break;
         BROS_SET_ACTION(room, BRO_SPIN_WHIRL_UP);
         room->timer = 8;
-        room->whirlSpeed = 0x80;
+        room->whirlSpeed = FIXED(0.5);
         break;
     case BRO_SPIN_WHIRL_UP:
         /* the whirlwind lifts them, twice as fast every 8 frames */
@@ -408,10 +408,10 @@ void bros_step_spin_jump(struct Room *room)
         switch (room->whirlSpeed)
         {
         case 0x80:
-            room->whirlSpeed = 0x100;
+            room->whirlSpeed = FIXED(1);
             break;
-        case 0x100:
-            room->whirlSpeed = 0x200;
+        case FIXED(1):
+            room->whirlSpeed = FIXED(2);
             break;
         }
         room->timer = 8;

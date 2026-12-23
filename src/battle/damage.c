@@ -102,7 +102,7 @@ s32 bro_attack_hit(struct Actor *actor, struct Actor *target, s32 unusedX, s32 u
                 {
                     /* the hero lands on spikes */
                     hit_apply(target, actor, rand_below(3, mt19937_next()) + 1, HURT_UPWARDS,
-                              actor->posX / 256, actor->posZ / 256, hit & HIT_PIERCES);
+                              TO_PIXELS(actor->posX), TO_PIXELS(actor->posZ), hit & HIT_PIERCES);
                 }
                 else
                 {
@@ -246,7 +246,7 @@ s32 bro_attack_hit(struct Actor *actor, struct Actor *target, s32 unusedX, s32 u
                 code = margin / 256;
                 if (ownLevel <= code + targetLevel + 1 && ownLevel >= targetLevel - code - 1)
                 {
-                    chance = (ownStache * FIXED(10) / targetStache) / 0x100;
+                    chance = (ownStache * FIXED(10) / targetStache) / 256;
                     LUCK_LIMITS(chance, 6, 16, 15);
                 }
                 else
@@ -254,12 +254,12 @@ s32 bro_attack_hit(struct Actor *actor, struct Actor *target, s32 unusedX, s32 u
                     margin = targetLevel / 4;
                     if (ownLevel <= margin + targetLevel + 2 && ownLevel >= targetLevel - margin - 2)
                     {
-                        chance = (ownStache * FIXED(12) / targetStache) / 0x100;
+                        chance = (ownStache * FIXED(12) / targetStache) / 256;
                         LUCK_LIMITS(chance, 10, 20, 20);
                     }
                     else
                     {
-                        chance = (ownStache * FIXED(6) / targetStache) / 0x100;
+                        chance = (ownStache * FIXED(6) / targetStache) / 256;
                         LUCK_LIMITS(chance, 4, 10, 10);
                     }
                 }
@@ -282,7 +282,7 @@ s32 bro_attack_hit(struct Actor *actor, struct Actor *target, s32 unusedX, s32 u
 
         factor = bro_attack_damage(actor, target, hit);
 
-        power = (factor * scale) / 0x100;
+        power = (factor * scale) / 256;
         switch (popupKind)
         {
         case POPUP_CRITICAL:
@@ -296,12 +296,12 @@ s32 bro_attack_hit(struct Actor *actor, struct Actor *target, s32 unusedX, s32 u
 
     if ((hit & HIT_POPUP_ON_BODY) != 0)
     {
-        x = target->posX / 256 + target->ofsX;
-        z = target->posZ / 256 + target->ofsZ;
+        x = TO_PIXELS(target->posX) + target->ofsX;
+        z = TO_PIXELS(target->posZ) + target->ofsZ;
     }
     else
     {
-        x = target->posX / 256 + target->ofsX;
+        x = TO_PIXELS(target->posX) + target->ofsX;
         z = 0;
     }
     hit_apply(actor, target, power, row, x, z, popupKind);
@@ -344,10 +344,10 @@ s32 enemy_attack_hit(struct Actor *enemy, struct Actor *target, s32 face)
     resist = target->part->def;
     resistScale = target->part->defScale;
     amount = power * FIXED(0.4);
-    amount = (amount * powerScale) / 0x100;
+    amount = (amount * powerScale) / 256;
     reduced = resist * FIXED(0.2);
-    amount -= (reduced * resistScale) / 0x100;
-    amount /= 0x100;
+    amount -= (reduced * resistScale) / 256;
+    amount /= 256;
     if (amount <= 0)
         amount = 1;
     pose = HURT_BACKWARDS;
@@ -443,12 +443,12 @@ static inline s32 mushroom_bonus(s32 value, s32 sub)
     if (sub)
     {
         if (gParty->items[ITEM_MAX_MUSHROOM] != ITEM_NEVER_HAD)
-            return value - (sum + gParty->items[ITEM_MAX_MUSHROOM] * FIXED(0.3)) / 0x100;
-        return value - sum / 0x100;
+            return value - (sum + gParty->items[ITEM_MAX_MUSHROOM] * FIXED(0.3)) / 256;
+        return value - sum / 256;
     }
     if (gParty->items[ITEM_MAX_MUSHROOM] != ITEM_NEVER_HAD)
-        return value + (sum + gParty->items[ITEM_MAX_MUSHROOM] * FIXED(0.3)) / 0x100;
-    return value + sum / 0x100;
+        return value + (sum + gParty->items[ITEM_MAX_MUSHROOM] * FIXED(0.3)) / 256;
+    return value + sum / 256;
 }
 
 /* Takes the damage of a hit off the target's HP (negative: heals it) and notes what actor_show_hit is to
@@ -475,7 +475,7 @@ void hit_apply(struct Actor *attacker, struct Actor *target, s32 amount, s32 row
         attackerPart = attacker->part;
         if (attackerPart->onceScale != 0)
         {
-            amount = amount * attackerPart->onceScale / 0x100;
+            amount = amount * attackerPart->onceScale / 256;
             attackerPart->onceScale = 0;
         }
         if (attacker->part->gearEffect[0] == GEAR_EFFECT_MUSHROOM_POW)
@@ -553,7 +553,7 @@ void hit_apply_to_bro(struct Actor *attacker, struct Actor *target, s32 damage, 
     attackerPart = attacker->part;
     if (attackerPart->onceScale != 0)
     {
-        damage = damage * attackerPart->onceScale / 0x100;
+        damage = damage * attackerPart->onceScale / 256;
         attackerPart->onceScale = 0;
     }
     if (gWorld->flags.doubleDamage)
@@ -626,58 +626,58 @@ static inline s32 plain_damage(struct Actor *obj, struct Actor *target, s32 mult
     s32 damage;
 
     damage = attack * FIXED(0.4);
-    damage = damage * attackScale / 0x100;
-    damage -= defenseScale * FIXED(0.2) * defense / 0x100;
-    damage = damage * m / 0x100;
+    damage = damage * attackScale / 256;
+    damage -= defenseScale * FIXED(0.2) * defense / 256;
+    damage = damage * m / 256;
     if (m > FIXED(0.6) && damage < FIXED(2))
         damage = FIXED(2);
     if (m >= FIXED(2) && damage < FIXED(4))
         damage = FIXED(4);
     if (damage <= FIXED(1))
         damage = FIXED(1);
-    damage /= 0x100;
+    damage /= 256;
     return damage;
 }
 
 /* Starts the damage of a Bros. Attack: declares `kind` (which hit of the attack it is), the factor for the
  * level the player picked (8.8), the damage of the two battlers' stats, and `scale`, which the attack sets
  * for the hit. */
-#define BROS_ATTACK_BASE(slow, normal, expert)             \
-    s32 kind = HIT_GET_STEP(hit);                          \
-    s32 attack = obj->part->pow;                           \
-    u16 attackScale = obj->part->powScale;                 \
-    s32 defense = target->part->def;                       \
-    u16 defenseScale = target->part->defScale;             \
-    s32 factor;                                            \
-    s32 damage;                                            \
-    s32 scale;                                             \
-                                                           \
-    switch (gWorld->turnFlags.brosLevel + 1)               \
-    {                                                      \
-    case 1:                                                \
-        factor = FIXED(slow);                              \
-        break;                                             \
-    case 2:                                                \
-        factor = FIXED(normal);                            \
-        break;                                             \
-    case 3:                                                \
-        factor = FIXED(expert);                            \
-        break;                                             \
-    default:                                               \
-        factor = 1;                                        \
-        break;                                             \
-    }                                                      \
-    damage = attack * FIXED(0.4);                          \
-    damage = damage * attackScale / 0x100;                 \
-    damage -= defenseScale * FIXED(0.2) * defense / 0x100; \
-    if (damage < FIXED(2))                                 \
-    {                                                      \
-        damage = FIXED(2);                                 \
+#define BROS_ATTACK_BASE(slow, normal, expert)           \
+    s32 kind = HIT_GET_STEP(hit);                        \
+    s32 attack = obj->part->pow;                         \
+    u16 attackScale = obj->part->powScale;               \
+    s32 defense = target->part->def;                     \
+    u16 defenseScale = target->part->defScale;           \
+    s32 factor;                                          \
+    s32 damage;                                          \
+    s32 scale;                                           \
+                                                         \
+    switch (gWorld->turnFlags.brosLevel + 1)             \
+    {                                                    \
+    case 1:                                              \
+        factor = FIXED(slow);                            \
+        break;                                           \
+    case 2:                                              \
+        factor = FIXED(normal);                          \
+        break;                                           \
+    case 3:                                              \
+        factor = FIXED(expert);                          \
+        break;                                           \
+    default:                                             \
+        factor = 1;                                      \
+        break;                                           \
+    }                                                    \
+    damage = attack * FIXED(0.4);                        \
+    damage = damage * attackScale / 256;                 \
+    damage -= defenseScale * FIXED(0.2) * defense / 256; \
+    if (damage < FIXED(2))                               \
+    {                                                    \
+        damage = FIXED(2);                               \
     }
 
 /* The end of it: the damage in whole points, at least 1 */
 #define RETURN_BROS_DAMAGE(scale)     \
-    scale = damage * scale / 0x100;   \
+    scale = damage * scale / 256;     \
     scale = scale * factor / 0x10000; \
     if (scale <= 0)                   \
         scale = 1;                    \

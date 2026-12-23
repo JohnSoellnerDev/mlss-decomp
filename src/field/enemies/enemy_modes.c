@@ -1387,9 +1387,9 @@ bool enemy_on_buried_luigi(struct Room *room, struct FieldObj *enemy, u32 x, u32
     luigiZ = TO_PIXELS(room->entries[1]->posZ);
     luigiWidth = room->entries[1]->tileBoxWidth >> 8;
     luigiDepth = room->entries[1]->tileBoxDepth >> 8;
-    pixelX /= 0x100;
-    pixelY /= 0x100;
-    pixelZ /= 0x100;
+    pixelX /= 256;
+    pixelY /= 256;
+    pixelZ /= 256;
 
     if (room->pairMove != PAIR_MOVE_UNDERGROUND)
         return false;

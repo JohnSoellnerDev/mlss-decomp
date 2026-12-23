@@ -130,39 +130,40 @@
     }
 
 /* Jumps off when the crouching is over */
-#define DODGE_WIND_UP(bro, takeOff)        \
-    {                                      \
-        if (--bro->work.swing.wait <= 0)   \
-        {                                  \
-            bro->sprite->animSpeed = 0x10; \
-            takeOff(bro);                  \
-        }                                  \
+#define DODGE_WIND_UP(bro, takeOff)                 \
+    {                                               \
+        if (--bro->work.swing.wait <= 0)            \
+        {                                           \
+            bro->sprite->animSpeed = ANIM_SPEED(1); \
+            takeOff(bro);                           \
+        }                                           \
     }
 
 /* Takes the hammer out: its head is an actor of its own, with a box of `minY` to `maxY` in depth. */
-#define HAMMER_TAKE(bro, attacks, minY, maxY, raise)                                                    \
-    {                                                                                                   \
-        struct Actor *hammer;                                                                           \
-                                                                                                        \
-        hammer = actor_spawn(bro->part, 0, bro->baseX / 256, bro->baseY / 256, bro->baseZ / 256, 0, 1); \
-        bro->child = hammer;                                                                            \
-        hammer->mode.side = SIDE_OUT;                                                                   \
-        hammer->boxMinX = -10;                                                                          \
-        hammer->boxMaxX = 8;                                                                            \
-        hammer->boxMinZ = -10;                                                                          \
-        hammer->boxMaxZ = 10;                                                                           \
-        hammer->boxMinY = minY;                                                                         \
-        hammer->boxMaxY = maxY;                                                                         \
-        hammer->touchFlags.contact = CONTACT_HAMMER;                                                    \
-        hammer->targetX = bro->baseX;                                                                   \
-        hammer->targetZ = hammer->baseZ;                                                                \
-        hammer->attack = attacks;                                                                       \
-        hammer->mode.noContact = 1;                                                                     \
-        hammer->onEnd = actor_end_attack;                                                               \
-        hammer->flags.noShadow = 1;                                                                     \
-        bro->timer = 0;                                                                                 \
-        play_sound(SE_SOFT_LANDING, -1);                                                                \
-        raise(bro);                                                                                     \
+#define HAMMER_TAKE(bro, attacks, minY, maxY, raise)                                     \
+    {                                                                                    \
+        struct Actor *hammer;                                                            \
+                                                                                         \
+        hammer = actor_spawn(bro->part, 0, TO_PIXELS(bro->baseX), TO_PIXELS(bro->baseY), \
+                             TO_PIXELS(bro->baseZ), 0, 1);                               \
+        bro->child = hammer;                                                             \
+        hammer->mode.side = SIDE_OUT;                                                    \
+        hammer->boxMinX = -10;                                                           \
+        hammer->boxMaxX = 8;                                                             \
+        hammer->boxMinZ = -10;                                                           \
+        hammer->boxMaxZ = 10;                                                            \
+        hammer->boxMinY = minY;                                                          \
+        hammer->boxMaxY = maxY;                                                          \
+        hammer->touchFlags.contact = CONTACT_HAMMER;                                     \
+        hammer->targetX = bro->baseX;                                                    \
+        hammer->targetZ = hammer->baseZ;                                                 \
+        hammer->attack = attacks;                                                        \
+        hammer->mode.noContact = 1;                                                      \
+        hammer->onEnd = actor_end_attack;                                                \
+        hammer->flags.noShadow = 1;                                                      \
+        bro->timer = 0;                                                                  \
+        play_sound(SE_SOFT_LANDING, -1);                                                 \
+        raise(bro);                                                                      \
     }
 
 /* An enemy hit the bro: the hammer is gone. */

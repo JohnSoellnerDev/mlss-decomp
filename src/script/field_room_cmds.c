@@ -703,7 +703,7 @@ s8 cmd_set_wander_lengths(void *unused0, struct FieldObj *obj, void *unused2, u3
     flags &= 1;
     args++;
     if (flags != 0)
-        scale = 0x10;
+        scale = 16;
     wander = &obj->ai.params.wander;
     wander->length[0] = *args++ * scale;
     wander->length[1] = *args * scale;

@@ -115,7 +115,7 @@ u32 cart_boo_update(struct CartObj *obj, struct TileRing *ground, s16 gravity, s
         {
             obj->sprite->scaleX -= 4;
             obj->sprite->scaleY -= 4;
-            if (obj->sprite->scaleX <= 0x20)
+            if (obj->sprite->scaleX <= FIXED(0.125))
             {
                 obj->u.boo.puff->x = obj->sprite->x;
                 obj->u.boo.puff->y = obj->sprite->y;
@@ -146,8 +146,8 @@ u32 cart_boo_update(struct CartObj *obj, struct TileRing *ground, s16 gravity, s
         if (obj->sprite->scaleX > 0xFF)
         {
             /* full size: move half a pixel a frame towards Mario */
-            obj->sprite->scaleX = 0x100;
-            obj->sprite->scaleY = 0x100;
+            obj->sprite->scaleX = FIXED(1);
+            obj->sprite->scaleY = FIXED(1);
             dx = gCartGame->mario->pos.x - obj->pos.x;
             dy = gCartGame->mario->pos.y - (obj->pos.y + heightOffset);
             dist = SQRT(dx * dx + dy * dy);

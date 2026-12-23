@@ -39,7 +39,7 @@ static inline s32 plan_jump(u16 *outVx, u16 *outVy, u16 *outVh, s32 dx, s32 dy, 
     {
         frameSpeed = 0x4000;
         for (i = 0; i < framesLeft; i++)
-            frameSpeed = (frameSpeed * damping) / 0x100;
+            frameSpeed = (frameSpeed * damping) / 256;
         way += frameSpeed;
         framesLeft--;
     } while (framesLeft != 0);
@@ -70,7 +70,7 @@ s32 plan_jump_deltas_damped(u16 *outVx, u16 *outVy, u16 *outVh, s32 dx, s32 dy, 
 
     if (height > 0)
         rise += height;
-    rise = SQRT(rise * ((rise * TO_PIXELS(rise)) / 0x100));
+    rise = SQRT(rise * ((rise * TO_PIXELS(rise)) / 256));
     rise = SQRT(rise << 14);
     return plan_jump(outVx, outVy, outVh, dx, dy, height, dist, rise, speed, damping, outLandFrame);
 }
@@ -170,13 +170,13 @@ static inline s32 jump_height_at(struct Actor *obj, s32 left)
             s32 now = (obj->dhStep * (0x4000 - passed)) / 0x4000 - ground;
             s32 full = obj->dhStep - ground;
 
-            height = base - (ground * ground) / 0x100 - (full * full) / 0x100 + (now * now) / 0x100;
+            height = base - (ground * ground) / 256 - (full * full) / 256 + (now * now) / 256;
         }
         else
         {
             s32 now = (obj->dhStep * passed) / 0x4000 - ground;
 
-            height = base - (now * now) / 0x100;
+            height = base - (now * now) / 256;
         }
     }
     else
@@ -242,7 +242,7 @@ static inline void split_arc(s32 *total, s32 *riseRoot, s32 startZ, s32 endZ, s3
 void start_jump_to_point(struct Actor *obj, s32 x, s32 y, s32 z, s32 peakH)
 {
     x <<= 8;
-    y *= 0x100;
+    y *= ONE_PIXEL;
     z <<= 8;
     peakH <<= 8;
     obj->targetX = x;

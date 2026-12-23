@@ -684,8 +684,8 @@ s8 cmd_swing_to_point(struct ScriptTask *script, struct FieldObj *obj, struct Sc
             obj_set_move_speed(obj, args->speed);
     }
     started = obj_start_swing_move(obj, ((args->flags >> 2) & 3) + MOTION_BY_SPEED, (args->flags >> 1) & 1, x,
-                                   y, z, PIXELS(keepX), PIXELS(keepY), PIXELS(keepZ), 0x100, 0x100, 0x100,
-                                   args->angle, args->speed, (args->flags & 1) ? 1 : -1, -1);
+                                   y, z, PIXELS(keepX), PIXELS(keepY), PIXELS(keepZ), FIXED(1), FIXED(1),
+                                   FIXED(1), args->angle, args->speed, (args->flags & 1) ? 1 : -1, -1);
     if (started != 0)
     {
         script_wait_for_move(script, obj, thread, 0);
@@ -754,7 +754,7 @@ s8 cmd_swing_to_entry(struct ScriptTask *script, struct FieldObj *obj, struct Sc
             obj_set_move_speed(obj, args->entry);
     }
     started = obj_start_swing_move(obj, ((args->flags >> 1) & 3) + MOTION_BY_SPEED, 0, x, y, z, PIXELS(keepX),
-                                   PIXELS(keepY), PIXELS(keepZ), 0x100, 0x100, 0x100, args->angle,
+                                   PIXELS(keepY), PIXELS(keepZ), FIXED(1), FIXED(1), FIXED(1), args->angle,
                                    args->speed, (args->flags & 1) ? 1 : -1, args->entry);
     if (started != 0)
     {

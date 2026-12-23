@@ -891,7 +891,7 @@ void fire_adv_missed_burn(struct Actor *self)
         actor_release(mario->child);
         if (ACTOR_ACTIVE(mario->child))
         {
-            path_set_end(mario->child, AIM_X(mario), AIM_Y(mario), (mario->baseZ / 256) + 8, -1);
+            path_set_end(mario->child, AIM_X(mario), AIM_Y(mario), (TO_PIXELS(mario->baseZ)) + 8, -1);
             path_set_accel(mario->child, 0, FIXED(0.4));
         }
         self->state = fire_adv_missed_fall;

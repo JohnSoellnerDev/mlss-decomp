@@ -287,7 +287,7 @@ void drifter_start_chase_unused(struct Room *room, struct FieldObj *enemy, struc
         struct FieldObj *bro = room_entry(room, broIndex);
         s32 dx = bro->posX - enemy->posX;
         s32 dy = bro->posY - enemy->posY;
-        s32 distance = SQRT(dx * dx + dy * dy + DRIFTER_HEIGHT * DRIFTER_HEIGHT) / 0x100;
+        s32 distance = SQRT(dx * dx + dy * dy + DRIFTER_HEIGHT * DRIFTER_HEIGHT) / 256;
         s32 targetZ;
 
         dx = dx / distance * 160;
@@ -367,7 +367,7 @@ void drifter_start_chase(struct Room *room, struct FieldObj *enemy, struct Enemy
         struct FieldObj *bro = room_entry(room, broIndex);
         s32 dx = bro->posX - enemy->posX;
         s32 dy = bro->posY - enemy->posY;
-        s32 distance = SQRT(dx * dx + dy * dy + DRIFTER_HEIGHT * DRIFTER_HEIGHT) / 0x100;
+        s32 distance = SQRT(dx * dx + dy * dy + DRIFTER_HEIGHT * DRIFTER_HEIGHT) / 256;
         s32 targetZ;
 
         dx = dx / distance * 160;
@@ -909,8 +909,8 @@ void buried_fish_hop_off(struct Room *room, struct FieldObj *enemy, struct Enemy
         enemy->moveDestZ = enemy->posZ + PIXELS(10);
         enemy->moveStartZ = OBJ_Z(enemy);
         enemy->ai.zSpan = enemy->moveDestZ - enemy->moveStartZ;
-        enemy->moveStepZ = 0x200;
-        enemy->moveSpeed = 0x200;
+        enemy->moveStepZ = FIXED(2);
+        enemy->moveSpeed = FIXED(2);
         enemy->gravity = -hop_step_len(enemy->ai.zSpan, 0x200, 0x40000);
         if (enemy->gravity == 0)
             enemy->gravity = 1;
@@ -961,7 +961,7 @@ void buried_fish_set_handler(struct Room *room, struct FieldObj *enemy, u8 state
     else if (state == BURIED_FISH_LEAP)
     {
         /* where the bro will be in six frames, 40 pixels high */
-        speed = 0x580;
+        speed = FIXED(5.5);
         enemy_start_move(enemy, room->front->posX, room->front->posY, speed, MOVE_ABSOLUTE);
         bro = room->front;
         enemy->speedX = bro->posX + bro->speedX * 6 - enemy->posX;
@@ -1441,7 +1441,7 @@ void drifter_start_drop(struct Room *room, struct FieldObj *enemy, struct EnemyS
 {
     enemy->moveStartZ = OBJ_Z(enemy);
     enemy->moveDestZ = OBJ_Z(room->front);
-    enemy->moveStepZ = 0x300;
+    enemy->moveStepZ = FIXED(3);
     DRIFTER_START_MOVE(enemy);
     steps->now = drifter_drop;
 }
@@ -1457,7 +1457,7 @@ void drifter_start_drop_unused(struct Room *room, struct FieldObj *enemy, struct
 {
     enemy->moveStartZ = OBJ_Z(enemy);
     enemy->moveDestZ = OBJ_Z(room->front);
-    enemy->moveStepZ = 0x300;
+    enemy->moveStepZ = FIXED(3);
     DRIFTER_START_MOVE(enemy);
     steps->now = drifter_drop_unused;
 }

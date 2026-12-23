@@ -176,7 +176,7 @@ void bros_step_water(struct Room *room)
             if (room->timer > 0)
                 return;
             room->timer = 0;
-            room->front->sprite->scaleY = SPRITE_FULL_SCALE;
+            room->front->sprite->scaleY = FIXED(1);
             room->back->state = OBJ_STATE_TURN_WALK;
             bro_set_sprite(room->back, BRO_SPRITE_LUIGI);
             if (!room->noCombos)
@@ -186,7 +186,7 @@ void bros_step_water(struct Room *room)
             if (room->waterShots != 0)
                 return;
             bro_set_sprite(room->front, BRO_SPRITE_MARIO);
-            room->front->sprite->scaleY = SPRITE_FULL_SCALE;
+            room->front->sprite->scaleY = FIXED(1);
             return;
         case BRO_SPIT_BACK:
             if ((!bro_is_stuck(room, room->back) && room->back->zOffset == 0) ||

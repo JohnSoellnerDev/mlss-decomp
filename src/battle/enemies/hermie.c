@@ -290,7 +290,7 @@ void hermie_slam_follow_through(struct Actor *obj)
 
     if (obj->sprite->flags.animDone)
     {
-        obj->sprite->animSpeed = 0x10;
+        obj->sprite->animSpeed = ANIM_SPEED(1);
         if (obj->work.turn.side == CLAW_FAR)
         {
             PLAY(obj, HERMIE_FAR_CLAW_SNAPS);
@@ -359,7 +359,7 @@ u32 hermie_spit(struct Actor *obj)
         if (obj->work.turn.time == 0 && obj->work.turn.speed == 0 && obj->work.turn.action == 0) \
         {                                                                                        \
             obj->work.turn.time = 8;                                                             \
-            obj->work.turn.speed = 0x10;                                                         \
+            obj->work.turn.speed = ANIM_SPEED(1);                                                \
             obj->work.turn.action = 0;                                                           \
         }                                                                                        \
     }
@@ -402,7 +402,7 @@ void hermie_slam_end(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         PLAY(obj, HERMIE_STANDS);
-        obj->sprite->animSpeed = 0x10;
+        obj->sprite->animSpeed = ANIM_SPEED(1);
         obj->state = NULL;
     }
 }

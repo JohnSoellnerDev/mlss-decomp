@@ -100,7 +100,7 @@ void obj_jump_to_height(struct FieldObj *obj, s32 height, s32 gravity, s32 airSp
     {
         /* Add up the speeds of a fall from rest until it covers the height, then take off the
            part of the last frame that overshoots it. */
-        height *= 0x100;
+        height *= ONE_PIXEL;
         speed = 0;
         fallen = 0;
         do
@@ -111,9 +111,9 @@ void obj_jump_to_height(struct FieldObj *obj, s32 height, s32 gravity, s32 airSp
         fallen -= height;
         if (fallen > 0)
         {
-            fallen *= 0x100;
+            fallen *= ONE_PIXEL;
             fallen /= speed;
-            speed -= obj->gravity * fallen / 0x100;
+            speed -= obj->gravity * fallen / 256;
         }
         obj->jumpSpeed = speed;
         obj->speedZ = speed;

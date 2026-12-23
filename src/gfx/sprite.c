@@ -5,6 +5,7 @@
 #include "gfx/sprite.h"
 #include "struct/anim_set.h"
 #include "struct/canvas.h"
+#include "struct/map_units.h"
 #include "struct/obj_list_head.h"
 #include "struct/sprite.h"
 #include "struct/sys.h"
@@ -422,13 +423,13 @@ static inline void affine_write(struct GfxAffineSrc *aff, s16 *oam, struct Sprit
 
     obj_affine_set(aff, oam, 1, 8);
     shrink = obj->stretchX;
-    if (shrink != 0x100)
+    if (shrink != FIXED(1))
     {
         oam[0] = DIV(oam[0] << 8, shrink);
         oam[8] = DIV(oam[8] << 8, shrink);
     }
     shrink = obj->stretchY;
-    if (shrink != 0x100)
+    if (shrink != FIXED(1))
     {
         oam[4] = DIV(oam[4] << 8, shrink);
         oam[12] = DIV(oam[12] << 8, shrink);
@@ -549,12 +550,12 @@ struct OamNode *sprite_draw(struct Sprite *sprite, struct OamNode *node, u8 *dra
                         s16 scale;
 
                         value = READ_U16(affine->scaleX);
-                        scale = DIV(0x100 * 0x100 * 0x100, sprite->scaleX * value);
+                        scale = DIV(FIXED(1) * 256 * 256, sprite->scaleX * value);
                         if (sprite->oam.flipX)
                             scale = -scale;
                         partAffine.sx = scale;
                         value = READ_U16(affine->scaleY);
-                        scale = DIV(0x100 * 0x100 * 0x100, sprite->scaleY * value);
+                        scale = DIV(FIXED(1) * 256 * 256, sprite->scaleY * value);
                         if (sprite->oam.flipY)
                             scale = -scale;
                         partAffine.sy = scale;
@@ -599,13 +600,13 @@ struct OamNode *sprite_draw(struct Sprite *sprite, struct OamNode *node, u8 *dra
                         continue;
                     oam = matrices + slots[i] * 16;
                     scale = sprite->scaleX;
-                    if (scale != 0x100)
+                    if (scale != FIXED(1))
                         scale = DIV(0x10000, scale);
                     if (i & 1)
                         scale = -scale;
                     spriteAffine.sx = scale;
                     scale = sprite->scaleY;
-                    if (scale != 0x100)
+                    if (scale != FIXED(1))
                         scale = DIV(0x10000, scale);
                     if (i & 2)
                         scale = -scale;
@@ -652,14 +653,14 @@ struct OamNode *sprite_draw(struct Sprite *sprite, struct OamNode *node, u8 *dra
 #define AFFINE_DOUBLE 3 /* drawn in a box of twice the size */
 
 /* Scales a part's offset, so that its sprite still ends up around the same centre. */
-#define SCALE_OFFSET(pos, size, scale)              \
-    if ((scale) != 0x100)                           \
-    {                                               \
-        size <<= 8;                                 \
-        pos *= (scale);                             \
-        pos -= (size - size * (scale) / 0x100) / 2; \
-        pos /= 0x100;                               \
-        size /= 0x100;                              \
+#define SCALE_OFFSET(pos, size, scale)            \
+    if ((scale) != FIXED(1))                      \
+    {                                             \
+        size <<= 8;                               \
+        pos *= (scale);                           \
+        pos -= (size - size * (scale) / 256) / 2; \
+        pos /= 256;                               \
+        size /= 256;                              \
     }
 
 /* Turns a part's offset around the origin of its sprite. */
@@ -682,62 +683,62 @@ struct OamNode *sprite_draw(struct Sprite *sprite, struct OamNode *node, u8 *dra
 
 /* The place of a part on the screen: scaled, mirrored, turned and stretched like its sprite.
  * w and h become those of the box it is drawn in. */
-#define PLACE_PART(obj, dx, dy, w, h, affine)                     \
-    {                                                             \
-        SCALE_OFFSET(dx, w, (obj)->scaleX)                        \
-        if ((obj)->oam.flipX)                                     \
-            dx = -dx - w;                                         \
-        SCALE_OFFSET(dy, h, (obj)->scaleY)                        \
-        if ((obj)->oam.flipY)                                     \
-            dy = -dy - h;                                         \
-        ROTATE_OFFSET(dx, dy, w, h, (obj)->rotation)              \
-        if ((obj)->stretchX != 0x100 || (obj)->stretchY != 0x100) \
-        {                                                         \
-            s32 stretch = (obj)->stretchX;                        \
-            s32 stretchV;                                         \
-                                                                  \
-            dx = dx * stretch / 0x100;                            \
-            dx -= (w - w * stretch / 0x100) / 2;                  \
-            stretchV = (obj)->stretchY;                           \
-            dy = dy * stretchV / 0x100;                           \
-            dy -= (h - h * stretchV / 0x100) / 2;                 \
-        }                                                         \
-        if ((affine) == AFFINE_DOUBLE)                            \
-        {                                                         \
-            dx -= w / 2;                                          \
-            dy -= h / 2;                                          \
-            w <<= 1;                                              \
-            h <<= 1;                                              \
-        }                                                         \
-        dx += (obj)->x;                                           \
-        dy += (obj)->y;                                           \
+#define PLACE_PART(obj, dx, dy, w, h, affine)                           \
+    {                                                                   \
+        SCALE_OFFSET(dx, w, (obj)->scaleX)                              \
+        if ((obj)->oam.flipX)                                           \
+            dx = -dx - w;                                               \
+        SCALE_OFFSET(dy, h, (obj)->scaleY)                              \
+        if ((obj)->oam.flipY)                                           \
+            dy = -dy - h;                                               \
+        ROTATE_OFFSET(dx, dy, w, h, (obj)->rotation)                    \
+        if ((obj)->stretchX != FIXED(1) || (obj)->stretchY != FIXED(1)) \
+        {                                                               \
+            s32 stretch = (obj)->stretchX;                              \
+            s32 stretchV;                                               \
+                                                                        \
+            dx = dx * stretch / 256;                                    \
+            dx -= (w - w * stretch / 256) / 2;                          \
+            stretchV = (obj)->stretchY;                                 \
+            dy = dy * stretchV / 256;                                   \
+            dy -= (h - h * stretchV / 256) / 2;                         \
+        }                                                               \
+        if ((affine) == AFFINE_DOUBLE)                                  \
+        {                                                               \
+            dx -= w / 2;                                                \
+            dy -= h / 2;                                                \
+            w <<= 1;                                                    \
+            h <<= 1;                                                    \
+        }                                                               \
+        dx += (obj)->x;                                                 \
+        dy += (obj)->y;                                                 \
     }
 
 #define PART_ON_SCREEN(x, y, w, h) \
     ((x) >= -(w) && (x) <= SCREEN_WIDTH - 1 && (y) >= -(h) && (y) <= SCREEN_HEIGHT - 1)
 
 /* The affine mode of the parts: AFFINE_DOUBLE as soon as the sprite gets larger or is turned */
-#define NEEDS_DOUBLE(obj)                                                                                    \
-    (((obj)->rotation != 0 && !(obj)->gfx.noDoubleSize) || (obj)->scaleX > 0x100 || (obj)->scaleY > 0x100 || \
-     (obj)->stretchX > 0x100 || (obj)->stretchY > 0x100)
+#define NEEDS_DOUBLE(obj)                                                              \
+    (((obj)->rotation != 0 && !(obj)->gfx.noDoubleSize) || (obj)->scaleX > FIXED(1) || \
+     (obj)->scaleY > FIXED(1) || (obj)->stretchX > FIXED(1) || (obj)->stretchY > FIXED(1))
 
-#define FIND_AFFINE_MODE(mode, obj)                            \
-    if (NEEDS_DOUBLE(obj))                                     \
-        mode = AFFINE_DOUBLE;                                  \
-    else if ((obj)->scaleX != 0x100 || (obj)->scaleY != 0x100) \
-        mode = AFFINE_ON;                                      \
-    else                                                       \
+#define FIND_AFFINE_MODE(mode, obj)                                  \
+    if (NEEDS_DOUBLE(obj))                                           \
+        mode = AFFINE_DOUBLE;                                        \
+    else if ((obj)->scaleX != FIXED(1) || (obj)->scaleY != FIXED(1)) \
+        mode = AFFINE_ON;                                            \
+    else                                                             \
         mode = (obj)->stretchX != (obj)->scaleX || (obj)->stretchY != (obj)->scaleY;
 
 /* FIND_AFFINE_MODE that also makes the parts of a turned sprite affine */
-#define FIND_AFFINE_MODE_TURNED(mode, obj)                                               \
-    if (NEEDS_DOUBLE(obj))                                                               \
-        mode = AFFINE_DOUBLE;                                                            \
-    else                                                                                 \
-    {                                                                                    \
-        mode = AFFINE_ON;                                                                \
-        if ((obj)->rotation == 0 && (obj)->scaleX == 0x100 && (obj)->scaleY == 0x100)    \
-            mode = (obj)->stretchX != (obj)->scaleX || (obj)->stretchY != (obj)->scaleY; \
+#define FIND_AFFINE_MODE_TURNED(mode, obj)                                                  \
+    if (NEEDS_DOUBLE(obj))                                                                  \
+        mode = AFFINE_DOUBLE;                                                               \
+    else                                                                                    \
+    {                                                                                       \
+        mode = AFFINE_ON;                                                                   \
+        if ((obj)->rotation == 0 && (obj)->scaleX == FIXED(1) && (obj)->scaleY == FIXED(1)) \
+            mode = (obj)->stretchX != (obj)->scaleX || (obj)->stretchY != (obj)->scaleY;    \
     }
 
 /* Gives a mirroring (bit 0 left-right, bit 1 upside down) its affine matrix, if it has none yet. */

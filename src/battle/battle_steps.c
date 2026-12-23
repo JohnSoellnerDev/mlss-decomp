@@ -239,7 +239,7 @@ void bonus_cursor_ready(struct TaskNode *owner)
     if (cursor->sprite->flags.animDone)
     {
         PLAY(cursor, LEVEL_UP_CURSOR_POINTS);
-        cursor->sprite->animSpeed = 0x10;
+        cursor->sprite->animSpeed = ANIM_SPEED(1);
         owner->fn = bonus_choose_stat;
     }
 }

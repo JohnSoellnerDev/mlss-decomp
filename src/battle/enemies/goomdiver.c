@@ -111,7 +111,7 @@ void goomdiver_swim_set_off(struct Actor *obj)
         PLAY(obj, GOOMDIVER_SWIMS);
         obj->work.curve.frames = 0;
         play_sound(SE_GOOMDIVER_HOP, -1);
-        START_CURVE(obj, gGoomdiverPathPoints, gGoomdiverPathOffsets, gHeapTagGoomdiverPath, 0x100);
+        START_CURVE(obj, gGoomdiverPathPoints, gGoomdiverPathOffsets, gHeapTagGoomdiverPath, FIXED(1));
         obj->state = goomdiver_swim_follow_path;
     }
 }

@@ -599,7 +599,7 @@ static inline s32 mushrooms_bonus(void)
         total = sum + gParty->items[ITEM_MAX_MUSHROOM] * FIXED(0.3);
     else
         total = sum;
-    return total / 0x100;
+    return total / 256;
 }
 
 /* Damage of an attack: (attack * 0.4 - defense * 0.2) / 2, at least 2. */

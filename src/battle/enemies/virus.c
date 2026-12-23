@@ -109,7 +109,7 @@ void virus_infect_step(struct Actor *obj)
             ARC_FROM_BASE(obj);
             toTargetX = obj->targetX - PIXELS(obj->u.dx);
             toTargetY = obj->targetY - PIXELS(obj->dy);
-            frames = SQRT(toTargetX * toTargetX + toTargetY * toTargetY) / 0x100;
+            frames = SQRT(toTargetX * toTargetX + toTargetY * toTargetY) / 256;
             curve = PIXELS(48) / ((frames / 2) * (frames / 2));
             if (curve == 1)
                 curve = 2;

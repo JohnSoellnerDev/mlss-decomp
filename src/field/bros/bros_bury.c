@@ -185,7 +185,7 @@ void bros_step_bury(struct Room *room)
         bro_set_sprite(room->back, BRO_SPRITE_MARIO);
         BROS_SET_WALK_SPEED(room, room->walkSpeed >> room->underwater);
         room->back->shadowOnGround = 0;
-        room->front->sprite->scaleY = SPRITE_FULL_SCALE;
+        room->front->sprite->scaleY = FIXED(1);
         room->back->followsFloor = 0;
         if (!room->noCombos)
             BACK_BRO_WALK_TO_FRONT(room, TO_PIXELS(room->front->posZ), room->walkSpeed);

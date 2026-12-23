@@ -104,12 +104,12 @@ void fx_puff_pair_large(struct PointModel *obj)
 
 void fx_star_toss_shrink(struct PointModel *obj)
 {
-    STAR_TWINS_SHRINK(obj, 0x180);
+    STAR_TWINS_SHRINK(obj, FIXED(1.5));
 }
 
 void fx_star_toss_shrink_flip(struct PointModel *obj)
 {
-    STAR_TWINS_SHRINK(obj, 0x180);
+    STAR_TWINS_SHRINK(obj, FIXED(1.5));
 }
 
 void fx_star_circle4_spread(struct PointModel *obj)
@@ -167,7 +167,7 @@ void fx_puff_ring5_spread(struct PointModel *obj)
 
 void fx_star_hoop5_spin_100(struct PointModel *obj)
 {
-    MODEL_SPIN_HOOP(obj, 5, 5, 0x100);
+    MODEL_SPIN_HOOP(obj, 5, 5, FIXED(1));
 }
 
 void fx_star_hoop5_spin_150(struct PointModel *obj)
@@ -182,32 +182,32 @@ void fx_star_hoop6_spin_200(struct PointModel *obj)
 
 void fx_star_slide_100(struct PointModel *obj)
 {
-    POINT_SHRINK(obj, 0x100);
+    POINT_SHRINK(obj, FIXED(1));
 }
 
 void fx_star_slide_100_flip(struct PointModel *obj)
 {
-    POINT_SHRINK(obj, 0x100);
+    POINT_SHRINK(obj, FIXED(1));
 }
 
 void fx_star_slide_150(struct PointModel *obj)
 {
-    POINT_SHRINK(obj, 0x180);
+    POINT_SHRINK(obj, FIXED(1.5));
 }
 
 void fx_star_slide_150_flip(struct PointModel *obj)
 {
-    POINT_SHRINK(obj, 0x180);
+    POINT_SHRINK(obj, FIXED(1.5));
 }
 
 void fx_star_slide_200(struct PointModel *obj)
 {
-    POINT_SHRINK(obj, 0x200);
+    POINT_SHRINK(obj, FIXED(2));
 }
 
 void fx_star_slide_200_flip(struct PointModel *obj)
 {
-    POINT_SHRINK(obj, 0x200);
+    POINT_SHRINK(obj, FIXED(2));
 }
 
 void fx_star_rise(struct PointModel *obj)
@@ -223,15 +223,15 @@ void fx_star_rise_shrink(struct PointModel *obj)
 
     MODEL_DRAW_ONE(obj, sprite, data);
     age++;
-    sprite->scaleX = 0x180 - age;
-    sprite->scaleY = 0x100 - age;
+    sprite->scaleX = FIXED(1.5) - age;
+    sprite->scaleY = FIXED(1) - age;
     data = obj->data;
     *data = age;
 }
 
 void fx_puff_ring4_spin_125(struct PointModel *obj)
 {
-    MODEL_SPIN_RING(obj, 4, 48, 4, 0x140);
+    MODEL_SPIN_RING(obj, 4, 48, 4, FIXED(1.25));
 }
 
 void fx_puff_ring6_spin(struct PointModel *obj)
@@ -257,52 +257,52 @@ void fx_puff_ring6_spin(struct PointModel *obj)
 
 void fx_puff_shrink_100(struct PointModel *obj)
 {
-    POINT_SHRINK(obj, 0x100);
+    POINT_SHRINK(obj, FIXED(1));
 }
 
 void fx_puff_shrink_125(struct PointModel *obj)
 {
-    POINT_SHRINK(obj, 0x140);
+    POINT_SHRINK(obj, FIXED(1.25));
 }
 
 void fx_puff_shrink_150(struct PointModel *obj)
 {
-    POINT_SHRINK(obj, 0x180);
+    POINT_SHRINK(obj, FIXED(1.5));
 }
 
 void fx_puff_shrink_175(struct PointModel *obj)
 {
-    POINT_SHRINK(obj, 0x1C0);
+    POINT_SHRINK(obj, FIXED(1.75));
 }
 
 void fx_star_ring5_spin_100(struct PointModel *obj)
 {
-    MODEL_SPIN_RING(obj, 5, 36, 4, 0x100);
+    MODEL_SPIN_RING(obj, 5, 36, 4, FIXED(1));
 }
 
 void fx_star_ring5_spin_175(struct PointModel *obj)
 {
-    MODEL_SPIN_RING(obj, 5, 36, 4, 0x1C0);
+    MODEL_SPIN_RING(obj, 5, 36, 4, FIXED(1.75));
 }
 
 void fx_star_ring5_spin_200(struct PointModel *obj)
 {
-    MODEL_SPIN_RING(obj, 5, 36, 5, 0x200);
+    MODEL_SPIN_RING(obj, 5, 36, 5, FIXED(2));
 }
 
 void fx_puff_ring5_spin_125(struct PointModel *obj)
 {
-    MODEL_SPIN_RING(obj, 5, 32, 2, 0x140);
+    MODEL_SPIN_RING(obj, 5, 32, 2, FIXED(1.25));
 }
 
 void fx_puff_ring4_spin_150(struct PointModel *obj)
 {
-    MODEL_SPIN_RING(obj, 4, 32, 4, 0x180);
+    MODEL_SPIN_RING(obj, 4, 32, 4, FIXED(1.5));
 }
 
 void fx_puff_ring5_spin_175(struct PointModel *obj)
 {
-    MODEL_SPIN_RING(obj, 5, 32, 4, 0x1C0);
+    MODEL_SPIN_RING(obj, 5, 32, 4, FIXED(1.75));
 }
 
 void fx_puff_ring5_turn_small(struct PointModel *obj)

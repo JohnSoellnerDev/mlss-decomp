@@ -132,7 +132,7 @@ void bros_step_high_jump(struct Room *room)
                 room->curveStep <= HOP_STEPS - 4) /* not in the first and last 4 steps */
             {
                 room->back->zOffset = room->front->zOffset + CARRY_HEIGHT;
-                room->front->sprite->scaleY = SPRITE_FULL_SCALE;
+                room->front->sprite->scaleY = FIXED(1);
                 room->front->spriteOfsY = 0;
                 room->back->u.bro.busy = room->front->u.bro.busy = 0;
                 BRO_SNAP_TO_PIXEL(room->front);
@@ -140,16 +140,16 @@ void bros_step_high_jump(struct Room *room)
                 room->front->prev.posY = room->front->posY;
                 if (room->underwater)
                 {
-                    obj_jump_at_speed(room->front, 0x3E8, 0x20, -1);
-                    room->front->moveSpeed = 0x80;
+                    obj_jump_at_speed(room->front, FIXED(3.91), FIXED(0.125), -1);
+                    room->front->moveSpeed = FIXED(0.5);
                 }
                 else
                 {
-                    obj_jump_at_speed(room->front, 0x75E, DEFAULT_GRAVITY, -1);
-                    room->front->moveSpeed = 0x100;
+                    obj_jump_at_speed(room->front, FIXED(7.37), DEFAULT_GRAVITY, -1);
+                    room->front->moveSpeed = FIXED(1);
                 }
                 BROS_JOIN_BOXES(room);
-                room->front->sprite->scaleX = SPRITE_FULL_SCALE;
+                room->front->sprite->scaleX = FIXED(1);
                 BROS_SET_ACTION(room, BRO_HIGH_JUMP_FLY_UP);
                 play_sound(SOUND_HIGH_JUMP, -1);
             }
@@ -176,7 +176,7 @@ void bros_step_high_jump(struct Room *room)
         else
         {
             if (room->underwater)
-                obj_jump_at_speed(room->back, 0x387, 0x35, -1);
+                obj_jump_at_speed(room->back, FIXED(3.53), FIXED(0.21), -1);
             else
                 obj_jump_at_speed(room->back, DEFAULT_JUMP_SPEED, DEFAULT_GRAVITY, -1);
             BROS_SET_ACTION(room, BRO_HIGH_JUMP_HOP_UP);

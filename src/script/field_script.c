@@ -542,8 +542,8 @@ void field_script_step_motions(struct FieldScript *script)
             case 1:
             case 2:
             {
-                field_map_move_layer(SCRIPT_ROOM(script->base)->map, i - 1, (slot->x - slot->xBase) / 0x100,
-                                     (slot->y - slot->yBase) / 0x100);
+                field_map_move_layer(SCRIPT_ROOM(script->base)->map, i - 1, (slot->x - slot->xBase) / 256,
+                                     (slot->y - slot->yBase) / 256);
             }
             }
             if (arrived == 3)

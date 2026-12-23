@@ -41,7 +41,7 @@ void mat4_apply_scale(struct Mat4 *m, s32 x, s32 y, s32 z)
 {
     struct Mat4 scale;
 
-    mat4_build(&scale, x, 0, 0, 0, 0, y, 0, 0, 0, 0, z, 0, 0, 0, 0, 0x100);
+    mat4_build(&scale, x, 0, 0, 0, 0, y, 0, 0, 0, 0, z, 0, 0, 0, 0, FIXED(1));
     mat4_mul_into(m, &scale);
     mat4_destruct(&scale);
 }
@@ -61,9 +61,9 @@ void mat4_apply_rotate_zxy(struct Mat4 *m, s32 angleX, s32 angleY, s32 angleZ)
     s32 sinZ = SINE(angleZ);
     s32 cosZ = COSINE(angleZ);
 
-    mat4_build(&rotX, 0x100, 0, 0, 0, 0, cosX, sinX, 0, 0, -sinX, cosX, 0, 0, 0, 0, 0x100);
-    mat4_build(&rotY, cosY, 0, -sinY, 0, 0, 0x100, 0, 0, sinY, 0, cosY, 0, 0, 0, 0, 0x100);
-    mat4_build(&rotZ, cosZ, sinZ, 0, 0, -sinZ, cosZ, 0, 0, 0, 0, 0x100, 0, 0, 0, 0, 0x100);
+    mat4_build(&rotX, FIXED(1), 0, 0, 0, 0, cosX, sinX, 0, 0, -sinX, cosX, 0, 0, 0, 0, FIXED(1));
+    mat4_build(&rotY, cosY, 0, -sinY, 0, 0, FIXED(1), 0, 0, sinY, 0, cosY, 0, 0, 0, 0, FIXED(1));
+    mat4_build(&rotZ, cosZ, sinZ, 0, 0, -sinZ, cosZ, 0, 0, 0, 0, FIXED(1), 0, 0, 0, 0, FIXED(1));
     mat4_mul(&rotZX, &rotZ, &rotX);
     mat4_mul(&rotZXY, &rotZX, &rotY);
     mat4_mul_into(m, &rotZXY);
@@ -89,9 +89,9 @@ void mat4_apply_rotate_yxz(struct Mat4 *m, s32 x, s32 y, s32 z)
     s32 sinZ = SINE(z);
     s32 cosZ = COSINE(z);
 
-    mat4_build(&rotX, 0x100, 0, 0, 0, 0, cosX, sinX, 0, 0, -sinX, cosX, 0, 0, 0, 0, 0x100);
-    mat4_build(&rotY, cosY, 0, -sinY, 0, 0, 0x100, 0, 0, sinY, 0, cosY, 0, 0, 0, 0, 0x100);
-    mat4_build(&rotZ, cosZ, sinZ, 0, 0, -sinZ, cosZ, 0, 0, 0, 0, 0x100, 0, 0, 0, 0, 0x100);
+    mat4_build(&rotX, FIXED(1), 0, 0, 0, 0, cosX, sinX, 0, 0, -sinX, cosX, 0, 0, 0, 0, FIXED(1));
+    mat4_build(&rotY, cosY, 0, -sinY, 0, 0, FIXED(1), 0, 0, sinY, 0, cosY, 0, 0, 0, 0, FIXED(1));
+    mat4_build(&rotZ, cosZ, sinZ, 0, 0, -sinZ, cosZ, 0, 0, 0, 0, FIXED(1), 0, 0, 0, 0, FIXED(1));
     mat4_mul(&rotYX, &rotY, &rotX);
     mat4_mul(&rotYXZ, &rotYX, &rotZ);
     mat4_mul_into(m, &rotYXZ);
@@ -107,7 +107,7 @@ void mat4_apply_translate(struct Mat4 *m, s32 x, s32 y, s32 z)
 {
     struct Mat4 translate;
 
-    mat4_build(&translate, 0x100, 0, 0, 0, 0, 0x100, 0, 0, 0, 0, 0x100, 0, x, y, z, 0x100);
+    mat4_build(&translate, FIXED(1), 0, 0, 0, 0, FIXED(1), 0, 0, 0, 0, FIXED(1), 0, x, y, z, FIXED(1));
     mat4_mul_into(m, &translate);
     mat4_destruct(&translate);
 }

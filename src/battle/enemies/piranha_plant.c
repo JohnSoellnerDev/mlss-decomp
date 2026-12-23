@@ -192,7 +192,7 @@ void piranha_plant_sow_spit(struct Actor *obj)
         }
         else
         {
-            duration = dist / 0x100;
+            duration = dist / 256;
             half = duration / 2 - 5;
             curve = PIXELS(80) / (half * half);
             seed->targetZ = 80;

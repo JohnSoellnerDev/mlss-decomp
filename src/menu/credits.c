@@ -452,14 +452,14 @@ void credits_step(struct Credits *credits)
                     case CREDITS_STAR:
                         if (!credits->secondFlight)
                         {
-                            spline_path_start(&credits->path, gCreditsFlight1, 0x12, 0x100);
+                            spline_path_start(&credits->path, gCreditsFlight1, 18, FIXED(1));
                             credits->sprites[idx]->y = gCreditsFlight1[1];
                             credits->spriteY[idx] = PIXELS(gCreditsFlight1[1]);
                             credits->trailPalette = palette_anim_find((u32)credits->fader, 0xA012);
                         }
                         else
                         {
-                            spline_path_start(&credits->path, gCreditsFlight2, 0xF, 0x100);
+                            spline_path_start(&credits->path, gCreditsFlight2, 15, FIXED(1));
                             credits->sprites[idx]->y = gCreditsFlight2[1];
                             credits->spriteY[idx] = PIXELS(gCreditsFlight2[1]);
                             palette_anim_resume(credits->fader, 0);
@@ -816,11 +816,11 @@ void credits_step(struct Credits *credits)
     {
         /* The picture and all that belongs to it move up a pixel a frame, for one screen. */
         credits->scrollY += ONE_PIXEL;
-        REG_BUF_BG0VOFS = credits->scrollY / 256;
-        REG_BUF_BG1VOFS = credits->scrollY / 256;
-        REG_BUF_BG2VOFS = credits->scrollY / 256;
-        REG_BUF_BG3VOFS = credits->scrollY / 256;
-        gCreditsBands->top = credits->scrollY / 256;
+        REG_BUF_BG0VOFS = TO_PIXELS(credits->scrollY);
+        REG_BUF_BG1VOFS = TO_PIXELS(credits->scrollY);
+        REG_BUF_BG2VOFS = TO_PIXELS(credits->scrollY);
+        REG_BUF_BG3VOFS = TO_PIXELS(credits->scrollY);
+        gCreditsBands->top = TO_PIXELS(credits->scrollY);
         if (credits->scrollY == PIXELS(SCREEN_HEIGHT))
         {
             REG_DMA0CNT_H = 0;
@@ -873,7 +873,7 @@ void credits_step(struct Credits *credits)
                 {
                     if (credits->spriteY[CREDITS_STAR] <= PIXELS(92))
                     {
-                        gBgRequestPtr->win0Bottom = credits->spriteY[CREDITS_STAR] / 256 - 12;
+                        gBgRequestPtr->win0Bottom = TO_PIXELS(credits->spriteY[CREDITS_STAR]) - 12;
                         if (gBgRequestPtr->win0Bottom <= 16)
                         {
                             gBgRequestPtr->win0Bottom = 16;
@@ -884,7 +884,7 @@ void credits_step(struct Credits *credits)
                 }
                 else if (credits->spriteY[CREDITS_STAR] >= PIXELS(12))
                 {
-                    gBgRequestPtr->win0Bottom = credits->spriteY[CREDITS_STAR] / 256 - 12;
+                    gBgRequestPtr->win0Bottom = TO_PIXELS(credits->spriteY[CREDITS_STAR]) - 12;
                     if (gBgRequestPtr->win0Bottom > 79)
                     {
                         gBgRequestPtr->win0Bottom = 80;
@@ -897,8 +897,8 @@ void credits_step(struct Credits *credits)
                 break;
             for (k = 1; k >= 0; k--)
             {
-                s16 gx = credits->spriteX[CREDITS_STAR] / 256 - 12 + (u32)rand_below(16, mt19937_next());
-                s16 gy = credits->spriteY[CREDITS_STAR] / 256 - 28 + (u32)rand_below(16, mt19937_next());
+                s16 gx = TO_PIXELS(credits->spriteX[CREDITS_STAR]) - 12 + (u32)rand_below(16, mt19937_next());
+                s16 gy = TO_PIXELS(credits->spriteY[CREDITS_STAR]) - 28 + (u32)rand_below(16, mt19937_next());
 
                 if (gx >= -7 && gx < SCREEN_WIDTH && gy > -8 && gy < SCREEN_HEIGHT)
                 {
@@ -1256,7 +1256,7 @@ void credits_vblank_irq(void)
     if (gCreditsTextStopped == 0)
     {
         gCreditsTextScroll += 0x80;
-        REG_BUF_BG0VOFS = gCreditsTextScroll / 0x100 - 0x90;
+        REG_BUF_BG0VOFS = gCreditsTextScroll / 256 - 0x90;
     }
     REG_DMA0CNT_H = 0;
     if (gCreditsBands->flags.on)

@@ -600,8 +600,8 @@ u32 particle_starfield_init(struct SpriteNode *node, s16 *src)
     horiz = SQRT(~(vert * vert));
     heading = rnd & 0xFF;
     rnd >>= 8;
-    dirX = (horiz * COSINE(heading)) / 0x100;
-    dirY = (horiz * SINE(heading)) / 0x100;
+    dirX = (horiz * COSINE(heading)) / 256;
+    dirY = (horiz * SINE(heading)) / 256;
     dist = (rnd & 0xFF) + src[0];
     rnd >>= 8;
     if ((rnd & 1) != 0)
@@ -637,8 +637,8 @@ u32 particle_fountain_init(struct SpriteNode *node, s16 *src)
     rnd >>= 8;
     speedScale = ((rnd & 0xFF) + 0x300) >> 2;
     speed = (src[1] * speedScale) >> 8;
-    node->vx = speed * COSINE(heading) / 0x100;
-    node->vz = speed * SINE(heading) / 0x100;
+    node->vx = speed * COSINE(heading) / 256;
+    node->vz = speed * SINE(heading) / 256;
     node->life = 1;
     return 5;
 }
@@ -653,16 +653,16 @@ void particle_spiral_step(struct SpriteNode *node, s16 *params)
     node->vx += node->turn;
     node->vz += params[3];
 
-    node->vy = (node->vy * params[4]) / 0x100;
+    node->vy = (node->vy * params[4]) / 256;
 
-    node->turn = (node->turn * params[5]) / 0x100;
+    node->turn = (node->turn * params[5]) / 256;
 
     /* the tables hold 1.0 as 0x4000; >> 6 makes it 0x100 */
     angle = node->vz;
     radius = node->vx;
-    node->x = (radius * COSINE((u8)angle)) / 0x100;
+    node->x = (radius * COSINE((u8)angle)) / 256;
 
-    node->z = (radius * SINE((u8)angle)) / 0x100;
+    node->z = (radius * SINE((u8)angle)) / 256;
     node->life--;
 }
 
@@ -899,9 +899,9 @@ void chain_step_and_draw(struct ChainLink *links, s32 count)
         u32 bits = flags & 0x3FF;
         u16 zero = 0;
 
-        pos[0] = links[i].x / 256;
-        pos[1] = links[i].y / 256;
-        pos[2] = links[i].z / 256;
+        pos[0] = TO_PIXELS(links[i].x);
+        pos[1] = TO_PIXELS(links[i].y);
+        pos[2] = TO_PIXELS(links[i].z);
         world_to_screen(&pos[0], &pos[1], &pos[2], 0);
         pos[0] -= 4;
         pos[1] -= 4;
@@ -1363,7 +1363,7 @@ void build_corner_affine_inverse(void)
     uy = 0;
     uz = 0;
     vx = 0;
-    vy = 0x800;
+    vy = FIXED(8);
     vz = 0;
 
     rotate_pair_x64(&ox, &oy, spin);
@@ -1580,7 +1580,7 @@ struct ChainLink *chain_create(s32 count, s32 x, s32 y, s32 z)
 
 s32 particle_orbit_init(struct SpriteNode *node, s16 *params, struct EffectTask *task)
 {
-    node->vx = 0x190;
+    node->vx = FIXED(1.5625);
     node->vy = -task->timer;
     node->life = 0x1F4;
     return 1;
@@ -1593,11 +1593,11 @@ s32 particle_spiral_init(struct SpriteNode *node, s16 *params)
 
     node->y = 0;
     rnd = mt19937_next();
-    node->life = (((rnd & 0xFF) + 0x100) * params[0]) >> 8;
+    node->life = (((rnd & 0xFF) + FIXED(1)) * params[0]) >> 8;
     rnd >>= 8;
-    node->vy = (((rnd & 0xFF) + 0x100) * params[1]) >> 8;
+    node->vy = (((rnd & 0xFF) + FIXED(1)) * params[1]) >> 8;
     rnd >>= 8;
-    node->turn = (((rnd & 0xFF) + 0x100) * params[2]) >> 8;
+    node->turn = (((rnd & 0xFF) + FIXED(1)) * params[2]) >> 8;
     node->vx = 0;
     rnd >>= 8;
     node->vz = rnd;
@@ -1739,8 +1739,8 @@ void fx_picture_scroll_step(struct TaskNode *task)
 {
     task->timer += task->x;
     task->step += task->y;
-    REG_BUF_BG2HOFS = task->timer / 0x100;
-    REG_BUF_BG2VOFS = task->step / 0x100;
+    REG_BUF_BG2HOFS = task->timer / 256;
+    REG_BUF_BG2VOFS = task->step / 256;
 }
 
 void light_shape_vblank(u32 arg0, u32 arg1, u32 arg2, u32 arg3)

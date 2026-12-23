@@ -236,8 +236,8 @@ void birdo_inhale_pull(struct Actor *obj)
         defense = targetPart->def;
         defScale = targetPart->defScale;
         damage = power * FIXED(0.4);
-        damage = damage * powScale / 0x100 - (defScale * FIXED(0.2) * defense / 0x100);
-        damage /= 0x100;
+        damage = damage * powScale / 256 - (defScale * FIXED(0.2) * defense / 256);
+        damage /= 256;
         if (damage <= 0)
             damage = 1;
         heal = (damage * 60) / 100;

@@ -214,7 +214,7 @@ void shadow_sprite_place(struct ShadowSprite *self, s32 off_x, s32 off_y)
 {
     s32 y;
 
-    self->sprite->x = self->x / 256 - off_x;
+    self->sprite->x = TO_PIXELS(self->x) - off_x;
     y = self->y + self->z;
     self->sprite->y = y / 256 - off_y;
     if (self->shadow != NULL)
@@ -223,7 +223,7 @@ void shadow_sprite_place(struct ShadowSprite *self, s32 off_x, s32 off_y)
         self->shadow->y = self->sprite->y;
     }
     self->sprite->y += self->height / 256;
-    self->sprite->depth = self->baseDepth - (self->z / 256 - 0x400);
+    self->sprite->depth = self->baseDepth - (TO_PIXELS(self->z) - 0x400);
 }
 
 void node_list_update_all(struct ObjList *head)

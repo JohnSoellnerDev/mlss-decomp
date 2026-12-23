@@ -263,7 +263,7 @@ static inline void bro_recalc(struct ActorPart *bro)
         stat = member->stache + ((gParty->items[ITEM_MAX_MUSHROOM] != ITEM_NEVER_HAD)
                                      ? sum + gParty->items[ITEM_MAX_MUSHROOM] * FIXED(0.4)
                                      : sum) /
-                                    0x100;
+                                    256;
         bro->stache = stat;
         if ((s16)stat > 999)
             bro->stache = 999;

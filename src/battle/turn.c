@@ -2019,7 +2019,7 @@ u32 battle_actors_step(void)
                 {
                     /* the state ended: stop its motion */
                     if (obj->part->id < 0)
-                        obj->sprite->animSpeed = 0x10;
+                        obj->sprite->animSpeed = ANIM_SPEED(1);
                     obj->flags.absTarget = 0;
                     obj->motionStart = 0;
                     obj->progress = 0;

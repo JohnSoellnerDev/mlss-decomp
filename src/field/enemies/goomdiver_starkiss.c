@@ -472,8 +472,8 @@ void starkiss_release_heart(struct Room *room, struct FieldObj *enemy, struct En
     body->pivotZ = body->posZ;
     body->arcPos = 0;
     body->arcAngle = 0;
-    body->scaleXStep = 0x100;
-    body->scaleYStep = 0x180;
+    body->scaleXStep = FIXED(1);
+    body->scaleYStep = FIXED(1.5);
     body->rotationOffset = 0;
     body->rotationTarget = 0;
     body->stretchXStep = 0xC0;
@@ -561,15 +561,15 @@ void starkiss_swing_heart(struct Room *room, struct FieldObj *enemy, struct Enem
         body->pivotY += body->moveStepY;
         body->pivotZ += body->gravity;
         {
-            s32 cosX = COSINE(body->rotationOffset / 0x100);
-            s32 sinY = SINE(body->rotationTarget / 0x100);
+            s32 cosX = COSINE(body->rotationOffset / 256);
+            s32 sinY = SINE(body->rotationTarget / 256);
 
-            body->posX = body->pivotX + cosX * DIV(body->arcPos, 0x100);
-            body->posY = body->pivotY + sinY * DIV(body->arcAngle, 0x100);
+            body->posX = body->pivotX + cosX * DIV(body->arcPos, 256);
+            body->posY = body->pivotY + sinY * DIV(body->arcAngle, 256);
         }
         body->zOffset += body->gravity;
-        body->rotationOffset = (((body->rotationOffset + body->stretchXStep) / 0x100) & 0xFF) << 8;
-        body->rotationTarget = (((body->rotationTarget + body->stretchYStep) / 0x100) & 0xFF) << 8;
+        body->rotationOffset = (((body->rotationOffset + body->stretchXStep) / 256) & 0xFF) << 8;
+        body->rotationTarget = (((body->rotationTarget + body->stretchYStep) / 256) & 0xFF) << 8;
         /* the radii bounce between 0 and 22 * speed */
         body->arcPos += body->scaleXStep;
         if (body->arcPos < 0 || body->arcPos > speed * 22)
@@ -603,8 +603,8 @@ void starkiss_swing_heart(struct Room *room, struct FieldObj *enemy, struct Enem
         body->pivotY = body->posY;
         body->arcPos = 0;
         body->arcAngle = 0;
-        body->scaleXStep = 0x100;
-        body->scaleYStep = 0x100;
+        body->scaleXStep = FIXED(1);
+        body->scaleYStep = FIXED(1);
         body->rotationOffset = 0;
         body->rotationTarget = 0;
         body->stretchXStep = 0x500;
@@ -619,12 +619,12 @@ void starkiss_swing_heart(struct Room *room, struct FieldObj *enemy, struct Enem
 void starkiss_star_rise(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
     struct FieldObj *body = enemy->u.enemy.body;
-    s32 cos = COSINE(body->rotationOffset / 0x100);
-    s32 sin = SINE(body->rotationTarget / 0x100);
+    s32 cos = COSINE(body->rotationOffset / 256);
+    s32 sin = SINE(body->rotationTarget / 256);
     u16 step;
 
-    body->posX = body->pivotX + cos * DIV(body->arcPos, 0x100);
-    body->posY = body->pivotY + sin * DIV(body->arcAngle, 0x100);
+    body->posX = body->pivotX + cos * DIV(body->arcPos, 256);
+    body->posY = body->pivotY + sin * DIV(body->arcAngle, 256);
     step = *(ENEMY_PARAMS(&body->ai, StarkissParams)->shrinkStep + body->ai.index);
     body->zOffset += step;
     body->scaleXStep = step;

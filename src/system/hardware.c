@@ -3,6 +3,7 @@
 
 #include "global.h"
 #include "agb/libagbsyscall.h"
+#include "struct/map_units.h"
 #include "struct/sys.h"
 #include "system/hardware.h"
 #include "system/main.h"
@@ -197,10 +198,10 @@ void oam_affine_identity_init(void)
     oamBuf = (u16 *)gSys.oam[gSys.oamBank];
     for (i = 32; i != 0; i--, oamBuf += 16)
     {
-        oamBuf[3] = 0x100;
+        oamBuf[3] = FIXED(1);
         oamBuf[7] = 0;
         oamBuf[11] = 0;
-        oamBuf[15] = 0x100;
+        oamBuf[15] = FIXED(1);
     }
 }
 

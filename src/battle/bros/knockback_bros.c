@@ -312,7 +312,7 @@ void knockback_bros_flatten(struct Actor *self)
     pressStart = 0;
     full = PATH_END;
     path_advance_flagged(mario);
-    mario->sprite->scaleY = 0x110 - mario->progress / 0x40;
+    mario->sprite->scaleY = FIXED(1.0625) - mario->progress / 0x40;
 
     if (gWorld->mode.advance != ADVANCE_NONE)
     {
@@ -341,7 +341,7 @@ void knockback_bros_flatten(struct Actor *self)
     }
     if (!mario->flags.arrived)
         return;
-    mario->sprite->scaleY = 0x100;
+    mario->sprite->scaleY = FIXED(1);
     HERO_PLAY_ONCE(mario, MARIO_KNOCKBACK_FLATTENED, SPRITE_MARIO_KNOCKBACK);
     HERO_PLAY_ONCE(luigi, LUIGI_KNOCKBACK_LIFT, SPRITE_LUIGI_KNOCKBACK);
     self->state = knockback_bros_draw_back;
@@ -458,7 +458,7 @@ void knockback_adv_start(struct Actor *self)
     gWorld->mode.advance = ADVANCE_RUNNING;
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    mario->sprite->scaleY = 0x100;
+    mario->sprite->scaleY = FIXED(1);
     HERO_PLAY_ONCE(mario, MARIO_KNOCKBACK_BOUNCE, SPRITE_MARIO_KNOCKBACK);
     HERO_PLAY_ONCE(luigi, LUIGI_KNOCKBACK_LIFT, SPRITE_LUIGI_KNOCKBACK);
     self->state = knockback_adv_draw_back;

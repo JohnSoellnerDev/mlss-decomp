@@ -148,7 +148,7 @@ struct TileHeap *menu_script_init_text(struct MenuScript *script, u8 layer, u8 p
         for (count = 12, slot = SCRIPT_SCREEN(script)->tweens; count > 0; count--, slot++)
         {
             slot->sprite = NULL;
-            slot->speed = 0x100;
+            slot->speed = FIXED(1);
             slot->shown = 1;
         }
     }
@@ -194,7 +194,7 @@ void menu_script_reset(struct MenuScript *script)
             {
                 sprite_delete(tween->sprite);
                 tween->sprite = NULL;
-                tween->speed = 0x100;
+                tween->speed = FIXED(1);
                 tween->shown = 1;
             }
         }

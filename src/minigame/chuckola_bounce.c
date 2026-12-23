@@ -287,7 +287,7 @@ static inline struct ChuckolaBro *bro_init_at(struct ChuckolaBro *bro, u32 kind,
     bro->hitTime = 0;
     bro->index = index;
     bro->sine = 0;
-    bro->cosine = 0x100;
+    bro->cosine = FIXED(1);
     bro->distance = distance;
     return bro;
 }
@@ -342,7 +342,7 @@ struct ChuckolaPair *chuckola_pair_init(struct ChuckolaPair *pair, struct MiniOb
     pair->mode = PAIR_NO_INPUT;
     pair->sine = 0;
     pair->angle = 0;
-    pair->cosine = 0x100;
+    pair->cosine = FIXED(1);
     vec3_set(&pair->pos, x, y, z);
     vec3_set(&pair->step, 0, 0, 0);
     vec3_set(&pair->lineStart, 0, 0, 0);
@@ -738,7 +738,8 @@ void chuckola_rock_step(struct ChuckolaRock *rock, struct ChuckolaPair *pair, st
             DELETE_OBJ(objs, rock);
             return;
         }
-        rock->base.sprite->scaleX = rock->base.sprite->scaleY = smoothstep_lerp(0x100, 0x10, 10, rock->time);
+        rock->base.sprite->scaleX = rock->base.sprite->scaleY =
+            smoothstep_lerp(FIXED(1), FIXED(0.0625), 10, rock->time);
         break;
     case ROCK_HIT:
         rock->velocity.z = 0;
@@ -751,7 +752,8 @@ void chuckola_rock_step(struct ChuckolaRock *rock, struct ChuckolaPair *pair, st
             DELETE_OBJ(objs, rock);
             return;
         }
-        rock->base.sprite->scaleX = rock->base.sprite->scaleY = smoothstep_lerp(0x200, 0x10, 20, rock->time);
+        rock->base.sprite->scaleX = rock->base.sprite->scaleY =
+            smoothstep_lerp(FIXED(2), FIXED(0.0625), 20, rock->time);
         break;
     }
 }
@@ -803,8 +805,8 @@ struct Chuckorok *chuckorok_init(struct Chuckorok *chuckorok, s32 centerX, s32 c
     mini_obj_create_sprite(&chuckorok->base, 4, SPRITE_CHUCKOLA_BOUNCE, 0, CHUCKOROK_ANIM_THROW, 2);
     chuckorok->base.sprite->flags.hold = 1;
     sprite = chuckorok->base.sprite;
-    sprite->scaleY = 0x200;
-    sprite->scaleX = 0x200;
+    sprite->scaleY = FIXED(2);
+    sprite->scaleX = FIXED(2);
     chuckorok->stateTimer = 0;
     chuckorok->hitTimer = 0;
     chuckorok->angle = angle;
@@ -848,12 +850,12 @@ bool chuckorok_step(struct Chuckorok *chuckorok, struct ChuckolaPair *pair, u32 
             chuckorok->base.kind = CHUCKOLA_OBJ_CHUCKOROK;
             chuckorok->state = CHUCKOROK_ORBIT;
             sprite = chuckorok->base.sprite;
-            sprite->scaleY = 0x100;
-            sprite->scaleX = 0x100;
+            sprite->scaleY = FIXED(1);
+            sprite->scaleX = FIXED(1);
         }
         else
         {
-            scale = smoothstep_lerp(0x200, 0x100, 60, chuckorok->stateTimer);
+            scale = smoothstep_lerp(FIXED(2), FIXED(1), 60, chuckorok->stateTimer);
             sprite = chuckorok->base.sprite;
             sprite->scaleY = scale;
             sprite->scaleX = scale;
@@ -951,7 +953,7 @@ bool chuckorok_step(struct Chuckorok *chuckorok, struct ChuckolaPair *pair, u32 
             DELETE_OBJ(list, chuckorok);
             return false;
         }
-        scale = smoothstep_lerp(0x100, 0x10, 60, chuckorok->hitTimer);
+        scale = smoothstep_lerp(FIXED(1), FIXED(0.0625), 60, chuckorok->hitTimer);
         sprite = chuckorok->base.sprite;
         sprite->scaleY = scale;
         sprite->scaleX = scale;

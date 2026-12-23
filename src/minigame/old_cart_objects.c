@@ -524,9 +524,9 @@ u32 old_cart_homing_bat_update(struct CartObj *obj, u32 unused, u16 gravity, s32
             break;
         /* 2 px a frame away from Mario */
         if (obj->pos.x > gOldCartGame->mario->pos.x)
-            obj->speedX = 0x200;
+            obj->speedX = FIXED(2);
         else
-            obj->speedX = -0x200;
+            obj->speedX = -FIXED(2);
         obj->accelX = 0;
         obj->speedY = 0;
         if (cart_obj_get_sprite(obj) != NULL)
@@ -629,7 +629,7 @@ u32 old_cart_diamond_update(struct CartObj *obj, struct TileRing *ground, u16 gr
     {
     case CART_MSG_ENTER:
         OBJ_CALL(obj, showSprite);
-        cart_obj_get_sprite(obj)->animSpeed = 8;
+        cart_obj_get_sprite(obj)->animSpeed = ANIM_SPEED(0.5);
         obj->state = PICKUP_WAITING;
         return CART_OBJ_KEEP;
     case CART_MSG_LEAVE:
@@ -695,7 +695,7 @@ u32 old_cart_late_diamond_update(struct CartObj *obj, struct TileRing *ground, u
     case CART_MSG_ENTER:
         cart_obj_create_sprite(obj, 0);
         OBJ_CALL(obj, showSprite);
-        cart_obj_get_sprite(obj)->animSpeed = 8;
+        cart_obj_get_sprite(obj)->animSpeed = ANIM_SPEED(0.5);
         obj->state = PICKUP_WAITING;
         return CART_OBJ_KEEP;
     case CART_MSG_LEAVE:
@@ -825,7 +825,7 @@ u32 old_cart_boo_update(struct CartObj *obj, struct TileRing *ground, s16 gravit
         {
             obj->sprite->scaleX -= 4;
             obj->sprite->scaleY -= 4;
-            if (obj->sprite->scaleX <= 0x20)
+            if (obj->sprite->scaleX <= FIXED(0.125))
             {
                 obj->u.boo.puff->x = obj->sprite->x;
                 obj->u.boo.puff->y = obj->sprite->y;
@@ -856,8 +856,8 @@ u32 old_cart_boo_update(struct CartObj *obj, struct TileRing *ground, s16 gravit
         if (obj->sprite->scaleX > 0xFF)
         {
             /* full size: move half a pixel a frame towards Mario */
-            obj->sprite->scaleX = 0x100;
-            obj->sprite->scaleY = 0x100;
+            obj->sprite->scaleX = FIXED(1);
+            obj->sprite->scaleY = FIXED(1);
             dx = gOldCartGame->mario->pos.x - obj->pos.x;
             dy = gOldCartGame->mario->pos.y - (obj->pos.y + heightOffset);
             dist = SQRT(dx * dx + dy * dy);

@@ -149,7 +149,7 @@ void old_cart_counter_update(struct OldCartCounter *counter)
         if ((s16)(banner)->phase[i] > 0x100)                            \
         {                                                               \
             (banner)->shown[i] = 1;                                     \
-            (banner)->parts[i]->scaleX = 0x100;                         \
+            (banner)->parts[i]->scaleX = FIXED(1);                      \
         }                                                               \
     }
 

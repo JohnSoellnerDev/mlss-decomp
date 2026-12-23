@@ -339,12 +339,12 @@ void item_take_effect(struct Actor *self)
             break;
         case ITEM_KIND_BATTLE_POW:
             ITEM_SPAWN_EFFECT(EFFECT_PEPPER, target);
-            status_change_pow(target->part, gWorld->usedItem->amount + 0x100, 200);
+            status_change_pow(target->part, gWorld->usedItem->amount + FIXED(1), 200);
             status_try_heavy(target->part, 200);
             break;
         case ITEM_KIND_BATTLE_DEF:
             ITEM_SPAWN_EFFECT(EFFECT_PEPPER, target);
-            status_change_def(target->part, gWorld->usedItem->amount + 0x100, 200);
+            status_change_def(target->part, gWorld->usedItem->amount + FIXED(1), 200);
             status_try_light(target->part, 200);
             break;
         default:

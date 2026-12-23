@@ -159,8 +159,8 @@ void bros_step_squash(struct Room *room)
         BROS_NEXT_ACTION(room->front, room->back);
         room->back->shadowOnGround = 0;
         room->maySwitch = 1;
-        room->front->sprite->scaleX = SPRITE_FULL_SCALE;
-        room->front->sprite->scaleY = SPRITE_FULL_SCALE;
+        room->front->sprite->scaleX = FIXED(1);
+        room->front->sprite->scaleY = FIXED(1);
         room->front->spriteOfsY = 0;
         room->back->state = OBJ_STATE_TURN_WALK;
         room->front->state = OBJ_STATE_TURN_WALK;
@@ -174,7 +174,7 @@ void bros_step_squash(struct Room *room)
         {
             BROS_NEXT_ACTION(room->front, room->back);
             room->front->dir += 4;
-            obj_jump_at_speed(room->front, 0x27A, DEFAULT_GRAVITY, -1);
+            obj_jump_at_speed(room->front, FIXED(2.48), DEFAULT_GRAVITY, -1);
             room->front->state = OBJ_STATE_PLAY;
         }
         break;

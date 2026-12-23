@@ -47,12 +47,12 @@ void chomp_bro_throw_whirl(struct Actor *obj)
         if (--obj->timer > 0)
         {
             obj->sprite->animSpeed += 1;
-            if (obj->sprite->animSpeed > 0x20)
-                obj->sprite->animSpeed = 0x20;
+            if (obj->sprite->animSpeed > ANIM_SPEED(2))
+                obj->sprite->animSpeed = ANIM_SPEED(2);
         }
         else
         {
-            obj->sprite->animSpeed = 0x10;
+            obj->sprite->animSpeed = ANIM_SPEED(1);
             sound_stop_song(SE_ENEMY_THROW);
             if (obj->work.aim.hero == PARTY_MARIO)
                 PLAY(obj, CHOMP_BRO_THROWS_MARIO);
@@ -239,7 +239,7 @@ void chomp_bro_throw_take_aim(struct Actor *obj)
         else
             PLAY(obj, CHOMP_BRO_WHIRLS_LUIGI);
         obj->timer = 10;
-        obj->sprite->animSpeed = 0x10;
+        obj->sprite->animSpeed = ANIM_SPEED(1);
         play_sound(SE_ENEMY_THROW, -1);
         obj->state = chomp_bro_throw_whirl;
     }

@@ -81,13 +81,13 @@ void malibut_bubble_blow(struct Actor *obj)
         if (obj->work.bubble.big == 0)
         {
             play_sound(SE_MALIBUT_SMALL_BUBBLE, -1);
-            BUBBLE_CREATE(obj, shot, 0xA, 0x80);
+            BUBBLE_CREATE(obj, shot, 10, FIXED(0.5));
             shot->handlers[CONTACT_JUMP] = malibut_bubble_hit_by_jump;
         }
         else
         {
             play_sound(SE_LAUNCH, -1);
-            BUBBLE_CREATE(obj, shot, 0x10, 0x100);
+            BUBBLE_CREATE(obj, shot, 16, FIXED(1));
             shot->handlers[CONTACT_HAMMER] = malibut_bubble_hit_by_hammer;
         }
         shot->drawGroup = obj->drawGroup;

@@ -2,6 +2,7 @@
 #define GUARD_MATH_MATRIX_H
 
 #include "global.h"
+#include "struct/map_units.h"
 
 extern const u8 gMat4Class[];
 
@@ -61,22 +62,22 @@ static inline void mat4_assign(struct Mat4 *dst, struct Mat4 *src)
 
 static inline void mat4_load_identity(struct Mat4 *m)
 {
-    m->m[0] = 0x100;
+    m->m[0] = FIXED(1);
     m->m[1] = 0;
     m->m[2] = 0;
     m->m[3] = 0;
     m->m[4] = 0;
-    m->m[5] = 0x100;
+    m->m[5] = FIXED(1);
     m->m[6] = 0;
     m->m[7] = 0;
     m->m[8] = 0;
     m->m[9] = 0;
-    m->m[10] = 0x100;
+    m->m[10] = FIXED(1);
     m->m[11] = 0;
     m->m[12] = 0;
     m->m[13] = 0;
     m->m[14] = 0;
-    m->m[15] = 0x100;
+    m->m[15] = FIXED(1);
 }
 
 /* dst = temp, and the end of temp */

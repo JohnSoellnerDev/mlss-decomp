@@ -125,7 +125,7 @@ struct Logos *logos_init(struct Logos *logos, u32 prio, const u8 *tag)
     sprite_turn_on(logos->mario);
     sprite_turn_on(logos->luigi);
     logos->speedY = 0;
-    logos->gravity = 0x75;
+    logos->gravity = FIXED(0.46);
     logos->brosMove = 1;
     logos->task.state = LOGO_FALL;
     REG_BUF_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_OBJ_ON;

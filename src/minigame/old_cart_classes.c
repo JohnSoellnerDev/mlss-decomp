@@ -402,8 +402,8 @@ void old_cart_pole_create_sprite(struct CartObj *obj)
     cart_obj_create_sprite(obj, 0);
     if (obj->variant == 1)
     {
-        cart_obj_get_sprite(obj)->scaleX = 0x100 * 5 / 4;
-        cart_obj_get_sprite(obj)->scaleY = 0x100 * 5 / 4;
+        cart_obj_get_sprite(obj)->scaleX = FIXED(1) * 5 / 4;
+        cart_obj_get_sprite(obj)->scaleY = FIXED(1) * 5 / 4;
     }
     obj->pos.y = PIXELS(160);
     OBJ_CALL(obj, showSprite);
@@ -494,8 +494,8 @@ struct CartObj *old_cart_diamond_init(struct CartObj *obj, const struct CartSpaw
     cart_obj_create_sprite(obj, 0);
     if (obj->variant == 0)
     {
-        obj->sprite->scaleX = 0x120;
-        obj->sprite->scaleY = 0x120;
+        obj->sprite->scaleX = FIXED(1.125);
+        obj->sprite->scaleY = FIXED(1.125);
     }
     return obj;
 }
@@ -537,9 +537,9 @@ void old_cart_ground_bat_walk_to_mario(struct CartObj *obj)
         cart_obj_get_sprite(obj)->rotation = 0;
     }
     if (obj->pos.x > gOldCartGame->mario->pos.x)
-        obj->speedX = 0x200;
+        obj->speedX = FIXED(2);
     else
-        obj->speedX = -0x200;
+        obj->speedX = -FIXED(2);
     obj->speedY = 0;
     obj->state = OLD_GROUND_BAT_KNOCKED;
 }
@@ -579,8 +579,8 @@ void old_cart_luigi_dropper_place_sprite(struct CartObj *obj, struct Vec2 *scrol
 void old_cart_dropper_create_sprite(struct CartObj *obj)
 {
     cart_obj_create_sprite(obj, 0);
-    cart_obj_get_sprite(obj)->scaleX = 0xC0;
-    cart_obj_get_sprite(obj)->scaleY = 0xC0;
+    cart_obj_get_sprite(obj)->scaleX = FIXED(0.75);
+    cart_obj_get_sprite(obj)->scaleY = FIXED(0.75);
 }
 
 void old_cart_luigi_dropper_destroy(struct CartObj *obj, u32 flags)

@@ -337,13 +337,13 @@ void used_item_fly(struct Actor *item)
         case ITEM_KIND_BATTLE_POW:
             effect_spawn_at(EFFECT_PEPPER, TO_PIXELS(target->posX), TO_PIXELS(target->posY) + 2,
                             TO_PIXELS(target->posZ) - 2, target);
-            status_change_pow(target->part, gWorld->usedItem->amount + 0x100, 200);
+            status_change_pow(target->part, gWorld->usedItem->amount + FIXED(1), 200);
             status_try_heavy(target->part, 200);
             break;
         case ITEM_KIND_BATTLE_DEF:
             effect_spawn_at(EFFECT_PEPPER, TO_PIXELS(target->posX), TO_PIXELS(target->posY) + 2,
                             TO_PIXELS(target->posZ) - 2, target);
-            status_change_def(target->part, gWorld->usedItem->amount + 0x100, 200);
+            status_change_def(target->part, gWorld->usedItem->amount + FIXED(1), 200);
             status_try_light(target->part, 200);
             break;
         default:
@@ -396,9 +396,9 @@ void thrown_item_fly(struct Actor *obj)
 {
     s32 height;
 
-    obj->u.dx = (obj->u.dx * 253) / 0x100;
+    obj->u.dx = (obj->u.dx * 253) / 256;
 
-    obj->dy = (obj->dy * 253) / 0x100;
+    obj->dy = (obj->dy * 253) / 256;
 
     obj->dh += obj->dhStep;
     obj->posX = obj->baseX + obj->u.dx;

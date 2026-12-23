@@ -452,7 +452,7 @@ struct ActorPart *place_part_in_slot(u32 slot, s32 id, s32 x, s32 y, s32 z, s32 
     part->homeX = part->body.baseX = part->body.posX = PIXELS(x);
     part->homeY = part->body.baseY = part->body.posY = PIXELS(y);
     part->homeZ = part->body.baseZ = part->body.posZ = PIXELS(z);
-    part->body.baseSpeed = 0x100;
+    part->body.baseSpeed = FIXED(1);
 
     if (id < 0)
     {
@@ -494,8 +494,8 @@ struct ActorPart *place_part_in_slot(u32 slot, s32 id, s32 x, s32 y, s32 z, s32 
             sprite->depth = 0;
         }
         sprite_set_flip_x(sprite, part->attackFlags.flip);
-        sprite->scaleY = 0x100;
-        sprite->scaleX = 0x100;
+        sprite->scaleY = FIXED(1);
+        sprite->scaleX = FIXED(1);
         part->level = stats->level;
         part->hp = stats->hp;
         part->maxHp = stats->maxHp;
@@ -559,8 +559,8 @@ struct ActorPart *place_part_in_slot(u32 slot, s32 id, s32 x, s32 y, s32 z, s32 
             prio.prio2 = 2;
             sprite->priority = prio;
             sprite_set_flip_x(sprite, part->attackFlags.flip);
-            sprite->scaleY = 0x100;
-            sprite->scaleX = 0x100;
+            sprite->scaleY = FIXED(1);
+            sprite->scaleX = FIXED(1);
             part->body.sprite = sprite;
         }
         if (gWorld->mode.phase != 0 && template->init != NULL)
@@ -960,7 +960,7 @@ struct Actor *actor_spawn(struct ActorPart *parent, u16 spriteId, s32 x, s32 y, 
     actor->baseY = PIXELS(y);
     actor->posZ = PIXELS(z);
     actor->baseZ = PIXELS(z);
-    actor->baseSpeed = 0x100;
+    actor->baseSpeed = FIXED(1);
     if (parent != NULL)
     {
         actor->hitStatus = parent->body.hitStatus;
@@ -1013,8 +1013,8 @@ struct Actor *fixed_actor_init(s32 slot, u32 height)
     actor->next = gWorld->layers;
     gWorld->layers = actor;
     actor->mode.side = SIDE_OUT;
-    actor->baseSpeed = 0x100;
-    sprite->animSpeed = 0x10;
+    actor->baseSpeed = FIXED(1);
+    sprite->animSpeed = ANIM_SPEED(1);
     sprite->priority.prio0 = 2;
     sprite->priority.prio1 = 2;
     sprite->priority.prio2 = 2;
@@ -1077,11 +1077,11 @@ void actor_release(struct Actor *actor)
         }
         sprite = actor->sprite;
 
-        sprite->animSpeed = 0x10;
-        sprite->scaleX = 0x100;
-        sprite->scaleY = 0x100;
-        sprite->stretchX = 0x100;
-        sprite->stretchY = 0x100;
+        sprite->animSpeed = ANIM_SPEED(1);
+        sprite->scaleX = FIXED(1);
+        sprite->scaleY = FIXED(1);
+        sprite->stretchX = FIXED(1);
+        sprite->stretchY = FIXED(1);
         sprite->rotation = 0;
         sprite->oam.objMode = 0;
         sprite->oam.mosaic = 0;
@@ -1178,9 +1178,9 @@ void draw_nodes_step(void)
         {
             if (child->flags.hidden)
                 continue;
-            x = child->x / 256;
-            y = child->y / 256;
-            z = child->z / 256;
+            x = TO_PIXELS(child->x);
+            y = TO_PIXELS(child->y);
+            z = TO_PIXELS(child->z);
             battle_map_world_to_screen(gWorld->battleMap, &x, &y, &z, 0);
             oamAttr = child->flags.mode << 10;
             oam_rows_draw(&oam, oamCount, x, y, z << 14, oamAttr, child->flags.flip);
@@ -1302,8 +1302,8 @@ u16 *shadows_draw(u16 *oam)
 
                 if (child->z < 0)
                     continue;
-                screenX = child->x / 256;
-                screenY = child->y / 256;
+                screenX = TO_PIXELS(child->x);
+                screenY = TO_PIXELS(child->y);
                 screenZ = 0;
                 battle_map_world_to_screen(gWorld->battleMap, &screenX, &screenY, &screenZ, 0);
                 if (screenX < -64 || screenY < -64 || screenX > 304 || screenY > 224)
@@ -1326,8 +1326,8 @@ u16 *shadows_draw(u16 *oam)
 
         if (obj->baseZ < 0)
             continue;
-        entryX = obj->baseX / 256 + obj->biasX;
-        entryY = obj->baseY / 256;
+        entryX = TO_PIXELS(obj->baseX) + obj->biasX;
+        entryY = TO_PIXELS(obj->baseY);
         entryZ = 0;
         battle_map_world_to_screen(gWorld->battleMap, &entryX, &entryY, &entryZ, 0);
         if (entryX < -64 || entryY < -64 || entryX > 304 || entryY > 224)
@@ -1348,9 +1348,9 @@ u16 *shadows_draw(u16 *oam)
             }
             continue;
         }
-        scale = obj->baseZ / 128 + 0x100;
-        if (scale > 0x200)
-            scale = 0x200;
+        scale = obj->baseZ / 128 + FIXED(1);
+        if (scale > FIXED(2))
+            scale = FIXED(2);
         affine = OAM_AFFINE(level);
         affine->pa = scale;
         affine->pb = 0;
@@ -1359,7 +1359,7 @@ u16 *shadows_draw(u16 *oam)
         if (quadCount == 1)
         {
             lowBits = (frame[0] + entryY) & 0xFF;
-            out[0] = lowBits | frame[1] | 0x100;
+            out[0] = lowBits | frame[1] | OAM_AFFINE_ON;
             lowBits = (frame[2] + entryX) & 0x1FF;
             out[1] = lowBits | frame[3] | (level << 9);
             out[2] = frame[4];
@@ -1375,7 +1375,7 @@ u16 *shadows_draw(u16 *oam)
                     offX = DIV(offX << 8, scale);
                 if (offY != 0)
                     offY = DIV(offY << 8, scale);
-                out[0] = ((entryY + offX) & 0xFF) | frame[1] | 0x100;
+                out[0] = ((entryY + offX) & 0xFF) | frame[1] | OAM_AFFINE_ON;
                 out[1] = ((entryX + offY) & 0x1FF) | frame[3] | (level << 9);
                 out[2] = frame[4];
                 out += 4;

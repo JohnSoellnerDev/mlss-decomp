@@ -404,7 +404,7 @@ void fighter_fly_hop_approach_fly(struct Actor *obj)
         obj->posX = obj->targetX;
         obj->posY = obj->targetY;
         obj->posZ = obj->targetZ;
-        obj->sprite->animSpeed = 0x10;
+        obj->sprite->animSpeed = ANIM_SPEED(1);
         PLAY(obj, FIGHTER_FLY_WAITS);
         obj->timer = 32;
         obj->stayHops = 0;

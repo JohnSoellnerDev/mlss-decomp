@@ -306,7 +306,7 @@ struct StacheBarEnd
 #define BAR_BOTTOM PIXELS(120)
 
 #define BAR_ACCELERATION 0x20
-#define BAR_MAX_RISE 0x100
+#define BAR_MAX_RISE FIXED(1)
 #define BAR_MAX_FALL PIXELS(2)
 
 /* The mustache: stars bounce off the line from (x1, y1) to (x2, y2). */
@@ -369,7 +369,7 @@ enum StacheStarKind
 /* Speeds of the stars, in 1/256 px a frame */
 #define STAR_GRAVITY 0x40
 #define STAR_MAX_SPEED PIXELS(4)
-#define STAR_MIN_ENTRY_SPEED 0x100 /* a slower one bounces off the open mouth */
+#define STAR_MIN_ENTRY_SPEED FIXED(1) /* a slower one bounces off the open mouth */
 
 /* The walls the stars bounce off */
 #define PLAYFIELD_LEFT PIXELS(32)
@@ -701,7 +701,7 @@ void stache_mouth_step(struct StacheMouth *mouth)
     case MOUTH_CLOSED:
         break;
     case MOUTH_OPENING:
-        gap = mouth->upperGap + 0x100;
+        gap = mouth->upperGap + FIXED(1);
         mouth->upperGap = gap;
         mouth->lowerGap = gap;
         if (mouth->upperGap <= MOUTH_FULL_GAP)
@@ -711,7 +711,7 @@ void stache_mouth_step(struct StacheMouth *mouth)
         mouth->state = MOUTH_OPEN;
         break;
     case MOUTH_CLOSING:
-        gap = mouth->upperGap - 0x100;
+        gap = mouth->upperGap - FIXED(1);
         mouth->upperGap = gap;
         mouth->lowerGap = gap;
         if (mouth->upperGap >= 0)
@@ -1204,7 +1204,7 @@ void stache_game_intro(struct StacheGame *game)
         game->step = STACHE_INTRO_DOOR_OPENS;
         game->flags |= STACHE_GAME_INTRO_DONE;
     case STACHE_INTRO_DOOR_OPENS:
-        game->rightMouth->upperGap += 0x100;
+        game->rightMouth->upperGap += FIXED(1);
         if (game->rightMouth->upperGap >= DOOR_FULL_GAP)
         {
             HOST_WALKS_TO(game, HOST_IN_X, 90);
@@ -1247,7 +1247,7 @@ void stache_game_intro(struct StacheGame *game)
             game->step = STACHE_INTRO_DOOR_CLOSES;
         break;
     case STACHE_INTRO_DOOR_CLOSES:
-        game->rightMouth->upperGap -= 0x100;
+        game->rightMouth->upperGap -= FIXED(1);
         if (game->rightMouth->upperGap <= 0)
         {
             game->rightMouth->upperGap = 0;
@@ -1451,7 +1451,7 @@ void stache_game_results(struct StacheGame *game)
             game->step = STACHE_RESULTS_DOOR_OPENS;
         break;
     case STACHE_RESULTS_DOOR_OPENS:
-        game->rightMouth->upperGap += 0x100;
+        game->rightMouth->upperGap += FIXED(1);
         if (game->rightMouth->upperGap >= DOOR_FULL_GAP)
         {
             HOST_WALKS_TO(game, HOST_IN_X, 90);
@@ -1520,7 +1520,7 @@ void stache_game_results(struct StacheGame *game)
             game->step = STACHE_RESULTS_DOOR_CLOSES;
         break;
     case STACHE_RESULTS_DOOR_CLOSES:
-        game->rightMouth->upperGap -= 0x100;
+        game->rightMouth->upperGap -= FIXED(1);
         if (game->rightMouth->upperGap <= 0)
         {
             game->rightMouth->upperGap = 0;

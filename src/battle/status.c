@@ -279,7 +279,7 @@ s32 status_try_down(struct ActorPart *battler, s32 value)
         stat = &battler->stache;
         rate = (*stat << 8) / divisor;
         chance = 100 - value;
-        chance = (rate * chance) / 0x100;
+        chance = (rate * chance) / 256;
         limit = penalty / 3;
         if (chance > rand_below(100 - limit, mt19937_next()))
         {

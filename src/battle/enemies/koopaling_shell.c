@@ -211,7 +211,7 @@ void shock_wave_spread(struct Actor *obj)
     s32 dyp;
     s32 dist;
 
-    obj->u.dx += 0x14;
+    obj->u.dx += FIXED(0.08);
     obj->work.shockWave.radius += obj->u.dx;
     radius = TO_PIXELS(obj->work.shockWave.radius);
     node = ACTOR_NODE(obj);
@@ -370,7 +370,7 @@ u32 koopaling_spin(struct Actor *obj)
 {
     if (obj->work.shellSpin.speed == 0)
     {
-        obj->work.shellSpin.speed = 0x200;
+        obj->work.shellSpin.speed = FIXED(2);
         obj->work.shellSpin.path = mt19937_next() & 3;
         obj->work.shellSpin.x = mt19937_next() & 1;
     }

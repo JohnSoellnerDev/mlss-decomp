@@ -82,7 +82,7 @@ void unused_dash_go_home(struct Actor *obj)
 {
     if (path_step(obj) == 0)
     {
-        path_set_end(obj, HOME_PX(obj->part), 0x100);
+        path_set_end(obj, HOME_PX(obj->part), FIXED(1));
         path_set_speed(obj, FIXED(3.5));
         contact_list_remove(obj);
         obj->state = unused_dash_end;

@@ -333,10 +333,10 @@ void front_bro_set_heading(struct Room *room, u8 dir)
 
     room->front->heading = dir;
     vec = &gDirVectors[((dir >> 5) & 7) << 1];
-    dx = (room->front->moveSpeed * vec[0]) / 0x100;
+    dx = (room->front->moveSpeed * vec[0]) / 256;
     slowShift = room->front->u.bro.slowdown;
     dx >>= slowShift;
-    dy = (room->front->moveSpeed * vec[1]) / 0x100;
+    dy = (room->front->moveSpeed * vec[1]) / 256;
     dy >>= slowShift;
     if (dx > 0)
         dx = (dx + 0x3F) & -0x40;
@@ -1040,8 +1040,8 @@ void bros_approach(struct Room *room)
     {
         /* the direction behind the one in front */
         angle = (room->front->dir ^ 4) << 5;
-        room->returnX = room->back->posX / 256;
-        room->returnY = room->back->posY / 256;
+        room->returnX = TO_PIXELS(room->back->posX);
+        room->returnY = TO_PIXELS(room->back->posY);
         speed = room->followDistance;
         vx = gSineTable[angle] * speed;
         if (vx < 0)
@@ -1349,21 +1349,21 @@ void bros_extend_trail(struct Room *room)
         {
             stepX = 0;
             if (dx < 0)
-                stepX = -0x40;
+                stepX = -FIXED(0.25);
         }
         else
         {
-            stepX = 0x40;
+            stepX = FIXED(0.25);
         }
         if (dy <= 0)
         {
             stepY = 0;
             if (dy < 0)
-                stepY = -0x40;
+                stepY = -FIXED(0.25);
         }
         else
         {
-            stepY = 0x40;
+            stepY = FIXED(0.25);
         }
         x = mover->prev.posX;
         y = mover->prev.posY;
@@ -1517,7 +1517,7 @@ void bros_part(struct Room *room, u8 switching, u8 shrinksOtherButton, u8 joinsO
         room->shrinksOtherButton = shrinksOtherButton;
         room->front->stoppedByBros = room->front->touchable = room->front->solidToBros = 0;
         room->back->stoppedByBros = room->back->touchable = room->back->solidToBros = 0;
-        room->back->sprite->animSpeed = 0x10;
+        room->back->sprite->animSpeed = ANIM_SPEED(1);
         room->back->u.bro.button->savedPosB[0] = room->back->u.bro.button->listPos[0];
         room->back->u.bro.button->listPos[0] = 0;
         bro_update_button(room, room->back, 0, 0);
@@ -1537,12 +1537,12 @@ void bros_change_places(struct Room *room, s32 mode)
     {
         room->front->state = OBJ_STATE_WALK;
         room->back->state = OBJ_STATE_WALK;
-        obj_start_straight_move(room->front, MOVE_BY_SPEED, 0, room->back->posX / 256, room->back->posY / 256,
-                                0, 0x200 >> ROOM_UNDERWATER_U32(room));
+        obj_start_straight_move(room->front, MOVE_BY_SPEED, 0, TO_PIXELS(room->back->posX),
+                                TO_PIXELS(room->back->posY), 0, 0x200 >> ROOM_UNDERWATER_U32(room));
         room->front->moveStopsAtObjs = 1;
         room->front->moveStopsAtTiles = 1;
-        obj_start_straight_move(room->back, MOVE_BY_SPEED, 0, room->front->posX / 256,
-                                room->front->posY / 256, 0, 0x200 >> room->underwater);
+        obj_start_straight_move(room->back, MOVE_BY_SPEED, 0, TO_PIXELS(room->front->posX),
+                                TO_PIXELS(room->front->posY), 0, 0x200 >> room->underwater);
         room->back->moveStopsAtObjs = 1;
         room->back->moveStopsAtTiles = 1;
         room->iconSwap = 1;
@@ -1633,7 +1633,7 @@ void room_switch_bro(struct Room *room, s32 mode)
             {
                 floor = room->back->posZ;
             }
-            camX = room->back->posX / 256 - SCREEN_WIDTH / 2;
+            camX = TO_PIXELS(room->back->posX) - SCREEN_WIDTH / 2;
             camY = (room->back->posY - floor) / 256;
             if (room->back->jumpFrame != -1)
                 margin = &room->followBottom;
@@ -1751,7 +1751,7 @@ void bros_enter_room(struct Room *room)
             }
         }
 
-        speed /= 0x100;
+        speed /= 256;
         room->dashesIn = 1;
         room->back->walkSpeed = room->front->walkSpeed = room->back->moveSpeed = room->front->moveSpeed =
             0x400 >> room->underwater;
@@ -1759,19 +1759,19 @@ void bros_enter_room(struct Room *room)
     else
     {
         if (room->front->u.bro.mini)
-            speed = 0x20;
+            speed = FIXED(0.125);
         else if (room->front->u.bro.waterFilled)
-            speed = 0x10;
+            speed = FIXED(0.0625);
         else if (room->front->u.bro.underground)
-            speed = 0x10;
+            speed = FIXED(0.0625);
         else if (room->front->u.bro.inBarrel)
-            speed = 0x10;
+            speed = FIXED(0.0625);
         else
             speed = gEnterRoomSpeeds[room->pairMove];
         if (room->underwater)
             speed /= 2;
-        if (speed > 0x20)
-            speed = 0x20;
+        if (speed > FIXED(0.125))
+            speed = FIXED(0.125);
     }
     switch (room->enterDir)
     {

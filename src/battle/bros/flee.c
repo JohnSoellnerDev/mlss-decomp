@@ -162,7 +162,7 @@ static inline void flee_set_tuning(struct Actor *self)
     {
         s32 *ratio = &FLEE.speedRatio;
 
-        *ratio = ((self->part->speed << 8) / self->vz + 0x100) / 256;
+        *ratio = ((self->part->speed << 8) / self->vz + FIXED(1)) / 256;
     }
     if (FLEE.speedRatio > 4)
         FLEE.speedRatio = 4;
@@ -262,7 +262,7 @@ void flee_run(struct Actor *self)
         self->work.flee.x -=
             (s32)((FLEE.runBase * 1.4 +
                    FLEE.runRandom *
-                       (rnd * 0.5 + 0.3 + ((self->part->speed << 8) / self->vz) * FLEE.speedFactor / 0x100)) *
+                       (rnd * 0.5 + 0.3 + ((self->part->speed << 8) / self->vz) * FLEE.speedFactor / 256)) *
                   256.0);
         if (self->sprite->anim != FLEE_SPRINT)
             PLAY(self, FLEE_SPRINT);
@@ -275,7 +275,7 @@ void flee_run(struct Actor *self)
     if (self->posX < self->work.flee.x)
         self->posX = self->work.flee.x;
 
-    stopX = battle_map_camera_x(battle_map()) * 0x100 + PIXELS(12);
+    stopX = PIXELS(battle_map_camera_x(battle_map())) + PIXELS(12);
     if (stopX >= self->posX)
     {
         self->posX = stopX;
@@ -407,7 +407,7 @@ void flee_drop_coin(struct Actor *self)
         coin = sprite_node_alloc_empty();
         coin->x = self->baseX + PIXELS(6);
         coin->y = self->baseY;
-        coin->z = self->baseZ + (self->ofsZ - 0x16) * 0x100;
+        coin->z = self->baseZ + PIXELS(self->ofsZ - 22);
         coin->vx = rand_below(speedBase, mt19937_next());
         coin->vx += speedBase;
         coin->vy = FIXED(0.3) - rand_below(153, mt19937_next());
@@ -569,12 +569,12 @@ void flee_carrying_run(struct Actor *self)
         PLAY(self, FLEE_RUN);
     self->work.flee.x -= 25;
     /* slide left, but not past the limit */
-    speed = ((self->part->speed / ((self->vz * FIXED(0.6)) / 0x100)) + 1.2) * 256.0;
+    speed = ((self->part->speed / ((self->vz * FIXED(0.6)) / 256)) + 1.2) * 256.0;
     self->posX -= speed;
     if (self->posX < self->work.flee.x)
         self->posX = self->work.flee.x;
 
-    stopX = battle_map_camera_x(battle_map()) * 0x100 + PIXELS(12);
+    stopX = PIXELS(battle_map_camera_x(battle_map())) + PIXELS(12);
     if (stopX >= self->posX)
     {
         self->posX = stopX;

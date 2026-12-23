@@ -186,7 +186,7 @@ void bounce_bros_weak_land(struct Actor *self)
     aTop = mario->ofsZ;
     if (bZ < aTop)
     {
-        if (mario->sprite->scaleY == 0x100)
+        if (mario->sprite->scaleY == FIXED(1))
             play_sound(SE_SOFT_LANDING, -1);
         mario->sprite->scaleY = DIV(bZ << 8, aTop);
     }
@@ -296,7 +296,7 @@ void bounce_bros_good_land(struct Actor *self)
     ofsZ = mario->ofsZ;
     if (z < ofsZ)
     {
-        if (mario->sprite->scaleY == 0x100)
+        if (mario->sprite->scaleY == FIXED(1))
         {
             play_sound(SE_SOFT_LANDING, -1);
             HERO_PLAY_ONCE(luigi, LUIGI_BOUNCE_LAND, SPRITE_LUIGI_BOUNCE);
@@ -353,10 +353,10 @@ void bounce_bros_high_rise(struct Actor *self)
 
     if (mario->sprite->scaleY <= 0xFF)
     {
-        mario->sprite->scaleY += 0x10;
+        mario->sprite->scaleY += FIXED(0.0625);
         if (mario->sprite->scaleY > 0xFF)
         {
-            mario->sprite->scaleY = 0x100;
+            mario->sprite->scaleY = FIXED(1);
             if (ACTOR_ACTIVE(mario))
             {
                 path_set_end(mario, (TO_PIXELS(target->baseX + mario->baseX) + target->ofsX) / 2,

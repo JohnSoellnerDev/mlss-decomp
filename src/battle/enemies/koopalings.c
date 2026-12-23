@@ -309,7 +309,7 @@ void larry_tennis_wait_for_ball(struct Actor *obj)
     if (ball->baseX > ball->posX)
         return;
     /* still more than four frames to go */
-    if (PATH_END - ball->progress > ball->motionStart * ball->motionSpeed / 0x100 * 4)
+    if (PATH_END - ball->progress > ball->motionStart * ball->motionSpeed / 256 * 4)
         return;
     if ((u32)rand_below(100, mt19937_next()) < gLarryTennisChances[obj->work.tennis.count])
     {
@@ -515,7 +515,7 @@ void wendy_ring_set_curve(struct Actor *obj, u32 speed, u32 peak)
 /* path_step for such a curve. */
 bool wendy_ring_step_curve(struct Actor *obj)
 {
-    s32 progress = obj->progress + (obj->motionStart * obj->motionSpeed) / 0x100;
+    s32 progress = obj->progress + (obj->motionStart * obj->motionSpeed) / 256;
 
     obj->timer = obj->progress;
     obj->progress = progress;

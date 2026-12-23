@@ -41,8 +41,8 @@ void actor_spring_home(struct Actor *obj)
 
     obj->u.dx += pullX;
     obj->dh += pullH;
-    obj->u.dx = (obj->u.dx * 0xF2) / 0x100;
-    obj->dh = (obj->dh * 0xF2) / 0x100;
+    obj->u.dx = (obj->u.dx * 0xF2) / 256;
+    obj->dh = (obj->dh * 0xF2) / 256;
     obj->posX += obj->u.dx;
     obj->posZ += obj->dh;
     if (obj->u.dx * obj->u.dx + pullX * pullX <= 0x40 && obj->dh * obj->dh + pullH * pullH <= 0x40)
@@ -445,7 +445,7 @@ void hero_drop_back_walk(struct Actor *obj)
     {
         struct ActorPart *hero = obj->part;
 
-        path_set_end(obj, HOME_PX(hero), 0x100);
+        path_set_end(obj, HOME_PX(hero), FIXED(1));
         path_set_speed(obj, FIXED(4));
         PLAY_SPRITE(obj, ONLY_ACTION, (hero->id == PART_ID_MARIO) ? SPRITE_MARIO_WALK : SPRITE_LUIGI_WALK);
         obj->sprite->oam.flipX = 1;
@@ -964,7 +964,7 @@ s32 actor_top_z(struct Actor *obj)
     s32 height = obj->part->setup->ofsZ;
 
     if (obj->sprite != NULL)
-        height = (height * obj->sprite->scaleY * obj->sprite->stretchY) / 0x100;
+        height = (height * obj->sprite->scaleY * obj->sprite->stretchY) / 256;
     else
         height <<= 8;
     height += obj->posZ;
@@ -1042,13 +1042,13 @@ s32 parabola_height(s32 fraction, s32 span, s32 offset, s32 baseHeight)
         s32 rest = span * (0x4000 - fraction) / 0x4000 - offset;
         s32 top = span - offset;
 
-        return baseHeight - offset * offset / 0x100 - top * top / 0x100 + rest * rest / 0x100;
+        return baseHeight - offset * offset / 256 - top * top / 256 + rest * rest / 256;
     }
     else
     {
         s32 rest = span * fraction / 0x4000 - offset;
 
-        return baseHeight - rest * rest / 0x100;
+        return baseHeight - rest * rest / 256;
     }
 }
 
@@ -1086,7 +1086,7 @@ u32 arc_through_peak(s32 *outA, s32 *outB, s32 lo, s32 hi, s32 v)
         *outA = -*outA;
         *outB = -*outB;
     }
-    return v / 0x100;
+    return v / 256;
 }
 
 /* Frames until something with the speed x and the acceleration y has moved by z (the later root of the
@@ -1184,7 +1184,7 @@ void actor_play_timed_wait(struct Actor *obj)
 {
     if (--obj->timer <= 1)
     {
-        obj->sprite->animSpeed = 0x10;
+        obj->sprite->animSpeed = ANIM_SPEED(1);
         obj->state = obj->savedState;
         obj->savedState = NULL;
     }
@@ -1242,7 +1242,7 @@ void hero_jump_wait_landing(struct Actor *obj)
  * Returns 0 at the end. */
 u8 path_step(struct Actor *obj)
 {
-    s32 progress = obj->progress + (obj->motionStart * obj->motionSpeed) / 0x100;
+    s32 progress = obj->progress + (obj->motionStart * obj->motionSpeed) / 256;
     s32 height;
 
     obj->timer = obj->progress;
@@ -1269,7 +1269,7 @@ u8 path_step(struct Actor *obj)
 /* The same for a jump that may end above the ground: past the end of the path the actor goes on falling. */
 u32 path_jump_step(struct Actor *obj)
 {
-    s32 progress = obj->progress + (obj->motionStart * obj->motionSpeed) / 0x100;
+    s32 progress = obj->progress + (obj->motionStart * obj->motionSpeed) / 256;
 
     obj->timer = obj->progress;
     obj->progress = progress;
@@ -1299,7 +1299,7 @@ u32 path_jump_step(struct Actor *obj)
 /* The same with a changing speed: the way covered is ground * p^2 + dhStep * p (path_set_accel). */
 u32 path_accel_step(struct Actor *obj)
 {
-    s32 p = obj->progress + (obj->motionStart * obj->motionSpeed) / 0x100;
+    s32 p = obj->progress + (obj->motionStart * obj->motionSpeed) / 256;
 
     obj->timer = obj->progress;
     obj->progress = p;
@@ -1307,7 +1307,7 @@ u32 path_accel_step(struct Actor *obj)
     {
         s32 quadWeight = obj->arcBend;
         s32 linWeight = obj->dhStep;
-        s32 dist = ((quadWeight * p) / 0x100 * p) / 0x40 + linWeight * p;
+        s32 dist = ((quadWeight * p) / 256 * p) / 0x40 + linWeight * p;
         s32 dx = PATH_TO(obj->targetX) - PATH_FROM(obj->targetX);
         s32 dy = PATH_TO(obj->targetY) - PATH_FROM(obj->targetY);
         s32 dh = PATH_TO(obj->targetZ) - PATH_FROM(obj->targetZ);
@@ -1448,7 +1448,7 @@ void path_set_frames(struct Actor *obj, s32 value)
 /* Advances only the progress; returns 0 at the end. */
 bool path_advance(struct Actor *obj)
 {
-    obj->progress += obj->motionStart * obj->motionSpeed / 0x100;
+    obj->progress += obj->motionStart * obj->motionSpeed / 256;
     if (obj->progress <= 0x3FFF)
         return true;
     return false;
@@ -1476,7 +1476,7 @@ void path_set_end(struct Actor *obj, s32 toX, s32 toY, s32 toH, s32 speed)
 /* Advances only the progress; returns 0 and marks the move as done at the end. */
 u32 path_advance_flagged(struct Actor *obj)
 {
-    s32 next = obj->progress + (obj->motionStart * obj->motionSpeed) / 0x100;
+    s32 next = obj->progress + (obj->motionStart * obj->motionSpeed) / 256;
 
     obj->timer = obj->progress;
     obj->progress = next;

@@ -228,7 +228,7 @@ u32 cart_light_hits(struct CartLight *light, struct Vec2 *point, struct Vec2 *ma
     s32 dist;
 
     dist = SQRT(dx * dx + dy * dy);
-    radius = light->scale / 0x100 * light->radius;
+    radius = light->scale / 256 * light->radius;
     radius = radius * 3 / 4;
     if (dist < radius)
         return 1;

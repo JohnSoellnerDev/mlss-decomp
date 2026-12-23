@@ -51,8 +51,8 @@ enum SoulFistHeights
 #define FIRST_FIST_ANGLE 0xD8
 #define SECOND_FIST_ANGLE 0x28
 /* A point of the ellipse from its centre, in pixels */
-#define ELLIPSE_OFFSET_X(angle) ((COSINE(angle) * ELLIPSE_RADIUS) / 0x100)
-#define ELLIPSE_OFFSET_Y(angle) (((SINE(angle) * ELLIPSE_RADIUS) / 0x100) * ELLIPSE_HEIGHT / 0x100)
+#define ELLIPSE_OFFSET_X(angle) ((COSINE(angle) * ELLIPSE_RADIUS) / 256)
+#define ELLIPSE_OFFSET_Y(angle) (((SINE(angle) * ELLIPSE_RADIUS) / 256) * ELLIPSE_HEIGHT / 256)
 
 /* Swings as pairs of speed (its sign is the direction) and, for the fists, how high they are; 0 ends
  * a row. */
@@ -175,7 +175,7 @@ static inline void soul_fist_place(struct Actor *fist, const struct Actor *owner
 {
     fist->posX = owner->baseX - COSINE(SPIN_TO_ANGLE(fist->targetX)) * ELLIPSE_RADIUS;
     fist->posY =
-        owner->baseY - (SINE(SPIN_TO_ANGLE(fist->targetX)) * (ELLIPSE_RADIUS * ELLIPSE_HEIGHT)) / 0x100;
+        owner->baseY - (SINE(SPIN_TO_ANGLE(fist->targetX)) * (ELLIPSE_RADIUS * ELLIPSE_HEIGHT)) / 256;
 }
 
 /* The fists come to the angles at which the swings start, a fifth of the way each frame. Then u.dx is the angle
@@ -230,7 +230,7 @@ void soul_fists_swing(struct Actor *obj)
     s16 oldOffset;
 
     speed = (obj->dy + speed) * 8;
-    obj->targetY = speed / 0x100;
+    obj->targetY = speed / 256;
 
     angle = obj->targetX;
     obj->targetX += obj->targetY;
@@ -264,11 +264,11 @@ void soul_fists_swing(struct Actor *obj)
     }
 
     soul_fist_place(obj, owner);
-    obj->posZ = (obj->posZ * 0xF3 + obj->dh * PIXELS(13)) / 0x100;
+    obj->posZ = (obj->posZ * 0xF3 + obj->dh * PIXELS(13)) / 256;
 
     obj->child->targetX = A_FIFTH_NEARER(obj->child->targetX, obj->targetX - ANGLE_TO_SPIN(0x80));
     soul_fist_place(obj->child, owner);
-    obj->child->posZ = (obj->child->posZ * 0xF3 + obj->child->dh * PIXELS(13)) / 0x100;
+    obj->child->posZ = (obj->child->posZ * 0xF3 + obj->child->dh * PIXELS(13)) / 256;
 
     if (obj->dy < 0)
     {
@@ -282,9 +282,9 @@ void soul_fists_swing(struct Actor *obj)
     if (obj->dy != 0)
     {
         if (obj->dy > 0)
-            obj->u.dx += 0x100;
+            obj->u.dx += FIXED(1);
         else
-            obj->u.dx -= 0x100;
+            obj->u.dx -= FIXED(1);
 
         obj->dh = first_fist_height(obj);
         obj->child->dh = second_fist_height(obj);
@@ -341,7 +341,7 @@ void soul_fists_draw_in(struct Actor *obj)
         if (len < 36)                                                 \
             len = 36;                                                 \
         ofsX = DIV(dx * 36 * (progress), len);                        \
-        ofsY = DIV(dy * PIXELS(36), len) * ELLIPSE_HEIGHT / 0x100;    \
+        ofsY = DIV(dy * PIXELS(36), len) * ELLIPSE_HEIGHT / 256;      \
     }
 
 /* Links on that way, from place `last` of 5 (the fist) down to 0 */
@@ -376,8 +376,8 @@ void chain_links_place(struct Actor *obj)
     s32 i;
 
     other->vx += 6;
-    if (other->vx > 0x100)
-        other->vx = 0x100;
+    if (other->vx > FIXED(1))
+        other->vx = FIXED(1);
     progress = other->vx;
 
     CHAIN_SPAN(owner, other, progress);
@@ -411,8 +411,8 @@ void soul_flames_create(struct Actor *obj)
         flame->flags.noShadow = 1;
         flame->targetX = ANGLE_TO_SPIN(0x40);
         flame->targetZ = PIXELS(80);
-        flame->posX = PIXELS(47) - (flame->targetZ * COSINE(SPIN_TO_ANGLE(flame->targetX))) / 0x100;
-        flame->posY = PIXELS(108) - (flame->targetZ * SINE(SPIN_TO_ANGLE(flame->targetX))) / 0x100;
+        flame->posX = PIXELS(47) - (flame->targetZ * COSINE(SPIN_TO_ANGLE(flame->targetX))) / 256;
+        flame->posY = PIXELS(108) - (flame->targetZ * SINE(SPIN_TO_ANGLE(flame->targetX))) / 256;
         flame->posZ = 0;
         sprite = flame->sprite;
         sprite->scaleY = 4;
@@ -421,8 +421,8 @@ void soul_flames_create(struct Actor *obj)
 
         other = actor_spawn_child(flame, SPRITE_SOUL_FLAME, NULL);
         other->flags.noShadow = 1;
-        other->posX = PIXELS(47) - (flame->targetZ * COSINE(SPIN_TO_ANGLE(flame->targetX) + 0x80)) / 0x100;
-        other->posY = PIXELS(108) - (flame->targetZ * SINE(SPIN_TO_ANGLE(flame->targetX) + 0x80)) / 0x100;
+        other->posX = PIXELS(47) - (flame->targetZ * COSINE(SPIN_TO_ANGLE(flame->targetX) + 0x80)) / 256;
+        other->posY = PIXELS(108) - (flame->targetZ * SINE(SPIN_TO_ANGLE(flame->targetX) + 0x80)) / 256;
         other->posZ = 0;
         sprite = other->sprite;
         sprite->scaleY = 4;
@@ -485,9 +485,9 @@ void soul_flames_start(struct Actor *obj)
  * leader's radius (targetZ). */
 static inline void flame_place(struct Actor *flame, const struct Actor *leader, s32 turn)
 {
-    flame->posX = PIXELS(47) -
-                  (leader->targetZ * COSINE(SPIN_TO_ANGLE(leader->targetX) + turn)) / 0x100 * 0x280 / 0x100;
-    flame->posY = PIXELS(108) - (leader->targetZ * SINE(SPIN_TO_ANGLE(leader->targetX) + turn)) / 0x100;
+    flame->posX =
+        PIXELS(47) - (leader->targetZ * COSINE(SPIN_TO_ANGLE(leader->targetX) + turn)) / 256 * 0x280 / 256;
+    flame->posY = PIXELS(108) - (leader->targetZ * SINE(SPIN_TO_ANGLE(leader->targetX) + turn)) / 256;
 }
 
 /* One frame of the leading flame: the smaller the ellipse, the bigger the sprite. */
@@ -506,10 +506,10 @@ static inline void flame_move(struct Actor *flame)
  * hurt and follow the script. */
 void soul_flames_circle(struct Actor *obj)
 {
-    obj->targetY = (obj->targetY * 0xF8 + obj->dy * 0x80) / 0x100;
+    obj->targetY = (obj->targetY * 0xF8 + obj->dy * 0x80) / 256;
     if (obj->targetZ != PIXELS(obj->dh))
     {
-        obj->targetZ = (obj->targetZ * 0xF8 + obj->dh * PIXELS(8)) / 0x100;
+        obj->targetZ = (obj->targetZ * 0xF8 + obj->dh * PIXELS(8)) / 256;
         if (obj->targetZ - PIXELS(obj->dh) < ONE_PIXEL)
             obj->targetZ = PIXELS(obj->dh);
         if (obj->targetZ == PIXELS(obj->dh))
@@ -533,11 +533,11 @@ void soul_flames_circle(struct Actor *obj)
         obj->dy = gSoulFlameScript[obj->work.script.pos++];
     if (obj->dy > 0)
     {
-        obj->u.dx += 0x100;
+        obj->u.dx += FIXED(1);
     }
     else if (obj->dy < 0)
     {
-        obj->u.dx -= 0x100;
+        obj->u.dx -= FIXED(1);
     }
     else
     {

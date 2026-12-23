@@ -14,11 +14,11 @@
         struct Actor *p;                                                             \
                                                                                      \
         for (p = a; p != NULL; p = p->child)                                         \
-            p->motionSpeed = (percent) * 0x100 / 100;                                \
+            p->motionSpeed = FIXED(percent) / 100;                                   \
         for (p = b; p != NULL; p = p->child)                                         \
-            p->motionSpeed = (percent) * 0x100 / 100;                                \
+            p->motionSpeed = FIXED(percent) / 100;                                   \
         for (p = partner; p != NULL; p = p->child)                                   \
-            p->motionSpeed = (percent) * 0x100 / 100;                                \
+            p->motionSpeed = FIXED(percent) / 100;                                   \
         for (p = gWorld->layers; p != NULL; p = p->next)                             \
             if (p->sprite != NULL)                                                   \
                 p->sprite->animSpeed = (percent) * 0x10 / 100;                       \

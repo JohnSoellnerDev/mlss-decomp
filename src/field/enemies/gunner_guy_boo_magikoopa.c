@@ -284,7 +284,7 @@ void gunner_guy_rest(struct FieldObj *enemy, struct EnemySteps *steps)
 void gunner_shot_init(struct FieldObj *shot)
 {
     shot->state = OBJ_STATE_TURN_PLAY;
-    shot->sprite->animSpeed = 16;
+    shot->sprite->animSpeed = ANIM_SPEED(1);
     ENEMY_SHOW_ANIM(shot, GUNNER_GUY_ANIM_SHOT, -1);
     SET_BODY_BOX(shot, PIXELS(8), PIXELS(6), PIXELS(6));
     shot->stoppedByTiles = 1;
@@ -343,7 +343,7 @@ void gunner_shot_launch(struct FieldObj *shot, u8 kind)
         shot->speedY = speed;
         break;
     }
-    shot->sprite->animSpeed = 16;
+    shot->sprite->animSpeed = ANIM_SPEED(1);
     shot->state = OBJ_STATE_PLAY;
     obj_set_active(shot, 1);
     obj_set_visible(shot, 1);
@@ -531,7 +531,7 @@ void boo_appear(struct Room *room, struct FieldObj *enemy, struct EnemySteps *st
     if (!enemy->ai.bit2)
     {
         obj_set_visible(enemy, 1);
-        obj_tween_scale_x(enemy, TWEEN_TIMED, 0, SPRITE_FULL_SCALE, RANDOM_OF(wander->wait, 4));
+        obj_tween_scale_x(enemy, TWEEN_TIMED, 0, FIXED(1), RANDOM_OF(wander->wait, 4));
         obj_step_tweens(enemy);
         enemy->ai.bit2 = 1;
     }
@@ -881,8 +881,8 @@ void magikoopa_run_spell(struct Room *room, struct FieldObj *enemy, struct Enemy
             struct FieldObj *failed;
 
             magikoopa_place_spell(enemy, 0);
-            obj_tween_scale_x(SPELL(enemy), TWEEN_TIMED, 0, SPRITE_FULL_SCALE, 1);
-            obj_tween_scale_y(SPELL(enemy), TWEEN_TIMED, 0, SPRITE_FULL_SCALE, 1);
+            obj_tween_scale_x(SPELL(enemy), TWEEN_TIMED, 0, FIXED(1), 1);
+            obj_tween_scale_y(SPELL(enemy), TWEEN_TIMED, 0, FIXED(1), 1);
             obj_step_tweens(SPELL(enemy));
             obj_stop_scale_x_tween(SPELL(enemy));
             obj_stop_scale_y_tween(SPELL(enemy));
@@ -1378,7 +1378,7 @@ void gunner_shot_drop(struct Room *room, struct FieldObj *shot, struct EnemyStep
         steps->now = gunner_shot_roll;
     }
     else
-        shot->gravity += 0x20;
+        shot->gravity += FIXED(0.125);
 }
 
 void gunner_shot_fly(struct Room *room, struct FieldObj *shot, struct EnemySteps *steps)

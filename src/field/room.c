@@ -449,7 +449,7 @@ void room_step(struct Room *room)
                 room->buttons[room->leader ^ 1].savedPosB[0] = 0;
         }
         room->walkSpeed = room->underwater ? PIXELS(1) : PIXELS(2);
-        room->animSpeed = 0x10 >> room->underwater;
+        room->animSpeed = ANIM_SPEED(1) >> room->underwater;
         room_build_blocks(room);
         room->task.state = ROOM_LOAD_TEXT;
         break;

@@ -174,12 +174,12 @@ void splash_bros_spring(struct Actor *self)
 
     if (luigi->sprite->scaleY <= 255)
     {
-        luigi->sprite->scaleY += 0x10;
+        luigi->sprite->scaleY += FIXED(0.0625);
         if (luigi->sprite->scaleY <= 255)
             return;
-        luigi->sprite->scaleY = 0x100;
+        luigi->sprite->scaleY = FIXED(1);
     }
-    luigi->sprite->scaleY = 0x100;
+    luigi->sprite->scaleY = FIXED(1);
     if (mario->work.press.hits == 1)
     {
         if (ACTOR_ACTIVE(mario))
@@ -187,7 +187,7 @@ void splash_bros_spring(struct Actor *self)
         return;
     }
     mario->sprite->flags.hold = 0;
-    mario->sprite->animSpeed = 8;
+    mario->sprite->animSpeed = ANIM_SPEED(0.5);
     mario->sprite->flags.mode = ANIM_HOLD_LAST;
     play_sound(SE_BRO_JUMP, -1);
     if (ACTOR_ACTIVE(mario))
@@ -649,7 +649,7 @@ void splash_adv_land_on_luigi(struct Actor *self)
     zLimit = luigi->ofsZ - 12;
     if (TO_PIXELS(mario->posZ) < zLimit)
     {
-        if (luigi->sprite->scaleY == 0x100)
+        if (luigi->sprite->scaleY == FIXED(1))
             play_sound(SE_SOFT_LANDING, -1);
         luigi->sprite->scaleY = DIV(mario->posZ, zLimit);
     }

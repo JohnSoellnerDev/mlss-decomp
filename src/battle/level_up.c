@@ -314,10 +314,10 @@ void level_number_shrink(struct TaskNode *obj)
     {
         affineIndex = gWorld->affine.affineNext--;
         affine = OAM_AFFINE(affineIndex);
-        affine->pa = 0x100 - obj->timer;
+        affine->pa = FIXED(1) - obj->timer;
         affine->pb = 0;
         affine->pc = 0;
-        affine->pd = 0x100 - obj->timer;
+        affine->pd = FIXED(1) - obj->timer;
 
         x = obj->x;
         if (obj->index <= 8)
@@ -857,14 +857,14 @@ void bonus_digits_roll(u8 *digits, u32 level, u16 *statList, u16 *gains, u32 sta
 
     quotient = (s32)(level << 8) / 5;
     if (quotient <= 0xFF)
-        quotient = 0x100;
+        quotient = FIXED(1);
     scale = (scale * quotient) / 256;
     if (j == 1)
-        scale = (((scale - 0x100) * 2) / 3) + 0x100;
+        scale = (((scale - FIXED(1)) * 2) / 3) + FIXED(1);
     if (j == 2)
-        scale = ((scale - 0x100) / 3) + 0x100;
+        scale = ((scale - FIXED(1)) / 3) + FIXED(1);
     if (j == 3)
-        scale = 0x100;
+        scale = FIXED(1);
 
     pick = rand_below(4, mt19937_next()) * 5;
     for (i = 0; i < 5; i++)
@@ -990,7 +990,7 @@ void bonus_roulette_run(struct TaskNode *owner)
     else if (gSys.keys[1].pressed & B_BUTTON)
     {
         PLAY_SPRITE_FROM(cursor, LEVEL_UP_CURSOR_GRABS, SAME_SPRITE, 0xB);
-        cursor->sprite->animSpeed = 0xF0;
+        cursor->sprite->animSpeed = ANIM_SPEED(-1);
         play_sound(SE_MENU_BACK, -1);
         owner->fn = bonus_cursor_ready;
         sound_stop_song(SE_BONUS_ROULETTE);

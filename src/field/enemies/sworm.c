@@ -280,7 +280,7 @@ void sworm_enter_hidden(struct Room *room, struct FieldObj *enemy)
 
 void hoverer_leave(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
-    enemy->posY -= 0x40;
+    enemy->posY -= FIXED(0.25);
 }
 
 void hoverer_enter_wander(struct Room *room, struct FieldObj *enemy)

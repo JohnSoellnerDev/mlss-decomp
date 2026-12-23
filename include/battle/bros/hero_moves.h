@@ -230,12 +230,12 @@
     HERO_RETURN_HOME(luigi, speed)
 
 /* Somebody who was pressed flat grows back, by `step` of 0x100 each frame. */
-#define SPRING_BACK(actor, step)             \
-    if ((actor)->sprite->scaleY <= 0xFF)     \
-    {                                        \
-        (actor)->sprite->scaleY += step;     \
-        if ((actor)->sprite->scaleY > 0x100) \
-            (actor)->sprite->scaleY = 0x100; \
+#define SPRING_BACK(actor, step)                \
+    if ((actor)->sprite->scaleY <= 0xFF)        \
+    {                                           \
+        (actor)->sprite->scaleY += step;        \
+        if ((actor)->sprite->scaleY > FIXED(1)) \
+            (actor)->sprite->scaleY = FIXED(1); \
     }
 
 /* The way to a place near the bro's own one in the battle */
@@ -273,12 +273,12 @@ static inline s32 hit_target(struct Actor *actor, struct Actor *target, u32 hits
     {                                                         \
         if ((hero)->part->status & STATUS_HEAVY)              \
         {                                                     \
-            (hero)->motionSpeed = (heavy) * 0x100 / 100;      \
+            (hero)->motionSpeed = FIXED(heavy) / 100;         \
             (hero)->sprite->animSpeed = (heavy) * 0x10 / 100; \
         }                                                     \
         if ((hero)->part->status & STATUS_LIGHT)              \
         {                                                     \
-            (hero)->motionSpeed = (light) * 0x100 / 100;      \
+            (hero)->motionSpeed = FIXED(light) / 100;         \
             (hero)->sprite->animSpeed = (light) * 0x10 / 100; \
         }                                                     \
     }

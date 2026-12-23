@@ -89,10 +89,10 @@ struct ViewModel
     s8 shadeDark; /* and of one turned away */
 };
 
-#define MODEL_SCALE(pos, model)                 \
-    (pos).x = (pos).x * (model)->scale / 0x100; \
-    (pos).y = (pos).y * (model)->scale / 0x100; \
-    (pos).z = (pos).z * (model)->scaleZ / 0x100
+#define MODEL_SCALE(pos, model)               \
+    (pos).x = (pos).x * (model)->scale / 256; \
+    (pos).y = (pos).y * (model)->scale / 256; \
+    (pos).z = (pos).z * (model)->scaleZ / 256
 
 /* Where the sprite of a face is drawn: by the height of the model (y), over all that is not a model */
 #define MODEL_DRAW_KEY(depth) (((depth) << 14) | 0x80000000)
@@ -244,7 +244,7 @@ void view_model_draw(struct ViewModel *model, u32 *colourCount)
         abY = by - pos[1];
         acX = cx - pos[0];
         acY = cy - pos[1];
-        area = (acY * abX - abY * acX) / 0x100;
+        area = (acY * abX - abY * acX) / 256;
         if (area <= 0)
             continue; /* seen from behind */
 
@@ -416,7 +416,7 @@ void spin_model_draw(struct SpinModel *model, u32 *matrixCount)
         abY = (by - pos[1]) * 248 / 256;
         acX = (cx - pos[0]) * 248 / 256;
         acY = (cy - pos[1]) * 248 / 256;
-        area = (acY * abX - abY * acX) / 0x100;
+        area = (acY * abX - abY * acX) / 256;
         if (area <= 0)
             continue; /* seen from behind */
 
@@ -496,7 +496,7 @@ void cell_grid_step(struct CellGrid *obj)
             s32 b = cellW * (t - FIXED(1)) / 2;
             s32 d = (t + FIXED(1)) * cellH / 2;
 
-            t = (a * d - c * b) / 0x100; /* the determinant */
+            t = (a * d - c * b) / 256; /* the determinant */
 
             d = DIV((d * 31) << 8, t);
             b = DIV((b * -31) << 8, t);

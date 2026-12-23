@@ -129,7 +129,7 @@ void eeker_lob_step_back(struct Actor *obj)
         actor_release(obj->child);
         contact_list_remove(obj);
         PLAY(obj, EEKER_STEPS_BACK);
-        obj->sprite->animSpeed = 0x10;
+        obj->sprite->animSpeed = ANIM_SPEED(1);
         child = actor_spawn(obj->part, SPRITE_EEKER_FLAMES, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY) + 2,
                             TO_PIXELS(obj->baseZ), obj->sprite->oam.flipX, 1);
         obj->child = child;
@@ -208,7 +208,7 @@ void eeker_hit_wait(struct Actor *obj)
             break;
         default:
             PLAY(obj, EEKER_WALKS_HOME);
-            obj->sprite->animSpeed = 0x10;
+            obj->sprite->animSpeed = ANIM_SPEED(1);
             obj->state = enemy_go_home_when_there;
             break;
         }
@@ -308,7 +308,7 @@ s32 eeker_lob(struct Actor *obj)
     if (obj->work.eeker.step == 0)
     {
         obj->work.eeker.step = 3;
-        obj->work.eeker.speed = 0x20;
+        obj->work.eeker.speed = ANIM_SPEED(2);
     }
     obj->work.eeker.animSpeed = obj->work.eeker.speed;
     obj->work.eeker.count = obj->work.eeker.step;
@@ -356,7 +356,7 @@ void eeker_lob_aim(struct Actor *obj)
 void eeker_lob_start(struct Actor *obj)
 {
     PLAY(obj, EEKER_SETS_OFF);
-    obj->sprite->animSpeed = 0x10;
+    obj->sprite->animSpeed = ANIM_SPEED(1);
     obj->state = eeker_lob_approach;
 }
 

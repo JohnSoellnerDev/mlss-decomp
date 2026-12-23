@@ -113,14 +113,14 @@ struct Vector *vector_transform(struct Vector *point, struct Mat4 *matrix)
     return point;
 }
 
-/* Makes v 0x100 (1.0) long. */
+/* Makes v 1.0 (FIXED(1)) long. */
 void vector_normalize(struct Vector *v)
 {
     s32 invLength = DIV(0x10000, SQRT(v->x * v->x + v->y * v->y + v->z * v->z));
 
-    v->x = DIV(v->x * invLength, 0x100);
-    v->y = DIV(v->y * invLength, 0x100);
-    v->z = DIV(v->z * invLength, 0x100);
+    v->x = DIV(v->x * invLength, 256);
+    v->y = DIV(v->y * invLength, 256);
+    v->z = DIV(v->z * invLength, 256);
 }
 
 s32 vector_length(struct Vector *v)
@@ -165,12 +165,12 @@ void vector_zero(struct Vector *v)
     v->z = 0;
 }
 
-/* scale: 0x100 = 1.0 */
+/* scale: FIXED(1) leaves v as it is */
 struct Vector *vector_scale(struct Vector *v, s32 scale)
 {
-    v->x = DIV(v->x * scale, 0x100);
-    v->y = DIV(v->y * scale, 0x100);
-    v->z = DIV(v->z * scale, 0x100);
+    v->x = DIV(v->x * scale, 256);
+    v->y = DIV(v->y * scale, 256);
+    v->z = DIV(v->z * scale, 256);
     return v;
 }
 

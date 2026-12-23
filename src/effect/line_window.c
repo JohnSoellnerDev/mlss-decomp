@@ -115,18 +115,18 @@ void line_window_draw_polygon(struct Vec2 *points, s32 count)
         points++;
         if (from->y < to->y)
         {
-            x0 = from->x / 256;
-            y0 = from->y / 256;
-            x1 = to->x / 256;
-            y1 = to->y / 256;
+            x0 = TO_PIXELS(from->x);
+            y0 = TO_PIXELS(from->y);
+            x1 = TO_PIXELS(to->x);
+            y1 = TO_PIXELS(to->y);
             ends = line;
         }
         else
         {
-            x0 = to->x / 256;
-            y0 = to->y / 256;
-            x1 = from->x / 256;
-            y1 = from->y / 256;
+            x0 = TO_PIXELS(to->x);
+            y0 = TO_PIXELS(to->y);
+            x1 = TO_PIXELS(from->x);
+            y1 = TO_PIXELS(from->y);
             ends = line + 1;
         }
         if (y1 > 0 && y0 < SCREEN_HEIGHT)

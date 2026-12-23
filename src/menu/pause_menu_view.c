@@ -99,13 +99,13 @@ void tween_move_to(struct PauseMenu *menu, u8 index, u32 mode, u32 relative, s32
     dy = menu->tweens[index].startY - menu->tweens[index].endY;
     dxPixels = TO_PIXELS(dx);
     dyPixels = TO_PIXELS(dy);
-    if (dx < -0x1000 || dx > 0x1000 || dy < -0x1000 || dy > 0x1000)
+    if (dx < -PIXELS(16) || dx > PIXELS(16) || dy < -PIXELS(16) || dy > PIXELS(16))
     {
         dx = dxPixels;
         dy = dyPixels;
     }
     angle = arc_tan2(dy, dx);
-    menu->tweens[index].angle = ROUND_DIV(angle, 0x100);
+    menu->tweens[index].angle = ROUND_DIV(angle, 256);
     if (mode == TWEEN_AT_SPEED)
     {
         s16 moveSpeed;
@@ -156,8 +156,8 @@ u8 tween_step(struct PauseMenu *menu, u8 index)
                 menu->tweens[index].startY +
                 DIV((menu->tweens[index].endY - menu->tweens[index].startY) * menu->tweens[index].frame,
                     menu->tweens[index].duration);
-            menu->tweens[index].sprite->x = menu->tweens[index].x / 256;
-            menu->tweens[index].sprite->y = menu->tweens[index].y / 256;
+            menu->tweens[index].sprite->x = TO_PIXELS(menu->tweens[index].x);
+            menu->tweens[index].sprite->y = TO_PIXELS(menu->tweens[index].y);
             if (menu->tweens[index].frame >= menu->tweens[index].duration)
             {
                 menu->tweens[index].duration = 0;
@@ -171,8 +171,8 @@ u8 tween_step(struct PauseMenu *menu, u8 index)
         {
             menu->tweens[index].x += menu->tweens[index].velX;
             menu->tweens[index].y += menu->tweens[index].velY;
-            menu->tweens[index].sprite->x = menu->tweens[index].x / 256;
-            menu->tweens[index].sprite->y = menu->tweens[index].y / 256;
+            menu->tweens[index].sprite->x = TO_PIXELS(menu->tweens[index].x);
+            menu->tweens[index].sprite->y = TO_PIXELS(menu->tweens[index].y);
             done = 0;
             if ((menu->tweens[index].endX >= menu->tweens[index].startX &&
                  menu->tweens[index].endX - ONE_PIXEL <= menu->tweens[index].x) ||
@@ -180,7 +180,7 @@ u8 tween_step(struct PauseMenu *menu, u8 index)
                  menu->tweens[index].endX + ONE_PIXEL >= menu->tweens[index].x))
             {
                 menu->tweens[index].x = menu->tweens[index].endX;
-                menu->tweens[index].sprite->x = menu->tweens[index].x / 256;
+                menu->tweens[index].sprite->x = TO_PIXELS(menu->tweens[index].x);
                 done = 1;
             }
             if ((menu->tweens[index].endY >= menu->tweens[index].startY &&
@@ -189,7 +189,7 @@ u8 tween_step(struct PauseMenu *menu, u8 index)
                  menu->tweens[index].endY + ONE_PIXEL >= menu->tweens[index].y))
             {
                 menu->tweens[index].y = menu->tweens[index].endY;
-                menu->tweens[index].sprite->y = menu->tweens[index].y / 256;
+                menu->tweens[index].sprite->y = TO_PIXELS(menu->tweens[index].y);
                 done |= 2;
             }
             if (done == 3)

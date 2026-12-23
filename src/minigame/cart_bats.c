@@ -56,9 +56,9 @@ u32 cart_ground_bat_update(struct CartObj *obj, void *view, s16 gravity, u32 unu
             if (--obj->u.mover.timer < 0)
             {
                 if (obj->pos.x > gCartGame->mario->pos.x)
-                    obj->speedX = 0x200;
+                    obj->speedX = FIXED(2);
                 else
-                    obj->speedX = -0x200;
+                    obj->speedX = -FIXED(2);
                 obj->speedY = 0;
                 obj->state = GROUND_BAT_KNOCKED;
             }
@@ -95,9 +95,9 @@ u32 cart_ground_bat_update(struct CartObj *obj, void *view, s16 gravity, u32 unu
                 if (obj->pos.y >= PIXELS(tile_ring_ground_y(view, obj->pos.x)) - PIXELS(16))
                 {
                     if (obj->pos.x > gCartGame->mario->pos.x)
-                        obj->speedX = -0x190;
+                        obj->speedX = -FIXED(1.5625);
                     else
-                        obj->speedX = 0x190;
+                        obj->speedX = FIXED(1.5625);
                     obj->speedY = 0;
                     obj->state = GROUND_BAT_GLIDE;
                 }
@@ -232,9 +232,9 @@ u32 cart_homing_bat_update(struct CartObj *obj, u32 unused, u16 gravity, s32 *sc
             {
                 /* 2 px a frame away from Mario */
                 if (obj->pos.x > gCartGame->mario->pos.x)
-                    obj->speedX = 0x200;
+                    obj->speedX = FIXED(2);
                 else
-                    obj->speedX = -0x200;
+                    obj->speedX = -FIXED(2);
                 obj->accelX = 0;
                 obj->speedY = 0;
                 if (cart_obj_get_sprite(obj) != NULL)

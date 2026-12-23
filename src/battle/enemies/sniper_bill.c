@@ -103,7 +103,7 @@ void sniper_bill_fire_shoot(struct Actor *obj)
         if (obj->dy == SNIPER_SHOT_FAST)
         {
             shot->state = sniper_shot_fly_fast;
-            shot->u.dx = 0x40;
+            shot->u.dx = FIXED(0.25);
         }
         else
         {
@@ -148,7 +148,7 @@ void sniper_bill_fire_fly(struct Actor *obj)
     s32 lineDY = obj->work.line.homeY - obj->targetY;
 
     if (obj->dy != SNIPER_SHOT_FAST)
-        obj->u.dx += 0x10;
+        obj->u.dx += FIXED(0.0625);
     else
         obj->u.dx += 0x13;
     obj->posX -= obj->u.dx;
@@ -226,7 +226,7 @@ s32 sniper_bill_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 face)
     obj->targetX = obj->work.line.homeX;
     obj->targetY = obj->work.line.homeY;
     obj->flags.absTarget = 1;
-    obj->motionSpeed = 0x300;
+    obj->motionSpeed = FIXED(3);
     obj->motionStart = missed;
     start_motion(obj);
     PLAY(obj, SNIPER_BILL_WALKS_HOME);
@@ -244,7 +244,7 @@ void sniper_bill_gun_wait(struct Actor *obj)
 void sniper_bill_fire_return(struct Actor *obj)
 {
     if (obj->dy != SNIPER_SHOT_FAST)
-        obj->u.dx += 0x10;
+        obj->u.dx += FIXED(0.0625);
     else
         obj->u.dx += 0x13;
     obj->posX -= obj->u.dx;
@@ -269,7 +269,7 @@ void sniper_bill_fire_lean(struct Actor *obj)
 /* dy tells the two attacks apart (enum SniperShot). line.home is where the Bill stands. */
 s32 sniper_bill_fire_slow(struct Actor *obj)
 {
-    obj->u.dx = 0x100;
+    obj->u.dx = FIXED(1);
     obj->targetX = obj->target->part->homeX;
     obj->targetY = obj->target->part->homeY;
     obj->work.line.homeX = obj->posX;
@@ -281,7 +281,7 @@ s32 sniper_bill_fire_slow(struct Actor *obj)
 
 s32 sniper_bill_fire_fast(struct Actor *obj)
 {
-    obj->u.dx = 0x100;
+    obj->u.dx = FIXED(1);
     obj->targetX = obj->target->part->homeX;
     obj->targetY = obj->target->part->homeY;
     obj->work.line.homeX = obj->posX;

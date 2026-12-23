@@ -261,8 +261,8 @@ void fawful_dive_circle(struct Actor *obj)
     tgtY = part->homeY;
     tgtH = part->homeZ + PIXELS(72);
     obj->posY = tgtY;
-    obj->posX = tgtX + COSINE(obj->timer / 0x100) * 144;
-    obj->posZ = tgtH + SINE(obj->timer / 0x100) * 72;
+    obj->posX = tgtX + COSINE(obj->timer / 256) * 144;
+    obj->posZ = tgtH + SINE(obj->timer / 256) * 72;
     now = obj->timer;
     if (now > ANGLE_TO_SPIN(0x80))
         obj->work.rounds.halfway = 1;
@@ -311,7 +311,7 @@ void fawful_dive_knocked_up(struct Actor *obj)
         s32 dX = PIXELS(obj->u.dx) - obj->targetX;               \
         s32 dY = PIXELS(obj->dy) - obj->targetY;                 \
         s32 dH = PIXELS(obj->dh + 8) - obj->targetZ;             \
-        s32 unit = 0x100;                                        \
+        s32 unit = FIXED(1);                                     \
         s32 i = 0;                                               \
                                                                  \
         while (node != NULL)                                     \
@@ -509,9 +509,8 @@ void fawful_beams_shoot(struct Actor *obj)
 /* The end of the beam at its angle on the circle it moves on */
 static inline void beam_end_on_ring(struct Actor *beam)
 {
-    beam->u.dx =
-        beam->work.ring.centerX + COSINE(beam->work.ring.angle / 0x100) * beam->work.ring.radius / 256;
-    beam->dy = beam->work.ring.centerY - SINE(beam->work.ring.angle / 0x100) * beam->work.ring.radius / 256;
+    beam->u.dx = beam->work.ring.centerX + COSINE(beam->work.ring.angle / 256) * beam->work.ring.radius / 256;
+    beam->dy = beam->work.ring.centerY - SINE(beam->work.ring.angle / 256) * beam->work.ring.radius / 256;
 }
 
 static inline void fawful_beams_stop(struct Actor *obj, struct Actor *flashA, struct Actor *flashB)
@@ -730,8 +729,8 @@ void fawful_ring_wait(struct Actor *obj)
 /* Puts a ball of the ring at its angle on an ellipse that is a third as high as it is wide. */
 static inline void ring_ball_place(struct Actor *obj, s32 radius)
 {
-    obj->posX = obj->targetX + COSINE(obj->work.orbs.angle / 0x100) * radius;
-    obj->posY = obj->targetY - SINE(obj->work.orbs.angle / 0x100) * (radius / 3);
+    obj->posX = obj->targetX + COSINE(obj->work.orbs.angle / 256) * radius;
+    obj->posY = obj->targetY - SINE(obj->work.orbs.angle / 256) * (radius / 3);
 }
 
 static inline void ring_ball_turn(struct Actor *obj, s32 faster)

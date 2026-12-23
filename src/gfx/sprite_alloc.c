@@ -7,6 +7,7 @@
 #include "gfx/sprite_alloc.h"
 #include "gfx/sprite_draw.h"
 #include "struct/anim_set.h"
+#include "struct/map_units.h"
 #include "struct/obj_list_head.h"
 #include "struct/sprite.h"
 #include "struct/sys.h"
@@ -123,10 +124,10 @@ static inline void init_sprite(struct Sprite *obj)
     obj->oam.sizeFixed = 1;
     obj->x = SCREEN_WIDTH / 2;
     obj->y = SCREEN_HEIGHT / 2;
-    obj->scaleX = 0x100;
-    obj->scaleY = 0x100;
-    obj->stretchX = 0x100;
-    obj->stretchY = 0x100;
+    obj->scaleX = FIXED(1);
+    obj->scaleY = FIXED(1);
+    obj->stretchX = FIXED(1);
+    obj->stretchY = FIXED(1);
     obj->flags.hidden = 1;
 }
 

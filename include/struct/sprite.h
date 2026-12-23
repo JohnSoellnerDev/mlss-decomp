@@ -223,7 +223,6 @@ static inline void sprite_set_priorities(struct Sprite *sprite, u32 prio)
 #define FRAME_ENDS(sprite) ((sprite)->frameTime <= (sprite)->animSpeed)
 
 /* Sprite.animSpeed is 1/16 of the normal speed, Sprite.scaleX and scaleY are 8.8. */
-#define ANIM_SPEED(n) ((n) * 16)
-#define SPRITE_FULL_SCALE 0x100
+#define ANIM_SPEED(n) ((s32)((n) * 16))
 
 #endif /* GUARD_STRUCT_SPRITE_H */

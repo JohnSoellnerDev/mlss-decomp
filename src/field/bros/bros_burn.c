@@ -41,7 +41,7 @@ void bros_start_burn(struct Room *room)
     bro_set_sprite(room->front, BRO_SPRITE_LUIGI_GETS_BURNT);
     room->back->state = OBJ_STATE_TURN_PLAY;
     bro_set_sprite(room->back, BRO_SPRITE_MARIO_HAND);
-    room->front->animSpeed = room->front->sprite->animSpeed = 8;
+    room->front->animSpeed = room->front->sprite->animSpeed = ANIM_SPEED(0.5);
     play_sound(SOUND_FIRE_CHARGE, -1);
 }
 
@@ -165,7 +165,7 @@ void bros_step_burn(struct Room *room)
         if (--room->timer == 0)
         {
             room->front->dir += 4;
-            obj_jump_at_speed(room->front, 0x27A, DEFAULT_GRAVITY, -1);
+            obj_jump_at_speed(room->front, FIXED(2.48), DEFAULT_GRAVITY, -1);
             room->front->state = OBJ_STATE_PLAY;
             BROS_NEXT_ACTION(room->front, room->back);
         }

@@ -292,8 +292,8 @@ void cyclone_bros_flatten(struct Actor *self)
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     path_advance_flagged(mario);
-    /* 0x100 is normal size */
-    mario->sprite->scaleY = 0x110 - mario->progress / 0x40;
+    /* FIXED(1) is normal size */
+    mario->sprite->scaleY = FIXED(1.0625) - mario->progress / 0x40;
     if (mario->flags.arrived)
     {
         play_sound(SE_BRO_JUMP, -1);
@@ -303,7 +303,7 @@ void cyclone_bros_flatten(struct Actor *self)
             SET_JUMP_ARC(luigi, 60, FIXED(3.6));
         }
         HERO_PLAY_LOOP(luigi, HAMMER_WAIT, SPRITE_LUIGI_HAMMER);
-        mario->sprite->scaleY = 0x100;
+        mario->sprite->scaleY = FIXED(1);
         HERO_PLAY_LOOP(mario, CYCLONE_SPIN, SPRITE_MARIO_CYCLONE);
         effect_spawn_at(EFFECT_BOUNCE, POS_PX(mario), mario);
         mario->work.press.hits = 0;
@@ -407,7 +407,7 @@ void cyclone_bros_wind_up(struct Actor *self)
         body_speed_reset(mario, luigi, target);
         bros_undim_background();
         hero_hide_button(mario);
-        luigi->posZ = mario->posZ - ((0x100 - mario->sprite->scaleY) << 4);
+        luigi->posZ = mario->posZ - ((FIXED(1) - mario->sprite->scaleY) << 4);
         PLAY_SPRITE_FROM(luigi, mario->sprite->anim, SPRITE_LUIGI_CYCLONE, mario->sprite->frame);
         luigi->sprite->flags.mode = ANIM_LOOP;
         self->state = cyclone_bros_unroll;
@@ -422,11 +422,11 @@ void cyclone_bros_unroll(struct Actor *self)
 
     if (mario->sprite->scaleY <= 0xFF)
     {
-        mario->sprite->scaleY += 0x10;
+        mario->sprite->scaleY += FIXED(0.0625);
         luigi->posZ += ONE_PIXEL; /* 1 pixel */
-        if (mario->sprite->scaleY > 0x100)
+        if (mario->sprite->scaleY > FIXED(1))
         {
-            mario->sprite->scaleY = 0x100;
+            mario->sprite->scaleY = FIXED(1);
             luigi->posZ = 0;
         }
     }
@@ -558,8 +558,8 @@ void cyclone_bros_pick_next(struct Actor *self)
 
     if (mario->work.vars[1] != 0)
         hero_show_button(luigi, mario->work.vars[1], 0, -48, BUTTON_TAP);
-    mario->u.dx = mario->u.dx * 0xE6 / 0x100;
-    mario->dy = mario->dy * 0xE6 / 0x100;
+    mario->u.dx = mario->u.dx * 0xE6 / 256;
+    mario->dy = mario->dy * 0xE6 / 256;
     mario->posX += mario->u.dx;
     luigi->posX = mario->posX;
     mario->posY += mario->dy;
@@ -595,9 +595,9 @@ void cyclone_bros_slow_down(struct Actor *self)
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     struct Actor *target = self->target;
     s32 stopX = mario->baseX + PIXELS(60);
-    s32 pull = (target->baseX - stopX) * 25 / 0x100;
+    s32 pull = (target->baseX - stopX) * 25 / 256;
 
-    mario->u.dx = mario->u.dx * 0xE6 / 0x100;
+    mario->u.dx = mario->u.dx * 0xE6 / 256;
     if (pull < mario->u.dx)
         mario->u.dx = (mario->u.dx + pull) / 2;
     mario->posX += mario->u.dx;

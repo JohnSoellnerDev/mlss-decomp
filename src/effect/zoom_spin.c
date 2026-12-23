@@ -155,12 +155,12 @@ void zoom_spin_end_vblank(void)
                     half *= 2;                                                                    \
                 oldY = attr0 & 0xFF;                                                              \
                 dy = SCREEN_HEIGHT / 2 - ((attr0 & 0xFF) + half);                                 \
-                y = (centre) - (dy * (slope)) / 0x100 - half;                                     \
+                y = (centre) - (dy * (slope)) / 256 - half;                                       \
                 if (mode != 0)                                                                    \
                 {                                                                                 \
                     oam->attr0 = (attr0 & 0xFF00) | OAM_Y(y);                                     \
                     matrix = &oamBase[((attr1.v >> 9) & 0x1F) * 4];                               \
-                    matrix[3].affine = matrix[3].affine * scale / 0x100;                          \
+                    matrix[3].affine = matrix[3].affine * scale / 256;                            \
                 }                                                                                 \
                 else                                                                              \
                 {                                                                                 \
@@ -232,7 +232,7 @@ void zoom_spin_task(struct TaskNode *task)
     lowerLayers = task->index >> 4;
     speed = task->y;
     task->x += speed;
-    angle = task->x / 0x100;
+    angle = TO_PIXELS(task->x);
     if ((speed > 0 && angle >= 0x40) || (speed < 0 && angle <= 0))
     {
         set_irq_callback(2, zoom_spin_end_vblank);
@@ -241,9 +241,9 @@ void zoom_spin_task(struct TaskNode *task)
     }
     sine = SINE(angle);
     cosine = COSINE(angle);
-    top = ((FIXED(1) - cosine - sine) * (SCREEN_HEIGHT / 2)) / 0x100;
-    rows = ((cosine + FIXED(1) - sine) * (SCREEN_HEIGHT / 2)) / 0x100;
-    upperStep = DIV(FIXED(1) * 0x100, cosine) - FIXED(1);
+    top = ((FIXED(1) - cosine - sine) * (SCREEN_HEIGHT / 2)) / 256;
+    rows = ((cosine + FIXED(1) - sine) * (SCREEN_HEIGHT / 2)) / 256;
+    upperStep = DIV(FIXED(1) * 256, cosine) - FIXED(1);
     dst = (u32 *)gWorkBuf->lines.scroll[gWorld->displayFlags.lineBuffer];
     hofs0 = REG_BUF_BG0HOFS;
     hofs1 = REG_BUF_BG1HOFS;
@@ -255,21 +255,21 @@ void zoom_spin_task(struct TaskNode *task)
     vofs3 = REG_BUF_BG3VOFS;
     for (line = 0; line < rows; line++)
     {
-        shift = ((line - top) * upperStep) / 0x100 - top;
+        shift = ((line - top) * upperStep) / 256 - top;
         SCROLL_LINE(upperLayers);
     }
-    lowerStep = DIV(FIXED(1) * 0x100, sine) - FIXED(1);
+    lowerStep = DIV(FIXED(1) * 256, sine) - FIXED(1);
     for (; line < SCREEN_HEIGHT; line++)
     {
-        shift = ((line - rows) * lowerStep) / 0x100 - rows;
+        shift = ((line - rows) * lowerStep) / 256 - rows;
         SCROLL_LINE(lowerLayers);
     }
     oamBase = (struct OamEntry *)gSys.oam[gSys.oamBank];
     oam = oamBase;
     if (speed > 0)
-        ZOOM_SPRITES(lowerStep, ((cosine + FIXED(1)) * (SCREEN_HEIGHT / 2)) / 0x100, sine)
+        ZOOM_SPRITES(lowerStep, ((cosine + FIXED(1)) * (SCREEN_HEIGHT / 2)) / 256, sine)
     else
-        ZOOM_SPRITES(upperStep, ((FIXED(1) - sine) * (SCREEN_HEIGHT / 2)) / 0x100, cosine)
+        ZOOM_SPRITES(upperStep, ((FIXED(1) - sine) * (SCREEN_HEIGHT / 2)) / 256, cosine)
 }
 
 /* The same with the layers of the two pages swapped. */

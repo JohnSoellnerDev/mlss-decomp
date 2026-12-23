@@ -130,7 +130,7 @@ void quat_normalize(s32 *quat)
     if (len != 0)
     {
         for (i = 0; i < 4; i++)
-            quat[i] = (quat[i] << 16) / len / 0x100;
+            quat[i] = (quat[i] << 16) / len / 256;
     }
 }
 
@@ -150,9 +150,9 @@ void swing_rotate(struct Swing *swing, u8 angle, s32 *outX, s32 *outY, s32 *outZ
     s32 midY;
     s32 midZ;
 
-    ax = (swing->axis[0] * SINE(angle >> 1)) / 0x100;
-    ay = (swing->axis[1] * SINE(angle >> 1)) / 0x100;
-    az = (swing->axis[2] * SINE(angle >> 1)) / 0x100;
+    ax = (swing->axis[0] * SINE(angle >> 1)) / 256;
+    ay = (swing->axis[1] * SINE(angle >> 1)) / 256;
+    az = (swing->axis[2] * SINE(angle >> 1)) / 256;
     cosine = COSINE(angle >> 1);
     x = -ax;
     y = -ay;
@@ -161,9 +161,9 @@ void swing_rotate(struct Swing *swing, u8 angle, s32 *outX, s32 *outY, s32 *outZ
     midY = cosine * swing->arm[1] - x * swing->arm[2] + z * swing->arm[0];
     midZ = cosine * swing->arm[2] + x * swing->arm[1] - y * swing->arm[0];
     midW = -x * swing->arm[0] - y * swing->arm[1] - z * swing->arm[2];
-    x = (midW * ax + midX * cosine + midY * az - midZ * ay) / 0x100;
-    y = (midW * ay - midX * az + midY * cosine + midZ * ax) / 0x100;
-    z = (midW * az + midX * ay - midY * ax + midZ * cosine) / 0x100;
+    x = (midW * ax + midX * cosine + midY * az - midZ * ay) / 256;
+    y = (midW * ay - midX * az + midY * cosine + midZ * ax) / 256;
+    z = (midW * az + midX * ay - midY * ax + midZ * cosine) / 256;
     *outX = (x * swing->scale[0]) / 0x10000;
     *outY = (y * swing->scale[1]) / 0x10000;
     *outZ = (z * swing->scale[2]) / 0x10000;
@@ -178,7 +178,7 @@ void vec3_normalize(s32 *vec)
     if (len != 0)
     {
         for (i = 0; i < 3; i++)
-            vec[i] = (vec[i] << 16) / len / 0x100;
+            vec[i] = (vec[i] << 16) / len / 256;
     }
 }
 
@@ -204,10 +204,10 @@ void quat_mul_vec(s32 *q, s32 vx, s32 vy, s32 vz)
     s32 qz = q[2];
     s32 qw = q[3];
 
-    q[0] = (qw * vx + qy * vz - qz * vy) / 0x100;
-    q[1] = (qw * vy - qx * vz + qz * vx) / 0x100;
-    q[2] = (qw * vz + qx * vy - qy * vx) / 0x100;
-    q[3] = (-qx * vx - qy * vy - qz * vz) / 0x100;
+    q[0] = (qw * vx + qy * vz - qz * vy) / 256;
+    q[1] = (qw * vy - qx * vz + qz * vx) / 256;
+    q[2] = (qw * vz + qx * vy - qy * vx) / 256;
+    q[3] = (-qx * vx - qy * vy - qz * vz) / 256;
 }
 
 /* q = q * p */
@@ -219,10 +219,10 @@ void quat_mul(s32 *q, s32 *p)
     s32 qw = q[3];
     s32 px = p[0];
 
-    q[0] = (px * qw + p[3] * qx + p[2] * qy - p[1] * qz) / 0x100;
-    q[1] = (qw * p[1] - qx * p[2] + qy * p[3] + qz * px) / 0x100;
-    q[2] = (qw * p[2] + qx * p[1] - qy * px + qz * p[3]) / 0x100;
-    q[3] = (qw * p[3] - qx * px - qy * p[1] - qz * p[2]) / 0x100;
+    q[0] = (px * qw + p[3] * qx + p[2] * qy - p[1] * qz) / 256;
+    q[1] = (qw * p[1] - qx * p[2] + qy * p[3] + qz * px) / 256;
+    q[2] = (qw * p[2] + qx * p[1] - qy * px + qz * p[3]) / 256;
+    q[3] = (qw * p[3] - qx * px - qy * p[1] - qz * p[2]) / 256;
 }
 
 u32 *quat_set(u32 *rec, u32 w0, u32 w1, u32 w2, u32 w3)

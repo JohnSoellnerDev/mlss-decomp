@@ -142,7 +142,7 @@ void queen_bean_punch_land(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         PLAY_ONCE(obj, QUEEN_BEAN_FIST_LANDS + obj->part->enemyState);
-        obj->sprite->animSpeed = 0x10;
+        obj->sprite->animSpeed = ANIM_SPEED(1);
         effect_spawn_at(obj->part->enemyState != QUEEN_BEAN_FAR_ARM ? EFFECT_QUEEN_BEAN_PUNCH_LANDS_NEAR
                                                                     : EFFECT_QUEEN_BEAN_PUNCH_LANDS_FAR,
                         BASE_PX(obj), obj);
@@ -311,7 +311,7 @@ s32 queen_bean_punch_on_hammer(struct Actor *obj, struct Actor *bro, s32 face)
         part->body.mode.hurt = 1;
         part->body.touchFlags.skipHurt = 1;
         obj->state = queen_bean_punch_go_home;
-        obj->sprite->animSpeed = 0x10;
+        obj->sprite->animSpeed = ANIM_SPEED(1);
         return CONTACT_PARRIED;
     }
     return hit;

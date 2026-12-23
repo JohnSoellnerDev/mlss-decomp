@@ -357,7 +357,7 @@ void thunder_bros_mario_bounce(struct Actor *self)
 
     if (luigi->posZ < luigi->baseZ && luigi->posZ < mario->posZ + PIXELS(mario->ofsZ))
     {
-        if (mario->sprite->scaleY == 0x100)
+        if (mario->sprite->scaleY == FIXED(1))
         {
             THUNDER_PLAY_ONCE(luigi, LUIGI_THUNDER_STAND);
             HERO_PLAY_LOOP(mario, MARIO_THUNDER_SHOCKED, SPRITE_MARIO_THUNDER);
@@ -390,10 +390,10 @@ void thunder_bros_weak_hit(struct Actor *self)
     PUT_AT_ACTOR(luigi->child, luigi);
     if (mario->sprite->scaleY <= 0xFF)
     {
-        mario->sprite->scaleY += 0x10;
+        mario->sprite->scaleY += FIXED(0.0625);
         if (mario->sprite->scaleY > 0xFF)
         {
-            mario->sprite->scaleY = 0x100;
+            mario->sprite->scaleY = FIXED(1);
             HERO_STAND(mario);
         }
     }
@@ -477,10 +477,10 @@ void thunder_bros_high_rise(struct Actor *self)
 
     if (mario->sprite->scaleY <= 0xFF)
     {
-        mario->sprite->scaleY += 0x10;
+        mario->sprite->scaleY += FIXED(0.0625);
         if (mario->sprite->scaleY > 0xFF)
         {
-            mario->sprite->scaleY = 0x100;
+            mario->sprite->scaleY = FIXED(1);
             HERO_STAND(mario);
         }
     }

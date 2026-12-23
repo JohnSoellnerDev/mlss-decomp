@@ -139,7 +139,7 @@ void boo_swoop_hover(struct Actor *obj)
     s32 dy;
     s32 steps;
 
-    height = obj->baseZ + gSineTable[(obj->timer * 4) & 0xFF] / 0x100;
+    height = obj->baseZ + gSineTable[(obj->timer * 4) & 0xFF] / 256;
     obj->baseZ = height;
     obj->posZ = height;
     if (--obj->timer == 0)
@@ -152,13 +152,13 @@ void boo_swoop_hover(struct Actor *obj)
         obj->vy = obj->baseY;
         dx = obj->targetX - obj->baseX;
         dy = obj->targetY - obj->baseY;
-        steps = SQRT(dx * dx + dy * dy) / 0x100;
+        steps = SQRT(dx * dx + dy * dy) / 256;
         SET_ARC_CURVE(obj, obj->baseZ / (steps * steps))
         obj->u.dx = TO_PIXELS(dx);
         obj->dy = TO_PIXELS(dy);
         obj->dh = steps;
         obj->dhStep = 0;
-        obj->timer = 0x100;
+        obj->timer = 256;
         PLAY(obj, BOO_SWOOPS);
         contact_list_add_enemy(obj);
         obj->handlers[CONTACT_BODY] = boo_swoop_on_bro;
@@ -210,12 +210,12 @@ void boo_swoop_fly(struct Actor *obj)
     /* x, y move linearly with progress; height is level * (progress - apex)^2 */
     obj->posX = (obj->u.dx * *(progress = &obj->dhStep)) / *(apex = &obj->dh) + obj->vx;
     obj->posY = (obj->dy * *progress) / *apex + obj->vy;
-    fromApex = *progress / 0x100 - *apex;
+    fromApex = *progress / 256 - *apex;
     dist = fromApex * fromApex;
     obj->posZ = obj->work.swoop.curve * dist;
     obj->timer += 20;
     *progress += obj->timer;
-    dist = *progress / 0x100;
+    dist = *progress / 256;
     if (dist > *apex * 2)
     {
         obj->posX = obj->targetX = PIXELS(256);
@@ -510,7 +510,7 @@ void boo_ambush_come_back(struct Actor *obj)
         obj->posZ = targetZ;
         obj->baseZ = targetZ;
         PLAY(obj, BOO_FLIES);
-        path_set_end(obj, HOME_PX(part), 0x100);
+        path_set_end(obj, HOME_PX(part), FIXED(1));
         path_set_speed(obj, FIXED(3));
         sound_stop_song(SE_ENEMY_STRIKE);
         obj->state = boo_ambush_end;

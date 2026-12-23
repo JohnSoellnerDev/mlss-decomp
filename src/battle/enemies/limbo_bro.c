@@ -145,7 +145,7 @@ void limbo_bro_light_burn(struct Actor *obj)
         actor_release(child);
         sound_stop_song(SE_WHIRR);
         part = obj->part;
-        path_set_end(obj, HOME_PX(part), 0x100);
+        path_set_end(obj, HOME_PX(part), FIXED(1));
         path_set_speed(obj, FIXED(3));
         play_sound(SE_ENEMY_WALK, -1);
         obj->state = limbo_bro_light_end;

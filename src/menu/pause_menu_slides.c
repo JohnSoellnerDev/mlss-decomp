@@ -122,9 +122,9 @@ u32 pause_layer_step(struct PauseMenu *menu, struct BgLayer *layer, u8 bg)
         layer->pos = layer->end;
         if (layer->on)
         {
-            if (layer->pos == 0 && (*(disp = &menu->dispcnt) & (0x100 << bg)))
+            if (layer->pos == 0 && (*(disp = &menu->dispcnt) & (DISPCNT_BG0_ON << bg)))
             {
-                *disp -= 0x100 << bg;
+                *disp -= DISPCNT_BG0_ON << bg;
                 layer->state = LAYER_RESTS;
                 result = 1;
                 break;
@@ -133,7 +133,7 @@ u32 pause_layer_step(struct PauseMenu *menu, struct BgLayer *layer, u8 bg)
         else
         {
             disp = &menu->dispcnt;
-            *disp |= 0x100 << bg;
+            *disp |= DISPCNT_BG0_ON << bg;
             layer->on = 1;
         }
         (&REG_BUF_BG0CNT)[bg] = ((layer->charBase >> 11) << 8) | 2 | ((bank >> 14) << 2);

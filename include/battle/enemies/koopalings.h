@@ -32,10 +32,10 @@ enum KoopalingAction
     KOOPALING_STANDS_AGAIN = 7
 };
 
-#define GO_HOME(obj, speed)                             \
-    {                                                   \
-        path_set_end(obj, HOME_PX((obj)->part), 0x100); \
-        path_set_speed(obj, speed);                     \
+#define GO_HOME(obj, speed)                                \
+    {                                                      \
+        path_set_end(obj, HOME_PX((obj)->part), FIXED(1)); \
+        path_set_speed(obj, speed);                        \
     }
 
 /* Moves an object from where it appeared, in pixels. */

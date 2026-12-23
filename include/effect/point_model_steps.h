@@ -113,10 +113,10 @@ static inline void point_charge(struct PointModel *obj)
 
     MODEL_DRAW_ONE(obj, sprite, data);
     size += growth;
-    if (size > 0x180)
+    if (size > FIXED(1.5))
         growth--;
     if (growth < 0 && size <= 0xFF)
-        size = 0x100;
+        size = FIXED(1);
     MODEL_SIZE_SPRITE(sprite, size);
     data = obj->data;
     *data++ = size;
@@ -150,7 +150,7 @@ static inline void point_bounce(struct PointModel *obj)
 
     MODEL_DRAW_ONE_AT(obj, obj->sprite, data, 0, offsetY);
     offsetY += speedY;
-    speedY += 0x40;
+    speedY += FIXED(0.25);
     if (offsetY > 0)
     {
         offsetY = 0;
@@ -177,7 +177,7 @@ static inline void point_bounce_away(struct PointModel *obj, s32 turnSpeed)
     MODEL_DRAW_ONE_AT(obj, sprite, data, offsetX, offsetY);
     offsetX += speedX;
     offsetY += speedY;
-    speedY += 0x40;
+    speedY += FIXED(0.25);
     if (offsetY > 0)
     {
         speedX /= 2;
@@ -368,9 +368,9 @@ static inline void point_fly_turning(struct PointModel *obj, s32 gravity, s32 tu
         zoom += zoomSpeed;                   \
         spin -= 3;                           \
         size += 8;                           \
-        if (size > 0x200)                    \
+        if (size > FIXED(2))                 \
         {                                    \
-            size = 0x200;                    \
+            size = FIXED(2);                 \
         }                                    \
         MODEL_SIZE_SPRITE(sprite, size);     \
         data = obj->data;                    \
@@ -487,10 +487,10 @@ static inline void point_fly_turning(struct PointModel *obj, s32 gravity, s32 tu
             y += offsetY;                           \
         });                                         \
         zoom += zoomSpeed;                          \
-        zoomSpeed -= 0x14;                          \
+        zoomSpeed -= FIXED(0.08);                   \
         spin += 1;                                  \
         offsetY += speedY;                          \
-        speedY += 0x60;                             \
+        speedY += FIXED(0.375);                     \
         data = obj->data;                           \
         *data++ = zoom;                             \
         *data++ = zoomSpeed;                        \
@@ -539,9 +539,9 @@ static inline void model_spray(struct PointModel *obj)
         x = offsetX + x;
         y += offsetY;
     });
-    zoom += 0x400;
+    zoom += FIXED(4);
     offsetY += speedY;
-    speedY += 0x60;
+    speedY += FIXED(0.375);
     shrink += shrinkSpeed;
     shrinkSpeed++;
     MODEL_SIZE_SPRITE(sprite, 0xA0 - shrink);

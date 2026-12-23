@@ -133,7 +133,7 @@ s32 contact_face(struct Actor *obj, struct Actor *other);
                       (obj)->targetY - (obj)->baseY, groundH - (obj)->baseZ, rise, speed, FIXED(0.99), NULL)
 
 /* Slows a speed down by factor / 256. The factor 0x100, which changes nothing, occurs too. */
-#define DAMP(speed, factor) (speed) = (speed) * (factor) / 0x100
+#define DAMP(speed, factor) (speed) = (speed) * (factor) / 256
 
 /* x brought nearer to goal by a tenth or a fifth of the distance */
 #define A_TENTH_NEARER(x, goal) (((x) * 230 + (goal) * 26) / 256)

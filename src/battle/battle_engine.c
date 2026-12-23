@@ -171,7 +171,7 @@ static inline void free_popup(struct PopupNode *node)
 /* Moves and draws a flying number: it slows down sideways and falls ever faster. */
 static inline void number_popup_fly(struct TaskNode *task, struct PopupNode *node)
 {
-    node->vx = (node->vx * 0xFA) / 0x100;
+    node->vx = (node->vx * 0xFA) / 256;
     node->vy += FIXED(0.24);
     node->x += node->vx;
     node->y += node->vy;
@@ -308,7 +308,7 @@ void heal_popup_fly_off(struct TaskNode *task)
     }
 }
 
-/* Draws a BCD number at (x, y) at scale / 0x100 of its size; from 0x100 on at full size. With rightAlign
+/* Draws a BCD number at (x, y) at scale / 256 of its size; from 256 on at full size. With rightAlign
  * set x is where it starts from the left. */
 void draw_number_scaled(u32 digits, s32 x, s32 y, s32 scale, s32 rightAlign)
 {
@@ -995,9 +995,9 @@ s32 draw_actor_box(struct Actor *obj, s32 slot)
         x = -obj->boxMaxX;
     else
         x = obj->boxMinX;
-    x += obj->baseX / 256;
-    y += obj->baseY / 256;
-    z += obj->baseZ / 256;
+    x += TO_PIXELS(obj->baseX);
+    y += TO_PIXELS(obj->baseY);
+    z += TO_PIXELS(obj->baseZ);
     battle_map_world_to_screen(gWorld->battleMap, &x, &y, &z, 0);
     if (w <= 8 && h <= 32)
     {
@@ -1726,7 +1726,7 @@ void oam_nodes_copy_affine(struct OamNode *row, u32 count, u32 layer)
     {
         yAttr = row->attr0;
         *out++ = (u8)row->attr0 - 80;
-        *out++ = (yAttr & 0xFF00) | 0x100;
+        *out++ = (yAttr & 0xFF00) | OAM_AFFINE_ON;
         xAttr = row->attr1;
         *out++ = (xAttr & 0x1FF) - 0x78;
         *out++ = (xAttr & 0xC000) | layerBits;

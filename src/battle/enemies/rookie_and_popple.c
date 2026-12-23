@@ -388,7 +388,7 @@ void rookie_slam_fall(struct Actor *obj)
         leftB->drawDepth = 0x7F;
         leftB->work.roll.side = 0;
         leftB->work.roll.speed = FIXED(0.2);
-        leftB->sprite->scaleX = 0x80;
+        leftB->sprite->scaleX = FIXED(0.5);
         leftB->flags.noShadow = 1;
         leftB->state = quake_ripple_run;
         leftB->touchFlags.hitOnce = 0;
@@ -404,7 +404,7 @@ void rookie_slam_fall(struct Actor *obj)
         rightB->work.roll.side = 1;
         rightB->work.roll.speed = FIXED(0.2);
         rightB->state = quake_ripple_run;
-        rightB->sprite->scaleX = 0x80;
+        rightB->sprite->scaleX = FIXED(0.5);
         obj->state = rookie_slam_part;
     }
 }

@@ -606,8 +606,8 @@ void glurp_lurk(struct Room *room, struct FieldObj *enemy, struct EnemySteps *st
 
             obj_set_visible(enemy, 1);
             speed = RANDOM_OF(ENEMY_PARAMS(&enemy->ai, GlurpParams)->growSpeed, 4);
-            obj_tween_scale_x(enemy, TWEEN_TIMED, 0, SPRITE_FULL_SCALE, speed);
-            obj_tween_scale_y(enemy, TWEEN_TIMED, 0, SPRITE_FULL_SCALE, speed);
+            obj_tween_scale_x(enemy, TWEEN_TIMED, 0, FIXED(1), speed);
+            obj_tween_scale_y(enemy, TWEEN_TIMED, 0, FIXED(1), speed);
             obj_step_tweens(enemy);
             steps->now = glurp_grow;
         }

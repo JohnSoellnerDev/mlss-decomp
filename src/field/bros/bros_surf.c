@@ -214,12 +214,12 @@ void bros_step_surf(struct Room *room)
                     {
                         if (room->braking)
                         {
-                            obj_jump_at_speed(room->front, 0x200, 0x3F, room->front->moveSpeed);
+                            obj_jump_at_speed(room->front, FIXED(2), FIXED(0.247), room->front->moveSpeed);
                             room->lowJump = 1;
                         }
                         else
                         {
-                            obj_jump_at_speed(room->front, 0x3F8, 0x3F, room->front->moveSpeed);
+                            obj_jump_at_speed(room->front, FIXED(3.97), FIXED(0.247), room->front->moveSpeed);
                             room->lowJump = 0;
                         }
                         play_sound(SOUND_BRO_JUMP, -1);

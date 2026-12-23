@@ -147,8 +147,9 @@ void gunner_guy_mount(struct Actor *obj)
 /* What he shoots starts at his muzzle. */
 static inline struct Actor *cannon_shot_create(struct Actor *obj, s32 shotSprite)
 {
-    struct Actor *shot = actor_spawn(obj->part, shotSprite, obj->baseX / 256 - 23, obj->baseY / 256 + 1,
-                                     obj->baseZ / 256 + 16, obj->sprite->oam.flipX, 1);
+    struct Actor *shot =
+        actor_spawn(obj->part, shotSprite, TO_PIXELS(obj->baseX) - 23, TO_PIXELS(obj->baseY) + 1,
+                    TO_PIXELS(obj->baseZ) + 16, obj->sprite->oam.flipX, 1);
 
     obj->child->child = shot;
     obj_child_flags(obj, shot, 1);
@@ -168,8 +169,8 @@ void gunner_guy_fire(struct Actor *obj)
         if (obj->work.charge.variant == SHOT_BULLET)
         {
             PLAY(obj, GUNNER_GUY_FIRES_BULLET);
-            effect_spawn_at(EFFECT_BULLET_FIRED, obj->baseX / 256, obj->baseY / 256 + 2, obj->baseZ / 256,
-                            obj);
+            effect_spawn_at(EFFECT_BULLET_FIRED, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY) + 2,
+                            TO_PIXELS(obj->baseZ), obj);
             shot = cannon_shot_create(obj, SPRITE_GUNNER_GUY_BULLET);
             shot->state = cannon_bullet_fly;
             play_sound(SE_ENEMY_SHOOT, -1);
@@ -177,8 +178,8 @@ void gunner_guy_fire(struct Actor *obj)
         else
         {
             PLAY(obj, GUNNER_GUY_FIRES_BALL);
-            effect_spawn_at(EFFECT_CANNON_BALL_FIRED, obj->baseX / 256, obj->baseY / 256, obj->baseZ / 256,
-                            obj);
+            effect_spawn_at(EFFECT_CANNON_BALL_FIRED, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
+                            TO_PIXELS(obj->baseZ), obj);
             shot = cannon_shot_create(obj, SPRITE_GUNNER_GUY_BALL);
             shot->state = cannon_ball_fly;
             play_sound(SE_ENEMY_FIRE, -1);

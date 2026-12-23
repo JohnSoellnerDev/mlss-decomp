@@ -31,9 +31,9 @@ enum HintEmote
 };
 
 /* Puts an emote over a bro; it stops at its last picture. */
-#define EMOTE_OVER_BRO(emote, bro)                                                  \
-    (emote)->x = TO_PIXELS((bro)->baseX);                                           \
-    (emote)->y = ((bro)->baseY - (bro)->baseZ) / 0x100 + (bro)->ofsY - (bro)->ofsZ; \
+#define EMOTE_OVER_BRO(emote, bro)                                                \
+    (emote)->x = TO_PIXELS((bro)->baseX);                                         \
+    (emote)->y = ((bro)->baseY - (bro)->baseZ) / 256 + (bro)->ofsY - (bro)->ofsZ; \
     (emote)->flags.mode = ANIM_HOLD_LAST;
 
 /* The first bro has an idea. */

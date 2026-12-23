@@ -1765,7 +1765,7 @@ void bob_omb_lost_bro(struct Room *room, struct FieldObj *enemy, struct EnemySte
 {
     s16 box[BOX_SIZE];
 
-    enemy->sprite->animSpeed = DIV(enemy->scaleXStart, 0x100);
+    enemy->sprite->animSpeed = DIV(enemy->scaleXStart, 256);
     enemy->scaleXStart += enemy->scaleXStep;
     if (--enemy->ai.waitTimer == 0)
     {
@@ -2149,7 +2149,7 @@ void enemy_mode_wander_rush(struct Room *room, struct FieldObj *enemy)
     enemy->ai.waitTimer = 30;
     enemy->ai.steps.now = enemy_wait;
     enemy->ai.steps.extra = enemy_start_stroll;
-    enemy->moveSpeed = 0x200;
+    enemy->moveSpeed = FIXED(2);
     enemy->ai.steps.afterWait = enemy_start_wander_rush;
 }
 
@@ -2162,7 +2162,7 @@ void bob_omb_swell(struct Room *room, struct FieldObj *enemy, struct EnemySteps 
     {
         if (!obj_scale_x_tween_running(enemy))
         {
-            obj_tween_scale_x(enemy, TWEEN_TIMED, 0, SPRITE_FULL_SCALE, params->shrinkTime);
+            obj_tween_scale_x(enemy, TWEEN_TIMED, 0, FIXED(1), params->shrinkTime);
             obj_step_tweens(enemy);
             enemy->ai.ready = 1;
         }

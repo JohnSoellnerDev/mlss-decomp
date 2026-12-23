@@ -89,10 +89,10 @@ static inline void bg2_reset(void)
 {
     REG_BUF_BG2HOFS = 0;
     REG_BUF_BG2VOFS = 0;
-    REG_BUF_BG2PA = 0x100;
+    REG_BUF_BG2PA = FIXED(1);
     REG_BUF_BG2PB = 0;
     REG_BUF_BG2PC = 0;
-    REG_BUF_BG2PD = 0x100;
+    REG_BUF_BG2PD = FIXED(1);
     REG_BUF_BG2X = 0;
     REG_BUF_BG2Y = 0;
 }
@@ -102,8 +102,8 @@ static inline void title_show_whole(struct TitleScreen *title)
     sprite_set_anim(title->sprites[TITLE_ZOOM1], 0, 0, NULL, 0);
     title->sprites[TITLE_ZOOM1]->x = TITLE_X;
     title->sprites[TITLE_ZOOM1]->y = TITLE_Y;
-    title->sprites[TITLE_ZOOM1]->scaleX = 0x100;
-    title->sprites[TITLE_ZOOM1]->scaleY = 0x100;
+    title->sprites[TITLE_ZOOM1]->scaleX = FIXED(1);
+    title->sprites[TITLE_ZOOM1]->scaleY = FIXED(1);
     title->sprites[TITLE_ZOOM1]->priority.prio0 = 0;
     title->sprites[TITLE_ZOOM1]->priority.prio1 = 0;
     title->sprites[TITLE_ZOOM1]->depth = 2;
@@ -277,8 +277,8 @@ void title_end_intro(struct TitleScreen *title)
     REG_BUF_BG0VOFS = 0;
     REG_BUF_DISPCNT |= DISPCNT_BG0_ON;
     title->zooms[0].y = 0;
-    title->zooms[0].scaleX = 0x100;
-    title->zooms[0].scaleY = 0x100;
+    title->zooms[0].scaleX = FIXED(1);
+    title->zooms[0].scaleY = FIXED(1);
     title->parts[0] = -1;
 }
 
@@ -329,8 +329,8 @@ void title_show_menu(struct TitleScreen *title, u32 entry)
     title_window_open();
     bg2_reset();
     title->zooms[0].y = 0;
-    title->zooms[0].scaleX = 0x100;
-    title->zooms[0].scaleY = 0x100;
+    title->zooms[0].scaleX = FIXED(1);
+    title->zooms[0].scaleY = FIXED(1);
     sio_start_multi();
 }
 
@@ -448,8 +448,8 @@ void title_update(struct TitleScreen *title)
                         title->affSrc.texY = PIXELS(64);
                         title->affSrc.scrX = 0x78;
                         title->affSrc.scrY = 0x40;
-                        title->affSrc.sx = 0x100;
-                        title->affSrc.sy = 0x100;
+                        title->affSrc.sx = FIXED(1);
+                        title->affSrc.sy = FIXED(1);
                         title->affSrc.alpha = 0;
                         title->parts[0] = 4;
                         title->parts[1] = 0;
@@ -524,11 +524,11 @@ void title_update(struct TitleScreen *title)
                 {
                 case 0:
                     TITLE_ZOOM_STEP(title->zooms[0]);
-                    if (title->zooms[0].scaleX >= 0x100)
+                    if (title->zooms[0].scaleX >= FIXED(1))
                     {
                         REG_BUF_BG2CNT = BGCNT_PRIORITY(1) | BGCNT_CHARBASE(1) | BGCNT_256COLOR |
                                          BGCNT_SCREENBASE(25) | BGCNT_TXT512x256;
-                        title->zooms[0].scaleX = 0x100;
+                        title->zooms[0].scaleX = FIXED(1);
                         title->parts[1] = 1;
                         title->zooms[0].t = 0;
                     }
@@ -540,7 +540,7 @@ void title_update(struct TitleScreen *title)
                 }
                 title->affSrc.sx = DIV(0x10000, title->zooms[0].scaleX);
                 title->affSrc.sy = DIV(0x10000, title->zooms[0].scaleY);
-                title->affSrc.scrY = title->zooms[0].y / 256;
+                title->affSrc.scrY = TO_PIXELS(title->zooms[0].y);
                 bg_affine_set(&title->affSrc, &title->affDst, 1);
                 REG_BUF_BG2PA = title->affDst.pa;
                 REG_BUF_BG2PB = title->affDst.pb;
@@ -554,9 +554,9 @@ void title_update(struct TitleScreen *title)
                 {
                 case 0:
                     TITLE_ZOOM_STEP(title->zooms[1]);
-                    if (title->zooms[1].scaleX >= 0x100)
+                    if (title->zooms[1].scaleX >= FIXED(1))
                     {
-                        title->zooms[1].scaleX = 0x100;
+                        title->zooms[1].scaleX = FIXED(1);
                         title->parts[2] = 1;
                         title->zooms[1].t = 0;
                     }
@@ -566,7 +566,7 @@ void title_update(struct TitleScreen *title)
                     title->parts[2] = -1;
                     break;
                 }
-                title->sprites[TITLE_ZOOM1]->y = title->zooms[1].y / 256;
+                title->sprites[TITLE_ZOOM1]->y = TO_PIXELS(title->zooms[1].y);
                 title->sprites[TITLE_ZOOM1]->scaleX = title->zooms[1].scaleX;
                 title->sprites[TITLE_ZOOM1]->scaleY = title->zooms[1].scaleY;
                 break;
@@ -585,9 +585,9 @@ void title_update(struct TitleScreen *title)
                     title->zooms[2].y -= title->zooms[2].t;
                     title->zooms[2].scaleX += 5;
                     title->zooms[2].scaleY = title->zooms[2].scaleX;
-                    if (title->zooms[2].scaleX >= 0x100)
+                    if (title->zooms[2].scaleX >= FIXED(1))
                     {
-                        title->zooms[2].scaleX = 0x100;
+                        title->zooms[2].scaleX = FIXED(1);
                         title->parts[3] = 1;
                         title->zooms[2].t = 0;
                     }
@@ -602,7 +602,7 @@ void title_update(struct TitleScreen *title)
                     }
                     break;
                 }
-                title->sprites[TITLE_ZOOM2]->y = title->zooms[2].y / 256;
+                title->sprites[TITLE_ZOOM2]->y = TO_PIXELS(title->zooms[2].y);
                 title->sprites[TITLE_ZOOM2]->scaleX = title->zooms[2].scaleX;
                 title->sprites[TITLE_ZOOM2]->scaleY = title->zooms[2].scaleY;
                 break;
@@ -742,7 +742,7 @@ void title_update(struct TitleScreen *title)
                     }
                     break;
                 case 1:
-                    if (title->cursorY / 256 <= CURSOR_Y(title->row))
+                    if (TO_PIXELS(title->cursorY) <= CURSOR_Y(title->row))
                     {
                         sprite_set_anim(title->sprites[TITLE_ENTRIES + title->row],
                                         gTitleEntryAnims[gSys.lang * 3 + title->row], 0, NULL, 0);
@@ -777,8 +777,8 @@ void title_update(struct TitleScreen *title)
                     }
                     break;
                 }
-                title->sprites[TITLE_CURSOR]->x = title->cursorX / 256;
-                title->sprites[TITLE_CURSOR]->y = title->cursorY / 256;
+                title->sprites[TITLE_CURSOR]->x = TO_PIXELS(title->cursorX);
+                title->sprites[TITLE_CURSOR]->y = TO_PIXELS(title->cursorY);
                 break;
             }
         }

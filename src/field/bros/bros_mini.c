@@ -312,7 +312,7 @@ void bros_step_mini(struct Room *room)
             bro_set_sprite(room->back, BRO_SPRITE_LUIGI);
             bro_set_sprite(room->front, BRO_SPRITE_MINI_MARIO);
             BROS_SET_WALK_SPEED(room, 0x200 >> room->underwater);
-            room->front->sprite->scaleY = SPRITE_FULL_SCALE;
+            room->front->sprite->scaleY = FIXED(1);
             room->front->spriteOfsY = 0;
             room->back->shadowOnGround = 0;
             room->back->followsFloor = 0;
@@ -424,7 +424,7 @@ void bros_step_mini(struct Room *room)
                 break;
             luigi->state = OBJ_STATE_TURN_WALK;
             BROS_SET_WALK_SPEED(room, room->walkSpeed);
-            mario->sprite->scaleY = SPRITE_FULL_SCALE;
+            mario->sprite->scaleY = FIXED(1);
             mario->spriteOfsY = 0;
             if (room->front->index == 0 && !room->noCombos)
             {

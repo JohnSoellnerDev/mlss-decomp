@@ -116,7 +116,7 @@ extern const u32 gSoulBallTurns[];
 #define PLAY_BRO_THROWN(bro)                                                                                 \
     {                                                                                                        \
         PLAY_SPRITE_FROM(bro, HERO_FLIP, (bro)->part->id == PART_ID_MARIO ? SPRITE_MARIO : SPRITE_LUIGI, 0); \
-        (bro)->sprite->animSpeed = 0xF0;                                                                     \
+        (bro)->sprite->animSpeed = ANIM_SPEED(-1);                                                           \
     }
 
 /* The ball turns round on the right half of this ellipse. */
@@ -573,7 +573,7 @@ void soul_hand_partner_lands(struct Actor *obj)
     {
         gWorld->brosFlags.carrying = 1;
         PLAY_SPRITE(obj, REST_ACTION, OWN_SPRITE);
-        obj->sprite->animSpeed = 0x10;
+        obj->sprite->animSpeed = ANIM_SPEED(1);
         obj->state = NULL;
     }
 }
@@ -587,7 +587,7 @@ void soul_hand_bro_lands(struct Actor *obj)
     {
         hand = obj->target;
         obj->state = soul_hand_bro_recovers;
-        obj->sprite->animSpeed = 0x10;
+        obj->sprite->animSpeed = ANIM_SPEED(1);
         enemy_attack_hit(hand, obj, FACE_UNKNOWN);
         if (obj->part->hp == 0)
         {

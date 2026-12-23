@@ -75,13 +75,13 @@
                                                                                             \
             if (dx >= 0)                                                                    \
             {                                                                               \
-                if (dx <= 0xF)                                                              \
+                if (dx <= FIXED(0.06))                                                      \
                 {                                                                           \
                     flags |= SPEECH_BOX_TAIL_SLANTED | SPEECH_BOX_TAIL_LEFT;                \
                     tailX -= 24;                                                            \
                 }                                                                           \
             }                                                                               \
-            else if (dx > -0x10)                                                            \
+            else if (dx > -FIXED(0.0625))                                                   \
             {                                                                               \
                 flags = (u16)(flags | SPEECH_BOX_TAIL_SLANTED);                             \
                 tailX += 24;                                                                \

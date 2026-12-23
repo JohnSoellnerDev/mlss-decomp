@@ -266,7 +266,7 @@ void swing_bros_missed_recoil(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    luigi->u.dx = (luigi->u.dx * 0xDE) / 0x100;
+    luigi->u.dx = (luigi->u.dx * 0xDE) / 256;
     luigi->dh -= FIXED(0.5);
     luigi->posX += luigi->u.dx;
     luigi->posZ += luigi->dh;
@@ -300,9 +300,9 @@ void swing_bros_missed_return(struct Actor *self)
 
 static inline void copy_pose_offsets(struct Actor *src, struct Actor *dst)
 {
-    dst->posX = src->posX + src->part->setup->ofsX * 0x100;
-    dst->posY = src->posY + src->part->setup->ofsY * 0x100;
-    dst->posZ = src->posZ + src->part->setup->ofsZ * 0x100 - PIXELS(12);
+    dst->posX = src->posX + PIXELS(src->part->setup->ofsX);
+    dst->posY = src->posY + PIXELS(src->part->setup->ofsY);
+    dst->posZ = src->posZ + PIXELS(src->part->setup->ofsZ) - PIXELS(12);
 }
 
 /* Links the enemies that can be thrown at in a ring (work.queue.next, -2 = not in it, -1 = last) for the
@@ -885,9 +885,9 @@ void swing_adv_catch(struct Actor *self)
         play_sound(SE_TAKE_HOLD, -1);
         HERO_PLAY_LOOP(mario, MARIO_SWING_AIR_SPIN_FAST, SPRITE_MARIO_SWING);
         HERO_PLAY_LOOP(luigi, LUIGI_SWING_AIR_SPIN_FAST, SPRITE_LUIGI_SWING);
-        mario->targetX = target->posX + target->ofsX * 0x100;
-        mario->targetY = target->posY + target->ofsY * 0x100;
-        mario->targetZ = target->posZ + target->ofsZ * 0x100 + PIXELS(48);
+        mario->targetX = target->posX + PIXELS(target->ofsX);
+        mario->targetY = target->posY + PIXELS(target->ofsY);
+        mario->targetZ = target->posZ + PIXELS(target->ofsZ) + PIXELS(48);
         timer2 = mario->timer2;
         highBits = 0xFFFFF000;
         highBits &= timer2;
@@ -930,7 +930,7 @@ void swing_adv_hover(struct Actor *self)
         HERO_PLAY_LOOP(mario, MARIO_SWING_AIR_SPIN, SPRITE_MARIO_SWING);
         HERO_PLAY_LOOP(luigi, LUIGI_SWING_AIR_SPIN, SPRITE_LUIGI_SWING);
         mario->dh = mario->posZ - mario->baseZ;
-        mario->targetZ = target->posZ + target->ofsZ * 0x100;
+        mario->targetZ = target->posZ + PIXELS(target->ofsZ);
         mario->work.mash.landed = 1;
         self->state = swing_adv_drop;
     }
@@ -947,7 +947,7 @@ void swing_adv_drop(struct Actor *self)
         battle_word_show(WORD_MISS, luigi, 22, 0);
         mario->work.mash.landed = 0;
     }
-    mario->dh = (mario->dh * 217 - 0x4CCC) / 0x100;
+    mario->dh = (mario->dh * 217 - 0x4CCC) / 256;
     mario->posZ += mario->dh;
     luigi->posZ = mario->posZ;
     if (mario->targetZ >= mario->posZ)
@@ -981,10 +981,10 @@ void swing_adv_squash(struct Actor *self)
     pathEnd = PATH_END;
     path_advance_flagged(luigi);
     vel = mario->dh;
-    if (target->sprite->scaleY < 0xA0)
+    if (target->sprite->scaleY < FIXED(0.625))
         newVel = vel / 2;
     else
-        newVel = vel * 0xF3 / 0x100;
+        newVel = vel * 0xF3 / 256;
     mario->dh = newVel;
     mario->posZ += mario->dh;
     luigi->posZ = mario->posZ;
@@ -1086,8 +1086,8 @@ void swing_adv_weak_hit(struct Actor *self)
         if (target->sprite->scaleY <= 0xFF)                        \
         {                                                          \
             target->sprite->scaleY += 8;                           \
-            if (target->sprite->scaleY > 0x100)                    \
-                target->sprite->scaleY = 0x100;                    \
+            if (target->sprite->scaleY > FIXED(1))                 \
+                target->sprite->scaleY = FIXED(1);                 \
         }                                                          \
         mario->posX = mario->targetX * 2 - luigi->posX;            \
         mario->posY = luigi->posY;                                 \
@@ -1100,7 +1100,7 @@ void swing_adv_weak_hit(struct Actor *self)
         if (luigi->flags.arrived)                                  \
         {                                                          \
             play_sound(SE_FALL_FLAT, -1);                          \
-            target->sprite->scaleY = 0x100;                        \
+            target->sprite->scaleY = FIXED(1);                     \
             effect_spawn_at(EFFECT_LANDING, POS_PX(luigi), luigi); \
             effect_spawn_at(EFFECT_LANDING, POS_PX(mario), mario); \
             HERO_ACT_ONCE(mario, HERO_LAND);                       \
@@ -1205,9 +1205,9 @@ void swing_adv_shake(struct Actor *self)
             if (fxId != 0)
             {
                 fxObj = actor_spawn_child(mario, fxId, NULL);
-                fxObj->posX = target->posX + target->ofsX * 0x100;
-                fxObj->posY = target->posY + target->ofsY * 0x100;
-                fxObj->posZ = target->posZ + target->ofsZ * 0x100;
+                fxObj->posX = target->posX + PIXELS(target->ofsX);
+                fxObj->posY = target->posY + PIXELS(target->ofsY);
+                fxObj->posZ = target->posZ + PIXELS(target->ofsZ);
                 fxObj->showFlags.shadow = 1;
                 if (ACTOR_ACTIVE(fxObj))
                     fxObj->state = swing_item_jump;

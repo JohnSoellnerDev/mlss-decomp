@@ -514,8 +514,8 @@ void command_ring_update(struct CommandRing *ring)
         if (state == CMD_BLOCK_STATE_PASS_THROUGH)
         {
             slot->sprite->oam.objMode = OBJ_MODE_BLEND;
-            slot->sprite->scaleX = 0x80;
-            slot->sprite->scaleY = 0x80;
+            slot->sprite->scaleX = FIXED(0.5);
+            slot->sprite->scaleY = FIXED(0.5);
         }
         else
         {
@@ -613,8 +613,8 @@ struct BlockFlight *command_block_fly(struct Actor *block, s32 x, s32 y, s32 hei
     block->targetZ = height;
     block->arcBend = peak;
     block->dhStep = block->sprite->scaleX;
-    motion->startX = block->baseX / 256;
-    motion->startY = block->baseY / 256;
+    motion->startX = TO_PIXELS(block->baseX);
+    motion->startY = TO_PIXELS(block->baseY);
     motion->progress = 0;
     return motion;
 }
@@ -640,8 +640,8 @@ void command_block_fly_step(struct BlockFlight *task)
         block->posX = block->targetX;
         block->posY = block->targetY;
         block->posZ = block->targetZ;
-        block->sprite->scaleX = 0x100;
-        block->sprite->scaleY = 0x100;
+        block->sprite->scaleX = FIXED(1);
+        block->sprite->scaleY = FIXED(1);
         task->fn = NULL;
         block->state = NULL;
     }
@@ -652,14 +652,14 @@ void command_block_fly_step(struct BlockFlight *task)
         fromY = PIXELS(task->startY);
         toX = block->targetX;
         toY = block->targetY;
-        /* the part of the way done, 0x100 = all */
+        /* the part of the way done, FIXED(1) = all */
         frac = t / 64;
-        block->posX = fromX + (frac * (toX - fromX)) / 0x100;
-        block->posY = fromY + (frac * (toY - fromY)) / 0x100;
+        block->posX = fromX + (frac * (toX - fromX)) / 256;
+        block->posY = fromY + (frac * (toY - fromY)) / 256;
         block->posZ = parabola_height(t, block->work.vars[2], block->work.vars[3], block->arcBend);
         startScale = block->dhStep;
         sprite = block->sprite;
-        sprite->scaleY = sprite->scaleX = startScale + (frac * (0x100 - startScale)) / 0x100;
+        sprite->scaleY = sprite->scaleX = startScale + (frac * (FIXED(1) - startScale)) / 256;
     }
 }
 
@@ -738,12 +738,12 @@ s32 command_block_check_hit(u32 slot)
     return 1;
 }
 
-/* Squeezes the sprites of OAM affine slot `slot` to height / 0x100 of their height */
+/* Squeezes the sprites of OAM affine slot `slot` to height / 256 of their height */
 static inline void set_affine_height(s32 slot, s32 height)
 {
     struct OamAffineParams *affine = OAM_AFFINE(slot);
 
-    affine->pa = 0x100;
+    affine->pa = FIXED(1);
     affine->pb = 0;
     affine->pc = 0;
     affine->pd = DIV(0x10000, height);
@@ -969,7 +969,7 @@ void cursor_place(s32 x, s32 y, s32 z, s32 mode, u32 picture)
         *posY = y;
         *posH = z;
         cursor->flags.absTarget = 1;
-        cursor->motionSpeed = 0x1000;
+        cursor->motionSpeed = FIXED(16);
         handle = cursor->motionLeft;
         start_motion(cursor);
         if (handle == 0)
@@ -1205,7 +1205,7 @@ void list_window_set_registers(void)
     if (list->scroll <= 0x3F)
         scrollY = 8;
     else
-        scrollY = list->scroll / 0x100;
+        scrollY = list->scroll / 256;
     REG_BG2HOFS = 0;
     REG_BG2VOFS = scrollY - 3;
     REG_WININ = WIN_ALL_LAYERS | WIN_OTHER(WIN_ALL_LAYERS);
@@ -2003,7 +2003,7 @@ void dodge_sign_update(u32 index)
         sprite->oam.objMode = OBJ_MODE_BLEND;
     if (((sign->index >> 1) & 0xF) == gWorld->dodge)
     {
-        if (sprite->scaleX == 0x100)
+        if (sprite->scaleX == FIXED(1))
         {
             sprite_show(sprite);
             sign->fn = dodge_sign_idle;
@@ -2016,8 +2016,8 @@ void dodge_sign_update(u32 index)
     }
     else
     {
-        sprite->scaleY = 0x400;
-        sprite->scaleX = 0x400;
+        sprite->scaleY = FIXED(4);
+        sprite->scaleX = FIXED(4);
         sprite->flags.hold = 1;
         sign->fn = dodge_sign_shrink;
     }
@@ -2064,12 +2064,12 @@ void dodge_sign_shrink(struct TaskNode *sign)
     else
     {
         sprite = sign->obj;
-        sprite->scaleY -= 0x40;
+        sprite->scaleY -= FIXED(0.25);
         sprite->scaleX = sprite->scaleY;
-        if (sprite->scaleY <= 0x100)
+        if (sprite->scaleY <= FIXED(1))
         {
-            sprite->scaleY = 0x100;
-            sprite->scaleX = 0x100;
+            sprite->scaleY = FIXED(1);
+            sprite->scaleX = FIXED(1);
             sprite->flags.hold = 0;
             sign->fn = dodge_sign_idle;
         }
@@ -2468,7 +2468,7 @@ void hint_window_set_registers(struct RasterNode *line)
     if (gWorld->hintWindow->scroll <= 0x3F)
         scroll = 8;
     else
-        scroll = gWorld->hintWindow->scroll / 0x100;
+        scroll = gWorld->hintWindow->scroll / 256;
     REG_BG2OFS = (u16)(scroll - 7) | ((line->scroll - 6) * 0x10000);
     REG_WININOUT = (WIN_ALL_LAYERS | WIN_OTHER(WIN_ALL_LAYERS)) |
                    (((WIN_ALL_LAYERS & ~WIN_BG2) | WIN_OTHER(WIN_ALL_LAYERS)) << 16);

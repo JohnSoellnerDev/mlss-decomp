@@ -44,8 +44,8 @@ static inline void bro_set_speed(struct FieldObj *sub, s32 speed)
 
 static inline void sprite_reset_scale(struct Sprite *sprite)
 {
-    sprite->scaleY = 0x100;
-    sprite->scaleX = 0x100;
+    sprite->scaleY = FIXED(1);
+    sprite->scaleX = FIXED(1);
 }
 
 static inline void bro_reset_speed(struct Room *room, struct FieldObj *who)
@@ -180,7 +180,7 @@ void bros_set_pair_move(struct Room *room, u32 mode, u32 unstick)
             bro_end_exhausted(mario);
         obj_palettes_load(0, PALETTES_WATER, 0, 0, 0, &slots, 0xC);
         BRO_SET_NEXT_ACTIONS(mario->u.bro.button, ACTIONS_WATER);
-        bro_set_speed(mario, 0x100 >> room->underwater);
+        bro_set_speed(mario, FIXED(1) >> room->underwater);
         mario->u.bro.mini = 0;
         mario->u.bro.waterFilled = 1;
         bro_set_sprite(mario, BRO_SPRITE_MARIO_FULL);
@@ -196,7 +196,7 @@ void bros_set_pair_move(struct Room *room, u32 mode, u32 unstick)
         luigi->u.bro.inBarrel = 0;
         luigi->u.bro.onlyMeetsBoards = 0;
         if (room->together)
-            bro_set_speed(luigi, 0x100 >> room->underwater);
+            bro_set_speed(luigi, FIXED(1) >> room->underwater);
         break;
     case PAIR_MOVE_MINI:
         if (mario->u.bro.exhausted)
@@ -217,7 +217,7 @@ void bros_set_pair_move(struct Room *room, u32 mode, u32 unstick)
         if (luigi->u.bro.exhausted)
             bro_end_exhausted(luigi);
         BRO_SET_NEXT_ACTIONS(luigi->u.bro.button, ACTIONS_UNDERGROUND);
-        bro_set_speed(luigi, 0x100 >> room->underwater);
+        bro_set_speed(luigi, FIXED(1) >> room->underwater);
         bro_set_sprite(luigi, BRO_SPRITE_LUIGI_BURIED);
         luigi->u.bro.underground = 1;
         luigi->u.bro.inBarrel = 0;
@@ -232,13 +232,13 @@ void bros_set_pair_move(struct Room *room, u32 mode, u32 unstick)
         mario->u.bro.mini = 0;
         mario->u.bro.waterFilled = 0;
         if (room->together)
-            bro_set_speed(mario, 0x100 >> room->underwater);
+            bro_set_speed(mario, FIXED(1) >> room->underwater);
         break;
     case PAIR_MOVE_BARREL:
         if (luigi->u.bro.exhausted)
             bro_end_exhausted(luigi);
         BRO_SET_NEXT_ACTIONS(luigi->u.bro.button, ACTIONS_BARREL);
-        bro_set_speed(luigi, 0x100 >> room->underwater);
+        bro_set_speed(luigi, FIXED(1) >> room->underwater);
         luigi->u.bro.underground = 0;
         luigi->u.bro.inBarrel = 1;
         luigi->u.bro.onlyMeetsBoards = 1;
@@ -249,7 +249,7 @@ void bros_set_pair_move(struct Room *room, u32 mode, u32 unstick)
         mario->u.bro.mini = 0;
         mario->u.bro.waterFilled = 0;
         if (room->together)
-            bro_set_speed(mario, 0x100 >> room->underwater);
+            bro_set_speed(mario, FIXED(1) >> room->underwater);
         break;
     }
     room->flying = 0;
@@ -451,17 +451,17 @@ void bros_step_walking(struct Room *room)
             room->back->u.bro.maxZ = room->back->posZ + PIXELS(30);
         if (room->front->action == BRO_SWIM && room->back->action == BRO_SWIM)
         {
-            room->front->walkSpeed = 0x200;
-            room->back->walkSpeed = 0x200;
+            room->front->walkSpeed = FIXED(2);
+            room->back->walkSpeed = FIXED(2);
         }
         else if (room->front->action <= ACTION_WALK || room->back->action <= ACTION_WALK)
         {
-            room->front->walkSpeed = 0x100;
-            room->back->walkSpeed = 0x100;
+            room->front->walkSpeed = FIXED(1);
+            room->back->walkSpeed = FIXED(1);
         }
         if (room->front->moveSpeed < room->front->walkSpeed)
         {
-            room->front->moveSpeed += 0x10;
+            room->front->moveSpeed += FIXED(0.0625);
             if (room->front->moveSpeed > room->front->walkSpeed)
                 room->front->moveSpeed = room->front->walkSpeed;
         }
@@ -502,13 +502,13 @@ void bros_step_walking(struct Room *room)
                 }
                 if (hit & 0x80)
                 {
-                    room->front->u.bro.attached->scaleX = 0x100 * 7 / 10;
-                    room->front->u.bro.attached->scaleY = 0x100 * 7 / 10;
+                    room->front->u.bro.attached->scaleX = FIXED(1) * 7 / 10;
+                    room->front->u.bro.attached->scaleY = FIXED(1) * 7 / 10;
                 }
                 else
                 {
-                    room->front->u.bro.attached->scaleX = 0x100;
-                    room->front->u.bro.attached->scaleY = 0x100;
+                    room->front->u.bro.attached->scaleX = FIXED(1);
+                    room->front->u.bro.attached->scaleY = FIXED(1);
                 }
             }
             else

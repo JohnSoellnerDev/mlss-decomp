@@ -212,8 +212,8 @@ void magikoopa_cast_release(struct Actor *obj)
 void ring_fall_rise(struct Actor *obj)
 {
     RING_MOVE(obj, FIRE_RING_RADIUS, obj->work.ringFall.tilt);
-    obj->targetX += obj->work.ringFall.speed / 0x100 * COSINE(obj->work.ringFall.direction);
-    obj->targetY += obj->work.ringFall.speed / 0x100 * SINE(obj->work.ringFall.direction);
+    obj->targetX += obj->work.ringFall.speed / 256 * COSINE(obj->work.ringFall.direction);
+    obj->targetY += obj->work.ringFall.speed / 256 * SINE(obj->work.ringFall.direction);
     if (obj->work.ringFall.tilt < RING_FALLING_TILT)
         obj->work.ringFall.tilt++;
     obj->timer += 2;
@@ -270,13 +270,13 @@ void ring_fall_drop(struct Actor *obj)
 
     RING_MOVE(obj, FIRE_RING_RADIUS, obj->work.ringFall.tilt);
     speedPtr = &obj->work.ringFall.speed;
-    speed = *speedPtr / 0x100;
+    speed = *speedPtr / 256;
     cosTable = gCosineTable;
     anglePtr = &obj->work.ringFall.direction;
     mask = 0xFF;
     delta = speed * (cosTable[(u8)*anglePtr] / 0x40);
     obj->targetX += delta;
-    delta = (*speedPtr / 0x100) * SINE(*anglePtr & mask);
+    delta = (*speedPtr / 256) * SINE(*anglePtr & mask);
     obj->targetY += delta;
     obj->timer = (obj->timer + 4) & mask;
     if (obj->targetY > PIXELS(240))
@@ -454,7 +454,7 @@ void ring_loop_wind_up(struct Actor *obj)
         else
             obj->work.ringLoop.y = -PIXELS(32);
         obj->work.ringLoop.turn = ANGLE_TO_SPIN(128) * ONE_PIXEL / obj->work.ringLoop.y;
-        obj->u.dx = 0x160;
+        obj->u.dx = FIXED(1.375);
         obj->dy = FIRE_RING_RADIUS;
         obj->state = ring_loop_pass;
         play_sound(SE_WHIRR, -1);
@@ -492,7 +492,7 @@ void ring_loop_turn(struct Actor *obj)
     }
     RING_MOVE(obj, FIRE_RING_RADIUS, SPIN_TO_ANGLE(obj->work.ringLoop.tilt));
     obj->timer = (obj->timer + 2) & 0xFF;
-    obj->u.dx = 0x160;
+    obj->u.dx = FIXED(1.375);
     play_sound(SE_WHIRR, -1);
 }
 
@@ -536,8 +536,8 @@ void ring_place(struct Actor *obj, s32 cx, s32 cy, s32 ch, s32 radius, s32 angle
             obj->sprite->flags.mode = ANIM_HOLD_LAST;
     }
     spread = COSINE(angle) * radius;
-    ringY = COSINE(tilt) * (spread / 0x100);
-    obj->posX = SINE(tilt) * (spread / 0x100) + cx;
+    ringY = COSINE(tilt) * (spread / 256);
+    obj->posX = SINE(tilt) * (spread / 256) + cx;
     obj->posY = ringY + cy;
     obj->posZ = SINE(angle) * radius + ch;
     get_screen_pos(obj, screen);
@@ -549,8 +549,8 @@ void ring_place(struct Actor *obj, s32 cx, s32 cy, s32 ch, s32 radius, s32 angle
         s32 nodeAngle = (angle + (i << 8) / 11) & 0xFF;
 
         spread = COSINE(nodeAngle) * radius;
-        ringY = COSINE(tilt) * (spread / 0x100);
-        nodeX = SINE(tilt) * (spread / 0x100) + cx;
+        ringY = COSINE(tilt) * (spread / 256);
+        nodeX = SINE(tilt) * (spread / 256) + cx;
         nodeY = ringY + cy;
         nodeH = SINE(nodeAngle) * radius + ch;
         node->x = nodeX;

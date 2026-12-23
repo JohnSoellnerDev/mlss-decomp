@@ -15,7 +15,7 @@
 /* Not used, like float_jump_mario_rise */
 void shell_float_mario_rise(struct Actor *self)
 {
-    FLOAT_JUMP_MOVE(self, A_BUTTON, 0x7A);
+    FLOAT_JUMP_MOVE(self, A_BUTTON, FIXED(0.48));
     if (self->dh > 0)
         return;
     PLAY_SPRITE_ONCE(self, HERO_FALL, SPRITE_MARIO);
@@ -25,7 +25,7 @@ void shell_float_mario_rise(struct Actor *self)
 
 void shell_float_mario_fall(struct Actor *self)
 {
-    FLOAT_JUMP_MOVE(self, A_BUTTON, 0x7A);
+    FLOAT_JUMP_MOVE(self, A_BUTTON, FIXED(0.48));
     if (self->posZ <= self->part->homeZ)
     {
         self->touchFlags.contact = CONTACT_BODY;
@@ -37,7 +37,7 @@ void shell_float_mario_fall(struct Actor *self)
 
 void shell_float_luigi_rise(struct Actor *self)
 {
-    FLOAT_JUMP_MOVE(self, B_BUTTON, 0x7A);
+    FLOAT_JUMP_MOVE(self, B_BUTTON, FIXED(0.48));
     if (self->dh > 0)
         return;
     PLAY_SPRITE_ONCE(self, HERO_FALL, SPRITE_LUIGI);
@@ -47,7 +47,7 @@ void shell_float_luigi_rise(struct Actor *self)
 
 void shell_float_luigi_fall(struct Actor *self)
 {
-    FLOAT_JUMP_MOVE(self, B_BUTTON, 0x7A);
+    FLOAT_JUMP_MOVE(self, B_BUTTON, FIXED(0.48));
     if (self->posZ <= self->part->homeZ)
     {
         self->touchFlags.contact = CONTACT_BODY;

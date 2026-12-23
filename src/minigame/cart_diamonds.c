@@ -34,7 +34,7 @@ u32 cart_diamond_update(struct CartObj *obj, struct TileRing *ground, u16 gravit
     {
     case CART_MSG_ENTER:
         OBJ_CALL(obj, showSprite);
-        cart_obj_get_sprite(obj)->animSpeed = 8;
+        cart_obj_get_sprite(obj)->animSpeed = ANIM_SPEED(0.5);
         obj->state = PICKUP_WAITING;
         return CART_OBJ_KEEP;
     case CART_MSG_LEAVE:
@@ -110,7 +110,7 @@ u32 cart_late_diamond_update(struct CartObj *obj, struct TileRing *ground, u16 g
     case CART_MSG_ENTER:
         cart_obj_create_sprite(obj, 0);
         OBJ_CALL(obj, showSprite);
-        cart_obj_get_sprite(obj)->animSpeed = 8;
+        cart_obj_get_sprite(obj)->animSpeed = ANIM_SPEED(0.5);
         obj->state = PICKUP_WAITING;
         return CART_OBJ_KEEP;
     case CART_MSG_LEAVE:

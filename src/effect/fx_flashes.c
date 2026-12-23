@@ -437,32 +437,32 @@ void fx_red_disc_spin_grow(struct PointModel *obj)
 
 void fx_star_twins_shrink_125(struct PointModel *obj)
 {
-    STAR_TWINS_SHRINK(obj, 0x140);
+    STAR_TWINS_SHRINK(obj, FIXED(1.25));
 }
 
 void fx_star_twins_shrink_125_flip(struct PointModel *obj)
 {
-    STAR_TWINS_SHRINK(obj, 0x140);
+    STAR_TWINS_SHRINK(obj, FIXED(1.25));
 }
 
 void fx_star_twins_shrink_140(struct PointModel *obj)
 {
-    STAR_TWINS_SHRINK(obj, 0x168);
+    STAR_TWINS_SHRINK(obj, FIXED(1.41));
 }
 
 void fx_star_twins_shrink_140_flip(struct PointModel *obj)
 {
-    STAR_TWINS_SHRINK(obj, 0x168);
+    STAR_TWINS_SHRINK(obj, FIXED(1.41));
 }
 
 void fx_star_twins_shrink_156(struct PointModel *obj)
 {
-    STAR_TWINS_SHRINK(obj, 0x190);
+    STAR_TWINS_SHRINK(obj, FIXED(1.5625));
 }
 
 void fx_star_twins_shrink_156_flip(struct PointModel *obj)
 {
-    STAR_TWINS_SHRINK(obj, 0x190);
+    STAR_TWINS_SHRINK(obj, FIXED(1.5625));
 }
 
 void fx_sparkle_circle6_spread(struct PointModel *obj)

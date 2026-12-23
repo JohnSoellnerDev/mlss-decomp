@@ -217,7 +217,7 @@ void battle_frame(void)
         for (i = 0; i < 8; i++)
         {
             if (parts[i] != NULL && parts[i]->body.sprite != NULL)
-                parts[i]->body.sprite->stretchY = 0x100;
+                parts[i]->body.sprite->stretchY = FIXED(1);
         }
         gWorld->stateTask.fn(&gWorld->stateTask);
         contact_list_update();

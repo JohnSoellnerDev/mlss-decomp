@@ -43,7 +43,7 @@ void blooper_dive_stroke_1(struct Actor *obj)
                 target->part->homeY + (PIXELS(obj->work.place.y) - target->part->homeY) * 2 / 3,
                 PIXELS(obj->work.place.z + 48), FIXED(3.5));
         PLAY(obj, BLOOPER_STROKES);
-        obj->sprite->animSpeed = 0x10;
+        obj->sprite->animSpeed = ANIM_SPEED(1);
         effect_spawn_at(EFFECT_BLOOPER_STROKE, BASE_PX(obj), obj);
         obj->state = blooper_dive_sink_1;
     }
@@ -63,7 +63,7 @@ void blooper_dive_stroke_2(struct Actor *obj)
                 target->part->homeY + (PIXELS(obj->work.place.y) - target->part->homeY) / 3,
                 PIXELS(obj->work.place.z + 48), FIXED(3.5));
         PLAY(obj, BLOOPER_STROKES);
-        obj->sprite->animSpeed = 0x10;
+        obj->sprite->animSpeed = ANIM_SPEED(1);
         effect_spawn_at(EFFECT_BLOOPER_STROKE, BASE_PX(obj), obj);
         obj->state = blooper_dive_sink_2;
     }
@@ -103,7 +103,7 @@ void blooper_dive_stroke_3(struct Actor *obj)
             obj->targetZ = PIXELS(obj->work.place.z + 72);
         START_MOVE(obj, FIXED(3.5));
         PLAY(obj, BLOOPER_STROKES);
-        obj->sprite->animSpeed = 0x10;
+        obj->sprite->animSpeed = ANIM_SPEED(1);
         effect_spawn_at(EFFECT_BLOOPER_STROKE, BASE_PX(obj), obj);
         obj->state = blooper_dive_drop;
     }
@@ -165,7 +165,7 @@ void blooper_dive_wind_up_3(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         PLAY(obj, BLOOPER_DRAWS_ARMS_IN);
-        obj->sprite->animSpeed = 0x10;
+        obj->sprite->animSpeed = ANIM_SPEED(1);
         obj->state = blooper_dive_stroke_3;
     }
 }
@@ -205,7 +205,7 @@ void blooper_dive_wind_up_2(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         PLAY(obj, BLOOPER_DRAWS_ARMS_IN);
-        obj->sprite->animSpeed = 0x10;
+        obj->sprite->animSpeed = ANIM_SPEED(1);
         obj->state = blooper_dive_stroke_2;
     }
 }
@@ -224,7 +224,7 @@ void blooper_dive_wind_up_1(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         PLAY(obj, BLOOPER_DRAWS_ARMS_IN);
-        obj->sprite->animSpeed = 0x10;
+        obj->sprite->animSpeed = ANIM_SPEED(1);
         obj->state = blooper_dive_stroke_1;
     }
 }

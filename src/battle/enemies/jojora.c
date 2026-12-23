@@ -103,7 +103,7 @@ void jojora_breath_end(struct Actor *obj)
             attachment = hero->child;
             if (attachment != NULL)
             {
-                if (attachment->sprite->scaleY == 0x100)
+                if (attachment->sprite->scaleY == FIXED(1))
                 {
                     effect_spawn_at(EFFECT_ICE_BREAKS, BASE_PX(attachment), hero);
                     enemy_attack_hit(obj, hero, FACE_UNKNOWN);
@@ -133,7 +133,7 @@ void ice_block_grow(struct Actor *obj)
     obj->posZ = obj->part->body.posZ;
     obj->sprite->scaleY += 4;
     scale = obj->sprite->scaleY;
-    if (obj->sprite->scaleY > (fullScale = 0x100))
+    if (obj->sprite->scaleY > (fullScale = FIXED(1)))
     {
         obj->sprite->scaleY = fullScale;
         obj->state = NULL;

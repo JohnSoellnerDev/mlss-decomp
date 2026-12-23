@@ -131,18 +131,18 @@ enum FxSprite
 /* Scales a point; 0x100 leaves it as it is. */
 #define MODEL_SCALE(x, y, z, scale) \
     {                               \
-        x = x * (scale) / 0x100;    \
-        y = y * (scale) / 0x100;    \
-        z = z * (scale) / 0x100;    \
+        x = x * (scale) / 256;      \
+        y = y * (scale) / 256;      \
+        z = z * (scale) / 256;      \
     }
 
 /* Rotates (a, b), two coordinates of a point, around the origin. */
-#define MODEL_ROTATE(a, b, angle)                             \
-    {                                                         \
-        s32 oldA = a;                                         \
-                                                              \
-        a = (oldA * COSINE(angle) - SINE(angle) * b) / 0x100; \
-        b = (b * COSINE(angle) + SINE(angle) * oldA) / 0x100; \
+#define MODEL_ROTATE(a, b, angle)                           \
+    {                                                       \
+        s32 oldA = a;                                       \
+                                                            \
+        a = (oldA * COSINE(angle) - SINE(angle) * b) / 256; \
+        b = (b * COSINE(angle) + SINE(angle) * oldA) / 256; \
     }
 
 /* Moves a point from the object's position in the world to the screen. */
@@ -155,20 +155,20 @@ static inline void model_point_to_screen(s32 *x, s32 *y, s32 *z)
 #define MODEL_PLACE(x, y, z, obj)          \
     {                                      \
         if (obj->mirrored)                 \
-            x = obj->x - x / 0x100;        \
+            x = obj->x - x / 256;          \
         else                               \
-            x = obj->x + x / 0x100;        \
-        y = obj->y + y / 0x100;            \
-        z = obj->z + z / 0x100;            \
+            x = obj->x + x / 256;          \
+        y = obj->y + y / 256;              \
+        z = obj->z + z / 256;              \
         model_point_to_screen(&x, &y, &z); \
     }
 
 /* The same for an object that never faces left. */
 #define MODEL_PLACE_STRAIGHT(x, y, z, obj) \
     {                                      \
-        x = obj->x + x / 0x100;            \
-        y = obj->y + y / 0x100;            \
-        z = obj->z + z / 0x100;            \
+        x = obj->x + x / 256;              \
+        y = obj->y + y / 256;              \
+        z = obj->z + z / 256;              \
         model_point_to_screen(&x, &y, &z); \
     }
 

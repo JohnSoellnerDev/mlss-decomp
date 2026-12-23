@@ -33,7 +33,7 @@ static inline void bro_reset_picture(struct Actor *self)
 {
     self->sprite->oam.flipX = 0;
     self->sprite->flags.hold = 0;
-    self->sprite->animSpeed = 0x10;
+    self->sprite->animSpeed = ANIM_SPEED(1);
     PLAY_SPRITE(self, HERO_STAND, OWN_SPRITE);
 }
 
@@ -314,7 +314,7 @@ void dodge_hammer_luigi_swing_end(struct Actor *self)
 /* Not used: a jump that falls slower while the button is held */
 void float_jump_mario_rise(struct Actor *self)
 {
-    FLOAT_JUMP_MOVE(self, A_BUTTON, 0x7A);
+    FLOAT_JUMP_MOVE(self, A_BUTTON, FIXED(0.48));
     if (self->dh > 0)
         return;
     PLAY_SPRITE_ONCE(self, HERO_FALL, SPRITE_MARIO);
@@ -324,7 +324,7 @@ void float_jump_mario_rise(struct Actor *self)
 
 void float_jump_mario_fall(struct Actor *self)
 {
-    FLOAT_JUMP_MOVE(self, A_BUTTON, 0x7A);
+    FLOAT_JUMP_MOVE(self, A_BUTTON, FIXED(0.48));
     if (self->posZ > self->part->homeZ)
         return;
     self->touchFlags.contact = CONTACT_BODY;
@@ -335,7 +335,7 @@ void float_jump_mario_fall(struct Actor *self)
 
 void float_jump_luigi_rise(struct Actor *self)
 {
-    FLOAT_JUMP_MOVE(self, B_BUTTON, 0x7A);
+    FLOAT_JUMP_MOVE(self, B_BUTTON, FIXED(0.48));
     if (self->dh > 0)
         return;
     PLAY_SPRITE_ONCE(self, HERO_FALL, SPRITE_LUIGI);
@@ -345,7 +345,7 @@ void float_jump_luigi_rise(struct Actor *self)
 
 void float_jump_luigi_fall(struct Actor *self)
 {
-    FLOAT_JUMP_MOVE(self, B_BUTTON, 0x7A);
+    FLOAT_JUMP_MOVE(self, B_BUTTON, FIXED(0.48));
     if (self->posZ > self->part->homeZ)
         return;
     self->touchFlags.contact = CONTACT_BODY;
@@ -385,7 +385,7 @@ void dodge_hammer_end(struct Actor *self)
         }
         self->sprite->oam.flipX = 0;
         self->sprite->flags.hold = 0;
-        self->sprite->animSpeed = 0x10;
+        self->sprite->animSpeed = ANIM_SPEED(1);
         PLAY_SPRITE(self, HERO_STAND, OWN_SPRITE);
         self->state = NULL;
     }
