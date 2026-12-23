@@ -16,8 +16,6 @@
  * it flies away. Returns 1 when it is gone. */
 u32 cart_ground_bat_update(struct CartObj *obj, void *view, u16 gravity, u32 unused, u32 msg)
 {
-    register u32 grav asm("r8") = gravity;
-
     switch ((u8)msg)
     {
     case CART_MSG_ENTER:
@@ -34,15 +32,23 @@ u32 cart_ground_bat_update(struct CartObj *obj, void *view, u16 gravity, u32 unu
             break;
         if (obj->state == GROUND_BAT_HANG)
         {
-            MOVER_SWING(obj);
+            /* Both branches are the same; the original probably told two cases apart here that swing alike. */
+            if (obj->u.mover.phase != 0)
+            {
+                MOVER_SWING(obj);
+            }
+            else
+            {
+                MOVER_SWING(obj);
+            }
             if (obj->variant == 1)
             {
                 if (obj->pos.x - gCartGame->mario->pos.x < 180 << 8)
-                    cart_ground_bat_dive(obj, (s16)grav);
+                    cart_ground_bat_dive(obj, (s16)gravity);
             }
             else if (obj->pos.x - gCartGame->mario->pos.x < 0)
             {
-                cart_ground_bat_dive(obj, (s16)grav);
+                cart_ground_bat_dive(obj, (s16)gravity);
             }
         }
         else if (obj->state == GROUND_BAT_STUNNED)
@@ -61,7 +67,7 @@ u32 cart_ground_bat_update(struct CartObj *obj, void *view, u16 gravity, u32 unu
         {
             obj->u.mover.phase += 4;
             obj->pos.y += MOVER_BOB(obj);
-            cart_obj_fall(obj, grav);
+            cart_obj_fall(obj, gravity);
             if (!(obj->flags & CART_OBJ_NEAR_SCREEN))
             {
                 obj->pos.x = 0;
@@ -85,7 +91,7 @@ u32 cart_ground_bat_update(struct CartObj *obj, void *view, u16 gravity, u32 unu
                         cart_obj_get_sprite(obj)->oam.flip.x = 1;
                 }
                 cart_obj_get_sprite(obj)->rotation = 0;
-                cart_obj_fall(obj, grav);
+                cart_obj_fall(obj, gravity);
                 if (obj->pos.y >= (tile_ring_ground_y(view, obj->pos.x) << 8) - (16 << 8))
                 {
                     if (obj->pos.x > gCartGame->mario->pos.x)
@@ -109,7 +115,7 @@ u32 cart_ground_bat_update(struct CartObj *obj, void *view, u16 gravity, u32 unu
             {
                 obj->u.mover.phase += 6;
                 obj->pos.y += MOVER_BOB(obj);
-                cart_obj_fall(obj, grav);
+                cart_obj_fall(obj, gravity);
                 if (!(obj->flags & CART_OBJ_NEAR_SCREEN))
                 {
                     obj->pos.x = 0;
