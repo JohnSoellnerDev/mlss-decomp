@@ -222,10 +222,13 @@ struct BattleThread
 };
 
 /* ScriptThread.flags of the battle scripts */
-#define BATTLE_SCRIPT_WAIT_FLAG_4000 0x0200 /* until flag 0x4000 of the state's flag variable is set */
+#define BATTLE_SCRIPT_WAIT_ATTACK 0x0200 /* until the enemy's attack is over (BATTLE_EVENT_ATTACK_OVER) */
 #define BATTLE_SCRIPT_HOLD 0x0400 /* with a scroll: nothing else runs in the thread meanwhile */
 #define BATTLE_SCRIPT_WAIT_SLOT 0x0800 /* until linkedSlot's animation wait is over */
 #define BATTLE_SCRIPT_WAIT_LEVEL 0x1000 /* until no other part runs at its level */
+
+/* What keeps a thread busy: all flags but SCRIPT_RESUME_CALLER and BATTLE_SCRIPT_WAIT_LEVEL */
+#define BATTLE_SCRIPT_BUSY 0xFF7
 
 /* Thread numbers (curThread): 0 is main, then come parts and slots */
 #define BATTLE_THREAD_PARTS 1
@@ -233,10 +236,13 @@ struct BattleThread
 
 /* Script variables the battle sets */
 #define BATTLE_VAR_SLOT 47 /* the slot of the part whose thread runs */
-#define BATTLE_VAR_48 48 /* gWorld->unk5 */
-#define BATTLE_VAR_49 49
+#define BATTLE_VAR_ENEMIES_LEFT 48
+#define BATTLE_VAR_49 49 /* never set */
 #define BATTLE_VAR_FLAGS 50 /* flags the scripts wait for */
 #define BATTLE_VAR_OWN_SLOT 51 /* the slot whose thread runs */
+
+/* A bit of BATTLE_VAR_FLAGS: an attack or a bros\' action is over (the others have no names yet) */
+#define BATTLE_EVENT_ATTACK_OVER 0x4000
 
 /* State of the battle scripts. */
 struct BattleScriptState

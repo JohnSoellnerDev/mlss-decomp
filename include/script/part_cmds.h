@@ -5,15 +5,15 @@
 
 struct BattleScript;
 struct BattleThread;
-struct HeapOwner;
 struct ScriptThread;
 struct Emotes;
 struct TileHeap;
 
-/* Script commands on owner parts and slot nodes, with small text-entry and slot helpers. */
+/* Commands and helpers of the battle scripts for their threads: start, stop, pause and wait for them, plus
+ * what the battle calls to start scripts, set their variables and tell them about events. */
 
 u32 cmd_branch_if_slot_still(struct BattleScript *script, struct BattleThread *thread, u32 *args);
-u32 cmd_own_move_in_direction(struct BattleScript *script, struct BattleThread *node, u32 *args);
+u32 cmd_own_move_in_direction(struct BattleScript *owner, struct BattleThread *node, u32 *args);
 u32 cmd_wait_battle(struct BattleScript *script, struct BattleThread *thread, u32 *args);
 u32 cmd_branch_if_thread_busy(struct BattleScript *script, struct BattleThread *thread, u32 *args);
 u8 cmd_battle_return(struct BattleScript *script, struct ScriptThread *thread, u32 *args);
@@ -47,6 +47,6 @@ void battle_script_start_main(struct BattleScript *script, u32 pc);
 void battle_emote_place(struct Emotes *table, u8 idx);
 u32 battle_emote_countdown(struct Emotes *table, u8 idx);
 void battle_emote_hide(struct Emotes *table, u8 idx);
-void battle_emotes_destroy(struct HeapOwner *owner, u32 flags);
+void battle_emotes_destroy(struct Emotes *table, u32 flags);
 
 #endif /* GUARD_SCRIPT_PART_CMDS_H */
