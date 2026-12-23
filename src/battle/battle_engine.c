@@ -1729,7 +1729,7 @@ void oam_nodes_copy_affine(struct OamNode *row, u32 count, u32 layer)
     {
         yAttr = row->attr0;
         *out++ = (u8)row->attr0 - 80;
-        *out++ = (yAttr & 0xFF00) | OAM_AFFINE_ON;
+        *out++ = OAM_WITHOUT_Y(yAttr) | OAM_AFFINE_ON;
         xAttr = row->attr1;
         *out++ = OAM_X(xAttr) - 120;
         *out++ = (xAttr & 0xC000) | layerBits;
@@ -1750,10 +1750,10 @@ void oam_nodes_copy(struct OamNode *row, u32 count)
     {
         attr = row->attr0;
         *dst++ = (u8)attr - 80;
-        *dst++ = attr & 0xFF00;
+        *dst++ = OAM_WITHOUT_Y(attr);
         attr = row->attr1;
         *dst++ = OAM_X(attr) - 120;
-        *dst++ = attr & 0xFE00;
+        *dst++ = OAM_WITHOUT_X(attr);
         *dst++ = row->attr2;
         row->attr3 = 1;
         row = row->next;

@@ -328,12 +328,12 @@ void battle_setup_make_shadows(struct TaskNode *task)
                     attr = node->attr0;
                     *out = (u8)node->attr0 - 80;
                     out++;
-                    *out = (attr & 0xFF00) | OAM_BLEND;
+                    *out = OAM_WITHOUT_Y(attr) | OAM_BLEND;
                     out++;
                     pos = node->attr1;
                     *out = OAM_X(pos) - 120;
                     out++;
-                    *out = pos & 0xFE00;
+                    *out = OAM_WITHOUT_X(pos);
                     out++;
                     *out = ((s16)node->attr2 & 0xFFF) | OAM_PALETTE(11) | OAM_PRIORITY(2);
                     out++;

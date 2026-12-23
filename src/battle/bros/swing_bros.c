@@ -875,8 +875,6 @@ void swing_adv_catch(struct Actor *self)
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     struct Actor *target = self->target;
-    u32 highBits;
-    u32 timer2;
 
     path_step(mario);
     path_step(luigi);
@@ -888,10 +886,7 @@ void swing_adv_catch(struct Actor *self)
         mario->targetX = target->posX + PIXELS(target->ofsX);
         mario->targetY = target->posY + PIXELS(target->ofsY);
         mario->targetZ = target->posZ + PIXELS(target->ofsZ) + PIXELS(48);
-        timer2 = mario->timer2;
-        highBits = ~0xFFF;
-        highBits &= timer2;
-        mario->timer2 = highBits | 1;
+        mario->swingTurnDue = true;
         self->state = swing_adv_hover;
     }
 }
@@ -917,11 +912,9 @@ void swing_adv_hover(struct Actor *self)
     mario->dy = mario->posY - mario->baseY;
 
     dist = SQRT(mario->u.dx * mario->u.dx + mario->dy * mario->dy);
-    if (dist < 0x10 && (mario->timer2 & 0xFFF))
+    if (dist < 0x10 && mario->swingTurnDue)
     {
-        u32 highBits = ~0xFFF;
-
-        mario->timer2 &= highBits;
+        mario->swingTurnDue = false;
         effect_spawn_at(EFFECT_SWING_TURN, POS_PX(mario) - 14, mario);
     }
     if (dist < 9)

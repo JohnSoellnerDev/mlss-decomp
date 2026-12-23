@@ -5,6 +5,7 @@
 #include "battle/battle_draw.h"
 #include "battle/battle_engine.h"
 #include "battle/battle_sprites.h"
+#include "gba/oam.h"
 #include "gfx/palette_fader.h"
 #include "gfx/sprite.h"
 #include "gfx/sprite_alloc.h"
@@ -422,9 +423,9 @@ void oam_node_set_position(struct OamNode *node, s32 x, s32 y)
         return;
     }
     xMask = OAM_X(-1);
-    node->attr1 = (x & xMask) | (node->attr1 & 0xFE00);
+    node->attr1 = (x & xMask) | OAM_WITHOUT_X(node->attr1);
     yMask = OAM_Y(-1);
-    node->attr0 = (y & yMask) | (node->attr0 & 0xFF00);
+    node->attr0 = (y & yMask) | OAM_WITHOUT_Y(node->attr0);
 }
 
 /* The width of a character: a font begins with four bits for each */

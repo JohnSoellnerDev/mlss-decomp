@@ -823,7 +823,8 @@ struct Actor
     s16 vz;
     s16 life;
     s16 count;
-    u16 timer2;
+    u16 swingTurnDue : 12; /* the hero has not turned yet since the bros whirl (swing_bros.c) */
+    u16 : 4;
     struct ActorPart *part; /* the battler it belongs to; pool objects: actor_spawn's parent */
     struct Actor *target; /* the battler it attacks; the objects it spawns get the same one */
     /* pool objects: the next object of the same owner, chained from the owner's object */
@@ -983,7 +984,7 @@ struct PathEnds
 /* the way to the target leads left (or straight up or down): its sprite is to be mirrored */
 #define PATH_GOES_LEFT(actor) (PATH_ENDS((actor)->targetX)->from >= PATH_ENDS((actor)->targetX)->to)
 
-/* An actor starts its own list of extra sprite positions: nodes, posX, posY, posZ and the fields up to timer2
+/* An actor starts its own list of extra sprite positions: nodes, posX, posY, posZ and the fields up to swingTurnDue
  * are laid out like a struct SpriteNode */
 #define ACTOR_NODE(actor) ((struct SpriteNode *)&(actor)->nodes)
 

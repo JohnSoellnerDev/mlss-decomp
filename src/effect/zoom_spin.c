@@ -5,6 +5,7 @@
 #include "battle/battle_engine.h"
 #include "battle/tile_window.h"
 #include "effect/zoom_spin.h"
+#include "gba/oam.h"
 #include "struct/actor.h"
 #include "struct/battle_work.h"
 #include "struct/map_units.h"
@@ -158,13 +159,13 @@ void zoom_spin_end_vblank(void)
                 y = (centre) - (dy * (slope)) / 256 - half;                                       \
                 if (mode != 0)                                                                    \
                 {                                                                                 \
-                    oam->attr0 = (attr0 & 0xFF00) | OAM_Y(y);                                     \
+                    oam->attr0 = OAM_WITHOUT_Y(attr0) | OAM_Y(y);                                 \
                     matrix = &oamBase[((attr1.v >> 9) & 0x1F) * 4];                               \
                     matrix[3].affine = matrix[3].affine * scale / 256;                            \
                 }                                                                                 \
                 else                                                                              \
                 {                                                                                 \
-                    oam->attr0 = (attr0 & 0xFF00) | OAM_Y(y) | OAM_AFFINE_ON;                     \
+                    oam->attr0 = OAM_WITHOUT_Y(attr0) | OAM_Y(y) | OAM_AFFINE_ON;                 \
                     /* the matrix for its flips; a flipped one is drawn one pixel to the right */ \
                     flips = attr1.v & (OAM_HFLIP | OAM_VFLIP);                                    \
                     oam->attr1.v = (attr1.v & ALL_BUT(OAM_HFLIP | OAM_VFLIP)) + (flips >> 3) +    \

@@ -17,6 +17,9 @@ enum SaveNameStep
     NAME_ERASED
 };
 
+/* SaveMenu.choice once the player has said yes */
+#define SAVE_CHOICE_MADE 0x80
+
 /* The save menu in the game (save_menu_create) */
 struct SaveMenu
 {
@@ -56,7 +59,7 @@ struct SaveMenu
     u8 savedKeyInterval;
     u8 rowY[3]; /* cursor Y of each row */
     u8 row; /* enum SaveMenuRow, SAVE_MENU_CONFIRM */
-    u8 choice; /* row of the question: 0 yes, 1 no; 0x80 once the game is being saved */
+    u8 choice; /* row of the question: 0 yes, 1 no; SAVE_CHOICE_MADE once the game is being saved */
     u8 marioAlone; /* OLD_SAVE_IN_113, NEW_SAVE_IN_113 */
     u8 slotFlags; /* SLOT_* */
     u8 showNew; /* the new save is shown instead of the old one */

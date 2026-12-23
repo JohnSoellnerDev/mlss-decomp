@@ -13,6 +13,7 @@ enum OamShape
 
 /* Attribute 0 */
 #define OAM_Y(y) ((y) & 0xFF)
+#define OAM_WITHOUT_Y(attr0) ((attr0) & 0xFF00)
 #define OAM_AFFINE_ON 0x100
 #define OAM_AFFINE_DOUBLE 0x300 /* affine, in an area twice as wide and high */
 #define OAM_HIDDEN 0x200
@@ -23,6 +24,7 @@ enum OamShape
 
 /* Attribute 1 */
 #define OAM_X(x) ((x) & 0x1FF)
+#define OAM_WITHOUT_X(attr1) ((attr1) & 0xFE00)
 #define OAM_MATRIX(n) ((n) << 9)
 #define OAM_HFLIP 0x1000
 #define OAM_VFLIP 0x2000

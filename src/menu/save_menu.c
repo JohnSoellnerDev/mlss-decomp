@@ -711,7 +711,7 @@ bool save_menu_input(struct SaveMenu *menu)
                         }
                     }
                 }
-                menu->choice = 0x80;
+                menu->choice = SAVE_CHOICE_MADE;
                 menu->timer = 1;
                 menu->songMask = music_fade_out_players(menu->songs, 30);
                 sprite_turn_off(menu->cursor);
@@ -1018,7 +1018,7 @@ void save_menu_draw_text(struct SaveMenu *view)
             {
                 BOX_PRINT(&view->printers[0], view->boxTiles, 9, 11, tbl[SAVE_MENU_TEXT_FAILED])
             }
-            else if (view->choice & 0x80)
+            else if (view->choice & SAVE_CHOICE_MADE)
             {
                 if (view->saving == 2 && view->timer == 0)
                 {

@@ -187,6 +187,9 @@ void bro_jump_land(struct TaskNode *task)
     task->fn = NULL;
 }
 
+/* In a list of kinds: the blank block, which does not count from the base of the list */
+#define KIND_BLANK 0x7F
+
 /* The kind of the i-th block of the ring */
 #define COMMAND_BLOCK_KIND(kind, kinds, i, base) \
     {                                            \
@@ -194,13 +197,13 @@ void bro_jump_land(struct TaskNode *task)
             kind = kinds[i];                     \
         else                                     \
             kind = COMMAND_BACK;                 \
-        if (kind == 0x7F)                        \
+        if (kind == KIND_BLANK)                  \
             kind = COMMAND_BLANK;                \
         else if (kinds != NULL)                  \
             kind += base;                        \
     }
 
-/* Gives the ring one block for each entry of `kinds` (0x7F: the blank block); without a list there is just
+/* Gives the ring one block for each entry of `kinds` (KIND_BLANK: the blank block); without a list there is just
  * the block to go back. A block the bro has picked goes back to its place first. */
 void command_ring_fill(struct CommandRing *ring)
 {
