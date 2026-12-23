@@ -4,6 +4,7 @@
 #include "global.h"
 #include "struct/bro_action.h"
 #include "struct/bro_button.h"
+#include "struct/dir.h"
 #include "struct/vtable.h"
 #include "struct/field_obj_class.h"
 #include "struct/map_units.h"
@@ -17,28 +18,6 @@ struct FieldObj;
 struct Room;
 struct EnemySteps;
 struct Sprite;
-
-/* FieldObj.dir, clockwise; the map is seen from the south, so down is towards the player. */
-enum Dir8
-{
-    DIR8_UP,
-    DIR8_UP_RIGHT,
-    DIR8_RIGHT,
-    DIR8_DOWN_RIGHT,
-    DIR8_DOWN,
-    DIR8_DOWN_LEFT,
-    DIR8_LEFT,
-    DIR8_UP_LEFT
-};
-
-/* The four sides that the sprites have pictures for: dir / 2 (OBJ_ANIM_DIR) */
-enum Dir4
-{
-    DIR4_UP,
-    DIR4_RIGHT,
-    DIR4_DOWN,
-    DIR4_LEFT
-};
 
 /* FieldObj.state: how the sprite follows the movement (obj_set_state, obj_refresh_motion). From
  * OBJ_STATE_TURN_WALK on the object also turns to where it is heading. */
@@ -64,6 +43,34 @@ enum ObjMoved
 };
 
 /* FieldObj.type */
+enum ObjContact /* FieldObj.objContact, FieldObjBro.contact */
+{
+    OBJ_ABOVE = 1,
+    OBJ_BELOW = 2, /* it stands on it */
+};
+
+enum ShadowKind /* FieldObj.shadowKind */
+{
+    SHADOW_NONE,
+    SHADOW_SMALL,
+    SHADOW_LARGE,
+    SHADOW_SMALL_FIXED, /* the same at every height */
+    SHADOW_LARGE_FIXED,
+};
+
+enum TileContact /* FieldObj.tileContact */
+{
+    TILE_ABOVE = 1, /* blocked by a cell above it */
+    TILE_BELOW = 2, /* stands on the ground */
+};
+
+enum MoveLock /* FieldObj.moveLock */
+{
+    MOVE_LOCK_X = 1,
+    MOVE_LOCK_Y = 2,
+    MOVE_LOCK_Z = 4
+};
+
 enum FieldObjType
 {
     FIELD_OBJ_BRO,
@@ -109,7 +116,7 @@ struct FieldObjPose
     u8 touchedBro : 1;
     u8 touchedObj : 1; /* touched an object that is no bro */
     u32 tileSides : 4; /* the sides a blocking map cell was hit on */
-    u32 tileContact : 2; /* enum TileContact */
+    enum TileContact tileContact : 2;
     u8 onUpperFloor : 1; /* stands on the cell's upper floor */
     u8 slopeDir : 2;
     u32 layers : 2; /* the cell's collision layers */
@@ -356,11 +363,11 @@ struct FieldObjBro
     s32 slideY;
     /* 0x350 */
     u16 sides : 4; /* sides the contact is on */
-    u32 kind : 2; /* 0 beside, 1 below, 2 on top of it */
+    enum ObjContact contact : 2; /* with the object at those sides */
     u8 contactByShot : 1; /* the contact is that of the water he spat */
     u16 prevSides : 4;
     /* 0x351 */
-    u8 prevKind : 2;
+    u8 prevContact : 2;
     u8 prevContactByShot : 1;
     u8 busy : 1; /* an action runs: the player does not steer him */
     u8 onlyMeetsBoards : 1; /* overrules the bits below */
@@ -531,7 +538,7 @@ struct FieldObj
     u8 touchedBro : 1;
     u8 touchedObj : 1; /* touched an object that is no bro */
     u32 tileSides : 4; /* the sides a blocking map cell was hit on */
-    u32 tileContact : 2; /* enum TileContact */
+    enum TileContact tileContact : 2;
     u8 onUpperFloor : 1; /* stands on the cell's upper floor */
     u8 slopeDir : 2;
     u32 layers : 2; /* the cell's collision layers */
@@ -558,7 +565,7 @@ struct FieldObj
     u8 autoPriority : 1; /* the sprite priority follows the map cell (obj_update_priority) */
     u8 airborne : 1; /* keeps its height when the floor below it changes */
     u8 followsFloor : 1; /* stands on the floor and falls to it; moves ignore the height */
-    u32 shadowKind : 3; /* enum ShadowKind */
+    enum ShadowKind shadowKind : 3;
     /* 0x20E */
     u32 activeOffscreen : 1; /* goes on moving when it is off the screen */
     u8 type : 3; /* enum FieldObjType */
@@ -587,7 +594,7 @@ struct FieldObj
     u8 shadowOnGround : 1; /* has its shadow also while it stands */
     u16 blinkMode : 2; /* enum BlinkMode */
     /* 0x213 */
-    u32 moved : 4; /* since the frame before (enum ObjMoved) */
+    enum ObjMoved moved : 4; /* since the frame before */
     u8 rising : 1;
     u8 blinkEnd : 2;
     /* 0x214 */
@@ -681,7 +688,7 @@ struct FieldObj
     u8 rotationMode : 2;
     u8 moveStopsAtObjs : 1; /* the move ends when it touches an object */
     u8 moveStopsAtTiles : 1; /* the move ends when a map cell stops it */
-    u32 moveLock : 3; /* enum MoveLock: the axes that have arrived */
+    enum MoveLock moveLock : 3; /* the axes that have arrived */
     s32 pivotEntry : 8; /* the object a swinging move turns around, < 0: none */
     u8 filler2B9[3];
     s32 moveStartX; /* 0x2BC */
@@ -816,12 +823,6 @@ static inline u32 obj_contact_word(struct FieldObj *obj)
     return obj->objContact;
 }
 
-enum ObjContact /* FieldObj.objContact */
-{
-    OBJ_ABOVE = 1,
-    OBJ_BELOW = 2, /* it stands on it */
-};
-
 /* FieldObj.shadow. The first two are three pictures each, for heights up to 10, up to 20 and above 20
  * pixels. */
 enum ShadowPicture
@@ -831,22 +832,6 @@ enum ShadowPicture
     SHADOW_PIC_LARGE = SHADOW_PIC_SMALL + 3,
     SHADOW_PIC_SMALL_FIXED = SHADOW_PIC_LARGE + 3,
     SHADOW_PIC_LARGE_FIXED,
-};
-
-enum MoveLock /* FieldObj.moveLock */
-{
-    MOVE_LOCK_X = 1,
-    MOVE_LOCK_Y = 2,
-    MOVE_LOCK_Z = 4
-};
-
-enum ShadowKind /* FieldObj.shadowKind */
-{
-    SHADOW_NONE,
-    SHADOW_SMALL,
-    SHADOW_LARGE,
-    SHADOW_SMALL_FIXED, /* the same at every height */
-    SHADOW_LARGE_FIXED,
 };
 
 /* FieldObj.spriteKindIndex, .entry and .entrySprite: none */
@@ -862,12 +847,6 @@ enum BlinkMode /* FieldObj.blinkMode */
 #define NO_ENTRY_SPRITE 0xFFFF
 
 #define SPRITE_PLACEHOLDER 0x8006 /* the sprite of an object without one */
-
-enum TileContact /* FieldObj.tileContact */
-{
-    TILE_ABOVE = 1, /* blocked by a cell above it */
-    TILE_BELOW = 2, /* stands on the ground */
-};
 
 /* The height of its feet, wherever the floor below is */
 #define OBJ_Z(obj) ((obj)->posZ + (obj)->zOffset)

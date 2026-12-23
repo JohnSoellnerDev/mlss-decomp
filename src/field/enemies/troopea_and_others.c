@@ -973,7 +973,8 @@ void lakipea_run(struct Room *room, struct FieldObj *enemy)
             sharpea->u.enemy.behaves = 0;
             sharpea->ai.bit5 = 0;
         }
-        else if (sharpea->active && sharpea->visible && (sharpea->disabled || sharpea->blinkMode == 2))
+        else if (sharpea->active && sharpea->visible &&
+                 (sharpea->disabled || sharpea->blinkMode == BLINK_FASTER))
         {
             /* it has been beaten */
             sharpea->ai.state = sharpea_held;
@@ -1100,9 +1101,9 @@ void lakipea_throw_sharpea(struct Room *room, struct FieldObj *enemy, struct Ene
 
         if (sharpea->active || sharpea->visible)
             continue;
-        if (sharpea->blinkMode == 1)
+        if (sharpea->blinkMode == BLINK_SLOWER)
             continue;
-        if (sharpea->blinkMode == 2)
+        if (sharpea->blinkMode == BLINK_FASTER)
             continue;
 
         switch (facing_offset(bro, &dx, &dy, CELLS(2), CELLS(2)))

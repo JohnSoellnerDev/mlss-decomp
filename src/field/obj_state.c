@@ -744,7 +744,7 @@ void bro_end_frame(struct FieldObj *bro)
     bro->u.bro.prevContactTrigger = bro->u.bro.contactTrigger;
     bro->u.bro.prevContactTool = bro->u.bro.contactTool;
     FIELD_OBJ_SET(bro, u.bro.prevSides, bro->u.bro.sides);
-    FIELD_OBJ_SET(bro, u.bro.prevKind, bro->u.bro.kind);
+    FIELD_OBJ_SET(bro, u.bro.prevContact, bro->u.bro.contact);
     bro->u.bro.prevDoing = bro->u.bro.doing;
     bro->u.bro.prevLinkIndex = bro->linkIndex;
     bro->u.bro.prevSpeedX = bro->speedX;

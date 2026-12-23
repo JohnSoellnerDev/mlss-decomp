@@ -557,7 +557,7 @@ void room_update(struct Room *obj)
         }
         room_place_popups(obj);
         sprites_step_anims();
-        if (obj->front->u.bro.sides || obj->front->u.bro.kind)
+        if (obj->front->u.bro.sides || obj->front->u.bro.contact)
             obj->contactKeys = obj->keys->held;
     }
 

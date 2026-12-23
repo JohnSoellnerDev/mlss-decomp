@@ -492,14 +492,14 @@ void game_over_draw_task_update(struct Task *task)
 
     oam[0] = 0x4000;
     oam[1] = 0x8080;
-    if (gSys.lang == 4)
+    if (gSys.lang == LANG_SPANISH)
         oam[2] = 0xC010;
     else
         oam[2] = 0xC000;
     oam += 4;
     oam[0] = 0x4000;
     oam[1] = 0x80A0;
-    if (gSys.lang == 4)
+    if (gSys.lang == LANG_SPANISH)
         oam[2] = 0xC018;
     else
         oam[2] = 0xC008;

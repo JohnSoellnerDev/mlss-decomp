@@ -128,40 +128,40 @@ u32 cond_bro_faces_obj(struct Room *room, struct ScriptWatch *watch)
     octant = angle >> 13;
     switch (octant)
     {
-    case 0: /* facing 7, 0 or 1 */
+    case DIR8_UP:
         dir = bro->dir;
-        if (dir < 2 || dir > 6)
+        if (dir < DIR8_RIGHT || dir > DIR8_LEFT)
             return 1;
         break;
-    case 1: /* facing 0-2 */
-        if (bro->dir <= 2)
+    case DIR8_UP_RIGHT:
+        if (bro->dir <= DIR8_RIGHT)
             return 1;
         break;
-    case 2: /* facing 1-3 */
-        if (bro->dir != 0 && bro->dir <= 3)
+    case DIR8_RIGHT:
+        if (bro->dir != DIR8_UP && bro->dir <= DIR8_DOWN_RIGHT)
             return 1;
         break;
-    case 3: /* facing 2-4 */
+    case DIR8_DOWN_RIGHT:
         dir = bro->dir;
-        if (dir >= 2 && dir <= 4)
+        if (dir >= DIR8_RIGHT && dir <= DIR8_DOWN)
             return 1;
         break;
-    case 4: /* facing 3-5 */
+    case DIR8_DOWN:
         dir = bro->dir;
-        if (dir >= 3 && dir <= 5)
+        if (dir >= DIR8_DOWN_RIGHT && dir <= DIR8_DOWN_LEFT)
             return 1;
         break;
-    case 5: /* facing 4-6 */
+    case DIR8_DOWN_LEFT:
         dir = bro->dir;
-        if (dir >= 4 && dir <= 6)
+        if (dir >= DIR8_DOWN && dir <= DIR8_LEFT)
             return 1;
         break;
-    case 6: /* facing 5-7 */
-        if (bro->dir >= 5)
+    case DIR8_LEFT:
+        if (bro->dir >= DIR8_DOWN_LEFT)
             return 1;
         break;
-    case 7: /* facing 6, 7 or 0 */
-        if (bro->dir >= 6 || bro->dir == 0)
+    case DIR8_UP_LEFT:
+        if (bro->dir >= DIR8_LEFT || bro->dir == DIR8_UP)
             return 1;
         break;
     }

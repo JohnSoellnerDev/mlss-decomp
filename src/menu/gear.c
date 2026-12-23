@@ -48,7 +48,7 @@ u8 gear_equip(u8 slotKind, u8 item, u8 member, u8 probeOnly)
         {
             BRO(member).stache = BRO(member).stacheBase;
             BRO(member).gearStat[4] = gAccessoryTable[item].stat;
-            if (gAccessoryTable[item].stat == 0x1E)
+            if (gAccessoryTable[item].stat == GEAR_EFFECT_DOUBLE_STACHE - 1)
             {
                 BRO(member).stache = BRO(member).stacheBase * 2;
                 if (BRO(member).stache >= STAT_MAX)

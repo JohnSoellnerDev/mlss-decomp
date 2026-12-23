@@ -65,9 +65,9 @@ struct FieldObj *obj_load_def(u16 objList, u8 index, struct FieldObj *obj)
     obj->defaultRecord = entry[7];
     obj->defWord0 = (entry[0xB] << 24) | (entry[0xA] << 16) | (entry[9] << 8) | entry[8];
     obj->defWord1.word = (entry[0xF] << 24) | (entry[0xE] << 16) | (entry[0xD] << 8) | entry[0xC];
-    if ((obj->shadowKind = entry[0x12] & 7) == 0)
+    if ((obj->shadowKind = entry[0x12] & 7) == SHADOW_NONE)
     {
-        obj->shadowKind = 1;
+        obj->shadowKind = SHADOW_SMALL;
         obj->hasShadow = 0;
     }
     else
@@ -115,9 +115,9 @@ void enemy_body_load_def(u8 index, struct FieldObj *source, struct FieldObj *obj
     obj->defaultRecord = source->defaultRecord;
     obj->defWord0 = source->defWord0;
     obj->defWord1.word = source->defWord1.word;
-    if ((obj->shadowKind = entry[0x12] & 7) == 0)
+    if ((obj->shadowKind = entry[0x12] & 7) == SHADOW_NONE)
     {
-        obj->shadowKind = 1;
+        obj->shadowKind = SHADOW_SMALL;
         obj->hasShadow = 0;
     }
     else

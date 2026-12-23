@@ -2,6 +2,7 @@
 #define GUARD_STRUCT_WATER_SHOT_H
 
 #include "global.h"
+#include "struct/dir.h"
 
 struct FieldMap;
 struct FieldObj;
@@ -15,7 +16,7 @@ struct WaterShot
     u8 kind : 3; /* TOOL_SPRAY, TOOL_SPIT: flies; TOOL_SPIT_ALL: stands in front of the bro */
     u8 active : 1;
     u32 depthLayer : 4;
-    u32 dir : 3;
+    enum Dir8 dir : 3;
     u8 onUpperFloor : 1;
     u8 solid : 1; /* objects and walls push it back out */
     /* 0x02 */

@@ -2,6 +2,7 @@
 #define GUARD_STRUCT_SAVE_FILE_H
 
 #include "global.h"
+#include "struct/dir.h"
 #include "struct/party.h"
 
 /* The options; the menu for them is struct OptionsMenu. */
@@ -20,7 +21,7 @@ struct SaveOpts
 struct SaveBro
 {
     u16 room;
-    u32 dir : 3;
+    enum Dir8 dir : 3;
     u32 rest : 13;
     s16 x;
     s16 y;

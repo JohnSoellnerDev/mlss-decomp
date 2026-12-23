@@ -508,7 +508,7 @@ void command_ring_update(struct CommandRing *ring)
 
         if (state == CMD_BLOCK_STATE_PASS_THROUGH)
         {
-            slot->sprite->oam.bits.objMode = 1;
+            slot->sprite->oam.bits.objMode = OBJ_MODE_BLEND;
             slot->sprite->scaleX = 0x80;
             slot->sprite->scaleY = 0x80;
         }
@@ -519,7 +519,7 @@ void command_ring_update(struct CommandRing *ring)
             slot->sprite->scaleY = scale / 0x10;
         }
         if (i != index)
-            slot->sprite->oam.bits.objMode = 1;
+            slot->sprite->oam.bits.objMode = OBJ_MODE_BLEND;
     }
 }
 
@@ -2001,7 +2001,7 @@ void dodge_sign_update(u32 index)
     sprite->priority.bits.prio1 = 1;
     sprite->priority.bits.prio0 = 1;
     if ((bro->status & STATUS_NO_TURN) != 0)
-        sprite->oam.bits.objMode = 1;
+        sprite->oam.bits.objMode = OBJ_MODE_BLEND;
     if (((sign->index >> 1) & 0xF) == gWorld->dodge)
     {
         if (sprite->scaleX == 0x100)

@@ -497,7 +497,7 @@ struct ActorPart *place_part_in_slot(u32 slot, s32 id, s32 x, s32 y, s32 z, s32 
         }
         else
         {
-            part->body.mode.bits.side = 3;
+            part->body.mode.bits.side = SIDE_OUT;
             prio = sprite->priority.bits;
             prio.prio0 = 0;
             prio.prio1 = 0;
@@ -602,9 +602,9 @@ struct ActorPart *place_part_in_slot(u32 slot, s32 id, s32 x, s32 y, s32 z, s32 
         part->turns.bits.dropState = gWorld->savedPart.turns.bits.dropState;
         status_copy(&gWorld->savedPart, part);
     }
-    if (part->body.mode.bits.side == 1)
+    if (part->body.mode.bits.side == SIDE_HERO)
         gWorld->heroesLeft++;
-    else if (part->body.mode.bits.side == 2)
+    else if (part->body.mode.bits.side == SIDE_ENEMY)
         gWorld->enemiesLeft++;
     battle_script_set_enemies_left(gWorld->cur, gWorld->enemiesLeft);
     if (id < 0)

@@ -335,7 +335,7 @@ void bro_clear_contacts(struct FieldObj *bro)
     bro->u.bro.contactByShot = 0;
     bro->u.bro.contactChild = 0;
     bro->u.bro.sides = 0;
-    bro->u.bro.kind = 0;
+    bro->u.bro.contact = 0;
     bro->u.bro.blockIndex = -1;
     bro->u.bro.contactTrigger = 0;
     bro->u.bro.contactTool = TOOL_NONE;
@@ -814,7 +814,7 @@ u8 bro_touches_obj(struct FieldObj *bro, struct FieldObj *other)
 
                     bro->u.bro.contactIndex = other->index;
                     bro->u.bro.sides = sides;
-                    bro->u.bro.kind = contact;
+                    bro->u.bro.contact = contact;
                     return sides | (contact << 4);
                 }
             }

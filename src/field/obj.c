@@ -50,7 +50,7 @@ struct FieldObj *obj_init(struct FieldObj *obj, s32 def, u32 index)
     obj->standingOn = 0xFF;
     obj->prev.standingOn = -1;
     obj->active = 1;
-    obj->type = 1;
+    obj->type = FIELD_OBJ_CHAR;
     obj->visible = 1;
     obj->climbsInAir = 0;
     obj->passesHardFloor = 1;
@@ -485,7 +485,7 @@ void obj_place_sprite(struct FieldObj *obj, s16 camX, s16 camY, struct FieldObj 
     obj->sprite->x = spriteX;
     obj->sprite->y = spriteY;
     obj->sprite->depth = DEPTH_ON_MAP(obj->depthLayer, obj->posY);
-    if ((u32)obj->shadowKind <= 2)
+    if (obj->shadowKind <= SHADOW_LARGE)
     {
         struct FieldObj *linked = obj->linkIndex >= 0 ? objs[obj->linkIndex] : NULL;
 
@@ -671,9 +671,9 @@ struct OamNode *obj_emit_shadow(struct FieldObj *obj, struct OamNode *node, stru
 
     if ((flags & OBJ_SHADOW_KIND) && obj->hasShadow &&
         ((obj->shadowOnGround && obj->zOffset >= 0) ||
-         (obj->zOffset > 0 && (((flags << 14) >> 29) > SHADOW_LARGE || obj->standingOn == -1))))
+         (obj->zOffset > 0 && (obj->shadowKind > SHADOW_LARGE || obj->standingOn == -1))))
     {
-        switch ((u32)obj->shadowKind)
+        switch (obj->shadowKind)
         {
         case SHADOW_SMALL:
         case SHADOW_LARGE:

@@ -359,7 +359,7 @@ void battle_setup_make_shadows(struct TaskNode *task)
         for (i = 0; i < 8; i++)
         {
             part = gWorld->slots[i];
-            if (part->body.mode.bits.side == 2 || part->body.mode.bits.side == 1)
+            if (part->body.mode.bits.side == SIDE_ENEMY || part->body.mode.bits.side == SIDE_HERO)
             {
                 pose = &part->body;
                 poseFrames = part->body.sprite->frameCount;
@@ -382,7 +382,7 @@ void battle_setup_load_sprites(struct TaskNode *task)
         {
             struct ActorPart *part = gWorld->slots[i];
 
-            if (part->body.mode.bits.side == 2)
+            if (part->body.mode.bits.side == SIDE_ENEMY)
                 load_template_sprites(part->id);
         }
         load_sprite_tiles(0x7001);
@@ -569,7 +569,7 @@ void actor_move_above_enemies(struct Actor *obj)
         struct ActorPart *part = gWorld->slots[i];
         struct Actor *pose = &part->body;
 
-        if (part->body.mode.bits.side == 2)
+        if (part->body.mode.bits.side == SIDE_ENEMY)
         {
             s32 partTop;
 
@@ -643,7 +643,7 @@ void opening_hit_enemies(struct Actor *obj)
     {
         slotPart = gWorld->slots[slot];
         target = &slotPart->body;
-        if (slotPart->body.mode.bits.side == 2)
+        if (slotPart->body.mode.bits.side == SIDE_ENEMY)
         {
             damage = hit_damage(obj->part->pow, target->part->def);
             if (obj->work.vars[0] != 0)

@@ -758,7 +758,7 @@ u8 pause_items_input(struct PauseMenu *menu)
                         if (menu->itemList == BAG_KEY_ITEMS)
                             sprite_turn_off(menu->item);
                         if (menu->itemList == BAG_ITEMS)
-                            menu->itemList = 2;
+                            menu->itemList = BAG_BEANS;
                         else
                             menu->itemList--;
                         ITEM_LIST_CHANGED(menu);
@@ -929,10 +929,10 @@ u8 pause_gear_input(struct PauseMenu *menu)
 
                 if (GAME_FLAG(FLAG_BADGES))
                 {
-                    if (GAME_FLAG(FLAG_ACCESSORIES) && menu->gearList == 0)
-                        menu->gearList = 2;
-                    else if (menu->gearList == 0)
-                        menu->gearList = 1;
+                    if (GAME_FLAG(FLAG_ACCESSORIES) && menu->gearList == GEAR_PANTS)
+                        menu->gearList = GEAR_ACCESSORIES;
+                    else if (menu->gearList == GEAR_PANTS)
+                        menu->gearList = GEAR_BADGES;
                     else
                         menu->gearList--;
                 }
@@ -949,14 +949,14 @@ u8 pause_gear_input(struct PauseMenu *menu)
 
                 if (GAME_FLAG(FLAG_BADGES))
                 {
-                    if (GAME_FLAG(FLAG_ACCESSORIES) && menu->gearList == 2)
+                    if (GAME_FLAG(FLAG_ACCESSORIES) && menu->gearList == GEAR_ACCESSORIES)
                     {
-                        menu->gearList = 0;
+                        menu->gearList = GEAR_PANTS;
                         PAUSE_REDRAW(menu);
                     }
-                    else if (!GAME_FLAG(FLAG_ACCESSORIES) && menu->gearList == 1)
+                    else if (!GAME_FLAG(FLAG_ACCESSORIES) && menu->gearList == GEAR_BADGES)
                     {
-                        menu->gearList = 0;
+                        menu->gearList = GEAR_PANTS;
                         PAUSE_REDRAW(menu);
                     }
                     else

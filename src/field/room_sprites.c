@@ -514,12 +514,12 @@ void room_run_triggers(struct Task *task)
                                     break;
                                 if (room->pairMove != PAIR_MOVE_BARREL)
                                     break;
-                                if (!(bro->u.bro.kind & OBJ_BELOW))
+                                if (!(bro->u.bro.contact & OBJ_BELOW))
                                     break;
                             }
                             if ((u8)(bro->u.bro.contactTool - TOOL_NONE) > TOOL_HAMMER - TOOL_NONE)
                                 break;
-                            if (bro->u.bro.kind & OBJ_BELOW)
+                            if (bro->u.bro.contact & OBJ_BELOW)
                             {
                                 if (i == 0 && bro->u.bro.inBarrel)
                                     start = BATTLE_START_TOUCH;

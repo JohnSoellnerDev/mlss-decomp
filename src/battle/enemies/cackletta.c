@@ -224,7 +224,7 @@ void hole_wander(struct Actor *obj)
             frame = 0;
         sprite_set_anim(link, 0, frame, NULL, 0);
         obj->work.hole.back = link;
-        link->oam.bits.objMode = 1;
+        link->oam.bits.objMode = OBJ_MODE_BLEND;
         link->x = obj->sprite->x;
         link->y = obj->sprite->y;
         link->depth = hero->sprite->depth - 1;

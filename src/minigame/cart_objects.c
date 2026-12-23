@@ -285,7 +285,7 @@ struct CartObj *cart_cheep_init(struct CartObj *obj, const struct CartSpawn *spa
     obj->klass = &gCartCheepClass;
     obj->u.overlay.value = kind;
     cart_obj_create_sprite(obj, 0);
-    obj->sprite->oam.bits.objMode = 1;
+    obj->sprite->oam.bits.objMode = OBJ_MODE_BLEND;
     obj->u.overlay.sprite = sprite_new(4, SPRITE_CART_WATER, 0, -1, -1, -1, -1);
     sprite_set_anim(obj->u.overlay.sprite, 2, -1, NULL, 0);
     sprite_turn_on(obj->u.overlay.sprite);

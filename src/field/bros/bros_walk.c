@@ -1491,10 +1491,10 @@ u8 front_bro_at_passage(struct Room *obj, u32 mode)
     tile = field_map_tile_at(map, tileX, (roundY << 4) >> 16);
     if (mode == 0)
     {
-        if (tile->kind == 3)
+        if (tile->kind == TILE_KIND_MINI_PASSAGE)
             return 1;
     }
-    else if (tile->kind == 5 || tile->kind == 7)
+    else if (tile->kind == TILE_KIND_LEDGE || tile->kind == TILE_KIND_LEDGE_SHOTS_PASS)
     {
         return 1;
     }

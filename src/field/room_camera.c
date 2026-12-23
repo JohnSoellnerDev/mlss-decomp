@@ -286,17 +286,17 @@ void room_start_obj_script(struct Room *room, struct FieldObj *bro, struct Field
         break;
     }
 
-    switch (bro->u.bro.kind)
+    switch (bro->u.bro.contact)
     {
-    case 1:
+    case OBJ_ABOVE:
         altFacing = 2;
         break;
-    case 2:
+    case OBJ_BELOW:
         altFacing = 1;
         break;
     }
 
-    if (bro->u.bro.contactTool == 3)
+    if (bro->u.bro.contactTool == TOOL_SPIT)
     {
         bro->u.bro.doing = DOING_SPIT;
     }

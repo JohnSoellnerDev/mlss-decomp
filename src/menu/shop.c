@@ -299,7 +299,7 @@ void shop_menu_step(struct ShopMenu *menu)
             menu->greeting = 0;
         else
             menu->greeting = 1;
-        menu->gearList = 0;
+        menu->gearList = GEAR_PANTS;
         menu->statsBro = 0;
         menu->count = 0;
         menu->badgeCount = 0;
@@ -1230,9 +1230,9 @@ u8 shop_gear_input(struct ShopMenu *menu)
         }
         else if (input->fired & DPAD_UP)
         {
-            if (menu->gearList == 1)
+            if (menu->gearList == GEAR_BADGES)
             {
-                menu->gearList = 0;
+                menu->gearList = GEAR_PANTS;
                 menu->cursor->y = SHOP_TAB_Y(GEAR_PANTS);
                 SHOP_REDRAW(menu)
             }
@@ -1240,9 +1240,9 @@ u8 shop_gear_input(struct ShopMenu *menu)
         }
         else if (input->fired & DPAD_DOWN)
         {
-            if (menu->gearList == 0)
+            if (menu->gearList == GEAR_PANTS)
             {
-                menu->gearList = 1;
+                menu->gearList = GEAR_BADGES;
                 menu->cursor->y = SHOP_TAB_Y(GEAR_BADGES);
                 SHOP_REDRAW(menu)
             }

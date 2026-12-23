@@ -649,7 +649,7 @@ void level_up_count_stats(struct TaskNode *owner)
         gWorld->arrowsObj = arrows;
         SPRITE_SET_PRIORITIES(arrows->sprite, 0);
         arrows->mode.bits.noContact = 1;
-        arrows->mode.bits.side = 3;
+        arrows->mode.bits.side = SIDE_OUT;
         gWorld->active = NULL;
         cursor_place(arrows->baseX / 0x100, arrows->baseY / 0x100,
                      0x70 - battle_map_camera_y(gWorld->battleMap), LEVEL_UP_CURSOR_COMES, SPRITE_LEVEL_UP);
@@ -659,7 +659,7 @@ void level_up_count_stats(struct TaskNode *owner)
         task = task_list_add(&gWorld->drawTasks, bonus_cursor_draw_rope);
         task->y = rowY;
         task->obj = sprite;
-        arrows->mode.bits.side = 3;
+        arrows->mode.bits.side = SIDE_OUT;
         bro = owner->data;
         sound_stop_song(SE_COUNT);
         bro_stand(bro, 5);

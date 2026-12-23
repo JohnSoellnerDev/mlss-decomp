@@ -7,6 +7,7 @@
 #include "struct/wipe_task.h"
 #include "struct/battle_params.h"
 #include "struct/bro_button.h"
+#include "struct/dir.h"
 #include "struct/sys.h"
 #include "struct/task.h"
 #include "struct/unpack_job.h"
@@ -463,7 +464,7 @@ struct Room
     s32 exitOffsetY;
     /* 0x2D8: the bro who was left behind in another room */
     u8 leftBro : 5; /* index, NO_BRO_LEFT */
-    u32 leftBroDir : 3;
+    enum Dir8 leftBroDir : 3;
     u8 filler2D9;
     u16 leftBroRoom;
     s32 leftBroX;
