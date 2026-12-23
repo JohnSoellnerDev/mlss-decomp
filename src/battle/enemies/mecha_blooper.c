@@ -171,12 +171,12 @@ void mecha_blooper_rebuild_start(struct Actor *obj)
 }
 
 /* Only when all parts are gone. */
-u32 mecha_blooper_rebuild(struct Actor *obj)
+bool mecha_blooper_rebuild(struct Actor *obj)
 {
     if (obj->child != NULL)
-        return 0;
+        return false;
     obj->state = mecha_blooper_rebuild_start;
-    return 1;
+    return true;
 }
 
 void bullet_bill_rise(struct Actor *obj)

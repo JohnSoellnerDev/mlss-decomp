@@ -48,7 +48,7 @@ void thread_start_queued(struct ScriptTask *script, struct ScriptThread *thread)
 void field_script_check_jump(void *unused, struct FieldObj *obj, struct ScriptThread *thread);
 void field_script_check_move(void *unused, struct FieldObj *obj, struct ScriptThread *thread);
 void field_script_check_scroll(struct ScriptTask *script, void *unused, struct ScriptThread *thread);
-u32 field_script_run_thread(struct ScriptTask *script, struct FieldObj *obj, struct ScriptThread *thread);
+bool field_script_run_thread(struct ScriptTask *script, struct FieldObj *obj, struct ScriptThread *thread);
 void script_task_destroy(struct Task *task, u32 flags);
 struct Task *script_task_init(struct Task *obj, u8 kind, const u8 *tag);
 

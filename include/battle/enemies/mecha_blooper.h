@@ -10,7 +10,7 @@ void mecha_blooper_launch_part(struct Actor *obj);
 void bullet_bill_get_ready(struct Actor *obj);
 void bullet_bill_launched(struct Actor *obj);
 void mecha_blooper_rebuild_start(struct Actor *obj);
-u32 mecha_blooper_rebuild(struct Actor *obj);
+bool mecha_blooper_rebuild(struct Actor *obj);
 void bullet_bill_rise(struct Actor *obj);
 void mecha_blooper_launch_end(struct Actor *obj);
 u32 mecha_blooper_launch(struct Actor *obj);

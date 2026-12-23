@@ -7,9 +7,9 @@
 #include "struct/party.h"
 #include "system/party.h"
 
-/* Puts a piece of gear on a bro and works out his stats. Returns 0 if he cannot wear it, or the other bro
+/* Puts a piece of gear on a bro and works out his stats. Returns false if he cannot wear it, or the other bro
  * wears the only one. With probeOnly set it only finds that out. */
-u8 gear_equip(u8 slotKind, u8 item, u8 member, u8 probeOnly)
+bool gear_equip(u8 slotKind, u8 item, u8 member, u8 probeOnly)
 {
     u8 *slots[3] = { &BRO(member).gear[WORN_PANTS], &BRO(member).gear[WORN_BADGE],
                      &BRO(member).gear[WORN_ACCESSORY] };
@@ -20,9 +20,9 @@ u8 gear_equip(u8 slotKind, u8 item, u8 member, u8 probeOnly)
     u8 amounts[2];
 
     if (owned[slotKind][item] == 1 && otherGear[slotKind] == item)
-        return 0;
+        return false;
     if (slotKind == 0 && ((gPantsTable[item].wearers >> member) & 1) == 0)
-        return 0;
+        return false;
     if (probeOnly == 0)
     {
         *slots[slotKind] = item;
@@ -56,7 +56,7 @@ u8 gear_equip(u8 slotKind, u8 item, u8 member, u8 probeOnly)
             }
         }
     }
-    return 1;
+    return true;
 }
 
 extern const u8 gGearListSizes[];

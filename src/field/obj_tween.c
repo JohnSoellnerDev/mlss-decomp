@@ -24,9 +24,9 @@
     obj->value##Mode = mode;
 
 /* Starts the scaleX tween toward value (added to the current scale when relative is 1): TWEEN_STEP moves by
- * speed each frame, TWEEN_TIMED takes speed frames. Returns 0 (and starts nothing) if the scale is already
- * there, else 1. */
-u32 obj_tween_scale_x(struct FieldObj *obj, u32 mode, u32 relative, s16 value, u16 speed)
+ * speed each frame, TWEEN_TIMED takes speed frames. Returns false (and starts nothing) if the scale is already
+ * there, else true. */
+bool obj_tween_scale_x(struct FieldObj *obj, u32 mode, u32 relative, s16 value, u16 speed)
 {
     s16 now;
 
@@ -36,13 +36,13 @@ u32 obj_tween_scale_x(struct FieldObj *obj, u32 mode, u32 relative, s16 value, u
     obj->scaleXTarget = value;
     now = obj->scaleXStart;
     if (now == value)
-        return 0;
+        return false;
     START_TWEEN(scaleX, now, value);
-    return 1;
+    return true;
 }
 
 /* The same for scaleY. */
-u32 obj_tween_scale_y(struct FieldObj *obj, u32 mode, u32 relative, s16 value, u16 speed)
+bool obj_tween_scale_y(struct FieldObj *obj, u32 mode, u32 relative, s16 value, u16 speed)
 {
     s16 now;
 
@@ -52,14 +52,14 @@ u32 obj_tween_scale_y(struct FieldObj *obj, u32 mode, u32 relative, s16 value, u
     obj->scaleYTarget = value;
     now = obj->scaleYStart;
     if (now == value)
-        return 0;
+        return false;
     START_TWEEN(scaleY, now, value);
-    return 1;
+    return true;
 }
 
 /* The same for stretchX. The game stores start and target in scaleX's fields here (a bug), so the check
  * reads the old ones of stretchX. */
-u32 obj_tween_stretch_x(struct FieldObj *obj, u32 mode, u32 relative, u16 value, u16 speed)
+bool obj_tween_stretch_x(struct FieldObj *obj, u32 mode, u32 relative, u16 value, u16 speed)
 {
     s32 now;
     s32 goal;
@@ -79,13 +79,13 @@ u32 obj_tween_stretch_x(struct FieldObj *obj, u32 mode, u32 relative, u16 value,
     now = *start;
     goal = *target;
     if (now == goal)
-        return 0;
+        return false;
     START_TWEEN(stretchX, now, goal);
-    return 1;
+    return true;
 }
 
 /* The same for stretchY. */
-u32 obj_tween_stretch_y(struct FieldObj *obj, u32 mode, u32 relative, u16 value, u16 speed)
+bool obj_tween_stretch_y(struct FieldObj *obj, u32 mode, u32 relative, u16 value, u16 speed)
 {
     s16 now;
     s16 goal;
@@ -101,9 +101,9 @@ u32 obj_tween_stretch_y(struct FieldObj *obj, u32 mode, u32 relative, u16 value,
     now = obj->stretchYStart;
     goal = value;
     if (now == goal)
-        return 0;
+        return false;
     START_TWEEN(stretchY, now, goal);
-    return 1;
+    return true;
 }
 
 /* One frame of the tween of a value of the sprite; `value` is the start of the names of its fields, too. */

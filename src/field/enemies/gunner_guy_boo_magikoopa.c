@@ -1214,7 +1214,7 @@ static inline u8 bro_dir(struct FieldObj *bro)
 
 /* Whether a bro who is not close looks at the Boo: straight ahead when it is well inside what he sees there,
  * else also diagonally past the edge it is near to. */
-u32 boo_bro_faces_quadrant(struct FieldObj *bro, s32 pastFirst, s32 beforeLast, u8 ahead, u8 first, u8 last)
+bool boo_bro_faces_quadrant(struct FieldObj *bro, s32 pastFirst, s32 beforeLast, u8 ahead, u8 first, u8 last)
 {
     s32 edge = PIXELS(bro->spriteHeight);
 
@@ -1223,19 +1223,19 @@ u32 boo_bro_faces_quadrant(struct FieldObj *bro, s32 pastFirst, s32 beforeLast, 
         if (beforeLast <= edge)
         {
             if (bro_dir(bro) == ahead || bro_dir(bro) == first || bro_dir(bro) == last)
-                return 1;
+                return true;
         }
         else if (bro_dir(bro) == first)
-            return 1;
+            return true;
     }
     else if (beforeLast <= edge)
     {
         if (bro_dir(bro) == last)
-            return 1;
+            return true;
     }
     else if (bro_dir(bro) == ahead)
-        return 1;
-    return 0;
+        return true;
+    return false;
 }
 
 void boo_play_pose(struct FieldObj *enemy, u8 pose)

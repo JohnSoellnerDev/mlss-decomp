@@ -1039,10 +1039,10 @@ bool enemy_move_step_xyz(struct FieldObj *enemy)
 }
 
 /* The same for a vertical move (enemy_start_move_z). */
-u32 enemy_move_step_z_1(struct FieldObj *enemy)
+bool enemy_move_step_z_1(struct FieldObj *enemy)
 {
     if (enemy->moveTime == 0)
-        return 0;
+        return false;
     enemy->zOffset += enemy->moveStepZ;
     enemy->moveTime--;
     return enemy->moveTime != 0;
@@ -1080,10 +1080,10 @@ void enemy_start_timed_move_z(struct FieldObj *enemy, s32 target, u16 frames, u8
     enemy->moveStepZ = DIV(target, frames);
 }
 
-u32 enemy_move_step_6(struct FieldObj *enemy)
+bool enemy_move_step_6(struct FieldObj *enemy)
 {
     if (enemy->moveTime == 0)
-        return 0;
+        return false;
     enemy->posX += enemy->speedX;
     enemy->posY += enemy->speedY;
     enemy->moveTime--;

@@ -246,7 +246,7 @@ extern s8 gDownChancePct[];
 
 /* How long the battler stays down (0-2 turns) depends on two rolls. For a bro the stache of the attacker
  * against its own counts as well. */
-s32 status_try_down(struct ActorPart *battler, s32 value)
+bool status_try_down(struct ActorPart *battler, s32 value)
 {
     u8 kind;
     struct World *world;
@@ -259,7 +259,7 @@ s32 status_try_down(struct ActorPart *battler, s32 value)
     s16 *stat;
 
     if (battler->status & STATUS_DOWN)
-        return 0;
+        return false;
     if (battler->id < 0)
     {
         kind = gParty->bros[~battler->id].gearStat[3];
@@ -295,7 +295,7 @@ s32 status_try_down(struct ActorPart *battler, s32 value)
         }
         battler->turns.down = result;
         if (battler->turns.down == 0u)
-            return 0;
+            return false;
     }
     else
     {
@@ -326,25 +326,25 @@ s32 status_try_down(struct ActorPart *battler, s32 value)
         }
         battler->turns.down = result;
         if (battler->turns.down == 0u)
-            return 0;
+            return false;
         battler->markFrame = 0xFF;
         battler->markTimer = 1;
         if (battler->turns.poseCached == 0u)
             anim_cache_lowest_pose(battler);
     }
     battler->status = (battler->status & ~STATUS_NO_TURN) | STATUS_DOWN;
-    return 1;
+    return true;
 }
 
 extern s8 gStatChancePct[];
 
 /* Only for a bro: with half the chance, for one turn, and not while it can't act already. */
-s32 status_try_tripped(struct ActorPart *battler, s32 chance)
+bool status_try_tripped(struct ActorPart *battler, s32 chance)
 {
     u8 kind;
 
     if (battler->status & STATUS_NO_TURN)
-        return 0;
+        return false;
     kind = gParty->bros[~battler->id].gearStat[3];
     if (kind != GEAR_EFFECT_DOWN_DODGE_30)
     {
@@ -356,10 +356,10 @@ s32 status_try_tripped(struct ActorPart *battler, s32 chance)
         chance -= 30;
     }
     if (chance / 2 < rand_below(100, mt19937_next()))
-        return 0;
+        return false;
     battler->status |= STATUS_TRIPPED;
     battler->turns.down = 1;
-    return 1;
+    return true;
 }
 
 /* Returns 1 when the roll succeeds. A battler with STATUS_LIGHT only loses that: for good or, when it comes

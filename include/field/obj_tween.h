@@ -12,10 +12,10 @@ enum TweenMode
     TWEEN_TIMED = 2 /* the time to the target, in frames */
 };
 
-u32 obj_tween_scale_x(struct FieldObj *obj, u32 mode, u32 relative, s16 value, u16 speed);
-u32 obj_tween_scale_y(struct FieldObj *obj, u32 mode, u32 relative, s16 value, u16 speed);
-u32 obj_tween_stretch_x(struct FieldObj *obj, u32 mode, u32 relative, u16 value, u16 speed);
-u32 obj_tween_stretch_y(struct FieldObj *obj, u32 mode, u32 relative, u16 value, u16 speed);
+bool obj_tween_scale_x(struct FieldObj *obj, u32 mode, u32 relative, s16 value, u16 speed);
+bool obj_tween_scale_y(struct FieldObj *obj, u32 mode, u32 relative, s16 value, u16 speed);
+bool obj_tween_stretch_x(struct FieldObj *obj, u32 mode, u32 relative, u16 value, u16 speed);
+bool obj_tween_stretch_y(struct FieldObj *obj, u32 mode, u32 relative, u16 value, u16 speed);
 void obj_step_tweens(struct FieldObj *obj);
 
 #endif /* GUARD_FIELD_OBJ_TWEEN_H */

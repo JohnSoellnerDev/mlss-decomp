@@ -1458,7 +1458,7 @@ s32 always_true(void)
 
 /* Releases the tiles of one sprite if they were loaded since mark_loaded_tiles. Returns whether they
  * were. */
-s32 release_sprite_tiles(u32 code)
+bool release_sprite_tiles(u32 code)
 {
     struct BlockListEntry *entry;
     struct BlockListEntry *head = gWorld->loadedBlocks;
@@ -1479,26 +1479,26 @@ s32 release_sprite_tiles(u32 code)
                     entry->block = prev->block;
                     entry = prev;
                 }
-                return 1;
+                return true;
             }
         }
     }
-    return 0;
+    return false;
 }
 
-/* What is loaded now stays when release_added_tiles runs. Returns 1, and does nothing, while something is
+/* What is loaded now stays when release_added_tiles runs. Returns true, and does nothing, while something is
  * being unpacked. */
-s32 mark_loaded_tiles(void)
+bool mark_loaded_tiles(void)
 {
     struct BlockListEntry *freeEntry;
 
     if (gWorld->displayFlags.unpackBusy)
-        return 1;
+        return true;
     freeEntry = &gWorkBuf->blocks[47];
     while (freeEntry->id != 0)
         freeEntry--;
     gWorld->loadedBlocks = freeEntry;
-    return 0;
+    return false;
 }
 
 /* Loads the tile map of a sprite, unless its kind has none. */

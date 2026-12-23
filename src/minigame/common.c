@@ -725,17 +725,17 @@ void number_label_show(struct NumberLabel *number, u8 flagged)
     }
 }
 
-u32 scroller_step(struct Scroller *obj)
+bool scroller_step(struct Scroller *obj)
 {
     switch (obj->state)
     {
     case SCROLL_IDLE:
-        return 1;
+        return true;
     case SCROLL_EASED:
         if (++obj->time > obj->length)
         {
             obj->state = SCROLL_IDLE;
-            return 1;
+            return true;
         }
         obj->x = tween_ease(obj->startX, obj->targetX, obj->length, obj->time);
         obj->y = tween_ease(obj->startY, obj->targetY, obj->length, obj->time);
@@ -744,7 +744,7 @@ u32 scroller_step(struct Scroller *obj)
         if (++obj->time > obj->length)
         {
             obj->state = SCROLL_IDLE;
-            return 1;
+            return true;
         }
         obj->x = tween_lerp(obj->startX, obj->targetX, obj->length, obj->time);
         obj->y = tween_lerp(obj->startY, obj->targetY, obj->length, obj->time);
@@ -752,7 +752,7 @@ u32 scroller_step(struct Scroller *obj)
     }
     obj->pixelX = obj->x >> 8;
     obj->pixelY = obj->y >> 8;
-    return 0;
+    return false;
 }
 
 u32 *game_flag_word(u16 flagId)

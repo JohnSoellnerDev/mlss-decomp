@@ -400,7 +400,7 @@ void bros_update_exhausted(struct Room *room)
 
 /* bro_check_exit with every truth value as a byte, as C++ passes a bool (struct/stack_arg.h) */
 #define BRO_CHECK_EXIT_BOOLS \
-    ((u8 (*)(struct Room *, struct FieldObj *, BoolArg, BoolArg, BoolArg))bro_check_exit)
+    ((bool (*)(struct Room *, struct FieldObj *, BoolArg, BoolArg, BoolArg))bro_check_exit)
 
 /* One frame of the bros while they do nothing together: buttons, walking, following and what they touch. */
 void bros_step_walking(struct Room *room)

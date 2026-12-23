@@ -6,7 +6,7 @@
 struct UnpackJob;
 
 void unpack_reset(void);
-u32 submit_unpack_job(struct UnpackJob *job);
+bool submit_unpack_job(struct UnpackJob *job);
 u32 read_packed_length(const u8 *src);
 void unpack_init(void);
 

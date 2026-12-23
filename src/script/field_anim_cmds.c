@@ -453,20 +453,20 @@ void field_script_check_scroll(struct ScriptTask *script, void *unused, struct S
         thread->flags ^= SCRIPT_WAIT_SCROLL;
 }
 
-/* Runs the commands of a thread until its script ends or waits. Returns 0 when it has no script. */
-u32 field_script_run_thread(struct ScriptTask *script, struct FieldObj *obj, struct ScriptThread *thread)
+/* Runs the commands of a thread until its script ends or waits. Returns false when it has no script. */
+bool field_script_run_thread(struct ScriptTask *script, struct FieldObj *obj, struct ScriptThread *thread)
 {
     u32 args[13];
 
     if (SCRIPT_THREAD_IDLE(thread))
-        return 0;
+        return false;
     while (!field_script_next_command(script, obj, thread))
     {
         script_fetch_command(thread, args, gGameVars, gFieldScript->vars, gGameVars->roomFlags, NULL);
         if (field_script_run_command(script, obj, thread, args) == 0)
-            return 1;
+            return true;
     }
-    return 1;
+    return true;
 }
 
 void script_task_destroy(struct Task *task, u32 flags)

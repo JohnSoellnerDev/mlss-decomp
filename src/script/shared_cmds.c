@@ -378,9 +378,9 @@ void thread_start_script(void *ctx, struct ScriptThread *thread, u32 pc, u32 end
     thread_set_script(ctx, thread, pc, end, flags, caller);
 }
 
-/* The thread waits until the animation has played `wait` times (0: it goes on, returns 1); flip mirrors the
+/* The thread waits until the animation has played `wait` times (0: it goes on, returns true); flip mirrors the
  * sprite. */
-u8 thread_wait_for_anim(void *ctx, struct ScriptThread *thread, struct Sprite *sprite, u8 wait, u8 flip)
+bool thread_wait_for_anim(void *ctx, struct ScriptThread *thread, struct Sprite *sprite, u8 wait, u8 flip)
 {
     sprite->oam.flipX ^= flip;
     if (wait != 0)

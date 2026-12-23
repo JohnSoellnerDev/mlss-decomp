@@ -94,7 +94,7 @@ void thread_set_script(void *ctx, struct ScriptThread *thread, u32 pc, u32 end, 
 void thread_clear_queued(void *ctx, struct ScriptThread *thread, struct ScriptThread *caller);
 void thread_queue_script(void *ctx, struct ScriptThread *thread, u32 pc, u32 end, u16 flags, u8 caller);
 void thread_start_script(void *ctx, struct ScriptThread *thread, u32 pc, u32 end, u16 flags, u8 caller);
-u8 thread_wait_for_anim(void *ctx, struct ScriptThread *thread, struct Sprite *sprite, u8 wait, u8 flip);
+bool thread_wait_for_anim(void *ctx, struct ScriptThread *thread, struct Sprite *sprite, u8 wait, u8 flip);
 u8 direction_octant(void *root, s32 from_x, s32 from_y, s32 to_x, s32 to_y);
 void script_direction_offset(void *ctx, u32 *args, u32 *outX, u32 *outY, u32 *outZ);
 void thread_count_wait(void *ctx, struct ScriptThread *thread);

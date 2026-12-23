@@ -1001,20 +1001,20 @@ u32 cmd_menu_pause_slot_script(struct MenuScript *script, void *unused, u32 *arg
     return 1;
 }
 
-/* Runs commands of a thread until one waits. Returns 0 when it has no script. */
-u32 menu_script_run_thread(struct MenuScript *script, struct ScriptThread *thread)
+/* Runs commands of a thread until one waits. Returns false when it has no script. */
+bool menu_script_run_thread(struct MenuScript *script, struct ScriptThread *thread)
 {
     u32 args[13];
 
     if (SCRIPT_THREAD_IDLE(thread))
-        return 0;
+        return false;
     while (!menu_script_next_command(script, thread))
     {
         script_fetch_command(thread, args, gGameVars, script->state->vars, &script->state->localFlags, NULL);
         if (menu_script_run_command(script, thread, args) == 0)
             break;
     }
-    return 1;
+    return true;
 }
 
 /* Deletes the sprites of cmd_menu_load_sprite. */

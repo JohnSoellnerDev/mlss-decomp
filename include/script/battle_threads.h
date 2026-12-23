@@ -8,7 +8,7 @@ struct BattleThread;
 struct Emotes;
 struct TileHeap;
 
-u32 battle_script_run_thread(struct BattleScript *script, struct BattleThread *node);
+bool battle_script_run_thread(struct BattleScript *script, struct BattleThread *node);
 void battle_script_check_move(struct BattleScript *script, struct BattleThread *thread, u8 slot);
 void battle_script_check_level(struct BattleScript *script, struct BattleThread *node, u8 idx);
 void battle_script_check_attack(struct BattleScript *script, struct BattleThread *node);
@@ -28,7 +28,7 @@ void battle_script_clear_slot(struct BattleScript *script, u8 idx);
 void battle_script_start_part(struct BattleScript *script, u8 idx, u32 pc);
 void battle_script_start_main(struct BattleScript *script, u32 pc);
 void battle_emote_place(struct Emotes *table, u8 idx);
-u32 battle_emote_countdown(struct Emotes *table, u8 idx);
+bool battle_emote_countdown(struct Emotes *table, u8 idx);
 void battle_emote_hide(struct Emotes *table, u8 idx);
 void battle_emotes_destroy(struct Emotes *table, u32 flags);
 

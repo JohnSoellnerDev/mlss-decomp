@@ -24,21 +24,21 @@
 extern const u8 gHeapTagBattleText[];
 extern const u8 gHeapTagBattleEmotes[];
 
-/* Runs the commands of a thread until its script ends or waits. Returns 0 when it has no script. */
-u32 battle_script_run_thread(struct BattleScript *script, struct BattleThread *node)
+/* Runs the commands of a thread until its script ends or waits. Returns false when it has no script. */
+bool battle_script_run_thread(struct BattleScript *script, struct BattleThread *node)
 {
     u32 args[13];
 
     if (SCRIPT_THREAD_IDLE(&node->thread))
-        return 0;
+        return false;
     while (!battle_script_next_command(script, node))
     {
         script_fetch_command(&node->thread, args, gGameVars, script->state->vars, &script->state->localFlags,
                              &node->localFlags);
         if (battle_script_run_command(script, node, args) == 0)
-            return 1;
+            return true;
     }
-    return 1;
+    return true;
 }
 
 /* SCRIPT_WAIT_MOVE: the wait is over when the actor of the slot has arrived. */
@@ -206,26 +206,26 @@ void battle_emote_place(struct Emotes *table, u8 idx)
     sprite->depth = 0x7FFF - sprite->y;
 }
 
-/* Counts the time of an emote down and hides it at the end. Returns 0 when it isn't shown any more. */
-u32 battle_emote_countdown(struct Emotes *table, u8 idx)
+/* Counts the time of an emote down and hides it at the end. Returns false when it isn't shown any more. */
+bool battle_emote_countdown(struct Emotes *table, u8 idx)
 {
     struct Emote *entry = &table->entries[idx];
     u8 left;
 
     if (entry->inUse == 0)
-        return 0;
+        return false;
     if (entry->lifetime == 0)
-        return 1;
+        return true;
     left = --entry->lifetime;
     if (left != 0)
-        return 1;
+        return true;
     {
         struct Emote *entry = &table->entries[idx];
 
         sprite_hide(entry->sprite);
         entry->inUse = left;
     }
-    return 0;
+    return false;
 }
 
 void battle_emote_hide(struct Emotes *table, u8 idx)

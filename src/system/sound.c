@@ -14,7 +14,7 @@ extern struct SoundInfo gSoundInfo;
 #define NORMAL_TICK_LENGTH 0x4B00
 
 /* One step of a fade: true while it is still running. */
-static inline u8 fade_step(u16 *value, u8 *count, s16 speed, u16 target, u8 period)
+static inline bool fade_step(u16 *value, u8 *count, s16 speed, u16 target, u8 period)
 {
     s32 v;
 

@@ -51,7 +51,7 @@ u32 cmd_menu_stop_slot_script(struct MenuScript *script, void *unused, u32 *args
 u32 cmd_menu_slot_set_shown(struct MenuScript *script, void *unused, u32 *args);
 u32 cmd_menu_wait_slot_script(struct MenuScript *script, struct ScriptThread *thread, u32 *args, u8 caller);
 u32 cmd_menu_pause_slot_script(struct MenuScript *script, void *unused, u32 *args);
-u32 menu_script_run_thread(struct MenuScript *script, struct ScriptThread *thread);
+bool menu_script_run_thread(struct MenuScript *script, struct ScriptThread *thread);
 void menu_script_free_sprites(struct MenuScript *script);
 void menu_script_clear_threads(struct MenuScript *script);
 void menu_script_count_anim(struct MenuScript *script, struct ScriptThread *thread, u8 index);

@@ -32,9 +32,9 @@ static inline struct UnpackJob *queued_job(s32 slot)
     return gUnpackQueue[slot];
 }
 
-/* Decompresses a block: queued for the time a frame has left, or at once when gUnpackTask is NULL. Returns 1 if
+/* Decompresses a block: queued for the time a frame has left, or at once when gUnpackTask is NULL. Returns true if
  * the job was queued. */
-u32 submit_unpack_job(struct UnpackJob *job)
+bool submit_unpack_job(struct UnpackJob *job)
 {
     if (gUnpackTask == unpack_queue_run)
     {
@@ -52,7 +52,7 @@ u32 submit_unpack_job(struct UnpackJob *job)
                     gUnpackQueue[slot] = job;
                     job->state = UNPACK_QUEUED;
                     gUnpackQueueCount++;
-                    return 1;
+                    return true;
                 }
                 slot++;
                 slot %= UNPACK_QUEUE_SIZE;
@@ -64,7 +64,7 @@ u32 submit_unpack_job(struct UnpackJob *job)
         gRamDecompressRoutine(job->src, job->dst);
         job->state = UNPACK_DONE;
     }
-    return 0;
+    return false;
 }
 
 /* The unpacked size at the start of packed data: bits 6-7 of the first byte are the number of bytes that

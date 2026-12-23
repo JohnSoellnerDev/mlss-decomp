@@ -219,11 +219,11 @@ u8 palette_anim_start(struct PaletteFader *fader, u8 mode, u16 key, u8 attr, u16
 }
 
 /* Stops the animated palette of a slot and frees its row, with restorePalette after putting its colours back.
- * Returns 0 if the slot was free. */
-u32 palette_anim_stop(struct PaletteFader *fader, u8 slotIndex, u8 restorePalette)
+ * Returns false if the slot was free. */
+bool palette_anim_stop(struct PaletteFader *fader, u8 slotIndex, u8 restorePalette)
 {
     if (fader->slots[slotIndex].frames == 0)
-        return 0;
+        return false;
     fader->takenRows ^= (1 << fader->slots[slotIndex].rows.row) << (fader->slots[slotIndex].kind.isObj << 4);
     /* first colour of the palette row: BG rows 0-15, OBJ rows 16-31 */
     fader->colourIndex = (fader->slots[slotIndex].kind.isObj << 8) + (fader->slots[slotIndex].rows.row << 4);
@@ -259,7 +259,7 @@ u32 palette_anim_stop(struct PaletteFader *fader, u8 slotIndex, u8 restorePalett
     fader->slots[slotIndex].direction = 0;
     fader->slots[slotIndex].phase.step = 0;
     fader->slots[slotIndex].phase.extraStep = 0;
-    return 1;
+    return true;
 }
 
 /* Starts fading the given rows of the BG and the OBJ palettes to a colour (PALETTE_FADE_OUT) or from it, over

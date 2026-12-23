@@ -58,7 +58,7 @@ s16 spell_scale(s8 kind);
 bool magikoopa_sees(struct FieldObj *enemy, struct FieldObj *bro);
 void magikoopa_start(struct Room *room, struct FieldObj *enemy);
 void boo_change_visibility(struct FieldObj *enemy, u8 vanishes);
-u32 boo_bro_faces_quadrant(struct FieldObj *bro, s32 pastFirst, s32 beforeLast, u8 ahead, u8 first, u8 last);
+bool boo_bro_faces_quadrant(struct FieldObj *bro, s32 pastFirst, s32 beforeLast, u8 ahead, u8 first, u8 last);
 void boo_play_pose(struct FieldObj *enemy, u8 pose);
 void boo_hide_face(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void boo_start(struct Room *room, struct FieldObj *enemy);

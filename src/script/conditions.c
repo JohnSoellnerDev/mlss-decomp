@@ -169,7 +169,7 @@ bool cond_bro_faces_obj(struct Room *room, struct ScriptWatch *watch)
 }
 
 /* Whether other is within reach of self: reach holds how far that is to the left, right, front and back. */
-u8 obj_reaches(s16 *reach, struct FieldObj *self, struct FieldObj *other, s16 above, s16 below)
+bool obj_reaches(s16 *reach, struct FieldObj *self, struct FieldObj *other, s16 above, s16 below)
 {
     if (TO_PIXELS(self->posX) - reach[0] <= TO_PIXELS(other->posX) &&
         TO_PIXELS(self->posX) + reach[1] >= TO_PIXELS(other->posX) &&
@@ -177,12 +177,12 @@ u8 obj_reaches(s16 *reach, struct FieldObj *self, struct FieldObj *other, s16 ab
         TO_PIXELS(self->posY) + reach[2] >= TO_PIXELS(other->posY) &&
         TO_PIXELS(self->posZ + self->zOffset) - below <= TO_PIXELS(other->posZ + other->zOffset) &&
         TO_PIXELS(self->posZ + self->zOffset) + above >= TO_PIXELS(other->posZ + other->zOffset))
-        return 1;
-    return 0;
+        return true;
+    return false;
 }
 
 /* The same with the reach turned to where self looks: reach is for one that looks down. */
-u8 obj_sees(s16 *reach, struct FieldObj *self, struct FieldObj *other, s16 above, s16 below)
+bool obj_sees(s16 *reach, struct FieldObj *self, struct FieldObj *other, s16 above, s16 below)
 {
     s16 left;
     s16 right;
@@ -222,8 +222,8 @@ u8 obj_sees(s16 *reach, struct FieldObj *self, struct FieldObj *other, s16 above
         TO_PIXELS(self->posY) + front >= TO_PIXELS(other->posY) &&
         TO_PIXELS(self->posZ + self->zOffset) - below <= TO_PIXELS(other->posZ + other->zOffset) &&
         TO_PIXELS(self->posZ + self->zOffset) + above >= TO_PIXELS(other->posZ + other->zOffset))
-        return 1;
-    return 0;
+        return true;
+    return false;
 }
 
 /* The bro who leads, or the other one when he can't meet enemies now; returns 0 when neither can. */
@@ -250,7 +250,7 @@ bool room_find_able_bro(struct Room *room, u8 *chosen)
 }
 
 /* Whether the object is between the edges in area (left, right, front and back), in pixels. */
-u8 obj_is_in_area(s16 *area, struct FieldObj *obj, s16 above, s16 below)
+bool obj_is_in_area(s16 *area, struct FieldObj *obj, s16 above, s16 below)
 {
     s16 x = TO_PIXELS(obj->posX);
     s16 y = TO_PIXELS(obj->posY);

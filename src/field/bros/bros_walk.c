@@ -1680,8 +1680,8 @@ static inline void bro_set_swim_sprite(struct FieldObj *sub)
     bro_set_sprite(sub, id);
 }
 
-/* Leaves the room when the bro steps into an exit (and has not just come out of it). Returns 1 if so. */
-u8 bro_check_exit(struct Room *room, struct FieldObj *bro, u8 engage, u8 grounded, BoolArg useDirArg)
+/* Leaves the room when the bro steps into an exit (and has not just come out of it). Returns true if so. */
+bool bro_check_exit(struct Room *room, struct FieldObj *bro, u8 engage, u8 grounded, BoolArg useDirArg)
 {
     struct RoomExit *exit;
     bool useDir = useDirArg.value;
@@ -1709,11 +1709,11 @@ u8 bro_check_exit(struct Room *room, struct FieldObj *bro, u8 engage, u8 grounde
                 room->front->u.bro.busy = 1;
                 room->back->u.bro.busy = 1;
                 room->phase = ROOM_CHANGE_ROOM;
-                return 1;
+                return true;
             }
         }
     }
-    return 0;
+    return false;
 }
 
 /* Puts the bros one step outside the exit they came through and lets them walk in, at the speed of what they

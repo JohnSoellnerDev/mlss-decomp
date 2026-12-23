@@ -27,7 +27,7 @@ struct MissMarks *miss_marks_init(struct MissMarks *marks);
 void miss_marks_show(struct MissMarks *obj);
 struct NumberLabel *number_label_init(struct NumberLabel *number);
 void number_label_show(struct NumberLabel *number, u8 flagged);
-u32 scroller_step(struct Scroller *obj);
+bool scroller_step(struct Scroller *obj);
 u32 *game_flag_word(u16 flagId);
 bool game_flag_get(u16 flagId);
 void game_flag_set(u16 flag, u8 value);

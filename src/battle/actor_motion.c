@@ -186,9 +186,9 @@ static inline s32 jump_height_at(struct Actor *obj, s32 left)
     return height;
 }
 
-/* One frame of a jump that start_jump_to_point has set up; progress counts down from 0x4000. Returns 1 at its
+/* One frame of a jump that start_jump_to_point has set up; progress counts down from 0x4000. Returns true at its
  * end. */
-u32 glide_step_to_base(struct Actor *mover)
+bool glide_step_to_base(struct Actor *mover)
 {
     mover->progress -= mover->motionSpeed;
     if (mover->progress > 0)
@@ -198,13 +198,13 @@ u32 glide_step_to_base(struct Actor *mover)
         mover->posX = mover->targetX - (mover->u.dx * remaining) / 0x1000;
         mover->posY = mover->targetY - (mover->dy * remaining) / 0x1000;
         mover->posZ = jump_height_at(mover, remaining);
-        return 0;
+        return false;
     }
     mover->posX = mover->targetX;
     mover->posY = mover->targetY;
     mover->posZ = jump_height_at(mover, 0);
     mover->progress = 0;
-    return 1;
+    return true;
 }
 
 static inline void split_arc(s32 *total, s32 *riseRoot, s32 startZ, s32 endZ, s32 top)

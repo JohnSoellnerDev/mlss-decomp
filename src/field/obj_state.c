@@ -380,10 +380,10 @@ bool obj_scale_x_tween_running(struct FieldObj *obj)
 
 /* Starts to turn the sprite by angleArg (0x100 = a full turn); the sign of turn is the way round. TWEEN_STEP
  * turns by stepOrFramesArg a frame, TWEEN_TIMED takes that many frames. */
-u32 obj_tween_rotation(struct FieldObj *obj, u32 mode, u16 angle, s32 turn, u16 stepOrFrames)
+bool obj_tween_rotation(struct FieldObj *obj, u32 mode, u16 angle, s32 turn, u16 stepOrFrames)
 {
     if (mode == TWEEN_TIMED && angle == 0)
-        return 0;
+        return false;
     obj->rotationStart = obj->sprite->rotation;
     if (turn >= 0)
         turn = 1;
@@ -397,7 +397,7 @@ u32 obj_tween_rotation(struct FieldObj *obj, u32 mode, u16 angle, s32 turn, u16 
     obj->rotationOffset = 0;
     obj->rotationCount = 0;
     obj->rotationMode = mode;
-    return 1;
+    return true;
 }
 
 /* Whether a jump started by obj_start_jump goes on. */

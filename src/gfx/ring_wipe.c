@@ -27,8 +27,8 @@ extern const u8 gHeapTagRingWipeMap[];
 #define RING_WIPE_MAP_VRAM BG_MAP(6)
 #define RING_WIPE_TILE (TILEMAP_PALETTE(15) | 0x1F0) /* the first of the tiles */
 
-/* Starts a wipe unless one is running. Returns 1 when it started. */
-u32 ring_wipe_start(struct RingWipe *wipe, u8 mode)
+/* Starts a wipe unless one is running. Returns true when it started. */
+bool ring_wipe_start(struct RingWipe *wipe, u8 mode)
 {
     u32 fill;
     const u8 *rings;
@@ -36,7 +36,7 @@ u32 ring_wipe_start(struct RingWipe *wipe, u8 mode)
     u16 y;
 
     if (wipe->active)
-        return 0;
+        return false;
     wipe->tiles = NEW(heap_new_array(RING_WIPE_TILES_SIZE, 1, gHeapTagRingWipeTiles, 0));
     fill = gRingWipes[mode].fill;
     cpu_fast_set(&fill, wipe->tiles, CPU_SET_SRC_FIXED | RING_WIPE_TILES_SIZE / 4);
@@ -63,7 +63,7 @@ u32 ring_wipe_start(struct RingWipe *wipe, u8 mode)
     wipe->mode = mode;
     wipe->step = 0;
     wipe->active = 1;
-    return 1;
+    return true;
 }
 
 /* Ends a wipe: frees its buffers and gives BG0 back to the text if the screen is uncovered now
@@ -79,16 +79,16 @@ static inline void end_ring_wipe(struct RingWipe *wipe)
         REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(21);
 }
 
-/* One frame of a wipe: the next ring starts and the rings before it go one step on. Returns 0 when it is
+/* One frame of a wipe: the next ring starts and the rings before it go one step on. Returns false when it is
  * over. */
-u32 ring_wipe_step(struct RingWipe *wipe)
+bool ring_wipe_step(struct RingWipe *wipe)
 {
     const u8 *shapes;
     u16 ring;
     u8 i;
 
     if (!wipe->active)
-        return 0;
+        return false;
     shapes = gRingWipes[wipe->mode].shapes;
     for (ring = 0; ring < 16; ring++)
     {
@@ -124,9 +124,9 @@ u32 ring_wipe_step(struct RingWipe *wipe)
     if (++wipe->step > 32)
     {
         end_ring_wipe(wipe);
-        return 0;
+        return false;
     }
-    return 1;
+    return true;
 }
 
 /* Ends a wipe. */
