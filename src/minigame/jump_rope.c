@@ -1119,9 +1119,9 @@ static inline struct Rope *rope_make(struct Rope *rope, u32 gravity, u32 damping
     rope->code = code;
     for (i = 0; i < ROPE_POINTS; i++)
     {
-        triple_set(&rope->points[i], 0, 0, 0);
-        triple_set(&rope->velocities[i], 0, 0, 0);
-        triple_set(&rope->prevPoints[i], 0, 0, 0);
+        vec3_set(&rope->points[i], 0, 0, 0);
+        vec3_set(&rope->velocities[i], 0, 0, 0);
+        vec3_set(&rope->prevPoints[i], 0, 0, 0);
     }
     rope->gravity = gravity;
     rope->damping = damping;
@@ -2565,9 +2565,9 @@ struct Rope *rope_init(struct Rope *rope, u32 gravity, u32 damping, u32 segmentL
     rope->code = code;
     for (i = 0; i < ROPE_POINTS; i++)
     {
-        triple_set(&rope->points[i], 0, 0, 0);
-        triple_set(&rope->velocities[i], 0, 0, 0);
-        triple_set(&rope->prevPoints[i], 0, 0, 0);
+        vec3_set(&rope->points[i], 0, 0, 0);
+        vec3_set(&rope->velocities[i], 0, 0, 0);
+        vec3_set(&rope->prevPoints[i], 0, 0, 0);
     }
     rope->gravity = gravity;
     rope->damping = damping;
@@ -3006,10 +3006,10 @@ struct ChuckolaPair *chuckola_pair_init(struct ChuckolaPair *pair, struct MiniOb
     pair->sine = 0;
     pair->angle = 0;
     pair->cosine = 0x100;
-    triple_set(&pair->pos, x, y, z);
-    triple_set(&pair->step, 0, 0, 0);
-    triple_set(&pair->lineStart, 0, 0, 0);
-    triple_set(&pair->lineEnd, 0, 0, 0);
+    vec3_set(&pair->pos, x, y, z);
+    vec3_set(&pair->step, 0, 0, 0);
+    vec3_set(&pair->lineStart, 0, 0, 0);
+    vec3_set(&pair->lineEnd, 0, 0, 0);
     pair->score = 0;
     pair->catchable = 0;
     pair->turnSpeed = CHUCKOROKS_TURN_SPEED;
@@ -3059,13 +3059,13 @@ void chuckola_pair_place(struct ChuckolaPair *pair, u32 mode)
     {
         chuckola_bro_place(pair->bros[side], mode, pair->angle + 0x80, &pair->pos,
                            CHUCKOLA_ANIM_MARIO + side * 2);
-        triple_copy(&pair->barriers[side]->pos, &pair->bros[side]->base.pos);
+        vec3_copy(&pair->barriers[side]->pos, &pair->bros[side]->base.pos);
         if (pair->bros[side]->flags & barrier)
             mini_obj_show(pair->barriers[side]);
         else
             mini_obj_hide(pair->barriers[side]);
     }
-    triple_copy(&pair->line->pos, &pair->pos);
+    vec3_copy(&pair->line->pos, &pair->pos);
     pair->line->sprite->rotation = pair->angle << 8;
     offX = pair->cosine * PAIR_HALF_LENGTH;
     centerX = pair->pos.x;
@@ -3321,7 +3321,7 @@ void chuckola_rock_step(struct ChuckolaRock *rock, struct ChuckolaPair *pair, st
     s32 dist;
     s32 insideSegment;
 
-    triple_add(&rock->base.pos, &rock->velocity);
+    vec3_add(&rock->base.pos, &rock->velocity);
     switch (rock->state)
     {
     case ROCK_BARRIER_MUSHROOM:
@@ -3482,7 +3482,7 @@ struct Chuckorok *chuckorok_init(struct Chuckorok *chuckorok, s32 centerX, s32 c
     chuckorok->flags = 0;
     chuckorok->hits = 0;
     chuckorok->idleTime = rand_scaled(0, 128);
-    triple_set(&chuckorok->center, centerX, 0, centerZ);
+    vec3_set(&chuckorok->center, centerX, 0, centerZ);
     startX = centerX + (((SINE(angle)) * radiusX) << 1);
     startZ = (((COSINE(angle)) * radiusZ) << 1) + centerZ;
     mini_obj_set_pos(&chuckorok->base, startX, 0, startZ);

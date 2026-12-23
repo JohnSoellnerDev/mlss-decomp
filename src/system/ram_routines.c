@@ -1,14 +1,12 @@
 /* agbcc: -fno-builtin */
-/* Start-up helpers: copy the IWRAM routine blocks (memory and math routines) into RAM, read the
-   current scanline and turn arc_tan2 into a byte angle. */
+/* The routines that run in RAM are copied there at the start; and two short helpers */
 
 #include "global.h"
 #include "system/ram_routines.h"
 #include "agb/libagbsyscall.h"
 
-/* Copies the RAM routine block (iwram_fill up to iwram_sqrt) into the heap block at buf, 4-byte aligned, and
- * points gMemRoutines at the copy. Returns the first byte after the copy. Without a block, gMemRoutines is
- * set to the original iwram_fill and it returns 0. */
+/* Copies the routines that fill and copy memory into buf, from where they run faster, and returns the end of the copy.
+   Without buf they stay where they are. */
 u8 *mem_routines_init(u8 *buf)
 {
     u8 *copy;
@@ -29,22 +27,20 @@ u8 *mem_routines_init(u8 *buf)
     return copy;
 }
 
-/* Reads the current scanline (REG_VCOUNT, 0-159 are drawn lines) into *scanline and returns it. */
+/* The line of the screen that is being drawn (0-227) */
 u8 vcount_store(u8 *scanline)
 {
     *scanline = REG_VCOUNT;
     return *scanline;
 }
 
-/* Angle from (dx, dy) as one byte: 0-255 is a full turn, from arc_tan2 shifted down to its top 8 bits. */
+/* The direction of (dx, dy), 0x100 to a turn */
 u32 atan2_angle(s32 dx, s32 dy)
 {
     return arc_tan2(dx, dy) >> 8;
 }
 
-/* Copies the math routines (sqrt through the sine tables) from ROM into IWRAM at buf, 4-byte aligned,
- * and points gMathRoutines at the copy. Returns the first byte after the copy, or 0 when buf is NULL
- * (then the routines stay in ROM). */
+/* The same for division, square root and the sine table */
 u8 *math_routines_init(u8 *buf)
 {
     u8 *dst;

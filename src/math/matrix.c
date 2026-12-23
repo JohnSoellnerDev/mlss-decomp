@@ -1,5 +1,5 @@
 /* agbcc: -fno-builtin */
-/* Matrix and vector math, plus the 3D transform nodes and model. */
+/* 4x4 matrices and vectors (all in 8.8 fixed point), and models made of a tree of nodes */
 
 #include <string.h>
 #include "global.h"
@@ -7,13 +7,13 @@
 #include "math/matrix.h"
 #include "system/agb_main.h"
 
-extern const u8 gAppearCallback40Class[];
+extern const u8 gMat4Class[];
 
-// Constructs r from its 16 entries, row by row (the callback word first).
+/* The constructor with 16 numbers */
 static inline void mat4_build(struct Mat4 *r, s32 m0, s32 m1, s32 m2, s32 m3, s32 m4, s32 m5, s32 m6, s32 m7,
                               s32 m8, s32 m9, s32 m10, s32 m11, s32 m12, s32 m13, s32 m14, s32 m15)
 {
-    r->vtable = gAppearCallback40Class;
+    r->vtable = gMat4Class;
     r->m[0] = m0;
     r->m[1] = m1;
     r->m[2] = m2;
@@ -32,7 +32,7 @@ static inline void mat4_build(struct Mat4 *r, s32 m0, s32 m1, s32 m2, s32 m3, s3
     r->m[15] = m15;
 }
 
-/* Multiplies two 4x4 matrices (row-major m[]): out = lhs * rhs, stored through mat4_build. */
+/* out = lhs * rhs */
 struct Mat4 *mat4_mul(struct Mat4 *out, struct Mat4 *lhs, struct Mat4 *rhs)
 {
     mat4_build(
@@ -55,7 +55,7 @@ struct Mat4 *mat4_mul(struct Mat4 *out, struct Mat4 *lhs, struct Mat4 *rhs)
     return out;
 }
 
-// Copies the 16 entries of the temporary p into m, then resets p's callback word.
+/* m = p, and the end of the temporary p */
 static inline void mat4_copy_temp(struct Mat4 *m, struct Mat4 *p)
 {
     m->m[0] = p->m[0];
@@ -74,10 +74,10 @@ static inline void mat4_copy_temp(struct Mat4 *m, struct Mat4 *p)
     m->m[13] = p->m[13];
     m->m[14] = p->m[14];
     m->m[15] = p->m[15];
-    p->vtable = gAppearCallback40Class;
+    p->vtable = gMat4Class;
 }
 
-// m = m * sc, through a temporary on the stack.
+/* m = m * sc, through a temporary */
 static inline void mat4_mul_into(struct Mat4 *m, struct Mat4 *sc)
 {
     struct Mat4 out;
@@ -88,12 +88,12 @@ static inline void mat4_mul_into(struct Mat4 *m, struct Mat4 *sc)
 // The rotation builders construct their matrices with mat4_build (defined above mat4_mul).
 #define mat4_set mat4_build
 
-/* Scales m by x, y, z: multiplies it by a diagonal scale matrix (0x100 = 1.0 in fixed point). */
+/* Scales m by x, y and z. */
 void mat4_apply_scale(struct Mat4 *m, s32 x, s32 y, s32 z)
 {
     struct Mat4 scale;
     s32 zero = 0, one = 0x100;
-    scale.vtable = gAppearCallback40Class;
+    scale.vtable = gMat4Class;
     scale.m[0] = x;
     scale.m[1] = zero;
     scale.m[2] = zero;
@@ -111,10 +111,10 @@ void mat4_apply_scale(struct Mat4 *m, s32 x, s32 y, s32 z)
     scale.m[14] = zero;
     scale.m[15] = one;
     mat4_mul_into(m, &scale);
-    scale.vtable = gAppearCallback40Class;
+    scale.vtable = gMat4Class;
 }
 
-/* Multiplies m by a rotation: z first, then x, then y (the ZXY order). Angles are 0-255 for a full turn. */
+/* Turns m about z, then x, then y. A full turn is 0x100. */
 void mat4_apply_rotate_zxy(struct Mat4 *m, s32 angleX, s32 angleY, s32 angleZ)
 {
     struct Mat4 rotX;
@@ -135,15 +135,14 @@ void mat4_apply_rotate_zxy(struct Mat4 *m, s32 angleX, s32 angleY, s32 angleZ)
     mat4_mul(&rotZX, &rotZ, &rotX);
     mat4_mul(&rotZXY, &rotZX, &rotY);
     mat4_mul_into(m, &rotZXY);
-    rotZXY.vtable = gAppearCallback40Class;
-    rotZX.vtable = gAppearCallback40Class;
-    rotZ.vtable = gAppearCallback40Class;
-    rotY.vtable = gAppearCallback40Class;
-    rotX.vtable = gAppearCallback40Class;
+    rotZXY.vtable = gMat4Class;
+    rotZX.vtable = gMat4Class;
+    rotZ.vtable = gMat4Class;
+    rotY.vtable = gMat4Class;
+    rotX.vtable = gMat4Class;
 }
 
-/* Multiplies m by a rotation of angles x, y, z (256 units to a turn, about the X, Y and Z axes),
- * composed as Ry * Rx * Rz. */
+/* Turns m about y, then x, then z. */
 void mat4_apply_rotate_yxz(struct Mat4 *m, s32 x, s32 y, s32 z)
 {
     struct Mat4 rx;
@@ -164,69 +163,68 @@ void mat4_apply_rotate_yxz(struct Mat4 *m, s32 x, s32 y, s32 z)
     mat4_mul(&ryx, &ry, &rx);
     mat4_mul(&ryxz, &ryx, &rz);
     mat4_mul_into(m, &ryxz);
-    ryxz.vtable = gAppearCallback40Class;
-    ryx.vtable = gAppearCallback40Class;
-    rz.vtable = gAppearCallback40Class;
-    ry.vtable = gAppearCallback40Class;
-    rx.vtable = gAppearCallback40Class;
+    ryxz.vtable = gMat4Class;
+    ryx.vtable = gMat4Class;
+    rz.vtable = gMat4Class;
+    ry.vtable = gMat4Class;
+    rx.vtable = gMat4Class;
 }
 
-extern const u8 gAppearCallback10Class[];
+extern const u8 gVectorClass[];
 
-static inline void vec3_clear(struct Vec3Obj *v)
+static inline void vector_clear(struct Vector *v)
 {
     v->x = 0;
     v->y = 0;
     v->z = 0;
 }
 
-// Copies a face's vertex index and returns it re-read as int (t3d_load_nodes).
+/* Copies the number of a vertex. */
 static inline s32 t3d_copy_index2(u16 *dst, const vu16 *src)
 {
     *dst = *src;
     return *src;
 }
 
-// Vec3 constructor and destructor parts (C++ in the original).
-static inline void vec3_construct(struct Vec3Obj *v)
+/* The parts of the constructor and the destructor of a vector */
+static inline void vector_construct(struct Vector *v)
 {
-    v->vtable = gAppearCallback10Class;
-    vec3_zero(v);
+    v->vtable = gVectorClass;
+    vector_zero(v);
 }
 
-static inline void vec3_set_class(struct Vec3Obj *v)
+static inline void vector_set_class(struct Vector *v)
 {
-    v->vtable = gAppearCallback10Class;
+    v->vtable = gVectorClass;
 }
 
-static inline void vec3_set_xform(struct Vec3Obj *dst, struct Vec3Obj *v, struct Mat4 *m)
+static inline void vector_set_xform(struct Vector *dst, struct Vector *v, struct Mat4 *m)
 {
     dst->x = v->x * m->m[0] + v->y * m->m[4] + v->z * m->m[8] + m->m[12];
     dst->y = v->x * m->m[1] + v->y * m->m[5] + v->z * m->m[9] + m->m[13];
     dst->z = v->x * m->m[2] + v->y * m->m[6] + v->z * m->m[10] + m->m[14];
 }
 
-// dst is constructed as v * m.
-static inline void vec3_init_xform(struct Vec3Obj *dst, struct Vec3Obj *v, struct Mat4 *m)
+/* A new vector: v * m */
+static inline void vector_init_xform(struct Vector *dst, struct Vector *v, struct Mat4 *m)
 {
-    vec3_construct(dst);
-    vec3_set_xform(dst, v, m);
+    vector_construct(dst);
+    vector_set_xform(dst, v, m);
 }
 
-static inline void vec3_assign(struct Vec3Obj *dst, struct Vec3Obj *src)
+static inline void vector_assign(struct Vector *dst, struct Vector *src)
 {
     dst->x = src->x;
     dst->y = src->y;
     dst->z = src->z;
 }
 
-/* Moves matrix m by (x, y, z): builds a translation matrix (1.0 = 0x100, 8.8 fixed point, as
-   in the identity diagonal) and multiplies m by it. */
+/* Moves m by (x, y, z). */
 void mat4_apply_translate(struct Mat4 *m, s32 x, s32 y, s32 z)
 {
     struct Mat4 translate;
     s32 one = 0x100, zero = 0;
-    translate.vtable = gAppearCallback40Class;
+    translate.vtable = gMat4Class;
     translate.m[0] = one;
     translate.m[1] = zero;
     translate.m[2] = zero;
@@ -244,30 +242,30 @@ void mat4_apply_translate(struct Mat4 *m, s32 x, s32 y, s32 z)
     translate.m[14] = z;
     translate.m[15] = one;
     mat4_mul_into(m, &translate);
-    translate.vtable = gAppearCallback40Class;
+    translate.vtable = gMat4Class;
 }
 
 /* Constructor of a node: no relatives, no vertices, and all its vectors zero. Returns node. */
-struct T3dNode *t3d_f_init(struct T3dNode *node)
+struct T3dNode *t3d_node_init(struct T3dNode *node)
 {
-    struct Vec3Obj *scale = &node->scale;
-    struct Vec3Obj *rot;
-    struct Vec3Obj *pos;
+    struct Vector *scale = &node->scale;
+    struct Vector *rot;
+    struct Vector *pos;
     struct Mat4 *m;
 
-    scale->vtable = gAppearCallback10Class;
-    vec3_zero(scale);
+    scale->vtable = gVectorClass;
+    vector_zero(scale);
     rot = &node->rot;
-    rot->vtable = gAppearCallback10Class;
-    vec3_zero(rot);
+    rot->vtable = gVectorClass;
+    vector_zero(rot);
     pos = &node->pos;
-    pos->vtable = gAppearCallback10Class;
-    vec3_zero(pos);
+    pos->vtable = gVectorClass;
+    vector_zero(pos);
     m = &node->local;
-    m->vtable = gAppearCallback40Class;
+    m->vtable = gMat4Class;
     mat4_set_identity(m);
     m = &node->world;
-    m->vtable = gAppearCallback40Class;
+    m->vtable = gMat4Class;
     mat4_set_identity(m);
     node->parent = NULL;
     node->next = NULL;
@@ -296,9 +294,9 @@ void t3d_node_free(struct T3dNode *node, u32 flags)
     const void **verticesSlot;
     struct Mat4 *local;
     struct Mat4 *world;
-    struct Vec3Obj *rot;
-    struct Vec3Obj *pos;
-    struct Vec3Obj *scale;
+    struct Vector *rot;
+    struct Vector *pos;
+    struct Vector *scale;
     u8 *block;
     u8 *end;
 
@@ -326,8 +324,8 @@ void t3d_node_free(struct T3dNode *node, u32 flags)
         while ((u8 *)node->vertices != end)
         {
             end -= sizeof(struct T3dVertex);
-            ((struct T3dVertex *)end)->normal.vtable = gAppearCallback10Class;
-            ((struct T3dVertex *)end)->pos.vtable = gAppearCallback10Class;
+            ((struct T3dVertex *)end)->normal.vtable = gVectorClass;
+            ((struct T3dVertex *)end)->pos.vtable = gVectorClass;
         }
         heap_delete_array((u8 *)*verticesSlot - 4);
         *verticesSlot = NULL;
@@ -339,16 +337,16 @@ void t3d_node_free(struct T3dNode *node, u32 flags)
         while (*(void **)facesSlot != end)
         {
             end -= sizeof(struct T3dFace);
-            ((struct T3dFace *)end)->normal.vtable = gAppearCallback10Class;
+            ((struct T3dFace *)end)->normal.vtable = gVectorClass;
         }
         heap_delete_array((u8 *)*facesSlot - 4);
         *facesSlot = NULL;
     }
-    world->vtable = gAppearCallback40Class;
-    local->vtable = gAppearCallback40Class;
-    pos->vtable = gAppearCallback10Class;
-    rot->vtable = gAppearCallback10Class;
-    scale->vtable = gAppearCallback10Class;
+    world->vtable = gMat4Class;
+    local->vtable = gMat4Class;
+    pos->vtable = gVectorClass;
+    rot->vtable = gVectorClass;
+    scale->vtable = gVectorClass;
     if (flags & 1)
         heap_delete(node);
 }
@@ -356,6 +354,8 @@ void t3d_node_free(struct T3dNode *node, u32 flags)
 extern const u8 gHeapTagT3dv[];
 extern const u8 gHeapTagT3dp[];
 
+/* Gives a node its vertices and faces, and works out the normals: of a face from its corners, of a vertex as the mean of its
+   faces' normals. */
 void t3d_load_nodes(struct T3dNode *node, s32 nVerts, u32 *verts, s32 nFaces, u16 *const volatile *faces)
 {
     s32 i;
@@ -382,14 +382,14 @@ void t3d_load_nodes(struct T3dNode *node, s32 nVerts, u32 *verts, s32 nFaces, u1
         node->vertices[i].pos.x = ((s32 *)verts[i])[0];
         node->vertices[i].pos.y = ((s32 *)verts[i])[1];
         node->vertices[i].pos.z = ((s32 *)verts[i])[2];
-        vec3_clear(&node->vertices[i].normal);
+        vector_clear(&node->vertices[i].normal);
         node->vertices[i].faceCount = 0;
     }
     node->faceCount = nFaces;
     node->faces = heap_alloc_block(1, nFaces * sizeof(struct T3dFace), gHeapTagT3dp);
     for (i = 0; i < node->faceCount; i++)
     {
-        node->faces[i].unkA = faces[i][3];
+        node->faces[i].extra = faces[i][3];
         a = t3d_copy_index2(&node->faces[i].idx[0], &faces[i][0]) & 0xFFFF;
         b = t3d_copy_index2(&node->faces[i].idx[1], &faces[i][1]) & 0xFFFF;
         c = t3d_copy_index2(&node->faces[i].idx[2], &faces[i][2]) & 0xFFFF;
@@ -435,9 +435,11 @@ void t3d_load_nodes(struct T3dNode *node, s32 nVerts, u32 *verts, s32 nFaces, u1
     }
 }
 
+/* Works out the matrices of a node, its siblings and all below it, and puts its vertices onto the screen. The tree is drawn
+   nowhere: the game has no 3D models. */
 void t3d_node_update(struct T3dNode *node, struct Mat4 *m)
 {
-    struct Vec3Obj p;
+    struct Vector p;
 
     union
     {
@@ -445,19 +447,19 @@ void t3d_node_update(struct T3dNode *node, struct Mat4 *m)
 
         struct
         {
-            struct Vec3Obj ret;
-            struct Vec3Obj tmp;
+            struct Vector ret;
+            struct Vector tmp;
         } v;
     } t;
     struct Mat4 *local;
-    struct Vec3Obj *v;
+    struct Vector *v;
     s32 i;
     struct T3dNode *child;
     s32 *count;
     s32 n;
 
-    p.vtable = gAppearCallback10Class;
-    vec3_zero(&p);
+    p.vtable = gVectorClass;
+    vector_zero(&p);
     local = &node->local;
     local->m[0] = 0x100;
     local->m[1] = 0;
@@ -487,13 +489,13 @@ void t3d_node_update(struct T3dNode *node, struct Mat4 *m)
     {
         s32 scale;
 
-        vec3_init_xform(&t.v.tmp, &node->vertices[i].pos, &node->world);
-        vec3_set_class(&t.v.ret);
-        vec3_copy(&t.v.ret, &t.v.tmp);
-        vec3_set_class(&t.v.tmp);
+        vector_init_xform(&t.v.tmp, &node->vertices[i].pos, &node->world);
+        vector_set_class(&t.v.ret);
+        vector_copy(&t.v.ret, &t.v.tmp);
+        vector_set_class(&t.v.tmp);
         memcpy(&t.v.ret, &t.v.ret, sizeof t.v.ret);
-        vec3_assign(&p, &t.v.ret);
-        vec3_set_class(&t.v.ret);
+        vector_assign(&p, &t.v.ret);
+        vector_set_class(&t.v.ret);
         scale = DIV(400, p.z);
         node->vertices[i].screenX = p.x * scale + 120;
         node->vertices[i].screenY = 80 - p.y * scale;
@@ -528,7 +530,7 @@ void t3d_node_update(struct T3dNode *node, struct Mat4 *m)
         t3d_node_update(child, &node->world);
     if (node->child != NULL)
         t3d_node_update(node->child, &node->world);
-    p.vtable = gAppearCallback10Class;
+    p.vtable = gVectorClass;
 }
 
 extern const u8 gHeapTagT3dc[];
@@ -541,48 +543,48 @@ struct T3dModel *t3d_model_new(struct T3dModel *model)
     struct Mat4 *modelMat = &model->matrix;
     struct T3dCamera *camera;
     struct T3dLight *light;
-    struct Vec3Obj *vec;
+    struct Vector *vec;
     struct Mat4 *matrix;
     struct Mat4 *lightMatrix;
 
-    modelMat->vtable = gAppearCallback40Class;
+    modelMat->vtable = gMat4Class;
     mat4_set_identity(modelMat);
 
     camera = heap_new(sizeof(struct T3dCamera), 1, gHeapTagT3dc, 0);
     vec = &camera->vecs[0];
-    vec->vtable = gAppearCallback10Class;
-    vec3_zero(vec);
+    vec->vtable = gVectorClass;
+    vector_zero(vec);
     vec = &camera->vecs[1];
-    vec->vtable = gAppearCallback10Class;
-    vec3_zero(vec);
+    vec->vtable = gVectorClass;
+    vector_zero(vec);
     vec = &camera->vecs[2];
-    vec->vtable = gAppearCallback10Class;
-    vec3_zero(vec);
+    vec->vtable = gVectorClass;
+    vector_zero(vec);
     vec = &camera->vecs[3];
-    vec->vtable = gAppearCallback10Class;
-    vec3_zero(vec);
+    vec->vtable = gVectorClass;
+    vector_zero(vec);
     matrix = &camera->matrix;
-    matrix->vtable = gAppearCallback40Class;
+    matrix->vtable = gMat4Class;
     mat4_set_identity(matrix);
     model->camera = camera;
 
     light = heap_new(sizeof(struct T3dLight), 1, gHeapTagT3dl, 0);
     vec = &light->vecs[0];
-    vec->vtable = gAppearCallback10Class;
-    vec3_zero(vec);
+    vec->vtable = gVectorClass;
+    vector_zero(vec);
     vec = &light->vecs[1];
-    vec->vtable = gAppearCallback10Class;
-    vec3_zero(vec);
+    vec->vtable = gVectorClass;
+    vector_zero(vec);
     vec = &light->vecs[2];
-    vec->vtable = gAppearCallback10Class;
-    vec3_zero(vec);
+    vec->vtable = gVectorClass;
+    vector_zero(vec);
     lightMatrix = &light->matrix;
-    lightMatrix->vtable = gAppearCallback40Class;
+    lightMatrix->vtable = gMat4Class;
     mat4_set_identity(lightMatrix);
     model->light = light;
 
     model->nodeCount = 0;
-    model->root = t3d_f_init(heap_new(sizeof(struct T3dNode), 1, gHeapTagT3df, 0));
+    model->root = t3d_node_init(heap_new(sizeof(struct T3dNode), 1, gHeapTagT3df, 0));
     return model;
 }
 
@@ -596,11 +598,11 @@ void t3d_model_free(struct T3dModel *model, u32 flags)
     {
         struct Mat4 *matrix = &camera->matrix;
 
-        matrix->vtable = gAppearCallback40Class;
-        camera->vecs[3].vtable = gAppearCallback10Class;
-        camera->vecs[2].vtable = gAppearCallback10Class;
-        camera->vecs[1].vtable = gAppearCallback10Class;
-        camera->vecs[0].vtable = gAppearCallback10Class;
+        matrix->vtable = gMat4Class;
+        camera->vecs[3].vtable = gVectorClass;
+        camera->vecs[2].vtable = gVectorClass;
+        camera->vecs[1].vtable = gVectorClass;
+        camera->vecs[0].vtable = gVectorClass;
         heap_delete(camera);
         model->camera = NULL;
     }
@@ -609,10 +611,10 @@ void t3d_model_free(struct T3dModel *model, u32 flags)
     {
         struct Mat4 *lightMatrix = &light->matrix;
 
-        lightMatrix->vtable = gAppearCallback40Class;
-        light->vecs[2].vtable = gAppearCallback10Class;
-        light->vecs[1].vtable = gAppearCallback10Class;
-        light->vecs[0].vtable = gAppearCallback10Class;
+        lightMatrix->vtable = gMat4Class;
+        light->vecs[2].vtable = gVectorClass;
+        light->vecs[1].vtable = gVectorClass;
+        light->vecs[0].vtable = gVectorClass;
         heap_delete(light);
         model->light = NULL;
     }
@@ -622,7 +624,7 @@ void t3d_model_free(struct T3dModel *model, u32 flags)
         model->nodeCount = 0;
         model->root = NULL;
     }
-    model->matrix.vtable = gAppearCallback40Class;
+    model->matrix.vtable = gMat4Class;
     if (flags & 1)
         heap_delete(model);
 }
@@ -633,7 +635,7 @@ void t3d_model_update(struct T3dModel *model)
     struct Mat4 base;
     struct Mat4 *src;
 
-    base.vtable = gAppearCallback40Class;
+    base.vtable = gMat4Class;
     mat4_set_identity(&base);
     base.m[0] = 0x100;
     base.m[1] = 0;
@@ -673,25 +675,25 @@ void t3d_model_update(struct T3dModel *model)
     }
     if (model->root != NULL)
         t3d_node_update(model->root, &base);
-    base.vtable = gAppearCallback40Class;
+    base.vtable = gMat4Class;
 }
 
 /* Walks the nodes below the model's root, which does nothing. */
-void t3d_f_walk(struct T3dModel *model)
+void t3d_model_walk(struct T3dModel *model)
 {
     struct T3dNode *node = model->root;
 
     if (node != NULL)
     {
         if (node->next != NULL)
-            tree_walk_children(node->next);
+            t3d_node_walk(node->next);
         if (node->child != NULL)
-            tree_walk_children(node->child);
+            t3d_node_walk(node->child);
     }
 }
 
 /* Adds node as the last child of the tree's root (or as the root when the tree is empty) and counts it. */
-void t3d_f_append_node(struct T3dModel *model, struct T3dNode *node)
+void t3d_model_add_node(struct T3dModel *model, struct T3dNode *node)
 {
     struct T3dNode *root = model->root;
 
@@ -720,97 +722,96 @@ void t3d_f_append_node(struct T3dModel *model, struct T3dNode *node)
     model->nodeCount++;
 }
 
-/* Empty callback: does nothing. */
-void appear_callback_noop(void)
+/* A light has nothing to free. */
+void t3d_light_free(void)
 {
 }
 
 /* Destructor of a light. Bit 0 of flags frees it. */
-void t3d_l_release(struct T3dLight *obj, u32 flags)
+void t3d_light_destroy(struct T3dLight *obj, u32 flags)
 {
     s32 i;
     struct Mat4 *matrix = &obj->matrix;
 
-    matrix->vtable = gAppearCallback40Class;
+    matrix->vtable = gMat4Class;
     for (i = 2; i >= 0; i--)
-        obj->vecs[i].vtable = gAppearCallback10Class;
+        obj->vecs[i].vtable = gVectorClass;
     if (flags & 1)
         heap_delete(obj);
 }
 
 /* Constructor of a light: its vectors zero, its matrix identity. */
-struct T3dLight *t3d_l_init(struct T3dLight *obj)
+struct T3dLight *t3d_light_init(struct T3dLight *obj)
 {
-    struct Vec3Obj *vec = &obj->vecs[0];
+    struct Vector *vec = &obj->vecs[0];
     struct Mat4 *mat;
 
-    vec->vtable = gAppearCallback10Class;
-    vec3_zero(vec);
+    vec->vtable = gVectorClass;
+    vector_zero(vec);
     vec = &obj->vecs[1];
-    vec->vtable = gAppearCallback10Class;
-    vec3_zero(vec);
+    vec->vtable = gVectorClass;
+    vector_zero(vec);
     vec = &obj->vecs[2];
-    vec->vtable = gAppearCallback10Class;
-    vec3_zero(vec);
+    vec->vtable = gVectorClass;
+    vector_zero(vec);
     mat = &obj->matrix;
 
-    mat->vtable = gAppearCallback40Class;
+    mat->vtable = gMat4Class;
     mat4_set_identity(mat);
     return obj;
 }
 
 /* A camera has nothing to free. */
-void t3d_c_free(void)
+void t3d_camera_free(void)
 {
 }
 
 /* Destructor of a camera. Bit 0 of flags frees it. */
-void t3d_c_release(struct T3dCamera *obj, u32 flags)
+void t3d_camera_destroy(struct T3dCamera *obj, u32 flags)
 {
     s32 i;
     struct Mat4 *matrix = &obj->matrix;
 
-    matrix->vtable = gAppearCallback40Class;
+    matrix->vtable = gMat4Class;
     for (i = 3; i >= 0; i--)
-        obj->vecs[i].vtable = gAppearCallback10Class;
+        obj->vecs[i].vtable = gVectorClass;
     if (flags & 1)
         heap_delete(obj);
 }
 
 /* Constructor of a camera: its vectors zero, its matrix identity. */
-struct T3dCamera *t3d_c_init(struct T3dCamera *camera)
+struct T3dCamera *t3d_camera_init(struct T3dCamera *camera)
 {
-    struct Vec3Obj *vec = &camera->vecs[0];
+    struct Vector *vec = &camera->vecs[0];
     struct Mat4 *mat;
 
-    vec->vtable = gAppearCallback10Class;
-    vec3_zero(vec);
+    vec->vtable = gVectorClass;
+    vector_zero(vec);
     vec = &camera->vecs[1];
-    vec->vtable = gAppearCallback10Class;
-    vec3_zero(vec);
+    vec->vtable = gVectorClass;
+    vector_zero(vec);
     vec = &camera->vecs[2];
-    vec->vtable = gAppearCallback10Class;
-    vec3_zero(vec);
+    vec->vtable = gVectorClass;
+    vector_zero(vec);
     vec = &camera->vecs[3];
-    vec->vtable = gAppearCallback10Class;
-    vec3_zero(vec);
+    vec->vtable = gVectorClass;
+    vector_zero(vec);
     mat = &camera->matrix;
 
-    mat->vtable = gAppearCallback40Class;
+    mat->vtable = gMat4Class;
     mat4_set_identity(mat);
     return camera;
 }
 
 /* Walks the nodes after and below node, which must not be NULL. */
-void tree_walk_children(struct T3dNode *node)
+void t3d_node_walk(struct T3dNode *node)
 {
     if (node->next != NULL)
-        tree_walk_children(node->next);
+        t3d_node_walk(node->next);
     if (node->child != NULL)
-        tree_walk_children(node->child);
+        t3d_node_walk(node->child);
 }
 
-/* Sets mat to the identity matrix in 8.8 fixed point (0x100 = 1.0): ones on the diagonal, zeros elsewhere. */
 void mat4_set_identity(struct Mat4 *mat)
 {
     mat->m[0] = 0x100;
@@ -831,33 +832,29 @@ void mat4_set_identity(struct Mat4 *mat)
     mat->m[15] = 0x100;
 }
 
-void mat4_translate_v(struct Mat4 *m, struct Vec3Obj *v)
+void mat4_translate_v(struct Mat4 *m, struct Vector *v)
 {
     /* Translates matrix m by the vector v. */
     mat4_apply_translate(m, v->x, v->y, v->z);
 }
 
-/* Multiplies m by the rotation given as the angles in v (x, y, z; 256 steps a turn), in the
- * Y, X, Z order of mat4_apply_rotate_yxz. */
-void mat4_rotate_yxz_v(struct Mat4 *m, struct Vec3Obj *v)
+void mat4_rotate_yxz_v(struct Mat4 *m, struct Vector *v)
 {
     mat4_apply_rotate_yxz(m, v->x, v->y, v->z);
 }
 
-/* Rotates the matrix m by the angles in v (x, y, z); see mat4_apply_rotate_zxy. */
-void mat4_rotate_zxy_v(struct Mat4 *m, struct Vec3Obj *v)
+void mat4_rotate_zxy_v(struct Mat4 *m, struct Vector *v)
 {
     mat4_apply_rotate_zxy(m, v->x, v->y, v->z);
 }
 
-/* Scales the matrix m by the factors in v (x, y, z), the vector form of mat4_apply_scale. */
-void mat4_scale_v(struct Mat4 *m, struct Vec3Obj *v)
+void mat4_scale_v(struct Mat4 *m, struct Vector *v)
 {
     mat4_apply_scale(m, v->x, v->y, v->z);
 }
 
-/* Replaces lhs with lhs * rhs: the product goes through a temporary, then is copied back. */
-struct Mat4 *mat4_mul_inplace(struct Mat4 *lhs, struct Mat4 *rhs)
+/* lhs = lhs * rhs */
+struct Mat4 *mat4_mul_by(struct Mat4 *lhs, struct Mat4 *rhs)
 {
     struct Mat4 product;
 
@@ -878,12 +875,11 @@ struct Mat4 *mat4_mul_inplace(struct Mat4 *lhs, struct Mat4 *rhs)
     lhs->m[13] = product.m[13];
     lhs->m[14] = product.m[14];
     lhs->m[15] = product.m[15];
-    product.vtable = gAppearCallback40Class;
+    product.vtable = gMat4Class;
     return lhs;
 }
 
-/* Element-wise sum of two 4x4 matrices: dst = a + b (row-major m[]), and dst gets the
- * matrix's callback class. Returns dst. */
+/* dst = a + b */
 struct Mat4 *mat4_add(struct Mat4 *dst, struct Mat4 *a, struct Mat4 *b)
 {
     s32 sum0;
@@ -919,7 +915,7 @@ struct Mat4 *mat4_add(struct Mat4 *dst, struct Mat4 *a, struct Mat4 *b)
     sum13 = a->m[13] + b->m[13];
     sum14 = a->m[14] + b->m[14];
     sum15 = a->m[15] + b->m[15];
-    dst->vtable = gAppearCallback40Class;
+    dst->vtable = gMat4Class;
     dst->m[0] = sum0;
     dst->m[1] = sum1;
     dst->m[2] = sum2;
@@ -939,7 +935,6 @@ struct Mat4 *mat4_add(struct Mat4 *dst, struct Mat4 *a, struct Mat4 *b)
     return dst;
 }
 
-/* Copies all 16 entries of src into dst (row-major m[]). The callback class word is left alone. */
 void mat4_copy(struct Mat4 *dst, struct Mat4 *src)
 {
     dst->m[0] = src->m[0];
@@ -960,21 +955,17 @@ void mat4_copy(struct Mat4 *dst, struct Mat4 *src)
     dst->m[15] = src->m[15];
 }
 
-/* Destructor for a Mat4: sets its callback class to gAppearCallback40Class, then frees the matrix when
-   flags bit 0 is set. */
-void obj_callback_40_free(struct Mat4 *obj, u32 flags)
+void mat4_destroy(struct Mat4 *obj, u32 flags)
 {
-    obj->vtable = gAppearCallback40Class;
+    obj->vtable = gMat4Class;
     if (flags & 1)
         heap_delete(obj);
 }
 
-/* Fills all 16 words of the matrix from the arguments, in order (e0 first, e15 last), and sets its
-   callback class to gAppearCallback40Class. Returns the matrix. */
-struct Mat4 *mat4_init_words(struct Mat4 *m, s32 e0, s32 e1, s32 e2, s32 e3, s32 e4, s32 e5, s32 e6, s32 e7,
-                             s32 e8, s32 e9, s32 e10, s32 e11, s32 e12, s32 e13, s32 e14, s32 e15)
+struct Mat4 *mat4_new(struct Mat4 *m, s32 e0, s32 e1, s32 e2, s32 e3, s32 e4, s32 e5, s32 e6, s32 e7, s32 e8,
+                      s32 e9, s32 e10, s32 e11, s32 e12, s32 e13, s32 e14, s32 e15)
 {
-    m->vtable = gAppearCallback40Class;
+    m->vtable = gMat4Class;
     m->m[0] = e0;
     m->m[1] = e1;
     m->m[2] = e2;
@@ -994,11 +985,9 @@ struct Mat4 *mat4_init_words(struct Mat4 *m, s32 e0, s32 e1, s32 e2, s32 e3, s32
     return m;
 }
 
-/* Copies the 16 entries of matrix src into dst, and tags dst with the Mat4 callback class
- * (gAppearCallback40Class). */
-void mat4_clone(struct Mat4 *dst, struct Mat4 *src)
+void mat4_new_copy(struct Mat4 *dst, struct Mat4 *src)
 {
-    dst->vtable = gAppearCallback40Class;
+    dst->vtable = gMat4Class;
     dst->m[0] = src->m[0];
     dst->m[1] = src->m[1];
     dst->m[2] = src->m[2];
@@ -1017,47 +1006,44 @@ void mat4_clone(struct Mat4 *dst, struct Mat4 *src)
     dst->m[15] = src->m[15];
 }
 
-/* Initialises m as an identity matrix with the appearance-matrix class (gAppearCallback40Class) and
- * returns m. */
 struct Mat4 *mat4_new_identity(struct Mat4 *m)
 {
-    m->vtable = gAppearCallback40Class;
+    m->vtable = gMat4Class;
     mat4_set_identity(m);
     return m;
 }
 
-/* Transforms the point v by the 4x4 matrix m (row-vector form, translation in m[12..14]) and stores the
- * result in dst. The result is built in a temporary first, so dst may be the same as v. */
-struct Vec3Obj *vec3_xform_to(struct Vec3Obj *dst, struct Vec3Obj *v, struct Mat4 *m)
+/* dst = v * m, with the translation in the last row of m. dst may be v. */
+struct Vector *vector_transform_to(struct Vector *dst, struct Vector *v, struct Mat4 *m)
 {
-    struct Vec3Obj result;
+    struct Vector result;
 
-    result.vtable = gAppearCallback10Class;
-    vec3_zero(&result);
+    result.vtable = gVectorClass;
+    vector_zero(&result);
     result.x = v->x * m->m[0] + v->y * m->m[4] + v->z * m->m[8] + m->m[12];
     result.y = v->x * m->m[1] + v->y * m->m[5] + v->z * m->m[9] + m->m[13];
     result.z = v->x * m->m[2] + v->y * m->m[6] + v->z * m->m[10] + m->m[14];
-    dst->vtable = gAppearCallback10Class;
-    vec3_copy(dst, &result);
-    result.vtable = gAppearCallback10Class;
+    dst->vtable = gVectorClass;
+    vector_copy(dst, &result);
+    result.vtable = gVectorClass;
     return dst;
 }
 
-/* Transforms the point v by matrix m in place (through a temporary, see vec3_xform_to), and returns v. */
-struct Vec3Obj *vec3_xform_inplace(struct Vec3Obj *point, struct Mat4 *matrix)
+/* The same in place */
+struct Vector *vector_transform(struct Vector *point, struct Mat4 *matrix)
 {
-    struct Vec3Obj result;
+    struct Vector result;
 
-    vec3_xform_to(&result, point, matrix);
+    vector_transform_to(&result, point, matrix);
     point->x = result.x;
     point->y = result.y;
     point->z = result.z;
-    result.vtable = gAppearCallback10Class;
+    result.vtable = gVectorClass;
     return point;
 }
 
-/* Scales v to unit length in Q8 (length 0x100): v = v * (0x10000 / |v|) / 0x100. */
-void vec3_normalize_q24(struct Vec3Obj *v)
+/* Makes v 0x100 (1.0) long. */
+void vector_normalize(struct Vector *v)
 {
     s32 invLength = DIV(0x10000, SQRT(v->x * v->x + v->y * v->y + v->z * v->z));
 
@@ -1066,21 +1052,19 @@ void vec3_normalize_q24(struct Vec3Obj *v)
     v->z = DIV(v->z * invLength, 0x100);
 }
 
-/* Length of a fixed-point 3D vector: the square root (from the game's math routine table) of x*x + y*y +
- * z*z. */
-s32 vec3_length(struct Vec3Obj *v)
+s32 vector_length(struct Vector *v)
 {
     return SQRT(v->x * v->x + v->y * v->y + v->z * v->z);
 }
 
-static inline struct Vec3Obj *vec3_cross_store(struct Vec3Obj *dst, struct Vec3Obj *a, struct Vec3Obj *b)
+static inline struct Vector *vector_cross_store(struct Vector *dst, struct Vector *a, struct Vector *b)
 {
-    struct Vec3Obj tmp;
+    struct Vector tmp;
     s32 x = a->y * b->z - a->z * b->y;
     s32 y = a->z * b->x - a->x * b->z;
     s32 z = a->x * b->y - a->y * b->x;
 
-    tmp.vtable = gAppearCallback10Class;
+    tmp.vtable = gVectorClass;
     tmp.x = x;
     tmp.y = y;
     tmp.z = z;
@@ -1088,38 +1072,36 @@ static inline struct Vec3Obj *vec3_cross_store(struct Vec3Obj *dst, struct Vec3O
     dst->x = tmp.x;
     dst->y = tmp.y;
     dst->z = tmp.z;
-    tmp.vtable = gAppearCallback10Class;
+    tmp.vtable = gVectorClass;
     return dst;
 }
 
-/* v = v x other (cross product, stored back into v); returns v. */
-struct Vec3Obj *vec3_cross_self(struct Vec3Obj *v, struct Vec3Obj *other)
+/* v = v x other */
+struct Vector *vector_cross(struct Vector *v, struct Vector *other)
 {
-    return vec3_cross_store(v, v, other);
+    return vector_cross_store(v, v, other);
 }
 
-/* dst = a x b (cross product), returns dst. */
-struct Vec3Obj *vec3_cross_2(struct Vec3Obj *dst, struct Vec3Obj *a, struct Vec3Obj *b)
+/* dst = a x b */
+struct Vector *vector_cross_to_2(struct Vector *dst, struct Vector *a, struct Vector *b)
 {
-    return vec3_cross_store(dst, a, b);
+    return vector_cross_store(dst, a, b);
 }
 
-/* Dot product of two vectors: a . b. */
-s32 vec3_dot(struct Vec3Obj *a, struct Vec3Obj *b)
+s32 vector_dot(struct Vector *a, struct Vector *b)
 {
     return a->x * b->x + a->y * b->y + a->z * b->z;
 }
 
-/* Sets all three components of a vector to zero. */
-void vec3_zero(struct Vec3Obj *v)
+void vector_zero(struct Vector *v)
 {
     v->x = 0;
     v->y = 0;
     v->z = 0;
 }
 
-/* Scales each component of v by the Q8 factor scale (0x100 = 1.0), in place. */
-struct Vec3Obj *vec3_scale_q8(struct Vec3Obj *v, s32 scale)
+/* scale: 0x100 = 1.0 */
+struct Vector *vector_scale(struct Vector *v, s32 scale)
 {
     v->x = DIV(v->x * scale, 0x100);
     v->y = DIV(v->y * scale, 0x100);
@@ -1127,139 +1109,129 @@ struct Vec3Obj *vec3_scale_q8(struct Vec3Obj *v, s32 scale)
     return v;
 }
 
-/* Writes src multiplied by the integer factor scale into dst
- * and returns dst. */
-struct Vec3Obj *vec3_scale(struct Vec3Obj *dst, struct Vec3Obj *src, s32 scale)
+/* dst = src * scale, a whole number */
+struct Vector *vector_scale_to(struct Vector *dst, struct Vector *src, s32 scale)
 {
     s32 x = src->x * scale;
     s32 y = src->y * scale;
     s32 z = src->z * scale;
 
-    dst->vtable = gAppearCallback10Class;
+    dst->vtable = gVectorClass;
     dst->x = x;
     dst->y = y;
     dst->z = z;
     return dst;
 }
 
-/* a = a x b (cross product, stored back into a), returns a. A second copy of vec3_cross_self, which the
- * original also has as a separate function. */
-struct Vec3Obj *vec3_cross_self_2(struct Vec3Obj *a, struct Vec3Obj *b)
+/* a = a x b, a second time */
+struct Vector *vector_cross_2(struct Vector *a, struct Vector *b)
 {
-    return vec3_cross_store(a, a, b);
+    return vector_cross_store(a, a, b);
 }
 
-/* Cross product: dst = a x b. Also sets dst's class pointer (vtable) to the Vec3 class. */
-struct Vec3Obj *vec3_cross(struct Vec3Obj *dst, struct Vec3Obj *a, struct Vec3Obj *b)
+/* dst = a x b */
+struct Vector *vector_cross_to(struct Vector *dst, struct Vector *a, struct Vector *b)
 {
     s32 x = a->y * b->z - a->z * b->y;
     s32 y = a->z * b->x - a->x * b->z;
     s32 z = a->x * b->y - a->y * b->x;
 
-    dst->vtable = gAppearCallback10Class;
+    dst->vtable = gVectorClass;
     dst->x = x;
     dst->y = y;
     dst->z = z;
     return dst;
 }
 
-/* Writes src negated (each component) into dst and returns dst. */
-struct Vec3Obj *vec3_neg_to(struct Vec3Obj *dst, struct Vec3Obj *src)
+/* dst = -src */
+struct Vector *vector_negate_to(struct Vector *dst, struct Vector *src)
 {
     s32 x = -src->x;
     s32 y = -src->y;
     s32 z = -src->z;
 
-    dst->vtable = gAppearCallback10Class;
+    dst->vtable = gVectorClass;
     dst->x = x;
     dst->y = y;
     dst->z = z;
     return dst;
 }
 
-/* a -= b, component by component (the class tag vtable is left alone). */
-void vec3_sub_self(struct Vec3Obj *a, struct Vec3Obj *b)
+void vector_sub(struct Vector *a, struct Vector *b)
 {
     a->x -= b->x;
     a->y -= b->y;
     a->z -= b->z;
 }
 
-/* dst = a - b, component by component. Tags dst with the Vec3 class (vtable). Returns dst. */
-struct Vec3Obj *vec3_sub_to(struct Vec3Obj *dst, struct Vec3Obj *a, struct Vec3Obj *b)
+/* dst = a - b */
+struct Vector *vector_sub_to(struct Vector *dst, struct Vector *a, struct Vector *b)
 {
     s32 x = a->x - b->x;
     s32 y = a->y - b->y;
     s32 z = a->z - b->z;
 
-    dst->vtable = gAppearCallback10Class;
+    dst->vtable = gVectorClass;
     dst->x = x;
     dst->y = y;
     dst->z = z;
     return dst;
 }
 
-/* Adds src to dst component-wise: dst += src. */
-void vec3_add_self(struct Vec3Obj *dst, struct Vec3Obj *src)
+void vector_add(struct Vector *dst, struct Vector *src)
 {
     dst->x += src->x;
     dst->y += src->y;
     dst->z += src->z;
 }
 
-/* Vector add: dst = a + b (componentwise), sets dst's class word, and returns dst. */
-struct Vec3Obj *vec3_add_to_classed(struct Vec3Obj *dst, struct Vec3Obj *a, struct Vec3Obj *b)
+/* dst = a + b */
+struct Vector *vector_add_to(struct Vector *dst, struct Vector *a, struct Vector *b)
 {
     s32 x = a->x + b->x;
     s32 y = a->y + b->y;
     s32 z = a->z + b->z;
 
-    dst->vtable = gAppearCallback10Class;
+    dst->vtable = gVectorClass;
     dst->x = x;
     dst->y = y;
     dst->z = z;
     return dst;
 }
 
-/* Copies the x, y and z components of the vector src into dst. */
-void vec3_copy(struct Vec3Obj *dst, struct Vec3Obj *src)
+void vector_copy(struct Vector *dst, struct Vector *src)
 {
     dst->x = src->x;
     dst->y = src->y;
     dst->z = src->z;
 }
 
-/* Resets a Vec3's class pointer (vtable) to the callback-10 class. flags bit 0 also frees the vector. */
-void obj_callback_10_free(struct Vec3Obj *obj, u32 flags)
+void vector_destroy(struct Vector *obj, u32 flags)
 {
-    obj->vtable = gAppearCallback10Class;
+    obj->vtable = gVectorClass;
     if (flags & 1)
         heap_delete(obj);
 }
 
-/* Copies the vector src into dst, and tags dst with the Vec3 callback class (gAppearCallback10Class).
- * Returns dst. */
-struct Vec3Obj *vec3_clone(struct Vec3Obj *dst, struct Vec3Obj *src)
+struct Vector *vector_new_copy(struct Vector *dst, struct Vector *src)
 {
-    dst->vtable = gAppearCallback10Class;
-    vec3_copy(dst, src);
+    dst->vtable = gVectorClass;
+    vector_copy(dst, src);
     return dst;
 }
 
-/* Sets v to (x, y, z), tags it with the Vec3 class (gAppearCallback10Class) and returns v. */
-struct Vec3Obj *vec3_init(struct Vec3Obj *v, s32 x, s32 y, s32 z)
+struct Vector *vector_new(struct Vector *v, s32 x, s32 y, s32 z)
 {
-    v->vtable = gAppearCallback10Class;
+    v->vtable = gVectorClass;
     v->x = x;
     v->y = y;
     v->z = z;
     return v;
 }
 
-/* Sets v to the zero vector and tags it with gAppearCallback10Class (vtable). Returns v. */
-struct Vec3Obj *vec3_init_zero(struct Vec3Obj *v)
+struct Vector *vector_new_zero(struct Vector *v)
 {
-    v->vtable = gAppearCallback10Class;
-    vec3_zero(v);
+    v->vtable = gVectorClass;
+    vector_zero(v);
     return v;
 }

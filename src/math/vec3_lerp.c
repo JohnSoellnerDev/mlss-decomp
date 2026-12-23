@@ -9,8 +9,7 @@
 
 extern u32 gLerpRandSeed;
 
-/* Linear interpolation between from and to in steps: returns from + (to - from) * step / steps, with
-   steps at least 1 and step clamped to 0..steps. */
+/* The value between from and to after `step` of `steps` steps. steps is at least 1, and step is kept within 0..steps. */
 s32 lerp_step(s32 from, s32 to, s32 steps, s32 step)
 {
     s32 count = steps;
@@ -30,8 +29,7 @@ s32 lerp_step(s32 from, s32 to, s32 steps, s32 step)
     return from + DIV((to - from) * step, count);
 }
 
-/* Eases from start to end over `steps` steps (smoothstep: 3t^2 - 2t^3 with t = step / steps),
- * using the game's integer divide from gMathRoutines. */
+/* The same, slow at both ends (3t^2 - 2t^3) */
 u32 smoothstep_lerp(s32 start, s32 end, s32 steps, s32 step)
 {
     s32 divOff;
@@ -64,8 +62,7 @@ u32 smoothstep_lerp(s32 start, s32 end, s32 steps, s32 step)
     return second + first + start;
 }
 
-/* Pseudo-random value from the game's LCG (gLerpRandSeed is its seed), scaled by the
-   IWRAM math routine: returns a value starting at lo, spread over about span. */
+/* A random number from lo on, over about span */
 u32 rand_scaled(u32 lo, u32 span)
 {
     u32 seed;
@@ -81,31 +78,29 @@ u32 rand_scaled(u32 lo, u32 span)
     return scale(rnd, span - last, last) + lo;
 }
 
-/* dst -= src, component by component. */
-void vec3_sub_ops(struct Vec3 *dst, struct Vec3 *src)
+void vec3_sub(struct Vec3 *dst, struct Vec3 *src)
 {
     dst->x -= src->x;
     dst->y -= src->y;
     dst->z -= src->z;
 }
 
-/* dst = a - b, component by component (the mirror of vec3_add_to). */
-void triple_sub_to(struct Vec3 *dst, struct Vec3 *a, struct Vec3 *b)
+/* dst = a - b */
+void vec3_sub_to(struct Vec3 *dst, struct Vec3 *a, struct Vec3 *b)
 {
     dst->x = a->x - b->x;
     dst->y = a->y - b->y;
     dst->z = a->z - b->z;
 }
 
-/* Adds src to dst component by component (dst += src). */
-void triple_add(struct Vec3 *dst, struct Vec3 *src)
+void vec3_add(struct Vec3 *dst, struct Vec3 *src)
 {
     dst->x += src->x;
     dst->y += src->y;
     dst->z += src->z;
 }
 
-/* Adds two Triples component by component: dst = a + b. dst may be a or b. */
+/* dst = a + b */
 void vec3_add_to(struct Vec3 *dst, struct Vec3 *a, struct Vec3 *b)
 {
     dst->x = a->x + b->x;
@@ -113,61 +108,52 @@ void vec3_add_to(struct Vec3 *dst, struct Vec3 *a, struct Vec3 *b)
     dst->z = a->z + b->z;
 }
 
-/* Copies src into dst, component by component (dst = src). */
-void triple_copy(struct Vec3 *dst, struct Vec3 *src)
+void vec3_copy(struct Vec3 *dst, struct Vec3 *src)
 {
     dst->x = src->x;
     dst->y = src->y;
     dst->z = src->z;
 }
 
-/* Sets all three components of dst to x, y and z. */
-void triple_set(struct Vec3 *dst, s32 x, s32 y, s32 z)
+void vec3_set(struct Vec3 *dst, s32 x, s32 y, s32 z)
 {
     dst->x = x;
     dst->y = y;
     dst->z = z;
 }
 
-/* Returns the sum of the object's unk1C, unk3C and unk20 fields (the same as obj_sum_unk1c_unk3c plus
- * unk20). */
-s32 obj_field_getters(struct MiniObj *obj)
+/* The line of the screen at which the object is drawn */
+s32 mini_obj_get_screen_y(struct MiniObj *obj)
 {
     return obj->pos.y + obj->jumpY + obj->pos.z;
 }
 
-/* Returns the object's unk20 word (its purpose is not known yet). */
-u32 obj_get_unk20(struct MiniObj *obj)
+u32 mini_obj_get_z(struct MiniObj *obj)
 {
     return obj->pos.z;
 }
 
-/* Returns the object's unk1C plus its unk3C (obj_field_getters adds unk20 to this sum). */
-s32 obj_sum_unk1c_unk3c(struct MiniObj *obj)
+s32 mini_obj_get_height(struct MiniObj *obj)
 {
     return obj->pos.y + obj->jumpY;
 }
 
-/* Returns the object's unk18 field (its 32-bit value at +0x18). */
-u32 obj_get_unk18(struct MiniObj *obj)
+u32 mini_obj_get_x(struct MiniObj *obj)
 {
     return obj->pos.x;
 }
 
-/* Returns the object's unk8 word (its purpose is not known yet). */
-u32 obj_get_unk8(struct MiniObj *obj)
+u32 mini_obj_get_next(struct MiniObj *obj)
 {
     return (u32)obj->next;
 }
 
-/* Returns the object's unk4 pointer (another object it links to; its purpose is not known yet). */
-u32 obj_get_unk4(struct MiniObj *obj)
+u32 mini_obj_get_prev(struct MiniObj *obj)
 {
     return (u32)obj->prev;
 }
 
-/* Returns the object's unk0 word (its purpose is not known yet). */
-u32 obj_get_unk0(struct MiniObj *obj)
+u32 mini_obj_get_kind(struct MiniObj *obj)
 {
     return obj->kind;
 }

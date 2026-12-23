@@ -1202,7 +1202,7 @@ struct SerialHandshake
     u16 count; /* matched exchanges so far */
     u16 sendA; /* our half of the next word */
     u16 sendB; /* the other half: ~ what we got */
-    u16 unk8;
+    u8 filler8[0xA - 0x8];
     u16 reply; /* the player's answer once the count is reached */
 };
 
@@ -1248,8 +1248,8 @@ struct LinkState
     u8 sendRequested; /* parent: multi_link_request_send */
     u8 error; /* SIOCNT's error bit when the last transfer started */
     u8 settled; /* frames since the first GBA connected, up to 8 */
-    u8 unk9;
-    u8 unkA;
+    u8 keepSerialOff; /* for one frame; nothing sets it */
+    u8 fillerA;
     u8 counter; /* LinkPacket.counter of the next packet */
     u8 fillerC[0x14 - 0xC];
     u32 sendPos; /* halfword of sending that is next */
@@ -2025,13 +2025,13 @@ void multi_link_vblank(void)
         }
         else
         {
-            if (gMultiLink->unk9 == 0)
+            if (gMultiLink->keepSerialOff == 0)
             {
                 REG_IME = 0;
                 *(vu16 *)&INTR_CHECK = *(vu16 *)&INTR_CHECK | IRQ_SERIAL;
                 REG_IME = 1;
             }
-            gMultiLink->unk9 = 0;
+            gMultiLink->keepSerialOff = 0;
         }
     }
 }

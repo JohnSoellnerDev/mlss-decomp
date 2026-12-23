@@ -34,14 +34,14 @@ static inline void play_script(struct MiniObj *obj, const void *script)
     obj->state = MINI_OBJ_NEXT_COMMAND;
 }
 
-static inline void vec3_set(struct Vec3 *vec, s32 x, s32 y, s32 z)
+static inline void vec_set(struct Vec3 *vec, s32 x, s32 y, s32 z)
 {
     vec->x = x;
     vec->y = y;
     vec->z = z;
 }
 
-static inline void vec3_copy(struct Vec3 *dst, const struct Vec3 *src)
+static inline void vector_copy(struct Vec3 *dst, const struct Vec3 *src)
 {
     dst->x = src->x;
     dst->y = src->y;
@@ -78,9 +78,9 @@ struct MiniObj *mini_obj_init(struct MiniObj *obj, u32 kind)
     obj->state = 1;
     obj->shadow = NULL;
     obj->sprite = NULL;
-    vec3_set(&obj->pos, 0, 0, 0);
-    vec3_set(&obj->target, 0, 0, 0);
-    vec3_set(&obj->start, 0, 0, 0);
+    vec_set(&obj->pos, 0, 0, 0);
+    vec_set(&obj->target, 0, 0, 0);
+    vec_set(&obj->start, 0, 0, 0);
     obj->jumpY = 0;
     obj->script = NULL;
     obj->scriptPos = 0;
@@ -182,7 +182,7 @@ static inline void triple_sub(struct Vec3 *d, struct Vec3 *a, struct Vec3 *b)
 }
 
 /* a += b */
-static inline void triple_add(struct Vec3 *a, struct Vec3 *b)
+static inline void vec3_add(struct Vec3 *a, struct Vec3 *b)
 {
     a->x += b->x;
     a->y += b->y;
@@ -281,7 +281,7 @@ u32 mini_obj_run_script(struct MiniObj *obj)
                 break;
             case MINI_OBJ_CMD_SET_POS:
                 obj->anim = 0;
-                vec3_set(&obj->pos, ARG(obj, 0) * 256, ARG(obj, 1) * 256, ARG(obj, 2) * 256);
+                vec_set(&obj->pos, ARG(obj, 0) * 256, ARG(obj, 1) * 256, ARG(obj, 2) * 256);
                 obj->scriptPos += 3;
                 break;
             case MINI_OBJ_CMD_SET_FRAME:
@@ -332,7 +332,7 @@ u32 mini_obj_run_script(struct MiniObj *obj)
                 u16 i = obj->scriptPos;
                 const s16 *args = obj->script;
 
-                vec3_set(&obj->target, args[i] * 256, 0, args[i + 1] * 256);
+                vec_set(&obj->target, args[i] * 256, 0, args[i + 1] * 256);
                 triple_sub(&obj->start, &obj->pos, &obj->target);
                 obj->angle = args[obj->scriptPos + 2];
             }
@@ -448,7 +448,7 @@ u32 mini_obj_run_script(struct MiniObj *obj)
             cos = gCosineTable[angle & 0xFF] / 64;
             obj->pos.x = (obj->start.x * cos + obj->start.z * sin) >> 8;
             obj->pos.z = (-obj->start.x * sin + obj->start.z * cos) >> 8;
-            triple_add(&obj->pos, &obj->target);
+            vec3_add(&obj->pos, &obj->target);
             return 0;
         case MINI_OBJ_WAIT:
             if ((s16)++obj->time > (s16)obj->duration)
@@ -1189,8 +1189,8 @@ void mini_obj_set_move(struct MiniObj *obj, u32 x, u32 y, u32 z, SlotFlagArg eas
     u32 isEased = eased.value;
 
     obj->jumpFlags &= ~(MINI_OBJ_MOVE_EASED | MINI_OBJ_JUMP_ACTIVE);
-    vec3_copy(&obj->start, &obj->pos);
-    vec3_set(&obj->target, x, y, z);
+    vector_copy(&obj->start, &obj->pos);
+    vec_set(&obj->target, x, y, z);
     if (isEased)
     {
         obj->jumpFlags |= MINI_OBJ_MOVE_EASED;

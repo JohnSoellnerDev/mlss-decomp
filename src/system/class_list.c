@@ -1,5 +1,5 @@
-/* Class runtime helpers: destructors that reset an object's class pointer and free it when
-   asked (flags bit 0), and a doubly linked list of class objects. */
+/* The destructors and empty methods of some classes that come from their base class (bit 0 of flags: free the object, too),
+   and a list of objects */
 
 #include "global.h"
 #include "struct/cart_obj.h"
@@ -10,8 +10,7 @@
 #include "system/agb_main.h"
 #include "effect/effect_scene.h"
 
-// A copy of a class object kept on the stack (like a class with a vtable, it never goes into a
-// register).
+/* A copy of an object on the stack; it cannot be kept in a register. */
 struct ClassObjCopy
 {
     const struct BaseObjClass *klass;
@@ -21,7 +20,6 @@ struct ClassObjCopy
 extern const struct ObjListClass gListClassVtable;
 extern const u8 gListNodeTag[];
 
-/* Resets the object's class to the base class; frees it when flags bit 0 is set. */
 void bro_destroy(struct FieldObj *obj, u32 flags)
 {
     obj->klass = &gObjBaseClass;
@@ -58,7 +56,6 @@ void cart_step_run(void)
 {
 }
 
-/* Resets the object's class to gCartStepClass; frees it when flags bit 0 is set. */
 void cart_step_destroy(struct CartStep *step, u32 flags)
 {
     step->klass = &gCartStepClass;
@@ -74,7 +71,6 @@ void old_cart_step_run(void)
 {
 }
 
-/* Resets the object's class to gOldCartStepClass; frees it when flags bit 0 is set. */
 void old_cart_step_destroy(struct CartStep *step, u32 flags)
 {
     step->klass = &gOldCartStepClass;
@@ -87,7 +83,6 @@ void ring_test_ground_obj_destroy(struct RingTestObj *child, u32 flags)
     ring_test_obj_destroy(child, flags);
 }
 
-/* Empty list; returns the list. */
 struct ObjList *obj_list_init(struct ObjList *list)
 {
     list->klass = &gListClassVtable;
@@ -97,7 +92,7 @@ struct ObjList *obj_list_init(struct ObjList *list)
     return list;
 }
 
-/* Appends a new node for obj at the end of the list. */
+/* Appends a copy of obj. obj itself is destroyed, but not freed. */
 void obj_list_append(struct ObjList *list, struct BaseObj *obj)
 {
     struct ObjListNode *node = heap_new(sizeof(struct ObjListNode), 1, gListNodeTag, 0);
@@ -123,8 +118,7 @@ void obj_list_append(struct ObjList *list, struct BaseObj *obj)
     base_obj_destroy(obj, 2);
 }
 
-/* List destructor: destroys and frees every node, empties the list and frees it when flags
-   bit 0 is set. */
+/* The destructor of a list and all that is in it */
 void obj_list_clear(struct ObjList *list, u32 flags)
 {
     struct ObjListNode *node;

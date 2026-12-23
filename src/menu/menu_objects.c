@@ -262,7 +262,7 @@ struct PaletteFader *palette_fader_init(struct PaletteFader *fader, u8 kind, con
     fader->fadeFlags = 0;
     fader->fadeColour = 0;
     fader->fadeFrames = 0;
-    fader->unk46 = 0;
+    fader->fadeSixteenth = 0;
     fader->fadeStep = 0;
     fader->fadeLevel = 0;
     fader->fadeBgRows = 0;
@@ -504,7 +504,7 @@ void palette_fade_start(struct PaletteFader *fader, u8 mode, u16 colour, u16 fra
     fader->savedFrames = 0;
     fader->fadeColour = colour;
     fader->fadeFrames = length;
-    fader->unk46 = framesHi >> 20;
+    fader->fadeSixteenth = framesHi >> 20;
     if ((fader->fadeFlags & PALETTE_FADE_OUT) != 0)
     {
         fader->fadeStep = 1;
@@ -1045,7 +1045,7 @@ void palette_fader_step(struct PaletteFader *fader)
             fader->fadeFlags = 0;
             fader->fadeColour = 0;
             fader->fadeFrames = 0;
-            fader->unk46 = 0;
+            fader->fadeSixteenth = 0;
             fader->fadeStep = 0;
         }
     }
@@ -1062,7 +1062,7 @@ void palette_fader_step(struct PaletteFader *fader)
             fader->fadeFlags = 0;
             fader->fadeColour = 0;
             fader->fadeFrames = 0;
-            fader->unk46 = 0;
+            fader->fadeSixteenth = 0;
             fader->fadeStep = 0;
         }
     }

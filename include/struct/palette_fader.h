@@ -121,7 +121,7 @@ struct PaletteFader
     u16 *extraSrc; /* extra 0xA0 colours to fade: source */
     u16 *extraDst; /* extra 0xA0 colours to fade: destination */
     u16 savedFrames; /* fadeFrames while the menu is paused (palette_fade_hold) */
-    u16 unk46; /* fade length / 16 */
+    u16 fadeSixteenth; /* fadeFrames / 16; nothing reads it */
     s8 fadeStep; /* level step per update: 1 (towards the colour) or -1 (away from it) */
     u8 filler49;
     u16 fadeLevel; /* fade level: 0 = original colours, fadeFrames = all fade colour */

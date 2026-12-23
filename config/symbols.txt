@@ -5079,56 +5079,56 @@
 08135F18 mat4_apply_rotate_zxy thumb
 081360BC mat4_apply_rotate_yxz thumb
 08136260 mat4_apply_translate thumb
-081362EC t3d_f_init thumb
+081362EC t3d_node_init thumb
 08136374 t3d_node_free thumb
 08136464 t3d_load_nodes thumb
 0813673C t3d_node_update thumb
 08136A00 t3d_model_new thumb
 08136AB8 t3d_model_free thumb
 08136B34 t3d_model_update thumb
-08136BD0 t3d_f_walk thumb
-08136BF4 t3d_f_append_node thumb
-08136C38 appear_callback_noop thumb
-08136C3C t3d_l_release thumb
-08136C6C t3d_l_init thumb
-08136CAC t3d_c_free thumb
-08136CB0 t3d_c_release thumb
-08136CE0 t3d_c_init thumb
-08136D28 tree_walk_children thumb
+08136BD0 t3d_model_walk thumb
+08136BF4 t3d_model_add_node thumb
+08136C38 t3d_light_free thumb
+08136C3C t3d_light_destroy thumb
+08136C6C t3d_light_init thumb
+08136CAC t3d_camera_free thumb
+08136CB0 t3d_camera_destroy thumb
+08136CE0 t3d_camera_init thumb
+08136D28 t3d_node_walk thumb
 08136D48 mat4_set_identity thumb
 08136D70 mat4_translate_v thumb
 08136D84 mat4_rotate_yxz_v thumb
 08136D98 mat4_rotate_zxy_v thumb
 08136DAC mat4_scale_v thumb
-08136DC0 mat4_mul_inplace thumb
+08136DC0 mat4_mul_by thumb
 08136E24 mat4_add thumb
 08136ED4 mat4_copy thumb
-08136F18 obj_callback_40_free thumb
-08136F38 mat4_init_words thumb
-08136F84 mat4_clone thumb
+08136F18 mat4_destroy thumb
+08136F38 mat4_new thumb
+08136F84 mat4_new_copy thumb
 08136FD0 mat4_new_identity thumb
-08136FEC vec3_xform_to thumb
-08137074 vec3_xform_inplace thumb
-081370A4 vec3_normalize_q24 thumb
-08137144 vec3_length thumb
-08137178 vec3_cross_self thumb
-081371E4 vec3_cross_2 thumb
-08137258 vec3_dot thumb
-08137278 vec3_zero thumb
-08137284 vec3_scale_q8 thumb
-081372FC vec3_scale thumb
-08137320 vec3_cross_self_2 thumb
-0813738C vec3_cross thumb
-081373E4 vec3_neg_to thumb
-08137408 vec3_sub_self thumb
-08137424 vec3_sub_to thumb
-0813744C vec3_add_self thumb
-08137468 vec3_add_to_classed thumb
-08137490 vec3_copy thumb
-081374A0 obj_callback_10_free thumb
-081374C0 vec3_clone thumb
-081374DC vec3_init thumb
-081374F4 vec3_init_zero thumb
+08136FEC vector_transform_to thumb
+08137074 vector_transform thumb
+081370A4 vector_normalize thumb
+08137144 vector_length thumb
+08137178 vector_cross thumb
+081371E4 vector_cross_to_2 thumb
+08137258 vector_dot thumb
+08137278 vector_zero thumb
+08137284 vector_scale thumb
+081372FC vector_scale_to thumb
+08137320 vector_cross_2 thumb
+0813738C vector_cross_to thumb
+081373E4 vector_negate_to thumb
+08137408 vector_sub thumb
+08137424 vector_sub_to thumb
+0813744C vector_add thumb
+08137468 vector_add_to thumb
+08137490 vector_copy thumb
+081374A0 vector_destroy thumb
+081374C0 vector_new_copy thumb
+081374DC vector_new thumb
+081374F4 vector_new_zero thumb
 08137510 choice_screen_step thumb
 081375B0 choice_screen_view_draw thumb
 081375B4 choice_screen_view_destroy thumb
@@ -6160,19 +6160,19 @@
 08164EE0 lerp_step thumb
 08164F24 smoothstep_lerp thumb
 08164FB8 rand_scaled thumb
-08165004 vec3_sub_ops thumb
-08165020 triple_sub_to thumb
-08165040 triple_add thumb
+08165004 vec3_sub thumb
+08165020 vec3_sub_to thumb
+08165040 vec3_add thumb
 0816505C vec3_add_to thumb
-0816507C triple_copy thumb
-0816508C triple_set thumb
-08165094 obj_field_getters thumb
-081650A4 obj_get_unk20 thumb
-081650A8 obj_sum_unk1c_unk3c thumb
-081650B4 obj_get_unk18 thumb
-081650B8 obj_get_unk8 thumb
-081650BC obj_get_unk4 thumb
-081650C0 obj_get_unk0 thumb
+0816507C vec3_copy thumb
+0816508C vec3_set thumb
+08165094 mini_obj_get_screen_y thumb
+081650A4 mini_obj_get_z thumb
+081650A8 mini_obj_get_height thumb
+081650B4 mini_obj_get_x thumb
+081650B8 mini_obj_get_next thumb
+081650BC mini_obj_get_prev thumb
+081650C0 mini_obj_get_kind thumb
 081650C4 tile_canvas_init thumb
 08165368 dialog_init thumb
 08165728 dialog_build_frame_tiles thumb
@@ -16922,8 +16922,8 @@
 08CDDE08 gNodeListClass data size=10
 08CDDE18 gShadowSpriteClass data size=18
 08CDDE30 gScreenFadeClass data size=10
-08CDDE40 gAppearCallback40Class data size=10
-08CDDE50 gAppearCallback10Class data size=10
+08CDDE40 gMat4Class data size=10
+08CDDE50 gVectorClass data size=10
 08CDDE60 gChoiceScreenClass data size=10
 08CDDE70 gChoiceScreenViewClass data size=10
 08CDDE80 gCartGameClass data size=10
