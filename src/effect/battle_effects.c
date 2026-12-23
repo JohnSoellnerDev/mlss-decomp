@@ -354,8 +354,11 @@ void fx_script_step(struct EffectTask *fx)
             /* only one at a time, until FX_OP_DIM_END */
             if (!gWorld->brosFlags.dimmed)
             {
+                struct TaskNode *countdown;
+
                 battle_fade_start_background(4, (u16)args[0], args[1]);
-                ((struct TaskNode *)blocking_task_add(fx_dim_countdown))->timer = args[2];
+                countdown = blocking_task_add(fx_dim_countdown);
+                countdown->timer = args[2];
                 gWorld->brosFlags.dimmed = 1;
             }
             args += 3;
@@ -430,9 +433,9 @@ void fx_script_step(struct EffectTask *fx)
         case FX_OP_SLOTS_REFRESH_TASK:
         {
             struct Actor *owner = fx->u.owner;
+            struct TaskNode *replace = late_task_add(sprite_palette_anim_replace, owner->sprite);
 
-            ((struct TaskNode *)late_task_add(sprite_palette_anim_replace, owner->sprite))->data =
-                (void *)(s32)args[0];
+            replace->data = (void *)(s32)args[0];
             args++;
             break;
         }
@@ -832,7 +835,7 @@ void fx_particles_step(struct EffectTask *task)
             x = x / 128 + origin.x;
             y = y / 128 + origin.y;
         }
-        if (x >= -8 && y >= -8 && x <= 0xF0 && y <= 0xA0)
+        if (x >= -8 && y >= -8 && x <= SCREEN_WIDTH && y <= SCREEN_HEIGHT)
         {
             oam[0] = y & 0xFF;
             oam[1] = x & 0x1FF;
@@ -955,7 +958,7 @@ void light_shape_stop(void)
     {
         REG_BUF_BLDCNT = gWorld->effectState.bldCnt;
         REG_BUF_WINOUT = gWorld->savedWinOut;
-        REG_BUF_WIN0H = WIN_RANGE(0, 240);
+        REG_BUF_WIN0H = WIN_RANGE(0, SCREEN_WIDTH);
         set_irq_callback(2, savedIrq);
         gWorld->effectState.bldCnt = 0;
         gWorld->savedWinOut = 0;
@@ -1415,50 +1418,43 @@ void build_corner_affine_inverse(void)
 }
 
 /* The same for the tiles of a sprite. */
-void sprite_copy_tile_strip(struct Sprite *obj, struct TileStrip *rec)
+void sprite_copy_tile_strip(struct Sprite *obj, struct TileStrip *strip)
 {
     u8 *dst;
     s32 size;
-    s32 srcOfs;
-    s32 dstOfs;
+    s32 first;
+    s32 second;
 
     if (obj == NULL)
         return;
     dst = obj->tiles;
     if (dst == NULL)
         return;
-    size = rec->count << 5;
-    srcOfs = rec->first << 5;
-    dstOfs = rec->second << 5;
-    if (srcOfs < 0)
+    size = strip->count * 0x20;
+    first = strip->first * 0x20;
+    second = strip->second * 0x20;
+    if (first < 0)
     {
-        MEM_FILL(0, dst + dstOfs, size);
+        MEM_FILL(0, dst + second, size);
     }
     else
     {
-        MEM_COPY(dst + srcOfs, dst + dstOfs, size);
+        MEM_COPY(dst + first, dst + second, size);
     }
 }
 
 /* Moves some of the picture's tiles, to animate it; clears them when `first` is below 0. */
 void fx_picture_copy_tiles(struct TaskNode *task)
 {
-    struct TileStrip *rec = task->obj;
-    s32 count;
-    s32 first;
-    s32 second;
+    struct TileStrip *strip = task->obj;
+    s32 count = strip->count * 0x20;
+    s32 first = strip->first * 0x20;
+    s32 second = strip->second * 0x20;
 
-    count = rec->count << 5;
-    first = rec->first << 5;
-    second = rec->second << 5;
     if (first < 0)
-    {
-        MEM_FILL(0, (u8 *)BG_TILES(1, 0) + second, count);
-    }
+        MEM_FILL(0, BG_TILES(1, 0) + second, count);
     else
-    {
-        MEM_COPY((u8 *)BG_TILES(1, 0) + first, (u8 *)BG_TILES(1, 0) + second, count);
-    }
+        MEM_COPY(BG_TILES(1, 0) + first, BG_TILES(1, 0) + second, count);
     task->fn = NULL;
 }
 

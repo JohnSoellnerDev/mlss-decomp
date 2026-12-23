@@ -144,12 +144,15 @@ void game_over_wipe_close(struct TaskNode *owner)
  * later. */
 void game_over_wipe_done(void *shape)
 {
+    struct TaskNode *end;
+
     gWorld->fader->savedFrames = 0;
     MEM_FILL(0, BG_PALETTE(0), 0x200);
     MEM_FILL(0, OBJ_PALETTE(0), 0x200);
     gSys.objPalDirty = 0xFFFF;
     gSys.bgPalDirty = 0xFFFF;
-    ((struct TaskNode *)late_task_add(game_over_end, NULL))->timer = 0x20;
+    end = late_task_add(game_over_end, NULL);
+    end->timer = 0x20;
 }
 
 void game_over_end(struct TaskNode *owner)
@@ -226,11 +229,13 @@ void game_over_wait_panels(struct TaskNode *owner)
 void game_over_start(void)
 {
     struct World *world = gWorld;
+    struct TaskNode *text;
 
     world->ko.gameOver = 1;
     world->turnFlags.menuOpen = 1;
     load_sprite_tiles(SPRITE_GAME_OVER);
     load_sprite_tile_map(SPRITE_GAME_OVER);
     MEM_FILL(0x80008000, BG_MAP(31), 0x500);
-    ((struct TaskNode *)late_task_add(game_over_show_text, NULL))->timer = 0;
+    text = late_task_add(game_over_show_text, NULL);
+    text->timer = 0;
 }

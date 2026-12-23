@@ -179,7 +179,7 @@ void fawful_dive_circle(struct Actor *obj)
     s32 tgtH;
     s32 none;
     s32 reset;
-    u16 phase[1];
+    u16 phase[1]; /* one value, but it is kept in memory */
     u16 now;
 
     if (--obj->targetX <= 0)
@@ -188,7 +188,7 @@ void fawful_dive_circle(struct Actor *obj)
         obj->targetX = 5;
     }
     phase[0] = obj->timer - 0x180;
-    reset = 0;
+    reset = 0; /* these two are loaded here already */
     none = -1;
     set_hover_phase(obj, phase);
     part = obj->target->part;

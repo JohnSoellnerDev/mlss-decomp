@@ -211,7 +211,8 @@ s32 jump_solve_speed(s32 *outVx, s32 *outVy, s32 startX, s32 startY, s32 endX, s
 
 /* Draws a run-length coded picture into tiles, clipped at the top and bottom. A row is pairs of the pixels
  * to skip and to draw, ended by 0xFF; a length of 0 ends the picture. The pixels to draw come one after the
- * other from pixels, eight in a word. */
+ * other from pixels, eight in a word.
+ * It goes on with jumps, because out of a loop the compiler would move the address of the routine. */
 void tile_draw_rle_rows(u32 *dst, s32 pitch, s32 h, u32 x0, s32 row, const u32 *pixels, u8 *data)
 {
     s32 drawn; /* the pixels taken from `pixels` so far */

@@ -19,7 +19,7 @@ extern const u8 gTagYwav[];
 extern u8 *gLineScrollBuf;
 extern void *gWindowLinePrevVBlank; /* the VBlank callback line_window_vblank replaced (and calls first) */
 /* window line table: 2 banks of 160 lines x WIN0H/WIN1H (0x280 bytes each) */
-extern u32 (*gWindowLineTable)[160];
+extern u32 (*gWindowLineTable)[SCREEN_HEIGHT];
 /* DMA channel (0-3) that streams the line table to the window registers */
 extern s32 gWindowLineDmaChannel;
 extern const u8 gWindowBufTag[];
@@ -201,7 +201,7 @@ void line_window_draw_ellipse(s32 cx, s32 cy, s32 scale, s32 radius)
     midY = cy;
     radSq = radius * radius;
     rcp = DIV(0x40000000, radSq);
-    for (cy = 0; cy < 160; line += 4, cy++)
+    for (cy = 0; cy < SCREEN_HEIGHT; line += 4, cy++)
     {
         dy = cy - midY;
         dySq = dy * dy;
@@ -239,9 +239,9 @@ bool line_window_start(s32 dmaChannel, u32 layers)
         REG_BUF_DISPCNT |= DISPCNT_WIN0_ON | DISPCNT_WIN1_ON;
         REG_BUF_WININ = (layers << 8) | layers;
         REG_BUF_WINOUT = layers ^ 0x3F;
-        REG_BUF_WIN0V = 0xA0;
-        REG_BUF_WIN1V = 0xA0;
-        gWindowLineTable = heap_alloc_block(1, 0xA0 << 3, gWindowBufTag);
+        REG_BUF_WIN0V = WIN_RANGE(0, SCREEN_HEIGHT);
+        REG_BUF_WIN1V = WIN_RANGE(0, SCREEN_HEIGHT);
+        gWindowLineTable = heap_alloc_block(1, SCREEN_HEIGHT * 8, gWindowBufTag);
         gWindowLineBank = 0;
         gWindowLinePrevVBlank = gSys.irqCallback;
         set_irq_callback(2, line_window_vblank);
@@ -262,13 +262,13 @@ void line_scroll_fill_wave(s32 phase, s32 lines, s32 start, s32 amp, s32 freq)
     u16 *src;
     s32 i;
     s32 j;
-    s32 k;
+    s32 depth;
     s32 end;
-    s32 off;
+    s32 shift;
 
     dst = (u16 *)(gLineScrollBuf + ((gLineScrollColCount * 5) << 7) * gLineScrollBank);
-    if (lines > 0xA0)
-        lines = 0xA0;
+    if (lines > SCREEN_HEIGHT)
+        lines = SCREEN_HEIGHT;
     for (i = 0; i < lines; i++)
     {
         s32 last = gLineScrollFirstCol + gLineScrollColCount;
@@ -280,24 +280,25 @@ void line_scroll_fill_wave(s32 phase, s32 lines, s32 start, s32 amp, s32 freq)
             dst += 2;
         }
     }
-    for (k = 0, i = lines; i < 0xA0; i++)
+    for (depth = 0, i = lines; i < SCREEN_HEIGHT; i++)
     {
-        off = DIV(freq << 8, k + start);
-        off = k * 2 + amp * (k + start) * (gSineTable[(off + phase) & 0xFF] / 64 + 0x100) / 0x10000;
-        k++;
+        shift = DIV(freq << 8, depth + start);
+        shift =
+            depth * 2 + amp * (depth + start) * (gSineTable[(shift + phase) & 0xFF] / 64 + 0x100) / 0x10000;
+        depth++;
         end = gLineScrollFirstCol + gLineScrollColCount;
         for (j = gLineScrollFirstCol; j < end; j++)
         {
             src = BG_SCROLL_BUF(j);
             *dst++ = *src++;
-            *dst++ = *src - off;
+            *dst++ = *src - shift;
         }
     }
     REG_BUF_DISPCNT |= DISPCNT_WIN0_ON;
     REG_BUF_WININ = WIN_ALL_LAYERS;
     REG_BUF_WINOUT = WIN_BG_ALL | WIN_OBJ;
-    REG_BUF_WIN0H = WIN_RANGE(0, 240);
-    REG_BUF_WIN0V = (lines << 8) | 0xA0;
+    REG_BUF_WIN0H = WIN_RANGE(0, SCREEN_WIDTH);
+    REG_BUF_WIN0V = WIN_RANGE(lines, SCREEN_HEIGHT);
     REG_BUF_BLDCNT = BLDCNT_TGT1_BG1 | BLDCNT_TGT1_BG2 | BLDCNT_TGT1_BG3 | BLDCNT_EFFECT_DARKEN;
     REG_BUF_BLDY = 2;
 }

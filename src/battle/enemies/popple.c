@@ -32,15 +32,16 @@
 #define STOLEN_ITEM 0x80 /* | the item */
 #define STOLEN_NOTHING 0xFF
 
-/* Loads the picture of the item Popple holds; its id goes to args.spawnId. */
-#define LOAD_STOLEN_ITEM_SPRITE(obj)                                                              \
-    {                                                                                             \
-        u32 indexMask = 0x7F;                                                                     \
-        s32 *spawnId = &obj->work.args.spawnId;                                                   \
-        s32 id = (gItemTable[indexMask & *(vu8 *)&obj->part->enemyState].icon & 7) + SPRITE_ITEM; \
-                                                                                                  \
-        *spawnId = id;                                                                            \
-        load_sprite_tiles(id);                                                                    \
+/* Loads the picture of the item Popple holds; its id goes to args.spawnId. The byte is read once more here
+ * (vu8), although the callers have just looked at it. */
+#define LOAD_STOLEN_ITEM_SPRITE(obj)                                                             \
+    {                                                                                            \
+        u32 itemMask = 0x7F;                                                                     \
+        s32 *spawnId = &obj->work.args.spawnId;                                                  \
+        s32 id = (gItemTable[itemMask & *(vu8 *)&obj->part->enemyState].icon & 7) + SPRITE_ITEM; \
+                                                                                                 \
+        *spawnId = id;                                                                           \
+        load_sprite_tiles(id);                                                                   \
     }
 
 /* Aims (dx, dy, dz) off the bros: from the point between them, or from the one that is still up. */
