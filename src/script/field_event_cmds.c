@@ -5,6 +5,7 @@
 #include "field/bros/bros_state.h"
 #include "field/bros/bros_walk.h"
 #include "field/bros/bros_water.h"
+#include "field/obj_defs.h"
 #include "field/room_state.h"
 #include "field/room_update.h"
 #include "script/field_event_cmds.h"
@@ -230,41 +231,26 @@ s8 cmd_set_record_done(void *unused0, void *unused1, u32 *args)
 {
     if (args[0] != 0x3FF)
     {
-        const struct AreaEntry *areaEntry = &gAreaEntryTable[args[0]];
-        u8 *recordSet;
-        u8 *records;
-        u8 *record;
+        const struct AreaEntry *area = &gAreaEntryTable[*args++];
+        u8 *header = *(gRoomObjLists + area->objList);
+        u8 *def = ROOM_OBJS_DEFS(header) + *args++ * OBJ_DEF_SIZE;
 
-        args++;
-        recordSet = *(gRoomObjLists + areaEntry->objList);
-        /* the set's bytes 6-7 hold how far back its 20-byte records start */
-        records = recordSet - ((recordSet[7] << 8) | recordSet[6]);
-        record = records + *args++ * 20;
-
-        if (((record[0x12] >> 3) & 7) == 3)
+        if (((def[0x12] >> 3) & 7) == FIELD_OBJ_ENEMY)
         {
-            u32 id =
-                (((u32)record[0xF] << 24) | (record[0xE] << 16) | (record[0xD] << 8) | record[0xC]) >> 10;
+            u32 word = (def[0xF] << 24) | (def[0xE] << 16) | (def[0xD] << 8) | def[0xC];
 
-            set_flag(NULL, NULL, id + 0x960, *args);
+            set_flag(NULL, NULL, FLAG_ENEMY_DEFEATED(word >> 10), *args);
         }
     }
     else
     {
-        register struct GameVars *vars asm("r4") = gGameVars;
-        u32 *flagWord;
-        u32 fill;
+        struct GameVars *vars = gGameVars;
+        u32 *flagWord = &vars->flags[FLAG_ENEMY_DEFEATED(0) / 32];
 
-        flagWord = &vars->flags[0x960 / 32];
-        if (args[2] != 0)
-            fill = -1;
-        else
-            fill = 0;
-        args[0] = fill;
-        *flagWord = fill;
-        flagWord = &vars->flags[0x960 / 32 + 1];
-        MEM_FILL(args[0], flagWord, 0xFC);
-        flagWord = &vars->flags[0x960 / 32 + 63];
+        *flagWord = args[0] = args[2] != 0 ? -1 : 0;
+        flagWord++;
+        MEM_FILL(args[0], flagWord, 63 * sizeof(u32));
+        flagWord = &vars->flags[FLAG_ENEMY_DEFEATED(0) / 32 + 63];
         *flagWord = args[0];
     }
     return 1;
