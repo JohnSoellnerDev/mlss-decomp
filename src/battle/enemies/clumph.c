@@ -100,7 +100,7 @@ void clumph_quake_hit(struct Actor *obj)
     dist = SQRT(dx * dx + dy * (dy * 4));                                          \
     if (dist - 8 < (radius) && (radius) < dist + 8 && (hero)->baseZ < PIXELS(8) && \
         ((hero)->mode.side == SIDE_HERO && !(hero)->mode.hurt))                    \
-        enemy_attack_hit(obj, hero, 0xFF);
+        enemy_attack_hit(obj, hero, FACE_UNKNOWN);
 
 /* Moves the clouds of a quake, which form a half ring of the given number, and ends it when none is on the
  * screen. */

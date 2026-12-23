@@ -462,7 +462,7 @@ void trunkle_inhale_heal(struct Actor *obj)
     }
 }
 
-s32 inhaled_item_touch(struct Actor *obj, struct Actor *owner, s32 kind)
+s32 inhaled_item_touch(struct Actor *obj, struct Actor *owner, s32 face)
 {
     s32 newHp;
     s32 popupZ;
@@ -484,7 +484,7 @@ s32 inhaled_item_touch(struct Actor *obj, struct Actor *owner, s32 kind)
         actor_release(obj);
         return 1;
     default:
-        enemy_attack_hit(obj, owner, 0xFF);
+        enemy_attack_hit(obj, owner, FACE_UNKNOWN);
         contact_list_remove(obj);
         return 0;
     }
@@ -671,9 +671,9 @@ void trunkle_roll_walk_home(struct Actor *obj)
     }
 }
 
-s32 trunkle_roll_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 trunkle_roll_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    s32 slot = enemy_hit_by_jump(obj, partner, kind);
+    s32 slot = enemy_hit_by_jump(obj, partner, face);
 
     if (slot != 0)
         return slot;
@@ -683,13 +683,13 @@ s32 trunkle_roll_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
     sprite_set_action(obj, LITTLE_TRUNKLE_IS_HURT, 0, 0);
     obj->timer = 30;
     obj->state = trunkle_roll_get_up;
-    return 0;
+    return CONTACT_PARRIED;
 }
 
-s32 trunkle_roll_touch(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 trunkle_roll_touch(struct Actor *obj, struct Actor *partner, s32 face)
 {
     sound_stop_song(SE_QUAKE);
-    enemy_attack_hit(obj, partner, 0xFF);
+    enemy_attack_hit(obj, partner, FACE_UNKNOWN);
     obj->timer = 0;
     obj->state = trunkle_roll_turn;
     return 0;
@@ -704,9 +704,9 @@ void trunkle_roll_end(struct Actor *obj)
     }
 }
 
-s32 trunkle_punch_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 trunkle_punch_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    u32 slot = enemy_hit_by_hammer(obj, partner, kind);
+    u32 slot = enemy_hit_by_hammer(obj, partner, face);
 
     if (slot != 0)
         return slot;
@@ -714,12 +714,12 @@ s32 trunkle_punch_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 ki
     sprite_set_action(obj, LITTLE_TRUNKLE_IS_HURT, 0, 0);
     obj->timer = 30;
     obj->state = trunkle_punch_next;
-    return 0;
+    return CONTACT_PARRIED;
 }
 
-s32 trunkle_punch_touch(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 trunkle_punch_touch(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    enemy_attack_hit(obj, partner, 0xFF);
+    enemy_attack_hit(obj, partner, FACE_UNKNOWN);
     obj->state = trunkle_punch_turn;
     return 0;
 }
@@ -813,16 +813,16 @@ void trunkle_shot_1_cross(struct Actor *obj)
         obj->state = trunkle_shot_1_pass;
 }
 
-s32 trunkle_shot_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 trunkle_shot_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    u32 missed = hammer_contact_check(obj, partner, kind);
+    u32 missed = hammer_contact_check(obj, partner, face);
 
-    if (missed != 0)
+    if (missed != CONTACT_PARRIED)
         return missed;
     effect_spawn_at(EFFECT_TRUNKLE_FIST_BREAKS, BASE_PX(obj), obj);
     actor_release(obj);
     sound_stop_song(SE_QUAKE);
-    return 0;
+    return CONTACT_PARRIED;
 }
 
 void trunkle_shoot_end(struct Actor *obj)

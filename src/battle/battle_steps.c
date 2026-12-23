@@ -337,7 +337,7 @@ void turn_wait_enemy_script(struct TaskNode *owner)
 
     if (battle_is_idle() && !gWorld->turnFlags.scriptBusy)
     {
-        if (gWorld->command == 2)
+        if (gWorld->command == COMMAND_ITEM)
         {
             for (i = 0; i < 2; i++)
                 hp_panel_set_mode(i, HP_PANEL_HP_AND_BP);
@@ -379,7 +379,7 @@ void turn_start_item(struct TaskNode *owner)
     {
         item_use_start(&gWorld->active->body);
         battle_change_item_count(gWorld->item, -1);
-        gWorld->item = 0xFF;
+        gWorld->item = NOT_PICKED;
         owner->fn = turn_run_action;
         battle_set_events(BATTLE_EVENT_ACTION);
     }

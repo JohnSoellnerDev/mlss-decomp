@@ -265,18 +265,17 @@ void start_jump_to_point(struct Actor *obj, s32 x, s32 y, s32 z, s32 peakH)
     actor_set_glide_frames(obj, 0x20);
 }
 
-/* Returns the face code of the first axis on which the hit boxes of self and other touch (0 if they don't
- * meet): 1 and 2 are x faces, 3 and 4 height, 5 and 6 y. Each axis gives the gap between the boxes and how
- * fast they close; the axis with the shortest time to contact wins. */
+/* Where the hit box of the other one touches one's own (enum ContactFace). Each axis gives the gap between the
+ * boxes and how fast they close; the axis with the shortest time to contact wins. */
 s32 contact_face(struct Actor *obj, struct Actor *other)
 {
     s8 *selfBox = &obj->boxMinX;
     s8 *otherBox = &other->boxMinX;
     s32 face;
-    s32 selfLo;
-    s32 selfHi;
-    s32 otherLo;
-    s32 otherHi;
+    s32 selfRight;
+    s32 selfLeft;
+    s32 otherRight;
+    s32 otherLeft;
     s32 gap;
     s32 approach;
     s32 newGap;
@@ -285,41 +284,41 @@ s32 contact_face(struct Actor *obj, struct Actor *other)
 
     if (obj->sprite->oam.flipX)
     {
-        selfLo = -selfBox[0];
-        selfHi = -selfBox[1];
+        selfRight = -selfBox[0];
+        selfLeft = -selfBox[1];
     }
     else
     {
-        selfLo = selfBox[1];
-        selfHi = selfBox[0];
+        selfRight = selfBox[1];
+        selfLeft = selfBox[0];
     }
     if (other->sprite->oam.flipX)
     {
-        otherLo = -otherBox[0];
-        otherHi = -otherBox[1];
+        otherRight = -otherBox[0];
+        otherLeft = -otherBox[1];
     }
     else
     {
-        otherLo = otherBox[1];
-        otherHi = otherBox[0];
+        otherRight = otherBox[1];
+        otherLeft = otherBox[0];
     }
 
     /* x */
-    gap = (other->baseX + PIXELS(otherHi)) - (obj->baseX + PIXELS(selfLo));
+    gap = (other->baseX + PIXELS(otherLeft)) - (obj->baseX + PIXELS(selfRight));
     approach = (other->baseX - obj->baseX) - (other->posX - obj->posX);
     if (gap >= 0)
     {
-        face = 1;
+        face = FACE_RIGHT;
     }
     else
     {
-        gap = (obj->baseX + PIXELS(selfHi)) - (other->baseX + PIXELS(otherLo));
+        gap = (obj->baseX + PIXELS(selfLeft)) - (other->baseX + PIXELS(otherRight));
         approach = -approach;
-        face = 0;
+        face = FACE_NONE;
         if (gap >= 0)
-            face = 2;
+            face = FACE_LEFT;
     }
-    if (face != 0 && gap > approach)
+    if (face != FACE_NONE && gap > approach)
         return 0;
 
     /* y */
@@ -327,19 +326,19 @@ s32 contact_face(struct Actor *obj, struct Actor *other)
     newApproach = (other->baseY - obj->baseY) - (other->posY - obj->posY);
     if (newGap >= 0)
     {
-        newFace = 5;
+        newFace = FACE_FRONT;
     }
     else
     {
         newGap = (obj->baseY + PIXELS(selfBox[4])) - (other->baseY + PIXELS(otherBox[5]));
         newApproach = -newApproach;
-        newFace = 0;
+        newFace = FACE_NONE;
         if (newGap >= 0)
-            newFace = 6;
+            newFace = FACE_BACK;
     }
-    if (newFace != 0 && newGap > newApproach)
+    if (newFace != FACE_NONE && newGap > newApproach)
         return 0;
-    if (face == 0 && newFace == 0)
+    if (face == FACE_NONE && newFace == FACE_NONE)
     {
         approach = 0;
     }
@@ -355,17 +354,17 @@ s32 contact_face(struct Actor *obj, struct Actor *other)
     newApproach = (other->baseZ - obj->baseZ) - (other->posZ - obj->posZ);
     if (newGap >= 0)
     {
-        newFace = 3;
+        newFace = FACE_TOP;
     }
     else
     {
         newGap = (obj->baseZ + PIXELS(selfBox[2])) - (other->baseZ + PIXELS(otherBox[3]));
         newApproach = -newApproach;
-        newFace = 0;
+        newFace = FACE_NONE;
         if (newGap >= 0)
-            newFace = 4;
+            newFace = FACE_BOTTOM;
     }
-    if (newFace != 0 && newGap > newApproach)
+    if (newFace != FACE_NONE && newGap > newApproach)
         return 0;
     if (gap * newApproach <= newGap * approach)
         face = newFace;

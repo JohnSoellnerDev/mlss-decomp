@@ -7,14 +7,14 @@ struct Actor;
 
 void glurp_attack_approach(struct Actor *obj);
 void glurp_spit_shoot(struct Actor *obj);
-s32 glurp_spittle_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind);
-s32 glurp_spittle_touch(struct Actor *obj, struct Actor *partner, s32 kind);
+s32 glurp_spittle_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 face);
+s32 glurp_spittle_touch(struct Actor *obj, struct Actor *partner, s32 face);
 void glurp_spittle_start(struct Actor *obj);
 void glurp_cover_arrive(struct Actor *obj);
 void glurp_spit_arrive(struct Actor *obj);
 void glurp_attack_go_home(struct Actor *obj);
 void glurp_strike_arrive(struct Actor *obj);
-s32 glurp_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind);
+s32 glurp_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face);
 s32 glurp_cover(struct Actor *obj);
 s32 glurp_spit(struct Actor *obj);
 s32 glurp_strike(struct Actor *obj);

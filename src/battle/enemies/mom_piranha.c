@@ -282,10 +282,10 @@ void mom_piranha_lash_go_home(struct Actor *obj)
     }
 }
 
-s32 mom_piranha_lash_touch(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 mom_piranha_lash_touch(struct Actor *obj, struct Actor *partner, s32 face)
 {
     effect_spawn_at(EFFECT_LASH_HITS, BASE_PX(partner), obj);
-    enemy_attack_hit(obj, partner, 0xFF);
+    enemy_attack_hit(obj, partner, FACE_UNKNOWN);
     if (obj->targetX == 0)
         obj->state = mom_piranha_lash_swing_back;
     else
@@ -339,18 +339,18 @@ void mom_piranha_lash_wind_up(struct Actor *obj)
     }
 }
 
-s32 mom_fireball_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 mom_fireball_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    u32 contact = hammer_contact_check(obj, partner, kind);
+    u32 contact = hammer_contact_check(obj, partner, face);
 
-    if (contact != 0)
+    if (contact != CONTACT_PARRIED)
         return contact;
     obj->state = mom_fireball_fly_back;
-    return 0;
+    return CONTACT_PARRIED;
 }
 
 /* Bursts and hurts both heroes. */
-s32 mom_fireball_touch(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 mom_fireball_touch(struct Actor *obj, struct Actor *partner, s32 face)
 {
     struct Actor *mario;
     struct Actor *luigi;
@@ -360,9 +360,9 @@ s32 mom_fireball_touch(struct Actor *obj, struct Actor *partner, s32 kind)
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     if (mario->mode.side == SIDE_HERO)
-        enemy_attack_hit(obj, mario, 0xFF);
+        enemy_attack_hit(obj, mario, FACE_UNKNOWN);
     if (luigi->mode.side == SIDE_HERO)
-        enemy_attack_hit(obj, luigi, 0xFF);
+        enemy_attack_hit(obj, luigi, FACE_UNKNOWN);
     obj->state = NULL;
     actor_release(obj);
     return 0;

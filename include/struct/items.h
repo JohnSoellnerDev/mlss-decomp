@@ -60,8 +60,12 @@ enum Goods
     GOODS_10_COINS = 12
 };
 
-/* Items that heal both bros */
-#define ITEM_NUTS 4
+/* Rows of gItemTable (Party.items) */
+#define ITEM_MUSHROOM 0
+#define ITEM_SUPER_MUSHROOM 1
+#define ITEM_ULTRA_MUSHROOM 2
+#define ITEM_MAX_MUSHROOM 3
+#define ITEM_NUTS 4 /* the nuts heal both bros */
 #define ITEM_MAX_NUTS 7
 
 /* Party.items: the bros have none, and have not had one yet */

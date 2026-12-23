@@ -122,21 +122,21 @@ void paratroopea_dive_fly(struct Actor *obj)
     }
 }
 
-s32 paratroopea_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 paratroopea_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 face)
 {
     u32 result;
 
     sound_stop_song(SE_PARATROOPEA_DIVES);
-    result = enemy_hit_by_jump(obj, partner, kind);
+    result = enemy_hit_by_jump(obj, partner, face);
     if (result != 0)
         return result;
     obj->state = paratroopea_dive_fall;
-    return 0;
+    return CONTACT_PARRIED;
 }
 
-s32 paratroopea_touch(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 paratroopea_touch(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    enemy_attack_hit(obj, obj->target, 0xFF);
+    enemy_attack_hit(obj, obj->target, FACE_UNKNOWN);
     obj->state = paratroopea_dive_fly;
     return 0;
 }
@@ -166,16 +166,16 @@ u32 paratroopea_dive(struct Actor *obj)
     return 1;
 }
 
-s32 troopea_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 troopea_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 face)
 {
     sound_stop_song(SE_ENEMY_RUN);
-    return enemy_hit_by_jump(obj, partner, kind);
+    return enemy_hit_by_jump(obj, partner, face);
 }
 
-s32 troopea_touch(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 troopea_touch(struct Actor *obj, struct Actor *partner, s32 face)
 {
     sound_stop_song(SE_ENEMY_RUN);
-    enemy_attack_hit(obj, partner, 0xFF);
+    enemy_attack_hit(obj, partner, FACE_UNKNOWN);
     obj->state = enemy_go_home_when_there;
     return 0;
 }

@@ -238,13 +238,13 @@ void bowletta_countdown_blowing(struct Actor *obj)
 
     if (hero->part->hp != 0 && hero->posZ <= 0 && obj->u.dx == 0)
     {
-        enemy_attack_hit(obj, hero, 0xFF);
+        enemy_attack_hit(obj, hero, FACE_UNKNOWN);
         obj->u.dx = 1;
     }
     hero = &gWorld->slots[SLOT_LUIGI]->body;
     if (hero->part->hp != 0 && hero->posZ <= 0 && obj->dy == 0)
     {
-        enemy_attack_hit(obj, hero, 0xFF);
+        enemy_attack_hit(obj, hero, FACE_UNKNOWN);
         obj->dy = 1;
     }
     if (--obj->timer <= 0)
@@ -376,13 +376,13 @@ u32 bowletta_add_meteor(struct Actor *obj, s16 lastSpot)
     return spot;
 }
 
-s32 meteor_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 meteor_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    u32 result = hammer_contact_check(obj, partner, kind);
+    u32 result = hammer_contact_check(obj, partner, face);
     s32 dx;
     s32 dy;
 
-    if (result != 0)
+    if (result != CONTACT_PARRIED)
         return result;
     place_effect_at_base(obj, EFFECT_METEOR_KNOCKED_BACK);
     sprite_set_action(obj, METEOR_FLIES_BACK, 0, 0);
@@ -394,7 +394,7 @@ s32 meteor_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
     obj->timer = result;
     obj->state = meteor_fly_back;
     obj->targetZ = result;
-    return 0;
+    return CONTACT_PARRIED;
 }
 
 void meteor_fly_back(struct Actor *obj)
@@ -582,9 +582,9 @@ void bowletta_meteors_end(struct Actor *obj)
     }
 }
 
-s32 meteor_touch(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 meteor_touch(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    enemy_attack_hit(obj, partner, 0xFF);
+    enemy_attack_hit(obj, partner, FACE_UNKNOWN);
     place_effect_at_base(obj, EFFECT_METEOR_HITS_HERO);
     actor_release(obj);
     return 0;
@@ -609,7 +609,7 @@ void bowletta_spit_end(struct Actor *obj)
     }
 }
 
-s32 count_block_touch(struct Actor *obj, struct Actor *other, s32 kind)
+s32 count_block_touch(struct Actor *obj, struct Actor *other, s32 face)
 {
     s16 *hits = &obj->timer; /* still needed */
 

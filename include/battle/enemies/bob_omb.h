@@ -10,7 +10,7 @@ void bob_omb_set_off(struct Actor *obj);
 void bob_omb_run(struct Actor *obj);
 void bob_omb_explode(struct Actor *obj);
 void bob_omb_stumble(struct Actor *obj);
-s32 bob_omb_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind);
+s32 bob_omb_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face);
 void bob_omb_gone(struct Actor *obj);
 void bob_omb_arrive(struct Actor *obj);
 u32 time_bob_omb_run_and_explode(struct Actor *obj);

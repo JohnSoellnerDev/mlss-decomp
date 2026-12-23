@@ -11,7 +11,7 @@ void blooper_dive_sink_2(struct Actor *obj);
 void blooper_dive_stroke_3(struct Actor *obj);
 void blooper_dive_drop(struct Actor *obj);
 void blooper_dive_return(struct Actor *obj);
-s32 blooper_dive_touch(struct Actor *obj, struct Actor *partner, s32 kind);
+s32 blooper_dive_touch(struct Actor *obj, struct Actor *partner, s32 face);
 void blooper_dive_land(struct Actor *obj);
 void blooper_dive_wind_up_3(struct Actor *obj);
 void blooper_dive_sink_1(struct Actor *obj);

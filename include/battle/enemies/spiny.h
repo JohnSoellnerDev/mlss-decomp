@@ -10,7 +10,7 @@ void spiny_roll_running(struct Actor *obj);
 void spiny_charge_run(struct Actor *obj);
 void spiny_charge_back_off(struct Actor *obj);
 void spiny_charge_end(struct Actor *obj);
-s32 spiny_charge_touch(struct Actor *obj, struct Actor *partner, s32 kind);
+s32 spiny_charge_touch(struct Actor *obj, struct Actor *partner, s32 face);
 void spiny_roll_go_home(struct Actor *obj);
 void spiny_roll_bounce_back(struct Actor *obj);
 u32 spiny_charge(struct Actor *obj);

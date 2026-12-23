@@ -200,21 +200,21 @@ void chuck_guy_set_off(struct Actor *obj)
     }
 }
 
-s32 chuck_guy_touch(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 chuck_guy_touch(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    enemy_attack_hit(obj, obj->target, 0xFF);
+    enemy_attack_hit(obj, obj->target, FACE_UNKNOWN);
     obj->state = chuck_guy_ram_run;
     return 0;
 }
 
-s32 chuck_guy_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 chuck_guy_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    u32 contact = enemy_hit_by_jump(obj, partner, kind);
+    u32 contact = enemy_hit_by_jump(obj, partner, face);
 
     if (contact != 0)
         return contact;
     obj->state = chuck_guy_ram_stop;
-    return 0;
+    return CONTACT_PARRIED;
 }
 
 void chuck_guy_stab_run(struct Actor *obj)

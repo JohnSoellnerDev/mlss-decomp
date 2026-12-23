@@ -133,20 +133,20 @@ void glurp_spit_shoot(struct Actor *obj)
     }
 }
 
-s32 glurp_spittle_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 glurp_spittle_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    s32 contact = jump_contact_check(obj);
+    s32 contact = jump_contact_check(obj, partner, face);
 
-    if (contact != 0)
+    if (contact != CONTACT_PARRIED)
         return contact;
     effect_spawn_at(EFFECT_SPITTLE_SQUASHED, BASE_PX(obj), obj);
     actor_release(obj);
-    return 0;
+    return CONTACT_PARRIED;
 }
 
-s32 glurp_spittle_touch(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 glurp_spittle_touch(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    enemy_attack_hit(obj, partner, 0xFF);
+    enemy_attack_hit(obj, partner, FACE_UNKNOWN);
     effect_spawn_at(EFFECT_SPITTLE_HITS, BASE_PX(obj), obj);
     actor_release(obj);
     return 0;
@@ -206,9 +206,9 @@ void glurp_strike_arrive(struct Actor *obj)
     }
 }
 
-s32 glurp_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 glurp_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    s32 missed = enemy_hit_by_hammer(obj, partner, kind);
+    s32 missed = enemy_hit_by_hammer(obj, partner, face);
 
     if (missed != 0)
         return missed;
@@ -216,7 +216,7 @@ s32 glurp_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
     sprite_set_action(obj, GLURP_IS_HIT, 0, 0);
     obj->timer = 30;
     obj->state = glurp_hit_wait;
-    return 0;
+    return CONTACT_PARRIED;
 }
 
 /* No Glurp uses this one: it stands over the hero. */

@@ -232,12 +232,12 @@ void goomdiver_swim_start(struct Actor *obj)
     }
 }
 
-s32 goomdiver_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 goomdiver_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    u32 missed = hammer_contact_check(obj, partner, kind);
+    u32 missed = hammer_contact_check(obj, partner, face);
     struct Actor *target;
 
-    if (missed != 0)
+    if (missed != CONTACT_PARRIED)
         return missed;
     heap_delete(gActorSplinePath);
     target = obj->target;
@@ -246,7 +246,7 @@ s32 goomdiver_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
     sprite_set_action(obj, GOOMDIVER_IS_HIT, 0, 0);
     obj->timer = 32;
     obj->state = goomdiver_hit_wait;
-    return 0;
+    return CONTACT_PARRIED;
 }
 
 void goomdiver_swim_end(struct Actor *obj)

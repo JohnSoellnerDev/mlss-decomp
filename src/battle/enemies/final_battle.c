@@ -1,6 +1,5 @@
 /* The two attacks of the final battle in which something circles, both by a script: Cackletta's soul swings its
- * two fists round on long arms (the chained balls), and its left arm makes two flames circle around the heroes
- * (the twin orbs). */
+ * two fists round on long arms, and its left arm makes two flames circle around the heroes. */
 
 #include "global.h"
 #include "battle/actor.h"
@@ -9,6 +8,7 @@
 #include "battle/battle_engine.h"
 #include "battle/battle_sprites.h"
 #include "battle/damage.h"
+#include "battle/enemies/cackletta_soul.h"
 #include "battle/enemies/final_battle.h"
 #include "battle/enemies/shot.h"
 #include "effect/battle_effects.h"
@@ -21,58 +21,46 @@
 #include "system/ram_routines.h"
 #include "system/sound.h"
 
-/* All parts of the soul play the action together. */
-enum SoulAction
-{
-    SOUL_STANDS = 0,
-    SOUL_DRAWS_ARMS_IN = 24,
-    SOUL_WITHOUT_ARMS = 25,
-    SOUL_POINTS_UP = 32, /* with the left arm */
-    SOUL_LOWERS_ARM = 33,
-    SOUL_LOOKS_UP = 39, /* without arms; its eyes flash */
-    SOUL_LOOKS_DOWN = 40
-};
-
 enum FinalBattleSprite
 {
-    SPRITE_TWIN_ORB = 0x4034 /* a flame */
+    SPRITE_SOUL_FLAME = 0x4034 /* a flame */
 };
 
 enum FinalBattleEffect
 {
     EFFECT_SOUL_ARMS_BACK = 0x2AB7, /* the map shakes */
-    EFFECT_TWIN_ORBS_CHARGE = 0x2AC7, /* dark, with a circle of light; the map shakes */
-    EFFECT_TWIN_ORB_HITS = 0x2ADB
+    EFFECT_SOUL_FLAMES_CHARGE = 0x2AC7, /* dark, with a circle of light; the map shakes */
+    EFFECT_SOUL_FLAME_HITS = 0x2ADB
 };
 
-/* How high the two balls of a swing are (gChainBallScript) */
-enum ChainBallHeights
+/* How high the two fists of a swing are (gSoulFistScript) */
+enum SoulFistHeights
 {
-    BALLS_LOW = 1,
-    BALLS_SECOND_HIGH = 2,
-    BALLS_FIRST_HIGH = 3,
-    BALLS_HIGH = 4
+    FISTS_LOW = 1,
+    FISTS_SECOND_HIGH = 2,
+    FISTS_FIRST_HIGH = 3,
+    FISTS_HIGH = 4
 };
 
-/* The ellipse the balls swing on: half its width in pixels, and its height in 256ths of the width */
+/* The ellipse the fists swing on: half its width in pixels, and its height in 256ths of the width */
 #define ELLIPSE_RADIUS 160
 #define ELLIPSE_HEIGHT 0x8C
-/* The angles at which the two balls come to it */
-#define FIRST_BALL_ANGLE 0xD8
-#define SECOND_BALL_ANGLE 0x28
+/* The angles at which the two fists come to it */
+#define FIRST_FIST_ANGLE 0xD8
+#define SECOND_FIST_ANGLE 0x28
 /* A point of the ellipse from its centre, in pixels */
 #define ELLIPSE_OFFSET_X(angle) (((gCosineTable[angle] / 0x40) * ELLIPSE_RADIUS) / 0x100)
 #define ELLIPSE_OFFSET_Y(angle) \
     ((((gSineTable[angle] / 0x40) * ELLIPSE_RADIUS) / 0x100) * ELLIPSE_HEIGHT / 0x100)
 
-/* Swings as pairs of speed (its sign is the direction) and, for the chained balls, how high they are; 0 ends
+/* Swings as pairs of speed (its sign is the direction) and, for the fists, how high they are; 0 ends
  * a row. */
-extern s8 gChainBallScript[];
-extern s8 gTwinOrbScript[];
+extern s8 gSoulFistScript[];
+extern s8 gSoulFlameScript[];
 
-/* The head (the main part) looks down for a low ball and up for a high one. */
-#define LOOK_AT_BALL(part, ball)                                     \
-    if ((ball)->dh < 30)                                             \
+/* The head (the main part) looks down for a low fist and up for a high one. */
+#define LOOK_AT_FIST(part, fist)                                     \
+    if ((fist)->dh < 30)                                             \
     {                                                                \
         if ((part)->body.sprite->anim != SOUL_LOOKS_DOWN)            \
             sprite_set_action(&(part)->body, SOUL_LOOKS_DOWN, 0, 0); \
@@ -80,9 +68,9 @@ extern s8 gTwinOrbScript[];
     else if ((part)->body.sprite->anim != SOUL_LOOKS_UP)             \
         sprite_set_action(&(part)->body, SOUL_LOOKS_UP, 0, 0);
 
-/* The two balls, and one more actor for the lumps both arms are made of, the links: a list of nine points and
+/* The two fists, and one more actor for the lumps both arms are made of, the links: a list of nine points and
  * its child for the tenth. */
-void chain_balls_create(struct Actor *obj)
+void soul_fists_create(struct Actor *obj)
 {
     struct Actor *child;
     struct SpriteNode *node;
@@ -95,7 +83,7 @@ void chain_balls_create(struct Actor *obj)
         child = actor_spawn_child(obj, SPRITE_SOUL_LEFT_HAND, NULL);
         child->showFlags.shadow = 2;
         child->flags.flatShadow = 1;
-        child->state = chain_balls_rise;
+        child->state = soul_fists_rise;
         child = actor_spawn_child(child, SPRITE_SOUL_RIGHT_HAND, NULL);
         child->showFlags.shadow = 2;
         child->flags.flatShadow = 1;
@@ -124,75 +112,75 @@ void chain_balls_create(struct Actor *obj)
     }
 }
 
-void chain_balls_rise(struct Actor *obj)
+void soul_fists_rise(struct Actor *obj)
 {
-    path_set_end(obj, TO_PIXELS(obj->part->body.baseX) - ELLIPSE_OFFSET_X(FIRST_BALL_ANGLE),
-                 TO_PIXELS(obj->part->body.baseY) - ELLIPSE_OFFSET_Y(FIRST_BALL_ANGLE), 60, 0x100);
-    path_set_end(obj->child, TO_PIXELS(obj->part->body.baseX) - ELLIPSE_OFFSET_X(SECOND_BALL_ANGLE),
-                 TO_PIXELS(obj->part->body.baseY) - ELLIPSE_OFFSET_Y(SECOND_BALL_ANGLE), 60, 0x100);
+    path_set_end(obj, TO_PIXELS(obj->part->body.baseX) - ELLIPSE_OFFSET_X(FIRST_FIST_ANGLE),
+                 TO_PIXELS(obj->part->body.baseY) - ELLIPSE_OFFSET_Y(FIRST_FIST_ANGLE), 60, 0x100);
+    path_set_end(obj->child, TO_PIXELS(obj->part->body.baseX) - ELLIPSE_OFFSET_X(SECOND_FIST_ANGLE),
+                 TO_PIXELS(obj->part->body.baseY) - ELLIPSE_OFFSET_Y(SECOND_FIST_ANGLE), 60, 0x100);
     path_set_speed(obj, 0x200);
     path_set_speed(obj->child, 0x200);
-    obj->state = chain_balls_arrive;
+    obj->state = soul_fists_arrive;
 }
 
-/* How high the first ball flies */
-static inline s32 first_ball_height(struct Actor *obj)
+/* How high the first fist flies */
+static inline s32 first_fist_height(struct Actor *obj)
 {
     s32 height;
 
-    switch (gChainBallScript[obj->work.script.pos + 1])
+    switch (gSoulFistScript[obj->work.script.pos + 1])
     {
-    case BALLS_LOW:
+    case FISTS_LOW:
         height = 0;
         break;
-    case BALLS_SECOND_HIGH:
+    case FISTS_SECOND_HIGH:
         height = 0;
         break;
-    case BALLS_FIRST_HIGH:
+    case FISTS_FIRST_HIGH:
         height = 80;
         break;
-    case BALLS_HIGH:
+    case FISTS_HIGH:
         height = 80;
         break;
     }
     return height;
 }
 
-/* The same for the second ball */
-static inline s32 second_ball_height(struct Actor *obj)
+/* The same for the second fist */
+static inline s32 second_fist_height(struct Actor *obj)
 {
     s32 height;
 
-    switch (gChainBallScript[obj->work.script.pos + 1])
+    switch (gSoulFistScript[obj->work.script.pos + 1])
     {
-    case BALLS_LOW:
+    case FISTS_LOW:
         height = 0;
         break;
-    case BALLS_SECOND_HIGH:
+    case FISTS_SECOND_HIGH:
         height = 80;
         break;
-    case BALLS_FIRST_HIGH:
+    case FISTS_FIRST_HIGH:
         height = 0;
         break;
-    case BALLS_HIGH:
+    case FISTS_HIGH:
         height = 80;
         break;
     }
     return height;
 }
 
-/* Puts a ball at its angle (targetX, FULL_SPIN once around) on the ellipse around the owner. */
-static inline void chain_ball_place(struct Actor *ball, const struct Actor *owner)
+/* Puts a fist at its angle (targetX, FULL_SPIN once around) on the ellipse around the owner. */
+static inline void soul_fist_place(struct Actor *fist, const struct Actor *owner)
 {
-    ball->posX = owner->baseX - (gCosineTable[SPIN_TO_ANGLE(ball->targetX) & 0xFF] / 0x40) * ELLIPSE_RADIUS;
-    ball->posY = owner->baseY - ((gSineTable[SPIN_TO_ANGLE(ball->targetX) & 0xFF] / 0x40) *
+    fist->posX = owner->baseX - (gCosineTable[SPIN_TO_ANGLE(fist->targetX) & 0xFF] / 0x40) * ELLIPSE_RADIUS;
+    fist->posY = owner->baseY - ((gSineTable[SPIN_TO_ANGLE(fist->targetX) & 0xFF] / 0x40) *
                                  (ELLIPSE_RADIUS * ELLIPSE_HEIGHT)) /
                                     0x100;
 }
 
-/* The balls come to the angles at which the swings start, a fifth of the way each frame. Then u.dx is the angle
+/* The fists come to the angles at which the swings start, a fifth of the way each frame. Then u.dx is the angle
  * where a swing ends, dy its speed, targetY the speed right now. */
-void chain_balls_wind_up(struct Actor *obj)
+void soul_fists_wind_up(struct Actor *obj)
 {
     struct Actor *owner = &obj->part->body;
     struct Actor *child;
@@ -200,29 +188,29 @@ void chain_balls_wind_up(struct Actor *obj)
     s32 count;
 
     obj->targetX = (obj->targetX * 0xCC + ANGLE_TO_SPIN(0xC0) * 0x34) / 0x100;
-    chain_ball_place(obj, owner);
+    soul_fist_place(obj, owner);
     child = obj->child;
     child->targetX = (child->targetX * 0xCC + ANGLE_TO_SPIN(0x40) * 0x34) / 0x100;
-    chain_ball_place(child, owner);
+    soul_fist_place(child, owner);
     if (path_advance(obj))
         return;
     pos = 0;
     for (count = obj->work.script.skip; count > 0; count--)
     {
-        while (gChainBallScript[pos++] != 0)
+        while (gSoulFistScript[pos++] != 0)
             ;
     }
     obj->work.script.pos = pos;
     obj->targetY = 0;
-    obj->dh = first_ball_height(obj);
-    obj->child->dh = second_ball_height(obj);
-    obj->dy = gChainBallScript[obj->work.script.pos] << 4;
+    obj->dh = first_fist_height(obj);
+    obj->child->dh = second_fist_height(obj);
+    obj->dy = gSoulFistScript[obj->work.script.pos] << 4;
     obj->work.script.pos += 2;
     if (obj->dy < 0)
         obj->u.dx = (u8)(SPIN_TO_ANGLE(obj->targetX)) <= 0xC0 ? -0x40 : 0xC0;
     else
         obj->u.dx = (u8)(SPIN_TO_ANGLE(obj->targetX)) > 0xBF ? 0x1C0 : 0xC0;
-    obj->state = chain_balls_swing;
+    obj->state = soul_fists_swing;
 }
 
 static inline struct Actor *swing_owner(struct Actor *obj)
@@ -230,9 +218,9 @@ static inline struct Actor *swing_owner(struct Actor *obj)
     return &obj->part->body;
 }
 
-/* A swing goes half or all the way round, and each ball low enough to hit or high enough to miss. The head looks
+/* A swing goes half or all the way round, and each fist low enough to hit or high enough to miss. The head looks
  * up or down as a warning. */
-void chain_balls_swing(struct Actor *obj)
+void soul_fists_swing(struct Actor *obj)
 {
     struct Actor *owner = swing_owner(obj);
     s32 speed = obj->targetY * 31;
@@ -257,29 +245,29 @@ void chain_balls_swing(struct Actor *obj)
     angle = obj->targetX;
     if (angle > 0 && angle < ANGLE_TO_SPIN(0x58) && obj->dy < 0)
     {
-        LOOK_AT_BALL(head, obj);
+        LOOK_AT_FIST(head, obj);
     }
 
     if (angle > ANGLE_TO_SPIN(0x28) && angle < ANGLE_TO_SPIN(0x80) && obj->dy > 0)
     {
-        LOOK_AT_BALL(head, obj->child);
+        LOOK_AT_FIST(head, obj->child);
     }
 
     if (angle > ANGLE_TO_SPIN(0xA8) && obj->dy > 0)
     {
-        LOOK_AT_BALL(head, obj);
+        LOOK_AT_FIST(head, obj);
     }
 
     if (angle > ANGLE_TO_SPIN(0x80) && angle < ANGLE_TO_SPIN(0xE8) && obj->dy < 0)
     {
-        LOOK_AT_BALL(head, obj->child);
+        LOOK_AT_FIST(head, obj->child);
     }
 
-    chain_ball_place(obj, owner);
+    soul_fist_place(obj, owner);
     obj->posZ = (obj->posZ * 0xF3 + obj->dh * PIXELS(0xD)) / 0x100;
 
     obj->child->targetX = (obj->child->targetX * 0xCC + (obj->targetX - ANGLE_TO_SPIN(0x80)) * 0x34) / 0x100;
-    chain_ball_place(obj->child, owner);
+    soul_fist_place(obj->child, owner);
     obj->child->posZ = (obj->child->posZ * 0xF3 + obj->child->dh * PIXELS(0xD)) / 0x100;
 
     if (obj->dy < 0)
@@ -290,7 +278,7 @@ void chain_balls_swing(struct Actor *obj)
     else if (obj->targetX < ANGLE_TO_SPIN(obj->u.dx))
         return;
 
-    obj->dy = *(gChainBallScript + obj->work.script.pos) << 4;
+    obj->dy = *(gSoulFistScript + obj->work.script.pos) << 4;
     if (obj->dy != 0)
     {
         if (obj->dy > 0)
@@ -298,8 +286,8 @@ void chain_balls_swing(struct Actor *obj)
         else
             obj->u.dx -= 0x100;
 
-        obj->dh = first_ball_height(obj);
-        obj->child->dh = second_ball_height(obj);
+        obj->dh = first_fist_height(obj);
+        obj->child->dh = second_fist_height(obj);
         obj->work.script.pos += 2;
     }
     else
@@ -309,16 +297,16 @@ void chain_balls_swing(struct Actor *obj)
                      0x100);
         path_set_speed(obj, 0x400);
         path_set_speed(obj->child, 0x400);
-        obj->state = chain_balls_draw_in;
+        obj->state = soul_fists_draw_in;
     }
 }
 
-/* path_step returns a u8, but chain_balls_step narrows its two results only once it has both, as if it
+/* path_step returns a u8, but soul_fists_step narrows its two results only once it has both, as if it
  * returned an int. */
 #define PATH_STEP_INT(obj) (((s32 (*)(struct Actor *))path_step)(obj))
 
-/* Both balls go on along their paths; false once neither moves any more. */
-static inline bool chain_balls_step(struct Actor *obj)
+/* Both fists go on along their paths; false once neither moves any more. */
+static inline bool soul_fists_step(struct Actor *obj)
 {
     s32 bodyMoving = PATH_STEP_INT(obj);
     s32 childMoving = PATH_STEP_INT(obj->child);
@@ -327,9 +315,9 @@ static inline bool chain_balls_step(struct Actor *obj)
     return (-(u8)childMoving | negBody) < 0;
 }
 
-void chain_balls_draw_in(struct Actor *obj)
+void soul_fists_draw_in(struct Actor *obj)
 {
-    if (!chain_balls_step(obj))
+    if (!soul_fists_step(obj))
     {
         actor_release(obj->child->child->child);
         actor_release(obj->child->child);
@@ -339,17 +327,17 @@ void chain_balls_draw_in(struct Actor *obj)
         sprite_set_action(obj, SOUL_DRAWS_ARMS_IN, 0, 0);
         obj->sprite->flags.mode = ANIM_LOOP;
         effect_spawn_at(EFFECT_SOUL_ARMS_BACK, POS_PX(obj), obj);
-        obj->state = chain_balls_end;
+        obj->state = soul_fists_end;
     }
 }
 
-/* The way from the owner to a ball (dx, dy, dz), and how far from the owner the links start: 36 pixels (ofsX,
+/* The way from the owner to a fist (dx, dy, dz), and how far from the owner the links start: 36 pixels (ofsX,
  * ofsY) */
-#define CHAIN_SPAN(owner, ball, progress)                             \
+#define CHAIN_SPAN(owner, fist, progress)                             \
     {                                                                 \
-        dx = (ball)->posX - (owner)->posX;                            \
-        dy = (ball)->posY - (owner)->posY;                            \
-        dz = (ball)->posZ - ((owner)->posZ + PIXELS(32));             \
+        dx = (fist)->posX - (owner)->posX;                            \
+        dy = (fist)->posY - (owner)->posY;                            \
+        dz = (fist)->posZ - ((owner)->posZ + PIXELS(32));             \
         len = SQRT((dx / 16 * dx) / 16 + (dy * (dy / 16)) / 16) * 16; \
         if (len < 36)                                                 \
             len = 36;                                                 \
@@ -357,7 +345,7 @@ void chain_balls_draw_in(struct Actor *obj)
         ofsY = DIV(dy * PIXELS(36), len) * ELLIPSE_HEIGHT / 0x100;    \
     }
 
-/* Links on that way, from place `last` of 5 (the ball) down to 0 */
+/* Links on that way, from place `last` of 5 (the fist) down to 0 */
 #define CHAIN_LINKS(owner, last)                                      \
     {                                                                 \
         i = last;                                                     \
@@ -372,7 +360,7 @@ void chain_balls_draw_in(struct Actor *obj)
         }                                                             \
     }
 
-/* Five links to each ball. They start 36 pixels from the owner; vx of the first ball: how much of that has come
+/* Five links to each fist. They start 36 pixels from the owner; vx of the first fist: how much of that has come
  * already (0x100: all). */
 void chain_links_place(struct Actor *obj)
 {
@@ -405,10 +393,10 @@ void chain_links_place(struct Actor *obj)
 }
 
 /* Two flames opposite each other and a trail of ten sprites behind each. targetZ is the radius of the ellipse. */
-void twin_orbs_create(struct Actor *obj)
+void soul_flames_create(struct Actor *obj)
 {
-    struct Actor *orbA;
-    struct Actor *orbB;
+    struct Actor *flame;
+    struct Actor *other;
     struct Actor *trail;
     struct Sprite *sprite;
     struct DrawNode *list;
@@ -420,35 +408,35 @@ void twin_orbs_create(struct Actor *obj)
         PLAY_ONCE(obj, SOUL_LOWERS_ARM);
         play_sound(SE_CAST, -1);
 
-        orbA = actor_spawn_child(obj, SPRITE_TWIN_ORB, NULL);
-        orbA->flags.noShadow = 1;
-        orbA->targetX = ANGLE_TO_SPIN(0x40);
-        orbA->targetZ = PIXELS(80);
-        orbA->posX =
-            PIXELS(47) - (orbA->targetZ * (gCosineTable[SPIN_TO_ANGLE(orbA->targetX) & 0xFF] / 0x40)) / 0x100;
-        orbA->posY =
-            PIXELS(108) - (orbA->targetZ * (gSineTable[SPIN_TO_ANGLE(orbA->targetX) & 0xFF] / 0x40)) / 0x100;
-        orbA->posZ = 0;
-        sprite = orbA->sprite;
+        flame = actor_spawn_child(obj, SPRITE_SOUL_FLAME, NULL);
+        flame->flags.noShadow = 1;
+        flame->targetX = ANGLE_TO_SPIN(0x40);
+        flame->targetZ = PIXELS(80);
+        flame->posX = PIXELS(47) -
+                      (flame->targetZ * (gCosineTable[SPIN_TO_ANGLE(flame->targetX) & 0xFF] / 0x40)) / 0x100;
+        flame->posY = PIXELS(108) -
+                      (flame->targetZ * (gSineTable[SPIN_TO_ANGLE(flame->targetX) & 0xFF] / 0x40)) / 0x100;
+        flame->posZ = 0;
+        sprite = flame->sprite;
         sprite->scaleY = 4;
         sprite->scaleX = 4;
-        orbA->state = twin_orbs_start;
+        flame->state = soul_flames_start;
 
-        orbB = actor_spawn_child(orbA, SPRITE_TWIN_ORB, NULL);
-        orbB->flags.noShadow = 1;
-        orbB->posX =
+        other = actor_spawn_child(flame, SPRITE_SOUL_FLAME, NULL);
+        other->flags.noShadow = 1;
+        other->posX =
             PIXELS(47) -
-            (orbA->targetZ * (gCosineTable[(SPIN_TO_ANGLE(orbA->targetX) + 0x80) & 0xFF] / 0x40)) / 0x100;
-        orbB->posY =
+            (flame->targetZ * (gCosineTable[(SPIN_TO_ANGLE(flame->targetX) + 0x80) & 0xFF] / 0x40)) / 0x100;
+        other->posY =
             PIXELS(108) -
-            (orbA->targetZ * (gSineTable[(SPIN_TO_ANGLE(orbA->targetX) + 0x80) & 0xFF] / 0x40)) / 0x100;
-        orbB->posZ = 0;
-        sprite = orbB->sprite;
+            (flame->targetZ * (gSineTable[(SPIN_TO_ANGLE(flame->targetX) + 0x80) & 0xFF] / 0x40)) / 0x100;
+        other->posZ = 0;
+        sprite = other->sprite;
         sprite->scaleY = 4;
         sprite->scaleX = 4;
-        orbB->state = twin_orbs_follow;
+        other->state = soul_flames_follow;
 
-        trail = actor_spawn_child(orbB, SPRITE_TWIN_ORB, NULL);
+        trail = actor_spawn_child(other, SPRITE_SOUL_FLAME, NULL);
         trail->flags.noShadow = 1;
         sprite = trail->sprite;
         sprite->scaleY = 4;
@@ -460,30 +448,30 @@ void twin_orbs_create(struct Actor *obj)
             if (MOD(i - 1, 10) != 0)
                 node->flags.hidden = 1;
             if (i < 10)
-                node->next = sprite_node_alloc(orbA->posX, orbA->posY, orbA->posZ);
+                node->next = sprite_node_alloc(flame->posX, flame->posY, flame->posZ);
             else
-                node->next = sprite_node_alloc(orbB->posX, orbB->posY, orbB->posZ);
+                node->next = sprite_node_alloc(other->posX, other->posY, other->posZ);
             node = node->next;
         }
         if (MOD(19, 10) != 0)
             node->next->flags.hidden = 1;
         node->next = NULL;
-        obj->state = twin_orbs_end;
+        obj->state = soul_flames_end;
     }
 }
 
-void twin_orbs_start(struct Actor *obj)
+void soul_flames_start(struct Actor *obj)
 {
     s32 pos = 0;
     s32 rows;
 
     for (rows = obj->work.script.skip; rows > 0; rows--)
     {
-        while (gTwinOrbScript[pos++] != 0)
+        while (gSoulFlameScript[pos++] != 0)
             ;
     }
     obj->work.script.pos = pos;
-    obj->dy = gTwinOrbScript[pos];
+    obj->dy = gSoulFlameScript[pos];
     obj->work.script.pos = pos + 1;
     obj->dh = SQRT(0x4C4) / 2; /* 17: the radius in the end */
     if (obj->dy < 0)
@@ -497,36 +485,36 @@ void twin_orbs_start(struct Actor *obj)
         obj->u.dx = ((s8)(SPIN_TO_ANGLE(obj->targetX))) < 0 ? 0x180 : 0x80;
     }
     obj->targetY = obj->dy << 3;
-    obj->state = twin_orbs_circle;
+    obj->state = soul_flames_circle;
 }
 
-/* Puts an orb on the ellipse around the heroes, `turn` / 256 of a turn before the leader; the ellipse has the
+/* Puts a flame on the ellipse around the heroes, `turn` / 256 of a turn before the leader; the ellipse has the
  * leader's radius (targetZ). */
-static inline void orb_place(struct Actor *orb, const struct Actor *leader, s32 turn)
+static inline void flame_place(struct Actor *flame, const struct Actor *leader, s32 turn)
 {
-    orb->posX = PIXELS(47) -
-                (leader->targetZ * (gCosineTable[(SPIN_TO_ANGLE(leader->targetX) + turn) & 0xFF] / 0x40)) /
-                    0x100 * 0x280 / 0x100;
-    orb->posY =
+    flame->posX = PIXELS(47) -
+                  (leader->targetZ * (gCosineTable[(SPIN_TO_ANGLE(leader->targetX) + turn) & 0xFF] / 0x40)) /
+                      0x100 * 0x280 / 0x100;
+    flame->posY =
         PIXELS(108) -
         (leader->targetZ * (gSineTable[(SPIN_TO_ANGLE(leader->targetX) + turn) & 0xFF] / 0x40)) / 0x100;
 }
 
-/* One frame of the leading orb: the smaller the ellipse, the bigger the sprite. */
-static inline void orb_move(struct Actor *orb)
+/* One frame of the leading flame: the smaller the ellipse, the bigger the sprite. */
+static inline void flame_move(struct Actor *flame)
 {
-    s32 scale = DIV(PIXELS(80) - orb->targetZ, 80 - orb->dh);
-    struct Sprite *sprite = orb->sprite;
+    s32 scale = DIV(PIXELS(80) - flame->targetZ, 80 - flame->dh);
+    struct Sprite *sprite = flame->sprite;
 
     scale = (scale < 4) ? 4 : scale;
     sprite->scaleX = sprite->scaleY = scale;
-    orb->targetX += orb->targetY;
-    orb_place(orb, orb, 0);
+    flame->targetX += flame->targetY;
+    flame_place(flame, flame, 0);
 }
 
-/* The first orb leads. The circle around the heroes gets smaller, and once it has its final size, the orbs
+/* The first flame leads. The circle around the heroes gets smaller, and once it has its final size, the flames
  * hurt and follow the script. */
-void twin_orbs_circle(struct Actor *obj)
+void soul_flames_circle(struct Actor *obj)
 {
     obj->targetY = (obj->targetY * 0xF8 + obj->dy * 0x80) / 0x100;
     if (obj->targetZ != PIXELS(obj->dh))
@@ -538,12 +526,12 @@ void twin_orbs_circle(struct Actor *obj)
         {
             contact_list_add_enemy(obj);
             contact_list_add_enemy(obj->child);
-            obj->child->handlers[CONTACT_BODY] = twin_orbs_touch;
-            obj->handlers[CONTACT_BODY] = twin_orbs_touch;
+            obj->child->handlers[CONTACT_BODY] = soul_flames_touch;
+            obj->handlers[CONTACT_BODY] = soul_flames_touch;
             play_sound(SE_WHIRR, -1);
         }
     }
-    orb_move(obj);
+    flame_move(obj);
     if (obj->dy < 0)
     {
         if (ANGLE_TO_SPIN(obj->u.dx) < obj->targetX)
@@ -552,7 +540,7 @@ void twin_orbs_circle(struct Actor *obj)
     else if (obj->targetX < ANGLE_TO_SPIN(obj->u.dx))
         return;
     if (obj->targetZ == PIXELS(obj->dh))
-        obj->dy = gTwinOrbScript[obj->work.script.pos++];
+        obj->dy = gSoulFlameScript[obj->work.script.pos++];
     if (obj->dy > 0)
     {
         obj->u.dx += 0x100;
@@ -565,17 +553,17 @@ void twin_orbs_circle(struct Actor *obj)
     {
         sound_stop_song(SE_WHIRR);
         obj->u.dx = 0;
-        obj->state = twin_orbs_fly_off;
+        obj->state = soul_flames_fly_off;
     }
 }
 
-void twin_orbs_fly_off(struct Actor *obj)
+void soul_flames_fly_off(struct Actor *obj)
 {
     obj->u.dx += 0x33;
     obj->targetZ += obj->u.dx;
     if (obj->targetZ < PIXELS(80))
     {
-        orb_move(obj);
+        flame_move(obj);
     }
     else
     {
@@ -585,8 +573,8 @@ void twin_orbs_fly_off(struct Actor *obj)
     }
 }
 
-/* The other orb: half a turn behind. It also moves the trails, of which every fifth sprite blinks. */
-void twin_orbs_follow(struct Actor *obj)
+/* The other flame: half a turn behind. It also moves the trails, of which every fifth sprite blinks. */
+void soul_flames_follow(struct Actor *obj)
 {
     struct Actor *leader = obj->part->body.child;
     u32 n = 0;
@@ -615,28 +603,19 @@ void twin_orbs_follow(struct Actor *obj)
         n++;
     }
 
-    orb_place(obj, leader, 0x80);
+    flame_place(obj, leader, 0x80);
     obj->posZ = leader->posZ;
     obj->sprite->scaleX = obj->child->sprite->scaleX = leader->sprite->scaleX;
     obj->sprite->scaleY = obj->child->sprite->scaleY = leader->sprite->scaleY;
 }
 
-s32 twin_orbs_touch(struct Actor *obj, struct Actor *hero, s32 kind)
+s32 soul_flames_touch(struct Actor *obj, struct Actor *hero, s32 face)
 {
-    effect_spawn_at(EFFECT_TWIN_ORB_HITS, POS_PX(obj), hero);
-    return enemy_attack_hit(obj, hero, kind);
+    effect_spawn_at(EFFECT_SOUL_FLAME_HITS, POS_PX(obj), hero);
+    return enemy_attack_hit(obj, hero, face);
 }
 
-void twin_orbs_end(struct Actor *obj)
-{
-    if (obj->sprite->flags.animDone)
-    {
-        sprite_set_action(obj, SOUL_STANDS, 0, 0);
-        obj->state = NULL;
-    }
-}
-
-void chain_balls_end(struct Actor *obj)
+void soul_flames_end(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
@@ -645,43 +624,52 @@ void chain_balls_end(struct Actor *obj)
     }
 }
 
-void chain_balls_arrive(struct Actor *obj)
+void soul_fists_end(struct Actor *obj)
+{
+    if (obj->sprite->flags.animDone)
+    {
+        sprite_set_action(obj, SOUL_STANDS, 0, 0);
+        obj->state = NULL;
+    }
+}
+
+void soul_fists_arrive(struct Actor *obj)
 {
     obj->vx = 0;
-    if (!chain_balls_step(obj))
+    if (!soul_fists_step(obj))
     {
-        obj->targetX = ANGLE_TO_SPIN(FIRST_BALL_ANGLE);
-        obj->child->targetX = ANGLE_TO_SPIN(SECOND_BALL_ANGLE);
+        obj->targetX = ANGLE_TO_SPIN(FIRST_FIST_ANGLE);
+        obj->child->targetX = ANGLE_TO_SPIN(SECOND_FIST_ANGLE);
         path_set_frames(obj, 60);
-        obj->state = chain_balls_wind_up;
+        obj->state = soul_fists_wind_up;
     }
 }
 
-/* The argument: the row of gTwinOrbScript. */
-s32 twin_orbs(struct Actor *obj)
+/* The argument: the row of gSoulFlameScript. */
+s32 soul_flames(struct Actor *obj)
 {
-    obj->state = twin_orbs_charge;
+    obj->state = soul_flames_charge;
     return 1;
 }
 
-/* The argument: the row of gChainBallScript. */
-s32 chain_balls(struct Actor *obj)
+/* The argument: the row of gSoulFistScript. */
+s32 soul_fists(struct Actor *obj)
 {
-    obj->state = chain_balls_charge;
+    obj->state = soul_fists_charge;
     return 1;
 }
 
-void twin_orbs_charge(struct Actor *obj)
+void soul_flames_charge(struct Actor *obj)
 {
     PLAY_ONCE(obj, SOUL_POINTS_UP);
-    effect_spawn_at(EFFECT_TWIN_ORBS_CHARGE, POS_PX(obj), obj);
+    effect_spawn_at(EFFECT_SOUL_FLAMES_CHARGE, POS_PX(obj), obj);
     play_sound(SE_APPARITION, -1);
-    obj->state = twin_orbs_create;
+    obj->state = soul_flames_create;
 }
 
-void chain_balls_charge(struct Actor *obj)
+void soul_fists_charge(struct Actor *obj)
 {
     PLAY_LOOP(obj, SOUL_DRAWS_ARMS_IN);
     effect_spawn_at(EFFECT_SOUL_QUAKE, POS_PX(obj), obj);
-    obj->state = chain_balls_create;
+    obj->state = soul_fists_create;
 }

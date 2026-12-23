@@ -107,20 +107,20 @@ void kiss_fly(struct Actor *obj)
     }
 }
 
-s32 kiss_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 kiss_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    u32 contact = jump_contact_check(obj);
+    u32 contact = jump_contact_check(obj, partner, face);
 
-    if (contact != 0)
+    if (contact != CONTACT_PARRIED)
         return contact;
     obj->state = kiss_burst;
     sound_stop_song(SE_ENEMY_SCURRY);
-    return 0;
+    return CONTACT_PARRIED;
 }
 
-s32 kiss_touch(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 kiss_touch(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    enemy_attack_hit(obj, obj->target, 0xFF);
+    enemy_attack_hit(obj, obj->target, FACE_UNKNOWN);
     obj->state = kiss_burst_on_hero;
     sound_stop_song(SE_ENEMY_SCURRY);
     return 0;

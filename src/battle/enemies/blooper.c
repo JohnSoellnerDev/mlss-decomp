@@ -137,9 +137,9 @@ void blooper_dive_return(struct Actor *obj)
     }
 }
 
-s32 blooper_dive_touch(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 blooper_dive_touch(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    enemy_attack_hit(obj, partner, kind);
+    enemy_attack_hit(obj, partner, face);
     obj->motionLeft = 0;
     obj->state = blooper_dive_return;
     return 0;

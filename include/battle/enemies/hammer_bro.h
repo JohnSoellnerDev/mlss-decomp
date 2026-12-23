@@ -12,7 +12,7 @@ void hammer_bro_jump_throw_fall(struct Actor *obj);
 void jump_hammer_fly(struct Actor *obj);
 void hammer_bro_jump_throw_end(struct Actor *obj);
 void hammer_bro_throw_end(struct Actor *obj);
-s32 hammer_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind);
+s32 hammer_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face);
 u32 hammer_bro_jump_throw(struct Actor *obj);
 u32 hammer_bro_throw(struct Actor *obj);
 u32 hammer_bro_random(struct Actor *obj);

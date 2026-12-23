@@ -409,14 +409,19 @@ static inline void part_add_bonus(struct ActorPart *h)
 {
     if (h != NULL && h->gearEffect[1] == GEAR_EFFECT_MUSHROOM_LUCK)
     {
-        s32 acc = ((gParty->items[0] != 0xFF) ? gParty->items[0] * 51 : 0) +
-                  ((gParty->items[1] != 0xFF) ? gParty->items[1] * 51 : 0) +
-                  ((gParty->items[2] != 0xFF) ? gParty->items[2] * 0x4C : 0);
+        s32 acc =
+            ((gParty->items[ITEM_MUSHROOM] != ITEM_NEVER_HAD) ? gParty->items[ITEM_MUSHROOM] * 0x33 : 0) +
+            ((gParty->items[ITEM_SUPER_MUSHROOM] != ITEM_NEVER_HAD)
+                 ? gParty->items[ITEM_SUPER_MUSHROOM] * 0x33
+                 : 0) +
+            ((gParty->items[ITEM_ULTRA_MUSHROOM] != ITEM_NEVER_HAD)
+                 ? gParty->items[ITEM_ULTRA_MUSHROOM] * 0x4C
+                 : 0);
         s32 val;
         u32 base = gParty->bros[~h->id].stache;
 
-        if (gParty->items[3] != 0xFF)
-            val = acc + gParty->items[3] * 0x66;
+        if (gParty->items[ITEM_MAX_MUSHROOM] != ITEM_NEVER_HAD)
+            val = acc + gParty->items[ITEM_MAX_MUSHROOM] * 0x66;
         else
             val = acc;
         h->stache = base + val / 256;

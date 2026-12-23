@@ -66,10 +66,10 @@ void sworm_ambush_burst_out(struct Actor *obj)
     }
 }
 
-s32 sworm_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 sworm_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 face)
 {
     struct Actor *link = &obj->part->body;
-    u32 missed = enemy_hit_by_jump(link, partner, kind);
+    u32 missed = enemy_hit_by_jump(link, partner, face);
 
     if (missed == 0)
         sworm_retreat(link);
@@ -266,10 +266,10 @@ void sworm_home_rise(struct Actor *obj)
     }
 }
 
-s32 sworm_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 sworm_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
 {
     struct Actor *link = &obj->part->body;
-    u32 result = enemy_hit_by_hammer(link, partner, kind);
+    u32 result = enemy_hit_by_hammer(link, partner, face);
 
     if (result == 0)
         sworm_retreat(link);

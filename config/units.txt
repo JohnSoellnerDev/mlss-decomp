@@ -146,7 +146,7 @@
 0809DD20 0809E230 battle/enemies/jojora
 0809E230 0809ED00 battle/enemies/fawful_laser
 0809ED00 0809F464 battle/enemies/dry_bones
-0809F464 0809FA28 battle/enemies/koopaling_wand
+0809F464 0809FA28 battle/enemies/koopaling_fire
 0809FA28 080A113C battle/enemies/final_battle
 080A113C 080A34D4 battle/bros/solo_jump
 080A34D4 080A52B4 battle/bros/solo_hammer

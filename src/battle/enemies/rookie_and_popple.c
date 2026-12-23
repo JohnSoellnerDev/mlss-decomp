@@ -251,13 +251,13 @@ void popple_thrown_walk_home(struct Actor *obj)
     }
 }
 
-s32 popple_thrown_touch(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 popple_thrown_touch(struct Actor *obj, struct Actor *partner, s32 face)
 {
     contact_list_remove(obj);
     obj->posX = obj->target->part->homeX;
     obj->posY = obj->target->part->homeY;
     obj->posZ = obj->target->part->homeZ;
-    enemy_attack_hit(obj, obj->target, 0xFF);
+    enemy_attack_hit(obj, obj->target, FACE_UNKNOWN);
     play_sound(SE_BUMP, -1);
     obj->drawDepth = obj->target->drawDepth - 2;
     sprite_set_action(obj, POPPLE_BURNS_BOUNCES, SPRITE_POPPLE_BURNT, 0);
@@ -490,7 +490,7 @@ void quake_ripple_run(struct Actor *obj)
 }
 
 /* A chance of 51 % that the hero stumbles. */
-s32 quake_ripple_touch(struct Actor *obj, struct Actor *target, s32 kind)
+s32 quake_ripple_touch(struct Actor *obj, struct Actor *target, s32 face)
 {
     u8 roll = mt19937_next() % 100;
 
@@ -502,9 +502,9 @@ s32 quake_ripple_touch(struct Actor *obj, struct Actor *target, s32 kind)
     obj->state = quake_ripple_run;
 }
 
-s32 quake_wave_touch(struct Actor *obj, struct Actor *part, s32 kind)
+s32 quake_wave_touch(struct Actor *obj, struct Actor *part, s32 face)
 {
-    u32 result = enemy_attack_hit(obj, part, 0xFF);
+    u32 result = enemy_attack_hit(obj, part, FACE_UNKNOWN);
 
     obj->state = quake_wave_run;
     return result;
@@ -567,15 +567,15 @@ void rookie_slam_charge(struct Actor *obj)
     }
 }
 
-s32 popple_thrown_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 popple_thrown_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    u32 slot = enemy_hit_by_hammer(obj, partner, kind);
+    u32 slot = enemy_hit_by_hammer(obj, partner, face);
 
     if (slot != 0)
         return slot;
     obj->targetZ = PIXELS(3);
     obj->state = popple_thrown_drop;
-    return 0;
+    return CONTACT_PARRIED;
 }
 
 void rookie_throw_cheer(struct Actor *obj)

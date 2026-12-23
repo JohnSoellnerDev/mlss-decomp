@@ -17,7 +17,7 @@ void wiggler_wave_draw_task(struct LayerTileTask *task);
 void wiggler_stamp_wave(struct Actor *self);
 void wiggler_wave_spread(struct Actor *self);
 void wiggler_wave_start_draw(struct Actor *self);
-s32 wiggler_part_contact_jump(struct Actor *body, struct Actor *partner, s32 kind);
+s32 wiggler_part_contact_jump(struct Actor *body, struct Actor *partner, s32 face);
 u32 wiggler_stamp_start(struct Actor *self);
 u32 wiggler_run_start(struct Actor *self);
 u32 wiggler_run_slow_start(struct Actor *self);

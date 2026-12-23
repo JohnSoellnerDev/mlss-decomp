@@ -271,9 +271,9 @@ void chuckolator_charge_go_home(struct Actor *obj)
     }
 }
 
-s32 chuckolator_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 chuckolator_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    u32 missed = enemy_hit_by_hammer(obj, partner, kind);
+    u32 missed = enemy_hit_by_hammer(obj, partner, face);
 
     if (missed != 0)
         return missed;
@@ -281,12 +281,12 @@ s32 chuckolator_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind
     obj->timer = 0x14;
     obj->motionLeft = missed;
     obj->state = chuckolator_charge_go_home;
-    return 0;
+    return CONTACT_PARRIED;
 }
 
-s32 chuckolator_charge_touch(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 chuckolator_charge_touch(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    enemy_attack_hit(obj, obj->target, 0xFF);
+    enemy_attack_hit(obj, obj->target, FACE_UNKNOWN);
     sprite_set_action(obj, CHUCKOLATOR_BARE_WALKS_HOME, 0, 0);
     MOVE_TO(obj, obj->part->homeX, obj->part->homeY, obj->baseZ, 0x400);
     obj->timer = 0xA;
@@ -304,19 +304,19 @@ void chuckolator_charge_walk_home(struct Actor *obj)
     }
 }
 
-s32 chuckolator_shot_hit_by_jump(struct Actor *obj, struct Actor *other, s32 kind)
+s32 chuckolator_shot_hit_by_jump(struct Actor *obj, struct Actor *other, s32 face)
 {
-    u32 result = jump_contact_check(obj, other, kind);
+    u32 result = jump_contact_check(obj, other, face);
 
-    if (result != 0)
+    if (result != CONTACT_PARRIED)
         return result;
     actor_release(obj);
-    return 0;
+    return CONTACT_PARRIED;
 }
 
-s32 chuckolator_shot_touch(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 chuckolator_shot_touch(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    enemy_attack_hit(obj, obj->target, 0xFF);
+    enemy_attack_hit(obj, obj->target, FACE_UNKNOWN);
     return 0;
 }
 
@@ -340,21 +340,21 @@ void chuckolator_shoot_end(struct Actor *obj)
     }
 }
 
-s32 chuckolator_wave_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 chuckolator_wave_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    u32 missed = hammer_contact_check(obj, partner, kind);
+    u32 missed = hammer_contact_check(obj, partner, face);
 
-    if (missed != 0)
+    if (missed != CONTACT_PARRIED)
         return missed;
     effect_spawn_at(EFFECT_CHUCKOLATOR_WAVE_BREAKS, BASE_PX(obj), obj);
     actor_release(obj);
     sound_stop_song(SE_GROUND_WAVE);
-    return 0;
+    return CONTACT_PARRIED;
 }
 
-s32 chuckolator_wave_touch(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 chuckolator_wave_touch(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    enemy_attack_hit(obj, obj->target, 0xFF);
+    enemy_attack_hit(obj, obj->target, FACE_UNKNOWN);
     obj->state = chuckolator_wave_roll;
     return 0;
 }

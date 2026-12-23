@@ -167,7 +167,7 @@ void battle_fled_run(struct TaskNode *owner)
     u32 busyModes = battle_actors_step();
 
     if (!(busyModes & SIDE_BIT(SIDE_HERO)))
-        gWorld->brosAttack = 0xFF;
+        gWorld->brosAttack = NOT_PICKED;
     if (busyModes != 0)
     {
         struct ActorPart *fig = gWorld->heroes[0];

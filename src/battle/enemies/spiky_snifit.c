@@ -224,9 +224,9 @@ void snifit_throw_fly(struct Actor *obj)
     }
 }
 
-s32 snifit_throw_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 snifit_throw_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    if (hammer_contact_check(obj, partner, kind) == 0)
+    if (hammer_contact_check(obj, partner, face) == 0)
     {
         obj->state = snifit_throw_knocked_down;
         obj->u.dx /= 2;
@@ -234,11 +234,11 @@ s32 snifit_throw_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kin
         obj->dh = 0;
         contact_list_remove(obj);
     }
-    return 0;
+    return CONTACT_PARRIED;
 }
 
 /* The hero gets it. */
-s32 snifit_throw_touch_item(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 snifit_throw_touch_item(struct Actor *obj, struct Actor *partner, s32 face)
 {
     battle_change_item_count(obj->work.thrown.item & SNIFIT_ITEM_MASK, 1);
     effect_spawn_at(EFFECT_ITEM_HEALS, BASE_PX(obj), obj);

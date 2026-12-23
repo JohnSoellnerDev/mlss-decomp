@@ -393,12 +393,12 @@ void battle_setup_load_sprites(struct TaskNode *task)
             load_sprite_tiles(SPRITE_MARIO_POISON_HURTS);
             for (j = 0; j < 6; j++)
             {
-                load_sprite_tiles(gHeroPoseSprites[0][j][0]);
-                load_sprite_tiles(gHeroPoseSprites[0][j][1]);
-                load_sprite_tiles(gHeroPoseSprites[0][j][2]);
-                load_sprite_tiles(gHeroPoseSprites[1][j][0]);
-                load_sprite_tiles(gHeroPoseSprites[1][j][1]);
-                load_sprite_tiles(gHeroPoseSprites[1][j][2]);
+                load_sprite_tiles(gHeroPoseSprites[0][j][HURT_BACKWARDS]);
+                load_sprite_tiles(gHeroPoseSprites[0][j][HURT_FORWARDS]);
+                load_sprite_tiles(gHeroPoseSprites[0][j][HURT_UPWARDS]);
+                load_sprite_tiles(gHeroPoseSprites[1][j][HURT_BACKWARDS]);
+                load_sprite_tiles(gHeroPoseSprites[1][j][HURT_FORWARDS]);
+                load_sprite_tiles(gHeroPoseSprites[1][j][HURT_UPWARDS]);
             }
         }
         if (gWorld->party != 2)
@@ -421,12 +421,12 @@ void battle_setup_load_sprites(struct TaskNode *task)
             load_sprite_tiles(SPRITE_LUIGI_POISON_HURTS);
             for (k = 0; k < 6; k++)
             {
-                load_sprite_tiles(gHeroPoseSprites[0][k][0] + 1);
-                load_sprite_tiles(gHeroPoseSprites[0][k][1] + 1);
-                load_sprite_tiles(gHeroPoseSprites[0][k][2] + 1);
-                load_sprite_tiles(gHeroPoseSprites[1][k][0] + 1);
-                load_sprite_tiles(gHeroPoseSprites[1][k][1] + 1);
-                load_sprite_tiles(gHeroPoseSprites[1][k][2] + 1);
+                load_sprite_tiles(gHeroPoseSprites[0][k][HURT_BACKWARDS] + 1);
+                load_sprite_tiles(gHeroPoseSprites[0][k][HURT_FORWARDS] + 1);
+                load_sprite_tiles(gHeroPoseSprites[0][k][HURT_UPWARDS] + 1);
+                load_sprite_tiles(gHeroPoseSprites[1][k][HURT_BACKWARDS] + 1);
+                load_sprite_tiles(gHeroPoseSprites[1][k][HURT_FORWARDS] + 1);
+                load_sprite_tiles(gHeroPoseSprites[1][k][HURT_UPWARDS] + 1);
             }
         }
         load_effect_sprites(0x17B);
@@ -585,16 +585,16 @@ void actor_move_above_enemies(struct Actor *obj)
 /* The bonus from the party's four gear slots (0xFF: empty), weighted 0x33, 0x33, 0x40, 0x4C, / 0x100. */
 static inline s32 party_gear_bonus(void)
 {
-    s32 first = (gParty->items[0] != 0xFF) ? gParty->items[0] * 0x33 : 0;
+    s32 first = (gParty->items[ITEM_MUSHROOM] != ITEM_NEVER_HAD) ? gParty->items[ITEM_MUSHROOM] * 0x33 : 0;
     s32 sum = first;
     s32 total;
 
-    if (gParty->items[1] != 0xFF)
-        sum += gParty->items[1] * 0x33;
-    if (gParty->items[2] != 0xFF)
-        sum += gParty->items[2] * 0x40;
-    if (gParty->items[3] != 0xFF)
-        total = sum + gParty->items[3] * 0x4C;
+    if (gParty->items[ITEM_SUPER_MUSHROOM] != ITEM_NEVER_HAD)
+        sum += gParty->items[ITEM_SUPER_MUSHROOM] * 0x33;
+    if (gParty->items[ITEM_ULTRA_MUSHROOM] != ITEM_NEVER_HAD)
+        sum += gParty->items[ITEM_ULTRA_MUSHROOM] * 0x40;
+    if (gParty->items[ITEM_MAX_MUSHROOM] != ITEM_NEVER_HAD)
+        total = sum + gParty->items[ITEM_MAX_MUSHROOM] * 0x4C;
     else
         total = sum;
     return total / 0x100;
@@ -739,7 +739,7 @@ void opening_hurt_start(struct TaskNode *task)
     *hp = hpLeft;
     number_popup(damage, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY), TO_PIXELS(obj->baseZ) + obj->ofsZ, 1,
                  0xB, NULL);
-    anim = gHeroPoseSprites[0][1][2];
+    anim = gHeroPoseSprites[0][1][HURT_UPWARDS];
     if (gWorld->status.luigiLeads)
         anim++;
     sprite_set_action(obj, ONLY_ACTION, anim, 0);

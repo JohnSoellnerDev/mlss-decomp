@@ -66,23 +66,23 @@ void gritty_goomba_charge_dust(struct Actor *obj)
     }
 }
 
-s32 gritty_goomba_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 gritty_goomba_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    u32 missed = hammer_contact_check(obj, partner, kind);
+    u32 missed = hammer_contact_check(obj, partner, face);
 
-    if (missed != 0)
+    if (missed != CONTACT_PARRIED)
         return missed;
     sound_stop_song(SE_ENEMY_RUN);
     bro_attack_hit(partner, obj, TO_PIXELS(obj->posX), TO_PIXELS(obj->posZ),
                    HIT_BY(partner) | HIT_HAMMER | HIT_COUNTER);
     obj->state = enemy_go_home_when_there;
-    return 0;
+    return CONTACT_PARRIED;
 }
 
-s32 gritty_goomba_touch(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 gritty_goomba_touch(struct Actor *obj, struct Actor *partner, s32 face)
 {
     sound_stop_song(SE_ENEMY_RUN);
-    enemy_attack_hit(obj, partner, 0xFF);
+    enemy_attack_hit(obj, partner, FACE_UNKNOWN);
     obj->state = enemy_go_home_when_there;
     return 0;
 }

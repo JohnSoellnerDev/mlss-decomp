@@ -117,12 +117,12 @@ void thrown_chomp_fly(struct Actor *obj)
 }
 
 /* A hit back takes the Chomp from its owner. */
-s32 thrown_chomp_hit(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 thrown_chomp_hit(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    u32 contact = jump_contact_check(obj);
+    u32 contact = jump_contact_check(obj, partner, face);
     u32 ret;
 
-    if (contact == 0)
+    if (contact == CONTACT_PARRIED)
     {
         obj->u.dx /= 2;
         obj->dy = 0;

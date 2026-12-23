@@ -113,9 +113,9 @@ void spiny_charge_end(struct Actor *obj)
         obj->state = enemy_go_home_when_there;
 }
 
-s32 spiny_charge_touch(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 spiny_charge_touch(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    u32 result = enemy_attack_hit(obj, partner, kind);
+    u32 result = enemy_attack_hit(obj, partner, face);
 
     sound_stop_song(SE_ENEMY_RUN);
     return result;

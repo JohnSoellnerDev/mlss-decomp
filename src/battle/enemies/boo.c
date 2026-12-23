@@ -331,14 +331,14 @@ void boo_afterimage_step(struct Actor *obj)
 
 /* Contact with the bro: when the hit has sealed something that was free before, the Boo carries it (action
  * 0-3: jump, hammer, hand, items). */
-s32 boo_swoop_on_bro(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 boo_swoop_on_bro(struct Actor *obj, struct Actor *partner, s32 face)
 {
     struct Actor *target = obj->target;
     u16 *status = &target->part->status;
     u16 newSeals = ~(*status & STATUS_SEALED);
     s16 action;
 
-    enemy_attack_hit(obj, target, 0xFF);
+    enemy_attack_hit(obj, target, FACE_UNKNOWN);
     obj->state = boo_swoop_fly;
     newSeals &= *status & STATUS_SEALED;
     if (newSeals != 0)
@@ -355,12 +355,12 @@ s32 boo_swoop_on_bro(struct Actor *obj, struct Actor *partner, s32 kind)
 }
 
 /* A bro has jumped on it: the afterimages end and it falls. */
-s32 boo_swoop_on_jump(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 boo_swoop_on_jump(struct Actor *obj, struct Actor *partner, s32 face)
 {
     struct Actor *node;
     u32 result;
 
-    result = enemy_hit_by_jump(obj, partner, kind);
+    result = enemy_hit_by_jump(obj, partner, face);
     if (result == 0)
     {
         for (node = obj->child; node != NULL; node = node->child)
@@ -454,16 +454,16 @@ void boo_ambush_appear(struct Actor *obj)
     }
 }
 
-s32 boo_ambush_on_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 boo_ambush_on_hammer(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    u32 missed = enemy_hit_by_hammer(obj, partner, kind);
+    u32 missed = enemy_hit_by_hammer(obj, partner, face);
 
     if (missed != 0)
         return missed;
     path_set_speed(obj, 0x300);
     sprite_set_action(obj, BOO_IS_HIT, 0, 0);
     obj->motionLeft = missed;
-    return 0;
+    return CONTACT_PARRIED;
 }
 
 void boo_ambush_wind_up(struct Actor *obj)

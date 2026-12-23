@@ -100,8 +100,8 @@ s32 bro_attack_hit(struct Actor *actor, struct Actor *target, s32 unusedX, s32 u
                 if (actor->part->gearEffect[0] != GEAR_EFFECT_SPINY_JUMP && !(hit & HIT_PIERCES))
                 {
                     /* the hero lands on spikes */
-                    hit_apply(target, actor, rand_below(3, mt19937_next()) + 1, 2, actor->posX / 256,
-                              actor->posZ / 256, hit & HIT_PIERCES);
+                    hit_apply(target, actor, rand_below(3, mt19937_next()) + 1, HURT_UPWARDS,
+                              actor->posX / 256, actor->posZ / 256, hit & HIT_PIERCES);
                 }
                 else
                 {
@@ -323,10 +323,10 @@ s32 bro_attack_hit(struct Actor *actor, struct Actor *target, s32 unusedX, s32 u
     return 0;
 }
 
-/* An enemy's attack hits a battler, for 0.4 of its power less 0.2 of his DEF, at least 1. `kind` says how the
- * bro was touched and picks his hurt pose; with 3 he is thrown up. Also a handler for contacts
+/* An enemy's attack hits a battler, for 0.4 of its power less 0.2 of his DEF, at least 1. `face` says
+ * where the bro touched it and picks his hurt pose; on top of it he is thrown up. Also a handler for contacts
  * (Actor.handlers). */
-s32 enemy_attack_hit(struct Actor *enemy, struct Actor *target, s32 kind)
+s32 enemy_attack_hit(struct Actor *enemy, struct Actor *target, s32 face)
 {
     s32 amount;
     s32 reduced;
@@ -349,20 +349,20 @@ s32 enemy_attack_hit(struct Actor *enemy, struct Actor *target, s32 kind)
     amount /= 0x100;
     if (amount <= 0)
         amount = 1;
-    pose = 0;
-    if (kind == 2)
+    pose = HURT_BACKWARDS;
+    if (face == FACE_LEFT)
     {
         target->dh = pose;
     }
-    else if (kind == 1)
+    else if (face == FACE_RIGHT)
     {
         target->dh = pose;
-        pose = 1;
+        pose = HURT_FORWARDS;
     }
-    else if (kind == 3)
+    else if (face == FACE_TOP)
     {
         target->dh += PIXELS(4);
-        pose = 2;
+        pose = HURT_UPWARDS;
     }
     else
     {
@@ -379,8 +379,8 @@ s32 enemy_attack_hit(struct Actor *enemy, struct Actor *target, s32 kind)
         enemy->state = enemy->onHit;
     if (target->child != NULL)
         actor_release(target->child);
-    if (target->handlers[0] != NULL)
-        target->handlers[0](target, enemy, 0);
+    if (target->handlers[CONTACT_BODY] != NULL)
+        target->handlers[CONTACT_BODY](target, enemy, 0);
     return 1;
 }
 
@@ -432,26 +432,26 @@ u32 poison_hurt(struct Actor *actor)
  * (the Mushrooms) carried (0xFF: never had one); minus it when `sub` is set. */
 static inline s32 mushroom_bonus(s32 value, s32 sub)
 {
-    s32 first = (gParty->items[0] != 0xFF) ? gParty->items[0] * 0x33 : 0;
+    s32 first = (gParty->items[ITEM_MUSHROOM] != ITEM_NEVER_HAD) ? gParty->items[ITEM_MUSHROOM] * 0x33 : 0;
     s32 sum = first;
 
-    if (gParty->items[1] != 0xFF)
-        sum += gParty->items[1] * 0x33;
-    if (gParty->items[2] != 0xFF)
-        sum += gParty->items[2] * 0x40;
+    if (gParty->items[ITEM_SUPER_MUSHROOM] != ITEM_NEVER_HAD)
+        sum += gParty->items[ITEM_SUPER_MUSHROOM] * 0x33;
+    if (gParty->items[ITEM_ULTRA_MUSHROOM] != ITEM_NEVER_HAD)
+        sum += gParty->items[ITEM_ULTRA_MUSHROOM] * 0x40;
     if (sub)
     {
-        if (gParty->items[3] != 0xFF)
-            return value - (sum + gParty->items[3] * 0x4C) / 0x100;
+        if (gParty->items[ITEM_MAX_MUSHROOM] != ITEM_NEVER_HAD)
+            return value - (sum + gParty->items[ITEM_MAX_MUSHROOM] * 0x4C) / 0x100;
         return value - sum / 0x100;
     }
-    if (gParty->items[3] != 0xFF)
-        return value + (sum + gParty->items[3] * 0x4C) / 0x100;
+    if (gParty->items[ITEM_MAX_MUSHROOM] != ITEM_NEVER_HAD)
+        return value + (sum + gParty->items[ITEM_MAX_MUSHROOM] * 0x4C) / 0x100;
     return value + sum / 0x100;
 }
 
 /* Takes the damage of a hit off the target's HP (negative: heals it) and notes what actor_show_hit is to
- * show. `row` is the row of Attack.codes, or for a bro the column of gHeroPoseSprites. */
+ * show. `row` is the row of Attack.codes, or for a bro the enum HurtPose. */
 void hit_apply(struct Actor *attacker, struct Actor *target, s32 amount, s32 row, s32 popupX, s32 popupZ,
                s32 popupKind)
 {
@@ -519,7 +519,7 @@ void hit_apply(struct Actor *attacker, struct Actor *target, s32 amount, s32 row
     if (attacker->attack != NULL)
     {
         codes = attacker->attack->codes;
-        if (codes[0] != 0x193)
+        if (codes[0] != HIT_EFFECT_DEFAULT)
             target->hitEffect = codes[row];
         else
             target->hitEffect = codes[0];
@@ -532,7 +532,7 @@ void hit_apply(struct Actor *attacker, struct Actor *target, s32 amount, s32 row
 }
 
 /* The same for a bro: he can go down, and a bro who was tripped gets up by it. */
-void hit_apply_to_bro(struct Actor *attacker, struct Actor *target, s32 damage, s32 column, s32 popupX,
+void hit_apply_to_bro(struct Actor *attacker, struct Actor *target, s32 damage, s32 pose, s32 popupX,
                       s32 popupZ, s32 popupKind)
 {
     struct ActorPart *part = target->part;
@@ -569,7 +569,7 @@ void hit_apply_to_bro(struct Actor *attacker, struct Actor *target, s32 damage, 
     }
     attack = attacker->attack;
     target->hitEffect =
-        attack != NULL ? gHeroPoseSprites[gWorld->brosFlags.carrying][attack->codes[0]][column] : 0;
+        attack != NULL ? gHeroPoseSprites[gWorld->brosFlags.carrying][attack->codes[0]][pose] : 0;
     if (attack != NULL && attack->codes[0] != 0)
     {
         if (kind == PART_ID_MARIO)

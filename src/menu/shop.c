@@ -599,7 +599,7 @@ void shop_menu_step(struct ShopMenu *menu)
                 menu->hand->flags.mode = ANIM_VANISH;
                 menu->redraw = SHOP_TEXTS_DRAW;
                 menu->handState = HAND_ARRIVES;
-                if (gParty->items[SHOP_ENTRY(menu)] == 0xFF)
+                if (gParty->items[SHOP_ENTRY(menu)] == ITEM_NEVER_HAD)
                     gParty->items[SHOP_ENTRY(menu)] = menu->amount;
                 else
                     gParty->items[SHOP_ENTRY(menu)] += menu->amount;
@@ -908,7 +908,7 @@ u8 shop_buy_input(struct ShopMenu *menu)
             menu->amount = 1;
             if (most > 99)
                 most = 99;
-            if (gParty->items[SHOP_ENTRY(menu)] != 0xFF)
+            if (gParty->items[SHOP_ENTRY(menu)] != ITEM_NEVER_HAD)
             {
                 owned = gParty->items[SHOP_ENTRY(menu)];
                 if (owned + most > 99)
@@ -1578,7 +1578,7 @@ u16 *shop_menu_draw(struct ShopMenu *menu, u16 *oam)
         else
         {
             oam = DRAW_ICON(oam, 0xC0, 0x2C, TILE_SHOP_ITEMS + gItemTable[SHOP_ENTRY(menu)].shopIcon);
-            if (gParty->items[SHOP_ENTRY(menu)] == 0xFF)
+            if (gParty->items[SHOP_ENTRY(menu)] == ITEM_NEVER_HAD)
                 oam = draw_number_sprites(NUMBER_CENTERED | NUMBER_FONT_1, 0, oam, 0xC0, 0x30, 2, -1, -1);
             else
                 oam = draw_number_sprites(NUMBER_CENTERED | NUMBER_FONT_1, gParty->items[SHOP_ENTRY(menu)],

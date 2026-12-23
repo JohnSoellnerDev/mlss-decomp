@@ -153,7 +153,7 @@ void bro_jump_fall(struct TaskNode *task)
     bro->posZ = bro->baseZ + bro->dh;
     if (bro->posZ > bro->part->homeZ)
         return;
-    bro->handlers[0] = 0;
+    bro->handlers[CONTACT_BODY] = NULL;
     bro->touchFlags.contact = CONTACT_BODY;
     bro->posZ = bro->part->homeZ;
     if (bro != &gWorld->active->body)
@@ -1314,7 +1314,7 @@ void list_window_fill(struct ListWindow *list)
             else
                 cost = attack->costEarly;
             if (cost > active->bp ||
-                (((active->status & STATUS_SEALED) >> 12) & (item > 2 ? (item <= 5 ? 2 : 4) : 1)))
+                (((active->status & STATUS_SEALED) >> STATUS_SEALED_SHIFT) & BROS_ROW_SOLO_BIT(item)))
                 pal = TEXT_GREY;
             else
                 pal = TEXT_NORMAL;

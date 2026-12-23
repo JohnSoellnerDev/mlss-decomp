@@ -119,7 +119,7 @@ void anuboo_beam_shrink(struct Actor *obj)
 void anuboo_beam_hit(struct Actor *obj)
 {
     if (!obj->target->mode.hurt && obj->target->posZ == 0)
-        enemy_attack_hit(obj, obj->target, 0xFF);
+        enemy_attack_hit(obj, obj->target, FACE_UNKNOWN);
     if (obj->timer-- <= 0)
     {
         if (obj->part->body.child == NULL)

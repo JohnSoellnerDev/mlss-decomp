@@ -372,7 +372,7 @@ void birdo_shot_burst(struct Actor *obj)
 
     if (hero->posZ == 0 && obj->u.dx == 0)
     {
-        enemy_attack_hit(obj, hero, 0xFF);
+        enemy_attack_hit(obj, hero, FACE_UNKNOWN);
         obj->u.dx = 1;
     }
     if (--obj->timer <= 0)
@@ -789,7 +789,7 @@ void popple_item_fly(struct Actor *obj)
     }
 }
 
-s32 popple_item_touch(struct Actor *item, struct Actor *unit, s32 kind)
+s32 popple_item_touch(struct Actor *item, struct Actor *unit, s32 face)
 {
     s32 itemKind = item->targetZ;
     s32 hp;
@@ -814,7 +814,7 @@ s32 popple_item_touch(struct Actor *item, struct Actor *unit, s32 kind)
         play_sound(SE_SEED, -1);
         break;
     default:
-        enemy_attack_hit(item, unit, 0xFF);
+        enemy_attack_hit(item, unit, FACE_UNKNOWN);
         effect_spawn_at(EFFECT_BAG_BOB_OMB_BURSTS, BASE_PX(unit), unit);
         contact_list_remove(item);
         break;
@@ -846,22 +846,22 @@ void popple_throw_recover(struct Actor *obj)
     }
 }
 
-s32 popple_blows_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 popple_blows_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    u32 missed = enemy_hit_by_hammer(obj, partner, kind);
+    u32 missed = enemy_hit_by_hammer(obj, partner, face);
 
     if (missed != 0)
         return missed;
     sprite_set_action(obj, POPPLE_WALKS_HOME, 0, 0);
     WALK_TO(obj, obj->part->homeX, obj->part->homeY, obj->part->homeZ, 0x180);
     obj->state = popple_blows_end;
-    return 0;
+    return CONTACT_PARRIED;
 }
 
-s32 popple_blows_touch(struct Actor *obj, struct Actor *other, s32 kind)
+s32 popple_blows_touch(struct Actor *obj, struct Actor *other, s32 face)
 {
     play_sound(SE_HEAVY_BLOW, -1);
-    enemy_attack_hit(obj, other, 0xFF);
+    enemy_attack_hit(obj, other, FACE_UNKNOWN);
     effect_spawn_at(EFFECT_POPPLE_HITS, BASE_PX(obj), obj);
     obj->state = popple_blows_next;
     return 0;
@@ -908,21 +908,21 @@ void popple_blows_start(struct Actor *obj)
     }
 }
 
-s32 popple_dash_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 popple_dash_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    u32 missed = enemy_hit_by_hammer(obj, partner, kind);
+    u32 missed = enemy_hit_by_hammer(obj, partner, face);
 
     if (missed != 0)
         return missed;
     sound_stop_song(SE_ENEMY_SCURRY);
     WALK_TO(obj, obj->part->homeX, obj->part->homeY, obj->part->homeZ, 0x280);
     obj->state = popple_dash_home;
-    return 0;
+    return CONTACT_PARRIED;
 }
 
-s32 popple_dash_touch(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 popple_dash_touch(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    enemy_attack_hit(obj, partner, 0xFF);
+    enemy_attack_hit(obj, partner, FACE_UNKNOWN);
     contact_list_remove(obj);
     obj->posX = obj->target->part->homeX;
     sprite_set_action(obj, POPPLE_SEARCHES_POCKETS, 0, 0);
@@ -993,12 +993,12 @@ void egg_hatch_choose_hero(struct Actor *obj)
     }
 }
 
-s32 egg_roll_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 egg_roll_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
 {
     struct ActorPart *home;
-    u32 missed = hammer_contact_check(obj, partner, kind);
+    u32 missed = hammer_contact_check(obj, partner, face);
 
-    if (missed != 0)
+    if (missed != CONTACT_PARRIED)
         return missed;
     contact_list_remove(obj);
     obj->u.dx = TO_PIXELS(obj->posX);
@@ -1007,12 +1007,12 @@ s32 egg_roll_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
     obj->work.arc.dy = home->homeY - PIXELS(obj->dy);
     obj->targetZ += ANGLE_TO_SPIN(48);
     obj->state = egg_roll_back;
-    return 0;
+    return CONTACT_PARRIED;
 }
 
-s32 egg_roll_touch(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 egg_roll_touch(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    enemy_attack_hit(obj, obj->target, 0xFF);
+    enemy_attack_hit(obj, obj->target, FACE_UNKNOWN);
     obj->state = egg_roll_left;
     return 0;
 }
@@ -1230,7 +1230,7 @@ void birdo_inhale_spit_out(struct Actor *obj)
         sprite_set_action(obj, BIRDO_SPITS, 0, 0);
         play_sound(SE_ENEMY_SHOOT, -1);
         effect_spawn_at(EFFECT_BIRDO_SHOOTS, BASE_PX(obj), obj);
-        enemy_attack_hit(obj, obj->target, 0xFF);
+        enemy_attack_hit(obj, obj->target, FACE_UNKNOWN);
         sprite_show(obj->target->sprite);
         obj->target->state = enemy_go_home_when_there;
         obj->state = birdo_inhale_end;
@@ -1291,21 +1291,21 @@ void popple_dash_arrive(struct Actor *obj)
     }
 }
 
-s32 egg_hatch_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 egg_hatch_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    u32 missed = jump_contact_check(obj);
+    u32 missed = jump_contact_check(obj, partner, face);
 
-    if (missed != 0)
+    if (missed != CONTACT_PARRIED)
         return missed;
     sound_stop_song(SE_DIVE);
     sprite_set_action(obj, EGG_BOB_OMB_BURSTS, SPRITE_EGG_BOB_OMB, 0);
     obj->motionLeft = missed;
     obj->state = egg_hatch_explode;
     play_sound(SE_BUMP, -1);
-    return 0;
+    return CONTACT_PARRIED;
 }
 
-s32 egg_hatch_touch(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 egg_hatch_touch(struct Actor *obj, struct Actor *partner, s32 face)
 {
     sound_stop_song(SE_DIVE);
     sprite_set_action(obj, EGG_BOB_OMB_BURSTS, SPRITE_EGG_BOB_OMB, 0);
@@ -1377,15 +1377,15 @@ void egg_hatch_explode(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         effect_spawn_at(EFFECT_EGG_BOB_OMB_BURSTS, BASE_PX(obj), obj);
-        enemy_attack_hit(obj, obj->target, 0xFF);
+        enemy_attack_hit(obj, obj->target, FACE_UNKNOWN);
         obj->timer = 5;
         obj->state = egg_hatch_explode_end;
     }
 }
 
-s32 birdo_inhale_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 birdo_inhale_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    u32 missed = enemy_hit_by_hammer(obj, partner, kind);
+    u32 missed = enemy_hit_by_hammer(obj, partner, face);
 
     if (missed != 0)
         return missed;
@@ -1394,10 +1394,10 @@ s32 birdo_inhale_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kin
     obj->targetX = 60; /* a wait, probably: birdo_inhale_hit_wait counts timer */
     obj->state = birdo_inhale_hit_wait;
     obj->target->state = enemy_go_home_when_there;
-    return 0;
+    return CONTACT_PARRIED;
 }
 
-s32 birdo_inhale_catch(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 birdo_inhale_catch(struct Actor *obj, struct Actor *partner, s32 face)
 {
     sound_stop_song(SE_BIRDO_INHALE);
     if (obj->target->onEnd != NULL)

@@ -212,18 +212,18 @@ void chomp_chain_follow(struct Actor *obj)
     }
 }
 
-s32 chomp_head_hit_by_jump(struct Actor *obj, struct Actor *owner, s32 kind)
+s32 chomp_head_hit_by_jump(struct Actor *obj, struct Actor *owner, s32 face)
 {
-    s32 result = jump_contact_check(obj, owner, kind);
+    s32 result = jump_contact_check(obj, owner, face);
 
-    if (result != 0)
+    if (result != CONTACT_PARRIED)
         return result;
     bro_attack_hit(owner, obj, TO_PIXELS(obj->posX), TO_PIXELS(obj->posZ),
                    HIT_BY(owner) | HIT_HAMMER | HIT_COUNTER);
     sprite_set_action(obj, CHOMP_HEAD_IS_HIT, 0, 0);
     obj->timer = 8;
     obj->state = chomp_head_wait;
-    return 0;
+    return CONTACT_PARRIED;
 }
 
 void chomp_chain_set_end(struct Actor *obj, s32 x, s32 y, s32 h)

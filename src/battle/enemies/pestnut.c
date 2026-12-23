@@ -128,12 +128,12 @@ void pestnut_sneak_go_home(struct Actor *obj)
     }
 }
 
-s32 pestnut_sneak_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 pestnut_sneak_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 face)
 {
     u32 result;
 
     obj->onHit = obj->state;
-    result = enemy_hit_by_jump(obj, partner, kind);
+    result = enemy_hit_by_jump(obj, partner, face);
     if (result == 0)
         obj->state = pestnut_sneak_resume;
     return result;

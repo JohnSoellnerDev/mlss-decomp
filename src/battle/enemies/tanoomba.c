@@ -367,7 +367,7 @@ void tanoomba_mimic_jump_home(struct Actor *obj)
 
     if (--obj->timer <= 0)
     {
-        enemy_attack_hit(obj, obj->target, 0xFF);
+        enemy_attack_hit(obj, obj->target, FACE_UNKNOWN);
         MIMIC_ACTION(obj, HERO_JUMP);
         apex = 64;
         obj->targetZ = apex;
@@ -457,14 +457,14 @@ void tanoomba_mimic_unmasked(struct Actor *obj)
     }
 }
 
-s32 tanoomba_tail_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 tanoomba_tail_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    u32 missed = hammer_contact_check(obj, partner, kind);
+    u32 missed = hammer_contact_check(obj, partner, face);
 
-    if (missed != 0)
+    if (missed != CONTACT_PARRIED)
         return missed;
     obj->work.tail.wasHit = 1;
-    return 0;
+    return CONTACT_PARRIED;
 }
 
 void tanoomba_mimic_end(struct Actor *obj)
@@ -476,19 +476,19 @@ void tanoomba_mimic_end(struct Actor *obj)
     }
 }
 
-s32 tanoomba_strike_hit_by_jump(struct Actor *obj, struct Actor *other, s32 kind)
+s32 tanoomba_strike_hit_by_jump(struct Actor *obj, struct Actor *other, s32 face)
 {
-    u32 result = jump_contact_check(obj, other, kind);
+    u32 result = jump_contact_check(obj, other, face);
 
-    if (result != 0)
+    if (result != CONTACT_PARRIED)
         return result;
     obj->state = enemy_go_home_when_there;
-    return 0;
+    return CONTACT_PARRIED;
 }
 
-s32 tanoomba_strike_touch(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 tanoomba_strike_touch(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    enemy_attack_hit(obj, obj->target, 0xFF);
+    enemy_attack_hit(obj, obj->target, FACE_UNKNOWN);
     obj->state = tanoomba_strike_arrive;
     return 0;
 }

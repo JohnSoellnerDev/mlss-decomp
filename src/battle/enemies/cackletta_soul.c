@@ -27,30 +27,6 @@
 #include "system/ram_routines.h"
 #include "system/sound.h"
 
-/* Actions of the soul's head */
-enum SoulAction
-{
-    SOUL_STANDS = 0,
-    /* A light flashes in each of its eyes: high for a bolt that will fly over its hero, low for one that will
-     * strike the ground. */
-    SOUL_SIGNALS_OVER_MARIO = 7,
-    SOUL_SIGNALS_OVER_LUIGI = 8,
-    SOUL_SIGNALS_OVER_BOTH = 9,
-    SOUL_SIGNALS_STRIKES = 10,
-    SOUL_RAISES_ARMS = 11,
-    SOUL_HOLDS_ARMS_UP = 12,
-    SOUL_SHOOTS_LIGHTNING = 13,
-    SOUL_CALLS_HELPER = 15,
-    SOUL_SENDS_HELPER = 16,
-    SOUL_OPENS_MOUTH = 17, /* gathers lightning, or gives the helper an order */
-    SOUL_CLOSES_MOUTH = 18,
-    SOUL_CHARGES_BALL = 19,
-    SOUL_THROWS_BALL = 20,
-    SOUL_CALLS_PHANTOMS = 21,
-    SOUL_SENDS_PHANTOMS = 22,
-    SOUL_ENDS_PHANTOMS = 23
-};
-
 /* The helper is a pink Fawful, who shoots with his headgear. At the back it flies higher above his head. */
 enum HelperAction
 {
@@ -532,11 +508,11 @@ void lightning_impact(struct Actor *obj)
         case LIGHTNING_OVER_MARIO:
         case LIGHTNING_OVER_BOTH:
             if (!mario->mode.hurt && mario->posZ > PIXELS(16))
-                enemy_attack_hit(obj, mario, 0xFF);
+                enemy_attack_hit(obj, mario, FACE_UNKNOWN);
             break;
         default:
             if (!mario->mode.hurt && mario->posZ == 0)
-                enemy_attack_hit(obj, mario, 0xFF);
+                enemy_attack_hit(obj, mario, FACE_UNKNOWN);
             break;
         }
     }
@@ -547,11 +523,11 @@ void lightning_impact(struct Actor *obj)
         case LIGHTNING_OVER_LUIGI:
         case LIGHTNING_OVER_BOTH:
             if (!luigi->mode.hurt && luigi->posZ > PIXELS(16))
-                enemy_attack_hit(obj, luigi, 0xFF);
+                enemy_attack_hit(obj, luigi, FACE_UNKNOWN);
             break;
         default:
             if (!luigi->mode.hurt && luigi->posZ == 0)
-                enemy_attack_hit(obj, luigi, 0xFF);
+                enemy_attack_hit(obj, luigi, FACE_UNKNOWN);
             break;
         }
     }
@@ -679,7 +655,7 @@ void dark_ball_sink(struct Actor *shot)
             shot->part->onceScale = 0x100 - cut;
         else
             shot->part->onceScale = 0;
-        enemy_attack_hit(shot, shot->target, 0xFF);
+        enemy_attack_hit(shot, shot->target, FACE_UNKNOWN);
         play_sound(SE_SHOT_HITS, -1);
         shot->part->onceScale = 0x100;
         effect_spawn_at(EFFECT_DARK_BALL_HITS_HERO, BASE_PX(shot), shot);
@@ -688,11 +664,11 @@ void dark_ball_sink(struct Actor *shot)
 }
 
 /* Flies up again in another colour; the fourth time it bursts. */
-s32 dark_ball_hit_by_hammer(struct Actor *shot, struct Actor *hero, s32 kind)
+s32 dark_ball_hit_by_hammer(struct Actor *shot, struct Actor *hero, s32 face)
 {
-    s32 result = hammer_contact_check(shot, hero, kind);
+    s32 result = hammer_contact_check(shot, hero, face);
 
-    if (result != 0)
+    if (result != CONTACT_PARRIED)
         return result;
     if (--shot->timer <= 0)
     {
@@ -716,7 +692,7 @@ s32 dark_ball_hit_by_hammer(struct Actor *shot, struct Actor *hero, s32 kind)
             effect_spawn_at(EFFECT_DARK_BALL_BURSTS, BASE_PX(shot), shot);
             actor_release(shot);
             play_sound(SE_SHOT_HITS, -1);
-            return 0;
+            return CONTACT_PARRIED;
         }
         shot->u.dx++;
     }
@@ -726,7 +702,7 @@ s32 dark_ball_hit_by_hammer(struct Actor *shot, struct Actor *hero, s32 kind)
     }
     shot->work.fall.speed = -0x700;
     shot->state = dark_ball_sink;
-    return -1;
+    return CONTACT_IGNORED;
 }
 
 /* Actor.dh of the phantoms and of their trails */
@@ -838,9 +814,9 @@ void phantom_dash_start(struct Actor *obj)
 }
 
 /* It flies to the soul or one of her other parts, by chance, and hurts it. */
-s32 phantom_hit_by_hammer(struct Actor *obj, struct Actor *other, s32 kind)
+s32 phantom_hit_by_hammer(struct Actor *obj, struct Actor *other, s32 face)
 {
-    u32 missed = hammer_contact_check(obj, other, kind);
+    u32 missed = hammer_contact_check(obj, other, face);
     s32 i;
     s32 pick;
     s32 slotBase;
@@ -849,7 +825,7 @@ s32 phantom_hit_by_hammer(struct Actor *obj, struct Actor *other, s32 kind)
     struct Actor *child;
     struct ActorPart *walk;
 
-    if (missed != 0)
+    if (missed != CONTACT_PARRIED)
         return missed;
     gPhantomHitter = other;
     if (other->part->id == PART_ID_MARIO)
@@ -880,7 +856,7 @@ s32 phantom_hit_by_hammer(struct Actor *obj, struct Actor *other, s32 kind)
             obj->part->homeZ + PIXELS(gPhantomTargetDh[idx]), 0x200);
     obj->timer = 8;
     obj->state = phantom_fly_back;
-    return 0;
+    return CONTACT_PARRIED;
 }
 
 void phantom_fly_back(struct Actor *obj)
@@ -1113,12 +1089,12 @@ void phantom_remove(struct Actor *obj)
     actor_release(obj);
 }
 
-s32 phantom_touch(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 phantom_touch(struct Actor *obj, struct Actor *partner, s32 face)
 {
     struct Actor *child;
 
     effect_spawn_at(EFFECT_PHANTOM_HITS_HERO, BASE_PX(obj), obj);
-    enemy_attack_hit(obj, partner, 0xFF);
+    enemy_attack_hit(obj, partner, FACE_UNKNOWN);
     contact_list_remove(obj);
     actor_release(obj);
     for (child = obj->part->body.child; child != NULL; child = child->child)
@@ -1213,7 +1189,7 @@ void soul_phantoms_end(struct Actor *obj)
     }
 }
 
-s32 dark_ball_touch(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 dark_ball_touch(struct Actor *obj, struct Actor *partner, s32 face)
 {
     return -1;
 }
@@ -1313,12 +1289,12 @@ u32 soul_lightning(struct Actor *obj)
 }
 
 /* That is his end. */
-s32 helper_strike_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 helper_strike_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    u32 result = hammer_contact_check(obj, partner, kind);
+    u32 result = hammer_contact_check(obj, partner, face);
     struct ActorPart *part;
 
-    if (result != 0)
+    if (result != CONTACT_PARRIED)
         return result;
     contact_list_remove(obj);
     play_sound(SE_HELPER_IS_HIT, -1);
@@ -1327,7 +1303,7 @@ s32 helper_strike_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 ki
     part = obj->part;
     part->body.work.helperWatch.outcome = HELPER_IS_GONE;
     part->enemyState = HELPER_IS_GONE;
-    return -1;
+    return CONTACT_IGNORED;
 }
 
 void soul_helper_remove(struct Actor *obj)

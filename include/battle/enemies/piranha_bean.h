@@ -25,9 +25,9 @@ u32 piranha_bean_boomerang(struct Actor *obj);
 u32 piranha_bean_spit(struct Actor *obj);
 void piranha_bean_boomerang_start(struct Actor *obj);
 void piranha_bean_spit_start(struct Actor *obj);
-void piranha_bean_boomerang_chew(struct Actor *obj);
+void piranha_bean_boomerang_gape(struct Actor *obj);
 void piranha_bean_spit_aim(struct Actor *obj);
-void piranha_bean_boomerang_chewing(struct Actor *obj);
+void piranha_bean_boomerang_gaping(struct Actor *obj);
 void piranha_bean_spit_aiming(struct Actor *obj);
 
 #endif /* GUARD_BATTLE_ENEMIES_PIRANHA_BEAN_H */

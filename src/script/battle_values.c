@@ -249,17 +249,21 @@ static inline void bro_recalc(struct ActorPart *bro)
 {
     if (bro != 0 && bro->gearEffect[1] == GEAR_EFFECT_MUSHROOM_LUCK)
     {
-        s32 first = (gParty->items[0] != 0xFF) ? gParty->items[0] * 0x33 : 0;
+        s32 first =
+            (gParty->items[ITEM_MUSHROOM] != ITEM_NEVER_HAD) ? gParty->items[ITEM_MUSHROOM] * 0x33 : 0;
         s32 sum = first;
         struct BroStats *member;
         u32 stat;
 
-        if (gParty->items[1] != 0xFF)
-            sum += (u16)(gParty->items[1] * 0x33);
-        if (gParty->items[2] != 0xFF)
-            sum += (u16)(gParty->items[2] * 0x4C);
+        if (gParty->items[ITEM_SUPER_MUSHROOM] != ITEM_NEVER_HAD)
+            sum += (u16)(gParty->items[ITEM_SUPER_MUSHROOM] * 0x33);
+        if (gParty->items[ITEM_ULTRA_MUSHROOM] != ITEM_NEVER_HAD)
+            sum += (u16)(gParty->items[ITEM_ULTRA_MUSHROOM] * 0x4C);
         member = gParty->bros + ~bro->id;
-        stat = member->stache + ((gParty->items[3] != 0xFF) ? sum + gParty->items[3] * 0x66 : sum) / 0x100;
+        stat = member->stache + ((gParty->items[ITEM_MAX_MUSHROOM] != ITEM_NEVER_HAD)
+                                     ? sum + gParty->items[ITEM_MAX_MUSHROOM] * 0x66
+                                     : sum) /
+                                    0x100;
         bro->stache = stat;
         if ((s16)stat > 999)
             bro->stache = 999;

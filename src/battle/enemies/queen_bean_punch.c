@@ -257,15 +257,15 @@ void beanie_bean_hatch(struct Actor *bean)
     play_sound(SE_SHOT_BURST, -1);
 }
 
-s32 beanie_bean_on_jump(struct Actor *bean, struct Actor *bro, s32 kind)
+s32 beanie_bean_on_jump(struct Actor *bean, struct Actor *bro, s32 face)
 {
     struct ActorPart *part;
     const struct BattleEntry *battle;
     const struct MotionEntry *place;
     s32 slot;
-    s32 hit = jump_contact_check(bean, bro, kind);
+    s32 hit = jump_contact_check(bean, bro, face);
 
-    if (hit != 0)
+    if (hit != CONTACT_PARRIED)
         return hit;
     bean->posZ = PIXELS(8);
     bean->arcHeight = 0;
@@ -287,7 +287,7 @@ s32 beanie_bean_on_jump(struct Actor *bean, struct Actor *bro, s32 kind)
         bean->part->enemyState = 1;
         bean->state = beanie_bean_fly_back;
     }
-    return 0;
+    return CONTACT_PARRIED;
 }
 
 void queen_bean_throw_end(struct Actor *obj)
@@ -299,9 +299,9 @@ void queen_bean_throw_end(struct Actor *obj)
 }
 
 /* She does not hurt him any more. */
-s32 queen_bean_punch_on_hammer(struct Actor *obj, struct Actor *bro, s32 kind)
+s32 queen_bean_punch_on_hammer(struct Actor *obj, struct Actor *bro, s32 face)
 {
-    s32 hit = enemy_hit_by_hammer(obj, bro, kind);
+    s32 hit = enemy_hit_by_hammer(obj, bro, face);
 
     if (hit == 0)
     {
@@ -311,7 +311,7 @@ s32 queen_bean_punch_on_hammer(struct Actor *obj, struct Actor *bro, s32 kind)
         part->body.touchFlags.skipHurt = 1;
         obj->state = queen_bean_punch_go_home;
         obj->sprite->animSpeed = 0x10;
-        return 0;
+        return CONTACT_PARRIED;
     }
     return hit;
 }

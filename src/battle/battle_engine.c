@@ -804,9 +804,8 @@ void hero_ko_start(struct TaskNode *task)
         } while (cur != NULL);                      \
     }
 
-/* Checks an object of the contact list against a bro. How the bro moves (part->touchFlags.contact) picks
- * the handler: 1 for a jump, 2 and 3 for tools. If it returns 0 the object is done and leaves the list,
- * -1 ends the check. Otherwise handlers[0] runs too: the object hits the bro. An effect that follows an
+/* Checks an object of the contact list against a bro. How the bro meets it (part->touchFlags.contact) picks
+ * the handler. If he doesn't fend it off, handlers[CONTACT_BODY] runs too: the object hits the bro. An effect that follows an
  * actor (hitbox_follow) stands for that actor. */
 void contact_check_hero(struct Actor *obj, struct Actor *part)
 {
@@ -815,17 +814,17 @@ void contact_check_hero(struct Actor *obj, struct Actor *part)
     struct Actor *prev;
     struct Actor *next;
     ContactHandler handler;
-    u32 handlerIndex;
-    s32 frames;
-    s32 handlerResult;
-    u32 levelBit;
+    u32 contact;
+    s32 face;
+    s32 result;
+    u32 heroBit;
 
     if (obj->state == hitbox_follow)
         owner = obj->child;
     else
         owner = obj;
-    handlerIndex = part->touchFlags.contact;
-    handler = owner->handlers[handlerIndex];
+    contact = part->touchFlags.contact;
+    handler = owner->handlers[contact];
     if (part->mode.hold)
         return;
     if (owner->touchFlags.skipHurt && part->mode.hurt)
@@ -843,44 +842,44 @@ void contact_check_hero(struct Actor *obj, struct Actor *part)
                 return;
         }
     }
-    frames = actors_touch(obj, part);
-    if (frames == 0)
+    face = actors_touch(obj, part);
+    if (face == FACE_NONE)
         return;
     if (owner != obj)
         owner->onHit = NULL;
-    if (handlerIndex != 0 && handler != NULL)
+    if (contact != CONTACT_BODY && handler != NULL)
     {
-        if (handlerIndex != 1)
+        if (contact != CONTACT_JUMP)
         {
-            handlerResult = handler(owner, part, frames);
-            if (handlerResult == -1)
+            result = handler(owner, part, face);
+            if (result == CONTACT_IGNORED)
                 return;
-            if (handlerResult == 0)
+            if (result == CONTACT_PARRIED)
             {
                 CONTACT_LIST_UNLINK(obj, prev, cur, next)
             }
-            if (handlerResult <= 0)
+            if (result <= CONTACT_PARRIED)
                 return;
         }
         else
         {
             if (part == &gWorld->slots[SLOT_MARIO]->body)
-                levelBit = 1;
+                heroBit = 1;
             else
-                levelBit = 2;
-            if (gWorld->flags.heroDone & levelBit)
+                heroBit = 2;
+            if (gWorld->flags.heroDone & heroBit)
                 return;
-            handlerResult = handler(owner, part, frames);
-            if (handlerResult == -1)
+            result = handler(owner, part, face);
+            if (result == CONTACT_IGNORED)
                 return;
-            if (handlerResult == 0)
+            if (result == CONTACT_PARRIED)
             {
                 CONTACT_LIST_UNLINK(obj, prev, cur, next)
-                gWorld->flags.heroDone |= levelBit;
+                gWorld->flags.heroDone |= heroBit;
             }
-            if (handlerResult <= 0)
+            if (result <= CONTACT_PARRIED)
             {
-                if (frames != 3)
+                if (face != FACE_TOP)
                     return;
                 if (part->dhStep > -0x30)
                     part->dhStep = -0x30;
@@ -890,8 +889,8 @@ void contact_check_hero(struct Actor *obj, struct Actor *part)
             }
         }
     }
-    if (owner->handlers[0] != NULL)
-        owner->handlers[0](owner, &part->part->body, frames);
+    if (owner->handlers[CONTACT_BODY] != NULL)
+        owner->handlers[CONTACT_BODY](owner, &part->part->body, face);
 }
 
 /* The same for a bro's tool, like his hammer. Returns 1 when the tool's handler ran and the object left
@@ -903,9 +902,9 @@ s32 contact_check_tool(struct Actor *obj, struct Actor *part)
     struct Actor *prev;
     struct Actor *next;
     ContactHandler handler;
-    s32 kind;
+    s32 face;
 
-    if (part->touchFlags.contact != 0)
+    if (part->touchFlags.contact != CONTACT_BODY)
     {
         if (obj->state == hitbox_follow)
             owner = obj->child;
@@ -914,12 +913,12 @@ s32 contact_check_tool(struct Actor *obj, struct Actor *part)
         handler = owner->handlers[part->touchFlags.contact];
         if (handler != NULL)
         {
-            kind = actors_touch(obj, part);
-            if (kind != 0)
+            face = actors_touch(obj, part);
+            if (face != FACE_NONE)
             {
                 if (owner != obj)
                     owner->onHit = NULL;
-                if (handler(owner, part, kind) == 0)
+                if (handler(owner, part, face) == CONTACT_PARRIED)
                 {
                     CONTACT_LIST_UNLINK(obj, prev, cur, next)
                     return 1;
@@ -1400,75 +1399,83 @@ u16 bros_move_count_perfect(void)
     count = 0;
     if (gWorld->active->id == PART_ID_MARIO)
     {
-        switch (gWorld->lastPick[1][0])
+        switch (gWorld->lastPick[LIST_BROS][PARTY_MARIO])
         {
-        case 0:
-            count = var_count_up(counterIds[0] + VAR16_FIRST);
+        case MARIO_SPLASH_BROS:
+            count = var_count_up(counterIds[BROS_SPLASH] + VAR16_FIRST);
             break;
-        case 1:
-            count = var_count_up(counterIds[1] + VAR16_FIRST);
+        case MARIO_SWING_BROS:
+            count = var_count_up(counterIds[BROS_SWING] + VAR16_FIRST);
             break;
-        case 3:
-            count = var_count_up(counterIds[2] + VAR16_FIRST);
+        case MARIO_CHOPPER_BROS:
+            count = var_count_up(counterIds[BROS_CHOPPER] + VAR16_FIRST);
             break;
-        case 6:
-            count = var_count_up(counterIds[3] + VAR16_FIRST);
+        case MARIO_FIRE_BROS:
+            count = var_count_up(counterIds[BROS_FIRE] + VAR16_FIRST);
             break;
         }
     }
     else
     {
-        switch (gWorld->lastPick[1][1])
+        switch (gWorld->lastPick[LIST_BROS][PARTY_LUIGI])
         {
-        case 0:
-            count = var_count_up(counterIds[4] + VAR16_FIRST);
+        case LUIGI_BOUNCE_BROS:
+            count = var_count_up(counterIds[BROS_BOUNCE] + VAR16_FIRST);
             break;
-        case 3:
-            count = var_count_up(counterIds[5] + VAR16_FIRST);
+        case LUIGI_KNOCKBACK_BROS:
+            count = var_count_up(counterIds[BROS_KNOCKBACK] + VAR16_FIRST);
             break;
-        case 4:
-            count = var_count_up(counterIds[6] + VAR16_FIRST);
+        case LUIGI_CYCLONE_BROS:
+            count = var_count_up(counterIds[BROS_CYCLONE] + VAR16_FIRST);
             break;
-        case 6:
-            count = var_count_up(counterIds[7] + VAR16_FIRST);
+        case LUIGI_THUNDER_BROS:
+            count = var_count_up(counterIds[BROS_THUNDER] + VAR16_FIRST);
             break;
         }
     }
-    if (!test_flag(gGameVars->roomFlags, NULL, 0x22F))
+    if (!test_flag(gGameVars->roomFlags, NULL, FLAG_ADVANCED_HINTS))
         return 0;
     if (gWorld->active->id == PART_ID_MARIO)
     {
-        switch (gWorld->lastPick[1][0])
+        switch (gWorld->lastPick[LIST_BROS][PARTY_MARIO])
         {
-        case 0:
-            HINT_IF_DUE(0, gParty->bros[0].hintJump, (gParty->bros[0].advancedJump & 1), 1)
+        case MARIO_SPLASH_BROS:
+            HINT_IF_DUE(BROS_SPLASH, gParty->bros[PARTY_MARIO].hintJump,
+                        (gParty->bros[PARTY_MARIO].advancedJump & 1), 1)
             break;
-        case 1:
-            HINT_IF_DUE(1, gParty->bros[0].hintJump, (gParty->bros[0].advancedJump & 2), 2)
+        case MARIO_SWING_BROS:
+            HINT_IF_DUE(BROS_SWING, gParty->bros[PARTY_MARIO].hintJump,
+                        (gParty->bros[PARTY_MARIO].advancedJump & 2), 2)
             break;
-        case 3:
-            HINT_IF_DUE(2, gParty->bros[0].hintHammer, flags_test(gParty->bros[0].advancedHammer, 1), 1)
+        case MARIO_CHOPPER_BROS:
+            HINT_IF_DUE(BROS_CHOPPER, gParty->bros[PARTY_MARIO].hintHammer,
+                        flags_test(gParty->bros[PARTY_MARIO].advancedHammer, 1), 1)
             break;
-        case 6:
-            HINT_IF_DUE(3, gParty->bros[0].hintHand, flags_test(gParty->bros[0].advancedHand, 1), 1)
+        case MARIO_FIRE_BROS:
+            HINT_IF_DUE(BROS_FIRE, gParty->bros[PARTY_MARIO].hintHand,
+                        flags_test(gParty->bros[PARTY_MARIO].advancedHand, 1), 1)
             break;
         }
     }
     else
     {
-        switch (gWorld->lastPick[1][1])
+        switch (gWorld->lastPick[LIST_BROS][PARTY_LUIGI])
         {
-        case 0:
-            HINT_IF_DUE(4, gParty->bros[1].hintJump, (gParty->bros[1].advancedJump & 1), 1)
+        case LUIGI_BOUNCE_BROS:
+            HINT_IF_DUE(BROS_BOUNCE, gParty->bros[PARTY_LUIGI].hintJump,
+                        (gParty->bros[PARTY_LUIGI].advancedJump & 1), 1)
             break;
-        case 3:
-            HINT_IF_DUE(5, gParty->bros[1].hintHammer, flags_test(gParty->bros[1].advancedHammer, 1), 1)
+        case LUIGI_KNOCKBACK_BROS:
+            HINT_IF_DUE(BROS_KNOCKBACK, gParty->bros[PARTY_LUIGI].hintHammer,
+                        flags_test(gParty->bros[PARTY_LUIGI].advancedHammer, 1), 1)
             break;
-        case 4:
-            HINT_IF_DUE(6, gParty->bros[1].hintHammer, flags_test(gParty->bros[1].advancedHammer, 2), 2)
+        case LUIGI_CYCLONE_BROS:
+            HINT_IF_DUE(BROS_CYCLONE, gParty->bros[PARTY_LUIGI].hintHammer,
+                        flags_test(gParty->bros[PARTY_LUIGI].advancedHammer, 2), 2)
             break;
-        case 6:
-            HINT_IF_DUE(7, gParty->bros[1].hintHand, flags_test(gParty->bros[1].advancedHand, 1), 1)
+        case LUIGI_THUNDER_BROS:
+            HINT_IF_DUE(BROS_THUNDER, gParty->bros[PARTY_LUIGI].hintHand,
+                        flags_test(gParty->bros[PARTY_LUIGI].advancedHand, 1), 1)
             break;
         }
     }

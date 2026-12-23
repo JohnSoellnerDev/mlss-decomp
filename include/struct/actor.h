@@ -802,9 +802,9 @@ union ActorWork
 
 struct Actor;
 
-/* What obj does when it touches partner; kind: how (actors_touch). Returns 0 when obj is to leave the
- * list of active objects, -1 when nothing else is to happen; else handlers[0] runs, too. */
-typedef s32 (*ContactHandler)(struct Actor *obj, struct Actor *partner, s32 kind);
+/* What obj does when it touches partner; face: where (enum ContactFace). Returns enum
+ * ContactResult, which only counts for a jump and a hammer. */
+typedef s32 (*ContactHandler)(struct Actor *obj, struct Actor *partner, s32 face);
 
 /* A battle object (0xD0 bytes): positions are 8.8 fixed point, Z is the height. */
 struct Actor

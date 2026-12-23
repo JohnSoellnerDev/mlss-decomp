@@ -332,12 +332,12 @@ void wiggler_wave_start_draw(struct Actor *self)
     self->state = wiggler_stamp_end;
 }
 
-s32 wiggler_part_contact_jump(struct Actor *body, struct Actor *partner, s32 kind)
+s32 wiggler_part_contact_jump(struct Actor *body, struct Actor *partner, s32 face)
 {
     u32 found;
 
     body->savedState = body->state;
-    found = enemy_hit_by_jump(body, partner, kind);
+    found = enemy_hit_by_jump(body, partner, face);
     if (found == 0)
         body->state = wiggler_hurt_run;
     return found;

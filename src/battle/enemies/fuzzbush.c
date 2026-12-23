@@ -145,9 +145,9 @@ void burr_fly(struct Actor *obj)
     }
 }
 
-s32 burr_touch(struct Actor *obj, struct Actor *other, s32 kind)
+s32 burr_touch(struct Actor *obj, struct Actor *other, s32 face)
 {
-    enemy_attack_hit(obj, other, 0xFF);
+    enemy_attack_hit(obj, other, FACE_UNKNOWN);
     effect_spawn_at(EFFECT_BURR_BURSTS, BASE_PX(obj), obj);
     actor_release(obj);
     return 0;

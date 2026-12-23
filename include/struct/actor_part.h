@@ -15,7 +15,8 @@
 /* ActorPart.attackFlags */
 struct ActorPartAttackFlags
 {
-    u8 attack : 5; /* entry of template->attacks it was attached to last (enemy_start_attack) */
+    u8 attack : 5; /* entry of template->attacks it was attached to last (enemy_start_attack); of a hero: enum
+                    * SoloAttack, HERO_ATTACK_BROS or HERO_ATTACK_ITEM */
     u8 untargetable : 1; /* can't be picked as a target */
     u8 flip : 1; /* the sprite is mirrored (place_part_in_slot) */
     u8 hadTurn : 1; /* has had its turn in this round (turn_next_battler) */

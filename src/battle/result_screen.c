@@ -378,7 +378,7 @@ void result_counts_start(struct TaskNode *owner)
     owner->fn = result_count_up;
 }
 
-/* The bro shows the victory pose of his last attack: 1 jump, 2 hammer, 3 hand (World.attackKinds). */
+/* The bro shows the victory pose of his last attack (World.attackKinds). */
 void result_bro_pose(struct ActorPart *bro)
 {
     u32 action;
@@ -387,12 +387,12 @@ void result_bro_pose(struct ActorPart *bro)
         return;
     if (bro->body.mode.side != SIDE_HERO)
         return;
-    action = gWorld->attackKinds & 3;
+    action = ATTACK_KIND_OF_MARIO(gWorld->attackKinds);
     if (action == 0)
     {
-        action = (gWorld->attackKinds >> 2) & 3;
+        action = ATTACK_KIND_OF_LUIGI(gWorld->attackKinds);
         if (action == 0)
-            action = 1;
+            action = ATTACK_KIND_JUMP;
     }
     bro_pose(bro, action);
     bro->body.sprite->flags.mode = ANIM_HOLD_LAST;

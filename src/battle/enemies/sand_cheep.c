@@ -158,9 +158,9 @@ void sand_cheep_leap_fly(struct Actor *obj)
     }
 }
 
-s32 sand_cheep_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 sand_cheep_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    u32 status = hammer_contact_check(obj, partner, kind);
+    u32 status = hammer_contact_check(obj, partner, face);
 
     if (status != 0)
         return status;
@@ -169,7 +169,7 @@ s32 sand_cheep_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
     sprite_set_action(obj, SAND_CHEEP_LEAP_IS_HIT, 0, 0);
     obj->targetX = 30; /* frames */
     obj->state = sand_cheep_hit_wait;
-    return 0;
+    return CONTACT_PARRIED;
 }
 
 void sharkbone_bite_open(struct Actor *obj)
@@ -271,9 +271,9 @@ void sand_fish_start(struct Actor *obj)
     }
 }
 
-s32 sharkbone_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 sharkbone_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    u32 result = enemy_hit_by_jump(obj, partner, kind);
+    u32 result = enemy_hit_by_jump(obj, partner, face);
 
     if (result == 0)
     {

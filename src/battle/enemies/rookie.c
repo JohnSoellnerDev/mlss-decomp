@@ -373,11 +373,11 @@ void afterimage_task(struct TaskNode *task)
     }
 }
 
-s32 ghost_hammer_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 ghost_hammer_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    u32 missed = hammer_contact_check(obj, partner, kind);
+    u32 missed = hammer_contact_check(obj, partner, face);
 
-    if (missed == 0)
+    if (missed == CONTACT_PARRIED)
     {
         obj->u.dx = -obj->u.dx / 2;
         obj->dy = 0;
@@ -432,11 +432,11 @@ void trail_hammer_deflected(struct Actor *obj)
     knocked_shot_fall(obj);
 }
 
-s32 trail_hammer_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 trail_hammer_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    u32 missed = hammer_contact_check(obj, partner, kind);
+    u32 missed = hammer_contact_check(obj, partner, face);
 
-    if (missed == 0)
+    if (missed == CONTACT_PARRIED)
     {
         obj->u.dx = -obj->u.dx / 2;
         obj->dy = 0;

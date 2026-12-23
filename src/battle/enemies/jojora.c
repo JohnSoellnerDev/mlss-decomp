@@ -105,7 +105,7 @@ void jojora_breath_end(struct Actor *obj)
                 if (attachment->sprite->scaleY == 0x100)
                 {
                     effect_spawn_at(EFFECT_ICE_BREAKS, BASE_PX(attachment), hero);
-                    enemy_attack_hit(obj, hero, 0xFF);
+                    enemy_attack_hit(obj, hero, FACE_UNKNOWN);
                 }
                 else
                 {

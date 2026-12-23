@@ -288,7 +288,7 @@ void piranha_bean_boomerang_start(struct Actor *obj)
     if (is_unpacking() == 0)
     {
         sprite_set_action(obj, PIRANHA_BEAN_LOOKS_UP, 0, 0);
-        obj->state = piranha_bean_boomerang_chew;
+        obj->state = piranha_bean_boomerang_gape;
     }
 }
 
@@ -301,13 +301,13 @@ void piranha_bean_spit_start(struct Actor *obj)
     }
 }
 
-void piranha_bean_boomerang_chew(struct Actor *obj)
+void piranha_bean_boomerang_gape(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, PIRANHA_BEAN_GAPES, 0, 0);
         obj->timer = 0x3C;
-        obj->state = piranha_bean_boomerang_chewing;
+        obj->state = piranha_bean_boomerang_gaping;
     }
 }
 
@@ -322,7 +322,7 @@ void piranha_bean_spit_aim(struct Actor *obj)
     }
 }
 
-void piranha_bean_boomerang_chewing(struct Actor *obj)
+void piranha_bean_boomerang_gaping(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {

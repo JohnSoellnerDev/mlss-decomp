@@ -228,15 +228,15 @@ void hermie_shot_fly(struct Actor *obj)
         actor_release(obj);
 }
 
-s32 hermie_shot_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 hermie_shot_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    return smash_shot(obj, partner, kind, EFFECT_HERMIE_SHOT_SMASHED);
+    return smash_shot(obj, partner, face, EFFECT_HERMIE_SHOT_SMASHED);
 }
 
-s32 hermie_shot_touch(struct Actor *obj, struct Actor *other, s32 kind)
+s32 hermie_shot_touch(struct Actor *obj, struct Actor *other, s32 face)
 {
     effect_spawn_at(EFFECT_HERMIE_SHOT_HITS, BASE_PX(obj), obj);
-    enemy_attack_hit(obj, other, 0xFF);
+    enemy_attack_hit(obj, other, FACE_UNKNOWN);
     actor_release(obj);
     return 0;
 }
@@ -259,13 +259,13 @@ void hermie_spit_next(struct Actor *obj)
 }
 
 /* The damage goes to the claw's own body. */
-s32 hermie_claw_hit_by_jump(struct Actor *obj, struct Actor *other, s32 kind)
+s32 hermie_claw_hit_by_jump(struct Actor *obj, struct Actor *other, s32 face)
 {
     struct ActorPart *part;
     struct Actor *claw;
-    u32 contact = jump_contact_check(obj, other, kind);
+    u32 contact = jump_contact_check(obj, other, face);
 
-    if (contact != 0)
+    if (contact != CONTACT_PARRIED)
         return contact;
     if (obj->work.turn.side == CLAW_FAR)
         part = gWorld->slots[2];
@@ -273,13 +273,13 @@ s32 hermie_claw_hit_by_jump(struct Actor *obj, struct Actor *other, s32 kind)
         part = gWorld->slots[1];
     claw = &part->body;
     bro_attack_hit(other, claw, TO_PIXELS(claw->posX), TO_PIXELS(claw->posZ), HIT_BY(other) | HIT_COUNTER);
-    return 0;
+    return CONTACT_PARRIED;
 }
 
-s32 hermie_claw_touch(struct Actor *obj, struct Actor *other, s32 kind)
+s32 hermie_claw_touch(struct Actor *obj, struct Actor *other, s32 face)
 {
     obj->work.turn.time = 1;
-    enemy_attack_hit(obj, other, 0xFF);
+    enemy_attack_hit(obj, other, FACE_UNKNOWN);
     return 0;
 }
 

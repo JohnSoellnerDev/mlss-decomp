@@ -7,7 +7,7 @@ struct Actor;
 
 void fuzzbush_throw_release(struct Actor *obj);
 void burr_fly(struct Actor *obj);
-s32 burr_touch(struct Actor *obj, struct Actor *other, s32 kind);
+s32 burr_touch(struct Actor *obj, struct Actor *other, s32 face);
 void fuzzbush_throw_recover(struct Actor *obj);
 u32 fuzzbush_throw_other_first(struct Actor *obj);
 u32 fuzzbush_throw(struct Actor *obj);

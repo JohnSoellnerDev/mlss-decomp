@@ -23,8 +23,8 @@ void parabeanie_swoop_approach(struct Actor *obj);
 void parabeanie_dash_descend(struct Actor *obj);
 void parabeanie_swoop_aim(struct Actor *obj);
 void parabeanie_dash_land(struct Actor *obj);
-s32 parabeanie_dash_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind);
-s32 parabeanie_dash_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind);
-s32 parabeanie_dash_touch(struct Actor *obj, struct Actor *partner, s32 kind);
+s32 parabeanie_dash_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face);
+s32 parabeanie_dash_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 face);
+s32 parabeanie_dash_touch(struct Actor *obj, struct Actor *partner, s32 face);
 
 #endif /* GUARD_BATTLE_ENEMIES_PARABEANIE_H */

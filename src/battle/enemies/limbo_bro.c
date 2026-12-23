@@ -129,7 +129,7 @@ void limbo_bro_light_burn(struct Actor *obj)
     struct Actor *target = obj->target;
 
     if (!target->mode.hurt && target->posZ == 0)
-        enemy_attack_hit(obj, target, 0xFF);
+        enemy_attack_hit(obj, target, FACE_UNKNOWN);
     if (!path_advance(obj))
     {
         struct Actor *child = obj->child;
@@ -261,22 +261,22 @@ void limbo_bro_ram_come_back(struct Actor *obj)
 }
 
 /* A contact handler for attacks that a hammer can't stop. */
-s32 contact_no_reaction(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 contact_no_reaction(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    return -1;
+    return CONTACT_IGNORED;
 }
 
 /* A hammer hits him: he goes on in his hurt pose, faster. */
-s32 limbo_bro_ram_on_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 limbo_bro_ram_on_hammer(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    s32 missed = enemy_hit_by_hammer(obj, partner, kind);
+    s32 missed = enemy_hit_by_hammer(obj, partner, face);
 
     if (missed != 0)
         return missed;
     path_set_speed(obj, 0x300);
     sprite_set_action(obj, LIMBO_BRO_IS_HIT, 0, 0);
     obj->motionLeft = missed;
-    return 0;
+    return CONTACT_PARRIED;
 }
 
 void limbo_bro_ram_straighten(struct Actor *obj)

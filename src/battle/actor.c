@@ -397,7 +397,7 @@ void hitbox_follow(struct Actor *obj)
 /* A hero goes home in three hops. */
 void hero_hop_home(struct Actor *obj)
 {
-    s32 action = gHeroPoseSprites[0][1][2];
+    s32 action = gHeroPoseSprites[0][1][HURT_UPWARDS];
     s32 x;
     s32 y;
 
@@ -457,18 +457,18 @@ void hero_drop_back_walk(struct Actor *obj)
 }
 
 /* inlined copy of jump_contact_check (defined further down) */
-static inline s32 query_contact_inline(struct Actor *obj, struct Actor *other, s32 kind)
+static inline s32 query_contact_inline(struct Actor *obj, struct Actor *other, s32 face)
 {
-    if (kind != 3)
-        return 1;
+    if (face != FACE_TOP)
+        return CONTACT_HITS;
     if (obj->mode.side == SIDE_ENEMY && obj->attack != NULL && (obj->attack->openFlags & ATTACK_OPEN) == 0)
-        return 1;
+        return CONTACT_HITS;
     play_sound(SE_STOMP, -1);
     if (other->part->id == PART_ID_MARIO)
-        gWorld->attackKinds = 1;
+        gWorld->attackKinds = MARIO_ATTACKS(ATTACK_KIND_JUMP);
     if (other->part->id == PART_ID_LUIGI)
-        gWorld->attackKinds = 4;
-    return 0;
+        gWorld->attackKinds = LUIGI_ATTACKS(ATTACK_KIND_JUMP);
+    return CONTACT_PARRIED;
 }
 
 /* found: whether actor is one of the objects attached to part */
@@ -488,9 +488,9 @@ static inline s32 query_contact_inline(struct Actor *obj, struct Actor *other, s
 
 /* Contact handler of an attack that can be jumped on: the enemy takes the counter hit and breaks off its
  * attack. */
-s32 enemy_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 enemy_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    s32 result = query_contact_inline(obj, partner, kind);
+    s32 result = query_contact_inline(obj, partner, face);
     struct ActorPart *part;
     u8 found;
 
@@ -503,28 +503,28 @@ s32 enemy_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
         return result;
     part = obj->part;
     if (part == NULL)
-        return 0;
+        return CONTACT_PARRIED;
     found = false;
     if (obj != &part->body)
     {
         FIND_PART_CHILD(found, part, obj);
         if (!found)
-            return 0;
+            return CONTACT_PARRIED;
     }
     obj->motionLeft = 0;
     if (gWorld->dodge == DODGE_JUMP)
     {
         obj->state = enemy_go_home_when_standing;
-        return 0;
+        return CONTACT_PARRIED;
     }
     obj->target = partner;
     shell_start_bouncing(obj);
-    return -1;
+    return CONTACT_IGNORED;
 }
 
 /* Whether a hero's hammer (partner) hits obj: only in the half circle in front of
- * it. 0: yes, 1: not a hammer, -1: missed. */
-s32 hammer_contact_check(struct Actor *obj, struct Actor *partner, s32 kind)
+ * it (else CONTACT_IGNORED). */
+s32 hammer_contact_check(struct Actor *obj, struct Actor *partner, s32 face)
 {
     s32 partnerX;
     s32 partnerH;
@@ -534,7 +534,7 @@ s32 hammer_contact_check(struct Actor *obj, struct Actor *partner, s32 kind)
     s32 facing;
 
     if (partner != partner->part->body.child)
-        return 1;
+        return CONTACT_HITS;
     partnerX = TO_PIXELS(partner->posX);
     partnerH = TO_PIXELS(-partner->posZ);
     objX = TO_PIXELS(obj->posX);
@@ -547,13 +547,13 @@ s32 hammer_contact_check(struct Actor *obj, struct Actor *partner, s32 kind)
     if (angle < facing)
         angle += 0xFFFF;
     if (angle - facing > 0x8000)
-        return -1;
+        return CONTACT_IGNORED;
     play_sound(SE_HAMMER_HIT, -1);
     if (partner->part->id == PART_ID_MARIO)
-        gWorld->attackKinds = 1;
+        gWorld->attackKinds = MARIO_ATTACKS(ATTACK_KIND_JUMP);
     if (partner->part->id == PART_ID_LUIGI)
-        gWorld->attackKinds = 4;
-    return 0;
+        gWorld->attackKinds = LUIGI_ATTACKS(ATTACK_KIND_JUMP);
+    return CONTACT_PARRIED;
 }
 
 /* The sprite drawn in front of all others of an enemy that consists of several. */
@@ -692,12 +692,12 @@ s32 attack_routine_none(struct Actor *obj)
 }
 
 /* Contact handler of an attack that can be hit back with the hammer. */
-s32 enemy_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 enemy_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    s32 result = hammer_contact_check(obj, partner, kind);
+    s32 result = hammer_contact_check(obj, partner, face);
     struct ActorPart *part;
 
-    if (result != 0)
+    if (result != CONTACT_PARRIED)
         return result;
     result = bro_attack_hit(partner, obj, 0, 0,
                             partner->part->id == PART_ID_MARIO ? HIT_MARIO | HIT_COUNTER_HAMMER
@@ -713,27 +713,27 @@ s32 enemy_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
         {
             FIND_PART_CHILD(found, part, obj);
             if (!found)
-                return 0;
+                return CONTACT_PARRIED;
         }
         obj->motionLeft = 0;
         obj->state = enemy_go_home_when_standing;
     }
-    return 0;
+    return CONTACT_PARRIED;
 }
 
-/* Whether a hero comes down on obj (kind 3) while obj's attack can be jumped on. 0: yes, 1: no. */
-u32 jump_contact_check(struct Actor *obj, struct Actor *other, u32 kind)
+/* Whether a hero comes down on obj while obj's attack can be jumped on. */
+u32 jump_contact_check(struct Actor *obj, struct Actor *other, u32 face)
 {
-    if (kind != 3)
-        return 1;
+    if (face != FACE_TOP)
+        return CONTACT_HITS;
     if (obj->mode.side == SIDE_ENEMY && obj->attack != NULL && (obj->attack->openFlags & ATTACK_OPEN) == 0)
-        return 1;
+        return CONTACT_HITS;
     play_sound(SE_STOMP, -1);
     if (other->part->id == PART_ID_MARIO)
-        gWorld->attackKinds = 1;
+        gWorld->attackKinds = MARIO_ATTACKS(ATTACK_KIND_JUMP);
     if (other->part->id == PART_ID_LUIGI)
-        gWorld->attackKinds = 4;
-    return 0;
+        gWorld->attackKinds = LUIGI_ATTACKS(ATTACK_KIND_JUMP);
+    return CONTACT_PARRIED;
 }
 
 /* The hero on top of the other falls off backwards and lands on the ground. */
@@ -741,7 +741,7 @@ void hero_drop_back(struct Actor *obj)
 {
     path_set_end(obj, TO_PIXELS(obj->baseX) - 0x40, TO_PIXELS(obj->baseY), 0, 0x100);
     path_set_jump(obj, PIXELS(7), TO_PIXELS(obj->baseZ) + 0x18);
-    sprite_set_action(obj, 0, gHeroPoseSprites[0][0][0] + ~obj->part->id, 0);
+    sprite_set_action(obj, 0, gHeroPoseSprites[0][0][HURT_BACKWARDS] + ~obj->part->id, 0);
     obj->sprite->flags.hold = 1;
     obj->state = hero_drop_back_land;
 }

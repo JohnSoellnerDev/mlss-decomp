@@ -67,15 +67,15 @@ static inline void knocked_shot_fall(struct Actor *obj)
     }
 
 /* A hammer breaks the shot. Returns what hammer_contact_check does. */
-static inline s32 smash_shot(struct Actor *obj, struct Actor *partner, s32 kind, u32 effect)
+static inline s32 smash_shot(struct Actor *obj, struct Actor *partner, s32 face, u32 effect)
 {
-    u32 missed = hammer_contact_check(obj, partner, kind);
+    u32 missed = hammer_contact_check(obj, partner, face);
 
-    if (missed != 0)
+    if (missed != CONTACT_PARRIED)
         return missed;
     effect_spawn_at(effect, BASE_PX(obj), obj);
     actor_release(obj);
-    return 0;
+    return CONTACT_PARRIED;
 }
 
 /* A shot drops off the screen; dh is how far it has fallen in this frame, dx its speed to the left. */

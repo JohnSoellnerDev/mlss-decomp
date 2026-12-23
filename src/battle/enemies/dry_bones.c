@@ -76,11 +76,11 @@ void thrown_head_fly(struct Actor *obj)
     DRY_BONES_HEAD_FLY(obj, DRY_BONES_CATCHES_HEAD, dry_bones_toss_head_end);
 }
 
-s32 thrown_head_hit_by_jump(struct Actor *target, struct Actor *attacker, s32 kind)
+s32 thrown_head_hit_by_jump(struct Actor *target, struct Actor *attacker, s32 face)
 {
-    s32 contact = jump_contact_check(target, attacker, kind);
+    s32 contact = jump_contact_check(target, attacker, face);
 
-    if (contact == 0)
+    if (contact == CONTACT_PARRIED)
     {
         s32 damage = counter_damage(attacker, target, attacker->part->damageScale);
 
@@ -91,11 +91,11 @@ s32 thrown_head_hit_by_jump(struct Actor *target, struct Actor *attacker, s32 ki
     return contact;
 }
 
-s32 thrown_head_hit_by_hammer(struct Actor *obj, struct Actor *other, s32 kind)
+s32 thrown_head_hit_by_hammer(struct Actor *obj, struct Actor *other, s32 face)
 {
-    s32 missed = hammer_contact_check(obj, other, kind);
+    s32 missed = hammer_contact_check(obj, other, face);
 
-    if (missed == 0)
+    if (missed == CONTACT_PARRIED)
     {
         s32 damage = counter_damage(other, obj, other->part->damageScale);
 

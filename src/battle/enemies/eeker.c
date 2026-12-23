@@ -252,14 +252,14 @@ void eeker_lunge_arrive(struct Actor *obj)
     }
 }
 
-s32 eeker_drop_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 eeker_drop_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    return smash_shot(obj, partner, kind, EFFECT_EEKER_DROP_BURSTS);
+    return smash_shot(obj, partner, face, EFFECT_EEKER_DROP_BURSTS);
 }
 
-s32 eeker_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 eeker_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    u32 result = enemy_hit_by_hammer(obj, partner, kind);
+    u32 result = enemy_hit_by_hammer(obj, partner, face);
 
     if (result != 0)
         return result;
@@ -268,7 +268,7 @@ s32 eeker_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
     sprite_set_action(obj, EEKER_IS_HIT, 0, 0);
     obj->timer = 8;
     obj->state = eeker_hit_wait;
-    return 0;
+    return CONTACT_PARRIED;
 }
 
 void eeker_lob_ready(struct Actor *obj)

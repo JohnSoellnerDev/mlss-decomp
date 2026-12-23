@@ -778,9 +778,9 @@ void ring_ball_vanish(struct Actor *obj)
         actor_release(obj);
 }
 
-s32 ring_ball_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 ring_ball_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    return smash_shot(obj, partner, kind, EFFECT_RING_ORB_BREAKS);
+    return smash_shot(obj, partner, face, EFFECT_RING_ORB_BREAKS);
 }
 
 void fawful_ring_close(struct Actor *obj)
@@ -838,9 +838,9 @@ void fawful_dive_crash(struct Actor *obj)
     }
 }
 
-s32 fawful_dive_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 fawful_dive_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    u32 lookup = hammer_contact_check(obj, partner, kind);
+    u32 lookup = hammer_contact_check(obj, partner, face);
     u32 result;
 
     if (lookup == 0)
@@ -867,22 +867,22 @@ void fawful_dive_in_air(struct Actor *obj)
     }
 }
 
-s32 fawful_ball_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 fawful_ball_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    u32 missed = hammer_contact_check(obj, partner, kind);
+    u32 missed = hammer_contact_check(obj, partner, face);
 
-    if (missed != 0)
+    if (missed != CONTACT_PARRIED)
         return missed;
     obj->state = fawful_ball_thrown_back;
     play_sound(SE_SHOT_BURST, -1);
-    return 0;
+    return CONTACT_PARRIED;
 }
 
-s32 fawful_ball_touch(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 fawful_ball_touch(struct Actor *obj, struct Actor *partner, s32 face)
 {
     play_sound(SE_SHOT_BURST, -1);
     effect_spawn_at(EFFECT_BALL_BURST, HOME_PX(obj->target->part), obj);
-    enemy_attack_hit(obj, obj->target, 0xFF);
+    enemy_attack_hit(obj, obj->target, FACE_UNKNOWN);
     obj->state = NULL;
     actor_release(obj);
     return 0;

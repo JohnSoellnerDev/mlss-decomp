@@ -134,7 +134,7 @@ void sniper_bill_fire_launch(struct Actor *obj)
         gun->onEnd = actor_end_attack;
         share_attack(gun, obj);
         gun->drawGroup = obj->drawGroup;
-        gun->state = sniper_bill_flame_wait;
+        gun->state = sniper_bill_gun_wait;
         obj->timer = 0;
         play_sound(SE_ENEMY_FIRE, -1);
         obj->state = sniper_bill_fire_fly;
@@ -200,26 +200,26 @@ void sniper_shot_fly_slow(struct Actor *obj)
     SNIPER_SHOT_FLY(obj, 4);
 }
 
-s32 sniper_shot_hit_by_jump(struct Actor *obj, struct Actor *other, s32 kind)
+s32 sniper_shot_hit_by_jump(struct Actor *obj, struct Actor *other, s32 face)
 {
-    s32 contact = jump_contact_check(obj, other, kind);
+    s32 contact = jump_contact_check(obj, other, face);
 
-    if (contact != 0)
+    if (contact != CONTACT_PARRIED)
         return contact;
     obj->u.dx /= 2;
     obj->dy = 0;
     obj->dh = 0;
     sprite_set_action(obj, SNIPER_SHOT_IS_HIT, 0, 0);
     obj->state = sniper_shot_fall;
-    return 0;
+    return CONTACT_PARRIED;
 }
 
 /* A jump on the flying Bill sends it home at once. */
-s32 sniper_bill_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 sniper_bill_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    s32 missed = jump_contact_check(obj);
+    s32 missed = jump_contact_check(obj, partner, face);
 
-    if (missed != 0)
+    if (missed != CONTACT_PARRIED)
         return missed;
     contact_list_remove(obj);
     obj->sprite->oam.flipX = 0;
@@ -231,11 +231,11 @@ s32 sniper_bill_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
     start_motion(obj);
     sprite_set_action(obj, SNIPER_BILL_WALKS_HOME, 0, 0);
     obj->state = sniper_bill_fire_stomped;
-    return 0;
+    return CONTACT_PARRIED;
 }
 
 /* The gun stands there until the Bill is back in it (its dh is 0 then). */
-void sniper_bill_flame_wait(struct Actor *obj)
+void sniper_bill_gun_wait(struct Actor *obj)
 {
     if (obj->part->body.dh == 0)
         actor_release(obj);

@@ -10,7 +10,7 @@ void yoyo_string_update(struct Actor *obj);
 void yoyo_start(struct Actor *obj);
 void yo_bro_yoyo_catch(struct Actor *obj);
 u32 yo_bro_yoyo_start(struct Actor *obj);
-s32 yoyo_on_jump(struct Actor *obj, struct Actor *partner, s32 kind);
+s32 yoyo_on_jump(struct Actor *obj, struct Actor *partner, s32 face);
 void yoyo_fly(struct Actor *obj);
 void yo_bro_yoyo_feint(struct Actor *obj);
 void yo_bro_yoyo_end(struct Actor *obj);

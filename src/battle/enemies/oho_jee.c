@@ -226,9 +226,9 @@ void oho_jee_round_arrive(struct Actor *obj)
     }
 }
 
-s32 oho_jee_circle_touch(struct Actor *obj, struct Actor *bro, s32 kind)
+s32 oho_jee_circle_touch(struct Actor *obj, struct Actor *bro, s32 face)
 {
-    enemy_attack_hit(obj, bro, 0xFF);
+    enemy_attack_hit(obj, bro, FACE_UNKNOWN);
     obj->state = oho_jee_circle_run;
     return 0;
 }
@@ -323,9 +323,9 @@ void oho_jee_circle_hop_up(struct Actor *obj)
     obj->state = oho_jee_circle_hop_down;
 }
 
-s32 oho_jee_round_touch(struct Actor *obj, struct Actor *bro, s32 kind)
+s32 oho_jee_round_touch(struct Actor *obj, struct Actor *bro, s32 face)
 {
-    enemy_attack_hit(obj, bro, 0xFF);
+    enemy_attack_hit(obj, bro, FACE_UNKNOWN);
     switch (obj->work.sway.step)
     {
     case 0:

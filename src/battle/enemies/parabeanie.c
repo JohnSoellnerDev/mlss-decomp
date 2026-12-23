@@ -198,20 +198,20 @@ void parabeanie_dash_land(struct Actor *obj)
     }
 }
 
-s32 parabeanie_dash_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 parabeanie_dash_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
 {
     sound_stop_song(SE_ENEMY_RUN);
-    return enemy_hit_by_hammer(obj, partner, kind);
+    return enemy_hit_by_hammer(obj, partner, face);
 }
 
-s32 parabeanie_dash_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 parabeanie_dash_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 face)
 {
     sound_stop_song(SE_ENEMY_RUN);
-    return enemy_hit_by_jump(obj, partner, kind);
+    return enemy_hit_by_jump(obj, partner, face);
 }
 
-s32 parabeanie_dash_touch(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 parabeanie_dash_touch(struct Actor *obj, struct Actor *partner, s32 face)
 {
     sound_stop_song(SE_ENEMY_RUN);
-    return enemy_attack_hit(obj, partner, kind);
+    return enemy_attack_hit(obj, partner, face);
 }

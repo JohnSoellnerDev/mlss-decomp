@@ -1,5 +1,5 @@
 /* Attack of the Gunner Guy, whose mouth is a cannon: a helper comes, pushes him before a hero and loads him, and
- * he fires. The helper is what the names of the functions call the cannon. */
+ * he fires. */
 
 #include "global.h"
 #include "battle/actor.h"
@@ -62,7 +62,7 @@ enum GunnerGuyShot
     SHOT_CANNON_BALL = 1
 };
 
-void gunner_guy_call_cannon(struct Actor *obj)
+void gunner_guy_call_helper(struct Actor *obj)
 {
     struct Actor *helper;
 
@@ -78,18 +78,18 @@ void gunner_guy_call_cannon(struct Actor *obj)
         helper->drawGroup = obj->drawGroup;
         helper->targetX = obj->baseX + PIXELS(34);
         helper->timer = 0;
-        helper->state = cannon_roll_in;
+        helper->state = gunner_helper_arrive;
         if (obj->work.charge.variant == SHOT_BULLET)
             play_sound(SE_ENEMY_RUN, -1);
         else
             play_sound(SE_ENEMY_RUN, -1);
-        obj->state = gunner_guy_wait_cannon;
+        obj->state = gunner_guy_wait_helper;
     }
 }
 
 /* The helper goes off the screen: from here on it is part of the Gunner Guy's pictures. Its timer tells that it
  * has come. */
-void gunner_guy_wait_cannon(struct Actor *obj)
+void gunner_guy_wait_helper(struct Actor *obj)
 {
     if (obj->child->timer != 0)
     {
@@ -210,7 +210,7 @@ void cannon_bullet_fly(struct Actor *obj)
         actor_release(obj);
 }
 
-void cannon_roll_in(struct Actor *obj)
+void gunner_helper_arrive(struct Actor *obj)
 {
     if (obj->timer == 0)
     {
@@ -262,7 +262,7 @@ void gunner_guy_arrive(struct Actor *obj)
 u32 gunner_guy_fire_ball(struct Actor *obj)
 {
     obj->work.charge.variant = SHOT_CANNON_BALL;
-    obj->state = gunner_guy_call_cannon;
+    obj->state = gunner_guy_call_helper;
     return 1;
 }
 
@@ -274,7 +274,7 @@ u32 gunner_guy_fire_bullet(struct Actor *obj)
         obj->work.charge.delay = 2;
         obj->work.charge.speed = 0x30;
     }
-    obj->state = gunner_guy_call_cannon;
+    obj->state = gunner_guy_call_helper;
     return 1;
 }
 
@@ -285,7 +285,7 @@ void gunner_guy_end(struct Actor *obj)
         sprite_set_action(obj, GUNNER_GUY_STANDS, 0, 0);
         obj->child->posX = obj->baseX + PIXELS(34);
         obj->child->posY = obj->baseY;
-        obj->child->state = cannon_roll_out;
+        obj->child->state = gunner_helper_leave;
         obj->state = NULL;
     }
 }
@@ -308,7 +308,7 @@ void gunner_guy_load(struct Actor *obj)
     }
 }
 
-void cannon_roll_out(struct Actor *obj)
+void gunner_helper_leave(struct Actor *obj)
 {
     obj->posX += PIXELS(2);
     if (TO_PIXELS(obj->posX) >= 256)

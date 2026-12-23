@@ -257,7 +257,7 @@ void laser_block_hover(struct Actor *obj)
     }
 }
 
-s32 laser_block_touch(struct Actor *obj, struct Actor *hitter, s32 kind)
+s32 laser_block_touch(struct Actor *obj, struct Actor *hitter, s32 face)
 {
     hitter->dh = 0;
     if (obj->u.dx > 0)
@@ -338,7 +338,7 @@ void sweep_laser_sweep(struct Actor *obj)
                             (toY - fromY) * (gCosineTable[(angle / 0x100) & 0xFF] / 0x40)) /
                            0x2000;
                 if (distance * distance < 64 * 64)
-                    enemy_attack_hit(obj, hero, 0xFF);
+                    enemy_attack_hit(obj, hero, FACE_UNKNOWN);
             }
         }
     }

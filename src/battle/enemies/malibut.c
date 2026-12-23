@@ -135,7 +135,7 @@ void malibut_toss_throw(struct Actor *obj)
         obj->child = shot;
         obj_child_flags(obj, shot, 1);
         SEND_SHOT(shot, obj);
-        shot->handlers[CONTACT_HAMMER] = malibut_ball_hit_by_hammer;
+        shot->handlers[CONTACT_HAMMER] = malibut_pillow_hit_by_hammer;
         shot->drawGroup = obj->drawGroup;
 
         shot->targetX = obj->target->part->homeX + PIXELS(8);
@@ -144,13 +144,13 @@ void malibut_toss_throw(struct Actor *obj)
         ARC_FROM_BASE(shot);
         START_ARC(shot, PIXELS(64), 0x100);
         shot->timer = 0;
-        shot->state = malibut_ball_fly;
+        shot->state = malibut_pillow_fly;
         play_sound(SE_ITEM_THROWN, -1);
         obj->state = malibut_toss_end;
     }
 }
 
-void malibut_ball_fly(struct Actor *shot)
+void malibut_pillow_fly(struct Actor *shot)
 {
     shot->sprite->rotation += ANGLE_TO_SPIN(4);
     FLY_ARC(shot, PIXELS(64));
@@ -158,15 +158,15 @@ void malibut_ball_fly(struct Actor *shot)
         actor_release(shot);
 }
 
-s32 malibut_ball_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 malibut_pillow_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    u32 result = hammer_contact_check(obj, partner, kind);
+    u32 result = hammer_contact_check(obj, partner, face);
 
-    if (result != 0)
+    if (result != CONTACT_PARRIED)
         return result;
     sprite_set_action(obj, PILLOW_UPSIDE_DOWN, 0, 0);
-    obj->state = malibut_ball_knocked_away;
-    return 0;
+    obj->state = malibut_pillow_knocked_away;
+    return CONTACT_PARRIED;
 }
 
 void malibut_toss_end(struct Actor *obj)
@@ -178,24 +178,24 @@ void malibut_toss_end(struct Actor *obj)
     }
 }
 
-s32 malibut_bubble_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 malibut_bubble_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    u32 result = jump_contact_check(obj);
+    u32 result = jump_contact_check(obj, partner, face);
 
-    if (result != 0)
+    if (result != CONTACT_PARRIED)
         return result;
     obj->state = malibut_bubble_sink;
-    return 0;
+    return CONTACT_PARRIED;
 }
 
-s32 malibut_bubble_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 malibut_bubble_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    u32 result = hammer_contact_check(obj, partner, kind);
+    u32 result = hammer_contact_check(obj, partner, face);
 
-    if (result != 0)
+    if (result != CONTACT_PARRIED)
         return result;
     obj->state = malibut_bubble_burst;
-    return 0;
+    return CONTACT_PARRIED;
 }
 
 void malibut_bubble_recover(struct Actor *obj)
@@ -241,7 +241,7 @@ u32 malibut_bubble_small(struct Actor *obj)
     return 1;
 }
 
-void malibut_ball_knocked_away(struct Actor *obj)
+void malibut_pillow_knocked_away(struct Actor *obj)
 {
     obj->posX += PIXELS(2);
     obj->posZ -= 0x380;

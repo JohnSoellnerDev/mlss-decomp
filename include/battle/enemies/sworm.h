@@ -7,7 +7,7 @@ struct Actor;
 
 void sworm_ambush_tunnel(struct Actor *obj);
 void sworm_ambush_burst_out(struct Actor *obj);
-s32 sworm_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind);
+s32 sworm_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 face);
 u32 sworm_ambush(struct Actor *obj);
 u32 sworm_bite(struct Actor *obj);
 u32 sworm_random(struct Actor *obj);
@@ -28,7 +28,7 @@ void sworm_bite_surfaced(struct Actor *obj);
 void sworm_home_surface(struct Actor *obj);
 void sworm_bite_rise(struct Actor *obj);
 void sworm_home_rise(struct Actor *obj);
-s32 sworm_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind);
+s32 sworm_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face);
 void sworm_bite_risen(struct Actor *obj);
 void sworm_home_stand(struct Actor *obj);
 void sworm_bite_stand(struct Actor *obj);

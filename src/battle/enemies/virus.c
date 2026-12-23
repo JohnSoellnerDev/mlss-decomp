@@ -248,14 +248,14 @@ void virus_infect_fly_back(struct Actor *obj)
     }
 }
 
-s32 virus_ignore_touch(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 virus_ignore_touch(struct Actor *obj, struct Actor *partner, s32 face)
 {
     return -1;
 }
 
-s32 virus_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 virus_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    u32 contact = enemy_hit_by_hammer(obj, partner, kind);
+    u32 contact = enemy_hit_by_hammer(obj, partner, face);
 
     if (contact != 0)
         return contact;
@@ -263,7 +263,7 @@ s32 virus_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
     obj->motionLeft = 0;
     obj->targetX = 20; /* frames */
     obj->state = virus_hit_wait;
-    return 0;
+    return CONTACT_PARRIED;
 }
 
 void virus_effect_wait(struct Actor *obj)
@@ -282,7 +282,7 @@ void virus_infect_leave(struct Actor *obj)
         sprite_show(obj->target->sprite);
         sprite_set_action(obj, VIRUS_LEAPS_BACK, 0, 0);
         obj->timer--;
-        enemy_attack_hit(obj, obj->target, 0xFF);
+        enemy_attack_hit(obj, obj->target, FACE_UNKNOWN);
         obj->state = virus_infect_fly_back;
     }
 }

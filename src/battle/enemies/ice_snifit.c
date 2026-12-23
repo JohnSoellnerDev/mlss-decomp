@@ -173,20 +173,20 @@ void ice_snifit_shoot_next(struct Actor *obj)
     }
 }
 
-s32 ice_shot_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 ice_shot_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    u32 result = jump_contact_check(obj, partner, kind);
+    u32 result = jump_contact_check(obj, partner, face);
 
-    if (result != 0)
+    if (result != CONTACT_PARRIED)
         return result;
     obj->state = ice_shot_fall;
     effect_spawn_at(EFFECT_ICE_SHOT_STOMPED, BASE_PX(obj), obj);
-    return 0;
+    return CONTACT_PARRIED;
 }
 
-s32 ice_shot_touch(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 ice_shot_touch(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    enemy_attack_hit(obj, obj->target, 0xFF);
+    enemy_attack_hit(obj, obj->target, FACE_UNKNOWN);
     obj->state = ice_shot_burst;
     return 0;
 }
@@ -208,13 +208,13 @@ void ice_snifit_shoot_arrive(struct Actor *obj)
     }
 }
 
-s32 ice_block_hit_by_hammer(struct Actor *obj, struct Actor *other, s32 kind)
+s32 ice_block_hit_by_hammer(struct Actor *obj, struct Actor *other, s32 face)
 {
     if (other != other->part->body.child)
-        return 1;
+        return CONTACT_HITS;
     effect_spawn_at(EFFECT_ICE_BLOCK_SMASHED, BASE_PX(obj), obj);
     obj->state = ice_block_remove;
-    return 0;
+    return CONTACT_PARRIED;
 }
 
 void ice_block_slide(struct Actor *obj)

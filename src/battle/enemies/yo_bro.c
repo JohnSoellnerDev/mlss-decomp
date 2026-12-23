@@ -166,9 +166,9 @@ u32 yo_bro_yoyo_start(struct Actor *obj)
 }
 
 /* A jump does not stop it. */
-s32 yoyo_on_jump(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 yoyo_on_jump(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    return 1;
+    return CONTACT_HITS;
 }
 
 void yoyo_fly(struct Actor *obj)

@@ -608,7 +608,7 @@ u32 cmd_battle_turn(void *unused0, void *unused1, s32 *args)
     switch (*args)
     {
     case 0:
-        gWorld->lastTarget[0] = gWorld->lastTarget[1] = 0x80;
+        gWorld->lastTarget[0] = gWorld->lastTarget[1] = NO_LAST_TARGET;
         break;
     case 1:
         command_ring_close(gWorld->commandRing);
@@ -616,7 +616,7 @@ u32 cmd_battle_turn(void *unused0, void *unused1, s32 *args)
         info_line_start_slide_out();
         hint_window_start_slide_out();
         sprite_set_action(&gWorld->active->body, 0, 0, 0);
-        gWorld->command = 0xFF;
+        gWorld->command = NOT_PICKED;
         for (i = 0; i < 2; i++)
         {
             fig = gWorld->heroes[i];

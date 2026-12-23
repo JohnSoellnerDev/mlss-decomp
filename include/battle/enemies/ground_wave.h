@@ -60,6 +60,6 @@ static inline s32 wave_node_angle(s32 i, s32 count)
 #define WAVE_HITS(self, bro, canBeHit)                                                                     \
     if (distance - 8 < radius && radius < distance - 8 + 0x10 && bro->baseZ >= 0 && bro->baseZ <= 0x7FF && \
         (canBeHit))                                                                                        \
-        enemy_attack_hit(self, bro, 0xFF);
+        enemy_attack_hit(self, bro, FACE_UNKNOWN);
 
 #endif /* GUARD_BATTLE_ENEMIES_GROUND_WAVE_H */

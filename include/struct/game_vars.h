@@ -50,6 +50,7 @@ struct GameVars
 #define FLAG_ACCESSORIES 0x222
 #define FLAG_MAP 0x225 /* the menu has a map */
 #define FLAG_MAP_BG0 0x226 /* the map uses a third background layer */
+#define FLAG_ADVANCED_HINTS 0x22F /* perfect Bros. Attacks lead to hints at their advanced forms */
 #define FLAG_DODGE_WITH_HAMMERS 0x230 /* in battle */
 #define FLAG_BROS_ATTACKS 0x232 /* the commands of a battle that can be chosen */
 #define FLAG_ITEMS 0x233

@@ -7,7 +7,7 @@
 #include "battle/battle_engine.h"
 #include "battle/battle_sprites.h"
 #include "battle/damage.h"
-#include "battle/enemies/koopaling_wand.h"
+#include "battle/enemies/koopaling_fire.h"
 #include "battle/enemies/koopalings.h"
 #include "battle/enemies/shot.h"
 #include "effect/battle_effects.h"
@@ -36,7 +36,7 @@ enum KoopalingFireEffect
     }
 
 /* The target is used for the mouth here, in pixels from the actor. */
-void koopaling_fireball_raise_wand(struct Actor *obj)
+void koopaling_fireball_get_ready(struct Actor *obj)
 {
     u32 type = SPRITE_ID(obj->sprite);
 
@@ -123,20 +123,20 @@ void koopaling_fireball_shoot(struct Actor *obj)
         shot->posY += PIXELS(obj->targetY);
         shot->posZ += PIXELS(obj->targetZ);
         shot->showFlags.shadow = 2;
-        shot->state = wand_fireball_start;
+        shot->state = koopaling_fire_start;
         sprite_set_action(obj, KOOPALING_SPITS_FIRE, 0, 0);
         obj->sprite->flags.mode = ANIM_HOLD_LAST;
         obj->state = koopaling_fireball_end;
     }
 }
 
-void wand_fireball_start(struct Actor *obj)
+void koopaling_fire_start(struct Actor *obj)
 {
     struct Actor *partner = obj->target;
 
     contact_list_add_enemy(obj);
-    obj->handlers[CONTACT_BODY] = wand_fireball_touch;
-    obj->handlers[CONTACT_HAMMER] = wand_fireball_hit_by_hammer;
+    obj->handlers[CONTACT_BODY] = koopaling_fire_touch;
+    obj->handlers[CONTACT_HAMMER] = koopaling_fire_hit_by_hammer;
     if (obj->part->hp != 0)
     {
         s32 height = obj->work.fireball.height;
@@ -145,10 +145,10 @@ void wand_fireball_start(struct Actor *obj)
         obj->arcHeight = obj->work.fireball.arcHeight;
         path_set_jump_speed(obj, PIXELS(obj->work.fireball.speed));
     }
-    obj->state = wand_fireball_fly;
+    obj->state = koopaling_fire_fly;
 }
 
-void wand_fireball_fly_back(struct Actor *obj)
+void koopaling_fire_fly_back(struct Actor *obj)
 {
     struct Actor *koopaling = obj->target;
 
@@ -164,40 +164,40 @@ void wand_fireball_fly_back(struct Actor *obj)
         koopaling->hitEffect = HIT_EFFECT_DEFAULT;
         effect_spawn_at(EFFECT_KOOPALING_BURNT, POS_PX(koopaling), koopaling);
         sprite_hide(obj->sprite);
-        obj->state = wand_fireball_wait;
+        obj->state = koopaling_fire_wait;
     }
 }
 
-void wand_fireball_wait(struct Actor *obj)
+void koopaling_fire_wait(struct Actor *obj)
 {
     if (obj->part->body.sprite->anim == KOOPALING_STANDS)
         actor_release(obj);
 }
 
-void wand_fireball_fly(struct Actor *obj)
+void koopaling_fire_fly(struct Actor *obj)
 {
     path_step(obj);
     if (obj->flags.arrived)
         actor_release(obj);
 }
 
-s32 wand_fireball_hit_by_hammer(struct Actor *obj, struct Actor *other, s32 kind)
+s32 koopaling_fire_hit_by_hammer(struct Actor *obj, struct Actor *other, s32 face)
 {
-    s32 missed = hammer_contact_check(obj, other, kind);
+    s32 missed = hammer_contact_check(obj, other, face);
 
-    if (missed == 0)
+    if (missed == CONTACT_PARRIED)
     {
         effect_spawn_at(EFFECT_SHOT_RETURNED, POS_PX(obj), obj);
         contact_list_remove(obj);
         obj->target = &obj->part->body;
-        obj->state = wand_fireball_turn_back;
+        obj->state = koopaling_fire_turn_back;
     }
     return missed;
 }
 
-s32 wand_fireball_touch(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 koopaling_fire_touch(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    s32 result = enemy_attack_hit(obj, partner, kind);
+    s32 result = enemy_attack_hit(obj, partner, face);
 
     effect_spawn_at(EFFECT_KOOPALING_FIRE_HITS, POS_PX(obj), obj);
     actor_release(obj);
@@ -217,12 +217,12 @@ void koopaling_fireball_end(struct Actor *obj)
 s32 koopaling_fireball(struct Actor *obj)
 {
     obj->savedState = NULL;
-    obj->state = koopaling_fireball_raise_wand;
+    obj->state = koopaling_fireball_get_ready;
     obj->motionSpeed = 0x100;
     return 1;
 }
 
-void wand_fireball_turn_back(struct Actor *obj)
+void koopaling_fire_turn_back(struct Actor *obj)
 {
     struct Actor *koopaling = obj->target;
 
@@ -235,5 +235,5 @@ void wand_fireball_turn_back(struct Actor *obj)
         obj->arcHeight = height;
         path_set_jump_speed(obj, 0x600);
     }
-    obj->state = wand_fireball_fly_back;
+    obj->state = koopaling_fire_fly_back;
 }

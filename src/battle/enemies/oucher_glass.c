@@ -1,4 +1,4 @@
-/* Attacks of the Oucher Glass: one drops a ball of sand from above, the other lets a fist of sand (the "spout")
+/* Attacks of the Oucher Glass: one drops a ball of sand from above, the other lets a fist of sand
  * rise under the hero. */
 
 #include "global.h"
@@ -90,7 +90,7 @@ void oucher_glass_drop_release(struct Actor *obj)
     obj->state = oucher_glass_drop_wait;
 }
 
-void oucher_glass_spout_release(struct Actor *obj)
+void oucher_glass_fist_release(struct Actor *obj)
 {
     struct Actor *child;
 
@@ -103,61 +103,61 @@ void oucher_glass_spout_release(struct Actor *obj)
     obj_child_flags(obj, child, 1);
     SEND_SHOT(child, obj);
     child->timer = 8;
-    child->state = glass_spout_rise;
+    child->state = glass_fist_rise;
     play_sound(SE_QUAKE, -1);
-    obj->state = oucher_glass_spout_wait;
+    obj->state = oucher_glass_fist_wait;
 }
 
-void glass_spout_rise(struct Actor *obj)
+void glass_fist_rise(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone && --obj->timer <= 0)
     {
         sprite_set_action(obj, SAND_FIST_RISES, 0, 0);
         gEffectFollower = actor_spawn_hitbox(obj, HITBOX_SAND_FIST_RISES);
-        obj->handlers[CONTACT_JUMP] = glass_spout_jumped_low;
+        obj->handlers[CONTACT_JUMP] = glass_fist_jumped_low;
         effect_spawn_at(EFFECT_SAND_FIST_RISES, BASE_PX(obj), obj);
-        obj->state = glass_spout_grow;
+        obj->state = glass_fist_grow;
     }
 }
 
-s32 glass_spout_jumped_low(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 glass_fist_jumped_low(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    u32 contact = jump_contact_check(obj);
+    u32 contact = jump_contact_check(obj, partner, face);
 
-    if (contact == 0)
+    if (contact == CONTACT_PARRIED)
     {
         effect_spawn_at(EFFECT_SAND_FIST_BURSTS, BASE_PX(obj), obj);
         actor_release(obj);
-        obj->state = glass_spout_end;
+        obj->state = glass_fist_end;
     }
     return contact;
 }
 
-void glass_spout_end(struct Actor *obj)
+void glass_fist_end(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
         actor_release(obj);
 }
 
-void glass_spout_grow(struct Actor *obj)
+void glass_fist_grow(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, SAND_FIST_STANDS, 0, 0);
         gEffectFollower = actor_spawn_hitbox(obj, HITBOX_SAND_FIST_STANDS);
-        obj->handlers[CONTACT_JUMP] = glass_spout_jumped_middle;
-        obj->state = glass_spout_full;
+        obj->handlers[CONTACT_JUMP] = glass_fist_jumped_middle;
+        obj->state = glass_fist_full;
     }
 }
 
-s32 glass_drop_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 glass_drop_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    u32 missed = hammer_contact_check(obj, partner, kind);
+    u32 missed = hammer_contact_check(obj, partner, face);
 
-    if (missed != 0)
+    if (missed != CONTACT_PARRIED)
         return missed;
     obj->state = glass_drop_burst;
-    return 0;
+    return CONTACT_PARRIED;
 }
 
 /* The path is a parabola in x. */
@@ -178,7 +178,7 @@ void glass_drop_fall(struct Actor *obj)
     }
 }
 
-void oucher_glass_spout_wait(struct Actor *obj)
+void oucher_glass_fist_wait(struct Actor *obj)
 {
     if (obj->child == NULL)
     {
@@ -196,9 +196,9 @@ void oucher_glass_drop_wait(struct Actor *obj)
     }
 }
 
-s32 oucher_glass_spout(struct Actor *obj)
+s32 oucher_glass_fist(struct Actor *obj)
 {
-    obj->state = oucher_glass_spout_start;
+    obj->state = oucher_glass_fist_start;
     return 1;
 }
 
@@ -208,26 +208,26 @@ s32 oucher_glass_drop(struct Actor *obj)
     return 1;
 }
 
-s32 glass_spout_jumped_middle(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 glass_fist_jumped_middle(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    s32 result = jump_contact_check(obj, partner, kind);
+    s32 result = jump_contact_check(obj, partner, face);
 
-    if (result == 0)
+    if (result == CONTACT_PARRIED)
     {
         sprite_set_action(obj, SAND_FIST_SINKS, 0, 0);
-        obj->state = glass_spout_end;
+        obj->state = glass_fist_end;
     }
     return result;
 }
 
-void glass_spout_full(struct Actor *obj)
+void glass_fist_full(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
         sprite_set_action(obj, SAND_FIST_SINKS, 0, 0);
         gEffectFollower = actor_spawn_hitbox(obj, HITBOX_SAND_FIST_SINKS);
-        obj->handlers[CONTACT_JUMP] = glass_spout_jumped_high;
-        obj->state = glass_spout_end;
+        obj->handlers[CONTACT_JUMP] = glass_fist_jumped_high;
+        obj->state = glass_fist_end;
     }
 }
 
@@ -238,12 +238,12 @@ void glass_drop_burst(struct Actor *obj)
     actor_release(obj);
 }
 
-void oucher_glass_spout_start(struct Actor *obj)
+void oucher_glass_fist_start(struct Actor *obj)
 {
     if (!is_unpacking())
     {
         sprite_set_action(obj, OUCHER_GLASS_SHAKES, 0, 0);
-        obj->state = oucher_glass_spout_raise;
+        obj->state = oucher_glass_fist_raise;
     }
 }
 
@@ -256,12 +256,12 @@ void oucher_glass_drop_start(struct Actor *obj)
     }
 }
 
-s32 glass_spout_jumped_high(struct Actor *obj, struct Actor *other, s32 kind)
+s32 glass_fist_jumped_high(struct Actor *obj, struct Actor *other, s32 face)
 {
-    return jump_contact_check(obj, other, kind);
+    return jump_contact_check(obj, other, face);
 }
 
-void oucher_glass_spout_raise(struct Actor *obj)
+void oucher_glass_fist_raise(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
@@ -269,6 +269,6 @@ void oucher_glass_spout_raise(struct Actor *obj)
         effect_spawn_at(EFFECT_OUCHER_GLASS_CALLS_FIST, BASE_PX(obj), obj);
         obj->timer = 0x4A;
         play_sound(SE_VANISH, -1);
-        obj->state = oucher_glass_spout_release;
+        obj->state = oucher_glass_fist_release;
     }
 }

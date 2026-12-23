@@ -204,7 +204,7 @@ void sister_hug_release(struct Actor *obj)
     {
         sprite_show(obj->target->sprite);
         obj->target->state = NULL;
-        enemy_attack_hit(obj, obj->target, 0xFF);
+        enemy_attack_hit(obj, obj->target, FACE_UNKNOWN);
         if (obj->work.sister.look == 0)
         {
             sprite_set_action(obj, SISTER_STANDS, SPRITE_SISTER_0, 0);
@@ -357,7 +357,7 @@ void sister_roll_hero_fly(struct Actor *obj)
             landed->posZ = landed->part->homeZ;
             obj->work.sister.look = obj->targetZ;
             landed->state = NULL;
-            enemy_attack_hit(obj, landed, 0xFF);
+            enemy_attack_hit(obj, landed, FACE_UNKNOWN);
             sprite_show(obj->child->sprite);
             if (obj->work.sister.look == 0)
             {
@@ -511,19 +511,19 @@ void jojora_freeze_arrive(struct Actor *obj)
     }
 }
 
-s32 sister_roll_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 sister_roll_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    u32 missed = hammer_contact_check(obj, partner, kind);
+    u32 missed = hammer_contact_check(obj, partner, face);
 
-    if (missed != 0)
+    if (missed != CONTACT_PARRIED)
         return missed;
     obj->state = sister_roll_knocked_back;
     sound_stop_song(SE_ENEMY_CHARGE);
     play_sound(SE_BLAST, -1);
-    return 0;
+    return CONTACT_PARRIED;
 }
 
-s32 sister_roll_touch(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 sister_roll_touch(struct Actor *obj, struct Actor *partner, s32 face)
 {
     void (*callback)(struct Actor *) = obj->target->onEnd;
 
@@ -545,7 +545,7 @@ void sister_roll_walk_off(struct Actor *obj)
     }
 }
 
-s32 sister_hug_touch(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 sister_hug_touch(struct Actor *obj, struct Actor *partner, s32 face)
 {
     obj->work.sister.caught = 1;
     obj->motionLeft = 0;

@@ -255,7 +255,7 @@ void koopaling_whirl_move(struct Actor *obj)
 }
 
 /* He gathers the fire for the ball he spits. */
-void larry_tennis_bounce_ball(struct Actor *obj)
+void larry_tennis_gather_fire(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
@@ -355,12 +355,12 @@ void tennis_ball_start(struct Actor *ball)
 }
 
 /* It flies back to Larry. */
-s32 tennis_ball_on_hammer(struct Actor *ball, struct Actor *bro, s32 kind)
+s32 tennis_ball_on_hammer(struct Actor *ball, struct Actor *bro, s32 face)
 {
     u32 result;
 
-    result = hammer_contact_check(ball, bro, kind);
-    if (result == 0)
+    result = hammer_contact_check(ball, bro, face);
+    if (result == CONTACT_PARRIED)
     {
         struct ActorPart *larry = ball->part;
         struct Actor *thrower = &larry->body;
@@ -655,18 +655,18 @@ void koopaling_whirl_set_bros_state(void (*state)(struct Actor *obj))
         bro->body.state = state;
 }
 
-s32 koopaling_whirl_on_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 koopaling_whirl_on_hammer(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    s32 hit = enemy_hit_by_hammer(obj, partner, kind);
+    s32 hit = enemy_hit_by_hammer(obj, partner, face);
 
     if (hit != 0)
         return hit;
     obj->state = koopaling_whirl_break_off;
-    return 0;
+    return CONTACT_PARRIED;
 }
 
 /* It does not hurt anybody yet. */
-s32 koopaling_whirl_on_touch(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 koopaling_whirl_on_touch(struct Actor *obj, struct Actor *partner, s32 face)
 {
     return 0;
 }
@@ -836,7 +836,7 @@ void larry_tennis_arrive(struct Actor *obj)
     if (path_step(obj) == 0)
     {
         PLAY_ONCE(obj, KOOPALING_STANDS_STILL);
-        obj->state = larry_tennis_take_ball;
+        obj->state = larry_tennis_start_fire;
         sound_stop_song(SE_ENEMY_WALK);
     }
 }
@@ -845,7 +845,7 @@ void larry_tennis_arrive(struct Actor *obj)
 void koopaling_whirl_bro_is_hurt(struct Actor *obj)
 {
     ATTACK_OVER(obj);
-    enemy_attack_hit(&gWorld->slots[0]->body, obj, 0xFF);
+    enemy_attack_hit(&gWorld->slots[0]->body, obj, FACE_UNKNOWN);
 }
 
 void koopaling_whirl_break_off_end(struct Actor *obj)
@@ -884,7 +884,7 @@ void wendy_ring_hurt(struct Actor *obj)
     struct Actor *target = obj->target;
 
     if (!target->mode.hurt && target->baseZ <= obj->baseZ)
-        enemy_attack_hit(obj, target, 0xFF);
+        enemy_attack_hit(obj, target, FACE_UNKNOWN);
     if (obj->sprite->flags.animDone)
     {
         effect_spawn_at(EFFECT_WENDY_RING_BURSTS, BASE_PX(obj), obj);
@@ -903,7 +903,7 @@ void wendy_rings_end(struct Actor *obj)
     }
 }
 
-void larry_tennis_take_ball(struct Actor *obj)
+void larry_tennis_start_fire(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
@@ -911,7 +911,7 @@ void larry_tennis_take_ball(struct Actor *obj)
         effect_spawn_at(EFFECT_LARRY_GATHERS_FIRE, BASE_PX(obj), obj);
         obj->timer = 0;
         obj->work.tennis.count = 4;
-        obj->state = larry_tennis_bounce_ball;
+        obj->state = larry_tennis_gather_fire;
         play_sound(SE_SPIN, -1);
     }
 }

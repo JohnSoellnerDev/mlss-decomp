@@ -54,7 +54,7 @@ void battle_begin_rounds(struct TaskNode *task)
     struct ActorPart *part;
     struct ActorPart *hero;
     u8 *slotList;
-    u8 *slotFlags;
+    u8 *owned;
     s32 listCount;
     s32 slot;
 
@@ -88,10 +88,10 @@ void battle_begin_rounds(struct TaskNode *task)
         status_change_def(hero, 0x180, 200);
     listCount = 0;
     slotList = gWorld->items;
-    slotFlags = gParty->items;
+    owned = gParty->items;
     for (slot = 0; slot < 18; slot++)
     {
-        if (slotFlags[slot] != 0xFF && slotFlags[slot] != 0)
+        if (owned[slot] != ITEM_NEVER_HAD && owned[slot] != 0)
         {
             slotList[listCount] = slot;
             listCount++;
@@ -113,10 +113,10 @@ void battle_begin_wait(struct TaskNode *task)
         hint_texts_set(0);
         for (bro = 0; bro < 2; bro++)
         {
-            gWorld->lastPick[LIST_SOLO][bro] = 0xFF;
-            gWorld->lastPick[LIST_BROS][bro] = 0xFF;
-            gWorld->lastPick[LIST_ITEMS][bro] = 0xFF;
-            gWorld->lastTarget[bro] = 0x80;
+            gWorld->lastPick[LIST_SOLO][bro] = NOT_PICKED;
+            gWorld->lastPick[LIST_BROS][bro] = NOT_PICKED;
+            gWorld->lastPick[LIST_ITEMS][bro] = NOT_PICKED;
+            gWorld->lastTarget[bro] = NO_LAST_TARGET;
         }
         MEM_FILL(0x33333333, OBJ_TILES(0x3B0), 0x200);
         gWorld->mode.phase = 2;
@@ -703,16 +703,16 @@ void turn_build_commands(struct TaskNode *obj)
         gWorld->commands[i++] = COMMAND_ITEM;
     gWorld->commandCount = i;
     i = 0;
-    gWorld->soloAttacks[i++] = 0;
+    gWorld->soloAttacks[i++] = SOLO_JUMP;
     if (test_flag(gGameVars->roomFlags, NULL, FLAG_HAMMERS))
-        gWorld->soloAttacks[i++] = 1;
+        gWorld->soloAttacks[i++] = SOLO_HAMMER;
     if (side == 0)
     {
         if (test_flag(gGameVars->roomFlags, NULL, FLAG_FIREBRAND))
-            gWorld->soloAttacks[i++] = 2;
+            gWorld->soloAttacks[i++] = SOLO_HAND;
     }
     else if (test_flag(gGameVars->roomFlags, NULL, FLAG_THUNDERHAND))
-        gWorld->soloAttacks[i++] = 2;
+        gWorld->soloAttacks[i++] = SOLO_HAND;
     gWorld->soloCount = i;
     stats = &gParty->bros[side];
     rows = gMarioBrosAttacks;
@@ -835,7 +835,7 @@ void turn_show_commands(struct TaskNode *owner)
 
         pick = gWorld->lastPick[LIST_SOLO][hero];
         gWorld->soloCursor = CURSOR_AWAY;
-        if (pick != 0xFF)
+        if (pick != NOT_PICKED)
         {
             for (i = 0; i < gWorld->soloCount; i++)
             {
@@ -852,7 +852,7 @@ void turn_show_commands(struct TaskNode *owner)
 
         pick = gWorld->lastPick[LIST_BROS][hero];
         gWorld->brosCursor = CURSOR_AWAY;
-        if (pick != 0xFF)
+        if (pick != NOT_PICKED)
         {
             for (i = 0; i < gWorld->brosCount; i++)
             {
@@ -870,7 +870,7 @@ void turn_show_commands(struct TaskNode *owner)
 
         pick = gWorld->lastPick[LIST_ITEMS][hero];
         gWorld->itemCursor = CURSOR_AWAY;
-        if (pick != 0xFF)
+        if (pick != NOT_PICKED)
         {
             s32 sel;
             s32 row;
@@ -899,7 +899,7 @@ void turn_show_commands(struct TaskNode *owner)
             }
             gWorld->savedScroll[hero][LIST_ITEMS] = sel;
             gWorld->savedRow[hero][LIST_ITEMS] = row;
-            gWorld->item = 0xFF;
+            gWorld->item = NOT_PICKED;
         }
     }
     for (k = 0; k < 3; k++)
@@ -1084,7 +1084,7 @@ void turn_aim_solo_attack(void)
         list_window_close();
         cursor_point_at_part(target, CURSOR_ON_ENEMY);
         hint_window_set_mode(HINT_SOLO_TARGET);
-        hero->attackFlags.attack = gWorld->soloAttack & 0x7F;
+        hero->attackFlags.attack = gWorld->soloAttack & PICKED_ROW;
         if (hero == gWorld->slots[SLOT_MARIO])
             attack = &gMarioSoloAttacks[hero->attackFlags.attack];
         else
@@ -1096,7 +1096,7 @@ void turn_aim_solo_attack(void)
     }
 }
 
-/* Whether the bro can use attacks of that kind (0 jump, 1 hammer, 2 hand), or an ailment keeps him from it */
+/* Whether the bro can use attacks of that kind (enum SoloAttack), or an ailment keeps him from it */
 #define CAN_USE(bro, kind) BIT_IS_CLEAR((bro)->status >> STATUS_SEALED_SHIFT, kind)
 
 void turn_choose_solo_attack(struct TaskNode *owner)
@@ -1120,7 +1120,7 @@ void turn_choose_solo_attack(struct TaskNode *owner)
         body->target = NULL;
         list_window_close();
         cursor_point_at_active(CURSOR_ON_ACTIVE);
-        gWorld->soloAttack = 0xFF;
+        gWorld->soloAttack = NOT_PICKED;
         gWorld->soloCursor |= CURSOR_AWAY;
         gWorld->commandCursor = cursor | CURSOR_AWAY;
         hint_window_set_mode(HINT_COMMANDS);
@@ -1175,7 +1175,7 @@ void turn_choose_bros_attack(struct TaskNode *owner)
         body->target = NULL;
         list_window_close();
         cursor_point_at_active(CURSOR_ON_ACTIVE);
-        gWorld->brosAttack = 0xFF;
+        gWorld->brosAttack = NOT_PICKED;
         gWorld->brosCursor |= CURSOR_AWAY;
         gWorld->commandCursor = cursor | CURSOR_AWAY;
         hint_window_set_mode(HINT_COMMANDS);
@@ -1202,7 +1202,7 @@ void turn_choose_bros_attack(struct TaskNode *owner)
     if (cursor > last)
         cursor = 0;
     gWorld->brosAttack = gWorld->brosAttacks[cursor];
-    sel = gWorld->brosAttack & 0x7F;
+    sel = gWorld->brosAttack & PICKED_ROW;
     level = (gWorld->brosLevels >> (sel * 2)) & 3;
     oldLevel = level;
     if (gSys.keys[1].pressed & R_BUTTON)
@@ -1266,7 +1266,8 @@ void turn_choose_bros_attack(struct TaskNode *owner)
     {
         u16 bits = active->status >> STATUS_SEALED_SHIFT;
 
-        if (sel > 2 ? !(bits & (sel <= 5 ? 2 : 4)) : BIT_IS_CLEAR(bits, 0))
+        if (sel > 2 ? !(bits & (sel <= 5 ? 1 << SOLO_HAMMER : 1 << SOLO_HAND))
+                    : BIT_IS_CLEAR(bits, SOLO_JUMP))
         {
             if (target_pick_by_dpad(active, SIDE_ENEMY))
             {
@@ -1280,7 +1281,7 @@ void turn_choose_bros_attack(struct TaskNode *owner)
                 command_block_take_out();
                 command_ring_show(1, NULL, 0);
                 hint_window_set_mode(HINT_BROS_TARGET);
-                active->attackFlags.attack = sel + 3;
+                active->attackFlags.attack = HERO_ATTACK_BROS(sel);
                 gWorld->targetMode = SIDE_ENEMY;
                 owner->fn = target_marks_show;
             }
@@ -1332,7 +1333,7 @@ void turn_choose_item(struct TaskNode *owner)
         cursor_point_at_active(CURSOR_ON_ACTIVE);
         for (j = 0; j < 2; j++)
             hp_panel_set_mode(j, HP_PANEL_HP_AND_BP);
-        gWorld->item = 0xFF;
+        gWorld->item = NOT_PICKED;
         gWorld->commandCursor = cursor | CURSOR_AWAY;
         hint_window_set_mode(HINT_COMMANDS);
         owner->fn = turn_choose_command;
@@ -1493,7 +1494,7 @@ void turn_choose_item(struct TaskNode *owner)
                 cursor_point_at_part(target, CURSOR_ON_ENEMY);
         }
         hint_window_set_mode(HINT_ITEM_TARGET);
-        active->attackFlags.attack = 0x1F;
+        active->attackFlags.attack = HERO_ATTACK_ITEM;
     }
     else
     {
@@ -1864,7 +1865,7 @@ void turn_choose_target(struct TaskNode *owner)
             actor->touchFlags.inList = 0;
             fig->body.target = NULL;
             cursor_point_at_active(CURSOR_ON_ACTIVE);
-            gWorld->soloAttack = 0xFF;
+            gWorld->soloAttack = NOT_PICKED;
             gWorld->commandCursor |= CURSOR_AWAY;
             hint_window_set_mode(HINT_COMMANDS);
             GO_BACK_TO(turn_choose_command);
@@ -2073,8 +2074,8 @@ void turn_start_attack(struct TaskNode *owner)
     curObj->body.touchFlags.skipHurt = 0;
     if (gWorld->command == COMMAND_BROS)
     {
-        steps = ((gWorld->brosAttack & 0x7F) / 3) + 1;
-        gWorld->attackKinds = steps | (steps << 2);
+        steps = ((gWorld->brosAttack & PICKED_ROW) / BROS_ROWS_PER_SOLO) + ATTACK_KIND_JUMP;
+        gWorld->attackKinds = MARIO_ATTACKS(steps) | LUIGI_ATTACKS(steps);
         part = actor->part;
         bp = part->bp;
         if (gWorld->turnFlags.brosLevel <= 1)
@@ -2085,7 +2086,7 @@ void turn_start_attack(struct TaskNode *owner)
     }
     else
     {
-        gWorld->attackKinds = (gWorld->soloAttack & 0x7F) + 1;
+        gWorld->attackKinds = (gWorld->soloAttack & PICKED_ROW) + ATTACK_KIND_JUMP;
         if (gWorld->active->id == PART_ID_LUIGI)
             gWorld->attackKinds <<= 2;
     }
@@ -2102,8 +2103,8 @@ void turn_run_action(struct TaskNode *owner)
 
     modes = battle_actors_step();
     if (!(modes & SIDE_BIT(SIDE_HERO)))
-        gWorld->brosAttack = 0xFF;
-    if (gWorld->turnFlags.canDodge && (modes & SIDE_BIT(SIDE_ENEMY)) && gWorld->brosAttack == 0xFF)
+        gWorld->brosAttack = NOT_PICKED;
+    if (gWorld->turnFlags.canDodge && (modes & SIDE_BIT(SIDE_ENEMY)) && gWorld->brosAttack == NOT_PICKED)
     {
         if (!gWorld->hitFlags.blocksKeys && (gSys.keys[0].pressed & (R_BUTTON | L_BUTTON)))
             play_sound(SE_KEY_BLOCKED, -1);
@@ -2123,8 +2124,8 @@ void turn_run_action(struct TaskNode *owner)
             case DODGE_SHELL:
                 if (!(hero->status & STATUS_NO_JUMP))
                 {
-                    if (gWorld->attackKinds == 0)
-                        gWorld->attackKinds = 1;
+                    if (gWorld->attackKinds == ATTACK_KIND_NONE)
+                        gWorld->attackKinds = MARIO_ATTACKS(ATTACK_KIND_JUMP);
                     hero_dodge_by_jump(&hero->body);
                 }
                 break;
@@ -2132,9 +2133,9 @@ void turn_run_action(struct TaskNode *owner)
                 if (test_flag(gGameVars->roomFlags, NULL, FLAG_DODGE_WITH_HAMMERS) &&
                     !(hero->status & STATUS_NO_HAMMER))
                 {
-                    if (gWorld->attackKinds == 0)
-                        gWorld->attackKinds = 2;
-                    hero->body.work.vars[3] = 1;
+                    if (gWorld->attackKinds == ATTACK_KIND_NONE)
+                        gWorld->attackKinds = MARIO_ATTACKS(ATTACK_KIND_HAMMER);
+                    hero->body.work.swing.button = A_BUTTON;
                     hero_dodge_by_hammer(&hero->body);
                 }
                 break;
@@ -2156,8 +2157,8 @@ void turn_run_action(struct TaskNode *owner)
             case DODGE_SHELL:
                 if (!(hero->status & STATUS_NO_JUMP))
                 {
-                    if (gWorld->attackKinds == 0)
-                        gWorld->attackKinds = 4;
+                    if (gWorld->attackKinds == ATTACK_KIND_NONE)
+                        gWorld->attackKinds = LUIGI_ATTACKS(ATTACK_KIND_JUMP);
                     hero_dodge_by_jump(&hero->body);
                 }
                 break;
@@ -2165,9 +2166,9 @@ void turn_run_action(struct TaskNode *owner)
                 if (test_flag(gGameVars->roomFlags, NULL, FLAG_DODGE_WITH_HAMMERS) &&
                     !(hero->status & STATUS_NO_HAMMER))
                 {
-                    if (gWorld->attackKinds == 0)
-                        gWorld->attackKinds = 8;
-                    hero->body.work.vars[3] = 2;
+                    if (gWorld->attackKinds == ATTACK_KIND_NONE)
+                        gWorld->attackKinds = LUIGI_ATTACKS(ATTACK_KIND_HAMMER);
+                    hero->body.work.swing.button = B_BUTTON;
                     hero_dodge_by_hammer(&hero->body);
                 }
                 break;

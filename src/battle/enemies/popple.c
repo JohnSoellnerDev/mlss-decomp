@@ -205,7 +205,7 @@ void popple_steal_walk_home(struct Actor *obj)
 
 /* Steals a mushroom, super mushroom or ultra mushroom from the bros, whichever they have, with the odds
  * 70 : 25 : 5. He keeps it in enemyState: STOLEN_ITEM | item, or STOLEN_NOTHING when they have none. */
-s32 popple_steal_touch(struct Actor *obj, struct Actor *hit, s32 kind)
+s32 popple_steal_touch(struct Actor *obj, struct Actor *hit, s32 face)
 {
     s32 item = -1;
     u32 totalWeight = 0;
@@ -472,16 +472,16 @@ void popple_rush_end(struct Actor *obj)
         obj->state = enemy_go_home_when_there;
 }
 
-s32 popple_rush_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 popple_rush_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 face)
 {
     sound_stop_song(SE_ENEMY_ROLL);
-    return enemy_hit_by_jump(obj, partner, kind);
+    return enemy_hit_by_jump(obj, partner, face);
 }
 
-s32 popple_rush_touch(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 popple_rush_touch(struct Actor *obj, struct Actor *partner, s32 face)
 {
     sound_stop_song(SE_ENEMY_ROLL);
-    return enemy_attack_hit(obj, partner, kind);
+    return enemy_attack_hit(obj, partner, face);
 }
 
 /* Turns to the hero he has chosen. */
@@ -500,7 +500,7 @@ void popple_rush_wind_up(struct Actor *obj)
 }
 
 /* A hero got hold of the item: back into the bros' bag. */
-s32 thrown_item_caught(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 thrown_item_caught(struct Actor *obj, struct Actor *partner, s32 face)
 {
     obj->state = thrown_item_remove;
     if (obj->part->enemyState & STOLEN_ITEM)
@@ -559,10 +559,10 @@ void popple_steal_dash_end(struct Actor *obj)
     }
 }
 
-s32 popple_steal_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 popple_steal_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
 {
     sound_stop_song(SE_ENEMY_SCURRY);
-    return enemy_hit_by_hammer(obj, partner, kind);
+    return enemy_hit_by_hammer(obj, partner, face);
 }
 
 /* Turns to the hero he has chosen and waits. */

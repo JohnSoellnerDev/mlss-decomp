@@ -44,6 +44,57 @@ enum BattleList
     LIST_ITEMS = 2
 };
 
+/* What a bro does alone (World.soloAttack; the rows of gMarioSoloAttacks and gLuigiSoloAttacks) */
+enum SoloAttack
+{
+    SOLO_JUMP = 0,
+    SOLO_HAMMER = 1,
+    SOLO_HAND = 2 /* Mario's fire, Luigi's thunder */
+};
+
+/* World.brosAttack: the rows of gMarioBrosAttacks and gLuigiBrosAttacks, three for each solo attack */
+enum BrosAttackRow
+{
+    MARIO_SPLASH_BROS = 0,
+    MARIO_SWING_BROS = 1,
+    MARIO_CHOPPER_BROS = 3,
+    MARIO_FIRE_BROS = 6,
+
+    LUIGI_BOUNCE_BROS = 0,
+    LUIGI_KNOCKBACK_BROS = 3,
+    LUIGI_CYCLONE_BROS = 4,
+    LUIGI_THUNDER_BROS = 6
+};
+
+#define BROS_ROWS_PER_SOLO 3
+/* The solo attack a row belongs to as a bit: 1 jump, 2 hammer, 4 hand */
+#define BROS_ROW_SOLO_BIT(row) ((row) > 2 ? ((row) <= 5 ? 1 << SOLO_HAMMER : 1 << SOLO_HAND) : 1 << SOLO_JUMP)
+
+/* ActorPart.attackFlags.attack of a hero whose turn is no solo attack */
+#define HERO_ATTACK_BROS(row) ((row) + 3)
+#define HERO_ATTACK_ITEM 0x1F
+
+/* Nothing was picked: World.command, soloAttack, brosAttack, item, lastPick */
+#define NOT_PICKED 0xFF
+/* The row in a pick; bit 7 is only set by NOT_PICKED */
+#define PICKED_ROW 0x7F
+/* World.lastTarget: none yet */
+#define NO_LAST_TARGET 0x80
+
+/* World.attackKinds: the bros' last attacks, two bits for each */
+enum AttackKind
+{
+    ATTACK_KIND_NONE = 0,
+    ATTACK_KIND_JUMP = 1,
+    ATTACK_KIND_HAMMER = 2,
+    ATTACK_KIND_HAND = 3
+};
+
+#define ATTACK_KIND_OF_MARIO(kinds) ((kinds) & 3)
+#define ATTACK_KIND_OF_LUIGI(kinds) (((kinds) >> 2) & 3)
+#define MARIO_ATTACKS(kind) (kind)
+#define LUIGI_ATTACKS(kind) ((kind) << 2)
+
 /* WorldMode.advance: what the bros attack does about its advanced form */
 enum BrosAdvance
 {
@@ -194,7 +245,7 @@ struct World
     u8 enemiesLeft; /* 0: the battle is won */
     u8 filler6;
     struct WorldAffineFlags affine;
-    u8 attackKinds : 4; /* 2 bits per hero: the last attack was 1 jump, 2 hammer, 3 hand */
+    u8 attackKinds : 4; /* MARIO_ATTACKS(enum AttackKind) | LUIGI_ATTACKS(...) */
     u8 unused8 : 4;
     u8 palette15Users : 4; /* effects that have their colours in OBJ palette 15 */
     u8 busyKinds : 4; /* 1 << ActorMode.side of the objects drawn or running a state */
@@ -316,8 +367,8 @@ struct World
     u32 brosLevels; /* 2 bits per bros attack: the level picked for it */
     /* the entries of the battle menu and of its lists */
     u8 commands[4]; /* enum BattleCommand */
-    u8 soloAttacks[3]; /* 0 jump, 1 hammer, 2 hand */
-    u8 brosAttacks[9]; /* rows of brosAttackRows */
+    u8 soloAttacks[3]; /* enum SoloAttack */
+    u8 brosAttacks[9]; /* enum BrosAttackRow (rows of brosAttackRows) */
     u8 items[18]; /* rows of gItemTable */
     u8 commandCount; /* how many of each */
     u8 soloCount;
@@ -328,13 +379,13 @@ struct World
     u8 soloCursor;
     u8 brosCursor;
     u8 itemCursor;
-    /* what was picked: an entry of commands, ... (0xFF: none) */
+    /* what was picked: an entry of commands, ... or NOT_PICKED */
     u8 command;
     u8 soloAttack;
     u8 brosAttack;
     u8 item;
     u8 lastPick[3][2]; /* each hero's last pick, per list */
-    u8 lastTarget[2]; /* and the slot of its last target; 0x80: none */
+    u8 lastTarget[2]; /* and the slot of its last target, or NO_LAST_TARGET */
     s8 targetSlot;
     u8 filler353;
     s16 scrollStartX;

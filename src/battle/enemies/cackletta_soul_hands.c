@@ -333,14 +333,14 @@ void soul_ball_circle(struct Actor *obj)
 }
 
 /* The ball flies back, faster with every hit. At the last one it bursts. */
-s32 soul_ball_on_hammer(struct Actor *obj, struct Actor *bro, s32 kind)
+s32 soul_ball_on_hammer(struct Actor *obj, struct Actor *bro, s32 face)
 {
     if (bro != bro->part->body.child)
-        return 1;
+        return CONTACT_HITS;
     if (obj->baseX < bro->part->body.baseX)
-        return -1;
+        return CONTACT_IGNORED;
     if (obj->baseX < obj->posX)
-        return -1;
+        return CONTACT_IGNORED;
     path_set_end(obj, BALL_CIRCLE_X, TO_PIXELS(obj->baseY), TO_PIXELS(obj->baseZ), 0x100);
     path_set_speed(obj, gSoulBallSpeeds[obj->u.dx]);
     obj->part->enemyState ^= 1;
@@ -350,7 +350,7 @@ s32 soul_ball_on_hammer(struct Actor *obj, struct Actor *bro, s32 kind)
         PLAY_ONCE(obj, SOUL_BALL_BURSTS);
     effect_spawn_at(EFFECT_SOUL_BALL_HIT, BASE_PX(obj), obj);
     play_sound(SE_VANISH, -1);
-    return -1;
+    return CONTACT_IGNORED;
 }
 
 void soul_ball_fly_back(struct Actor *obj)
@@ -397,10 +397,10 @@ void soul_ball_end(struct Actor *obj)
 }
 
 /* Only the hammer itself counts, not the bro who holds it. */
-s32 soul_hand_on_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 soul_hand_on_hammer(struct Actor *obj, struct Actor *partner, s32 face)
 {
     if (partner != partner->part->body.child)
-        return 1;
+        return CONTACT_HITS;
     play_sound(SE_HAMMER_HIT, -1);
     bro_attack_hit(partner, obj, 0, 0,
                    partner->part->id == PART_ID_MARIO ? HIT_MARIO | HIT_COUNTER_HAMMER
@@ -414,11 +414,11 @@ s32 soul_hand_on_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
     obj->part->enemyState = 1;
     sound_stop_song(SE_APPARITION);
     sound_stop_song(SE_CHARGE_UP);
-    return 0;
+    return CONTACT_PARRIED;
 }
 
 /* Catches the bro; whoever he carries falls, too. */
-s32 soul_hand_on_touch(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 soul_hand_on_touch(struct Actor *obj, struct Actor *partner, s32 face)
 {
     struct ActorPart *entry;
 
@@ -589,7 +589,7 @@ void soul_hand_bro_lands(struct Actor *obj)
         hand = obj->target;
         obj->state = soul_hand_bro_recovers;
         obj->sprite->animSpeed = 0x10;
-        enemy_attack_hit(hand, obj, 0xFF);
+        enemy_attack_hit(hand, obj, FACE_UNKNOWN);
         if (obj->part->hp == 0)
         {
             hand->part->body.state = soul_hand_go_home;
@@ -657,9 +657,9 @@ void soul_hands_raise(struct Actor *obj)
 }
 
 /* It flies on, but every bro it hits counts as a hit, too. */
-s32 soul_ball_on_touch(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 soul_ball_on_touch(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    u32 result = enemy_attack_hit(obj, partner, 0xFF);
+    u32 result = enemy_attack_hit(obj, partner, FACE_UNKNOWN);
 
     if (result != 0)
         return result;

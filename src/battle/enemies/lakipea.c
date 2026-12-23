@@ -125,16 +125,16 @@ void sharpea_dash_hop(struct Actor *obj)
     }
 }
 
-s32 sharpea_dash_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 sharpea_dash_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
 {
     sound_stop_song(SE_ENEMY_RUN);
-    return enemy_hit_by_hammer(obj, partner, kind);
+    return enemy_hit_by_hammer(obj, partner, face);
 }
 
-s32 sharpea_dash_touch(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 sharpea_dash_touch(struct Actor *obj, struct Actor *partner, s32 face)
 {
     sound_stop_song(SE_ENEMY_RUN);
-    return enemy_attack_hit(obj, partner, kind);
+    return enemy_attack_hit(obj, partner, face);
 }
 
 /* Throws an egg that hops three times on its way to the hero; the first one ends at groundH. */
@@ -334,11 +334,11 @@ void lakipea_throw_hatching_end(struct Actor *obj)
         actor_end_attack(obj);
 }
 
-s32 lakipea_egg_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 lakipea_egg_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    u32 result = hammer_contact_check(obj, partner, kind);
+    u32 result = hammer_contact_check(obj, partner, face);
 
-    if (result == 0)
+    if (result == CONTACT_PARRIED)
     {
         KNOCK_BACK_SHOT(obj, lakipea_egg_fall);
     }

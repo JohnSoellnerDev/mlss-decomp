@@ -10,7 +10,7 @@ void mecha_chomp_launch_shoot(struct Actor *obj);
 void chomp_head_fly(struct Actor *obj);
 void chomp_head_wait(struct Actor *obj);
 void chomp_chain_follow(struct Actor *obj);
-s32 chomp_head_hit_by_jump(struct Actor *obj, struct Actor *owner, s32 kind);
+s32 chomp_head_hit_by_jump(struct Actor *obj, struct Actor *owner, s32 face);
 void chomp_chain_set_end(struct Actor *obj, s32 x, s32 y, s32 h);
 void chomp_head_return(struct Actor *obj);
 void chomp_head_arrive(struct Actor *obj);

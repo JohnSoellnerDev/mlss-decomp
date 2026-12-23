@@ -59,7 +59,7 @@ enum HitPopup
 };
 
 s32 bro_attack_hit(struct Actor *actor, struct Actor *target, s32 unusedX, s32 unusedZ, s32 hit);
-s32 enemy_attack_hit(struct Actor *enemy, struct Actor *target, s32 kind);
+s32 enemy_attack_hit(struct Actor *enemy, struct Actor *target, s32 face);
 u32 poison_hurt(struct Actor *actor);
 /* Deals `strength` damage from a to b (scaled, subtracted from b's owner's HP) and records the hit on b. */
 void hit_apply(struct Actor *attacker, struct Actor *target, s32 amount, s32 row, s32 popupX, s32 popupZ,

@@ -113,14 +113,22 @@ enum BattleSprite
     SPRITE_SHADOW = 0x700A /* + the size, 0-7 */
 };
 
-/* The sprites of a hurt hero (gHeroPoseSprites) by the kind of the attack (Attack.codes[0]: 0, 1, 3 or 4) and how it
- * touched him (0-2). These are Mario's, Luigi's is always the next one. */
-#define SPRITE_HURT(kind, touch) (((kind) < 3 ? 0x2004 : 0x200C) + (kind) * 2 + (touch) * 4)
+/* How a hero is thrown by a hit (enemy_attack_hit) */
+enum HurtPose
+{
+    HURT_BACKWARDS, /* onto his bottom */
+    HURT_FORWARDS, /* onto his belly */
+    HURT_UPWARDS
+};
+
+/* The sprites of a hurt hero (gHeroPoseSprites) by the kind of the attack (Attack.codes[0]: 0, 1, 3 or 4) and by
+ * enum HurtPose. These are Mario's, Luigi's is always the next one. */
+#define SPRITE_HURT(kind, pose) (((kind) < 3 ? 0x2004 : 0x200C) + (kind) * 2 + (pose) * 4)
 /* instead of (kind, 0) for kinds 0 and 3 when he carries the other one */
 #define SPRITE_HURT_CARRYING(kind) ((kind) == 0 ? 0x2010 : 0x201E)
 /* and of the one on his back meanwhile */
-#define SPRITE_MARIO_HURT_ON_BACK(kind, touch) (0x2040 + (kind) * 3 - ((kind) < 3 ? 0 : 2) + (touch))
-#define SPRITE_LUIGI_HURT_ON_BACK(kind, touch) (0x206F + (kind) * 3 - ((kind) < 3 ? 0 : 2) + (touch))
+#define SPRITE_MARIO_HURT_ON_BACK(kind, pose) (0x2040 + (kind) * 3 - ((kind) < 3 ? 0 : 2) + (pose))
+#define SPRITE_LUIGI_HURT_ON_BACK(kind, pose) (0x206F + (kind) * 3 - ((kind) < 3 ? 0 : 2) + (pose))
 
 /* The actions of these sprites. Where the two do different things under one number, the name says who does it. */
 

@@ -64,9 +64,9 @@ u32 shell_start_bouncing(struct Actor *self)
     contact_list_add_enemy(self);
     self->touchFlags.skipHurt = 0;
     self->touchFlags.hitOnce = 0;
-    self->handlers[0] = shell_contact_hurt;
-    self->handlers[1] = shell_contact_jump;
-    self->handlers[2] = shell_contact_jump;
+    self->handlers[CONTACT_BODY] = shell_contact_hurt;
+    self->handlers[CONTACT_JUMP] = shell_contact_jump;
+    self->handlers[CONTACT_HAMMER] = shell_contact_jump;
     self->handlers[3] = shell_contact_jump;
     self->hitEffect = 0x1AA8;
     self->vx = 0x200;
@@ -181,13 +181,13 @@ void shell_wait(struct Actor *self)
 }
 
 /* A bro has jumped on the shell again. It counts the bounces for the damage. */
-s32 shell_contact_jump(struct Actor *body, struct Actor *other, s32 kind)
+s32 shell_contact_jump(struct Actor *body, struct Actor *other, s32 face)
 {
     s32 result;
     s32 speed;
 
-    result = jump_contact_check(body, other, kind);
-    if (result != 0)
+    result = jump_contact_check(body, other, face);
+    if (result != CONTACT_PARRIED)
         return result;
     if (other->part->id == PART_ID_MARIO)
         body->vy = SHELL_TO_MARIO;
@@ -210,9 +210,9 @@ s32 shell_contact_jump(struct Actor *body, struct Actor *other, s32 kind)
     return -2;
 }
 
-s32 shell_contact_hurt(struct Actor *body, struct Actor *partner, s32 kind)
+s32 shell_contact_hurt(struct Actor *body, struct Actor *partner, s32 face)
 {
-    enemy_attack_hit(body, partner, kind);
+    enemy_attack_hit(body, partner, face);
     effect_spawn_at(EFFECT_SHELL_HITS_BRO, POS_PX(body), body);
     return 0;
 }

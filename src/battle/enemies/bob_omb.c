@@ -155,7 +155,7 @@ void bob_omb_explode(struct Actor *obj)
     {
         if (obj->u.dx == BOB_OMB)
         {
-            enemy_attack_hit(obj, obj->target, 0xFF);
+            enemy_attack_hit(obj, obj->target, FACE_UNKNOWN);
         }
         else
         {
@@ -163,9 +163,9 @@ void bob_omb_explode(struct Actor *obj)
             struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
             if (mario->part->hp != 0)
-                enemy_attack_hit(obj, mario, 0xFF);
+                enemy_attack_hit(obj, mario, FACE_UNKNOWN);
             if (luigi->part->hp != 0)
-                enemy_attack_hit(obj, luigi, 0xFF);
+                enemy_attack_hit(obj, luigi, FACE_UNKNOWN);
         }
         if (obj->u.dx == BOB_OMB)
             effect_spawn_at(EFFECT_BOB_OMB_EXPLODES, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY) + 2,
@@ -193,11 +193,11 @@ void bob_omb_stumble(struct Actor *obj)
     }
 }
 
-s32 bob_omb_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 bob_omb_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    u32 missed = hammer_contact_check(obj, partner, kind);
+    u32 missed = hammer_contact_check(obj, partner, face);
 
-    if (missed != 0)
+    if (missed != CONTACT_PARRIED)
         return missed;
     if (obj->u.dx == BOB_OMB)
         sound_stop_song(SE_ENEMY_RUN);
@@ -205,7 +205,7 @@ s32 bob_omb_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
         sound_stop_song(SE_ENEMY_RUN);
     obj->motionLeft = 0;
     obj->state = bob_omb_run;
-    return 0;
+    return CONTACT_PARRIED;
 }
 
 void bob_omb_gone(struct Actor *obj)

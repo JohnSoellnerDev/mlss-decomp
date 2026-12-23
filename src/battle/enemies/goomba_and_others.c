@@ -320,11 +320,11 @@ void dry_bones_head_fly(struct Actor *obj)
 }
 
 /* Hitting the head hurts the Dry Bones itself. */
-s32 dry_bones_head_hit_by_jump(struct Actor *obj, struct Actor *other, s32 kind)
+s32 dry_bones_head_hit_by_jump(struct Actor *obj, struct Actor *other, s32 face)
 {
-    s32 contact = jump_contact_check(obj, other, kind);
+    s32 contact = jump_contact_check(obj, other, face);
 
-    if (contact == 0)
+    if (contact == CONTACT_PARRIED)
     {
         s32 damage = counter_damage(other, obj, other->part->damageScale);
 
@@ -335,11 +335,11 @@ s32 dry_bones_head_hit_by_jump(struct Actor *obj, struct Actor *other, s32 kind)
     return contact;
 }
 
-s32 dry_bones_head_hit_by_hammer(struct Actor *obj, struct Actor *other, s32 kind)
+s32 dry_bones_head_hit_by_hammer(struct Actor *obj, struct Actor *other, s32 face)
 {
-    s32 contact = hammer_contact_check(obj, other, kind);
+    s32 contact = hammer_contact_check(obj, other, face);
 
-    if (contact == 0)
+    if (contact == CONTACT_PARRIED)
     {
         s32 damage = counter_damage(other, obj, other->part->damageScale);
 
@@ -518,22 +518,22 @@ s32 fighter_fly_hop(struct Actor *obj)
     return 1;
 }
 
-s32 rex_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 rex_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
 {
     sound_stop_song(SE_ENEMY_CHARGE);
-    return enemy_hit_by_hammer(obj, partner, kind);
+    return enemy_hit_by_hammer(obj, partner, face);
 }
 
-s32 rex_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 rex_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 face)
 {
     sound_stop_song(SE_ENEMY_CHARGE);
-    return enemy_hit_by_jump(obj, partner, kind);
+    return enemy_hit_by_jump(obj, partner, face);
 }
 
-s32 rex_touch(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 rex_touch(struct Actor *obj, struct Actor *partner, s32 face)
 {
     sound_stop_song(SE_ENEMY_CHARGE);
-    return enemy_attack_hit(obj, partner, kind);
+    return enemy_attack_hit(obj, partner, face);
 }
 
 /* The Rex's attack: walks up to the hero and charges. */
@@ -602,11 +602,11 @@ s32 beanie_rush(struct Actor *obj)
     return 1;
 }
 
-s32 bullet_bill_hit_by_hammer(struct Actor *obj, struct Actor *other, s32 kind)
+s32 bullet_bill_hit_by_hammer(struct Actor *obj, struct Actor *other, s32 face)
 {
-    u32 missed = hammer_contact_check(obj, other, kind);
+    u32 missed = hammer_contact_check(obj, other, face);
 
-    if (missed == 0)
+    if (missed == CONTACT_PARRIED)
     {
         obj->state = bullet_bill_fall;
         obj->u.dx /= 2;
@@ -617,11 +617,11 @@ s32 bullet_bill_hit_by_hammer(struct Actor *obj, struct Actor *other, s32 kind)
     return missed;
 }
 
-s32 bullet_bill_hit_by_jump(struct Actor *obj, struct Actor *other, s32 kind)
+s32 bullet_bill_hit_by_jump(struct Actor *obj, struct Actor *other, s32 face)
 {
-    u32 contact = jump_contact_check(obj, other, kind);
+    u32 contact = jump_contact_check(obj, other, face);
 
-    if (contact == 0)
+    if (contact == CONTACT_PARRIED)
     {
         obj->state = bullet_bill_fall;
         obj->u.dx /= 2;
@@ -841,22 +841,22 @@ void beanie_rush_wind_up(struct Actor *obj)
     }
 }
 
-s32 beanie_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 beanie_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
 {
     sound_stop_song(SE_ENEMY_RUN);
-    return enemy_hit_by_hammer(obj, partner, kind);
+    return enemy_hit_by_hammer(obj, partner, face);
 }
 
-s32 beanie_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 beanie_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 face)
 {
     sound_stop_song(SE_ENEMY_RUN);
-    return enemy_hit_by_jump(obj, partner, kind);
+    return enemy_hit_by_jump(obj, partner, face);
 }
 
-s32 beanie_touch(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 beanie_touch(struct Actor *obj, struct Actor *partner, s32 face)
 {
     sound_stop_song(SE_ENEMY_RUN);
-    return enemy_attack_hit(obj, partner, kind);
+    return enemy_attack_hit(obj, partner, face);
 }
 
 void goomba_charge_wind_up(struct Actor *obj)

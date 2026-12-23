@@ -105,7 +105,7 @@ static inline void shock_wave_create(struct Actor *obj, s32 first)
     if (dist - 8 < radius && radius < dist - 8 + 0x10 && (hero)->baseZ >= 0 && (hero)->baseZ < PIXELS(8) && \
         done == 0)                                                                                          \
     {                                                                                                       \
-        enemy_attack_hit(wave, hero, 0xFF);                                                                 \
+        enemy_attack_hit(wave, hero, FACE_UNKNOWN);                                                         \
         done = 1;                                                                                           \
     }
 

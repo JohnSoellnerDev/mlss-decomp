@@ -1921,7 +1921,7 @@ void fx_heart_rise(struct PointModel *obj)
     *data = speedY;
 }
 
-void fx_club_bounce_away(struct PointModel *obj)
+void fx_popple_bag_bounce_away(struct PointModel *obj)
 {
     point_bounce_away(obj, 4);
 }
@@ -1936,7 +1936,7 @@ void fx_gold_hammer_bounce_away(struct PointModel *obj)
     point_bounce_away(obj, 16);
 }
 
-void fx_beanie_sucked_in(struct PointModel *obj)
+void fx_popple_sucked_in(struct PointModel *obj)
 {
     u32 *data = obj->data;
     s32 offsetX = *data++;
@@ -1993,7 +1993,7 @@ void fx_blue_oho_jee_bounce(struct PointModel *obj)
     point_bounce_aside(obj);
 }
 
-void fx_beanie_knocked_up(struct PointModel *obj)
+void fx_popple_knocked_up(struct PointModel *obj)
 {
     point_fly_turning(obj, 0x40, 2);
 }
@@ -2566,9 +2566,9 @@ void spawn_fx_flame_drift_shrink(u32 x, u32 y, u32 z, u32 mirrored)
                       gFxFlameDriftShrinkStart, 5);
 }
 
-void spawn_fx_beanie_knocked_up(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_popple_knocked_up(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    point_model_spawn(x, y, z, 41, fx_beanie_knocked_up, FX_SPRITE_BEANIE, 1, 0, 1, mirrored, mirrored,
+    point_model_spawn(x, y, z, 41, fx_popple_knocked_up, FX_SPRITE_POPPLE, 1, 0, 1, mirrored, mirrored,
                       gFxBeanieKnockedUpStart, 5);
 }
 
@@ -2608,9 +2608,9 @@ void spawn_fx_speck_ring5_converge(u32 x, u32 y, u32 z, u32 mirrored)
                       gFxSpeckRing5ConvergeStart, 5);
 }
 
-void spawn_fx_beanie_sucked_in(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_popple_sucked_in(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    point_model_spawn(x, y, z, 21, fx_beanie_sucked_in, FX_SPRITE_BEANIE_FLAT, 46, 0, 1, mirrored, mirrored,
+    point_model_spawn(x, y, z, 21, fx_popple_sucked_in, FX_SPRITE_POPPLE_FLAT, 46, 0, 1, mirrored, mirrored,
                       gFxBeanieSuckedInStart, 6);
 }
 
@@ -2626,10 +2626,10 @@ void spawn_fx_hammer_bounce_away(u32 x, u32 y, u32 z, u32 mirrored)
                       gFxHammerBounceAwayStart, 6);
 }
 
-void spawn_fx_club_bounce_away(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_popple_bag_bounce_away(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    point_model_spawn(x, y, z, 101, fx_club_bounce_away, FX_SPRITE_CLUB, 0, 0, 1, mirrored, mirrored,
-                      gFxClubBounceAwayStart, 6);
+    point_model_spawn(x, y, z, 101, fx_popple_bag_bounce_away, FX_SPRITE_POPPLE_BAG, 0, 0, 1, mirrored,
+                      mirrored, gFxClubBounceAwayStart, 6);
 }
 
 void spawn_fx_heart_rise(u32 x, u32 y, u32 z, u32 mirrored)

@@ -12,6 +12,27 @@ enum ContactKind
     CONTACT_HAMMER = 2
 };
 
+/* What a handler for a jump or a hammer returns */
+enum ContactResult
+{
+    CONTACT_IGNORED = -1, /* nothing else happens now */
+    CONTACT_PARRIED = 0, /* the bro has fended the attack off; it leaves the list of active objects */
+    CONTACT_HITS = 1 /* the attack hits him: handlers[CONTACT_BODY] runs, too */
+};
+
+/* Where the box of another actor meets one's own (actors_touch) */
+enum ContactFace
+{
+    FACE_NONE, /* they don't touch */
+    FACE_RIGHT, /* the other one is on the right */
+    FACE_LEFT,
+    FACE_TOP,
+    FACE_BOTTOM,
+    FACE_FRONT, /* nearer to the player */
+    FACE_BACK,
+    FACE_UNKNOWN = 0xFF /* the attack hits without a contact (enemy_attack_hit) */
+};
+
 /* Actor.touchFlags */
 struct ActorTouchFlags
 {
