@@ -32,6 +32,11 @@ enum RookieSprite
     SPRITE_ROOKIE_FIRE_PUFF = 0x417F /* orange */
 };
 
+enum RookieHammerAction
+{
+    HAMMER_SPINS = 0
+};
+
 enum RookieEffect
 {
     EFFECT_ROOKIE_BREATHES_IN = 0xCAC, /* the picture gets dark, specks fly to his mouth */
@@ -91,7 +96,7 @@ void rookie_hammer_throw(struct Actor *obj)
         child->targetY = TO_PIXELS(obj->baseY) - 1;
         child->targetZ = TO_PIXELS(obj->baseZ) + 38;
         child->drawGroup = 0xFF;
-        sprite_set_action(child, 0, 0, 0);
+        sprite_set_action(child, HAMMER_SPINS, 0, 0);
         child->timer = 2;
         obj->attack = NULL;
         PLAY_ONCE(obj, ROOKIE_HAS_THROWN);
@@ -124,7 +129,7 @@ void trail_hammer_spawn_next(struct Actor *obj)
         share_attack(child, obj);
         pass_work(child, obj);
         child->drawGroup = 0xFF;
-        sprite_set_action(child, 0, 0, 0);
+        sprite_set_action(child, HAMMER_SPINS, 0, 0);
         child->timer = 2;
         child->targetX = obj->targetX;
         child->targetY = obj->targetY;
@@ -150,7 +155,7 @@ void trail_hammer_fly(struct Actor *obj)
             if (obj->child != NULL)
                 obj->child->timer = 8;
             obj->state = trail_hammer_deflected;
-            sprite_set_action(obj, 0, 0, 0);
+            sprite_set_action(obj, HAMMER_SPINS, 0, 0);
             return;
         }
     }
@@ -172,7 +177,7 @@ void rookie_jump_hammer_throw(struct Actor *obj)
         return;
     ROOKIE_HAMMER_CREATE(obj, child, ghost_hammer_launch, ghost_hammer_hit_by_hammer);
     child->drawGroup = 0xFF;
-    sprite_set_action(child, 0, 0, 0);
+    sprite_set_action(child, HAMMER_SPINS, 0, 0);
     child->timer = 2;
     obj->attack = NULL;
     PLAY_ONCE(obj, ROOKIE_HAS_THROWN);
@@ -378,7 +383,7 @@ s32 ghost_hammer_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kin
         obj->dy = 0;
         obj->dh = 0;
         obj->state = ghost_hammer_deflected;
-        sprite_set_action(obj, 0, 0, 0);
+        sprite_set_action(obj, HAMMER_SPINS, 0, 0);
     }
     return missed;
 }
@@ -439,7 +444,7 @@ s32 trail_hammer_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kin
         if (obj->child != NULL)
             obj->child->timer = 8;
         obj->state = trail_hammer_deflected;
-        sprite_set_action(obj, 0, 0, 0);
+        sprite_set_action(obj, HAMMER_SPINS, 0, 0);
     }
     return missed;
 }

@@ -234,7 +234,7 @@ void piranha_seed_fly(struct Actor *obj)
     s32 fromPeak;
     s32 drop;
 
-    obj->sprite->rotation += 0x800;
+    obj->sprite->rotation += ANGLE_TO_SPIN(8);
     ARC_MOVE(obj, obj);
     fromPeak = obj->timer + 6;
     fromPeak -= obj->work.arc.frames / 2;
@@ -263,7 +263,7 @@ void piranha_ball_fly(struct Actor *obj)
 {
     s32 newX;
 
-    obj->sprite->rotation += 0x1600;
+    obj->sprite->rotation += ANGLE_TO_SPIN(22);
     newX = obj->posX - 0x280;
     obj->posX = newX;
     obj->posY = ((newX - PIXELS(obj->u.dx)) * obj->targetY) / obj->targetX + PIXELS(obj->dy);

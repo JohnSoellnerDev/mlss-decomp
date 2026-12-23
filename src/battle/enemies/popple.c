@@ -175,7 +175,7 @@ void popple_steal_show_loot(struct Actor *obj)
         itemSprite->flags.noShadow = 1;
         itemSprite->target = obj->target;
         itemSprite->drawGroup = 0xFF;
-        sprite_set_action(itemSprite, 0, 0, 0);
+        sprite_set_action(itemSprite, ONLY_ACTION, 0, 0);
     }
     obj->timer = 0x30;
     obj->state = popple_steal_walk_home;
@@ -382,7 +382,7 @@ void popple_throw_item_release(struct Actor *obj)
             item->work.args.x = obj->work.args.x;
             item->work.args.spawnId = obj->work.args.spawnId;
             item->drawGroup = 0xFF;
-            sprite_set_action(item, 0, 0, 0);
+            sprite_set_action(item, ONLY_ACTION, 0, 0);
         }
         obj->attack = NULL;
         sprite_set_action(obj, POPPLE_HAS_THROWN, 0, 0);

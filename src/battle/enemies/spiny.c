@@ -244,6 +244,6 @@ void unused_shot_fly(struct Actor *obj)
     else
         obj->posX = obj->baseX + obj->u.dx;
     get_screen_pos(obj, screen);
-    if (screen[0] <= -0x10)
+    if (screen[0] <= -16)
         actor_release(obj);
 }

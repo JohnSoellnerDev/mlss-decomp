@@ -52,7 +52,7 @@ u32 unused_dash(struct Actor *obj)
 
 void unused_dash_approach(struct Actor *obj)
 {
-    path_set_end(obj, TO_PIXELS(obj->target->baseX) + 0x28, TO_PIXELS(obj->target->baseY), 0, 0x100);
+    path_set_end(obj, TO_PIXELS(obj->target->baseX) + 40, TO_PIXELS(obj->target->baseY), 0, 0x100);
     path_set_speed(obj, 0x280);
     obj->state = unused_dash_arrive;
 }
@@ -170,7 +170,7 @@ void piranha_bean_boomerang_release(struct Actor *obj)
 
 void bean_ball_fly(struct Actor *shot)
 {
-    shot->sprite->rotation += 0x1200;
+    shot->sprite->rotation += ANGLE_TO_SPIN(18);
     shot->posX -= PIXELS(4);
     shot->posY = ((shot->posX - PIXELS(shot->u.dx)) * shot->targetY) / shot->targetX + PIXELS(shot->dy);
     shot->posZ = ((shot->posX - PIXELS(shot->u.dx)) * shot->targetZ) / shot->targetX + PIXELS(shot->dh);
@@ -186,7 +186,7 @@ void bean_ball_fly(struct Actor *shot)
 
 void bean_boomerang_fly(struct Actor *shot)
 {
-    shot->sprite->rotation += 0x1000;
+    shot->sprite->rotation += ANGLE_TO_SPIN(16);
     shot->posX -= 0x280;
     shot->posY = ((shot->posX - PIXELS(shot->u.dx)) * shot->targetY) / shot->targetX + PIXELS(shot->dy);
     shot->posZ = ((shot->posX - PIXELS(shot->u.dx)) * shot->targetZ) / shot->targetX + PIXELS(shot->dh);
@@ -202,7 +202,7 @@ void bean_boomerang_fly(struct Actor *shot)
 /* Once it has left the screen on the left it comes back from the right to the Piranha Bean. */
 void bean_boomerang_bounce(struct Actor *shot)
 {
-    shot->sprite->rotation += 0x1000;
+    shot->sprite->rotation += ANGLE_TO_SPIN(16);
     shot->dh += shot->dhStep;
     add_velocity(shot);
     if (shot->posX < -PIXELS(16))
@@ -220,7 +220,7 @@ void bean_boomerang_bounce(struct Actor *shot)
 
 void bean_boomerang_return(struct Actor *shot)
 {
-    shot->sprite->rotation += 0x1000;
+    shot->sprite->rotation += ANGLE_TO_SPIN(16);
     shot->dh += shot->dhStep;
     add_velocity(shot);
     if (shot->posX <= shot->part->body.baseX + PIXELS(23))
@@ -235,7 +235,7 @@ void bean_boomerang_return(struct Actor *shot)
 
 void bean_ball_bounce(struct Actor *obj)
 {
-    obj->sprite->rotation += 0x1200;
+    obj->sprite->rotation += ANGLE_TO_SPIN(18);
     obj->dh += obj->dhStep;
     add_velocity(obj);
     if (obj->posX < -PIXELS(16))
