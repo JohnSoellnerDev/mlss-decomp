@@ -20,9 +20,17 @@
 enum ShotSprite
 {
     SPRITE_SOUL_ARM_PART = 0x4033, /* the purple lumps arms and orbs are made of */
+    SPRITE_PINK_SPIKES = 0x403D, /* the crest of a shock wave */
     SPRITE_KOOPALING_FIRE = 0x4040,
     SPRITE_ENERGY_BALL = 0x4059, /* its second action is the explosion */
+    SPRITE_DRY_BONES_HEAD_AT_MARIO = 0x4062,
+    SPRITE_DRY_BONES_HEAD_AT_LUIGI = 0x4063,
     SPRITE_HAMMER = 0x4138
+};
+
+enum DryBonesHeadAction
+{
+    DRY_BONES_HEAD_SPINS = 0 /* 1: hit by a hero */
 };
 
 /* An object the actor sends out hits whom it touches with the attack of the actor. It ends with the turn. */
@@ -108,42 +116,42 @@ static inline void shot_drop(struct Actor *obj)
     }
 
 /* A place in front of the heroes: halfway between their homes, or before the one who still stands. */
-#define AIM_BEFORE_HEROES(obj, distance)                                                  \
-    {                                                                                     \
-        struct Actor *hero = (obj)->target;                                               \
-        struct ActorPart *heroPart = hero->part;                                          \
-        struct ActorPart *second;                                                         \
-        struct ActorPart *first;                                                          \
-                                                                                          \
-        if (heroPart->id == PART_ID_MARIO)                                                \
-        {                                                                                 \
-            first = heroPart;                                                             \
-            second = heroPart + 1;                                                        \
-        }                                                                                 \
-        else if (heroPart->id == PART_ID_LUIGI)                                           \
-        {                                                                                 \
-            first = heroPart - 1;                                                         \
-            second = heroPart;                                                            \
-        }                                                                                 \
-        if (first->id != 0)                                                               \
-        {                                                                                 \
-            if (second->id != 0)                                                          \
-            {                                                                             \
-                (obj)->targetX = (first->homeX + second->homeX) / 2 + (distance) * 0x100; \
-                (obj)->targetY = (first->homeY + second->homeY) / 2 + 0x200;              \
-            }                                                                             \
-            else                                                                          \
-            {                                                                             \
-                (obj)->targetX = first->body.baseX + (distance) * 0x100;                  \
-                (obj)->targetY = first->body.baseY + 0x200;                               \
-            }                                                                             \
-        }                                                                                 \
-        else                                                                              \
-        {                                                                                 \
-            (obj)->targetX = second->body.baseX + (distance) * 0x100;                     \
-            (obj)->targetY = second->body.baseY + 0x200;                                  \
-        }                                                                                 \
-        (obj)->targetZ = hero->part->homeZ;                                               \
+#define AIM_BEFORE_HEROES(obj, distance)                                                \
+    {                                                                                   \
+        struct Actor *hero = (obj)->target;                                             \
+        struct ActorPart *heroPart = hero->part;                                        \
+        struct ActorPart *second;                                                       \
+        struct ActorPart *first;                                                        \
+                                                                                        \
+        if (heroPart->id == PART_ID_MARIO)                                              \
+        {                                                                               \
+            first = heroPart;                                                           \
+            second = heroPart + 1;                                                      \
+        }                                                                               \
+        else if (heroPart->id == PART_ID_LUIGI)                                         \
+        {                                                                               \
+            first = heroPart - 1;                                                       \
+            second = heroPart;                                                          \
+        }                                                                               \
+        if (first->id != 0)                                                             \
+        {                                                                               \
+            if (second->id != 0)                                                        \
+            {                                                                           \
+                (obj)->targetX = (first->homeX + second->homeX) / 2 + PIXELS(distance); \
+                (obj)->targetY = (first->homeY + second->homeY) / 2 + PIXELS(2);        \
+            }                                                                           \
+            else                                                                        \
+            {                                                                           \
+                (obj)->targetX = first->body.baseX + PIXELS(distance);                  \
+                (obj)->targetY = first->body.baseY + PIXELS(2);                         \
+            }                                                                           \
+        }                                                                               \
+        else                                                                            \
+        {                                                                               \
+            (obj)->targetX = second->body.baseX + PIXELS(distance);                     \
+            (obj)->targetY = second->body.baseY + PIXELS(2);                            \
+        }                                                                               \
+        (obj)->targetZ = hero->part->homeZ;                                             \
     }
 
 /* The head slows down on its way to the target, turns and is caught by its body. */
@@ -154,7 +162,7 @@ static inline void shot_drop(struct Actor *obj)
         s16 stepX;                                                                             \
         s16 stepY;                                                                             \
         s16 stepH;                                                                             \
-        s32 heightOffset = 0x500;                                                              \
+        s32 heightOffset = PIXELS(5);                                                          \
                                                                                                \
         (obj)->u.dx += (obj)->dy;                                                              \
         set_velocity_3d(&stepX, &stepY, &stepH, target->part->homeX - part->body.baseX,        \
@@ -177,16 +185,16 @@ static inline void shot_drop(struct Actor *obj)
     }
 
 /* The head is thrown so that it stops at its target and comes back. */
-#define THROW_AND_RETURN(child, speed)                             \
-    {                                                              \
-        struct ActorPart *targetPart = (child)->target->part;      \
-        s32 dx = (targetPart->homeX - (child)->baseX) / 4;         \
-        s32 dy = (targetPart->homeY - (child)->baseY) / 4;         \
-        s32 dz = (targetPart->homeZ - (child)->baseZ + 0x800) / 4; \
-        s32 distance = SQRT(dx * dx + dy * dy + dz * dz);          \
-                                                                   \
-        (child)->u.dx = speed;                                     \
-        (child)->dy = stop_accel((child)->u.dx, distance * 4);     \
+#define THROW_AND_RETURN(child, speed)                                 \
+    {                                                                  \
+        struct ActorPart *targetPart = (child)->target->part;          \
+        s32 dx = (targetPart->homeX - (child)->baseX) / 4;             \
+        s32 dy = (targetPart->homeY - (child)->baseY) / 4;             \
+        s32 dz = (targetPart->homeZ - (child)->baseZ + PIXELS(8)) / 4; \
+        s32 distance = SQRT(dx * dx + dy * dy + dz * dz);              \
+                                                                       \
+        (child)->u.dx = speed;                                         \
+        (child)->dy = stop_accel((child)->u.dx, distance * 4);         \
     }
 
 /* A curve from the actor through four points around its target; offsets has them for each path the attack can

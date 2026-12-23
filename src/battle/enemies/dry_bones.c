@@ -18,12 +18,23 @@
 #include "struct/sprite.h"
 #include "system/sound.h"
 
+enum DryBonesAction
+{
+    DRY_BONES_WALKS = 15,
+    DRY_BONES_AIMS_AT_MARIO = 16, /* turns its head */
+    DRY_BONES_AIMS_AT_LUIGI = 17, /* holds its head up behind it */
+    DRY_BONES_HEADLESS = 18,
+    DRY_BONES_CATCHES_HEAD = 19,
+    DRY_BONES_THROWS_AT_MARIO = 20,
+    DRY_BONES_THROWS_AT_LUIGI = 21
+};
+
 /* It stands between the rows of the two heroes. */
 void dry_bones_toss_head_approach(struct Actor *obj)
 {
     AIM_BEFORE_HEROES(obj, obj->work.toss.distance);
     START_MOVE(obj, 0x600);
-    sprite_set_action(obj, 0xF, 0, 0);
+    sprite_set_action(obj, DRY_BONES_WALKS, 0, 0);
     obj->state = dry_bones_toss_head_aim;
 }
 
@@ -35,10 +46,11 @@ void dry_bones_toss_head_release(struct Actor *obj)
 
     if (spr->flags.animDone)
     {
-        s32 art = obj->target->part->id == PART_ID_MARIO ? 0x4062 : 0x4063;
+        s32 headSprite = obj->target->part->id == PART_ID_MARIO ? SPRITE_DRY_BONES_HEAD_AT_MARIO
+                                                                : SPRITE_DRY_BONES_HEAD_AT_LUIGI;
 
-        child = actor_spawn(obj->part, art, TO_PIXELS(obj->baseX) - 0xA, TO_PIXELS(obj->baseY),
-                            TO_PIXELS(obj->baseZ) + 0xD, spr->oam.flipX, 1);
+        child = actor_spawn(obj->part, headSprite, TO_PIXELS(obj->baseX) - 10, TO_PIXELS(obj->baseY),
+                            TO_PIXELS(obj->baseZ) + 13, spr->oam.flipX, 1);
         obj->child = child;
         obj_child_flags(obj, child, 1);
         child->state = thrown_head_fly;
@@ -52,7 +64,7 @@ void dry_bones_toss_head_release(struct Actor *obj)
         child->target = obj->target;
         THROW_AND_RETURN(child, obj->work.toss.speed);
         play_sound(SE_THROW_RELEASE, -1);
-        sprite_set_action(obj, 0x12, 0, 0);
+        sprite_set_action(obj, DRY_BONES_HEADLESS, 0, 0);
         obj->attack = NULL;
         obj->state = NULL;
         obj->onEnd = NULL;
@@ -61,7 +73,7 @@ void dry_bones_toss_head_release(struct Actor *obj)
 
 void thrown_head_fly(struct Actor *obj)
 {
-    DRY_BONES_HEAD_FLY(obj, 0x13, dry_bones_toss_head_end);
+    DRY_BONES_HEAD_FLY(obj, DRY_BONES_CATCHES_HEAD, dry_bones_toss_head_end);
 }
 
 s32 thrown_head_hit_by_jump(struct Actor *target, struct Actor *attacker, s32 kind)
@@ -81,9 +93,9 @@ s32 thrown_head_hit_by_jump(struct Actor *target, struct Actor *attacker, s32 ki
 
 s32 thrown_head_hit_by_hammer(struct Actor *obj, struct Actor *other, s32 kind)
 {
-    s32 slot = hammer_contact_check(obj, other, kind);
+    s32 missed = hammer_contact_check(obj, other, kind);
 
-    if (slot == 0)
+    if (missed == 0)
     {
         s32 damage = counter_damage(other, obj, other->part->damageScale);
 
@@ -91,7 +103,7 @@ s32 thrown_head_hit_by_hammer(struct Actor *obj, struct Actor *other, s32 kind)
         thrown_head_stop(obj);
         obj->timer = 8;
     }
-    return slot;
+    return missed;
 }
 
 void thrown_head_wait(struct Actor *obj)
@@ -100,7 +112,7 @@ void thrown_head_wait(struct Actor *obj)
     {
         obj->timer -= 1;
     }
-    else if (obj->sprite->anim == 0)
+    else if (obj->sprite->anim == DRY_BONES_HEAD_SPINS)
     {
         struct ActorPart *part = obj->part;
 
@@ -119,7 +131,7 @@ void thrown_head_return(struct Actor *obj)
     obj->posZ += (s16)*fallSpeed;
     if (obj->motionLeft == 0)
     {
-        DRY_BONES_CATCH_HEAD(obj, 0x13, dry_bones_toss_head_end);
+        DRY_BONES_CATCH_HEAD(obj, DRY_BONES_CATCHES_HEAD, dry_bones_toss_head_end);
     }
 }
 
@@ -140,9 +152,10 @@ void dry_bones_toss_head_aim(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        struct Actor *partner = obj->target;
+        struct Actor *target = obj->target;
 
-        PLAY_THEN(obj, 0xF - partner->part->id, obj->work.toss.delay, dry_bones_toss_head_swing);
+        PLAY_THEN(obj, DRY_BONES_AIMS_AT_MARIO + PART_ID_MARIO - target->part->id, obj->work.toss.delay,
+                  dry_bones_toss_head_swing);
         play_sound(SE_LIFT_OFF, -1);
     }
 }
@@ -156,11 +169,11 @@ s32 dry_bones_toss_head(struct Actor *obj)
 
 void dry_bones_toss_head_swing(struct Actor *obj)
 {
-    struct Actor *partner = obj->target;
+    struct Actor *target = obj->target;
 
-    if (partner->part->id == PART_ID_MARIO)
-        sprite_set_action(obj, 0x14, 0, 0);
-    if (partner->part->id == PART_ID_LUIGI)
-        sprite_set_action(obj, 0x15, 0, 0);
+    if (target->part->id == PART_ID_MARIO)
+        sprite_set_action(obj, DRY_BONES_THROWS_AT_MARIO, 0, 0);
+    if (target->part->id == PART_ID_LUIGI)
+        sprite_set_action(obj, DRY_BONES_THROWS_AT_LUIGI, 0, 0);
     obj->state = dry_bones_toss_head_release;
 }

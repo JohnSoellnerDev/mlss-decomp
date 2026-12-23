@@ -17,9 +17,69 @@
 #include "struct/sprite.h"
 #include "system/sound.h"
 
-#define SPRITE_CHUCKOLATOR_WAVE 0x408A
+/* The Chuckolator has four forms, each with a sprite of its own and other actions: with a sword and a shield, a gun
+ * and the shield, the sword and the gun, and at last without arms. */
+enum ChuckolatorAction
+{
+    /* all forms */
+    CHUCKOLATOR_STANDS = 0,
+    CHUCKOLATOR_IS_HIT = 1,
 
-#define EFFECT_CHUCKOLATOR_STEP 0xDB2
+    /* with the sword */
+    CHUCKOLATOR_WALKS = 4, /* also back home after the wave */
+    CHUCKOLATOR_RAISES_SWORD = 5,
+    CHUCKOLATOR_STRIKES = 6,
+    CHUCKOLATOR_CATCHES_WAVE = 8,
+
+    /* the first of the seven actions of a shot, with the shield or with the sword */
+    CHUCKOLATOR_SHOOTS_WITH_SHIELD = 3,
+    CHUCKOLATOR_SHOOTS_WITH_SWORD = 9,
+
+    /* without arms */
+    CHUCKOLATOR_BARE_GETS_READY = 2,
+    CHUCKOLATOR_BARE_WALKS = 3,
+    CHUCKOLATOR_BARE_RAMS = 4,
+    CHUCKOLATOR_BARE_WALKS_HOME = 5
+};
+
+/* The actions of a shot, counted from work.turn.action */
+enum ChuckolatorShootAction
+{
+    SHOOT_GETS_READY = 0,
+    SHOOT_RAISES_GUN_AT_MARIO = 1,
+    SHOOT_AIMS_AT_MARIO = 2,
+    SHOOT_FIRES_AT_MARIO = 3,
+    SHOOT_RAISES_GUN_AT_LUIGI = 4,
+    SHOOT_AIMS_AT_LUIGI = 5,
+    SHOOT_FIRES_AT_LUIGI = 6
+};
+
+enum ChuckolatorShotAction
+{
+    CHUCKOLATOR_SHOT_FLIES = 0,
+    CHUCKOLATOR_SHOT_SHOWS_FACE = 1 /* behind the hero */
+};
+
+enum ChuckolatorSprite
+{
+    SPRITE_CHUCKOLATOR_WAVE = 0x408A,
+    SPRITE_CHUCKOLATOR_SHOT_AT_MARIO = 0x408B,
+    SPRITE_CHUCKOLATOR_SHOT_AT_LUIGI = 0x408C
+};
+
+enum ChuckolatorEffect
+{
+    /* drops that splash */
+    EFFECT_CHUCKOLATOR_STRIKES = 0xD7A,
+    EFFECT_CHUCKOLATOR_WAVE_BREAKS = 0xD82,
+    EFFECT_CHUCKOLATOR_FIRES_AT_MARIO = 0xD92,
+    EFFECT_CHUCKOLATOR_FIRES_AT_LUIGI = 0xD9A,
+    /* dust */
+    EFFECT_CHUCKOLATOR_STEP = 0xDB2,
+    EFFECT_CHUCKOLATOR_STEP_BACK = 0xDBB
+};
+
+#define SE_CHUCKOLATOR_RAISES_SWORD 0x125
 
 /* No attack starts with this: the Chuckolator walks up to the hero before it sends the wave, and back
  * afterwards. */
@@ -27,7 +87,7 @@ void chuckolator_wave_walk(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, 4, 0, 0);
+        sprite_set_action(obj, CHUCKOLATOR_WALKS, 0, 0);
         MOVE_TO(obj, obj->target->part->homeX + PIXELS(80), obj->target->part->homeY, obj->baseZ, 0x100);
         obj->timer = 0xA;
         obj->state = chuckolator_wave_walk_on;
@@ -39,13 +99,13 @@ void chuckolator_wave_release(struct Actor *obj)
     struct Actor *child;
 
     if ((++obj->timer) == 30)
-        play_sound(0x125, -1);
+        play_sound(SE_CHUCKOLATOR_RAISES_SWORD, -1);
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, 6, 0, 0);
-        effect_spawn_at(0xD7A, obj->baseX / 256, obj->baseY / 256, obj->baseZ / 256, obj);
-        child = actor_spawn(obj->part, SPRITE_CHUCKOLATOR_WAVE, obj->baseX / 256 - 17, obj->baseY / 256 + 2,
-                            obj->baseZ / 256, obj->sprite->oam.flipX, 1);
+        sprite_set_action(obj, CHUCKOLATOR_STRIKES, 0, 0);
+        effect_spawn_at(EFFECT_CHUCKOLATOR_STRIKES, BASE_PX(obj), obj);
+        child = actor_spawn(obj->part, SPRITE_CHUCKOLATOR_WAVE, TO_PIXELS(obj->baseX) - 17,
+                            TO_PIXELS(obj->baseY) + 2, TO_PIXELS(obj->baseZ), obj->sprite->oam.flipX, 1);
         obj->child = child;
         child->showFlags.shadow = 4;
         child->work.velocity.x = obj->work.velocity.x;
@@ -65,7 +125,7 @@ void chuckolator_wave_end(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, 0, 0, 0);
+        sprite_set_action(obj, CHUCKOLATOR_STANDS, 0, 0);
         obj->state = NULL;
     }
 }
@@ -76,16 +136,16 @@ void chuckolator_wave_walk_home(struct Actor *obj)
 
     if (--obj->timer <= 0)
     {
-        effect_spawn_at(EFFECT_CHUCKOLATOR_STEP, obj->baseX / 256, obj->baseY / 256, obj->baseZ / 256, obj);
+        effect_spawn_at(EFFECT_CHUCKOLATOR_STEP, BASE_PX(obj), obj);
         obj->timer = 10;
     }
     if (obj->motionLeft == 0)
     {
-        sprite_set_action(obj, 0, 0, 0);
+        sprite_set_action(obj, CHUCKOLATOR_STANDS, 0, 0);
         if (obj->work.velocity.y != 0)
         {
-            child = actor_spawn(obj->part, SPRITE_CHUCKOLATOR_WAVE, 1, obj->baseY / 256 + 2, obj->baseZ / 256,
-                                obj->sprite->oam.flipX, 1);
+            child = actor_spawn(obj->part, SPRITE_CHUCKOLATOR_WAVE, 1, TO_PIXELS(obj->baseY) + 2,
+                                TO_PIXELS(obj->baseZ), obj->sprite->oam.flipX, 1);
             obj->child = child;
             child->showFlags.shadow = 4;
             pass_hit_flags(child, obj);
@@ -112,23 +172,25 @@ void chuckolator_shoot_fire(struct Actor *obj)
 
     if (obj->sprite->flags.animDone && --obj->timer <= 0)
     {
-        if (obj->work.turn.side == 0)
+        if (obj->work.turn.side == PARTY_MARIO)
         {
-            sprite_set_action(obj, obj->work.turn.action + 3, 0, 0);
-            effect_spawn_at(0xD92, BASE_PX(obj), obj);
+            sprite_set_action(obj, obj->work.turn.action + SHOOT_FIRES_AT_MARIO, 0, 0);
+            effect_spawn_at(EFFECT_CHUCKOLATOR_FIRES_AT_MARIO, BASE_PX(obj), obj);
         }
         else
         {
-            sprite_set_action(obj, obj->work.turn.action + 6, 0, 0);
-            effect_spawn_at(0xD9A, BASE_PX(obj), obj);
+            sprite_set_action(obj, obj->work.turn.action + SHOOT_FIRES_AT_LUIGI, 0, 0);
+            effect_spawn_at(EFFECT_CHUCKOLATOR_FIRES_AT_LUIGI, BASE_PX(obj), obj);
         }
         obj->state = chuckolator_shoot_end;
-        if (obj->work.turn.side == 0)
-            child = actor_spawn(obj->part, 0x408B, TO_PIXELS(obj->baseX) - 0x40, TO_PIXELS(obj->baseY) + 2,
-                                TO_PIXELS(obj->baseZ) + 0x30, obj->sprite->oam.flipX, 1);
+        if (obj->work.turn.side == PARTY_MARIO)
+            child =
+                actor_spawn(obj->part, SPRITE_CHUCKOLATOR_SHOT_AT_MARIO, TO_PIXELS(obj->baseX) - 64,
+                            TO_PIXELS(obj->baseY) + 2, TO_PIXELS(obj->baseZ) + 48, obj->sprite->oam.flipX, 1);
         else
-            child = actor_spawn(obj->part, 0x408C, TO_PIXELS(obj->baseX) - 0x3C, TO_PIXELS(obj->baseY) + 2,
-                                TO_PIXELS(obj->baseZ) + 0x1D, obj->sprite->oam.flipX, 1);
+            child =
+                actor_spawn(obj->part, SPRITE_CHUCKOLATOR_SHOT_AT_LUIGI, TO_PIXELS(obj->baseX) - 60,
+                            TO_PIXELS(obj->baseY) + 2, TO_PIXELS(obj->baseZ) + 29, obj->sprite->oam.flipX, 1);
         obj->child = child;
         child->showFlags.shadow = 2;
         child->touchFlags.hitOnce = obj->touchFlags.hitOnce;
@@ -154,7 +216,7 @@ void chuckolator_charge_approach(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, 3, 0, 0);
+        sprite_set_action(obj, CHUCKOLATOR_BARE_WALKS, 0, 0);
         MOVE_TO(obj, obj->target->part->homeX + PIXELS(64), obj->target->part->homeY, obj->baseZ, 0x100);
         obj->timer = 0xA;
         play_sound(SE_ENEMY_CHARGE, -1);
@@ -177,7 +239,7 @@ void chuckolator_charge_strike(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
-        sprite_set_action(obj, 4, 0, 0);
+        sprite_set_action(obj, CHUCKOLATOR_BARE_RAMS, 0, 0);
         MOVE_TO(obj, obj->target->part->homeX + PIXELS(16), obj->target->part->homeY, obj->baseZ, 0x200);
         obj->timer = 10;
         obj->state = chuckolator_charge_slide;
@@ -202,7 +264,7 @@ void chuckolator_charge_go_home(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
-        sprite_set_action(obj, 5, 0, 0);
+        sprite_set_action(obj, CHUCKOLATOR_BARE_WALKS_HOME, 0, 0);
         MOVE_TO(obj, obj->part->homeX, obj->part->homeY, obj->baseZ, 0x400);
         obj->timer = 0xA;
         obj->state = chuckolator_charge_walk_home;
@@ -215,7 +277,7 @@ s32 chuckolator_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind
 
     if (missed != 0)
         return missed;
-    sprite_set_action(obj, 1, 0, 0);
+    sprite_set_action(obj, CHUCKOLATOR_IS_HIT, 0, 0);
     obj->timer = 0x14;
     obj->motionLeft = missed;
     obj->state = chuckolator_charge_go_home;
@@ -225,7 +287,7 @@ s32 chuckolator_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind
 s32 chuckolator_charge_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     enemy_attack_hit(obj, obj->target, 0xFF);
-    sprite_set_action(obj, 5, 0, 0);
+    sprite_set_action(obj, CHUCKOLATOR_BARE_WALKS_HOME, 0, 0);
     MOVE_TO(obj, obj->part->homeX, obj->part->homeY, obj->baseZ, 0x400);
     obj->timer = 0xA;
     obj->state = chuckolator_charge_walk_home;
@@ -234,10 +296,10 @@ s32 chuckolator_charge_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 
 void chuckolator_charge_walk_home(struct Actor *obj)
 {
-    TRAIL_EFFECT(obj, 0xDBB, 0xA);
+    TRAIL_EFFECT(obj, EFFECT_CHUCKOLATOR_STEP_BACK, 0xA);
     if (obj->motionLeft == 0)
     {
-        sprite_set_action(obj, 0, 0, 0);
+        sprite_set_action(obj, CHUCKOLATOR_STANDS, 0, 0);
         obj->state = NULL;
     }
 }
@@ -262,7 +324,7 @@ void chuckolator_shot_pass(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        sprite_set_action(obj, 1, 0, 0);
+        sprite_set_action(obj, CHUCKOLATOR_SHOT_SHOWS_FACE, 0, 0);
         MOVE_TO(obj, PIXELS(obj->u.dx), PIXELS(obj->dy), PIXELS(obj->dh), 0x300);
         obj->state = chuckolator_shot_gone;
         play_sound(SE_APPARITION, -1);
@@ -273,7 +335,7 @@ void chuckolator_shoot_end(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, 0, 0, 0);
+        sprite_set_action(obj, CHUCKOLATOR_STANDS, 0, 0);
         obj->state = NULL;
     }
 }
@@ -284,7 +346,7 @@ s32 chuckolator_wave_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32
 
     if (missed != 0)
         return missed;
-    effect_spawn_at(0xD82, BASE_PX(obj), obj);
+    effect_spawn_at(EFFECT_CHUCKOLATOR_WAVE_BREAKS, BASE_PX(obj), obj);
     actor_release(obj);
     sound_stop_song(SE_GROUND_WAVE);
     return 0;
@@ -307,7 +369,7 @@ void chuckolator_wave_roll_home(struct Actor *obj)
 void chuckolator_wave_roll(struct Actor *obj)
 {
     obj->posX -= obj->work.velocity.x;
-    if (TO_PIXELS(obj->posX) <= -0x40)
+    if (TO_PIXELS(obj->posX) <= -64)
     {
         sound_stop_song(SE_GROUND_WAVE);
         actor_release(obj);
@@ -318,7 +380,7 @@ void chuckolator_wave_wait_home(struct Actor *obj)
 {
     if (obj->child == NULL)
     {
-        sprite_set_action(obj, 8, 0, 0);
+        sprite_set_action(obj, CHUCKOLATOR_CATCHES_WAVE, 0, 0);
         obj->state = chuckolator_wave_caught;
     }
 }
@@ -327,12 +389,12 @@ void chuckolator_wave_walk_on(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
-        effect_spawn_at(EFFECT_CHUCKOLATOR_STEP, obj->baseX / 256, obj->baseY / 256, obj->baseZ / 256, obj);
+        effect_spawn_at(EFFECT_CHUCKOLATOR_STEP, BASE_PX(obj), obj);
         obj->timer = 10;
     }
     if (obj->motionLeft == 0)
     {
-        sprite_set_action(obj, 5, 0, 0);
+        sprite_set_action(obj, CHUCKOLATOR_RAISES_SWORD, 0, 0);
         obj->state = chuckolator_wave_release;
     }
 }
@@ -343,13 +405,14 @@ u32 chuckolator_charge(struct Actor *obj)
     return 1;
 }
 
-/* turn.side is the hero it shoots at, turn.action the first of the seven pictures. */
+/* The argument says what it holds besides the gun: 0 the shield, 1 the sword. turn.side is the hero it shoots at,
+ * turn.action the first of the seven actions of the shot. */
 u32 chuckolator_shoot(struct Actor *obj)
 {
     if (obj->work.turn.time == 0)
-        obj->work.turn.action = 3;
+        obj->work.turn.action = CHUCKOLATOR_SHOOTS_WITH_SHIELD;
     else
-        obj->work.turn.action = 9;
+        obj->work.turn.action = CHUCKOLATOR_SHOOTS_WITH_SWORD;
     SET_ATTACKED_HERO(obj->work.turn.side, obj);
     obj->state = chuckolator_shoot_start;
     return 1;
@@ -366,7 +429,7 @@ u32 chuckolator_wave(struct Actor *obj)
 
 void chuckolator_charge_start(struct Actor *obj)
 {
-    sprite_set_action(obj, 2, 0, 0);
+    sprite_set_action(obj, CHUCKOLATOR_BARE_GETS_READY, 0, 0);
     obj->state = chuckolator_charge_approach;
 }
 
@@ -378,7 +441,7 @@ void chuckolator_shot_gone(struct Actor *obj)
 
 void chuckolator_shoot_start(struct Actor *obj)
 {
-    sprite_set_action(obj, obj->work.turn.action, 0, 0);
+    sprite_set_action(obj, obj->work.turn.action + SHOOT_GETS_READY, 0, 0);
     play_sound(SE_WIND_UP, -1);
     obj->state = chuckolator_shoot_raise;
 }
@@ -391,7 +454,7 @@ void chuckolator_wave_caught(struct Actor *obj)
 
 void chuckolator_wave_start(struct Actor *obj)
 {
-    sprite_set_action(obj, 5, 0, 0);
+    sprite_set_action(obj, CHUCKOLATOR_RAISES_SWORD, 0, 0);
     obj->state = chuckolator_wave_release;
     obj->timer = 0;
 }
@@ -400,10 +463,10 @@ void chuckolator_shoot_raise(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        if (obj->work.turn.side == 0)
-            sprite_set_action(obj, obj->work.turn.action + 1, 0, 0);
+        if (obj->work.turn.side == PARTY_MARIO)
+            sprite_set_action(obj, obj->work.turn.action + SHOOT_RAISES_GUN_AT_MARIO, 0, 0);
         else
-            sprite_set_action(obj, obj->work.turn.action + 4, 0, 0);
+            sprite_set_action(obj, obj->work.turn.action + SHOOT_RAISES_GUN_AT_LUIGI, 0, 0);
         obj->state = chuckolator_shoot_aim;
     }
 }
@@ -412,15 +475,15 @@ void chuckolator_shoot_aim(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        if (obj->work.turn.side == 0)
+        if (obj->work.turn.side == PARTY_MARIO)
         {
-            sprite_set_action(obj, obj->work.turn.action + 2, 0, 0);
+            sprite_set_action(obj, obj->work.turn.action + SHOOT_AIMS_AT_MARIO, 0, 0);
             obj->timer = 8;
             obj->state = chuckolator_shoot_fire;
         }
         else
         {
-            sprite_set_action(obj, obj->work.turn.action + 5, 0, 0);
+            sprite_set_action(obj, obj->work.turn.action + SHOOT_AIMS_AT_LUIGI, 0, 0);
             obj->timer = 8;
             obj->state = chuckolator_shoot_fire;
         }

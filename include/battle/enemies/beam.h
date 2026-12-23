@@ -23,6 +23,12 @@ static inline void pass_part_hit_flags(struct Actor *part, struct ActorPart *dat
     part->touchFlags.skipHurt = data->body.touchFlags.skipHurt;
 }
 
+/* Actions of a beam's sprite; the first one is the beam itself. */
+enum BeamAction
+{
+    BEAM_HITS_GROUND = 1 /* light where it ends */
+};
+
 /* Makes a new object the beam of obj, still without length (u.dx) */
 #define BEAM_START(obj, beam)            \
     {                                    \
@@ -39,26 +45,27 @@ static inline void pass_part_hit_flags(struct Actor *part, struct ActorPart *dat
     }
 
 /* The beam has arrived: what burns the hero stands at its front for a while. */
-#define BEAM_ARRIVE(obj, set, burnState)                                                                     \
-    {                                                                                                        \
-        struct ActorPart *part = (obj)->part;                                                                \
-        struct Actor *owner = &part->body;                                                                   \
-        struct Actor *flame = actor_spawn(part, set, part->body.targetX / 0x100, part->body.targetY / 0x100, \
-                                          part->body.targetZ / 0x100, 0, 1);                                 \
-                                                                                                             \
-        sprite_set_action(flame, 1, 0, 0);                                                                   \
-        flame->drawGroup = 0xFF;                                                                             \
-        flame->flags.noShadow = 1;                                                                           \
-        flame->mode.side = SIDE_OUT;                                                                         \
-        flame->target = owner->target;                                                                       \
-        flame->attack = owner->attack;                                                                       \
-        contact_list_add(flame, NULL);                                                                       \
-        pass_part_hit_flags(flame, part);                                                                    \
-        flame->sprite->flags.mode = ANIM_LOOP;                                                               \
-        flame->state = burnState;                                                                            \
-        flame->timer = 6;                                                                                    \
-        (obj)->child = flame;                                                                                \
-        (obj)->timer = 0x10;                                                                                 \
+#define BEAM_ARRIVE(obj, set, burnState)                                                         \
+    {                                                                                            \
+        struct ActorPart *part = (obj)->part;                                                    \
+        struct Actor *owner = &part->body;                                                       \
+        struct Actor *flame =                                                                    \
+            actor_spawn(part, set, TO_PIXELS(part->body.targetX), TO_PIXELS(part->body.targetY), \
+                        TO_PIXELS(part->body.targetZ), 0, 1);                                    \
+                                                                                                 \
+        sprite_set_action(flame, BEAM_HITS_GROUND, 0, 0);                                        \
+        flame->drawGroup = 0xFF;                                                                 \
+        flame->flags.noShadow = 1;                                                               \
+        flame->mode.side = SIDE_OUT;                                                             \
+        flame->target = owner->target;                                                           \
+        flame->attack = owner->attack;                                                           \
+        contact_list_add(flame, NULL);                                                           \
+        pass_part_hit_flags(flame, part);                                                        \
+        flame->sprite->flags.mode = ANIM_LOOP;                                                   \
+        flame->state = burnState;                                                                \
+        flame->timer = 6;                                                                        \
+        (obj)->child = flame;                                                                    \
+        (obj)->timer = 0x10;                                                                     \
     }
 
 /* The nodes of a beam, all at its start */
@@ -109,9 +116,9 @@ static inline void beam_set_affine(struct Actor *obj, s32 dirCos, s32 dirSin)
         s32 odd;                                                                             \
                                                                                              \
         tmpl = &obj->part->body;                                                             \
-        fromX = obj->targetX / 0x100;                                                        \
-        fromY = obj->targetY / 0x100;                                                        \
-        fromH = obj->targetZ / 0x100;                                                        \
+        fromX = TO_PIXELS(obj->targetX);                                                     \
+        fromY = TO_PIXELS(obj->targetY);                                                     \
+        fromH = TO_PIXELS(obj->targetZ);                                                     \
         if (obj->child != NULL)                                                              \
         {                                                                                    \
             toX = TO_PIXELS(obj->child->baseX);                                              \
@@ -120,9 +127,9 @@ static inline void beam_set_affine(struct Actor *obj, s32 dirCos, s32 dirSin)
         }                                                                                    \
         else                                                                                 \
         {                                                                                    \
-            toX = obj->part->body.targetX / 0x100;                                           \
-            toY = obj->part->body.targetY / 0x100;                                           \
-            toH = obj->part->body.targetZ / 0x100;                                           \
+            toX = TO_PIXELS(obj->part->body.targetX);                                        \
+            toY = TO_PIXELS(obj->part->body.targetY);                                        \
+            toH = TO_PIXELS(obj->part->body.targetZ);                                        \
         }                                                                                    \
         world_to_screen(&fromX, &fromY, &fromH, 0);                                          \
         world_to_screen(&toX, &toY, &toH, 0);                                                \
