@@ -58,8 +58,8 @@ enum MbMainPhase
 enum MbPause
 {
     PAUSE_OFF = 0,
-    PAUSE_ON = 1,
-    PAUSE_BLINK = 2
+    PAUSE_CONTINUE = 1, /* the menu is open; where its cursor is */
+    PAUSE_QUIT = 2 /* also "START OVER" */
 };
 
 /* MbMain.sleepState; negative: frames until the keys count again */
@@ -179,6 +179,8 @@ extern MbFn *gIrqHandlerTable[14];
 extern MbFn *const gVblankCallbackTable[];
 extern MbFn *const gMainPhaseTable[]; /* MbMain.mainPhase */
 extern MbFn *const gStageHandlerTable[]; /* MbMain.stage */
+extern MbFn *const gClassicPhaseTable[]; /* MbMain.phase in the classic game: enum MbClassicPhase */
+extern MbFn *const gBattlePhaseTable[]; /* MbMain.phase in a battle: enum MbBattlePhase */
 extern MbFn *const gDispatchStepTable[]; /* MbMain.dispatchStep */
 
 void mb_irq_handler(void);
@@ -200,10 +202,6 @@ void mb_fade_tick(void);
 void mb_dispatch_stage(void);
 u8 mb_shift_bit_row(void);
 
-void mb_tile_counter_step(void);
-void mb_panel_init(void);
-void mb_panel_draw(u16 keys);
 void mb_subphase3_blend(void);
-void mb_mode_anim_step(void);
 
 #endif /* GUARD_MARIO_BROS_MAIN_H */

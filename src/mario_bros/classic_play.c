@@ -26,7 +26,6 @@
 #define BONUS_TIME_MAP ((u16 *)(VRAM + 0x885A))
 #define FIELD_MAP ((u16 *)(VRAM + 0x9000))
 #define FIELD_BACK_MAP ((void *)(VRAM + 0xB000))
-#define FIELD_TILES_COPY (VRAM + 0xE800) /* the tiles that depend on the style */
 
 /* Tile map entries of the bonus time */
 #define BONUS_TIME_LEFT 0x6153 /* the sides of its frame */
@@ -194,8 +193,8 @@ void mb_classic_load(void)
     gMb.game->frozen = FALSE;
     gMb.game->winners = 0;
     gMb.game->fieldStyle = scene->style;
-    gMb.game->unk3B = 0;
-    gMb.game->unk3C = 0;
+    gMb.game->fieldAnimStep = 0;
+    gMb.game->fieldAnimTimer = 0;
     title = gMb.game->stageTitle;
     title->signX = BONUS_SIGN_START_X;
     title->signEndX = -BONUS_SIGN_START_X;
@@ -203,7 +202,7 @@ void mb_classic_load(void)
     title->signTimer = 0;
     title->colorTimer = 0;
     title->color = 0;
-    gMb.game->unk38 = 0;
+    gMb.game->floorTimer = 0;
     gMb.actorsOut = 0;
     gMb.unk458F = 0;
     gMb.game->playerMax = gMbPlayerCount - 1;
@@ -384,7 +383,7 @@ void mb_classic_title(void)
 
     timer++;
     gMb.game->timer = timer;
-    mb_tile_counter_step();
+    mb_floors_blink_step();
     signShown = mb_bonus_sign_step();
     mb_draw_hud_row(timer, 88, 64);
     if (gMb.game->playerMax != 0)

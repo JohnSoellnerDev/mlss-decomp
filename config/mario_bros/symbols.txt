@@ -122,19 +122,19 @@
 08F5506C mb_classic_end thumb
 08F55100 mb_classic_next_stage thumb
 08F55174 mb_classic_step thumb
-08F5519C mb_mode_anim_step thumb
-08F55288 mb_panel_init thumb
-08F553C0 mb_free_all_objects thumb
-08F554DC mb_upload_scene_tiles thumb
-08F55544 mb_clear_vram_tiles thumb
-08F5557C mb_tile_counter_step thumb
-08F55610 sub_08F55610 thumb
-08F55B64 mb_noop_stub_08F55B64 thumb
-08F55B68 mb_phase_b4_panel_step thumb
-08F55C90 mb_phase_b_dispatch thumb
-08F55CB8 mb_byte_to_bcd_08F55CB8 thumb
-08F55D00 mb_panel_draw thumb
-08F55FC0 mb_panel_tilemap_init thumb
+08F5519C mb_field_anim_step thumb
+08F55288 mb_game_init thumb
+08F553C0 mb_game_free thumb
+08F554DC mb_floors_show thumb
+08F55544 mb_floors_hide thumb
+08F5557C mb_floors_blink_step thumb
+08F55610 mb_battle_load thumb
+08F55B64 mb_battle_nop thumb
+08F55B68 mb_battle_next_round thumb
+08F55C90 mb_battle_step thumb
+08F55CB8 mb_byte_to_bcd thumb
+08F55D00 mb_pause_menu thumb
+08F55FC0 mb_battle_draw_meters thumb
 08F56184 mb_draw_scene_map thumb
 08F563F0 mb_place_block_cells thumb
 08F56528 mb_setup_scene_gfx thumb
@@ -823,14 +823,14 @@
 08F9F034 gPerfect3000Tiles data size=10
 08F9F044 gPerfect5000Tiles data size=10
 08F9F054 gClassicPhaseTable data size=58
-08F9F0AC gAnimModeCount data size=4
-08F9F0B0 gAnimFrameLimit data size=18
-08F9F0C8 gAnimSrcTable data size=16
-08F9F0DE gAnimLenTable data size=16
-08F9F0F4 gAnimNextTable data size=18
-08F9F10C gAnimDstTable data size=8
-08F9F114 gAnimFrameSrcTable data size=8
-08F9F11C gPhaseHandlerTableB data size=58
+08F9F0AC gFieldAnimCounts data size=4
+08F9F0B0 gFieldAnimDurations data size=18
+08F9F0C8 gFieldAnimPlaces data size=16
+08F9F0DE gFieldAnimSizes data size=16
+08F9F0F4 gFieldAnimPictures data size=18
+08F9F10C gFieldAnimVram data size=8
+08F9F114 gLavaAnimPlaces data size=8
+08F9F11C gBattlePhaseTable data size=58
 08F9F174 gFieldFirstTiles data size=8
 08F9F17C gFieldSecondTiles data size=8
 08F9F184 gScenePatternVariant0 data size=80
@@ -851,16 +851,16 @@
 08F9F4D0 gRollerFrameLimitPlain data size=4
 08F9F4D4 gRollerFrameLimitFlagged data size=4
 08F9F4D8 gMbUnk_08F9F4D8 data size=A
-08F9F4E2 gPanelRowTile data size=10
-08F9F4F2 gPanelRowX data size=10
-08F9F502 gPanelListATile data size=A
-08F9F50C gPanelListAX data size=A
-08F9F516 gPanelListBTile data size=12
-08F9F528 gPanelListBX data size=12
-08F9F53A gPanelGridTile data size=2A
-08F9F564 gPanelPointPos data size=10
+08F9F4E2 gPauseContinueTiles data size=10
+08F9F4F2 gPauseContinueX data size=10
+08F9F502 gPauseQuitTiles data size=A
+08F9F50C gPauseQuitX data size=A
+08F9F516 gPauseStartOverTiles data size=12
+08F9F528 gPauseStartOverX data size=12
+08F9F53A gPauseBoxTiles data size=2A
+08F9F564 gPauseWinsPlaces data size=10
 08F9F574 gMbUnk_08F9F574 data size=28
-08F9F59C gPanelColumnTab data size=8
+08F9F59C gMeterPlaces data size=8
 08F9F5A4 gHudCellsA data size=14
 08F9F5B8 gHudCellsB data size=A
 08F9F5C2 gDigitGlyphs data size=64
@@ -1073,10 +1073,10 @@
 08FA186C gEffect7PhaseHandlers data size=8
 08FA1874 gCellTiles data size=18E
 08FA1A02 gMbUnk_08FA1A02 data size=64A
-08FA204C gSceneRowListPtrs data size=30
+08FA204C gBattleLayouts data size=30
 08FA207C gMbUnk_08FA207C data size=190
 08FA220C gPhaseSceneRecords data size=F0
-08FA22FC gPhaseSceneRecordPtrs data size=30
+08FA22FC gBattleSceneRecords data size=30
 08FA232C gMbUnk_08FA232C data size=648
 08FA2974 gSceneLayouts data size=200
 08FA2B74 gSceneRecordData data size=1E0
@@ -1089,7 +1089,7 @@
 08FA3AF0 gFieldLavaMap data size=5A4
 08FA4094 gFieldCastleMap data size=560
 08FA45F4 gFieldSnowMap data size=4CC
-08FA4AC0 gAnimTiles data size=1C00
+08FA4AC0 gFieldAnimTiles data size=1C00
 08FA66C0 gSceneObjPalettesB data size=200
 08FA68C0 gMbUnk_08FA68C0 data size=5C8
 08FA6E88 gTitleBgPalette data size=200

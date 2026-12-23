@@ -267,7 +267,7 @@ void mb_title_init(void)
     gMb.oamTail = 111;
     gMb.dispcnt = DISPCNT_BG0_ON | DISPCNT_BG1_ON | DISPCNT_BG2_ON | DISPCNT_OBJ_ON;
     gMbGameKind = GAME_CLASSIC;
-    mb_panel_init();
+    mb_game_init();
     REG_BG0CNT = gMb.bg0cnt = BGCNT_SCREENBASE(12);
     REG_BG1CNT = gMb.bg1cnt = BGCNT_PRIORITY(1) | BGCNT_SCREENBASE(8) | BGCNT_TXT256x512;
     REG_BG2CNT = gMb.bg2cnt = BGCNT_PRIORITY(2) | BGCNT_SCREENBASE(10);
@@ -648,11 +648,11 @@ void mb_title_free_memory(void)
             mb_heap_free(&gMb.heap, gMb.game->drawSprite);
             gMb.game->drawSprite = NULL;
         }
-        if (gMb.game->unk60 != NULL)
+        if (gMb.game->findHitActor != NULL)
         {
-            gMb.game->unk60 = (void *)((u32)gMb.game->unk60 - 1);
-            mb_heap_free(&gMb.heap, gMb.game->unk60);
-            gMb.game->unk60 = NULL;
+            gMb.game->findHitActor = (void *)((u32)gMb.game->findHitActor - 1);
+            mb_heap_free(&gMb.heap, gMb.game->findHitActor);
+            gMb.game->findHitActor = NULL;
         }
         if (gMb.game->tileKindAt != NULL)
         {

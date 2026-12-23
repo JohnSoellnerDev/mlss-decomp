@@ -20,7 +20,10 @@ enum MbPoints
     POINTS_3200 = 8
 };
 
+u16 mb_slot_alloc(u16 kind, s32 x, s32 y);
 void mb_slot_reset_all(void);
+void mb_slot_pool_free(void);
+void mb_effect_pool_free(void);
 void mb_add_score(u8 player, u8 points);
 u16 mb_slot_alloc(u16 kind, s32 x, s32 y);
 void mb_slot_reset_one(struct MbActor *actor);

@@ -15,7 +15,7 @@ enum MbFieldStyle
     FIELD_STYLE_SNOW = 3
 };
 
-/* A kind of stage (gSceneRecords) */
+/* A kind of stage (gSceneRecords) or a course of the battle (gBattleSceneRecords) */
 struct MbSceneRecord
 {
     /* 00 */ const struct MbSpawnList *spawns; /* the enemies and when they come */
@@ -28,6 +28,9 @@ struct MbSceneRecord
 
 extern const struct MbSceneRecord *const gSceneRecords[]; /* MbGame.sceneNumber */
 extern const u8 *const gSceneLayouts[]; /* pairs of a cell and its count, LAYOUT_* */
+
+extern const struct MbSceneRecord *const gBattleSceneRecords[12];
+extern const u8 *const gBattleLayouts[12];
 
 #define LAYOUT_NEXT_BLOCK 0xC7 /* the next 32 x 32 cells */
 #define LAYOUT_END 0xC8

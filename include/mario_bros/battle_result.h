@@ -6,7 +6,7 @@
 /* Rounds that a player has to win to be the champion of the battle */
 #define BATTLE_WINS_MAX 5
 
-/* gMb.phase in a battle: index into gPhaseHandlerTableB */
+/* gMb.phase in a battle: index into gBattlePhaseTable */
 enum MbBattlePhase
 {
     BATTLE_LOAD = 0,

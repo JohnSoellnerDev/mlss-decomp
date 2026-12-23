@@ -5,7 +5,9 @@
 #include "agb/libagbsyscall.h"
 #include "mario_bros/link.h"
 #include "mario_bros/score_panel.h"
+#include "mario_bros/song.h"
 #include "mario_bros/m4a.h"
+#include "mario_bros/pause.h"
 #include "struct/reset_info.h"
 
 /* Restarts the console, which goes back to the title of the game; passes the record on to it. */
@@ -27,10 +29,10 @@ void mb_main_step(void)
     gMb.oamTail = 111;
     if (gMb.pause)
     {
-        mb_panel_draw(keys);
+        mb_pause_menu(keys);
         if (keys == A_BUTTON || keys == START_BUTTON)
         {
-            if (gMb.pause == PAUSE_BLINK)
+            if (gMb.pause == PAUSE_QUIT)
             {
                 mb_subphase3_blend();
                 if (gMb.game->playerMax)
@@ -40,25 +42,25 @@ void mb_main_step(void)
             gMb.game->frozen = 0;
             gMb.game->redrawPanel = 1;
             mb_redraw_panel();
-            m4a_song_start(20);
+            m4a_song_start(SONG_EXTRA_LIFE);
             m4a_mplay_volume_control(&gMPlayMusic, 0x1F, 0x100);
         }
         return;
     }
     if (gMb.stage == STAGE_GAME && gMb.phase == 2 && (keys & START_BUTTON))
     {
-        gMb.pause = PAUSE_ON;
+        gMb.pause = PAUSE_CONTINUE;
         gMb.game->frozen = 1;
         gMb.game->redrawPanel = 1;
         mb_redraw_panel();
-        m4a_song_start(20);
+        m4a_song_start(SONG_EXTRA_LIFE);
         m4a_mplay_volume_control(&gMPlayMusic, 0x1F, 0x64);
     }
     gStageHandlerTable[gMb.stage]();
     if (gMb.stage == STAGE_GAME && gMb.mainPhase == MAIN_PHASE_RUN)
     {
         mb_anim_coins();
-        mb_mode_anim_step();
+        mb_field_anim_step();
         mb_anim_water();
     }
 }

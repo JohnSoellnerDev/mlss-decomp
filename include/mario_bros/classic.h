@@ -25,6 +25,8 @@ enum MbClassicPhase
     CLASSIC_RESULT_LEAVE = 21
 };
 
+#define FIELD_TILES_COPY (VRAM + 0xE800) /* a copy of the tiles that depend on the style of the field */
+
 extern const u16 gFieldFirstTiles[]; /* for every MbFieldStyle: where the first tiles come from */
 extern const u16 gFieldSecondTiles[];
 extern const u16 gLavaColors[4];
