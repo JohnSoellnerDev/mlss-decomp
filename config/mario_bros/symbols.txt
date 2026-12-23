@@ -444,26 +444,26 @@
 08F63ABC mb_fish_bone_fall thumb
 08F63B14 mb_fish_bone_update thumb
 08F63B2C mb_heart_spawn thumb
-08F63BC8 mb_obj_sway_step thumb
-08F63D08 mb_actor_set_vx_facing thumb
-08F63D28 mb_actor_start_fall thumb
-08F63D80 mb_actor_hit_jump thumb
-08F63DB8 mb_actor_flip_jump thumb
-08F63DD8 mb_actor_check_ground thumb
-08F63E68 mb_lane_claim thumb
-08F63EDC mb_actor_activate_lane thumb
-08F63FD8 mb_actor_check_hit thumb
-08F64058 mb_enemy_state3_draw_pre thumb
-08F64268 mb_enemy_state4_draw_pre thumb
-08F6430C mb_enemy_state5_draw_pre thumb
-08F64390 mb_enemy_state6_draw_pre thumb
-08F643F8 mb_enemy_state7_draw_pre thumb
-08F6483C mb_enemy_state8_draw_pre thumb
-08F64880 mb_enemy_state3_draw_post thumb
-08F648A8 mb_noop_stub_08f648a8 thumb
-08F648AC mb_enemy_state7_draw_post thumb
-08F648D4 mb_enemy_emit_sprites thumb
-08F64A60 mb_enemy_draw thumb
+08F63BC8 mb_heart_update thumb
+08F63D08 mb_freezie_set_speed thumb
+08F63D28 mb_freezie_shatter thumb
+08F63D80 mb_freezie_on_bump thumb
+08F63DB8 mb_freezie_on_pow thumb
+08F63DD8 mb_freezie_land thumb
+08F63E68 mb_freezie_find_floor thumb
+08F63EDC mb_freezie_setup thumb
+08F63FD8 mb_freezie_leave_pipe thumb
+08F64058 mb_freezie_walk thumb
+08F64268 mb_freezie_enter_pipe thumb
+08F6430C mb_freezie_burst thumb
+08F64390 mb_freezie_stop thumb
+08F643F8 mb_freezie_freeze_floor thumb
+08F6483C mb_freezie_taunt thumb
+08F64880 mb_freezie_animate_walk thumb
+08F648A8 mb_freezie_animate_burst thumb
+08F648AC mb_freezie_animate_melt thumb
+08F648D4 mb_freezie_draw thumb
+08F64A60 mb_freezie_update thumb
 08F64AC0 mb_shell_init thumb
 08F64B3C mb_slot_spawn_from_rec thumb
 08F64B84 mb_slot_hit_launch thumb
@@ -946,7 +946,7 @@
 08FA003C gPipeStartX data size=8
 08FA0044 gPipeStartXWide data size=8
 08FA004C gSceneNoFreezie data size=18
-08FA0064 gSceneFreezableFloors data size=18
+08FA0064 gSceneFrozenFloors data size=18
 08FA007C gMbUnk_08FA007C data size=10
 08FA008C gRedFireballTimes data size=A
 08FA0096 gGreenFireballTimes data size=A
@@ -980,12 +980,12 @@
 08FA029C gFireballStateTable data size=18
 08FA02B4 gFireballAnimateTable data size=18
 08FA02CC gFishBoneStateTable data size=8
-08FA02D4 gLaneFacingVx data size=8
-08FA02DC gEnemyModeFrames data size=8
-08FA02E4 gEnemyPartRecords data size=B8
-08FA039C gEnemyPartListTable data size=24
-08FA03C0 gEnemyDrawPreJumpTable data size=28
-08FA03E8 gEnemyDrawPostJumpTable data size=28
+08FA02D4 gFreezieSpeed data size=8
+08FA02DC gFreezieBurstFrames data size=8
+08FA02E4 gFreezieParts data size=B8
+08FA039C gFreeziePartLists data size=24
+08FA03C0 gFreezieStateTable data size=28
+08FA03E8 gFreezieAnimateTable data size=28
 08FA0410 gAnimImageTable data size=8
 08FA0418 gAnimFlagTable data size=4
 08FA041C gShellBumpSpeed data size=8

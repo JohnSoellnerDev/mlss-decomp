@@ -22,12 +22,12 @@ void mb_spawn_init(const struct MbSpawnList *spawns)
     if (gMbGameKind == GAME_CLASSIC)
     {
         field->freezieOut = gSceneNoFreezie[scene];
-        field->freezableFloors = gSceneFreezableFloors[scene];
+        field->frozenFloors = gSceneFrozenFloors[scene];
     }
     else
     {
         field->freezieOut = 1;
-        field->freezableFloors = 0x1F;
+        field->frozenFloors = 0x1F;
     }
 }
 

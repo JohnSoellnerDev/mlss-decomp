@@ -85,6 +85,14 @@ struct MbFireballWork
     u8 player; /* who has put it out, 0xFF: nobody */
 };
 
+/* MbActor.work of a heart: how it blinks before it goes */
+struct MbHeartWork
+{
+    s32 phase; /* 24.8: it changes at every full step */
+    s32 speed;
+    u8 wasOdd; /* the step in the last frame */
+};
+
 /* MbActor.work of a fish bone */
 struct MbFishBoneWork
 {
@@ -148,6 +156,7 @@ struct MbActor
         struct MbCoinWork *coin;
         struct MbFireballWork *fireball;
         struct MbFishBoneWork *fishBone;
+        struct MbHeartWork *heart;
         struct MbBumpWork *bump;
         struct MbFreezieWork *freezie;
     } work;

@@ -7,7 +7,7 @@ struct MbSpawnList;
 
 /* For every stage (MbGame.sceneNumber) */
 extern const u8 gSceneNoFreezie[24];
-extern const u8 gSceneFreezableFloors[24];
+extern const u8 gSceneFrozenFloors[24];
 extern const u8 gSceneRedFireballs[24]; /* indices into gRedFireballTimes and gGreenFireballTimes */
 extern const u8 gSceneGreenFireballs[24];
 extern const u8 gBattleSceneFireballs[12]; /* both */
