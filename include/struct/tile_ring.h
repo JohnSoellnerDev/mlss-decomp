@@ -33,7 +33,7 @@ struct Surface
 };
 
 /* A scrolling background layer: a 32x32 tilemap that follows the camera over a larger map, and the
- * ground surface of every map column (effect/effect_scene.c). */
+ * ground surface of every map column. */
 struct TileRing
 {
     u16 ring[0x400];

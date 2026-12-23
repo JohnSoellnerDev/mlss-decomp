@@ -1,6 +1,6 @@
-/* An older version of the mine cart game (scene_setup.c), which nothing starts: Mario and Luigi collect *
- * diamonds through five levels, and Mario's light is a picture on BG2 instead of a window. At the end of the
- * * file is the base class of the objects, which both versions share. */
+/* An older version of the mine cart game, which nothing starts: Mario and Luigi collect diamonds through five
+ * levels, and Mario's light is a picture on BG2 instead of a window. At the end is the base class of the
+ * objects, which both versions share. */
 
 #include "global.h"
 #include "struct/vec.h"
@@ -57,21 +57,21 @@ struct OldCartGame
     struct OldCartCounter *counter;
     struct OldCartLight *light;
     u16 unused4;
-    s16 waterLine;           /* scanline; 0: no water */
-    u16 waterPalette[0x40];  /* used below the water line: the level's palette at half brightness */
-    u16 waveOffsets[0xA0];   /* added to BG1's horizontal scroll, per scanline */
-    u16 wavePhase;           /* +2 each frame */
+    s16 waterLine; /* scanline; 0: no water */
+    u16 waterPalette[0x40]; /* used below the water line: the level's palette at half brightness */
+    u16 waveOffsets[0xA0]; /* added to BG1's horizontal scroll, per scanline */
+    u16 wavePhase; /* +2 each frame */
     u8 filler1E86[2];
     struct OldCartTitle *title;
     struct OldCartEndBanner *endBanner;
     struct DialogWindow *window;
     struct CartStep *step; /* the step running now */
-    u16 heroSpeed;           /* the level's walkSpeed */
-    u16 heroSlowSpeed;       /* the same less 100 */
+    u16 heroSpeed; /* the level's walkSpeed */
+    u16 heroSlowSpeed; /* the same less 100 */
     u16 startGravity;
-    u16 jumpSpeed;           /* upward speed a jump starts with */
+    u16 jumpSpeed; /* upward speed a jump starts with */
     u8 filler1EA0[2];
-    u8 level;                /* index into gOldCartLevels (gCartMode & 0x1F) */
+    u8 level; /* index into gOldCartLevels (gCartMode & 0x1F) */
     u8 filler1EA3;
     struct Task *drawTask; /* runs old_cart_draw_task_update */
 };
@@ -82,13 +82,13 @@ struct Sprite;
 
 struct OldCartLine
 {
-    u16 scrollX;               /* BG2HOFS */
-    u16 scrollY;               /* BG2VOFS */
+    u16 scrollX; /* BG2HOFS */
+    u16 scrollY; /* BG2VOFS */
     u16 blend; /* BLDALPHA: EVA | EVB << 8 */
     u16 unused;
 };
 
-#define OLD_CART_LIGHT_ON 1      /* the lines give BG2's scroll and blend */
+#define OLD_CART_LIGHT_ON 1 /* the lines give BG2's scroll and blend */
 #define OLD_CART_LIGHT_GROWING 4 /* scale grows towards targetScale, else it shrinks */
 
 /* The circle of light around Mario. BG2 is a picture of it, which the HBlank interrupt scrolls and blends line

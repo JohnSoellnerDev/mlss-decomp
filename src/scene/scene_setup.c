@@ -1,6 +1,6 @@
 /* Starts the minigames, and the core of the mine cart game: Mario and Luigi ride through a dark mine, each
  * on his own track, and collect diamonds; Mario's light shows the way and shrinks until they pick up a
- * battery. The steps of the game and the smaller objects are in transition_states.c. */
+ * battery. */
 
 #include "global.h"
 #include "struct/dialog_window.h"

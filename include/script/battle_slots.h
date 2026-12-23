@@ -103,7 +103,7 @@ static inline struct Sprite *own_slot_sprite(u8 slot)
     return NULL;
 }
 
-/* The same as battle_emote_countdown, battle_emote_place and battle_emote_hide (part_cmds.c) */
+/* The same as battle_emote_countdown, battle_emote_place and battle_emote_hide */
 static inline u8 emote_countdown_inline(struct Emotes *table, u8 idx)
 {
     struct Emote *entry = &table->entries[idx];
