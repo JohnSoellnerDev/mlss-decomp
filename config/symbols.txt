@@ -17682,7 +17682,7 @@
 08F6F430 sub_08F6F430 thumb
 08F6F4A8 sub_08F6F4A8 thumb
 08F6F568 mbc_memcpy thumb
-08F6F5C6 gMbMultibootHeader data size=C2
+08F6F5C8 gMbMultibootHeader data size=C0
 08F6F688 gUnk_08F6F688 data size=50E0
 08F74768 gDefaultBgTilesBase data size=2800
 08F76F68 gDefaultBgTilesUpper data size=7300

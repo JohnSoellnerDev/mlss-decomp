@@ -76,7 +76,8 @@ original files are unknown: the borders here are drawn where the subject changes
 functions that is interleaved in the ROM. A run of very short functions in the reverse order of the code before
 it is probably the end of an original file: inline functions, which the compiler emitted last.
 
-Some code was assembly in the original: the BIOS calls, the libgcc helpers written in assembly, parts of the
+Some code was assembly in the original: the start code with the interrupt handler, the ARM routines that are copied
+to RAM (drawing, palettes, text, arithmetic), the BIOS calls, the libgcc helpers written in assembly, parts of the
 sound driver and the Thumb-to-ARM veneers. Those files are `src/UNIT.s`. Everything a compiler produced stays C.
 Inline assembly exists only in two macros that come from Nintendo's SDK, `SystemCall(n)` and `DMA_WAIT_NOPS()`
 in `include/gba/gba.h`.

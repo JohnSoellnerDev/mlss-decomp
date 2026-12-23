@@ -12,9 +12,10 @@ byte-for-byte identical to the original.
 ![Progress over time: the share of matched code and the fuzzy match after every push](https://git.johnsoellner.me/swoopy/mlss/raw/branch/progress/history.svg)
 
 The code of the game is complete: all of it is C, or assembly where the original was assembly. The work now is to
-make it read the way its developers would have written it. What still comes from the ROM is data, and one program of
-its own: the *Mario Bros.* that the game sends to other systems over the link cable. CI rebuilds the ROM and
-redraws the pictures after every push; every block of the map is one source file, its area the size of its code.
+make it read the way its developers would have written it. What still comes from the ROM is data, and one program
+of its own at its end (08F50000 to 08FDF73C): *Mario Bros.*, which the other games of the series have too, with the
+part it sends to other systems over the link cable. CI rebuilds the ROM and redraws the pictures after every push;
+every block of the map is one source file, its area the size of its code.
 
 This repository contains **nothing of the game**: no ROM, no graphics, music or text, and none of
 its code. The original assembly that the C is compared against is generated from your own copy

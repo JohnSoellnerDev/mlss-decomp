@@ -1,5 +1,5 @@
 # Code units (one object / source file each) in ROM order: START END NAME
-# Everything between them is data, taken from baserom.gba for now.
+# Everything between them is data, taken from baserom.gba.
 080000C0 080003A4 system/crt0
 080003A4 08000534 system/multi_link_irq
 08000534 0800063C system/decompress
