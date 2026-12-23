@@ -9,6 +9,7 @@
 #include "mario_bros/m4a.h"
 #include "mario_bros/main.h"
 #include "mario_bros/player_collision.h"
+#include "mario_bros/song.h"
 
 /* MbActor.state: columns that are missing because the floor ends there */
 #define BUMP_NO_LEFT 1
@@ -278,7 +279,7 @@ void mb_bumped_floor_update(struct MbActor *actor)
                 {
                     u16 kind;
 
-                    m4a_song_start(25);
+                    m4a_song_start(SONG_BUMP);
                     kind = other->kind;
                     if (kind == ACTOR_COIN)
                     {

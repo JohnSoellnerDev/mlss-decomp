@@ -6,7 +6,7 @@
 /* "PHASE n" before a stage and the sign "BONUS GAME" (gMb.game->stageTitle) */
 struct MbStageTitle
 {
-    /* 0 */ u8 unk0;
+    /* 0 */ u8 unused0; /* only cleared */
     /* 1 */ u8 ones; /* the number of the level in decimal digits */
     /* 2 */ u8 tens;
     /* 3 */ u8 hundreds;

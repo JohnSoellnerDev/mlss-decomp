@@ -21,7 +21,7 @@
 #include "mario_bros/spawn_schedule.h"
 #include "struct/sio_multi_cnt.h"
 
-#define FIELD_MAP ((u16 *)(VRAM + 0x9000))
+#define FIELD_MAP ((u16 *)(VRAM + FIELD_MAP_OFFSET))
 
 /* The courses with Bowser: the last one of every group */
 #define SCENE_BOWSER_1 3
@@ -133,7 +133,7 @@ void mb_battle_load(void)
     gMb.game->fieldAnimStep = 0;
     gMb.game->fieldAnimTimer = 0;
     gMb.actorsOut = 0;
-    gMb.unk458F = 0;
+    gMb.unused458F = 0;
     gMb.game->playerMax = gMbPlayerCount - 1;
     mb_draw_coin_meters();
     mb_players_init();

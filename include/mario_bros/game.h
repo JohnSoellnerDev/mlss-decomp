@@ -21,12 +21,12 @@ struct MbGame
     /* 24 */ u16 bonusTime; /* frames that are left in a bonus stage */
     /* 26 */ s16 burstCount; /* how many EFFECT_BURST there are */
     /* 28 */ u8 powShake : 2; /* enum MbPowShake */
-    /* 28 */ u8 unk28_2 : 2;
+    /* 28 */ u8 : 2;
     /* 28 */ u8 frozen : 1; /* the playing field stands still */
     /* 28 */ u8 redrawPanel : 1;
     /* 28 */ u8 tilesLoaded : 1; /* the tiles of the playing field are in VRAM */
-    /* 28 */ u8 unk28_7 : 1;
-    /* 29 */ u8 unk29;
+    /* 28 */ u8 unused28_7 : 1; /* only cleared, like the next byte */
+    /* 29 */ u8 unused29;
     /* 2A */ u8 targetsLeft; /* enemies to defeat or coins of a bonus stage */
     /* 2B */ u8 bonusCoins; /* coins of a bonus stage, 0 in other stages */
     /* 2C */ u8 sceneNumber;
@@ -53,7 +53,7 @@ struct MbGame
     /* 42 */ u8 credits; /* how often a player may still continue */
     /* 43 */ u8 lives[4];
     /* 47 */ u8 continueQueue[4]; /* player + 1; the first one is asked whether he continues */
-    /* 4B */ u8 unk4B;
+    /* 4B */ u8 unused4B;
     /* 4C */ u8 wallTimer;
     /* 50 */ struct MbStageTitle *stageTitle;
     /* 54 */ struct MbBattleResult *result; /* only between two rounds of a battle */

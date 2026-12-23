@@ -108,8 +108,8 @@ void mb_game_init(void)
     gMb.palRequest = 0;
     gMb.pause = PAUSE_OFF;
     gMb.game->redrawPanel = FALSE;
-    gMb.game->unk28_7 = 0;
-    gMb.game->unk29 = 0;
+    gMb.game->unused28_7 = 0;
+    gMb.game->unused29 = 0;
     gMb.game->targetsLeft = 0;
     gMb.game->sceneNumber = 0;
     gMb.game->timer = 0;

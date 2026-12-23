@@ -114,7 +114,7 @@ void mb_player_squash(struct MbPlayer *player)
     {
         mb_player_set_posture(player, POSTURE_SQUASHED);
         player->squashTimer = 128;
-        player->unk41 = 0;
+        player->squashFrame = 0;
         player->state = PLAYER_SQUASHED;
     }
 }

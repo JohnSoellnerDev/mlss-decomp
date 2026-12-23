@@ -168,7 +168,7 @@ void mb_egg_thrown(struct MbActor *actor)
             actor->vx = 0;
             actor->tile = 0x2A2;
             actor->state = EGG_BROKEN;
-            m4a_song_start(SONG_EGG);
+            m4a_song_start(SONG_KNOCK);
             mb_actor_draw_wide(actor);
             actor->priority = 2;
             switch (actor->frame)

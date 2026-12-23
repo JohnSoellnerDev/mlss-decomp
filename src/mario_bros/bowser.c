@@ -162,8 +162,8 @@ void mb_bowser_setup(struct MbActor *actor)
     actor->boxW = 8;
     actor->boxH = 12;
     actor->untouchable = 0;
-    actor->work.bowser->unk0 = 1;
-    actor->work.bowser->unk2 = 3;
+    actor->work.bowser->unused0 = 1;
+    actor->work.bowser->unused2 = 3;
     actor->tile = actor->hFlip * 4 + BOWSER_FRAME_WALK + 1;
     actor->frame = 0;
     actor->palette = 10;

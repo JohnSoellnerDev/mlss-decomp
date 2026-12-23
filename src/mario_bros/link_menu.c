@@ -153,7 +153,7 @@ void mb_link_choose_battle_options(void)
     }
     else if (gMb.pressedKeys & (DPAD_LEFT | DPAD_RIGHT))
     {
-        m4a_song_start(SONG_CHANGE);
+        m4a_song_start(SONG_KNOCK);
         if (gMb.pressedKeys & DPAD_RIGHT)
         {
             switch (title->optionRow)
@@ -465,7 +465,7 @@ void mb_link_find_players(void)
             gMb.bldcnt = 0;
             gMb.bldy = 16;
             gMb.phase = LINK_PHASE_BOOT_PRESS_START;
-            m4a_song_start(SONG_JOIN);
+            m4a_song_start(SONG_CONFIRM);
             count = 0;
             for (i = 1; i < LINK_PLAYERS_MAX; i++)
             {
@@ -560,7 +560,7 @@ void mb_link_boot_options(void)
             if (gMb.pressedKeys & START_BUTTON)
             {
                 gMb.waitTimer = 60;
-                m4a_song_start(SONG_JOIN);
+                m4a_song_start(SONG_CONFIRM);
             }
         }
         else if (--gMb.waitTimer == 0)
@@ -712,7 +712,7 @@ void mb_link_check_game_code(void)
         gMb.phase = LINK_PHASE_PRESS_START;
         gMb.resetLocked = TRUE;
         gMb.sleepLocked = TRUE;
-        m4a_song_start(SONG_JOIN);
+        m4a_song_start(SONG_CONFIRM);
         REG_SIOMLT_SEND = gMbPlayerCount;
     }
     REG_SIOCNT |= SIO_START;
@@ -858,7 +858,7 @@ void mb_link_choose_options(void)
                 ((gMb.pressedKeys & A_BUTTON) && gMbGameKind == GAME_CLASSIC))
             {
                 gMb.waitTimer = 60;
-                m4a_song_start(SONG_JOIN);
+                m4a_song_start(SONG_CONFIRM);
             }
             REG_SIOCNT |= SIO_START;
         }

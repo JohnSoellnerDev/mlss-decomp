@@ -12,8 +12,8 @@ struct MbHeap
 {
     /* 00 */ u16 *firstFree; /* where the search for a free block begins */
     /* 04 */ u16 size;
-    /* 06 */ u8 unk6;
-    /* 07 */ u8 unk7;
+    /* 06 */ u8 unused6; /* these two are only cleared */
+    /* 07 */ u8 unused7;
     /* 08 */ u16 blocks[2];
 };
 

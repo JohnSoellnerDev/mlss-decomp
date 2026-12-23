@@ -42,7 +42,7 @@ void mb_trash_can_init(struct MbActor *actor)
         actor->work.can = work;
     }
     work = actor->work.can;
-    work->unk0 = 0;
+    work->unused0 = 0;
     work->hasItem = FALSE;
     work->wobble = WOBBLE_NONE;
     work->inside = NULL;

@@ -10,6 +10,7 @@
 #include "mario_bros/player_draw.h"
 #include "mario_bros/battle_draw.h"
 #include "mario_bros/result_draw.h"
+#include "mario_bros/song.h"
 #include "mario_bros/spawn_schedule.h"
 
 /* "ROUND n" for two seconds, then the song of the round begins and the players may move. */
@@ -64,7 +65,7 @@ void mb_battle_end(void)
         gMb.game->timer = 0;
         gMb.game->result->iconScale = 0x200;
         if (gMb.game->winners)
-            m4a_song_start(36);
+            m4a_song_start(SONG_ROUND_WON);
         gMb.phase++;
     }
 }
@@ -93,7 +94,7 @@ void mb_battle_winner_name(void)
         gMb.scroll[2].y = 0x100;
         gMb.phase++;
         m4a_song_stop(gMb.game->song);
-        m4a_song_start(42);
+        m4a_song_start(SONG_RESULT);
     }
 }
 
@@ -122,8 +123,8 @@ void mb_battle_result_slide_in(void)
         gMb.scroll[2].x = 0;
         gMb.scroll[1].x = 0;
         gMb.scroll[0].x = 0;
-        result->unk10 = 0;
-        result->unk26 = 0;
+        result->unused10 = 0;
+        result->unused26 = 0;
         gMb.phase++;
         CpuCopy16(gResultObjPalettes, gMb.objPalette, sizeof(gMb.objPalette));
         gMb.bgPalette[0] = 0;
@@ -138,12 +139,12 @@ void mb_battle_result_hold(void)
 
     mb_draw_stage_title(25, 88, result->titleY);
     mb_draw_field();
-    result->unk10 = 224;
+    result->unused10 = 224;
     timer++;
     gMb.game->timer = timer;
     if (timer >= 60)
     {
-        result->unk10 = 0;
+        result->unused10 = 0;
         result->frameTimers[0] = 0;
         result->frames[0] = 0;
         gMb.phase++;
@@ -195,7 +196,7 @@ void mb_battle_frames_draw(void)
 
     mb_draw_stage_title(25, 88, result->titleY);
     mb_draw_field();
-    result->unk24 = 13;
+    result->unused24 = 13;
     gMb.game->timer = 0;
     mb_result_draw_boxes();
     gMb.phase++;
@@ -253,9 +254,9 @@ void mb_battle_players_react(void)
     if (timer == 90)
     {
         if (gMb.game->winners)
-            m4a_song_start(28);
+            m4a_song_start(SONG_CONFIRM);
         else
-            m4a_song_start(39);
+            m4a_song_start(SONG_ROUND_LOST);
     }
     if (timer < 300)
     {
@@ -267,7 +268,7 @@ void mb_battle_players_react(void)
         gMb.game->timer = 0;
         mb_result_nop();
         gMb.phase++;
-        m4a_song_start(56);
+        m4a_song_start(SONG_NOTICE);
     }
 }
 
@@ -338,7 +339,7 @@ void mb_battle_players_slide_out(void)
         mb_fill_map(0xE007, BG_MAP(22));
         gMb.game->wallTimer = 0xFF;
         gMb.bgPalette[0] = 0;
-        m4a_song_start_or_change(42);
+        m4a_song_start_or_change(SONG_RESULT);
         gMb.scroll[1].x = 0;
         gMb.scroll[2].x = 0x100;
         result->titleX = 0x100 + 88;
@@ -369,7 +370,7 @@ void mb_battle_total_slide_in(void)
     {
         mb_result_draw_table(0, RESULT_VIEW_TOTAL_SLIDE);
         mb_draw_total_title(100, 8);
-        m4a_song_start(56);
+        m4a_song_start(SONG_NOTICE);
         gMb.game->timer = 0;
         gMb.phase++;
         gMb.scroll[1].x = 0x100;
@@ -402,7 +403,7 @@ void mb_battle_total_count(void)
     else
     {
         if (gMb.game->winners)
-            m4a_song_start(28);
+            m4a_song_start(SONG_CONFIRM);
         gMb.game->timer = 0;
         gMb.phase++;
     }
@@ -452,7 +453,7 @@ static inline u16 pressed_by_anybody(void)
 
 static inline void close_result(struct MbBattleResult *result)
 {
-    m4a_song_start(28);
+    m4a_song_start(SONG_CONFIRM);
     mb_heap_free(&gMb.heap, gMb.game->stageTitle);
     gMb.game->stageTitle = NULL;
     mb_heap_free(&gMb.heap, result);
@@ -483,9 +484,9 @@ void mb_battle_champion(void)
     mb_result_draw_table(0, RESULT_VIEW_NEW_TOTAL);
     mb_battle_anim_wall();
     if (result->winner == gMb.game->localPlayer)
-        m4a_song_start(38);
+        m4a_song_start(SONG_CHAMPION);
     else
-        m4a_song_start(39);
+        m4a_song_start(SONG_ROUND_LOST);
     gMb.game->timer = 0;
     gMb.phase++;
 }

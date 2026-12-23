@@ -388,7 +388,7 @@ struct MbPlayer *mb_player_find_rider(struct MbPlayer *player)
 void mb_player_state_squashed(struct MbPlayer *player)
 {
     u8 timer = player->squashTimer;
-    u8 unk41 = player->unk41;
+    u8 frame = player->squashFrame;
     u16 keys = gMb.heldKeys;
     u16 pressed = gMb.pressedKeys;
     struct MbActor *actor = NULL;
@@ -475,7 +475,7 @@ void mb_player_state_squashed(struct MbPlayer *player)
     }
     mb_player_flash_step(player);
     player->squashTimer = timer;
-    player->unk41 = unk41;
+    player->squashFrame = frame;
     if (timer == 0)
     {
         mb_player_set_posture(player, POSTURE_STAND);
@@ -1203,7 +1203,7 @@ void mb_player_state_continue(struct MbPlayer *player)
     }
     if (!(pressed & A_BUTTON))
         return;
-    m4a_song_start(SONG_JOIN);
+    m4a_song_start(SONG_CONFIRM);
     if (declines)
     {
         gMb.game->lives[id] = 0;
@@ -1296,7 +1296,7 @@ void mb_player_state_over(struct MbPlayer *player)
     }
     if (pressed & (A_BUTTON | START_BUTTON))
     {
-        m4a_song_start(SONG_JOIN);
+        m4a_song_start(SONG_CONFIRM);
         if (gMb.game->playerMax != 0)
         {
             gMb.bldcnt = 0xBF;

@@ -78,14 +78,14 @@ struct MbMain
     /* 0802 */ u16 dispcnt; /* copies of the I/O registers, written once a frame */
     /* 0804 */ u16 dispstat;
     /* 0806 */ u16 ie;
-    /* 0808 */ u16 unk808;
+    /* 0808 */ u16 unused808;
     /* 080A */ u16 bldcnt;
     /* 080C */ u16 bg0cnt;
     /* 080E */ u16 bg1cnt;
     /* 0810 */ u16 bg2cnt;
     /* 0812 */ u16 bg3cnt;
     /* 0814 */ u16 bldalpha;
-    /* 0816 */ u16 unk816;
+    /* 0816 */ u16 unused816;
     /* 0818 */ u16 bldy;
     /* 081A */ u16 win0h;
     /* 081C */ u16 win0v;
@@ -104,7 +104,7 @@ struct MbMain
     /* 0C50 */ u8 resetLocked; /* A + B + Select + Start does not restart */
     /* 0C51 */ u8 sleepLocked;
     /* 0C52 */ u8 pause; /* enum MbPause */
-    /* 0C53 */ u8 unkC53;
+    /* 0C53 */ u8 vsyncOff; /* never set: m4a_sound_vsync would not run in VBlank */
     /* 0C54 */ u8 dispatchStep; /* index into the steps of mb_dispatch_stage */
     /* 0C55 */ u8 language;
     /* 0C56 */ u8 vblankMissed; /* the frame took longer: only the sound runs in VBlank */
@@ -131,11 +131,11 @@ struct MbMain
     /* 457C */ u16 playerKeys[PLAYER_COUNT][2]; /* enum MbPlayerKeys */
     /* 458C */ u16 waitTimer;
     /* 458E */ u8 actorsOut; /* actors that came out of the pipes */
-    /* 458F */ u8 unk458F;
+    /* 458F */ u8 unused458F; /* only cleared, with actorsOut */
     /* 4590 */ u8 soundStopped; /* the sound driver's VBlank part does not run */
     /* 4591 */ u8 oamTail; /* next free entry of oam from the end */
     /* 4592 */ u8 sceneReady;
-    /* 4593 */ u8 unk4593;
+    /* 4593 */ u8 linkGame; /* only set, when a linked game starts */
     /* 4594 */ u8 mainPhase; /* enum MbMainPhase: index into gMainPhaseTable */
     /* 4598 */ u32 highScore; /* of the running game */
     /* 459C */ u32 topScore; /* survives a restart */

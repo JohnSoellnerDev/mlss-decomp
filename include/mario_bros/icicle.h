@@ -38,7 +38,6 @@ struct MbIcicleSprite
     /* 00 */ u8 size : 2;
     /* 01 */ u8 y;
     /* 02 */ s8 x;
-    /* 03 */ u8 unk3;
     /* 04 */ u16 tile;
 };
 

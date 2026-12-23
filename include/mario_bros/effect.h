@@ -44,11 +44,10 @@ struct MbEffect
     /* 02 */ u8 phase;
     /* 04 */ u16 tile; /* EFFECT_POINTS: enum MbPoints */
     /* 06 */ u8 priority : 2;
-    /* 06 */ u8 unk6_2 : 2;
+    /* 06 */ u8 : 2;
     /* 06 */ u8 palette : 4;
     /* 07 */ u8 fromRight : 1; /* EFFECT_SPLASH: from which side the next coin comes */
     /* 07 */ u8 noCoin : 1; /* EFFECT_SPLASH: a player has fallen, no coin comes out */
-    /* 07 */ u8 unk7_2 : 6;
     /* 08 */ u8 frame; /* counts the frames of a picture */
     /* 09 */ u8 picture;
     /* 0C */ s32 x; /* 24.8 */

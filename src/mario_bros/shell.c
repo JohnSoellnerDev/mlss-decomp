@@ -221,7 +221,7 @@ void mb_shell_slide(struct MbActor *actor)
                 hit = work->hits; /* now the height of the sound */
                 if (hit > 3)
                     hit = 3;
-                m4a_song_start(SONG_CHANGE + hit);
+                m4a_song_start(SONG_KNOCK + hit);
                 if (work->hits < 3)
                     work->hits++;
             }

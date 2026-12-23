@@ -160,7 +160,7 @@ void mb_player_choose_pose(struct MbPlayer *player)
     player->pose = POSE_STAND;
     if (holds && !helpless)
         player->pose = POSE_CARRY_STAND;
-    if (player->vx != 0 || player->unk4E_5 || (gMb.heldKeys & (DPAD_LEFT | DPAD_RIGHT)))
+    if (player->vx != 0 || player->pushes || (gMb.heldKeys & (DPAD_LEFT | DPAD_RIGHT)))
     {
         if (holds && !helpless)
         {

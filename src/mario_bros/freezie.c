@@ -164,7 +164,7 @@ void mb_freezie_leave_pipe(struct MbActor *actor)
         actor->priority = 2;
         actor->untouchable = 0;
         actor->state = FREEZIE_WALK;
-        m4a_song_start(SONG_FREEZIE);
+        m4a_song_start(SONG_ROLLS_OUT);
     }
     if (gMb.frameCounter & 3)
         mb_freezie_animate_walk(actor);

@@ -63,7 +63,7 @@ struct MbCoinWork
 /* MbActor.work of a trash can */
 struct MbCanWork
 {
-    u8 unk0; /* not used */
+    u8 unused0; /* only cleared */
     u8 hasItem; /* the player who has just fallen into it finds something */
     u8 wobble; /* enum MbCanWobble */
     struct MbPlayer *inside; /* who has fallen into it */
@@ -117,10 +117,10 @@ struct MbShellWork
 /* MbActor.work of Bowser */
 struct MbBowserWork
 {
-    u8 unk0; /* 1, not used */
-    u8 unk1;
-    u8 unk2; /* 3, not used */
-    u32 unk4[3]; /* not used */
+    u8 unused0; /* only set: 1 */
+    u8 unused1;
+    u8 unused2; /* only set: 3 */
+    u32 unused4[3];
     u16 flame; /* index in gMb.actors while he breathes fire, otherwise NO_ACTOR */
 };
 
@@ -130,7 +130,6 @@ struct MbActor
     /* 00 */ u16 kind; /* enum MbActorKind, the same as in gMb.actorKinds */
     /* 02 */ u16 index; /* into gMb.actors */
     /* 04 */ u8 state;
-    /* 05 */ u8 unk5;
     /* 06 */ u16 tile; /* 0: not drawn */
     /* 08 */ u8 priority : 2;
     /* 08 */ u8 goesRight : 1; /* a pipe: the one on the right side */
@@ -141,7 +140,7 @@ struct MbActor
     /* 09 */ u8 anger
         : 3; /* faster and in another colour after every rest on its back; a Freezie: its floor, from 1 on */
     /* 09 */ u8 kicked : 1; /* a player has kicked it off the field */
-    /* 09 */ u8 unk9_4 : 4;
+    /* 09 */ u8 : 4;
     /* 0A */ u8 hFlip : 1;
     /* 0A */ u8 vFlip : 1;
     /* 0A */ u8 inAir : 1;

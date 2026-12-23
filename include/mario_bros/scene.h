@@ -61,7 +61,7 @@ struct MbField
     /* 1A */ u8 redTarget; /* the player it is meant for */
     /* 1C */ u16 greenTimer;
     /* 1E */ u8 greenTarget;
-    /* 20 */ u32 unk20[2];
+    /* 20 */ u32 unused20[2];
     /* 28 */ u8 icicleCount; /* chooses the place of the next icicle */
     /* 29 */ u8 freezieOut; /* no other Freezie may come */
     /* 2A */ u8 frozenFloors; /* bit n: floor n + 1 is ice already or never freezes */

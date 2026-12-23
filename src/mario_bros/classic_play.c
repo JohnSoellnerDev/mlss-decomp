@@ -23,7 +23,7 @@
 /* Places in VRAM */
 #define BONUS_TIME_FRAME ((u16 *)(VRAM + 0x8818))
 #define BONUS_TIME_MAP ((u16 *)(VRAM + 0x885A))
-#define FIELD_MAP ((u16 *)(VRAM + 0x9000))
+#define FIELD_MAP ((u16 *)(VRAM + FIELD_MAP_OFFSET))
 #define FIELD_BACK_MAP ((void *)(VRAM + 0xB000))
 
 /* Tile map entries of the bonus time */
@@ -203,7 +203,7 @@ void mb_classic_load(void)
     title->color = 0;
     gMb.game->floorTimer = 0;
     gMb.actorsOut = 0;
-    gMb.unk458F = 0;
+    gMb.unused458F = 0;
     gMb.game->playerMax = gMbPlayerCount - 1;
     if (gMb.level == 1)
         gMb.game->credits = gMbPlayerCount;
@@ -469,7 +469,7 @@ void mb_draw_game_over(struct MbPlayer *player)
     {
         if (overTimer == 330)
         {
-            m4a_song_start(SONG_CONTINUE_OFFER);
+            m4a_song_start(SONG_NOTICE);
         }
         else
         {
@@ -546,7 +546,7 @@ void mb_draw_continue(struct MbPlayer *player)
         {
             player->overTimer = overTimer;
             if (id == gMb.game->localPlayer)
-                m4a_song_start(SONG_CONTINUE_OFFER);
+                m4a_song_start(SONG_NOTICE);
         }
     }
     else if (gMb.game->credits != 0 && id == gMb.game->localPlayer && gMb.game->continueQueue[0] == id + 1)

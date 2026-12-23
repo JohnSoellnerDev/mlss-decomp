@@ -55,11 +55,11 @@ struct MbBattleResult
     /* 04 */ s32 titleX; /* of "ROUND n" */
     /* 08 */ s32 titleY;
     /* 0C */ u8 winner;
-    /* 10 */ s32 unk10;
+    /* 10 */ s32 unused10; /* only set: 0 or 224 */
     /* 14 */ u16 iconScale;
-    /* 16 */ u16 unk16[7];
-    /* 24 */ u8 unk24;
-    /* 26 */ u16 unk26;
+    /* 16 */ u16 unused16[7]; /* only set: 0x800, 0x900 and so on */
+    /* 24 */ u8 unused24; /* only set: 13 */
+    /* 26 */ u16 unused26; /* only cleared */
     /* 28 */ s32 slideY; /* -0x100: above the screen, 0: arrived */
     /* 2C */ u8 frameTimers[4]; /* the picture of every player */
     /* 30 */ u8 frames[4];

@@ -183,6 +183,48 @@ void mb_agb_main(void)
     }
 }
 
+/* The bytes of WININ and WINOUT, one for each window */
+#define REG_WININ_WIN0 (*(vu8 *)REG_ADDR_WININ)
+#define REG_WININ_WIN1 (*(vu8 *)(REG_ADDR_WININ + 1))
+#define REG_WINOUT_OUTSIDE (*(vu8 *)REG_ADDR_WINOUT)
+
+#define FLUSH_PALETTES()                                                    \
+    if (gMb.palRequest)                                                     \
+    {                                                                       \
+        if (gMb.palRequest & PAL_REQUEST_BG)                                \
+            DmaCopy16(3, gMb.bgPalette, BG_PLTT, sizeof(gMb.bgPalette));    \
+        if (gMb.palRequest & PAL_REQUEST_OBJ)                               \
+            DmaCopy16(3, gMb.objPalette, OBJ_PLTT, sizeof(gMb.objPalette)); \
+        gMb.palRequest = 0;                                                 \
+    }
+
+#define FLUSH_SCREEN_REGS()      \
+    REG_IE = gMb.ie;             \
+    REG_DISPSTAT = gMb.dispstat; \
+    REG_DISPCNT = gMb.dispcnt;   \
+    REG_BG0CNT = gMb.bg0cnt;     \
+    REG_BG1CNT = gMb.bg1cnt;     \
+    REG_BG2CNT = gMb.bg2cnt;     \
+    REG_BG3CNT = gMb.bg3cnt;     \
+    REG_BLDCNT = gMb.bldcnt;     \
+    REG_BLDALPHA = gMb.bldalpha; \
+    REG_BLDY = gMb.bldy;         \
+    REG_WIN0H = gMb.win0h;       \
+    REG_WIN0V = gMb.win0v;       \
+    REG_WIN1H = gMb.win1h;       \
+    REG_WIN1V = gMb.win1v;       \
+    REG_WININ_WIN0 = gMb.winin0; \
+    REG_WININ_WIN1 = gMb.winin1;
+
+/* BG1 to BG3 */
+#define FLUSH_BG_POSITIONS()       \
+    REG_BG1HOFS = gMb.scroll[1].x; \
+    REG_BG1VOFS = gMb.scroll[1].y; \
+    REG_BG2HOFS = gMb.scroll[2].x; \
+    REG_BG2VOFS = gMb.scroll[2].y; \
+    REG_BG3HOFS = gMb.scroll[3].x; \
+    REG_BG3VOFS = gMb.scroll[3].y;
+
 /* VBlank: the sprites, the palettes and the registers of the screen. BG0 follows BG1. */
 void mb_io_flush_main(void)
 {
@@ -190,40 +232,13 @@ void mb_io_flush_main(void)
         return;
     gMb.frameCounter++;
     CpuFastCopy(gMb.oam, (void *)OAM, sizeof(gMb.oam));
-    if (gMb.palRequest)
-    {
-        if (gMb.palRequest & PAL_REQUEST_BG)
-            DmaCopy16(3, gMb.bgPalette, BG_PLTT, sizeof(gMb.bgPalette));
-        if (gMb.palRequest & PAL_REQUEST_OBJ)
-            DmaCopy16(3, gMb.objPalette, OBJ_PLTT, sizeof(gMb.objPalette));
-        gMb.palRequest = 0;
-    }
-    REG_IE = gMb.ie;
-    REG_DISPSTAT = gMb.dispstat;
-    REG_DISPCNT = gMb.dispcnt;
-    REG_BG0CNT = gMb.bg0cnt;
-    REG_BG1CNT = gMb.bg1cnt;
-    REG_BG2CNT = gMb.bg2cnt;
-    REG_BG3CNT = gMb.bg3cnt;
-    REG_BLDCNT = gMb.bldcnt;
-    REG_BLDALPHA = gMb.bldalpha;
-    REG_BLDY = gMb.bldy;
-    REG_WIN0H = gMb.win0h;
-    REG_WIN0V = gMb.win0v;
-    REG_WIN1H = gMb.win1h;
-    REG_WIN1V = gMb.win1v;
-    *(vu8 *)REG_ADDR_WININ = gMb.winin0;
-    *(vu8 *)(REG_ADDR_WININ + 1) = gMb.winin1;
+    FLUSH_PALETTES()
+    FLUSH_SCREEN_REGS()
     REG_WINOUT = gMb.winout;
     REG_MOSAIC = gMb.mosaic;
     REG_BG0HOFS = gMb.scroll[1].x;
     REG_BG0VOFS = gMb.scroll[1].y;
-    REG_BG1HOFS = gMb.scroll[1].x;
-    REG_BG1VOFS = gMb.scroll[1].y;
-    REG_BG2HOFS = gMb.scroll[2].x;
-    REG_BG2VOFS = gMb.scroll[2].y;
-    REG_BG3HOFS = gMb.scroll[3].x;
-    REG_BG3VOFS = gMb.scroll[3].y;
+    FLUSH_BG_POSITIONS()
 }
 
 /* The same for the screens before the game, where every background has its own position */
@@ -233,44 +248,17 @@ void mb_io_flush_alt(void)
         return;
     gMb.frameCounter++;
     DmaCopy32(3, gMb.oam, OAM, sizeof(gMb.oam));
-    if (gMb.palRequest)
-    {
-        if (gMb.palRequest & PAL_REQUEST_BG)
-            DmaCopy16(3, gMb.bgPalette, BG_PLTT, sizeof(gMb.bgPalette));
-        if (gMb.palRequest & PAL_REQUEST_OBJ)
-            DmaCopy16(3, gMb.objPalette, OBJ_PLTT, sizeof(gMb.objPalette));
-        gMb.palRequest = 0;
-    }
+    FLUSH_PALETTES()
     REG_BG0HOFS = gMb.scroll[0].x;
     REG_BG0VOFS = gMb.scroll[0].y;
-    REG_BG1HOFS = gMb.scroll[1].x;
-    REG_BG1VOFS = gMb.scroll[1].y;
-    REG_BG2HOFS = gMb.scroll[2].x;
-    REG_BG2VOFS = gMb.scroll[2].y;
-    REG_BG3HOFS = gMb.scroll[3].x;
-    REG_BG3VOFS = gMb.scroll[3].y;
-    REG_IE = gMb.ie;
-    REG_DISPSTAT = gMb.dispstat;
-    REG_DISPCNT = gMb.dispcnt;
-    REG_BG0CNT = gMb.bg0cnt;
-    REG_BG1CNT = gMb.bg1cnt;
-    REG_BG2CNT = gMb.bg2cnt;
-    REG_BG3CNT = gMb.bg3cnt;
-    REG_BLDCNT = gMb.bldcnt;
-    REG_BLDALPHA = gMb.bldalpha;
-    REG_BLDY = gMb.bldy;
-    REG_WIN0H = gMb.win0h;
-    REG_WIN0V = gMb.win0v;
-    REG_WIN1H = gMb.win1h;
-    REG_WIN1V = gMb.win1v;
-    *(vu8 *)REG_ADDR_WININ = gMb.winin0;
-    *(vu8 *)(REG_ADDR_WININ + 1) = gMb.winin1;
-    *(vu8 *)REG_ADDR_WINOUT = gMb.winout; /* only the outside; the object window is not set */
+    FLUSH_BG_POSITIONS()
+    FLUSH_SCREEN_REGS()
+    REG_WINOUT_OUTSIDE = gMb.winout; /* the object window is not set */
 }
 
 void mb_vblank_handler(void)
 {
-    if (!gMb.unkC53)
+    if (!gMb.vsyncOff)
         m4a_sound_vsync();
     if (gMb.soundPending)
     {

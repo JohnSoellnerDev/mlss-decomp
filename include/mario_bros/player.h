@@ -149,7 +149,7 @@ struct MbPlayer
         squashTimer; /* while another player carries him: how often he has pressed a key to get free */
     /* 3F */ u8 throwTimer;
     /* 40 */ u8 shockTimer; /* the POW block has thrown him over */
-    /* 41 */ u8 unk41; /* always 0 */
+    /* 41 */ u8 squashFrame; /* always 0 */
     /* 42 */ u8 spinTimer; /* the high jump */
     /* 44 */ u16 starTimer; /* frames that he defeats every enemy he touches */
     /* 46 */ u8 coinTimer; /* the picture of his five coins */
@@ -161,8 +161,8 @@ struct MbPlayer
     /* 4E */ u8 passesUp : 1; /* jumps through a thin floor */
     /* 4E */ u8 headInside : 1; /* his head is in a floor from which it has to come out */
     /* 4E */ u8 hidden : 1;
-    /* 4E */ u8 unk4E_5 : 2; /* never set */
-    /* 4E */ u8 unk4E_7 : 1; /* set when he pushes a player with unk4E_5, never read */
+    /* 4E */ u8 pushes : 2; /* never set: he would walk on the spot, and nobody could push him */
+    /* 4E */ u8 pushesBack : 1; /* set when he runs into a player who pushes, never read */
     /* 4F */ u8 holds : 2; /* enum MbPlayerHolds */
     /* 4F */ u8 safe : 1; /* safeTimer runs */
     /* 4F */ u8 onIce : 1;
@@ -186,7 +186,7 @@ struct MbPlayer
         struct MbActor *actor;
     } held; /* MbPlayer.holds */
     /* 5C */ struct MbActor *standsOn; /* a trash can or an icicle under his feet */
-    /* 60 */ u32 unk60;
+    /* 60 */ u32 unused60;
 };
 
 #endif /* GUARD_MARIO_BROS_PLAYER_H */

@@ -551,7 +551,7 @@ void mb_player_touch_thing(struct MbPlayer *player, struct MbActor *actor)
                     actor->untouchable = TRUE;
                     actor->state = actor->kickedState;
                     actor->timer = 0;
-                    m4a_song_start(SONG_CHANGE);
+                    m4a_song_start(SONG_KNOCK);
                 }
             }
             else if (vx != 0)

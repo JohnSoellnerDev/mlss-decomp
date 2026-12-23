@@ -83,7 +83,7 @@ void mb_link_game_init(void)
     mb_heap_init(&gMb.heap, 0x3800);
     mb_game_init();
     mb_reset_players();
-    gMb.unk4593 = 1;
+    gMb.linkGame = TRUE;
     gMb.phase = 0;
     gMb.stage = LINK_STAGE_START;
     gMb.soundStopped = FALSE;

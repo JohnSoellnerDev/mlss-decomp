@@ -13,7 +13,7 @@
 #include "mario_bros/score_panel.h"
 #include "mario_bros/song.h"
 
-#define RESULT_MAP ((void *)(VRAM + 0x9000)) /* the picture with the pipes */
+#define RESULT_MAP BG_MAP(18) /* the picture with the pipes */
 #define RESULT_ROW 32 /* entries of the tilemap in a row */
 
 /* Tile map entries in front of the picture */
@@ -109,7 +109,7 @@ void mb_bonus_result_load(void)
             player->helpless = FALSE;
             mb_player_load_palette(player->id);
         }
-        m4a_song_start(SONG_BONUS_RESULT);
+        m4a_song_start(SONG_RESULT);
         gMb.phase++;
         gMb.sleepOptions = RESET_SLEEP_OPTIONS & (SLEEP_OPTION_KEYS | SLEEP_OPTION_IDLE);
         RESET_FLAGS &= ~(SLEEP_OPTION_IDLE << 2);

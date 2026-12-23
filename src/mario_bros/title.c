@@ -536,7 +536,7 @@ void mb_title_menu(void)
                 gMb.bldy = 0;
                 gMb.bldcnt = 0;
                 m4a_song_stop(SONG_TITLE);
-                m4a_song_start(SONG_JOIN);
+                m4a_song_start(SONG_CONFIRM);
                 gMb.mainPhase = MAIN_PHASE_LINK;
                 gMb.phase = 0;
                 gMb.stage = STAGE_TITLE;

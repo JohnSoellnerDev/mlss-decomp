@@ -13,8 +13,8 @@ void mb_heap_init(struct MbHeap *heap, u32 size)
     *end = HEAP_END;
     heap->firstFree = block;
     heap->size = size - 8;
-    heap->unk6 = 0;
-    heap->unk7 = 0;
+    heap->unused6 = 0;
+    heap->unused7 = 0;
 }
 
 /* Memory for size bytes, or NULL. If size is a multiple of 4, so is the address: the halfword in front of it that is

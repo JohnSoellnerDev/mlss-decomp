@@ -239,7 +239,7 @@ void mb_field_setup(const struct MbSceneRecord *scene)
     if (gMb.game->stageTitle == NULL)
         gMb.game->stageTitle = mb_heap_alloc(&gMb.heap, sizeof(struct MbStageTitle));
     title = gMb.game->stageTitle;
-    title->unk0 = 0;
+    title->unused0 = 0;
     number = gMb.level;
     number++;
     if (number > 99)

@@ -35,7 +35,8 @@ struct SioLines
 #define SIO_MULTI_SI 4 /* the same bits in the register */
 #define SIO_MULTI_SD 8
 
-/* The halfword that GBA number i has sent */
+/* The halfword that GBA number i has sent, and those of all four at once */
 #define SIO_MULTI_RECV(i) (*(vu16 *)(REG_ADDR_SIOMULTI0 + (i) * 2))
+#define SIO_MULTI_RECV_ALL (*(u64 *)REG_ADDR_SIOMULTI0)
 
 #endif /* GUARD_STRUCT_SIO_MULTI_CNT_H */

@@ -167,7 +167,7 @@ void mb_coin_leave_pipe(struct MbActor *actor)
         actor->priority = 2;
         actor->untouchable = FALSE;
         actor->state = COIN_ROLL;
-        m4a_song_start(SONG_COIN_ROLLS);
+        m4a_song_start(SONG_ROLLS_OUT);
     }
 }
 

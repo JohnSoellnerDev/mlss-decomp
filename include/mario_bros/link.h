@@ -82,7 +82,7 @@ struct MbLink
     /* 6C */ struct MbLinkPacket recvBuf[LINK_PLAYERS_MAX][3];
     /* CC */ u8 joined[LINK_PLAYERS_MAX]; /* LINK_WORD_IDLE came from it */
     /* D0 */ u8 complete[LINK_PLAYERS_MAX]; /* LINK_WORD_END came from it */
-    /* D4 */ u8 unkD4;
+    /* D4 */ u8 unusedD4;
 };
 
 extern struct MbLink gMbLink;

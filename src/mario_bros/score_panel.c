@@ -4,7 +4,14 @@
 #include "mario_bros/main.h"
 
 /* A cell of the tilemap, seen from the first digit of a score */
-#define PANEL_CELL(place, x, y) (*(u16 *)(VRAM + 0x8000 + (y) * 0x40 + (x) * 2 + (place)))
+#define PANEL_CELL(place, x, y) (*(u16 *)((u32)BG_MAP(16) + (y) * 0x40 + (x) * 2 + (place)))
+
+/* Sets a cell of the panel */
+#define PANEL_PUT(place, x, y, value)    \
+    {                                    \
+        tile = &PANEL_CELL(place, x, y); \
+        *tile = value;                   \
+    }
 
 #define TILE_DIGIT 0x4140
 #define TILE_NO_DIGIT 0x4170
@@ -92,14 +99,11 @@ void mb_redraw_panel(void)
             tile++;
         }
         *tile = digits[5];
-        tile = &PANEL_CELL(gPanelPlaces[i], 2, 1);
-        *tile = 0x5130;
-        tile = &PANEL_CELL(gPanelPlaces[i], 3, 1);
-        *tile = 0x5111 + i;
+        PANEL_PUT(gPanelPlaces[i], 2, 1, 0x5130)
+        PANEL_PUT(gPanelPlaces[i], 3, 1, 0x5111 + i)
     }
     place = gPanelPlaces[gMb.game->localPlayer];
-    tile = &PANEL_CELL(place, -1, 0);
-    *tile = 0x5158;
+    PANEL_PUT(place, -1, 0, 0x5158)
     PANEL_CELL(place, -1, 1) = 0x590B;
     PANEL_CELL(place, 0, 1) = 0x590C;
     PANEL_CELL(place, 1, 1) = 0x550D;
@@ -111,12 +115,9 @@ void mb_redraw_panel(void)
     {
         if (gMb.pause)
         {
-            tile = &PANEL_CELL(gPanelPlaces[i], 1, -1);
-            *tile = 0x7160 + i * 2;
-            tile = &PANEL_CELL(gPanelPlaces[i], 2, -1);
-            *tile = 0x7161 + i * 2;
-            tile = &PANEL_CELL(gPanelPlaces[i], 3, -1);
-            *tile = 0x175;
+            PANEL_PUT(gPanelPlaces[i], 1, -1, 0x7160 + i * 2)
+            PANEL_PUT(gPanelPlaces[i], 2, -1, 0x7161 + i * 2)
+            PANEL_PUT(gPanelPlaces[i], 3, -1, 0x175)
             tile = &PANEL_CELL(gPanelPlaces[i], 4, -1);
             if (gMb.game->lives[i] > 9)
             {
@@ -132,16 +133,11 @@ void mb_redraw_panel(void)
         }
         else
         {
-            tile = &PANEL_CELL(gPanelPlaces[i], 1, -1);
-            *tile = 0;
-            tile = &PANEL_CELL(gPanelPlaces[i], 2, -1);
-            *tile = 0;
-            tile = &PANEL_CELL(gPanelPlaces[i], 3, -1);
-            *tile = 0;
-            tile = &PANEL_CELL(gPanelPlaces[i], 4, -1);
-            *tile = 0;
-            tile = &PANEL_CELL(gPanelPlaces[i], 5, -1);
-            *tile = 0;
+            PANEL_PUT(gPanelPlaces[i], 1, -1, 0)
+            PANEL_PUT(gPanelPlaces[i], 2, -1, 0)
+            PANEL_PUT(gPanelPlaces[i], 3, -1, 0)
+            PANEL_PUT(gPanelPlaces[i], 4, -1, 0)
+            PANEL_PUT(gPanelPlaces[i], 5, -1, 0)
         }
     }
 }

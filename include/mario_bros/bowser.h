@@ -44,7 +44,7 @@ struct MbSpritePart
     u8 y;
     s8 x;
     u16 tile;
-    u16 unk6; /* not used */
+    u16 unused6;
 };
 
 #define SPRITE_PART_END 7
