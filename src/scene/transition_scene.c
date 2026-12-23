@@ -646,7 +646,7 @@ static inline s32 find_free_slot(struct OldCartGame *game)
     return -1;
 }
 
-static inline struct CartStep *setup_step_init(struct CartStep *step)
+static inline struct CartStep *old_setup_step_init(struct CartStep *step)
 {
     old_cart_step_init(step);
     step->klass = &gOldCartSetupStepClass;
@@ -783,7 +783,7 @@ struct OldCartGame *old_cart_game_init(struct OldCartGame *game, u8 kind, const 
     STORE_NEW(game->counter,
               old_cart_counter_init(heap_new(sizeof(struct OldCartCounter), 1, gHeapTagOldCartCounter, 0)));
     gOldCartLines = heap_alloc_block(1, sizeof(struct OldCartLines), gHeapTagOldCartLines);
-    STORE_NEW(game->step, setup_step_init(heap_new(sizeof(struct CartStep), 1, gHeapTagOldCartStep, 0)));
+    STORE_NEW(game->step, old_setup_step_init(heap_new(sizeof(struct CartStep), 1, gHeapTagOldCartStep, 0)));
     for (k = 0; k < SCREEN_HEIGHT; k++)
     {
         gOldCartLines->lines[k].scrollX = 0;
@@ -2826,7 +2826,7 @@ s32 old_cart_next_step_run(struct CartNextStep *step, struct OldCartGame *game)
             return 0;
         }
         OBJ_CALL(&step->base, destroy, 3);
-        game->step = setup_step_init(heap_new(sizeof(struct CartStep), 1, gHeapTagOldCartNewStep, 0));
+        game->step = old_setup_step_init(heap_new(sizeof(struct CartStep), 1, gHeapTagOldCartNewStep, 0));
         break;
     }
     return 1;
