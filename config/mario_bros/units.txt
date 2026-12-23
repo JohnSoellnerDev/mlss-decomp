@@ -39,6 +39,7 @@
 08F62F70 08F63968 mario_bros/fireball
 08F63968 08F63B2C mario_bros/fish_bone
 08F63B2C 08F63D08 mario_bros/heart
+08F63D08 08F64AC0 mario_bros/freezie
 08F64AC0 08F65118 mario_bros/shell
 08F65118 08F65BE4 mario_bros/bowser
 08F65BE4 08F65D78 mario_bros/star_sparkle

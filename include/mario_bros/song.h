@@ -22,11 +22,14 @@ enum MbSong
     SONG_SIDESTEPPER = 22,
     SONG_FIGHTER_FLY = 23,
     SONG_COIN_ROLLS = 24,
+    SONG_FREEZIE = 24, /* it comes out of a pipe */
     SONG_BUMP = 25, /* a hit from below against the floor of an enemy */
     SONG_KICK = 26,
     SONG_SPLASH = 27,
     SONG_JOIN = 28,
     SONG_TAKE_COIN = 28,
+    SONG_FREEZIE_STOP = 29, /* before it freezes the floor */
+    SONG_FREEZIE_BURST = 30,
     SONG_FIREBALL = 31, /* it turns */
     SONG_STAR = 33,
     SONG_CONTINUE = 37,

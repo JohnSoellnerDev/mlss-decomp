@@ -5,6 +5,7 @@
 #include "mario_bros/actor_slots.h"
 #include "mario_bros/cell_grid.h"
 #include "mario_bros/classic.h"
+#include "mario_bros/freezie.h"
 #include "mario_bros/m4a.h"
 #include "mario_bros/main.h"
 #include "mario_bros/pipe.h"
@@ -263,7 +264,7 @@ void mb_enemy_catch_player(struct MbPlayer *player, struct MbActor *actor)
     {
         if (actor->kind == ACTOR_BOWSER)
             return;
-        if (actor->kind == ACTOR_FREEZIE && (actor->state == 6 || actor->state == 7))
+        if (actor->kind == ACTOR_FREEZIE && (actor->state == FREEZIE_STOP || actor->state == FREEZIE_MELT))
             return;
         if (playerX < x)
         {

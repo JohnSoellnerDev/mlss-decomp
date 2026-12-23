@@ -138,7 +138,8 @@ struct MbActor
     /* 08 */ u8 objMode : 2;
     /* 08 */ u8 isThing : 1; /* a shell, an icicle that is still small: mb_player_touch_thing */
     /* 08 */ u8 fromRight : 1; /* came out of the right pipe */
-    /* 09 */ u8 anger : 3; /* faster and in another colour after every rest on its back */
+    /* 09 */ u8 anger
+        : 3; /* faster and in another colour after every rest on its back; a Freezie: its floor, from 1 on */
     /* 09 */ u8 kicked : 1; /* a player has kicked it off the field */
     /* 09 */ u8 unk9_4 : 4;
     /* 0A */ u8 hFlip : 1;

@@ -3,6 +3,7 @@
 #include "mario_bros/spawn_schedule.h"
 #include "mario_bros/actor_slots.h"
 #include "mario_bros/fireball.h"
+#include "mario_bros/freezie.h"
 #include "mario_bros/main.h"
 #include "mario_bros/player.h"
 
@@ -219,7 +220,7 @@ void mb_spawn_freezie(void)
             gMb.actors[index]->fromRight = 1;
         }
         gMb.actors[index]->timer = 255;
-        gMb.actors[index]->state = 9;
+        gMb.actors[index]->state = FREEZIE_GONE;
         field->freezieOut = 1;
     }
 }
