@@ -25,13 +25,6 @@
 #include "system/ram_routines.h"
 #include "system/sound.h"
 
-/* The byte FieldObj.dir is in, for a turn that is computed as a whole word */
-struct DirByte
-{
-    u32 dir : 3;
-    u32 rest : 5;
-} __attribute__((packed));
-
 /* Speeds on the board, 8.8 pixels per frame */
 #define SURF_START_SPEED 0x99
 #define SURF_MAX_SPEED PIXELS(3)
@@ -270,8 +263,7 @@ void bros_step_surf(struct Room *room)
                             {
                                 if ((room->keys->held & DPAD_ANY) == *row)
                                 {
-                                    ((struct DirByte *)&FIELD_OBJ_BYTE(room->front, 0x24))->dir +=
-                                        gSurfTurnAngles[j] / 32;
+                                    room->front->dir -= gSurfTurnAngles[j] / -32;
                                     break;
                                 }
                             }

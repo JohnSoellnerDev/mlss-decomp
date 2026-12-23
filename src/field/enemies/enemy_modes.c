@@ -1034,10 +1034,10 @@ void enemy_accel_move_step(struct FieldObj *enemy)
 #define HIT_BOX_IN_TILES 1
 #define HIT_BOX_RELATIVE 2 /* to the object's position */
 
-/* An edge of a hit box record in pixels */
-static inline s32 hit_box_edge(s32 stored, s16 *record)
+/* An edge of a hit box record in pixels: of a tile, its middle */
+static inline s32 hit_box_edge(s32 stored, u8 *flags)
 {
-    s32 inTiles = (u8)*record & HIT_BOX_IN_TILES;
+    s32 inTiles = *flags & HIT_BOX_IN_TILES;
     s32 edge;
 
     if (inTiles)
@@ -1234,38 +1234,27 @@ void enemy_load_packed_wander(struct FieldObj *enemy, s16 index)
 void enemy_load_area(struct FieldObj *enemy, s16 index)
 {
     struct FieldObjWander *wander = &enemy->ai.params.wander;
-    s16 *box = ((s16 *)enemy->ai.sensor) + index;
-    s16 *record = box;
-    s16 *edge = box + 2;
-    s32 edgePos;
-    s32 bottom;
+    s16 *record = (s16 *)enemy->ai.sensor + index;
+    s16 *edge = record + 1;
+    u8 *flags = (u8 *)record;
+    s32 left;
+    s32 top;
     s32 right;
+    s32 bottom;
 
-    box = NULL;
-    wander->areaLeft = hit_box_edge(record[1], record);
-    bottom = *edge++;
-    wander->areaTop = hit_box_edge(bottom, record);
+    left = *edge++;
+    wander->areaLeft = hit_box_edge(left, flags);
+    top = *edge++;
+    wander->areaTop = hit_box_edge(top, flags);
     right = *edge++;
-    wander->areaRight = hit_box_edge(right, record);
-    wander->areaBottom = hit_box_edge(*edge, record);
+    wander->areaRight = hit_box_edge(right, flags);
+    bottom = *edge;
+    wander->areaBottom = hit_box_edge(bottom, flags);
 
-    edgePos = wander->areaLeft;
-    if ((u8)*record & HIT_BOX_RELATIVE)
-        edgePos += TO_PIXELS(enemy->posX);
-    wander->areaLeft = edgePos;
-    edgePos = wander->areaTop;
-    if ((u8)*record & HIT_BOX_RELATIVE)
-        edgePos += TO_PIXELS(enemy->posY);
-    wander->areaTop = edgePos;
-    edgePos = wander->areaRight;
-    if ((u8)*record & HIT_BOX_RELATIVE)
-        edgePos += TO_PIXELS(enemy->posX);
-    wander->areaRight = edgePos;
-    edgePos = wander->areaBottom;
-    if ((u8)*record & HIT_BOX_RELATIVE)
-        edgePos += TO_PIXELS(enemy->posY);
-    wander->areaBottom = edgePos;
-    box = NULL;
+    wander->areaLeft = wander->areaLeft + (*flags & HIT_BOX_RELATIVE ? TO_PIXELS(enemy->posX) : 0);
+    wander->areaTop = wander->areaTop + (*flags & HIT_BOX_RELATIVE ? TO_PIXELS(enemy->posY) : 0);
+    wander->areaRight = wander->areaRight + (*flags & HIT_BOX_RELATIVE ? TO_PIXELS(enemy->posX) : 0);
+    wander->areaBottom = wander->areaBottom + (*flags & HIT_BOX_RELATIVE ? TO_PIXELS(enemy->posY) : 0);
 }
 
 /* Loads the enemy's path from its sensor: mode, flag, number of points and the points. */

@@ -28,7 +28,7 @@ void bro_update_button(struct Room *room, struct FieldObj *sub, u32 part, u32 an
 void bros_line_up(struct Room *room, u32 backLeads);
 void bros_extend_trail(struct Room *room);
 void bros_join(struct Room *room, u32 atOnce);
-bool front_bro_at_passage(struct Room *room, u32 mode);
+bool front_bro_at_passage(struct Room *room, u32 underground);
 void bros_part(struct Room *room, u8 a, u8 b, u8 c);
 void bros_change_places(struct Room *room, s32 mode);
 void bros_switch_leader(struct Room *room);

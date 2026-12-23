@@ -532,6 +532,7 @@ s8 enemy_wander_straight(struct FieldObj *enemy, u16 dist, s32 speed)
     }
     enemy->heading = speed_heading(&enemy->speedX, &enemy->speedY);
     divide = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div);
+    /* in a DIV, or without the loop, the address of the routine lands in another register */
     do
     {
         enemy->moveTime = divide(step, speed);

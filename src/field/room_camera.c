@@ -109,7 +109,6 @@ void camera_jump_to_entry(struct Room *room, s32 idx, u32 snap)
     s32 prevX;
     s32 prevY;
     u16 newX;
-    s32 camY;
     s16 relX;
     s16 relY;
     s16 dx;
@@ -127,8 +126,7 @@ void camera_jump_to_entry(struct Room *room, s32 idx, u32 snap)
             room->scrollX = relX + prevX - SCREEN_WIDTH / 2;
         if (relY < room->followTop || relY > room->followBottom)
         {
-            camY = (u16)room->scrollY;
-            room->scrollY = relY + camY - 96;
+            room->scrollY = relY + room->scrollY - 96;
         }
         camera_update(room, -1);
         if (snap)
@@ -138,14 +136,14 @@ void camera_jump_to_entry(struct Room *room, s32 idx, u32 snap)
             newX = room->scrollX;
             if ((s16)prevX != room->scrollX || (s16)prevY != room->scrollY)
             {
-                s32 d = ((s16)prevX) - newX;
+                s32 movedX = (s16)prevX - newX;
                 u16 newY;
-                s32 e;
+                s32 movedY;
 
-                dx = d;
+                dx = movedX;
                 newY = room->scrollY;
-                e = ((s16)prevY) - newY;
-                dy = e;
+                movedY = (s16)prevY - newY;
+                dy = movedY;
                 if (dx >= 32 || dx <= -32 || dy >= 32 || dy <= -32)
                     field_map_jump_to(room->map, room->scrollX, room->scrollY);
                 else
@@ -163,93 +161,93 @@ void camera_jump_to_entry(struct Room *room, s32 idx, u32 snap)
     room->camY = room->scrollY + room->shakeY;
 }
 
-/* Moves the camera with object `focus_idx` when it leaves the middle part of the screen (Room.followLeft and
+/* Moves the camera with object `focusIndex` when it leaves the middle part of the screen (Room.followLeft and
  * so on), and keeps the camera on the map. A jump moves it up only near the upper edge. */
-void camera_update(struct Room *room, s32 focus_idx)
+void camera_update(struct Room *room, s32 focusIndex)
 {
     struct FieldObj *focus;
-    s16 prev_cell_x;
-    s32 prev_y;
-    s16 rel_x;
-    u16 rel_right;
-    u8 dead_left;
-    u8 dead_right;
-    s32 top_y;
-    s32 base_y;
-    s32 low_y;
-    s16 rel_y;
-    s16 dead_top;
-    s16 dead_bottom;
-    s32 scrolled_y;
+    s16 prevFocusX;
+    s32 prevFocusY;
+    s16 relX;
+    u16 relRight;
+    u8 deadLeft;
+    u8 deadRight;
+    s32 floorZ;
+    s32 prevFloorZ;
+    s32 prevFloorY;
+    s16 relY;
+    s16 deadTop;
+    s16 deadBottom;
+    s32 scrolledUp;
 
-    if (focus_idx >= 0)
+    if (focusIndex >= 0)
     {
-        focus = room->entries[focus_idx];
-        prev_cell_x = room->focusX;
-        room->focusX = focus->posX / 256;
-        rel_x = room->focusX - room->scrollX - focus->spriteWidth / 2;
-        rel_right = focus->spriteWidth;
-        rel_right += rel_x;
-        dead_left = !room->cameraCentered ? room->followLeft : SCREEN_WIDTH / 2;
-        dead_right = !room->cameraCentered ? room->followRight : SCREEN_WIDTH / 2;
-        if (rel_x < dead_left)
+        focus = room->entries[focusIndex];
+        prevFocusX = room->focusX;
+        room->focusX = TO_PIXELS(focus->posX);
+        relX = room->focusX - room->scrollX - focus->spriteWidth / 2;
+        relRight = focus->spriteWidth;
+        relRight += relX;
+        deadLeft = !room->cameraCentered ? room->followLeft : SCREEN_WIDTH / 2;
+        deadRight = !room->cameraCentered ? room->followRight : SCREEN_WIDTH / 2;
+        if (relX < deadLeft)
         {
-            if (room->focusX < prev_cell_x)
-                room->scrollX -= prev_cell_x - room->focusX;
+            if (room->focusX < prevFocusX)
+                room->scrollX -= prevFocusX - room->focusX;
         }
-        else if ((s16)rel_right > dead_right)
+        else if ((s16)relRight > deadRight)
         {
-            if (room->focusX > prev_cell_x)
-                room->scrollX += room->focusX - prev_cell_x;
+            if (room->focusX > prevFocusX)
+                room->scrollX += room->focusX - prevFocusX;
         }
 
-        prev_y = room->focusY;
-        top_y = focus->jumpFrame >= 0 ? focus->jumpStartZ : focus->posZ + focus->zOffset;
-        base_y = focus->jumpFrame >= 0 ? focus->jumpStartZ : focus->prev.posZ + focus->prev.zOffset;
-        low_y = (focus->prev.posY - base_y) / 256;
-        room->focusFloorY = (focus->posY - top_y) / 256;
-        room->focusY = room->focusFloorY - (focus->posZ + focus->zOffset - top_y) / 256;
-        rel_y = room->focusY - room->scrollY;
+        prevFocusY = room->focusY;
+        floorZ = focus->jumpFrame >= 0 ? focus->jumpStartZ : focus->posZ + focus->zOffset;
+        prevFloorZ = focus->jumpFrame >= 0 ? focus->jumpStartZ : focus->prev.posZ + focus->prev.zOffset;
+        prevFloorY = TO_PIXELS(focus->prev.posY - prevFloorZ);
+        room->focusFloorY = TO_PIXELS(focus->posY - floorZ);
+        room->focusY = room->focusFloorY - TO_PIXELS(focus->posZ + focus->zOffset - floorZ);
+        relY = room->focusY - room->scrollY;
         if (focus->jumpFrame >= 0)
         {
-            dead_top = room->jumpFollowTop;
-            dead_bottom = room->jumpFollowBottom;
-            rel_y -= focus->spriteHeight;
+            deadTop = room->jumpFollowTop;
+            deadBottom = room->jumpFollowBottom;
+            relY -= focus->spriteHeight;
         }
         else
         {
-            dead_top = !room->cameraCentered ? room->followTop : 100;
-            dead_bottom = !room->cameraCentered ? room->followBottom : 100;
+            deadTop = !room->cameraCentered ? room->followTop : 100;
+            deadBottom = !room->cameraCentered ? room->followBottom : 100;
         }
-        scrolled_y = 0;
-        if (rel_y < dead_top && room->focusY < prev_y)
+        scrolledUp = false;
+        if (relY < deadTop && room->focusY < prevFocusY)
         {
-            room->scrollY -= prev_y - room->focusY;
-            scrolled_y = 1;
+            room->scrollY -= prevFocusY - room->focusY;
+            scrolledUp = true;
         }
-        if (!scrolled_y)
+        if (!scrolledUp)
         {
             if (focus->posY > focus->prev.posY)
             {
-                rel_y = room->focusY - room->scrollY;
-                if (rel_y > dead_bottom)
+                relY = room->focusY - room->scrollY;
+                if (relY > deadBottom)
                 {
                     if (focus->zOffset > 0)
-                        room->scrollY += room->focusY - prev_y;
+                        room->scrollY += room->focusY - prevFocusY;
                     else
-                        room->scrollY += room->focusFloorY - low_y;
+                        room->scrollY += room->focusFloorY - prevFloorY;
                 }
                 else if (focus->jumpFrame >= 0 && focus->posZ == focus->jumpStartZ)
                 {
-                    if ((s16)(room->focusFloorY - room->scrollY) > dead_bottom)
-                        room->scrollY += room->focusFloorY - low_y;
+                    if ((s16)(room->focusFloorY - room->scrollY) > deadBottom)
+                        room->scrollY += room->focusFloorY - prevFloorY;
                 }
             }
             else if (focus->posZ + focus->zOffset < focus->prev.posZ + focus->prev.zOffset)
             {
-                rel_y = room->focusY - room->scrollY;
-                if (rel_y > dead_bottom)
-                    room->scrollY += room->focusY - prev_y;
+                relY = room->focusY - room->scrollY;
+                if (relY > deadBottom)
+                    room->scrollY += room->focusY - prevFocusY;
             }
         }
     }

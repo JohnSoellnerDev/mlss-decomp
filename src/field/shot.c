@@ -244,7 +244,7 @@ struct RoomZone *shot_find_zone(struct WaterShot *shot, struct RoomZoneTable *ta
     s32 depth;
     s32 zoneCount;
     s32 i;
-    s32 lastY;
+    s32 front;
     s32 bottom;
     s32 top;
     s32 height;
@@ -262,13 +262,13 @@ struct RoomZone *shot_find_zone(struct WaterShot *shot, struct RoomZoneTable *ta
         zone = FIRST_ZONE(table);
         for (i = 0; i < zoneCount; i++, zone++)
         {
-            s32 x0 = CELL_PIXELS(zone->cellX);
-            s32 x1 = x0 + CELL_PIXELS(zone->width);
-            s32 lastX = x1 - 1;
-            s32 y0 = CELL_PIXELS(zone->cellY);
-            s32 y1 = y0 + CELL_PIXELS(zone->depth);
+            s32 left = CELL_PIXELS(zone->cellX);
+            s32 rightEnd = left + CELL_PIXELS(zone->width);
+            s32 right = rightEnd - 1;
+            s32 back = CELL_PIXELS(zone->cellY);
+            s32 frontEnd = back + CELL_PIXELS(zone->depth);
 
-            lastY = y1 - 1;
+            front = frontEnd - 1;
             bottom = (zone->z & ZONE_SIZE_MASK) << 3;
             eighths = zone->height & ZONE_SIZE_MASK;
             height = 0xFF << 3;
@@ -277,18 +277,18 @@ struct RoomZone *shot_find_zone(struct WaterShot *shot, struct RoomZoneTable *ta
             top = bottom + height;
             if (ZONE_TRIGGER(zone) == ZONE_TOUCH)
             {
-                x0 -= width >> 1;
-                lastX += width >> 1;
-                y0 -= 1;
-                lastY = y1 + (depth - 2);
+                left -= width >> 1;
+                right += width >> 1;
+                back -= 1;
+                front = frontEnd + (depth - 2);
             }
             else
             {
-                x0 += 4;
-                lastX = x1 - 5;
-                y0 += 7;
+                left += 4;
+                right = rightEnd - 5;
+                back += 7;
             }
-            if (pointX < x0 || pointX > lastX || pointY < y0 || pointY > lastY || pointZ < bottom ||
+            if (pointX < left || pointX > right || pointY < back || pointY > front || pointZ < bottom ||
                 pointZ > top)
                 continue;
             if (height == 0 && shot->zOffset != 0)

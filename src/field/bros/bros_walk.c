@@ -1452,51 +1452,39 @@ void bros_join(struct Room *room, u32 atOnce)
     }
 }
 
-/* Does the one in front face a passage for mini Mario (underground 0) or for the buried Luigi (1)? */
-bool front_bro_at_passage(struct Room *room, u32 mode)
+/* Is the tile behind the one in front a passage that only mini Mario (underground 0) or the buried Luigi (1)
+ * fits through? */
+bool front_bro_at_passage(struct Room *room, u32 underground)
 {
-    struct FieldObj *anchor;
+    struct FieldObj *front;
     s32 facing;
     s32 x;
     s32 y;
-    s32 roundX;
-    s32 roundY;
-    struct FieldMap *map;
     struct MapTile *tile;
-    s32 tileX;
 
-    anchor = room->front;
-    facing = anchor->heading >> 5;
+    front = room->front;
+    facing = front->heading >> 5;
     if (!is_even(facing))
         return false;
-    x = anchor->prev.posX;
-    y = anchor->prev.posY;
+    x = front->prev.posX;
+    y = front->prev.posY;
     switch (facing)
     {
-    case 0:
-        y += 0x100;
+    case DIR8_UP:
+        y += PIXELS(1);
         break;
-    case 2:
-        x -= anchor->tileBoxWidth >> 1;
+    case DIR8_RIGHT:
+        x -= front->tileBoxWidth >> 1;
         break;
-    case 4:
-        y -= anchor->tileBoxDepth;
+    case DIR8_DOWN:
+        y -= front->tileBoxDepth;
         break;
-    case 6:
-        x += -0x100;
-        x += anchor->tileBoxWidth >> 1;
+    case DIR8_LEFT:
+        x += (front->tileBoxWidth >> 1) - PIXELS(1);
         break;
     }
-    map = room->map;
-    roundX = x;
-    if (roundX < 0)
-        roundX += 0xFFF;
-    tileX = (roundX << 4) >> 16;
-    roundY = y;
-    if (roundY < 0)
-        roundY += 0xFFF;
-    tile = field_map_tile_at(map, tileX, (roundY << 4) >> 16);
-    if (mode == 0)
+    tile = field_map_tile_at(room->map, TO_CELL(x), TO_CELL(y));
+    if (underground == 0)
     {
         if (tile->kind == TILE_KIND_MINI_PASSAGE)
             return true;

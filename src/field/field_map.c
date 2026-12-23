@@ -190,7 +190,7 @@ void field_map_destroy(struct FieldMap *map, u32 mode)
         heap_delete_array(map->tilemap);
     if (map->bgBuf != NULL)
         heap_delete_array(map->bgBuf);
-    task_remove((struct Task *)map, mode);
+    task_remove(&map->task, mode);
 }
 
 /* Loads the map's graphics to VRAM again, after something else was there. The layers are still in memory. */

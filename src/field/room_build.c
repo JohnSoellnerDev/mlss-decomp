@@ -203,14 +203,15 @@ void room_build_item_message(struct Room *room, u32 unused, u32 kind, u32 id, u3
     u8 *dst;
     u8 *prefix;
     u32 offset;
-    u32 table;
+    u32 names;
 
     if (kind - 4 <= 7)
     {
+        /* gItemTable[id].names[gSys.lang][0], which loads the address of the table before the offset */
         offset = id * sizeof(struct ItemEntry);
-        table = (u32)gItemTable;
-        table += 0xC; /* names */
-        name = *(*(u8 ****)(offset + table))[gSys.lang];
+        names = (u32)gItemTable;
+        names += 0xC;
+        name = *(*(u8 ****)(offset + names))[gSys.lang];
     }
     else if ((s32)kind > 11)
     {
