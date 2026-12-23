@@ -249,8 +249,8 @@ void view_model_draw(struct ViewModel *model, u32 *colourCount)
             continue; /* seen from behind */
 
         /* the sprite: a right triangle of 32 pixels that the matrix turns into this one */
-        pos[0] = (bx + cx) / 0x200 - 16;
-        pos[1] = (by + cy) / 0x200 - 16;
+        pos[0] = (bx + cx) / PIXELS(2) - 16;
+        pos[1] = (by + cy) / PIXELS(2) - 16;
         pos[0] += TO_PIXELS(model->x);
         pos[1] += TO_PIXELS(model->y);
         pos[2] = TO_PIXELS(model->z);
@@ -421,8 +421,8 @@ void spin_model_draw(struct SpinModel *model, u32 *matrixCount)
             continue; /* seen from behind */
 
         /* a right triangle of 16 pixels that the matrix turns into this one */
-        pos[0] = ((bx + cx + 0x100) / 0x200) - 16;
-        pos[1] = ((by + cy + 0x100) / 0x200) - 16;
+        pos[0] = ((bx + cx + PIXELS(1)) / PIXELS(2)) - 16;
+        pos[1] = ((by + cy + PIXELS(1)) / PIXELS(2)) - 16;
         pos[0] += TO_PIXELS(model->x + FIXED(0.5));
         pos[1] += TO_PIXELS(model->y + FIXED(0.5));
         pos[2] = TO_PIXELS(model->z + FIXED(0.5));

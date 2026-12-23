@@ -5,7 +5,7 @@
 
 struct TaskNode;
 
-void zoom_spin_load_bg2(s32 n);
+void zoom_spin_load_bg2(void);
 struct TaskNode *zoom_spin_start(s32 n);
 void zoom_spin_vblank(void);
 void zoom_spin_end_vblank(void);

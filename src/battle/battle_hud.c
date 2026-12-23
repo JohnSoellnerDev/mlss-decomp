@@ -316,7 +316,7 @@ static inline void draw_big_digits(u32 value, s32 x, s32 y)
 void command_ring_open(struct CommandRing *ring)
 {
     command_ring_update(ring);
-    if (((gWorld->blockRadius += 0x400) << 16) > 0x1FFF0000)
+    if (((gWorld->blockRadius += FIXED(4)) << 16) > 0x1FFF0000)
     {
         gWorld->blockRadius = RING_RADIUS;
         if (gWorld->commandBlocks[gWorld->commandRing->index]->state != NULL)
@@ -1128,9 +1128,9 @@ void hint_window_scroll_text(struct RasterNode *task)
 
     window = gWorld->hintWindow;
     timerNext = window->scroll;
-    if (window->scroll > 0x7FF)
+    if (window->scroll >= PIXELS(8))
     {
-        timerNext -= 0x800;
+        timerNext -= PIXELS(8);
         window->scroll = timerNext;
         /* the text moves one tile to the left, the last column is cleared */
         tiles = tile_slot_tiles(gWorld->tileWindow, 4);
@@ -2774,7 +2774,7 @@ void command_ring_refill(struct CommandRing *ring)
 {
     s16 *counter = &gWorld->blockRadius;
 
-    if ((*counter -= 0x400) > 0)
+    if ((*counter -= FIXED(4)) > 0)
     {
         command_ring_update(ring);
     }

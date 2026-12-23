@@ -164,8 +164,8 @@ void map_picture_draw_metatile(struct MapPicture *picture, u16 layer, s16 col, s
 
     x = col & 0xF;
     y = row & 0xF;
-    top = layer * 0x400 + y * 0x40 + x * 2;
-    bottom = layer * 0x400 + (y * 2 + 1) * 0x20 + x * 2;
+    top = layer * SCREEN_TILES + y * 2 * ROW_TILES + x * 2;
+    bottom = layer * SCREEN_TILES + (y * 2 + 1) * ROW_TILES + x * 2;
     palette = picture->palette << 12;
     picture->bgBuf[top] = palette + metatiles[tile][0];
     picture->bgBuf[top + 1] = palette + metatiles[tile][1];

@@ -209,7 +209,7 @@ struct TitleScreen *title_init(struct TitleScreen *title, u32 prio, const u8 *ta
     {
         title->heroX = PIXELS(SCREEN_WIDTH / 2);
         title->heroY = 0;
-        title->heroSpeedY = 0x200;
+        title->heroSpeedY = FIXED(2);
         sprite_set_anim(title->sprites[TITLE_HERO], 0, 0, NULL, 0);
         title->sprites[TITLE_HERO]->x = SCREEN_WIDTH / 2;
         title->sprites[TITLE_HERO]->y = 0;
@@ -440,7 +440,7 @@ void title_update(struct TitleScreen *title)
                     {
                         sprite_set_anim(title->sprites[TITLE_HERO], 4, 0, NULL, 0);
                         REG_BUF_DISPCNT |= DISPCNT_BG2_ON;
-                        title->zooms[0].t = 0xA00;
+                        title->zooms[0].t = FIXED(10);
                         title->zooms[0].y = PIXELS(145);
                         title->zooms[0].scaleX = ZOOM_SMALL;
                         title->zooms[0].scaleY = ZOOM_SMALL;
@@ -696,8 +696,8 @@ void title_update(struct TitleScreen *title)
                         {
                             title->cursorX = PIXELS(HERO_MENU_X);
                             title->cursorY = PIXELS(130);
-                            title->cursorSpeedX = 0x180;
-                            title->cursorSpeedY = 0x600;
+                            title->cursorSpeedX = FIXED(1.5);
+                            title->cursorSpeedY = FIXED(6);
                             sprite_set_anim(title->sprites[TITLE_CURSOR], 11, 0, NULL, 0);
                             title->sprites[TITLE_CURSOR]->x = HERO_MENU_X;
                             title->sprites[TITLE_CURSOR]->y = 130;
@@ -758,7 +758,7 @@ void title_update(struct TitleScreen *title)
                             title->row--;
                     }
                     if (title->parts[5] == 1)
-                        title->cursorY -= 0x600;
+                        title->cursorY -= FIXED(6);
                     break;
                 case 2:
                     if (title->sprites[TITLE_CURSOR]->flags.animDone)

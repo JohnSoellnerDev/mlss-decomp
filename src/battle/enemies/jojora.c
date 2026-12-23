@@ -40,7 +40,7 @@ void jojora_breath_walk(struct Actor *obj)
     else if (luigi->mode.side != SIDE_HERO)
         y = TO_PIXELS(mario->baseY);
     else
-        y = (mario->baseY + luigi->baseY) / 0x200;
+        y = (mario->baseY + luigi->baseY) / (2 * ONE_PIXEL);
     path_set_end(obj, TO_PIXELS(obj->target->baseX) + 56, y, 0, FIXED(1));
     path_set_speed(obj, FIXED(1.5));
     play_sound(SE_JOJORA_FLOATS, -1);

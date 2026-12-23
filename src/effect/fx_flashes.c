@@ -487,7 +487,7 @@ void fx_spiky_flash_grow_large(struct PointModel *obj)
 
 void fx_star_circle6_spread_125(struct PointModel *obj)
 {
-    MODEL_SPREAD_SHRINKING(obj, 0x140);
+    MODEL_SPREAD_SHRINKING(obj, FIXED(1.25));
 }
 
 void fx_star_circle6_spread_140(struct PointModel *obj)
@@ -735,7 +735,7 @@ void fx_smoke_ring4_spread_small(struct PointModel *obj)
         MODEL_SCALE(x, y, z, zoom);
         MODEL_ROTATE(z, x, 64);
         MODEL_ROTATE(y, z, 12);
-        y -= 0x800;
+        y -= PIXELS(8);
     });
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 7) / 8;

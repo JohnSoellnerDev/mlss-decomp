@@ -38,7 +38,7 @@ extern const u32 gTileBlock5x2Table[];
 extern const u8 gSpriteHalfSizes[];
 
 /* Puts the pattern of gTileBlock5x2Table on BG2, in palette 8. */
-void zoom_spin_load_bg2(s32 n)
+void zoom_spin_load_bg2(void)
 {
     s32 i;
 
@@ -69,7 +69,7 @@ struct TaskNode *zoom_spin_start(s32 n)
 {
     struct TaskNode *task;
 
-    zoom_spin_load_bg2(n);
+    zoom_spin_load_bg2();
     gWorld->savedIrq = gSys.irqCallback;
     set_irq_callback(2, zoom_spin_vblank);
     gWorld->displayFlags.lineBuffer = 0;

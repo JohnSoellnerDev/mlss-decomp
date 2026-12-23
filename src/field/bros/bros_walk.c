@@ -484,9 +484,6 @@ void room_slide_buttons(struct Room *room)
     }
 }
 
-/* Where the icon of the bro's button is among the tiles of the sprites */
-#define BUTTON_ICON_TILES(bro) OBJ_TILES(0x6E + (bro)->index * 32)
-
 /* For the scripts: puts the button of bro `idx` on action `count` and loads its icon. Lists without the spin
  * and high jump are one shorter. */
 void bro_select_button(struct Room *room, u32 idx, s32 count)
@@ -510,8 +507,8 @@ void bro_select_button(struct Room *room, u32 idx, s32 count)
     icons = room->gfx->tiles[4];
     iconTiles = gButtonIconTiles;
     icon = bro->u.bro.button->action;
-    dma_copy_or_queue(icons->dst + (iconTiles[icon] << 5), BUTTON_ICON_TILES(bro),
-                      gButtonIconSizes[icon] << 5, 32, DMA_NEXT_VBLANK);
+    dma_copy_or_queue(icons->dst + iconTiles[icon] * TILE_SIZE_4BPP, BUTTON_ICON_TILES(bro),
+                      gButtonIconSizes[icon] * TILE_SIZE_4BPP, 32, DMA_NEXT_VBLANK);
 }
 
 /* Stops the one in front and the one behind; the latter turns to the other one. */
@@ -1217,8 +1214,8 @@ void bro_update_button(struct Room *room, struct FieldObj *bro, u32 list, u32 sw
         icons = room->gfx->tiles[4];
         iconTiles = gButtonIconTiles;
         icon = bro->u.bro.button->action;
-        dma_copy_or_queue((u8 *)icons->dst + (iconTiles[icon] << 5), BUTTON_ICON_TILES(bro),
-                          gButtonIconSizes[icon] << 5, 32, DMA_NEXT_VBLANK);
+        dma_copy_or_queue((u8 *)icons->dst + iconTiles[icon] * TILE_SIZE_4BPP, BUTTON_ICON_TILES(bro),
+                          gButtonIconSizes[icon] * TILE_SIZE_4BPP, 32, DMA_NEXT_VBLANK);
         if (advanced)
         {
             sound = gButtonActionSounds[BUTTON_ACTION(bro, list, button->action)];
@@ -1538,11 +1535,11 @@ void bros_change_places(struct Room *room, s32 mode)
         room->front->state = OBJ_STATE_WALK;
         room->back->state = OBJ_STATE_WALK;
         obj_start_straight_move(room->front, MOVE_BY_SPEED, 0, TO_PIXELS(room->back->posX),
-                                TO_PIXELS(room->back->posY), 0, 0x200 >> ROOM_UNDERWATER_U32(room));
+                                TO_PIXELS(room->back->posY), 0, FIXED(2) >> ROOM_UNDERWATER_U32(room));
         room->front->moveStopsAtObjs = 1;
         room->front->moveStopsAtTiles = 1;
         obj_start_straight_move(room->back, MOVE_BY_SPEED, 0, TO_PIXELS(room->front->posX),
-                                TO_PIXELS(room->front->posY), 0, 0x200 >> room->underwater);
+                                TO_PIXELS(room->front->posY), 0, FIXED(2) >> room->underwater);
         room->back->moveStopsAtObjs = 1;
         room->back->moveStopsAtTiles = 1;
         room->iconSwap = 1;
@@ -1639,7 +1636,7 @@ void room_switch_bro(struct Room *room, s32 mode)
                 margin = &room->followBottom;
             else
                 margin = &room->jumpFollowBottom;
-            room_start_scroll(room, 1, 0, camX, camY - *margin, 0xC00);
+            room_start_scroll(room, 1, 0, camX, camY - *margin, FIXED(12));
         }
         else
         {
@@ -1734,7 +1731,7 @@ void bros_enter_room(struct Room *room)
     room_back(room)->hasShadow = room->front->hasShadow = 0;
     if (room->pairMove == PAIR_MOVE_DASH)
     {
-        s32 step = 0x400 >> room->underwater;
+        s32 step = FIXED(4) >> room->underwater;
         s32 count;
         s32 i;
 
@@ -1754,7 +1751,7 @@ void bros_enter_room(struct Room *room)
         speed /= 256;
         room->dashesIn = 1;
         room->back->walkSpeed = room->front->walkSpeed = room->back->moveSpeed = room->front->moveSpeed =
-            0x400 >> room->underwater;
+            FIXED(4) >> room->underwater;
     }
     else
     {

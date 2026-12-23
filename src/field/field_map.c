@@ -499,7 +499,7 @@ void field_map_draw_layers(struct FieldMap *map)
                     col = col % map->mapCols[layer];
                     row = row % map->mapRows[layer];
                     field_map_draw_metatile(map, layer, col0 + x, row0 + y,
-                                            map->tilemap[((layer << 11) + (row * stride)) + col]);
+                                            map->tilemap[(layer * LAYER_METATILES + (row * stride)) + col]);
                 }
             }
         }
@@ -527,8 +527,9 @@ void field_map_draw_layers(struct FieldMap *map)
             for (y = 0; y < nrows; y++)
             {
                 for (x = 0; x < ncols; x++)
-                    field_map_draw_metatile(map, layer, x + col0, y + row0,
-                                            map->tilemap[(y + row0) * stride + (layer << 11) + x + col0]);
+                    field_map_draw_metatile(
+                        map, layer, x + col0, y + row0,
+                        map->tilemap[(y + row0) * stride + layer * LAYER_METATILES + x + col0]);
             }
         }
     }
@@ -668,17 +669,15 @@ void field_map_scroll_layer(struct FieldMap *map, u16 layer, s16 dx, s16 dy)
         if (dy > 0 && screenRow != prevScreenRow)
         {
             for (i = 0; i < ((dy / 16) + 1); i++)
-                ((void (*)(struct FieldMap *, u16, s16, s16, s16, s16))field_map_draw_wrapped_row)(
-                    map, layer, col - 1, ((prevRow + 11) + i) % map->mapRows[layer], screenCol - 1,
-                    (prevScreenRow + i) + 11);
+                field_map_draw_wrapped_row(map, layer, col - 1, ((prevRow + 11) + i) % map->mapRows[layer],
+                                           screenCol - 1, (prevScreenRow + i) + 11);
         }
         else if (dy < 0 && screenRow != prevScreenRow)
         {
             dy = -dy;
             for (i = 0; i < ((dy / 16) + 1); i++)
-                ((void (*)(struct FieldMap *, u16, s16, s16, s16, s16))field_map_draw_wrapped_row)(
-                    map, layer, col - 1, ((prevRow - 1) - i) % map->mapRows[layer], screenCol - 1,
-                    (prevScreenRow - i) - 1);
+                field_map_draw_wrapped_row(map, layer, col - 1, ((prevRow - 1) - i) % map->mapRows[layer],
+                                           screenCol - 1, (prevScreenRow - i) - 1);
         }
     }
 }
@@ -700,16 +699,16 @@ void field_map_draw_row(struct FieldMap *map, u16 layer, s16 col, s16 row)
     map->bgDirty = 1;
     blockCol = col & 0xF;
     blockRow = row & 0xF;
-    topLeft = layer * 0x800 + blockRow * 0x40;
-    bottomLeft = layer * 0x800 + (blockRow * 2 + 1) * 0x20;
-    topRight = layer * 0x800 + blockRow * 0x40 + 0x400;
-    bottomRight = layer * 0x800 + (blockRow * 2 + 1) * 0x20 + 0x400;
+    topLeft = layer * LAYER_TILES + blockRow * 2 * ROW_TILES;
+    bottomLeft = layer * LAYER_TILES + (blockRow * 2 + 1) * ROW_TILES;
+    topRight = layer * LAYER_TILES + blockRow * 2 * ROW_TILES + SCREEN_TILES;
+    bottomRight = layer * LAYER_TILES + (blockRow * 2 + 1) * ROW_TILES + SCREEN_TILES;
     if (LAYER_LAYOUT(map, layer) == NO_LAYOUT)
         return;
     stride = map->stride[layer];
     if (col < 0)
         col = 0;
-    start = layer * 0x800 + row * stride + col;
+    start = layer * LAYER_METATILES + row * stride + col;
     for (i = 0; i < 18; i++)
     {
         u16 x = i + col;
@@ -717,18 +716,14 @@ void field_map_draw_row(struct FieldMap *map, u16 layer, s16 col, s16 row)
         if (x & 0x10)
         {
             x &= 0xF;
-            map->bgBuf[topRight + (x << 1)] = metatiles[map->tilemap[start + i]][0];
-            map->bgBuf[topRight + (x << 1) + 1] = metatiles[map->tilemap[start + i]][1];
-            map->bgBuf[bottomRight + (x << 1)] = metatiles[map->tilemap[start + i]][2];
-            map->bgBuf[bottomRight + (x << 1) + 1] = metatiles[map->tilemap[start + i]][3];
+            PUT_METATILE(map->bgBuf, topRight + (x << 1), bottomRight + (x << 1),
+                         metatiles[map->tilemap[start + i]]);
         }
         else
         {
             x &= 0xF;
-            map->bgBuf[topLeft + (x << 1)] = metatiles[map->tilemap[start + i]][0];
-            map->bgBuf[topLeft + (x << 1) + 1] = metatiles[map->tilemap[start + i]][1];
-            map->bgBuf[bottomLeft + (x << 1)] = metatiles[map->tilemap[start + i]][2];
-            map->bgBuf[bottomLeft + (x << 1) + 1] = metatiles[map->tilemap[start + i]][3];
+            PUT_METATILE(map->bgBuf, topLeft + (x << 1), bottomLeft + (x << 1),
+                         metatiles[map->tilemap[start + i]]);
         }
     }
 }
@@ -748,32 +743,26 @@ void field_map_draw_column(struct FieldMap *map, u16 layer, s16 col, s16 row)
     map->bgDirty = 1;
     blockCol = col & 0xF;
     blockRow = row & 0xF;
-    left = layer * 0x800 + blockCol * 2;
-    right = layer * 0x800 + blockCol * 2 + 0x400;
+    left = layer * LAYER_TILES + blockCol * 2;
+    right = layer * LAYER_TILES + blockCol * 2 + SCREEN_TILES;
     if (LAYER_LAYOUT(map, layer) == NO_LAYOUT)
         return;
     stride = map->stride[layer];
     if (row < 0)
         row = 0;
-    start = layer * 0x800 + row * stride + col;
+    start = layer * LAYER_METATILES + row * stride + col;
     for (i = 0; i < 13; i++)
     {
         s16 y = (i + row) & 0xF;
 
-        y <<= 6;
+        y *= 2 * ROW_TILES;
         if (col & 0x10)
         {
-            map->bgBuf[right + y] = metatiles[map->tilemap[start]][0];
-            map->bgBuf[right + y + 1] = metatiles[map->tilemap[start]][1];
-            map->bgBuf[right + y + 0x20] = metatiles[map->tilemap[start]][2];
-            map->bgBuf[right + y + 0x21] = metatiles[map->tilemap[start]][3];
+            PUT_METATILE(map->bgBuf, right + y, right + y + ROW_TILES, metatiles[map->tilemap[start]]);
         }
         else
         {
-            map->bgBuf[left + y] = metatiles[map->tilemap[start]][0];
-            map->bgBuf[left + y + 1] = metatiles[map->tilemap[start]][1];
-            map->bgBuf[left + y + 0x20] = metatiles[map->tilemap[start]][2];
-            map->bgBuf[left + y + 0x21] = metatiles[map->tilemap[start]][3];
+            PUT_METATILE(map->bgBuf, left + y, left + y + ROW_TILES, metatiles[map->tilemap[start]]);
         }
         start += stride;
     }
@@ -781,7 +770,7 @@ void field_map_draw_column(struct FieldMap *map, u16 layer, s16 col, s16 row)
 
 /* The same as field_map_draw_row for a layer that wraps: (col, row) is the place on the map, (dstCol,
  * dstRow) that on the screen. */
-void field_map_draw_wrapped_row(struct FieldMap *map, u16 layer, s16 col, s16 row, u16 dstCol, u16 dstRow)
+void field_map_draw_wrapped_row(struct FieldMap *map, u16 layer, s16 col, s16 row, s16 dstCol, s16 dstRow)
 {
     u16 layerStride;
     u16 i;
@@ -812,13 +801,10 @@ void field_map_draw_wrapped_row(struct FieldMap *map, u16 layer, s16 col, s16 ro
         col -= map->mapCols[layer];
     for (i = 0; i < 18; i++)
     {
-        s32 dstRowHigh = dstRow << 16;
-        s32 rowStart = layerStride * mapRow;
         s16 mapCol = (s16)(i + col) % map->mapCols[layer];
 
-        /* The casts keep the shift of dstRow in front of that of the row on the map. */
-        ((void (*)(struct FieldMap *, u32, s32, s32, u16))field_map_draw_metatile)(
-            map, layer, (s16)(i + dstCol), dstRowHigh >> 16, map->tilemap[(layer << 11) + rowStart + mapCol]);
+        field_map_draw_metatile(map, layer, i + dstCol, dstRow,
+                                map->tilemap[layer * LAYER_METATILES + mapRow * layerStride + mapCol]);
     }
 }
 
@@ -854,7 +840,7 @@ void field_map_draw_wrapped_column(struct FieldMap *map, u16 layer, s16 col, s16
         s16 mapRow = (s16)(i + row) % map->mapRows[layer];
 
         field_map_draw_metatile(map, layer, dstCol, i + dstRow,
-                                map->tilemap[(layer << 11) + mapRow * layerStride + mapCol]);
+                                map->tilemap[layer * LAYER_METATILES + mapRow * layerStride + mapCol]);
     }
 }
 

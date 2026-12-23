@@ -7,7 +7,7 @@ void shadow_upload_tiles(void);
 void place_layer_tile(s32 x, s32 y, s32 z, u32 layer, u32 slot);
 void layer_tile_find_free_palettes(void);
 bool battle_fade_running(void);
-void battle_fade_in(u32 arg);
+void battle_fade_in(void);
 void battle_clear_bg_vram(void);
 bool battle_setup_busy(void);
 void battle_fill_palettes(void);

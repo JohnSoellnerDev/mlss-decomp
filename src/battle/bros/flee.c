@@ -396,7 +396,7 @@ void flee_coins_fall(struct Actor *self)
 
 void flee_drop_coin(struct Actor *self)
 {
-    s32 speedBase = 0x180;
+    s32 speedBase = FIXED(1.5);
 
     if (gParty->coins != 0)
     {
@@ -561,7 +561,7 @@ void flee_carrying_run(struct Actor *self)
     self->work.flee.frames++;
     if (FLEE_PRESSED(self, mario, luigi))
     {
-        self->work.flee.x -= 0x400;
+        self->work.flee.x -= FIXED(4);
         if (self->sprite->anim != FLEE_SPRINT)
             PLAY(self, FLEE_SPRINT);
     }

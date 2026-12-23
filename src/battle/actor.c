@@ -1239,8 +1239,8 @@ void hero_jump_wait_landing(struct Actor *obj)
 }
 
 /* One step along the path from PATH_ENDS()->from to ->to, straight or, with `ground` set, on a jump's curve.
- * Returns 0 at the end. */
-u8 path_step(struct Actor *obj)
+ * Returns false at the end. */
+bool path_step(struct Actor *obj)
 {
     s32 progress = obj->progress + (obj->motionStart * obj->motionSpeed) / 256;
     s32 height;
@@ -1257,13 +1257,13 @@ u8 path_step(struct Actor *obj)
         else
             height = parabola_height(progress, obj->dhStep, obj->arcBend, PIXELS(obj->arcHeight));
         obj->posZ = height;
-        return 1;
+        return true;
     }
     obj->posX = PIXELS(PATH_ENDS(obj->targetX)->to);
     obj->posY = PIXELS(PATH_ENDS(obj->targetY)->to);
     obj->posZ = PIXELS(PATH_ENDS(obj->targetZ)->to);
     obj->flags.absTarget = 1;
-    return 0;
+    return false;
 }
 
 /* The same for a jump that may end above the ground: past the end of the path the actor goes on falling. */
@@ -1332,11 +1332,11 @@ u32 path_coarse_step(struct Actor *obj)
     obj->timer = obj->progress;
     obj->progress = progress;
 
-    obj->posX = (PATH_TO(obj->targetX) * progress + PATH_FROM(obj->targetX) * (0x800 - progress)) / 0x8;
+    obj->posX = (PATH_TO(obj->targetX) * progress + PATH_FROM(obj->targetX) * (0x800 - progress)) / 8;
 
-    obj->posY = (PATH_TO(obj->targetY) * progress + PATH_FROM(obj->targetY) * (0x800 - progress)) / 0x8;
+    obj->posY = (PATH_TO(obj->targetY) * progress + PATH_FROM(obj->targetY) * (0x800 - progress)) / 8;
 
-    obj->posZ = (PATH_TO(obj->targetZ) * progress + PATH_FROM(obj->targetZ) * (0x800 - progress)) / 0x8;
+    obj->posZ = (PATH_TO(obj->targetZ) * progress + PATH_FROM(obj->targetZ) * (0x800 - progress)) / 8;
 
     if (progress <= 0x7FF)
         return 1;

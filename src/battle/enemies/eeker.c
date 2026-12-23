@@ -162,7 +162,7 @@ void eeker_spawn_drop(struct Actor *obj)
     child->u.dx = TO_PIXELS(child->baseX);
     child->dh = TO_PIXELS(child->baseZ);
     offsetX = PIXELS(child->u.dx) - child->targetX;
-    frames = offsetX / 0x200;
+    frames = offsetX / FIXED(2);
     curve = PIXELS(48) / ((frames / 2) * (frames / 2));
     if (curve == 1)
         curve = 2;

@@ -211,24 +211,31 @@ static inline void request_bg_copy(u8 *dirty)
         }                                                 \
     }
 
-/* Where a metatile lies in the BG buffer: its upper and its lower two tiles. A layer has two screens of
- * 16x16 metatiles side by side. */
-#define FIND_METATILE(top, bottom, layer, col, row)                  \
-    if ((col & 0x10) == 0)                                           \
-    {                                                                \
-        s16 x = col & 0xF;                                           \
-        s16 y = row & 0xF;                                           \
-                                                                     \
-        top = layer * 0x800 + y * 0x40 + x * 2;                      \
-        bottom = layer * 0x800 + (y * 2 + 1) * 0x20 + x * 2;         \
-    }                                                                \
-    else                                                             \
-    {                                                                \
-        s16 x = col & 0xF;                                           \
-        s16 y = row & 0xF;                                           \
-                                                                     \
-        top = layer * 0x800 + y * 0x40 + x * 2 + 0x400;              \
-        bottom = layer * 0x800 + (y * 2 + 1) * 0x20 + x * 2 + 0x400; \
+/* A layer of the BG buffer: two screens of 32x32 tiles, or 16x16 metatiles, side by side */
+#define ROW_TILES 32
+#define SCREEN_TILES (32 * ROW_TILES)
+#define LAYER_TILES (2 * SCREEN_TILES)
+
+/* A layer of the tilemap */
+#define LAYER_METATILES 0x800
+
+/* Where a metatile lies in the BG buffer: its upper and its lower two tiles */
+#define FIND_METATILE(top, bottom, layer, col, row)                                    \
+    if ((col & 0x10) == 0)                                                             \
+    {                                                                                  \
+        s16 x = col & 0xF;                                                             \
+        s16 y = row & 0xF;                                                             \
+                                                                                       \
+        top = layer * LAYER_TILES + y * 2 * ROW_TILES + x * 2;                         \
+        bottom = layer * LAYER_TILES + (y * 2 + 1) * ROW_TILES + x * 2;                \
+    }                                                                                  \
+    else                                                                               \
+    {                                                                                  \
+        s16 x = col & 0xF;                                                             \
+        s16 y = row & 0xF;                                                             \
+                                                                                       \
+        top = layer * LAYER_TILES + y * 2 * ROW_TILES + x * 2 + SCREEN_TILES;          \
+        bottom = layer * LAYER_TILES + (y * 2 + 1) * ROW_TILES + x * 2 + SCREEN_TILES; \
     }
 
 #define PUT_METATILE(bgBuf, top, bottom, tiles) \

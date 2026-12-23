@@ -198,7 +198,7 @@ void koopaling_whirl_circle(struct Actor *obj)
             contact_list_remove(obj);
             obj->work.whirl.flags = 0;
             obj->timer = 0;
-            obj->dhStep = (obj->work.whirl.clockwise * 2 - 1) * 0x300;
+            obj->dhStep = (obj->work.whirl.clockwise * 2 - 1) * FIXED(3);
             gWorld->turnFlags.canDodge = 0;
             obj->state = koopaling_whirl_carry_bros;
             play_sound(SE_SPIN, -1);
@@ -570,7 +570,7 @@ void wendy_ring_start_behind(struct Actor *obj)
 {
     path_set_end(obj, TO_PIXELS(obj->target->part->homeX), TO_PIXELS(obj->target->part->homeY),
                  TO_PIXELS(obj->baseZ), FIXED(1));
-    wendy_ring_set_curve(obj, 0x280, 0x3C);
+    wendy_ring_set_curve(obj, FIXED(2.5), 60);
     obj->state = wendy_ring_fly;
 }
 

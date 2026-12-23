@@ -143,10 +143,8 @@ struct WipeTask *wipe_init(struct WipeTask *obj, u8 taskKind, const u8 *tag, u8 
         obj->vertexCount = ((WipeCountFn *)obj->shape)(-1);
         obj->buffer = heap_alloc_block(1, obj->vertexCount * sizeof(struct Vec2), gHeapTagWipePoints);
         obj->time.left = duration;
-        ((u32 (*)(struct WipeTask *))wipe_step)(obj);
-        return obj;
-    default:
-        return obj;
+        wipe_step(obj);
+        break;
     }
     return obj;
 }

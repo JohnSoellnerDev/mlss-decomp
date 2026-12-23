@@ -392,7 +392,7 @@ u32 old_cart_pole_update(struct CartObj *obj, u32 unused1, u32 unused2, s32 *scr
 {
     obj->pos.x -= obj->u.pole.drift;
     if (obj->pos.x - *scrollX < -PIXELS(32))
-        obj->pos.x += PIXELS((mt19937_next() & 0x1FF) + 0x200);
+        obj->pos.x += PIXELS((mt19937_next() & 0x1FF) + 512);
     return 0;
 }
 
@@ -422,7 +422,7 @@ struct CartObj *old_cart_pole_init(struct CartObj *obj, const struct CartSpawn *
     obj->u.pole.param = kind;
     obj->u.pole.drift = 0;
     obj->u.pole.unused = 0;
-    obj->pos.x += PIXELS((mt19937_next() & 0x1FF) + 0x200);
+    obj->pos.x += PIXELS((mt19937_next() & 0x1FF) + 512);
     return obj;
 }
 

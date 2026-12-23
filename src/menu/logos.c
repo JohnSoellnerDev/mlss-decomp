@@ -150,7 +150,7 @@ void logos_update(struct Logos *logos)
         {
             logos->timer = FADE_FRAMES;
             logos->logoY = 0;
-            logos->speedY = -0x52C;
+            logos->speedY = -FIXED(5.172);
             play_sound(SE_LOGO_LANDS, -1);
             logos->task.state = LOGO_SHAKE;
         }
@@ -248,8 +248,8 @@ void logos_update(struct Logos *logos)
 
         if (logos->task.state != LOGO_FALL && logos->brosMove)
         {
-            logos->marioX -= 0x180;
-            logos->luigiX += 0x180;
+            logos->marioX -= FIXED(1.5);
+            logos->luigiX += FIXED(1.5);
             logos->marioY += logos->speedY;
             logos->luigiY += logos->speedY;
             logos->speedY += logos->gravity;

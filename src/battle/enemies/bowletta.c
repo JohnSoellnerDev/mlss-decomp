@@ -496,7 +496,7 @@ void flaret_fireball_throw(struct Actor *obj)
         {
             PLAY(obj, FLARET_THROWS_FAR);
             dist = SQRT(dx * dx + dy * dy);
-            child->targetZ = dist / 0x300;
+            child->targetZ = dist / FIXED(3);
         }
         else
         {
@@ -506,7 +506,7 @@ void flaret_fireball_throw(struct Actor *obj)
             dx = child->targetX;
             dy = child->targetY;
             dist = SQRT(dx * dx + dy * dy);
-            child->targetZ = dist / 0x200;
+            child->targetZ = dist / FIXED(2);
             if (child->targetZ <= 0x2F)
                 child->targetZ = FIXED(0.19);
         }

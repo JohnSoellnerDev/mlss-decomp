@@ -475,7 +475,7 @@ void soul_flames_start(struct Actor *obj)
     }
     else
     {
-        obj->u.dx = ((s8)(SPIN_TO_ANGLE(obj->targetX))) < 0 ? 0x180 : 0x80;
+        obj->u.dx = ((s8)(SPIN_TO_ANGLE(obj->targetX))) < 0 ? FIXED(1.5) : FIXED(0.5);
     }
     obj->targetY = obj->dy << 3;
     obj->state = soul_flames_circle;
@@ -485,8 +485,8 @@ void soul_flames_start(struct Actor *obj)
  * leader's radius (targetZ). */
 static inline void flame_place(struct Actor *flame, const struct Actor *leader, s32 turn)
 {
-    flame->posX =
-        PIXELS(47) - (leader->targetZ * COSINE(SPIN_TO_ANGLE(leader->targetX) + turn)) / 256 * 0x280 / 256;
+    flame->posX = PIXELS(47) -
+                  (leader->targetZ * COSINE(SPIN_TO_ANGLE(leader->targetX) + turn)) / 256 * FIXED(2.5) / 256;
     flame->posY = PIXELS(108) - (leader->targetZ * SINE(SPIN_TO_ANGLE(leader->targetX) + turn)) / 256;
 }
 

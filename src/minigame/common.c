@@ -1435,9 +1435,9 @@ void palette_fill(u16 color)
 {
     u32 value = color | (color << 16);
 
-    cpu_fast_set(&value, (void *)BG_PLTT, CPU_SET_SRC_FIXED | 0x200 / 4);
+    cpu_fast_set(&value, (void *)BG_PLTT, CPU_SET_SRC_FIXED | BG_PLTT_SIZE / 4);
     value = color | (color << 16);
-    cpu_fast_set(&value, (void *)OBJ_PLTT, CPU_SET_SRC_FIXED | 0x200 / 4);
+    cpu_fast_set(&value, (void *)OBJ_PLTT, CPU_SET_SRC_FIXED | BG_PLTT_SIZE / 4);
 }
 
 /* Copies packed graphics from src to dst: the size is read from the packed header, the data is decompressed

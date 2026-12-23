@@ -202,7 +202,7 @@ void bros_set_pair_move(struct Room *room, u32 mode, u32 unstick)
         if (mario->u.bro.exhausted)
             bro_end_exhausted(mario);
         BRO_SET_NEXT_ACTIONS(mario->u.bro.button, ACTIONS_MINI);
-        bro_set_speed(mario, 0x200 >> room->underwater);
+        bro_set_speed(mario, FIXED(2) >> room->underwater);
         mario->u.bro.mini = 1;
         mario->u.bro.waterFilled = 0;
         bro_set_sprite(mario, BRO_SPRITE_MINI_MARIO);
@@ -211,7 +211,7 @@ void bros_set_pair_move(struct Room *room, u32 mode, u32 unstick)
         luigi->u.bro.inBarrel = 0;
         luigi->u.bro.onlyMeetsBoards = 0;
         if (room->together)
-            bro_set_speed(luigi, 0x200 >> room->underwater);
+            bro_set_speed(luigi, FIXED(2) >> room->underwater);
         break;
     case PAIR_MOVE_UNDERGROUND:
         if (luigi->u.bro.exhausted)

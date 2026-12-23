@@ -63,6 +63,7 @@ struct GameVars
 #define FLAG_FLEE 0x234
 #define FLAG_HERMIE_STAR 0x297 /* Hermie has got a star for his decoration */
 #define FLAG_ACTIONS_OFF 0x2A2 /* the bros can do nothing with their buttons */
+#define FLAG_MENU_SCRIPT 0x700 /* for the scripts of the menus: off again when a script is stopped */
 #define FLAG_ENEMY_DEFEATED(id) ((id) + 0x960)
 #define FLAG_ROCK_BROKEN(id) ((id) + 0x1160)
 #define FLAG_BLOCK_HIT(id) ((id) + 0x1360) /* blocks and bean spots */

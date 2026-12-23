@@ -1111,7 +1111,7 @@ void phantom_trail_dash(struct Actor *obj)
     struct SpriteNode *node;
     s32 carry = obj->posX;
 
-    obj->posX = carry - 0x280;
+    obj->posX = carry - FIXED(2.5);
     for (node = obj->nodes; node != NULL; node = node->next)
     {
         s32 prev = node->x;

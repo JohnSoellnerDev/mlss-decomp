@@ -218,7 +218,7 @@ void beanie_bean_bounce(struct Actor *bean)
     if (bean->posZ <= PIXELS(8))
     {
         bean->posZ = PIXELS(8);
-        bean->arcHeight = -(bean->arcHeight << 8) / 0x180;
+        bean->arcHeight = -(bean->arcHeight << 8) / FIXED(1.5);
         play_sound(SE_BEANIE_BEAN_BOUNCES, -1);
     }
     if (TO_PIXELS(bean->posX) <= -32)
@@ -284,7 +284,7 @@ s32 beanie_bean_on_jump(struct Actor *bean, struct Actor *bro, s32 face)
         bean->targetZ = part->homeZ;
         bean->vx = TO_PIXELS(bean->baseX);
         bean->vy = TO_PIXELS(bean->baseY);
-        BEAN_FLY(bean, 0x280);
+        BEAN_FLY(bean, FIXED(2.5));
         bean->part->enemyState = 1;
         bean->state = beanie_bean_fly_back;
     }

@@ -75,18 +75,18 @@ void battle_begin_rounds(struct TaskNode *task)
     {
         hero = gWorld->heroes[1];
         if (hero->gearEffect[0] == GEAR_EFFECT_POW_UP)
-            status_change_pow(hero, 0x180, 200);
+            status_change_pow(hero, FIXED(1.5), 200);
         if (hero->gearEffect[1] == GEAR_EFFECT_DEF_UP)
-            status_change_def(hero, 0x180, 200);
+            status_change_def(hero, FIXED(1.5), 200);
         gWorld->ko.turnOrder = hero->gearEffect[1] == GEAR_EFFECT_AFTER_MARIO    ? 1
                                : hero->gearEffect[1] == GEAR_EFFECT_BEFORE_MARIO ? 2
                                                                                  : 0;
     }
     hero = gWorld->heroes[0];
     if (hero->gearEffect[0] == GEAR_EFFECT_POW_UP)
-        status_change_pow(hero, 0x180, 200);
+        status_change_pow(hero, FIXED(1.5), 200);
     if (hero->gearEffect[1] == GEAR_EFFECT_DEF_UP)
-        status_change_def(hero, 0x180, 200);
+        status_change_def(hero, FIXED(1.5), 200);
     listCount = 0;
     slotList = gWorld->items;
     owned = gParty->items;
@@ -300,7 +300,7 @@ void turn_start(struct TaskNode *owner)
     {
         if (--battler->turns.down == 0)
         {
-            hero_jump_in_place(&battler->body, 0x10, 0x500);
+            hero_jump_in_place(&battler->body, 16, FIXED(5));
             gWorkBuf->savedState = owner->fn;
             owner->fn = turn_wait_got_up;
             battler->status &= ~STATUS_NO_TURN;

@@ -442,7 +442,7 @@ void swing_bros_spin_medium(struct Actor *self)
     depth = luigi->drawDepth - 1;
     mario->drawDepth = depth;
     luigi->work.queue.turns = 5;
-    luigi->work.queue.frames = 0x700;
+    luigi->work.queue.frames = FIXED(7);
     self->state = swing_bros_spin_fast;
 }
 
@@ -454,7 +454,7 @@ void swing_bros_spin_fast(struct Actor *self)
     s32 occupied;
     s32 i;
 
-    SWING_BROS_SPIN(self, mario, luigi, 0x700, 0xA00, swing_bros_throw_fast);
+    SWING_BROS_SPIN(self, mario, luigi, FIXED(7), FIXED(10), swing_bros_throw_fast);
 
     /* out of laps: pick an occupied slot at random (reservoir sampling) */
     hero_hide_button(mario);
@@ -608,9 +608,9 @@ void swing_bros_slip_hit(struct Actor *self)
             luigi->drawDepth = mario->drawDepth;                                                \
             HERO_PLAY_ONCE(mario, SWING_THROW, SPRITE_MARIO_SWING);                             \
             HERO_PLAY_ONCE(luigi, SWING_THROW, SPRITE_LUIGI_SWING);                             \
-            luigi->baseX = luigi->posX = mario->baseX + 0xA00;                                  \
+            luigi->baseX = luigi->posX = mario->baseX + PIXELS(10);                             \
             luigi->baseY = luigi->posY = mario->baseY;                                          \
-            luigi->baseZ = luigi->posZ = mario->baseZ + 0x600;                                  \
+            luigi->baseZ = luigi->posZ = mario->baseZ + PIXELS(6);                              \
             if (ACTOR_ACTIVE(luigi))                                                            \
             {                                                                                   \
                 path_set_end(luigi, AIM_X(target) - 24, AIM_Y(target), AIM_Z(target) - 12, -1); \

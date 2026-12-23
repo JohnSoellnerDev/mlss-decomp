@@ -134,7 +134,7 @@ bool battle_fade_running(void)
 }
 
 /* Fades in from the colour of the battle's parameters. */
-void battle_fade_in(u32 arg)
+void battle_fade_in(void)
 {
     struct BattleParams *obj;
     u32 n;

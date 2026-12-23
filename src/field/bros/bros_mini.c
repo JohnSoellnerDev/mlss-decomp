@@ -311,7 +311,7 @@ void bros_step_mini(struct Room *room)
             room->back->state = OBJ_STATE_TURN_WALK;
             bro_set_sprite(room->back, BRO_SPRITE_LUIGI);
             bro_set_sprite(room->front, BRO_SPRITE_MINI_MARIO);
-            BROS_SET_WALK_SPEED(room, 0x200 >> room->underwater);
+            BROS_SET_WALK_SPEED(room, FIXED(2) >> room->underwater);
             room->front->sprite->scaleY = FIXED(1);
             room->front->spriteOfsY = 0;
             room->back->shadowOnGround = 0;

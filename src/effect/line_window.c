@@ -201,7 +201,7 @@ void line_window_draw_ellipse(s32 cx, s32 cy, s32 scale, s32 radius)
     u8 *line;
 
     line = (u8 *)gWindowLineTable[gWindowLineBank];
-    MEM_FILL(0xFFFFFFFF, line, 0x280);
+    MEM_FILL(0xFFFFFFFF, line, SCREEN_HEIGHT * 4);
     midY = cy;
     radSq = radius * radius;
     rcp = DIV(0x40000000, radSq);

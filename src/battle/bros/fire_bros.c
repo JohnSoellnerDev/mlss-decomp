@@ -254,7 +254,7 @@ void fire_bros_load(struct Actor *self)
             mario->child->sprite->flags.mode = ANIM_LOOP;
             if (ACTOR_ACTIVE(mario->child))
             {
-                s32 dx = (luigi->posX - mario->posX) / 0x200;
+                s32 dx = (luigi->posX - mario->posX) / FIXED(2);
 
                 path_set_end(mario->child, AIM_X(mario) + dx, AIM_Y(mario), 0, -1);
                 SET_BALL_ARC(40, FIXED(5));

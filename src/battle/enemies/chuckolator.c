@@ -423,7 +423,7 @@ u32 chuckolator_shoot(struct Actor *obj)
 u32 chuckolator_wave(struct Actor *obj)
 {
     if (obj->work.velocity.x == 0)
-        obj->work.velocity.x = 0x180;
+        obj->work.velocity.x = FIXED(1.5);
     obj->state = chuckolator_wave_start;
     return 1;
 }

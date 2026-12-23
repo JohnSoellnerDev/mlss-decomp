@@ -328,7 +328,7 @@ void room_build_entries(struct Room *room, u32 def)
             if (room->underwater)
                 obj_set_speeds(entry, 0x100, 0x100, 0xD2, 0xD);
             else
-                obj_set_speeds(entry, 0x200, 0x200, 0x52C, 0x75);
+                obj_set_speeds(entry, FIXED(2), FIXED(2), FIXED(5.172), DEFAULT_GRAVITY);
             entry->u.bro.button = &room->buttons[index];
             set_entry(room, index, entry);
             break;

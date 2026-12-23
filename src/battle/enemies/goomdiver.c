@@ -75,7 +75,7 @@ void goomdiver_hop_start(struct Actor *obj)
         ARC_FROM_BASE(obj);
         distX = obj->targetX - obj->baseX;
         distY = obj->targetY - obj->baseY;
-        frames = SQRT(distX * distX + distY * distY) / 0x200;
+        frames = SQRT(distX * distX + distY * distY) / FIXED(2);
         curve = PIXELS(16) / ((frames / 2) * (frames / 2));
         SET_ARC(obj, curve, frames, distX, distY);
         obj->timer = 0;

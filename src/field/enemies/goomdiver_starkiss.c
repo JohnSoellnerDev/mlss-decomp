@@ -477,7 +477,7 @@ void starkiss_release_heart(struct Room *room, struct FieldObj *enemy, struct En
     body->rotationOffset = 0;
     body->rotationTarget = 0;
     body->stretchXStep = 0xC0;
-    body->stretchYStep = 0x140;
+    body->stretchYStep = FIXED(1.25);
 
     ai->waitTimer = OF_MOOD(params->swingTime, ai);
     obj_set_dir_anim(enemy, OBJ_ANIM_DIR(enemy) + STARKISS_ANIM_BOB, 0);
@@ -512,8 +512,8 @@ void starkiss_swing_heart(struct Room *room, struct FieldObj *enemy, struct Enem
     /* the body touches a brother in state 5: fast turn rates, go on with the body step */
     if (objs_overlap_x_1(body, bro) && objs_overlap_y_1(body, bro) && bro->action == BRO_HAMMER_SWING)
     {
-        body->stretchXStep = 0x500;
-        body->stretchYStep = 0x500;
+        body->stretchXStep = FIXED(5);
+        body->stretchYStep = FIXED(5);
         body->stoppedByTiles = 0;
         steps->now = starkiss_star_rise;
     }
@@ -543,13 +543,13 @@ void starkiss_swing_heart(struct Room *room, struct FieldObj *enemy, struct Enem
         /* the angle along the longer axis to the brother turns faster */
         if (axis_length(bro->posX - body->posX) >= axis_length(bro->posY - body->posY))
         {
-            body->stretchXStep = 0x140;
+            body->stretchXStep = FIXED(1.25);
             body->stretchYStep = 0xC0;
         }
         else
         {
             body->stretchXStep = 0xC0;
-            body->stretchYStep = 0x140;
+            body->stretchYStep = FIXED(1.25);
         }
         enemy_start_move_xyz(body, bro->posX, bro->posY, targetZ, speed, relative);
 
@@ -607,8 +607,8 @@ void starkiss_swing_heart(struct Room *room, struct FieldObj *enemy, struct Enem
         body->scaleYStep = FIXED(1);
         body->rotationOffset = 0;
         body->rotationTarget = 0;
-        body->stretchXStep = 0x500;
-        body->stretchYStep = 0x500;
+        body->stretchXStep = FIXED(5);
+        body->stretchYStep = FIXED(5);
         body->stoppedByTiles = 0;
         steps->now = starkiss_star_rise;
     }

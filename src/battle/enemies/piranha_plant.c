@@ -263,7 +263,7 @@ void piranha_ball_fly(struct Actor *obj)
     s32 newX;
 
     obj->sprite->rotation += ANGLE_TO_SPIN(22);
-    newX = obj->posX - 0x280;
+    newX = obj->posX - FIXED(2.5);
     obj->posX = newX;
     obj->posY = ((newX - PIXELS(obj->u.dx)) * obj->targetY) / obj->targetX + PIXELS(obj->dy);
     /* a position against a number of pixels: true as soon as it is at the left edge */

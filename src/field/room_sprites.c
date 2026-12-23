@@ -777,10 +777,10 @@ u16 *room_draw_button(struct Task *task, u16 *oam, u32 broIndex, u32 small)
     if (small)
     {
         /* affine matrix 0 of the bank being built */
-        gSys.oam[gSys.oamBank][0].attr3 = 0x180;
+        gSys.oam[gSys.oamBank][0].attr3 = FIXED(1.5);
         gSys.oam[gSys.oamBank][1].attr3 = 0;
         gSys.oam[gSys.oamBank][2].attr3 = 0;
-        gSys.oam[gSys.oamBank][3].attr3 = 0x180;
+        gSys.oam[gSys.oamBank][3].attr3 = FIXED(1.5);
     }
     return oam;
 }

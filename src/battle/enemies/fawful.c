@@ -188,7 +188,7 @@ void fawful_dive_start(struct Actor *obj)
     part = obj->target->part;
     distX = part->homeX - PIXELS(obj->u.dx);
     distY = part->homeY - PIXELS(obj->dy);
-    steps = SQRT(distX * distX + distY * distY) / 0x300;
+    steps = SQRT(distX * distX + distY * distY) / FIXED(3);
     arcFactor = PIXELS(obj->dh) / (steps * steps);
     if (arcFactor == 1)
         arcFactor = 2;

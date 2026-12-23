@@ -1166,9 +1166,9 @@ u32 spell_box_width(s16 scale)
 s16 spell_scale(s8 kind)
 {
     if (kind == 0)
-        return 0x100;
+        return FIXED(1);
     if (kind == 1)
-        return 0x180;
+        return FIXED(1.5);
     if (kind > 1)
         return 0x160;
     return 0x10;

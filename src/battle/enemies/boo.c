@@ -94,7 +94,7 @@ void boo_swoop_fly_up(struct Actor *obj)
         dx = obj->targetX - obj->baseX;
         dy = obj->targetY - obj->baseY;
         dz = obj->targetZ - obj->baseZ;
-        steps = SQRT(dx * dx + dy * dy + dz * dz) / 0x200;
+        steps = SQRT(dx * dx + dy * dy + dz * dz) / FIXED(2);
         SET_ARC_CURVE(obj, dz / (steps * steps))
         obj->u.dx = TO_PIXELS(dx);
         obj->dy = TO_PIXELS(dy);
@@ -241,7 +241,7 @@ void boo_swoop_return(struct Actor *obj)
         dx = part->homeX - obj->posX;
         dy = part->homeY - obj->posY;
         dz = part->homeZ - obj->posZ;
-        steps = SQRT(dx * dx + dy * dy) / 0x300;
+        steps = SQRT(dx * dx + dy * dy) / FIXED(3);
         SET_ARC_CURVE(obj, dz / (steps * steps))
         obj->u.dx = TO_PIXELS(dx);
         obj->dy = TO_PIXELS(dy);

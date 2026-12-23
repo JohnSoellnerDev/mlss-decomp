@@ -72,7 +72,7 @@ void enemy_defeat_effect(struct TaskNode *task);
 void enemy_defeat_when_down(struct TaskNode *task);
 void enemy_go_home_wait(struct Actor *obj);
 void hero_jump_wait_landing(struct Actor *obj);
-u8 path_step(struct Actor *obj);
+bool path_step(struct Actor *obj);
 u32 path_jump_step(struct Actor *obj);
 u32 path_accel_step(struct Actor *obj);
 u32 path_coarse_step(struct Actor *obj);

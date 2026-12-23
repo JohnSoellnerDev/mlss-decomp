@@ -377,7 +377,7 @@ void tanoomba_mimic_jump_home(struct Actor *obj)
         spanX = targetX - PIXELS(obj->u.dx);
         spanY = targetY - PIXELS(obj->dy);
         dist = SQRT(spanX * spanX + spanY * spanY);
-        duration = dist / 0x400;
+        duration = dist / FIXED(4);
         half = duration / 2;
         curve = PIXELS(apex) / (half * half);
         SET_ARC(obj, curve, duration, spanX, spanY);

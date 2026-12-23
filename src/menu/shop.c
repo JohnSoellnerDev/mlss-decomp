@@ -121,9 +121,9 @@
     (menu)->amountMax--
 
 /* The hand flies in a curve; it starts at the row of the entry. */
-#define SHOP_HAND_START(menu, y0)                                     \
-    spline_path_start((menu)->spline, (menu)->handPath[0], 3, 0xA00); \
-    (menu)->handX = 0x1C00;                                           \
+#define SHOP_HAND_START(menu, y0)                                         \
+    spline_path_start((menu)->spline, (menu)->handPath[0], 3, FIXED(10)); \
+    (menu)->handX = 0x1C00;                                               \
     (menu)->handY = PIXELS((menu)->row * 11 + (y0));
 
 #define SHOP_HAND_TO_BAG(menu, y0)                    \
@@ -1021,7 +1021,7 @@ u8 shop_gear_input(struct ShopMenu *menu)
                     menu->handPath[1][1] = menu->row * 11 + 8;
                     play_sound(SE_MENU_BACK, -1);
                 }
-                spline_path_start(menu->spline, menu->handPath[0], 3, 0xA00);
+                spline_path_start(menu->spline, menu->handPath[0], 3, FIXED(10));
                 menu->handX = 0x1C00;
                 menu->handY = PIXELS(menu->row * 11 + 8);
                 sprite_turn_off(menu->cursor);

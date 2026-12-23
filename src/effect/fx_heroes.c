@@ -71,7 +71,7 @@ extern const u32 gFxPuffRing6TurnStart[];
             MODEL_SCALE(x, y, z, zoom);             \
             MODEL_ROTATE(z, x, spin);               \
             MODEL_ROTATE(y, z, 32);                 \
-            y -= 0x800;                             \
+            y -= PIXELS(8);                         \
         });                                         \
         zoom += zoomSpeed;                          \
         zoomSpeed = (zoomSpeed * 3) / 4;            \
@@ -84,22 +84,22 @@ extern const u32 gFxPuffRing6TurnStart[];
 
 void fx_puff_pair_tiny(struct PointModel *obj)
 {
-    MODEL_SPREAD_EASE(obj, 2, 0, 0x400, 4);
+    MODEL_SPREAD_EASE(obj, 2, 0, FIXED(4), 4);
 }
 
 void fx_puff_pair_small(struct PointModel *obj)
 {
-    MODEL_SPREAD_EASE(obj, 2, 0, 0x400, 4);
+    MODEL_SPREAD_EASE(obj, 2, 0, FIXED(4), 4);
 }
 
 void fx_puff_pair_medium(struct PointModel *obj)
 {
-    MODEL_SPREAD_EASE(obj, 2, 0, 0x400, 4);
+    MODEL_SPREAD_EASE(obj, 2, 0, FIXED(4), 4);
 }
 
 void fx_puff_pair_large(struct PointModel *obj)
 {
-    MODEL_SPREAD_EASE(obj, 2, 0, 0x400, 5);
+    MODEL_SPREAD_EASE(obj, 2, 0, FIXED(4), 5);
 }
 
 void fx_star_toss_shrink(struct PointModel *obj)
@@ -128,7 +128,7 @@ void fx_star_circle4_spread(struct PointModel *obj)
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 3) / 4;
     age++;
-    MODEL_SIZE_SPRITE(sprite, 0x180 - age);
+    MODEL_SIZE_SPRITE(sprite, FIXED(1.5) - age);
     data = obj->data;
     *data++ = zoom;
     *data++ = zoomSpeed;
@@ -162,7 +162,7 @@ void fx_ice_drops(struct PointModel *obj)
 
 void fx_puff_ring5_spread(struct PointModel *obj)
 {
-    MODEL_SPREAD_EASE(obj, 5, 42, 0x400, 4);
+    MODEL_SPREAD_EASE(obj, 5, 42, FIXED(4), 4);
 }
 
 void fx_star_hoop5_spin_100(struct PointModel *obj)
@@ -172,12 +172,12 @@ void fx_star_hoop5_spin_100(struct PointModel *obj)
 
 void fx_star_hoop5_spin_150(struct PointModel *obj)
 {
-    MODEL_SPIN_HOOP(obj, 5, 5, 0x180);
+    MODEL_SPIN_HOOP(obj, 5, 5, FIXED(1.5));
 }
 
 void fx_star_hoop6_spin_200(struct PointModel *obj)
 {
-    MODEL_SPIN_HOOP(obj, 6, 6, 0x200);
+    MODEL_SPIN_HOOP(obj, 6, 6, FIXED(2));
 }
 
 void fx_star_slide_100(struct PointModel *obj)

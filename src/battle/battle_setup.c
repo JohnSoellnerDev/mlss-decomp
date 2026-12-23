@@ -277,7 +277,7 @@ void battle_setup_init_parts(struct TaskNode *task)
     task->timer = 0;
     queue_tile_upload(2, picture_entry(gPictureOffsets[54]), OBJ_TILES(0x340), 16 * TILE_SIZE_4BPP, NULL, 0);
     MEM_COPY(picture_entry(gPictureOffsets[gSys.gbPlayer != 0 ? 56 : 55]), OBJ_PALETTE(10), PALETTE_SIZE);
-    gSys.objPalDirty |= 0x400;
+    gSys.objPalDirty |= 1 << 10;
     task->fn = battle_setup_make_shadows;
 }
 
@@ -327,7 +327,7 @@ void battle_setup_make_shadows(struct TaskNode *task)
                     attr = node->attr0;
                     *out = (u8)node->attr0 - 80;
                     out++;
-                    *out = (attr & 0xFF00) | 0x400;
+                    *out = (attr & 0xFF00) | OAM_BLEND;
                     out++;
                     pos = node->attr1;
                     *out = (pos & 0x1FF) - 0x78;
@@ -475,7 +475,7 @@ void battle_opening_start(struct TaskNode *task)
         if (obj == NULL)
         {
             task->fn = battle_opening_end;
-            battle_fade_in((u32)battle_opening_end);
+            battle_fade_in();
             late_task_add(battle_start_music, NULL);
         }
         else
@@ -484,7 +484,7 @@ void battle_opening_start(struct TaskNode *task)
             {
             case 0:
                 task->fn = battle_opening_end;
-                battle_fade_in((u32)battle_opening_end);
+                battle_fade_in();
                 late_task_add(battle_start_music, NULL);
                 break;
             case 1:
@@ -511,7 +511,7 @@ void battle_opening_start(struct TaskNode *task)
                 break;
             default:
                 task->fn = battle_opening_end;
-                battle_fade_in((u32)battle_opening_end);
+                battle_fade_in();
                 late_task_add(battle_start_music, NULL);
                 break;
             }
@@ -608,7 +608,7 @@ static inline s32 hit_damage(s32 attack, s32 defense)
     s32 damage = attack * FIXED(0.4);
 
     damage -= defense * FIXED(0.2);
-    damage /= 0x200;
+    damage /= (2 * FIXED(1));
     if (damage < 2)
         damage = 2;
     return damage;
@@ -677,9 +677,9 @@ static inline void show_part_scaled(struct Actor *obj, s32 index)
 }
 
 /* Fades the battle in, with its music after that. */
-static inline void opening_fade_in(struct TaskNode *task)
+static inline void opening_fade_in(void)
 {
-    battle_fade_in((u32)task);
+    battle_fade_in();
     late_task_add(battle_start_music, NULL);
     gWorld->holdTimer = 4;
     gSys.oamHold = 1;
@@ -835,13 +835,13 @@ void opening_hurt_wait_ko(struct TaskNode *task)
 
 void opening_hurt_fade_in(struct TaskNode *task)
 {
-    opening_fade_in(task);
+    opening_fade_in();
     task->fn = opening_hurt_hop_home;
 }
 
 void opening_stun_fade_in(struct TaskNode *task)
 {
-    opening_fade_in(task);
+    opening_fade_in();
     task->fn = opening_stun_wait;
 }
 
@@ -1073,7 +1073,7 @@ void battle_setup_wait_part(struct TaskNode *task)
 
 void opening_trip_fade_in(struct TaskNode *task)
 {
-    opening_fade_in(task);
+    opening_fade_in();
     task->fn = opening_trip_wait;
 }
 
@@ -1100,7 +1100,7 @@ void opening_jump_fade_in(struct TaskNode *task)
         task->timer--;
     else
         task->timer = 1;
-    ((void (*)(void))battle_fade_in)();
+    battle_fade_in();
     late_task_add(battle_start_music, NULL);
     gWorld->holdTimer = 4;
     gSys.oamHold = 1;

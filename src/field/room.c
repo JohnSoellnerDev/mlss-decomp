@@ -818,16 +818,14 @@ void room_step(struct Room *room)
         room->buttons[0].switchKey = room->leader == LEADER_MARIO ? R_BUTTON : L_BUTTON;
         bro_load_button_icon(room, room->front);
         if (room->front->u.bro.button->prevBlocked)
-            dma_copy_or_queue(room->gfx->tiles[4]->dst + 0x1100,
-                              (void *)(room->front->index * 0x400 + 0x06010FC0), 4 * TILE_SIZE_4BPP, 32,
-                              DMA_NEXT_VBLANK);
+            dma_copy_or_queue(BUTTON_CROSS(room->gfx->tiles[4]), BUTTON_CROSS_TILES(room->front),
+                              4 * TILE_SIZE_4BPP, 32, DMA_NEXT_VBLANK);
         room->buttons[1].key = room->leader == LEADER_MARIO ? B_BUTTON : A_BUTTON;
         room->buttons[1].switchKey = room->leader == LEADER_MARIO ? L_BUTTON : R_BUTTON;
         bro_load_button_icon(room, room->back);
         if (room->back->u.bro.button->prevBlocked)
-            dma_copy_or_queue(room->gfx->tiles[4]->dst + 0x1100,
-                              (void *)(room->back->index * 0x400 + 0x06010FC0), 4 * TILE_SIZE_4BPP, 32,
-                              DMA_NEXT_VBLANK);
+            dma_copy_or_queue(BUTTON_CROSS(room->gfx->tiles[4]), BUTTON_CROSS_TILES(room->back),
+                              4 * TILE_SIZE_4BPP, 32, DMA_NEXT_VBLANK);
         room->task.state = ROOM_RUN;
         if (room->phase != ROOM_BROS_JOIN)
             room->phase = ROOM_IDLE;
@@ -874,7 +872,7 @@ void room_step(struct Room *room)
                               TO_PIXELS(room->front->posY - top) - (room->front->jumpFrame != -1
                                                                         ? room->followBottom
                                                                         : room->jumpFollowBottom),
-                              0xC00);
+                              FIXED(12));
             room->battleScrolling = 1;
         }
         room->task.state = ROOM_RUN;

@@ -630,12 +630,12 @@ u32 particle_fountain_init(struct SpriteNode *node, s16 *src)
     node->z = 0;
     node->y = -PIXELS(4);
     rnd = mt19937_next();
-    riseScale = -((rnd & 0xFF) + 0x300) >> 2;
+    riseScale = -((rnd & 0xFF) + FIXED(3)) >> 2;
     node->vy = (src[0] * riseScale) >> 8;
     rnd >>= 8;
     heading = rnd & 0xFF;
     rnd >>= 8;
-    speedScale = ((rnd & 0xFF) + 0x300) >> 2;
+    speedScale = ((rnd & 0xFF) + FIXED(3)) >> 2;
     speed = (src[1] * speedScale) >> 8;
     node->vx = speed * COSINE(heading) / 256;
     node->vz = speed * SINE(heading) / 256;
@@ -1356,10 +1356,10 @@ void build_corner_affine_inverse(void)
     s32 oy, uy, vy;
     s32 oz, uz, vz;
 
-    ox = -0x800;
-    oy = -0x800;
+    ox = -FIXED(8);
+    oy = -FIXED(8);
     oz = 0;
-    ux = 0x800;
+    ux = FIXED(8);
     uy = 0;
     uz = 0;
     vx = 0;
@@ -1480,7 +1480,7 @@ void fx_picture_load_map(struct TaskNode *task)
     u32 *src = picture_entry(gPictureOffsets[tile + 1]);
     u32 *map = BG_MAP(30);
 
-    for (i = 0; i < 0x200; i++)
+    for (i = 0; i < BG_MAP_SIZE / 4; i++)
         map[i] = src[i] + 0x80008000;
     task->fn = NULL;
 }

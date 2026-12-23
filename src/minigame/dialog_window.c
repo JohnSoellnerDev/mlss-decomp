@@ -260,7 +260,7 @@ void dialog_build_frame_tiles(struct DialogWindow *win, u32 (*gfx)[8])
 }
 
 /* dialog_text_width and dialog_text_height, inline: the size of the window for a text, in tiles. */
-static inline s32 text_width(struct DialogWindow *win, u8 *text)
+static inline s32 text_width(u8 *text)
 {
     s32 width = text[0] + 4;
 
@@ -276,7 +276,7 @@ static inline s32 text_width(struct DialogWindow *win, u8 *text)
     return width;
 }
 
-static inline s32 text_height(struct DialogWindow *win, u8 *text)
+static inline s32 text_height(u8 *text)
 {
     s32 height;
     s32 lines = text[1];
@@ -357,8 +357,8 @@ void dialog_open(struct DialogWindow *win, u8 *text, s32 x, s32 y)
     win->frame.y = y;
     if (y < WIN_MARGIN)
         win->frame.y = WIN_MARGIN;
-    win->frame.width = text_width(win, text);
-    win->frame.height = text_height(win, text);
+    win->frame.width = text_width(text);
+    win->frame.height = text_height(text);
     if (win->frame.x + (win->frame.width << 3) > WIN_MAX_RIGHT)
         win->frame.x = WIN_MAX_RIGHT - (win->frame.width << 3);
     if (win->frame.y + (win->frame.height << 3) > WIN_MAX_BOTTOM)
@@ -383,8 +383,8 @@ void dialog_say(struct DialogWindow *win, u8 *text, s32 x, s32 y, u32 flags)
     s32 boxX;
     s32 boxY;
 
-    widthPx = text_width(win, text) << 3;
-    heightPx = text_height(win, text) << 3;
+    widthPx = text_width(text) << 3;
+    heightPx = text_height(text) << 3;
     switch (flags & 0xF)
     {
     case DIALOG_AT_LEFT:
@@ -777,7 +777,7 @@ s32 dialog_text_height(struct DialogWindow *win, u8 *text)
 /* The width of the window for a text, in tiles. */
 s32 dialog_text_width(struct DialogWindow *win, u8 *text)
 {
-    return text_width(win, text);
+    return text_width(text);
 }
 
 /* Frees the window's sprites and buffers. */

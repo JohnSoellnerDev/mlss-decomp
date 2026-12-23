@@ -1073,12 +1073,12 @@ u8 menu_script_mode(struct MenuScript *script)
     return script->state->mode;
 }
 
-/* Resets the script and clears flag 0x700. */
+/* Resets the script and clears its flag. */
 void menu_script_stop(struct MenuScript *script)
 {
     menu_script_reset(script);
     menu_script_free_sprites(script);
-    gGameVars->flags[0x700 / 32] &= ~1;
+    gGameVars->flags[FLAG_MENU_SCRIPT / 32] &= ~(1 << FLAG_MENU_SCRIPT % 32);
 }
 
 /* Stops all threads and leaves the sprites as they are. */

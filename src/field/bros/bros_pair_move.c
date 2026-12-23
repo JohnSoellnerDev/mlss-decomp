@@ -184,18 +184,17 @@ extern const u8 gButtonBlockMasks[];
 #define BLOCK_COMBOS(room, what) ((room)->back->u.bro.button->blockReasons |= (what))
 
 /* The button of a bro is blocked if one of the reasons counts for its action; it then gets the cross. */
-#define CHECK_BUTTON(room, who, masks)                                                     \
-    {                                                                                      \
-        blockedBy = masks;                                                                 \
-        (who)->u.bro.button->blocked = 0;                                                  \
-        if (blockedBy & (who)->u.bro.button->blockReasons)                                 \
-        {                                                                                  \
-            if (!(who)->u.bro.button->prevBlocked)                                         \
-                dma_copy_or_queue((room)->gfx->tiles[4]->dst + 0x1100,                     \
-                                  (void *)(OBJ_VRAM + 0x7E * 0x20 + ((who)->index << 10)), \
-                                  4 * TILE_SIZE_4BPP, 32, DMA_NEXT_VBLANK);                \
-            (who)->u.bro.button->blocked = 1;                                              \
-        }                                                                                  \
+#define CHECK_BUTTON(room, who, masks)                                                          \
+    {                                                                                           \
+        blockedBy = masks;                                                                      \
+        (who)->u.bro.button->blocked = 0;                                                       \
+        if (blockedBy & (who)->u.bro.button->blockReasons)                                      \
+        {                                                                                       \
+            if (!(who)->u.bro.button->prevBlocked)                                              \
+                dma_copy_or_queue(BUTTON_CROSS((room)->gfx->tiles[4]), BUTTON_CROSS_TILES(who), \
+                                  4 * TILE_SIZE_4BPP, 32, DMA_NEXT_VBLANK);                     \
+            (who)->u.bro.button->blocked = 1;                                                   \
+        }                                                                                       \
     }
 
 /* Works out what the bros cannot do now, from where the one behind stands and from the tiles there, and

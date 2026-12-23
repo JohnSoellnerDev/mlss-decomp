@@ -293,7 +293,7 @@ static inline void point_fly_turning(struct PointModel *obj, s32 gravity, s32 tu
         });                                  \
         zoom += zoomSpeed;                   \
         zoomSpeed = (zoomSpeed * 7) / 8;     \
-        MODEL_SIZE_SPRITE(sprite, 0x200);    \
+        MODEL_SIZE_SPRITE(sprite, FIXED(2)); \
         data = obj->data;                    \
         *data++ = zoom;                      \
         *data = zoomSpeed;                   \
@@ -312,7 +312,7 @@ static inline void point_fly_turning(struct PointModel *obj, s32 gravity, s32 tu
             MODEL_SCALE(x, y, z, zoom);        \
             MODEL_ROTATE(z, x, spin);          \
             MODEL_ROTATE(y, z, 12);            \
-            y -= 0x800;                        \
+            y -= PIXELS(8);                    \
         });                                    \
         zoom += zoomSpeed;                     \
         zoomSpeed = (zoomSpeed * 7) / 8;       \

@@ -587,7 +587,7 @@ void hidden_blooper_go_home(struct Room *room, struct FieldObj *enemy, struct En
     homeY = TO_PIXELS(enemy->ai.homeY);
     x = DIV(enemy->posX, ONE_PIXEL);
     y = DIV(enemy->posY, ONE_PIXEL);
-    halfWidth = DIV(enemy->tileBoxWidth, 0x200);
+    halfWidth = DIV(enemy->tileBoxWidth, 2 * ONE_PIXEL);
     if (enemy->sprite->frame == 2)
         enemy->state = OBJ_STATE_TURN_STILL;
     moving = enemy_move_step_xyz(enemy);
@@ -911,7 +911,7 @@ void buried_fish_hop_off(struct Room *room, struct FieldObj *enemy, struct Enemy
         enemy->ai.zSpan = enemy->moveDestZ - enemy->moveStartZ;
         enemy->moveStepZ = FIXED(2);
         enemy->moveSpeed = FIXED(2);
-        enemy->gravity = -hop_step_len(enemy->ai.zSpan, 0x200, 0x40000);
+        enemy->gravity = -hop_step_len(enemy->ai.zSpan, FIXED(2), FIXED(2) * FIXED(2));
         if (enemy->gravity == 0)
             enemy->gravity = 1;
         enemy->ai.timer = 1;
@@ -974,7 +974,7 @@ void buried_fish_set_handler(struct Room *room, struct FieldObj *enemy, u8 state
         enemy->ai.zSpan = DIV(enemy->moveDestZ - enemy->moveStartZ, 1);
         enemy->moveStepZ = speed;
         enemy->moveSpeed = speed;
-        enemy->gravity = -hop_step_len(enemy->ai.zSpan, speed, 0x1E4000);
+        enemy->gravity = -hop_step_len(enemy->ai.zSpan, speed, FIXED(5.5) * FIXED(5.5));
         if (enemy->gravity == 0)
             enemy->gravity = 1;
         enemy->hasShadow = 1;
