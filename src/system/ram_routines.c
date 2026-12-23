@@ -39,7 +39,7 @@ u32 atan2_angle(s32 dx, s32 dy)
     return arc_tan2(dx, dy) >> 8;
 }
 
-/* The same for division, square root and the sine table */
+/* mem_routines_init for square root, division and remainder (math/math_routines.s) */
 u8 *math_routines_init(u8 *buf)
 {
     u8 *dst;

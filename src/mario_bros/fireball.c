@@ -176,7 +176,7 @@ void mb_fireball_setup(struct MbActor *actor)
     }
     actor->work.fireball->kind = actor->tile;
     actor->work.fireball->age = 0;
-    actor->work.fireball->player = 0xFF;
+    actor->work.fireball->player = NO_PLAYER;
     if (actor->x == 0)
     {
         actor->work.fireball->kind = FIREBALL_RED;

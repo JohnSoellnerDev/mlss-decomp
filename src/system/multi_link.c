@@ -24,6 +24,9 @@ enum LinkPhase
     LINK_READY
 };
 
+/* LinkState.sendPos and recvPos before the first packet; the interrupt counts up to 22. */
+#define LINK_POS_IDLE 23
+
 /* The multiplayer link between several GBAs (gMultiLink), set up by multi_link_open. */
 struct LinkState
 {
@@ -40,8 +43,8 @@ struct LinkState
     u8 fillerA;
     u8 counter; /* LinkPacket.counter of the next packet */
     u8 fillerC[0x14 - 0xC];
-    u32 sendPos; /* halfword of sending that is next */
-    u32 recvPos;
+    u32 sendPos; /* byte offset in `sending` of the next halfword, LINK_POS_IDLE */
+    u32 recvPos; /* the same for `receiving` */
     struct LinkPacket *packet; /* being built */
     struct LinkPacket *sending;
     struct LinkPacket *receiving; /* one per GBA, as the next two */
@@ -101,8 +104,8 @@ void multi_link_open(void)
     gMultiLink->code2 = gMultiLink->code + TAKE_PACKETS_SIZE / 4;
     CpuCopy32(multi_link_take_packets, gMultiLink->code, TAKE_PACKETS_SIZE);
     CpuCopy32(multi_link_serial_irq, gMultiLink->code2, SERIAL_IRQ_SIZE);
-    gMultiLink->sendPos = 23;
-    gMultiLink->recvPos = 23;
+    gMultiLink->sendPos = LINK_POS_IDLE;
+    gMultiLink->recvPos = LINK_POS_IDLE;
     gMultiLink->packet = &gMultiLink->sendBufs[0];
     gMultiLink->sending = &gMultiLink->sendBufs[1];
     gMultiLink->receiving = gMultiLink->recvBufs[0];
@@ -142,7 +145,7 @@ void multi_link_frame(void)
     switch (gMultiLink->phase)
     {
     case LINK_HANDSHAKE:
-        if (gMultiLink->recvPos == 23)
+        if (gMultiLink->recvPos == LINK_POS_IDLE)
         {
             if (!sio.sd || sio.busy)
                 break;

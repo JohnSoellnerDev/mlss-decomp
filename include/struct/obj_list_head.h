@@ -46,7 +46,7 @@ struct BlockRec
 #define PAL_SLOT_LENT 0x1FFF /* to place_layer_tile */
 #define PAL_SLOT_BANK(slot) (((slot) >> 10) & 0xF)
 #define PAL_SLOT_ID(slot) ((slot) & 0x3FF)
-#define PAL_SLOT_FREED 0x4000 /* free again after the last sprite that uses it */
+#define PAL_SLOT_AUTO_FREE 0x4000 /* free again after the last sprite that uses it */
 #define PAL_SLOT_OWN 0x8000 /* one sprite's own */
 
 /* BlockRec.kind */

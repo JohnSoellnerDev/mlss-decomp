@@ -1,4 +1,5 @@
-/* "Chuckola Bounce": the bros carry a barrel around and catch the Chuckoroks that are thrown in. */
+/* "Chuckola Bounce": the bros hold a line between them and bounce back the rocks that the Chuckoroks around them
+ * throw in. */
 
 #include "global.h"
 #include "agb/libagbsyscall.h"

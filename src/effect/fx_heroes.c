@@ -9,7 +9,7 @@
 #include "struct/point_model.h"
 #include "struct/sprite.h"
 
-/* The same for an effect with a word of state that it does not use. */
+/* point_draw for an effect with a word of state that it does not use. */
 static inline void point_draw_stateless(struct PointModel *obj)
 {
     u32 *data = obj->data;

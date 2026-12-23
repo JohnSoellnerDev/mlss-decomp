@@ -316,8 +316,8 @@ struct World
     struct RasterNode *rasterList;
     struct RasterNode *rasterCur;
     void (*frameHook)(void);
-    void (*savedIrq)(
-        void); /* the VBlank callback before light_shape_start or zoom_spin_start, NULL when both are off */
+    /* the VBlank callback before light_shape_start or page_turn_start, NULL when both are off */
+    void (*savedIrq)(void);
     /* each hero's state while it is parked (dodge_jump_try_float), by ~ActorPart.id */
     void (*savedState[2])(struct Actor *);
 
@@ -363,7 +363,7 @@ struct World
     const struct ItemEntry *usedItem; /* the item being used */
     u32 partGfx[3]; /* the graphics of up to three kinds of enemies */
     struct BattleGfxSizes gfxSizes; /* of partGfx */
-    void *objHook; /* cell_grid_destroy gets it at the end */
+    struct CellGrid *cellGrid; /* uncovers the screen (cell_grid_step) */
     u32 pendingFlags; /* script flags battle_raise_events_and_pause waits for */
     u8 paused; /* nonzero: the state and the objects do not run */
     u8 dodge; /* enum DodgeKind of the attack going on (Attack.dodge) */

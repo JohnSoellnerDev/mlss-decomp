@@ -16,7 +16,7 @@
 /* Frames in which the player who throws an egg does not touch it */
 #define EGG_THROWER_FRAMES 8
 
-/* A player finds an egg. Returns its index in gMb.actors, 0xFFFF when there is no room. */
+/* A player finds an egg. Returns its index in gMb.actors, NO_ACTOR_U16 when there is no room. */
 u16 mb_egg_spawn(struct MbPlayer *player, u8 content)
 {
     struct MbActor *actor;
@@ -24,7 +24,7 @@ u16 mb_egg_spawn(struct MbPlayer *player, u8 content)
     s16 x = (player->x >> 8) + player->boxX - 8;
     u16 index = mb_actor_spawn(ACTOR_EGG, x << 8, player->y);
 
-    if (index == 0xFFFF)
+    if (index == NO_ACTOR_U16)
         return index;
     actor = gMb.actors[index];
     actor->boxX = 8;

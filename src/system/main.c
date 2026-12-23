@@ -154,8 +154,6 @@ void agb_main(void)
     }
 }
 
-struct LinkState;
-
 /* The end of a frame: the reset and sleep key combinations, the wait for VBlank, the keys, and the change to
    the other OAM buffer, which starts hidden but keeps its affine parameters. */
 void frame_update(void)
@@ -306,32 +304,3 @@ void flush_palette_blocks(void)
     gSys.bgPalDirty = 0;
     gSys.objPalDirty = 0;
 }
-
-/* The multiplayer link between several GBAs (gMultiLink), set up by multi_link_open. */
-struct LinkState
-{
-    u8 parent; /* SIO_MULTI_SD (8) on the parent GBA, 0 on a child */
-    u8 phase; /* enum LinkPhase */
-    u8 connected; /* bit per GBA that ever sent a packet */
-    u8 received; /* bit per GBA whose packet came this frame */
-    u8 packetReady; /* packet is finished */
-    u8 packetsArrived; /* a whole transfer came in since the packets were taken */
-    u8 sendRequested; /* parent: multi_link_request_send */
-    u8 error; /* SIOCNT's error bit when the last transfer started */
-    u8 settled; /* frames since the first GBA connected, up to 8 */
-    u8 serialRan; /* the serial interrupt came since the last frame */
-    u8 fillerA;
-    u8 counter; /* LinkPacket.counter of the next packet */
-    u8 fillerC[0x14 - 0xC];
-    u32 sendPos; /* halfword of sending that is next */
-    u32 recvPos;
-    struct LinkPacket *packet; /* being built */
-    struct LinkPacket *sending;
-    struct LinkPacket *receiving; /* one per GBA, as the next two */
-    struct LinkPacket *arrived;
-    struct LinkPacket *records; /* being read */
-    struct LinkPacket sendBufs[2];
-    struct LinkPacket recvBufs[3][4];
-    u32 *code; /* heap copy of the serial IRQ handlers multi_link_take_packets and multi_link_serial_irq */
-    u32 *code2; /* multi_link_serial_irq's copy inside it: the serial IRQ callback */
-};

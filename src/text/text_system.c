@@ -211,9 +211,9 @@ u32 text_measure_pages(struct TextPrinter printer, u32 mode)
 }
 
 /* The control codes of a text that inserts something, for a printer without a text box
- * (text_set_control_handler). The printer goes through the inserted string and then back to the text. While a
- * text is only measured (advance 0) nothing is inserted. */
-void text_insert_command(struct TextPrinter *printer, u32 advance)
+ * (text_set_control_handler). While a text is measured the printer goes through the inserted string and then
+ * back to the text; while it is printed text_layer_update does that. */
+void text_insert_command(struct TextPrinter *printer, u32 measuring)
 {
     u8 *p;
     u8 code;
@@ -223,7 +223,7 @@ void text_insert_command(struct TextPrinter *printer, u32 advance)
     p = printer->text;
     code = p[-1];
     arg = *p;
-    if (advance == 0)
+    if (measuring == 0)
         return;
     if (code > TEXT_CODE_RETURN)
         printer->text = p + 1;

@@ -198,7 +198,7 @@ void mb_player_star_step(struct MbPlayer *player)
     gMb.palRequest |= PAL_REQUEST_OBJ;
 }
 
-/* The actor that a player touches, as index into gMb.actors; 0xFF: none. A trash can carries him: he lands on its lid
+/* The actor that a player touches, as index into gMb.actors, or NO_ACTOR. A trash can carries him: he lands on its lid
  * or, if somebody has thrown him over an open one, falls into it. */
 u8 mb_player_find_actor(struct MbPlayer *player)
 {
@@ -314,7 +314,7 @@ u8 mb_player_find_actor(struct MbPlayer *player)
             }
         }
     }
-    return 0xFF;
+    return NO_ACTOR;
 }
 
 /* An enemy has hit him: he shrinks or loses a life, and lets go of what he holds. */

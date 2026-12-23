@@ -96,7 +96,7 @@ u8 mb_player_lift_pow(struct MbPlayer *player, u8 cell, s16 x, s16 y)
     if (!(gMb.pressedKeys & B_BUTTON))
         return cell;
     index = mb_pow_lift(player, x, y, cell);
-    if (index == 0xFFFF)
+    if (index == NO_ACTOR_U16)
         return cell;
     player->state = PLAYER_LIFT_THING;
     player->frameTimer = 0;

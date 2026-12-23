@@ -5,7 +5,6 @@
 #include "mario_bros/actor.h"
 
 #define ENEMY_GRAVITY 0x18
-#define NO_ACTOR 0xFF
 
 /* From this level on enemies stay only half as long on their back. */
 #define LEVEL_SHORT_REST 24

@@ -3,6 +3,13 @@
 
 #include "global.h"
 
+/* "None" as an index in gMb.actors, as a byte and as a halfword. mb_actor_spawn returns the second when all places
+ * are taken. BUG: most of its callers test for the first one, so they do not notice that. */
+#define NO_ACTOR 0xFF
+#define NO_ACTOR_U16 0xFFFF
+
+#define NO_PLAYER 0xFF /* a player's number: nobody */
+
 struct MbActor;
 struct MbPlayer;
 

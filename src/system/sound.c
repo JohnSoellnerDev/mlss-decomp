@@ -196,7 +196,7 @@ void music_set_tick_length(u32 slot, u8 level, u8 period)
         gSys.musicTickTarget[slot] = target;
         gSys.musicTickPeriod[slot] = period;
         gSys.musicTickCount[slot] = 0;
-        /* the current word is shifted up once more here, as for player 0's volume */
+        /* BUG: musicTickLength is shifted already */
         gSys.musicTickStep[slot] = (target - (gSys.musicTickLength[slot] << 8)) / period;
         if (slot == 0)
             gSys.music0TickRamping = 1;
@@ -221,13 +221,13 @@ void sound_set_volume(u8 level, u8 period)
         gSys.soundVolPeriod = period;
         gSys.soundVolCount = 0;
         gSys.soundVolRamping = 1;
-        gSys.soundVolStep = (target - (gSys.soundVol << 8)) / period;
+        gSys.soundVolStep = (target - (gSys.soundVol << 8)) / period; /* BUG: soundVol is shifted already */
     }
 }
 
-u8 sound_is_playing(u32 kind)
+u8 sound_is_playing(u32 song)
 {
-    u32 trackMask = sound_tracks_of_song(kind);
+    u32 trackMask = sound_tracks_of_song(song);
 
     return ((-trackMask) | trackMask) >> 31;
 }
@@ -319,7 +319,7 @@ void sound_turn_off(void)
     s32 i;
 
     for (i = 0; i < 2; i++)
-        queue_player_stop(i);
+        queue_player_stop(i); /* BUG: the players of the music are 1 and 2 */
     queue_stop_all();
     sound_dma_reset();
     gSys.soundOn = 0;

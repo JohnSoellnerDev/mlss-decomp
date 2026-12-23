@@ -92,8 +92,8 @@ void battle_task_destroy(struct Task *task, u32 flags)
             palette_fader_destroy(gWorld->fader, 3);
         if (gWorld->tileWindow != NULL)
             tile_window_destroy(gWorld->tileWindow, 3);
-        if (gWorld->objHook != NULL)
-            cell_grid_destroy(gWorld->objHook, 3);
+        if (gWorld->cellGrid != NULL)
+            cell_grid_destroy(gWorld->cellGrid, 3);
         REG_BUF_BG0HOFS = 0;
         REG_BUF_BG0VOFS = 0;
         REG_BUF_BG1HOFS = 0;

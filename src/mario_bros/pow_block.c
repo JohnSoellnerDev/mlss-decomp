@@ -132,7 +132,8 @@ void mb_pow_hit(struct MbPlayer *player, s16 x, s16 y, u8 cell)
         map += 32;
         *map = gCellTiles[cells[1]];
         column = (column + 2) & (FIELD_MAP_BLOCK_RIGHT | 0x3E);
-        if (!(column & 0x3E))
+        if (!(column &
+              0x3E)) /* BUG: `+=` as in mb_next_map_column is missing, so it stays in the same block */
             column &= FIELD_MAP_BLOCK_RIGHT;
         address = VRAM + FIELD_MAP_OFFSET + column;
         map = (u16 *)(row + address);
@@ -144,7 +145,7 @@ void mb_pow_hit(struct MbPlayer *player, s16 x, s16 y, u8 cell)
 }
 
 /* A player takes the block from the field, x and y is one of its cells; 0xFF: it comes out of the trash can. Returns
- * the index of the actor in gMb.actors, 0xFFFF when there is no room. */
+ * the index of the actor in gMb.actors, NO_ACTOR_U16 when there is no room. */
 u16 mb_pow_lift(struct MbPlayer *player, s16 x, s16 y, u8 cell)
 {
     u16 index;
@@ -163,7 +164,7 @@ u16 mb_pow_lift(struct MbPlayer *player, s16 x, s16 y, u8 cell)
     }
     x = (player->x >> 8) + player->boxX - 8;
     index = mb_actor_spawn(ACTOR_POW, x << 8, y << 8);
-    if (index == 0xFFFF)
+    if (index == NO_ACTOR_U16)
         return index;
     boxY = 8;
     boxH = 7;

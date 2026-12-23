@@ -21,7 +21,7 @@ struct CartLines
 struct Sprite;
 struct TileRing;
 
-/* What a CartObj is: the kind of its CartSpawn. A and B are the heroes' ground levels. */
+/* What a CartObj is: the kind of its CartSpawn. */
 enum CartObjKind
 {
     CART_OBJ_MARIO = 0,
@@ -394,8 +394,7 @@ struct CartStep
     const struct CartStepClass *klass;
 };
 
-/* The start of a level: once the banner has dropped in, both heroes start running and the light
- * closes in on them. */
+/* The start of a level: when the banner leaves, the light closes in; once the banner is gone the game starts. */
 struct CartReadyStep
 {
     struct CartStep base;
@@ -413,7 +412,7 @@ struct CartReadyStep
 struct CartNextStep
 {
     struct CartStep base;
-    struct CartObj *marioSign; /* the objects of the kinds 0xC and 0xD */
+    struct CartObj *marioSign; /* CART_OBJ_MARIO_SIGN and CART_OBJ_LUIGI_SIGN */
     struct CartObj *luigiSign;
     s32 timer;
     s32 unused;

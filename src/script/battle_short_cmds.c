@@ -123,7 +123,7 @@ u32 cmd_battle_control_fade(void *unused0, void *unused1, u32 *args)
 u32 cmd_battle_wait_fade(void *unused0, struct ScriptThread *thread)
 {
     if (palette_fade_state(gWorld->fader) != PALETTE_FADE_NONE || battle_fade_running() ||
-        gWorld->turnFlags.menuOpen || gWorld->objHook != NULL)
+        gWorld->turnFlags.menuOpen || gWorld->cellGrid != NULL)
     {
         thread->pc = thread->cmdStart;
         return 0;

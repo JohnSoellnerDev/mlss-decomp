@@ -171,7 +171,7 @@
 080DE320 080DF6E4 battle/enemies/popple
 080DF6E4 080E237C effect/battle_effects
 080E237C 080E377C effect/models
-080E377C 080E40FC effect/zoom_spin
+080E377C 080E40FC effect/page_turn
 080E40FC 080E48C0 battle/battle_screen
 080E48C0 080E5804 effect/spin_mesh
 080E5804 080E60C8 effect/line_window

@@ -746,6 +746,7 @@ void palette_fader_step(struct PaletteFader *fader)
                 slot->extraTimer = 0;
                 if (slot->kind.mode == PAL_SLOT_BLEND_ONCE)
                 {
+                    /* BUG: this counts `step`, not `extraStep` */
                     if (slot->altColours2 == NULL || ++slot->phase.step > 1)
                     {
                         if (slot->timer == SLOT_TIMER_OFF)

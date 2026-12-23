@@ -142,7 +142,7 @@ void mb_freezie_setup(struct MbActor *actor)
     actor->priority = 3;
     if (!actor->work.freezie)
         actor->work.freezie = mb_heap_alloc(&gMb.heap, sizeof(struct MbFreezieWork));
-    actor->work.freezie->player = 0xFF;
+    actor->work.freezie->player = NO_PLAYER;
     actor->tauntState = FREEZIE_TAUNT;
     actor->kickedState = FREEZIE_GONE;
     actor->onBump = mb_freezie_on_bump;

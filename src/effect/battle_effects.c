@@ -77,7 +77,7 @@ enum FxWait
 enum FxOp
 {
     FX_OP_OWNER_REMOVE = 0xFFFF, /* the owner's part leaves the battle */
-    FX_OP_OWNER_DETACH = 0xFFFE, /* the owner's sprite is let go */
+    FX_OP_OWNER_HIDE = 0xFFFE, /* the owner's sprite is hidden */
     FX_OP_DIM = 0xFFFD, /* tile, value, frames */
     FX_OP_DIM_END = 0xFFFC,
     FX_OP_LIGHT_START = 0xFFFB, /* colour */
@@ -96,8 +96,8 @@ enum FxOp
     FX_OP_PICTURE_TILES = 0xFFEE, /* a struct TileStrip */
     FX_OP_OWNER_TILES = 0xFFED, /* a struct TileStrip */
     FX_OP_SOUND = 0xFFEC, /* sound id */
-    FX_OP_SLOTS_REFRESH_TASK = 0xFFEB, /* mask */
-    FX_OP_SLOTS_REFRESH = 0xFFEA, /* mask */
+    FX_OP_PALETTE_ANIM_START = 0xFFEB, /* animation */
+    FX_OP_PALETTE_ANIM_STOP = 0xFFEA, /* 1: the old colours come back */
     FX_OP_OWNER_ACTION = 0xFFE9, /* arg, action */
 };
 
@@ -185,7 +185,7 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct Actor *owner)
         mirror = 0;
     switch (type)
     {
-    case FX_OP_OWNER_DETACH:
+    case FX_OP_OWNER_HIDE:
         if (owner == NULL)
             return NULL;
         if (owner->part == NULL)
@@ -348,7 +348,7 @@ void fx_script_step(struct EffectTask *fx)
                 }
             }
             break;
-        case FX_OP_OWNER_DETACH:
+        case FX_OP_OWNER_HIDE:
             if (fx->u.owner != NULL && fx->u.owner->part != NULL)
                 sprite_hide(fx->u.owner->sprite);
             break;
@@ -432,7 +432,7 @@ void fx_script_step(struct EffectTask *fx)
             play_sound(args[0], -1);
             args++;
             break;
-        case FX_OP_SLOTS_REFRESH_TASK:
+        case FX_OP_PALETTE_ANIM_START:
         {
             struct Actor *owner = fx->u.owner;
             struct TaskNode *replace = late_task_add(sprite_palette_anim_replace, owner->sprite);
@@ -441,7 +441,7 @@ void fx_script_step(struct EffectTask *fx)
             args++;
             break;
         }
-        case FX_OP_SLOTS_REFRESH:
+        case FX_OP_PALETTE_ANIM_STOP:
             sprite_palette_anim_stop(fx->u.owner->sprite, args[0]);
             args++;
             break;
@@ -659,7 +659,6 @@ void particle_spiral_step(struct SpriteNode *node, s16 *params)
 
     node->turn = (node->turn * params[5]) / 256;
 
-    /* the tables hold 1.0 as 0x4000; >> 6 makes it 0x100 */
     angle = node->vz;
     radius = node->vx;
     node->x = (radius * COSINE((u8)angle)) / 256;
@@ -668,7 +667,7 @@ void particle_spiral_step(struct SpriteNode *node, s16 *params)
     node->life--;
 }
 
-/* Rotates the pair (*a, *b) by the table angle; cos/sin are scaled down to 1.0 = 0x100. */
+/* Turns the pair (*a, *b) by angle (0-255) in its plane. */
 static inline void rotate_pair(s32 *a, s32 *b, s32 angle)
 {
     s32 t = *a;
@@ -1343,9 +1342,9 @@ void fx_picture_remove(void)
     dma_fill_or_queue(0, BG_MAP(30), BG_MAP_SIZE, 32, DMA_NEXT_VBLANK);
 }
 
-/* Turns the pair (*a, *b) by angle (0-255) in its plane. The table values are used at 1/64, so the
- * result is 64 times as large. */
-static inline void rotate_pair_x64(s32 *a, s32 *b, s32 angle)
+/* Turns the pair (*a, *b) by angle (0-255) in its plane. The result is 256 times as large: it is not divided
+ * by the 1.0 of the tables. */
+static inline void rotate_pair_x256(s32 *a, s32 *b, s32 angle)
 {
     s32 a0 = *a;
 
@@ -1376,22 +1375,22 @@ void build_corner_affine_inverse(void)
     vy = FIXED(8);
     vz = 0;
 
-    rotate_pair_x64(&ox, &oy, spin);
-    rotate_pair_x64(&ux, &uy, spin);
-    rotate_pair_x64(&vx, &vy, spin);
+    rotate_pair_x256(&ox, &oy, spin);
+    rotate_pair_x256(&ux, &uy, spin);
+    rotate_pair_x256(&vx, &vy, spin);
 
-    rotate_pair_x64(&oy, &oz, tilt);
-    rotate_pair_x64(&uy, &uz, tilt);
-    rotate_pair_x64(&vy, &vz, tilt);
+    rotate_pair_x256(&oy, &oz, tilt);
+    rotate_pair_x256(&uy, &uz, tilt);
+    rotate_pair_x256(&vy, &vz, tilt);
 
     turn -= spin;
-    rotate_pair_x64(&ox, &oy, turn);
-    rotate_pair_x64(&ux, &uy, turn);
-    rotate_pair_x64(&vx, &vy, turn);
+    rotate_pair_x256(&ox, &oy, turn);
+    rotate_pair_x256(&ux, &uy, turn);
+    rotate_pair_x256(&vx, &vy, turn);
 
-    rotate_pair_x64(&oz, &ox, yaw);
-    rotate_pair_x64(&uz, &ux, yaw);
-    rotate_pair_x64(&vz, &vx, yaw);
+    rotate_pair_x256(&oz, &ox, yaw);
+    rotate_pair_x256(&uz, &ux, yaw);
+    rotate_pair_x256(&vz, &vx, yaw);
 
     {
         s32 a, b, c, d, det;
@@ -1428,7 +1427,7 @@ void build_corner_affine_inverse(void)
     }
 }
 
-/* The same for the tiles of a sprite. */
+/* Copies some of a sprite's tiles within its buffer, to animate it; clears them if `from` is below 0. */
 void sprite_copy_tile_strip(struct Sprite *obj, struct TileStrip *strip)
 {
     u8 *dst;

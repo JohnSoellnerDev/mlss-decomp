@@ -236,7 +236,7 @@ bool save_init(void)
         }
         record = save_record_get();
         SET_DEFAULT_RECORD(record);
-        if (tries == SAVE_TRIES)
+        if (tries == SAVE_TRIES) /* BUG: != was meant */
             save_record_write(record, 1);
         gSys.lang = LANG_NONE;
         gSys.easySleep = 0;
@@ -508,9 +508,9 @@ void save_image_format(void)
     DmaStop(2);
 }
 
-/* Writes sizeBytes of the save buffer (gSaveFile, 8-byte blocks) to EEPROM from firstBlock, then
- * reads each written block back and checks it. Interrupts, DMA and timers are paused meanwhile, and
- * each block gets up to 5 tries. Returns the next block to write, or SAVE_BLOCK_FAILED if a block never verified. */
+/* Writes sizeBytes of the save buffer (gSaveFile, 8-byte blocks) to EEPROM from firstBlock. Interrupts, DMA and
+ * timers are paused meanwhile, and each block gets up to SAVE_TRIES tries. Returns the next block to write, or
+ * SAVE_BLOCK_FAILED. */
 u16 save_image_write_blocks(u16 firstBlock, u16 sizeBytes)
 {
     vu16 savedIe;
@@ -538,6 +538,7 @@ u16 save_image_write_blocks(u16 firstBlock, u16 sizeBytes)
         if (blk + firstBlock + 1 == EEPROM_BLOCK_COUNT)
             break;
     }
+    /* BUG: != was meant, as in save_slot_write_blocks. What was written well is not read back. */
     if (tries == SAVE_TRIES)
     {
         src = EEPROM_BLOCKS(gSaveFile) + firstBlock;
@@ -598,6 +599,7 @@ bool save_options_write(void)
             break;
         block++;
     }
+    /* BUG: != was meant, as in save_slot_write_blocks. What was written well is not read back. */
     if (tries == SAVE_TRIES)
     {
         block = EEPROM_BLOCKS(&gSaveFile->opts);
@@ -616,9 +618,8 @@ bool save_options_write(void)
     return 1;
 }
 
-/* Saves the 8-byte save slot in buf to EEPROM block 0x3FF (checksum in byte 7, written and then
- * verified, up to 5 tries each), with interrupts, DMA, timers and keypad stopped meanwhile. Unless
- * keepSound is set, the sound is stopped and its slots restarted afterwards. Returns 1 on success. */
+/* Saves the record with its checksum in the last block of the EEPROM. Interrupts, DMA, timers and keypad are
+ * stopped meanwhile and, unless keepSound is set, the music. Returns whether it worked. */
 bool save_record_write(struct ScoreRecord *record, u8 keepSound)
 {
     vu16 savedIe;
@@ -649,6 +650,7 @@ bool save_record_write(struct ScoreRecord *record, u8 keepSound)
             break;
         blockPtr++;
     }
+    /* BUG: != was meant, as in save_slot_write_blocks. What was written well is not read back. */
     if (tries == SAVE_TRIES)
     {
         blockPtr = EEPROM_BLOCKS(record);
@@ -718,7 +720,7 @@ bool eeprom_fill(u32 mode, u8 fill)
             err = eeprom_write_block_wait(i, block);
             if (err != 0)
                 break;
-            block += 4;
+            block += 4; /* BUG: data is only one block long */
         }
         if (err == 0)
         {
@@ -924,8 +926,7 @@ struct ScoreRecord *save_record_get(void)
     return &gSaveFile->record;
 }
 
-/* Returns 1 when the selected save slot (gSaveSlotCtl bits 2-3) has its bit set in byte 6 of the
-   save image (gSaveFile), one bit per slot; 0 otherwise. */
+/* Whether the current save slot has a game in it */
 bool save_slot_in_use(void)
 {
     if (((gSaveFile->slotsUsed >> gSaveSlotCtl.bits.slot) & 1) != 0)
@@ -933,8 +934,7 @@ bool save_slot_in_use(void)
     return false;
 }
 
-/* Sets the volume of each song slot picked by slotMask (bit 0 = slot 0, bit 1 = slot 1), fading over 30
- * frames. songs is not used here. */
+/* Lets the music players in the mask go on and get as loud as `volume` within 30 frames. songs is not used. */
 void music_resume_players(u8 slotMask, u8 *songs, u8 volume)
 {
     if (slotMask != 0)
@@ -946,38 +946,38 @@ void music_resume_players(u8 slotMask, u8 *songs, u8 volume)
     }
 }
 
-/* Stops both song slots and the sound DMAs, saving their song ids in saved_songs[0..1]. Returns which
- * slots were playing: bit 0 for slot 0, bit 1 for slot 1. */
-u32 music_stop_players(u8 *saved_songs)
+/* Stops both music players and the sound DMAs, and keeps their songs in savedSongs. Returns the mask of those
+ * that were playing. */
+u32 music_stop_players(u8 *savedSongs)
 {
     u32 playing = 0;
 
     if (music_is_playing(0) == 1)
         playing = 1;
-    saved_songs[0] = gSys.musicSong[0];
+    savedSongs[0] = gSys.musicSong[0];
     music_stop(0);
     if (music_is_playing(1) == 1)
         playing |= 2;
-    saved_songs[1] = gSys.musicSong[1];
+    savedSongs[1] = gSys.musicSong[1];
     music_stop(1);
     sound_dma_reset();
     return playing;
 }
 
-/* Copies the songs of players 1 and 2 into dst[0] and dst[1] and resets both slots' fields to
- * (0, value & 0xFF). Returns a mask: bit 0 if player 1's slot is active, bit 1 if player 2's is. */
-u32 music_fade_out_players(u8 *dst, u32 value)
+/* Fades both music players out within `frames` frames and keeps their songs in savedSongs. Returns the mask of
+ * those that were playing. */
+u32 music_fade_out_players(u8 *savedSongs, u32 frames)
 {
     u32 active = 0;
 
     if (music_is_playing(0) == 1)
         active = 1;
-    dst[0] = gSys.musicSong[0];
-    music_set_volume(0, 0, value);
+    savedSongs[0] = gSys.musicSong[0];
+    music_set_volume(0, 0, frames);
     if (music_is_playing(1) == 1)
         active |= 2;
-    dst[1] = gSys.musicSong[1];
-    music_set_volume(1, 0, value);
+    savedSongs[1] = gSys.musicSong[1];
+    music_set_volume(1, 0, frames);
     return active;
 }
 

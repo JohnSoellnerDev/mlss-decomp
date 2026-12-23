@@ -456,7 +456,7 @@ void canvas_draw_line_double_step(struct Canvas *canvas, s16 x0, s16 y0, s16 x1,
     }
 }
 
-/* The same for canvas_draw_line */
+/* plot_4bpp for canvas_draw_line */
 static inline void plot_pixel(struct Canvas *canvas, s16 x, s16 y, s16 color)
 {
     u8 *p = canvas->bitmap + (y * 256 + x) / 2;

@@ -8,7 +8,7 @@ struct TextCursor;
 struct TextLayer;
 
 struct TextLayer *text_layer_init(struct TextLayer *layer, u32 regionBase, u32 regionSize, u32 recordCount);
-void text_layer_destroy(struct TextLayer *layer, u32 keep);
+void text_layer_destroy(struct TextLayer *layer, u32 flags);
 void text_layer_set_bg(struct TextLayer *layer, u8 bg, u8 palette, u16 *tileMap, u8 fontGroup, u16 blankTile,
                        u32 *number, u16 *itemId, u32 *compare);
 void text_box_open(struct TextLayer *layer, u8 index, s16 x, s16 y, u8 width, u8 height, u16 pointerX,

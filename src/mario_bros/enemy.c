@@ -13,8 +13,6 @@
 #include "mario_bros/song.h"
 #include "mario_bros/sprite_list.h"
 
-#define NO_PLAYER 0xFF
-
 /* Battle: an enemy that has left the field comes out of a pipe again after a while. */
 void mb_enemy_gone(struct MbActor *actor)
 {

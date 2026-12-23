@@ -44,7 +44,7 @@
         *data = age;                                      \
     }
 
-/* The same with pieces of a fixed size; the hoop drifts backwards. */
+/* A hoop of eight pieces of a fixed size spreads and drifts backwards. */
 #define MODEL_HOOP_DRIFT(obj, size)          \
     {                                        \
         u32 *data = obj->data;               \
@@ -251,7 +251,7 @@ static inline void point_sink(struct PointModel *obj)
     *data = speedY;
 }
 
-/* The same for nine splinters that turn. */
+/* Nine splinters fly apart in arcs, turn and shrink faster and faster. */
 static inline void model_splinters(struct PointModel *obj)
 {
     u32 *data = obj->data;
@@ -316,7 +316,7 @@ static inline void point_turn(struct PointModel *obj)
     *data = turn;
 }
 
-/* The same for a ring that turns. */
+/* A ring of eight pieces spreads and turns, 8 pixels above the object. */
 #define MODEL_SWIRL(obj, size)               \
     {                                        \
         u32 *data = obj->data;               \
@@ -421,7 +421,7 @@ static inline void model_bounce_away(struct PointModel *obj, s32 count)
     *data = rebound;
 }
 
-/* The same for a piece that falls. */
+/* A piece of width x height falls, faster by a quarter of a pixel per frame. */
 #define POINT_DROP(obj, width, height)                    \
     {                                                     \
         u32 *data = obj->data;                            \
@@ -439,7 +439,7 @@ static inline void model_bounce_away(struct PointModel *obj, s32 count)
         *data = speedY;                                   \
     }
 
-/* The same for a piece that also flies sideways, at half the speed after each bounce. */
+/* A piece bounces away sideways, lower and at half the speed after each bounce. */
 static inline void point_bounce_aside(struct PointModel *obj)
 {
     s32 *data = obj->data;

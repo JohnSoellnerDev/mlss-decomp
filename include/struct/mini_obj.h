@@ -99,7 +99,7 @@ enum MiniBroDirection
 #define MINI_BRO_WALK 1
 
 /* An object of the minigames: a sprite with its shadow that a script moves around. Positions are in
-   1/256 px; y goes into the screen, z and jumpY up and down. */
+ * 1/256 px; z goes into the screen and gives the depth, y and jumpY are heights (negative is up). */
 struct MiniObj
 {
     s32 kind;

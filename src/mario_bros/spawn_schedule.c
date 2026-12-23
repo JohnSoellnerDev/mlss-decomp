@@ -7,9 +7,6 @@
 #include "mario_bros/main.h"
 #include "mario_bros/player.h"
 
-/* mb_actor_spawn returns 0xFFFF when there is no room, so this never happens. */
-#define NO_ROOM 0xFF
-
 void mb_spawn_init(const struct MbSpawnList *spawns)
 {
     struct MbField *field = &gMb.scene->field;
@@ -45,7 +42,7 @@ void mb_spawn_enemies(void)
     if (time == field->nextRight.time && field->nextRight.kind != ACTOR_NONE)
     {
         index = mb_actor_spawn(field->nextRight.kind, 0, 0);
-        if (index == NO_ROOM)
+        if (index == NO_ACTOR)
             return;
         gMb.actors[index]->goesRight = 1;
         gMb.actors[index]->fromRight = 0;
@@ -63,7 +60,7 @@ void mb_spawn_enemies(void)
     if (time == field->nextLeft.time && field->nextLeft.kind != ACTOR_NONE)
     {
         index = mb_actor_spawn(field->nextLeft.kind, 0, 0);
-        if (index == NO_ROOM)
+        if (index == NO_ACTOR)
             return;
         gMb.actors[index]->goesRight = 0;
         gMb.actors[index]->fromRight = 1;
@@ -207,7 +204,7 @@ void mb_spawn_freezie(void)
     struct MbField *field = &gMb.scene->field;
     u16 index = mb_actor_spawn(ACTOR_FREEZIE, 0, 0);
 
-    if (index != NO_ROOM)
+    if (index != NO_ACTOR)
     {
         if (gMb.frameCounter & 1)
         {

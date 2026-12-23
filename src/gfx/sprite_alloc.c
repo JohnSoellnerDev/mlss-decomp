@@ -42,7 +42,7 @@ static inline void free_palettes(struct Sprite *obj)
 
     while (mask != 0)
     {
-        if ((*slot & PAL_SLOT_FREED) && (mask & 1))
+        if ((*slot & PAL_SLOT_AUTO_FREE) && (mask & 1))
             *slot = OBJ_SLOT_FREE;
         slot++;
         mask >>= 1;
@@ -240,8 +240,9 @@ struct Sprite *sprite_new(u32 bank, u32 index, u32 withTileMap, s32 tiles, s32 v
     return obj;
 }
 
-/* Gives an existing sprite another entry of the sprite tables; the arguments are those of sprite_new. */
-void sprite_change(struct Sprite *obj, u32 bank, u32 index, u32 withTileMap, s32 tiles, s32 unused,
+/* Gives an existing sprite another entry of the sprite tables; the arguments are those of sprite_new
+ * (vramTiles is not used). */
+void sprite_change(struct Sprite *obj, u32 bank, u32 index, u32 withTileMap, s32 tiles, s32 vramTiles,
                    s32 mapSize, s32 paletteId)
 {
     struct SpriteEntry entry;
@@ -297,8 +298,8 @@ void sprite_change(struct Sprite *obj, u32 bank, u32 index, u32 withTileMap, s32
         if (tiles < minTiles)
             tiles = minTiles;
     }
-    if (unused == -1)
-        unused = 0;
+    if (vramTiles == -1)
+        vramTiles = 0;
     tiles <<= 5;
     table = ANIM_SET_CELLS(set);
     parts = ANIM_SET_PARTS(set);
@@ -421,7 +422,7 @@ void *sprite_load_tile_map(u32 bank, u32 index, s32 mapSize, u8 reuse)
 /* Puts the palettes of a sprite palette into OBJ palettes: from `slot` on, with -1 wherever there is room.
  * If they are there already they are shared, unless `own` is set. noCopy: only the slots are taken. outMask
  * gets the OBJ palettes used. */
-u32 obj_palettes_load(u32 bank, u32 index, u32 own, u32 noCopy, u32 freed, u16 *outMask, s32 slot)
+u32 obj_palettes_load(u32 bank, u32 index, u32 own, u32 noCopy, u32 autoFree, u16 *outMask, s32 slot)
 {
     struct ObjListHead *list;
     u16 freeMask;
@@ -469,7 +470,7 @@ u32 obj_palettes_load(u32 bank, u32 index, u32 own, u32 noCopy, u32 freed, u16 *
             slot = first;
         for (n = 0; n < count; n++)
         {
-            u32 key = (own << 15) | (freed << 14) | (bank << 10) | index;
+            u32 key = (own << 15) | (autoFree << 14) | (bank << 10) | index;
 
             while (BIT_IS_CLEAR(freeMask, slot))
             {

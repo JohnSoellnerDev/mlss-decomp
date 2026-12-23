@@ -284,7 +284,7 @@ void t3d_node_update(struct T3dNode *node, struct Mat4 *parent)
                 (node->vertices[a].pos.z + node->vertices[b].pos.z + node->vertices[c].pos.z) << 8;
     }
     if (node->next != NULL)
-        t3d_node_update(node->next, &node->world);
+        t3d_node_update(node->next, &node->world); /* BUG: a sibling should start from `parent`, too */
     if (node->child != NULL)
         t3d_node_update(node->child, &node->world);
     vector_destruct(&pos);

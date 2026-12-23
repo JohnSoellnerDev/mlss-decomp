@@ -143,7 +143,7 @@ void mb_coin_setup(struct MbActor *actor)
         actor->work.coin = work;
     }
     work = actor->work.coin;
-    work->player = 0xFF;
+    work->player = NO_PLAYER;
     work->fromField = FALSE;
     actor->kickedState = COIN_ROLL;
     actor->onBump = mb_coin_on_bump;
@@ -312,7 +312,7 @@ void mb_coin_taken(struct MbActor *actor)
     work = actor->work.coin;
     if (gMbGameKind != GAME_CLASSIC || work->fromField != TRUE)
     {
-        if (picture == COIN_PICTURE_TAKEN && frameTimer == 0 && work->player != 0xFF)
+        if (picture == COIN_PICTURE_TAKEN && frameTimer == 0 && work->player != NO_PLAYER)
             mb_add_score(work->player, POINTS_800);
     }
     frameTimer++;

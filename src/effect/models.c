@@ -13,7 +13,8 @@
 #include "system/ram_routines.h"
 #include "system/task.h"
 
-/* The task that closes the screen with a grid of turning squares (cell_grid_step) */
+/* The task that uncovers the screen: squares cover it and turn away, one diagonal after the other
+ * (cell_grid_step). */
 struct CellGrid
 {
     struct Task task;
@@ -162,7 +163,7 @@ struct ViewModel *view_model_build(struct ViewModel *model, struct ModelFace *tr
         model->faces[j].v[0] = &model->vertices[model_find_vertex(verts, tris[j].v[0])].pos;
         model->faces[j].v[1] = &model->vertices[model_find_vertex(verts, tris[j].v[1])].pos;
         model->faces[j].v[2] = &model->vertices[model_find_vertex(verts, tris[j].v[2])].pos;
-        model->faces[j].tile = tris->tile;
+        model->faces[j].tile = tris->tile; /* BUG: all get the colour of the first; tris[j] was meant */
     }
     return model;
 }

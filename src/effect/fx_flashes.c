@@ -177,7 +177,7 @@ extern const u32 gFxOrangeRaysGrowSmallStart[];
 extern const u32 gFxYellowDiscGrowStart[];
 extern const u32 gFxCyanRaysShrinkStart[];
 
-/* The same for a piece that lies flat: its height is a fraction of its width. */
+/* POINT_GROW for a piece that lies flat: its height is a fraction of its width. */
 #define POINT_GROW_FLAT(obj, flatness)       \
     {                                        \
         u32 *data = obj->data;               \

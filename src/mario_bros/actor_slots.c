@@ -11,7 +11,7 @@
 #define SCORE_MAX 999990
 #define LIVES_MAX 99
 
-/* A new actor. Returns its index in gMb.actors, 0xFFFF when there is no room. */
+/* A new actor. Returns its index in gMb.actors, NO_ACTOR_U16 when there is no room. */
 u16 mb_actor_spawn(u16 kind, s32 x, s32 y)
 {
     u16 index;
@@ -37,7 +37,7 @@ u16 mb_actor_spawn(u16 kind, s32 x, s32 y)
     }
     else
     {
-        index = 0xFFFF;
+        index = NO_ACTOR_U16;
     }
     return index;
 }
@@ -79,7 +79,7 @@ void mb_actors_free(void)
     }
 }
 
-/* A new effect. Returns its index in gMb.effects, 0xFFFF when there is no room. */
+/* A new effect. Returns its index in gMb.effects, NO_EFFECT when there is no room. */
 u16 mb_effect_spawn(u16 kind, s32 x, s32 y)
 {
     u16 index;
@@ -102,7 +102,7 @@ u16 mb_effect_spawn(u16 kind, s32 x, s32 y)
     }
     else
     {
-        index = 0xFFFF;
+        index = NO_EFFECT;
     }
     return index;
 }
@@ -129,7 +129,7 @@ void mb_effects_free(void)
     }
 }
 
-/* The index of the first actor of a kind, 0xFFFF if there is none */
+/* The index of the first actor of a kind, NO_ACTOR_U16 if there is none */
 u16 mb_actor_find_kind(u16 kind)
 {
     s32 i;
@@ -139,7 +139,7 @@ u16 mb_actor_find_kind(u16 kind)
         if (gMb.actorKinds[i] == kind)
             return i;
     }
-    return 0xFFFF;
+    return NO_ACTOR_U16;
 }
 
 /* The foot of an actor, x and y, is inside a solid cell: moves the actor up until it stands on it. Returns TRUE when it
@@ -292,7 +292,8 @@ void mb_add_score(u8 player, u8 points)
     }
 }
 
-/* The bumped floor at a place, also when the place is beyond an end of the field. NO_ACTOR: there is none. */
+/* The bumped floor at a place, also when the place is beyond an end of the field. NO_ACTOR: there is none.
+ * A distance below 0 comes out one too large, so to that side the box is a pixel smaller. */
 u8 mb_bumped_floor_find(s16 x, s16 y)
 {
     s16 leftX = x - 264;
@@ -348,7 +349,7 @@ u8 mb_bumped_floor_find(s16 x, s16 y)
     return NO_ACTOR;
 }
 
-/* The player who has hit the floor at a place, 0xFF: nobody */
+/* The player who has hit the floor at a place, or NO_PLAYER */
 u8 mb_bumped_floor_player(s16 x, s16 y)
 {
     u8 player;
@@ -357,7 +358,7 @@ u8 mb_bumped_floor_player(s16 x, s16 y)
     if (index != NO_ACTOR)
         player = gMb.actors[index]->timer;
     else
-        player = 0xFF;
+        player = NO_PLAYER;
     return player;
 }
 

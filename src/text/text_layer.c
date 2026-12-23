@@ -61,7 +61,7 @@ struct TextLayer *text_layer_init(struct TextLayer *layer, u32 regionBase, u32 r
 }
 
 /* Frees a text layer and stops the sounds of its open boxes. */
-void text_layer_destroy(struct TextLayer *layer, u32 keep)
+void text_layer_destroy(struct TextLayer *layer, u32 flags)
 {
     struct TextLayerState *state;
     struct TextBox *box;
@@ -86,7 +86,7 @@ void text_layer_destroy(struct TextLayer *layer, u32 keep)
         heap_free(layer->state);
         layer->state = NULL;
     }
-    if (keep & 1)
+    if (flags & 1)
         heap_delete(layer);
 }
 

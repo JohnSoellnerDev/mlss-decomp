@@ -155,7 +155,7 @@ static inline bool board_is_moving(struct BarrelBoard *board)
 void barrel_clock_draw(struct BarrelClock *clock);
 void barrel_clock_hide(struct BarrelClock *clock);
 struct BarrelBoard *barrel_board_init(struct BarrelBoard *board, struct MiniObjList *list);
-void barrel_board_deal(struct BarrelBoard *board, const u8 *src, u8 shuffle, u8 reset);
+void barrel_board_deal(struct BarrelBoard *board, const u8 *src, u8 shuffle, u8 throwIn);
 void barrel_board_empty(struct BarrelBoard *board);
 void barrel_board_refill_row(struct BarrelBoard *board, s32 row);
 void barrel_board_refill_column(struct BarrelBoard *board, s32 col);

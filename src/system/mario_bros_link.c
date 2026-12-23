@@ -44,8 +44,8 @@ void sio_start_multi(void)
     REG_IME = 1;
 }
 
-/* Saves the record that Mario Bros. left in gResetInfo if it is a new one; then both go back to the default.
- * Returns 1 when there was nothing to save, else the result of saving. */
+/* Saves the record that Mario Bros. left in gResetInfo if it is a new one; if that fails, both go back to the
+ * default. Returns whether all is well. */
 bool save_mario_bros_record(void)
 {
     struct ScoreRecord *record;

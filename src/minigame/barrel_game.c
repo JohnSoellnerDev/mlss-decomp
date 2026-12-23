@@ -330,8 +330,8 @@ void barrel_game_menu(struct BarrelGame *game)
             if (game->flags & BARREL_GAME_OFFER_TUTORIAL)
             {
                 game->flags &= ~BARREL_GAME_OFFER_TUTORIAL;
-                game->window->startChoice = BARREL_ANSWER_PRACTICE;
-                game->window->choice = BARREL_ANSWER_PRACTICE;
+                game->window->startChoice = BARREL_ANSWER_TUTORIAL - 1;
+                game->window->choice = BARREL_ANSWER_TUTORIAL - 1;
             }
         }
         game->step = BARREL_MENU_ANSWER;
@@ -481,6 +481,7 @@ void barrel_game_tutorial(struct BarrelGame *game)
         marks_show(game->marks);
         game->board->flags &= ~BARREL_BOARD_LOCKED;
         game->mario->moves = game->luigi->moves = 0;
+        /* BUG: ~ is missing. No other flag is set here, so it does no harm. */
         game->mario->flags &= BARREL_BRO_NO_MOVE;
         game->luigi->flags &= BARREL_BRO_NO_MOVE;
         game->mario->flags |= BARREL_BRO_NO_SLIDE;

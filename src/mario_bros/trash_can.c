@@ -195,7 +195,7 @@ void mb_can_give_fish_bone(struct MbActor *actor, struct MbPlayer *player)
 {
     u16 index = mb_fish_bone_spawn(player);
 
-    if (index != 0xFFFF)
+    if (index != NO_ACTOR_U16)
     {
         struct MbActor *item = gMb.actors[index];
 
@@ -214,7 +214,7 @@ void mb_can_give_coin_egg(struct MbActor *actor, struct MbPlayer *player)
 {
     u16 index = mb_egg_spawn(player, EGG_COIN);
 
-    if (index != 0xFFFF)
+    if (index != NO_ACTOR_U16)
     {
         struct MbActor *item = gMb.actors[index];
 
@@ -243,7 +243,7 @@ void mb_can_give_star_egg(struct MbActor *actor, struct MbPlayer *player)
     {
         u16 index = mb_egg_spawn(player, EGG_STAR);
 
-        if (index != 0xFFFF)
+        if (index != NO_ACTOR_U16)
         {
             struct MbActor *item = gMb.actors[index];
 
@@ -258,7 +258,7 @@ void mb_can_give_heart_egg(struct MbActor *actor, struct MbPlayer *player)
 {
     u16 index = mb_egg_spawn(player, EGG_HEART);
 
-    if (index != 0xFFFF)
+    if (index != NO_ACTOR_U16)
     {
         struct MbActor *item = gMb.actors[index];
 
@@ -272,7 +272,7 @@ void mb_can_give_pow(struct MbActor *actor, struct MbPlayer *player)
 {
     u16 index = mb_pow_lift(player, 0, player->y >> 8, 0xFF);
 
-    if (index != 0xFFFF)
+    if (index != NO_ACTOR_U16)
     {
         struct MbActor *item = gMb.actors[index];
 
@@ -296,7 +296,7 @@ void mb_can_give_shell(struct MbActor *actor, struct MbPlayer *player)
     {
         u16 index = mb_shell_spawn_carried(player);
 
-        if (index != 0xFFFF)
+        if (index != NO_ACTOR_U16)
         {
             struct MbActor *item = gMb.actors[index];
 

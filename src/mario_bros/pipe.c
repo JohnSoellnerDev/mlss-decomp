@@ -85,7 +85,7 @@ u8 mb_pipe_open_upper(struct MbActor *actor)
     s32 speed;
     s32 way;
 
-    if (slot == 0xFF)
+    if (slot == NO_ACTOR)
         return FALSE;
     for (i = 0; i < ACTOR_COUNT; i++)
     {
@@ -123,7 +123,7 @@ void mb_pipe_open_lower(struct MbActor *actor)
     s32 speed;
     s32 way;
 
-    if (slot == 0xFF)
+    if (slot == NO_ACTOR)
         return;
     for (i = 0; i < ACTOR_COUNT; i++)
     {

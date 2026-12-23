@@ -78,7 +78,7 @@ void barrel_clock_hide(struct BarrelClock *clock)
     copy_map_tiles_4x2(HUD_MAP, 6, 0, 25, 2);
 }
 
-/* Makes the board: empty and locked, with the dealer at its right. */
+/* Makes the board: empty and locked, with Bink at its right. */
 struct BarrelBoard *barrel_board_init(struct BarrelBoard *board, struct MiniObjList *list)
 {
     s32 i;
@@ -140,17 +140,16 @@ static inline s32 board_level(struct BarrelBoard *board)
     return 2;
 }
 
-/* Fills the 6x6 grid of a board from a 36-byte table. Each cell gets a random key; with
- * shuffle set the cells are sorted by key, so the table's values land in random order.
- * With reset set, the board's flags and column timers are cleared first. */
-void barrel_board_deal(struct BarrelBoard *board, const u8 *src, u8 shuffle, u8 reset)
+/* Fills the board from a table, with `shuffle` in random order. With throwIn Bink then throws the pieces in one
+ * by one, otherwise only the values for the next pieces change. */
+void barrel_board_deal(struct BarrelBoard *board, const u8 *src, u8 shuffle, u8 throwIn)
 {
     struct BarrelDraw cells[BARREL_CELLS];
     struct BarrelDraw swap;
     s32 i;
     s32 j;
 
-    if (reset)
+    if (throwIn)
     {
         board->flags |= BARREL_BOARD_DEALING;
         board->flags &= ~(BARREL_BOARD_MOVING | BARREL_BOARD_NEW_BEST);

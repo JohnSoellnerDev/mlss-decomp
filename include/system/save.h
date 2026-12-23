@@ -25,8 +25,8 @@ bool eeprom_write_all(void *buf);
 struct ScoreRecord *save_record_get(void);
 bool save_slot_in_use(void);
 void music_resume_players(u8 slotMask, u8 *songs, u8 volume);
-u32 music_stop_players(u8 *saved_songs);
-u32 music_fade_out_players(u8 *dst, u32 value);
+u32 music_stop_players(u8 *savedSongs);
+u32 music_fade_out_players(u8 *savedSongs, u32 frames);
 u32 byte_sum(u8 *data, u16 len);
 
 #endif /* GUARD_SYSTEM_SAVE_H */

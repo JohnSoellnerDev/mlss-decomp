@@ -107,7 +107,7 @@ void obj_list_append(struct ObjList *list, struct BaseObj *obj)
         list->tail = node;
         list->head = node;
         node->prev = NULL;
-        node->next = node;
+        node->next = node; /* BUG: NULL was meant, obj_list_clear does not end with a single node */
     }
     else
     {

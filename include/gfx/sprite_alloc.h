@@ -46,12 +46,12 @@ void sprite_turn_on(struct Sprite *obj);
 void sprite_delist(struct Sprite *obj);
 struct Sprite *sprite_new(u32 bank, u32 index, u32 withTileMap, s32 tiles, s32 vramTiles, s32 mapSize,
                           s32 paletteId);
-void sprite_change(struct Sprite *obj, u32 bank, u32 index, u32 withTileMap, s32 tiles, s32 unused,
+void sprite_change(struct Sprite *obj, u32 bank, u32 index, u32 withTileMap, s32 tiles, s32 vramTiles,
                    s32 mapSize, s32 paletteId);
 void sprite_delete(struct Sprite *obj);
 struct UnpackJob *sprite_load_tiles(u32 bank, u32 index, s32 tiles, u8 reuse);
 void *sprite_load_tile_map(u32 bank, u32 index, s32 mapSize, u8 reuse);
-u32 obj_palettes_load(u32 bank, u32 index, u32 own, u32 noCopy, u32 freed, u16 *outMask, s32 slot);
+u32 obj_palettes_load(u32 bank, u32 index, u32 own, u32 noCopy, u32 autoFree, u16 *outMask, s32 slot);
 u16 obj_palettes_free_at(u32 slotIndex);
 struct Sprite *sprite_find_sharer(struct Sprite *obj, u32 mode);
 void sprite_alloc_blocks(struct Sprite *obj, const u8 *tileSrc, const struct AnimSet *set, u16 *palettes,

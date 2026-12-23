@@ -84,7 +84,7 @@ struct TextBox
 #define TEXT_BOX_COUNT 5
 
 /* A text object (0x1BC bytes, text_layer_init): its text boxes and the background layer they are drawn on. In
- * the slot masks bit i stands for slots[i]. */
+ * the masks bit i stands for boxes[i]. */
 struct TextLayerState
 {
     struct TextBox boxes[TEXT_BOX_COUNT];
@@ -190,7 +190,7 @@ struct TextInsert
 {
     u32 *number; /* TEXT_CODE_NUMBER and TEXT_CODE_NUMBER_WIDTH */
     u16 *itemId; /* TEXT_CODE_ITEM_NAME */
-    u32 *compare; /* a code that skips text compares its argument with it */
+    u32 *compare; /* TEXT_CODE_MARK: the option that is on */
     u8 *resumeText; /* where the text goes on after the inserted string; NULL: none */
     u8 string[0x24]; /* the inserted string, ended by TEXT_COMMAND, TEXT_CODE_RETURN */
 };

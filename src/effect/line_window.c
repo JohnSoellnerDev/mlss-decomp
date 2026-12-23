@@ -187,8 +187,8 @@ void line_window_draw_polygon(struct Vec2 *points, s32 count)
     }
 }
 
-/* The windows show an ellipse around (cx, cy) with the height of `radius`, `scale` / 256 times as wide. */
-void line_window_draw_ellipse(s32 cx, s32 cy, s32 scale, s32 radius)
+/* The windows show an ellipse around (cx, cy) with the given radii in pixels. */
+void line_window_draw_ellipse(s32 cx, s32 cy, s32 radiusX, s32 radiusY)
 {
     s32 midY;
     s32 radSq;
@@ -203,7 +203,7 @@ void line_window_draw_ellipse(s32 cx, s32 cy, s32 scale, s32 radius)
     line = (u8 *)gWindowLineTable[gWindowLineBank];
     MEM_FILL(-1, line, SCREEN_HEIGHT * 4);
     midY = cy;
-    radSq = radius * radius;
+    radSq = radiusY * radiusY;
     rcp = DIV(1 << 30, radSq);
     for (cy = 0; cy < SCREEN_HEIGHT; line += 4, cy++)
     {
@@ -211,7 +211,7 @@ void line_window_draw_ellipse(s32 cx, s32 cy, s32 scale, s32 radius)
         dySq = dy * dy;
         if (dySq >= radSq)
             continue;
-        half = scale * SQRT(128 * 128 - dySq * rcp / (256 * 256)) / 128;
+        half = radiusX * SQRT(128 * 128 - dySq * rcp / (256 * 256)) / 128;
         left = cx - half;
         if (left >= SCREEN_WIDTH)
             continue;

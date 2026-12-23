@@ -58,7 +58,7 @@ enum MbLinkRow
 #define BOOT_BG_TILES (*(const u8 **)0x020000DC)
 
 /* BOOT_FLAGS */
-#define BOOT_FLAG_PLAYERS 0x0F /* number of players */
+#define BOOT_FLAG_PLAYERS 0x0F /* number of players; without cartridge that of the others (one less) */
 #define BOOT_FLAG_NO_CARTRIDGE 0x10 /* the program came over the cable */
 #define BOOT_FLAG_BATTLE 0x20 /* enum MbGameKind */
 

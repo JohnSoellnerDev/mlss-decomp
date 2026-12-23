@@ -1,10 +1,10 @@
-/* The picture that zooms in and spins on BG2. */
+/* The page turn: the screen folds over to the pattern on BG2 and back, line by line. */
 
 #include <string.h>
 #include "global.h"
 #include "battle/battle_engine.h"
 #include "battle/tile_window.h"
-#include "effect/zoom_spin.h"
+#include "effect/page_turn.h"
 #include "gba/oam.h"
 #include "struct/actor.h"
 #include "struct/battle_work.h"
@@ -39,7 +39,7 @@ extern const u32 gTileBlock5x2Table[];
 extern const u8 gSpriteHalfSizes[];
 
 /* Puts the pattern of gTileBlock5x2Table on BG2, in palette 8. */
-void zoom_spin_load_bg2(void)
+void page_turn_load_bg2(void)
 {
     s32 i;
 
@@ -52,7 +52,7 @@ void zoom_spin_load_bg2(void)
         u32 offset = i * sizeof(u32);
         u8 *map = (u8 *)&work->flee; /* WORK_TILES */
 
-        *(u32 *)(map + offset) = gTileBlock5x2Table[i] + ((TILEMAP_PALETTE(8) << 16) | TILEMAP_PALETTE(8));
+        *(u32 *)(map + offset) = gTileBlock5x2Table[i] + TWICE(TILEMAP_PALETTE(8));
     }
     dma_copy_or_queue(WORK_TILES, BG_MAP(30), PAGE_MAP_WORDS * sizeof(u32), 32, DMA_NEXT_VBLANK);
     MEM_COPY(gPaletteGrayPink, BG_PALETTE(8), PALETTE_SIZE);
@@ -66,29 +66,29 @@ void zoom_spin_load_bg2(void)
 
 /* The screen turns around its middle line like a page, to one side for n > 0 and back for n < 0; n is the
  * speed. */
-struct TaskNode *zoom_spin_start(s32 n)
+struct TaskNode *page_turn_start(s32 n)
 {
     struct TaskNode *task;
 
-    zoom_spin_load_bg2();
+    page_turn_load_bg2();
     gWorld->savedIrq = gSys.irqCallback;
-    set_irq_callback(IRQ_SLOT_VBLANK, zoom_spin_vblank);
+    set_irq_callback(IRQ_SLOT_VBLANK, page_turn_vblank);
     gWorld->displayFlags.lineBuffer = 0;
-    task = late_task_add(zoom_spin_task, NULL);
+    task = late_task_add(page_turn_task, NULL);
     task->x = (n > 0) ? 0 : ANGLE_TO_SPIN(64);
     task->y = n;
     if (n < 0)
         task->index = PAGES(BG_LAYER(0) | BG_LAYER(1), BG_LAYER(2));
     else
         task->index = PAGES(BG_LAYER(2), BG_LAYER(0) | BG_LAYER(1));
-    zoom_spin_task(task);
+    page_turn_task(task);
     return task;
 }
 
 #define SCROLL_LINE_SIZE 0x10
 
 /* Loads the scroll registers of the first line, the HBlank DMA those of the others. */
-void zoom_spin_vblank(void)
+void page_turn_vblank(void)
 {
     if (gWorld->savedIrq != NULL)
         gWorld->savedIrq();
@@ -100,7 +100,7 @@ void zoom_spin_vblank(void)
 }
 
 /* Puts the scroll registers back. */
-void zoom_spin_end_vblank(void)
+void page_turn_end_vblank(void)
 {
     DmaStop(0);
     set_irq_callback(IRQ_SLOT_VBLANK, gWorld->savedIrq);
@@ -195,7 +195,7 @@ void zoom_spin_end_vblank(void)
 
 /* Sets the scroll offsets of each line so that the layers shrink to the middle: those of the upper page
  * between the lines 0 and `rows`, those of the lower page below. The sprites are moved and squeezed with them. */
-void zoom_spin_task(struct TaskNode *task)
+void page_turn_task(struct TaskNode *task)
 {
     u8 halfSizes[12];
     s32 upperLayers;
@@ -236,7 +236,7 @@ void zoom_spin_task(struct TaskNode *task)
     angle = TO_PIXELS(task->x);
     if ((speed > 0 && angle >= 64) || (speed < 0 && angle <= 0))
     {
-        set_irq_callback(IRQ_SLOT_VBLANK, zoom_spin_end_vblank);
+        set_irq_callback(IRQ_SLOT_VBLANK, page_turn_end_vblank);
         task->fn = NULL;
         return;
     }
@@ -273,10 +273,10 @@ void zoom_spin_task(struct TaskNode *task)
         ZOOM_SPRITES(upperStep, ((FIXED(1) - sine) * (SCREEN_HEIGHT / 2)) / 256, cosine)
 }
 
-/* The same with the layers of the two pages swapped. */
-struct TaskNode *zoom_spin_start_swapped(s32 dir)
+/* page_turn_start with the layers of the two pages swapped */
+struct TaskNode *page_turn_start_swapped(s32 dir)
 {
-    struct TaskNode *task = zoom_spin_start(dir);
+    struct TaskNode *task = page_turn_start(dir);
 
     if (dir < 0)
         task->index = PAGES(BG_LAYER(2), BG_LAYER(0) | BG_LAYER(1));
