@@ -690,21 +690,26 @@
 08F6F330 mb_sound_bias_down thumb
 08F6F338 mb_sound_bias_up thumb
 08F6F340 sub_08F6F340 thumb
-08F6F35C sub_08F6F35C thumb
-08F6F360 sub_08F6F360 thumb
-08F6F364 sub_08F6F364 thumb
-08F6F368 sub_08F6F368 thumb
-08F6F36A mb_call_r4_trampoline thumb
-08F6F370 sub_08F6F370 thumb
-08F6F372 mb_call_r6_trampoline thumb
-08F6F378 sub_08F6F378 thumb
-08F6F37C sub_08F6F37C thumb
-08F6F37E mb_call_r9_lr_trampolines thumb
-08F6F398 sub_08F6F398 thumb
-08F6F42C sub_08F6F42C thumb
-08F6F430 sub_08F6F430 thumb
-08F6F4A8 sub_08F6F4A8 thumb
-08F6F568 mb_memcpy thumb
+08F6F35C _call_via_r0 thumb
+08F6F360 _call_via_r1 thumb
+08F6F364 _call_via_r2 thumb
+08F6F368 _call_via_r3 thumb
+08F6F36C _call_via_r4 thumb
+08F6F370 _call_via_r5 thumb
+08F6F374 _call_via_r6 thumb
+08F6F378 _call_via_r7 thumb
+08F6F37C _call_via_r8 thumb
+08F6F380 _call_via_r9 thumb
+08F6F384 _call_via_sl thumb
+08F6F388 _call_via_fp thumb
+08F6F38C _call_via_ip thumb
+08F6F390 _call_via_sp thumb
+08F6F394 _call_via_lr thumb
+08F6F398 __divsi3 thumb
+08F6F42C __div0 thumb
+08F6F430 __udivsi3 thumb
+08F6F4A8 __umodsi3 thumb
+08F6F568 memcpy thumb
 08F6F5C8 gMbMultibootHeader data size=C0
 08F6F688 gMbUnk_08F6F688 data size=50E0
 08F74768 gDefaultBgTilesBase data size=2800
