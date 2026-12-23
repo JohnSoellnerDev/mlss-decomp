@@ -135,22 +135,22 @@ void cart_title_start(struct CartTitle *title)
     switch (gSys.lang)
     {
     case 0:
-        sprite_set_anim(title->sprite, 0x1C, -1, NULL, 0);
+        sprite_set_anim(title->sprite, 28, -1, NULL, 0);
         break;
     case 1:
-        sprite_set_anim(title->sprite, 0x1D, -1, NULL, 0);
+        sprite_set_anim(title->sprite, 29, -1, NULL, 0);
         break;
     case 2:
-        sprite_set_anim(title->sprite, 0x1E, -1, NULL, 0);
+        sprite_set_anim(title->sprite, 30, -1, NULL, 0);
         break;
     case 3:
-        sprite_set_anim(title->sprite, 0x1F, -1, NULL, 0);
+        sprite_set_anim(title->sprite, 31, -1, NULL, 0);
         break;
     case 4:
-        sprite_set_anim(title->sprite, 0x20, -1, NULL, 0);
+        sprite_set_anim(title->sprite, 32, -1, NULL, 0);
         break;
     default:
-        sprite_set_anim(title->sprite, 0x1B, -1, NULL, 0);
+        sprite_set_anim(title->sprite, 27, -1, NULL, 0);
         break;
     }
     sprite_turn_on(title->sprite);

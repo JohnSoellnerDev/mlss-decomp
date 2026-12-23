@@ -560,7 +560,7 @@ s8 cmd_scroll_to_leader(struct ScriptTask *script, struct ScriptThread *thread, 
     if (args[0] == 0)
         args[1] = SCRIPT_SPEED(args[1]);
     room_entry_screen_pos(SCRIPT_ROOM(script), SCRIPT_ROOM(script)->leader, &x, &y);
-    room_start_scroll(SCRIPT_ROOM(script), args[0] + 1, 1, x - 0x78, y - 0x64, (s16)args[1]);
+    room_start_scroll(SCRIPT_ROOM(script), args[0] + 1, 1, x - 120, y - 100, (s16)args[1]);
     thread->flags |= SCRIPT_WAIT_SCROLL;
     return 0;
 }

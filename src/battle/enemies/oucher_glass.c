@@ -61,10 +61,10 @@ void oucher_glass_drop_raise(struct Actor *obj)
     {
         PLAY(obj, OUCHER_GLASS_GATHERS_SAND);
         effect_spawn_at(EFFECT_OUCHER_GLASS_GATHERS_SAND, BASE_PX(obj), obj);
-        obj->timer = 0x4A;
-        effect_spawn_at(EFFECT_SAND_BALL_GROWS, TO_PIXELS(obj->target->part->homeX) + 0x30,
-                        TO_PIXELS(obj->target->part->homeY), TO_PIXELS(obj->baseZ) + 0x48, obj);
-        obj->timer = 0x4A;
+        obj->timer = 74;
+        effect_spawn_at(EFFECT_SAND_BALL_GROWS, TO_PIXELS(obj->target->part->homeX) + 48,
+                        TO_PIXELS(obj->target->part->homeY), TO_PIXELS(obj->baseZ) + 72, obj);
+        obj->timer = 74;
         play_sound(SE_ENERGY_CHARGE, -1);
         obj->state = oucher_glass_drop_release;
     }
@@ -77,8 +77,8 @@ void oucher_glass_drop_release(struct Actor *obj)
     if (--obj->timer > 0)
         return;
     PLAY(obj, OUCHER_GLASS_DROPS_SAND);
-    child = actor_spawn(obj->part, FX_SPRITE_SAND_BALL, TO_PIXELS(obj->target->part->homeX) + 0x30,
-                        TO_PIXELS(obj->target->part->homeY), TO_PIXELS(obj->baseZ) + 0x48,
+    child = actor_spawn(obj->part, FX_SPRITE_SAND_BALL, TO_PIXELS(obj->target->part->homeX) + 48,
+                        TO_PIXELS(obj->target->part->homeY), TO_PIXELS(obj->baseZ) + 72,
                         obj->sprite->oam.flipX, 1);
     obj->child = child;
     obj_child_flags(obj, child, 2);
@@ -268,7 +268,7 @@ void oucher_glass_fist_raise(struct Actor *obj)
     {
         PLAY(obj, OUCHER_GLASS_GATHERS_SAND);
         effect_spawn_at(EFFECT_OUCHER_GLASS_CALLS_FIST, BASE_PX(obj), obj);
-        obj->timer = 0x4A;
+        obj->timer = 74;
         play_sound(SE_VANISH, -1);
         obj->state = oucher_glass_fist_release;
     }

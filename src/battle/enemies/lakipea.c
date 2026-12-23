@@ -69,7 +69,7 @@ void sharpea_dash_run(struct Actor *obj)
     obj->targetZ = obj->baseZ;
     START_MOVE(obj, FIXED(2));
     PLAY_LOOP(obj, SHARPEA_CHARGES);
-    obj->timer = 0x10;
+    obj->timer = 16;
     obj->state = sharpea_dash_back_off;
 }
 
@@ -154,7 +154,7 @@ s32 sharpea_dash_touch(struct Actor *obj, struct Actor *partner, s32 face)
         if (obj->sprite->flags.animDone)                                                                     \
         {                                                                                                    \
             child = actor_spawn(obj->part, SPRITE_SHARPEA_EGG, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY), \
-                                TO_PIXELS(obj->baseZ) + 0xC, obj->sprite->oam.flipX, 1);                     \
+                                TO_PIXELS(obj->baseZ) + 12, obj->sprite->oam.flipX, 1);                      \
             obj->child = child;                                                                              \
             obj_child_flags(obj, child, 1);                                                                  \
             child->state = eggState;                                                                         \
@@ -253,7 +253,7 @@ void hatched_sharpea_run(struct Actor *obj)
     obj->targetZ = obj->baseZ;
     START_MOVE(obj, FIXED(2));
     PLAY(obj, SHARPEA_CHARGES);
-    obj->timer = 0x10;
+    obj->timer = 16;
     obj->state = hatched_sharpea_back_off;
 }
 
@@ -421,7 +421,7 @@ void lakipea_throw_plain_raise(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         PLAY(obj, obj->target->part->id == PART_ID_MARIO ? LAKIPEA_HIDES_FOR_MARIO : LAKIPEA_HIDES_FOR_LUIGI);
-        obj->timer = 0x18;
+        obj->timer = 24;
         obj->state = lakipea_throw_plain_swing;
     }
 }
@@ -431,7 +431,7 @@ void lakipea_throw_hatching_raise(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         PLAY(obj, obj->target->part->id == PART_ID_MARIO ? LAKIPEA_HIDES_FOR_MARIO : LAKIPEA_HIDES_FOR_LUIGI);
-        obj->timer = 0x18;
+        obj->timer = 24;
         obj->state = lakipea_throw_hatching_swing;
     }
 }

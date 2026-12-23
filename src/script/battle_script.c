@@ -352,7 +352,7 @@ void battle_script_step_scroll(struct BattleScript *script, struct BattleThread 
     dx = gWorld->scrollDX;
     dy = gWorld->scrollDY;
     gWorld->scrollProgress += gWorld->scrollSpeed;
-    dist = (gWorld->scrollProgress) / 0x10;
+    dist = (gWorld->scrollProgress) / 16;
     length = SQRT(dx * dx + dy * dy);
     if (dist < length)
     {

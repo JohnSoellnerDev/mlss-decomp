@@ -6,7 +6,7 @@
 struct PauseMenu;
 
 /* The row under the cursor on the overview */
-#define PAUSE_ROW_Y(menu) ((menu)->row * 24 - ((menu)->rowCount * 8 - 0x46))
+#define PAUSE_ROW_Y(menu) ((menu)->row * 24 - ((menu)->rowCount * 8 - 70))
 
 u8 pause_menu_input(struct PauseMenu *obj);
 u8 pause_overview_input(struct PauseMenu *menu);

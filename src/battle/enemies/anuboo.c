@@ -57,7 +57,7 @@ void anuboo_beam_shoot(struct Actor *obj)
     {
         PLAY(obj, ANUBOO_SHOOTS);
         child = actor_spawn(obj->part, SPRITE_ANUBOO_BEAM, TO_PIXELS(obj->posX) - 8, TO_PIXELS(obj->posY),
-                            TO_PIXELS(obj->posZ) + 0x18, obj->sprite->oam.flipX, 1);
+                            TO_PIXELS(obj->posZ) + 24, obj->sprite->oam.flipX, 1);
         BEAM_START(obj, child);
         nextLink = ACTOR_NODE(child);
         child->node = draw_node_take();
@@ -102,7 +102,7 @@ void anuboo_beam_grow(struct Actor *obj)
 void anuboo_beam_shrink(struct Actor *obj)
 {
     anuboo_beam_place(obj);
-    if (--obj->timer <= 0x12)
+    if (--obj->timer <= 18)
     {
         s32 cosScaled = DIV(obj->part->body.u.dx * 18, obj->timer);
         s32 sinScaled = DIV(obj->part->body.dy * 18, obj->timer);
@@ -138,7 +138,7 @@ void anuboo_beam_wait(struct Actor *obj)
         PLAY(obj, ANUBOO_STOPS_SHOOTING);
         if (--obj->work.beam.shots > 0)
         {
-            obj->timer = 0xC;
+            obj->timer = 12;
             obj->state = anuboo_beam_again;
         }
         else
@@ -240,7 +240,7 @@ void anuboo_beam_series_point(struct Actor *obj)
             PLAY(obj, ANUBOO_IS_MARIO);
         else
             PLAY(obj, ANUBOO_IS_LUIGI);
-        obj->timer = 0x1E;
+        obj->timer = 30;
         obj->state = anuboo_beam_series_ready;
     }
 }

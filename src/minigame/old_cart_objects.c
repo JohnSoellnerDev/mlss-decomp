@@ -223,7 +223,7 @@ struct CartObj *old_cart_mario_dropper_init(struct CartObj *obj, const struct Ca
     cart_obj_create_sprite(obj, 0);
 
     obj->u.dropper.shadow = sprite_new(4, SPRITE_CART_OBJS, 0, -1, -1, -1, -1);
-    sprite_set_anim(obj->u.dropper.shadow, 0x1C, -1, NULL, 0);
+    sprite_set_anim(obj->u.dropper.shadow, 28, -1, NULL, 0);
     sprite_turn_on(obj->u.dropper.shadow);
     obj->u.dropper.shadow->flags.hidden = 1; /* hidden until armed */
     obj->u.dropper.shadow->depth = obj->depth;
@@ -407,7 +407,7 @@ u32 old_cart_ground_bat_update(struct CartObj *obj, struct TileRing *ground, s16
         break;
     case CART_MSG_LEAVE:
         cart_obj_free_sprite(obj);
-        obj->pos.y = -0xA0;
+        obj->pos.y = -160;
         obj->state = OLD_GROUND_BAT_DONE;
         break;
     default:
@@ -586,11 +586,11 @@ u32 old_cart_homing_bat_update(struct CartObj *obj, u32 unused, u16 gravity, s32
             else if (angle < -0x7F)
                 angle = 0x100 - angle;
             if (angle < 0)
-                obj->accelX += 0x96;
+                obj->accelX += 150;
             else
-                obj->accelX -= 0x96;
-            obj->speedX = gCosineTable[obj->accelX >> 8] / 64;
-            obj->speedY = gSineTable[obj->accelX >> 8] / 64;
+                obj->accelX -= 150;
+            obj->speedX = COSINE(obj->accelX >> 8);
+            obj->speedY = SINE(obj->accelX >> 8);
             /* face Mario */
             if (obj->pos.x - gOldCartGame->mario->pos.x > 0)
                 cart_obj_get_sprite(obj)->oam.flipX = 0;
@@ -663,14 +663,14 @@ u32 old_cart_diamond_update(struct CartObj *obj, struct TileRing *ground, u16 gr
         {
             if (old_cart_obj_overlap(obj, gOldCartGame->mario))
             {
-                TAKE_DIAMOND(obj, gOldCartGame->mario, 0x13);
+                TAKE_DIAMOND(obj, gOldCartGame->mario, 19);
             }
         }
         else if (obj->variant == 1)
         {
             if (old_cart_obj_overlap(obj, gOldCartGame->luigi))
             {
-                TAKE_DIAMOND(obj, gOldCartGame->luigi, 0x1D);
+                TAKE_DIAMOND(obj, gOldCartGame->luigi, 29);
             }
         }
         return CART_OBJ_KEEP;
@@ -729,14 +729,14 @@ u32 old_cart_late_diamond_update(struct CartObj *obj, struct TileRing *ground, u
         {
             if (old_cart_obj_overlap(obj, gOldCartGame->mario))
             {
-                TAKE_DIAMOND(obj, gOldCartGame->mario, 0x13);
+                TAKE_DIAMOND(obj, gOldCartGame->mario, 19);
             }
         }
         else if (obj->variant == 1)
         {
             if (old_cart_obj_overlap(obj, gOldCartGame->luigi))
             {
-                TAKE_DIAMOND(obj, gOldCartGame->luigi, 0x1D);
+                TAKE_DIAMOND(obj, gOldCartGame->luigi, 29);
             }
         }
         return CART_OBJ_KEEP;
@@ -867,7 +867,7 @@ u32 old_cart_boo_update(struct CartObj *obj, struct TileRing *ground, s16 gravit
             obj->speedY = dy;
             obj->pos.x += obj->speedX;
             obj->pos.y += obj->speedY;
-            obj->pos.y += gSineTable[obj->u.boo.phase & 0xFF] / 64 * 2;
+            obj->pos.y += SINE(obj->u.boo.phase) * 2;
             obj->u.boo.phase += 2;
         }
         else
@@ -1008,7 +1008,7 @@ u32 old_cart_cheep_update(struct CartObj *obj, u32 unused1, u16 gravity, u32 unu
             break;
         case CHEEP_SWAY:
             obj->pos.x += obj->speedX;
-            obj->speedX = gCosineTable[(u8)obj->accelX] / 64 * 2 / 3;
+            obj->speedX = COSINE((u8)obj->accelX) * 2 / 3;
             obj->accelX = (obj->accelX + 1) & 0xFF;
             if (obj->speedX > 0)
                 cart_obj_get_sprite(obj)->oam.flipX = 1;

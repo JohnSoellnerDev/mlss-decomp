@@ -577,7 +577,7 @@ static inline void mouth_shut(struct StacheMouth *mouth)
     if (mouth->state == MOUTH_OPEN)
     {
         mouth->state = MOUTH_CLOSING;
-        mouth->wobble += 0x10;
+        mouth->wobble += 16;
         play_sound(SE_STACHE_BOMB, -1);
     }
 }
@@ -625,10 +625,10 @@ static inline struct StacheStar *star_init(struct StacheStar *star, u32 kind)
     star->state = STAR_FALLING;
     mini_obj_create_sprite(&star->base, 4, SPRITE_STACHE_GAME, 0, STACHE_ANIM_STAR + kind, 2);
     star->radius = PIXELS(gStacheStarRadii[star->kind]);
-    star->base.pos.x = PIXELS(rand_scaled(0x58, 0x98));
+    star->base.pos.x = PIXELS(rand_between(0x58, 0x98));
     star->base.pos.y = -PIXELS(8);
     star->base.pos.z = 0;
-    star->speedX = rand_scaled(-0x100, 0x100);
+    star->speedX = rand_between(-FIXED(1), FIXED(1));
     star->speedY = 0;
     return star;
 }
@@ -1088,7 +1088,7 @@ struct StacheGame *stache_game_init(struct StacheGame *game, u8 prio, const u8 *
         best = STACHE_FIRST_RECORD;
     game->objs = NEW(mini_obj_list_init(heap_new(sizeof(struct MiniObjList), 0, gHeapTagStacheObjs, 0)));
     game->window =
-        dialog_init(heap_new(sizeof(struct DialogWindow), 0, gHeapTagStacheWindow, 0), 1, 2, 0x17, 0xD);
+        dialog_init(heap_new(sizeof(struct DialogWindow), 0, gHeapTagStacheWindow, 0), 1, 2, 23, 13);
     dialog_set_sound(game->window, SE_STACHE_HOST_TALK);
     game->pausePanel = NEW(scroller_init(heap_new(sizeof(struct Scroller), 0, gHeapTagStacheScroller, 0), 8));
     scroller_set_pos(game->pausePanel, 0, -SCREEN_HEIGHT_FIXED);
@@ -1163,7 +1163,7 @@ struct StacheGame *stache_game_init(struct StacheGame *game, u8 prio, const u8 *
 
 void stache_game_step(struct StacheGame *game)
 {
-    rand_scaled(0, 2); /* only keeps the random numbers going */
+    rand_between(0, 2); /* only keeps the random numbers going */
     switch (game->stage)
     {
     case STACHE_STAGE_INIT:
@@ -1350,7 +1350,7 @@ void stache_game_intro(struct StacheGame *game)
     case STACHE_INTRO_MOUTHS_RISE:
         if (mini_obj_is_done(&game->leftMouth->base))
         {
-            mini_obj_wait(&game->leftMouth->base, 0x1E);
+            mini_obj_wait(&game->leftMouth->base, 30);
             game->step = STACHE_INTRO_WAIT;
         }
         break;
@@ -1358,22 +1358,21 @@ void stache_game_intro(struct StacheGame *game)
         if (mini_obj_is_done(&game->leftMouth->base))
         {
             game->step = STACHE_INTRO_MOUTHS_CHEW;
-            mini_obj_wait(&game->leftMouth->base, 0x40);
+            mini_obj_wait(&game->leftMouth->base, 64);
         }
         break;
     case STACHE_INTRO_MOUTHS_CHEW:
         if (mini_obj_is_done(&game->leftMouth->base))
         {
             game->step = STACHE_INTRO_LAST_WAIT;
-            mini_obj_wait(&game->leftMouth->base, 0x1E);
+            mini_obj_wait(&game->leftMouth->base, 30);
             game->leftMouth->upperGap = game->leftMouth->lowerGap = game->rightMouth->upperGap =
                 game->rightMouth->lowerGap = 0;
         }
         else
         {
             game->leftMouth->upperGap = game->leftMouth->lowerGap = game->rightMouth->upperGap =
-                game->rightMouth->lowerGap =
-                    __builtin_abs(gSineTable[(game->leftMouth->base.time * 4) & 0xFF] / 64 * 16);
+                game->rightMouth->lowerGap = __builtin_abs(SINE(game->leftMouth->base.time * 4) * 16);
         }
         break;
     case STACHE_INTRO_LAST_WAIT:
@@ -1595,7 +1594,7 @@ void stache_game_results(struct StacheGame *game)
             sprite_set_anim(game->host->sprite, STACHE_ANIM_HOST_TALKS, 0, NULL, 0);
             dialog_close(game->window, 0);
             dialog_say(game->window, LANG_TEXT(TEXT_STACHE_GOODBYE), game->host->sprite->x - 8,
-                       game->host->sprite->y - 0x10, 0);
+                       game->host->sprite->y - 16, 0);
             game->step = STACHE_RESULTS_LAST_TEXT;
             break;
         }
@@ -1700,10 +1699,10 @@ struct StacheStar *stache_star_init(struct StacheStar *star, u32 kind)
     star->state = STAR_FALLING;
     mini_obj_create_sprite(&star->base, 4, SPRITE_STACHE_GAME, 0, STACHE_ANIM_STAR + kind, 2);
     star->radius = PIXELS(gStacheStarRadii[star->kind]);
-    star->base.pos.x = PIXELS(rand_scaled(0x58, 0x98));
+    star->base.pos.x = PIXELS(rand_between(0x58, 0x98));
     star->base.pos.y = -PIXELS(8);
     star->base.pos.z = 0;
-    star->speedX = rand_scaled(-0x100, 0x100);
+    star->speedX = rand_between(-FIXED(1), FIXED(1));
     star->speedY = 0;
     return star;
 }

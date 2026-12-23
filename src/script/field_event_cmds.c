@@ -80,7 +80,7 @@ s8 cmd_show_speech_box(struct ScriptTask *script, void *unused, u32 *args)
     {
         SPEECH_BOX_SLANT_TAIL(tailX, flags);
     }
-    SPEECH_BOX_SHOW(gFieldText, args, boxX, boxY, tailX, boxH, speaker->spriteHeight, flags, 0xC8);
+    SPEECH_BOX_SHOW(gFieldText, args, boxX, boxY, tailX, boxH, speaker->spriteHeight, flags, 200);
     return 1;
 }
 

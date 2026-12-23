@@ -199,8 +199,8 @@ void mb_player_check_floor(struct MbPlayer *player)
         tileKindAt = gMb.game->tileKindAt;
         do
         {
-            player->y -= 0x10;
-            y -= 0x10;
+            player->y -= 16;
+            y -= 16;
             cell = tileKindAt(x, y >> 8);
         } while (cell == floor);
         player->helpless = FALSE;

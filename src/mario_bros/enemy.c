@@ -52,9 +52,9 @@ u8 mb_enemy_leave_pipe(struct MbActor *actor)
     u16 kind = actor->kind;
 
     if (actor->goesRight)
-        x += 0x5B;
+        x += 91;
     else
-        x -= 0x5B;
+        x -= 91;
     actor->x = x;
     if (kind == ACTOR_COIN || kind == ACTOR_FREEZIE)
     {

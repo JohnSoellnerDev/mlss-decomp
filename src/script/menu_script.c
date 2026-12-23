@@ -115,8 +115,8 @@ void menu_script_speech_box_at(struct MenuScript *script, s32 x, s32 y, u32 text
     SPEECH_BOX_PLACE_X(x, tailX, cols, flags, 0xC8);
     if (x < 0)
         x = 0;
-    else if (x + cols * 8 + 0x20 > 0xF0)
-        x = 0xD0 - cols * 8;
+    else if (x + cols * 8 + 32 > 0xF0)
+        x = 208 - cols * 8;
     tailOfs = tailX - x;
     flags = (u16)(flags - SPEECH_BOX_BELOW);
     TEXT_BOX_OPEN_WORD_FLAGS(script->text, 4, (s16)x, (s16)y, cols, 3, (u16)tailOfs, flags, 0, (u8 **)text);
@@ -715,7 +715,7 @@ u32 cmd_menu_speech_box(struct MenuScript *script, struct TextLayer *unused1, vo
     {
         SPEECH_BOX_SLANT_TAIL(tailX, flags);
     }
-    SPEECH_BOX_SHOW(script->text, args, x, y, tailX, rows, height, flags, 0xD8);
+    SPEECH_BOX_SHOW(script->text, args, x, y, tailX, rows, height, flags, 216);
     return 1;
 }
 
@@ -1115,7 +1115,7 @@ void menu_script_start(struct MenuScript *script, u32 pc)
 void menu_script_close_text(struct MenuScript *script)
 {
     text_box_close(script->text, 4);
-    text_layer_copy_maps(script->text, 0x10);
+    text_layer_copy_maps(script->text, 16);
 }
 
 void menu_script_destroy(struct MenuScript *script, u32 arg)

@@ -27,15 +27,15 @@ u32 cmd_text_box(void *ctx, struct TextLayer *text, void *unused, s32 *args)
 
     if (width == 0)
         width = (lang_text_size(text, (u8 **)args[5]) >> 16) & 0xFF;
-    left = 0x70 - (width + 2) * 4;
+    left = 112 - (width + 2) * 4;
     if (left < 0)
         left = 10;
-    else if (left > 0xE8 - width * 8)
-        left = 0xE8 - width * 8;
+    else if (left > 232 - width * 8)
+        left = 232 - width * 8;
     if (top < 0)
         top = 10;
-    else if (top > 0x94 - height * 8)
-        top = 0x94 - height * 8;
+    else if (top > 148 - height * 8)
+        top = 148 - height * 8;
     text_box_open(text, (u8)args[0], (s16)left, (s16)top, width, (u8)height, 0, drawFlags, (u8)args[4],
                   (u8 **)args[5]);
     return 1;

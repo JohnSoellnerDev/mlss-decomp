@@ -353,7 +353,7 @@ u32 text_measure_block(struct TextPrinter printer)
 
     if (printer.text == NULL)
         return 0;
-    printer.y += 0x20;
+    printer.y += 32;
     right = 0;
     bottom = 0;
     lineHeight = GLYPH_HEIGHT(**printer.font);
@@ -385,7 +385,7 @@ u32 text_measure_block(struct TextPrinter printer)
         if (ch == 0)
         {
             right += printer.rightMargin;
-            bottom -= 0x20;
+            bottom -= 32;
             return (bottom & 0xFFFF) | (right << 16);
         }
         if (ch == 0xFF)

@@ -113,7 +113,7 @@ u32 text_measure_pages(struct TextPrinter printer, u32 mode)
     height = 0;
     width = 0;
     lineHeight = (**printer.font & 0xF) << 2;
-    printer.y = 0x20;
+    printer.y = 32;
     lineStartX = printer.x;
     lineStartY = printer.y;
     printer.inLine = 1;
@@ -133,7 +133,7 @@ u32 text_measure_pages(struct TextPrinter printer, u32 mode)
             maxBottom = printer.y + lineHeight;
         if (ch == 0)
         {
-            maxBottom -= 0x20;
+            maxBottom -= 32;
             if (width < maxRight)
                 width = maxRight;
             if (height < maxBottom)
@@ -157,7 +157,7 @@ u32 text_measure_pages(struct TextPrinter printer, u32 mode)
                     printer.x = lineStartX;
                     printer.y = lineStartY;
                     printer.inLine = 1;
-                    maxBottom -= 0x20;
+                    maxBottom -= 32;
                     if (width < maxRight)
                         width = maxRight;
                     if (height < maxBottom)

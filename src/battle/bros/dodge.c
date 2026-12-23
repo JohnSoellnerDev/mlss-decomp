@@ -402,18 +402,18 @@ s32 dodge_jump_mario_start(struct Actor *self)
 {
     DODGE_JUMP_SETUP(self, gMarioSoloAttacks, PARTY_MARIO);
     self->state = dodge_jump_mario_take_off;
-    self->dh = jump_speed(PIXELS(40), 0x58);
+    self->dh = jump_speed(PIXELS(40), 88);
     return 1;
 }
 
 void dodge_jump_luigi_take_off(struct Actor *self)
 {
-    DODGE_TAKE_OFF_TO(self, 40, 0x48, SPRITE_LUIGI, dodge_jump_luigi_rise);
+    DODGE_TAKE_OFF_TO(self, 40, 72, SPRITE_LUIGI, dodge_jump_luigi_rise);
 }
 
 void dodge_jump_mario_take_off(struct Actor *self)
 {
-    DODGE_TAKE_OFF(self, 0x58, SPRITE_MARIO, dodge_jump_mario_rise);
+    DODGE_TAKE_OFF(self, 88, SPRITE_MARIO, dodge_jump_mario_rise);
 }
 
 void dodge_jump_luigi_rise(struct Actor *self)
@@ -565,14 +565,14 @@ void heavy_hammer_take(struct Actor *self)
 s32 heavy_jump_luigi_start(struct Actor *self)
 {
     DODGE_JUMP_SETUP(self, gLuigiSoloAttacks, PARTY_LUIGI);
-    DODGE_WIND_UP_FOR(self, SPRITE_LUIGI, 0x30, 2, heavy_jump_luigi_wind_up);
+    DODGE_WIND_UP_FOR(self, SPRITE_LUIGI, 48, 2, heavy_jump_luigi_wind_up);
     return 1;
 }
 
 s32 heavy_jump_mario_start(struct Actor *self)
 {
     DODGE_JUMP_SETUP(self, gMarioSoloAttacks, PARTY_MARIO);
-    DODGE_WIND_UP_FOR(self, SPRITE_MARIO, 0x30, 2, heavy_jump_mario_wind_up);
+    DODGE_WIND_UP_FOR(self, SPRITE_MARIO, 48, 2, heavy_jump_mario_wind_up);
     return 1;
 }
 
@@ -588,12 +588,12 @@ void heavy_jump_mario_wind_up(struct Actor *self)
 
 void heavy_jump_luigi_take_off(struct Actor *self)
 {
-    DODGE_TAKE_OFF_TO(self, 40, 0x90, SPRITE_LUIGI, heavy_jump_luigi_rise);
+    DODGE_TAKE_OFF_TO(self, 40, 144, SPRITE_LUIGI, heavy_jump_luigi_rise);
 }
 
 void heavy_jump_mario_take_off(struct Actor *self)
 {
-    DODGE_TAKE_OFF_TO(self, 40, 0xB0, SPRITE_MARIO, heavy_jump_mario_rise);
+    DODGE_TAKE_OFF_TO(self, 40, 176, SPRITE_MARIO, heavy_jump_mario_rise);
 }
 
 void heavy_jump_luigi_rise(struct Actor *self)
@@ -745,14 +745,14 @@ void light_hammer_take(struct Actor *self)
 s32 light_jump_luigi_start(struct Actor *self)
 {
     DODGE_JUMP_SETUP(self, gLuigiSoloAttacks, PARTY_LUIGI);
-    DODGE_WIND_UP_FOR(self, SPRITE_LUIGI, 0x10, 6, light_jump_luigi_wind_up);
+    DODGE_WIND_UP_FOR(self, SPRITE_LUIGI, 16, 6, light_jump_luigi_wind_up);
     return 1;
 }
 
 s32 light_jump_mario_start(struct Actor *self)
 {
     DODGE_JUMP_SETUP(self, gMarioSoloAttacks, PARTY_MARIO);
-    DODGE_WIND_UP_FOR(self, SPRITE_MARIO, 0x30, 2, light_jump_mario_wind_up);
+    DODGE_WIND_UP_FOR(self, SPRITE_MARIO, 48, 2, light_jump_mario_wind_up);
     return 1;
 }
 
@@ -768,12 +768,12 @@ void light_jump_mario_wind_up(struct Actor *self)
 
 void light_jump_luigi_take_off(struct Actor *self)
 {
-    DODGE_TAKE_OFF_TO(self, 40, 0x25, SPRITE_LUIGI, light_jump_luigi_rise);
+    DODGE_TAKE_OFF_TO(self, 40, 37, SPRITE_LUIGI, light_jump_luigi_rise);
 }
 
 void light_jump_mario_take_off(struct Actor *self)
 {
-    DODGE_TAKE_OFF_TO(self, 36, 0x2C, SPRITE_MARIO, light_jump_mario_rise);
+    DODGE_TAKE_OFF_TO(self, 36, 44, SPRITE_MARIO, light_jump_mario_rise);
 }
 
 void light_jump_luigi_rise(struct Actor *self)

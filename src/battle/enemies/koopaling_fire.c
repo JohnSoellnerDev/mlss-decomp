@@ -43,31 +43,31 @@ void koopaling_fireball_get_ready(struct Actor *obj)
 
     if (type == SPRITE_IGGY)
     {
-        MOUTH_AT(obj, -1, 0x18);
+        MOUTH_AT(obj, -1, 24);
     }
     else if (type == SPRITE_LEMMY)
     {
-        MOUTH_AT(obj, -1, 0x13);
+        MOUTH_AT(obj, -1, 19);
     }
     else if (type == SPRITE_LARRY)
     {
-        MOUTH_AT(obj, -3, 0x13);
+        MOUTH_AT(obj, -3, 19);
     }
     else if (type == SPRITE_WENDY)
     {
-        MOUTH_AT(obj, -2, 0x1A);
+        MOUTH_AT(obj, -2, 26);
     }
     else if (type == SPRITE_ROY)
     {
-        MOUTH_AT(obj, -4, 0x16);
+        MOUTH_AT(obj, -4, 22);
     }
     else if (type == SPRITE_MORTON)
     {
-        MOUTH_AT(obj, -3, 0x16);
+        MOUTH_AT(obj, -3, 22);
     }
     else if (type == SPRITE_LUDWIG)
     {
-        MOUTH_AT(obj, -5, 0x15);
+        MOUTH_AT(obj, -5, 21);
     }
     PLAY_ONCE(obj, KOOPALING_STANDS_STILL);
     obj->state = koopaling_fireball_charge;
@@ -81,7 +81,7 @@ void koopaling_fireball_charge(struct Actor *obj)
         PLAY_LOOP(obj, KOOPALING_GATHERS_FIRE);
         if (obj->part->hp != 0)
         {
-            obj->motionStart = UDIV(PATH_END, 0x3C);
+            obj->motionStart = UDIV(PATH_END, 60);
             obj->progress = 0;
             obj->flags.absTarget = 0;
         }
@@ -227,10 +227,10 @@ void koopaling_fire_turn_back(struct Actor *obj)
     {
         u16 height;
 
-        path_set_end(obj, TO_PIXELS(koopaling->baseX), TO_PIXELS(koopaling->baseY), 0x10, -1);
-        height = 0x10;
+        path_set_end(obj, TO_PIXELS(koopaling->baseX), TO_PIXELS(koopaling->baseY), 16, -1);
+        height = 16;
         obj->arcHeight = height;
-        path_set_jump_speed(obj, 0x600);
+        path_set_jump_speed(obj, FIXED(6));
     }
     obj->state = koopaling_fire_fly_back;
 }

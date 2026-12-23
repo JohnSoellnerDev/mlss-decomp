@@ -194,8 +194,8 @@ struct GameOver *game_over_init(struct GameOver *screen, u8 kind, const u8 *tag,
     screen->cursorSprite = sprite_new(5, SPRITE_SAVE_MENU, 1, -1, -1, -1, -1);
     sprite_set_anim(screen->cursorSprite, 0, -1, NULL, 0);
     sprite_turn_on(screen->cursorSprite);
-    screen->cursorSprite->x = 0x20;
-    screen->cursorSprite->y = screen->cursor * 28 + 0x31;
+    screen->cursorSprite->x = 32;
+    screen->cursorSprite->y = screen->cursor * 28 + 49;
     for (i = screen->flags.hasSave ? 0 : 2; i < 4; i++)
     {
         party = i < 2 ? &screen->save->party : gParty;
@@ -255,10 +255,10 @@ struct GameOver *game_over_init(struct GameOver *screen, u8 kind, const u8 *tag,
     screen->printer = NEW(heap_new(sizeof(struct TextPrinter), 0, gHeapTagGameOverPrinter, 1));
     screen->canvasBuf = NEW(heap_new_array(0x201F, 1, gHeapTagGameOverCanvas, 1));
     screen->canvas = (void *)ALIGN_UP(screen->canvasBuf, 32);
-    text_printer_setup(screen->printer, screen->canvas, 0x10, 0x20, 0, 0, 1, 2, 5, 0);
+    text_printer_setup(screen->printer, screen->canvas, 16, 32, 0, 0, 1, 2, 5, 0);
     if (screen->flags.hasSave)
     {
-        text_set_string(screen->printer, 0, 0x2B, LANG_TEXT(0x110DE4) + 2);
+        text_set_string(screen->printer, 0, 43, LANG_TEXT(0x110DE4) + 2);
         TEXT_PRINT_ALL(screen->printer);
     }
     textId = 0x45;
@@ -271,11 +271,11 @@ struct GameOver *game_over_init(struct GameOver *screen, u8 kind, const u8 *tag,
         if (choice->exit.last)
             break;
         choice++;
-        textId += 0x1A;
+        textId += 26;
     }
     CpuFastCopy(screen->canvas, BG_TILES(0, 0), 0x2000);
     MEM_FILL(0, screen->canvas, 0x1800);
-    text_printer_setup(screen->printer, screen->canvas, 0x20, 0x20, 0, 0, 1, 2, 0xB, 3);
+    text_printer_setup(screen->printer, screen->canvas, 32, 32, 0, 0, 1, 2, 0xB, 3);
     if (screen->flags.hasSave)
     {
         struct SaveRoom *room = &screen->save->room;
@@ -357,7 +357,7 @@ void game_over_update(struct GameOver *screen)
         if (gSys.keys[0].pressed & A_BUTTON)
         {
             screen->timer = FADE_FRAMES;
-            music_set_volume(1, 0, 0x20);
+            music_set_volume(1, 0, 32);
             play_sound(SE_MARIO_CONFIRMS, -1);
             screen->task.state = screen->cursor == 0 ? GAME_OVER_LOAD_SAVE : GAME_OVER_GO_ON;
         }
@@ -389,7 +389,7 @@ void game_over_update(struct GameOver *screen)
             }
             if (prev != screen->cursor)
                 dma_copy_or_queue(screen->canvasBuf + (screen->cursor * 0x80), PLACE_NAME_MAP, 0x80, 0x20, 0);
-            screen->cursorSprite->y = (screen->cursor * 0x1A) + 0x31;
+            screen->cursorSprite->y = (screen->cursor * 26) + 49;
         }
         break;
 

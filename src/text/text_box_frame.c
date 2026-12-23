@@ -62,7 +62,7 @@ void text_box_draw_speech_frame(struct TextLayer *layer, u32 target, s16 x, s16 
     LOAD_TILE(2, 9);
     DRAW_TILES(target, buf, x + (w - 3) * 8, y + 4, stride, 3);
 
-    REPEAT_TILE_RIGHT(target, buf, 0x18, y + 4, stride, w - 5);
+    REPEAT_TILE_RIGHT(target, buf, 24, y + 4, stride, w - 5);
 
     LOAD_TILE(0, 10);
     LOAD_TILE(1, 11);
@@ -74,7 +74,7 @@ void text_box_draw_speech_frame(struct TextLayer *layer, u32 target, s16 x, s16 
     LOAD_TILE(2, 13);
     DRAW_TILES(target, buf, x + (w - 3) * 8, y + (h - 1) * 8 - 4, stride, 3);
 
-    REPEAT_TILE_RIGHT(target, buf, 0x18, y + (h - 1) * 8 - 4, stride, w - 5);
+    REPEAT_TILE_RIGHT(target, buf, 24, y + (h - 1) * 8 - 4, stride, w - 5);
 
     LOAD_TILE(0, 4);
     REPEAT_TILE_DOWN(target, buf, x, y + 0xC, stride, h - 3);
@@ -168,7 +168,7 @@ void text_box_draw_plaque_frame(struct TextLayer *layer, u32 target, s16 x, s16 
     LOAD_TILE(1, 38);
     DRAW_TILES(target, buf, x + (w - 2) * 8, y, stride, 2);
 
-    REPEAT_TILE_RIGHT(target, buf, 0x10, y, stride, w - 3);
+    REPEAT_TILE_RIGHT(target, buf, 16, y, stride, w - 3);
 
     LOAD_TILE(0, 42);
     LOAD_TILE(1, 43);
@@ -178,7 +178,7 @@ void text_box_draw_plaque_frame(struct TextLayer *layer, u32 target, s16 x, s16 
     LOAD_TILE(1, 44);
     DRAW_TILES(target, buf, x + (w - 2) * 8, y + (h - 1) * 8, stride, 2);
 
-    REPEAT_TILE_RIGHT(target, buf, 0x10, y + (h - 1) * 8, stride, w - 3);
+    REPEAT_TILE_RIGHT(target, buf, 16, y + (h - 1) * 8, stride, w - 3);
 
     LOAD_TILE(0, 39);
     REPEAT_TILE_DOWN(target, buf, x, y + 8, stride, h - 2);

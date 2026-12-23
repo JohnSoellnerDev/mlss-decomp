@@ -78,10 +78,10 @@ s32 unpack_to(const u8 *src, void *dst, u32 direct);
 /* The two texts, in tiles: the box with the menu and the name of the slot's area */
 #define TEXT_BOX_WIDTH 11
 #define TEXT_BOX_HEIGHT 11
-#define TEXT_BOX_SIZE (TEXT_BOX_WIDTH * TEXT_BOX_HEIGHT * 0x20)
+#define TEXT_BOX_SIZE (TEXT_BOX_WIDTH * TEXT_BOX_HEIGHT * 32)
 #define AREA_NAME_WIDTH 23
 #define AREA_NAME_HEIGHT 3
-#define AREA_NAME_SIZE (AREA_NAME_WIDTH * AREA_NAME_HEIGHT * 0x20)
+#define AREA_NAME_SIZE (AREA_NAME_WIDTH * AREA_NAME_HEIGHT * 32)
 
 /* The selected save slot, from gSaveSlotCtl. */
 #define CUR_SAVE_SLOT (gSaveSlotCtl.bits.slot)

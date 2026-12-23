@@ -50,7 +50,7 @@ void mario_hand_walk(struct Actor *self)
     play_sound(SE_BRO_RUN, -1);
     if (ACTOR_ACTIVE(mario))
     {
-        path_set_end(mario, AIM_X(target) - 0x20, AIM_Y(target), 0, -1);
+        path_set_end(mario, AIM_X(target) - 32, AIM_Y(target), 0, -1);
         path_set_speed(mario, FIXED(3));
     }
     HERO_WALK(mario);
@@ -88,8 +88,8 @@ void mario_hand_charge(struct Actor *self)
     path_advance_flagged(mario);
     node = mario->link.heroNode;
     sprite_show(node);
-    node->x = mario->sprite->x + 0x14;
-    node->y = mario->sprite->y - 0xE;
+    node->x = mario->sprite->x + 20;
+    node->y = mario->sprite->y - 14;
     node->depth = mario->sprite->depth - 1;
     if (mario->progress < pressEnd)
         mario->flags.absTarget = 0;
@@ -101,7 +101,7 @@ void mario_hand_charge(struct Actor *self)
     spr = mario->link.heroNode;
     sprite_set_anim(spr, HAND_LIGHT_FULL, -1, NULL, 0);
     spr->flags.mode = ANIM_LOOP;
-    HERO_START_PATH(mario, 0x78);
+    HERO_START_PATH(mario, 120);
     SET_TIMING_RESULT(mario, TIMING_PENDING);
     self->state = mario_hand_charged;
 }
@@ -120,8 +120,8 @@ void mario_hand_charged(struct Actor *self)
     path_advance_flagged(mario);
     node = mario->link.heroNode;
     sprite_show(node);
-    node->x = mario->sprite->x + 0x14;
-    node->y = mario->sprite->y - 0xE;
+    node->x = mario->sprite->x + 20;
+    node->y = mario->sprite->y - 14;
     node->depth = mario->sprite->depth - 1;
     if (mario->progress < pressEnd)
         mario->flags.absTarget = 0;
@@ -149,7 +149,7 @@ void mario_hand_weak_rest(struct Actor *self)
 
     if (mario->sprite->flags.animDone)
     {
-        HERO_START_PATH(mario, 0xF);
+        HERO_START_PATH(mario, 15);
         self->state = mario_hand_weak_end;
     }
 }
@@ -197,7 +197,7 @@ void mario_hand_good_rest(struct Actor *self)
 
     if (mario->sprite->flags.animDone)
     {
-        HERO_START_PATH(mario, 0x12);
+        HERO_START_PATH(mario, 18);
         self->state = mario_hand_good_end;
     }
 }
@@ -283,7 +283,7 @@ void luigi_hand_walk(struct Actor *self)
     play_sound(SE_BRO_RUN, -1);
     if (ACTOR_ACTIVE(luigi))
     {
-        path_set_end(luigi, AIM_X(target) - 0x20, AIM_Y(target), 0, -1);
+        path_set_end(luigi, AIM_X(target) - 32, AIM_Y(target), 0, -1);
         path_set_speed(luigi, FIXED(3));
     }
     HERO_WALK(luigi);
@@ -320,8 +320,8 @@ void luigi_hand_charge(struct Actor *self)
     path_advance_flagged(luigi);
     node = luigi->link.heroNode;
     sprite_show(node);
-    node->x = luigi->sprite->x + 0x14;
-    node->y = luigi->sprite->y - 0xE;
+    node->x = luigi->sprite->x + 20;
+    node->y = luigi->sprite->y - 14;
     node->depth = luigi->sprite->depth - 1;
     if (luigi->progress < pressEnd)
         luigi->flags.absTarget = 0;
@@ -334,7 +334,7 @@ void luigi_hand_charge(struct Actor *self)
 
     sprite_set_anim(rec, HAND_LIGHT_FULL, -1, NULL, 0);
     rec->flags.mode = ANIM_LOOP;
-    HERO_START_PATH(luigi, 0x78);
+    HERO_START_PATH(luigi, 120);
     SET_TIMING_RESULT(luigi, TIMING_PENDING);
     self->state = luigi_hand_charged;
 }
@@ -352,8 +352,8 @@ void luigi_hand_charged(struct Actor *self)
     path_advance_flagged(luigi);
     node = luigi->link.heroNode;
     sprite_show(node);
-    node->x = luigi->sprite->x + 0x14;
-    node->y = luigi->sprite->y - 0xE;
+    node->x = luigi->sprite->x + 20;
+    node->y = luigi->sprite->y - 14;
     node->depth = luigi->sprite->depth - 1;
     if (luigi->progress < pressEnd)
         luigi->flags.absTarget = 0;
@@ -383,7 +383,7 @@ void luigi_hand_weak_rest(struct Actor *self)
 
     if (luigi->sprite->flags.animDone)
     {
-        HERO_START_PATH(luigi, 0xF);
+        HERO_START_PATH(luigi, 15);
         self->state = luigi_hand_weak_end;
     }
 }
@@ -432,7 +432,7 @@ void luigi_hand_good_rest(struct Actor *self)
 
     if (luigi->sprite->flags.animDone)
     {
-        HERO_START_PATH(luigi, 0x12);
+        HERO_START_PATH(luigi, 18);
         self->state = luigi_hand_good_end;
     }
 }

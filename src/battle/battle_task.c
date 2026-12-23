@@ -142,7 +142,7 @@ void battle_init(void)
     gWorld->background = params->background;
     gWorld->opening = params->opening;
     gWorld->status.luigiLeads = params->luigiLeads;
-    sprites_init(0x400, 0, 0, 0xAA);
+    sprites_init(0x400, 0, 0, 170);
     gObjLists.mode |= 1;
     gObjLists.mode |= 2;
 }

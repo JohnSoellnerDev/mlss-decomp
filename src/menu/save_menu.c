@@ -374,7 +374,7 @@ void save_menu_update(struct SaveMenu *obj)
             LOAD_TILE_MAP(obj, obj->maps[i], keys[i]);
         }
         LOAD_TILE_MAP(obj, obj->maps[2], keys[1]);
-        fill_tile_rect((u16 *)(obj->maps[2] + VRAM), 0xA8, 0x40, 5, 7, 0, 0);
+        fill_tile_rect((u16 *)(obj->maps[2] + VRAM), 168, 64, 5, 7, 0, 0);
         obj->task.state = SAVE_MENU_SET_DISPLAY;
         break;
     }
@@ -541,7 +541,7 @@ void save_menu_update(struct SaveMenu *obj)
         }
         else
         {
-            if (++obj->timer <= 0x2A)
+            if (++obj->timer <= 42)
                 break;
             obj->timer = SAVE_TIMER_WRITING;
             sound_dma_reset();
@@ -559,7 +559,7 @@ void save_menu_update(struct SaveMenu *obj)
             gSys.soundOn = 1;
         else if (obj->timer == 10)
             music_resume_players(obj->songMask, obj->songs, 0x7F);
-        if (++obj->timer <= 0xB4)
+        if (++obj->timer <= 180)
             break;
         if (!(obj->keys->pressed & (A_BUTTON | B_BUTTON)))
             break;
@@ -713,7 +713,7 @@ bool save_menu_input(struct SaveMenu *menu)
                 }
                 menu->choice = 0x80;
                 menu->timer = 1;
-                menu->songMask = music_fade_out_players(menu->songs, 0x1E);
+                menu->songMask = music_fade_out_players(menu->songs, 30);
                 sprite_turn_off(menu->cursor);
                 menu->saving = 2;
                 SAVE_MENU_REDRAW(menu, REDRAW_BOX);
@@ -750,7 +750,7 @@ bool save_menu_input(struct SaveMenu *menu)
                 }
                 else
                 {
-                    menu->writer->x = menu->newNameWidth + 0x28;
+                    menu->writer->x = menu->newNameWidth + 40;
                     menu->nameStep = NAME_WRITER_COMES;
                     menu->nameReady = 1;
                 }
@@ -852,7 +852,7 @@ void save_menu_make_sprites(struct SaveMenu *obj)
     obj->cursor = sprite_new(5, SPRITE_SAVE_MENU, 0, -1, -1, -1, -1);
     sprite_set_anim(obj->cursor, 0, -1, NULL, 0);
     sprite_turn_on(obj->cursor);
-    obj->cursor->x = 0x24;
+    obj->cursor->x = 36;
     obj->cursor->y = obj->rowY[obj->row];
     SPRITE_SET_PRIORITIES(obj->cursor, 0);
     obj->cursor->depth = MENU_SPRITE_DEPTH;
@@ -1033,7 +1033,7 @@ void save_menu_draw_text(struct SaveMenu *view)
                     {
                         text_printer_setup(&view->printers[0], view->boxTiles, TEXT_BOX_WIDTH, 0, 0, 0, 0, 2,
                                            5, 4);
-                        text_set_string(&view->printers[0], 0, 0xB, tbl[SAVE_MENU_TEXT_SAVING]);
+                        text_set_string(&view->printers[0], 0, 11, tbl[SAVE_MENU_TEXT_SAVING]);
                     }
                     i = view->textPos;
                     for (;;)
@@ -1054,18 +1054,18 @@ void save_menu_draw_text(struct SaveMenu *view)
             else if (view->row & SAVE_MENU_CONFIRM)
             {
                 text_printer_setup(&view->printers[0], view->boxTiles, TEXT_BOX_WIDTH, 0, 0, 0, 0, 2, 5, 4);
-                text_set_string(&view->printers[0], 0, 0xB, QUESTION_TEXT(view, tbl));
+                text_set_string(&view->printers[0], 0, 11, QUESTION_TEXT(view, tbl));
                 PRINT_TRACK(&view->printers[0], QUESTION_TEXT(view, tbl))
-                draw_text(view->boxTiles, TEXT_BOX_WIDTH, 0, 0x32, tbl[SAVE_MENU_TEXT_YES], 5);
-                draw_text(view->boxTiles, TEXT_BOX_WIDTH, 0, 0x3F, tbl[SAVE_MENU_TEXT_NO], 5);
+                draw_text(view->boxTiles, TEXT_BOX_WIDTH, 0, 50, tbl[SAVE_MENU_TEXT_YES], 5);
+                draw_text(view->boxTiles, TEXT_BOX_WIDTH, 0, 63, tbl[SAVE_MENU_TEXT_NO], 5);
             }
             else
             {
                 s32 lines = 0;
 
                 BOX_PRINT_ROW(view, SAVE_MENU_ROW_SAVE, 0xB, tbl, lines)
-                BOX_PRINT_ROW(view, SAVE_MENU_ROW_TITLE, lines * 13 + 0x18, tbl, lines)
-                BOX_PRINT_ROW(view, SAVE_MENU_ROW_BACK, lines * 13 + 0x25, tbl, lines)
+                BOX_PRINT_ROW(view, SAVE_MENU_ROW_TITLE, lines * 13 + 24, tbl, lines)
+                BOX_PRINT_ROW(view, SAVE_MENU_ROW_BACK, lines * 13 + 37, tbl, lines)
             }
             if (view->textPos == 0)
                 MEM_COPY(view->boxTiles, view->boxTiles - TEXT_VRAM_BASE(view), TEXT_BOX_SIZE);
@@ -1109,11 +1109,11 @@ void save_menu_draw_text(struct SaveMenu *view)
     {
         view->boxTiles = (u8 *)tile_heap_alloc(view->tileHeap, TEXT_BOX_SIZE) + TEXT_VRAM_BASE(view);
         MEM_FILL(0, view->boxTiles, TEXT_BOX_SIZE);
-        fill_tile_rect(view->map, 0x20, 0x20, TEXT_BOX_WIDTH, TEXT_BOX_HEIGHT,
+        fill_tile_rect(view->map, 32, 32, TEXT_BOX_WIDTH, TEXT_BOX_HEIGHT,
                        vram_tile_index((u32)(view->boxTiles - TEXT_VRAM_BASE(view))) | 0xE000, 1);
         view->areaTiles = (u8 *)tile_heap_alloc(view->tileHeap, AREA_NAME_SIZE) + TEXT_VRAM_BASE(view);
         MEM_FILL(0, view->areaTiles, AREA_NAME_SIZE);
-        fill_tile_rect(view->map, 0x20, 0x78, AREA_NAME_WIDTH, 3,
+        fill_tile_rect(view->map, 32, 120, AREA_NAME_WIDTH, 3,
                        vram_tile_index((u32)(view->areaTiles - TEXT_VRAM_BASE(view))) | 0xE000, 1);
     }
 
@@ -1161,7 +1161,7 @@ void save_menu_step_name(struct SaveMenu *view)
         break;
 
     case NAME_WRITE:
-        if (view->writer->x < view->newNameWidth + 0x28)
+        if (view->writer->x < view->newNameWidth + 40)
         {
             view->writer->x += 1;
             if (view->writer->x < view->newNameWidth + NAME_X)
@@ -1171,7 +1171,7 @@ void save_menu_step_name(struct SaveMenu *view)
             break;
         }
         view->nameWritten = 1;
-        view->writer->x = view->newNameWidth + 0x28;
+        view->writer->x = view->newNameWidth + 40;
         if (view->timer != 0)
         {
             view->nameStep = NAME_WRITER_RESTS;

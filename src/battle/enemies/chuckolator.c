@@ -90,7 +90,7 @@ void chuckolator_wave_walk(struct Actor *obj)
     {
         PLAY(obj, CHUCKOLATOR_WALKS);
         MOVE_TO(obj, obj->target->part->homeX + PIXELS(80), obj->target->part->homeY, obj->baseZ, FIXED(1));
-        obj->timer = 0xA;
+        obj->timer = 10;
         obj->state = chuckolator_wave_walk_on;
     }
 }
@@ -219,7 +219,7 @@ void chuckolator_charge_approach(struct Actor *obj)
     {
         PLAY(obj, CHUCKOLATOR_BARE_WALKS);
         MOVE_TO(obj, obj->target->part->homeX + PIXELS(64), obj->target->part->homeY, obj->baseZ, FIXED(1));
-        obj->timer = 0xA;
+        obj->timer = 10;
         play_sound(SE_ENEMY_CHARGE, -1);
         obj->state = chuckolator_charge_walk;
     }
@@ -227,11 +227,11 @@ void chuckolator_charge_approach(struct Actor *obj)
 
 void chuckolator_charge_walk(struct Actor *obj)
 {
-    TRAIL_EFFECT(obj, EFFECT_CHUCKOLATOR_STEP, 0xA);
+    TRAIL_EFFECT(obj, EFFECT_CHUCKOLATOR_STEP, 10);
     if (obj->motionLeft == 0)
     {
         sound_stop_song(SE_ENEMY_CHARGE);
-        obj->timer = 0x14;
+        obj->timer = 20;
         obj->state = chuckolator_charge_strike;
     }
 }
@@ -253,10 +253,10 @@ void chuckolator_charge_strike(struct Actor *obj)
 
 void chuckolator_charge_slide(struct Actor *obj)
 {
-    TRAIL_EFFECT(obj, EFFECT_CHUCKOLATOR_STEP, 0xA);
+    TRAIL_EFFECT(obj, EFFECT_CHUCKOLATOR_STEP, 10);
     if (obj->motionLeft == 0)
     {
-        obj->timer = 0x14;
+        obj->timer = 20;
         obj->state = chuckolator_charge_go_home;
     }
 }
@@ -267,7 +267,7 @@ void chuckolator_charge_go_home(struct Actor *obj)
     {
         PLAY(obj, CHUCKOLATOR_BARE_WALKS_HOME);
         MOVE_TO(obj, obj->part->homeX, obj->part->homeY, obj->baseZ, FIXED(4));
-        obj->timer = 0xA;
+        obj->timer = 10;
         obj->state = chuckolator_charge_walk_home;
     }
 }
@@ -279,7 +279,7 @@ s32 chuckolator_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face
     if (missed != 0)
         return missed;
     PLAY(obj, CHUCKOLATOR_IS_HIT);
-    obj->timer = 0x14;
+    obj->timer = 20;
     obj->motionLeft = missed;
     obj->state = chuckolator_charge_go_home;
     return CONTACT_PARRIED;
@@ -290,14 +290,14 @@ s32 chuckolator_charge_touch(struct Actor *obj, struct Actor *partner, s32 face)
     enemy_attack_hit(obj, obj->target, FACE_UNKNOWN);
     PLAY(obj, CHUCKOLATOR_BARE_WALKS_HOME);
     MOVE_TO(obj, obj->part->homeX, obj->part->homeY, obj->baseZ, FIXED(4));
-    obj->timer = 0xA;
+    obj->timer = 10;
     obj->state = chuckolator_charge_walk_home;
     return 0;
 }
 
 void chuckolator_charge_walk_home(struct Actor *obj)
 {
-    TRAIL_EFFECT(obj, EFFECT_CHUCKOLATOR_STEP_BACK, 0xA);
+    TRAIL_EFFECT(obj, EFFECT_CHUCKOLATOR_STEP_BACK, 10);
     if (obj->motionLeft == 0)
     {
         PLAY(obj, CHUCKOLATOR_STANDS);

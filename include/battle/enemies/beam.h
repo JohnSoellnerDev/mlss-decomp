@@ -65,7 +65,7 @@ enum BeamAction
         flame->state = burnState;                                                                \
         flame->timer = 6;                                                                        \
         (obj)->child = flame;                                                                    \
-        (obj)->timer = 0x10;                                                                     \
+        (obj)->timer = 16;                                                                       \
     }
 
 /* The nodes of a beam, all at its start */
@@ -156,9 +156,9 @@ static inline void beam_set_affine(struct Actor *obj, s32 dirCos, s32 dirSin)
                                                                                              \
             for (node = ACTOR_NODE(obj), odd = 1; node != NULL; node = node->next, odd += 2) \
             {                                                                                \
-                node->x = startX + DIV(ofsX * odd, 0x1A);                                    \
-                node->y = startY + DIV(ofsY * odd, 0x1A);                                    \
-                node->z = startH + DIV(ofsH * odd, 0x1A);                                    \
+                node->x = startX + DIV(ofsX * odd, 26);                                      \
+                node->y = startY + DIV(ofsY * odd, 26);                                      \
+                node->z = startH + DIV(ofsH * odd, 26);                                      \
             }                                                                                \
         }                                                                                    \
         else                                                                                 \

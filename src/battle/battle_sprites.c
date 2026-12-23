@@ -210,8 +210,8 @@ void battle_update_sprites(void)
             continue;
         if (node->node != 0)
         {
-            spr->x = 0x78;
-            node->sprite->y = 0x50;
+            spr->x = 120;
+            node->sprite->y = 80;
             continue;
         }
         owner = node->part;
@@ -376,8 +376,8 @@ void model_tasks_step(void)
         {
             if (timer >= 0 || !sprite->flags.animDone)
             {
-                sprite->x = 0x78;
-                sprite->y = 0x50;
+                sprite->x = 120;
+                sprite->y = 80;
                 if (sprite->flags.hidden)
                 {
                     sprite_show(sprite);
@@ -701,7 +701,7 @@ void sprite_palette_anim_start(struct TaskNode *task)
     while ((gWorld->paletteAnims >> freeSlot) & 1)
         freeSlot++;
     gWorld->paletteAnims |= 1 << freeSlot;
-    palette_anim_start(gWorld->fader, freeSlot, entryKey, palIndex + 0x10, ALL_PALETTES, ALL_PALETTES);
+    palette_anim_start(gWorld->fader, freeSlot, entryKey, palIndex + 16, ALL_PALETTES, ALL_PALETTES);
     task->fn = NULL;
 }
 
@@ -739,7 +739,7 @@ void sprite_palette_anim_replace(struct TaskNode *task)
             gWorld->fader->slots[i].kind.state != 0)
         {
             palette_anim_stop(gWorld->fader, i, 0);
-            palette_anim_start(gWorld->fader, i, key, palIndex + 0x10, ALL_PALETTES, ALL_PALETTES);
+            palette_anim_start(gWorld->fader, i, key, palIndex + 16, ALL_PALETTES, ALL_PALETTES);
             task->fn = NULL;
             return;
         }
@@ -748,7 +748,7 @@ void sprite_palette_anim_replace(struct TaskNode *task)
     while ((gWorld->paletteAnims >> freeSlot) & 1)
         freeSlot++;
     gWorld->paletteAnims |= 1 << freeSlot;
-    palette_anim_start(gWorld->fader, freeSlot, key, palIndex + 0x10, ALL_PALETTES, ALL_PALETTES);
+    palette_anim_start(gWorld->fader, freeSlot, key, palIndex + 16, ALL_PALETTES, ALL_PALETTES);
     task->fn = NULL;
 }
 
@@ -1203,7 +1203,7 @@ void oam_rows_draw(union OamCursor *cursor, u32 count, s32 x, s32 y, u32 zBits, 
     u16 *row;
     u16 coord;
 
-    if (x < -0x40 || y < -0x40 || x > 0x130 || y > 0xE0)
+    if (x < -0x40 || y < -0x40 || x > 0x130 || y > 224)
         return;
     row = gWorkBuf->oamRows[0];
     if (flipX == 0)

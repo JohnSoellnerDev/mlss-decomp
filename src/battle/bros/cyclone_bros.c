@@ -45,12 +45,12 @@ void cyclone_bros_line_up(struct Actor *self)
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    luigi->drawDepth = mario->drawDepth - 0x10;
+    luigi->drawDepth = mario->drawDepth - 16;
     play_sound(SE_BRO_HURRY, -1);
 
     if (ACTOR_ACTIVE(mario))
     {
-        AIM_NEAR_HOME(mario, 8, 0x10);
+        AIM_NEAR_HOME(mario, 8, 16);
         path_set_speed(mario, FIXED(2));
     }
     HERO_PLAY_LOOP(mario, KNOCKBACK_SPIN_OVER, SPRITE_MARIO_KNOCKBACK);
@@ -62,7 +62,7 @@ void cyclone_bros_line_up(struct Actor *self)
 
     if (ACTOR_ACTIVE(luigi))
     {
-        AIM_NEAR_HOME(luigi, -10, -0x10);
+        AIM_NEAR_HOME(luigi, -10, -16);
         path_set_speed(luigi, FIXED(2));
     }
     HERO_PLAY_LOOP(luigi, KNOCKBACK_SPIN_OVER, SPRITE_LUIGI_KNOCKBACK);
@@ -76,7 +76,7 @@ void cyclone_bros_wait_mario(struct Actor *self)
 
     if (mario->state == 0)
     {
-        HERO_START_PATH(luigi, 0x10);
+        HERO_START_PATH(luigi, 16);
         self->state = cyclone_bros_get_ready;
     }
 }
@@ -125,8 +125,8 @@ void cyclone_bros_hammer_mario(struct Actor *self)
     pressStart = 0;
     path_advance_flagged(luigi);
 
-    TIMED_PRESS(luigi, pressStart, 40, pressStart, pressEnd, luigi, B_BUTTON, 0, 0x14, WORD_OK, 0, -0x28,
-                mario, luigi, target);
+    TIMED_PRESS(luigi, pressStart, 40, pressStart, pressEnd, luigi, B_BUTTON, 0, 20, WORD_OK, 0, -40, mario,
+                luigi, target);
     ON_GOOD_PRESS(luigi, pressStart, pressEnd, cyclone_bros_strike)
 
     if (!luigi->flags.arrived)
@@ -179,7 +179,7 @@ void cyclone_bros_missed_push(struct Actor *self)
         effect_spawn_at(EFFECT_NONE, POS_PX(mario), mario);
         if (ACTOR_ACTIVE(mario))
         {
-            path_set_end(mario, AIM_X(target) - 0xA, AIM_Y(target), TO_PIXELS(target->baseZ), -1);
+            path_set_end(mario, AIM_X(target) - 10, AIM_Y(target), TO_PIXELS(target->baseZ), -1);
             path_set_speed(mario, FIXED(4));
         }
         HERO_PLAY_LOOP(mario, MARIO_KNOCKBACK_STAGGER, SPRITE_MARIO_KNOCKBACK);
@@ -220,7 +220,7 @@ void cyclone_bros_missed_recoil(struct Actor *self)
         {
             if (ACTOR_ACTIVE(mario))
             {
-                path_set_end(mario, AIM_X(mario) - 0x3A, AIM_Y(mario), 0, -1);
+                path_set_end(mario, AIM_X(mario) - 58, AIM_Y(mario), 0, -1);
                 SET_JUMP_ARC(mario, TO_PIXELS(mario->baseZ) + 8, FIXED(5));
             }
             SET_TIMING_RESULT(mario, TIMING_PENDING);
@@ -300,7 +300,7 @@ void cyclone_bros_flatten(struct Actor *self)
         if (ACTOR_ACTIVE(luigi))
         {
             path_set_end(luigi, AIM_X(mario), AIM_Y(mario), 6, -1);
-            SET_JUMP_ARC(luigi, 0x3C, FIXED(3.6));
+            SET_JUMP_ARC(luigi, 60, FIXED(3.6));
         }
         HERO_PLAY_LOOP(luigi, HAMMER_WAIT, SPRITE_LUIGI_HAMMER);
         mario->sprite->scaleY = 0x100;
@@ -339,7 +339,7 @@ void cyclone_bros_wind_up(struct Actor *self)
     path_step(luigi);
 
     if (luigi->posZ < luigi->baseZ && TO_PIXELS(luigi->posZ) < 0x10)
-        mario->sprite->scaleY = DIV(luigi->posZ, 0x10);
+        mario->sprite->scaleY = DIV(luigi->posZ, 16);
 
     if (luigi->progress < pressEnd)
         luigi->flags.absTarget = 0;
@@ -363,7 +363,7 @@ void cyclone_bros_wind_up(struct Actor *self)
         SET_TIMING_RESULT(luigi, TIMING_PENDING);
         if (gWorld->turnFlags.brosLevel == 0)
         {
-            limit = 3 - DIV(0x3C, mario->work.press.hits + 0x14);
+            limit = 3 - DIV(0x3C, mario->work.press.hits + 20);
             if (limit > 3)
                 limit = 3;
             firstMark = TURNS_FAST(3);
@@ -371,7 +371,7 @@ void cyclone_bros_wind_up(struct Actor *self)
         }
         else if (gWorld->turnFlags.brosLevel == 1)
         {
-            limit = 10 - DIV(200, mario->work.press.hits + 0x14);
+            limit = 10 - DIV(200, mario->work.press.hits + 20);
             if (limit > 6)
                 limit = 6;
             firstMark = TURNS_FAST(6);
@@ -388,7 +388,7 @@ void cyclone_bros_wind_up(struct Actor *self)
         if (mario->work.press.stage < limit + 1)
         {
             mario->work.press.stage++;
-            battle_word_show(WORD_GOOD, mario, 0x16, -0x18);
+            battle_word_show(WORD_GOOD, mario, 22, -24);
             if (mario->work.press.stage == firstMark + 1)
             {
                 effect_spawn_at(EFFECT_BOUNCE, POS_PX(mario), mario);
@@ -506,7 +506,7 @@ void cyclone_bros_spin(struct Actor *self)
     }
     if (mario->work.press.stage <= 0)
         target->part->battleFlags.staysUp = 1;
-    battle_word_show(WORD_GREAT, luigi, 0, -0x30);
+    battle_word_show(WORD_GREAT, luigi, 0, -48);
     HIT_TARGET(mario, target,
                HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_SECOND | HIT_STEP(1) | HIT_PIERCES |
                    HIT_REACHES | HIT_POPUP_ON_BODY);
@@ -545,7 +545,7 @@ void cyclone_bros_spin(struct Actor *self)
         mario->work.press.hits = 40;
         mario->work.vars[1] = cyclone_bros_target_keys(luigi);
         if (mario->work.vars[1] != 0)
-            bros_dim_background(0x4C, 0xC);
+            bros_dim_background(76, 12);
         self->state = cyclone_bros_pick_next;
     }
 }
@@ -557,7 +557,7 @@ void cyclone_bros_pick_next(struct Actor *self)
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     if (mario->work.vars[1] != 0)
-        hero_show_button(luigi, mario->work.vars[1], 0, -0x30, BUTTON_TAP);
+        hero_show_button(luigi, mario->work.vars[1], 0, -48, BUTTON_TAP);
     mario->u.dx = mario->u.dx * 0xE6 / 0x100;
     mario->dy = mario->dy * 0xE6 / 0x100;
     mario->posX += mario->u.dx;
@@ -637,12 +637,12 @@ void cyclone_bros_dizzy(struct Actor *self)
         {
             PRESS_SLOW_DOWN(luigi, pressStart, 20, mario, luigi, target);
 
-            PRESS_WINDOW_SHOWN(luigi, pressStart, pressEnd, luigi, PRESS_KEY_B_OR_BOTH, B_BUTTON, -0x18,
-                               -0x30, WORD_ADVANCE, -0x2B, -0x28, mario, luigi, target);
+            PRESS_WINDOW_SHOWN(luigi, pressStart, pressEnd, luigi, PRESS_KEY_B_OR_BOTH, B_BUTTON, -0x18, -48,
+                               WORD_ADVANCE, -0x2B, -40, mario, luigi, target);
 
             if (TIMING_RESULT(luigi) == TIMING_PENDING)
             {
-                PRESS_MISSED(luigi, pressEnd, luigi, PRESS_KEY_B_OR_BOTH, -0x2B, -0x28, mario, luigi, target);
+                PRESS_MISSED(luigi, pressEnd, luigi, PRESS_KEY_B_OR_BOTH, -43, -40, mario, luigi, target);
             }
         }
         ON_GOOD_PRESS(luigi, pressStart, pressEnd, cyclone_adv_start)
@@ -659,8 +659,8 @@ void cyclone_bros_dizzy(struct Actor *self)
         play_sound(SE_BRO_JUMP, -1);
         if (ACTOR_ACTIVE(luigi))
         {
-            path_set_end(luigi, AIM_X(luigi) - 0x32, AIM_Y(luigi) + 0x14, 0, -1);
-            SET_JUMP_ARC(luigi, 0x28, FIXED(5));
+            path_set_end(luigi, AIM_X(luigi) - 50, AIM_Y(luigi) + 20, 0, -1);
+            SET_JUMP_ARC(luigi, 40, FIXED(5));
         }
         HERO_ACT_ONCE(luigi, HERO_FALL);
         self->state = cyclone_bros_luigi_fall;
@@ -709,7 +709,7 @@ void cyclone_bros_mario_drop(struct Actor *self)
         if (ACTOR_ACTIVE(mario))
         {
             path_set_end(mario, AIM_X(mario) - 30, AIM_Y(mario) - 10, 0, -1);
-            SET_JUMP_ARC(mario, 0x24, FIXED(4.5));
+            SET_JUMP_ARC(mario, 36, FIXED(4.5));
         }
         HERO_PLAY_LOOP(mario, CYCLONE_SPIN, SPRITE_MARIO_CYCLONE);
         self->state = cyclone_bros_mario_land;
@@ -902,8 +902,8 @@ void cyclone_adv_swing(struct Actor *self)
     pressEnd = PATH_END;
     path_advance_flagged(luigi);
 
-    TIMED_PRESS(luigi, pressStart, 20, pressStart, pressEnd, mario, A_BUTTON, -0x1C, -0xC, WORD_GREAT, -0x28,
-                -0x18, mario, luigi, target);
+    TIMED_PRESS(luigi, pressStart, 20, pressStart, pressEnd, mario, A_BUTTON, -28, -12, WORD_GREAT, -40, -24,
+                mario, luigi, target);
     ON_GOOD_PRESS(luigi, pressStart, pressEnd, cyclone_adv_good_swing)
 
     if (luigi->flags.arrived)
@@ -911,7 +911,7 @@ void cyclone_adv_swing(struct Actor *self)
         play_sound(SE_MISS, -1);
         HERO_PLAY_ONCE(mario, CYCLONE_POUND_BREAK, SPRITE_MARIO_CYCLONE);
         HERO_PLAY_ONCE(luigi, CYCLONE_POUND_BREAK, SPRITE_LUIGI_CYCLONE);
-        HERO_START_PATH(luigi, 0x10);
+        HERO_START_PATH(luigi, 16);
         self->state = cyclone_adv_weak_hit;
     }
 }
@@ -929,7 +929,7 @@ void cyclone_adv_weak_hit(struct Actor *self)
         HIT_TARGET(luigi, target,
                    HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_SECOND | HIT_STEP(2) | HIT_AS_HAMMER |
                        HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
-        SPAWN_HIT_EFFECT_AT(0x71F, target, 0, 0x10);
+        SPAWN_HIT_EFFECT_AT(0x71F, target, 0, 16);
         HERO_START_PATH(luigi, 20);
         self->state = cyclone_adv_weak_return;
     }
@@ -975,7 +975,7 @@ void cyclone_adv_good_hit(struct Actor *self)
     {
         play_sound(SE_BUMP, -1);
         target->part->battleFlags.staysUp = 0;
-        SET_HIT_STATUS(luigi, 0x50, FIXED(1));
+        SET_HIT_STATUS(luigi, 80, FIXED(1));
         bro_attack_hit(luigi, target, 0, 0,
                        HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_SECOND | HIT_STEP(3) | HIT_AS_HAMMER |
                            HIT_PIERCES | HIT_REACHES | HIT_DOWNS | HIT_POPUP_ON_BODY);
@@ -988,7 +988,7 @@ void cyclone_adv_good_hit(struct Actor *self)
 
             effectId = 0x2F6F;
             if (kind == 0)
-                effectId -= 0xDC;
+                effectId -= 220;
             effect_spawn_at(effectId, x, y, 0, target);
         }
         HERO_START_PATH(luigi, 20);

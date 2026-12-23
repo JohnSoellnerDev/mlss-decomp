@@ -148,7 +148,7 @@ struct TaskNode *number_popup(u32 value, s32 x, s32 y, s32 z, s32 side, s32 kind
     node->out = out;
     node->x = PIXELS(x + 8);
     node->vx = FIXED(1);
-    node->y = PIXELS(y - 0x10);
+    node->y = PIXELS(y - 16);
     node->vy = -FIXED(2.4);
     node->kind = kind;
     node->life = 14;
@@ -282,7 +282,7 @@ struct TaskNode *heal_popup_spawn(u32 digit, s32 x, s32 y, s32 z, u32 flag)
     node->x = PIXELS(node->x);
     node->y = PIXELS(y);
     node->vy = -FIXED(1);
-    node->life = 0xA;
+    node->life = 10;
     task->obj = (u8 *)to_bcd(digit);
     task->data = node;
     return task;
@@ -645,10 +645,10 @@ void actor_show_hit(struct Actor *obj)
     case 0:
         break;
     case 1:
-        battle_word_show(WORD_LUCKY, obj, -0x20, -0x13);
+        battle_word_show(WORD_LUCKY, obj, -32, -19);
         break;
     case 2:
-        battle_word_show(WORD_CRITICAL, obj, -0x20, -0x13);
+        battle_word_show(WORD_CRITICAL, obj, -32, -19);
         break;
     case 3:
         break;
@@ -772,7 +772,7 @@ void hero_ko_start(struct TaskNode *task)
         play_sound(SE_HERO_KO, -1);
     }
     obj->sprite->flags.mode = ANIM_LOOP;
-    path_set_end(obj, TO_PIXELS(obj->baseX) - 0x16, TO_PIXELS(obj->baseY), TO_PIXELS(obj->baseZ), FIXED(1));
+    path_set_end(obj, TO_PIXELS(obj->baseX) - 22, TO_PIXELS(obj->baseY), TO_PIXELS(obj->baseZ), FIXED(1));
     path_set_speed(obj, FIXED(0.5));
     task->fn = hero_ko_move;
 }
@@ -1307,17 +1307,17 @@ void battle_word_show(u32 word, struct Actor *body, s32 x, s32 y)
     memcpy(sounds, gBattleWordSounds, sizeof(sounds));
     memcpy(halfWidths, gBattleWordHalfWidths, sizeof(halfWidths));
     memcpy(sprites, gBattleWordSprites, sizeof(sprites));
-    z = TO_PIXELS(body->posZ) - y + 0x40;
+    z = TO_PIXELS(body->posZ) - y + 64;
     x += TO_PIXELS(body->posX);
-    y = TO_PIXELS(body->posY) + 0x40;
+    y = TO_PIXELS(body->posY) + 64;
     halfWidth = halfWidths[word];
     battle_map_world_to_screen(gWorld->battleMap, &x, &y, &z, 0);
     if (x < halfWidth)
         x = halfWidth;
     else if (0xF0 - halfWidth < x)
-        x = 0xF0 - halfWidth;
-    if (y < 0x1C)
-        y = 0x1C;
+        x = 240 - halfWidth;
+    if (y < 28)
+        y = 28;
     if (part_key(part) != sprites[UMOD(gSys.lang, 5)][word])
     {
         u16 key = sprites[gSys.lang][word];
@@ -1559,8 +1559,8 @@ void contact_list_add_enemy(struct Actor *obj)
 void hero_dropped_start(struct Actor *obj)
 {
     PLAY_SPRITE_ONCE(obj, KO_DROP, obj->part->id == PART_ID_MARIO ? SPRITE_MARIO_KO : SPRITE_LUIGI_KO);
-    path_set_end(obj, TO_PIXELS(obj->baseX) - 0x18, TO_PIXELS(obj->baseY) + 6, 0, FIXED(1));
-    path_set_jump(obj, PIXELS(4), 0x10);
+    path_set_end(obj, TO_PIXELS(obj->baseX) - 24, TO_PIXELS(obj->baseY) + 6, 0, FIXED(1));
+    path_set_jump(obj, PIXELS(4), 16);
     obj->state = hero_dropped_fall;
 }
 
@@ -1679,7 +1679,7 @@ void heal_popup_wait(struct TaskNode *task)
 
     if (--node->life == 0)
     {
-        node->life = 0x14;
+        node->life = 20;
         task->fn = heal_popup_rise;
     }
 }
@@ -1692,7 +1692,7 @@ void number_popup_wait_left(struct TaskNode *task)
     gWorld->displayFlags.popupBusy = 1;
     if (--node->life == 0)
     {
-        node->life = 0xE;
+        node->life = 14;
         task->fn = number_popup_fly_left;
     }
 }
@@ -1706,7 +1706,7 @@ void number_popup_wait_right(struct TaskNode *task)
     gWorld->displayFlags.popupBusy = 1;
     if (--node->life == 0)
     {
-        node->life = 0xE;
+        node->life = 14;
         task->fn = number_popup_fly_right;
     }
 }
@@ -1725,7 +1725,7 @@ void oam_nodes_copy_affine(struct OamNode *row, u32 count, u32 layer)
     while (--count != -1)
     {
         yAttr = row->attr0;
-        *out++ = (u8)row->attr0 - 0x50;
+        *out++ = (u8)row->attr0 - 80;
         *out++ = (yAttr & 0xFF00) | 0x100;
         xAttr = row->attr1;
         *out++ = (xAttr & 0x1FF) - 0x78;
@@ -1746,7 +1746,7 @@ void oam_nodes_copy(struct OamNode *row, u32 count)
     while (--count != -1)
     {
         attr = row->attr0;
-        *dst++ = (u8)attr - 0x50;
+        *dst++ = (u8)attr - 80;
         *dst++ = attr & 0xFF00;
         attr = row->attr1;
         *dst++ = (attr & 0x1FF) - 0x78;
@@ -2153,7 +2153,7 @@ void heal_popup_rise(struct TaskNode *task)
     node->life -= 1;
     if (node->life == 0)
     {
-        node->life = 0x1E;
+        node->life = 30;
         task->fn = heal_popup_rest;
     }
 }
@@ -2185,7 +2185,7 @@ void heal_popup_rest(struct TaskNode *task)
     else
     {
         node->vy = 0;
-        node->life = 0x16;
+        node->life = 22;
         task->fn = heal_popup_fly_off;
     }
 }

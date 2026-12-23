@@ -68,7 +68,7 @@ void hint_scene_gesture(struct TaskNode *owner)
     else
     {
         PLAY(&gWorld->slots[gWorld->soloCount + SLOT_MARIO]->body, HINT_SHOW);
-        owner->timer = 0x20;
+        owner->timer = 32;
         enter_task_state(owner, hint_scene_other_wonders);
         play_sound(gWorld->soloCount ? SE_LUIGI_SHOWS : SE_MARIO_SHOWS, -1);
     }
@@ -83,7 +83,7 @@ void hint_scene_told(struct TaskNode *owner)
     else
     {
         sprite_hide(owner->obj);
-        owner->timer = 0x20;
+        owner->timer = 32;
         enter_task_state(owner, hint_scene_gesture);
     }
 }
@@ -97,7 +97,7 @@ void hint_scene_asked(struct TaskNode *owner)
     else
     {
         sprite_hide(owner->obj);
-        owner->timer = 0x10;
+        owner->timer = 16;
         enter_task_state(owner, hint_scene_tell);
     }
 }
@@ -143,7 +143,7 @@ void reward_add_drop(const struct PartTemplate *template, s32 bonus, s32 sure)
         return;
     if (sure == 0)
     {
-        if (template->dropWeight1 + bonus <= rand_below(0x1F, mt19937_next()))
+        if (template->dropWeight1 + bonus <= rand_below(31, mt19937_next()))
             return;
         item = template->dropItem1;
     }
@@ -181,8 +181,8 @@ void level_up_banner_anim(struct TaskNode *owner)
     else
     {
         sprite->flags.hold = 0;
-        sprite->x = 0x78;
-        sprite->y = 0x40;
+        sprite->x = 120;
+        sprite->y = 64;
         sprite->flags.mode = ANIM_HOLD_LAST;
         owner->fn = NULL;
     }
@@ -200,9 +200,9 @@ void level_up_wait_pose(struct TaskNode *owner)
 /* Shows the number until the star has burst. */
 void bonus_burst_wait(struct TaskNode *owner)
 {
-    s32 rowY = (gWorld->commandCursor << 4) + 0x28;
+    s32 rowY = (gWorld->commandCursor << 4) + 40;
     s32 number = owner->index;
-    s32 rightX = number_right_edge(number, 0xB8);
+    s32 rightX = number_right_edge(number, 184);
     struct Sprite *sprite;
 
     draw_big_digits_mario(number, rightX, rowY, 0);
@@ -248,7 +248,7 @@ void bonus_cursor_ready(struct TaskNode *owner)
 void level_up_show_stats(struct TaskNode *owner)
 {
     REG_BUF_BG3HOFS = 0;
-    tile_window_copy_rect(gWorld->tileWindow, 0, 0xC, 5, 6, 0xC,
+    tile_window_copy_rect(gWorld->tileWindow, 0, 12, 5, 6, 12,
                           BATTLE_PICTURE(gBattlePictureIds[PICTURE_STAT_BARS]), 0x9200);
     gWorld->levelUpBorder = task_list_add(&gWorld->lateTasks, level_up_border_start);
     owner->fn = level_up_count_stats;
@@ -547,8 +547,8 @@ void level_up_darken(struct TaskNode *owner)
         hp_panels_close();
         cand = other_active_hero(target);
         if (cand != NULL)
-            battle_fade_start(PALETTE_FADE_OUT, RGB_BLACK, 0x20, 0, cand->body.sprite->palMask);
-        owner->timer = 0xC;
+            battle_fade_start(PALETTE_FADE_OUT, RGB_BLACK, 32, 0, cand->body.sprite->palMask);
+        owner->timer = 12;
         owner->fn = level_up_hold_dark;
     }
 }
@@ -556,9 +556,9 @@ void level_up_darken(struct TaskNode *owner)
 /* Shows the number for ten more frames, then the cursor leaves. */
 void bonus_show_points(struct TaskNode *owner)
 {
-    s32 row_y = (gWorld->commandCursor << 4) + 0x28;
+    s32 row_y = (gWorld->commandCursor << 4) + 40;
     s32 number = owner->index;
-    s32 right_x = number_right_edge(number, 0xB8);
+    s32 right_x = number_right_edge(number, 184);
 
     draw_big_digits_mario(number, right_x, row_y, 0);
     if (++owner->timer > 9)

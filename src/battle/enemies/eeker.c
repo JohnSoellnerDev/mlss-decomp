@@ -417,7 +417,7 @@ void eeker_lunge_hit(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        obj->timer = 0x14;
+        obj->timer = 20;
         obj->state = eeker_lunge_end;
     }
 }

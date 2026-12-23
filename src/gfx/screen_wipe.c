@@ -16,8 +16,8 @@ static inline void wipe_rotate(s32 *x, s32 *y, u8 angle)
     {
         s32 oldX = *x;
 
-        *x = (oldX * (gCosineTable[angle] / 64) - *y * (gSineTable[angle] / 64)) / 256;
-        *y = (*y * (gCosineTable[angle] / 64) + oldX * (gSineTable[angle] / 64)) / 256;
+        *x = (oldX * COSINE(angle) - *y * SINE(angle)) / 256;
+        *y = (*y * COSINE(angle) + oldX * SINE(angle)) / 256;
     }
 }
 
@@ -154,10 +154,8 @@ struct WipeTask *wipe_init(struct WipeTask *obj, u8 taskKind, const u8 *tag, u8 
 extern s16 gWipeStarPoints[];
 
 /* The corner (x, y) turned by angle / 256 of a full turn, in 1/256 pixels */
-#define WIPE_ROT_X(x, y, angle) \
-    ((x) * (gCosineTable[(angle) & 0xFF] / 64) - (y) * (gSineTable[(angle) & 0xFF] / 64))
-#define WIPE_ROT_Y(x, y, angle) \
-    ((y) * (gCosineTable[(angle) & 0xFF] / 64) + (x) * (gSineTable[(angle) & 0xFF] / 64))
+#define WIPE_ROT_X(x, y, angle) ((x) * COSINE(angle) - (y) * SINE(angle))
+#define WIPE_ROT_Y(x, y, angle) ((y) * COSINE(angle) + (x) * SINE(angle))
 
 /* More than half of the screen's diagonal (144 pixels): an ellipse of this radius covers the screen. */
 #define WIPE_FULL_RADIUS 150
@@ -262,8 +260,8 @@ void wipe_step(struct WipeTask *task)
         GET_WIPE_TIME(frames, task, WIPE_SWEEP_OPEN)
         angle = UDIV(frames << 6, task->time.duration);
         verts = WIPE_VERTS(task);
-        verts[1].x = gCosineTable[angle & 0xFF] / 64 * WIPE_ARM_LENGTH;
-        verts[1].y = gSineTable[angle & 0xFF] / 64 * WIPE_ARM_LENGTH;
+        verts[1].x = COSINE(angle) * WIPE_ARM_LENGTH;
+        verts[1].y = SINE(angle) * WIPE_ARM_LENGTH;
         line_window_draw_polygon(verts, task->vertexCount);
         break;
     }

@@ -52,11 +52,11 @@ enum MenuTile
 #define DRAW_STAT_NAME(oam, x, y, tile) draw_sprite(oam, x, y, 0, OAM_SHAPE_WIDE, 2, tile, 2, 2, 0, 0)
 
 /* The two stats below a list of gear: those which that kind of gear raises */
-#define DRAW_GEAR_STATS(oam, name1, value1, name2, value2)                                          \
-    oam = DRAW_STAT_NAME(oam, 8, 0x64, name1);                                                      \
-    oam = DRAW_STAT_NAME(oam, 0x70, 0x64, name2);                                                   \
-    oam = draw_number_sprites(NUMBER_CENTERED | NUMBER_FONT_1, value1, oam, 0x28, 0x64, 3, -1, -1); \
-    oam = draw_number_sprites(NUMBER_CENTERED | NUMBER_FONT_1, value2, oam, 0x90, 0x64, 3, -1, -1)
+#define DRAW_GEAR_STATS(oam, name1, value1, name2, value2)                                       \
+    oam = DRAW_STAT_NAME(oam, 8, 100, name1);                                                    \
+    oam = DRAW_STAT_NAME(oam, 112, 100, name2);                                                  \
+    oam = draw_number_sprites(NUMBER_CENTERED | NUMBER_FONT_1, value1, oam, 40, 100, 3, -1, -1); \
+    oam = draw_number_sprites(NUMBER_CENTERED | NUMBER_FONT_1, value2, oam, 144, 100, 3, -1, -1)
 
 /* Colours of the texts (draw_text) */
 enum MenuTextColor
@@ -79,7 +79,7 @@ enum MenuTextColor
 #define TEXT_AREA_SHOP_LIST 0x10, 8, 0x12, 0xB
 #define TEXT_AREA_SHOP_QUESTION 0x10, 0x68, 0x1A, 4
 
-#define TEXT_SIZE(width, height) ((width) * (height) * 0x20)
+#define TEXT_SIZE(width, height) ((width) * (height) * 32)
 
 /* The tiles in VRAM that belong to a buffer */
 #define TEXT_VRAM(menu, buffer) ((buffer) - TEXT_VRAM_BASE(menu))

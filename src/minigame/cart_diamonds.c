@@ -67,7 +67,7 @@ u32 cart_diamond_update(struct CartObj *obj, struct TileRing *ground, u16 gravit
         {
             if (cart_obj_overlap(obj, gCartGame->mario))
             {
-                TAKE_DIAMOND(obj, gCartGame->mario, 0x13);
+                TAKE_DIAMOND(obj, gCartGame->mario, 19);
                 return CART_OBJ_KEEP;
             }
             game = gCartGame;
@@ -77,7 +77,7 @@ u32 cart_diamond_update(struct CartObj *obj, struct TileRing *ground, u16 gravit
         {
             if (cart_obj_overlap(obj, gCartGame->luigi))
             {
-                TAKE_DIAMOND(obj, gCartGame->luigi, 0x1D);
+                TAKE_DIAMOND(obj, gCartGame->luigi, 29);
                 return CART_OBJ_KEEP;
             }
             game = gCartGame;
@@ -144,13 +144,13 @@ u32 cart_late_diamond_update(struct CartObj *obj, struct TileRing *ground, u16 g
         {
             if (!cart_obj_overlap(obj, gCartGame->mario))
                 return CART_OBJ_KEEP;
-            TAKE_DIAMOND(obj, gCartGame->mario, 0x13);
+            TAKE_DIAMOND(obj, gCartGame->mario, 19);
         }
         else if (obj->variant == 1)
         {
             if (!cart_obj_overlap(obj, gCartGame->luigi))
                 return CART_OBJ_KEEP;
-            TAKE_DIAMOND(obj, gCartGame->luigi, 0x1D);
+            TAKE_DIAMOND(obj, gCartGame->luigi, 29);
         }
         return CART_OBJ_KEEP;
     case PICKUP_LEAVING:

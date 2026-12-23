@@ -51,20 +51,14 @@ u32 smoothstep_lerp(s32 start, s32 end, s32 steps, s32 step)
     return second + first + start;
 }
 
-/* A random number from lo on, over about span */
-u32 rand_scaled(u32 lo, u32 span)
+/* A random number from lo to hi, both included */
+u32 rand_between(u32 lo, u32 hi)
 {
-    u32 seed;
-    u32 rnd;
-    u32 last;
-    u32 (*scale)(u32, u32, u32);
+    u32 (*modulo)(u32, u32);
 
-    seed = gLerpRandSeed * 0x41c64e6d + 0x3039;
-    gLerpRandSeed = seed;
-    scale = MATH_ROUTINE(u32 (*)(u32, u32, u32), iwram_modulo);
-    rnd = (seed & 0x7fffffff) >> 16;
-    last = lo - 1;
-    return scale(rnd, span - last, last) + lo;
+    gLerpRandSeed = gLerpRandSeed * 0x41C64E6D + 12345;
+    modulo = MATH_ROUTINE(u32 (*)(u32, u32), iwram_modulo);
+    return modulo((gLerpRandSeed & 0x7FFFFFFF) >> 16, hi + 1 - lo) + lo;
 }
 
 void vec3_sub(struct Vec3 *dst, struct Vec3 *src)

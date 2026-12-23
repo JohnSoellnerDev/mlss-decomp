@@ -408,7 +408,7 @@ void title_show_menu(struct TitleScreen *title, u32 entry)
         sprite_turn_on(title->sprites[i]);
     }
 
-    sprite_set_anim(title->sprites[TITLE_CURSOR], 0xD, 0, NULL, 0);
+    sprite_set_anim(title->sprites[TITLE_CURSOR], 13, 0, NULL, 0);
     title->sprites[TITLE_CURSOR]->x = 112;
     title->sprites[TITLE_CURSOR]->y = CURSOR_Y(title->cursor);
     sprite_turn_on(title->sprites[TITLE_CURSOR]);
@@ -569,7 +569,7 @@ void title_update(struct TitleScreen *title)
                             title->zooms[1].scaleY = ZOOM_SMALL;
                             sprite_set_anim(title->sprites[TITLE_ZOOM1], 0, 0, NULL, 0);
                             title->sprites[TITLE_ZOOM1]->x = TITLE_X;
-                            title->sprites[TITLE_ZOOM1]->y = 0x92;
+                            title->sprites[TITLE_ZOOM1]->y = 146;
                             title->sprites[TITLE_ZOOM1]->scaleX = ZOOM_SMALL;
                             title->sprites[TITLE_ZOOM1]->scaleY = ZOOM_SMALL;
                             title->sprites[TITLE_ZOOM1]->priority.prio0 = 1;
@@ -584,8 +584,8 @@ void title_update(struct TitleScreen *title)
                             title->zooms[2].scaleX = ZOOM_SMALL;
                             title->zooms[2].scaleY = ZOOM_SMALL;
                             sprite_set_anim(title->sprites[TITLE_ZOOM2], 0, 0, NULL, 0);
-                            title->sprites[TITLE_ZOOM2]->x = 0x76;
-                            title->sprites[TITLE_ZOOM2]->y = 0x8F;
+                            title->sprites[TITLE_ZOOM2]->x = 118;
+                            title->sprites[TITLE_ZOOM2]->y = 143;
                             title->sprites[TITLE_ZOOM2]->scaleX = ZOOM_SMALL;
                             title->sprites[TITLE_ZOOM2]->scaleY = ZOOM_SMALL;
                             title->sprites[TITLE_ZOOM2]->priority.prio0 = 1;
@@ -675,7 +675,7 @@ void title_update(struct TitleScreen *title)
                 switch (title->parts[3])
                 {
                 case 0:
-                    title->zooms[2].t -= 0x62;
+                    title->zooms[2].t -= 98;
                     if (title->zooms[2].t < 0)
                     {
                         struct Sprite *sprite = title->sprites[TITLE_ZOOM2];
@@ -742,7 +742,7 @@ void title_update(struct TitleScreen *title)
             title->promptY = PIXELS(120);
             sprite_set_anim(title->sprites[TITLE_PROMPT], 0, 0, NULL, 0);
             title->sprites[TITLE_PROMPT]->x = SCREEN_WIDTH / 2;
-            title->sprites[TITLE_PROMPT]->y = 0x78;
+            title->sprites[TITLE_PROMPT]->y = 120;
             title->sprites[TITLE_PROMPT]->priority.prio0 = 0;
             title->sprites[TITLE_PROMPT]->priority.prio1 = 0;
             title->sprites[TITLE_PROMPT]->depth = 0;
@@ -793,15 +793,15 @@ void title_update(struct TitleScreen *title)
                     }
                     if (title->frame < 0xFFFF)
                     {
-                        if (title->frame == 0xF)
+                        if (title->frame == 15)
                         {
                             title->cursorX = PIXELS(HERO_MENU_X);
                             title->cursorY = PIXELS(130);
                             title->cursorSpeedX = 0x180;
                             title->cursorSpeedY = 0x600;
-                            sprite_set_anim(title->sprites[TITLE_CURSOR], 0xB, 0, NULL, 0);
+                            sprite_set_anim(title->sprites[TITLE_CURSOR], 11, 0, NULL, 0);
                             title->sprites[TITLE_CURSOR]->x = HERO_MENU_X;
-                            title->sprites[TITLE_CURSOR]->y = 0x82;
+                            title->sprites[TITLE_CURSOR]->y = 130;
                             title->sprites[TITLE_CURSOR]->priority.prio0 = 0;
                             title->sprites[TITLE_CURSOR]->priority.prio1 = 0;
                             title->sprites[TITLE_CURSOR]->depth = 0;
@@ -852,7 +852,7 @@ void title_update(struct TitleScreen *title)
                         sprite_turn_on(title->sprites[TITLE_ENTRIES + title->row]);
                         if (title->row == 0)
                         {
-                            sprite_set_anim(title->sprites[TITLE_CURSOR], 0xC, 0, NULL, 0);
+                            sprite_set_anim(title->sprites[TITLE_CURSOR], 12, 0, NULL, 0);
                             title->parts[5] = 2;
                         }
                         else
@@ -864,7 +864,7 @@ void title_update(struct TitleScreen *title)
                 case 2:
                     if (title->sprites[TITLE_CURSOR]->flags.animDone)
                     {
-                        sprite_set_anim(title->sprites[TITLE_CURSOR], 0xD, 0, NULL, 0);
+                        sprite_set_anim(title->sprites[TITLE_CURSOR], 13, 0, NULL, 0);
                         sprite_set_anim(title->sprites[TITLE_ICON], 0, 0, NULL, 0);
                         title->sprites[TITLE_ICON]->x = HERO_MENU_X;
                         title->sprites[TITLE_ICON]->y = HERO_FLOOR_Y;
@@ -892,7 +892,7 @@ void title_update(struct TitleScreen *title)
             REG_BUF_BLDY = 0;
             title->timer = FADE_FRAMES;
             play_sound(SOUND_CHOOSE, -1);
-            music_set_volume(0, 0, 0x10);
+            music_set_volume(0, 0, 16);
             title->task.state = TITLE_LEAVE;
         }
         else

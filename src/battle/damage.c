@@ -121,7 +121,7 @@ s32 bro_attack_hit(struct Actor *actor, struct Actor *target, s32 unusedX, s32 u
                 {
                     if (hit & HIT_AVOIDED_WAITS)
                         target->state = actor_spring_home_delayed;
-                    battle_word_show(WORD_MISS, actor, -0x20, -0x18);
+                    battle_word_show(WORD_MISS, actor, -32, -24);
                     if (HIT_GET_STEP(hit) == 1)
                     {
                         target->timer = 5;

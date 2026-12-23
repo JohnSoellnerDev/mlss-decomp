@@ -130,10 +130,10 @@ void zoom_spin_end_vblank(void)
         s32 y;                                                                                     \
                                                                                                    \
         scale = (lineStep) + 0x100;                                                                \
-        SET_SCALE(OAM_AFFINE(28), 0x100, scale);                                                   \
-        SET_SCALE(OAM_AFFINE(29), -0x100, scale);                                                  \
-        SET_SCALE(OAM_AFFINE(30), 0x100, -scale);                                                  \
-        SET_SCALE(OAM_AFFINE(31), -0x100, -scale);                                                 \
+        SET_SCALE(OAM_AFFINE(28), FIXED(1), scale);                                                \
+        SET_SCALE(OAM_AFFINE(29), -FIXED(1), scale);                                               \
+        SET_SCALE(OAM_AFFINE(30), FIXED(1), -scale);                                               \
+        SET_SCALE(OAM_AFFINE(31), -FIXED(1), -scale);                                              \
         for (k = 127; k >= 0; k--)                                                                 \
         {                                                                                          \
             memcpy(halfSizes, gSpriteHalfSizes, sizeof halfSizes);                                 \
@@ -227,8 +227,8 @@ void zoom_spin_task(struct TaskNode *task)
         task->fn = NULL;
         return;
     }
-    sine = gSineTable[angle & 0xFF] / 64;
-    cosine = gCosineTable[angle & 0xFF] / 64;
+    sine = SINE(angle);
+    cosine = COSINE(angle);
     top = ((0x100 - cosine - sine) * 0x50) / 0x100;
     rows = ((cosine + 0x100 - sine) * 0x50) / 0x100;
     upperStep = DIV(0x10000, cosine) - 0x100;

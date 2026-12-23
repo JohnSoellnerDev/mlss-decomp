@@ -158,8 +158,8 @@ void snifit_throw_start_hop(struct Actor *obj)
             break;
         }
     }
-    obj->targetX = obj->baseX + DIV(dx * (pastHero * 0x40 + dist), dist) * 4;
-    obj->targetY = obj->baseY + DIV(dy * (pastHero * 0x40 + dist), dist) * 4;
+    obj->targetX = obj->baseX + DIV(dx * (pastHero * 64 + dist), dist) * 4;
+    obj->targetY = obj->baseY + DIV(dy * (pastHero * 64 + dist), dist) * 4;
     obj->targetZ = partner->part->homeZ + PIXELS(4);
     switch (obj->throwKind & (THROW_STRAIGHT | THROW_AT_LUIGI))
     {

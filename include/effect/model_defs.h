@@ -45,8 +45,8 @@ static inline void spin_rotate(s32 *pa, s32 *pb, s32 angle)
     {
         s32 a0 = *pa;
 
-        *pa = (a0 * (gCosineTable[a] / 64) - (gSineTable[a] / 64) * *pb) / 256;
-        *pb = (*pb * (gCosineTable[a] / 64) + (gSineTable[a] / 64) * a0) / 256;
+        *pa = (a0 * COSINE(a) - SINE(a) * *pb) / 256;
+        *pb = (*pb * COSINE(a) + SINE(a) * a0) / 256;
     }
 }
 

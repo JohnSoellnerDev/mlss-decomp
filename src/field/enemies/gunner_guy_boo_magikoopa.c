@@ -1180,7 +1180,7 @@ bool magikoopa_sees(struct FieldObj *enemy, struct FieldObj *bro)
     s16 box[BOX_SIZE];
 
     enemy_load_box_mirrored(box, enemy, BOX_IN_SENSOR | BOX_S16, OFFSET_OF(struct BooSensor, reach));
-    return obj_reaches(box, enemy, bro, 0x30, 0x30) != 0;
+    return obj_reaches(box, enemy, bro, 48, 48) != 0;
 }
 
 void magikoopa_start(struct Room *room, struct FieldObj *enemy)

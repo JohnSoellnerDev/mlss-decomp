@@ -273,9 +273,9 @@ void ghost_hammer_deflected(struct Actor *obj)
 /* A ball of fire and one more actor for the puffs behind it. */
 void rookie_breathe_fire(struct Actor *obj)
 {
-    s32 x = TO_PIXELS(obj->posX) - 0x14;
+    s32 x = TO_PIXELS(obj->posX) - 20;
     s32 y = TO_PIXELS(obj->posY) + 1;
-    s32 h = TO_PIXELS(obj->posZ) + 0x10;
+    s32 h = TO_PIXELS(obj->posZ) + 16;
     struct Actor *target = obj->target;
     struct Actor *trail;
     struct DrawNode *node;
@@ -415,8 +415,8 @@ void trail_hammer_launch(struct Actor *obj)
 
 static inline void inhale_effect(struct Actor *obj)
 {
-    effect_spawn_at(EFFECT_ROOKIE_BREATHES_IN, TO_PIXELS(obj->baseX) - 0x14, TO_PIXELS(obj->baseY) + 1,
-                    TO_PIXELS(obj->baseZ) + 0x10, obj->target);
+    effect_spawn_at(EFFECT_ROOKIE_BREATHES_IN, TO_PIXELS(obj->baseX) - 20, TO_PIXELS(obj->baseY) + 1,
+                    TO_PIXELS(obj->baseZ) + 16, obj->target);
 }
 
 void rookie_hammer_end(struct Actor *obj)

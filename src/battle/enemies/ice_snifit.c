@@ -57,8 +57,8 @@ void ice_snifit_toss_throw(struct Actor *obj)
     {
         PLAY(obj, ICE_SNIFIT_SPITS_BLOCK);
         effect_spawn_at(EFFECT_ICE_SNIFIT_SPITS_BLOCK, BASE_PX(obj), obj);
-        child = actor_spawn(obj->part, SPRITE_ICE_BLOCK, TO_PIXELS(obj->baseX) - 0x12, TO_PIXELS(obj->baseY),
-                            TO_PIXELS(obj->baseZ) + 0x10, obj->sprite->oam.flipX, 1);
+        child = actor_spawn(obj->part, SPRITE_ICE_BLOCK, TO_PIXELS(obj->baseX) - 18, TO_PIXELS(obj->baseY),
+                            TO_PIXELS(obj->baseZ) + 16, obj->sprite->oam.flipX, 1);
         obj->child = child;
         obj_child_flags(obj, child, 1);
         SEND_SHOT(child, obj);
@@ -128,7 +128,7 @@ void ice_snifit_shoot_fire(struct Actor *obj)
     {
         PLAY(obj, ICE_SNIFIT_SHOOTS);
         effect_spawn_at(EFFECT_ICE_SNIFIT_SHOOTS, BASE_PX(obj), obj);
-        spawned = actor_spawn(obj->part, SPRITE_ICE_SHOT, TO_PIXELS(obj->baseX) - 0x12, TO_PIXELS(obj->baseY),
+        spawned = actor_spawn(obj->part, SPRITE_ICE_SHOT, TO_PIXELS(obj->baseX) - 18, TO_PIXELS(obj->baseY),
                               TO_PIXELS(obj->baseZ) + 4, obj->sprite->oam.flipX, 1);
         /* the walk always ends at NULL: a bug of the original, the store goes to address 0x30 */
         for (tail = obj->child; tail != NULL; tail = tail->child)

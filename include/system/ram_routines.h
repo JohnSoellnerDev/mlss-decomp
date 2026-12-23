@@ -37,7 +37,7 @@ extern u8 iwram_modulo[];
 extern s16 gSineTable[];
 extern s16 gCosineTable[];
 
-/* The same with 1.0 = 0x100 */
+/* The same as FIXED numbers (1.0 = 0x100), for an angle of any size */
 #define SINE(angle) (gSineTable[(angle) & 0xFF] / 64)
 #define COSINE(angle) (gCosineTable[(angle) & 0xFF] / 64)
 

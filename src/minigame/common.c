@@ -448,8 +448,8 @@ bool mini_obj_run_script(struct MiniObj *obj)
                 continue;
             }
             angle = tween_ease(0, obj->angle, obj->duration, obj->time);
-            sin = gSineTable[angle & 0xFF] / 64;
-            cos = gCosineTable[angle & 0xFF] / 64;
+            sin = SINE(angle);
+            cos = COSINE(angle);
             obj->pos.x = (obj->start.x * cos + obj->start.z * sin) >> 8;
             obj->pos.z = (-obj->start.x * sin + obj->start.z * cos) >> 8;
             vec3_add(&obj->pos, &obj->target);
@@ -606,7 +606,7 @@ void banner_show_level(struct Banner *banner, u32 level)
     {
         show_language_record(banner->parts[1]->sprite, gBannerLevelNumberRecords);
         play_script(banner->parts[1], gBannerLevelNumberScript);
-        sprite_set_anim(banner->parts[2]->sprite, level + 0x44, 0, NULL, 0);
+        sprite_set_anim(banner->parts[2]->sprite, level + 68, 0, NULL, 0);
         play_script(banner->parts[2], gBannerLevelNumberScript);
     }
 }
@@ -630,7 +630,7 @@ struct MissMarks *miss_marks_init(struct MissMarks *marks)
             obj = marks->marks[row][col] =
                 NEW(mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagMissMark, 0), 0));
             obj->sprite = sprite_new(4, SPRITE_BORDER_BRO, 0, -1, -1, -1, -1);
-            sprite_set_anim(obj->sprite, row + 0x10, -1, NULL, 0);
+            sprite_set_anim(obj->sprite, row + 16, -1, NULL, 0);
             sprite_turn_on(obj->sprite);
             sprite_set_priorities(obj->sprite, 1);
             obj->sprite->depth = 0;

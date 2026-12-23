@@ -120,8 +120,8 @@ static inline s32 counter_damage(struct Actor *attacker, struct Actor *target, s
     u16 defenseScale = target->part->defScale;
     s32 damage;
 
-    damage = attack * 0x66;
-    damage = damage * attackScale / 0x100 - defenseScale * 0x33 * defense / 0x100;
+    damage = attack * FIXED(0.4);
+    damage = damage * attackScale / 0x100 - defenseScale * FIXED(0.2) * defense / 0x100;
     damage /= 2;
     if (mult > 0x100)
     {

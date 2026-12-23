@@ -24,7 +24,7 @@ u32 cart_ground_bat_update(struct CartObj *obj, void *view, s16 gravity, u32 unu
         break;
     case CART_MSG_LEAVE:
         OBJ_CALL(obj, hideSprite);
-        obj->pos.y = -0xA0;
+        obj->pos.y = -160;
         obj->state = GROUND_BAT_DONE;
         break;
     default:
@@ -208,11 +208,11 @@ u32 cart_homing_bat_update(struct CartObj *obj, u32 unused, u16 gravity, s32 *sc
             else if (angle < -0x7F)
                 angle = 0x100 - angle;
             if (angle < 0)
-                obj->accelX += 0x96;
+                obj->accelX += 150;
             else
-                obj->accelX -= 0x96;
-            obj->speedX = gCosineTable[obj->accelX >> 8] / 64;
-            obj->speedY = gSineTable[obj->accelX >> 8] / 64;
+                obj->accelX -= 150;
+            obj->speedX = COSINE(obj->accelX >> 8);
+            obj->speedY = SINE(obj->accelX >> 8);
             /* face Mario */
             if (obj->pos.x - gCartGame->mario->pos.x > 0)
                 cart_obj_get_sprite(obj)->oam.flipX = 0;

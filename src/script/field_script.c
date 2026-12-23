@@ -173,18 +173,18 @@ void field_script_show_window(u32 unused, u16 y, u8 *text, u16 width)
 
     if (width == 0)
         width = (((text_box_text_size(gFieldText, text, 0) >> 16) & 0xFF) + 7) >> 3;
-    x = 0x70 - (width + 2) * 4;
+    x = 112 - (width + 2) * 4;
     if (x < 0)
         x = 10;
-    else if (x > 0xE8 - width * 8)
-        x = 0xE8 - width * 8;
+    else if (x > 232 - width * 8)
+        x = 232 - width * 8;
     if (top < 0)
         top = 10;
-    else if (top > 0x94 - lines * 8)
-        top = 0x94 - lines * 8;
+    else if (top > 148 - lines * 8)
+        top = 148 - lines * 8;
     pal = gTextPalettes;
     if (gSys.gbPlayer != 0)
-        pal += 0x20;
+        pal += 32;
     CpuFastCopy(pal, BG_PALETTE(15), 0x20);
     gSys.bgPalDirty |= 0x8000;
     text_box_open_text(gFieldText, 4, x, top, width, lines, 0, 0x803, 0, text - 2);
@@ -616,7 +616,7 @@ void field_script_start_event(struct FieldScript *script, u32 pc, u8 arg, u16 sc
 void field_script_clear_text_box(struct FieldScript *script)
 {
     text_box_close(gFieldText, 4);
-    text_layer_copy_maps(gFieldText, 0x10);
+    text_layer_copy_maps(gFieldText, 16);
 }
 
 /* Destructor of the field's script task. flags bit 1: destroy its virtual base too, bit 0: free it. See

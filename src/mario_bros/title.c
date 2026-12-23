@@ -460,7 +460,7 @@ void mb_title_fade_in(void)
 
     mb_title_draw_letters();
     mb_title_cycle_palette();
-    for (i = 0x20; i < 0x100; i++)
+    for (i = 32; i < 0x100; i++)
     {
         u16 r = gMb.bgPalette[i] & 0x1F;
         u16 g = gMb.bgPalette[i] & 0x3E0;

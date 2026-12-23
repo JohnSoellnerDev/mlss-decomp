@@ -158,7 +158,7 @@ void queen_bean_punch_go_home(struct Actor *obj)
     {
         if (obj->work.punch.goesHome != 0)
         {
-            GO_HOME(obj, 0x200);
+            GO_HOME(obj, FIXED(2));
             PLAY(obj, QUEEN_BEAN_WALKS);
             obj->work.punch.dustTimer = 0;
             obj->state = queen_bean_punch_end;

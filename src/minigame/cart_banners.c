@@ -184,7 +184,7 @@ void slide_banner_start(struct SlideBanner *banner)
             banner->xOfs[1] = 2;
             break;
         default:
-            sprite_set_anim(banner->sprites[i], i * 6 + 0x2D, -1, NULL, 0);
+            sprite_set_anim(banner->sprites[i], i * 6 + 45, -1, NULL, 0);
             break;
         }
         sprite_turn_on(banner->sprites[i]);
@@ -243,8 +243,8 @@ struct ZoomBanner *zoom_banner_init(struct ZoomBanner *banner)
 
 static inline void zoom_banner_set_scale(struct ZoomBanner *obj, s32 phase)
 {
-    obj->sprite->scaleX = (gSineTable[phase & 0xFF] / 64) * 2;
-    obj->sprite->scaleY = (gSineTable[phase & 0xFF] / 64) * 2;
+    obj->sprite->scaleX = SINE(phase) * 2;
+    obj->sprite->scaleY = SINE(phase) * 2;
 }
 
 /* It grows past its full size and shrinks back a little. Returns 1 when it has been shown long enough. */

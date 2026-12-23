@@ -135,6 +135,10 @@ s32 contact_face(struct Actor *obj, struct Actor *other);
 /* Slows a speed down by factor / 256. The factor 0x100, which changes nothing, occurs too. */
 #define DAMP(speed, factor) (speed) = (speed) * (factor) / 0x100
 
+/* x brought nearer to goal by a tenth or a fifth of the distance */
+#define A_TENTH_NEARER(x, goal) (((x) * 230 + (goal) * 26) / 256)
+#define A_FIFTH_NEARER(x, goal) (((x) * 204 + (goal) * 52) / 256)
+
 /* One frame of a jump that jump_velocity has set up; damp is the factor it was given */
 #define HOP_FRAME(obj, damp)    \
     DAMP((obj)->u.dx, damp);    \

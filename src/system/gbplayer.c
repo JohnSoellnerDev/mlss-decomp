@@ -102,7 +102,7 @@ struct GbPlayerLogoTask *gbplayer_logo_create(struct GbPlayerLogoTask *obj, u8 k
     task_insert(&obj->task, kind, tag);
     obj->task.vtable = gGbPlayerLogoTaskDesc;
     gSys.resetCombo = 0;
-    obj->timer = 0x10;
+    obj->timer = 16;
     obj->onDone = onDone;
     obj->keys = 0;
     obj->prevKeys = 0;

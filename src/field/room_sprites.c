@@ -494,7 +494,7 @@ void room_run_triggers(struct Task *task)
                                                           true);
                                     room_build_item_message(room, 0, touched->u.block.drop,
                                                             touched->u.block.dropCount,
-                                                            touched->sprite->y < 0x40);
+                                                            touched->sprite->y < 64);
                                 }
                                 else
                                 {

@@ -159,7 +159,7 @@ u32 battle_chosen_entry(struct BattleScript *script)
     {
         if (gWorld->stateTask.fn != turn_choose_target)
             return -1;
-        return gWorld->active->body.target->part->slot + 0x11;
+        return gWorld->active->body.target->part->slot + 17;
     }
     if (entry->work.icon.kind == COMMAND_BACK)
         return 0x10;
@@ -168,7 +168,7 @@ u32 battle_chosen_entry(struct BattleScript *script)
     if ((gWorld->brosCursor & CURSOR_AWAY) == 0)
         return gWorld->brosCursor + 7;
     if ((gWorld->itemCursor & CURSOR_AWAY) == 0)
-        return gWorld->itemCursor + 0x19;
+        return gWorld->itemCursor + 25;
     if ((gWorld->commandCursor & CURSOR_AWAY) == 0)
         return gWorld->commandCursor;
     return -1;
@@ -188,7 +188,7 @@ u32 battle_chosen_bros_level(struct BattleScript *script)
     {
         if (gWorld->stateTask.fn != turn_choose_target)
             return -1;
-        return gWorld->active->body.target->part->slot + 0x11;
+        return gWorld->active->body.target->part->slot + 17;
     }
     if (entry->work.icon.kind == COMMAND_BACK)
         return 0x10;

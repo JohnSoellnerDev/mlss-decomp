@@ -261,8 +261,8 @@ void fawful_dive_circle(struct Actor *obj)
     tgtY = part->homeY;
     tgtH = part->homeZ + PIXELS(72);
     obj->posY = tgtY;
-    obj->posX = tgtX + (gCosineTable[(obj->timer / 0x100) & 0xFF] / 0x40) * 144;
-    obj->posZ = tgtH + (gSineTable[(obj->timer / 0x100) & 0xFF] / 0x40) * 72;
+    obj->posX = tgtX + COSINE(obj->timer / 0x100) * 144;
+    obj->posZ = tgtH + SINE(obj->timer / 0x100) * 72;
     now = obj->timer;
     if (now > ANGLE_TO_SPIN(0x80))
         obj->work.rounds.halfway = 1;
@@ -509,10 +509,9 @@ void fawful_beams_shoot(struct Actor *obj)
 /* The end of the beam at its angle on the circle it moves on */
 static inline void beam_end_on_ring(struct Actor *beam)
 {
-    beam->u.dx = beam->work.ring.centerX +
-                 gCosineTable[(beam->work.ring.angle / 0x100) & 0xFF] / 64 * beam->work.ring.radius / 256;
-    beam->dy = beam->work.ring.centerY -
-               gSineTable[(beam->work.ring.angle / 0x100) & 0xFF] / 64 * beam->work.ring.radius / 256;
+    beam->u.dx =
+        beam->work.ring.centerX + COSINE(beam->work.ring.angle / 0x100) * beam->work.ring.radius / 256;
+    beam->dy = beam->work.ring.centerY - SINE(beam->work.ring.angle / 0x100) * beam->work.ring.radius / 256;
 }
 
 static inline void fawful_beams_stop(struct Actor *obj, struct Actor *flashA, struct Actor *flashB)
@@ -731,8 +730,8 @@ void fawful_ring_wait(struct Actor *obj)
 /* Puts a ball of the ring at its angle on an ellipse that is a third as high as it is wide. */
 static inline void ring_ball_place(struct Actor *obj, s32 radius)
 {
-    obj->posX = obj->targetX + (gCosineTable[(obj->work.orbs.angle / 0x100) & 0xFF] / 0x40) * radius;
-    obj->posY = obj->targetY - (gSineTable[(obj->work.orbs.angle / 0x100) & 0xFF] / 0x40) * (radius / 3);
+    obj->posX = obj->targetX + COSINE(obj->work.orbs.angle / 0x100) * radius;
+    obj->posY = obj->targetY - SINE(obj->work.orbs.angle / 0x100) * (radius / 3);
 }
 
 static inline void ring_ball_turn(struct Actor *obj, s32 faster)

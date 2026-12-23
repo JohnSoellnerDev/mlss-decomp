@@ -273,7 +273,7 @@ void hole_wander(struct Actor *obj)
             continue;
         if (hero->baseZ < 0)
             continue;
-        dx16 = (obj->baseX - hero->baseX) / 0x10;
+        dx16 = (obj->baseX - hero->baseX) / 16;
         dy8 = (obj->baseY - hero->baseY) / 8;
         if (dx16 * dx16 + dy8 * dy8 > 160 * 160 || hero->baseZ != 0)
             continue;
@@ -940,28 +940,28 @@ void bat_mario_start(struct Actor *obj)
     obj->posZ = PIXELS(120);
     obj->baseZ = PIXELS(120);
     obj->showFlags.shadow = 1;
-    BAT_FLY_TO(obj, gWorld->battleMap, 224, 92, 60, 0x140);
+    BAT_FLY_TO(obj, gWorld->battleMap, 224, 92, 60, FIXED(1.25));
     play_sound(SE_WIND_UP, -1);
     play_sound(SE_ENEMY_FLAP, -1);
     obj->state = bat_mario_hover;
 }
 
 /* Down at the hero it is meant for; without one it only passes. */
-#define BAT_DIVE(obj, toX, toY, nextState)                             \
-    {                                                                  \
-        struct World **world = &gWorld;                                \
-        struct Actor *partner = obj->target;                           \
-                                                                       \
-        path_step(obj);                                                \
-        if (obj->flags.arrived)                                        \
-        {                                                              \
-            if (partner != NULL)                                       \
-            {                                                          \
-                contact_list_add(obj, NULL);                           \
-            }                                                          \
-            BAT_FLY_TO(obj, world_focus(*world), toX, toY, 10, 0x2c0); \
-            obj->state = nextState;                                    \
-        }                                                              \
+#define BAT_DIVE(obj, toX, toY, nextState)                                   \
+    {                                                                        \
+        struct World **world = &gWorld;                                      \
+        struct Actor *partner = obj->target;                                 \
+                                                                             \
+        path_step(obj);                                                      \
+        if (obj->flags.arrived)                                              \
+        {                                                                    \
+            if (partner != NULL)                                             \
+            {                                                                \
+                contact_list_add(obj, NULL);                                 \
+            }                                                                \
+            BAT_FLY_TO(obj, world_focus(*world), toX, toY, 10, FIXED(2.75)); \
+            obj->state = nextState;                                          \
+        }                                                                    \
     }
 
 void bat_mario_dive(struct Actor *obj)
@@ -975,7 +975,7 @@ void bat_luigi_start(struct Actor *obj)
     obj->baseX = obj->posX;
     obj->posZ = PIXELS(120);
     obj->baseZ = PIXELS(120);
-    BAT_FLY_TO(obj, gWorld->battleMap, 210, 124, 60, 0x140);
+    BAT_FLY_TO(obj, gWorld->battleMap, 210, 124, 60, FIXED(1.25));
     play_sound(SE_WIND_UP, -1);
     play_sound(SE_ENEMY_FLAP, -1);
     obj->state = bat_luigi_hover;
@@ -992,7 +992,7 @@ void bat_middle_start(struct Actor *obj)
     obj->baseX = obj->posX;
     obj->posZ = PIXELS(120);
     obj->baseZ = PIXELS(120);
-    BAT_FLY_TO(obj, gWorld->battleMap, 217, 108, 60, 0xC0);
+    BAT_FLY_TO(obj, gWorld->battleMap, 217, 108, 60, FIXED(0.75));
     play_sound(SE_WIND_UP, -1);
     play_sound(SE_ENEMY_FLAP, -1);
     obj->state = bat_middle_hover;
@@ -1000,7 +1000,7 @@ void bat_middle_start(struct Actor *obj)
 
 void bat_middle_hover(struct Actor *obj)
 {
-    BAT_FLY_ON(obj, 177, 108, 24, 0x100, bat_middle_near);
+    BAT_FLY_ON(obj, 177, 108, 24, FIXED(1), bat_middle_near);
 }
 
 void bat_luigi_leave(struct Actor *obj)
@@ -1012,7 +1012,7 @@ void bat_luigi_leave(struct Actor *obj)
 
 void bat_luigi_hover(struct Actor *obj)
 {
-    BAT_FLY_ON(obj, 170, 124, 24, 0x180, bat_luigi_near);
+    BAT_FLY_ON(obj, 170, 124, 24, FIXED(1.5), bat_luigi_near);
 }
 
 void bat_mario_leave(struct Actor *obj)
@@ -1024,7 +1024,7 @@ void bat_mario_leave(struct Actor *obj)
 
 void bat_mario_hover(struct Actor *obj)
 {
-    BAT_FLY_ON(obj, 184, 92, 24, 0x180, bat_mario_near);
+    BAT_FLY_ON(obj, 184, 92, 24, FIXED(1.5), bat_mario_near);
 }
 
 /* She does not come back. */
@@ -1047,17 +1047,17 @@ u32 cackletta_bats(struct Actor *obj)
 
 void bat_middle_near(struct Actor *obj)
 {
-    BAT_FLY_ON(obj, 137, 108, 10, 0x140, bat_middle_dive);
+    BAT_FLY_ON(obj, 137, 108, 10, FIXED(1.25), bat_middle_dive);
 }
 
 void bat_luigi_near(struct Actor *obj)
 {
-    BAT_FLY_ON(obj, 130, 124, 10, 0x200, bat_luigi_dive);
+    BAT_FLY_ON(obj, 130, 124, 10, FIXED(2), bat_luigi_dive);
 }
 
 void bat_mario_near(struct Actor *obj)
 {
-    BAT_FLY_ON(obj, 144, 92, 10, 0x200, bat_mario_dive);
+    BAT_FLY_ON(obj, 144, 92, 10, FIXED(2), bat_mario_dive);
 }
 
 void cackletta_bats_start(struct Actor *obj)
@@ -1068,7 +1068,7 @@ void cackletta_bats_start(struct Actor *obj)
 
 void bat_middle_dive(struct Actor *obj)
 {
-    BAT_FLY_ON(obj, 47, 108, 10, 0x14C, bat_middle_leave);
+    BAT_FLY_ON(obj, 47, 108, 10, FIXED(1.3), bat_middle_leave);
 }
 
 void cackletta_bats_dissolve(struct Actor *obj)

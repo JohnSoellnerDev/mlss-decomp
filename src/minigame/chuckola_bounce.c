@@ -679,8 +679,8 @@ struct ChuckolaRock *chuckola_rock_init(struct ChuckolaRock *rock, struct Vec3 *
     rock->base.vtable = gClassChuckolaRock;
     angle = arc_tan2((dst->x - src->x) >> 8, (dst->z - src->z) >> 8) >> 8;
     rock->angle = angle;
-    sinValue = gSineTable[angle] / 64;
-    cosValue = gCosineTable[angle] / 64;
+    sinValue = SINE(angle);
+    cosValue = COSINE(angle);
     rock->velocity.y = 0;
     rock->time = ROCK_LIFETIME;
     if (kind != ROCK_BARRIER_MUSHROOM)
@@ -908,7 +908,7 @@ struct Chuckorok *chuckorok_init(struct Chuckorok *chuckorok, s32 centerX, s32 c
     chuckorok->radiusZ = radiusZ;
     chuckorok->flags = 0;
     chuckorok->hits = 0;
-    chuckorok->idleTime = rand_scaled(0, 128);
+    chuckorok->idleTime = rand_between(0, 128);
     vec3_set(&chuckorok->center, centerX, 0, centerZ);
     startX = centerX + (((SINE(angle)) * radiusX) << 1);
     startZ = (((COSINE(angle)) * radiusZ) << 1) + centerZ;
@@ -1009,7 +1009,7 @@ bool chuckorok_step(struct Chuckorok *chuckorok, struct ChuckolaPair *pair, u32 
             chuckorok_orbit(chuckorok);
         if (chuckorok->base.sprite->flags.hold)
         {
-            chuckorok->idleTime = rand_scaled(0, 128);
+            chuckorok->idleTime = rand_between(0, 128);
             SHOW_CHUCKOROK(chuckorok, CHUCKOROK_ANIM_THROW, CHUCKOROK_ANIM_HURT_THROW);
             chuckorok->base.sprite->flags.hold = 1;
             chuckorok->state = CHUCKOROK_ORBIT;
@@ -1070,7 +1070,7 @@ bool chuckorok_step(struct Chuckorok *chuckorok, struct ChuckolaPair *pair, u32 
             DELETE_OBJ(list, chuckorok);
             return false;
         }
-        chuckorok->idleTime = rand_scaled(0, 128);
+        chuckorok->idleTime = rand_between(0, 128);
         mini_obj_show(&chuckorok->base);
         SHOW_CHUCKOROK(chuckorok, CHUCKOROK_ANIM_THROW, CHUCKOROK_ANIM_HURT_THROW);
         chuckorok->base.sprite->flags.hold = 1;
@@ -1451,7 +1451,7 @@ struct ChuckolaGame *chuckola_game_init(struct ChuckolaGame *game, u8 prio, cons
     obj_palettes_load(3, SPRITE_CHUCKOLA_TRAIL_COLORS, 0, 0, 0, &slots, -1);
     game->objs = NEW(mini_obj_list_init(heap_new(sizeof(struct MiniObjList), 0, gHeapTagChuckolaObjs, 0)));
     game->window =
-        dialog_init(heap_new(sizeof(struct DialogWindow), 0, gHeapTagChuckolaWindow, 0), 1, 2, 0x17, 0xD);
+        dialog_init(heap_new(sizeof(struct DialogWindow), 0, gHeapTagChuckolaWindow, 0), 1, 2, 23, 13);
     dialog_set_sound(game->window, SE_CHUCKOLA_TALK);
     task = chuckola_draw_task(heap_new(sizeof(struct MiniDrawTask), 0, gHeapTagChuckolaDrawTask, 0), 8,
                               gHeapTagChuckolaDrawTask);
@@ -1527,7 +1527,7 @@ void chuckola_game_destroy(struct ChuckolaGame *game, u32 flags)
 /* One frame of Chuckola Bounce. */
 void chuckola_game_step(struct ChuckolaGame *game)
 {
-    rand_scaled(0, 2);
+    rand_between(0, 2);
     switch (game->stage)
     {
     case CHUCKOLA_GAME_START:
@@ -2029,7 +2029,7 @@ void chuckola_game_play(struct ChuckolaGame *game)
         node = next;
     }
 
-    if (thrower != NULL && rocks < CHUCKOLA_MAX_ROCKS && rand_scaled(0, 8) == 0)
+    if (thrower != NULL && rocks < CHUCKOLA_MAX_ROCKS && rand_between(0, 8) == 0)
     {
         if (game->pair->catchable > 3)
         {
@@ -2040,7 +2040,7 @@ void chuckola_game_play(struct ChuckolaGame *game)
         {
             kind = ROCK_THROWN;
         }
-        if (rand_scaled(0, 1) == 0)
+        if (rand_between(0, 1) == 0)
             chuckorok_throw(thrower, &game->pair->bros[0]->base.pos, kind);
         else
             chuckorok_throw(thrower, &game->pair->bros[1]->base.pos, kind);

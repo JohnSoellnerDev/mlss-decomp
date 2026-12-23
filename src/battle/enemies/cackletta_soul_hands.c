@@ -314,8 +314,8 @@ void soul_ball_circle(struct Actor *obj)
     }
     index = SPIN_TO_ANGLE(obj->spinPos + FULL_SPIN / 2);
     mask = 0xFF;
-    obj->posX = (gCosineTable[index & mask] / 0x40) * 24 + PIXELS(BALL_CIRCLE_X);
-    obj->posY = (gSineTable[index & mask] / 0x40) * 16 + PIXELS(BALL_CIRCLE_Y);
+    obj->posX = COSINE(index & mask) * 24 + PIXELS(BALL_CIRCLE_X);
+    obj->posY = SINE(index & mask) * 16 + PIXELS(BALL_CIRCLE_Y);
     angleOut = &obj->spinPos;
     cur = obj->spinPos;
     if (obj->part->enemyState != 0)

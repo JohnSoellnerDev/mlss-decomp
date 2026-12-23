@@ -277,7 +277,7 @@ void view_model_draw(struct ViewModel *model, u32 *colourCount)
         {
             if (light < 0)
             {
-                weight = light + 0x20;
+                weight = light + 32;
                 addRB = 0;
                 addG = 0;
             }
@@ -296,7 +296,7 @@ void view_model_draw(struct ViewModel *model, u32 *colourCount)
         oam->attr1 = OAM_X(pos[0]) | OAM_SIZE(2) | OAM_MATRIX(matrix);
         matrix++;
         oam->attr2 = attr2;
-        attr2 += 0x10;
+        attr2 += 16;
         oam->key = (pos[2] << 14) | 0x80000000;
         oam->attr3 = 0;
         oam = oam->next;
@@ -475,7 +475,7 @@ void cell_grid_step(struct CellGrid *obj)
 
     if (speed != 0)
         obj->frame = frame + 1;
-    for (k = 0x21 - (cols + rows); k <= 0x1F; k++)
+    for (k = 33 - (cols + rows); k <= 31; k++)
     {
         s32 angle = frame * speed + k * stagger - stagger * 0x20;
 
@@ -492,7 +492,7 @@ void cell_grid_step(struct CellGrid *obj)
         else if (angle <= 0x3F)
         {
             struct OamAffineParams *affine;
-            s32 t = gCosineTable[angle & 0xFF] / 0x40;
+            s32 t = COSINE(angle);
             s32 a = cellW * (t + 0x100) / 2;
             s32 c = (t - 0x100) * cellH / 2;
             s32 b = cellW * (t - 0x100) / 2;

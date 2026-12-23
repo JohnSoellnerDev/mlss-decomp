@@ -90,8 +90,8 @@ void mb_trash_can_fall(struct MbActor *actor)
                 floor = cell;
                 do
                 {
-                    actor->y -= 0x10;
-                    y -= 0x10;
+                    actor->y -= 16;
+                    y -= 16;
                     cell = tileKindAt(x, y >> 8);
                 } while (cell == floor);
                 if (actor->inAir)

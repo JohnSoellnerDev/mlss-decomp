@@ -134,7 +134,7 @@ u32 text_box_text_size(struct TextLayer *layer, void *data, u32 mode)
 {
     struct TextPrinter voice[2];
 
-    text_printer_setup(&voice[0], NULL, 0x20, 0, 0, 0, 0, 6, 1, layer->state->fontGroup);
+    text_printer_setup(&voice[0], NULL, 32, 0, 0, 0, 0, 6, 1, layer->state->fontGroup);
     text_set_string(&voice[0], 0, 0, data);
     memcpy(&voice[1], &voice[0], 0x14);
     return text_measure_pages(voice[1], mode);

@@ -145,7 +145,7 @@ void sworm_ambush_fall(struct Actor *obj)
             obj->handlers[CONTACT_JUMP] = sworm_hit_by_jump;
             obj->onHit = (void(*))flag;
         }
-        obj->timer = 0x18;
+        obj->timer = 24;
         obj->state = sworm_dig_home;
     }
 }
@@ -206,7 +206,7 @@ void sworm_bite_surface(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         PLAY_ONCE(obj, SWORM_MOUND_COMES_UP);
-        obj->timer = 0x20;
+        obj->timer = 32;
         obj->state = sworm_bite_surfaced;
     }
 }

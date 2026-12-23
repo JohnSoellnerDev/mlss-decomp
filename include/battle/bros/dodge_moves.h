@@ -299,9 +299,9 @@
         hammer->mode.side = SIDE_HERO;                                                     \
         hammer->work.swing.angle += hammer->work.swing.spin;                               \
         turn = DIV(hammer->work.swing.angle, 360);                                         \
-        hammer->posX = bro->baseX + (gCosineTable[turn & 0xFF] / 64) * (radius);           \
+        hammer->posX = bro->baseX + COSINE(turn) * (radius);                               \
         centerZ = bro->baseZ + PIXELS(height);                                             \
-        hammer->posZ = centerZ + (gSineTable[turn & 0xFF] / 64) * (radius);                \
+        hammer->posZ = centerZ + SINE(turn) * (radius);                                    \
         if (bro->sprite->oam.flipX)                                                        \
             hammer->work.swing.spin += speedUp;                                            \
         else                                                                               \

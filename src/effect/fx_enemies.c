@@ -333,7 +333,7 @@ static inline void point_turn(struct PointModel *obj)
         });                                  \
         zoom += zoomSpeed;                   \
         zoomSpeed = (zoomSpeed * 7) / 8;     \
-        spin += 0x12;                        \
+        spin += 18;                          \
         MODEL_SIZE_SPRITE(sprite, size);     \
         data = obj->data;                    \
         *data++ = zoom;                      \
@@ -343,50 +343,50 @@ static inline void point_turn(struct PointModel *obj)
 
 /* A ball that grows while it tumbles around all three axes, `lift` above the object: MODEL_DRAW with a zoom
  * of spin * 0x60 + 0x800 and turns by spin * 2, spin and spin / 4. */
-#define TUMBLE_DRAW(obj, sprite, data, count, spin, lift)                       \
-    {                                                                           \
-        s32 x, y, z;                                                            \
-        union OamCursor oam;                                                    \
-        u32 partCount;                                                          \
-        u32 oamTaken;                                                           \
-        s32 i;                                                                  \
-        s32 t;                                                                  \
-        s32 u;                                                                  \
-                                                                                \
-        MODEL_BEGIN(oam, partCount, oamTaken, sprite);                          \
-        for (i = 0; i < count; i++)                                             \
-        {                                                                       \
-            s32 oldX;                                                           \
-                                                                                \
-            MODEL_READ_POINT(x, y, z, data);                                    \
-            t = spin * 0x60 + 0x800;                                            \
-            u = x * t / 0x100;                                                  \
-            x = u;                                                              \
-            y = y * t / 0x100;                                                  \
-            z = z * t / 0x100;                                                  \
-            MODEL_ROTATE(z, x, spin * 2);                                       \
-            MODEL_ROTATE(y, z, spin);                                           \
-            oldX = x;                                                           \
-            t = oldX * MODEL_COS(spin / 4);                                     \
-            x = (t - MODEL_SIN(spin / 4) * y) / 0x100;                          \
-            y = (y * MODEL_COS(spin / 4) + MODEL_SIN(spin / 4) * oldX) / 0x100; \
-            y -= lift;                                                          \
-            if (obj->mirrored)                                                  \
-            {                                                                   \
-                u = obj->x;                                                     \
-                x = u - x / 0x100;                                              \
-            }                                                                   \
-            else                                                                \
-            {                                                                   \
-                u = obj->x;                                                     \
-                x = u + x / 0x100;                                              \
-            }                                                                   \
-            y = obj->y + y / 0x100;                                             \
-            z = obj->z + z / 0x100;                                             \
-            model_point_to_screen(&x, &y, &z);                                  \
-            MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);                \
-        }                                                                       \
-        MODEL_END(oam, oamTaken);                                               \
+#define TUMBLE_DRAW(obj, sprite, data, count, spin, lift)               \
+    {                                                                   \
+        s32 x, y, z;                                                    \
+        union OamCursor oam;                                            \
+        u32 partCount;                                                  \
+        u32 oamTaken;                                                   \
+        s32 i;                                                          \
+        s32 t;                                                          \
+        s32 u;                                                          \
+                                                                        \
+        MODEL_BEGIN(oam, partCount, oamTaken, sprite);                  \
+        for (i = 0; i < count; i++)                                     \
+        {                                                               \
+            s32 oldX;                                                   \
+                                                                        \
+            MODEL_READ_POINT(x, y, z, data);                            \
+            t = spin * 0x60 + 0x800;                                    \
+            u = x * t / 0x100;                                          \
+            x = u;                                                      \
+            y = y * t / 0x100;                                          \
+            z = z * t / 0x100;                                          \
+            MODEL_ROTATE(z, x, spin * 2);                               \
+            MODEL_ROTATE(y, z, spin);                                   \
+            oldX = x;                                                   \
+            t = oldX * COSINE(spin / 4);                                \
+            x = (t - SINE(spin / 4) * y) / 0x100;                       \
+            y = (y * COSINE(spin / 4) + SINE(spin / 4) * oldX) / 0x100; \
+            y -= lift;                                                  \
+            if (obj->mirrored)                                          \
+            {                                                           \
+                u = obj->x;                                             \
+                x = u - x / 0x100;                                      \
+            }                                                           \
+            else                                                        \
+            {                                                           \
+                u = obj->x;                                             \
+                x = u + x / 0x100;                                      \
+            }                                                           \
+            y = obj->y + y / 0x100;                                     \
+            z = obj->z + z / 0x100;                                     \
+            model_point_to_screen(&x, &y, &z);                          \
+            MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);        \
+        }                                                               \
+        MODEL_END(oam, oamTaken);                                       \
     }
 
 /* The pieces bounce away from the object, lower each time. */
@@ -836,7 +836,7 @@ void fx_orb_ring4_rise(struct PointModel *obj)
 
     ORB_RING_DRAW(obj, data, 0, offsetY, spin);
     offsetY -= PIXELS(4);
-    spin += 0xB;
+    spin += 11;
     data = obj->data;
     *data++ = offsetY;
     *data = spin;
@@ -849,7 +849,7 @@ void fx_orb_ring4_turn(struct PointModel *obj)
     s32 spin = *data++;
 
     ORB_RING_DRAW(obj, data, 0, offsetY, spin);
-    spin += 0xB;
+    spin += 11;
     data = obj->data;
     *data++ = offsetY;
     *data = spin;
@@ -863,7 +863,7 @@ void fx_orb_ring4_sink_right(struct PointModel *obj)
     s32 spin = *data++;
 
     ORB_RING_DRAW(obj, data, offsetX, offsetY, spin);
-    spin += 0xB;
+    spin += 11;
     offsetX += PIXELS(3);
     offsetY += PIXELS(3);
     data = obj->data;
@@ -880,7 +880,7 @@ void fx_orb_ring4_rise_left(struct PointModel *obj)
     s32 spin = *data++;
 
     ORB_RING_DRAW(obj, data, offsetX, offsetY, spin);
-    spin += 0xB;
+    spin += 11;
     offsetX -= PIXELS(3);
     offsetY -= PIXELS(3);
     data = obj->data;
@@ -987,7 +987,7 @@ void fx_smoke_pair_spread(struct PointModel *obj)
 
 void fx_smoke_pair_spread_small(struct PointModel *obj)
 {
-    MODEL_SPREAD_SIZED(obj, 2, 12, 5, 0xC0);
+    MODEL_SPREAD_SIZED(obj, 2, 12, 5, FIXED(0.75));
 }
 
 void fx_smoke_pair_spread_wide(struct PointModel *obj)
@@ -1002,17 +1002,17 @@ void fx_smoke_pair_spread_wider(struct PointModel *obj)
 
 void fx_smoke_circle8_high_fast(struct PointModel *obj)
 {
-    MODEL_SPREAD_HIGH(obj, 0x200);
+    MODEL_SPREAD_HIGH(obj, FIXED(2));
 }
 
 void fx_dark_smoke_circle8_high(struct PointModel *obj)
 {
-    MODEL_SPREAD_HIGH(obj, 0x200);
+    MODEL_SPREAD_HIGH(obj, FIXED(2));
 }
 
 void fx_smoke_circle8_high(struct PointModel *obj)
 {
-    MODEL_SPREAD_HIGH(obj, 0x200);
+    MODEL_SPREAD_HIGH(obj, FIXED(2));
 }
 
 void fx_smoke_circle8_high_small(struct PointModel *obj)
@@ -1022,7 +1022,7 @@ void fx_smoke_circle8_high_small(struct PointModel *obj)
 
 void fx_smoke_circle8_high_slow(struct PointModel *obj)
 {
-    MODEL_SPREAD_HIGH(obj, 0x180);
+    MODEL_SPREAD_HIGH(obj, FIXED(1.5));
 }
 
 /* 12 pixels above the object, 1 pixel behind it. */
@@ -1247,7 +1247,7 @@ void fx_dust_ring12_spread(struct PointModel *obj)
 
 void fx_dust_ring12_burst(struct PointModel *obj)
 {
-    MODEL_SPREAD_SIZED(obj, 12, 16, 8, 0x200);
+    MODEL_SPREAD_SIZED(obj, 12, 16, 8, FIXED(2));
 }
 
 void fx_smoke_sink_left(struct PointModel *obj)
@@ -1285,7 +1285,7 @@ void fx_wiggler_walk(struct PointModel *obj)
 
 void fx_glint_shrink(struct PointModel *obj)
 {
-    point_resize(obj, -0x20);
+    point_resize(obj, -32);
 }
 
 void fx_sand_ball_grow(struct PointModel *obj)
@@ -1338,7 +1338,7 @@ void fx_smoke_ring8_swirl_small(struct PointModel *obj)
     });
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 7) / 8;
-    spin += 0x12;
+    spin += 18;
     data = obj->data;
     *data++ = zoom;
     *data++ = zoomSpeed;
@@ -1504,7 +1504,7 @@ void fx_small_star_pair_spiral_up(struct PointModel *obj)
         y += offsetY;
     });
     offsetY -= ONE_PIXEL;
-    spin += 0xC;
+    spin += 12;
     data = obj->data;
     *data++ = offsetY;
     *data = spin;
@@ -1714,7 +1714,7 @@ void fx_pink_orb_charge(struct PointModel *obj)
 
 void fx_pink_orb_burst(struct PointModel *obj)
 {
-    point_resize(obj, 0x40);
+    point_resize(obj, 64);
 }
 
 void fx_small_star_circle4_spread(struct PointModel *obj)
@@ -1767,7 +1767,7 @@ void fx_bubble_drop_small(struct PointModel *obj)
 
 void fx_smoke_circle8_spread(struct PointModel *obj)
 {
-    MODEL_SPREAD_SIZED(obj, 8, 64, 8, 0x200);
+    MODEL_SPREAD_SIZED(obj, 8, 64, 8, FIXED(2));
 }
 
 void fx_smoke_circle4_spread(struct PointModel *obj)
@@ -1777,7 +1777,7 @@ void fx_smoke_circle4_spread(struct PointModel *obj)
 
 void fx_dust_circle8_spread(struct PointModel *obj)
 {
-    MODEL_SPREAD_SIZED(obj, 8, 64, 8, 0x200);
+    MODEL_SPREAD_SIZED(obj, 8, 64, 8, FIXED(2));
 }
 
 void fx_dust_circle4_spread(struct PointModel *obj)
@@ -1885,12 +1885,12 @@ void fx_wand_bounce_away(struct PointModel *obj)
 
 void fx_wing_fall_right(struct PointModel *obj)
 {
-    point_fly_turning(obj, 0x20, -6);
+    point_fly_turning(obj, 32, -6);
 }
 
 void fx_wing_fall_left(struct PointModel *obj)
 {
-    point_fly_turning(obj, 0x20, 6);
+    point_fly_turning(obj, 32, 6);
 }
 
 void fx_bubble_spout_large(struct PointModel *obj)
@@ -1995,7 +1995,7 @@ void fx_blue_oho_jee_bounce(struct PointModel *obj)
 
 void fx_popple_knocked_up(struct PointModel *obj)
 {
-    point_fly_turning(obj, 0x40, 2);
+    point_fly_turning(obj, 64, 2);
 }
 
 void fx_flame_drift_shrink(struct PointModel *obj)
@@ -2177,7 +2177,7 @@ void fx_fire_burst_grow(struct PointModel *obj)
     size += 0x10;
     if (size > 0x100)
         size = 0x100;
-    turn += 0x10;
+    turn += 16;
     MODEL_SIZE_SPRITE(sprite, size);
     MODEL_TURN_SPRITE(obj, sprite, turn);
     data = obj->data;
@@ -2315,7 +2315,7 @@ void fx_crown_bounce_away(struct PointModel *obj)
 
 void fx_smoke_circle6_spread(struct PointModel *obj)
 {
-    MODEL_SPREAD_SIZED(obj, 6, 64, 8, 0x200);
+    MODEL_SPREAD_SIZED(obj, 6, 64, 8, FIXED(2));
 }
 
 void fx_big_star_circle6_spin(struct PointModel *obj)
@@ -2350,7 +2350,7 @@ void fx_dust_ring10_swirl(struct PointModel *obj)
 
 void fx_lilac_smoke_circle8_spread(struct PointModel *obj)
 {
-    MODEL_SPREAD_SIZED(obj, 8, 64, 8, 0x200);
+    MODEL_SPREAD_SIZED(obj, 8, 64, 8, FIXED(2));
 }
 
 void fx_lilac_smoke_circle4_spread(struct PointModel *obj)
@@ -2360,7 +2360,7 @@ void fx_lilac_smoke_circle4_spread(struct PointModel *obj)
 
 void fx_lilac_smoke_circle6_spread(struct PointModel *obj)
 {
-    MODEL_SPREAD_SIZED(obj, 6, 64, 8, 0x200);
+    MODEL_SPREAD_SIZED(obj, 6, 64, 8, FIXED(2));
 }
 
 void fx_cross_flash_spin_shrink(struct PointModel *obj)
@@ -2371,7 +2371,7 @@ void fx_cross_flash_spin_shrink(struct PointModel *obj)
     struct Sprite *sprite = obj->sprite;
 
     MODEL_DRAW_ONE(obj, sprite, data);
-    turn += 0x10;
+    turn += 16;
     MODEL_TURN_SPRITE(obj, sprite, turn);
     size -= 8;
     MODEL_SIZE_SPRITE(sprite, size);

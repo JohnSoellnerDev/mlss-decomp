@@ -276,8 +276,8 @@ enum PauseBroState
 
 /* Puts the cursor of the gear page on the list it chooses from. The lists stand further apart as long as some
  * are missing. */
-#define GEAR_CURSOR_PLACE(menu)                                                                      \
-    ((menu)->cursor->y = 0x2C - (GAME_FLAG(FLAG_BADGES) << 4) - (GAME_FLAG(FLAG_ACCESSORIES) << 3) + \
+#define GEAR_CURSOR_PLACE(menu)                                                                    \
+    ((menu)->cursor->y = 44 - (GAME_FLAG(FLAG_BADGES) << 4) - (GAME_FLAG(FLAG_ACCESSORIES) << 3) + \
                          (menu)->gearList * (0x20 - (GAME_FLAG(FLAG_ACCESSORIES) << 3)))
 
 /* PauseMenu.redraw */

@@ -1081,7 +1081,7 @@ s8 cmd_scroll_to_entry(struct ScriptTask *script, struct ScriptThread *thread, s
         args->speed =
             (args->speed & ARG_FRACTION) ? (args->speed & ARG_FRACTION_MASK) << 4 : PIXELS(args->speed);
     room_entry_screen_pos(SCRIPT_ROOM(script), args->entry, &camX, &camY);
-    room_start_scroll(SCRIPT_ROOM(script), (args->flags >> 1) & 3, 1, camX + args->x - 0x78,
+    room_start_scroll(SCRIPT_ROOM(script), (args->flags >> 1) & 3, 1, camX + args->x - 120,
                       camY + args->y - 0x70, (s16)args->speed);
     thread->flags |= SCRIPT_WAIT_SCROLL;
     return 0;

@@ -103,13 +103,12 @@ void piranha_plant_spit_shoot(struct Actor *obj)
         else
             PLAY(obj, PIRANHA_PLANT_SPITS_AT_LUIGI);
         if (obj->work.aim.variant == PIRANHA_FIRE)
-            shot = actor_spawn(obj->part, SPRITE_PIRANHA_FIRE_BALL, TO_PIXELS(obj->baseX) - 0x11,
-                               TO_PIXELS(obj->baseY) + 2, TO_PIXELS(obj->baseZ) + 0x13,
-                               obj->sprite->oam.flipX, 1);
-        else
             shot =
-                actor_spawn(obj->part, SPRITE_PIRANHA_SPARK_BALL, TO_PIXELS(obj->baseX) - 0x11,
-                            TO_PIXELS(obj->baseY), TO_PIXELS(obj->baseZ) + 0x13, obj->sprite->oam.flipX, 1);
+                actor_spawn(obj->part, SPRITE_PIRANHA_FIRE_BALL, TO_PIXELS(obj->baseX) - 17,
+                            TO_PIXELS(obj->baseY) + 2, TO_PIXELS(obj->baseZ) + 19, obj->sprite->oam.flipX, 1);
+        else
+            shot = actor_spawn(obj->part, SPRITE_PIRANHA_SPARK_BALL, TO_PIXELS(obj->baseX) - 17,
+                               TO_PIXELS(obj->baseY), TO_PIXELS(obj->baseZ) + 19, obj->sprite->oam.flipX, 1);
         obj->child = shot;
         obj_child_flags(obj, shot, 1);
         SEND_SHOT(shot, obj);
@@ -166,7 +165,7 @@ void piranha_plant_sow_spit(struct Actor *obj)
         effect_spawn_at(EFFECT_PIRANHA_PLANT_SPITS_SEED, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY) + 2,
                         TO_PIXELS(obj->baseZ), obj);
         seed = actor_spawn(obj->part, SPRITE_PIRANHA_SEED, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY) + 2,
-                           TO_PIXELS(obj->baseZ) + 0x18, obj->sprite->oam.flipX, 1);
+                           TO_PIXELS(obj->baseZ) + 24, obj->sprite->oam.flipX, 1);
         obj->child = seed;
         obj_child_flags(obj, seed, 1);
         SEND_SHOT(seed, obj);

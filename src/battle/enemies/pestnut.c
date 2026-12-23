@@ -83,7 +83,7 @@ void pestnut_sneak_leave(struct Actor *obj)
         obj->targetZ = obj->target->part->homeZ;
         obj->targetX = PIXELS(272);
         START_MOVE(obj, PIXELS(obj->work.pestnutSneak.speed));
-        obj->timer = 0x14;
+        obj->timer = 20;
         obj->state = pestnut_sneak_run;
     }
 }
@@ -229,6 +229,6 @@ void pestnut_roll_curl_up(struct Actor *obj)
 {
     PLAY(obj, PESTNUT_ROLLS);
     play_sound(SE_ENEMY_ROLL, -1);
-    obj->timer = 0x30;
+    obj->timer = 48;
     obj->state = pestnut_roll_approach;
 }

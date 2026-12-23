@@ -41,7 +41,7 @@ void jojora_breath_walk(struct Actor *obj)
         y = TO_PIXELS(mario->baseY);
     else
         y = (mario->baseY + luigi->baseY) / 0x200;
-    path_set_end(obj, TO_PIXELS(obj->target->baseX) + 0x38, y, 0, FIXED(1));
+    path_set_end(obj, TO_PIXELS(obj->target->baseX) + 56, y, 0, FIXED(1));
     path_set_speed(obj, FIXED(1.5));
     play_sound(SE_JOJORA_FLOATS, -1);
     obj->state = jojora_breath_inhale;
@@ -71,7 +71,7 @@ void jojora_breath_blow(struct Actor *obj)
                 child->state = ice_block_grow;
             }
         }
-        obj->timer = 0x82;
+        obj->timer = 130;
         obj->state = jojora_breath_end;
     }
 }
@@ -159,7 +159,7 @@ void ice_block_grow(struct Actor *obj)
 
 void ice_block_land(struct Actor *obj)
 {
-    s32 height = obj->posZ - 0xCC;
+    s32 height = obj->posZ - FIXED(0.8);
     struct ActorPart *part;
 
     if (height < 0)
@@ -184,7 +184,7 @@ void jojora_breath_inhale(struct Actor *obj)
         play_sound(SE_CAST, -1);
         play_sound(SE_INHALE, -1);
         effect_spawn_at(EFFECT_JOJORA_INHALES, BASE_PX(obj), obj);
-        obj->timer = 0x96;
+        obj->timer = 150;
         obj->state = jojora_breath_blow;
     }
 }

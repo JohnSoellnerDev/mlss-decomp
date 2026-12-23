@@ -19,7 +19,7 @@ u32 carry_shell_jump_mario_start(struct Actor *self)
     DODGE_JUMP_SETUP(self, gMarioSoloAttacks, PARTY_MARIO);
     DODGE_PAUSE(self, SPRITE_MARIO, rand_below(6, mt19937_next()) + 4, carry_shell_jump_mario_wind_up,
                 carry_shell_jump_mario_take_off);
-    self->dh = jump_speed(PIXELS(40), 0x58);
+    self->dh = jump_speed(PIXELS(40), 88);
     return 1;
 }
 
@@ -28,13 +28,13 @@ u32 carry_shell_jump_luigi_start(struct Actor *self)
     DODGE_JUMP_SETUP(self, gLuigiSoloAttacks, PARTY_LUIGI);
     DODGE_PAUSE(self, SPRITE_LUIGI, rand_below(11, mt19937_next()) + 5, carry_shell_jump_luigi_wind_up,
                 carry_shell_jump_luigi_take_off);
-    self->dh = jump_speed(PIXELS(40), 0x48);
+    self->dh = jump_speed(PIXELS(40), 72);
     return 1;
 }
 
 void carry_shell_jump_luigi_take_off(struct Actor *self)
 {
-    DODGE_TAKE_OFF(self, 0x48, SPRITE_LUIGI, carry_shell_jump_luigi_rise);
+    DODGE_TAKE_OFF(self, 72, SPRITE_LUIGI, carry_shell_jump_luigi_rise);
 }
 
 void carry_shell_jump_luigi_wind_up(struct Actor *self)
@@ -44,7 +44,7 @@ void carry_shell_jump_luigi_wind_up(struct Actor *self)
 
 void carry_shell_jump_mario_take_off(struct Actor *self)
 {
-    DODGE_TAKE_OFF(self, 0x58, SPRITE_MARIO, carry_shell_jump_mario_rise);
+    DODGE_TAKE_OFF(self, 88, SPRITE_MARIO, carry_shell_jump_mario_rise);
 }
 
 void carry_shell_jump_mario_wind_up(struct Actor *self)
@@ -93,7 +93,7 @@ u32 carry_shell_heavy_mario_start(struct Actor *self)
     DODGE_JUMP_SETUP(self, gMarioSoloAttacks, PARTY_MARIO);
     DODGE_PAUSE(self, SPRITE_MARIO, rand_below(5, mt19937_next()) + 7, carry_shell_heavy_mario_wind_up,
                 carry_shell_heavy_mario_take_off);
-    self->dh = jump_speed(PIXELS(40), 0x58);
+    self->dh = jump_speed(PIXELS(40), 88);
     return 1;
 }
 
@@ -102,13 +102,13 @@ u32 carry_shell_heavy_luigi_start(struct Actor *self)
     DODGE_JUMP_SETUP(self, gLuigiSoloAttacks, PARTY_LUIGI);
     DODGE_PAUSE(self, SPRITE_LUIGI, rand_below(11, mt19937_next()) + 5, carry_shell_heavy_luigi_wind_up,
                 carry_shell_heavy_luigi_take_off);
-    self->dh = jump_speed(PIXELS(40), 0x48);
+    self->dh = jump_speed(PIXELS(40), 72);
     return 1;
 }
 
 void carry_shell_heavy_luigi_take_off(struct Actor *self)
 {
-    DODGE_TAKE_OFF(self, 0x48, SPRITE_LUIGI, carry_shell_heavy_luigi_rise);
+    DODGE_TAKE_OFF(self, 72, SPRITE_LUIGI, carry_shell_heavy_luigi_rise);
 }
 
 void carry_shell_heavy_luigi_wind_up(struct Actor *self)
@@ -118,7 +118,7 @@ void carry_shell_heavy_luigi_wind_up(struct Actor *self)
 
 void carry_shell_heavy_mario_take_off(struct Actor *self)
 {
-    DODGE_TAKE_OFF(self, 0x58, SPRITE_MARIO, carry_shell_heavy_mario_rise);
+    DODGE_TAKE_OFF(self, 88, SPRITE_MARIO, carry_shell_heavy_mario_rise);
 }
 
 void carry_shell_heavy_mario_wind_up(struct Actor *self)
@@ -167,7 +167,7 @@ u32 carry_shell_light_mario_start(struct Actor *self)
     DODGE_JUMP_SETUP(self, gMarioSoloAttacks, PARTY_MARIO);
     DODGE_PAUSE(self, SPRITE_MARIO, rand_below(4, mt19937_next()) + 2, carry_shell_light_mario_wind_up,
                 carry_shell_light_mario_take_off);
-    self->dh = jump_speed(PIXELS(40), 0x58);
+    self->dh = jump_speed(PIXELS(40), 88);
     return 1;
 }
 
@@ -176,13 +176,13 @@ u32 carry_shell_light_luigi_start(struct Actor *self)
     DODGE_JUMP_SETUP(self, gLuigiSoloAttacks, PARTY_LUIGI);
     DODGE_PAUSE(self, SPRITE_LUIGI, rand_below(11, mt19937_next()) + 5, carry_shell_light_luigi_wind_up,
                 carry_shell_light_luigi_take_off);
-    self->dh = jump_speed(PIXELS(40), 0x48);
+    self->dh = jump_speed(PIXELS(40), 72);
     return 1;
 }
 
 void carry_shell_light_luigi_take_off(struct Actor *self)
 {
-    DODGE_TAKE_OFF(self, 0x48, SPRITE_LUIGI, carry_shell_light_luigi_rise);
+    DODGE_TAKE_OFF(self, 72, SPRITE_LUIGI, carry_shell_light_luigi_rise);
 }
 
 void carry_shell_light_luigi_wind_up(struct Actor *self)
@@ -192,7 +192,7 @@ void carry_shell_light_luigi_wind_up(struct Actor *self)
 
 void carry_shell_light_mario_take_off(struct Actor *self)
 {
-    DODGE_TAKE_OFF(self, 0x58, SPRITE_MARIO, carry_shell_light_mario_rise);
+    DODGE_TAKE_OFF(self, 88, SPRITE_MARIO, carry_shell_light_mario_rise);
 }
 
 void carry_shell_light_mario_wind_up(struct Actor *self)

@@ -118,8 +118,8 @@ void blooper_start_chase(struct Room *room, struct FieldObj *enemy, struct Enemy
     bro = enemy_target_bro(room);
     dx = bro->posX - enemy->posX;
     dy = bro->posY - enemy->posY;
-    dx = DIV(dx, 0x10);
-    dy = DIV(dy, 0x10);
+    dx = DIV(dx, 16);
+    dy = DIV(dy, 16);
     distance = SQRT(dx * dx + dy * dy) * 16;
     dx = DIV(dx, distance) * hopLength;
     dy = DIV(dy, distance) * hopLength;
@@ -190,8 +190,8 @@ void drifter_check_reach(struct Room *room, struct FieldObj *enemy, struct Enemy
         home++;
         box[BOX_TOP] = CELL_PIXELS(*home) - 32;
         home++;
-        box[BOX_RIGHT] = *home * 0x10 + 0x20;
-        box[BOX_BOTTOM] = home[1] * 0x10 + 0x20;
+        box[BOX_RIGHT] = *home * 16 + 0x20;
+        box[BOX_BOTTOM] = home[1] * 16 + 0x20;
         if (!obj_is_in_area(box, bro, BOX_ANY_HEIGHT, 0))
             enemy->ai.broInReach = 0;
         else
@@ -1184,7 +1184,7 @@ bool buried_fish_bro_in_reach(struct Room *room, struct FieldObj *enemy)
 
     enemy_load_box_mirrored(box, enemy, BOX_IN_SENSOR | BOX_S8,
                             OFFSET_OF(struct SandCheepSensor, strikeReach));
-    return obj_reaches(box, enemy, room->front, 0x30, 0x30) != 0;
+    return obj_reaches(box, enemy, room->front, 48, 48) != 0;
 }
 
 /* One jump in five goes straight up; it lands shaking. */

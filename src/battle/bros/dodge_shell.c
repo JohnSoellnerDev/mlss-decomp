@@ -89,12 +89,12 @@ s32 shell_jump_mario_start(struct Actor *self)
 
 void shell_jump_luigi_take_off(struct Actor *self)
 {
-    DODGE_TAKE_OFF_TO(self, 28, 0x48, SPRITE_LUIGI, shell_jump_luigi_rise);
+    DODGE_TAKE_OFF_TO(self, 28, 72, SPRITE_LUIGI, shell_jump_luigi_rise);
 }
 
 void shell_jump_mario_take_off(struct Actor *self)
 {
-    DODGE_TAKE_OFF_TO(self, 28, 0x58, SPRITE_MARIO, shell_jump_mario_rise);
+    DODGE_TAKE_OFF_TO(self, 28, 88, SPRITE_MARIO, shell_jump_mario_rise);
 }
 
 void shell_jump_luigi_rise(struct Actor *self)
@@ -149,12 +149,12 @@ u32 shell_heavy_mario_start(struct Actor *self)
 
 void shell_heavy_luigi_take_off(struct Actor *self)
 {
-    DODGE_TAKE_OFF_TO(self, 28, 0xAC, SPRITE_LUIGI, shell_heavy_luigi_rise);
+    DODGE_TAKE_OFF_TO(self, 28, 172, SPRITE_LUIGI, shell_heavy_luigi_rise);
 }
 
 void shell_heavy_mario_take_off(struct Actor *self)
 {
-    DODGE_TAKE_OFF_TO(self, 28, 0xBC, SPRITE_MARIO, shell_heavy_mario_rise);
+    DODGE_TAKE_OFF_TO(self, 28, 188, SPRITE_MARIO, shell_heavy_mario_rise);
 }
 
 void shell_heavy_luigi_rise(struct Actor *self)
@@ -196,14 +196,14 @@ u32 shell_light_start(struct Actor *self)
 u32 shell_light_luigi_start(struct Actor *self)
 {
     DODGE_JUMP_SETUP(self, gLuigiSoloAttacks, PARTY_LUIGI);
-    DODGE_WIND_UP_FOR(self, SPRITE_LUIGI, 0x60, 1, shell_light_luigi_wind_up);
+    DODGE_WIND_UP_FOR(self, SPRITE_LUIGI, 96, 1, shell_light_luigi_wind_up);
     return 1;
 }
 
 u32 shell_light_mario_start(struct Actor *self)
 {
     DODGE_JUMP_SETUP(self, gMarioSoloAttacks, PARTY_MARIO);
-    DODGE_WIND_UP_FOR(self, SPRITE_MARIO, 0x60, 1, shell_light_mario_wind_up);
+    DODGE_WIND_UP_FOR(self, SPRITE_MARIO, 96, 1, shell_light_mario_wind_up);
     return 1;
 }
 
@@ -219,12 +219,12 @@ void shell_light_mario_wind_up(struct Actor *self)
 
 void shell_light_luigi_take_off(struct Actor *self)
 {
-    DODGE_TAKE_OFF_TO(self, 28, 0x2B, SPRITE_LUIGI, shell_light_luigi_rise);
+    DODGE_TAKE_OFF_TO(self, 28, 43, SPRITE_LUIGI, shell_light_luigi_rise);
 }
 
 void shell_light_mario_take_off(struct Actor *self)
 {
-    DODGE_TAKE_OFF_TO(self, 28, 0x2F, SPRITE_MARIO, shell_light_mario_rise);
+    DODGE_TAKE_OFF_TO(self, 28, 47, SPRITE_MARIO, shell_light_mario_rise);
 }
 
 void shell_light_luigi_rise(struct Actor *self)

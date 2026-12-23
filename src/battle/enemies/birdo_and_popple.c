@@ -235,8 +235,8 @@ void birdo_inhale_pull(struct Actor *obj)
         targetPart = target->part;
         defense = targetPart->def;
         defScale = targetPart->defScale;
-        damage = power * 0x66;
-        damage = damage * powScale / 0x100 - (defScale * 0x33 * defense / 0x100);
+        damage = power * FIXED(0.4);
+        damage = damage * powScale / 0x100 - (defScale * FIXED(0.2) * defense / 0x100);
         damage /= 0x100;
         if (damage <= 0)
             damage = 1;
@@ -300,9 +300,8 @@ void birdo_volley_turn(struct Actor *obj)
             struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
             struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-            child =
-                actor_spawn(obj->part, SPRITE_BIRDO_SHOT, TO_PIXELS(obj->baseX) - 8, TO_PIXELS(obj->baseY),
-                            TO_PIXELS(obj->baseZ) + 0x18, obj->sprite->oam.flipX, 1);
+            child = actor_spawn(obj->part, SPRITE_BIRDO_SHOT, TO_PIXELS(obj->baseX) - 8,
+                                TO_PIXELS(obj->baseY), TO_PIXELS(obj->baseZ) + 24, obj->sprite->oam.flipX, 1);
             obj->child = child;
             child->drawGroup = obj->drawGroup;
             child->drawDepth = obj->drawDepth;
@@ -403,7 +402,7 @@ void egg_roll_start(struct Actor *obj)
 /* An egg is not round: it rolls faster on its long side. */
 void egg_roll_left(struct Actor *obj)
 {
-    obj->posZ = PIXELS(14) - (gSineTable[(SPIN_TO_ANGLE(obj->targetZ) - 0x40) & 0xFF] / 0x40) * 2;
+    obj->posZ = PIXELS(14) - SINE(SPIN_TO_ANGLE(obj->targetZ) - 0x40) * 2;
     if ((u32)(SPIN_TO_ANGLE(obj->targetZ) & 0x7F) <= 0x3F)
     {
         obj->posX -= FIXED(1.6);
@@ -428,7 +427,7 @@ void egg_roll_left(struct Actor *obj)
 
 void egg_roll_return(struct Actor *obj)
 {
-    obj->posZ = PIXELS(14) - (gSineTable[(SPIN_TO_ANGLE(obj->targetZ) - 0x40) & 0xFF] / 0x40) * 2;
+    obj->posZ = PIXELS(14) - SINE(SPIN_TO_ANGLE(obj->targetZ) - 0x40) * 2;
     if ((u32)(SPIN_TO_ANGLE(obj->targetZ) & 0x7F) <= 0x3F)
     {
         obj->posX -= FIXED(1.6);
@@ -455,7 +454,7 @@ void egg_roll_stop(struct Actor *obj)
     obj->targetZ += ANGLE_TO_SPIN(4);
     obj->sprite->rotation = obj->targetZ;
     sine = gSineTable[(SPIN_TO_ANGLE(obj->targetZ) - 0x40) & 0xFF];
-    obj->posZ = PIXELS(14) - (sine / 0x40) * 2;
+    obj->posZ = PIXELS(14) - (sine / 64) * 2;
     if ((obj->targetZ & 0xFF00) <= oldAngle)
     {
         PLAY(obj, EGG_STANDS);
@@ -468,7 +467,7 @@ void egg_roll_stop(struct Actor *obj)
 
 void egg_roll_back(struct Actor *obj)
 {
-    obj->posZ = PIXELS(14) - (gSineTable[(SPIN_TO_ANGLE(obj->targetZ) - 0x40) & 0xFF] / 0x40) * 2;
+    obj->posZ = PIXELS(14) - SINE(SPIN_TO_ANGLE(obj->targetZ) - 0x40) * 2;
     if ((u32)(SPIN_TO_ANGLE(obj->targetZ) & 0x7F) <= 0x3F)
     {
         obj->posX += PIXELS(6);
@@ -497,7 +496,7 @@ void egg_roll_back_stop(struct Actor *obj)
     obj->targetZ -= ANGLE_TO_SPIN(12);
     obj->sprite->rotation = obj->targetZ;
     sine = gSineTable[(SPIN_TO_ANGLE(obj->targetZ) - 0x40) & 0xFF];
-    obj->posZ = PIXELS(14) - (sine / 0x40) * 2;
+    obj->posZ = PIXELS(14) - (sine / 64) * 2;
     if ((obj->targetZ & 0xFF00) >= oldAngle)
     {
         PLAY(obj, EGG_STANDS);
@@ -1131,8 +1130,8 @@ u32 birdo_lay_egg(struct Actor *obj)
 {
     if (obj->work.place.x == 0 && obj->work.place.y == 0)
     {
-        obj->work.place.x = ((mt19937_next() & 3) << 4) + 0x60;
-        obj->work.place.y = ((mt19937_next() & 3) << 4) + 0x60;
+        obj->work.place.x = ((mt19937_next() & 3) << 4) + 96;
+        obj->work.place.y = ((mt19937_next() & 3) << 4) + 96;
     }
     obj->work.place.x <<= 8;
     obj->work.place.y <<= 8;

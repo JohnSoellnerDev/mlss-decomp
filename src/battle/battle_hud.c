@@ -236,7 +236,7 @@ void command_ring_fill(struct CommandRing *ring)
         if (slot == NULL)
         {
             slot = actor_spawn(NULL, SPRITE_BATTLE_ICONS, TO_PIXELS(gWorld->active->body.baseX),
-                               TO_PIXELS(gWorld->active->body.baseY), 0x30, 0, 1);
+                               TO_PIXELS(gWorld->active->body.baseY), 48, 0, 1);
             slot->drawGroup = 0xFF;
             slot->showFlags.shadow = 1;
             gWorld->commandBlocks[i] = slot;
@@ -403,7 +403,7 @@ void command_ring_update(struct CommandRing *ring)
 
     targetAngle = DIV(index << 8, count);
     diff = (targetAngle - angle) & 0xFF;
-    step = DIV((count / 2) + 0x20, count);
+    step = DIV((count / 2) + 32, count);
     if (diff <= 0x7F)
     {
         if (diff < step)
@@ -474,8 +474,8 @@ void command_ring_update(struct CommandRing *ring)
         if (count > 1)
         {
             ownAngle = DIV(i << 8, count) - angle;
-            dx = (ringRadius * (gSineTable[ownAngle & 0xFF] / 64)) / 256;
-            dy = (ringRadius * (gCosineTable[ownAngle & 0xFF] / 64)) / 256 - RING_RADIUS;
+            dx = (ringRadius * SINE(ownAngle)) / 256;
+            dy = (ringRadius * COSINE(ownAngle)) / 256 - RING_RADIUS;
             scale = RING_SCALE(dy);
             slot->posX = activeX + (dx * scale) / 0x1000;
             slot->posY = activeY + (scale * RING_EYE_HEIGHT) / 0x1000 - RING_EYE_HEIGHT;
@@ -495,7 +495,7 @@ void command_ring_update(struct CommandRing *ring)
             {
                 slot->posZ += ring->hopSpeed;
                 ring->hopSpeed -= 0x80;
-                if ((gSineTable[1] / 64) * 2 + RING_BLOCK_Z >= slot->posZ)
+                if (SINE(1) * 2 + RING_BLOCK_Z >= slot->posZ)
                 {
                     slot->timer = 0;
                     ring->hopSpeed = 0;
@@ -503,7 +503,7 @@ void command_ring_update(struct CommandRing *ring)
             }
             else
             {
-                slot->posZ = (gSineTable[(slot->timer++ * 4 + 1) & 0xFF] / 64) * 2 + RING_BLOCK_Z;
+                slot->posZ = SINE(slot->timer++ * 4 + 1) * 2 + RING_BLOCK_Z;
             }
         }
         else
@@ -653,7 +653,7 @@ void command_block_fly_step(struct BlockFlight *task)
         toX = block->targetX;
         toY = block->targetY;
         /* the part of the way done, 0x100 = all */
-        frac = t / 0x40;
+        frac = t / 64;
         block->posX = fromX + (frac * (toX - fromX)) / 0x100;
         block->posY = fromY + (frac * (toY - fromY)) / 0x100;
         block->posZ = parabola_height(t, block->work.vars[2], block->work.vars[3], block->arcBend);
@@ -769,8 +769,8 @@ void draw_big_number_rolling(u32 oldDigits, u32 newDigits, s32 x, s32 y, u32 ang
         oam = gSys.oamCur;
         startX = x;
         startY = y;
-        sine = gSineTable[angle & 0xFF] / 64;
-        cosine = gCosineTable[angle & 0xFF] / 64;
+        sine = SINE(angle);
+        cosine = COSINE(angle);
         affineSlot = gWorld->affine.affineNext;
         set_affine_height(affineSlot, sine);
         y = OAM_Y(y - cosine * 5 / 256);
@@ -828,8 +828,8 @@ void draw_number_rolling(u32 oldDigits, u32 newDigits, s32 x, s32 y, u32 angle)
         oam = gSys.oamCur;
         startX = x;
         startY = y;
-        sine = gSineTable[angle & 0xFF] / 64;
-        cosine = gCosineTable[angle & 0xFF] / 64;
+        sine = SINE(angle);
+        cosine = COSINE(angle);
         affineSlot = gWorld->affine.affineNext;
         set_affine_height(affineSlot, sine);
         attr0 = OAM_Y(y - cosine * 7 / 256);
@@ -986,7 +986,7 @@ void cursor_point_at_part(struct ActorPart *part, s32 action)
 
     if (action >= CURSOR_ON_BRO)
     {
-        x = TO_PIXELS(part->body.baseX) + 0x20;
+        x = TO_PIXELS(part->body.baseX) + 32;
         y = TO_PIXELS(part->body.baseY);
         z = 4;
     }
@@ -994,7 +994,7 @@ void cursor_point_at_part(struct ActorPart *part, s32 action)
     {
         x = TO_PIXELS(part->body.baseX) + part->setup->ofsX;
         y = TO_PIXELS(part->body.baseY) + part->setup->ofsY;
-        z = TO_PIXELS(part->body.baseZ) + 0x10;
+        z = TO_PIXELS(part->body.baseZ) + 16;
     }
     else
     {
@@ -1051,7 +1051,7 @@ void cursor_place_in_list(s32 index, s32 list, s32 highlighted, s32 modeBase)
     x = (gListWindowX[list] << 3) + 4 + battle_map_camera_x(gWorld->battleMap);
     y = battle_map_camera_y(gWorld->battleMap);
     rowOffset = index * LIST_ROW_HEIGHT + (gListWindowY[list] << 3);
-    cursor_place(x, 0, y - rowOffset - 0x18, mode, SPRITE_BATTLE_ICONS);
+    cursor_place(x, 0, y - rowOffset - 24, mode, SPRITE_BATTLE_ICONS);
 }
 
 /* A 2-frame OBJ tile animation: each frame is 8 tiles (0x100 bytes) of a 16-tile block in gWorkBuf,
@@ -1096,14 +1096,14 @@ void hint_window_show_text(struct HintWindow *task)
     tile_slot_fill(gWorld->tileWindow, 4, 0x90);
     tiles = tile_slot_tiles(gWorld->tileWindow, 4);
     printer = &gWorld->hintText;
-    text_printer_setup(printer, tiles, 0x11, 0, 0, 0, 1, 2, 1, 3);
+    text_printer_setup(printer, tiles, 17, 0, 0, 0, 1, 2, 1, 3);
     text = hint_text_next();
     task->fits = measure_text(3, text, 0) < 0x68;
     /* gMemRoutines + 0: the IWRAM fill routine (value, dst, bytes) */
     MEM_FILL(0, tiles, 0x440);
     printer->text = text;
     printer->x = 0;
-    printer->y = 0xd;
+    printer->y = 13;
     printer->inLine = 1;
     do
     {
@@ -1320,8 +1320,8 @@ void list_window_fill(struct ListWindow *list)
             else
                 pal = TEXT_NORMAL;
             y = row * LIST_ROW_HEIGHT + 1;
-            draw_text(tiles, 0xC, 0, y, (u8 *)attack->text[gSys.lang][0], pal);
-            draw_text_number(tiles, 0xC, 0x60, y, cost, pal, 1, NULL);
+            draw_text(tiles, 12, 0, y, (u8 *)attack->text[gSys.lang][0], pal);
+            draw_text_number(tiles, 12, 96, y, cost, pal, 1, NULL);
             break;
         }
         case LIST_ITEMS:
@@ -1348,8 +1348,8 @@ void list_window_fill(struct ListWindow *list)
             if (useful == 0)
                 pal = TEXT_GREY;
             y = row * LIST_ROW_HEIGHT + 1;
-            draw_text(tiles, 0xF, 8, y, *gItemTable[item].names[gSys.lang], pal);
-            draw_text_number(tiles, 0xF, 0x78, y, owned, pal, 1, NULL);
+            draw_text(tiles, 15, 8, y, *gItemTable[item].names[gSys.lang], pal);
+            draw_text_number(tiles, 15, 120, y, owned, pal, 1, NULL);
             break;
         }
         }
@@ -1531,10 +1531,10 @@ void list_window_draw_sprites(struct ListWindow *list)
         vu32 *winV = (vu32 *)REG_ADDR_WIN0V;                                          \
         s32 scroll = REG_BUF_BG2VOFS;                                                 \
         s16 slide = (line)->slide;                                                    \
-        s32 bottom = slide - 0x99;                                                    \
+        s32 bottom = slide - 153;                                                     \
         u32 edges = scroll - bottom;                                                  \
         s32 scroll2 = REG_BUF_BG2VOFS;                                                \
-        s32 top = slide - 0x8E;                                                       \
+        s32 top = slide - 142;                                                        \
                                                                                       \
         edges |= (scroll2 - top) << 8;                                                \
         edges |= ((REG_BUF_BG2VOFS - bottom) | ((REG_BUF_BG2VOFS - top) << 8)) << 16; \
@@ -1550,13 +1550,13 @@ void hint_window_slide_out(struct RasterNode *line)
 
     height = line->slide + 3;
     line->slide = height;
-    if ((s16)height > 0x20)
+    if ((s16)height > 32)
     {
-        line->slide = 0x18;
+        line->slide = 24;
     }
-    else if ((s16)height > 0x18)
+    else if ((s16)height > 24)
     {
-        line->slide = 0x20;
+        line->slide = 32;
         if (gWorld->hintWindow != NULL)
         {
             tile_slot_release(tile_window(), 4);
@@ -1582,9 +1582,9 @@ void info_line_open(void)
     tile_slot_draw_frame(tile_window(), 1, 0, 0);
     tile_slot_draw_text(tile_window(), 0, 7, 6, (void *)zero, 0x91);
     slideOut = raster_line_add(info_line_slide_in, 0, NULL);
-    slideOut->slide = 0x18;
+    slideOut->slide = 24;
     raster_line_add(info_line_slide_in_gap, 2, NULL)->link = slideOut;
-    raster_line_add(info_line_slide_in_end, 0x18, NULL)->link = slideOut;
+    raster_line_add(info_line_slide_in_end, 24, NULL)->link = slideOut;
 }
 
 static inline struct HintWindow *hint_window(void)
@@ -1602,13 +1602,13 @@ void hint_window_open_sliding(void)
         {
             gWorld->hintWindow = late_task_add(hint_window_step, NULL);
             gWorld->displayFlags.textChanged = 1;
-            windowLine = raster_line_add(hint_window_set_registers, 0x86, hint_window_scroll_text);
+            windowLine = raster_line_add(hint_window_set_registers, 134, hint_window_scroll_text);
             gWorld->hintWindow->windowLine = windowLine;
             windowLine->scroll = REG_BUF_BG2VOFS;
             REG_BUF_WININ = WIN_ALL_LAYERS | WIN_OTHER(WIN_ALL_LAYERS);
             REG_BUF_WINOUT = WIN_BG0 | WIN_BG1 | WIN_BG3 | WIN_OBJ | WIN_EFFECTS | WIN_OTHER(WIN_ALL_LAYERS);
         }
-        raster_line_add(hint_window_slide_in, 0x88, NULL)->slide = 0x18;
+        raster_line_add(hint_window_slide_in, 136, NULL)->slide = 24;
     }
 }
 
@@ -1649,12 +1649,12 @@ struct TaskNode *hp_panel_create(u32 index)
     panel = task_list_add(&gWorld->drawTasks, hp_panel_slide_in);
     panel->obj = bro;
     if (gWorld->heroes[1] == NULL)
-        panel->x = 0x20;
+        panel->x = 32;
     else if (bro->id == PART_ID_MARIO)
-        panel->x = 0x3C;
+        panel->x = 60;
     else
         panel->x = 4;
-    panel->y = 0xA0;
+    panel->y = 160;
     panel->index = 0;
     panel->step = 0xFFFF;
     gWorld->hpPanels[index] = panel;
@@ -1676,18 +1676,18 @@ static inline u8 bit_clear(s32 mask, s32 bit)
 /* Where the last digit of the BP goes: the number is centred, so with every digit it moves 8 to the right. */
 static inline s32 bp_right_edge(s32 x, struct ActorPart *bro)
 {
-    s32 rightOfTwo = x + 0x28;
+    s32 rightOfTwo = x + 40;
     s32 right;
 
     if (bro->bp < 100)
     {
         right = rightOfTwo;
         if (bro->bp < 10)
-            right = x + 0x20;
+            right = x + 32;
     }
     else
     {
-        right = x + 0x30;
+        right = x + 48;
     }
     return right;
 }
@@ -1713,9 +1713,9 @@ void hp_panel_draw(struct TaskNode *panel)
     if (bro->body.mode.side != SIDE_HERO && gWorld->displayFlags.hidePanels)
         return;
     if (bro->shownHp != bro->hp)
-        draw_number_rolling(to_bcd(bro->shownHp), to_bcd(bro->hp), x + 0x14, y - 6, panel->timer);
+        draw_number_rolling(to_bcd(bro->shownHp), to_bcd(bro->hp), x + 20, y - 6, panel->timer);
     else
-        hp_panel_draw_digits(to_bcd(bro->hp), x + 0x14, y - 6);
+        hp_panel_draw_digits(to_bcd(bro->hp), x + 20, y - 6);
     if (bro->shownBp != bro->bp)
     {
         u32 oldBp;
@@ -1745,7 +1745,7 @@ void hp_panel_draw(struct TaskNode *panel)
     }
     else if (bro->shownHp != bro->hp || bro->shownBp != bro->bp)
     {
-        panel->timer = 0x3A;
+        panel->timer = 58;
     }
     if (gWorld->displayFlags.hidePanels)
         return;
@@ -1837,9 +1837,9 @@ void hp_panel_draw_with_max(struct TaskNode *panel)
         shown = bro->shownHp;
     }
     if (shown != now)
-        draw_number_rolling(to_bcd(shown), to_bcd(now), x + 0x15, y + 4, panel->timer);
+        draw_number_rolling(to_bcd(shown), to_bcd(now), x + 21, y + 4, panel->timer);
     else
-        hp_panel_draw_digits(to_bcd(now), x + 0x15, y + 4);
+        hp_panel_draw_digits(to_bcd(now), x + 21, y + 4);
 
     if (panel->timer > 0)
     {
@@ -1853,20 +1853,20 @@ void hp_panel_draw_with_max(struct TaskNode *panel)
     }
     else if (bro->shownHp != bro->hp || bro->shownBp != bro->bp)
     {
-        panel->timer = 0x3A;
+        panel->timer = 58;
     }
 
     bcd = to_bcd(max);
-    rightOfTwo = x + 0x29;
+    rightOfTwo = x + 41;
     if (max < 100)
     {
         right = rightOfTwo;
         if (max < 10)
-            right = x + 0x21;
+            right = x + 33;
     }
     else
     {
-        right = x + 0x31;
+        right = x + 49;
     }
     hp_panel_draw_digits(bcd, right, y + 4);
     if (!gWorld->displayFlags.hidePanels)
@@ -1889,16 +1889,16 @@ void hp_panel_slide_in(struct TaskNode *panel)
     {
         hp_panel_draw(panel);
         y0 = panel->y;
-        if (panel->y > 0x88)
+        if (panel->y > 136)
         {
             panel->y = y0 - 4;
             bro = panel->obj;
             if (bro != NULL && bro->body.mode.side != SIDE_HERO)
-                bro->body.sprite->y = y0 + 0x14;
-            if (panel->y > 0x88)
+                bro->body.sprite->y = y0 + 20;
+            if (panel->y > 136)
                 return;
         }
-        panel->y = 0x88;
+        panel->y = 136;
         panel->fn = hp_panel_draw;
     }
 }
@@ -1910,13 +1910,13 @@ void hp_panel_slide_out(struct TaskNode *panel)
 
     hp_panel_draw(panel);
     y0 = panel->y;
-    if (panel->y <= 0x9F)
+    if (panel->y <= 159)
     {
         panel->y = y0 + 4;
         bro = panel->obj;
         if (bro != NULL && bro->body.mode.side != SIDE_HERO)
-            bro->body.sprite->y = y0 + 0x1C;
-        if (panel->y <= 0x9F)
+            bro->body.sprite->y = y0 + 28;
+        if (panel->y <= 159)
             return;
     }
     if (panel->obj == gWorld->hpPanels[0]->obj)
@@ -1993,8 +1993,8 @@ void dodge_sign_update(u32 index)
         sign->obj = sprite;
     }
     sprite_set_anim(sprite, frame, -1, NULL, 0);
-    sprite->x = TO_PIXELS(bro->homeX) - 0xE;
-    sprite->y = TO_PIXELS(bro->homeY - bro->homeZ) - 0x34;
+    sprite->x = TO_PIXELS(bro->homeX) - 14;
+    sprite->y = TO_PIXELS(bro->homeY - bro->homeZ) - 52;
     sprite->priority.prio3 = 1;
     sprite->priority.prio2 = 1;
     sprite->priority.prio1 = 1;
@@ -2369,8 +2369,8 @@ void info_line_slide_in_gap(struct RasterNode *line)
     }
     else
     {
-        REG_BG2VOFS = REG_BUF_BG2VOFS - 0x18;
-        REG_BG3VOFS = REG_BUF_BG3VOFS - 0x18;
+        REG_BG2VOFS = REG_BUF_BG2VOFS - 24;
+        REG_BG3VOFS = REG_BUF_BG3VOFS - 24;
     }
 }
 
@@ -2393,13 +2393,13 @@ void info_line_slide_in(struct RasterNode *line)
 void hint_window_slid_out(struct RasterNode *line)
 {
     *(vs16 *)REG_ADDR_BG2VOFS = -0x1A;
-    REG_BG3VOFS = REG_BUF_BG3VOFS - 0x20;
+    REG_BG3VOFS = REG_BUF_BG3VOFS - 32;
     line->fn = NULL;
 }
 
 void hint_window_start_slide_out(void)
 {
-    struct RasterNode *line = raster_line_add(hint_window_slide_out, 0x86, NULL);
+    struct RasterNode *line = raster_line_add(hint_window_slide_out, 134, NULL);
 
     line->slide = 0;
 }
@@ -2409,7 +2409,7 @@ void info_line_start_slide_out(void)
     struct RasterNode *line = raster_line_add(info_line_slide_out, 0, NULL);
 
     line->slide = 0;
-    raster_line_add(info_line_slide_out_end, 0x18, NULL)->link = line;
+    raster_line_add(info_line_slide_out_end, 24, NULL)->link = line;
 }
 
 void list_window_close(void)
@@ -2457,7 +2457,7 @@ void hint_window_close(void)
     }
 }
 
-#define HINT_WINDOW_LINES ((REG_BUF_BG2VOFS + 0x99) | ((REG_BUF_BG2VOFS + 0x8E) << 8))
+#define HINT_WINDOW_LINES ((REG_BUF_BG2VOFS + 153) | ((REG_BUF_BG2VOFS + 142) << 8))
 
 /* At the line where the window starts: it is a part of BG2, moved there and cut out with window 0 and 1. */
 void hint_window_set_registers(struct RasterNode *line)
@@ -2481,9 +2481,9 @@ void hint_window_change_text(struct HintWindow *window)
     struct RasterNode *windowLine = window->windowLine;
 
     windowLine->scroll -= 3;
-    if (REG_BUF_BG2VOFS - 0xF > windowLine->scroll)
+    if (REG_BUF_BG2VOFS - 15 > windowLine->scroll)
     {
-        windowLine->scroll = REG_BUF_BG2VOFS - 0xF;
+        windowLine->scroll = REG_BUF_BG2VOFS - 15;
         hint_window_show_text(window);
         window->fn = hint_window_slide_back;
     }
@@ -2496,7 +2496,7 @@ void hint_window_step(struct HintWindow *window)
     else if (window->holdTime > 0)
         window->holdTime--;
     else if (window->fits == 0)
-        window->scroll += 0x40;
+        window->scroll += 64;
 }
 
 void hint_window_open(void)
@@ -2507,7 +2507,7 @@ void hint_window_open(void)
     {
         gWorld->hintWindow = late_task_add(hint_window_step, NULL);
         gWorld->displayFlags.textChanged = 1;
-        windowLine = raster_line_add(hint_window_set_registers, 0x86, hint_window_scroll_text);
+        windowLine = raster_line_add(hint_window_set_registers, 134, hint_window_scroll_text);
         gWorld->hintWindow->windowLine = windowLine;
         windowLine->scroll = REG_BUF_BG2VOFS;
         REG_BUF_WININ = WIN_ALL_LAYERS | WIN_OTHER(WIN_ALL_LAYERS);
@@ -2592,7 +2592,7 @@ void cursor_point_at_active(s32 frame)
     struct ActorPart *active = gWorld->active;
 
     cursor_place(TO_PIXELS(active->body.baseX) - 4, TO_PIXELS(active->body.baseY),
-                 TO_PIXELS(active->homeZ) + 0x18, frame, SPRITE_BATTLE_ICONS);
+                 TO_PIXELS(active->homeZ) + 24, frame, SPRITE_BATTLE_ICONS);
 }
 
 void cursor_set_position(s32 x, s32 y, s32 z)
@@ -2749,7 +2749,7 @@ void info_line_slide_out(struct RasterNode *line)
 {
     if ((s16)(line->slide += 3) > 0x18)
     {
-        line->slide = 0x18;
+        line->slide = 24;
         info_line_free_tiles();
         line->handler = info_line_slid_out;
     }

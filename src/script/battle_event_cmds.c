@@ -506,7 +506,7 @@ u32 cmd_battle_scroll_in_direction(void *unused0, struct ScriptThread *thread, u
     s32 diagonal;
 
     scaled = SQRT(0x200) * args[1];
-    diagonal = scaled / 0x20;
+    diagonal = scaled / 32;
     gWorld->scrollDY = 0;
     gWorld->scrollDX = 0;
     switch (args[0])
@@ -657,7 +657,7 @@ u32 cmd_slot_speech_box(struct BattleScript *script, struct TextLayer *unused1, 
     {
         SPEECH_BOX_SLANT_TAIL(tailX, flags);
     }
-    SPEECH_BOX_SHOW(script->bgText, args, left, top, tailX, rows, height, flags, 0xD8);
+    SPEECH_BOX_SHOW(script->bgText, args, left, top, tailX, rows, height, flags, 216);
     return 1;
 }
 

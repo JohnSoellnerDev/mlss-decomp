@@ -238,7 +238,7 @@ struct CartGame *cart_game_init(struct CartGame *game, u8 kind, const u8 *tag)
 
     src = BG_PALETTE(0);
 
-    for (i = 0; i < 0x40; i++)
+    for (i = 0; i < 64; i++)
     {
         s32 color = src[i];
         s32 r, g, b;
@@ -355,8 +355,7 @@ void cart_game_load_level(struct CartGame *game)
     *window = NULL;
     if ((game->flags & CART_FLAG_BG0) == 0)
     {
-        *window =
-            dialog_init(heap_new(sizeof(struct DialogWindow), 0, gHeapTagWindowObj, 0), 0, 2, 0x1C, 0xD);
+        *window = dialog_init(heap_new(sizeof(struct DialogWindow), 0, gHeapTagWindowObj, 0), 0, 2, 28, 13);
         window_set_sound(*window, SOUND_CART_WINDOW);
     }
     else
@@ -841,11 +840,11 @@ void cart_draw_task_update(struct Task *task)
     {
         gCartLines->wavePhase += 4;
         phase = gCartLines->wavePhase;
-        gCartLines->surfaceY = ((gSineTable[(phase >> 1) & 0xFF] / 64) * 2 + PIXELS(waterLine)) >> 8;
+        gCartLines->surfaceY = (SINE(phase >> 1) * 2 + PIXELS(waterLine)) >> 8;
         MEM_FILL(0, (void *)(u32)gCartLines->surfaceY, sizeof(gCartLines->waveScroll));
         for (row = gCartLines->surfaceY; row < SCREEN_HEIGHT; row++)
         {
-            gCartLines->waveScroll[row] = scrollX + (gCosineTable[phase & 0xFF] / 64 >> 7);
+            gCartLines->waveScroll[row] = scrollX + (COSINE(phase) >> 7);
             phase += 4;
         }
     }

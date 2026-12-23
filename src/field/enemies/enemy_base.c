@@ -365,8 +365,8 @@ void enemy_start_move(struct FieldObj *enemy, s32 x, s32 y, s32 speed, BoolSlotA
     set_target_xy(enemy, x, y);
     x -= enemy->posX;
     y -= enemy->posY;
-    x = DIV(x, 0x10);
-    y = DIV(y, 0x10);
+    x = DIV(x, 16);
+    y = DIV(y, 16);
     enemy->ai.zSpan = USQRT(x * x + y * y) << 4;
     frames = DIV(enemy->ai.zSpan, speed);
     enemy->ai.moveFrames = frames;
@@ -394,7 +394,7 @@ void enemy_start_move_z(struct FieldObj *enemy, s32 z, s32 speed, BoolArg relati
     enemy->moveDestZ = z;
     /* distance to go, in 1/16 pixel */
     z -= enemy->moveStartZ;
-    z = DIV(z, 0x10);
+    z = DIV(z, 16);
     enemy->ai.zSpan = USQRT(z * z) << 4;
     frames = DIV(enemy->ai.zSpan, speed);
     enemy->ai.moveFrames = frames;
@@ -426,9 +426,9 @@ void enemy_start_move_xyz(struct FieldObj *enemy, s32 x, s32 y, s32 z, s32 speed
     x -= enemy->posX;
     y -= enemy->posY;
     z -= OBJ_Z(enemy);
-    x = DIV(x, 0x10);
-    y = DIV(y, 0x10);
-    z = DIV(z, 0x10);
+    x = DIV(x, 16);
+    y = DIV(y, 16);
+    z = DIV(z, 16);
     enemy->ai.zSpan = USQRT(x * x + y * y + z * z) << 4;
     frames = DIV(enemy->ai.zSpan, speed);
     enemy->ai.moveFrames = frames;

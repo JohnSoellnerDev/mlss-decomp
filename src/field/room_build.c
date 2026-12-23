@@ -125,9 +125,9 @@ u32 room_find_bean_spot(struct Room *room, struct FieldObj *entry)
             if (entry->index != 1 && !spot->hidden)
                 continue;
             left = CELL_PIXELS(spot->tileX);
-            right = left + 0xF;
+            right = left + 15;
             top = CELL_PIXELS(spot->tileY);
-            bottom = top + 0xF;
+            bottom = top + 15;
             left += 4;
             right -= 4;
             top += 7;
@@ -209,7 +209,7 @@ void room_build_item_message(struct Room *room, u32 unused, u32 kind, u32 id, u3
         /* gItemTable[id].names[gSys.lang][0], which loads the address of the table before the offset */
         offset = id * sizeof(struct ItemEntry);
         names = (u32)gItemTable;
-        names += 0xC;
+        names += 12;
         name = *(*(u8 ****)(offset + names))[gSys.lang];
     }
     else if ((s32)kind >= DROP_BEAN)

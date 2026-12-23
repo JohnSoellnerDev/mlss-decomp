@@ -62,9 +62,9 @@ void pause_texts_redraw(struct PauseMenu *menu)
 
             TEXT_CLEAR(menu->description, TEXT_AREA_DESCRIPTION);
             if (!GAME_FLAG(FLAG_MAP) && menu->row == menu->rowCount)
-                draw_text(menu->description, 0x1B, 0, 6, texts->text[menu->row + step], step);
+                draw_text(menu->description, 27, 0, 6, texts->text[menu->row + step], step);
             else
-                draw_text(menu->description, 0x1B, 0, 6, texts->text[menu->row], TEXT_NORMAL);
+                draw_text(menu->description, 27, 0, 6, texts->text[menu->row], TEXT_NORMAL);
             TEXT_SHOW(menu, menu->description, TEXT_AREA_DESCRIPTION);
         }
         else if (step == PAUSE_REDRAW_FREE)
@@ -110,14 +110,14 @@ void pause_texts_redraw(struct PauseMenu *menu)
             {
                 TEXT_CLEAR(menu->description, TEXT_AREA_DESCRIPTION);
                 if (menu->itemList == BAG_ITEMS && menu->itemCount[BAG_ITEMS] != 0)
-                    draw_text(menu->description, 0x1B, 0, 6,
+                    draw_text(menu->description, 27, 0, 6,
                               gItemTable[menu->items[ITEM_PICK(menu)]].names[gSys.lang][1], TEXT_NORMAL);
                 else if (menu->itemList == BAG_KEY_ITEMS && menu->itemCount[BAG_KEY_ITEMS] != 0)
-                    draw_text(menu->description, 0x1B, 0, y,
+                    draw_text(menu->description, 27, 0, y,
                               gKeyItemTable[menu->keyItems[ITEM_PICK(menu)]].names[gSys.lang][1],
                               TEXT_NORMAL);
                 else if (menu->itemList == BAG_BEANS && menu->itemCount[BAG_BEANS] != 0)
-                    draw_text(menu->description, 0x1B, 0, y,
+                    draw_text(menu->description, 27, 0, y,
                               gBeanTable[menu->beans[ITEM_PICK(menu)]].names[gSys.lang][1], TEXT_NORMAL);
                 TEXT_SHOW(menu, menu->description, TEXT_AREA_DESCRIPTION);
             }
@@ -150,25 +150,25 @@ void pause_texts_redraw(struct PauseMenu *menu)
                 if (menu->itemList == BAG_ITEMS)
                 {
                     if (menu->redrawStep == 1)
-                        draw_text_number(menu->list, 0x12, 0x90, row * 11, gParty->items[ids[menu->itemList]],
+                        draw_text_number(menu->list, 18, 144, row * 11, gParty->items[ids[menu->itemList]],
                                          pal, 1, NULL);
                     if (menu->redrawStep == 2)
-                        draw_text(menu->list, 0x12, 0x20, row * 11,
+                        draw_text(menu->list, 18, 32, row * 11,
                                   gItemTable[ids[menu->itemList]].names[*lang][0], pal);
                 }
                 else if (menu->itemList == BAG_KEY_ITEMS)
                 {
                     if (menu->redrawStep == 2)
-                        draw_text(menu->list, 0x12, 0x20, row * 11,
+                        draw_text(menu->list, 18, 32, row * 11,
                                   gKeyItemTable[ids[menu->itemList]].names[*lang][0], pal);
                 }
                 else if (menu->itemList == BAG_BEANS)
                 {
                     if (menu->redrawStep == 1)
-                        draw_text_number(menu->list, 0x12, 0x90, row * 11, gParty->beans[ids[menu->itemList]],
+                        draw_text_number(menu->list, 18, 144, row * 11, gParty->beans[ids[menu->itemList]],
                                          pal, 1, NULL);
                     if (menu->redrawStep == 2)
-                        draw_text(menu->list, 0x12, 0x20, row * 11,
+                        draw_text(menu->list, 18, 32, row * 11,
                                   gBeanTable[ids[menu->itemList]].names[*lang][0], pal);
                 }
                 idx++;
@@ -253,25 +253,25 @@ void pause_texts_redraw(struct PauseMenu *menu)
                         const struct GearRow *e = &gPantsTable[lists[GEAR_LIST(menu)][menu->gearCursor]];
 
                         if ((e->wearers >> menu->gearBro) & 1)
-                            draw_text(menu->description, 0x1B, 0, 6, e->names[gSysLang][1], TEXT_NORMAL);
+                            draw_text(menu->description, 27, 0, 6, e->names[gSysLang][1], TEXT_NORMAL);
                     }
                     else if (GEAR_LIST(menu) == GEAR_BADGES)
                     {
-                        draw_text(menu->description, 0x1B, 0, 6,
+                        draw_text(menu->description, 27, 0, 6,
                                   gBadgeTable[lists[GEAR_LIST(menu)][menu->gearCursor]].names[gSysLang][1],
                                   TEXT_NORMAL);
                     }
                     else if (GEAR_LIST(menu) == GEAR_ACCESSORIES)
                     {
                         draw_text(
-                            menu->description, 0x1B, 0, 6,
+                            menu->description, 27, 0, 6,
                             gAccessoryTable[lists[GEAR_LIST(menu)][menu->gearCursor]].names[gSysLang][1],
                             TEXT_NORMAL);
                     }
                 }
                 else if (!(worn[menu->gearList] & 0x80))
                 {
-                    draw_text(menu->description, 0x1B, 0, 6, descs[menu->gearList], TEXT_NORMAL);
+                    draw_text(menu->description, 27, 0, 6, descs[menu->gearList], TEXT_NORMAL);
                 }
                 TEXT_SHOW(menu, menu->description, TEXT_AREA_DESCRIPTION);
             }
@@ -290,7 +290,7 @@ void pause_texts_redraw(struct PauseMenu *menu)
                     else
                         idx = menu->gearScroll - (menu->gearCount[GEAR_LIST(menu)] - menu->gearCursor);
                     if (!(worn[GEAR_LIST(menu)] & 0x80))
-                        draw_text(menu->list, 0x11, 0x20, 7, names[GEAR_LIST(menu)], TEXT_ON_BOX);
+                        draw_text(menu->list, 17, 32, 7, names[GEAR_LIST(menu)], TEXT_ON_BOX);
                     for (row = 0, lang = &gSysLang;
                          row < (menu->gearCount[GEAR_LIST(menu)] > 5 ? 6 : menu->gearCount[GEAR_LIST(menu)]);
                          row++)
@@ -311,22 +311,22 @@ void pause_texts_redraw(struct PauseMenu *menu)
                         {
                             if (!((gPantsTable[id].wearers >> menu->gearBro) & 1))
                                 pal = TEXT_GREYED;
-                            draw_text_number(menu->list, 0x11, 0x80, row * 11 + 0x18, gParty->pantsCount[id],
-                                             pal, 1, NULL);
-                            draw_text(menu->list, 0x11, 0x18, row * 11 + 0x18,
-                                      gPantsTable[id].names[*lang][0], pal);
+                            draw_text_number(menu->list, 17, 0x80, row * 11 + 24, gParty->pantsCount[id], pal,
+                                             1, NULL);
+                            draw_text(menu->list, 17, 24, row * 11 + 24, gPantsTable[id].names[*lang][0],
+                                      pal);
                         }
                         else if (GEAR_LIST(menu) == GEAR_BADGES)
                         {
-                            draw_text_number(menu->list, 0x11, 0x80, row * 11 + 0x18, gParty->badgeCount[id],
-                                             pal, 1, NULL);
-                            draw_text(menu->list, 0x11, 0x18, row * 11 + 0x18,
-                                      gBadgeTable[id].names[*lang][0], pal);
+                            draw_text_number(menu->list, 17, 0x80, row * 11 + 24, gParty->badgeCount[id], pal,
+                                             1, NULL);
+                            draw_text(menu->list, 17, 24, row * 11 + 24, gBadgeTable[id].names[*lang][0],
+                                      pal);
                         }
                         else if (GEAR_LIST(menu) == GEAR_ACCESSORIES)
                         {
-                            draw_text(menu->list, 0x11, 0x18, row * 11 + 0x18,
-                                      gAccessoryTable[id].names[*lang][0], pal);
+                            draw_text(menu->list, 17, 24, row * 11 + 24, gAccessoryTable[id].names[*lang][0],
+                                      pal);
                         }
                         idx--;
                         if (idx < 0)
@@ -337,18 +337,18 @@ void pause_texts_redraw(struct PauseMenu *menu)
                 {
                     if (!(gParty->bros[menu->gearBro].gear[WORN_PANTS] & 0x80))
                         draw_text(
-                            menu->list, 0x11, 0x20,
-                            0x27 - GAME_FLAG(FLAG_BADGES) * 16 - GAME_FLAG(FLAG_ACCESSORIES) * 8,
+                            menu->list, 17, 32,
+                            39 - GAME_FLAG(FLAG_BADGES) * 16 - GAME_FLAG(FLAG_ACCESSORIES) * 8,
                             gPantsTable[gParty->bros[menu->gearBro].gear[WORN_PANTS]].names[gSys.lang][0],
                             TEXT_ON_BOX);
                     if (GAME_FLAG(FLAG_BADGES) && !(gParty->bros[menu->gearBro].gear[WORN_BADGE] & 0x80))
                         draw_text(
-                            menu->list, 0x11, 0x20, 0x37 - GAME_FLAG(FLAG_ACCESSORIES) * 16,
+                            menu->list, 17, 32, 55 - GAME_FLAG(FLAG_ACCESSORIES) * 16,
                             gBadgeTable[gParty->bros[menu->gearBro].gear[WORN_BADGE]].names[gSys.lang][0],
                             TEXT_ON_BOX);
                     if (GAME_FLAG(FLAG_ACCESSORIES) &&
                         !(gParty->bros[menu->gearBro].gear[WORN_ACCESSORY] & 0x80))
-                        draw_text(menu->list, 0x11, 0x20, 0x3F,
+                        draw_text(menu->list, 17, 32, 63,
                                   gAccessoryTable[gParty->bros[menu->gearBro].gear[WORN_ACCESSORY]]
                                       .names[gSys.lang][0],
                                   TEXT_ON_BOX);
@@ -381,7 +381,7 @@ void pause_texts_redraw(struct PauseMenu *menu)
                         u8 x = gGearEffectTexts[effect].icon ? 0x80 : 0x6B;
 
                         if (effect != effects[GEAR_LIST(menu)])
-                            draw_text(menu->effects, 0x1A, x, 2, gGearEffectTexts[effect].names[gSys.lang][0],
+                            draw_text(menu->effects, 26, x, 2, gGearEffectTexts[effect].names[gSys.lang][0],
                                       TEXT_ON_BOX);
                     }
                 }
@@ -389,7 +389,7 @@ void pause_texts_redraw(struct PauseMenu *menu)
                 {
                     u8 x = gGearEffectTexts[effects[GEAR_LIST(menu)]].icon ? 0x18 : 3;
 
-                    draw_text(menu->effects, 0x1A, x, 2,
+                    draw_text(menu->effects, 26, x, 2,
                               gGearEffectTexts[effects[GEAR_LIST(menu)]].names[gSys.lang][0], TEXT_ON_BOX);
                 }
                 TEXT_SHOW(menu, menu->effects, TEXT_AREA_GEAR_EFFECTS);
@@ -433,17 +433,17 @@ void pause_texts_redraw(struct PauseMenu *menu)
             TEXT_SHOW(menu, menu->description, TEXT_AREA_DESCRIPTION);
             TEXT_CLEAR(menu->list, TEXT_AREA_STATUS_GEAR);
             if (gParty->bros[menu->statusBro].gear[WORN_PANTS] != GEAR_NONE)
-                draw_text(menu->list, 0xF, 0x10,
-                          0x12 - GAME_FLAG(FLAG_BADGES) * 5 - GAME_FLAG(FLAG_ACCESSORIES) * 6,
+                draw_text(menu->list, 15, 16,
+                          18 - GAME_FLAG(FLAG_BADGES) * 5 - GAME_FLAG(FLAG_ACCESSORIES) * 6,
                           gPantsTable[gParty->bros[menu->statusBro].gear[WORN_PANTS]].names[gSys.lang][0],
                           TEXT_ON_BOX);
             if (gParty->bros[menu->statusBro].gear[WORN_BADGE] != GEAR_NONE)
-                draw_text(menu->list, 0xF, 0x10, 0x12 - status_row_shift(GAME_FLAG(FLAG_ACCESSORIES)),
+                draw_text(menu->list, 15, 16, 18 - status_row_shift(GAME_FLAG(FLAG_ACCESSORIES)),
                           gBadgeTable[gParty->bros[menu->statusBro].gear[WORN_BADGE]].names[gSys.lang][0],
                           TEXT_ON_BOX);
             if (gParty->bros[menu->statusBro].gear[WORN_ACCESSORY] != GEAR_NONE)
                 draw_text(
-                    menu->list, 0xF, 0x10, 0x1D,
+                    menu->list, 15, 16, 29,
                     gAccessoryTable[gParty->bros[menu->statusBro].gear[WORN_ACCESSORY]].names[gSys.lang][0],
                     TEXT_ON_BOX);
             TEXT_SHOW(menu, menu->list, TEXT_AREA_STATUS_GEAR);

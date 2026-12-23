@@ -60,7 +60,7 @@ void room_start_battle_transition(struct Room *room, u32 unused, u8 toBattle)
     room->unusedKind = 2;
     room->transitionToBattle = toBattle;
     room->front->u.bro.busy = room->back->u.bro.busy = 1;
-    music_set_volume(0, 0, 0x10);
+    music_set_volume(0, 0, 16);
     if (toBattle != 0)
     {
         task_pause(&room->script->base->task);

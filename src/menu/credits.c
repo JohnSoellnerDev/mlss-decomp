@@ -200,7 +200,7 @@ struct CreditsBands
 
 /* The names: lines of 30 tiles. Four rows of tiles are ready in the buffer, the first of them is copied to
  * BG0. */
-#define CREDITS_TEXT_ROW (30 * 0x20)
+#define CREDITS_TEXT_ROW (30 * 32)
 #define CREDITS_TEXT_LINES 540
 #define CREDITS_LINE_HEIGHT 14
 
@@ -968,7 +968,7 @@ void credits_step(struct Credits *credits)
 
                 do
                 {
-                    text_printer_setup(credits->printer, credits->textTiles, 0x1E, 8, 0, 0, 1, 4, 6, 5);
+                    text_printer_setup(credits->printer, credits->textTiles, 30, 8, 0, 0, 1, 4, 6, 5);
                     text_set_string(credits->printer, 0, line + 7, gCreditsNames[credits->textLine]);
                     TEXT_PRINT_ALL(credits->printer);
                     credits->textLine++;
@@ -1036,7 +1036,7 @@ void credits_step(struct Credits *credits)
             if (credits->windowFollowsX && credits->spriteX[CREDITS_STAR] >= 0)
             {
                 gBgRequestPtr->win0Left = credits->spriteX[CREDITS_STAR] >> 8;
-                if (gBgRequestPtr->win0Left > 0xE5)
+                if (gBgRequestPtr->win0Left > 229)
                 {
                     gBgRequestPtr->win0Left = SCREEN_WIDTH;
                     credits->windowFollowsX = 0;
@@ -1049,9 +1049,9 @@ void credits_step(struct Credits *credits)
                     if (credits->spriteY[CREDITS_STAR] <= PIXELS(92))
                     {
                         gBgRequestPtr->win0Bottom = credits->spriteY[CREDITS_STAR] / 256 - 12;
-                        if (gBgRequestPtr->win0Bottom <= 0x10)
+                        if (gBgRequestPtr->win0Bottom <= 16)
                         {
-                            gBgRequestPtr->win0Bottom = 0x10;
+                            gBgRequestPtr->win0Bottom = 16;
                             credits->windowsFollowY = 0;
                         }
                         gBgRequestPtr->win1Top = SCREEN_HEIGHT - gBgRequestPtr->win0Bottom;
@@ -1060,9 +1060,9 @@ void credits_step(struct Credits *credits)
                 else if (credits->spriteY[CREDITS_STAR] >= PIXELS(12))
                 {
                     gBgRequestPtr->win0Bottom = credits->spriteY[CREDITS_STAR] / 256 - 12;
-                    if (gBgRequestPtr->win0Bottom > 0x4F)
+                    if (gBgRequestPtr->win0Bottom > 79)
                     {
-                        gBgRequestPtr->win0Bottom = 0x50;
+                        gBgRequestPtr->win0Bottom = 80;
                         credits->windowsFollowY = 0;
                     }
                     gBgRequestPtr->win1Top = SCREEN_HEIGHT - gBgRequestPtr->win0Bottom;
@@ -1438,13 +1438,13 @@ void credits_vblank_irq(void)
     {
         if (!gCreditsBands->flags.fast)
         {
-            gCreditsBands->scroll[0] -= 0x40;
-            gCreditsBands->scroll[1] -= 0x20;
+            gCreditsBands->scroll[0] -= 64;
+            gCreditsBands->scroll[1] -= 32;
         }
         else
         {
             gCreditsBands->scroll[0] -= 0x80;
-            gCreditsBands->scroll[1] -= 0x40;
+            gCreditsBands->scroll[1] -= 64;
             gCreditsBands->scroll[2] -= 0x80;
             gCreditsBands->scroll[3] -= 0x100;
         }

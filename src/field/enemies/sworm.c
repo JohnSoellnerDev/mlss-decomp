@@ -186,9 +186,9 @@ void sworm_stand(struct Room *room, struct FieldObj *enemy, struct EnemySteps *s
         else
         {
             if (sprite->animTime > 0x7F)
-                enemy->boxHeight = 0x14;
+                enemy->boxHeight = 20;
             else if (sprite->animTime > 0x3F)
-                enemy->boxHeight = 0xC;
+                enemy->boxHeight = 12;
             return;
         }
     }
@@ -233,7 +233,7 @@ void sworm_sink(struct Room *room, struct FieldObj *enemy, struct EnemySteps *st
     }
     else if (enemy->sprite->animTime > 0x3F)
     {
-        enemy->boxHeight = 0xC;
+        enemy->boxHeight = 12;
     }
 }
 

@@ -156,7 +156,7 @@ void shell_fly_to_enemy(struct Actor *self)
     if (target != NULL)
         path_set_end(self, TO_PIXELS(target->baseX), TO_PIXELS(target->baseY), 0, -1);
     else
-        path_set_end(self, TO_PIXELS(self->baseX) - 0x64, TO_PIXELS(self->baseY), 0, -1);
+        path_set_end(self, TO_PIXELS(self->baseX) - 100, TO_PIXELS(self->baseY), 0, -1);
     SHELL_SET_OFF(self)
     self->sprite->oam.flipX = 1;
     self->vz = SHELL_DUST_FRAMES;

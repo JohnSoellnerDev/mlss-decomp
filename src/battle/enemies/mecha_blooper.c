@@ -185,7 +185,7 @@ void bullet_bill_rise(struct Actor *obj)
 
     if (obj->part->hp != 0)
     {
-        path_set_end(obj, TO_PIXELS(partner->baseX) + 0x48, TO_PIXELS(partner->baseY), 0x14, -1);
+        path_set_end(obj, TO_PIXELS(partner->baseX) + 72, TO_PIXELS(partner->baseY), 20, -1);
         path_set_speed(obj, FIXED(2));
     }
     obj->work.bullet.smokeTimer = 0;

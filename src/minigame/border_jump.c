@@ -319,7 +319,7 @@ struct BorderJump *border_jump_init(struct BorderJump *game, u8 prio, const u8 *
         vram_load_packed(gBorderPalettes, BG_PALETTE(0));
     game->objs = NEW(mini_obj_list_init(heap_new(sizeof(struct MiniObjList), 0, gHeapTagBorderObjs, 0)));
     game->window =
-        dialog_init(heap_new(sizeof(struct DialogWindow), 0, gHeapTagBorderWindow, 0), 1, 2, 0x17, 0xD);
+        dialog_init(heap_new(sizeof(struct DialogWindow), 0, gHeapTagBorderWindow, 0), 1, 2, 23, 13);
     dialog_set_sound(game->window, SE_BORDER_TALK);
     game->canvas = NEW(tile_canvas_init(heap_new(sizeof(struct TileCanvas), 0, gHeapTagBorderCanvas, 0), 2, 3,
                                         0x1D, 0xE, 0, false));
@@ -702,17 +702,17 @@ void border_jump_menu(struct BorderJump *game)
     border_jump_step_objs(game);
     if (game->flags & BORDER_JUMP_NOT_PASSED)
     {
-        spot0.x = game->turners[0]->sprite->x + 0x10;
+        spot0.x = game->turners[0]->sprite->x + 16;
         flags0 = DIALOG_SIDE_TAIL;
     }
     else
     {
-        spot0.x = game->turners[0]->sprite->x - 0x10;
+        spot0.x = game->turners[0]->sprite->x - 16;
         flags0 = DIALOG_SIDE_TAIL | DIALOG_MIRROR_TAIL;
     }
-    spot0.y = game->turners[0]->sprite->y - 0x18;
+    spot0.y = game->turners[0]->sprite->y - 24;
     spot1.x = game->turners[1]->sprite->x;
-    spot1.y = game->turners[1]->sprite->y - 0x20;
+    spot1.y = game->turners[1]->sprite->y - 32;
     flags1 = 0;
 
     switch (game->step)
@@ -970,9 +970,9 @@ void border_jump_tutorial(struct BorderJump *game)
 
     border_jump_step_objs(game);
     spot0.x = game->turners[0]->sprite->x;
-    spot0.y = game->turners[0]->sprite->y - 0x20;
+    spot0.y = game->turners[0]->sprite->y - 32;
     spot1.x = game->turners[1]->sprite->x;
-    spot1.y = game->turners[1]->sprite->y - 0x10;
+    spot1.y = game->turners[1]->sprite->y - 16;
     switch (game->step)
     {
     case PRACTICE_GET_READY:
@@ -1184,9 +1184,9 @@ void border_jump_play(struct BorderJump *game)
     struct DialogSpot spot1;
 
     spot0.x = game->turners[0]->sprite->x;
-    spot0.y = game->turners[0]->sprite->y - 0x18;
+    spot0.y = game->turners[0]->sprite->y - 24;
     spot1.x = game->turners[1]->sprite->x;
-    spot1.y = game->turners[1]->sprite->y - 0x10;
+    spot1.y = game->turners[1]->sprite->y - 16;
     border_jump_step_objs(game);
 
     if (!(game->flags & BORDER_JUMP_NO_HITS) &&

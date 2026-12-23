@@ -150,10 +150,10 @@ void swing_rotate(struct Swing *swing, u8 angle, s32 *outX, s32 *outY, s32 *outZ
     s32 midY;
     s32 midZ;
 
-    ax = (swing->axis[0] * (gSineTable[angle >> 1] / 0x40)) / 0x100;
-    ay = (swing->axis[1] * (gSineTable[angle >> 1] / 0x40)) / 0x100;
-    az = (swing->axis[2] * (gSineTable[angle >> 1] / 0x40)) / 0x100;
-    cosine = gCosineTable[angle >> 1] / 0x40;
+    ax = (swing->axis[0] * SINE(angle >> 1)) / 0x100;
+    ay = (swing->axis[1] * SINE(angle >> 1)) / 0x100;
+    az = (swing->axis[2] * SINE(angle >> 1)) / 0x100;
+    cosine = COSINE(angle >> 1);
     x = -ax;
     y = -ay;
     z = -az;

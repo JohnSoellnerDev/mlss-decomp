@@ -218,7 +218,7 @@ void hermie_shot_fly(struct Actor *obj)
     obj->posX -= obj->work.bob.speed;
     offsetY = ((obj->posX - PIXELS(obj->u.dx)) * obj->targetY) / obj->targetX;
     obj->posY = offsetY + PIXELS(obj->dy);
-    obj->posZ = obj->targetZ + (gSineTable[(u8)obj->work.bob.phase] / 0x40 << 3);
+    obj->posZ = obj->targetZ + (SINE((u8)obj->work.bob.phase) << 3);
     obj->work.bob.phase += mt19937_next() & 7;
     if (obj->sprite->flags.animDone && obj->dh == 0)
     {

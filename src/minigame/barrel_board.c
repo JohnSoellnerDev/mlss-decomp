@@ -163,7 +163,7 @@ void barrel_board_deal(struct BarrelBoard *board, const u8 *src, u8 shuffle, u8 
         for (j = 0; j < BARREL_BOARD_SIZE; j++)
         {
             cells[i * BARREL_BOARD_SIZE + j].value = src[i * BARREL_BOARD_SIZE + j];
-            cells[i * BARREL_BOARD_SIZE + j].key = rand_scaled(0, 60000);
+            cells[i * BARREL_BOARD_SIZE + j].key = rand_between(0, 60000);
         }
     }
     if (shuffle)
@@ -210,7 +210,7 @@ void barrel_board_refill_row(struct BarrelBoard *board, s32 row)
 
     for (i = 0; i < BARREL_BOARD_SIZE; i++)
     {
-        cells[i].key = rand_scaled(0, 60000);
+        cells[i].key = rand_between(0, 60000);
         switch (board_level(board))
         {
         case 0:
@@ -241,7 +241,7 @@ void barrel_board_refill_column(struct BarrelBoard *board, s32 col)
 
     for (i = 0; i < BARREL_BOARD_SIZE; i++)
     {
-        cells[i].key = rand_scaled(0, 60000);
+        cells[i].key = rand_between(0, 60000);
         switch (board_level(board))
         {
         case 0:

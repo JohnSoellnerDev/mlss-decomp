@@ -8,7 +8,7 @@ struct Vec3;
 
 s32 lerp_step(s32 from, s32 to, s32 steps, s32 step);
 u32 smoothstep_lerp(s32 start, s32 end, s32 steps, s32 step);
-u32 rand_scaled(u32 lo, u32 span);
+u32 rand_between(u32 lo, u32 hi);
 void vec3_sub(struct Vec3 *dst, struct Vec3 *src);
 void vec3_sub_to(struct Vec3 *dst, struct Vec3 *a, struct Vec3 *b);
 void vec3_add(struct Vec3 *dst, struct Vec3 *src);

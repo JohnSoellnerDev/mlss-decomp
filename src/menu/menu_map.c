@@ -194,7 +194,7 @@ void menu_map_draw_layers(struct MenuMap *map)
             {
                 for (x = 0; x < 32; x++)
                 {
-                    u32 i = ((y * 0x30) + (layer << 11)) + x;
+                    u32 i = ((y * 48) + (layer << 11)) + x;
 
                     menu_map_draw_metatile(map, layer, x, y, map->tilemap[i]);
                 }

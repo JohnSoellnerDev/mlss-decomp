@@ -57,16 +57,16 @@ enum MalibutSound
 };
 
 /* The bubble leaves the nose; the big one comes from higher up. */
-#define BUBBLE_CREATE(obj, shot, up, scale)                                                    \
-    {                                                                                          \
-        shot = actor_spawn((obj)->part, SPRITE_MALIBUT_BUBBLE, TO_PIXELS((obj)->baseX) - 0x10, \
-                           TO_PIXELS((obj)->baseY) + 2, TO_PIXELS((obj)->baseZ) + up,          \
-                           (obj)->sprite->oam.flipX, 1);                                       \
-        (shot)->sprite->scaleX = scale;                                                        \
-        (shot)->sprite->scaleY = scale;                                                        \
-        (obj)->child = shot;                                                                   \
-        obj_child_flags(obj, shot, 1);                                                         \
-        SEND_SHOT(shot, obj);                                                                  \
+#define BUBBLE_CREATE(obj, shot, up, scale)                                                  \
+    {                                                                                        \
+        shot = actor_spawn((obj)->part, SPRITE_MALIBUT_BUBBLE, TO_PIXELS((obj)->baseX) - 16, \
+                           TO_PIXELS((obj)->baseY) + 2, TO_PIXELS((obj)->baseZ) + up,        \
+                           (obj)->sprite->oam.flipX, 1);                                     \
+        (shot)->sprite->scaleX = scale;                                                      \
+        (shot)->sprite->scaleY = scale;                                                      \
+        (obj)->child = shot;                                                                 \
+        obj_child_flags(obj, shot, 1);                                                       \
+        SEND_SHOT(shot, obj);                                                                \
     }
 
 /* The small bubble can be jumped on, the big one has to be burst with the hammer. */
@@ -132,7 +132,7 @@ void malibut_toss_throw(struct Actor *obj)
     {
         PLAY(obj, MALIBUT_THROWS_PILLOW);
         shot = actor_spawn(obj->part, SPRITE_MALIBUT_PILLOW, TO_PIXELS(obj->baseX) - 9, TO_PIXELS(obj->baseY),
-                           TO_PIXELS(obj->baseZ) + 0xF, obj->sprite->oam.flipX, 1);
+                           TO_PIXELS(obj->baseZ) + 15, obj->sprite->oam.flipX, 1);
         obj->child = shot;
         obj_child_flags(obj, shot, 1);
         SEND_SHOT(shot, obj);
@@ -311,7 +311,7 @@ void malibut_bubble_start(struct Actor *obj)
 
 void malibut_gesture_wait(struct Actor *obj)
 {
-    if (++obj->timer == 0xF)
+    if (++obj->timer == 15)
         play_sound(SE_MALIBUT_WAKES_UP, -1);
     if (obj->sprite->flags.animDone)
         obj->state = NULL;

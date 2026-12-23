@@ -199,7 +199,7 @@ void spiny_charge_aim(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         PLAY(obj, SPINY_RUNS_ON_THE_SPOT);
-        obj->timer = 0x20;
+        obj->timer = 32;
         obj->state = spiny_charge_get_set;
     }
 }
@@ -229,7 +229,7 @@ void spiny_roll_curl_up(struct Actor *obj)
     {
         PLAY(obj, SPINY_SPINS);
         play_sound(SE_LIFT_OFF, -1);
-        obj->timer = 0x20;
+        obj->timer = 32;
         obj->state = spiny_roll_run;
     }
 }

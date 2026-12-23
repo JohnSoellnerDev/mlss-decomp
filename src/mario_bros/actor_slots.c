@@ -164,8 +164,8 @@ u8 mb_actor_lift_out(struct MbActor *actor, s16 x, s32 y, u8 cell)
     tileKindAt = gMb.game->tileKindAt;
     while (newCell == cell)
     {
-        actor->y -= 0x10;
-        y -= 0x10;
+        actor->y -= 16;
+        y -= 16;
         newCell = tileKindAt(x, y >> 8);
     }
     return FALSE;

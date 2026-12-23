@@ -555,5 +555,5 @@ void spawn_fx_puff_pair_tiny(u32 x, u32 y, u32 z, u32 mirrored)
 
 void fx_white_disc_grow(struct PointModel *obj)
 {
-    point_resize(obj, 0x40);
+    point_resize(obj, 64);
 }

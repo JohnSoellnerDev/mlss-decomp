@@ -356,7 +356,7 @@ void rookie_slam_fall(struct Actor *obj)
         PLAY(obj->child, ROOKIE_SLAM_LANDS);
         effect_spawn_at(EFFECT_SLAM_SHAKES_MAP, POS_PX(obj), obj);
         effect_spawn_at(EFFECT_SLAM_SHAKES_MAP_2, POS_PX(obj), obj);
-        obj->timer = 0x14;
+        obj->timer = 20;
 
         leftA = actor_spawn(obj->part, SPRITE_QUAKE_WAVE, POS_PX(obj), 1, 1);
         obj->child->child = leftA;
@@ -370,7 +370,7 @@ void rookie_slam_fall(struct Actor *obj)
         SEND_SHOT(leftA, obj);
         leftA->handlers[CONTACT_BODY] = quake_wave_touch;
         leftA->handlers[CONTACT_JUMP] = NULL;
-        leftA->timer = 0x3C;
+        leftA->timer = 60;
         leftA->state = quake_wave_wait;
 
         rightA = actor_spawn(obj->part, SPRITE_QUAKE_WAVE, POS_PX(obj), 0, 1);
@@ -379,7 +379,7 @@ void rookie_slam_fall(struct Actor *obj)
         rightA->drawDepth = 0x7F;
         rightA->work.roll.side = 1;
         rightA->work.roll.speed = 0;
-        rightA->timer = 0x3C;
+        rightA->timer = 60;
         rightA->state = quake_wave_wait;
 
         leftB = actor_spawn(obj->part, SPRITE_QUAKE_WAVE, POS_PX(obj), 1, 1);
@@ -555,9 +555,9 @@ void rookie_slam_at_top(struct Actor *obj)
 void rookie_slam_charge(struct Actor *obj)
 {
     obj->u.count++;
-    if (obj->u.count == 0x46)
+    if (obj->u.count == 70)
         play_sound(SE_DIVE, -1);
-    if (obj->u.count == 0x14)
+    if (obj->u.count == 20)
         play_sound(SE_ENEMY_CHARGE, -1);
     if (obj->sprite->flags.animDone)
     {
@@ -671,7 +671,7 @@ void rookie_throw_meet(struct Actor *obj)
 void rookie_throw_load(struct Actor *obj)
 {
     obj->u.count++;
-    if (obj->u.count == 0x37)
+    if (obj->u.count == 55)
         play_sound(SE_FLARE, -1);
     if (obj->sprite->flags.animDone)
     {

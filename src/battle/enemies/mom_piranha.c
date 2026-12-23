@@ -88,7 +88,7 @@ void mom_piranha_fireball_spit(struct Actor *obj)
         play_sound(SE_ENEMY_FIRE, -1);
         effect_spawn_at(EFFECT_MOM_PIRANHA_SPITS, BASE_PX(obj), obj);
         child = actor_spawn(obj->part, FX_SPRITE_PINK_ORB, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY) + 2,
-                            TO_PIXELS(obj->baseZ) + 0x20, obj->sprite->oam.flipX, 1);
+                            TO_PIXELS(obj->baseZ) + 32, obj->sprite->oam.flipX, 1);
         obj->child = child;
         child->showFlags.shadow = 6;
         pass_hit_flags(child, obj);
@@ -159,7 +159,7 @@ void mom_piranha_lash_walk(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
-        obj->timer = 0xA;
+        obj->timer = 10;
         effect_spawn_at(EFFECT_MOM_PIRANHA_DUST, BASE_PX(obj), obj);
     }
     if (obj->motionLeft == 0)
@@ -272,7 +272,7 @@ void mom_piranha_lash_go_home(struct Actor *obj)
     {
         PLAY(obj, MOM_PIRANHA_WALKS_HOME);
         MOVE_HOME(obj, FIXED(1.5));
-        obj->timer = 0xA;
+        obj->timer = 10;
         obj->state = mom_piranha_lash_walk_home;
     }
 }
@@ -292,7 +292,7 @@ void mom_piranha_lash_walk_home(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
-        obj->timer = 0xA;
+        obj->timer = 10;
         effect_spawn_at(EFFECT_MOM_PIRANHA_DUST_HOME, BASE_PX(obj), obj);
     }
     if (obj->motionLeft == 0)
@@ -436,7 +436,7 @@ void mom_piranha_lash_approach(struct Actor *obj)
 {
     PLAY(obj, MOM_PIRANHA_WALKS);
     MOVE_TO(obj, obj->baseX - PIXELS(72), obj->baseY, obj->baseZ, FIXED(1.5));
-    obj->timer = 0xA;
+    obj->timer = 10;
     play_sound(SE_ENEMY_CHARGE, -1);
     obj->state = mom_piranha_lash_walk;
 }

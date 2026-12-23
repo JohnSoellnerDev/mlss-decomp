@@ -100,11 +100,11 @@
     else                                     \
         hop_back(bro)
 
-#define FLEE_SHOW_BUTTON(self, mario)                            \
-    if (self == mario)                                           \
-        hero_show_button(self, A_BUTTON, 0, -0x24, BUTTON_MASH); \
-    else                                                         \
-        hero_show_button(self, B_BUTTON, 0, -0x24, BUTTON_MASH)
+#define FLEE_SHOW_BUTTON(self, mario)                          \
+    if (self == mario)                                         \
+        hero_show_button(self, A_BUTTON, 0, -36, BUTTON_MASH); \
+    else                                                       \
+        hero_show_button(self, B_BUTTON, 0, -36, BUTTON_MASH)
 
 #define FLEE_PRESSED(self, mario, luigi)                          \
     ((self == mario && (gSys.keys[1].pressed & A_BUTTON) != 0) || \
@@ -190,7 +190,7 @@ static inline void flee_set_tuning(struct Actor *self)
     over = self->vx - self->part->level;
     if (over < 0)
         over = 0;
-    FLEE.stumbleCoins = self->part->level / 2 + over * (self->part->level * 25 + 0xC0) / 256;
+    FLEE.stumbleCoins = self->part->level / 2 + over * (self->part->level * 25 + 192) / 256;
     if (self->part->level < FLEE.stumbleCoins)
         FLEE.stumbleCoins = self->part->level;
 }
@@ -226,7 +226,7 @@ void flee_first_run(struct Actor *self)
 
     if (self->sprite->flags.animDone)
     {
-        child = actor_spawn(luigi->part, SPRITE_COIN, 0, -0x40, -1, 0, 1);
+        child = actor_spawn(luigi->part, SPRITE_COIN, 0, -64, -1, 0, 1);
         PLAY(child, ONLY_ACTION);
         child->showFlags.shadow = 0;
         self->child = child;
@@ -269,7 +269,7 @@ void flee_run(struct Actor *self)
     }
     if (self->sprite->flags.animDone)
         PLAY(self, FLEE_RUN);
-    self->work.flee.x -= 0x19;
+    self->work.flee.x -= 25;
 
     self->posX -= PIXELS(2);
     if (self->posX < self->work.flee.x)
@@ -410,7 +410,7 @@ void flee_drop_coin(struct Actor *self)
         coin->z = self->baseZ + (self->ofsZ - 0x16) * 0x100;
         coin->vx = rand_below(speedBase, mt19937_next());
         coin->vx += speedBase;
-        coin->vy = FIXED(0.3) - rand_below(0x99, mt19937_next());
+        coin->vy = FIXED(0.3) - rand_below(153, mt19937_next());
         coin->vz = rand_below(speedBase, mt19937_next());
         coin->vz += FIXED(2.5);
         head = self->child->node->chain;
@@ -532,7 +532,7 @@ void flee_carrying_first_run(struct Actor *self)
 
     if (self->sprite->flags.animDone)
     {
-        child = actor_spawn(luigi->part, SPRITE_COIN, 0, -0x40, -1, 0, 1);
+        child = actor_spawn(luigi->part, SPRITE_COIN, 0, -64, -1, 0, 1);
         PLAY(child, ONLY_ACTION);
         child->showFlags.shadow = 0;
         self->child = child;
@@ -553,7 +553,7 @@ void flee_carrying_run(struct Actor *self)
     gWorld->brosFlags.showButtons = 1;
     FLEE_SHOW_BUTTON(self, mario);
     /* a coin every 16-19 frames */
-    if (rand_below(4, mt19937_next()) + 0x10 < (u32)self->work.flee.frames)
+    if (rand_below(4, mt19937_next()) + 16 < (u32)self->work.flee.frames)
     {
         self->work.flee.frames = 0;
         flee_drop_coin(self);
@@ -567,9 +567,9 @@ void flee_carrying_run(struct Actor *self)
     }
     if (self->sprite->flags.animDone)
         PLAY(self, FLEE_RUN);
-    self->work.flee.x -= 0x19;
+    self->work.flee.x -= 25;
     /* slide left, but not past the limit */
-    speed = ((self->part->speed / ((self->vz * 0x99) / 0x100)) + 1.2) * 256.0;
+    speed = ((self->part->speed / ((self->vz * FIXED(0.6)) / 0x100)) + 1.2) * 256.0;
     self->posX -= speed;
     if (self->posX < self->work.flee.x)
         self->posX = self->work.flee.x;
@@ -652,7 +652,7 @@ void flee_carrying_other_wait_start(struct Actor *self)
 {
     if (ACTOR_ACTIVE(self))
     {
-        s32 target = self->part->stache + 0x64;
+        s32 target = self->part->stache + 100;
 
         self->motionStart = (target != self->vy) ? DIV(PATH_END, target - self->vy) : 0x4000;
         self->progress = 0;

@@ -313,12 +313,12 @@ u16 palette_anim_find(u32 unused, u16 key)
     {
     case 3:
         entries = gPaletteAnims0;
-        count = 0x30;
+        count = 48;
         table = 0;
         break;
     case 1:
         entries = gPaletteAnims1;
-        count = 0x1A;
+        count = 26;
         table = 1;
         break;
     case 10:
@@ -333,7 +333,7 @@ u16 palette_anim_find(u32 unused, u16 key)
         break;
     case 7:
         entries = gPaletteAnims7;
-        count = 0xB;
+        count = 11;
         table = 7;
         break;
     case 8:

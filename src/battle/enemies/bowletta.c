@@ -265,8 +265,8 @@ void bowletta_spit_release(struct Actor *obj)
     {
         PLAY(obj, BOWLETTA_SPITS);
         place_effect_at_base(obj, EFFECT_BOWLETTA_SPITS);
-        child = actor_spawn(obj->part, SPRITE_FLARET, TO_PIXELS(obj->part->homeX) - 0x10,
-                            TO_PIXELS(obj->part->homeY) + 8, TO_PIXELS(obj->part->homeZ) + 0x10,
+        child = actor_spawn(obj->part, SPRITE_FLARET, TO_PIXELS(obj->part->homeX) - 16,
+                            TO_PIXELS(obj->part->homeY) + 8, TO_PIXELS(obj->part->homeZ) + 16,
                             obj->sprite->oam.flipX, 1);
         PLAY(child, FLARET_BURNS);
         child->child = obj->child;
@@ -295,7 +295,7 @@ void bowletta_spit_release(struct Actor *obj)
         child->work.spitBall.spot = obj->work.spitBall.spot;
         child->work.spitBall.rotation = 0;
 
-        aimDx = gSpitSpotX[obj->work.spitBall.spot] + 0x10;
+        aimDx = gSpitSpotX[obj->work.spitBall.spot] + 16;
         aimDx -= TO_PIXELS(obj->part->homeX);
         aimDy = -8 - TO_PIXELS(obj->part->homeZ);
         child->work.spitBall.rotation = (arc_tan2(aimDx, aimDy) >> 8) - ANGLE_TO_SPIN(64);

@@ -62,7 +62,7 @@ void unused_dash_arrive(struct Actor *obj)
 {
     if (path_step(obj) == 0)
     {
-        path_set_frames(obj, 0xA);
+        path_set_frames(obj, 10);
         obj->state = unused_dash_run;
     }
 }
@@ -123,9 +123,8 @@ void piranha_bean_spit_release(struct Actor *obj)
         play_sound(SE_ENEMY_SHOOT, -1);
         effect_spawn_at(EFFECT_PIRANHA_BEAN_SPITS_FIRE, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY) + 2,
                         TO_PIXELS(obj->baseZ), obj);
-        shot =
-            actor_spawn(obj->part, SPRITE_PIRANHA_BEAN_FIRE, TO_PIXELS(obj->baseX) - 0x11,
-                        TO_PIXELS(obj->baseY) + 5, TO_PIXELS(obj->baseZ) + 0x17, obj->sprite->oam.flipX, 1);
+        shot = actor_spawn(obj->part, SPRITE_PIRANHA_BEAN_FIRE, TO_PIXELS(obj->baseX) - 17,
+                           TO_PIXELS(obj->baseY) + 5, TO_PIXELS(obj->baseZ) + 23, obj->sprite->oam.flipX, 1);
         obj->child = shot;
         shot->showFlags.shadow = 1;
         pass_hit_flags(shot, obj);
@@ -153,9 +152,8 @@ void piranha_bean_boomerang_release(struct Actor *obj)
         play_sound(SE_LIFT_OFF, -1);
         effect_spawn_at(EFFECT_PIRANHA_BEAN_SPITS_BEANISH, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY) + 2,
                         TO_PIXELS(obj->baseZ), obj);
-        shot =
-            actor_spawn(obj->part, SPRITE_PIRANHA_BEAN_BEANISH, TO_PIXELS(obj->baseX) - 0x18,
-                        TO_PIXELS(obj->baseY) + 5, TO_PIXELS(obj->baseZ) + 0x1D, obj->sprite->oam.flipX, 1);
+        shot = actor_spawn(obj->part, SPRITE_PIRANHA_BEAN_BEANISH, TO_PIXELS(obj->baseX) - 24,
+                           TO_PIXELS(obj->baseY) + 5, TO_PIXELS(obj->baseZ) + 29, obj->sprite->oam.flipX, 1);
         obj->child = shot;
         shot->showFlags.shadow = 1;
         pass_hit_flags(shot, obj);
@@ -307,7 +305,7 @@ void piranha_bean_boomerang_gape(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         PLAY(obj, PIRANHA_BEAN_GAPES);
-        obj->timer = 0x3C;
+        obj->timer = 60;
         obj->state = piranha_bean_boomerang_gaping;
     }
 }

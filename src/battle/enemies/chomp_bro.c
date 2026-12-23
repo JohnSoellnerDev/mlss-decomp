@@ -103,7 +103,7 @@ void thrown_chomp_fly(struct Actor *obj)
     s32 spanX = obj->work.line.x - obj->targetX;
     s32 spanY = obj->work.line.y - obj->targetY;
 
-    DAMP(obj->u.dx, 0x100);
+    DAMP(obj->u.dx, FIXED(1));
     obj->posX -= obj->u.dx;
     obj->posY = (obj->posX - obj->work.line.x) * spanY / spanX + obj->work.line.y;
     get_screen_pos(obj, screen);

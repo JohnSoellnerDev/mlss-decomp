@@ -227,7 +227,7 @@ void reward_icons_draw(void)
         }
         *dst++ = (i * 11 + 0x32) & 0xFF;
         *dst++ = 0x77;
-        *dst = (icon + 0xA8) | (((icon == 5 || icon == 7 || icon == 8 || icon == 9) + 0xB) << 12);
+        *dst = (icon + 168) | (((icon == 5 || icon == 7 || icon == 8 || icon == 9) + 11) << 12);
         dst += 2;
     }
     sys2->oamCur = dst;

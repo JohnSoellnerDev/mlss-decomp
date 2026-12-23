@@ -219,7 +219,7 @@ void file_select_update(struct FileSelect *obj)
         LOAD_TILE_MAP(obj, obj->frameMap, MENU_GFX_SAVE_FRAME_MAP);
         LOAD_TILE_MAP(obj, obj->slotMap, MENU_GFX_SAVE_SLOT_MAP);
         LOAD_TILE_MAP(obj, obj->slotMapArea113, MENU_GFX_SAVE_SLOT_MAP);
-        fill_tile_rect((u16 *)(obj->slotMapArea113 + VRAM), 0xA8, 0x40, 5, 7, 0, 0);
+        fill_tile_rect((u16 *)(obj->slotMapArea113 + VRAM), 168, 64, 5, 7, 0, 0);
         obj->task.state = FILE_SELECT_SET_DISPLAY;
         break;
     case FILE_SELECT_SET_DISPLAY:
@@ -285,7 +285,7 @@ void file_select_update(struct FileSelect *obj)
         {
             if (obj->timer == 0)
                 gSys.soundOn = 1;
-            if (++obj->timer > 0x14)
+            if (++obj->timer > 20)
             {
                 music_resume_players(obj->songMask, obj->songs, 0xFF);
                 obj->action = SAVE_ACTION_NONE;
@@ -399,7 +399,7 @@ void file_select_update(struct FileSelect *obj)
             obj->task.state = FILE_SELECT_CHOOSE;
             break;
         }
-        if (++obj->timer > 0x2A)
+        if (++obj->timer > 42)
         {
             if (obj->action == SAVE_ACTION_ERASE)
             {
@@ -428,9 +428,9 @@ void file_select_update(struct FileSelect *obj)
             obj->action = SAVE_ACTION_LEAVE;
             gSys.soundOn = 1;
         }
-        else if (obj->timer == 0x14)
+        else if (obj->timer == 20)
             music_resume_players(obj->songMask, obj->songs, 0xFF);
-        if (++obj->timer <= 0xB4)
+        if (++obj->timer <= 180)
             break;
         if (!(obj->keys->pressed & (A_BUTTON | B_BUTTON)))
             break;
@@ -583,7 +583,7 @@ u8 file_select_input(struct FileSelect *obj)
                 {
                     if (*choice == (SAVE_ASK_ERASE_AGAIN | 1))
                     {
-                        obj->songMask = music_fade_out_players(obj->songs, 0x1E);
+                        obj->songMask = music_fade_out_players(obj->songs, 30);
                         obj->action = SAVE_ACTION_ERASE;
                         obj->redraw = SAVE_REDRAW_TEXT;
                         obj->timer = 0;
@@ -604,7 +604,7 @@ u8 file_select_input(struct FileSelect *obj)
                 }
                 else
                 {
-                    obj->songMask = music_fade_out_players(obj->songs, 0x1E);
+                    obj->songMask = music_fade_out_players(obj->songs, 30);
                     obj->action = SAVE_ACTION_COPY;
                     obj->redraw = SAVE_REDRAW_TEXT;
                     obj->timer = 0;
@@ -960,7 +960,7 @@ void file_select_draw_text(struct FileSelect *obj)
             u32 i;
 
             text_printer_setup(&obj->boxPrinter, obj->boxTiles, TEXT_BOX_WIDTH, 0, 0, 0, 0, 2, 9, 4);
-            text_set_string(&obj->boxPrinter, 0, 0xB, tblB[SAVE_MENU_TEXT_FAILED]);
+            text_set_string(&obj->boxPrinter, 0, 11, tblB[SAVE_MENU_TEXT_FAILED]);
             for (i = 0; tbl[SAVE_TEXT_COPYING][i] != 0 || tblB[SAVE_MENU_TEXT_FAILED][i - 1] == 0xFF; i++)
                 text_print_char(&obj->boxPrinter);
         }
@@ -969,14 +969,14 @@ void file_select_draw_text(struct FileSelect *obj)
             if (obj->choice & SAVE_ASK_ERASE_AGAIN)
             {
                 BOX_PRINT(&obj->boxPrinter, obj->boxTiles, 9, 4, tbl[SAVE_TEXT_ERASE_AGAIN])
-                draw_text(obj->boxTiles, TEXT_BOX_WIDTH, 0xC, 0x30, tbl[SAVE_TEXT_YES], 5);
-                draw_text(obj->boxTiles, TEXT_BOX_WIDTH, 0xC, 0x3C, tbl[SAVE_TEXT_NO], 5);
+                draw_text(obj->boxTiles, TEXT_BOX_WIDTH, 12, 48, tbl[SAVE_TEXT_YES], 5);
+                draw_text(obj->boxTiles, TEXT_BOX_WIDTH, 12, 60, tbl[SAVE_TEXT_NO], 5);
             }
             else if (obj->choice & SAVE_ASK_ERASE)
             {
                 BOX_PRINT(&obj->boxPrinter, obj->boxTiles, 5, 4, tbl[SAVE_TEXT_ERASE])
-                draw_text(obj->boxTiles, TEXT_BOX_WIDTH, 0xC, 0x30, tbl[SAVE_TEXT_YES], 5);
-                draw_text(obj->boxTiles, TEXT_BOX_WIDTH, 0xC, 0x3C, tbl[SAVE_TEXT_NO], 5);
+                draw_text(obj->boxTiles, TEXT_BOX_WIDTH, 12, 48, tbl[SAVE_TEXT_YES], 5);
+                draw_text(obj->boxTiles, TEXT_BOX_WIDTH, 12, 60, tbl[SAVE_TEXT_NO], 5);
             }
             else if (obj->choice != 0)
             {
@@ -1022,11 +1022,11 @@ void file_select_draw_text(struct FileSelect *obj)
     {
         obj->boxTiles = (u8 *)tile_heap_alloc(obj->tileHeap, TEXT_BOX_SIZE) + TEXT_VRAM_BASE(obj);
         MEM_FILL(0, obj->boxTiles, TEXT_BOX_SIZE);
-        fill_tile_rect(obj->textMap, 0x20, 0x20, TEXT_BOX_WIDTH, TEXT_BOX_HEIGHT,
+        fill_tile_rect(obj->textMap, 32, 32, TEXT_BOX_WIDTH, TEXT_BOX_HEIGHT,
                        vram_tile_index((u32)(obj->boxTiles - TEXT_VRAM_BASE(obj))) | 0xE000, 1);
         obj->areaTiles = (u8 *)tile_heap_alloc(obj->tileHeap, AREA_NAME_SIZE) + TEXT_VRAM_BASE(obj);
         MEM_FILL(0, obj->areaTiles, AREA_NAME_SIZE);
-        fill_tile_rect(obj->textMap, 0x20, 0x78, AREA_NAME_WIDTH, mode,
+        fill_tile_rect(obj->textMap, 32, 120, AREA_NAME_WIDTH, mode,
                        vram_tile_index((u32)(obj->areaTiles - TEXT_VRAM_BASE(obj))) | 0xE000, 1);
     }
 
@@ -1116,7 +1116,7 @@ bool file_select_fading(struct FileSelect *screen)
 void file_select_fade_out(struct FileSelect *obj, u16 colour)
 {
     palette_fade_start(obj->fader, PALETTE_FADE_OUT, colour, 0x10, ALL_PALETTES, ALL_PALETTES, NULL, NULL);
-    music_set_volume(0, 0, 0x10);
+    music_set_volume(0, 0, 16);
     obj->fading = 1;
 }
 
@@ -1127,7 +1127,7 @@ void file_select_fade_in(struct FileSelect *obj)
     palette_fade_start(obj->fader, PALETTE_FADE_IN, obj->fadeColor, 0x10, ALL_PALETTES, ALL_PALETTES, NULL,
                        NULL);
     music_play(0, SONG_FILE_SELECT, 0);
-    music_set_volume(0, 0xFF, 0x10);
+    music_set_volume(0, 0xFF, 16);
     REG_BUF_DISPCNT = obj->dispcnt;
     obj->fading = 1;
 }

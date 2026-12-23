@@ -570,7 +570,7 @@ void tanoomba_strike_hop_up(struct Actor *obj)
     {
         PLAY(obj, TANOOMBA_HOPS);
         obj->targetZ = PIXELS(3);
-        obj->work.strike.timer = 0x66;
+        obj->work.strike.timer = 102;
         obj->state = tanoomba_strike_hop_down;
     }
 }

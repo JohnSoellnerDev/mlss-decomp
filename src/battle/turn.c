@@ -351,9 +351,9 @@ void turn_regen_apply(struct TaskNode *owner)
         heal_popup_spawn(owner->y, TO_PIXELS(body->baseX), TO_PIXELS(body->baseY), part_height(bro), 1);
         break;
     case 3:
-        heal_popup_spawn(owner->x, TO_PIXELS(body->baseX) + 0xC, TO_PIXELS(body->baseY) + 4, part_height(bro),
+        heal_popup_spawn(owner->x, TO_PIXELS(body->baseX) + 12, TO_PIXELS(body->baseY) + 4, part_height(bro),
                          1);
-        heal_popup_spawn(owner->y, TO_PIXELS(body->baseX) - 0xC, TO_PIXELS(body->baseY) - 4, part_height(bro),
+        heal_popup_spawn(owner->y, TO_PIXELS(body->baseX) - 12, TO_PIXELS(body->baseY) - 4, part_height(bro),
                          1);
         break;
     }
@@ -552,7 +552,7 @@ void ko_pick_up_start(struct TaskNode *owner)
     }
     PLAY_SPRITE(body, KO_HURRY_OVER, images);
     path_set_end(body, dest_x, dest_y, 0, FIXED(1));
-    path_set_jump(body, PIXELS(4), 0x20);
+    path_set_jump(body, PIXELS(4), 32);
     enter_task_state(owner, ko_pick_up_land);
     play_sound(SE_BRO_JUMP, -1);
 }
@@ -614,7 +614,7 @@ void ko_put_down_jump(struct TaskNode *owner)
         PLAY(part_other, KO_JUMP_HOME);
         PLAY(part_active, KO_LIE);
         path_set_end(part_other, gWorld->ko.hero ? 0x36 : 0x28, gWorld->ko.hero ? 0x5C : 0x7C, 0, FIXED(1));
-        path_set_jump(part_other, PIXELS(4), 0x20);
+        path_set_jump(part_other, PIXELS(4), 32);
         enter_task_state(owner, ko_put_down_land);
         play_sound(SE_BRO_JUMP, -1);
     }
@@ -632,7 +632,7 @@ void ko_put_down_land(struct TaskNode *obj)
         hero->part->homeZ = hero->posZ;
         gWorld->ko.state = KO_SEEN;
         obj->fn = gWorkBuf->savedState;
-        obj->timer = 0xA;
+        obj->timer = 10;
     }
 }
 
@@ -764,20 +764,20 @@ void turn_bros_step_forward(struct TaskNode *owner)
         if (i == 1)
         {
             if (gWorld->active == bro)
-                slot_set_target(bro->slot, TO_PIXELS(bro->homeX) + 0x12, TO_PIXELS(bro->body.baseY), 0, 1);
+                slot_set_target(bro->slot, TO_PIXELS(bro->homeX) + 18, TO_PIXELS(bro->body.baseY), 0, 1);
             else
-                slot_set_target(bro->slot, TO_PIXELS(bro->homeX) - 0x10, TO_PIXELS(bro->body.baseY), 0, 1);
+                slot_set_target(bro->slot, TO_PIXELS(bro->homeX) - 16, TO_PIXELS(bro->body.baseY), 0, 1);
         }
         else if (gWorld->heroes[1] != NULL)
         {
             if (gWorld->active == bro)
                 slot_set_target(bro->slot, TO_PIXELS(bro->homeX) + 4, TO_PIXELS(bro->body.baseY), 0, 1);
             else
-                slot_set_target(bro->slot, TO_PIXELS(bro->homeX) - 0x1E, TO_PIXELS(bro->body.baseY), 0, 1);
+                slot_set_target(bro->slot, TO_PIXELS(bro->homeX) - 30, TO_PIXELS(bro->body.baseY), 0, 1);
         }
         else
         {
-            slot_set_target(bro->slot, TO_PIXELS(bro->homeX) + 0xB, TO_PIXELS(bro->body.baseY), 0, 1);
+            slot_set_target(bro->slot, TO_PIXELS(bro->homeX) + 11, TO_PIXELS(bro->body.baseY), 0, 1);
         }
         slot_set_move_time(bro->slot, 4);
         slot_start_motion(bro->slot, 0);
@@ -1629,7 +1629,7 @@ void target_marks_show(struct TaskNode *owner)
         {
             sprite = sprite_create(SPRITE_BATTLE_ICONS, gWorld->cursor->sprite->anim, 2, 1);
             sprite_show(sprite);
-            sprite->x = TO_PIXELS(cand->body.baseX) + 0x20;
+            sprite->x = TO_PIXELS(cand->body.baseX) + 32;
             sprite->y = TO_PIXELS(cand->body.baseY) - 4;
             sprite->frame = gWorld->cursor->sprite->frame;
             sprite->frameTime = gWorld->cursor->sprite->frameTime + 1;

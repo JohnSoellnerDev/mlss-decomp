@@ -78,12 +78,12 @@ struct Logos *logos_init(struct Logos *logos, u32 prio, const u8 *tag)
     } *)&gObjLists)
         ->b2 = 1;
     logos->mario = sprite_new(2, BRO_SPRITE_MARIO, 1, -1, -1, -1, -1);
-    sprite_set_anim(logos->mario, 0xC, -1, NULL, 0);
+    sprite_set_anim(logos->mario, 12, -1, NULL, 0);
     logos->mario->x = 80;
     logos->mario->y = -35;
     logos->mario->oam.flipX = 1;
     logos->luigi = sprite_new(2, BRO_SPRITE_LUIGI, 1, -1, -1, -1, -1);
-    sprite_set_anim(logos->luigi, 0xC, -1, NULL, 0);
+    sprite_set_anim(logos->luigi, 12, -1, NULL, 0);
     logos->luigi->x = 160;
     logos->luigi->y = -35;
     logos->developer = sprite_new(7, SPRITE_DEVELOPER_LOGO, 1, -1, -1, -1, -1);

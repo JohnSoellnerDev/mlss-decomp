@@ -88,7 +88,7 @@ static inline void shot_drop(struct Actor *obj)
 
     obj->posX = obj->baseX - obj->u.dx;
     obj->posZ = obj->baseZ - obj->dh;
-    obj->dh += 0x20;
+    obj->dh += 32;
     screenX = TO_PIXELS(obj->posX);
     screenY = TO_PIXELS(obj->posY);
     screenZ = TO_PIXELS(obj->posZ);

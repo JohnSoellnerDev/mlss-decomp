@@ -104,54 +104,54 @@ void clumph_quake_hit(struct Actor *obj)
 
 /* Moves the clouds of a quake, which form a half ring of the given number, and ends it when none is on the
  * screen. */
-#define QUAKE_SPREAD(obj, accel, count)                                            \
-    struct SpriteNode *node;                                                       \
-    struct SpriteNode *prev;                                                       \
-    struct Actor *hero;                                                            \
-    struct ActorPart *other;                                                       \
-    s32 visible;                                                                   \
-    s32 i;                                                                         \
-    s32 radius;                                                                    \
-    s32 dx;                                                                        \
-    s32 dy;                                                                        \
-    s32 dist;                                                                      \
-    (obj)->u.dx += (accel);                                                        \
-    (obj)->work.circle.radius += (obj)->u.dx;                                      \
-    radius = TO_PIXELS((obj)->work.circle.radius);                                 \
-    node = ACTOR_NODE(obj);                                                        \
-    prev = node;                                                                   \
-    visible = 0;                                                                   \
-    for (i = 0; node != NULL; i++, prev = node, node = node->next)                 \
-    {                                                                              \
-        s32 angle = DIV(i * 0x60, count) + 0x50;                                   \
-        s32 x = (obj)->targetX + (gCosineTable[angle & 0xFF] / 0x40) * radius;     \
-        s32 y = (obj)->targetY + ((gSineTable[angle & 0xFF] / 0x40) * radius) / 2; \
-        if (PIXELS(battle_map_camera_x(gWorld->battleMap)) - PIXELS(16) < x &&     \
-            PIXELS(battle_map_camera_x(gWorld->battleMap)) + PIXELS(256) > x &&    \
-            PIXELS(battle_map_camera_y(gWorld->battleMap)) < y &&                  \
-            PIXELS(battle_map_camera_y(gWorld->battleMap)) + PIXELS(192) > y)      \
-            visible |= 1;                                                          \
-        node->x = x;                                                               \
-        node->y = y;                                                               \
-        if (y > PIXELS(150))                                                       \
-            node->flags.hidden = 1;                                                \
-        if (node->y <= PIXELS(64))                                                 \
-        {                                                                          \
-            prev->next = NULL;                                                     \
-            while (node != NULL)                                                   \
-                node = sprite_node_release(node);                                  \
-            break;                                                                 \
-        }                                                                          \
-    }                                                                              \
-    hero = (obj)->target;                                                          \
-    QUAKE_HURT(obj, hero, radius);                                                 \
-    other = other_active_hero(hero->part);                                         \
-    if (other != NULL)                                                             \
-    {                                                                              \
-        hero = &other->body;                                                       \
-        QUAKE_HURT(obj, hero, radius);                                             \
-    }                                                                              \
-    if (visible == 0)                                                              \
+#define QUAKE_SPREAD(obj, accel, count)                                         \
+    struct SpriteNode *node;                                                    \
+    struct SpriteNode *prev;                                                    \
+    struct Actor *hero;                                                         \
+    struct ActorPart *other;                                                    \
+    s32 visible;                                                                \
+    s32 i;                                                                      \
+    s32 radius;                                                                 \
+    s32 dx;                                                                     \
+    s32 dy;                                                                     \
+    s32 dist;                                                                   \
+    (obj)->u.dx += (accel);                                                     \
+    (obj)->work.circle.radius += (obj)->u.dx;                                   \
+    radius = TO_PIXELS((obj)->work.circle.radius);                              \
+    node = ACTOR_NODE(obj);                                                     \
+    prev = node;                                                                \
+    visible = 0;                                                                \
+    for (i = 0; node != NULL; i++, prev = node, node = node->next)              \
+    {                                                                           \
+        s32 angle = DIV(i * 0x60, count) + 0x50;                                \
+        s32 x = (obj)->targetX + COSINE(angle) * radius;                        \
+        s32 y = (obj)->targetY + (SINE(angle) * radius) / 2;                    \
+        if (PIXELS(battle_map_camera_x(gWorld->battleMap)) - PIXELS(16) < x &&  \
+            PIXELS(battle_map_camera_x(gWorld->battleMap)) + PIXELS(256) > x && \
+            PIXELS(battle_map_camera_y(gWorld->battleMap)) < y &&               \
+            PIXELS(battle_map_camera_y(gWorld->battleMap)) + PIXELS(192) > y)   \
+            visible |= 1;                                                       \
+        node->x = x;                                                            \
+        node->y = y;                                                            \
+        if (y > PIXELS(150))                                                    \
+            node->flags.hidden = 1;                                             \
+        if (node->y <= PIXELS(64))                                              \
+        {                                                                       \
+            prev->next = NULL;                                                  \
+            while (node != NULL)                                                \
+                node = sprite_node_release(node);                               \
+            break;                                                              \
+        }                                                                       \
+    }                                                                           \
+    hero = (obj)->target;                                                       \
+    QUAKE_HURT(obj, hero, radius);                                              \
+    other = other_active_hero(hero->part);                                      \
+    if (other != NULL)                                                          \
+    {                                                                           \
+        hero = &other->body;                                                    \
+        QUAKE_HURT(obj, hero, radius);                                          \
+    }                                                                           \
+    if (visible == 0)                                                           \
         actor_release(obj);
 
 /* Six clouds on a half ring that grows faster and faster. It hurts a hero whose distance is within 8 pixels

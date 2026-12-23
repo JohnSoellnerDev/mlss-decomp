@@ -415,7 +415,7 @@ void oam_node_set_position(struct OamNode *node, s32 x, s32 y)
 
     w = gObjWidths[(node->attr1 >> 14) + ((node->attr0 >> 14) << 2)];
     h = gObjHeights[(node->attr1 >> 14) + ((node->attr0 >> 14) << 2)];
-    if (x < -w || x > 0xEF || y < -h || y > 0x9F)
+    if (x < -w || x > 0xEF || y < -h || y > 159)
     {
         node->attr3 = 1;
         return;
@@ -649,8 +649,8 @@ void sprite_move_tiles(struct Sprite *sprite, u32 row)
         return;
     entry = &gLightShapePoints[row];
     size = entry[0] * 0x20;
-    srcOfs = entry[1] * 0x20;
-    dstOfs = entry[2] * 0x20;
+    srcOfs = entry[1] * 32;
+    dstOfs = entry[2] * 32;
     if (srcOfs < 0)
     {
         MEM_FILL(0, tiles + dstOfs, size);

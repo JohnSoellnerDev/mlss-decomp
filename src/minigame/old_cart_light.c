@@ -96,7 +96,7 @@ void old_cart_light_update(struct OldCartLight *light, u8 enable)
         }
         else
         {
-            light->scale -= 0x20;
+            light->scale -= 32;
             if (light->scale < 0)
                 light->scale = 0;
         }
@@ -124,7 +124,7 @@ void old_cart_light_follow_mario(struct OldCartLight *light, struct Vec2 *target
         light->wobblePhase += 12;
         if (light->wobblePhase > 0xFF)
             light->wobblePhase = 0;
-        wobble = gCosineTable[(u8)light->wobblePhase] / 64 * 3;
+        wobble = COSINE((u8)light->wobblePhase) * 3;
         light->lastWobbleY = wobble;
         light->wobbleY = wobble;
         light->offset.x += light->wobbleX;

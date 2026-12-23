@@ -99,7 +99,7 @@ struct FormatScreen *format_screen_create(struct FormatScreen *screen, u8 prio, 
     sprite_set_anim(screen->cursor, 0, -1, NULL, 0);
     sprite_turn_on(screen->cursor);
     screen->cursor->x = gFormatCursorX[(gSys.lang * 2) + 1];
-    screen->cursor->y = 0x5A;
+    screen->cursor->y = 90;
     if (gSys.gbPlayer == 0)
     {
         CpuFastCopy(gOptionsBgPalette, BG_PALETTE(0), 0x1E0);
@@ -206,7 +206,7 @@ void format_screen_update(struct FormatScreen *screen)
                     screen->answerNo = 1;
                     format_screen_open_popup(screen, gFormatPageSizes[gSys.lang * 10 + 2],
                                              gFormatPageSizes[gSys.lang * 10 + 3]);
-                    screen->cursor->y = 0x62;
+                    screen->cursor->y = 98;
                     screen->task.state = FORMAT_ASK_AGAIN;
                 }
             }
@@ -302,13 +302,13 @@ void format_screen_update(struct FormatScreen *screen)
                               0x20);
             dma_copy_or_queue(screen->pageMaps + 4 * FORMAT_PAGE_MAP, BG_MAP(4), FORMAT_PAGE_MAP * 2, 0,
                               0x20);
-            screen->timer = 0xF0;
+            screen->timer = 240;
             REG_BUF_DISPCNT &= ~DISPCNT_BG2_ON;
             screen->task.state = FORMAT_FAILED;
             break;
         }
         screen->nextBlock = nextIndex;
-        gBgRequestPtr->win1Right = screen->nextBlock / 8 + 0x38;
+        gBgRequestPtr->win1Right = screen->nextBlock / 8 + 56;
         if (screen->nextBlock != SAVE_INDEX_END)
             break;
         {
@@ -324,7 +324,7 @@ void format_screen_update(struct FormatScreen *screen)
         dma_copy_or_queue(screen->pageTiles + 3 * FORMAT_PAGE_TILES, BG_TILES(1, 1), FORMAT_PAGE_TILES, 0,
                           0x20);
         dma_copy_or_queue(screen->pageMaps + 3 * FORMAT_PAGE_MAP, BG_MAP(4), FORMAT_PAGE_MAP * 2, 0, 0x20);
-        screen->timer = 0xF0;
+        screen->timer = 240;
         screen->task.state = FORMAT_DONE;
         break;
     case FORMAT_DONE:
@@ -383,7 +383,7 @@ struct SaveErrorScreen *save_error_screen_create(struct SaveErrorScreen *screen,
     REG_BUF_BLDY = 16;
     REG_BUF_DISPCNT = 0;
     frame_update();
-    screen->timer = 0xF0;
+    screen->timer = 240;
     screen->windowMap = NEW(heap_new_array(BG_MAP_SIZE, 1, gHeapTagPopupMap, 0));
     tiles = heap_new_array(0x8000, 1, gHeapTagOptionsGfx, 0);
     gRamDecompressRoutine(gOptionsBgTiles, tiles);
@@ -411,7 +411,7 @@ struct SaveErrorScreen *save_error_screen_create(struct SaveErrorScreen *screen,
     text_ptr = TEXT_IN(lang_idx, TEXT_SAVE_ERROR);
     box_w = gSaveErrorScreenSizes[gSys.lang * 2];
     text_printer_setup(screen->printer, screen->tiles, box_w, 0, 0, 0, 1, 2, 5, 0);
-    text_set_string(screen->printer, 0, 0x48, text_ptr + 2);
+    text_set_string(screen->printer, 0, 72, text_ptr + 2);
     TEXT_PRINT_ALL(screen->printer);
     map = screen->map;
     CENTRE_TEXT_MAP(map, box_w);
@@ -489,8 +489,8 @@ void format_screen_open_popup(struct FormatScreen *screen, s32 width, s32 height
     u32 left;
     u32 top;
 
-    left = 0xF - width / 2;
-    top = 0xA - height / 2;
+    left = 15 - width / 2;
+    top = 10 - height / 2;
     popup_open(&screen->window, screen->windowMap, left, top, (u8)width, (u8)height, 0xE000);
     gBgRequestPtr->outObj = 1;
 }
@@ -502,11 +502,11 @@ void options_menu_open_page(struct OptionsMenu *menu, s32 w, s32 h)
     u8 left;
     u8 top;
 
-    left = 0xF - w / 2;
-    top = 0xA - h / 2;
+    left = 15 - w / 2;
+    top = 10 - h / 2;
     popup_open(&menu->window, menu->windowMap, left, top, (u8)w, (u8)h, 0xC800);
-    menu->promptX = (left << 3) + (w << 2) - 0x10;
-    menu->promptY = ((top + h) << 3) - 0x16;
+    menu->promptX = (left << 3) + (w << 2) - 16;
+    menu->promptY = ((top + h) << 3) - 22;
 }
 
 void options_menu_destroy(struct OptionsMenu *menu, u32 taskKind)

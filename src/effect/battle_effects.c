@@ -148,7 +148,7 @@ void point_model_spawn(u32 x, u32 y, u32 z, u32 frames, void (*step)(struct Poin
     {
         while (count-- != 0)
         {
-            *(q = out++) = gCosineTable[DIV(count << 8, total) & 0xFF] / 0x40;
+            *(q = out++) = COSINE(DIV(count << 8, total));
             *(q = out++) = 0;
             angle = DIV(count << 8, total);
             p = out;
@@ -600,8 +600,8 @@ u32 particle_starfield_init(struct SpriteNode *node, s16 *src)
     horiz = SQRT(~(vert * vert));
     heading = rnd & 0xFF;
     rnd >>= 8;
-    dirX = (horiz * (gCosineTable[heading & 0xFF] / 0x40)) / 0x100;
-    dirY = (horiz * (gSineTable[heading & 0xFF] / 0x40)) / 0x100;
+    dirX = (horiz * COSINE(heading)) / 0x100;
+    dirY = (horiz * SINE(heading)) / 0x100;
     dist = (rnd & 0xFF) + src[0];
     rnd >>= 8;
     if ((rnd & 1) != 0)
@@ -637,8 +637,8 @@ u32 particle_fountain_init(struct SpriteNode *node, s16 *src)
     rnd >>= 8;
     speedScale = ((rnd & 0xFF) + 0x300) >> 2;
     speed = (src[1] * speedScale) >> 8;
-    node->vx = speed * (gCosineTable[heading & 0xFF] / 0x40) / 0x100;
-    node->vz = speed * (gSineTable[heading & 0xFF] / 0x40) / 0x100;
+    node->vx = speed * COSINE(heading) / 0x100;
+    node->vz = speed * SINE(heading) / 0x100;
     node->life = 1;
     return 5;
 }
@@ -660,9 +660,9 @@ void particle_spiral_step(struct SpriteNode *node, s16 *params)
     /* the tables hold 1.0 as 0x4000; >> 6 makes it 0x100 */
     angle = node->vz;
     radius = node->vx;
-    node->x = (radius * (gCosineTable[(u8)angle] / 0x40)) / 0x100;
+    node->x = (radius * COSINE((u8)angle)) / 0x100;
 
-    node->z = (radius * (gSineTable[(u8)angle] / 0x40)) / 0x100;
+    node->z = (radius * SINE((u8)angle)) / 0x100;
     node->life--;
 }
 
@@ -671,8 +671,8 @@ static inline void rotate_pair(s32 *a, s32 *b, s32 angle)
 {
     s32 t = *a;
 
-    *a = ((t * (gCosineTable[angle] / 64)) - (*b * (gSineTable[angle] / 64))) / 256;
-    *b = ((*b * (gCosineTable[angle] / 64)) + (t * (gSineTable[angle] / 64))) / 256;
+    *a = ((t * COSINE(angle)) - (*b * SINE(angle))) / 256;
+    *b = ((*b * COSINE(angle)) + (t * SINE(angle))) / 256;
 }
 
 /* Circles in a tilted plane, slowly closing in: vx is the radius, vy the angle. */
@@ -688,8 +688,8 @@ void particle_orbit_step(struct SpriteNode *node)
     angle = node->vy;
     radius = (radius * 254) / 256;
     angle += 4;
-    x = radius * (gCosineTable[angle & 0xFF] / 64);
-    y = radius * (gSineTable[angle & 0xFF] / 64);
+    x = radius * COSINE(angle);
+    y = radius * SINE(angle);
     z = 0;
     rotate_pair(&y, &z, 20);
     rotate_pair(&z, &x, 20);
@@ -1065,8 +1065,8 @@ void light_shape_rotate_x(s32 angle)
     {
         points = gWorkBuf->points;
         count = gWorld->pointCount;
-        cosine = gCosineTable[angle & 0xFF] / 64;
-        sine = gSineTable[angle & 0xFF] / 64;
+        cosine = COSINE(angle);
+        sine = SINE(angle);
         for (i = 0; i < count; i++)
         {
             y = points[i].y;
@@ -1101,8 +1101,8 @@ void light_shape_rotate_y(s32 angle)
     {
         points = gWorkBuf->points;
         count = gWorld->pointCount;
-        cosine = gCosineTable[angle & 0xFF] / 64;
-        sine = gSineTable[angle & 0xFF] / 64;
+        cosine = COSINE(angle);
+        sine = SINE(angle);
         for (i = 0; i < count; i++)
         {
             z = points[i].z;
@@ -1129,8 +1129,8 @@ void light_shape_rotate_z(s32 angle)
     {
         points = gWorkBuf->points;
         count = gWorld->pointCount;
-        cosine = gCosineTable[angle & 0xFF] / 64;
-        sine = gSineTable[angle & 0xFF] / 64;
+        cosine = COSINE(angle);
+        sine = SINE(angle);
         for (i = 0; i < count; i++)
         {
             x = points[i].x;
@@ -1338,8 +1338,8 @@ static inline void rotate_pair_x64(s32 *a, s32 *b, s32 angle)
 {
     s32 a0 = *a;
 
-    *a = a0 * (gCosineTable[angle & 0xFF] / 64) - *b * (gSineTable[angle & 0xFF] / 64);
-    *b = *b * (gCosineTable[angle & 0xFF] / 64) + a0 * (gSineTable[angle & 0xFF] / 64);
+    *a = a0 * COSINE(angle) - *b * SINE(angle);
+    *b = *b * COSINE(angle) + a0 * SINE(angle);
 }
 
 /* Not used: the affine matrix of a square turned in space. Its angles and scales are never set. */
@@ -1431,8 +1431,8 @@ void sprite_copy_tile_strip(struct Sprite *obj, struct TileStrip *strip)
     if (dst == NULL)
         return;
     size = strip->count * 0x20;
-    first = strip->first * 0x20;
-    second = strip->second * 0x20;
+    first = strip->first * 32;
+    second = strip->second * 32;
     if (first < 0)
     {
         MEM_FILL(0, dst + second, size);
@@ -1447,9 +1447,9 @@ void sprite_copy_tile_strip(struct Sprite *obj, struct TileStrip *strip)
 void fx_picture_copy_tiles(struct TaskNode *task)
 {
     struct TileStrip *strip = task->obj;
-    s32 count = strip->count * 0x20;
-    s32 first = strip->first * 0x20;
-    s32 second = strip->second * 0x20;
+    s32 count = strip->count * 32;
+    s32 first = strip->first * 32;
+    s32 second = strip->second * 32;
 
     if (first < 0)
         MEM_FILL(0, BG_TILES(1, 0) + second, count);

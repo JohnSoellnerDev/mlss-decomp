@@ -40,7 +40,7 @@ u32 old_cart_battery_update(struct CartObj *obj, u32 unused1, u16 gravity, u32 u
         (obj)->u.mover.phase += 4;                                                                   \
         cart_obj_get_sprite(obj)->rotation = (gCosineTable[(obj)->u.mover.phase & 0xFF] / 512) << 8; \
     }
-#define MOVER_BOB(obj) ((gCosineTable[(obj)->u.mover.phase & 0xFF] / 64) >> 1)
+#define MOVER_BOB(obj) (COSINE((obj)->u.mover.phase) >> 1)
 
 /* Draws the second sprite of an object at the same priorities as its first one. */
 static inline void overlay_copy_priorities(struct CartObj *obj)

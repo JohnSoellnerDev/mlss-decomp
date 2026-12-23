@@ -108,7 +108,7 @@ void mb_coin_land(struct MbActor *actor)
     }
     do
     {
-        y -= 0x20;
+        y -= 32;
         cellY = (y >> 8) + 15;
         cell = gMb.game->tileKindAt(cellX, cellY);
     } while (cell == 1 || cell == CELL_FLOOR || cell == CELL_ICE);

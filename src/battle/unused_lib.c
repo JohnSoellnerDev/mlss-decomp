@@ -552,7 +552,7 @@ struct ShadowSprite *shadow_sprite_init(struct ShadowSprite *self)
 /* Returns 1 once the fade is over. */
 s8 screen_fade_step(struct ScreenFade *obj)
 {
-    u16 level = 0x10;
+    u16 level = 16;
 
     if (screen_fade_is_done(obj))
         return 1;

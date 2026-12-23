@@ -111,9 +111,6 @@ enum FxSprite
     FX_SPRITE_SANDOON = 0x4184
 };
 
-#define MODEL_COS(angle) (gCosineTable[(angle) & 0xFF] / 0x40)
-#define MODEL_SIN(angle) (gSineTable[(angle) & 0xFF] / 0x40)
-
 /* Before the first point: finds the part count of the sprite's picture and its rows in the OAM list. */
 #define MODEL_BEGIN(oam, partCount, oamTaken, sprite) \
     {                                                 \
@@ -140,12 +137,12 @@ enum FxSprite
     }
 
 /* Rotates (a, b), two coordinates of a point, around the origin. */
-#define MODEL_ROTATE(a, b, angle)                                     \
-    {                                                                 \
-        s32 oldA = a;                                                 \
-                                                                      \
-        a = (oldA * MODEL_COS(angle) - MODEL_SIN(angle) * b) / 0x100; \
-        b = (b * MODEL_COS(angle) + MODEL_SIN(angle) * oldA) / 0x100; \
+#define MODEL_ROTATE(a, b, angle)                             \
+    {                                                         \
+        s32 oldA = a;                                         \
+                                                              \
+        a = (oldA * COSINE(angle) - SINE(angle) * b) / 0x100; \
+        b = (b * COSINE(angle) + SINE(angle) * oldA) / 0x100; \
     }
 
 /* Moves a point from the object's position in the world to the screen. */

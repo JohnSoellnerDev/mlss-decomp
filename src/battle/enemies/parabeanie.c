@@ -56,7 +56,7 @@ void parabeanie_dash_run(struct Actor *obj)
         MOVE_TO(obj, obj->target->part->homeX, obj->target->part->homeY, obj->target->part->homeZ, FIXED(2));
         PLAY(obj, PARABEANIE_DASHES);
         play_sound(SE_ENEMY_RUN, -1);
-        obj->timer = 0x18;
+        obj->timer = 24;
         obj->state = parabeanie_dash_back_off;
     }
 }
@@ -179,7 +179,7 @@ void parabeanie_swoop_aim(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         PLAY(obj, PARABEANIE_SWOOP_AIMS);
-        obj->timer = 0x18;
+        obj->timer = 24;
         obj->state = parabeanie_swoop_dive;
     }
 }
@@ -194,7 +194,7 @@ void parabeanie_dash_land(struct Actor *obj)
         obj->handlers[CONTACT_JUMP] = parabeanie_dash_hit_by_jump;
         obj->handlers[CONTACT_HAMMER] = parabeanie_dash_hit_by_hammer;
         PLAY(obj, PARABEANIE_RUNS_ON_SPOT);
-        obj->timer = 0x10;
+        obj->timer = 16;
         obj->state = parabeanie_dash_run;
     }
 }

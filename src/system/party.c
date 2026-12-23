@@ -93,23 +93,23 @@ void party_init(void)
     CpuFill16(0, gParty->sprites, sizeof(gParty->sprites));
     gPartySpriteRecs = gParty->sprites;
     gParty->coins = 0;
-    for (i = 0; i < 0x20; i++)
+    for (i = 0; i < 32; i++)
         gParty->items[i] |= NEVER_HAD;
     for (i = 0; i < 8; i++)
         gParty->keyItems[i] = 0;
     for (i = 0; i < 8; i++)
         gParty->beans[i] |= NEVER_HAD;
-    for (i = 0; i < 0x38; i++)
+    for (i = 0; i < 56; i++)
         gParty->badgeCount[i] |= NEVER_HAD;
-    for (i = 0; i < 0x38; i++)
+    for (i = 0; i < 56; i++)
         gParty->pantsCount[i] |= NEVER_HAD;
-    for (i = 0; i < 0x10; i++)
+    for (i = 0; i < 16; i++)
         gParty->accessoryCount[i] |= NEVER_HAD;
-    for (i = 0; i < 0x38; i++)
+    for (i = 0; i < 56; i++)
         gParty->badgeOrder[i] |= NO_GEAR;
-    for (i = 0; i < 0x38; i++)
+    for (i = 0; i < 56; i++)
         gParty->pantsOrder[i] |= NO_GEAR;
-    for (i = 0; i < 0x10; i++)
+    for (i = 0; i < 16; i++)
         gParty->accessoryOrder[i] |= NO_GEAR;
 
     gParty->pantsCount[gParty->bros[PARTY_MARIO].gear[1]] = 1;

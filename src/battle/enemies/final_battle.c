@@ -4,6 +4,7 @@
 #include "global.h"
 #include "battle/actor.h"
 #include "battle/actor_inline.h"
+#include "battle/actor_motion.h"
 #include "battle/battle_draw.h"
 #include "battle/battle_engine.h"
 #include "battle/battle_sprites.h"
@@ -50,9 +51,8 @@ enum SoulFistHeights
 #define FIRST_FIST_ANGLE 0xD8
 #define SECOND_FIST_ANGLE 0x28
 /* A point of the ellipse from its centre, in pixels */
-#define ELLIPSE_OFFSET_X(angle) (((gCosineTable[angle] / 0x40) * ELLIPSE_RADIUS) / 0x100)
-#define ELLIPSE_OFFSET_Y(angle) \
-    ((((gSineTable[angle] / 0x40) * ELLIPSE_RADIUS) / 0x100) * ELLIPSE_HEIGHT / 0x100)
+#define ELLIPSE_OFFSET_X(angle) ((COSINE(angle) * ELLIPSE_RADIUS) / 0x100)
+#define ELLIPSE_OFFSET_Y(angle) (((SINE(angle) * ELLIPSE_RADIUS) / 0x100) * ELLIPSE_HEIGHT / 0x100)
 
 /* Swings as pairs of speed (its sign is the direction) and, for the fists, how high they are; 0 ends
  * a row. */
@@ -173,10 +173,9 @@ static inline s32 second_fist_height(struct Actor *obj)
 /* Puts a fist at its angle (targetX, FULL_SPIN once around) on the ellipse around the owner. */
 static inline void soul_fist_place(struct Actor *fist, const struct Actor *owner)
 {
-    fist->posX = owner->baseX - (gCosineTable[SPIN_TO_ANGLE(fist->targetX) & 0xFF] / 0x40) * ELLIPSE_RADIUS;
-    fist->posY = owner->baseY - ((gSineTable[SPIN_TO_ANGLE(fist->targetX) & 0xFF] / 0x40) *
-                                 (ELLIPSE_RADIUS * ELLIPSE_HEIGHT)) /
-                                    0x100;
+    fist->posX = owner->baseX - COSINE(SPIN_TO_ANGLE(fist->targetX)) * ELLIPSE_RADIUS;
+    fist->posY =
+        owner->baseY - (SINE(SPIN_TO_ANGLE(fist->targetX)) * (ELLIPSE_RADIUS * ELLIPSE_HEIGHT)) / 0x100;
 }
 
 /* The fists come to the angles at which the swings start, a fifth of the way each frame. Then u.dx is the angle
@@ -188,10 +187,10 @@ void soul_fists_wind_up(struct Actor *obj)
     s32 pos;
     s32 count;
 
-    obj->targetX = (obj->targetX * 0xCC + ANGLE_TO_SPIN(0xC0) * 0x34) / 0x100;
+    obj->targetX = A_FIFTH_NEARER(obj->targetX, ANGLE_TO_SPIN(0xC0));
     soul_fist_place(obj, owner);
     child = obj->child;
-    child->targetX = (child->targetX * 0xCC + ANGLE_TO_SPIN(0x40) * 0x34) / 0x100;
+    child->targetX = A_FIFTH_NEARER(child->targetX, ANGLE_TO_SPIN(0x40));
     soul_fist_place(child, owner);
     if (path_advance(obj))
         return;
@@ -265,11 +264,11 @@ void soul_fists_swing(struct Actor *obj)
     }
 
     soul_fist_place(obj, owner);
-    obj->posZ = (obj->posZ * 0xF3 + obj->dh * PIXELS(0xD)) / 0x100;
+    obj->posZ = (obj->posZ * 0xF3 + obj->dh * PIXELS(13)) / 0x100;
 
-    obj->child->targetX = (obj->child->targetX * 0xCC + (obj->targetX - ANGLE_TO_SPIN(0x80)) * 0x34) / 0x100;
+    obj->child->targetX = A_FIFTH_NEARER(obj->child->targetX, obj->targetX - ANGLE_TO_SPIN(0x80));
     soul_fist_place(obj->child, owner);
-    obj->child->posZ = (obj->child->posZ * 0xF3 + obj->child->dh * PIXELS(0xD)) / 0x100;
+    obj->child->posZ = (obj->child->posZ * 0xF3 + obj->child->dh * PIXELS(13)) / 0x100;
 
     if (obj->dy < 0)
     {
@@ -412,10 +411,8 @@ void soul_flames_create(struct Actor *obj)
         flame->flags.noShadow = 1;
         flame->targetX = ANGLE_TO_SPIN(0x40);
         flame->targetZ = PIXELS(80);
-        flame->posX = PIXELS(47) -
-                      (flame->targetZ * (gCosineTable[SPIN_TO_ANGLE(flame->targetX) & 0xFF] / 0x40)) / 0x100;
-        flame->posY = PIXELS(108) -
-                      (flame->targetZ * (gSineTable[SPIN_TO_ANGLE(flame->targetX) & 0xFF] / 0x40)) / 0x100;
+        flame->posX = PIXELS(47) - (flame->targetZ * COSINE(SPIN_TO_ANGLE(flame->targetX))) / 0x100;
+        flame->posY = PIXELS(108) - (flame->targetZ * SINE(SPIN_TO_ANGLE(flame->targetX))) / 0x100;
         flame->posZ = 0;
         sprite = flame->sprite;
         sprite->scaleY = 4;
@@ -424,12 +421,8 @@ void soul_flames_create(struct Actor *obj)
 
         other = actor_spawn_child(flame, SPRITE_SOUL_FLAME, NULL);
         other->flags.noShadow = 1;
-        other->posX =
-            PIXELS(47) -
-            (flame->targetZ * (gCosineTable[(SPIN_TO_ANGLE(flame->targetX) + 0x80) & 0xFF] / 0x40)) / 0x100;
-        other->posY =
-            PIXELS(108) -
-            (flame->targetZ * (gSineTable[(SPIN_TO_ANGLE(flame->targetX) + 0x80) & 0xFF] / 0x40)) / 0x100;
+        other->posX = PIXELS(47) - (flame->targetZ * COSINE(SPIN_TO_ANGLE(flame->targetX) + 0x80)) / 0x100;
+        other->posY = PIXELS(108) - (flame->targetZ * SINE(SPIN_TO_ANGLE(flame->targetX) + 0x80)) / 0x100;
         other->posZ = 0;
         sprite = other->sprite;
         sprite->scaleY = 4;
@@ -493,11 +486,8 @@ void soul_flames_start(struct Actor *obj)
 static inline void flame_place(struct Actor *flame, const struct Actor *leader, s32 turn)
 {
     flame->posX = PIXELS(47) -
-                  (leader->targetZ * (gCosineTable[(SPIN_TO_ANGLE(leader->targetX) + turn) & 0xFF] / 0x40)) /
-                      0x100 * 0x280 / 0x100;
-    flame->posY =
-        PIXELS(108) -
-        (leader->targetZ * (gSineTable[(SPIN_TO_ANGLE(leader->targetX) + turn) & 0xFF] / 0x40)) / 0x100;
+                  (leader->targetZ * COSINE(SPIN_TO_ANGLE(leader->targetX) + turn)) / 0x100 * 0x280 / 0x100;
+    flame->posY = PIXELS(108) - (leader->targetZ * SINE(SPIN_TO_ANGLE(leader->targetX) + turn)) / 0x100;
 }
 
 /* One frame of the leading flame: the smaller the ellipse, the bigger the sprite. */
@@ -559,7 +549,7 @@ void soul_flames_circle(struct Actor *obj)
 
 void soul_flames_fly_off(struct Actor *obj)
 {
-    obj->u.dx += 0x33;
+    obj->u.dx += FIXED(0.2);
     obj->targetZ += obj->u.dx;
     if (obj->targetZ < PIXELS(80))
     {

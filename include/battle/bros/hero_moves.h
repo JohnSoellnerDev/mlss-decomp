@@ -188,18 +188,18 @@
     }
 
 /* The same with one jump; the hero lands there (hero_crouch_and_jump) after the attack is over */
-#define HERO_JUMP_HOME(body)                                                 \
-    {                                                                        \
-        if (ACTOR_ACTIVE(body))                                              \
-        {                                                                    \
-            path_set_end(body, HOME_PX((body)->part), -1);                   \
-            SET_JUMP_ARC(body, TO_PIXELS((body)->baseZ) + 0x28, FIXED(7.8)); \
-        }                                                                    \
-        if (ACTOR_ACTIVE(body))                                              \
-        {                                                                    \
-            (body)->state = NULL;                                            \
-            hero_crouch_and_jump(body);                                      \
-        }                                                                    \
+#define HERO_JUMP_HOME(body)                                               \
+    {                                                                      \
+        if (ACTOR_ACTIVE(body))                                            \
+        {                                                                  \
+            path_set_end(body, HOME_PX((body)->part), -1);                 \
+            SET_JUMP_ARC(body, TO_PIXELS((body)->baseZ) + 40, FIXED(7.8)); \
+        }                                                                  \
+        if (ACTOR_ACTIVE(body))                                            \
+        {                                                                  \
+            (body)->state = NULL;                                          \
+            hero_crouch_and_jump(body);                                    \
+        }                                                                  \
     }
 
 /* The same with a jump of any height and speed; `land` ends the action (hero_jump, hero_crouch_and_jump) */

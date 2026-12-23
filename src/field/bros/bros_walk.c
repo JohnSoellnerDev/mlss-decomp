@@ -765,7 +765,7 @@ void bro_step_action(struct Room *room, struct FieldObj *sub)
             break;
         sub->state = OBJ_STATE_WALK;
         sub->dir = DIR8_DOWN_LEFT;
-        obj_jump_to_height(sub, 0xC, 0x75 >> room->underwater, -1);
+        obj_jump_to_height(sub, 12, 0x75 >> room->underwater, -1);
         bro_set_sprite(sub, BRO_SPRITE_LUIGI);
         sub->airborne = 0;
         sub->u.bro.counter = 0;
@@ -820,7 +820,7 @@ void bro_step_action(struct Room *room, struct FieldObj *sub)
         if (--sub->u.bro.counter != 0)
             break;
         bro_set_sprite(sub, BRO_SPRITE_LUIGI_BARREL);
-        obj_jump_to_height(sub, 0x10, 0x64, room->walkSpeed);
+        obj_jump_to_height(sub, 16, 0x64, room->walkSpeed);
         sub->action = BRO_BARREL_ENTER_JUMP;
         break;
     case BRO_BARREL_ENTER_JUMP:
@@ -1284,7 +1284,7 @@ void bros_line_up(struct Room *room, u32 backLeads)
     stepY = gDirVectors[(follower->heading >> 5) * 2 + 1] / 4;
     dist = SQRT(dx * dx + dy * dy);
     covered = 0;
-    count = DIV(room->followDistance, 0x40);
+    count = DIV(room->followDistance, 64);
     shift = 0;
     if (leader->slopeDir == 3 && follower->slopeDir == 3)
         shift = leader->u.bro.slowdown != 0;
@@ -1295,7 +1295,7 @@ void bros_line_up(struct Room *room, u32 backLeads)
         room->queue[i].y = y;
         if (stepX != 0 || stepY != 0)
         {
-            covered += 0x40;
+            covered += 64;
             if (covered > dist)
                 stepX = stepY = 0;
             x -= stepX;

@@ -79,12 +79,12 @@ enum GoombaAndOthersSprite
 /* Has this frame's step brought obj closer to the home of goal? */
 static inline s32 came_closer(const struct Actor *obj, const struct ActorPart *goal)
 {
-    s32 posDX = (obj->posX - goal->homeX) / 0x10;
+    s32 posDX = (obj->posX - goal->homeX) / 16;
     s32 posDY = (obj->posY - goal->homeY) / 0x10;
     s32 posDH = (obj->posZ - goal->homeZ) / 0x10;
-    s32 baseDX = (obj->baseX - goal->homeX) / 0x10;
-    s32 baseDY = (obj->baseY - goal->homeY) / 0x10;
-    s32 baseDH = (obj->baseZ - goal->homeZ) / 0x10;
+    s32 baseDX = (obj->baseX - goal->homeX) / 16;
+    s32 baseDY = (obj->baseY - goal->homeY) / 16;
+    s32 baseDH = (obj->baseZ - goal->homeZ) / 16;
 
     return posDX * posDX + posDY * posDY + posDH * posDH <
            baseDX * baseDX + baseDY * baseDY + baseDH * baseDH;
@@ -101,19 +101,19 @@ void attack_ram_fly(struct Actor *obj)
         struct ActorPart *part = obj->part;
 
         set_velocity_3d(&obj->u.dx, &obj->dy, &obj->dh, part->homeX - obj->baseX, part->homeY - obj->baseY,
-                        part->homeZ - obj->baseZ, 0x500);
+                        part->homeZ - obj->baseZ, FIXED(5));
         obj->state = attack_ram_return;
     }
 }
 
 static inline bool part_came_closer(const struct ActorPart *part)
 {
-    s32 posDX = (part->body.posX - part->homeX) / 0x10;
+    s32 posDX = (part->body.posX - part->homeX) / 16;
     s32 posDY = (part->body.posY - part->homeY) / 0x10;
     s32 posDH = (part->body.posZ - part->homeZ) / 0x10;
-    s32 baseDX = (part->body.baseX - part->homeX) / 0x10;
-    s32 baseDY = (part->body.baseY - part->homeY) / 0x10;
-    s32 baseDH = (part->body.baseZ - part->homeZ) / 0x10;
+    s32 baseDX = (part->body.baseX - part->homeX) / 16;
+    s32 baseDY = (part->body.baseY - part->homeY) / 16;
+    s32 baseDH = (part->body.baseZ - part->homeZ) / 16;
 
     return posDX * posDX + posDY * posDY + posDH * posDH <
            baseDX * baseDX + baseDY * baseDY + baseDH * baseDH;
@@ -790,7 +790,7 @@ void attack_ram_start(struct Actor *obj)
 
     obj->posZ = part->homeZ;
     set_velocity_3d(&obj->u.dx, &obj->dy, &obj->dh, target->posX - obj->baseX, target->posY - obj->baseY,
-                    target->posZ - obj->baseZ, 0x300);
+                    target->posZ - obj->baseZ, FIXED(3));
     PLAY(obj, ENEMY_WALKS);
     contact_list_add_enemy(obj);
     obj->state = attack_ram_fly;

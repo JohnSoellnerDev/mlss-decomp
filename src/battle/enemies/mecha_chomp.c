@@ -96,13 +96,11 @@ void mecha_chomp_launch_shoot(struct Actor *obj)
     else
         PLAY(obj, MECHA_CHOMP_HEADLESS_GREEN);
     if (obj->work.aim.hero == PARTY_MARIO)
-        head =
-            actor_spawn(obj->part, SPRITE_CHOMP_HEAD_RED, TO_PIXELS(obj->baseX) - 0xF,
-                        TO_PIXELS(obj->baseY) + 2, TO_PIXELS(obj->baseZ) + 0x13, obj->sprite->oam.flipX, 1);
+        head = actor_spawn(obj->part, SPRITE_CHOMP_HEAD_RED, TO_PIXELS(obj->baseX) - 15,
+                           TO_PIXELS(obj->baseY) + 2, TO_PIXELS(obj->baseZ) + 19, obj->sprite->oam.flipX, 1);
     else
-        head =
-            actor_spawn(obj->part, SPRITE_CHOMP_HEAD_GREEN, TO_PIXELS(obj->baseX) - 0xF,
-                        TO_PIXELS(obj->baseY) + 2, TO_PIXELS(obj->baseZ) + 0x13, obj->sprite->oam.flipX, 1);
+        head = actor_spawn(obj->part, SPRITE_CHOMP_HEAD_GREEN, TO_PIXELS(obj->baseX) - 15,
+                           TO_PIXELS(obj->baseY) + 2, TO_PIXELS(obj->baseZ) + 19, obj->sprite->oam.flipX, 1);
     if (obj->work.aim.variant == MECHA_CHOMP_BROKEN)
         obj->child->child = head; /* behind the sparks */
     else
@@ -114,7 +112,7 @@ void mecha_chomp_launch_shoot(struct Actor *obj)
     head->state = chomp_head_fly;
 
     chain = actor_spawn(obj->part, SPRITE_CHOMP_CHAIN_LINK, TO_PIXELS(obj->baseX) - 9,
-                        TO_PIXELS(obj->baseY) + 2, TO_PIXELS(obj->baseZ) + 0x10, obj->sprite->oam.flipX, 1);
+                        TO_PIXELS(obj->baseY) + 2, TO_PIXELS(obj->baseZ) + 16, obj->sprite->oam.flipX, 1);
     head->child = chain;
     obj_child_flags(obj, chain, 0);
     chain->onEnd = actor_end_attack;
@@ -249,7 +247,7 @@ void chomp_head_arrive(struct Actor *obj)
     chomp_chain_set_end(obj->child, obj->posX, obj->posY, obj->posZ);
     if (obj->motionLeft == 0)
     {
-        obj->timer = 0x1E;
+        obj->timer = 30;
         obj->state = chomp_head_wait;
     }
 }

@@ -64,13 +64,13 @@ void limbo_bro_light_limbo(struct Actor *obj)
         obj->drawDepth = obj->target->drawDepth - 1;
         if (obj->work.limbo.falls != 0)
         {
-            path_set_end(obj, TO_PIXELS(ownerPart->homeX) + 0x2A, TO_PIXELS(ownerPart->homeY),
+            path_set_end(obj, TO_PIXELS(ownerPart->homeX) + 42, TO_PIXELS(ownerPart->homeY),
                          ownerPart->homeZ / 0x1000, FIXED(1));
             obj->state = limbo_bro_light_fall;
         }
         else
         {
-            path_set_end(obj, TO_PIXELS(ownerPart->homeX) + 0x22, TO_PIXELS(ownerPart->homeY),
+            path_set_end(obj, TO_PIXELS(ownerPart->homeX) + 34, TO_PIXELS(ownerPart->homeY),
                          TO_PIXELS(ownerPart->homeZ), FIXED(1));
             obj->state = limbo_bro_light_arrive;
         }
@@ -87,7 +87,7 @@ void limbo_bro_light_limbo_on(struct Actor *obj)
     {
         struct ActorPart *part = obj->target->part;
 
-        path_set_end(obj, TO_PIXELS(part->homeX) + 0x22, TO_PIXELS(part->homeY), TO_PIXELS(part->homeZ),
+        path_set_end(obj, TO_PIXELS(part->homeX) + 34, TO_PIXELS(part->homeY), TO_PIXELS(part->homeZ),
                      FIXED(1));
         path_set_speed(obj, obj->work.limbo.speed);
         PLAY(obj, LIMBO_BRO_LIMBOS);
@@ -162,13 +162,13 @@ void limbo_bro_ram_limbo(struct Actor *obj)
         obj->drawDepth = obj->target->drawDepth - 1;
         if (obj->work.limbo.falls != 0)
         {
-            path_set_end(obj, TO_PIXELS(ownerPart->homeX) + 0x2A, TO_PIXELS(ownerPart->homeY),
+            path_set_end(obj, TO_PIXELS(ownerPart->homeX) + 42, TO_PIXELS(ownerPart->homeY),
                          TO_PIXELS(ownerPart->homeZ), FIXED(1));
             obj->state = limbo_bro_ram_fall;
         }
         else
         {
-            path_set_end(obj, TO_PIXELS(ownerPart->homeX) + 0x22, TO_PIXELS(ownerPart->homeY),
+            path_set_end(obj, TO_PIXELS(ownerPart->homeX) + 34, TO_PIXELS(ownerPart->homeY),
                          TO_PIXELS(ownerPart->homeZ), FIXED(1));
             obj->state = limbo_bro_ram_arrive;
         }
@@ -187,7 +187,7 @@ void limbo_bro_ram_limbo_on(struct Actor *obj)
     {
         struct ActorPart *ownerPart = obj->target->part;
 
-        path_set_end(obj, TO_PIXELS(ownerPart->homeX) + 0x22, TO_PIXELS(ownerPart->homeY),
+        path_set_end(obj, TO_PIXELS(ownerPart->homeX) + 34, TO_PIXELS(ownerPart->homeY),
                      TO_PIXELS(ownerPart->homeZ), FIXED(1));
         path_set_speed(obj, obj->work.limbo.speed);
         PLAY(obj, LIMBO_BRO_LIMBOS);
@@ -199,7 +199,7 @@ void limbo_bro_ram_limbo_on(struct Actor *obj)
 
 static inline void place_left_targets(struct Actor *obj, s32 y, s32 z)
 {
-    path_set_end(obj, -0x20, y, z, FIXED(1));
+    path_set_end(obj, -32, y, z, FIXED(1));
 }
 
 void limbo_bro_ram_dash(struct Actor *obj)
@@ -293,7 +293,7 @@ void limbo_bro_ram_arrive(struct Actor *obj)
     if (path_step(obj) == 0)
     {
         obj->sprite->flags.mode = ANIM_HOLD_LAST;
-        path_set_frames(obj, 0x28);
+        path_set_frames(obj, 40);
         sound_stop_song(SE_LIMBO);
         obj->state = limbo_bro_ram_wind_up;
     }
@@ -325,7 +325,7 @@ void limbo_bro_light_ignite(struct Actor *obj)
     if (obj->child->sprite->flags.animDone)
     {
         PLAY(obj->child, LIMBO_FIRE_BURNS);
-        path_set_frames(obj, 0xC);
+        path_set_frames(obj, 12);
         play_sound(SE_WHIRR, -1);
         obj->state = limbo_bro_light_burn;
     }
@@ -393,7 +393,7 @@ void limbo_bro_ram_lie(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         PLAY(obj, LIMBO_BRO_LIES);
-        path_set_frames(obj, 0x1E);
+        path_set_frames(obj, 30);
         obj->state = limbo_bro_ram_get_up;
     }
 }
@@ -408,7 +408,7 @@ void limbo_bro_light_reach_up(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        obj->timer = 0xC;
+        obj->timer = 12;
         obj->state = limbo_bro_light_pull;
     }
 }
@@ -418,7 +418,7 @@ void limbo_bro_light_lie(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         PLAY(obj, LIMBO_BRO_LIES);
-        path_set_frames(obj, 0x1E);
+        path_set_frames(obj, 30);
         obj->state = limbo_bro_light_get_up;
     }
 }
@@ -444,7 +444,7 @@ void limbo_bro_ram_approach(struct Actor *obj)
     {
         struct ActorPart *part = obj->target->part;
 
-        path_set_end(obj, TO_PIXELS(part->homeX) + 0x44, TO_PIXELS(part->homeY), TO_PIXELS(part->homeZ),
+        path_set_end(obj, TO_PIXELS(part->homeX) + 68, TO_PIXELS(part->homeY), TO_PIXELS(part->homeZ),
                      FIXED(1));
         path_set_speed(obj, FIXED(2.5));
         PLAY(obj, LIMBO_BRO_WALKS);
@@ -481,7 +481,7 @@ void limbo_bro_light_approach(struct Actor *obj)
     {
         struct ActorPart *part = obj->target->part;
 
-        path_set_end(obj, TO_PIXELS(part->homeX) + 0x44, TO_PIXELS(part->homeY), TO_PIXELS(part->homeZ),
+        path_set_end(obj, TO_PIXELS(part->homeX) + 68, TO_PIXELS(part->homeY), TO_PIXELS(part->homeZ),
                      FIXED(1));
         path_set_speed(obj, FIXED(2.5));
         PLAY(obj, LIMBO_BRO_WALKS);

@@ -54,12 +54,12 @@ void mat4_apply_rotate_zxy(struct Mat4 *m, s32 angleX, s32 angleY, s32 angleZ)
     struct Mat4 rotZ;
     struct Mat4 rotZXY;
     struct Mat4 rotZX;
-    s32 sinX = gSineTable[angleX & 0xFF] / 0x40;
-    s32 cosX = gCosineTable[angleX & 0xFF] / 0x40;
-    s32 sinY = gSineTable[angleY & 0xFF] / 0x40;
-    s32 cosY = gCosineTable[angleY & 0xFF] / 0x40;
-    s32 sinZ = gSineTable[angleZ & 0xFF] / 0x40;
-    s32 cosZ = gCosineTable[angleZ & 0xFF] / 0x40;
+    s32 sinX = SINE(angleX);
+    s32 cosX = COSINE(angleX);
+    s32 sinY = SINE(angleY);
+    s32 cosY = COSINE(angleY);
+    s32 sinZ = SINE(angleZ);
+    s32 cosZ = COSINE(angleZ);
 
     mat4_build(&rotX, 0x100, 0, 0, 0, 0, cosX, sinX, 0, 0, -sinX, cosX, 0, 0, 0, 0, 0x100);
     mat4_build(&rotY, cosY, 0, -sinY, 0, 0, 0x100, 0, 0, sinY, 0, cosY, 0, 0, 0, 0, 0x100);
@@ -82,12 +82,12 @@ void mat4_apply_rotate_yxz(struct Mat4 *m, s32 x, s32 y, s32 z)
     struct Mat4 rotZ;
     struct Mat4 rotYXZ;
     struct Mat4 rotYX;
-    s32 sinX = gSineTable[x & 0xFF] / 0x40;
-    s32 cosX = gCosineTable[x & 0xFF] / 0x40;
-    s32 sinY = gSineTable[y & 0xFF] / 0x40;
-    s32 cosY = gCosineTable[y & 0xFF] / 0x40;
-    s32 sinZ = gSineTable[z & 0xFF] / 0x40;
-    s32 cosZ = gCosineTable[z & 0xFF] / 0x40;
+    s32 sinX = SINE(x);
+    s32 cosX = COSINE(x);
+    s32 sinY = SINE(y);
+    s32 cosY = COSINE(y);
+    s32 sinZ = SINE(z);
+    s32 cosZ = COSINE(z);
 
     mat4_build(&rotX, 0x100, 0, 0, 0, 0, cosX, sinX, 0, 0, -sinX, cosX, 0, 0, 0, 0, 0x100);
     mat4_build(&rotY, cosY, 0, -sinY, 0, 0, 0x100, 0, 0, sinY, 0, cosY, 0, 0, 0, 0, 0x100);

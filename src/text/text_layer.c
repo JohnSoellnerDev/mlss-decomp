@@ -123,7 +123,7 @@ void text_layer_set_bg(struct TextLayer *layer, u8 bg, u8 palette, u16 *tileMap,
     {
         src = gTextPalettes;
         if (gSys.gbPlayer)
-            src += 0x20;
+            src += 32;
         CpuFastCopy(src, BG_PALETTE(palette), 0x20);
         gSys.bgPalDirty |= 1 << palette;
     }
@@ -220,7 +220,7 @@ void text_box_open(struct TextLayer *layer, u8 index, s16 x, s16 y, u8 width, u8
     if (index != 4)
     {
         text_box_close(layer, 4);
-        text_layer_copy_maps(layer, 0x10);
+        text_layer_copy_maps(layer, 16);
     }
     box = &layer->state->boxes[index];
     TEXT_BOX_SET(box, x, y, width, height, flags, sound);

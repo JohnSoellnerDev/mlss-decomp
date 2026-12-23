@@ -169,7 +169,7 @@ struct BarrelGame *barrel_game_init(struct BarrelGame *game, u8 prio, const u8 *
 
     game->objs = NEW(mini_obj_list_init(heap_new(sizeof(struct MiniObjList), 0, gHeapTagBarrelObjs, 0)));
     game->window =
-        dialog_init(heap_new(sizeof(struct DialogWindow), 0, gHeapTagBarrelWindow, 0), 1, 2, 0x17, 0xE);
+        dialog_init(heap_new(sizeof(struct DialogWindow), 0, gHeapTagBarrelWindow, 0), 1, 2, 23, 14);
     dialog_set_sound(game->window, SE_BINK_TALK);
     /* backgrounds: tiles at VRAM + 0 (BG2, BG3) and + 0x4000 (BG0), maps at + 0x7000 (BG2),
      * + 0x6800 (BG3) and + 0x7800 (BG0, cleared) */
@@ -249,7 +249,7 @@ struct BarrelGame *barrel_game_init(struct BarrelGame *game, u8 prio, const u8 *
 /* One frame of the game. */
 void barrel_game_step(struct BarrelGame *game)
 {
-    rand_scaled(0, 2);
+    rand_between(0, 2);
     switch (game->state)
     {
     case BARREL_GAME_START:
@@ -471,7 +471,7 @@ void barrel_game_tutorial(struct BarrelGame *game)
     case BARREL_TUTORIAL_WALK_TEXT:
         if (dialog_update(game->window) != 0)
             break;
-        dialog_slide_to(game->window, 0xF0, 0xA0, 10);
+        dialog_slide_to(game->window, 240, 160, 10);
         game->step = BARREL_TUTORIAL_WALK_TEXT_AWAY;
         break;
     case BARREL_TUTORIAL_WALK_TEXT_AWAY:
@@ -516,7 +516,7 @@ void barrel_game_tutorial(struct BarrelGame *game)
     case BARREL_TUTORIAL_MARIO_TEXT:
         if (dialog_update(game->window) != 0)
             break;
-        dialog_slide_to(game->window, 0xF0, 0xA0, 10);
+        dialog_slide_to(game->window, 240, 160, 10);
         game->step = BARREL_TUTORIAL_MARIO_TEXT_AWAY;
         break;
     case BARREL_TUTORIAL_MARIO_TEXT_AWAY:
@@ -542,7 +542,7 @@ void barrel_game_tutorial(struct BarrelGame *game)
     case BARREL_TUTORIAL_LUIGI_TEXT:
         if (dialog_update(game->window) != 0)
             break;
-        dialog_slide_to(game->window, 0xF0, 0xA0, 10);
+        dialog_slide_to(game->window, 240, 160, 10);
         game->step = BARREL_TUTORIAL_LUIGI_TEXT_AWAY;
         break;
     case BARREL_TUTORIAL_LUIGI_TEXT_AWAY:
@@ -607,7 +607,7 @@ void barrel_game_play(struct BarrelGame *game)
     {
     case BARREL_PLAY_DEAL:
         if (game->flags & BARREL_GAME_NO_CLOCK)
-            dialog_open_plain(game->window, LANG_TEXT(TEXT_BARREL_PRACTICING), 0x40, 0x88);
+            dialog_open_plain(game->window, LANG_TEXT(TEXT_BARREL_PRACTICING), 64, 136);
         if (game->flags & BARREL_GAME_AFTER_MENU_TUTORIAL)
             game->flags &= ~BARREL_GAME_AFTER_MENU_TUTORIAL;
         else
@@ -672,7 +672,7 @@ void barrel_game_play(struct BarrelGame *game)
     case BARREL_PLAY_BINK_RESTS:
         if (!mini_obj_run_script(game->board->bink))
             break;
-        dialog_open_plain(game->window, LANG_TEXT(TEXT_BARREL_PRACTICING), 0x40, 0x88);
+        dialog_open_plain(game->window, LANG_TEXT(TEXT_BARREL_PRACTICING), 64, 136);
         board_reset_score(game->board);
         game->step = BARREL_PLAY_RESUME;
         break;
@@ -698,7 +698,7 @@ void barrel_game_play(struct BarrelGame *game)
             break;
         case DIALOG_NO:
         case DIALOG_CANCEL:
-            dialog_open_plain(game->window, LANG_TEXT(TEXT_BARREL_PRACTICING), 0x40, 0x88);
+            dialog_open_plain(game->window, LANG_TEXT(TEXT_BARREL_PRACTICING), 64, 136);
             mini_obj_start_script(&game->mario->base, gBarrelMarioNoScript);
             mini_obj_start_script(&game->luigi->base, gBarrelLuigiNoScript);
             game->step = BARREL_PLAY_RESUME;

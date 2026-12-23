@@ -6083,7 +6083,7 @@
 08164E8C vram_load_packed thumb
 08164EE0 lerp_step thumb
 08164F24 smoothstep_lerp thumb
-08164FB8 rand_scaled thumb
+08164FB8 rand_between thumb
 08165004 vec3_sub thumb
 08165020 vec3_sub_to thumb
 08165040 vec3_add thumb

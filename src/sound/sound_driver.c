@@ -391,7 +391,7 @@ u32 pitch_to_psg_freq(u16 pitch)
     u32 lo;
     u32 delta;
 
-    note -= 0x24;
+    note -= 36;
     if (note < 0)
         return 0;
     lo = gPsgFreqTable[note];
@@ -407,7 +407,7 @@ u32 key_to_noise_freq(s32 key)
         return 0xD7;
     if (key > 0x50)
         return 0;
-    return gKeyNoiseFreqs[key - 0x15];
+    return gKeyNoiseFreqs[key - 21];
 }
 
 /* Copies one 16-byte PSG wave pattern from gPsgWaveTable into channel 3's wave RAM. */
@@ -534,8 +534,8 @@ u32 cgb_env_level(u32 idx)
     if (env & 8)
     {
         level += SOUND_INFO->cgb[idx].counter / period;
-        if (level > 0xF)
-            level = 0xF;
+        if (level > 15)
+            level = 15;
     }
     else
     {

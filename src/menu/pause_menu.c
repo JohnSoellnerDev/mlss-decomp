@@ -343,7 +343,7 @@ void pause_menu_step(struct PauseMenu *menu)
                         {
                             /* the tiles start at the next 0x20 boundary of the block */
                             menu->labelGfx[n] = NEW(
-                                heap_new_array(menu->labelWidth[n] * 8 + 0x20, 1, gHeapTagPauseMenuLabel, 1));
+                                heap_new_array(menu->labelWidth[n] * 8 + 32, 1, gHeapTagPauseMenuLabel, 1));
                             dst = ALIGN_UP(menu->labelGfx[n], 32);
                         }
                         if (n != 0)
@@ -359,7 +359,7 @@ void pause_menu_step(struct PauseMenu *menu)
                     if (menu->labelX[0] + menu->labelWidth[0] >= SCREEN_WIDTH)
                         menu->labelX[0] = 0xEF - menu->labelWidth[0];
                     menu->labelY[0] = gMapPlaces[menu->area[room->leader]].y + 4;
-                    if (menu->labelY[0] + 0x10 >= SCREEN_HEIGHT)
+                    if (menu->labelY[0] + 16 >= SCREEN_HEIGHT)
                         menu->labelY[0] = gMapPlaces[menu->area[room->leader]].y - 4;
                 }
                 if (menu->labelGfx[1] != NULL)
@@ -368,7 +368,7 @@ void pause_menu_step(struct PauseMenu *menu)
                     if (menu->labelX[1] + menu->labelWidth[1] >= SCREEN_WIDTH)
                         menu->labelX[1] = 0xEF - menu->labelWidth[1];
                     menu->labelY[1] = gMapPlaces[read_var(VAR_MAP_GOAL)].y + 4;
-                    if (menu->labelY[1] + 0xC >= SCREEN_HEIGHT)
+                    if (menu->labelY[1] + 12 >= SCREEN_HEIGHT)
                         menu->labelY[1] = gMapPlaces[read_var(VAR_MAP_GOAL)].y - 4;
                     if (menu->labelY[1] - menu->labelY[0] > -12 && menu->labelY[1] - menu->labelY[0] < 12)
                     {

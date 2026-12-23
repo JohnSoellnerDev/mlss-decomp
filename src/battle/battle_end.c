@@ -191,13 +191,13 @@ void result_screen_load(struct TaskNode *owner)
 
     if (gWorld->ko.state != KO_NONE)
     {
-        battle_fade_start(PALETTE_FADE_OUT, RGB_BLACK, 0x20, 0xFF,
+        battle_fade_start(PALETTE_FADE_OUT, RGB_BLACK, 32, 0xFF,
                           gWorld->heroes[gWorld->ko.hero]->sprite->palMask);
         glyphIndex = gBattlePictureIds[0];
     }
     else
     {
-        battle_fade_start(PALETTE_FADE_OUT, RGB_BLACK, 0x20, 0xFF, 0);
+        battle_fade_start(PALETTE_FADE_OUT, RGB_BLACK, 32, 0xFF, 0);
         glyphIndex = gBattlePictureIds[0];
     }
     queue_tile_upload(2, battle_picture(glyphIndex), BG_TILES(2, 0), 0xE40, NULL, 0);

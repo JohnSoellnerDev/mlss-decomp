@@ -712,12 +712,12 @@ u32 cmd_set_var_distance(struct BattleScript *script, struct BattleThread *threa
     {
         from = *ACTOR_NODE(&gWorld->slots[cmd->slotA]->body);
         to = *ACTOR_NODE(&gWorld->slots[cmd->slotB]->body);
-        from.x = from.x / 0x10;
-        from.y = from.y / 0x10;
-        from.z = from.z / 0x10;
-        to.x = to.x / 0x10;
-        to.y = to.y / 0x10;
-        to.z = to.z / 0x10;
+        from.x = from.x / 16;
+        from.y = from.y / 16;
+        from.z = from.z / 16;
+        to.x = to.x / 16;
+        to.y = to.y / 16;
+        to.z = to.z / 16;
         distance = SQRT((to.x - from.x) * (to.x - from.x) + (to.y - from.y) * (to.y - from.y) +
                         (to.z - from.z) * (to.z - from.z)) /
                    0x10;

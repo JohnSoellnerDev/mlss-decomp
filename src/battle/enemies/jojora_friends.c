@@ -301,7 +301,7 @@ void sister_roll_run(struct Actor *obj)
     if (--obj->timer <= 0)
     {
         effect_spawn_at(EFFECT_SISTER_BALL_DUST, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                        TO_PIXELS(obj->baseZ) - 0x30, obj);
+                        TO_PIXELS(obj->baseZ) - 48, obj);
         obj->timer = 10;
     }
     obj->drawDepth = obj->target->drawDepth + 5;
@@ -314,7 +314,7 @@ void sister_roll_run(struct Actor *obj)
         sound_stop_song(SE_ENEMY_CHARGE);
         play_sound(SE_BLAST, -1);
         effect_spawn_at(EFFECT_SISTER_BUMP, 0, TO_PIXELS(obj->child->child->baseY),
-                        TO_PIXELS(obj->child->child->baseZ) - 0x30, obj);
+                        TO_PIXELS(obj->child->child->baseZ) - 48, obj);
         obj->state = sister_roll_toss_hero;
     }
 }
@@ -410,7 +410,7 @@ void sister_roll_fly_back(struct Actor *obj)
 void sister_roll_knocked_back(struct Actor *obj)
 {
     effect_spawn_at(EFFECT_SISTER_BUMP, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
-                    TO_PIXELS(obj->baseZ) - 0x30, obj);
+                    TO_PIXELS(obj->baseZ) - 48, obj);
     sprite_show(obj->child->sprite);
     obj->child->flags.attached = 1;
     if (obj->work.sister.look == 0)
@@ -596,7 +596,7 @@ void sister_hug_wait(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        obj->timer = 0x1E;
+        obj->timer = 30;
         obj->state = sister_hug_approach;
     }
 }
@@ -650,7 +650,7 @@ void jojora_freeze_wind_up(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         PLAY(obj, JOJORA_WAND_GLOWS);
-        obj->timer = 0xA;
+        obj->timer = 10;
         obj->state = jojora_freeze_strike;
     }
 }
@@ -715,7 +715,7 @@ void jojora_taunt_wait(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         PLAY(obj, JOJORA_HOLDS_UP_WAND);
-        obj->timer = 0x3C;
+        obj->timer = 60;
         obj->state = jojora_taunt_end;
     }
 }

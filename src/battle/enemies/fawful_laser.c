@@ -334,9 +334,8 @@ void sweep_laser_sweep(struct Actor *obj)
                 toY = hero->baseY - PIXELS(20);
                 toZ = 0;
                 battle_map_world_to_screen(gWorld->battleMap, &toX, &toY, &toZ, 0);
-                distance = ((toX - fromX) * (gSineTable[(angle / 0x100) & 0xFF] / 0x40) +
-                            (toY - fromY) * (gCosineTable[(angle / 0x100) & 0xFF] / 0x40)) /
-                           0x2000;
+                distance =
+                    ((toX - fromX) * SINE(angle / 0x100) + (toY - fromY) * COSINE(angle / 0x100)) / 0x2000;
                 if (distance * distance < 64 * 64)
                     enemy_attack_hit(obj, hero, FACE_UNKNOWN);
             }
@@ -381,8 +380,8 @@ void sweep_laser_stretch(struct Actor *obj)
     baseX = obj->baseX;
     baseY = obj->baseY;
     baseZ = obj->baseZ;
-    dx = -(gCosineTable[(angle / 0x100) & 0xFF] / 0x40) * 320;
-    dy = (gSineTable[(angle / 0x100) & 0xFF] / 0x40) * 320;
+    dx = -COSINE(angle / 0x100) * 320;
+    dy = SINE(angle / 0x100) * 320;
     dz = 0;
     for (node = ACTOR_NODE(child), step = 1; node != NULL; node = node->next, step += 2)
     {

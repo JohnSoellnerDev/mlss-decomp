@@ -36,8 +36,8 @@
 void actor_spring_home(struct Actor *obj)
 {
     struct ActorPart *part = obj->part;
-    s32 pullX = (part->homeX - obj->baseX) / 0x20;
-    s32 pullH = (part->homeZ - obj->baseZ) / 0x20;
+    s32 pullX = (part->homeX - obj->baseX) / 32;
+    s32 pullH = (part->homeZ - obj->baseZ) / 32;
 
     obj->u.dx += pullX;
     obj->dh += pullH;
@@ -409,7 +409,7 @@ void hero_hop_home(struct Actor *obj)
     x = DIV(TO_PIXELS(obj->part->homeX + obj->baseX * 2), 3);
     y = DIV(TO_PIXELS(obj->part->homeY + obj->baseY * 2), 3);
     path_set_end(obj, x, y, 0, FIXED(1));
-    path_set_jump(obj, PIXELS(7), TO_PIXELS(obj->baseZ) + 0x18);
+    path_set_jump(obj, PIXELS(7), TO_PIXELS(obj->baseZ) + 24);
     obj->work.hopHome.left--;
     obj->state = hero_hop_home_step;
 }
@@ -427,12 +427,12 @@ void hero_hop_home_step(struct Actor *obj)
             s32 y = DIV(TO_PIXELS(obj->part->homeY + obj->baseY * (jumpsLeft - 1)), jumpsLeft);
 
             path_set_end(obj, x, y, 0, FIXED(1));
-            path_set_jump(obj, PIXELS(7), TO_PIXELS(obj->baseZ) + 0x14);
+            path_set_jump(obj, PIXELS(7), TO_PIXELS(obj->baseZ) + 20);
             obj->work.hopHome.left--;
         }
         else
         {
-            obj->work.hopHome.left = 0x14;
+            obj->work.hopHome.left = 20;
             obj->state = hero_hop_home_wait;
         }
     }
@@ -738,8 +738,8 @@ u32 jump_contact_check(struct Actor *obj, struct Actor *other, u32 face)
 /* The hero on top of the other falls off backwards and lands on the ground. */
 void hero_drop_back(struct Actor *obj)
 {
-    path_set_end(obj, TO_PIXELS(obj->baseX) - 0x40, TO_PIXELS(obj->baseY), 0, FIXED(1));
-    path_set_jump(obj, PIXELS(7), TO_PIXELS(obj->baseZ) + 0x18);
+    path_set_end(obj, TO_PIXELS(obj->baseX) - 64, TO_PIXELS(obj->baseY), 0, FIXED(1));
+    path_set_jump(obj, PIXELS(7), TO_PIXELS(obj->baseZ) + 24);
     PLAY_SPRITE(obj, ONLY_ACTION, gHeroPoseSprites[0][0][HURT_BACKWARDS] + ~obj->part->id);
     obj->sprite->flags.hold = 1;
     obj->state = hero_drop_back_land;
@@ -1391,7 +1391,7 @@ void path_set_jump_speed(struct Actor *obj, u32 value)
     step = (s16)clamped;
     PATH_LENGTH(dx, obj->targetX);
     PATH_LENGTH(dy, obj->targetY);
-    sum = DIV(((outA * (step - th->from)) / 0x40) * outA, outB * (outB / 0x40));
+    sum = DIV(((outA * (step - th->from)) / 64) * outA, outB * (outB / 64));
     root = SQRT(dx * dx + dy * dy + sum * sum);
     obj->motionStart = root != 0 ? DIV((value << 6) + root / 2, root) : 0x4000;
     obj->flags.absTarget = 0;

@@ -123,7 +123,7 @@ void boo_swoop_rise(struct Actor *obj)
         obj->posX = obj->targetX;
         obj->posY = obj->targetY;
         obj->posZ = obj->targetZ;
-        obj->timer = 0x40; /* hover frames */
+        obj->timer = 64; /* hover frames */
         sound_stop_song(SE_BOO_SWOOP);
         play_sound(SE_WIND_UP, -1);
         obj->state = boo_swoop_hover;
@@ -201,7 +201,7 @@ void boo_swoop_fly(struct Actor *obj)
             trail->sprite->frame = obj->sprite->frame;
             trail->sprite->flags.hold = 1;
             trail->state = boo_afterimage_step;
-            path_set_frames(trail, 0xC);
+            path_set_frames(trail, 12);
             obj->arcHeight = AFTERIMAGE_INTERVAL;
             obj->imagesLeft--;
         }
@@ -321,7 +321,7 @@ void boo_afterimage_step(struct Actor *obj)
             PLAY(obj, anim);
             obj->sprite->frame = flyer->sprite->frame;
             obj->sprite->flags.hold = 1;
-            path_set_frames(obj, 0xC);
+            path_set_frames(obj, 12);
         }
         else
         {
@@ -427,7 +427,7 @@ void boo_ambush_hide(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        path_set_frames(obj, 0x20);
+        path_set_frames(obj, 32);
         obj->posX = obj->target->part->homeX + PIXELS(32);
         obj->baseX = obj->posX;
         obj->posY = obj->target->part->homeY;
@@ -472,7 +472,7 @@ void boo_ambush_wind_up(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         PLAY(obj, BOO_THREATENS);
-        path_set_frames(obj, 0x10);
+        path_set_frames(obj, 16);
         obj->drawDepth = obj->target->drawDepth + 1;
         sound_stop_song(SE_APPARITION);
         obj->state = boo_ambush_dash;
@@ -483,7 +483,7 @@ void boo_ambush_dash(struct Actor *obj)
 {
     if (!path_advance(obj))
     {
-        path_set_end(obj, -0x20, TO_PIXELS(obj->baseY), TO_PIXELS(obj->baseZ), FIXED(1));
+        path_set_end(obj, -32, TO_PIXELS(obj->baseY), TO_PIXELS(obj->baseZ), FIXED(1));
         path_set_speed(obj, FIXED(2));
         PLAY_ONCE(obj, BOO_BITES);
         play_sound(SE_ENEMY_STRIKE, -1);

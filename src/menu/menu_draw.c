@@ -180,26 +180,26 @@ u8 draw_number_attrs(u8 flags, s32 value, struct OamAttrs *oam, u16 x, u16 y, u1
 /* Draws the coins and the play time of a file. */
 u16 *draw_coins_and_time(u16 *oam, u8 hours, u8 minutes, u16 value)
 {
-    oam = draw_number_sprites(NUMBER_RIGHT, value, oam, 0x88, 0x28, 4, -1, 7);
+    oam = draw_number_sprites(NUMBER_RIGHT, value, oam, 136, 40, 4, -1, 7);
     if (hours > 99)
-        oam = draw_number_sprites(NUMBER_FONT_2, 99, oam, 0xBA, 0x28, 1, -1, -1);
+        oam = draw_number_sprites(NUMBER_FONT_2, 99, oam, 186, 40, 1, -1, -1);
     else
     {
         if (hours < 10)
-            oam = draw_number_sprites(NUMBER_FONT_2, 0, oam, 0xBA, 0x28, 1, -1, -1);
-        oam = draw_number_sprites(NUMBER_RIGHT | NUMBER_FONT_2, hours, oam, 0xBA, 0x28, 2, -1, 6);
+            oam = draw_number_sprites(NUMBER_FONT_2, 0, oam, 186, 40, 1, -1, -1);
+        oam = draw_number_sprites(NUMBER_RIGHT | NUMBER_FONT_2, hours, oam, 186, 40, 2, -1, 6);
     }
     if (minutes > 59)
-        oam = draw_number_sprites(NUMBER_FONT_2, 59, oam, 0xC8, 0x28, 1, -1, -1);
+        oam = draw_number_sprites(NUMBER_FONT_2, 59, oam, 200, 40, 1, -1, -1);
     else
     {
         if (minutes < 10)
-            oam = draw_number_sprites(NUMBER_FONT_2, 0, oam, 0xC8, 0x28, 1, -1, -1);
-        oam = draw_number_sprites(NUMBER_RIGHT | NUMBER_FONT_2, minutes, oam, 0xC8, 0x28, 2, -1, 6);
+            oam = draw_number_sprites(NUMBER_FONT_2, 0, oam, 200, 40, 1, -1, -1);
+        oam = draw_number_sprites(NUMBER_RIGHT | NUMBER_FONT_2, minutes, oam, 200, 40, 2, -1, 6);
     }
-    oam = draw_sprite_inline(oam, 0xC5, 0x28, 0, OAM_SHAPE_TALL, 0, TILE_COLON, 2, 1, 0, 0);
-    oam = draw_sprite_inline(oam, 0x7C, 0x20, 0, OAM_SHAPE_WIDE, 3, 0xAC, 2, 1, 0, 0);
-    oam = draw_sprite_inline(oam, 0xBC, 0x20, 0, OAM_SHAPE_SQUARE, 2, 0xCC, 2, 1, 0, 0);
+    oam = draw_sprite_inline(oam, 197, 40, 0, OAM_SHAPE_TALL, 0, TILE_COLON, 2, 1, 0, 0);
+    oam = draw_sprite_inline(oam, 124, 32, 0, OAM_SHAPE_WIDE, 3, 0xAC, 2, 1, 0, 0);
+    oam = draw_sprite_inline(oam, 188, 32, 0, OAM_SHAPE_SQUARE, 2, 0xCC, 2, 1, 0, 0);
     return oam;
 }
 
@@ -212,9 +212,9 @@ u16 *draw_file_portraits(u16 *oam, u8 member0Active, u8 member1Active)
 
     for (i = 0; i < 2; i++)
     {
-        oam = draw_sprite_inline(oam, 0xAC - (i * 0x28), 0x44, 0, OAM_SHAPE_SQUARE, 2, tiles[i] + 0x20, 3,
+        oam = draw_sprite_inline(oam, 172 - (i * 0x28), 68, 0, OAM_SHAPE_SQUARE, 2, tiles[i] + 0x20, 3,
                                  pals[i], 0, 0);
-        oam = draw_sprite_inline(oam, 0xAC - (i * 0x28), 0x64, 0, OAM_SHAPE_WIDE, 1, tiles[i] + 0x30, 3,
+        oam = draw_sprite_inline(oam, 172 - (i * 0x28), 100, 0, OAM_SHAPE_WIDE, 1, tiles[i] + 0x30, 3,
                                  pals[i], 0, 0);
     }
 
@@ -233,8 +233,8 @@ u16 *draw_file_levels(u16 *oam, u8 first, u8 second, u8 onlyFirst)
     {
         if (i != 0 && onlyFirst)
             break;
-        oam = draw_sprite_inline(oam, 0xA0 - i * 0x28, 0x60, 0, OAM_SHAPE_WIDE, 1, 0x98, 0, 0, 0, 0);
-        oam = draw_number_sprites(NUMBER_RIGHT, values[i], oam, 0xB9 - i * 0x28, 0x59, 2, -1, -1);
+        oam = draw_sprite_inline(oam, 160 - i * 0x28, 96, 0, OAM_SHAPE_WIDE, 1, 0x98, 0, 0, 0, 0);
+        oam = draw_number_sprites(NUMBER_RIGHT, values[i], oam, 185 - i * 40, 89, 2, -1, -1);
     }
     return oam;
 }
@@ -242,21 +242,21 @@ u16 *draw_file_levels(u16 *oam, u8 first, u8 second, u8 onlyFirst)
 /* Draws a stat that the gear raises, with an arrow up. */
 u16 *draw_raised_stat(u16 *oam, u8 bro, u8 stat)
 {
-    s32 x = (((stat - GEAR_STAT_MAX_HP) & 2) >> 1) * 0x68;
+    s32 x = (((stat - GEAR_STAT_MAX_HP) & 2) >> 1) * 104;
 
     switch (stat)
     {
     case GEAR_STAT_MAX_HP:
-        oam = draw_number_sprites(NUMBER_CENTERED, gParty->bros[bro].maxHp, oam, x + 0x48, 100, 3, -1, -1);
+        oam = draw_number_sprites(NUMBER_CENTERED, gParty->bros[bro].maxHp, oam, x + 72, 100, 3, -1, -1);
         break;
     case GEAR_STAT_DEF:
-        oam = draw_number_sprites(NUMBER_CENTERED, gParty->bros[bro].def, oam, x + 0x48, 100, 3, -1, -1);
+        oam = draw_number_sprites(NUMBER_CENTERED, gParty->bros[bro].def, oam, x + 72, 100, 3, -1, -1);
         break;
     case GEAR_STAT_MAX_BP:
-        oam = draw_number_sprites(NUMBER_CENTERED, gParty->bros[bro].maxBp, oam, x + 0x48, 100, 3, -1, -1);
+        oam = draw_number_sprites(NUMBER_CENTERED, gParty->bros[bro].maxBp, oam, x + 72, 100, 3, -1, -1);
         break;
     case GEAR_STAT_POW:
-        oam = draw_number_sprites(NUMBER_CENTERED, gParty->bros[bro].pow, oam, x + 0x48, 100, 3, -1, -1);
+        oam = draw_number_sprites(NUMBER_CENTERED, gParty->bros[bro].pow, oam, x + 72, 100, 3, -1, -1);
         break;
     }
     oam = draw_sprite_inline(oam, x + 0x40, 100, 0, OAM_SHAPE_TALL, 0, TILE_RISES, 2, 2, 0, 0);
@@ -275,15 +275,15 @@ u16 *draw_raised_stat(u16 *oam, u8 bro, u8 stat)
     (value) = 999
 
 /* Draws the new value of a stat, with an arrow in front that says whether it gets better. */
-#define DRAW_NEW_STAT(oam, x, value, current)                                                      \
-    {                                                                                              \
-        oam = draw_number_sprites(NUMBER_CENTERED, value, oam, (x) + 8, 100, 3, -1, -1);           \
-        if ((current) < (value))                                                                   \
-            oam = draw_sprite_inline(oam, x, 100, 0, OAM_SHAPE_TALL, 0, TILE_RISES, 2, 2, 0, 0);   \
-        else if ((current) > (value))                                                              \
-            oam = draw_sprite_inline(oam, x, 100, 0, OAM_SHAPE_TALL, 0, TILE_FALLS, 2, 2, 0, 0);   \
-        else                                                                                       \
-            oam = draw_sprite_inline(oam, x, 0x6C, 0, OAM_SHAPE_SQUARE, 0, TILE_SAME, 2, 0, 0, 0); \
+#define DRAW_NEW_STAT(oam, x, value, current)                                                     \
+    {                                                                                             \
+        oam = draw_number_sprites(NUMBER_CENTERED, value, oam, (x) + 8, 100, 3, -1, -1);          \
+        if ((current) < (value))                                                                  \
+            oam = draw_sprite_inline(oam, x, 100, 0, OAM_SHAPE_TALL, 0, TILE_RISES, 2, 2, 0, 0);  \
+        else if ((current) > (value))                                                             \
+            oam = draw_sprite_inline(oam, x, 100, 0, OAM_SHAPE_TALL, 0, TILE_FALLS, 2, 2, 0, 0);  \
+        else                                                                                      \
+            oam = draw_sprite_inline(oam, x, 108, 0, OAM_SHAPE_SQUARE, 0, TILE_SAME, 2, 0, 0, 0); \
     }
 
 /* Draws what HP and DEF the bro would have with other pants, and what else they do. Nothing if he cannot have
@@ -299,11 +299,11 @@ u16 *draw_pants_stats(u16 *oam, u8 bro, u8 prevGear, u8 gear, u8 forceDraw)
 
     STAT_WITH_GEAR(value, gPantsTable[gear], GEAR_STAT_MAX_HP, gParty->bros[bro].maxHpBase);
     if (value != 0)
-        DRAW_NEW_STAT(oam, 0x40, value, gParty->bros[bro].maxHp)
+        DRAW_NEW_STAT(oam, 64, value, gParty->bros[bro].maxHp)
 
     STAT_WITH_GEAR(value, gPantsTable[gear], GEAR_STAT_DEF, gParty->bros[bro].defBase);
     if (value != 0)
-        DRAW_NEW_STAT(oam, 0xA8, value, gParty->bros[bro].def)
+        DRAW_NEW_STAT(oam, 168, value, gParty->bros[bro].def)
 
     oam = draw_gear_effects(oam, gPantsTable[prevGear].stat2, gPantsTable[gear].stat2);
     return oam;
@@ -323,11 +323,11 @@ u16 *draw_badge_stats(u16 *oam, u8 bro, u8 prevGear, u8 gear, u8 forceDraw)
 
     STAT_WITH_GEAR(value, gBadgeTable[gear], GEAR_STAT_MAX_BP, gParty->bros[bro].maxBpBase);
     if (value != 0)
-        DRAW_NEW_STAT(oam, 0x40, value, gParty->bros[bro].maxBp)
+        DRAW_NEW_STAT(oam, 64, value, gParty->bros[bro].maxBp)
 
     STAT_WITH_GEAR(value, gBadgeTable[gear], GEAR_STAT_POW, gParty->bros[bro].powBase);
     if (value != 0)
-        DRAW_NEW_STAT(oam, 0xA8, value, gParty->bros[bro].pow)
+        DRAW_NEW_STAT(oam, 168, value, gParty->bros[bro].pow)
 
     if (prevGear == GEAR_NONE)
         oam = draw_gear_effects(oam, GEAR_NONE, gBadgeTable[gear].stat2);
@@ -342,13 +342,13 @@ u16 *draw_gear_effects(u16 *oam, u8 oldEffect, u8 newEffect)
     if (oldEffect < GEAR_STAT_MAX_HP)
     {
         if (oldEffect != newEffect && oldEffect != GEAR_NONE)
-            oam = draw_sprite_inline(oam, 0x20, 0x78, 0, OAM_SHAPE_SQUARE, 1, 0x148, 0, 0, 0, 0);
+            oam = draw_sprite_inline(oam, 32, 120, 0, OAM_SHAPE_SQUARE, 1, 0x148, 0, 0, 0, 0);
         if (gGearEffectTexts[oldEffect].icon != 0)
-            oam = draw_sprite_inline(oam, 8, 0x74, 0, OAM_SHAPE_WIDE, 2,
+            oam = draw_sprite_inline(oam, 8, 116, 0, OAM_SHAPE_WIDE, 2,
                                      gGearEffectTexts[oldEffect].icon * 8 - 0x260, 2, 2, 0, 0);
     }
     if (newEffect < GEAR_STAT_MAX_HP && oldEffect != newEffect && gGearEffectTexts[newEffect].icon != 0)
-        oam = draw_sprite_inline(oam, 0x70, 0x74, 0, OAM_SHAPE_WIDE, 2,
+        oam = draw_sprite_inline(oam, 112, 116, 0, OAM_SHAPE_WIDE, 2,
                                  gGearEffectTexts[newEffect].icon * 8 - 0x260, 2, 2, 0, 0);
     return oam;
 }

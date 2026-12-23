@@ -494,7 +494,7 @@ void room_step(struct Room *room)
             room->map = NEW(field_map_init(heap_new(sizeof(struct FieldMap), 0, gHeapTagRoomMap, 0), 8,
                                            gHeapTagRoomMap, room->room, 0, 0, room->fader));
         }
-        sprites_init(0x15C0, 0, 1, 0xBE);
+        sprites_init(0x15C0, 0, 1, 190);
         room->callbacksPending = 1;
         room->task.state = ROOM_WAIT_MAP;
         break;
@@ -809,7 +809,7 @@ void room_step(struct Room *room)
                 break;
             }
             if (room->enterMusic != 0)
-                music_set_volume(0, 0xFF, 0x10);
+                music_set_volume(0, 0xFF, 16);
         }
         room->firstLoad = 0;
         room->runsEnterScript = 0;

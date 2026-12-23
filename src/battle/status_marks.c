@@ -177,7 +177,7 @@ static inline void draw_poison_mark(struct ActorPart *obj, u32 picture)
         }
         else
         {
-            s32 low = top - 0x10;
+            s32 low = top - 16;
 
             screenY = low + obj->markFrame;
             oam->attr0 = OAM_Y(screenY);
@@ -263,13 +263,13 @@ void status_mark_stats(struct ActorPart *obj)
         name->attr0 = OAM_Y(obj->setup->markY + sprite->y - 0xC);
         name->attr1 = OAM_X(obj->setup->markX + sprite->x - 8) | OAM_SIZE(1);
         attr2 = (stat > 3 ? OAM_PALETTE(12) | OAM_PRIORITY(2) : OAM_PALETTE(11) | OAM_PRIORITY(2)) |
-                ((stat >> 1) * 4 + 0x89);
+                ((stat >> 1) * 4 + 137);
         name->attr2 = attr2;
         stat &= 1;
         bob = 0;
         if ((gWorld->frameCount & 0x3F) < 0x20)
             bob = 1;
-        arrowY = sprite->y + obj->setup->markY - 0xC + (stat ? 2 : -2) * bob;
+        arrowY = sprite->y + obj->setup->markY - 12 + (stat ? 2 : -2) * bob;
         arrowY = OAM_Y(arrowY) | OAM_TALL;
         arrow->attr0 = arrowY;
         arrow->attr1 = OAM_X(obj->setup->markX + sprite->x + 8);

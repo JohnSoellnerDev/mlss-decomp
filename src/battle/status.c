@@ -349,11 +349,11 @@ s32 status_try_tripped(struct ActorPart *battler, s32 chance)
     if (kind != GEAR_EFFECT_DOWN_DODGE_30)
     {
         if (kind == GEAR_EFFECT_DOWN_DODGE_60)
-            chance -= 0x3C;
+            chance -= 60;
     }
     else
     {
-        chance -= 0x1E;
+        chance -= 30;
     }
     if (chance / 2 < rand_below(100, mt19937_next()))
         return 0;

@@ -77,7 +77,7 @@ void popup_open(struct PopupWindow *window, u16 *map, u8 x, u8 y, u8 w, u8 h, u1
     right = &map[(y + 1) * 32 + x + w - 1];
     for (j = 0; j < h - 2; j++)
     {
-        *left = 0x6A;
+        *left = 106;
         *right = 0x46A;
         left += 32;
         right += 32;
@@ -150,8 +150,8 @@ void popup_step(struct PopupWindow *win)
 
 static inline void options_menu_place_cursor(struct OptionsMenu *menu)
 {
-    menu->cursor->x = 0x28;
-    menu->cursor->y = menu->item * 24 + 0x2F;
+    menu->cursor->x = 40;
+    menu->cursor->y = menu->item * 24 + 47;
 }
 
 /* One frame of an info page: its popup opens, then the text and the A button appear. */
@@ -244,8 +244,8 @@ struct OptionsMenu *options_menu_create(struct OptionsMenu *menu, u8 prio, const
     if (mode == 0)
     {
         sprite_turn_on(menu->cursor);
-        menu->cursor->x = 0x28;
-        menu->cursor->y = 0x2F;
+        menu->cursor->x = 40;
+        menu->cursor->y = 47;
     }
     if (gSys.gbPlayer == 0)
     {
@@ -325,7 +325,7 @@ struct OptionsMenu *options_menu_create(struct OptionsMenu *menu, u8 prio, const
     {
         REG_BUF_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG2_ON | DISPCNT_BG3_ON | DISPCNT_OBJ_ON;
         music_play(0, SONG_FILE_SELECT, -1);
-        music_set_volume(0, 0xFF, 0x10);
+        music_set_volume(0, 0xFF, 16);
     }
     else
     {
@@ -374,8 +374,8 @@ void options_menu_update(struct OptionsMenu *menu)
         {
             if (options_menu_save(menu))
             {
-                menu->timer = 0x10;
-                music_set_volume(0, 0, 0x10);
+                menu->timer = 16;
+                music_set_volume(0, 0, 16);
                 menu->task.state = OPTIONS_CLOSE;
                 break;
             }
@@ -396,7 +396,7 @@ void options_menu_update(struct OptionsMenu *menu)
                 menu->item = 0;
             play_sound(SE_MENU_MOVE, -1);
         }
-        menu->cursor->y = menu->item * 24 + 0x2F;
+        menu->cursor->y = menu->item * 24 + 47;
         switch (menu->item)
         {
         case OPTION_ITEM_LANGUAGE:
@@ -506,14 +506,14 @@ void options_menu_update(struct OptionsMenu *menu)
                     menu->langItem++;
                 play_sound(SE_MENU_MOVE, -1);
             }
-            menu->cursor->y = menu->langItem * 18 + 0x2F;
+            menu->cursor->y = menu->langItem * 18 + 47;
             break;
         }
         popup_step(&menu->window);
         if (menu->window.step != 0)
             break;
-        menu->cursor->x = 0x58;
-        menu->cursor->y = menu->lang * 18 + 0x2F;
+        menu->cursor->x = 88;
+        menu->cursor->y = menu->lang * 18 + 47;
         if (menu->languageOnly)
             sprite_turn_on(menu->cursor);
         break;
@@ -569,7 +569,7 @@ void options_menu_update(struct OptionsMenu *menu)
     case OPTIONS_SAVE_ERROR:
         options_menu_draw_save_error(menu);
         options_menu_open_save_error(menu);
-        menu->timer = 0xF0;
+        menu->timer = 240;
         menu->task.state = OPTIONS_SAVE_ERROR_WAIT;
         break;
 
@@ -580,8 +580,8 @@ void options_menu_update(struct OptionsMenu *menu)
                 break;
             if (!menu->languageOnly)
             {
-                menu->timer = 0x10;
-                music_set_volume(0, 0, 0x10);
+                menu->timer = 16;
+                music_set_volume(0, 0, 16);
             }
             else
             {
@@ -773,7 +773,7 @@ void options_menu_draw_sprites(struct Task *task)
 {
     struct OptionsMenu *menu = (struct OptionsMenu *)task->parent;
     u16 *oam = gSys.oamCur;
-    u8 y = 0x40;
+    u8 y = 64;
     s32 i;
     u16 palette;
 
@@ -784,14 +784,14 @@ void options_menu_draw_sprites(struct Task *task)
         case OPTIONS_EASY_SLEEP_INFO:
         case OPTIONS_RUMBLE_INFO:
         case OPTIONS_AUTO_SLEEP_INFO:
-            PUT_WIDE_SPRITE(oam, menu->promptX, menu->promptY, 2, 0x78, 0, 0);
+            PUT_WIDE_SPRITE(oam, menu->promptX, menu->promptY, 2, 120, 0, 0);
             break;
 
         case OPTIONS_LANGUAGE:
             for (i = 0; i < 5; i++)
             {
-                PUT_WIDE_SPRITE(oam, 0x58, 0x28 + i * 18, 2, LANGUAGE_TILES(i), 0, 0);
-                PUT_WIDE_SPRITE(oam, 0x78, 0x28 + i * 18, 2, LANGUAGE_TILES(i) + 8, 0, 0);
+                PUT_WIDE_SPRITE(oam, 88, 40 + i * 18, 2, LANGUAGE_TILES(i), 0, 0);
+                PUT_WIDE_SPRITE(oam, 120, 40 + i * 18, 2, LANGUAGE_TILES(i) + 8, 0, 0);
             }
             break;
         }
@@ -800,27 +800,27 @@ void options_menu_draw_sprites(struct Task *task)
     WRITE_OAM_NODES(oam);
     if (!menu->languageOnly)
     {
-        PUT_WIDE_SPRITE(oam, gOptionsLanguageX[menu->lang], 0x28, 2, LANGUAGE_TILES(menu->lang), 3, 0);
-        PUT_WIDE_SPRITE(oam, (u16)(gOptionsLanguageX[menu->lang] + 0x20), 0x28, 2,
-                        LANGUAGE_TILES(menu->lang) + 8, 3, 0);
-        for (i = 0; i < 3; i++, y += 0x18)
+        PUT_WIDE_SPRITE(oam, gOptionsLanguageX[menu->lang], 40, 2, LANGUAGE_TILES(menu->lang), 3, 0);
+        PUT_WIDE_SPRITE(oam, (u16)(gOptionsLanguageX[menu->lang] + 32), 40, 2, LANGUAGE_TILES(menu->lang) + 8,
+                        3, 0);
+        for (i = 0; i < 3; i++, y += 24)
         {
             if (gSys.gbPlayer != 1 && i == 1)
                 palette = 1;
             else
                 palette = BIT_IS_CLEAR(menu->options, i);
-            PUT_WIDE_SPRITE(oam, 0x98, y, 2, gOptionsOnOffTiles[menu->lang], 3, palette);
+            PUT_WIDE_SPRITE(oam, 152, y, 2, gOptionsOnOffTiles[menu->lang], 3, palette);
             if (gSys.gbPlayer == 1 || i != 1)
                 palette ^= 1;
-            PUT_WIDE_SPRITE(oam, 0xB0, y, 2, gOptionsOnOffTiles[menu->lang] + 8, 3, palette);
+            PUT_WIDE_SPRITE(oam, 176, y, 2, gOptionsOnOffTiles[menu->lang] + 8, 3, palette);
         }
 
-        PUT_WIDE_SPRITE(oam, 0x20, 0x52, 1, 0x20, 3, 0);
-        PUT_WIDE_SPRITE(oam, 0x40, 0x52, 1, 0x24, 3, 0);
-        PUT_WIDE_SPRITE(oam, 0x20, 0x6A, 1, 0xC0, 3, 0);
-        PUT_WIDE_SPRITE(oam, 0x40, 0x6A, 1, 0xC4, 3, 0);
-        PUT_WIDE_SPRITE(oam, 0x10, 0, 2, gOptionsTitleTiles[menu->lang], 3, 1);
-        PUT_WIDE_SPRITE(oam, 0x30, 0, 2, gOptionsTitleTiles[menu->lang] + 8, 3, 1);
+        PUT_WIDE_SPRITE(oam, 32, 82, 1, 32, 3, 0);
+        PUT_WIDE_SPRITE(oam, 64, 82, 1, 36, 3, 0);
+        PUT_WIDE_SPRITE(oam, 32, 106, 1, 192, 3, 0);
+        PUT_WIDE_SPRITE(oam, 64, 106, 1, 196, 3, 0);
+        PUT_WIDE_SPRITE(oam, 16, 0, 2, gOptionsTitleTiles[menu->lang], 3, 1);
+        PUT_WIDE_SPRITE(oam, 48, 0, 2, gOptionsTitleTiles[menu->lang] + 8, 3, 1);
     }
     gSys.oamCur = oam;
 }

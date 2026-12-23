@@ -498,8 +498,7 @@ void field_map_start_full_waves(struct FieldMap *map)
 }
 
 /* How far `line` of the screen is moved (gSineTable goes up to 0x4000) */
-#define WAVE_AT(map, line, freq, amp) \
-    (((gSineTable[(((line) + map->screenY[map->waveLayer]) * (freq)) & 0xFF] / 64) * (amp)) / 256)
+#define WAVE_AT(map, line, freq, amp) ((SINE(((line) + map->screenY[map->waveLayer]) * (freq)) * (amp)) / 256)
 
 /* Works the waves out for the next frame. */
 void field_map_step_waves(struct FieldMap *map)

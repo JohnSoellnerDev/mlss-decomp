@@ -52,7 +52,7 @@ u32 pause_title_wave_step(struct PauseMenu *menu)
     counter = &menu->waveTimer;
     if (++*counter > 0x10)
     {
-        scroll_y = (*counter - 0x10) * (*counter - 0x10) + 0xE0;
+        scroll_y = (*counter - 16) * (*counter - 16) + 224;
         if (scroll_y > 0x60 && *counter > 0x1A)
         {
             menu->busy = 0;
@@ -240,8 +240,7 @@ static inline u16 *bro_levels_draw(u16 *oam)
     s32 i;
 
     for (i = 0; i < 2; i++)
-        oam = draw_number_sprites(NUMBER_CENTERED, gParty->bros[i].level, oam, 0xA8 - i * 0x60, 0x38, 2, -1,
-                                  -1);
+        oam = draw_number_sprites(NUMBER_CENTERED, gParty->bros[i].level, oam, 168 - i * 96, 56, 2, -1, -1);
     return oam;
 }
 
@@ -292,21 +291,21 @@ void pause_menu_draw(struct Task *task)
             switch (menu->page)
             {
             case PAUSE_PAGE_ITEMS:
-                menu->cursor->x = 0x4E;
-                menu->cursor->y = menu->itemRow[menu->itemList] * 0xB + 0xC;
+                menu->cursor->x = 78;
+                menu->cursor->y = menu->itemRow[menu->itemList] * 11 + 0xC;
                 if (menu->itemCount[menu->itemList] != 0)
                     sprite_turn_on(menu->cursor);
-                menu->bros[0]->x = 0x84;
-                menu->bros[1]->x = 0x14;
-                menu->bros[0]->y = 0x7C;
-                menu->bros[1]->y = 0x7C;
+                menu->bros[0]->x = 132;
+                menu->bros[1]->x = 20;
+                menu->bros[0]->y = 124;
+                menu->bros[1]->y = 124;
                 for (num = 0; num < 2; num++)
                     sprite_turn_on(menu->bros[num]);
                 break;
             case PAUSE_PAGE_GEAR:
                 sprite_set_anim(menu->bro, menu->gearBro + 1, 0, NULL, 0);
                 sprite_turn_on(menu->bro);
-                menu->cursor->x = 0x68;
+                menu->cursor->x = 104;
                 GEAR_CURSOR_PLACE(menu);
                 sprite_turn_on(menu->cursor);
                 break;
@@ -337,23 +336,23 @@ void pause_menu_draw(struct Task *task)
                     sprite_change(menu->cursor, 7, langTiles[gSys.lang], 1, -1, -1, -1, -1);
                     sprite_set_anim(menu->cursor, menu->mapForm, -1, NULL, 0);
                     sprite_turn_on(menu->cursor);
-                    menu->cursor->x = 0xDA;
-                    menu->cursor->y = 0xA;
+                    menu->cursor->x = 218;
+                    menu->cursor->y = 10;
                 }
                 break;
             case PAUSE_PAGE_OVERVIEW:
                 if (menu->cursor->spriteId == (langTiles[gSys.lang] & 0xFFF) && menu->mapForm != 0xFF)
                     sprite_change(menu->cursor, 5, 0x6000, 1, -1, -1, -1, -1);
                 sprite_set_anim(menu->cursor, 0, -1, NULL, 0);
-                menu->cursor->x = 0x18;
-                menu->cursor->y = 0x46 - menu->rowCount * 8 + menu->row * 0x18;
+                menu->cursor->x = 24;
+                menu->cursor->y = 70 - menu->rowCount * 8 + menu->row * 24;
                 sprite_turn_on(menu->cursor);
                 menu->cursor->flags.hold = 0;
                 menu->cursor->flags.mode = ANIM_LOOP;
-                menu->bros[0]->x = 0xCC;
-                menu->bros[1]->x = 0x6C;
-                menu->bros[0]->y = 0x50;
-                menu->bros[1]->y = 0x50;
+                menu->bros[0]->x = 204;
+                menu->bros[1]->x = 108;
+                menu->bros[0]->y = 80;
+                menu->bros[1]->y = 80;
                 for (num = 0; num < 2; num++)
                     sprite_turn_on(menu->bros[num]);
                 menu->title->flags.hold = 0;

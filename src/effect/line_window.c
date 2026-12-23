@@ -283,8 +283,7 @@ void line_scroll_fill_wave(s32 phase, s32 lines, s32 start, s32 amp, s32 freq)
     for (depth = 0, i = lines; i < SCREEN_HEIGHT; i++)
     {
         shift = DIV(freq << 8, depth + start);
-        shift =
-            depth * 2 + amp * (depth + start) * (gSineTable[(shift + phase) & 0xFF] / 64 + 0x100) / 0x10000;
+        shift = depth * 2 + amp * (depth + start) * (SINE(shift + phase) + 0x100) / 0x10000;
         depth++;
         end = gLineScrollFirstCol + gLineScrollColCount;
         for (j = gLineScrollFirstCol; j < end; j++)

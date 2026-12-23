@@ -157,7 +157,7 @@ u32 cart_boo_update(struct CartObj *obj, struct TileRing *ground, s16 gravity, s
             obj->speedY = dy;
             obj->pos.x += obj->speedX;
             obj->pos.y += obj->speedY;
-            obj->pos.y += gSineTable[obj->u.boo.phase & 0xFF] / 64 * 2;
+            obj->pos.y += SINE(obj->u.boo.phase) * 2;
             obj->u.boo.phase += 2;
         }
         else
@@ -321,7 +321,7 @@ u32 cart_cheep_update(struct CartObj *obj, u32 unused1, u16 gravity, u32 unused3
             break;
         case CHEEP_SWAY:
             obj->pos.x += obj->speedX;
-            obj->speedX = gCosineTable[(u8)obj->accelX] / 64 * 2 / 3;
+            obj->speedX = COSINE((u8)obj->accelX) * 2 / 3;
             obj->accelX = (obj->accelX + 1) & 0xFF;
             if (obj->speedX > 0)
                 cart_obj_get_sprite(obj)->oam.flipX = 1;

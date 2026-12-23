@@ -227,24 +227,24 @@ void battle_setup_place_parts(struct TaskNode *task)
     switch (gWorld->party)
     {
     case 0:
-        place_part_in_slot(6, -1, 0x36, 0x5C, 0, 0, 0);
-        place_part_in_slot(7, -2, 0x28, 0x7C, 0, 0, 0);
+        place_part_in_slot(6, -1, 54, 92, 0, 0, 0);
+        place_part_in_slot(7, -2, 40, 124, 0, 0, 0);
         gWorld->heroes[0] = gWorld->slots[SLOT_MARIO];
         gWorld->heroes[1] = gWorld->slots[SLOT_LUIGI];
         break;
     case 1:
-        place_part_in_slot(6, -1, 0x36, 0x5C, 0, 0, 0);
-        place_part_in_slot(7, -2, 0x28, 0x7C, 0, 0, 0);
+        place_part_in_slot(6, -1, 54, 92, 0, 0, 0);
+        place_part_in_slot(7, -2, 40, 124, 0, 0, 0);
         gWorld->heroes[0] = gWorld->slots[SLOT_MARIO];
         gWorld->heroes[1] = gWorld->slots[SLOT_LUIGI];
         break;
     case 2:
-        place_part_in_slot(6, -1, 0x2F, 0x73, 0, 0, 0);
+        place_part_in_slot(6, -1, 47, 115, 0, 0, 0);
         gWorld->heroes[0] = gWorld->slots[SLOT_MARIO];
         gWorld->heroes[1] = NULL;
         break;
     case 3:
-        place_part_in_slot(7, -2, 0x2F, 0x73, 0, 0, 0);
+        place_part_in_slot(7, -2, 47, 115, 0, 0, 0);
         gWorld->heroes[0] = gWorld->slots[SLOT_LUIGI];
         gWorld->heroes[1] = NULL;
         break;
@@ -304,8 +304,8 @@ void battle_setup_make_shadows(struct TaskNode *task)
 
             sprite_set_anim(obj, 0, -1, NULL, 0);
             sprite_turn_on(obj);
-            obj->x = 0x78;
-            obj->y = 0x50;
+            obj->x = 120;
+            obj->y = 80;
             frameCount = 0;
             sprite_draw(obj, gModelCtx->oamNodes, &frameCount);
             span = obj->vramSize;
@@ -325,7 +325,7 @@ void battle_setup_make_shadows(struct TaskNode *task)
                 do
                 {
                     attr = node->attr0;
-                    *out = (u8)node->attr0 - 0x50;
+                    *out = (u8)node->attr0 - 80;
                     out++;
                     *out = (attr & 0xFF00) | 0x400;
                     out++;
@@ -602,12 +602,12 @@ static inline s32 mushrooms_bonus(void)
     return total / 0x100;
 }
 
-/* Damage of an attack: (attack * 0x66 - defense * 0x33) / 0x200, at least 2. */
+/* Damage of an attack: (attack * 0.4 - defense * 0.2) / 2, at least 2. */
 static inline s32 hit_damage(s32 attack, s32 defense)
 {
-    s32 damage = attack * 0x66;
+    s32 damage = attack * FIXED(0.4);
 
-    damage -= defense * 0x33;
+    damage -= defense * FIXED(0.2);
     damage /= 0x200;
     if (damage < 2)
         damage = 2;
@@ -709,7 +709,7 @@ void opening_stun_start(struct TaskNode *task)
     effect_spawn_at(EFFECT_SHAKE, BASE_PX(obj), obj);
     for (part = 0; part < 6; part++)
         show_part_scaled(obj, part);
-    task->timer = 0x1E;
+    task->timer = 30;
     task->fn = opening_stun_fade_in;
 }
 
@@ -752,7 +752,7 @@ void opening_hurt_start(struct TaskNode *task)
     hopX = div(TO_PIXELS(*homeX + obj->baseX * three), 4);
     hopY = DIV(TO_PIXELS(obj->part->homeY + obj->baseY * three), 4);
     path_set_end(obj, hopX, hopY, 0, FIXED(1));
-    path_set_jump(obj, PIXELS(7), TO_PIXELS(obj->baseZ) + 0x18);
+    path_set_jump(obj, PIXELS(7), TO_PIXELS(obj->baseZ) + 24);
     task->timer--;
     task->fn = opening_hurt_fade_in;
 }
@@ -774,12 +774,12 @@ void opening_hurt_hop_home(struct TaskNode *task)
         hopX = DIV(TO_PIXELS(obj->part->homeX + obj->baseX * (hopsLeft - 1)), hopsLeft);
         hopY = DIV(TO_PIXELS(obj->part->homeY + obj->baseY * (hopsLeft - 1)), hopsLeft);
         path_set_end(obj, hopX, hopY, 0, FIXED(1));
-        path_set_jump(obj, PIXELS(7), TO_PIXELS(obj->baseZ) + 0x14);
+        path_set_jump(obj, PIXELS(7), TO_PIXELS(obj->baseZ) + 20);
         task->timer--;
     }
     else
     {
-        task->timer = 0x14;
+        task->timer = 20;
         task->fn = opening_hurt_arrive;
     }
 }
@@ -820,7 +820,7 @@ void opening_trip_start(struct TaskNode *task)
     status_try_tripped(obj->part, 0xC8);
     effectType = !gWorld->status.luigiLeads ? 0x15A : 0x166;
     effect_spawn_at(effectType, BASE_PX(obj), obj);
-    task->timer = 0x3C;
+    task->timer = 60;
     task->fn = opening_trip_fade_in;
 }
 
@@ -859,9 +859,9 @@ void opening_jump_start(struct TaskNode *task)
     x = TO_PIXELS(head->homeX);
     y = TO_PIXELS(head->homeY);
     path_set_end(obj, x, y, 0, FIXED(1));
-    path_set_jump(obj, PIXELS(6), TO_PIXELS(obj->baseZ) + 0x20);
+    path_set_jump(obj, PIXELS(6), TO_PIXELS(obj->baseZ) + 32);
     PLAY_ONCE(obj, HERO_JUMP);
-    task->timer = 0x14;
+    task->timer = 20;
     task->fn = opening_jump_fade_in;
 }
 
@@ -1274,7 +1274,7 @@ void battle_update_vram(u8 startLine)
         }
     }
     gWorld->displayFlags.unpackBusy = 0;
-    for (i = 0; i < 0x20; i++)
+    for (i = 0; i < 32; i++)
     {
         if (gUnpackQueue[i] != NULL)
         {

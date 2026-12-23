@@ -248,8 +248,8 @@ u8 pause_overview_input(struct PauseMenu *menu)
             REG_BUF_WININ = WIN_BG0 | WIN_BG1 | WIN_BG3 | WIN_OBJ;
             menu->transActive = 1;
             menu->layers->state = SLIDE_TO_PAGE;
-            PAUSE_LAYER_START(menu->layers[1], menu->vramEnd, -0x88, -0x10, -0x50, 9, 1);
-            PAUSE_LAYER_START(menu->layers[2], menu->vramEnd + 0x1000, 0, 2, 0x50, -0x6, 0);
+            PAUSE_LAYER_START(menu->layers[1], menu->vramEnd, -136, -16, -80, 9, 1);
+            PAUSE_LAYER_START(menu->layers[2], menu->vramEnd + 0x1000, 0, 2, 80, -0x6, 0);
             menu->redraw = PAUSE_REDRAW_ALLOC;
             PAUSE_TITLE_TO_TOP(menu);
         }
@@ -269,8 +269,8 @@ u8 pause_overview_input(struct PauseMenu *menu)
             REG_BUF_WININ = WIN_BG0 | WIN_BG1 | WIN_BG3 | WIN_OBJ;
             menu->transActive = 1;
             menu->layers->state = SLIDE_TO_PAGE;
-            PAUSE_LAYER_START(menu->layers[1], menu->bgBase[menu->gearBro + 3], -0x88, -0x10, -0xA0, 0x14, 1);
-            PAUSE_LAYER_START(menu->layers[2], menu->bgBase[6], 0, 2, 0x50, -0x8, 0);
+            PAUSE_LAYER_START(menu->layers[1], menu->bgBase[menu->gearBro + 3], -136, -16, -160, 20, 1);
+            PAUSE_LAYER_START(menu->layers[2], menu->bgBase[6], 0, 2, 80, -0x8, 0);
             menu->redraw = PAUSE_REDRAW_ALLOC;
             PAUSE_TITLE_TO_TOP(menu);
         }
@@ -290,9 +290,8 @@ u8 pause_overview_input(struct PauseMenu *menu)
             REG_BUF_WININ = WIN_BG0 | WIN_BG3 | WIN_OBJ;
             menu->transActive = 1;
             menu->layers->state = SLIDE_TO_PAGE;
-            PAUSE_LAYER_START(menu->layers[1], menu->bgBase[menu->statusBro * 2 + 4], -0x78, -0xF, -0xA0,
-                              0x14, 1);
-            PAUSE_LAYER_START(menu->layers[2], menu->bgBase[menu->statusBro * 2 + 3], 0, 8, -0xA0, 0x14, 0);
+            PAUSE_LAYER_START(menu->layers[1], menu->bgBase[menu->statusBro * 2 + 4], -120, -15, -160, 20, 1);
+            PAUSE_LAYER_START(menu->layers[2], menu->bgBase[menu->statusBro * 2 + 3], 0, 8, -160, 20, 0);
             menu->redraw = PAUSE_REDRAW_ALLOC;
             PAUSE_TITLE_TO_TOP(menu);
         }
@@ -312,11 +311,11 @@ u8 pause_overview_input(struct PauseMenu *menu)
             menu->dispcnt = PAUSE_DISPCNT(DISPCNT_BG2_ON | DISPCNT_WIN0_ON);
             menu->transActive = 1;
             menu->layers->state = SLIDE_TO_PAGE;
-            PAUSE_LAYER_START(menu->layers[1], 0xF600, -0x78, -0xF, 0xA0, -0x14, 1);
-            PAUSE_LAYER_START(menu->layers[2], 0xE800, 0, 8, 0xA0, -0x14, 0);
+            PAUSE_LAYER_START(menu->layers[1], 0xF600, -120, -15, 160, -20, 1);
+            PAUSE_LAYER_START(menu->layers[2], 0xE800, 0, 8, 160, -20, 0);
             if (GAME_FLAG(FLAG_MAP_BG0))
             {
-                PAUSE_LAYER_START(menu->layers[3], 0xE000, 0, 8, 0xA0, -0x14, 0);
+                PAUSE_LAYER_START(menu->layers[3], 0xE000, 0, 8, 160, -20, 0);
             }
             REG_BUF_WININ = WIN_BG3 | WIN_OBJ;
             PAUSE_TITLE_TO_TOP(menu);
@@ -375,7 +374,7 @@ extern const struct BroCursorX gBroCursorX;
 /* Puts the cursor on the row of the item under it. */
 static inline void item_cursor_place(struct PauseMenu *menu)
 {
-    menu->cursor->x = 0x4E;
+    menu->cursor->x = 78;
     menu->cursor->y = menu->itemRow[menu->itemList] * 11 + 12;
 }
 
@@ -384,7 +383,7 @@ static inline void item_cursor_show(struct PauseMenu *menu)
 {
     if (menu->itemCount[menu->itemList] != 0)
         sprite_turn_on(menu->cursor);
-    menu->cursor->x = 0x4E;
+    menu->cursor->x = 78;
     menu->cursor->y = menu->itemRow[menu->itemList] * 11 + 12;
 }
 
@@ -398,7 +397,7 @@ static inline u16 item_details_bgcnt(struct PauseMenu *menu)
 /* item_cursor_place as a macro */
 #define ITEM_CURSOR_PLACE(obj)                                        \
     {                                                                 \
-        (obj)->cursor->x = 0x4E;                                      \
+        (obj)->cursor->x = 78;                                        \
         (obj)->cursor->y = (obj)->itemRow[(obj)->itemList] * 11 + 12; \
     }
 
@@ -520,7 +519,7 @@ u8 pause_items_input(struct PauseMenu *menu)
                 menu->target = 1;
                 play_sound(SE_MENU_MOVE, -1);
                 menu->cursor->x = icons.image[menu->target];
-                menu->cursor->y = 0x5D;
+                menu->cursor->y = 93;
             }
         }
         else if ((menu->keys->pressed & DPAD_RIGHT) && menu->target != ITEM_TARGET_BOTH)
@@ -530,7 +529,7 @@ u8 pause_items_input(struct PauseMenu *menu)
                 menu->target = 0;
                 play_sound(SE_MENU_MOVE, -1);
                 menu->cursor->x = icons.image[menu->target];
-                menu->cursor->y = 0x5D;
+                menu->cursor->y = 93;
             }
         }
         else
@@ -695,12 +694,12 @@ u8 pause_items_input(struct PauseMenu *menu)
                         {
                             menu->target = room->leader;
                             menu->cursor->x = icons.image[menu->target];
-                            menu->cursor->y = 0x5D;
+                            menu->cursor->y = 93;
                         }
                         else
                         {
-                            menu->cursor->x = 0x66;
-                            menu->cursor->y = 0x35;
+                            menu->cursor->x = 102;
+                            menu->cursor->y = 53;
                             sprite_set_anim(menu->cursor, 5, 0, NULL, 0);
                         }
                         menu->itemPick[menu->itemList] |= ITEM_CHOSEN;
@@ -714,7 +713,7 @@ u8 pause_items_input(struct PauseMenu *menu)
                         PAUSE_REDRAW(menu);
                         menu->reelMode = STAT_REEL_ROLLS;
                         menu->cursor->x = icons.image[menu->target];
-                        menu->cursor->y = 0x5D;
+                        menu->cursor->y = 93;
                     }
                 }
                 else
@@ -729,8 +728,8 @@ u8 pause_items_input(struct PauseMenu *menu)
                         menu->transActive = 1;
                         play_sound(SE_MENU_BACK, -1);
                         menu->layers->state = SLIDE_TO_OVERVIEW;
-                        PAUSE_LAYER_BACK(menu->layers[1], menu->bgBase[1], -0x50, -0x8, -0x80, 0x10, 1);
-                        PAUSE_LAYER_START(menu->layers[2], 0, 0x50, 6, 0, 0, 1);
+                        PAUSE_LAYER_BACK(menu->layers[1], menu->bgBase[1], -80, -0x8, -0x80, 16, 1);
+                        PAUSE_LAYER_START(menu->layers[2], 0, 80, 6, 0, 0, 1);
                         menu->redraw = PAUSE_REDRAW_FREE;
                         menu->slideSpeed = 1;
                         menu->slidePhase = 0;
@@ -787,8 +786,8 @@ u8 pause_gear_input(struct PauseMenu *menu)
             menu->transActive = 1;
             play_sound(SE_MENU_BACK, -1);
             menu->layers->state = SLIDE_TO_OVERVIEW;
-            PAUSE_LAYER_BACK(menu->layers[1], menu->bgBase[1], -0xA0, -0x14, -0x88, 0x10, 1);
-            PAUSE_LAYER_START(menu->layers[2], 0, 0x50, 8, 0, 0, 1);
+            PAUSE_LAYER_BACK(menu->layers[1], menu->bgBase[1], -160, -20, -136, 16, 1);
+            PAUSE_LAYER_START(menu->layers[2], 0, 80, 8, 0, 0, 1);
             menu->redraw = mode;
             set_irq_callback(IRQ_SLOT_VBLANK, NULL);
             DmaStop(0);
@@ -831,14 +830,14 @@ u8 pause_gear_input(struct PauseMenu *menu)
                 {
                     menu->gearSwap = 1;
                     menu->iconPath[0][0] = 0x64;
-                    menu->iconPath[0][1] = menu->gearScroll * 11 + 0x18;
+                    menu->iconPath[0][1] = menu->gearScroll * 11 + 24;
                     menu->iconPath[2][0] = 0x64;
                     menu->iconPath[2][1] = 8;
                     menu->iconPath[1][0] = 0x50;
                     menu->iconPath[1][1] = DIV(menu->iconPath[0][1] + menu->iconPath[2][1], 2);
                     spline_path_start(menu->spline, menu->iconPath[0], 3, 0x1000);
                     menu->iconX = 0x6400;
-                    menu->iconY = PIXELS(menu->gearScroll * 11 + 0x18);
+                    menu->iconY = PIXELS(menu->gearScroll * 11 + 24);
                     play_sound(SE_MENU_CONFIRM, -1);
                 }
                 else
@@ -869,7 +868,7 @@ u8 pause_gear_input(struct PauseMenu *menu)
                 else if (menu->gearScroll != 0)
                     menu->gearScroll--;
                 play_sound(SE_MENU_MOVE, -1);
-                menu->cursor->y = menu->gearScroll * 11 + 0x1C;
+                menu->cursor->y = menu->gearScroll * 11 + 28;
                 PAUSE_REDRAW(menu);
             }
             else if (menu->keys->fired & DPAD_DOWN)
@@ -884,7 +883,7 @@ u8 pause_gear_input(struct PauseMenu *menu)
                 else if (menu->gearScroll != 5)
                     menu->gearScroll++;
                 play_sound(SE_MENU_MOVE, -1);
-                menu->cursor->y = menu->gearScroll * 11 + 0x1C;
+                menu->cursor->y = menu->gearScroll * 11 + 28;
                 PAUSE_REDRAW(menu);
             }
         }
@@ -893,7 +892,7 @@ u8 pause_gear_input(struct PauseMenu *menu)
             menu->gearCursor = menu->gearCount[menu->gearList] - 1;
             menu->gearScroll = 0;
             menu->gearList |= GEAR_LIST_OPEN;
-            menu->cursor->y = menu->gearScroll * 11 + 0x1C;
+            menu->cursor->y = menu->gearScroll * 11 + 28;
             REG_BUF_BG1CNT = PAUSE_BGCNT(menu->bgBase[5], 2);
             PAUSE_REDRAW(menu);
             play_sound(SE_MENU_MOVE, -1);
@@ -991,8 +990,8 @@ u32 pause_status_input(struct PauseMenu *menu)
             menu->transActive = 1;
             play_sound(SE_MENU_BACK, -1);
             menu->layers->state = SLIDE_TO_OVERVIEW;
-            PAUSE_LAYER_BACK(menu->layers[1], menu->bgBase[1], -0xA0, -0x10, -0x78, 0xF, 1);
-            PAUSE_LAYER_START(menu->layers[2], 0, -0xA0, -0x10, 0, 0, 1);
+            PAUSE_LAYER_BACK(menu->layers[1], menu->bgBase[1], -160, -16, -120, 15, 1);
+            PAUSE_LAYER_START(menu->layers[2], 0, -160, -16, 0, 0, 1);
             menu->redraw = PAUSE_REDRAW_FREE;
             set_irq_callback(IRQ_SLOT_VBLANK, NULL);
             DmaStop(0);
@@ -1067,11 +1066,11 @@ s32 pause_map_input(struct PauseMenu *menu)
         menu->transActive = 1;
         play_sound(SE_MENU_BACK, -1);
         menu->layers->state = SLIDE_TO_OVERVIEW;
-        PAUSE_LAYER_BACK(menu->layers[1], menu->bgBase[1], 0xA0, 0x14, -0x78, 0xF, 1);
-        PAUSE_LAYER_START(menu->layers[2], 0, 0xA0, 0x14, 0, 0, 1);
+        PAUSE_LAYER_BACK(menu->layers[1], menu->bgBase[1], 160, 20, -120, 15, 1);
+        PAUSE_LAYER_START(menu->layers[2], 0, 160, 20, 0, 0, 1);
         if (GAME_FLAG(FLAG_MAP_BG0))
         {
-            PAUSE_LAYER_START(menu->layers[3], 0, 0xA0, 0x14, 0, 0, 1);
+            PAUSE_LAYER_START(menu->layers[3], 0, 160, 20, 0, 0, 1);
         }
         menu->slideSpeed = 1;
         menu->slidePhase = 0;

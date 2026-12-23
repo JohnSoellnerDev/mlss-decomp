@@ -335,9 +335,9 @@ struct OamNode *spin_mesh_emit_oam(struct SpinMesh *mesh, struct OamNode *oam, s
                 continue;
             x = (bx + cx) / 2 - face->half * 256;
             y = (by + cy) / 2 - face->half * 256;
-            x = DIV((x + pos.x - PIXELS(120)) * 256, pos.z) + 0x78;
-            y = DIV((y + pos.y - PIXELS(80)) * 256, pos.z) + 0x50;
-            if (x < -0x20 || y < -0x20 || x > 0x110 || y > 0xC0)
+            x = DIV((x + pos.x - PIXELS(120)) * 256, pos.z) + 120;
+            y = DIV((y + pos.y - PIXELS(80)) * 256, pos.z) + 80;
+            if (x < -0x20 || y < -0x20 || x > 0x110 || y > 192)
                 continue;
             s = face->half * pos.z / 16;
             AFFINE_PARAM(pa, s * dy2, area);

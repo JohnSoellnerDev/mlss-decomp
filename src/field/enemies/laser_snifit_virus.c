@@ -428,9 +428,9 @@ void virus_follow(struct Room *room, struct FieldObj *enemy, struct EnemySteps *
         bro = room_entry(room, broIndex);
         dx = bro->posX - enemy->posX;
         dy = bro->posY - enemy->posY;
-        dx = DIV(dx, 0x10);
-        dy = DIV(dy, 0x10);
-        distance = DIV(SQRT(dx * dx + dy * dy), 0x10);
+        dx = DIV(dx, 16);
+        dy = DIV(dy, 16);
+        distance = DIV(SQRT(dx * dx + dy * dy), 16);
         enemy->speedX = DIV(dx << 4, distance) / 2;
         enemy->speedY = DIV(dy << 4, distance) / 2;
         enemy->posX += enemy->speedX;

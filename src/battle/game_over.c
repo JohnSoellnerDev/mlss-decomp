@@ -52,7 +52,7 @@ void game_over_show_text(struct TaskNode *owner)
         menu = sprite_create(SPRITE_GAME_OVER, gSys.lang, 0, 1);
         gWorld->nameSign = menu;
         sprite_show(menu);
-        menu->x = 0x78;
+        menu->x = 120;
         menu->y = 0xFFF0; /* -16: just above the screen, game_over_text_falls brings it down */
         menu->depth = 0;
         menu->flags.hold = 1;
@@ -63,9 +63,9 @@ void game_over_show_text(struct TaskNode *owner)
             objMask = ~(gWorld->heroes[1]->body.sprite->palMask | heroMask | menuMask);
         else
             objMask = ~(heroMask | menuMask);
-        battle_fade_start(PALETTE_FADE_OUT, RGB_BLACK, 0x40, bgMask, objMask);
+        battle_fade_start(PALETTE_FADE_OUT, RGB_BLACK, 64, bgMask, objMask);
         hp_panels_close();
-        owner->timer = 0x10;
+        owner->timer = 16;
         owner->fn = game_over_wait_panels;
     }
 }
@@ -83,14 +83,14 @@ void game_over_text_falls(struct TaskNode *owner)
         struct Sprite *menu = gWorld->nameSign;
         s32 newY;
 
-        newY = (u16)menu->y + 0x10;
+        newY = (u16)menu->y + 16;
         menu->y = newY;
         if ((s16)newY > 0x5F)
         {
-            menu->y = 0x60;
+            menu->y = 96;
             menu->flags.hold = 0;
             menu->flags.mode = ANIM_HOLD_LAST;
-            owner->timer = 0x60;
+            owner->timer = 96;
             owner->fn = game_over_wipe_start;
             play_sound(SE_THUD, -1);
         }
@@ -127,7 +127,7 @@ void game_over_wipe_start(struct TaskNode *owner)
 void game_over_wipe_close(struct TaskNode *owner)
 {
     gWorld->screen.wipe->time.left = (u16)gWorld->screen.wipe->time.left - 1 - owner->step / 256;
-    owner->step += 0x19;
+    owner->step += 25;
     if (owner->timer != 0)
     {
         owner->timer--;
@@ -135,7 +135,7 @@ void game_over_wipe_close(struct TaskNode *owner)
     else
     {
         play_sound(gWorld->ko.hero ? SE_LUIGI_GAME_OVER : SE_MARIO_GAME_OVER, -1);
-        owner->timer = 0x28;
+        owner->timer = 40;
         owner->fn = game_over_wipe_pause;
     }
 }
@@ -152,7 +152,7 @@ void game_over_wipe_done(void *shape)
     gSys.objPalDirty = ALL_PALETTES;
     gSys.bgPalDirty = ALL_PALETTES;
     end = late_task_add(game_over_end, NULL);
-    end->timer = 0x20;
+    end->timer = 32;
 }
 
 void game_over_end(struct TaskNode *owner)
@@ -174,7 +174,7 @@ void game_over_wipe_finish(struct TaskNode *owner)
     struct WipeTime *time = &gWorld->screen.wipe->time;
 
     time->left = (u16)time->left - 1 - owner->step / 256;
-    owner->step += 0x19;
+    owner->step += 25;
     time = &gWorld->screen.wipe->time;
     if (time->left <= 0)
     {
@@ -205,7 +205,7 @@ void game_over_prepare_bg(struct TaskNode *owner)
     REG_BUF_BG2CNT |= 1;
     REG_BUF_BG3HOFS = REG_BUF_BG3VOFS = 0;
     MEM_FILL(0x11111111, BG_TILES(2, 0), 0x20);
-    owner->timer = 0x40;
+    owner->timer = 64;
     owner->step = 0;
     owner->fn = game_over_wipe_close;
 }
@@ -219,7 +219,7 @@ void game_over_wait_panels(struct TaskNode *owner)
     else if (((u32)gWorld->hpPanels[0] | (u32)gWorld->hpPanels[1]) == 0)
     {
         battle_fade_hold();
-        owner->timer = 0x20;
+        owner->timer = 32;
         owner->fn = game_over_text_falls;
     }
 }

@@ -250,8 +250,8 @@ void koopaling_whirl_move(struct Actor *obj)
         centerX = (obj->u.dx * (centerX & 0xFF)) / 0x80 + WHIRL_LEFT;
     else
         centerX = WHIRL_RIGHT - (obj->u.dx * ((centerX - 0x80) & 0xFF)) / 0x80;
-    obj->posX = (gCosineTable[angle] / 0x40) * WHIRL_RADIUS_X + PIXELS(centerX);
-    obj->posY = (gSineTable[angle] / 0x40) * WHIRL_RADIUS_Y + PIXELS(WHIRL_Y);
+    obj->posX = COSINE(angle) * WHIRL_RADIUS_X + PIXELS(centerX);
+    obj->posY = SINE(angle) * WHIRL_RADIUS_Y + PIXELS(WHIRL_Y);
     obj->spinPos += obj->dhStep;
 }
 
@@ -504,7 +504,7 @@ void wendy_ring_set_curve(struct Actor *obj, u32 speed, u32 peak)
     peak = (s16)height;
     PATH_SPAN(spanX, obj->targetX);
     PATH_SPAN(spanZ, obj->targetZ);
-    spanY = DIV(((toPeak * ((s32)peak - (s16)obj->targetY)) / 0x40) * toPeak, fromPeak * (fromPeak / 0x40));
+    spanY = DIV(((toPeak * ((s32)peak - (s16)obj->targetY)) / 64) * toPeak, fromPeak * (fromPeak / 64));
     len = SQRT(spanX * spanX + spanY * spanY + spanZ * spanZ);
     obj->motionStart = len != 0 ? DIV((speed << 6) + len / 2, len) : PATH_END;
     obj->flags.absTarget = 0;
@@ -544,7 +544,7 @@ void wendy_ring_threaten(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         PLAY(obj, WENDY_RING_STAYS_WIDE);
-        obj->timer = 0x20;
+        obj->timer = 32;
         obj->state = wendy_ring_rise;
     }
 }
@@ -553,7 +553,7 @@ void wendy_ring_wait_for_others(struct Actor *obj)
 {
     if (obj->part->enemyState == 0)
     {
-        obj->timer = 0x10;
+        obj->timer = 16;
         obj->state = wendy_ring_wait_for_wendy;
     }
 }
@@ -605,7 +605,7 @@ void larry_tennis_go_home(struct Actor *obj)
 {
     if (gWorld->blockingTasks == NULL)
     {
-        GO_HOME(obj, 0x400);
+        GO_HOME(obj, FIXED(4));
         PLAY(obj, KOOPALING_WALKS);
         obj->state = larry_tennis_end;
         play_sound(SE_ENEMY_WALK, -1);
@@ -674,7 +674,7 @@ s32 koopaling_whirl_on_touch(struct Actor *obj, struct Actor *partner, s32 face)
 
 void koopaling_whirl_go_home(struct Actor *obj)
 {
-    GO_HOME(obj, 0x300);
+    GO_HOME(obj, FIXED(3));
     obj->work.whirl.flags = 0;
     obj->state = koopaling_whirl_come_out;
 }
@@ -729,7 +729,7 @@ void wendy_rings_signal_end(struct Actor *obj)
 
 void wendy_rings_approach(struct Actor *obj)
 {
-    path_set_end(obj, 0x8A, 0x6C, 0, FIXED(1));
+    path_set_end(obj, 138, 108, 0, FIXED(1));
     path_set_speed(obj, FIXED(3.5));
     PLAY(obj, WENDY_WALKS);
     obj->state = wendy_rings_wind_up;
@@ -769,7 +769,7 @@ void koopaling_whirl_bro_waits(struct Actor *obj)
 
 void koopaling_whirl_break_off(struct Actor *obj)
 {
-    GO_HOME(obj, 0x300);
+    GO_HOME(obj, FIXED(3));
     PLAY(obj, KOOPALING_WALKS_BACK);
     obj->state = koopaling_whirl_break_off_end;
 }
@@ -815,7 +815,7 @@ void wendy_rings_go_home(struct Actor *obj)
 {
     if (obj->child == NULL)
     {
-        GO_HOME(obj, 0x400);
+        GO_HOME(obj, FIXED(4));
         PLAY(obj, WENDY_WALKS);
         obj->state = wendy_rings_end;
         play_sound(SE_ENEMY_WALK, -1);

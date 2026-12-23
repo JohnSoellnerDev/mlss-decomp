@@ -65,12 +65,11 @@ void old_cart_irq_vblank(void)
     {
         gOldCartGame->wavePhase += 2;
         gOldCartLines->waterLine =
-            ((gSineTable[(gOldCartGame->wavePhase / 2) & 0xFF] / 64) * 2 + PIXELS(gOldCartGame->waterLine)) >>
-            8;
+            (SINE(gOldCartGame->wavePhase / 2) * 2 + PIXELS(gOldCartGame->waterLine)) >> 8;
         phase = gOldCartGame->wavePhase;
         for (line = gOldCartLines->waterLine; line < SCREEN_HEIGHT; line++)
         {
-            gOldCartGame->waveOffsets[line] = (gCosineTable[phase & 0xFF] / 64) >> 8;
+            gOldCartGame->waveOffsets[line] = COSINE(phase) >> 8;
             phase++;
         }
     }
@@ -259,7 +258,7 @@ struct OldCartGame *old_cart_game_init(struct OldCartGame *game, u8 kind, const 
 
     CpuFastCopy(gCartDarknessMap, BG_MAP(18), 2 * BG_MAP_SIZE);
     gSys.bgPalDirty |= 0xFF;
-    for (j = 0; j < 0x40; j++)
+    for (j = 0; j < 64; j++)
         game->waterPalette[j] = palette_half(&gCartPalette[j]);
     game->light = NEW(old_cart_light_init(heap_new(sizeof(struct OldCartLight), 0, gHeapTagOldCartLight, 0)));
     gSys.oamSwap = 1;

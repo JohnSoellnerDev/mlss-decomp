@@ -171,14 +171,14 @@ void popple_steal_show_loot(struct Actor *obj)
         play_sound(SE_COMES_DOWN, -1);
         itemSprite =
             actor_spawn(obj->part, (u16)obj->work.args.spawnId, TO_PIXELS(obj->baseX) + 2,
-                        TO_PIXELS(obj->baseY) + 1, TO_PIXELS(obj->baseZ) + 0x27, obj->sprite->oam.flipX, 1);
+                        TO_PIXELS(obj->baseY) + 1, TO_PIXELS(obj->baseZ) + 39, obj->sprite->oam.flipX, 1);
         obj->child = itemSprite;
         itemSprite->flags.noShadow = 1;
         itemSprite->target = obj->target;
         itemSprite->drawGroup = 0xFF;
         PLAY(itemSprite, ONLY_ACTION);
     }
-    obj->timer = 0x30;
+    obj->timer = 48;
     obj->state = popple_steal_walk_home;
 }
 
@@ -284,7 +284,7 @@ void actor_toss_used_item(struct Actor *obj)
         heightSq = height * height;
         height += DIV(0x640, heightSq / 0x40 + 0x28);
         itemObj->arcHeight = height;
-        path_set_jump_speed(itemObj, 0x480);
+        path_set_jump_speed(itemObj, FIXED(4.5));
     }
     itemObj->state = used_item_fly;
 }
@@ -368,7 +368,7 @@ void popple_throw_item_release(struct Actor *obj)
             struct Actor *item;
 
             item = actor_spawn(data, (u16)obj->work.args.spawnId, TO_PIXELS(obj->baseX) - 0x14,
-                               TO_PIXELS(obj->baseY) - 1, TO_PIXELS(obj->baseZ) + 0x14, pose->oam.flipX, 1);
+                               TO_PIXELS(obj->baseY) - 1, TO_PIXELS(obj->baseZ) + 20, pose->oam.flipX, 1);
             obj->child = item;
             item->showFlags.shadow = 0;
             pass_hit_flags(item, obj);
@@ -441,7 +441,7 @@ void popple_rush_dash(struct Actor *obj)
         obj->motionStart = 0;
         start_motion(obj);
         PLAY(obj, POPPLE_RUSHES);
-        obj->timer = 0x30;
+        obj->timer = 48;
         obj->state = popple_rush_step_back;
     }
 }
@@ -552,7 +552,7 @@ void popple_steal_dash_end(struct Actor *obj)
     {
         PLAY(obj, POPPLE_SEARCHES_POCKETS);
         play_sound(SE_POPPLE_SEARCHES, -1);
-        obj->timer = 0x30;
+        obj->timer = 48;
         obj->state = popple_steal_step_back;
     }
 }

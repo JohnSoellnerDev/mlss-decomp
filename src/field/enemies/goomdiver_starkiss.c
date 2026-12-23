@@ -753,7 +753,7 @@ void cheep_cheep_start(struct Room *room, struct FieldObj *enemy)
     enemy_load_wander_raw(enemy);
     enemy->pivotZ = OBJ_Z(enemy);
     enemy->arcPos = 0;
-    timer = 0x10;
+    timer = 16;
     enemy->arcStep = timer;
     enemy->ai.timer = 0;
     enemy->ai.state = cheep_cheep_run;

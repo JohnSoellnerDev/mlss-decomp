@@ -73,7 +73,7 @@ void hint_scene_other_turns(struct TaskNode *owner)
         PLAY_SPRITE(&gWorld->slots[gWorld->brosCount + SLOT_MARIO]->body,
                     gWorld->brosCount ? LOOK_BACK_RIGHT : LOOK_FRONT,
                     gWorld->brosCount ? SPRITE_LUIGI_LOOK : SPRITE_MARIO_LOOK);
-        owner->timer = 0x10;
+        owner->timer = 16;
         enter_task_state(owner, hint_scene_other_asks);
     }
 }
@@ -135,7 +135,7 @@ void hint_scene_tell(struct TaskNode *owner)
         sprite_show(emote);
         EMOTE_OVER_BRO(emote, body)
         play_sound(SE_ADVANCE, -1);
-        owner->timer = 0x40;
+        owner->timer = 64;
         enter_task_state(owner, hint_scene_told);
     }
 }

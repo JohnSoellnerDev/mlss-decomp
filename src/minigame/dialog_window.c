@@ -183,7 +183,7 @@ struct DialogWindow *dialog_init(struct DialogWindow *win, u16 layer, u16 charBl
     win->palette = BG_PALETTE(palette);
     src = gTextPalettes;
     if (gSys.gbPlayer)
-        src += 0x20; /* the brighter one */
+        src += 32; /* the brighter one */
     CpuFastCopy(src, win->palette, 0x20);
     win->tilesBlock = heap_alloc_block(1, DIALOG_TILES_SIZE + 31, gHeapTagDialogTiles);
     if (win->tilesBlock == NULL)

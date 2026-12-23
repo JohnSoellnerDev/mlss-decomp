@@ -597,9 +597,9 @@ s32 lightning_stretch(struct Actor *obj)
     ofsH = endH - startH;
     for (node = ACTOR_NODE(obj), weight = 1; node != NULL; node = node->next, weight += 2)
     {
-        node->x = startX + DIV(ofsX * weight, 0x1A);
-        node->y = startY + DIV(ofsY * weight, 0x1A);
-        node->z = startH + DIV(ofsH * weight, 0x1A);
+        node->x = startX + DIV(ofsX * weight, 26);
+        node->y = startY + DIV(ofsY * weight, 26);
+        node->z = startH + DIV(ofsH * weight, 26);
         if (TO_PIXELS(node->x) < -8)
             node->x = PIXELS(256);
     }

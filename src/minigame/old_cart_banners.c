@@ -127,7 +127,7 @@ void old_cart_counter_update(struct OldCartCounter *counter)
         {
             counter->swingPhase++;
             x = counter->markerX;
-            x = x + (gCosineTable[counter->swingPhase] / 0x40) * 8;
+            x = x + COSINE(counter->swingPhase) * 8;
             counter->marker->x = x >> 8;
             counter->marker->y = counter->markerY >> 8;
         }
@@ -140,7 +140,7 @@ void old_cart_counter_update(struct OldCartCounter *counter)
     if ((s16)--(banner)->delay[i] <= 0 && (s16)(banner)->shown[i] == 0) \
     {                                                                   \
         (banner)->phase[i] += 4;                                        \
-        turn = gCosineTable[(banner)->phase[i] & 0xFF] / 64;            \
+        turn = COSINE((banner)->phase[i]);                              \
         if (turn != 0)                                                  \
             width = turn;                                               \
         else                                                            \

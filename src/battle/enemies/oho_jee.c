@@ -109,10 +109,10 @@ void oho_jee_circle_run(struct Actor *obj)
     }
 
     if (obj->u.dx != 0)
-        obj->posX = (gCosineTable[(u8)obj->targetZ] / 0x40) * obj->targetX + PIXELS(80);
+        obj->posX = COSINE((u8)obj->targetZ) * obj->targetX + PIXELS(80);
     else
-        obj->posX = (gCosineTable[(u8)obj->targetZ] / 0x40) * obj->targetX + PIXELS(48);
-    obj->posY = (gSineTable[(u8)obj->targetZ] / 0x40) * obj->targetY + PIXELS(108);
+        obj->posX = COSINE((u8)obj->targetZ) * obj->targetX + PIXELS(48);
+    obj->posY = SINE((u8)obj->targetZ) * obj->targetY + PIXELS(108);
 
     obj->targetZ += obj->work.sway.speed;
     limit = PIXELS(obj->work.sway.count);
@@ -123,7 +123,7 @@ void oho_jee_circle_run(struct Actor *obj)
         else
             obj->posX = PIXELS(88);
         obj->posY = PIXELS(108);
-        obj->timer = 0x2D;
+        obj->timer = 45;
         obj->state = oho_jee_circle_end;
     }
 }
@@ -210,7 +210,7 @@ void oho_jee_round_side_4(struct Actor *obj)
         }
         else
         {
-            obj->timer = 0x2D;
+            obj->timer = 45;
             obj->state = oho_jee_round_end;
         }
     }

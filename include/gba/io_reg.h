@@ -173,7 +173,7 @@
 #define REG_WAVE_RAM0 (*(vu32 *)(REG_ADDR_WAVE_RAM + 0x0))
 #define REG_WAVE_RAM1 (*(vu32 *)(REG_ADDR_WAVE_RAM + 0x4))
 #define REG_WAVE_RAM2 (*(vu32 *)(REG_ADDR_WAVE_RAM + 0x8))
-#define REG_WAVE_RAM3 (*(vu32 *)(REG_ADDR_WAVE_RAM + 0xC))
+#define REG_WAVE_RAM3 (*(vu32 *)(REG_ADDR_WAVE_RAM + 12))
 // The registers of the four Game Boy channels as bytes, with their Game Boy names (NRxy)
 #define REG_NR10 (*(vu8 *)(REG_BASE + 0x060)) // channel 1: sweep
 #define REG_NR11 (*(vu8 *)(REG_BASE + 0x062)) // duty cycle and length
