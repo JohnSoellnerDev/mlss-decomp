@@ -67,9 +67,7 @@ void blooper_rise_and_sink(struct Room *room, struct FieldObj *enemy, struct Ene
     }
     else
     {
-        if (enemy->sprite->flags.bits.animDone)
-            enemy->state = OBJ_STATE_STILL;
-        enemy->zOffset -= enemy->moveStepZ;
+        ENEMY_SINK(enemy);
         if (enemy->zOffset <= enemy->moveDestZ)
         {
             enemy->zOffset = enemy->moveDestZ;
@@ -133,9 +131,7 @@ void blooper_chase(struct Room *room, struct FieldObj *enemy, struct EnemySteps 
     }
     else
     {
-        if (enemy->sprite->flags.bits.animDone)
-            enemy->state = OBJ_STATE_STILL;
-        enemy->zOffset -= enemy->moveStepZ;
+        ENEMY_SINK(enemy);
         if (enemy->zOffset <= enemy->moveDestZ)
         {
             enemy->zOffset = enemy->moveDestZ;

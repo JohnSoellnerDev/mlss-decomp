@@ -298,6 +298,14 @@ void sharpea_start_rush(struct Room *room, struct FieldObj *enemy, struct EnemyS
         (body)->boxDepth = (depth);              \
     }
 
+/* Goes down by moveStepZ; the animation is held once it has run. */
+#define ENEMY_SINK(enemy)                         \
+    {                                             \
+        if ((enemy)->sprite->flags.bits.animDone) \
+            (enemy)->state = OBJ_STATE_STILL;     \
+        (enemy)->zOffset -= (enemy)->moveStepZ;   \
+    }
+
 /* The place the enemy returns to is where it is now. `ai` is its FieldObj.ai. */
 #define ENEMY_SET_HOME(enemy, ai)             \
     {                                         \

@@ -1026,11 +1026,7 @@ void hidden_blooper_drop_on_way_home(struct Room *room, struct FieldObj *enemy, 
 
 void hidden_blooper_drop(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
-    if (enemy->sprite->flags.bits.animDone)
-    {
-        enemy->state = OBJ_STATE_STILL;
-    }
-    enemy->zOffset -= enemy->moveStepZ;
+    ENEMY_SINK(enemy);
     if (!HIT_TILE_Z(enemy) && OBJ_Z(enemy) > enemy->moveDestZ)
     {
         return;
@@ -1092,9 +1088,7 @@ void drifter_sink(struct Room *room, struct FieldObj *enemy, struct EnemySteps *
 {
     s16 unusedBox[BOX_SIZE];
 
-    if (enemy->sprite->flags.bits.animDone)
-        enemy->state = OBJ_STATE_STILL;
-    enemy->zOffset -= enemy->moveStepZ;
+    ENEMY_SINK(enemy);
     if (HIT_TILE_Z(enemy))
     {
         if (drifter_bro_in_reach(room, enemy))
@@ -1159,11 +1153,7 @@ void drifter_drop_low_unused(struct Room *room, struct FieldObj *enemy, struct E
     s16 box[BOX_SIZE];
     u8 broIndex;
 
-    if (enemy->sprite->flags.bits.animDone)
-    {
-        enemy->state = OBJ_STATE_STILL;
-    }
-    enemy->zOffset -= enemy->moveStepZ;
+    ENEMY_SINK(enemy);
     if (HIT_TILE_Z(enemy))
     {
         if (enemy->ai.broInReach && (enemy->ai.chasesBro && room_find_able_bro(room, &broIndex)))
