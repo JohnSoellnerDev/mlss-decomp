@@ -15,7 +15,33 @@
 
 #define SE_CHEEP_DASH 0xD8
 
-/* The numbers of the leap: [0] Cheep Cheep, [1] Puffer-Cheep */
+/* work.pick.variant */
+enum CheepKind
+{
+    CHEEP_CHEEP = 0,
+    PUFFER_CHEEP = 1
+};
+
+/* Actions of both: the same strokes of the fins at different speeds */
+enum CheepAction
+{
+    CHEEP_DIVES = 2,
+    CHEEP_SWIMS = 3,
+    CHEEP_WINDS_UP = 4,
+    CHEEP_TAKES_OFF = 5,
+    CHEEP_LEAPS = 6,
+    CHEEP_FALLS_BACK = 7
+};
+
+enum CheepEffect
+{
+    EFFECT_CHEEP_CHEEP_DIVES = 0x1254, /* bubbles */
+    EFFECT_CHEEP_CHEEP_TRAIL = 0x125C, /* one bubble */
+    EFFECT_PUFFER_CHEEP_DIVES = 0x126C,
+    EFFECT_PUFFER_CHEEP_TRAIL = 0x1274
+};
+
+/* The numbers of the leap by enum CheepKind */
 struct CheepLeapParams
 {
     s32 dx; /* where it swims to, in pixels from the hero */
@@ -37,10 +63,10 @@ void cheep_spawn_trail(struct Actor *obj)
     if (++obj->work.pick.frame >= obj->work.pick.duration)
     {
         obj->work.pick.frame = 0;
-        if (obj->work.pick.variant == 0)
-            effect_spawn_at(0x125C, BASE_PX(obj), obj);
+        if (obj->work.pick.variant == CHEEP_CHEEP)
+            effect_spawn_at(EFFECT_CHEEP_CHEEP_TRAIL, BASE_PX(obj), obj);
         else
-            effect_spawn_at(0x1274, BASE_PX(obj), obj);
+            effect_spawn_at(EFFECT_PUFFER_CHEEP_TRAIL, BASE_PX(obj), obj);
     }
 }
 
@@ -48,15 +74,15 @@ void cheep_leap_dive(struct Actor *obj)
 {
     if (is_unpacking() == 0)
     {
-        sprite_set_action(obj, 2, 0, 0);
-        if (obj->work.pick.variant == 0)
+        sprite_set_action(obj, CHEEP_DIVES, 0, 0);
+        if (obj->work.pick.variant == CHEEP_CHEEP)
         {
-            effect_spawn_at(0x1254, BASE_PX(obj), obj);
+            effect_spawn_at(EFFECT_CHEEP_CHEEP_DIVES, BASE_PX(obj), obj);
             play_sound(SE_WIND_UP, -1);
         }
         else
         {
-            effect_spawn_at(0x126C, BASE_PX(obj), obj);
+            effect_spawn_at(EFFECT_PUFFER_CHEEP_DIVES, BASE_PX(obj), obj);
             play_sound(SE_WIND_UP, -1);
         }
         obj->state = cheep_leap_swim;
@@ -73,10 +99,10 @@ void cheep_leap_swim(struct Actor *obj)
                 obj->target->part->homeY + PIXELS(gCheepLeapParams[variant].dy),
                 obj->target->part->homeZ + PIXELS(gCheepLeapParams[variant].dh),
                 gCheepLeapParams[variant].speed);
-        sprite_set_action(obj, 3, 0, 0);
+        sprite_set_action(obj, CHEEP_SWIMS, 0, 0);
         obj->work.pick.frame = 0;
         obj->work.pick.duration = gCheepLeapParams[variant].trailWait;
-        if (obj->work.pick.variant == 0)
+        if (obj->work.pick.variant == CHEEP_CHEEP)
             play_sound(SE_CHEEP_DASH, -1);
         else
             play_sound(SE_ENEMY_SWIM, -1);
@@ -100,7 +126,7 @@ void cheep_leap_jump(struct Actor *obj)
         obj->motionStart = 0;
         start_motion(obj);
         contact_list_add_enemy(obj);
-        sprite_set_action(obj, 6, 0, 0);
+        sprite_set_action(obj, CHEEP_LEAPS, 0, 0);
         obj->state = cheep_leap_top;
     }
 }
@@ -122,12 +148,12 @@ void cheep_leap_arrive(struct Actor *obj)
     cheep_spawn_trail(obj);
     if (obj->motionLeft == 0)
     {
-        s32 paramIdx;
+        s32 variant;
 
-        sprite_set_action(obj, 4, 0, 0);
-        paramIdx = obj->work.pick.variant;
-        obj->timer = gCheepLeapParams[paramIdx].windUp;
-        if (obj->work.pick.variant == 0)
+        sprite_set_action(obj, CHEEP_WINDS_UP, 0, 0);
+        variant = obj->work.pick.variant;
+        obj->timer = gCheepLeapParams[variant].windUp;
+        if (obj->work.pick.variant == CHEEP_CHEEP)
         {
             sound_stop_song(SE_CHEEP_DASH);
             play_sound(SE_WIND_UP, -1);
@@ -144,7 +170,7 @@ void cheep_leap_arrive(struct Actor *obj)
 /* The Puffer-Cheep does the same with its own numbers. */
 s32 puffer_cheep_leap(struct Actor *obj)
 {
-    obj->work.pick.variant = 1;
+    obj->work.pick.variant = PUFFER_CHEEP;
     obj->state = cheep_leap_dive;
     return 1;
 }
@@ -152,7 +178,7 @@ s32 puffer_cheep_leap(struct Actor *obj)
 /* The Cheep Cheep's attack: dives, swims to the hero and leaps up from below. */
 s32 cheep_cheep_leap(struct Actor *obj)
 {
-    obj->work.pick.variant = 0;
+    obj->work.pick.variant = CHEEP_CHEEP;
     obj->state = cheep_leap_dive;
     return 1;
 }
@@ -162,7 +188,7 @@ void cheep_leap_fall_back(struct Actor *obj)
     cheep_spawn_trail(obj);
     if (--obj->timer <= 0)
     {
-        sprite_set_action(obj, 7, 0, 0);
+        sprite_set_action(obj, CHEEP_FALLS_BACK, 0, 0);
         obj->state = enemy_go_home_when_there;
     }
 }
@@ -172,7 +198,7 @@ void cheep_leap_wind_up(struct Actor *obj)
     cheep_spawn_trail(obj);
     if (obj->sprite->flags.animDone && --obj->timer <= 0)
     {
-        sprite_set_action(obj, 5, 0, 0);
+        sprite_set_action(obj, CHEEP_TAKES_OFF, 0, 0);
         obj->state = cheep_leap_jump;
     }
 }

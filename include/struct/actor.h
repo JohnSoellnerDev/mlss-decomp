@@ -338,6 +338,19 @@ union ActorWork
         s32 dustTimer;
     } punch;
 
+    /* a Boo, and one of its afterimages */
+    struct
+    {
+        s32 unused[3];
+        s32 curve; /* of its height, never negative */
+    } swoop;
+
+    struct
+    {
+        s32 unused[3];
+        s32 ends; /* a bro has jumped on the Boo: it does not go on */
+    } afterimage;
+
     /* a hand of Cackletta's soul (or its heart, which hands the first three on) */
     struct
     {

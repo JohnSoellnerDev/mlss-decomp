@@ -10,6 +10,7 @@ enum PoppleAction
 {
     POPPLE_STANDS = 0,
     POPPLE_WALKS = 2,
+    POPPLE_DASH_AIMS_AT_MARIO = 3, /* before popple_dash, his back to the heroes */
     POPPLE_AIMS_AT_MARIO = 4, /* runs on the spot */
     POPPLE_AIMS_AT_LUIGI = 6, /* the same with his face turned to him */
     POPPLE_DASHES = 7,
@@ -23,6 +24,28 @@ enum PoppleAction
     POPPLE_RUSH_AIMS_AT_LUIGI = 17,
     POPPLE_RUSHES = 18,
     POPPLE_FINDS_NOTHING = 19, /* his grin fades */
+    POPPLE_WALKS_AWAY = 21, /* turned away from the heroes */
+    POPPLE_STANDS_TURNED_AWAY = 22,
+    POPPLE_DASHES_GRINNING = 23, /* with his arms stretched out */
+    POPPLE_FUMES = 24,
+    POPPLE_HAMMER_JUMPS = 25, /* with a big hammer, as in the next ones */
+    POPPLE_HAMMER_LIFTS = 26, /* high above his head */
+    POPPLE_HAMMER_RUNS = 27,
+    POPPLE_HAMMER_RAISES = 28,
+    POPPLE_HAMMER_WINDS_UP = 29,
+    POPPLE_HAMMER_STRIKES = 30,
+    POPPLE_HAMMER_STEPS_BACK = 31,
+    POPPLE_WALKS_HOME = 32,
+    POPPLE_DASH_AIMS_AT_LUIGI = 33,
+    POPPLE_FETCHES_BAG = 35, /* walks off the screen */
+    POPPLE_BAG_DRAGS = 36,
+    POPPLE_BAG_SEARCHES = 37,
+    POPPLE_BAG_THROWS = 38, /* what he has found in it */
+    POPPLE_BAG_WAITS = 39,
+    POPPLE_BAG_DRAGS_HOME = 40,
+    POPPLE_BAG_GRINS = 41,
+    POPPLE_BAG_FUMES = 42,
+    POPPLE_BAG_KNOCKS_AWAY = 43,
     POPPLE_BECKONS = 47, /* waves Rookie nearer */
     POPPLE_WAITS_FOR_ROOKIE = 48 /* turned to him */
 };

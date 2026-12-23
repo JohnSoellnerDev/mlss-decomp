@@ -11,36 +11,71 @@
 #include "effect/battle_effects.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
+#include "struct/actor_touch_flags.h"
 #include "struct/battle_sound.h"
 #include "struct/sprite.h"
 #include "system/ram_routines.h"
 #include "system/sound.h"
 
-/* The Boo with what it has taken from a bro, and its afterimage */
-#define SPRITE_BOO_CARRYING 0x4136
-#define SPRITE_BOO_AFTERIMAGE 0x4137
+enum BooAction
+{
+    BOO_IS_HIT = 1,
+    BOO_GETS_READY = 2,
+    BOO_FLIES = 3,
+    BOO_AIMS_AT_MARIO = 4, /* grins at him */
+    BOO_SWOOPS = 5, /* its tongue out */
+    BOO_VANISHES_MARIO = 14,
+    BOO_VANISHES_LUIGI = 15,
+    BOO_APPEARS = 16,
+    BOO_THREATENS = 17, /* bigger than before */
+    BOO_BITES = 18,
+    BOO_AIMS_AT_LUIGI = 21
+};
+
+enum BooSprite
+{
+    SPRITE_BOO_CARRYING = 0x4136, /* with the command block it has taken from a bro */
+    SPRITE_BOO_AFTERIMAGE = 0x4137
+};
+
+/* Actions of SPRITE_BOO_CARRYING: four each, for the block of jump, hammer, hand and items (in the order of
+ * STATUS_NO_*) */
+enum BooCarryingAction
+{
+    BOO_CARRIES_BLOCK = 0,
+    BOO_SHOWS_BLOCK = 4 /* at home, until it disappears */
+};
+
+/* Actions of SPRITE_BOO_AFTERIMAGE */
+enum BooAfterimageAction
+{
+    BOO_IMAGE_SWOOPS = 0,
+    BOO_IMAGE_CARRIES_BLOCK = 2 /* four */
+};
+
+/* The map shakes. */
+#define EFFECT_BOO_APPEARS 0x219E
 
 #define SE_BOO_SWOOP 0x8A
-#define SE_BOO_STEAL 0xA3
 #define AFTERIMAGE_INTERVAL 3 /* frames */
 
 /* Sets how fast the height grows on a parabola: made positive, at least 2 */
-#define SET_ARC_CURVE(obj, value)                    \
-    {                                                \
-        s32 curve = value;                           \
-        s32 *arcCurve = &(obj)->work.entrance.curve; \
-                                                     \
-        if (curve <= 1)                              \
-        {                                            \
-            if (curve < 0)                           \
-                curve = -curve;                      \
-            else                                     \
-                curve = 2;                           \
-        }                                            \
-        *arcCurve = curve;                           \
+#define SET_ARC_CURVE(obj, value)                 \
+    {                                             \
+        s32 curve = value;                        \
+        s32 *arcCurve = &(obj)->work.swoop.curve; \
+                                                  \
+        if (curve <= 1)                           \
+        {                                         \
+            if (curve < 0)                        \
+                curve = -curve;                   \
+            else                                  \
+                curve = 2;                        \
+        }                                         \
+        *arcCurve = curve;                        \
     }
 
-/* Works the flight to (120, 108) at height 64 out: work.entrance.curve is the curve of its height, dh the
+/* Works the flight to (120, 108) at height 64 out: work.swoop.curve is the curve of its height, dh the
  * frames it takes. */
 void boo_swoop_fly_up(struct Actor *obj)
 {
@@ -51,7 +86,7 @@ void boo_swoop_fly_up(struct Actor *obj)
 
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, 3, 0, 0);
+        sprite_set_action(obj, BOO_FLIES, 0, 0);
         obj->targetX = PIXELS(120);
         obj->targetY = PIXELS(108);
         obj->targetZ = PIXELS(64);
@@ -71,18 +106,18 @@ void boo_swoop_fly_up(struct Actor *obj)
 
 void boo_swoop_rise(struct Actor *obj)
 {
-    s32 ownerKind;
+    s32 hero; /* 1 Mario, 2 Luigi */
     s32 action;
 
     obj->posX = PIXELS(obj->u.dx * obj->timer) / obj->dh + obj->part->homeX;
     obj->posY = PIXELS(obj->dy * obj->timer) / obj->dh + obj->part->homeY;
-    obj->posZ = (obj->timer * obj->timer) * obj->work.entrance.curve + obj->part->homeZ;
+    obj->posZ = (obj->timer * obj->timer) * obj->work.swoop.curve + obj->part->homeZ;
     if (++obj->timer > obj->dh)
     {
-        ownerKind = -obj->target->part->id;
-        action = 4;
-        if (ownerKind != 1)
-            action = 0x15;
+        hero = -obj->target->part->id;
+        action = BOO_AIMS_AT_MARIO;
+        if (hero != -PART_ID_MARIO)
+            action = BOO_AIMS_AT_LUIGI;
         sprite_set_action(obj, action, 0, 0);
         obj->posX = obj->targetX;
         obj->posY = obj->targetY;
@@ -123,11 +158,11 @@ void boo_swoop_hover(struct Actor *obj)
         obj->dh = steps;
         obj->dhStep = 0;
         obj->timer = 0x100;
-        sprite_set_action(obj, 5, 0, 0);
+        sprite_set_action(obj, BOO_SWOOPS, 0, 0);
         contact_list_add_enemy(obj);
-        obj->handlers[0] = boo_swoop_on_bro;
-        obj->handlers[1] = boo_swoop_on_jump;
-        obj->arcHeight = 3;
+        obj->handlers[CONTACT_BODY] = boo_swoop_on_bro;
+        obj->handlers[CONTACT_JUMP] = boo_swoop_on_jump;
+        obj->arcHeight = AFTERIMAGE_INTERVAL; /* frames to the next afterimage */
         obj->imagesLeft = 4;
         obj->state = boo_swoop_fly;
         sound_stop_song(SE_WIND_UP);
@@ -140,7 +175,7 @@ void boo_swoop_hover(struct Actor *obj)
 void boo_swoop_fly(struct Actor *obj)
 {
     struct Actor *trail;
-    struct Sprite *rec;
+    struct Sprite *sprite;
     s32 dist;
     s32 fromApex;
     s32 anim;
@@ -153,14 +188,14 @@ void boo_swoop_fly(struct Actor *obj)
         {
             trail = actor_spawn_child(obj, SPRITE_BOO_AFTERIMAGE, NULL);
             trail->flags.noShadow = 1;
-            trail->work.vars[3] = 0;
+            trail->work.afterimage.ends = 0;
             trail->drawDepth = obj->drawDepth + 1;
             /* the afterimage copies the pose the flyer is showing */
-            rec = obj->sprite;
-            if (SPRITE_ID(rec) == SPRITE_BOO_CARRYING)
-                anim = rec->anim + 2;
+            sprite = obj->sprite;
+            if (SPRITE_ID(sprite) == SPRITE_BOO_CARRYING)
+                anim = sprite->anim + BOO_IMAGE_CARRIES_BLOCK;
             else
-                anim = 0;
+                anim = BOO_IMAGE_SWOOPS;
             sprite_set_action(trail, anim, 0, 0);
             trail->sprite->frame = obj->sprite->frame;
             trail->sprite->flags.hold = 1;
@@ -176,7 +211,7 @@ void boo_swoop_fly(struct Actor *obj)
     obj->posY = (obj->dy * *progress) / *apex + obj->vy;
     fromApex = *progress / 0x100 - *apex;
     dist = fromApex * fromApex;
-    obj->posZ = obj->work.entrance.curve * dist;
+    obj->posZ = obj->work.swoop.curve * dist;
     obj->timer += 20;
     *progress += obj->timer;
     dist = *progress / 0x100;
@@ -225,8 +260,7 @@ void boo_swoop_fly_home(struct Actor *obj)
 
     obj->posX = PIXELS(obj->u.dx * obj->timer) / obj->dh + obj->targetX;
     obj->posY = PIXELS(obj->dy * obj->timer) / obj->dh + obj->targetY;
-    obj->posZ =
-        ((obj->timer - obj->dh) * (obj->timer - obj->dh)) * obj->work.entrance.curve + obj->part->homeZ;
+    obj->posZ = ((obj->timer - obj->dh) * (obj->timer - obj->dh)) * obj->work.swoop.curve + obj->part->homeZ;
     if (++obj->timer > obj->dh)
     {
         part = obj->part;
@@ -241,9 +275,9 @@ void boo_swoop_fly_home(struct Actor *obj)
         obj->posZ = z;
         if (part->enemyState != 0)
         {
-            PLAY_ONCE(obj, obj->sprite->anim + 4);
+            PLAY_ONCE(obj, obj->sprite->anim + BOO_SHOWS_BLOCK);
             obj->state = boo_swoop_end;
-            sound_stop_song(SE_BOO_STEAL);
+            sound_stop_song(SE_COMES_DOWN);
         }
         else
         {
@@ -266,7 +300,7 @@ void boo_afterimage_step(struct Actor *obj)
     if (!path_advance(obj))
     {
         flyer = &obj->part->body;
-        if (obj->work.vars[3] == 0 && flyer->posX < flyer->part->homeX)
+        if (obj->work.afterimage.ends == 0 && flyer->posX < flyer->part->homeX)
         {
             x = flyer->posX;
             obj->baseX = x;
@@ -280,9 +314,9 @@ void boo_afterimage_step(struct Actor *obj)
             obj->drawDepth = obj->part->body.drawDepth + 1; /* the flyer's timer + 1 */
             /* copy the pose the flyer is showing */
             if (SPRITE_ID(flyer->sprite) == SPRITE_BOO_CARRYING)
-                anim = flyer->sprite->anim + 2;
+                anim = flyer->sprite->anim + BOO_IMAGE_CARRIES_BLOCK;
             else
-                anim = 0;
+                anim = BOO_IMAGE_SWOOPS;
             sprite_set_action(obj, anim, 0, 0);
             obj->sprite->frame = flyer->sprite->frame;
             obj->sprite->flags.hold = 1;
@@ -315,7 +349,7 @@ s32 boo_swoop_on_bro(struct Actor *obj, struct Actor *partner, s32 kind)
             action++;
         sprite_set_action(obj, action, SPRITE_BOO_CARRYING, 0);
         obj->part->enemyState = 1;
-        play_sound(SE_BOO_STEAL, -1);
+        play_sound(SE_COMES_DOWN, -1);
     }
     return 0;
 }
@@ -330,7 +364,7 @@ s32 boo_swoop_on_jump(struct Actor *obj, struct Actor *partner, s32 kind)
     if (result == 0)
     {
         for (node = obj->child; node != NULL; node = node->child)
-            node->work.vars[3] = 1;
+            node->work.afterimage.ends = 1;
         obj->state = boo_fall;
         sound_stop_song(SE_WHIRR);
         result = 0;
@@ -364,7 +398,7 @@ u32 boo_swoop_start(struct Actor *obj)
 
 void boo_ambush_vanish(struct Actor *obj)
 {
-    PLAY_ONCE(obj, -obj->target->part->id + 0xD);
+    PLAY_ONCE(obj, -obj->target->part->id + (BOO_VANISHES_MARIO + PART_ID_MARIO));
     play_sound(SE_VANISH, -1);
     obj->state = boo_ambush_hide;
 }
@@ -383,7 +417,7 @@ void boo_fall(struct Actor *obj)
 
 void boo_swoop_prepare(struct Actor *obj)
 {
-    PLAY_ONCE(obj, 2);
+    PLAY_ONCE(obj, BOO_GETS_READY);
     obj->part->enemyState = 0;
     obj->state = boo_swoop_fly_up;
 }
@@ -407,16 +441,14 @@ void boo_ambush_hide(struct Actor *obj)
 
 void boo_ambush_appear(struct Actor *obj)
 {
-    u8 busy = path_advance(obj);
-
-    if (busy == 0)
+    if (!path_advance(obj))
     {
-        sprite_set_action(obj, 0x10, 0, 0);
+        sprite_set_action(obj, BOO_APPEARS, 0, 0);
         sprite_show(obj->sprite);
         obj->sprite->flags.mode = ANIM_HOLD_LAST;
-        effect_spawn_at(0x219E, 0, 0, 0, (struct Actor *)(u32)busy);
+        effect_spawn_at(EFFECT_BOO_APPEARS, 0, 0, 0, NULL);
         contact_list_add_enemy(obj);
-        obj->handlers[2] = boo_ambush_on_hammer;
+        obj->handlers[CONTACT_HAMMER] = boo_ambush_on_hammer;
         play_sound(SE_APPARITION, -1);
         obj->state = boo_ambush_wind_up;
     }
@@ -424,13 +456,13 @@ void boo_ambush_appear(struct Actor *obj)
 
 s32 boo_ambush_on_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 slot = enemy_hit_by_hammer(obj, partner, kind);
+    u32 missed = enemy_hit_by_hammer(obj, partner, kind);
 
-    if (slot != 0)
-        return slot;
+    if (missed != 0)
+        return missed;
     path_set_speed(obj, 0x300);
-    sprite_set_action(obj, 1, 0, 0);
-    obj->motionLeft = slot;
+    sprite_set_action(obj, BOO_IS_HIT, 0, 0);
+    obj->motionLeft = missed;
     return 0;
 }
 
@@ -438,7 +470,7 @@ void boo_ambush_wind_up(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, 0x11, 0, 0);
+        sprite_set_action(obj, BOO_THREATENS, 0, 0);
         path_set_frames(obj, 0x10);
         obj->drawDepth = obj->target->drawDepth + 1;
         sound_stop_song(SE_APPARITION);
@@ -452,7 +484,7 @@ void boo_ambush_dash(struct Actor *obj)
     {
         path_set_end(obj, -0x20, TO_PIXELS(obj->baseY), TO_PIXELS(obj->baseZ), 0x100);
         path_set_speed(obj, 0x200);
-        PLAY_ONCE(obj, 0x12);
+        PLAY_ONCE(obj, BOO_BITES);
         play_sound(SE_ENEMY_STRIKE, -1);
         obj->state = boo_ambush_come_back;
     }
@@ -476,7 +508,7 @@ void boo_ambush_come_back(struct Actor *obj)
         targetZ = part->homeZ;
         obj->posZ = targetZ;
         obj->baseZ = targetZ;
-        sprite_set_action(obj, 3, 0, 0);
+        sprite_set_action(obj, BOO_FLIES, 0, 0);
         path_set_end(obj, HOME_PX(part), 0x100);
         path_set_speed(obj, 0x300);
         sound_stop_song(SE_ENEMY_STRIKE);
