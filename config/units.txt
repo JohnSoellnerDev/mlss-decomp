@@ -4,7 +4,13 @@
 080003A4 08000534 system/multi_link_irq
 08000534 0800063C system/decompress
 0800063C 08000850 system/unpack_task
+08000850 08000914 gfx/oam_nodes
+08000914 08000AF0 gfx/canvas_routines
 08000AF0 08000B70 system/table_copies
+08000B70 08000F9C gfx/tile_shapes
+08000F9C 08001010 script/script_bits
+08001010 08001AF8 gfx/tile_draw
+08001AF8 08001DF8 gfx/palette_blend
 08017A00 0801822C system/main
 0801822C 080187BC system/dma_queue
 080187BC 08018BD4 system/hardware
