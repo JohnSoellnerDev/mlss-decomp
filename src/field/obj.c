@@ -25,12 +25,6 @@
 #include "struct/vtable.h"
 #include "system/unpack.h"
 
-/* The word of the bit fields active, shadowKind and visible */
-#define OBJ_FLAGS(obj) (*(u32 *)&FIELD_OBJ_BYTE(obj, 0x20C))
-#define OBJ_FLAG_ACTIVE (1 << 0)
-#define OBJ_SHADOW_KIND (7 << 15)
-#define OBJ_FLAG_VISIBLE (1 << 25)
-
 /* FieldObj.dir as obj_resolve_contacts reads it: from a halfword */
 struct DirHalf
 {
@@ -657,20 +651,20 @@ void obj_update_priority(struct FieldObj *obj)
  * stands on. Returns the next free OAM node. */
 struct OamNode *obj_emit_shadow(struct FieldObj *obj, struct OamNode *node, struct FieldObj **list)
 {
-    u32 flags = OBJ_FLAGS(obj);
     s16 height;
     struct Sprite *below;
     s32 prio;
 
-    if ((flags & (OBJ_FLAG_ACTIVE | OBJ_FLAG_VISIBLE)) != (OBJ_FLAG_ACTIVE | OBJ_FLAG_VISIBLE) ||
-        obj->disabled)
+    if (!obj->active || !obj->visible || obj->disabled)
         return node;
 
-    if ((flags & OBJ_SHADOW_KIND) && obj->hasShadow &&
+    if (obj->shadowKind != SHADOW_NONE && obj->hasShadow &&
         ((obj->shadowOnGround && obj->zOffset >= 0) ||
          (obj->zOffset > 0 && (obj->shadowKind > SHADOW_LARGE || obj->standingOn == -1))))
     {
-        switch (obj->shadowKind)
+        u32 kind = obj->shadowKind;
+
+        switch (kind)
         {
         case SHADOW_SMALL:
         case SHADOW_LARGE:
@@ -681,7 +675,7 @@ struct OamNode *obj_emit_shadow(struct FieldObj *obj, struct OamNode *node, stru
                 obj->shadow = SHADOW_PIC_SMALL + 1;
             else
                 obj->shadow = SHADOW_PIC_SMALL + 2;
-            if ((OBJ_FLAGS(obj) & OBJ_SHADOW_KIND) == SHADOW_LARGE << 15)
+            if (obj->shadowKind == SHADOW_LARGE)
                 obj->shadow += SHADOW_PIC_LARGE - SHADOW_PIC_SMALL;
             break;
         case SHADOW_SMALL_FIXED:

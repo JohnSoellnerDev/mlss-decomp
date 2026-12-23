@@ -49,14 +49,13 @@ enum ObjContact /* FieldObj.objContact, FieldObjBro.contact */
     OBJ_BELOW = 2, /* it stands on it */
 };
 
-enum ShadowKind /* FieldObj.shadowKind */
-{
-    SHADOW_NONE,
-    SHADOW_SMALL,
-    SHADOW_LARGE,
-    SHADOW_SMALL_FIXED, /* the same at every height */
-    SHADOW_LARGE_FIXED,
-};
+/* FieldObj.shadowKind. Unsigned like the field: compared with a signed number the field is shifted out of its
+ * word first (docs/matching.md). */
+#define SHADOW_NONE 0u
+#define SHADOW_SMALL 1u
+#define SHADOW_LARGE 2u
+#define SHADOW_SMALL_FIXED 3u /* the same at every height */
+#define SHADOW_LARGE_FIXED 4u
 
 enum TileContact /* FieldObj.tileContact */
 {
@@ -565,7 +564,7 @@ struct FieldObj
     u8 autoPriority : 1; /* the sprite priority follows the map cell (obj_update_priority) */
     u8 airborne : 1; /* keeps its height when the floor below it changes */
     u8 followsFloor : 1; /* stands on the floor and falls to it; moves ignore the height */
-    enum ShadowKind shadowKind : 3;
+    unsigned shadowKind : 3; /* SHADOW_... */
     /* 0x20E */
     u32 activeOffscreen : 1; /* goes on moving when it is off the screen */
     u8 type : 3; /* enum FieldObjType */
@@ -794,9 +793,10 @@ static inline u32 obj_on_upper_floor(struct FieldObj *obj)
     return obj->onUpperFloor;
 }
 
-static inline u32 bro_leads(struct FieldObj *bro)
+/* Walks behind the other one */
+static inline bool bro_is_behind(struct FieldObj *bro)
 {
-    return bro->u.bro.leads;
+    return !bro->u.bro.leads;
 }
 
 static inline u32 enemy_chases_bro(struct FieldObj *enemy)
