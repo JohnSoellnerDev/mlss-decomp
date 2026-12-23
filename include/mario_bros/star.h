@@ -3,6 +3,6 @@
 
 #include "global.h"
 
-void mb_fireball_spawn(s32 x, s32 y);
+void mb_star_spawn(s32 x, s32 y);
 
 #endif /* GUARD_MARIO_BROS_STAR_H */

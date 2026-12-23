@@ -379,12 +379,12 @@
 08F61908 mb_actor_no_step thumb
 08F6190C mb_enemy_at_lower_pipe thumb
 08F619EC mb_enemy_enter_pipe thumb
-08F61A28 mb_scene_buf_init thumb
-08F61A9C mb_spawn_schedule_tick thumb
-08F61B78 mb_scene_set_intervals thumb
-08F61C00 mb_spawn_timers_tick thumb
-08F61D04 mb_spawn_stage_bonus thumb
-08F61D74 mb_spawn_kind9 thumb
+08F61A28 mb_spawn_init thumb
+08F61A9C mb_spawn_enemies thumb
+08F61B78 mb_spawn_set_fireball_timers thumb
+08F61C00 mb_spawn_fireballs thumb
+08F61D04 mb_spawn_icicles thumb
+08F61D74 mb_spawn_freezie thumb
 08F61E10 mb_set_state5_entry thumb
 08F61E30 mb_actor_set_walk_speed thumb
 08F61E58 mb_actor_set_anim_group thumb
@@ -438,12 +438,12 @@
 08F63634 mb_actor_anim_cycle thumb
 08F6365C mb_actor_draw_stage thumb
 08F63814 mb_actor_b_update thumb
-08F63870 mb_spawn_actor_at_rec thumb
+08F63870 mb_fireball_spawn_at thumb
 08F63968 mb_spawn_rec_actor thumb
 08F63A54 mb_rec_actor_follow thumb
 08F63ABC mb_obj_fall_step thumb
 08F63B14 mb_actor_b_dispatch thumb
-08F63B2C mb_spawn_shot_up_left thumb
+08F63B2C mb_heart_spawn thumb
 08F63BC8 mb_obj_sway_step thumb
 08F63D08 mb_actor_set_vx_facing thumb
 08F63D28 mb_actor_start_fall thumb
@@ -607,7 +607,7 @@
 08F6C758 mb_effect_kind2_phase0_init thumb
 08F6C77C mb_effect_kind2_anim_step thumb
 08F6C8CC mb_effect_kind2_step thumb
-08F6C8E4 mb_fireball_spawn thumb
+08F6C8E4 mb_star_spawn thumb
 08F6C980 mb_slot_walk_step thumb
 08F6CA90 mb_slot_enter_state5 thumb
 08F6CABC mb_slot_kind0_spawn thumb
@@ -946,13 +946,14 @@
 08FA0008 gSidestepperAnimateTable data size=34
 08FA003C gPipeStartX data size=8
 08FA0044 gPipeStartXWide data size=8
-08FA004C gSceneSwitch29 data size=18
-08FA0064 gSceneSwitch2a data size=28
-08FA008C gIntervalTableA data size=A
-08FA0096 gIntervalTableB data size=A
-08FA00A0 gSceneIndexA data size=18
-08FA00B8 gSceneIndexB data size=18
-08FA00D0 gSceneIndexC data size=C
+08FA004C gSceneNoFreezie data size=18
+08FA0064 gSceneFreezableFloors data size=18
+08FA007C gMbUnk_08FA007C data size=10
+08FA008C gRedFireballTimes data size=A
+08FA0096 gGreenFireballTimes data size=A
+08FA00A0 gSceneRedFireballs data size=18
+08FA00B8 gSceneGreenFireballs data size=18
+08FA00D0 gBattleSceneFireballs data size=C
 08FA00DC gLaneXTable data size=8
 08FA00E4 gLaneYTable data size=10
 08FA00F4 gLaneOrderTable data size=20

@@ -41,8 +41,8 @@ void mb_battle_play(void)
     mb_update_actors();
     if (!gMb.game->frozen && !gMb.game->bonusCoins)
     {
-        mb_spawn_schedule_tick();
-        mb_spawn_timers_tick();
+        mb_spawn_enemies();
+        mb_spawn_fireballs();
     }
 }
 

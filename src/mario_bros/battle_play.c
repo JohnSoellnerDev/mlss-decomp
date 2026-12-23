@@ -147,12 +147,12 @@ void mb_battle_load(void)
     }
     mb_init_actors();
     mb_effect_pool_init();
-    mb_scene_buf_init(scene->spawns);
-    mb_scene_set_intervals();
-    field->unk1A = 0;
-    field->unk1E = 0;
-    field->unk28 = gMb.frameCounter & 31;
-    mb_spawn_stage_bonus();
+    mb_spawn_init(scene->spawns);
+    mb_spawn_set_fireball_timers();
+    field->redTarget = 0;
+    field->greenTarget = 0;
+    field->icicleCount = gMb.frameCounter & 31;
+    mb_spawn_icicles();
     if (sceneNumber == SCENE_BOWSER_1 || sceneNumber == SCENE_BOWSER_2 || sceneNumber == SCENE_BOWSER_3)
     {
         i = mb_slot_alloc(ACTOR_BOWSER, 0, 0);

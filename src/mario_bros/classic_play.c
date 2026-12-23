@@ -213,12 +213,12 @@ void mb_classic_load(void)
     mb_redraw_panel();
     mb_init_actors();
     mb_effect_pool_init();
-    mb_scene_buf_init(scene->spawns);
-    mb_scene_set_intervals();
-    field->unk1A = 0;
-    field->unk1E = 0;
-    field->unk28 = gMb.frameCounter & 31;
-    mb_spawn_stage_bonus();
+    mb_spawn_init(scene->spawns);
+    mb_spawn_set_fireball_timers();
+    field->redTarget = 0;
+    field->greenTarget = 0;
+    field->icicleCount = gMb.frameCounter & 31;
+    mb_spawn_icicles();
     gMb.game->targetsLeft = scene->targetCount;
     gMb.game->bonusCoins = 0;
     gMb.game->bonusTime = 0;
@@ -429,8 +429,8 @@ void mb_classic_play(void)
     mb_redraw_panel();
     if (!gMb.game->frozen && !gMb.game->bonusCoins)
     {
-        mb_spawn_schedule_tick();
-        mb_spawn_timers_tick();
+        mb_spawn_enemies();
+        mb_spawn_fireballs();
     }
 }
 
@@ -670,8 +670,8 @@ void mb_classic_play_on(void)
     mb_redraw_panel();
     if (!gMb.game->frozen || gMb.pause == PAUSE_OFF)
     {
-        mb_spawn_schedule_tick();
-        mb_spawn_timers_tick();
+        mb_spawn_enemies();
+        mb_spawn_fireballs();
     }
 }
 

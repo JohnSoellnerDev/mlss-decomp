@@ -1,0 +1,224 @@
+/* What appears on the playing field and when: the enemies of the stage out of the pipes, fireballs, icicles and Freezies */
+
+#include "mario_bros/spawn_schedule.h"
+#include "mario_bros/actor_slots.h"
+#include "mario_bros/fireball.h"
+#include "mario_bros/main.h"
+
+/* mb_slot_alloc returns 0xFFFF when there is no room, so this never happens. */
+#define NO_ROOM 0xFF
+
+void mb_spawn_init(const struct MbSpawnList *spawns)
+{
+    struct MbField *field = &gMb.scene->field;
+    u8 scene = gMb.game->sceneNumber;
+
+    field->time = 0;
+    field->nextRight = spawns->right[0];
+    field->nextLeft = spawns->left[0];
+    field->rightCount = 0;
+    field->leftCount = 0;
+    field->spawns = spawns;
+    if (gMbGameKind == GAME_CLASSIC)
+    {
+        field->freezieOut = gSceneNoFreezie[scene];
+        field->freezableFloors = gSceneFreezableFloors[scene];
+    }
+    else
+    {
+        field->freezieOut = 1;
+        field->freezableFloors = 0x1F;
+    }
+}
+
+/* Every frame: lets the next enemy come out of each pipe when its time has come. */
+void mb_spawn_enemies(void)
+{
+    struct MbField *field = &gMb.scene->field;
+    u16 time = field->time;
+    const struct MbSpawnList *spawns;
+    u16 index;
+    u8 count;
+
+    if (time == field->nextRight.time && field->nextRight.kind != ACTOR_NONE)
+    {
+        index = mb_slot_alloc(field->nextRight.kind, 0, 0);
+        if (index == NO_ROOM)
+            return;
+        gMb.actors[index]->goesRight = 1;
+        gMb.actors[index]->fromRight = 0;
+        spawns = field->spawns;
+        count = field->rightCount;
+        if (count < 3)
+        {
+            count++;
+            if (count >= 20)
+                count = 0;
+            field->rightCount = count;
+            field->nextRight = spawns->right[count];
+        }
+    }
+    if (time == field->nextLeft.time && field->nextLeft.kind != ACTOR_NONE)
+    {
+        index = mb_slot_alloc(field->nextLeft.kind, 0, 0);
+        if (index == NO_ROOM)
+            return;
+        gMb.actors[index]->goesRight = 0;
+        gMb.actors[index]->fromRight = 1;
+        spawns = field->spawns;
+        count = field->leftCount;
+        if (count < 3)
+        {
+            count++;
+            if (count >= 20)
+                count = 0;
+            field->leftCount = count;
+            field->nextLeft = spawns->left[count];
+        }
+    }
+    if (time < 0xFFFF)
+        field->time = time + 1;
+}
+
+void mb_spawn_set_fireball_timers(void)
+{
+    struct MbField *field = &gMb.scene->field;
+    u8 scene = gMb.game->sceneNumber;
+    u8 red;
+    u8 green;
+
+    if (gMbGameKind == GAME_CLASSIC)
+    {
+        red = gSceneRedFireballs[scene];
+        green = gSceneGreenFireballs[scene];
+    }
+    else if (gMb.game->battleFireballs)
+    {
+        green = gBattleSceneFireballs[scene];
+        red = green;
+    }
+    else
+    {
+        green = 0;
+        red = 0;
+    }
+    field->redTimer = gRedFireballTimes[red];
+    field->greenTimer = gGreenFireballTimes[green];
+}
+
+/* Every frame: a fireball of each colour comes when its timer has run out. It goes for the next player who is on the
+ * field; when nobody is there the timer stays at its last frame. */
+void mb_spawn_fireballs(void)
+{
+    struct MbField *field = &gMb.scene->field;
+    u16 timer = field->redTimer;
+    u8 target;
+    u8 i;
+
+    if (timer != 0)
+    {
+        timer--;
+        if (timer == 0)
+        {
+            target = field->redTarget;
+            for (i = 0; i < gMbPlayerCount; i++)
+            {
+                struct MbPlayer *player = gMb.players[target];
+
+                if (player->state <= 4)
+                {
+                    if (mb_fireball_spawn_at(FIREBALL_RED, player))
+                    {
+                        field->redTimer = timer;
+                        target++;
+                        if (target >= gMbPlayerCount)
+                            target = 0;
+                        field->redTarget = target;
+                    }
+                    break;
+                }
+                target++;
+                if (target >= gMbPlayerCount)
+                    target = 0;
+            }
+        }
+        else
+        {
+            field->redTimer = timer;
+        }
+    }
+    timer = field->greenTimer;
+    if (timer != 0)
+    {
+        timer--;
+        if (timer == 0)
+        {
+            target = field->greenTarget;
+            for (i = 0; i < gMbPlayerCount; i++)
+            {
+                struct MbPlayer *player = gMb.players[target];
+
+                if (player->state <= 4)
+                {
+                    if (mb_fireball_spawn_at(FIREBALL_GREEN, player))
+                    {
+                        field->greenTimer = timer;
+                        target++;
+                        if (target >= gMbPlayerCount)
+                            target = 0;
+                        field->greenTarget = target;
+                    }
+                    break;
+                }
+                target++;
+                if (target >= gMbPlayerCount)
+                    target = 0;
+            }
+        }
+        else
+        {
+            field->greenTimer = timer;
+        }
+    }
+}
+
+/* From level 16 on up to four icicles hang below the upper pipes, except in a bonus stage. */
+void mb_spawn_icicles(void)
+{
+    u8 count = gMb.level;
+    u8 scene = gMb.game->sceneNumber;
+    u8 i;
+
+    if (gSceneRedFireballs[scene] != 0 && gMbGameKind == GAME_CLASSIC && count > 15)
+    {
+        count /= 10;
+        if (count > 4)
+            count = 4;
+        for (i = 0; i < count; i++)
+            mb_slot_alloc(ACTOR_ICICLE, 0, 0);
+    }
+}
+
+/* The next Freezie, from a pipe by chance */
+void mb_spawn_freezie(void)
+{
+    struct MbField *field = &gMb.scene->field;
+    u16 index = mb_slot_alloc(ACTOR_FREEZIE, 0, 0);
+
+    if (index != NO_ROOM)
+    {
+        if (gMb.frameCounter & 1)
+        {
+            gMb.actors[index]->goesRight = 1;
+            gMb.actors[index]->fromRight = 0;
+        }
+        else
+        {
+            gMb.actors[index]->goesRight = 0;
+            gMb.actors[index]->fromRight = 1;
+        }
+        gMb.actors[index]->timer = 255;
+        gMb.actors[index]->state = 9;
+        field->freezieOut = 1;
+    }
+}

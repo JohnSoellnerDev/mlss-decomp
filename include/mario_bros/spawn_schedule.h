@@ -5,10 +5,22 @@
 
 struct MbSpawnList;
 
-void mb_scene_buf_init(const struct MbSpawnList *spawns);
-void mb_scene_set_intervals(void);
-void mb_spawn_stage_bonus(void);
-void mb_spawn_schedule_tick(void);
-void mb_spawn_timers_tick(void);
+/* For every stage (MbGame.sceneNumber) */
+extern const u8 gSceneNoFreezie[24];
+extern const u8 gSceneFreezableFloors[24];
+extern const u8 gSceneRedFireballs[24]; /* indices into gRedFireballTimes and gGreenFireballTimes */
+extern const u8 gSceneGreenFireballs[24];
+extern const u8 gBattleSceneFireballs[12]; /* both */
+
+/* Frames until the first fireball; 0: none */
+extern const u16 gRedFireballTimes[5];
+extern const u16 gGreenFireballTimes[5];
+
+void mb_spawn_init(const struct MbSpawnList *spawns);
+void mb_spawn_enemies(void);
+void mb_spawn_set_fireball_timers(void);
+void mb_spawn_fireballs(void);
+void mb_spawn_icicles(void);
+void mb_spawn_freezie(void);
 
 #endif /* GUARD_MARIO_BROS_SPAWN_SCHEDULE_H */

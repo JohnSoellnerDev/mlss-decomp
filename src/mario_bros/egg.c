@@ -175,10 +175,10 @@ void mb_egg_thrown(struct MbActor *actor)
                 mb_spawn_pipe_jump(actor->x + 0x800, actor->y, toRight);
                 break;
             case EGG_STAR:
-                mb_fireball_spawn(actor->x, actor->y);
+                mb_star_spawn(actor->x, actor->y);
                 break;
             case EGG_HEART:
-                mb_spawn_shot_up_left(actor->x, actor->y);
+                mb_heart_spawn(actor->x, actor->y);
                 break;
             }
         }

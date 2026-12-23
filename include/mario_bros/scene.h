@@ -4,7 +4,19 @@
 #include "global.h"
 #include "mario_bros/title.h"
 
-struct MbSpawnList;
+/* When an enemy comes out of a pipe, in frames since the start of the stage */
+struct MbSpawn
+{
+    u16 kind; /* enum MbActorKind; ACTOR_NONE: no more */
+    u16 time;
+};
+
+/* The enemies of a stage: those of the left pipe go to the right and those of the right pipe to the left. */
+struct MbSpawnList
+{
+    struct MbSpawn right[4];
+    struct MbSpawn left[4];
+};
 
 /* Looks of the playing field: tiles, colours and the picture behind it */
 enum MbFieldStyle
@@ -39,20 +51,20 @@ extern const u8 *const gBattleLayouts[12];
 struct MbField
 {
     /* 00 */ u8 *cells; /* enum MbCell: mb_cell_get */
-    /* 04 */ u16 unk4;
-    /* 08 */ u32 unk8;
-    /* 0C */ u32 unkC;
-    /* 10 */ u8 unk10;
-    /* 11 */ u8 unk11;
+    /* 04 */ u16 time; /* frames since the start of the stage */
+    /* 08 */ struct MbSpawn nextRight; /* the next enemy that goes to the right */
+    /* 0C */ struct MbSpawn nextLeft;
+    /* 10 */ u8 rightCount; /* index of nextRight in the list */
+    /* 11 */ u8 leftCount;
     /* 14 */ const struct MbSpawnList *spawns;
-    /* 18 */ u16 unk18;
-    /* 1A */ u8 unk1A;
-    /* 1C */ u16 unk1C;
-    /* 1E */ u8 unk1E;
+    /* 18 */ u16 redTimer; /* frames until the next red fireball; 0: none comes */
+    /* 1A */ u8 redTarget; /* the player it is meant for */
+    /* 1C */ u16 greenTimer;
+    /* 1E */ u8 greenTarget;
     /* 20 */ u32 unk20[2];
-    /* 28 */ u8 unk28;
-    /* 29 */ u8 unk29;
-    /* 2A */ u8 unk2A;
+    /* 28 */ u8 icicleCount; /* chooses the place of the next icicle */
+    /* 29 */ u8 freezieOut; /* no other Freezie may come */
+    /* 2A */ u8 freezableFloors; /* bit n: floor n is not frozen yet */
 };
 
 /* The memory of the running part of the program (gMb.scene) */
