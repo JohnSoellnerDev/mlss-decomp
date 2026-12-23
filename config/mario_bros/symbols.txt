@@ -100,12 +100,12 @@
 08F53304 mb_title_step thumb
 08F53380 mb_title_free_memory thumb
 08F53494 mb_title_quit thumb
-08F5351C mb_update_timer_display thumb
-08F5364C mb_load_scene thumb
-08F53D2C mb_slide_step thumb
-08F53E98 mb_scene_frame thumb
-08F53F40 mb_countdown_step thumb
-08F53FD8 mb_draw_entry thumb
+08F5351C mb_draw_bonus_time thumb
+08F5364C mb_classic_load thumb
+08F53D2C mb_bonus_sign_step thumb
+08F53E98 mb_classic_title thumb
+08F53F40 mb_classic_play thumb
+08F53FD8 mb_draw_game_over thumb
 08F5416C mb_entry_badge_frame thumb
 08F544D4 mb_phase5_play_frame thumb
 08F545B4 mb_phase6_wait_frame thumb
@@ -802,13 +802,13 @@
 08F9EECE gTitleLetterDurations data size=6
 08F9EED4 gTitlePhaseTable data size=1C
 08F9EEF0 gLabelTileGrid data size=20
-08F9EF10 gCycleColorTable data size=12
-08F9EF22 gSymbolRowTop data size=C
-08F9EF2E gSymbolRowBottom data size=C
+08F9EF10 gBonusTimeColors data size=12
+08F9EF22 gBonusTimeFrameTop data size=C
+08F9EF2E gBonusTimeFrameBottom data size=C
 08F9EF3A gMbUnk_08F9EF3A data size=8
-08F9EF42 gSlideStepCounts data size=4
-08F9EF46 gSlideColorTable data size=8
-08F9EF4E gDrawSymbolTable data size=14
+08F9EF42 gBonusSignDurations data size=4
+08F9EF46 gBonusSignColors data size=8
+08F9EF4E gPressStartTiles data size=14
 08F9EF62 gBadgeLabelTilesA data size=8
 08F9EF6A gBadgeLabelTilesB data size=12
 08F9EF7C gBadgeLabelTilesC data size=6
@@ -831,8 +831,8 @@
 08F9F10C gAnimDstTable data size=8
 08F9F114 gAnimFrameSrcTable data size=8
 08F9F11C gPhaseHandlerTableB data size=58
-08F9F174 gSceneTileSrcA data size=8
-08F9F17C gSceneTileSrcB data size=8
+08F9F174 gFieldFirstTiles data size=8
+08F9F17C gFieldSecondTiles data size=8
 08F9F184 gScenePatternVariant0 data size=80
 08F9F204 gScenePatternVariant1 data size=80
 08F9F284 gScenePatternVariant2 data size=80
@@ -841,7 +841,7 @@
 08F9F3C4 gSceneBlockMap1 data size=40
 08F9F404 gSceneBlockMap2 data size=40
 08F9F444 gSceneBlockMap3 data size=40
-08F9F484 gSceneExtraColors data size=8
+08F9F484 gLavaColors data size=8
 08F9F48C gMbUnk_08F9F48C data size=1C
 08F9F4A8 gRollerFigTilesC data size=8
 08F9F4B0 gRollerFigTilesB data size=A
@@ -1071,24 +1071,24 @@
 08FA17D0 gTimedSpriteLists data size=90
 08FA1860 gTimedListPtrs data size=C
 08FA186C gEffect7PhaseHandlers data size=8
-08FA1874 gTileCodes data size=18E
+08FA1874 gCellTiles data size=18E
 08FA1A02 gMbUnk_08FA1A02 data size=64A
 08FA204C gSceneRowListPtrs data size=30
 08FA207C gMbUnk_08FA207C data size=190
 08FA220C gPhaseSceneRecords data size=F0
 08FA22FC gPhaseSceneRecordPtrs data size=30
 08FA232C gMbUnk_08FA232C data size=648
-08FA2974 gSceneTextPtrs data size=200
-08FA2B74 gSceneRecords data size=1E0
-08FA2D54 gSceneRecordPtrs data size=60
+08FA2974 gSceneLayouts data size=200
+08FA2B74 gSceneRecordData data size=1E0
+08FA2D54 gSceneRecords data size=60
 08FA2DB4 gSceneBgPalettes data size=200
 08FA2FB4 gRollerEndObjPalettes data size=200
-08FA31B4 gSceneBgPalettesLoad data size=200
-08FA33B4 gSceneObjPalettes data size=200
-08FA35B4 gMbUnk_08FA35B4 data size=53C
-08FA3AF0 gMbUnk_08FA3AF0 data size=5A4
-08FA4094 gMbUnk_08FA4094 data size=560
-08FA45F4 gMbUnk_08FA45F4 data size=4CC
+08FA31B4 gFieldBgPalette data size=200
+08FA33B4 gFieldObjPalette data size=200
+08FA35B4 gFieldPipesMap data size=53C
+08FA3AF0 gFieldLavaMap data size=5A4
+08FA4094 gFieldCastleMap data size=560
+08FA45F4 gFieldSnowMap data size=4CC
 08FA4AC0 gAnimTiles data size=1C00
 08FA66C0 gSceneObjPalettesB data size=200
 08FA68C0 gMbUnk_08FA68C0 data size=5C8
@@ -1101,8 +1101,8 @@
 08FA79B4 gMbUnk_08FA79B4 data size=1E8
 08FA7B9C gMbUnk_08FA7B9C data size=214
 08FA7DB0 gMbUnk_08FA7DB0 data size=23C
-08FA7FEC gMbUnk_08FA7FEC data size=41C0
-08FAC1AC gMbUnk_08FAC1AC data size=545C
+08FA7FEC gFieldBgTiles data size=41C0
+08FAC1AC gFieldObjTiles data size=545C
 08FB1608 gTitleBgTiles data size=1628
 08FB2C30 gTitleObjTiles data size=1DE4
 08FB4A14 gMbUnk_08FB4A14 data size=14

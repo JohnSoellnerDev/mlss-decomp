@@ -21,8 +21,8 @@ struct MbPlayer
     /* 10 */ s32 y;
     /* 14 */ s32 vx;
     /* 18 */ s32 vy;
-    /* 1C */ u16 unk1C;
-    /* 1E */ u16 hopHeight;
+    /* 1C */ u16 cameraX; /* the part of the field that his console shows */
+    /* 1E */ u16 cameraY;
     /* 20 */ s32 unk20;
     /* 24 */ s32 unk24;
     /* 28 */ s32 unk28;
@@ -32,7 +32,7 @@ struct MbPlayer
     /* 32 */ u8 sideW;
     /* 33 */ u8 boxH;
     /* 34 */ u8 place;
-    /* 36 */ u16 unk36;
+    /* 36 */ u16 overTimer; /* frames since his last life was lost */
     /* 38 */ u8 unk38;
     /* 39 */ u8 unk39;
     /* 3A */ u8 stepCount;

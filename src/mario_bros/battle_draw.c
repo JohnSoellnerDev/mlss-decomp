@@ -67,8 +67,8 @@ void mb_draw_player_sign(struct MbPlayer *player, s32 lift)
         y -= 6;
     sprite.x = (player->x >> 8) - gMb.scroll[1].x;
     sprite.y = y - lift;
-    sprite.unk8 = 0;
-    sprite.unk9 = 0;
+    sprite.hFlip = 0;
+    sprite.vFlip = 0;
     sprite.palette = id;
     sprite.priority = 0;
     sprite.objMode = 0;

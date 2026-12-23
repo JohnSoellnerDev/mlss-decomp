@@ -199,6 +199,7 @@ void mb_fade_tick(void);
 void mb_dispatch_stage(void);
 u8 mb_shift_bit_row(void);
 
+void mb_tile_counter_step(void);
 void mb_panel_init(void);
 void mb_panel_draw(u16 keys);
 void mb_subphase3_blend(void);

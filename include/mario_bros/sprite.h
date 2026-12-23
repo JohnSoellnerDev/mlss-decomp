@@ -30,8 +30,8 @@ struct MbSprite
 {
     /* 00 */ s32 x;
     /* 04 */ s32 y;
-    /* 08 */ u8 unk8;
-    /* 09 */ u8 unk9;
+    /* 08 */ u8 hFlip;
+    /* 09 */ u8 vFlip;
     /* 0A */ u8 palette;
     /* 0C */ u16 tile;
     /* 0E */ u8 priority;

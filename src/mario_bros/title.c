@@ -666,10 +666,10 @@ void mb_title_free_memory(void)
             mb_heap_free(&gMb.heap, gMb.game->moveActor);
             gMb.game->moveActor = NULL;
         }
-        if (gMb.game->levelDigits != NULL)
+        if (gMb.game->stageTitle != NULL)
         {
-            mb_heap_free(&gMb.heap, gMb.game->levelDigits);
-            gMb.game->levelDigits = NULL;
+            mb_heap_free(&gMb.heap, gMb.game->stageTitle);
+            gMb.game->stageTitle = NULL;
         }
         if (gMb.game->result != NULL)
         {

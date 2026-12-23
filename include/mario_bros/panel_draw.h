@@ -3,14 +3,22 @@
 
 #include "global.h"
 
-/* The number of the level in decimal digits (gMb.game->levelDigits) */
-struct MbLevelDigits
+/* "PHASE n" before a stage and the sign "BONUS GAME" (gMb.game->stageTitle) */
+struct MbStageTitle
 {
     /* 0 */ u8 unk0;
-    /* 1 */ u8 ones;
+    /* 1 */ u8 ones; /* the number of the level in decimal digits */
     /* 2 */ u8 tens;
     /* 3 */ u8 hundreds;
+    /* 4 */ s32 signX; /* 24.8; comes from the right, stays for two seconds and leaves to the left */
+    /* 8 */ s32 signEndX;
+    /* C */ u8 signArrived;
+    /* D */ u8 signTimer; /* frames in the middle; SIGN_GONE */
+    /* E */ u8 colorTimer; /* the lamps of the sign blink */
+    /* F */ u8 color;
 };
+
+#define SIGN_GONE 0xFF
 
 void mb_draw_hud_row(u16 age, s32 x, s32 y);
 void mb_draw_hud_strip(s32 x, s32 y);

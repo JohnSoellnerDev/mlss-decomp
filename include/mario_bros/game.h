@@ -6,7 +6,7 @@
 struct MbPlayer;
 struct MbSprite;
 struct MbBattleResult;
-struct MbLevelDigits;
+struct MbStageTitle;
 
 /* The running game (gMb.game): score, lives and the routines that differ between the kinds of game */
 struct MbGame
@@ -15,19 +15,21 @@ struct MbGame
     /* 10 */ u32 bonusScores[4];
     /* 20 */ u16 timer;
     /* 22 */ u16 song;
-    /* 24 */ u16 unk24;
+    /* 24 */ u16 bonusTime; /* frames that are left in a bonus stage */
     /* 26 */ u16 burstCount; /* bursting effects that are still there */
-    /* 28 */ u8 unk28_0 : 4;
+    /* 28 */ u8 unk28_0 : 2;
+    /* 28 */ u8 unk28_2 : 2;
     /* 28 */ u8 frozen : 1; /* the playing field stands still */
     /* 28 */ u8 redrawPanel : 1;
-    /* 28 */ u8 unk28_6 : 2;
+    /* 28 */ u8 tilesLoaded : 1; /* the tiles of the playing field are in VRAM */
+    /* 28 */ u8 unk28_7 : 1;
     /* 29 */ u8 unk29;
-    /* 2A */ u8 running;
-    /* 2B */ u8 unk2B;
+    /* 2A */ u8 targetsLeft; /* enemies to defeat or coins of a bonus stage */
+    /* 2B */ u8 bonusCoins; /* coins of a bonus stage, 0 in other stages */
     /* 2C */ u8 sceneNumber;
     /* 2D */ u8 wins[4]; /* battle: rounds that every player has won */
-    /* 31 */ u8 unk31;
-    /* 32 */ u8 unk32;
+    /* 31 */ u8 jingle;
+    /* 32 */ u8 bonusTimeColor;
     /* 33 */ u8 hasCoins; /* the picture of the coins on the field turns */
     /* 34 */ u8 coinFrame;
     /* 35 */ u8 coinTimer;
@@ -37,7 +39,7 @@ struct MbGame
     /* 39 */ u8 playerMax : 2; /* number of players - 1 */
     /* 39 */ u8 localPlayer : 2; /* battle: the player on this console */
     /* 39 */ u8 winners : 4; /* battle: bit n: player n has won the round */
-    /* 3A */ u8 unk3A;
+    /* 3A */ u8 fieldStyle; /* enum MbFieldStyle */
     /* 3B */ u8 unk3B;
     /* 3C */ u8 unk3C;
     /* 3D */ u8 unk3D_0 : 4;
@@ -50,7 +52,7 @@ struct MbGame
     /* 47 */ u8 unk47[4];
     /* 4B */ u8 unk4B;
     /* 4C */ u8 wallTimer;
-    /* 50 */ struct MbLevelDigits *levelDigits;
+    /* 50 */ struct MbStageTitle *stageTitle;
     /* 54 */ struct MbBattleResult *result; /* only between two rounds of a battle */
     /* 58 */ void (*moveActor)(void);
     /* 5C */ u8 (*tileKindAt)(s32 x, s32 y);

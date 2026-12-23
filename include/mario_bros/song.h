@@ -9,6 +9,7 @@ enum MbSong
     SONG_JUMP = 11,
     SONG_JOIN = 28,
     SONG_CURSOR = 53,
+    SONG_CONTINUE_OFFER = 56,
     SONG_REFUSED = 67,
     SONG_START = 186
 };

@@ -39,7 +39,7 @@ void mb_battle_play(void)
     mb_effect_update_all();
     mb_figures_frame();
     mb_draw_movers();
-    if (!gMb.game->frozen && !gMb.game->unk2B)
+    if (!gMb.game->frozen && !gMb.game->bonusCoins)
     {
         mb_spawn_schedule_tick();
         mb_spawn_timers_tick();
@@ -455,8 +455,8 @@ static inline u16 pressed_by_anybody(void)
 static inline void close_result(struct MbBattleResult *result)
 {
     m4a_song_start(28);
-    mb_heap_free(&gMb.heap, gMb.game->levelDigits);
-    gMb.game->levelDigits = NULL;
+    mb_heap_free(&gMb.heap, gMb.game->stageTitle);
+    gMb.game->stageTitle = NULL;
     mb_heap_free(&gMb.heap, result);
     gMb.game->result = NULL;
     gMb.bldcnt = 0xFF;
