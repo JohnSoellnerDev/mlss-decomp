@@ -4,6 +4,7 @@
 #include "global.h"
 #include "struct/party.h"
 #include "struct/actor_part.h"
+#include "struct/script.h"
 #include "struct/world.h"
 #include "struct/actor.h"
 #include "struct/sys.h"
@@ -150,9 +151,9 @@ void splash_bros_land_on_luigi(struct Actor *self)
     }
 
     if (step_reached(mario, slowStart))
-        battle_raise_events(0x40000000);
+        battle_raise_events(BATTLE_EVENT_CUE);
     if (step_reached(mario, pressStart))
-        battle_raise_events(0x40000000);
+        battle_raise_events(BATTLE_EVENT_CUE);
     if (step_reached(mario, PATH_END))
     {
         play_sound(0x7C, -1);
@@ -350,7 +351,7 @@ void splash_bros_over_target(struct Actor *self)
 
     if (step_reached(mario, pressStart))
     {
-        battle_raise_events(0x40000000);
+        battle_raise_events(BATTLE_EVENT_CUE);
         luigi->sprite->flags.bits.hold = 0;
     }
     if (step_reached(mario, pressEnd))

@@ -1148,7 +1148,7 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct Actor *owner)
             return NULL;
         data->battleFlags.bits.goingDown = 0;
         part_leave_ring(data);
-        battle_raise_events_and_pause(0x2000);
+        battle_raise_events_and_pause(BATTLE_EVENT_ENEMY_GONE);
         break;
     case FX_OP_DIM:
         battle_fade_start_background(4, (u16)x, y);
@@ -1290,7 +1290,7 @@ void fx_script_step(struct EffectTask *fx)
                 {
                     data->battleFlags.bits.goingDown = 0;
                     part_leave_ring(data);
-                    battle_raise_events_and_pause(0x2000);
+                    battle_raise_events_and_pause(BATTLE_EVENT_ENEMY_GONE);
                 }
             }
             break;

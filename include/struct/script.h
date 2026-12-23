@@ -234,7 +234,8 @@ struct BattleThread
 };
 
 /* ScriptThread.flags of the battle scripts */
-#define BATTLE_SCRIPT_WAIT_ATTACK 0x0200 /* until the enemy's attack is over (BATTLE_EVENT_ATTACK_OVER) */
+#define BATTLE_SCRIPT_WAIT_ATTACK \
+    0x0200 /* until the enemy's attack is over (BATTLE_EVENT_ENEMY_ATTACK_OVER) */
 #define BATTLE_SCRIPT_HOLD 0x0400 /* with a scroll: nothing else runs in the thread meanwhile */
 #define BATTLE_SCRIPT_WAIT_SLOT 0x0800 /* until linkedSlot's animation wait is over */
 #define BATTLE_SCRIPT_WAIT_LEVEL 0x1000 /* until no other part runs at its level */
@@ -253,8 +254,29 @@ struct BattleThread
 #define BATTLE_VAR_FLAGS 50 /* flags the scripts wait for */
 #define BATTLE_VAR_OWN_SLOT 51 /* the slot whose thread runs */
 
-/* A bit of BATTLE_VAR_FLAGS: an attack or a bros\' action is over (the others have no names yet) */
-#define BATTLE_EVENT_ATTACK_OVER 0x4000
+/* Bits of BATTLE_VAR_FLAGS: what happens in the battle. Most of them are set for one frame. */
+#define BATTLE_EVENT_BEGUN 0x1 /* the screen has faded in */
+#define BATTLE_EVENT_BRO_TURN 0x2 /* the bro whose turn it is can choose */
+#define BATTLE_EVENT_BRO_CHOSE 0x4 /* his attack or item is loaded */
+#define BATTLE_EVENT_ACTION 0x8 /* as long as an attack or item of the bros runs */
+#define BATTLE_EVENT_CLOSED 0x10 /* the bros have their stats back, the battle is left */
+#define BATTLE_EVENT_ENEMY_HIT 0x20 /* by a bro in his turn */
+#define BATTLE_EVENT_BRO_ACTION_OVER 0x80
+#define BATTLE_EVENT_ENEMY_TURN 0x100 /* the enemy's script starts */
+#define BATTLE_EVENT_ENEMY_ATTACK 0x200 /* as long as the attack of an enemy runs; set by the scripts */
+#define BATTLE_EVENT_ENEMY_COUNTERED 0x800 /* by a bro in the enemy's turn */
+#define BATTLE_EVENT_ENEMY_GONE 0x2000
+#define BATTLE_EVENT_ENEMY_ATTACK_OVER 0x4000
+#define BATTLE_EVENT_BRO_HIT 0x10000
+#define BATTLE_EVENT_BRO_READY 0x40000 /* after his attack or dodge */
+#define BATTLE_EVENT_BRO_DOWN 0x80000
+#define BATTLE_EVENT_ROUND_OVER 0x100000
+#define BATTLE_EVENT_LOST 0x200000
+#define BATTLE_EVENT_WON 0x400000
+#define BATTLE_EVENT_ENEMY_TURN_OVER 0x4000000
+#define BATTLE_EVENT_FLED 0x20000000
+#define BATTLE_EVENT_CUE \
+    0x40000000 /* a moment in an attack or a dodge at which a script can stop to explain it */
 
 /* State of the battle scripts. */
 struct BattleScriptState

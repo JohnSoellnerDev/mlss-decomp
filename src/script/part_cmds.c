@@ -325,7 +325,7 @@ void battle_script_check_level(struct BattleScript *script, struct BattleThread 
 /* BATTLE_SCRIPT_WAIT_ATTACK: the wait is over when the battle says that the attack is. */
 void battle_script_check_attack(struct BattleScript *script, struct BattleThread *node)
 {
-    if (script->state->vars[SCRIPT_VAR(BATTLE_VAR_FLAGS)] & BATTLE_EVENT_ATTACK_OVER)
+    if (script->state->vars[SCRIPT_VAR(BATTLE_VAR_FLAGS)] & BATTLE_EVENT_ENEMY_ATTACK_OVER)
     {
         node->thread.flags &= ~BATTLE_SCRIPT_WAIT_ATTACK;
     }

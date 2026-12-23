@@ -1054,10 +1054,10 @@ u16 room_is_scrolling(struct Room *obj)
 /* Where object `index` is on the screen. */
 void room_entry_screen_pos(struct Room *obj, u32 index, s32 *screenX, s32 *screenY)
 {
-    struct FieldObj *entity = obj->entries[index];
+    struct FieldObj *entry = obj->entries[index];
 
-    *screenX = entity->posX / 0x100 - obj->camX;
-    *screenY = (entity->posY - entity->posZ - entity->zOffset) / 0x100 - obj->camY;
+    *screenX = entry->posX / 0x100 - obj->camX;
+    *screenY = (entry->posY - entry->posZ - entry->zOffset) / 0x100 - obj->camY;
 }
 
 void camera_stop_following(struct Room *obj)

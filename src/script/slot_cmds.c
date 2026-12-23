@@ -679,21 +679,21 @@ static inline void attack_from_script(struct BattleScript *script, struct Script
 u32 cmd_set_var_slot_place(struct BattleScript *script, struct BattleThread *thread, s32 *cmd, u32 *vars)
 {
     s16 value;
-    struct Actor *entity;
+    struct Actor *actor;
 
     switch (cmd[1])
     {
     case 0:
-        entity = slot_actor(cmd[2]);
-        value = entity->posX / 0x100;
+        actor = slot_actor(cmd[2]);
+        value = actor->posX / 0x100;
         break;
     case 1:
-        entity = slot_actor(cmd[2]);
-        value = entity->posY / 0x100;
+        actor = slot_actor(cmd[2]);
+        value = actor->posY / 0x100;
         break;
     case 2:
-        entity = slot_actor(cmd[2]);
-        value = entity->posZ / 0x100;
+        actor = slot_actor(cmd[2]);
+        value = actor->posZ / 0x100;
         break;
     case 3:
         value = gWorld->slots[cmd[2]]->id;

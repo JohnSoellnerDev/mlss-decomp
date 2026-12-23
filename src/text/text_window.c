@@ -358,7 +358,7 @@ void *emotes_init(struct Emotes *emotes)
     obj_palettes_load(7, 0x8001, 1, 0, 0, &slotMask, 0xF);
     for (i = EMOTE_COUNT; i > 0; i--, emote++)
     {
-        emote->entity = 0xFF;
+        emote->object = 0xFF;
         emote->sprite = sprite = sprite_new(0, 0x8004, 1, -1, -1, -1, -1);
         sprite->priority.byte = 0;
         sprite_set_anim(sprite, 0, -1, NULL, 0);
@@ -366,7 +366,7 @@ void *emotes_init(struct Emotes *emotes)
     return emotes;
 }
 
-/* Shows an emote (`record`: which one) at (x, y), or with `follow` at that place from the entity, for `lifetime` frames
+/* Shows an emote (`record`: which one) at (x, y), or with `follow` at that place from the object, for `lifetime` frames
  * (0: until it is hidden). Returns its index, 0xFF if all are in use. */
 u8 emote_show(struct Emotes *emotes, u8 objIndex, u8 record, u8 follow, s16 x, s16 y, u8 lifetime)
 {
@@ -382,7 +382,7 @@ u8 emote_show(struct Emotes *emotes, u8 objIndex, u8 record, u8 follow, s16 x, s
         {
             sprite = emote->sprite;
             sprite_set_anim(sprite, record, -1, NULL, 0);
-            emote->entity = objIndex;
+            emote->object = objIndex;
             emote->follow = follow;
             emote->baseX = x;
             emote->baseY = y;

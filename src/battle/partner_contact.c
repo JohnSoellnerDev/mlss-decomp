@@ -3,6 +3,7 @@
 
 #include "global.h"
 #include "struct/party.h"
+#include "struct/script.h"
 #include "struct/world.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
@@ -523,12 +524,12 @@ void hit_apply(struct Actor *attacker, struct Actor *target, s32 amount, s32 row
     }
     if (gWorld->active->id < 0)
     {
-        battle_raise_events(0x20);
+        battle_raise_events(BATTLE_EVENT_ENEMY_HIT);
         part_start_script(target->part);
     }
     else
     {
-        battle_raise_events(0x800);
+        battle_raise_events(BATTLE_EVENT_ENEMY_COUNTERED);
         part_interrupt_script(target->part);
     }
     target->attacker = attacker;
@@ -626,7 +627,7 @@ void hit_apply_to_bro(struct Actor *attacker, struct Actor *target, s32 damage, 
     target->popupY.start = target->posY / 0x100;
     target->popupZ = popupZ;
     gWorld->hitFlags.bits.heroHurt = 1;
-    battle_raise_events(0x10000);
+    battle_raise_events(BATTLE_EVENT_BRO_HIT);
 }
 
 /* Damage of a plain attack: attack minus defense (both 8.8-scaled), times mult (8.8), at least

@@ -3,6 +3,7 @@
  * Then the attacks of the Goomba, Fighter Fly, Bill Blaster, Beanie, Dry Bones and Rex. */
 
 #include "global.h"
+#include "struct/script.h"
 #include "struct/sprite.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
@@ -918,7 +919,7 @@ void actor_end_attack(struct Actor *obj)
     obj->attack = NULL;
     obj->target = NULL;
     if (obj->mode.bits.side == SIDE_HERO)
-        battle_raise_events(0x40000);
+        battle_raise_events(BATTLE_EVENT_BRO_READY);
 }
 
 /* Runs the routine of the attack as soon as the battle is not busy. */

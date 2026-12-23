@@ -3969,9 +3969,9 @@
 080EF454 cmd_bros_formation thumb
 080EF50C cmd_branch_if_bros thumb
 080EF644 cmd_set_record_done thumb
-080EF708 cmd_set_entity_or_room_flag thumb
+080EF708 cmd_set_object_or_room_flag thumb
 080EF790 cmd_set_var_room_value thumb
-080EF8EC cmd_set_var_entity_property thumb
+080EF8EC cmd_set_var_object_property thumb
 080EFA5C cmd_set_watch_rect thumb
 080EFAB8 cmd_set_watch_box thumb
 080EFB28 cmd_start_watch thumb

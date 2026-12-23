@@ -6,6 +6,7 @@
 #include "struct/battle_work.h"
 #include "struct/menu_sound.h"
 #include "struct/party.h"
+#include "struct/script.h"
 #include "struct/world.h"
 #include "struct/task.h"
 #include "struct/bros_attack.h"
@@ -112,7 +113,7 @@ void battle_begin_wait(struct TaskNode *task)
         }
         MEM_FILL(0x33333333, (void *)0x06017600, 0x200);
         gWorld->mode.bits.phase = 2;
-        battle_raise_events(1);
+        battle_raise_events(BATTLE_EVENT_BEGUN);
         gWorld->params->fadeColour = 0;
         task->fn = turn_end;
     }
@@ -740,7 +741,7 @@ void turn_build_commands(struct TaskNode *obj)
     }
     gWorld->brosCount = (listed > tooDear) ? listed : 0;
     obj->fn = turn_bros_step_forward;
-    battle_raise_events_and_pause(2);
+    battle_raise_events_and_pause(BATTLE_EVENT_BRO_TURN);
 }
 
 /* The bro whose turn it is steps forward, the other one back. */

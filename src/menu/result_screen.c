@@ -7,6 +7,7 @@
 #include "global.h"
 #include "struct/palette_fader.h"
 #include "struct/battle_work.h"
+#include "struct/script.h"
 #include "struct/task.h"
 #include "struct/sys.h"
 #include "struct/battle_params.h"
@@ -1895,7 +1896,7 @@ void battle_end_load_bros(struct TaskNode *owner)
     bro = gWorld->heroes[1];
     if (bro != NULL)
         BRO_LOAD_STATS(bro)
-    battle_raise_events_and_pause(0x10);
+    battle_raise_events_and_pause(BATTLE_EVENT_CLOSED);
     owner->timer = 1;
     owner->fn = battle_end_finish;
 }
@@ -2779,7 +2780,7 @@ void battle_end_fled(struct TaskNode *owner)
         gWorld->slots[i]->turns.b.flags.bits.poseCached = 0;
     }
     owner->fn = battle_fled_start;
-    battle_raise_events_and_pause(0x20000000);
+    battle_raise_events_and_pause(BATTLE_EVENT_FLED);
     load_flee_sprites();
 }
 
@@ -2787,7 +2788,7 @@ void battle_end_lost(struct TaskNode *owner)
 {
     gWorld->params->result = BATTLE_LOST;
     owner->fn = battle_end_load_bros;
-    battle_raise_events_and_pause(0x200000);
+    battle_raise_events_and_pause(BATTLE_EVENT_LOST);
 }
 
 void battle_end_won(struct TaskNode *owner)
@@ -2797,7 +2798,7 @@ void battle_end_won(struct TaskNode *owner)
     dodge_signs_release();
     music_play(1, SONG_BATTLE_WON, -1);
     owner->fn = battle_end_count_rewards;
-    battle_raise_events_and_pause(0x400000);
+    battle_raise_events_and_pause(BATTLE_EVENT_WON);
 }
 
 /* The enemy's script does the rest of his turn; a script that attacks puts the turn into turn_resume_action
@@ -2839,7 +2840,7 @@ void turn_load_attack(struct TaskNode *owner)
         load_attack_nop();
         load_actor_sprites(&curObj->body);
         owner->fn = turn_start_attack;
-        battle_raise_events(4);
+        battle_raise_events(BATTLE_EVENT_BRO_CHOSE);
     }
 }
 
@@ -2852,7 +2853,7 @@ void turn_start_item(struct TaskNode *owner)
         battle_change_item_count(gWorld->item, -1);
         gWorld->item = 0xFF;
         owner->fn = turn_run_action;
-        battle_set_events(8);
+        battle_set_events(BATTLE_EVENT_ACTION);
     }
 }
 
@@ -2862,7 +2863,7 @@ void turn_load_item(struct TaskNode *owner)
     {
         load_item_sprites(gWorld->item);
         owner->fn = turn_start_item;
-        battle_raise_events(4);
+        battle_raise_events(BATTLE_EVENT_BRO_CHOSE);
     }
 }
 
@@ -2885,7 +2886,7 @@ void turn_start_enemy_script(struct TaskNode *owner)
     if (!(u8)is_unpacking())
     {
         owner->fn = turn_wait_enemy_script;
-        battle_raise_events(0x100);
+        battle_raise_events(BATTLE_EVENT_ENEMY_TURN);
         battle_script_start_part(gWorld->cur, gWorld->active->slot, gWorld->active->turnScript);
         gWorld->turnFlags.bits.scriptBusy = 1;
     }

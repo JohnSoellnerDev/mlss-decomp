@@ -4,6 +4,7 @@
 #include "global.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
+#include "struct/script.h"
 #include "struct/sprite.h"
 #include "struct/sys.h"
 #include "struct/world.h"
@@ -77,7 +78,7 @@ void bowser_fire_start(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        battle_raise_events(0x40000000);
+        battle_raise_events(BATTLE_EVENT_CUE);
         sprite_set_action(obj, 6, 0, 0);
         play_sound(0x9D, -1);
         obj->sprite->flags.bits.mode = ANIM_LOOP;

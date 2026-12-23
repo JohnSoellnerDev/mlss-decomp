@@ -54,7 +54,7 @@ extern const u8 gDirSideMasks[];
 void bro_update_contacts(struct Room *room, struct FieldObj *bro, u8 skipEntities)
 {
     struct FieldObj **slot;
-    struct FieldObj *entity;
+    struct FieldObj *other;
     struct FieldObj *touched;
     u32 left;
     s32 first;
@@ -81,14 +81,14 @@ void bro_update_contacts(struct Room *room, struct FieldObj *bro, u8 skipEntitie
                 slot = &room->entries[room->enemyStart];
                 for (left = room->enemyCount; left != 0; left--, slot++)
                 {
-                    entity = *slot;
-                    if (bro_touches_obj(bro, entity))
+                    other = *slot;
+                    if (bro_touches_obj(bro, other))
                     {
                         bro->u.bro.contactChild = 0;
                         break;
                     }
-                    if (entity->u.enemy.body != NULL && entity->u.enemy.body->active &&
-                        bro_touches_obj(bro, entity->u.enemy.body))
+                    if (other->u.enemy.body != NULL && other->u.enemy.body->active &&
+                        bro_touches_obj(bro, other->u.enemy.body))
                     {
                         bro->u.bro.contactChild = 1;
                         break;

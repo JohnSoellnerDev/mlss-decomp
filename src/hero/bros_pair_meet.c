@@ -4,6 +4,7 @@
 #include "global.h"
 #include "struct/party.h"
 #include "struct/actor_part.h"
+#include "struct/script.h"
 #include "struct/world.h"
 #include "struct/actor.h"
 #include "struct/sys.h"
@@ -77,7 +78,7 @@ void mario_hammer_hold(struct Actor *self)
     path_advance_flagged(mario);
     if (mario->flags.motion.done)
     {
-        battle_raise_events(0x40000000);
+        battle_raise_events(BATTLE_EVENT_CUE);
         play_sound(0x7C, -1);
         HERO_PLAY_LOOP(mario, 1, SPRITE_MARIO_HAMMER);
         HERO_START_PATH(mario, 20);
@@ -297,7 +298,7 @@ void luigi_hammer_hold(struct Actor *self)
     path_advance_flagged(luigi);
     if (luigi->flags.motion.done)
     {
-        battle_raise_events(0x40000000);
+        battle_raise_events(BATTLE_EVENT_CUE);
         play_sound(0x7C, -1);
         HERO_PLAY_LOOP(luigi, 1, SPRITE_LUIGI_HAMMER);
         HERO_START_PATH(luigi, 20);

@@ -2165,7 +2165,7 @@ void hero_ko_lie(struct TaskNode *task)
             play_sound(0x14E, -1);
         }
         obj->sprite->flags.bits.mode = ANIM_LOOP;
-        battle_raise_events_and_pause(0x80000);
+        battle_raise_events_and_pause(BATTLE_EVENT_BRO_DOWN);
         obj->part->battleFlags.bits.goingDown = 0;
         task->fn = NULL;
     }

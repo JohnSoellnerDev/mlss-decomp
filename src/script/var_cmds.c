@@ -983,7 +983,7 @@ u32 cmd_wait_emote(void *ctx, struct Emotes *table, struct ScriptThread *thread,
 
     for (slot = 0, entry = table->entries; slot < EMOTE_COUNT; slot++, entry++)
     {
-        if (entry->inUse != 0 && (entry->entity == *id || *id == 0x3F))
+        if (entry->inUse != 0 && (entry->object == *id || *id == 0x3F))
         {
             thread->pc = thread->cmdStart;
             return 0;
@@ -1004,7 +1004,7 @@ u32 cmd_hide_emote(void *ctx, struct Emotes *table, void *unused, u32 *id)
 
     for (slot = 0, entry = table->entries; slot < EMOTE_COUNT; slot++, entry++)
     {
-        if (entry->inUse != 0 && entry->entity == *id)
+        if (entry->inUse != 0 && entry->object == *id)
         {
             emote_hide(table, slot);
             break;
@@ -1930,7 +1930,7 @@ s8 field_script_run_command(struct ScriptTask *script, struct FieldObj *obj, str
     case FIELD_CMD_WAIT_BROS_ACTION:
         return cmd_wait_bros_action(script, thread);
     case FIELD_CMD_SET_ENTITY_OR_ROOM_FLAG:
-        return cmd_set_entity_or_room_flag(script, thread, args);
+        return cmd_set_object_or_room_flag(script, thread, args);
     case FIELD_CMD_UPDATE_ENEMIES:
         return cmd_update_enemies(script, thread, args);
     case FIELD_CMD_SET_BLEND_WEIGHTS:
@@ -1948,7 +1948,7 @@ s8 field_script_run_command(struct ScriptTask *script, struct FieldObj *obj, str
     case FIELD_CMD_SET_VAR_ROOM_VALUE:
         return cmd_set_var_room_value(script, thread, args, gFieldScript->vars);
     case FIELD_CMD_SET_VAR_ENTITY_PROPERTY:
-        return cmd_set_var_entity_property(script, thread, (struct EntityPropCmd *)args, gFieldScript->vars);
+        return cmd_set_var_object_property(script, thread, (struct ObjectPropCmd *)args, gFieldScript->vars);
     case FIELD_CMD_SET_VAR_DIRECTION:
         return cmd_set_var_direction(script, thread, (struct VarDirCmd *)args, gFieldScript->vars);
     case FIELD_CMD_SET_VAR_MAP_CELL:

@@ -4,6 +4,7 @@
 
 #include "global.h"
 #include "struct/party.h"
+#include "struct/script.h"
 #include "struct/world.h"
 #include "struct/actor.h"
 #include "struct/sprite.h"
@@ -105,7 +106,7 @@ void splash_bros_pair_dive(struct Actor *self)
     gWorld->brosFlags.bits.bothReturn = 0;
 
     if (step_reached(mario, pressStart))
-        battle_raise_events(0x40000000);
+        battle_raise_events(BATTLE_EVENT_CUE);
 
     if (step_reached(mario, PATH_END))
     {

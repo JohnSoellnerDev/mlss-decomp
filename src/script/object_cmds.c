@@ -158,31 +158,31 @@ u32 cmd_entry_play_anim(struct ScriptTask *script, void *unused, u32 *block)
  * it. */
 s8 cmd_entry_show_sprite_anim(struct ScriptTask *script, void *unused, s32 *args)
 {
-    struct FieldObj *entity = script_object(script, args[0]);
-    obj_set_state(entity, 0);
-    obj_save_anim(entity, 0);
-    OBJ_CALL(entity, overrideTableSprite, (u8)args[1]);
-    obj_set_dir_anim(entity, args[2], args[3]);
-    entity->sprite->flags.bits.mode = ANIM_LOOP;
-    entity->sprite->oam.flip.x ^= args[4];
+    struct FieldObj *obj = script_object(script, args[0]);
+    obj_set_state(obj, 0);
+    obj_save_anim(obj, 0);
+    OBJ_CALL(obj, overrideTableSprite, (u8)args[1]);
+    obj_set_dir_anim(obj, args[2], args[3]);
+    obj->sprite->flags.bits.mode = ANIM_LOOP;
+    obj->sprite->oam.flip.x ^= args[4];
     return 1;
 }
 
 u32 cmd_entry_play_sprite_anim(struct ScriptTask *script, void *unused, struct EntryChangeSpriteCmd *args)
 {
-    struct FieldObj *entity = script_object(script, args->entry);
-    obj_set_state(entity, 1);
-    obj_save_anim(entity, 0);
+    struct FieldObj *obj = script_object(script, args->entry);
+    obj_set_state(obj, 1);
+    obj_save_anim(obj, 0);
     if (args->times != 0)
     {
-        OBJ_CALL(entity, setTableSprite, args->sprite);
+        OBJ_CALL(obj, setTableSprite, args->sprite);
     }
     else
     {
-        OBJ_CALL(entity, overrideTableSprite, args->sprite);
+        OBJ_CALL(obj, overrideTableSprite, args->sprite);
     }
-    obj_set_dir_anim(entity, args->anim, 0);
-    return thread_wait_for_anim(script->ctx, &entity->ai.thread, entity->sprite, args->times, args->flip);
+    obj_set_dir_anim(obj, args->anim, 0);
+    return thread_wait_for_anim(script->ctx, &obj->ai.thread, obj->sprite, args->times, args->flip);
 }
 
 s8 cmd_entry_set_state(struct ScriptTask *script, void *unused, u32 *block)
@@ -534,7 +534,7 @@ struct Emotes *battle_emotes_init(struct Emotes *table)
     load_sprite_tile_map(0x8004);
     for (i = EMOTE_COUNT; i > 0; i--, entry++)
     {
-        entry->entity = 0xFF;
+        entry->object = 0xFF;
         entry->sprite = sprite_new(0, 0xFFFFFFFF, 1, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF);
     }
     return table;
@@ -559,7 +559,7 @@ u8 battle_emote_show(struct Emotes *table, u8 objIndex, u8 record, u8 follow, s1
                 hidden_sprite_set_id(sprite, 0x8004);
             }
             sprite_set_anim(sprite, record, -1, NULL, 0);
-            entry->entity = objIndex;
+            entry->object = objIndex;
             entry->follow = follow;
             entry->baseX = baseX;
             entry->baseY = baseY;

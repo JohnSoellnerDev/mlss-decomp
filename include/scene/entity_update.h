@@ -5,7 +5,7 @@
 
 struct Room;
 
-/* Entity update for a scene object: per-entity steps, collision masks, the key test and the
+/* Updates the objects of a room: their steps, collision masks, the key test and the
  * button-sequence check. */
 
 /* What the player can ask for; the switch keys (L, R) change what a bro's button does. */

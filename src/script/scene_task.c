@@ -136,11 +136,11 @@ void battle_script_update(struct BattleScript *script)
         {
             if (entry->follow != 0)
             {
-                slot_screen_pos(script, entry->entity, &x, &y, NULL);
-                if (entry->entity <= 7)
-                    followed = WORLD_SLOT_ACTOR(entry->entity);
+                slot_screen_pos(script, entry->object, &x, &y, NULL);
+                if (entry->object <= 7)
+                    followed = WORLD_SLOT_ACTOR(entry->object);
                 else
-                    followed = WORK_SLOT_ACTOR(entry->entity);
+                    followed = WORK_SLOT_ACTOR(entry->object);
                 y -= followed->ofsZ;
                 entry->offsetX = x;
                 entry->offsetY = y;

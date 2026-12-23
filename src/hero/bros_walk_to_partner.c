@@ -3,6 +3,7 @@
 
 #include "global.h"
 #include "struct/party.h"
+#include "struct/script.h"
 #include "struct/sprite.h"
 #include "struct/actor_part.h"
 #include "struct/world.h"
@@ -131,7 +132,7 @@ void mario_jump_fly(struct Actor *self)
     if (x > 0x7FFF)
         x = 0x7FFF;
     if (step_reached_at(mario, x))
-        battle_raise_events(0x40000000);
+        battle_raise_events(BATTLE_EVENT_CUE);
     dx = mario->dhStep;
     dy = mario->ground;
     x = DIV(dy << 14, dx);
@@ -466,7 +467,7 @@ void luigi_jump_fly(struct Actor *self)
         luigi->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     }
     if (step_reached(luigi, pressStart))
-        battle_raise_events(0x40000000);
+        battle_raise_events(BATTLE_EVENT_CUE);
     if (step_reached(luigi, PATH_END))
     {
         HERO_PLAY_ONCE(luigi, 7, SPRITE_LUIGI);

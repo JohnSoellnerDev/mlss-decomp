@@ -46,29 +46,29 @@ typedef u32 (*ScriptCondition)(struct Room *room, struct ScriptWatch *watch);
 /* A speed in a script command: pixels a frame, or sixteenths with bit 6 set */
 #define SCRIPT_SPEED(value) (((value) & 0x40) ? (((value) & 0xF) << 4) : ((value) << 8))
 
-/* Arguments of cmd_set_var_entity_property */
-struct EntityPropCmd
+/* Arguments of cmd_set_var_object_property */
+struct ObjectPropCmd
 {
     s16 var; /* variable to set */
     u8 filler2[2];
-    u32 property; /* enum EntityProperty */
-    u32 entity; /* index into the room's entries */
+    u32 property; /* enum ObjectProperty */
+    u32 object; /* index into the room's entries */
 };
 
-enum EntityProperty
+enum ObjectProperty
 {
-    ENTITY_PROP_X, /* world x, pixels */
-    ENTITY_PROP_Y, /* world y, pixels */
-    ENTITY_PROP_HEIGHT, /* height plus its offset, pixels */
-    ENTITY_PROP_FACING, /* one of 8 */
-    ENTITY_PROP_TOUCHED_BY, /* the bro who touches it, else 0xFF */
-    ENTITY_PROP_TOUCHED_INDEX,
-    ENTITY_PROP_MOVE_SPEED, /* in pixels, below 1 in quarters: (n << 2) | 0x40 */
-    ENTITY_PROP_SCREEN_X,
-    ENTITY_PROP_SCREEN_Y,
-    ENTITY_PROP_ANIM_FRAME,
-    ENTITY_PROP_TABLE_VALUE, /* bro_button_value */
-    ENTITY_PROP_COLLISION_MASK, /* room_bros_touching */
+    OBJECT_PROP_X, /* world x, pixels */
+    OBJECT_PROP_Y, /* world y, pixels */
+    OBJECT_PROP_HEIGHT, /* height plus its offset, pixels */
+    OBJECT_PROP_FACING, /* one of 8 */
+    OBJECT_PROP_TOUCHED_BY, /* the bro who touches it, else 0xFF */
+    OBJECT_PROP_TOUCHED_INDEX,
+    OBJECT_PROP_MOVE_SPEED, /* in pixels, below 1 in quarters: (n << 2) | 0x40 */
+    OBJECT_PROP_SCREEN_X,
+    OBJECT_PROP_SCREEN_Y,
+    OBJECT_PROP_ANIM_FRAME,
+    OBJECT_PROP_TABLE_VALUE, /* bro_button_value */
+    OBJECT_PROP_COLLISION_MASK, /* room_bros_touching */
 };
 
 /* Arguments of cmd_change_room and cmd_change_room_cells */
@@ -118,9 +118,9 @@ extern const u8 gHeapTagFieldScript[];
 extern const struct TaskDesc gSideScriptClass;
 extern struct FieldScript *gSideScript;
 
-/* Script command: shows a speech box above (or beside) entity args[1]. The tail points at the entity, and
+/* Script command: shows a speech box above (or beside) object args[1]. The tail points at the object, and
  * the box stays on the screen and clear of the leading bro. */
-s8 cmd_show_speech_box(struct ScriptTask *owner, void *unused, u32 *args)
+s8 cmd_show_speech_box(struct ScriptTask *script, void *unused, u32 *args)
 {
     struct FieldObj *speaker;
     s32 boxX;
@@ -131,15 +131,15 @@ s8 cmd_show_speech_box(struct ScriptTask *owner, void *unused, u32 *args)
     u8 boxH;
     u32 flags;
 
-    speaker = SCRIPT_ROOM(owner)->entries[args[1]];
-    room_entry_screen_pos(SCRIPT_ROOM(owner), args[1], &boxX, &boxY);
+    speaker = SCRIPT_ROOM(script)->entries[args[1]];
+    room_entry_screen_pos(SCRIPT_ROOM(script), args[1], &boxX, &boxY);
     tailX = boxX;
     boxH = gTextBoxHeights[(u8)args[2]];
     flags = SPEECH_BOX_FLAGS(args[3]);
     SPEECH_BOX_FIT_ROWS(boxH, flags);
     if ((flags & SPEECH_BOX_SIDE) == 0)
     {
-        struct Room *room = SCRIPT_ROOM(owner);
+        struct Room *room = SCRIPT_ROOM(script);
         u32 leadIdx = room->leader;
         struct FieldObj *leader = *(room->entries + leadIdx);
 
@@ -156,13 +156,13 @@ s8 cmd_show_speech_box(struct ScriptTask *owner, void *unused, u32 *args)
 }
 
 /* Script command: shows sprite record args[1] at (args[3], args[4]) for args[5] frames (0xFF: the
- * record's usual time). With args[2] set it stays above the head of entity args[0]. */
-s8 cmd_show_emote(struct ScriptTask *owner, void *unused, u32 *args)
+ * record's usual time). With args[2] set it stays above the head of object args[0]. */
+s8 cmd_show_emote(struct ScriptTask *script, void *unused, u32 *args)
 {
     s32 offsetX;
     s32 offsetY;
     u32 index = args[0];
-    struct Room *room = SCRIPT_ROOM(owner);
+    struct Room *room = SCRIPT_ROOM(script);
     struct FieldObj *obj = *(room->entries + index);
     u32 slot;
 
@@ -192,9 +192,9 @@ s8 cmd_show_emote(struct ScriptTask *owner, void *unused, u32 *args)
 
 /* Script command: how the bros go on together. It waits while one of them is on his way to the other. 0-3
  * let them part (bit 0 with a switch of the leader), 4 lines them up at once and 7 with a walk. */
-s8 cmd_bros_formation(struct ScriptTask *owner, struct ScriptThread *thread, u32 *cmds)
+s8 cmd_bros_formation(struct ScriptTask *script, struct ScriptThread *thread, u32 *args)
 {
-    struct Room *room = SCRIPT_ROOM(owner);
+    struct Room *room = SCRIPT_ROOM(script);
     u32 cmd;
 
     if ((u8)(room->phase - ROOM_BROS_JOIN) <= ROOM_FILL_WATER - ROOM_BROS_JOIN)
@@ -202,7 +202,7 @@ s8 cmd_bros_formation(struct ScriptTask *owner, struct ScriptThread *thread, u32
         thread->pc = thread->cmdStart;
         return 0;
     }
-    cmd = cmds[0];
+    cmd = args[0];
     if (cmd > 7)
     {
         return 1;
@@ -213,33 +213,33 @@ s8 cmd_bros_formation(struct ScriptTask *owner, struct ScriptThread *thread, u32
     case 1:
     case 2:
     case 3:
-        bros_part(SCRIPT_ROOM(owner), cmd & 1, ((s32)cmd >> 1) & 1, 0);
+        bros_part(SCRIPT_ROOM(script), cmd & 1, ((s32)cmd >> 1) & 1, 0);
         break;
     case 4:
-        bros_join(SCRIPT_ROOM(owner), 0);
+        bros_join(SCRIPT_ROOM(script), 0);
         break;
     case 5:
-        SCRIPT_ROOM(owner)->together = 0;
+        SCRIPT_ROOM(script)->together = 0;
         /* fall through */
     case 6:
     {
-        struct Room *target = SCRIPT_ROOM(owner);
-        u32 bit = cmds[0] - 5;
+        struct Room *target = SCRIPT_ROOM(script);
+        u32 bit = args[0] - 5;
         target->joinsOnTouch = bit;
         break;
     }
     case 7:
-        bros_join(SCRIPT_ROOM(owner), 1);
+        bros_join(SCRIPT_ROOM(script), 1);
         break;
     }
     return 1;
 }
 
-/* Script command: jumps to cmds[1] if condition cmds[0] about the bros holds. 0-4 ask which shots are in
+/* Script command: jumps to args[1] if condition args[0] about the bros holds. 0-4 ask which shots are in
  * the air, 6 whether the game was just loaded (which it then forgets), 9 whether they are in mid jump. */
-s8 cmd_branch_if_bros(struct ScriptTask *owner, struct ScriptThread *thread, u32 *cmds)
+s8 cmd_branch_if_bros(struct ScriptTask *script, struct ScriptThread *thread, u32 *args)
 {
-    u32 cond = *cmds++;
+    u32 cond = *args++;
 
     if (cond > 0xB)
     {
@@ -248,106 +248,106 @@ s8 cmd_branch_if_bros(struct ScriptTask *owner, struct ScriptThread *thread, u32
     switch (cond)
     {
     case 0:
-        if (bros_shot_state(SCRIPT_ROOM(owner)) != 0)
+        if (bros_shot_state(SCRIPT_ROOM(script)) != 0)
         {
-            thread->pc = *cmds;
+            thread->pc = *args;
         }
         break;
     case 1:
-        if (bros_shot_state(SCRIPT_ROOM(owner)) > 1)
+        if (bros_shot_state(SCRIPT_ROOM(script)) > 1)
         {
-            thread->pc = *cmds;
+            thread->pc = *args;
         }
         break;
     case 2:
-        if (bros_shot_state(SCRIPT_ROOM(owner)) == 2)
+        if (bros_shot_state(SCRIPT_ROOM(script)) == 2)
         {
-            thread->pc = *cmds;
+            thread->pc = *args;
         }
         break;
     case 3:
-        if (bros_shot_state(SCRIPT_ROOM(owner)) == 4)
+        if (bros_shot_state(SCRIPT_ROOM(script)) == 4)
         {
-            thread->pc = *cmds;
+            thread->pc = *args;
         }
         break;
     case 4:
-        if (bros_shot_state(SCRIPT_ROOM(owner)) == 3)
+        if (bros_shot_state(SCRIPT_ROOM(script)) == 3)
         {
-            thread->pc = *cmds;
+            thread->pc = *args;
         }
         break;
     case 5:
-        if (SCRIPT_ROOM(owner)->front->u.bro.button->actionSet == ACTIONS_BARREL ||
-            SCRIPT_ROOM(owner)->back->u.bro.button->actionSet == ACTIONS_BARREL)
+        if (SCRIPT_ROOM(script)->front->u.bro.button->actionSet == ACTIONS_BARREL ||
+            SCRIPT_ROOM(script)->back->u.bro.button->actionSet == ACTIONS_BARREL)
         {
-            thread->pc = *cmds;
+            thread->pc = *args;
         }
         break;
     case 6:
-        if (SCRIPT_ROOM(owner)->fromSave)
+        if (SCRIPT_ROOM(script)->fromSave)
         {
-            thread->pc = *cmds;
+            thread->pc = *args;
         }
-        SCRIPT_ROOM(owner)->fromSave = 0;
+        SCRIPT_ROOM(script)->fromSave = 0;
         break;
     case 7:
-        if (SCRIPT_ROOM(owner)->cameSurfing)
+        if (SCRIPT_ROOM(script)->cameSurfing)
         {
-            thread->pc = *cmds;
+            thread->pc = *args;
         }
         break;
     case 8:
-        if (bros_dashing(SCRIPT_ROOM(owner)) != 0)
+        if (bros_dashing(SCRIPT_ROOM(script)) != 0)
         {
-            thread->pc = *cmds;
+            thread->pc = *args;
         }
         break;
     case 9:
-        if (bros_pair_jumping(SCRIPT_ROOM(owner)) != 0)
+        if (bros_pair_jumping(SCRIPT_ROOM(script)) != 0)
         {
-            thread->pc = *cmds;
+            thread->pc = *args;
         }
         break;
     case 10:
-        if (SCRIPT_ROOM(owner)->afterGameOver)
+        if (SCRIPT_ROOM(script)->afterGameOver)
         {
-            thread->pc = *cmds;
+            thread->pc = *args;
         }
         break;
     case 11:
-        if (!SCRIPT_ROOM(owner)->afterGameOver)
+        if (!SCRIPT_ROOM(script)->afterGameOver)
         {
-            thread->pc = *cmds;
+            thread->pc = *args;
         }
         break;
     }
     return 1;
 }
 
-/* Script command: marks object record cmds[1] of area cmds[0] as done or not (cmds[2]). Only records of
+/* Script command: marks object record args[1] of area args[0] as done or not (args[2]). Only records of
  * kind 3 have such a flag. Area 0x3FF means the records of all areas. */
-s8 cmd_set_record_done(void *unused0, void *unused1, u32 *cmds)
+s8 cmd_set_record_done(void *unused0, void *unused1, u32 *args)
 {
-    if (cmds[0] != 0x3FF)
+    if (args[0] != 0x3FF)
     {
-        const struct AreaEntry *areaEntry = &gAreaEntryTable[cmds[0]];
+        const struct AreaEntry *areaEntry = &gAreaEntryTable[args[0]];
         u8 *recordSet;
         u8 *records;
         u8 *record;
 
-        cmds++;
+        args++;
         recordSet = *(gRoomObjLists + areaEntry->objList);
         /* the set's bytes 6-7 hold how far back its 20-byte records start */
         records = recordSet - ((recordSet[7] << 8) | recordSet[6]);
-        record = records + *cmds++ * 20;
+        record = records + *args++ * 20;
 
         if (((record[0x12] >> 3) & 7) == 3)
         {
             u32 id =
                 (((u32)record[0xF] << 24) | (record[0xE] << 16) | (record[0xD] << 8) | record[0xC]) >> 10;
 
-            set_flag(NULL, NULL, id + 0x960, *cmds);
+            set_flag(NULL, NULL, id + 0x960, *args);
         }
     }
     else
@@ -357,119 +357,119 @@ s8 cmd_set_record_done(void *unused0, void *unused1, u32 *cmds)
         u32 fill;
 
         flagWord = &vars->flags[0x960 / 32];
-        if (cmds[2] != 0)
+        if (args[2] != 0)
             fill = -1;
         else
             fill = 0;
-        cmds[0] = fill;
+        args[0] = fill;
         *flagWord = fill;
         flagWord = &vars->flags[0x960 / 32 + 1];
-        MEM_FILL(cmds[0], flagWord, 0xFC);
+        MEM_FILL(args[0], flagWord, 0xFC);
         flagWord = &vars->flags[0x960 / 32 + 63];
-        *flagWord = cmds[0];
+        *flagWord = args[0];
     }
     return 1;
 }
 
-/* Script command: sets one flag of entity cmds[0] or, for kinds 1 to 3, one of the room. */
-s8 cmd_set_entity_or_room_flag(struct ScriptTask *owner, void *unused, u32 *cmds)
+/* Script command: sets one flag of object args[0] or, for kinds 1 to 3, one of the room. */
+s8 cmd_set_object_or_room_flag(struct ScriptTask *script, void *unused, u32 *args)
 {
-    struct Room *room = SCRIPT_ROOM(owner);
+    struct Room *room = SCRIPT_ROOM(script);
     u32 index;
     struct FieldObj *obj;
     s32 kind;
 
-    index = *cmds++;
+    index = *args++;
     obj = room->entries[index];
-    kind = *cmds++;
+    kind = *args++;
 
     switch (kind)
     {
     case 0:
     {
-        u32 value = *cmds;
+        u32 value = *args;
         obj->u.bro.onlyMeetsBoards = value;
         break;
     }
     case 1:
     {
-        u32 value = *cmds;
+        u32 value = *args;
         room->noCombos = value;
         break;
     }
     case 2:
     {
-        u32 value = *cmds;
+        u32 value = *args;
         room->unusedSetting = value;
         break;
     }
     case 3:
-        room->syncStays = *cmds;
+        room->syncStays = *args;
         break;
     }
     return 1;
 }
 
 /* Script command: stores one value of the room in script variable cmd[0]. */
-s8 cmd_set_var_room_value(struct ScriptTask *owner, struct ScriptThread *thread, s32 *cmd, u32 *vars)
+s8 cmd_set_var_room_value(struct ScriptTask *script, struct ScriptThread *thread, s32 *args, u32 *vars)
 {
-    switch (cmd[1])
+    switch (args[1])
     {
     case 0:
-        set_var(gFieldScript->vars, thread->vars, gGameVars->roomFlags, NULL, cmd[0],
-                SCRIPT_ROOM(owner)->room);
+        set_var(gFieldScript->vars, thread->vars, gGameVars->roomFlags, NULL, args[0],
+                SCRIPT_ROOM(script)->room);
         break;
     case 1:
-        set_var(gFieldScript->vars, thread->vars, gGameVars->roomFlags, NULL, cmd[0],
-                SCRIPT_ROOM(owner)->camX);
+        set_var(gFieldScript->vars, thread->vars, gGameVars->roomFlags, NULL, args[0],
+                SCRIPT_ROOM(script)->camX);
         break;
     case 2:
-        set_var(gFieldScript->vars, thread->vars, gGameVars->roomFlags, NULL, cmd[0],
-                SCRIPT_ROOM(owner)->camY);
+        set_var(gFieldScript->vars, thread->vars, gGameVars->roomFlags, NULL, args[0],
+                SCRIPT_ROOM(script)->camY);
         break;
     case 3:
-        set_var(gFieldScript->vars, thread->vars, gGameVars->roomFlags, NULL, cmd[0],
-                SCRIPT_ROOM(owner)->waterShots);
+        set_var(gFieldScript->vars, thread->vars, gGameVars->roomFlags, NULL, args[0],
+                SCRIPT_ROOM(script)->waterShots);
         break;
     case 4:
-        set_var(gFieldScript->vars, thread->vars, gGameVars->roomFlags, NULL, cmd[0],
-                SCRIPT_ROOM(owner)->timer);
+        set_var(gFieldScript->vars, thread->vars, gGameVars->roomFlags, NULL, args[0],
+                SCRIPT_ROOM(script)->timer);
         break;
     }
     return 1;
 }
 
-/* Script command: stores one property of a field entity in a script variable. */
-s8 cmd_set_var_entity_property(struct ScriptTask *owner, struct ScriptThread *thread,
-                               struct EntityPropCmd *cmd, u32 *vars)
+/* Script command: stores one property of an object in a script variable. */
+s8 cmd_set_var_object_property(struct ScriptTask *script, struct ScriptThread *thread,
+                               struct ObjectPropCmd *cmd, u32 *vars)
 {
-    struct FieldObj *entity = SCRIPT_ROOM(owner)->entries[cmd->entity];
+    struct FieldObj *obj = SCRIPT_ROOM(script)->entries[cmd->object];
     s32 value;
     s32 other;
 
     switch (cmd->property)
     {
-    case ENTITY_PROP_X:
-        value = entity->posX / 0x100;
+    case OBJECT_PROP_X:
+        value = obj->posX / 0x100;
         break;
-    case ENTITY_PROP_Y:
-        value = entity->posY / 0x100;
+    case OBJECT_PROP_Y:
+        value = obj->posY / 0x100;
         break;
-    case ENTITY_PROP_HEIGHT:
-        value = (entity->posZ + entity->zOffset) / 0x100;
+    case OBJECT_PROP_HEIGHT:
+        value = (obj->posZ + obj->zOffset) / 0x100;
         break;
-    case ENTITY_PROP_FACING:
-        value = entity->dir;
+    case OBJECT_PROP_FACING:
+        value = obj->dir;
         break;
-    case ENTITY_PROP_TOUCHED_BY:
+    case OBJECT_PROP_TOUCHED_BY:
     {
-        struct FieldObj *front = SCRIPT_ROOM(owner)->front;
-        struct FieldObj *back = SCRIPT_ROOM(owner)->back;
-        if (front->u.bro.contactIndex == cmd->entity)
+        struct FieldObj *front = SCRIPT_ROOM(script)->front;
+        struct FieldObj *back = SCRIPT_ROOM(script)->back;
+        if (front->u.bro.contactIndex == cmd->object)
         {
             value = front->index;
         }
-        else if (back->u.bro.contactIndex == cmd->entity)
+        else if (back->u.bro.contactIndex == cmd->object)
         {
             value = back->index;
         }
@@ -479,12 +479,12 @@ s8 cmd_set_var_entity_property(struct ScriptTask *owner, struct ScriptThread *th
         }
         break;
     }
-    case ENTITY_PROP_TOUCHED_INDEX:
-        value = (u8)entity->touchedIndex;
+    case OBJECT_PROP_TOUCHED_INDEX:
+        value = (u8)obj->touchedIndex;
         break;
-    case ENTITY_PROP_MOVE_SPEED:
+    case OBJECT_PROP_MOVE_SPEED:
     {
-        s16 speed = entity->moveSpeed;
+        s16 speed = obj->moveSpeed;
 
         value = speed >> 8;
         if (value == 0)
@@ -493,20 +493,20 @@ s8 cmd_set_var_entity_property(struct ScriptTask *owner, struct ScriptThread *th
         }
         break;
     }
-    case ENTITY_PROP_SCREEN_X:
-        room_entry_screen_pos(SCRIPT_ROOM(owner), cmd->entity, &value, &other);
+    case OBJECT_PROP_SCREEN_X:
+        room_entry_screen_pos(SCRIPT_ROOM(script), cmd->object, &value, &other);
         break;
-    case ENTITY_PROP_SCREEN_Y:
-        room_entry_screen_pos(SCRIPT_ROOM(owner), cmd->entity, &other, &value);
+    case OBJECT_PROP_SCREEN_Y:
+        room_entry_screen_pos(SCRIPT_ROOM(script), cmd->object, &other, &value);
         break;
-    case ENTITY_PROP_ANIM_FRAME:
-        value = entity->sprite->frame;
+    case OBJECT_PROP_ANIM_FRAME:
+        value = obj->sprite->frame;
         break;
-    case ENTITY_PROP_TABLE_VALUE:
-        value = bro_button_value(SCRIPT_ROOM(owner), cmd->entity);
+    case OBJECT_PROP_TABLE_VALUE:
+        value = bro_button_value(SCRIPT_ROOM(script), cmd->object);
         break;
-    case ENTITY_PROP_COLLISION_MASK:
-        value = room_bros_touching(SCRIPT_ROOM(owner), cmd->entity);
+    case OBJECT_PROP_COLLISION_MASK:
+        value = room_bros_touching(SCRIPT_ROOM(script), cmd->object);
         break;
     }
     set_var(vars, thread->vars, gGameVars->roomFlags, NULL, cmd->var, value);
@@ -562,17 +562,17 @@ s8 cmd_set_watch_box(void *unused0, void *unused1, u32 *args)
 
 /* Script command: sets up a watch (kind, mode, expected answer, delay, script) and turns it on. obj is
  * the object it is for, or NULL. */
-s8 cmd_start_watch(struct ScriptTask *owner, struct FieldObj *obj, struct ScriptThread *thread, u32 *cmds)
+s8 cmd_start_watch(struct ScriptTask *owner, struct FieldObj *obj, struct ScriptThread *thread, u32 *args)
 {
     struct ScriptWatch *watch;
 
-    gFieldScript->watchMask |= 1 << *cmds;
-    watch = &gFieldScript->watches[*cmds++];
-    watch->kind = *cmds++;
-    watch->mode = *cmds++;
-    watch->expect = *cmds++;
-    watch->delay = *cmds++;
-    watch->script = *cmds;
+    gFieldScript->watchMask |= 1 << *args;
+    watch = &gFieldScript->watches[*args++];
+    watch->kind = *args++;
+    watch->mode = *args++;
+    watch->expect = *args++;
+    watch->delay = *args++;
+    watch->script = *args;
     if (obj != NULL)
     {
         watch->obj = obj;
@@ -750,7 +750,7 @@ void field_script_show_window(u32 unused, u16 y, u8 *text, u16 width)
     text_box_open_text(gFieldText, 4, x, top, width, lines, 0, 0x803, 0, text - 2);
 }
 
-/* Counts down the sprites shown over the text box and keeps those that follow an entity above its head. */
+/* Counts down the sprites shown over the text box and keeps those that follow an object above its head. */
 void field_script_update_sprites(struct FieldScript *script)
 {
     struct Emote *slot;
@@ -768,9 +768,9 @@ void field_script_update_sprites(struct FieldScript *script)
             if (slot->follow != 0)
             {
                 struct Room *room = SCRIPT_ROOM(script->base);
-                struct FieldObj *obj = room->entries[slot->entity];
+                struct FieldObj *obj = room->entries[slot->object];
 
-                room_entry_screen_pos(room, slot->entity, &x, &y);
+                room_entry_screen_pos(room, slot->object, &x, &y);
                 y = y - obj->spriteHeight;
                 slot->offsetX = x;
                 slot->offsetY = y;
@@ -1336,15 +1336,15 @@ struct FieldScript *side_script_init(struct FieldScript *script, u32 inCharge, u
 }
 
 /* The thread waits until its object's move ends. */
-void script_wait_for_move(struct ScriptTask *owner, struct FieldObj *ent, struct ScriptThread *thread,
+void script_wait_for_move(struct ScriptTask *script, struct FieldObj *obj, struct ScriptThread *thread,
                           u32 unused)
 {
     thread->flags |= SCRIPT_WAIT_MOVE;
 }
 
 /* Script command: jumps to block[2] if watch condition block[0] answers block[1]. */
-s8 cmd_branch_if_condition(struct ScriptTask *owner, struct FieldObj *obj, struct ScriptThread *thread,
-                           u32 *block)
+s8 cmd_branch_if_condition(struct ScriptTask *script, struct FieldObj *obj, struct ScriptThread *thread,
+                           u32 *args)
 {
     struct ScriptWatch *watch = &gFieldScript->query;
     ScriptCondition *table;
@@ -1352,14 +1352,14 @@ s8 cmd_branch_if_condition(struct ScriptTask *owner, struct FieldObj *obj, struc
     if (obj != NULL)
         watch->obj = obj;
     table = (ScriptCondition *)gScriptConditions;
-    result = table[block[0]](SCRIPT_ROOM(owner), watch);
-    if (result == block[1])
-        thread->pc = block[2];
+    result = table[args[0]](SCRIPT_ROOM(script), watch);
+    if (result == args[1])
+        thread->pc = args[2];
     return 1;
 }
 
 /* Script command: turns off watch args[1]. A nonzero args[0] does nothing. */
-s8 cmd_stop_watch(struct ScriptTask *owner, struct FieldObj *ent, struct ScriptThread *thread, u32 *args)
+s8 cmd_stop_watch(struct ScriptTask *script, struct FieldObj *obj, struct ScriptThread *thread, u32 *args)
 {
     u32 flag = *args++;
     if (flag == 0)
@@ -1372,7 +1372,7 @@ s8 cmd_stop_watch(struct ScriptTask *owner, struct FieldObj *ent, struct ScriptT
 /* Script command: says what a watch is about. args: the watch, flags, an entry index. With flag bit 1 the
  * entry is what has to be in box (flag bit 0), and an index past the last entry stands for the active
  * bro, or the leading one when it is odd. Without it the entry is the object the watch is for. */
-s8 cmd_set_watch_object(struct ScriptTask *owner, void *unused, s32 *args)
+s8 cmd_set_watch_object(struct ScriptTask *script, void *unused, s32 *args)
 {
     struct FieldScriptState **state = &gFieldScript;
     s32 index = *args++;
@@ -1383,7 +1383,7 @@ s8 cmd_set_watch_object(struct ScriptTask *owner, void *unused, s32 *args)
 
     if (flags & 2)
     {
-        u8 *count = &SCRIPT_ROOM(owner)->entryCount;
+        u8 *count = &SCRIPT_ROOM(script)->entryCount;
         s32 entryId = *args;
 
         if (entryId >= *count)
@@ -1397,21 +1397,21 @@ s8 cmd_set_watch_object(struct ScriptTask *owner, void *unused, s32 *args)
     {
         s32 entryId = *args;
 
-        watch->obj = *(SCRIPT_ROOM(owner)->entries + entryId);
+        watch->obj = *(SCRIPT_ROOM(script)->entries + entryId);
     }
     return 1;
 }
 
 /* Script command: stores the keys pressed at the touched object in script variable args[0]. */
-s8 cmd_set_var_contact_keys(struct ScriptTask *owner, struct ScriptThread *thread, s32 *args, u32 *vars)
+s8 cmd_set_var_contact_keys(struct ScriptTask *script, struct ScriptThread *thread, s32 *args, u32 *vars)
 {
-    set_var(vars, thread->vars, gGameVars->roomFlags, NULL, args[0], SCRIPT_ROOM(owner)->contactKeys);
+    set_var(vars, thread->vars, gGameVars->roomFlags, NULL, args[0], SCRIPT_ROOM(script)->contactKeys);
     return 1;
 }
 
 /* Script command: stores the address of the map cell at (args[2], args[3]) in script variable args[0].
  * The point is in pixels when args[1] is set, else in cells. */
-s8 cmd_set_var_map_cell(struct ScriptTask *owner, struct ScriptThread *thread, s32 *args, u32 *vars)
+s8 cmd_set_var_map_cell(struct ScriptTask *script, struct ScriptThread *thread, s32 *args, u32 *vars)
 {
     void *tile;
 
@@ -1420,40 +1420,40 @@ s8 cmd_set_var_map_cell(struct ScriptTask *owner, struct ScriptThread *thread, s
         args[2] >>= 4;
         args[3] >>= 4;
     }
-    tile = field_map_tile_at(SCRIPT_ROOM(owner)->map, args[2], args[3]);
+    tile = field_map_tile_at(SCRIPT_ROOM(script)->map, args[2], args[3]);
     set_var(vars, thread->vars, gGameVars->roomFlags, NULL, args[0], (u32)tile);
     return 1;
 }
 
 /* Script command: stores the direction (one of 8) from one entry to another in a script variable. With
  * flag set the variable gets garbage. */
-s8 cmd_set_var_direction(struct ScriptTask *owner, struct ScriptThread *thread, struct VarDirCmd *cmd,
+s8 cmd_set_var_direction(struct ScriptTask *script, struct ScriptThread *thread, struct VarDirCmd *cmd,
                          u32 *vars)
 {
-    struct FieldObj *from = SCRIPT_ROOM(owner)->entries[cmd->from];
-    struct FieldObj *to = SCRIPT_ROOM(owner)->entries[cmd->to];
+    struct FieldObj *from = SCRIPT_ROOM(script)->entries[cmd->from];
+    struct FieldObj *to = SCRIPT_ROOM(script)->entries[cmd->to];
     u32 direction;
     if (cmd->flag == 0)
     {
-        direction = direction_octant(owner->ctx, from->posX, from->posY, to->posX, to->posY);
+        direction = direction_octant(script->ctx, from->posX, from->posY, to->posX, to->posY);
     }
     set_var(vars, thread->vars, gGameVars->roomFlags, NULL, cmd->var, direction);
     return 1;
 }
 
 /* Script command: updates the enemies' children at once when *mode is 0. */
-s8 cmd_update_enemies(struct ScriptTask *owner, void *unused, u32 *flag_ref)
+s8 cmd_update_enemies(struct ScriptTask *script, void *unused, u32 *args)
 {
-    if (*flag_ref == 0)
-        room_revive_enemies(SCRIPT_ROOM(owner));
+    if (*args == 0)
+        room_revive_enemies(SCRIPT_ROOM(script));
     return 1;
 }
 
 /* Script command: waits until neither bro is in the middle of an action. */
-s8 cmd_wait_bros_action(struct ScriptTask *owner, struct ScriptThread *thread)
+s8 cmd_wait_bros_action(struct ScriptTask *script, struct ScriptThread *thread)
 {
     u32 result;
-    if (bros_in_technique(SCRIPT_ROOM(owner)) == 0)
+    if (bros_in_technique(SCRIPT_ROOM(script)) == 0)
     {
         result = 1;
     }
@@ -1466,10 +1466,10 @@ s8 cmd_wait_bros_action(struct ScriptTask *owner, struct ScriptThread *thread)
 }
 
 /* Script command: waits until the room's transition is over. */
-s8 cmd_wait_room_transition(struct ScriptTask *owner, struct ScriptThread *thread)
+s8 cmd_wait_room_transition(struct ScriptTask *script, struct ScriptThread *thread)
 {
     u32 result;
-    if (room_in_transition(SCRIPT_ROOM(owner)) == 0)
+    if (room_in_transition(SCRIPT_ROOM(script)) == 0)
     {
         result = 1;
     }
@@ -1482,64 +1482,64 @@ s8 cmd_wait_room_transition(struct ScriptTask *owner, struct ScriptThread *threa
 }
 
 /* Script command: 0 starts the end of a room transition, 1 starts the map's line scroll, 2 stops it. */
-s8 cmd_room_display(struct ScriptTask *owner, void *unused, u32 *args)
+s8 cmd_room_display(struct ScriptTask *script, void *unused, u32 *args)
 {
     s32 op = *args++;
 
     switch (op)
     {
     case 0:
-        room_start_battle_transition(SCRIPT_ROOM(owner), *args, 0);
+        room_start_battle_transition(SCRIPT_ROOM(script), *args, 0);
         break;
     case 1:
-        room_start_waves(SCRIPT_ROOM(owner), 0);
+        room_start_waves(SCRIPT_ROOM(script), 0);
         break;
     case 2:
-        room_stop_waves(SCRIPT_ROOM(owner));
+        room_stop_waves(SCRIPT_ROOM(script));
         break;
     }
     return 1;
 }
 
 /* Script command: sets what the bros are doing together (enum PairMove); 5 does nothing. */
-s8 cmd_set_pair_move(struct ScriptTask *owner, void *unused, u32 *cmd)
+s8 cmd_set_pair_move(struct ScriptTask *script, void *unused, u32 *args)
 {
-    u32 mode = *cmd;
+    u32 mode = *args;
     if (mode != 5)
-        bros_set_pair_move_unstuck(SCRIPT_ROOM(owner), mode);
+        bros_set_pair_move_unstuck(SCRIPT_ROOM(script), mode);
     return 1;
 }
 
 /* Script command: starts one of the bros' special poses and moves; numbers below 5 are pair moves as in
  * cmd_set_pair_move. */
-s8 cmd_control_pair(struct ScriptTask *owner, void *unused, u32 *args)
+s8 cmd_control_pair(struct ScriptTask *script, void *unused, u32 *args)
 {
     u32 mode = *args;
     switch (mode)
     {
     case 5:
-        bros_ready_surf(SCRIPT_ROOM(owner));
+        bros_ready_surf(SCRIPT_ROOM(script));
         break;
     case 6:
-        bros_start_surf(SCRIPT_ROOM(owner));
+        bros_start_surf(SCRIPT_ROOM(script));
         break;
     case 7:
-        bros_end_surf(SCRIPT_ROOM(owner));
+        bros_end_surf(SCRIPT_ROOM(script));
         break;
     case 8:
-        bros_surf_into_whirlpool(SCRIPT_ROOM(owner), 1);
+        bros_surf_into_whirlpool(SCRIPT_ROOM(script), 1);
         break;
     case 9:
-        room_set_hammer_color(SCRIPT_ROOM(owner));
+        room_set_hammer_color(SCRIPT_ROOM(script));
         break;
     case 10:
-        front_bro_end_tool(SCRIPT_ROOM(owner));
+        front_bro_end_tool(SCRIPT_ROOM(script));
         break;
     case 11:
-        bros_stop_surf(SCRIPT_ROOM(owner));
+        bros_stop_surf(SCRIPT_ROOM(script));
         break;
     default:
-        bros_set_pair_move(SCRIPT_ROOM(owner), mode, 0);
+        bros_set_pair_move(SCRIPT_ROOM(script), mode, 0);
         break;
     }
     return 1;
@@ -1547,9 +1547,9 @@ s8 cmd_control_pair(struct ScriptTask *owner, void *unused, u32 *args)
 
 /* Script command: lets the spinning bros land on the object below them (0), or rise from it (2). 1 and 3
  * wait until that is over. */
-s8 cmd_pair_land_on_entry(struct ScriptTask *owner, struct ScriptThread *thread, s32 *cmd)
+s8 cmd_pair_land_on_entry(struct ScriptTask *script, struct ScriptThread *thread, s32 *args)
 {
-    s32 cmd_word = *cmd;
+    s32 cmd_word = *args;
     s32 mode = (cmd_word >> 1) & 0xF;
 
     switch (mode)
@@ -1558,11 +1558,11 @@ s8 cmd_pair_land_on_entry(struct ScriptTask *owner, struct ScriptThread *thread,
         switch (cmd_word & 1)
         {
         case 0:
-            bros_spin_onto_peg(SCRIPT_ROOM(owner));
+            bros_spin_onto_peg(SCRIPT_ROOM(script));
             break;
         case 1:
             /* 1 while the pair is still in state 0x27/0x28 */
-            if (bros_on_peg(SCRIPT_ROOM(owner)) != 0)
+            if (bros_on_peg(SCRIPT_ROOM(script)) != 0)
             {
                 thread->pc = thread->cmdStart;
                 return 0;
@@ -1574,11 +1574,11 @@ s8 cmd_pair_land_on_entry(struct ScriptTask *owner, struct ScriptThread *thread,
         switch (mode & cmd_word)
         {
         case 0:
-            bros_spin_into_whirl(SCRIPT_ROOM(owner));
+            bros_spin_into_whirl(SCRIPT_ROOM(script));
             break;
         case 1:
             /* 1 while the pair is still in state 0x2A/0x2B */
-            if (bros_in_whirl(SCRIPT_ROOM(owner)) != 0)
+            if (bros_in_whirl(SCRIPT_ROOM(script)) != 0)
             {
                 thread->pc = thread->cmdStart;
                 return 0;
@@ -1591,10 +1591,10 @@ s8 cmd_pair_land_on_entry(struct ScriptTask *owner, struct ScriptThread *thread,
 }
 
 /* Script command: waits until the bros are together. */
-s8 cmd_wait_bros_together(struct ScriptTask *owner, struct ScriptThread *thread, u32 *args)
+s8 cmd_wait_bros_together(struct ScriptTask *script, struct ScriptThread *thread, u32 *args)
 {
     u32 result;
-    if (SCRIPT_ROOM(owner)->together)
+    if (SCRIPT_ROOM(script)->together)
     {
         result = 1;
     }
@@ -1607,9 +1607,9 @@ s8 cmd_wait_bros_together(struct ScriptTask *owner, struct ScriptThread *thread,
 }
 
 /* Script command: whether the player may switch the leader. */
-s8 cmd_allow_switch(struct ScriptTask *owner, void *unused, u32 *flag)
+s8 cmd_allow_switch(struct ScriptTask *script, void *unused, u32 *flag)
 {
-    struct Room *room = SCRIPT_ROOM(owner);
+    struct Room *room = SCRIPT_ROOM(script);
     u32 value = *flag;
     room->maySwitch = value;
     return 1;
@@ -1637,34 +1637,34 @@ s8 cmd_branch_if_inventory_empty(void *unused0, struct ScriptThread *thread, u32
 }
 
 /* Script command: 0 asks for the Game Over screen, 1 for the ending. */
-s8 cmd_end_game(struct ScriptTask *owner, void *unused, u32 *args)
+s8 cmd_end_game(struct ScriptTask *script, void *unused, u32 *args)
 {
     switch (*args)
     {
     case 0:
-        room_request_game_over(SCRIPT_ROOM(owner));
+        room_request_game_over(SCRIPT_ROOM(script));
         break;
     case 1:
-        room_request_ending(SCRIPT_ROOM(owner));
+        room_request_ending(SCRIPT_ROOM(script));
         break;
     }
     return 1;
 }
 
 /* Script command: opens menu args[0], the save menu for -0x20. */
-s8 cmd_open_menu(struct ScriptTask *owner, void *unused, s32 *args)
+s8 cmd_open_menu(struct ScriptTask *script, void *unused, s32 *args)
 {
     s32 value = *args;
     if (value != -0x20)
-        room_request_menu(SCRIPT_ROOM(owner), value);
+        room_request_menu(SCRIPT_ROOM(script), value);
     else
-        room_request_save_menu(SCRIPT_ROOM(owner));
+        room_request_save_menu(SCRIPT_ROOM(script));
     return 0;
 }
 
 /* Script command: 0 goes on with a fade that is on hold, 1 does so in the other direction, 2 puts the
  * running one on hold. */
-s8 cmd_control_fade(struct ScriptTask *owner, void *unused, s32 *args)
+s8 cmd_control_fade(struct ScriptTask *script, void *unused, s32 *args)
 {
     s32 mode = *args;
 
@@ -1672,20 +1672,20 @@ s8 cmd_control_fade(struct ScriptTask *owner, void *unused, s32 *args)
     {
     case 0:
     case 1:
-        room_resume_fade(SCRIPT_ROOM(owner), mode);
+        room_resume_fade(SCRIPT_ROOM(script), mode);
         break;
     case 2:
-        room_hold_fade(SCRIPT_ROOM(owner));
+        room_hold_fade(SCRIPT_ROOM(script));
         break;
     }
     return 1;
 }
 
 /* Script command: waits until the running fade or wipe is over. */
-s8 cmd_wait_fade(struct ScriptTask *owner, struct ScriptThread *thread)
+s8 cmd_wait_fade(struct ScriptTask *script, struct ScriptThread *thread)
 {
     u32 result;
-    if ((u8)room_fade_running(SCRIPT_ROOM(owner)) != 1)
+    if ((u8)room_fade_running(SCRIPT_ROOM(script)) != 1)
     {
         result = 1;
     }
@@ -1699,29 +1699,29 @@ s8 cmd_wait_fade(struct ScriptTask *owner, struct ScriptThread *thread)
 
 /* Script command: fades the palettes of two masks (block[5], block[6]) to or from a colour of red, green
  * and blue parts in block[1] frames. */
-s8 cmd_fade_palettes_to_colour(struct ScriptTask *owner, void *unused, u32 *block)
+s8 cmd_fade_palettes_to_colour(struct ScriptTask *script, void *unused, u32 *args)
 {
-    struct Room *room = SCRIPT_ROOM(owner);
-    u32 flags = block[0];
+    struct Room *room = SCRIPT_ROOM(script);
+    u32 flags = args[0];
     u32 mode = 1;
     u32 drawArgA;
     u32 drawArgB;
     if (flags != 0)
         mode = 2;
-    drawArgA = block[1];
-    drawArgB = block[2];
-    drawArgB |= block[3] << 5;
-    drawArgB |= block[4] << 10;
+    drawArgA = args[1];
+    drawArgB = args[2];
+    drawArgB |= args[3] << 5;
+    drawArgB |= args[4] << 10;
     drawArgB <<= 16;
     drawArgB >>= 16;
-    room_start_fade(room, mode, drawArgA, drawArgB, (u16)block[5], (u16)block[6]);
+    room_start_fade(room, mode, drawArgA, drawArgB, (u16)args[5], (u16)args[6]);
     return 1;
 }
 
 /* Script command: like cmd_fade_palettes_to_colour with black, or white with bit 1 of the flags. */
-s8 cmd_fade_palettes(struct ScriptTask *owner, void *unused, u32 *block)
+s8 cmd_fade_palettes(struct ScriptTask *script, void *unused, u32 *args)
 {
-    u32 flags = block[0];
+    u32 flags = args[0];
     u32 limitFlag = flags & 2;
     u32 modeFlag;
     u32 limit = 0;
@@ -1729,18 +1729,18 @@ s8 cmd_fade_palettes(struct ScriptTask *owner, void *unused, u32 *block)
     struct Room *room;
     if (limitFlag)
         limit = 0x7FFF;
-    room = SCRIPT_ROOM(owner);
+    room = SCRIPT_ROOM(script);
     modeFlag = flags & 1;
     mode = 1;
     if (modeFlag)
         mode = 2;
-    room_start_fade(room, mode, block[1], limit, (u16)block[2], (u16)block[3]);
+    room_start_fade(room, mode, args[1], limit, (u16)args[2], (u16)args[3]);
     return 1;
 }
 
 /* Script command: fades the whole screen in or out from black (0, 1) or white (2, 3), or starts a circle
  * wipe around the first bro (4, 5). */
-s8 cmd_fade_screen(struct ScriptTask *owner, void *unused, u32 *args)
+s8 cmd_fade_screen(struct ScriptTask *script, void *unused, u32 *args)
 {
     u16 mode = 0;
     u32 limit;
@@ -1767,23 +1767,23 @@ s8 cmd_fade_screen(struct ScriptTask *owner, void *unused, u32 *args)
     case 5:
         mode = 1;
     case 4:
-        room_entry_screen_pos(SCRIPT_ROOM(owner), SCRIPT_ROOM(owner)->front->index, &x, &y);
-        room_start_circle_wipe(SCRIPT_ROOM(owner), mode + 6, *args, x, y - 16);
+        room_entry_screen_pos(SCRIPT_ROOM(script), SCRIPT_ROOM(script)->front->index, &x, &y);
+        room_start_circle_wipe(SCRIPT_ROOM(script), mode + 6, *args, x, y - 16);
         return 1;
     default:
         mode = *args;
         break;
     }
-    room_start_fade(SCRIPT_ROOM(owner), mode, *args, limit, 0xFFFF, 0xFFFF);
+    room_start_fade(SCRIPT_ROOM(script), mode, *args, limit, 0xFFFF, 0xFFFF);
     return 1;
 }
 
 /* Script command: bit 0 of the argument says whether the camera is centred; with bit 1 nothing changes. */
-s8 cmd_set_camera_centered(struct ScriptTask *owner, void *unused, u32 *args)
+s8 cmd_set_camera_centered(struct ScriptTask *script, void *unused, u32 *args)
 {
     if ((((s32)*args >> 1) & 1) == 0)
     {
-        SCRIPT_ROOM(owner)->cameraCentered = *args;
+        SCRIPT_ROOM(script)->cameraCentered = *args;
     }
     return 1;
 }
@@ -1816,30 +1816,30 @@ s8 cmd_stop_shake(void *unused0, void *unused1, u32 *args)
 }
 
 /* Script command: gives map sprite args[0] the value args[4]. */
-s8 cmd_stop_map_palette_anim(struct ScriptTask *owner, void *unused, u8 *args)
+s8 cmd_stop_map_palette_anim(struct ScriptTask *script, void *unused, u8 *args)
 {
-    field_map_stop_palette_anim(SCRIPT_ROOM(owner)->map, args[0], args[4]);
+    field_map_stop_palette_anim(SCRIPT_ROOM(script)->map, args[0], args[4]);
     return 1;
 }
 
 /* Script command: makes map sprite args[0]. */
-s8 cmd_start_map_palette_anim(struct ScriptTask *owner, void *unused, u8 *args)
+s8 cmd_start_map_palette_anim(struct ScriptTask *script, void *unused, u8 *args)
 {
-    field_map_start_palette_anim(SCRIPT_ROOM(owner)->map, args[0]);
+    field_map_start_palette_anim(SCRIPT_ROOM(script)->map, args[0]);
     return 1;
 }
 
 /* Script command: starts animation args[0] of the map. */
-s8 cmd_start_map_animation(struct ScriptTask *owner, void *unused, u16 *args)
+s8 cmd_start_map_animation(struct ScriptTask *script, void *unused, u16 *args)
 {
-    field_map_start_tile_anim(SCRIPT_ROOM(owner)->map, args[0]);
+    field_map_start_tile_anim(SCRIPT_ROOM(script)->map, args[0]);
     return 0;
 }
 
 /* Script command: makes change args[0] of the map. */
-s8 cmd_change_map(struct ScriptTask *owner, void *unused, u16 *args)
+s8 cmd_change_map(struct ScriptTask *script, void *unused, u16 *args)
 {
-    field_map_make_change(SCRIPT_ROOM(owner)->map, args[0]);
+    field_map_make_change(SCRIPT_ROOM(script)->map, args[0]);
     return 0;
 }
 
@@ -1873,16 +1873,16 @@ s8 cmd_wait_motion(void *unused, struct FieldObj *obj, struct ScriptThread *thre
 
 /* Script command: scrolls the camera to the leading bro, at speed args[1], or in args[1] frames when
  * args[0] is set. */
-s8 cmd_scroll_to_leader(struct ScriptTask *owner, struct ScriptThread *thread, s32 *args)
+s8 cmd_scroll_to_leader(struct ScriptTask *script, struct ScriptThread *thread, s32 *args)
 {
     s32 x;
     s32 y;
     u32 bit;
     if (args[0] == 0)
         args[1] = SCRIPT_SPEED(args[1]);
-    bit = SCRIPT_ROOM(owner)->leader;
-    room_entry_screen_pos(SCRIPT_ROOM(owner), bit, &x, &y);
-    room_start_scroll(SCRIPT_ROOM(owner), args[0] + 1, 1, x - 0x78, y - 0x64, (s16)args[1]);
+    bit = SCRIPT_ROOM(script)->leader;
+    room_entry_screen_pos(SCRIPT_ROOM(script), bit, &x, &y);
+    room_start_scroll(SCRIPT_ROOM(script), args[0] + 1, 1, x - 0x78, y - 0x64, (s16)args[1]);
     thread->flags |= SCRIPT_WAIT_SCROLL;
     return 0;
 }
@@ -1900,7 +1900,7 @@ static inline u16 bg1_speed_bits(s32 speed)
 /* Script command: how fast BG1 (args[1]) and BG2 (args[2]) follow the camera. With args[0] = 1 only the
  * sideways speeds change. It writes into gAreaEntryTable, which is in the ROM, so nothing happens; the
  * map code uses the copy gAreaLayerCfg. */
-s8 cmd_set_layer_speeds(struct ScriptTask *owner, void *unused, s32 *args)
+s8 cmd_set_layer_speeds(struct ScriptTask *script, void *unused, s32 *args)
 {
     s32 bg1Speed;
     s32 bg2Speed;
@@ -1926,14 +1926,14 @@ s8 cmd_set_layer_speeds(struct ScriptTask *owner, void *unused, s32 *args)
     {
         bg2Speed = (bg2Speed > 1) ? 3 : 0;
     }
-    area = (struct AreaEntry *)SCRIPT_ROOM(owner)->area;
+    area = (struct AreaEntry *)SCRIPT_ROOM(script)->area;
     area->layerMode = (bg1_speed_bits(bg1Speed) | bg2_speed_bits(bg2Speed)) | (args[0] << 3) | args[0];
     return 0;
 }
 
 /* Script command: scrolls the camera to (args[2], args[3]), in tiles when args[0] is set. args[1] bit 0:
  * relative, bits 1-2: how args[4] is meant (1: a speed). */
-s8 cmd_scroll_camera(struct ScriptTask *owner, struct ScriptThread *thread, s32 *args)
+s8 cmd_scroll_camera(struct ScriptTask *script, struct ScriptThread *thread, s32 *args)
 {
     s32 flags;
     s32 bits;
@@ -1950,7 +1950,7 @@ s8 cmd_scroll_camera(struct ScriptTask *owner, struct ScriptThread *thread, s32 
     {
         args[4] = SCRIPT_SPEED(args[4]);
     }
-    room_start_scroll(SCRIPT_ROOM(owner), (flags >> 1) & 3, flags & 1, args[2], args[3], (s16)args[4]);
+    room_start_scroll(SCRIPT_ROOM(script), (flags >> 1) & 3, flags & 1, args[2], args[3], (s16)args[4]);
     thread->flags |= SCRIPT_WAIT_SCROLL;
     return 0;
 }
@@ -1987,28 +1987,28 @@ s8 cmd_change_room_cells(struct ScriptTask *owner, void *unused, struct ChangeRo
 
 /* Script command: sets the start (kinds 0, 1) or the destination (2, 3) of the enemy's walk, in tiles for
  * the odd kinds. With block[0] set it is that of its body. */
-s8 cmd_set_move_points(void *unused0, struct FieldObj *ent, void *unused2, u32 *block)
+s8 cmd_set_move_points(void *unused0, struct FieldObj *obj, void *unused2, u32 *args)
 {
-    if (*block++ != 0)
-        ent = ent->u.enemy.body;
-    if ((*block & 1) != 0)
+    if (*args++ != 0)
+        obj = obj->u.enemy.body;
+    if ((*args & 1) != 0)
     {
-        block[1] <<= 4;
-        block[2] <<= 4;
-        block[3] <<= 4;
+        args[1] <<= 4;
+        args[2] <<= 4;
+        args[3] <<= 4;
     }
-    switch ((s32)*block++)
+    switch ((s32)*args++)
     {
     case 0:
     case 1:
-        ent->moveStartX = *block++;
-        ent->moveStartY = *block++;
-        ent->moveStartOffset = *block;
+        obj->moveStartX = *args++;
+        obj->moveStartY = *args++;
+        obj->moveStartOffset = *args;
         break;
     case 2:
     case 3:
-        ent->moveDestX = *block++;
-        ent->moveDestY = *block;
+        obj->moveDestX = *args++;
+        obj->moveDestY = *args;
         break;
     }
     return 1;
@@ -2016,61 +2016,61 @@ s8 cmd_set_move_points(void *unused0, struct FieldObj *ent, void *unused2, u32 *
 
 /* Script command: sets the two distances an enemy picks from when it wanders. Flags: bit 0 means tiles,
  * bit 1 its body. */
-s8 cmd_set_wander_lengths(void *unused0, struct FieldObj *ent, void *unused2, u32 *block)
+s8 cmd_set_wander_lengths(void *unused0, struct FieldObj *obj, void *unused2, u32 *args)
 {
-    u32 flags = block[0];
+    u32 flags = args[0];
     s16 scale;
     struct FieldObjWander *wander;
 
     if ((flags & 2) != 0)
-        ent = ent->u.enemy.body;
+        obj = obj->u.enemy.body;
     scale = 1;
     flags &= 1;
-    block++;
+    args++;
     if (flags != 0)
         scale = 0x10;
-    wander = &ent->ai.params.wander;
-    wander->length[0] = *block++ * scale;
-    wander->length[1] = *block * scale;
+    wander = &obj->ai.params.wander;
+    wander->length[0] = *args++ * scale;
+    wander->length[1] = *args * scale;
     return 1;
 }
 
 /* Script command: ends the object's scale tweens (2: x, 4: y, 6: both) or its rotation (16), or waits for
  * them (3, 5, 7, 17). */
-s8 cmd_control_tweens(struct ScriptTask *owner, struct FieldObj *ent, struct ScriptThread *thread, s32 *args)
+s8 cmd_control_tweens(struct ScriptTask *script, struct FieldObj *obj, struct ScriptThread *thread, s32 *args)
 {
     switch (args[0])
     {
     case 6:
-        obj_stop_scale_y_tween(ent);
+        obj_stop_scale_y_tween(obj);
     case 2:
-        obj_stop_scale_x_tween(ent);
+        obj_stop_scale_x_tween(obj);
         break;
     case 4:
-        obj_stop_scale_y_tween(ent);
+        obj_stop_scale_y_tween(obj);
         break;
     case 16:
-        obj_stop_rotation_tween(ent);
+        obj_stop_rotation_tween(obj);
         break;
     case 7:
-        if (!obj_scale_y_tween_running(ent))
+        if (!obj_scale_y_tween_running(obj))
             break;
     case 3:
-        if (obj_scale_x_tween_running(ent))
+        if (obj_scale_x_tween_running(obj))
         {
             thread->pc = thread->cmdStart;
             return 0;
         }
         break;
     case 5:
-        if (obj_scale_y_tween_running(ent))
+        if (obj_scale_y_tween_running(obj))
         {
             thread->pc = thread->cmdStart;
             return 0;
         }
         break;
     case 17:
-        if (obj_rotation_tween_running(ent))
+        if (obj_rotation_tween_running(obj))
         {
             thread->pc = thread->cmdStart;
             return 0;
@@ -2082,34 +2082,34 @@ s8 cmd_control_tweens(struct ScriptTask *owner, struct FieldObj *ent, struct Scr
 
 /* Script command: turns the object's sprite by angle block[1]; flags bit 0: the other way round, bit 1:
  * whether block[2] is a time or a step. */
-s8 cmd_tween_rotation(void *unused0, struct FieldObj *obj, void *unused2, s32 *block)
+s8 cmd_tween_rotation(void *unused0, struct FieldObj *obj, void *unused2, s32 *args)
 {
-    s32 flags = block[0];
+    s32 flags = args[0];
     u32 mode = ((flags >> 1) & 1) + 1;
-    u32 angle = (u16)block[1];
+    u32 angle = (u16)args[1];
     s32 dir = (flags & 1) ? -1 : 1;
-    obj_tween_rotation(obj, mode, angle, dir, (u16)block[2]);
+    obj_tween_rotation(obj, mode, angle, dir, (u16)args[2]);
     return 1;
 }
 
-/* Script command: scales the object's width (flag bit 2) and height (bit 3) to block[1]; bit 0: relative,
- * bit 1: whether block[2] is a time or a step. */
-s8 cmd_tween_scale(void *unused0, struct FieldObj *obj, void *unused2, s32 *block)
+/* Script command: scales the object's width (flag bit 2) and height (bit 3) to args[1]; bit 0: relative,
+ * bit 1: whether args[2] is a time or a step. */
+s8 cmd_tween_scale(void *unused0, struct FieldObj *obj, void *unused2, s32 *args)
 {
-    s32 flags = block[0];
+    s32 flags = args[0];
     if (flags & 4)
-        obj_tween_scale_x(obj, ((flags >> 1) & 1) + 1, flags & 1, block[1], block[2]);
-    flags = block[0];
+        obj_tween_scale_x(obj, ((flags >> 1) & 1) + 1, flags & 1, args[1], args[2]);
+    flags = args[0];
     if (flags & 8)
-        obj_tween_scale_y(obj, ((flags >> 1) & 1) + 1, flags & 1, block[1], block[2]);
+        obj_tween_scale_y(obj, ((flags >> 1) & 1) + 1, flags & 1, args[1], args[2]);
     return 1;
 }
 
 /* Script command: jumps to args[2] if entry args[0] of the room is in a jump (args[1] = 1) or not (0). */
-s8 cmd_branch_if_entry_jumping(struct ScriptTask *owner, struct ScriptThread *thread, u32 *args)
+s8 cmd_branch_if_entry_jumping(struct ScriptTask *script, struct ScriptThread *thread, u32 *args)
 {
     u32 index = *args++;
-    struct FieldObj *obj = *(SCRIPT_ROOM(owner)->entries + index);
+    struct FieldObj *obj = *(SCRIPT_ROOM(script)->entries + index);
     u32 jumping = (u32)~obj->jumpFrame >> 31;
     u32 expect = *args++;
     if (jumping == expect)
@@ -2118,12 +2118,12 @@ s8 cmd_branch_if_entry_jumping(struct ScriptTask *owner, struct ScriptThread *th
 }
 
 /* Script command: the same for the thread's own object. */
-s8 cmd_branch_if_jumping(void *unused0, struct FieldObj *obj, struct ScriptThread *thread, u32 *block)
+s8 cmd_branch_if_jumping(void *unused0, struct FieldObj *obj, struct ScriptThread *thread, u32 *args)
 {
     u32 jumping = (u32)~obj->jumpFrame >> 31;
-    u32 expect = *block++;
+    u32 expect = *args++;
     if (jumping == expect)
-        thread->pc = *block;
+        thread->pc = *args;
     return 1;
 }
 
@@ -2150,37 +2150,37 @@ s8 cmd_jump(void *unused0, struct FieldObj *obj, struct ScriptThread *thread, u3
 
 /* Script command: moves the object beside entry block[0] of the room (block[1] to block[3] pixels away)
  * in one frame. */
-s8 cmd_move_beside_entry(struct ScriptTask *owner, struct FieldObj *ent, struct ScriptThread *thread,
-                         s32 *block)
+s8 cmd_move_beside_entry(struct ScriptTask *script, struct FieldObj *obj, struct ScriptThread *thread,
+                         s32 *args)
 {
-    struct FieldObj *entry = *(SCRIPT_ROOM(owner)->entries + block[0]);
+    struct FieldObj *entry = *(SCRIPT_ROOM(script)->entries + args[0]);
     u32 result;
-    u32 started = obj_start_straight_move(ent, MOVE_BY_FRAMES, 0, (entry->posX >> 8) + block[1],
-                                          (entry->posY >> 8) + block[2], (entry->posZ >> 8) + block[3], 1);
+    u32 started = obj_start_straight_move(obj, MOVE_BY_FRAMES, 0, (entry->posX >> 8) + args[1],
+                                          (entry->posY >> 8) + args[2], (entry->posZ >> 8) + args[3], 1);
     if (started == 0)
     {
         result = 1;
     }
     else
     {
-        script_wait_for_move(owner, ent, thread, 0);
+        script_wait_for_move(script, obj, thread, 0);
         result = 0;
     }
     return result;
 }
 
-/* Script command: puts the object where entry block[0] of the room is. The camera goes along if it
+/* Script command: puts the object where entry args[0] of the room is. The camera goes along if it
  * follows the object. */
-s8 cmd_place_at_entry(struct ScriptTask *owner, struct FieldObj *entity, void *unused2, s32 *block)
+s8 cmd_place_at_entry(struct ScriptTask *script, struct FieldObj *obj, void *unused2, s32 *args)
 {
-    struct FieldObj *entry = *(SCRIPT_ROOM(owner)->entries + block[0]);
+    struct FieldObj *entry = *(SCRIPT_ROOM(script)->entries + args[0]);
     struct Room *room;
-    obj_place(entity, entry->posX, entry->posY, entry->posZ + entry->zOffset, 1, 0);
-    room = SCRIPT_ROOM(owner);
+    obj_place(obj, entry->posX, entry->posY, entry->posZ + entry->zOffset, 1, 0);
+    room = SCRIPT_ROOM(script);
     if (room->cameraFollows)
     {
         u32 field = room->cameraTarget;
-        if (field == entity->index)
+        if (field == obj->index)
             camera_jump_to_entry(room, field, 0);
     }
     return 0;
@@ -2188,7 +2188,7 @@ s8 cmd_place_at_entry(struct ScriptTask *owner, struct FieldObj *entity, void *u
 
 /* Script command: puts the object at a point (struct PlaceArgs). The camera goes along if it follows the
  * object. */
-s8 cmd_place_at_point(struct ScriptTask *owner, struct FieldObj *obj, void *unused2, s32 *block)
+s8 cmd_place_at_point(struct ScriptTask *script, struct FieldObj *obj, void *unused2, s32 *block)
 {
     struct PlaceArgs *args = (struct PlaceArgs *)block;
     s32 flags = args->inTiles;
@@ -2207,22 +2207,22 @@ s8 cmd_place_at_point(struct ScriptTask *owner, struct FieldObj *obj, void *unus
     }
     obj_place(obj, args->x << 8, args->y << 8, args->z << 8, args->warp, args->relative);
     listFocus = 0;
-    if (SCRIPT_ROOM(owner)->cameraFollows)
+    if (SCRIPT_ROOM(script)->cameraFollows)
     {
-        if (SCRIPT_ROOM(owner)->cameraTarget == obj->index)
+        if (SCRIPT_ROOM(script)->cameraTarget == obj->index)
             listFocus = 1;
     }
     if (listFocus & args->warp)
-        camera_jump_to_entry(SCRIPT_ROOM(owner), obj->index, 0);
+        camera_jump_to_entry(SCRIPT_ROOM(script), obj->index, 0);
     return 0;
 }
 
 /* Script command: moves the object to where entry block[0] of the room is, and waits for it. */
-s8 cmd_move_to_entry(struct ScriptTask *owner, struct FieldObj *ent, struct ScriptThread *thread, s32 *block)
+s8 cmd_move_to_entry(struct ScriptTask *script, struct FieldObj *obj, struct ScriptThread *thread, s32 *args)
 {
-    struct FieldObj *entry = *(SCRIPT_ROOM(owner)->entries + block[0]);
+    struct FieldObj *entry = *(SCRIPT_ROOM(script)->entries + args[0]);
     u32 result;
-    u32 started = obj_start_straight_move(ent, MOVE_BY_SPEED, 0, entry->posX >> 8, entry->posY >> 8,
+    u32 started = obj_start_straight_move(obj, MOVE_BY_SPEED, 0, entry->posX >> 8, entry->posY >> 8,
                                           entry->posZ >> 8, 0);
     if (started == 0)
     {
@@ -2230,64 +2230,63 @@ s8 cmd_move_to_entry(struct ScriptTask *owner, struct FieldObj *ent, struct Scri
     }
     else
     {
-        script_wait_for_move(owner, ent, thread, 0);
+        script_wait_for_move(script, obj, thread, 0);
         result = 0;
     }
     return result;
 }
 
-/* Script command: moves the object block[1] pixels in direction block[0] (0-7 clockwise from the back, 8
- * up, 9 down), or that many tiles when block[2] is set, and waits for it. */
-s8 cmd_move_in_direction(struct ScriptTask *owner, struct FieldObj *obj, struct ScriptThread *thread,
-                         s32 *block)
+/* Script command: moves the object args[1] pixels in direction args[0] (0-7 clockwise from the back, 8
+ * up, 9 down), or that many tiles when args[2] is set, and waits for it. */
+s8 cmd_move_in_direction(struct ScriptTask *script, struct FieldObj *obj, struct ScriptThread *thread,
+                         s32 *args)
 {
     s32 x;
     s32 y;
     s32 z;
     s32 flags;
-    script_direction_offset(owner->ctx, block, &x, &y, &z);
-    block += 3;
-    flags = *block++;
+    script_direction_offset(script->ctx, args, &x, &y, &z);
+    args += 3;
+    flags = *args++;
     if ((flags & 3) == 1)
     {
-        s32 speed = *block;
-        *block = SCRIPT_SPEED(speed);
-        if (*block != 0)
-            obj_set_move_speed(obj, *block);
+        s32 speed = *args;
+        *args = SCRIPT_SPEED(speed);
+        if (*args != 0)
+            obj_set_move_speed(obj, *args);
     }
-    obj_start_straight_move(obj, flags & 3, 1, x, y, z, block[0]);
-    script_wait_for_move(owner, obj, thread, 0);
+    obj_start_straight_move(obj, flags & 3, 1, x, y, z, args[0]);
+    script_wait_for_move(script, obj, thread, 0);
     return 0;
 }
 
-/* Script command: moves the object to (block[2] to block[4]), in tiles when block[0] is set, and waits
- * for it. block[1] bit 0: relative, bits 1-2: how block[5] is meant (1: a speed). */
-s8 cmd_move_object(struct ScriptTask *owner, struct FieldObj *obj, struct ScriptThread *thread, s32 *block)
+/* Script command: moves the object to (args[2] to args[4]), in tiles when args[0] is set, and waits
+ * for it. args[1] bit 0: relative, bits 1-2: how args[5] is meant (1: a speed). */
+s8 cmd_move_object(struct ScriptTask *script, struct FieldObj *obj, struct ScriptThread *thread, s32 *args)
 {
     u32 hit;
     u32 result;
-    if (block[0] != 0)
+    if (args[0] != 0)
     {
-        block[2] <<= 4;
-        block[3] <<= 4;
-        block[4] <<= 4;
+        args[2] <<= 4;
+        args[3] <<= 4;
+        args[4] <<= 4;
     }
-    if (((block[1] >> 1) & 3) == 1)
+    if (((args[1] >> 1) & 3) == 1)
     {
-        s32 value = block[5];
-        block[5] = SCRIPT_SPEED(value);
-        if (block[5] != 0)
-            obj_set_move_speed(obj, block[5]);
+        s32 value = args[5];
+        args[5] = SCRIPT_SPEED(value);
+        if (args[5] != 0)
+            obj_set_move_speed(obj, args[5]);
     }
-    hit = obj_start_straight_move(obj, (block[1] >> 1) & 3, block[1] & 1, block[2], block[3], block[4],
-                                  block[5]);
+    hit = obj_start_straight_move(obj, (args[1] >> 1) & 3, args[1] & 1, args[2], args[3], args[4], args[5]);
     if (hit == 0)
     {
         result = 1;
     }
     else
     {
-        script_wait_for_move(owner, obj, thread, 0);
+        script_wait_for_move(script, obj, thread, 0);
         result = 0;
     }
     return result;

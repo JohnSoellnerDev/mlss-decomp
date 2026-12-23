@@ -7,6 +7,7 @@
 #include "struct/party.h"
 #include "struct/items.h"
 #include "struct/part_template.h"
+#include "struct/script.h"
 #include "struct/task.h"
 #include "actor/actor_motion.h"
 #include "battle/battle_display.h"
@@ -139,7 +140,7 @@ void turn_start_attack(struct TaskNode *owner)
             gWorld->attackKinds <<= 2;
     }
     owner->fn = turn_run_action;
-    battle_set_events(8);
+    battle_set_events(BATTLE_EVENT_ACTION);
 }
 
 /* Runs the turn's action until nobody is busy. While an enemy attacks, A and B make the bros dodge by a jump or
@@ -295,8 +296,8 @@ void turn_finish_action(struct TaskNode *owner)
     owner->fn = turn_check_sides;
     if (gWorld->active->id >= 0)
     {
-        battle_clear_events(0x200);
-        battle_raise_events_and_pause(0x4000);
+        battle_clear_events(BATTLE_EVENT_ENEMY_ATTACK);
+        battle_raise_events_and_pause(BATTLE_EVENT_ENEMY_ATTACK_OVER);
     }
     else if (gWorld->displayFlags.bits.perfect)
     {
@@ -318,13 +319,13 @@ void turn_finish_action(struct TaskNode *owner)
         {
             gWorld->displayFlags.bits.perfect = 0;
         }
-        battle_clear_events(8);
-        battle_raise_events_and_pause(0x80);
+        battle_clear_events(BATTLE_EVENT_ACTION);
+        battle_raise_events_and_pause(BATTLE_EVENT_BRO_ACTION_OVER);
     }
     else
     {
-        battle_clear_events(8);
-        battle_raise_events_and_pause(0x80);
+        battle_clear_events(BATTLE_EVENT_ACTION);
+        battle_raise_events_and_pause(BATTLE_EVENT_BRO_ACTION_OVER);
     }
     gWorld->brosFlags.bits.showButtons = 0;
 }
@@ -358,9 +359,9 @@ void turn_check_sides(struct TaskNode *owner)
     if (i == 8)
     {
         /* the round is over */
-        battle_raise_events_and_pause(0x100000);
+        battle_raise_events_and_pause(BATTLE_EVENT_ROUND_OVER);
     }
-    battle_raise_events_and_pause(0x4000000);
+    battle_raise_events_and_pause(BATTLE_EVENT_ENEMY_TURN_OVER);
 }
 
 /* Before the bros celebrate, the one who is carried is put down. */

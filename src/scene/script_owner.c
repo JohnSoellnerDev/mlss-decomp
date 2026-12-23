@@ -80,7 +80,7 @@ void menu_script_update(struct MenuScript *script)
             {
                 if (emote->follow != 0)
                 {
-                    struct TweenEntry *tween = &SCRIPT_TWEEN(script, emote->entity);
+                    struct TweenEntry *tween = &SCRIPT_TWEEN(script, emote->object);
 
                     emote->offsetX = tween->x / 0x100;
                     emote->offsetY = tween->y / 0x100 - tween->height;

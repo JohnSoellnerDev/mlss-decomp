@@ -8,6 +8,7 @@
 #include "global.h"
 #include "struct/party.h"
 #include "struct/actor.h"
+#include "struct/script.h"
 #include "struct/sys.h"
 #include "struct/world.h"
 #include "struct/sprite.h"
@@ -177,7 +178,7 @@ void dodge_hammer_mario_raise(struct Actor *self)
         return;
     HAMMER_RAISE_PICTURES(self, SPRITE_MARIO_DODGE_HAMMER, 2);
     if (self->timer == 2 * 4 - 1)
-        battle_raise_events(0x40000000);
+        battle_raise_events(BATTLE_EVENT_CUE);
     HAMMER_RAISE_STEP(self, ACTOR_PLAY_LOOP, 2, 2, dodge_hammer_mario_lower, dodge_hammer_mario_hold);
 }
 
@@ -214,7 +215,7 @@ void dodge_hammer_mario_lower(struct Actor *self)
                 ACTOR_PLAY_ONCE(bro, HAMMER_POSE_DROP, 0);           \
                 bro->sprite->flags.bits.hold = 0;                    \
                 bro->state = dodge_hammer_finish;                    \
-                battle_raise_events(0x40000000);                     \
+                battle_raise_events(BATTLE_EVENT_CUE);               \
             }                                                        \
             return;                                                  \
         }                                                            \
@@ -267,7 +268,7 @@ void dodge_hammer_luigi_raise(struct Actor *self)
         return;
     HAMMER_RAISE_PICTURES(self, SPRITE_LUIGI_DODGE_HAMMER, 3);
     if (self->timer == 3 * 4 - 1)
-        battle_raise_events(0x40000000);
+        battle_raise_events(BATTLE_EVENT_CUE);
     HAMMER_RAISE_STEP(self, ACTOR_PLAY_LOOP, 3, 3, dodge_hammer_luigi_lower, dodge_hammer_luigi_hold);
 }
 

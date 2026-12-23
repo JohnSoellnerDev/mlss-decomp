@@ -677,7 +677,7 @@ u32 cmd_battle_wait_emote(struct BattleScript *script, struct ScriptThread *thre
 
     for (; i < EMOTE_COUNT; i++, entry++)
     {
-        if (entry->inUse != 0 && (entry->entity == *key || *key == 0x3F))
+        if (entry->inUse != 0 && (entry->object == *key || *key == 0x3F))
         {
             thread->pc = thread->cmdStart;
             return 0;
@@ -694,7 +694,7 @@ u32 cmd_battle_hide_emote(struct BattleScript *script, void *unused1, u32 *key)
 
     for (; i < EMOTE_COUNT; i++, entry++)
     {
-        if (entry->inUse != 0 && entry->entity == *key)
+        if (entry->inUse != 0 && entry->object == *key)
         {
             emote_hide_inline(script->emotes, i);
             break;
