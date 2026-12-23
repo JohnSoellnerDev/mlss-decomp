@@ -686,7 +686,7 @@ static inline void show_part_scaled(struct Actor *obj, s32 index)
     {
         objSize = obj->part->stache;
         slotSize = slotObj->part->stache;
-        kind = *&obj->part->id;
+        kind = obj->part->id;
         scale = (kind == -1) ? 0x78 : 0x8C;
         ratio = (scale * objSize) / slotSize;
         status_try_down(slotObj->part, ratio);

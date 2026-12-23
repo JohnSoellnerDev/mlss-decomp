@@ -38,7 +38,7 @@ struct MapPicture *map_picture_init(struct MapPicture *picture, u8 prio, const u
     CLEAR_BUFFER(picture->bgBuf, MAP_BG_SIZE, zero);
     CLEAR_BUFFER(picture->tileBuf, 3 * MAP_TILE_PART_SIZE, zero);
     CLEAR_BUFFER(picture->paletteBuf, 0x200, zero);
-    gCurAreaEntry = *&gAreaEntryTable[picture->selector & 0x7FFF];
+    gCurAreaEntry = *(gAreaEntryTable + (picture->selector & 0x7FFF));
     picture->scrollX[MAP_MAIN] = 0;
     picture->scrollX[MAP_BG2] = 0;
     picture->scrollX[MAP_BG1] = 0;
@@ -60,15 +60,13 @@ void map_picture_step(struct MapPicture *picture)
     const u8 *tiles = (const u8 *)gMapTilesets;
     const u32 *offsets = gMapTilesets;
     u32 tileset = gCurAreaEntry.tileset;
-    u32 zero;
     u32 state;
 
     switch (picture->phase)
     {
     case MAP_PHASE_START:
         map_picture_load_palettes(picture);
-        zero = 0;
-        gTileUnpackJob.state = zero;
+        tile_job_set_state(UNPACK_DONE);
         if (gMapTilesetParts[tileset * 4] != NO_TILE_PART)
         {
             UNPACK_TILES(ENTRY_AT(tiles, offsets, gMapTilesetParts[tileset * 4]), picture->tileBuf);

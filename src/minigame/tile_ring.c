@@ -183,6 +183,11 @@ static inline s32 surface_kind(const struct Surface *surface)
     return surface->kind;
 }
 
+static inline void surface_set_row(struct Surface *surface, s32 row)
+{
+    surface->row = row;
+}
+
 /* The surface of a tile in map row `row`: solid or a slope, which its horizontal flip mirrors. A tile
  * that is no ground gives row TILEMAP_ROWS. Knows fewer ground tiles than tile_ring_scan_column. */
 struct Surface tile_ring_tile_surface(void *unused, u16 tile, s32 row)
@@ -194,33 +199,33 @@ struct Surface tile_ring_tile_surface(void *unused, u16 tile, s32 row)
     case 0xA5 ... 0xA6:
     case 0xC0 ... 0xC4:
         result.kind = SURFACE_SOLID;
-        result.row = row;
-        return *&result;
+        surface_set_row(&result, row);
+        return result;
     case 0xCF:
     case 0xF0:
         if (tile & TILE_HFLIP)
             result.kind = SURFACE_SLOPE_FLIPPED;
         else
             result.kind = SURFACE_SLOPE;
-        result.row = row;
+        surface_set_row(&result, row);
         return result;
     case 0xF1:
         if (tile & TILE_HFLIP)
             result.kind = SURFACE_SLOPE2_A_FLIPPED;
         else
             result.kind = SURFACE_SLOPE2_A;
-        result.row = row;
+        surface_set_row(&result, row);
         return result;
     case 0xF2:
         if (tile & TILE_HFLIP)
             result.kind = SURFACE_SLOPE2_B_FLIPPED;
         else
             result.kind = SURFACE_SLOPE2_B;
-        result.row = row;
+        surface_set_row(&result, row);
         return result;
     }
     result.kind = SURFACE_SOLID;
-    result.row = TILEMAP_ROWS;
+    surface_set_row(&result, TILEMAP_ROWS);
     return result;
 }
 
@@ -247,8 +252,8 @@ struct Surface tile_ring_scan_column(struct TileRing *ring, u32 col)
         case 0x26E:
         case 0x28C ... 0x28D:
             result.kind = SURFACE_SOLID;
-            result.row = row;
-            return *&result;
+            surface_set_row(&result, row);
+            return result;
         case 0xCF:
         case 0xF0:
         case 0x1EF:
@@ -257,7 +262,7 @@ struct Surface tile_ring_scan_column(struct TileRing *ring, u32 col)
                 result.kind = SURFACE_SLOPE_FLIPPED;
             else
                 result.kind = SURFACE_SLOPE;
-            result.row = row;
+            surface_set_row(&result, row);
             return result;
         case 0xF1:
         case 0x1A6:
@@ -265,7 +270,7 @@ struct Surface tile_ring_scan_column(struct TileRing *ring, u32 col)
                 result.kind = SURFACE_SLOPE2_A_FLIPPED;
             else
                 result.kind = SURFACE_SLOPE2_A;
-            result.row = row;
+            surface_set_row(&result, row);
             return result;
         case 0xF2:
         case 0x1A7:
@@ -273,12 +278,12 @@ struct Surface tile_ring_scan_column(struct TileRing *ring, u32 col)
                 result.kind = SURFACE_SLOPE2_B_FLIPPED;
             else
                 result.kind = SURFACE_SLOPE2_B;
-            result.row = row;
+            surface_set_row(&result, row);
             return result;
         }
     }
     result.kind = SURFACE_SOLID;
-    result.row = TILEMAP_ROWS;
+    surface_set_row(&result, TILEMAP_ROWS);
     return result;
 }
 

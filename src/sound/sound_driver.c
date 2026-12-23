@@ -178,11 +178,12 @@ extern const u16 gPsgFreqTable[];
 extern const u16 gToneProgramOffsets[];
 extern struct TrackClass gTrackClassSilent; /* does nothing */
 
+/* The BIOS keeps this word for the sound driver. */
 #define SOUND_INFO (*(struct SoundInfo **)0x03007FF0)
 
 static inline struct SoundInfo *sound_info(void)
 {
-    return *(struct SoundInfo **)0x03007FF0;
+    return SOUND_INFO;
 }
 
 /* Restarts the volume LFO: it waits volDelay frames first. */
@@ -374,10 +375,10 @@ struct ToneEntry *find_tone(u32 program, s32 key)
  * trigger bit (bit 15 of SOUND1CNT_X), and no wave selected yet (0xFF). */
 void sound_hw_init(void)
 {
-    *(vu8 *)REG_ADDR_SOUNDCNT_L = 0x77;
+    REG_NR50 = 0x77;
     *(vu8 *)REG_ADDR_SOUNDCNT_X = 0x8F;
     REG_SOUNDCNT_H = (REG_SOUNDCNT_H & 0xFFFC) | 2;
-    *(vu8 *)(REG_ADDR_SOUND1CNT_X + 1) = 0x80;
+    REG_NR14 = 0x80;
     sound_info()->wave = 0xFF;
 }
 
@@ -415,7 +416,7 @@ void psg_wave_load(u32 waveIndex)
     const u16 *src = (const u16 *)(gPsgWaveTable + (waveIndex << 4));
     vu16 *dst;
 
-    *(vu8 *)REG_ADDR_SOUND3CNT_L = 0xC0;
+    REG_NR30 = 0xC0;
     dst = (vu16 *)REG_ADDR_WAVE_RAM;
     *dst++ = *src++;
     *dst++ = *src++;
@@ -425,7 +426,7 @@ void psg_wave_load(u32 waveIndex)
     *dst++ = *src++;
     *dst++ = *src++;
     *dst = *src;
-    *(vu8 *)REG_ADDR_SOUND3CNT_L = 0x80;
+    REG_NR30 = 0x80;
 }
 
 /* Sets the frequency of the track's CGB channel from its key, bend and fine tune and the pitch LFO. */
@@ -492,7 +493,7 @@ void cgb_wave_note_on(struct SndTrack *track)
 void cgb_update_pan(struct SndTrack *track)
 {
     u32 rightBit = (0x1000000u << (track->voice & 3)) >> 24;
-    u32 nr51 = *(vu8 *)(REG_ADDR_SOUNDCNT_L + 1);
+    u32 nr51 = REG_NR51;
     u32 leftBit = rightBit << 4;
     u8 v = nr51 & ~(rightBit | leftBit);
     u32 pan = track->pan;
@@ -501,7 +502,7 @@ void cgb_update_pan(struct SndTrack *track)
         v |= rightBit;
     if (pan > 0x7E)
         v |= leftBit;
-    *(vu8 *)(REG_ADDR_SOUNDCNT_L + 1) = v;
+    REG_NR51 = v;
 }
 
 /* Sets the volume of the track's CGB channel from the volumes of track and player. */
@@ -668,7 +669,7 @@ void cgb_wave_step(void)
         REG_SOUND3CNT_X = channel->freq;
         break;
     case CGB_RELEASE:
-        *(vu8 *)(REG_ADDR_SOUND3CNT_H + 1) = 0;
+        REG_NR32 = 0;
         channel->phase = CGB_OFF;
         break;
     }

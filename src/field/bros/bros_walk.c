@@ -1175,7 +1175,7 @@ void bro_update_button(struct Room *obj, struct FieldObj *sub, u32 part, u32 ani
     u8 advanced;
     s8 frameId;
     u16 slotFlag;
-    u8 *gfx;
+    struct UnpackJob *icons;
     const u8 *tileOfs;
     u32 frame;
     u8 sound;
@@ -1206,11 +1206,11 @@ void bro_update_button(struct Room *obj, struct FieldObj *sub, u32 part, u32 ani
     frames->action = seq[frames->listPos[part]];
     if (frames->action != prevFrame)
     {
-        gfx = *(u8 **)(*(u8 **)((u8 *)obj + 0x1C) + 0x10);
+        icons = obj->gfx->tiles[4];
         tileOfs = gButtonIconTiles;
         frame = sub->u.bro.button->action;
-        dma_copy_or_queue(*(u8 **)(gfx + 8) + (tileOfs[frame] << 5),
-                          (void *)(0x06010DC0 + (sub->index << 10)), gButtonIconSizes[frame] << 5, 0x20, 0);
+        dma_copy_or_queue((u8 *)icons->dst + (tileOfs[frame] << 5), (void *)(0x06010DC0 + (sub->index << 10)),
+                          gButtonIconSizes[frame] << 5, 0x20, 0);
         if (advanced)
         {
             sound = gButtonActionSounds[sub->index * 28 + part * 14 + frames->action];

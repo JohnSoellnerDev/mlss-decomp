@@ -162,24 +162,24 @@ void battle_bg_step(struct BattleMap *map)
     switch (map->phase)
     {
     case MAP_PHASE_TILES_1:
-        gTileUnpackJob.state = 0;
+        gTileUnpackJob.state = UNPACK_DONE;
         part = gBattleBgTilesetParts[tileset].part0;
         part = offsets[part];
         UNPACK_TILES((const u8 *)gBattleBgTilesets + part, map->tileBuf);
         map->phase++;
         break;
     case MAP_PHASE_TILES_2:
-        if (gTileUnpackJob.state != 0)
+        if (gTileUnpackJob.state != UNPACK_DONE)
             break;
         CpuFastCopy(map->tileBuf, (void *)VRAM, BATTLE_BG_TILE_PART_SIZE);
         map->phase++;
-        gTileUnpackJob.state = 0;
+        gTileUnpackJob.state = UNPACK_DONE;
         part = gBattleBgTilesetParts[tileset].part1;
         part = offsets[part];
         UNPACK_TILES((const u8 *)gBattleBgTilesets + part, map->tileBuf);
         break;
     case MAP_PHASE_TILES_3:
-        if (gTileUnpackJob.state != 0)
+        if (gTileUnpackJob.state != UNPACK_DONE)
             break;
         CpuFastCopy(map->tileBuf, (void *)(VRAM + BATTLE_BG_TILE_PART_SIZE), BATTLE_BG_TILE_PART_SIZE);
         map->phase++;

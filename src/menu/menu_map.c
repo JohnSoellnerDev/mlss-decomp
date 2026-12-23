@@ -53,15 +53,13 @@ void menu_map_step(struct MenuMap *map)
     const u8 *tiles = (const u8 *)gMapTilesets;
     const u32 *offsets = gMapTilesets;
     u8 tileset = gAreaLayerCfg.tileset;
-    u32 zero;
 
     switch (map->phase)
     {
     case MAP_PHASE_START:
-        *&map->bgDirty = 1;
+        request_bg_copy(&map->bgDirty);
         menu_map_load_palettes(map);
-        zero = 0;
-        gTileUnpackJob.state = zero;
+        tile_job_set_state(UNPACK_DONE);
         if (gMapTilesetParts[tileset * 4] != NO_TILE_PART)
         {
             UNPACK_TILES(ENTRY_AT(tiles, offsets, gMapTilesetParts[tileset * 4]), map->tileBuf);
@@ -72,12 +70,12 @@ void menu_map_step(struct MenuMap *map)
     {
         const u8 *parts;
 
-        if (gTileUnpackJob.state != 0)
+        if (gTileUnpackJob.state != UNPACK_DONE)
             break;
         parts = gMapTilesetParts;
         if (parts[tileset * 4 + 0] != NO_TILE_PART)
             CpuFastCopy(map->tileBuf, MAP_TILE_PART_VRAM(0), MAP_TILE_PART_SIZE);
-        gTileUnpackJob.state = 0;
+        gTileUnpackJob.state = UNPACK_DONE;
         if (gMapTilesetParts[tileset * 4 + 1] != NO_TILE_PART)
         {
             UNPACK_TILES(ENTRY_AT(tiles, offsets, gMapTilesetParts[tileset * 4 + 1]), map->tileBuf);
@@ -89,12 +87,12 @@ void menu_map_step(struct MenuMap *map)
     {
         const u8 *parts;
 
-        if (gTileUnpackJob.state != 0)
+        if (gTileUnpackJob.state != UNPACK_DONE)
             break;
         parts = gMapTilesetParts;
         if (parts[tileset * 4 + 1] != NO_TILE_PART)
             CpuFastCopy(map->tileBuf, MAP_TILE_PART_VRAM(1), MAP_TILE_PART_SIZE);
-        gTileUnpackJob.state = 0;
+        gTileUnpackJob.state = UNPACK_DONE;
         if (gMapTilesetParts[tileset * 4 + 2] != NO_TILE_PART)
         {
             UNPACK_TILES(ENTRY_AT(tiles, offsets, gMapTilesetParts[tileset * 4 + 2]), map->tileBuf);
@@ -110,7 +108,7 @@ void menu_map_step(struct MenuMap *map)
     {
         const u8 *parts;
 
-        if (gTileUnpackJob.state != 0)
+        if (gTileUnpackJob.state != UNPACK_DONE)
             break;
         parts = gMapTilesetParts;
         if (parts[tileset * 4 + 2] != NO_TILE_PART)

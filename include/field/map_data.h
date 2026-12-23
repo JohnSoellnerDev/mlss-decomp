@@ -7,6 +7,7 @@
 #include "struct/area_entry.h"
 #include "struct/field_map.h"
 #include "struct/sys.h"
+#include "struct/unpack_job.h"
 #include "system/unpack.h"
 
 struct UnpackJob;
@@ -137,6 +138,17 @@ static inline void set_map_bg_controls(void)
 }
 
 #define NO_TILE_PART 0xFF
+
+static inline void tile_job_set_state(u32 state)
+{
+    gTileUnpackJob.state = state;
+}
+
+/* The copy of the tile maps to VRAM is due. */
+static inline void request_bg_copy(u8 *dirty)
+{
+    *dirty = TRUE;
+}
 
 /* Queues packed tiles for unpacking; gTileUnpackJob.state is UNPACK_DONE when they are ready. */
 #define UNPACK_TILES(source, dest)          \

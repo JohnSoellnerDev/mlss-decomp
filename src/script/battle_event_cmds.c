@@ -681,7 +681,7 @@ u32 cmd_slot_speech_box(struct BattleScript *script, struct TextLayer *unused1, 
     u8 rows;
     u32 flags;
 
-    slot_screen_pos(script, *&data[1], &left, &top, NULL);
+    slot_screen_pos(script, data[1], &left, &top, NULL);
     height = slot_actor(data[1])->ofsZ;
     tailX = left;
     rows = gTextBoxHeights[(u8)data[2]];

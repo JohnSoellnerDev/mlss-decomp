@@ -243,16 +243,14 @@ void field_map_step(struct FieldMap *map)
     const u8 *tiles = (const u8 *)gMapTilesets;
     const u32 *offsets = gMapTilesets;
     u8 tileset = gAreaLayerCfg.tileset;
-    u32 zero;
 
     map->changed = 0;
     switch (map->phase)
     {
     case MAP_PHASE_START:
-        *&map->bgDirty = 1;
+        request_bg_copy(&map->bgDirty);
         field_map_load_palettes(map);
-        zero = 0;
-        gTileUnpackJob.state = zero;
+        tile_job_set_state(UNPACK_DONE);
         if (gMapTilesetParts[tileset * 4] != NO_TILE_PART)
         {
             UNPACK_TILES(ENTRY_AT(tiles, offsets, gMapTilesetParts[tileset * 4]), map->tileBuf);
@@ -260,10 +258,10 @@ void field_map_step(struct FieldMap *map)
         map->phase++;
         break;
     case MAP_PHASE_TILES_1:
-        if (gTileUnpackJob.state != 0)
+        if (gTileUnpackJob.state != UNPACK_DONE)
             break;
         CpuFastCopy(map->tileBuf, MAP_TILE_PART_VRAM(0), MAP_TILE_PART_SIZE);
-        gTileUnpackJob.state = 0;
+        gTileUnpackJob.state = UNPACK_DONE;
         if (gMapTilesetParts[tileset * 4 + 1] != NO_TILE_PART)
         {
             UNPACK_TILES(ENTRY_AT(tiles, offsets, gMapTilesetParts[tileset * 4 + 1]), map->tileBuf);
@@ -271,10 +269,10 @@ void field_map_step(struct FieldMap *map)
         map->phase++;
         break;
     case MAP_PHASE_TILES_2:
-        if (gTileUnpackJob.state != 0)
+        if (gTileUnpackJob.state != UNPACK_DONE)
             break;
         CpuFastCopy(map->tileBuf, MAP_TILE_PART_VRAM(1), MAP_TILE_PART_SIZE);
-        gTileUnpackJob.state = 0;
+        gTileUnpackJob.state = UNPACK_DONE;
         if (gMapTilesetParts[tileset * 4 + 2] != NO_TILE_PART)
         {
             UNPACK_TILES(ENTRY_AT(tiles, offsets, gMapTilesetParts[tileset * 4 + 2]), map->tileBuf);
@@ -286,7 +284,7 @@ void field_map_step(struct FieldMap *map)
         }
         break;
     case MAP_PHASE_TILES_3:
-        if (gTileUnpackJob.state != 0)
+        if (gTileUnpackJob.state != UNPACK_DONE)
             break;
         CpuFastCopy(map->tileBuf, MAP_TILE_PART_VRAM(2), MAP_TILE_PART_SIZE);
         map->phase++;

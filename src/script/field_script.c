@@ -85,8 +85,6 @@ struct FieldScript *field_script_init(struct FieldScript *script, u32 inCharge, 
 {
     struct TaskDesc vtblCopy;
     struct Task *baseTask;
-    u8 *copy;
-    u8 *taskStart;
     u8 prio;
 
     prio = kind;
@@ -102,9 +100,7 @@ struct FieldScript *field_script_init(struct FieldScript *script, u32 inCharge, 
     {
         vtblCopy = gFieldScriptClass;
         script->base->task.vtable = &vtblCopy;
-        copy = (u8 *)&vtblCopy;
-        taskStart = (u8 *)&script->base->task - 4;
-        *(u16 *)(copy + 8) = (u32)script - (u32)taskStart + gFieldScriptClass.thisOffset;
+        vtblCopy.thisOffset = (u8 *)script - ((u8 *)&script->base->task - 4) + gFieldScriptClass.thisOffset;
     }
 
     gFieldScript = heap_alloc_block(1, sizeof(struct FieldScriptState), gHeapTagFieldScript);
@@ -656,17 +652,13 @@ void field_script_clear_text_box(struct FieldScript *script)
 void field_script_destroy(struct FieldScript *script, u32 flags)
 {
     struct TaskDesc vtblCopy;
-    u8 *taskStart;
-    u8 *copy;
 
     script->base->task.vtable = &gFieldScriptClass;
     if (flags == 0)
     {
         vtblCopy = gFieldScriptClass;
         script->base->task.vtable = &vtblCopy;
-        copy = (u8 *)&vtblCopy;
-        taskStart = (u8 *)&script->base->task - 4;
-        *(u16 *)(copy + 8) = (u8 *)script - taskStart + gFieldScriptClass.thisOffset;
+        vtblCopy.thisOffset = (u8 *)script - ((u8 *)&script->base->task - 4) + gFieldScriptClass.thisOffset;
     }
 
     text_system_close();
@@ -698,13 +690,9 @@ void side_script_destroy(struct FieldScript *script, u32 flags)
     if (flags == 0)
     {
         struct TaskDesc vtblCopy = gSideScriptClass;
-        u8 *copy;
-        u8 *taskStart;
 
         script->base->task.vtable = &vtblCopy;
-        copy = (u8 *)&vtblCopy;
-        taskStart = (u8 *)&script->base->task - 4;
-        *(u16 *)(copy + 8) = (u8 *)script - taskStart + gSideScriptClass.thisOffset;
+        vtblCopy.thisOffset = (u8 *)script - ((u8 *)&script->base->task - 4) + gSideScriptClass.thisOffset;
     }
     if (flags & 2)
     {
@@ -732,13 +720,9 @@ struct FieldScript *side_script_init(struct FieldScript *script, u32 inCharge, u
     if (inCharge == 0)
     {
         struct TaskDesc vtblCopy = gSideScriptClass;
-        u8 *copy;
-        u8 *taskStart;
 
         script->base->task.vtable = &vtblCopy;
-        copy = (u8 *)&vtblCopy;
-        taskStart = (u8 *)&script->base->task - 4;
-        *(u16 *)(copy + 8) = (u8 *)script - taskStart + gSideScriptClass.thisOffset;
+        vtblCopy.thisOffset = (u8 *)script - ((u8 *)&script->base->task - 4) + gSideScriptClass.thisOffset;
     }
     gSideScript = script;
     return script;

@@ -1301,15 +1301,15 @@ s32 unpack_to(const u8 *src, void *dst, u32 direct)
  * given. */
 const u8 *menu_gfx_get(u32 idx, u32 *len_out)
 {
-    u32 off = idx << 2;
-    u32 base = (u32)gMenuGfx;
-    u32 entry = *(u32 *)(base + off) + base;
+    u32 off = idx * sizeof(u32);
+    const u8 *base = gMenuGfx;
+    const u8 *entry = *(u32 *)(base + off) + base;
 
     if (len_out != NULL)
     {
-        u32 base4 = base + 4;
+        const u8 *ends = base + 4;
 
-        *len_out = *(u32 *)(base4 + off) + base - entry;
+        *len_out = *(u32 *)(ends + off) + base - entry;
     }
-    return (const u8 *)entry;
+    return entry;
 }
