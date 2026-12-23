@@ -72,12 +72,22 @@ enum HintMode
     HINT_ITEM_TARGET = 7
 };
 
-/* Animations of the target cursor */
-enum CursorAnim
+/* Actions of SPRITE_BATTLE_ICONS. From the cursors on there are always two, for Mario's button and then for Luigi's. */
+enum BattleIcon
 {
-    CURSOR_ON_ENEMY = 0xD,
-    CURSOR_ON_ACTIVE = 0xF, /* the bro whose turn it is */
-    CURSOR_ON_BRO = 0x11
+    /* 0-4: a command block (enum BattleCommand), 5-8: greyed out (COMMAND_GREYED) */
+    CURSOR_LIST = 9,
+    CURSOR_LIST_BARRED = 11, /* the entry can't be used now */
+    CURSOR_ON_ENEMY = 13,
+    CURSOR_ON_ACTIVE = 15, /* the bro whose turn it is */
+    CURSOR_ON_BRO = 17,
+    CURSOR_ADVANCED = 19, /* CURSOR_LIST at a Bros. Attack with an advanced form, in English */
+    ICON_TARGET_MARK = 22, /* under each enemy that is hit */
+    ICON_DODGE_JUMP = 23, /* over a bro in the enemies' turn */
+    ICON_DODGE_HAMMER = 25,
+    ICON_DODGE_NO_JUMP = 27, /* he can't (STATUS_NO_JUMP) */
+    ICON_DODGE_NO_HAMMER = 29,
+    CURSOR_ADVANCED_FRENCH = 31 /* and so on in the order of the languages */
 };
 
 /* Sets `useful` when an item of that kind would do something for the bro: he lacks HP or BP, is down, or has
@@ -146,7 +156,7 @@ s32 command_block_check_hit(u32 slot);
 void draw_big_number_rolling(u32 oldDigits, u32 newDigits, s32 x, s32 y, u32 angle);
 void draw_number_rolling(u32 oldDigits, u32 newDigits, s32 x, s32 y, u32 angle);
 void draw_battle_number_scaled(u32 digits, s32 x, s32 y, s32 scale, s32 alignRight);
-void cursor_place(s32 x, s32 y, s32 z, s32 mode, u32 picture);
+void cursor_place(s32 x, s32 y, s32 z, s32 action, u32 sprite);
 void cursor_point_at_part(struct ActorPart *part, s32 action);
 void cursor_place_in_list(s32 index, s32 list, s32 highlighted, s32 modeBase);
 void bros_level_icon_step(u16 block);

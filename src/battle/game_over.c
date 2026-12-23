@@ -134,7 +134,7 @@ void game_over_wipe_close(struct TaskNode *owner)
     }
     else
     {
-        play_sound(gWorld->ko.hero ? 0xFA : 0xE8, -1);
+        play_sound(gWorld->ko.hero ? SE_LUIGI_GAME_OVER : SE_MARIO_GAME_OVER, -1);
         owner->timer = 0x28;
         owner->fn = game_over_wipe_pause;
     }

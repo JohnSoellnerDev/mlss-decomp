@@ -1,20 +1,27 @@
 #ifndef GUARD_STRUCT_BATTLE_SOUND_H
 #define GUARD_STRUCT_BATTLE_SOUND_H
 
+#include "struct/bro_voice.h"
+
 /* The sounds of the battles (play_sound), named after the moments they are played at. First those of the bros,
  * some of which the enemies make too. */
 enum BattleSound
 {
     SE_NOTICE = 0x28, /* somebody has an idea or gives a sign */
+    SE_QUESTION = 0x29,
     SE_STOMP = 0x2A, /* a jump hits */
     SE_BRO_JUMP = 0x2B,
     SE_COIN = 0x2C, /* lost or caught */
     SE_FALL_FLAT = 0x2E,
     SE_HOP = 0x30,
+    SE_MISS = 0x32, /* the word "Miss", and a hammer that breaks */
     SE_BRO_RUN = 0x3F, /* to the enemy, or away from the battle */
+    SE_BURROW = 0x41, /* Luigi sets off below the ground */
     SE_KNOCK = 0x47, /* trips, or bumps into a block */
     SE_BRO_HURRY = 0x53, /* back home or to the start of a Bros. Attack */
+    SE_SPIN_UP = 0x54, /* the bros in Splash Bros. */
     SE_BUMP = 0x55, /* flies into an enemy */
+    SE_BALL_LOST = 0x59, /* Knockback Bros. is over */
     SE_LIFT_OFF = 0x62, /* leaves the ground, or the hand */
     SE_HIT = 0x63,
     SE_LANDING = 0x65, /* comes down on the ground */
@@ -27,6 +34,7 @@ enum BattleSound
     SE_THUNDER_SPARK = 0x87, /* in Luigi's hand, until he throws it */
     SE_WIND_UP = 0x88, /* reaches back for a blow, a throw or a leap */
     SE_HEAVE = 0x8E, /* one bro lifts or turns the other one */
+    SE_THUNDER_THROW = 0x9A,
     SE_THUNDER_BOLT = 0x9B,
     SE_FIRE_BALL = 0x9C,
     SE_FLARE = 0x9D, /* a big flame is drawn in, or bursts */
@@ -34,17 +42,20 @@ enum BattleSound
     SE_DIVE = 0xA7, /* down, or away, at full speed */
     SE_TAKE_HOLD = 0xAE, /* catches or picks up something */
     SE_SWING = 0xAF, /* starts to swing something */
-    SE_MARIO_THANKS = 0xEB,
-    SE_LUIGI_THANKS = 0xFD,
+    SE_CHOPPER_FINISH = 0xD0,
     SE_BURNT = 0x104,
     SE_SPIN = 0x116, /* somebody or something is whirled round */
     SE_CLASH = 0x11F, /* thunder or metal strikes */
     SE_CHARGE_UP = 0x120, /* a ray or a big flame gathers */
     SE_ITEM_THROWN = 0x128,
+    SE_PAIR_JUMP = 0x130, /* the bros in Bounce Bros. */
     SE_HERO_POISONED = 0x149,
+    SE_BRO_CURED = 0x151,
+    SE_ADVANCE = 0x155, /* the word "Advance!" */
     SE_THUNDER_READY = 0x156, /* the spark can be thrown now */
     SE_HAND_CHARGE = 0x157, /* Firebrand and Thunderhand */
-    SE_HAND_FULL = 0x158
+    SE_HAND_FULL = 0x158,
+    SE_LIGHTNING = 0x15E /* Thunder Bros. */
 };
 
 /* The sounds that several enemies share. Those of running and rolling go on until they are stopped. */

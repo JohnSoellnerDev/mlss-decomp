@@ -237,8 +237,9 @@ struct World
     u8 filler1FC[0x200 - 0x1FC];
     struct Sprite *sprites[8];
     struct Sprite *hammerSprites[2]; /* the hammers: their palette depends on the hammer level */
-    struct Sprite *partsB[2];
-    struct Sprite *partsA[2];
+    /* what hero_show_button shows, by HERO_PART_SLOT */
+    struct Sprite *buttons[2];
+    struct Sprite *buttonGlows[2];
     struct DrawNode *nodeFree;
     struct DrawNode *nodeUsed;
 
@@ -349,7 +350,7 @@ struct World
     struct TaskNode *levelNumber;
     struct TaskNode *levelUpBorder;
     struct Actor *ringObj; /* level-up screen: twelve sprites on a growing circle */
-    struct Actor *arrowsObj; /* level-up screen: the arrows beside the rows */
+    struct Actor *lakitu; /* level-up screen: he brings the cursor for the bonus */
     struct ResultCount *resultCounts[6];
     void *hintTexts[3]; /* the texts about the active hero the voice window shows in turn (hint_texts_set) */
     u8 hintTextIndex;

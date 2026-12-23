@@ -100,9 +100,9 @@ void result_bros_walk_up(struct TaskNode *owner)
     tile_slot_fill(gWorld->tileWindow, 2, 0x90);
 
     bro = gWorld->heroes[0];
-    bro_stand(bro, 0);
+    bro_pose(bro, WIN_SPIN);
     bro = gWorld->heroes[1];
-    bro_stand(bro, 0);
+    bro_pose(bro, WIN_SPIN);
     owner->timer = 0;
     owner->fn = result_draw_rewards;
 }
@@ -394,7 +394,7 @@ void result_bro_pose(struct ActorPart *bro)
         if (action == 0)
             action = 1;
     }
-    bro_stand(bro, action);
+    bro_pose(bro, action);
     bro->body.sprite->flags.mode = ANIM_HOLD_LAST;
 }
 

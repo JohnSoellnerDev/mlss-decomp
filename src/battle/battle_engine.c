@@ -645,10 +645,10 @@ void actor_show_hit(struct Actor *obj)
     case 0:
         break;
     case 1:
-        battle_word_show(4, obj, -0x20, -0x13);
+        battle_word_show(WORD_LUCKY, obj, -0x20, -0x13);
         break;
     case 2:
-        battle_word_show(5, obj, -0x20, -0x13);
+        battle_word_show(WORD_CRITICAL, obj, -0x20, -0x13);
         break;
     case 3:
         break;
@@ -660,7 +660,7 @@ void actor_show_hit(struct Actor *obj)
     obj->attacker = 0;
 }
 
-/* Lets a bro show how he is hurt: 0x100 down, 0x200 tripped, 1 and 2 the two hurt poses. */
+/* Lets a bro show the status (enum BattleStatus) a hit has given him. */
 void hero_hurt_start(struct Actor *obj, s32 status)
 {
     struct ActorPart *ring = obj->part;
@@ -672,48 +672,48 @@ void hero_hurt_start(struct Actor *obj, s32 status)
     case STATUS_DOWN:
         if (ring->id == PART_ID_MARIO)
         {
-            sprite_set_action(obj, 1, SPRITE_MARIO_DOWN, 0);
-            play_sound(0x148, -1);
+            sprite_set_action(obj, DOWN_SPIN, SPRITE_MARIO_DOWN, 0);
+            play_sound(SE_MARIO_DOWN, -1);
         }
         else
         {
-            sprite_set_action(obj, 1, SPRITE_LUIGI_DOWN, 0);
-            play_sound(0x14C, -1);
+            sprite_set_action(obj, DOWN_SPIN, SPRITE_LUIGI_DOWN, 0);
+            play_sound(SE_LUIGI_DOWN, -1);
         }
         break;
     case STATUS_TRIPPED:
         if (ring->id == PART_ID_MARIO)
         {
-            sprite_set_action(obj, 1, SPRITE_MARIO_TRIPPED, 0);
-            play_sound(0xE7, -1);
+            sprite_set_action(obj, TRIPPED_SLIP, SPRITE_MARIO_TRIPPED, 0);
+            play_sound(SE_MARIO_OUCH, -1);
         }
         else
         {
-            sprite_set_action(obj, 1, SPRITE_LUIGI_TRIPPED, 0);
-            play_sound(0x14B, -1);
+            sprite_set_action(obj, TRIPPED_SLIP, SPRITE_LUIGI_TRIPPED, 0);
+            play_sound(SE_LUIGI_TRIPPED, -1);
         }
         break;
     case STATUS_POISON_SHORT:
         if (ring->id == PART_ID_MARIO)
         {
-            sprite_set_action(obj, 0, SPRITE_MARIO_POISONED_SHORT, 0);
+            sprite_set_action(obj, ONLY_ACTION, SPRITE_MARIO_POISONED_SHORT, 0);
             play_sound(SE_HERO_POISONED, -1);
         }
         else
         {
-            sprite_set_action(obj, 0, SPRITE_LUIGI_POISONED_SHORT, 0);
+            sprite_set_action(obj, ONLY_ACTION, SPRITE_LUIGI_POISONED_SHORT, 0);
             play_sound(SE_BURNT, -1);
         }
         break;
     case STATUS_POISON:
         if (ring->id == PART_ID_MARIO)
         {
-            sprite_set_action(obj, 0, SPRITE_MARIO_POISONED, 0);
+            sprite_set_action(obj, ONLY_ACTION, SPRITE_MARIO_POISONED, 0);
             play_sound(SE_HERO_POISONED, -1);
         }
         else
         {
-            sprite_set_action(obj, 0, SPRITE_LUIGI_POISONED, 0);
+            sprite_set_action(obj, ONLY_ACTION, SPRITE_LUIGI_POISONED, 0);
             play_sound(SE_BURNT, -1);
         }
         break;
@@ -763,12 +763,12 @@ void hero_ko_start(struct TaskNode *task)
     obj->onEnd = NULL;
     if (obj->part->id == PART_ID_MARIO)
     {
-        sprite_set_action(obj, 1, SPRITE_MARIO_DOWN, 0);
+        sprite_set_action(obj, DOWN_SPIN, SPRITE_MARIO_DOWN, 0);
         play_sound(SE_HERO_KO, -1);
     }
     else
     {
-        sprite_set_action(obj, 1, SPRITE_LUIGI_DOWN, 0);
+        sprite_set_action(obj, DOWN_SPIN, SPRITE_LUIGI_DOWN, 0);
         play_sound(SE_HERO_KO, -1);
     }
     obj->sprite->flags.mode = ANIM_LOOP;
@@ -885,7 +885,7 @@ void contact_check_hero(struct Actor *obj, struct Actor *part)
                 if (part->dhStep > -0x30)
                     part->dhStep = -0x30;
                 part->dh = -part->dhStep * 10;
-                sprite_set_action(part, 7, -1, 0);
+                sprite_set_action(part, HERO_STOMP, -1, 0);
                 return;
             }
         }
@@ -1026,7 +1026,7 @@ s32 draw_actor_box(struct Actor *obj, s32 slot)
 
 struct SpriteNode;
 
-/* The hero a body sprite belongs to, as an index into gWorld->partsA/partsB: its part's hero index
+/* The hero a body sprite belongs to, as an index into gWorld->buttonGlows/buttons: its part's hero index
    (slot: -1 Mario, -2 Luigi) + 2, so Luigi's parts are at 0 and Mario's at 1. */
 #define HERO_PART_SLOT(obj) ((obj)->part->id + 2)
 
@@ -1086,173 +1086,172 @@ static inline void part_copy_flags(struct Actor *body, struct Sprite *part)
     sprite_list_remove(sprite);
 
 /* Shows which button a bro has to press: a mark at the bro (A or B) and, at (dx, dy) from him, the
- * picture of the button. kind is the key mask, 3 both buttons, -1 an arrow in the direction of (dx, dy),
- * -2 nothing; with 0xFF in the top byte it depends on whether the move is known. step 1 shows the button
- * pressed. */
-void hero_show_button(struct Actor *body, s32 kind, s32 dx, s32 dy, s32 step)
+ * picture of the button. kind is the key mask, both buttons for one after the other, or a BUTTON_... constant;
+ * way is an enum ButtonWay. */
+void hero_show_button(struct Actor *body, s32 kind, s32 dx, s32 dy, s32 way)
 {
-    struct Sprite *pose_part;
-    struct Sprite *side_part;
+    struct Sprite *button;
+    struct Sprite *glow;
     s32 side;
-    s32 pose_index;
-    s32 aim_dir;
+    s32 picture;
+    s32 direction;
 
-    side_part = gWorld->partsA[HERO_PART_SLOT(body)];
-    if ((kind & 0xFF000000) == 0xFF000000)
+    glow = gWorld->buttonGlows[HERO_PART_SLOT(body)];
+    if ((kind & BUTTON_IF_LEARNT) == BUTTON_IF_LEARNT)
     {
         if (gWorld->mode.advance == ADVANCE_KNOWN)
-            kind &= 0x00FFFFFF;
+            kind &= ~BUTTON_IF_LEARNT;
         else
         {
-            kind = -2;
+            kind = BUTTON_NOTHING;
             if (gWorld->mode.advance == ADVANCE_HINT)
                 kind++;
         }
     }
     side = -1;
-    if (kind != -1)
+    if (kind != BUTTON_ONLY_HINT)
     {
-        if (kind == 1)
+        if (kind == A_BUTTON)
             side = 0;
-        else if (kind == 2)
+        else if (kind == B_BUTTON)
             side = 1;
         if (side != -1)
         {
-            if (side_part == NULL)
+            if (glow == NULL)
             {
-                side_part = sprite_create(0x20B1, side, 0, 1);
-                sprite_show(side_part);
-                part_copy_flags(body, side_part);
+                glow = sprite_create(SPRITE_BUTTON_GLOW, side, 0, 1);
+                sprite_show(glow);
+                part_copy_flags(body, glow);
             }
-            else if (side_part->anim != side)
+            else if (glow->anim != side)
             {
-                sprite_set_anim(side_part, side, -1, NULL, 0);
-                sprite_show(side_part);
+                sprite_set_anim(glow, side, -1, NULL, 0);
+                sprite_show(glow);
             }
         }
     }
-    if (kind != -2)
+    if (kind != BUTTON_NOTHING)
     {
-        side_part->x = body->sprite->x;
-        side_part->y = body->sprite->y;
-        gWorld->partsA[HERO_PART_SLOT(body)] = side_part;
+        glow->x = body->sprite->x;
+        glow->y = body->sprite->y;
+        gWorld->buttonGlows[HERO_PART_SLOT(body)] = glow;
     }
     if (!gWorld->brosFlags.showButtons)
         return;
-    pose_part = gWorld->partsB[HERO_PART_SLOT(body)];
-    if ((kind & 0xFF000000) == 0xFF000000)
+    button = gWorld->buttons[HERO_PART_SLOT(body)];
+    if ((kind & BUTTON_IF_LEARNT) == BUTTON_IF_LEARNT)
     {
         if (gWorld->mode.advance == ADVANCE_KNOWN)
-            kind &= 0x00FFFFFF;
+            kind &= ~BUTTON_IF_LEARNT;
         else
         {
             if (gWorld->mode.advance != ADVANCE_HINT)
                 return;
-            kind = -1;
+            kind = BUTTON_ONLY_HINT;
         }
     }
-    if (kind == -1)
+    if (kind == BUTTON_ONLY_HINT)
     {
         s32 angle = atan2_angle(dx, dy);
 
-        aim_dir = ((angle / 16 + 5) / 2) & 7;
-        if (pose_part == NULL)
+        direction = ((angle / 16 + 5) / 2) & 7;
+        if (button == NULL)
         {
-            pose_part = sprite_create(0x20B2, aim_dir, 0, 1);
-            sprite_show(pose_part);
-            pose_part->depth = 0;
+            button = sprite_create(SPRITE_BUTTON_HINT, direction, 0, 1);
+            sprite_show(button);
+            button->depth = 0;
         }
-        else if (part_key(pose_part) != 0x20B2)
+        else if (part_key(button) != SPRITE_BUTTON_HINT)
         {
-            SET_HIDDEN_SPRITE_ID(pose_part, 0x20B2, kind)
-            sprite_set_anim(pose_part, aim_dir, kind, NULL, 0);
-            sprite_show(pose_part);
+            SET_HIDDEN_SPRITE_ID(button, SPRITE_BUTTON_HINT, kind)
+            sprite_set_anim(button, direction, kind, NULL, 0);
+            sprite_show(button);
         }
-        else if (pose_part->anim != aim_dir)
+        else if (button->anim != direction)
         {
-            sprite_set_anim(pose_part, aim_dir, kind, NULL, 0);
-            sprite_show(pose_part);
+            sprite_set_anim(button, direction, kind, NULL, 0);
+            sprite_show(button);
         }
     }
     else
     {
-        pose_index = 0;
+        picture = 0;
         switch (kind)
         {
-        case 1:
-            pose_index = 2;
+        case A_BUTTON:
+            picture = BUTTON_PICTURE_TAP_A;
             break;
-        case 2:
-            pose_index = 3;
+        case B_BUTTON:
+            picture = BUTTON_PICTURE_TAP_B;
             break;
-        case 3:
-            pose_index = 0x1A - (step << 1);
+        case A_BUTTON | B_BUTTON:
+            picture = BUTTON_PICTURE_A_AND_B - way * 2;
             break;
         case 0:
-            pose_index = 0xA;
+            picture = BUTTON_PICTURE_NONE;
             break;
-        case 0x40:
-            pose_index = 0xB;
+        case DPAD_UP:
+            picture = BUTTON_PICTURE_UP;
             break;
-        case 0x10:
-            pose_index = 0xC;
+        case DPAD_RIGHT:
+            picture = BUTTON_PICTURE_RIGHT;
             break;
-        case 0x80:
-            pose_index = 0xD;
+        case DPAD_DOWN:
+            picture = BUTTON_PICTURE_DOWN;
             break;
-        case 0x20:
-            pose_index = 0xE;
+        case DPAD_LEFT:
+            picture = BUTTON_PICTURE_LEFT;
             break;
-        case 0x50:
-            pose_index = 0xF;
+        case DPAD_UP | DPAD_RIGHT:
+            picture = BUTTON_PICTURE_UP_RIGHT;
             break;
-        case 0xC0:
-            pose_index = 0x10;
+        case DPAD_UP | DPAD_DOWN:
+            picture = BUTTON_PICTURE_UP_DOWN;
             break;
-        case 0x60:
-            pose_index = 0x11;
+        case DPAD_UP | DPAD_LEFT:
+            picture = BUTTON_PICTURE_UP_LEFT;
             break;
-        case 0x90:
-            pose_index = 0x12;
+        case DPAD_DOWN | DPAD_RIGHT:
+            picture = BUTTON_PICTURE_DOWN_RIGHT;
             break;
-        case 0x30:
-            pose_index = 0x13;
+        case DPAD_LEFT | DPAD_RIGHT:
+            picture = BUTTON_PICTURE_LEFT_RIGHT;
             break;
-        case 0xA0:
-            pose_index = 0x14;
+        case DPAD_DOWN | DPAD_LEFT:
+            picture = BUTTON_PICTURE_DOWN_LEFT;
             break;
-        case 0xD0:
-            pose_index = 0x15;
+        case DPAD_ANY & ~DPAD_LEFT:
+            picture = BUTTON_PICTURE_NOT_LEFT;
             break;
-        case 0x70:
-            pose_index = 0x16;
+        case DPAD_ANY & ~DPAD_DOWN:
+            picture = BUTTON_PICTURE_NOT_DOWN;
             break;
-        case 0xE0:
-            pose_index = 0x17;
+        case DPAD_ANY & ~DPAD_RIGHT:
+            picture = BUTTON_PICTURE_NOT_RIGHT;
             break;
-        case 0xB0:
-            pose_index = 0x18;
+        case DPAD_ANY & ~DPAD_UP:
+            picture = BUTTON_PICTURE_NOT_UP;
             break;
-        case 0xF0:
-            pose_index = 0x19;
+        case DPAD_ANY:
+            picture = BUTTON_PICTURE_ALL_WAYS;
             break;
         }
-        pose_index += step << 1;
-        if (pose_part == NULL)
+        picture += way * 2;
+        if (button == NULL)
         {
-            pose_part = sprite_create(0x2083, pose_index, 0, 1);
-            sprite_show(pose_part);
-            pose_part->depth = 0;
+            button = sprite_create(SPRITE_BUTTONS, picture, 0, 1);
+            sprite_show(button);
+            button->depth = 0;
         }
-        else if (pose_part->anim != pose_index)
+        else if (button->anim != picture)
         {
-            sprite_set_anim(pose_part, pose_index, -1, NULL, 0);
-            sprite_show(pose_part);
+            sprite_set_anim(button, picture, -1, NULL, 0);
+            sprite_show(button);
         }
     }
-    pose_part->x = body->sprite->x + dx;
-    pose_part->y = body->sprite->y + dy;
-    gWorld->partsB[HERO_PART_SLOT(body)] = pose_part;
+    button->x = body->sprite->x + dx;
+    button->y = body->sprite->y + dy;
+    gWorld->buttons[HERO_PART_SLOT(body)] = button;
 }
 
 /* Releases a sprite that is not on the active list. */
@@ -1270,17 +1269,17 @@ void hero_hide_button(struct Actor *obj)
 {
     struct Sprite *part;
 
-    part = gWorld->partsA[HERO_PART_SLOT(obj)];
+    part = gWorld->buttonGlows[HERO_PART_SLOT(obj)];
     if (part != NULL)
     {
         release_hidden_sprite(part);
-        gWorld->partsA[HERO_PART_SLOT(obj)] = NULL;
+        gWorld->buttonGlows[HERO_PART_SLOT(obj)] = NULL;
     }
-    part = gWorld->partsB[HERO_PART_SLOT(obj)];
+    part = gWorld->buttons[HERO_PART_SLOT(obj)];
     if (part != NULL)
     {
         release_hidden_sprite(part);
-        gWorld->partsB[HERO_PART_SLOT(obj)] = NULL;
+        gWorld->buttons[HERO_PART_SLOT(obj)] = NULL;
     }
 }
 
@@ -1290,50 +1289,50 @@ void hero_hide_button(struct Actor *obj)
     gParty->bros[bro].hint##move &= ~(bit)
 
 /* Shows a word like the ones for a well timed press at (x, y) from the actor, in the game's language, and
- * plays its sound. Word 2 is the best one: it also marks the attack as perfect, and with the advanced
+ * plays its sound. WORD_GREAT also marks the attack as perfect, and with the advanced
  * form of a move the bro knows that form from now on. */
-void battle_word_show(u32 art, struct Actor *body, s32 x, s32 y)
+void battle_word_show(u32 word, struct Actor *body, s32 x, s32 y)
 {
-    u8 unitByArt[8];
-    u16 slotByArt[8];
-    u8 limitByArt[8];
-    u16 poseKeys[5][8];
+    u8 pictures[8];
+    u16 sounds[8];
+    u8 halfWidths[8];
+    u16 sprites[5][8];
     struct Sprite *part;
     s32 z;
-    s32 xLimit;
+    s32 halfWidth;
 
     part = gWorld->sprites[body->part->slot];
-    if (art == 6 && !part->flags.hidden)
+    if (word == WORD_MISS && !part->flags.hidden)
         return;
-    memcpy(unitByArt, gBattleWordRecords, 8);
-    memcpy(slotByArt, gBattleWordSounds, 0x10);
-    memcpy(limitByArt, gBattleWordHalfWidths, 8);
-    memcpy(poseKeys, gBattleWordSprites, 0x50);
+    memcpy(pictures, gBattleWordRecords, sizeof(pictures));
+    memcpy(sounds, gBattleWordSounds, sizeof(sounds));
+    memcpy(halfWidths, gBattleWordHalfWidths, sizeof(halfWidths));
+    memcpy(sprites, gBattleWordSprites, sizeof(sprites));
     z = TO_PIXELS(body->posZ) - y + 0x40;
     x += TO_PIXELS(body->posX);
     y = TO_PIXELS(body->posY) + 0x40;
-    xLimit = limitByArt[art];
+    halfWidth = halfWidths[word];
     battle_map_world_to_screen(gWorld->battleMap, &x, &y, &z, 0);
-    if (x < xLimit)
-        x = xLimit;
-    else if (0xF0 - xLimit < x)
-        x = 0xF0 - xLimit;
+    if (x < halfWidth)
+        x = halfWidth;
+    else if (0xF0 - halfWidth < x)
+        x = 0xF0 - halfWidth;
     if (y < 0x1C)
         y = 0x1C;
-    if (part_key(part) != poseKeys[UMOD(gSys.lang, 5)][art])
+    if (part_key(part) != sprites[UMOD(gSys.lang, 5)][word])
     {
-        u16 key = poseKeys[gSys.lang][art];
+        u16 key = sprites[gSys.lang][word];
 
         SET_HIDDEN_SPRITE_ID(part, key, -1)
     }
-    sprite_set_anim(part, unitByArt[art], -1, NULL, 0);
+    sprite_set_anim(part, pictures[word], -1, NULL, 0);
     sprite_show(part);
     part->x = x;
     part->y = y;
     part->depth = z;
     part->flags.mode = ANIM_HOLD_LAST;
-    play_sound(slotByArt[art], -1);
-    if (art == 2)
+    play_sound(sounds[word], -1);
+    if (word == WORD_GREAT)
     {
         gWorld->displayFlags.perfect = 1;
         if (gWorld->mode.advance == ADVANCE_RUNNING)
@@ -1552,7 +1551,7 @@ void contact_list_add_enemy(struct Actor *obj)
 /* The bro who was carried falls, as the other one is knocked out now. */
 void hero_dropped_start(struct Actor *obj)
 {
-    sprite_set_action(obj, 0xB, obj->part->id == PART_ID_MARIO ? SPRITE_MARIO_KO : SPRITE_LUIGI_KO, 0);
+    sprite_set_action(obj, KO_DROP, obj->part->id == PART_ID_MARIO ? SPRITE_MARIO_KO : SPRITE_LUIGI_KO, 0);
     obj->sprite->flags.mode = ANIM_HOLD_LAST;
     path_set_end(obj, TO_PIXELS(obj->baseX) - 0x18, TO_PIXELS(obj->baseY) + 6, 0, 0x100);
     path_set_jump(obj, PIXELS(4), 0x10);
@@ -1567,9 +1566,9 @@ void hero_ko_move(struct TaskNode *task)
     if (path_step(obj) == 0)
     {
         if (obj->part->id == PART_ID_MARIO)
-            sprite_set_action(obj, 0, SPRITE_MARIO_KO, 0);
+            sprite_set_action(obj, KO_COLLAPSE, SPRITE_MARIO_KO, 0);
         else
-            sprite_set_action(obj, 0, SPRITE_LUIGI_KO, 0);
+            sprite_set_action(obj, KO_COLLAPSE, SPRITE_LUIGI_KO, 0);
         obj->sprite->flags.mode = ANIM_HOLD_LAST;
         effect_spawn_at(EFFECT_FALL_FLAT, BASE_PX(obj), obj);
         task->fn = hero_ko_lie;
@@ -2067,11 +2066,11 @@ void hero_dropped_fall(struct Actor *obj)
 
     if (path_step(obj) == 0)
     {
-        if (obj->part->id == -1)
+        if (obj->part->id == PART_ID_MARIO)
             anim = SPRITE_MARIO_KO;
         else
             anim = SPRITE_LUIGI_KO;
-        sprite_set_action(obj, 0xC, anim, 0);
+        sprite_set_action(obj, KO_DROP_COLLAPSE, anim, 0);
         obj->sprite->flags.mode = ANIM_HOLD_LAST;
         effect_spawn_at(EFFECT_FALL_FLAT, BASE_PX(obj), obj);
         obj->state = hero_dropped_lie;
@@ -2087,13 +2086,13 @@ void hero_ko_lie(struct TaskNode *task)
     {
         if (obj->part->id == PART_ID_MARIO)
         {
-            sprite_set_action(obj, 1, SPRITE_MARIO_KO, 0);
-            play_sound(0x14A, -1);
+            sprite_set_action(obj, KO_LIE, SPRITE_MARIO_KO, 0);
+            play_sound(SE_MARIO_KO, -1);
         }
         else
         {
-            sprite_set_action(obj, 1, SPRITE_LUIGI_KO, 0);
-            play_sound(0x14E, -1);
+            sprite_set_action(obj, KO_LIE, SPRITE_LUIGI_KO, 0);
+            play_sound(SE_LUIGI_KO, -1);
         }
         obj->sprite->flags.mode = ANIM_LOOP;
         battle_raise_events_and_pause(BATTLE_EVENT_BRO_DOWN);
@@ -2160,9 +2159,9 @@ void hero_dropped_lie(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         if (obj->part->id == PART_ID_MARIO)
-            sprite_set_action(obj, 1, SPRITE_MARIO_KO, 0);
+            sprite_set_action(obj, KO_LIE, SPRITE_MARIO_KO, 0);
         else
-            sprite_set_action(obj, 1, SPRITE_LUIGI_KO, 0);
+            sprite_set_action(obj, KO_LIE, SPRITE_LUIGI_KO, 0);
         obj->sprite->flags.mode = ANIM_LOOP;
         obj->state = NULL;
     }

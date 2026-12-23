@@ -36,9 +36,64 @@ s32 contact_check_tool(struct Actor *obj, struct Actor *part);
 void contact_list_update(void);
 s32 draw_actor_box(struct Actor *obj, s32 slot);
 void bros_dim_background(u32 tileCol, u32 tileRow);
-void hero_show_button(struct Actor *body, s32 kind, s32 dx, s32 dy, s32 step);
+
+/* Actions of SPRITE_BUTTONS: A, then B */
+enum ButtonPicture
+{
+    BUTTON_PICTURE_TAP_A = 2,
+    BUTTON_PICTURE_TAP_B = 3,
+    /* + enum ButtonWay * 2 */
+    BUTTON_PICTURE_NONE = 10,
+    BUTTON_PICTURE_UP = 11,
+    BUTTON_PICTURE_RIGHT = 12,
+    BUTTON_PICTURE_DOWN = 13,
+    BUTTON_PICTURE_LEFT = 14,
+    BUTTON_PICTURE_UP_RIGHT = 15,
+    BUTTON_PICTURE_UP_DOWN = 16,
+    BUTTON_PICTURE_UP_LEFT = 17,
+    BUTTON_PICTURE_DOWN_RIGHT = 18,
+    BUTTON_PICTURE_LEFT_RIGHT = 19,
+    BUTTON_PICTURE_DOWN_LEFT = 20,
+    BUTTON_PICTURE_NOT_LEFT = 21,
+    BUTTON_PICTURE_NOT_DOWN = 22,
+    BUTTON_PICTURE_NOT_RIGHT = 23,
+    BUTTON_PICTURE_NOT_UP = 24,
+    BUTTON_PICTURE_ALL_WAYS = 25,
+    BUTTON_PICTURE_A_AND_B = 26 /* in turn */
+};
+
+/* How a button has to be pressed (hero_show_button) */
+enum ButtonWay
+{
+    BUTTON_TAP = 0,
+    BUTTON_MASH = 1,
+    BUTTON_HOLD = 2,
+    BUTTON_RELEASE = 3
+};
+
+/* What hero_show_button can show in place of a key */
+#define BUTTON_IF_LEARNT 0xFF000000 /* + the key: SPRITE_BUTTON_HINT until the advanced move is known */
+#define BUTTON_ONLY_HINT -1 /* SPRITE_BUTTON_HINT, pointing at the bro */
+#define BUTTON_NOTHING -2
+
+/* battle_word_show */
+enum BattleWord
+{
+    WORD_GOOD = 1, /* 0 is the same */
+    WORD_GREAT = 2, /* the last press of an attack */
+    WORD_OK = 3,
+    WORD_LUCKY = 4,
+    WORD_CRITICAL = 5,
+    WORD_MISS = 6,
+    WORD_ADVANCE = 7 /* goes on in the advanced form */
+};
+
+/* The action of the SPRITE_WORD_... that says "Advance!" */
+#define WORD_ADVANCE_PICTURE 6
+
+void hero_show_button(struct Actor *body, s32 kind, s32 dx, s32 dy, s32 way);
 void hero_hide_button(struct Actor *obj);
-void battle_word_show(u32 art, struct Actor *body, s32 x, s32 y);
+void battle_word_show(u32 word, struct Actor *body, s32 x, s32 y);
 u16 bros_move_count_perfect(void);
 s32 enemy_take_damage(void *attacker, struct Actor *victim, u32 damage);
 void bros_undim_background(void);

@@ -371,7 +371,7 @@ void battle_setup_load_sprites(struct TaskNode *task)
                 load_template_sprites(part->id);
         }
         load_sprite_tiles(SPRITE_BATTLE_ICONS);
-        load_sprite_tiles(0x2083);
+        load_sprite_tiles(SPRITE_BUTTONS);
         if (gWorld->party != 3)
         {
             s32 j;
@@ -382,7 +382,7 @@ void battle_setup_load_sprites(struct TaskNode *task)
             load_sprite_tiles(SPRITE_MARIO_ON_BACK);
             load_sprite_tiles(SPRITE_MARIO_CARRIES_HAMMER);
             load_sprite_tiles(SPRITE_MARIO_ON_BACK_HAMMER);
-            load_sprite_tiles(SPRITE_MARIO_REST);
+            load_sprite_tiles(SPRITE_MARIO_WALK);
             load_sprite_tiles(SPRITE_MARIO_TRIPPED);
             load_sprite_tiles(SPRITE_MARIO_ON_BACK_TRIPPED);
             load_sprite_tiles(SPRITE_MARIO_DOWN);
@@ -410,7 +410,7 @@ void battle_setup_load_sprites(struct TaskNode *task)
             load_sprite_tiles(SPRITE_LUIGI_ON_BACK);
             load_sprite_tiles(SPRITE_LUIGI_CARRIES_HAMMER);
             load_sprite_tiles(SPRITE_LUIGI_ON_BACK_HAMMER);
-            load_sprite_tiles(SPRITE_LUIGI_REST);
+            load_sprite_tiles(SPRITE_LUIGI_WALK);
             load_sprite_tiles(SPRITE_LUIGI_TRIPPED);
             load_sprite_tiles(SPRITE_LUIGI_ON_BACK_TRIPPED);
             load_sprite_tiles(SPRITE_LUIGI_DOWN);
@@ -644,7 +644,7 @@ void opening_hit_enemies(struct Actor *obj)
             }
             number_popup(damage, TO_PIXELS(target->baseX), TO_PIXELS(target->baseY),
                          TO_PIXELS(target->baseZ) + target->ofsZ, 0, 0xB, NULL);
-            effect_spawn_at(0x17B, BASE_PX(target), target);
+            effect_spawn_at(EFFECT_OPENING_HIT, BASE_PX(target), target);
             hitAction = target->part->setup->mode8;
             if (hitAction != -1)
                 hitAction = 1;
@@ -702,9 +702,9 @@ void opening_stun_start(struct TaskNode *task)
     s32 part;
 
     anim = !gWorld->status.luigiLeads ? SPRITE_MARIO_DODGE_HAMMER : SPRITE_LUIGI_DODGE_HAMMER;
-    sprite_set_action(obj, 3, anim, 0);
+    sprite_set_action(obj, HAMMER_POSE_REST, anim, 0);
     obj->sprite->flags.mode = ANIM_LOOP;
-    effect_spawn_at(0x1E0, BASE_PX(obj), obj);
+    effect_spawn_at(EFFECT_SHAKE, BASE_PX(obj), obj);
     for (part = 0; part < 6; part++)
         show_part_scaled(obj, part);
     task->timer = 0x1E;
@@ -741,7 +741,7 @@ void opening_hurt_start(struct TaskNode *task)
     anim = gHeroPoseSprites[0][1][2];
     if (gWorld->status.luigiLeads)
         anim++;
-    sprite_set_action(obj, 0, anim, 0);
+    sprite_set_action(obj, ONLY_ACTION, anim, 0);
     obj->sprite->flags.mode = ANIM_LOOP;
     task->timer = 4;
     /* first hop: (home + 3 * position) / 4 */
@@ -804,7 +804,7 @@ void opening_hurt_arrive(struct TaskNode *task)
     }
     else
     {
-        sprite_set_action(obj, 0, -1, 0);
+        sprite_set_action(obj, HERO_STAND, -1, 0);
         obj->sprite->flags.mode = ANIM_LOOP;
         task->fn = battle_opening_end;
     }
@@ -860,7 +860,7 @@ void opening_jump_start(struct TaskNode *task)
     y = TO_PIXELS(head->homeY);
     path_set_end(obj, x, y, 0, 0x100);
     path_set_jump(obj, PIXELS(6), TO_PIXELS(obj->baseZ) + 0x20);
-    sprite_set_action(obj, 5, 0, 0);
+    sprite_set_action(obj, HERO_JUMP, 0, 0);
     obj->sprite->flags.mode = ANIM_HOLD_LAST;
     task->timer = 0x14;
     task->fn = opening_jump_fade_in;
@@ -1026,7 +1026,7 @@ void battle_setup_wait_script(struct TaskNode *task)
     }
 }
 
-/* Puts sprite 0x2091 in the place of the one that held World.screen. */
+/* Puts SPRITE_WEIGHT_MARKS in the place of the one that held World.screen. */
 void battle_setup_swap_sprite(struct TaskNode *task)
 {
     if (!(u8)is_unpacking())
@@ -1034,7 +1034,7 @@ void battle_setup_swap_sprite(struct TaskNode *task)
         struct Sprite *node = gWorld->screen.sprite;
 
         sprite_block_free(node->tileJob->dst);
-        node = sprite_new(0, 0x2091, 0, -1, -1, -1, -1);
+        node = sprite_new(0, SPRITE_WEIGHT_MARKS, 0, -1, -1, -1, -1);
         sprite_set_anim(node, 0, -1, NULL, 0);
         gWorld->screen.sprite = node;
         task->fn = battle_setup_start_script;
@@ -1050,8 +1050,8 @@ void battle_setup_make_sprites(struct TaskNode *task)
     if (!(u8)is_unpacking())
     {
         for (i = 0; i < 8; i++)
-            gWorld->sprites[i] = sprite_create(0x2084, 0, 2, 1);
-        sceneObj = sprite_new(0, 0x7000, 0, -1, -1, -1, -1);
+            gWorld->sprites[i] = sprite_create(SPRITE_WORDS, 0, 2, 1);
+        sceneObj = sprite_new(0, SPRITE_STAT_MARKS, 0, -1, -1, -1, -1);
         sprite_set_anim(sceneObj, 0, -1, NULL, 0);
         gWorld->screen.sprite = sceneObj;
         task->fn = battle_setup_swap_sprite;
@@ -1089,7 +1089,7 @@ void opening_stun_wait(struct TaskNode *task)
     }
     else
     {
-        sprite_set_action(obj, 0, -1, 0);
+        sprite_set_action(obj, HERO_STAND, -1, 0);
         obj->sprite->flags.mode = ANIM_LOOP;
         task->fn = battle_opening_end;
     }
@@ -1127,7 +1127,7 @@ void opening_jump_rise(struct TaskNode *task)
     opening_count_to_hit(task, obj);
     if (obj->baseZ >= obj->posZ)
     {
-        sprite_set_action(obj, 6, 0, 0);
+        sprite_set_action(obj, HERO_FALL, 0, 0);
         obj->sprite->flags.mode = ANIM_HOLD_LAST;
         task->fn = opening_jump_fall;
     }
@@ -1141,7 +1141,7 @@ void opening_jump_fall(struct TaskNode *task)
     opening_count_to_hit(task, obj);
     if (!path_step(obj))
     {
-        sprite_set_action(obj, 8, 0, 0);
+        sprite_set_action(obj, HERO_LAND, 0, 0);
         task->fn = opening_jump_land;
     }
 }
@@ -1154,7 +1154,7 @@ void opening_jump_land(struct TaskNode *task)
     opening_count_to_hit(task, obj);
     if (obj->sprite->flags.animDone)
     {
-        sprite_set_action(obj, 0, 0, 0);
+        sprite_set_action(obj, HERO_STAND, 0, 0);
         obj->sprite->flags.mode = ANIM_LOOP;
         task->fn = opening_jump_wait_numbers;
     }

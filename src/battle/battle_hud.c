@@ -66,7 +66,7 @@ void bro_jump_try(s32 index)
         return;
     }
     sprite = bro->body.sprite;
-    if ((sprite->anim == 0 || sprite->anim == 0xE || sprite->anim == 1) &&
+    if ((sprite->anim == HERO_STAND || sprite->anim == HERO_STAND_WEAK || sprite->anim == HERO_CHOOSE) &&
         (bro->id != PART_ID_MARIO || SPRITE_ID(sprite) == SPRITE_MARIO) &&
         (bro->id != PART_ID_LUIGI || SPRITE_ID(sprite) == SPRITE_LUIGI))
     {
@@ -82,7 +82,7 @@ void bro_jump_wait(struct TaskNode *task)
 
     gWorld->displayFlags.heroJumps = 1;
     sprite = bro->sprite;
-    if (!((sprite->anim == 0 || sprite->anim == 0xE || sprite->anim == 1) &&
+    if (!((sprite->anim == HERO_STAND || sprite->anim == HERO_STAND_WEAK || sprite->anim == HERO_CHOOSE) &&
           (bro->part->id != PART_ID_MARIO || SPRITE_ID(sprite) == SPRITE_MARIO) &&
           (bro->part->id != PART_ID_LUIGI || SPRITE_ID(sprite) == SPRITE_LUIGI)))
     {
@@ -109,9 +109,9 @@ void bro_jump_start(struct TaskNode *task)
     play_sound(SE_BRO_JUMP, -1);
     bro->dh = jump_speed(PIXELS(32), FIGURE_JUMP_GRAVITY);
     if (bro == &gWorld->active->body)
-        sprite_set_action(bro, gWorld->active->body.touchFlags.hitMario ? 5 : 0xA, 0, 0);
+        sprite_set_action(bro, gWorld->active->body.touchFlags.hitMario ? HERO_JUMP : HERO_JUMP_UP, 0, 0);
     else
-        sprite_set_action(bro, 5, 0, 0);
+        sprite_set_action(bro, HERO_JUMP, 0, 0);
     bro->sprite->flags.mode = ANIM_HOLD_LAST;
     task->fn = bro_jump_rise;
 }
@@ -132,7 +132,7 @@ void bro_jump_rise(struct TaskNode *task)
     if (bro->dh > 0)
         return;
     if (bro != &gWorld->active->body)
-        sprite_set_action(bro, 6, 0, 0);
+        sprite_set_action(bro, HERO_FALL, 0, 0);
     bro->sprite->flags.mode = ANIM_HOLD_LAST;
     bro->touchFlags.contact = CONTACT_JUMP;
     task->fn = bro_jump_fall;
@@ -157,7 +157,7 @@ void bro_jump_fall(struct TaskNode *task)
     bro->touchFlags.contact = CONTACT_BODY;
     bro->posZ = bro->part->homeZ;
     if (bro != &gWorld->active->body)
-        sprite_set_action(bro, 8, 0, 0);
+        sprite_set_action(bro, HERO_LAND, 0, 0);
     task->fn = bro_jump_land;
 }
 
@@ -180,7 +180,7 @@ void bro_jump_land(struct TaskNode *task)
     {
         if (!bro->sprite->flags.animDone)
             return;
-        sprite_set_action(bro, 0, 0, 0);
+        sprite_set_action(bro, HERO_STAND, 0, 0);
     }
     gWorld->displayFlags.heroJumps = 0;
     task->fn = NULL;
@@ -976,14 +976,14 @@ void cursor_place(s32 x, s32 y, s32 z, s32 mode, u32 picture)
     }
 }
 
-/* Pictures over 16 point from the right side, the others from above. */
+/* CURSOR_ON_BRO points from the right side, the others from above. */
 void cursor_point_at_part(struct ActorPart *part, s32 action)
 {
     s32 x;
     s32 y;
     s32 z;
 
-    if (action > 16)
+    if (action >= CURSOR_ON_BRO)
     {
         x = TO_PIXELS(part->body.baseX) + 0x20;
         y = TO_PIXELS(part->body.baseY);
@@ -1044,9 +1044,9 @@ void cursor_place_in_list(s32 index, s32 list, s32 highlighted, s32 modeBase)
     }
     gWorld->listRow[list] = index;
     if (highlighted != 0)
-        mode = modeBase + 9;
+        mode = modeBase + CURSOR_LIST;
     else
-        mode = 0xB;
+        mode = CURSOR_LIST_BARRED;
     x = (gListWindowX[list] << 3) + 4 + battle_map_camera_x(gWorld->battleMap);
     y = battle_map_camera_y(gWorld->battleMap);
     rowOffset = index * LIST_ROW_HEIGHT + (gListWindowY[list] << 3);
@@ -1974,9 +1974,9 @@ void dodge_sign_update(u32 index)
     bro = gWorld->heroes[index];
     state = gWorld->dodge;
     if (state == DODGE_HAMMER)
-        frame = (bro->status & STATUS_NO_HAMMER) ? 0x1D : 0x19;
+        frame = (bro->status & STATUS_NO_HAMMER) ? ICON_DODGE_NO_HAMMER : ICON_DODGE_HAMMER;
     else
-        frame = (bro->status & STATUS_NO_JUMP) ? 0x1B : 0x17;
+        frame = (bro->status & STATUS_NO_JUMP) ? ICON_DODGE_NO_JUMP : ICON_DODGE_JUMP;
     if (frame > 3)
         state |= 0x20;
     frame -= bro->id + 1;

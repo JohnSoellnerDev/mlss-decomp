@@ -1,14 +1,11 @@
 #ifndef GUARD_STRUCT_MENU_SOUND_H
 #define GUARD_STRUCT_MENU_SOUND_H
 
+#include "struct/bro_voice.h"
+
 /* The sounds of the menus (play_sound) */
 enum MenuSound
 {
-    /* voices when the menu turns from one bro to the other */
-    SE_MARIO_MISSES_LUIGI = 3,
-    SE_MARIO_HERE = 6,
-    SE_LUIGI_MISSES_MARIO = 0x15,
-    SE_LUIGI_HERE = 0x19,
     SE_MENU_REFUSE = 0x47,
     SE_CHOICE_MOVE = 0x4E, /* in a text box */
     SE_MENU_INVALID = 0x50, /* what was chosen has no effect */

@@ -124,13 +124,13 @@
         }                                                \
     }
 
-/* The hero stands at rest */
-#define HERO_SET_REST(body)                                            \
-    {                                                                  \
-        if ((body)->part->id == PART_ID_MARIO)                         \
-            sprite_set_action(body, HERO_STAND, SPRITE_MARIO_REST, 0); \
-        else                                                           \
-            sprite_set_action(body, HERO_STAND, SPRITE_LUIGI_REST, 0); \
+/* The hero walks */
+#define HERO_SET_WALK(body)                                             \
+    {                                                                   \
+        if ((body)->part->id == PART_ID_MARIO)                          \
+            sprite_set_action(body, ONLY_ACTION, SPRITE_MARIO_WALK, 0); \
+        else                                                            \
+            sprite_set_action(body, ONLY_ACTION, SPRITE_LUIGI_WALK, 0); \
     }
 
 /* Sends the hero back to its place in the line-up */
@@ -148,28 +148,28 @@
     }
 
 /* The hero stops where it is and looks at the enemies */
-#define HERO_STAND(body)                            \
-    {                                               \
-        if (ACTOR_ACTIVE(body))                     \
-        {                                           \
-            sprite_set_action(body, 0, -1, 0);      \
-            (body)->sprite->oam.flipX = 0;          \
-            (body)->sprite->flags.mode = ANIM_LOOP; \
-        }                                           \
+#define HERO_STAND(body)                                \
+    {                                                   \
+        if (ACTOR_ACTIVE(body))                         \
+        {                                               \
+            sprite_set_action(body, HERO_STAND, -1, 0); \
+            (body)->sprite->oam.flipX = 0;              \
+            (body)->sprite->flags.mode = ANIM_LOOP;     \
+        }                                               \
     }
 
-/* Gives the hero its resting pose, turned the way it is going */
-#define HERO_REST_POSE(body)                              \
+/* The hero walks, turned the way it is going */
+#define HERO_WALK_POSE(body)                              \
     {                                                     \
-        HERO_SET_REST(body);                              \
+        HERO_SET_WALK(body);                              \
         (body)->sprite->oam.flipX = PATH_GOES_LEFT(body); \
         (body)->sprite->flags.mode = ANIM_LOOP;           \
     }
 
-#define HERO_REST(hero)           \
+#define HERO_WALK(hero)           \
     {                             \
         if (ACTOR_ACTIVE(hero))   \
-            HERO_REST_POSE(hero); \
+            HERO_WALK_POSE(hero); \
     }
 
 /* Ends the hero's action once its last move is over */
@@ -185,11 +185,11 @@
             HERO_END_ACTION(body); \
     }
 
-/* The hero (if it is in play) takes its resting pose and ends its action */
-#define HERO_REST_AND_END(body)    \
+/* The hero (if it is in play) starts to walk home, which ends its action */
+#define HERO_WALK_AND_END(body)    \
     {                              \
         if (ACTOR_ACTIVE(body))    \
-            HERO_REST_POSE(body);  \
+            HERO_WALK_POSE(body);  \
         if (ACTOR_ACTIVE(body))    \
             HERO_END_ACTION(body); \
     }
@@ -198,7 +198,7 @@
 #define HERO_RETURN_HOME(body, speed) \
     {                                 \
         HERO_GO_HOME(body, speed);    \
-        HERO_REST_AND_END(body);      \
+        HERO_WALK_AND_END(body);      \
     }
 
 /* The same with one jump; the hero lands there (hero_crouch_and_jump) after the attack is over */

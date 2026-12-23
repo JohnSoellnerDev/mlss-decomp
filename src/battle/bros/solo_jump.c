@@ -33,13 +33,13 @@ void mario_jump_step_forward(struct Actor *self)
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     SET_SPEED_BY_WEIGHT(self, 160, 40);
-    effect_spawn_at(1, POS_PX(mario), mario);
+    effect_spawn_at(EFFECT_JUMP_PUFF, POS_PX(mario), mario);
     if (ACTOR_ACTIVE(mario))
     {
         AIM_NEAR_HOME(mario, 0x18, 0);
         path_set_speed(mario, 0x300);
     }
-    HERO_REST(mario);
+    HERO_WALK(mario);
     self->state = mario_jump_arrive;
 }
 
@@ -135,7 +135,7 @@ void mario_jump_fly(struct Actor *self)
     }
     if (step_reached(mario, PATH_END))
     {
-        HERO_PLAY_ONCE(mario, 7, SPRITE_MARIO);
+        HERO_PLAY_ONCE(mario, HERO_STOMP, SPRITE_MARIO);
         if (target->baseZ > PIXELS(8))
         {
             target->target = mario;
@@ -205,7 +205,7 @@ void mario_jump_weak_land(struct Actor *self)
     if (mario->flags.arrived)
     {
         play_sound(SE_FALL_FLAT, -1);
-        HERO_PLAY_ONCE(mario, 0, SPRITE_MARIO_STUMBLE);
+        HERO_PLAY_ONCE(mario, ONLY_ACTION, SPRITE_MARIO_STUMBLE);
         effect_spawn_at(EFFECT_FALL_FLAT, POS_PX(mario), mario);
         self->state = mario_jump_weak_return;
     }
@@ -369,13 +369,13 @@ void luigi_jump_step_forward(struct Actor *self)
 
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     SET_SPEED_BY_WEIGHT(self, 160, 40);
-    effect_spawn_at(1, POS_PX(luigi), luigi);
+    effect_spawn_at(EFFECT_JUMP_PUFF, POS_PX(luigi), luigi);
     if (ACTOR_ACTIVE(luigi))
     {
         AIM_NEAR_HOME(luigi, 0x23, 0);
         path_set_speed(luigi, 0x200);
     }
-    HERO_REST(luigi);
+    HERO_WALK(luigi);
     self->state = luigi_jump_arrive;
 }
 
@@ -455,7 +455,7 @@ void luigi_jump_fly(struct Actor *self)
         battle_raise_events(BATTLE_EVENT_CUE);
     if (step_reached(luigi, PATH_END))
     {
-        HERO_PLAY_ONCE(luigi, 7, SPRITE_LUIGI);
+        HERO_PLAY_ONCE(luigi, HERO_STOMP, SPRITE_LUIGI);
         if (target->baseZ > PIXELS(8))
         {
             target->target = self;
@@ -526,7 +526,7 @@ void luigi_jump_weak_land(struct Actor *self)
     if (luigi->flags.arrived)
     {
         play_sound(SE_FALL_FLAT, -1);
-        HERO_PLAY_ONCE(luigi, 0, SPRITE_LUIGI_STUMBLE);
+        HERO_PLAY_ONCE(luigi, ONLY_ACTION, SPRITE_LUIGI_STUMBLE);
         effect_spawn_at(EFFECT_FALL_FLAT, POS_PX(luigi), luigi);
         self->state = luigi_jump_weak_return;
     }

@@ -50,14 +50,14 @@ void chopper_bros_line_up(struct Actor *self)
         AIM_NEAR_HOME(luigi, 0x14, -0x10);
         path_set_speed(luigi, 0x200);
     }
-    HERO_REST_AND_END(luigi);
+    HERO_WALK_AND_END(luigi);
 
     if (ACTOR_ACTIVE(mario))
     {
         AIM_NEAR_HOME(mario, -0x14, 0x10);
         path_set_speed(mario, 0x200);
     }
-    HERO_REST(mario);
+    HERO_WALK(mario);
     self->state = chopper_bros_mario_arrive;
 }
 
@@ -78,7 +78,7 @@ void chopper_bros_raise_hammer(struct Actor *self)
 
     if (mario->sprite->flags.animDone)
     {
-        HERO_PLAY_LOOP(mario, 1, SPRITE_MARIO_HAMMER);
+        HERO_PLAY_LOOP(mario, HAMMER_HOLD, SPRITE_MARIO_HAMMER);
         HERO_START_PATH(mario, 20);
         SET_TIMING_RESULT(mario, TIMING_PENDING);
         self->state = chopper_bros_hammer_luigi;
@@ -100,17 +100,17 @@ void chopper_bros_hammer_luigi(struct Actor *self)
     pressEnd = PATH_END;
     path_advance_flagged(mario);
 
-    TIMED_PRESS(mario, pressStart, 20, pressStart, pressEnd, mario, A_BUTTON, 0, 0, 3, 0x16, 0, mario, luigi,
-                target);
+    TIMED_PRESS(mario, pressStart, 20, pressStart, pressEnd, mario, A_BUTTON, 0, 0, WORD_OK, 0x16, 0, mario,
+                luigi, target);
     ON_GOOD_PRESS(mario, pressStart, pressEnd, chopper_bros_bury_luigi)
 
     if (!mario->flags.arrived)
         return;
 
     play_sound(SE_HAMMER_WEAK_HIT, -1);
-    HERO_PLAY_ONCE(mario, 9, SPRITE_MARIO_HAMMER);
-    HERO_PLAY_ONCE(luigi, 6, SPRITE_LUIGI_CHOPPER);
-    effect_spawn_at(0, POS_PX(mario), luigi);
+    HERO_PLAY_ONCE(mario, MARIO_HAMMER_POUND, SPRITE_MARIO_HAMMER);
+    HERO_PLAY_ONCE(luigi, LUIGI_CHOPPER_KNOCKED_FLAT, SPRITE_LUIGI_CHOPPER);
+    effect_spawn_at(EFFECT_NONE, POS_PX(mario), luigi);
     self->state = chopper_bros_missed_start;
 }
 
@@ -123,8 +123,8 @@ void chopper_bros_missed_start(struct Actor *self)
     if (mario->sprite->flags.animDone)
     {
         play_sound(SE_SWING, -1);
-        HERO_PLAY_ONCE(mario, 2, SPRITE_MARIO_CHOPPER);
-        HERO_PLAY_ONCE(luigi, 7, SPRITE_LUIGI_CHOPPER);
+        HERO_PLAY_ONCE(mario, MARIO_CHOPPER_DROP_HANDLE, SPRITE_MARIO_CHOPPER);
+        HERO_PLAY_ONCE(luigi, LUIGI_CHOPPER_GET_UP, SPRITE_LUIGI_CHOPPER);
         self->state = chopper_bros_missed_dash;
     }
 }
@@ -137,8 +137,8 @@ void chopper_bros_missed_dash(struct Actor *self)
     if (luigi->sprite->flags.animDone)
     {
         play_sound(SE_HAMMER_WEAK_HIT, -1);
-        effect_spawn_at(0, POS_PX(luigi), luigi);
-        HERO_PLAY_LOOP(luigi, 8, SPRITE_LUIGI_CHOPPER);
+        effect_spawn_at(EFFECT_NONE, POS_PX(luigi), luigi);
+        HERO_PLAY_LOOP(luigi, LUIGI_CHOPPER_HOP, SPRITE_LUIGI_CHOPPER);
         if (ACTOR_ACTIVE(luigi))
         {
             path_set_end(luigi, AIM_X(target) - 8, AIM_Y(target), 8, -1);
@@ -160,8 +160,8 @@ void chopper_bros_missed_hit(struct Actor *self)
         HIT_TARGET(luigi, target,
                    HIT_MARIO | HIT_HAMMER | HIT_BROS_ATTACK | HIT_STEP(0) | HIT_AS_HAMMER | HIT_PIERCES |
                        HIT_REACHES | HIT_POPUP_ON_BODY);
-        SPAWN_HIT_EFFECT_AT(0x6E3, target, 0, 20);
-        HERO_PLAY_LOOP(luigi, 9, SPRITE_LUIGI_CHOPPER);
+        SPAWN_HIT_EFFECT_AT(EFFECT_WEAK_HIT, target, 0, 20);
+        HERO_PLAY_LOOP(luigi, LUIGI_CHOPPER_DASH, SPRITE_LUIGI_CHOPPER);
         self->state = chopper_bros_missed_recoil;
     }
 }
@@ -177,7 +177,7 @@ void chopper_bros_missed_recoil(struct Actor *self)
             path_set_end(luigi, AIM_X(luigi) - 0xC, AIM_Y(luigi), 0, -1);
             SET_JUMP_ARC(luigi, TO_PIXELS(luigi->baseZ) + 4, 0x500);
         }
-        HERO_PLAY_ONCE(luigi, 0, SPRITE_LUIGI_STUMBLE);
+        HERO_PLAY_ONCE(luigi, ONLY_ACTION, SPRITE_LUIGI_STUMBLE);
         self->state = chopper_bros_missed_land;
     }
 }
@@ -199,8 +199,8 @@ void chopper_bros_bury_luigi(struct Actor *self)
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    HERO_PLAY_ONCE(mario, 2, SPRITE_MARIO_HAMMER);
-    HERO_PLAY_ONCE(luigi, 1, SPRITE_LUIGI_CHOPPER);
+    HERO_PLAY_ONCE(mario, HAMMER_STRIKE, SPRITE_MARIO_HAMMER);
+    HERO_PLAY_ONCE(luigi, LUIGI_CHOPPER_POUNDED_IN, SPRITE_LUIGI_CHOPPER);
     effect_spawn_at(EFFECT_HIT_BRO, TO_PIXELS(mario->posX) + 0x18, TO_PIXELS(mario->posY),
                     TO_PIXELS(mario->posZ) + 0x18, luigi);
     self->state = chopper_bros_wait_buried;
@@ -215,13 +215,13 @@ void chopper_bros_jump(struct Actor *self)
     if (mario->sprite->flags.animDone)
     {
         play_sound(SE_BRO_JUMP, -1);
-        HERO_PLAY_LOOP(luigi, 2, SPRITE_LUIGI_CHOPPER);
+        HERO_PLAY_LOOP(luigi, LUIGI_CHOPPER_IN_GROUND, SPRITE_LUIGI_CHOPPER);
         if (ACTOR_ACTIVE(mario))
         {
             path_set_end(mario, AIM_X(target) - 0x18, AIM_Y(target), 0, -1);
             SET_JUMP_ARC(mario, 0x28, 0x399);
         }
-        HERO_PLAY_ONCE(mario, 6, SPRITE_MARIO_HAMMER);
+        HERO_PLAY_ONCE(mario, HAMMER_WAIT, SPRITE_MARIO_HAMMER);
         SET_TIMING_RESULT(mario, TIMING_PENDING);
         self->state = chopper_bros_fly;
     }
@@ -258,8 +258,8 @@ void chopper_bros_fly(struct Actor *self)
     {
         PRESS_SLOW_DOWN(mario, slowStart, 40, mario, luigi, target);
 
-        PRESS_WINDOW_FORK(mario, pressStart, pressEnd, 0x18, 0, -0x18, 0, -0x24, 0, 1, 0x2E, -8, mario, luigi,
-                          target);
+        PRESS_WINDOW_FORK(mario, pressStart, pressEnd, 0x18, 0, -0x18, 0, -0x24, 0, WORD_GOOD, 0x2E, -8,
+                          mario, luigi, target);
 
         if (TIMING_RESULT(mario) == TIMING_PENDING)
         {
@@ -270,15 +270,15 @@ void chopper_bros_fly(struct Actor *self)
 
     if (step_reached(mario, PATH_END) && ACTOR_ACTIVE(mario))
     {
-        ACTOR_PLAY_ONCE(mario, 0xB, SPRITE_MARIO_CHOPPER);
+        ACTOR_PLAY_ONCE(mario, MARIO_CHOPPER_RISE_LOW, SPRITE_MARIO_CHOPPER);
     }
 
     if (!mario->flags.arrived)
         return;
 
     play_sound(SE_SOFT_LANDING, -1);
-    HERO_PLAY_ONCE(mario, 0, SPRITE_MARIO_HAMMER);
-    HERO_PLAY_ONCE(luigi, 0xA, SPRITE_LUIGI_CHOPPER);
+    HERO_PLAY_ONCE(mario, HAMMER_RAISE, SPRITE_MARIO_HAMMER);
+    HERO_PLAY_ONCE(luigi, LUIGI_CHOPPER_LOOK_OUT, SPRITE_LUIGI_CHOPPER);
     if (ACTOR_ACTIVE(mario))
     {
         path_set_end(mario, AIM_X(mario), AIM_Y(mario), 0x10, -1);
@@ -297,9 +297,9 @@ void chopper_bros_weak_swing(struct Actor *self)
     if (mario->flags.arrived)
     {
         play_sound(SE_SWING, -1);
-        HERO_PLAY_ONCE(mario, 7, SPRITE_MARIO_HAMMER);
-        HERO_PLAY_ONCE(luigi, 0xB, SPRITE_LUIGI_CHOPPER);
-        effect_spawn_at(0x6E3, TO_PIXELS(luigi->posX) + 0x1C, TO_PIXELS(luigi->posY),
+        HERO_PLAY_ONCE(mario, MARIO_HAMMER_BOUNCE, SPRITE_MARIO_HAMMER);
+        HERO_PLAY_ONCE(luigi, LUIGI_CHOPPER_LAUGH, SPRITE_LUIGI_CHOPPER);
+        effect_spawn_at(EFFECT_WEAK_HIT, TO_PIXELS(luigi->posX) + 0x1C, TO_PIXELS(luigi->posY),
                         TO_PIXELS(luigi->posZ) + 0x18, luigi);
         HERO_START_PATH(mario, 5);
         self->state = chopper_bros_weak_hit;
@@ -393,7 +393,7 @@ void chopper_bros_lift_off(struct Actor *self)
     if (ACTOR_ACTIVE(luigi))
         luigi->state = chopper_bros_luigi_pop_out;
     play_sound(SE_LIFT_OFF, -1);
-    HERO_PLAY_LOOP(mario, 9, SPRITE_MARIO_CHOPPER);
+    HERO_PLAY_LOOP(mario, MARIO_CHOPPER_SWING_DOWN, SPRITE_MARIO_CHOPPER);
     if (ACTOR_ACTIVE(mario))
     {
         path_set_end(mario, TO_PIXELS(mario->baseX), TO_PIXELS(mario->baseY), AIM_Z(target) + 6, -1);
@@ -445,10 +445,10 @@ void chopper_bros_rise(struct Actor *self)
         }
         if (step_in_window(mario, pressStart, pressEnd))
         {
-            hero_show_button(mario, 1, 0x18, 4, 1);
+            hero_show_button(mario, A_BUTTON, 0x18, 4, BUTTON_MASH);
             if ((gSys.keys[1].pressed & A_BUTTON) != 0)
             {
-                battle_word_show(2, mario, -8, -0x24);
+                battle_word_show(WORD_GREAT, mario, -8, -0x24);
                 SET_TIMING_RESULT(mario, TIMING_HIT);
             }
         }
@@ -467,12 +467,12 @@ void chopper_bros_rise(struct Actor *self)
 
     if (step_reached(mario, slowStart) && ACTOR_ACTIVE(mario))
     {
-        ACTOR_PLAY_LOOP(mario, 10, SPRITE_MARIO_CHOPPER);
+        ACTOR_PLAY_LOOP(mario, MARIO_CHOPPER_RISE, SPRITE_MARIO_CHOPPER);
     }
     if (!mario->flags.arrived)
         return;
     play_sound(SE_LANDING, -1);
-    HERO_PLAY_LOOP(mario, 3, SPRITE_MARIO_CHOPPER);
+    HERO_PLAY_LOOP(mario, MARIO_CHOPPER_FLY, SPRITE_MARIO_CHOPPER);
     if (ACTOR_ACTIVE(mario))
     {
         path_set_end(mario, AIM_X(mario), AIM_Y(mario), 0, -1);
@@ -495,14 +495,14 @@ void chopper_bros_short_fall(struct Actor *self)
         HIT_TARGET(mario, target,
                    HIT_MARIO | HIT_HAMMER | HIT_BROS_ATTACK | HIT_STEP(2) | HIT_AS_HAMMER | HIT_PIERCES |
                        HIT_REACHES | HIT_POPUP_ON_BODY);
-        SPAWN_HIT_EFFECT_AT(0x6E3, target, 0, 0x14);
+        SPAWN_HIT_EFFECT_AT(EFFECT_WEAK_HIT, target, 0, 0x14);
     }
     if (mario->flags.arrived)
     {
         play_sound(SE_FALL_FLAT, -1);
         effect_spawn_at(EFFECT_LANDING, TO_PIXELS(mario->posX), TO_PIXELS(mario->posY) + 2,
                         TO_PIXELS(mario->posZ), mario);
-        HERO_PLAY_LOOP(mario, 5, SPRITE_MARIO_CHOPPER);
+        HERO_PLAY_LOOP(mario, MARIO_CHOPPER_FALL_FLAT, SPRITE_MARIO_CHOPPER);
         self->state = chopper_bros_short_land;
     }
 }
@@ -528,7 +528,7 @@ void chopper_bros_luigi_pop_out(struct Actor *self)
 
     play_sound(SE_LIFT_OFF, -1);
     effect_spawn_at(EFFECT_DIRT, POS_PX(luigi), luigi);
-    HERO_PLAY_ONCE(luigi, 3, SPRITE_LUIGI_CHOPPER);
+    HERO_PLAY_ONCE(luigi, LUIGI_CHOPPER_SPIN_OUT, SPRITE_LUIGI_CHOPPER);
     luigi->drawGroup = 0;
     luigi->drawDepth = 0;
     self->state = chopper_bros_luigi_hop_off;
@@ -581,7 +581,7 @@ void chopper_adv_send_luigi(struct Actor *self)
     path_step(mario);
     if (mario->flags.arrived)
     {
-        HERO_PLAY_LOOP(mario, 1, SPRITE_MARIO_HAMMER);
+        HERO_PLAY_LOOP(mario, HAMMER_HOLD, SPRITE_MARIO_HAMMER);
         if (ACTOR_ACTIVE(luigi))
         {
             path_set_end(luigi, AIM_X(target) + 0x18, AIM_Y(target), 0, -1);
@@ -634,13 +634,13 @@ void chopper_adv_burrow(struct Actor *self)
     if (luigi->flags.arrived)
     {
         play_sound(SE_ENEMY_DIG, -1);
-        HERO_PLAY_LOOP(luigi, 0xD, SPRITE_LUIGI_CHOPPER);
+        HERO_PLAY_LOOP(luigi, LUIGI_CHOPPER_HOP_OUT, SPRITE_LUIGI_CHOPPER);
         luigi->drawGroup = 0;
         luigi->drawDepth = 0;
         if (ACTOR_ACTIVE(luigi))
             luigi->state = chopper_adv_luigi_look_out;
         play_sound(SE_SWING, -1);
-        HERO_PLAY_LOOP(mario, 9, SPRITE_MARIO_HAMMER);
+        HERO_PLAY_LOOP(mario, MARIO_HAMMER_POUND, SPRITE_MARIO_HAMMER);
         HERO_START_PATH(mario, 5);
         self->state = chopper_adv_weak_hit;
     }
@@ -723,7 +723,7 @@ void chopper_adv_luigi_leave(struct Actor *self)
                          battle_map_camera_y(battle_map()) + offsetY, 0, -1);
             path_set_speed(luigi, 0x400);
         }
-        HERO_REST(luigi);
+        HERO_WALK(luigi);
         self->state = chopper_adv_luigi_come_home;
     }
 }
@@ -756,8 +756,8 @@ void chopper_bros_whirl_start(struct Actor *self)
     SPAWN_HIT_EFFECT_AT(0x733, target, 0, 0x10);
     mario->work.dash.until = mario->progress + 0x28000;
     mario->work.dash.presses = 0;
-    HERO_PLAY_LOOP(mario, 1, SPRITE_MARIO_CHOPPER);
-    hero_show_button(mario, 1, 0x18, 4, 0);
+    HERO_PLAY_LOOP(mario, MARIO_CHOPPER_WHIRL, SPRITE_MARIO_CHOPPER);
+    hero_show_button(mario, A_BUTTON, 0x18, 4, BUTTON_TAP);
     self->state = chopper_bros_whirl_down;
 }
 
@@ -774,7 +774,7 @@ void chopper_bros_whirl_down(struct Actor *self)
         path_set_speed(mario, 0x400);
     }
     HERO_START_PATH(mario, 50);
-    hero_show_button(mario, 1, 0x18, 4, 0);
+    hero_show_button(mario, A_BUTTON, 0x18, 4, BUTTON_TAP);
     self->state = chopper_bros_whirl;
 }
 
@@ -790,12 +790,12 @@ void chopper_bros_whirl(struct Actor *self)
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     target = self->target;
     path_step(mario);
-    hero_show_button(mario, 1, 0x18, 4, 0);
+    hero_show_button(mario, A_BUTTON, 0x18, 4, BUTTON_TAP);
     if (gSys.keys[1].pressed & A_BUTTON)
         mario->work.dash.presses++;
     if ((mario->motionSpeed == 0x100 && mario->work.dash.presses > 0) || mario->work.dash.presses > 2)
     {
-        battle_word_show(2, mario, -8, -0x24);
+        battle_word_show(WORD_GREAT, mario, -8, -0x24);
         HIT_TARGET(mario, target,
                    HIT_MARIO | HIT_HAMMER | HIT_BROS_ATTACK | HIT_STEP(4) | HIT_AS_HAMMER | HIT_PIERCES |
                        HIT_REACHES | HIT_POPUP_ON_BODY);
@@ -806,7 +806,7 @@ void chopper_bros_whirl(struct Actor *self)
 
             x = AIM_X(target);
             y = AIM_Y(target);
-            effect_spawn_at(0x733, x, y, 0x10, target);
+            effect_spawn_at(EFFECT_WHIRL_HIT, x, y, 0x10, target);
         }
         mario->work.dash.until = mario->progress + 0x28000;
         mario->work.dash.presses = 0;
@@ -875,7 +875,7 @@ void chopper_adv_pop_up(struct Actor *self)
     if (target->baseZ == 0 && ACTOR_ACTIVE(target))
         target->state = chopper_adv_target_launch;
     effect_spawn_at(EFFECT_DIRT, POS_PX(luigi), luigi);
-    HERO_PLAY_ONCE(luigi, 4, SPRITE_LUIGI_CHOPPER);
+    HERO_PLAY_ONCE(luigi, LUIGI_CHOPPER_POP_UP, SPRITE_LUIGI_CHOPPER);
     luigi->drawGroup = 0;
     luigi->drawDepth = 0;
     HERO_START_PATH(luigi, 8);
@@ -916,7 +916,7 @@ void chopper_adv_luigi_jump(struct Actor *self)
         if (target->work.partner.joined != 0)
         {
             target->work.partner.joined = 0;
-            battle_word_show(6, luigi, 0x2E, 8);
+            battle_word_show(WORD_MISS, luigi, 0x2E, 8);
             target->part->battleFlags.staysUp = 0;
         }
         HERO_ACT_ONCE(luigi, HERO_FALL);
@@ -926,7 +926,7 @@ void chopper_adv_luigi_jump(struct Actor *self)
     if (luigi->flags.arrived)
     {
         HERO_STAND(luigi);
-        HERO_PLAY_LOOP(mario, 1, SPRITE_MARIO_HAMMER);
+        HERO_PLAY_LOOP(mario, HAMMER_HOLD, SPRITE_MARIO_HAMMER);
         HERO_START_PATH(mario, 0xA);
         SET_TIMING_RESULT(mario, TIMING_PENDING);
         self->state = chopper_adv_hammer_luigi;
@@ -948,8 +948,8 @@ void chopper_adv_hammer_luigi(struct Actor *self)
     pressStart = 0;
     path_advance_flagged(mario);
 
-    TIMED_PRESS(mario, pressStart, 25, pressStart, pressEnd, mario, A_BUTTON, -0x18, 0, 1, -0x2A, 0x10, mario,
-                luigi, target);
+    TIMED_PRESS(mario, pressStart, 25, pressStart, pressEnd, mario, A_BUTTON, -0x18, 0, WORD_GOOD, -0x2A,
+                0x10, mario, luigi, target);
     ON_GOOD_PRESS(mario, pressStart, pressEnd, chopper_adv_bury_luigi)
 
     if (!mario->flags.arrived)
@@ -958,7 +958,7 @@ void chopper_adv_hammer_luigi(struct Actor *self)
     if (ACTOR_ACTIVE(luigi))
         luigi->state = chopper_adv_luigi_stop;
     self = mario;
-    HERO_PLAY_ONCE(self, 9, SPRITE_MARIO_HAMMER);
+    HERO_PLAY_ONCE(self, MARIO_HAMMER_POUND, SPRITE_MARIO_HAMMER);
     self->state = chopper_adv_stop;
 }
 
@@ -1017,7 +1017,7 @@ void chopper_adv_target_launch(struct Actor *self)
     }
     else
     {
-        battle_word_show(2, luigi, 0x2E, 8);
+        battle_word_show(WORD_GREAT, luigi, 0x2E, 8);
         owner = self;
         play_sound(SE_LAUNCH, -1);
 
@@ -1064,7 +1064,7 @@ void chopper_adv_luigi_walk_off(struct Actor *self)
                          battle_map_camera_y(battle_map()) + targetY, 0, -1);
             path_set_speed(luigi, 0x400);
         }
-        HERO_REST(luigi);
+        HERO_WALK(luigi);
         if (ACTOR_ACTIVE(luigi))
             luigi->state = chopper_adv_luigi_come_home;
     }
@@ -1077,7 +1077,7 @@ void chopper_adv_bury_luigi(struct Actor *self)
     self->target->work.partner.joined = 1;
     effect_spawn_at(EFFECT_HIT_BRO, TO_PIXELS(mario->posX) + 0x1C, TO_PIXELS(mario->posY),
                     TO_PIXELS(mario->posZ) + 0x10, mario);
-    HERO_PLAY_ONCE(mario, 2, SPRITE_MARIO_DODGE_HAMMER);
+    HERO_PLAY_ONCE(mario, HAMMER_POSE_SWING, SPRITE_MARIO_DODGE_HAMMER);
     HERO_START_PATH(mario, 5);
     self->state = chopper_adv_sink;
 }
@@ -1099,7 +1099,7 @@ void chopper_adv_sink(struct Actor *self)
     if (mario->flags.arrived)
     {
         play_sound(SE_HAMMER_HIT, -1);
-        HERO_PLAY_ONCE(luigi, 1, SPRITE_LUIGI_CHOPPER);
+        HERO_PLAY_ONCE(luigi, LUIGI_CHOPPER_POUNDED_IN, SPRITE_LUIGI_CHOPPER);
         self->state = chopper_adv_pick_delay;
     }
 }
@@ -1225,7 +1225,7 @@ void chopper_adv_slip_catch(struct Actor *self)
     path_step(luigi);
     if (luigi->flags.arrived)
     {
-        HERO_PLAY_ONCE(luigi, 0xA, SPRITE_LUIGI_CHOPPER);
+        HERO_PLAY_ONCE(luigi, LUIGI_CHOPPER_LOOK_OUT, SPRITE_LUIGI_CHOPPER);
         luigi->sprite->oam.flipX = 1;
         self->state = chopper_adv_slip_carry;
     }
@@ -1240,8 +1240,8 @@ void chopper_adv_slip_carry(struct Actor *self)
     path_step(mario);
     if (mario->flags.arrived)
     {
-        HERO_PLAY_LOOP(mario, 8, SPRITE_MARIO_CHOPPER);
-        HERO_PLAY_LOOP(luigi, 0x10, SPRITE_LUIGI_CHOPPER);
+        HERO_PLAY_LOOP(mario, MARIO_CHOPPER_CARRIED, SPRITE_MARIO_CHOPPER);
+        HERO_PLAY_LOOP(luigi, LUIGI_CHOPPER_CARRY, SPRITE_LUIGI_CHOPPER);
         luigi->sprite->oam.flipX = 0;
         if (ACTOR_ACTIVE(mario))
         {
@@ -1268,7 +1268,7 @@ void chopper_adv_slip_jump_off(struct Actor *self)
         HERO_JUMP_HOME_BY(mario, TO_PIXELS(mario->part->homeZ) + 0x20, 0x500, hero_jump);
         self = luigi;
         play_sound(SE_ENEMY_DIG, -1);
-        HERO_PLAY_ONCE(self, 0x11, SPRITE_LUIGI_CHOPPER);
+        HERO_PLAY_ONCE(self, LUIGI_CHOPPER_JUMP_OUT, SPRITE_LUIGI_CHOPPER);
         luigi->drawGroup = 0;
         luigi->drawDepth = 0;
         self->state = chopper_adv_slip_dig_out;
@@ -1294,7 +1294,7 @@ void chopper_adv_pop_up_again(struct Actor *self)
     if (target->baseZ == 0 && ACTOR_ACTIVE(target))
         target->state = chopper_adv_target_launch;
     effect_spawn_at(EFFECT_DIRT, POS_PX(luigi), luigi);
-    HERO_PLAY_ONCE(luigi, 4, SPRITE_LUIGI_CHOPPER);
+    HERO_PLAY_ONCE(luigi, LUIGI_CHOPPER_POP_UP, SPRITE_LUIGI_CHOPPER);
     luigi->drawGroup = 0;
     luigi->drawDepth = 0;
     HERO_START_PATH(luigi, 8);
@@ -1322,7 +1322,7 @@ void chopper_adv_push_again(struct Actor *self)
         SET_JUMP_ARC(luigi, 0x20, 0x600);
     }
     HERO_ACT_ONCE(luigi, HERO_JUMP);
-    HERO_PLAY_ONCE(mario, 6, SPRITE_MARIO_DODGE_HAMMER);
+    HERO_PLAY_ONCE(mario, HAMMER_POSE_WAIT, SPRITE_MARIO_DODGE_HAMMER);
     PICK_NEXT_WINDOW(mario, mario->dy, 3, gChopperWindowFirst, gChopperWindowRange);
     mario->u.timing++;
     limit = gChopperMaxRounds[gWorld->turnFlags.brosLevel];
@@ -1347,7 +1347,7 @@ void chopper_adv_luigi_jump_again(struct Actor *self)
         if (target->work.partner.joined != 0)
         {
             target->work.partner.joined = 0;
-            battle_word_show(6, luigi, 0x2E, 8);
+            battle_word_show(WORD_MISS, luigi, 0x2E, 8);
             target->part->battleFlags.staysUp = 0;
         }
         HERO_ACT_ONCE(luigi, HERO_FALL);
@@ -1358,7 +1358,7 @@ void chopper_adv_luigi_jump_again(struct Actor *self)
     {
         if (ACTOR_ACTIVE(self))
             self->state = chopper_adv_finish;
-        play_sound(0xD0, -1);
+        play_sound(SE_CHOPPER_FINISH, -1);
     }
     if (luigi->flags.arrived)
     {
@@ -1393,24 +1393,24 @@ void chopper_adv_hammer_again(struct Actor *self)
     goOnFrom = pressStart;
     pressEnd += perFrame * mario->dh;
 
-    TIMED_PRESS(mario, slowStart, 25, pressStart, pressEnd, mario, A_BUTTON, -0x18, 0, 1, -0x2A, 0, mario,
-                luigi, target);
+    TIMED_PRESS(mario, slowStart, 25, pressStart, pressEnd, mario, A_BUTTON, -0x18, 0, WORD_GOOD, -0x2A, 0,
+                mario, luigi, target);
     ON_GOOD_PRESS(mario, goOnFrom, pressEnd, chopper_adv_bury_luigi)
 
     if (step_reached(mario, pressStart) && ACTOR_ACTIVE(mario))
     {
-        ACTOR_PLAY_LOOP(mario, 1, SPRITE_MARIO_DODGE_HAMMER);
+        ACTOR_PLAY_LOOP(mario, HAMMER_POSE_UP, SPRITE_MARIO_DODGE_HAMMER);
     }
 
     if (!mario->flags.arrived)
         return;
 
     target->work.partner.joined = 0;
-    HERO_PLAY_ONCE(luigi, 0xF, SPRITE_LUIGI_CHOPPER);
+    HERO_PLAY_ONCE(luigi, LUIGI_CHOPPER_FALL_FLAT, SPRITE_LUIGI_CHOPPER);
     if (ACTOR_ACTIVE(luigi))
         luigi->state = chopper_adv_luigi_stop;
     self = mario;
-    HERO_PLAY_ONCE(self, 9, SPRITE_MARIO_HAMMER);
+    HERO_PLAY_ONCE(self, MARIO_HAMMER_POUND, SPRITE_MARIO_HAMMER);
     self->state = chopper_adv_mario_return;
 }
 
@@ -1444,7 +1444,7 @@ void chopper_adv_luigi_stop(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    HERO_PLAY_ONCE(luigi, 0xF, SPRITE_LUIGI_CHOPPER);
+    HERO_PLAY_ONCE(luigi, LUIGI_CHOPPER_FALL_FLAT, SPRITE_LUIGI_CHOPPER);
     self->state = chopper_adv_luigi_walk_off;
 }
 
@@ -1466,7 +1466,7 @@ void chopper_adv_luigi_look_out(struct Actor *self)
 
     if (luigi->sprite->flags.animDone)
     {
-        HERO_PLAY_LOOP(luigi, 0xE, SPRITE_LUIGI_CHOPPER);
+        HERO_PLAY_LOOP(luigi, LUIGI_CHOPPER_LOOK_ROUND, SPRITE_LUIGI_CHOPPER);
         self->state = chopper_adv_luigi_leave;
     }
 }
@@ -1486,7 +1486,7 @@ void chopper_bros_short_land(struct Actor *self)
 
     if (mario->sprite->flags.animDone)
     {
-        HERO_PLAY_LOOP(mario, 6, SPRITE_MARIO_CHOPPER);
+        HERO_PLAY_LOOP(mario, MARIO_CHOPPER_GET_UP, SPRITE_MARIO_CHOPPER);
         self->state = chopper_bros_short_return;
     }
 }
@@ -1496,7 +1496,7 @@ void chopper_bros_luigi_dig_out(struct Actor *self)
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     play_sound(SE_ENEMY_DIG, -1);
-    HERO_PLAY_ONCE(luigi, 0xC, SPRITE_LUIGI_CHOPPER);
+    HERO_PLAY_ONCE(luigi, LUIGI_CHOPPER_CLIMB_OUT, SPRITE_LUIGI_CHOPPER);
     luigi->drawGroup = 0;
     luigi->drawDepth = 0;
     self->state = chopper_bros_luigi_hop;
@@ -1508,7 +1508,7 @@ void chopper_bros_wait_buried(struct Actor *self)
 
     if (mario->sprite->flags.animDone)
     {
-        HERO_PLAY_ONCE(mario, 4, SPRITE_MARIO_HAMMER);
+        HERO_PLAY_ONCE(mario, HAMMER_LEAN, SPRITE_MARIO_HAMMER);
         self->state = chopper_bros_jump;
     }
 }
@@ -1535,7 +1535,7 @@ void chopper_bros_get_ready(struct Actor *self)
     if (mario->flags.arrived)
     {
         play_sound(SE_SWING, -1);
-        HERO_PLAY_ONCE(mario, 0, SPRITE_MARIO_HAMMER);
+        HERO_PLAY_ONCE(mario, HAMMER_RAISE, SPRITE_MARIO_HAMMER);
         self->state = chopper_bros_raise_hammer;
     }
 }

@@ -29,6 +29,7 @@
 #include "struct/actor.h"
 #include "struct/actor_part.h"
 #include "struct/battle_params.h"
+#include "struct/battle_sound.h"
 #include "struct/battle_work.h"
 #include "struct/items.h"
 #include "struct/palette_fader.h"
@@ -66,10 +67,10 @@ void hint_scene_gesture(struct TaskNode *owner)
     }
     else
     {
-        sprite_set_action(&gWorld->slots[gWorld->soloCount + SLOT_MARIO]->body, 2, 0, 0);
+        sprite_set_action(&gWorld->slots[gWorld->soloCount + SLOT_MARIO]->body, HINT_SHOW, 0, 0);
         owner->timer = 0x20;
         enter_task_state(owner, hint_scene_other_wonders);
-        play_sound(gWorld->soloCount ? 0x103 : 0xF3, -1);
+        play_sound(gWorld->soloCount ? SE_LUIGI_SHOWS : SE_MARIO_SHOWS, -1);
     }
 }
 
@@ -431,8 +432,8 @@ void ko_pick_up_land(struct TaskNode *owner)
     {
         struct Actor *selected = &gWorld->heroes[gWorld->ko.hero]->body;
 
-        sprite_set_action(moving, 4, 0, 0);
-        sprite_set_action(selected, 9, 0, 0);
+        sprite_set_action(moving, KO_LIFT, 0, 0);
+        sprite_set_action(selected, KO_LIFTED, 0, 0);
         owner->fn = ko_pick_up_end;
     }
 }
@@ -577,25 +578,25 @@ void battle_fled_start(struct TaskNode *owner)
     }
 }
 
-/* The bonus cursor and its arrows leave to the right. */
+/* Lakitu and the cursor for the bonus leave to the right. */
 void bonus_cursor_slide_out(struct TaskNode *owner)
 {
-    struct Actor *arrows = gWorld->arrowsObj;
+    struct Actor *lakitu = gWorld->lakitu;
     struct Actor *cursor = gWorld->cursor;
     s32 screenX;
     s32 screenY;
     s32 screenZ;
 
-    cursor->posX = arrows->posX += PIXELS(3);
-    screenX = TO_PIXELS(arrows->posX);
+    cursor->posX = lakitu->posX += PIXELS(3);
+    screenX = TO_PIXELS(lakitu->posX);
     screenY = 0;
     screenZ = 0;
     battle_map_world_to_screen(gWorld->battleMap, &screenX, &screenY, &screenZ, 0);
     if (screenX > 0x103)
     {
         cursor_release();
-        actor_release(arrows);
-        gWorld->arrowsObj = NULL;
+        actor_release(lakitu);
+        gWorld->lakitu = NULL;
         owner->fn = NULL;
     }
 }

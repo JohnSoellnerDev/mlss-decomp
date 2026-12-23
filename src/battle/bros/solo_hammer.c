@@ -37,7 +37,7 @@ void mario_hammer_walk(struct Actor *self)
         path_set_end(mario, AIM_X(target) - 0x20, AIM_Y(target), 0, -1);
         path_set_speed(mario, 0x300);
     }
-    HERO_REST(mario);
+    HERO_WALK(mario);
     self->state = mario_hammer_arrive;
 }
 
@@ -73,7 +73,7 @@ void mario_hammer_hold(struct Actor *self)
     {
         battle_raise_events(BATTLE_EVENT_CUE);
         play_sound(SE_SOFT_LANDING, -1);
-        HERO_PLAY_LOOP(mario, 1, SPRITE_MARIO_HAMMER);
+        HERO_PLAY_LOOP(mario, HAMMER_HOLD, SPRITE_MARIO_HAMMER);
         HERO_START_PATH(mario, 20);
         SET_TIMING_RESULT(mario, TIMING_PENDING);
         self->state = mario_hammer_wait_press;
@@ -97,7 +97,7 @@ void mario_hammer_wait_press(struct Actor *self)
     ON_GOOD_PRESS(mario, pressStart, pressEnd, mario_hammer_good_swing)
     if (!mario->flags.arrived)
         return;
-    HERO_PLAY_ONCE(mario, 3, SPRITE_MARIO_HAMMER);
+    HERO_PLAY_ONCE(mario, HAMMER_BREAK, SPRITE_MARIO_HAMMER);
     HERO_START_PATH(mario, 8);
     self->state = mario_hammer_weak_hit;
 }
@@ -158,7 +158,7 @@ void mario_hammer_good_swing(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
-    HERO_PLAY_ONCE(mario, 2, SPRITE_MARIO_HAMMER);
+    HERO_PLAY_ONCE(mario, HAMMER_STRIKE, SPRITE_MARIO_HAMMER);
     HERO_START_PATH(mario, 1);
     self->state = mario_hammer_good_hit;
 }
@@ -185,7 +185,7 @@ void mario_hammer_good_rest(struct Actor *self)
 
     if (mario->sprite->flags.animDone)
     {
-        HERO_PLAY_LOOP(mario, 4, SPRITE_MARIO_HAMMER);
+        HERO_PLAY_LOOP(mario, HAMMER_LEAN, SPRITE_MARIO_HAMMER);
         HERO_START_PATH(mario, 0x12);
         self->state = mario_hammer_good_put_away;
     }
@@ -222,7 +222,7 @@ void mario_hammer_good_put_away(struct Actor *self)
     path_advance_flagged(mario);
     if (mario->flags.arrived)
     {
-        HERO_PLAY_ONCE(mario, 5, SPRITE_MARIO_HAMMER);
+        HERO_PLAY_ONCE(mario, HAMMER_PUT_AWAY, SPRITE_MARIO_HAMMER);
         self->state = mario_hammer_good_end;
     }
 }
@@ -234,7 +234,7 @@ void mario_hammer_raise(struct Actor *self)
     path_advance_flagged(mario);
     if (mario->flags.arrived)
     {
-        HERO_PLAY_ONCE(mario, 0, SPRITE_MARIO_HAMMER);
+        HERO_PLAY_ONCE(mario, HAMMER_RAISE, SPRITE_MARIO_HAMMER);
         self->state = mario_hammer_raised;
     }
 }
@@ -257,7 +257,7 @@ void luigi_hammer_walk(struct Actor *self)
         path_set_end(luigi, AIM_X(target) - 0x28, AIM_Y(target), 0, -1);
         path_set_speed(luigi, 0x300);
     }
-    HERO_REST(luigi);
+    HERO_WALK(luigi);
     self->state = luigi_hammer_arrive;
 }
 
@@ -293,7 +293,7 @@ void luigi_hammer_hold(struct Actor *self)
     {
         battle_raise_events(BATTLE_EVENT_CUE);
         play_sound(SE_SOFT_LANDING, -1);
-        HERO_PLAY_LOOP(luigi, 1, SPRITE_LUIGI_HAMMER);
+        HERO_PLAY_LOOP(luigi, HAMMER_HOLD, SPRITE_LUIGI_HAMMER);
         HERO_START_PATH(luigi, 20);
         SET_TIMING_RESULT(luigi, TIMING_PENDING);
         self->state = luigi_hammer_wait_press;
@@ -316,7 +316,7 @@ void luigi_hammer_wait_press(struct Actor *self)
     ON_GOOD_PRESS(luigi, pressStart, pressEnd, luigi_hammer_good_swing)
     if (!luigi->flags.arrived)
         return;
-    HERO_PLAY_ONCE(luigi, 3, SPRITE_LUIGI_HAMMER);
+    HERO_PLAY_ONCE(luigi, HAMMER_BREAK, SPRITE_LUIGI_HAMMER);
     HERO_START_PATH(luigi, 8);
     self->state = luigi_hammer_weak_hit;
 }
@@ -377,7 +377,7 @@ void luigi_hammer_good_swing(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    HERO_PLAY_ONCE(luigi, 2, SPRITE_LUIGI_HAMMER);
+    HERO_PLAY_ONCE(luigi, HAMMER_STRIKE, SPRITE_LUIGI_HAMMER);
     HERO_START_PATH(luigi, 1);
     self->state = luigi_hammer_good_hit;
 }
@@ -404,7 +404,7 @@ void luigi_hammer_good_rest(struct Actor *self)
 
     if (luigi->sprite->flags.animDone)
     {
-        HERO_PLAY_LOOP(luigi, 4, SPRITE_LUIGI_HAMMER);
+        HERO_PLAY_LOOP(luigi, HAMMER_LEAN, SPRITE_LUIGI_HAMMER);
         HERO_START_PATH(luigi, 20);
         self->state = luigi_hammer_good_put_away;
     }
@@ -443,7 +443,7 @@ void luigi_hammer_good_put_away(struct Actor *self)
     path_advance_flagged(luigi);
     if (luigi->flags.arrived)
     {
-        HERO_PLAY_ONCE(luigi, 5, SPRITE_LUIGI_HAMMER);
+        HERO_PLAY_ONCE(luigi, HAMMER_PUT_AWAY, SPRITE_LUIGI_HAMMER);
         self->state = luigi_hammer_good_end;
     }
 }
@@ -455,7 +455,7 @@ void luigi_hammer_raise(struct Actor *self)
     path_advance_flagged(luigi);
     if (luigi->flags.arrived)
     {
-        HERO_PLAY_ONCE(luigi, 0, SPRITE_LUIGI_HAMMER);
+        HERO_PLAY_ONCE(luigi, HAMMER_RAISE, SPRITE_LUIGI_HAMMER);
         self->state = luigi_hammer_raised;
     }
 }

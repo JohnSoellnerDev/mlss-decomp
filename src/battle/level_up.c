@@ -101,10 +101,10 @@ void level_up_find_bro(struct TaskNode *owner)
             gWorld->levelNumber->fn = NULL;
             gWorld->levelNumber = NULL;
         }
-        if (gWorld->arrowsObj != NULL)
+        if (gWorld->lakitu != NULL)
         {
-            actor_release(gWorld->arrowsObj);
-            gWorld->arrowsObj = NULL;
+            actor_release(gWorld->lakitu);
+            gWorld->lakitu = NULL;
         }
         if (gWorld->ringObj != NULL)
         {
@@ -208,7 +208,7 @@ void level_up_bro_jumps(struct TaskNode *owner)
     bro->body.targetZ = dh + bro->body.posZ;
     bro->body.flags.noShadow = 1;
     SPRITE_SET_PRIORITIES(bro->body.sprite, 0);
-    bro_stand(bro, 0);
+    bro_pose(bro, WIN_SPIN);
     owner->fn = level_up_bro_lands;
 
     stats = &gParty->bros[index];
@@ -379,7 +379,7 @@ void level_up_bro_lands(struct TaskNode *owner)
         bro->body.posX = bro->body.targetX;
         bro->body.posY = bro->body.targetY;
         bro->body.posZ = bro->body.targetZ;
-        bro_stand(bro, 4);
+        bro_pose(bro, WIN_LAND);
         bro->body.sprite->flags.mode = ANIM_HOLD_LAST;
         sign = sprite_create(SPRITE_LEVEL_UP, bro->id != PART_ID_MARIO, 0, 1);
         gWorld->nameSign = sign;
@@ -561,7 +561,7 @@ void bonus_cursor_draw_rope(struct TaskNode *owner)
     sprite = owner->obj;
     x = OAM_X(sprite->x - 4);
     rowLen = sprite->y - owner->y - 0x12;
-    if (sprite->anim == 4)
+    if (sprite->anim == LEVEL_UP_CURSOR_TURNS)
         rowLen = sprite->y - owner->y - 0xE;
     oam = gSys.oamCur;
     for (i = 0; i < 7; i++)
@@ -629,7 +629,7 @@ void level_up_count_stats(struct TaskNode *owner)
     {
         s32 index = owner->x;
         struct BroStats *hero = &gParty->bros[index];
-        struct Actor *arrows;
+        struct Actor *lakitu;
         struct Actor *cursor;
         struct Sprite *sprite;
         s16 rowY;
@@ -642,14 +642,14 @@ void level_up_count_stats(struct TaskNode *owner)
         hero->defBase = gWorkBuf->after.stat.def;
         hero->speedBase = gWorkBuf->after.stat.speed;
         hero->stacheBase = gWorkBuf->after.stat.stache;
-        arrows = actor_spawn(NULL, SPRITE_LEVEL_UP_ARROWS, battle_map_camera_x(gWorld->battleMap) + 0x104,
+        lakitu = actor_spawn(NULL, SPRITE_LEVEL_UP_LAKITU, battle_map_camera_x(gWorld->battleMap) + 0x104,
                              battle_map_camera_y(gWorld->battleMap) + 0xA0, 0x84, 1, 1);
-        gWorld->arrowsObj = arrows;
-        SPRITE_SET_PRIORITIES(arrows->sprite, 0);
-        arrows->mode.noContact = 1;
-        arrows->mode.side = SIDE_OUT;
+        gWorld->lakitu = lakitu;
+        SPRITE_SET_PRIORITIES(lakitu->sprite, 0);
+        lakitu->mode.noContact = 1;
+        lakitu->mode.side = SIDE_OUT;
         gWorld->active = NULL;
-        cursor_place(TO_PIXELS(arrows->baseX), TO_PIXELS(arrows->baseY),
+        cursor_place(TO_PIXELS(lakitu->baseX), TO_PIXELS(lakitu->baseY),
                      0x70 - battle_map_camera_y(gWorld->battleMap), LEVEL_UP_CURSOR_COMES, SPRITE_LEVEL_UP);
         cursor = gWorld->cursor;
         rowY = 0x1C;
@@ -657,34 +657,34 @@ void level_up_count_stats(struct TaskNode *owner)
         task = task_list_add(&gWorld->drawTasks, bonus_cursor_draw_rope);
         task->y = rowY;
         task->obj = sprite;
-        arrows->mode.side = SIDE_OUT;
+        lakitu->mode.side = SIDE_OUT;
         bro = owner->data;
         sound_stop_song(SE_COUNT);
-        bro_stand(bro, 5);
+        bro_pose(bro, WIN_WAIT);
         owner->fn = bonus_cursor_slide_in;
         play_sound(SE_BONUS_CURSOR, -1);
     }
 }
 
-/* The bonus cursor and its arrows come in from the right, a pixel a frame, up to x 0xD0. */
+/* Lakitu brings the cursor for the bonus on his rope. They come in from the right, a pixel a frame, up to x 0xD0. */
 void bonus_cursor_slide_in(struct TaskNode *owner)
 {
-    struct Actor *arrows = gWorld->arrowsObj;
+    struct Actor *lakitu = gWorld->lakitu;
     struct Actor *cursor = gWorld->cursor;
     s32 screenX;
     s32 screenY;
     s32 screenZ;
     s32 stopX;
 
-    cursor->posX = arrows->posX -= ONE_PIXEL;
-    screenX = TO_PIXELS(arrows->posX);
+    cursor->posX = lakitu->posX -= ONE_PIXEL;
+    screenX = TO_PIXELS(lakitu->posX);
     screenY = 0;
     screenZ = 0;
     battle_map_world_to_screen(gWorld->battleMap, &screenX, &screenY, &screenZ, 0);
     if (screenX <= 0xD0)
     {
         stopX = PIXELS(battle_map_camera_x(gWorld->battleMap)) + PIXELS(208);
-        arrows->posX = stopX;
+        lakitu->posX = stopX;
         cursor->posX = stopX;
         sprite_set_action(cursor, LEVEL_UP_CURSOR_TURNS, 0, 0);
         gWorld->commandCursor = 0;
@@ -696,7 +696,7 @@ void bonus_cursor_slide_in(struct TaskNode *owner)
 void bonus_choose_stat(struct TaskNode *owner)
 {
     struct Actor *cursor = gWorld->cursor;
-    struct Actor *arrows = gWorld->arrowsObj;
+    struct Actor *lakitu = gWorld->lakitu;
     s32 row = gWorld->commandCursor & CURSOR_ENTRY;
 
     if (gSys.keys[1].fired & DPAD_UP)
@@ -737,18 +737,18 @@ void bonus_choose_stat(struct TaskNode *owner)
         z = 0xA0 - (cameraY + rowY);
         x = TO_PIXELS(cursor->baseX);
         y = TO_PIXELS(cursor->baseY);
-        cursor_place(x, y, z, 5, SPRITE_BATTLE_ICONS);
+        cursor_place(x, y, z, LEVEL_UP_CURSOR_POINTS, SPRITE_BATTLE_ICONS);
     }
     if (gSys.keys[1].pressed & DPAD_UP)
-        sprite_set_action(arrows, 1, 0, 0);
+        sprite_set_action(lakitu, LAKITU_PULL_UP, 0, 0);
     else if (gSys.keys[1].pressed & DPAD_DOWN)
-        sprite_set_action(arrows, 2, 0, 0);
+        sprite_set_action(lakitu, LAKITU_LET_DOWN, 0, 0);
     else if (gSys.keys[1].released & (DPAD_UP | DPAD_DOWN))
-        sprite_set_action(arrows, 0, 0, 0);
+        sprite_set_action(lakitu, LAKITU_WAIT, 0, 0);
     if (gSys.keys[1].pressed & A_BUTTON)
     {
-        if (arrows->sprite->anim != 0)
-            sprite_set_action(arrows, 0, 0, 0);
+        if (lakitu->sprite->anim != LAKITU_WAIT)
+            sprite_set_action(lakitu, LAKITU_WAIT, 0, 0);
         sprite_set_action(cursor, LEVEL_UP_CURSOR_GRABS, 0, 0);
         play_sound(SE_MENU_CONFIRM, -1);
         owner->fn = bonus_roulette_start;
@@ -1081,7 +1081,7 @@ void bonus_count_up(struct TaskNode *owner)
     {
         sound_stop_song(SE_COUNT);
         bro = owner->data;
-        bro_stand(bro, 6);
+        bro_pose(bro, WIN_POSE_LEVEL);
         bro->body.sprite->flags.mode = ANIM_HOLD_LAST;
         owner->fn = level_up_wait_pose;
     }

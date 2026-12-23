@@ -3,6 +3,7 @@
 
 #include "global.h"
 #include "struct/actor.h"
+#include "struct/hero_sprite.h"
 #include "struct/items.h"
 #include "struct/part_template.h"
 
@@ -10,119 +11,6 @@
  * in gPartTemplates. */
 #define PART_ID_MARIO -1
 #define PART_ID_LUIGI -2
-
-/* The heroes' own sprites (sprite_set_action). Luigi's are Mario's + 0x2F for the attacks. */
-enum HeroSprite
-{
-    SPRITE_MARIO = 0x2000,
-    SPRITE_MARIO_LOOK = 0x2001, /* turns to the other bro */
-    SPRITE_MARIO_REST = 0x2002,
-    SPRITE_MARIO_STAND = 0x2003,
-    SPRITE_MARIO_STUMBLE = 0x2004,
-    SPRITE_LUIGI_STUMBLE = 0x2005,
-    SPRITE_LUIGI_BURNT = 0x2009,
-    SPRITE_MARIO_POISON_HURTS = 0x2020, /* loses HP from it */
-    SPRITE_LUIGI_POISON_HURTS = 0x2021,
-    SPRITE_MARIO_ITEM = 0x2022,
-    SPRITE_MARIO_REVIVE = 0x2023,
-    SPRITE_MARIO_HAMMER = 0x2024,
-    SPRITE_MARIO_DODGE_HAMMER = 0x2025,
-    SPRITE_MARIO_HAND = 0x2026,
-    SPRITE_MARIO_FLEE = 0x2027,
-    SPRITE_MARIO_DOWN = 0x2028,
-    SPRITE_MARIO_TRIPPED = 0x2029,
-    SPRITE_MARIO_POISONED_SHORT = 0x202A, /* gets STATUS_POISON_SHORT */
-    SPRITE_MARIO_CURED = 0x202B,
-    SPRITE_MARIO_POISONED = 0x202C, /* gets STATUS_POISON */
-    SPRITE_MARIO_GET_READY = 0x202F,
-    SPRITE_MARIO_SPLASH = 0x2030, /* the Bros. Attacks */
-    SPRITE_MARIO_BOUNCE = 0x2031,
-    SPRITE_MARIO_SWING = 0x2032,
-    SPRITE_MARIO_CHOPPER = 0x2033,
-    SPRITE_MARIO_KNOCKBACK = 0x2034,
-    SPRITE_MARIO_CYCLONE = 0x2035,
-    SPRITE_MARIO_FIRE = 0x2036,
-    SPRITE_MARIO_THUNDER = 0x2037,
-    SPRITE_MARIO_HINT = 0x2038, /* tells or learns about an advanced form */
-    SPRITE_MARIO_KO = 0x2039, /* also: cheers after he helped the other one up */
-    SPRITE_MARIO_CARRIES = 0x203A, /* with the other bro on his back */
-    SPRITE_MARIO_ON_BACK = 0x203B,
-    SPRITE_MARIO_CARRIES_HAMMER = 0x203C, /* the same for SPRITE_MARIO_DODGE_HAMMER */
-    SPRITE_MARIO_ON_BACK_HAMMER = 0x203D,
-    SPRITE_MARIO_ON_BACK_DOWN = 0x203E, /* while the one below has the sprite without ON_BACK */
-    SPRITE_MARIO_ON_BACK_TRIPPED = 0x203F,
-    SPRITE_MARIO_ON_BACK_FLEE = 0x2046,
-
-    SPRITE_LUIGI = 0x204D,
-    SPRITE_LUIGI_LOOK = 0x204E,
-    SPRITE_LUIGI_REST = 0x204F,
-    SPRITE_LUIGI_STAND = 0x2050,
-    SPRITE_LUIGI_ITEM = 0x2051,
-    SPRITE_LUIGI_REVIVE = 0x2052,
-    SPRITE_LUIGI_HAMMER = 0x2053,
-    SPRITE_LUIGI_DODGE_HAMMER = 0x2054,
-    SPRITE_LUIGI_HAND = 0x2055,
-    SPRITE_LUIGI_FLEE = 0x2056,
-    SPRITE_LUIGI_DOWN = 0x2057,
-    SPRITE_LUIGI_TRIPPED = 0x2058,
-    SPRITE_LUIGI_POISONED_SHORT = 0x2059,
-    SPRITE_LUIGI_CURED = 0x205A,
-    SPRITE_LUIGI_POISONED = 0x205B,
-    SPRITE_LUIGI_GET_READY = 0x205E,
-    SPRITE_LUIGI_SPLASH = 0x205F,
-    SPRITE_LUIGI_BOUNCE = 0x2060,
-    SPRITE_LUIGI_SWING = 0x2061,
-    SPRITE_LUIGI_CHOPPER = 0x2062,
-    SPRITE_LUIGI_KNOCKBACK = 0x2063,
-    SPRITE_LUIGI_CYCLONE = 0x2064,
-    SPRITE_LUIGI_FIRE = 0x2065,
-    SPRITE_LUIGI_THUNDER = 0x2066,
-    SPRITE_LUIGI_HINT = 0x2067,
-    SPRITE_LUIGI_KO = 0x2068,
-    SPRITE_LUIGI_CARRIES = 0x2069,
-    SPRITE_LUIGI_ON_BACK = 0x206A,
-    SPRITE_LUIGI_CARRIES_HAMMER = 0x206B,
-    SPRITE_LUIGI_ON_BACK_HAMMER = 0x206C,
-    SPRITE_LUIGI_ON_BACK_DOWN = 0x206D,
-    SPRITE_LUIGI_ON_BACK_TRIPPED = 0x206E,
-    SPRITE_LUIGI_ON_BACK_FLEE = 0x2075,
-
-    SPRITE_COIN = 0x2089, /* lost while they flee */
-    SPRITE_FLAME = 0x208A, /* over Mario's hand */
-    SPRITE_SPARK = 0x208B, /* over Luigi's hand */
-    SPRITE_MUSHROOM = 0x208C,
-    SPRITE_DRINK = 0x208D,
-    SPRITE_FIRE_BALL = 0x2092,
-    SPRITE_SWING_MARKER = 0x2093, /* over the enemy Luigi would hit */
-    SPRITE_THUNDER_GLOW = 0x2095, /* around the charged Luigi, with the same actions as he */
-
-    SPRITE_LEVEL_UP_ARROWS = 0x401F,
-    SPRITE_POISON_MUSHROOM = 0x40B1,
-    SPRITE_ITEM = 0x4188, /* + ItemEntry.icon */
-    SPRITE_BATTLE_ICONS = 0x7001, /* the command blocks, the cursors and the signs over the bros */
-    SPRITE_RESULT = 0x7002, /* the result screen */
-    SPRITE_SHADOW = 0x700A /* + the size, 0-7 */
-};
-
-/* The sprites of a hurt hero (gHeroPoseSprites) by the kind of the attack (Attack.codes[0]: 0, 1, 3 or 4) and how it
- * touched him (0-2). These are Mario's, Luigi's is always the next one. */
-#define SPRITE_HURT(kind, touch) (((kind) < 3 ? 0x2004 : 0x200C) + (kind) * 2 + (touch) * 4)
-/* instead of (kind, 0) for kinds 0 and 3 when he carries the other one */
-#define SPRITE_HURT_CARRYING(kind) ((kind) == 0 ? 0x2010 : 0x201E)
-/* and of the one on his back meanwhile */
-#define SPRITE_MARIO_HURT_ON_BACK(kind, touch) (0x2040 + (kind) * 3 - ((kind) < 3 ? 0 : 2) + (touch))
-#define SPRITE_LUIGI_HURT_ON_BACK(kind, touch) (0x206F + (kind) * 3 - ((kind) < 3 ? 0 : 2) + (touch))
-
-/* Actions of SPRITE_MARIO and SPRITE_LUIGI */
-enum HeroAction
-{
-    HERO_STAND = 0,
-    HERO_WIND_UP = 4, /* crouches before a jump */
-    HERO_JUMP = 5,
-    HERO_FALL = 6,
-    HERO_LAND = 8,
-    HERO_STAND_WEAK = 14 /* in place of HERO_STAND at less than 15% of the HP */
-};
 
 /* ActorPart.attackFlags */
 struct ActorPartAttackFlags

@@ -27,15 +27,6 @@
 #include "system/ram_routines.h"
 #include "system/sound.h"
 
-/* The actions of both: the hop backwards is the first step of FLEE_RUN. */
-enum FleeAction
-{
-    FLEE_STAND = 0,
-    FLEE_RUN = 1,
-    FLEE_SPRINT = 2, /* after a press of the button */
-    FLEE_STUMBLE = 3
-};
-
 #define FLEE (gWorkBuf->flee)
 
 /* Actor.motionStart for a pause of `frames` frames, which path_advance_flagged counts */
@@ -108,11 +99,11 @@ enum FleeAction
     else                                     \
         hop_back(bro)
 
-#define FLEE_SHOW_BUTTON(self, mario)           \
-    if (self == mario)                          \
-        hero_show_button(self, 1, 0, -0x24, 1); \
-    else                                        \
-        hero_show_button(self, 2, 0, -0x24, 1)
+#define FLEE_SHOW_BUTTON(self, mario)                            \
+    if (self == mario)                                           \
+        hero_show_button(self, A_BUTTON, 0, -0x24, BUTTON_MASH); \
+    else                                                         \
+        hero_show_button(self, B_BUTTON, 0, -0x24, BUTTON_MASH)
 
 #define FLEE_PRESSED(self, mario, luigi)                          \
     ((self == mario && (gSys.keys[1].pressed & A_BUTTON) != 0) || \
@@ -304,9 +295,9 @@ void flee_stumble(struct Actor *self)
 {
     hero_hide_button(self);
     if (self == &gWorld->slots[SLOT_MARIO]->body)
-        sprite_set_action(self, 3, 0, 0);
+        sprite_set_action(self, FLEE_STUMBLE, 0, 0);
     else
-        sprite_set_action(self, 3, 0, 0);
+        sprite_set_action(self, FLEE_STUMBLE, 0, 0);
     self->sprite->flags.mode = ANIM_HOLD_LAST;
     play_sound(SE_FALL_FLAT, -1);
     if (ACTOR_ACTIVE(self))
@@ -485,9 +476,9 @@ void flee_hop_land(struct Actor *self)
     if (self->flags.arrived)
     {
         if (self == mario)
-            sprite_set_action(self, 0, 0, 0);
+            sprite_set_action(self, FLEE_LOOK_BACK, 0, 0);
         if (self == luigi)
-            sprite_set_action(self, 0, 0, 0);
+            sprite_set_action(self, FLEE_LOOK_BACK, 0, 0);
         self->state = flee_first_run;
     }
 }
@@ -603,9 +594,9 @@ void flee_carrying_stumble(struct Actor *self)
 {
     hero_hide_button(self);
     if (self == &gWorld->slots[SLOT_MARIO]->body)
-        sprite_set_action(self, 3, 0, 0);
+        sprite_set_action(self, FLEE_STUMBLE, 0, 0);
     else
-        sprite_set_action(self, 3, 0, 0);
+        sprite_set_action(self, FLEE_STUMBLE, 0, 0);
     self->sprite->flags.mode = ANIM_HOLD_LAST;
     if (ACTOR_ACTIVE(self))
     {
@@ -724,9 +715,9 @@ void flee_carrying_hop_land(struct Actor *self)
     if (self->flags.arrived)
     {
         if (self == mario)
-            sprite_set_action(self, 0, 0, 0);
+            sprite_set_action(self, FLEE_LOOK_BACK, 0, 0);
         if (self == luigi)
-            sprite_set_action(self, 0, 0, 0);
+            sprite_set_action(self, FLEE_LOOK_BACK, 0, 0);
         self->state = flee_carrying_first_run;
     }
 }

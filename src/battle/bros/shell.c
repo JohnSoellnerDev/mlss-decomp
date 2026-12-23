@@ -126,7 +126,7 @@ void shell_fly_to_enemy(struct Actor *self)
     target = self->target;
 
     path_coarse_step(self);
-    SHELL_MAKE_DUST(self, 0x1CF0);
+    SHELL_MAKE_DUST(self, EFFECT_SHELL_DUST_RIGHT);
     screenX = self->sprite->x;
     if (SHELL_LEFT_SCREEN(self, screenX))
     {
@@ -139,7 +139,7 @@ void shell_fly_to_enemy(struct Actor *self)
     hitStatus = self->hitStatus;
     enemy_take_damage(self, target, (self->work.vars[3] << 1) + 6);
     self->hitStatus = hitStatus;
-    effect_spawn_at(0x1D00, POS_PX(self), self);
+    effect_spawn_at(EFFECT_SHELL_HITS_ENEMY, POS_PX(self), self);
     if (self->vy == SHELL_TO_MARIO)
     {
         if (luigi->mode.side == SIDE_HERO)
@@ -166,7 +166,7 @@ void shell_fly_to_bro(struct Actor *self)
     s32 screenX;
 
     path_coarse_step(self);
-    SHELL_MAKE_DUST(self, 0x1CE7);
+    SHELL_MAKE_DUST(self, EFFECT_SHELL_DUST_LEFT);
     screenX = self->sprite->x;
     if (SHELL_LEFT_SCREEN(self, screenX))
     {
@@ -213,7 +213,7 @@ s32 shell_contact_jump(struct Actor *body, struct Actor *other, s32 kind)
 s32 shell_contact_hurt(struct Actor *body, struct Actor *partner, s32 kind)
 {
     enemy_attack_hit(body, partner, kind);
-    effect_spawn_at(0x1CF9, POS_PX(body), body);
+    effect_spawn_at(EFFECT_SHELL_HITS_BRO, POS_PX(body), body);
     return 0;
 }
 

@@ -35,15 +35,15 @@ enum ResultSound
     SE_BONUS_CURSOR = 0x162
 };
 
-/* The bro shows an action of his standing sprite. */
-static inline void bro_stand(struct ActorPart *bro, u32 action)
+/* The bro shows an action of SPRITE_MARIO_WIN or SPRITE_LUIGI_WIN. */
+static inline void bro_pose(struct ActorPart *bro, u32 action)
 {
     if (bro != NULL && bro->body.mode.side == SIDE_HERO)
     {
         if (bro->id == PART_ID_MARIO)
-            sprite_set_action(&bro->body, action, SPRITE_MARIO_STAND, 0);
+            sprite_set_action(&bro->body, action, SPRITE_MARIO_WIN, 0);
         else
-            sprite_set_action(&bro->body, action, SPRITE_LUIGI_STAND, 0);
+            sprite_set_action(&bro->body, action, SPRITE_LUIGI_WIN, 0);
         bro->body.sprite->flags.hold = 0;
         bro->body.sprite->flags.mode = ANIM_LOOP;
     }

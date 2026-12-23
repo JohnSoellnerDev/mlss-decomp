@@ -51,7 +51,7 @@ void bounce_bros_line_up(struct Actor *self)
         path_set_speed(mario, 0x300);
     }
 
-    HERO_REST_AND_END(mario);
+    HERO_WALK_AND_END(mario);
 
     if (ACTOR_ACTIVE(luigi))
     {
@@ -59,7 +59,7 @@ void bounce_bros_line_up(struct Actor *self)
         path_set_speed(luigi, 0x400);
     }
 
-    HERO_REST(luigi);
+    HERO_WALK(luigi);
 
     self->state = bounce_bros_luigi_arrive;
 }
@@ -125,7 +125,7 @@ void bounce_bros_over_mario(struct Actor *self)
     if (arc_mark_reached(luigi))
     {
         play_sound(SE_WIND_UP, -1);
-        HERO_PLAY_LOOP(mario, 0, SPRITE_MARIO_BOUNCE);
+        HERO_PLAY_LOOP(mario, MARIO_BOUNCE_TOSS, SPRITE_MARIO_BOUNCE);
     }
     perFrame = luigi->motionStart;
     slowStart = perFrame * -8 + PATH_END;
@@ -140,8 +140,8 @@ void bounce_bros_over_mario(struct Actor *self)
     {
         PRESS_SLOW_DOWN(luigi, slowStart, 30, mario, luigi, target);
 
-        PRESS_WINDOW_FORK(luigi, pressStart, pressEnd, 0x18, 0, 0x18, 0, 0x2E, 0, 3, 0x2E, 0, mario, luigi,
-                          target);
+        PRESS_WINDOW_FORK(luigi, pressStart, pressEnd, 0x18, 0, 0x18, 0, 0x2E, 0, WORD_OK, 0x2E, 0, mario,
+                          luigi, target);
 
         if (TIMING_RESULT(luigi) == TIMING_PENDING)
         {
@@ -153,7 +153,7 @@ void bounce_bros_over_mario(struct Actor *self)
     if (step_reached(luigi, pressStart))
     {
         battle_raise_events(BATTLE_EVENT_CUE);
-        HERO_PLAY_LOOP(luigi, 0, SPRITE_LUIGI_BOUNCE);
+        HERO_PLAY_LOOP(luigi, LUIGI_BOUNCE_FLAP, SPRITE_LUIGI_BOUNCE);
     }
     if (step_reached(luigi, pressEnd))
         battle_raise_events(BATTLE_EVENT_CUE);
@@ -237,12 +237,12 @@ void bounce_bros_low_fly(struct Actor *self)
     pressStart = pressEnd + perFrame * -7;
     pressEnd += perFrame * 5;
 
-    TIMED_PRESS(luigi, slowStart, 30, pressStart, pressEnd, luigi, B_BUTTON, 0x18, 0, 1, -0x2A, 0, mario,
-                luigi, target);
+    TIMED_PRESS(luigi, slowStart, 30, pressStart, pressEnd, luigi, B_BUTTON, 0x18, 0, WORD_GOOD, -0x2A, 0,
+                mario, luigi, target);
     PRESS_HIT(luigi, pathEnd, pressEnd, target,
               HIT_LUIGI | HIT_JUMP | HIT_BROS_ATTACK | HIT_AS_JUMP | HIT_REACHES | HIT_LANDS_ON |
                   HIT_POPUP_ON_BODY,
-              0, 1, 0x6E3, 0x2E10);
+              0, 1, EFFECT_WEAK_HIT, EFFECT_GOOD_HIT);
 
     SPRING_BACK(mario, 8);
 
@@ -255,7 +255,7 @@ void bounce_bros_low_fly(struct Actor *self)
     if (step_reached(luigi, PATH_END))
     {
         play_sound(SE_BUMP, -1);
-        HERO_PLAY_LOOP(luigi, 6, SPRITE_LUIGI_BOUNCE);
+        HERO_PLAY_LOOP(luigi, LUIGI_BOUNCE_LOW_JUMP, SPRITE_LUIGI_BOUNCE);
     }
 
     if (luigi->flags.arrived)
@@ -298,7 +298,7 @@ void bounce_bros_good_land(struct Actor *self)
         if (mario->sprite->scaleY == 0x100)
         {
             play_sound(SE_SOFT_LANDING, -1);
-            HERO_PLAY_ONCE(luigi, 1, SPRITE_LUIGI_BOUNCE);
+            HERO_PLAY_ONCE(luigi, LUIGI_BOUNCE_LAND, SPRITE_LUIGI_BOUNCE);
         }
         mario->sprite->scaleY = DIV(z << 8, ofsZ);
     }
@@ -362,7 +362,7 @@ void bounce_bros_high_rise(struct Actor *self)
                              (TO_PIXELS(target->baseY + mario->baseY) + target->ofsY) / 2, 0, -1);
                 path_set_speed(mario, 0x400);
             }
-            HERO_REST_AND_END(mario);
+            HERO_WALK_AND_END(mario);
         }
     }
 
@@ -379,13 +379,13 @@ void bounce_bros_high_rise(struct Actor *self)
     goOnFrom = pressStart;
     pressEnd += perFrame * 10;
 
-    TIMED_PRESS(luigi, slowStart, 30, pressStart, pressEnd, mario, A_BUTTON, 0, -0x22, 1, -0x16, -0x22, mario,
-                luigi, target);
+    TIMED_PRESS(luigi, slowStart, 30, pressStart, pressEnd, mario, A_BUTTON, 0, -0x22, WORD_GOOD, -0x16,
+                -0x22, mario, luigi, target);
     ON_GOOD_PRESS(luigi, goOnFrom, pressEnd, bounce_bros_mario_wind_up)
 
     if (step_reached(luigi, pressStart) && ACTOR_ACTIVE(mario))
     {
-        ACTOR_PLAY_ONCE(mario, 1, SPRITE_MARIO_BOUNCE);
+        ACTOR_PLAY_ONCE(mario, MARIO_BOUNCE_LEAP, SPRITE_MARIO_BOUNCE);
     }
 
     if (luigi->progress >= pressEnd)
@@ -416,7 +416,7 @@ void bounce_bros_high_fall(struct Actor *self)
     if (step_reached(luigi, pressEnd))
     {
         play_sound(SE_BUMP, -1);
-        HERO_PLAY_LOOP(luigi, 7, SPRITE_LUIGI_BOUNCE);
+        HERO_PLAY_LOOP(luigi, LUIGI_BOUNCE_HIGH_JUMP, SPRITE_LUIGI_BOUNCE);
     }
 
     perFrame = luigi->motionStart;
@@ -425,12 +425,12 @@ void bounce_bros_high_fall(struct Actor *self)
     pathEnd = PATH_END;
     pressEnd = pathEnd + perFrame * 5;
 
-    TIMED_PRESS(luigi, slowStart, 50, pressStart, pressEnd, luigi, B_BUTTON, 0x18, 0, 1, -0x2A, 0, mario,
-                luigi, target);
+    TIMED_PRESS(luigi, slowStart, 50, pressStart, pressEnd, luigi, B_BUTTON, 0x18, 0, WORD_GOOD, -0x2A, 0,
+                mario, luigi, target);
     PRESS_HIT(luigi, pathEnd, pressEnd, target,
               HIT_LUIGI | HIT_JUMP | HIT_BROS_ATTACK | HIT_AS_JUMP | HIT_REACHES | HIT_LANDS_ON |
                   HIT_POPUP_ON_BODY,
-              2, 3, 0x6F7, 0x2E29);
+              2, 3, EFFECT_WEAK_HIT_2, EFFECT_GOOD_HIT_2);
 
     if (!luigi->flags.arrived)
         return;
@@ -447,7 +447,7 @@ void bounce_bros_mario_jump(struct Actor *self)
 
     if (mario->sprite->flags.animDone)
     {
-        effect_spawn_at(0x2FAC, POS_PX(mario), mario);
+        effect_spawn_at(EFFECT_LEAP, POS_PX(mario), mario);
         if (ACTOR_ACTIVE(mario))
         {
             path_set_end(mario, AIM_X(luigi), AIM_Y(luigi), TO_PIXELS(luigi->baseZ), -1);
@@ -467,8 +467,8 @@ void bounce_bros_mario_join(struct Actor *self)
     if (mario->flags.arrived)
     {
         play_sound(SE_TAKE_HOLD, -1);
-        HERO_PLAY_ONCE(mario, 2, SPRITE_MARIO_BOUNCE);
-        HERO_PLAY_ONCE(luigi, 2, SPRITE_LUIGI_BOUNCE);
+        HERO_PLAY_ONCE(mario, BOUNCE_PAIR_JOIN, SPRITE_MARIO_BOUNCE);
+        HERO_PLAY_ONCE(luigi, BOUNCE_PAIR_JOIN, SPRITE_LUIGI_BOUNCE);
         self->state = bounce_bros_joint_dive;
     }
 }
@@ -514,8 +514,8 @@ void bounce_bros_joint_fall(struct Actor *self)
     if (step_reached(luigi, pressEnd))
     {
         play_sound(SE_BUMP, -1);
-        HERO_PLAY_LOOP(mario, 3, SPRITE_MARIO_BOUNCE);
-        HERO_PLAY_LOOP(luigi, 3, SPRITE_LUIGI_BOUNCE);
+        HERO_PLAY_LOOP(mario, BOUNCE_PAIR_BOUNCE, SPRITE_MARIO_BOUNCE);
+        HERO_PLAY_LOOP(luigi, BOUNCE_PAIR_BOUNCE, SPRITE_LUIGI_BOUNCE);
     }
     if (step_reached_byte(luigi, pressStart))
         battle_raise_events(BATTLE_EVENT_CUE);
@@ -529,12 +529,12 @@ void bounce_bros_joint_fall(struct Actor *self)
     pressEnd = perFrame * 6 + PATH_END;
     pathEnd = PATH_END;
 
-    TIMED_PRESS(luigi, slowStart, 30, pressStart, pressEnd, luigi, B_BUTTON, 0x18, 0, 2, -0x2A, 0, mario,
-                luigi, target);
+    TIMED_PRESS(luigi, slowStart, 30, pressStart, pressEnd, luigi, B_BUTTON, 0x18, 0, WORD_GREAT, -0x2A, 0,
+                mario, luigi, target);
     PRESS_HIT(luigi, pathEnd, pressEnd, target,
               HIT_LUIGI | HIT_JUMP | HIT_BROS_ATTACK | HIT_AS_JUMP | HIT_REACHES | HIT_LANDS_ON |
                   HIT_POPUP_ON_BODY,
-              4, 5, 0x70B, 0x2E47);
+              4, 5, EFFECT_WEAK_HIT_3, EFFECT_GOOD_HIT_3);
 
     gWorld->brosFlags.bothReturn = 0;
     if (luigi->flags.arrived)
@@ -586,8 +586,8 @@ void bounce_adv_mario_join(struct Actor *self)
     path_step(mario);
     if (mario->flags.arrived)
     {
-        HERO_PLAY_ONCE(mario, 2, SPRITE_MARIO_BOUNCE);
-        HERO_PLAY_ONCE(luigi, 2, SPRITE_LUIGI_BOUNCE);
+        HERO_PLAY_ONCE(mario, BOUNCE_PAIR_JOIN, SPRITE_MARIO_BOUNCE);
+        HERO_PLAY_ONCE(luigi, BOUNCE_PAIR_JOIN, SPRITE_LUIGI_BOUNCE);
         if (ACTOR_ACTIVE(luigi))
         {
             path_set_end(luigi, AIM_X(luigi) + 0x10, AIM_Y(luigi), 0, -1);
@@ -628,15 +628,15 @@ void bounce_adv_land(struct Actor *self)
     pressStart = pressEnd + perFrame * -6;
     pressEnd += perFrame * 8;
 
-    TIMED_PRESS(luigi, slowStart, 20, pressStart, pressEnd, luigi, B_BUTTON, 0x18, 0, 1, 0x2E, 0, mario,
-                luigi, target);
+    TIMED_PRESS(luigi, slowStart, 20, pressStart, pressEnd, luigi, B_BUTTON, 0x18, 0, WORD_GOOD, 0x2E, 0,
+                mario, luigi, target);
     ON_GOOD_PRESS(luigi, pathEnd, pressEnd, bounce_adv_split)
 
     if (step_reached(luigi, PATH_END))
     {
         play_sound(SE_FALL_FLAT, -1);
-        HERO_PLAY_ONCE(mario, 3, SPRITE_MARIO_BOUNCE);
-        HERO_PLAY_ONCE(luigi, 3, SPRITE_LUIGI_BOUNCE);
+        HERO_PLAY_ONCE(mario, BOUNCE_PAIR_BOUNCE, SPRITE_MARIO_BOUNCE);
+        HERO_PLAY_ONCE(luigi, BOUNCE_PAIR_BOUNCE, SPRITE_LUIGI_BOUNCE);
     }
     if (luigi->flags.arrived)
         self->state = bounce_adv_joint_jump;
@@ -650,9 +650,9 @@ void bounce_adv_joint_jump(struct Actor *self)
 
     if (luigi->sprite->flags.animDone)
     {
-        play_sound(0x130, -1);
-        HERO_PLAY_ONCE(mario, 4, SPRITE_MARIO_BOUNCE);
-        HERO_PLAY_ONCE(luigi, 4, SPRITE_LUIGI_BOUNCE);
+        play_sound(SE_PAIR_JUMP, -1);
+        HERO_PLAY_ONCE(mario, BOUNCE_PAIR_JUMP, SPRITE_MARIO_BOUNCE);
+        HERO_PLAY_ONCE(luigi, BOUNCE_PAIR_JUMP, SPRITE_LUIGI_BOUNCE);
         if (ACTOR_ACTIVE(luigi))
         {
             path_set_end(luigi, AIM_PX(target), -1);
@@ -672,8 +672,8 @@ void bounce_adv_joint_fly(struct Actor *self)
     if (luigi->flags.arrived)
     {
         play_sound(SE_BUMP, -1);
-        HERO_PLAY_ONCE(mario, 5, SPRITE_MARIO_BOUNCE);
-        HERO_PLAY_ONCE(luigi, 5, SPRITE_LUIGI_BOUNCE);
+        HERO_PLAY_ONCE(mario, BOUNCE_PAIR_FALL, SPRITE_MARIO_BOUNCE);
+        HERO_PLAY_ONCE(luigi, BOUNCE_PAIR_FALL, SPRITE_LUIGI_BOUNCE);
         self->state = bounce_adv_joint_hit;
     }
 }
@@ -698,7 +698,7 @@ void bounce_adv_joint_hit(struct Actor *self)
             hero_start_return(mario);
             return;
         }
-        SPAWN_HIT_EFFECT(0x2E47, target);
+        SPAWN_HIT_EFFECT(EFFECT_GOOD_HIT_3, target);
         gWorld->brosFlags.bothReturn = 0;
         play_sound(SE_BRO_JUMP, -1);
 
@@ -717,7 +717,7 @@ void bounce_adv_split(struct Actor *self)
         mario->state = bounce_adv_mario_aim;
     play_sound(SE_BRO_JUMP, -1);
     gWorld->mode.pressOpen = 3;
-    HERO_PLAY_LOOP(luigi, 0xC, SPRITE_LUIGI);
+    HERO_PLAY_LOOP(luigi, HERO_FLIP, SPRITE_LUIGI);
     if (ACTOR_ACTIVE(luigi))
     {
         path_set_end(luigi, AIM_PX(target), -1);
@@ -760,17 +760,17 @@ void bounce_adv_luigi_fly(struct Actor *self)
     pressStart = pathEnd + perFrame * -8;
     pressEnd -= perFrame * -2;
 
-    TIMED_PRESS(luigi, slowStart, 20, pressStart, pressEnd, luigi, B_BUTTON, 0x18, 0, 2, 0x2E, 0, mario,
-                luigi, target);
+    TIMED_PRESS(luigi, slowStart, 20, pressStart, pressEnd, luigi, B_BUTTON, 0x18, 0, WORD_GREAT, 0x2E, 0,
+                mario, luigi, target);
     PRESS_HIT(luigi, pathEnd, pressEnd, target,
               HIT_LUIGI | HIT_JUMP | HIT_BROS_ATTACK | HIT_AS_JUMP | HIT_REACHES | HIT_LANDS_ON |
                   HIT_POPUP_ON_BODY,
-              7, 8, 0x6E3, 0x2E29);
+              7, 8, EFFECT_WEAK_HIT, EFFECT_GOOD_HIT_2);
 
     if (luigi->flags.arrived)
     {
         play_sound(SE_BUMP, -1);
-        HERO_PLAY_ONCE(luigi, 7, SPRITE_LUIGI);
+        HERO_PLAY_ONCE(luigi, HERO_STOMP, SPRITE_LUIGI);
         self->state = bounce_adv_luigi_return;
     }
 }
@@ -781,7 +781,7 @@ void bounce_adv_luigi_return(struct Actor *self)
 
     if (luigi->sprite->flags.animDone)
     {
-        HERO_PLAY_ONCE(luigi, 0xB, SPRITE_LUIGI);
+        HERO_PLAY_ONCE(luigi, HERO_FLIP_OFF, SPRITE_LUIGI);
         if (ACTOR_ACTIVE(luigi))
         {
             path_set_end(luigi, HOME_PX(luigi->part), -1);
@@ -805,7 +805,7 @@ void bounce_adv_luigi_drop(struct Actor *self)
         HERO_GO_HOME(luigi, 0x400);
         if (ACTOR_ACTIVE(luigi))
         {
-            HERO_SET_REST(luigi);
+            HERO_SET_WALK(luigi);
             sprite = luigi->sprite;
             mirror = 0;
             jumpX = &PATH_ENDS(luigi->targetX)->from;
@@ -840,7 +840,7 @@ void bounce_adv_mario_aim(struct Actor *self)
     }
     self->target = target;
     play_sound(SE_BRO_JUMP, -1);
-    HERO_PLAY_LOOP(mario, 0xC, SPRITE_MARIO);
+    HERO_PLAY_LOOP(mario, HERO_FLIP, SPRITE_MARIO);
     if (ACTOR_ACTIVE(mario))
     {
         path_set_end(mario, AIM_PX(target), -1);
@@ -881,17 +881,17 @@ void bounce_adv_mario_fly(struct Actor *self)
     pressStart = pathEnd + perFrame * -8;
     pressEnd -= perFrame * -2;
 
-    TIMED_PRESS(mario, slowStart, 20, pressStart, pressEnd, mario, A_BUTTON, 0x18, 0, 2, 0x2E, 0, mario,
-                luigi, target);
+    TIMED_PRESS(mario, slowStart, 20, pressStart, pressEnd, mario, A_BUTTON, 0x18, 0, WORD_GREAT, 0x2E, 0,
+                mario, luigi, target);
     PRESS_HIT(mario, pathEnd, pressEnd, target,
               HIT_LUIGI | HIT_JUMP | HIT_BROS_ATTACK | HIT_AS_JUMP | HIT_REACHES | HIT_LANDS_ON |
                   HIT_POPUP_ON_BODY,
-              9, 10, 0x6E3, 0x2E29);
+              9, 10, EFFECT_WEAK_HIT, EFFECT_GOOD_HIT_2);
 
     if (mario->flags.absTarget == 0)
         return;
     play_sound(SE_BUMP, -1);
-    HERO_PLAY_ONCE(mario, 7, SPRITE_MARIO);
+    HERO_PLAY_ONCE(mario, HERO_STOMP, SPRITE_MARIO);
     self->state = bounce_adv_mario_return;
 }
 
@@ -901,7 +901,7 @@ void bounce_adv_mario_return(struct Actor *self)
 
     if (mario->sprite->flags.animDone)
     {
-        HERO_PLAY_ONCE(mario, 0xB, SPRITE_MARIO);
+        HERO_PLAY_ONCE(mario, HERO_FLIP_OFF, SPRITE_MARIO);
         if (ACTOR_ACTIVE(mario))
         {
             path_set_end(mario, HOME_PX(mario->part), -1);
@@ -923,7 +923,7 @@ void bounce_adv_mario_drop(struct Actor *self)
         {
             HERO_WALK_HOME(mario, 0x400);
         }
-        HERO_REST_AND_END(mario);
+        HERO_WALK_AND_END(mario);
     }
 }
 
@@ -935,7 +935,7 @@ void bounce_adv_mario_land(struct Actor *self)
     if (mario->flags.arrived)
     {
         play_sound(SE_FALL_FLAT, -1);
-        HERO_PLAY_ONCE(mario, 0xD, SPRITE_MARIO);
+        HERO_PLAY_ONCE(mario, HERO_LAND_KNEELING, SPRITE_MARIO);
         self->state = bounce_adv_mario_end;
     }
 }
@@ -968,7 +968,7 @@ void bounce_bros_get_ready(struct Actor *self)
     path_advance_flagged(luigi);
     if (luigi->flags.arrived)
     {
-        HERO_PLAY_ONCE(luigi, 0, SPRITE_LUIGI_GET_READY);
+        HERO_PLAY_ONCE(luigi, ONLY_ACTION, SPRITE_LUIGI_GET_READY);
         self->state = bounce_bros_wind_up;
     }
 }
@@ -991,7 +991,7 @@ void bounce_adv_mario_end(struct Actor *self)
 
     if (mario->sprite->flags.animDone)
     {
-        sprite_set_action(mario, 0, 0xFFFFFFFF, 0);
+        sprite_set_action(mario, HERO_STAND, -1, 0);
         mario->sprite->oam.flipX = 0;
         mario->sprite->flags.mode = ANIM_LOOP;
         mario->state = NULL;
@@ -1004,7 +1004,7 @@ void bounce_adv_luigi_end(struct Actor *self)
 
     if (luigi->sprite->flags.animDone)
     {
-        sprite_set_action(luigi, 0, 0xFFFFFFFF, 0);
+        sprite_set_action(luigi, HERO_STAND, -1, 0);
         luigi->sprite->oam.flipX = 0;
         luigi->sprite->flags.mode = ANIM_LOOP;
         luigi->state = NULL;

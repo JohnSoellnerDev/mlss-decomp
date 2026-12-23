@@ -68,7 +68,7 @@ void thunder_bros_line_up(struct Actor *self)
                      battle_map_camera_y(battle_map()) + 0x6E, 0, -1);
         path_set_speed(mario, 0x200);
     }
-    HERO_REST_AND_END(mario);
+    HERO_WALK_AND_END(mario);
 
     if (ACTOR_ACTIVE(luigi))
     {
@@ -76,7 +76,7 @@ void thunder_bros_line_up(struct Actor *self)
                      battle_map_camera_y(battle_map()) + 0x6E, 0, -1);
         path_set_speed(luigi, 0x200);
     }
-    HERO_REST(luigi);
+    HERO_WALK(luigi);
     self->state = thunder_bros_luigi_back;
 }
 
@@ -101,7 +101,7 @@ void thunder_bros_spark(struct Actor *self)
     if (luigi->flags.arrived)
     {
         play_sound(SE_THUNDER_SPARK, -1);
-        HERO_PLAY_ONCE(luigi, 0, SPRITE_LUIGI_HAND);
+        HERO_PLAY_ONCE(luigi, HAND_RAISE, SPRITE_LUIGI_HAND);
         spawned = actor_spawn_child(luigi, SPRITE_SPARK, NULL);
         spawned->flags.ownDepth = 1;
         spawned->sprite->depth = luigi->sprite->depth - 3;
@@ -109,7 +109,7 @@ void thunder_bros_spark(struct Actor *self)
         spawned->posX += PIXELS(18);
         spawned->posZ += PIXELS(14);
         spawned = actor_spawn_child(spawned, 0, NULL);
-        sprite_set_action(spawned, 0, 0x20B9, 0);
+        sprite_set_action(spawned, ONLY_ACTION, SPRITE_SPARK_RAYS, 0);
         spawned->posZ += PIXELS(16);
         spawned->sprite->flags.mode = ANIM_LOOP;
         spawned->flags.ownDepth = 1;
@@ -144,8 +144,8 @@ void thunder_bros_charge(struct Actor *self)
     pressStart -= (((perFrame * 2 + perFrame) << 2) + perFrame) << 1;
     goOnFrom = pressStart;
 
-    TIMED_PRESS(luigi, slowStart, 50, pressStart, pressEnd, luigi, B_BUTTON, 0, -0x28, 3, 0, -0x3C, mario,
-                luigi, target);
+    TIMED_PRESS(luigi, slowStart, 50, pressStart, pressEnd, luigi, B_BUTTON, 0, -0x28, WORD_OK, 0, -0x3C,
+                mario, luigi, target);
     ON_GOOD_PRESS(luigi, goOnFrom, pressEnd, thunder_bros_glow)
 
     if (step_reached(luigi, pressStart))
@@ -153,7 +153,7 @@ void thunder_bros_charge(struct Actor *self)
         play_sound(SE_THUNDER_READY, -1);
         if (ACTOR_ACTIVE(luigi->child))
         {
-            sprite_set_action(luigi->child, 1, SPRITE_SPARK, 0);
+            sprite_set_action(luigi->child, HAND_LIGHT_FULL, SPRITE_SPARK, 0);
             luigi->child->sprite->flags.mode = ANIM_HOLD_LAST;
         }
     }
@@ -167,7 +167,7 @@ void thunder_bros_charge(struct Actor *self)
     actor_release(luigi->child->child);
     actor_release(luigi->child);
     play_sound(SE_THUNDER_BOLT, -1);
-    HERO_PLAY_ONCE(luigi, 3, SPRITE_LUIGI_HAND);
+    HERO_PLAY_ONCE(luigi, LUIGI_HAND_REACH_OVER, SPRITE_LUIGI_HAND);
     if (ACTOR_ACTIVE(luigi))
     {
         path_set_end(luigi, AIM_X(mario) - 0x14, AIM_Y(mario), 0, -1);
@@ -186,8 +186,8 @@ void thunder_bros_missed_touch(struct Actor *self)
     path_step(luigi);
     if (luigi->flags.arrived)
     {
-        HERO_PLAY_LOOP(mario, 0, SPRITE_MARIO_THUNDER);
-        HERO_PLAY_LOOP(luigi, 4, SPRITE_LUIGI_HAND);
+        HERO_PLAY_LOOP(mario, MARIO_THUNDER_SHOCKED, SPRITE_MARIO_THUNDER);
+        HERO_PLAY_LOOP(luigi, LUIGI_HAND_SHOCK, SPRITE_LUIGI_HAND);
         if (ACTOR_ACTIVE(luigi))
         {
             path_set_end(luigi, AIM_X(target) - 10, AIM_Y(target), 0, -1);
@@ -239,7 +239,7 @@ void thunder_bros_glow(struct Actor *self)
 
     actor_release(luigi->child->child);
     PUT_AT_ACTOR(luigi->child, luigi);
-    THUNDER_PLAY_ONCE(luigi, 1);
+    THUNDER_PLAY_ONCE(luigi, LUIGI_THUNDER_GLOW);
     self->state = thunder_bros_jump_on_mario;
 }
 
@@ -252,7 +252,7 @@ void thunder_bros_jump_on_mario(struct Actor *self)
     if (luigi->sprite->flags.animDone)
     {
         play_sound(SE_BRO_JUMP, -1);
-        THUNDER_PLAY_ONCE(luigi, 2);
+        THUNDER_PLAY_ONCE(luigi, LUIGI_THUNDER_STEP_UP);
         if (ACTOR_ACTIVE(luigi))
         {
             path_set_end(luigi, AIM_PX(mario) - 12, -1);
@@ -352,16 +352,16 @@ void thunder_bros_mario_bounce(struct Actor *self)
     goOnFrom = pressEnd - perFrame * 4;
     pressEnd += perFrame * 8;
 
-    TIMED_PRESS(luigi, slowStart, 30, pressStart, pressEnd, luigi, B_BUTTON, 0x18, 0, 1, 0x2E, 0, mario,
-                luigi, target);
+    TIMED_PRESS(luigi, slowStart, 30, pressStart, pressEnd, luigi, B_BUTTON, 0x18, 0, WORD_GOOD, 0x2E, 0,
+                mario, luigi, target);
     ON_GOOD_PRESS(luigi, goOnFrom, pressEnd, thunder_bros_high_jump)
 
     if (luigi->posZ < luigi->baseZ && luigi->posZ < mario->posZ + PIXELS(mario->ofsZ))
     {
         if (mario->sprite->scaleY == 0x100)
         {
-            THUNDER_PLAY_ONCE(luigi, 3);
-            HERO_PLAY_LOOP(mario, 0, SPRITE_MARIO_THUNDER);
+            THUNDER_PLAY_ONCE(luigi, LUIGI_THUNDER_STAND);
+            HERO_PLAY_LOOP(mario, MARIO_THUNDER_SHOCKED, SPRITE_MARIO_THUNDER);
         }
         mario->sprite->scaleY = DIV(luigi->posZ, TO_PIXELS(mario->posZ) + mario->ofsZ);
     }
@@ -369,7 +369,7 @@ void thunder_bros_mario_bounce(struct Actor *self)
     if (luigi->flags.arrived)
     {
         play_sound(SE_BRO_JUMP, -1);
-        THUNDER_PLAY_ONCE(luigi, 4);
+        THUNDER_PLAY_ONCE(luigi, LUIGI_THUNDER_LEAP);
         luigi->sprite->flags.mode = ANIM_HOLD_LAST;
         luigi->child->sprite->flags.mode = ANIM_HOLD_LAST;
         if (ACTOR_ACTIVE(luigi))
@@ -406,7 +406,7 @@ void thunder_bros_weak_hit(struct Actor *self)
                    HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(1) | HIT_THUNDER | HIT_PIERCES |
                        HIT_REACHES | HIT_LOWERS_DEF | HIT_POPUP_ON_BODY);
         SPAWN_HIT_EFFECT_AT(0x6C4, target, 0, 0);
-        THUNDER_PLAY_ONCE(luigi, 5);
+        THUNDER_PLAY_ONCE(luigi, LUIGI_THUNDER_DIVE);
         self->state = thunder_bros_weak_hop;
     }
 }
@@ -418,7 +418,7 @@ void thunder_bros_weak_hop(struct Actor *self)
     if (luigi->sprite->flags.animDone)
     {
         play_sound(SE_BRO_JUMP, -1);
-        THUNDER_PLAY_ONCE(luigi, 6);
+        THUNDER_PLAY_ONCE(luigi, LUIGI_THUNDER_DIVE_OFF);
         if (ACTOR_ACTIVE(luigi))
         {
             path_set_end(luigi, AIM_X(luigi) - 0x18, AIM_Y(luigi), 0, -1);
@@ -447,7 +447,7 @@ void thunder_bros_high_jump(struct Actor *self)
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     effect_spawn_at(EFFECT_ON_BRO, POS_PX(self), self);
-    THUNDER_PLAY_ONCE(luigi, 4);
+    THUNDER_PLAY_ONCE(luigi, LUIGI_THUNDER_LEAP);
     luigi->child->sprite->flags.mode = ANIM_HOLD_LAST;
     if (ACTOR_ACTIVE(luigi))
     {
@@ -491,19 +491,19 @@ void thunder_bros_high_rise(struct Actor *self)
     goOnFrom = PATH_END - perFrame * 6;
     pressStart = goOnFrom;
     pressEnd = perFrame * 10 + PATH_END;
-    TIMED_PRESS(luigi, slowStart, 50, pressStart, pressEnd, luigi, B_BUTTON, 0x18, 0, 2, 0x2E, 0, mario,
-                luigi, target);
+    TIMED_PRESS(luigi, slowStart, 50, pressStart, pressEnd, luigi, B_BUTTON, 0x18, 0, WORD_GREAT, 0x2E, 0,
+                mario, luigi, target);
     ON_GOOD_PRESS(luigi, goOnFrom, pressEnd, thunder_bros_strike)
 
     if (step_reached(luigi, pressStart))
     {
-        THUNDER_PLAY_LOOP(luigi, 7);
+        THUNDER_PLAY_LOOP(luigi, LUIGI_THUNDER_HOVER);
     }
 
     if (luigi->flags.arrived)
     {
         play_sound(SE_CLASH, -1);
-        THUNDER_PLAY_ONCE(luigi, 10);
+        THUNDER_PLAY_ONCE(luigi, LUIGI_THUNDER_RISE);
         if (ACTOR_ACTIVE(luigi))
         {
             path_set_end(luigi, AIM_X(luigi), AIM_Y(luigi), 0, -1);
@@ -525,7 +525,7 @@ void thunder_bros_fizzled_hit(struct Actor *self)
     {
         play_sound(SE_THUNDER_BOLT, -1);
         actor_release(luigi->child);
-        THUNDER_PLAY_LOOP(luigi, 0xB);
+        THUNDER_PLAY_LOOP(luigi, LUIGI_THUNDER_SHOCKED);
         for (i = 0; i < 6; i++)
         {
             struct Actor *targetBody = &gWorld->slots[i]->body;
@@ -562,10 +562,10 @@ void thunder_bros_strike(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    play_sound(0x15E, -1);
-    THUNDER_PLAY_ONCE(luigi, 8);
+    play_sound(SE_LIGHTNING, -1);
+    THUNDER_PLAY_ONCE(luigi, LUIGI_THUNDER_THROW);
     actor_release(luigi->child);
-    effect_spawn_at(0x69F, POS_PX(luigi), luigi);
+    effect_spawn_at(EFFECT_LIGHTNING_DOWN, POS_PX(luigi), luigi);
     self->state = thunder_bros_strike_wait;
 }
 
@@ -602,7 +602,7 @@ void thunder_bros_strike_all(struct Actor *self)
                 SPAWN_HIT_EFFECT_AT(0, target, 0, 0);
             }
         }
-        THUNDER_PLAY_LOOP(luigi, 9);
+        THUNDER_PLAY_LOOP(luigi, LUIGI_THUNDER_THROW_ON);
         HERO_START_PATH(luigi, 0x20);
         self->state = thunder_bros_strike_fall;
     }
@@ -650,7 +650,7 @@ void thunder_adv_start(struct Actor *self)
         path_set_end(mario, AIM_X(mario) - 0x1E, AIM_Y(mario), 0, -1);
         path_set_speed(mario, 0x300);
     }
-    HERO_REST(mario);
+    HERO_WALK(mario);
     mario->sprite->oam.flipX = 0;
     HERO_END(mario);
     self->state = thunder_adv_luigi_lands;
@@ -670,7 +670,7 @@ void thunder_adv_wait_mario(struct Actor *self)
             luigi->progress = 0; /* 0 */
             luigi->flags.absTarget = 0;
         }
-        HERO_PLAY_ONCE(mario, 0, SPRITE_MARIO_HAMMER);
+        HERO_PLAY_ONCE(mario, HAMMER_RAISE, SPRITE_MARIO_HAMMER);
         SET_TIMING_RESULT(luigi, TIMING_PENDING);
         self->state = thunder_adv_swing;
     }
@@ -698,20 +698,20 @@ void thunder_adv_swing(struct Actor *self)
     pressStart -= perFrame * 12;
     goOnFrom = pressStart;
 
-    TIMED_PRESS(luigi, slowStart, 30, pressStart, pressEnd, mario, A_BUTTON, -8, -0x24, 1, 0x2E, -8, mario,
-                luigi, target);
+    TIMED_PRESS(luigi, slowStart, 30, pressStart, pressEnd, mario, A_BUTTON, -8, -0x24, WORD_GOOD, 0x2E, -8,
+                mario, luigi, target);
     ON_GOOD_PRESS(luigi, goOnFrom, pressEnd, thunder_adv_bat)
 
     if (step_reached(luigi, pressStart) && ACTOR_ACTIVE(mario))
     {
-        ACTOR_PLAY_LOOP(mario, 1, SPRITE_MARIO_HAMMER);
+        ACTOR_PLAY_LOOP(mario, HAMMER_HOLD, SPRITE_MARIO_HAMMER);
     }
 
     if (!luigi->flags.arrived)
         return;
 
     play_sound(SE_SWING, -1);
-    HERO_PLAY_ONCE(mario, 3, SPRITE_MARIO_HAMMER);
+    HERO_PLAY_ONCE(mario, HAMMER_BREAK, SPRITE_MARIO_HAMMER);
     HERO_START_PATH(luigi, 6);
     self->state = thunder_adv_weak_start;
 }
@@ -725,7 +725,7 @@ void thunder_adv_weak_start(struct Actor *self)
     if (luigi->flags.arrived)
     {
         play_sound(SE_CLASH, -1);
-        THUNDER_PLAY_LOOP(luigi, 0xE);
+        THUNDER_PLAY_LOOP(luigi, LUIGI_THUNDER_STUMBLE);
         if (ACTOR_ACTIVE(luigi))
         {
             path_set_end(luigi, AIM_X(target) - 10, AIM_Y(target), 0, -1);
@@ -752,7 +752,7 @@ void thunder_adv_weak_hit(struct Actor *self)
                            HIT_LOWERS_DEF | HIT_POPUP_ON_GROUND);
         luigi->count++;
         SPAWN_HIT_EFFECT_AT(0x6C4, target, 0, 0);
-        THUNDER_PLAY_ONCE(luigi, 0xF);
+        THUNDER_PLAY_ONCE(luigi, LUIGI_THUNDER_FALL_FLAT);
         self->state = thunder_adv_weak_wait;
     }
 }
@@ -787,8 +787,8 @@ void thunder_adv_bat(struct Actor *self)
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     effect_spawn_at(EFFECT_HIT_BRO, POS_PX(self), self);
-    HERO_PLAY_ONCE(mario, 2, SPRITE_MARIO_HAMMER);
-    THUNDER_PLAY_ONCE(luigi, 0xC);
+    HERO_PLAY_ONCE(mario, HAMMER_STRIKE, SPRITE_MARIO_HAMMER);
+    THUNDER_PLAY_ONCE(luigi, LUIGI_THUNDER_POUNDED_IN);
     luigi->child->sprite->flags.mode = ANIM_HOLD_LAST;
     self->state = thunder_adv_bat_wait;
 }
@@ -816,8 +816,8 @@ void thunder_adv_launch(struct Actor *self)
     path_advance_flagged(luigi);
     if (luigi->flags.arrived)
     {
-        play_sound(0x41, -1);
-        THUNDER_PLAY_LOOP(luigi, 0xD);
+        play_sound(SE_BURROW, -1);
+        THUNDER_PLAY_LOOP(luigi, LUIGI_THUNDER_IN_GROUND);
         if (ACTOR_ACTIVE(luigi))
         {
             x = TO_PIXELS(target->baseX);
@@ -855,8 +855,8 @@ void thunder_adv_fly(struct Actor *self)
     slowStart = pressEnd - perFrame * 4;
     pressEnd += perFrame * 10;
 
-    TIMED_PRESS(luigi, slowStart, 25, pressStart, pressEnd, luigi, B_BUTTON, 0x18, 0, 2, 0x2E, 0, mario,
-                luigi, target);
+    TIMED_PRESS(luigi, slowStart, 25, pressStart, pressEnd, luigi, B_BUTTON, 0x18, 0, WORD_GREAT, 0x2E, 0,
+                mario, luigi, target);
     ON_GOOD_PRESS(luigi, pressStart, pressEnd, thunder_adv_blast)
 
     if (!luigi->flags.arrived)
@@ -865,7 +865,7 @@ void thunder_adv_fly(struct Actor *self)
     play_sound(SE_THUNDER_BOLT, -1);
     if (target->baseZ == 0 && ACTOR_ACTIVE(target))
         target->state = thunder_adv_enemy_tossed;
-    THUNDER_PLAY_ONCE(luigi, 0x12);
+    THUNDER_PLAY_ONCE(luigi, LUIGI_THUNDER_POP_OUT_SHOCKED);
     luigi->drawGroup = 0;
     luigi->drawDepth = 0;
     HERO_START_PATH(luigi, 8);
@@ -891,7 +891,7 @@ void thunder_adv_toss_rise(struct Actor *self)
             luigi->arcHeight = 0x20; /* arc height */
             path_set_jump_speed(luigi, 0x600);
         }
-        THUNDER_PLAY_ONCE(luigi, 0x13);
+        THUNDER_PLAY_ONCE(luigi, LUIGI_THUNDER_RISE_SHOCKED);
         self->state = thunder_adv_toss_fly;
     }
 }
@@ -908,7 +908,7 @@ void thunder_adv_toss_fly(struct Actor *self)
     if (luigi->flags.arrived)
     {
         play_sound(SE_LANDING, -1);
-        HERO_PLAY_ONCE(luigi, 0, SPRITE_LUIGI_STUMBLE);
+        HERO_PLAY_ONCE(luigi, ONLY_ACTION, SPRITE_LUIGI_STUMBLE);
         self->state = thunder_adv_toss_return;
     }
 }
@@ -929,7 +929,7 @@ void thunder_adv_toss_return(struct Actor *self)
         HERO_GO_HOME(mario, 0x400);
         if (ACTOR_ACTIVE(mario))
         {
-            HERO_SET_REST(mario);
+            HERO_SET_WALK(mario);
             mario->sprite->oam.flipX = (facing = (s16 *)&mario->targetX)[0] >= facing[1];
             mario->sprite->flags.mode = ANIM_LOOP;
         }
@@ -938,7 +938,7 @@ void thunder_adv_toss_return(struct Actor *self)
         HERO_GO_HOME(luigi, 0x400);
         if (ACTOR_ACTIVE(luigi))
         {
-            HERO_SET_REST(luigi);
+            HERO_SET_WALK(luigi);
             luigi->sprite->oam.flipX = (facing = (s16 *)&luigi->targetX)[0] >= facing[1];
             luigi->sprite->flags.mode = ANIM_LOOP;
         }
@@ -996,14 +996,14 @@ void thunder_adv_blast(struct Actor *self)
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     struct Actor *target = self->target;
 
-    play_sound(0x15E, -1);
+    play_sound(SE_LIGHTNING, -1);
     actor_release(luigi->child);
     if (ACTOR_ACTIVE(target))
         target->state = thunder_adv_enemy_blasted;
-    effect_spawn_at(0x6AF, POS_PX(luigi), luigi);
+    effect_spawn_at(EFFECT_LIGHTNING_UP, POS_PX(luigi), luigi);
     luigi->drawGroup = 0;
     luigi->drawDepth = 0;
-    THUNDER_PLAY_ONCE(luigi, 0x10);
+    THUNDER_PLAY_ONCE(luigi, LUIGI_THUNDER_POP_OUT);
     self->state = thunder_adv_blast_hop;
 }
 
@@ -1013,7 +1013,7 @@ void thunder_adv_blast_hop(struct Actor *self)
 
     if (luigi->sprite->flags.animDone)
     {
-        THUNDER_PLAY_ONCE(luigi, 0x11);
+        THUNDER_PLAY_ONCE(luigi, LUIGI_THUNDER_JUMP);
         if (ACTOR_ACTIVE(luigi))
         {
             path_set_end(luigi, AIM_X(luigi) - 24, AIM_Y(luigi), 0, -1);
@@ -1053,7 +1053,7 @@ void thunder_adv_blast_return(struct Actor *self)
         HERO_GO_HOME(mario, 0x400);
         if (ACTOR_ACTIVE(mario))
         {
-            HERO_SET_REST(mario);
+            HERO_SET_WALK(mario);
             mario->sprite->oam.flipX = (span = (s16 *)&mario->targetX)[0] >= span[1];
             mario->sprite->flags.mode = ANIM_LOOP;
         }
@@ -1062,7 +1062,7 @@ void thunder_adv_blast_return(struct Actor *self)
         HERO_GO_HOME(luigi, 0x400);
         if (ACTOR_ACTIVE(luigi))
         {
-            HERO_SET_REST(luigi);
+            HERO_SET_WALK(luigi);
             luigi->sprite->oam.flipX = (span = (s16 *)&luigi->targetX)[0] >= span[1];
             luigi->sprite->flags.mode = ANIM_LOOP;
         }
@@ -1172,7 +1172,7 @@ void thunder_bros_luigi_back(struct Actor *obj)
     {
         if (ACTOR_ACTIVE(luigi))
         {
-            sprite_set_action(luigi, 0, -1, 0);
+            sprite_set_action(luigi, HERO_STAND, -1, 0);
             luigi->sprite->oam.flipX = 0;
             luigi->sprite->flags.mode = ANIM_LOOP;
         }

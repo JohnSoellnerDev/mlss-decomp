@@ -202,12 +202,12 @@ void result_screen_load(struct TaskNode *owner)
     }
     queue_tile_upload(2, battle_picture(glyphIndex), BG_TILES(2, 0), 0xE40, NULL, 0);
     load_sprite_tiles(SPRITE_RESULT);
-    load_sprite_tiles(SPRITE_MARIO_STAND);
-    load_sprite_tiles(SPRITE_LUIGI_STAND);
-    load_sprite_tiles(SPRITE_LEVEL_UP_ARROWS);
-    load_sprite_tile_map(SPRITE_MARIO_STAND);
-    load_sprite_tile_map(SPRITE_LUIGI_STAND);
-    load_sprite_tile_map(SPRITE_LEVEL_UP_ARROWS);
+    load_sprite_tiles(SPRITE_MARIO_WIN);
+    load_sprite_tiles(SPRITE_LUIGI_WIN);
+    load_sprite_tiles(SPRITE_LEVEL_UP_LAKITU);
+    load_sprite_tile_map(SPRITE_MARIO_WIN);
+    load_sprite_tile_map(SPRITE_LUIGI_WIN);
+    load_sprite_tile_map(SPRITE_LEVEL_UP_LAKITU);
     owner->timer = 12;
     owner->fn = result_screen_wait_load;
 }

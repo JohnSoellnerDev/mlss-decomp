@@ -13,18 +13,39 @@ struct SpriteNode;
 struct TaskNode;
 struct TileStrip;
 
-/* Effects of the bros (effect_spawn_at), named after the moments they appear at */
+/* The effects of the bros and some that several enemies share (effect_spawn_at), named after the moments they appear at */
 enum BroEffect
 {
+    EFFECT_NONE = 0,
+    EFFECT_JUMP_PUFF = 1, /* takes off */
     EFFECT_LANDING = 0x1E, /* lands on his feet */
     EFFECT_FALL_FLAT = 0x33, /* falls down, SE_FALL_FLAT */
     EFFECT_PEPPER = 0xCB, /* a wisp of flame over who has eaten one */
+    EFFECT_OPENING_HIT = 0x17B, /* an enemy that was hit on the map loses HP as the battle starts */
+    EFFECT_SHAKE = 0x1E0, /* the map */
+    EFFECT_LIGHTNING_DOWN = 0x69F,
+    EFFECT_LIGHTNING_UP = 0x6AF, /* out of the ground, below the enemy */
+    /* the first to third hit of a Bros. Attack, each stronger: without a good press, and with one */
+    EFFECT_WEAK_HIT = 0x6E3,
+    EFFECT_WEAK_HIT_2 = 0x6F7,
+    EFFECT_WEAK_HIT_3 = 0x70B,
+    EFFECT_GOOD_HIT = 0x2E10,
+    EFFECT_GOOD_HIT_2 = 0x2E29,
+    EFFECT_GOOD_HIT_3 = 0x2E47,
+    EFFECT_WHIRL_HIT = 0x733, /* Mario's hammer, again and again */
     EFFECT_ITEM_HEALS = 0xF93, /* a thrown mushroom */
+    EFFECT_SHELL_DUST_LEFT = 0x1CE7,
+    EFFECT_SHELL_DUST_RIGHT = 0x1CF0,
+    EFFECT_SHELL_HITS_BRO = 0x1CF9,
+    EFFECT_SHELL_HITS_ENEMY = 0x1D00,
     EFFECT_ITEM_POISONS = 0x2396,
     EFFECT_JOJORA_INHALES = 0x1E8A, /* the screen gets dark and snow is drawn in */
     EFFECT_SHOT_RETURNED = 0x2661, /* the hammer hits the ball of a Koopaling */
     EFFECT_SOUL_QUAKE = 0x2AAF, /* Cackletta's soul gathers its strength: the map shakes */
     EFFECT_ON_BRO = 0x2F7D, /* lands on the other one, or is caught by him */
+    EFFECT_PAIR_WHEEL = 0x2F90, /* the two roll up into the air */
+    EFFECT_TOSS = 0x2F9E, /* one is tossed up */
+    EFFECT_LEAP = 0x2FAC,
     EFFECT_HIT_BRO = 0x2FE6, /* the hammer hits the other one */
     EFFECT_BOUNCE = 0x2FF9 /* bounces off, or is turned faster */
 };

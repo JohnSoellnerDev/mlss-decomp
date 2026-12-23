@@ -128,22 +128,22 @@ void battle_update_sprites(void)
                 followHero->body.drawDepth = leadHero->body.drawDepth + 1;
             else if (SPRITE_ID(spr) == SPRITE_LUIGI_ON_BACK_TRIPPED)
             {
-                if (spr->anim == 1 && spr->frame <= 9)
+                if (spr->anim == TRIPPED_SLIP && spr->frame <= 9)
                     followHero->body.drawDepth = leadHero->body.drawDepth + 1;
                 else
                     dst->drawDepth = src->drawDepth - 1;
             }
             else if (SPRITE_ID(spr) == SPRITE_LUIGI_ON_BACK_FLEE)
             {
-                if (spr->anim == 0)
+                if (spr->anim == FLEE_LOOK_BACK)
                     followHero->body.drawDepth = leadHero->body.drawDepth + 1;
                 else
                     followHero->body.drawDepth = leadHero->body.drawDepth - 1;
             }
             else if (SPRITE_ID(spr) != SPRITE_LUIGI_ON_BACK_HAMMER)
                 followHero->body.drawDepth = leadHero->body.drawDepth - 1;
-            else if ((spr->anim == 2 && spr->frame > 3) || spr->anim == 3 ||
-                     (spr->anim == 5 && spr->frame > 1))
+            else if ((spr->anim == HAMMER_POSE_SWING && spr->frame > 3) || spr->anim == HAMMER_POSE_REST ||
+                     (spr->anim == HAMMER_POSE_DROP && spr->frame > 1))
                 dst->drawDepth = src->drawDepth - 1;
             else
                 dst->drawDepth = src->drawDepth + 1;
@@ -160,22 +160,22 @@ void battle_update_sprites(void)
                 leadHero->body.drawDepth = followHero->body.drawDepth + 1;
             else if (SPRITE_ID(spr) == SPRITE_MARIO_ON_BACK_TRIPPED)
             {
-                if (spr->anim == 1 && spr->frame <= 9)
+                if (spr->anim == TRIPPED_SLIP && spr->frame <= 9)
                     leadHero->body.drawDepth = followHero->body.drawDepth + 1;
                 else
                     dst->drawDepth = src->drawDepth - 1;
             }
             else if (SPRITE_ID(spr) == SPRITE_MARIO_ON_BACK_FLEE)
             {
-                if (spr->anim == 0)
+                if (spr->anim == FLEE_LOOK_BACK)
                     leadHero->body.drawDepth = followHero->body.drawDepth + 1;
                 else
                     leadHero->body.drawDepth = followHero->body.drawDepth - 1;
             }
             else if (SPRITE_ID(spr) != SPRITE_MARIO_ON_BACK_HAMMER)
                 leadHero->body.drawDepth = followHero->body.drawDepth - 1;
-            else if ((spr->anim == 2 && spr->frame > 3) || spr->anim == 3 ||
-                     (spr->anim == 5 && spr->frame > 1))
+            else if ((spr->anim == HAMMER_POSE_SWING && spr->frame > 3) || spr->anim == HAMMER_POSE_REST ||
+                     (spr->anim == HAMMER_POSE_DROP && spr->frame > 1))
                 dst->drawDepth = src->drawDepth - 1;
             else
                 dst->drawDepth = src->drawDepth + 1;

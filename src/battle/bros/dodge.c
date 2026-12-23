@@ -100,13 +100,13 @@ bool dodge_jump_try_float(struct Actor *self)
     {
         if (((gSys.keys[1].held ^ A_BUTTON) & A_BUTTON) != 0)
             return false;
-        sprite_set_action(self, 0xF, -1, 0);
+        sprite_set_action(self, HERO_FLUTTER, -1, 0);
     }
     else
     {
         if ((gSys.keys[1].held & B_BUTTON) == 0)
             return false;
-        sprite_set_action(self, 0xF, -1, 0);
+        sprite_set_action(self, HERO_FLUTTER, -1, 0);
     }
     self->timer = 12;
     gWorld->savedState[~self->part->id] = self->state;

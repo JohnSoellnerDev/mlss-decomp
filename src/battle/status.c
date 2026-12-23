@@ -10,6 +10,7 @@
 #include "math/mt19937.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
+#include "struct/battle_sound.h"
 #include "struct/items.h"
 #include "struct/party.h"
 #include "struct/sprite.h"
@@ -457,7 +458,7 @@ void bro_get_up_finish(struct TaskNode *task)
         ACTOR_PLAY(body, -1, -1);
         bro->turns.statusEnds = 0;
         task->fn = NULL;
-        sound_stop_song(bro->id == PART_ID_MARIO ? 0x147 : 0xF5);
+        sound_stop_song(bro->id == PART_ID_MARIO ? SE_MARIO_RECOVERS : SE_LUIGI_RECOVERS);
     }
 }
 
@@ -469,9 +470,9 @@ void bro_get_up_start(struct TaskNode *task)
     {
         struct Actor *body = &bro->body;
 
-        ACTOR_PLAY(body, 2, bro->id == PART_ID_MARIO ? SPRITE_MARIO_DOWN : SPRITE_LUIGI_DOWN);
+        ACTOR_PLAY(body, DOWN_RECOVER, bro->id == PART_ID_MARIO ? SPRITE_MARIO_DOWN : SPRITE_LUIGI_DOWN);
         task->fn = bro_get_up_finish;
-        play_sound(bro->id == PART_ID_MARIO ? 0x147 : 0xF5, -1);
+        play_sound(bro->id == PART_ID_MARIO ? SE_MARIO_RECOVERS : SE_LUIGI_RECOVERS, -1);
     }
     else
     {
@@ -497,7 +498,7 @@ void bro_cured_wait(struct TaskNode *task)
 {
     if (task->timer != 0 && --task->timer != 0)
         return;
-    play_sound(0x151, -1);
+    play_sound(SE_BRO_CURED, -1);
     task->fn = bro_cured_finish;
 }
 
@@ -507,8 +508,9 @@ void bro_cured_start(struct TaskNode *task)
     {
         struct ActorPart *bro = task->obj;
 
-        ACTOR_PLAY(&bro->body, 0, bro->id == PART_ID_MARIO ? SPRITE_MARIO_CURED : SPRITE_LUIGI_CURED);
-        play_sound(bro->id == PART_ID_MARIO ? 0xF0 : 0xFE, -1);
+        ACTOR_PLAY(&bro->body, ONLY_ACTION,
+                   bro->id == PART_ID_MARIO ? SPRITE_MARIO_CURED : SPRITE_LUIGI_CURED);
+        play_sound(bro->id == PART_ID_MARIO ? SE_MARIO_CURED : SE_LUIGI_CURED, -1);
         task->timer = 16;
         task->fn = bro_cured_wait;
     }

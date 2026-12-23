@@ -17,18 +17,6 @@
 /* The steps of the dodges (dodge.c), shared by all their forms. `bro` is the actor of the bro; PLAY is
  * one of ACTOR_PLAY, ACTOR_PLAY_ONCE and ACTOR_PLAY_LOOP. */
 
-/* Actions of the pictures with a hammer */
-enum HammerPose
-{
-    HAMMER_POSE_RAISE = 0,
-    HAMMER_POSE_UP = 1,
-    HAMMER_POSE_SWING = 2,
-    HAMMER_POSE_REST = 3, /* after the swing */
-    HAMMER_POSE_DOWN = 4, /* puts it away */
-    HAMMER_POSE_DROP = 5, /* it got too heavy */
-    HAMMER_POSE_WAIT = 6  /* carrying the other bro: staggers before the swing */
-};
-
 /* Start speed of the swing, in 256ths of a degree per frame */
 #define MARIO_SWING_SPEED -460
 #define LUIGI_SWING_SPEED PIXELS(10)

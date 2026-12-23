@@ -49,14 +49,15 @@ void hint_scene_notice(struct TaskNode *owner)
         struct Actor *pose = &hero->body;
         struct Sprite *emote;
 
-        sprite_set_action(&hero->body, 0, gWorld->soloCount ? SPRITE_LUIGI_HINT : SPRITE_MARIO_HINT, 0);
+        sprite_set_action(&hero->body, HINT_THINK, gWorld->soloCount ? SPRITE_LUIGI_HINT : SPRITE_MARIO_HINT,
+                          0);
         emote = sprite_create(SPRITE_EMOTE, EMOTE_IDEA, 2, 0);
         owner->obj = emote;
         sprite_show(emote);
         EMOTE_OVER_BRO(emote, pose)
         owner->timer = gEmoteDurations[EMOTE_IDEA];
         owner->fn = hint_scene_other_turns;
-        play_sound(gWorld->soloCount ? 0xFD : 0xEF, -1);
+        play_sound(gWorld->soloCount ? SE_LUIGI_THANKS : SE_MARIO_HAS_IDEA, -1);
     }
 }
 
@@ -70,7 +71,8 @@ void hint_scene_other_turns(struct TaskNode *owner)
     else
     {
         sprite_hide(owner->obj);
-        sprite_set_action(&gWorld->slots[gWorld->brosCount + SLOT_MARIO]->body, gWorld->brosCount ? 1 : 4,
+        sprite_set_action(&gWorld->slots[gWorld->brosCount + SLOT_MARIO]->body,
+                          gWorld->brosCount ? LOOK_BACK_RIGHT : LOOK_FRONT,
                           gWorld->brosCount ? SPRITE_LUIGI_LOOK : SPRITE_MARIO_LOOK, 0);
         owner->timer = 0x10;
         enter_task_state(owner, hint_scene_other_asks);
@@ -95,7 +97,7 @@ void hint_scene_other_asks(struct TaskNode *owner)
         EMOTE_OVER_BRO(emote, pose)
         owner->timer = gEmoteDurations[EMOTE_ASKS];
         owner->fn = hint_scene_asked;
-        play_sound(0x29, -1);
+        play_sound(SE_QUESTION, -1);
     }
 }
 
@@ -111,30 +113,30 @@ void hint_scene_tell(struct TaskNode *owner)
         struct Actor *body = &gWorld->slots[gWorld->soloCount + SLOT_MARIO]->body;
         struct Sprite *emote = owner->obj;
 
-        sprite_set_action(body, 1, 0, 0);
+        sprite_set_action(body, HINT_TELL, 0, 0);
         body->sprite->flags.mode = ANIM_HOLD_LAST;
         switch (gSys.lang)
         {
         case LANG_ENGLISH:
-            hidden_sprite_set_id(emote, 0x2088);
+            hidden_sprite_set_id(emote, SPRITE_WORD_ADVANCE);
             break;
         case LANG_FRENCH:
-            hidden_sprite_set_id(emote, 0x20A2);
+            hidden_sprite_set_id(emote, SPRITE_WORD_ADVANCE_FRENCH);
             break;
         case LANG_GERMAN:
-            hidden_sprite_set_id(emote, 0x209E);
+            hidden_sprite_set_id(emote, SPRITE_WORD_ADVANCE_GERMAN);
             break;
         case LANG_ITALIAN:
-            hidden_sprite_set_id(emote, 0x209A);
+            hidden_sprite_set_id(emote, SPRITE_WORD_ADVANCE_ITALIAN);
             break;
         case LANG_SPANISH:
-            hidden_sprite_set_id(emote, 0x20A6);
+            hidden_sprite_set_id(emote, SPRITE_WORD_ADVANCE_SPANISH);
             break;
         }
-        sprite_set_anim(emote, 6, -1, NULL, 0);
+        sprite_set_anim(emote, WORD_ADVANCE_PICTURE, -1, NULL, 0);
         sprite_show(emote);
         EMOTE_OVER_BRO(emote, body)
-        play_sound(0x155, -1);
+        play_sound(SE_ADVANCE, -1);
         owner->timer = 0x40;
         enter_task_state(owner, hint_scene_told);
     }
@@ -176,10 +178,10 @@ void hint_scene_other_gets_it(struct TaskNode *owner)
 
         hidden_sprite_release(owner->obj);
         hero = &gWorld->slots[gWorld->brosCount + SLOT_MARIO]->body;
-        sprite_set_action(hero, 3, gWorld->brosCount ? SPRITE_LUIGI_HINT : SPRITE_MARIO_HINT, 0);
+        sprite_set_action(hero, HINT_CHEER, gWorld->brosCount ? SPRITE_LUIGI_HINT : SPRITE_MARIO_HINT, 0);
         hero->sprite->flags.mode = ANIM_HOLD_LAST;
         owner->fn = hint_scene_cheer;
-        play_sound(gWorld->brosCount ? 0x102 : 0xE9, -1);
+        play_sound(gWorld->brosCount ? SE_LUIGI_CHEERS : SE_MARIO_CHEERS, -1);
     }
 }
 
@@ -191,10 +193,10 @@ void hint_scene_cheer(struct TaskNode *owner)
     body = &gWorld->slots[gWorld->brosCount + SLOT_MARIO]->body;
     if (body->sprite->flags.animDone)
     {
-        sprite_set_action(body, gWorld->brosCount ? 1 : 4,
+        sprite_set_action(body, gWorld->brosCount ? LOOK_BACK_RIGHT : LOOK_FRONT,
                           gWorld->brosCount ? SPRITE_LUIGI_LOOK : SPRITE_MARIO_LOOK, 0);
         body = &gWorld->slots[gWorld->soloCount + SLOT_MARIO]->body;
-        sprite_set_action(body, 3, 0, 0);
+        sprite_set_action(body, HINT_CHEER, 0, 0);
         body->sprite->flags.mode = ANIM_HOLD_LAST;
         owner->fn = hint_scene_cheer_end;
         play_sound(SE_BRO_HURRY, -1);
