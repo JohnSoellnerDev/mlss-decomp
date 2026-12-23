@@ -72,7 +72,7 @@ u8 mb_player_take_coin(struct MbPlayer *player, s16 x, s16 y, u8 cell)
             player->coins++;
             mb_player_show_coins(player);
         }
-        mb_spawn_kind7_from_obj(x << 8, y << 8, player);
+        mb_coin_spawn_taken(x << 8, y << 8, player);
         m4a_song_start(SONG_TAKE_COIN);
         return TRUE;
     }

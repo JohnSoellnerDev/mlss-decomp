@@ -57,6 +57,7 @@ struct MbCoinWork
 {
     u8 player; /* who has hit the floor or the POW block below it */
     u8 number; /* battle: how many coins he has with this one */
+    u8 fromField; /* it was a coin that lies on the field in a bonus stage */
 };
 
 /* MbActor.work of a trash can */

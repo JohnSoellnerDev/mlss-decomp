@@ -13,6 +13,7 @@ enum MbSong
     SONG_HIT = 16,
     SONG_PAUSE = 20,
     SONG_EXTRA_LIFE = 20,
+    SONG_COIN_ROLLS = 24,
     SONG_KICK = 26,
     SONG_JOIN = 28,
     SONG_TAKE_COIN = 28,

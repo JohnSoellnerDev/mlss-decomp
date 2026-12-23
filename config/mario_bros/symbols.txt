@@ -270,21 +270,21 @@
 08F5DDAC mb_trash_can_animate thumb
 08F5DE28 mb_trash_can_update thumb
 08F5DFC4 mb_coin_set_speed thumb
-08F5DFE4 mb_kind9_spawn_if_idle thumb
-08F5E004 mb_actor_pop_dir thumb
-08F5E0D0 mb_actor_pop_out thumb
-08F5E140 mb_actor_land_probe thumb
-08F5E1D0 mb_actor_setup_slot thumb
-08F5E288 mb_actor_wait_step thumb
-08F5E300 mb_actor_walk_step thumb
-08F5E448 mb_actor_rise_end thumb
-08F5E488 mb_actor_fall_or_reset thumb
-08F5E4F4 mb_actor_tile_anim thumb
-08F5E604 mb_actor_gait_tick thumb
-08F5E630 mb_actor_emit_sprite thumb
-08F5E714 mb_actor_frame_draw thumb
-08F5E774 mb_spawn_pipe_jump thumb
-08F5E810 mb_spawn_kind7_from_obj thumb
+08F5DFE4 mb_coin_call_freezie thumb
+08F5E004 mb_coin_on_bump thumb
+08F5E0D0 mb_coin_take thumb
+08F5E140 mb_coin_land thumb
+08F5E1D0 mb_coin_setup thumb
+08F5E288 mb_coin_leave_pipe thumb
+08F5E300 mb_coin_roll thumb
+08F5E448 mb_coin_enter_pipe thumb
+08F5E488 mb_coin_fall thumb
+08F5E4F4 mb_coin_taken thumb
+08F5E604 mb_coin_animate thumb
+08F5E630 mb_coin_draw thumb
+08F5E714 mb_coin_update thumb
+08F5E774 mb_coin_spawn thumb
+08F5E810 mb_coin_spawn_taken thumb
 08F5E8B8 mb_screen_x thumb
 08F5E8EC mb_oam_entry_write thumb
 08F5EA10 mb_slot_sprite_shifted thumb
@@ -912,10 +912,10 @@
 08F9FD20 gTrashCanGiveTable data size=1C
 08F9FD3C gTrashCanStateTable data size=14
 08F9FD50 gCoinSpeed data size=8
-08F9FD58 gActorFrameCounts data size=8
-08F9FD60 gActorShapeTable data size=78
-08F9FDD8 gActorPreDrawTable data size=1C
-08F9FDF4 gActorPostDrawTable data size=1C
+08F9FD58 gCoinTakenFrames data size=8
+08F9FD60 gCoinPictures data size=78
+08F9FDD8 gCoinStateTable data size=1C
+08F9FDF4 gCoinAnimationTable data size=1C
 08F9FE10 gScorePointsTable data size=28
 08F9FE5C gEffectHandlerTable data size=3C
 08F9FE98 gEggStateTable data size=C

@@ -172,7 +172,7 @@ void mb_egg_thrown(struct MbActor *actor)
             switch (actor->frame)
             {
             case EGG_COIN:
-                mb_spawn_pipe_jump(actor->x + 0x800, actor->y, toRight);
+                mb_coin_spawn(actor->x + 0x800, actor->y, toRight);
                 break;
             case EGG_STAR:
                 mb_star_spawn(actor->x, actor->y);
