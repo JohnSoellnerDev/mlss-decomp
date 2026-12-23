@@ -606,9 +606,9 @@ s32 beanie_rush(struct Actor *obj)
 
 s32 bullet_bill_hit_by_hammer(struct Actor *obj, struct Actor *other, s32 face)
 {
-    u32 missed = hammer_contact_check(obj, other, face);
+    u32 contact = hammer_contact_check(obj, other, face);
 
-    if (missed == CONTACT_PARRIED)
+    if (contact == CONTACT_PARRIED)
     {
         obj->state = bullet_bill_fall;
         obj->u.dx /= 2;
@@ -616,7 +616,7 @@ s32 bullet_bill_hit_by_hammer(struct Actor *obj, struct Actor *other, s32 face)
         obj->dh = 0;
         PLAY(obj, BULLET_BILL_IS_HIT);
     }
-    return missed;
+    return contact;
 }
 
 s32 bullet_bill_hit_by_jump(struct Actor *obj, struct Actor *other, s32 face)

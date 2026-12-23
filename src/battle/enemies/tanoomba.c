@@ -458,10 +458,10 @@ void tanoomba_mimic_unmasked(struct Actor *obj)
 
 s32 tanoomba_tail_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    u32 missed = hammer_contact_check(obj, partner, face);
+    u32 contact = hammer_contact_check(obj, partner, face);
 
-    if (missed != CONTACT_PARRIED)
-        return missed;
+    if (contact != CONTACT_PARRIED)
+        return contact;
     obj->work.tail.wasHit = 1;
     return CONTACT_PARRIED;
 }

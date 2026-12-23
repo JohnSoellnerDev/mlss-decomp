@@ -94,9 +94,9 @@ s32 thrown_head_hit_by_jump(struct Actor *target, struct Actor *attacker, s32 fa
 
 s32 thrown_head_hit_by_hammer(struct Actor *obj, struct Actor *other, s32 face)
 {
-    s32 missed = hammer_contact_check(obj, other, face);
+    s32 contact = hammer_contact_check(obj, other, face);
 
-    if (missed == CONTACT_PARRIED)
+    if (contact == CONTACT_PARRIED)
     {
         s32 damage = counter_damage(other, obj, other->part->damageScale);
 
@@ -104,7 +104,7 @@ s32 thrown_head_hit_by_hammer(struct Actor *obj, struct Actor *other, s32 face)
         thrown_head_stop(obj);
         obj->timer = 8;
     }
-    return missed;
+    return contact;
 }
 
 void thrown_head_wait(struct Actor *obj)

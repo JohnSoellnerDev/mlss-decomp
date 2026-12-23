@@ -540,15 +540,15 @@ void ko_pick_up_start(struct TaskNode *owner)
     if (gWorld->ko.hero)
     {
         body = &gWorld->heroes[0]->body;
-        dest_x = 40;
-        dest_y = 124;
+        dest_x = BRO_PLACE_X(false);
+        dest_y = BRO_PLACE_Y(false);
         images = SPRITE_MARIO_KO;
     }
     else
     {
         body = &gWorld->heroes[1]->body;
-        dest_x = 54;
-        dest_y = 92;
+        dest_x = BRO_PLACE_X(true);
+        dest_y = BRO_PLACE_Y(true);
         images = SPRITE_LUIGI_KO;
     }
     PLAY_SPRITE(body, KO_HURRY_OVER, images);
@@ -561,25 +561,25 @@ void ko_pick_up_start(struct TaskNode *owner)
 /* Once the other bro is on his back, both are drawn by one bro's place, which becomes his home. */
 void ko_pick_up_end(struct TaskNode *obj)
 {
-    struct Actor *part_other;
-    struct Actor *part_active;
-    struct ActorPart *fig_other;
-    struct ActorPart *fig_active;
+    struct Actor *carrier;
+    struct Actor *carried;
+    struct ActorPart *carrierPart;
+    struct ActorPart *carriedPart;
 
-    fig_other = gWorld->heroes[1 ^ gWorld->ko.hero];
-    part_other = &fig_other->body;
-    fig_active = gWorld->heroes[gWorld->ko.hero];
-    part_active = &fig_active->body;
-    if (part_other->sprite->frame != 0)
-        fig_other->body.drawDepth = fig_active->body.drawDepth + 1;
-    if (part_other->sprite->flags.animDone)
+    carrierPart = gWorld->heroes[1 ^ gWorld->ko.hero];
+    carrier = &carrierPart->body;
+    carriedPart = gWorld->heroes[gWorld->ko.hero];
+    carried = &carriedPart->body;
+    if (carrier->sprite->frame != 0)
+        carrierPart->body.drawDepth = carriedPart->body.drawDepth + 1;
+    if (carrier->sprite->flags.animDone)
     {
         gWorld->brosFlags.carrying = 1;
-        PLAY_SPRITE(part_other, HERO_STAND, gWorld->ko.hero ? SPRITE_MARIO_CARRIES : SPRITE_LUIGI_CARRIES);
-        PLAY_SPRITE(part_active, HERO_STAND, gWorld->ko.hero ? SPRITE_LUIGI_ON_BACK : SPRITE_MARIO_ON_BACK);
-        part_other->part->homeX = part_other->posX;
-        part_other->part->homeY = part_other->posY;
-        part_other->part->homeZ = part_other->posZ;
+        PLAY_SPRITE(carrier, HERO_STAND, gWorld->ko.hero ? SPRITE_MARIO_CARRIES : SPRITE_LUIGI_CARRIES);
+        PLAY_SPRITE(carried, HERO_STAND, gWorld->ko.hero ? SPRITE_LUIGI_ON_BACK : SPRITE_MARIO_ON_BACK);
+        carrier->part->homeX = carrier->posX;
+        carrier->part->homeY = carrier->posY;
+        carrier->part->homeZ = carrier->posZ;
         obj->fn = obj->obj;
     }
 }
@@ -587,35 +587,35 @@ void ko_pick_up_end(struct TaskNode *obj)
 /* The carried bro is put down before a turn; gWorkBuf->savedState goes on after it. */
 void ko_put_down_start(struct TaskNode *owner)
 {
-    struct Actor *part_other;
-    struct Actor *part_active;
-    struct Sprite *sprite_other;
+    struct Actor *carrier;
+    struct Actor *carried;
+    struct Sprite *carrierSprite;
 
-    part_other = &gWorld->heroes[1 ^ gWorld->ko.hero]->body;
-    part_active = &gWorld->heroes[gWorld->ko.hero]->body;
+    carrier = &gWorld->heroes[1 ^ gWorld->ko.hero]->body;
+    carried = &gWorld->heroes[gWorld->ko.hero]->body;
     gWorld->brosFlags.carrying = 0;
-    PLAY_SPRITE(part_other, KO_PUT_DOWN, gWorld->ko.hero ? SPRITE_MARIO_KO : SPRITE_LUIGI_KO);
-    PLAY_SPRITE(part_active, KO_LET_DOWN, gWorld->ko.hero ? SPRITE_LUIGI_KO : SPRITE_MARIO_KO);
-    sprite_other = part_other->sprite;
-    part_active->sprite->flags.mode = ANIM_HOLD_LAST;
-    sprite_other->flags.mode = ANIM_HOLD_LAST;
-    part_active->posX -= PIXELS(22);
+    PLAY_SPRITE(carrier, KO_PUT_DOWN, gWorld->ko.hero ? SPRITE_MARIO_KO : SPRITE_LUIGI_KO);
+    PLAY_SPRITE(carried, KO_LET_DOWN, gWorld->ko.hero ? SPRITE_LUIGI_KO : SPRITE_MARIO_KO);
+    carrierSprite = carrier->sprite;
+    carried->sprite->flags.mode = ANIM_HOLD_LAST;
+    carrierSprite->flags.mode = ANIM_HOLD_LAST;
+    carried->posX -= PIXELS(22);
     owner->fn = ko_put_down_jump;
 }
 
 void ko_put_down_jump(struct TaskNode *owner)
 {
-    struct Actor *part_other;
-    struct Actor *part_active;
+    struct Actor *carrier;
+    struct Actor *carried;
 
-    part_other = &gWorld->heroes[1 ^ gWorld->ko.hero]->body;
-    if (part_other->sprite->flags.animDone)
+    carrier = &gWorld->heroes[1 ^ gWorld->ko.hero]->body;
+    if (carrier->sprite->flags.animDone)
     {
-        part_active = &gWorld->heroes[gWorld->ko.hero]->body;
-        PLAY(part_other, KO_JUMP_HOME);
-        PLAY(part_active, KO_LIE);
-        path_set_end(part_other, gWorld->ko.hero ? 54 : 40, gWorld->ko.hero ? 92 : 124, 0, FIXED(1));
-        path_set_jump(part_other, PIXELS(4), 32);
+        carried = &gWorld->heroes[gWorld->ko.hero]->body;
+        PLAY(carrier, KO_JUMP_HOME);
+        PLAY(carried, KO_LIE);
+        path_set_end(carrier, BRO_PLACE_X(gWorld->ko.hero), BRO_PLACE_Y(gWorld->ko.hero), 0, FIXED(1));
+        path_set_jump(carrier, PIXELS(4), 32);
         enter_task_state(owner, ko_put_down_land);
         play_sound(SE_BRO_JUMP, -1);
     }
@@ -930,7 +930,7 @@ static inline s32 advanced_cursor(s32 english)
     return gSys.lang != 0 ? english + (gSys.lang * 2 + 10) : english;
 }
 
-extern u8 **const gStatusTable[]; /* the names of the commands, by language */
+extern u8 **const gCommandNames[]; /* the names of the commands, by language */
 
 /* A bro who stands turns to the player, who looks for a command block. */
 static inline void bro_get_ready(struct Actor *bro)
@@ -1012,7 +1012,7 @@ void turn_choose_command(struct TaskNode *owner)
     if (cursor != gWorld->commandCursor)
     {
         gWorld->commandCursor = cursor;
-        info_line_show(gStatusTable[gSys.lang][command]);
+        info_line_show(gCommandNames[gSys.lang][command]);
         gWorld->brosAttackRows = NULL;
     }
     if (command_block_check_hit(cursor) == 0)
@@ -1291,7 +1291,7 @@ void turn_choose_bros_attack(struct TaskNode *owner)
     play_sound(SE_MENU_REFUSE, -1);
 }
 
-extern u8 **gStatusTextTable[];
+extern u8 **gBroNames[];
 
 /* The bro stands in front of a list again, without a target. */
 static inline void bro_choose_again(struct Actor *actor)
@@ -1310,7 +1310,7 @@ void turn_choose_item(struct TaskNode *owner)
     s32 cursor;
     s32 lastIndex;
     u32 item;
-    s32 markStep;
+    s32 blockHit;
     s32 i;
     s32 canUse;
     struct ActorPart *fig;
@@ -1370,8 +1370,8 @@ void turn_choose_item(struct TaskNode *owner)
         sprite_set_priorities(gWorld->cursor->sprite, 0);
         info_line_show(gItemTable[item].names[gSys.lang][1]);
     }
-    markStep = command_block_check_hit(gWorld->commandCursor & CURSOR_ENTRY);
-    if (gParty->items[item] == 0 || markStep <= 0)
+    blockHit = command_block_check_hit(gWorld->commandCursor & CURSOR_ENTRY);
+    if (gParty->items[item] == 0 || blockHit <= 0)
         return;
 
     canUse = 0;
@@ -1482,9 +1482,9 @@ void turn_choose_item(struct TaskNode *owner)
         if (target != NULL)
         {
             if (gWorld->targetMode & TARGET_BOTH)
-                info_line_show_centered(gStatusTextTable[gSys.lang][2]);
+                info_line_show_centered(gBroNames[gSys.lang][2]);
             else if (target->id < 0)
-                info_line_show_centered(gStatusTextTable[gSys.lang][~target->id]);
+                info_line_show_centered(gBroNames[gSys.lang][~target->id]);
             else
                 info_line_show_centered(*target->template->names[gSys.lang]);
             if (target->body.mode.side == SIDE_HERO)
@@ -1703,7 +1703,7 @@ void turn_choose_target(struct TaskNode *owner)
 
             if (hero < 0)
             {
-                u8 **text = gStatusTextTable[gSys.lang];
+                u8 **text = gBroNames[gSys.lang];
 
                 if (hero != PART_ID_MARIO)
                     text++;
@@ -1924,7 +1924,7 @@ void turn_choose_both_bros(struct TaskNode *owner)
         }
         else
         {
-            info_line_show_centered(gStatusTextTable[gSys.lang][2]);
+            info_line_show_centered(gBroNames[gSys.lang][2]);
             cursor_point_at_part(target->part, CURSOR_ON_BRO);
             gWorld->active->body.touchFlags.inList = 1;
             if (gWorld->nameSign != NULL)

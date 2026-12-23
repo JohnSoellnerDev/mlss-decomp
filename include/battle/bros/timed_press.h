@@ -269,7 +269,7 @@
 #define TIMED_PRESS(mover, slowStart, percent, pressStart, pressEnd, presser, key, promptX, promptY, word,   \
                     wordX, wordY, mario, luigi, target)                                                      \
     if (actor_progress(mover) < pressEnd)                                                                    \
-        (mover)->flags.absTarget = 0;                                                                        \
+        (mover)->flags.arrived = 0;                                                                          \
     if (TIMING_RESULT(mover) == TIMING_PENDING)                                                              \
     {                                                                                                        \
         PRESS_SLOW_DOWN(mover, slowStart, percent, mario, luigi, target);                                    \
@@ -315,7 +315,7 @@
             else                                                                                          \
                 effect_spawn_at(weakEffect, weakPos, target);                                             \
             SET_TIMING_RESULT(hero, TIMING_PENDING);                                                      \
-            (hero)->flags.absTarget = 1;                                                                  \
+            (hero)->flags.arrived = 1;                                                                    \
         }                                                                                                 \
     }
 #define PRESS_HIT(hero, start, end, target, hits, weakStep, goodStep, weakEffect, goodEffect) \

@@ -209,10 +209,10 @@ void glurp_strike_arrive(struct Actor *obj)
 
 s32 glurp_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    s32 missed = enemy_hit_by_hammer(obj, partner, face);
+    s32 contact = enemy_hit_by_hammer(obj, partner, face);
 
-    if (missed != 0)
-        return missed;
+    if (contact != CONTACT_PARRIED)
+        return contact;
     obj->motionLeft = 0;
     PLAY(obj, GLURP_IS_HIT);
     obj->timer = 30;

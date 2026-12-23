@@ -15,6 +15,7 @@
 #include "battle/bros/dodge_shell.h"
 #include "battle/bros/dodge_shell_carrying.h"
 #include "battle/bros/hero_moves.h"
+#include "battle/turn.h"
 #include "math/motion.h"
 #include "script/battle_values.h"
 #include "struct/actor.h"
@@ -200,7 +201,7 @@ void dodge_hammer_mario_lower(struct Actor *self)
         {                                                            \
             if (bro->part->gearEffect[2] == GEAR_EFFECT_HAMMER_GRIP) \
             {                                                        \
-                if (gWorld->busyKinds == 1)                          \
+                if (gWorld->busyKinds == SIDE_BIT(SIDE_NONE))        \
                 {                                                    \
                     PLAY_ONCE(bro, HAMMER_POSE_DOWN);                \
                     bro->sprite->animSpeed = DIV(192, speed);        \

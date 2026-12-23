@@ -464,12 +464,12 @@ struct ActorPart *place_part_in_slot(u32 slot, s32 id, s32 x, s32 y, s32 z, s32 
         if (id == -2)
         {
             stats = &gParty->bros[1];
-            heroSetup = &gPartSetupA;
+            heroSetup = &gLuigiSetup;
         }
         if (id == -1)
         {
             stats = &gParty->bros[0];
-            heroSetup = &gPartSetupB;
+            heroSetup = &gMarioSetup;
         }
         sprite = gWorld->savedPart.sprite;
         if (stats->hp != 0)
@@ -649,7 +649,7 @@ void part_release(struct ActorPart *part)
 struct ActorPart *place_part_by_layout(s32 slot, s32 id, s32 countBeaten)
 {
     struct ActorPart *old = gWorld->slots[slot];
-    const struct MotionEntry *place;
+    const struct BattlePlace *place;
 
     if (old == NULL)
         return NULL;
@@ -659,7 +659,7 @@ struct ActorPart *place_part_by_layout(s32 slot, s32 id, s32 countBeaten)
         gWorld->coinGain += old->template->coins;
     }
     place = &gBattleLayouts[gWorld->pickedBattle->layout][slot];
-    return place_part_in_slot(slot, id, place->x, place->y, place->z, place->flag, 0);
+    return place_part_in_slot(slot, id, place->x, place->y, place->z, place->flipX, 0);
 }
 
 /* Task: starts the palette animation of a sprite as soon as its palette is loaded, unless the palette has
@@ -1322,7 +1322,8 @@ u16 *shadows_draw(u16 *oam)
                 screenY = TO_PIXELS(child->y);
                 screenZ = 0;
                 battle_map_world_to_screen(gWorld->battleMap, &screenX, &screenY, &screenZ, 0);
-                if (screenX < -64 || screenY < -64 || screenX > 304 || screenY > 224)
+                if (screenX < -64 || screenY < -64 || screenX > SCREEN_WIDTH + 64 ||
+                    screenY > SCREEN_HEIGHT + 64)
                     continue;
                 src = gWorld->shadows[obj->showFlags.shadow];
                 left = *src++;
@@ -1340,7 +1341,7 @@ u16 *shadows_draw(u16 *oam)
         entryY = TO_PIXELS(obj->baseY);
         entryZ = 0;
         battle_map_world_to_screen(gWorld->battleMap, &entryX, &entryY, &entryZ, 0);
-        if (entryX < -64 || entryY < -64 || entryX > 304 || entryY > 224)
+        if (entryX < -64 || entryY < -64 || entryX > SCREEN_WIDTH + 64 || entryY > SCREEN_HEIGHT + 64)
             continue;
         frame = gWorld->shadows[obj->showFlags.shadow];
         quadCount = *frame++;

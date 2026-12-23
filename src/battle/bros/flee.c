@@ -306,7 +306,7 @@ void flee_stumble(struct Actor *self)
         self->motionStart =
             MOTION_RATE(FLEE.stumbleFrames + rand_below(3, mt19937_next()) * FLEE.stumbleStep);
         self->progress = 0;
-        self->flags.absTarget = 0;
+        self->flags.arrived = 0;
     }
     self->work.flee.frames = 0;
     self->work.flee.stumbles = FLEE.stumbleCoins;
@@ -358,7 +358,7 @@ void flee_other_wait_start(struct Actor *self)
         self->motionStart =
             MOTION_RATE(FLEE.stumbleFrames + rand_below(3, mt19937_next()) * FLEE.stumbleStep);
         self->progress = 0;
-        self->flags.absTarget = 0;
+        self->flags.arrived = 0;
     }
     self->state = flee_other_wait;
 }
@@ -605,7 +605,7 @@ void flee_carrying_stumble(struct Actor *self)
 
         self->motionStart = (frames != self->vy) ? DIV(PATH_END, frames - self->vy) : PATH_END;
         self->progress = 0;
-        self->flags.absTarget = 0;
+        self->flags.arrived = 0;
     }
     self->work.flee.frames = 0;
     self->work.flee.stumbles = rand_below(3, mt19937_next()) + 2;
@@ -656,7 +656,7 @@ void flee_carrying_other_wait_start(struct Actor *self)
 
         self->motionStart = (target != self->vy) ? DIV(PATH_END, target - self->vy) : PATH_END;
         self->progress = 0;
-        self->flags.absTarget = 0;
+        self->flags.arrived = 0;
     }
     self->state = flee_carrying_other_wait;
 }

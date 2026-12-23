@@ -663,7 +663,7 @@ void sprite_move_tiles(struct Sprite *sprite, u32 row)
     }
 }
 
-/* How an enemy takes a jump (0), a hammer (1) or a hand attack (2) of the bros: enum PartReaction, -1 for
+/* How an enemy takes a jump, a hammer or a hand attack of the bros (enum SoloAttack): enum PartReaction, -1 for
  * other kinds. */
 s32 part_reaction_to(struct ActorPart *part, s32 kind)
 {
@@ -671,11 +671,11 @@ s32 part_reaction_to(struct ActorPart *part, s32 kind)
 
     switch (kind)
     {
-    case 0:
+    case SOLO_JUMP:
         return JUMP_REACTION(reaction);
-    case 1:
+    case SOLO_HAMMER:
         return HAMMER_REACTION(reaction);
-    case 2:
+    case SOLO_HAND:
         return HAND_REACTION(reaction);
     }
     return -1;

@@ -7,6 +7,7 @@
 #include "battle/battle_draw.h"
 #include "battle/battle_engine.h"
 #include "battle/battle_map.h"
+#include "battle/battle_setup.h"
 #include "battle/battle_sprites.h"
 #include "battle/bros/hero_inline.h"
 #include "battle/damage.h"
@@ -966,7 +967,7 @@ void bat_mario_start(struct Actor *obj)
 
 void bat_mario_dive(struct Actor *obj)
 {
-    BAT_DIVE(obj, 54, 92, bat_mario_leave);
+    BAT_DIVE(obj, BRO_PLACE_X(true), BRO_PLACE_Y(true), bat_mario_leave);
 }
 
 void bat_luigi_start(struct Actor *obj)
@@ -983,7 +984,7 @@ void bat_luigi_start(struct Actor *obj)
 
 void bat_luigi_dive(struct Actor *obj)
 {
-    BAT_DIVE(obj, 40, 124, bat_luigi_leave);
+    BAT_DIVE(obj, BRO_PLACE_X(false), BRO_PLACE_Y(false), bat_luigi_leave);
 }
 
 void bat_middle_start(struct Actor *obj)

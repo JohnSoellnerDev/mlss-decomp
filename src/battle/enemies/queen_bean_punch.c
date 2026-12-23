@@ -262,7 +262,7 @@ s32 beanie_bean_on_jump(struct Actor *bean, struct Actor *bro, s32 face)
 {
     struct ActorPart *part;
     const struct BattleEntry *battle;
-    const struct MotionEntry *place;
+    const struct BattlePlace *place;
     s32 slot;
     s32 hit = jump_contact_check(bean, bro, face);
 
@@ -276,7 +276,7 @@ s32 beanie_bean_on_jump(struct Actor *bean, struct Actor *bro, s32 face)
         battle = gWorld->pickedBattle;
         place = &gBattleLayouts[battle->layout][slot];
         part =
-            place_part_in_slot(slot, battle->enemies[slot].id, place->x, place->y, place->z, place->flag, 0);
+            place_part_in_slot(slot, battle->enemies[slot].id, place->x, place->y, place->z, place->flipX, 0);
         part->body.mode.side = SIDE_OUT;
         gWorld->enemiesLeft--;
         bean->targetX = part->homeX;

@@ -1622,10 +1622,10 @@ void battle_fade_hold(void)
     palette_fade_hold(gWorld->fader);
 }
 
-/* Goes on with a fade that is on hold; fade set: in the other direction. */
-void battle_fade_resume(u32 fade, s32 b)
+/* Goes on with a reverse that is on hold; reverse set: in the other direction. */
+void battle_fade_resume(u32 reverse, s32 unused)
 {
-    palette_fade_resume(gWorld->fader, fade);
+    palette_fade_resume(gWorld->fader, reverse);
 }
 
 /* Fades the palettes in the masks to or from a colour (see palette_fade_start). */
@@ -1635,9 +1635,10 @@ void battle_fade_start(u32 kind, u16 colour, u32 frames, u16 bgRows, u16 objRows
 }
 
 /* The same for all BG palettes and those of OBJ palettes 13 and 14 that are in use. */
-void battle_fade_start_background(u32 kind, u16 x, u32 y)
+void battle_fade_start_background(u32 kind, u16 colour, u32 frames)
 {
-    palette_fade_start(gWorld->fader, kind, x, y, PALETTES_BELOW(8), gSys.objPalDirty & 0x6000, NULL, NULL);
+    palette_fade_start(gWorld->fader, kind, colour, frames, PALETTES_BELOW(8), gSys.objPalDirty & 0x6000,
+                       NULL, NULL);
 }
 
 /* Nonzero during the HBlank. */
@@ -1861,19 +1862,19 @@ void world_to_screen(s32 *x, s32 *y, s32 *z, u32 hide)
 }
 
 /* Puts the actor's sprite where the actor is. */
-void actor_place_sprite(struct Actor *value)
+void actor_place_sprite(struct Actor *actor)
 {
-    battle_map_place_actor_sprite(gWorld->battleMap, value);
+    battle_map_place_actor_sprite(gWorld->battleMap, actor);
 }
 
 /* Puts a sprite at a point of the battle. */
-void sprite_place_at(u16 *entry, u32 x, u32 y, u32 z, u32 unused)
+void sprite_place_at(struct Sprite *sprite, u32 x, u32 y, u32 z, u32 unused)
 {
-    battle_map_place_sprite(gWorld->battleMap, entry, x, y, z, unused);
+    battle_map_place_sprite(gWorld->battleMap, sprite, x, y, z, unused);
 }
 
 /* The slot of the first enemy that is hidden and has the given id (any id when it is negative), or -1. */
-s32 find_enemy_slot(s32 kind)
+s32 find_enemy_slot(s32 id)
 {
     struct World *world = gWorld;
     s32 i = 0;
@@ -1888,9 +1889,9 @@ s32 find_enemy_slot(s32 kind)
             part = parts[i];
             if (part->body.sprite->flags.hidden)
             {
-                if (kind < 0)
+                if (id < 0)
                     return i;
-                if (part->id == kind)
+                if (part->id == id)
                     return i;
             }
         }
@@ -2010,11 +2011,11 @@ void actor_motion_task(struct TaskNode *task)
 
 /* The task runs in the VBlank. The functions below do the same for the other lists; see struct World for
  * when they run. */
-void *vblank_task_add(void *next, void *obj)
+void *vblank_task_add(void *fn, void *obj)
 {
     struct TaskNode *node;
 
-    PUSH_TASK(node, gWorld->frameTasks, next)
+    PUSH_TASK(node, gWorld->frameTasks, fn)
     node->obj = obj;
     return node;
 }

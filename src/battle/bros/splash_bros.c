@@ -327,7 +327,7 @@ void splash_bros_over_target(struct Actor *self)
     pressEnd += perFrame * 8;
 
     if (mario->progress < pressEnd)
-        mario->flags.absTarget = 0;
+        mario->flags.arrived = 0;
 
     if (TIMING_RESULT(mario) == TIMING_PENDING)
     {
@@ -696,7 +696,7 @@ void splash_adv_low_hit(struct Actor *self)
                                 HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_STEP(6) | HIT_AS_JUMP |
                                     HIT_REACHES | HIT_LANDS_ON | HIT_POPUP_ON_BODY);
         mario->count++;
-        if (result == 1)
+        if (result == ATTACK_ON_SPIKES)
         {
             hero_start_return(mario);
             return;
@@ -833,7 +833,7 @@ void splash_adv_dive(struct Actor *self)
                   HIT_LANDS_ON | HIT_POPUP_ON_BODY,
               7, 8, EFFECT_WEAK_HIT_3, EFFECT_GOOD_HIT_3);
 
-    if (mario->flags.absTarget == 0)
+    if (mario->flags.arrived == 0)
         return;
     effect_spawn_at(EFFECT_BOUNCE, POS_PX(mario), mario);
     HERO_PLAY_LOOP(mario, MARIO_SPLASH_DRILL, SPRITE_MARIO_SPLASH);

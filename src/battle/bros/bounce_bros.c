@@ -135,7 +135,7 @@ void bounce_bros_over_mario(struct Actor *self)
     pressEnd = perFrame * 10 + PATH_END;
 
     if (luigi->progress < pressEnd)
-        luigi->flags.absTarget = 0;
+        luigi->flags.arrived = 0;
 
     if (TIMING_RESULT(luigi) == TIMING_PENDING)
     {
@@ -694,7 +694,7 @@ void bounce_adv_joint_hit(struct Actor *self)
                                 HIT_LUIGI | HIT_JUMP | HIT_BROS_ATTACK | HIT_STEP(6) | HIT_AS_JUMP |
                                     HIT_REACHES | HIT_LANDS_ON | HIT_POPUP_ON_BODY);
         mario->count++;
-        if (result == 1)
+        if (result == ATTACK_ON_SPIKES)
         {
             hero_start_return(mario);
             return;
@@ -717,7 +717,7 @@ void bounce_adv_split(struct Actor *self)
     if (ACTOR_ACTIVE(mario))
         mario->state = bounce_adv_mario_aim;
     play_sound(SE_BRO_JUMP, -1);
-    gWorld->mode.pressOpen = 3;
+    gWorld->mode.pressOpen = A_BUTTON | B_BUTTON;
     HERO_PLAY_LOOP(luigi, HERO_FLIP, SPRITE_LUIGI);
     if (ACTOR_ACTIVE(luigi))
     {
@@ -889,7 +889,7 @@ void bounce_adv_mario_fly(struct Actor *self)
                   HIT_POPUP_ON_BODY,
               9, 10, EFFECT_WEAK_HIT, EFFECT_GOOD_HIT_2);
 
-    if (mario->flags.absTarget == 0)
+    if (mario->flags.arrived == 0)
         return;
     play_sound(SE_BUMP, -1);
     HERO_PLAY_ONCE(mario, HERO_STOMP, SPRITE_MARIO);

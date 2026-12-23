@@ -78,12 +78,12 @@ struct BattleGfxSizes
 };
 
 /* The place of an enemy on the battle field (gBattleLayouts) */
-struct MotionEntry
+struct BattlePlace
 {
     s32 x : 10;
     s32 y : 10;
     s32 z : 10;
-    u32 flag : 1;
+    u32 flipX : 1;
     u32 bit31 : 1;
 };
 
@@ -143,6 +143,6 @@ struct BattleMap
 };
 
 extern const struct BattleEntry gBattles[];
-extern const struct MotionEntry gBattleLayouts[][6];
+extern const struct BattlePlace gBattleLayouts[][6];
 
 #endif /* GUARD_STRUCT_BATTLE_PARAMS_H */

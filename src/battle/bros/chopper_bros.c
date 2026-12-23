@@ -253,7 +253,7 @@ void chopper_bros_fly(struct Actor *self)
     pressEnd += perFrame * 8;
 
     if (mario->progress < pressEnd)
-        mario->flags.absTarget = 0;
+        mario->flags.arrived = 0;
 
     if (TIMING_RESULT(mario) == TIMING_PENDING)
     {
@@ -431,7 +431,7 @@ void chopper_bros_rise(struct Actor *self)
     pressEnd = PATH_END;
     landing = PATH_END;
     if (mario->progress < pressEnd)
-        mario->flags.absTarget = 0;
+        mario->flags.arrived = 0;
     if ((TIMING_RESULT(mario) & 0xF) == TIMING_PENDING)
     {
         if (step_reached(mario, slowStart))
@@ -616,7 +616,7 @@ void chopper_adv_burrow(struct Actor *self)
     pressEnd -= perFrame * 14;
 
     if (luigi->progress < pressEnd)
-        luigi->flags.absTarget = 0;
+        luigi->flags.arrived = 0;
 
     if (TIMING_RESULT(luigi) == TIMING_PENDING)
     {
@@ -812,7 +812,7 @@ void chopper_bros_whirl(struct Actor *self)
         mario->work.dash.presses = 0;
     }
     if (mario->work.dash.until < mario->progress)
-        mario->flags.absTarget = 1;
+        mario->flags.arrived = 1;
     if (!mario->flags.arrived)
         return;
 
@@ -1120,7 +1120,7 @@ void chopper_adv_pick_delay(struct Actor *self)
         {
             mario->motionStart = mario->dy != 0 ? DIV(PATH_END, mario->dy) : PATH_END;
             mario->progress = 0;
-            mario->flags.absTarget = 0;
+            mario->flags.arrived = 0;
         }
         self->state = chopper_adv_wait_fall;
     }
@@ -1161,7 +1161,7 @@ void chopper_adv_wait_press(struct Actor *self)
     path_advance_flagged(mario);
 
     if (mario->progress < pressEnd)
-        mario->flags.absTarget = 0;
+        mario->flags.arrived = 0;
 
     if (TIMING_RESULT(mario) == TIMING_PENDING)
     {

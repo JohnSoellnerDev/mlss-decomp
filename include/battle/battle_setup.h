@@ -6,6 +6,12 @@
 struct Actor;
 struct TaskNode;
 
+/* Where Mario and Luigi stand in battle, in pixels */
+#define BRO_PLACE_X(isMario) ((isMario) ? 54 : 40)
+#define BRO_PLACE_Y(isMario) ((isMario) ? 92 : 124)
+/* and where the one stands who fights alone */
+#define LONE_BRO_PLACE 47, 115, 0
+
 void battle_setup_start(struct TaskNode *task);
 void battle_setup_load_map(struct TaskNode *task);
 void battle_setup_pick_battle(struct TaskNode *task);

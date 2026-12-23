@@ -142,7 +142,7 @@ void swing_bros_grab(struct Actor *self)
     pressEnd += perFrame * 4;
 
     if (luigi->progress < pressEnd)
-        luigi->flags.absTarget = 0;
+        luigi->flags.arrived = 0;
 
     if ((TIMING_RESULT(luigi) & 0xF) == TIMING_PENDING)
     {
@@ -247,7 +247,7 @@ void swing_bros_missed_hop(struct Actor *self)
                                     HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | HIT_STEP(0) |
                                         HIT_AS_JUMP | HIT_REACHES | HIT_POPUP_ON_BODY);
             luigi->count++;
-            if (result == 1)
+            if (result == ATTACK_ON_SPIKES)
             {
                 hero_start_return(luigi);
             }
@@ -562,7 +562,7 @@ void swing_bros_slip_hit(struct Actor *self)
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     struct Actor *target = self->target;
-    s32 linked;
+    s32 result;
 
     path_step(luigi);
     if (arc_top_reached(luigi) && ACTOR_ACTIVE(luigi))
@@ -578,11 +578,11 @@ void swing_bros_slip_hit(struct Actor *self)
     play_sound(SE_BUMP, -1);
     actor_release(mario->child);
     SET_HIT_STATUS(luigi, 0, FIXED(1));
-    linked = bro_attack_hit(luigi, target, 0, 0,
+    result = bro_attack_hit(luigi, target, 0, 0,
                             HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | HIT_STEP(1) | HIT_AS_JUMP |
                                 HIT_REACHES | HIT_POPUP_ON_BODY);
     luigi->count++;
-    if (linked == 1)
+    if (result == ATTACK_ON_SPIKES)
     {
         hero_start_return(luigi);
         return;
@@ -634,7 +634,7 @@ void swing_bros_slip_hit(struct Actor *self)
         s32 slowStart;                                                                                      \
         s32 pressStart;                                                                                     \
         s32 press;                                                                                          \
-        s32 hurt;                                                                                           \
+        s32 result;                                                                                         \
                                                                                                             \
         mario = &gWorld->slots[SLOT_MARIO]->body;                                                           \
         luigi = &gWorld->slots[SLOT_LUIGI]->body;                                                           \
@@ -646,7 +646,7 @@ void swing_bros_slip_hit(struct Actor *self)
         slowStart = end - rate * (slowLead);                                                                \
         pressStart = end - rate * (pressLead);                                                              \
         if (luigi->progress < end)                                                                          \
-            luigi->flags.absTarget = 0;                                                                     \
+            luigi->flags.arrived = 0;                                                                       \
         if (TIMING_RESULT(luigi) == TIMING_PENDING)                                                         \
         {                                                                                                   \
             PRESS_SLOW_DOWN(luigi, slowStart, 40, mario, luigi, target);                                    \
@@ -679,11 +679,11 @@ void swing_bros_slip_hit(struct Actor *self)
         actor_release(mario->child);                                                                        \
         HERO_PLAY_ONCE(luigi, LUIGI_SWING_KICK_OFF, SPRITE_LUIGI_SWING);                                    \
         SET_HIT_STATUS(luigi, 0, FIXED(1));                                                                 \
-        hurt = bro_attack_hit(luigi, target, 0, 0,                                                          \
-                              HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | (badStep) |             \
-                                  HIT_AS_JUMP | HIT_REACHES | HIT_POPUP_ON_BODY);                           \
+        result = bro_attack_hit(luigi, target, 0, 0,                                                        \
+                                HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | (badStep) |           \
+                                    HIT_AS_JUMP | HIT_REACHES | HIT_POPUP_ON_BODY);                         \
         luigi->count++;                                                                                     \
-        if (hurt == 1)                                                                                      \
+        if (result == ATTACK_ON_SPIKES)                                                                     \
         {                                                                                                   \
             hero_start_return(luigi);                                                                       \
             return;                                                                                         \
@@ -828,7 +828,7 @@ void swing_adv_grab(struct Actor *self)
         pressEnd += perFrame * 6;
 
         if (luigi->progress < pressEnd)
-            luigi->flags.absTarget = 0;
+            luigi->flags.arrived = 0;
 
         if (TIMING_RESULT(luigi) == TIMING_PENDING)
         {
@@ -986,7 +986,7 @@ void swing_adv_squash(struct Actor *self)
     if (mario->work.mash.landed != 0)
     {
         if (luigi->progress < pressEnd)
-            luigi->flags.absTarget = 0;
+            luigi->flags.arrived = 0;
 
         if (TIMING_RESULT(luigi) == TIMING_PENDING)
         {
@@ -1003,7 +1003,7 @@ void swing_adv_squash(struct Actor *self)
             {
                 if (step_reached(luigi, pressEnd))
                 {
-                    gWorld->mode.pressDone |= 3;
+                    gWorld->mode.pressDone |= A_BUTTON | B_BUTTON;
                     SET_TIMING_RESULT(luigi, TIMING_MISSED);
                     body_speed_reset(mario, luigi, target);
                     bros_undim_background();
@@ -1011,8 +1011,8 @@ void swing_adv_squash(struct Actor *self)
                 }
                 else if (luigi->progress <= pressEnd && (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)) != 0)
                 {
-                    gWorld->mode.pressDone |= 3;
-                    if ((gWorld->mode.pressDone & ~3) == 0)
+                    gWorld->mode.pressDone |= A_BUTTON | B_BUTTON;
+                    if ((gWorld->mode.pressDone & ~(A_BUTTON | B_BUTTON)) == 0)
                     {
                         SET_TIMING_RESULT(luigi, TIMING_MISSED);
                         body_speed_reset(mario, luigi, target);

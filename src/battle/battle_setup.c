@@ -190,9 +190,9 @@ void battle_setup_pick_battle(struct TaskNode *task)
     LOAD_ENEMY_TILES(2)
 
     if (gWorld->party != 3)
-        load_sprite_tiles(gPartSetupB.spriteId);
+        load_sprite_tiles(gMarioSetup.spriteId);
     if (gWorld->party != 2)
-        load_sprite_tiles(gPartSetupA.spriteId);
+        load_sprite_tiles(gLuigiSetup.spriteId);
     obj_palettes_load(0, PALETTES_BATTLE_MARKS, 0, 0, 0, &objSlotOut, 11);
     task->fn = battle_setup_place_parts;
 }
@@ -228,24 +228,24 @@ void battle_setup_place_parts(struct TaskNode *task)
     switch (gWorld->party)
     {
     case 0:
-        place_part_in_slot(6, -1, 54, 92, 0, 0, 0);
-        place_part_in_slot(7, -2, 40, 124, 0, 0, 0);
+        place_part_in_slot(SLOT_MARIO, PART_ID_MARIO, BRO_PLACE_X(true), BRO_PLACE_Y(true), 0, 0, 0);
+        place_part_in_slot(SLOT_LUIGI, PART_ID_LUIGI, BRO_PLACE_X(false), BRO_PLACE_Y(false), 0, 0, 0);
         gWorld->heroes[0] = gWorld->slots[SLOT_MARIO];
         gWorld->heroes[1] = gWorld->slots[SLOT_LUIGI];
         break;
     case 1:
-        place_part_in_slot(6, -1, 54, 92, 0, 0, 0);
-        place_part_in_slot(7, -2, 40, 124, 0, 0, 0);
+        place_part_in_slot(SLOT_MARIO, PART_ID_MARIO, BRO_PLACE_X(true), BRO_PLACE_Y(true), 0, 0, 0);
+        place_part_in_slot(SLOT_LUIGI, PART_ID_LUIGI, BRO_PLACE_X(false), BRO_PLACE_Y(false), 0, 0, 0);
         gWorld->heroes[0] = gWorld->slots[SLOT_MARIO];
         gWorld->heroes[1] = gWorld->slots[SLOT_LUIGI];
         break;
     case 2:
-        place_part_in_slot(6, -1, 47, 115, 0, 0, 0);
+        place_part_in_slot(SLOT_MARIO, PART_ID_MARIO, LONE_BRO_PLACE, 0, 0);
         gWorld->heroes[0] = gWorld->slots[SLOT_MARIO];
         gWorld->heroes[1] = NULL;
         break;
     case 3:
-        place_part_in_slot(7, -2, 47, 115, 0, 0, 0);
+        place_part_in_slot(SLOT_LUIGI, PART_ID_LUIGI, LONE_BRO_PLACE, 0, 0);
         gWorld->heroes[0] = gWorld->slots[SLOT_LUIGI];
         gWorld->heroes[1] = NULL;
         break;
@@ -466,8 +466,6 @@ void battle_opening_start(struct TaskNode *task)
         struct Actor *partObj;
         struct Actor *obj;
         u8 stateIndex;
-        u32 animValue;
-        s32 *animSlot;
 
         gWorld->mode.phase = 1;
         task->obj = NULL;
@@ -486,31 +484,27 @@ void battle_opening_start(struct TaskNode *task)
         {
             switch (gWorld->opening)
             {
-            case 0:
+            case BATTLE_START_TOUCH:
                 task->fn = battle_opening_end;
                 battle_fade_in();
                 late_task_add(battle_start_music, NULL);
                 break;
-            case 1:
-                animSlot = &obj->work.vars[0];
-                animValue = 0;
-                *animSlot = animValue;
+            case BATTLE_START_STOMP:
+                obj->work.vars[0] = 0;
                 task->fn = opening_jump_start;
                 break;
-            case 2:
+            case BATTLE_START_HAMMER:
                 task->fn = opening_stun_start;
                 break;
-            case 3:
+            case BATTLE_START_SPIKED:
                 obj->work.vars[0] = 0;
                 task->fn = opening_hurt_start;
                 break;
-            case 5:
-                animSlot = &obj->work.vars[0];
-                animValue = 1;
-                *animSlot = animValue;
+            case BATTLE_START_SPIKE_GEAR:
+                obj->work.vars[0] = 1;
                 task->fn = opening_jump_start;
                 break;
-            case 4:
+            case BATTLE_START_CAUGHT:
                 task->fn = opening_trip_start;
                 break;
             default:
@@ -537,7 +531,7 @@ void load_all_slot_effects(void)
 
             if ((part->body.mode.side == SIDE_ENEMY || part->body.mode.side == SIDE_HERO) &&
                 part->setup != NULL)
-                load_effect_sprites(part->setup->tileBlockList);
+                load_effect_sprites(part->setup->defeatEffect);
         }
     }
 }
@@ -700,7 +694,7 @@ static inline void opening_count_to_hit(struct TaskNode *task, struct Actor *obj
     }
 }
 
-/* Opening 2: the bro has stunned the enemies. How likely each one stays down depends on his stache and
+/* BATTLE_START_HAMMER: the bro has stunned the enemies. How likely each one stays down depends on his stache and
  * theirs. */
 void opening_stun_start(struct TaskNode *task)
 {
@@ -718,7 +712,7 @@ void opening_stun_start(struct TaskNode *task)
     task->fn = opening_stun_fade_in;
 }
 
-/* Opening 3: the enemies have hit the bro. It costs him 1 to 3 HP, and he bounces home from the enemies
+/* BATTLE_START_SPIKED: the enemies have hit the bro. It costs him 1 to 3 HP, and he bounces home from the enemies
  * in four hops. */
 void opening_hurt_start(struct TaskNode *task)
 {
@@ -815,7 +809,7 @@ void opening_hurt_arrive(struct TaskNode *task)
     }
 }
 
-/* Opening 4: the bro has tripped. */
+/* BATTLE_START_CAUGHT: the bro has tripped. */
 void opening_trip_start(struct TaskNode *task)
 {
     struct Actor *obj = task->obj;
@@ -996,7 +990,7 @@ void load_slot_effects(s32 slot)
         return;
     part = gWorld->slots[slot];
     if ((part->body.mode.side == SIDE_ENEMY || part->body.mode.side == SIDE_HERO) && part->setup != NULL)
-        load_effect_sprites(part->setup->tileBlockList);
+        load_effect_sprites(part->setup->defeatEffect);
 }
 
 /* The scripts go on, and so does the battle. */

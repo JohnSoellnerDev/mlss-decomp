@@ -153,10 +153,10 @@ void glass_fist_grow(struct Actor *obj)
 
 s32 glass_drop_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    u32 missed = hammer_contact_check(obj, partner, face);
+    u32 contact = hammer_contact_check(obj, partner, face);
 
-    if (missed != CONTACT_PARRIED)
-        return missed;
+    if (contact != CONTACT_PARRIED)
+        return contact;
     obj->state = glass_drop_burst;
     return CONTACT_PARRIED;
 }

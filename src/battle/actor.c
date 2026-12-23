@@ -772,10 +772,10 @@ void hero_hop_home_wait(struct Actor *obj)
 }
 
 /* Jumps up and lands on the same spot. */
-void hero_jump_in_place(struct Actor *obj, u32 heightStep, u32 offsets)
+void hero_jump_in_place(struct Actor *obj, u32 peak, u32 speed)
 {
     path_set_end(obj, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY), 0, FIXED(1));
-    path_set_jump(obj, offsets, heightStep);
+    path_set_jump(obj, speed, peak);
     obj->state = NULL;
     hero_jump(obj);
 }
@@ -1019,10 +1019,10 @@ void actor_set_glide_speed(struct Actor *obj, s32 speed)
     obj->motionSpeed = DIV(speed << 12, len);
 }
 
-/* Speed of a glide that takes `divisor` frames. */
-void actor_set_glide_frames(struct Actor *obj, s32 divisor)
+/* Speed of a glide that takes `frames` frames. */
+void actor_set_glide_frames(struct Actor *obj, s32 frames)
 {
-    obj->motionSpeed = DIV(PATH_END, divisor);
+    obj->motionSpeed = DIV(PATH_END, frames);
 }
 
 /* One frame of a fall: returns 1 once it has landed on `ground`. */
@@ -1093,15 +1093,15 @@ u32 arc_through_peak(s32 *outA, s32 *outB, s32 lo, s32 hi, s32 v)
     return v / 256;
 }
 
-/* Frames until something with the speed x and the acceleration y has moved by z (the later root of the
+/* Frames until something with this speed and acceleration has moved by `distance` (the later root of the
  * quadratic equation). */
-s32 fall_frames(s32 x, s32 y, s32 z)
+s32 fall_frames(s32 speed, s32 accel, s32 distance)
 {
-    s32 halfB = (x << 1) + y;
-    u32 root = SQRT(halfB * halfB + ((z * y) << 3));
+    s32 halfB = (speed << 1) + accel;
+    u32 root = SQRT(halfB * halfB + ((distance * accel) << 3));
     s32 numer = -root - halfB;
 
-    return DIV(numer, y << 1);
+    return DIV(numer, accel << 1);
 }
 
 s32 actor_fall_frames(struct Actor *obj)
@@ -1199,8 +1199,8 @@ void enemy_defeat_effect(struct TaskNode *task)
 {
     struct ActorPart *part = task->obj;
 
-    if (part->setup->tileBlockList != 0)
-        effect_spawn_at(part->setup->tileBlockList, TO_PIXELS(part->body.baseX), TO_PIXELS(part->body.baseY),
+    if (part->setup->defeatEffect != 0)
+        effect_spawn_at(part->setup->defeatEffect, TO_PIXELS(part->body.baseX), TO_PIXELS(part->body.baseY),
                         TO_PIXELS(part->body.baseZ), &part->body);
     part->body.state = NULL;
     task->fn = NULL;
@@ -1266,7 +1266,7 @@ bool path_step(struct Actor *obj)
     obj->posX = PIXELS(PATH_ENDS(obj->targetX)->to);
     obj->posY = PIXELS(PATH_ENDS(obj->targetY)->to);
     obj->posZ = PIXELS(PATH_ENDS(obj->targetZ)->to);
-    obj->flags.absTarget = 1;
+    obj->flags.arrived = 1;
     return false;
 }
 
@@ -1293,10 +1293,10 @@ u32 path_jump_step(struct Actor *obj)
         obj->posX = PIXELS(PATH_ENDS(obj->targetX)->to);
         obj->posY = PIXELS(PATH_ENDS(obj->targetY)->to);
         obj->posZ = 0;
-        obj->flags.absTarget = 1;
+        obj->flags.arrived = 1;
         return 0;
     }
-    obj->flags.absTarget = 0;
+    obj->flags.arrived = 0;
     return 1;
 }
 
@@ -1324,7 +1324,7 @@ u32 path_accel_step(struct Actor *obj)
     obj->posX = PIXELS(PATH_ENDS(obj->targetX)->to);
     obj->posY = PIXELS(PATH_ENDS(obj->targetY)->to);
     obj->posZ = PIXELS(PATH_ENDS(obj->targetZ)->to);
-    obj->flags.absTarget = 1;
+    obj->flags.arrived = 1;
     return 0;
 }
 
@@ -1363,7 +1363,7 @@ void path_set_speed(struct Actor *obj, u32 speed)
     if (rate > PATH_END)
         rate = PATH_END;
     obj->motionStart = rate;
-    obj->flags.absTarget = 0;
+    obj->flags.arrived = 0;
 }
 
 /* length = how far a target (PATH_BETWEEN) is from its start */
@@ -1375,9 +1375,9 @@ void path_set_speed(struct Actor *obj, u32 speed)
         length = to - from;         \
     }
 
-/* Works out the curve of a jump to the height arcHeight and the progress per frame at the speed `value`,
+/* Works out the curve of a jump to the height arcHeight and the progress per frame at `speed`,
  * measured along the ground and over the peak. */
-void path_set_jump_speed(struct Actor *obj, u32 value)
+void path_set_jump_speed(struct Actor *obj, u32 speed)
 {
     s32 outA;
     s32 outB;
@@ -1397,8 +1397,8 @@ void path_set_jump_speed(struct Actor *obj, u32 value)
     PATH_LENGTH(dy, obj->targetY);
     sum = DIV(((outA * (step - th->from)) / 64) * outA, outB * (outB / 64));
     root = SQRT(dx * dx + dy * dy + sum * sum);
-    obj->motionStart = root != 0 ? DIV((value << 6) + root / 2, root) : PATH_END;
-    obj->flags.absTarget = 0;
+    obj->motionStart = root != 0 ? DIV((speed << 6) + root / 2, root) : PATH_END;
+    obj->flags.arrived = 0;
     obj->dhStep = outA;
     obj->arcBend = outB;
 }
@@ -1435,17 +1435,17 @@ void path_set_accel(struct Actor *obj, u32 startSpeed, u32 accel)
     if (step > PATH_FASTEST)
         step = PATH_FASTEST;
     obj->motionStart = step;
-    obj->flags.absTarget = 0;
+    obj->flags.arrived = 0;
 }
 
-/* Makes the path take `value` frames. */
-void path_set_frames(struct Actor *obj, s32 value)
+/* Makes the path take `frames` frames. */
+void path_set_frames(struct Actor *obj, s32 frames)
 {
-    if (value != 0)
+    if (frames != 0)
     {
         obj->progress = 0;
         obj->motionSpeed = FIXED(1);
-        obj->motionStart = DIV(value / 2 + PATH_END, value);
+        obj->motionStart = DIV(frames / 2 + PATH_END, frames);
     }
 }
 
@@ -1458,11 +1458,11 @@ bool path_advance(struct Actor *obj)
     return false;
 }
 
-/* Makes the path a jump over the height heightStep. */
-void path_set_jump(struct Actor *obj, s32 offsets, s32 heightStep)
+/* Makes the path a jump up to the height `peak` (pixels), at `speed` (24.8 pixels a frame). */
+void path_set_jump(struct Actor *obj, s32 speed, s32 peak)
 {
-    obj->arcHeight = heightStep;
-    path_set_jump_speed(obj, offsets);
+    obj->arcHeight = peak;
+    path_set_jump_speed(obj, speed);
 }
 
 /* Sets a path from the current position to (toX, toY, toH), in pixels. */
@@ -1486,7 +1486,7 @@ u32 path_advance_flagged(struct Actor *obj)
     obj->progress = next;
     if (next < PATH_END)
         return 1;
-    obj->flags.absTarget = 1;
+    obj->flags.arrived = 1;
     return 0;
 }
 

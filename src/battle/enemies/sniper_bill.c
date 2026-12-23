@@ -217,17 +217,17 @@ s32 sniper_shot_hit_by_jump(struct Actor *obj, struct Actor *other, s32 face)
 /* A jump on the flying Bill sends it home at once. */
 s32 sniper_bill_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    s32 missed = jump_contact_check(obj, partner, face);
+    s32 contact = jump_contact_check(obj, partner, face);
 
-    if (missed != CONTACT_PARRIED)
-        return missed;
+    if (contact != CONTACT_PARRIED)
+        return contact;
     contact_list_remove(obj);
     obj->sprite->oam.flipX = 0;
     obj->targetX = obj->work.line.homeX;
     obj->targetY = obj->work.line.homeY;
     obj->flags.absTarget = 1;
     obj->motionSpeed = FIXED(3);
-    obj->motionStart = missed;
+    obj->motionStart = 0;
     start_motion(obj);
     PLAY(obj, SNIPER_BILL_WALKS_HOME);
     obj->state = sniper_bill_fire_stomped;

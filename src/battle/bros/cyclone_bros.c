@@ -342,7 +342,7 @@ void cyclone_bros_wind_up(struct Actor *self)
         mario->sprite->scaleY = DIV(luigi->posZ, 16);
 
     if (luigi->progress < pressEnd)
-        luigi->flags.absTarget = 0;
+        luigi->flags.arrived = 0;
 
     if (TIMING_RESULT(luigi) == TIMING_PENDING)
     {
@@ -631,7 +631,7 @@ void cyclone_bros_dizzy(struct Actor *self)
     if (gWorld->mode.advance != ADVANCE_NONE)
     {
         if (luigi->progress < pressEnd)
-            luigi->flags.absTarget = 0;
+            luigi->flags.arrived = 0;
 
         if (TIMING_RESULT(luigi) == TIMING_PENDING)
         {

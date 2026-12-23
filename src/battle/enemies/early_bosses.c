@@ -623,9 +623,9 @@ void spike_ball_start(struct Actor *obj)
     s32 dist = SQRT(dx * dx + dy * dy);
     s32 apexH;
     s32 riseH;
-    s32 baseGravity;
-    s32 gravityScale;
-    s32 gravity;
+    s32 baseSpeed;
+    s32 speedScale;
+    s32 speed;
 
     SPIKE_BALL_AIM(obj, 2);
     obj->targetZ = target->part->homeZ;
@@ -633,12 +633,12 @@ void spike_ball_start(struct Actor *obj)
     riseH = PIXELS(apexH) - obj->baseZ;
     if (riseH <= 0)
         riseH = 1;
-    BY_THROW(obj, baseGravity, FIXED(4), FIXED(4), FIXED(6), FIXED(6));
-    BY_THROW(obj, gravityScale, FIXED(1), FIXED(1), FIXED(1), FIXED(1));
-    gravity = baseGravity * gravityScale / 256;
+    BY_THROW(obj, baseSpeed, FIXED(4), FIXED(4), FIXED(6), FIXED(6));
+    BY_THROW(obj, speedScale, FIXED(1), FIXED(1), FIXED(1), FIXED(1));
+    speed = baseSpeed * speedScale / 256;
     obj->dhStep =
         jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX, obj->targetY - obj->baseY,
-                      obj->targetZ - obj->baseZ, riseH, gravity, FIXED(1), NULL);
+                      obj->targetZ - obj->baseZ, riseH, speed, FIXED(1), NULL);
     contact_list_add(obj, NULL);
     obj->state = spike_ball_first_hop;
 }
@@ -666,17 +666,17 @@ void spike_ball_first_hop(struct Actor *obj)
         {
             s32 apexPx;
             s32 apexH;
-            s32 gravityAccel;
-            s32 gravityScale;
-            s32 gravity;
+            s32 baseSpeed;
+            s32 speedScale;
+            s32 speed;
 
             BY_THROW(obj, apexPx, 20, 20, 55, 55);
             apexH = PIXELS(apexPx);
-            BY_THROW(obj, gravityAccel, FIXED(4), FIXED(4), FIXED(6), FIXED(6));
-            BY_THROW(obj, gravityScale, FIXED(1), FIXED(1), FIXED(1), FIXED(1));
-            gravity = gravityAccel * gravityScale / 256;
+            BY_THROW(obj, baseSpeed, FIXED(4), FIXED(4), FIXED(6), FIXED(6));
+            BY_THROW(obj, speedScale, FIXED(1), FIXED(1), FIXED(1), FIXED(1));
+            speed = baseSpeed * speedScale / 256;
             obj->dhStep = jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX,
-                                        obj->targetY - obj->baseY, obj->targetZ - obj->baseZ, apexH, gravity,
+                                        obj->targetY - obj->baseY, obj->targetZ - obj->baseZ, apexH, speed,
                                         FIXED(1), NULL);
         }
         obj->state = spike_ball_second_hop;

@@ -1768,7 +1768,7 @@ void fx_sprite_step(struct EffectTask *task)
 
     if (!sprite->flags.animDone)
     {
-        sprite_place_at((u16 *)sprite, task->x, task->y, task->z, 0);
+        sprite_place_at(sprite, task->x, task->y, task->z, 0);
     }
     else
     {

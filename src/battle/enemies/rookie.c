@@ -376,9 +376,9 @@ void afterimage_task(struct TaskNode *task)
 
 s32 ghost_hammer_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    u32 missed = hammer_contact_check(obj, partner, face);
+    u32 contact = hammer_contact_check(obj, partner, face);
 
-    if (missed == CONTACT_PARRIED)
+    if (contact == CONTACT_PARRIED)
     {
         obj->u.dx = -obj->u.dx / 2;
         obj->dy = 0;
@@ -386,7 +386,7 @@ s32 ghost_hammer_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 fac
         obj->state = ghost_hammer_deflected;
         PLAY(obj, HAMMER_SPINS);
     }
-    return missed;
+    return contact;
 }
 
 /* Throws the hammer in an arc at the hero's place, aimed from yOfs and hOfs beside it. */
@@ -435,9 +435,9 @@ void trail_hammer_deflected(struct Actor *obj)
 
 s32 trail_hammer_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    u32 missed = hammer_contact_check(obj, partner, face);
+    u32 contact = hammer_contact_check(obj, partner, face);
 
-    if (missed == CONTACT_PARRIED)
+    if (contact == CONTACT_PARRIED)
     {
         obj->u.dx = -obj->u.dx / 2;
         obj->dy = 0;
@@ -447,7 +447,7 @@ s32 trail_hammer_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 fac
         obj->state = trail_hammer_deflected;
         PLAY(obj, HAMMER_SPINS);
     }
-    return missed;
+    return contact;
 }
 
 /* The argument: the gravity of the hammer. */

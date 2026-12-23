@@ -457,13 +457,13 @@ void boo_ambush_appear(struct Actor *obj)
 
 s32 boo_ambush_on_hammer(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    u32 missed = enemy_hit_by_hammer(obj, partner, face);
+    u32 contact = enemy_hit_by_hammer(obj, partner, face);
 
-    if (missed != 0)
-        return missed;
+    if (contact != CONTACT_PARRIED)
+        return contact;
     path_set_speed(obj, FIXED(3));
     PLAY(obj, BOO_IS_HIT);
-    obj->motionLeft = missed;
+    obj->motionLeft = 0;
     return CONTACT_PARRIED;
 }
 

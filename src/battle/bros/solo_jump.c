@@ -115,7 +115,7 @@ void mario_jump_fly(struct Actor *self)
     pressStart -= perFrame * 8;
     pressEnd = perFrame * 4 + pathEnd;
     if (mario->progress < pressEnd)
-        mario->flags.absTarget = 0;
+        mario->flags.arrived = 0;
     PRESS_ALONE(mario, A_BUTTON, pressStart, pressEnd);
     ON_GOOD_PRESS(mario, pathEnd, pressEnd, mario_jump_good_hit)
     x = pressStart;
@@ -152,7 +152,7 @@ void mario_jump_fly(struct Actor *self)
                             HIT_MARIO | HIT_JUMP | HIT_SOLO | HIT_STEP(0) | HIT_AS_JUMP | HIT_REACHES |
                                 HIT_LANDS_ON | HIT_POPUP_ON_BODY);
     mario->count++;
-    if (result == 1)
+    if (result == ATTACK_ON_SPIKES)
         hero_start_return(mario);
     else
         self->state = mario_jump_weak_pause;
@@ -169,7 +169,7 @@ void mario_jump_weak_pause(struct Actor *self)
         {
             mario->motionStart = PATH_END;
             mario->progress = 0;
-            mario->flags.absTarget = 0;
+            mario->flags.arrived = 0;
         }
         self->state = mario_jump_weak_bounce;
     }
@@ -248,7 +248,7 @@ void mario_jump_good_hit(struct Actor *self)
                             HIT_MARIO | HIT_JUMP | HIT_SOLO | HIT_STEP(1) | HIT_AS_JUMP | HIT_REACHES |
                                 HIT_LANDS_ON | HIT_POPUP_ON_BODY);
     mario->count++;
-    if (result == 1)
+    if (result == ATTACK_ON_SPIKES)
         hero_start_return(mario);
     else
         self->state = mario_jump_good_pause;
@@ -444,7 +444,7 @@ void luigi_jump_fly(struct Actor *self)
     pressStart -= perFrame * 8;
     pressEnd = perFrame * 4 + pathEnd;
     if (luigi->progress < pressEnd)
-        luigi->flags.absTarget = 0;
+        luigi->flags.arrived = 0;
     PRESS_ALONE(luigi, B_BUTTON, pressStart, pressEnd);
     ON_GOOD_PRESS(luigi, pathEnd, pressEnd, luigi_jump_good_hit)
     if (arc_top_reached(luigi) && ACTOR_ACTIVE(luigi))
@@ -472,7 +472,7 @@ void luigi_jump_fly(struct Actor *self)
                             HIT_LUIGI | HIT_JUMP | HIT_SOLO | HIT_STEP(0) | HIT_AS_JUMP | HIT_REACHES |
                                 HIT_LANDS_ON | HIT_POPUP_ON_BODY);
     luigi->count++;
-    if (result == 1)
+    if (result == ATTACK_ON_SPIKES)
         hero_start_return(luigi);
     else
         self->state = luigi_jump_weak_pause;
@@ -489,7 +489,7 @@ void luigi_jump_weak_pause(struct Actor *self)
         {
             luigi->motionStart = PATH_END;
             luigi->progress = 0;
-            luigi->flags.absTarget = 0;
+            luigi->flags.arrived = 0;
         }
         self->state = luigi_jump_weak_bounce;
     }
@@ -566,7 +566,7 @@ void luigi_jump_good_hit(struct Actor *self)
                             HIT_LUIGI | HIT_JUMP | HIT_SOLO | HIT_STEP(1) | HIT_AS_JUMP | HIT_REACHES |
                                 HIT_LANDS_ON | HIT_POPUP_ON_BODY);
     luigi->count++;
-    if (result == 1)
+    if (result == ATTACK_ON_SPIKES)
         hero_start_return(luigi);
     else
         self->state = luigi_jump_good_pause;

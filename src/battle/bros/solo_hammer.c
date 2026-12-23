@@ -93,7 +93,7 @@ void mario_hammer_wait_press(struct Actor *self)
     pressStart = 0;
     path_advance_flagged(mario);
     if (mario->progress < pressEnd)
-        mario->flags.absTarget = 0;
+        mario->flags.arrived = 0;
     PRESS_ALONE(mario, A_BUTTON, pressStart, pressEnd);
     ON_GOOD_PRESS(mario, pressStart, pressEnd, mario_hammer_good_swing)
     if (!mario->flags.arrived)
@@ -312,7 +312,7 @@ void luigi_hammer_wait_press(struct Actor *self)
     pressStart = 0;
     path_advance_flagged(luigi);
     if (luigi->progress < pressEnd)
-        luigi->flags.absTarget = 0;
+        luigi->flags.arrived = 0;
     PRESS_ALONE(luigi, B_BUTTON, pressStart, pressEnd);
     ON_GOOD_PRESS(luigi, pressStart, pressEnd, luigi_hammer_good_swing)
     if (!luigi->flags.arrived)

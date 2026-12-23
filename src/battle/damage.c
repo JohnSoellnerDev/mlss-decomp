@@ -27,17 +27,17 @@
 #include "system/sound.h"
 
 /* A battler's stache as 8.8 fixed point */
-static inline s32 strength_8_8(struct ActorPart *p)
+static inline s32 stache_8_8(struct ActorPart *p)
 {
     return p->stache << 8;
 }
 
 /* An enemy that avoided the hammer or the hand jumps back, up and away with the same speed */
-#define SPRING_BACK(actor, speed) \
-    do                            \
-    {                             \
-        (actor)->u.dx = speed;    \
-        (actor)->dh = -(speed);   \
+#define JUMP_AWAY(actor, speed) \
+    do                          \
+    {                           \
+        (actor)->u.dx = speed;  \
+        (actor)->dh = -(speed); \
     } while (0)
 
 /* The chance of a lucky hit stays from `lowest` to `highest`; `cap` is what it gets above that. */
@@ -50,8 +50,7 @@ static inline s32 strength_8_8(struct ActorPart *p)
     }
 
 /* A bro's attack hits a battler: takes the damage off its HP, shows the number and gives it the statuses of
- * the hit (the HIT_ bits). Returns 0 when it was hit, -1 when that beat it, and 1 or 2 when it avoided or
- * blocked it (1: a jump landed on spikes). */
+ * the hit (the HIT_ bits). Returns an enum AttackResult. */
 s32 bro_attack_hit(struct Actor *actor, struct Actor *target, s32 unusedX, s32 unusedZ, s32 hit)
 {
     struct ActorPart *attacker;
@@ -73,7 +72,7 @@ s32 bro_attack_hit(struct Actor *actor, struct Actor *target, s32 unusedX, s32 u
     victim = target->part;
     gWorld->hitFlags.fixedDamage = 0;
     if (victim->body.mode.side != SIDE_HERO && victim->body.mode.side != SIDE_ENEMY)
-        return -1;
+        return ATTACK_BEATS;
     if (target->sprite == 0)
         target = &target->part->body;
     gWorld->hitFlags.landedOn = (hit & HIT_LANDS_ON) != 0;
@@ -85,7 +84,7 @@ s32 bro_attack_hit(struct Actor *actor, struct Actor *target, s32 unusedX, s32 u
         const struct Attack *attack = target->attack;
 
         if (attack != NULL && (hit & HIT_WEAPON) == HIT_JUMP && (attack->openFlags & ATTACK_OPEN) == 0)
-            return 2;
+            return ATTACK_AVOIDED;
     }
     if (&victim->body == target && victim->body.mode.side == SIDE_ENEMY)
     {
@@ -125,12 +124,12 @@ s32 bro_attack_hit(struct Actor *actor, struct Actor *target, s32 unusedX, s32 u
                     if (HIT_GET_STEP(hit) == 1)
                     {
                         target->timer = 5;
-                        SPRING_BACK(target, FIXED(1.4));
+                        JUMP_AWAY(target, FIXED(1.4));
                     }
                     else
                     {
                         target->timer = 2;
-                        SPRING_BACK(target, ONE_PIXEL);
+                        JUMP_AWAY(target, ONE_PIXEL);
                     }
                     code |= 4;
                 }
@@ -145,7 +144,7 @@ s32 bro_attack_hit(struct Actor *actor, struct Actor *target, s32 unusedX, s32 u
         if (code > 0)
         {
             gWorld->hitFlags.fixedDamage = 0;
-            return code == 1 ? 1 : 2;
+            return code == REACTION_AVOID ? ATTACK_ON_SPIKES : ATTACK_AVOIDED;
         }
     }
 
@@ -235,7 +234,7 @@ s32 bro_attack_hit(struct Actor *actor, struct Actor *target, s32 unusedX, s32 u
             targetLevel = victim->level << 8;
             template = (void *)&victim->stache; /* only the registers need this variable */
             targetStache = *(s16 *)template << 8;
-            ownStache = strength_8_8(attacker);
+            ownStache = stache_8_8(attacker);
             if (targetLevel == FIXED(LEVEL_MAX))
             {
                 luckPct = 0;
@@ -319,9 +318,9 @@ s32 bro_attack_hit(struct Actor *actor, struct Actor *target, s32 unusedX, s32 u
     {
         enemy_defeat(&victim->body);
         victim->status = 0;
-        return -1;
+        return ATTACK_BEATS;
     }
-    return 0;
+    return ATTACK_HITS;
 }
 
 /* An enemy's attack hits a battler, for 0.4 of its power less 0.2 of his DEF, at least 1. `face` says

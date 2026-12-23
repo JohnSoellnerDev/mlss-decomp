@@ -258,7 +258,7 @@ s32 virus_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
 {
     u32 contact = enemy_hit_by_hammer(obj, partner, face);
 
-    if (contact != 0)
+    if (contact != CONTACT_PARRIED)
         return contact;
     PLAY(obj, VIRUS_IS_HURT);
     obj->motionLeft = 0;

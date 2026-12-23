@@ -212,7 +212,7 @@ s32 chuck_guy_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 face)
 {
     u32 contact = enemy_hit_by_jump(obj, partner, face);
 
-    if (contact != 0)
+    if (contact != CONTACT_PARRIED)
         return contact;
     obj->state = chuck_guy_ram_stop;
     return CONTACT_PARRIED;

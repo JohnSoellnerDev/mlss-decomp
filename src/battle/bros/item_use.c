@@ -5,6 +5,7 @@
 #include "battle/actor.h"
 #include "battle/battle_draw.h"
 #include "battle/battle_engine.h"
+#include "battle/battle_setup.h"
 #include "battle/battle_sprites.h"
 #include "battle/bros/body_steps.h"
 #include "battle/bros/hero_moves.h"
@@ -111,10 +112,6 @@ static inline void food_jump_to(struct Actor *food, struct Actor *eater, struct 
     }                                        \
     else if (ACTOR_ACTIVE(food))             \
     food_jump_to(food, eater, eater)
-
-/* Where a bro stands next to the one who is down, and where it stands else: `bro` tells whose place it is. */
-#define BRO_PLACE_X(isMario) ((isMario) ? 54 : 40)
-#define BRO_PLACE_Y(isMario) ((isMario) ? 92 : 124)
 
 u32 item_use_start(struct Actor *self)
 {
@@ -407,9 +404,9 @@ void revive_jump_home(struct Actor *self)
     {
         play_sound(SE_BRO_JUMP, -1);
         BRO_PLAY(self, KO_JUMP_HOME, SPRITE_LUIGI_KO);
-        self->posX = (self == mario) ? PIXELS(BRO_PLACE_X(0)) : PIXELS(BRO_PLACE_X(1));
+        self->posX = (self == mario) ? PIXELS(BRO_PLACE_X(false)) : PIXELS(BRO_PLACE_X(true));
         self->baseX = self->posX;
-        self->posY = (self == mario) ? PIXELS(BRO_PLACE_Y(0)) : PIXELS(BRO_PLACE_Y(1));
+        self->posY = (self == mario) ? PIXELS(BRO_PLACE_Y(false)) : PIXELS(BRO_PLACE_Y(true));
         self->baseY = self->posY;
         path_set_end(self, BRO_PLACE_X(self == mario), BRO_PLACE_Y(self == mario), 0, FIXED(1));
         path_set_jump(self, PIXELS(4), 40);

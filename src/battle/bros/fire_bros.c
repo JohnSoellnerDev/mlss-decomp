@@ -193,7 +193,7 @@ void fire_bros_load(struct Actor *self)
     path_advance_flagged(mario);
 
     if (mario->progress < pressEnd)
-        mario->flags.absTarget = 0;
+        mario->flags.arrived = 0;
 
     if (TIMING_RESULT(mario) == TIMING_PENDING)
     {
@@ -434,7 +434,7 @@ void fire_bros_strike(struct Actor *self)
     pressEnd -= perFrame * 9;
 
     if (mario->child->progress < pressEnd)
-        mario->child->flags.absTarget = 0;
+        mario->child->flags.arrived = 0;
 
     if (TIMING_RESULT(mario->child) == TIMING_PENDING)
     {
@@ -625,7 +625,7 @@ void fire_bros_ball_fly(struct Actor *self)
         pressEnd = perFrame * 9;
 
         if (mario->progress < pressEnd)
-            mario->flags.absTarget = 0;
+            mario->flags.arrived = 0;
 
         if (TIMING_RESULT(mario) == TIMING_PENDING)
         {
@@ -831,7 +831,7 @@ void fire_adv_strike(struct Actor *self)
     pressEnd -= perFrame * 9;
 
     if (mario->child->progress < pressEnd)
-        mario->child->flags.absTarget = 0;
+        mario->child->flags.arrived = 0;
 
     if (TIMING_RESULT(mario->child) == TIMING_PENDING)
     {

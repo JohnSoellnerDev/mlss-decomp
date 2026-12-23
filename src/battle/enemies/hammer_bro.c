@@ -132,13 +132,13 @@ void hammer_bro_throw_end(struct Actor *obj)
 
 s32 hammer_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    u32 missed = hammer_contact_check(obj, partner, face);
+    u32 contact = hammer_contact_check(obj, partner, face);
 
-    if (missed == CONTACT_PARRIED)
+    if (contact == CONTACT_PARRIED)
     {
         KNOCK_BACK_SHOT(obj, hammer_deflected);
     }
-    return missed;
+    return contact;
 }
 
 u32 hammer_bro_jump_throw(struct Actor *obj)

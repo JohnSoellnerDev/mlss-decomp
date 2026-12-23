@@ -269,13 +269,13 @@ s32 contact_no_reaction(struct Actor *obj, struct Actor *partner, s32 face)
 /* A hammer hits him: he goes on in his hurt pose, faster. */
 s32 limbo_bro_ram_on_hammer(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    s32 missed = enemy_hit_by_hammer(obj, partner, face);
+    s32 contact = enemy_hit_by_hammer(obj, partner, face);
 
-    if (missed != 0)
-        return missed;
+    if (contact != CONTACT_PARRIED)
+        return contact;
     path_set_speed(obj, FIXED(3));
     PLAY(obj, LIMBO_BRO_IS_HIT);
-    obj->motionLeft = missed;
+    obj->motionLeft = 0;
     return CONTACT_PARRIED;
 }
 

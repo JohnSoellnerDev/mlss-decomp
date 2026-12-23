@@ -316,7 +316,7 @@ void knockback_bros_flatten(struct Actor *self)
     if (gWorld->mode.advance != ADVANCE_NONE)
     {
         if (mario->progress < end)
-            mario->flags.absTarget = 0;
+            mario->flags.arrived = 0;
 
         if (TIMING_RESULT(mario) == TIMING_PENDING)
         {
@@ -925,7 +925,7 @@ void knockback_adv_bat_back(struct Actor *self)
     pathEnd = PATH_END;
 
     if (mario->progress < pressEnd)
-        mario->flags.absTarget = 0;
+        mario->flags.arrived = 0;
 
     if ((TIMING_RESULT(mario) & 0xF) == 0)
     {

@@ -178,12 +178,12 @@ u32 cmd_slot_spawn_effect(void *unused0, void *unused1, s32 *args)
 u32 cmd_slot_replace_beaten(void *script, void *rec, s32 *args)
 {
     struct ActorPart *slot = gWorld->slots[args[0]];
-    const struct MotionEntry *place;
+    const struct BattlePlace *place;
 
     battle_count_beaten(slot);
     place = &gBattleLayouts[gWorld->pickedBattle->layout][args[0]];
     place_part_in_slot(args[0], gWorld->pickedBattle->enemies[args[0]].id, place->x, place->y, place->z,
-                       place->flag, 0);
+                       place->flipX, 0);
     load_slot_effects(args[0]);
     sprite_show(slot->body.sprite);
     return 1;

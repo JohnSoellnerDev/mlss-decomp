@@ -848,10 +848,10 @@ void popple_throw_recover(struct Actor *obj)
 
 s32 popple_blows_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    u32 missed = enemy_hit_by_hammer(obj, partner, face);
+    u32 contact = enemy_hit_by_hammer(obj, partner, face);
 
-    if (missed != 0)
-        return missed;
+    if (contact != CONTACT_PARRIED)
+        return contact;
     PLAY(obj, POPPLE_WALKS_HOME);
     WALK_TO(obj, obj->part->homeX, obj->part->homeY, obj->part->homeZ, FIXED(1.5));
     obj->state = popple_blows_end;
@@ -910,10 +910,10 @@ void popple_blows_start(struct Actor *obj)
 
 s32 popple_dash_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    u32 missed = enemy_hit_by_hammer(obj, partner, face);
+    u32 contact = enemy_hit_by_hammer(obj, partner, face);
 
-    if (missed != 0)
-        return missed;
+    if (contact != CONTACT_PARRIED)
+        return contact;
     sound_stop_song(SE_ENEMY_SCURRY);
     WALK_TO(obj, obj->part->homeX, obj->part->homeY, obj->part->homeZ, FIXED(2.5));
     obj->state = popple_dash_home;
@@ -996,10 +996,10 @@ void egg_hatch_choose_hero(struct Actor *obj)
 s32 egg_roll_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
 {
     struct ActorPart *home;
-    u32 missed = hammer_contact_check(obj, partner, face);
+    u32 contact = hammer_contact_check(obj, partner, face);
 
-    if (missed != CONTACT_PARRIED)
-        return missed;
+    if (contact != CONTACT_PARRIED)
+        return contact;
     contact_list_remove(obj);
     obj->u.dx = TO_PIXELS(obj->posX);
     obj->dy = TO_PIXELS(obj->posY);
@@ -1293,13 +1293,13 @@ void popple_dash_arrive(struct Actor *obj)
 
 s32 egg_hatch_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    u32 missed = jump_contact_check(obj, partner, face);
+    u32 contact = jump_contact_check(obj, partner, face);
 
-    if (missed != CONTACT_PARRIED)
-        return missed;
+    if (contact != CONTACT_PARRIED)
+        return contact;
     sound_stop_song(SE_DIVE);
     PLAY_SPRITE(obj, EGG_BOB_OMB_BURSTS, SPRITE_EGG_BOB_OMB);
-    obj->motionLeft = missed;
+    obj->motionLeft = 0;
     obj->state = egg_hatch_explode;
     play_sound(SE_BUMP, -1);
     return CONTACT_PARRIED;
@@ -1385,10 +1385,10 @@ void egg_hatch_explode(struct Actor *obj)
 
 s32 birdo_inhale_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    u32 missed = enemy_hit_by_hammer(obj, partner, face);
+    u32 contact = enemy_hit_by_hammer(obj, partner, face);
 
-    if (missed != 0)
-        return missed;
+    if (contact != CONTACT_PARRIED)
+        return contact;
     sound_stop_song(SE_BIRDO_INHALE);
     PLAY(obj, BIRDO_IS_HIT);
     obj->targetX = 60; /* a wait, probably: birdo_inhale_hit_wait counts timer */

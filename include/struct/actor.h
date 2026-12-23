@@ -834,8 +834,8 @@ struct Actor
     {
         /* next object on the world's active list (gWorld->objs, contact_list_add_enemy) */
         struct Actor *activeNext;
-        /* hero bodies: the sprite they carry */
-        struct Sprite *heroNode;
+        /* the bros' hand attacks: the flame or spark over the hand (solo_hand.c) */
+        struct Sprite *handLight;
         /* Cackletta's holes: where they fly (enum HoleSpotByte) */
         const u8 *holeSpot;
         /* pool objects (actor_spawn): the first OAM node draw_nodes_step fills for it */

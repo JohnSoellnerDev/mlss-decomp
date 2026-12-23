@@ -70,11 +70,11 @@ void sworm_ambush_burst_out(struct Actor *obj)
 s32 sworm_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 face)
 {
     struct Actor *link = &obj->part->body;
-    u32 missed = enemy_hit_by_jump(link, partner, face);
+    u32 contact = enemy_hit_by_jump(link, partner, face);
 
-    if (missed == 0)
+    if (contact == CONTACT_PARRIED)
         sworm_retreat(link);
-    return missed;
+    return contact;
 }
 
 /* It digs itself in and shoots out of the ground under the hero. */

@@ -1,5 +1,5 @@
 /* The solo hand attacks (gMarioSoloAttacks[2], gLuigiSoloAttacks[2]): Mario's Firebrand and Luigi's
- * Thunderhand. The flame or spark charges over the hero's hand (Actor.link.heroNode); a press once it is full
+ * Thunderhand. The flame or spark charges over the hero's hand (Actor.link.handLight); a press once it is full
  * makes a strong hit. */
 
 #include "global.h"
@@ -66,7 +66,7 @@ void mario_hand_raise(struct Actor *self)
     {
         play_sound(SE_HAND_CHARGE, -1);
         HERO_PLAY_ONCE(mario, HAND_RAISE, SPRITE_MARIO_HAND);
-        mario->link.heroNode = sprite_create(SPRITE_FLAME, HAND_LIGHT_GROW, 2, 1);
+        mario->link.handLight = sprite_create(SPRITE_FLAME, HAND_LIGHT_GROW, 2, 1);
         HERO_START_PATH(mario, 70);
         SET_TIMING_RESULT(mario, TIMING_PENDING);
         self->state = mario_hand_charge;
@@ -86,19 +86,19 @@ void mario_hand_charge(struct Actor *self)
     pressEnd = PATH_END;
     pressStart = 0;
     path_advance_flagged(mario);
-    node = mario->link.heroNode;
+    node = mario->link.handLight;
     sprite_show(node);
     node->x = mario->sprite->x + 20;
     node->y = mario->sprite->y - 14;
     node->depth = mario->sprite->depth - 1;
     if (mario->progress < pressEnd)
-        mario->flags.absTarget = 0;
+        mario->flags.arrived = 0;
     PRESS_ALONE(mario, A_BUTTON, pressStart, pressEnd);
     ON_GOOD_PRESS(mario, pressStart, pressEnd, mario_hand_weak_throw)
     if (!mario->flags.arrived)
         return;
     play_sound(SE_HAND_FULL, -1);
-    spr = mario->link.heroNode;
+    spr = mario->link.handLight;
     sprite_set_anim(spr, HAND_LIGHT_FULL, -1, NULL, 0);
     spr->flags.mode = ANIM_LOOP;
     HERO_START_PATH(mario, 120);
@@ -118,13 +118,13 @@ void mario_hand_charged(struct Actor *self)
     pressEnd = PATH_END;
     pressStart = 0;
     path_advance_flagged(mario);
-    node = mario->link.heroNode;
+    node = mario->link.handLight;
     sprite_show(node);
     node->x = mario->sprite->x + 20;
     node->y = mario->sprite->y - 14;
     node->depth = mario->sprite->depth - 1;
     if (mario->progress < pressEnd)
-        mario->flags.absTarget = 0;
+        mario->flags.arrived = 0;
     PRESS_ALONE(mario, A_BUTTON, pressStart, pressEnd);
     ON_GOOD_PRESS(mario, pressStart, pressEnd, mario_hand_good_throw)
     if (mario->flags.arrived)
@@ -136,8 +136,8 @@ void mario_hand_weak_throw(struct Actor *self)
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
     play_sound(SE_SHOT_BURST, -1);
-    hidden_sprite_release(mario->link.heroNode);
-    mario->link.heroNode = NULL;
+    hidden_sprite_release(mario->link.handLight);
+    mario->link.handLight = NULL;
     HERO_PLAY_ONCE(mario, HAND_FAIL, SPRITE_MARIO_HAND);
     HERO_START_PATH(mario, 2);
     self->state = mario_hand_weak_hit;
@@ -184,8 +184,8 @@ void mario_hand_good_throw(struct Actor *self)
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
     play_sound(SE_FIRE_BALL, -1);
-    hidden_sprite_release(mario->link.heroNode);
-    mario->link.heroNode = NULL;
+    hidden_sprite_release(mario->link.handLight);
+    mario->link.handLight = NULL;
     HERO_PLAY_ONCE(mario, HAND_THROW, SPRITE_MARIO_HAND);
     HERO_START_PATH(mario, 2);
     self->state = mario_hand_good_hit;
@@ -299,7 +299,7 @@ void luigi_hand_raise(struct Actor *self)
     {
         play_sound(SE_THUNDER_SPARK, -1);
         HERO_PLAY_ONCE(luigi, HAND_RAISE, SPRITE_LUIGI_HAND);
-        luigi->link.heroNode = sprite_create(SPRITE_SPARK, HAND_LIGHT_GROW, 2, 1);
+        luigi->link.handLight = sprite_create(SPRITE_SPARK, HAND_LIGHT_GROW, 2, 1);
         HERO_START_PATH(luigi, 82);
         SET_TIMING_RESULT(luigi, TIMING_PENDING);
         self->state = luigi_hand_charge;
@@ -318,19 +318,19 @@ void luigi_hand_charge(struct Actor *self)
     pressEnd = PATH_END;
     pressStart = 0;
     path_advance_flagged(luigi);
-    node = luigi->link.heroNode;
+    node = luigi->link.handLight;
     sprite_show(node);
     node->x = luigi->sprite->x + 20;
     node->y = luigi->sprite->y - 14;
     node->depth = luigi->sprite->depth - 1;
     if (luigi->progress < pressEnd)
-        luigi->flags.absTarget = 0;
+        luigi->flags.arrived = 0;
     PRESS_ALONE(luigi, B_BUTTON, pressStart, pressEnd);
     ON_GOOD_PRESS(luigi, pressStart, pressEnd, luigi_hand_weak_throw)
     if (!luigi->flags.arrived)
         return;
     play_sound(SE_THUNDER_READY, -1);
-    rec = luigi->link.heroNode;
+    rec = luigi->link.handLight;
 
     sprite_set_anim(rec, HAND_LIGHT_FULL, -1, NULL, 0);
     rec->flags.mode = ANIM_LOOP;
@@ -350,13 +350,13 @@ void luigi_hand_charged(struct Actor *self)
     pressEnd = PATH_END;
     pressStart = 0;
     path_advance_flagged(luigi);
-    node = luigi->link.heroNode;
+    node = luigi->link.handLight;
     sprite_show(node);
     node->x = luigi->sprite->x + 20;
     node->y = luigi->sprite->y - 14;
     node->depth = luigi->sprite->depth - 1;
     if (luigi->progress < pressEnd)
-        luigi->flags.absTarget = 0;
+        luigi->flags.arrived = 0;
     PRESS_ALONE(luigi, B_BUTTON, pressStart, pressEnd);
     ON_GOOD_PRESS(luigi, pressStart, pressEnd, luigi_hand_good_throw)
     if (luigi->flags.arrived)
@@ -370,8 +370,8 @@ void luigi_hand_weak_throw(struct Actor *self)
     sound_stop_song(SE_THUNDER_SPARK);
     sound_stop_song(SE_THUNDER_READY);
     play_sound(SE_THUNDER_BOLT, -1);
-    hidden_sprite_release(luigi->link.heroNode);
-    luigi->link.heroNode = NULL;
+    hidden_sprite_release(luigi->link.handLight);
+    luigi->link.handLight = NULL;
     HERO_PLAY_ONCE(luigi, HAND_FAIL, SPRITE_LUIGI_HAND);
     HERO_START_PATH(luigi, 8);
     self->state = luigi_hand_weak_hit;
@@ -419,8 +419,8 @@ void luigi_hand_good_throw(struct Actor *self)
 
     sound_stop_song(SE_THUNDER_READY);
     play_sound(SE_THUNDER_THROW, -1);
-    hidden_sprite_release(luigi->link.heroNode);
-    luigi->link.heroNode = NULL;
+    hidden_sprite_release(luigi->link.handLight);
+    luigi->link.handLight = NULL;
     HERO_PLAY_ONCE(luigi, HAND_THROW, SPRITE_LUIGI_HAND);
     HERO_START_PATH(luigi, 1);
     self->state = luigi_hand_good_hit;

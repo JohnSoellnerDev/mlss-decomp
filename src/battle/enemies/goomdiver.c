@@ -235,11 +235,11 @@ void goomdiver_swim_start(struct Actor *obj)
 
 s32 goomdiver_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    u32 missed = hammer_contact_check(obj, partner, face);
+    u32 contact = hammer_contact_check(obj, partner, face);
     struct Actor *target;
 
-    if (missed != CONTACT_PARRIED)
-        return missed;
+    if (contact != CONTACT_PARRIED)
+        return contact;
     heap_delete(gActorSplinePath);
     target = obj->target;
     bro_attack_hit(target, obj, TO_PIXELS(obj->posX), TO_PIXELS(obj->posZ),

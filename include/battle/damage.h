@@ -59,6 +59,15 @@ enum HitPopup
     POPUP_POISON = 4
 };
 
+/* What bro_attack_hit returns */
+enum AttackResult
+{
+    ATTACK_BEATS = -1, /* the target has no HP left */
+    ATTACK_HITS = 0,
+    ATTACK_ON_SPIKES = 1, /* the jump landed on spikes */
+    ATTACK_AVOIDED = 2 /* or blocked */
+};
+
 s32 bro_attack_hit(struct Actor *actor, struct Actor *target, s32 unusedX, s32 unusedZ, s32 hit);
 s32 enemy_attack_hit(struct Actor *enemy, struct Actor *target, s32 face);
 u32 poison_hurt(struct Actor *actor);

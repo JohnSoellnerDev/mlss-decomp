@@ -158,7 +158,7 @@ void thunder_bros_charge(struct Actor *self)
     }
 
     if (TIMING_RESULT(luigi) == TIMING_MISSED)
-        luigi->flags.absTarget = 1;
+        luigi->flags.arrived = 1;
 
     if (!luigi->flags.arrived)
         return;
@@ -299,7 +299,7 @@ void thunder_bros_mario_fall(struct Actor *self)
         pressEnd -= perFrame * 14;
 
         if (actor_progress(luigi) < pressEnd)
-            luigi->flags.absTarget = 0;
+            luigi->flags.arrived = 0;
 
         if (TIMING_RESULT(luigi) == TIMING_PENDING)
         {
@@ -667,7 +667,7 @@ void thunder_adv_wait_mario(struct Actor *self)
         {
             luigi->motionStart = DIV(PATH_END, 32);
             luigi->progress = 0; /* 0 */
-            luigi->flags.absTarget = 0;
+            luigi->flags.arrived = 0;
         }
         HERO_PLAY_ONCE(mario, HAMMER_RAISE, SPRITE_MARIO_HAMMER);
         SET_TIMING_RESULT(luigi, TIMING_PENDING);

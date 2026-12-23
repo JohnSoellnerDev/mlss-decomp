@@ -6,11 +6,11 @@
 struct Actor;
 struct ActorPart;
 
-/* What a battler's sprite needs: gPartSetupB (Mario), gPartSetupA (Luigi) or an enemy template's */
+/* What a battler's sprite needs: gMarioSetup, gLuigiSetup or an enemy template's */
 struct PartSetup
 {
     u16 spriteId; /* for hidden_sprite_set_id; 0: no sprite of its own */
-    u16 tileBlockList; /* its list in the tile-block list table (load_effect_sprites) */
+    u16 defeatEffect; /* the effect when it is defeated, 0: none */
     s8 ofsX; /* copied to the body's ofsX/Y/Z: the point others aim at, in pixels */
     s8 ofsY;
     s8 ofsZ;
@@ -126,8 +126,8 @@ struct PartTemplate
     u16 dropItem1 : 11;
 };
 
-extern struct PartSetup gPartSetupB;
-extern struct PartSetup gPartSetupA;
+extern struct PartSetup gMarioSetup;
+extern struct PartSetup gLuigiSetup;
 extern const struct PartTemplate gPartTemplates[];
 
 #endif /* GUARD_STRUCT_PART_TEMPLATE_H */

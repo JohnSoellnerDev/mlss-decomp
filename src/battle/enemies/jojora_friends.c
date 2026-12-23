@@ -514,10 +514,10 @@ void jojora_freeze_arrive(struct Actor *obj)
 
 s32 sister_roll_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    u32 missed = hammer_contact_check(obj, partner, face);
+    u32 contact = hammer_contact_check(obj, partner, face);
 
-    if (missed != CONTACT_PARRIED)
-        return missed;
+    if (contact != CONTACT_PARRIED)
+        return contact;
     obj->state = sister_roll_knocked_back;
     sound_stop_song(SE_ENEMY_CHARGE);
     play_sound(SE_BLAST, -1);

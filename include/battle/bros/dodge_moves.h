@@ -251,7 +251,7 @@
         {                                                             \
             if (bro->part->gearEffect[2] == GEAR_EFFECT_HAMMER_GRIP)  \
             {                                                         \
-                if (gWorld->busyKinds == 1)                           \
+                if (gWorld->busyKinds == SIDE_BIT(SIDE_NONE))         \
                 {                                                     \
                     PLAY_ONCE(bro, HAMMER_POSE_DOWN);                 \
                     bro->sprite->animSpeed = DIV(192, speed);         \

@@ -8,6 +8,7 @@
 #include "battle/battle_draw.h"
 #include "battle/battle_engine.h"
 #include "battle/battle_map.h"
+#include "battle/battle_setup.h"
 #include "battle/battle_sprites.h"
 #include "battle/damage.h"
 #include "battle/enemies/shot.h"
@@ -350,13 +351,13 @@ void trunkle_inhale_add_item(struct Actor *obj)
     {
     case 0:
     case 1:
-        rowX = PIXELS(54);
-        rowY = PIXELS(92);
+        rowX = PIXELS(BRO_PLACE_X(true));
+        rowY = PIXELS(BRO_PLACE_Y(true));
         break;
     case 2:
     case 3:
-        rowX = PIXELS(40);
-        rowY = PIXELS(124);
+        rowX = PIXELS(BRO_PLACE_X(false));
+        rowY = PIXELS(BRO_PLACE_Y(false));
         break;
     default:
         rowX = PIXELS(48);
@@ -817,10 +818,10 @@ void trunkle_shot_1_cross(struct Actor *obj)
 
 s32 trunkle_shot_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
 {
-    u32 missed = hammer_contact_check(obj, partner, face);
+    u32 contact = hammer_contact_check(obj, partner, face);
 
-    if (missed != CONTACT_PARRIED)
-        return missed;
+    if (contact != CONTACT_PARRIED)
+        return contact;
     effect_spawn_at(EFFECT_TRUNKLE_FIST_BREAKS, BASE_PX(obj), obj);
     actor_release(obj);
     sound_stop_song(SE_QUAKE);

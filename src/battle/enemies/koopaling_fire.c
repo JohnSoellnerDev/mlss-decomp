@@ -180,16 +180,16 @@ void koopaling_fire_fly(struct Actor *obj)
 
 s32 koopaling_fire_hit_by_hammer(struct Actor *obj, struct Actor *other, s32 face)
 {
-    s32 missed = hammer_contact_check(obj, other, face);
+    s32 contact = hammer_contact_check(obj, other, face);
 
-    if (missed == CONTACT_PARRIED)
+    if (contact == CONTACT_PARRIED)
     {
         effect_spawn_at(EFFECT_SHOT_RETURNED, POS_PX(obj), obj);
         contact_list_remove(obj);
         obj->target = &obj->part->body;
         obj->state = koopaling_fire_turn_back;
     }
-    return missed;
+    return contact;
 }
 
 s32 koopaling_fire_touch(struct Actor *obj, struct Actor *partner, s32 face)

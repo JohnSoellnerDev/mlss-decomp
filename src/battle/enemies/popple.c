@@ -212,26 +212,26 @@ s32 popple_steal_touch(struct Actor *obj, struct Actor *hit, s32 face)
     u32 totalWeight = 0;
     u8 count;
 
-    count = gParty->items[0];
+    count = gParty->items[ITEM_MUSHROOM];
     if (count != 0 && count != ITEM_COUNT_UNUSABLE)
     {
         totalWeight = 70;
         if ((u32)rand_below(totalWeight, mt19937_next()) < 70)
-            item = 0;
+            item = ITEM_MUSHROOM;
     }
-    count = gParty->items[1];
+    count = gParty->items[ITEM_SUPER_MUSHROOM];
     if (count != 0 && count != ITEM_COUNT_UNUSABLE)
     {
         totalWeight += 25;
         if ((u32)rand_below(totalWeight, mt19937_next()) < 25)
-            item = 1;
+            item = ITEM_SUPER_MUSHROOM;
     }
-    count = gParty->items[2];
+    count = gParty->items[ITEM_ULTRA_MUSHROOM];
     if (count != 0 && count != ITEM_COUNT_UNUSABLE)
     {
         totalWeight += 5;
         if ((u32)rand_below(totalWeight, mt19937_next()) < 5)
-            item = 2;
+            item = ITEM_ULTRA_MUSHROOM;
     }
     if (item != -1)
     {
