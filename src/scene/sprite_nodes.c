@@ -111,7 +111,7 @@ void sprite_init_unpack_job(struct Sprite *src)
     job->state = UNPACK_PENDING;
     job->src = src->packedTiles;
     job->dst = src->tiles;
-    job->unkC = 0;
+    job->unused = 0;
 }
 
 /* Frees the drawing routines that sprite_routines_init copied to RAM. */

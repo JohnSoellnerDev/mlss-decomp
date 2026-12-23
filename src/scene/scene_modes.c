@@ -87,7 +87,7 @@ void room_restore_display(struct Room *obj)
     {
         obj->phase = ROOM_ENTER;
         obj->fromSave = 0;
-        obj->unkF8_2 = 0;
+        obj->afterGameOver = 0;
     }
     if (obj->restoresVolume)
     {

@@ -9,7 +9,7 @@ struct UnpackJob
     u32 state; /* UNPACK_* */
     const void *src; /* packed data */
     void *dst; /* where it unpacks to; also the job's key in the queue */
-    u32 unkC;
+    u32 unused;
 };
 
 /* UnpackJob.state */

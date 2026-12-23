@@ -368,7 +368,7 @@ struct UnpackJob *sprite_load_tiles(u32 bank, u32 index, s32 tiles, u8 reuse)
             job->state = UNPACK_PENDING;
             job->src = src;
             job->dst = job + 1;
-            job->unkC = 0;
+            job->unused = 0;
             submit_unpack_job(job);
         }
         else if (reuse == 0)

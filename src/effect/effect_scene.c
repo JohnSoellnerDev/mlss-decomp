@@ -587,8 +587,8 @@ struct RingTest *ring_test_init(struct RingTest *scene, u8 prio, const u8 *tag)
     scene->state = ring_test_state_init(heap_new(sizeof(struct RingTestState), 1, gHeapTagRingTestState, 0));
     scene->camera.x = 0;
     scene->camera.y = 0;
-    scene->unk40 = 0;
-    scene->unk44 = 0;
+    scene->unused = 0;
+    scene->unused2 = 0;
     REG_BUF_BLDCNT = BLDCNT_TGT1_BG_ALL | BLDCNT_TGT1_OBJ | BLDCNT_EFFECT_DARKEN;
     REG_BUF_BLDY = 0x1F;
     return scene;
@@ -949,8 +949,8 @@ void base_obj_init(struct BaseObj *obj)
 #define DROP_BANNER_INIT(banner, first, other)                                                \
     banner->startX = SCREEN_WIDTH / 2 << 8;                                                   \
     banner->floorY = BANNER_Y << 8;                                                           \
-    banner->unk24 = 0;                                                                        \
-    banner->unk28 = 0;                                                                        \
+    banner->unused = 0;                                                                       \
+    banner->unused2 = 0;                                                                      \
     banner->timer = 300;                                                                      \
     banner->state = DROP_BANNER_FALL;                                                         \
     for (i = 0; i < DROP_BANNER_PARTS; i++)                                                   \
@@ -963,7 +963,7 @@ void base_obj_init(struct BaseObj *obj)
         banner->parts[i].y = -(40 << 8);                                                      \
         banner->parts[i].ofsX = 0;                                                            \
         banner->parts[i].ofsY = 0;                                                            \
-        banner->parts[i].unkC = 0;                                                            \
+        banner->parts[i].speedX = 0;                                                          \
         banner->parts[i].speedY = 0;                                                          \
         DROP_BANNER_PLACE_PART(banner->parts[i]);                                             \
     }

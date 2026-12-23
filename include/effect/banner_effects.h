@@ -56,7 +56,7 @@ struct DropBanner
         struct Sprite *sprite;
         s32 x;
         s32 y;
-        s32 unkC;
+        s32 speedX;
         s32 speedY;
         s32 ofsX; /* added on screen */
         s32 ofsY;
@@ -64,8 +64,8 @@ struct DropBanner
 
     s32 startX;
     s32 floorY;
-    s32 unk24;
-    s32 unk28;
+    s32 unused;
+    s32 unused2;
     s32 timer; /* frames to wait after the last bounce */
     s32 state; /* enum DropBannerState */
 };

@@ -21,9 +21,9 @@ struct CartCounter *cart_counter_init(struct CartCounter *counter)
     counter->effect = COUNTER_EFFECT_NONE;
     counter->effectTimer = 0;
     counter->shake = 0;
-    counter->unk2C = 0;
-    counter->unk14 = 0xE800;
-    counter->unk18 = 0x1400;
+    counter->framesShown = 0;
+    counter->x = 0xE800;
+    counter->y = 0x1400;
     counter->firstRecord = 0;
     counter->blinkTimer = 0;
 
@@ -81,7 +81,7 @@ void cart_counter_update(struct CartCounter *counter)
                 counter->blinkTimer = 5;
                 cart_counter_show(counter);
             }
-            counter->unk2C += 1;
+            counter->framesShown += 1;
         }
         break;
     }

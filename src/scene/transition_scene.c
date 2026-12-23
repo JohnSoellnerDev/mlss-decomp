@@ -49,14 +49,14 @@ struct OldCartGame
     u8 filler1CA2[2];
     struct Vec2 scroll; /* BG1's */
     u8 filler1CAC[4];
-    u16 unk1CB0;
-    u8 unk1CB2;
-    u8 unk1CB3;
+    u16 unused;
+    u8 unused2;
+    u8 unused3;
     u16 flags; /* CART_FLAG_JUMP_KEYS: Mario's light moves */
     u8 filler1CB6[2];
     struct OldCartCounter *counter;
     struct OldCartLight *light;
-    u16 unk1CC0;
+    u16 unused4;
     s16 waterLine;           /* scanline; 0: no water */
     u16 waterPalette[0x40];  /* used below the water line: the level's palette at half brightness */
     u16 waveOffsets[0xA0];   /* added to BG1's horizontal scroll, per scanline */
@@ -85,7 +85,7 @@ struct OldCartLine
     u16 scrollX;               /* BG2HOFS */
     u16 scrollY;               /* BG2VOFS */
     u16 blend; /* BLDALPHA: EVA | EVB << 8 */
-    u16 unk6;
+    u16 unused;
 };
 
 #define OLD_CART_LIGHT_ON 1      /* the lines give BG2's scroll and blend */
@@ -104,9 +104,9 @@ struct OldCartLight
     u8 filler516[2];
     s16 wobblePhase; /* gCosineTable index, +12 a frame from 1 until it passes 0xFF; 0: no wobble */
     u8 filler51A[2];
-    s16 unk51C; /* copy of wobbleY */
+    s16 lastWobbleY; /* copy of wobbleY */
     u8 filler51E[2];
-    u16 unk520;
+    u16 unused;
     u8 filler522[2];
     struct Sprite *sprite;
 
@@ -117,7 +117,7 @@ struct OldCartLight
     s32 scale; /* 16.16 */
     s32 targetScale;
     s32 scaleStep;
-    s32 unk53C;
+    s32 unused2;
 };
 
 /* A test for the HBlank interrupt; `!(flags & OLD_CART_LIGHT_ON)` gives other code. */
@@ -205,7 +205,7 @@ struct OldCartTitle
     s32 x; /* of the leftmost part, 8.8 */
     s32 y;
     s32 speed; /* 8.8 px a frame */
-    s32 unk44;
+    s32 speedY;
     s32 accel;
 };
 
@@ -237,7 +237,7 @@ struct OldCartPopBanner
     u16 delay[5];
     s16 shown[5];
     s16 phase[5];
-    s16 unk36;
+    s16 unused;
 };
 
 /* The banner after the last level: its five letters turn into view after a wait. */
@@ -256,7 +256,7 @@ struct OldCartFinalBanner
 struct OldCartEndStep
 {
     struct CartStep base;
-    s32 unk08;
+    s32 unused;
     s32 fade; /* 8.8 */
     s32 timer;
     struct OldCartFinalBanner *banner;
@@ -288,13 +288,13 @@ struct OldCartLight *old_cart_light_init(struct OldCartLight *light)
     light->wobbleX = 0;
     light->wobbleY = 0;
     light->wobblePhase = 0;
-    light->unk51C = 0;
-    light->unk520 = 0;
+    light->lastWobbleY = 0;
+    light->unused = 0;
     light->sprite = NULL;
     light->flags = 0;
     light->radius = 80;
     light->scale = CART_LIGHT_FULL_SCALE;
-    light->unk53C = 0;
+    light->unused2 = 0;
     light->targetScale = light->scale;
 
     lines = light->lines;
@@ -384,7 +384,7 @@ void old_cart_light_follow_mario(struct OldCartLight *light, struct Vec2 *target
         if (light->wobblePhase > 0xFF)
             light->wobblePhase = 0;
         wobble = gCosineTable[(u8)light->wobblePhase] / 64 * 3;
-        light->unk51C = wobble;
+        light->lastWobbleY = wobble;
         light->wobbleY = wobble;
         light->offset.x += light->wobbleX;
         light->offset.y += light->wobbleY;
@@ -735,10 +735,10 @@ struct OldCartGame *old_cart_game_init(struct OldCartGame *game, u8 kind, const 
     game->heroSlowSpeed = gOldCartLevels[game->level].walkSpeed - 100;
     game->startGravity = 0x12;
     game->jumpSpeed = 0x28A;
-    game->unk1CB2 = 0;
-    game->unk1CB3 = 0;
+    game->unused2 = 0;
+    game->unused3 = 0;
     game->light = NULL;
-    game->unk1CC0 = 0;
+    game->unused4 = 0;
     game->mario = NULL;
     game->luigi = NULL;
     game->title = NULL;
@@ -854,7 +854,7 @@ void old_cart_game_load_level(struct OldCartGame *game)
     game->gravity = game->startGravity;
     game->scroll.x = 0;
     game->scroll.y = 0;
-    game->unk1CB0 = 0;
+    game->unused = 0;
     game->waterLine = gOldCartLevels[game->level].waterLine;
 
     spawn = gOldCartLevels[game->level].spawns;
@@ -2435,7 +2435,7 @@ struct OldCartPopBanner *old_cart_pop_banner_init(struct OldCartPopBanner *banne
         banner->phase[i] = 0;
     }
     banner->timer = 150;
-    banner->unk36 = 0;
+    banner->unused = 0;
     return banner;
 }
 
@@ -2464,7 +2464,7 @@ struct OldCartTitle *old_cart_title_init(struct OldCartTitle *banner)
     banner->x = -(32 << 8);
     banner->y = 60 << 8;
     banner->speed = SQRT(banner->accel * (SCREEN_WIDTH << 8));
-    banner->unk44 = 0;
+    banner->speedY = 0;
     for (i = 0; i < 5; i++)
     {
         banner->parts[i] = sprite_new(4, SPRITE_CART_BANNERS, 0, -1, -1, -1, -1);
@@ -2670,7 +2670,7 @@ s32 old_cart_ready_step_run(struct CartReadyStep *step, struct OldCartGame *game
     {
     case READY_START:
         REG_BUF_DISPCNT &= ~DISPCNT_BG2_ON;
-        step->unk08 = 0;
+        step->unused = 0;
         step->base.state++;
         /* fall through */
     case READY_SHOW_TITLE:
@@ -2755,7 +2755,7 @@ struct CartStep *old_cart_next_step_init(struct CartNextStep *step, struct OldCa
     step->base.state = 0;
     step->base.klass = &gOldCartNextStepClass;
     step->timer = 0;
-    step->unk14 = 0;
+    step->unused = 0;
     step->bars = 0;
     step->marioSign = find_obj(game, CART_OBJ_MARIO_SIGN);
     step->luigiSign = find_obj(game, CART_OBJ_LUIGI_SIGN);
@@ -2925,10 +2925,10 @@ struct CartStep *old_cart_ready_step_init(struct CartReadyStep *step)
 {
     step->base.state = 0;
     step->base.klass = &gOldCartReadyStepClass;
-    step->unk08 = 0;
+    step->unused = 0;
     step->timer = 0;
     step->radius = 126 << 8;
-    step->unk14 = 0;
+    step->unused2 = 0;
     return &step->base;
 }
 
@@ -3323,7 +3323,7 @@ struct CartObj *old_cart_pole_init(struct CartObj *obj, const struct CartSpawn *
     obj->klass = &gOldCartPoleClass;
     obj->u.pole.param = kind;
     obj->u.pole.drift = 0;
-    obj->u.pole.unk4 = 0;
+    obj->u.pole.unused = 0;
     obj->pos.x += ((mt19937_next() & 0x1FF) + 0x200) << 8;
     return obj;
 }
@@ -3591,7 +3591,7 @@ struct CartObj *old_cart_hero_init(struct CartObj *obj, const struct CartSpawn *
     obj->state = HERO_STATE_NONE;
     obj->u.hero.param = 0;
     obj->u.hero.flags = flags;
-    obj->u.hero.unkC = 0;
+    obj->u.hero.unused = 0;
     obj->u.hero.child = NULL;
     obj->u.hero.floorY = 0;
     cart_obj_create_sprite(obj, 0);

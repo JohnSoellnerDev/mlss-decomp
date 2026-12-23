@@ -513,7 +513,7 @@ u8 field_map_aim_camera(struct FieldMap *map, s16 x, s16 y)
     {                                       \
         gTileUnpackJob.src = source;        \
         gTileUnpackJob.dst = dest;          \
-        gTileUnpackJob.unkC = 0;            \
+        gTileUnpackJob.unused = 0;          \
         submit_unpack_job(&gTileUnpackJob); \
     }
 

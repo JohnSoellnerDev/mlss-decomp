@@ -268,7 +268,7 @@ void room_start_battle_transition(struct Room *room, u32 unused, u32 toBattleArg
     room->inTransition = 1;
     room->transitionTimer = 0;
     room->gfxState = TRANSITION_HIT;
-    room->unk291_3 = 2;
+    room->unusedKind = 2;
     room->transitionToBattle = toBattle;
     room->front->u.bro.busy = room->back->u.bro.busy = 1;
     music_set_volume(0, 0, 0x10);

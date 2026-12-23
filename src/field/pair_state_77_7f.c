@@ -66,7 +66,7 @@ void bros_start_sync(struct Room *room)
     room->back->u.bro.onTileCorners = 1;
     bro_attach_glow(room->back, GLOW_BEHIND);
 
-    room->unk26A_6 = 0;
+    room->syncStays = 0;
     room->timer = 0;
     room->maySwitch = 0;
     room->inAction = 1;
@@ -367,7 +367,7 @@ void bros_step_sync(struct Room *room)
                 sound_stop_song(SOUND_SYNC);
                 break;
             }
-            if (!room->unk26A_6)
+            if (!room->syncStays)
                 room->timer--;
             if (!room->fastMoves && room->timer > 0)
                 break;

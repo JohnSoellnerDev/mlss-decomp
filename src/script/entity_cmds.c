@@ -236,7 +236,7 @@ s8 cmd_set_object_flag(struct ScriptTask *script, struct FieldObj *obj, void *un
         FIELD_OBJ_SET(obj, savedSolidToBros, *args)
         break;
     case 15:
-        FIELD_OBJ_SET(obj, unk20C_4, *args)
+        FIELD_OBJ_SET(obj, turnsToBro, *args)
         break;
     case 16:
         FIELD_OBJ_SET(obj, blockedByOpenTop, *args)
@@ -366,7 +366,7 @@ s8 cmd_entry_set_flag(struct ScriptTask *script, void *unused, u32 *args)
         FIELD_OBJ_SET(obj, activeOffscreen, *args)
         break;
     case 2:
-        FIELD_OBJ_SET(obj, unk20C_4, *args)
+        FIELD_OBJ_SET(obj, turnsToBro, *args)
         break;
     case 3:
     {
@@ -635,9 +635,7 @@ struct SwingToPointCmd
     u32 speed; /* a speed (0: the object's own) or the number of frames */
 };
 
-/* Script command: start moving the entity to a point, keeping its position on args->keptAxis
-   (or not moving on it, when the targets are relative). Speed mode sets the entity's speed first.
-   Returns 0 (and marks the record's move as running) when a move started, 1 when it is already there. */
+// SwingToPointCmd.flags bit 1: the point is not relative
 static inline u8 swing_is_absolute(u32 flags)
 {
     return ((u8)(flags >> 1) ^ 1) & 1;
@@ -814,10 +812,6 @@ s8 cmd_turn_object(struct ScriptTask *script, struct FieldObj *obj, struct Scrip
     return 1;
 }
 
-/* Script command: sets the box the entity wanders in.
- * cmds[0] bit 0: cmds[1..4] (left, top, right, bottom) are 16-px tiles, measured to the tile's
- * centre; bit 1: they are relative to the entity's position (24.8 fixed point, rounded toward 0).
- * Returns 1. */
 #define SET_EDGE(edge, origin, distance)  \
     {                                     \
         s32 distance_ = (distance);       \

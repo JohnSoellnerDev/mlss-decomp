@@ -310,13 +310,13 @@ s8 cmd_branch_if_bros(struct ScriptTask *owner, struct ScriptThread *thread, u32
         }
         break;
     case 10:
-        if (SCRIPT_ROOM(owner)->unkF8_2)
+        if (SCRIPT_ROOM(owner)->afterGameOver)
         {
             thread->pc = *cmds;
         }
         break;
     case 11:
-        if (!SCRIPT_ROOM(owner)->unkF8_2)
+        if (!SCRIPT_ROOM(owner)->afterGameOver)
         {
             thread->pc = *cmds;
         }
@@ -400,11 +400,11 @@ s8 cmd_set_entity_or_room_flag(struct ScriptTask *owner, void *unused, u32 *cmds
     case 2:
     {
         u32 value = *cmds;
-        room->unk20B_5 = value;
+        room->unusedSetting = value;
         break;
     }
     case 3:
-        room->unk26A_6 = *cmds;
+        room->syncStays = *cmds;
         break;
     }
     return 1;
@@ -858,7 +858,7 @@ void field_script_start_object_event(struct FieldScript *script, u8 index, u32 p
     }
     else
     {
-        if (obj->unk20C_4 & stageMask)
+        if (obj->turnsToBro & stageMask)
         {
             obj_set_dir(obj, stage);
         }

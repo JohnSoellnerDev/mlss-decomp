@@ -240,8 +240,8 @@ struct Room
     /* 0xF8 */
     u8 callbacksPending : 1; /* see sprites_free */
     u8 fromSave : 1; /* made from the save image */
-    u8 unkF8_2 : 1;
-    u8 unkF8_3 : 1;
+    u8 afterGameOver : 1; /* entered again after a lost battle */
+    u8 unusedArg : 1; /* last argument of room_init */
     u8 firstLoad : 1; /* not left since it was made */
     u8 keysFiltered : 1; /* room_block_keys has run in this frame */
     u8 cameraFollows : 1; /* the camera follows entries[cameraTarget] */
@@ -256,7 +256,7 @@ struct Room
     u8 tornDown : 1; /* its parts are gone while a menu or battle is on */
     /* 0xFA */
     u16 linksReported : 4; /* entries that have been told a bro stands on them (room_mark_link) */
-    u16 unkFA_4 : 1;
+    u16 unusedFlag : 1;
     u32 cameraTarget : 5; /* entries[] index */
     u8 underwater : 1; /* everything runs at half speed and with half the gravity */
     u16 animSpeed : 5; /* speed of the sprites here: 0x10, underwater 8 */
@@ -299,7 +299,7 @@ struct Room
     u16 savedDpadTurns : 2;
     u16 savedSwapUpDown : 1;
     u16 savedSwapRightLeft : 1;
-    u16 unk122;
+    u16 unused;
     u16 room; /* room id (enemy_motion picks per-room edge rules by it: 0x81, 0x83, 0x157, ...) */
     u16 objList; /* of AreaEntry */
     u16 fadeColour; /* the backdrop while the room is faded out */
@@ -356,7 +356,7 @@ struct Room
     u8 backLeads : 1; /* the queue is walked from back to front */
     u8 forceQueue : 1; /* queue a point although the bro has not moved */
     u8 resumesPairMove : 1; /* the bros met again and go back to their pairMove */
-    u8 unk20B_5 : 1;
+    u8 unusedSetting : 1; /* a script can set it */
     u8 dashesIn : 1; /* they come into the room dashing */
     u8 inAction : 1; /* the bros are in the middle of an action */
     struct BroButtonState buttons[2];
@@ -394,7 +394,7 @@ struct Room
     u16 braking : 1; /* the pad points against the way they roll */
     u16 lowJump : 1; /* they jumped while braking */
     u16 unk26A_4 : 2;
-    u16 unk26A_6 : 1;
+    u16 syncStays : 1; /* the bros stay in step until something else ends it */
     u16 barrelIndex : 6; /* entry of the barrel a bro is in */
     u16 waterShots : 3; /* how often the bro who drank can still spit */
     s8 pushFrames; /* frames the bros have been held up while the player steers */
@@ -425,7 +425,7 @@ struct Room
     u8 inTransition : 1; /* the room fades out or in (room_step_battle_star) */
     u8 restoresBg0 : 1; /* the transition used BG0: savedBg0Cnt goes back into it */
     u8 transitionToBattle : 1;
-    u8 unk291_3 : 3;
+    u8 unusedKind : 3;
     u8 unk291_6 : 2;
     u16 transitionTimer;
     u16 savedBg0Cnt;

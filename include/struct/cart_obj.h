@@ -127,7 +127,7 @@ struct CartHeroData
     u16 hurtTimer;
     u8 filler6[2];
     struct CartObj *child; /* moves with the hero while he is hurt */
-    u16 unkC;
+    u16 unused;
     u8 savedAnim; /* the sprite's record before he was hurt */
     u8 fillerF;
     s32 floorY;
@@ -176,7 +176,7 @@ struct CartPoleData
 {
     s16 drift; /* x speed against the camera */
     u8 filler2[2];
-    u16 unk4;
+    u16 unused;
     u8 filler6[2];
     u16 param;
 };
@@ -306,9 +306,9 @@ struct CartLight
     u8 filler1A[2];
     s16 wobblePhase; /* gCosineTable index, +12 a frame from 1 until it passes 0xFF; 0: no wobble */
     u8 filler1E[2];
-    s16 unk20;
+    s16 lastWobbleY;
     u8 filler22[2];
-    s16 unk24;
+    s16 unused;
     u8 filler26[2];
     struct Sprite *sprite;
     s16 flags; /* enum CartLightFlags */
@@ -317,7 +317,7 @@ struct CartLight
     s32 scale;  /* 16.16: the part of the radius that counts as lit (cart_light_hits) */
     s32 targetScale;
     s32 scaleStep;
-    s32 unk40;
+    s32 unused2;
 };
 
 /* An object of a level; cart_obj_init copies it into the CartObj. */
@@ -378,10 +378,10 @@ struct CartStep
 struct CartReadyStep
 {
     struct CartStep base;
-    s32 unk08;
+    s32 unused;
     s32 timer;
     s32 radius;      /* 8.8 */
-    s32 unk14;
+    s32 unused2;
     s32 stepX;       /* added to the light's offset each frame */
     s32 stepY;
     s32 shrink;      /* taken off the radius each frame */
@@ -395,7 +395,7 @@ struct CartNextStep
     struct CartObj *marioSign; /* the objects of the kinds 0xC and 0xD */
     struct CartObj *luigiSign;
     s32 timer;
-    s32 unk14;
+    s32 unused;
     s32 bars;               /* 8.8 */
 };
 

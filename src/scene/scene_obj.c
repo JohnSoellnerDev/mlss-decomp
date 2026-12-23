@@ -109,7 +109,7 @@ struct Room *room_init(struct Room *obj, u8 kind, const u8 *tag, u32 room, ByteA
     STORE_NEW(obj->queue, heap_new_array(0x1000, 1, gHeapTagRoomQueue, 1));
     obj->palettes = heap_new_array(0x400, 1, gHeapTagRoomPalettes, 1);
 
-    obj->unkF8_2 = 0;
+    obj->afterGameOver = 0;
     obj->callbacksPending = 0;
     obj->runsEnterScript = a5;
     obj->maySwitch = 1;
@@ -126,7 +126,7 @@ struct Room *room_init(struct Room *obj, u8 kind, const u8 *tag, u32 room, ByteA
     obj->savedDpadTurns = 0;
     obj->savedSwapUpDown = 0;
     obj->savedSwapRightLeft = 0;
-    obj->unk122 = 0;
+    obj->unused = 0;
     obj->room = room;
     obj->fadeColour = 0;
     obj->waveMode = -1;
@@ -185,7 +185,7 @@ struct Room *room_init(struct Room *obj, u8 kind, const u8 *tag, u32 room, ByteA
     obj->iconsX = 0;
     obj->iconsY = 0;
     obj->resumesPairMove = 0;
-    obj->unk20B_5 = 0;
+    obj->unusedSetting = 0;
     obj->dashesIn = 0;
     obj->inAction = 0;
     obj->shrinksOtherButton = 1;
@@ -193,12 +193,12 @@ struct Room *room_init(struct Room *obj, u8 kind, const u8 *tag, u32 room, ByteA
     obj->backApproaches = 0;
     obj->noCombos = 0;
     obj->tornDown = 0;
-    obj->unkFA_4 = 1;
+    obj->unusedFlag = 1;
     obj->pushFrames = 0;
     obj->pairMove = PAIR_MOVE_NONE;
     obj->battleScrolling = 0;
     obj->scrollsBack = 0;
-    obj->unkF8_3 = a6;
+    obj->unusedArg = a6;
     obj->savedVolume = 0xFF00;
     obj->map = NULL;
     obj->gradient = NULL;
@@ -318,7 +318,7 @@ void room_step(struct Room *obj)
     {
     case ROOM_LOAD_OBJECTS:
         BG_PALETTE(0)[0] = obj->fadeColour;
-        *(u16 *)0x05000000 = *(volatile u16 *)((u8 *)obj + 0x128);
+        *(vu16 *)PLTT = obj->fadeColour;
         REG_BUF_DISPCNT = 0;
         gSys.palMask = 0;
         obj->underwater = 0;

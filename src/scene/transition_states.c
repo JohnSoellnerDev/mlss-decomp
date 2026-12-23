@@ -112,7 +112,7 @@ struct CartPlayStep
 struct CartClearStep
 {
     struct CartStep base;
-    u32 unk08;
+    u32 unused;
     s32 bars;
     s32 timer;
     struct ZoomBanner *banner; /* in level 1 and the endless mode; else NULL */
@@ -1232,7 +1232,7 @@ struct CartStep *cart_next_step_init(struct CartNextStep *step, struct CartGame 
     step->base.state = 0;
     step->base.klass = &gCartNextStepClass;
     step->timer = 0;
-    step->unk14 = 0;
+    step->unused = 0;
     step->bars = 0;
     step->marioSign = find_obj(game, CART_OBJ_MARIO_SIGN);
     step->luigiSign = find_obj(game, CART_OBJ_LUIGI_SIGN);
@@ -1555,10 +1555,10 @@ struct CartStep *cart_ready_step_init(struct CartReadyStep *step)
 {
     step->base.state = 0;
     step->base.klass = &gCartReadyStepClass;
-    step->unk08 = 0;
+    step->unused = 0;
     step->timer = 0;
     step->radius = 126 << 8;
-    step->unk14 = 0;
+    step->unused2 = 0;
     return &step->base;
 }
 
@@ -1586,7 +1586,7 @@ struct CartTitle *cart_title_init(struct CartTitle *title)
     title->x = 0;
     title->y = 60 << 8;
     title->speed = SQRT(2 * (SCREEN_WIDTH / 2 << 8) * accel);
-    title->unk18 = 0;
+    title->speedY = 0;
     title->sprite = NULL;
     title->timer = 0;
     title->state = TITLE_NONE;
@@ -1969,7 +1969,7 @@ struct CartObj *cart_pole_init(struct CartObj *obj, const struct CartSpawn *spaw
     obj->klass = &gCartPoleClass;
     obj->u.pole.param = param;
     obj->u.pole.drift = 0;
-    obj->u.pole.unk4 = 0;
+    obj->u.pole.unused = 0;
     obj->pos.x += POLE_GAP();
     return obj;
 }
@@ -2317,7 +2317,7 @@ struct CartObj *cart_hero_init(struct CartObj *obj, const struct CartSpawn *spaw
     obj->state = HERO_STATE_NONE;
     obj->u.hero.param = 0;
     obj->u.hero.flags = flags;
-    obj->u.hero.unkC = 0;
+    obj->u.hero.unused = 0;
     obj->u.hero.child = NULL;
     obj->u.hero.floorY = 0;
     cart_obj_create_sprite(obj, 0);

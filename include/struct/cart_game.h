@@ -63,20 +63,20 @@ struct CartGame
     struct Vec2 scroll;
     u8 filler1CC0[4];
     u16 flags; /* enum CartGameFlags */
-    u16 unk1CC6;
+    u16 unused;
     s16 waterLine;        /* scanline; 0: no water */
     u16 dimPalette[0x40]; /* the first 4 palette rows, recoloured */
     u8 filler1D4A[0x1F12 - 0x1D4A];
     s16 gravity; /* passed to every object's update */
-    u16 unk1F14;
+    u16 unused2;
     u16 heroSpeed;     /* the level's walkSpeed */
     u16 heroSlowSpeed; /* the same less 100 */
     u16 startGravity;
     u16 jumpSpeed; /* upward speed a jump starts with */
     u8 filler1F1E[2];
     u8 level; /* index into gCartLevels */
-    u8 unk1F21;
-    u8 unk1F22;
+    u8 unused3;
+    u8 unused4;
     u8 filler1F23;
     s16 levelRecord; /* the records read at setup (script vars 0x1CDF / 0x1CE0) */
     s16 diamondRecord;

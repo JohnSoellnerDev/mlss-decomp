@@ -74,7 +74,7 @@ struct CartTitle
     s32 x;
     s32 y;
     s32 speed;
-    s32 unk18;
+    s32 speedY;
     s32 accel;
 };
 

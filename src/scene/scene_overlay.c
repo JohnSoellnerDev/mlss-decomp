@@ -524,7 +524,7 @@ void game_over_update(struct GameOver *screen)
                 bros_join(owner, 1);
             bros_set_pair_move(owner, PAIR_MOVE_NONE, 0);
             room_take_exit(owner);
-            owner->unkF8_2 = 1;
+            owner->afterGameOver = 1;
             gSys.tickOn = 1;
             bros = gParty->bros;
             bros[0].hp = bros[0].maxHp;

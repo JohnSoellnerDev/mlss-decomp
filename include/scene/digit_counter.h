@@ -21,15 +21,14 @@ enum CounterEffect
 struct CartCounter
 {
     struct Sprite *digits[3]; /* hundreds, tens and ones */
-    s32 unk0C;
-    s32 unk10;
-    s32 unk14;
-    s32 unk18;
+    u8 fillerC[8];
+    s32 x; /* 24.8 (nothing reads it) */
+    s32 y;
     s32 value;       /* the value shown */
     s32 effect;      /* enum CounterEffect */
     s32 effectTimer; /* frames left of it */
     s32 shake;       /* 0 or 4, the digits move by it - 2 each frame */
-    s32 unk2C;
+    s32 framesShown; /* nothing reads it */
     s32 firstRecord; /* animation of digit 0: 0, or COUNTER_DIGITS_BLINK */
     s32 blinkTimer;  /* frames until the colour flips */
 };

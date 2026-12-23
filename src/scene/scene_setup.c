@@ -127,13 +127,13 @@ struct CartLight *cart_light_init(struct CartLight *light)
     light->wobbleX = 0;
     light->wobbleY = 0;
     light->wobblePhase = 0;
-    light->unk20 = 0;
-    light->unk24 = 0;
+    light->lastWobbleY = 0;
+    light->unused = 0;
     light->sprite = NULL;
     light->flags = 0;
     light->radius = 0x50;
     light->scale = CART_LIGHT_FULL_SCALE;
-    light->unk40 = 0;
+    light->unused2 = 0;
     light->targetScale = CART_LIGHT_FULL_SCALE;
     light->rows = heap_new_array(CART_LINES * sizeof(u16), 1, gHeapTagCartLightRows, 0);
     for (row = 0; row < SCREEN_HEIGHT; row++)
@@ -205,7 +205,7 @@ void cart_light_follow_mario(struct CartLight *light, struct Vec2 *mario)
         if (light->wobblePhase > 0xFF)
             light->wobblePhase = 0;
         wobble = gCosineTable[(u8)light->wobblePhase] / 64 * 3;
-        light->unk20 = wobble;
+        light->lastWobbleY = wobble;
         light->wobbleY = wobble;
         light->offset.x += light->wobbleX;
         light->offset.y += light->wobbleY;
@@ -523,10 +523,10 @@ struct CartGame *cart_game_init(struct CartGame *game, u8 kind, const u8 *tag)
     game->heroSlowSpeed = gCartLevels[game->level].walkSpeed - 100;
     game->startGravity = 0xE;
     game->jumpSpeed = 500;
-    game->unk1F21 = 0;
-    game->unk1F22 = 0;
+    game->unused3 = 0;
+    game->unused4 = 0;
     game->light = NULL;
-    game->unk1CC6 = 0;
+    game->unused = 0;
     game->mario = NULL;
     game->luigi = NULL;
     game->title = NULL;
@@ -686,7 +686,7 @@ void cart_game_load_level(struct CartGame *game)
     game->gravity = game->startGravity;
     game->scroll.x = 0;
     game->scroll.y = 0;
-    game->unk1F14 = 0;
+    game->unused2 = 0;
 
     game->waterLine = gCartLevels[game->level].waterLine;
     tile_ring_init_packed(&game->tileBufs[0], gCartLevels[game->level].mapA,

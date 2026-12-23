@@ -546,7 +546,7 @@ struct FieldObj
     /* 0x20C */
     u8 active : 1; /* takes part in contacts, moves and tile checks */
     u8 trigger : 3; /* enum ObjTrigger */
-    u16 unk20C_4 : 1;
+    u16 turnsToBro : 1; /* when a bro starts its script (field_script_start_object_event) */
     u8 solidToBros : 1; /* stops a bro who walks into it */
     u8 stoppedByBros : 1;
     u8 touchable : 1; /* a bro notices touching it (bro_touches_obj) */

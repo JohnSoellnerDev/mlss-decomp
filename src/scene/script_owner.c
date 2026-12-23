@@ -609,12 +609,6 @@ u32 cmd_menu_slot_play_sprite_anim(struct MenuScript *script, struct ScriptThrea
     return thread_wait_for_anim(script->ctx, thread, sprite, args[4], 0);
 }
 
-/* Script command: moves the current slot's object (cur9A0 - 1) to (args[2], args[3]) pixels, in units
- * of 16 pixels when args[0] is nonzero, relative to where it is when args[1] bit 0 is set
- * (tween_move_to). args[1] bits 1-2 are the move mode: in mode 1, args[4] is the speed in whole
- * pixels per frame, or with bit 0x40 set its low 4 bits in sixteenths of a pixel, and a nonzero speed
- * becomes the slot's moveSpeed; in the other modes args[4] goes to tween_move_to as it is. Sets the
- * script record's flag 2 and returns 0. */
 struct TweenMoveCmd
 {
     s32 inCells;
@@ -650,9 +644,6 @@ u32 cmd_menu_own_move(struct MenuScript *script, struct ScriptThread *thread, st
     return 0;
 }
 
-/* Script command: sets the current slot's position from args[1] (x) and args[2] (y). Flag bit 1
- * means the values are in tiles (centred, +8, unless bit 0 is clear); bit 0 makes the move relative
- * to the slot's previous fixed-point position. The integer part goes to the slot's object. */
 struct TweenPlaceCmd
 {
     s32 flags; /* bit 0: relative, 1: x and y are in cells */
@@ -724,8 +715,8 @@ u32 cmd_menu_speech_box(struct MenuScript *script, struct TextLayer *unused1, vo
     return 1;
 }
 
-/* Shows emote args[1] of kind args[0] for args[5] frames (0xFF: as long as usual): at (args[3], args[4]),
- * from the sprite when args[2] is set. */
+/* Shows emote args[1] for args[5] frames (0xFF: as long as usual), at (args[3], args[4]) or, with args[2] set,
+ * that far from sprite args[0]. */
 u32 cmd_menu_own_show_emote(struct MenuScript *script, void *unused, u32 *args)
 {
     u8 slot;

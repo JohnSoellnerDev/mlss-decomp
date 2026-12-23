@@ -39,7 +39,7 @@ struct FieldObj *obj_load_def(u16 objList, u8 index, struct FieldObj *obj)
     obj->active = enabled;
     obj->visible = enabled;
     FIELD_OBJ_SET(obj, trigger, (entry[0x10] >> 1) & 7)
-    FIELD_OBJ_SET(obj, unk20C_4, (entry[0x10] >> 4) & 1)
+    FIELD_OBJ_SET(obj, turnsToBro, (entry[0x10] >> 4) & 1)
     FIELD_OBJ_SET(obj, solidToBros, (entry[0x10] >> 5) & 1)
     FIELD_OBJ_SET(obj, stoppedByBros, (entry[0x10] >> 6) & 1)
     obj->touchable = (entry[0x10] >> 7) & 1;
@@ -91,7 +91,7 @@ void enemy_body_load_def(u8 index, struct FieldObj *source, struct FieldObj *obj
     obj->boxHeight = entry[3] << 8;
     obj->boxDepth = entry[4] << 8;
     FIELD_OBJ_SET(obj, trigger, source->trigger)
-    obj->unk20C_4 = source->unk20C_4;
+    obj->turnsToBro = source->turnsToBro;
     obj->solidToBros = source->solidToBros;
     obj->stoppedByBros = source->stoppedByBros;
     obj->touchable = source->touchable;

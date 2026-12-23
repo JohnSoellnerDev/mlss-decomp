@@ -1494,7 +1494,7 @@ u8 field_script_next_command(struct ScriptTask *script, struct FieldObj *obj, st
             held->ai.thread.flags &= ~SCRIPT_SUSPENDED;
             held->prev.heading = es->heldHeading[n];
             held->heading = es->heldHeading[n];
-            if (held->unk20C_4 || held->state == 3 || held->state == 4)
+            if (held->turnsToBro || held->state == 3 || held->state == 4)
                 held->dir = gFieldScript->heldHeading[n] >> 5;
         }
     }

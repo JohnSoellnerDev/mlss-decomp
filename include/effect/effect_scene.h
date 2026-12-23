@@ -51,7 +51,7 @@ struct RingTestObjInit
 {
     s16 x; /* px */
     s16 y;
-    s16 unk4;
+    s16 unused;
     s16 spriteId;
     s8 record;
     u8 filler9[3];
@@ -82,8 +82,8 @@ struct RingTest
     struct TileRing *tilesB; /* BG3 */
     u8 filler34[8];
     struct RingTestObj *child;
-    u32 unk40;
-    u32 unk44;
+    u32 unused;
+    u32 unused2;
 };
 
 struct ObjListOwner;
