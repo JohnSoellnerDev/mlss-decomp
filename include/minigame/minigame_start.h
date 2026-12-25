@@ -13,8 +13,8 @@ enum Minigame
     MINIGAME_CHUCKOLA_BOUNCE,
 };
 
-#define CART_VAR_MODE 0x1E         /* 0: the tutorial, else the game goes on at the level reached */
-#define VAR_CART_LEVEL 0x1CD9      /* the level reached, 1-6 */
+#define CART_VAR_MODE  0x1E   /* 0: the tutorial, else the game goes on at the level reached */
+#define VAR_CART_LEVEL 0x1CD9 /* the level reached, 1-6 */
 
 void minigame_start(s32 minigame);
 void save_set_minigame_byte(s32 index, u8 value);

@@ -23,6 +23,10 @@
 #include "struct/world.h"
 #include "system/party.h"
 
+/* ==========================================================================
+ * Values of a slot and the chosen move
+ * ========================================================================== */
+
 /* Sets how the slot moves next: `value` is its speed (see ARG_FRACTION; 0: its walking speed) or the
  * number of frames. */
 void slot_set_speed_or_time(void *unused0, s16 idx, u32 value, u8 isSpeed)
@@ -37,10 +41,13 @@ void slot_set_speed_or_time(void *unused0, s16 idx, u32 value, u8 isSpeed)
             obj->motionSpeed = PIXELS(value);
         else
             obj->motionSpeed = obj->baseSpeed;
+
         obj->motionStart = 0;
     }
     else
+    {
         slot_set_move_time(idx, value);
+    }
 }
 
 /* A value of a slot (enum SlotField), or -1 if it has none of that kind. */
@@ -53,38 +60,54 @@ s32 slot_get_value(void *unused0, s16 slotIdx, s32 field)
     {
     case SLOT_FIELD_HP:
         return slot->hp;
+
     case SLOT_FIELD_POW:
         return id < 0 ? slot->pow : -1;
+
     case SLOT_FIELD_SPEED:
         return slot->speed;
+
     case SLOT_FIELD_BP:
         return id < 0 ? slot->bp : -1;
+
     case SLOT_FIELD_NONE:
         return -1;
+
     case SLOT_FIELD_DEFENSE:
         return slot->def;
+
     case SLOT_FIELD_STACHE:
         return slot->stache;
+
     case SLOT_FIELD_STATUS:
         return slot->status;
+
     case SLOT_FIELD_WORK_0:
         return slot->body.work.vars[0];
+
     case SLOT_FIELD_WORK_1:
         return slot->body.work.vars[1];
+
     case SLOT_FIELD_WORK_2:
         return slot->body.work.vars[2];
+
     case SLOT_FIELD_TURNS:
         return slot->turnCount;
+
     case SLOT_FIELD_SIDE:
         return slot->body.mode.side;
+
     case SLOT_FIELD_ACTIVE:
         if (ACTOR_ACTIVE(&slot->body))
             return 1;
         return 0;
+
     case SLOT_FIELD_STAYS_UP:
         return slot->battleFlags.staysUp;
+
     case SLOT_FIELD_HAD_TURN:
         return slot->attackFlags.hadTurn;
+
     default:
         if (id < 0)
         {
@@ -100,6 +123,7 @@ s32 slot_get_value(void *unused0, s16 slotIdx, s32 field)
                 return bro->speedBase;
             case SLOT_FIELD_MAX_BP_BASE:
                 return bro->maxBpBase;
+
             case SLOT_FIELD_MAX_HP:
                 return bro->maxHp;
             case SLOT_FIELD_FULL_POW:
@@ -108,6 +132,7 @@ s32 slot_get_value(void *unused0, s16 slotIdx, s32 field)
                 return bro->speed;
             case SLOT_FIELD_MAX_BP:
                 return bro->maxBp;
+
             case SLOT_FIELD_LEVEL:
                 return bro->level;
             case SLOT_FIELD_EXP:
@@ -130,6 +155,7 @@ s32 slot_get_value(void *unused0, s16 slotIdx, s32 field)
             case SLOT_FIELD_SPEED_BASE:
             case SLOT_FIELD_FULL_SPEED:
                 return enemy->speed;
+
             case SLOT_FIELD_LEVEL:
                 return enemy->level;
             case SLOT_FIELD_EXP:
@@ -140,6 +166,7 @@ s32 slot_get_value(void *unused0, s16 slotIdx, s32 field)
         }
         break;
     }
+
     return -1;
 }
 
@@ -152,15 +179,18 @@ u32 battle_chosen_entry(struct BattleScript *script)
 
     if (gWorld->commandRing == NULL)
         return -1;
+
     entry = gWorld->commandBlocks[gWorld->commandRing->index];
     if (entry == NULL)
         return -1;
+
     if (gWorld->active->body.target != NULL)
     {
         if (gWorld->stateTask.fn != turn_choose_target)
             return -1;
         return gWorld->active->body.target->part->slot + 17;
     }
+
     if (entry->work.icon.kind == COMMAND_BACK)
         return 16;
     if ((gWorld->soloCursor & CURSOR_AWAY) == 0)
@@ -181,21 +211,28 @@ u32 battle_chosen_bros_level(struct BattleScript *script)
 
     if (gWorld->commandRing == NULL)
         return -1;
+
     entry = gWorld->commandBlocks[gWorld->commandRing->index];
     if (entry == NULL)
         return -1;
+
     if (gWorld->active->body.target != NULL)
     {
         if (gWorld->stateTask.fn != turn_choose_target)
             return -1;
         return gWorld->active->body.target->part->slot + 17;
     }
+
     if (entry->work.icon.kind == COMMAND_BACK)
         return 16;
     if ((gWorld->brosCursor & CURSOR_AWAY) == 0)
         return gWorld->turnFlags.brosLevel;
     return -1;
 }
+
+/* ==========================================================================
+ * Goods and beaten enemies
+ * ========================================================================== */
 
 /* Changes how many of thing `id` (enum Goods << 7 | its number) the party has. Returns whether that
  * worked. */
@@ -225,6 +262,7 @@ u32 battle_change_goods(u16 id, u16 amount)
     case GOODS_KEY_ITEM:
         return changed; /* the battle leaves them alone */
     }
+
     count = (*addr == ITEM_NEVER_HAD) ? 0 : *addr;
     delta = amount;
     if (delta > 0)
@@ -233,12 +271,14 @@ u32 battle_change_goods(u16 id, u16 amount)
         party_give(GOODS_KIND(id), GOODS_NUMBER(id), amount);
         return *addr == count;
     }
+
     count += delta;
     if (count >= 0)
     {
         *addr = count;
         return true;
     }
+
     *addr = 0;
     return false;
 }
@@ -259,12 +299,14 @@ static inline void bro_recalc(struct ActorPart *bro)
             sum += (u16)(gParty->items[ITEM_SUPER_MUSHROOM] * FIXED(0.2));
         if (gParty->items[ITEM_ULTRA_MUSHROOM] != ITEM_NEVER_HAD)
             sum += (u16)(gParty->items[ITEM_ULTRA_MUSHROOM] * FIXED(0.3));
+
         member = gParty->bros + ~bro->id;
         stat = member->stache + ((gParty->items[ITEM_MAX_MUSHROOM] != ITEM_NEVER_HAD)
                                      ? sum + gParty->items[ITEM_MAX_MUSHROOM] * FIXED(0.4)
                                      : sum) /
                                     256;
         bro->stache = stat;
+
         if ((s16)stat > STAT_MAX)
             bro->stache = STAT_MAX;
     }
@@ -296,6 +338,7 @@ u32 battle_change_item_count(u8 index, s16 amount)
     if (amount > 0)
     {
         counter = counters + index;
+
         if (left == 0)
         {
             left = gWorld->itemCount;
@@ -306,6 +349,7 @@ u32 battle_change_item_count(u8 index, s16 amount)
                 {
                     break;
                 }
+
                 entry[1] = *entry;
             }
 
@@ -317,20 +361,25 @@ u32 battle_change_item_count(u8 index, s16 amount)
             {
                 *entry = index;
             }
+
             *counter = 0;
             gWorld->itemCount++;
         }
+
         if (*counter + amount > MAX_ITEMS)
         {
             amount = MAX_ITEMS - *counter;
         }
+
         party_give(GOODS_ITEM, index, amount);
         if (gItemTable[index].icon == 0)
         {
             bro_recalc_both();
         }
+
         return 1;
     }
+
     if (left != 0)
     {
         if (counters[index] + amount > 0)
@@ -345,15 +394,19 @@ u32 battle_change_item_count(u8 index, s16 amount)
                 left--;
                 entry++;
             } while (left != 0);
+
             counters[index] = 0;
             gWorld->itemCount--;
         }
+
         if (gItemTable[index].icon == 0)
         {
             bro_recalc_both();
         }
+
         return 1;
     }
+
     return 0;
 }
 
@@ -364,8 +417,10 @@ void battle_count_beaten(struct ActorPart *slot)
 
     if (slot->template == NULL)
         return;
+
     gWorld->expGain += slot->template->exp;
     gWorld->coinGain += slot->template->coins;
+
     for (i = 0; i < gWorld->beatenKinds; i++)
     {
         if (slot->id == gWorkBuf->beatenIds[i])
@@ -375,6 +430,7 @@ void battle_count_beaten(struct ActorPart *slot)
             return;
         }
     }
+
     /* not listed yet: i is the first free entry */
     if (gWorld->beatenKinds < 4)
     {
@@ -384,6 +440,10 @@ void battle_count_beaten(struct ActorPart *slot)
     }
 }
 
+/* ==========================================================================
+ * Events and dodging
+ * ========================================================================== */
+
 /* Raises events for one frame. If a script has asked for one of them (cmd_battle_event) the battle pauses
  * for it. */
 void battle_raise_events_and_pause(u32 bits)
@@ -392,6 +452,7 @@ void battle_raise_events_and_pause(u32 bits)
 
     state->vars[SCRIPT_VAR(BATTLE_VAR_FLAGS)] |= bits;
     state->flagsToClear |= bits;
+
     if ((gWorld->pendingFlags & bits) != 0)
     {
         gWorld->pendingFlags ^= bits;
@@ -426,8 +487,13 @@ void battle_allow_dodge(u8 active)
         dodge_signs_update();
     else
         dodge_signs_release();
+
     gWorld->turnFlags.canDodge = active;
 }
+
+/* ==========================================================================
+ * Motions
+ * ========================================================================== */
 
 /* The actor of the slot sets off for its target. With moveHome its home place becomes the target too. */
 void slot_start_motion(s16 index, u8 moveHome)
@@ -466,6 +532,10 @@ void slot_set_target(s16 idx, s32 x, s32 y, s32 z, u8 absolute)
     obj->flags.absTarget = absolute;
 }
 
+/* ==========================================================================
+ * Scripts of a part
+ * ========================================================================== */
+
 /* Runs the part's turn script; what its thread was doing goes on afterwards. */
 void part_interrupt_script(struct ActorPart *obj)
 {
@@ -491,6 +561,10 @@ void part_start_script(struct ActorPart *obj)
     gWorld->turnFlags.scriptBusy = 1;
 }
 
+/* ==========================================================================
+ * Finding a slot by its HP
+ * ========================================================================== */
+
 /* The enemy that has lost the most HP, more than `threshold`, or -1. */
 u32 slot_find_most_hurt(void *unused0, s32 threshold)
 {
@@ -513,6 +587,7 @@ u32 slot_find_most_hurt(void *unused0, s32 threshold)
             }
         }
     }
+
     return widestIdx;
 }
 
@@ -536,6 +611,7 @@ u32 slot_find_lowest_hp(void *unused0, s32 threshold)
             }
         }
     }
+
     return bestSlot;
 }
 
@@ -559,8 +635,13 @@ u32 slot_find_highest_hp(void *unused0, s32 threshold)
             }
         }
     }
+
     return bestSlot;
 }
+
+/* ==========================================================================
+ * Positions
+ * ========================================================================== */
 
 /* Where the slot is, in pixels. */
 void slot_read_pos(void *unused0, s16 idx, s16 *outX, s16 *outY, s16 *outZ)
@@ -628,6 +709,7 @@ void slot_screen_pos(void *unused0, s16 idx, s32 *outX, s32 *outY, s32 *outZ)
         outY = &y;
     if (outZ == NULL)
         outZ = &z;
+
     *outX = TO_PIXELS(slot->baseX);
     *outY = TO_PIXELS(slot->baseY);
     *outZ = TO_PIXELS(slot->baseZ);

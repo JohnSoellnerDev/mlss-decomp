@@ -15,18 +15,18 @@ struct UnpackJob;
 #define NO_LAYOUT 0xFFFF
 
 /* Sizes of the buffers of a map in memory */
-#define MAP_BG_SIZE 0x3000 /* three layers of two screens */
-#define MAP_TILEMAP_SIZE 0x3000
+#define MAP_BG_SIZE        0x3000 /* three layers of two screens */
+#define MAP_TILEMAP_SIZE   0x3000
 #define MAP_METATILES_SIZE 0x2800
 #define MAP_TILE_PART_SIZE 0x2000 /* a tileset comes in three parts. */
-#define METATILE_SET_SIZE 0x800 /* tiles; four of them are a metatile */
+#define METATILE_SET_SIZE  0x800  /* tiles; four of them are a metatile */
 
 /* Where they go in VRAM */
-#define MAP_TILE_VRAM(tile) ((void *)(VRAM + 0x4000 + (tile) * TILE_SIZE_4BPP))
+#define MAP_TILE_VRAM(tile)      ((void *)(VRAM + 0x4000 + (tile) * TILE_SIZE_4BPP))
 #define MAP_TILE_PART_VRAM(part) ((void *)(VRAM + 0x4000 + (part) * MAP_TILE_PART_SIZE))
 
 #define PALETTE_ANIM_ON_DEMAND 0x40 /* not started with the map (field_map_start_palette_anim does it) */
-#define PALETTE_ANIM_LAST 0x80
+#define PALETTE_ANIM_LAST      0x80
 
 /* The layouts of a map's layers (in gMapLayouts, 0xFFFF: none), the main layer first, and its collision grid
  * (in gCollisionGrids). */
@@ -39,7 +39,7 @@ struct MapLayoutSet
 /* The two halves of a map's metatiles, in gMapMetatileSets */
 struct MetatilePair
 {
-    u16 low; /* numbers 0 to 0x1FF */
+    u16 low;  /* numbers 0 to 0x1FF */
     u16 high; /* 0x200 to 0x3FF */
 };
 
@@ -47,7 +47,7 @@ struct MetatilePair
 struct MapPaletteAnim
 {
     u8 flags; /* PALETTE_ANIM_* */
-    u8 anim; /* the animation in table 5 of the fader */
+    u8 anim;  /* the animation in table 5 of the fader */
     u8 filler2[2];
 };
 
@@ -58,8 +58,9 @@ extern const struct MetatilePair gMapMetatilePairs[];
 extern const u32 gMapMetatileSets[];
 extern const u32 gMapLayouts[];
 extern const u32 gMapTilesets[];
-extern const u8
-    gMapTilesetParts[]; /* 4 bytes for each tileset: its three parts in gMapTilesets, or NO_TILE_PART */
+
+/* 4 bytes for each tileset: its three parts in gMapTilesets, or NO_TILE_PART */
+extern const u8 gMapTilesetParts[];
 extern struct UnpackJob gTileUnpackJob;
 extern const u32 gMapPalettes[];
 extern const u32 gMapPalettesGbp[];
@@ -117,17 +118,20 @@ static inline void set_map_bg_controls(void)
         bg2Priority = 2;
         bg3Priority = 3;
         break;
+
     case AREA_ORDER_BG1_BG3_BG2:
         bg1Priority = 1;
         bg2Priority = 3;
         bg3Priority = 2;
         break;
+
     case AREA_ORDER_BG3_BG1_BG2:
         bg1Priority = 2;
         bg2Priority = 3;
         bg3Priority = 1;
         break;
     }
+
     REG_BUF_BG1CNT = bg1Priority | (BGCNT_TXT512x256 | BGCNT_SCREENBASE(0) | BGCNT_CHARBASE(1));
     REG_BUF_BG2CNT = bg2Priority | (BGCNT_TXT512x256 | BGCNT_SCREENBASE(2) | BGCNT_CHARBASE(1));
     REG_BUF_BG3CNT = bg3Priority | (BGCNT_TXT512x256 | BGCNT_SCREENBASE(4) | BGCNT_CHARBASE(1));
@@ -172,11 +176,13 @@ static inline void request_bg_copy(u8 *dirty)
             map->stride[layer] = cols = (width >> 2) << 2;           \
         else                                                         \
             map->stride[layer] = cols = ((width >> 2) + 1) << 2;     \
+                                                                     \
         map->rows[layer] = rows = layout[1] * 10;                    \
         map->gridCols = map->mapCols[layer] = layout[0] * 15;        \
         map->gridRows = map->mapRows[layer] = layout[1] * 10;        \
         map->pixelW[layer] = layout[0] * 15 * 16;                    \
         map->pixelH[layer] = layout[1] * 10 * 16;                    \
+                                                                     \
         src = 2;                                                     \
         dst = 0;                                                     \
         for (row = 0; row < rows; row++)                             \
@@ -188,6 +194,7 @@ static inline void request_bg_copy(u8 *dirty)
                 for (i = 0; i < 4; i++)                              \
                 {                                                    \
                     u16 tile = ((high & 0xC0) << 2) | layout[src++]; \
+                                                                     \
                     map->tilemap[(layer << 11) + dst] = tile;        \
                     high <<= 2;                                      \
                     dst++;                                           \
@@ -212,9 +219,9 @@ static inline void request_bg_copy(u8 *dirty)
     }
 
 /* A layer of the BG buffer: two screens of 32x32 tiles, or 16x16 metatiles, side by side */
-#define ROW_TILES 32
+#define ROW_TILES    32
 #define SCREEN_TILES (32 * ROW_TILES)
-#define LAYER_TILES (2 * SCREEN_TILES)
+#define LAYER_TILES  (2 * SCREEN_TILES)
 
 /* A layer of the tilemap */
 #define LAYER_METATILES 0x800
@@ -253,10 +260,12 @@ static inline void request_bg_copy(u8 *dirty)
     {                                                                                  \
     case 0:                                                                            \
         break;                                                                         \
+                                                                                       \
     case MAP_ANIM_WAITING:                                                             \
         if (--slot.timer == 0)                                                         \
             slot.state = (slot.state & 0xF) + MAP_ANIM_NEXT_FRAME;                     \
         break;                                                                         \
+                                                                                       \
     case MAP_ANIM_NEXT_FRAME:                                                          \
         slot.state &= 0xF;                                                             \
         slot.state += MAP_ANIM_WAITING;                                                \
@@ -268,6 +277,7 @@ static inline void request_bg_copy(u8 *dirty)
             slot.timer = slot.durations[slot.frame];                                   \
             upload(map, slot.vramTile, slot.tileCount, slot.tilesets[slot.frame]);     \
             break;                                                                     \
+                                                                                       \
         case MAP_ANIM_MODE_PINGPONG:                                                   \
             if (slot.turns & 1)                                                        \
             {                                                                          \
@@ -285,9 +295,11 @@ static inline void request_bg_copy(u8 *dirty)
                     slot.frame = slot.frameCount - 2;                                  \
                 }                                                                      \
             }                                                                          \
+                                                                                       \
             slot.timer = slot.durations[slot.frame];                                   \
             upload(map, slot.vramTile, slot.tileCount, slot.tilesets[slot.frame]);     \
             break;                                                                     \
+                                                                                       \
         case MAP_ANIM_MODE_ONCE:                                                       \
             if (++slot.frame >= slot.frameCount)                                       \
             {                                                                          \
@@ -313,6 +325,7 @@ static inline void request_bg_copy(u8 *dirty)
         slot.frameCount = 0;       \
         slot.frame = 0;            \
         slot.turns = 0;            \
+                                   \
         for (i = 0; i < 16; i++)   \
         {                          \
             slot.tilesets[i] = 0;  \
@@ -331,6 +344,7 @@ static inline void request_bg_copy(u8 *dirty)
         slot.state = entry.mode + MAP_ANIM_NEXT_FRAME;                     \
         slot.vramTile = entry.vramTile;                                    \
         slot.tileCount = entry.tileCount;                                  \
+                                                                           \
         frames = entry.frames;                                             \
         i = 0;                                                             \
         do                                                                 \
@@ -338,6 +352,7 @@ static inline void request_bg_copy(u8 *dirty)
             slot.tilesets[i] = frames[i].tileset;                          \
             slot.durations[i] = frames[i].duration & ~MAP_ANIM_FRAME_LAST; \
         } while (!(frames[i++].duration & MAP_ANIM_FRAME_LAST));           \
+                                                                           \
         slot.frameCount = i;                                               \
         slot.frame = firstFrame;                                           \
         slot.turns = 0;                                                    \

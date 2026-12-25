@@ -35,14 +35,17 @@ struct PaletteTest *palette_test_init(struct PaletteTest *test, u8 prio, const u
     test->cursor = 0;
     test->unused24 = 0;
     test->unused22 = 0;
+
     child = heap_new(sizeof(struct PaletteTestView), 0, gHeapTagPaletteTestView, 0);
     task_insert(&child->task, 8, gTaskTagPaletteTestView);
     child->task.vtable = gPaletteTestViewClass;
     child->drawn = 0;
     test->toggle = child;
+
     test->fader = palette_fader_init(heap_new(sizeof(struct PaletteFader), 0, gHeapTagPaletteTestFader, 0), 8,
                                      gHeapTagPaletteTestFader, 16);
     test->toggle->task.parent = &test->task;
+
     sprites_init(0, 0, 0, 0);
     sprite = sprite_new(0, BRO_SPRITE_MARIO, 0, -1, -1, -1, -1);
     test->sprite = sprite;
@@ -51,12 +54,14 @@ struct PaletteTest *palette_test_init(struct PaletteTest *test, u8 prio, const u
     test->sprite->flags.mode = ANIM_HOLD_LAST;
     test->sprite->x = 80;
     test->sprite->y = 120;
+
     CpuFastCopy(gPaletteTestTiles, BG_TILES(0, 0), 60 * PALETTE_SIZE);
     CpuFastCopy(gPaletteTestMap, BG_MAP(2), 44 * PALETTE_SIZE);
     CpuCopy32(gPaletteTestPalette, BG_PALETTE(0), PALETTE_SIZE);
     gSys.bgPalDirty = PALETTES_BELOW(8);
     REG_BUF_BG1CNT = BGCNT_PRIORITY(1) | BGCNT_SCREENBASE(2);
     REG_BUF_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_BG1_ON | DISPCNT_OBJ_ON;
+
     return test;
 }
 
@@ -74,6 +79,7 @@ void palette_test_step(struct PaletteTest *test)
         if (test->cursor != 0)
             test->cursor--;
     }
+
     if (gSys.keys[0].pressed & A_BUTTON)
     {
         if (test->loaded == 0)
@@ -85,11 +91,16 @@ void palette_test_step(struct PaletteTest *test)
         {
             palette_anim_stop(test->fader, 0, 1);
         }
+
         test->loaded ^= 1;
     }
+
     if (gSys.keys[0].pressed & R_BUTTON)
+    {
         palette_fade_start(test->fader, PALETTE_FADE_OUT, RGB_BLACK, 8, BG_PALETTES_BUT_TEXT, ALL_PALETTES,
                            NULL, NULL);
+    }
+
     if (gSys.keys[0].pressed & B_BUTTON)
         palette_test_view_toggle(test->toggle);
     if (gSys.keys[0].pressed & START_BUTTON && test != NULL)
@@ -137,5 +148,6 @@ struct PaletteTestView *palette_test_view_init(struct PaletteTestView *view, u8 
     task_insert(&view->task, prio, tag);
     view->task.vtable = gPaletteTestViewClass;
     view->drawn = 0;
+
     return view;
 }

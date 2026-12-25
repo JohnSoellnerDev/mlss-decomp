@@ -52,10 +52,12 @@ struct RingTest
     struct Task task;
     struct Task *frameTask; /* runs ring_test_draw_task_update */
     struct RingTestState *state;
-    struct Vec2 camera;     /* 24.8 fixed point */
+
+    struct Vec2 camera;      /* 24.8 fixed point */
     struct TileRing *tilesA; /* BG1 */
     struct TileRing *tilesB; /* BG3 */
     u8 filler34[8];
+
     struct RingTestObj *child;
     u32 unused;
     u32 unused2;
@@ -86,17 +88,21 @@ void tile_ring_init_packed(struct TileRing *ring, const void *packedMap, s16 map
                            s32 vramDest, struct Surface *surfaces);
 void tile_ring_init(struct TileRing *ring, u16 *srcMap, u16 mapW, u16 mapH, s32 x, s32 y, s32 vramDest,
                     struct Surface *surfaces);
+
 void tile_ring_scroll(struct TileRing *ring, u32 x, u32 y);
 struct Surface tile_ring_tile_surface(void *unused, u16 tile, s32 row);
 struct Surface tile_ring_scan_column(struct TileRing *ring, u32 col);
+
 s16 tile_ring_ground_y(struct TileRing *ring, s32 pos);
 s16 tile_ring_ground_y_below(struct TileRing *ring, s32 xpos, s32 ypos);
 s32 tile_ring_slope_step(struct TileRing *ring, s32 pos);
 s32 tile_ring_ground_angle(struct TileRing *ring, s32 x, s32 y);
 void tile_ring_scan_surfaces(struct TileRing *ring);
+
 struct Surface tile_ring_surface_above(struct TileRing *ring, u32 x, u32 y);
 struct Surface tile_ring_surface_below(struct TileRing *ring, u32 x, u32 y);
 struct Surface tile_ring_column_surface(struct TileRing *ring, u32 x);
+
 void tile_ring_copy_to_vram(struct TileRing *ring);
 void tile_ring_free_buffers(struct TileRing *ring);
 void tile_ring_destroy(struct TileRing *ring, u32 flags);

@@ -8,7 +8,7 @@
 
 // One EEPROM type: block count, WAITCNT bits for the save chip, address width.
 #define EEPROM_ADDR ((u16 *)0x0D000000)
-#define EEPROM_REG (*(vu16 *)0x0D000000)
+#define EEPROM_REG  (*(vu16 *)0x0D000000)
 
 extern const struct EepromType gSaveLayout4k;
 extern const struct EepromType gSaveLayout8k;

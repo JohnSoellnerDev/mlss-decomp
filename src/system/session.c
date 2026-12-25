@@ -29,8 +29,8 @@ extern const u8 gHeapTagLogoScene[];
     (((struct Room * (*)(struct Room *, u32, const u8 *, u32, BoolSlotArg, BoolSlotArg)) \
           room_init)(room, prio, tag, id, arg5, arg6))
 
-#define FIRST_ROOM 0x73 /* where a new game starts */
-#define SAVED_ROOM -1
+#define FIRST_ROOM  0x73 /* where a new game starts */
+#define SAVED_ROOM  -1
 #define KEYS_FORMAT (A_BUTTON | B_BUTTON | SELECT_BUTTON | R_BUTTON | L_BUTTON)
 
 void save_slot_store(void)

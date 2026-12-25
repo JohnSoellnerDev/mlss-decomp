@@ -8,7 +8,7 @@ extern const u8 gBonusResultMap2[];
 extern const u8 gBonusResultMap3[];
 extern const u8 gBonusResultMap4[];
 extern const u16 gBonusPipePlaces[4][4]; /* offset of every pipe in VRAM, by the number of players - 1 */
-extern const s32 gBonusPlayerY[4][4]; /* 24.8 */
+extern const s32 gBonusPlayerY[4][4];    /* 24.8 */
 extern const u16 gNoBonusTiles[8];
 extern const u16 gPerfectTiles[8];
 extern const u16 gNoBonusPlaces[4];

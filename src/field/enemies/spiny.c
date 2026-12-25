@@ -22,6 +22,7 @@ void spiny_wander(struct Room *room, struct FieldObj *enemy)
     u8 broIndex;
 
     enemy->ai.steps.now(room, enemy, &enemy->ai.steps);
+
     if (room_find_able_bro(room, &broIndex))
     {
         s16 box[BOX_SIZE];
@@ -65,6 +66,7 @@ void spiny_chase(struct Room *room, struct FieldObj *enemy)
             return;
         }
     }
+
     ai->state = spiny_enter_wander;
 }
 

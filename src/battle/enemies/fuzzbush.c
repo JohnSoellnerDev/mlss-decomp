@@ -41,7 +41,7 @@ enum FuzzbushAction
 enum FuzzbushEffect
 {
     EFFECT_FUZZBUSH_THROWS = 0xCFA, /* a few particles */
-    EFFECT_BURR_BURSTS = 0xD0C /* pink smoke */
+    EFFECT_BURR_BURSTS = 0xD0C      /* pink smoke */
 };
 
 extern const s32 gHeroHomeX[];
@@ -62,6 +62,7 @@ void fuzzbush_throw_release(struct Actor *obj)
 
     if (!obj->sprite->flags.animDone)
         return;
+
     PLAY(obj, FUZZBUSH_THROWS);
     effect_spawn_at(EFFECT_FUZZBUSH_THROWS, BASE_PX(obj), obj);
     child = actor_spawn(obj->part, SPRITE_BURR, TO_PIXELS(obj->posX) - 6, TO_PIXELS(obj->posY),
@@ -70,17 +71,20 @@ void fuzzbush_throw_release(struct Actor *obj)
         obj_child_flags(obj, child, 1);
     else
         obj_child_flags(obj, child, 1);
+
     do
     {
         child->onEnd = actor_end_attack;
         share_attack(child, obj);
         contact_list_add_enemy(child);
     } while (0); /* without the loop `one` gets another register */
+
     child->drawGroup = obj->drawGroup;
     child->handlers[CONTACT_BODY] = burr_touch;
     child->handlers[CONTACT_JUMP] = NULL;
     child->handlers[CONTACT_HAMMER] = NULL;
     ARC_FROM_BASE(child);
+
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigiPart = gWorld->slots[SLOT_LUIGI]->body.part;
     if (luigiPart->id >= 0 || mario->part->id >= 0)
@@ -103,6 +107,7 @@ void fuzzbush_throw_release(struct Actor *obj)
         dx = gHeroHomeX[obj->work.volley.next & one] - PIXELS(child->u.dx);
         dy = gHeroHomeY[obj->work.volley.next & one] - PIXELS(child->dy);
     }
+
     duration = SQRT(dx * dx + dy * dy) / 460;
     half = duration / 2;
     curve = PIXELS(8) / (half * half);
@@ -127,6 +132,7 @@ void burr_fly(struct Actor *obj)
     {
         obj->posZ = 0;
         play_sound(SE_SOFT_LANDING, -1);
+
         if (TO_PIXELS(obj->posX) < -32)
         {
             actor_release(obj);
@@ -137,6 +143,7 @@ void burr_fly(struct Actor *obj)
             obj->dy = TO_PIXELS(obj->baseY);
             obj->dh = 0;
             obj->targetZ = 2;
+
             frames = SQRT(PIXELS(8) * PIXELS(8)) / 665;
             halfFrames = frames / 2;
             curve = PIXELS(obj->targetZ) / (halfFrames * halfFrames);
@@ -151,6 +158,7 @@ s32 burr_touch(struct Actor *obj, struct Actor *other, s32 face)
     enemy_attack_hit(obj, other, FACE_UNKNOWN);
     effect_spawn_at(EFFECT_BURR_BURSTS, BASE_PX(obj), obj);
     actor_release(obj);
+
     return 0;
 }
 
@@ -183,6 +191,7 @@ void fuzzbush_throw_next(struct Actor *obj)
     if (obj->sprite->flags.animDone && --obj->timer <= 0)
     {
         obj->work.volley.next++;
+
         if (--obj->work.volley.left > 0)
         {
             PLAY(obj, FUZZBUSH_WINDS_UP);
@@ -232,6 +241,7 @@ void fuzzbush_throw_arrive(struct Actor *obj)
             PLAY(obj, FUZZBUSH_SHAKES_FOR_MARIO);
         else
             PLAY(obj, FUZZBUSH_SHAKES_FOR_LUIGI);
+
         obj->timer = 4;
         obj->state = fuzzbush_throw_shake;
         play_sound(SE_APPARITION, -1);

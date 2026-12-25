@@ -15,6 +15,7 @@ void beanie_wander(struct Room *room, struct FieldObj *enemy);
 void beanie_chase(struct Room *room, struct FieldObj *enemy);
 void beanie_zone_wander(struct Room *room, struct FieldObj *enemy);
 void beanie_zone_chase(struct Room *room, struct FieldObj *enemy);
+
 void dry_bones_wander(struct Room *room, struct FieldObj *enemy);
 void dry_bones_ready_skull(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void dry_bones_throw(struct Room *room, struct FieldObj *enemy);
@@ -25,6 +26,7 @@ void dry_bones_zone_start(struct Room *room, struct FieldObj *enemy);
 void dry_bones_catch_skull(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void dry_bones_enter_wander(struct Room *room, struct FieldObj *enemy);
 void dry_bones_start(struct Room *room, struct FieldObj *enemy);
+
 void beanie_zone_enter_wander(struct Room *room, struct FieldObj *enemy);
 void beanie_zone_start(struct Room *room, struct FieldObj *enemy);
 void beanie_dash(struct Room *room, struct FieldObj *enemy);

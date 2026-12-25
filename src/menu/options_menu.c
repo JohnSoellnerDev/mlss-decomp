@@ -35,18 +35,25 @@ extern u8 **gOptionItemTexts[];
 extern u8 **gOptionPageTexts[];
 extern u16 gOptionPageTextY[];
 extern u16 gOptionPageSizes[];
+
 extern const u8 gHeapTagOptionsSprites[];
 extern const u8 gOptionsObjTiles[];
 extern const u8 gOptionsMenuTilemap[];
 extern const u8 gOptionsObjPalette[];
 extern const u8 gOptionsObjPaletteGbPlayer[];
+
 extern const u16 gOptionsSaveErrorSizes[];
 extern const u8 gOptionsSaveErrorTextPos[];
 extern const u8 gOptionsLanguageX[];
+
 extern const u16 gOptionsOnOffTiles[];
 extern const u16 gOptionsTitleTiles[];
 
 #define TEXT_OPTIONS_SAVE_ERROR 0x110EC0 /* "Settings Save Error" */
+
+/* ==========================================================================
+ * Popup windows
+ * ========================================================================== */
 
 /* Draws the frame of a popup window, w by h tiles at tile (x, y), into the tile map, copies that to VRAM and
    starts to open the window. */
@@ -67,6 +74,7 @@ void popup_open(struct PopupWindow *window, u16 *map, u8 x, u8 y, u8 w, u8 h, u1
     map[y * 32 + x + w - 1] = 104 | TILEMAP_HFLIP;
     map[(y + h - 1) * 32 + x] = 104 | TILEMAP_VFLIP;
     map[(y + h - 1) * 32 + x + w - 1] = 104 | TILEMAP_HFLIP | TILEMAP_VFLIP;
+
     top = &map[y * 32 + x + 1];
     bottom = &map[(y + h - 1) * 32 + x + 1];
     for (i = 0; i < w - 2; i++)
@@ -74,6 +82,7 @@ void popup_open(struct PopupWindow *window, u16 *map, u8 x, u8 y, u8 w, u8 h, u1
         *top++ = 105;
         *bottom++ = 105 | TILEMAP_VFLIP;
     }
+
     left = &map[(y + 1) * 32 + x];
     right = &map[(y + 1) * 32 + x + w - 1];
     for (j = 0; j < h - 2; j++)
@@ -83,19 +92,23 @@ void popup_open(struct PopupWindow *window, u16 *map, u8 x, u8 y, u8 w, u8 h, u1
         left += 32;
         right += 32;
     }
+
     for (k = 0; k < h - 2; k++)
     {
         row = &map[(y + k + 1) * 32 + x + 1];
         for (l = 0; l < w - 2; l++)
             *row++ = 107;
     }
+
     dma_copy_or_queue(map, (void *)(VRAM + vram), BG_MAP_SIZE, 32, DMA_NEXT_VBLANK);
+
     window->closing = 0;
     window->step = 1;
     window->x = x * 8;
     window->y = y * 8;
     window->width = w * 8;
     window->height = h * 8;
+
     gBgRequestPtr->win0On = 1;
     gBgRequestPtr->win0Right = (w >> 1) + x;
     gBgRequestPtr->win0Left = (w >> 1) + x;
@@ -115,6 +128,7 @@ void popup_step(struct PopupWindow *win)
 
     if (win->step == 0)
         return;
+
     halfWidth = (win->width * win->step) / 16;
     halfHeight = (win->height * win->step) / 16;
 
@@ -145,8 +159,12 @@ void popup_step(struct PopupWindow *win)
     }
 }
 
+/* ==========================================================================
+ * The menu
+ * ========================================================================== */
+
 /* In tiles */
-#define OPTION_PAGE_WIDTH(lang, page) gOptionPageSizes[(lang) * 6 + (page) * 2]
+#define OPTION_PAGE_WIDTH(lang, page)  gOptionPageSizes[(lang) * 6 + (page) * 2]
 #define OPTION_PAGE_HEIGHT(lang, page) gOptionPageSizes[(lang) * 6 + (page) * 2 + 1]
 
 static inline void options_menu_place_cursor(struct OptionsMenu *menu)
@@ -163,11 +181,15 @@ static inline void options_menu_place_cursor(struct OptionsMenu *menu)
         popup_step(&(menu)->window);                                                                        \
         step = (menu)->window.step;                                                                         \
         if (step == 6)                                                                                      \
+        {                                                                                                   \
             dma_copy_or_queue((menu)->pageTiles + (page) * OPTION_PAGE_TILES, BG_TILES(1, 1),               \
                               OPTION_PAGE_TILES, 32, DMA_NEXT_VBLANK);                                      \
+        }                                                                                                   \
         else if (step == 7)                                                                                 \
+        {                                                                                                   \
             dma_copy_or_queue((menu)->pageMaps + (page) * OPTION_PAGE_MAP, BG_MAP(24), OPTION_PAGE_MAP * 2, \
                               32, DMA_NEXT_VBLANK);                                                         \
+        }                                                                                                   \
         else if (step == 0)                                                                                 \
         {                                                                                                   \
             (menu)->cursor->x = (menu)->promptX + 6;                                                        \
@@ -187,6 +209,7 @@ struct OptionsMenu *options_menu_create(struct OptionsMenu *menu, u8 prio, const
 
     task_insert(&menu->task, prio, tag);
     menu->task.vtable = gOptionsMenuClass;
+
     REG_BUF_BLDCNT = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_LIGHTEN;
     REG_BUF_BLDY = 16;
     REG_BUF_DISPCNT = 0;
@@ -194,11 +217,13 @@ struct OptionsMenu *options_menu_create(struct OptionsMenu *menu, u8 prio, const
     gSys.keys[0].interval = 8;
     menu->languageOnly = mode;
     gbplayer_link_open();
+
     child = heap_new(sizeof(struct Task), 0, gHeapTagOptionsSprites, 0);
     task_insert(child, 8, gHeapTagOptionsSprites);
     child->vtable = gOptionsMenuSpriteTaskClass;
     menu->oamTask = child;
     child->parent = &menu->task;
+
     menu->item = OPTION_ITEM_LANGUAGE;
     menu->timer = 16;
     menu->windowMap = NEW(heap_new_array(BG_MAP_SIZE, 1, gHeapTagPopupMap, 0));
@@ -206,17 +231,20 @@ struct OptionsMenu *options_menu_create(struct OptionsMenu *menu, u8 prio, const
     menu->options = gSys.easySleep | (gSys.rumble << 1) | (gSaveFile->opts.autoSleep << 2);
     menu->inputDelay = 0;
     MEM_FILL(0, &menu->window, sizeof(menu->window));
+
     buf = heap_new_array(2 * BG_CHAR_SIZE, 1, gHeapTagOptionsGfx, 0);
     gRamDecompressRoutine(gOptionsBgTiles, buf);
     CpuFastCopy(buf, BG_TILES(0, 0), read_packed_length(gOptionsBgTiles));
     gRamDecompressRoutine(gOptionsObjTiles, buf);
     CpuFastCopy(buf, OBJ_TILES(0), read_packed_length(gOptionsObjTiles));
+
     if (mode == 0)
     {
         u16 *row;
         s32 count;
 
         CpuFastCopy(gOptionsMenuTilemap, buf, BG_MAP_SIZE);
+
         /* the boxes of the four items */
         for (row = buf + 160, count = 4; count != 0; count--, row += 3 * 32)
         {
@@ -225,6 +253,7 @@ struct OptionsMenu *options_menu_create(struct OptionsMenu *menu, u8 prio, const
 
             row[4] = 1;
             row[32 + 4] = 3;
+
             row[25] = 1 | TILEMAP_HFLIP;
             row[32 + 25] = 3 | TILEMAP_HFLIP;
             a = row + 5;
@@ -237,17 +266,21 @@ struct OptionsMenu *options_menu_create(struct OptionsMenu *menu, u8 prio, const
 
         CpuFastCopy(buf, BG_MAP(27), BG_MAP_SIZE);
     }
+
     if (buf != NULL)
         heap_delete_array(buf);
+
     sprites_init(384 * TILE_SIZE_4BPP, 8, 0, 128);
     menu->cursor = sprite_new(5, SPRITE_SAVE_MENU, 1, -1, -1, -1, -1);
     sprite_set_anim(menu->cursor, 0, -1, NULL, 0);
+
     if (mode == 0)
     {
         sprite_turn_on(menu->cursor);
         menu->cursor->x = 40;
         menu->cursor->y = 47;
     }
+
     if (gSys.gbPlayer == 0)
     {
         CpuFastCopy(gOptionsObjPalette, OBJ_PALETTE(0), 2 * PALETTE_SIZE);
@@ -258,10 +291,12 @@ struct OptionsMenu *options_menu_create(struct OptionsMenu *menu, u8 prio, const
         CpuFastCopy(gOptionsObjPaletteGbPlayer, OBJ_PALETTE(0), 2 * PALETTE_SIZE);
         CpuFastCopy(gOptionsBgPaletteGbPlayer, BG_PALETTE(0), 15 * PALETTE_SIZE);
     }
+
     if (mode == 1)
     {
         BG_PALETTE(0)[0] = RGB_WHITE;
     }
+
     gSys.objPalDirty = ALL_PALETTES;
     gSys.bgPalDirty = ALL_PALETTES;
     menu->printerCode = NEW(heap_new_array(GLYPH_ROUTINES_SIZE, 0, gHeapTagPrinterCode, 1));
@@ -271,6 +306,7 @@ struct OptionsMenu *options_menu_create(struct OptionsMenu *menu, u8 prio, const
     aligned = ALIGN_UP(menu->textBuf, 32);
     menu->itemTiles = (void *)aligned;
     menu->pageTiles = (void *)(aligned + 3 * OPTION_PAGE_TILES);
+
     menu->pageMaps = NEW(heap_new_array(3 * OPTION_PAGE_MAP * 2, 1, gHeapTagTextMap, 1));
     {
         u16 *row;
@@ -291,15 +327,18 @@ struct OptionsMenu *options_menu_create(struct OptionsMenu *menu, u8 prio, const
             }
         }
     }
+
     CpuFastCopy(map, BG_MAP(26), BG_MAP_SIZE);
     CpuFastFill(0, BG_TILES(1, 0), TILE_SIZE_4BPP);
     options_menu_draw_items(menu, 0);
     MEM_FILL(0, menu->pageTiles, 3 * OPTION_PAGE_TILES);
+
     for (i = 1; i < 8; i++)
     {
         options_menu_draw_pages(menu, i);
         frame_update();
     }
+
     if (mode == 0)
     {
         gbplayer_link_open();
@@ -310,10 +349,12 @@ struct OptionsMenu *options_menu_create(struct OptionsMenu *menu, u8 prio, const
         menu->langItem = menu->lang;
         menu->task.state = OPTIONS_LANGUAGE;
     }
+
     REG_BUF_BG0CNT = BGCNT_PRIORITY(1) | BGCNT_CHARBASE(1) | BGCNT_SCREENBASE(24);
     REG_BUF_BG1CNT = BGCNT_PRIORITY(1) | BGCNT_CHARBASE(0) | BGCNT_SCREENBASE(25);
     REG_BUF_BG2CNT = BGCNT_PRIORITY(3) | BGCNT_CHARBASE(0) | BGCNT_SCREENBASE(26);
     REG_BUF_BG3CNT = BGCNT_PRIORITY(3) | BGCNT_CHARBASE(0) | BGCNT_SCREENBASE(27);
+
     REG_BUF_BG0HOFS = 0;
     REG_BUF_BG0VOFS = 0;
     REG_BUF_BG1HOFS = 0;
@@ -322,6 +363,7 @@ struct OptionsMenu *options_menu_create(struct OptionsMenu *menu, u8 prio, const
     REG_BUF_BG2VOFS = 0;
     REG_BUF_BG3HOFS = 0;
     REG_BUF_BG3VOFS = 0;
+
     if (mode == 0)
     {
         REG_BUF_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG2_ON | DISPCNT_BG3_ON | DISPCNT_OBJ_ON;
@@ -333,6 +375,7 @@ struct OptionsMenu *options_menu_create(struct OptionsMenu *menu, u8 prio, const
         REG_BUF_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG1_ON | DISPCNT_OBJ_ON | DISPCNT_WIN0_ON;
         REG_BUF_BLDY = 0;
     }
+
     return menu;
 }
 
@@ -352,6 +395,7 @@ void options_menu_update(struct OptionsMenu *menu)
     case OPTIONS_SELECT:
         if (menu->inputDelay > 0)
             menu->inputDelay--;
+
         if (menu->window.step > 0)
         {
             if (menu->window.step >= 1 && menu->window.step < POPUP_STEPS)
@@ -359,18 +403,22 @@ void options_menu_update(struct OptionsMenu *menu)
             popup_step(&menu->window);
             break;
         }
+
         if (menu->inputDelay != 0)
             break;
+
         if (gSys.keys[0].pressed & A_BUTTON)
         {
             if (menu->item != OPTION_ITEM_LANGUAGE)
                 break;
+
             popup_open(&menu->window, menu->windowMap, 9, 4, 12, 13, VRAM_OFFSET(BG_MAP(25)));
             menu->langItem = menu->lang;
             play_sound(SE_MENU_CONFIRM, -1);
             menu->task.state = OPTIONS_LANGUAGE;
             break;
         }
+
         if (gSys.keys[0].pressed & B_BUTTON)
         {
             if (options_menu_save(menu))
@@ -380,9 +428,11 @@ void options_menu_update(struct OptionsMenu *menu)
                 menu->task.state = OPTIONS_CLOSE;
                 break;
             }
+
             menu->task.state = OPTIONS_SAVE_ERROR;
             break;
         }
+
         if (gSys.keys[0].fired & DPAD_UP)
         {
             menu->item--;
@@ -397,16 +447,20 @@ void options_menu_update(struct OptionsMenu *menu)
                 menu->item = 0;
             play_sound(SE_MENU_MOVE, -1);
         }
+
         menu->cursor->y = menu->item * 24 + 47;
+
         switch (menu->item)
         {
         case OPTION_ITEM_LANGUAGE:
             break;
+
         case OPTION_ITEM_EASY_SLEEP:
             if (BIT_IS_CLEAR(menu->options, 0))
             {
                 if ((gSys.keys[0].pressed & DPAD_LEFT) == 0)
                     break;
+
                 menu->options |= OPTION_EASY_SLEEP;
                 options_menu_open_page(menu, OPTION_PAGE_WIDTH(menu->lang, 0),
                                        OPTION_PAGE_HEIGHT(menu->lang, 0));
@@ -414,18 +468,23 @@ void options_menu_update(struct OptionsMenu *menu)
                 menu->task.state = OPTIONS_EASY_SLEEP_INFO;
                 break;
             }
+
             if ((gSys.keys[0].pressed & DPAD_RIGHT) == 0)
                 break;
+
             menu->options &= ~OPTION_EASY_SLEEP;
             play_sound(SE_MENU_MOVE, -1);
             break;
+
         case OPTION_ITEM_RUMBLE:
             if (gSys.gbPlayer != 1)
                 break;
+
             if (!(menu->options & OPTION_RUMBLE))
             {
                 if ((gSys.keys[0].pressed & DPAD_LEFT) == 0)
                     break;
+
                 menu->options |= OPTION_RUMBLE;
                 options_menu_open_page(menu, OPTION_PAGE_WIDTH(menu->lang, 1),
                                        OPTION_PAGE_HEIGHT(menu->lang, 1));
@@ -433,17 +492,21 @@ void options_menu_update(struct OptionsMenu *menu)
                 menu->task.state = OPTIONS_RUMBLE_INFO;
                 break;
             }
+
             if ((gSys.keys[0].pressed & DPAD_RIGHT) == 0)
                 break;
+
             menu->options &= ~OPTION_RUMBLE;
             gSys.rumble = 0;
             play_sound(SE_MENU_MOVE, -1);
             break;
+
         case OPTION_ITEM_AUTO_SLEEP:
             if (!(menu->options & OPTION_AUTO_SLEEP))
             {
                 if ((gSys.keys[0].pressed & DPAD_LEFT) == 0)
                     break;
+
                 menu->options |= OPTION_AUTO_SLEEP;
                 options_menu_open_page(menu, OPTION_PAGE_WIDTH(menu->lang, 2),
                                        OPTION_PAGE_HEIGHT(menu->lang, 2));
@@ -451,8 +514,10 @@ void options_menu_update(struct OptionsMenu *menu)
                 menu->task.state = OPTIONS_AUTO_SLEEP_INFO;
                 break;
             }
+
             if ((gSys.keys[0].pressed & DPAD_RIGHT) == 0)
                 break;
+
             menu->options &= ~OPTION_AUTO_SLEEP;
             play_sound(SE_MENU_MOVE, -1);
             break;
@@ -467,17 +532,21 @@ void options_menu_update(struct OptionsMenu *menu)
                 if (!menu->languageOnly)
                 {
                     options_menu_place_cursor(menu);
+
                     if (gSys.keys[0].pressed & A_BUTTON)
                     {
                         menu->lang = menu->langItem;
                         options_menu_draw_items(menu, 1);
                     }
+
                     POPUP_CLOSE(menu->window);
                     play_sound(SE_MENU_CONFIRM, -1);
                     menu->task.state = OPTIONS_SELECT;
                     break;
                 }
+
                 menu->lang = menu->langItem;
+
                 if (options_menu_save(menu))
                 {
                     POPUP_CLOSE(menu->window);
@@ -487,16 +556,19 @@ void options_menu_update(struct OptionsMenu *menu)
                 {
                     menu->task.state = OPTIONS_SAVE_ERROR;
                 }
+
                 play_sound(SE_MENU_CONFIRM, -1);
                 sprite_turn_off(menu->cursor);
                 break;
             }
+
             if (gSys.keys[0].fired & DPAD_UP)
             {
                 if (menu->langItem == 0)
                     menu->langItem = 4;
                 else
                     menu->langItem--;
+
                 play_sound(SE_MENU_MOVE, -1);
             }
             else if (gSys.keys[0].fired & DPAD_DOWN)
@@ -505,14 +577,18 @@ void options_menu_update(struct OptionsMenu *menu)
                     menu->langItem = 0;
                 else
                     menu->langItem++;
+
                 play_sound(SE_MENU_MOVE, -1);
             }
+
             menu->cursor->y = menu->langItem * 18 + 47;
             break;
         }
+
         popup_step(&menu->window);
         if (menu->window.step != 0)
             break;
+
         menu->cursor->x = 88;
         menu->cursor->y = menu->lang * 18 + 47;
         if (menu->languageOnly)
@@ -524,13 +600,16 @@ void options_menu_update(struct OptionsMenu *menu)
         {
             if ((gSys.keys[0].pressed & A_BUTTON) == 0)
                 break;
+
             options_menu_place_cursor(menu);
             POPUP_CLOSE(menu->window);
             REG_BUF_DISPCNT &= ~DISPCNT_BG0_ON;
             play_sound(SE_MENU_CONFIRM, -1);
+
             menu->task.state = OPTIONS_SELECT;
             break;
         }
+
         OPTIONS_STEP_PAGE(menu, 0);
         break;
 
@@ -539,6 +618,7 @@ void options_menu_update(struct OptionsMenu *menu)
         {
             if ((gSys.keys[0].pressed & A_BUTTON) == 0)
                 break;
+
             options_menu_place_cursor(menu);
             POPUP_CLOSE(menu->window);
             REG_BUF_DISPCNT &= ~DISPCNT_BG0_ON;
@@ -546,9 +626,11 @@ void options_menu_update(struct OptionsMenu *menu)
             menu->inputDelay = 16;
             rumble_start(0, 16, 0);
             play_sound(SE_MENU_CONFIRM, -1);
+
             menu->task.state = OPTIONS_SELECT;
             break;
         }
+
         OPTIONS_STEP_PAGE(menu, 1);
         break;
 
@@ -557,13 +639,16 @@ void options_menu_update(struct OptionsMenu *menu)
         {
             if ((gSys.keys[0].pressed & A_BUTTON) == 0)
                 break;
+
             options_menu_place_cursor(menu);
             POPUP_CLOSE(menu->window);
             REG_BUF_DISPCNT &= ~DISPCNT_BG0_ON;
             play_sound(SE_MENU_CONFIRM, -1);
+
             menu->task.state = OPTIONS_SELECT;
             break;
         }
+
         OPTIONS_STEP_PAGE(menu, 2);
         break;
 
@@ -579,6 +664,7 @@ void options_menu_update(struct OptionsMenu *menu)
         {
             if (--menu->timer != 0 && (gSys.keys[0].pressed & (A_BUTTON | B_BUTTON | START_BUTTON)) == 0)
                 break;
+
             if (!menu->languageOnly)
             {
                 menu->timer = 16;
@@ -588,9 +674,11 @@ void options_menu_update(struct OptionsMenu *menu)
             {
                 POPUP_CLOSE(menu->window);
             }
+
             menu->task.state = OPTIONS_CLOSE;
             break;
         }
+
         popup_step(&menu->window);
         anim = menu->window.step;
         if (anim == 6)
@@ -608,21 +696,25 @@ void options_menu_update(struct OptionsMenu *menu)
             REG_BUF_BLDY = 16 - menu->timer;
             if (menu->timer != 0)
                 break;
+
             if (menu != NULL)
                 options_menu_free(menu, 3);
             title_init(heap_new(sizeof(struct TitleScreen), 0, gHeapTagTitleScreen, 0), 8,
                        gHeapTagTitleScreen, TITLE_AT_ENTRY(TITLE_MENU_OPTIONS));
             return;
         }
+
         popup_step(&menu->window);
         if (menu->window.step != 0)
             break;
+
         if (menu != NULL)
             options_menu_free(menu, 3);
         title_init(heap_new(sizeof(struct TitleScreen), 0, gHeapTagTitleScreen, 0), 8, gHeapTagTitleScreen,
                    TITLE_WITH_INTRO);
         return;
     }
+
     sprites_step_anims();
 }
 
@@ -639,8 +731,13 @@ bool options_menu_save(struct OptionsMenu *menu)
     gSaveFile->opts.easySleep = menu->options & 1;
     gSaveFile->opts.rumble = (menu->options >> 1) & 1;
     gSaveFile->opts.autoSleep = (menu->options >> 2) & 1;
+
     return save_options_write();
 }
+
+/* ==========================================================================
+ * Drawing
+ * ========================================================================== */
 
 /* Draws the menu's four items in the current language; queue: copies them to VRAM in the next VBlank instead
  * of at once. The rumble's item is grey unless the game runs on a Game Boy Player. */
@@ -649,12 +746,14 @@ void options_menu_draw_items(struct OptionsMenu *menu, u32 queue)
     s32 item;
 
     MEM_FILL(0, menu->itemTiles, OPTION_ITEM_TILES);
+
     for (item = 0; item < OPTION_ITEMS; item++)
     {
         if (gSys.gbPlayer != 1 && item == OPTION_ITEM_RUMBLE)
             text_printer_setup(menu->printer, menu->itemTiles, 32, 4, 0, 0, 1, 2, 7, 0);
         else
             text_printer_setup(menu->printer, menu->itemTiles, 32, 4, 0, 0, 1, 2, 5, 0);
+
         text_set_string(menu->printer, 0, item * 16 + 2, gOptionItemTexts[item][menu->lang] + 2);
         TEXT_PRINT_ALL(menu->printer);
     }
@@ -690,6 +789,7 @@ void options_menu_draw_pages(struct OptionsMenu *menu, s32 stage)
         if (stage == 1)
             return;
     }
+
     for (line = (stage != 0) ? stage - 2 : 0; line <= ((stage != 0) ? stage - 2 : 5); line++)
     {
         page = line / 2;
@@ -702,6 +802,7 @@ void options_menu_draw_pages(struct OptionsMenu *menu, s32 stage)
         bodyY = gOptionPageTextY[lang * 6 + page * 2 + 1];
         topY = SCREEN_HEIGHT / 2 - height * 4;
         margin = ((u8)width & 1) ? 4 : 0;
+
         isHeading = is_even(line);
         if (isHeading)
         {
@@ -737,11 +838,13 @@ void options_menu_draw_save_error(struct OptionsMenu *menu)
     MEM_FILL(0, menu->pageMaps, OPTION_PAGE_MAP * 2);
     lang = menu->lang;
     boxWidth = gOptionsSaveErrorSizes[lang * 2];
+
     /* gOptionsSaveErrorTextPos: a pair of u16, x and y, for each language */
     yOffset = (lang * 2 + 1) * 2;
     x = &gOptionsSaveErrorTextPos[lang * 4];
     y = *(u16 *)(gOptionsSaveErrorTextPos + yOffset);
     text = TEXT_IN(lang, TEXT_OPTIONS_SAVE_ERROR);
+
     text_printer_setup(menu->printer, menu->pageTiles, boxWidth, *x, 0, 0, 1, 2, 5, 3);
     text_set_string(menu->printer, 0, y + 1, text + 2);
     TEXT_PRINT_ALL(menu->printer);
@@ -799,19 +902,23 @@ void options_menu_draw_sprites(struct Task *task)
             break;
         }
     }
+
     sprites_draw();
     WRITE_OAM_NODES(oam);
+
     if (!menu->languageOnly)
     {
         PUT_WIDE_SPRITE(oam, gOptionsLanguageX[menu->lang], 40, 2, LANGUAGE_TILES(menu->lang), 3, 0);
         PUT_WIDE_SPRITE(oam, (u16)(gOptionsLanguageX[menu->lang] + 32), 40, 2, LANGUAGE_TILES(menu->lang) + 8,
                         3, 0);
+
         for (i = 0; i < 3; i++, y += 24)
         {
             if (gSys.gbPlayer != 1 && i == 1)
                 palette = 1;
             else
                 palette = BIT_IS_CLEAR(menu->options, i);
+
             PUT_WIDE_SPRITE(oam, 152, y, 2, gOptionsOnOffTiles[menu->lang], 3, palette);
             if (gSys.gbPlayer == 1 || i != 1)
                 palette ^= 1;
@@ -825,5 +932,6 @@ void options_menu_draw_sprites(struct Task *task)
         PUT_WIDE_SPRITE(oam, 16, 0, 2, gOptionsTitleTiles[menu->lang], 3, 1);
         PUT_WIDE_SPRITE(oam, 48, 0, 2, gOptionsTitleTiles[menu->lang] + 8, 3, 1);
     }
+
     gSys.oamCur = oam;
 }

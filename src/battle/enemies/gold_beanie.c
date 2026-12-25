@@ -29,6 +29,7 @@ void gold_beanie_flee_run(struct Actor *obj)
     PLAY(obj, BEANIE_WALKS);
     sprite_toggle_flip_x(obj->sprite);
     play_sound(SE_GOLD_BEANIE_FLEES, -1);
+
     if (RANDOM(1) != 0)
     {
         obj->state = gold_beanie_flee_part_way;
@@ -75,6 +76,7 @@ void gold_beanie_flee_on(struct Actor *obj)
         dist = FLEE_SCREEN_X - screenX;
         MOVE_TO(obj, obj->part->homeX + PIXELS(dist), obj->part->homeY, obj->part->homeZ, FIXED(4));
         PLAY(obj, BEANIE_WALKS);
+
         obj->state = gold_beanie_flee_gone;
     }
 }

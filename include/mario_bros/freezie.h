@@ -12,6 +12,7 @@ enum MbFreezieState
     FREEZIE_LEAVE_PIPE = 2,
     FREEZIE_WALK = 3,
     FREEZIE_ENTER_PIPE = 4,
+
     FREEZIE_BURST = 5,
     FREEZIE_STOP = 6, /* in the middle of a floor that is not frozen yet */
     FREEZIE_MELT = 7, /* the floor turns to ice */
@@ -20,7 +21,7 @@ enum MbFreezieState
 };
 
 /* MbField.frozenFloors: the floor in the middle, the two below it and the two above it */
-#define FREEZIE_FLOORS 5
+#define FREEZIE_FLOORS    5
 #define ALL_FLOORS_FROZEN ((1 << FREEZIE_FLOORS) - 1)
 
 /* One sprite of the picture */
@@ -40,7 +41,7 @@ struct MbFreezieSpeed
 };
 
 extern const struct MbFreezieSpeed gFreezieSpeed;
-extern const u8 gFreezieBurstFrames[6]; /* for every picture from the third one on */
+extern const u8 gFreezieBurstFrames[6];                        /* for every picture from the third one on */
 extern const struct MbFreeziePart *const gFreeziePartLists[9]; /* by MbActor.frame */
 extern MbActorFn *const gFreezieStateTable[10];
 extern MbActorFn *const gFreezieAnimateTable[10];
@@ -51,6 +52,7 @@ void mb_freezie_on_bump(struct MbActor *actor);
 void mb_freezie_on_pow(struct MbActor *actor);
 void mb_freezie_land(struct MbActor *actor);
 bool mb_freezie_find_floor(s16 x, s16 y, struct MbActor *actor, u8 floor);
+
 void mb_freezie_setup(struct MbActor *actor);
 void mb_freezie_leave_pipe(struct MbActor *actor);
 void mb_freezie_walk(struct MbActor *actor);
@@ -59,6 +61,7 @@ void mb_freezie_burst(struct MbActor *actor);
 void mb_freezie_stop(struct MbActor *actor);
 void mb_freezie_freeze_floor(struct MbActor *actor);
 void mb_freezie_taunt(struct MbActor *actor);
+
 void mb_freezie_animate_walk(struct MbActor *actor);
 void mb_freezie_animate_burst(struct MbActor *actor);
 void mb_freezie_animate_melt(struct MbActor *actor);

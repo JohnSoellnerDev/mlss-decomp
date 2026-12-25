@@ -17,6 +17,7 @@
 struct FieldObj *overlay_obj_init(struct FieldObj *obj, u32 def, u32 index)
 {
     obj_init(obj, def, index);
+
     obj->klass = &gOverlayObjClass;
     obj->solidToBros = 0;
     obj->stoppedByBros = 0;
@@ -30,6 +31,7 @@ struct FieldObj *overlay_obj_init(struct FieldObj *obj, u32 def, u32 index)
     obj->activeOffscreen = 1;
     obj->interacts = 0;
     obj->depthLayer = 0;
+
     return obj;
 }
 

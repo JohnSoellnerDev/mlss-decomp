@@ -16,6 +16,7 @@
 extern u32 gUnpackSp; /* the stack pointer of gUnpackTask while it does not run */
 extern const u8 decompress[];
 extern const u8 decompress_end[];
+
 /* the RAM copy of decompress */
 extern void (*gRamDecompressRoutine)(const void *src, void *dst);
 extern u8 gUnpackQueueHead; /* unpack queue head: the slot the search for a free one starts at */
@@ -32,8 +33,8 @@ static inline struct UnpackJob *queued_job(s32 slot)
     return gUnpackQueue[slot];
 }
 
-/* Decompresses a block: queued for the time a frame has left, or at once when gUnpackTask is NULL. Returns true if
- * the job was queued. */
+/* Decompresses a block: queued for the time a frame has left, or at once when gUnpackTask is NULL. Returns
+ * true if the job was queued. */
 bool submit_unpack_job(struct UnpackJob *job)
 {
     if (gUnpackTask == unpack_queue_run)
@@ -54,6 +55,7 @@ bool submit_unpack_job(struct UnpackJob *job)
                     gUnpackQueueCount++;
                     return true;
                 }
+
                 slot++;
                 slot %= UNPACK_QUEUE_SIZE;
             }
@@ -64,6 +66,7 @@ bool submit_unpack_job(struct UnpackJob *job)
         gRamDecompressRoutine(job->src, job->dst);
         job->state = UNPACK_DONE;
     }
+
     return false;
 }
 
@@ -77,6 +80,7 @@ u32 read_packed_length(const u8 *src)
     u32 count;
 
     value &= 0x3F;
+
     if (extra != 0)
     {
         shift = 6;
@@ -88,6 +92,7 @@ u32 read_packed_length(const u8 *src)
             shift += 8;
         } while ((--count) != 0);
     }
+
     value += 1;
     return value;
 }

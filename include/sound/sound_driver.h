@@ -22,11 +22,13 @@ void track_note_on(struct SndTrack *track);
 void voice_set_volume(struct SndTrack *track);
 void voice_release(struct SndTrack *track);
 void voice_update(struct SndTrack *track);
+
 struct ToneEntry *find_tone(u32 program, s32 key);
 void sound_hw_init(void);
 u32 pitch_to_psg_freq(u16 pitch);
 u32 key_to_noise_freq(s32 key);
 void psg_wave_load(u32 waveIndex);
+
 void cgb_set_freq(struct SndTrack *track);
 void cgb_set_noise_freq(struct SndTrack *track);
 void cgb_release(struct SndTrack *track);
@@ -36,12 +38,14 @@ void cgb_update_pan(struct SndTrack *track);
 void cgb_update_volume(struct SndTrack *track);
 void cgb_update(struct SndTrack *track);
 u32 cgb_env_level(u32 idx);
+
 void cgb_sequencer(u32 idx);
 void cgb_wave_step(void);
 void cgb_update_all(void);
 void track_no_voice(void);
 void sound_players_init(struct SoundInfo *info);
 void track_init(struct SndTrack *track, u8 *data);
+
 void track_key_off(u32 idx, struct SndTrack *track);
 void player_stop(u32 player);
 void player_set_tick_length(u32 player, u32 length);
@@ -51,11 +55,13 @@ void player_set_volume(u32 player, u32 vol);
 void song_play(u32 id);
 void song_stop(u32 id);
 void stop_all_tracks(void);
+
 void process_cmd_queue(void);
 u32 cmd_queue_push(u16 cmd);
 void track_step(struct SndTrack *track, struct TrackClass *cls, s32 tickLength);
 void players_update(void);
 void sound_tick(void);
+
 u32 queue_player_start(u32 player, u32 song);
 u32 queue_player_stop(u32 player);
 u32 queue_player_resume(u32 player);

@@ -57,6 +57,7 @@ void ice_snifit_toss_throw(struct Actor *obj)
     {
         PLAY(obj, ICE_SNIFIT_SPITS_BLOCK);
         effect_spawn_at(EFFECT_ICE_SNIFIT_SPITS_BLOCK, BASE_PX(obj), obj);
+
         child = actor_spawn(obj->part, SPRITE_ICE_BLOCK, TO_PIXELS(obj->baseX) - 18, TO_PIXELS(obj->baseY),
                             TO_PIXELS(obj->baseZ) + 16, obj->sprite->oam.flipX, 1);
         obj->child = child;
@@ -65,6 +66,7 @@ void ice_snifit_toss_throw(struct Actor *obj)
         child->handlers[CONTACT_HAMMER] = ice_block_hit_by_hammer;
         child->drawGroup = obj->drawGroup;
         child->timer = 0;
+
         child->targetX = obj->target->part->homeX + PIXELS(54);
         child->targetY = obj->target->part->homeY;
         child->targetZ = child->baseZ;
@@ -74,6 +76,7 @@ void ice_snifit_toss_throw(struct Actor *obj)
         child->state = ice_block_fly;
         child->targetZ = obj->work.iceToss.spin;
         play_sound(SE_ENEMY_SPIT, -1);
+
         obj->state = ice_snifit_toss_end;
     }
 }
@@ -90,6 +93,7 @@ void ice_block_fly(struct Actor *obj)
         effect_spawn_at(EFFECT_ICE_BLOCK_LANDS, BASE_PX(obj), obj);
         PLAY(obj, ICE_BLOCK_SPIKES);
         obj->flags.noShadow = 1;
+
         switch (obj->targetZ)
         {
         case 0:
@@ -102,6 +106,7 @@ void ice_block_fly(struct Actor *obj)
             obj->targetX = PIXELS(3);
             break;
         }
+
         obj->state = ice_block_slide;
         play_sound(SE_SHOT_HITS, -1);
     }
@@ -115,6 +120,7 @@ void ice_snifit_shoot_approach(struct Actor *obj)
         MOVE_TO(obj, obj->target->part->homeX + PIXELS(56), obj->target->part->homeY, obj->baseZ, FIXED(2));
         obj->timer = obj->work.burst.shots;
         play_sound(SE_ENEMY_RUN, -1);
+
         obj->state = ice_snifit_shoot_arrive;
     }
 }
@@ -130,10 +136,12 @@ void ice_snifit_shoot_fire(struct Actor *obj)
         effect_spawn_at(EFFECT_ICE_SNIFIT_SHOOTS, BASE_PX(obj), obj);
         spawned = actor_spawn(obj->part, SPRITE_ICE_SHOT, TO_PIXELS(obj->baseX) - 18, TO_PIXELS(obj->baseY),
                               TO_PIXELS(obj->baseZ) + 4, obj->sprite->oam.flipX, 1);
+
         /* the walk always ends at NULL: a bug of the original, the store goes to address 0x30 */
         for (tail = obj->child; tail != NULL; tail = tail->child)
         {
         }
+
         tail->child = spawned;
         obj_child_flags(obj, spawned, 1);
         SEND_SHOT(spawned, obj);
@@ -143,6 +151,7 @@ void ice_snifit_shoot_fire(struct Actor *obj)
         spawned->state = ice_shot_fly;
         obj->u.dx = obj->work.burst.pause;
         play_sound(SE_ENEMY_SHOOT, -1);
+
         obj->state = ice_snifit_shoot_next;
     }
 }
@@ -158,10 +167,13 @@ void ice_snifit_shoot_next(struct Actor *obj)
             obj->state = enemy_go_home_when_there;
             return;
         }
+
         PLAY(obj, ICE_SNIFIT_TAKES_AIM);
     }
+
     if (--obj->u.dx > 0)
         return;
+
     if (--obj->timer > 0)
     {
         PLAY(obj, ICE_SNIFIT_LOADS);
@@ -180,6 +192,7 @@ s32 ice_shot_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 face)
 
     if (result != CONTACT_PARRIED)
         return result;
+
     obj->state = ice_shot_fall;
     effect_spawn_at(EFFECT_ICE_SHOT_STOMPED, BASE_PX(obj), obj);
     return CONTACT_PARRIED;
@@ -213,6 +226,7 @@ s32 ice_block_hit_by_hammer(struct Actor *obj, struct Actor *other, s32 face)
 {
     if (other != other->part->body.child)
         return CONTACT_HITS;
+
     effect_spawn_at(EFFECT_ICE_BLOCK_SMASHED, BASE_PX(obj), obj);
     obj->state = ice_block_remove;
     return CONTACT_PARRIED;
@@ -239,6 +253,7 @@ u32 ice_snifit_shoot(struct Actor *obj)
         obj->work.burst.shots = 2;
         obj->work.burst.pause = 1;
     }
+
     obj->state = ice_snifit_shoot_approach;
     return 1;
 }

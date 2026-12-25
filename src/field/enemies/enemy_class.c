@@ -27,24 +27,29 @@ struct FieldObj *enemy_init(struct FieldObj *enemy, u32 defId, u32 index)
     obj_init(enemy, defId, index);
     enemy->klass = &gEnemyClass;
     enemy->climbsInAir = 0;
+
     if (enemy_find_body_def(defId, &bodyDef, enemy))
     {
         enemy->u.enemy.body =
             NEW(enemy_body_init(heap_new(FIELD_OBJ_SIZE_WITH(FieldObjEnemy), 1, gHeapTagEnemyBody, 1), -1,
                                 index, bodyDef, enemy));
     }
+
     enemy->u.enemy.behaves = 1;
     enemy->u.enemy.afterBattle = 0;
+
     if (GAME_FLAG(FLAG_ENEMY_DEFEATED(enemy->defWord1.bits.flagId)) == 1)
     {
         enemy->active = 0;
         enemy->visible = 0;
+
         if (enemy->u.enemy.body != NULL)
         {
             enemy->u.enemy.body->active = 0;
             enemy->u.enemy.body->visible = 0;
         }
     }
+
     return enemy;
 }
 
@@ -56,11 +61,13 @@ void enemy_start_toss(struct FieldObj *enemy)
     enemy->airborne = 0;
     enemy->u.enemy.behaves = 0;
     enemy->u.enemy.savedHeading = enemy->heading;
+
     if (enemy->u.enemy.stateSaved == 0)
     {
         enemy->u.enemy.stateSaved = 1;
         enemy->u.enemy.savedState = enemy->state;
     }
+
     enemy->state = OBJ_STATE_TURN_STILL;
     obj_jump_to_height(enemy, 64, 32, -1);
 }
@@ -88,6 +95,7 @@ void enemy_step_toss(struct FieldObj *enemy)
                 enemy->heading += DIR8_HEADING(1) / 2;
             }
             break;
+
         case TOSS_PAUSE:
             if (--enemy->u.enemy.spinTimer == 0)
             {
@@ -95,21 +103,25 @@ void enemy_step_toss(struct FieldObj *enemy)
                 enemy->u.enemy.spinStep = TOSS_SHAKE;
             }
             break;
+
         case TOSS_SHAKE:
         {
             u32 timer = enemy->u.enemy.spinTimer - 1;
 
             enemy->u.enemy.spinTimer = timer;
+
             if ((s8)timer == 0)
             {
                 enemy->airborne = enemy->u.enemy.savedAirborne;
                 enemy->heading = enemy->u.enemy.savedHeading;
                 enemy->spriteOfsX = 0;
                 enemy->u.enemy.behaves = 1;
+
                 if (enemy->u.enemy.statePending)
                     enemy->u.enemy.pendingState = enemy->u.enemy.savedState;
                 else
                     enemy->state = enemy->u.enemy.savedState;
+
                 enemy->u.enemy.stateSaved = 0;
                 enemy->u.enemy.spinStep = TOSS_NONE;
             }
@@ -143,6 +155,7 @@ void enemy_start_defeat(struct FieldObj *enemy)
     enemy->active = 0;
     enemy->u.enemy.afterBattle = ENEMY_DEFEATED;
     enemy->sprite->flags.hold = 1;
+
     OBJ_CALL(enemy, startBlink, BLINK_FASTER);
     if (enemy->u.enemy.body != NULL && enemy->u.enemy.body->visible)
     {
@@ -150,6 +163,7 @@ void enemy_start_defeat(struct FieldObj *enemy)
         enemy->u.enemy.body->sprite->flags.hold = 1;
         OBJ_CALL(enemy->u.enemy.body, startBlink, BLINK_FASTER);
     }
+
     SET_GAME_FLAG(FLAG_ENEMY_DEFEATED(enemy->defWord1.bits.flagId), true);
 }
 
@@ -158,6 +172,7 @@ void enemy_start_recovery(struct FieldObj *enemy)
 {
     enemy->active = 0;
     enemy->u.enemy.afterBattle = ENEMY_ESCAPED_FROM;
+
     if (enemy->u.enemy.spinStep != TOSS_NONE)
     {
         enemy->u.enemy.spinStep = TOSS_NONE;
@@ -168,6 +183,7 @@ void enemy_start_recovery(struct FieldObj *enemy)
         enemy->u.enemy.pendingState = enemy->u.enemy.savedState;
         enemy->u.enemy.stateSaved = 0;
     }
+
     OBJ_CALL(enemy, startBlink, BLINK_SLOWER);
     if (enemy->u.enemy.body != NULL && enemy->u.enemy.body->visible)
     {
@@ -184,6 +200,7 @@ void enemy_end_blink(struct FieldObj *enemy)
         if (enemy->u.enemy.afterBattle == ENEMY_ESCAPED_FROM)
         {
             enemy->active = 1;
+
             if (enemy->u.enemy.body != NULL && enemy->u.enemy.body->visible)
             {
                 enemy->u.enemy.body->active = 1;
@@ -193,13 +210,16 @@ void enemy_end_blink(struct FieldObj *enemy)
                     enemy->u.enemy.body->u.body.statePending = 0;
                 }
             }
+
             if (enemy->u.enemy.statePending)
             {
                 enemy->state = enemy->u.enemy.pendingState;
                 enemy->u.enemy.statePending = 0;
             }
+
             enemy->u.enemy.behaves = 1;
         }
+
         enemy->u.enemy.afterBattle = 0;
     }
 }
@@ -214,6 +234,7 @@ struct FieldObj *enemy_body_init(struct FieldObj *body, u32 def, u32 index, u8 b
     body->active = 0;
     body->visible = 0;
     body->u.body.enemy = enemy;
+
     return body;
 }
 

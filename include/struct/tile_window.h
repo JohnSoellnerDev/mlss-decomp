@@ -8,8 +8,10 @@
 #define TILE_WINDOW_SLOT_COUNT 12
 #define TILE_WINDOW_SPAN_COUNT 32
 #define TILE_WINDOW_NODE_COUNT 8
+
 /* Bytes of the RAM tilemap: two 32x20 maps of u16 cells. */
 #define TILE_WINDOW_MAP_SIZE 0xA00
+
 /* Cells in a row of a tilemap, and in a whole tilemap. */
 #define TILE_WINDOW_MAP_WIDTH 32
 #define TILE_WINDOW_MAP_CELLS (TILE_WINDOW_MAP_WIDTH * 20)
@@ -21,11 +23,12 @@ struct TileSlot
 {
     u8 column; /* of the top left cell in the tilemap */
     u8 row;
-    u8 width;  /* in tiles (0: the slot is unused) */
-    u8 height; /* in tiles */
-    u16 tiles : 14; /* width * height */
-    u16 map : 1;    /* which of the two tilemaps it is on */
+    u8 width;           /* in tiles (0: the slot is unused) */
+    u8 height;          /* in tiles */
+    u16 tiles     : 14; /* width * height */
+    u16 map       : 1;  /* which of the two tilemaps it is on */
     u16 allocated : 1;
+
     u16 len;   /* cells from pos to the rectangle's last one, plus 1 */
     u16 pos;   /* cell of the top left corner */
     u8 *block; /* the tile graphics in VRAM (NULL: none allocated) */
@@ -57,7 +60,7 @@ struct TileWindow
     struct TileWindowNode *freeNodes;
     struct TileWindowNode *usedNodes;
     struct TileHeap *tileHeaps[2]; /* free lists of each tilemap's tile block (battle_script_create_text) */
-    u16 *tilemap;       /* TILE_WINDOW_MAP_SIZE bytes */
+    u16 *tilemap;                  /* TILE_WINDOW_MAP_SIZE bytes */
 };
 
 #endif /* GUARD_TILE_WINDOW_H */

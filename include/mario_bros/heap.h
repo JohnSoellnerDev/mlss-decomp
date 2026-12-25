@@ -3,10 +3,10 @@
 
 #include "global.h"
 
-/* A heap of blocks that follow each other. Every block begins with a halfword: its size in bytes, bit 0 set while
- * it is used; HEAP_END follows the last one. */
+/* A heap of blocks that follow each other. Every block begins with a halfword: its size in bytes, bit 0 set
+ * while it is used; HEAP_END follows the last one. */
 #define HEAP_BLOCK_USED 1
-#define HEAP_END 0xFFFF
+#define HEAP_END        0xFFFF
 
 struct MbHeap
 {

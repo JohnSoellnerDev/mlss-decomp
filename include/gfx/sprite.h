@@ -22,7 +22,7 @@ typedef struct OamNode *DrawPartsFn(struct OamNode *node, struct Sprite *obj, u8
                                     u8 *tiles, s8 *matrices, u32 nextMatrix, u8 *drawn);
 
 #define PART_FORMAT_COUNT 6 /* entries of gDrawPartsRoutines */
-#define THUMB_BIT 1 /* set in the address of a Thumb routine */
+#define THUMB_BIT         1 /* set in the address of a Thumb routine */
 
 DrawPartsFn draw_parts_format0;
 DrawPartsFn draw_parts_format1;
@@ -37,9 +37,11 @@ DrawPartsFn draw_parts_format5;
 extern void (*gSortOamNodes)(struct OamNode *first, struct OamNode *last);
 extern u16 *(*gWriteOamNodes)(struct OamNode *list, u16 *oam);
 extern void (*gClearOamNodes)(struct OamNode *nodes, u32 count);
+
 /* The routines that draw the parts of a cell (DrawPartsFn), by the format of the parts */
 extern struct OamNode *(*gDrawPartsRoutines[])(struct OamNode *node, struct Sprite *obj, u8 **cells,
                                                s32 count, u8 *tiles, s8 *matrices, u32 nextMatrix, u8 *drawn);
+
 /* Bit i set: sprite-command handler i (gDrawPartsRoutines[i]) has been loaded into its own heap block. */
 extern u8 gDrawPartsInRam;
 

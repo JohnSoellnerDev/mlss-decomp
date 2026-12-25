@@ -19,16 +19,19 @@ u32 mb_byte_to_bcd(u8 number)
         number -= 100;
         bcd += 0x100;
     }
+
     while (number >= 10)
     {
         number -= 10;
         bcd += 0x10;
     }
+
     bcd += number;
     return bcd;
 }
 
-/* "CONTINUE" and "QUIT", or "START OVER" for more than one player. In a battle also the wins of every player. */
+/* "CONTINUE" and "QUIT", or "START OVER" for more than one player. In a battle also the wins of every
+ * player. */
 void mb_pause_menu(u16 keys)
 {
     u8 pause = gMb.pause;
@@ -45,6 +48,7 @@ void mb_pause_menu(u16 keys)
             pause = PAUSE_CONTINUE;
         m4a_song_start(SONG_CURSOR);
     }
+
     gMb.pause = pause;
 
     sprite.shape = OAM_SHAPE_TALL;
@@ -54,19 +58,24 @@ void mb_pause_menu(u16 keys)
     sprite.objMode = 0;
     sprite.size = 0;
     sprite.palette = 6;
+
     mb_draw_stage_title(25, 88, 48);
+
     sprite.shape = OAM_SHAPE_SQUARE;
     sprite.palette = 9;
     sprite.y = 76;
+
     for (i = 0; i < 8; i++)
     {
         sprite.x = gPauseContinueX[i];
         sprite.tile = gPauseContinueTiles[i];
         gMb.game->drawSprite(&sprite);
     }
+
     if (gMbGameKind == GAME_CLASSIC && gMb.game->playerMax == 0)
     {
         sprite.y = 92;
+
         for (i = 0; i < 5; i++)
         {
             sprite.x = gPauseQuitX[i];
@@ -77,6 +86,7 @@ void mb_pause_menu(u16 keys)
     else
     {
         sprite.y = 92;
+
         for (i = 0; i < 9; i++)
         {
             sprite.x = gPauseStartOverX[i];
@@ -84,6 +94,7 @@ void mb_pause_menu(u16 keys)
             gMb.game->drawSprite(&sprite);
         }
     }
+
     sprite.y = (pause - 1) * 16 + 76;
     sprite.x = 74;
     sprite.tile = PAUSE_CURSOR_TILE;
@@ -94,11 +105,13 @@ void mb_pause_menu(u16 keys)
     {
         sprite.shape = OAM_SHAPE_TALL;
         sprite.palette = 6;
+
         for (i = 0; i <= gMb.game->playerMax; i++)
         {
             sprite.x = gPauseWinsPlaces[i][0];
             sprite.y = gPauseWinsPlaces[i][1];
             sprite.shape = OAM_SHAPE_TALL;
+
             wins = mb_byte_to_bcd(gMb.game->wins[i]);
             sprite.tile = (wins & 0xF) + RESULT_TILE_DIGIT;
             gMb.game->drawSprite(&sprite);
@@ -109,23 +122,28 @@ void mb_pause_menu(u16 keys)
             sprite.tile = RESULT_TILE_DIGIT + BATTLE_WINS_MAX;
             gMb.game->drawSprite(&sprite);
         }
+
         sprite.shape = OAM_SHAPE_SQUARE;
     }
 
     sprite.palette = 6;
     sprite.size = 1;
+
     sprite.y = 64;
     for (i = 0; i < 3; i++, sprite.y += 16)
     {
         for (j = 0, sprite.x = 64; j < PAUSE_BOX_COLUMNS; j++, sprite.x += 16)
         {
             sprite.tile = gPauseBoxTiles[i * PAUSE_BOX_COLUMNS + j];
+
             if (j != PAUSE_BOX_COLUMNS - 1)
                 sprite.hFlip = false;
             else
                 sprite.hFlip = true;
+
             gMb.game->drawSprite(&sprite);
         }
     }
+
     mb_draw_field();
 }

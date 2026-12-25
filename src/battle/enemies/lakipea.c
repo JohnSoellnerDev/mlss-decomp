@@ -44,7 +44,7 @@ enum SharpeaAction
 };
 
 #define SPRITE_SHARPEA_EGG 0x4070 /* a Sharpea that has curled up */
-#define SHARPEA_EGG_SPINS 2
+#define SHARPEA_EGG_SPINS  2
 
 #define EFFECT_SHARPEA_EGG_BREAKS 0xC6E /* dust */
 
@@ -70,6 +70,7 @@ void sharpea_dash_run(struct Actor *obj)
     START_MOVE(obj, FIXED(2));
     PLAY_LOOP(obj, SHARPEA_CHARGES);
     obj->timer = 16;
+
     obj->state = sharpea_dash_back_off;
 }
 
@@ -81,6 +82,7 @@ void sharpea_dash_back_off(struct Actor *obj)
         play_sound(SE_ENEMY_RUN, -1);
         MOVE_TO(obj, obj->baseX + PIXELS(40), obj->baseY, obj->baseZ, FIXED(4));
         PLAY(obj, SHARPEA_BACKS_OFF);
+
         obj->state = sharpea_dash_stop;
     }
 }
@@ -123,6 +125,7 @@ void sharpea_dash_hop(struct Actor *obj)
         contact_list_add_enemy(obj);
         obj->handlers[CONTACT_BODY] = sharpea_dash_touch;
         obj->handlers[CONTACT_HAMMER] = sharpea_dash_hit_by_hammer;
+
         obj->state = sharpea_dash_hopping;
     }
 }
@@ -176,6 +179,7 @@ s32 sharpea_dash_touch(struct Actor *obj, struct Actor *partner, s32 face)
             obj->attack = NULL;                                                                              \
             PLAY_ONCE(obj, (obj->target->part->id == PART_ID_MARIO) ? LAKIPEA_THROWS_AT_MARIO                \
                                                                     : LAKIPEA_THROWS_AT_LUIGI);              \
+                                                                                                             \
             obj->state = endState;                                                                           \
         }                                                                                                    \
     }
@@ -222,6 +226,7 @@ void hatching_egg_second_hop(struct Actor *obj)
     if (obj->posZ <= obj->ground)
     {
         obj->posZ = obj->ground;
+
         spawned = place_part_by_layout(obj->work.egg.slot, ENEMY_SHARPEA, 1);
         enemy_start_attack(&spawned->body, obj->target, 0);
         spawned->attackFlags.hadTurn = 1;
@@ -254,6 +259,7 @@ void hatched_sharpea_run(struct Actor *obj)
     START_MOVE(obj, FIXED(2));
     PLAY(obj, SHARPEA_CHARGES);
     obj->timer = 16;
+
     obj->state = hatched_sharpea_back_off;
 }
 
@@ -300,6 +306,7 @@ void plain_egg_second_hop(struct Actor *obj)
         obj->dhStep = jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, target->homeX - obj->baseX,
                                     target->homeY - obj->baseY, targetH - obj->baseZ, PIXELS(20), FIXED(4.8),
                                     FIXED(0.99), NULL);
+
         obj->state = plain_egg_third_hop;
     }
 }
@@ -344,6 +351,7 @@ s32 lakipea_egg_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face
     {
         KNOCK_BACK_SHOT(obj, lakipea_egg_fall);
     }
+
     return result;
 }
 
@@ -368,6 +376,7 @@ u32 lakipea_throw_egg(struct Actor *obj)
         obj->state = lakipea_throw_hatching;
     else
         obj->state = lakipea_throw_plain;
+
     return 1;
 }
 

@@ -42,8 +42,8 @@ enum OucherGlassEffect
     EFFECT_SAND_BALL_GROWS = 0xEEA, /* it gets dark meanwhile */
     EFFECT_SAND_BALL_BURSTS = 0xEFF,
     EFFECT_SAND_BALL_LANDS = 0xF08,
-    EFFECT_SAND_FIST_RISES = 0xF16, /* the map shakes */
-    EFFECT_SAND_FIST_BURSTS = 0xF24, /* jumped on before it is up */
+    EFFECT_SAND_FIST_RISES = 0xF16,         /* the map shakes */
+    EFFECT_SAND_FIST_BURSTS = 0xF24,        /* jumped on before it is up */
     EFFECT_OUCHER_GLASS_CALLS_FIST = 0x230A /* only its colours */
 };
 
@@ -66,6 +66,7 @@ void oucher_glass_drop_raise(struct Actor *obj)
                         TO_PIXELS(obj->target->part->homeY), TO_PIXELS(obj->baseZ) + 72, obj);
         obj->timer = 74;
         play_sound(SE_ENERGY_CHARGE, -1);
+
         obj->state = oucher_glass_drop_release;
     }
 }
@@ -76,7 +77,9 @@ void oucher_glass_drop_release(struct Actor *obj)
 
     if (--obj->timer > 0)
         return;
+
     PLAY(obj, OUCHER_GLASS_DROPS_SAND);
+
     child = actor_spawn(obj->part, FX_SPRITE_SAND_BALL, TO_PIXELS(obj->target->part->homeX) + 48,
                         TO_PIXELS(obj->target->part->homeY), TO_PIXELS(obj->baseZ) + 72,
                         obj->sprite->oam.flipX, 1);
@@ -84,10 +87,12 @@ void oucher_glass_drop_release(struct Actor *obj)
     obj_child_flags(obj, child, 2);
     SEND_SHOT(child, obj);
     child->handlers[CONTACT_HAMMER] = glass_drop_hit_by_hammer;
+
     child->targetX = child->baseX;
     child->targetZ = child->baseZ;
     child->state = glass_drop_fall;
     play_sound(SE_WHIRR, -1);
+
     obj->state = oucher_glass_drop_wait;
 }
 
@@ -97,6 +102,7 @@ void oucher_glass_fist_release(struct Actor *obj)
 
     if (--obj->timer > 0)
         return;
+
     child = actor_spawn(obj->part, SPRITE_SAND_FIST, TO_PIXELS(obj->target->part->homeX),
                         TO_PIXELS(obj->target->part->homeY) + 2, TO_PIXELS(obj->baseZ),
                         obj->sprite->oam.flipX, 1);
@@ -106,6 +112,7 @@ void oucher_glass_fist_release(struct Actor *obj)
     child->timer = 8;
     child->state = glass_fist_rise;
     play_sound(SE_QUAKE, -1);
+
     obj->state = oucher_glass_fist_wait;
 }
 
@@ -117,6 +124,7 @@ void glass_fist_rise(struct Actor *obj)
         gEffectFollower = actor_spawn_hitbox(obj, HITBOX_SAND_FIST_RISES);
         obj->handlers[CONTACT_JUMP] = glass_fist_jumped_low;
         effect_spawn_at(EFFECT_SAND_FIST_RISES, BASE_PX(obj), obj);
+
         obj->state = glass_fist_grow;
     }
 }
@@ -131,6 +139,7 @@ s32 glass_fist_jumped_low(struct Actor *obj, struct Actor *partner, s32 face)
         actor_release(obj);
         obj->state = glass_fist_end;
     }
+
     return contact;
 }
 
@@ -157,6 +166,7 @@ s32 glass_drop_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
 
     if (contact != CONTACT_PARRIED)
         return contact;
+
     obj->state = glass_drop_burst;
     return CONTACT_PARRIED;
 }
@@ -171,6 +181,7 @@ void glass_drop_fall(struct Actor *obj)
     obj->posX -= FIXED(0.9);
     dxPx = TO_PIXELS(obj->posX - obj->targetX);
     drop = (dxPx * dxPx) * 17;
+
     obj->posZ = obj->targetZ - drop;
     if (obj->posZ < PIXELS(8))
     {
@@ -218,6 +229,7 @@ s32 glass_fist_jumped_middle(struct Actor *obj, struct Actor *partner, s32 face)
         PLAY(obj, SAND_FIST_SINKS);
         obj->state = glass_fist_end;
     }
+
     return result;
 }
 
@@ -270,6 +282,7 @@ void oucher_glass_fist_raise(struct Actor *obj)
         effect_spawn_at(EFFECT_OUCHER_GLASS_CALLS_FIST, BASE_PX(obj), obj);
         obj->timer = 74;
         play_sound(SE_VANISH, -1);
+
         obj->state = oucher_glass_fist_release;
     }
 }

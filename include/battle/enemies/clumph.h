@@ -13,6 +13,7 @@ void clumph_slow_quake_end(struct Actor *obj);
 s32 clumph_slow_quake(struct Actor *obj);
 void clumph_quake_end(struct Actor *obj);
 s32 clumph_quake(struct Actor *obj);
+
 void clumph_init(struct Actor *obj);
 void clumph_slow_quake_start(struct Actor *obj);
 void clumph_quake_start(struct Actor *obj);

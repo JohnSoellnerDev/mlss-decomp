@@ -52,6 +52,7 @@ u32 dma_copy_or_queue(const void *src, void *dst, u32 len, u32 bits, u32 when)
             {
                 gSys.dmaCount++;
             }
+
             entry->src = (u32)src;
             entry->dst = (u32)dst;
             entry->len = len;
@@ -59,16 +60,20 @@ u32 dma_copy_or_queue(const void *src, void *dst, u32 len, u32 bits, u32 when)
             is32 = bits == 32;
             entry->is32 = is32;
             entry->keep = when;
+
             if (bits == 32)
                 entry->control = ((DMA_ENABLE | DMA_32BIT) << 16) | (len / 4);
             else
                 entry->control = (DMA_ENABLE << 16) | (len / 2);
+
             REG_IME = 1;
             return 1;
         }
+
         REG_IME = 1;
         return 0;
     }
+
     return 1;
 }
 
@@ -113,6 +118,7 @@ u32 dma_fill_or_queue(u32 value, void *dst, u32 len, u32 bits, u32 when)
             {
                 gSys.dmaCount++;
             }
+
             entry->src = value;
             entry->dst = (u32)dst;
             entry->len = len;
@@ -120,16 +126,20 @@ u32 dma_fill_or_queue(u32 value, void *dst, u32 len, u32 bits, u32 when)
             is32 = bits == 32;
             entry->is32 = is32;
             entry->keep = when;
+
             if (bits == 32)
                 entry->control = ((DMA_ENABLE | DMA_32BIT | DMA_SRC_FIXED) << 16) | (len / 4);
             else
                 entry->control = ((DMA_ENABLE | DMA_SRC_FIXED) << 16) | (len / 2);
+
             REG_IME = 1;
             return 1;
         }
+
         REG_IME = 1;
         return 0;
     }
+
     return 1;
 }
 
@@ -152,17 +162,20 @@ u32 dma_cancel_request(u32 dst)
             struct DmaQueueEntry *queue;
 
             REG_IME = 0;
+
             for (j = i + 1; i < gSys.dmaCount - 1; i++, j++)
             {
                 queue = gSys.dmaQueue;
                 queue[i] = queue[j];
             }
+
             dma_request_set(&gSys.dmaQueue[i], 0, 0);
             gSys.dmaCount--;
             REG_IME = 1;
             return 1;
         }
     }
+
     return 0;
 }
 
@@ -184,6 +197,7 @@ static inline s32 dma_queue_fill_gap(struct DmaQueueEntry *e, s32 i)
             return j;
         }
     }
+
     return j;
 }
 
@@ -218,6 +232,7 @@ void dma_queue_drain(void)
                 *fp = e->src;
                 DmaSet(3, fp, e->dst, e->control);
             }
+
             if (e->keep == 0)
                 e->dst = 0;
         }
@@ -245,6 +260,7 @@ void dma_queue_drain(void)
                 fill = e->src;
                 cpu_set(&fill, (void *)e->dst, CPU_SET_SRC_FIXED | e->len / 2);
             }
+
             if (e->keep == 0)
                 e->dst = 0;
         }
@@ -258,6 +274,7 @@ void dma_queue_drain(void)
                 break;
         }
     }
+
     count = 0;
     p = gSys.dmaQueue;
     while (p->dst != 0)
@@ -265,5 +282,6 @@ void dma_queue_drain(void)
         p++;
         count++;
     }
+
     gSys.dmaCount = count;
 }

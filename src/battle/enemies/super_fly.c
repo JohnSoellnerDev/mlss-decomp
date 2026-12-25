@@ -40,6 +40,7 @@ void super_fly_hop_approach_fly(struct Actor *obj)
         PLAY(obj, SUPER_FLY_LANDS);
         obj->work.hops.left = RANDOM(3);
         obj->timer = 8;
+
         obj->state = super_fly_hop_next;
     }
 }
@@ -65,8 +66,10 @@ void super_fly_hop_next(struct Actor *obj)
             obj->dhStep = jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, (obj->targetX - obj->baseX) / 2,
                                         (obj->targetY - obj->baseY) / 2, (groundH - obj->baseZ) / 2,
                                         PIXELS(8), FIXED(2), FIXED(0.99), NULL);
+
             play_sound(SE_ENEMY_FLAP, -1);
             PLAY(obj, SUPER_FLY_HOPS);
+
             obj->state = super_fly_hop_halfway_fly;
         }
     }
@@ -120,6 +123,7 @@ void super_fly_hop_home(struct Actor *obj)
         HOP_TO(obj, obj->part->homeX, obj->part->homeY, obj->part->homeZ, PIXELS(4), FIXED(4));
         play_sound(SE_ENEMY_FLAP, -1);
         PLAY(obj, SUPER_FLY_FLIES);
+
         obj->state = super_fly_hop_home_fly;
     }
 }

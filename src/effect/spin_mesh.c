@@ -1,6 +1,7 @@
 /* A chain of links, and the lit, spinning meshes. */
 
 #include <string.h>
+
 #include "global.h"
 #include "effect/model_defs.h"
 #include "effect/spin_mesh.h"
@@ -20,9 +21,11 @@ struct LightCtx
     u8 end;
     s8 min; /* shade for a face turned away from the light */
     s8 max; /* shade for a face turned toward it */
+
     s32 x; /* light position */
     s32 y;
     s32 z;
+
     const u16 *src[16];
     s8 shade[16];
 };
@@ -34,7 +37,7 @@ struct MeshFaceDef
     const u16 *palette;
     u8 filler8;
     u8 size : 2;
-    u8 : 6;
+    u8      : 6;
 };
 
 /* A triangle as spin_mesh_build gets it */
@@ -66,9 +69,10 @@ struct SpinMesh
 {
     s8 faceCount; /* -1: marked for removal */
     u32 vertexCount : 10;
-    u8 shaded : 1; /* the light shades its faces */
+    u8 shaded       : 1; /* the light shades its faces */
     struct SpinMesh *next;
     struct SpinMesh *parent; /* the mesh it moves and turns with */
+
     s32 x;
     s32 y;
     s32 z;
@@ -96,6 +100,7 @@ static inline s32 mesh_add_vertex(const struct Vec3 **verts, const struct Vec3 *
             verts[n] = v;
             return n + 1;
         }
+
         if (verts[i] == v)
             return n;
     }
@@ -118,6 +123,7 @@ void chain_links_step(struct ChainLink *links, s32 count)
         return;
     if (count <= 0)
         return;
+
     for (i = 0; i < count; i++)
     {
         if (links[i].moves & 1)
@@ -133,15 +139,18 @@ void chain_links_step(struct ChainLink *links, s32 count)
             links[i].vy = 0;
         }
     }
+
     for (i = 0; i < count; i++)
     {
         cur = &links[i];
+
         if (i > 0)
         {
             prev = &links[i - 1];
             dx = prev->x - cur->x;
             dy = prev->y - cur->y;
             dz = prev->z - cur->z;
+
             dist = dx * dx + dy * dy + dz * dz;
             restLen = cur->len;
             if (restLen * restLen < dist)
@@ -159,12 +168,14 @@ void chain_links_step(struct ChainLink *links, s32 count)
                 prev->vz -= dz;
             }
         }
+
         if (i < count - 1)
         {
             next = &links[i + 1];
             dx = next->x - cur->x;
             dy = next->y - cur->y;
             dz = next->z - cur->z;
+
             dist = dx * dx + dy * dy + dz * dz;
             restLen = cur->len;
             if (restLen * restLen < dist)
@@ -206,6 +217,7 @@ struct SpinMesh *spin_mesh_build(struct SpinMesh *list, struct SpinMesh *parent,
         vertCount = mesh_add_vertex(verts, tris[i].v[1], vertCount);
         vertCount = mesh_add_vertex(verts, tris[i].v[2], vertCount);
     }
+
     mesh = heap_alloc_block(1,
                             vertCount * sizeof(struct MeshVertex) +
                                 (size = count * sizeof(struct MeshFace) + sizeof(struct SpinMesh)),
@@ -213,12 +225,15 @@ struct SpinMesh *spin_mesh_build(struct SpinMesh *list, struct SpinMesh *parent,
     mesh->faceCount = count;
     mesh->vertexCount = vertCount;
     mesh->parent = parent;
+
     mesh->x = 0;
     mesh->y = 0;
     mesh->z = 0;
+
     mesh->angleX = 0;
     mesh->angleY = 0;
     mesh->angleZ = 0;
+
     if (list != NULL)
     {
         mesh->next = list->next;
@@ -228,11 +243,14 @@ struct SpinMesh *spin_mesh_build(struct SpinMesh *list, struct SpinMesh *parent,
     {
         mesh->next = NULL;
     }
+
     vtx = mesh->verts;
     for (j = 0; j < vertCount; j++)
         vtx[j].src = verts[j];
+
     faces = (struct MeshFace *)&vtx[vertCount];
     memcpy(masks, gLowBitMasks4, sizeof masks);
+
     for (j = 0; j < count; j++)
     {
         struct MeshFaceDef *def = tris[j].def;
@@ -245,6 +263,7 @@ struct SpinMesh *spin_mesh_build(struct SpinMesh *list, struct SpinMesh *parent,
         faces[j].v[1] = &vtx[model_find_vertex(verts, tris[j].v[1])].pos;
         faces[j].v[2] = &vtx[model_find_vertex(verts, tris[j].v[2])].pos;
     }
+
     return mesh;
 }
 
@@ -260,6 +279,7 @@ struct OamNode *spin_mesh_emit_oam(struct SpinMesh *mesh, struct OamNode *oam, s
 
     if (gLightShadeCtx == NULL)
         return oam;
+
     for (; mesh != NULL; mesh = mesh->next)
     {
         struct MeshVertex *verts;
@@ -267,6 +287,7 @@ struct OamNode *spin_mesh_emit_oam(struct SpinMesh *mesh, struct OamNode *oam, s
         pos.x = mesh->x;
         pos.y = mesh->y;
         pos.z = mesh->z;
+
         for (ancestor = mesh->parent; ancestor != NULL; ancestor = ancestor->parent)
         {
             ROTATE_XYZ(pos, ancestor);
@@ -274,6 +295,7 @@ struct OamNode *spin_mesh_emit_oam(struct SpinMesh *mesh, struct OamNode *oam, s
             pos.y += ancestor->y;
             pos.z += ancestor->z;
         }
+
         if (pos.z < PIXELS(128))
             continue;
         if (pos.z > PIXELS(4096))
@@ -321,12 +343,14 @@ struct OamNode *spin_mesh_emit_oam(struct SpinMesh *mesh, struct OamNode *oam, s
             a = face->v[0];
             b = face->v[1];
             c = face->v[2];
+
             x = a->x;
             y = a->y;
             bx = b->x;
             by = b->y;
             cx = c->x;
             cy = c->y;
+
             abX = (bx - x) / 2;
             abY = (by - y) / 2;
             acX = (cx - x) / 2;
@@ -342,16 +366,19 @@ struct OamNode *spin_mesh_emit_oam(struct SpinMesh *mesh, struct OamNode *oam, s
             y = DIV((y + pos.y - PIXELS(80)) * 256, pos.z) + 80;
             if (x < -32 || y < -32 || x > SCREEN_WIDTH + 32 || y > SCREEN_HEIGHT + 32)
                 continue;
+
             sizeInDepth = face->half * pos.z / 16;
             AFFINE_PARAM(pa, sizeInDepth * acY, area);
             AFFINE_PARAM(pb, sizeInDepth * -acX, area);
             AFFINE_PARAM(pc, sizeInDepth * -abY, area);
             AFFINE_PARAM(pd, abX * sizeInDepth, area);
             SET_AFFINE(n, pa, pb, pc, pd);
+
             if (mesh->shaded)
                 pal = light_obj_palette_for_shade(face->palette, mesh_face_shade(face));
             else
                 pal = light_obj_palette_for_shade(face->palette, 0);
+
             oam->attr0 = OAM_Y(y) | OAM_AFFINE_DOUBLE;
             oam->attr1 = OAM_X(x) | OAM_SIZE(face->size) | OAM_MATRIX(n);
             n++;
@@ -361,6 +388,7 @@ struct OamNode *spin_mesh_emit_oam(struct SpinMesh *mesh, struct OamNode *oam, s
             oam = oam->next;
         }
     }
+
     return oam;
 }
 
@@ -376,6 +404,7 @@ struct LightCtx *light_ctx_get_or_alloc(void)
         gLightShadeCtx->start = 0;
         gLightShadeCtx->end = 16;
     }
+
     return gLightShadeCtx;
 }
 
@@ -433,12 +462,15 @@ s32 light_obj_palette_for_shade(const u16 *pal, s32 shade)
         else if (gLightShadeCtx->src[i] == pal && gLightShadeCtx->shade[i] == shade)
             return i;
     }
+
     if (slot < 0)
         return -1;
+
     dst = OBJ_PALETTE(slot);
     gLightShadeCtx->src[slot] = pal;
     gLightShadeCtx->shade[slot] = shade;
     gSys.objPalDirty |= 1 << slot;
+
     if (shade == 0)
     {
         MEM_COPY(pal, dst, PALETTE_SIZE);
@@ -449,6 +481,7 @@ s32 light_obj_palette_for_shade(const u16 *pal, s32 shade)
         for (n = 0; n < 16; n++)
             dst[n] = shade_color(pal[n], factor, addRB, addG);
     }
+
     return slot;
 }
 
@@ -483,8 +516,10 @@ struct SpinMesh *spin_mesh_remove(struct SpinMesh *head, struct SpinMesh *key)
             heap_free(all);
             all = next;
         }
+
         return NULL;
     }
+
     for (cur = head; cur != NULL; cur = cur->next)
     {
         if (key == cur->parent)
@@ -492,19 +527,23 @@ struct SpinMesh *spin_mesh_remove(struct SpinMesh *head, struct SpinMesh *key)
         else if (key == cur)
             cur->faceCount = -1;
     }
+
     prev = NULL;
     for (node = head; node != NULL; node = next)
     {
         next = node->next;
+
         if (node->faceCount < 0)
         {
             if (prev != NULL)
                 prev->next = next;
             else
                 head = next;
+
             heap_free(node);
         }
     }
+
     return head;
 }
 

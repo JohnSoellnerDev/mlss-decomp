@@ -41,6 +41,7 @@ bool bros_in_whirl(struct Room *room)
 {
     if (room->front->action >= BRO_SPIN_TO_WHIRL && room->front->action <= BRO_SPIN_WHIRL_UP)
         return true;
+
     room->iconsForce = ICONS_WITH_KEYS;
     return false;
 }
@@ -50,6 +51,7 @@ bool bros_on_peg(struct Room *room)
 {
     if (room->front->action >= BRO_SPIN_TO_PEG && room->front->action <= BRO_SPIN_ON_PEG)
         return true;
+
     room->iconsForce = ICONS_WITH_KEYS;
     return false;
 }
@@ -137,6 +139,7 @@ void bros_refresh_buttons(struct Room *room, u32 which)
         bro_restore_action_set(room->front);
         bro_update_button(room, room->front, 0, 0);
     }
+
     if ((which & 2) != 0)
     {
         bro_restore_action_set(room->back);
@@ -152,6 +155,7 @@ void bros_reset_buttons(struct Room *room, u32 which)
         room->front->u.bro.button->listPos[0] = 0;
         bro_update_button(room, room->front, 0, 0);
     }
+
     if ((which & 2) != 0)
     {
         room->back->u.bro.button->listPos[1] = 0;

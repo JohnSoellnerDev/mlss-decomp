@@ -40,6 +40,7 @@ static inline s32 plan_jump(u16 *outVx, u16 *outVy, u16 *outVh, s32 dx, s32 dy, 
         frameSpeed = 0x4000;
         for (i = 0; i < framesLeft; i++)
             frameSpeed = (frameSpeed * damping) / 256;
+
         way += frameSpeed;
         framesLeft--;
     } while (framesLeft != 0);
@@ -51,6 +52,7 @@ static inline s32 plan_jump(u16 *outVx, u16 *outVy, u16 *outVh, s32 dx, s32 dy, 
     accel = DIV(2 * (height - (s16)*outVh * frames) + frameProduct / 2, frameProduct);
     if (outLandFrame != NULL)
         *outLandFrame = fall_frames((s16)*outVh, accel, height);
+
     return accel;
 }
 
@@ -91,6 +93,7 @@ s32 plan_jump_axis(s32 *outLandFrame, s32 *outVelH, s32 distance, s32 height, s3
     frameProduct = frames * (frames + 1);
     gravity = DIV(((height << 8) - *outVelH * frames) * 2 + frameProduct / 2, frameProduct);
     *outLandFrame = fall_frames(*outVelH, gravity, height);
+
     return gravity;
 }
 
@@ -112,6 +115,7 @@ bool motion_step(struct Actor *m)
         m->posY += DIV(dy * step, left);
     if (dh != 0)
         m->posZ += DIV(dh * step, left);
+
     m->motionLeft -= step;
     if (m->motionLeft != 0)
         return false;
@@ -133,9 +137,11 @@ void start_motion(struct Actor *m)
         ty += m->posY;
         th += m->posZ;
     }
+
     m->targetX = tx;
     m->targetY = ty;
     m->targetZ = th;
+
     if (index == 0)
     {
         s32 len;
@@ -146,6 +152,7 @@ void start_motion(struct Actor *m)
         len = SQRT(tx * tx + ty * ty + th * th);
         index = DIV(len << 6, m->motionSpeed / 16);
     }
+
     m->motionLeft = index;
     m->flags.absTarget = 0;
     m->motionSpeed = 0;
@@ -183,11 +190,12 @@ static inline s32 jump_height_at(struct Actor *obj, s32 left)
     {
         height = obj->targetZ - (obj->dh * left) / 4096;
     }
+
     return height;
 }
 
-/* One frame of a jump that start_jump_to_point has set up; progress counts down from PATH_END. Returns true at its
- * end. */
+/* One frame of a jump that start_jump_to_point has set up; progress counts down from PATH_END. Returns true
+ * at its end. */
 bool glide_step_to_base(struct Actor *mover)
 {
     mover->progress -= mover->motionSpeed;
@@ -200,10 +208,12 @@ bool glide_step_to_base(struct Actor *mover)
         mover->posZ = jump_height_at(mover, remaining);
         return false;
     }
+
     mover->posX = mover->targetX;
     mover->posY = mover->targetY;
     mover->posZ = jump_height_at(mover, 0);
     mover->progress = 0;
+
     return true;
 }
 
@@ -221,14 +231,20 @@ static inline void split_arc(s32 *total, s32 *riseRoot, s32 startZ, s32 endZ, s3
             flip = 1;
         }
         else
+        {
             top = startZ;
+        }
     }
     else if (top < endZ)
+    {
         top = endZ;
+    }
+
     fall = SQRT((top - endZ) << 8);
     rise = SQRT((top - startZ) << 8);
     *total = rise + fall;
     *riseRoot = rise;
+
     if (flip)
     {
         *total = -*total;
@@ -249,6 +265,7 @@ void start_jump_to_point(struct Actor *obj, s32 x, s32 y, s32 z, s32 peakH)
     obj->targetY = y;
     obj->u.dx = (x - obj->posX) / 4;
     obj->dy = (y - obj->posY) / 4;
+
     if (peakH < z || peakH < obj->posZ)
     {
         obj->targetZ = z;
@@ -261,12 +278,13 @@ void start_jump_to_point(struct Actor *obj, s32 x, s32 y, s32 z, s32 peakH)
         obj->dh = 0;
         split_arc(&obj->dhStep, &obj->ground, obj->posZ, z, obj->targetZ);
     }
+
     obj->progress = PATH_END;
     actor_set_glide_frames(obj, 32);
 }
 
-/* Where the hit box of the other one touches one's own (enum ContactFace). Each axis gives the gap between the
- * boxes and how fast they close; the axis with the shortest time to contact wins. */
+/* Where the hit box of the other one touches one's own (enum ContactFace). Each axis gives the gap between
+ * the boxes and how fast they close; the axis with the shortest time to contact wins. */
 s32 contact_face(struct Actor *obj, struct Actor *other)
 {
     s8 *selfBox = &obj->boxMinX;
@@ -292,6 +310,7 @@ s32 contact_face(struct Actor *obj, struct Actor *other)
         selfRight = selfBox[1];
         selfLeft = selfBox[0];
     }
+
     if (other->sprite->oam.flipX)
     {
         otherRight = -otherBox[0];
@@ -306,6 +325,7 @@ s32 contact_face(struct Actor *obj, struct Actor *other)
     /* x */
     gap = (other->baseX + PIXELS(otherLeft)) - (obj->baseX + PIXELS(selfRight));
     approach = (other->baseX - obj->baseX) - (other->posX - obj->posX);
+
     if (gap >= 0)
     {
         face = FACE_RIGHT;
@@ -315,15 +335,18 @@ s32 contact_face(struct Actor *obj, struct Actor *other)
         gap = (obj->baseX + PIXELS(selfLeft)) - (other->baseX + PIXELS(otherRight));
         approach = -approach;
         face = FACE_NONE;
+
         if (gap >= 0)
             face = FACE_LEFT;
     }
+
     if (face != FACE_NONE && gap > approach)
         return 0;
 
     /* y */
     newGap = (other->baseY + PIXELS(otherBox[4])) - (obj->baseY + PIXELS(selfBox[5]));
     newApproach = (other->baseY - obj->baseY) - (other->posY - obj->posY);
+
     if (newGap >= 0)
     {
         newFace = FACE_FRONT;
@@ -333,11 +356,14 @@ s32 contact_face(struct Actor *obj, struct Actor *other)
         newGap = (obj->baseY + PIXELS(selfBox[4])) - (other->baseY + PIXELS(otherBox[5]));
         newApproach = -newApproach;
         newFace = FACE_NONE;
+
         if (newGap >= 0)
             newFace = FACE_BACK;
     }
+
     if (newFace != FACE_NONE && newGap > newApproach)
         return 0;
+
     if (face == FACE_NONE && newFace == FACE_NONE)
     {
         approach = 0;
@@ -352,6 +378,7 @@ s32 contact_face(struct Actor *obj, struct Actor *other)
     /* height */
     newGap = (other->baseZ + PIXELS(otherBox[2])) - (obj->baseZ + PIXELS(selfBox[3]));
     newApproach = (other->baseZ - obj->baseZ) - (other->posZ - obj->posZ);
+
     if (newGap >= 0)
     {
         newFace = FACE_TOP;
@@ -361,11 +388,14 @@ s32 contact_face(struct Actor *obj, struct Actor *other)
         newGap = (obj->baseZ + PIXELS(selfBox[2])) - (other->baseZ + PIXELS(otherBox[3]));
         newApproach = -newApproach;
         newFace = FACE_NONE;
+
         if (newGap >= 0)
             newFace = FACE_BOTTOM;
     }
+
     if (newFace != FACE_NONE && newGap > newApproach)
         return 0;
+
     if (gap * newApproach <= newGap * approach)
         face = newFace;
     return face;

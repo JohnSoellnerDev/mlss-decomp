@@ -39,6 +39,7 @@ static inline void part_show_stat_mark(struct ActorPart *battler)
         battler->frontSprite = enemy_front_sprite(&battler->body);
         battler->turns.frontCached = 1;
     }
+
     battler->statMark = -1;
 }
 
@@ -52,6 +53,7 @@ static inline void part_show_stat_mark(struct ActorPart *battler)
                                                     \
         if (resist == 100)                          \
             return 0;                               \
+                                                    \
         if (resist != 0)                            \
         {                                           \
             s32 lowered = chance - resist / 3;      \
@@ -83,13 +85,14 @@ static inline void part_show_stat_mark(struct ActorPart *battler)
 
 /* A battler has only one kind of poison at a time.
  *
- * A bug: gearStat is a GEAR_EFFECT_* less 1, but it is compared with the effect itself. So the trousers whose effect
- * comes next in the enum help: against poison the ones against STATUS_DOWN, against that the ones for poison and,
- * with 60 %, GEAR_EFFECT_LIGHT. */
+ * A bug: gearStat is a GEAR_EFFECT_* less 1, but it is compared with the effect itself. So the trousers whose
+ * effect comes next in the enum help: against poison the ones against STATUS_DOWN, against that the ones for
+ * poison and, with 60 %, GEAR_EFFECT_LIGHT. */
 #define STATUS_TRY_POISON(battler, chance, newStatus, turnCount)                                   \
     {                                                                                              \
         if (battler->status & (newStatus))                                                         \
             return 0;                                                                              \
+                                                                                                   \
         if (battler->id < 0)                                                                       \
         {                                                                                          \
             u8 gear = gParty->bros[~battler->id].gearStat[WORN_PANTS_EFFECT];                      \
@@ -103,6 +106,7 @@ static inline void part_show_stat_mark(struct ActorPart *battler)
             {                                                                                      \
                 chance -= 30;                                                                      \
             }                                                                                      \
+                                                                                                   \
             if (chance < rand_below(100, mt19937_next()))                                          \
                 return 0;                                                                          \
         }                                                                                          \
@@ -112,6 +116,7 @@ static inline void part_show_stat_mark(struct ActorPart *battler)
             if ((battler->status & STATUS_NO_TURN) == 0)                                           \
                 STATUS_SHOW_MARK(battler);                                                         \
         }                                                                                          \
+                                                                                                   \
         battler->status = (battler->status & ALL_BUT(STATUS_POISONED)) | (newStatus);              \
         battler->turns.poison = turnCount;                                                         \
         return 1;                                                                                  \
@@ -131,6 +136,7 @@ static inline void part_show_stat_mark(struct ActorPart *battler)
                 STATUS_RESIST_ROLL(chance, gStatChancePct[STATS_CLASS(battler->template->status)]); \
                 part_show_stat_mark(battler);                                                       \
             }                                                                                       \
+                                                                                                    \
             battler->status = (battler->status & ~(stat)) | (down);                                 \
         }                                                                                           \
         else                                                                                        \
@@ -139,6 +145,7 @@ static inline void part_show_stat_mark(struct ActorPart *battler)
                 part_show_stat_mark(battler);                                                       \
             battler->status = (battler->status & ~(stat)) | (up);                                   \
         }                                                                                           \
+                                                                                                    \
         battler->scaleField = factor;                                                               \
         battler->turns.turnsField = 5;                                                              \
         return 1;                                                                                   \
@@ -152,8 +159,10 @@ static inline void part_show_stat_mark(struct ActorPart *battler)
             return 0;                                                    \
         if (chance < rand_below(100, mt19937_next()))                    \
             return 0;                                                    \
+                                                                         \
         before = battler->status;                                        \
         battler->status = before & ALL_BUT(STATUS_WEIGHT);               \
+                                                                         \
         if ((before & (opposite)) == 0)                                  \
         {                                                                \
             STATUS_CACHE_FRONT_SPRITE(battler);                          \
@@ -166,6 +175,7 @@ static inline void part_show_stat_mark(struct ActorPart *battler)
         {                                                                \
             return 1;                                                    \
         }                                                                \
+                                                                         \
         battler->turns.weight = 4;                                       \
         return 1;                                                        \
     }
@@ -177,6 +187,7 @@ static inline void part_show_stat_mark(struct ActorPart *battler)
             return 0;                                                  \
         if (chance < rand_below(100, mt19937_next()))                  \
             return 0;                                                  \
+                                                                       \
         battler->status = (battler->status & ~STATUS_SEALED) | (seal); \
         battler->turns.sealed = 3;                                     \
         return 1;                                                      \
@@ -221,6 +232,7 @@ void status_copy(struct ActorPart *src, struct ActorPart *dst)
     dst->powScale = src->powScale;
     dst->defScale = src->defScale;
     dst->status = src->status;
+
     dst->turns.poison = src->turns.poison;
     dst->turns.pow = src->turns.pow;
     dst->turns.def = src->turns.def;
@@ -229,6 +241,7 @@ void status_copy(struct ActorPart *src, struct ActorPart *dst)
     dst->turns.weight = src->turns.weight;
     dst->turns.sealed = src->turns.sealed;
     dst->turns.statusEnds = src->turns.statusEnds;
+
     dst->markTimer = src->markTimer;
     dst->markFrame = src->markFrame;
     dst->statMark = src->statMark;
@@ -265,11 +278,13 @@ bool status_try_down(struct ActorPart *battler, s32 value)
 
     if (battler->status & STATUS_DOWN)
         return false;
+
     if (battler->id < 0)
     {
-        kind =
-            gParty->bros[~battler->id].gearStat[WORN_PANTS_EFFECT]; /* the same bug as in STATUS_TRY_POISON */
+        /* the same bug as in STATUS_TRY_POISON */
+        kind = gParty->bros[~battler->id].gearStat[WORN_PANTS_EFFECT];
         world = gWorld;
+
         if (kind != GEAR_EFFECT_DOWN_DODGE_30)
         {
             penalty = 0;
@@ -280,10 +295,12 @@ bool status_try_down(struct ActorPart *battler, s32 value)
         {
             penalty = 30;
         }
+
         stat = &world->active->stache;
         divisor = *stat;
         stat = &battler->stache;
         rate = (*stat << 8) / divisor;
+
         chance = 100 - value;
         chance = (rate * chance) / 256;
         limit = penalty / 3;
@@ -299,6 +316,7 @@ bool status_try_down(struct ActorPart *battler, s32 value)
             else
                 result = 2;
         }
+
         battler->turns.down = result;
         if (battler->turns.down == 0u)
             return false;
@@ -330,14 +348,17 @@ bool status_try_down(struct ActorPart *battler, s32 value)
                     result = 2;
             }
         }
+
         battler->turns.down = result;
         if (battler->turns.down == 0u)
             return false;
+
         battler->markFrame = -1;
         battler->markTimer = 1;
         if (battler->turns.frontCached == 0u)
             status_find_front_sprite(battler);
     }
+
     battler->status = (battler->status & ~STATUS_NO_TURN) | STATUS_DOWN;
     return true;
 }
@@ -351,6 +372,7 @@ bool status_try_tripped(struct ActorPart *battler, s32 chance)
 
     if (battler->status & STATUS_NO_TURN)
         return false;
+
     kind = gParty->bros[~battler->id].gearStat[WORN_PANTS_EFFECT]; /* the same bug as in STATUS_TRY_POISON */
     if (kind != GEAR_EFFECT_DOWN_DODGE_30)
     {
@@ -361,8 +383,10 @@ bool status_try_tripped(struct ActorPart *battler, s32 chance)
     {
         chance -= 30;
     }
+
     if (chance / 2 < rand_below(100, mt19937_next()))
         return false;
+
     battler->status |= STATUS_TRIPPED;
     battler->turns.down = 1;
     return true;
@@ -406,6 +430,7 @@ void status_end_down(struct ActorPart *battler)
     {
         battler->status &= ~STATUS_DOWN;
         battler->turns.down = 0;
+
         if (battler->id < 0)
         {
             if (battler->turns.statusEnds == 0u)
@@ -429,6 +454,7 @@ void status_end_weight(struct ActorPart *battler)
     if (battler->turns.weight != 0u)
     {
         battler->status &= ALL_BUT(STATUS_WEIGHT);
+
         if (battler->id < 0)
         {
             u32 kind = battler->gearEffect[WORN_PANTS];
@@ -445,12 +471,14 @@ void status_end_weight(struct ActorPart *battler)
             {
                 next = STATUS_LIGHT | bits;
             }
+
             battler->status = next;
             battler->markFrame = -1;
             battler->markTimer = 1;
             battler->hadStatus = 1;
             battler->turns.frontCached = 1;
         }
+
         battler->turns.weight = 0;
     }
 }
@@ -505,6 +533,7 @@ void bro_cured_wait(struct TaskNode *task)
 {
     if (task->timer != 0 && --task->timer != 0)
         return;
+
     play_sound(SE_BRO_CURED, -1);
     task->fn = bro_cured_finish;
 }
@@ -583,6 +612,7 @@ void status_end_poison(struct ActorPart *battler)
             task->obj = battler;
             battler->turns.statusEnds = 1;
         }
+
         battler->status &= ~STATUS_POISONED;
     }
 }

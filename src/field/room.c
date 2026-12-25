@@ -82,6 +82,7 @@ struct Room *room_init(struct Room *room, u8 prio, const u8 *tag, u32 id, BoolAr
     task_insert(&room->task, prio, tag);
     room->task.vtable = gRoomClass;
     fromSave = 0;
+
     if (id == -1)
         fromSave = 1;
     room->fromSave = fromSave;
@@ -123,6 +124,7 @@ struct Room *room_init(struct Room *room, u8 prio, const u8 *tag, u32 id, BoolAr
     room->newRoom = 0;
     room->entering = 0;
     room->backWaits = 0;
+
     room->enterScript = 0;
     room->contactKeys = 0;
     room->savedKeyMask = 0;
@@ -130,6 +132,7 @@ struct Room *room_init(struct Room *room, u8 prio, const u8 *tag, u32 id, BoolAr
     room->savedSwapUpDown = 0;
     room->savedSwapRightLeft = 0;
     room->unused = 0;
+
     room->room = id;
     room->fadeColour = 0;
     room->waveMode = -1;
@@ -138,6 +141,7 @@ struct Room *room_init(struct Room *room, u8 prio, const u8 *tag, u32 id, BoolAr
     room->inTransition = 0;
     room->restoresBg0 = 0;
     room->startsBattle = 0;
+
     room->enterMusic = -1;
     room->cameSurfing = 0;
     room->minigame = NO_MINIGAME;
@@ -146,6 +150,7 @@ struct Room *room_init(struct Room *room, u8 prio, const u8 *tag, u32 id, BoolAr
     room->opensShop = 0;
     room->gameOver = 0;
     room->startsEnding = 0;
+
     room->messageDue = 0;
     room->messageDelay = 0;
     room->restoresVolume = 0;
@@ -155,6 +160,7 @@ struct Room *room_init(struct Room *room, u8 prio, const u8 *tag, u32 id, BoolAr
     runs = runsScript;
 
     room->suspended = runs ^ 1;
+
     room->scrollX = 0;
     room->scrollY = 0;
     room->camX = 0;
@@ -167,6 +173,7 @@ struct Room *room_init(struct Room *room, u8 prio, const u8 *tag, u32 id, BoolAr
     room->followBottom = 106;
     room->jumpFollowTop = 38;
     room->jumpFollowBottom = 106;
+
     room->leader = 0;
     room->joinsOnTouch = 1;
     room->changingPlaces = 0;
@@ -183,6 +190,7 @@ struct Room *room_init(struct Room *room, u8 prio, const u8 *tag, u32 id, BoolAr
     room->prevFlying = 0;
     room->pendingZone = 0;
     room->leftBro = NO_BRO_LEFT;
+
     room->followDistance = ONE_CELL;
     room->iconsForce = ICONS_WITH_KEYS;
     room->iconsX = 0;
@@ -198,11 +206,13 @@ struct Room *room_init(struct Room *room, u8 prio, const u8 *tag, u32 id, BoolAr
     room->tornDown = 0;
     room->unusedFlag = 1;
     room->pushFrames = 0;
+
     room->pairMove = PAIR_MOVE_NONE;
     room->battleScrolling = 0;
     room->scrollsBack = 0;
     room->unusedArg = unused;
     room->savedVolume = FULL_VOLUME << 8;
+
     room->map = NULL;
     room->gradient = NULL;
     room->oamTask = NULL;
@@ -218,6 +228,7 @@ struct Room *room_init(struct Room *room, u8 prio, const u8 *tag, u32 id, BoolAr
     sys->maySleep = 1;
     gFieldScript->vars[SCRIPT_VAR(FIELD_VAR_LEAD_HERO)] = 0;
     gFieldScript->vars[SCRIPT_VAR(FIELD_VAR_CAMERA_TARGET)] = 0;
+
     return room;
 }
 
@@ -228,15 +239,18 @@ void room_destroy(struct Room *room, u32 flags)
     room->task.vtable = gRoomClass;
     DESTROY(room->fader, palette_fader_destroy)
     DESTROY(room->oamTask, task_remove)
+
     entryTask = room->entryTask;
     if (entryTask != NULL)
     {
         entryTask->vtable = gRoomTriggerTaskClass;
         task_remove(entryTask, 3);
     }
+
     DESTROY(room->ringWipe, ring_wipe_destroy)
     DESTROY(room->gradient, map_gradient_destroy)
     DESTROY(room->map, field_map_destroy)
+
     room_destroy_entries(room);
     heap_delete(room->gfx);
     heap_delete(room->backup);
@@ -245,6 +259,7 @@ void room_destroy(struct Room *room, u32 flags)
     DESTROY(room->script, field_script_destroy)
     DESTROY(room->sideScript, side_script_destroy)
     field_script_free_text(room->script);
+
     sprites_free();
     set_irq_callback(IRQ_SLOT_VBLANK, NULL);
     gSys.maySleep = 0;
@@ -336,6 +351,7 @@ void room_step(struct Room *room)
         BACKDROP_COLOR = room->fadeColour;
         REG_BUF_DISPCNT = 0;
         gSys.palMask = 0;
+
         room->underwater = 0;
         room->shakeX = 0;
         room->shakeY = 0;
@@ -343,6 +359,7 @@ void room_step(struct Room *room)
         room->scrollY = 0;
         room->camX = 0;
         room->camY = 0;
+
         room->playerSteers = 1;
         room->cameraFollows = 1;
         room->cameraTarget = room->leader;
@@ -350,6 +367,7 @@ void room_step(struct Room *room)
         room->zones[1] = NULL;
         room->atDistanceLimit = 0;
         room->forceQueue = 0;
+
         if (room->fromSave)
         {
             struct SaveRoom *saved = &gSaveFile->slots[gSaveSlotCtl.bits.slot].data.room;
@@ -367,11 +385,13 @@ void room_step(struct Room *room)
             room->switching = saved->switching;
             room->joinsOnLeave = saved->joinsOnLeave;
             key_sound_set_mask(saved->keyMask);
+
             gFieldScript->vars[SCRIPT_VAR(FIELD_VAR_LEAD_HERO)] = room->leader;
             gFieldScript->vars[SCRIPT_VAR(FIELD_VAR_CAMERA_TARGET)] = room->cameraTarget;
             bro = &saved->bros[room->leader];
             room->room = bro->room;
         }
+
         gFieldScript->vars[SCRIPT_VAR(FIELD_VAR_CAMERA_TARGET)] =
             gFieldScript->vars[SCRIPT_VAR(FIELD_VAR_LEAD_HERO)];
         room->area = &gAreaEntryTable[room->room];
@@ -383,6 +403,7 @@ void room_step(struct Room *room)
         room->zoneTable = get_room_zones(room->area->zones);
         room->blockTable = get_room_blocks(room->area->blocks);
         room->exits = room_get_exits(room->room);
+
         field_script_reset(room->script);
         MEM_FILL(0, room->entries, sizeof(room->entries));
         room_build_entries(room, room->objList);
@@ -400,7 +421,9 @@ void room_step(struct Room *room)
             room->front->posZ = PIXELS(bro->z);
             room->front->zOffset = PIXELS(bro->zOffset);
             room->front->solidToBros = 0;
+
             SET_TOUCHABLE_IF_APART(room, room->front);
+
             partner = &saved->bros[room->leader ^ 1];
             if (partner->room == room->room)
             {
@@ -428,6 +451,7 @@ void room_step(struct Room *room)
                 other->visible = 0;
                 other->active = 0;
             }
+
             if (room->pairMove != PAIR_MOVE_NONE)
             {
                 switch (room->pairMove)
@@ -445,45 +469,55 @@ void room_step(struct Room *room)
                     break;
                 }
             }
+
             if (!room->together)
                 room->buttons[room->leader ^ 1].savedPosB[0] = 0;
         }
+
         room->walkSpeed = room->underwater ? PIXELS(1) : PIXELS(2);
         room->animSpeed = ANIM_SPEED(1) >> room->underwater;
         room_build_blocks(room);
         room->task.state = ROOM_LOAD_TEXT;
         break;
+
     case ROOM_LOAD_TEXT:
         REG_BUF_DISPCNT = 0;
         gSys.palMask = 0;
         text_system_open();
         room->task.state = ROOM_LOAD_FADER;
         break;
+
     case ROOM_LOAD_FADER:
         REG_BUF_DISPCNT = 0;
         gSys.palMask = 0;
         if (room->map != NULL)
             task_pause(&room->map->task);
+
         room->fader = NEW(palette_fader_init(heap_new(sizeof(struct PaletteFader), 0, gHeapTagRoomFader, 0),
                                              8, gHeapTagRoomFader, 8));
         task_pause(&room->fader->task);
         room->task.state = ROOM_LOAD_MAP;
         break;
+
     case ROOM_LOAD_MAP:
         REG_BUF_DISPCNT = 0;
         gSys.palMask = 0;
         room->linksReported = 0;
         room->dirtyMask = 0;
+
         gSys.keyMask = room->savedKeyMask;
         gSys.dpadTurns = room->savedDpadTurns;
         gSys.swapUpDown = room->savedSwapUpDown;
         gSys.swapRightLeft = room->savedSwapRightLeft;
+
         room->savedKeyMask = 0;
         room->savedDpadTurns = 0;
         room->savedSwapUpDown = 0;
         room->savedSwapRightLeft = 0;
+
         if (gUnpackTask == NULL)
             gUnpackTask = unpack_queue_run;
+
         if (room->map != NULL)
         {
             field_map_reload_vram(room->map);
@@ -494,57 +528,71 @@ void room_step(struct Room *room)
             room->map = NEW(field_map_init(heap_new(sizeof(struct FieldMap), 0, gHeapTagRoomMap, 0), 8,
                                            gHeapTagRoomMap, room->room, 0, 0, room->fader));
         }
+
         sprites_init(174 * TILE_SIZE_4BPP, 0, 1, 190);
         room->callbacksPending = 1;
         room->task.state = ROOM_WAIT_MAP;
         break;
+
     case ROOM_WAIT_MAP:
         if (room->map->phase != 0)
             break;
+
         room->ringWipe = NEW(ring_wipe_init(heap_new(sizeof(struct RingWipe), 0, gHeapTagRingWipe, 0)));
         field_map_get_layer_size(room->map, 2, &room->mapWidth, &room->mapHeight);
         room->task.state = ROOM_LOAD_SHARED_TILES;
         break;
+
     case ROOM_LOAD_SHARED_TILES:
         room_load_shared_tiles(room);
         room->task.state = ROOM_LOAD_SHARED_TILE_MAPS;
         break;
+
     case ROOM_LOAD_SHARED_TILE_MAPS:
         if (gUnpackQueueCount != 0)
             break;
+
         room_load_shared_tile_maps(room);
         room_copy_shared_tiles(room);
         room->task.state = ROOM_LOAD_TILES;
         break;
+
     case ROOM_LOAD_TILES:
         room_load_tiles(room, room->objList);
         room->task.state = ROOM_LOAD_TILE_MAPS;
         break;
+
     case ROOM_LOAD_TILE_MAPS:
         if (gUnpackQueueCount != 0)
             break;
+
         room_load_tile_maps(room);
         room->task.state = ROOM_LOAD_PALETTES;
         break;
+
     case ROOM_LOAD_PALETTES:
         room_load_palettes(room, room->objList);
         room->task.state = ROOM_CREATE_SPRITES;
         break;
+
     case ROOM_CREATE_SPRITES:
         room_create_sprites(room, room->objList);
         sprites_draw();
         room->task.state = ROOM_LOAD_SCRIPT_TEXT;
         break;
+
     case ROOM_LOAD_SCRIPT_TEXT:
         field_script_init_text(room->script, VRAM_OFFSET(BG_MAP(21)), VRAM_OFFSET(BG_MAP(22)));
         field_script_init_sprites(room->script, 896 * TILE_SIZE_4BPP, 15);
         room->task.state = ROOM_WAIT_UNPACKING;
         break;
+
     case ROOM_WAIT_UNPACKING:
         if (gUnpackQueueCount != 0)
             break;
         room->task.state = ROOM_FINISH_LOADING;
         break;
+
     case ROOM_FINISH_LOADING:
         if (room->room == ROOM_WITH_PICTURE)
         {
@@ -554,6 +602,7 @@ void room_step(struct Room *room)
             CpuFastCopy(buf, BG_TILES(3, 0), read_packed_length(gRoom1C1Tiles));
             if (buf != NULL)
                 heap_delete_array(buf);
+
             dma_copy_or_queue(gRoom1C1TileMap, BG_MAP(30), SCREEN_MAP_SIZE, 32, DMA_NEXT_VBLANK);
             REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(3) | BGCNT_SCREENBASE(30);
             room->cameraCentered = 1;
@@ -562,6 +611,7 @@ void room_step(struct Room *room)
         {
             room->cameraCentered = 0;
         }
+
         if (room->startsBattle)
         {
             struct FieldObj *enemy;
@@ -575,7 +625,9 @@ void room_step(struct Room *room)
                     enemy->u.enemy.body->visible = 0;
                 }
             }
+
             enemy = room->entries[room->battleEntry];
+
             switch (room->battle.result)
             {
             case BATTLE_WON:
@@ -585,6 +637,7 @@ void room_step(struct Room *room)
                     room->suspended = 1;
                 }
                 break;
+
             case BATTLE_FLED:
                 if (!room->staysAfterFlight && room->battleEntry != 0)
                 {
@@ -592,12 +645,14 @@ void room_step(struct Room *room)
                     room->suspended = 1;
                 }
                 break;
+
             case BATTLE_LOST:
                 if (!room->mayLose)
                     room->suspended = 1;
                 break;
             }
         }
+
         for (i = 0; i < room->entryCount; i++)
         {
             struct FieldObj *e = room->entries[i];
@@ -605,6 +660,7 @@ void room_step(struct Room *room)
             if (e->visible)
                 OBJ_CALL(e, showSprite);
         }
+
         room->oamTask = NEW(sprite_task_init(heap_new(sizeof(struct Task), 0, gHeapTagRoomSpriteTask, 0), 8,
                                              gHeapTagRoomSpriteTask));
         room->entryTask = NEW(trigger_task_init(heap_new(sizeof(struct Task), 0, gHeapTagRoomTriggerTask, 0),
@@ -613,6 +669,7 @@ void room_step(struct Room *room)
         room->back = room->entries[room->leader ^ 1];
         room->front->u.bro.partner = room->back;
         room->back->u.bro.partner = room->front;
+
         if (room->newRoom && (room->front->u.bro.button->actionSet == ACTIONS_HIGH_JUMP ||
                               room->front->u.bro.button->actionSet == ACTIONS_SPIN_JUMP ||
                               room->front->u.bro.button->actionSet == ACTIONS_SQUASH_LUIGI ||
@@ -624,6 +681,7 @@ void room_step(struct Room *room)
             room->pairMove = PAIR_MOVE_NONE;
             bros_set_pair_move(room, PAIR_MOVE_NONE, 0);
         }
+
         if (room->fromSave)
         {
             if (room->together)
@@ -638,14 +696,18 @@ void room_step(struct Room *room)
             room->back->posX = room->front->posX;
             room->back->posY = room->front->posY;
             room->back->posZ = room->front->posZ;
+
             bros_join(room, 1);
         }
+
         if ((room->newRoom || room->fromSave) && room->cameraFollows)
             camera_jump_to_entry(room, room->cameraTarget, 1);
         else
             field_map_jump_to(room->map, room->scrollX, room->scrollY);
+
         room->iconsX = 174;
         room->iconsY = 0;
+
         if (room->newRoom || room->fromSave)
         {
             if (room->newRoom)
@@ -653,10 +715,12 @@ void room_step(struct Room *room)
                 marioButton = *room->entries[0]->u.bro.button;
                 luigiButton = *room->entries[1]->u.bro.button;
             }
+
             switch (room->pairMove)
             {
             case PAIR_MOVE_NONE:
                 break;
+
             case PAIR_MOVE_WATER:
             {
                 u32 shots = room->waterShots;
@@ -665,27 +729,33 @@ void room_step(struct Room *room)
                 room->waterShots = shots;
                 break;
             }
+
             case PAIR_MOVE_MINI:
             case PAIR_MOVE_UNDERGROUND:
             case PAIR_MOVE_BARREL:
                 bros_set_pair_move(room, room->pairMove, 0);
+
                 if (marioButton.actionSet == ACTIONS_BARREL_RIDE)
                 {
                     bro_set_sprite(room->front, BRO_SPRITE_BARREL);
                     room->drawnInFront = 2;
                     room->orderSwitched = 0;
+
                     room->back->posX = room->front->posX;
                     room->back->posY = room->front->posY;
                     room->back->posZ = room->front->posZ;
                     room->back->zOffset = room->front->zOffset + PIXELS(23);
+
                     room->back->action = room->front->action = BRO_BARREL_RIDE;
                     room->back->u.bro.busy = room->front->u.bro.busy = 1;
                     room->back->u.bro.joined = room->front->u.bro.joined = 1;
                     room->back->hasShadow = 0;
                 }
                 break;
+
             case PAIR_MOVE_SURF:
                 room->back->u.bro.button->actionSet = room->front->u.bro.button->actionSet = ACTIONS_SURF;
+
                 room->back->action = room->front->action = BRO_SURF;
                 room->back->u.bro.joined = room->front->u.bro.joined = 1;
                 room->back->airborne = room->front->airborne = 1;
@@ -694,12 +764,14 @@ void room_step(struct Room *room)
                 room->turnSpeed = 0;
                 room->back->heading = room->front->heading;
                 room->back->dir = room->front->dir;
+
                 bro_set_sprite(room->back, BRO_SPRITE_MARIO_SURF);
                 bro_set_sprite(room->front, BRO_SPRITE_LUIGI_BOARD);
                 room->front->posZ = room->front->zOffset = room->back->posZ = room->back->zOffset = 0;
                 room->drawnInFront = 2;
                 break;
             }
+
             if (room->newRoom)
             {
                 *room->entries[0]->u.bro.button = marioButton;
@@ -712,18 +784,21 @@ void room_step(struct Room *room)
             obj_reset_jump(room->front);
             if (room->front->zOffset > 0)
                 room->front->zOffset = 0;
+
             if (room->together)
             {
                 obj_reset_jump(room->back);
                 if (room->back->zOffset > 0)
                     room->back->zOffset = 0;
             }
+
             bros_set_pair_move(room, PAIR_MOVE_NONE, 0);
             OBJ_CALL(room->front, syncFacing, 1);
             if (room->together)
             {
                 room->back->posZ = room->front->posZ;
                 room->back->zOffset = room->front->zOffset;
+
                 if (obj_start_straight_move(room->back, MOVE_BY_SPEED, 0, TO_PIXELS(room->front->posX),
                                             TO_PIXELS(room->front->posY), TO_PIXELS(room->front->posZ),
                                             room->walkSpeed))
@@ -735,16 +810,20 @@ void room_step(struct Room *room)
                         if (!obj_move_running(room->back))
                             break;
                     }
+
                     obj_end_move(room->back);
                 }
+
                 room->back->prev.posX = room->back->posX;
                 room->back->prev.posY = room->back->posY;
                 room->back->prev.posZ = room->back->posZ;
                 room->back->prev.zOffset = room->back->zOffset;
                 OBJ_CALL(room->back, syncFacing, 1);
             }
+
             room->resetsAction = 0;
         }
+
         reset_vblank_handlers();
         task_resume(&room->map->task);
         task_resume(&room->fader->task);
@@ -763,12 +842,14 @@ void room_step(struct Room *room)
             {
                 script = (u32)(gRoomScripts + 93);
             }
+
             field_script_start_room(runner, script);
         }
         else
         {
             room->tornDown = 0;
         }
+
         for (i = 0; i < room->entryCount; i++)
         {
             struct FieldObj *e = room->entries[i];
@@ -776,15 +857,19 @@ void room_step(struct Room *room)
             e->map = room->map;
             if (e->type == FIELD_OBJ_ENEMY && e->u.enemy.body != NULL)
                 e->u.enemy.body->map = room->map;
+
             if (room->newRoom || room->fromSave || room->firstLoad)
             {
                 OBJ_CALL(room->entries[i], settleOnTiles, 1);
             }
         }
+
         for (j = 0; j < ROOM_SHOTS; j++)
             room->shots[j]->map = room->map;
+
         if (room->pairMove == PAIR_MOVE_SURF)
             room->front->cellX = room->front->cellY = room->back->cellX = room->back->cellY = -1;
+
         if (room->startsBattle)
         {
             music_resume(0, -1, 16);
@@ -808,29 +893,40 @@ void room_step(struct Room *room)
             case ENTER_MUSIC_UNCHANGED:
                 break;
             }
+
             if (room->enterMusic != 0)
                 music_set_volume(0, FULL_VOLUME, 16);
         }
+
         room->firstLoad = 0;
         room->runsEnterScript = 0;
         room->fadedOut = 0;
         room->buttons[0].key = room->leader == LEADER_MARIO ? A_BUTTON : B_BUTTON;
         room->buttons[0].switchKey = room->leader == LEADER_MARIO ? R_BUTTON : L_BUTTON;
+
         bro_load_button_icon(room, room->front);
         if (room->front->u.bro.button->prevBlocked)
+        {
             dma_copy_or_queue(BUTTON_CROSS(room->gfx->tiles[4]), BUTTON_CROSS_TILES(room->front),
                               4 * TILE_SIZE_4BPP, 32, DMA_NEXT_VBLANK);
+        }
+
         room->buttons[1].key = room->leader == LEADER_MARIO ? B_BUTTON : A_BUTTON;
         room->buttons[1].switchKey = room->leader == LEADER_MARIO ? L_BUTTON : R_BUTTON;
+
         bro_load_button_icon(room, room->back);
         if (room->back->u.bro.button->prevBlocked)
+        {
             dma_copy_or_queue(BUTTON_CROSS(room->gfx->tiles[4]), BUTTON_CROSS_TILES(room->back),
                               4 * TILE_SIZE_4BPP, 32, DMA_NEXT_VBLANK);
+        }
+
         room->task.state = ROOM_RUN;
         if (room->phase != ROOM_BROS_JOIN)
             room->phase = ROOM_IDLE;
         if (room->startsBattle && room->together)
             bros_line_up(room, 0);
+
         room_set_hammer_color(room);
         if (room->suspended)
         {
@@ -844,17 +940,21 @@ void room_step(struct Room *room)
             task_resume(&room->sideScript->base->task);
             room->task.state = ROOM_RUN;
         }
+
         room->startsBattle = 0;
+
         room->opensSaveMenu = 0;
         room->opensMap = 0;
         room->opensShop = 0;
         room->gameOver = 0;
         room->menuId = NO_MENU;
+
         room_restart_waves(room);
         gbplayer_link_open();
         gUnpackTask = NULL;
         gRunningScreen = SCREEN_ROOM;
         break;
+
     case ROOM_FADE_IN:
         room_start_fade(room, FADE_IN, 8, RGB_BLACK, ALL_PALETTES, ALL_PALETTES);
         task_resume(&room->script->base->task);
@@ -864,10 +964,15 @@ void room_step(struct Room *room)
             s32 top;
 
             if (room->front->linkIndex != -1)
+            {
                 top = room->entries[room->front->linkIndex]->posZ +
                       room->entries[room->front->linkIndex]->zOffset;
+            }
             else
+            {
                 top = room->front->posZ;
+            }
+
             room_start_scroll(room, 1, 0, TO_PIXELS(room->front->posX) - SCREEN_WIDTH / 2,
                               TO_PIXELS(room->front->posY - top) - (room->front->jumpFrame != -1
                                                                         ? room->followBottom
@@ -875,7 +980,9 @@ void room_step(struct Room *room)
                               FIXED(12));
             room->battleScrolling = 1;
         }
+
         room->task.state = ROOM_RUN;
+
     case ROOM_RUN:
         room_update(room);
         break;

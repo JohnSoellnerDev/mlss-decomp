@@ -1,5 +1,6 @@
-/* A game over the link cable: a program of its own that the link menu starts, on consoles without the cartridge from
- * RAM. All consoles run the same game: in every frame they exchange the keys, wait for each other and then go on. */
+/* A game over the link cable: a program of its own that the link menu starts, on consoles without the
+ * cartridge from RAM. All consoles run the same game: in every frame they exchange the keys, wait for each
+ * other and then go on. */
 
 #include "mario_bros/link_game.h"
 #include "agb/libagbsyscall.h"
@@ -18,18 +19,24 @@
 #include "struct/reset_info.h"
 #include "struct/sio_multi_cnt.h"
 
-#define LINK_TIMEOUT 0xFFFE /* how often a console asks for the packets before it gives up */
-#define PALETTE_ERROR 14
+#define LINK_TIMEOUT         0xFFFE /* how often a console asks for the packets before it gives up */
+#define PALETTE_ERROR        14
 #define BOOT_PROGRAM_RESTART ((MbFn *)0x02005800) /* the program for consoles without the cartridge, in RAM */
+
+/* ==========================================================================
+ * Setting up the program
+ * ========================================================================== */
 
 static inline void wait_for_vblank(void)
 {
     gMb.vblankFlag &= ~1;
+
     while (1)
     {
         if (gMb.vblankFlag & 1)
             break;
     }
+
     gMb.vblankFlag &= ~1;
 }
 
@@ -56,13 +63,16 @@ void mb_link_vblank_handler(void)
         m4a_sound_vsync_off();
         gMb.soundPending = false;
     }
+
     mb_bg_scroll_to_regs();
+
     if (gMb.bldcnt)
     {
         REG_BLDCNT = gMb.bldcnt;
         REG_BLDALPHA = gMb.bldalpha;
         REG_BLDY = gMb.bldy;
     }
+
     REG_IF = gMb.vblankFlag = 1;
 }
 
@@ -76,15 +86,18 @@ void mb_link_game_init(void)
     DmaFill32(3, 0, IWRAM_START, 0x7C00);
     DmaFill16(3, 0, VRAM, 0x18000);
     DmaFill16(3, 0, BG_PLTT, 0x400);
+
     register_ram_reset(RESET_SIO_REGS);
     REG_WAITCNT = WAITCNT_PREFETCH | WAITCNT_ROM_3_1;
     DmaCopy16(3, mb_irq_handler_no_timers, gMb.irqHandlerCode, sizeof(gMb.irqHandlerCode));
     INTR_VECTOR = gMb.irqHandlerCode;
+
     DmaFill32(3, 0, OAM, 0x400);
     mb_heap_init(&gMb.heap, 0x3800);
     mb_game_init();
     mb_reset_players();
     gMb.linkGame = true;
+
     gMb.phase = 0;
     gMb.stage = LINK_STAGE_START;
     gMb.soundStopped = false;
@@ -93,6 +106,7 @@ void mb_link_game_init(void)
     gMbPlayerCount = BOOT_FLAGS & BOOT_FLAG_PLAYERS;
     gMb.game->playerMax = gMbPlayerCount - 1;
     gMbNoCartridge = false;
+
     gMbGameKind = (BOOT_FLAGS & BOOT_FLAG_BATTLE) >> 5;
     if (gMbGameKind)
     {
@@ -102,13 +116,16 @@ void mb_link_game_init(void)
         CpuCopy16(BOOT_BG_TILES, (void *)VRAM, 0x2800);
         CpuCopy16(BOOT_OBJ_TILES_1, OBJ_TILES(0), 0xD00);
         CpuCopy16(BOOT_OBJ_TILES_2, OBJ_TILES(0x68), 0x7300);
+
         options = BOOT_OPTIONS;
         for (i = 0; i < gMbPlayerCount; i++)
             gMb.game->handicaps[i] = (options >> (9 - i * 3)) & 7;
+
         gMb.game->battleLevel = (options & (3 << BOOT_OPTION_LEVEL_SHIFT)) >> BOOT_OPTION_LEVEL_SHIFT;
         gMb.game->battleFireballs =
             (options & (1 << BOOT_OPTION_FIREBALLS_SHIFT)) >> BOOT_OPTION_FIREBALLS_SHIFT;
     }
+
     m4a_sound_init();
 }
 
@@ -116,11 +133,16 @@ void mb_link_game_main(void)
 {
     mb_link_game_init();
     DmaCopy32(3, gLinkGameIrqHandlers, gIrqHandlerTable, sizeof(gIrqHandlerTable));
+
     if (gMbGameKind == GAME_BATTLE)
         mb_link_battle_loop();
     else
         mb_link_classic_loop();
 }
+
+/* ==========================================================================
+ * The classic game
+ * ========================================================================== */
 
 /* Whether Start pauses the classic game now: any player may do it who still plays. */
 u8 mb_link_classic_can_pause(u16 keys)
@@ -130,6 +152,7 @@ u8 mb_link_classic_can_pause(u16 keys)
 
     if (gMb.stage != STAGE_GAME || (state != CLASSIC_PLAY && state != CLASSIC_PLAY_ON))
         return false;
+
     if (gMbGameKind == GAME_CLASSIC)
     {
         if (gMb.game->playerMax == 0)
@@ -150,6 +173,7 @@ u8 mb_link_classic_can_pause(u16 keys)
                     return true;
                 }
             }
+
             return false;
         }
     }
@@ -157,12 +181,14 @@ u8 mb_link_classic_can_pause(u16 keys)
     {
         if (!(keys & START_BUTTON))
             return false;
+
         for (i = 0; i < gMbPlayerCount; i++)
         {
             if (gMb.players[i]->signFalls)
                 return false;
         }
     }
+
     return true;
 }
 
@@ -190,6 +216,7 @@ void mb_link_classic_loop(void)
         struct MbLinkPacket *packet;
 
         mb_update_keys();
+
         switch (gMbLinkState)
         {
         case GAME_LINK_READY:
@@ -197,11 +224,13 @@ void mb_link_classic_loop(void)
             gMbLinkResult = mb_link_main(gMbLinkWordOut, gMbPartnerWords);
             use_own_keys();
             break;
+
         case GAME_LINK_BEGIN:
             gMbLinkWordOut[0] = LINK_WORD_BEGIN;
             gMbLinkResult = mb_link_main(gMbLinkWordOut, gMbPartnerWords);
             use_own_keys();
             break;
+
         case GAME_LINK_KEYS:
             gMbLinkWordOut[0] = gMb.heldKeys + 1;
             gMbLinkResult = mb_link_main(gMbLinkWordOut, gMbPartnerWords);
@@ -214,20 +243,26 @@ void mb_link_classic_loop(void)
                 gMb.playerKeys[i][KEYS_HELD] = gMbPartnerWords[i];
             }
             break;
+
         case GAME_LINK_LOST:
             break;
+
         default:
             use_own_keys();
             break;
         }
+
         pressedKeys = gMb.pressedKeys;
         heldKeys = gMb.heldKeys;
+
         keys = 0;
         for (i = 0; i < gMbPlayerCount; i++)
             keys |= gMb.playerKeys[i][KEYS_PRESSED];
+
         held = 0; /* never read */
         for (i = 0; i < gMbPlayerCount; i++)
             held |= gMb.playerKeys[i][KEYS_HELD];
+
         if (!gMb.resetLocked)
         {
             for (i = 0; i < gMbPlayerCount; i++)
@@ -243,13 +278,16 @@ void mb_link_classic_loop(void)
                 }
             }
         }
+
         mb_fill_oam_shadow();
         gMb.oamCount = 0;
         gMb.oamTail = 111;
+
         if (gMb.pause)
         {
             mb_pause_menu(keys);
             gLinkClassicStageTable[gMb.stage]();
+
             if (keys & (A_BUTTON | START_BUTTON))
             {
                 if (gMb.pause == PAUSE_QUIT)
@@ -260,6 +298,7 @@ void mb_link_classic_loop(void)
                     gMb.level = 0;
                     gMb.game->playersOver = 0;
                     gMb.game->credits = gMb.game->playerMax + 1;
+
                     for (i = 0; i < PLAYER_COUNT; i++)
                     {
                         gMb.game->scores[i] = 0;
@@ -268,6 +307,7 @@ void mb_link_classic_loop(void)
                         gMb.game->continueQueue[i] = 0;
                     }
                 }
+
                 gMb.pause = PAUSE_OFF;
                 gMb.game->frozen = false;
                 gMb.game->redrawPanel = true;
@@ -279,6 +319,7 @@ void mb_link_classic_loop(void)
         else
         {
             gMb.frameCounter++;
+
             if (mb_link_classic_can_pause(keys) == true)
             {
                 gMb.pause = PAUSE_CONTINUE;
@@ -288,13 +329,17 @@ void mb_link_classic_loop(void)
                 m4a_song_start(SONG_PAUSE);
                 m4a_mplay_volume_control(&gMPlayMusic, MUSIC_TRACKS, MUSIC_VOLUME_LOW);
             }
+
             gLinkClassicStageTable[gMb.stage]();
         }
+
         gMb.pressedKeys = pressedKeys;
         gMb.heldKeys = heldKeys;
         flush_screen();
+
         if (!gMb.soundStopped)
             m4a_sound_main();
+
         if (!gMbLink.state)
         {
             wait_for_vblank();
@@ -303,7 +348,8 @@ void mb_link_classic_loop(void)
         {
             if (gMbLink.type == SIO_MULTI_SD)
             {
-                /* The parent waits for the packets of the others and starts the next transfer with the VBlank. */
+                /* The parent waits for the packets of the others and starts the next transfer with the
+                 * VBlank. */
                 tries = 0;
                 while (1)
                 {
@@ -313,14 +359,17 @@ void mb_link_classic_loop(void)
                         if (!gMbLink.complete[i] || gMbLink.recvCount[i] < 2)
                             all = false;
                     }
+
                     if (all)
                         break;
+
                     if (++tries > LINK_TIMEOUT)
                     {
                         mb_link_lost();
                         break;
                     }
                 }
+
                 wait_for_vblank();
                 REG_TM3CNT &= ~(TIMER_ENABLE << 16);
                 REG_IF = IRQ_SERIAL | IRQ_TIMER3;
@@ -337,8 +386,10 @@ void mb_link_classic_loop(void)
                         if (gMbLink.recvCount[i] < 2)
                             all = false;
                     }
+
                     if (all)
                         break;
+
                     if (++tries > LINK_TIMEOUT)
                     {
                         mb_link_lost();
@@ -346,6 +397,7 @@ void mb_link_classic_loop(void)
                     }
                 }
             }
+
             /* LINK_WORD_END follows; all have to send it. */
             gMbLink.sendCount = 3;
             tries = 0;
@@ -357,8 +409,10 @@ void mb_link_classic_loop(void)
                     if (!gMbLink.complete[i])
                         all = false;
                 }
+
                 if (all || gMbLinkState == GAME_LINK_LOST)
                     break;
+
                 if (++tries > LINK_TIMEOUT)
                 {
                     mb_link_lost();
@@ -366,6 +420,7 @@ void mb_link_classic_loop(void)
                 }
             }
         }
+
         /* What was received goes to the game, and the packet with the new keys is sent. */
         ie = REG_IE;
         REG_IE &= ~(IRQ_SERIAL | IRQ_TIMER3);
@@ -373,6 +428,7 @@ void mb_link_classic_loop(void)
         gMbLink.currentSend = gMbLink.nextSend;
         gMbLink.nextSend = packet;
         gMbLink.sendCount = -1;
+
         for (i = 0; i < LINK_PLAYERS_MAX; i++)
         {
             packet = gMbLink.checkRecv[i];
@@ -382,6 +438,7 @@ void mb_link_classic_loop(void)
             gMbLink.joined[i] = false;
             gMbLink.complete[i] = false;
         }
+
         REG_IE = ie;
         mb_anim_coins();
         mb_field_anim_step();
@@ -389,7 +446,12 @@ void mb_link_classic_loop(void)
     }
 }
 
-/* Restarts the console, which goes back to the title of the game; a record of the linked games does not count. */
+/* ==========================================================================
+ * Restart and the ERROR screen
+ * ========================================================================== */
+
+/* Restarts the console, which goes back to the title of the game; a record of the linked games does not
+ * count. */
 void mb_link_restart(void)
 {
     RESET_TOP_SCORE = 0;
@@ -414,9 +476,14 @@ void mb_link_lost_step(void)
         oam->tile = gLinkErrorLetters[i];
         oam->palette = PALETTE_ERROR;
     }
+
     if (!gMbNoCartridge && (gMb.pressedKeys & (A_BUTTON | B_BUTTON | START_BUTTON)))
         mb_link_restart();
 }
+
+/* ==========================================================================
+ * The battle
+ * ========================================================================== */
 
 /* Whether Start pauses the battle now, or A when it is already paused */
 u8 mb_link_battle_can_pause(u16 keys)
@@ -428,11 +495,13 @@ u8 mb_link_battle_can_pause(u16 keys)
         return false;
     if (gMb.stage != STAGE_GAME || phase != BATTLE_PLAY)
         return false;
+
     for (i = 0; i < gMbPlayerCount; i++)
     {
         if (gMb.players[i]->signFalls)
             return false;
     }
+
     return true;
 }
 
@@ -443,20 +512,24 @@ void mb_link_lost(void)
 
     gMbLinkState = GAME_LINK_LOST;
     gMbLink.state = 0;
+
     for (i = 0; i < PLAYER_COUNT; i++)
     {
         gMb.playerKeys[i][KEYS_PRESSED] = 0;
         gMb.playerKeys[i][KEYS_HELD] = 0;
     }
+
     gMb.dispcnt &= ~(DISPCNT_BG0_ON | DISPCNT_BG1_ON | DISPCNT_BG2_ON | DISPCNT_BG3_ON);
     REG_DISPCNT = 0;
     gMb.pause = PAUSE_OFF;
     mb_fill_oam_shadow();
     gMb.oamCount = 0;
     gMb.oamTail = 111;
+
     CpuCopy32(gLinkErrorTilesUpper, OBJ_TILES(0), sizeof(gLinkErrorTilesUpper));
     CpuCopy32(gLinkErrorTilesLower, OBJ_TILES(0x20), sizeof(gLinkErrorTilesLower));
     CpuCopy32(&gBattleObjPalette[PALETTE_ERROR * 16], (void *)(OBJ_PLTT + PALETTE_ERROR * 0x20), 0x20);
+
     m4a_mplay_all_stop();
     gMb.stage = LINK_STAGE_LOST;
     REG_DISPCNT = gMb.dispcnt;
@@ -480,6 +553,7 @@ void mb_link_battle_loop(void)
         struct MbLinkPacket *packet;
 
         mb_update_keys();
+
         switch (gMbLinkState)
         {
         case GAME_LINK_READY:
@@ -487,11 +561,13 @@ void mb_link_battle_loop(void)
             gMbLinkResult = mb_link_main(gMbLinkWordOut, gMbPartnerWords);
             use_own_keys();
             break;
+
         case GAME_LINK_BEGIN:
             gMbLinkWordOut[0] = LINK_WORD_BEGIN;
             gMbLinkResult = mb_link_main(gMbLinkWordOut, gMbPartnerWords);
             use_own_keys();
             break;
+
         case GAME_LINK_KEYS:
             gMbLinkWordOut[0] = gMb.heldKeys + 1;
             gMbLinkResult = mb_link_main(gMbLinkWordOut, gMbPartnerWords);
@@ -504,20 +580,26 @@ void mb_link_battle_loop(void)
                 gMb.playerKeys[i][KEYS_HELD] = gMbPartnerWords[i];
             }
             break;
+
         case GAME_LINK_LOST:
             break;
+
         default:
             use_own_keys();
             break;
         }
+
         pressedKeys = gMb.pressedKeys;
         heldKeys = gMb.heldKeys;
+
         keys = 0;
         for (i = 0; i < gMbPlayerCount; i++)
             keys |= gMb.playerKeys[i][KEYS_PRESSED];
+
         held = 0; /* never read */
         for (i = 0; i < gMbPlayerCount; i++)
             held |= gMb.playerKeys[i][KEYS_HELD];
+
         if (!gMb.resetLocked)
         {
             for (i = 0; i < gMbPlayerCount; i++)
@@ -538,13 +620,16 @@ void mb_link_battle_loop(void)
                         REG_DISPCNT = DISPCNT_FORCED_BLANK;
                         program();
                     }
+
                     return;
                 }
             }
         }
+
         mb_fill_oam_shadow();
         gMb.oamCount = 0;
         gMb.oamTail = 111;
+
         if (gMb.pause)
         {
             mb_pause_menu(keys);
@@ -556,6 +641,7 @@ void mb_link_battle_loop(void)
                     gMb.phase = BATTLE_NEXT_ROUND;
                     mb_battle_reset();
                 }
+
                 gMb.pause = PAUSE_OFF;
                 gMb.game->frozen = false;
                 m4a_song_start(SONG_PAUSE);
@@ -566,6 +652,7 @@ void mb_link_battle_loop(void)
         {
             gMb.frameCounter++;
             gLinkBattleStageTable[gMb.stage]();
+
             if (mb_link_battle_can_pause(keys) == true)
             {
                 gMb.pause = PAUSE_CONTINUE;
@@ -574,13 +661,17 @@ void mb_link_battle_loop(void)
                 m4a_mplay_volume_control(&gMPlayMusic, MUSIC_TRACKS, MUSIC_VOLUME_LOW);
             }
         }
+
         gMb.pressedKeys = pressedKeys;
         gMb.heldKeys = heldKeys;
         flush_screen();
         REG_IE &= ~IRQ_VBLANK;
+
         if (!gMb.soundStopped)
             m4a_sound_main();
+
         REG_IE |= IRQ_VBLANK;
+
         if (!gMbLink.state)
         {
             wait_for_vblank();
@@ -589,7 +680,8 @@ void mb_link_battle_loop(void)
         {
             if (gMbLink.type == SIO_MULTI_SD)
             {
-                /* The parent waits for the packets of the others and starts the next transfer with the VBlank. */
+                /* The parent waits for the packets of the others and starts the next transfer with the
+                 * VBlank. */
                 tries = 0;
                 while (1)
                 {
@@ -599,14 +691,17 @@ void mb_link_battle_loop(void)
                         if (!gMbLink.complete[i] || gMbLink.recvCount[i] < 2)
                             all = false;
                     }
+
                     if (all)
                         break;
+
                     if (++tries > LINK_TIMEOUT)
                     {
                         mb_link_lost();
                         break;
                     }
                 }
+
                 wait_for_vblank();
                 REG_TM3CNT &= ~(TIMER_ENABLE << 16);
                 REG_IF = IRQ_SERIAL | IRQ_TIMER3;
@@ -623,8 +718,10 @@ void mb_link_battle_loop(void)
                         if (gMbLink.recvCount[i] < 2)
                             all = false;
                     }
+
                     if (all)
                         break;
+
                     if (++tries > LINK_TIMEOUT)
                     {
                         mb_link_lost();
@@ -632,6 +729,7 @@ void mb_link_battle_loop(void)
                     }
                 }
             }
+
             /* LINK_WORD_END follows; all have to send it. */
             gMbLink.sendCount = 3;
             tries = 0;
@@ -643,14 +741,17 @@ void mb_link_battle_loop(void)
                     if (!gMbLink.complete[i])
                         all = false;
                 }
+
                 if (all || gMbLinkState == GAME_LINK_LOST)
                     break;
+
                 if (++tries > LINK_TIMEOUT)
                 {
                     mb_link_lost();
                     break;
                 }
             }
+
             /* What was received goes to the game, and the packet with the new keys is sent. */
             ie = REG_IE;
             REG_IE &= ~(IRQ_SERIAL | IRQ_TIMER3);
@@ -658,6 +759,7 @@ void mb_link_battle_loop(void)
             gMbLink.currentSend = gMbLink.nextSend;
             gMbLink.nextSend = packet;
             gMbLink.sendCount = -1;
+
             for (i = 0; i < LINK_PLAYERS_MAX; i++)
             {
                 packet = gMbLink.checkRecv[i];
@@ -667,8 +769,10 @@ void mb_link_battle_loop(void)
                 gMbLink.joined[i] = false;
                 gMbLink.complete[i] = false;
             }
+
             REG_IE = ie;
         }
+
         mb_anim_coins();
         mb_anim_water();
     }

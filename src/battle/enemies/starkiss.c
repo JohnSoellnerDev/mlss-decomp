@@ -38,7 +38,7 @@ enum StarkissAction
 
 enum StarkissEffect
 {
-    EFFECT_STARKISS_HOPS = 0x12A3, /* small white rings */
+    EFFECT_STARKISS_HOPS = 0x12A3,       /* small white rings */
     EFFECT_STARKISS_BLOWS_KISS = 0x12AB, /* specks fly apart */
     EFFECT_KISS_BURST = 0x12CD
 };
@@ -56,6 +56,7 @@ void starkiss_kiss_blow(struct Actor *obj)
     {
         PLAY(obj, STARKISS_BLOWS_KISS);
         effect_spawn_at(EFFECT_STARKISS_BLOWS_KISS, BASE_PX(obj), obj);
+
         child = actor_spawn(obj->part, FX_SPRITE_HEART, TO_PIXELS(obj->baseX) - 12, TO_PIXELS(obj->baseY) + 2,
                             TO_PIXELS(obj->baseZ) + 16, obj->sprite->oam.flipX, 1);
         obj->child = child;
@@ -68,6 +69,7 @@ void starkiss_kiss_blow(struct Actor *obj)
         child->work.curve.path = obj->work.curve.path;
         child->state = kiss_start;
         play_sound(SE_ENEMY_SCURRY, -1);
+
         obj->state = starkiss_kiss_end;
     }
 }
@@ -96,6 +98,7 @@ void kiss_fly(struct Actor *obj)
     {
         obj->posX = gKissPathX;
         obj->posY = gKissPathY;
+
         screen[0] = TO_PIXELS(gKissPathX);
         screen[1] = TO_PIXELS(gKissPathY);
         screen[2] = TO_PIXELS(obj->posZ);
@@ -114,6 +117,7 @@ s32 kiss_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 face)
 
     if (contact != CONTACT_PARRIED)
         return contact;
+
     obj->state = kiss_burst;
     sound_stop_song(SE_ENEMY_SCURRY);
     return CONTACT_PARRIED;
@@ -124,6 +128,7 @@ s32 kiss_touch(struct Actor *obj, struct Actor *partner, s32 face)
     enemy_attack_hit(obj, obj->target, FACE_UNKNOWN);
     obj->state = kiss_burst_on_hero;
     sound_stop_song(SE_ENEMY_SCURRY);
+
     return 0;
 }
 
@@ -142,6 +147,7 @@ u32 starkiss_kiss(struct Actor *obj)
     SET_ATTACKED_HERO(obj->work.curve.hero, obj);
     obj->work.curve.path = mt19937_next() % 3;
     obj->state = starkiss_kiss_start;
+
     return 1;
 }
 
@@ -188,6 +194,7 @@ void starkiss_kiss_show_hero(struct Actor *obj)
             PLAY(obj, STARKISS_MEANS_MARIO);
         else
             PLAY(obj, STARKISS_MEANS_LUIGI);
+
         obj->timer = 1;
         obj->state = starkiss_kiss_pucker;
     }

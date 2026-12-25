@@ -12,11 +12,13 @@ void menu_map_load_palettes(struct MenuMap *map);
 void menu_map_load_layouts(struct MenuMap *map);
 void menu_map_draw_layers(struct MenuMap *map);
 void menu_map_draw_metatile(struct MenuMap *map, u16 layer, s16 col, s16 row, u16 tile);
+
 void menu_map_step_tile_anims(struct MenuMap *map);
 void menu_map_clear_tile_anims(struct MenuMap *map);
 void menu_map_load_tile_anims(struct MenuMap *map);
 void menu_map_start_tile_anim(struct MenuMap *map, u16 entryId);
 void menu_map_upload_tiles(struct MenuMap *map, u16 tileSlot, u8 tileCount, u16 tileset);
+
 void menu_map_load_area(struct MenuMap *map, u16 areaIdx);
 void menu_map_load_metatiles(struct MenuMap *map, u32 unused);
 void menu_map_draw(struct MenuMap *map);

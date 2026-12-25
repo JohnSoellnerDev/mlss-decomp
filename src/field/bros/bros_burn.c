@@ -91,16 +91,19 @@ void bros_step_burn(struct Room *room)
 
             room->timer++;
             count = 4;
+
             if (room->back->action == BRO_BURN_LUIGI_CHARGE)
                 step = gBurnChargeSteps;
             else
                 step = gZapChargeSteps;
+
             for (i = 0; i < count; i++, step++)
             {
                 if (step->frame == room->timer)
                 {
                     sprite_set_anim(room->back->u.bro.attached, step->anim, 0, NULL, 0);
                     room->front->animSpeed = room->front->sprite->animSpeed = step->frontAnimSpeed;
+
                     if (room->timer == HAND_CHARGE_FRAMES - 1)
                     {
                         sound_stop_song(HAND_SOUND_CHARGE(room->back));
@@ -109,8 +112,10 @@ void bros_step_burn(struct Room *room)
                 }
             }
         }
+
         if (room->keys->held & room->back->u.bro.button->key)
             break;
+
         if (room->timer < HAND_CHARGE_FRAMES)
         {
             sound_stop_song(HAND_SOUND_CHARGE(room->back));
@@ -125,6 +130,7 @@ void bros_step_burn(struct Room *room)
             play_sound(HAND_SOUND_THROW(room->back), -1);
         }
         break;
+
     case BRO_BURN_LUIGI_THROW:
     case BRO_ZAP_MARIO_THROW:
         if (room->back->sprite->flags.animDone)
@@ -134,10 +140,12 @@ void bros_step_burn(struct Room *room)
             BRO_THROW_GLOW(room->back);
         }
         break;
+
     case BRO_BURN_LUIGI_FLAME:
     case BRO_ZAP_MARIO_FLAME:
         if (room->back->u.bro.attached->anim != GLOW_THROWN || !room->back->u.bro.attached->flags.animDone)
             break;
+
         BROS_NEXT_ACTION(room->front, room->back);
         bro_set_sprite(room->front,
                        room->front->index == 0 ? BRO_SPRITE_MARIO_ZAPPED : BRO_SPRITE_LUIGI_BURNS);
@@ -146,6 +154,7 @@ void bros_step_burn(struct Room *room)
         obj_jump_at_speed(room->front, DEFAULT_JUMP_SPEED, DEFAULT_GRAVITY, -1);
         play_sound(room->front->index == 0 ? SOUND_MARIO_ZAPPED : SOUND_LUIGI_BURNT, -1);
         break;
+
     case BRO_BURN_LUIGI_JUMP:
     case BRO_ZAP_MARIO_JUMP:
         obj_step_jump(room->front);
@@ -160,6 +169,7 @@ void bros_step_burn(struct Room *room)
             room->timer = 8;
         }
         break;
+
     case BRO_BURN_LUIGI_WAIT:
     case BRO_ZAP_MARIO_WAIT:
         if (--room->timer == 0)
@@ -170,6 +180,7 @@ void bros_step_burn(struct Room *room)
             BROS_NEXT_ACTION(room->front, room->back);
         }
         break;
+
     case BRO_BURN_LUIGI_TURN:
     case BRO_ZAP_MARIO_TURN:
         obj_step_jump(room->front);
@@ -185,11 +196,13 @@ void bros_step_burn(struct Room *room)
             play_sound(room->front->index == 0 ? SOUND_MARIO_COMPLAINS : SOUND_LUIGI_COMPLAINS, -1);
         }
         break;
+
     case BRO_BURN_LUIGI_COMPLAIN:
     case BRO_ZAP_MARIO_COMPLAIN:
         if (--room->timer == 0)
             finished = 1;
         break;
+
     case BRO_BURN_LUIGI_BACK:
     case BRO_ZAP_MARIO_BACK:
         if (BRO_IS_CLEAR(room, room->back))
@@ -213,16 +226,19 @@ void bros_step_burn(struct Room *room)
     {
         room->maySwitch = 1;
         room->inAction = 0;
+
         if (room->front->index == 0)
             room->front->action = room->back->action = BRO_ZAP_MARIO_BACK;
         else
             room->front->action = room->back->action = BRO_BURN_LUIGI_BACK;
+
         room->back->state = OBJ_STATE_TURN_WALK;
         room->front->state = OBJ_STATE_TURN_WALK;
         BROS_SHOW_NORMAL(room->front, room->back);
         sprite_delist(room->back->u.bro.attached);
         room->front->animSpeed = room->front->sprite->animSpeed = room->animSpeed;
         room->back->followsFloor = 0;
+
         if (!room->noCombos)
             BACK_BRO_WALK_TO_FRONT(room, TO_PIXELS(room->front->posZ), room->walkSpeed);
     }

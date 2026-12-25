@@ -33,12 +33,14 @@
                                                         \
                 active = leader;                        \
             }                                           \
+                                                        \
             index = active;                             \
         }                                               \
         else                                            \
         {                                               \
             index = box->entry;                         \
         }                                               \
+                                                        \
         target = room_entry(room, index);               \
     }
 
@@ -51,6 +53,7 @@ u8 cond_obj_in_area_bro_in_view(struct Room *room, struct ScriptWatch *watch)
 
     if (!obj_is_in_area(box->box, obj, ANY_HEIGHT, 0))
         return 0;
+
     box = &watch->boxes[1];
     FIND_BOX_TARGET(bro, room, watch, box);
     return obj_sees(box->box, obj, bro, ANY_HEIGHT, ANY_HEIGHT);
@@ -64,6 +67,7 @@ u8 cond_obj_in_area_bro_in_view_z(struct Room *room, struct ScriptWatch *watch)
 
     if (!obj_is_in_area(box->box, obj, ANY_HEIGHT, 0))
         return 0;
+
     box = &watch->boxes[1];
     FIND_BOX_TARGET(bro, room, watch, box);
     return obj_sees(box->box, obj, bro, box->box[BOX_ABOVE], box->box[BOX_BELOW]);
@@ -90,14 +94,17 @@ u8 cond_bro_in_area_and_view(struct Room *room, struct ScriptWatch *watch)
 
             activeIdx = leadIdx;
         }
+
         entry = room_entry(room, activeIdx);
     }
     else
     {
         entry = room_entry(room, box->entry);
     }
+
     if (!obj_is_in_area(box->box, entry, ANY_HEIGHT, 0))
         return 0;
+
     box++;
     return obj_sees(box->box, obj, entry, ANY_HEIGHT, ANY_HEIGHT);
 }
@@ -111,6 +118,7 @@ u8 cond_bro_in_area_and_view_z(struct Room *room, struct ScriptWatch *watch)
     FIND_BOX_TARGET(bro, room, watch, box);
     if (!obj_is_in_area(box->box, bro, ANY_HEIGHT, 0))
         return 0;
+
     box++;
     return obj_sees(box->box, obj, bro, box->box[BOX_ABOVE], box->box[BOX_BELOW]);
 }
@@ -127,6 +135,7 @@ bool cond_bro_faces_obj(struct Room *room, struct ScriptWatch *watch)
 
     FIND_BOX_TARGET(bro, room, watch, box);
     angle = vector_angle(obj->posX - bro->posX, obj->posY - bro->posY);
+
     octant = angle >> 13;
     switch (octant)
     {
@@ -135,38 +144,46 @@ bool cond_bro_faces_obj(struct Room *room, struct ScriptWatch *watch)
         if (dir < DIR8_RIGHT || dir > DIR8_LEFT)
             return true;
         break;
+
     case DIR8_UP_RIGHT:
         if (bro->dir <= DIR8_RIGHT)
             return true;
         break;
+
     case DIR8_RIGHT:
         if (bro->dir != DIR8_UP && bro->dir <= DIR8_DOWN_RIGHT)
             return true;
         break;
+
     case DIR8_DOWN_RIGHT:
         dir = bro->dir;
         if (dir >= DIR8_RIGHT && dir <= DIR8_DOWN)
             return true;
         break;
+
     case DIR8_DOWN:
         dir = bro->dir;
         if (dir >= DIR8_DOWN_RIGHT && dir <= DIR8_DOWN_LEFT)
             return true;
         break;
+
     case DIR8_DOWN_LEFT:
         dir = bro->dir;
         if (dir >= DIR8_DOWN && dir <= DIR8_LEFT)
             return true;
         break;
+
     case DIR8_LEFT:
         if (bro->dir >= DIR8_DOWN_LEFT)
             return true;
         break;
+
     case DIR8_UP_LEFT:
         if (bro->dir >= DIR8_LEFT || bro->dir == DIR8_UP)
             return true;
         break;
     }
+
     return false;
 }
 
@@ -179,7 +196,10 @@ bool obj_reaches(s16 *reach, struct FieldObj *self, struct FieldObj *other, s16 
         TO_PIXELS(self->posY) + reach[BOX_BOTTOM] >= TO_PIXELS(other->posY) &&
         TO_PIXELS(self->posZ + self->zOffset) - below <= TO_PIXELS(other->posZ + other->zOffset) &&
         TO_PIXELS(self->posZ + self->zOffset) + above >= TO_PIXELS(other->posZ + other->zOffset))
+    {
         return true;
+    }
+
     return false;
 }
 
@@ -200,18 +220,21 @@ bool obj_sees(s16 *reach, struct FieldObj *self, struct FieldObj *other, s16 abo
         top = reach[BOX_AHEAD];
         bottom = reach[BOX_BEHIND];
         break;
+
     case DIR4_RIGHT:
         left = reach[BOX_BEHIND];
         right = reach[BOX_AHEAD];
         top = reach[BOX_LEFT];
         bottom = reach[BOX_RIGHT];
         break;
+
     case DIR4_DOWN:
         left = reach[BOX_RIGHT];
         right = reach[BOX_LEFT];
         top = reach[BOX_BEHIND];
         bottom = reach[BOX_AHEAD];
         break;
+
     default: /* DIR4_LEFT */
         left = reach[BOX_AHEAD];
         right = reach[BOX_BEHIND];
@@ -219,13 +242,17 @@ bool obj_sees(s16 *reach, struct FieldObj *self, struct FieldObj *other, s16 abo
         bottom = reach[BOX_LEFT];
         break;
     }
+
     if (TO_PIXELS(self->posX) - left <= TO_PIXELS(other->posX) &&
         TO_PIXELS(self->posX) + right >= TO_PIXELS(other->posX) &&
         TO_PIXELS(self->posY) - top <= TO_PIXELS(other->posY) &&
         TO_PIXELS(self->posY) + bottom >= TO_PIXELS(other->posY) &&
         TO_PIXELS(self->posZ + self->zOffset) - below <= TO_PIXELS(other->posZ + other->zOffset) &&
         TO_PIXELS(self->posZ + self->zOffset) + above >= TO_PIXELS(other->posZ + other->zOffset))
+    {
         return true;
+    }
+
     return false;
 }
 
@@ -249,6 +276,7 @@ bool room_find_able_bro(struct Room *room, u8 *chosen)
     {
         *chosen = room->leader;
     }
+
     return true;
 }
 
@@ -372,6 +400,7 @@ bool cond_obj_touched(struct Room *room, struct ScriptWatch *watch)
         index = (u8)box->entry;
     else
         index = room->leader;
+
     if (obj->touchedIndex == index)
         return true;
     return false;

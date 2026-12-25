@@ -13,12 +13,13 @@ struct PointModel
     void (*step)(struct PointModel *);
     struct Sprite *sprite;
     u32 *data; /* the words of its state, then x, y and z of each point */
+
     s16 timer; /* frames left */
     s16 x;
     s16 y;
     s16 z;
     u8 filler18[3];
-    u8 : 7;
+    u8          : 7;
     u8 mirrored : 1; /* faces left */
 };
 

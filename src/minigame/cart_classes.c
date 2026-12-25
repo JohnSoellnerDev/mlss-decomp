@@ -36,6 +36,7 @@ static inline s32 find_free_slot(struct CartGame *game)
         if (game->objects[i] == NULL)
             return i;
     }
+
     return -1;
 }
 
@@ -63,6 +64,7 @@ struct CartTitle *cart_title_init(struct CartTitle *title)
     title->speedY = 0;
     title->sprite = NULL;
     title->timer = 0;
+
     title->state = TITLE_NONE;
     return title;
 }
@@ -88,6 +90,7 @@ void cart_counter_add(struct CartCounter *counter, s16 value)
         counter->value = 0;
     else
         counter->value = counter->value + value;
+
     if (value < 0)
     {
         counter->effectTimer = 100;
@@ -98,6 +101,7 @@ void cart_counter_add(struct CartCounter *counter, s16 value)
         counter->effectTimer = 100;
         counter->effect = COUNTER_EFFECT_BLINK;
     }
+
     cart_counter_show(counter);
 }
 
@@ -120,6 +124,7 @@ void cart_counter_destroy(struct CartCounter *counter, u32 flags)
         if (counter->digits[i] != NULL)
             sprite_delete(counter->digits[i]);
     }
+
     if (flags & 1)
         heap_delete(counter);
 }
@@ -134,15 +139,18 @@ s32 cart_guide_update(struct CartObj *obj, struct TileRing *ground, u16 gravity,
     case CART_MSG_ENTER:
         OBJ_CALL(obj, showSprite);
         return 0;
+
     case CART_MSG_LEAVE:
         OBJ_CALL(obj, hideSprite);
         break;
+
     default:
         cart_guide_animate(obj);
         cart_guide_follow_mario(obj);
         obj->speedX += obj->accelX;
         step = gravity;
         obj->speedY = step + obj->speedY;
+
         obj->pos.x += obj->speedX;
         obj->pos.y += obj->speedY;
         if (obj->pos.y > PIXELS(tile_ring_ground_y(ground, obj->pos.x)))
@@ -152,6 +160,7 @@ s32 cart_guide_update(struct CartObj *obj, struct TileRing *ground, u16 gravity,
         }
         break;
     }
+
     return 0;
 }
 
@@ -183,6 +192,7 @@ struct CartObj *cart_guide_init(struct CartObj *obj, const struct CartSpawn *spa
     obj->u.mover.timer = 0;
     obj->u.mover.phase = 0;
     cart_obj_create_sprite(obj, 0);
+
     return obj;
 }
 
@@ -194,15 +204,18 @@ s32 cart_flame_update(struct CartObj *obj, struct TileRing *ground, u16 gravity,
     case CART_MSG_ENTER:
         OBJ_CALL(obj, showSprite);
         return 0;
+
     case CART_MSG_LEAVE:
         OBJ_CALL(obj, hideSprite);
         break;
+
     default:
         cart_obj_fall(obj, gravity);
         if (obj->pos.y > PIXELS(tile_ring_ground_y(ground, obj->pos.x)))
             obj->pos.y = PIXELS(tile_ring_ground_y(ground, obj->pos.x));
         break;
     }
+
     return 0;
 }
 
@@ -218,6 +231,7 @@ struct CartObj *cart_flame_init(struct CartObj *obj, const struct CartSpawn *spa
     obj->klass = &gCartFlameClass;
     obj->u.plain.param = param;
     cart_obj_create_sprite(obj, 0);
+
     return obj;
 }
 
@@ -233,11 +247,13 @@ s32 cart_lamp_update(struct CartObj *obj, u32 unused1, u32 unused2, u32 unused3,
     case CART_MSG_ENTER:
         OBJ_CALL(obj, showSprite);
         break;
+
     case CART_MSG_LEAVE:
         OBJ_CALL(obj, hideSprite);
         obj->state = 1;
         break;
     }
+
     return 0;
 }
 
@@ -253,6 +269,7 @@ struct CartObj *cart_lamp_init(struct CartObj *obj, const struct CartSpawn *spaw
     obj->klass = &gCartLampClass;
     obj->u.lamp.param = param;
     cart_obj_create_sprite(obj, 0);
+
     return obj;
 }
 
@@ -269,6 +286,7 @@ struct CartObj *cart_battery_init(struct CartObj *obj, const struct CartSpawn *s
     obj->u.battery.param = param;
     obj->u.battery.home = obj->pos;
     cart_obj_create_sprite(obj, 0);
+
     return obj;
 }
 
@@ -298,26 +316,32 @@ s32 cart_luigi_sign_update(struct CartObj *obj, struct TileRing *ground, u16 gra
         OBJ_CALL(obj, showSprite);
         obj->state = SIGN_WATCH_BROS;
         break;
+
     case CART_MSG_LEAVE:
         cart_obj_free_sprite(obj);
         break;
+
     case CART_MSG_LEVEL_END:
         obj->state = SIGN_WAIT_BROS;
         break;
+
     default:
         switch (obj->state)
         {
         case SIGN_IDLE:
             break;
+
         case SIGN_WATCH_BROS:
             obj->pos.y = PIXELS(tile_ring_ground_y(ground, obj->pos.x));
             break;
+
         case SIGN_WAIT_BROS:
             cart_obj_set_anim(obj, SIGN_ANIM_ENDLESS_DONE);
             cart_obj_get_sprite(obj)->flags.mode = ANIM_HOLD_LAST;
             break;
         }
     }
+
     return 0;
 }
 
@@ -333,6 +357,7 @@ struct CartObj *cart_luigi_sign_init(struct CartObj *obj, const struct CartSpawn
     obj->klass = &gCartLuigiSignClass;
     obj->u.plain.param = param;
     cart_obj_create_sprite(obj, 0);
+
     return obj;
 }
 
@@ -350,11 +375,13 @@ void cart_mario_sign_place_sprite(struct CartObj *obj, struct Vec2 *scroll)
 void cart_mario_sign_destroy(struct CartObj *obj, u32 flags)
 {
     obj->klass = &gCartMarioSignClass;
+
     if (obj->u.overlay.sprite != NULL)
     {
         sprite_delete(obj->u.overlay.sprite);
         obj->u.overlay.sprite = NULL;
     }
+
     cart_obj_destroy(obj, flags);
 }
 
@@ -368,6 +395,7 @@ s32 cart_diamond_goal_update(struct CartObj *obj)
     {
     case GOAL_OFF:
         return 0;
+
     case GOAL_WATCH_BROS:
         count = 0;
         hero = gCartGame->mario;
@@ -376,18 +404,22 @@ s32 cart_diamond_goal_update(struct CartObj *obj)
             count = 1;
             hero->state = HERO_STATE_GONE;
         }
+
         hero = gCartGame->luigi;
         if (obj->pos.x - hero->pos.x < 0)
         {
             count++;
             hero->state = HERO_STATE_GONE;
         }
+
         if (count > 1)
             obj->state = GOAL_PASSED;
         return 0;
+
     case GOAL_PASSED:
         return 1;
     }
+
     return 0;
 }
 
@@ -403,6 +435,7 @@ struct CartObj *cart_diamond_goal_init(struct CartObj *obj, const struct CartSpa
     obj->klass = &gCartDiamondGoalClass;
     obj->u.plain.param = param;
     obj->state = GOAL_WATCH_BROS;
+
     return obj;
 }
 
@@ -427,6 +460,7 @@ void cart_pole_create_sprite(struct CartObj *obj)
         cart_obj_get_sprite(obj)->scaleX = FIXED(1.25);
         cart_obj_get_sprite(obj)->scaleY = FIXED(1.25);
     }
+
     obj->pos.y = PIXELS(160);
     OBJ_CALL(obj, showSprite);
 }
@@ -445,6 +479,7 @@ struct CartObj *cart_pole_init(struct CartObj *obj, const struct CartSpawn *spaw
     obj->u.pole.drift = 0;
     obj->u.pole.unused = 0;
     obj->pos.x += POLE_GAP();
+
     return obj;
 }
 
@@ -465,6 +500,7 @@ struct CartObj *cart_empty_obj_init(struct CartObj *obj, const struct CartSpawn 
     cart_obj_init(obj, spawn);
     obj->klass = &gCartEmptyObjClass;
     obj->u.plain.param = param;
+
     return obj;
 }
 
@@ -494,6 +530,7 @@ struct CartObj *cart_late_diamond_init(struct CartObj *obj, const struct CartSpa
     obj->klass = &gCartLateDiamondClass;
     obj->u.plain.param = param;
     obj->state = 0;
+
     return obj;
 }
 
@@ -515,6 +552,7 @@ struct CartObj *cart_diamond_init(struct CartObj *obj, const struct CartSpawn *s
     obj->u.plain.param = param;
     obj->state = 0;
     cart_obj_create_sprite(obj, 0);
+
     return obj;
 }
 
@@ -526,6 +564,7 @@ void cart_homing_bat_stun(struct CartObj *obj)
         cart_obj_set_anim(obj, BAT_ANIM_STUNNED);
         cart_obj_get_sprite(obj)->rotation = 0;
     }
+
     obj->u.mover.timer = 30;
     obj->state = HOMING_BAT_STUNNED;
 }
@@ -545,6 +584,7 @@ struct CartObj *cart_homing_bat_init(struct CartObj *obj, const struct CartSpawn
     obj->u.mover.phase = 0;
     obj->state = HOMING_BAT_WAIT;
     cart_obj_create_sprite(obj, 0);
+
     return obj;
 }
 
@@ -555,6 +595,7 @@ void cart_ground_bat_dive(struct CartObj *obj, s32 speed)
     obj->accelY = -speed;
     obj->u.mover.phase = 0;
     cart_obj_get_sprite(obj)->rotation = 0;
+
     obj->state = GROUND_BAT_FALL;
 }
 
@@ -566,6 +607,7 @@ void cart_ground_bat_stun(struct CartObj *obj)
         cart_obj_set_anim(obj, BAT_ANIM_STUNNED);
         cart_obj_get_sprite(obj)->rotation = 0;
     }
+
     obj->u.mover.timer = 30;
     obj->state = GROUND_BAT_STUNNED;
 }
@@ -586,6 +628,7 @@ struct CartObj *cart_ground_bat_init(struct CartObj *obj, const struct CartSpawn
     obj->u.mover.phase = 0;
     obj->variant = (u32)RANDOM(10) > 5;
     cart_obj_create_sprite(obj, 0);
+
     return obj;
 }
 
@@ -616,11 +659,13 @@ void cart_dropper_create_sprite(struct CartObj *obj)
 void cart_luigi_dropper_destroy(struct CartObj *obj, u32 flags)
 {
     obj->klass = &gCartLuigiDropperClass;
+
     if (obj->u.dropper.dust != NULL)
     {
         sprite_delete(obj->u.dropper.dust);
         obj->u.dropper.dust = NULL;
     }
+
     cart_obj_destroy(obj, flags);
 }
 
@@ -628,6 +673,7 @@ void cart_luigi_dropper_destroy(struct CartObj *obj, u32 flags)
 struct CartObj *cart_luigi_dropper_init(struct CartObj *obj, const struct CartSpawn *spawn, u16 param)
 {
     cart_obj_init(obj, spawn);
+
     obj->klass = &gCartLuigiDropperClass;
     obj->u.dropper.param = param;
     obj->state = DROP_STATE_IDLE;
@@ -635,10 +681,12 @@ struct CartObj *cart_luigi_dropper_init(struct CartObj *obj, const struct CartSp
     obj->u.dropper.dust = NULL;
     obj->u.dropper.shadow = NULL;
     cart_dropper_create_sprite(obj);
+
     obj->u.dropper.dust = sprite_new(4, SPRITE_CART_OBJS, 0, -1, -1, -1, -1);
     sprite_set_anim(obj->u.dropper.dust, CART_ANIM_DROPPER_DUST, -1, NULL, 0);
     sprite_turn_on(obj->u.dropper.dust);
     obj->u.dropper.dust->flags.hidden = 1;
+
     return obj;
 }
 
@@ -660,17 +708,20 @@ void cart_mario_dropper_place_sprite(struct CartObj *obj, struct Vec2 *scroll)
 void cart_mario_dropper_destroy(struct CartObj *obj, u32 flags)
 {
     obj->klass = &gCartMarioDropperClass;
+
     if (obj->u.dropper.dust != NULL)
     {
         sprite_delete(obj->u.dropper.dust);
         obj->u.dropper.dust = NULL;
     }
+
     cart_obj_destroy(obj, flags);
 }
 
 struct CartObj *cart_mario_dropper_init(struct CartObj *obj, const struct CartSpawn *spawn, u16 param)
 {
     cart_obj_init(obj, spawn);
+
     obj->klass = &gCartMarioDropperClass;
     obj->u.dropper.param = param;
     obj->state = DROP_STATE_IDLE;
@@ -679,10 +730,12 @@ struct CartObj *cart_mario_dropper_init(struct CartObj *obj, const struct CartSp
     obj->u.dropper.dust = NULL;
     obj->u.dropper.shadow = NULL;
     cart_obj_create_sprite(obj, 0);
+
     obj->u.dropper.dust = sprite_new(4, SPRITE_CART_OBJS, 0, -1, -1, -1, -1);
     sprite_set_anim(obj->u.dropper.dust, CART_ANIM_DROPPER_DUST, -1, NULL, 0);
     sprite_turn_on(obj->u.dropper.dust);
     obj->u.dropper.dust->flags.hidden = 1;
+
     return obj;
 }
 
@@ -741,6 +794,7 @@ void cart_hero_start_run(struct CartObj *obj)
         obj->speedX = gCartLevels[gCartGame->level].walkSpeed;
     else
         obj->speedX = gCartLevels[gCartGame->level].walkSpeed - 100;
+
     obj->state = HERO_STATE_GROUND;
 }
 
@@ -774,12 +828,14 @@ void cart_hero_clamp_y(struct CartObj *obj, s32 limit)
 void cart_hero_destroy(struct CartObj *obj, u32 flags)
 {
     obj->klass = &gCartHeroClass;
+
     if (obj->u.hero.child != NULL)
     {
         cart_obj_free_sprite(obj->u.hero.child);
         if (obj->u.hero.child != NULL)
             OBJ_CALL(obj->u.hero.child, destroy, 3);
     }
+
     cart_obj_destroy(obj, flags);
 }
 
@@ -795,6 +851,7 @@ struct CartObj *cart_hero_init(struct CartObj *obj, const struct CartSpawn *spaw
     obj->u.hero.child = NULL;
     obj->u.hero.floorY = 0;
     cart_obj_create_sprite(obj, 0);
+
     return obj;
 }
 
@@ -869,6 +926,7 @@ void cart_irq_hblank(void)
     REG_BG2HOFS = 0;
     REG_BG2VOFS = 0x80 - scanline;
     REG_WIN0H = gCartLines->win0h[scanline];
+
     if ((gCartGame->flags & CART_FLAG_BG0) == 0)
         BACKDROP_COLOR = gCartLines->color[scanline];
 }

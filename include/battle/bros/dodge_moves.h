@@ -83,6 +83,7 @@
     {                                                      \
         bro->dh += bro->dhStep;                            \
         bro->posZ = bro->baseZ + bro->dh;                  \
+                                                           \
         if (bro->dh <= 0)                                  \
         {                                                  \
             bro->state = fallState;                        \
@@ -99,6 +100,7 @@
     {                                                                            \
         bro->dh += bro->dhStep;                                                  \
         bro->posZ = bro->baseZ + bro->dh;                                        \
+                                                                                 \
         if (gSys.keys[1].held & button)                                          \
             bro->dhStep = bro->dhStep + ((-(gravity) - bro->dhStep) * 10) / 256; \
         else                                                                     \
@@ -208,6 +210,7 @@
             bro->timer = 0;                                                     \
             bro->state = holdState;                                             \
         }                                                                       \
+                                                                                \
         bro->sprite->flags.hold = 1;                                            \
         bro->timer++;                                                           \
     }
@@ -224,6 +227,7 @@
             bro->state = finishState;                                            \
             return;                                                              \
         }                                                                        \
+                                                                                 \
         if (bro->timer <= (frames) * (downFrames) - 1)                           \
         {                                                                        \
             if (bro->sprite->frame != 0)                                         \
@@ -239,6 +243,7 @@
             if (bro->sprite->frame > 2)                                          \
                 PLAY_SPRITE_FROM(bro, HAMMER_POSE_RAISE, picture, 2);            \
         }                                                                        \
+                                                                                 \
         bro->sprite->flags.hold = 1;                                             \
         bro->timer -= frames;                                                    \
     }
@@ -266,10 +271,12 @@
             {                                                                     \
                 PLAY(bro, HAMMER_POSE_DROP, 0);                                   \
             }                                                                     \
+                                                                                  \
             bro->sprite->flags.hold = 0;                                          \
             bro->state = finishState;                                             \
             return;                                                               \
         }                                                                         \
+                                                                                  \
         if (bro->timer > (sagTime) - 1)                                           \
             bro->sprite->flags.hold = 0;                                          \
         bro->timer++;                                                             \
@@ -285,6 +292,7 @@
         hammer->work.swing.spin = startSpeed;           \
         PLAY(bro, HAMMER_POSE_SWING);                   \
         bro->sprite->flags.hold = 1;                    \
+                                                        \
         bro->state = swingState;                        \
     }
 
@@ -303,6 +311,7 @@
         hammer->posX = bro->baseX + COSINE(turn) * (radius);                               \
         centerZ = bro->baseZ + PIXELS(height);                                             \
         hammer->posZ = centerZ + SINE(turn) * (radius);                                    \
+                                                                                           \
         if (bro->sprite->oam.flipX)                                                        \
             hammer->work.swing.spin += speedUp;                                            \
         else                                                                               \
@@ -312,6 +321,7 @@
             PLAY_SPRITE_FROM(bro, HAMMER_POSE_SWING, picture, 1);                          \
         if (bro->timer == (time2))                                                         \
             PLAY_SPRITE_FROM(bro, HAMMER_POSE_SWING, picture, 2);                          \
+                                                                                           \
         if (bro->timer == (time2) + 1)                                                     \
             PLAY_SPRITE_FROM(bro, HAMMER_POSE_SWING, picture, 3);                          \
         if (bro->timer == (time2) + 2)                                                     \
@@ -324,6 +334,7 @@
             onEnd(bro);                                                                    \
             bro->timer = 0;                                                                \
             bro->state = endState;                                                         \
+                                                                                           \
             if (bro->part != NULL)                                                         \
                 bro->part->battleFlags.locked = 1;                                         \
         }                                                                                  \
@@ -339,6 +350,7 @@
     {                                          \
         if (bro->part != NULL)                 \
             bro->part->battleFlags.locked = 0; \
+                                               \
         if (bro->mode.hold)                    \
             dodge_hammer_end(bro);             \
         else if (bro->timer++ > (frames) - 1)  \
@@ -371,6 +383,7 @@
         PLAY(bro, HAMMER_POSE_REST); \
         bro->sprite->flags.hold = 0; \
     }
+
 #define HAMMER_REST_LOOP(bro)             \
     {                                     \
         PLAY_LOOP(bro, HAMMER_POSE_REST); \

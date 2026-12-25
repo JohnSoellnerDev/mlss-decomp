@@ -1,5 +1,5 @@
-/* Eggs of the battle: found in a trash can, carried over the head and thrown; they break on the floor and let out a
- * coin, a star or a heart. */
+/* Eggs of the battle: found in a trash can, carried over the head and thrown; they break on the floor and let
+ * out a coin, a star or a heart. */
 
 #include "mario_bros/egg.h"
 #include "mario_bros/actor_slots.h"
@@ -26,6 +26,7 @@ u16 mb_egg_spawn(struct MbPlayer *player, u8 content)
 
     if (index == NO_ACTOR_U16)
         return index;
+
     actor = gMb.actors[index];
     actor->boxX = 8;
     actor->boxY = 8;
@@ -35,11 +36,13 @@ u16 mb_egg_spawn(struct MbPlayer *player, u8 content)
     actor->palette = 9;
     actor->tile = 0x2A0;
     actor->timer = 0;
+
     if (!actor->work.egg)
         actor->work.egg = mb_heap_alloc(&gMb.heap, sizeof(struct MbEggWork));
     work = actor->work.egg;
     work->fade = 0;
     work->player = player;
+
     return index;
 }
 
@@ -54,6 +57,7 @@ void mb_egg_carried(struct MbActor *actor)
             player->y + (player->boxY << 8) - (player->boxH << 8) - ((actor->boxH + 1) * 2 << 8) + 0x200;
         if (player->pose == POSE_CARRY_1)
             actor->y -= 0x100;
+
         actor->x = player->x + (player->boxX << 8) - (actor->boxX << 8);
         mb_actor_draw(actor);
     }
@@ -82,6 +86,7 @@ struct MbPlayer *mb_egg_find_player(struct MbActor *actor)
             dx -= x;
             if (dx < 0)
                 dx = -dx;
+
             reach = player->boxW;
             if (dx <= reach + w)
             {
@@ -89,12 +94,14 @@ struct MbPlayer *mb_egg_find_player(struct MbActor *actor)
                 dy -= y;
                 if (dy < 0)
                     dy = -dy;
+
                 reach = player->boxH;
                 if (dy <= reach + h)
                     return player;
             }
         }
     }
+
     return NULL;
 }
 
@@ -121,12 +128,14 @@ void mb_egg_thrown(struct MbActor *actor)
         {
             player = mb_actor_find_player(actor);
         }
+
         if (player)
         {
             s16 playerX;
 
             timer = EGG_THROWER_FRAMES;
             playerX = (player->x >> 8) + player->boxX;
+
             if (vx > 0)
             {
                 if (x <= playerX)
@@ -137,14 +146,17 @@ void mb_egg_thrown(struct MbActor *actor)
                 if (x >= playerX)
                     vx = -vx;
             }
+
             actor->vx = vx;
         }
+
         actor->timer = timer;
         mb_actor_move(actor);
         if (vy < 0x500)
             vy += 0x28;
         actor->vy = vy;
     }
+
     y = actor->y + ((actor->boxY + actor->boxH) << 8);
     cell = gMb.game->tileKindAt(x, y >> 8);
     if (cell == CELL_AIR || (cell >= 0xBF && cell <= 0xC2) || CELL_IS_BACKGROUND(cell))
@@ -171,6 +183,7 @@ void mb_egg_thrown(struct MbActor *actor)
             m4a_song_start(SONG_KNOCK);
             mb_actor_draw_wide(actor);
             actor->priority = 2;
+
             switch (actor->frame)
             {
             case EGG_COIN:
@@ -198,10 +211,12 @@ void mb_egg_broken(struct MbActor *actor)
     if (!gMb.game->frozen)
     {
         fade += speed;
+
         if (speed < 0x80)
             speed++;
         else
             speed = 0x100;
+
         actor->vx = speed;
         work->fade = fade;
         if (!(fade & 0x100))
@@ -223,6 +238,7 @@ void mb_egg_broken(struct MbActor *actor)
     {
         mb_actor_draw_wide(actor);
     }
+
     actor->frameTimer = hidden;
     if (fade >= 0x3000)
         mb_actor_remove(actor);

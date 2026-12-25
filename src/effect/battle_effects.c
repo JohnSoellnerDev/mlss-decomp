@@ -51,24 +51,24 @@ enum FxKind
 {
     FX_KIND_NOTHING = 0,
     FX_KIND_NOTHING_2 = 1,
-    FX_KIND_SCRIPT = 2, /* commands (enum FxOp) and waits */
-    FX_KIND_SEQUENCE = 3, /* effects one after the other at one place */
+    FX_KIND_SCRIPT = 2,     /* commands (enum FxOp) and waits */
+    FX_KIND_SEQUENCE = 3,   /* effects one after the other at one place */
     FX_KIND_SPAWN_LIST = 4, /* effects with places and times */
-    FX_KIND_SINGLE = 5, /* one effect with its place */
-    FX_KIND_SPRITE = 6, /* a sprite that plays its animation once */
-    FX_KIND_KEYFRAMES = 7, /* moves, resizes and animates the owner */
-    FX_KIND_ACTION = 8, /* an action of the owner: sprite and action for Mario, then for Luigi */
+    FX_KIND_SINGLE = 5,     /* one effect with its place */
+    FX_KIND_SPRITE = 6,     /* a sprite that plays its animation once */
+    FX_KIND_KEYFRAMES = 7,  /* moves, resizes and animates the owner */
+    FX_KIND_ACTION = 8,     /* an action of the owner: sprite and action for Mario, then for Luigi */
     FX_KIND_PARTICLES = 9,
     FX_KIND_MOVE_MAP = 10, /* shakes the battle map */
-    FX_KIND_TILES = 11 /* changes some tiles of the owner's sprite */
+    FX_KIND_TILES = 11     /* changes some tiles of the owner's sprite */
 };
 
 /* EffectTask.timer values below 0: what to wait for before the next command */
 enum FxWait
 {
-    FX_WAIT_END = -1, /* the script is over */
-    FX_WAIT_OWNER_IDLE = -2, /* until the owner has no state left to run */
-    FX_WAIT_NOT_BUSY = -3, /* until is_unpacking() is false */
+    FX_WAIT_END = -1,          /* the script is over */
+    FX_WAIT_OWNER_IDLE = -2,   /* until the owner has no state left to run */
+    FX_WAIT_NOT_BUSY = -3,     /* until is_unpacking() is false */
     FX_WAIT_OWNER_LANDED = -4, /* until the owner is at its target height */
 };
 
@@ -78,28 +78,31 @@ enum FxWait
 enum FxOp
 {
     FX_OP_OWNER_REMOVE = 0xFFFF, /* the owner's part leaves the battle */
-    FX_OP_OWNER_HIDE = 0xFFFE, /* the owner's sprite is hidden */
-    FX_OP_DIM = 0xFFFD, /* tile, value, frames */
+    FX_OP_OWNER_HIDE = 0xFFFE,   /* the owner's sprite is hidden */
+    FX_OP_DIM = 0xFFFD,          /* tile, value, frames */
     FX_OP_DIM_END = 0xFFFC,
-    FX_OP_LIGHT_START = 0xFFFB, /* colour */
+
+    FX_OP_LIGHT_START = 0xFFFB,  /* colour */
     FX_OP_LIGHT_CIRCLE = 0xFFFA, /* x, y, h, radius */
     FX_OP_LIGHT_STOP = 0xFFF9,
-    FX_OP_LIGHT_POINTS = 0xFFF8, /* index into gLightShapePoints */
-    FX_OP_LIGHT_SCALE = 0xFFF7, /* x, y, z */
+    FX_OP_LIGHT_POINTS = 0xFFF8,   /* index into gLightShapePoints */
+    FX_OP_LIGHT_SCALE = 0xFFF7,    /* x, y, z */
     FX_OP_LIGHT_ROTATE_X = 0xFFF6, /* angle */
     FX_OP_LIGHT_ROTATE_Y = 0xFFF5, /* angle */
     FX_OP_LIGHT_ROTATE_Z = 0xFFF4, /* angle */
-    FX_OP_LIGHT_MOVE = 0xFFF3, /* x, y, z */
-    FX_OP_LIGHT_POLYGON = 0xFFF2, /* x, y, h */
+    FX_OP_LIGHT_MOVE = 0xFFF3,     /* x, y, z */
+    FX_OP_LIGHT_POLYGON = 0xFFF2,  /* x, y, h */
+
     FX_OP_PICTURE_SHOW = 0xFFF1, /* picture */
     FX_OP_PICTURE_REMOVE = 0xFFF0,
     FX_OP_PICTURE_SCROLL = 0xFFEF, /* x, y: speed */
-    FX_OP_PICTURE_TILES = 0xFFEE, /* a struct TileStrip */
-    FX_OP_OWNER_TILES = 0xFFED, /* a struct TileStrip */
-    FX_OP_SOUND = 0xFFEC, /* sound id */
+    FX_OP_PICTURE_TILES = 0xFFEE,  /* a struct TileStrip */
+    FX_OP_OWNER_TILES = 0xFFED,    /* a struct TileStrip */
+
+    FX_OP_SOUND = 0xFFEC,              /* sound id */
     FX_OP_PALETTE_ANIM_START = 0xFFEB, /* animation */
-    FX_OP_PALETTE_ANIM_STOP = 0xFFEA, /* 1: the old colours come back */
-    FX_OP_OWNER_ACTION = 0xFFE9, /* arg, action */
+    FX_OP_PALETTE_ANIM_STOP = 0xFFEA,  /* 1: the old colours come back */
+    FX_OP_OWNER_ACTION = 0xFFE9,       /* arg, action */
 };
 
 struct TileStrip
@@ -139,14 +142,18 @@ void point_model_spawn(u32 x, u32 y, u32 z, u32 frames, void (*step)(struct Poin
     model->z = z;
     model->timer = frames;
     model->mirrored = mirrored;
+
     sprite = sprite_create(spriteId, anim, 2, 1);
     sprite->oam.flipX = flipX;
     model->sprite = sprite;
     total = count;
+
     out = heap_alloc_block(1, (count * 3 + stateWords) << 2, gPairFxTag);
     model->data = out;
+
     while (stateWords-- != 0)
         *out++ = *state++;
+
     if (!noPoints)
     {
         while (count-- != 0)
@@ -157,6 +164,7 @@ void point_model_spawn(u32 x, u32 y, u32 z, u32 frames, void (*step)(struct Poin
             p = out;
             value = gSineTable[angle & 0xFF];
             out = p + 1;
+
             if (value < 0)
                 value += 63;
             *p = value >> 6;
@@ -180,10 +188,12 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct Actor *owner)
 
     if (type == 0)
         return NULL;
+
     if (owner != NULL)
         mirror = owner->sprite->oam.flipX;
     else
         mirror = 0;
+
     switch (type)
     {
     case FX_OP_OWNER_HIDE:
@@ -195,84 +205,107 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct Actor *owner)
             return NULL;
         sprite_hide(owner->sprite);
         break;
+
     case FX_OP_OWNER_REMOVE:
         if (owner == NULL)
             return NULL;
+
         part = owner->part;
         if (part == NULL)
             return NULL;
+
         part->battleFlags.goingDown = 0;
         part_leave_ring(part);
         battle_raise_events_and_pause(BATTLE_EVENT_ENEMY_GONE);
         break;
+
     case FX_OP_DIM:
         battle_fade_start_background(4, (u16)x, y);
         countdown = blocking_task_add(fx_dim_countdown);
         countdown->timer = h;
         return countdown;
+
     case FX_OP_DIM_END:
         battle_fade_resume(1, -1);
         break;
+
     default:
         if ((type & FX_ROUTINE) == FX_ROUTINE)
         {
             gEffectRoutineTable[type & 0xFFF](x, y - h, -y, mirror);
             break;
         }
+
         cursor = (s16 *)&gEffectScriptTable[type];
         skipWords = *cursor++;
+
         cursor += skipWords;
         switch (*cursor++)
         {
         case FX_KIND_NOTHING:
         case FX_KIND_NOTHING_2:
             return NULL;
+
         case FX_KIND_SINGLE:
             return effect_spawn_at(cursor[0], mirror ? x - cursor[1] : x + cursor[1], y + cursor[2],
                                    h + cursor[3], owner);
+
         case FX_KIND_SCRIPT:
             routine = fx_script_start;
             break;
+
         case FX_KIND_SEQUENCE:
             routine = fx_sequence_start;
             break;
+
         case FX_KIND_SPAWN_LIST:
             routine = fx_spawn_list_start;
             break;
+
         case FX_KIND_SPRITE:
             routine = fx_sprite_start;
             break;
+
         case FX_KIND_KEYFRAMES:
             routine = fx_keyframes_step;
             break;
+
         case FX_KIND_ACTION:
             if (owner->part->id == PART_ID_LUIGI)
                 cursor += 2;
+
             spriteId = SPRITE_ID(owner->sprite);
             anim = owner->sprite->anim;
             owner->returnSprite = 0;
             owner->returnAction = 0;
+
             PLAY_SPRITE(owner, cursor[1], cursor[0]);
             owner->returnSprite = spriteId;
             owner->returnAction = anim;
+
             owner->sprite->callback = (SpriteCallback)actor_end_fx_action;
             owner->sprite->gfx.callAlways = 0;
             owner->sprite->callbackArg = (s32)owner->part;
             return NULL;
+
         case FX_KIND_PARTICLES:
             routine = fx_particles_start;
             break;
+
         case FX_KIND_MOVE_MAP:
             routine = fx_move_map_start;
             break;
+
         case FX_KIND_TILES:
             if (owner != NULL)
                 sprite_copy_tile_strip(owner->sprite, (struct TileStrip *)cursor);
             return NULL;
+
         default:
             for (;;)
                 ;
         }
+
         {
             struct EffectTask local;
             struct EffectTask *task;
@@ -284,6 +317,7 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct Actor *owner)
             local.script = cursor;
             local.u.owner = owner;
             local.timer = 0;
+
             local.fn = routine;
             routine(&local);
             if (local.fn != NULL)
@@ -297,6 +331,7 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct Actor *owner)
         }
         break;
     }
+
     return NULL;
 }
 
@@ -313,25 +348,32 @@ void fx_script_step(struct EffectTask *fx)
             fx->timer--;
             return;
         }
+
         switch (fx->timer)
         {
         case FX_WAIT_END:
             fx->fn = NULL;
             return;
+
         case FX_WAIT_OWNER_IDLE:
             if (fx->u.owner != NULL && fx->u.owner->state != NULL && fx->u.owner->mode.side != SIDE_OUT)
                 return;
             break;
+
         case FX_WAIT_NOT_BUSY:
             if ((u8)is_unpacking())
                 return;
             break;
+
         case FX_WAIT_OWNER_LANDED:
             if (fx->u.owner != NULL && fx->u.owner->mode.side != SIDE_OUT &&
                 fx->u.owner->posZ != fx->u.owner->part->homeZ)
+            {
                 return;
+            }
             break;
         }
+
         args = fx->script;
         op = *args++;
         switch (op)
@@ -349,10 +391,12 @@ void fx_script_step(struct EffectTask *fx)
                 }
             }
             break;
+
         case FX_OP_OWNER_HIDE:
             if (fx->u.owner != NULL && fx->u.owner->part != NULL)
                 sprite_hide(fx->u.owner->sprite);
             break;
+
         case FX_OP_DIM:
             /* only one at a time, until FX_OP_DIM_END */
             if (!gWorld->brosFlags.dimmed)
@@ -364,75 +408,94 @@ void fx_script_step(struct EffectTask *fx)
                 countdown->timer = args[2];
                 gWorld->brosFlags.dimmed = 1;
             }
+
             args += 3;
             break;
+
         case FX_OP_DIM_END:
             battle_fade_resume(1, -1);
             gWorld->brosFlags.dimmed = 0;
             break;
+
         case FX_OP_LIGHT_START:
             light_shape_start((u16)args[0]);
             args++;
             break;
+
         case FX_OP_LIGHT_CIRCLE:
             light_shape_draw_circle(fx->x + args[0], fx->y + args[1], fx->z + args[2], args[3]);
             args += 4;
             break;
+
         case FX_OP_LIGHT_POINTS:
             light_shape_load_points(&gLightShapePoints[(u16)args[0]]);
             args++;
             break;
+
         case FX_OP_LIGHT_SCALE:
             light_shape_scale(args[0], args[1], args[2]);
             args += 3;
             break;
+
         case FX_OP_LIGHT_ROTATE_X:
             light_shape_rotate_x(args[0]);
             args++;
             break;
+
         case FX_OP_LIGHT_ROTATE_Y:
             light_shape_rotate_y(args[0]);
             args++;
             break;
+
         case FX_OP_LIGHT_ROTATE_Z:
             light_shape_rotate_z(args[0]);
             args++;
             break;
+
         case FX_OP_LIGHT_MOVE:
             light_shape_move(args[0], args[1], args[2]);
             args += 3;
             break;
+
         case FX_OP_LIGHT_POLYGON:
             light_shape_draw_polygon(fx->x + args[0], fx->y + args[1], fx->z + args[2]);
             args += 3;
             break;
+
         case FX_OP_LIGHT_STOP:
             light_shape_stop();
             break;
+
         case FX_OP_PICTURE_SHOW:
             fx_picture_show(args[0]);
             args++;
             break;
+
         case FX_OP_PICTURE_REMOVE:
             fx_picture_remove();
             break;
+
         case FX_OP_PICTURE_SCROLL:
             fx_picture_scroll(args[0], args[1]);
             args += 2;
             break;
+
         case FX_OP_PICTURE_TILES:
             vblank_task_add(fx_picture_copy_tiles, args);
             args += 3;
             break;
+
         case FX_OP_OWNER_TILES:
             if (fx->u.owner != NULL)
                 sprite_copy_tile_strip(fx->u.owner->sprite, (struct TileStrip *)args);
             args += 3;
             break;
+
         case FX_OP_SOUND:
             play_sound(args[0], -1);
             args++;
             break;
+
         case FX_OP_PALETTE_ANIM_START:
         {
             struct Actor *owner = fx->u.owner;
@@ -442,20 +505,24 @@ void fx_script_step(struct EffectTask *fx)
             args++;
             break;
         }
+
         case FX_OP_PALETTE_ANIM_STOP:
             sprite_palette_anim_stop(fx->u.owner->sprite, args[0]);
             args++;
             break;
+
         case FX_OP_OWNER_ACTION:
             PLAY_SPRITE(fx->u.owner, args[1], args[0]);
             args += 2;
             break;
+
         default:
             /* any other value is an effect to spawn */
             effect_spawn_at(op, fx->x + args[0], fx->y + args[1], fx->z + args[2], fx->u.owner);
             args += 3;
             break;
         }
+
         fx->timer = *args++;
         fx->script = args;
     }
@@ -483,11 +550,14 @@ void fx_spawn_list_step(struct EffectTask *fx)
                 x -= rec[1];
             else
                 x += rec[1];
+
             effect_spawn_at(type, x, fx->y + rec[2], fx->z + rec[3], owner);
         }
+
         fx->timer = rec[4];
         fx->script = rec + 5;
     }
+
     if (fx->timer < 0)
         fx->fn = NULL;
     else
@@ -517,12 +587,14 @@ void fx_keyframes_step(struct EffectTask *fx)
         fx->y = script[1] + 1;
         fx->z = script[2] + 1;
     }
+
     owner = fx->u.owner;
     timer = fx->timer;
     offsetTrack = fx->x;
     sizeTrack = fx->y;
     actionTrack = fx->z;
     actor_apply_keyframes(owner, offsetTrack, sizeTrack);
+
     /* an owner that is its data's own object also moves its children and the data's record list */
     if (owner->part != NULL && &owner->part->body == owner)
     {
@@ -531,6 +603,7 @@ void fx_keyframes_step(struct EffectTask *fx)
             if (child->flags.attached)
                 actor_apply_keyframes(child, offsetTrack, sizeTrack);
         }
+
         listHead = owner->part;
         first = listHead->link;
         if (first != NULL)
@@ -542,6 +615,7 @@ void fx_keyframes_step(struct EffectTask *fx)
             }
         }
     }
+
     if (offsetTrack != 0)
     {
         const s16 *key = &gFxKeyframes[offsetTrack];
@@ -551,6 +625,7 @@ void fx_keyframes_step(struct EffectTask *fx)
         else if (key[2] < timer)
             fx->x += 3;
     }
+
     if (sizeTrack != 0)
     {
         const s16 *key = &gFxKeyframes[sizeTrack];
@@ -560,6 +635,7 @@ void fx_keyframes_step(struct EffectTask *fx)
         else if (key[2] < timer)
             fx->y += 3;
     }
+
     if (actionTrack != 0)
     {
         const s16 *key = &gFxKeyframes[actionTrack];
@@ -578,6 +654,7 @@ void fx_keyframes_step(struct EffectTask *fx)
                 PLAY(owner, key[1]);
         }
     }
+
     if (fx->x == 0 && fx->y == 0 && fx->z == 0)
         fx->fn = NULL;
 }
@@ -601,14 +678,17 @@ u32 particle_starfield_init(struct SpriteNode *node, s16 *src)
     rnd >>= 8;
     vert = elev * elev;
     horiz = SQRT(~(vert * vert));
+
     heading = rnd & 0xFF;
     rnd >>= 8;
     dirX = (horiz * COSINE(heading)) / 256;
     dirY = (horiz * SINE(heading)) / 256;
+
     dist = (rnd & 0xFF) + src[0];
     rnd >>= 8;
     if ((rnd & 1) != 0)
         vert = -vert;
+
     node->x = (dirX * dist) / 8192;
     node->y = (s32)(vert * dist) / 8192;
     node->z = (dirY * dist) / 8192 + PIXELS(src[1]);
@@ -617,6 +697,7 @@ u32 particle_starfield_init(struct SpriteNode *node, s16 *src)
     t = src[2];
     node->vz = t << 8;
     node->life = 1;
+
     return 1;
 }
 
@@ -632,6 +713,7 @@ u32 particle_fountain_init(struct SpriteNode *node, s16 *src)
     node->x = 0;
     node->z = 0;
     node->y = -PIXELS(4);
+
     rnd = mt19937_next();
     riseScale = -((rnd & 0xFF) + FIXED(3)) >> 2;
     node->vy = (src[0] * riseScale) >> 8;
@@ -639,10 +721,12 @@ u32 particle_fountain_init(struct SpriteNode *node, s16 *src)
     heading = rnd & 0xFF;
     rnd >>= 8;
     speedScale = ((rnd & 0xFF) + FIXED(3)) >> 2;
+
     speed = (src[1] * speedScale) >> 8;
     node->vx = speed * COSINE(heading) / 256;
     node->vz = speed * SINE(heading) / 256;
     node->life = 1;
+
     return 5;
 }
 
@@ -690,11 +774,13 @@ void particle_orbit_step(struct SpriteNode *node)
     angle = node->vy;
     radius = (radius * 254) / 256;
     angle += 4;
+
     x = radius * COSINE(angle);
     y = radius * SINE(angle);
     z = 0;
     rotate_pair(&y, &z, 20);
     rotate_pair(&z, &x, 20);
+
     node->x = x;
     node->y = y;
     node->z = z;
@@ -717,6 +803,7 @@ void fx_particles_start(struct EffectTask *task)
     task->u.nodes = NULL;
     task->timer = script->count;
     task->frame = 0;
+
     task->fn = fx_particles_step;
 }
 
@@ -729,6 +816,7 @@ void fx_particles_start(struct EffectTask *task)
             pal = (u8 *)gSpritePalettesBright[7][1];                        \
         else                                                                \
             pal = (u8 *)gSpritePalettes[7][1];                              \
+                                                                            \
         MEM_COPY(pal, OBJ_PALETTE(15), PALETTE_SIZE);                       \
         gSys.objPalDirty |= 1 << 15;                                        \
         if (palette_fade_state(gWorld->fader))                              \
@@ -737,11 +825,12 @@ void fx_particles_start(struct EffectTask *task)
 
 /* The two highest bits of NodeEffectScript.kind: how the particles are seen */
 #define PARTICLE_VIEW(kind) ((kind) & 0xC0)
-#define VIEW_FLAT 0
-#define VIEW_LEVEL \
-    0x40 /* the farther the smaller; every other value: seen from PARTICLE_EYE_HEIGHT above as well */
+#define VIEW_FLAT           0
+
+/* the farther the smaller; every other value: seen from PARTICLE_EYE_HEIGHT above as well */
+#define VIEW_LEVEL          0x40
 #define PARTICLE_EYE_HEIGHT PIXELS(48)
-#define PARTICLE_FARTHEST PIXELS(1024)
+#define PARTICLE_FARTHEST   PIXELS(1024)
 
 /* Adds new particles, moves all of them and draws the ones on the screen. With a depth, the farther ones
  * are drawn smaller. */
@@ -764,6 +853,7 @@ void fx_particles_step(struct EffectTask *task)
     oam = gSys.oamCur;
     script = task->script;
     kind = script[0];
+
     duration = ((struct NodeEffectScript *)script)->duration;
     if (duration != 0 && duration < ++task->frame)
     {
@@ -775,13 +865,16 @@ void fx_particles_step(struct EffectTask *task)
             sprite_node_release(node);
             node = nx;
         }
+
         if (gWorld->palette15Users != 0 && --gWorld->palette15Users == 0)
         {
             RESTORE_PARTICLE_PALETTE();
         }
+
         task->fn = NULL;
         return;
     }
+
     script += 4;
 
     view = PARTICLE_VIEW(kind);
@@ -790,6 +883,7 @@ void fx_particles_step(struct EffectTask *task)
     origin.y = task->y;
     origin.z = task->z;
     world_to_screen(&origin.x, &origin.y, &origin.z, 0);
+
     ret = -1;
     while (task->timer != 0)
     {
@@ -799,17 +893,21 @@ void fx_particles_step(struct EffectTask *task)
         added = sprite_node_alloc_empty();
         added->next = task->u.nodes;
         task->u.nodes = added;
+
         if (ret < 0)
             ret = gParticleInitFns[kind](added, script, task);
         else
             gParticleInitFns[kind](added, script, task);
+
         if (--ret <= 0)
             break;
     }
+
     prev = NULL;
     for (node = task->u.nodes; node != NULL; node = next)
     {
         next = node->next;
+
         if (node->life != 0)
         {
             prev = node;
@@ -823,16 +921,20 @@ void fx_particles_step(struct EffectTask *task)
                 prev->next = next;
             else
                 task->u.nodes = next;
+
             sprite_node_release(node);
             continue;
         }
+
         /* skip nodes behind the camera or too far away */
         if (depth <= 0)
             continue;
         if (depth > PARTICLE_FARTHEST)
             continue;
+
         x = node->x;
         y = node->y;
+
         if (view != VIEW_FLAT)
         {
             x = DIV(x << 8, depth) + origin.x;
@@ -846,11 +948,13 @@ void fx_particles_step(struct EffectTask *task)
             x = x / 128 + origin.x;
             y = y / 128 + origin.y;
         }
+
         if (x >= -8 && y >= -8 && x <= SCREEN_WIDTH && y <= SCREEN_HEIGHT)
         {
             oam[0] = OAM_Y(y);
             oam[1] = OAM_X(x);
             oam[2] = OAM_PALETTE(15) | 0x340;
+
             if (view != VIEW_FLAT)
             {
                 if (depth > PARTICLE_FARTHEST / 3)
@@ -868,16 +972,20 @@ void fx_particles_step(struct EffectTask *task)
                 else if (depth > PARTICLE_FARTHEST / 15)
                     oam[2] += 1;
             }
+
             oam += 4;
         }
     }
+
     gSys.oamCur = oam;
     if (task->u.nodes != NULL)
         return;
+
     if (--gWorld->palette15Users == 0)
     {
         RESTORE_PARTICLE_PALETTE();
     }
+
     task->fn = NULL;
 }
 
@@ -901,6 +1009,7 @@ void chain_step_and_draw(struct ChainLink *links, s32 count)
             links[i].z = 0;
         }
     }
+
     chain_links_step(links, count);
     spr = gModelCtx->oamCur;
     flags = 0;
@@ -916,6 +1025,7 @@ void chain_step_and_draw(struct ChainLink *links, s32 count)
         pos[0] -= 4;
         pos[1] -= 4;
         pal = 1;
+
         if (pos[0] >= -4 && pos[1] >= -4 && pos[0] <= 244 && pos[1] <= 164)
         {
             spr->attr3 = zero;
@@ -924,12 +1034,14 @@ void chain_step_and_draw(struct ChainLink *links, s32 count)
             spr->attr1 = zero;
             spr->attr2 = zero;
             oam_node_set_position(spr, pos[0], pos[1]);
+
             spr->attr2 = (spr->attr2 & 0xFC00) | 4 | bits;
             spr->attr2 = (spr->attr2 & 0x0FFF) | OAM_PALETTE(pal) | bits;
             spr->attr2 = (spr->attr2 & ~OAM_PRIORITY(3)) | OAM_PRIORITY(spr->key >> 30);
             spr = spr->next;
         }
     }
+
     gModelCtx->oamCur = spr;
 }
 
@@ -948,13 +1060,17 @@ void light_shape_start(u16 color)
         gWorld->savedIrq = gSys.irqCallback;
         REG_BUF_BLDCNT = BLDCNT_TGT1_BG2 | BLDCNT_EFFECT_BLEND | BLDCNT_TGT2_BG0 | BLDCNT_TGT2_BG1 |
                          BLDCNT_TGT2_BG2 | BLDCNT_TGT2_OBJ | BLDCNT_TGT2_BD;
+
         REG_BUF_WINOUT = WIN_BG0 | WIN_BG1 | WIN_BG3 | WIN_OBJ | WIN_EFFECTS | WIN_OTHER(WIN_ALL_LAYERS);
         REG_BUF_WIN0H = 0;
+
         set_irq_callback(IRQ_SLOT_VBLANK, light_shape_first_vblank);
         MEM_FILL(0, gWorkBuf->lines.windows, 4);
+
         p = (u32 *)BG_TILES(1, 512) - 1; /* the last tile of the map is of colour 14 */
         for (i = 0; i < 8; i++)
             *p-- = ALL_PIXELS(14);
+
         BG_PALETTE(14)[14] = color;
         gSys.bgPalDirty |= 1 << 14;
         gWorld->displayFlags.lineBuffer = 0;
@@ -971,9 +1087,11 @@ void light_shape_stop(void)
         REG_BUF_WINOUT = gWorld->savedWinOut;
         REG_BUF_WIN0H = WIN_RANGE(0, SCREEN_WIDTH);
         set_irq_callback(IRQ_SLOT_VBLANK, savedIrq);
+
         gWorld->effectState.bldCnt = 0;
         gWorld->savedWinOut = 0;
         gWorld->savedIrq = NULL;
+
         MEM_FILL(0, BG_MAP(30), SCREEN_MAP_SIZE);
         DmaStop(0);
     }
@@ -1004,6 +1122,7 @@ void light_shape_draw_circle(s32 x, s32 y, s32 z, u32 radius)
                 *out++ = 0;
                 continue;
             }
+
             half = SQRT(half);
             right = x + half;
             if (right < 0)
@@ -1011,14 +1130,17 @@ void light_shape_draw_circle(s32 x, s32 y, s32 z, u32 radius)
                 *out++ = 0;
                 continue;
             }
+
             if (right > SCREEN_WIDTH)
                 right = SCREEN_WIDTH;
+
             half = x - half; /* the left edge */
             if (half >= SCREEN_WIDTH)
             {
                 *out++ = 0;
                 continue;
             }
+
             if (half < 0)
                 *out++ = WIN_BOTH(right);
             else
@@ -1041,12 +1163,14 @@ void light_shape_scale(s32 scaleX, s32 scaleY, s32 scaleZ)
         points = gWorkBuf->points;
         count = gWorld->pointCount;
         reverseOrder = scaleX * scaleZ;
+
         for (i = 0; i < count; i++)
         {
             points[i].x = (points[i].x * scaleX) / 256;
             points[i].y = (points[i].y * scaleY) / 256;
             points[i].z = (points[i].z * scaleZ) / 256;
         }
+
         if (reverseOrder < 0)
         {
             for (i = 0, count--; i < count; i++, count--)
@@ -1078,6 +1202,7 @@ void light_shape_rotate_x(s32 angle)
         count = gWorld->pointCount;
         cosine = COSINE(angle);
         sine = SINE(angle);
+
         for (i = 0; i < count; i++)
         {
             y = points[i].y;
@@ -1085,6 +1210,7 @@ void light_shape_rotate_x(s32 angle)
             points[i].y = (y * cosine - z * sine) / 256;
             points[i].z = (z * cosine + y * sine) / 256;
         }
+
         if (cosine < 0)
         {
             for (i = 0, count--; i < count; i++, count--)
@@ -1114,6 +1240,7 @@ void light_shape_rotate_y(s32 angle)
         count = gWorld->pointCount;
         cosine = COSINE(angle);
         sine = SINE(angle);
+
         for (i = 0; i < count; i++)
         {
             z = points[i].z;
@@ -1142,6 +1269,7 @@ void light_shape_rotate_z(s32 angle)
         count = gWorld->pointCount;
         cosine = COSINE(angle);
         sine = SINE(angle);
+
         for (i = 0; i < count; i++)
         {
             x = points[i].x;
@@ -1149,6 +1277,7 @@ void light_shape_rotate_z(s32 angle)
             points[i].x = (x * cosine - y * sine) / 256;
             points[i].y = (y * cosine + x * sine) / 256;
         }
+
         if (cosine < 0)
         {
             for (i = 0, count--; i < count; i++, count--)
@@ -1194,6 +1323,7 @@ void light_shape_draw_polygon(s32 x, s32 y, s32 z)
 
     if (gWorld->savedIrq == NULL)
         return;
+
     gWorld->displayFlags.lineBuffer ^= 1;
     rows = (u8 *)gWorkBuf->lines.windows[gWorld->displayFlags.lineBuffer];
     points = gWorkBuf->points;
@@ -1201,10 +1331,12 @@ void light_shape_draw_polygon(s32 x, s32 y, s32 z)
     MEM_FILL(-1, rows, SCREEN_HEIGHT * 4);
     point = points + count - 1;
     light_point_to_screen(&cur, point, x, y, z);
+
     while (count-- != 0)
     {
         point = points++;
         prevX = cur.x;
+
         prevY = cur.y;
         light_point_to_screen(&cur, point, x, y, z);
         if (prevY < cur.y)
@@ -1223,11 +1355,13 @@ void light_shape_draw_polygon(s32 x, s32 y, s32 z)
             y1 = prevY;
             ends = rows + 1;
         }
+
         if (y1 > 0 && y0 < SCREEN_HEIGHT)
         {
             dx = x1 - x0;
             y1++;
             dy = y1 - y0;
+
             if (dx < 0)
             {
                 step = -1;
@@ -1237,10 +1371,12 @@ void light_shape_draw_polygon(s32 x, s32 y, s32 z)
             {
                 step = 1;
             }
+
             if (y0 < 0)
             {
                 for (err = dx * y0; err < 0; err += dy)
                     x0 += step;
+
                 y0 = 0;
             }
             else
@@ -1248,6 +1384,7 @@ void light_shape_draw_polygon(s32 x, s32 y, s32 z)
                 err = 0;
                 ends += y0 * 4;
             }
+
             if (y1 > SCREEN_HEIGHT)
                 y1 = SCREEN_HEIGHT;
             for (y1 -= y0; --y1 != 0;)
@@ -1258,21 +1395,28 @@ void light_shape_draw_polygon(s32 x, s32 y, s32 z)
                     x0 += step;
                     err += dy;
                 }
+
                 if (x0 < 0)
                     column = 0;
                 else if (x0 < SCREEN_WIDTH)
                     column = x0;
                 else
                     column = SCREEN_WIDTH;
+
                 if (ends[0] == NO_EDGE)
+                {
                     ends[0] = column;
+                }
                 else if (ends[0] < column)
+                {
                     ends[2] = column;
+                }
                 else
                 {
                     ends[2] = ends[0];
                     ends[0] = column;
                 }
+
                 ends += 4;
             }
         }
@@ -1292,6 +1436,7 @@ void fx_move_map_step(struct EffectTask *task)
         task->timer = path[2];
         task->script = path + 3;
     }
+
     if (task->timer < 0)
     {
         battle_map_move_camera(gWorld->battleMap, -task->x, -task->y);
@@ -1315,6 +1460,7 @@ void fx_picture_show(u32 index)
     palSize = picture_palette_size(index);
     MEM_COPY(BG_PALETTE(8), gWorkBuf->savedPalettes[24], palSize);
     MEM_COPY(picture_palette(index + 2), BG_PALETTE(8), palSize);
+
     /* one dirty bit per 32-byte palette bank, from bank 8 up */
     gSys.bgPalDirty |= (0xFF00 >> (8 - palSize / PALETTE_SIZE)) & 0xFF00;
     vblank_task_add(fx_picture_load_map, NULL);
@@ -1330,6 +1476,7 @@ void fx_picture_remove(void)
     palSize = picture_palette_size(gWorld->effectState.picture);
     bgPal = BG_PALETTE(8);
     MEM_COPY(gWorkBuf->savedPalettes[24], bgPal, palSize);
+
     /* one dirty bit per 32-byte palette bank, from bank 8 up */
     gSys.bgPalDirty |= (0xFF00 >> (8 - palSize / PALETTE_SIZE)) & 0xFF00;
     scroll = gWorld->scrollBlock;
@@ -1340,6 +1487,7 @@ void fx_picture_remove(void)
         REG_BUF_BG2HOFS = 0;
         REG_BUF_BG2VOFS = 0;
     }
+
     dma_fill_or_queue(0, BG_MAP(30), BG_MAP_SIZE, 32, DMA_NEXT_VBLANK);
 }
 
@@ -1403,26 +1551,31 @@ void build_corner_affine_inverse(void)
         c = (vx - ox) * scaleX / 256;
         d = (vy - ox) * scaleY / 256;
         det = (a * d - b * c) / 256;
+
         pa = DIV(d << 12, det);
         if (pa > S16_MAX)
             return;
         if (pa < -S16_MAX)
             return;
+
         pb = DIV(-c << 12, det);
         if (pb > S16_MAX)
             return;
         if (pb < -S16_MAX)
             return;
+
         pc = DIV(-b << 12, det);
         if (pc > S16_MAX)
             return;
         if (pc < -S16_MAX)
             return;
+
         pd = DIV(a << 12, det);
         if (pd > S16_MAX)
             return;
         if (pd < -S16_MAX)
             return;
+
         slot = gWorld->affine.affineNext--;
         SET_AFFINE(slot, pa, pb, pc, pd);
     }
@@ -1438,12 +1591,15 @@ void sprite_copy_tile_strip(struct Sprite *obj, struct TileStrip *strip)
 
     if (obj == NULL)
         return;
+
     dst = obj->tiles;
     if (dst == NULL)
         return;
+
     size = strip->count * 32;
     first = strip->first * 32;
     second = strip->second * 32;
+
     if (first < 0)
     {
         MEM_FILL(0, dst + second, size);
@@ -1466,6 +1622,7 @@ void fx_picture_copy_tiles(struct TaskNode *task)
         MEM_FILL(0, BG_TILES(1, 0) + second, count);
     else
         MEM_COPY(BG_TILES(1, 0) + first, BG_TILES(1, 0) + second, count);
+
     task->fn = NULL;
 }
 
@@ -1492,6 +1649,7 @@ void fx_picture_load_map(struct TaskNode *task)
 
     for (i = 0; i < BG_MAP_SIZE / 4; i++)
         map[i] = src[i] + TWICE(TILEMAP_PALETTE(8));
+
     task->fn = NULL;
 }
 
@@ -1512,6 +1670,7 @@ void fx_move_map_start(struct EffectTask *task)
         task->y = 0;
         task->timer = *path++;
         task->script = path;
+
         task->fn = fx_move_map_step;
     }
 }
@@ -1547,6 +1706,7 @@ void light_shape_load_points(s16 *stream)
         points = gWorkBuf->points;
         count = *stream++;
         gWorld->pointCount = count;
+
         for (i = 0; i < count; i++)
         {
             points[i].x = PIXELS(*stream++);
@@ -1581,6 +1741,7 @@ struct ChainLink *chain_create(s32 count, s32 x, s32 y, s32 z)
         links[i].len = PIXELS(9);
         links[i].moves = 1;
     }
+
     links->moves = 0;
     return links;
 }
@@ -1590,6 +1751,7 @@ s32 particle_orbit_init(struct SpriteNode *node, s16 *params, struct EffectTask 
     node->vx = FIXED(1.5625);
     node->vy = -task->timer;
     node->life = 500;
+
     return 1;
 }
 
@@ -1605,9 +1767,11 @@ s32 particle_spiral_init(struct SpriteNode *node, s16 *params)
     node->vy = (((rnd & 0xFF) + FIXED(1)) * params[1]) >> 8;
     rnd >>= 8;
     node->turn = (((rnd & 0xFF) + FIXED(1)) * params[2]) >> 8;
+
     node->vx = 0;
     rnd >>= 8;
     node->vz = rnd;
+
     return (rnd & 1) + 1;
 }
 
@@ -1618,6 +1782,7 @@ void particle_fountain_step(struct SpriteNode *node, s16 *params)
     node->y += node->vy;
     node->z += node->vz;
     node->vy += params[2];
+
     if (node->y >= 0)
     {
         if (node->vy < params[3])
@@ -1635,6 +1800,7 @@ void particle_fountain_step(struct SpriteNode *node, s16 *params)
 void particle_starfield_step(struct SpriteNode *node, s16 *params)
 {
     node->z += node->vz;
+
     if (node->vz < 0)
     {
         if (node->z < -32768)
@@ -1653,6 +1819,7 @@ void actor_apply_keyframes(struct Actor *obj, u32 offsetTrack, u32 sizeTrack)
 
     if (sprite == NULL)
         return;
+
     if (offsetTrack != 0)
     {
         const s16 *offset = &gFxKeyframes[offsetTrack];
@@ -1661,8 +1828,10 @@ void actor_apply_keyframes(struct Actor *obj, u32 offsetTrack, u32 sizeTrack)
             sprite->x -= offset[0];
         else
             sprite->x += offset[0];
+
         sprite->y += offset[1];
     }
+
     if (sizeTrack != 0)
     {
         const s16 *size = &gFxKeyframes[sizeTrack];
@@ -1714,6 +1883,7 @@ void actor_end_fx_action(struct Sprite *sprite, struct ActorPart *part)
     part->body.returnAction = 0;
     sprite->callback = NULL;
     sprite->callbackArg = 0;
+
     if (image != 0 && part->body.mode.hold != 0)
     {
         PLAY_SPRITE(&part->body, action, image);
@@ -1786,6 +1956,7 @@ void fx_sequence_step(struct EffectTask *task)
         task->timer = cmd[1];
         task->script = cmd + 2;
     }
+
     if (task->timer < 0)
         task->fn = NULL;
     else

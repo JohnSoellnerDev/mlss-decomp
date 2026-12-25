@@ -31,10 +31,12 @@ static inline bool clip_edge_rows(s16 *x0, s16 *y0, s16 *x1, s16 *y1)
 
     out0 = 0;
     out1 = 0;
+
     if (*y0 < 0)
         out0 |= OUT_TOP;
     else if (*y0 > SCREEN_HEIGHT - 1)
         out0 |= OUT_BOTTOM;
+
     if (*y1 < 0)
         out1 |= OUT_TOP;
     else if (*y1 > SCREEN_HEIGHT - 1)
@@ -58,6 +60,7 @@ static inline bool clip_edge_rows(s16 *x0, s16 *y0, s16 *x1, s16 *y1)
             *y0 = SCREEN_HEIGHT - 1;
         }
     }
+
     if (out1 != 0)
     {
         if (out1 & OUT_TOP)
@@ -71,6 +74,7 @@ static inline bool clip_edge_rows(s16 *x0, s16 *y0, s16 *x1, s16 *y1)
             *y1 = SCREEN_HEIGHT - 1;
         }
     }
+
     return true;
 }
 
@@ -90,6 +94,7 @@ struct Canvas *canvas_init(struct Canvas *canvas, u16 tilesVram, u16 mapVram, u8
     canvas->bitmap = NEW(heap_new_array(2 * CANVAS_TILES_SIZE, 1, gHeapTagCanvasBitmap, 1));
     canvas->tiles = canvas->bitmap + CANVAS_TILES_SIZE;
     canvas->spans = NEW(heap_new_array(SCREEN_HEIGHT * 2 * sizeof(s16), 0, gHeapTagCanvasSpans, 1));
+
     {
         u32 size = canvas_make_tiles_arm_end - canvas_make_tiles_arm;
 
@@ -97,6 +102,7 @@ struct Canvas *canvas_init(struct Canvas *canvas, u16 tilesVram, u16 mapVram, u8
         canvas->makeTiles = buf;
         CpuCopy32(canvas_make_tiles_arm, buf, size);
     }
+
     {
         u32 size = canvas_clear_spans_arm_end - canvas_clear_spans_arm;
 
@@ -104,10 +110,12 @@ struct Canvas *canvas_init(struct Canvas *canvas, u16 tilesVram, u16 mapVram, u8
         canvas->clearSpans = buf;
         CpuCopy32(canvas_clear_spans_arm, buf, size);
     }
+
     canvas->tilesVram = tilesVram;
     canvas->mapVram = mapVram;
     canvas->palette = palette;
     dma_copy_or_queue(canvas->tiles, (void *)(VRAM + tilesVram), CANVAS_TILES_SIZE, 32, DMA_NEXT_VBLANK);
+
     return canvas;
 }
 
@@ -139,6 +147,7 @@ static inline s32 clip_line_end(u8 out, s16 *x, s16 *y, s16 *x0, s16 *y0, s16 *x
             return 1;
         }
     }
+
     if (out & OUT_TOP)
     {
         s32 to = *x1, from = *x0;
@@ -163,6 +172,7 @@ static inline s32 clip_line_end(u8 out, s16 *x, s16 *y, s16 *x0, s16 *y0, s16 *x
             return 1;
         }
     }
+
     return 0;
 }
 
@@ -175,18 +185,22 @@ bool canvas_clip_line(struct Canvas *canvas, s16 *x0, s16 *y0, s16 *x1, s16 *y1)
 
     out0 = 0;
     out1 = 0;
+
     if (*x0 < 0)
         out0 = OUT_LEFT;
     else if (*x0 > SCREEN_WIDTH - 1)
         out0 = OUT_RIGHT;
+
     if (*y0 < 0)
         out0 |= OUT_TOP;
     else if (*y0 > SCREEN_HEIGHT - 1)
         out0 |= OUT_BOTTOM;
+
     if (*x1 < 0)
         out1 = OUT_LEFT;
     else if (*x1 > SCREEN_WIDTH - 1)
         out1 = OUT_RIGHT;
+
     if (*y1 < 0)
         out1 |= OUT_TOP;
     else if (*y1 > SCREEN_HEIGHT - 1)
@@ -234,27 +248,33 @@ void canvas_draw_line_double_step(struct Canvas *canvas, s16 x0, s16 y0, s16 x1,
 
     if (!canvas_clip_line(canvas, &x0, &y0, &x1, &y1))
         return;
+
     dx = x1 - x0;
     dy = y1 - y0;
     neg = dx < 0;
     sx = 1;
+
     if (neg)
     {
         sx = -1;
         dx = -dx;
     }
+
     neg = dy < 0;
     sy = 1;
+
     if (neg)
     {
         sy = -1;
         dy = -dy;
     }
+
     if (dx >= dy)
     {
         s32 i;
 
         err = -dx;
+
         if (dx >= dy * 2)
         {
             s32 j;
@@ -340,10 +360,12 @@ void canvas_draw_line_double_step(struct Canvas *canvas, s16 x0, s16 y0, s16 x1,
                 }
             }
         }
+
         for (i = 1; i < (dx + 1) % 4; i++)
         {
             plot_4bpp(canvas, x0, y0, color);
             x0 += sx;
+
             err += dy * 2;
             if (err >= 0)
             {
@@ -357,6 +379,7 @@ void canvas_draw_line_double_step(struct Canvas *canvas, s16 x0, s16 y0, s16 x1,
         s32 i;
 
         err = -dy;
+
         if (dy >= dx * 2)
         {
             s32 j;
@@ -442,10 +465,12 @@ void canvas_draw_line_double_step(struct Canvas *canvas, s16 x0, s16 y0, s16 x1,
                 }
             }
         }
+
         for (i = 1; i < (dy + 1) % 4; i++)
         {
             plot_4bpp(canvas, x0, y0, color);
             y0 += sy;
+
             err += dx * 2;
             if (err >= 0)
             {
@@ -478,23 +503,29 @@ static inline void draw_line(struct Canvas *canvas, s16 x0, s16 y0, s16 x1, s16 
 
     if (!canvas_clip_line(canvas, &x0, &y0, &x1, &y1))
         return;
+
     dx = x1 - x0;
     dy = y1 - y0;
     if (dx == 0 && dy == 0)
         return;
+
     sx = 1;
+
     if (dx < 0)
     {
         sx = -1;
         dx = -dx;
     }
+
     dyWide = dy;
     sy = 1;
+
     if (dyWide < 0)
     {
         sy = -1;
         dy = -dy;
     }
+
     if (dx >= dy)
     {
         s16 err;
@@ -507,6 +538,7 @@ static inline void draw_line(struct Canvas *canvas, s16 x0, s16 y0, s16 x1, s16 
             plot_pixel(canvas, x1, y1, c);
             x0 += sx;
             x1 -= sx;
+
             err += dy * 2;
             if (err >= 0)
             {
@@ -515,6 +547,7 @@ static inline void draw_line(struct Canvas *canvas, s16 x0, s16 y0, s16 x1, s16 
                 err -= dx * 2;
             }
         }
+
         if ((u8)(dx ^ 1) & 1)
             plot_pixel(canvas, x0, y0, c);
     }
@@ -530,6 +563,7 @@ static inline void draw_line(struct Canvas *canvas, s16 x0, s16 y0, s16 x1, s16 
             plot_pixel(canvas, x1, y1, c);
             y0 += sy;
             y1 -= sy;
+
             err += dx * 2;
             if (err >= 0)
             {
@@ -538,6 +572,7 @@ static inline void draw_line(struct Canvas *canvas, s16 x0, s16 y0, s16 x1, s16 
                 err -= dy * 2;
             }
         }
+
         if ((u8)(dy ^ 1) & 1)
             plot_pixel(canvas, x0, y0, c);
     }
@@ -560,23 +595,29 @@ void canvas_draw_edge(struct Canvas *canvas, s16 x0, s16 y0, s16 x1, s16 y1)
 
     if (!clip_edge_rows(&x0, &y0, &x1, &y1))
         return;
+
     ax = x1 - x0;
     ay = y1 - y0;
     if (ax == 0 && ay == 0)
         return;
+
     sx = 1;
+
     if (ax < 0)
     {
         sx = -1;
         ax = -ax;
     }
+
     yNeg = ay < 0;
     sy = 2;
+
     if (yNeg)
     {
         sy = -2;
         ay = -ay;
     }
+
     if (ax >= ay)
     {
         s16 err;
@@ -593,6 +634,7 @@ void canvas_draw_edge(struct Canvas *canvas, s16 x0, s16 y0, s16 x1, s16 y1)
             WIDEN_ROW(rowB, x1)
             x0 += sx;
             x1 -= sx;
+
             err += ay * 2;
             if (err >= 0)
             {
@@ -601,6 +643,7 @@ void canvas_draw_edge(struct Canvas *canvas, s16 x0, s16 y0, s16 x1, s16 y1)
                 err -= ax * 2;
             }
         }
+
         if ((u8)(ax ^ 1) & 1)
         {
             WIDEN_ROW(rowA, x0)
@@ -622,6 +665,7 @@ void canvas_draw_edge(struct Canvas *canvas, s16 x0, s16 y0, s16 x1, s16 y1)
             WIDEN_ROW(rowB, x1)
             rowA += sy;
             rowB -= sy;
+
             err += ax * 2;
             if (err >= 0)
             {
@@ -630,6 +674,7 @@ void canvas_draw_edge(struct Canvas *canvas, s16 x0, s16 y0, s16 x1, s16 y1)
                 err -= ay * 2;
             }
         }
+
         if ((u8)(ay ^ 1) & 1)
         {
             WIDEN_ROW(rowA, x0)
@@ -663,14 +708,17 @@ void canvas_fill_spans(struct Canvas *canvas, u8 color)
                 x0 = 0;
             if (x1 > SCREEN_WIDTH - 1)
                 x1 = SCREEN_WIDTH - 1;
+
             dst = line + x0 / 2;
             pixels = x1 - x0 + 1;
+
             if (x0 & 1)
             {
                 *dst = (*dst & 0xF) | (color << 4);
                 dst++;
                 pixels--;
             }
+
             if (pixels > 1)
             {
                 u8 fill = color | (color << 4);
@@ -738,6 +786,7 @@ void canvas_draw_quad(struct Canvas *canvas, s16 x0, s16 y0, s16 x1, s16 y1, s16
         if (dx1 * dy2 - dy1 * dx2 < 0)
             return;
     }
+
     canvas->clearSpans(canvas->spans);
     canvas_draw_edge(canvas, x0, y0, x1, y1);
     canvas_draw_edge(canvas, x1, y1, x3, y3);
@@ -760,6 +809,7 @@ void canvas_draw_triangle(struct Canvas *canvas, s16 x0, s16 y0, s16 x1, s16 y1,
         if (dx1 * dy2 - dy1 * dx2 < 0)
             return;
     }
+
     canvas->clearSpans(canvas->spans);
     canvas_draw_edge(canvas, x0, y0, x1, y1);
     canvas_draw_edge(canvas, x1, y1, x2, y2);
@@ -779,6 +829,7 @@ void canvas_upload_map(struct Canvas *canvas)
         *dst = (((canvas->tilesVram & 0x7FFF) >> 5) + i) | TILEMAP_PALETTE(15);
         dst++;
     }
+
     dma_copy_or_queue(canvas->tiles, (void *)(VRAM + canvas->mapVram), 32 * 20 * sizeof(u16), 32,
                       DMA_NEXT_VBLANK);
 }
@@ -790,6 +841,7 @@ void canvas_destroy(struct Canvas *canvas, u32 flags)
     CANCEL_CHUNK(canvas, 1);
     CANCEL_CHUNK(canvas, 2);
     CANCEL_CHUNK(canvas, 3);
+
     if (canvas->clearSpans != NULL)
         heap_delete_array(canvas->clearSpans);
     if (canvas->makeTiles != NULL)
@@ -798,6 +850,7 @@ void canvas_destroy(struct Canvas *canvas, u32 flags)
         heap_delete_array(canvas->spans);
     if (canvas->bitmap != NULL)
         heap_delete_array(canvas->bitmap);
+
     if (flags & 1)
         heap_delete(canvas);
 }

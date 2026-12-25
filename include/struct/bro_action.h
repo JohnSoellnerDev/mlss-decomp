@@ -17,8 +17,8 @@ enum BroAction
     /* alone */
     BRO_HAMMER_SWING,
     BRO_HAMMER_STOP_HIGH, /* the hammer has stopped, before it was down */
-    BRO_HAMMER_STOP_LOW, /* or on the ground */
-    BRO_HAMMER_HIT_HIGH, /* the same two for the frame in which it hits an object */
+    BRO_HAMMER_STOP_LOW,  /* or on the ground */
+    BRO_HAMMER_HIT_HIGH,  /* the same two for the frame in which it hits an object */
     BRO_HAMMER_HIT_LOW,
     BRO_HAND_CHARGE, /* while the button is held */
     BRO_HAND_THROW,
@@ -34,7 +34,8 @@ enum BroAction
     BRO_HIGH_JUMP_BLOCKED_DOWN,
     BRO_HIGH_JUMP_SPRING, /* pressing him together: the button now throws both up */
     BRO_HIGH_JUMP_MISSED, /* the button came at the wrong moment, he will only hop */
-    BRO_HIGH_JUMP_LEAVE, /* he will jump off */
+
+    BRO_HIGH_JUMP_LEAVE,  /* he will jump off */
     BRO_HIGH_JUMP_HOP_UP, /* hops on Mario's head */
     BRO_HIGH_JUMP_HOP_DOWN,
     BRO_HIGH_JUMP_FLY_UP, /* both in the air */
@@ -48,11 +49,12 @@ enum BroAction
     BRO_SPIN_BLOCKED_UP,
     BRO_SPIN_BLOCKED_DOWN,
     BRO_SPIN_READY, /* stands on Luigi */
-    BRO_SPIN_LIFT, /* both turn and go up a little */
+    BRO_SPIN_LIFT,  /* both turn and go up a little */
     BRO_SPIN_FLY,
     BRO_SPIN_FALL,
     BRO_SPIN_OFF_UP,
     BRO_SPIN_OFF_DOWN,
+
     BRO_SPIN_TO_PEG, /* pulled to a peg that they can turn on */
     BRO_SPIN_ON_PEG,
     BRO_SPIN_FROM_PEG, /* shot off by the d-pad */
@@ -66,11 +68,13 @@ enum BroAction
     BRO_SPRAY_ON_DOWN,
     BRO_SPRAY_BLOCKED_UP,
     BRO_SPRAY_BLOCKED_DOWN,
+
     BRO_SPRAY_PRESS,
     BRO_SPRAY_OUT, /* and all the water comes out */
     BRO_SPRAY_STRETCH,
     BRO_SPRAY_OFF_UP,
     BRO_SPRAY_OFF_DOWN,
+
     BRO_SPIT_SWING, /* a hammer on the back: one shot */
     BRO_SPIT_PAUSE,
     BRO_SPIT_BACK,
@@ -97,10 +101,12 @@ enum BroAction
     BRO_BARREL_PAUSE,
     BRO_BARREL_BACK,
     BRO_ACTION_4C,
+
     BRO_BARREL_HAND_CHARGE, /* Firebrand does nothing */
     BRO_BARREL_HAND_THROW,
     BRO_BARREL_HAND_FLAME,
     BRO_BARREL_HAND_BACK,
+
     BRO_BARREL_MOUNT_UP, /* Mario jumps on it */
     BRO_BARREL_MOUNT_DOWN,
     BRO_BARREL_BLOCKED_UP,
@@ -114,15 +120,18 @@ enum BroAction
     BRO_SHRINK_SWING,
     BRO_SHRINK_PAUSE,
     BRO_SHRINK_BACK,
-    BRO_GROW_SWING, /* the next hammer makes him tall again: */
-    BRO_GROW_FLAT, /* he gets wide, */
+
+    BRO_GROW_SWING,   /* the next hammer makes him tall again: */
+    BRO_GROW_FLAT,    /* he gets wide, */
     BRO_GROW_STRETCH, /* then high */
     BRO_GROW_SETTLE,
     BRO_GROW_BACK,
+
     BRO_MINI_HAND_CHARGE, /* Thunderhand does nothing */
     BRO_MINI_HAND_THROW,
     BRO_MINI_HAND_FLAME,
     BRO_MINI_HAND_BACK,
+
     BRO_MINI_JUMP, /* Luigi jumps on him; each knock costs Luigi an HP and gives a coin */
     BRO_MINI_JUMP_BLOCKED_UP,
     BRO_MINI_JUMP_BLOCKED_DOWN,
@@ -150,7 +159,7 @@ enum BroAction
     BRO_SYNC_FLAME,
     BRO_SYNC_STAND,
     BRO_SYNC_WALK,
-    BRO_SYNC_FALL, /* over an edge; it ends the technique */
+    BRO_SYNC_FALL,   /* over an edge; it ends the technique */
     BRO_SYNC_FOLLOW, /* goes after the one who falls */
     BRO_SYNC_LANDED,
     BRO_SYNC_BACK,
@@ -165,6 +174,7 @@ enum BroAction
     BRO_SQUASH_LUIGI_TURN,
     BRO_SQUASH_LUIGI_COMPLAIN,
     BRO_SQUASH_LUIGI_BACK,
+
     /* Luigi's hammer on Mario */
     BRO_SQUASH_MARIO_SWING,
     BRO_SQUASH_MARIO_PAUSE,
@@ -174,6 +184,7 @@ enum BroAction
     BRO_SQUASH_MARIO_TURN,
     BRO_SQUASH_MARIO_COMPLAIN,
     BRO_SQUASH_MARIO_BACK,
+
     /* Firebrand on Luigi */
     BRO_BURN_LUIGI_CHARGE,
     BRO_BURN_LUIGI_THROW,
@@ -183,6 +194,7 @@ enum BroAction
     BRO_BURN_LUIGI_TURN,
     BRO_BURN_LUIGI_COMPLAIN,
     BRO_BURN_LUIGI_BACK,
+
     /* Thunderhand on Mario */
     BRO_ZAP_MARIO_CHARGE,
     BRO_ZAP_MARIO_THROW,
@@ -206,6 +218,7 @@ enum BroAction
     BRO_SURF_WHIRL,
     BRO_SURF_SINK,
     BRO_SURF_ASHORE,
+
     BRO_SURF_OFF_UP, /* Mario jumps down, */
     BRO_SURF_OFF_DOWN,
     BRO_SURF_LIFT_HEAD,
@@ -227,6 +240,7 @@ enum BroButton
     BUTTON_HIGH_JUMP,
     BUTTON_TALK,
     BUTTON_LOOK,
+
     BUTTON_MOUNT_BARREL,
     BUTTON_DIG_OUT,
     BUTTON_DISMOUNT_BARREL,
@@ -246,12 +260,14 @@ enum BroActionSet
     ACTIONS_HIGH_JUMP,
     ACTIONS_SPIN_JUMP,
     ACTIONS_WATER,
+
     ACTIONS_UNDERGROUND,
     ACTIONS_UNDERGROUND_TALK,
     ACTIONS_UNDERGROUND_NONE,
     ACTIONS_BARREL,
     ACTIONS_BARREL_RIDE,
     ACTIONS_MINI,
+
     ACTIONS_DASH,
     ACTIONS_SYNC,
     ACTIONS_SQUASH_LUIGI,
@@ -277,6 +293,7 @@ enum BroDoing
     DOING_FIREBRAND,
     DOING_THUNDERHAND,
     DOING_MINI, /* and the same as Mini Mario */
+
     DOING_MINI_HAMMER,
     DOING_MINI_HAMMER_USED,
     DOING_MINI_FIREBRAND,
@@ -284,6 +301,7 @@ enum BroDoing
     DOING_BURIED,
     DOING_DIG_OUT,
     DOING_BARREL,
+
     DOING_DASH = 0x15,
     DOING_SYNC,
     DOING_FULL_OF_WATER,

@@ -22,6 +22,10 @@
 #include "struct/vec.h"
 #include "system/ram_routines.h"
 
+/* ==========================================================================
+ * Boxes and who is in them
+ * ========================================================================== */
+
 /* As enemy_load_wander, for the enemies whose moves are counted in frames: their groups 1, 4, 5 and 6 have
  * another layout. */
 void enemy_load_wander_raw(struct FieldObj *enemy)
@@ -36,11 +40,13 @@ void enemy_load_wander_raw(struct FieldObj *enemy)
         CpuCopy16(src, wander->wait, sizeof(wander->wait));
         src += 4;
     }
+
     if (groups & WANDER_SPEED)
     {
         CpuCopy16(src, wander->speed, sizeof(wander->speed));
         src += 4;
     }
+
     if (groups & WANDER_ANIM_SPEED)
     {
         cursor = (s8 *)src;
@@ -50,28 +56,33 @@ void enemy_load_wander_raw(struct FieldObj *enemy)
         wander->animSpeed[3] = *cursor++;
         src = (u16 *)cursor;
     }
+
     if (groups & WANDER_JUMP_SPEED)
     {
         CpuCopy16(src, wander->jumpSpeed, sizeof(wander->jumpSpeed));
         src += 4;
     }
+
     if (groups & WANDER_JUMP_GRAVITY)
     {
         CpuCopy16(src, wander->jumpGravity, sizeof(wander->jumpGravity));
         src += 4;
     }
+
     if (groups & WANDER_LENGTH)
     {
         cursor = (s8 *)src;
         wander->length[0] = *cursor++;
         wander->length[1] = *cursor++;
     }
+
     if (groups & WANDER_CHANCE)
     {
         /* *&: the place is worked out before the value */
         *&wander->stepXChance = cursor[0];
         *&wander->stepYChance = cursor[1];
     }
+
     if (groups & WANDER_SPIKED)
         enemy->u.enemy.spiked = (u16)groups >> 12;
 }
@@ -222,6 +233,7 @@ s8 enemy_bros_in_home(struct Room *room, struct FieldObj *enemy, s32 margin)
 
     if (obj_is_in_area(box, room->entries[0], BOX_ANY_HEIGHT, 0))
         found = ZONE_HIT_MARIO;
+
     if (obj_is_in_area(box, room->entries[1], BOX_ANY_HEIGHT, 0))
     {
         if (found == ZONE_HIT_MARIO)
@@ -229,6 +241,7 @@ s8 enemy_bros_in_home(struct Room *room, struct FieldObj *enemy, s32 margin)
         else
             found = ZONE_HIT_LUIGI;
     }
+
     return found;
 }
 
@@ -242,6 +255,7 @@ s8 enemy_bros_in_reach(struct Room *room, struct FieldObj *enemy, u32 margin)
 
     if (inHome == ZONE_HIT_NONE)
         return ZONE_HIT_NONE;
+
     if (inHome == ZONE_HIT_MARIO)
     {
         if (enemy->posZ != room->entries[0]->posZ)
@@ -264,6 +278,7 @@ s8 enemy_bros_in_reach(struct Room *room, struct FieldObj *enemy, u32 margin)
     box[BOX_TOP] = -box[BOX_TOP];
     if (obj_reaches(box, enemy, room->entries[0], 0, 0))
         found = ZONE_HIT_MARIO;
+
     if (obj_reaches(box, enemy, room->entries[1], 0, 0))
     {
         if (found == ZONE_HIT_MARIO)
@@ -271,6 +286,7 @@ s8 enemy_bros_in_reach(struct Room *room, struct FieldObj *enemy, u32 margin)
         else
             found = ZONE_HIT_LUIGI;
     }
+
     return found;
 }
 
@@ -282,23 +298,28 @@ bool enemy_box_hits_bros(struct Room *room, struct FieldObj *enemy, u16 boxFlags
 
     if (kind == BOX_HIT_NONE)
         return false;
+
     enemy_load_box_oriented(box, enemy, boxFlags, boxIndex);
+
     switch (kind)
     {
     case BOX_HIT_FRONT:
         if (TOUCHES_BOX(box, enemy, room->front))
             return true;
         return false;
+
     case BOX_HIT_BACK:
         if (TOUCHES_BOX(box, enemy, room->back))
             return true;
         return false;
+
     case BOX_HIT_EITHER:
         if (TOUCHES_BOX(box, enemy, room->front))
             return true;
         if (TOUCHES_BOX(box, enemy, room->back))
             return true;
         return false;
+
     case BOX_HIT_BOTH:
         if (!TOUCHES_BOX(box, enemy, room->front))
             return false;
@@ -306,6 +327,7 @@ bool enemy_box_hits_bros(struct Room *room, struct FieldObj *enemy, u16 boxFlags
             return true;
         return false;
     }
+
     return true;
 }
 
@@ -317,14 +339,17 @@ u8 enemy_body_blocked(struct Room *room, struct FieldObj *enemy, s32 x, s32 y, s
 
     if (hit != 0)
         return 1;
+
     hit = enemy_cell_blocks(room, x - DIV(enemy->tileBoxWidth, 2), y - enemy->tileBoxDepth, z,
                             enemy->tileBoxHeight, dir, hitFlags);
     if (hit != 0)
         return 1;
+
     hit = enemy_cell_blocks(room, DIV(enemy->tileBoxWidth, 2) + x, y - enemy->tileBoxDepth, z,
                             enemy->tileBoxHeight, dir, hitFlags);
     if (hit != 0)
         return 1;
+
     hit = enemy_cell_blocks(room, x - DIV(enemy->tileBoxWidth, 2), y, z, enemy->tileBoxHeight, dir, hitFlags);
     if (hit != 0)
         return 1;
@@ -341,6 +366,10 @@ bool objs_overlap(struct FieldObj *a, struct FieldObj *b)
         result = true;
     return result;
 }
+
+/* ==========================================================================
+ * Moves and wandering
+ * ========================================================================== */
 
 static inline void set_target_xy(struct FieldObj *enemy, s32 x, s32 y)
 {
@@ -359,8 +388,10 @@ void enemy_start_move(struct FieldObj *enemy, s32 x, s32 y, s32 speed, BoolSlotA
         x += enemy->posX;
         y += enemy->posY;
     }
+
     enemy->moveStartX = enemy->posX;
     enemy->moveStartY = enemy->posY;
+
     set_target_xy(enemy, x, y);
     x -= enemy->posX;
     y -= enemy->posY;
@@ -370,6 +401,7 @@ void enemy_start_move(struct FieldObj *enemy, s32 x, s32 y, s32 speed, BoolSlotA
     frames = DIV(enemy->ai.moveLength, speed);
     enemy->ai.moveFrames = frames;
     enemy->moveTime = frames;
+
     if ((u16)frames != 0)
     {
         enemy->speedX = DIV(x << 4, enemy->moveTime);
@@ -389,8 +421,10 @@ void enemy_start_move_z(struct FieldObj *enemy, s32 z, s32 speed, BoolArg relati
 
     if (relative.value != 0)
         z += OBJ_Z(enemy);
+
     enemy->moveStartZ = OBJ_Z(enemy);
     enemy->moveDestZ = z;
+
     /* distance to go, in 1/16 pixel */
     z -= enemy->moveStartZ;
     z = DIV(z, 16);
@@ -398,6 +432,7 @@ void enemy_start_move_z(struct FieldObj *enemy, s32 z, s32 speed, BoolArg relati
     frames = DIV(enemy->ai.moveLength, speed);
     enemy->ai.moveFrames = frames;
     enemy->moveTime = frames;
+
     if ((u16)frames != 0)
         enemy->moveStepZ = DIV(z << 4, enemy->moveTime);
     else
@@ -415,12 +450,14 @@ void enemy_start_move_xyz(struct FieldObj *enemy, s32 x, s32 y, s32 z, s32 speed
         y += enemy->posY;
         z += OBJ_Z(enemy);
     }
+
     enemy->moveStartX = enemy->posX;
     enemy->moveStartY = enemy->posY;
     enemy->moveStartZ = OBJ_Z(enemy);
     enemy->moveDestX = x;
     enemy->moveDestY = y;
     enemy->moveDestZ = z;
+
     /* distance to go, in 1/16 pixel */
     x -= enemy->posX;
     y -= enemy->posY;
@@ -432,6 +469,7 @@ void enemy_start_move_xyz(struct FieldObj *enemy, s32 x, s32 y, s32 z, s32 speed
     frames = DIV(enemy->ai.moveLength, speed);
     enemy->ai.moveFrames = frames;
     enemy->moveTime = frames;
+
     if ((u16)frames != 0)
     {
         enemy->speedX = DIV(x << 4, enemy->moveTime);
@@ -483,12 +521,15 @@ s8 enemy_wander_straight(struct FieldObj *enemy, u16 dist, s32 speed)
     left = x - step;
     if (left > CELLS(*edge++))
         dirs[dir++] = GO_LEFT;
+
     up = y - step;
     if (up > CELLS(*edge++))
         dirs[dir++] = GO_UP;
+
     right = x + step;
     if (right < CELLS(*edge++))
         dirs[dir++] = GO_RIGHT;
+
     down = y + step;
     if (down < CELLS(*edge))
         dirs[dir++] = GO_DOWN;
@@ -498,6 +539,7 @@ s8 enemy_wander_straight(struct FieldObj *enemy, u16 dist, s32 speed)
     dir = dirs[RANDOM(dir)];
     enemy->moveStartX = enemy->posX;
     enemy->moveStartY = enemy->posY;
+
     switch (dir)
     {
     case GO_LEFT:
@@ -507,6 +549,7 @@ s8 enemy_wander_straight(struct FieldObj *enemy, u16 dist, s32 speed)
         enemy->speedX /= DIV(step, speed);
         enemy->speedY = 0;
         break;
+
     case GO_UP:
         enemy->moveDestX = 0;
         enemy->moveDestY = up;
@@ -514,6 +557,7 @@ s8 enemy_wander_straight(struct FieldObj *enemy, u16 dist, s32 speed)
         enemy->speedY = enemy->moveDestY - enemy->moveStartY;
         enemy->speedY /= DIV(step, speed);
         break;
+
     case GO_RIGHT:
         enemy->moveDestX = right;
         enemy->moveDestY = 0;
@@ -521,6 +565,7 @@ s8 enemy_wander_straight(struct FieldObj *enemy, u16 dist, s32 speed)
         enemy->speedX /= DIV(step, speed);
         enemy->speedY = 0;
         break;
+
     case GO_DOWN:
         enemy->moveDestX = 0;
         enemy->moveDestY = down;
@@ -529,13 +574,16 @@ s8 enemy_wander_straight(struct FieldObj *enemy, u16 dist, s32 speed)
         enemy->speedY /= DIV(step, speed);
         break;
     }
+
     enemy->heading = speed_heading(&enemy->speedX, &enemy->speedY);
     divide = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div);
+
     /* in a DIV, or without the loop, the address of the routine lands in another register */
     do
     {
         enemy->moveTime = divide(step, speed);
     } while (0);
+
     return dir;
 }
 
@@ -560,6 +608,7 @@ s8 enemy_wander_diagonal(struct FieldObj *enemy, u16 dist, s32 speed)
         if (y + reach < bottom)
             dirs[dir++] = GO_DOWN_LEFT;
     }
+
     if (x + reach < right)
     {
         if (y - reach > top)
@@ -567,37 +616,44 @@ s8 enemy_wander_diagonal(struct FieldObj *enemy, u16 dist, s32 speed)
         if (y + reach < bottom)
             dirs[dir++] = GO_DOWN_RIGHT;
     }
+
     if (dir == 0)
         return -1;
 
     dir = dirs[RANDOM(dir)];
     enemy->moveStartX = enemy->posX;
     enemy->moveStartY = enemy->posY;
+
     switch (dir)
     {
     case GO_UP_LEFT:
         enemy->moveDestX = x - reach;
         enemy->moveDestY = y - reach;
         break;
+
     case GO_DOWN_LEFT:
         enemy->moveDestX = x - reach;
         enemy->moveDestY = y + reach;
         break;
+
     case GO_UP_RIGHT:
         enemy->moveDestX = x + reach;
         enemy->moveDestY = y - reach;
         break;
+
     case GO_DOWN_RIGHT:
         enemy->moveDestX = x + reach;
         enemy->moveDestY = y + reach;
         break;
     }
+
     enemy->speedX = enemy->moveDestX - enemy->posX;
     enemy->speedX /= DIV(reach, speed);
     enemy->speedY = enemy->moveDestY - enemy->posY;
     enemy->speedY /= DIV(reach, speed);
     enemy->heading = speed_heading(&enemy->speedX, &enemy->speedY);
     enemy->moveTime = DIV(reach, speed);
+
     return dir;
 }
 
@@ -612,6 +668,7 @@ s8 enemy_wander_to(struct Room *room, struct FieldObj *enemy, struct FieldObj *o
     if (dir != WANDER_NOWHERE)
     {
         dist = PIXELS(dist);
+
         if (dir & (WANDER_RIGHT | WANDER_LEFT))
         {
             if (dir & (WANDER_UP | WANDER_DOWN))
@@ -664,10 +721,12 @@ s8 enemy_wander_to(struct Room *room, struct FieldObj *enemy, struct FieldObj *o
                 dir = 3;
             }
         }
+
         enemy->heading = speed_heading(&enemy->speedX, &enemy->speedY);
         enemy->dir = speed_dir8(&enemy->speedX, &enemy->speedY);
         return dir;
     }
+
     dir = enemy_wander_straight(enemy, dist, speed);
     enemy->heading = speed_heading(&enemy->speedX, &enemy->speedY);
     enemy->dir = speed_dir8(&enemy->speedX, &enemy->speedY);
@@ -686,6 +745,7 @@ s8 enemy_wander_to_diagonal(struct Room *room, struct FieldObj *enemy, struct Fi
         isDiagonal = 0;
     else if (dir != WANDER_UP && dir != WANDER_DOWN)
         isDiagonal = 0;
+
     if (isDiagonal != 0)
     {
         if (dir & WANDER_RIGHT)
@@ -716,7 +776,10 @@ s8 enemy_wander_to_diagonal(struct Room *room, struct FieldObj *enemy, struct Fi
         }
     }
     else
+    {
         dir = enemy_wander_diagonal(enemy, dist, speed);
+    }
+
     enemy->heading = speed_heading(&enemy->speedX, &enemy->speedY);
     enemy->dir = speed_dir8(&enemy->speedX, &enemy->speedY);
     return dir;
@@ -737,18 +800,21 @@ bool enemy_leap_z_step(struct FieldObj *enemy)
 
         enemy->zOffset += DIV(rise * enemy->moveStepZ, dist);
     }
+
     speedp = &enemy->moveStepZ;
     speed = enemy->gravity;
     if (speed < 0)
         speed = -speed;
     speed = *speedp - speed;
     *speedp = speed;
+
     if (enemy->gravity > 0)
     {
         if ((s16)speed > 0)
             return true;
         if (enemy->zOffset > enemy->moveStartOffset)
             return true;
+
         enemy->zOffset = enemy->moveStartOffset;
         return false;
     }
@@ -758,6 +824,7 @@ bool enemy_leap_z_step(struct FieldObj *enemy)
             return true;
         if (enemy->zOffset < enemy->moveStartOffset)
             return true;
+
         enemy->zOffset = enemy->moveStartOffset;
         return false;
     }
@@ -785,6 +852,7 @@ u8 enemy_dirs_to(struct FieldObj *enemy, struct FieldObj *other, u16 margin, s8 
     top = PIXELS(box[BOX_TOP]);
     bottom = PIXELS(box[BOX_BOTTOM]);
     dirs = 0;
+
     if (roll < chanceX)
     {
         if (enemy->posX >= other->posX)
@@ -793,8 +861,11 @@ u8 enemy_dirs_to(struct FieldObj *enemy, struct FieldObj *other, u16 margin, s8 
                 dirs = WANDER_LEFT;
         }
         else if (enemy->posX + step <= right)
+        {
             dirs = WANDER_RIGHT;
+        }
     }
+
     if (roll < chanceY)
     {
         if (enemy->posY >= other->posY)
@@ -803,8 +874,11 @@ u8 enemy_dirs_to(struct FieldObj *enemy, struct FieldObj *other, u16 margin, s8 
                 dirs |= WANDER_UP;
         }
         else if (enemy->posY + step <= bottom)
+        {
             dirs |= WANDER_DOWN;
+        }
     }
+
     if (dirs == 0)
         return WANDER_NOWHERE;
     return dirs;
@@ -856,6 +930,7 @@ u32 enemy_distance_xyz(struct FieldObj *from, struct FieldObj *to)
     s32 dx = from->posX - to->posX;
     s32 dy = from->posY - to->posY;
     s32 dz = (OBJ_Z(from)) - (OBJ_Z(to));
+
     return USQRT(dx * dx + dy * dy + dz * dz);
 }
 
@@ -864,6 +939,7 @@ u32 enemy_distance_xy(struct FieldObj *from, struct FieldObj *to)
 {
     s32 dx = from->posX - to->posX;
     s32 dy = from->posY - to->posY;
+
     return USQRT(dx * dx + dy * dy);
 }
 
@@ -959,6 +1035,7 @@ void enemy_start_leap_z(struct FieldObj *enemy, s32 target, u16 speed, u8 relati
 {
     if (relative != 0)
         target += OBJ_Z(enemy);
+
     enemy->moveDestZ = target;
     enemy->moveStartZ = OBJ_Z(enemy);
     enemy->moveStartOffset = endOffset;
@@ -981,7 +1058,10 @@ u32 enemy_fall_step_z(struct FieldObj *enemy)
         moving = 1;
     }
     else
+    {
         moving = 0;
+    }
+
     return moving;
 }
 
@@ -998,10 +1078,12 @@ static inline u32 step_timed_move(struct FieldObj *enemy)
 
     if (enemy->moveTime == 0)
         return 0;
+
     enemy->posX += enemy->speedX;
     enemy->posY += enemy->speedY;
     framesLeft = enemy->moveTime - 1;
     enemy->moveTime = framesLeft;
+
     return (0u - (u16)framesLeft) >> 31; /* 1 while frames are left */
 }
 
@@ -1030,6 +1112,7 @@ bool enemy_move_step_xyz(struct FieldObj *enemy)
 {
     if (enemy->moveTime == 0)
         return false;
+
     enemy->posX += enemy->speedX;
     enemy->posY += enemy->speedY;
     enemy->zOffset += enemy->moveStepZ;
@@ -1042,6 +1125,7 @@ bool enemy_move_step_z_1(struct FieldObj *enemy)
 {
     if (enemy->moveTime == 0)
         return false;
+
     enemy->zOffset += enemy->moveStepZ;
     enemy->moveTime--;
     return enemy->moveTime != 0;
@@ -1051,6 +1135,7 @@ bool enemy_move_step_5(struct FieldObj *enemy)
 {
     if (enemy->moveTime == 0)
         return false;
+
     enemy->posX += enemy->speedX;
     enemy->posY += enemy->speedY;
     enemy->moveTime--;
@@ -1061,6 +1146,7 @@ bool enemy_move_step_z_2(struct FieldObj *enemy)
 {
     if (enemy->moveTime == 0)
         return false;
+
     enemy->zOffset += enemy->moveStepZ;
     enemy->moveTime--;
     return enemy->moveTime != 0;
@@ -1083,6 +1169,7 @@ bool enemy_move_step_6(struct FieldObj *enemy)
 {
     if (enemy->moveTime == 0)
         return false;
+
     enemy->posX += enemy->speedX;
     enemy->posY += enemy->speedY;
     enemy->moveTime--;
@@ -1097,17 +1184,23 @@ void enemy_start_timed_move(struct FieldObj *enemy, s32 x, s32 y, u16 frames, Bo
         x += enemy->posX;
         y += enemy->posY;
     }
+
     enemy->moveTime = frames;
     enemy->moveStartX = enemy->posX;
     enemy->moveStartY = enemy->posY;
     enemy->moveDestX = x;
     enemy->moveDestY = y;
+
     /* distance left to go, split evenly over the frames */
     x -= enemy->posX;
     y -= enemy->posY;
     enemy->speedX = DIV(x, frames);
     enemy->speedY = DIV(y, frames);
 }
+
+/* ==========================================================================
+ * Overlaps, rushing and watching
+ * ========================================================================== */
 
 /* Whether two hitboxes overlap in height; as objs_overlap_z. */
 bool objs_overlap_z_1(struct FieldObj *a, struct FieldObj *b)
@@ -1145,6 +1238,7 @@ bool enemy_cell_blocks(struct Room *room, s32 x, s32 y, s32 z, s32 span, u8 dir,
     tile = TILE_QUERY(room->map, x, y, &floorZ, &stepZ, &ceilZ, true, (bool)(dir != 0));
     if (hitFlags != NULL && (tile->kind == TILE_KIND_HARD || tile->kind == TILE_KIND_SHOTS_PASS))
         *hitFlags |= 1;
+
     if (!tile->openTop)
     {
         if (z <= stepZ)
@@ -1160,6 +1254,7 @@ bool enemy_cell_blocks(struct Room *room, s32 x, s32 y, s32 z, s32 span, u8 dir,
                 return false;
         }
     }
+
     return true;
 }
 
@@ -1167,6 +1262,7 @@ static inline bool enemy_advance_move(struct FieldObj *enemy)
 {
     if (enemy->moveTime == 0)
         return false;
+
     enemy->posX += enemy->speedX;
     enemy->posY += enemy->speedY;
     enemy->moveTime--;
@@ -1226,6 +1322,10 @@ void enemy_stroll(struct Room *room, struct FieldObj *enemy, struct EnemySteps *
     if (!enemy_advance_move(enemy))
         steps->now = steps->next;
 }
+
+/* ==========================================================================
+ * Vectors
+ * ========================================================================== */
 
 /* Scales v to the length 1.0 in 24.8 fixed point. */
 void vec3_normalize_fx8(s32 *v, s32 *out)
@@ -1381,6 +1481,10 @@ void vec2_set_int(s32 x, s32 y, s32 *out)
     out[1] = y;
 }
 
+/* ==========================================================================
+ * The axis chaser, and the simplest behaviours
+ * ========================================================================== */
+
 /* Unused enemy that walks to a bro in sight, one axis at a time: goes on with axis_chaser_start_step if the
  * active bro is in its sight, else it wanders. */
 void axis_chaser_look(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
@@ -1436,6 +1540,7 @@ void axis_chaser_start_step(struct Room *room, struct FieldObj *enemy, struct En
         pixelX = DIV(enemy->posX, ONE_PIXEL);
         pixelY = DIV(enemy->posY, ONE_PIXEL);
         box[BOX_LEFT] = (step[0] > 0 ? 0 : step[0]) + pixelX - 16;
+
         box[BOX_TOP] = (step[1] > 0 ? 0 : step[1]) + pixelY - 16;
         box[BOX_RIGHT] = (step[0] < 0 ? 0 : step[0]) + pixelX + 16;
         box[BOX_BOTTOM] = (step[1] < 0 ? 0 : step[1]) + pixelY + 16;
@@ -1469,6 +1574,7 @@ void axis_chaser_start_step(struct Room *room, struct FieldObj *enemy, struct En
         {
             vec2_to_fx8(step, step);
         }
+
         enemy_start_walk(enemy, MOVE_RELATIVE, step[0], step[1]);
         steps->now = enemy_wander_move;
         ai->steps.next = axis_chaser_look;
@@ -1491,6 +1597,7 @@ void axis_chaser_pick_step(struct FieldObj *enemy, struct FieldObj *target, u8 s
 
             if (ax < 0)
                 ax = -ax;
+
             ay = dy;
             if (ay < 0)
                 ay = -ay;
@@ -1523,13 +1630,16 @@ void axis_chaser_pick_step(struct FieldObj *enemy, struct FieldObj *target, u8 s
                     step[1] = (sign << 8) * enemy->ai.params.wander.length[roll];
                 }
             }
+
             if (snap)
             {
                 step[0] = step[0] == 0 ? enemy->posX : target->posX;
                 step[1] = step[1] == 0 ? enemy->posY : target->posY;
             }
+
             return;
         }
+
         dx = dx > 0 ? 1 : -1;
         step[0] = (dx << 8) * enemy->ai.params.wander.length[RANDOM(2)];
         step[1] = 0;
@@ -1540,6 +1650,7 @@ void axis_chaser_pick_step(struct FieldObj *enemy, struct FieldObj *target, u8 s
         step[0] = 0;
         step[1] = (dy << 8) * enemy->ai.params.wander.length[RANDOM(2)];
     }
+
     if (snap)
     {
         step[0] += target->posX;
@@ -1574,6 +1685,7 @@ void enemy_mode_axis_chaser(struct Room *room, struct FieldObj *enemy)
     enemy->ai.state = enemy_run_1;
     enemy->ai.steps.now = enemy_start_wander_move;
     enemy->ai.steps.next = axis_chaser_look;
+
     enemy->state = OBJ_STATE_TURN_WALK;
 }
 
@@ -1586,6 +1698,7 @@ void enemy_mode_plain_wander(struct Room *room, struct FieldObj *enemy)
     enemy->ai.state = enemy_run_2;
     enemy->ai.steps.now = enemy_start_wander_move;
     enemy->ai.steps.next = enemy_start_wander_move;
+
     enemy->state = OBJ_STATE_TURN_WALK;
 }
 

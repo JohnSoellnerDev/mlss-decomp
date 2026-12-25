@@ -50,6 +50,7 @@ struct Task *battle_task_init(struct Task *task, u32 prio, const u8 *tag, struct
     task->vtable = gBattleTaskClass;
     gWorkBuf = (struct BattleWork *)params;
     mt19937_seed(gSys.mt, gSys.updateCount);
+
     gSys.keyMask = KEYS_ALL;
     gSys.dpadTurns = 0;
     gSys.swapUpDown = 0;
@@ -57,6 +58,7 @@ struct Task *battle_task_init(struct Task *task, u32 prio, const u8 *tag, struct
     gSys.keys[1].delay = 10;
     gSys.keys[1].interval = 8;
     gBattleFrameFunc = battle_init;
+
     if (params->background <= 0)
     {
         background = gBattles[params->battle].background;
@@ -67,6 +69,7 @@ struct Task *battle_task_init(struct Task *task, u32 prio, const u8 *tag, struct
             params->background = background;
         }
     }
+
     return task;
 }
 
@@ -78,12 +81,15 @@ void battle_task_destroy(struct Task *task, u32 flags)
     task->vtable = gBattleTaskClass;
     gSys.keys[1].delay = 10;
     gSys.keys[1].interval = 2;
+
     if (gWorld != NULL)
     {
         hint_window_close();
         set_irq_callback(IRQ_SLOT_VBLANK, gWorld->frameHook);
+
         for (obj = gWorld->layers; obj != NULL; obj = obj->next)
             actor_release(obj);
+
         if (gWorld->cur != NULL)
             battle_script_destroy(gWorld->cur, 3);
         if (gWorld->battleMap != NULL)
@@ -94,6 +100,7 @@ void battle_task_destroy(struct Task *task, u32 flags)
             tile_window_destroy(gWorld->tileWindow, 3);
         if (gWorld->cellGrid != NULL)
             cell_grid_destroy(gWorld->cellGrid, 3);
+
         REG_BUF_BG0HOFS = 0;
         REG_BUF_BG0VOFS = 0;
         REG_BUF_BG1HOFS = 0;
@@ -102,15 +109,18 @@ void battle_task_destroy(struct Task *task, u32 flags)
         REG_BUF_BG2VOFS = 0;
         REG_BUF_BG3HOFS = 0;
         REG_BUF_BG3VOFS = 0;
+
         heap_free(gWorld);
         gWorld = NULL;
         sprites_free();
     }
+
     if (gWorkBuf != NULL)
     {
         heap_free(gWorkBuf);
         gWorkBuf = NULL;
     }
+
     task_resume(task->parent);
     gSys.noPoll = 0;
     task_remove(task, flags);
@@ -132,8 +142,10 @@ void battle_init(void)
     MEM_FILL(0, gWorkBuf, sizeof(struct BattleWork));
     gWorld->params->menu = NO_MENU;
     gWorld->tileBank = (u8 *)ALIGN_UP(WORK_TILES, 32);
+
     for (i = 0; i < 8; i++)
         gWorld->slots[i] = &gWorkBuf->parts[i];
+
     gWorld->stateTask.fn = battle_setup_start;
     gBattleFrameFunc = battle_setup_frame;
     params = gWorld->params;
@@ -143,6 +155,7 @@ void battle_init(void)
     gWorld->opening = params->opening;
     gWorld->status.luigiLeads = params->luigiLeads;
     sprites_init(32 * TILE_SIZE_4BPP, 0, 0, 170);
+
     gObjLists.mode |= LIST_SHARES_TILES;
     gObjLists.mode |= LIST_SHARES_AFFINE;
 }
@@ -157,11 +170,14 @@ void battle_frame(void)
     vcount_store(&vcount);
     poll_keys();
     gSys.noPoll = 1;
+
     if (gSys.keys[0].pressed & gWorld->blockedKeys)
         play_sound(SE_KEY_BLOCKED, -1);
     if (!gWorld->hitFlags.blocksKeys && (gSys.keys[0].pressed & (START_BUTTON | SELECT_BUTTON)))
         play_sound(SE_KEY_BLOCKED, -1);
+
     gWorld->affine.affineNext = 31;
+
     if (gSys.palMask != 0 && gWorld->holdTimer != 0)
     {
         gWorld->holdTimer--;
@@ -170,10 +186,12 @@ void battle_frame(void)
         else if (gSys.oamHold)
             return;
     }
+
     if (gWorld->battleMap != NULL)
         battle_map_scroll(gWorld->battleMap);
     if (gWorld->tileWindow != NULL)
         tile_window_free_blocks(gWorld->tileWindow);
+
     battle_update_sprites();
     run_task_list(&gWorld->blockingTasks);
     model_tasks_step();
@@ -181,10 +199,13 @@ void battle_frame(void)
     run_task_list(&gWorld->modelTasks);
     run_task_list(&gWorld->drawTasks);
     draw_nodes_step();
+
     if (gModelCtx->oamUsed != 0)
         gSortOamNodes(gModelCtx->oamNodes, gModelCtx->oamCur);
+
     command_ring_draw_labels();
     status_marks_update();
+
     if (gModelCtx->oamUsed != 0)
     {
         /* all but the last node, which only ends the list */
@@ -193,9 +214,11 @@ void battle_frame(void)
         gSys.oamCur = gWriteOamNodes(gObjLists.oamNodes, gSys.oamCur);
         node->next = gModelCtx->oamCur;
     }
+
     gSys.oamCur = shadows_draw(gSys.oamCur);
     sprites_step_anims();
     hammer_sprites_set_colour();
+
     if (gWorld->paused == 0)
     {
         struct ActorPart **parts;
@@ -205,6 +228,7 @@ void battle_frame(void)
         confirm = gSys.keys[1].pressed & A_BUTTON;
         gWorld->status.confirm = confirm;
         gWorld->status.cancel = (gSys.keys[1].pressed >> 1) & 1; /* B */
+
         if (gWorld->active->id == PART_ID_LUIGI)
         {
             u32 marioConfirm = gWorld->status.confirm;
@@ -212,6 +236,7 @@ void battle_frame(void)
             gWorld->status.confirm = gWorld->status.cancel;
             gWorld->status.cancel = marioConfirm;
         }
+
         /* stretched anew every frame */
         parts = gWorld->slots;
         for (i = 0; i < 8; i++)
@@ -219,12 +244,15 @@ void battle_frame(void)
             if (parts[i] != NULL && parts[i]->body.sprite != NULL)
                 parts[i]->body.sprite->stretchY = FIXED(1);
         }
+
         gWorld->stateTask.fn(&gWorld->stateTask);
         contact_list_update();
         gWorld->frameCount++;
     }
+
     run_task_list(&gWorld->lateTasks);
     battle_update_vram(vcount);
+
     if (gWorld->stateTask.fn == NULL)
     {
         set_irq_callback(IRQ_SLOT_VCOUNT, NULL);
@@ -241,6 +269,7 @@ void battle_setup_frame(void)
     gWorld->stateTask.fn(&gWorld->stateTask);
     run_task_list(&gWorld->lateTasks);
     battle_update_vram(vcount);
+
     if (gWorld->battleMap != NULL)
         gBattleFrameFunc = battle_frame;
 }
@@ -264,17 +293,23 @@ void battle_start_music(struct TaskNode *node)
     {
         params = gWorld->params;
         kind = params->music;
+
         music = params->music;
         if (music > 0)
+        {
             music_play(1, music, -1);
+        }
         else if (music == -1 || ((kind == (u8)-3 || kind == (u8)-2) && music_current_song(1) != SONG_BATTLE))
+        {
             music_play(1, SONG_BATTLE, -1);
+        }
         else
         {
             params = gWorld->params;
             if (params->music == 0)
                 music_stop(1);
         }
+
         node->fn = NULL;
     }
 }

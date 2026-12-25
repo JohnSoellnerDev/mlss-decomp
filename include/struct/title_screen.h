@@ -43,7 +43,7 @@ enum TitlePart
 
 enum TitleCursorStep
 {
-    TITLE_CURSOR_FLIES, /* thrown by the hero */
+    TITLE_CURSOR_FLIES,  /* thrown by the hero */
     TITLE_CURSOR_CLIMBS, /* past the entries, which appear */
     TITLE_CURSOR_AT_ENTRY
 };
@@ -67,9 +67,10 @@ enum TitleAnim
     TITLE_ANIM_HERO_LAND,
     TITLE_ANIM_HERO_STAND,
     TITLE_ANIM_HERO_SWING, /* then the title flies up */
-    TITLE_ANIM_HERO_HOLD, /* after a throw */
-    TITLE_ANIM_HERO_BACK, /* from there to TITLE_ANIM_HERO_STAND */
+    TITLE_ANIM_HERO_HOLD,  /* after a throw */
+    TITLE_ANIM_HERO_BACK,  /* from there to TITLE_ANIM_HERO_STAND */
     TITLE_ANIM_HERO_THROW_CURSOR,
+
     TITLE_ANIM_CURSOR_THROWN = 11,
     TITLE_ANIM_CURSOR_ARRIVES,
     TITLE_ANIM_CURSOR_RESTS
@@ -80,7 +81,7 @@ enum TitleSprite
 {
     TITLE_PROMPT, /* "press start" */
     TITLE_CURSOR,
-    TITLE_ENTRIES, /* three of them */
+    TITLE_ENTRIES,  /* three of them */
     TITLE_HERO = 5, /* falls in and throws the title up */
     TITLE_ZOOM2,
     TITLE_ICON, /* of the entry under the cursor */
@@ -118,7 +119,7 @@ enum TitleIconAnim
 #define TITLE_ICON_ANIM(entry, step) ((entry) * 3 + (step))
 
 /* title_init: with the intro, or at the menu with the cursor on an entry (enum TitleMenu) */
-#define TITLE_WITH_INTRO 0
+#define TITLE_WITH_INTRO      0
 #define TITLE_AT_ENTRY(entry) ((entry) + 1)
 
 /* The title screen with the main menu: the game, Mario Bros. and the options (title_init). */
@@ -129,14 +130,16 @@ struct TitleScreen
     u8 iconAnim : 2; /* 0: comes, 1: rests, 2: goes */
     u8 fadeNext : 2; /* index of the state after TITLE_FADE_IN */
     u8 skipping : 1; /* fades out of the intro */
-    u8 canSkip : 1;
-    u8 row : 2; /* the cursor jumps up to it */
+    u8 canSkip  : 1;
+    u8 row      : 2; /* the cursor jumps up to it */
     u8 filler1E[2];
+
     s32 heroX; /* 24.8, like the others */
     s32 heroY;
     s16 heroSpeedX;
     s16 heroSpeedY;
     struct TitleZoom zooms[3]; /* BG2, TITLE_ZOOM1 and TITLE_ZOOM2 */
+
     s16 promptSpeed;
     u8 filler5E[2];
     s32 promptY;
@@ -145,9 +148,11 @@ struct TitleScreen
     s16 cursorSpeedX;
     s16 cursorSpeedY;
     u8 filler70[0x80 - 0x70];
+
     s8 parts[TITLE_PARTS]; /* enum TitlePart */
-    u16 frame; /* since the hero's last step began */
+    u16 frame;             /* since the hero's last step began */
     u8 filler88[0x94 - 0x88];
+
     struct BgAffineSrc affSrc; /* BG2 */
     struct BgAffineDst affDst;
     struct TitleRecord *record;

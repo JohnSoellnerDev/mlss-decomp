@@ -156,6 +156,7 @@ void fx_popple_bag_bounce_away(struct PointModel *obj);
 void fx_hammer_bounce_away(struct PointModel *obj);
 void fx_gold_hammer_bounce_away(struct PointModel *obj);
 void fx_popple_sucked_in(struct PointModel *obj);
+
 void fx_speck_ring5_converge(struct PointModel *obj);
 void fx_fireball_fly_up_1(struct PointModel *obj);
 void fx_fireball_fly_up_2(struct PointModel *obj);
@@ -181,6 +182,7 @@ void fx_goomba_knocked_off(struct PointModel *obj);
 void fx_spiny_knocked_off(struct PointModel *obj);
 void fx_mace_bounce_away(struct PointModel *obj);
 void fx_sunburst_flat_grow(struct PointModel *obj);
+
 void fx_light_ball_half_1(struct PointModel *obj);
 void fx_light_ball_half_2(struct PointModel *obj);
 void fx_light_ball_1(struct PointModel *obj);
@@ -188,6 +190,7 @@ void fx_light_ball_2(struct PointModel *obj);
 void fx_light_ball_3(struct PointModel *obj);
 void fx_crown_drop(struct PointModel *obj);
 void fx_crown_bounce_away(struct PointModel *obj);
+
 void fx_smoke_circle6_spread(struct PointModel *obj);
 void fx_big_star_circle6_spin(struct PointModel *obj);
 void fx_blue_orb_charge(struct PointModel *obj);
@@ -196,6 +199,7 @@ void fx_lilac_smoke_circle8_spread(struct PointModel *obj);
 void fx_lilac_smoke_circle4_spread(struct PointModel *obj);
 void fx_lilac_smoke_circle6_spread(struct PointModel *obj);
 void fx_cross_flash_spin_shrink(struct PointModel *obj);
+
 void spawn_fx_cross_flash_spin_shrink(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_lilac_smoke_circle6_spread(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_lilac_smoke_circle4_spread(u32 x, u32 y, u32 z, u32 mirrored);
@@ -211,6 +215,7 @@ void spawn_fx_light_ball_2(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_light_ball_1(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_light_ball_half_2(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_light_ball_half_1(u32 x, u32 y, u32 z, u32 mirrored);
+
 void spawn_fx_sunburst_flat_grow(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_mace_bounce_away(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_spiny_knocked_off(u32 x, u32 y, u32 z, u32 mirrored);
@@ -221,6 +226,7 @@ void spawn_fx_brown_speck_ring5_converge(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_big_star_circle6_spin_slow(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_big_star_circle6_spin_fast(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_star_cluster_spin(u32 x, u32 y, u32 z, u32 mirrored);
+
 void spawn_fx_small_star_drift_spin(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_flame_sink_grow(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_dust_pair_spread_far(u32 x, u32 y, u32 z, u32 mirrored);
@@ -233,6 +239,7 @@ void spawn_fx_red_oho_jee_bounce(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_purple_fireball_fly_up(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_fireball_fly_up_2(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_fireball_fly_up_1(u32 x, u32 y, u32 z, u32 mirrored);
+
 void spawn_fx_speck_ring5_converge(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_popple_sucked_in(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_gold_hammer_bounce_away(u32 x, u32 y, u32 z, u32 mirrored);
@@ -242,6 +249,7 @@ void spawn_fx_heart_rise(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_bubble_spout_small(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_bubble_spout_medium(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_bubble_spout_large(u32 x, u32 y, u32 z, u32 mirrored);
+
 void spawn_fx_wing_fall_left(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_wing_fall_right(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_wand_bounce_away(u32 x, u32 y, u32 z, u32 mirrored);
@@ -251,6 +259,7 @@ void spawn_fx_small_star_ring5_spin_slanted(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_small_star_ring5_spin_side(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_leaf_swing(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_leaf_flutter(u32 x, u32 y, u32 z, u32 mirrored);
+
 void spawn_fx_dust_circle4_spread(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_dust_circle8_spread(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_smoke_circle4_spread(u32 x, u32 y, u32 z, u32 mirrored);
@@ -261,6 +270,7 @@ void spawn_fx_bubble_drop_large(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_bubble_rise_small(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_bubble_rise_medium(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_bubble_rise_large(u32 x, u32 y, u32 z, u32 mirrored);
+
 void spawn_fx_small_star_circle4_spread(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_pink_orb_burst(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_pink_orb_charge(u32 x, u32 y, u32 z, u32 mirrored);
@@ -269,6 +279,7 @@ void spawn_fx_bat_ring3_swirl_up_3(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_bat_ring3_swirl_up_2(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_bat_ring3_swirl_up_1(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_bat_ring3_swirl_up_fast(u32 x, u32 y, u32 z, u32 mirrored);
+
 void spawn_fx_coin_toss_bounce_short(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_coin_spray10_bounce(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_coin_bounce_away(u32 x, u32 y, u32 z, u32 mirrored);
@@ -277,6 +288,7 @@ void spawn_fx_coin_toss_bounce(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_coin_drop_bounce(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_leaf_ring3_swirl_up(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_leaf_ring3_spiral_up(u32 x, u32 y, u32 z, u32 mirrored);
+
 void spawn_fx_flame_hop_grow(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_flame_fly_grow(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_flame_pair_orbit_80(u32 x, u32 y, u32 z, u32 mirrored);
@@ -298,6 +310,7 @@ void spawn_fx_small_star_ring8_pulse(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_small_star_circle8_pulse(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_small_star_circle8_gather(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_small_star_ring6_hop(u32 x, u32 y, u32 z, u32 mirrored);
+
 void spawn_fx_smoke_ring8_swirl_large(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_smoke_ring8_swirl_medium(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_smoke_ring8_swirl_small(u32 x, u32 y, u32 z, u32 mirrored);
@@ -310,6 +323,7 @@ void spawn_fx_sandoon_jump(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_sand_ball_grow(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_glint_shrink(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_wiggler_walk(u32 x, u32 y, u32 z, u32 mirrored);
+
 void spawn_fx_pink_smoke_ring4_spread(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_small_star_spray5(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_smoke_sink_right(u32 x, u32 y, u32 z, u32 mirrored);
@@ -319,6 +333,7 @@ void spawn_fx_dust_ring12_spread(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_dust_ring8_spread(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_smoke_ring4_spread(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_dust_ring4_spread(u32 x, u32 y, u32 z, u32 mirrored);
+
 void spawn_fx_purple_splinter_spray9(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_green_splinter_spray9(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_speck_circle8_gather(u32 x, u32 y, u32 z, u32 mirrored);
@@ -329,6 +344,7 @@ void spawn_fx_speck_ring4_gather(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_hot_rock_spray5_low(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_hot_rock_spray5_high(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_smoke_hold(u32 x, u32 y, u32 z, u32 mirrored);
+
 void spawn_fx_dust_slide_left(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_smoke_drift_right(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_smoke_drift_left(u32 x, u32 y, u32 z, u32 mirrored);
@@ -339,6 +355,7 @@ void spawn_fx_smoke_trail_small(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_sunburst_shrink(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_white_disc_flash(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_smoke_circle8_high_slow(u32 x, u32 y, u32 z, u32 mirrored);
+
 void spawn_fx_smoke_circle8_high_small(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_smoke_circle8_high(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_dark_smoke_circle8_high(u32 x, u32 y, u32 z, u32 mirrored);
@@ -348,6 +365,7 @@ void spawn_fx_smoke_pair_spread_wide(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_smoke_pair_spread_small(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_smoke_pair_spread(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_speck_hoop8_spread_long(u32 x, u32 y, u32 z, u32 mirrored);
+
 void spawn_fx_speck_hoop8_spread_medium(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_speck_hoop8_spread_short(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_hot_rock_spray5(u32 x, u32 y, u32 z, u32 mirrored);
@@ -359,6 +377,7 @@ void spawn_fx_smoke_hoop8_drift_small(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_smoke_hoop8_drift_medium(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_smoke_hoop8_drift_large(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_orb_ring4_rise_left(u32 x, u32 y, u32 z, u32 mirrored);
+
 void spawn_fx_orb_ring4_sink_right(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_orb_ring4_turn(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_orb_ring4_rise(u32 x, u32 y, u32 z, u32 mirrored);
@@ -366,6 +385,7 @@ void spawn_fx_rock_ring4_bounce_low(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_rock_ring4_bounce_high(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_purple_rock_spray10(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_purple_rock_spray6(u32 x, u32 y, u32 z, u32 mirrored);
+
 void spawn_fx_small_star_ring6_spin_farthest(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_small_star_ring6_spin_far(u32 x, u32 y, u32 z, u32 mirrored);
 void spawn_fx_small_star_ring6_spin_mid(u32 x, u32 y, u32 z, u32 mirrored);

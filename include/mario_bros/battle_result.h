@@ -16,12 +16,14 @@ enum MbBattlePhase
     BATTLE_NEXT_ROUND = 4,
     BATTLE_END = 5,
     BATTLE_WINNER_NAME = 6,
+
     BATTLE_RESULT_SLIDE_IN = 7,
     BATTLE_RESULT_HOLD = 8,
     BATTLE_RESULT_WAIT_1 = 9,
     BATTLE_RESULT_WAIT_2 = 10,
     BATTLE_FRAMES_DRAW = 11,
     BATTLE_FRAMES_READY = 12,
+
     BATTLE_PLAYERS_SLIDE_IN = 13,
     BATTLE_PLAYERS_REACT = 14,
     BATTLE_PLAYERS_SLIDE_OUT = 15,
@@ -39,7 +41,7 @@ enum MbResultView
     RESULT_VIEW_WAIT = 0,
     RESULT_VIEW_REACT = 1, /* the winner cheers, the others do not */
     RESULT_VIEW_TOTAL_SLIDE = 2,
-    RESULT_VIEW_TOTAL = 3, /* wins before this round */
+    RESULT_VIEW_TOTAL = 3,   /* wins before this round */
     RESULT_VIEW_BIG_DOT = 4, /* in place of the winner's number */
     RESULT_VIEW_SMALL_DOT = 5,
     RESULT_VIEW_NEW_TOTAL = 6,
@@ -55,12 +57,14 @@ struct MbBattleResult
     /* 04 */ s32 titleX; /* of "ROUND n" */
     /* 08 */ s32 titleY;
     /* 0C */ u8 winner;
+
     /* 10 */ s32 unused10; /* only set: 0 or 224 */
     /* 14 */ u16 iconScale;
     /* 16 */ u16 unused16[7]; /* only set: 0x800, 0x900 and so on */
-    /* 24 */ u8 unused24; /* only set: 13 */
-    /* 26 */ u16 unused26; /* only cleared */
-    /* 28 */ s32 slideY; /* -0x100: above the screen, 0: arrived */
+    /* 24 */ u8 unused24;     /* only set: 13 */
+    /* 26 */ u16 unused26;    /* only cleared */
+
+    /* 28 */ s32 slideY;        /* -0x100: above the screen, 0: arrived */
     /* 2C */ u8 frameTimers[4]; /* the picture of every player */
     /* 30 */ u8 frames[4];
     /* 34 */ u8 championTimer;
@@ -78,6 +82,7 @@ void mb_battle_winner_name(void);
 void mb_battle_result_slide_in(void);
 void mb_battle_result_hold(void);
 void mb_battle_draw_icon_step(struct MbBattleResult *result, s32 y, u8 player, u8 animated);
+
 void mb_battle_result_wait_1(void);
 void mb_battle_result_wait_2(void);
 void mb_battle_frames_draw(void);
@@ -85,9 +90,11 @@ void mb_battle_frames_ready(void);
 void mb_battle_players_slide_in(void);
 void mb_battle_players_react(void);
 void mb_fill_map(u16 tile, u16 *map);
+
 void mb_battle_players_slide_out(void);
 void mb_battle_total_slide_in(void);
 void mb_battle_total_count(void);
+
 void mb_battle_champion_check(void);
 void mb_battle_press_start(void);
 void mb_battle_champion(void);

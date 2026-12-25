@@ -28,14 +28,16 @@ enum GlurpAction
     GLURP_SLIDES = 3,
     GLURP_RISES = 4,
     GLURP_LEANS_BACK = 5, /* its mouth wide open */
+
     GLURP_WAITS_TO_SLAM = 6,
     GLURP_SLAMS = 7, /* falls forward, mouth first */
     GLURP_PAUSES = 8,
     GLURP_INHALES = 9,
+
     GLURP_OPENS_MOUTH = 10,
     GLURP_SPITS = 11,
     GLURP_WAITS_TO_COVER = 12, /* like GLURP_WAITS_TO_SLAM */
-    GLURP_COVERS = 13 /* like GLURP_SLAMS */
+    GLURP_COVERS = 13          /* like GLURP_SLAMS */
 };
 
 enum SpittleAction
@@ -47,10 +49,10 @@ enum SpittleAction
 
 enum GlurpEffect
 {
-    EFFECT_GLURP_INHALES = 0x10F5, /* particles */
-    EFFECT_GLURP_SPITS = 0x1107, /* particles */
+    EFFECT_GLURP_INHALES = 0x10F5,    /* particles */
+    EFFECT_GLURP_SPITS = 0x1107,      /* particles */
     EFFECT_SPITTLE_SQUASHED = 0x110F, /* pink smoke */
-    EFFECT_SPITTLE_HITS = 0x1118 /* pink smoke */
+    EFFECT_SPITTLE_HITS = 0x1118      /* pink smoke */
 };
 
 /* work.pick.variant */
@@ -80,19 +82,23 @@ void glurp_attack_approach(struct Actor *obj)
             obj->targetY = heroPart->homeY - 2;
             obj->targetZ = heroPart->homeZ;
             break;
+
         case GLURP_ATTACK_SPIT:
             obj->targetX = (heroPart = obj->target->part)->homeX + PIXELS(64);
             obj->targetY = heroPart->homeY - 2;
             obj->targetZ = heroPart->homeZ;
             break;
+
         case GLURP_ATTACK_COVER:
             obj->targetX = (heroPart = obj->target->part)->homeX;
             obj->targetY = heroPart->homeY + 2;
             obj->targetZ = heroPart->homeZ;
             break;
         }
+
         START_MOVE(obj, FIXED(1.5));
         PLAY(obj, GLURP_SLIDES);
+
         attack = obj->work.pick.variant;
         if (attack == GLURP_ATTACK_STRIKE)
         {
@@ -119,6 +125,7 @@ void glurp_spit_shoot(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         PLAY(obj, GLURP_SPITS);
+
         shot = actor_spawn(obj->part, SPRITE_SPITTLE, TO_PIXELS(obj->baseX) - 16, TO_PIXELS(obj->baseY),
                            TO_PIXELS(obj->baseZ) + 8, obj->sprite->oam.flipX, 1);
         obj->child = shot;
@@ -130,6 +137,7 @@ void glurp_spit_shoot(struct Actor *obj)
         shot->handlers[CONTACT_JUMP] = glurp_spittle_hit_by_jump;
         shot->drawGroup = obj->drawGroup;
         play_sound(SE_LAUNCH, -1);
+
         obj->state = glurp_attack_go_home;
     }
 }
@@ -140,6 +148,7 @@ s32 glurp_spittle_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 face
 
     if (contact != CONTACT_PARRIED)
         return contact;
+
     effect_spawn_at(EFFECT_SPITTLE_SQUASHED, BASE_PX(obj), obj);
     actor_release(obj);
     return CONTACT_PARRIED;
@@ -150,12 +159,14 @@ s32 glurp_spittle_touch(struct Actor *obj, struct Actor *partner, s32 face)
     enemy_attack_hit(obj, partner, FACE_UNKNOWN);
     effect_spawn_at(EFFECT_SPITTLE_HITS, BASE_PX(obj), obj);
     actor_release(obj);
+
     return 0;
 }
 
 void glurp_spittle_start(struct Actor *obj)
 {
     obj->posX -= FIXED(1.4);
+
     if (obj->sprite->flags.animDone)
     {
         PLAY(obj, SPITTLE_FLIES);
@@ -203,6 +214,7 @@ void glurp_strike_arrive(struct Actor *obj)
         contact_list_add_enemy(obj);
         obj->handlers[CONTACT_HAMMER] = glurp_hit_by_hammer;
         PLAY(obj, GLURP_RISES);
+
         obj->state = glurp_strike_wind_up;
     }
 }
@@ -213,10 +225,12 @@ s32 glurp_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
 
     if (contact != CONTACT_PARRIED)
         return contact;
+
     obj->motionLeft = 0;
     PLAY(obj, GLURP_IS_HIT);
     obj->timer = 30;
     obj->state = glurp_hit_wait;
+
     return CONTACT_PARRIED;
 }
 
@@ -368,6 +382,7 @@ void glurp_strike_hit(struct Actor *obj)
         gEffectFollower = actor_spawn_hitbox(obj, HITBOX_GLURP_SLAM);
         obj->handlers[CONTACT_HAMMER] = glurp_hit_by_hammer;
         play_sound(SE_ENEMY_STRIKE, -1);
+
         obj->state = glurp_attack_recover;
     }
 }

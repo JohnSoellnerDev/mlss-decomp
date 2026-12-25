@@ -54,20 +54,23 @@ enum FileSelectState
     FILE_SELECT_MAKE_SPRITES,
     FILE_SELECT_MAKE_TEXT, /* comes after FILE_SELECT_SET_DISPLAY */
     FILE_SELECT_LOAD_BG,
+
     FILE_SELECT_LOAD_MAPS = 8,
     FILE_SELECT_SET_DISPLAY,
     FILE_SELECT_WAIT_UNPACK,
     FILE_SELECT_FADE_IN,
     FILE_SELECT_WAIT_FADE_IN,
+
     FILE_SELECT_CHOOSE,
     FILE_SELECT_WRITE,
     FILE_SELECT_FAILED,
+
     FILE_SELECT_FADE_OUT = 19,
     FILE_SELECT_CLOSE
 };
 
 /* The slot chosen to copy to, and the sprite of a bro in it */
-#define COPY_TARGET(obj) ((obj)->freeSlots[(obj)->choice - 1])
+#define COPY_TARGET(obj)           ((obj)->freeSlots[(obj)->choice - 1])
 #define COPY_TARGET_HERO(obj, bro) ((obj)->heroSprites[COPY_TARGET(obj) * 2 + (bro)])
 
 /* The cursor of the file select screen: on a slot, on a row of its menu, on an answer (1: yes, 0: no) */
@@ -76,11 +79,13 @@ enum FileSelectState
         (obj)->cursor->x = (n) * 32 + 32; \
         (obj)->cursor->y = 22;            \
     }
+
 #define CURSOR_TO_ROW(obj)                             \
     {                                                  \
         (obj)->cursor->x = 34;                         \
         (obj)->cursor->y = ((obj)->row - 1) * 12 + 40; \
     }
+
 #define CURSOR_TO_ANSWER(obj, yes)          \
     {                                       \
         (obj)->cursor->x = 46;              \
@@ -91,6 +96,10 @@ extern const u8 gFileSelectClass[];
 extern const u8 gHeapTagFileSelectDraw[];
 extern const u8 gHeapTagFileSelectFader[];
 
+/* ==========================================================================
+ * The task and its input
+ * ========================================================================== */
+
 /* Opens the file select screen; it fades in from fadeColor. The keys repeat faster while it is open. */
 struct FileSelect *file_select_create(struct FileSelect *obj, u8 prio, const u8 *tag, u16 flags)
 {
@@ -100,20 +109,25 @@ struct FileSelect *file_select_create(struct FileSelect *obj, u8 prio, const u8 
     obj->task.vtable = gFileSelectClass;
     obj->fadeColor = flags;
     obj->keys = &gSys.keys[1];
+
     obj->savedKeyDelay = gSys.keys[1].delay;
     obj->savedKeyInterval = obj->keys->interval;
     obj->keys->delay = 10;
     obj->keys->interval = 8;
+
     obj->drawTask = NEW(file_select_draw_task_create(
         heap_new(sizeof(struct Task), 0, gHeapTagFileSelectDraw, 0), 8, gHeapTagFileSelectDraw));
+
     fader = obj->fader = NEW(palette_fader_init(
         heap_new(sizeof(struct PaletteFader), 0, gHeapTagFileSelectFader, 1), 8, gHeapTagFileSelectFader, 8));
     obj->drawTask->parent = &obj->task;
     fader->task.parent = &obj->task;
+
     frame_update();
     gSys.oamSwap = 1;
     gSys.cpuCopy = 1;
     REG_BUF_DISPCNT = 0;
+
     return obj;
 }
 
@@ -128,8 +142,10 @@ void file_select_destroy(struct FileSelect *screen, u32 flags)
     gSys.oamSwap = 0;
     gSys.oamBank = 0;
     gSys.cpuCopy = 0;
+
     if (screen->script != NULL)
         menu_script_destroy(screen->script, 3);
+
     sprites_free();
     if (screen->textMap != NULL)
         heap_delete_array(screen->textMap);
@@ -164,41 +180,50 @@ void file_select_update(struct FileSelect *obj)
         obj->timer = 0;
         obj->redraw = 0;
         obj->step = 0;
+
         obj->slotsUsed = obj->save->slotsUsed;
         file_select_load_infos(obj);
+
         obj->textMap = NEW(heap_new_array(BG_MAP_SIZE, 1, gHeapTagFileSelectMap, 1));
+
         obj->task.state = FILE_SELECT_UNPACK_TILES;
         break;
+
     case FILE_SELECT_UNPACK_TILES:
-    {
+
         gUnpackTask = NULL;
         gSys.palMask = 0;
         obj->packed = menu_gfx_get(MENU_GFX_SAVE_SPRITES, NULL);
         obj->objTilesSize = read_packed_length(obj->packed);
         obj->unpacked = heap_alloc_block(1, obj->objTilesSize, gHeapTagFileSelectGfx);
         gRamDecompressRoutine(obj->packed, obj->unpacked);
+
         obj->task.state = FILE_SELECT_LOAD_TILES;
         break;
-    }
+
     case FILE_SELECT_LOAD_TILES:
         label_tiles_unpack(obj->unpacked);
         CpuCopy32(obj->unpacked, OBJ_TILES(32), obj->objTilesSize);
         heap_free(obj->unpacked);
         obj->task.state = FILE_SELECT_INIT_SPRITES;
         break;
+
     case FILE_SELECT_INIT_SPRITES:
         sprites_init(obj->objTilesSize + 32 * TILE_SIZE_4BPP, 0, 0, 0);
         sprite_load_tiles(5, SPRITE_SAVE_MENU, -1, 1);
         obj->task.state = FILE_SELECT_MAKE_SPRITES;
         break;
+
     case FILE_SELECT_MAKE_SPRITES:
         file_select_make_sprites(obj);
         if (obj->step == 0)
             obj->task.state = FILE_SELECT_LOAD_BG;
         break;
+
     case FILE_SELECT_LOAD_BG:
-    {
+
         obj->vramEnd = 0;
+
         REG_BUF_BG0VOFS = 0;
         REG_BUF_BG0HOFS = 0;
         REG_BUF_BG1HOFS = 0;
@@ -206,6 +231,7 @@ void file_select_update(struct FileSelect *obj)
         REG_BUF_BG2HOFS = REG_BUF_BG2VOFS = 0;
         REG_BUF_BG3VOFS = 0;
         REG_BUF_BG3HOFS = 0;
+
         obj->packed = menu_gfx_get(MENU_GFX_SAVE_BG, NULL);
         MEM_FILL(0, (void *)(obj->vramEnd + VRAM), 2 * BG_CHAR_SIZE);
         obj->bgSize = unpack_to(obj->packed, (void *)(obj->vramEnd + VRAM), 0);
@@ -213,39 +239,49 @@ void file_select_update(struct FileSelect *obj)
         unpack_to(obj->packed, (void *)(obj->vramEnd + VRAM + MENU_LANG_TILES), 0);
         obj->vramEnd += obj->bgSize;
         VRAM_END_ROUND_UP(obj);
+
         obj->task.state = FILE_SELECT_LOAD_MAPS;
         break;
-    }
+
     case FILE_SELECT_LOAD_MAPS:
         LOAD_TILE_MAP(obj, obj->frameMap, MENU_GFX_SAVE_FRAME_MAP);
         LOAD_TILE_MAP(obj, obj->slotMap, MENU_GFX_SAVE_SLOT_MAP);
         LOAD_TILE_MAP(obj, obj->slotMapArea113, MENU_GFX_SAVE_SLOT_MAP);
         fill_tile_rect((u16 *)(obj->slotMapArea113 + VRAM), 168, 64, 5, 7, 0, 0);
+
         obj->task.state = FILE_SELECT_SET_DISPLAY;
         break;
+
     case FILE_SELECT_SET_DISPLAY:
-    {
+
         if (gSys.gbPlayer == 0)
             obj->packed = menu_gfx_get(MENU_GFX_SAVE_PALETTES, &obj->bgSize);
         else
             obj->packed = menu_gfx_get(MENU_GFX_SAVE_PALETTES_GBPLAYER, &obj->bgSize);
+
         CpuCopy32(obj->packed, BG_PALETTE(0), obj->bgSize);
         gSys.bgPalDirty = ALL_PALETTES;
         REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(26);
         REG_BUF_BG3CNT = SLOT_MAP_BGCNT(obj->frameMap);
         REG_BUF_BG2CNT = SLOT_MAP_BGCNT(obj->slotMap);
+
         if (!(obj->slotsUsed & 1))
+        {
             obj->dispcnt = DISPLAY_SLOT_MAP;
+        }
         else if (obj->area113Slots & 1)
         {
             REG_BUF_BG2CNT = SLOT_MAP_BGCNT(obj->slotMapArea113);
             obj->dispcnt = DISPLAY_SLOT_MAP;
         }
         else
+        {
             obj->dispcnt = DISPLAY_BROS;
+        }
+
         obj->task.state = FILE_SELECT_MAKE_TEXT;
         break;
-    }
+
     case FILE_SELECT_MAKE_TEXT:
         if (obj->step == 0)
         {
@@ -253,6 +289,7 @@ void file_select_update(struct FileSelect *obj)
             obj->step = 1;
             break;
         }
+
         obj->script =
             NEW(menu_script_init(heap_new(sizeof(struct MenuScript), 0, gHeapTagFileSelectScript, 0), 7,
                                  gHeapTagFileSelectScript));
@@ -262,30 +299,37 @@ void file_select_update(struct FileSelect *obj)
                                               obj->textMap, 0, 896 * TILE_SIZE_4BPP, 15, 1);
         obj->redraw = SAVE_ALLOC_TEXT;
         file_select_draw_text(obj);
+
         obj->step = 0;
         obj->task.state = FILE_SELECT_WAIT_UNPACK;
         break;
+
     case FILE_SELECT_WAIT_UNPACK:
         if (gUnpackQueueCount != 0)
             break;
+
         obj->task.state = FILE_SELECT_FADE_IN;
         obj->redraw = SAVE_REDRAW_TEXT;
         break;
+
     case FILE_SELECT_FADE_IN:
         if (obj->fading != 1)
             file_select_fade_in(obj);
         obj->task.state = FILE_SELECT_WAIT_FADE_IN;
         break;
+
     case FILE_SELECT_WAIT_FADE_IN:
         if (file_select_fading(obj))
             break;
         obj->task.state = FILE_SELECT_CHOOSE;
         break;
+
     case FILE_SELECT_CHOOSE:
         if (obj->action != SAVE_ACTION_NONE)
         {
             if (obj->timer == 0)
                 gSys.soundOn = 1;
+
             if (++obj->timer > 20)
             {
                 music_resume_players(obj->songMask, obj->songs, FULL_VOLUME);
@@ -293,12 +337,14 @@ void file_select_update(struct FileSelect *obj)
                 obj->timer = 0;
             }
         }
+
         result = file_select_input(obj);
         if (result == 1)
             obj->task.state = FILE_SELECT_WRITE;
         else if (result == 2)
             obj->task.state = FILE_SELECT_FADE_OUT;
         break;
+
     case FILE_SELECT_WRITE:
         if (obj->timer == TIMER_WRITES)
         {
@@ -310,35 +356,43 @@ void file_select_update(struct FileSelect *obj)
                     for (i = 0; i < 2; i++)
                         sprite_delete(obj->heroSprites[obj->slot * 2 + i]);
                 }
+
                 if (obj->action == SAVE_ACTION_COPY)
                 {
                     CUR_SAVE_SLOT = COPY_TARGET(obj);
                     obj->slot = COPY_TARGET(obj);
                     save_slot_update(SAVE_SLOT_ERASE);
                 }
+
                 CUR_SAVE_SLOT = 0;
                 obj->slotsUsed = obj->save->slotsUsed;
                 obj->save->slots[obj->slot].index = SAVE_SLOT_BROKEN;
+
                 obj->row = SAVE_ROW_SLOTS;
                 obj->choice = 0;
                 obj->redraw = SAVE_REDRAW_TEXT;
                 file_select_load_infos(obj);
                 obj->dispcnt = DISPLAY_SLOT_MAP;
                 REG_BUF_DISPCNT = DISPLAY_SLOT_MAP;
+
                 sound_driver_init();
                 gSys.maySleep = 1;
                 gSys.resetCombo = 1;
                 obj->action = SAVE_ACTION_NONE;
                 obj->timer = 0;
+
                 obj->task.state = FILE_SELECT_FAILED;
                 break;
             }
+
             if (obj->nextBlock != SAVE_SLOT_FIRST_BLOCK(CUR_SAVE_SLOT + 1))
                 break;
+
             if (obj->action == SAVE_ACTION_ERASE)
             {
                 for (i = 0; i < 2; i++)
                     sprite_delete(obj->heroSprites[obj->slot * 2 + i]);
+
                 CUR_SAVE_SLOT = 0;
                 obj->slotsUsed = obj->save->slotsUsed;
                 obj->row = SAVE_ROW_SLOTS;
@@ -347,9 +401,11 @@ void file_select_update(struct FileSelect *obj)
                 CURSOR_TO_TAB(obj, obj->slot);
                 obj->redraw = SAVE_REDRAW_TEXT;
                 file_select_load_infos(obj);
+
                 REG_BUF_BG2CNT = SLOT_MAP_BGCNT(obj->slotMap);
                 obj->dispcnt = DISPLAY_SLOT_MAP;
                 REG_BUF_DISPCNT = DISPLAY_SLOT_MAP;
+
                 sound_driver_init();
                 gSys.maySleep = 1;
                 gSys.resetCombo = 1;
@@ -359,6 +415,7 @@ void file_select_update(struct FileSelect *obj)
             else if (obj->action == SAVE_ACTION_COPY)
             {
                 CpuCopy32(&obj->infos[obj->slot], &obj->infos[COPY_TARGET(obj)], sizeof(obj->infos[0]));
+
                 for (i = 0; i < 2; i++)
                 {
                     if (obj->infos[COPY_TARGET(obj)].sprites[i].spriteId != 0 &&
@@ -377,18 +434,22 @@ void file_select_update(struct FileSelect *obj)
                         COPY_TARGET_HERO(obj, i)->x = HERO_SPRITE_X(i);
                         COPY_TARGET_HERO(obj, i)->y = HERO_SPRITE_Y_HIDDEN;
                     }
+
                     COPY_TARGET_HERO(obj, i)->depth = MENU_SPRITE_DEPTH;
                     SPRITE_SET_PRIORITIES(COPY_TARGET_HERO(obj, i), 3);
                     SPRITE_PLAIN(COPY_TARGET_HERO(obj, i));
                 }
+
                 CUR_SAVE_SLOT = 0;
                 obj->slotsUsed = obj->save->slotsUsed;
                 obj->row = SAVE_ROW_SLOTS;
                 obj->choice = 0;
+
                 sprite_turn_on(obj->cursor);
                 CURSOR_TO_TAB(obj, obj->slot);
                 obj->redraw = SAVE_REDRAW_TEXT;
                 file_select_load_infos(obj);
+
                 sound_driver_init();
                 gSys.maySleep = 1;
                 gSys.resetCombo = 1;
@@ -396,10 +457,14 @@ void file_select_update(struct FileSelect *obj)
                 obj->timer = 0;
             }
             else
+            {
                 break;
+            }
+
             obj->task.state = FILE_SELECT_CHOOSE;
             break;
         }
+
         if (++obj->timer > 42)
         {
             if (obj->action == SAVE_ACTION_ERASE)
@@ -420,9 +485,11 @@ void file_select_update(struct FileSelect *obj)
                 obj->nextBlock = 0;
                 sound_dma_reset();
             }
+
             gSys.soundOn = 0;
         }
         break;
+
     case FILE_SELECT_FAILED:
         if (obj->action == SAVE_ACTION_NONE)
         {
@@ -430,30 +497,39 @@ void file_select_update(struct FileSelect *obj)
             gSys.soundOn = 1;
         }
         else if (obj->timer == 20)
+        {
             music_resume_players(obj->songMask, obj->songs, FULL_VOLUME);
+        }
+
         if (++obj->timer <= 180)
             break;
         if (!(obj->keys->pressed & (A_BUTTON | B_BUTTON)))
             break;
+
         obj->nextBlock = 0;
         obj->timer = 0;
         obj->action = SAVE_ACTION_NONE;
         obj->redraw = SAVE_REDRAW_TEXT;
         sprite_turn_on(obj->cursor);
         CURSOR_TO_TAB(obj, obj->slot);
+
         obj->task.state = FILE_SELECT_CHOOSE;
         break;
+
     case FILE_SELECT_FADE_OUT:
         if (obj->action != SAVE_ACTION_NONE)
             file_select_fade_out(obj, FADE_WHITE);
         else
             file_select_fade_out(obj, 0);
+
         obj->task.state = FILE_SELECT_CLOSE;
         break;
+
     case FILE_SELECT_CLOSE:
-    {
+
         if (file_select_fading(obj))
             break;
+
         MEM_FILL(0, obj->boxTiles, TEXT_BOX_SIZE);
         tile_heap_free(obj->tileHeap, (u32)(obj->boxTiles - TEXT_VRAM_BASE(obj)));
         MEM_FILL(0, obj->textMap, BG_MAP_SIZE);
@@ -463,6 +539,7 @@ void file_select_update(struct FileSelect *obj)
         obj->keys->interval = obj->savedKeyInterval;
         text_system_close();
         gUnpackTask = unpack_queue_run;
+
         if (obj->action != SAVE_ACTION_NONE)
         {
             if (obj != NULL)
@@ -472,28 +549,31 @@ void file_select_update(struct FileSelect *obj)
                        gHeapTagFileSelectTitle, TITLE_AT_ENTRY(TITLE_MENU_PLAY));
             break;
         }
+
         if ((obj->slotsUsed >> obj->slot) & 1)
         {
             CUR_SAVE_SLOT = obj->slot;
             gSaveSlotCtl.bits.fromSave = 1;
             if (obj != NULL)
                 file_select_destroy(obj, 3);
+
             save_slot_load_vars();
             party_load();
             start_play_time(obj->save->slots[CUR_SAVE_SLOT].data.playTime);
             field_start(1);
             break;
         }
+
         CUR_SAVE_SLOT = obj->slot;
         gSaveSlotCtl.bits.fromSave = 0;
         DmaFill32(3, 0, &obj->save->slots[obj->slot].data, sizeof(struct SaveData));
         if (obj != NULL)
             file_select_destroy(obj, 3);
+
         party_load();
         party_init();
         field_start(0);
         break;
-    }
     }
 }
 
@@ -535,8 +615,10 @@ u8 file_select_input(struct FileSelect *obj)
                 sprite_turn_on(obj->cursor);
             }
         }
+
         return 0;
     }
+
     if (obj->step != 0)
     {
         if (((obj->slotsUsed >> obj->slot) & 1) == 0)
@@ -550,7 +632,10 @@ u8 file_select_input(struct FileSelect *obj)
             obj->dispcnt = DISPLAY_SLOT_MAP;
         }
         else
+        {
             obj->dispcnt = DISPLAY_BROS;
+        }
+
         REG_BUF_DISPCNT = obj->dispcnt;
         obj->redraw = SAVE_REDRAW_TEXT;
         obj->step = 0;
@@ -591,6 +676,7 @@ u8 file_select_input(struct FileSelect *obj)
                         obj->timer = 0;
                         play_sound(SE_MENU_CONFIRM, -1);
                         sprite_turn_off(obj->cursor);
+
                         sys = &gSys;
                         sys->maySleep = 0;
                         sys->resetCombo = 0;
@@ -612,6 +698,7 @@ u8 file_select_input(struct FileSelect *obj)
                     obj->timer = 0;
                     play_sound(SE_MENU_CONFIRM, -1);
                     sprite_turn_off(obj->cursor);
+
                     sys = &gSys;
                     sys->maySleep = 0;
                     sys->resetCombo = 0;
@@ -626,6 +713,7 @@ u8 file_select_input(struct FileSelect *obj)
                 case SAVE_ROW_PLAY - 1:
                     play_sound(SE_MENU_CONFIRM, -1);
                     return 2;
+
                 case SAVE_ROW_COPY - 1:
                     if (obj->freeCount == 0)
                     {
@@ -638,14 +726,17 @@ u8 file_select_input(struct FileSelect *obj)
                         *choice = 1;
                         CURSOR_TO_TAB(obj, obj->freeSlots[rowVal - 2]); /* [0] */
                     }
+
                     obj->redraw = SAVE_REDRAW_TEXT;
                     break;
+
                 case SAVE_ROW_ERASE - 1:
                     play_sound(SE_MENU_CONFIRM, -1);
                     obj->redraw = SAVE_REDRAW_TEXT;
                     *choice = SAVE_ASK_ERASE;
                     CURSOR_TO_ANSWER(obj, 0);
                     break;
+
                 case SAVE_ROW_BACK - 1:
                     play_sound(SE_MENU_BACK, -1);
                     CURSOR_TO_TAB(obj, obj->slot);
@@ -668,6 +759,7 @@ u8 file_select_input(struct FileSelect *obj)
         if (obj->row != SAVE_ROW_SLOTS)
         {
             play_sound(SE_MENU_BACK, -1);
+
             if (obj->choice != 0)
             {
                 obj->choice = 0;
@@ -678,6 +770,7 @@ u8 file_select_input(struct FileSelect *obj)
                 obj->row = SAVE_ROW_SLOTS;
                 CURSOR_TO_TAB(obj, obj->slot);
             }
+
             obj->redraw = SAVE_REDRAW_TEXT;
         }
         else
@@ -692,6 +785,7 @@ u8 file_select_input(struct FileSelect *obj)
         choice2 = &obj->choice;
         selecting = *choice2 & (SAVE_ASK_ERASE | SAVE_ASK_ERASE_AGAIN);
         sel = choice2;
+
         if (selecting != 0)
         {
             if ((obj->keys->pressed & DPAD_DOWN) != 0)
@@ -700,6 +794,7 @@ u8 file_select_input(struct FileSelect *obj)
                     *choice2 &= ~SAVE_ANSWER;
                 else
                     *choice2 = (*choice2 & ~SAVE_ANSWER) + 1;
+
                 play_sound(SE_MENU_MOVE, -1);
                 CURSOR_TO_ANSWER(obj, *sel & SAVE_ANSWER);
             }
@@ -709,6 +804,7 @@ u8 file_select_input(struct FileSelect *obj)
                     *choice2 &= ~SAVE_ANSWER;
                 else
                     *choice2 = (*choice2 & ~SAVE_ANSWER) + 1;
+
                 play_sound(SE_MENU_MOVE, -1);
                 CURSOR_TO_ANSWER(obj, *sel & SAVE_ANSWER);
             }
@@ -718,11 +814,13 @@ u8 file_select_input(struct FileSelect *obj)
             if (obj->row == SAVE_ROW_SLOTS)
             {
                 play_sound(SE_MENU_MOVE, -1);
+
                 if (((obj->slotsUsed >> obj->slot) & 1) != 0)
                 {
                     obj->heroSprites[obj->slot * 2]->y = HERO_SPRITE_Y_HIDDEN;
                     obj->heroSprites[obj->slot * 2 + 1]->y = HERO_SPRITE_Y_HIDDEN;
                 }
+
                 if (--obj->slot < 0)
                     obj->slot = 2;
                 if (((obj->slotsUsed >> obj->slot) & 1) != 0)
@@ -730,6 +828,7 @@ u8 file_select_input(struct FileSelect *obj)
                     obj->heroSprites[obj->slot * 2]->y = HERO_SPRITE_Y;
                     obj->heroSprites[obj->slot * 2 + 1]->y = HERO_SPRITE_Y;
                 }
+
                 CURSOR_TO_TAB(obj, obj->slot);
                 obj->step = 1;
             }
@@ -747,11 +846,13 @@ u8 file_select_input(struct FileSelect *obj)
             if (obj->row == SAVE_ROW_SLOTS)
             {
                 play_sound(SE_MENU_MOVE, -1);
+
                 if (((obj->slotsUsed >> obj->slot) & 1) != 0)
                 {
                     obj->heroSprites[obj->slot * 2]->y = HERO_SPRITE_Y_HIDDEN;
                     obj->heroSprites[obj->slot * 2 + 1]->y = HERO_SPRITE_Y_HIDDEN;
                 }
+
                 if (++obj->slot > 2)
                     obj->slot = 0;
                 if (((obj->slotsUsed >> obj->slot) & 1) != 0)
@@ -762,6 +863,7 @@ u8 file_select_input(struct FileSelect *obj)
                         obj->heroSprites[obj->slot * 2 + 1]->y = HERO_SPRITE_Y;
                     }
                 }
+
                 CURSOR_TO_TAB(obj, obj->slot);
                 obj->step = 1;
             }
@@ -779,15 +881,21 @@ u8 file_select_input(struct FileSelect *obj)
             if (obj->row != SAVE_ROW_SLOTS && *choice2 == 0)
             {
                 play_sound(SE_MENU_MOVE, -1);
+
                 if (((obj->slotsUsed >> obj->slot) & 1) != 0)
                 {
                     if (--obj->row <= SAVE_ROW_SLOTS)
                         obj->row = SAVE_ROW_BACK;
                 }
                 else if (obj->row == SAVE_ROW_PLAY)
+                {
                     obj->row = SAVE_ROW_BACK;
+                }
                 else
+                {
                     obj->row = SAVE_ROW_PLAY;
+                }
+
                 CURSOR_TO_ROW(obj);
             }
         }
@@ -796,21 +904,32 @@ u8 file_select_input(struct FileSelect *obj)
             if (obj->row != SAVE_ROW_SLOTS && *choice2 == 0)
             {
                 play_sound(SE_MENU_MOVE, -1);
+
                 if (((obj->slotsUsed >> obj->slot) & 1) != 0)
                 {
                     if (++obj->row > SAVE_ROW_BACK)
                         obj->row = SAVE_ROW_PLAY;
                 }
                 else if (obj->row == SAVE_ROW_BACK)
+                {
                     obj->row = SAVE_ROW_PLAY;
+                }
                 else
+                {
                     obj->row = SAVE_ROW_BACK;
+                }
+
                 CURSOR_TO_ROW(obj);
             }
         }
     }
+
     return 0;
 }
+
+/* ==========================================================================
+ * Drawing
+ * ========================================================================== */
 
 /* Makes the sprites in three steps: the cursor, the cover (one part per frame), the bros of the slots. */
 void file_select_make_sprites(struct FileSelect *obj)
@@ -821,6 +940,7 @@ void file_select_make_sprites(struct FileSelect *obj)
 
     coverX = gFileSelectCoverX;
     coverY = gFileSelectCoverY;
+
     if (obj->step == 0)
     {
         obj_palettes_load(5, PALETTES_SAVE_MENU, 0, 0, 0, &obj->palMask, -1);
@@ -831,6 +951,7 @@ void file_select_make_sprites(struct FileSelect *obj)
         obj->cursor->depth = MENU_SPRITE_DEPTH;
         SPRITE_SET_PRIORITIES(obj->cursor, 0);
         SPRITE_PLAIN(obj->cursor);
+
         obj->step = 1;
     }
     else if (obj->step == 1)
@@ -867,10 +988,13 @@ void file_select_make_sprites(struct FileSelect *obj)
                                          (i != 0) ? HERO_SPRITE_Y_HIDDEN : HERO_SPRITE_Y, 3);
                     }
                     else
+                    {
                         obj->heroSprites[i * 2 + k] = NULL;
+                    }
                 }
             }
         }
+
         sprites_step_anims();
         sprites_draw();
         SORT_OAM_NODES();
@@ -879,8 +1003,8 @@ void file_select_make_sprites(struct FileSelect *obj)
     }
 }
 
-/* Draws the selected slot's coins, play time and bros' faces, and the tabs of the three slots; the selected one is
- * higher. */
+/* Draws the selected slot's coins, play time and bros' faces, and the tabs of the three slots; the selected
+ * one is higher. */
 u16 *file_select_draw_tabs(struct FileSelect *obj, u16 *oam)
 {
     u32 rowY;
@@ -899,6 +1023,7 @@ u16 *file_select_draw_tabs(struct FileSelect *obj, u16 *oam)
         rowY = 13;
         tile = 82;
         shape = OAM_SHAPE_WIDE;
+
         if (obj->slot == i)
         {
             y = 0;
@@ -906,6 +1031,7 @@ u16 *file_select_draw_tabs(struct FileSelect *obj, u16 *oam)
             tile = 66;
             shape = OAM_SHAPE_SQUARE;
         }
+
         if (((obj->slotsUsed >> i) & 1) == 0)
         {
             oam = draw_sprite(oam, i * 32 + 24, y, 0, shape, 2, tile + 32, 2, 3, 0, 0);
@@ -916,6 +1042,7 @@ u16 *file_select_draw_tabs(struct FileSelect *obj, u16 *oam)
             oam = draw_sprite(oam, i * 32 + 24, y, 0, shape, 2, (u16)(tile + 56), 2, 3, 0, 0);
         }
     }
+
     return oam;
 }
 
@@ -962,10 +1089,13 @@ void file_select_draw_text(struct FileSelect *obj)
 
             text_printer_setup(&obj->boxPrinter, obj->boxTiles, TEXT_BOX_WIDTH, 0, 0, 0, 0, 2, 9, 4);
             text_set_string(&obj->boxPrinter, 0, 11, tblB[SAVE_MENU_TEXT_FAILED]);
+
             /* BUG: the end is looked for in the other table */
             for (i = 0; tbl[SAVE_TEXT_COPYING][i] != 0 || tblB[SAVE_MENU_TEXT_FAILED][i - 1] == TEXT_COMMAND;
                  i++)
+            {
                 text_print_char(&obj->boxPrinter);
+            }
         }
         else
         {
@@ -992,8 +1122,10 @@ void file_select_draw_text(struct FileSelect *obj)
                 for (row = 0; row <= 3; row++)
                 {
                     if (((obj->slotsUsed >> obj->slot) & 1) != 0 || row == 0 || row == 3)
+                    {
                         draw_text(obj->boxTiles, TEXT_BOX_WIDTH, 0, row * 12 + 4, tbl[SAVE_TEXT_ROWS + row],
                                   TEXT_ON_BOX);
+                    }
                 }
             }
         }
@@ -1011,6 +1143,7 @@ void file_select_draw_text(struct FileSelect *obj)
         {
             AREA_NAME_PRINT(obj, room_area_name(obj->infos[obj->slot].area));
         }
+
         dma_copy_or_queue(obj->areaTiles, obj->areaTiles - TEXT_VRAM_BASE(obj), AREA_NAME_SIZE, 32,
                           DMA_NEXT_VBLANK);
     }
@@ -1018,6 +1151,7 @@ void file_select_draw_text(struct FileSelect *obj)
     {
         MEM_FILL(0, obj->boxTiles, TEXT_BOX_SIZE);
         tile_heap_free(obj->tileHeap, (u32)(obj->boxTiles - TEXT_VRAM_BASE(obj)));
+
         MEM_FILL(0, obj->areaTiles, AREA_NAME_SIZE);
         tile_heap_free(obj->tileHeap, (u32)(obj->areaTiles - TEXT_VRAM_BASE(obj)));
         MEM_FILL(0, obj->textMap, BG_MAP_SIZE);
@@ -1028,6 +1162,7 @@ void file_select_draw_text(struct FileSelect *obj)
         MEM_FILL(0, obj->boxTiles, TEXT_BOX_SIZE);
         fill_tile_rect(obj->textMap, 32, 32, TEXT_BOX_WIDTH, TEXT_BOX_HEIGHT,
                        vram_tile_index((u32)(obj->boxTiles - TEXT_VRAM_BASE(obj))) | TILEMAP_PALETTE(14), 1);
+
         obj->areaTiles = (u8 *)tile_heap_alloc(obj->tileHeap, AREA_NAME_SIZE) + TEXT_VRAM_BASE(obj);
         MEM_FILL(0, obj->areaTiles, AREA_NAME_SIZE);
         fill_tile_rect(obj->textMap, 32, 120, AREA_NAME_WIDTH, AREA_NAME_HEIGHT,
@@ -1045,6 +1180,7 @@ void file_select_load_infos(struct FileSelect *obj)
 
     obj->freeCount = 0;
     obj->area113Slots = 0;
+
     for (k = 0; k <= 2; k++)
     {
         s32 visible = (obj->slotsUsed >> k) & 1;
@@ -1056,6 +1192,7 @@ void file_select_load_infos(struct FileSelect *obj)
             (*count)++;
             CpuFill16(0, &obj->infos[k], sizeof(obj->infos[0]));
             obj->infos[k].minutes = 0;
+
             if (obj->save->slots[k].index == SAVE_SLOT_BROKEN)
                 obj->infos[k].area = NO_AREA;
         }
@@ -1082,6 +1219,7 @@ void file_select_draw(struct Task *task)
 
         if (menu->redraw != 0)
             file_select_draw_text(menu);
+
         usedSlots = menu->slotsUsed;
         slot = menu->slot;
         if ((usedSlots >> slot) & 1)
@@ -1089,6 +1227,7 @@ void file_select_draw(struct Task *task)
             oam = draw_file_levels(oam, menu->infos[slot].level[0], menu->infos[slot].level[1],
                                    menu->area113Slots & (1 << slot));
         }
+
         sprites_step_anims();
         sprites_draw();
         WRITE_OAM_NODES(oam);
@@ -1105,6 +1244,10 @@ struct Task *file_select_draw_task_create(struct Task *task, u8 prio, const u8 *
     return task;
 }
 
+/* ==========================================================================
+ * Fades and levels
+ * ========================================================================== */
+
 /* Whether the screen still fades in or out. */
 bool file_select_fading(struct FileSelect *screen)
 {
@@ -1113,6 +1256,7 @@ bool file_select_fading(struct FileSelect *screen)
         screen->fading = 0;
         return false;
     }
+
     return true;
 }
 
@@ -1145,6 +1289,10 @@ u16 *file_select_draw_levels(struct FileSelect *obj, u16 *oam)
                             obj->area113Slots & (1 << slot));
 }
 
+/* ==========================================================================
+ * Text, tiles and graphics
+ * ========================================================================== */
+
 /* Fills info with what the menus show of a save slot. */
 void save_slot_get_info(struct SaveSlotInfo *info, u8 slotIndex)
 {
@@ -1156,6 +1304,7 @@ void save_slot_get_info(struct SaveSlotInfo *info, u8 slotIndex)
     info->sprites[0] = *save->slots[slotIndex].data.party.sprites;
     info->sprites[1] = *(save->slots[slotIndex].data.party.sprites + 1);
     info->coins = save->slots[slotIndex].data.party.coins;
+
     t = UDIV(save->slots[slotIndex].data.playTime, 60 * 60 * 60);
     if (t > 99)
     {
@@ -1168,6 +1317,7 @@ void save_slot_get_info(struct SaveSlotInfo *info, u8 slotIndex)
         t = UDIV(save->slots[slotIndex].data.playTime, 60 * 60);
         info->minutes = UMOD(t, 60);
     }
+
     t = save->slots[slotIndex].data.room.leader;
     info->area = save->slots[slotIndex].data.room.bros[t].room;
     info->bros = (save->slots[slotIndex].data.room.together || save->slots[slotIndex].data.room.switching)
@@ -1175,8 +1325,8 @@ void save_slot_get_info(struct SaveSlotInfo *info, u8 slotIndex)
                      : save->slots[slotIndex].data.room.leader;
 }
 
-/* Draws a text in one line at (x, y) of the tiles at base, as far as it fits into maxTiles tiles. TEXT_COMMAND is
- * skipped, 0xFE takes the next character from font 1, if there is one. */
+/* Draws a text in one line at (x, y) of the tiles at base, as far as it fits into maxTiles tiles.
+ * TEXT_COMMAND is skipped, 0xFE takes the next character from font 1, if there is one. */
 void draw_text_line(u8 *base, u8 maxTiles, u16 x, u16 y, u8 *text, u8 palette)
 {
     u32 **fonts;
@@ -1192,21 +1342,27 @@ void draw_text_line(u8 *base, u8 maxTiles, u16 x, u16 y, u8 *text, u8 palette)
     {
         if (x + 8 > maxTiles * 8)
             break;
+
         do
         {
             ch = *text++;
         } while (ch == TEXT_COMMAND);
+
         fontIdx = GLYPH_SET(ch);
         if (fontIdx == GLYPH_SET_NONE)
             break;
+
         if (fontIdx > 1)
+        {
             fontIdx = 0;
+        }
         else
         {
             if (fonts[fontIdx] == NULL)
                 continue;
             ch = *text++;
         }
+
         text_draw_glyph((u32 *)base, maxTiles, x, y, fonts[fontIdx], ch, palette, 0);
         nextX = x + 1;
         x = nextX + glyph_width(fonts, fontIdx, ch);
@@ -1243,6 +1399,7 @@ void fill_tile_rect(u16 *map, s32 x, s32 y, s32 width, s32 height, u16 firstTile
 u32 vram_tile_index(u32 addr)
 {
     u32 charBase = (REG_BUF_BG0CNT & 0xC) << 12;
+
     return ((addr - charBase) << 17) >> 22;
 }
 
@@ -1265,6 +1422,7 @@ s32 unpack_to(const u8 *src, void *dst, u32 direct)
         CpuCopy32(unpacked, dst, size);
         heap_free(unpacked);
     }
+
     return size;
 }
 
@@ -1282,5 +1440,6 @@ const u8 *menu_gfx_get(u32 idx, u32 *len_out)
 
         *len_out = *(u32 *)(ends + off) + base - entry;
     }
+
     return entry;
 }

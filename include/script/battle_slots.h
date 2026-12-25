@@ -37,11 +37,13 @@ enum SlotField
     SLOT_FIELD_FULL_POW,
     SLOT_FIELD_FULL_SPEED,
     SLOT_FIELD_MAX_BP,
+
     /* what the actor has now */
     SLOT_FIELD_HP,
     SLOT_FIELD_POW, /* bros only */
     SLOT_FIELD_SPEED,
     SLOT_FIELD_BP, /* bros only */
+
     SLOT_FIELD_NONE = 14,
     SLOT_FIELD_DEFENSE,
     SLOT_FIELD_STACHE,
@@ -49,6 +51,7 @@ enum SlotField
     SLOT_FIELD_WORK_0, /* the first three words of the attack's own values */
     SLOT_FIELD_WORK_1,
     SLOT_FIELD_WORK_2,
+
     SLOT_FIELD_LEVEL,
     SLOT_FIELD_EXP,
     SLOT_FIELD_COINS,
@@ -112,6 +115,7 @@ static inline bool emote_countdown_inline(struct Emotes *table, u8 idx)
 
     if (entry->inUse == 0)
         return false;
+
     if (entry->lifetime != 0)
     {
         left = --entry->lifetime;
@@ -124,6 +128,7 @@ static inline bool emote_countdown_inline(struct Emotes *table, u8 idx)
             return false;
         }
     }
+
     return true;
 }
 

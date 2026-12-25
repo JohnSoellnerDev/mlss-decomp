@@ -12,7 +12,7 @@ enum MbBowserState
     BOWSER_THROWN = 2, /* a hit from below or the POW block has thrown him up */
     BOWSER_REST = 3,
     BOWSER_BREATHE_FIRE = 4, /* at both ends of his way */
-    BOWSER_KICKED = 5 /* a player with a star has run into him */
+    BOWSER_KICKED = 5        /* a player with a star has run into him */
 };
 
 /* MbActor.state of his flame: index into gFlameStateTable */
@@ -26,7 +26,7 @@ enum MbFlameState
 enum MbBowserFrame
 {
     BOWSER_FRAME_NONE = 0,
-    BOWSER_FRAME_WALK = 1, /* to 4, and four more for the way to the right */
+    BOWSER_FRAME_WALK = 1,   /* to 4, and four more for the way to the right */
     BOWSER_FRAME_THROWN = 9, /* and one more for the right side */
     BOWSER_FRAME_COUNT = 11
 };
@@ -37,9 +37,9 @@ enum MbBowserFrame
 /* A sprite of a large actor, relative to its position */
 struct MbSpritePart
 {
-    u8 end : 3; /* SPRITE_PART_END after the last one */
+    u8 end   : 3; /* SPRITE_PART_END after the last one */
     u8 hFlip : 1;
-    u8 size : 2;
+    u8 size  : 2;
     u8 shape : 2;
     u8 y;
     s8 x;
@@ -63,16 +63,19 @@ void mb_bowser_hop(struct MbActor *actor, u8 cell);
 void mb_bowser_on_bump(struct MbActor *actor);
 void mb_bowser_on_pow(struct MbActor *actor);
 void mb_bowser_land(struct MbActor *actor);
+
 void mb_bowser_setup(struct MbActor *actor);
 void mb_bowser_walk(struct MbActor *actor);
 void mb_bowser_thrown(struct MbActor *actor);
 void mb_bowser_rest(struct MbActor *actor);
+
 void mb_bowser_breathe_fire(struct MbActor *actor);
 void mb_bowser_kicked(struct MbActor *actor);
 void mb_bowser_animate_walk(struct MbActor *actor);
 void mb_bowser_animate_kicked(struct MbActor *actor);
 void mb_bowser_draw(struct MbActor *actor);
 void mb_bowser_update(struct MbActor *actor);
+
 void mb_flame_setup(struct MbActor *actor);
 void mb_flame_burn(struct MbActor *actor);
 void mb_flame_draw(struct MbActor *actor);

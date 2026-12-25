@@ -13,11 +13,13 @@ enum MbLinkPhase
     LINK_PHASE_WAIT_FOR_CABLE,
     LINK_PHASE_PARENT_BEGIN,
     LINK_PHASE_FIND_PLAYERS,
+
     /* consoles without the cartridge get the battle over the cable: */
     LINK_PHASE_BOOT_PRESS_START,
     LINK_PHASE_BOOT_OPTIONS,
     LINK_PHASE_BOOT_SEND,
     LINK_PHASE_BOOT_WAIT,
+
     /* the parent, when all have the cartridge: */
     LINK_PHASE_HANDSHAKE,
     LINK_PHASE_ASK_GAME_CODE,
@@ -28,6 +30,7 @@ enum MbLinkPhase
     LINK_PHASE_SEND_OPTIONS,
     LINK_PHASE_WAIT_FOR_START,
     LINK_PHASE_PARENT_LEAVE,
+
     /* the children: */
     LINK_PHASE_CHILD_WAIT,
     LINK_PHASE_CHILD_JOINED,
@@ -49,21 +52,21 @@ enum MbLinkRow
 #define HANDICAP_MAX 4
 
 /* Parameters behind the start of the program that goes over the cable (gBootProgram, copied to EWRAM) */
-#define BOOT_BATTLE_PROGRAM (*(const u8 **)0x020000C8)
+#define BOOT_BATTLE_PROGRAM     (*(const u8 **)0x020000C8)
 #define BOOT_BATTLE_PROGRAM_END (*(const void **)0x020000CC)
-#define BOOT_FLAGS (*(u8 *)0x020000D0)
-#define BOOT_OPTIONS (*(u16 *)0x020000D2)
-#define BOOT_OBJ_TILES_1 (*(const u8 **)0x020000D4)
-#define BOOT_OBJ_TILES_2 (*(const u8 **)0x020000D8)
-#define BOOT_BG_TILES (*(const u8 **)0x020000DC)
+#define BOOT_FLAGS              (*(u8 *)0x020000D0)
+#define BOOT_OPTIONS            (*(u16 *)0x020000D2)
+#define BOOT_OBJ_TILES_1        (*(const u8 **)0x020000D4)
+#define BOOT_OBJ_TILES_2        (*(const u8 **)0x020000D8)
+#define BOOT_BG_TILES           (*(const u8 **)0x020000DC)
 
 /* BOOT_FLAGS */
-#define BOOT_FLAG_PLAYERS 0x0F /* number of players; without cartridge that of the others (one less) */
+#define BOOT_FLAG_PLAYERS      0x0F /* number of players; without cartridge that of the others (one less) */
 #define BOOT_FLAG_NO_CARTRIDGE 0x10 /* the program came over the cable */
-#define BOOT_FLAG_BATTLE 0x20 /* enum MbGameKind */
+#define BOOT_FLAG_BATTLE       0x20 /* enum MbGameKind */
 
 /* BOOT_OPTIONS: the handicap of the last player is in bits 0 to 2, the others are above it */
-#define BOOT_OPTION_LEVEL_SHIFT 12
+#define BOOT_OPTION_LEVEL_SHIFT     12
 #define BOOT_OPTION_FIREBALLS_SHIFT 14
 
 typedef void MbLinkPhaseFn(void);
@@ -94,26 +97,31 @@ void mb_link_choose_battle_options(void);
 void mb_link_menu_init(void);
 void mb_link_check_cable(void);
 void mb_link_wait_for_cable(void);
+
 void mb_link_parent_begin(void);
 void mb_link_find_players(void);
 void mb_link_boot_press_start(void);
 void mb_link_boot_options(void);
 void mb_link_boot_send(void);
 void mb_link_boot_wait(void);
+
 u8 mb_link_parent_lost(void);
 void mb_link_parent_handshake(void);
 void mb_link_ask_game_code(void);
 void mb_link_check_game_code(void);
+
 void mb_link_press_start(void);
 void mb_link_choose_game_kind(void);
 void mb_link_choose_options(void);
 void mb_link_send_options(void);
 void mb_link_wait_for_start(void);
 void mb_link_parent_leave_menu(void);
+
 void mb_link_child_wait(void);
 void mb_link_child_joined(void);
 void mb_link_child_wait_for_start(void);
 void mb_link_child_leave_menu(void);
+
 void mb_link_error(void);
 void mb_link_leave(void);
 void mb_link_menu_step(void);

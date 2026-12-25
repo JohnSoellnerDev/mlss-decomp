@@ -29,7 +29,7 @@ static inline void bro_shift_slots(struct FieldObj *bro)
 extern const s16 gBoxOffsetTable[][32];
 
 #define TOOL_BOX_ENEMIES gBoxOffsetTable[tool * 2]
-#define TOOL_BOX_OBJS gBoxOffsetTable[tool * 2 + 1]
+#define TOOL_BOX_OBJS    gBoxOffsetTable[tool * 2 + 1]
 
 extern const u8 gDirFrontSides[];
 extern const u8 gDirRearSides[];
@@ -43,6 +43,7 @@ static inline s32 area_hits_obj(struct FieldObj *other, s32 left, s32 right, s32
 
     if (left >= (s32)(objLeft + width) || right <= objLeft)
         return 0;
+
     objFront = other->posY + other->boxOfsY;
     if (back <= objFront - other->boxDepth || front >= objFront)
         return 0;
@@ -66,6 +67,7 @@ static inline s32 area_hits_obj(struct FieldObj *other, s32 left, s32 right, s32
                 reachTop = PIXELS(24);    \
                 reachBottom = PIXELS(1);  \
                 break;                    \
+                                          \
             case 4:                       \
                 reachTop = PIXELS(16);    \
                 reachBottom = 0;          \
@@ -80,6 +82,7 @@ static inline s32 area_hits_obj(struct FieldObj *other, s32 left, s32 right, s32
                 reachTop = PIXELS(40);    \
                 reachBottom = PIXELS(16); \
                 break;                    \
+                                          \
             case 4:                       \
                 reachTop = PIXELS(16);    \
                 reachBottom = 0;          \
@@ -120,16 +123,19 @@ bool bro_tool_hits_obj(struct FieldObj *bro, u32 tool, struct FieldObj **list, u
 
     if (tool != TOOL_HAND && HAMMER_IS_UP(bro))
         return false;
+
     TOOL_REACH(bro->sprite->frame)
 
     enemyLeft = bro->posX + TOOL_BOX_ENEMIES[(dir = bro->dir) * 4];
     enemyRight = bro->posX + TOOL_BOX_ENEMIES[dir * 4 + 1];
     enemyBack = bro->posY + TOOL_BOX_ENEMIES[dir * 4 + 2];
     enemyFront = bro->posY + TOOL_BOX_ENEMIES[dir * 4 + 3];
+
     objLeft = bro->posX + TOOL_BOX_OBJS[dir * 4];
     objRight = bro->posX + TOOL_BOX_OBJS[dir * 4 + 1];
     objBack = bro->posY + TOOL_BOX_OBJS[dir * 4 + 2];
     objFront = bro->posY + TOOL_BOX_OBJS[dir * 4 + 3];
+
     broZ = OBJ_Z(bro);
     reachTop += broZ;
     reachBottom += broZ;
@@ -154,10 +160,14 @@ bool bro_tool_hits_obj(struct FieldObj *bro, u32 tool, struct FieldObj **list, u
                     {
                         if (bro->stoppedByObjs &
                             (tool == TOOL_HAMMER ? other->savedSolidToBros : other->solidToBros))
+                        {
                             bro->objSides |= gDirFrontSides[bro->dir];
+                        }
+
                         stopped = other->stoppedByBros;
                         if (stopped & bro->solidToObjs)
                             (*list)->objSides |= gDirRearSides[bro->dir];
+
                         if (bro->interacts)
                         {
                             u32 stops = bro->stoppedByObjs;
@@ -170,19 +180,23 @@ bool bro_tool_hits_obj(struct FieldObj *bro, u32 tool, struct FieldObj **list, u
                                 bro->u.bro.contactTool = tool;
                             }
                         }
+
                         if (tool == TOOL_HAMMER ? other->savedSolidToBros : other->solidToBros)
                             return true;
                     }
                 }
             }
+
             /* the second part of an enemy */
             if (other->type != FIELD_OBJ_ENEMY || other->u.enemy.body == NULL || !other->u.enemy.body->active)
                 break;
+
             other = other->u.enemy.body;
             if (++part > 1)
                 break;
         }
     }
+
     return false;
 }
 
@@ -204,8 +218,10 @@ bool bro_tool_hits_tile(struct FieldObj *bro, u32 tool)
 
     if (tool != TOOL_HAND && HAMMER_IS_UP(bro))
         return false;
+
     offsets = gProbeRows[tool][bro->dir];
     TOOL_REACH(sprite_frame(bro->sprite))
+
     reachTop += bro->posZ;
     reachBottom += bro->posZ;
     for (i = 0; i <= 8; i++)
@@ -215,6 +231,7 @@ bool bro_tool_hits_tile(struct FieldObj *bro, u32 tool)
 
         tile = TILE_QUERY(bro->map, x, y, &floor, &blockBottom, &blockTop, true,
                           (bool)(bro->stoppedByTiles != 0));
+
         if (reachBottom <= floor)
         {
             /* Byte-wide "flip then mask" test of the first layer bit: its 1 shares one hoisted register with
@@ -226,8 +243,11 @@ bool bro_tool_hits_tile(struct FieldObj *bro, u32 tool)
                  (!(tile->openTop & (bro->stoppedByTiles & 1)) ||
                   tile->floor + tile->height + tile->top != 0) &&
                  (tool != TOOL_HAMMER || tile->kind != TILE_KIND_HAMMER_PASSES || !(tile->layers & 2)))
+        {
             return true;
+        }
     }
+
     return false;
 }
 
@@ -263,7 +283,10 @@ void bro_scan_objs_above(struct FieldObj *bro, struct FieldObj **list, s32 count
                     overlapLeft = left;
                 }
                 else
+                {
                     overlapRight = left + width;
+                }
+
                 if (overlapRight - overlapLeft > 0)
                 {
                     s32 otherFront = other->posY + other->boxOfsY;
@@ -272,6 +295,7 @@ void bro_scan_objs_above(struct FieldObj *bro, struct FieldObj **list, s32 count
                         overlapY = front - (otherFront - otherDepth);
                     else
                         overlapY = otherFront - (front - depth);
+
                     if (overlapY > 0)
                     {
                         s32 above = OBJ_Z(other) - bro->posZ;
@@ -280,6 +304,7 @@ void bro_scan_objs_above(struct FieldObj *bro, struct FieldObj **list, s32 count
                         {
                             bro->u.bro.blockIndex = other->index;
                             found = other;
+
                             if (other->trigger > TRIGGER_TOUCHING)
                             {
                                 bro->u.bro.contactIndex = other->index;
@@ -290,9 +315,11 @@ void bro_scan_objs_above(struct FieldObj *bro, struct FieldObj **list, s32 count
                     }
                 }
             }
+
             /* the second part of an enemy */
             if (other->type != FIELD_OBJ_ENEMY)
                 break;
+
             other = other->u.enemy.body;
             if (other == NULL || !other->active)
                 break;
@@ -300,6 +327,7 @@ void bro_scan_objs_above(struct FieldObj *bro, struct FieldObj **list, s32 count
                 break;
         }
     }
+
     bro_shift_slots(bro);
     if (found != NULL && !found->allowsActions)
         bro->u.bro.button->blockReasons |= BLOCK_JUMP;

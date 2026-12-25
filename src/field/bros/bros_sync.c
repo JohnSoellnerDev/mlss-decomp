@@ -46,6 +46,7 @@ static inline void bros_update_buttons_u8(struct Room *room, u8 which)
         bro_restore_action_set(room->front);
         bro_update_button(room, room->front, 0, 0);
     }
+
     if (which > 1)
     {
         bro_restore_action_set(room->back);
@@ -72,10 +73,12 @@ void bros_start_sync(struct Room *room)
     room->timer = 0;
     room->maySwitch = 0;
     room->inAction = 1;
+
     room->front->state = OBJ_STATE_TURN_PLAY;
     bro_set_sprite(room->front, BRO_SPRITE_MARIO_GETS_ZAPPED);
     room->back->state = OBJ_STATE_TURN_PLAY;
     bro_set_sprite(room->back, BRO_SPRITE_LUIGI_HAND);
+
     room->pairMove = PAIR_MOVE_SYNC;
     play_sound(SOUND_THUNDER_CHARGE, -1);
 }
@@ -105,6 +108,7 @@ void bros_step_sync(struct Room *room)
                     speedY = gTileCodeOffsets[pad * 2 + 1];
                 }
             }
+
             room->front->speedX = room->back->speedX = speedX;
             room->front->speedY = room->back->speedY = speedY;
             if (speedX != 0 || speedY != 0)
@@ -129,6 +133,7 @@ void bros_step_sync(struct Room *room)
             room->front->u.bro.wasInZone = room->back->u.bro.wasInZone = 1;
         if (!BRO_CHECK_EXIT(room, room->front, room->front->action == BRO_SYNC_WALK, true, false))
             BRO_CHECK_EXIT(room, room->back, room->front->action == BRO_SYNC_WALK, true, false);
+
         { /* what stops one of them holds the other back as far; first the one who walks in front */
             struct FieldObj *first;
             struct FieldObj *second;
@@ -145,16 +150,20 @@ void bros_step_sync(struct Room *room)
                 first = room->front;
                 second = room->back;
             }
+
             x = first->posX;
             y = first->posY;
+
             bro_resolve_room_contacts(room, first);
             obj_check_move_end(first);
             obj_check_move_end(second);
             OBJ_CALL(first, stopAtTiles);
+
             second->posX -= x - first->posX;
             second->posY -= y - first->posY;
             x = second->posX;
             y = second->posY;
+
             bro_resolve_room_contacts(room, second);
             OBJ_CALL(second, stopAtTiles);
             if (second->action == BRO_SYNC_FOLLOW && HIT_TILE(second))
@@ -168,12 +177,15 @@ void bros_step_sync(struct Room *room)
                 first->posY -= y - second->posY;
             }
         }
+
         bro_settle_on_floor(room->front, room->entries, 0, 0);
         bro_settle_on_floor(room->back, room->entries, 0, 0);
         bro_mark_link(room, room->front);
         bro_mark_link(room, room->back);
     }
+
     change = SYNC_GOES_ON;
+
     switch (room->front->action)
     {
     case BRO_SYNC_FALL:
@@ -182,6 +194,7 @@ void bros_step_sync(struct Room *room)
         else if (room->back->action == BRO_SYNC_FOLLOW)
             bros_extend_trail(room);
         break;
+
     case BRO_SYNC_FOLLOW:
         if (room->front->jumpFrame >= 0)
         {
@@ -199,6 +212,7 @@ void bros_step_sync(struct Room *room)
         else if (room->front->action == BRO_SYNC_FOLLOW)
             bros_extend_trail(room);
         break;
+
     case BRO_SYNC_FOLLOW:
         if (room->back->jumpFrame >= 0)
         {
@@ -241,6 +255,7 @@ void bros_step_sync(struct Room *room)
                     }
                 }
             }
+
             if (room->fastMoves)
             {
                 change = SYNC_ENDS;
@@ -255,19 +270,23 @@ void bros_step_sync(struct Room *room)
                 change = SYNC_ENDS;
                 break;
             }
+
             sound_stop_song(SOUND_THUNDER_READY);
             BROS_SET_ACTION(room, BRO_SYNC_THROW);
             OBJ_CALL(room->back, syncFacing, 1);
             room->back->sprite->flags.mode = ANIM_HOLD_LAST;
             play_sound(SOUND_SYNC, -1);
             break;
+
         case BRO_SYNC_THROW:
             if (!room->back->sprite->flags.animDone)
                 break;
+
             room->back->state = OBJ_STATE_STILL;
             BROS_SET_ACTION(room, BRO_SYNC_FLAME);
             BRO_THROW_GLOW(room->back);
             break;
+
         case BRO_SYNC_FLAME:
         {
             struct FieldObj **entry;
@@ -277,36 +296,45 @@ void bros_step_sync(struct Room *room)
                 break;
             if (!room->back->u.bro.attached->flags.animDone)
                 break;
+
             room->back->u.bro.busy = room->front->u.bro.busy = 0;
             room->front->action = room->back->action = BRO_SYNC_STAND;
             bros_line_up(room, 0);
             room->front->state = OBJ_STATE_PLAY;
             room->back->state = OBJ_STATE_WALK;
+
             sprite_set_anim(room->back->u.bro.attached, GLOW_OUT, 0, NULL, 0);
             bro_set_sprite(room->front, BRO_SPRITE_MARIO_ZAPPED);
             bro_set_sprite(room->back, BRO_SPRITE_LUIGI_SYNC);
+
             room->timer = SYNC_FRAMES;
             room->back->u.bro.onTileCorners = bro_hits_tile(room->back);
             room->back->airborne = room->back->u.bro.onTileCorners;
+
             entry = &room->entries[2];
             for (i = 0; i < room->entryCount - 2; i++, entry++)
             {
                 if (bro_overlaps_obj(room->back, *entry))
                     break;
             }
+
             if (i == room->entryCount - 2)
                 room->back->u.bro.insideObj = 0;
             room->flying = 0;
             break;
         }
+
         case BRO_SYNC_STAND:
         case BRO_SYNC_WALK:
             if (room->phase <= ROOM_ENTER)
                 break;
+
             if (room_test_keys(room, KEYS_CHANGE_PLACES) || room_test_keys(room, KEYS_FRONT_BUTTON) ||
                 room_test_keys(room, KEYS_BACK_BUTTON) || room_test_keys(room, KEYS_FRONT_SWITCH) ||
                 room_test_keys(room, KEYS_BACK_SWITCH))
+            {
                 play_buzzer(room);
+            }
 
             if (room->front->jumpFrame >= 0)
             {
@@ -318,6 +346,7 @@ void bros_step_sync(struct Room *room)
                 room->front->action = BRO_SYNC_FOLLOW;
                 room->catchUp = 1;
             }
+
             if (room->back->jumpFrame >= 0)
             {
                 room->back->action = BRO_SYNC_FALL;
@@ -328,6 +357,7 @@ void bros_step_sync(struct Room *room)
                 {
                     BACK_BRO_PUT_ONTO_FRONT(room);
                 }
+
                 bros_line_up(room, 0);
                 room->back->action = BRO_SYNC_FOLLOW;
                 room->catchUp = 1;
@@ -335,11 +365,13 @@ void bros_step_sync(struct Room *room)
 
             if (room->back->zOffset == 0)
                 room->back->followsFloor = 1;
+
             if (room->back->u.bro.onTileCorners != 0u)
             {
                 room->back->u.bro.onTileCorners = bro_hits_tile(room->back);
                 room->back->airborne = room->back->u.bro.onTileCorners;
             }
+
             if (room->back->u.bro.insideObj)
             {
                 struct FieldObj **entry = &room->entries[2];
@@ -350,6 +382,7 @@ void bros_step_sync(struct Room *room)
                     if (bro_overlaps_obj(room->back, *entry))
                         break;
                 }
+
                 if (i == room->entryCount - 2)
                     room->back->u.bro.insideObj = 0;
             }
@@ -358,20 +391,24 @@ void bros_step_sync(struct Room *room)
             {
                 bro_set_sprite(room->back, BRO_SPRITE_LUIGI);
                 bro_set_sprite(room->front, BRO_SPRITE_MARIO);
+
                 room->back->state = OBJ_STATE_WALK;
                 room->front->state = OBJ_STATE_WALK;
+
                 sprite_delist(room->back->u.bro.attached);
                 room->back->followsFloor = 1;
                 room->front->speedX = room->front->speedY = room->back->speedX = room->back->speedY = 0;
                 sound_stop_song(SOUND_SYNC);
                 break;
             }
+
             if (!room->syncStays)
                 room->timer--;
             if (!room->fastMoves && room->timer > 0)
                 break;
             change = SYNC_ENDS;
             break;
+
         case BRO_SYNC_BACK:
             if (BRO_IS_CLEAR(room, room->back))
             {
@@ -389,15 +426,18 @@ void bros_step_sync(struct Room *room)
     if (change != SYNC_GOES_ON)
     {
         BROS_SET_WALK_SPEED(room, room->walkSpeed);
+
         room->back->heading = DIR8_HEADING(room->back->dir);
         room->front->heading = DIR8_HEADING(room->front->dir);
         room->back->state = OBJ_STATE_TURN_WALK;
         room->front->state = OBJ_STATE_TURN_WALK;
+
         bro_set_sprite(room->back, BRO_SPRITE_LUIGI);
         bro_set_sprite(room->front, BRO_SPRITE_MARIO);
         sprite_delist(room->back->u.bro.attached);
         sound_stop_song(SOUND_THUNDER_READY);
         sound_stop_song(SOUND_SYNC);
+
         if (change == SYNC_WALK_BACK)
         {
             room->back->followsFloor = 0;
@@ -410,16 +450,19 @@ void bros_step_sync(struct Room *room)
         {
             BROS_SET_BUTTONS(room, ACTIONS_NORMAL);
             BROS_SET_ACTION(room, ACTION_STAND);
+
             room->back->u.bro.busy = room->front->u.bro.busy = 0;
             room->back->u.bro.joined = room->front->u.bro.joined = 0;
             room->back->airborne = 0;
             room->back->followsFloor = 1;
             room->back->u.bro.insideObj = 0;
             room->back->u.bro.onTileCorners = 0;
+
             room->pairMove = PAIR_MOVE_NONE;
             room->inAction = 0;
             room->maySwitch = 1;
             room->flying = 0;
+
             bros_line_up(room, 0);
         }
     }

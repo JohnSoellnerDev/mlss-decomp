@@ -17,14 +17,17 @@ void swing_bros_missed_aim(struct Actor *self);
 void swing_bros_missed_hop(struct Actor *self);
 void swing_bros_missed_recoil(struct Actor *self);
 void swing_bros_missed_return(struct Actor *self);
+
 void swing_bros_spin_start(struct Actor *self);
 void swing_bros_spin_slow(struct Actor *self);
 void swing_bros_spin_medium(struct Actor *self);
 void swing_bros_spin_fast(struct Actor *self);
+
 void swing_bros_slip_throw(struct Actor *self);
 void swing_bros_slip_aim(struct Actor *self);
 void swing_bros_slip_hop(struct Actor *self);
 void swing_bros_slip_hit(struct Actor *self);
+
 void swing_bros_throw_slow(struct Actor *self);
 void swing_bros_fly_slow(struct Actor *self);
 void swing_bros_throw_medium(struct Actor *self);
@@ -35,6 +38,7 @@ void swing_bros_fly_fast(struct Actor *self);
 void swing_bros_weak_bounce(struct Actor *self);
 void swing_bros_weak_land(struct Actor *self);
 void swing_bros_weak_return(struct Actor *self);
+
 void swing_adv_jump(struct Actor *self);
 void swing_adv_grab(struct Actor *self);
 void swing_adv_catch(struct Actor *self);
@@ -44,6 +48,7 @@ void swing_adv_squash(struct Actor *self);
 void swing_adv_weak_hit(struct Actor *self);
 void swing_adv_weak_bounce(struct Actor *self);
 void swing_adv_weak_return(struct Actor *self);
+
 void swing_adv_shake_start(struct Actor *self);
 void swing_adv_shake(struct Actor *self);
 void swing_adv_good_bounce(struct Actor *self);
@@ -51,6 +56,7 @@ void swing_adv_good_return(struct Actor *self);
 void swing_item_jump(struct Actor *self);
 void swing_item_fly(struct Actor *self);
 void swing_adv_grab_start(struct Actor *self);
+
 void swing_bros_good_hit(struct Actor *self);
 void swing_bros_weak_hit(struct Actor *self);
 void swing_bros_missed_hit(struct Actor *self);

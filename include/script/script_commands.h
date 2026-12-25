@@ -1,12 +1,13 @@
 #ifndef GUARD_SCRIPT_SCRIPT_COMMANDS_H
 #define GUARD_SCRIPT_SCRIPT_COMMANDS_H
 
-/* The commands of the scripts (ScriptThread.command). The field, the battle and the menu have a set each (enum
- * ScriptCommandSet). A command handler is called with the decoded arguments; it returns 0 when the thread has to
- * wait for the next frame. A handler that waits for something sets pc back to cmdStart, so it runs again.
+/* The commands of the scripts (ScriptThread.command). The field, the battle and the menu have a set each
+ * (enum ScriptCommandSet). A command handler is called with the decoded arguments; it returns 0 when the
+ * thread has to wait for the next frame. A handler that waits for something sets pc back to cmdStart, so it
+ * runs again.
  *
- * "Own" commands of the battle and the menu work on the slot whose thread runs, "slot" commands on the one their
- * first argument names; in the field the first kind has no prefix and the second is called "entry". */
+ * "Own" commands of the battle and the menu work on the slot whose thread runs, "slot" commands on the one
+ * their first argument names; in the field the first kind has no prefix and the second is called "entry". */
 
 /* These mean the same in all three sets, though none has all of them. */
 enum ScriptCommand
@@ -20,10 +21,12 @@ enum ScriptCommand
     CMD_WAIT_SCRIPT,
     CMD_STOP_SCRIPT,
     CMD_ALLOW_SECOND_EVENT,
+
     CMD_START_THREAD,
     CMD_STOP_THREAD,
     CMD_BRANCH_IF_THREAD_RUNS,
     CMD_SET_VAR_THREAD_RUNS,
+
     CMD_MOVE_IN_DIRECTION,
     CMD_MOVE_TO,
     CMD_PLACE_AT,
@@ -32,6 +35,7 @@ enum ScriptCommand
     CMD_OTHER_PLAY_ANIM,
     CMD_OTHER_SHOW_ANIM,
     CMD_OTHER_SHOW_FRAME,
+
     CMD_TEXT_BOX_AT,
     CMD_TEXT_BOX,
     CMD_SPEECH_BOX,
@@ -43,6 +47,7 @@ enum ScriptCommand
     CMD_BRANCH_IF_CHOICE,
     CMD_SET_VAR_CHOICE,
     CMD_SET_CANCEL_CHOICE,
+
     CMD_HIDE_EMOTE,
     CMD_SHOW_EMOTE,
     CMD_WAIT_EMOTE,
@@ -53,6 +58,7 @@ enum ScriptCommand
     CMD_SET_TIMER_TIME,
     CMD_SET_TIMER_DIRECTION,
     CMD_SET_TIMER_POS,
+
     CMD_SCREEN_TIMER,
     CMD_SET_VAR_TIMER,
     CMD_FADE,
@@ -60,12 +66,14 @@ enum ScriptCommand
     CMD_FADE_PALETTES_TO_COLOUR,
     CMD_WAIT_FADE,
     CMD_CONTROL_FADE,
+
     CMD_CHANGE_BRO_STATS,
     CMD_SET_BROS_ATTACK,
     CMD_SET_VAR_BRO_STAT,
     CMD_CHANGE_GOODS,
     CMD_SET_VAR_GOODS,
     CMD_SET_VAR,
+
     CMD_PRESS_KEYS,
     CMD_TURN_DPAD,
     CMD_SET_VAR_KEYS,
@@ -73,6 +81,7 @@ enum ScriptCommand
     CMD_BRANCH_IF_KEYS,
     CMD_BRANCH_IF_KEYS_FIRED,
     CMD_SET_KEY_SOUNDS,
+
     CMD_BRANCH_IF = 0x3F,
     CMD_SET_VAR_RANDOM = 0x41,
     CMD_BRANCH_RANDOM,
@@ -95,6 +104,7 @@ enum FieldScriptCommand
     FIELD_CMD_SET_OBJECT_VALUE,
     FIELD_CMD_ENTRY_SET_FLAG,
     FIELD_CMD_ENTRY_SET_VALUE,
+
     FIELD_CMD_SET_MOVE_STOPS,
     FIELD_CMD_SET_PRIORITY,
     FIELD_CMD_SET_AUTO_PRIORITY,
@@ -105,6 +115,7 @@ enum FieldScriptCommand
     FIELD_CMD_USE_UP_BLOCK,
     FIELD_CMD_SHOW_POPUP,
     FIELD_CMD_MOVE_OBJECT,
+
     FIELD_CMD_SWING_TO_POINT,
     FIELD_CMD_SWING_TO_ENTRY,
     FIELD_CMD_PLACE_AT_POINT,
@@ -116,6 +127,7 @@ enum FieldScriptCommand
     FIELD_CMD_TWEEN_SCALE,
     FIELD_CMD_TWEEN_ROTATION,
     FIELD_CMD_CONTROL_TWEENS,
+
     FIELD_CMD_PLAY_SPRITE_ANIM,
     FIELD_CMD_SHOW_SPRITE_ANIM,
     FIELD_CMD_ENTRY_PLAY_SPRITE_ANIM,
@@ -126,6 +138,7 @@ enum FieldScriptCommand
     FIELD_CMD_SET_CAMERA_TARGET,
     FIELD_CMD_ENTRY_RESTORE_SPRITE,
     FIELD_CMD_ENTRY_SET_STATE,
+
     FIELD_CMD_PLAY_ANIM_THEN_IDLE,
     FIELD_CMD_ENTRY_PLAY_ANIM_THEN_IDLE,
     FIELD_CMD_PLAY_SPRITE_ANIM_THEN_IDLE,
@@ -136,6 +149,7 @@ enum FieldScriptCommand
     FIELD_CMD_ENTRY_LOAD_SPRITE,
     FIELD_CMD_ENTRY_CONTROL_SPRITE,
     FIELD_CMD_BLOCK_KEYS,
+
     FIELD_CMD_BRANCH_IF_ENTRY,
     FIELD_CMD_SET_WANDER_AREA,
     FIELD_CMD_SET_PATH_POINT,
@@ -148,6 +162,7 @@ enum FieldScriptCommand
     FIELD_CMD_SET_BEHAVIOUR_AND_SENSOR,
     FIELD_CMD_CHANGE_ROOM_CELLS,
     FIELD_CMD_CHANGE_ROOM,
+
     FIELD_CMD_SCROLL_CAMERA,
     FIELD_CMD_SCROLL_TO_ENTRY,
     FIELD_CMD_SET_LAYER_SPEEDS,
@@ -157,6 +172,7 @@ enum FieldScriptCommand
     FIELD_CMD_CHANGE_MAP,
     FIELD_CMD_START_MAP_ANIMATION,
     FIELD_CMD_START_MAP_PALETTE_ANIM,
+
     FIELD_CMD_STOP_MAP_PALETTE_ANIM,
     FIELD_CMD_START_SHAKE,
     FIELD_CMD_STOP_SHAKE,
@@ -168,6 +184,7 @@ enum FieldScriptCommand
     FIELD_CMD_OPEN_MENU,
     FIELD_CMD_OPEN_SHOP,
     FIELD_CMD_OPEN_MAP,
+
     FIELD_CMD_END_GAME,
     FIELD_CMD_BRANCH_IF_INVENTORY_EMPTY,
     FIELD_CMD_ALLOW_SWITCH,
@@ -182,6 +199,7 @@ enum FieldScriptCommand
     FIELD_CMD_WAIT_ROOM_TRANSITION,
     FIELD_CMD_SET_ENEMY_DEFEATED,
     FIELD_CMD_SELECT_BUTTON,
+
     FIELD_CMD_END_PAIR_MOVE,
     FIELD_CMD_END_PAIR_MOVE_UNSTUCK,
     FIELD_CMD_WAIT_BROS_ACTION,
@@ -189,11 +207,13 @@ enum FieldScriptCommand
     FIELD_CMD_REVIVE_ENEMIES,
     FIELD_CMD_SET_BLEND_WEIGHTS,
     FIELD_CMD_SET_BLEND_LAYERS,
+
     FIELD_CMD_SET_VAR_ROOM_VALUE,
     FIELD_CMD_SET_VAR_ENTITY_PROPERTY,
     FIELD_CMD_SET_VAR_DIRECTION,
     FIELD_CMD_SET_VAR_MAP_CELL,
     FIELD_CMD_SET_VAR_CONTACT_KEYS,
+
     FIELD_CMD_SET_WATCH_OBJECT,
     FIELD_CMD_SET_WATCH_RECT,
     FIELD_CMD_SET_WATCH_BOX,
@@ -214,12 +234,14 @@ enum BattleScriptCommand
     BATTLE_CMD_SLOT_SET_FLAG,
     BATTLE_CMD_SLOT_SET_VALUE,
     BATTLE_CMD_SLOT_LOAD_PALETTE,
+
     BATTLE_CMD_OWN_MOVE,
     BATTLE_CMD_OWN_SET_POSITION,
     BATTLE_CMD_OWN_PLACE_NEAR_SLOT,
     BATTLE_CMD_OWN_SLIDE_TO_STOP,
     BATTLE_CMD_BRANCH_IF_OWN_STILL,
     BATTLE_CMD_BRANCH_IF_SLOT_STILL,
+
     BATTLE_CMD_OWN_PLAY_SPRITE_ANIM,
     BATTLE_CMD_OWN_SHOW_SPRITE_ANIM,
     BATTLE_CMD_SLOT_PLAY_SPRITE_ANIM,
@@ -228,6 +250,7 @@ enum BattleScriptCommand
     BATTLE_CMD_SLOT_HOLD_SPRITE,
     BATTLE_CMD_PAUSE_BATTLE,
     BATTLE_CMD_EVENT,
+
     BATTLE_CMD_SET_VAR_SLOT_VALUE,
     BATTLE_CMD_SET_VAR_DISTANCE,
     BATTLE_CMD_SET_VAR_BATTLE_VALUE,
@@ -237,9 +260,11 @@ enum BattleScriptCommand
     BATTLE_CMD_SLOT_EFFECT_OR_JOIN,
     BATTLE_CMD_SLOT_SCALE_STAT,
     BATTLE_CMD_END_BATTLE,
+
     BATTLE_CMD_DISPLAY,
     BATTLE_CMD_SWAP_SLOTS,
     BATTLE_CMD_BLOCK_ALL_KEYS,
+
     BATTLE_CMD_OWN_ATTACK = 0x71,
     BATTLE_CMD_SLOT_ATTACK,
     BATTLE_CMD_OWN_WAIT_ATTACK,
@@ -252,6 +277,7 @@ enum BattleScriptCommand
     BATTLE_CMD_PAUSE_ACTIVE,
     BATTLE_CMD_INIT_EXTRA_SLOT,
     BATTLE_CMD_FREE_EXTRA_SLOT,
+
     BATTLE_CMD_SLOT_SET_HOME,
     BATTLE_CMD_SLOT_COPY_HOME,
     BATTLE_CMD_SLOT_MOVE_TILES,
@@ -260,6 +286,7 @@ enum BattleScriptCommand
     BATTLE_CMD_COUNT_BEATEN_OR_WAIT,
     BATTLE_CMD_SET_NEXT_BATTLE,
     BATTLE_CMD_SET_LAST_TARGET,
+
     BATTLE_CMD_PLACE_PART,
     BATTLE_CMD_LOAD_OR_SWAP_PARTS,
     BATTLE_CMD_WAIT_UNPACKING,
@@ -268,6 +295,7 @@ enum BattleScriptCommand
     BATTLE_CMD_SPAWN_EFFECT,
     BATTLE_CMD_SLOT_SPAWN_EFFECT,
     BATTLE_CMD_OWN_PASS_DAMAGE,
+
     BATTLE_CMD_SET_MENU_AFTER,
     BATTLE_CMD_START_SHAKE,
     BATTLE_CMD_STOP_SHAKE,
@@ -284,12 +312,14 @@ enum MenuScriptCommand
     MENU_CMD_OWN_SET_VALUE,
     MENU_CMD_SLOT_SET_SHOWN,
     MENU_CMD_SLOT_SET_VALUE,
+
     MENU_CMD_OWN_MOVE,
     MENU_CMD_OWN_SET_POSITION,
     MENU_CMD_OWN_PLAY_SPRITE_ANIM,
     MENU_CMD_OWN_SHOW_SPRITE_ANIM,
     MENU_CMD_SLOT_PLAY_SPRITE_ANIM,
     MENU_CMD_SLOT_SHOW_SPRITE_ANIM,
+
     MENU_CMD_BLOCK_KEYS,
     MENU_CMD_LOAD_SPRITE,
     MENU_CMD_WAIT_UNPACKING,

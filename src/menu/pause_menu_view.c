@@ -2,6 +2,7 @@
  * of the menu. */
 
 #include <string.h>
+
 #include "global.h"
 #include "agb/libagbsyscall.h"
 #include "gfx/palette_fader.h"
@@ -43,6 +44,7 @@ u32 pause_title_wave_step(struct PauseMenu *menu)
     scroll_y = 224;
     win0v = (wave[menu->pageTitle->frame] << 8) | 0xA0;
     REG_BUF_WIN0V = win0v;
+
     if (menu->pageTitle->frame % 5 == 0)
     {
         counter = &menu->blendHi;
@@ -50,6 +52,7 @@ u32 pause_title_wave_step(struct PauseMenu *menu)
             *counter = 8;
         REG_BUF_BLDALPHA = (*counter << 8) | menu->blendLo;
     }
+
     counter = &menu->waveTimer;
     if (++*counter > 16)
     {
@@ -63,6 +66,7 @@ u32 pause_title_wave_step(struct PauseMenu *menu)
             REG_BUF_BLDALPHA = 0;
         }
     }
+
     REG_BUF_BG0VOFS = scroll_y;
 }
 
@@ -87,11 +91,13 @@ void tween_move_to(struct PauseMenu *menu, u8 index, u32 mode, u32 relative, s32
 
     x <<= 8;
     y <<= 8;
+
     if (relative == 1)
     {
         x += menu->tweens[index].x;
         y += menu->tweens[index].y;
     }
+
     menu->tweens[index].startX = menu->tweens[index].x;
     menu->tweens[index].startY = menu->tweens[index].y;
     menu->tweens[index].endX = x;
@@ -100,13 +106,16 @@ void tween_move_to(struct PauseMenu *menu, u8 index, u32 mode, u32 relative, s32
     dy = menu->tweens[index].startY - menu->tweens[index].endY;
     dxPixels = TO_PIXELS(dx);
     dyPixels = TO_PIXELS(dy);
+
     if (dx < -PIXELS(16) || dx > PIXELS(16) || dy < -PIXELS(16) || dy > PIXELS(16))
     {
         dx = dxPixels;
         dy = dyPixels;
     }
+
     angle = arc_tan2(dy, dx);
     menu->tweens[index].angle = ROUND_DIV(angle, 256);
+
     if (mode == TWEEN_AT_SPEED)
     {
         s16 moveSpeed;
@@ -117,6 +126,7 @@ void tween_move_to(struct PauseMenu *menu, u8 index, u32 mode, u32 relative, s32
             moveSpeed = menu->tweens[index].speed;
         else
             moveSpeed = speed;
+
         vel = moveSpeed;
         part = ROUND_DIV(gSineTable[menu->tweens[index].angle] * vel, SINE_ONE);
         menu->tweens[index].velX = part;
@@ -134,6 +144,7 @@ void tween_move_to(struct PauseMenu *menu, u8 index, u32 mode, u32 relative, s32
         menu->tweens[index].stepX = (gSineTable[menu->tweens[index].angle] * vel) / SINE_ONE;
         menu->tweens[index].stepY = -((gCosineTable[menu->tweens[index].angle] * vel) / SINE_ONE);
     }
+
     TWEEN_RESTART(menu->tweens[index]);
     menu->tweens[index].mode = mode;
 }
@@ -147,6 +158,7 @@ u8 tween_step(struct PauseMenu *menu, u8 index)
     if (menu->tweens[index].shown && menu->tweens[index].mode != TWEEN_IDLE)
     {
         menu->tweens[index].frame++;
+
         if (menu->tweens[index].mode == TWEEN_IN_TIME)
         {
             menu->tweens[index].x =
@@ -157,8 +169,10 @@ u8 tween_step(struct PauseMenu *menu, u8 index)
                 menu->tweens[index].startY +
                 DIV((menu->tweens[index].endY - menu->tweens[index].startY) * menu->tweens[index].frame,
                     menu->tweens[index].duration);
+
             menu->tweens[index].sprite->x = TO_PIXELS(menu->tweens[index].x);
             menu->tweens[index].sprite->y = TO_PIXELS(menu->tweens[index].y);
+
             if (menu->tweens[index].frame >= menu->tweens[index].duration)
             {
                 menu->tweens[index].duration = 0;
@@ -172,9 +186,11 @@ u8 tween_step(struct PauseMenu *menu, u8 index)
         {
             menu->tweens[index].x += menu->tweens[index].velX;
             menu->tweens[index].y += menu->tweens[index].velY;
+
             menu->tweens[index].sprite->x = TO_PIXELS(menu->tweens[index].x);
             menu->tweens[index].sprite->y = TO_PIXELS(menu->tweens[index].y);
             done = 0;
+
             if ((menu->tweens[index].endX >= menu->tweens[index].startX &&
                  menu->tweens[index].endX - ONE_PIXEL <= menu->tweens[index].x) ||
                 (menu->tweens[index].endX <= menu->tweens[index].startX &&
@@ -184,6 +200,7 @@ u8 tween_step(struct PauseMenu *menu, u8 index)
                 menu->tweens[index].sprite->x = TO_PIXELS(menu->tweens[index].x);
                 done = 1;
             }
+
             if ((menu->tweens[index].endY >= menu->tweens[index].startY &&
                  menu->tweens[index].endY - ONE_PIXEL <= menu->tweens[index].y) ||
                 (menu->tweens[index].endY <= menu->tweens[index].startY &&
@@ -193,6 +210,7 @@ u8 tween_step(struct PauseMenu *menu, u8 index)
                 menu->tweens[index].sprite->y = TO_PIXELS(menu->tweens[index].y);
                 done |= 2;
             }
+
             if (done == 3)
             {
                 menu->tweens[index].duration = 0;
@@ -203,6 +221,7 @@ u8 tween_step(struct PauseMenu *menu, u8 index)
             }
         }
     }
+
     return menu->tweens[index].mode == TWEEN_IDLE ? TWEEN_STANDS : 0;
 }
 
@@ -220,10 +239,12 @@ void tween_save_sprite_state(struct PauseMenu *menu)
             menu->tweens[i].savedSpriteId = SPRITE_ID(menu->tweens[i].sprite);
             menu->tweens[i].savedSpeed = menu->tweens[i].speed;
             menu->tweens[i].savedAnim = menu->tweens[i].sprite->animCount;
+
             menu->tweens[i].savedFrame = menu->tweens[i].sprite->frameCount;
             menu->tweens[i].savedHeight = menu->tweens[i].height;
             menu->tweens[i].savedAnimSpeed = menu->tweens[i].sprite->animSpeed;
             menu->tweens[i].savedShown = menu->tweens[i].shown;
+
             menu->tweens[i].savedHold = menu->tweens[i].sprite->flags.hold;
             menu->tweens[i].savedFlipX = menu->tweens[i].sprite->oam.flipX;
             menu->tweens[i].savedPrio0 = menu->tweens[i].sprite->priority.prio0;
@@ -242,6 +263,7 @@ static inline u16 *bro_levels_draw(u16 *oam)
 
     for (i = 0; i < 2; i++)
         oam = draw_number_sprites(NUMBER_CENTERED, gParty->bros[i].level, oam, 168 - i * 96, 56, 2, -1, -1);
+
     return oam;
 }
 
@@ -259,20 +281,25 @@ void pause_menu_draw(struct Task *task)
     memcpy(langTiles, gMapButtonSprites, sizeof(langTiles));
     menu = (struct PauseMenu *)task->parent;
     oam = gSys.oamCur;
+
     if (menu->task.state <= PAUSE_MAKE_SPRITES)
         return;
+
     if (menu->transActive != 0)
         pause_transition_step(menu);
     if (menu->redraw != 0)
         pause_texts_redraw(menu);
+
     if (!gSys.oamHold)
     {
         if (menu->layers->state == SLIDE_TO_PAGE)
         {
             if (!menu->cursor->flags.hidden)
                 sprite_turn_off(menu->cursor);
+
             for (num = 0; num < 2; num++)
                 sprite_turn_off(menu->bros[num]);
+
             menu->title->y -= menu->slideStep;
             if (menu->slideMin > menu->title->y)
                 menu->title->y = menu->slideMin;
@@ -280,8 +307,10 @@ void pause_menu_draw(struct Task *task)
         else if (menu->layers->state == SLIDE_TO_OVERVIEW)
         {
             sprite_turn_off(menu->cursor);
+
             for (num = 0; num < 2; num++)
                 sprite_turn_off(menu->bros[num]);
+
             menu->title->y += menu->slideStep;
             if (menu->slideMax < menu->title->y)
                 menu->title->y = menu->slideMax;
@@ -296,13 +325,16 @@ void pause_menu_draw(struct Task *task)
                 menu->cursor->y = LIST_ROW_Y(menu->itemRow[menu->itemList], 12);
                 if (menu->itemCount[menu->itemList] != 0)
                     sprite_turn_on(menu->cursor);
+
                 menu->bros[PARTY_MARIO]->x = 132;
                 menu->bros[PARTY_LUIGI]->x = 20;
                 menu->bros[PARTY_MARIO]->y = 124;
                 menu->bros[PARTY_LUIGI]->y = 124;
+
                 for (num = 0; num < 2; num++)
                     sprite_turn_on(menu->bros[num]);
                 break;
+
             case PAUSE_PAGE_GEAR:
                 sprite_set_anim(menu->bro, menu->gearBro + 1, 0, NULL, 0);
                 sprite_turn_on(menu->bro);
@@ -310,28 +342,34 @@ void pause_menu_draw(struct Task *task)
                 GEAR_CURSOR_PLACE(menu);
                 sprite_turn_on(menu->cursor);
                 break;
+
             case PAUSE_PAGE_STATUS:
                 sprite_set_anim(menu->bro, menu->statusBro + 1, 0, NULL, 0);
                 sprite_turn_on(menu->bro);
                 break;
+
             case PAUSE_PAGE_MAP:
                 for (i = 0; i < 2; i++)
                 {
                     if (menu->marks[i] != NULL)
                         sprite_turn_on(menu->marks[i]);
                 }
+
                 if (menu->mark != NULL)
                     sprite_turn_on(menu->mark);
+
                 for (j = 0; j < 4; j++)
                 {
                     if (menu->starPieces[j] != NULL)
                         sprite_turn_on(menu->starPieces[j]);
                 }
+
                 for (k = 0; k < 7; k++)
                 {
                     if (menu->neonEggs[k] != NULL)
                         sprite_turn_on(menu->neonEggs[k]);
                 }
+
                 if (menu->mapNames != NO_MAP)
                 {
                     sprite_change(menu->cursor, 7, langTiles[gSys.lang], 1, -1, -1, -1, -1);
@@ -341,22 +379,29 @@ void pause_menu_draw(struct Task *task)
                     menu->cursor->y = 10;
                 }
                 break;
+
             case PAUSE_PAGE_OVERVIEW:
                 if (menu->cursor->spriteId == SPRITE_ID_NUMBER(langTiles[gSys.lang]) &&
                     menu->mapNames != NO_MAP)
+                {
                     sprite_change(menu->cursor, 5, SPRITE_PAUSE_MENU, 1, -1, -1, -1, -1);
+                }
+
                 sprite_set_anim(menu->cursor, 0, -1, NULL, 0);
                 menu->cursor->x = 24;
                 menu->cursor->y = 70 - menu->rowCount * 8 + menu->row * 24;
                 sprite_turn_on(menu->cursor);
                 menu->cursor->flags.hold = 0;
                 menu->cursor->flags.mode = ANIM_LOOP;
+
                 menu->bros[PARTY_MARIO]->x = 204;
                 menu->bros[PARTY_LUIGI]->x = 108;
                 menu->bros[PARTY_MARIO]->y = 80;
                 menu->bros[PARTY_LUIGI]->y = 80;
+
                 for (num = 0; num < 2; num++)
                     sprite_turn_on(menu->bros[num]);
+
                 menu->title->flags.hold = 0;
                 break;
             }
@@ -368,6 +413,7 @@ void pause_menu_draw(struct Task *task)
             oam = pause_items_draw_labels(menu, oam);
         if (menu->page == PAUSE_PAGE_MAP && !(menu->layers->state % 2))
             oam = pause_map_draw_labels(menu, oam);
+
         if (menu->mode != PAUSE_MODE_PLAYER)
         {
             for (j = 0; j < 12; j++)
@@ -385,6 +431,7 @@ void pause_menu_draw(struct Task *task)
         sprites_step_anims();
         sprites_draw();
         WRITE_OAM_NODES(oam);
+
         if (!(menu->layers->state % 2))
         {
             switch (menu->page)
@@ -403,8 +450,10 @@ void pause_menu_draw(struct Task *task)
                 break;
             }
         }
+
         gSys.oamCur = oam;
     }
+
     if (menu->waveFlag != 0)
         pause_title_wave_step(menu);
 }
@@ -506,6 +555,7 @@ bool pause_fade_busy(struct PauseMenu *menu)
         menu->busy = PAGE_FADE_NONE;
         busy = false;
     }
+
     return busy;
 }
 
@@ -523,7 +573,8 @@ void pause_fade_in(struct PauseMenu *menu)
     menu->busy = PAGE_FADE_RUNS;
 }
 
-/* Unused (win0v_follow_layer does it). Window 0 or 1 covers the upper -value lines of the screen, or the lower value lines. */
+/* Unused (win0v_follow_layer does it). Window 0 or 1 covers the upper -value lines of the screen, or the
+ * lower value lines. */
 void window_v_follow(void *unused, s16 value, u8 index)
 {
     s32 absValue = value;
@@ -532,6 +583,7 @@ void window_v_follow(void *unused, s16 value, u8 index)
     if (value < 0)
         absValue = -value;
     magnitude = absValue;
+
     if (value <= 0)
         (&REG_BUF_WIN0V)[index] = magnitude;
     else

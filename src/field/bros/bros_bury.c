@@ -41,6 +41,7 @@ void bros_start_bury(struct Room *room)
     BROS_SET_BUTTONS(room, ACTIONS_UNDERGROUND);
     BROS_SET_ACTION(room, BRO_BURY_SWING);
     BROS_ENGAGE(room);
+
     room->front->u.bro.underground = 1;
     room->front->airborne = 1;
     room->front->passesHardFloor = 0;
@@ -50,6 +51,7 @@ void bros_start_bury(struct Room *room)
     room->back->u.bro.onTileCorners = 1;
     room->maySwitch = 0;
     room->inAction = 1;
+
     room->back->state = OBJ_STATE_TURN_PLAY;
     bro_set_sprite(room->back, BRO_SPRITE_MARIO_HAMMER);
     obj_jump_to_height(room->back, 16, BRO_JUMP_GRAVITY >> room->underwater, room->walkSpeed);
@@ -78,12 +80,14 @@ void bro_dig_out(struct Room *room, struct FieldObj *bro)
     bro->passesLedges = 1;
     bro->action = BRO_DIG_OUT;
     bro->u.bro.busy = 1;
+
     if (room->together)
     {
         if (bro->u.bro.leads)
             bros_update_buttons(room, 2);
         bro->u.bro.partner->u.bro.busy = 1;
     }
+
     bro->u.bro.drawnBelowAll = 0;
     bro->state = OBJ_STATE_TURN_PLAY;
     bro_set_sprite(bro, BRO_SPRITE_LUIGI_DIG_OUT);
@@ -91,6 +95,7 @@ void bro_dig_out(struct Room *room, struct FieldObj *bro)
     bro->sprite->animSpeed = room->animSpeed << room->fastMoves;
     room->inAction = 1;
     play_sound(SOUND_DIG, -1);
+
     if (room->fastMoves)
         return;
 
@@ -106,7 +111,9 @@ void bro_dig_out(struct Room *room, struct FieldObj *bro)
         count = DROP_COUNT(drop);
         room_show_popup(room, CELLS(spot->tileX) + PIXELS(8), CELLS(spot->tileY) - PIXELS(8),
                         spot->tileZ << 11, PIXELS(12), item, given, true);
+
         room_build_item_message(room, 1, item, count, bro->sprite->y < 64);
+
         if (given)
         {
             SET_GAME_FLAG(FLAG_BLOCK_HIT(spot->flagId), true);
@@ -118,6 +125,7 @@ void bro_dig_out(struct Room *room, struct FieldObj *bro)
             }
         }
     }
+
     /* what stands on him is thrown up */
     if (bro->u.bro.blockIndex != -1)
     {
@@ -129,7 +137,9 @@ void bro_dig_out(struct Room *room, struct FieldObj *bro)
             bro_attach_hit_star(bro);
         }
         else
+        {
             obj_jump_to_height(above, 48, -1, room->walkSpeed);
+        }
     }
 }
 
@@ -155,6 +165,7 @@ void bros_step_bury(struct Room *room)
     case BRO_BURY_SWING:
         obj_step_jump(room->back);
         BACK_BRO_STAY_ABOVE_FRONT(room);
+
         /* he sinks in with the blows of the hammer */
         if (room->back->sprite->frameTime == room->animSpeed)
         {
@@ -163,33 +174,41 @@ void bros_step_bury(struct Room *room)
                 room->front->state = OBJ_STATE_TURN_PLAY;
                 bro_set_sprite(room->front, BRO_SPRITE_LUIGI_HAMMERED_IN);
             }
+
             if (room->back->sprite->frame == 6)
             {
                 room->front->state = OBJ_STATE_TURN_WALK;
                 bro_set_sprite(room->front, BRO_SPRITE_LUIGI_BURIED);
                 room->front->u.bro.drawnBelowAll = 1;
             }
+
             room->front->sprite->scaleY = gBuryHammerHeights[room->back->sprite->frame];
         }
+
         if (!room->back->sprite->flags.animDone)
             break;
+
         room->timer = 20;
         sprite_set_anim(room->back->sprite, room->back->sprite->anim + 5, 0, NULL, 0);
         BROS_SET_ACTION(room, BRO_BURY_PAUSE);
         break;
+
     case BRO_BURY_PAUSE:
         if (--room->timer != 0)
             break;
+
         room->back->state = OBJ_STATE_TURN_WALK;
         bro_set_sprite(room->back, BRO_SPRITE_MARIO);
         BROS_SET_WALK_SPEED(room, room->walkSpeed >> room->underwater);
         room->back->shadowOnGround = 0;
         room->front->sprite->scaleY = FIXED(1);
         room->back->followsFloor = 0;
+
         if (!room->noCombos)
             BACK_BRO_WALK_TO_FRONT(room, TO_PIXELS(room->front->posZ), room->walkSpeed);
         BROS_SET_ACTION(room, BRO_BURY_BACK);
         break;
+
     case BRO_BURY_BACK:
         if ((!bro_is_stuck(room, room->back) && room->back->zOffset == 0) ||
             obj_move_running(room->back) == 0)
@@ -202,6 +221,7 @@ void bros_step_bury(struct Room *room)
             room->inAction = 0;
             BROS_SET_WALK_SPEED(room, FIXED(1) >> room->underwater);
             bros_line_up(room, 0);
+
             if (room->fastMoves)
                 bro_dig_out(room, room->front);
         }
@@ -210,6 +230,7 @@ void bros_step_bury(struct Room *room)
             BRO_WALK_ON(room, room->back);
         }
         break;
+
     case BRO_BURIED_JUMP_ON_UP:
     case BRO_BURIED_JUMP_ON_DOWN:
     case BRO_BURIED_JUMP_BLOCKED_UP:
@@ -225,6 +246,7 @@ void bros_step_bury(struct Room *room)
             if (bro_in_low_passage(buried) && buried->u.bro.button->actionSet != ACTIONS_UNDERGROUND_TALK)
                 buried->u.bro.button->blockReasons |= BLOCK_JUMP;
         }
+
         obj_step_jump(room->back);
         obj_step_move(room->back, room->entries);
         if (room->fastMoves)
@@ -232,6 +254,7 @@ void bros_step_bury(struct Room *room)
             obj_step_jump(room->back);
             obj_step_move(room->back, room->entries);
         }
+
         BRO_SETTLE_IN_ROOM(room, room->back);
         switch (room->back->action)
         {
@@ -240,6 +263,7 @@ void bros_step_bury(struct Room *room)
             {
                 BROS_SET_ACTION(room, BRO_BURIED_JUMP_ON_DOWN);
             }
+
             if (HIT_ABOVE(room->back))
             {
                 BROS_SET_ACTION(room, BRO_BURIED_JUMP_BLOCKED_DOWN);
@@ -251,21 +275,25 @@ void bros_step_bury(struct Room *room)
                 obj_end_move(room->back);
             }
             break;
+
         case BRO_BURIED_JUMP_ON_DOWN:
             if (obj_move_running(room->back) != 0)
                 break;
+
             BACK_BRO_JUMP_BACK(room, 20, 12);
             room->front->spriteOfsY = 0;
             room->back->shadowKind = SHADOW_SMALL;
             room->back->state = OBJ_STATE_WALK;
             BROS_SET_ACTION(room, BRO_BURIED_JUMP_OFF_UP);
             break;
+
         case BRO_BURIED_JUMP_BLOCKED_UP:
         case BRO_BURIED_JUMP_OFF_UP:
             if (room->back->speedZ < 0)
             {
                 BROS_NEXT_ACTION(room->back, room->front);
             }
+
         case BRO_BURIED_JUMP_BLOCKED_DOWN:
         case BRO_BURIED_JUMP_OFF_DOWN:
         {
@@ -275,15 +303,18 @@ void bros_step_bury(struct Room *room)
 
             if (room->back->zOffset > 0 && room->back->prev.standingOn == -1)
                 break;
+
             BROS_SET_ACTION(room, ACTION_STAND);
             BROS_RELEASE(room);
             room->back->state = OBJ_STATE_TURN_WALK;
             obj_end_move(room->back);
+
             back = room->back;
             front = room->front;
             speed = FIXED(1) >> room->underwater;
             back->moveSpeed = front->moveSpeed = speed;
             back->walkSpeed = front->walkSpeed = speed;
+
             room->inAction = 0;
             bros_line_up(room, 0);
             if (room->fastMoves)
@@ -294,7 +325,10 @@ void bros_step_bury(struct Room *room)
         break;
     }
     }
+
     if (room->front->action >= BRO_BURY_SWING && room->front->action <= BRO_BURY_PAUSE &&
         --room->soundTimer == 0)
+    {
         play_sound(SOUND_DIG, -1);
+    }
 }

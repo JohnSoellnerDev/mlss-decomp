@@ -26,18 +26,21 @@ struct MapPicture *map_picture_init(struct MapPicture *picture, u8 prio, const u
     u32 zero;
 
     task_insert(&picture->task, prio, tag);
+
     picture->task.vtable = gMapPictureClass;
     picture->phase = MAP_PHASE_START;
     picture->selector = areaIndex;
     picture->startX = 0;
     picture->startY = 0;
     picture->palette = palette;
+
     picture->bgBuf = NEW(heap_new_array(MAP_BG_SIZE, 1, gHeapTagMapPictureBg, 0));
     picture->tileBuf = NEW(heap_new_array(3 * MAP_TILE_PART_SIZE, 1, gHeapTagMapPictureTiles, 0));
     picture->paletteBuf = NEW(heap_new_array(BG_PLTT_SIZE, 1, gHeapTagMapPicturePalette, 0));
     CLEAR_BUFFER(picture->bgBuf, MAP_BG_SIZE, zero);
     CLEAR_BUFFER(picture->tileBuf, 3 * MAP_TILE_PART_SIZE, zero);
     CLEAR_BUFFER(picture->paletteBuf, BG_PLTT_SIZE, zero);
+
     gCurAreaEntry = *(gAreaEntryTable + (picture->selector & 0x7FFF));
     picture->scrollX[MAP_MAIN] = 0;
     picture->scrollX[MAP_BG2] = 0;
@@ -45,12 +48,14 @@ struct MapPicture *map_picture_init(struct MapPicture *picture, u8 prio, const u
     picture->scrollY[MAP_MAIN] = 0;
     picture->scrollY[MAP_BG2] = 0;
     picture->scrollY[MAP_BG1] = 0;
+
     picture->screenX[MAP_MAIN] = 0;
     picture->screenX[MAP_BG2] = 0;
     picture->screenX[MAP_BG1] = 0;
     picture->screenY[MAP_MAIN] = 0;
     picture->screenY[MAP_BG2] = 0;
     picture->screenY[MAP_BG1] = 0;
+
     return picture;
 }
 
@@ -67,39 +72,49 @@ void map_picture_step(struct MapPicture *picture)
     case MAP_PHASE_START:
         map_picture_load_palettes(picture);
         tile_job_set_state(UNPACK_DONE);
+
         if (gMapTilesetParts[tileset * 4] != NO_TILE_PART)
         {
             UNPACK_TILES(ENTRY_AT(tiles, offsets, gMapTilesetParts[tileset * 4]), picture->tileBuf);
         }
+
         picture->phase++;
         break;
+
     case MAP_PHASE_TILES_1:
         state = gTileUnpackJob.state;
         if (state != 0)
             break;
+
         if (gMapTilesetParts[tileset * 4 + 1] != NO_TILE_PART)
         {
             UNPACK_TILES(ENTRY_AT(tiles, offsets, gMapTilesetParts[tileset * 4 + 1]),
                          picture->tileBuf + MAP_TILE_PART_SIZE);
         }
+
         picture->phase++;
         break;
+
     case MAP_PHASE_TILES_2:
         state = gTileUnpackJob.state;
         if (state != 0)
             break;
+
         if (gMapTilesetParts[tileset * 4 + 2] != NO_TILE_PART)
         {
             UNPACK_TILES(ENTRY_AT(tiles, offsets, gMapTilesetParts[tileset * 4 + 2]),
                          picture->tileBuf + 2 * MAP_TILE_PART_SIZE);
         }
+
         picture->phase++;
         break;
+
     case MAP_PHASE_TILES_3:
         if (gTileUnpackJob.state != 0)
             break;
         picture->phase++;
         break;
+
     case MAP_PHASE_LAYERS:
         map_picture_draw(picture);
         picture->phase++;
@@ -123,31 +138,38 @@ void map_picture_draw_layers(struct MapPicture *picture)
     {
         if (LAYER_LAYOUT(picture, layer) == NO_LAYOUT)
             continue;
+
         stride = picture->stride[layer];
         firstCol = (picture->scrollX[layer] >> 4) - 1;
         firstRow = (picture->scrollY[layer] >> 4) - 1;
         cols = 17;
         rows = 13;
+
         if ((picture->scrollX[layer] >> 4) == 0)
         {
             cols = 16;
             firstCol++;
         }
+
         if ((picture->scrollX[layer] >> 4) + 15 > picture->mapCols[layer])
             cols--;
+
         if ((picture->scrollY[layer] >> 4) == 0)
         {
             rows = 12;
             firstRow++;
         }
+
         if ((picture->scrollY[layer] >> 4) + 10 > picture->mapRows[layer])
             cols--;
         for (row = 0; row < rows; row++)
         {
             for (col = 0; col < cols; col++)
+            {
                 map_picture_draw_metatile(
                     picture, layer, col + firstCol, row + firstRow,
                     picture->tilemap[(row + firstRow) * stride + (layer << 11) + col + firstCol]);
+            }
         }
     }
 }
@@ -189,6 +211,7 @@ void map_picture_load_layouts(struct MapPicture *picture)
             LOAD_MAP_LAYOUT(picture, layer, layout, row);
         }
     }
+
     SIZE_EMPTY_MAP_LAYERS(picture, layer);
 }
 
@@ -203,6 +226,7 @@ void map_picture_load_metatiles(struct MapPicture *picture, u32 unused)
 
     for (i = 0; i < METATILE_SET_SIZE; i++)
         picture->metatiles[0][i] = src[i];
+
     src = ENTRY_AT(sets, offsets, gMapMetatilePairs[pair].high);
     for (i = 0; i < METATILE_SET_SIZE; i++)
         picture->metatiles[0][METATILE_SET_SIZE + i] = src[i];
@@ -227,9 +251,11 @@ void map_picture_draw(struct MapPicture *picture)
     picture->metatiles = NEW(heap_new_array(MAP_METATILES_SIZE, 1, gHeapTagMapPictureMetatiles, 0));
     CLEAR_BUFFER(picture->tilemap, MAP_TILEMAP_SIZE, zero);
     CLEAR_BUFFER(picture->metatiles, MAP_METATILES_SIZE, zero);
+
     map_picture_load_layouts(picture);
     map_picture_load_metatiles(picture, 0);
     map_picture_draw_layers(picture);
+
     if (picture->metatiles != NULL)
         heap_delete_array(picture->metatiles);
     if (picture->tilemap != NULL)

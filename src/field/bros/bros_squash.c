@@ -28,8 +28,8 @@ extern struct SquashSize gSquashLuigiSizes[];
 extern struct SquashSize gSquashMarioSizes[];
 
 #define SQUASH_FRAMES 0x30
-#define MARIO_HEIGHT 32
-#define LUIGI_HEIGHT 36
+#define MARIO_HEIGHT  32
+#define LUIGI_HEIGHT  36
 
 /* The one behind hits the other with the hammer although he does not know a technique for it: the other is
  * flat for a while. */
@@ -48,7 +48,9 @@ void bros_start_squash(struct Room *room)
         BROS_SET_BUTTONS(room, ACTIONS_SQUASH_LUIGI);
         BROS_SET_ACTION(room, BRO_SQUASH_LUIGI_SWING);
     }
+
     BROS_ENGAGE(room);
+
     room->back->shadowOnGround = 1;
     room->back->airborne = 1;
     room->back->u.bro.onTileCorners = 1;
@@ -56,6 +58,7 @@ void bros_start_squash(struct Room *room)
     room->inAction = 1;
     room->back->state = OBJ_STATE_TURN_PLAY;
     bro_set_sprite(room->back, room->back->index == 0 ? BRO_SPRITE_MARIO_HAMMER : BRO_SPRITE_LUIGI_HAMMER);
+
     obj_jump_to_height(room->back, TO_PIXELS(OBJ_Z(room->front) - (OBJ_Z(room->back))) + 16,
                        BRO_JUMP_GRAVITY >> room->underwater, room->walkSpeed);
     room->back->sprite->flags.mode = ANIM_HOLD_LAST;
@@ -77,12 +80,15 @@ void bros_step_squash(struct Room *room)
 
         if (flatBro == 0)
             sizes = gSquashMarioSizes;
+
         ownHeight = LUIGI_HEIGHT;
         if (flatBro == 0)
             ownHeight = MARIO_HEIGHT;
+
         room->front->sprite->scaleX = sizes[room->timer].width << 4;
         room->front->sprite->scaleY = (sizes[room->timer].height << 8) / ownHeight;
         room->front->spriteOfsY = room->front->sprite->scaleY >= FIXED(1) ? 0 : -1;
+
         if (room->timer < frames)
             room->timer++;
     }
@@ -102,11 +108,13 @@ void bros_step_squash(struct Room *room)
 
         if (!room->back->sprite->flags.animDone)
             break;
+
         BROS_NEXT_ACTION(room->front, room->back);
         room->pauseTimer = 16;
         room->back->state = OBJ_STATE_STILL;
         room->back->sprite->flags.mode = ANIM_HOLD_LAST;
         break;
+
     case BRO_SQUASH_LUIGI_PAUSE:
     case BRO_SQUASH_MARIO_PAUSE:
         if (--room->pauseTimer == 0)
@@ -115,9 +123,11 @@ void bros_step_squash(struct Room *room)
             room->back->state = OBJ_STATE_STILL;
         }
         break;
+
     case BRO_SQUASH_LUIGI_LIFT:
     case BRO_SQUASH_MARIO_LIFT:
         room->back->zOffset += PIXELS(4);
+
         if ((room->pauseTimer += PIXELS(4)) >= PIXELS(18))
         {
             BROS_NEXT_ACTION(room->front, room->back);
@@ -125,6 +135,7 @@ void bros_step_squash(struct Room *room)
             room->back->sprite->animSpeed = ANIM_SPEED(15);
         }
         break;
+
     case BRO_SQUASH_LUIGI_RECOVER:
     case BRO_SQUASH_MARIO_RECOVER:
         /* he falls back down once the hammer is up */
@@ -156,6 +167,7 @@ void bros_step_squash(struct Room *room)
             break;
         if (room->back->jumpFrame != -1)
             break;
+
         BROS_NEXT_ACTION(room->front, room->back);
         room->back->shadowOnGround = 0;
         room->maySwitch = 1;
@@ -168,6 +180,7 @@ void bros_step_squash(struct Room *room)
         BROS_SHOW_NORMAL(room->back, room->front);
         room->timer = 8;
         break;
+
     case BRO_SQUASH_LUIGI_WAIT:
     case BRO_SQUASH_MARIO_WAIT:
         if (--room->timer == 0)
@@ -178,6 +191,7 @@ void bros_step_squash(struct Room *room)
             room->front->state = OBJ_STATE_PLAY;
         }
         break;
+
     case BRO_SQUASH_LUIGI_TURN:
     case BRO_SQUASH_MARIO_TURN:
     {
@@ -188,6 +202,7 @@ void bros_step_squash(struct Room *room)
         bro_settle_on_floor(room->front, room->entries, 0, 0);
         if ((jumpFrame = room->front->jumpFrame) != -1)
             break;
+
         BROS_NEXT_ACTION(room->front, room->back);
         bro_set_sprite(room->front,
                        room->front->index == 0 ? BRO_SPRITE_MARIO_COMPLAIN : BRO_SPRITE_LUIGI_COMPLAIN);
@@ -195,6 +210,7 @@ void bros_step_squash(struct Room *room)
         play_sound(room->front->index == 0 ? SOUND_MARIO_COMPLAINS : SOUND_LUIGI_COMPLAINS, jumpFrame);
         break;
     }
+
     case BRO_SQUASH_LUIGI_COMPLAIN:
     case BRO_SQUASH_MARIO_COMPLAIN:
         if (--room->timer == 0)
@@ -203,18 +219,22 @@ void bros_step_squash(struct Room *room)
 
             BROS_SHOW_NORMAL(room->back, room->front);
             room->back->followsFloor = 0;
+
             if (!room->noCombos)
             {
                 BACK_BRO_WALK_TO_FRONT(room, TO_PIXELS(room->front->posZ), room->back->moveSpeed);
             }
+
             BROS_NEXT_ACTION(room->front, room->back);
         }
         break;
+
     case BRO_SQUASH_LUIGI_BACK:
     case BRO_SQUASH_MARIO_BACK:
         if (BRO_IS_CLEAR(room, room->back))
         {
             BRO_STOP_ON_PIXEL(room->back);
+
             BROS_SET_BUTTONS(room, ACTIONS_NORMAL);
             BROS_SET_ACTION(room, ACTION_STAND);
             BROS_RELEASE(room);

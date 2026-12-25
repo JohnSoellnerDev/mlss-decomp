@@ -24,8 +24,10 @@ struct CartCounter *cart_counter_init(struct CartCounter *counter)
     counter->effectTimer = 0;
     counter->shake = 0;
     counter->framesShown = 0;
+
     counter->x = PIXELS(232);
     counter->y = PIXELS(20);
+
     counter->firstRecord = 0;
     counter->blinkTimer = 0;
 
@@ -52,6 +54,7 @@ void cart_counter_update(struct CartCounter *counter)
     {
     case COUNTER_EFFECT_NONE:
         break;
+
     case COUNTER_EFFECT_SHAKE:
         counter->effectTimer -= 1;
         if (counter->effectTimer <= 0)
@@ -65,6 +68,7 @@ void cart_counter_update(struct CartCounter *counter)
                 counter->digits[i]->x += counter->shake - 2;
         }
         break;
+
     case COUNTER_EFFECT_BLINK:
         counter->effectTimer -= 1;
         if (counter->effectTimer <= 0)
@@ -83,6 +87,7 @@ void cart_counter_update(struct CartCounter *counter)
                 counter->blinkTimer = 5;
                 cart_counter_show(counter);
             }
+
             counter->framesShown += 1;
         }
         break;
@@ -96,15 +101,19 @@ u32 cart_title_update(struct CartTitle *title)
     {
     case TITLE_NONE:
         return TITLE_BUSY;
+
     case TITLE_SLIDE_IN:
         title->speed -= title->accel;
         title->x += title->speed;
         title->sprite->x = title->x >> 8;
+
         if (title->speed >= 0)
             return TITLE_BUSY;
+
         title->timer = 0;
         title->state++;
         /* fall through */
+
     case TITLE_HOLD:
         title->timer++;
         if (title->timer >= 60)
@@ -114,17 +123,21 @@ u32 cart_title_update(struct CartTitle *title)
             title->state++;
             return TITLE_LEAVES;
         }
+
         return TITLE_BUSY;
+
     case TITLE_SLIDE_OUT:
         title->speed += title->accel;
         title->x += title->speed;
         title->sprite->x = title->x >> 8;
         if (title->x < PIXELS(SCREEN_WIDTH))
             return TITLE_BUSY;
+
         sprite_delete(title->sprite);
         title->sprite = NULL;
         return TITLE_GONE;
     }
+
     return TITLE_BUSY;
 }
 
@@ -132,6 +145,7 @@ u32 cart_title_update(struct CartTitle *title)
 void cart_title_start(struct CartTitle *title)
 {
     title->sprite = sprite_new(4, SPRITE_CART_BANNERS, 1, -1, -1, -1, -1);
+
     switch (gSys.lang)
     {
     case LANG_ENGLISH:
@@ -153,6 +167,7 @@ void cart_title_start(struct CartTitle *title)
         sprite_set_anim(title->sprite, 27, -1, NULL, 0);
         break;
     }
+
     sprite_turn_on(title->sprite);
     title->sprite->x = title->x >> 8;
     title->sprite->y = title->y >> 8;

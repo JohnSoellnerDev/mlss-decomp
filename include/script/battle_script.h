@@ -10,8 +10,9 @@ struct Emotes;
 /* Arguments of cmd_start_slot_script. */
 struct SlotStartCmd
 {
-    u32 mode; /* bit 0: this script waits for the slot's; bit 1: the slot's script is at pc, else it is what comes up
-               * to pc and this script goes on there; bit 2: it is queued if the slot's thread runs one */
+    /* bit 0: this script waits for the slot's; bit 1: the slot's script is at pc, else it is what comes up
+     * to pc and this script goes on there; bit 2: it is queued if the slot's thread runs one */
+    u32 mode;
     s32 slot;
     u32 pc;
 };

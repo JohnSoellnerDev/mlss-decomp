@@ -69,6 +69,7 @@ void koopaling_fireball_get_ready(struct Actor *obj)
     {
         MOUTH_AT(obj, -5, 21);
     }
+
     PLAY_ONCE(obj, KOOPALING_STANDS_STILL);
     obj->state = koopaling_fireball_charge;
 }
@@ -85,6 +86,7 @@ void koopaling_fireball_charge(struct Actor *obj)
             obj->progress = 0;
             obj->flags.absTarget = 0;
         }
+
         obj->work.fireball.effectTimer = 0;
         obj->state = koopaling_fireball_charging;
     }
@@ -100,6 +102,7 @@ void koopaling_fireball_charging(struct Actor *obj)
         effect_spawn_at(EFFECT_KOOPALING_GATHERS_FIRE, TO_PIXELS(obj->posX) + obj->targetX,
                         TO_PIXELS(obj->posY) + obj->targetY, TO_PIXELS(obj->posZ) + obj->targetZ, obj);
     }
+
     if (obj->flags.arrived)
     {
         play_sound(SE_ENEMY_SHOOT, -1);
@@ -123,6 +126,7 @@ void koopaling_fireball_shoot(struct Actor *obj)
         shot->showFlags.shadow = 2;
         shot->state = koopaling_fire_start;
         PLAY_ONCE(obj, KOOPALING_SPITS_FIRE);
+
         obj->state = koopaling_fireball_end;
     }
 }
@@ -134,6 +138,7 @@ void koopaling_fire_start(struct Actor *obj)
     contact_list_add_enemy(obj);
     obj->handlers[CONTACT_BODY] = koopaling_fire_touch;
     obj->handlers[CONTACT_HAMMER] = koopaling_fire_hit_by_hammer;
+
     if (obj->part->hp != 0)
     {
         s32 height = obj->work.fireball.height;
@@ -142,6 +147,7 @@ void koopaling_fire_start(struct Actor *obj)
         obj->arcHeight = obj->work.fireball.arcHeight;
         path_set_jump_speed(obj, PIXELS(obj->work.fireball.speed));
     }
+
     obj->state = koopaling_fire_fly;
 }
 
@@ -161,6 +167,7 @@ void koopaling_fire_fly_back(struct Actor *obj)
         koopaling->hitEffect = HIT_EFFECT_DEFAULT;
         effect_spawn_at(EFFECT_KOOPALING_BURNT, POS_PX(koopaling), koopaling);
         sprite_hide(obj->sprite);
+
         obj->state = koopaling_fire_wait;
     }
 }
@@ -189,6 +196,7 @@ s32 koopaling_fire_hit_by_hammer(struct Actor *obj, struct Actor *other, s32 fac
         obj->target = &obj->part->body;
         obj->state = koopaling_fire_turn_back;
     }
+
     return contact;
 }
 
@@ -216,6 +224,7 @@ s32 koopaling_fireball(struct Actor *obj)
     obj->savedState = NULL;
     obj->state = koopaling_fireball_get_ready;
     obj->motionSpeed = FIXED(1);
+
     return 1;
 }
 
@@ -232,5 +241,6 @@ void koopaling_fire_turn_back(struct Actor *obj)
         obj->arcHeight = height;
         path_set_jump_speed(obj, FIXED(6));
     }
+
     obj->state = koopaling_fire_fly_back;
 }

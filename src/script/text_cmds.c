@@ -33,10 +33,12 @@ u32 cmd_text_box(void *ctx, struct TextLayer *text, void *unused, s32 *args)
         left = 10;
     else if (left > 232 - width * 8)
         left = 232 - width * 8;
+
     if (top < 0)
         top = 10;
     else if (top > 148 - height * 8)
         top = 148 - height * 8;
+
     text_box_open(text, (u8)args[0], (s16)left, (s16)top, width, (u8)height, 0, drawFlags, (u8)args[4],
                   (u8 **)args[5]);
     return 1;
@@ -61,21 +63,25 @@ u32 cmd_screen_timer(void *unused0, void *unused1, s32 *args)
         if (!(gScreenTimer->shown | gScreenTimer->stopped))
             task_pause(&gScreenTimer->task);
         break;
+
     case SCREEN_TIMER_SHOW:
         gScreenTimer->shown = 1;
         screen_timer_set_gfx(gScreenTimer, gScreenTimer->tile, gScreenTimer->palette);
         task_resume(&gScreenTimer->task);
         break;
+
     case SCREEN_TIMER_RUN:
         gScreenTimer->stopped = 0;
         task_resume(&gScreenTimer->task);
         break;
+
     case SCREEN_TIMER_STOP:
         gScreenTimer->stopped = 1;
         if (!(gScreenTimer->shown | gScreenTimer->stopped))
             task_pause(&gScreenTimer->task);
         break;
     }
+
     return 1;
 }
 
@@ -106,6 +112,7 @@ u32 cmd_change_bro_stats(void *unused0, void *unused1, s32 *args)
     {
         hero = &gParty->bros[*args];
         args++;
+
         stat = *args++;
         switch (stat)
         {
@@ -119,12 +126,14 @@ u32 cmd_change_bro_stats(void *unused0, void *unused1, s32 *args)
                 if (value > hero->maxHp)
                     value = hero->maxHp;
                 break;
+
             case CHANGE_TAKE:
                 value -= *args;
                 if (value <= 0)
                     value = 1;
                 break;
             }
+
             hero->hp = value;
             break;
 
@@ -138,12 +147,14 @@ u32 cmd_change_bro_stats(void *unused0, void *unused1, s32 *args)
                 if (value > hero->maxBp)
                     value = hero->maxBp;
                 break;
+
             case CHANGE_TAKE:
                 value -= *args;
                 if (value < 0)
                     value = 0;
                 break;
             }
+
             hero->bp = value;
             break;
         }
@@ -152,6 +163,7 @@ u32 cmd_change_bro_stats(void *unused0, void *unused1, s32 *args)
     {
         hero = gParty->bros;
         args++;
+
         stat = *args++;
         switch (stat)
         {
@@ -168,6 +180,7 @@ u32 cmd_change_bro_stats(void *unused0, void *unused1, s32 *args)
                     hero->hp = value;
                 }
                 break;
+
             case CHANGE_TAKE:
                 for (n = PARTY_HERO_COUNT; n > 0; n--, hero++)
                 {
@@ -193,6 +206,7 @@ u32 cmd_change_bro_stats(void *unused0, void *unused1, s32 *args)
                     hero->bp = value;
                 }
                 break;
+
             case CHANGE_TAKE:
                 for (n = PARTY_HERO_COUNT; n > 0; n--, hero++)
                 {
@@ -206,5 +220,6 @@ u32 cmd_change_bro_stats(void *unused0, void *unused1, s32 *args)
             break;
         }
     }
+
     return 1;
 }

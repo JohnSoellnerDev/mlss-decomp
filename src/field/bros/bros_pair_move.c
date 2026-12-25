@@ -41,12 +41,17 @@ void bros_update(struct Room *room)
     {
         for (i = 2; i < room->entryCount; i++)
             obj_ride_platform(room->entries[i], room->entries);
+
         room_step_contacts(room);
         room_step_entries(room);
+
         for (i = 0; i < 2; i++)
             obj_ride_platform(room->entries[i], room->entries);
+
         if (room->backApproaches)
+        {
             bros_start_tool_technique(room);
+        }
         else
         {
             switch (room->front->u.bro.button->actionSet)
@@ -64,6 +69,7 @@ void bros_update(struct Room *room)
             case ACTIONS_UNDERGROUND_TALK:
                 bros_step_bury(room);
                 break;
+
             case ACTIONS_BARREL:
                 bros_step_barrel(room);
                 break;
@@ -79,6 +85,7 @@ void bros_update(struct Room *room)
             case ACTIONS_SYNC:
                 bros_step_sync(room);
                 break;
+
             case ACTIONS_SQUASH_LUIGI:
             case ACTIONS_SQUASH_MARIO:
                 bros_step_squash(room);
@@ -93,6 +100,7 @@ void bros_update(struct Room *room)
                 break;
             }
         }
+
         if (room->phase <= ROOM_PLAY && (!room->suspended && !room->noContacts))
         {
             bro_update_contacts(room, room->front, 0);
@@ -125,42 +133,54 @@ void bros_end_pair_move(struct Room *room, u32 miniOnly, u32 unstick)
     {
         if (room->pairMove != PAIR_MOVE_MINI)
             return;
+
         room->fastMoves = 1;
         room->front->u.bro.busy = 1;
         room->back->u.bro.busy = 1;
+
         if (room->back->action > BRO_MINI_HAND_BACK)
             return;
+
         BACK_BRO_UNSTICK(room);
         bros_start_resize(room);
         return;
     }
+
     if (room->pairMove == PAIR_MOVE_MINI)
         return;
     if (room->front->u.bro.button->actionSet <= ACTIONS_LOOK)
         return;
+
     room->fastMoves = 1;
     room->front->u.bro.busy = 1;
     room->back->u.bro.busy = 1;
+
     switch (room->pairMove)
     {
     case PAIR_MOVE_NONE:
     case PAIR_MOVE_MINI:
         break;
+
     case PAIR_MOVE_WATER:
         if (!room->front->u.bro.joined)
             bro_start_spit_out(room, room->front);
         break;
+
     case PAIR_MOVE_UNDERGROUND:
         BACK_BRO_UNSTICK(room);
         if (!((room->entries[1]->action >= BRO_BURIED_JUMP_ON_UP &&
                room->entries[1]->action <= BRO_BURIED_JUMP_OFF_DOWN) ||
               (room->entries[1]->action >= BRO_BURY_SWING && room->entries[1]->action <= BRO_BURY_BACK)))
+        {
             bro_dig_out(room, room->entries[1]);
+        }
+
         if (room->entries[0]->active)
         {
             BRO_END_TOOL(room->entries[0]);
         }
         break;
+
     case PAIR_MOVE_BARREL:
         if (room->front->action < BRO_BARREL_SWING || room->front->action > BRO_BARREL_BACK)
         {
@@ -170,6 +190,7 @@ void bros_end_pair_move(struct Room *room, u32 miniOnly, u32 unstick)
                 bro_break_barrel(room, room->entries[1]);
         }
         break;
+
     case PAIR_MOVE_DASH:
     case PAIR_MOVE_SYNC:
         STOP_HAND_SOUNDS();
@@ -188,11 +209,15 @@ extern const u8 gButtonBlockMasks[];
     {                                                                                           \
         blockedBy = masks;                                                                      \
         (who)->u.bro.button->blocked = 0;                                                       \
+                                                                                                \
         if (blockedBy & (who)->u.bro.button->blockReasons)                                      \
         {                                                                                       \
             if (!(who)->u.bro.button->prevBlocked)                                              \
+            {                                                                                   \
                 dma_copy_or_queue(BUTTON_CROSS((room)->gfx->tiles[4]), BUTTON_CROSS_TILES(who), \
                                   4 * TILE_SIZE_4BPP, 32, DMA_NEXT_VBLANK);                     \
+            }                                                                                   \
+                                                                                                \
             (who)->u.bro.button->blocked = 1;                                                   \
         }                                                                                       \
     }
@@ -209,14 +234,17 @@ void bros_check_buttons(struct Room *room)
 
     if (room->front->u.bro.joined)
         return;
+
     if (obj_compare_depth(room->front, room->back) != 0 || room->front->slopeDir || room->back->slopeDir)
         BLOCK_COMBOS(room, BLOCK_HAMMER_COMBO | BLOCK_HAND_COMBO);
+
     if (obj_compare_depth(room->front, room->back) != 0 && OBJ_Z(room->front) != OBJ_Z(room->back))
         BLOCK_COMBOS(room, BLOCK_JUMP_COMBO);
     if (room->front->index == 1 && room->front->standingOn != -1)
         BLOCK_COMBOS(room, BLOCK_HAMMER_COMBO);
     if (bro_in_mini_passage(room->front))
         BLOCK_COMBOS(room, BLOCK_HAMMER_COMBO);
+
     if (!room->front->u.bro.underground)
     {
         if (room->front->dir != room->back->dir)
@@ -231,42 +259,65 @@ void bros_check_buttons(struct Room *room)
             case DIR8_UP:
                 if (WHOLE_PIXELS(room->front->posX) != WHOLE_PIXELS(room->back->posX) ||
                     WHOLE_PIXELS(room->front->posY) + ONE_CELL > WHOLE_PIXELS(room->back->posY))
+                {
                     BLOCK_COMBOS(room, BLOCK_HAMMER_COMBO | BLOCK_HAND_COMBO);
+                }
                 break;
+
             case DIR8_UP_RIGHT:
                 if (WHOLE_PIXELS(room->front->posX) - PIXELS(12) < WHOLE_PIXELS(room->back->posX) ||
                     WHOLE_PIXELS(room->front->posY) + PIXELS(12) > WHOLE_PIXELS(room->back->posY))
+                {
                     BLOCK_COMBOS(room, BLOCK_HAMMER_COMBO | BLOCK_HAND_COMBO);
+                }
                 break;
+
             case DIR8_RIGHT:
                 if (WHOLE_PIXELS(room->front->posY) != WHOLE_PIXELS(room->back->posY) ||
                     WHOLE_PIXELS(room->front->posX) - ONE_CELL < WHOLE_PIXELS(room->back->posX))
+                {
                     BLOCK_COMBOS(room, BLOCK_HAMMER_COMBO | BLOCK_HAND_COMBO);
+                }
                 break;
+
             case DIR8_DOWN_RIGHT:
                 if (WHOLE_PIXELS(room->front->posX) - PIXELS(12) < WHOLE_PIXELS(room->back->posX) ||
                     WHOLE_PIXELS(room->front->posY) - PIXELS(12) < WHOLE_PIXELS(room->back->posY))
+                {
                     BLOCK_COMBOS(room, BLOCK_HAMMER_COMBO | BLOCK_HAND_COMBO);
+                }
                 break;
+
             case DIR8_DOWN:
                 if (WHOLE_PIXELS(room->front->posX) != WHOLE_PIXELS(room->back->posX) ||
                     WHOLE_PIXELS(room->front->posY) - ONE_CELL < WHOLE_PIXELS(room->back->posY))
+                {
                     BLOCK_COMBOS(room, BLOCK_HAMMER_COMBO | BLOCK_HAND_COMBO);
+                }
                 break;
+
             case DIR8_DOWN_LEFT:
                 if (WHOLE_PIXELS(room->front->posX) + PIXELS(12) > WHOLE_PIXELS(room->back->posX) ||
                     WHOLE_PIXELS(room->front->posY) - PIXELS(12) < WHOLE_PIXELS(room->back->posY))
+                {
                     BLOCK_COMBOS(room, BLOCK_HAMMER_COMBO | BLOCK_HAND_COMBO);
+                }
                 break;
+
             case DIR8_LEFT:
                 if (WHOLE_PIXELS(room->front->posY) != WHOLE_PIXELS(room->back->posY) ||
                     WHOLE_PIXELS(room->front->posX) + ONE_CELL > WHOLE_PIXELS(room->back->posX))
+                {
                     BLOCK_COMBOS(room, BLOCK_HAMMER_COMBO | BLOCK_HAND_COMBO);
+                }
                 break;
+
             case DIR8_UP_LEFT:
                 if (WHOLE_PIXELS(room->front->posX) + PIXELS(12) > WHOLE_PIXELS(room->back->posX) ||
                     WHOLE_PIXELS(room->front->posY) + PIXELS(12) > WHOLE_PIXELS(room->back->posY))
+                {
                     BLOCK_COMBOS(room, BLOCK_HAMMER_COMBO | BLOCK_HAND_COMBO);
+                }
                 break;
             }
         }
@@ -278,25 +329,36 @@ void bros_check_buttons(struct Room *room)
         tile = map_tile_heights(room->map, room->front->posX + gFrontBroCorners[corner * 2],
                                 room->front->posY + gFrontBroCorners[corner * 2 + 1], &floor, &blockBottom,
                                 &blockTop, false, (bool)(room->front->stoppedByTiles != 0));
+
         if (room->front->posZ == floor)
         {
             if (MAP_TILE_FLOOR_SLOPE(tile) >= TILE_RISES_RIGHT)
                 BLOCK_COMBOS(room, BLOCK_HAMMER_COMBO | BLOCK_HAND_COMBO);
+
             if (room->pairMove == PAIR_MOVE_NONE && room->front->index == 1 &&
                 tile->floorSlope == TILE_HARD && tile->kind == TILE_KIND_HARD)
+            {
                 BLOCK_COMBOS(room, BLOCK_HAMMER_COMBO);
+            }
         }
         else if (room->front->posZ == blockTop)
         {
             if (MAP_TILE_BLOCK_SHAPE(tile) >= TILE_RISES_RIGHT &&
                 MAP_TILE_BLOCK_SHAPE(tile) <= TILE_RISES_BACK)
+            {
                 BLOCK_COMBOS(room, BLOCK_HAMMER_COMBO | BLOCK_HAND_COMBO);
+            }
+
             if (room->pairMove == PAIR_MOVE_NONE && room->front->index == 1 && tile->kind == TILE_KIND_HARD &&
                 tile->blockShape == TILE_HARD)
+            {
                 BLOCK_COMBOS(room, BLOCK_HAMMER_COMBO);
+            }
         }
         else if (room->pairMove == PAIR_MOVE_NONE && room->front->index == 1)
+        {
             BLOCK_COMBOS(room, BLOCK_HAMMER_COMBO);
+        }
     }
 
     if (room->entering)
@@ -326,6 +388,7 @@ void bro_resolve_room_contacts(struct Room *room, struct FieldObj *bro)
         start = room->boardStart;
     else
         start = 0;
+
     if (start > 0)
         OBJ_CALL(bro, resolveContacts, &room->entries[start], room->entryCount - start, 0);
 
@@ -337,6 +400,7 @@ void bro_resolve_room_contacts(struct Room *room, struct FieldObj *bro)
         start = room->blockStart;
     else
         start = 0;
+
     if (start > 0)
         OBJ_CALL(bro, resolveContacts, &room->entries[start], room->entryCount - start, 0);
 }

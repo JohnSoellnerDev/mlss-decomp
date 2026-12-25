@@ -6,7 +6,7 @@
 #include "mario_bros/sprite.h"
 
 #define TITLE_LETTER_COUNT 6
-#define TITLE_BRO_COUNT 4
+#define TITLE_BRO_COUNT    4
 
 /* The title screen: index into gTitlePhaseTable (gMb.phase) */
 enum MbTitlePhase
@@ -64,15 +64,17 @@ struct MbTitle
     /* 04 */ struct MbTitleLetter letters[TITLE_LETTER_COUNT];
     /* 34 */ struct MbTitleBro bros[TITLE_BRO_COUNT];
     /* 74 */ u8 paletteFrame; /* of the logo's cycling colours */
+
     /* the link menu: */
     /* 75 */ u8 chosenPalette; /* flashing colours of the chosen kind of game: 0 to 4 */
     /* 76 */ u8 chosenPaletteTimer;
     /* 77 */ u8 badgeDimmed; /* the badge of the own player blinks */
     /* 78 */ u8 badgeTimer;
+
     /* 79 */ u8 handicaps[LINK_PLAYERS_MAX]; /* 0 to 4 */
-    /* 7D */ u8 level; /* easy, normal, hard */
+    /* 7D */ u8 level;                       /* easy, normal, hard */
     /* 7E */ u8 fireballs;
-    /* 7F */ u8 optionRow; /* enum MbLinkRow */
+    /* 7F */ u8 optionRow;      /* enum MbLinkRow */
     /* 80 */ u8 handicapPlayer; /* the player whose handicap is chosen */
     /* 81 */ u8 unused81[3];
 };
@@ -80,8 +82,9 @@ struct MbTitle
 typedef void MbTitlePhaseFn(void);
 
 extern MbTitlePhaseFn *const gTitlePhaseTable[]; /* gMb.phase */
-extern const struct MbOam *const
-    gTitleMenuSprites[]; /* the texts, then the frames of the cursor for every choice */
+
+/* the texts, then the frames of the cursor for every choice */
+extern const struct MbOam *const gTitleMenuSprites[];
 extern const struct MbOam *const gTitleSigns[]; /* enum MbTitleSign */
 extern const u16 gTitleCursorDurations[];
 extern const u16 gTitleLetterTiles[];
@@ -101,15 +104,18 @@ void mb_title_init_letters(void);
 void mb_title_draw_letters(void);
 void mb_title_cycle_palette(void);
 void mb_draw_press_start(u8 y);
+
 void mb_title_init_bros(void);
 void mb_title_move_bro(u8 bro);
 void mb_title_draw_bro(u8 bro);
+
 void mb_title_init(void);
 void mb_title_scroll_in(void);
 void mb_title_bros(void);
 void mb_title_fade_in(void);
 void mb_title_menu(void);
 void mb_title_press_start(void);
+
 void mb_title_leave(void);
 void mb_title_step(void);
 void mb_title_free_memory(void);

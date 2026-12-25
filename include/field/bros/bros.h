@@ -78,6 +78,7 @@ static inline void bros_update_buttons(struct Room *room, u32 which)
         bro_restore_action_set(room->front);
         bro_update_button(room, room->front, 0, 0);
     }
+
     if ((which & 2) != 0)
     {
         bro_restore_action_set(room->back);
@@ -110,6 +111,7 @@ static inline void back_bro_step_jump(struct Room *room)
 /* What both do now (enum BroAction), and which lists of actions their buttons go through (enum
  * BroActionSet) */
 #define BROS_SET_ACTION(room, what) ((room)->back->action = (room)->front->action = (what))
+
 /* Both go on with the next action, `bro` first. */
 #define BROS_NEXT_ACTION(bro, other) ((bro)->action++, (other)->action++)
 #define BROS_SET_BUTTONS(room, set) \
@@ -221,6 +223,7 @@ static inline void back_bro_step_jump(struct Room *room)
                 BROS_SET_ACTION(room, falls);                                                             \
             }                                                                                             \
         }                                                                                                 \
+                                                                                                          \
         if ((room)->back->action != (blockedDown) && ((room)->back->objSides || (room)->back->tileSides)) \
         {                                                                                                 \
             BROS_SET_ACTION(room, blockedUp);                                                             \

@@ -9,7 +9,7 @@ struct MbPlayer;
 /* MbActor.state of a POW block that has left its place: index into gPowHandlers */
 enum MbPowState
 {
-    POW_HIT = 0, /* the field goes down */
+    POW_HIT = 0,    /* the field goes down */
     POW_SETTLE = 1, /* the field comes up again */
     POW_CARRIED = 2,
     POW_THROWN = 3

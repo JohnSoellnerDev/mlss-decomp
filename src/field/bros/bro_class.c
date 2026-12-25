@@ -30,6 +30,7 @@ void bro_settle_on_floor(struct FieldObj *bro, struct FieldObj **entries, u32 ce
 
     bro_settle_on_tiles(bro, cellStep, force);
     below = NULL;
+
     if (bro->linkIndex != -1)
     {
         below = entries[bro->linkIndex];
@@ -41,6 +42,7 @@ void bro_settle_on_floor(struct FieldObj *bro, struct FieldObj **entries, u32 ce
             below = NULL;
         }
     }
+
     depth = bro->posZ;
     if (below != NULL)
         depth += below->zOffset + below->boxHeight;
@@ -58,6 +60,7 @@ u8 bro_stop_at_tiles(struct FieldObj *bro)
         bro->u.bro.slideY = bro->posY;
         stoppedSides = obj_stop_at_tiles(bro);
     }
+
     return stoppedSides;
 }
 
@@ -89,6 +92,7 @@ void bro_end_hammer(struct FieldObj *bro)
     u32 spriteId;
 
     bro->state = OBJ_STATE_TURN_WALK;
+
     if (bro->index == 0)
     {
         if (bro->u.bro.mini)
@@ -100,6 +104,7 @@ void bro_end_hammer(struct FieldObj *bro)
     {
         spriteId = BRO_SPRITE_LUIGI;
     }
+
     bro_set_sprite(bro, spriteId);
     bro->action = ACTION_STAND;
     bro->shadowOnGround = 0;
@@ -111,10 +116,12 @@ void bro_start_exhausted(struct FieldObj *bro)
     u32 spriteId;
 
     bro->state = OBJ_STATE_TURN_PLAY;
+
     if (bro->index == 0)
         spriteId = BRO_SPRITE_MARIO_EXHAUSTED;
     else
         spriteId = BRO_SPRITE_LUIGI_EXHAUSTED;
+
     bro_set_sprite(bro, spriteId);
     bro->u.bro.exhausted = 1;
 }
@@ -153,6 +160,7 @@ void bro_step_motion(struct FieldObj *bro, struct FieldObj **entries)
             bro->posX += bro->speedX;
             bro->posY += bro->speedY;
         }
+
         if (!bro->jumpRuns)
             obj_step_jump(bro);
     }

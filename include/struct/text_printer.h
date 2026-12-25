@@ -25,11 +25,12 @@ enum TextPlace
 enum TextCommand
 {
     TEXT_CMD_END_LINE = 0,
-    TEXT_CMD_COLOUR = 0x20, /* + n: colour base + n */
-    TEXT_CMD_SIZE = 0x30, /* + 0-3: bit 0 tall, bit 1 wide */
-    TEXT_CMD_ALIGN = 0x34, /* + enum TextAlign */
+    TEXT_CMD_COLOUR = 0x20,       /* + n: colour base + n */
+    TEXT_CMD_SIZE = 0x30,         /* + 0-3: bit 0 tall, bit 1 wide */
+    TEXT_CMD_ALIGN = 0x34,        /* + enum TextAlign */
     TEXT_CMD_PROPORTIONAL = 0x37, /* each glyph takes its own width; 0x38: all the same */
-    TEXT_CMD_FONT = 0x40, /* + entry of gTextFonts */
+
+    TEXT_CMD_FONT = 0x40,  /* + entry of gTextFonts */
     TEXT_CMD_SPACE = 0x50, /* + pixels a blank takes */
     TEXT_CMD_RIGHT = 0x60, /* + pixels - 1: moves the cursor */
     TEXT_CMD_LEFT = 0x80,
@@ -45,36 +46,39 @@ struct TextPrinter
 {
     u32 *tiles;
     u32 **font; /* its glyph sets: the first is the usual one, bytes 0xFA-0xFE take a glyph of set 1-5 */
-    u8 *text; /* the next byte to read */
-    u8 x; /* cursor, in pixels */
+    u8 *text;   /* the next byte to read */
+    u8 x;       /* cursor, in pixels */
     u8 y;
     u8 leftMargin; /* pixels */
     u8 rightMargin;
-    u32 charGap : 4; /* extra pixels after each character */
-    s32 lineGap : 4; /* the same after each line */
+
+    u32 charGap    : 4; /* extra pixels after each character */
+    s32 lineGap    : 4; /* the same after each line */
     u32 baseColour : 4; /* the colour of the text in its palette */
-    u32 colour : 4; /* of the glyphs: baseColour + n after command 0x2n */
-    u8 tall : 1; /* glyphs are drawn twice as high */
-    u8 wide : 1;
+    u32 colour     : 4; /* of the glyphs: baseColour + n after command 0x2n */
+    u8 tall        : 1; /* glyphs are drawn twice as high */
+    u8 wide        : 1;
     enum TextAlign align : 2;
     u8 proportional : 1; /* each glyph takes its own width */
-    u8 inLine : 1; /* the cursor stands in a line that has been measured and aligned */
-    u16 spaceWidth : 4; /* pixels a blank takes */
-    u32 lineTiles : 6; /* tiles a line is wide */
+    u8 inLine       : 1; /* the cursor stands in a line that has been measured and aligned */
+    u16 spaceWidth  : 4; /* pixels a blank takes */
+    u32 lineTiles   : 6; /* tiles a line is wide */
 };
 
 extern u32 **const gFonts[]; /* the fonts of the text printer */
 
-/* The routines that draw a glyph (text/glyph_routines.s), by its width in pixels. The block starts with that for
- * plain glyphs of 8 pixels. */
+/* The routines that draw a glyph (text/glyph_routines.s), by its width in pixels. The block starts with that
+ * for plain glyphs of 8 pixels. */
 extern u8 glyph_routines[];
 extern u8 glyph_draw_8_tall[];
 extern u8 glyph_draw_8_wide[];
 extern u8 glyph_draw_8_big[];
+
 extern u8 glyph_draw_12[];
 extern u8 glyph_draw_12_tall[];
 extern u8 glyph_draw_12_wide[];
 extern u8 glyph_draw_12_big[];
+
 extern u8 glyph_draw_16[];
 extern u8 glyph_draw_16_tall[];
 extern u8 glyph_draw_16_wide[];

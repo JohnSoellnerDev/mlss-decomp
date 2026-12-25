@@ -2,6 +2,7 @@
 /* Vectors of three numbers, and the short functions of the matrices. */
 
 #include <string.h>
+
 #include "global.h"
 #include "gfx/t3d_model.h"
 #include "math/matrix.h"
@@ -97,6 +98,7 @@ struct Vector *vector_transform_to(struct Vector *dst, struct Vector *v, struct 
     dst->vtable = gVectorClass;
     vector_copy(dst, &result);
     vector_destruct(&result);
+
     return dst;
 }
 
@@ -110,6 +112,7 @@ struct Vector *vector_transform(struct Vector *point, struct Mat4 *matrix)
     point->y = result.y;
     point->z = result.z;
     vector_destruct(&result);
+
     return point;
 }
 
@@ -138,6 +141,7 @@ static inline struct Vector *vector_cross_store(struct Vector *dst, struct Vecto
     dst->y = product.y;
     dst->z = product.z;
     vector_destruct(&product);
+
     return dst;
 }
 
@@ -171,6 +175,7 @@ struct Vector *vector_scale(struct Vector *v, s32 scale)
     v->x = DIV(v->x * scale, 256);
     v->y = DIV(v->y * scale, 256);
     v->z = DIV(v->z * scale, 256);
+
     return v;
 }
 

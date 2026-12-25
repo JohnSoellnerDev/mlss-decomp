@@ -37,12 +37,14 @@ void battle_map_place_actor_sprite(struct BattleMap *camera, struct Actor *obj)
     entry = obj->sprite;
     if (entry == NULL)
         return;
+
     px = TO_PIXELS(obj->baseX);
     py = TO_PIXELS(obj->baseY);
     pz = TO_PIXELS(obj->baseZ);
     screenY = py - pz;
     entry->x = px - camera->cameraX;
     entry->y = screenY - camera->cameraY;
+
     if (!obj->flags.ownDepth)
     {
         base = SPRITE_DEPTH_BASE;
@@ -136,6 +138,7 @@ static inline struct BattleMap *battle_map_setup(struct BattleMap *obj, u8 prio,
     obj->cameraX = 0;
     obj->targetY = 0;
     obj->cameraY = 0;
+
     return obj;
 }
 

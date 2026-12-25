@@ -4,8 +4,8 @@
 // The SDK's macros for copying and filling memory with the BIOS and with DMA. Sizes are in bytes.
 
 #define CPU_SET_SRC_FIXED 0x01000000
-#define CPU_SET_16BIT 0x00000000
-#define CPU_SET_32BIT 0x04000000
+#define CPU_SET_16BIT     0x00000000
+#define CPU_SET_32BIT     0x04000000
 
 #define CPU_FILL(value, dst, size, bit)                                                    \
     {                                                                                      \
@@ -13,8 +13,10 @@
         cpu_set((void *)&tmp, dst,                                                         \
                 CPU_SET_##bit##BIT | CPU_SET_SRC_FIXED | ((size) / (bit / 8) & 0x1FFFFF)); \
     }
+
 #define CpuFill16(value, dst, size) CPU_FILL(value, dst, size, 16)
 #define CpuFill32(value, dst, size) CPU_FILL(value, dst, size, 32)
+
 // CpuFill32 with a variable of the caller that holds the value
 #define CpuFillFrom(var, value, dst, size)                                               \
     {                                                                                    \
@@ -23,8 +25,8 @@
     }
 
 #define CPU_COPY(src, dst, size, bit) cpu_set(src, dst, CPU_SET_##bit##BIT | ((size) / (bit / 8) & 0x1FFFFF))
-#define CpuCopy16(src, dst, size) CPU_COPY(src, dst, size, 16)
-#define CpuCopy32(src, dst, size) CPU_COPY(src, dst, size, 32)
+#define CpuCopy16(src, dst, size)     CPU_COPY(src, dst, size, 16)
+#define CpuCopy32(src, dst, size)     CPU_COPY(src, dst, size, 32)
 
 // 8 words at a time
 #define CpuFastFill(value, dst, size)                                                 \
@@ -32,6 +34,7 @@
         vu32 tmp = (vu32)(value);                                                     \
         cpu_fast_set((void *)&tmp, dst, CPU_SET_SRC_FIXED | ((size) / 4 & 0x1FFFFF)); \
     }
+
 #define CpuFastCopy(src, dst, size) cpu_fast_set(src, dst, (size) / 4 & 0x1FFFFF)
 
 #define DmaSet(channel, src, dst, control)                  \
@@ -42,9 +45,11 @@
         dmaRegs[2] = (vu32)(control);                       \
         dmaRegs[2];                                         \
     }
+
 #define DmaCopy32(channel, src, dst, size) \
     DmaSet(channel, src, dst, ((DMA_ENABLE | DMA_32BIT) << 16) | ((size) / 4))
 #define DmaCopy16(channel, src, dst, size) DmaSet(channel, src, dst, (DMA_ENABLE << 16) | ((size) / 2))
+
 #define DmaFill32(channel, value, dst, size)                                                         \
     {                                                                                                \
         vu32 tmp = (vu32)(value);                                                                    \
@@ -84,6 +89,7 @@
         REG_IF |= (irq); \
         REG_IME = 1;     \
     }
+
 #define IRQ_OFF(irq)      \
     {                     \
         REG_IME = 0;      \

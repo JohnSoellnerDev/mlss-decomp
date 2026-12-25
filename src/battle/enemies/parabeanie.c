@@ -34,6 +34,7 @@ void parabeanie_swoop_dive(struct Actor *obj)
                 FIXED(2));
         PLAY(obj, PARABEANIE_SWOOPS);
         obj->timer = 8;
+
         obj->state = parabeanie_swoop_pull_up;
     }
 }
@@ -57,6 +58,7 @@ void parabeanie_dash_run(struct Actor *obj)
         PLAY(obj, PARABEANIE_DASHES);
         play_sound(SE_ENEMY_RUN, -1);
         obj->timer = 24;
+
         obj->state = parabeanie_dash_back_off;
     }
 }
@@ -115,6 +117,7 @@ u32 parabeanie_random(struct Actor *obj)
         obj->state = parabeanie_swoop_start;
     else
         obj->state = parabeanie_dash_start;
+
     return 1;
 }
 
@@ -195,6 +198,7 @@ void parabeanie_dash_land(struct Actor *obj)
         obj->handlers[CONTACT_HAMMER] = parabeanie_dash_hit_by_hammer;
         PLAY(obj, PARABEANIE_RUNS_ON_SPOT);
         obj->timer = 16;
+
         obj->state = parabeanie_dash_run;
     }
 }

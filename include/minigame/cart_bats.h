@@ -7,7 +7,7 @@ struct CartObj;
 
 /* Animations of both bats */
 #define BAT_ANIM_STUNNED 1
-#define BAT_ANIM_FLY 4
+#define BAT_ANIM_FLY     4
 
 enum GroundBatState
 {

@@ -15,6 +15,7 @@ void popple_thrown_bounce(struct Actor *obj);
 void popple_thrown_walk_home(struct Actor *obj);
 s32 popple_thrown_touch(struct Actor *obj, struct Actor *partner, s32 face);
 void popple_thrown_drop(struct Actor *obj);
+
 void rookie_slam_pick_up(struct Actor *obj);
 void rookie_slam_leap(struct Actor *obj);
 void rookie_slam_turn_over(struct Actor *obj);
@@ -22,6 +23,7 @@ void rookie_slam_fall(struct Actor *obj);
 void rookie_slam_part(struct Actor *obj);
 void rookie_slam_popple_home(struct Actor *obj);
 void rookie_slam_jump_home(struct Actor *obj);
+
 void quake_ripple_run(struct Actor *obj);
 s32 quake_ripple_touch(struct Actor *obj, struct Actor *target, s32 face);
 s32 quake_wave_touch(struct Actor *obj, struct Actor *part, s32 face);
@@ -30,10 +32,12 @@ void quake_wave_wait(struct Actor *obj);
 void rookie_slam_at_top(struct Actor *obj);
 void rookie_slam_charge(struct Actor *obj);
 s32 popple_thrown_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face);
+
 void rookie_throw_cheer(struct Actor *obj);
 void rookie_throw_wind_up(struct Actor *obj);
 s32 rookie_slam(struct Actor *obj);
 s32 rookie_throw(struct Actor *obj);
+
 void rookie_slam_call_popple(struct Actor *obj);
 void rookie_throw_call_popple(struct Actor *obj);
 void rookie_slam_approach(struct Actor *obj);

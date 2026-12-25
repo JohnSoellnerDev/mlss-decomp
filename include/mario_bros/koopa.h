@@ -36,11 +36,13 @@ void mb_koopa_bump(struct MbActor *actor, u8 cell);
 void mb_koopa_on_bump(struct MbActor *actor);
 void mb_koopa_on_pow(struct MbActor *actor);
 void mb_koopa_on_last_one(struct MbActor *actor);
+
 void mb_koopa_land(struct MbActor *actor);
 void mb_koopa_setup(struct MbActor *actor);
 void mb_koopa_leave_pipe(struct MbActor *actor);
 void mb_koopa_walk(struct MbActor *actor);
 void mb_koopa_enter_pipe(struct MbActor *actor);
+
 void mb_koopa_turn(struct MbActor *actor);
 void mb_koopa_taunt(struct MbActor *actor);
 void mb_koopa_animate_walk(struct MbActor *actor);

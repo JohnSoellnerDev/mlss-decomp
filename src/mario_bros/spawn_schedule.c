@@ -1,4 +1,5 @@
-/* What appears on the playing field and when: the enemies of the stage out of the pipes, fireballs, icicles and Freezies */
+/* What appears on the playing field and when: the enemies of the stage out of the pipes, fireballs, icicles
+ * and Freezies */
 
 #include "mario_bros/spawn_schedule.h"
 #include "mario_bros/actor_slots.h"
@@ -18,6 +19,7 @@ void mb_spawn_init(const struct MbSpawnList *spawns)
     field->rightCount = 0;
     field->leftCount = 0;
     field->spawns = spawns;
+
     if (gMbGameKind == GAME_CLASSIC)
     {
         field->freezieOut = gSceneNoFreezie[scene];
@@ -44,9 +46,11 @@ void mb_spawn_enemies(void)
         index = mb_actor_spawn(field->nextRight.kind, 0, 0);
         if (index == NO_ACTOR)
             return;
+
         gMb.actors[index]->goesRight = true;
         gMb.actors[index]->fromRight = 0;
         spawns = field->spawns;
+
         count = field->rightCount;
         if (count < 3)
         {
@@ -57,14 +61,17 @@ void mb_spawn_enemies(void)
             field->nextRight = spawns->right[count];
         }
     }
+
     if (time == field->nextLeft.time && field->nextLeft.kind != ACTOR_NONE)
     {
         index = mb_actor_spawn(field->nextLeft.kind, 0, 0);
         if (index == NO_ACTOR)
             return;
+
         gMb.actors[index]->goesRight = false;
         gMb.actors[index]->fromRight = 1;
         spawns = field->spawns;
+
         count = field->leftCount;
         if (count < 3)
         {
@@ -75,6 +82,7 @@ void mb_spawn_enemies(void)
             field->nextLeft = spawns->left[count];
         }
     }
+
     if (time < 0xFFFF)
         field->time = time + 1;
 }
@@ -101,12 +109,13 @@ void mb_spawn_set_fireball_timers(void)
         green = 0;
         red = 0;
     }
+
     field->redTimer = gRedFireballTimes[red];
     field->greenTimer = gGreenFireballTimes[green];
 }
 
-/* Every frame: a fireball of each colour comes when its timer has run out. It goes for the next player who is on the
- * field; when nobody is there the timer stays at its last frame. */
+/* Every frame: a fireball of each colour comes when its timer has run out. It goes for the next player who is
+ * on the field; when nobody is there the timer stays at its last frame. */
 void mb_spawn_fireballs(void)
 {
     struct MbField *field = &gMb.scene->field;
@@ -136,6 +145,7 @@ void mb_spawn_fireballs(void)
                     }
                     break;
                 }
+
                 target++;
                 if (target >= gMbPlayerCount)
                     target = 0;
@@ -146,6 +156,7 @@ void mb_spawn_fireballs(void)
             field->redTimer = timer;
         }
     }
+
     timer = field->greenTimer;
     if (timer != 0)
     {
@@ -169,6 +180,7 @@ void mb_spawn_fireballs(void)
                     }
                     break;
                 }
+
                 target++;
                 if (target >= gMbPlayerCount)
                     target = 0;
@@ -216,6 +228,7 @@ void mb_spawn_freezie(void)
             gMb.actors[index]->goesRight = false;
             gMb.actors[index]->fromRight = 1;
         }
+
         gMb.actors[index]->timer = 255;
         gMb.actors[index]->state = FREEZIE_GONE;
         field->freezieOut = 1;

@@ -37,11 +37,13 @@ void battle_end_start(struct TaskNode *owner)
         owner->fn = ko_put_down_start;
         return;
     }
+
     if (gWorld->command == COMMAND_ITEM)
     {
         for (i = 0; i < 2; i++)
             hp_panel_set_mode(i, HP_PANEL_HP_AND_BP);
     }
+
     hint_window_start_slide_out();
     turn_end(owner);
     owner->fn = battle_end_save_bros;
@@ -58,17 +60,21 @@ void battle_end_save_bros(struct TaskNode *owner)
     hero = &gParty->bros[broIndex];
     hero->hp = gWorld->slots[broIndex + SLOT_MARIO]->hp;
     hero->bp = gWorld->slots[broIndex + SLOT_MARIO]->bp;
+
     if (hero->hp == 0)
         hero->hp = 1;
+
     if (gWorld->heroes[1] != NULL)
     {
         broIndex = ~gWorld->heroes[1]->id;
         hero = &gParty->bros[broIndex];
         hero->hp = gWorld->slots[broIndex + SLOT_MARIO]->hp;
         hero->bp = gWorld->slots[broIndex + SLOT_MARIO]->bp;
+
         if (hero->hp == 0)
             hero->hp = 1;
     }
+
     if (gWorld->heroesLeft == 0 || gWorld->enemiesLeft == 0)
     {
         next = battle_end_lost;
@@ -79,6 +85,7 @@ void battle_end_save_bros(struct TaskNode *owner)
     {
         next = battle_end_fled;
     }
+
     next(owner);
 }
 
@@ -107,6 +114,7 @@ void battle_end_count_rewards(struct TaskNode *owner)
         luigiTrousers = bro->gearEffect[WORN_PANTS];
         luigiAccessory = bro->gearEffect[WORN_ACCESSORY];
     }
+
     bro = gWorld->heroes[0];
     if (bro != NULL && bro->body.mode.side == SIDE_HERO)
     {
@@ -114,6 +122,7 @@ void battle_end_count_rewards(struct TaskNode *owner)
         marioTrousers = bro->gearEffect[WORN_PANTS];
         marioAccessory = bro->gearEffect[WORN_ACCESSORY];
     }
+
     gWorld->status.count = 0;
 
     grabbers = 0;
@@ -151,14 +160,20 @@ void battle_end_count_rewards(struct TaskNode *owner)
         reward_add_mushrooms();
 
     for (i = 0; i < gWorld->status.count; i++)
+    {
         party_give(GOODS_KIND(gWorkBuf->rewards[i]), GOODS_NUMBER(gWorkBuf->rewards[i]),
                    gWorkBuf->rewardCounts[i]);
+    }
 
     if (marioAccessory == GEAR_EFFECT_DOUBLE_COINS || luigiAccessory == GEAR_EFFECT_DOUBLE_COINS)
         gWorld->coinGain *= 2;
+
     if (!gWorld->hitFlags.heroHurt &&
         (marioAccessory == GEAR_EFFECT_DOUBLE_EXP || luigiAccessory == GEAR_EFFECT_DOUBLE_EXP))
+    {
         gWorld->expGain *= 2;
+    }
+
     owner->fn = result_screen_load;
 }
 
@@ -169,6 +184,7 @@ void battle_fled_run(struct TaskNode *owner)
 
     if (!(busyModes & SIDE_BIT(SIDE_HERO)))
         gWorld->brosAttack = NOT_PICKED;
+
     if (busyModes != 0)
     {
         struct ActorPart *fig = gWorld->heroes[0];
@@ -201,6 +217,7 @@ void result_screen_load(struct TaskNode *owner)
         battle_fade_start(PALETTE_FADE_OUT, RGB_BLACK, 32, PALETTES_BELOW(8), 0);
         glyphIndex = gBattlePictureIds[0];
     }
+
     queue_tile_upload(2, battle_picture(glyphIndex), BG_TILES(2, 0), 114 * TILE_SIZE_4BPP, NULL, 0);
     load_sprite_tiles(SPRITE_RESULT);
     load_sprite_tiles(SPRITE_MARIO_WIN);
@@ -210,5 +227,6 @@ void result_screen_load(struct TaskNode *owner)
     load_sprite_tile_map(SPRITE_LUIGI_WIN);
     load_sprite_tile_map(SPRITE_LEVEL_UP_LAKITU);
     owner->timer = 12;
+
     owner->fn = result_screen_wait_load;
 }

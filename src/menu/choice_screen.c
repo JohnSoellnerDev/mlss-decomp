@@ -22,6 +22,7 @@ void choice_screen_step(struct ChoiceScreen *screen)
         screen->darkness -= 16;
         REG_BUF_BLDY = screen->darkness / 256;
     }
+
     if (gSys.keys[0].pressed & DPAD_UP)
     {
         if (--screen->choice < 0)
@@ -32,6 +33,7 @@ void choice_screen_step(struct ChoiceScreen *screen)
         if (++screen->choice > 1)
             screen->choice = 0;
     }
+
     if ((gSys.keys[0].pressed & A_BUTTON) != 0)
     {
         switch (screen->choice)
@@ -43,6 +45,7 @@ void choice_screen_step(struct ChoiceScreen *screen)
             break;
         }
     }
+
     if ((gSys.keys[0].pressed & SELECT_BUTTON) != 0)
         choice_screen_close(screen);
 }
@@ -71,7 +74,9 @@ void choice_screen_close(struct ChoiceScreen *screen)
     REG_BUF_BLDY = screen->savedBldy;
     if (screen->drawTask != NULL)
         choice_screen_view_destroy(screen->drawTask, 3);
+
     screen->drawTask = NULL;
+
     if (screen != NULL)
     {
         screen->task.vtable = gChoiceScreenClass;
@@ -93,17 +98,20 @@ struct ChoiceScreen *choice_screen_init(struct ChoiceScreen *screen, u8 prio, co
     task_insert(&screen->task, prio, tag);
     screen->task.vtable = gChoiceScreenClass;
     screen->unused1C = 0;
+
     task = choice_screen_view_init(heap_new(sizeof(struct Task), 0, gHeapTagChoiceScreenView, 0), 8,
                                    gTaskTagChoiceScreenView);
     screen->drawTask = task;
     task->parent = &screen->task;
     screen->choice = 0;
     screen->darkness = FIXED(16);
+
     screen->savedBldcnt = REG_BUF_BLDCNT;
     REG_BUF_BLDCNT = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_DARKEN;
     screen->savedBldy = REG_BUF_BLDY;
     REG_BUF_BLDY = 16;
     REG_BUF_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_OBJ_ON;
+
     return screen;
 }
 

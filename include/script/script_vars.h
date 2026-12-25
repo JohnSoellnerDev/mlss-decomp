@@ -16,7 +16,7 @@ u8 test_flag(u32 *localFlags, u32 *threadFlags, u16 flag);
 void set_flag(u32 *localFlags, u32 *threadFlags, u16 flag, u8 value);
 
 /* A flag of the game or of the room */
-#define GAME_FLAG(flag) test_flag(gGameVars->roomFlags, NULL, flag)
+#define GAME_FLAG(flag)            test_flag(gGameVars->roomFlags, NULL, flag)
 #define SET_GAME_FLAG(flag, value) set_flag(gGameVars->roomFlags, NULL, flag, value)
 
 /* The hammers the bros have: 0 none, 1 normal, 2 super, 3 ultra. */

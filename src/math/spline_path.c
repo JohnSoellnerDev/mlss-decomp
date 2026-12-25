@@ -33,6 +33,7 @@ struct MovingSprite *moving_sprite_create(struct MovingSprite *obj, u8 prio, con
     obj->priority = priority;
     color = colour & 0xF;
     tile = heap_new_array(TILE_SIZE_4BPP, 0, gHeapTagMovingSprite, 0);
+
     out = tile;
     bitRow = gMovingSpriteGlyph;
     for (row = 0; row < 8; row++, bitRow++)
@@ -44,12 +45,14 @@ struct MovingSprite *moving_sprite_create(struct MovingSprite *obj, u8 prio, con
                 *out = color;
             else
                 *out = 0;
+
             bit >>= 1;
             if (*bitRow & bit)
                 *out |= color << 4;
             bit >>= 1;
         }
     }
+
     CpuFastCopy(tile, OBJ_TILES(0) + tileOffset, TILE_SIZE_4BPP);
     if (tile != NULL)
         heap_delete_array(tile);
@@ -84,6 +87,7 @@ bool spline_path_step(struct SplinePath *path, s32 *outX, s32 *outY)
             point = i < 0 ? 0 : i;
             if (i > path->count - 1)
                 point = path->count - 1;
+
             dist = path->pos - PATH_POS(i);
             if (dist < 0)
                 dist = -dist;
@@ -101,11 +105,14 @@ bool spline_path_step(struct SplinePath *path, s32 *outX, s32 *outY)
             {
                 weight = 0;
             }
+
             sumX += weight * path->points[point].x;
             sumY += weight * path->points[point].y;
         }
+
         *outX = sumX / 256;
         *outY = sumY / 256;
+
         path->pos += path->count * path->speed;
         if (path->pos >= PATH_POS(path->count))
         {
@@ -115,8 +122,10 @@ bool spline_path_step(struct SplinePath *path, s32 *outX, s32 *outY)
             path->points = NULL;
             return false;
         }
+
         return true;
     }
+
     return false;
 }
 
@@ -154,6 +163,7 @@ void swing_rotate(struct Swing *swing, u8 angle, s32 *outX, s32 *outY, s32 *outZ
     ay = (swing->axis[1] * SINE(angle >> 1)) / 256;
     az = (swing->axis[2] * SINE(angle >> 1)) / 256;
     cosine = COSINE(angle >> 1);
+
     x = -ax;
     y = -ay;
     z = -az;
@@ -161,9 +171,11 @@ void swing_rotate(struct Swing *swing, u8 angle, s32 *outX, s32 *outY, s32 *outZ
     midY = cosine * swing->arm[1] - x * swing->arm[2] + z * swing->arm[0];
     midZ = cosine * swing->arm[2] + x * swing->arm[1] - y * swing->arm[0];
     midW = -x * swing->arm[0] - y * swing->arm[1] - z * swing->arm[2];
+
     x = (midW * ax + midX * cosine + midY * az - midZ * ay) / 256;
     y = (midW * ay - midX * az + midY * cosine + midZ * ax) / 256;
     z = (midW * az + midX * ay - midY * ax + midZ * cosine) / 256;
+
     *outX = (x * swing->scale[0]) / (256 * 256);
     *outY = (y * swing->scale[1]) / (256 * 256);
     *outZ = (z * swing->scale[2]) / (256 * 256);
@@ -257,6 +269,7 @@ void *spline_path_clear(struct SplinePath *path)
     path->count = 0;
     path->speed = 0;
     path->pos = 0;
+
     return path;
 }
 

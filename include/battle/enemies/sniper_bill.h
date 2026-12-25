@@ -9,10 +9,12 @@ void sniper_bill_fire_aim(struct Actor *obj);
 void sniper_bill_fire_shoot(struct Actor *obj);
 void sniper_bill_fire_launch(struct Actor *obj);
 void sniper_bill_fire_fly(struct Actor *obj);
+
 void sniper_shot_fly_fast(struct Actor *obj);
 void sniper_shot_fly_slow(struct Actor *obj);
 s32 sniper_shot_hit_by_jump(struct Actor *obj, struct Actor *other, s32 face);
 s32 sniper_bill_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 face);
+
 void sniper_bill_gun_wait(struct Actor *obj);
 void sniper_bill_fire_return(struct Actor *obj);
 void sniper_bill_fire_lean(struct Actor *obj);

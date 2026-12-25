@@ -10,7 +10,7 @@ struct MbPlayer;
 enum MbCanState
 {
     CAN_SETUP = 0,
-    CAN_WAIT = 1, /* its lid opens and closes */
+    CAN_WAIT = 1,  /* its lid opens and closes */
     CAN_CATCH = 2, /* a player falls into it */
     CAN_OCCUPIED = 3,
     CAN_LET_OUT = 4 /* the player jumps out */
@@ -51,9 +51,10 @@ enum MbCanItem
 typedef void MbCanGiveFn(struct MbActor *actor, struct MbPlayer *player);
 
 extern const struct MbOam *const gTrashCanPictures[6]; /* sprite lists: enum MbCanPicture */
-extern const u16 gTrashCanWobbles[3][4]; /* enum MbCanPicture */
-/* enum MbCanItem: for a small and a super player; when he has more coins than the other one, as many or fewer; chosen
- * by the frame counter */
+extern const u16 gTrashCanWobbles[3][4];               /* enum MbCanPicture */
+
+/* enum MbCanItem: for a small and a super player; when he has more coins than the other one, as many or
+ * fewer; chosen by the frame counter */
 extern const u8 gTrashCanItems[2][3][10];
 extern MbCanGiveFn *const gTrashCanGiveTable[7];
 extern MbActorFn *const gTrashCanStateTable[5];
@@ -63,6 +64,7 @@ void mb_trash_can_init(struct MbActor *actor);
 void mb_trash_can_fall(struct MbActor *actor);
 void mb_trash_can_wait(struct MbActor *actor);
 void mb_trash_can_catch(struct MbActor *actor);
+
 void mb_can_give_fish_bone(struct MbActor *actor, struct MbPlayer *player);
 void mb_can_give_nothing(struct MbActor *actor, struct MbPlayer *player);
 void mb_can_give_coin_egg(struct MbActor *actor, struct MbPlayer *player);
@@ -71,6 +73,7 @@ void mb_can_give_heart_egg(struct MbActor *actor, struct MbPlayer *player);
 void mb_can_give_pow(struct MbActor *actor, struct MbPlayer *player);
 void mb_can_give_shell(struct MbActor *actor, struct MbPlayer *player);
 void mb_can_give_item(struct MbActor *actor, struct MbPlayer *player);
+
 void mb_trash_can_occupied(struct MbActor *actor);
 void mb_trash_can_let_out(struct MbActor *actor);
 void mb_trash_can_animate(struct MbActor *actor);

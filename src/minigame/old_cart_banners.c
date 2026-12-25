@@ -12,11 +12,11 @@
 struct Sprite;
 
 /* Animations of SPRITE_CART_BANNERS: the first of the letters of each banner */
-#define OLD_ANIM_CLEARED 5
+#define OLD_ANIM_CLEARED     5
 #define OLD_ANIM_LEVEL_CLEAR 10
 
 /* The letters of a banner appear one after the other. */
-#define BANNER_Y 60
+#define BANNER_Y          60
 #define BANNER_PART_DELAY 5
 
 /* The animation of the digit 0 */
@@ -45,14 +45,17 @@ struct OldCartCounter *old_cart_counter_init(struct OldCartCounter *counter)
     s32 i;
 
     counter->value = 0;
+
     for (i = 3; i > 0; i--)
         counter->digits[i - 1] = NULL;
+
     counter->effect = SCORE_EFFECT_NONE;
     counter->effectTimer = 0;
     counter->shake = 0;
     counter->swingPhase = 0;
     counter->markerX = PIXELS(232);
     counter->markerY = PIXELS(20);
+
     for (i = 0; i < 3; i++)
     {
         counter->digits[i] = sprite_new(4, SPRITE_CART_OBJS, 0, -1, -1, -1, -1);
@@ -61,11 +64,13 @@ struct OldCartCounter *old_cart_counter_init(struct OldCartCounter *counter)
         counter->digits[i]->x = 216 + i * 8;
         counter->digits[i]->y = 16;
     }
+
     counter->marker = sprite_new(4, SPRITE_CART_OBJS, 0, -1, -1, -1, -1);
     sprite_set_anim(counter->marker, CART_ANIM_DIAMOND_TAKEN, -1, NULL, 0);
     sprite_turn_on(counter->marker);
     counter->marker->x = SPRITE_OFFSCREEN;
     counter->marker->y = SPRITE_OFFSCREEN;
+
     return counter;
 }
 
@@ -102,6 +107,7 @@ void old_cart_counter_update(struct OldCartCounter *counter)
     {
     case SCORE_EFFECT_NONE:
         break;
+
     case SCORE_EFFECT_SHAKE:
         if (--counter->effectTimer == 0)
         {
@@ -112,10 +118,12 @@ void old_cart_counter_update(struct OldCartCounter *counter)
             counter->marker->x = SPRITE_OFFSCREEN;
             counter->marker->y = SPRITE_OFFSCREEN;
             counter->shake = 4 - counter->shake;
+
             for (i = 0; i < 3; i++)
                 counter->digits[i]->x += counter->shake - 2;
         }
         break;
+
     case SCORE_EFFECT_SWING:
         if (--counter->effectTimer == 0)
         {
@@ -145,7 +153,9 @@ void old_cart_counter_update(struct OldCartCounter *counter)
             width = turn;                                               \
         else                                                            \
             width = 10;                                                 \
+                                                                        \
         (banner)->parts[i]->scaleX = width;                             \
+                                                                        \
         if ((s16)(banner)->phase[i] > 256)                              \
         {                                                               \
             (banner)->shown[i] = 1;                                     \
@@ -172,8 +182,10 @@ struct OldCartPopBanner *old_cart_pop_banner_init(struct OldCartPopBanner *banne
         banner->parts[i]->y = BANNER_Y;
         banner->shown[i] = 0;
         banner->delay[i] = i * BANNER_PART_DELAY;
+
         banner->phase[i] = 0;
     }
+
     banner->timer = 150;
     banner->unused = 0;
     return banner;
@@ -189,10 +201,13 @@ s32 old_cart_pop_banner_update(struct OldCartPopBanner *banner)
     {
         for (i = 0; i < 5; i++)
             sprite_turn_off(banner->parts[i]);
+
         return BANNER_GONE;
     }
+
     for (i = 0; i < 5; i++)
         TURN_BANNER_PART(banner, i);
+
     return BANNER_BUSY;
 }
 
@@ -205,6 +220,7 @@ struct OldCartTitle *old_cart_title_init(struct OldCartTitle *banner)
     banner->y = PIXELS(60);
     banner->speed = SQRT(banner->accel * PIXELS(SCREEN_WIDTH));
     banner->speedY = 0;
+
     for (i = 0; i < 5; i++)
     {
         banner->parts[i] = sprite_new(4, SPRITE_CART_BANNERS, 0, -1, -1, -1, -1);
@@ -213,8 +229,10 @@ struct OldCartTitle *old_cart_title_init(struct OldCartTitle *banner)
         banner->parts[i]->y = banner->y >> 8;
         banner->shown[i] = 0;
         banner->delay[i] = i * BANNER_PART_DELAY;
+
         banner->phase[i] = 0;
     }
+
     banner->timer = 0;
     banner->state = SPIN_WAIT;
     return banner;
@@ -230,14 +248,18 @@ s32 old_cart_title_update(struct OldCartTitle *banner)
     case TITLE_SLIDE_IN:
         banner->speed -= banner->accel;
         banner->x += banner->speed;
+
         for (i = 0; i < 5; i++)
             banner->parts[i]->x = (banner->x >> 8) + i * 16;
+
         if (banner->speed < 0)
         {
             banner->timer = 0;
             banner->state = TITLE_HOLD;
         }
+
         return BANNER_BUSY;
+
     case TITLE_HOLD:
         if (++banner->timer >= 60)
         {
@@ -245,20 +267,27 @@ s32 old_cart_title_update(struct OldCartTitle *banner)
             banner->state = TITLE_SLIDE_OUT;
             return BANNER_LEAVING;
         }
+
         return BANNER_BUSY;
+
     case TITLE_SLIDE_OUT:
         banner->speed += banner->accel;
         banner->x += banner->speed;
+
         for (i = 0; i < 5; i++)
             banner->parts[i]->x = (banner->x >> 8) + i * 16;
+
         if (banner->x >= PIXELS(SCREEN_WIDTH))
         {
             for (i = 0; i < 5; i++)
                 sprite_turn_off(banner->parts[i]);
+
             return BANNER_GONE;
         }
+
         return BANNER_BUSY;
     }
+
     return BANNER_BUSY;
 }
 
@@ -269,16 +298,20 @@ struct OldCartEndBanner *old_cart_end_banner_init(struct OldCartEndBanner *banne
     for (i = 0; i < 9; i++)
     {
         banner->parts[i] = sprite_new(4, SPRITE_CART_BANNERS, 0, -1, -1, -1, -1);
+
         if (i > 3)
             banner->parts[i]->x = 40 + (i + 1) * 16;
         else
             banner->parts[i]->x = 40 + i * 16;
+
         banner->parts[i]->y = BANNER_Y;
         sprite_set_anim(banner->parts[i], OLD_ANIM_LEVEL_CLEAR + i, -1, NULL, 0);
         banner->shown[i] = 0;
         banner->delay[i] = i * BANNER_PART_DELAY;
+
         banner->phase[i] = 0;
     }
+
     banner->timer = 1000;
     return banner;
 }
@@ -296,8 +329,10 @@ s32 old_cart_end_banner_update(struct OldCartEndBanner *banner)
         return 2;
     if (left > 950)
         return 1;
+
     for (i = 0; i < 9; i++)
         TURN_BANNER_PART(banner, i);
+
     return 0;
 }
 
@@ -314,8 +349,10 @@ struct OldCartFinalBanner *old_cart_final_banner_init(struct OldCartFinalBanner 
         sprite_turn_on(banner->parts[i]);
         banner->shown[i] = 0;
         banner->delay[i] = i * BANNER_PART_DELAY;
+
         banner->phase[i] = 0;
     }
+
     banner->state = SPIN_WAIT;
     banner->timer = 90;
     return banner;
@@ -337,14 +374,17 @@ s32 old_cart_final_banner_update(struct OldCartFinalBanner *banner)
             banner->state++;
         }
         break;
+
     case SPIN_TURN:
         for (i = 0; i < 5; i++)
         {
             TURN_PART(banner, i)
         }
+
         if (--banner->timer <= 0)
             return 1;
         break;
     }
+
     return 0;
 }

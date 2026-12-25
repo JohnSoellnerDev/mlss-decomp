@@ -22,6 +22,7 @@ struct CartLight *cart_light_init(struct CartLight *light)
     light->scroll.y = 0;
     light->offset.x = 0;
     light->offset.y = -PIXELS(100);
+
     light->wobbleX = 0;
     light->wobbleY = 0;
     light->wobblePhase = 0;
@@ -29,13 +30,16 @@ struct CartLight *cart_light_init(struct CartLight *light)
     light->unused = 0;
     light->sprite = NULL;
     light->flags = 0;
+
     light->radius = 80;
     light->scale = CART_LIGHT_FULL_SCALE;
     light->unused2 = 0;
     light->targetScale = CART_LIGHT_FULL_SCALE;
     light->rows = NEW(heap_new_array(CART_LINES * sizeof(u16), 1, gHeapTagCartLightRows, 0));
+
     for (row = 0; row < SCREEN_HEIGHT; row++)
         light->rows[row] = SCREEN_WIDTH - 1;
+
     return light;
 }
 
@@ -76,6 +80,7 @@ void cart_light_update(struct CartLight *light, u32 unused)
             if (light->scale < 0)
                 light->scale = 0;
         }
+
         evb = light->scale / 4096 + 1;
         REG_BUF_BLDALPHA = BLDALPHA_BLEND(8, evb);
     }
@@ -93,10 +98,12 @@ void cart_light_follow_mario(struct CartLight *light, struct Vec2 *mario)
         light->offset.x = PIXELS(SCREEN_WIDTH) - mario->x;
     else if (x < 0)
         light->offset.x = -mario->x;
+
     if (y > PIXELS(SCREEN_HEIGHT))
         light->offset.y = PIXELS(SCREEN_HEIGHT) - mario->y;
     else if (y < 0)
         light->offset.y = -mario->y;
+
     if (!(light->flags & CART_LIGHT_NO_WOBBLE) && light->wobblePhase > 0)
     {
         light->wobblePhase += 12;
@@ -108,6 +115,7 @@ void cart_light_follow_mario(struct CartLight *light, struct Vec2 *mario)
         light->offset.x += light->wobbleX;
         light->offset.y += light->wobbleY;
     }
+
     light->scroll.x = -(mario->x + light->offset.x);
     light->scroll.y = -(mario->y + light->offset.y);
     cart_light_build_rows(light, mario);
@@ -129,27 +137,33 @@ void cart_light_build_rows(struct CartLight *light, struct Vec2 *mario)
 
     centerX = (mario->x + light->offset.x) >> 8;
     centerY = (mario->y + light->offset.y) >> 8;
+
     if (light->flags & CART_LIGHT_ON)
     {
         radius = light->radius;
         for (line = 0; line < CART_LINES; line++)
         {
             if (line <= centerY - radius || line >= centerY + radius)
+            {
                 light->rows[line] = 0;
+            }
             else
             {
                 dy = line - centerY;
                 halfWidth = SQRT(radius * radius - dy * dy);
+
                 left = centerX - halfWidth;
                 if (left <= 0)
                     left = 1;
                 else if (left > SCREEN_WIDTH - 1)
                     left = SCREEN_WIDTH - 1;
+
                 right = centerX + halfWidth;
                 if (right <= 0)
                     right = 1;
                 else if (right > SCREEN_WIDTH - 1)
                     right = SCREEN_WIDTH - 1;
+
                 light->rows[line] = (left << 8) | right;
             }
         }

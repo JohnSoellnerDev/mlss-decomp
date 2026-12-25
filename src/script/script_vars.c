@@ -36,6 +36,7 @@ u16 vector_angle(s32 x, s32 y)
     {
         negX = 0;
     }
+
     absY = y;
     if (absY < 0)
     {
@@ -46,11 +47,13 @@ u16 vector_angle(s32 x, s32 y)
     {
         negY = 0;
     }
+
     while (((absX | absY) & 0xFFFF8000) != 0)
     {
         absX >>= 1;
         absY >>= 1;
     }
+
     if (negX)
         absX = -absX;
     if (negY)
@@ -124,6 +127,7 @@ u32 script_fetch_command(struct ScriptThread *thread, u32 *out, struct GameVars 
 
     stream = thread;
     bits = 8;
+
     if (stream->pc != 0)
     {
         stream->cmdStart = stream->pc;
@@ -133,6 +137,7 @@ u32 script_fetch_command(struct ScriptThread *thread, u32 *out, struct GameVars 
             mask = gScriptReadBits(&stream->pc, &bits, count);
         if (gGameVars->cmdHasExtraArg[stream->command] != 0)
             *out++ = gScriptReadBits(&stream->pc, &bits, 13);
+
         if (count != 0)
         {
             u16 first = gGameVars->cmdFirstArg[stream->command];
@@ -153,20 +158,24 @@ u32 script_fetch_command(struct ScriptThread *thread, u32 *out, struct GameVars 
                 {
                     if (bits != 8)
                         stream->pc++;
+
                     *out = SCRIPT_BYTE(stream);
                     *out |= SCRIPT_BYTE(stream) << 8;
                     *out |= SCRIPT_BYTE(stream) << 16;
                     *out |= SCRIPT_BYTE(stream) << 24;
                     bits = 8;
                 }
+
                 widths++;
                 signs++;
                 out++;
             }
         }
+
         if (bits != 8)
             stream->pc++;
     }
+
     return stream->pc;
 }
 
@@ -206,6 +215,7 @@ u8 test_flag(u32 *localFlags, u32 *threadFlags, u16 flag)
     {
         return 0;
     }
+
     return flag;
 }
 
@@ -228,6 +238,7 @@ void set_flag(u32 *localFlags, u32 *threadFlags, u16 flag, u8 value)
     {
         if (flag > THREAD_FLAG_LAST)
             return;
+
         if (threadFlags != NULL)
         {
             flag = flag - THREAD_FLAG_FIRST;
@@ -239,6 +250,7 @@ void set_flag(u32 *localFlags, u32 *threadFlags, u16 flag, u8 value)
             word = &localFlags[flag >> 5];
         }
     }
+
     bit = flag & 0x1F;
     *word = (*word & ~(1 << bit)) | ((value & 1) << bit);
 }
@@ -267,6 +279,7 @@ u16 read_var(u16 id)
     {
         value = 0;
     }
+
     return value;
 }
 
@@ -316,6 +329,7 @@ u32 var_count_down(u16 id)
         gGameVars->vars16[id] = value;
         return value;
     }
+
     return 0;
 }
 
@@ -333,6 +347,7 @@ u16 var_count_up(u16 id)
         gGameVars->vars16[id] = value;
         return value;
     }
+
     return 0;
 }
 
@@ -357,6 +372,7 @@ u32 get_script_var(u32 *vars, u32 *threadVars, s16 index)
         value = gGameVars->words[index - (VAR_SCRIPT_LAST + 1)];
     else
         value = vars[index - (VAR_THREAD_LAST + 1)];
+
     return value;
 }
 
@@ -370,12 +386,14 @@ void set_var(u32 *vars, u32 *threadVars, u32 *localFlags, u32 *threadFlags, s16 
         set_script_var(vars, threadVars, id, value);
         return;
     }
+
     flagId = id - (VAR_GAME_LAST + 1);
     if (flagId <= THREAD_FLAG_LAST)
     {
         set_flag(localFlags, threadFlags, flagId, value);
         return;
     }
+
     if (flagId <= VAR16_LAST)
         write_var(flagId, value);
 }
@@ -387,13 +405,16 @@ u32 get_var(u32 *vars, u32 *threadVars, u32 *localFlags, u32 *threadFlags, s16 i
 
     if (id <= VAR_GAME_LAST)
         return get_script_var(vars, threadVars, id);
+
     offset = id - (VAR_GAME_LAST + 1);
     if (offset <= THREAD_FLAG_LAST)
         return test_flag(localFlags, threadFlags, offset);
+
     if (offset > VAR16_LAST)
         value = 0;
     else
         value = read_var(offset);
+
     return value;
 }
 

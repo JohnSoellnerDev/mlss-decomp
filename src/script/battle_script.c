@@ -40,6 +40,10 @@ extern const u8 gHeapTagBattleEmoteList[];
 extern const u8 gBattleScriptClass[];
 extern const u8 gHeapTagBattleScriptState[];
 
+/* ==========================================================================
+ * Emotes and the task
+ * ========================================================================== */
+
 /* Makes the sprites for four emotes and loads their graphics. */
 struct Emotes *battle_emotes_init(struct Emotes *table)
 {
@@ -52,11 +56,13 @@ struct Emotes *battle_emotes_init(struct Emotes *table)
     obj_palettes_load(7, PALETTES_BUBBLES, 1, 0, 0, &slotMask, 15);
     load_sprite_tiles(SPRITE_EMOTES);
     load_sprite_tile_map(SPRITE_EMOTES);
+
     for (i = EMOTE_COUNT; i > 0; i--, entry++)
     {
         entry->object = NO_EMOTE_OBJECT;
         entry->sprite = sprite_new(0, -1, 1, -1, -1, -1, -1);
     }
+
     return table;
 }
 
@@ -76,6 +82,7 @@ u8 battle_emote_show(struct Emotes *table, u8 objIndex, u8 record, u8 follow, s1
             sprite = entry->sprite;
             if (SPRITE_ID(sprite) != SPRITE_EMOTES)
                 hidden_sprite_set_id(sprite, SPRITE_EMOTES);
+
             sprite_set_anim(sprite, record, -1, NULL, 0);
             entry->object = objIndex;
             entry->follow = follow;
@@ -85,12 +92,14 @@ u8 battle_emote_show(struct Emotes *table, u8 objIndex, u8 record, u8 follow, s1
             entry->offsetY = 0;
             entry->lifetime = lifetime;
             entry->inUse = 1;
+
             sprite_set_priorities(sprite, 1);
             sprite->depth = 0;
             sprite_show(sprite);
             return slot;
         }
     }
+
     return NO_EMOTE;
 }
 
@@ -107,8 +116,10 @@ struct BattleScript *battle_script_init(struct BattleScript *script, u8 prio, co
     script->state = heap_alloc_block(1, size, gHeapTagBattleScriptState);
     MEM_FILL(0, script->state, size);
     set_script_commands(gGameVars, SCRIPT_COMMANDS_BATTLE);
+
     for (i = 2, text = script->texts; i > 0; i--)
         *text++ = NULL;
+
     script->bgText = NULL;
     script->emotes = NULL;
     return script;
@@ -122,12 +133,14 @@ void battle_script_destroy(struct BattleScript *script, u32 flags)
     s16 i;
 
     script->task.vtable = gBattleScriptClass;
+
     for (i = 2, text = script->texts; i > 0; i--, text++)
     {
         if (*text != NULL)
             text_layer_destroy(*text, 3);
         *text = NULL;
     }
+
     table = script->emotes;
     if (table != NULL)
     {
@@ -135,15 +148,21 @@ void battle_script_destroy(struct BattleScript *script, u32 flags)
         heap_delete(table);
         script->emotes = NULL;
     }
+
     if (script->state != NULL)
     {
         heap_free(script->state);
         script->state = NULL;
     }
+
     script->bgText = NULL;
     set_script_commands(gGameVars, SCRIPT_COMMANDS_FIELD);
     task_remove(&script->task, flags);
 }
+
+/* ==========================================================================
+ * Threads and what they wait for
+ * ========================================================================== */
 
 /* One frame: checks what the threads wait for, runs those that wait for nothing, then steps the screen shake,
  * the text boxes and the emotes. */
@@ -162,9 +181,13 @@ void battle_script_update(struct BattleScript *script)
     curThread = &script->state->curThread;
     battle_script_update_waits(script);
     *curThread = 0;
+
     if ((thread->thread.flags &
          (SCRIPT_PAUSED | SCRIPT_WAIT_TIMER | BATTLE_SCRIPT_HOLD | BATTLE_SCRIPT_WAIT_SLOT)) == 0)
+    {
         battle_script_run_thread(script, thread);
+    }
+
     (*curThread)++;
     thread++;
     end = script->state->slots;
@@ -178,6 +201,7 @@ void battle_script_update(struct BattleScript *script)
             battle_script_run_thread(script, thread);
         }
     }
+
     end = (struct BattleThread *)script->state->vars;
     for (; thread != end; thread++, (*curThread)++)
     {
@@ -188,9 +212,11 @@ void battle_script_update(struct BattleScript *script)
             battle_script_run_thread(script, thread);
         }
     }
+
     battle_script_step_shake(script);
     if (script->bgText->state->openBoxes != 0)
         script->bgText->state->openBoxes = text_layer_update(script->bgText);
+
     for (i = 0, entry = script->emotes->entries; i < EMOTE_COUNT; i++, entry++)
     {
         if (emote_countdown_inline(script->emotes, i))
@@ -202,13 +228,16 @@ void battle_script_update(struct BattleScript *script)
                     followed = WORLD_SLOT_ACTOR(entry->object);
                 else
                     followed = WORK_SLOT_ACTOR(entry->object);
+
                 y -= followed->ofsZ;
                 entry->offsetX = x;
                 entry->offsetY = y;
             }
+
             emote_place_inline(script->emotes, i);
         }
     }
+
     script->state->vars[SCRIPT_VAR(BATTLE_VAR_FLAGS)] &= ~script->state->flagsToClear;
     script->state->flagsToClear = 0;
 }
@@ -228,6 +257,7 @@ void battle_script_interrupt_part(struct BattleScript *script, u8 slot, u32 pc)
     savedEnd = 1;
     args[0] = savedEnd;
     args[1] = pc;
+
     savedFlags = part->thread.flags;
     if (savedFlags != 0)
     {
@@ -236,6 +266,7 @@ void battle_script_interrupt_part(struct BattleScript *script, u8 slot, u32 pc)
             savedPc = part->thread.pc;
             savedEnd = part->thread.end;
             savedCaller = part->thread.caller;
+
             part->savedReturnPc = part->thread.returnPc;
             part->savedCmdStart = part->thread.cmdStart;
             part->savedSwitchValue = part->thread.switchValue;
@@ -250,6 +281,7 @@ void battle_script_interrupt_part(struct BattleScript *script, u8 slot, u32 pc)
             savedCaller = part->thread.nextCaller;
             savedFlags = part->thread.nextFlags;
         }
+
         /* idle, so cmd_battle_start_thread restarts it */
         part->thread.flags = 0;
         cmd_battle_start_thread(script, &script->state->main, args, slot);
@@ -283,6 +315,7 @@ void battle_script_update_waits(struct BattleScript *script)
         if (*flags & SCRIPT_WAIT_TIMER)
             thread_count_wait(script->ctx, &thread->thread);
     }
+
     for (index = 0; index < 6; index++, thread++)
     {
         flags = &thread->thread.flags;
@@ -299,6 +332,7 @@ void battle_script_update_waits(struct BattleScript *script)
         if (*flags & SCRIPT_WAIT_TIMER)
             thread_count_wait(script->ctx, &thread->thread);
     }
+
     for (index = 0; index < 16; index++, thread++)
     {
         flags = &thread->thread.flags;
@@ -326,6 +360,7 @@ void battle_script_count_anim(struct BattleScript *script, struct BattleThread *
     {
         if (sprite->flags.mode != ANIM_HOLD_LAST)
             sprite->flags.mode = ANIM_HOLD_LAST;
+
         if (sprite->flags.animDone)
         {
             if (--thread->thread.waitTimer == 0)
@@ -333,10 +368,15 @@ void battle_script_count_anim(struct BattleScript *script, struct BattleThread *
                 slot_restore_anim(script, slot);
                 thread->thread.flags ^= SCRIPT_WAIT_ANIM;
             }
+
             sprite->flags.mode = ANIM_LOOP;
         }
     }
 }
+
+/* ==========================================================================
+ * The camera
+ * ========================================================================== */
 
 /* SCRIPT_WAIT_SCROLL: moves the camera on along the straight line of cmd_battle_scroll. */
 void battle_script_step_scroll(struct BattleScript *script, struct BattleThread *thread)
@@ -352,6 +392,7 @@ void battle_script_step_scroll(struct BattleScript *script, struct BattleThread 
     dx = gWorld->scrollDX;
     dy = gWorld->scrollDY;
     gWorld->scrollProgress += gWorld->scrollSpeed;
+
     dist = (gWorld->scrollProgress) / 16;
     length = SQRT(dx * dx + dy * dy);
     if (dist < length)
@@ -364,6 +405,7 @@ void battle_script_step_scroll(struct BattleScript *script, struct BattleThread 
     else
     {
         battle_map_set_camera(gWorld->battleMap, gWorld->scrollStartX + dx, gWorld->scrollStartY - dy);
+
         gWorld->scrollProgress = 0;
         gWorld->scrollSpeed = 0;
         thread->thread.flags &= ~(SCRIPT_WAIT_SCROLL | BATTLE_SCRIPT_HOLD);
@@ -380,6 +422,7 @@ void battle_script_step_shake(struct BattleScript *script)
     /* stop == 0 && swings == 0: no shake running */
     if (state->shakeCtrl.stop == 0 && state->shakeCtrl.swings == 0)
         return;
+
     if (state->shakeCtrl.vertical)
     {
         dx = 0;
@@ -390,7 +433,9 @@ void battle_script_step_shake(struct BattleScript *script)
         dy = 0;
         dx = state->shake.amplitude;
     }
+
     battle_map_move_camera(gWorld->battleMap, dx, dy);
+
     if (--script->state->shake.timer == 0)
     {
         struct ShakeCtrl *ctrl = &script->state->shakeCtrl;
@@ -400,9 +445,11 @@ void battle_script_step_shake(struct BattleScript *script)
             if (--ctrl->swings == 0)
                 script->state->shakeCtrl.stop = 1;
         }
+
         script->state->shake.timer = script->state->shake.period;
         script->state->shake.amplitude = -script->state->shake.amplitude;
     }
+
     /* stopping, and a swing has just ended */
     if (script->state->shakeCtrl.stop == 1 && script->state->shake.timer == script->state->shake.period)
     {
@@ -410,6 +457,10 @@ void battle_script_step_shake(struct BattleScript *script)
         script->state->shakeCtrl.stop = 0;
     }
 }
+
+/* ==========================================================================
+ * Running the commands
+ * ========================================================================== */
 
 /* Returns 0 when the thread has a command to run. At the end of its script it lets the caller go on and takes
  * up the script that is queued or was interrupted. */
@@ -422,6 +473,7 @@ bool battle_script_next_command(struct BattleScript *script, struct BattleThread
 
     if (thread->thread.pc != thread->thread.end)
         return false;
+
     if (thread->thread.flags & SCRIPT_RESUME_CALLER)
     {
         struct BattleThread *caller = &script->state->main + thread->thread.caller;
@@ -429,6 +481,7 @@ bool battle_script_next_command(struct BattleScript *script, struct BattleThread
         caller->thread.flags &= ~SCRIPT_PAUSED;
         thread->thread.flags &= ~SCRIPT_RESUME_CALLER;
     }
+
     if ((thread->thread.flags & ~SCRIPT_RUNNING) == 0)
     {
         if (thread->thread.nextPc != 0)
@@ -438,23 +491,27 @@ bool battle_script_next_command(struct BattleScript *script, struct BattleThread
             thread->thread.flags = thread->thread.nextFlags;
             thread->thread.caller = thread->thread.nextCaller;
             thread->thread.returnPc = thread->savedReturnPc;
+
             thread->thread.cmdStart = thread->savedCmdStart;
             thread->thread.switchValue = thread->savedSwitchValue;
             thread->thread.waitTimer = thread->savedWaitTimer;
             thread->thread.loopDepth = thread->savedLoopDepth;
             CpuCopy16(thread->savedLoopCounters, thread->thread.loopCounters,
                       sizeof(thread->savedLoopCounters));
+
             if (script->state->curThread >= 1 && script->state->curThread <= 12)
             {
                 if (script->state->curThread - 1 <= 7)
                     entry = WORLD_SLOT_ACTOR(script->state->curThread - 1);
                 else
                     entry = WORK_SLOT_ACTOR(script->state->curThread - 1);
+
                 flags = thread->thread.flags;
                 if (entry->state == NULL || entry->mode.side != SIDE_ENEMY)
                     flags &= ~BATTLE_SCRIPT_WAIT_ATTACK;
                 thread->thread.flags = flags;
             }
+
             thread->savedCmdStart = 0;
             thread->savedReturnPc = 0;
             thread->thread.nextEnd = 0;
@@ -464,14 +521,20 @@ bool battle_script_next_command(struct BattleScript *script, struct BattleThread
             thread->thread.nextFlags = 0;
             thread->savedLoopDepth = 0;
             thread->thread.nextCaller = 0;
+
             if (thread->thread.flags &
                 (SCRIPT_PAUSED | SCRIPT_WAIT_TIMER | SCRIPT_WAIT_ANIM | BATTLE_SCRIPT_WAIT_ATTACK |
                  BATTLE_SCRIPT_HOLD | BATTLE_SCRIPT_WAIT_SLOT))
+            {
                 return true;
+            }
+
             return false;
         }
+
         thread->thread.flags = 0;
     }
+
     state = script->state;
     if (state->curThread >= 1 && state->curThread <= 6)
     {
@@ -482,8 +545,10 @@ bool battle_script_next_command(struct BattleScript *script, struct BattleThread
                 return true;
             thread++;
         }
+
         gWorld->turnFlags.scriptBusy = 0;
     }
+
     return true;
 }
 
@@ -517,6 +582,7 @@ s8 battle_script_run_command(struct BattleScript *script, struct BattleThread *t
         return cmd_battle_branch_if_thread_runs(script, thread, args);
     case CMD_SET_VAR_THREAD_RUNS:
         return cmd_battle_set_var_thread_runs(script, thread, args, script->state->vars);
+
     case CMD_MOVE_IN_DIRECTION:
         return cmd_own_move_in_direction(script, thread, args);
     case CMD_MOVE_TO:
@@ -533,6 +599,7 @@ s8 battle_script_run_command(struct BattleScript *script, struct BattleThread *t
         return cmd_slot_show_anim(script, &thread->thread, (struct SlotShowCmd *)args);
     case CMD_OTHER_SHOW_FRAME:
         return cmd_slot_show_frame(script, &thread->thread, (struct SlotShowFrameCmd *)args);
+
     case CMD_TEXT_BOX_AT:
         return cmd_text_box_at(script->ctx, script->bgText, &thread->thread, (struct TextBoxCmd *)args);
     case CMD_SPEECH_BOX:
@@ -547,6 +614,7 @@ s8 battle_script_run_command(struct BattleScript *script, struct BattleThread *t
         return cmd_text_pause(script->ctx, script->bgText, &thread->thread, args);
     case CMD_SET_CANCEL_CHOICE:
         return cmd_set_cancel_choice(script->ctx, script->bgText, args);
+
     case CMD_MUSIC:
         return cmd_music(script->ctx, &thread->thread, args);
     case CMD_MUSIC_WITH_VOLUME:
@@ -567,6 +635,7 @@ s8 battle_script_run_command(struct BattleScript *script, struct BattleThread *t
         return cmd_battle_show_emote(script, &thread->thread, args);
     case CMD_WAIT_EMOTE:
         return cmd_battle_wait_emote(script, &thread->thread, args);
+
     case CMD_SET_TIMER_TIME:
         return cmd_set_timer_time(script->ctx, &thread->thread, args);
     case CMD_SET_TIMER_DIRECTION:
@@ -577,6 +646,7 @@ s8 battle_script_run_command(struct BattleScript *script, struct BattleThread *t
         return cmd_screen_timer(script->ctx, &thread->thread, args);
     case CMD_SET_VAR_TIMER:
         return cmd_set_var_timer(script->ctx, &thread->thread, args, script->state->vars);
+
     case CMD_FADE:
         return cmd_battle_fade_background(script, &thread->thread, (struct BattleFadeCmd *)args);
     case CMD_FADE_PALETTES:
@@ -595,6 +665,7 @@ s8 battle_script_run_command(struct BattleScript *script, struct BattleThread *t
         return cmd_battle_change_goods(script, &thread->thread, args, script->state->vars);
     case CMD_SET_VAR_GOODS:
         return cmd_set_var_goods(script->ctx, &thread->thread, args, script->state->vars);
+
     case CMD_SET_VAR:
         return cmd_set_var(script->ctx, &thread->thread, (struct SetVarCmd *)args, script->state->vars,
                            &script->state->localFlags, &thread->localFlags);
@@ -620,6 +691,7 @@ s8 battle_script_run_command(struct BattleScript *script, struct BattleThread *t
         return cmd_set_var_random(script->ctx, &thread->thread, (struct VarCmd *)args, script->state->vars);
     case CMD_BRANCH_RANDOM:
         return cmd_branch_random(script->ctx, &thread->thread, args);
+
     case CMD_LOOP_START:
         return cmd_loop_start(script->ctx, &thread->thread, args);
     case CMD_SWITCH:
@@ -638,6 +710,7 @@ s8 battle_script_run_command(struct BattleScript *script, struct BattleThread *t
         return cmd_set_var_language(script->ctx, &thread->thread, (struct VarCmd *)args, script->state->vars);
     case BATTLE_CMD_RETURN:
         return cmd_battle_return(script, &thread->thread, args);
+
     case BATTLE_CMD_BRANCH_IF_HIT:
         return cmd_branch_if_hit(script, &thread->thread, args);
     case BATTLE_CMD_BRANCH_IF_THREAD_BUSY:
@@ -652,6 +725,7 @@ s8 battle_script_run_command(struct BattleScript *script, struct BattleThread *t
         return cmd_slot_set_flag(script, &thread->thread, args);
     case BATTLE_CMD_SLOT_SET_VALUE:
         return cmd_slot_set_value(script, &thread->thread, args);
+
     case BATTLE_CMD_OWN_MOVE:
         return cmd_own_move(script, &thread->thread, (struct SlotMoveCmd *)args);
     case BATTLE_CMD_OWN_SET_POSITION:
@@ -682,6 +756,7 @@ s8 battle_script_run_command(struct BattleScript *script, struct BattleThread *t
         return cmd_pause_battle(script, &thread->thread, args);
     case BATTLE_CMD_EVENT:
         return cmd_battle_event(script, &thread->thread, args);
+
     case BATTLE_CMD_SET_VAR_SLOT_VALUE:
         return cmd_set_var_slot_value(script, thread, (struct SlotValueCmd *)args, script->state->vars);
     case BATTLE_CMD_SET_VAR_DISTANCE:
@@ -706,6 +781,7 @@ s8 battle_script_run_command(struct BattleScript *script, struct BattleThread *t
         return cmd_swap_slots(script, &thread->thread, args);
     case BATTLE_CMD_BLOCK_ALL_KEYS:
         return cmd_block_all_battle_keys(script, &thread->thread, args);
+
     case BATTLE_CMD_OWN_ATTACK:
         return cmd_own_attack(script, thread, args);
     case BATTLE_CMD_SLOT_ATTACK:
@@ -726,6 +802,7 @@ s8 battle_script_run_command(struct BattleScript *script, struct BattleThread *t
         return cmd_slot_set_targetable(script, &thread->thread, args);
     case BATTLE_CMD_PAUSE_ACTIVE:
         return cmd_pause_active(script, &thread->thread, args);
+
     case BATTLE_CMD_INIT_EXTRA_SLOT:
         return cmd_init_extra_slot(script, &thread->thread, args);
     case BATTLE_CMD_FREE_EXTRA_SLOT:
@@ -746,6 +823,7 @@ s8 battle_script_run_command(struct BattleScript *script, struct BattleThread *t
         return cmd_set_next_battle(script, &thread->thread, args);
     case BATTLE_CMD_SET_LAST_TARGET:
         return cmd_set_last_target(script, &thread->thread, args);
+
     case BATTLE_CMD_PLACE_PART:
         return cmd_place_part(script, &thread->thread, args);
     case BATTLE_CMD_LOAD_OR_SWAP_PARTS:
@@ -761,6 +839,7 @@ s8 battle_script_run_command(struct BattleScript *script, struct BattleThread *t
         return 1;
     case BATTLE_CMD_SLOT_SPAWN_EFFECT:
         return cmd_slot_spawn_effect(script, &thread->thread, args);
+
     case BATTLE_CMD_OWN_PASS_DAMAGE:
         return cmd_own_pass_damage(script, thread, args);
     case BATTLE_CMD_SET_MENU_AFTER:
@@ -778,8 +857,10 @@ s8 battle_script_run_command(struct BattleScript *script, struct BattleThread *t
         return cmd_battle_scroll(script, &thread->thread, args);
     case BATTLE_CMD_OPEN_MENU_OR_FADE:
         return cmd_open_menu_or_fade(script, &thread->thread, args);
+
     case BATTLE_CMD_TURN:
         return cmd_battle_turn(script, &thread->thread, args);
     }
+
     return 1;
 }

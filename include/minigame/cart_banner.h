@@ -20,6 +20,7 @@ struct CartCounter
     u8 fillerC[8];
     s32 x; /* 24.8 (nothing reads it) */
     s32 y;
+
     s32 value;       /* the value shown */
     s32 effect;      /* enum CounterEffect */
     s32 effectTimer; /* frames left of it */
@@ -59,6 +60,7 @@ struct CartTitle
     struct Sprite *sprite;
     s16 state; /* enum CartTitleState */
     u8 filler0A[2];
+
     s32 x;
     s32 y;
     s32 speed;

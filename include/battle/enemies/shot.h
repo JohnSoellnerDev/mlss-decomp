@@ -23,9 +23,11 @@ enum ShotSprite
     SPRITE_SOUL_RIGHT_HAND = 0x4031,
     SPRITE_SOUL_LEFT_HAND = 0x4032,
     SPRITE_SOUL_ARM_PART = 0x4033, /* the purple lumps arms and orbs are made of */
+
     SPRITE_PINK_SPIKES = 0x403D, /* the crest of a shock wave */
     SPRITE_KOOPALING_FIRE = 0x4040,
     SPRITE_ENERGY_BALL = 0x4059, /* its second action is the explosion */
+
     SPRITE_DRY_BONES_HEAD_AT_MARIO = 0x4062,
     SPRITE_DRY_BONES_HEAD_AT_LUIGI = 0x4063,
     SPRITE_HAMMER = 0x4138,
@@ -74,6 +76,7 @@ static inline s32 smash_shot(struct Actor *obj, struct Actor *partner, s32 face,
 
     if (contact != CONTACT_PARRIED)
         return contact;
+
     effect_spawn_at(effect, BASE_PX(obj), obj);
     actor_release(obj);
     return CONTACT_PARRIED;
@@ -92,6 +95,7 @@ static inline void shot_drop(struct Actor *obj)
     screenX = TO_PIXELS(obj->posX);
     screenY = TO_PIXELS(obj->posY);
     screenZ = TO_PIXELS(obj->posZ);
+
     world_to_screen(&screenX, &screenY, &screenZ, 0);
     if (screenY > 272)
         actor_release(obj);
@@ -107,6 +111,7 @@ static inline void shot_drop(struct Actor *obj)
         owner->onEnd = actor_end_attack;            \
         owner->attack = (obj)->attack;              \
         (obj)->attack = NULL;                       \
+                                                    \
         if (owner->part->hp != 0)                   \
         {                                           \
             owner->state = endState;                \
@@ -116,6 +121,7 @@ static inline void shot_drop(struct Actor *obj)
         {                                           \
             enemy_defeat(owner);                    \
         }                                           \
+                                                    \
         actor_release(obj);                         \
     }
 
@@ -137,6 +143,7 @@ static inline void shot_drop(struct Actor *obj)
             first = heroPart - 1;                                                       \
             second = heroPart;                                                          \
         }                                                                               \
+                                                                                        \
         if (first->id != 0)                                                             \
         {                                                                               \
             if (second->id != 0)                                                        \
@@ -155,6 +162,7 @@ static inline void shot_drop(struct Actor *obj)
             (obj)->targetX = second->body.baseX + PIXELS(distance);                     \
             (obj)->targetY = second->body.baseY + PIXELS(2);                            \
         }                                                                               \
+                                                                                        \
         (obj)->targetZ = hero->part->homeZ;                                             \
     }
 
@@ -175,6 +183,7 @@ static inline void shot_drop(struct Actor *obj)
         (obj)->posX = (obj)->baseX + stepX;                                                    \
         (obj)->posY = (obj)->baseY + stepY;                                                    \
         (obj)->posZ = (obj)->baseZ + stepH;                                                    \
+                                                                                               \
         if ((obj)->u.dx <= -(obj)->work.toss.speed)                                            \
         {                                                                                      \
             struct Actor *owner = &part->body;                                                 \
@@ -217,6 +226,7 @@ static inline void shot_drop(struct Actor *obj)
             points[i][1] =                                                                         \
                 TO_PIXELS((obj)->target->part->homeY) + offsets[(obj)->work.curve.path][i - 1][1]; \
         }                                                                                          \
+                                                                                                   \
         spline_path_start(gActorSplinePath, points, 5, speed);                                     \
     }
 

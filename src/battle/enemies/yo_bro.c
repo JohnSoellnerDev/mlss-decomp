@@ -22,11 +22,13 @@ enum YoBroAction
     YO_BRO_THROWS_RED = 4,
     YO_BRO_WAITS_FOR_RED = 5,
     YO_BRO_CATCHES_RED = 6,
+
     YO_BRO_THROWS_GREEN = 7,
     YO_BRO_WAITS_FOR_GREEN = 8,
     YO_BRO_CATCHES_GREEN = 9,
     YO_BRO_HOLDS_OUT_RED = 10, /* and takes it back */
     YO_BRO_HOLDS_OUT_GREEN = 11,
+
     YO_BRO_WHIRLS_RED = 15,
     YO_BRO_WHIRLS_GREEN = 16,
     YO_BRO_FEINTS_RED = 17, /* whirls it the other way round */
@@ -41,7 +43,7 @@ enum YoyoAction
 
 enum YoBroSprite
 {
-    SPRITE_RED_YOYO = 0x40A7, /* for Mario */
+    SPRITE_RED_YOYO = 0x40A7,   /* for Mario */
     SPRITE_GREEN_YOYO = 0x40A8, /* for Luigi */
     SPRITE_YOYO_STRING = 0x40A9 /* one link */
 };
@@ -74,6 +76,7 @@ void yo_bro_yoyo_throw(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         PLAY_ONCE(obj, FOR_BRO(obj, YO_BRO_WAITS_FOR_RED, YO_BRO_WAITS_FOR_GREEN));
+
         yoyo = actor_spawn_child(obj, FOR_BRO(obj, SPRITE_RED_YOYO, SPRITE_GREEN_YOYO), NULL);
         yoyo->posX = yoyo->baseX = obj->baseX - PIXELS(27);
         yoyo->posY = yoyo->baseY = obj->baseY + PIXELS(2);
@@ -81,6 +84,7 @@ void yo_bro_yoyo_throw(struct Actor *obj)
         yoyo->drawDepth = obj->drawDepth - 1;
         yoyo->state = yoyo_start;
         yoyo->showFlags.shadow = 1;
+
         string =
             actor_spawn(obj->part, SPRITE_YOYO_STRING, TO_PIXELS(obj->baseX) - 14, TO_PIXELS(obj->baseY) - 1,
                         TO_PIXELS(obj->baseZ) + 16, obj->sprite->oam.flipX, 1);
@@ -88,15 +92,18 @@ void yo_bro_yoyo_throw(struct Actor *obj)
         PLAY(string, ONLY_ACTION);
         string->state = yoyo_string_update;
         string->showFlags.shadow = 0;
+
         /* the string itself counts as the node before the first */
         tail = ACTOR_NODE(string);
         DRAW_AT_NODES(string);
+
         for (i = 0; i < YOYO_STRING_NODES; i++)
         {
             node = sprite_node_alloc(string->posX, string->posY, string->posZ);
             tail->next = node;
             tail = node;
         }
+
         tail->next = NULL;
         obj->state = yo_bro_yoyo_catch;
     }
@@ -126,6 +133,7 @@ void yoyo_string_update(struct Actor *obj)
     baseZ = node->z + PIXELS(16);
     stepX = anchor->x - baseX;
     targetY += ONE_PIXEL;
+
     stepY = anchor->y - targetY;
     stepZ = anchor->z - baseZ;
     for (node = ACTOR_NODE(obj), i = 1; node != NULL; node = node->next, i++)

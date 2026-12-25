@@ -46,6 +46,7 @@ void obj_sort_among(struct FieldObj *obj, struct FieldObj **list, s32 count)
         return;
     if (!obj->autoPriority || !obj->visible)
         return;
+
     for (i = 0; i < count; i++, list++)
     {
         struct FieldObj *other = *list;
@@ -59,33 +60,48 @@ void obj_sort_among(struct FieldObj *obj, struct FieldObj **list, s32 count)
             continue;
         if (!other->autoPriority || !other->visible)
             continue;
+
         x = obj->screenX;
         halfWidth = obj->spriteWidth >> 1;
         if (x - halfWidth >= other->screenX + (other->spriteWidth >> 1))
             continue;
         if (x + halfWidth <= other->screenX - (other->spriteWidth >> 1))
             continue;
+
         y = obj->sprite->y;
         if (y >= other->sprite->y + other->spriteHeight)
             continue;
         if (y <= other->sprite->y - other->spriteHeight)
             continue;
+
         if ((TO_PIXELS(obj->posY) >= TO_PIXELS(other->posY) ||
              OBJ_Z(obj) >= OBJ_Z(other) + other->boxHeight) &&
             !obj->u.bro.drawnBelowAll)
         {
             if (y - LOWER_PART < other->sprite->y &&
                 obj->sprite->priority.prio1 > other->sprite->priority.prio1)
+            {
                 obj->sprite->priority.prio1 = other->sprite->priority.prio1;
+            }
+
             if (obj->sprite->y - obj->spriteHeight < other->sprite->y - LOWER_PART &&
                 obj->sprite->priority.prio0 > other->sprite->priority.prio0)
+            {
                 obj->sprite->priority.prio0 = other->sprite->priority.prio0;
+            }
+
             if (obj->sprite->y - LOWER_PART > other->sprite->y &&
                 obj->sprite->priority.prio0 > other->sprite->priority.prio1)
+            {
                 obj->sprite->priority.prio0 = other->sprite->priority.prio1;
+            }
+
             if (obj->sprite->y < other->sprite->y &&
                 obj->sprite->priority.prio1 > other->sprite->priority.prio0)
+            {
                 obj->sprite->priority.prio1 = other->sprite->priority.prio0;
+            }
+
             if (obj->depthLayer == other->depthLayer && obj->sprite->depth >= other->sprite->depth)
                 obj->sprite->depth = other->sprite->depth - 1;
         }
@@ -97,24 +113,28 @@ void obj_sort_among(struct FieldObj *obj, struct FieldObj **list, s32 count)
                 other->sprite->priority.prio1 = obj->sprite->priority.prio1;
                 other->updateLevels = 1;
             }
+
             if (other->sprite->y - other->spriteHeight < obj->sprite->y - LOWER_PART &&
                 other->sprite->priority.prio0 > obj->sprite->priority.prio0)
             {
                 other->sprite->priority.prio0 = obj->sprite->priority.prio0;
                 other->updateLevels = 1;
             }
+
             if (other->sprite->y - LOWER_PART > obj->sprite->y &&
                 other->sprite->priority.prio0 > obj->sprite->priority.prio1)
             {
                 other->sprite->priority.prio0 = obj->sprite->priority.prio1;
                 other->updateLevels = 1;
             }
+
             if (other->sprite->y < obj->sprite->y &&
                 other->sprite->priority.prio1 > obj->sprite->priority.prio0)
             {
                 other->sprite->priority.prio1 = obj->sprite->priority.prio0;
                 other->updateLevels = 1;
             }
+
             if (other->depthLayer == obj->depthLayer && other->sprite->depth >= obj->sprite->depth)
                 other->sprite->depth = obj->sprite->depth - 1;
         }
@@ -161,9 +181,11 @@ struct RoomZone *bro_find_zone(struct FieldObj *bro, struct RoomZoneTable *table
             zoneBottom = (zone->z & ZONE_SIZE_MASK) * 8;
             height = zone->height & ZONE_SIZE_MASK;
             zoneHeight = 255 * 8;
+
             if (height != ZONE_ENDLESS)
                 zoneHeight = height * 8;
             zoneTop = zoneBottom + zoneHeight;
+
             if (ZONE_TRIGGER(zone) == ZONE_TOUCH)
             {
                 firstX -= width >> 1;
@@ -177,6 +199,7 @@ struct RoomZone *bro_find_zone(struct FieldObj *bro, struct RoomZoneTable *table
                 lastX = right - 5;
                 firstY += 7;
             }
+
             if (x < firstX || x > lastX || y < firstY || y > lastY || z < zoneBottom || z > zoneTop)
                 continue;
             if (zoneHeight == 0 && bro->zOffset > 0)
@@ -184,6 +207,7 @@ struct RoomZone *bro_find_zone(struct FieldObj *bro, struct RoomZoneTable *table
             return zone;
         }
     }
+
     return NULL;
 }
 
@@ -227,14 +251,18 @@ struct RoomExit *bro_find_exit(struct FieldObj *bro, struct RoomExit *exit, s32 
         return NULL;
     if (exit == NULL)
         return NULL;
+
     width = bro->u.bro.zoneWidth;
     left = bro->posX - PIXELS(width >> 1);
     right = left + PIXELS(width - 1);
+
     if (left < 0 || back < 0)
         return NULL;
+
     back = bro->posY - PIXELS(bro->u.bro.zoneHeight - 1);
     front = back + PIXELS(bro->u.bro.zoneHeight - 1);
     corners = 0;
+
     /* which corners are on the height he is at */
     cellZ = TO_CELL(bro->posZ);
 
@@ -252,36 +280,45 @@ struct RoomExit *bro_find_exit(struct FieldObj *bro, struct RoomExit *exit, s32 
     right /= ONE_CELL;
     back /= ONE_CELL;
     front /= ONE_CELL;
+
     switch (corners)
     {
     case CORNER_BACK_LEFT:
         right = left;
         front = back;
         break;
+
     case CORNER_BACK_RIGHT:
         left = right;
         back = front;
         break;
+
     case CORNER_BACK_LEFT | CORNER_BACK_RIGHT:
         front = back;
         break;
+
     case CORNER_FRONT_LEFT:
         right = left;
         back = front;
         break;
+
     case CORNER_BACK_LEFT | CORNER_FRONT_LEFT:
         right = left;
         break;
+
     case CORNER_FRONT_RIGHT:
         left = right;
         back = front;
         break;
+
     case CORNER_BACK_RIGHT | CORNER_FRONT_RIGHT:
         left = right;
         break;
+
     case CORNER_FRONT_LEFT | CORNER_FRONT_RIGHT:
         back = front;
         break;
+
     case ALL_CORNERS:
         break;
     }
@@ -314,6 +351,7 @@ struct RoomExit *bro_find_exit(struct FieldObj *bro, struct RoomExit *exit, s32 
                 return exit;
             }
         }
+
         if (!exit->last)
         {
             exit++;
@@ -321,6 +359,7 @@ struct RoomExit *bro_find_exit(struct FieldObj *bro, struct RoomExit *exit, s32 
         }
         break;
     }
+
     return NULL;
 }
 
@@ -335,14 +374,17 @@ void bro_clear_contacts(struct FieldObj *bro)
     bro->u.bro.contactChild = 0;
     bro->u.bro.sides = 0;
     bro->u.bro.contact = 0;
+
     bro->u.bro.blockIndex = -1;
     bro->u.bro.contactTrigger = 0;
     bro->u.bro.contactTool = TOOL_NONE;
     bro->u.bro.inZone = 0;
+
     if (bro->u.bro.onlyMeetsBoards)
         kinds = MEETS_BOARDS;
     else
         kinds = gBroTouchableKinds[BRO_PLACE(bro)][bro->action];
+
     bro->u.bro.meetsChars = kinds % 2;
     kinds >>= 1;
     bro->u.bro.meetsBoards = kinds % 2;
@@ -389,6 +431,7 @@ enum Tapers
             furthest = limit;                                                                 \
         else                                                                                  \
             furthest = bro->prev.pos;                                                         \
+                                                                                              \
         stop = edge;                                                                          \
         if (stop MORE furthest)                                                               \
             stop = furthest;                                                                  \
@@ -410,15 +453,19 @@ void bro_resolve_contacts(struct FieldObj *bro, struct FieldObj **list, s32 coun
         return;
     if (bro->disabled)
         return;
+
     byBros = bro->stoppedByBros;
 
     if (!(byBros | bro->stoppedByObjs))
         return;
+
     boxLeft = bro->posX - (bro->boxWidth >> 1);
     posY = bro->posY;
     bottom = bro->posZ;
+
     if (bro->zOffset > 0 || (bro->zOffset < 0 && bro->prev.zOffset < 0))
         bottom += bro->zOffset;
+
     /* how far below him the object is that he would land on */
     nearestBelow = bro->linkIndex != -1 ? OBJ_Z(bro) - OBJ_Z(list[bro->linkIndex]) : 0;
     {
@@ -450,6 +497,7 @@ void bro_resolve_contacts(struct FieldObj *bro, struct FieldObj **list, s32 coun
                             stopsBro = bro->stoppedByObjs & other->solidToBros;
                             stopsOther = other->stoppedByBros & bro->solidToObjs;
                         }
+
                         if (stopsBro)
                         {
                             s32 otherWidth, otherDepth, otherOfsY, broWidth, broDepth, broOfsY;
@@ -463,6 +511,7 @@ void bro_resolve_contacts(struct FieldObj *bro, struct FieldObj **list, s32 coun
                             OVERLAP_X(overlapX, broLeft, broWidth, otherLeft, otherWidth);
                             if (overlapX <= 0)
                                 continue;
+
                             otherOfsY = other->boxOfsY;
                             otherDepth = other->boxDepth;
                             otherFront = other->posY + otherOfsY;
@@ -472,6 +521,7 @@ void bro_resolve_contacts(struct FieldObj *bro, struct FieldObj **list, s32 coun
                             OVERLAP_Y(overlapY, broFront, broDepth, otherFront, otherDepth);
                             if (overlapY <= 0)
                                 continue;
+
                             broBottom = bottom;
                             otherBottom = obj_box_bottom(other);
                             if (otherBottom <= broBottom)
@@ -488,6 +538,7 @@ void bro_resolve_contacts(struct FieldObj *bro, struct FieldObj **list, s32 coun
                             {
                                 overlapZ = broBottom + bro->boxHeight - otherBottom;
                             }
+
                             if (overlapZ >= 0)
                             {
                                 s32 broSide, otherSide, contact, otherContact, tapers;
@@ -499,6 +550,7 @@ void bro_resolve_contacts(struct FieldObj *bro, struct FieldObj **list, s32 coun
                                 otherSide = 0;
                                 contact = 0;
                                 otherContact = 0;
+
                                 if (bro->prev.standingOn == other->index)
                                 {
                                     contact = OBJ_BELOW;
@@ -514,13 +566,16 @@ void bro_resolve_contacts(struct FieldObj *bro, struct FieldObj **list, s32 coun
                                     contact = OBJ_BELOW;
                                     otherContact = OBJ_ABOVE;
                                 }
+
                                 if (other->standable && contact == OBJ_BELOW)
                                 {
                                     if (bro->prev.standingOn != other->index)
                                         bro->zOffset = WHOLE_PIXELS(bro->zOffset + overlapZ);
+
                                     bro->linkIndex = other->index;
                                     bro->standingOn = other->index;
                                     nearestBelow = 0;
+
                                     if (bro->jumpRuns)
                                         obj_end_jump(bro);
                                     else if (bro->jumpFrame >= 0)
@@ -541,6 +596,7 @@ void bro_resolve_contacts(struct FieldObj *bro, struct FieldObj **list, s32 coun
                                     /* beside it. What cannot be stood on tapers off towards its
                                      * top when one of the two comes from above */
                                     tapers = TAPERS_NONE;
+
                                     if (!other->standable)
                                     {
                                         if (otherBottom <= broBottom && bro->prev.zOffset > 0)
@@ -562,16 +618,19 @@ void bro_resolve_contacts(struct FieldObj *bro, struct FieldObj **list, s32 coun
                                             broFront = bro->posY + broOfsY;
                                             tapers = TAPERS_BRO;
                                         }
+
                                         if (tapers != TAPERS_NONE)
                                         {
                                             OVERLAP_X(overlapX, broLeft, broWidth, otherLeft, otherWidth);
                                             if (overlapX <= 0)
                                                 continue;
+
                                             OVERLAP_Y(overlapY, broFront, broDepth, otherFront, otherDepth);
                                             if (overlapY <= 0)
                                                 continue;
                                         }
                                     }
+
                                     /* the side: from where they were in the last frame, or from
                                      * the direction if that was the same place (for left and
                                      * right it is the wrong one) */
@@ -635,6 +694,7 @@ void bro_resolve_contacts(struct FieldObj *bro, struct FieldObj **list, s32 coun
                                             prevDepth = DIV(bro->boxDepth * prevOverlapZ, bro->boxHeight);
                                             prevOfsY = DIV(bro->boxOfsY * prevOverlapZ, bro->boxHeight);
                                         }
+
                                         if (prevY + prevOfsY - prevDepth < otherPrevY + otherPrevOfsY &&
                                             prevY + prevOfsY > otherPrevY + otherPrevOfsY - otherPrevDepth)
                                         {
@@ -660,6 +720,7 @@ void bro_resolve_contacts(struct FieldObj *bro, struct FieldObj **list, s32 coun
                                             otherSide = OBJ_SIDE_UP;
                                         }
                                     }
+
                                     /* back to the edge of the other */
                                     if (broSide == OBJ_SIDE_LEFT)
                                     {
@@ -681,22 +742,27 @@ void bro_resolve_contacts(struct FieldObj *bro, struct FieldObj **list, s32 coun
                                                     other->posY + (otherOfsY + broDepth - broOfsY));
                                     }
                                     else
+                                    {
                                         STOP_BRO_AT(posY, >, <,
                                                     other->posY +
                                                         (other->boxOfsY - other->boxDepth - bro->boxOfsY),
                                                     other->posY + (otherOfsY - otherDepth - broOfsY));
+                                    }
                                 }
+
                                 if (stopsBro)
                                 {
                                     bro->objSides |= broSide;
                                     bro->objContact |= contact;
                                     if (bro->touchedIndex == -1)
                                         bro->touchedIndex = other->index;
+
                                     if (other->type == FIELD_OBJ_BRO)
                                         bro->touchedBro = 1;
                                     else
                                         bro->touchedObj = 1;
                                 }
+
                                 if (stopsOther)
                                 {
                                     other->objSides |= otherSide;
@@ -716,6 +782,7 @@ void bro_resolve_contacts(struct FieldObj *bro, struct FieldObj **list, s32 coun
             }
         }
     }
+
     if (bro->objSides && bro->moveMode && bro->moveStopsAtObjs)
     {
         obj_end_move(bro);
@@ -743,11 +810,13 @@ u8 bro_touches_obj(struct FieldObj *bro, struct FieldObj *other)
 
         otherLeft = other->posX - (otherWidth >> 1);
         left = bro->boxX;
+
         OVERLAP_X(overlapX, left, width, otherLeft, otherWidth);
         if (overlapX >= 0)
         {
             otherFront = other->posY + other->boxOfsY;
             front = bro->boxY;
+
             OVERLAP_Y(overlapY, front, depth, otherFront, otherDepth);
             if (overlapY >= 0 && (overlapY != 0 || overlapX != 0))
             {
@@ -755,18 +824,23 @@ u8 bro_touches_obj(struct FieldObj *bro, struct FieldObj *other)
                 zOffset = other->zOffset;
                 if (zOffset > 0 || (zOffset < 0 && other->prev.zOffset < 0))
                     otherBottom += zOffset;
+
                 bottom = bro->boxZ;
                 if (otherBottom <= bottom)
                     overlapZ = otherBottom + otherHeight - bottom;
                 else
                     overlapZ = bottom + height - otherBottom;
+
                 if (overlapZ >= 0)
                 {
                     u8 sides = 0;
 
                     contact = 0;
+
                     if (bro->prev.standingOn == other->index)
+                    {
                         contact = OBJ_BELOW;
+                    }
                     else if (overlapX > 0 && overlapY > 0)
                     {
                         prevBottom = bro->prev.posZ + bro->prev.zOffset;
@@ -805,9 +879,13 @@ u8 bro_touches_obj(struct FieldObj *bro, struct FieldObj *other)
                                 sides |= OBJ_SIDE_LEFT;
                         }
                         else if (prevMiddle > otherFront - depth / 2)
+                        {
                             sides |= OBJ_SIDE_UP;
+                        }
                         else
+                        {
                             sides |= OBJ_SIDE_DOWN;
+                        }
                     }
 
                     bro->u.bro.contactIndex = other->index;
@@ -818,6 +896,7 @@ u8 bro_touches_obj(struct FieldObj *bro, struct FieldObj *other)
             }
         }
     }
+
     return 0;
 }
 
@@ -860,11 +939,13 @@ bool bro_overlaps_obj(struct FieldObj *bro, struct FieldObj *other)
     zOffset = other->zOffset;
     if (zOffset > 0 || (zOffset < 0 && other->prev.zOffset < 0))
         otherBottom += zOffset;
+
     bottom = bro->boxZ;
     if (otherBottom <= bottom)
         overlapZ = otherBottom + otherHeight - bottom;
     else
         overlapZ = bottom + height - otherBottom;
+
     if (overlapZ <= 0)
         return false;
     return true;

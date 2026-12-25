@@ -12,6 +12,7 @@ extern const u16 gKeyRepeatMaskPairs[];
 
 /* Copies a word of the registers, or its lower half, and goes on to the next word. */
 #define COPY_REG32(dst, src) *(dst)++ = *(src)++
+
 #define COPY_REG16(dst, src)       \
     *(u16 *)(dst) = *(u16 *)(src); \
     (src)++;                       \
@@ -26,12 +27,14 @@ void copy_shadow_to_io(void)
 
     COPY_REG16(dst, src); /* DISPCNT */
     COPY_REG16(dst, src); /* DISPSTAT */
+
     COPY_REG32(dst, src); /* BG0CNT, BG1CNT */
     COPY_REG32(dst, src); /* BG2CNT, BG3CNT */
     COPY_REG32(dst, src); /* BG0HOFS, BG0VOFS */
     COPY_REG32(dst, src); /* BG1HOFS, BG1VOFS */
     COPY_REG32(dst, src); /* BG2HOFS, BG2VOFS */
     COPY_REG32(dst, src); /* BG3HOFS, BG3VOFS */
+
     COPY_REG32(dst, src); /* BG2PA, BG2PB */
     COPY_REG32(dst, src); /* BG2PC, BG2PD */
     COPY_REG32(dst, src); /* BG2X */
@@ -40,9 +43,11 @@ void copy_shadow_to_io(void)
     COPY_REG32(dst, src); /* BG3PC, BG3PD */
     COPY_REG32(dst, src); /* BG3X */
     COPY_REG32(dst, src); /* BG3Y */
+
     COPY_REG32(dst, src); /* WIN0H, WIN1H */
     COPY_REG32(dst, src); /* WIN0V, WIN1V */
     COPY_REG32(dst, src); /* WININ, WINOUT */
+
     COPY_REG16(dst, src); /* MOSAIC */
     COPY_REG32(dst, src); /* BLDCNT, BLDALPHA */
     COPY_REG16(dst, src); /* BLDY */
@@ -76,6 +81,7 @@ void poll_keys(void)
 
     keys = gSys.keys[0].held & gSys.keyMask;
     dpad[PAD_UP] = (keys >> 6) & 1;
+
     dpad[PAD_RIGHT] = (keys >> 4) & 1;
     dpad[PAD_DOWN] = (keys >> 7) & 1;
     dpad[PAD_LEFT] = (keys >> 5) & 1;
@@ -87,10 +93,12 @@ void poll_keys(void)
         dpad[PAD_DOWN] = dpad[PAD_RIGHT];
         dpad[PAD_RIGHT] = up;
     }
+
     if (gSys.swapUpDown)
         SWAP_DIRS(dpad, PAD_UP, PAD_DOWN)
     if (gSys.swapRightLeft)
         SWAP_DIRS(dpad, PAD_RIGHT, PAD_LEFT)
+
     keys &= 0xFF0F;
     keys |= (dpad[PAD_UP] << 6) | (dpad[PAD_RIGHT] << 4) | (dpad[PAD_DOWN] << 7) | (dpad[PAD_LEFT] << 5);
     gSys.keys[1].held &= ~gSys.keysOnce;
@@ -115,6 +123,7 @@ void update_key_state(u32 keys, u32 slot)
     prev = rec->held;
     rec->pressed = now & ~prev;
     rec->released = prev & ~now;
+
     fired = 0;
     held = rec->held;
     for (i = 0; i < 8; i++)
@@ -138,8 +147,11 @@ void update_key_state(u32 keys, u32 slot)
             }
         }
         else
+        {
             rec->counters[i] = down;
+        }
     }
+
     rec->fired = fired;
     rec->held = now;
 }
@@ -175,17 +187,20 @@ void sleep_until_key(void)
     REG_DISPCNT = DISPCNT_FORCED_BLANK;
     REG_BUF_DISPCNT = REG_DISPCNT;
     REG_KEYCNT = KEY_IRQ_ALL | L_BUTTON | R_BUTTON | SELECT_BUTTON;
+
     REG_IME = 0;
     ie = REG_IE;
     REG_IE = IRQ_KEYPAD | IRQ_GAMEPAK;
     REG_IF = 0;
     REG_IME = 1;
+
     sound_bias_off();
     SystemCall(3); /* Stop */
     sound_bias_on();
     REG_IME = 0;
     REG_IE = ie;
     REG_IME = 1;
+
     REG_BUF_DISPCNT = dispcnt;
     vblank_intr_wait();
 }
@@ -215,10 +230,13 @@ void set_irq_callback(u32 slot, void *handler)
 {
     if (handler == NULL)
         handler = irq_nop;
+
     REG_IME = 0;
+
     if (slot == IRQ_SLOT_VBLANK)
         gSys.irqCallback = handler;
     else
         gIrqHandlerTable[slot] = handler;
+
     REG_IME = 1;
 }

@@ -21,6 +21,7 @@ extern const u8 gHeapTagPrinterCode[];
 extern const u8 gHeapTagPrinter[];
 extern const u8 gHeapTagTextTiles[];
 extern const u8 gHeapTagTextMap[];
+
 extern const u8 gOptionsBgTiles[];
 extern const u8 gOptionsBgPalette[];
 extern const u8 gOptionsBgPaletteGbPlayer[];
@@ -39,6 +40,7 @@ extern const u8 gOptionsMenuSpriteTaskClass[];
             map += (30 - (width)) / 2;          \
             for (col = 0; col < (width); col++) \
                 *map++ = tile++;                \
+                                                \
             map += (30 - (width)) / 2 + 2;      \
         }                                       \
     }
@@ -68,23 +70,27 @@ struct PopupWindow
 struct OptionsMenu
 {
     struct Task task;
-    s8 timer;            /* frames left of the fade or the error message */
-    s8 inputDelay;       /* frames left without input after the rumble was turned on */
+    s8 timer;      /* frames left of the fade or the error message */
+    s8 inputDelay; /* frames left without input after the rumble was turned on */
     u8 filler1E[0x20 - 0x1E];
+
     struct Task *oamTask; /* writes the sprites (options_menu_draw_sprites) */
     u8 *textBuf;
-    u8 *itemTiles;       /* textBuf, aligned: the text of the menu's items */
-    u8 *pageTiles;       /* the text of the three info pages, OPTION_PAGE_TILES each */
-    u16 *pageMaps;       /* their tilemaps, OPTION_PAGE_MAP entries each */
+    u8 *itemTiles; /* textBuf, aligned: the text of the menu's items */
+    u8 *pageTiles; /* the text of the three info pages, OPTION_PAGE_TILES each */
+    u16 *pageMaps; /* their tilemaps, OPTION_PAGE_MAP entries each */
     void *printerCode;
     struct TextPrinter *printer;
+
     u8 languageOnly : 1; /* only asks for the language, when the game starts for the first time */
-    u8 lang : 3;
-    u8 options : 3;      /* enum OptionBits */
-    s8 item;             /* item the cursor is on */
-    s8 langItem;         /* the same in the language window */
+    u8 lang         : 3;
+    u8 options      : 3; /* enum OptionBits */
+
+    s8 item;     /* item the cursor is on */
+    s8 langItem; /* the same in the language window */
     u16 *windowMap;
-    u8 promptX;          /* the A button at the bottom of the info pages */
+
+    u8 promptX; /* the A button at the bottom of the info pages */
     u8 promptY;
     u8 filler46[0x48 - 0x46];
     struct PopupWindow window;
@@ -105,9 +111,11 @@ static inline void options_menu_free(struct OptionsMenu *menu, u32 flags)
         heap_delete_array(menu->pageMaps);
     if (menu->printerCode != NULL)
         heap_delete_array(menu->printerCode);
+
     heap_delete(menu->printer);
     if (!menu->languageOnly)
         gbplayer_link_close();
+
     gSys.keys[0].interval = 2;
     REG_BUF_DISPCNT = 0;
     REG_BUF_BLDCNT = BLDCNT_TGT1_OBJ;
@@ -148,7 +156,7 @@ enum OptionsState
 
 #define OPTION_ITEM_TILES 0x2000
 #define OPTION_PAGE_TILES 0x4B00
-#define OPTION_PAGE_MAP 0x280
+#define OPTION_PAGE_MAP   0x280
 
 void popup_open(struct PopupWindow *window, u16 *map, u8 x, u8 y, u8 w, u8 h, u16 vram);
 void popup_step(struct PopupWindow *win);

@@ -34,9 +34,13 @@ enum StarkissAnim /* one for each side, but the heart */
     STARKISS_ANIM_LEAN = 4,
     STARKISS_ANIM_HOLD_KISS = 8,
     STARKISS_ANIM_KISS = 12,
-    STARKISS_ANIM_BOB = 16, /* it rests, or watches its heart */
+    STARKISS_ANIM_BOB = 16,  /* it rests, or watches its heart */
     STARKISS_ANIM_HEART = 15 /* the number in the sprite */
 };
+
+/* ==========================================================================
+ * The Goomdiver
+ * ========================================================================== */
 
 /* Behaviour 32: a Goomdiver; its body is the shadow that falls ahead of a bro. It is invisible until it
  * dives. */
@@ -46,6 +50,7 @@ void goomdiver_start(struct Room *room, struct FieldObj *enemy)
     enemy_load_wander(enemy, 0);
     enemy_load_area_tiles(enemy, 0);
     goomdiver_reset_body(enemy->u.enemy.body);
+
     enemy->state = OBJ_STATE_STILL;
     enemy->touchable = 0;
     enemy->stoppedByBros = 0;
@@ -53,6 +58,7 @@ void goomdiver_start(struct Room *room, struct FieldObj *enemy)
     obj_set_visible(enemy, 0);
     enemy->hasShadow = 0;
     enemy->activeOffscreen = 1;
+
     enemy->ai.state = enemy_run;
     enemy->ai.steps.now = goomdiver_wait;
 }
@@ -74,10 +80,16 @@ void goomdiver_mark(struct Room *room, struct FieldObj *enemy, struct EnemySteps
         if (TILE_QUERY_CONST(enemy->map, bro->posX + bro->speedX * 57, bro->posY + bro->speedY * 57, &floor,
                              &underside, &top, false, true)
                 ->openTop)
+        {
             return;
+        }
+
         if (enemy_body_blocked(room, enemy, bro->posX + bro->speedX * 57, bro->posY + bro->speedY * 57, floor,
                                1, NULL))
+        {
             return;
+        }
+
         obj_place(body, bro->posX + bro->speedX * 57, bro->posY + bro->speedY * 57, floor, 1, 0);
     }
     else
@@ -85,14 +97,22 @@ void goomdiver_mark(struct Room *room, struct FieldObj *enemy, struct EnemySteps
         if (TILE_QUERY_CONST(enemy->map, bro->posX + bro->speedX * 32, bro->posY + bro->speedY * 32, &floor,
                              &underside, &top, false, true)
                 ->openTop)
+        {
             return;
+        }
+
         if (enemy_body_blocked(room, enemy, bro->posX + bro->speedX * 32, bro->posY + bro->speedY * 32, floor,
                                1, NULL))
+        {
             return;
+        }
+
         obj_place(body, bro->posX + bro->speedX * 32, bro->posY + bro->speedY * 32, floor, 1, 0);
     }
+
     body->sprite->oam.flipY = 1;
     ai->homeY = bro->posY;
+
     enemy->u.enemy.body->stoppedByTiles = 0;
     obj_set_active(enemy->u.enemy.body, 1);
     obj_set_visible(enemy->u.enemy.body, 1);
@@ -123,6 +143,7 @@ void goomdiver_start_dive(struct Room *room, struct FieldObj *enemy, struct Enem
     enemy->posX = enemy->u.enemy.body->posX;
     enemy->posY = enemy->u.enemy.body->posY;
     enemy->posZ = enemy->u.enemy.body->posZ;
+
     dy = enemy->u.enemy.body->ai.homeY - bro->posY;
     if (dy >= 0)
     {
@@ -133,16 +154,19 @@ void goomdiver_start_dive(struct Room *room, struct FieldObj *enemy, struct Enem
     {
         enemy->zOffset = bro->zOffset + CELLS(10);
     }
+
     tables.params = ai->rec;
     tables.sensor = ai->sensor;
     enemy->moveStepZ = *&tables.params->riseSpeed;
     ai->waitTimer = *&tables.params->fallDelay;
+
     blocked = enemy_cell_blocks(room, enemy->posX, enemy->posY, enemy->posZ, enemy->tileBoxHeight, 1, NULL);
     if (blocked != 0)
     {
         steps->now = goomdiver_start_return;
         return;
     }
+
     enemy->touchable = 1;
     enemy->stoppedByBros = 1;
     enemy->solidToBros = 1;
@@ -152,6 +176,10 @@ void goomdiver_start_dive(struct Room *room, struct FieldObj *enemy, struct Enem
     enemy->moveSpeed = *&tables.params->jumpSpeed;
     steps->now = goomdiver_dive;
 }
+
+/* ==========================================================================
+ * The Cheep Cheep
+ * ========================================================================== */
 
 /* Moves the hovering height towards `target` above the ground, 0x60 a frame. */
 static inline void cheep_cheep_hover(s32 *hoverZ, struct FieldObj *enemy, s32 target)
@@ -170,6 +198,7 @@ static inline void cheep_cheep_hover(s32 *hoverZ, struct FieldObj *enemy, s32 ta
     {
         if (*hoverZ - enemy->posZ >= target)
             return;
+
         *hoverZ += 96;
         z = enemy->posZ;
         if (*hoverZ - z < target)
@@ -232,12 +261,14 @@ void cheep_cheep_wander(struct Room *room, struct FieldObj *enemy, struct EnemyS
                 return;
             }
         }
+
         ai->timer = params->lookInterval;
     }
     else
     {
         enemy->ai.timer--;
     }
+
     if (!enemy_move_step_4(enemy))
     {
         ENEMY_WAIT(ai, steps, RANDOM_OF(wander->wait, 4), cheep_cheep_start_wander);
@@ -271,7 +302,9 @@ void cheep_cheep_chase(struct Room *room, struct FieldObj *enemy, struct EnemySt
     bro = enemy_target_bro(room);
     enemy_load_box_mirrored(box, enemy, BOX_IN_PARAMS | BOX_S8, OFFSET_OF(struct CheepCheepParams, hopReach));
     if (obj_reaches(box, enemy, bro, BOX_ANY_HEIGHT, BOX_ANY_HEIGHT) == 0)
+    {
         steps->now = cheep_cheep_start_hop;
+    }
     else
     {
         u16 *counter = &ai->waitTimer;
@@ -299,6 +332,7 @@ void cheep_cheep_start_hop(struct Room *room, struct FieldObj *enemy, struct Ene
     height = DIV(speed_dir8(&enemy->speedX, &enemy->speedY), 2);
     if (DIV(enemy->dir, 2) != height)
         obj_set_dir_anim(enemy, height, 0);
+
     enemy->state = OBJ_STATE_STILL;
     ENEMY_SET_HOME(enemy, ai);
     steps->now = cheep_cheep_hop;
@@ -318,6 +352,10 @@ void cheep_cheep_start_return(struct Room *room, struct FieldObj *enemy, struct 
     enemy->sprite->animSpeed = params->homeAnimSpeed[0];
     steps->now = cheep_cheep_return;
 }
+
+/* ==========================================================================
+ * The Starkiss
+ * ========================================================================== */
 
 /* Starts a wandering move near the bro. */
 void starkiss_start_wander(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
@@ -351,14 +389,17 @@ void starkiss_wander(struct Room *room, struct FieldObj *enemy, struct EnemyStep
             steps->now = starkiss_notice;
             return;
         }
+
         enemy->ai.timer = params->lookInterval;
     }
     else
     {
         enemy->ai.timer--;
     }
+
     if (enemy_move_step_4(enemy))
         return;
+
     roll = RANDOM(100);
     if (roll > 59)
     {
@@ -373,6 +414,7 @@ void starkiss_wander(struct Room *room, struct FieldObj *enemy, struct EnemyStep
         obj_reload_anim(enemy);
         enemy->state = OBJ_STATE_STILL;
     }
+
     /* enemy_wait counts ai.waitTimer down, then switches to out[3] */
     steps->now = enemy_wait;
     steps->afterWait = starkiss_start_wander;
@@ -429,6 +471,7 @@ void starkiss_pose(struct Room *room, struct FieldObj *enemy, struct EnemySteps 
             down = dy >= 0 ? 4 : 0;
             enemy->dir = down;
         }
+
         obj_set_dir_anim(enemy, OBJ_ANIM_DIR(enemy) + STARKISS_ANIM_KISS, 0);
         enemy->state = OBJ_STATE_PLAY;
         enemy->sprite->flags.mode = ANIM_HOLD_LAST;
@@ -446,7 +489,9 @@ void starkiss_release_heart(struct Room *room, struct FieldObj *enemy, struct En
 
     if (!enemy->sprite->flags.animDone)
         return;
+
     starkiss_place_heart(body);
+
     switch (DIV(enemy->dir, 2))
     {
     case DIR4_UP:
@@ -462,6 +507,7 @@ void starkiss_release_heart(struct Room *room, struct FieldObj *enemy, struct En
         obj_place(body, enemy->posX - PIXELS(10), enemy->posY, OBJ_Z(enemy) + PIXELS(8), 1, 0);
         break;
     }
+
     obj_set_active(body, 1);
     obj_set_visible(body, 1);
     body->sprite->animSpeed = RANDOM_OF(wander->animSpeed, 4);
@@ -470,10 +516,12 @@ void starkiss_release_heart(struct Room *room, struct FieldObj *enemy, struct En
     body->pivotX = body->posX;
     body->pivotY = body->posY;
     body->pivotZ = body->posZ;
+
     body->arcPos = 0;
     body->arcAngle = 0;
     body->scaleXStep = FIXED(1);
     body->scaleYStep = FIXED(1.5);
+
     body->rotationOffset = 0;
     body->rotationTarget = 0;
     body->stretchXStep = 192;
@@ -508,7 +556,9 @@ void starkiss_swing_heart(struct Room *room, struct FieldObj *enemy, struct Enem
         ENEMY_WAIT(&enemy->ai, steps, *(wander->wait + enemy->ai.index), starkiss_start_wander);
         return;
     }
+
     bro = room_entry(room, broIndex);
+
     /* the body touches a brother in state 5: fast turn rates, go on with the body step */
     if (objs_overlap_x_1(body, bro) && objs_overlap_y_1(body, bro) && bro->action == BRO_HAMMER_SWING)
     {
@@ -530,12 +580,14 @@ void starkiss_swing_heart(struct Room *room, struct FieldObj *enemy, struct Enem
             targetZ = OBJ_Z(room->front);
             speed = OF_MOOD(params->swingSpeed, ai);
         }
+
         /* the radius rates follow the speed and keep their sign */
         rateX = speed;
         if (body->scaleXStep < 0)
             rateX = -rateX;
         body->scaleXStep = rateX;
         rateY = speed + 128;
+
         if (body->scaleYStep < 0)
             rateY = -rateY;
         body->scaleYStep = rateY;
@@ -551,6 +603,7 @@ void starkiss_swing_heart(struct Room *room, struct FieldObj *enemy, struct Enem
             body->stretchXStep = 192;
             body->stretchYStep = FIXED(1.25);
         }
+
         enemy_start_move_xyz(body, bro->posX, bro->posY, targetZ, speed, relative);
 
         /* move the centre along, then place the body on the ellipse around it */
@@ -560,6 +613,7 @@ void starkiss_swing_heart(struct Room *room, struct FieldObj *enemy, struct Enem
         body->pivotX += body->moveStepX;
         body->pivotY += body->moveStepY;
         body->pivotZ += body->gravity;
+
         {
             s32 cosX = COSINE(body->rotationOffset / 256);
             s32 sinY = SINE(body->rotationTarget / 256);
@@ -567,26 +621,32 @@ void starkiss_swing_heart(struct Room *room, struct FieldObj *enemy, struct Enem
             body->posX = body->pivotX + cosX * DIV(body->arcPos, 256);
             body->posY = body->pivotY + sinY * DIV(body->arcAngle, 256);
         }
+
         body->zOffset += body->gravity;
         body->rotationOffset = (((body->rotationOffset + body->stretchXStep) / 256) & 0xFF) << 8;
         body->rotationTarget = (((body->rotationTarget + body->stretchYStep) / 256) & 0xFF) << 8;
+
         /* the radii bounce between 0 and 22 * speed */
         body->arcPos += body->scaleXStep;
         if (body->arcPos < 0 || body->arcPos > speed * 22)
             body->scaleXMode = 1;
+
         body->arcAngle += body->scaleYStep;
         if (body->arcAngle < 0 || body->arcAngle > speed * 22)
             body->scaleYMode = 1;
+
         if (body->scaleXMode != 0)
         {
             body->scaleXStep = -body->scaleXStep;
             body->scaleXMode = 0;
         }
+
         if (body->scaleYMode != 0)
         {
             body->scaleYStep = -body->scaleYStep;
             body->scaleYMode = 0;
         }
+
         if (!body->active)
         {
             obj_set_visible(body, 0);
@@ -596,19 +656,23 @@ void starkiss_swing_heart(struct Room *room, struct FieldObj *enemy, struct Enem
 
         body->speedX = body->posX - body->prev.posX;
         body->speedY = body->posY - body->prev.posY;
+
         /* when the swing timer runs out: recentre the swing, reset radii, angles and rates */
         if (--ai->waitTimer != 0)
             return;
+
         body->pivotX = body->posX;
         body->pivotY = body->posY;
         body->arcPos = 0;
         body->arcAngle = 0;
+
         body->scaleXStep = FIXED(1);
         body->scaleYStep = FIXED(1);
         body->rotationOffset = 0;
         body->rotationTarget = 0;
         body->stretchXStep = FIXED(5);
         body->stretchYStep = FIXED(5);
+
         body->stoppedByTiles = 0;
         steps->now = starkiss_star_rise;
     }
@@ -632,17 +696,22 @@ void starkiss_star_rise(struct Room *room, struct FieldObj *enemy, struct EnemyS
     body->arcPos += body->scaleXStep;
     if (body->arcPos < 0 || body->arcPos > step + PIXELS(12))
         body->arcPos = step + PIXELS(12);
+
     body->arcAngle += body->scaleYStep;
     if (body->arcAngle < 0 || body->arcAngle > step + PIXELS(12))
         body->arcAngle = step + PIXELS(12);
+
     body->rotationOffset += body->stretchXStep;
     if (body->rotationOffset > PIXELS(255))
         body->rotationOffset = 0;
+
     body->rotationTarget += body->stretchYStep;
     if (body->rotationTarget > PIXELS(255))
         body->rotationTarget = 0;
+
     body->speedX = body->posX - body->prev.posX;
     body->speedY = body->posY - body->prev.posY;
+
     if (body->zOffset >= CELLS(20))
     {
         obj_set_active(body, 0);
@@ -683,6 +752,7 @@ bool starkiss_sees_bro(struct Room *room, struct FieldObj *enemy)
 
     if (!room_find_able_bro(room, &broIndex))
         return false;
+
     bro = room_entry(room, broIndex);
     enemy_load_box_oriented(box, enemy, BOX_IN_PARAMS | BOX_U8, OFFSET_OF(struct SightParams, sight));
     return obj_sees(box, enemy, bro, box[BOX_ABOVE], box[BOX_BELOW]) != 0;
@@ -702,6 +772,10 @@ void starkiss_start(struct Room *room, struct FieldObj *enemy)
     enemy->ai.steps.now = starkiss_start_wander;
 }
 
+/* ==========================================================================
+ * The Cheep Cheep
+ * ========================================================================== */
+
 /* Whether the active bro is in the enemy's sight. */
 bool cheep_cheep_sees_bro(struct Room *room, struct FieldObj *enemy)
 {
@@ -711,6 +785,7 @@ bool cheep_cheep_sees_bro(struct Room *room, struct FieldObj *enemy)
 
     if (!room_find_able_bro(room, &broIndex))
         return false;
+
     bro = room_entry(room, broIndex);
     enemy_load_box_oriented(box, enemy, BOX_IN_PARAMS | BOX_U8, OFFSET_OF(struct SightParams, sight));
     if (TOUCHES_BOX(box, enemy, bro))
@@ -736,6 +811,7 @@ void cheep_cheep_hop(struct Room *room, struct FieldObj *enemy, struct EnemyStep
 {
     enemy->posX += enemy->speedX;
     enemy->posY += enemy->speedY;
+
     if (!enemy_leap_z_step(enemy))
     {
         enemy->pivotZ = OBJ_Z(enemy);
@@ -759,6 +835,10 @@ void cheep_cheep_start(struct Room *room, struct FieldObj *enemy)
     enemy->ai.state = cheep_cheep_run;
     enemy->ai.steps.now = cheep_cheep_start_wander;
 }
+
+/* ==========================================================================
+ * The Goomdiver, and the Starkiss's heart
+ * ========================================================================== */
 
 /* Lets the shadow lie anywhere and touch nothing. */
 void goomdiver_reset_body(struct FieldObj *body)
@@ -784,6 +864,7 @@ void goomdiver_dive(struct Room *room, struct FieldObj *enemy, struct EnemySteps
     enemy->zOffset -= enemy->moveStepZ;
     enemy->u.enemy.body->ai.vecY = enemy->u.enemy.body->prevSpriteY;
     enemy->moveStepZ += enemy->ai.waitTimer;
+
     if (enemy->zOffset <= 0)
     {
         enemy->zOffset = 0;
@@ -797,6 +878,7 @@ void goomdiver_mark_wait(struct Room *room, struct FieldObj *enemy, struct Enemy
     struct FieldObj *body = enemy->u.enemy.body;
 
     body->spriteOfsY = -16;
+
     if (++body->ai.timer >= 60)
     {
         obj_set_active(enemy->u.enemy.body, 0);

@@ -14,6 +14,7 @@ enum DropKind
     DROP_COIN,
     DROP_COINS,
     DROP_MANY_COINS,
+
     DROP_MUSHROOM, /* from here on something with a name, see room_build_item_message */
     DROP_NUTS,
     DROP_SYRUP,
@@ -26,8 +27,8 @@ enum DropKind
 };
 
 /* The result of drop_roll */
-#define DROP_KIND(drop) ((drop) & 0xF)
-#define DROP_GIVEN 0x10 /* there is something */
+#define DROP_KIND(drop)  ((drop) & 0xF)
+#define DROP_GIVEN       0x10 /* there is something */
 #define DROP_COUNT(drop) (((drop) >> 5) & 0x7F)
 
 #define SPRITE_POPUPS 0x8009

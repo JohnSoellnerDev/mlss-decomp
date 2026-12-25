@@ -29,11 +29,11 @@ enum SniperBillAction
 {
     SNIPER_BILL_TAKES_AIM = 2,
     SNIPER_BILL_AIMS = 3,
-    SNIPER_BILL_SHOOTS = 4, /* and recoils */
-    SNIPER_BILL_SLIPS_OUT = 5, /* its tail end comes out of the gun */
-    SNIPER_BILL_FLIES = 6, /* without the gun */
+    SNIPER_BILL_SHOOTS = 4,     /* and recoils */
+    SNIPER_BILL_SLIPS_OUT = 5,  /* its tail end comes out of the gun */
+    SNIPER_BILL_FLIES = 6,      /* without the gun */
     SNIPER_BILL_WALKS_HOME = 7, /* on its feet */
-    SNIPER_BILL_IS_BACK = 8 /* in its gun */
+    SNIPER_BILL_IS_BACK = 8     /* in its gun */
 };
 
 enum SniperShotAction
@@ -44,16 +44,16 @@ enum SniperShotAction
 enum SniperBillSprite
 {
     SPRITE_SNIPER_BILL_GUN = 0x4131, /* what is left when the Bill is gone */
-    SPRITE_SNIPER_SHOT = 0x4132 /* a small Bill */
+    SPRITE_SNIPER_SHOT = 0x4132      /* a small Bill */
 };
 
 enum SniperBillEffect
 {
     EFFECT_SNIPER_BILL_AIMS_FAST = 0xDCE, /* the picture gets dark, a ring of light closes in on the hero */
     EFFECT_SNIPER_BILL_AIMS_SLOW = 0xE1F, /* the ring stays wider */
-    EFFECT_SNIPER_BILL_SHOOTS = 0xE64, /* smoke at the muzzle */
-    EFFECT_SNIPER_BILL_TRAIL = 0xE72, /* a big puff of smoke */
-    EFFECT_SNIPER_SHOT_TRAIL = 0xE7A /* a small one */
+    EFFECT_SNIPER_BILL_SHOOTS = 0xE64,    /* smoke at the muzzle */
+    EFFECT_SNIPER_BILL_TRAIL = 0xE72,     /* a big puff of smoke */
+    EFFECT_SNIPER_SHOT_TRAIL = 0xE7A      /* a small one */
 };
 
 enum SniperBillSound
@@ -68,10 +68,12 @@ void sniper_bill_fire_aim(struct Actor *obj)
     {
         PLAY(obj, SNIPER_BILL_AIMS);
         play_sound(SE_SNIPER_BILL_AIMS, -1);
+
         if (obj->dy == SNIPER_SHOT_FAST)
             effect_spawn_at(EFFECT_SNIPER_BILL_AIMS_FAST, HOME_PX(obj->target->part), obj);
         else
             effect_spawn_at(EFFECT_SNIPER_BILL_AIMS_SLOW, HOME_PX(obj->target->part), obj);
+
         obj->state = sniper_bill_fire_shoot;
     }
 }
@@ -85,6 +87,7 @@ void sniper_bill_fire_shoot(struct Actor *obj)
     {
         PLAY(obj, SNIPER_BILL_SHOOTS);
         effect_spawn_at(EFFECT_SNIPER_BILL_SHOOTS, BASE_PX(obj), obj);
+
         shot = actor_spawn(obj->part, SPRITE_SNIPER_SHOT, TO_PIXELS(obj->baseX) - 32,
                            TO_PIXELS(obj->baseY) + 2, TO_PIXELS(obj->baseZ) + 16, obj->sprite->oam.flipX, 1);
         obj->child = shot;
@@ -94,12 +97,14 @@ void sniper_bill_fire_shoot(struct Actor *obj)
         shot->handlers[CONTACT_HAMMER] = sniper_shot_hit_by_jump;
         shot->drawGroup = obj->drawGroup;
         shot->timer = 0;
+
         shot->work.line.homeX = obj->work.line.homeX;
         shot->work.line.homeY = obj->work.line.homeY;
         shot->work.line.x = obj->baseX - PIXELS(32);
         shot->work.line.y = obj->baseY;
         shot->targetX = obj->target->part->homeX;
         shot->targetY = obj->target->part->homeY;
+
         if (obj->dy == SNIPER_SHOT_FAST)
         {
             shot->state = sniper_shot_fly_fast;
@@ -110,6 +115,7 @@ void sniper_bill_fire_shoot(struct Actor *obj)
             shot->state = sniper_shot_fly_slow;
             shot->u.dx = 2;
         }
+
         play_sound(SE_ENEMY_SHOOT, -1);
         obj->state = sniper_bill_fire_lean;
     }
@@ -128,6 +134,7 @@ void sniper_bill_fire_launch(struct Actor *obj)
         obj->handlers[CONTACT_JUMP] = sniper_bill_hit_by_jump;
         obj->handlers[CONTACT_HAMMER] = sniper_bill_hit_by_jump;
         obj->touchFlags.skipHurt = 1;
+
         gun = actor_spawn(obj->part, SPRITE_SNIPER_BILL_GUN, BASE_PX(obj), obj->sprite->oam.flipX, 1);
         gun->flags.noShadow = 1;
         pass_hit_flags(gun, obj);
@@ -137,6 +144,7 @@ void sniper_bill_fire_launch(struct Actor *obj)
         gun->state = sniper_bill_gun_wait;
         obj->timer = 0;
         play_sound(SE_ENEMY_FIRE, -1);
+
         obj->state = sniper_bill_fire_fly;
     }
 }
@@ -151,13 +159,16 @@ void sniper_bill_fire_fly(struct Actor *obj)
         obj->u.dx += FIXED(0.0625);
     else
         obj->u.dx += 19;
+
     obj->posX -= obj->u.dx;
     obj->posY = (obj->posX - obj->work.line.homeX) * lineDY / lineDX + obj->work.line.homeY;
+
     if (++obj->timer > 7)
     {
         obj->timer = 0;
         effect_spawn_at(EFFECT_SNIPER_BILL_TRAIL, BASE_PX(obj), obj);
     }
+
     /* a position against a number of pixels: true as soon as it is at the left edge */
     if (obj->posX < -32)
     {
@@ -178,12 +189,14 @@ void sniper_bill_fire_fly(struct Actor *obj)
         obj->u.dx += accel;                                                              \
         obj->posX -= obj->u.dx;                                                          \
         obj->posY = (obj->posX - obj->work.line.x) * lineDY / lineDX + obj->work.line.y; \
+                                                                                         \
         get_screen_pos(obj, screen);                                                     \
         if (++obj->timer > 11)                                                           \
         {                                                                                \
             obj->timer = 0;                                                              \
             effect_spawn_at(EFFECT_SNIPER_SHOT_TRAIL, BASE_PX(obj), obj);                \
         }                                                                                \
+                                                                                         \
         if (screen[0] < -32)                                                             \
         {                                                                                \
             actor_release(obj);                                                          \
@@ -206,10 +219,12 @@ s32 sniper_shot_hit_by_jump(struct Actor *obj, struct Actor *other, s32 face)
 
     if (contact != CONTACT_PARRIED)
         return contact;
+
     obj->u.dx /= 2;
     obj->dy = 0;
     obj->dh = 0;
     PLAY(obj, SNIPER_SHOT_IS_HIT);
+
     obj->state = sniper_shot_fall;
     return CONTACT_PARRIED;
 }
@@ -221,6 +236,7 @@ s32 sniper_bill_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 face)
 
     if (contact != CONTACT_PARRIED)
         return contact;
+
     contact_list_remove(obj);
     obj->sprite->oam.flipX = 0;
     obj->targetX = obj->work.line.homeX;
@@ -230,6 +246,7 @@ s32 sniper_bill_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 face)
     obj->motionStart = 0;
     start_motion(obj);
     PLAY(obj, SNIPER_BILL_WALKS_HOME);
+
     obj->state = sniper_bill_fire_stomped;
     return CONTACT_PARRIED;
 }
@@ -247,6 +264,7 @@ void sniper_bill_fire_return(struct Actor *obj)
         obj->u.dx += FIXED(0.0625);
     else
         obj->u.dx += 19;
+
     obj->posX -= obj->u.dx;
     if (obj->posX < obj->work.line.homeX)
     {
@@ -275,6 +293,7 @@ s32 sniper_bill_fire_slow(struct Actor *obj)
     obj->work.line.homeX = obj->posX;
     obj->work.line.homeY = obj->posY;
     obj->dy = SNIPER_SHOT_SLOW;
+
     obj->state = sniper_bill_fire_start;
     return 1;
 }
@@ -287,6 +306,7 @@ s32 sniper_bill_fire_fast(struct Actor *obj)
     obj->work.line.homeX = obj->posX;
     obj->work.line.homeY = obj->posY;
     obj->dy = SNIPER_SHOT_FAST;
+
     obj->state = sniper_bill_fire_start;
     return 1;
 }
@@ -304,6 +324,7 @@ void sniper_bill_fire_stomped(struct Actor *obj)
         obj->dh = 0;
         obj->posX = obj->work.line.homeX;
         PLAY(obj, SNIPER_BILL_IS_BACK);
+
         obj->state = sniper_bill_fire_end;
     }
 }

@@ -11,13 +11,13 @@
 #include "system/ram_routines.h"
 
 /* The first animation of SPRITE_CART_BANNERS for each banner; one more for each language */
-#define BANNER_ANIM_CLEARED 0x22
-#define BANNER_ANIM_LEVEL_CLEAR 0x2E /* its second word is 6 further */
+#define BANNER_ANIM_CLEARED      0x22
+#define BANNER_ANIM_LEVEL_CLEAR  0x2E /* its second word is 6 further */
 #define BANNER_ANIM_ENDLESS_OVER 0x39
-#define BANNER_ANIM_GAME_OVER 0x4B
+#define BANNER_ANIM_GAME_OVER    0x4B
 
 #define BANNER_HOLD_FRAMES 80
-#define BANNER_Y 80
+#define BANNER_Y           80
 
 /* Shows a banner in the language of the game, `first` is the English one; `other` cannot happen. `shown` and
  * `made` are both the sprite. */
@@ -56,6 +56,7 @@
     banner->unused2 = 0;                                                                      \
     banner->timer = 300;                                                                      \
     banner->state = DROP_BANNER_FALL;                                                         \
+                                                                                              \
     for (i = 0; i < DROP_BANNER_PARTS; i++)                                                   \
     {                                                                                         \
         sprite = sprite_new(4, SPRITE_CART_BANNERS, 1, -1, -1, -1, -1);                       \
@@ -91,14 +92,17 @@
                     return 0;                                               \
                 }                                                           \
             }                                                               \
+                                                                            \
             DROP_BANNER_PLACE_PART(banner->parts[i]);                       \
         }                                                                   \
         break;                                                              \
+                                                                            \
     case DROP_BANNER_REST:                                                  \
         if (--banner->timer <= 0)                                           \
             return 1;                                                       \
         break;                                                              \
     }                                                                       \
+                                                                            \
     return 0
 
 /* The banner of a lost game in the endless level */
@@ -132,22 +136,26 @@ s32 slide_banner_step(struct SlideBanner *banner)
     {
     case SLIDE_BANNER_NONE:
         break;
+
     case SLIDE_BANNER_MEET:
         if (--banner->timer < 0)
         {
             banner->timer = BANNER_HOLD_FRAMES;
             banner->state++;
         }
+
         banner->x[0] += 1000;
         banner->x[1] -= 1000;
         banner->sprites[0]->x = (banner->x[0] >> 8) + banner->xOfs[0];
         banner->sprites[1]->x = (banner->x[1] >> 8) + banner->xOfs[1];
         break;
+
     case SLIDE_BANNER_HOLD:
         if (--banner->timer > 0)
             return 0;
         return 1;
     }
+
     return 0;
 }
 
@@ -158,40 +166,48 @@ void slide_banner_start(struct SlideBanner *banner)
     for (i = 0; i < 2; i++)
     {
         banner->sprites[i] = sprite_new(4, SPRITE_CART_BANNERS, 1, -1, -1, -1, -1);
+
         switch (gSys.lang)
         {
         case 0:
             sprite_set_anim(banner->sprites[i], i * 6 + BANNER_ANIM_LEVEL_CLEAR, -1, NULL, 0);
             break;
+
         case 1:
             sprite_set_anim(banner->sprites[i], i * 6 + BANNER_ANIM_LEVEL_CLEAR + 1, -1, NULL, 0);
             banner->xOfs[0] = -4;
             banner->xOfs[1] = 4;
             break;
+
         case 2:
             sprite_set_anim(banner->sprites[i], i * 6 + BANNER_ANIM_LEVEL_CLEAR + 2, -1, NULL, 0);
             banner->xOfs[0] = -4;
             banner->xOfs[1] = 4;
             break;
+
         case 3:
             sprite_set_anim(banner->sprites[i], i * 6 + BANNER_ANIM_LEVEL_CLEAR + 3, -1, NULL, 0);
             banner->xOfs[0] = -2;
             banner->xOfs[1] = 2;
             break;
+
         case 4:
             sprite_set_anim(banner->sprites[i], i * 6 + BANNER_ANIM_LEVEL_CLEAR + 4, -1, NULL, 0);
             banner->xOfs[0] = -2;
             banner->xOfs[1] = 2;
             break;
+
         default:
             sprite_set_anim(banner->sprites[i], i * 6 + 45, -1, NULL, 0);
             break;
         }
+
         sprite_turn_on(banner->sprites[i]);
         banner->x[i] = i * PIXELS(SCREEN_WIDTH);
         banner->sprites[i]->x = banner->x[i] >> 8;
         banner->sprites[i]->y = BANNER_Y;
     }
+
     banner->timer = 30;
     banner->state = SLIDE_BANNER_MEET;
 }
@@ -205,6 +221,7 @@ void slide_banner_destroy(struct SlideBanner *banner, u32 flags)
         if (banner->sprites[i] != NULL)
             sprite_delete(banner->sprites[i]);
     }
+
     if (flags & 1)
         heap_delete(banner);
 }
@@ -218,10 +235,12 @@ struct SlideBanner *slide_banner_init(struct SlideBanner *banner)
         banner->sprites[i] = NULL;
         banner->x[i] = 0;
     }
+
     banner->timer = 0;
     banner->state = SLIDE_BANNER_NONE;
     banner->xOfs[0] = 0;
     banner->xOfs[1] = 0;
+
     return banner;
 }
 
@@ -237,6 +256,7 @@ struct ZoomBanner *zoom_banner_init(struct ZoomBanner *banner)
     banner->sprite->y = BANNER_Y;
     banner->timer = 0;
     banner->angle = 256;
+
     banner->state = ZOOM_BANNER_GROW;
     return banner;
 }
@@ -260,20 +280,24 @@ u32 zoom_banner_step(struct ZoomBanner *banner)
         if (phase > 64)
             banner->state++;
         break;
+
     case ZOOM_BANNER_SHRINK:
         zoom_banner_set_scale(banner, phase);
         banner->angle += FULL_TURN / 64;
+
         if (phase > 96)
         {
             banner->timer = BANNER_HOLD_FRAMES;
             banner->state++;
         }
         break;
+
     case ZOOM_BANNER_HOLD:
         if (--banner->timer > 0)
             return 0;
         return 1;
     }
+
     return 0;
 }
 

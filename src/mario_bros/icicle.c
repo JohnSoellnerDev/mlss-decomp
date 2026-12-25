@@ -1,4 +1,5 @@
-/* The icicles below the upper pipes: they grow, get loose and fall. A player who touches one in time breaks it. */
+/* The icicles below the upper pipes: they grow, get loose and fall. A player who touches one in time breaks
+ * it. */
 
 #include "mario_bros/icicle.h"
 #include "mario_bros/actor_slots.h"
@@ -54,11 +55,13 @@ void mb_icicle_start(struct MbActor *actor)
         actor->frameTimer = 0;
         actor->palette = 13;
         actor->priority = 2;
+
         actor->tauntState = ICICLE_BREAK;
         actor->kickedState = ICICLE_BREAK;
         actor->onBump = mb_actor_no_step;
         actor->onPow = mb_actor_no_step;
         actor->onLastOne = mb_actor_no_step;
+
         actor->state = ICICLE_GROW;
     }
 }
@@ -74,6 +77,7 @@ void mb_icicle_grow(struct MbActor *actor)
         actor->state = ICICLE_BREAK;
         return;
     }
+
     timer++;
     if (timer >= gIcicleGrowFrames[picture])
     {
@@ -83,9 +87,11 @@ void mb_icicle_grow(struct MbActor *actor)
             actor->state = ICICLE_FALL;
         actor->frame = picture;
     }
+
     actor->frameTimer = timer;
     if (picture >= ICICLE_SMALL)
         actor->untouchable = false;
+
     if (picture == ICICLE_SMALL)
         actor->isThing = true;
     else
@@ -105,10 +111,12 @@ void mb_icicle_fall(struct MbActor *actor)
         actor->state = ICICLE_BREAK;
         return;
     }
+
     vy += ENEMY_GRAVITY;
     y += vy;
     actor->y = y;
     actor->vy = vy;
+
     timer++;
     if (timer > 3)
     {
@@ -118,7 +126,9 @@ void mb_icicle_fall(struct MbActor *actor)
             picture = ICICLE_FALLS_1;
         actor->frame = picture;
     }
+
     actor->frameTimer = timer;
+
     if (y > 496 << 8)
     {
         u16 index = mb_effect_spawn(EFFECT_SPLASH, actor->x, 0);
@@ -137,6 +147,7 @@ void mb_icicle_break(struct MbActor *actor)
     actor->frame = ICICLE_PIECES;
     actor->frameTimer = 0;
     actor->state = ICICLE_CRUMBLE;
+
     if (actor->isThing && (gMb.game->targetsLeft != 0 || gMbGameKind == GAME_BATTLE))
         m4a_song_start(SONG_ICICLE);
 }
@@ -157,8 +168,10 @@ void mb_icicle_crumble(struct MbActor *actor)
             mb_icicle_rest(actor);
             return;
         }
+
         actor->frame = picture;
     }
+
     actor->frameTimer = timer;
 }
 
@@ -172,7 +185,9 @@ void mb_icicle_draw(struct MbActor *actor)
 
     if (y < -16 || y > 160)
         return;
+
     tremble = 0;
+
     if (actor->state == ICICLE_GROW && picture >= ICICLE_LOOSE)
     {
         if (gMb.frameCounter & 8)
@@ -180,6 +195,7 @@ void mb_icicle_draw(struct MbActor *actor)
         else
             tremble = -1;
     }
+
     for (list = gIcicleSprites[picture]; list->end != ICICLE_LIST_END; list++)
     {
         s32 x = actor->x + (list->x << 8);
@@ -195,11 +211,13 @@ void mb_icicle_draw(struct MbActor *actor)
             oam->mosaic = 0;
             oam->objMode = 0;
             oam->affineMode = 0;
+
             oam->x = x + tremble;
             oam->size = list->size;
             oam->vFlip = false;
             oam->hFlip = list->hFlip;
             oam->matrixNum = 0;
+
             oam->tile = list->tile;
             oam->palette = actor->palette;
             oam->priority = actor->priority;

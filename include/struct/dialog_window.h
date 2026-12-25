@@ -13,10 +13,12 @@ struct TileCanvas
     u32 *tiles; /* tilesBlock aligned to 32 bytes: 0x2000 bytes of tiles */
     void *spansBlock;
     u32 *spans; /* spansBlock aligned to 4 bytes: 0x400 bytes, the filled rows of a polygon */
+
     u8 *charBase; /* the char block in VRAM */
     u16 *mapBase; /* the screen block in VRAM */
     u16 *palette; /* its palette in the shadow */
     void *codeBlock;
+
     u8 *code; /* codeBlock aligned to 4 bytes: the RAM copy of the drawing routines */
     s32 scrollX;
     s32 scrollY;
@@ -38,9 +40,9 @@ enum DialogState
 };
 
 /* Flags of dialog_say */
-#define DIALOG_AT_LEFT 1       /* the window goes to the left margin, not above the speaker */
-#define DIALOG_AT_RIGHT 2      /* or to the right one */
-#define DIALOG_SIDE_TAIL 0x10  /* the tail points to the side */
+#define DIALOG_AT_LEFT     1    /* the window goes to the left margin, not above the speaker */
+#define DIALOG_AT_RIGHT    2    /* or to the right one */
+#define DIALOG_SIDE_TAIL   0x10 /* the tail points to the side */
 #define DIALOG_MIRROR_TAIL 0x100
 
 #define DIALOG_TILES_SIZE (32 * 12 * 0x20)
@@ -51,7 +53,7 @@ enum DialogState
 /* The animations of SPRITE_DIALOG */
 enum DialogAnim
 {
-    DIALOG_ANIM_HAND, /* the cursor of a choice */
+    DIALOG_ANIM_HAND,  /* the cursor of a choice */
     DIALOG_ANIM_ARROW, /* there is more to read */
     DIALOG_ANIM_TAIL,
     DIALOG_ANIM_SIDE_TAIL = 4,
@@ -61,15 +63,15 @@ enum DialogAnim
 #define DIALOG_MAX_CHOICES 4
 
 /* What dialog_step returns, besides the choice (1 for the first). */
-#define DIALOG_BUSY (-1)
+#define DIALOG_BUSY   (-1)
 #define DIALOG_CANCEL 999 /* B on a choice */
 
 /* The tiles of a window and its place; the frame drawing routine takes only this part. */
 struct DialogFrame
 {
-    u8 *tiles; /* tilesBlock aligned to 32 bytes: 32 x 12 tiles */
+    u8 *tiles;            /* tilesBlock aligned to 32 bytes: 32 x 12 tiles */
     u32 (*frameTiles)[8]; /* the nine tiles of the frame */
-    s32 x; /* in pixels */
+    s32 x;                /* in pixels */
     s32 y;
     s32 width; /* in tiles */
     s32 height;
@@ -87,8 +89,9 @@ struct DialogSpot
 struct DialogWindow
 {
     struct Sprite *cursor; /* the "more" arrow, or the cursor of a choice */
-    struct Sprite *tail; /* points from the window at who is talking */
+    struct Sprite *tail;   /* points from the window at who is talking */
     struct TextPrinter printer;
+
     void *tilesBlock;
     struct DialogFrame frame;
     u8 *charBase; /* the char block in VRAM */
@@ -96,16 +99,18 @@ struct DialogWindow
     u16 *palette;
     void *printerBlock; /* the text printer's code and buffers */
     void *codeBlock;
-    u8 *code; /* codeBlock aligned to 4 bytes: the RAM copy of the frame drawing routines */
+    u8 *code;  /* codeBlock aligned to 4 bytes: the RAM copy of the frame drawing routines */
     s16 *hofs; /* the layer's scroll shadows */
     s16 *vofs;
-    u8 *returnText; /* where DLG_END goes on after a DLG_BRANCH, NULL for the real end */
-    s32 wait; /* frames to wait before the next character */
-    u32 state; /* enum DialogState */
+
+    u8 *returnText;  /* where DLG_END goes on after a DLG_BRANCH, NULL for the real end */
+    s32 wait;        /* frames to wait before the next character */
+    u32 state;       /* enum DialogState */
     s32 choiceCount; /* choices placed so far (DLG_CHOICE) */
-    s32 choice; /* the choice the cursor is on */
+    s32 choice;      /* the choice the cursor is on */
     s32 startChoice; /* the choice the cursor starts on */
     s32 choicePos[DIALOG_MAX_CHOICES][2];
+
     s32 slideX; /* where dialog_slide_step moves the window to */
     s32 slideY;
     s32 slideLength; /* in frames */
@@ -122,6 +127,6 @@ static inline void dialog_set_sound(struct DialogWindow *win, u16 sound)
 
 /* The answers to a question (dialog_update) */
 #define DIALOG_YES 1
-#define DIALOG_NO 2
+#define DIALOG_NO  2
 
 #endif /* GUARD_STRUCT_DIALOG_WINDOW_H */

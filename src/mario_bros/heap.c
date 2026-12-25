@@ -17,8 +17,8 @@ void mb_heap_init(struct MbHeap *heap, u32 size)
     heap->unused7 = 0;
 }
 
-/* Memory for size bytes, or NULL. If size is a multiple of 4, so is the address: the halfword in front of it that is
- * left over becomes an empty block. */
+/* Memory for size bytes, or NULL. If size is a multiple of 4, so is the address: the halfword in front of it
+ * that is left over becomes an empty block. */
 void *mb_heap_alloc(struct MbHeap *heap, u32 size)
 {
     s32 aligned = false;
@@ -32,16 +32,19 @@ void *mb_heap_alloc(struct MbHeap *heap, u32 size)
 
     if (!(size & 3))
         aligned = true;
+
     size = (size + 1) & ~1;
     needed = size + 2;
     if (needed > heap->size)
         return NULL;
+
     block = heap->blocks;
     if (heap->firstFree)
         block = heap->firstFree;
     while (*block != HEAP_END)
     {
         length = (*block & ~HEAP_BLOCK_USED) + 2;
+
         if (aligned)
         {
             usable = length;
@@ -52,7 +55,9 @@ void *mb_heap_alloc(struct MbHeap *heap, u32 size)
         {
             usable = length;
         }
+
         next = BLOCK_AT(block, length);
+
         if (!(*block & HEAP_BLOCK_USED))
         {
             if (needed > usable && !(*next & HEAP_BLOCK_USED))
@@ -65,8 +70,10 @@ void *mb_heap_alloc(struct MbHeap *heap, u32 size)
                     usable += more;
                     next = BLOCK_AT(block, length);
                 } while (needed > usable && !(*next & HEAP_BLOCK_USED));
+
                 *block = (length - 2) & ~HEAP_BLOCK_USED;
             }
+
             if (needed <= usable)
             {
                 if (aligned && ((u32)(block + 1) & 3))
@@ -82,6 +89,7 @@ void *mb_heap_alloc(struct MbHeap *heap, u32 size)
                         usable = length;
                     }
                 }
+
                 if (needed <= usable)
                 {
                     if (needed < length)
@@ -92,13 +100,16 @@ void *mb_heap_alloc(struct MbHeap *heap, u32 size)
                         if (heap->firstFree > rest)
                             heap->firstFree = rest;
                     }
+
                     *block = size | HEAP_BLOCK_USED;
                     return block + 1;
                 }
             }
         }
+
         block = next;
     }
+
     return NULL;
 }
 
@@ -131,6 +142,7 @@ void mb_heap_coalesce(struct MbHeap *heap)
     {
         length = (*block & ~HEAP_BLOCK_USED) + 2;
         next = BLOCK_AT(block, length);
+
         if (!(*block & HEAP_BLOCK_USED))
         {
             if (!(*next & HEAP_BLOCK_USED))
@@ -140,12 +152,16 @@ void mb_heap_coalesce(struct MbHeap *heap)
                     length += (*next & ~HEAP_BLOCK_USED) + 2;
                     next = BLOCK_AT(block, length);
                 } while (!(*next & HEAP_BLOCK_USED));
+
                 *block = (length - 2) & ~HEAP_BLOCK_USED;
             }
+
             if (!firstFree)
                 firstFree = block;
         }
+
         block = next;
     }
+
     heap->firstFree = firstFree;
 }

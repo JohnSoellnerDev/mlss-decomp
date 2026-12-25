@@ -7,7 +7,7 @@ struct MbActor;
 
 /* A picture of a pipe's mouth in map entries; the pipe on the right is the mirror image */
 #define PIPE_COLUMNS 4
-#define PIPE_ROWS 3
+#define PIPE_ROWS    3
 
 extern const u16 *const gUpperPipeImages[4]; /* MbActor.frame */
 extern const u16 *const gLowerPipeImages[4];

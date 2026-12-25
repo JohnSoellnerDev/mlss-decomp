@@ -51,7 +51,7 @@ struct SlotByHpCmd
 {
     s16 var;
     u8 filler2[2];
-    s32 kind; /* 0: the most HP, 1: the least, 2: the most HP lost */
+    s32 kind;  /* 0: the most HP, 1: the least, 2: the most HP lost */
     s32 limit; /* only those above it, with kind 1 below it */
 };
 
@@ -64,7 +64,7 @@ struct SlotValueCmd
     s32 field; /* enum SlotField */
 };
 
-#define FADE_KIND(cmd) (((cmd)->mode & 1) != 0 ? PALETTE_FADE_OUT : 0)
+#define FADE_KIND(cmd)   (((cmd)->mode & 1) != 0 ? PALETTE_FADE_OUT : 0)
 #define FADE_COLOUR(cmd) ((s32)(cmd)->mode > 1 ? RGB_WHITE : RGB_BLACK)
 
 /* Waits while an emote is shown at slot *key (SCRIPT_ANY_OBJECT: any). */
@@ -81,6 +81,7 @@ u32 cmd_battle_wait_emote(struct BattleScript *script, struct ScriptThread *thre
             return 0;
         }
     }
+
     return 1;
 }
 
@@ -98,6 +99,7 @@ u32 cmd_battle_hide_emote(struct BattleScript *script, void *unused1, u32 *key)
             break;
         }
     }
+
     return 1;
 }
 
@@ -123,6 +125,7 @@ u32 cmd_battle_control_fade(void *unused0, void *unused1, u32 *args)
         battle_fade_hold();
         break;
     }
+
     return 1;
 }
 
@@ -135,6 +138,7 @@ u32 cmd_battle_wait_fade(void *unused0, struct ScriptThread *thread)
         thread->pc = thread->cmdStart;
         return 0;
     }
+
     return 1;
 }
 
@@ -158,6 +162,7 @@ u32 cmd_battle_wait_shake(struct BattleScript *script, struct ScriptThread *thre
         thread->pc = thread->cmdStart;
         return 0;
     }
+
     return 1;
 }
 
@@ -193,6 +198,7 @@ u32 cmd_slot_replace_beaten(void *script, void *rec, s32 *args)
                        place->flipX, 0);
     load_slot_effects(args[0]);
     sprite_show(slot->body.sprite);
+
     return 1;
 }
 
@@ -209,6 +215,7 @@ u32 cmd_wait_unpacking(void *unused0, struct ScriptThread *thread)
         thread->pc = thread->cmdStart;
         return 0;
     }
+
     return 1;
 }
 
@@ -230,6 +237,7 @@ u32 cmd_set_next_battle(void *unused0, void *unused1, u32 *args)
         gWorld->params->nextBattle = *args;
         gWorld->params->fadeColour = 0;
     }
+
     return 1;
 }
 
@@ -244,11 +252,13 @@ u32 cmd_count_beaten_or_wait(void *unused0, struct BattleThread *thread, u32 *ar
     case 0:
         battle_count_beaten(*(gWorld->slots + *args));
         break;
+
     case 1:
         thread->level = *args;
         thread->thread.flags |= BATTLE_SCRIPT_WAIT_LEVEL;
         return 0;
     }
+
     return 1;
 }
 
@@ -262,6 +272,7 @@ u32 cmd_set_bros_level(void *unused0, void *unused1, u32 *args)
         gWorld->brosLevels = (gWorld->brosLevels & ~(3 << shift)) | ((*args - 1) << shift);
         gWorld->turnFlags.brosLevel = *args - 1;
     }
+
     return 1;
 }
 
@@ -280,6 +291,7 @@ u8 cmd_slot_copy_home(void *unused0, void *unused1, u32 *args)
     dst->homeX = src->homeX;
     dst->homeY = src->homeY;
     dst->homeZ = src->homeZ;
+
     return *args;
 }
 
@@ -297,12 +309,14 @@ u32 cmd_slot_set_home(void *unused0, void *unused1, u32 *args)
         slot->homeY = PIXELS(args[2]);
         slot->homeZ = PIXELS(args[3]);
         break;
+
     case 1:
         slot->homeX += PIXELS(args[1]);
         slot->homeY += PIXELS(args[3]);
         slot->homeZ += PIXELS(args[2]);
         break;
     }
+
     return 1;
 }
 
@@ -318,6 +332,7 @@ u32 cmd_free_extra_slot(void *unused0, void *unused1, s32 *args)
         if (obj->mode.side == SIDE_OUT)
             actor_release(obj);
     }
+
     return 1;
 }
 
@@ -335,7 +350,8 @@ u32 cmd_slot_set_targetable(void *obj, void *unused, u32 *args)
     return 1;
 }
 
-/* What the hits of slot args[0] do besides damage: status args[1] with argument args[2] and extra value args[3]. */
+/* What the hits of slot args[0] do besides damage: status args[1] with argument args[2] and extra value
+ * args[3]. */
 u32 cmd_slot_set_hit_status(struct BattleScript *obj, void *unused, u32 *args)
 {
     struct ActorPart *part = gWorld->slots[*args++];
@@ -344,6 +360,7 @@ u32 cmd_slot_set_hit_status(struct BattleScript *obj, void *unused, u32 *args)
     part->body.statusArg.value = *args++;
     part->body.statusExtra = *args;
     part->body.statusArg.keep = 1;
+
     return 1;
 }
 
@@ -356,6 +373,7 @@ u32 cmd_own_set_hit_status(struct BattleScript *script, struct BattleThread *thr
     part->body.statusArg.value = *args++;
     part->body.statusExtra = *args;
     part->body.statusArg.keep = 1;
+
     return 1;
 }
 
@@ -371,9 +389,11 @@ u32 cmd_slot_go_home(void *obj, void *unused, s32 *args)
             part = gWorld->active;
         else
             part = gWorld->slots[slot];
+
         if (part->body.state != NULL)
             enemy_go_home(&part->body);
     }
+
     return 1;
 }
 
@@ -392,19 +412,23 @@ u32 cmd_own_wait_attack(struct BattleScript *script, struct BattleThread *thread
             if (obj->state != NULL)
                 break;
         }
+
         if (obj == NULL)
             return 1;
         thread->thread.flags |= BATTLE_SCRIPT_WAIT_ATTACK;
         break;
     }
+
     case 1:
         if (gWorld->slots[thread->slot]->body.state != NULL)
         {
             thread->thread.pc = thread->thread.cmdStart;
             break;
         }
+
         return 1;
     }
+
     return 0;
 }
 
@@ -431,6 +455,7 @@ u32 cmd_swap_slots(void *obj, void *unused, u32 *args)
     gWorld->slots[args[1]] = part;
     gWorld->slots[args[0]]->slot = args[0];
     gWorld->slots[args[1]]->slot = args[1];
+
     return 1;
 }
 
@@ -454,9 +479,11 @@ u32 cmd_battle_display(void *obj, void *unused, u32 *args)
         else
             hp_panels_close();
         break;
+
     case SHOW_DODGE_SIGNS:
         battle_allow_dodge(args[0]);
         break;
+
     case SHOW_ONLY_SIGNS:
         gWorld->displayFlags.hideSigns = args[0] == 0;
         if (args[0] != 0)
@@ -464,16 +491,19 @@ u32 cmd_battle_display(void *obj, void *unused, u32 *args)
         else
             dodge_signs_release();
         break;
+
     case SHOW_HINT_WINDOW:
         if (args[0] != 0)
             hint_window_open();
         else
             hint_window_close();
         break;
+
     case CHOICE_IS_FORCED:
         gWorld->turnFlags.noCancel = args[0];
         break;
     }
+
     return 1;
 }
 
@@ -494,6 +524,7 @@ u32 cmd_end_battle(void *obj, void *unused, u32 *args)
     {
         result = BATTLE_WON;
     }
+
     params->result = result;
     gWorld->stateTask.fn = battle_end_load_bros;
     return 1;
@@ -511,6 +542,7 @@ u8 cmd_battle_change_goods(struct BattleScript *obj, struct ScriptThread *thread
         battle_change_item_count(args[2], args[4]);
         return 1;
     }
+
     return cmd_change_goods(obj->ctx, thread, args, vars);
 }
 
@@ -538,6 +570,7 @@ u32 cmd_set_var_slot_by_hp(struct BattleScript *obj, struct BattleThread *thread
         value = slot_find_most_hurt(obj, cmd->limit);
         break;
     }
+
     set_var(vars, thread->thread.vars, &obj->state->localFlags, &thread->localFlags, cmd->var, value);
     return 1;
 }
@@ -553,8 +586,8 @@ u32 cmd_set_var_slot_value(struct BattleScript *obj, struct BattleThread *thread
 enum BattleEventCmd
 {
     EVENT_ASK_PAUSE, /* of the battle at events args[1] */
-    EVENT_WAIT, /* for one of events args[1] */
-    EVENT_HINT /* shows hint args[1] */
+    EVENT_WAIT,      /* for one of events args[1] */
+    EVENT_HINT       /* shows hint args[1] */
 };
 
 /* args[0]: enum BattleEventCmd */
@@ -566,6 +599,7 @@ u32 cmd_battle_event(struct BattleScript *obj, struct ScriptThread *thread, u32 
         if (gWorld->paused == 0)
             gWorld->pendingFlags |= args[0];
         break;
+
     case EVENT_WAIT:
         if ((obj->state->vars[SCRIPT_VAR(BATTLE_VAR_FLAGS)] & args[0]) == 0)
         {
@@ -573,6 +607,7 @@ u32 cmd_battle_event(struct BattleScript *obj, struct ScriptThread *thread, u32 
             return 0;
         }
         break;
+
     case EVENT_HINT:
         hint_texts_set(args[0]);
         if (gWorld->hintWindow != NULL)
@@ -581,6 +616,7 @@ u32 cmd_battle_event(struct BattleScript *obj, struct ScriptThread *thread, u32 
             hint_window_open();
         break;
     }
+
     return 1;
 }
 
@@ -598,6 +634,7 @@ u32 cmd_pause_battle(void *obj, void *unused, u32 *args)
     default:
         return 1;
     }
+
     return 1;
 }
 
@@ -608,6 +645,7 @@ u32 cmd_slot_show_frame(struct BattleScript *obj, void *unused, struct SlotShowF
     slot_set_frame(obj, cmd->slot, cmd->frame);
     slot_set_flip(obj, cmd->slot, cmd->flip);
     slot_actor(cmd->slot)->sprite->flags.hold = 1;
+
     return 1;
 }
 
@@ -620,6 +658,7 @@ u32 cmd_own_place_near_slot(struct BattleScript *script, void *unused, s32 *args
     slot = OWN_SLOT(script);
     slot_read_pos(script, args[0], &curX, &curY, &curZ);
     slot_set_pos_abs(script, slot, args[1] + curX, args[2] + curY, args[3] + curZ);
+
     return 0;
 }
 
@@ -632,6 +671,7 @@ u32 cmd_own_place_at_slot(struct BattleScript *script, void *unused, s32 *args)
     slot = OWN_SLOT(script);
     slot_read_pos(script, args[0], &x, &y, &z);
     slot_set_pos_abs(script, slot, x, y, z);
+
     return 0;
 }
 
@@ -661,6 +701,7 @@ u32 cmd_own_move_in_direction(struct BattleScript *owner, struct BattleThread *n
     slot_set_target(slot, posX, posY, posZ, 0);
     slot_start_motion(slot, 1);
     node->thread.flags |= SCRIPT_WAIT_MOVE;
+
     return 0;
 }
 
@@ -681,19 +722,23 @@ u32 cmd_wait_battle(struct BattleScript *script, struct BattleThread *thread, u3
     case WAIT_TASKS:
         busy = (u32)gWorld->blockingTasks;
         break;
+
     case WAIT_DAMAGE_NUMBERS:
         busy = gWorld->displayFlags.popupBusy;
         gWorld->displayFlags.popupBusy = 0;
         break;
+
     case WAIT_PERFECT_SIGN:
         busy = gWorld->displayFlags.perfect;
         break;
     }
+
     if (busy != 0)
     {
         thread->thread.pc = thread->thread.cmdStart;
         return 0;
     }
+
     return 1;
 }
 
@@ -711,8 +756,10 @@ u32 cmd_branch_if_thread_busy(struct BattleScript *script, struct BattleThread *
         threads += id;
         busy = (threads->thread.flags & BATTLE_SCRIPT_BUSY) ? 1 : 0;
     }
+
     if (busy != *args)
         return 1;
+
     thread->thread.pc = args[1];
     return 1;
 }
@@ -740,6 +787,7 @@ u32 cmd_battle_set_var_thread_runs(struct BattleScript *script, struct BattleThr
         part = &script->state->parts[args[2]];
         break;
     }
+
     set_var(vars, node->thread.vars, &script->state->localFlags, &node->localFlags, *args,
             part->thread.flags & SCRIPT_RUNNING);
     return 1;
@@ -760,6 +808,7 @@ u32 cmd_battle_branch_if_thread_runs(struct BattleScript *script, struct BattleT
         part = &script->state->parts[args[1]];
         break;
     }
+
     if (part->thread.flags & SCRIPT_RUNNING)
         thread->thread.pc = *args;
     return 1;
@@ -783,11 +832,14 @@ u32 cmd_battle_stop_thread(struct BattleScript *script, struct BattleThread *nod
         part = node;
         break;
     }
+
     part->thread.end = part->thread.pc;
     part->thread.flags = SCRIPT_RUNNING;
+
     for (count = 23; count > 0; count--)
     {
     }
+
     return 1;
 }
 
@@ -802,6 +854,7 @@ u32 cmd_battle_start_thread(struct BattleScript *script, struct BattleThread *un
         part = &script->state->main;
         thread_start_script(script->ctx, &part->thread, *args, 0, SCRIPT_RUNNING, NO_CALLER);
         break;
+
     case 1:
         if (slot <= 5)
         {
@@ -814,6 +867,7 @@ u32 cmd_battle_start_thread(struct BattleScript *script, struct BattleThread *un
         }
         break;
     }
+
     return 1;
 }
 
@@ -839,6 +893,7 @@ u32 cmd_wait_slot_script(struct BattleScript *script, struct ScriptThread *threa
         node += args[1];
         count = 1;
     }
+
     for (remaining = count; remaining > 0; remaining--, node++)
     {
         if ((node->thread.flags & SCRIPT_RUNNING) != 0 && node->thread.caller == caller)
@@ -847,6 +902,7 @@ u32 cmd_wait_slot_script(struct BattleScript *script, struct ScriptThread *threa
             return 0;
         }
     }
+
     return 1;
 }
 
@@ -864,5 +920,6 @@ u32 cmd_pause_slot_script(struct BattleScript *script, void *unused, u32 *args)
         thread->flags &= ~SCRIPT_PAUSED;
         break;
     }
+
     return 1;
 }

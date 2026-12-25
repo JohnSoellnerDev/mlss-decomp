@@ -16,12 +16,12 @@ enum SignState
     SIGN_LEVEL_END = 3,
 };
 
-#define SIGN_ANIM_ENDLESS 0x3B
-#define SIGN_ANIM_DONE 0x2F
+#define SIGN_ANIM_ENDLESS      0x3B
+#define SIGN_ANIM_DONE         0x2F
 #define SIGN_ANIM_ENDLESS_DONE 0x3C
 
 #define BOO_ANIM_CHASE 2
-#define BOO_ANIM_LIT 7
+#define BOO_ANIM_LIT   7
 
 enum BooState
 {

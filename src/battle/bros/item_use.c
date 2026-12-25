@@ -38,6 +38,7 @@
             picture -= LUIGI_PICTURES;          \
         PLAY_SPRITE_ONCE(bro, action, picture); \
     }
+
 #define BRO_ANSWER(bro, action, luigiPicture)                                         \
     if (((bro)->part->status & STATUS_NO_TURN) == 0 && (bro)->mode.side == SIDE_HERO) \
     {                                                                                 \
@@ -69,8 +70,10 @@
         food->baseY = food->posY;                       \
         food->posZ += FIXED(16);                        \
         food->baseZ = food->posZ;                       \
+                                                        \
         if (gWorld->usedItem->forBoth == 0)             \
             break;                                      \
+                                                        \
         target = (target == mario) ? luigi : mario;     \
         self->target = target;                          \
         if (target->mode.side != SIDE_HERO)             \
@@ -82,6 +85,10 @@
     effect_spawn_at(effect, TO_PIXELS(target->posX), TO_PIXELS(target->posY) + 2, \
                     TO_PIXELS(target->posZ) - 2, target)
 
+/* ==========================================================================
+ * Using an item
+ * ========================================================================== */
+
 /* The food flies on to the head of the one who eats it. */
 static inline void food_jump_to(struct Actor *food, struct Actor *eater, struct Actor *target)
 {
@@ -91,12 +98,15 @@ static inline void food_jump_to(struct Actor *food, struct Actor *eater, struct 
 
     path_set_end(food, aimX, aimY, AIM_Z(eater) - 8, -1);
     if (eater == &eater->part->body)
+    {
         top = eater->ofsZ;
+    }
     else
     {
         actor_load_touch_box(eater, 0);
         top = eater->boxMaxZ;
     }
+
     top += TO_PIXELS(target->baseZ);
     top += DIV(1600, top * top / 64 + 40);
     food->arcHeight = top;
@@ -111,7 +121,9 @@ static inline void food_jump_to(struct Actor *food, struct Actor *eater, struct 
             food_jump_to(food, self, eater); \
     }                                        \
     else if (ACTOR_ACTIVE(food))             \
-    food_jump_to(food, eater, eater)
+    {                                        \
+        food_jump_to(food, eater, eater);    \
+    }
 
 u32 item_use_start(struct Actor *self)
 {
@@ -128,10 +140,12 @@ void item_use_bros_go_home(struct Actor *self)
     {
         HERO_RETURN_HOME(mario, FIXED(2));
     }
+
     if (luigi->mode.side == SIDE_HERO)
     {
         HERO_RETURN_HOME(luigi, FIXED(2));
     }
+
     self->savedState = item_use_get_ready;
 }
 
@@ -206,11 +220,13 @@ void item_throw_food(struct Actor *self)
             BRO_PLAY(self, ITEM_THROW_OVER, SPRITE_LUIGI_ITEM);
             BRO_ANSWER(target, ITEM_OPEN_MOUTH, SPRITE_LUIGI_ITEM);
         }
+
         mode = &self->mode;
         if (MODE_IS_ACTIVE(*mode))
         {
             START_PATH(self, 8);
         }
+
         self->state = item_throw_food_fly;
     }
 }
@@ -233,6 +249,7 @@ void item_throw_food_fly(struct Actor *self)
                 food->motionStart << 14, PATH_END - order++ * food->motionStart * 18, 1);
             food->state = item_food_arrive;
         }
+
         self->state = NULL;
     }
 }
@@ -244,6 +261,7 @@ void item_food_arrive(struct Actor *self)
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     target = self->target;
+
     path_step(self);
     if (self->flags.arrived)
     {
@@ -257,6 +275,7 @@ void item_food_arrive(struct Actor *self)
             play_sound(SE_ITEM_CAUGHT, -1);
             break;
         }
+
         sprite_hide(self->sprite);
         BRO_ANSWER(target, ITEM_CHEW, SPRITE_LUIGI_ITEM);
         self->state = item_take_effect;
@@ -286,14 +305,17 @@ void item_take_effect(struct Actor *self)
                 BRO_SAY_THANKS(target);
                 BRO_PLAY(target, ITEM_FEEL_BETTER, SPRITE_LUIGI_ITEM);
                 break;
+
             case ITEM_KIND_CURE:
                 BRO_SAY_THANKS(target);
                 break;
+
             case ITEM_KIND_BATTLE_POW:
             case ITEM_KIND_BATTLE_DEF:
                 play_sound(SE_FIRE_BALL, -1);
                 BRO_PLAY(target, ITEM_FEEL_STRONG, SPRITE_LUIGI_ITEM);
                 break;
+
             default:
                 break;
             }
@@ -309,6 +331,7 @@ void item_take_effect(struct Actor *self)
                              target->ofsZ, 1);
             target->part->hp = points;
             break;
+
         case ITEM_KIND_CURE:
             status_end_poison(target->part);
             status_end_down(target->part);
@@ -318,39 +341,50 @@ void item_take_effect(struct Actor *self)
             status_end_speed_down(target->part);
             status_end_sealed(target->part);
             break;
+
         case ITEM_KIND_HEAL_BP:
             points = points_restored(target->part->bp, target->part->maxBp, gWorld->usedItem->amount);
             heal_popup_spawn(points - target->part->bp, TO_PIXELS(target->baseX), TO_PIXELS(target->baseY),
                              target->ofsZ, 1);
             target->part->bp = points;
             break;
+
         case ITEM_KIND_HEAL_HP_BP:
             points = points_restored(target->part->bp, target->part->maxBp, gWorld->usedItem->amount);
             heal_popup_spawn(points - target->part->bp, TO_PIXELS(target->baseX) - 12,
                              TO_PIXELS(target->baseY) - 4, target->ofsZ, 1);
             target->part->bp = points;
+
             points = points_restored(target->part->hp, target->part->maxHp, gWorld->usedItem->amount);
             heal_popup_spawn(points - target->part->hp, TO_PIXELS(target->baseX) + 12,
                              TO_PIXELS(target->baseY) + 4, target->ofsZ, 1);
             target->part->hp = points;
             break;
+
         case ITEM_KIND_BATTLE_POW:
             ITEM_SPAWN_EFFECT(EFFECT_PEPPER, target);
             status_change_pow(target->part, gWorld->usedItem->amount + FIXED(1), 200);
             status_try_heavy(target->part, 200);
             break;
+
         case ITEM_KIND_BATTLE_DEF:
             ITEM_SPAWN_EFFECT(EFFECT_PEPPER, target);
             status_change_def(target->part, gWorld->usedItem->amount + FIXED(1), 200);
             status_try_light(target->part, 200);
             break;
+
         default:
             actor_release(self);
             break;
         }
+
         self->state = item_end;
     }
 }
+
+/* ==========================================================================
+ * Reviving a bro
+ * ========================================================================== */
 
 void revive_jump_to_bro(struct Actor *self)
 {
@@ -362,6 +396,7 @@ void revive_jump_to_bro(struct Actor *self)
     path_set_end(self, BRO_PLACE_X(target == mario), BRO_PLACE_Y(target == mario), 0, FIXED(1));
     path_set_jump(self, PIXELS(4), 40);
     play_sound(SE_BRO_JUMP, -1);
+
     self->state = revive_land;
 }
 
@@ -376,6 +411,7 @@ void revive_land(struct Actor *self)
         PUT_AT_ACTOR(self, target);
         self->timer = 24;
         play_sound(SE_TAKE_HOLD, -1);
+
         self->state = revive_show_mushroom;
     }
 }
@@ -391,6 +427,7 @@ void revive_give_mushroom(struct Actor *self)
         PLAY_SPRITE_ONCE(self->target, REVIVE_OPEN_MOUTH,
                          self == mario ? SPRITE_LUIGI_REVIVE : SPRITE_MARIO_REVIVE);
         PLAY_SPRITE(self->child, MUSHROOM_DROP, SPRITE_MUSHROOM);
+
         self->child->state = revive_mushroom_eaten;
         self->state = revive_jump_home;
     }
@@ -410,6 +447,7 @@ void revive_jump_home(struct Actor *self)
         self->baseY = self->posY;
         path_set_end(self, BRO_PLACE_X(self == mario), BRO_PLACE_Y(self == mario), 0, FIXED(1));
         path_set_jump(self, PIXELS(4), 40);
+
         self->state = revive_jump_home_wait;
     }
 }
@@ -425,6 +463,7 @@ void revive_mushroom_eaten(struct Actor *self)
         PLAY_SPRITE_ONCE(target, REVIVE_SWALLOW, target == mario ? SPRITE_MARIO_REVIVE : SPRITE_LUIGI_REVIVE);
         actor_release(self);
         target->timer = 24;
+
         target->state = revive_stand_up;
     }
 }
@@ -440,12 +479,15 @@ void revive_stand_up(struct Actor *self)
     s32 homeZ;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
+
     if (self->timer > 0)
     {
         self->timer--;
         return;
     }
+
     part = self->part;
+
     if (gWorld->usedItem->amount == ITEM_AMOUNT_FULL)
     {
         part->hp = points_restored(part->hp, part->maxHp, gWorld->usedItem->amount);
@@ -462,6 +504,7 @@ void revive_stand_up(struct Actor *self)
     homeY = part->homeY;
     homeZ = part->homeZ;
     place_part_in_slot(part->slot, part->id, BASE_PX(self), 0, 1);
+
     part->homeX = homeX;
     part->homeY = homeY;
     part->homeZ = homeZ;
@@ -472,8 +515,13 @@ void revive_stand_up(struct Actor *self)
     PLAY_SPRITE_ONCE(self, HERO_JUMP, OWN_SPRITE);
     path_set_end(self, BRO_PLACE_X(self == mario), BRO_PLACE_Y(self == mario), 0, FIXED(1));
     path_set_jump(self, PIXELS(3), 32);
+
     self->state = revive_bro_jump;
 }
+
+/* ==========================================================================
+ * Drinks
+ * ========================================================================== */
 
 void item_pour_drink(struct Actor *self)
 {
@@ -491,6 +539,7 @@ void item_pour_drink(struct Actor *self)
         tail = self->child;
         while (tail->child != NULL)
             tail = tail->child;
+
         if (self == target)
         {
             BRO_PLAY(self, ITEM_POUR_UP, SPRITE_LUIGI_ITEM);
@@ -504,6 +553,7 @@ void item_pour_drink(struct Actor *self)
             PLAY(tail, DRINK_POUR_OVER);
             HERO_START_PATH(self, 8);
         }
+
         self->state = item_throw_drink;
     }
 }
@@ -519,8 +569,10 @@ void item_throw_drink(struct Actor *self)
 
         while (last->child != NULL)
             last = last->child;
+
         actor_release(last);
         play_sound(SE_TAKE_HOLD, -1);
+
         for (food = self->child; food != NULL; food = food->child)
         {
             struct Actor *eater = food->target;
@@ -529,6 +581,7 @@ void item_throw_drink(struct Actor *self)
             FOOD_FLY_ON(self, food, eater);
             food->state = item_drink_arrive;
         }
+
         self->state = NULL;
     }
 }
@@ -543,6 +596,7 @@ void item_drink_arrive(struct Actor *self)
     {
         PLAY_ONCE(self, ITEM_PICTURE_DROP_FALLS);
     }
+
     if (self->flags.arrived)
     {
         struct Actor *dataBody;
@@ -552,6 +606,7 @@ void item_drink_arrive(struct Actor *self)
         dataBody = &self->part->body;
         HERO_PLAY_LOOP(dataBody, REST_ACTION, OWN_SPRITE);
         BRO_ANSWER(target, ITEM_CHEW, SPRITE_LUIGI_ITEM);
+
         self->state = item_take_effect;
     }
 }
@@ -565,8 +620,13 @@ void item_open_drink(struct Actor *self)
     marker = actor_spawn_child(self, 0, NULL);
     PLAY_SPRITE(marker, DRINK_DRIP, SPRITE_DRINK);
     marker->showFlags.shadow = 1;
+
     self->state = item_pour_drink;
 }
+
+/* ==========================================================================
+ * Short steps of the revival
+ * ========================================================================== */
 
 void revive_bro_jump(struct Actor *self)
 {

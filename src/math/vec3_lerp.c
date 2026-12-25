@@ -21,6 +21,7 @@ s32 lerp_step(s32 from, s32 to, s32 steps, s32 step)
         step = 0;
     if (step > count)
         step = count;
+
     return from + DIV((to - from) * step, count);
 }
 
@@ -39,6 +40,7 @@ u32 smoothstep_lerp(s32 start, s32 end, s32 steps, s32 step)
         step = 0;
     if (step > steps)
         step = steps;
+
     divide = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div);
     start3 = start * 3;
     first = divide(divide((end * 3 - start3) * step, steps) * step, steps);

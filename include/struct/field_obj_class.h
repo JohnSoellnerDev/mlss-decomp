@@ -29,12 +29,14 @@ struct FieldObjClass
     OBJ_METHOD(void, saveSprite, struct FieldObj *self);
     OBJ_METHOD(void, showSprite, struct FieldObj *self);
     OBJ_METHOD(void, storePrevious, struct FieldObj *self); /* copies the pose to FieldObj.prev */
+
     OBJ_METHOD(void, refreshMotion, struct FieldObj *self, u32 force); /* animation for how it moves */
-    OBJ_METHOD(void, syncFacing, struct FieldObj *self, u32 force); /* animation record for its facing */
+    OBJ_METHOD(void, syncFacing, struct FieldObj *self, u32 force);    /* animation record for its facing */
     OBJ_METHOD(void, placeSprite, struct FieldObj *self, s32 camX, s32 camY, struct FieldObj **entries);
     OBJ_METHOD(void, updatePriority, struct FieldObj *self);
     OBJ_METHOD(struct OamNode *, emitShadow, struct FieldObj *self, struct OamNode *oam,
                struct FieldObj **entries);
+
     OBJ_METHOD(void, clearContacts, struct FieldObj *self);
     OBJ_METHOD(void, resolveContacts, struct FieldObj *self, struct FieldObj **entries, s32 count, u32 flag);
     OBJ_METHOD(ObjSides, stopAtTiles, struct FieldObj *self); /* returns self->tileSides */
@@ -47,10 +49,10 @@ struct FieldObjClass
 };
 
 extern const struct FieldObjClass gObjBaseClass;
-extern const struct FieldObjClass gBroClass;       /* the two bros */
-extern const struct FieldObjClass gEnemyClass; /* passes every call on to FieldObj.u.enemy.body */
-extern const struct FieldObjClass gEnemyBodyClass; /* the body of such an object */
-extern const struct FieldObjClass gBlockClass; /* hit blocks */
+extern const struct FieldObjClass gBroClass;        /* the two bros */
+extern const struct FieldObjClass gEnemyClass;      /* passes every call on to FieldObj.u.enemy.body */
+extern const struct FieldObjClass gEnemyBodyClass;  /* the body of such an object */
+extern const struct FieldObjClass gBlockClass;      /* hit blocks */
 extern const struct FieldObjClass gOverlayObjClass; /* objects of the scripts */
 
 #endif /* GUARD_STRUCT_FIELD_OBJ_CLASS_H */

@@ -22,8 +22,10 @@ static inline bool fade_step(u16 *value, u8 *count, s16 speed, u16 target, u8 pe
         *value = target;
         return false;
     }
+
     v = *value;
     v += speed;
+
     if (speed > 0)
     {
         if (v > target)
@@ -34,6 +36,7 @@ static inline bool fade_step(u16 *value, u8 *count, s16 speed, u16 target, u8 pe
         if (v < target)
             v = target;
     }
+
     *value = v;
     return true;
 }
@@ -60,6 +63,7 @@ void set_vcount_mode(u32 mode, u32 line)
     {
         DmaStop(1);
         DmaStop(2);
+
         if (gSys.vcountMode == 1)
         {
             REG_IME = 0;
@@ -68,10 +72,13 @@ void set_vcount_mode(u32 mode, u32 line)
             REG_IF |= IRQ_VCOUNT;
             REG_IME = 1;
         }
+
         gSys.vcountMode = mode;
+
         if (mode == 1)
         {
             set_irq_callback(IRQ_SLOT_VCOUNT, sound_flip_buffer);
+
             REG_IME = 0;
             REG_BUF_DISPSTAT &= 0xFF;
             dispstat = (line << DISPSTAT_VCOUNT_SHIFT) | DISPSTAT_VCOUNT_IRQ;
@@ -82,6 +89,7 @@ void set_vcount_mode(u32 mode, u32 line)
             gSys.vcountLine = line;
         }
     }
+
     gSys.soundOn = 1;
 }
 
@@ -94,6 +102,7 @@ void sound_step_fades(void)
                                          gSys.soundVolTarget, gSys.soundVolPeriod);
         queue_player_volume(0, gSys.soundVol >> 8);
     }
+
     if (gSys.music0VolRamping)
     {
         gSys.music0VolRamping = fade_step(&gSys.musicVol[0], &gSys.musicVolCount[0], gSys.musicVolStep[0],
@@ -103,6 +112,7 @@ void sound_step_fades(void)
         if (!gSys.music0VolRamping && gSys.musicSavedVol[0] == 0)
             music_stop(0);
     }
+
     if (gSys.music1VolRamping)
     {
         gSys.music1VolRamping = fade_step(&gSys.musicVol[1], &gSys.musicVolCount[1], gSys.musicVolStep[1],
@@ -112,6 +122,7 @@ void sound_step_fades(void)
         if (!gSys.music1VolRamping && gSys.musicSavedVol[1] == 0)
             music_stop(1);
     }
+
     if (gSys.music0TickRamping)
     {
         gSys.music0TickRamping =
@@ -119,6 +130,7 @@ void sound_step_fades(void)
                       gSys.musicTickTarget[0], gSys.musicTickPeriod[0]);
         queue_player_tick_length(1, gSys.musicTickLength[0] >> 8);
     }
+
     if (gSys.music1TickRamping)
     {
         gSys.music1TickRamping =
@@ -139,6 +151,7 @@ void music_play(u32 slot, u32 song, s32 volume)
     else if (music_is_playing(slot) == 0 || gSys.musicSong[slot] != song)
     {
         queue_player_start(slot + 1, song);
+
         if (volume == -1)
         {
             u16 lastVolume = gSys.musicSavedVol[slot];
@@ -152,8 +165,10 @@ void music_play(u32 slot, u32 song, s32 volume)
         {
             music_set_volume(slot, volume, 0);
         }
+
         gSys.musicTickLength[slot] = NORMAL_TICK_LENGTH;
     }
+
     gSys.musicSong[slot] = song;
 }
 
@@ -173,6 +188,7 @@ void music_set_volume(u32 slot, u8 level, u8 frames)
         gSys.musicVolPeriod[slot] = frames;
         gSys.musicVolCount[slot] = 0;
         gSys.musicVolStep[slot] = (target - gSys.musicVol[slot]) / frames;
+
         if (slot == 0)
             gSys.music0VolRamping = 1;
         else
@@ -196,8 +212,10 @@ void music_set_tick_length(u32 slot, u8 level, u8 period)
         gSys.musicTickTarget[slot] = target;
         gSys.musicTickPeriod[slot] = period;
         gSys.musicTickCount[slot] = 0;
+
         /* BUG: musicTickLength is shifted already */
         gSys.musicTickStep[slot] = (target - (gSys.musicTickLength[slot] << 8)) / period;
+
         if (slot == 0)
             gSys.music0TickRamping = 1;
         else
@@ -248,6 +266,7 @@ void play_sound(u32 id, s32 volume)
     queue_song_play(id);
     if (volume == -1 && gSys.soundVol != 0)
         return;
+
     if (gSys.soundVol == 0)
         volume = FULL_VOLUME;
     sound_set_volume(volume, 0);
@@ -276,12 +295,14 @@ void music_stop(u32 slot)
 void music_resume(u32 slot, u32 volume, u8 frames)
 {
     queue_player_resume(slot + 1);
+
     if (volume == -1)
     {
         volume = gSys.musicSavedVol[slot] >> 8;
         if (volume == 0)
             volume = FULL_VOLUME;
     }
+
     music_set_volume(slot, volume, frames);
 }
 
@@ -320,6 +341,7 @@ void sound_turn_off(void)
 
     for (i = 0; i < 2; i++)
         queue_player_stop(i); /* BUG: the players of the music are 1 and 2 */
+
     queue_stop_all();
     sound_dma_reset();
     gSys.soundOn = 0;

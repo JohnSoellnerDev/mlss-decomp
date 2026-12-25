@@ -25,6 +25,7 @@ struct MapTile *map_tile_heights(struct FieldMap *map, s32 x, s32 y, s32 *floor,
 #define TILE_QUERY                                                                                  \
     ((struct MapTile * (*)(struct FieldMap *, s32, s32, s32 *, s32 *, s32 *, BoolSlotArg, BoolArg)) \
          map_tile_heights)
+
 #define TILE_QUERY_CONST                                                                                \
     ((struct MapTile * (*)(struct FieldMap *, s32, s32, s32 *, s32 *, s32 *, BoolSlotArg, BoolSlotArg)) \
          map_tile_heights)

@@ -14,6 +14,7 @@ enum MbFlyState
     FLY_REST = 4,
     FLY_ENTER_PIPE = 5,
     FLY_KNOCKED_OVER = 6,
+
     FLY_ON_BACK = 7,
     FLY_TURNED_UP = 8,
     FLY_KICKED = 9,
@@ -25,8 +26,8 @@ enum MbFlyState
 #define FLY_ANGER_MAX 2
 
 /* By MbActor.anger */
-extern const s32 gFlyGravity[3]; /* gravity */
-extern const s32 gFlySpeed[3][2]; /* to the left and to the right */
+extern const s32 gFlyGravity[3];      /* gravity */
+extern const s32 gFlySpeed[3][2];     /* to the left and to the right */
 extern const s32 gFlyJumpSpeed[2][3]; /* on the floors and at the bottom */
 extern const u8 gFlyPalettes[];
 extern const u16 gFlyRestFrames[3]; /* frames between two jumps */
@@ -45,17 +46,20 @@ void mb_fly_on_bump(struct MbActor *actor);
 void mb_fly_on_pow(struct MbActor *actor);
 bool mb_fly_land(struct MbActor *actor);
 void mb_fly_on_last_one(struct MbActor *actor);
+
 void mb_fly_setup(struct MbActor *actor);
 void mb_fly_leave_pipe(struct MbActor *actor);
 void mb_fly_jump(struct MbActor *actor);
 void mb_fly_rest(struct MbActor *actor);
 void mb_fly_enter_pipe(struct MbActor *actor);
+
 void mb_fly_knocked_over(struct MbActor *actor);
 void mb_fly_on_back(struct MbActor *actor);
 void mb_fly_turned_up(struct MbActor *actor);
 void mb_fly_kicked(struct MbActor *actor);
 void mb_fly_fall_out(struct MbActor *actor);
 void mb_fly_taunt(struct MbActor *actor);
+
 void mb_fly_animate_jump(struct MbActor *actor);
 void mb_fly_animate_pipe(struct MbActor *actor);
 void mb_fly_animate_on_back(struct MbActor *actor);

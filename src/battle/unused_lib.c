@@ -44,8 +44,8 @@ struct ListObj
 
 struct ScreenFade
 {
-    u16 mode; /* 0-3: the BLDCNT effect, see gScreenFadeBlendModes */
-    u16 elapsed; /* frames of the fade done */
+    u16 mode;     /* 0-3: the BLDCNT effect, see gScreenFadeBlendModes */
+    u16 elapsed;  /* frames of the fade done */
     u16 duration; /* frames it takes */
     u8 filler6[0x8 - 0x6];
     const void *vtable;
@@ -58,25 +58,32 @@ struct ShadowSprite
     struct ListObj *next;
     struct Sprite *sprite;
     struct Sprite *shadow;
-    const u8 *frames; /* per frame: the record within the mode, bit 7 mirrors it */
+
+    const u8 *frames;      /* per frame: the record within the mode, bit 7 mirrors it */
     const u8 *recordBases; /* first record of each mode */
-    void *script; /* never set */
+    void *script;          /* never set */
     s8 mode;
     s8 shownMode; /* the mode and frame the sprite shows */
     u16 framePos; /* 8.8 */
     u16 shownFramePos;
-    u8 running; /* the script */
+    u8 running;  /* the script */
     u8 standing; /* it shows mode 0 */
     u8 baseDepth;
     u8 filler25[0x28 - 0x25];
+
     s32 x; /* 24.8 */
     s32 y;
     s32 z;
     s32 height; /* the sprite's offset from its shadow */
+
     SpriteCallback callback; /* given to the records it loads */
     s32 callbackArg;
     const void *vtable;
 };
+
+/* ==========================================================================
+ * Moves of an actor
+ * ========================================================================== */
 
 bool unused_motion_step(struct Actor *obj)
 {
@@ -94,6 +101,7 @@ bool unused_motion_step(struct Actor *obj)
         obj->posY += DIV(dy * step, remaining);
     if (dh != 0)
         obj->posZ += DIV(dh * step, remaining);
+
     obj->motionLeft -= step;
     if (remaining != 0)
         return false;
@@ -113,9 +121,11 @@ void unused_motion_start(struct Actor *m)
         ty += m->posY;
         th += m->posZ;
     }
+
     m->targetX = tx;
     m->targetY = ty;
     m->targetZ = th;
+
     if (motionIndex == 0)
     {
         s32 dist;
@@ -126,6 +136,7 @@ void unused_motion_start(struct Actor *m)
         dist = SQRT(tx * tx + ty * ty + th * th);
         motionIndex = DIV(dist << 6, m->motionSpeed / 16);
     }
+
     m->motionLeft = motionIndex;
     m->flags.absTarget = 0;
     m->motionSpeed = 0;
@@ -139,6 +150,7 @@ bool unused_fall_step(struct Actor *obj)
     obj->posZ = obj->baseZ + obj->arcHeight;
     if (obj->ground < obj->posZ)
         return false;
+
     obj->posZ = obj->ground;
     obj->dhStep = 0;
     return true;
@@ -159,6 +171,10 @@ void unused_other_hero_go_home(struct Actor *obj)
     }
 }
 
+/* ==========================================================================
+ * Sprites with a shadow
+ * ========================================================================== */
+
 void shadow_sprite_create_sprite(struct ShadowSprite *self, u32 bank, u32 index, u32 with_size, u32 anim,
                                  u32 prio)
 {
@@ -166,10 +182,12 @@ void shadow_sprite_create_sprite(struct ShadowSprite *self, u32 bank, u32 index,
 
     shadow_sprite_release_sprite(self);
     self->mode = anim;
+
     self->sprite = sprite_new(bank, index, with_size, -1, -1, -1, -1);
     sprite_set_anim(self->sprite, anim, -1, NULL, 0);
     sprite_turn_on(self->sprite);
     sprite = self->sprite;
+
     sprite->priority.prio3 = prio;
     sprite->priority.prio2 = prio;
     sprite->priority.prio1 = prio;
@@ -204,6 +222,7 @@ void shadow_sprite_update_frame(struct ShadowSprite *self)
                         self->standing = 1;
                 }
             }
+
             self->shownMode = self->mode;
             self->shownFramePos = self->framePos;
         }
@@ -217,14 +236,20 @@ void shadow_sprite_place(struct ShadowSprite *self, s32 off_x, s32 off_y)
     self->sprite->x = TO_PIXELS(self->x) - off_x;
     y = self->y + self->z;
     self->sprite->y = y / 256 - off_y;
+
     if (self->shadow != NULL)
     {
         self->shadow->x = self->sprite->x;
         self->shadow->y = self->sprite->y;
     }
+
     self->sprite->y += self->height / 256;
     self->sprite->depth = self->baseDepth - (TO_PIXELS(self->z) - 1024);
 }
+
+/* ==========================================================================
+ * Lists of objects
+ * ========================================================================== */
 
 void node_list_update_all(struct ObjList *head)
 {
@@ -234,6 +259,7 @@ void node_list_update_all(struct ObjList *head)
     {
         OBJ_CALL(obj, update);
     }
+
     sprites_step_anims();
     sprites_draw();
     WRITE_OAM_NODES(gSys.oamCur);
@@ -263,6 +289,7 @@ u32 node_list_contains(struct ObjList *list, struct ObjListNode *node)
         if (cur == node)
             return 1;
     }
+
     return 0;
 }
 
@@ -291,6 +318,7 @@ static inline void node_list_unlink(struct ObjList *list, struct ObjListNode *no
         list->tail = NULL;
         list->head = NULL;
     }
+
     list->count--;
 }
 
@@ -329,6 +357,7 @@ void node_list_append(struct ObjList *list, struct ObjListNode *node)
             node->next = NULL;
             list->tail = node;
         }
+
         list->count++;
     }
 }
@@ -348,6 +377,10 @@ void node_list_init(struct ObjList *list)
     list->head = NULL;
     list->count = 0;
 }
+
+/* ==========================================================================
+ * Sprites with a shadow
+ * ========================================================================== */
 
 bool shadow_sprite_is_idle(struct ShadowSprite *self)
 {
@@ -375,6 +408,7 @@ void shadow_sprite_update_shadow(struct ShadowSprite *self)
                 break;
             }
         }
+
         if (zone > 2)
             sprite_turn_off(self->shadow);
     }
@@ -385,6 +419,7 @@ u32 shadow_sprite_update(struct ShadowSprite *self)
     shadow_sprite_update_frame(self);
     shadow_sprite_update_shadow(self);
     shadow_sprite_place(self, 0, 0);
+
     return 0;
 }
 
@@ -508,6 +543,7 @@ void shadow_sprite_clear(struct ShadowSprite *self)
     self->next = NULL;
     self->sprite = NULL;
     self->shadow = NULL;
+
     self->frames = gShadowSpriteFrames;
     self->recordBases = gShadowSpriteRecordBases;
     self->script = NULL;
@@ -516,10 +552,12 @@ void shadow_sprite_clear(struct ShadowSprite *self)
     self->shownMode = -1;
     self->mode = -1;
     self->baseDepth = 0;
+
     self->x = 0;
     self->y = 0;
     self->z = 0;
     self->height = 0;
+
     self->running = 0;
     self->standing = 0;
 }
@@ -529,6 +567,7 @@ void shadow_sprite_destroy(struct ShadowSprite *self, u32 flags)
     self->vtable = gShadowSpriteClass;
     shadow_sprite_release_sprite(self);
     shadow_sprite_release_shadow(self);
+
     if (flags & 1)
         heap_delete(self);
 }
@@ -539,6 +578,7 @@ struct ShadowSprite *shadow_sprite_init_with_sprite(struct ShadowSprite *self, u
     self->vtable = gShadowSpriteClass;
     shadow_sprite_clear(self);
     shadow_sprite_create_sprite(self, bank, index, with_size, anim, prio);
+
     return self;
 }
 
@@ -549,6 +589,10 @@ struct ShadowSprite *shadow_sprite_init(struct ShadowSprite *self)
     return self;
 }
 
+/* ==========================================================================
+ * Fades of the screen
+ * ========================================================================== */
+
 /* Returns 1 once the fade is over. */
 s8 screen_fade_step(struct ScreenFade *obj)
 {
@@ -556,7 +600,9 @@ s8 screen_fade_step(struct ScreenFade *obj)
 
     if (screen_fade_is_done(obj))
         return 1;
+
     obj->elapsed++;
+
     switch (obj->mode)
     {
     case 0:
@@ -568,6 +614,7 @@ s8 screen_fade_step(struct ScreenFade *obj)
         level = lerp_steps(0, 16, obj->duration, obj->elapsed);
         break;
     }
+
     REG_BLDCNT = gScreenFadeBlendModes[obj->mode];
     REG_BLDY = level;
     return screen_fade_is_done(obj);
@@ -587,6 +634,7 @@ void screen_fade_start(struct ScreenFade *obj, u16 mode, u16 frames)
     obj->mode = mode;
     obj->elapsed = 0;
     obj->duration = frames;
+
     if (frames == 0)
     {
         obj->duration = 1;
@@ -622,6 +670,10 @@ struct ScreenFade *screen_fade_init(struct ScreenFade *obj)
     return obj;
 }
 
+/* ==========================================================================
+ * Values between two others
+ * ========================================================================== */
+
 s32 lerp_steps(s32 from, s32 to, s32 steps, s32 step)
 {
     if (steps <= 0)
@@ -630,6 +682,7 @@ s32 lerp_steps(s32 from, s32 to, s32 steps, s32 step)
         step = 0;
     if (step >= steps)
         step = steps;
+
     return from + DIV((to - from) * step, steps);
 }
 
@@ -648,6 +701,7 @@ s32 smoothstep_steps(s32 from, s32 to, s32 steps, s32 step)
         step = 0;
     if (step >= steps)
         step = steps;
+
     divide = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div);
     from3 = from * 3;
     first = divide(divide((to * 3 - from3) * step, steps) * step, steps);

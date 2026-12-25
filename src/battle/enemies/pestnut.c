@@ -45,6 +45,7 @@ void pestnut_roll_run(struct Actor *obj)
                 PIXELS(obj->work.pestnutRoll.speed));
         PLAY(obj, PESTNUT_ROLLS_AT_BRO);
         obj->timer = 8;
+
         obj->state = pestnut_roll_go_home;
     }
 }
@@ -70,6 +71,7 @@ void pestnut_sneak_hopping(struct Actor *obj)
         sprite_toggle_flip_x(obj->sprite);
         play_sound(SE_ENEMY_ROLL, -1);
         obj->timer = 32;
+
         obj->state = pestnut_sneak_leave;
     }
 }
@@ -84,6 +86,7 @@ void pestnut_sneak_leave(struct Actor *obj)
         obj->targetX = PIXELS(272);
         START_MOVE(obj, PIXELS(obj->work.pestnutSneak.speed));
         obj->timer = 20;
+
         obj->state = pestnut_sneak_run;
     }
 }
@@ -98,6 +101,7 @@ void pestnut_sneak_run(struct Actor *obj)
         {
             contact_list_add_enemy(obj);
             obj->handlers[CONTACT_JUMP] = pestnut_sneak_hit_by_jump;
+
             part = obj->target->part;
             obj->baseX = part->homeX + PIXELS(obj->work.pestnutSneak.fromX);
             obj->posX = obj->baseX;
@@ -108,8 +112,10 @@ void pestnut_sneak_run(struct Actor *obj)
             obj->targetX = part->homeX + PIXELS(4);
             obj->targetY = part->homeY;
             obj->targetZ = part->homeZ;
+
             START_MOVE(obj, PIXELS(obj->work.pestnutSneak.speed));
             PLAY(obj, PESTNUT_ROLLS_AT_BRO);
+
             obj->state = pestnut_sneak_go_home;
         }
     }
@@ -125,6 +131,7 @@ void pestnut_sneak_go_home(struct Actor *obj)
         obj->targetZ = obj->part->homeZ;
         START_MOVE(obj, FIXED(4));
         PLAY(obj, PESTNUT_ROLLS);
+
         obj->state = pestnut_sneak_end;
     }
 }
@@ -137,6 +144,7 @@ s32 pestnut_sneak_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 face
     result = enemy_hit_by_jump(obj, partner, face);
     if (result == 0)
         obj->state = pestnut_sneak_resume;
+
     return result;
 }
 
@@ -189,6 +197,7 @@ u32 pestnut_random(struct Actor *obj)
         obj->state = pestnut_roll_start;
     else
         obj->state = pestnut_sneak_start;
+
     return 1;
 }
 

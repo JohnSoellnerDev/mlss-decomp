@@ -12,9 +12,11 @@ struct ChainLink
     s16 len;
     u8 moves; /* bit 0 */
     u8 filler3;
+
     s32 vx;
     s32 vy;
     s32 vz;
+
     s32 x;
     s32 y;
     s32 z;
@@ -78,8 +80,8 @@ static inline void spin_rotate(s32 *pa, s32 *pb, s32 angle)
 /* The dot product of two vectors that are in three variables each (nX, nY, nZ) */
 #define DOT(n, m) (n##X * m##X + n##Y * m##Y + n##Z * m##Z)
 
-/* The shade of a face, between dark (turned away from the light) and lit (looks at it): cosine (8.8) is that of
- * the angle between its normal and the direction of the light. */
+/* The shade of a face, between dark (turned away from the light) and lit (looks at it): cosine (8.8) is that
+ * of the angle between its normal and the direction of the light. */
 #define SHADE_BY_LIGHT(cosine, dark, lit) (((cosine) + 256) * ((lit) - (dark)) / 512 + (dark))
 
 /* Mixing a colour with black or white: SHADE_SETUP works out the numbers for a shade from -32 (black) to 32
@@ -99,7 +101,7 @@ static inline void spin_rotate(s32 *pa, s32 *pb, s32 angle)
     }
 
 #define RGB_RED_AND_BLUE 0x7C1F
-#define RGB_GREEN 0x3E0
+#define RGB_GREEN        0x3E0
 
 static inline u32 shade_color(u32 color, u32 factor, u32 addRB, u32 addG)
 {

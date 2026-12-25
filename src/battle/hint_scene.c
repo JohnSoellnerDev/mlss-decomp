@@ -113,6 +113,7 @@ void hint_scene_tell(struct TaskNode *owner)
         struct Sprite *emote = owner->obj;
 
         PLAY_ONCE(body, HINT_TELL);
+
         switch (gSys.lang)
         {
         case LANG_ENGLISH:
@@ -131,6 +132,7 @@ void hint_scene_tell(struct TaskNode *owner)
             hidden_sprite_set_id(emote, SPRITE_WORD_ADVANCE_SPANISH);
             break;
         }
+
         sprite_set_anim(emote, WORD_ADVANCE_PICTURE, -1, NULL, 0);
         sprite_show(emote);
         EMOTE_OVER_BRO(emote, body)

@@ -1,4 +1,5 @@
-/* The places of the actors and effects in gMb, and what many of them need: moving, touching a player, points. */
+/* The places of the actors and effects in gMb, and what many of them need: moving, touching a player,
+ * points. */
 
 #include "mario_bros/actor_slots.h"
 #include "mario_bros/cell_grid.h"
@@ -22,6 +23,7 @@ u16 mb_actor_spawn(u16 kind, s32 x, s32 y)
         if (gMb.actorKinds[i] == ACTOR_NONE)
             break;
     }
+
     if (i < ACTOR_COUNT)
     {
         struct MbActor *actor;
@@ -29,6 +31,7 @@ u16 mb_actor_spawn(u16 kind, s32 x, s32 y)
         gMb.actorKinds[i] = kind;
         *gMb.actors[i] = gActorTemplate;
         gMb.actors[i]->kind = kind;
+
         actor = gMb.actors[i];
         actor->x = x;
         actor->y = y;
@@ -39,6 +42,7 @@ u16 mb_actor_spawn(u16 kind, s32 x, s32 y)
     {
         index = NO_ACTOR_U16;
     }
+
     return index;
 }
 
@@ -51,6 +55,7 @@ void mb_actor_remove(struct MbActor *actor)
         mb_heap_free(&gMb.heap, actor->work.any);
         actor->work.any = NULL;
     }
+
     gMb.actorKinds[index] = ACTOR_NONE;
     *gMb.actors[index] = gActorTemplate;
 }
@@ -90,6 +95,7 @@ u16 mb_effect_spawn(u16 kind, s32 x, s32 y)
         if (gMb.effects[i]->kind == 0)
             break;
     }
+
     if (i < EFFECT_COUNT)
     {
         struct MbEffect *effect = gMb.effects[i];
@@ -104,6 +110,7 @@ u16 mb_effect_spawn(u16 kind, s32 x, s32 y)
     {
         index = NO_EFFECT;
     }
+
     return index;
 }
 
@@ -114,6 +121,7 @@ void mb_effect_remove(struct MbEffect *effect)
         mb_heap_free(&gMb.heap, effect->work.any);
         effect->work.any = NULL;
     }
+
     *effect = gEffectTemplate;
 }
 
@@ -139,11 +147,12 @@ u16 mb_actor_find_kind(u16 kind)
         if (gMb.actorKinds[i] == kind)
             return i;
     }
+
     return NO_ACTOR_U16;
 }
 
-/* The foot of an actor, x and y, is inside a solid cell: moves the actor up until it stands on it. Returns true when it
- * is only in the free part above a POW block, which becomes flatter with every hit. */
+/* The foot of an actor, x and y, is inside a solid cell: moves the actor up until it stands on it. Returns
+ * true when it is only in the free part above a POW block, which becomes flatter with every hit. */
 u8 mb_actor_lift_out(struct MbActor *actor, s16 x, s32 y, u8 cell)
 {
     u8 (*tileKindAt)(s16 x, s16 y);
@@ -155,12 +164,14 @@ u8 mb_actor_lift_out(struct MbActor *actor, s16 x, s32 y, u8 cell)
             return true;
         y -= 0x200;
     }
+
     if (newCell >= CELL_POW_HIT_TWICE && newCell <= CELL_POW_HIT_TWICE + 1)
     {
         if ((y & 0x700) < 0x400)
             return true;
         y -= 0x400;
     }
+
     tileKindAt = gMb.game->tileKindAt;
     while (newCell == cell)
     {
@@ -168,6 +179,7 @@ u8 mb_actor_lift_out(struct MbActor *actor, s16 x, s32 y, u8 cell)
         y -= 16;
         newCell = tileKindAt(x, y >> 8);
     }
+
     return false;
 }
 
@@ -184,12 +196,14 @@ void mb_cell_set_block(u8 cell, s16 x, s16 y)
     mb_cell_set(cell, x + 8, y);
     mb_cell_set(cell, x, y + 8);
     mb_cell_set(cell, x + 8, y + 8);
+
     GET_MAP_COLUMN(column, x);
     GET_MAP_ROW(row, y);
     upperLine = VRAM + FIELD_MAP_OFFSET + row;
     map = (u16 *)(column + upperLine);
     map[0] = gCellTiles[cell];
     map[1] = gCellTiles[cell];
+
     row += 0x40;
     lowerLine = VRAM + FIELD_MAP_OFFSET + row;
     map = (u16 *)(column + lowerLine);
@@ -225,6 +239,7 @@ struct MbPlayer *mb_actor_find_player(struct MbActor *actor)
             dx -= x;
             if (dx < 0)
                 dx = -dx;
+
             reach = player->boxW;
             if (dx <= reach + w)
             {
@@ -232,16 +247,19 @@ struct MbPlayer *mb_actor_find_player(struct MbActor *actor)
                 dy -= y;
                 if (dy < 0)
                     dy = -dy;
+
                 reach = player->boxH;
                 if (dy <= reach + h)
                     return player;
             }
         }
     }
+
     return NULL;
 }
 
-/* Points for a player, and an extra life when he has 20000 or gets POINTS_1UP. Nobody counts them in a battle. */
+/* Points for a player, and an extra life when he has 20000 or gets POINTS_1UP. Nobody counts them in a
+ * battle. */
 void mb_add_score(u8 player, u8 points)
 {
     if (gMbGameKind != GAME_BATTLE && player < PLAYER_COUNT)
@@ -255,8 +273,10 @@ void mb_add_score(u8 player, u8 points)
         if (score > SCORE_MAX)
             score = SCORE_MAX;
         gMb.game->scores[player] = score;
+
         if (gMb.highScore < score)
             gMb.highScore = score;
+
         if (gMb.game->scoreToLife[player] <= EXTRA_LIFE_SCORE)
         {
             toLife = gMb.game->scoreToLife[player];
@@ -269,12 +289,15 @@ void mb_add_score(u8 player, u8 points)
                     lives++;
                     if (lives > LIVES_MAX)
                         lives = LIVES_MAX;
+
                     m4a_song_start(SONG_EXTRA_LIFE);
                     gMb.game->lives[player] = lives;
                 }
             }
+
             gMb.game->scoreToLife[player] = toLife;
         }
+
         if (points == POINTS_1UP)
         {
             lives = gMb.game->lives[player];
@@ -284,6 +307,7 @@ void mb_add_score(u8 player, u8 points)
                 m4a_song_start(SONG_EXTRA_LIFE);
             }
         }
+
         gMb.game->redrawPanel = true;
     }
 }
@@ -318,6 +342,7 @@ u8 mb_bumped_floor_find(s16 x, s16 y)
                 if (distanceY <= actor->boxH)
                     return i;
             }
+
             distance = actorX - x;
             if (distance < 0)
                 distance = -distance + 1;
@@ -329,6 +354,7 @@ u8 mb_bumped_floor_find(s16 x, s16 y)
                 if (distanceY <= actor->boxH)
                     return i;
             }
+
             distance = actorX - rightX;
             if (distance < 0)
                 distance = -distance + 1;
@@ -342,6 +368,7 @@ u8 mb_bumped_floor_find(s16 x, s16 y)
             }
         }
     }
+
     return NO_ACTOR;
 }
 
@@ -355,6 +382,7 @@ u8 mb_bumped_floor_player(s16 x, s16 y)
         player = gMb.actors[index]->timer;
     else
         player = NO_PLAYER;
+
     return player;
 }
 

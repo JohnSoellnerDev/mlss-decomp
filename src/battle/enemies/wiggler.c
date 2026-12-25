@@ -42,9 +42,9 @@ enum WigglerAction
 
 enum WigglerEffect
 {
-    EFFECT_WIGGLER_RUNS = 0xD1D, /* dust behind it */
+    EFFECT_WIGGLER_RUNS = 0xD1D,   /* dust behind it */
     EFFECT_WIGGLER_STEAMS = 0xD26, /* smoke to both sides, with a sound */
-    EFFECT_WIGGLER_LANDS = 0xD5F /* a ring of dust, the map shakes, with a sound */
+    EFFECT_WIGGLER_LANDS = 0xD5F   /* a ring of dust, the map shakes, with a sound */
 };
 
 struct TileNode
@@ -59,7 +59,7 @@ struct TileNode
 struct LayerTileTask
 {
     u8 filler0[4];
-    u32 active;             /* 0 ends the task */
+    u32 active; /* 0 ends the task */
     struct Actor *owner;
 };
 
@@ -85,6 +85,7 @@ struct LayerTileTask
                                    target->baseY - self->targetY, self->timer << 7); \
         self->posX = self->targetX + (offset[0] << 2);                               \
         self->posY = self->targetY + (*offsetY << 2);                                \
+                                                                                     \
         if ((self->timer << 7) >= distance)                                          \
         {                                                                            \
             play_sound(SE_APPARITION, -1);                                           \
@@ -93,6 +94,7 @@ struct LayerTileTask
             target = self->target;                                                   \
             self->posX = target->baseX + WIGGLER_DISTANCE;                           \
             self->posY = target->baseY;                                              \
+                                                                                     \
             self->state = next;                                                      \
         }                                                                            \
     }
@@ -107,6 +109,7 @@ struct LayerTileTask
         {                                                                        \
             PLAY(self, WIGGLER_RUNS);                                            \
             play_sound(SE_ENEMY_ROLL, -1);                                       \
+                                                                                 \
             entry = self->part->link;                                            \
             while (1)                                                            \
             {                                                                    \
@@ -124,10 +127,12 @@ struct LayerTileTask
                 contact_list_add_enemy(part);                                    \
                 part->handlers[CONTACT_JUMP] = wiggler_part_contact_jump;        \
                 part->handlers[CONTACT_HAMMER] = NULL;                           \
+                                                                                 \
                 if (entry == self->part)                                         \
                     break;                                                       \
                 entry = entry->link;                                             \
             }                                                                    \
+                                                                                 \
             self->timer = 0;                                                     \
             self->state = next;                                                  \
         }                                                                        \
@@ -147,10 +152,12 @@ struct LayerTileTask
             self->timer = 0;                                                           \
             effect_spawn_at(EFFECT_WIGGLER_RUNS, BASE_PX(self), self);                 \
         }                                                                              \
+                                                                                       \
         if (self->sprite->x < -48)                                                     \
         {                                                                              \
             self->posX = PIXELS(battle_map_camera_x(gWorld->battleMap)) + PIXELS(288); \
             self->posY = self->part->homeY;                                            \
+                                                                                       \
             node = self->part->link;                                                   \
             for (;;)                                                                   \
             {                                                                          \
@@ -159,11 +166,13 @@ struct LayerTileTask
                 part->mode.noContact = 0;                                              \
                 part->target = 0;                                                      \
                 part->attack = 0;                                                      \
+                                                                                       \
                 if (node == self->part)                                                \
                     break;                                                             \
                 node = node->link;                                                     \
             }                                                                          \
         }                                                                              \
+                                                                                       \
         if (self->baseX >= self->part->homeX)                                          \
         {                                                                              \
             stopX = self->part->homeX;                                                 \
@@ -204,6 +213,7 @@ void load_obj_palette_picture(s32 entry, s32 picture)
     palette = 0;
     while (((paletteMask >> palette) & 1) == 0)
         palette++;
+
     palette += entry;
     MEM_COPY(picture_entry(gPictureOffsets[gSys.gbPlayer != 0 ? picture + 1 : picture]), OBJ_PALETTE(palette),
              PALETTE_SIZE);
@@ -236,6 +246,7 @@ void wiggler_wave_draw_task(struct LayerTileTask *task)
     {
         layer_tile_find_free_palettes();
         tile = 512;
+
         /* the trail object itself starts like a node (its nodes, then its position) */
         for (node = (struct TileNode *)&owner->child->nodes; node != NULL; node = node->next)
         {
@@ -249,11 +260,13 @@ void wiggler_wave_draw_task(struct LayerTileTask *task)
         gSys.objPalDirty |= 1 << 15;
         gModelCtx->palSlots[15] = gModelCtx->palSlots[14];
         gModelCtx->palSlots[14] = gModelCtx->palSlots[13];
+
         for (i = 0; i < 15; i++)
         {
             if (gModelCtx->palSlots[i] == PAL_SLOT_LENT)
                 gModelCtx->palSlots[i] = OBJ_SLOT_FREE;
         }
+
         task->active = 0;
     }
 }
@@ -270,6 +283,7 @@ void wiggler_stamp_wave(struct Actor *self)
     {
         PLAY(self, WIGGLER_LANDS);
         effect_spawn_at(EFFECT_WIGGLER_LANDS, BASE_PX(self), self);
+
         trail = actor_spawn(self->part, 0, TO_PIXELS(self->baseX) - 20, TO_PIXELS(self->baseY) - 8,
                             TO_PIXELS(self->baseZ), 1, 1);
         self->child = trail;
@@ -279,12 +293,14 @@ void wiggler_stamp_wave(struct Actor *self)
         trail->targetX = trail->posX;
         trail->targetY = trail->posY;
         trail->u.dx = 0;
+
         for (i = 0; i < 19; i++)
         {
             node = sprite_node_alloc(trail->baseX, trail->baseY, trail->baseZ);
             node->next = trail->nodes;
             trail->nodes = node;
         }
+
         trail->state = wiggler_wave_spread;
         self->state = wiggler_wave_start_draw;
         play_sound(SE_QUAKE, -1);
@@ -309,6 +325,7 @@ void wiggler_wave_spread(struct Actor *self)
     bro = self->target;
     WAVE_DISTANCE(self, bro);
     WAVE_HITS(self, bro, !bro->mode.hurt);
+
     other = other_active_hero(bro->part);
     if (other != NULL)
     {
@@ -316,6 +333,7 @@ void wiggler_wave_spread(struct Actor *self)
         WAVE_DISTANCE(self, bro);
         WAVE_HITS(self, bro, !other->body.mode.hurt);
     }
+
     if (radius >= 200)
     {
         sound_stop_song(SE_QUAKE);
@@ -330,6 +348,7 @@ void wiggler_wave_start_draw(struct Actor *self)
     gModelCtx->palSlots[14] = gModelCtx->palSlots[15];
     gModelCtx->palSlots[15] |= OBJ_SLOT_FREE;
     draw_task_add(wiggler_wave_draw_task, self);
+
     self->state = wiggler_stamp_end;
 }
 
@@ -341,6 +360,7 @@ s32 wiggler_part_contact_jump(struct Actor *body, struct Actor *partner, s32 fac
     found = enemy_hit_by_jump(body, partner, face);
     if (found == 0)
         body->state = wiggler_hurt_run;
+
     return found;
 }
 
@@ -380,6 +400,7 @@ void wiggler_run_approach(struct Actor *self)
     self->timer = 0;
     self->targetX = self->baseX;
     self->targetY = self->baseY;
+
     self->state = wiggler_run_come;
 }
 
@@ -395,6 +416,7 @@ void wiggler_hurt_run(struct Actor *self)
         self->savedState = self->state;
         self->state = wiggler_hurt_run;
     }
+
     if (self->sprite->anim == WIGGLER_STANDS)
     {
         PLAY(self, WIGGLER_RUNS);
@@ -408,6 +430,7 @@ void wiggler_run_slow_approach(struct Actor *self)
     self->timer = 0;
     self->targetX = self->baseX;
     self->targetY = self->baseY;
+
     self->state = wiggler_run_slow_come;
 }
 

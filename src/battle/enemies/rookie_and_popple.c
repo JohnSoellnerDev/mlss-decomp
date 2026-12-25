@@ -1,6 +1,6 @@
 /* The two attacks Rookie and Popple do together: Rookie sets Popple on fire, whirls him round and throws him
- * at a hero, or leaps high with him and rams him head first into the ground so that shock waves run both ways.
- * The actor is Rookie, slot 0 is Popple. */
+ * at a hero, or leaps high with him and rams him head first into the ground so that shock waves run both
+ * ways. The actor is Rookie, slot 0 is Popple. */
 
 #include "global.h"
 #include "battle/actor.h"
@@ -53,7 +53,7 @@ enum PoppleBurntAction
     POPPLE_BURNS = 0,
     POPPLE_BURNS_IN_FLIGHT = 2,
     POPPLE_BURNS_BOUNCES = 3,
-    POPPLE_SOOTY_WALKS = 4, /* black and smoking */
+    POPPLE_SOOTY_WALKS = 4,    /* black and smoking */
     POPPLE_SOOTY_WALKS_OFF = 5 /* the same, after a hammer has knocked him down */
 };
 
@@ -66,21 +66,21 @@ enum RookieAndPoppleSprite
     SPRITE_ROOKIE_THROW_2 = 0x40B5,
     SPRITE_ROOKIE_SLAM = 0x40B7, /* the same with Popple as he is */
     SPRITE_ROOKIE_SLAM_2 = 0x40B8,
-    SPRITE_QUAKE_WAVE = 0x40BA, /* one side of it, as high as a bro */
+    SPRITE_QUAKE_WAVE = 0x40BA,      /* one side of it, as high as a bro */
     SPRITE_ROOKIE_SLAM_FALL = 0x40BB /* both of them, Popple upside down */
 };
 
 enum RookieAndPoppleEffect
 {
-    EFFECT_ROOKIE_WALK_DUST = 0x21A6, /* while he whirls Popple round */
+    EFFECT_ROOKIE_WALK_DUST = 0x21A6,     /* while he whirls Popple round */
     EFFECT_ROOKIE_THROWS_POPPLE = 0x21C6, /* four white sparks */
-    EFFECT_POPPLE_HITS_HERO = 0x21E1, /* yellow sparks */
+    EFFECT_POPPLE_HITS_HERO = 0x21E1,     /* yellow sparks */
     EFFECT_POPPLE_SMOKES = 0x21E9,
     EFFECT_POPPLE_KNOCKED_UP = 0x21F2, /* Popple flies up from the ground */
-    EFFECT_ROOKIE_LEAPS = 0x21FB, /* smoke to both sides */
-    EFFECT_SLAM_SHAKES_MAP = 0x2204, /* both the same */
+    EFFECT_ROOKIE_LEAPS = 0x21FB,      /* smoke to both sides */
+    EFFECT_SLAM_SHAKES_MAP = 0x2204,   /* both the same */
     EFFECT_SLAM_SHAKES_MAP_2 = 0x220C,
-    EFFECT_ROOKIE_LANDS_HOME = 0x2214, /* dust */
+    EFFECT_ROOKIE_LANDS_HOME = 0x2214,   /* dust */
     EFFECT_ROOKIE_LIGHTS_POPPLE = 0x2222 /* flames */
 };
 
@@ -91,6 +91,10 @@ enum PopplePhase
     POPPLE_HAS_HIT = 1,
     POPPLE_OUT = 2 /* knocked away, or missed */
 };
+
+/* ==========================================================================
+ * Rookie throws Popple
+ * ========================================================================== */
 
 /* The second layer is a child of Rookie and plays the same actions. */
 void rookie_throw_pick_up(struct Actor *obj)
@@ -108,6 +112,7 @@ void rookie_throw_pick_up(struct Actor *obj)
         PLAY_SPRITE(obj, ROOKIE_THROW_PICKS_UP, SPRITE_ROOKIE_THROW);
         PLAY(obj->child, ROOKIE_THROW_PICKS_UP);
         sprite_hide(gWorld->slots[0]->body.sprite);
+
         obj->state = rookie_throw_run;
     }
 }
@@ -121,6 +126,7 @@ void rookie_throw_run(struct Actor *obj)
         PLAY(obj->child, ROOKIE_THROW_WHIRLS);
         WALK_TO(obj, obj->target->part->homeX + PIXELS(160), obj->target->part->homeY, obj->baseZ, FIXED(1));
         obj->timer = 8;
+
         obj->state = rookie_throw_aim;
     }
 }
@@ -150,6 +156,7 @@ void rookie_throw_release(struct Actor *obj)
         PLAY(obj->child, ROOKIE_THROW_LETS_GO);
         sound_stop_song(SE_ENEMY_CHARGE);
         effect_spawn_at(EFFECT_ROOKIE_THROWS_POPPLE, BASE_PX(obj), obj);
+
         shot = &gWorld->slots[0]->body;
         sprite_show(shot->sprite);
         PLAY_SPRITE(shot, POPPLE_BURNS_IN_FLIGHT, SPRITE_POPPLE_BURNT);
@@ -159,15 +166,18 @@ void rookie_throw_release(struct Actor *obj)
         shot->state = popple_thrown_fly;
         shot->touchFlags.hitOnce = 0;
         shot->touchFlags.skipHurt = 0;
+
         SEND_SHOT(shot, obj);
         shot->handlers[CONTACT_BODY] = popple_thrown_touch;
         shot->handlers[CONTACT_HAMMER] = popple_thrown_hit_by_hammer;
         shot->work.popple.phase = POPPLE_IN_AIR;
         shot->dy = 8;
         obj->state = rookie_throw_watch;
+
         shot->targetX = obj->target->part->homeX + PIXELS(8);
         shot->u.dx = TO_PIXELS(shot->posX);
         shot->dh = TO_PIXELS(shot->posZ);
+
         dx = PIXELS(shot->u.dx) - shot->targetX;
         speed = dx / 358;
         half = speed / 2;
@@ -218,6 +228,7 @@ void popple_thrown_fly(struct Actor *obj)
     drop = obj->work.popple.curve * fromMidSq;
     peakH = PIXELS(obj->dh) + PIXELS(64);
     obj->posZ = drop + peakH;
+
     obj->timer++;
     if (obj->timer >= obj->work.popple.frames)
     {
@@ -231,6 +242,7 @@ void popple_thrown_bounce(struct Actor *obj)
 {
     obj->posZ += obj->work.hop.speed;
     obj->work.hop.speed -= obj->work.hop.gravity;
+
     if (obj->posZ <= 0)
     {
         obj->posZ = 0;
@@ -238,6 +250,7 @@ void popple_thrown_bounce(struct Actor *obj)
         obj->drawDepth = obj->target->drawDepth;
         WALK_TO(obj, obj->part->homeX, obj->part->homeY, obj->baseZ, FIXED(2));
         obj->timer = 8;
+
         obj->state = popple_thrown_walk_home;
     }
 }
@@ -258,13 +271,16 @@ s32 popple_thrown_touch(struct Actor *obj, struct Actor *partner, s32 face)
     obj->posX = obj->target->part->homeX;
     obj->posY = obj->target->part->homeY;
     obj->posZ = obj->target->part->homeZ;
+
     enemy_attack_hit(obj, obj->target, FACE_UNKNOWN);
     play_sound(SE_BUMP, -1);
     obj->drawDepth = obj->target->drawDepth - 2;
     PLAY_SPRITE(obj, POPPLE_BURNS_BOUNCES, SPRITE_POPPLE_BURNT);
     effect_spawn_at(EFFECT_POPPLE_HITS_HERO, BASE_PX(obj), obj);
+
     obj->work.hop.speed = FIXED(3);
     obj->work.hop.gravity = FIXED(0.2);
+
     obj->work.popple.phase = POPPLE_HAS_HIT;
     obj->state = popple_thrown_bounce;
     return 0;
@@ -277,9 +293,14 @@ void popple_thrown_drop(struct Actor *obj)
     obj->drawDepth = obj->target->drawDepth;
     WALK_TO(obj, obj->part->homeX, obj->part->homeY, obj->posZ, FIXED(2));
     obj->timer = 8;
+
     obj->work.popple.phase = POPPLE_OUT;
     obj->state = popple_thrown_walk_home;
 }
+
+/* ==========================================================================
+ * Rookie slams Popple into the ground
+ * ========================================================================== */
 
 void rookie_slam_pick_up(struct Actor *obj)
 {
@@ -288,12 +309,14 @@ void rookie_slam_pick_up(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         sprite_hide(gWorld->slots[0]->body.sprite);
+
         child = actor_spawn(obj->part, SPRITE_ROOKIE_SLAM_2, BASE_PX(obj), obj->sprite->oam.flipX, 1);
         obj->child = child;
         child->drawGroup = obj->drawGroup;
         child->drawDepth = obj->drawDepth - 1;
         child->flags.attached = 1;
         child->state = 0;
+
         PLAY_SPRITE(obj, ROOKIE_SLAM_PICKS_UP, SPRITE_ROOKIE_SLAM);
         PLAY(obj->child, ROOKIE_SLAM_PICKS_UP);
         effect_spawn_at(EFFECT_POPPLE_KNOCKED_UP, BASE_PX(obj), obj);
@@ -311,6 +334,7 @@ void rookie_slam_leap(struct Actor *obj)
         effect_spawn_at(EFFECT_ROOKIE_LEAPS, BASE_PX(obj), obj);
         WALK_TO(obj, PIXELS(160), PIXELS(104), PIXELS(160), FIXED(5));
         play_sound(SE_ENEMY_JUMP, -1);
+
         obj->state = rookie_slam_at_top;
     }
 }
@@ -325,11 +349,13 @@ void rookie_slam_turn_over(struct Actor *obj)
         PLAY(obj->child, ROOKIE_SLAM_FALLS);
         obj->work.fall.speed = FIXED(0.4);
         obj->work.fall.gravity = FIXED(0.2);
+
         rider = actor_spawn(obj->part, SPRITE_ROOKIE_SLAM_FALL, BASE_PX(obj), obj->sprite->oam.flipX, 1);
         obj->child->child = rider;
         rider->drawGroup = obj->drawGroup;
         rider->drawDepth = obj->drawDepth + 10;
         rider->flags.attached = 0;
+
         rider->state = NULL;
         obj->state = rookie_slam_fall;
     }
@@ -347,6 +373,7 @@ void rookie_slam_fall(struct Actor *obj)
     obj->child->child->posZ = obj->posZ + PIXELS(16);
     obj->posZ -= obj->work.fall.speed;
     obj->work.fall.speed += obj->work.fall.gravity;
+
     if (obj->posZ <= 0)
     {
         obj->posZ = 0;
@@ -367,6 +394,7 @@ void rookie_slam_fall(struct Actor *obj)
         leftA->flags.noShadow = 1;
         leftA->touchFlags.hitOnce = 0;
         leftA->touchFlags.skipHurt = 0;
+
         SEND_SHOT(leftA, obj);
         leftA->handlers[CONTACT_BODY] = quake_wave_touch;
         leftA->handlers[CONTACT_JUMP] = NULL;
@@ -393,6 +421,7 @@ void rookie_slam_fall(struct Actor *obj)
         leftB->state = quake_ripple_run;
         leftB->touchFlags.hitOnce = 0;
         leftB->touchFlags.skipHurt = 0;
+
         SEND_SHOT(leftB, obj);
         leftB->handlers[CONTACT_BODY] = quake_ripple_touch;
         leftB->handlers[CONTACT_JUMP] = NULL;
@@ -405,6 +434,7 @@ void rookie_slam_fall(struct Actor *obj)
         rightB->work.roll.speed = FIXED(0.2);
         rightB->state = quake_ripple_run;
         rightB->sprite->scaleX = FIXED(0.5);
+
         obj->state = rookie_slam_part;
     }
 }
@@ -419,10 +449,12 @@ void rookie_slam_part(struct Actor *obj)
         partner->posX = obj->posX;
         partner->posY = obj->posY;
         partner->posZ = obj->posZ;
+
         PLAY_SPRITE(partner, POPPLE_STANDS, SPRITE_POPPLE);
         partner->state = rookie_slam_popple_home;
         partner->targetX = partner->part->homeX;
         partner->targetY = partner->part->homeY;
+
         ARC_FROM_POS(partner);
         START_ARC(partner, PIXELS(48), FIXED(0.4));
         partner->timer = 0;
@@ -434,6 +466,7 @@ void rookie_slam_part(struct Actor *obj)
         ARC_FROM_POS(obj);
         START_ARC(obj, PIXELS(48), FIXED(1.5));
         obj->timer = 0;
+
         obj->state = rookie_slam_jump_home;
     }
 }
@@ -460,6 +493,7 @@ void rookie_slam_jump_home(struct Actor *obj)
                         TO_PIXELS(obj->posZ), obj);
         PLAY_SPRITE(obj, ROOKIE_STANDS, SPRITE_ROOKIE);
         actor_release(obj->child);
+
         obj->state = enemy_go_home_when_there;
     }
 }
@@ -469,6 +503,7 @@ void quake_ripple_run(struct Actor *obj)
     s32 speed = obj->work.roll.speed + 20;
 
     obj->work.roll.speed = speed;
+
     if (obj->work.roll.side == 0)
     {
         obj->posX -= speed;
@@ -482,6 +517,7 @@ void quake_ripple_run(struct Actor *obj)
         if (TO_PIXELS(obj->posX) < 256)
             return;
     }
+
     actor_release(obj);
 }
 
@@ -495,6 +531,7 @@ s32 quake_ripple_touch(struct Actor *obj, struct Actor *target, s32 face)
         status_try_tripped(target->part, 200);
         PLAY(target, HERO_STAND);
     }
+
     obj->state = quake_ripple_run;
 }
 
@@ -511,6 +548,7 @@ void quake_wave_run(struct Actor *obj)
     s32 speed = obj->work.roll.speed + 20;
 
     obj->work.roll.speed = speed;
+
     if (obj->work.roll.side == 0)
     {
         obj->posX -= speed;
@@ -523,6 +561,7 @@ void quake_wave_run(struct Actor *obj)
         if (TO_PIXELS(obj->posX) < 256)
             return;
     }
+
     contact_list_remove(obj);
     actor_release(obj);
 }
@@ -558,12 +597,17 @@ void rookie_slam_charge(struct Actor *obj)
     }
 }
 
+/* ==========================================================================
+ * Short steps of both attacks
+ * ========================================================================== */
+
 s32 popple_thrown_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
 {
     u32 slot = enemy_hit_by_hammer(obj, partner, face);
 
     if (slot != 0)
         return slot;
+
     obj->targetZ = PIXELS(3);
     obj->state = popple_thrown_drop;
     return CONTACT_PARRIED;

@@ -4,12 +4,12 @@
 #include "mario_bros/main.h"
 
 /* Sprites beyond these borders are left out: they are not larger than 32 pixels. */
-#define SPRITE_MIN -32
+#define SPRITE_MIN   -32
 #define SPRITE_MAX_X 240
 #define SPRITE_MAX_Y 160
 
-/* The x on the screen of an x on the playing field (24.8). The field is closed to a ring: near its right end the camera
- * also shows its beginning. */
+/* The x on the screen of an x on the playing field (24.8). The field is closed to a ring: near its right end
+ * the camera also shows its beginning. */
 s32 mb_screen_x(s32 x)
 {
     x >>= 8;
@@ -18,8 +18,8 @@ s32 mb_screen_x(s32 x)
     return x - gMb.scroll[1].x;
 }
 
-/* One sprite of any size. mb_field_setup copies this function into RAM, MbGame.drawSprite is the copy. Sprites behind
- * the playing field fill the list from its end. */
+/* One sprite of any size. mb_field_setup copies this function into RAM, MbGame.drawSprite is the copy.
+ * Sprites behind the playing field fill the list from its end. */
 void mb_sprite_add(struct MbSprite *sprite)
 {
     struct MbOam *oam;
@@ -32,21 +32,25 @@ void mb_sprite_add(struct MbSprite *sprite)
         return;
     if (sprite->x > SPRITE_MAX_X)
         return;
+
     if (sprite->priority == 3)
         oam = &gMb.oam[gMb.oamTail--];
     else
         oam = &gMb.oam[gMb.oamCount++];
+
     oam->y = sprite->y;
     oam->shape = sprite->shape;
     oam->bpp = 0;
     oam->mosaic = 0;
     oam->objMode = sprite->objMode;
     oam->affineMode = 0;
+
     oam->x = sprite->x;
     oam->size = sprite->size;
     oam->vFlip = sprite->vFlip;
     oam->hFlip = sprite->hFlip;
     oam->matrixNum = 0;
+
     oam->tile = sprite->tile;
     oam->palette = sprite->palette;
     oam->priority = sprite->priority;
@@ -62,6 +66,7 @@ void mb_actor_draw(struct MbActor *actor)
     sprite.y = y;
     sprite.hFlip = actor->hFlip;
     sprite.vFlip = actor->vFlip;
+
     sprite.palette = actor->palette;
     sprite.tile = actor->tile;
     sprite.priority = actor->priority;
@@ -81,6 +86,7 @@ void mb_actor_draw_wide(struct MbActor *actor)
     sprite.y = y;
     sprite.hFlip = actor->hFlip;
     sprite.vFlip = actor->vFlip;
+
     sprite.palette = actor->palette;
     sprite.tile = actor->tile;
     sprite.priority = actor->priority;
@@ -104,8 +110,10 @@ void mb_sprite_add_tall(s32 x, s32 y, u8 hFlip, u8 vFlip, u8 palette, u16 tile, 
         return;
     if (x > SPRITE_MAX_X)
         return;
+
     upper = &gMb.oam[gMb.oamCount++];
     lower = &gMb.oam[gMb.oamCount++];
+
     if (vFlip)
     {
         upper->y = y + 8;
@@ -116,18 +124,21 @@ void mb_sprite_add_tall(s32 x, s32 y, u8 hFlip, u8 vFlip, u8 palette, u16 tile, 
         upper->y = y;
         lower->y = y + 16;
     }
+
     upper->shape = OAM_SHAPE_SQUARE;
     lower->shape = OAM_SHAPE_WIDE;
     upper->bpp = lower->bpp = 0;
     upper->mosaic = lower->mosaic = 0;
     upper->objMode = lower->objMode = 0;
     upper->affineMode = lower->affineMode = 0;
+
     upper->x = lower->x = x;
     upper->size = 1;
     lower->size = 0;
     upper->vFlip = lower->vFlip = vFlip;
     upper->hFlip = lower->hFlip = hFlip;
     upper->matrixNum = lower->matrixNum = 0;
+
     upper->tile = tile;
     lower->tile = tile + 0x40;
     upper->palette = lower->palette = palette;
@@ -143,14 +154,15 @@ void mb_actor_draw_tall(struct MbActor *actor)
                        actor->priority);
 }
 
-/* A picture of several sprites, relative to x and y. affineParam 0xFFFF ends the list. One entry of gMb.oam behind the
- * picture stays unused. */
+/* A picture of several sprites, relative to x and y. affineParam 0xFFFF ends the list. One entry of gMb.oam
+ * behind the picture stays unused. */
 void mb_sprite_add_list(const struct MbOam *list, s32 x, s32 y)
 {
     struct MbOam *oam;
 
     if (y > 160)
         return;
+
     oam = &gMb.oam[gMb.oamCount++];
     while (list->affineParam != 0xFFFF)
     {
@@ -174,8 +186,8 @@ void mb_sprite_add_list(const struct MbOam *list, s32 x, s32 y)
     }
 }
 
-/* A sprite that is turned by one of the 32 matrices in gMb.oam. The upper bits of the matrix are where other sprites are
- * flipped. */
+/* A sprite that is turned by one of the 32 matrices in gMb.oam. The upper bits of the matrix are where other
+ * sprites are flipped. */
 void mb_sprite_add_affine(struct MbSprite *sprite, u8 affineMode, u8 matrix)
 {
     struct MbOam *oam = &gMb.oam[gMb.oamCount++];
@@ -186,11 +198,13 @@ void mb_sprite_add_affine(struct MbSprite *sprite, u8 affineMode, u8 matrix)
     oam->mosaic = 0;
     oam->objMode = sprite->objMode;
     oam->affineMode = affineMode;
+
     oam->x = sprite->x;
     oam->size = sprite->size;
     oam->vFlip = (matrix >> 4) & 1;
     oam->hFlip = (matrix >> 3) & 1;
     oam->matrixNum = matrix;
+
     oam->tile = sprite->tile;
     oam->palette = sprite->palette;
     oam->priority = sprite->priority;

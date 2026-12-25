@@ -2,6 +2,7 @@
  * chooses. */
 
 #include <string.h>
+
 #include "global.h"
 #include "battle/actor.h"
 #include "battle/actor_inline.h"
@@ -63,6 +64,10 @@ enum BonusStat
 
 #define MAX_LEVEL 99
 
+/* ==========================================================================
+ * The start of a level up
+ * ========================================================================== */
+
 /* Clears the screen and starts the level up of the first bro whose EXP are enough for the next level. When
  * there is none, the battle ends. */
 void level_up_find_bro(struct TaskNode *owner)
@@ -80,14 +85,17 @@ void level_up_find_bro(struct TaskNode *owner)
         bro = gWorld->heroes[i];
         if (bro == NULL)
             continue;
+
         index = ~bro->id;
         stats = &gParty->bros[index];
         level = stats->level;
         if (level >= MAX_LEVEL)
             continue;
+
         prevRec = &gLevelExpTable[index][level] - 1;
         if (stats->exp < (u32)prevRec->exp)
             continue;
+
         tile_window_clear_rect(gWorld->tileWindow, 0, 0, 0, 30, 20);
         tile_window_clear_rect(gWorld->tileWindow, 1, 0, 0, 30, 20);
         if (gWorld->nameSign != NULL)
@@ -95,31 +103,37 @@ void level_up_find_bro(struct TaskNode *owner)
             hidden_sprite_release(gWorld->nameSign);
             gWorld->nameSign = NULL;
         }
+
         if (gWorld->levelUpSign != NULL)
         {
             hidden_sprite_release(gWorld->levelUpSign);
             gWorld->levelUpSign = NULL;
         }
+
         if (gWorld->levelNumber != NULL)
         {
             gWorld->levelNumber->fn = NULL;
             gWorld->levelNumber = NULL;
         }
+
         if (gWorld->lakitu != NULL)
         {
             actor_release(gWorld->lakitu);
             gWorld->lakitu = NULL;
         }
+
         if (gWorld->ringObj != NULL)
         {
             actor_release(gWorld->ringObj);
             gWorld->ringObj = NULL;
         }
+
         if (gWorld->levelUpBorder != NULL)
         {
             gWorld->levelUpBorder->fn = NULL;
             gWorld->levelUpBorder = NULL;
         }
+
         for (j = 0; j < 6; j++)
         {
             if (gWorld->resultCounts[j] != NULL)
@@ -128,12 +142,14 @@ void level_up_find_bro(struct TaskNode *owner)
                 gWorld->resultCounts[j] = NULL;
             }
         }
+
         bro->body.sprite->flags.hold = 0;
         owner->x = index;
         owner->data = bro;
         owner->fn = level_up_load_gfx;
         return;
     }
+
     owner->fn = battle_end_load_bros;
 }
 
@@ -205,12 +221,14 @@ void level_up_bro_jumps(struct TaskNode *owner)
     dh = PIXELS(56) - bro->body.posZ;
     bro->body.work.vars[0] =
         jump_velocity(&vx, &vy, &vh, dx, dy, dh, dh + PIXELS(30), FIXED(10), FIXED(1), NULL);
+
     bro->body.u.dx = vx;
     bro->body.dy = vy;
     bro->body.dh = vh;
     bro->body.targetX = dx + bro->body.posX;
     bro->body.targetY = dy + bro->body.posY;
     bro->body.targetZ = dh + bro->body.posZ;
+
     bro->body.flags.noShadow = 1;
     SPRITE_SET_PRIORITIES(bro->body.sprite, 0);
     bro_pose(bro, WIN_SPIN);
@@ -221,9 +239,11 @@ void level_up_bro_jumps(struct TaskNode *owner)
     hpGain = 0;
     powGain = 0;
     defGain = 0;
+
     speedGain = 0;
     stacheGain = 0;
     bpGain = 0;
+
     for (i = 0; i < levelCount; i++)
     {
         hpGain += gLevelExpTable[index][i].inc[LEVEL_HP];
@@ -233,18 +253,21 @@ void level_up_bro_jumps(struct TaskNode *owner)
         speedGain += gLevelExpTable[index][i].inc[LEVEL_SPEED];
         stacheGain += gLevelExpTable[index][i].inc[LEVEL_STACHE];
     }
+
     gWorkBuf->gains.stat.hp = hpGain;
     gWorkBuf->gains.stat.bp = bpGain;
     gWorkBuf->gains.stat.pow = powGain;
     gWorkBuf->gains.stat.def = defGain;
     gWorkBuf->gains.stat.speed = speedGain;
     gWorkBuf->gains.stat.stache = stacheGain;
+
     gWorkBuf->before.stats.stat.hp = stats->maxHpBase;
     gWorkBuf->before.stats.stat.bp = stats->maxBpBase;
     gWorkBuf->before.stats.stat.pow = stats->powBase;
     gWorkBuf->before.stats.stat.def = stats->defBase;
     gWorkBuf->before.stats.stat.speed = stats->speedBase;
     gWorkBuf->before.stats.stat.stache = stats->stacheBase;
+
     owner->step = index;
 }
 
@@ -264,15 +287,18 @@ void level_number_draw_big(struct TaskNode *obj)
     {
         affineIndex = gWorld->affine.affineNext--;
         affine = OAM_AFFINE(affineIndex);
+
         /* 4x zoom */
         affine->pa = 64;
         affine->pb = 0;
         affine->pc = 0;
         affine->pd = 64;
+
         /* two affine, double-size 32x32 objects sharing the affine slot */
         oam = gSys.oamCur;
         oam[4] = (68 - 32) | OAM_AFFINE_DOUBLE;
         oam[0] = (68 - 32) | OAM_AFFINE_DOUBLE;
+
         if (obj->index <= 8)
         {
             oam[5] = OAM_MATRIX(affineIndex) | (OAM_SIZE(2) | (104 - 32));
@@ -283,6 +309,7 @@ void level_number_draw_big(struct TaskNode *obj)
             oam[5] = OAM_MATRIX(affineIndex) | (OAM_SIZE(2) | (120 - 32));
             oam[1] = OAM_MATRIX(affineIndex) | (OAM_SIZE(2) | (120 - 32));
         }
+
         oam[2] = OAM_PALETTE(11) | 0x390;
         oam[6] = OAM_PALETTE(11) | 0x3A0;
         gSys.oamCur = oam + 8;
@@ -310,6 +337,7 @@ void level_number_shrink(struct TaskNode *obj)
         obj->index = (u32)obj->obj;
         if (obj->index == 16)
             obj->x += 4;
+
         obj->timer = 0;
         enter_task_state(obj, level_number_draw);
     }
@@ -323,6 +351,7 @@ void level_number_shrink(struct TaskNode *obj)
         affine->pd = FIXED(1) - obj->timer;
 
         x = obj->x;
+
         if (obj->index <= 8)
         {
             x += DIV(PIXELS((104 - x) * obj->timer), PIXELS((256 - obj->timer) * 3));
@@ -333,6 +362,7 @@ void level_number_shrink(struct TaskNode *obj)
             if (obj->index == 9)
                 x += 4;
         }
+
         y = obj->y + DIV(((68 - obj->y) * obj->timer) << 8, ((256 - obj->timer) * 3) << 8);
 
         /* two affine, double-size 32x32 objects sharing the affine slot */
@@ -349,7 +379,7 @@ void level_number_shrink(struct TaskNode *obj)
 extern u16 gStatBarPictureId; /* gBattlePictureIds[PICTURE_STAT_BARS] */
 
 /* timer of the digit roulette: frame within the current digit (low 11 bits), digit index above */
-#define ROULETTE_FRAME_MASK 0x7FF
+#define ROULETTE_FRAME_MASK  0x7FF
 #define ROULETTE_DIGIT_SHIFT 11
 
 extern const u8 gBonusDigitTable[];
@@ -362,9 +392,11 @@ static inline struct TaskNode *level_number_add(s32 level)
     number->x = 120;
     if (level <= 9)
         number->x = 116;
+
     number->y = 58;
     number->index = to_bcd(level);
     number->timer = 0;
+
     return number;
 }
 
@@ -378,6 +410,7 @@ void level_up_bro_lands(struct TaskNode *owner)
     bro->body.dh += bro->body.work.vars[0];
     bro->body.posX += bro->body.u.dx;
     bro->body.posY += bro->body.dy;
+
     bro->body.posZ += bro->body.dh;
     if (bro->body.dh <= 0 && bro->body.targetZ >= bro->body.posZ)
     {
@@ -386,11 +419,13 @@ void level_up_bro_lands(struct TaskNode *owner)
         bro->body.posZ = bro->body.targetZ;
         bro_pose(bro, WIN_LAND);
         bro->body.sprite->flags.mode = ANIM_HOLD_LAST;
+
         sign = sprite_create(SPRITE_LEVEL_UP, bro->id != PART_ID_MARIO, 0, 1);
         gWorld->nameSign = sign;
         sprite_show(sign);
         sign->x = 120;
         sign->y = 28;
+
         sign = sprite_create(level_up_sign(), 0, 0, 1);
         gWorld->levelUpSign = sign;
         sprite_show(sign);
@@ -398,6 +433,7 @@ void level_up_bro_lands(struct TaskNode *owner)
         sign->y = 64;
         sign->flags.hold = 1;
         gWorld->levelNumber = level_number_add(bro->level);
+
         owner->fn = level_up_raise_level;
     }
 }
@@ -437,6 +473,7 @@ void level_up_raise_level(struct TaskNode *owner)
             def += prevRec->inc[LEVEL_DEF];
             speed += prevRec->inc[LEVEL_SPEED];
             stache += prevRec->inc[LEVEL_STACHE];
+
             LIMIT_STAT(hp)
             LIMIT_STAT(bp)
             LIMIT_STAT(pow)
@@ -444,6 +481,7 @@ void level_up_raise_level(struct TaskNode *owner)
             LIMIT_STAT(speed)
             LIMIT_STAT(stache)
         }
+
         hero->level = newLevel;
         gWorkBuf->after.stat.hp = hp;
         gWorkBuf->after.stat.bp = bp;
@@ -453,18 +491,25 @@ void level_up_raise_level(struct TaskNode *owner)
         gWorkBuf->after.stat.stache = stache;
         task = late_task_add(level_up_banner_anim, gWorld->levelUpSign);
         task->timer = 70;
+
         if (index != 0)
             play_sound(SE_LUIGI_LEVEL_UP, -1);
         else
             play_sound(SE_MARIO_LEVEL_UP, -1);
+
         task = late_task_add(level_up_new_number, NULL);
         task->x = owner->x;
         task->data = owner->data;
         task->timer = 30;
         owner->timer = 150;
+
         owner->fn = level_up_slide_start;
     }
 }
+
+/* ==========================================================================
+ * The stats
+ * ========================================================================== */
 
 /* After a pause everything starts to move to the left, 3 pixels a frame. */
 void level_up_slide_start(struct TaskNode *owner)
@@ -484,6 +529,7 @@ void level_up_slide_start(struct TaskNode *owner)
         gWorld->levelNumber->x -= 3;
         gWorld->levelUpSign->x -= 3;
         owner->timer -= 3;
+
         owner->fn = level_up_slide_left;
     }
 }
@@ -510,6 +556,7 @@ void level_up_slide_left(struct TaskNode *owner)
     overshoot = owner->timer - 24;
     if (overshoot > 0)
         return;
+
     if (overshoot != 0)
     {
         bro->body.posX -= PIXELS(overshoot);
@@ -519,21 +566,30 @@ void level_up_slide_left(struct TaskNode *owner)
         REG_BUF_BG3HOFS += overshoot;
         owner->timer -= overshoot;
     }
+
     owner->timer = 0;
     REG_BUF_BG3HOFS = 0;
     tile_window_clear_rect(gWorld->tileWindow, 1, 8, 4, 14, 13);
+
     if (bro->id == PART_ID_MARIO)
+    {
         tile_window_copy_rect(gWorld->tileWindow, 1, 3, 4, 14, 13,
                               BATTLE_PICTURE(gBattlePictureIds[PICTURE_MARIO]), TILEMAP_PALETTE(8));
+    }
     else
+    {
         tile_window_copy_rect(gWorld->tileWindow, 1, 3, 4, 14, 13,
                               BATTLE_PICTURE(gBattlePictureIds[PICTURE_LUIGI]), TILEMAP_PALETTE(8));
+    }
+
     width = 168;
     i = 0;
     gain_x = 42;
+
     stat_x = 40;
     row_y = 93;
     row_y2 = 32;
+
     for (; i < 6; i++)
     {
         gWorld->resultCounts[i] = result_count_add(
@@ -544,6 +600,7 @@ void level_up_slide_left(struct TaskNode *owner)
         row_y += 12;
         row_y2 += 12;
     }
+
     owner->timer = 0;
     owner->fn = level_up_show_stats;
 }
@@ -563,11 +620,14 @@ void bonus_cursor_draw_rope(struct TaskNode *owner)
         owner->fn = NULL;
         return;
     }
+
     sprite = owner->obj;
     x = OAM_X(sprite->x - 4);
     rowLen = sprite->y - owner->y - 18;
+
     if (sprite->anim == LEVEL_UP_CURSOR_TURNS)
         rowLen = sprite->y - owner->y - 14;
+
     oam = gSys.oamCur;
     for (i = 0; i < 7; i++)
     {
@@ -577,6 +637,7 @@ void bonus_cursor_draw_rope(struct TaskNode *owner)
         oam[2] = OAM_PALETTE(11) | 0xA5;
         oam += 4;
     }
+
     gSys.oamCur = oam;
 }
 
@@ -598,19 +659,25 @@ void level_up_count_stats(struct TaskNode *owner)
     for (; i < 6; i++)
     {
         if (gWorld->resultCounts[i]->u.gain->until == owner->timer + 1)
+        {
             tile_window_copy_rect(gWorld->tileWindow, 0, 12, layer, 6, 2,
                                   (void *)(gBattlePictures[*cell] + row), TILEMAP_PALETTE(8) | 512);
+        }
+
         layer += 2;
         next = row + 128;
         row = next;
     }
+
     timer = owner->timer;
     if (owner->timer <= 91)
     {
         owner->timer = timer + 1;
+
         if (gSys.keys[1].pressed & A_BUTTON)
         {
             owner->timer = 92;
+
             tile_window_copy_rect(gWorld->tileWindow, 0, 12, 5, 6, 12,
                                   BATTLE_PICTURE(gBattlePictureIds[PICTURE_STAT_BARS]),
                                   TILEMAP_PALETTE(8) | 512);
@@ -648,6 +715,7 @@ void level_up_count_stats(struct TaskNode *owner)
         hero->defBase = gWorkBuf->after.stat.def;
         hero->speedBase = gWorkBuf->after.stat.speed;
         hero->stacheBase = gWorkBuf->after.stat.stache;
+
         lakitu = actor_spawn(NULL, SPRITE_LEVEL_UP_LAKITU, battle_map_camera_x(gWorld->battleMap) + 260,
                              battle_map_camera_y(gWorld->battleMap) + 160, 132, 1, 1);
         gWorld->lakitu = lakitu;
@@ -655,6 +723,7 @@ void level_up_count_stats(struct TaskNode *owner)
         lakitu->mode.noContact = 1;
         lakitu->mode.side = SIDE_OUT;
         gWorld->active = NULL;
+
         cursor_place(TO_PIXELS(lakitu->baseX), TO_PIXELS(lakitu->baseY),
                      112 - battle_map_camera_y(gWorld->battleMap), LEVEL_UP_CURSOR_COMES, SPRITE_LEVEL_UP);
         cursor = gWorld->cursor;
@@ -664,6 +733,7 @@ void level_up_count_stats(struct TaskNode *owner)
         task->y = rowY;
         task->obj = sprite;
         lakitu->mode.side = SIDE_OUT;
+
         bro = owner->data;
         sound_stop_song(SE_COUNT);
         bro_pose(bro, WIN_WAIT);
@@ -672,7 +742,12 @@ void level_up_count_stats(struct TaskNode *owner)
     }
 }
 
-/* Lakitu brings the cursor for the bonus on his rope. They come in from the right, a pixel a frame, up to x 208. */
+/* ==========================================================================
+ * The bonus roulette
+ * ========================================================================== */
+
+/* Lakitu brings the cursor for the bonus on his rope. They come in from the right, a pixel a frame, up to x
+ * 208. */
 void bonus_cursor_slide_in(struct TaskNode *owner)
 {
     struct Actor *lakitu = gWorld->lakitu;
@@ -686,6 +761,7 @@ void bonus_cursor_slide_in(struct TaskNode *owner)
     screenX = TO_PIXELS(lakitu->posX);
     screenY = 0;
     screenZ = 0;
+
     battle_map_world_to_screen(gWorld->battleMap, &screenX, &screenY, &screenZ, 0);
     if (screenX <= 208)
     {
@@ -694,6 +770,7 @@ void bonus_cursor_slide_in(struct TaskNode *owner)
         cursor->posX = stopX;
         PLAY(cursor, LEVEL_UP_CURSOR_TURNS);
         gWorld->commandCursor = 0;
+
         owner->fn = bonus_cursor_ready;
     }
 }
@@ -710,23 +787,27 @@ void bonus_choose_stat(struct TaskNode *owner)
         play_sound(SE_MENU_MOVE, -1);
         row--;
     }
+
     if (gSys.keys[1].fired & DPAD_DOWN)
     {
         play_sound(SE_MENU_MOVE, -1);
         row++;
     }
+
     if (row < 0)
     {
         row = 5;
         cursor_set_position(TO_PIXELS(cursor->baseX), TO_PIXELS(cursor->baseY),
                             32 - battle_map_camera_y(gWorld->battleMap));
     }
+
     if (row > 5)
     {
         row = 0;
         cursor_set_position(TO_PIXELS(cursor->baseX), TO_PIXELS(cursor->baseY),
                             112 - battle_map_camera_y(gWorld->battleMap));
     }
+
     if (row != gWorld->commandCursor)
     {
         s32 z;
@@ -745,16 +826,19 @@ void bonus_choose_stat(struct TaskNode *owner)
         y = TO_PIXELS(cursor->baseY);
         cursor_place(x, y, z, LEVEL_UP_CURSOR_POINTS, SPRITE_BATTLE_ICONS);
     }
+
     if (gSys.keys[1].pressed & DPAD_UP)
         PLAY(lakitu, LAKITU_PULL_UP);
     else if (gSys.keys[1].pressed & DPAD_DOWN)
         PLAY(lakitu, LAKITU_LET_DOWN);
     else if (gSys.keys[1].released & (DPAD_UP | DPAD_DOWN))
         PLAY(lakitu, LAKITU_WAIT);
+
     if (gSys.keys[1].pressed & A_BUTTON)
     {
         if (lakitu->sprite->anim != LAKITU_WAIT)
             PLAY(lakitu, LAKITU_WAIT);
+
         PLAY(cursor, LEVEL_UP_CURSOR_GRABS);
         play_sound(SE_MENU_CONFIRM, -1);
         owner->fn = bonus_roulette_start;
@@ -802,18 +886,23 @@ void bonus_digits_roll(u8 *digits, u32 level, u16 *statList, u16 *gains, u32 sta
             classScale = FACTOR_1_3;
             scale = FACTOR_1_2;
             break;
+
         case BONUS_BP:
             classScale = scale = FACTOR_1_2;
             break;
+
         case BONUS_POW:
             classScale = scale = FACTOR_1_2;
             break;
+
         case BONUS_DEF:
             classScale = scale = FACTOR_1_2;
             break;
+
         case BONUS_SPEED:
             classScale = scale = FACTOR_1_2;
             break;
+
         case BONUS_STACHE:
             classScale = scale = FACTOR_1_3;
             break;
@@ -827,18 +916,23 @@ void bonus_digits_roll(u8 *digits, u32 level, u16 *statList, u16 *gains, u32 sta
             classScale = FACTOR_1_1;
             scale = FACTOR_1_2;
             break;
+
         case BONUS_BP:
             classScale = scale = FACTOR_1_2;
             break;
+
         case BONUS_POW:
             classScale = scale = FACTOR_1_2;
             break;
+
         case BONUS_DEF:
             classScale = scale = FACTOR_1_1;
             break;
+
         case BONUS_SPEED:
             classScale = scale = FACTOR_1_2;
             break;
+
         case BONUS_STACHE:
             classScale = scale = FACTOR_1_3;
             break;
@@ -863,6 +957,7 @@ void bonus_digits_roll(u8 *digits, u32 level, u16 *statList, u16 *gains, u32 sta
     if (quotient < 256)
         quotient = FIXED(1);
     scale = (scale * quotient) / 256;
+
     if (j == 1)
         scale = (((scale - FIXED(1)) * 2) / 3) + FIXED(1);
     if (j == 2)
@@ -888,6 +983,7 @@ void bonus_digits_roll(u8 *digits, u32 level, u16 *statList, u16 *gains, u32 sta
     pick = rand_below(4, mt19937_next()) * 5;
     if (prev == pick)
         pick = rand_below(4, mt19937_next()) * 5;
+
     for (i = 0; i < 5; i++)
     {
         digits[5 + i] = (table[j][pick + i] * scale) / 1024 + 1;
@@ -920,6 +1016,7 @@ void bonus_digits_roll(u8 *digits, u32 level, u16 *statList, u16 *gains, u32 sta
                         j = 100;
                     }
                 } while (j < 32);
+
                 adjusted--;
             } while (adjusted > 0);
         }
@@ -957,6 +1054,7 @@ u32 bonus_roulette_draw(struct TaskNode *owner, s32 framesPerDigit)
 
     frame = owner->timer & ROULETTE_FRAME_MASK;
     digit = owner->timer >> ROULETTE_DIGIT_SHIFT;
+
     if (frame == 0)
     {
         digit++;
@@ -964,14 +1062,18 @@ u32 bonus_roulette_draw(struct TaskNode *owner, s32 framesPerDigit)
             digit = 0;
         owner->index = to_bcd(gWorkBuf->bonusDigits[digit]);
     }
+
     frame++;
     if (frame == framesPerDigit)
         frame = 0;
+
     if (digit != 0)
         prevBcd = to_bcd(gWorkBuf->bonusDigits[digit - 1]);
     else
         prevBcd = to_bcd(gWorkBuf->bonusDigits[BONUS_DIGIT_COUNT - 1]);
+
     rowY = BONUS_ROW_Y(gWorld->commandCursor);
+
     /* roll progress: 0..63 is a quarter turn of the sine table */
     angle = UDIV(frame << 6, framesPerDigit);
     draw_big_number_rolling(owner->index, prevBcd, number_right_edge(owner->index, 184), rowY, angle);
@@ -985,6 +1087,7 @@ void bonus_roulette_run(struct TaskNode *owner)
 
     owner->timer = bonus_roulette_draw(owner, 3);
     cursor = gWorld->cursor;
+
     if (gSys.keys[1].pressed & A_BUTTON)
     {
         owner->y = 1;
@@ -1010,6 +1113,7 @@ void bonus_roulette_stop(struct TaskNode *owner)
     struct Sprite *sprite;
 
     draw_big_digits_mario(value, rightEdge, rowY, 0);
+
     if (++owner->timer > 9)
     {
         sprite = sprite_create(SPRITE_LEVEL_UP, LEVEL_UP_BURST, 0, 1);
@@ -1034,6 +1138,7 @@ void bonus_add_points(struct TaskNode *owner)
     s32 rightEdge = number_right_edge(points, 184);
 
     draw_big_digits_mario(points, rightEdge, rowY, 0);
+
     if (++owner->timer > 9)
     {
         u16 bcd = owner->index;
@@ -1046,6 +1151,7 @@ void bonus_add_points(struct TaskNode *owner)
                                  12, (owner->index <= 9) ? 188 : 192, rowY, 168, (statRow << 4) + 42, 168);
         gWorld->resultCounts[statRow] = entry;
         hero = &gParty->bros[owner->x];
+
         switch (gWorld->commandCursor)
         {
         case BONUS_HP:
@@ -1067,6 +1173,7 @@ void bonus_add_points(struct TaskNode *owner)
             ADD_POINTS(hero->stacheBase, owner->index)
             break;
         }
+
         owner->timer = 1;
         owner->fn = bonus_count_up;
     }
@@ -1093,6 +1200,10 @@ void bonus_count_up(struct TaskNode *owner)
     }
 }
 
+/* ==========================================================================
+ * The end of a level up
+ * ========================================================================== */
+
 struct Actor;
 
 /* A ends the level up: the bro's stats are worked out anew, and the next level up starts, of the same bro at
@@ -1106,11 +1217,13 @@ void level_up_wait_key(struct TaskNode *owner)
 
     if ((gSys.keys[1].pressed ^ A_BUTTON) & A_BUTTON)
         return;
+
     index = owner->x;
     stats = &gParty->bros[index];
     party_update_stats(index);
     bro = owner->data;
     bro->level = stats->level;
+
     level_up_find_bro(owner);
     if (owner->fn != battle_end_load_bros)
     {
@@ -1121,6 +1234,7 @@ void level_up_wait_key(struct TaskNode *owner)
             battle_fade_resume(1, -1);
             gWorld->fader->fadeFrames = 32;
             gWorld->fader->fadeLevel = 12;
+
             owner->fn = level_up_wait_load;
         }
         else
@@ -1139,6 +1253,7 @@ void level_up_border_start(struct TaskNode *owner)
                           BATTLE_PICTURE(gBattlePictureIds[PICTURE_BORDER]), TILEMAP_PALETTE(8));
     owner->x = 0; /* border frame */
     owner->timer = 0;
+
     owner->fn = level_up_border_anim;
 }
 
@@ -1149,6 +1264,7 @@ void level_up_border_anim(struct TaskNode *owner)
     s32 ticks = timer + 1;
 
     owner->timer = ticks;
+
     if ((s16)ticks > 12)
     {
         owner->timer = 0;
@@ -1184,6 +1300,7 @@ void level_up_bro_returns(struct TaskNode *owner)
         obj->body.posX = obj->homeX;
         obj->body.posY = obj->homeY;
         obj->body.posZ = obj->homeZ;
+
         owner->fn = NULL;
     }
 }
@@ -1210,10 +1327,12 @@ void level_up_new_number(struct TaskNode *owner)
         gWorld->levelNumber->timer = 30;
         vram = (u8 *)OBJ_VRAM;
         MEM_FILL(0, vram + 912 * TILE_SIZE_4BPP, 32 * TILE_SIZE_4BPP);
+
         MEM_COPY(vram + ((digits & 0xF) * 2 + 73) * TILE_SIZE_4BPP, vram + 918 * TILE_SIZE_4BPP,
                  TILE_SIZE_4BPP);
         MEM_COPY(vram + ((digits & 0xF) * 2 + 74) * TILE_SIZE_4BPP, vram + 922 * TILE_SIZE_4BPP,
                  TILE_SIZE_4BPP);
+
         digits >>= 4;
         if (digits != 0)
         {
@@ -1222,6 +1341,7 @@ void level_up_new_number(struct TaskNode *owner)
             MEM_COPY(vram + ((digits & 0xF) * 2 + 74) * TILE_SIZE_4BPP, vram + 937 * TILE_SIZE_4BPP,
                      TILE_SIZE_4BPP);
         }
+
         owner->fn = level_up_ring_start;
     }
 }
@@ -1240,25 +1360,34 @@ void level_up_ring_start(struct TaskNode *owner)
 
     if (gWorld->levelNumber->timer > 0)
         return;
+
     bro = owner->data;
     if (bro->id == PART_ID_MARIO)
+    {
         tile_window_copy_rect(gWorld->tileWindow, 1, 8, 4, 14, 13,
                               BATTLE_PICTURE(gBattlePictureIds[PICTURE_MARIO]), TILEMAP_PALETTE(8));
+    }
     else
+    {
         tile_window_copy_rect(gWorld->tileWindow, 1, 8, 4, 14, 13,
                               BATTLE_PICTURE(gBattlePictureIds[PICTURE_LUIGI]), TILEMAP_PALETTE(8));
+    }
+
     x = battle_map_camera_x(gWorld->battleMap) + 120;
     y = battle_map_camera_y(gWorld->battleMap) + 160;
+
     orbit = actor_spawn(NULL, SPRITE_LEVEL_UP, x, y, 80, 0, 1);
     PLAY(orbit, LEVEL_UP_STAR);
     SPRITE_SET_PRIORITIES(orbit->sprite, 0);
     orbit->work.circle.radius = 48;
     orbit->posX += COSINE(0) * orbit->work.circle.radius;
     orbit->posZ += SINE(0) * orbit->work.circle.radius;
+
     orbitLink = draw_node_take();
     orbit->node = orbitLink;
     orbitLink->sprite = orbit->sprite;
     orbitLink->chain = ACTOR_NODE(orbit);
+
     for (i = 1; i < 12; i++)
     {
         angle = UDIV(i << 8, 12);
@@ -1267,6 +1396,7 @@ void level_up_ring_start(struct TaskNode *owner)
         node->next = orbit->nodes;
         orbit->nodes = node;
     }
+
     gWorld->ringObj = orbit;
     owner->fn = level_up_ring_grow;
     play_sound(SE_LEVEL_UP_STARS, -1);
@@ -1284,6 +1414,7 @@ void level_up_ring_grow(struct TaskNode *owner)
 
     chain = gWorld->ringObj;
     chain->work.circle.radius += 6;
+
     for (node = ACTOR_NODE(chain), i = 0; i < 12; i++)
     {
         angle = UDIV(i << 8, 12);
@@ -1293,6 +1424,7 @@ void level_up_ring_grow(struct TaskNode *owner)
         node->z = SINE(angle) * *scale + PIXELS(80);
         node = node->next;
     }
+
     if (chain->work.circle.radius >= SCREEN_HEIGHT)
     {
         actor_release(chain);

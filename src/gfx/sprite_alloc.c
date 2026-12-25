@@ -35,6 +35,10 @@ extern u8 *gSpritePaletteCounts[];
             free_palettes(obj);                              \
     }
 
+/* ==========================================================================
+ * Making and changing sprites
+ * ========================================================================== */
+
 static inline void free_palettes(struct Sprite *obj)
 {
     u16 *slot = gObjLists.palSlots;
@@ -59,6 +63,7 @@ static inline void list_remove(struct ObjListHead *list, struct Sprite *obj)
         prev->next = obj->next;
     else
         list->first = obj->next;
+
     next = obj->next;
     if (next != NULL)
         next->prev = obj->prev;
@@ -75,6 +80,7 @@ void sprite_turn_on(struct Sprite *obj)
     {
         obj->flags.hidden = 0;
         obj->flags.mode = ANIM_LOOP;
+
         if (obj->palettes != NULL)
         {
             result = obj_palettes_load(obj->banks.paletteBank, obj->paletteId, obj->gfx.ownPalette, 1, 1,
@@ -106,12 +112,15 @@ void sprite_delist(struct Sprite *obj)
 static inline void list_append(struct ObjListHead *list, struct Sprite *obj)
 {
     if (list->first == NULL)
+    {
         list->first = obj;
+    }
     else
     {
         obj->next = list->last->next;
         list->last->next = obj;
     }
+
     obj->prev = list->last;
     list->last = obj;
     list->count++;
@@ -170,6 +179,7 @@ struct Sprite *sprite_new(u32 bank, u32 index, u32 withTileMap, s32 tiles, s32 v
         unpacked = entry.unpacked;
         animSetId = entry.animSetId;
         tilesId = entry.tilesId;
+
         if (paletteId == -1)
         {
             paletteBank = bank;
@@ -184,11 +194,13 @@ struct Sprite *sprite_new(u32 bank, u32 index, u32 withTileMap, s32 tiles, s32 v
         {
             paletteBank = bank;
         }
+
         set = gAnimSets[bank][animSetId];
         archive = gTileArchives[bank];
         src = archive->data + *(archive->offsets + tilesId);
         paletteCount = gSpritePaletteCounts[paletteBank][paletteId];
         palettes = sprite_palettes(paletteBank, paletteId);
+
         if (tiles == -1)
         {
             s32 minTiles = ANIM_SET_TILES(set);
@@ -198,6 +210,7 @@ struct Sprite *sprite_new(u32 bank, u32 index, u32 withTileMap, s32 tiles, s32 v
             if (tiles < minTiles)
                 tiles = minTiles;
         }
+
         if (vramTiles == -1)
         {
             if (withTileMap == 1)
@@ -206,8 +219,11 @@ struct Sprite *sprite_new(u32 bank, u32 index, u32 withTileMap, s32 tiles, s32 v
                 vramTiles++;
             }
             else
+            {
                 vramTiles = tiles;
+            }
         }
+
         tiles <<= 5;
         vramTiles <<= 5;
         table = ANIM_SET_CELLS(set);
@@ -217,6 +233,7 @@ struct Sprite *sprite_new(u32 bank, u32 index, u32 withTileMap, s32 tiles, s32 v
         if (mapSize == -1)
             mapSize = parts * cells + 1;
         mapSize = (mapSize + 3) & ~3;
+
         obj = sprite_block_alloc(BLOCK_SPRITE, sizeof *obj, 0, 0);
         init_sprite(obj);
         obj->loadFlags.paletteCount = paletteCount;
@@ -227,6 +244,7 @@ struct Sprite *sprite_new(u32 bank, u32 index, u32 withTileMap, s32 tiles, s32 v
         obj->banks.bank = bank;
         obj->banks.paletteBank = paletteBank;
         obj->vramSize = vramTiles;
+
         sprite_alloc_blocks(obj, src, set, palettes, tiles, withTileMap == 1 ? mapSize : 0, unpacked, 0);
     }
     else
@@ -235,6 +253,7 @@ struct Sprite *sprite_new(u32 bank, u32 index, u32 withTileMap, s32 tiles, s32 v
         init_sprite(obj);
         obj->spriteId = SPRITE_ID_NONE;
     }
+
     list = &gObjLists;
     list_append(list, obj);
     return obj;
@@ -265,11 +284,13 @@ void sprite_change(struct Sprite *obj, u32 bank, u32 index, u32 withTileMap, s32
             SPRITE_HIDE(obj)
         sprite_free_blocks(obj);
     }
+
     SPLIT_SPRITE_ID(bank, index)
     entry = *SPRITE_ENTRY(bank, index);
     unpacked = entry.unpacked;
     animSetId = entry.animSetId;
     tilesId = entry.tilesId;
+
     if (paletteId == -1)
     {
         paletteBank = bank;
@@ -284,11 +305,13 @@ void sprite_change(struct Sprite *obj, u32 bank, u32 index, u32 withTileMap, s32
     {
         paletteBank = bank;
     }
+
     set = gAnimSets[bank][animSetId];
     archive = gTileArchives[bank];
     src = archive->data + *(archive->offsets + tilesId);
     paletteCount = gSpritePaletteCounts[paletteBank][paletteId];
     palettes = sprite_palettes(paletteBank, paletteId);
+
     if (tiles == -1)
     {
         s32 minTiles = ANIM_SET_TILES(set);
@@ -298,8 +321,10 @@ void sprite_change(struct Sprite *obj, u32 bank, u32 index, u32 withTileMap, s32
         if (tiles < minTiles)
             tiles = minTiles;
     }
+
     if (vramTiles == -1)
         vramTiles = 0;
+
     tiles <<= 5;
     table = ANIM_SET_CELLS(set);
     parts = ANIM_SET_PARTS(set);
@@ -308,6 +333,7 @@ void sprite_change(struct Sprite *obj, u32 bank, u32 index, u32 withTileMap, s32
     if (mapSize == -1)
         mapSize = cells * parts + 1;
     mapSize = (mapSize + 3) & ~3;
+
     obj->flags.mode = ANIM_LOOP;
     obj->loadFlags.paletteCount = paletteCount;
     obj->spriteId = index;
@@ -316,6 +342,7 @@ void sprite_change(struct Sprite *obj, u32 bank, u32 index, u32 withTileMap, s32
     obj->paletteId = paletteId;
     obj->banks.bank = bank;
     obj->banks.paletteBank = paletteBank;
+
     sprite_alloc_blocks(obj, src, set, palettes, tiles, withTileMap == 1 ? mapSize : 0, unpacked, 1);
 }
 
@@ -326,12 +353,17 @@ void sprite_delete(struct Sprite *obj)
 
     if (!obj->flags.hidden)
         SPRITE_HIDE(obj)
+
     sprite_free_blocks(obj);
     list = &gObjLists;
     list_remove(list, obj);
     sprite_block_free(obj);
     list->count--;
 }
+
+/* ==========================================================================
+ * Tiles loaded ahead of time
+ * ========================================================================== */
 
 /* Unpacks the tiles of a sprite ahead of time (arguments as for sprite_new) and returns the job. NULL if the
  * ROM has them unpacked, or if they are there already and reuse is not set. */
@@ -356,6 +388,7 @@ struct UnpackJob *sprite_load_tiles(u32 bank, u32 index, s32 tiles, u8 reuse)
         set = gAnimSets[bank][animSetId];
         archive = gTileArchives[bank];
         src = archive->data + *(archive->offsets + tilesId);
+
         if (tiles == -1)
         {
             minTiles = ANIM_SET_TILES(set);
@@ -363,8 +396,10 @@ struct UnpackJob *sprite_load_tiles(u32 bank, u32 index, s32 tiles, u8 reuse)
             if (tiles < minTiles)
                 tiles = minTiles;
         }
+
         tiles <<= 5; /* bytes */
         bank8 = bank & 0xFF;
+
         job = sprite_block_find(BLOCK_TILES, bank8, tilesId);
         if (job == NULL)
         {
@@ -377,9 +412,13 @@ struct UnpackJob *sprite_load_tiles(u32 bank, u32 index, s32 tiles, u8 reuse)
             submit_unpack_job(job);
         }
         else if (reuse == 0)
+        {
             return NULL;
+        }
+
         return job;
     }
+
     return NULL;
 }
 
@@ -395,6 +434,7 @@ void *sprite_load_tile_map(u32 bank, u32 index, s32 mapSize, u8 reuse)
     SPLIT_SPRITE_ID(bank, index)
     animSetId = SPRITE_ENTRY(bank, index)->animSetId;
     set = gAnimSets[bank][animSetId];
+
     tileMapOffset = READ_U16(set->tileMapOffset);
     if (tileMapOffset == 0)
     {
@@ -405,6 +445,7 @@ void *sprite_load_tile_map(u32 bank, u32 index, s32 mapSize, u8 reuse)
         if (mapSize == -1)
             mapSize = parts * cells + 1;
         mapSize = (mapSize + 3) & ~3;
+
         block = sprite_block_find(BLOCK_TILE_MAP, bank & 0xFF, animSetId);
         if (block == NULL)
         {
@@ -412,12 +453,21 @@ void *sprite_load_tile_map(u32 bank, u32 index, s32 mapSize, u8 reuse)
             sprite_make_tile_map(block, set);
         }
         else if (reuse == 0)
+        {
             return NULL;
+        }
     }
     else
+    {
         block = (u8 *)set - tileMapOffset;
+    }
+
     return block;
 }
+
+/* ==========================================================================
+ * Palettes
+ * ========================================================================== */
 
 /* Puts the palettes of a sprite palette into OBJ palettes: from `slot` on, with -1 wherever there is room.
  * If they are there already they are shared, unless `own` is set. noCopy: only the slots are taken. outMask
@@ -438,6 +488,7 @@ u32 obj_palettes_load(u32 bank, u32 index, u32 own, u32 noCopy, u32 autoFree, u1
     freeMask = 0;
     found = 0;
     SPLIT_SPRITE_ID(bank, index)
+
     first = list->firstPalette;
     slots = OBJ_LISTS->palSlots;
     for (i = first; i < 16; i++)
@@ -457,11 +508,16 @@ u32 obj_palettes_load(u32 bank, u32 index, u32 own, u32 noCopy, u32 autoFree, u1
                 }
             }
             else if (slot == i)
+            {
                 return PALETTES_NO_ROOM;
+            }
         }
         else
+        {
             freeMask |= 1 << i;
+        }
     }
+
     if (found == 0)
     {
         count = gSpritePaletteCounts[bank][index];
@@ -481,18 +537,23 @@ u32 obj_palettes_load(u32 bank, u32 index, u32 own, u32 noCopy, u32 autoFree, u1
                     return PALETTES_NO_ROOM;
                 }
             }
+
             found |= 1 << slot;
             slots[slot] = key;
+
             if (noCopy == 0)
             {
                 CpuCopy16(palettes + n * 16, OBJ_PALETTE(slot), PALETTE_SIZE);
                 gSys.objPalDirty |= 1 << slot;
             }
+
             slot++;
         }
+
         *outMask = found;
         return PALETTES_LOADED;
     }
+
     *outMask = found;
     return PALETTES_FOUND;
 }
@@ -523,6 +584,7 @@ static inline u16 free_palette_slots(struct ObjListHead *list, u32 bank, u32 id)
             }
         }
     }
+
     return mask;
 }
 
@@ -538,14 +600,20 @@ u16 obj_palettes_free_at(u32 slotIndex)
     list = &gObjLists;
     slots = list->palSlots;
     freedMask = 0;
+
     if (slots[slotIndex] != OBJ_SLOT_FREE)
     {
         bank = PAL_SLOT_BANK(slots[slotIndex]);
         id = PAL_SLOT_ID(slots[slotIndex]);
         freedMask = free_palette_slots(list, bank, id);
     }
+
     return freedMask;
 }
+
+/* ==========================================================================
+ * Shared tiles and blocks of VRAM
+ * ========================================================================== */
 
 /* Finds another sprite that shares something with this one (enum SpriteShare), so that it is freed only with
  * its last user. */
@@ -556,17 +624,23 @@ struct Sprite *sprite_find_sharer(struct Sprite *obj, u32 mode)
     other = gObjLists.first;
     if (other == NULL)
         return NULL;
+
     if (mode == SHARES_PALETTE)
     {
         do
         {
             if (other != obj && !other->flags.hidden && !other->gfx.ownPalette &&
                 other->paletteId == obj->paletteId && other->banks.paletteBank == obj->banks.paletteBank)
+            {
                 return other;
+            }
+
             other = other->next;
         } while (other != NULL);
+
         return NULL;
     }
+
     do
     {
         if (other != obj && other->banks.bank == obj->banks.bank &&
@@ -574,15 +648,19 @@ struct Sprite *sprite_find_sharer(struct Sprite *obj, u32 mode)
              (mode == SHARES_TILE_MAP && other->animSetId == obj->animSetId) ||
              (mode == SHARES_VRAM && other->vramOffset == obj->vramOffset) ||
              (mode == SHARES_FIXED_VRAM && other->tilesId == obj->tilesId && other->tileMap == NULL)))
+        {
             return other;
+        }
+
         other = other->next;
     } while (other != NULL);
+
     return NULL;
 }
 
 /* The record `size` bytes below another one, and the payload of a block */
 #define BLOCK_BELOW(block, size) ((struct BlockRec *)((u8 *)(block) - (size)))
-#define BLOCK_PAYLOAD(block) ((u8 *)(block) - ((block)->size - sizeof(struct BlockRec)))
+#define BLOCK_PAYLOAD(block)     ((u8 *)(block) - ((block)->size - sizeof(struct BlockRec)))
 
 static inline void *find_block_kind(u32 kind, u8 sub, u16 id)
 {
@@ -594,6 +672,7 @@ static inline void *find_block_kind(u32 kind, u8 sub, u16 id)
             return BLOCK_PAYLOAD(rec);
         rec = rec->next;
     } while (rec != NULL);
+
     return NULL;
 }
 
@@ -636,6 +715,7 @@ void sprite_alloc_blocks(struct Sprite *obj, const u8 *tileSrc, const struct Ani
         obj->tileJob = NULL;
         obj->packedTiles = NULL;
     }
+
     if (mapSize != 0)
     {
         tileMapOffset = READ_U16(set->tileMapOffset);
@@ -648,10 +728,15 @@ void sprite_alloc_blocks(struct Sprite *obj, const u8 *tileSrc, const struct Ani
                 obj->loadFlags.ownsTileMap = 1;
             }
             else
+            {
                 obj->loadFlags.ownsTileMap = 0;
+            }
         }
         else
+        {
             tileMap = (u8 *)set - tileMapOffset;
+        }
+
         obj->tileMap = tileMap;
     }
     else if (keepsVram == 0)
@@ -665,9 +750,13 @@ void sprite_alloc_blocks(struct Sprite *obj, const u8 *tileSrc, const struct Ani
             *vramEnd += tileBytes;
         }
         else
+        {
             obj->vramOffset = sharer->vramOffset;
+        }
+
         obj->tileMap = NULL;
     }
+
     obj->animSet = set;
     obj->palettes = palettes;
     obj->dmaList = NULL;
@@ -688,6 +777,7 @@ void sprite_free_blocks(struct Sprite *obj)
         else
             sharer->loadFlags.ownsTiles = 1;
     }
+
     if (obj->tileMap != NULL)
     {
         if ((u32)obj->tileMap < ROM_START && obj->loadFlags.ownsTileMap)
@@ -733,6 +823,7 @@ void *sprite_block_alloc(s32 kind, u32 size, u8 sub, u16 id)
                 rest->next = next;
                 if (next != NULL)
                     next->prev = rest;
+
                 rest->size = block->size - size;
                 rest->kind = BLOCK_FREE;
                 block->next = rest;
@@ -742,10 +833,12 @@ void *sprite_block_alloc(s32 kind, u32 size, u8 sub, u16 id)
             {
                 block->size = blockSize;
             }
+
             block->kind = kind;
             block->sub = sub;
             block->id = id;
             payload = BLOCK_PAYLOAD(block);
+
             switch (kind)
             {
             case BLOCK_SPRITE:
@@ -757,10 +850,13 @@ void *sprite_block_alloc(s32 kind, u32 size, u8 sub, u16 id)
                 *payload = 0;
                 break;
             }
+
             return payload;
         }
+
         block = block->next;
     } while (block != NULL);
+
     return NULL;
 }
 
@@ -776,6 +872,7 @@ void sprite_block_free(void *node)
     {
         rec = ((struct BlockRec *)node - 1)->prev; /* from the record of the block below */
         prev = rec->prev;
+
         next = rec->next;
         rec->kind = BLOCK_FREE;
         if (next != NULL && next->kind == BLOCK_FREE)
@@ -783,14 +880,17 @@ void sprite_block_free(void *node)
             rec->size += next->size;
             after = next->next;
             rec->next = after;
+
             if (after != NULL)
                 after->prev = rec;
         }
+
         if (prev != NULL && prev->kind == BLOCK_FREE)
         {
             prev->size += rec->size;
             after = rec->next;
             prev->next = after;
+
             if (after != NULL)
                 after->prev = prev;
         }
@@ -808,6 +908,10 @@ u16 obj_palettes_free(u32 bank, u32 id)
 {
     return free_palette_slots(&gObjLists, bank, id);
 }
+
+/* ==========================================================================
+ * The list of the sprites
+ * ========================================================================== */
 
 /* The entry of a sprite in the tables (id as for sprite_new). */
 struct SpriteEntry *sprite_entry(u32 bank, u32 index)
@@ -828,6 +932,7 @@ void sprite_enlist(struct Sprite *obj)
             list = OBJ_LISTS;
             list_append(list, obj);
         }
+
         sprite_turn_on(obj);
     }
 }
@@ -848,6 +953,7 @@ void sprites_step_anims(void)
     while (obj != NULL)
     {
         next = obj->next;
+
         if (obj->gfx.loaded)
         {
             sprite_step_anim(obj);
@@ -859,6 +965,7 @@ void sprites_step_anims(void)
                     sprite_delete(obj);
             }
         }
+
         obj = next;
     }
 }

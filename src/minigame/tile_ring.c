@@ -6,9 +6,9 @@
 #include "struct/tile_ring.h"
 #include "system/heap.h"
 
-#define TILEMAP_ROWS 32
+#define TILEMAP_ROWS  32
 #define TILE_NUM_MASK 0x3FF /* BG tilemap entry: tile number */
-#define TILE_HFLIP 0x400 /* BG tilemap entry: horizontal flip */
+#define TILE_HFLIP    0x400 /* BG tilemap entry: horizontal flip */
 
 extern const u8 gHeapTagTileRing[];
 
@@ -24,6 +24,7 @@ extern const u8 gHeapTagTileRing[];
                 (ring_)->srcMap[((ring_)->tileRow + row) * (ring_)->mapW + (col + (ring_)->tileCol)]; \
             cursor.col++;                                                                             \
         }                                                                                             \
+                                                                                                      \
         cursor.row++;                                                                                 \
     }
 
@@ -41,16 +42,20 @@ void tile_ring_init_packed(struct TileRing *ring, const void *packedMap, s16 map
     ring->mapBuf = NEW(heap_new_array(mapH * mapW * sizeof(u16), 1, gHeapTagTileRing, 0));
     ring->surfaces = NEW(heap_new_array(mapW * sizeof(struct Surface), 1, gHeapTagTileRing, 0));
     gRamDecompressRoutine(packedMap, ring->mapBuf);
+
     ring->srcMap = ring->mapBuf;
     ring->vramDest = vramDest;
     ring->mapW = mapW;
     ring->mapH = mapH;
+
     ring->lastX = x;
     ring->lastY = y;
     ring->tileCol = x / 8;
     ring->tileRow = y / 8;
+
     ring->cursor.col = ring->tileCol;
     ring->cursor.row = ring->tileRow;
+
     tile_ring_scan_surfaces(ring);
     FILL_TILE_RING(ring, cursor, row, col);
 }
@@ -68,10 +73,12 @@ void tile_ring_init(struct TileRing *ring, u16 *srcMap, u16 mapW, u16 mapH, s32 
     ring->surfaces = surfaces;
     ring->mapW = mapW;
     ring->mapH = mapH;
+
     ring->lastX = x;
     ring->lastY = y;
     ring->tileCol = x / 8;
     ring->tileRow = y / 8;
+
     ring->cursor.col = ring->tileCol;
     ring->cursor.row = ring->tileRow;
     FILL_TILE_RING(ring, cursor, row, col);
@@ -197,29 +204,36 @@ struct Surface tile_ring_tile_surface(void *unused, u16 tile, s32 row)
         result.kind = SURFACE_SOLID;
         surface_set_row(&result, row);
         return result;
+
     case 0xCF:
     case 0xF0:
         if (tile & TILE_HFLIP)
             result.kind = SURFACE_SLOPE_FLIPPED;
         else
             result.kind = SURFACE_SLOPE;
+
         surface_set_row(&result, row);
         return result;
+
     case 0xF1:
         if (tile & TILE_HFLIP)
             result.kind = SURFACE_SLOPE2_A_FLIPPED;
         else
             result.kind = SURFACE_SLOPE2_A;
+
         surface_set_row(&result, row);
         return result;
+
     case 0xF2:
         if (tile & TILE_HFLIP)
             result.kind = SURFACE_SLOPE2_B_FLIPPED;
         else
             result.kind = SURFACE_SLOPE2_B;
+
         surface_set_row(&result, row);
         return result;
     }
+
     result.kind = SURFACE_SOLID;
     surface_set_row(&result, TILEMAP_ROWS);
     return result;
@@ -250,6 +264,7 @@ struct Surface tile_ring_scan_column(struct TileRing *ring, u32 col)
             result.kind = SURFACE_SOLID;
             surface_set_row(&result, row);
             return result;
+
         case 0xCF:
         case 0xF0:
         case 0x1EF:
@@ -258,26 +273,32 @@ struct Surface tile_ring_scan_column(struct TileRing *ring, u32 col)
                 result.kind = SURFACE_SLOPE_FLIPPED;
             else
                 result.kind = SURFACE_SLOPE;
+
             surface_set_row(&result, row);
             return result;
+
         case 0xF1:
         case 0x1A6:
             if (tile & TILE_HFLIP)
                 result.kind = SURFACE_SLOPE2_A_FLIPPED;
             else
                 result.kind = SURFACE_SLOPE2_A;
+
             surface_set_row(&result, row);
             return result;
+
         case 0xF2:
         case 0x1A7:
             if (tile & TILE_HFLIP)
                 result.kind = SURFACE_SLOPE2_B_FLIPPED;
             else
                 result.kind = SURFACE_SLOPE2_B;
+
             surface_set_row(&result, row);
             return result;
         }
     }
+
     result.kind = SURFACE_SOLID;
     surface_set_row(&result, TILEMAP_ROWS);
     return result;
@@ -289,18 +310,21 @@ struct Surface tile_ring_scan_column(struct TileRing *ring, u32 col)
     {                                              \
     case SURFACE_SOLID:                            \
         return surface_row(&(surface)) * 8;        \
+                                                   \
     case SURFACE_SLOPE: /* 0 to 7 */               \
     {                                              \
         s32 top = surface_row(&(surface)) * 8;     \
                                                    \
         return top + (x) % 8;                      \
     }                                              \
+                                                   \
     case SURFACE_SLOPE_FLIPPED: /* 8 to 1 */       \
     {                                              \
         s32 top = surface_row(&(surface)) * 8 + 8; \
                                                    \
         return top - (x) % 8;                      \
     }                                              \
+                                                   \
     case SURFACE_SLOPE2_B_FLIPPED: /* 8 to 5 */    \
     {                                              \
         s32 top = surface_row(&(surface)) * 8;     \
@@ -308,18 +332,21 @@ struct Surface tile_ring_scan_column(struct TileRing *ring, u32 col)
                                                    \
         return top - rise;                         \
     }                                              \
+                                                   \
     case SURFACE_SLOPE2_A_FLIPPED: /* 4 to 1 */    \
     {                                              \
         s32 top = surface_row(&(surface)) * 8 + 4; \
                                                    \
         return top - (x) % 8 / 2;                  \
     }                                              \
+                                                   \
     case SURFACE_SLOPE2_A: /* 0 to 3 */            \
     {                                              \
         s32 top = surface_row(&(surface)) * 8;     \
                                                    \
         return top + (x) % 8 / 2;                  \
     }                                              \
+                                                   \
     case SURFACE_SLOPE2_B: /* 4 to 7 */            \
     {                                              \
         s32 top = surface_row(&(surface)) * 8;     \
@@ -328,6 +355,7 @@ struct Surface tile_ring_scan_column(struct TileRing *ring, u32 col)
         return top + drop;                         \
     }                                              \
     }                                              \
+                                                   \
     return surface_row(&(surface)) * 8
 
 /* The y in pixels of the ground at x (24.8 fixed point). */
@@ -399,6 +427,7 @@ s32 tile_ring_slope_step(struct TileRing *ring, s32 pos)
     case SURFACE_SLOPE2_B:
         return 16;
     }
+
     return 0;
 }
 
@@ -442,6 +471,7 @@ struct Surface tile_ring_surface_above(struct TileRing *ring, u32 x, u32 y)
         if (result.row != TILEMAP_ROWS)
             return result;
     }
+
     return result;
 }
 
@@ -483,6 +513,7 @@ void tile_ring_free_buffers(struct TileRing *ring)
         heap_delete_array(ring->mapBuf);
         ring->mapBuf = NULL;
     }
+
     if (ring->surfaces != NULL)
     {
         heap_delete_array(ring->surfaces);

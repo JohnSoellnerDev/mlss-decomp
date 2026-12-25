@@ -138,6 +138,7 @@ s32 hammer_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
     {
         KNOCK_BACK_SHOT(obj, hammer_deflected);
     }
+
     return contact;
 }
 
@@ -159,6 +160,7 @@ u32 hammer_bro_random(struct Actor *obj)
         obj->state = hammer_bro_throw_wind_up;
     else
         obj->state = hammer_bro_jump_throw_crouch;
+
     return 1;
 }
 

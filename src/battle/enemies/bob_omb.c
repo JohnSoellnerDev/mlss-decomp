@@ -43,7 +43,7 @@ enum BobOmbEffect
 {
     EFFECT_BOB_OMB_EXPLODES = 0x1C8A,
     EFFECT_BOB_OMB_DUST = 0x1C9F,
-    EFFECT_BOB_OMB_FALLS_OVER = 0x1CA8, /* two small clouds */
+    EFFECT_BOB_OMB_FALLS_OVER = 0x1CA8,   /* two small clouds */
     EFFECT_TIME_BOB_OMB_EXPLODES = 0x1CB1 /* the same explosion twice */
 };
 
@@ -51,6 +51,7 @@ void bob_omb_hop_down(struct Actor *obj)
 {
     obj->posZ += obj->work.drop.fallSpeed;
     obj->work.drop.fallSpeed -= obj->work.drop.gravity;
+
     if (obj->posZ <= 0)
     {
         obj->posZ = 0;
@@ -67,6 +68,7 @@ void bob_omb_hop_down(struct Actor *obj)
             obj->targetY = obj->work.place.y;
             obj->motionSpeed = FIXED(1);
         }
+
         obj->targetZ = obj->baseZ;
         obj->flags.absTarget = 1;
         obj->motionStart = 0;
@@ -99,6 +101,7 @@ void bob_omb_set_off(struct Actor *obj)
             obj->targetY = obj->baseY;
             obj->motionSpeed = FIXED(2);
         }
+
         obj->motionStart = 0;
         obj->targetZ = obj->baseZ;
         obj->flags.absTarget = 1;
@@ -106,9 +109,11 @@ void bob_omb_set_off(struct Actor *obj)
         contact_list_add_enemy(obj);
         obj->handlers[CONTACT_BODY] = NULL;
         obj->timer = 15;
+
         if (obj->u.dx == BOB_OMB)
             obj->handlers[CONTACT_HAMMER] = bob_omb_hit_by_hammer;
         obj->state = bob_omb_run;
+
         if (obj->u.dx == BOB_OMB)
             play_sound(SE_ENEMY_RUN, -1);
         else
@@ -131,12 +136,14 @@ void bob_omb_run(struct Actor *obj)
         sound_stop_song(SE_ENEMY_RUN);
         return;
     }
+
     TRAIL_EFFECT(obj, EFFECT_BOB_OMB_DUST, 15);
     if (obj->motionLeft == 0)
     {
         PLAY(obj, BOB_OMB_EXPLODES);
         obj->sprite->flags.mode = ANIM_VANISH;
         obj->state = bob_omb_explode;
+
         if (obj->u.dx == BOB_OMB)
         {
             sound_stop_song(SE_ENEMY_RUN);
@@ -168,12 +175,18 @@ void bob_omb_explode(struct Actor *obj)
             if (luigi->part->hp != 0)
                 enemy_attack_hit(obj, luigi, FACE_UNKNOWN);
         }
+
         if (obj->u.dx == BOB_OMB)
+        {
             effect_spawn_at(EFFECT_BOB_OMB_EXPLODES, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY) + 2,
                             TO_PIXELS(obj->baseZ), obj);
+        }
         else
+        {
             effect_spawn_at(EFFECT_TIME_BOB_OMB_EXPLODES, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY) + 2,
                             TO_PIXELS(obj->baseZ), obj);
+        }
+
         obj->timer = 20;
         obj->state = bob_omb_gone;
     }
@@ -184,6 +197,7 @@ void bob_omb_stumble(struct Actor *obj)
     obj->posX -= FIXED(0.5);
     obj->posZ += obj->work.drop.fallSpeed;
     obj->work.drop.fallSpeed -= obj->work.drop.gravity;
+
     if (obj->posZ <= 0)
     {
         obj->posZ = 0;
@@ -200,10 +214,12 @@ s32 bob_omb_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
 
     if (contact != CONTACT_PARRIED)
         return contact;
+
     if (obj->u.dx == BOB_OMB)
         sound_stop_song(SE_ENEMY_RUN);
     else
         sound_stop_song(SE_ENEMY_RUN);
+
     obj->motionLeft = 0;
     obj->state = bob_omb_run;
     return CONTACT_PARRIED;
@@ -213,6 +229,7 @@ void bob_omb_gone(struct Actor *obj)
 {
     if (--obj->timer > 0)
         return;
+
     part_release(obj->part);
     part_leave_ring(obj->part);
 }
@@ -225,11 +242,13 @@ void bob_omb_arrive(struct Actor *obj)
             sound_stop_song(SE_ENEMY_RUN);
         else
             sound_stop_song(SE_ENEMY_RUN);
+
         PLAY(obj, BOB_OMB_WAITS);
         if (obj->u.dx == BOB_OMB)
             obj->timer = 4;
         else
             obj->timer = 4;
+
         obj->state = bob_omb_set_off;
     }
 }
@@ -250,6 +269,7 @@ u32 bob_omb_run_and_explode(struct Actor *obj)
         obj->work.drop.distance = 72;
         obj->work.drop.speed = FIXED(2);
     }
+
     obj->u.dx = BOB_OMB;
     obj->state = bob_omb_hop_up;
     return 1;

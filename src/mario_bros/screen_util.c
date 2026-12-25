@@ -31,6 +31,7 @@ void mb_rand_step(void)
         old = gMb.random[2];
         bits = old << 1;
         gMb.random[2] = bits;
+
         if (!(old & 0x80))
         {
             if (!(bits & 0x20))

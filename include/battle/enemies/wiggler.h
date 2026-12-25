@@ -7,20 +7,24 @@ struct Actor;
 struct LayerTileTask;
 
 void wiggler_run_slow_come(struct Actor *self);
+
 void wiggler_run_slow_wait(struct Actor *self);
 void wiggler_run_slow_over(struct Actor *self);
 void load_obj_palette_picture(s32 entry, s32 picture);
 void wiggler_run_come(struct Actor *self);
 void wiggler_run_wait(struct Actor *self);
 void wiggler_run_over(struct Actor *self);
+
 void wiggler_wave_draw_task(struct LayerTileTask *task);
 void wiggler_stamp_wave(struct Actor *self);
 void wiggler_wave_spread(struct Actor *self);
 void wiggler_wave_start_draw(struct Actor *self);
+
 s32 wiggler_part_contact_jump(struct Actor *body, struct Actor *partner, s32 face);
 u32 wiggler_stamp_start(struct Actor *self);
 u32 wiggler_run_start(struct Actor *self);
 u32 wiggler_run_slow_start(struct Actor *self);
+
 void wiggler_stamp_end(struct Actor *self);
 void wiggler_stamp_rear_up(struct Actor *self);
 void wiggler_run_approach(struct Actor *self);

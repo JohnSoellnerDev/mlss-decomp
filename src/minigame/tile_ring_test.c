@@ -51,6 +51,7 @@ void ring_test_update(struct RingTest *scene)
             ring_test_tear_down(scene, 3);
         return;
     }
+
     if (OBJ_CALL(scene->state, step, scene) != 0)
     {
         if (scene != NULL)
@@ -81,6 +82,7 @@ struct RingTest *ring_test_init(struct RingTest *scene, u8 prio, const u8 *tag)
 
     task_insert(&scene->task, prio, tag);
     scene->task.vtable = &gRingTestClass;
+
     frameTask = heap_new(sizeof(struct Task), 1, gHeapTagRingTestDrawTask, 0);
     task_insert(frameTask, 8, gHeapTagRingTestDrawTask);
     frameTask->vtable = &gRingTestDrawTaskClass;
@@ -88,12 +90,15 @@ struct RingTest *ring_test_init(struct RingTest *scene, u8 prio, const u8 *tag)
     frameTask->parent = &scene->task;
     scene->state =
         NEW(ring_test_state_init(heap_new(sizeof(struct RingTestState), 1, gHeapTagRingTestState, 0)));
+
     scene->camera.x = 0;
     scene->camera.y = 0;
     scene->unused = 0;
     scene->unused2 = 0;
+
     REG_BUF_BLDCNT = BLDCNT_TGT1_BG_ALL | BLDCNT_TGT1_OBJ | BLDCNT_EFFECT_DARKEN;
     REG_BUF_BLDY = 31;
+
     return scene;
 }
 
@@ -106,8 +111,10 @@ void ring_test_load_bg(struct RingTest *scene)
     CpuFastCopy(tiles, BG_TILES(0, 0), 2 * BG_CHAR_SIZE);
     if (tiles != NULL)
         heap_delete_array(tiles);
+
     CpuFastCopy(gCartPalette, BG_PALETTE(0), BG_PLTT_SIZE);
     BG_PALETTE(0)[0] = RGB(16, 12, 0); /* backdrop colour */
+
     /* the BG1CNT and BG3CNT shadows */
     REG_BUF_BG1CNT = BGCNT_SCREENBASE(23) | BGCNT_PRIORITY(1);
     REG_BUF_BG3CNT = BGCNT_SCREENBASE(29) | BGCNT_PRIORITY(2);
@@ -185,6 +192,7 @@ struct RingTestObj *ring_test_ground_obj_init(struct RingTestObj *child, const s
     load_child_gfx(child);
     child->klass = &gRingTestGroundObjClass;
     child->ground = ground;
+
     return child;
 }
 
@@ -221,6 +229,7 @@ void ring_test_obj_refresh_sprite(struct RingTestObj *child, u32 show)
 
     if (!sprite->gfx.loaded)
         sprite_set_anim(sprite, child->init.anim, -1, NULL, 0);
+
     if (show != 0)
         sprite_turn_on(child->sprite);
     else
@@ -268,6 +277,7 @@ struct RingTestObj *ring_test_obj_init(struct RingTestObj *child, const struct R
     bank = (id >> 12) & 0xF;
     index = id & 0xFFF;
     obj_palettes_load(0, bank << 12 | index, 0, 0, 0, &slotMask, -1);
+
     return child;
 }
 
@@ -282,38 +292,47 @@ s32 ring_test_state_step(struct RingTestState *state, struct RingTest *scene)
     {
     case 0:
         gRingTest = scene;
+
         scene->tilesA =
             tile_ring_clear_buffers(heap_new(sizeof(struct TileRing), 1, gHeapTagRingTestTilesA, 0));
         tile_ring_init_packed(scene->tilesA, gCartLevel0MapA, 224, 32, 0, 0, (u32)BG_MAP(23), 0);
+
         scene->tilesB =
             tile_ring_clear_buffers(heap_new(sizeof(struct TileRing), 1, gHeapTagRingTestTilesB, 0));
         tile_ring_init_packed(scene->tilesB, gCartLevel0MapB, 224, 32, 0, 0, (u32)BG_MAP(29), 0);
         ring_test_load_bg(scene);
+
         scene->child =
             ring_test_ground_obj_init(heap_new(sizeof(struct RingTestObj), 1, gHeapTagRingTestObj, 0),
                                       &gRingTestObjInit, scene->tilesA, 20);
         OBJ_CALL(scene->child, createSprite, 1);
         OBJ_CALL(scene->child, refreshSprite, 1);
+
         REG_BUF_BLDCNT = 0;
         REG_BUF_BLDY = 0;
         set_irq_callback(IRQ_SLOT_VBLANK, ring_test_copy_tilemaps);
+
         state->state++;
         break;
+
     case 1:
         OBJ_CALL(scene->child, update, &scene->camera);
         OBJ_CALL(scene->child, moveBySpeed);
         OBJ_CALL(scene->child, updateSpeed);
         OBJ_CALL(scene->child, placeSprite, &scene->camera);
+
         scrollX = scene->camera.x >> 8;
         scrollY = scene->camera.y >> 8;
         tile_ring_scroll(scene->tilesA, scrollX, scrollY);
         tile_ring_scroll(scene->tilesB, scrollX, scrollY);
+
         REG_BUF_BG1HOFS = scrollX;
         REG_BUF_BG1VOFS = scrollY;
         REG_BUF_BG3HOFS = scrollX;
         REG_BUF_BG3VOFS = scrollY;
         break;
     }
+
     return 0;
 }
 

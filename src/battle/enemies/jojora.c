@@ -35,12 +35,14 @@ void jojora_breath_walk(struct Actor *obj)
     s32 y;
 
     PLAY(obj, JOJORA_FLOATS_TO_HEROES);
+
     if (mario->mode.side != SIDE_HERO)
         y = TO_PIXELS(luigi->baseY);
     else if (luigi->mode.side != SIDE_HERO)
         y = TO_PIXELS(mario->baseY);
     else
         y = (mario->baseY + luigi->baseY) / (2 * ONE_PIXEL);
+
     path_set_end(obj, TO_PIXELS(obj->target->baseX) + 56, y, 0, FIXED(1));
     path_set_speed(obj, FIXED(1.5));
     play_sound(SE_JOJORA_FLOATS, -1);
@@ -55,6 +57,7 @@ void jojora_breath_blow(struct Actor *obj)
     {
         PLAY_LOOP(obj, JOJORA_HOLDS_UP_WAND);
     }
+
     if (--obj->timer <= 0)
     {
         for (slot = SLOT_MARIO; slot <= SLOT_LUIGI; slot++)
@@ -71,6 +74,7 @@ void jojora_breath_blow(struct Actor *obj)
                 child->state = ice_block_grow;
             }
         }
+
         obj->timer = 130;
         obj->state = jojora_breath_end;
     }
@@ -92,7 +96,9 @@ void jojora_breath_end(struct Actor *obj)
         if (luigi->mode.side == SIDE_HERO && luigi->child->state != NULL)
             return;
     }
+
     PLAY(obj, JOJORA_FLOATS_BACK);
+
     for (slot = SLOT_MARIO; slot <= SLOT_LUIGI; slot++)
     {
         struct Actor *hero = &gWorld->slots[slot]->body;
@@ -112,11 +118,13 @@ void jojora_breath_end(struct Actor *obj)
                 {
                     effect_spawn_at(EFFECT_ICE_CHIPPED, BASE_PX(attachment), hero);
                 }
+
                 if (hero->child != NULL)
                     actor_release(hero->child);
             }
         }
     }
+
     obj->state = enemy_go_home_when_there;
 }
 
@@ -133,27 +141,32 @@ void ice_block_grow(struct Actor *obj)
     obj->posZ = obj->part->body.posZ;
     obj->sprite->scaleY += 4;
     scale = obj->sprite->scaleY;
+
     if (obj->sprite->scaleY > (fullScale = FIXED(1)))
     {
         obj->sprite->scaleY = fullScale;
         obj->state = NULL;
         return;
     }
+
     hero = obj->part;
     button = HERO_BUTTON(hero);
     if ((gSys.keys[1].pressed & button) == 0)
         return;
     if ((hero->status & STATUS_NO_TURN) != 0)
         return;
+
     obj->sprite->scaleY = scale - 24;
     if (obj->sprite->scaleY <= 0)
         obj->sprite->scaleY = 2;
+
     effect_spawn_at(EFFECT_ICE_CHIPPED, BASE_PX(obj), obj);
     path_set_end(obj, POS_PX(obj), fullScale);
     obj->part->body.mode.hold = 0;
     PLAY(&obj->part->body, HERO_JUMP);
     obj->part->body.mode.hold = 1;
     obj->part->body.posZ = obj->posZ += PIXELS(2);
+
     obj->state = ice_block_land;
 }
 
@@ -164,9 +177,11 @@ void ice_block_land(struct Actor *obj)
 
     if (height < 0)
         height = 0;
+
     part = obj->part;
     obj->posZ = height;
     part->body.posZ = height;
+
     if (height == 0)
     {
         part->body.mode.hold = 0;
@@ -185,6 +200,7 @@ void jojora_breath_inhale(struct Actor *obj)
         play_sound(SE_INHALE, -1);
         effect_spawn_at(EFFECT_JOJORA_INHALES, BASE_PX(obj), obj);
         obj->timer = 150;
+
         obj->state = jojora_breath_blow;
     }
 }
@@ -198,5 +214,6 @@ u32 jojora_breath(struct Actor *obj)
         if (gWorld->slots[slot]->body.mode.side == SIDE_HERO)
             gWorld->slots[slot]->body.mode.hold = 1;
     }
+
     obj->state = jojora_breath_walk;
 }

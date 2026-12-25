@@ -14,12 +14,13 @@ struct ResultGain
     u32 gainBcd;
     u32 total; /* without the gain */
     u32 totalBcd;
+
     s16 until; /* ResultCount.until for this number */
     s16 start; /* of the count, by the owner's timer */
     s16 frames;
     s16 gain;
     s16 y;
-    u16 x : 12;
+    u16 x     : 12;
     u16 restX : 4;
 };
 
@@ -31,6 +32,7 @@ struct ResultGain
 #define LIMIT_3_DIGITS 0x999
 #define LIMIT_4_DIGITS 0x9999
 #define LIMIT_6_DIGITS 0x999999
+
 /* ResultCount.limit of the ones that do not fit there */
 #define LIMIT_IS_4_DIGITS -2
 #define LIMIT_IS_6_DIGITS -1
@@ -44,7 +46,7 @@ struct ResultCount
     union
     {
         struct ResultGain *gain; /* a node of the sprite nodes' pool */
-        s32 total; /* with the gain, once it has been added */
+        s32 total;               /* with the gain, once it has been added */
     } u;
 
     s16 until; /* bits 0-11: it is drawn in palette 12 until then; bit 12: x is its left edge */

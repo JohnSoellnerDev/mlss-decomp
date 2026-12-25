@@ -9,17 +9,17 @@
 struct ActorStatusArg
 {
     u8 value : 7;
-    u8 keep : 1; /* set by the script: the next attack doesn't clear hitStatus */
+    u8 keep  : 1; /* set by the script: the next attack doesn't clear hitStatus */
 } __attribute__((packed));
 
 /* Actor.mode */
 struct ActorMode
 {
     u8 savedFlip : 1; /* the sprite's flip while a script turns it */
-    u8 side : 2; /* enum ActorSide */
-    u8 hold : 3; /* not 0: the action is to be broken off */
+    u8 side      : 2; /* enum ActorSide */
+    u8 hold      : 3; /* not 0: the action is to be broken off */
     u8 noContact : 1; /* touches nothing (actor_load_touch_box) */
-    u8 hurt : 1; /* was hit in this turn */
+    u8 hurt      : 1; /* was hit in this turn */
 } __attribute__((packed));
 
 /* ActorMode.side of a battler's body */
@@ -33,47 +33,47 @@ enum ActorSide
 
 /* a hero or an enemy that is in play */
 #define MODE_IS_ACTIVE(mode) ((mode).side == SIDE_HERO || (mode).side == SIDE_ENEMY)
-#define ACTOR_ACTIVE(actor) MODE_IS_ACTIVE((actor)->mode)
+#define ACTOR_ACTIVE(actor)  MODE_IS_ACTIVE((actor)->mode)
 
 /* Actor.showFlags */
 struct ActorShowFlags
 {
-    u8 noPopup : 1; /* no number popup for the next hit; */
+    u8 noPopup     : 1; /* no number popup for the next hit; */
     u8 noPopupNext : 1; /* and the value noPopup gets after it */
-    u8 noPose : 1; /* the same for the pose it is hit in */
-    u8 noPoseNext : 1;
-    u8 paused : 1; /* its state does not run (cmd_pause_active) */
-    u8 shadow : 3; /* which of World.shadows is drawn under it */
+    u8 noPose      : 1; /* the same for the pose it is hit in */
+    u8 noPoseNext  : 1;
+    u8 paused      : 1; /* its state does not run (cmd_pause_active) */
+    u8 shadow      : 3; /* which of World.shadows is drawn under it */
 } __attribute__((packed));
 
 /* Actor.flags */
 struct ActorFlags
 {
-    u8 noShadow : 1;
+    u8 noShadow   : 1;
     u8 flatShadow : 1; /* the shadow doesn't shrink with the height */
-    u8 ownDepth : 1; /* the depth of its sprite isn't worked out from its position */
-    u8 attached : 1; /* a part of its owner's object: moved and released with it */
-    u8 taskMoves : 1; /* a task moves it, not battle_actors_step */
-    u8 arrived : 1; /* path_step has reached the end */
-    u8 unused6 : 2;
+    u8 ownDepth   : 1; /* the depth of its sprite isn't worked out from its position */
+    u8 attached   : 1; /* a part of its owner's object: moved and released with it */
+    u8 taskMoves  : 1; /* a task moves it, not battle_actors_step */
+    u8 arrived    : 1; /* path_step has reached the end */
+    u8 unused6    : 2;
 } __attribute__((packed));
 
 /* ActorFlags.arrived until start_motion clears it: the target is absolute, not relative to the position */
 #define absTarget arrived
 
-/* What Actor.ground is for the actors that do not fall (as a union it would not match: the compiler reads other
- * fields again after a store into a union) */
-#define arcBend \
-    ground /* path_step: the second factor of the arc (the first is dhStep); 0 on a straight way */
-#define spinPos ground /* what whirls or circles: how far it is, FULL_SPIN once around */
-#define throwKind ground /* what throws, and at whom: every enemy has its own numbers */
-#define stayHops ground /* up to 0: it still hops in place */
+/* What Actor.ground is for the actors that do not fall (as a union it would not match: the compiler reads
+ * other fields again after a store into a union) */
+/* path_step: the second factor of the arc (the first is dhStep); 0 on a straight way */
+#define arcBend    ground
+#define spinPos    ground /* what whirls or circles: how far it is, FULL_SPIN once around */
+#define throwKind  ground /* what throws, and at whom: every enemy has its own numbers */
+#define stayHops   ground /* up to 0: it still hops in place */
 #define imagesLeft ground /* the afterimages it still leaves behind */
 
 /* What turns slowly counts its angle in 1/0x100 of the units of gSineTable */
-#define FULL_SPIN 0x10000
+#define FULL_SPIN            0x10000
 #define ANGLE_TO_SPIN(angle) ((angle) * 0x100)
-#define SPIN_TO_ANGLE(spin) ((spin) / 256)
+#define SPIN_TO_ANGLE(spin)  ((spin) / 256)
 
 struct Attack;
 struct OamNode;
@@ -363,7 +363,7 @@ union ActorWork
     struct
     {
         s32 changesBro; /* aims at the other bro first */
-        s32 strikes; /* still to come */
+        s32 strikes;    /* still to come */
         s32 unused;
         s32 busy; /* it has touched a bro, or was hit */
     } soulHand;
@@ -385,9 +385,9 @@ union ActorWork
     /* bros attacks: the hero who swings the hammer; button is the one that has to stay held */
     struct
     {
-        s32 wait; /* frames before the next jump */
+        s32 wait;  /* frames before the next jump */
         s32 angle; /* 8.8 degrees */
-        s32 spin; /* added to angle every frame */
+        s32 spin;  /* added to angle every frame */
         s32 button;
     } swing;
 
@@ -426,7 +426,7 @@ union ActorWork
         s32 next; /* World.slots index, -1: none */
         s32 turns;
         s32 tooSoon; /* letting go of the button now makes a bad throw */
-        s32 frames; /* 8.8, until that changes */
+        s32 frames;  /* 8.8, until that changes */
     } queue;
 
     /* a curved path around the hero */
@@ -440,7 +440,7 @@ union ActorWork
 
     struct
     {
-        s32 hero; /* PARTY_* of the hero it attacks */
+        s32 hero;  /* PARTY_* of the hero it attacks */
         s32 shots; /* still to come */
     } beam;
 
@@ -809,14 +809,16 @@ typedef s32 (*ContactHandler)(struct Actor *obj, struct Actor *partner, s32 face
 /* A battle object (0xD0 bytes): positions are 8.8 fixed point, Z is the height. */
 struct Actor
 {
-    struct Actor *next; /* next entry when listed in World.nodes */
+    struct Actor *next;    /* next entry when listed in World.nodes */
     struct DrawNode *node; /* its entry in the draw list */
     struct Sprite *sprite;
+
     /* list of extra sprite parts (each node starts with its next pointer); given back on release */
     struct SpriteNode *nodes;
     s32 posX;
     s32 posY;
     s32 posZ; /* drawn height: baseZ + dh while an arc runs */
+
     /* speed and life of its own point of the list (ACTOR_NODE); most routines use them as counters */
     s16 vx;
     s16 vy;
@@ -824,9 +826,10 @@ struct Actor
     s16 life;
     s16 count;
     u16 swingTurnDue : 12; /* the hero has not turned yet since the bros whirl (swing_bros.c) */
-    u16 : 4;
+    u16              : 4;
     struct ActorPart *part; /* the battler it belongs to; pool objects: actor_spawn's parent */
-    struct Actor *target; /* the battler it attacks; the objects it spawns get the same one */
+    struct Actor *target;   /* the battler it attacks; the objects it spawns get the same one */
+
     /* pool objects: the next object of the same owner, chained from the owner's object */
     struct Actor *child;
 
@@ -844,7 +847,7 @@ struct Actor
 
     s32 baseX;
     s32 baseY;
-    s32 baseZ; /* height the current jump arc started from */
+    s32 baseZ;  /* height the current jump arc started from */
     s8 boxMinX; /* box around the position, in pixels */
     s8 boxMaxX;
     s8 boxMinZ;
@@ -855,46 +858,51 @@ struct Actor
     void (*state)(struct Actor *);
     void (*savedState)(struct Actor *);
     void (*onHit)(struct Actor *); /* its next state when an attack with ATTACK_RUNS_ON_HIT has hit */
+
     /* by enum ContactKind, what the bro touches it with; unless that one takes care of the contact,
      * CONTACT_BODY runs, too (contact_check_hero) */
     ContactHandler handlers[4];
+
     void (*onEnd)(struct Actor *); /* ends what it does: at the end of the turn, or when it is released */
-    const struct Attack *attack; /* the one it is carrying out; its extra objects get it, too */
+    const struct Attack *attack;   /* the one it is carrying out; its extra objects get it, too */
     u16 returnSprite;
     u16 returnAction;
+
     s8 drawGroup;
     s8 drawDepth; /* within the group */
     struct ActorMode mode;
     struct ActorTouchFlags touchFlags;
     struct ActorShowFlags showFlags;
     struct ActorFlags flags;
+
     s16 motionStart; /* start_motion: frames of the move, or 0 to work them out from motionSpeed */
     s16 motionSpeed; /* start_motion: speed when motionStart is 0 */
-    s16 progress; /* how much of motionLeft one frame of motion_step covers */
-    s32 motionLeft; /* time of the move left, 8.8 frames (0: arrived) */
-    s32 targetX; /* where start_motion moves the actor (8.8), or PATH_ENDS */
+    s16 progress;    /* how much of motionLeft one frame of motion_step covers */
+    s32 motionLeft;  /* time of the move left, 8.8 frames (0: arrived) */
+    s32 targetX;     /* where start_motion moves the actor (8.8), or PATH_ENDS */
     s32 targetY;
     s32 targetZ;
+
     u16 baseSpeed; /* what a script starts its moves with */
     s16 arcHeight; /* height of a jump arc set up by path_set_end / path_set_jump_speed */
-    s32 dhStep; /* vertical velocity, added to dh every step */
-    s32 ground; /* where it lands: the height it falls down to (8.8); it has other names, too, see above */
+    s32 dhStep;    /* vertical velocity, added to dh every step */
+    s32 ground;    /* where it lands: the height it falls down to (8.8); it has other names, too, see above */
     union ActorWork work;
     s16 timer; /* frames in the current state; path_step keeps the progress before its last step here */
 
     union
     {
-        s16 dx; /* arc flight: start x, y, z in whole units; else often a speed */
-        s16 count; /* frames in the current state, of those that do not fly */
+        s16 dx;     /* arc flight: start x, y, z in whole units; else often a speed */
+        s16 count;  /* frames in the current state, of those that do not fly */
         u16 timing; /* hero moves: frames or repeats in bits 0-11, TIMING_RESULT above */
     } __attribute__((packed)) u;
 
     s16 dy;
-    s16 dh; /* height offset above baseZ; negative once the arc is falling */
+    s16 dh;                 /* height offset above baseZ; negative once the arc is falling */
     struct Actor *attacker; /* 0xB4: object that last hit this actor */
-    u16 hitEffect; /* the effect that shows the hit; for a bro his sprite for it */
-    u16 damage; /* 0xBA: hit/popup value */
-    s16 popupX; /* where its number popup starts, in pixels */
+    u16 hitEffect;          /* the effect that shows the hit; for a bro his sprite for it */
+    u16 damage;             /* 0xBA: hit/popup value */
+    s16 popupX;             /* where its number popup starts, in pixels */
 
     union
     {
@@ -906,9 +914,10 @@ struct Actor
     u8 popupKind;
     s8 ofsX; /* offset (pixels) of the point others aim at */
     s8 ofsY;
-    s8 ofsZ; /* height of its top above posZ: number popups and markers are raised by it */
+    s8 ofsZ;       /* height of its top above posZ: number popups and markers are raised by it */
     u8 restAction; /* REST_ACTION */
     s8 biasX;
+
     /* the status its next hit inflicts (bits of ActorPart.status, 0: none), and what status_inflict gets with
      * it; actor_spawn copies them from the owner's object */
     u16 hitStatus;
@@ -946,18 +955,18 @@ static inline s16 actor_progress(struct Actor *actor)
     return actor->progress;
 }
 
-#define TIMING_COUNT(actor) ((actor)->u.timing & 0xFFF)
-#define TIMING_RESULT(actor) ((actor)->u.timing >> 12)
+#define TIMING_COUNT(actor)              ((actor)->u.timing & 0xFFF)
+#define TIMING_RESULT(actor)             ((actor)->u.timing >> 12)
 #define SET_TIMING_RESULT(actor, result) ((actor)->u.timing = TIMING_COUNT(actor) | ((result) << 12))
 
 /* The position in whole pixels: the arguments x, y and z of a call */
-#define POS_PX(actor) TO_PIXELS((actor)->posX), TO_PIXELS((actor)->posY), TO_PIXELS((actor)->posZ)
+#define POS_PX(actor)  TO_PIXELS((actor)->posX), TO_PIXELS((actor)->posY), TO_PIXELS((actor)->posZ)
 #define BASE_PX(actor) TO_PIXELS((actor)->baseX), TO_PIXELS((actor)->baseY), TO_PIXELS((actor)->baseZ)
 
 /* The point of it others aim at (ofsX, ofsY, ofsZ), in whole pixels, too */
-#define AIM_X(actor) (TO_PIXELS((actor)->baseX) + (actor)->ofsX)
-#define AIM_Y(actor) (TO_PIXELS((actor)->baseY) + (actor)->ofsY)
-#define AIM_Z(actor) (TO_PIXELS((actor)->baseZ) + (actor)->ofsZ)
+#define AIM_X(actor)  (TO_PIXELS((actor)->baseX) + (actor)->ofsX)
+#define AIM_Y(actor)  (TO_PIXELS((actor)->baseY) + (actor)->ofsY)
+#define AIM_Z(actor)  (TO_PIXELS((actor)->baseZ) + (actor)->ofsZ)
 #define AIM_PX(actor) AIM_X(actor), AIM_Y(actor), AIM_Z(actor)
 
 /* The moves along a path (path_set_end, path_step) keep both ends of an axis, in pixels, in targetX, targetY
@@ -969,23 +978,27 @@ struct PathEnds
 };
 
 #define PATH_ENDS(target) ((struct PathEnds *)&(target))
+
 /* the same as values */
-#define PATH_TO(target) ((target) >> 16)
-#define PATH_FROM(target) ((s16)(target))
+#define PATH_TO(target)        ((target) >> 16)
+#define PATH_FROM(target)      ((s16)(target))
 #define PATH_BETWEEN(from, to) (((to) << 16) | ((from) & 0xFFFF))
+
 /* Actor.progress at the end of a path, and the start of one that takes `frames` frames at normal speed */
 #define PATH_END 0x4000
+
 #define START_PATH(actor, frames)                     \
     {                                                 \
         (actor)->motionStart = DIV(PATH_END, frames); \
         (actor)->progress = 0;                        \
         (actor)->flags.arrived = 0;                   \
     }
+
 /* the way to the target leads left (or straight up or down): its sprite is to be mirrored */
 #define PATH_GOES_LEFT(actor) (PATH_ENDS((actor)->targetX)->from >= PATH_ENDS((actor)->targetX)->to)
 
-/* An actor starts its own list of extra sprite positions: nodes, posX, posY, posZ and the fields up to swingTurnDue
- * are laid out like a struct SpriteNode */
+/* An actor starts its own list of extra sprite positions: nodes, posX, posY, posZ and the fields up to
+ * swingTurnDue are laid out like a struct SpriteNode */
 #define ACTOR_NODE(actor) ((struct SpriteNode *)&(actor)->nodes)
 
 #endif /* GUARD_STRUCT_ACTOR_H */

@@ -44,7 +44,7 @@ enum ClumphSprite
 enum ClumphEffect
 {
     EFFECT_CLUMPH_RAISES_CLUB = 0x1E3D, /* the picture gets dark */
-    EFFECT_CLUMPH_STRIKES = 0x1E47 /* the map shakes */
+    EFFECT_CLUMPH_STRIKES = 0x1E47      /* the map shakes */
 };
 
 /* Pushes a new sprite part, placed at the object's target, onto the front of its part list. */
@@ -80,8 +80,10 @@ static inline void body_push_part(struct Actor *obj)
             child->targetX = child->posX;                                                    \
             child->targetY = child->posY;                                                    \
             child->u.dx = radiusStep;                                                        \
+                                                                                             \
             for (i = 0; i < dust; i++)                                                       \
                 addDust(child);                                                              \
+                                                                                             \
             child->state = dustState;                                                        \
             obj->state = endState;                                                           \
         }                                                                                    \
@@ -100,7 +102,9 @@ void clumph_quake_hit(struct Actor *obj)
     dist = SQRT(dx * dx + dy * (dy * 4));                                          \
     if (dist - 8 < (radius) && (radius) < dist + 8 && (hero)->baseZ < PIXELS(8) && \
         ((hero)->mode.side == SIDE_HERO && !(hero)->mode.hurt))                    \
-        enemy_attack_hit(obj, hero, FACE_UNKNOWN);
+    {                                                                              \
+        enemy_attack_hit(obj, hero, FACE_UNKNOWN);                                 \
+    }
 
 /* Moves the clouds of a quake, which form a half ring of the given number, and ends it when none is on the
  * screen. */
@@ -115,9 +119,11 @@ void clumph_quake_hit(struct Actor *obj)
     s32 dx;                                                                     \
     s32 dy;                                                                     \
     s32 dist;                                                                   \
+                                                                                \
     (obj)->u.dx += (accel);                                                     \
     (obj)->work.circle.radius += (obj)->u.dx;                                   \
     radius = TO_PIXELS((obj)->work.circle.radius);                              \
+                                                                                \
     node = ACTOR_NODE(obj);                                                     \
     prev = node;                                                                \
     visible = 0;                                                                \
@@ -126,15 +132,20 @@ void clumph_quake_hit(struct Actor *obj)
         s32 angle = DIV(i * 96, count) + 80;                                    \
         s32 x = (obj)->targetX + COSINE(angle) * radius;                        \
         s32 y = (obj)->targetY + (SINE(angle) * radius) / 2;                    \
+                                                                                \
         if (PIXELS(battle_map_camera_x(gWorld->battleMap)) - PIXELS(16) < x &&  \
             PIXELS(battle_map_camera_x(gWorld->battleMap)) + PIXELS(256) > x && \
             PIXELS(battle_map_camera_y(gWorld->battleMap)) < y &&               \
             PIXELS(battle_map_camera_y(gWorld->battleMap)) + PIXELS(192) > y)   \
+        {                                                                       \
             visible |= 1;                                                       \
+        }                                                                       \
+                                                                                \
         node->x = x;                                                            \
         node->y = y;                                                            \
         if (y > PIXELS(150))                                                    \
             node->flags.hidden = 1;                                             \
+                                                                                \
         if (node->y <= PIXELS(64))                                              \
         {                                                                       \
             prev->next = NULL;                                                  \
@@ -143,14 +154,17 @@ void clumph_quake_hit(struct Actor *obj)
             break;                                                              \
         }                                                                       \
     }                                                                           \
+                                                                                \
     hero = (obj)->target;                                                       \
     QUAKE_HURT(obj, hero, radius);                                              \
+                                                                                \
     other = other_active_hero(hero->part);                                      \
     if (other != NULL)                                                          \
     {                                                                           \
         hero = &other->body;                                                    \
         QUAKE_HURT(obj, hero, radius);                                          \
     }                                                                           \
+                                                                                \
     if (visible == 0)                                                           \
         actor_release(obj);
 
@@ -235,6 +249,7 @@ void clumph_add_club(struct Actor *obj)
     child->flags.attached = 1;
     child->drawDepth = -1;
     PLAY(obj, CLUMPH_STANDS);
+
     obj->state = NULL;
 }
 
@@ -247,6 +262,7 @@ void clumph_add_club(struct Actor *obj)
             obj->sprite->flags.mode = ANIM_LOOP;                                  \
             obj->child->sprite->flags.mode = ANIM_LOOP;                           \
             obj->timer = frames;                                                  \
+                                                                                  \
             obj->state = nextState;                                               \
         }                                                                         \
     }

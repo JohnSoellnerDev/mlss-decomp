@@ -1,4 +1,5 @@
-/* The water splashes up where somebody has fallen out of the field, and a coin comes out of a pipe for an enemy. */
+/* The water splashes up where somebody has fallen out of the field, and a coin comes out of a pipe for an
+ * enemy. */
 
 #include "mario_bros/splash.h"
 #include "mario_bros/actor_slots.h"
@@ -22,6 +23,7 @@ void mb_splash_spray(struct MbEffect *effect)
     struct MbOam *oam;
 
     memcpy(frames, gSplashFrames, sizeof(frames));
+
     if (!gMb.game->frozen)
     {
         frame++;
@@ -39,6 +41,7 @@ void mb_splash_spray(struct MbEffect *effect)
                         gMb.actors[index]->goesRight = effect->fromRight ^ 1;
                     else
                         gMb.actors[index]->goesRight = gMb.frameCounter & 1;
+
                     if (gMbGameKind == GAME_BATTLE)
                     {
                         if (gMb.actorsOut >= SPLASH_COINS_MAX)
@@ -47,15 +50,20 @@ void mb_splash_spray(struct MbEffect *effect)
                             gMb.actorsOut++;
                     }
                 }
+
                 mb_effect_remove(effect);
                 return;
             }
+
             effect->picture = picture;
         }
+
         effect->frame = frame;
     }
+
     mb_sprite_add_list(gSplashSprites[picture + effect->tile], (effect->x >> 8) - gMb.scroll[1].x,
                        (effect->y >> 8) - gMb.scroll[1].y);
+
     /* Matrix 31, with which the sprites are drawn */
     oam = &gMb.oam[124];
     oam->affineParam = 0x80;

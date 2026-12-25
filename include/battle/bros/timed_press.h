@@ -30,6 +30,7 @@
             body_speed_##percent(a, b, partner);              \
         else                                                  \
             body_speed_100(a, b, partner);                    \
+                                                              \
         bros_dim_background(HIT_DIM_DEPTH, HIT_DIM_FRAMES);   \
     }
 
@@ -53,6 +54,7 @@
             SET_TIMING_RESULT(mover, TIMING_HIT);                                                           \
         }                                                                                                   \
     }
+
 #define PRESS_WINDOW(mover, start, end, presser, key, promptX, promptY, word, wordX, wordY, a, b, partner) \
     PRESS_WINDOW_SHOWN(mover, start, end, presser, key, key, promptX, promptY, word, wordX, wordY, a, b,   \
                        partner)
@@ -71,6 +73,7 @@
                 body_speed_reset(a, b, partner);                                             \
                 bros_undim_background();                                                     \
             }                                                                                \
+                                                                                             \
             SET_TIMING_RESULT(mover, TIMING_HIT);                                            \
         }                                                                                    \
     }
@@ -115,16 +118,19 @@
     if (step_in_window(mover, start, end))                                                        \
     {                                                                                             \
         SHOW_ADVANCE_PROMPT(mario, hintX, hintY);                                                 \
+                                                                                                  \
         if (gSys.keys[1].pressed & A_BUTTON)                                                      \
         {                                                                                         \
             battle_word_show(WORD_ADVANCE, mario, wordX, wordY);                                  \
             hero_hide_button(mario);                                                              \
             press_mark_a_done();                                                                  \
+                                                                                                  \
             if (!press_others_open(A_BUTTON))                                                     \
             {                                                                                     \
                 body_speed_reset(mario, luigi, target);                                           \
                 bros_undim_background();                                                          \
             }                                                                                     \
+                                                                                                  \
             SET_TIMING_RESULT(mover, TIMING_HIT);                                                 \
         }                                                                                         \
     }
@@ -178,6 +184,7 @@
                 enter_state(self, good);                                   \
                 return;                                                    \
             }                                                              \
+                                                                           \
             if (result == TIMING_ADVANCED)                                 \
             {                                                              \
                 SET_TIMING_RESULT(mover, TIMING_PENDING);                  \
@@ -201,6 +208,7 @@
     else if (actor_progress(mover) <= (end) && (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON))) \
     {                                                                                          \
         press_mark_b_done();                                                                   \
+                                                                                               \
         if (!press_a_open())                                                                   \
         {                                                                                      \
             SET_TIMING_RESULT(mover, TIMING_MISSED);                                           \
@@ -303,21 +311,26 @@
                 hit = (hits) | HIT_STEP(weakStep);                                                        \
                 SET_HIT_STATUS(hero, 0, FIXED(1));                                                        \
             }                                                                                             \
+                                                                                                          \
             contact = bro_attack_hit(hero, target, 0, 0, hit);                                            \
             (hero)->count++;                                                                              \
+                                                                                                          \
             if (!(hit & HIT_PIERCES) && contact == 1)                                                     \
             {                                                                                             \
                 hero_start_return(hero);                                                                  \
                 return;                                                                                   \
             }                                                                                             \
+                                                                                                          \
             if (result > TIMING_MISSED)                                                                   \
                 effect_spawn_at(goodEffect, POS_PX(hero), target);                                        \
             else                                                                                          \
                 effect_spawn_at(weakEffect, weakPos, target);                                             \
+                                                                                                          \
             SET_TIMING_RESULT(hero, TIMING_PENDING);                                                      \
             (hero)->flags.arrived = 1;                                                                    \
         }                                                                                                 \
     }
+
 #define PRESS_HIT(hero, start, end, target, hits, weakStep, goodStep, weakEffect, goodEffect) \
     PRESS_HIT_AT(hero, start, end, target, hits, weakStep, goodStep, weakEffect, POS_PX(hero), goodEffect)
 
@@ -372,7 +385,9 @@
             mario->dh = first[TIMING_COUNT(mario)][1];           \
         }                                                        \
         else                                                     \
+        {                                                        \
             PICK_RANDOM_WINDOW(mario, startField, range)         \
+        }                                                        \
     }
 
 #endif /* GUARD_BATTLE_BROS_TIMED_PRESS_H */

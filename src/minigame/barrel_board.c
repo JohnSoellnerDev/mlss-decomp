@@ -17,6 +17,10 @@
 
 extern const s16 gBarrelLabelRows[];
 
+/* ==========================================================================
+ * The clock
+ * ========================================================================== */
+
 static inline void draw_hud_digit(s32 digit, s32 x, s32 y)
 {
     u16 *src = HUD_MAP + digit;
@@ -39,6 +43,7 @@ static inline void draw_hud_number(s32 value, s32 x, s32 y)
         value -= 100;
         digit++;
     }
+
     draw_hud_digit(digit, x, y);
     digit = 0;
     while (value > 9)
@@ -46,6 +51,7 @@ static inline void draw_hud_number(s32 value, s32 x, s32 y)
         value -= 10;
         digit++;
     }
+
     draw_hud_digit(digit, x + 1, y);
     draw_hud_digit(value, x + 2, y);
 }
@@ -78,6 +84,10 @@ void barrel_clock_hide(struct BarrelClock *clock)
     copy_map_tiles_4x2(HUD_MAP, 6, 0, 25, 2);
 }
 
+/* ==========================================================================
+ * Filling and emptying the board
+ * ========================================================================== */
+
 /* Makes the board: empty and locked, with Bink at its right. */
 struct BarrelBoard *barrel_board_init(struct BarrelBoard *board, struct MiniObjList *list)
 {
@@ -92,24 +102,30 @@ struct BarrelBoard *barrel_board_init(struct BarrelBoard *board, struct MiniObjL
     board->bink->depth = 256;
     board->cheeringBink =
         mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagBarrelView, 0), BARREL_OBJ_CHEERING_BINK);
+
     mini_obj_list_append(list, board->cheeringBink);
     mini_obj_create_sprite(board->cheeringBink, 4, SPRITE_BARREL_GAME, 0, BARREL_ANIM_BINK_CHEER, 3);
     mini_obj_set_pos(board->cheeringBink, PIXELS(250), 0, CELLS(9));
+
     for (i = 0; i < BARREL_BOARD_SIZE; i++)
     {
         for (j = 0; j < BARREL_BOARD_SIZE; j++)
             board->pieces[i][j] = NULL;
     }
+
     for (i = 0; i < BARREL_BOARD_SIZE; i++)
         board->timers[BARREL_ROWS][i] = 0;
+
     for (i = 0; i < BARREL_BOARD_SIZE; i++)
         board->timers[BARREL_COLUMNS][i] = 0;
+
     board->flags = BARREL_BOARD_LOCKED;
     board->bestScore = 0;
     board->score = 0;
     board->linesCleared = 0;
     board->linesDealt = 0;
     board->soundOn = 0;
+
     return board;
 }
 
@@ -140,8 +156,8 @@ static inline s32 board_level(struct BarrelBoard *board)
     return 2;
 }
 
-/* Fills the board from a table, with `shuffle` in random order. With throwIn Bink then throws the pieces in one
- * by one, otherwise only the values for the next pieces change. */
+/* Fills the board from a table, with `shuffle` in random order. With throwIn Bink then throws the pieces in
+ * one by one, otherwise only the values for the next pieces change. */
 void barrel_board_deal(struct BarrelBoard *board, const u8 *src, u8 shuffle, u8 throwIn)
 {
     struct BarrelDraw cells[BARREL_CELLS];
@@ -157,6 +173,7 @@ void barrel_board_deal(struct BarrelBoard *board, const u8 *src, u8 shuffle, u8 
         DEAL_ROW(board) = 0;
         DEAL_COLUMN(board) = 0;
     }
+
     for (i = 0; i < BARREL_BOARD_SIZE; i++)
     {
         for (j = 0; j < BARREL_BOARD_SIZE; j++)
@@ -165,10 +182,12 @@ void barrel_board_deal(struct BarrelBoard *board, const u8 *src, u8 shuffle, u8 
             cells[i * BARREL_BOARD_SIZE + j].key = rand_between(0, 60000);
         }
     }
+
     if (shuffle)
     {
         SHUFFLE_DRAWS(cells, BARREL_CELLS, i, j, swap);
     }
+
     for (i = 0; i < BARREL_BOARD_SIZE; i++)
     {
         for (j = 0; j < BARREL_BOARD_SIZE; j++)
@@ -184,21 +203,25 @@ void barrel_board_empty(struct BarrelBoard *board)
 
     board->flags |= BARREL_BOARD_EMPTYING;
     board->flags &= ~(BARREL_BOARD_MOVING | BARREL_BOARD_NEW_BEST);
+
     for (row = 0; row < BARREL_BOARD_SIZE; row++)
     {
         for (col = 0; col < BARREL_BOARD_SIZE; col++)
         {
             if (board->pieces[row][col] != NULL)
+            {
                 mini_obj_move_to(board->pieces[row][col], BARREL_X(col), 0, BARREL_BELOW_SCREEN_Y,
                                  (BARREL_BOARD_SIZE - row) * 16, MOVE_STEADY);
+            }
         }
     }
+
     DEAL_TIME(board) = 1;
 }
 
 /*
- * Deals new barrels to one row: the six values of the level (the hard ones take turns: linesDealt), shuffled by
- * sorting them by random keys.
+ * Deals new barrels to one row: the six values of the level (the hard ones take turns: linesDealt), shuffled
+ * by sorting them by random keys.
  */
 void barrel_board_refill_row(struct BarrelBoard *board, s32 row)
 {
@@ -210,23 +233,29 @@ void barrel_board_refill_row(struct BarrelBoard *board, s32 row)
     for (i = 0; i < BARREL_BOARD_SIZE; i++)
     {
         cells[i].key = rand_between(0, 60000);
+
         switch (board_level(board))
         {
         case 0:
             cells[i].value = gBarrelRefillEasy[i];
             break;
+
         case 1:
             cells[i].value = gBarrelRefillMedium[i];
             break;
+
         case 2:
             j = (board->linesDealt + i) & 7;
             cells[i].value = gBarrelRefillHard[j];
             break;
         }
     }
+
     SHUFFLE_DRAWS(cells, BARREL_BOARD_SIZE, i, j, swap);
+
     for (i = 0; i < BARREL_BOARD_SIZE; i++)
         board->values[row][i] = cells[i].value;
+
     board->linesDealt++;
 }
 
@@ -241,23 +270,29 @@ void barrel_board_refill_column(struct BarrelBoard *board, s32 col)
     for (i = 0; i < BARREL_BOARD_SIZE; i++)
     {
         cells[i].key = rand_between(0, 60000);
+
         switch (board_level(board))
         {
         case 0:
             cells[i].value = gBarrelRefillEasy[i];
             break;
+
         case 1:
             cells[i].value = gBarrelRefillMedium[i];
             break;
+
         case 2:
             j = (board->linesDealt + i) & 7;
             cells[i].value = gBarrelRefillHard[j];
             break;
         }
     }
+
     SHUFFLE_DRAWS(cells, BARREL_BOARD_SIZE, i, j, swap);
+
     for (i = 0; i < BARREL_BOARD_SIZE; i++)
         board->values[i][col] = cells[i].value;
+
     board->linesDealt++;
 }
 
@@ -309,6 +344,7 @@ static inline void barrel_set_color(struct MiniObj *piece, u8 value)
             piece->kind = BARREL_OBJ_COLOR5;
             break;
         }
+
         sprite_set_anim(piece->sprite, value - 1, 0, 0, 0);
     }
 }
@@ -356,6 +392,7 @@ void barrel_board_step(struct BarrelBoard *board, struct MiniObjList *list)
     rowsCleared = 0;
     colsCleared = 0;
     lines = 0;
+
     for (row = 0; row < BARREL_BOARD_SIZE; row++)
     {
         for (col = 0; col < BARREL_BOARD_SIZE; col++)
@@ -385,6 +422,7 @@ void barrel_board_step(struct BarrelBoard *board, struct MiniObjList *list)
                 }
             }
         }
+
         if (count == 0)
         {
             DEAL_TIME(board) = 0;
@@ -412,6 +450,7 @@ void barrel_board_step(struct BarrelBoard *board, struct MiniObjList *list)
                 board->pieces[row][col] = child;
                 bink_throws(board);
             }
+
             if (++DEAL_COLUMN(board) >= BARREL_BOARD_SIZE)
             {
                 play_sound(SE_BARREL_THROW, -1);
@@ -420,6 +459,7 @@ void barrel_board_step(struct BarrelBoard *board, struct MiniObjList *list)
                 DEAL_COLUMN(board) = 0;
             }
         }
+
         count = 0;
         for (row = 0; row < BARREL_BOARD_SIZE; row++)
         {
@@ -439,6 +479,7 @@ void barrel_board_step(struct BarrelBoard *board, struct MiniObjList *list)
                 }
             }
         }
+
         if (DEAL_ROW(board) >= BARREL_BOARD_SIZE && count == 0)
         {
             board->flags &= ~BARREL_BOARD_DEALING;
@@ -455,6 +496,7 @@ void barrel_board_step(struct BarrelBoard *board, struct MiniObjList *list)
             {
                 if (board->timers[BARREL_ROWS][row] == 0)
                     continue;
+
                 for (col = 0; col < BARREL_BOARD_SIZE; col++)
                 {
                     piece = board->pieces[row][col];
@@ -464,6 +506,7 @@ void barrel_board_step(struct BarrelBoard *board, struct MiniObjList *list)
                         {
                         case BARREL_UNDER_WAY:
                             barrel_set_color(piece, board->values[row][col]);
+
                             piece->sprite->priority.prio0 = 2;
                             mini_obj_set_pos(piece, BINK_THROW_X, 0, BINK_THROW_Y);
                             THROW_BARREL(piece, 0, row);
@@ -471,6 +514,7 @@ void barrel_board_step(struct BarrelBoard *board, struct MiniObjList *list)
                             piece->frame = BARREL_THROWN_IN;
                             result = 1;
                             break;
+
                         case BARREL_THROWN_IN:
                             piece->sprite->priority.prio0 = 3;
                             mini_obj_move_to(piece, BARREL_X(col), 0, BARREL_Y(row), col * 16, MOVE_STEADY);
@@ -479,10 +523,12 @@ void barrel_board_step(struct BarrelBoard *board, struct MiniObjList *list)
                         }
                     }
                 }
+
                 if (--board->timers[BARREL_ROWS][row] == 0)
                     result = 2;
                 grid_draw_cells(8, row * 2 + 5, 6, 1, (board->timers[BARREL_ROWS][row] >> 2) % 6 * 2);
             }
+
             if (result == 1)
             {
                 play_sound(SE_BARREL_THROW, -1);
@@ -506,6 +552,7 @@ void barrel_board_step(struct BarrelBoard *board, struct MiniObjList *list)
             {
                 if (board->timers[BARREL_COLUMNS][col] == 0)
                     continue;
+
                 for (row = 0; row < BARREL_BOARD_SIZE; row++)
                 {
                     piece = board->pieces[row][col];
@@ -522,6 +569,7 @@ void barrel_board_step(struct BarrelBoard *board, struct MiniObjList *list)
                             piece->frame = BARREL_THROWN_IN;
                             result = 1;
                             break;
+
                         case BARREL_THROWN_IN:
                             piece->sprite->priority.prio0 = 3;
                             mini_obj_move_to(piece, BARREL_X(col), 0, BARREL_Y(row), row * 16, MOVE_STEADY);
@@ -530,10 +578,12 @@ void barrel_board_step(struct BarrelBoard *board, struct MiniObjList *list)
                         }
                     }
                 }
+
                 if (--board->timers[BARREL_COLUMNS][col] == 0)
                     result = 2;
                 grid_draw_cells(col * 2 + 8, 5, 1, 6, (board->timers[BARREL_COLUMNS][col] >> 2) % 6 * 2);
             }
+
             if (result == 1)
             {
                 play_sound(SE_BARREL_THROW, -1);
@@ -586,6 +636,7 @@ void barrel_board_step(struct BarrelBoard *board, struct MiniObjList *list)
         {
             if (board->pieces[row][0] == NULL)
                 continue;
+
             kind = board->pieces[row][0]->kind;
             for (count = 1; count < BARREL_BOARD_SIZE;)
             {
@@ -594,6 +645,7 @@ void barrel_board_step(struct BarrelBoard *board, struct MiniObjList *list)
                 else
                     break;
             }
+
             if (count == BARREL_BOARD_SIZE)
             {
                 for (col = 0; col < BARREL_BOARD_SIZE; col++)
@@ -604,21 +656,25 @@ void barrel_board_step(struct BarrelBoard *board, struct MiniObjList *list)
                                      (BARREL_BOARD_SIZE - col) * 16, MOVE_STEADY);
                     board->pieces[row][col]->frame = BARREL_UNDER_WAY;
                 }
+
                 board->timers[BARREL_ROWS][row] = 130;
                 board->flags |= BARREL_BOARD_CLEARING | BARREL_BOARD_ROW;
                 lines++;
                 rowsCleared++;
+
                 if (!(board->flags & BARREL_BOARD_NO_REFILL))
                     barrel_board_refill_row(board, row);
             }
         }
     }
+
     if (!barrel_board_is_moving(board))
     {
         for (col = 0; col < BARREL_BOARD_SIZE; col++)
         {
             if (board->pieces[0][col] == NULL)
                 continue;
+
             kind = board->pieces[0][col]->kind;
             for (count = 1; count < BARREL_BOARD_SIZE;)
             {
@@ -627,6 +683,7 @@ void barrel_board_step(struct BarrelBoard *board, struct MiniObjList *list)
                 else
                     break;
             }
+
             if (count == BARREL_BOARD_SIZE)
             {
                 for (row = 0; row < BARREL_BOARD_SIZE; row++)
@@ -637,10 +694,12 @@ void barrel_board_step(struct BarrelBoard *board, struct MiniObjList *list)
                                      (BARREL_BOARD_SIZE - row) * 16, MOVE_STEADY);
                     board->pieces[row][col]->frame = BARREL_UNDER_WAY;
                 }
+
                 board->timers[BARREL_COLUMNS][col] = 130;
                 board->flags |= BARREL_BOARD_CLEARING | BARREL_BOARD_COLUMN;
                 lines++;
                 colsCleared++;
+
                 if (!(board->flags & BARREL_BOARD_NO_REFILL))
                     barrel_board_refill_column(board, col);
             }
@@ -651,28 +710,35 @@ void barrel_board_step(struct BarrelBoard *board, struct MiniObjList *list)
     {
     case 0:
         break;
+
     case 1:
         board->score += 1;
         break;
+
     case 2:
         board->score += 4;
         break;
+
     case 3:
         if (board->flags & BARREL_BOARD_SCORE_SHOWN)
             mini_obj_start_script(board->cheeringBink, gBarrelThreeLinesScript);
         board->score += 8;
         break;
+
     case 4:
         if (board->flags & BARREL_BOARD_SCORE_SHOWN)
             mini_obj_start_script(board->cheeringBink, gBarrelFourLinesScript);
         board->score += 16;
         break;
     }
+
     if (rowsCleared != 0)
         play_sound(SE_BARREL_ROW_CLEARED, -1);
     else if (colsCleared != 0)
         play_sound(SE_BARREL_COLUMN_CLEARED, -1);
+
     board->linesCleared += lines;
+
     if (board->flags & BARREL_BOARD_SCORE_SHOWN)
     {
         if (board->score > board->bestScore)
@@ -680,10 +746,16 @@ void barrel_board_step(struct BarrelBoard *board, struct MiniObjList *list)
             board->bestScore = board->score;
             board->flags |= BARREL_BOARD_NEW_BEST;
         }
+
         barrel_board_draw_scores(board);
     }
+
     mini_obj_run_script(board->cheeringBink);
 }
+
+/* ==========================================================================
+ * Sliding rows and columns
+ * ========================================================================== */
 
 extern const u8 gHeapTagBarrelRowMark[];
 extern const u8 gHeapTagBarrelColumnMark[];
@@ -711,6 +783,7 @@ void barrel_board_slide_left(struct BarrelBoard *board, s32 row)
             moved++;
         }
     }
+
     if (moved != 0)
     {
         barrel_board_start_sound(board);
@@ -743,6 +816,7 @@ void barrel_board_slide_right(struct BarrelBoard *board, s32 row)
             moved++;
         }
     }
+
     if (moved != 0)
     {
         barrel_board_start_sound(board);
@@ -775,6 +849,7 @@ void barrel_board_slide_up(struct BarrelBoard *board, s32 col)
             moved++;
         }
     }
+
     if (moved != 0)
     {
         barrel_board_start_sound(board);
@@ -807,6 +882,7 @@ void barrel_board_slide_down(struct BarrelBoard *board, s32 col)
             moved++;
         }
     }
+
     if (moved != 0)
     {
         barrel_board_start_sound(board);
@@ -821,6 +897,10 @@ void barrel_board_slide_down(struct BarrelBoard *board, s32 col)
     }
 }
 
+/* ==========================================================================
+ * The scores
+ * ========================================================================== */
+
 /* Draws the score (upper) and the best score (lower) on the HUD map, three digits each. */
 void barrel_board_draw_scores(struct BarrelBoard *board)
 {
@@ -833,6 +913,7 @@ void barrel_board_draw_scores(struct BarrelBoard *board)
 void barrel_board_show_scores(struct BarrelBoard *board)
 {
     board->flags |= BARREL_BOARD_SCORE_SHOWN;
+
     switch (gSys.lang)
     {
     case LANG_GERMAN:
@@ -841,12 +922,14 @@ void barrel_board_show_scores(struct BarrelBoard *board)
         copy_map_tiles_4x2(HUD_MAP, 12, gBarrelLabelRows[gSys.lang], 0, 3);
         copy_map_tiles_4x2(HUD_MAP, 8, gBarrelLabelRows[gSys.lang], 0, 13);
         break;
+
     default:
         copy_map_tiles_4x2(HUD_MAP, 12, gBarrelLabelRows[gSys.lang], 0, 3);
         copy_map_tiles_4x2(HUD_MAP, 8, gBarrelLabelRows[gSys.lang], 0, 11);
         copy_map_tiles_4x2(HUD_MAP, 12, gBarrelLabelRows[gSys.lang], 0, 13);
         break;
     }
+
     barrel_board_draw_scores(board);
 }
 
@@ -860,6 +943,10 @@ void barrel_board_hide_scores(struct BarrelBoard *board)
     copy_map_tiles_4x2(HUD_MAP, 6, 0, 2, 5);
     copy_map_tiles_4x2(HUD_MAP, 6, 0, 2, 15);
 }
+
+/* ==========================================================================
+ * Mario and Luigi
+ * ========================================================================== */
 
 /* These gates are closed while a brother pushes his line. */
 #define BARREL_GATE_MARIO 1
@@ -890,6 +977,7 @@ void barrel_mario_step(struct BarrelBro *bro, struct BarrelBoard *board)
         if ((gSys.keys[0].held & A_BUTTON) && bro_may_slide(bro))
         {
             bro->base.frame = MINI_BRO_DOWN;
+
             if (!board_is_moving(board))
             {
                 if (gSys.keys[0].pressed & DPAD_UP)
@@ -930,6 +1018,7 @@ void barrel_mario_step(struct BarrelBro *bro, struct BarrelBoard *board)
             }
         }
     }
+
     mini_obj_update_frame(&bro->base);
 }
 
@@ -946,6 +1035,7 @@ void barrel_luigi_step(struct BarrelBro *bro, struct BarrelBoard *board)
         if ((gSys.keys[0].held & A_BUTTON) && bro_may_slide(bro))
         {
             bro->base.frame = MINI_BRO_RIGHT;
+
             if (!board_is_moving(board))
             {
                 if (gSys.keys[0].pressed & DPAD_LEFT)
@@ -986,8 +1076,13 @@ void barrel_luigi_step(struct BarrelBro *bro, struct BarrelBoard *board)
             }
         }
     }
+
     mini_obj_update_frame(&bro->base);
 }
+
+/* ==========================================================================
+ * The marks of the cursors
+ * ========================================================================== */
 
 /* Makes the two bars that mark the cursors' row and column, hidden at first. */
 struct BarrelMarks *barrel_marks_init(struct BarrelMarks *marks, struct MiniObjList *list)
@@ -1021,10 +1116,12 @@ struct BarrelMarks *barrel_marks_init(struct BarrelMarks *marks, struct MiniObjL
 void barrel_marks_step(struct BarrelMarks *marks, struct BarrelBoard *board, u32 x, u32 y)
 {
     mini_obj_keep_frame(&marks->base);
+
     if ((gSys.keys[0].held & A_BUTTON) && !(board->flags & BARREL_BOARD_LOCKED))
         marks->base.anim = MARKS_PRESSED;
     else
         marks->base.anim = MARKS_IDLE;
+
     if (marks->base.prevAnim != marks->base.anim)
     {
         switch (marks->base.anim)
@@ -1035,12 +1132,14 @@ void barrel_marks_step(struct BarrelMarks *marks, struct BarrelBoard *board, u32
             marks->row->sprite->flags.mode = ANIM_LOOP;
             marks->column->sprite->flags.mode = ANIM_LOOP;
             break;
+
         case MARKS_IDLE:
             marks->row->sprite->flags.mode = ANIM_HOLD_LAST;
             marks->column->sprite->flags.mode = ANIM_HOLD_LAST;
             break;
         }
     }
+
     marks->column->pos.x = x;
     marks->row->pos.z = y - PIXELS(5);
 }

@@ -65,6 +65,7 @@ void dry_bones_toss_head_release(struct Actor *obj)
         child->target = obj->target;
         THROW_AND_RETURN(child, obj->work.toss.speed);
         play_sound(SE_THROW_RELEASE, -1);
+
         PLAY(obj, DRY_BONES_HEADLESS);
         obj->attack = NULL;
         obj->state = NULL;
@@ -89,6 +90,7 @@ s32 thrown_head_hit_by_jump(struct Actor *target, struct Actor *attacker, s32 fa
         thrown_head_stop(target);
         target->timer = 8;
     }
+
     return contact;
 }
 
@@ -104,6 +106,7 @@ s32 thrown_head_hit_by_hammer(struct Actor *obj, struct Actor *other, s32 face)
         thrown_head_stop(obj);
         obj->timer = 8;
     }
+
     return contact;
 }
 
@@ -131,6 +134,7 @@ void thrown_head_return(struct Actor *obj)
 
     *fallSpeed = (obj->dy - obj->baseZ) / 8 + *fallSpeed;
     obj->posZ += (s16)*fallSpeed;
+
     if (obj->motionLeft == 0)
     {
         DRY_BONES_CATCH_HEAD(obj, DRY_BONES_CATCHES_HEAD, dry_bones_toss_head_end);

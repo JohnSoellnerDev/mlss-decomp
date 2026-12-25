@@ -18,8 +18,8 @@
 #include "struct/sprite.h"
 #include "system/sound.h"
 
-/* The Chuckolator has four forms, each with a sprite of its own and other actions: with a sword and a shield, a gun
- * and the shield, the sword and the gun, and at last without arms. */
+/* The Chuckolator has four forms, each with a sprite of its own and other actions: with a sword and a shield,
+ * a gun and the shield, the sword and the gun, and at last without arms. */
 enum ChuckolatorAction
 {
     /* all forms */
@@ -75,6 +75,7 @@ enum ChuckolatorEffect
     EFFECT_CHUCKOLATOR_WAVE_BREAKS = 0xD82,
     EFFECT_CHUCKOLATOR_FIRES_AT_MARIO = 0xD92,
     EFFECT_CHUCKOLATOR_FIRES_AT_LUIGI = 0xD9A,
+
     /* dust */
     EFFECT_CHUCKOLATOR_STEP = 0xDB2,
     EFFECT_CHUCKOLATOR_STEP_BACK = 0xDBB
@@ -105,6 +106,7 @@ void chuckolator_wave_release(struct Actor *obj)
     {
         PLAY(obj, CHUCKOLATOR_STRIKES);
         effect_spawn_at(EFFECT_CHUCKOLATOR_STRIKES, BASE_PX(obj), obj);
+
         child = actor_spawn(obj->part, SPRITE_CHUCKOLATOR_WAVE, TO_PIXELS(obj->baseX) - 17,
                             TO_PIXELS(obj->baseY) + 2, TO_PIXELS(obj->baseZ), obj->sprite->oam.flipX, 1);
         obj->child = child;
@@ -118,6 +120,7 @@ void chuckolator_wave_release(struct Actor *obj)
         child->drawGroup = obj->drawGroup;
         child->state = chuckolator_wave_roll;
         play_sound(SE_GROUND_WAVE, -1);
+
         obj->state = chuckolator_wave_end;
     }
 }
@@ -140,6 +143,7 @@ void chuckolator_wave_walk_home(struct Actor *obj)
         effect_spawn_at(EFFECT_CHUCKOLATOR_STEP, BASE_PX(obj), obj);
         obj->timer = 10;
     }
+
     if (obj->motionLeft == 0)
     {
         PLAY(obj, CHUCKOLATOR_STANDS);
@@ -154,6 +158,7 @@ void chuckolator_wave_walk_home(struct Actor *obj)
             share_attack(child, obj);
             child->targetX = obj->baseX;
             child->drawGroup = obj->drawGroup;
+
             child->state = chuckolator_wave_roll_home;
             obj->state = chuckolator_wave_wait_home;
         }
@@ -183,15 +188,22 @@ void chuckolator_shoot_fire(struct Actor *obj)
             PLAY(obj, obj->work.turn.action + SHOOT_FIRES_AT_LUIGI);
             effect_spawn_at(EFFECT_CHUCKOLATOR_FIRES_AT_LUIGI, BASE_PX(obj), obj);
         }
+
         obj->state = chuckolator_shoot_end;
+
         if (obj->work.turn.side == PARTY_MARIO)
+        {
             child =
                 actor_spawn(obj->part, SPRITE_CHUCKOLATOR_SHOT_AT_MARIO, TO_PIXELS(obj->baseX) - 64,
                             TO_PIXELS(obj->baseY) + 2, TO_PIXELS(obj->baseZ) + 48, obj->sprite->oam.flipX, 1);
+        }
         else
+        {
             child =
                 actor_spawn(obj->part, SPRITE_CHUCKOLATOR_SHOT_AT_LUIGI, TO_PIXELS(obj->baseX) - 60,
                             TO_PIXELS(obj->baseY) + 2, TO_PIXELS(obj->baseZ) + 29, obj->sprite->oam.flipX, 1);
+        }
+
         obj->child = child;
         child->showFlags.shadow = 2;
         child->touchFlags.hitOnce = obj->touchFlags.hitOnce;
@@ -202,6 +214,7 @@ void chuckolator_shoot_fire(struct Actor *obj)
         contact_list_add_enemy(child);
         child->handlers[CONTACT_BODY] = chuckolator_shot_touch;
         child->handlers[CONTACT_JUMP] = chuckolator_shot_hit_by_jump;
+
         MOVE_TO(child, obj->target->part->homeX, obj->target->part->homeY, obj->baseZ, FIXED(3));
         child->state = chuckolator_shot_pass;
         pastY = obj->target->part->homeY - child->baseY;
@@ -221,6 +234,7 @@ void chuckolator_charge_approach(struct Actor *obj)
         MOVE_TO(obj, obj->target->part->homeX + PIXELS(64), obj->target->part->homeY, obj->baseZ, FIXED(1));
         obj->timer = 10;
         play_sound(SE_ENEMY_CHARGE, -1);
+
         obj->state = chuckolator_charge_walk;
     }
 }
@@ -278,10 +292,12 @@ s32 chuckolator_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face
 
     if (contact != CONTACT_PARRIED)
         return contact;
+
     PLAY(obj, CHUCKOLATOR_IS_HIT);
     obj->timer = 20;
     obj->motionLeft = 0;
     obj->state = chuckolator_charge_go_home;
+
     return CONTACT_PARRIED;
 }
 
@@ -291,6 +307,7 @@ s32 chuckolator_charge_touch(struct Actor *obj, struct Actor *partner, s32 face)
     PLAY(obj, CHUCKOLATOR_BARE_WALKS_HOME);
     MOVE_TO(obj, obj->part->homeX, obj->part->homeY, obj->baseZ, FIXED(4));
     obj->timer = 10;
+
     obj->state = chuckolator_charge_walk_home;
     return 0;
 }
@@ -311,6 +328,7 @@ s32 chuckolator_shot_hit_by_jump(struct Actor *obj, struct Actor *other, s32 fac
 
     if (result != CONTACT_PARRIED)
         return result;
+
     actor_release(obj);
     return CONTACT_PARRIED;
 }
@@ -347,9 +365,11 @@ s32 chuckolator_wave_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32
 
     if (contact != CONTACT_PARRIED)
         return contact;
+
     effect_spawn_at(EFFECT_CHUCKOLATOR_WAVE_BREAKS, BASE_PX(obj), obj);
     actor_release(obj);
     sound_stop_song(SE_GROUND_WAVE);
+
     return CONTACT_PARRIED;
 }
 
@@ -393,6 +413,7 @@ void chuckolator_wave_walk_on(struct Actor *obj)
         effect_spawn_at(EFFECT_CHUCKOLATOR_STEP, BASE_PX(obj), obj);
         obj->timer = 10;
     }
+
     if (obj->motionLeft == 0)
     {
         PLAY(obj, CHUCKOLATOR_RAISES_SWORD);
@@ -406,14 +427,15 @@ u32 chuckolator_charge(struct Actor *obj)
     return 1;
 }
 
-/* The argument says what it holds besides the gun: 0 the shield, 1 the sword. turn.side is the hero it shoots at,
- * turn.action the first of the seven actions of the shot. */
+/* The argument says what it holds besides the gun: 0 the shield, 1 the sword. turn.side is the hero it shoots
+ * at, turn.action the first of the seven actions of the shot. */
 u32 chuckolator_shoot(struct Actor *obj)
 {
     if (obj->work.turn.time == 0)
         obj->work.turn.action = CHUCKOLATOR_SHOOTS_WITH_SHIELD;
     else
         obj->work.turn.action = CHUCKOLATOR_SHOOTS_WITH_SWORD;
+
     SET_ATTACKED_HERO(obj->work.turn.side, obj);
     obj->state = chuckolator_shoot_start;
     return 1;
@@ -468,6 +490,7 @@ void chuckolator_shoot_raise(struct Actor *obj)
             PLAY(obj, obj->work.turn.action + SHOOT_RAISES_GUN_AT_MARIO);
         else
             PLAY(obj, obj->work.turn.action + SHOOT_RAISES_GUN_AT_LUIGI);
+
         obj->state = chuckolator_shoot_aim;
     }
 }

@@ -16,8 +16,10 @@
 #include "text/get_font.h"
 
 extern u8 gShadowShapeTiles[];
+
 /* RAM copy of tile_rect_fill, copied by tile_shape_routines_load */
 extern void *gTileRectFill;
+
 /* RAM copy of tile_shape_routines */
 extern void *gTileShapeRoutines;
 extern s8 gObjPaletteOwners[];
@@ -40,8 +42,8 @@ static inline void palette_brighten(u16 *to, u16 *from)
     for (n = 0; n < 8; n++)
     {
         u32 c = *src;
-        int carry = ((((c & add) << 1) + ((c ^ add) & TWICE(RGB(30, 30, 30)))) & 0x84208420) >>
-                    5; /* the bit above each channel */
+        /* the bit above each channel */
+        int carry = ((((c & add) << 1) + ((c ^ add) & TWICE(RGB(30, 30, 30)))) & 0x84208420) >> 5;
 
         carry = (carry + fix) ^ fix;
         c += add;
@@ -77,12 +79,14 @@ void place_layer_tile(s32 x, s32 y, s32 z, u32 layer, u32 slot)
     scrollY = BG_SCROLL_BUF(layer)[1] + 4;
     row = (y + scrollY) / 8;
     idx = col & 31;
+
     if (bgcnt & BGCNT_TXT512x256)
     {
         col &= 63;
         if (col >= 32)
             idx += BG_MAP_SIZE / 2;
     }
+
     idx += (row & ((bgcnt & BGCNT_TXT256x512) ? 63 : 31)) * 32;
     map = BG_MAP((bgcnt >> 8) & 0x1F);
     tile0 = map[idx];
@@ -92,20 +96,24 @@ void place_layer_tile(s32 x, s32 y, s32 z, u32 layer, u32 slot)
     MEM_COPY(chars + TILEMAP_TILE(tile0) * TILE_SIZE_4BPP, objTiles + slot * TILE_SIZE_4BPP, TILE_SIZE_4BPP);
     MEM_COPY(chars + TILEMAP_TILE(tile1) * TILE_SIZE_4BPP, objTiles + (slot + 1) * TILE_SIZE_4BPP,
              TILE_SIZE_4BPP);
+
     pal = tile0 >> 12;
     for (i = 0; i < 16; i++)
     {
         if (gObjPaletteOwners[i] == pal)
             goto found;
     }
+
     /* No OBJ palette has it yet: take the last free one */
     for (i = 15; gObjPaletteOwners[i] != -1; i--)
         ;
+
     gModelCtx->palSlots[i] = PAL_SLOT_LENT;
     palette_brighten(OBJ_PALETTE(i), BG_PALETTE(pal));
     gSys.objPalDirty |= 1 << i;
     gObjPaletteOwners[i] = pal;
 found:
+
     oam = gModelCtx->oamCur;
     oam->attr0 = OAM_Y(y) | OAM_WIDE;
     oam->attr1 = OAM_X(x) | ((tile0 & (TILEMAP_HFLIP | TILEMAP_VFLIP)) << 2);
@@ -122,10 +130,12 @@ void layer_tile_find_free_palettes(void)
     s32 palette;
 
     for (palette = 0; palette < 16; palette++)
+    {
         gObjPaletteOwners[palette] =
             gModelCtx->palSlots[palette] == OBJ_SLOT_FREE || gModelCtx->palSlots[palette] == PAL_SLOT_LENT
                 ? -1
                 : -2;
+    }
 }
 
 bool battle_fade_running(void)
@@ -162,6 +172,7 @@ bool battle_setup_busy(void)
 
     if (busy != 0)
         return true;
+
     gSys.palMask = busy;
     return false;
 }
@@ -195,12 +206,15 @@ s32 jump_solve_speed(s32 *outVx, s32 *outVy, s32 startX, s32 startY, s32 endX, s
 
     if (gravity <= 0)
         return 0;
+
     v0 = startY - topY;
     v1 = endY - topY;
     if (v0 <= 0 || v1 <= 0)
         return 0;
+
     v0 = SQRT((v0 << 1) * gravity);
     *outVy = -v0;
+
     dy = startY - endY;
     if (dy != 0)
     {
@@ -211,15 +225,16 @@ s32 jump_solve_speed(s32 *outVx, s32 *outVy, s32 startX, s32 startY, s32 endX, s
     {
         *outVx = DIV((endX - startX) * gravity, v0) / 2;
     }
+
     return 1;
 }
 
 #define RLE_ROW_END 0xFF
 
-/* Draws a run-length coded picture into tiles, clipped at the top and bottom. A row is pairs of the pixels
- * to skip and to draw, ended by RLE_ROW_END; a length of 0 ends the picture. The pixels to draw come one after the
- * other from pixels, eight in a word.
- * It goes on with jumps, because out of a loop the compiler would move the address of the routine. */
+/* Draws a run-length coded picture into tiles, clipped at the top and bottom. A row is pairs of the pixels to
+ * skip and to draw, ended by RLE_ROW_END; a length of 0 ends the picture. The pixels to draw come one after
+ * the other from pixels, eight in a word. It goes on with jumps, because out of a loop the compiler would
+ * move the address of the routine. */
 void tile_draw_rle_rows(u32 *dst, s32 pitch, s32 h, u32 x0, s32 row, const u32 *pixels, u8 *data)
 {
     s32 drawn; /* the pixels taken from `pixels` so far */
@@ -230,9 +245,11 @@ void tile_draw_rle_rows(u32 *dst, s32 pitch, s32 h, u32 x0, s32 row, const u32 *
 
     if (dst == NULL || pixels == NULL || data == NULL || pitch < 0 || h < 0)
         return;
+
     end = h * 8;
     if (row >= end)
         return;
+
     drawn = 0;
     row--;
 skip_row:
@@ -242,9 +259,11 @@ skip_row:
     skip_run:
         if (*data++ == RLE_ROW_END)
             goto skip_row;
+
         len = *data++;
         if (len == 0)
             return;
+
         drawn += len;
         goto skip_run;
     next_row:
@@ -252,16 +271,19 @@ skip_row:
         if (row >= end)
             return;
     }
+
     line = dst + (row & 7) + pitch * (row & ~7);
     x = x0;
 draw_run:
     len = *data++;
     if (len == RLE_ROW_END)
         goto next_row;
+
     x += len;
     len = *data++;
     if (len == 0)
         return;
+
     ((void (*)(u32 *, u8, s32, s32, const u32 *, s32))(
         gTileShapeRoutines + (tile_run_copy - tile_shape_routines)))(line, pitch, x, len, pixels, drawn);
     drawn += len;
@@ -281,11 +303,13 @@ u8 *tile_rect_fill_load(u8 *buf)
         gTileRectFill = tile_rect_fill;
         return NULL;
     }
+
     dst = (u8 *)(((u32)buf + 3) & -4);
     src = tile_rect_fill;
     size = tile_shape_routines_end - src;
     CpuCopy16(src, dst, size);
     gTileRectFill = dst;
+
     return dst + size;
 }
 
@@ -302,11 +326,13 @@ u8 *tile_shape_routines_load(u8 *buf)
         gTileShapeRoutines = tile_shape_routines;
         return NULL;
     }
+
     dst = (u8 *)(((u32)buf + 3) & -4);
     src = tile_shape_routines;
     size = tile_shape_routines_end - src;
     CpuCopy16(src, dst, size);
     gTileShapeRoutines = dst;
     gTileRectFill = dst + (off = tile_rect_fill - src);
+
     return dst + size;
 }

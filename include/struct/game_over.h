@@ -22,9 +22,9 @@ struct GameOver
 
     struct
     {
-        u8 hasSave : 1;
+        u8 hasSave    : 1;
         u8 showsParty : 1; /* the bros as they are, not as they were saved */
-        u8 rest : 6;
+        u8 rest       : 6;
     } __attribute__((packed)) flags;
 
     u8 style;

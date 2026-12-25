@@ -80,6 +80,7 @@ static inline void hero_keep_above_ground(struct CartObj *hero, struct TileRing 
     s32 y = PIXELS(tile_ring_ground_y(ground, hero->pos.x));
 
     hero->u.hero.floorY = y;
+
     if (hero->pos.y > y)
     {
         hero->pos.y = y;
@@ -155,10 +156,10 @@ static inline void hblank_irq_on(void)
 
 /* The black bars that close the picture: 8.8 heights */
 #define BARS_CLOSED PIXELS(SCREEN_HEIGHT / 2) /* they meet in the middle */
-#define BARS_SPEED PIXELS(2)
+#define BARS_SPEED  PIXELS(2)
 
 #define BLDCNT_DARKEN_ALL (BLDCNT_TGT1_BG_ALL | BLDCNT_TGT1_OBJ | BLDCNT_EFFECT_DARKEN)
-#define BLDY_BLACK 0x1F
+#define BLDY_BLACK        0x1F
 
 /* Makes the screen black at once. */
 static inline void black_out(void)
@@ -171,7 +172,9 @@ static inline void black_out(void)
 }
 
 extern const u8 gCartTilesPack[];
+
 #define CART_BG_TILES (gCartTilesPack + 0x81F4) /* packed: the tiles of the mine, 0x8000 bytes */
+
 extern const u8 gCartLevel0MapA[]; /* packed map of the first level: Mario's ground */
 extern const u8 gCartLevel0MapB[]; /* Luigi's ground */
 extern const u16 gCartPalette[];

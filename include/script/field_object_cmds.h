@@ -21,11 +21,13 @@ s8 cmd_entry_set_flag(struct ScriptTask *script, void *unused, u32 *args);
 s8 cmd_entry_set_value(struct ScriptTask *script, void *unused, u32 *args);
 s8 cmd_set_camera_target(struct ScriptTask *script, void *unused1, u32 *args);
 s8 cmd_entry_show_frame(struct ScriptTask *script, void *unused, u32 *args);
+
 u32 cmd_play_sprite_anim_then_idle(struct ScriptTask *script, struct FieldObj *obj,
                                    struct ScriptThread *thread, struct ObjPlaySpriteCmd *args);
 u32 cmd_entry_play_sprite_anim_then_idle(struct ScriptTask *script, void *unused1,
                                          struct EntryPlaySpriteCmd *args);
 s8 cmd_set_party_sprite(struct ScriptTask *script, void *unused, u32 *args);
+
 s8 cmd_block_keys(struct ScriptTask *script, struct FieldObj *obj, struct ScriptThread *thread, u32 *args);
 s8 cmd_branch_if_entry(struct ScriptTask *script, struct ScriptThread *thread, u32 *args);
 s8 cmd_swing_to_point(struct ScriptTask *script, struct FieldObj *obj, struct ScriptThread *thread,
@@ -33,6 +35,7 @@ s8 cmd_swing_to_point(struct ScriptTask *script, struct FieldObj *obj, struct Sc
 s8 cmd_swing_to_entry(struct ScriptTask *script, struct FieldObj *obj, struct ScriptThread *thread,
                       struct SwingToEntryCmd *args);
 s8 cmd_turn_object(struct ScriptTask *script, struct FieldObj *obj, struct ScriptThread *thread, u32 *args);
+
 s8 cmd_set_wander_area(void *unused0, struct FieldObj *obj, void *unused2, u32 *args);
 s8 cmd_set_path_point(void *unused0, struct FieldObj *obj, void *unused2, struct PathPointCmd *args);
 s8 cmd_set_orbit_sectors(struct ScriptTask *script, struct FieldObj *obj, struct ScriptThread *thread,

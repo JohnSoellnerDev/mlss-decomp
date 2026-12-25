@@ -34,17 +34,19 @@ struct AreaMapScreen
     struct Task task;
     s16 scrollX;
     s16 scrollY;
-    u16 mapWidth;       /* pixels */
+    u16 mapWidth; /* pixels */
     u16 mapHeight;
-    u16 mapLayout;      /* given to field_map_init */
-    u16 markerX;        /* on the map */
+
+    u16 mapLayout; /* given to field_map_init */
+    u16 markerX;   /* on the map */
     u16 markerY;
-    u16 room;             /* looked up in gAreaMapTable */
+
+    u16 room;                 /* looked up in gAreaMapTable */
     struct Sprite *arrows[4]; /* at the edges: up, right, down, left */
     struct Sprite *marker;
     struct Task *spriteTask;
     struct FieldMap *map;
-    struct PaletteFader *fader;          /* fades the screen in and out */
+    struct PaletteFader *fader; /* fades the screen in and out */
 };
 
 struct AreaMapScreen *area_map_create(struct AreaMapScreen *window, u8 prio, const u8 *tag, u16 room);

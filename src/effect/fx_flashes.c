@@ -25,6 +25,7 @@
         s32 *pointY;                                             \
                                                                  \
         MODEL_BEGIN(oam, partCount, oamTaken, sprite);           \
+                                                                 \
         for (i = 0; i < 1; i++)                                  \
         {                                                        \
             pointY = &y;                                         \
@@ -32,6 +33,7 @@
             MODEL_PLACE(x, y, z, obj);                           \
             MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z); \
         }                                                        \
+                                                                 \
         MODEL_END(oam, oamTaken);                                \
         size -= shrink;                                          \
         shrink = (shrink * ((den) - 1)) / (den);                 \
@@ -97,6 +99,7 @@ extern const u32 gFxBlueSparkCircle8Spread2Start[];
 extern const u32 gFxWhiteTwinkleCircle8SpreadStart[];
 extern const u32 gFxGoldFlashShrinkStart[];
 extern const u32 gFxGreenSparkPairSpreadStart[];
+
 extern const u32 gFxRedSparkPairSpreadStart[];
 extern const u32 gFxGoldTwinklePairSpreadStart[];
 extern const u32 gFxGreenSparkCircle3SpreadStart[];
@@ -110,6 +113,7 @@ extern const u32 gFxGoldFlashShrinkLargeStart[];
 extern const u32 gFxGreenSparkCircle4Spread2Start[];
 extern const u32 gFxRedSparkCircle4Spread2Start[];
 extern const u32 gFxGoldTwinkleCircle8SpreadStart[];
+
 extern const u32 gFxWhiteRaysShrinkStart[];
 extern const u32 gFxWhiteRingShrinkStart[];
 extern const u32 gFxWhiteTwinkleCircle4TurnStart[];
@@ -119,6 +123,7 @@ extern const u32 gFxYellowFlashShrinkStart[];
 extern const u32 gFxYellowSparkCircle8SpreadStart[];
 extern const u32 gFxYellowTwinkleCircle8SpreadStart[];
 extern const u32 gFxGreenSmokeRing4SpreadStart[];
+
 extern const u32 gFxRedDropsStart[];
 extern const u32 gFxBlueDropsStart[];
 extern const u32 gFxBlueDiscSpinShrinkStart[];
@@ -129,6 +134,7 @@ extern const u32 gFxStarTwinsShrink140Start[];
 extern const u32 gFxStarTwinsShrink140FlipStart[];
 extern const u32 gFxStarTwinsShrink156Start[];
 extern const u32 gFxStarTwinsShrink156FlipStart[];
+
 extern const u32 gFxSparkleCircle6SpreadStart[];
 extern const u32 gFxSparkleCircle8SpreadStart[];
 extern const u32 gFxSpikyFlashGrowTinyStart[];
@@ -138,6 +144,7 @@ extern const u32 gFxStarCircle6Spread140Start[];
 extern const u32 gFxStarCircle6Spread156Start[];
 extern const u32 gFxSpikyFlashGrowSmallStart[];
 extern const u32 gFxSpikyFlashGrowMediumStart[];
+
 extern const u32 gFxShockRingGrowSmallStart[];
 extern const u32 gFxShockRingGrowLargeStart[];
 extern const u32 gFxEmberCircle6SpreadStart[];
@@ -150,6 +157,7 @@ extern const u32 gFxFlaresGrowSmallStart[];
 extern const u32 gFxFlaresGrowMediumStart[];
 extern const u32 gFxFlaresGrowLargeStart[];
 extern const u32 gFxExplosionGrowLongStart[];
+
 extern const u32 gFxBlueSparkRing8SpreadStart[];
 extern const u32 gFxStormBallFlatGrowStart[];
 extern const u32 gFxLightningFlatGrowEaseStart[];
@@ -158,12 +166,14 @@ extern const u32 gFxBoltsGrowEaseStart[];
 extern const u32 gFxBlueDiscGrowStart[];
 extern const u32 gFxBoltsGrowStart[];
 extern const u32 gFxLightningFlatGrowStart[];
+
 extern const u32 gFxGoldDiscFlatGrowStart[];
 extern const u32 gFxGoldCrossGrowStart[];
 extern const u32 gFxStarGlintGrowStart[];
 extern const u32 gFxGoldRingGrowStart[];
 extern const u32 gFxBlueCrossSpinGrowStart[];
 extern const u32 gFxSwirlRingSpinGrowStart[];
+
 extern const u32 gFxSmokeRing8SpreadFastStart[];
 extern const u32 gFxSmokeRing8SpreadSlowStart[];
 extern const u32 gFxSmokeRing4SpreadSmallStart[];
@@ -172,6 +182,7 @@ extern const u32 gFxSplashTallGrowStart[];
 extern const u32 gFxFlatRingGrowStart[];
 extern const u32 gFxSpikedRingFlatGrow1Start[];
 extern const u32 gFxSpikedRingFlatGrow2Start[];
+
 extern const u32 gFxOrangeRaysGrowLargeStart[];
 extern const u32 gFxOrangeRaysGrowSmallStart[];
 extern const u32 gFxYellowDiscGrowStart[];
@@ -193,6 +204,10 @@ extern const u32 gFxCyanRaysShrinkStart[];
         *data++ = growth;                    \
         *data = size;                        \
     }
+
+/* ==========================================================================
+ * One frame of each effect
+ * ========================================================================== */
 
 void fx_blue_flash_shrink(struct PointModel *obj)
 {
@@ -403,11 +418,13 @@ void fx_blue_disc_spin_shrink(struct PointModel *obj)
     struct Sprite *sprite = obj->sprite;
 
     MODEL_DRAW_ONE(obj, sprite, data);
+
     size = size - shrink - 6;
     shrink /= 2;
     turn -= 6;
     MODEL_SIZE_SPRITE(sprite, size);
     MODEL_TURN_SPRITE(obj, sprite, turn);
+
     data = obj->data;
     *data++ = size;
     *data++ = shrink;
@@ -424,11 +441,13 @@ void fx_red_disc_spin_grow(struct PointModel *obj)
     struct Sprite *sprite = obj->sprite;
 
     MODEL_DRAW_ONE(obj, sprite, data);
+
     size = size - shrink + 6;
     shrink = (shrink * 3) / 5;
     turn += 6;
     MODEL_SIZE_SPRITE(sprite, size);
     MODEL_TURN_SPRITE(obj, sprite, turn);
+
     data = obj->data;
     *data++ = size;
     *data++ = shrink;
@@ -737,6 +756,7 @@ void fx_smoke_ring4_spread_small(struct PointModel *obj)
         MODEL_ROTATE(y, z, 12);
         y -= PIXELS(8);
     });
+
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 7) / 8;
     MODEL_SIZE_SPRITE(sprite, 240);
@@ -849,6 +869,10 @@ void fx_cyan_rays_shrink(struct PointModel *obj)
     *data++ = shrink;
     *data = size;
 }
+
+/* ==========================================================================
+ * Starting the effects
+ * ========================================================================== */
 
 void spawn_fx_cyan_rays_shrink(u32 x, u32 y, u32 z, u32 mirrored)
 {

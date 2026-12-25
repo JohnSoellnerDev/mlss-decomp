@@ -62,12 +62,15 @@
         s32 top;                                              \
                                                               \
         if ((target) == &(target)->part->body)                \
+        {                                                     \
             top = (target)->ofsZ;                             \
+        }                                                     \
         else                                                  \
         {                                                     \
             actor_load_touch_box(target, 0);                  \
             top = (target)->boxMaxZ;                          \
         }                                                     \
+                                                              \
         top += TO_PIXELS((target)->baseZ);                    \
         top += DIV((rise) * (rise), (rise) + top * top / 64); \
         (actor)->arcHeight = top;                             \
@@ -80,11 +83,13 @@
         if (ACTOR_ACTIVE(hero))                      \
             PLAY_SPRITE_ONCE(hero, action, picture); \
     }
+
 #define HERO_PLAY_LOOP(hero, action, picture)        \
     {                                                \
         if (ACTOR_ACTIVE(hero))                      \
             PLAY_SPRITE_LOOP(hero, action, picture); \
     }
+
 #define HERO_START_PATH(hero, frames) \
     {                                 \
         if (ACTOR_ACTIVE(hero))       \
@@ -195,6 +200,7 @@
             path_set_end(body, HOME_PX((body)->part), -1);                 \
             SET_JUMP_ARC(body, TO_PIXELS((body)->baseZ) + 40, FIXED(7.8)); \
         }                                                                  \
+                                                                           \
         if (ACTOR_ACTIVE(body))                                            \
         {                                                                  \
             (body)->state = NULL;                                          \
@@ -210,6 +216,7 @@
             path_set_end(body, HOME_PX((body)->part), -1); \
             SET_JUMP_ARC(body, height, speed);             \
         }                                                  \
+                                                           \
         if (ACTOR_ACTIVE(body))                            \
         {                                                  \
             (body)->state = NULL;                          \
@@ -276,6 +283,7 @@ static inline s32 hit_target(struct Actor *actor, struct Actor *target, u32 hits
             (hero)->motionSpeed = FIXED(heavy) / 100;       \
             (hero)->sprite->animSpeed = (heavy) * 16 / 100; \
         }                                                   \
+                                                            \
         if ((hero)->part->status & STATUS_LIGHT)            \
         {                                                   \
             (hero)->motionSpeed = FIXED(light) / 100;       \

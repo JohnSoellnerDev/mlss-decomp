@@ -1,5 +1,5 @@
-/* Attack of Fawful: he hangs a block (a robot's head) over each hero, which keeps them from jumping, and sweeps
- * a laser over the ground after a countdown. */
+/* Attack of Fawful: he hangs a block (a robot's head) over each hero, which keeps them from jumping, and
+ * sweeps a laser over the ground after a countdown. */
 
 #include "global.h"
 #include "battle/actor.h"
@@ -41,7 +41,7 @@ enum LaserBlockAction
 
 enum FawfulLaserSprite
 {
-    SPRITE_LASER = 0x4145, /* one link of it */
+    SPRITE_LASER = 0x4145,     /* one link of it */
     SPRITE_LASER_END = 0x4146, /* the bright one at Fawful */
     SPRITE_LASER_BLOCK = 0x4147
 };
@@ -74,6 +74,7 @@ void fawful_laser_add_blocks(struct Actor *obj)
     s32 i;
 
     obj->part->body.work.laserSweep.blocks = 0;
+
     for (i = SLOT_MARIO; i <= SLOT_LUIGI; i++)
     {
         struct Actor *hero = &gWorld->slots[i]->body;
@@ -93,6 +94,7 @@ void fawful_laser_add_blocks(struct Actor *obj)
             obj->part->body.work.laserSweep.blocks++;
         }
     }
+
     obj->part->enemyState = LASER_IS_ON;
     PLAY_ONCE(obj, FAWFUL_CALLS_BLOCKS);
     obj->state = fawful_laser_add_clock;
@@ -113,6 +115,7 @@ void fawful_laser_add_clock(struct Actor *obj)
         PLAY(obj, FAWFUL_WAITS);
         obj->timer = 0;
         obj->work.laserCountdown.effectTimer = 20;
+
         obj->sprite->flags.mode = ANIM_LOOP;
         obj->state = fawful_laser_count_down;
     }
@@ -129,9 +132,11 @@ void fawful_laser_count_down(struct Actor *obj)
             effect_spawn_at(EFFECT_LASER_GATHERS, BASE_PX(obj), obj);
         }
     }
+
     if (++obj->timer > 49)
     {
         obj->timer = 0;
+
         if (obj->child->sprite->anim != 0)
         {
             PLAY(obj->child, obj->child->sprite->anim - 1);
@@ -158,6 +163,7 @@ void fawful_laser_shoot(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         effect_spawn_at(EFFECT_LASER_SHOT, BASE_PX(obj), obj);
+
         child = obj->child;
         child->posX = obj->posX;
         child->posY = obj->posY;
@@ -165,16 +171,19 @@ void fawful_laser_shoot(struct Actor *obj)
         PLAY_SPRITE_ONCE(child, LASER_GROWS, SPRITE_LASER_END);
         child->state = sweep_laser_grow;
         play_sound(SE_FAWFUL_LASER, -1);
+
         child = actor_spawn_child(child, SPRITE_LASER, NULL);
         child->flags.noShadow = 1;
         PLAY_ONCE(child, LASER_GROWS);
         prev = ACTOR_NODE(child);
         DRAW_AT_NODES(child);
+
         for (i = 0; i < 12; i++)
         {
             prev->next = sprite_node_alloc(child->posX, child->posY, child->posZ);
             prev = prev->next;
         }
+
         prev->next = NULL;
         PLAY_LOOP(obj, FAWFUL_SHOOTS_LASER);
         obj->state = fawful_laser_watch;
@@ -187,12 +196,14 @@ void laser_block_start(struct Actor *obj)
                  (obj->target->part->id == PART_ID_MARIO) ? 34 : 38, FIXED(1));
     path_set_speed(obj, FIXED(3));
     play_sound(SE_COMES_DOWN, -1);
+
     contact_list_add_enemy(obj);
     obj->handlers[CONTACT_BODY] = laser_block_touch;
     obj->touchFlags.hitOnce = 0;
     obj->touchFlags.skipHurt = 0;
     obj->u.dx = obj->work.laserSweep.hits;
     PLAY_LOOP(obj, LASER_BLOCK_HOVERS);
+
     obj->state = laser_block_come_down;
 }
 
@@ -210,8 +221,10 @@ void laser_block_come_down(struct Actor *obj)
             obj->dh = 0;
             PLAY(obj, LASER_BLOCK_HOVERS);
         }
+
         obj->posZ += obj->work.laserBlock.rise;
     }
+
     if (moving == 0)
     {
         obj->part->body.work.laserSweep.blocks--;
@@ -230,6 +243,7 @@ void laser_block_hover(struct Actor *obj)
             obj->posZ += obj->work.laserBlock.rise;
             obj->work.laserBlock.rise = 0;
         }
+
         obj->dh -= 160;
         obj->posZ += obj->dh;
         if (obj->posZ <= PIXELS(PATH_TO(obj->targetZ)))
@@ -239,12 +253,14 @@ void laser_block_hover(struct Actor *obj)
             PLAY(obj, LASER_BLOCK_HOVERS);
         }
     }
+
     hero = obj->target;
     if (hero->mode.side == SIDE_HERO && hero->sprite->anim == HERO_LAND)
     {
         PLAY(hero, HERO_STAND);
         hero->state = NULL;
     }
+
     if (obj->part->enemyState == LASER_IS_OVER)
     {
         contact_list_remove(obj);
@@ -252,6 +268,7 @@ void laser_block_hover(struct Actor *obj)
         path_set_speed(obj, FIXED(4));
         PLAY_LOOP(obj, LASER_BLOCK_FLIES);
         play_sound(SE_COMES_DOWN, -1);
+
         obj->state = laser_block_leave;
     }
 }
@@ -268,10 +285,12 @@ s32 laser_block_touch(struct Actor *obj, struct Actor *hitter, s32 face)
         actor_release(obj);
         return -2;
     }
+
     obj->dh = PIXELS(3);
     obj->work.laserBlock.rise = PIXELS(3);
     PLAY_LOOP(obj, LASER_BLOCK_IS_HIT);
     play_sound(SE_KNOCK, -1);
+
     return 0;
 }
 
@@ -281,6 +300,7 @@ void sweep_laser_grow(struct Actor *obj)
 
     obj->dh = 0;
     obj->work.sweepLaser.angle = ANGLE_TO_SPIN(gLaserBeamAngles);
+
     sweep_laser_stretch(obj);
     if (obj->child->sprite->flags.animDone)
     {
@@ -314,8 +334,10 @@ void sweep_laser_sweep(struct Actor *obj)
         angle = goal;
         goal = ANGLE_REACHED;
     }
+
     obj->work.sweepLaser.angle = angle;
     sweep_laser_stretch(obj);
+
     for (i = SLOT_MARIO; i <= SLOT_LUIGI; i++)
     {
         struct Actor *hero = &gWorld->slots[i]->body;
@@ -339,6 +361,7 @@ void sweep_laser_sweep(struct Actor *obj)
             }
         }
     }
+
     if (goal == ANGLE_REACHED)
     {
         if (++obj->dh <= 4)
@@ -353,9 +376,11 @@ void sweep_laser_sweep(struct Actor *obj)
         else
         {
             obj->part->enemyState = LASER_IS_OVER;
+
             PLAY_ONCE(obj, LASER_FADES);
             child = obj->child;
             PLAY_ONCE(child, LASER_FADES);
+
             obj->state = sweep_laser_fade;
         }
     }
@@ -378,6 +403,7 @@ void sweep_laser_stretch(struct Actor *obj)
     baseX = obj->baseX;
     baseY = obj->baseY;
     baseZ = obj->baseZ;
+
     dx = -COSINE(angle / 256) * 320;
     dy = SINE(angle / 256) * 320;
     dz = 0;

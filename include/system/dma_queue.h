@@ -13,14 +13,14 @@ enum DmaWhen
 
 struct DmaQueueEntry
 {
-    u32 src;           /* or the fill value */
+    u32 src; /* or the fill value */
     u32 dst;
-    u32 len : 19;      /* bytes */
-    u8 isFill : 1;     /* a fill (src is the value), not a copy */
-    u8 is32 : 1;       /* 32-bit transfer */
-    u8 keep : 1;       /* kept in the queue after it ran */
+    u32 len        : 19; /* bytes */
+    u8 isFill      : 1;  /* a fill (src is the value), not a copy */
+    u8 is32        : 1;  /* 32-bit transfer */
+    u8 keep        : 1;  /* kept in the queue after it ran */
     u32 unused8_22 : 10;
-    u32 control;       /* of DMA3 */
+    u32 control; /* of DMA3 */
 };
 
 #define DMA_QUEUE_ENTRIES 128

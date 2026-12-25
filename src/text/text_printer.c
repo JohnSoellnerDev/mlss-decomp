@@ -3,6 +3,7 @@
  * text/glyph_routines.s, runs the commands in them and measures them. */
 
 #include <string.h>
+
 #include "global.h"
 #include "agb/libagbsyscall.h"
 #include "struct/text_obj.h"
@@ -63,37 +64,45 @@ u8 *text_printer_init(u8 *ramBuf, u32 **const *fonts)
 
     gTextFonts = fonts;
     gTextControlHandler = NULL;
+
     if (ramBuf == NULL)
     {
         gTextRoutines[0] = (u32)glyph_routines; /* glyph_draw_8 */
         gTextRoutines[1] = (u32)glyph_draw_8_tall;
         gTextRoutines[2] = (u32)glyph_draw_8_wide;
         gTextRoutines[3] = (u32)glyph_draw_8_big;
+
         gTextRoutines[4] = (u32)glyph_draw_12;
         gTextRoutines[5] = (u32)glyph_draw_12_tall;
         gTextRoutines[6] = (u32)glyph_draw_12_wide;
         gTextRoutines[7] = (u32)glyph_draw_12_big;
+
         gTextRoutines[8] = (u32)glyph_draw_16;
         gTextRoutines[9] = (u32)glyph_draw_16_tall;
         gTextRoutines[10] = (u32)glyph_draw_16_wide;
         gTextRoutines[11] = (u32)glyph_draw_16_big;
         return NULL;
     }
+
     romBase = (u32)glyph_routines;
     size = (u32)glyph_routines_end - romBase;
     CpuCopy16((void *)romBase, ramBuf, size);
+
     gTextRoutines[0] = (u32)ramBuf;
     gTextRoutines[1] = COPIED_ROUTINE(glyph_draw_8_tall);
     gTextRoutines[2] = COPIED_ROUTINE(glyph_draw_8_wide);
     gTextRoutines[3] = COPIED_ROUTINE(glyph_draw_8_big);
+
     gTextRoutines[4] = COPIED_ROUTINE(glyph_draw_12);
     gTextRoutines[5] = COPIED_ROUTINE(glyph_draw_12_tall);
     gTextRoutines[6] = COPIED_ROUTINE(glyph_draw_12_wide);
     gTextRoutines[7] = COPIED_ROUTINE(glyph_draw_12_big);
+
     gTextRoutines[8] = COPIED_ROUTINE(glyph_draw_16);
     gTextRoutines[9] = COPIED_ROUTINE(glyph_draw_16_tall);
     gTextRoutines[10] = COPIED_ROUTINE(glyph_draw_16_wide);
     gTextRoutines[11] = COPIED_ROUTINE(glyph_draw_16_big);
+
     return ramBuf + size;
 }
 
@@ -109,11 +118,13 @@ static inline void glyph_draw(u32 *dst, s32 pitch, u32 x, u32 y, u32 *font, u8 c
     y -= height;
     if (flags & 1)
         y -= height;
+
     dst += x & ~7;
     dst += y & 7;
     dst += pitch * (y & ~7);
     pitch = (pitch - 1) << 5;
     shift = x & 7;
+
     if (color >= TEXT_COLOUR_MAX)
         color = TEXT_COLOUR_MAX;
     color = ALL_PIXELS(color);
@@ -128,6 +139,7 @@ u16 text_print_char(struct TextPrinter *printer)
 
     if (printer->text == NULL || (c = *printer->text) == 0)
         return 0;
+
     if (!printer->inLine)
     {
         struct TextPrinter copy;
@@ -139,6 +151,7 @@ u16 text_print_char(struct TextPrinter *printer)
         printer->y += measure + printer->lineGap;
         ALIGN_LINE(printer, TEXT_WIDTH(measure));
     }
+
     if (c == TEXT_COMMAND)
     {
         c = printer->text[1] | 0xFF00;
@@ -146,6 +159,7 @@ u16 text_print_char(struct TextPrinter *printer)
         text_run_command(printer, 0);
         return c;
     }
+
     if (c == ' ')
     {
         printer->x += printer->spaceWidth;
@@ -165,21 +179,27 @@ u16 text_print_char(struct TextPrinter *printer)
             glyphs = set;
         }
         else
+        {
             glyphs = printer->font[0];
+        }
+
         glyph = c;
         width = glyph_width(glyphs);
         advance = glyph_advance(glyphs, glyph);
         x = printer->x;
+
         if (!printer->proportional)
             x += (width - advance) / 2;
         glyph_draw(printer->tiles, printer->lineTiles, x, printer->y, glyphs, glyph, printer->colour,
                    printer->tall | (printer->wide << 1));
         printer->x += printer->charGap;
+
         if (printer->proportional)
             printer->x += advance << printer->wide;
         else
             printer->x += width << printer->wide;
     }
+
     printer->text = printer->text + 1;
     return c;
 }
@@ -221,6 +241,7 @@ void text_run_command(struct TextPrinter *printer, u32 measuring)
 
                 memcpy(&copy, printer, sizeof(copy));
                 measure = text_measure_line(copy);
+
                 if (printer->align != arg - 4)
                 {
                     printer->align = arg - 4;
@@ -272,10 +293,12 @@ u32 text_measure_line(struct TextPrinter printer)
 
     if (printer.text == NULL)
         return 0;
+
     printer.x = 0;
     maxRight = 0;
     lineHeight = GLYPH_HEIGHT(**printer.font);
     printer.inLine = 1;
+
     for (;;)
     {
         ch = *printer.text;
@@ -287,6 +310,7 @@ u32 text_measure_line(struct TextPrinter printer)
             text_run_command(&printer, 1);
             continue;
         }
+
         if (ch == ' ')
         {
             printer.x += printer.spaceWidth;
@@ -297,11 +321,14 @@ u32 text_measure_line(struct TextPrinter printer)
             glyphHeader = glyphs[0];
             ch = *printer.text;
             glyphH = GLYPH_HEIGHT(glyphHeader);
+
             if (printer.tall)
                 glyphH = GLYPH_HEIGHT(glyphHeader) * 2;
             if (lineHeight < glyphH)
                 lineHeight = glyphH;
+
             printer.x += printer.charGap;
+
             if (printer.proportional)
             {
                 u32 adv = GLYPH_ADVANCE(glyphs, ch);
@@ -315,6 +342,7 @@ u32 text_measure_line(struct TextPrinter printer)
                 printer.x += adv << printer.wide;
             }
         }
+
         printer.text = printer.text + 1;
         if (maxRight < printer.x)
             maxRight = printer.x;
@@ -335,10 +363,12 @@ u32 text_measure_block(struct TextPrinter printer)
 
     if (printer.text == NULL)
         return 0;
+
     printer.y += 32;
     right = 0;
     bottom = 0;
     lineHeight = GLYPH_HEIGHT(**printer.font);
+
     if (printer.inLine)
     {
         struct TextPrinter copy;
@@ -350,11 +380,13 @@ u32 text_measure_block(struct TextPrinter printer)
     {
         printer.inLine = 1;
     }
+
     for (;;)
     {
         ch = *printer.text;
         if (right < printer.x)
             right = printer.x;
+
         if (!printer.inLine)
         {
             printer.x = 0;
@@ -362,20 +394,24 @@ u32 text_measure_block(struct TextPrinter printer)
             lineHeight = GLYPH_HEIGHT(**printer.font);
             printer.inLine = 1;
         }
+
         if (bottom < printer.y + lineHeight)
             bottom = printer.y + lineHeight;
+
         if (ch == 0)
         {
             right += printer.rightMargin;
             bottom -= 32;
             return TEXT_MEASURED(right, bottom);
         }
+
         if (ch == TEXT_COMMAND)
         {
             printer.text = printer.text + 2;
             text_run_command(&printer, 1);
             continue;
         }
+
         if (ch == ' ')
         {
             printer.x += printer.spaceWidth;
@@ -386,16 +422,20 @@ u32 text_measure_block(struct TextPrinter printer)
             hdr = glyphs[0];
             ch = *printer.text;
             glyphH = GLYPH_HEIGHT(hdr);
+
             if (printer.tall)
                 glyphH = GLYPH_HEIGHT(hdr) * 2;
             if (lineHeight < glyphH)
                 lineHeight = glyphH;
+
             printer.x += printer.charGap;
+
             if (printer.proportional)
                 printer.x += GLYPH_ADVANCE(glyphs, ch) << printer.wide;
             else
                 printer.x += (hdr >> 4) * ((printer.wide + 1) << 2);
         }
+
         printer.text = printer.text + 1;
     }
 }
@@ -415,6 +455,7 @@ void *text_set_string(struct TextPrinter *printer, u8 x, u8 y, void *text)
     printer->y = y;
     printer->text = text;
     printer->inLine = 0;
+
     return oldText;
 }
 
@@ -428,12 +469,14 @@ s32 text_printer_setup(struct TextPrinter *printer, void *buf, u32 width, u8 lef
     if (((u32)buf & 0x1F) == 0)
     {
         printer->tiles = buf;
+
         printer->lineTiles = width;
         printer->leftMargin = leftMargin;
         printer->rightMargin = rightMargin;
         printer->charGap = charGap;
         printer->lineGap = lineGap;
         printer->spaceWidth = spaceWidth;
+
         text_set_font(printer, font);
         printer->baseColour = colour;
         printer->colour = colour;
@@ -447,6 +490,7 @@ s32 text_printer_setup(struct TextPrinter *printer, void *buf, u32 width, u8 lef
     {
         ret = -1;
     }
+
     return ret;
 }
 
@@ -463,11 +507,13 @@ void text_draw_glyph(u32 *dst, s32 pitch, u32 x, u32 y, u32 *font, u8 ch, u32 co
     y -= height;
     if (flags & 1)
         y -= height;
+
     dst += x & ~7;
     dst += y & 7;
     dst += pitch * (y & ~7);
     pitch = (pitch - 1) << 5;
     shift = x & 7;
+
     if (color >= TEXT_COLOUR_MAX)
         color = TEXT_COLOUR_MAX;
     color = ALL_PIXELS(color);

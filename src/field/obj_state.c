@@ -23,6 +23,10 @@
 #include "system/heap.h"
 #include "system/sound.h"
 
+/* ==========================================================================
+ * Objects
+ * ========================================================================== */
+
 /* obj_palette_anim_start, inlined */
 static inline void obj_palette_anim_start_inl(struct FieldObj *obj, u8 useSlot)
 {
@@ -32,6 +36,7 @@ static inline void obj_palette_anim_start_inl(struct FieldObj *obj, u8 useSlot)
 
         while (BIT_IS_CLEAR(obj->sprite->palMask, firstSlot))
             firstSlot++;
+
         obj->paletteSlot = palette_anim_start(obj->paletteFader, useSlot, obj->paletteAnim, firstSlot + 16,
                                               ALL_PALETTES, ALL_PALETTES);
         obj->paletteAnimStarted = 1;
@@ -80,13 +85,16 @@ void obj_set_dir_anim(struct FieldObj *obj, s32 index, u32 loadFlags)
             groupStart = index / 8 * 8;
             index -= groupStart;
         }
+
         obj->dir = index;
         obj->prev.dir = index;
+
         /* [dirMode][allDirsDrawn][direction] */
         attr = gFrameAttrTable[(obj->dirMode << 4) + (obj->allDirsDrawn << 3) + index];
         index = FRAME_ANIM(attr);
         flipped = FRAME_FLIPPED(attr);
     }
+
     sprite_set_anim(obj->sprite, groupStart + index, loadFlags, NULL, 0);
     obj->sprite->oam.flipX = flipped;
 }
@@ -114,7 +122,7 @@ struct FieldObjDepthWord
     u8 filler0[0x214];
     u32 state : 13;
     u32 layer : 4;
-    u32 rest : 15;
+    u32 rest  : 15;
 };
 
 /* Puts the object one step in front of `src` in the draw order, or one behind it. Without `src` it goes to
@@ -126,18 +134,25 @@ void obj_set_depth_layer(struct FieldObj *obj, struct FieldObj *src, u32 advance
     if (src != NULL)
     {
         depth->layer = src->depthLayer;
+
         if (advance)
         {
             if ((u32)depth->layer < DEPTH_LAYER_FRONT)
                 depth->layer++;
         }
         else if (obj->depthLayer != 0)
+        {
             depth->layer--;
+        }
     }
     else if (advance)
+    {
         depth->layer = DEPTH_LAYER_FRONT;
+    }
     else
+    {
         depth->layer = 0;
+    }
 }
 
 /* Changes what the sprite shows; the old state is kept for obj_undo_override_0 and _1. */
@@ -151,6 +166,7 @@ void obj_set_state(struct FieldObj *obj, u8 state)
         if (obj->state == OBJ_STATE_TURN_WALK)
             sprite_set_anim(obj->sprite, obj->sprite->anim, 0, NULL, 0);
     }
+
     obj->stateChanged = 1;
 }
 
@@ -175,6 +191,7 @@ void obj_undo_override_0(struct FieldObj *obj)
         obj->spriteKind = obj->savedKind0;
         obj_load_sprite(obj);
     }
+
     obj_restart_anim(obj, obj->kindSaved0, obj->hasAnim0 ? obj->slotAnim[0] : -1,
                      obj->hasAnim0 ? obj->flipAnim0 : -1);
     obj->kindSaved0 = 0;
@@ -191,6 +208,7 @@ void obj_undo_override_1(struct FieldObj *obj)
         obj->spriteKind = obj->savedKind1;
         obj_load_sprite(obj);
     }
+
     obj_restart_anim(obj, obj->kindSaved1 != 0, obj->hasAnim1 ? obj->slotAnim[1] : -1,
                      obj->hasAnim1 ? obj->flipAnim1 : -1);
     obj->kindSaved1 = 0;
@@ -210,6 +228,7 @@ void obj_set_palette_slot(struct FieldObj *obj, u32 slot)
     obj->sprite->banks.paletteBank = kind;
     obj->sprite->paletteId = id;
     obj->sprite->palMask = 0;
+
     for (i = 0; i < obj->sprite->loadFlags.paletteCount; i++, slot++)
         obj->sprite->palMask |= 1 << slot;
 }
@@ -221,6 +240,7 @@ void obj_set_visible(struct FieldObj *obj, u32 visible)
         return;
     if (obj->visible == visible)
         return;
+
     obj->visible = visible;
     if (visible)
     {
@@ -228,6 +248,7 @@ void obj_set_visible(struct FieldObj *obj, u32 visible)
 
         sprite_enlist(obj->sprite);
         obj->sprite->flags.mode = mode;
+
         if (obj->ownPaletteAnim)
         {
             if (obj->paletteSlot != NO_PALETTE_SLOT)
@@ -240,6 +261,7 @@ void obj_set_visible(struct FieldObj *obj, u32 visible)
     {
         if (obj->paletteSlot != NO_PALETTE_SLOT)
             palette_anim_pause(obj->paletteFader, obj->paletteSlot);
+
         obj->shadow = visible;
         sprite_delist(obj->sprite);
     }
@@ -274,11 +296,13 @@ void obj_set_table_sprite(struct FieldObj *obj, u8 tableIdx)
 
     obj->savedKind1 = obj->spriteKind;
     obj->spriteKind = newId;
+
     if (obj->savedKind1 != newId)
     {
         obj_load_sprite(obj);
         obj_restart_anim(obj, 1, -1, -1);
     }
+
     obj->kindSaved1 = 1;
 }
 
@@ -289,11 +313,13 @@ void obj_override_table_sprite(struct FieldObj *obj, u8 kindIndex)
 
     obj->savedKind0 = obj->spriteKind;
     obj->spriteKind = newId;
+
     if (obj->savedKind0 != newId)
     {
         obj_load_sprite(obj);
         obj_restart_anim(obj, 1, -1, -1);
     }
+
     obj->kindSaved0 = 1;
 }
 
@@ -381,19 +407,25 @@ bool obj_tween_rotation(struct FieldObj *obj, u32 mode, u16 angle, s32 turn, u16
 {
     if (mode == TWEEN_TIMED && angle == 0)
         return false;
+
     obj->rotationStart = obj->sprite->rotation;
+
     if (turn >= 0)
         turn = 1;
     else
         turn = -1;
+
     obj->rotationTarget = angle * (turn << 8);
+
     if (mode == TWEEN_STEP)
         obj->rotationStep = stepOrFrames * turn;
     else
         obj->rotationFrames = stepOrFrames;
+
     obj->rotationOffset = 0;
     obj->rotationCount = 0;
     obj->rotationMode = mode;
+
     return true;
 }
 
@@ -412,6 +444,7 @@ void obj_start_jump(struct FieldObj *obj, u32 mode, u32 speedOrHeight)
         obj_jump_at_speed(obj, speedOrHeight, -1, -1);
     else
         obj_jump_to_height(obj, speedOrHeight, -1, -1);
+
     obj->moveSpeed = speed;
     obj->jumpRuns = 1;
 }
@@ -446,7 +479,10 @@ s32 obj_compare_depth(struct FieldObj *a, struct FieldObj *b)
 {
     if (a->depth != b->depth &&
         ((a->slopeDir == 0 && b->slopeDir == 0) || !(a->tile->layers & b->tile->layers)))
+    {
         return a->depth - b->depth;
+    }
+
     return 0;
 }
 
@@ -459,6 +495,7 @@ void obj_update_depth(struct FieldObj *obj, struct FieldObj **list, u8 index)
 
     OBJ_CALL(obj, settleOnTiles, index);
     carrier = NULL;
+
     if (obj->linkIndex != -1)
     {
         carrier = list[obj->linkIndex];
@@ -470,6 +507,7 @@ void obj_update_depth(struct FieldObj *obj, struct FieldObj **list, u8 index)
             carrier = NULL;
         }
     }
+
     depth = obj->posZ;
     if (carrier != NULL)
         depth += carrier->zOffset + carrier->boxHeight;
@@ -518,6 +556,7 @@ void obj_palette_anim_start(struct FieldObj *obj, u8 useSlot)
 
         while (BIT_IS_CLEAR(obj->sprite->palMask, firstSlot))
             firstSlot++;
+
         obj->paletteSlot = palette_anim_start(obj->paletteFader, useSlot, obj->paletteAnim, firstSlot + 16,
                                               ALL_PALETTES, ALL_PALETTES);
         obj->paletteAnimStarted = 1;
@@ -579,18 +618,22 @@ void obj_place(struct FieldObj *obj, s32 x, s32 y, s32 z, u32 forgetPrev, u32 re
         obj->posY += y;
         obj->zOffset += obj->posZ + z;
     }
+
     obj->posZ = 0;
+
     if (forgetPrev)
     {
         obj->prev.posX = obj->posX;
         obj->prev.posY = obj->posY;
         obj->prev.posZ = 0;
         obj->prev.zOffset = obj->zOffset;
+
         if (obj->map != 0)
         {
             OBJ_CALL(obj, settleOnTiles, 1);
         }
     }
+
     obj->updateLevels = 1;
 }
 
@@ -605,6 +648,7 @@ void obj_show_sprite(struct FieldObj *obj)
         mode = obj->sprite->flags.mode;
         sprite_enlist(obj->sprite);
         obj->sprite->flags.mode = mode;
+
         if (obj->ownPaletteAnim != 0)
             obj_palette_anim_start(obj, NO_PALETTE_SLOT);
     }
@@ -618,10 +662,15 @@ void obj_destroy(struct FieldObj *obj, u32 flags)
         heap_delete(obj);
 }
 
+/* ==========================================================================
+ * Mario and Luigi
+ * ========================================================================== */
+
 /* Constructor of a bro. */
 struct FieldObj *bro_init(struct FieldObj *bro, s32 def, u32 index)
 {
     obj_init(bro, def, index);
+
     bro->klass = &gBroClass;
     bro->u.bro.counter = 0;
     bro->u.bro.contactIndex = -1;
@@ -629,11 +678,13 @@ struct FieldObj *bro_init(struct FieldObj *bro, s32 def, u32 index)
     bro->u.bro.blockIndex = -1;
     bro->u.bro.zoneWidth = 14;
     bro->u.bro.zoneHeight = 7;
+
     bro->u.bro.contactTrigger = 0;
     bro->u.bro.busy = 0;
     bro->u.bro.joined = 0;
     bro->u.bro.queuePos = 0;
     bro->u.bro.queueing = 0;
+
     bro->u.bro.meetsChars = 0;
     bro->u.bro.meetsBoards = 0;
     bro->u.bro.meetsBlocks = 0;
@@ -644,6 +695,7 @@ struct FieldObj *bro_init(struct FieldObj *bro, s32 def, u32 index)
     bro->usesFinalPriority = 1;
     bro->u.bro.canTurn = 1;
     bro->u.bro.attached = NULL;
+
     return bro;
 }
 
@@ -663,10 +715,12 @@ void bro_update_doing(struct FieldObj *bro, u32 move)
             if (doing == DOING_JUMP && !bro->rising)
                 doing = DOING_NOTHING;
             break;
+
         case PAIR_MOVE_WATER:
             if (bro->index == 0)
                 doing = DOING_FULL_OF_WATER;
             break;
+
         case PAIR_MOVE_MINI:
             if (bro->index == 0)
             {
@@ -676,20 +730,24 @@ void bro_update_doing(struct FieldObj *bro, u32 move)
                     doing = DOING_MINI;
             }
             break;
+
         case PAIR_MOVE_UNDERGROUND:
             if (bro->index == 1)
                 doing = DOING_BURIED;
             break;
+
         case PAIR_MOVE_BARREL:
             if (bro->index == 1)
                 doing = DOING_BARREL;
             break;
+
         case PAIR_MOVE_DASH:
         case PAIR_MOVE_SYNC:
         default:
             break;
         }
     }
+
     if (bro->index == 0 && move == PAIR_MOVE_MINI)
     {
         if (doing == DOING_HAMMER)
@@ -697,18 +755,24 @@ void bro_update_doing(struct FieldObj *bro, u32 move)
         else if (doing == DOING_FIREBRAND)
             doing = DOING_MINI_FIREBRAND;
     }
+
     if (doing == DOING_HAMMER)
     {
         if (bro->u.bro.prevDoing == DOING_HAMMER_USED || bro->u.bro.prevContactTool != -1 ||
             bro->prev.action == BRO_HAMMER_STOP_HIGH || bro->prev.action == BRO_HAMMER_STOP_LOW)
+        {
             doing = DOING_HAMMER_USED;
+        }
     }
     else if (doing == DOING_MINI_HAMMER)
     {
         if (bro->u.bro.prevDoing == DOING_MINI_HAMMER_USED || bro->u.bro.prevContactTool != -1 ||
             bro->prev.action == BRO_HAMMER_STOP_HIGH || bro->prev.action == BRO_HAMMER_STOP_LOW)
+        {
             doing = DOING_MINI_HAMMER_USED;
+        }
     }
+
     bro->u.bro.doing = doing;
 }
 
@@ -718,6 +782,7 @@ void bro_end_frame(struct FieldObj *bro)
     obj_store_previous(bro);
     FIELD_OBJ_SET(bro, u.bro.prevContactIndex, bro->u.bro.contactIndex);
     FIELD_OBJ_SET(bro, u.bro.prevContactByShot, bro->u.bro.contactByShot);
+
     bro->u.bro.prevContactChild = bro->u.bro.contactChild;
     bro->u.bro.prevBlockIndex = bro->u.bro.blockIndex;
     bro->u.bro.prevContactTrigger = bro->u.bro.contactTrigger;
@@ -728,6 +793,7 @@ void bro_end_frame(struct FieldObj *bro)
     bro->u.bro.prevLinkIndex = bro->linkIndex;
     bro->u.bro.prevSpeedX = bro->speedX;
     bro->u.bro.prevSpeedY = bro->speedY;
+
     bro->u.bro.wasInZone = bro->u.bro.inZone;
     bro->u.bro.button->prevBlockReasons = bro->u.bro.button->blockReasons;
     bro->u.bro.button->prevBlocked = bro->u.bro.button->blocked;
@@ -748,6 +814,7 @@ void bro_place_sprite(struct FieldObj *bro, s16 camX, s16 camY, void *objs)
             bro->screenX = screenX;
             screenY = TO_PIXELS(bro->posY - bro->posZ) - camY - 3;
             bro->screenY = screenY;
+
             bro->sprite->x = bro->screenX + bro->spriteOfsX;
             bro->sprite->y = (u16)(bro->screenY - TO_PIXELS(bro->zOffset) + (bro->spriteOfsY + 4));
             bro->sprite->depth = DEPTH_LAST;
@@ -778,10 +845,12 @@ void bro_create_sprites(struct FieldObj *bro, const u16 *ids, const u16 *extras,
         sprite_set_anim(bro->u.bro.attached, bro->u.bro.attachedSave.anim, -1, NULL, 0);
         sprite_set_anim(bro->u.bro.attached, bro->u.bro.attachedSave.anim, bro->u.bro.attachedSave.frame,
                         NULL, 0);
+
         sprite_enlist(bro->u.bro.attached);
         bro->u.bro.attached->oam.flipX = bro->u.bro.attachedSave.flipX;
         bro->u.bro.attached->priority.prio0 = bro->u.bro.attachedSave.prio0;
         bro->u.bro.attached->priority.prio1 = bro->u.bro.attachedSave.prio1;
+
         bro->u.bro.attached->flags.mode = bro->u.bro.attachedSave.mode;
         bro->u.bro.attached->flags.animDone = bro->u.bro.attachedSave.animDone;
         bro->u.bro.attached->flags.hold = bro->u.bro.attachedSave.hold;
@@ -828,13 +897,20 @@ void bro_update_anim(struct FieldObj *bro, u8 force)
 
             frameIndex = FRAME_ANIM(dirFrame);
             flipX = FRAME_FLIPPED(dirFrame);
+
             if (bro->defaultSprite && (bro->state == OBJ_STATE_WALK || bro->state == OBJ_STATE_TURN_WALK) &&
                 (bro->action == ACTION_RISE || bro->action == ACTION_FALL))
+            {
                 frameIndex += (bro->action - 1) * 5;
+            }
         }
+
         if (bro->action == ACTION_WALK && bro->prev.action == ACTION_STAND &&
             (bro->state == OBJ_STATE_WALK || bro->state == OBJ_STATE_TURN_WALK))
+        {
             restart = 1;
+        }
+
         if (bro->sprite->anim != frameIndex || bro->sprite->oam.flipX != flipX || force)
         {
             sprite_set_anim(bro->sprite, frameIndex, restart, NULL, 0);
@@ -847,6 +923,7 @@ void bro_update_anim(struct FieldObj *bro, u8 force)
 
         frameIndex = FRAME_ANIM(dirFrame);
         flipX = FRAME_FLIPPED(dirFrame);
+
         /* each phase of a technique has five frames of its own, one for each direction */
         if (bro->u.bro.leads)
         {
@@ -856,21 +933,26 @@ void bro_update_anim(struct FieldObj *bro, u8 force)
             case BRO_HAMMER_HIT_HIGH:
                 frameIndex += 10;
                 break;
+
             case BRO_HAMMER_STOP_LOW:
             case BRO_HAMMER_HIT_LOW:
                 frameIndex += 5;
                 break;
+
             case BRO_HAND_THROW:
             case BRO_HAND_FLAME:
                 frameIndex += 5;
                 break;
+
             case BRO_HIGH_JUMP_SPRING:
                 frameIndex += 20;
                 break;
+
             case BRO_HIGH_JUMP_FLY_UP:
             case BRO_HIGH_JUMP_FLY_DOWN:
                 frameIndex += 15;
                 break;
+
             case BRO_SPIN_READY:
             case BRO_SPIN_LIFT:
             case BRO_SPIN_FLY:
@@ -883,6 +965,7 @@ void bro_update_anim(struct FieldObj *bro, u8 force)
             case BRO_SPIN_WHIRL_GLIDE:
                 frameIndex += 15;
                 break;
+
             case BRO_DIG_OUT_JUMP:
             case BRO_SQUASH_LUIGI_TURN:
             case BRO_SQUASH_MARIO_TURN:
@@ -890,10 +973,12 @@ void bro_update_anim(struct FieldObj *bro, u8 force)
             case BRO_ZAP_MARIO_TURN:
                 frameIndex += 5;
                 break;
+
             case BRO_DASH_FALL:
             case BRO_SYNC_FALL:
                 frameIndex += 10;
                 break;
+
             case BRO_BARREL_BREAK:
             case BRO_BARREL_BATTLE:
             case BRO_MINI_JUMP:
@@ -905,32 +990,41 @@ void bro_update_anim(struct FieldObj *bro, u8 force)
                         frameIndex += 10;
                 }
                 break;
+
             case BRO_DASH_CRASH_PAUSE:
                 frameIndex += 5;
                 break;
+
             case BRO_SURF_SET_OUT:
                 frameIndex += 2;
                 break;
+
             case BRO_SURF_OFF_UP:
             case BRO_SURF_OFF_DOWN:
                 frameIndex += 5;
                 break;
+
             case BRO_SURF_RISE:
             case BRO_SURF_FALL:
                 frameIndex += 10;
                 break;
+
             case BRO_SURF_SPLASH:
                 frameIndex += 15;
                 break;
+
             case BRO_SURF_WHIRL:
                 frameIndex += 30;
                 break;
+
             case BRO_SURF_ASHORE:
                 frameIndex += 30;
                 break;
+
             case BRO_SURF_LIFT_HEAD:
                 frameIndex += 20;
                 break;
+
             case BRO_SURF_SHAKE_OFF:
                 frameIndex += 25;
                 break;
@@ -954,6 +1048,7 @@ void bro_update_anim(struct FieldObj *bro, u8 force)
             case BRO_ZAP_MARIO_FLAME:
                 frameIndex += 5;
                 break;
+
             case BRO_HIGH_JUMP_ON_UP:
             case BRO_HIGH_JUMP_BLOCKED_UP:
             case BRO_HIGH_JUMP_HOP_UP:
@@ -976,6 +1071,7 @@ void bro_update_anim(struct FieldObj *bro, u8 force)
             case BRO_SURF_OFF_UP:
                 frameIndex += 5;
                 break;
+
             case BRO_HIGH_JUMP_ON_DOWN:
             case BRO_HIGH_JUMP_BLOCKED_DOWN:
             case BRO_HIGH_JUMP_HOP_DOWN:
@@ -999,6 +1095,7 @@ void bro_update_anim(struct FieldObj *bro, u8 force)
             case BRO_SURF_OFF_DOWN:
                 frameIndex += 10;
                 break;
+
             case BRO_MINI_JUMP:
             case BRO_SURF_READY:
                 if (bro->defaultSprite && bro->jumpFrame >= 0)
@@ -1009,30 +1106,38 @@ void bro_update_anim(struct FieldObj *bro, u8 force)
                         frameIndex += 10;
                 }
                 break;
+
             case BRO_HIGH_JUMP_SPRING:
             case BRO_HIGH_JUMP_FLY_UP:
             case BRO_HIGH_JUMP_FLY_DOWN:
                 frameIndex += 20;
                 break;
+
             case BRO_SURF_SET_OUT:
                 frameIndex += 1;
                 break;
+
             case BRO_SURF_LIE_DOWN:
                 frameIndex += 2;
                 break;
+
             case BRO_SURF_PUSH_OFF:
                 frameIndex += 3;
                 break;
+
             case BRO_SURF_RISE:
             case BRO_SURF_FALL:
                 frameIndex += 10;
                 break;
+
             case BRO_SURF_SPLASH:
                 frameIndex += 15;
                 break;
+
             case BRO_SURF_PULL_UP:
                 frameIndex += 20;
                 break;
+
             case BRO_SPIN_READY:
             case BRO_SPIN_LIFT:
             case BRO_SPIN_FLY:
@@ -1048,6 +1153,7 @@ void bro_update_anim(struct FieldObj *bro, u8 force)
                 break;
             }
         }
+
         if (bro->sprite->anim != frameIndex || bro->sprite->oam.flipX != flipX || force)
         {
             sprite_set_anim(bro->sprite, frameIndex, 0, NULL, 0);
@@ -1065,12 +1171,14 @@ void bro_set_sprite(struct FieldObj *bro, u16 spriteId)
     if (bro->spriteKind != spriteId)
     {
         bro->spriteKind = spriteId;
+
         if (bro->paletteSlot != NO_PALETTE_SLOT)
         {
             palette_anim_stop(bro->paletteFader, bro->paletteSlot, 0);
             bro->paletteAnim = NO_PALETTE_ANIM;
             bro->paletteSlot = NO_PALETTE_SLOT;
         }
+
         bro->defaultSprite = bro->spriteKind == BRO_SPRITE_MARIO || bro->spriteKind == BRO_SPRITE_LUIGI ||
                              bro->spriteKind == BRO_SPRITE_MINI_MARIO;
         sprite_change(bro->sprite, 0, bro->spriteKind, 1, -1, -1, -1, -1);
@@ -1088,6 +1196,7 @@ void bro_set_sprite(struct FieldObj *bro, u16 spriteId)
             spriteId = (bro)->u.bro.mini ? (miniMario) : (mario); \
         else                                                      \
             spriteId = (luigi);                                   \
+                                                                  \
         bro_set_sprite(bro, spriteId);                            \
     }
 
@@ -1099,6 +1208,7 @@ void bro_update_action(struct FieldObj *bro, u8 underwater)
         return;
     if (bro->disabled)
         return;
+
     if (bro->jumpFrame >= 0)
     {
         if (underwater && !bro->moveMode && !bro->jumpRuns)
@@ -1109,16 +1219,27 @@ void bro_update_action(struct FieldObj *bro, u8 underwater)
                 bro->state = OBJ_STATE_TURN_STILL;
         }
         else if (OBJ_Z(bro) >= bro->prev.posZ + bro->prev.zOffset)
+        {
             bro->action = ACTION_RISE;
+        }
         else
+        {
             bro->action = ACTION_FALL;
+        }
     }
     else if (bro->speedX != 0)
+    {
         bro->action = ACTION_WALK;
+    }
     else if (bro->speedY != 0)
+    {
         bro->action = ACTION_WALK;
+    }
     else
+    {
         bro->action = ACTION_STAND;
+    }
+
     if (!underwater)
         return;
     if (bro->moveMode || bro->jumpRuns)
@@ -1127,6 +1248,7 @@ void bro_update_action(struct FieldObj *bro, u8 underwater)
         return;
     if (bro->action == BRO_SWIM)
         return;
+
     BRO_SET_SPRITE(bro, BRO_SPRITE_MARIO, BRO_SPRITE_MINI_MARIO, BRO_SPRITE_LUIGI);
     bro->state = OBJ_STATE_TURN_WALK;
 }
@@ -1135,12 +1257,16 @@ void bro_update_action(struct FieldObj *bro, u8 underwater)
 void bro_swim_up(struct FieldObj *bro)
 {
     bro->state = OBJ_STATE_TURN_PLAY;
+
     if (bro->action != BRO_SWIM)
     {
         BRO_SET_SPRITE(bro, BRO_SPRITE_MARIO_SWIM, BRO_SPRITE_MINI_MARIO_SWIM, BRO_SPRITE_LUIGI_SWIM);
     }
     else if (bro->sprite->flags.hold)
+    {
         obj_restart_anim(bro, 1, -1, -1);
+    }
+
     obj_jump_at_speed(bro, bro->defaultJumpSpeed, bro->defaultGravity, -1);
     bro->u.bro.counter = 1;
     bro->action = BRO_SWIM;
@@ -1156,6 +1282,7 @@ void bro_end_exhausted(struct FieldObj *bro)
         bro->state = OBJ_STATE_TURN_WALK;
         BRO_SET_SPRITE(bro, BRO_SPRITE_MARIO, BRO_SPRITE_MINI_MARIO, BRO_SPRITE_LUIGI);
     }
+
     bro->u.bro.exhausted = 0;
 }
 
@@ -1165,10 +1292,12 @@ void bro_swing_hammer(struct FieldObj *bro, u8 underwater)
     bro->state = OBJ_STATE_TURN_PLAY;
     BRO_SET_SPRITE(bro, BRO_SPRITE_MARIO_HAMMER, BRO_SPRITE_MINI_MARIO_HAMMER, BRO_SPRITE_LUIGI_HAMMER);
     bro->sprite->flags.mode = ANIM_HOLD_LAST;
+
     if (!underwater)
         play_sound(SOUND_HAMMER_SWING, -1);
     else
         play_sound(SOUND_HAMMER_SWING, -1);
+
     bro->action = BRO_HAMMER_SWING;
     bro->shadowOnGround = 1;
     bro->u.bro.queueing = 0;
@@ -1242,6 +1371,7 @@ void bro_attach_glow(struct FieldObj *bro, u32 place)
     ATTACHED_OFFSET(bro, 1, offsets[bro->dir * 3], offsets[bro->dir * 3 + 1], offsets[bro->dir * 3 + 2]);
     ATTACHED_PRIORITY(bro);
     PLACE_ATTACHED(bro);
+
     bro->u.bro.attached->flags.mode = ANIM_LOOP;
 }
 
@@ -1252,6 +1382,7 @@ void bro_attach_barrel_debris(struct FieldObj *bro)
     ATTACHED_OFFSET(bro, 1, 0, 0, -4);
     ATTACHED_PRIORITY(bro);
     PLACE_ATTACHED_ON_BRO(bro);
+
     bro->u.bro.attached->flags.mode = ANIM_VANISH;
 }
 
@@ -1262,6 +1393,7 @@ void bro_attach_bean_sign(struct FieldObj *bro)
     ATTACHED_OFFSET(bro, 1, 0, -16, -4);
     ATTACHED_PRIORITY(bro);
     PLACE_ATTACHED(bro);
+
     bro->u.bro.attached->flags.mode = ANIM_LOOP;
 }
 
@@ -1272,6 +1404,7 @@ void bro_attach_sign_unused(struct FieldObj *bro)
     ATTACHED_OFFSET(bro, 1, 0, -32, -4);
     ATTACHED_PRIORITY(bro);
     PLACE_ATTACHED(bro);
+
     bro->u.bro.attached->flags.mode = ANIM_LOOP;
 }
 
@@ -1282,6 +1415,7 @@ void bro_attach_hit_star(struct FieldObj *bro)
     ATTACHED_OFFSET(bro, 0, 0, 0, 0);
     ATTACHED_PRIORITY(bro);
     PLACE_ATTACHED_ON_BRO(bro);
+
     bro->u.bro.attached->flags.mode = ANIM_VANISH;
 }
 
@@ -1297,6 +1431,7 @@ void bro_show_battle_hit(struct FieldObj *bro, u32 what, u32 anim)
         ATTACHED_PRIORITY(bro);
         bro->u.bro.attached->depth = bro->sprite->depth;
         break;
+
     case BATTLE_HIT_HURTS:
         obj_save_sprite(bro);
         bro->u.bro.savedSpriteKind = bro->spriteKind;
@@ -1319,6 +1454,7 @@ void bro_set_action_set(struct FieldObj *bro, u32 actionSet)
             bro->u.bro.button->nextActionSet = old;
             bro->u.bro.button->savedPos[1] = bro->u.bro.button->listPos[!bro->u.bro.leads];
         }
+
         bro->u.bro.button->actionSet = actionSet;
         bro->u.bro.button->listPos[!bro->u.bro.leads] = 0;
     }

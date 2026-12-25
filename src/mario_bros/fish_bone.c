@@ -17,6 +17,7 @@ u16 mb_fish_bone_spawn(struct MbPlayer *player)
 
     if (slot == NO_ACTOR)
         return NO_ACTOR;
+
     actor = gMb.actors[slot];
     actor->boxX = 8;
     actor->boxY = 8;
@@ -25,15 +26,18 @@ u16 mb_fish_bone_spawn(struct MbPlayer *player)
     actor->palette = 11;
     actor->tile = 0x2AE;
     actor->priority = 0;
+
     if (!actor->work.fishBone)
         actor->work.fishBone = mb_heap_alloc(&gMb.heap, sizeof(struct MbFishBoneWork));
     actor->work.fishBone->player = player;
     actor->timer = player->id;
+
     if (gMbNoCartridge == 1)
     {
         actor->y = player->y + (player->boxY << 8) - (player->boxH << 8) - ((actor->boxH + 1) << 9);
         actor->x = player->x + (player->boxX << 8) - (actor->boxX << 8);
     }
+
     return slot;
 }
 
@@ -47,6 +51,7 @@ void mb_fish_bone_follow(struct MbActor *actor)
         actor->y = player->y + (player->boxY << 8) - (player->boxH << 8) - ((actor->boxH + 1) << 9);
         if (player->pose == POSE_CARRY_1)
             actor->y -= 1 << 8;
+
         actor->x = player->x + (player->boxX << 8) - (actor->boxX << 8);
         mb_actor_draw(actor);
     }
@@ -64,6 +69,7 @@ void mb_fish_bone_fall(struct MbActor *actor)
             vy += 0x40;
         actor->vy = vy;
     }
+
     if (actor->y < 512 << 8)
         mb_actor_draw(actor);
     else

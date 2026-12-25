@@ -5,7 +5,7 @@
 #include "mario_bros/link.h"
 
 #define BADGE_SPRITE_COUNT 7
-#define GAME_KIND_TILES 7 /* room for the longer name */
+#define GAME_KIND_TILES    7 /* room for the longer name */
 
 /* gLinkMessages */
 enum MbLinkMessage
@@ -30,7 +30,7 @@ struct MbLinkLetter
 struct MbBadgeSprite
 {
     /* 0 */ u8 shape : 4;
-    /* 0 */ u8 size : 4;
+    /* 0 */ u8 size  : 4;
     /* 1 */ u8 x;
     /* 2 */ u8 y;
     /* 4 */ u16 tile;

@@ -24,6 +24,7 @@ void mb_reset_actor(struct MbActor *actor)
 
     if (actor->work.any != NULL)
         mb_heap_free(&gMb.heap, actor->work.any);
+
     *gMb.actors[index] = gActorTemplate;
     actor->kind = gMb.actorKinds[index];
     actor->index = index;
@@ -46,6 +47,7 @@ void mb_update_actors(void)
             oam++;
         }
     }
+
     for (i = 0; i < ACTOR_COUNT; i++)
     {
         u16 kind = gMb.actorKinds[i];

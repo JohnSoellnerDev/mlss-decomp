@@ -91,6 +91,7 @@ struct ObjList *obj_list_init(struct ObjList *list)
     list->tail = NULL;
     list->head = NULL;
     list->count = 0;
+
     return list;
 }
 
@@ -102,6 +103,7 @@ void obj_list_append(struct ObjList *list, struct BaseObj *obj)
 
     base_obj_init(&node->obj);
     copy.klass = node->obj.klass;
+
     if (list->tail == NULL && list->head == NULL)
     {
         list->tail = node;
@@ -116,6 +118,7 @@ void obj_list_append(struct ObjList *list, struct BaseObj *obj)
         node->next = NULL;
         list->tail = node;
     }
+
     list->count++;
     base_obj_destroy(obj, 2);
 }
@@ -126,6 +129,7 @@ void obj_list_clear(struct ObjList *list, u32 flags)
     struct ObjListNode *node;
 
     list->klass = &gListClassVtable;
+
     for (node = list->head; node != NULL; node = node->next)
     {
         const struct BaseObjClass *klass = node->obj.klass;
@@ -138,9 +142,11 @@ void obj_list_clear(struct ObjList *list, u32 flags)
             heap_delete(node);
         }
     }
+
     list->tail = NULL;
     list->head = NULL;
     list->count = 0;
+
     if (flags & 1)
         heap_delete(list);
 }

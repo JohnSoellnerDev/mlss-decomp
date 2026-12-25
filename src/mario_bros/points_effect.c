@@ -6,7 +6,7 @@
 
 /* The first tile of the numbers that are one wide sprite; those before are a digit and two zeros. */
 #define WIDE_POINTS_TILE 0x2AC
-#define ZEROS_TILE 0x208
+#define ZEROS_TILE       0x208
 
 /* The tile of the effect is the number (enum MbPoints) until here. */
 void mb_points_start(struct MbEffect *effect)
@@ -19,10 +19,12 @@ void mb_points_start(struct MbEffect *effect)
     effect->tile = gPointsTiles[points];
     effect->palette = 8;
     effect->priority = 0;
+
     if (effect->x < 8 << 8)
         effect->x = 8 << 8;
     if (effect->x > 248 << 8)
         effect->x = 248 << 8;
+
     effect->timer = gPointsFrames[points];
     effect->phase++;
 }
@@ -47,8 +49,10 @@ void mb_points_rise(struct MbEffect *effect)
             return;
         }
     }
+
     effect->y = y;
     effect->vy = vy;
+
     if (tile < WIDE_POINTS_TILE)
     {
         x = (effect->x >> 8) - gMb.scroll[1].x;

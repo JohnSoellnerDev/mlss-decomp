@@ -20,6 +20,7 @@ void mb_star_sparkle_spawn(struct MbPlayer *player)
             height = 15;
         else
             height = 31;
+
         mb_rand_step();
         mb_effect_spawn(EFFECT_STAR_SPARKLE, player->x + ((gMb.random[1] & 15) << 8),
                         player->y + ((gMb.random[2] & height) << 8));
@@ -46,9 +47,11 @@ void mb_star_sparkle_update(struct MbEffect *effect)
     sprite.hFlip = false;
     sprite.vFlip = false;
     gMb.game->drawSprite(&sprite);
+
     sprite.x = x + 8;
     sprite.hFlip = true;
     gMb.game->drawSprite(&sprite);
+
     sprite.x = x;
     sprite.y = y + 8;
     sprite.hFlip = false;
@@ -57,6 +60,7 @@ void mb_star_sparkle_update(struct MbEffect *effect)
     sprite.x = x + 8;
     sprite.hFlip = true;
     gMb.game->drawSprite(&sprite);
+
     if (!gMb.game->frozen)
     {
         frame++;
@@ -66,8 +70,10 @@ void mb_star_sparkle_update(struct MbEffect *effect)
             picture++;
             effect->picture = picture;
         }
+
         effect->frame = frame;
     }
+
     if (picture >= SPARKLE_PICTURES)
         mb_effect_remove(effect);
 }

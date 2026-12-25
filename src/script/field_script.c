@@ -36,8 +36,8 @@ extern const u8 gHeapTagFieldScript[];
 extern const struct TaskDesc gSideScriptClass;
 extern struct FieldScript *gSideScript;
 
-/* How far the script object is from its virtual base, the task: the class of the task adds it to the address it
- * calls a method with */
+/* How far the script object is from its virtual base, the task: the class of the task adds it to the address
+ * it calls a method with */
 #define TASK_TO_SCRIPT(script) ((u8 *)(script) - ((u8 *)(script)->base - OFFSET_OF(struct FieldScript, task)))
 
 /* Runs commands of a thread until one of them yields, or the script is over (cmd and done are scratch
@@ -51,6 +51,7 @@ extern struct FieldScript *gSideScript;
         {                                                                                                    \
             break;                                                                                           \
         }                                                                                                    \
+                                                                                                             \
         done = field_script_next_command(owner, NULL, thread);                                               \
     }
 
@@ -67,14 +68,17 @@ void side_script_update(struct FieldScript *script)
 
     side_script_update_waits(script);
     *curThread = FIELD_THREAD_SIDE;
+
     thread = &gFieldScript->threads[FIELD_THREAD_SIDE];
     if ((thread->flags & SCRIPT_WAIT_SCROLL) != 0)
     {
         room_step_scroll(SCRIPT_ROOM(script->base));
         return;
     }
+
     if ((thread->flags & (SCRIPT_WAIT_TIMER | SCRIPT_PAUSED)) != 0)
         return;
+
     owner = script->base;
     idle = (thread->flags ^ SCRIPT_RUNNING) & SCRIPT_RUNNING;
     if (idle)
@@ -97,7 +101,9 @@ struct FieldScript *field_script_init(struct FieldScript *script, u32 inCharge, 
         task_insert(baseTask, prio, tag);
         baseTask->vtable = &gDefaultTaskDesc;
     }
+
     script->base->task.vtable = &gFieldScriptClass;
+
     if (inCharge == 0)
     {
         ownClass = gFieldScriptClass;
@@ -116,6 +122,7 @@ struct FieldScript *field_script_init(struct FieldScript *script, u32 inCharge, 
     gFieldText = NULL;
     gFieldEmotes = NULL;
     gScreenTimer->x = gScreenTimer->y = 0;
+
     return script;
 }
 
@@ -132,6 +139,7 @@ void field_script_update(struct FieldScript *script)
 
     curThread = &gFieldScript->curThread;
     field_script_update_waits(script);
+
     *curThread = 0;
     thread = gFieldScript->threads;
     do
@@ -149,12 +157,15 @@ void field_script_update(struct FieldScript *script)
                 RUN_SCRIPT_THREAD(owner, thread, cmd, done);
             }
         }
+
         (*curThread)++;
         thread++;
     } while (*curThread <= FIELD_THREAD_EVENT_2);
+
     field_script_update_objects(script->base);
     field_script_step_shake(script);
     field_script_step_motions(script);
+
     if (gFieldText->state->openBoxes != 0)
     {
         gFieldText->state->openBoxes = text_layer_update(gFieldText);
@@ -178,10 +189,12 @@ void field_script_show_window(u32 unused, u16 y, u8 *text, u16 width)
         x = 10;
     else if (x > 232 - width * 8)
         x = 232 - width * 8;
+
     if (top < 0)
         top = 10;
     else if (top > 148 - lines * 8)
         top = 148 - lines * 8;
+
     pal = gTextPalettes;
     if (gSys.gbPlayer != 0)
         pal += 32;
@@ -212,6 +225,7 @@ void field_script_update_sprites(struct FieldScript *script)
                 slot->offsetX = x;
                 slot->offsetY = y;
             }
+
             emote_place(gFieldEmotes, i);
         }
     }
@@ -233,6 +247,7 @@ void field_script_start_room(struct FieldScript *script, u32 pc)
     gFieldScript->watchDelay = 16;
     room_block_keys(SCRIPT_ROOM(script->base), 0);
     room = SCRIPT_ROOM(script->base);
+
     left = room->entryCount;
     entry = room->entries;
     for (; left > 0; left--, entry++)
@@ -240,6 +255,7 @@ void field_script_start_room(struct FieldScript *script, u32 pc)
         thread_start_script(script->base->ctx, &(*entry)->ai.thread, (*entry)->defWord0, 0, SCRIPT_RUNNING,
                             NO_CALLER);
     }
+
     task_run(&script->base->task);
     thread_start_script(script->base->ctx, &gFieldScript->threads[FIELD_THREAD_ROOM], pc, 0, SCRIPT_RUNNING,
                         NO_CALLER);
@@ -263,6 +279,7 @@ void field_script_start_object_event(struct FieldScript *script, u8 index, u32 p
     startArgs[1] = pc;
     state = gFieldScript;
     held = 0;
+
     if (state->threads[FIELD_THREAD_EVENT_1].flags & SCRIPT_RUNNING)
     {
         if (state->threads[FIELD_THREAD_EVENT_2].flags & SCRIPT_RUNNING)
@@ -271,12 +288,14 @@ void field_script_start_object_event(struct FieldScript *script, u8 index, u32 p
             return;
         held = 1;
     }
+
     state->heldMask |= 1 << held;
     state->heldObj[held] = index;
     gFieldScript->heldHeading[held] = obj->heading;
     obj->ai.thread.flags = SCRIPT_SUSPENDED | obj->ai.thread.flags;
     obj->speedY = 0;
     obj->speedX = 0;
+
     if (contact != 0)
     {
         set_var(gFieldScript->vars, NULL, gGameVars->roomFlags, NULL, FIELD_VAR_TOUCH,
@@ -288,6 +307,7 @@ void field_script_start_object_event(struct FieldScript *script, u8 index, u32 p
             obj_set_dir(obj, dir);
         set_var(gFieldScript->vars, NULL, gGameVars->roomFlags, NULL, FIELD_VAR_TOUCH, dir);
     }
+
     set_var(gFieldScript->vars, NULL, gGameVars->roomFlags, NULL, FIELD_VAR_START_ARG, index);
     cmd_start_thread(script->base, &gFieldScript->threads[FIELD_THREAD_EVENT_1], startArgs);
     gFieldScript->scriptId = scriptId;
@@ -295,7 +315,7 @@ void field_script_start_object_event(struct FieldScript *script, u8 index, u32 p
 
 /* A tile of the text layer that stays empty */
 #define TEXT_BLANK_TILE 0x180
-#define NO_TEXT_TILES (TEXT_BLANK_TILE << 16 | TEXT_BLANK_TILE)
+#define NO_TEXT_TILES   (TEXT_BLANK_TILE << 16 | TEXT_BLANK_TILE)
 
 /* Sets BG0 up as the text layer, with its tile map and tiles at the given offsets in VRAM. */
 void field_script_init_text(struct FieldScript *script, u16 screenOfs, u16 charOfs)
@@ -307,13 +327,16 @@ void field_script_init_text(struct FieldScript *script, u16 screenOfs, u16 charO
     REG_BUF_BG0HOFS = zero = 0;
     REG_BUF_BG0VOFS = zero;
     REG_BUF_BG0CNT = (((screenOfs >> 11) & 0x1F) << 8) | (((charOfs >> 14) & 3) << 2);
+
     gFieldText = NEW(text_layer_init(heap_new(sizeof(struct TextLayer), 0, gHeapTagFieldText, 0),
                                      VRAM + TILE_SIZE_4BPP + charOfs, 599 * TILE_SIZE_4BPP, 6));
     MEM_FILL(NO_TEXT_TILES, (void *)(VRAM + screenOfs), BG_MAP_SIZE);
     MEM_FILL(0, (void *)(VRAM + charOfs), TILE_SIZE_4BPP);
+
     mapBuf = heap_alloc_block(1, BG_MAP_SIZE, gHeapTagFieldTextMap);
     gFieldScript->mapBuf = mapBuf;
     MEM_FILL(NO_TEXT_TILES, mapBuf, BG_MAP_SIZE);
+
     text_layer_set_bg(gFieldText, 0, 15, gFieldScript->mapBuf, 2, TEXT_BLANK_TILE,
                       &state->vars[SCRIPT_VAR(VAR_TEXT_NUMBER)],
                       (u16 *)&state->vars[SCRIPT_VAR(FIELD_VAR_TEXT_ITEM)],
@@ -333,13 +356,16 @@ void field_script_reset(struct FieldScript *script)
         {
             MEM_FILL(0, thread, sizeof(struct ScriptThread));
         }
+
         thread++;
     }
+
     zero = 0;
     cpu_set((void *)&zero, gFieldScript->heldObj, CPU_SET_SRC_FIXED | 2 / 2);
     MEM_FILL(0, gGameVars->roomFlags, 8);
     zero = 0;
     cpu_set((void *)&zero, gGameVars->roomVars8, CPU_SET_SRC_FIXED | 0x20 / 2);
+
     gFieldScript->eventsOverlap = 0;
     gFieldScript->brosMarked = 0;
     gFieldScript->heldMask = 0;
@@ -398,6 +424,7 @@ void field_script_update_waits(struct FieldScript *script)
         gFieldScript->watchDelay--;
         return;
     }
+
     next = gFieldScript->watches;
     mask = gFieldScript->watchMask;
     for (i = 0; mask != 0; i++)
@@ -422,6 +449,7 @@ void field_script_update_waits(struct FieldScript *script)
                 }
             }
         }
+
         mask >>= 1;
         next++;
     }
@@ -436,10 +464,12 @@ void field_script_step_shake(struct FieldScript *script)
 
     if (gFieldScript->shakeCount == 0 && gFieldScript->shakeMode == SHAKE_OFF)
         return;
+
     if (gFieldScript->shakeVertical)
         offset = &SCRIPT_ROOM(script->base)->shakeY;
     else
         offset = &SCRIPT_ROOM(script->base)->shakeX;
+
     *offset += gFieldScript->shakeStep;
     if (*offset >= 0)
     {
@@ -451,6 +481,7 @@ void field_script_step_shake(struct FieldScript *script)
         magnitude = -*offset;
         edge = -gFieldScript->shakeAmp;
     }
+
     if (magnitude >= gFieldScript->shakeAmp)
     {
         if (gFieldScript->shakeCount != 0)
@@ -458,13 +489,16 @@ void field_script_step_shake(struct FieldScript *script)
             if (--gFieldScript->shakeCount == 0)
                 gFieldScript->shakeMode = SHAKE_SETTLE;
         }
+
         *offset = edge;
         gFieldScript->shakeStep *= -1;
     }
+
     if (gFieldScript->shakeMode == (unsigned)SHAKE_SETTLE)
     {
         edge = gFieldScript->shakeStep;
         magnitude = *offset;
+
         if (*offset < 0)
         {
             /* the same in both cases: only with the test do the registers come out right */
@@ -473,6 +507,7 @@ void field_script_step_shake(struct FieldScript *script)
             else
                 magnitude *= -1;
         }
+
         if (edge < 0)
             edge = edge * -1;
         if (magnitude - edge <= 0)
@@ -500,6 +535,7 @@ void field_script_step_motions(struct FieldScript *script)
         {
             /* bit 0: x has arrived, bit 1: y has */
             arrived = 0;
+
             if (slot->vx >= 0)
             {
                 if (slot->x - slot->xBase >= PIXELS(1))
@@ -522,6 +558,7 @@ void field_script_step_motions(struct FieldScript *script)
                     arrived = 1;
                 }
             }
+
             if (slot->vy >= 0)
             {
                 if (slot->y - slot->yBase >= PIXELS(1))
@@ -544,15 +581,16 @@ void field_script_step_motions(struct FieldScript *script)
                     arrived = arrived | 2;
                 }
             }
+
             switch (i)
             {
             case 1:
             case 2:
-            {
+
                 field_map_move_layer(SCRIPT_ROOM(script->base)->map, i - 1, (slot->x - slot->xBase) / 256,
                                      (slot->y - slot->yBase) / 256);
             }
-            }
+
             if (arrived == 3)
                 gFieldScript->motionMask &= ~(1 << i);
         }
@@ -564,11 +602,13 @@ void field_script_free_text(struct FieldScript *script)
 {
     heap_free(gFieldScript->mapBuf);
     gFieldScript->mapBuf = NULL;
+
     if (gFieldText != NULL)
     {
         text_layer_destroy(gFieldText, 3);
         gFieldText = NULL;
     }
+
     if (gFieldEmotes != NULL)
     {
         emotes_destroy(gFieldEmotes, 3);
@@ -612,6 +652,7 @@ void field_script_start_event(struct FieldScript *script, u32 pc, u8 arg, u16 sc
         if (!gFieldScript->eventsOverlap)
             return;
     }
+
     startArgs[0] = START_THREAD_1_OR_2;
     startArgs[1] = pc;
     set_var(gFieldScript->vars, NULL, gGameVars->roomFlags, NULL, FIELD_VAR_START_ARG, arg);
@@ -633,6 +674,7 @@ void field_script_destroy(struct FieldScript *script, u32 flags)
     struct TaskDesc ownClass;
 
     script->base->task.vtable = &gFieldScriptClass;
+
     if (flags == 0)
     {
         ownClass = gFieldScriptClass;
@@ -642,11 +684,13 @@ void field_script_destroy(struct FieldScript *script, u32 flags)
 
     text_system_close();
     heap_free(gFieldScript);
+
     if (flags & 2)
     {
         script->base->task.vtable = &gDefaultTaskDesc;
         task_remove(&script->base->task, 0);
     }
+
     if (flags & 1)
         heap_delete(script);
 }
@@ -666,6 +710,7 @@ void side_script_update_waits(struct FieldScript *script)
 void side_script_destroy(struct FieldScript *script, u32 flags)
 {
     script->base->task.vtable = &gSideScriptClass;
+
     if (flags == 0)
     {
         struct TaskDesc ownClass = gSideScriptClass;
@@ -673,11 +718,13 @@ void side_script_destroy(struct FieldScript *script, u32 flags)
         script->base->task.vtable = &ownClass;
         ownClass.run.thisOffset = TASK_TO_SCRIPT(script) + gSideScriptClass.run.thisOffset;
     }
+
     if (flags & 2)
     {
         script->base->task.vtable = &gDefaultTaskDesc;
         task_remove(&script->base->task, 0);
     }
+
     if (flags & 1)
         heap_delete(script);
 }
@@ -693,7 +740,9 @@ struct FieldScript *side_script_init(struct FieldScript *script, u32 inCharge, u
         task_insert(baseTask, prio, tag);
         baseTask->vtable = &gDefaultTaskDesc;
     }
+
     script->base->task.vtable = &gSideScriptClass;
+
     if (inCharge == 0)
     {
         struct TaskDesc ownClass = gSideScriptClass;
@@ -701,6 +750,7 @@ struct FieldScript *side_script_init(struct FieldScript *script, u32 inCharge, u
         script->base->task.vtable = &ownClass;
         ownClass.run.thisOffset = TASK_TO_SCRIPT(script) + gSideScriptClass.run.thisOffset;
     }
+
     gSideScript = script;
     return script;
 }

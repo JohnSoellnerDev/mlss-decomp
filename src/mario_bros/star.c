@@ -8,8 +8,8 @@
 #include "mario_bros/song.h"
 #include "mario_bros/sprite_list.h"
 
-#define STAR_SPEED 0x80
-#define STAR_FRAMES 240 /* that it stays */
+#define STAR_SPEED        0x80
+#define STAR_FRAMES       240 /* that it stays */
 #define STAR_BLINK_FRAMES 120 /* before it begins to blink */
 #define STAR_POWER_FRAMES 380
 
@@ -23,21 +23,25 @@ void mb_star_spawn(s32 x, s32 y)
     slot = mb_actor_spawn(ACTOR_STAR, x, y);
     if (slot == NO_ACTOR)
         return;
+
     actor = gMb.actors[slot];
     actor->boxX = 8;
     actor->boxY = 8;
     actor->boxW = 7;
     actor->boxH = 7;
+
     actor->palette = 9;
     actor->tile = 0x27D;
     actor->priority = 1;
     actor->vx = -STAR_SPEED;
     actor->vy = -0x60;
+
     if (!actor->work.heart)
     {
         work = mb_heap_alloc(&gMb.heap, sizeof(struct MbHeartWork));
         actor->work.heart = work;
     }
+
     work = actor->work.heart;
     work->phase = 0;
     work->speed = 0;
@@ -57,6 +61,7 @@ void mb_star_update(struct MbActor *actor)
 
         mb_actor_move(actor);
         vx = actor->vx;
+
         if (swingsLeft)
         {
             vx -= 8;
@@ -75,10 +80,12 @@ void mb_star_update(struct MbActor *actor)
                 swingsLeft = 1;
             }
         }
+
         actor->hFlip = swingsLeft;
         actor->vx = vx;
         timer++;
     }
+
     player = mb_actor_find_player(actor);
     if (player && player->size != SIZE_OUT)
     {
@@ -88,6 +95,7 @@ void mb_star_update(struct MbActor *actor)
         mb_actor_remove(actor);
         return;
     }
+
     if (timer < STAR_FRAMES)
     {
         actor->timer = timer;
@@ -99,10 +107,12 @@ void mb_star_update(struct MbActor *actor)
             u8 wasOdd = work->wasOdd;
 
             phase += speed;
+
             if (speed < 0x80)
                 speed++;
             else
                 speed = 0x100;
+
             work->speed = speed;
             work->phase = phase;
             if (!(phase & 0x100))
@@ -119,6 +129,7 @@ void mb_star_update(struct MbActor *actor)
                 else
                     mb_actor_draw(actor);
             }
+
             work->wasOdd = wasOdd;
         }
         else

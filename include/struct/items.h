@@ -6,7 +6,7 @@
 enum ItemKind
 {
     ITEM_KIND_HEAL_HP = 1,
-    ITEM_KIND_CURE = 2, /* ends every status */
+    ITEM_KIND_CURE = 2,   /* ends every status */
     ITEM_KIND_REVIVE = 3, /* only on a bro with 0 HP */
     ITEM_KIND_RAISE_MAX_HP = 4,
     ITEM_KIND_RAISE_SPEED = 5,
@@ -15,6 +15,7 @@ enum ItemKind
     ITEM_KIND_RAISE_POW = 8,
     ITEM_KIND_RAISE_DEF = 9,
     ITEM_KIND_RAISE_CHOSEN = 10, /* raises the stat the player picks (kind 4 + stat) */
+
     ITEM_KIND_HEAL_BP = 11,
     ITEM_KIND_HEAL_HP_BP = 12,
     ITEM_KIND_BATTLE_POW = 13, /* raises a stat for a while in battle (status_change_pow, */
@@ -23,25 +24,26 @@ enum ItemKind
 
 /* ItemEntry.amount: a part of the bro's maximum, rounded up, instead of points (points_restored) */
 #define ITEM_AMOUNT_QUARTER 0xFFFD
-#define ITEM_AMOUNT_HALF 0xFFFE
-#define ITEM_AMOUNT_FULL 0xFFFF
+#define ITEM_AMOUNT_HALF    0xFFFE
+#define ITEM_AMOUNT_FULL    0xFFFF
 
 /* Where an item is of use (ItemEntry.flags) */
-#define ITEM_IN_FIELD 1
+#define ITEM_IN_FIELD  1
 #define ITEM_IN_BATTLE 2
-#define ITEM_ANYWHERE (ITEM_IN_FIELD | ITEM_IN_BATTLE)
+#define ITEM_ANYWHERE  (ITEM_IN_FIELD | ITEM_IN_BATTLE)
 
 /* An entry of gItemTable; names: per language, its texts (name, description) */
 struct ItemEntry
 {
     u8 kind;     /* enum ItemKind */
-    u8 shopIcon;    /* its icon among the shop's tiles */
+    u8 shopIcon; /* its icon among the shop's tiles */
     u8 icon;     /* its icon among the bag's tiles */
     u8 rateClass;
-    u8 flags;    /* ITEM_IN_FIELD, ITEM_IN_BATTLE */
-    u8 forBoth;  /* both bros get it */
+    u8 flags;   /* ITEM_IN_FIELD, ITEM_IN_BATTLE */
+    u8 forBoth; /* both bros get it */
     u8 filler6[0x8 - 0x6];
-    u16 amount;  /* how much it restores or raises, or ITEM_AMOUNT_QUARTER, ... */
+
+    u16 amount; /* how much it restores or raises, or ITEM_AMOUNT_QUARTER, ... */
     u16 price;
     u8 ***names;
 };
@@ -60,20 +62,21 @@ enum Goods
     GOODS_10_COINS = 12
 };
 
-#define GOODS_ID(kind, id) ((kind) << 7 | (id))
-#define GOODS_KIND(goods) ((goods) >> 7)
+#define GOODS_ID(kind, id)  ((kind) << 7 | (id))
+#define GOODS_KIND(goods)   ((goods) >> 7)
 #define GOODS_NUMBER(goods) ((goods) & 0x7F)
 
 /* Rows of gItemTable (Party.items) */
-#define ITEM_MUSHROOM 0
+#define ITEM_MUSHROOM       0
 #define ITEM_SUPER_MUSHROOM 1
 #define ITEM_ULTRA_MUSHROOM 2
-#define ITEM_MAX_MUSHROOM 3
-#define ITEM_NUTS 4 /* the nuts heal both bros */
-#define ITEM_MAX_NUTS 7
+#define ITEM_MAX_MUSHROOM   3
+#define ITEM_NUTS           4 /* the nuts heal both bros */
+#define ITEM_MAX_NUTS       7
 
 /* The counts of Party (items, beans, gear): the bros have none, and have not had one yet */
 #define ITEM_NEVER_HAD 0xFF
+
 /* The end of a list of items */
 #define ITEM_NONE 0xFF
 
@@ -87,21 +90,21 @@ enum Bag
 };
 
 /* Whom an item can be used on (item_find_target) besides Mario (0) and Luigi (1) */
-#define ITEM_TARGET_BOTH 0xFD
+#define ITEM_TARGET_BOTH   0xFD
 #define ITEM_TARGET_EITHER 0xFE
-#define ITEM_TARGET_NONE 0xFF
+#define ITEM_TARGET_NONE   0xFF
 
 /* The kinds of gear as the menus list them */
 enum GearList
 {
-    GEAR_PANTS, /* gPantsTable */
-    GEAR_BADGES, /* gBadgeTable */
+    GEAR_PANTS,       /* gPantsTable */
+    GEAR_BADGES,      /* gBadgeTable */
     GEAR_ACCESSORIES, /* gAccessoryTable */
     GEAR_LISTS
 };
 
 /* gearList of a menu: the list is open */
-#define GEAR_LIST_OPEN 0x80
+#define GEAR_LIST_OPEN  0x80
 #define GEAR_LIST(menu) ((menu)->gearList & 0x7F)
 
 /* What a piece of gear does besides raising a stat, in the order of the texts of gGearEffectTexts.
@@ -110,32 +113,36 @@ enum GearList
 enum GearEffect
 {
     /* badges, ActorPart.gearEffect[WORN_BADGE] */
-    GEAR_EFFECT_COUNTER = 1,     /* stronger counterattacks */
-    GEAR_EFFECT_SPINY_JUMP = 2,  /* jumping on spiked enemies hurts them, twice as much */
-    GEAR_EFFECT_BP_REGEN = 3,    /* some BP back every turn */
-    GEAR_EFFECT_HEAL_JUMP = 4,   /* the solo attack heals */
+    GEAR_EFFECT_COUNTER = 1,    /* stronger counterattacks */
+    GEAR_EFFECT_SPINY_JUMP = 2, /* jumping on spiked enemies hurts them, twice as much */
+    GEAR_EFFECT_BP_REGEN = 3,   /* some BP back every turn */
+    GEAR_EFFECT_HEAL_JUMP = 4,  /* the solo attack heals */
     GEAR_EFFECT_HEAL_HAMMER = 5,
     GEAR_EFFECT_HEAL_HAND = 6,
     GEAR_EFFECT_LUCKY_HITS = 7,
-    GEAR_EFFECT_POW_UP = 8,      /* starts the battle with raised POW */
+    GEAR_EFFECT_POW_UP = 8,       /* starts the battle with raised POW */
     GEAR_EFFECT_MUSHROOM_POW = 9, /* the more Mushrooms carried, the more damage */
-    GEAR_EFFECT_ITEM_GRAB = 0xA, /* enemies drop more items */
+    GEAR_EFFECT_ITEM_GRAB = 0xA,  /* enemies drop more items */
+
     /* trousers, gearEffect[WORN_PANTS] */
     GEAR_EFFECT_HP_REGEN = 0xB,
-    GEAR_EFFECT_AFTER_MARIO = 0xC,  /* Luigi's turn comes right after Mario's */
+    GEAR_EFFECT_AFTER_MARIO = 0xC, /* Luigi's turn comes right after Mario's */
     GEAR_EFFECT_BEFORE_MARIO = 0xD,
-    GEAR_EFFECT_FIRST = 0xE,        /* always the first turn */
+    GEAR_EFFECT_FIRST = 0xE, /* always the first turn */
     GEAR_EFFECT_POISON_DODGE_30 = 0xF,
     GEAR_EFFECT_DOWN_DODGE_30 = 0x10,
     GEAR_EFFECT_POISON_DODGE_60 = 0x11,
     GEAR_EFFECT_DOWN_DODGE_60 = 0x12,
+
     GEAR_EFFECT_LIGHT = 0x13,         /* always under STATUS_LIGHT */
     GEAR_EFFECT_HEAVY = 0x14,         /* always under STATUS_HEAVY */
     GEAR_EFFECT_RANDOM_WEIGHT = 0x15, /* light, heavy or normal, rolled every turn */
-    GEAR_EFFECT_DEF_UP = 0x16,        /* starts the battle with raised DEF */
-    GEAR_EFFECT_WIN_MUSHROOM = 0x17,  /* a Mushroom after every battle */
+
+    GEAR_EFFECT_DEF_UP = 0x16,       /* starts the battle with raised DEF */
+    GEAR_EFFECT_WIN_MUSHROOM = 0x17, /* a Mushroom after every battle */
     GEAR_EFFECT_MUSHROOM_HEAL = 0x18,
     GEAR_EFFECT_MUSHROOM_LUCK = 0x19, /* the more Mushrooms carried, the more lucky hits */
+
     /* accessories, gearEffect[WORN_ACCESSORY] */
     GEAR_EFFECT_DOUBLE_COINS = 0x1A,
     GEAR_EFFECT_DOUBLE_EXP = 0x1B,    /* when no HP were lost */
@@ -147,11 +154,11 @@ enum GearEffect
 };
 
 /* The other values of GearRow.stat1 / stat2 and BroStats.gearStat: the stat the gear raises */
-#define GEAR_STAT_NONE 0xFF
+#define GEAR_STAT_NONE   0xFF
 #define GEAR_STAT_MAX_HP 100
 #define GEAR_STAT_MAX_BP 101
-#define GEAR_STAT_POW 102
-#define GEAR_STAT_DEF 103
+#define GEAR_STAT_POW    102
+#define GEAR_STAT_DEF    103
 
 /* A row of gPantsTable and gBadgeTable (20 bytes): the stats of the gear's two bonuses and its icon
  * tile offset. */
@@ -162,11 +169,13 @@ struct GearRow
     u8 stat1; /* GEAR_STAT_*: the stat of the first bonus */
     u8 filler7;
     u16 amount1;
+
     u8 stat2; /* the same of the second bonus, or an enum GearEffect - 1 (a row of gGearEffectTexts) */
     u8 fillerB;
     u16 amount2;
     u8 rateClass;
     u8 fillerF[0x11 - 0xF];
+
     u8 wearers; /* WEARER_MARIO, WEARER_LUIGI (struct/shop_menu.h) */
     u8 filler12[0x14 - 0x12];
 };

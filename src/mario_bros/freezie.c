@@ -15,7 +15,11 @@
 #include "mario_bros/sprite_list.h"
 
 #define FIELD_MAP ((u16 *)(VRAM + FIELD_MAP_OFFSET))
-#define TILE_ICE 5 /* and the next one, in turn like CELL_ICE */
+#define TILE_ICE  5 /* and the next one, in turn like CELL_ICE */
+
+/* ==========================================================================
+ * Hits, landing and speed
+ * ========================================================================== */
 
 void mb_freezie_set_speed(struct MbActor *actor)
 {
@@ -44,6 +48,7 @@ void mb_freezie_on_bump(struct MbActor *actor)
 {
     if (actor->state == FREEZIE_MELT)
         return;
+
     mb_freezie_shatter(actor);
     actor->vy = -0x180;
     mb_show_points(actor->x, actor->y, POINTS_500, actor->work.freezie->player);
@@ -54,6 +59,7 @@ void mb_freezie_on_pow(struct MbActor *actor)
 {
     if (actor->state == FREEZIE_MELT)
         return;
+
     mb_freezie_shatter(actor);
     actor->vy = -0x180;
 }
@@ -67,30 +73,39 @@ void mb_freezie_land(struct MbActor *actor)
 
     y += 15 << 8;
     x = (x >> 8) + 8;
+
     cell = gMb.game->tileKindAt(x, y >> 8);
     if (CELL_IS_BACKGROUND(cell))
     {
         actor->inAir = true;
         return;
     }
+
     if (cell == CELL_AIR)
     {
         actor->inAir = true;
         return;
     }
+
     if (CELL_IS_BUMP(cell))
     {
         mb_freezie_on_bump(actor);
         return;
     }
+
     if (mb_actor_lift_out(actor, x, y, cell) == 1)
     {
         actor->inAir = true;
         return;
     }
+
     actor->inAir = false;
     actor->vy = 0;
 }
+
+/* ==========================================================================
+ * Pipes, walking and freezing
+ * ========================================================================== */
 
 /* It is in the middle of a floor: returns true when it stops there because the floor is not frozen yet. */
 bool mb_freezie_find_floor(s16 x, s16 y, struct MbActor *actor, u8 floor)
@@ -109,8 +124,10 @@ bool mb_freezie_find_floor(s16 x, s16 y, struct MbActor *actor, u8 floor)
             m4a_song_start(SONG_FREEZIE_STOP);
             return true;
         }
+
         field->frozenFloors |= floor;
     }
+
     return false;
 }
 
@@ -124,22 +141,27 @@ void mb_freezie_setup(struct MbActor *actor)
         mb_actor_remove(actor);
         return;
     }
+
     if ((field->frozenFloors & ALL_FLOORS_FROZEN) == ALL_FLOORS_FROZEN)
         mb_actor_remove(actor);
+
     actor->hFlip = actor->goesRight;
     mb_freezie_set_speed(actor);
     actor->vy = 0;
     mb_enemy_set_spawn_pos(actor);
+
     actor->boxX = 8;
     actor->boxY = 8;
     actor->boxW = 8;
     actor->boxH = 6;
+
     actor->untouchable = true;
     actor->onBack = false;
     actor->tile = 0x238;
     actor->frame = 1;
     actor->palette = 13;
     actor->priority = 3;
+
     if (!actor->work.freezie)
         actor->work.freezie = mb_heap_alloc(&gMb.heap, sizeof(struct MbFreezieWork));
     actor->work.freezie->player = NO_PLAYER;
@@ -148,6 +170,7 @@ void mb_freezie_setup(struct MbActor *actor)
     actor->onBump = mb_freezie_on_bump;
     actor->onPow = mb_freezie_on_pow;
     actor->onLastOne = mb_actor_no_step;
+
     actor->state++;
 }
 
@@ -159,6 +182,7 @@ void mb_freezie_leave_pipe(struct MbActor *actor)
         mb_freezie_shatter(actor);
         return;
     }
+
     if (mb_enemy_leave_pipe(actor))
     {
         actor->priority = 2;
@@ -166,6 +190,7 @@ void mb_freezie_leave_pipe(struct MbActor *actor)
         actor->state = FREEZIE_WALK;
         m4a_song_start(SONG_ROLLS_OUT);
     }
+
     if (gMb.frameCounter & 3)
         mb_freezie_animate_walk(actor);
 }
@@ -183,8 +208,10 @@ void mb_freezie_walk(struct MbActor *actor)
         mb_freezie_shatter(actor);
         return;
     }
+
     actor->priority = 2;
     vy += ENEMY_GRAVITY;
+
     if (X_LEAVES_FIELD(x + vx))
     {
         if (actor->edgeTimer == 0)
@@ -207,20 +234,24 @@ void mb_freezie_walk(struct MbActor *actor)
         actor->untouchable = false;
         x = mb_wrap_x(x, vx);
     }
+
     y += vy;
     actor->x = x;
     actor->y = y;
     actor->vx = vx;
     actor->vy = vy;
+
     if (!actor->inAir && gMb.game->findOverlap(actor) != NO_ACTOR)
     {
         actor->vx = -actor->vx;
         actor->hFlip ^= 1;
         actor->goesRight ^= 1;
     }
+
     mb_freezie_land(actor);
     if (actor->state == FREEZIE_BURST)
         return;
+
     if (mb_enemy_at_lower_pipe(actor))
     {
         actor->vy = -0x1B0;
@@ -229,6 +260,7 @@ void mb_freezie_walk(struct MbActor *actor)
         actor->state = FREEZIE_ENTER_PIPE;
         mb_pipe_open_lower(actor);
     }
+
     x = actor->x >> 8;
     y = actor->y >> 8;
     if (x == 128 && y == 376)
@@ -266,6 +298,7 @@ void mb_freezie_enter_pipe(struct MbActor *actor)
         mb_freezie_shatter(actor);
         return;
     }
+
     if (mb_enemy_enter_pipe(actor) == 1)
     {
         if ((gMb.scene->field.frozenFloors & ALL_FLOORS_FROZEN) != ALL_FLOORS_FROZEN)
@@ -275,6 +308,7 @@ void mb_freezie_enter_pipe(struct MbActor *actor)
             mb_enemy_set_spawn_pos(actor);
             mb_freezie_set_speed(actor);
             actor->vy = 0;
+
             actor->state = FREEZIE_WAIT_PIPE;
         }
         else
@@ -301,6 +335,7 @@ void mb_freezie_burst(struct MbActor *actor)
         actor->y = y;
         actor->vy = vy;
     }
+
     frameTimer++;
     if (frameTimer >= gFreezieBurstFrames[frame - 3])
     {
@@ -319,9 +354,11 @@ void mb_freezie_burst(struct MbActor *actor)
             {
                 mb_actor_remove(actor);
             }
+
             return;
         }
     }
+
     actor->frame = frame;
     actor->frameTimer = frameTimer;
 }
@@ -337,6 +374,7 @@ void mb_freezie_stop(struct MbActor *actor)
         mb_freezie_shatter(actor);
         return;
     }
+
     vy += ENEMY_GRAVITY;
     y += vy;
     actor->y = y;
@@ -344,6 +382,7 @@ void mb_freezie_stop(struct MbActor *actor)
     mb_freezie_land(actor);
     if (actor->state == FREEZIE_BURST)
         return;
+
     actor->timer--;
     if (actor->timer == 0)
     {
@@ -353,9 +392,9 @@ void mb_freezie_stop(struct MbActor *actor)
     }
 }
 
-/* FREEZIE_MELT: from the middle on two more cells of the floor become ice in every other frame. A cell that a player
- * pushes up just now becomes one of a bumped floor of ice. The floors below and above go on at the other side of the
- * field; that last cell is frozen at the end. */
+/* FREEZIE_MELT: from the middle on two more cells of the floor become ice in every other frame. A cell that a
+ * player pushes up just now becomes one of a bumped floor of ice. The floors below and above go on at the
+ * other side of the field; that last cell is frozen at the end. */
 void mb_freezie_freeze_floor(struct MbActor *actor)
 {
     u16 timer = actor->timer;
@@ -381,8 +420,10 @@ void mb_freezie_freeze_floor(struct MbActor *actor)
         actor->timer = timer + 1;
         return;
     }
+
     leftX = x - timer * 4;
     rightX = x + (timer / 2 + 1) * 8;
+
     left = mb_cell_get(leftX, y);
     right = mb_cell_get(rightX, y);
     if (left != CELL_AIR && right != CELL_AIR)
@@ -390,6 +431,7 @@ void mb_freezie_freeze_floor(struct MbActor *actor)
         column = (leftX >> 3) & 0x1F;
         block = (((leftX >> 8) & 1) + ((y >> 7) & 2)) * 0x800;
         map = (u16 *)(block + (fieldMap + column * 2)) + ((y >> 3) & 0x1F) * 32;
+
         if (CELL_IS_BUMP(left))
         {
             index = mb_bumped_floor_find(leftX + 4, y);
@@ -401,6 +443,7 @@ void mb_freezie_freeze_floor(struct MbActor *actor)
                     bump->work.bump->cell = CELL_ICE + (timer / 2 & 1);
                 else
                     bump->work.bump->cell = CELL_ICE + 1 - (timer / 2 & 1);
+
                 mb_cell_set(left, leftX, y);
                 *map = gBumpedFloorTiles[1][bump->frame][((left - (CELL_BUMP_LEFT + 1)) >> 1) + 3];
                 map -= 32;
@@ -417,9 +460,11 @@ void mb_freezie_freeze_floor(struct MbActor *actor)
             mb_cell_set(CELL_ICE + (timer / 2 & 1), leftX, y);
             *map = TILE_ICE + (timer / 2 & 1);
         }
+
         column = (rightX >> 3) & 0x1F;
         block = (((rightX >> 8) & 1) + ((y >> 7) & 2)) * 0x800;
         map = (u16 *)(block + VRAM + FIELD_MAP_OFFSET + column * 2) + ((y >> 3) & 0x1F) * 32;
+
         if (CELL_IS_BUMP(right))
         {
             index = mb_bumped_floor_find(rightX + 4, y);
@@ -431,6 +476,7 @@ void mb_freezie_freeze_floor(struct MbActor *actor)
                     bump->work.bump->cell = CELL_ICE + 1 - (timer / 2 & 1);
                 else
                     bump->work.bump->cell = CELL_ICE + (timer / 2 & 1);
+
                 mb_cell_set(right, rightX, y);
                 *map = gBumpedFloorTiles[1][bump->frame][((right - (CELL_BUMP_LEFT + 1)) >> 1) + 3];
                 map -= 32;
@@ -447,6 +493,7 @@ void mb_freezie_freeze_floor(struct MbActor *actor)
             mb_cell_set(CELL_ICE + 1 - (timer / 2 & 1), rightX, y);
             *map = TILE_ICE + 1 - (timer / 2 & 1);
         }
+
         actor->timer = timer + 1;
     }
     else
@@ -461,6 +508,7 @@ void mb_freezie_freeze_floor(struct MbActor *actor)
                 bump = gMb.actors[index];
                 bump->work.bump->cell = CELL_ICE;
             }
+
             cells = field->cells;
             cells[55 * CELL_COLUMNS] = CELL_ICE;
             FIELD_MAP[2 * 0x400 + 23 * 32] = TILE_ICE;
@@ -473,6 +521,7 @@ void mb_freezie_freeze_floor(struct MbActor *actor)
                 bump = gMb.actors[index];
                 bump->work.bump->cell = CELL_ICE + 1;
             }
+
             cells = field->cells;
             cells[55 * CELL_COLUMNS + 33] = CELL_ICE + 1;
             FIELD_MAP[3 * 0x400 + 23 * 32 + 1] = TILE_ICE + 1;
@@ -485,6 +534,7 @@ void mb_freezie_freeze_floor(struct MbActor *actor)
                 bump = gMb.actors[index];
                 bump->work.bump->cell = CELL_ICE + 1;
             }
+
             cells = field->cells;
             cells[43 * CELL_COLUMNS] = CELL_ICE + 1;
             FIELD_MAP[2 * 0x400 + 11 * 32] = TILE_ICE + 1;
@@ -497,14 +547,17 @@ void mb_freezie_freeze_floor(struct MbActor *actor)
                 bump = gMb.actors[index];
                 bump->work.bump->cell = CELL_ICE;
             }
+
             cells = field->cells;
             cells[43 * CELL_COLUMNS + 33] = CELL_ICE;
             FIELD_MAP[3 * 0x400 + 11 * 32 + 1] = TILE_ICE;
         }
+
         floor = actor->anger - 1;
         bit = 1 << floor;
         frozen = field->frozenFloors;
         frozen |= bit;
+
         field->frozenFloors = frozen;
         if ((field->frozenFloors & ALL_FLOORS_FROZEN) != ALL_FLOORS_FROZEN)
         {
@@ -532,6 +585,10 @@ void mb_freezie_taunt(struct MbActor *actor)
     }
 }
 
+/* ==========================================================================
+ * Animations and drawing
+ * ========================================================================== */
+
 /* While it walks */
 void mb_freezie_animate_walk(struct MbActor *actor)
 {
@@ -546,6 +603,7 @@ void mb_freezie_animate_walk(struct MbActor *actor)
         if (frame > 3)
             frame = 1;
     }
+
     actor->frame = frame;
     actor->frameTimer = frameTimer;
 }
@@ -569,6 +627,7 @@ void mb_freezie_animate_melt(struct MbActor *actor)
             frameTimer = 0;
             frame++;
         }
+
         actor->frame = frame;
         actor->frameTimer = frameTimer;
     }
@@ -584,12 +643,14 @@ void mb_freezie_draw(struct MbActor *actor)
 
     if (y < -32 || y > 160)
         return;
+
     for (part = gFreeziePartLists[actor->frame]; part->size != FREEZIE_PARTS_END; part++)
     {
         if (actor->priority == 3)
             oam = &gMb.oam[gMb.oamTail--];
         else
             oam = &gMb.oam[gMb.oamCount++];
+
         x = actor->x + (part->x << 8);
         x = mb_screen_x(x);
         if (x >= -32 && x <= 240)
@@ -600,11 +661,13 @@ void mb_freezie_draw(struct MbActor *actor)
             oam->mosaic = 0;
             oam->objMode = actor->objMode;
             oam->affineMode = 0;
+
             oam->x = x;
             oam->size = part->size;
             oam->vFlip = actor->vFlip;
             oam->hFlip = actor->hFlip;
             oam->matrixNum = 0;
+
             oam->tile = part->tile;
             oam->palette = actor->palette;
             oam->priority = actor->priority;
@@ -619,6 +682,7 @@ void mb_freezie_update(struct MbActor *actor)
         gFreezieStateTable[actor->state](actor);
         gFreezieAnimateTable[actor->state](actor);
     }
+
     if (actor->tile != 0 && actor->frame != 0)
         mb_freezie_draw(actor);
 }

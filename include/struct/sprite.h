@@ -14,14 +14,14 @@ enum ObjMode
 /* Sprite.oam: bits 10-13 go into attribute 0 of every part as they are */
 struct SpriteOam
 {
-    u16 sizeFixed : 1; /* the tiles take vramSize bytes, not gfx.tileCount tiles */
-    u16 affineSlot : 5; /* first affine matrix used this frame */
+    u16 sizeFixed   : 1; /* the tiles take vramSize bytes, not gfx.tileCount tiles */
+    u16 affineSlot  : 5; /* first affine matrix used this frame */
     u16 affineCount : 4; /* affine matrices used this frame */
-    u16 objMode : 2; /* enum ObjMode */
-    u16 mosaic : 1;
-    u16 colors256 : 1;
-    u16 flipX : 1; /* flipped horizontally */
-    u16 flipY : 1; /* flipped vertically */
+    u16 objMode     : 2; /* enum ObjMode */
+    u16 mosaic      : 1;
+    u16 colors256   : 1;
+    u16 flipX       : 1; /* flipped horizontally */
+    u16 flipY       : 1; /* flipped vertically */
 } __attribute__((packed, aligned(2)));
 
 /* Sprite.oam: the same two flip bits, read as a byte */
@@ -29,8 +29,8 @@ struct SpriteFlip
 {
     u8 filler0;
     u32 unused0 : 6;
-    u32 x : 1;
-    u32 y : 1;
+    u32 x       : 1;
+    u32 y       : 1;
 } __attribute__((packed));
 
 #define SPRITE_FLIP(sprite) ((struct SpriteFlip *)&(sprite)->oam)
@@ -40,27 +40,27 @@ struct SpriteFlip
 
 enum AnimEnd
 {
-    ANIM_LOOP, /* starts over */
+    ANIM_LOOP,      /* starts over */
     ANIM_HOLD_LAST, /* stays on the last frame */
-    ANIM_VANISH, /* the sprite is hidden */
-    ANIM_DELETE /* the sprite is freed */
+    ANIM_VANISH,    /* the sprite is hidden */
+    ANIM_DELETE     /* the sprite is freed */
 };
 
 struct SpriteFlags
 {
-    u8 unused0 : 1;
-    u8 mode : 2; /* what happens at the animation's end: ANIM_LOOP, ... */
-    u8 animDone : 1; /* set when the animation has reached its end */
-    u8 hold : 1; /* freezes the animation on its current frame */
-    u8 hidden : 1; /* not drawn; sprite_show and sprite_enlist bring it back */
+    u8 unused0    : 1;
+    u8 mode       : 2; /* what happens at the animation's end: ANIM_LOOP, ... */
+    u8 animDone   : 1; /* set when the animation has reached its end */
+    u8 hold       : 1; /* freezes the animation on its current frame */
+    u8 hidden     : 1; /* not drawn; sprite_show and sprite_enlist bring it back */
     u8 tilesReady : 2; /* 0, or gSys.oamSwap + 1 once the tile data is in place (sprite_set_anim) */
 } __attribute__((packed));
 
 struct SpriteLoadFlags
 {
-    u8 palReady : 2; /* 0, or gSys.oamSwap + 1 when the palette slots were filled */
-    u8 ownsTiles : 1; /* the sprite allocated tileJob itself and frees it */
-    u8 ownsTileMap : 1; /* the same for tileMap */
+    u8 palReady     : 2; /* 0, or gSys.oamSwap + 1 when the palette slots were filled */
+    u8 ownsTiles    : 1; /* the sprite allocated tileJob itself and frees it */
+    u8 ownsTileMap  : 1; /* the same for tileMap */
     u8 paletteCount : 4;
 } __attribute__((packed));
 
@@ -83,19 +83,19 @@ struct FirstPriority
 
 struct SpriteBanks
 {
-    u8 bank : 4; /* of spriteId, tilesId and animSetId */
+    u8 bank        : 4; /* of spriteId, tilesId and animSetId */
     u8 paletteBank : 4; /* of paletteId */
 } __attribute__((packed));
 
 struct SpriteGfxFlags
 {
-    u32 tileCount : 9;
-    u16 callAlways : 1; /* run callback every step, not only at the animation's end */
-    u16 sharesTiles : 1; /* uses the VRAM tiles of another sprite with the same cell */
+    u32 tileCount    : 9;
+    u16 callAlways   : 1; /* run callback every step, not only at the animation's end */
+    u16 sharesTiles  : 1; /* uses the VRAM tiles of another sprite with the same cell */
     u16 sharesAffine : 1; /* uses the affine matrices of another sprite */
-    u16 ownPalette : 1; /* never shares its palette slots */
-    u16 unpackNow : 1; /* unpack the tiles at once, not in the frame task */
-    u16 loaded : 1; /* has an animation (sprite_set_anim): it is drawn */
+    u16 ownPalette   : 1; /* never shares its palette slots */
+    u16 unpackNow    : 1; /* unpack the tiles at once, not in the frame task */
+    u16 loaded       : 1; /* has an animation (sprite_set_anim): it is drawn */
     u16 noDoubleSize : 1; /* a rotation alone does not need the double-size affine mode */
 } __attribute__((packed, aligned(2)));
 
@@ -117,41 +117,47 @@ struct Sprite
     s16 stretchX; /* applied after the rotation */
     s16 stretchY;
     s16 rotation; /* 0x10000 = a full turn */
+
     u16 depth; /* draw order among sprites of the same priority: lower is in front */
     struct SpriteOam oam;
     struct SpriteFlags flags;
     struct SpriteLoadFlags loadFlags;
     u16 palMask; /* bit n: uses OBJ palette n */
+
     u16 spriteId; /* entry of the bank's sprite table, which names the next three; SPRITE_ID_NONE */
     u16 tilesId;
     u16 animSetId;
     u16 paletteId;
     struct SpriteBanks banks;
     struct SpritePriorities priority;
-    s8 animSpeed; /* 0x10 = normal, negative = backwards */
-    u8 anim; /* current animation of the set (sprite_set_anim) */
-    u8 cell; /* the picture the current frame shows */
-    u8 frame; /* current frame of the animation */
-    u8 animCount; /* animations in the set */
+
+    s8 animSpeed;  /* 0x10 = normal, negative = backwards */
+    u8 anim;       /* current animation of the set (sprite_set_anim) */
+    u8 cell;       /* the picture the current frame shows */
+    u8 frame;      /* current frame of the animation */
+    u8 animCount;  /* animations in the set */
     u8 frameCount; /* frames of the current animation */
-    u8 maxParts; /* most parts any cell has */
-    u8 cellTiles; /* most tiles any cell has */
+    u8 maxParts;   /* most parts any cell has */
+    u8 cellTiles;  /* most tiles any cell has */
     struct SpriteGfxFlags gfx;
-    s16 frameTime; /* time left on the frame, 0x10 per screen frame at normal speed */
-    s16 animTime; /* time since the animation started */
+
+    s16 frameTime;  /* time left on the frame, 0x10 per screen frame at normal speed */
+    s16 animTime;   /* time since the animation started */
     u16 vramOffset; /* of its tiles in OBJ VRAM */
     u16 vramSize;
     u8 filler32[0x34 - 0x32];
+
     struct OamNode *oamNodes; /* its first entry in the frame's OAM list */
     const struct AnimSet *animSet;
     u8 *animData; /* the current animation (see ANIM_FRAME) */
     u8 *cellData; /* the parts of the current cell */
-    u8 *tileMap; /* where each cell's tiles went (sprite_make_tile_map), after TILE_MAP_FILLED */
+    u8 *tileMap;  /* where each cell's tiles went (sprite_make_tile_map), after TILE_MAP_FILLED */
     struct UnpackJob *tileJob; /* the unpacking of packedTiles to tiles */
     u8 *tiles;
     const u8 *packedTiles; /* NULL once they are unpacked */
+
     u16 *palettes;
-    u8 *dmaList; /* the tiles the last frame asked to copy */
+    u8 *dmaList;             /* the tiles the last frame asked to copy */
     SpriteCallback callback; /* called by sprite_step_anim with the sprite and callbackArg */
     s32 callbackArg;
     struct Sprite *prev;
@@ -218,13 +224,13 @@ static inline void sprite_set_priorities(struct Sprite *sprite, u32 prio)
 #define SPRITE_ID(sprite) ((sprite)->spriteId | (((sprite)->banks.bank + 1) << 12))
 
 /* Sprite.depth: behind all the others, and the depth for a place on the screen: what is lower is in front */
-#define DEPTH_LAST 0xFFFF
+#define DEPTH_LAST    0xFFFF
 #define DEPTH_BY_Y(y) (0x7FFF - (y))
 
 /* What is left of the frame (Sprite.frameTime) after the next step of the animation, and whether it ends
  * with it */
 #define FRAME_TIME_LEFT(sprite) ((sprite)->frameTime - (sprite)->animSpeed)
-#define FRAME_ENDS(sprite) ((sprite)->frameTime <= (sprite)->animSpeed)
+#define FRAME_ENDS(sprite)      ((sprite)->frameTime <= (sprite)->animSpeed)
 
 /* Sprite.animSpeed is 1/16 of the normal speed, Sprite.scaleX and scaleY are 8.8. */
 #define ANIM_SPEED(n) ((s32)((n) * 16))

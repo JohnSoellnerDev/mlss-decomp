@@ -5,7 +5,7 @@
 #include "mario_bros/main.h"
 
 #define POW_DUST_FRAMES 24
-#define POW_TILE 0x1DA /* the flat block is a part of the picture */
+#define POW_TILE        0x1DA /* the flat block is a part of the picture */
 
 void mb_pow_dust_start(struct MbEffect *effect)
 {
@@ -19,6 +19,7 @@ void mb_pow_dust_draw(const struct MbOam *list, s32 x, s32 y)
 
     if (y > 160)
         return;
+
     oam = &gMb.oam[gMb.oamCount++];
     while (list->affineParam != 0xFFFF)
     {
@@ -27,20 +28,24 @@ void mb_pow_dust_draw(const struct MbOam *list, s32 x, s32 y)
         oam->objMode = list->objMode;
         oam->mosaic = list->mosaic;
         oam->bpp = list->bpp;
+
         oam->shape = list->shape;
         oam->x = x + list->x;
         oam->matrixNum = list->matrixNum;
         oam->vFlip = list->vFlip;
         oam->hFlip = list->hFlip;
+
         oam->size = list->size;
         oam->tile = list->tile;
         oam->priority = 2;
+
         if (list->tile == POW_TILE)
             oam->palette = 9;
         else if (gMbGameKind == GAME_CLASSIC)
             oam->palette = 10;
         else
             oam->palette = 11;
+
         oam++;
         gMb.oamCount++;
         list++;
@@ -56,6 +61,7 @@ void mb_pow_dust_fade(struct MbEffect *effect)
         mb_effect_remove(effect);
         return;
     }
+
     effect->frame--;
     left = effect->frame >> 3;
     if (left > POW_DUST_PICTURES - 1)

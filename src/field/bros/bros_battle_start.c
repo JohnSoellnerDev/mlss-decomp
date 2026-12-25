@@ -44,6 +44,10 @@
 extern const u8 gRegrowSteps[];
 extern const u16 gRegrowSizes[];
 
+/* ==========================================================================
+ * The way into a battle
+ * ========================================================================== */
+
 /* Begins the way into a battle (or, with `toBattle` 0, only stops the bros for a script): both bros drop what
  * they are doing, and the one who touched the enemy starts the move that opens the battle. */
 void room_start_battle_transition(struct Room *room, u32 unused, u8 toBattle)
@@ -61,6 +65,7 @@ void room_start_battle_transition(struct Room *room, u32 unused, u8 toBattle)
     room->transitionToBattle = toBattle;
     room->front->u.bro.busy = room->back->u.bro.busy = 1;
     music_set_volume(0, 0, 16);
+
     if (toBattle != 0)
     {
         task_pause(&room->script->base->task);
@@ -73,6 +78,7 @@ void room_start_battle_transition(struct Room *room, u32 unused, u8 toBattle)
                 enemy = enemy->u.enemy.body;
             enemyX = enemy->sprite->x;
             enemyY = enemy->sprite->y;
+
             switch (room->battleStart)
             {
             case BATTLE_START_STOMP:
@@ -80,19 +86,26 @@ void room_start_battle_transition(struct Room *room, u32 unused, u8 toBattle)
                 obj_jump_to_height(bro, 16, -1, -1);
                 bro_show_battle_hit(bro, BATTLE_HIT_STAR, 0);
                 bro->u.bro.attached->flags.mode = ANIM_VANISH;
+
                 /* the second of the five animations of each direction: jumping */
                 if (bro->spriteKind == BRO_SPRITE_MARIO || bro->spriteKind == BRO_SPRITE_MINI_MARIO ||
                     bro->spriteKind == BRO_SPRITE_LUIGI)
+                {
                     sprite_set_anim(bro->sprite, (bro->sprite->anim % 5) + 5, 0, NULL, 0);
+                }
+
                 PLACE_HIT_STAR(bro, enemy);
                 break;
+
             case BATTLE_START_HAMMER:
                 bro_show_battle_hit(bro, BATTLE_HIT_STAR, 1);
                 PLACE_HIT_STAR(bro, enemy);
                 break;
+
             case BATTLE_START_CAUGHT:
                 bro_show_battle_hit(bro, BATTLE_HIT_HURTS, 0);
                 break;
+
             case BATTLE_START_SPIKED:
                 obj_end_jump(bro);
                 obj_jump_to_height(bro, 16, -1, -1);
@@ -100,6 +113,7 @@ void room_start_battle_transition(struct Room *room, u32 unused, u8 toBattle)
                 break;
             }
         }
+
         /* the camera moves to the bro behind, and to the floor below him */
         if (room->battleScrolling)
         {
@@ -107,6 +121,7 @@ void room_start_battle_transition(struct Room *room, u32 unused, u8 toBattle)
                 broZ = OBJ_Z(room->entries[room->back->linkIndex]);
             else
                 broZ = room->back->posZ;
+
             scrollX = TO_PIXELS(room->back->posX) - 120;
             scrollY = TO_PIXELS(room->back->posY - broZ);
             room_start_scroll(room, 1, 0, scrollX,
@@ -119,6 +134,7 @@ void room_start_battle_transition(struct Room *room, u32 unused, u8 toBattle)
     {
         room->battleStart = BATTLE_START_TOUCH;
     }
+
     room->phase = ROOM_BATTLE;
 }
 
@@ -131,12 +147,15 @@ void room_step_battle_transition(struct Room *room)
 
     if (room->inTransition == 0)
         return;
+
     if (room->battleScrolling)
     {
         room_step_scroll(room);
         room->battleScrolling = room_is_scrolling(room);
     }
+
     bro = room->entries[room->battleBro];
+
     if (room->gfxState == TRANSITION_HIT)
     {
         struct FieldObj *enemy = room->entries[room->battleEntry];
@@ -145,6 +164,7 @@ void room_step_battle_transition(struct Room *room)
             enemy = enemy->u.enemy.body;
         enemyX = enemy->sprite->x;
         enemyY = enemy->sprite->y;
+
         switch (room->battleStart)
         {
         case BATTLE_START_STOMP:
@@ -161,6 +181,7 @@ void room_step_battle_transition(struct Room *room)
                 PLACE_HIT_STAR(bro, room->entries[room->battleEntry]);
             }
             break;
+
         case BATTLE_START_HAMMER:
             if (++room->transitionTimer == 30)
             {
@@ -172,6 +193,7 @@ void room_step_battle_transition(struct Room *room)
                 PLACE_HIT_STAR(bro, room->entries[room->battleEntry]);
             }
             break;
+
         case BATTLE_START_CAUGHT:
             if (++room->transitionTimer == 15)
             {
@@ -179,6 +201,7 @@ void room_step_battle_transition(struct Room *room)
                 room->gfxState = TRANSITION_END_ACTIONS;
             }
             break;
+
         case BATTLE_START_SPIKED:
             if (bro->speedZ < 0)
             {
@@ -187,10 +210,12 @@ void room_step_battle_transition(struct Room *room)
                 room->gfxState = TRANSITION_END_ACTIONS;
             }
             break;
+
         default:
             room->gfxState = TRANSITION_END_ACTIONS;
             break;
         }
+
         if (room->gfxState == TRANSITION_END_ACTIONS)
         {
             if (room->front->u.bro.joined)
@@ -200,6 +225,7 @@ void room_step_battle_transition(struct Room *room)
                 obj_end_move(room->back);
                 obj_end_jump(room->back);
             }
+
             switch (room->front->u.bro.button->actionSet)
             {
             case ACTIONS_WATER:
@@ -208,26 +234,31 @@ void room_step_battle_transition(struct Room *room)
                 else
                     bro_spit_out_for_battle(room, room->front);
                 break;
+
             case ACTIONS_UNDERGROUND:
                 if (room->front->u.bro.joined)
                 {
                     bro_drop_technique(room, room->entries[1]);
                     break;
                 }
+
                 if (room->together || bro->index == 1)
                     bro_dig_out_for_battle(room, room->entries[1]);
                 else
                     room->gfxState = TRANSITION_STAR;
                 break;
+
             case ACTIONS_BARREL:
                 if (room->together)
                     bro_break_barrel_for_battle(room, room->entries[1]);
                 else
                     room->gfxState = TRANSITION_STAR;
                 break;
+
             case ACTIONS_BARREL_RIDE:
                 bros_break_barrel_for_battle(room);
                 break;
+
             case ACTIONS_MINI:
                 if (room->back->action > BRO_MINI_HAND_BACK)
                     bro_regrow_for_battle(room, room->entries[0]);
@@ -238,6 +269,7 @@ void room_step_battle_transition(struct Room *room)
                 else
                     room->gfxState = TRANSITION_STAR;
                 break;
+
             case ACTIONS_DASH:
             case ACTIONS_SYNC:
             case ACTIONS_SQUASH_LUIGI:
@@ -246,6 +278,7 @@ void room_step_battle_transition(struct Room *room)
             case ACTIONS_ZAP_MARIO:
                 BRO_ACTIONS_ENDED(room);
                 break;
+
             default:
                 room->gfxState = TRANSITION_STAR;
                 break;
@@ -312,6 +345,7 @@ void bros_step_battle_start(struct Room *room)
             room->front->sprite->flags.hold = 1;
             bro_step_motion(room->front, room->entries);
         }
+
         if (bro_action_is_technique(room->back->action))
         {
             bro_step_battle_start(room, room->back);
@@ -347,6 +381,7 @@ void bro_step_battle_start(struct Room *room, struct FieldObj *bro)
     case BRO_HAMMER_HIT_HIGH:
     case BRO_HAMMER_HIT_LOW:
         break;
+
     case BRO_HAND_CHARGE:
         if (bro->u.bro.counter < HAND_CHARGE_FRAMES)
         {
@@ -358,6 +393,7 @@ void bro_step_battle_start(struct Room *room, struct FieldObj *bro)
                     sprite_set_anim(bro->u.bro.attached, step->anim, 0, NULL, 0);
             }
         }
+
         if (room->keys->held & bro->u.bro.button->key)
             break;
         if (bro->u.bro.counter < HAND_CHARGE_FRAMES)
@@ -366,22 +402,31 @@ void bro_step_battle_start(struct Room *room, struct FieldObj *bro)
             bro->u.bro.partner->u.bro.busy = 0;
             break;
         }
+
         bro->action = BRO_HAND_THROW;
         OBJ_CALL(bro, syncFacing, 1);
         bro->sprite->flags.mode = ANIM_HOLD_LAST;
         break;
+
     case BRO_HAND_THROW:
         if (!bro->sprite->flags.animDone)
             break;
+
         if (bro_tool_hits_obj(bro, TOOL_HAND, room->entries, room->entryCount) ||
             bro_tool_hits_tile(bro, TOOL_HAND))
+        {
             bro->u.bro.counter = 5;
+        }
         else
+        {
             bro->u.bro.counter = 40;
+        }
+
         bro->state = OBJ_STATE_STILL;
         bro->action = BRO_HAND_FLAME;
         BRO_THROW_GLOW(bro);
         break;
+
     case BRO_HAND_FLAME:
         if (bro->u.bro.attached->anim == GLOW_THROWN && bro->u.bro.attached->flags.animDone)
             sprite_set_anim(bro->u.bro.attached, GLOW_OUT, 0, NULL, 0);
@@ -391,6 +436,7 @@ void bro_step_battle_start(struct Room *room, struct FieldObj *bro)
             bro->u.bro.partner->u.bro.busy = 0;
         }
         break;
+
     case BRO_SPIT_ALL:
         if (--bro->u.bro.counter == 0)
         {
@@ -399,9 +445,11 @@ void bro_step_battle_start(struct Room *room, struct FieldObj *bro)
             BRO_ACTIONS_ENDED(room);
         }
         break;
+
     case BRO_DIG_OUT:
         if (!bro->sprite->flags.animDone)
             break;
+
         bro->state = OBJ_STATE_WALK;
         bro->dir = DIR8_DOWN_LEFT;
         obj_jump_to_height(bro, 12, DEFAULT_GRAVITY >> room->underwater, -1);
@@ -410,11 +458,13 @@ void bro_step_battle_start(struct Room *room, struct FieldObj *bro)
         bro->u.bro.counter = 0;
         bro->action = BRO_DIG_OUT_JUMP;
         break;
+
     case BRO_DIG_OUT_JUMP:
         /* he turns around until he faces his heading */
         bro->u.bro.counter++;
         if (bro->u.bro.counter & ((2 << room->underwater) >> room->fastMoves))
             bro->dir++;
+
         obj_step_jump(bro);
         bro_settle_on_floor(bro, room->entries, 0, 0);
         OBJ_CALL(bro, syncFacing, 1);
@@ -427,9 +477,11 @@ void bro_step_battle_start(struct Room *room, struct FieldObj *bro)
             }
         }
         break;
+
     case BRO_BARREL_ENTER:
     case BRO_BARREL_ENTER_JUMP:
         break;
+
     case BRO_BARREL_BREAK:
         obj_step_jump(bro);
         bro_settle_on_floor(bro, room->entries, 0, 0);
@@ -441,16 +493,19 @@ void bro_step_battle_start(struct Room *room, struct FieldObj *bro)
             BRO_ACTIONS_ENDED(room);
         }
         break;
+
     case BRO_MINI_BATTLE:
         /* bro_step_regrow */
         code = gRegrowStepsAlone[bro->u.bro.counter / 4];
         last = code & REGROW_LAST;
+
         anim = bro->sprite->anim;
         frame = bro->sprite->frame;
         size = code & REGROW_SIZE;
         bro_set_sprite(bro, gRegrowSizesAlone[size + bro->u.bro.statusIndex * 2]);
         sprite_set_anim(bro->sprite, anim, frame, NULL, 0);
         bro->sprite->scaleY = gRegrowSizesAlone[size + bro->u.bro.statusIndex * 2 + 1];
+
         if (last != 0)
         {
             BRO_ACTIONS_ENDED(room);
@@ -460,6 +515,7 @@ void bro_step_battle_start(struct Room *room, struct FieldObj *bro)
             bro->u.bro.counter++;
         }
         break;
+
     case BRO_BLINK:
         if (bro->blinkTimer == 0)
         {
@@ -518,6 +574,7 @@ void bros_step_joined_battle_start(struct Room *room)
         obj_step_jump(room->back);
         bro_settle_on_floor(room->back, room->entries, 0, 0);
         break;
+
     case BRO_HIGH_JUMP_FLY_UP:
     case BRO_HIGH_JUMP_FLY_DOWN:
     case BRO_SPIN_FALL:
@@ -528,6 +585,7 @@ void bros_step_joined_battle_start(struct Room *room)
         room->back->heading = room->front->heading;
         BACK_BRO_RIDE(room, CARRY_HEIGHT);
         break;
+
     case BRO_MINI_JUMP:
     case BRO_MINI_JUMP_BLOCKED_UP:
     case BRO_MINI_JUMP_BLOCKED_DOWN:
@@ -537,16 +595,19 @@ void bros_step_joined_battle_start(struct Room *room)
         obj_step_jump(room->front);
         bro_settle_on_floor(room->front, room->entries, 0, 0);
         break;
+
     case BRO_MINI_BATTLE:
         /* bro_step_regrow for the one in front */
         code = gRegrowStepsJoined[room->front->u.bro.counter / 4];
         last = code & REGROW_LAST;
+
         anim = room->front->sprite->anim;
         frame = room->front->sprite->frame;
         size = code & REGROW_SIZE;
         bro_set_sprite(room->front, gRegrowSizesJoined[size + room->front->u.bro.statusIndex * 2]);
         sprite_set_anim(room->front->sprite, anim, frame, NULL, 0);
         room->front->sprite->scaleY = gRegrowSizesJoined[size + room->front->u.bro.statusIndex * 2 + 1];
+
         if (last != 0)
         {
             BRO_ACTIONS_ENDED(room);
@@ -556,6 +617,7 @@ void bros_step_joined_battle_start(struct Room *room)
             room->front->u.bro.counter++;
         }
         break;
+
     case BRO_BARREL_BREAK:
     case BRO_BARREL_BATTLE:
         obj_step_jump(room->front);
@@ -566,8 +628,10 @@ void bros_step_joined_battle_start(struct Room *room)
             BRO_ACTIONS_ENDED(room);
         }
         break;
+
     case BRO_BLINK:
         room->back->sprite->flags.hold = 1;
+
         if (room->front->blinkTimer == -1)
         {
             room->back->stoppedByTiles = 1;
@@ -576,6 +640,7 @@ void bros_step_joined_battle_start(struct Room *room)
             BRO_ACTIONS_ENDED(room);
         }
         break;
+
     default:
         obj_step_jump(room->front);
         bro_settle_on_floor(room->front, room->entries, 0, 0);
@@ -584,6 +649,10 @@ void bros_step_joined_battle_start(struct Room *room)
         break;
     }
 }
+
+/* ==========================================================================
+ * Ending a technique before the battle
+ * ========================================================================== */
 
 /* One frame of growing again before a battle: gRegrowSteps names the size for every four frames. */
 void bro_step_regrow(struct Room *room, struct FieldObj *bro)
@@ -597,6 +666,7 @@ void bro_step_regrow(struct Room *room, struct FieldObj *bro)
     bro_set_sprite(bro, gRegrowSizes[size + bro->u.bro.statusIndex * 2]);
     sprite_set_anim(bro->sprite, anim, frame, NULL, 0);
     bro->sprite->scaleY = gRegrowSizes[size + bro->u.bro.statusIndex * 2 + 1];
+
     if (last != 0)
     {
         room->gfxState = TRANSITION_STAR;
@@ -619,6 +689,7 @@ void bro_dig_out_for_battle(struct Room *room, struct FieldObj *bro)
     bro->u.bro.busy = 1;
     bro->spriteOfsY = 0;
     bro->u.bro.drawnBelowAll = 0;
+
     bro->state = OBJ_STATE_TURN_PLAY;
     bro_set_sprite(bro, BRO_SPRITE_LUIGI_DIG_OUT);
     bro->sprite->flags.mode = ANIM_HOLD_LAST;
@@ -640,18 +711,21 @@ void bro_regrow_for_battle(struct Room *room, struct FieldObj *bro)
             break;
         }
     }
+
     bros_stop(room, 1, 1);
 
     bro->state = OBJ_STATE_STILL;
     bro->action = BRO_MINI_BATTLE;
     bro->u.bro.busy = 1;
     bro->spriteOfsY = 0;
+
     if (bro->u.bro.joined)
     {
         bro->u.bro.partner->action = BRO_MINI_BATTLE;
         bro->u.bro.partner->u.bro.busy = 1;
         bro->u.bro.partner->spriteOfsY = 0;
     }
+
     bro->u.bro.counter = 0;
     play_sound(SOUND_GROW, -1);
 }
@@ -663,12 +737,14 @@ void bro_break_barrel_for_battle(struct Room *room, struct FieldObj *bro)
     bro->action = BRO_BARREL_BREAK;
     bro->u.bro.busy = 1;
     bro->spriteOfsY = 0;
+
     if (bro->u.bro.joined)
     {
         bro->u.bro.partner->action = BRO_BARREL_BREAK;
         bro->u.bro.partner->u.bro.busy = 1;
         bro->u.bro.partner->spriteOfsY = 0;
     }
+
     bro_set_sprite(bro, BRO_SPRITE_LUIGI);
     obj_jump_to_height(bro, 24, DEFAULT_GRAVITY, room->walkSpeed);
     OBJ_CALL(bro, syncFacing, 1);
@@ -685,11 +761,13 @@ void bros_break_barrel_for_battle(struct Room *room)
     BROS_SET_ACTION(room, BRO_BARREL_BATTLE);
     room->back->u.bro.busy = room->front->u.bro.busy = 1;
     room->back->spriteOfsY = room->front->spriteOfsY = 0;
+
     bro_set_sprite(room->front, BRO_SPRITE_LUIGI);
     obj_jump_to_height(room->front, 24, DEFAULT_GRAVITY, room->walkSpeed);
     OBJ_CALL(room->front, syncFacing, 1);
     room->drawnInFront = 0;
     bro_attach_barrel_debris(room->front);
+
     room->front->u.bro.attached->animSpeed = room->animSpeed;
     play_sound(SOUND_BARREL_BREAK, -1);
 }
@@ -704,6 +782,7 @@ void bro_spit_out_for_battle(struct Room *room, struct FieldObj *bro)
     bro->state = OBJ_STATE_TURN_PLAY;
     bro_set_sprite(bro, BRO_SPRITE_MARIO_SPIT);
     bro->animSpeed = bro->sprite->animSpeed = room->animSpeed;
+
     shot_start(room->shots[0], TOOL_SPIT_ALL, room->front, 0);
     bro->u.bro.counter = 70;
     play_sound(SOUND_SPRAY, -1);
@@ -719,12 +798,15 @@ void bro_drop_technique(struct Room *room, struct FieldObj *bro)
     bro->action = BRO_BLINK;
     if (bro->u.bro.joined)
         bro->u.bro.partner->action = BRO_BLINK;
+
     for (i = 0; i < ROOM_SHOTS; i++)
         shot_end(room->shots[i]);
+
     if (bro->index == 0)
         normalSprite = BRO_SPRITE_MARIO;
     else
         normalSprite = BRO_SPRITE_LUIGI;
+
     bro_set_sprite(bro, normalSprite);
     sprite = bro->sprite;
     sprite->scaleY = FIXED(1);

@@ -2,6 +2,7 @@
 /* The tiles of a text box: where they are, filling and clearing them, pausing. */
 
 #include <string.h>
+
 #include "global.h"
 #include "struct/sys.h"
 #include "struct/text_obj.h"
@@ -27,10 +28,12 @@ void text_sound_update(struct TextLayer *unused, u16 sound, u16 mode)
         if (sound != 0)
             sound_stop_song(gTextSounds[sound]);
         break;
+
     case TEXT_SOUND_START:
         if (sound != 0)
             play_sound(gTextSounds[sound], -1);
         break;
+
     case TEXT_SOUND_HURRY:
         if (sound != 0)
         {
@@ -50,6 +53,7 @@ void text_box_map_tiles(struct TextLayer *layer, struct TextBox *slot, u16 x, u1
 
     tile = (layer->state->palette << 12) | text_tile_number(layer, slot->buffer - layer->state->bufferOffset);
     x >>= 3;
+
     y >>= 3;
     width += x;
     height += y;
@@ -76,6 +80,7 @@ void text_box_mark_dirty(struct TextLayer *unused, struct TextBox *slot, s16 lef
     columns *= bottom;
     length = (right + columns) * 32 - start;
     slot->dirtyLength = length;
+
     if (oldLength != 0)
     {
         if (oldStart < (u16)start)
@@ -137,6 +142,7 @@ u32 text_box_text_size(struct TextLayer *layer, void *text, u32 mode)
     text_printer_setup(&printers[0], NULL, 32, 0, 0, 0, 0, 6, 1, layer->state->fontGroup);
     text_set_string(&printers[0], 0, 0, text);
     memcpy(&printers[1], &printers[0], sizeof(printers[1]));
+
     return text_measure_pages(printers[1], mode);
 }
 
@@ -158,6 +164,7 @@ void text_box_unpause(struct TextLayer *layer, u16 k)
     table = layer->state;
     if (text_box_closed(table, k))
         return;
+
     slot = &table->boxes[k];
     if (slot->paused)
         slot->paused = 0;

@@ -19,7 +19,7 @@
 
 enum GrittyGoombaAction
 {
-    GRITTY_GOOMBA_DUCKS = 2, /* and shakes itself */
+    GRITTY_GOOMBA_DUCKS = 2,     /* and shakes itself */
     GRITTY_GOOMBA_THREATENS = 3, /* stands up tall */
     GRITTY_GOOMBA_WALKS = 4,
     GRITTY_GOOMBA_SHOWS_MARIO = 5, /* runs on the spot, like the next three */
@@ -44,6 +44,7 @@ void gritty_goomba_charge_run(struct Actor *obj)
         obj->handlers[CONTACT_BODY] = gritty_goomba_touch;
         obj->handlers[CONTACT_HAMMER] = gritty_goomba_hit_by_hammer;
         MOVE_TO(obj, obj->target->part->homeX, obj->target->part->homeY, obj->baseZ, FIXED(1.6));
+
         PLAY(obj, GRITTY_GOOMBA_CHARGES);
         effect_spawn_at(EFFECT_CHARGE_DUST, BASE_PX(obj), obj);
         obj->timer = 0;
@@ -59,6 +60,7 @@ void gritty_goomba_charge_dust(struct Actor *obj)
         effect_spawn_at(EFFECT_CHARGE_DUST, BASE_PX(obj), obj);
         obj->timer = 0;
     }
+
     if (obj->motionLeft == 0)
     {
         sound_stop_song(SE_ENEMY_RUN);
@@ -73,10 +75,12 @@ s32 gritty_goomba_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 fa
 
     if (contact != CONTACT_PARRIED)
         return contact;
+
     sound_stop_song(SE_ENEMY_RUN);
     bro_attack_hit(partner, obj, TO_PIXELS(obj->posX), TO_PIXELS(obj->posZ),
                    HIT_BY(partner) | HIT_HAMMER | HIT_COUNTER);
     obj->state = enemy_go_home_when_there;
+
     return CONTACT_PARRIED;
 }
 
@@ -85,6 +89,7 @@ s32 gritty_goomba_touch(struct Actor *obj, struct Actor *partner, s32 face)
     sound_stop_song(SE_ENEMY_RUN);
     enemy_attack_hit(obj, partner, FACE_UNKNOWN);
     obj->state = enemy_go_home_when_there;
+
     return 0;
 }
 
@@ -141,10 +146,12 @@ void gritty_goomba_charge_show_target(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         sound_stop_song(SE_ENEMY_RUN);
+
         if (obj->work.aim.hero == PARTY_MARIO)
             PLAY(obj, GRITTY_GOOMBA_SHOWS_MARIO);
         else
             PLAY(obj, GRITTY_GOOMBA_SHOWS_LUIGI);
+
         obj->timer = 4;
         obj->state = gritty_goomba_charge_wind_up;
     }
@@ -158,6 +165,7 @@ void gritty_goomba_charge_wind_up(struct Actor *obj)
             PLAY(obj, GRITTY_GOOMBA_READY_FOR_MARIO);
         else
             PLAY(obj, GRITTY_GOOMBA_READY_FOR_LUIGI);
+
         obj->state = gritty_goomba_charge_run;
     }
 }

@@ -12,8 +12,8 @@
 #include "mario_bros/song.h"
 #include "mario_bros/sprite_list.h"
 
-#define HEART_SPEED 0x80
-#define HEART_FRAMES 490 /* that it stays */
+#define HEART_SPEED        0x80
+#define HEART_FRAMES       490 /* that it stays */
 #define HEART_BLINK_FRAMES 370 /* before it begins to blink */
 
 void mb_heart_spawn(s32 x, s32 y)
@@ -26,21 +26,25 @@ void mb_heart_spawn(s32 x, s32 y)
     slot = mb_actor_spawn(ACTOR_HEART, x, y);
     if (slot == NO_ACTOR)
         return;
+
     actor = gMb.actors[slot];
     actor->boxX = 8;
     actor->boxY = 8;
     actor->boxW = 7;
     actor->boxH = 7;
+
     actor->palette = 12;
     actor->tile = 0x2AC;
     actor->priority = 1;
     actor->vx = -HEART_SPEED;
     actor->vy = -0x60;
+
     if (!actor->work.heart)
     {
         work = mb_heap_alloc(&gMb.heap, sizeof(struct MbHeartWork));
         actor->work.heart = work;
     }
+
     work = actor->work.heart;
     work->phase = 0;
     work->speed = 0;
@@ -60,6 +64,7 @@ void mb_heart_update(struct MbActor *actor)
 
         mb_actor_move(actor);
         vx = actor->vx;
+
         if (swingsLeft)
         {
             vx -= 8;
@@ -78,9 +83,11 @@ void mb_heart_update(struct MbActor *actor)
                 swingsLeft = 1;
             }
         }
+
         actor->hFlip = swingsLeft;
         actor->vx = vx;
     }
+
     player = mb_actor_find_player(actor);
     if (player && player->size != SIZE_OUT)
     {
@@ -96,11 +103,13 @@ void mb_heart_update(struct MbActor *actor)
         {
             m4a_song_start(SONG_HEART);
         }
+
         player->size = SIZE_SUPER;
         mb_player_show_coins(player);
         mb_actor_remove(actor);
         return;
     }
+
     if (!gMb.game->frozen)
         timer++;
     if (timer < HEART_FRAMES)
@@ -114,10 +123,12 @@ void mb_heart_update(struct MbActor *actor)
             u8 wasOdd = work->wasOdd;
 
             phase += speed;
+
             if (speed < 0x80)
                 speed++;
             else
                 speed = 0x100;
+
             work->speed = speed;
             work->phase = phase;
             if (!(phase & 0x100))
@@ -134,6 +145,7 @@ void mb_heart_update(struct MbActor *actor)
                 else
                     mb_actor_draw(actor);
             }
+
             work->wasOdd = wasOdd;
         }
         else

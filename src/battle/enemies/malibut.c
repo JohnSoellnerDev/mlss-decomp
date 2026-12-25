@@ -1,5 +1,5 @@
-/* Attacks of the Malibut: while it sleeps, bubbles from its nose to jump on or to burst; once it is awake, its
- * pillow in a high arc. */
+/* Attacks of the Malibut: while it sleeps, bubbles from its nose to jump on or to burst; once it is awake,
+ * its pillow in a high arc. */
 
 #include "global.h"
 #include "battle/actor.h"
@@ -90,6 +90,7 @@ void malibut_bubble_blow(struct Actor *obj)
             BUBBLE_CREATE(obj, shot, 16, FIXED(1));
             shot->handlers[CONTACT_HAMMER] = malibut_bubble_hit_by_hammer;
         }
+
         shot->drawGroup = obj->drawGroup;
         shot->timer = 0;
         PLAY(shot, MALIBUT_BUBBLE_GROWS);
@@ -99,6 +100,7 @@ void malibut_bubble_blow(struct Actor *obj)
         shot->work.bubble.big = obj->work.bubble.big;
         shot->work.bubble.x = shot->baseX;
         shot->work.bubble.y = shot->baseY;
+
         shot->state = malibut_bubble_fly;
         obj->state = malibut_bubble_recover;
     }
@@ -114,10 +116,12 @@ void malibut_bubble_fly(struct Actor *obj)
         PLAY(obj, MALIBUT_BUBBLE_FLIES);
         obj->u.dx = 0;
     }
+
     if (obj->work.bubble.big == 0)
         obj->posX -= FIXED(2.1);
     else
         obj->posX -= FIXED(1.2);
+
     offsetX = obj->baseX - obj->work.bubble.x;
     obj->posY = obj->work.bubble.y + offsetX * obj->targetY / obj->targetX;
     if (TO_PIXELS(obj->posX) < -32)
@@ -147,6 +151,7 @@ void malibut_toss_throw(struct Actor *obj)
         shot->timer = 0;
         shot->state = malibut_pillow_fly;
         play_sound(SE_ITEM_THROWN, -1);
+
         obj->state = malibut_toss_end;
     }
 }
@@ -165,6 +170,7 @@ s32 malibut_pillow_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 f
 
     if (result != CONTACT_PARRIED)
         return result;
+
     PLAY(obj, PILLOW_UPSIDE_DOWN);
     obj->state = malibut_pillow_knocked_away;
     return CONTACT_PARRIED;
@@ -185,6 +191,7 @@ s32 malibut_bubble_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 fac
 
     if (result != CONTACT_PARRIED)
         return result;
+
     obj->state = malibut_bubble_sink;
     return CONTACT_PARRIED;
 }
@@ -195,6 +202,7 @@ s32 malibut_bubble_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 f
 
     if (result != CONTACT_PARRIED)
         return result;
+
     obj->state = malibut_bubble_burst;
     return CONTACT_PARRIED;
 }

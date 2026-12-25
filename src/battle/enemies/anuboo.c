@@ -35,9 +35,11 @@ enum AnubooAction
     ANUBOO_BECOMES_MARIO = 4,
     ANUBOO_IS_MARIO = 5,
     ANUBOO_MARIO_ENDS = 6, /* turns into itself again */
+
     ANUBOO_BECOMES_LUIGI = 7,
     ANUBOO_IS_LUIGI = 8,
     ANUBOO_LUIGI_ENDS = 9,
+
     ANUBOO_AIMS = 10,
     ANUBOO_EYES_FLASH = 11,
     ANUBOO_SHOOTS = 12,
@@ -56,6 +58,7 @@ void anuboo_beam_shoot(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         PLAY(obj, ANUBOO_SHOOTS);
+
         child = actor_spawn(obj->part, SPRITE_ANUBOO_BEAM, TO_PIXELS(obj->posX) - 8, TO_PIXELS(obj->posY),
                             TO_PIXELS(obj->posZ) + 24, obj->sprite->oam.flipX, 1);
         BEAM_START(obj, child);
@@ -66,11 +69,13 @@ void anuboo_beam_shoot(struct Actor *obj)
         child->node->layer = gWorld->affine.affineNext--;
         beam_add_nodes(child);
         child->state = anuboo_beam_grow;
+
         heroPart = obj->target->part;
         obj->targetX = heroPart->homeX;
         obj->targetY = heroPart->homeY;
         obj->targetZ = heroPart->homeZ;
         play_sound(SE_ENERGY_SHOT, -1);
+
         obj->state = anuboo_beam_wait;
     }
 }
@@ -153,15 +158,18 @@ u32 anuboo_beam(struct Actor *obj)
     SET_ATTACKED_HERO(obj->work.beam.hero, obj);
     obj->work.beam.shots = 1;
     obj->state = anuboo_beam_start;
+
     return 1;
 }
 
-/* No Anuboo uses this one: glides to the middle, shows which hero it aims at and shoots two or three times. */
+/* No Anuboo uses this one: glides to the middle, shows which hero it aims at and shoots two or three
+ * times. */
 u32 anuboo_beam_series(struct Actor *obj)
 {
     SET_ATTACKED_HERO(obj->work.beam.hero, obj);
     obj->work.beam.shots = (mt19937_next() & 1) + 2;
     obj->state = anuboo_beam_series_start;
+
     return 1;
 }
 
@@ -228,6 +236,7 @@ void anuboo_beam_series_arrive(struct Actor *obj)
             PLAY(obj, ANUBOO_BECOMES_MARIO);
         else
             PLAY(obj, ANUBOO_BECOMES_LUIGI);
+
         obj->state = anuboo_beam_series_point;
     }
 }
@@ -240,6 +249,7 @@ void anuboo_beam_series_point(struct Actor *obj)
             PLAY(obj, ANUBOO_IS_MARIO);
         else
             PLAY(obj, ANUBOO_IS_LUIGI);
+
         obj->timer = 30;
         obj->state = anuboo_beam_series_ready;
     }
@@ -253,6 +263,7 @@ void anuboo_beam_series_ready(struct Actor *obj)
             PLAY(obj, ANUBOO_MARIO_ENDS);
         else
             PLAY(obj, ANUBOO_LUIGI_ENDS);
+
         obj->state = anuboo_beam_start;
     }
 }

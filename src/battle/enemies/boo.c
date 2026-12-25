@@ -24,10 +24,12 @@ enum BooAction
     BOO_GETS_READY = 2,
     BOO_FLIES = 3,
     BOO_AIMS_AT_MARIO = 4, /* grins at him */
-    BOO_SWOOPS = 5, /* its tongue out */
+    BOO_SWOOPS = 5,        /* its tongue out */
+
     BOO_VANISHES_MARIO = 14,
     BOO_VANISHES_LUIGI = 15,
     BOO_APPEARS = 16,
+
     BOO_THREATENS = 17, /* bigger than before */
     BOO_BITES = 18,
     BOO_AIMS_AT_LUIGI = 21
@@ -57,7 +59,7 @@ enum BooAfterimageAction
 /* The map shakes. */
 #define EFFECT_BOO_APPEARS 0x219E
 
-#define SE_BOO_SWOOP 0x8A
+#define SE_BOO_SWOOP        0x8A
 #define AFTERIMAGE_INTERVAL 3 /* frames */
 
 /* Sets how fast the height grows on a parabola: made positive, at least 2 */
@@ -73,6 +75,7 @@ enum BooAfterimageAction
             else                                  \
                 curve = 2;                        \
         }                                         \
+                                                  \
         *arcCurve = curve;                        \
     }
 
@@ -91,16 +94,19 @@ void boo_swoop_fly_up(struct Actor *obj)
         obj->targetX = PIXELS(120);
         obj->targetY = PIXELS(108);
         obj->targetZ = PIXELS(64);
+
         dx = obj->targetX - obj->baseX;
         dy = obj->targetY - obj->baseY;
         dz = obj->targetZ - obj->baseZ;
         steps = SQRT(dx * dx + dy * dy + dz * dz) / FIXED(2);
         SET_ARC_CURVE(obj, dz / (steps * steps))
+
         obj->u.dx = TO_PIXELS(dx);
         obj->dy = TO_PIXELS(dy);
         obj->dh = steps;
         obj->timer = 0;
         play_sound(SE_BOO_SWOOP, -1);
+
         obj->state = boo_swoop_rise;
     }
 }
@@ -113,6 +119,7 @@ void boo_swoop_rise(struct Actor *obj)
     obj->posX = PIXELS(obj->u.dx * obj->timer) / obj->dh + obj->part->homeX;
     obj->posY = PIXELS(obj->dy * obj->timer) / obj->dh + obj->part->homeY;
     obj->posZ = (obj->timer * obj->timer) * obj->work.swoop.curve + obj->part->homeZ;
+
     if (++obj->timer > obj->dh)
     {
         hero = -obj->target->part->id;
@@ -120,12 +127,14 @@ void boo_swoop_rise(struct Actor *obj)
         if (hero != -PART_ID_MARIO)
             action = BOO_AIMS_AT_LUIGI;
         PLAY(obj, action);
+
         obj->posX = obj->targetX;
         obj->posY = obj->targetY;
         obj->posZ = obj->targetZ;
         obj->timer = 64; /* hover frames */
         sound_stop_song(SE_BOO_SWOOP);
         play_sound(SE_WIND_UP, -1);
+
         obj->state = boo_swoop_hover;
     }
 }
@@ -142,6 +151,7 @@ void boo_swoop_hover(struct Actor *obj)
     height = obj->baseZ + gSineTable[(obj->timer * 4) & 0xFF] / 256;
     obj->baseZ = height;
     obj->posZ = height;
+
     if (--obj->timer == 0)
     {
         dest = obj->target->part;
@@ -150,6 +160,7 @@ void boo_swoop_hover(struct Actor *obj)
         obj->targetZ = dest->homeZ;
         obj->vx = obj->baseX;
         obj->vy = obj->baseY;
+
         dx = obj->targetX - obj->baseX;
         dy = obj->targetY - obj->baseY;
         steps = SQRT(dx * dx + dy * dy) / 256;
@@ -158,6 +169,7 @@ void boo_swoop_hover(struct Actor *obj)
         obj->dy = TO_PIXELS(dy);
         obj->dh = steps;
         obj->dhStep = 0;
+
         obj->timer = 256;
         PLAY(obj, BOO_SWOOPS);
         contact_list_add_enemy(obj);
@@ -191,12 +203,14 @@ void boo_swoop_fly(struct Actor *obj)
             trail->flags.noShadow = 1;
             trail->work.afterimage.ends = 0;
             trail->drawDepth = obj->drawDepth + 1;
+
             /* the afterimage copies the pose the flyer is showing */
             sprite = obj->sprite;
             if (SPRITE_ID(sprite) == SPRITE_BOO_CARRYING)
                 anim = sprite->anim + BOO_IMAGE_CARRIES_BLOCK;
             else
                 anim = BOO_IMAGE_SWOOPS;
+
             PLAY(trail, anim);
             trail->sprite->frame = obj->sprite->frame;
             trail->sprite->flags.hold = 1;
@@ -215,6 +229,7 @@ void boo_swoop_fly(struct Actor *obj)
     obj->posZ = obj->work.swoop.curve * dist;
     obj->timer += 20;
     *progress += obj->timer;
+
     dist = *progress / 256;
     if (dist > *frames * 2)
     {
@@ -222,6 +237,7 @@ void boo_swoop_fly(struct Actor *obj)
         obj->posY = obj->targetY = obj->part->homeY;
         obj->posZ = PIXELS(300);
         sound_stop_song(SE_WHIRR);
+
         obj->state = boo_swoop_return;
     }
 }
@@ -242,12 +258,14 @@ void boo_swoop_return(struct Actor *obj)
         dy = part->homeY - obj->posY;
         dz = part->homeZ - obj->posZ;
         steps = SQRT(dx * dx + dy * dy) / FIXED(3);
+
         SET_ARC_CURVE(obj, dz / (steps * steps))
         obj->u.dx = TO_PIXELS(dx);
         obj->dy = TO_PIXELS(dy);
         obj->dh = steps;
         obj->timer = 0;
         contact_list_remove(obj);
+
         obj->state = boo_swoop_fly_home;
     }
 }
@@ -262,6 +280,7 @@ void boo_swoop_fly_home(struct Actor *obj)
     obj->posX = PIXELS(obj->u.dx * obj->timer) / obj->dh + obj->targetX;
     obj->posY = PIXELS(obj->dy * obj->timer) / obj->dh + obj->targetY;
     obj->posZ = ((obj->timer - obj->dh) * (obj->timer - obj->dh)) * obj->work.swoop.curve + obj->part->homeZ;
+
     if (++obj->timer > obj->dh)
     {
         part = obj->part;
@@ -274,6 +293,7 @@ void boo_swoop_fly_home(struct Actor *obj)
         z = part->homeZ;
         obj->baseZ = z;
         obj->posZ = z;
+
         if (part->enemyState != 0)
         {
             PLAY_ONCE(obj, obj->sprite->anim + BOO_SHOWS_BLOCK);
@@ -313,11 +333,13 @@ void boo_afterimage_step(struct Actor *obj)
             obj->baseZ = z;
             obj->posZ = z;
             obj->drawDepth = obj->part->body.drawDepth + 1;
+
             /* copy the pose the flyer is showing */
             if (SPRITE_ID(flyer->sprite) == SPRITE_BOO_CARRYING)
                 anim = flyer->sprite->anim + BOO_IMAGE_CARRIES_BLOCK;
             else
                 anim = BOO_IMAGE_SWOOPS;
+
             PLAY(obj, anim);
             obj->sprite->frame = flyer->sprite->frame;
             obj->sprite->flags.hold = 1;
@@ -341,6 +363,7 @@ s32 boo_swoop_on_bro(struct Actor *obj, struct Actor *partner, s32 face)
 
     enemy_attack_hit(obj, target, FACE_UNKNOWN);
     obj->state = boo_swoop_fly;
+
     newSeals &= *status & STATUS_SEALED;
     if (newSeals != 0)
     {
@@ -348,10 +371,12 @@ s32 boo_swoop_on_bro(struct Actor *obj, struct Actor *partner, s32 face)
         action = 0;
         while (BIT_IS_CLEAR(newSeals, action))
             action++;
+
         PLAY_SPRITE(obj, action, SPRITE_BOO_CARRYING);
         obj->part->enemyState = 1;
         play_sound(SE_COMES_DOWN, -1);
     }
+
     return 0;
 }
 
@@ -366,10 +391,12 @@ s32 boo_swoop_on_jump(struct Actor *obj, struct Actor *partner, s32 face)
     {
         for (node = obj->child; node != NULL; node = node->child)
             node->work.afterimage.ends = 1;
+
         obj->state = boo_fall;
         sound_stop_song(SE_WHIRR);
         result = 0;
     }
+
     return result;
 }
 
@@ -434,8 +461,10 @@ void boo_ambush_hide(struct Actor *obj)
         obj->baseY = obj->posY;
         obj->posZ = obj->target->part->homeZ + PIXELS(8);
         obj->baseZ = obj->posZ;
+
         sprite_hide(obj->sprite);
         sound_stop_song(SE_VANISH);
+
         obj->state = boo_ambush_appear;
     }
 }
@@ -451,6 +480,7 @@ void boo_ambush_appear(struct Actor *obj)
         contact_list_add_enemy(obj);
         obj->handlers[CONTACT_HAMMER] = boo_ambush_on_hammer;
         play_sound(SE_APPARITION, -1);
+
         obj->state = boo_ambush_wind_up;
     }
 }
@@ -461,9 +491,11 @@ s32 boo_ambush_on_hammer(struct Actor *obj, struct Actor *partner, s32 face)
 
     if (contact != CONTACT_PARRIED)
         return contact;
+
     path_set_speed(obj, FIXED(3));
     PLAY(obj, BOO_IS_HIT);
     obj->motionLeft = 0;
+
     return CONTACT_PARRIED;
 }
 
@@ -475,6 +507,7 @@ void boo_ambush_wind_up(struct Actor *obj)
         path_set_frames(obj, 16);
         obj->drawDepth = obj->target->drawDepth + 1;
         sound_stop_song(SE_APPARITION);
+
         obj->state = boo_ambush_dash;
     }
 }
@@ -487,6 +520,7 @@ void boo_ambush_dash(struct Actor *obj)
         path_set_speed(obj, FIXED(2));
         PLAY_ONCE(obj, BOO_BITES);
         play_sound(SE_ENEMY_STRIKE, -1);
+
         obj->state = boo_ambush_come_back;
     }
 }
@@ -509,10 +543,12 @@ void boo_ambush_come_back(struct Actor *obj)
         targetZ = part->homeZ;
         obj->posZ = targetZ;
         obj->baseZ = targetZ;
+
         PLAY(obj, BOO_FLIES);
         path_set_end(obj, HOME_PX(part), FIXED(1));
         path_set_speed(obj, FIXED(3));
         sound_stop_song(SE_ENEMY_STRIKE);
+
         obj->state = boo_ambush_end;
     }
 }

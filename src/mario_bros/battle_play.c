@@ -48,11 +48,13 @@ void mb_battle_load(void)
     scene = gBattleSceneRecords[sceneNumber];
     REG_DISPCNT = gMb.dispcnt | DISPCNT_FORCED_BLANK;
     mb_field_setup(scene);
+
     if (!gMb.game->tilesLoaded)
     {
         CpuFastCopy(BG_TILES(0, 0), (void *)FIELD_TILES_COPY, FIELD_TILES_SIZE);
         gMb.game->tilesLoaded = true;
     }
+
     DmaCopy32(3, FIELD_TILES_COPY + gFieldFirstTiles[scene->style], BG_TILES(0, 1), TILE_SIZE_4BPP);
     DmaCopy32(3, FIELD_TILES_COPY + gFieldSecondTiles[scene->style], BG_TILES(0, 16), 18 * TILE_SIZE_4BPP);
 
@@ -60,6 +62,7 @@ void mb_battle_load(void)
     cells = field->cells;
     map = FIELD_MAP;
     place = 0;
+
     block = 0;
     layout = gBattleLayouts[gMb.game->sceneNumber];
     powPlaced = false;
@@ -104,6 +107,7 @@ void mb_battle_load(void)
             {
                 cell = *layout;
             }
+
             layout++;
             tile = gCellTiles[cell];
             count = *layout;
@@ -117,8 +121,10 @@ void mb_battle_load(void)
                     place += 32;
             }
         }
+
         layout++;
     }
+
     mb_place_coins(scene->coins);
 
     gMb.phase = BATTLE_TITLE;
@@ -129,20 +135,24 @@ void mb_battle_load(void)
     gMb.game->redrawPanel = false;
     gMb.game->frozen = false;
     gMb.game->winners = 0;
+
     gMb.game->fieldStyle = scene->style;
     gMb.game->fieldAnimStep = 0;
     gMb.game->fieldAnimTimer = 0;
     gMb.actorsOut = 0;
     gMb.unused458F = 0;
     gMb.game->playerMax = gMbPlayerCount - 1;
+
     mb_draw_coin_meters();
     mb_players_init();
+
     for (i = 0; i <= gMb.game->playerMax; i++)
     {
         player = gMb.players[i];
         player->coins = gMb.game->handicaps[i];
         mb_player_show_coins(player);
     }
+
     mb_init_actors();
     mb_effects_init();
     mb_spawn_init(scene->spawns);
@@ -151,12 +161,15 @@ void mb_battle_load(void)
     field->greenTarget = 0;
     field->icicleCount = gMb.frameCounter & 31;
     mb_spawn_icicles();
+
     if (sceneNumber == SCENE_BOWSER_1 || sceneNumber == SCENE_BOWSER_2 || sceneNumber == SCENE_BOWSER_3)
     {
         i = mb_actor_spawn(ACTOR_BOWSER, 0, 0);
         mb_bowser_update(gMb.actors[i]);
     }
+
     gMb.game->frozen = true;
+
     if (gMb.game->playerMax <= 1)
     {
         i = ACTOR_COUNT - 1;
@@ -174,40 +187,50 @@ void mb_battle_load(void)
     gMb.scroll[2].y = 256;
     gMb.scroll[3].x = player->cameraX >> 1;
     gMb.scroll[3].y = player->cameraY >> 1;
+
     mb_bg_scroll_to_regs();
     REG_BLDCNT = gMb.bldcnt =
         BLDCNT_TGT2_BG0 | BLDCNT_TGT2_BG1 | BLDCNT_TGT2_BG2 | BLDCNT_TGT2_BG3 | BLDCNT_EFFECT_BLEND;
     gMb.bldalpha = 0xB0B;
     REG_BLDALPHA = 0xB0B;
     REG_BLDY = gMb.bldy = 11;
+
     gMbLink.sendCount = -1;
     REG_SIO_MULTI->send = LINK_WORD_IDLE;
+
     for (i = 0; i < LINK_PLAYERS_MAX; i++)
     {
         gMbLink.recvCount[i] = -1;
         gMbLink.joined[i] = false;
         gMbLink.complete[i] = false;
+
         if ((gMbFigureMask >> i) & 1)
             REG_SIOMULTI(i) = LINK_WORD_SYNC;
     }
+
     REG_IF = IRQ_TIMER3 | IRQ_SERIAL;
+
     if (gMbLink.type == SIO_MULTI_SD)
         REG_IE = IRQ_VBLANK | IRQ_TIMER3 | IRQ_GAMEPAK;
     else
         REG_IE = IRQ_VBLANK | IRQ_SERIAL | IRQ_GAMEPAK;
+
     REG_DISPSTAT = DISPSTAT_VBLANK_IRQ;
     REG_IME = 1;
     REG_DISPCNT = gMb.dispcnt;
     gMb.vblankFlag &= ~1;
+
     while (true)
     {
         if (gMb.vblankFlag & 1)
             break;
     }
+
     gMb.vblankFlag &= ~1;
     m4a_sound_vsync_on();
     gMb.game->jingle = scene->jingle;
     gMb.game->song = scene->song;
+
     if (gMb.game->jingle)
         m4a_song_start(scene->jingle);
     else
@@ -228,21 +251,25 @@ void mb_battle_next_round(void)
     if (gMb.game->winners != 0)
     {
         mb_draw_stage_title(25, 88, result->titleY);
+
         for (i = 0; i <= gMb.game->playerMax; i++)
         {
             if (wins < gMb.game->wins[i])
                 wins = gMb.game->wins[i];
         }
+
         if (wins < BATTLE_WINS_MAX)
             mb_result_draw_table(0, RESULT_VIEW_NEW_TOTAL);
         else
             mb_result_draw_table(0, RESULT_VIEW_CHAMPION);
     }
+
     mb_fade_to_stage(gMb.stage);
     if (gMb.phase == BATTLE_LOAD)
     {
         if (wins >= BATTLE_WINS_MAX)
             mb_battle_reset();
+
         gMb.game->sceneNumber++;
         if ((gMb.game->sceneNumber & 3) == 0)
         {
@@ -253,6 +280,7 @@ void mb_battle_next_round(void)
             else
                 gMb.game->sceneNumber = 8;
         }
+
         CpuFastFill(0, BG_TILES(0, 7), TILE_SIZE_4BPP);
         mb_actors_remove_all();
     }

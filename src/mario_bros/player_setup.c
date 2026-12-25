@@ -17,6 +17,7 @@ void mb_player_load_palette(u8 player)
 
     for (i = 0; i < 16; i++, color++)
         palette[color] = colors[i];
+
     gMb.palRequest |= PAL_REQUEST_OBJ;
 }
 
@@ -28,12 +29,14 @@ void mb_players_init(void)
     u8 i;
 
     memcpy(facesRight, gPlayerStartFacesRight, sizeof(facesRight));
+
     for (i = 0; i < PLAYER_COUNT; i++)
     {
         if (!gMb.players[i])
             gMb.players[i] = mb_heap_alloc(&gMb.heap, sizeof(struct MbPlayer));
         memcpy(gMb.players[i], &gPlayerInit, sizeof(struct MbPlayer));
     }
+
     for (i = 0; i < count; i++)
     {
         struct MbPlayer *player = gMb.players[i];
@@ -44,6 +47,7 @@ void mb_players_init(void)
         player->x = gPlayerStartX[i];
         player->cameraX = gPlayerStartCameraX[i];
         player->goesRight = player->facesRight = facesRight[player->id];
+
         if (gMbGameKind == GAME_CLASSIC)
         {
             if ((gMb.game->playersOver & gFigureMaskTable[i]) || gMb.game->lives[i] >= 100)
@@ -89,21 +93,25 @@ void mb_player_set_posture(struct MbPlayer *player, u8 posture)
     case POSTURE_STAND:
         y = 19;
         h = 12;
+
         if (size <= SIZE_SMALL || gMbGameKind == GAME_CLASSIC)
         {
             y = 22;
             h = 9;
         }
         break;
+
     case POSTURE_SQUASHED:
         y = 24;
         h = 7;
         break;
+
     case POSTURE_CROUCH:
         y = 24;
         h = 7;
         break;
     }
+
     player->boxY = y;
     player->boxH = h;
 }
@@ -145,21 +153,26 @@ void mb_player_flash_step(struct MbPlayer *player)
         else
         {
             timer = 0;
+
             if (frame == 0)
             {
                 player->chargeTimer = 0;
                 return;
             }
+
             frame = 0;
         }
+
         player->chargeTimer = timer;
         player->flashFrame = frame;
         bank = player->palette;
+
         palette = gMb.objPalette;
         colors = gPlayerFlashPalettes[bank][frame];
         color = bank * 16;
         for (i = 0; i < 16; i++, color++)
             palette[color] = colors[i];
+
         gMb.palRequest |= PAL_REQUEST_OBJ;
     }
 }
@@ -178,6 +191,7 @@ void mb_player_star_step(struct MbPlayer *player)
 
     timer--;
     player->starTimer = timer;
+
     if (timer == 0)
     {
         if (state <= PLAYER_FINISHED)
@@ -187,20 +201,23 @@ void mb_player_star_step(struct MbPlayer *player)
     {
         mb_star_sparkle_spawn(player);
     }
+
     frame = (timer >> 1) & 3;
     colors = gPlayerPalettes[bank][frame];
     color = bank * 16;
     for (i = 0; i < 16; i++, color++)
         palette[color] = colors[i];
+
     palette = &gMb.objPalette[SPARKLE_COLOR];
     colors = gStarSparkleColors[frame];
     for (i = 0; i < 3; i++)
         palette[i] = colors[i];
+
     gMb.palRequest |= PAL_REQUEST_OBJ;
 }
 
-/* The actor that a player touches, as index into gMb.actors, or NO_ACTOR. A trash can carries him: he lands on its lid
- * or, if somebody has thrown him over an open one, falls into it. */
+/* The actor that a player touches, as index into gMb.actors, or NO_ACTOR. A trash can carries him: he lands
+ * on its lid or, if somebody has thrown him over an open one, falls into it. */
 u8 mb_player_find_actor(struct MbPlayer *player)
 {
     u8 size = player->size;
@@ -212,6 +229,7 @@ u8 mb_player_find_actor(struct MbPlayer *player)
     u8 i;
 
     player->standsOn = NULL;
+
     if (!player->untouchable)
     {
         for (i = 0; i < ACTOR_COUNT; i++)
@@ -228,6 +246,7 @@ u8 mb_player_find_actor(struct MbPlayer *player)
                 reachY = h + actor->boxH / 2;
                 actorX = (actor->x >> 8) + actor->boxX;
                 actorY = (actor->y >> 8) + actor->boxY;
+
                 dx = actorX - x;
                 if (dx < 0)
                     dx = ~dx + 1;
@@ -239,6 +258,7 @@ u8 mb_player_find_actor(struct MbPlayer *player)
                     if (reachY >= dy)
                         return i;
                 }
+
                 dx = actorX - wrapX;
                 if (dx < 0)
                     dx = ~dx + 1;
@@ -258,6 +278,7 @@ u8 mb_player_find_actor(struct MbPlayer *player)
                 reachX = w + actor->boxW;
                 boxH = actor->boxH;
                 actorX = (actor->x >> 8) + actor->boxX;
+
                 dx = actorX - x;
                 if (dx < 0)
                     dx = ~dx + 1;
@@ -279,6 +300,7 @@ u8 mb_player_find_actor(struct MbPlayer *player)
                             player->airMode = AIR_JUMP;
                             player->y = (player->y + (dy << 8)) & ~0xFF;
                             player->bumped = false;
+
                             if (player->helpless)
                             {
                                 player->vy = -player->vy;
@@ -302,6 +324,7 @@ u8 mb_player_find_actor(struct MbPlayer *player)
                                 if (other)
                                     other->holds = HOLDS_NOTHING;
                             }
+
                             player->x = actor->x + (actor->boxX << 8) - (player->boxW << 8);
                             player->vx = 0;
                             player->priority = 3;
@@ -315,6 +338,7 @@ u8 mb_player_find_actor(struct MbPlayer *player)
             }
         }
     }
+
     return NO_ACTOR;
 }
 
@@ -330,11 +354,13 @@ void mb_player_hit(struct MbPlayer *player)
         player->stateTimer = 50;
         player->untouchable = true;
         player->helpless = false;
+
         if (size > SIZE_SMALL)
         {
             player->nextState = state;
             if (state == PLAYER_CARRIED)
                 player->nextState = PLAYER_WALK;
+
             player->state = PLAYER_SHRINK;
             player->growTimer = 0;
             m4a_song_start(SONG_SHRINK);
@@ -343,10 +369,12 @@ void mb_player_hit(struct MbPlayer *player)
         {
             if (gMbGameKind == GAME_CLASSIC)
                 gMb.game->lives[player->id]--;
+
             player->state = PLAYER_HIT;
             player->look = LOOK_AHEAD;
             m4a_song_start(SONG_HIT);
         }
+
         player->charged = false;
         mb_player_flash_step(player);
         if (player->holds == HOLDS_ACTOR)
@@ -375,9 +403,11 @@ void mb_player_hit(struct MbPlayer *player)
                 }
             }
         }
+
         player->priority = 1;
         player->held.player = NULL;
         player->holds = HOLDS_NOTHING;
+
         if (helpless)
         {
             player->vy = 0;

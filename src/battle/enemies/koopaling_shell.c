@@ -79,22 +79,26 @@ static inline void shock_wave_create(struct Actor *obj, s32 first)
                        TO_PIXELS(obj->baseZ), 1, 1);
     wave->child = obj->child;
     obj->child = wave;
+
     if (!first)
     {
         wave->work.shockWave.radius = 0;
         wave->work.shockWave.hitTarget = 0;
     }
+
     wave->work.shockWave.hitOther = 0;
     share_attack(wave, obj);
     wave->targetX = wave->posX;
     wave->targetY = wave->posY;
     wave->u.dx = 0;
+
     for (i = 0; i < 19; i++)
     {
         node = sprite_node_alloc(wave->baseX, wave->baseY, wave->baseZ);
         node->next = wave->nodes;
         wave->nodes = node;
     }
+
     wave->state = shock_wave_spread;
 }
 
@@ -102,6 +106,7 @@ static inline void shock_wave_create(struct Actor *obj, s32 first)
 #define SHOCK_WAVE_HURT(wave, hero, done)                                                                   \
     dxp = TO_PIXELS((hero)->baseX - (wave)->targetX);                                                       \
     dyp = TO_PIXELS((hero)->baseY - (wave)->targetY);                                                       \
+                                                                                                            \
     dist = SQRT(dxp * dxp + dyp * (dyp << 2));                                                              \
     if (dist - 8 < radius && radius < dist - 8 + 0x10 && (hero)->baseZ >= 0 && (hero)->baseZ < PIXELS(8) && \
         done == 0)                                                                                          \
@@ -119,6 +124,7 @@ static inline void koopaling_spin_dust(struct Actor *obj)
             effect_spawn_at(EFFECT_SPIN_DUST_LEFT, BASE_PX(obj), obj);
         else
             effect_spawn_at(EFFECT_SPIN_DUST_RIGHT, BASE_PX(obj), obj);
+
         obj->timer = 8;
     }
 }
@@ -127,6 +133,7 @@ void roy_quake_fall(struct Actor *obj)
 {
     obj->posZ += obj->targetZ;
     obj->targetZ -= obj->dhStep;
+
     if (obj->posZ <= 0)
     {
         effect_spawn_at(EFFECT_ROY_LANDS, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY) + 2,
@@ -155,6 +162,7 @@ void shock_wave_tile_task(struct ShockWaveTask *task)
         u32 tile = 512;
 
         layer_tile_find_free_palettes();
+
         for (chain = part->child; chain != NULL; chain = chain->child)
         {
             for (node = ACTOR_NODE(chain); node != NULL; node = node->next)
@@ -170,11 +178,13 @@ void shock_wave_tile_task(struct ShockWaveTask *task)
         gSys.objPalDirty |= 1 << 15;
         gModelCtx->palSlots[15] = gModelCtx->palSlots[14];
         gModelCtx->palSlots[14] = gModelCtx->palSlots[13];
+
         for (i = 0; i < 15; i++)
         {
             if (gModelCtx->palSlots[i] == PAL_SLOT_LENT)
                 gModelCtx->palSlots[i] = OBJ_SLOT_FREE;
         }
+
         task->active = 0;
     }
 }
@@ -216,8 +226,10 @@ void shock_wave_spread(struct Actor *obj)
     radius = TO_PIXELS(obj->work.shockWave.radius);
     node = ACTOR_NODE(obj);
     prev = node;
+
     if (radius == 10)
         play_sound(SE_QUAKE, -1);
+
     i = 0;
     while (node != NULL)
     {
@@ -232,6 +244,7 @@ void shock_wave_spread(struct Actor *obj)
                 node = sprite_node_release(node);
             break;
         }
+
         i++;
         prev = node;
         node = node->next;
@@ -239,12 +252,14 @@ void shock_wave_spread(struct Actor *obj)
 
     partner = obj->target;
     SHOCK_WAVE_HURT(obj, partner, obj->work.shockWave.hitTarget);
+
     cand = other_active_hero(partner->part);
     if (cand != NULL)
     {
         partner = &cand->body;
         SHOCK_WAVE_HURT(obj, partner, obj->work.shockWave.hitOther);
     }
+
     if (radius >= 200)
         actor_release(obj);
 }
@@ -264,6 +279,7 @@ void roy_quake_landed(struct Actor *obj)
     gModelCtx->palSlots[14] = gModelCtx->palSlots[15];
     gModelCtx->palSlots[15] |= OBJ_SLOT_FREE;
     draw_task_add(shock_wave_tile_task, obj);
+
     obj->state = roy_quake_send_waves;
 }
 
@@ -290,6 +306,7 @@ void roy_quake_next_spin(struct Actor *obj)
 void roy_quake_spin(struct Actor *obj)
 {
     obj->sprite->rotation += ANGLE_TO_SPIN(20);
+
     if (++obj->work.quake.count >= obj->work.quake.x)
     {
         obj->timer++;
@@ -312,6 +329,7 @@ void roy_quake_rise(struct Actor *obj)
         obj->work.quake.count = 0;
         PLAY(obj, ROY_TURNS_OVER);
         play_sound(SE_APPARITION, -1);
+
         obj->state = roy_quake_spin;
     }
 }
@@ -326,6 +344,7 @@ void roy_quake_jump(struct Actor *obj)
         obj->dhStep = 128;
         PLAY(obj, ROY_LEAPS);
         play_sound(SE_ENEMY_JUMP, -1);
+
         obj->state = roy_quake_rise;
     }
 }
@@ -359,6 +378,7 @@ u32 roy_quake(struct Actor *obj)
         obj->work.quake.interval = 40;
         obj->work.quake.x = 140;
     }
+
     obj->timer = 0;
     obj->state = roy_quake_approach;
     return 1;
@@ -374,9 +394,11 @@ u32 koopaling_spin(struct Actor *obj)
         obj->work.shellSpin.path = mt19937_next() & 3;
         obj->work.shellSpin.x = mt19937_next() & 1;
     }
+
     obj->timer = 0;
     if (obj->work.shellSpin.x != 0)
         obj->work.shellSpin.speed = -obj->work.shellSpin.speed;
+
     switch (obj->work.shellSpin.path)
     {
     case SHELL_TO_MARIO:
@@ -386,6 +408,7 @@ u32 koopaling_spin(struct Actor *obj)
         obj->touchFlags.skipHurt = 0;
         contact_list_add_enemy(obj);
         obj->timer = 8;
+
         obj->work.shellSpin.x = obj->baseX;
         obj->work.shellSpin.y = obj->baseY;
         obj->targetX = obj->target->part->homeX;
@@ -394,6 +417,7 @@ u32 koopaling_spin(struct Actor *obj)
         obj->state = koopaling_spin_there_and_back;
         play_sound(SE_SHELL_SPIN, -1);
         break;
+
     case SHELL_ROUND_HEROES:
         obj->touchFlags.hitOnce = 0;
         obj->touchFlags.skipHurt = 0;
@@ -401,11 +425,13 @@ u32 koopaling_spin(struct Actor *obj)
         obj->targetX = (gWorld->slots[SLOT_MARIO]->body.baseX + gWorld->slots[SLOT_LUIGI]->body.baseX) / 2;
         obj->targetY = (gWorld->slots[SLOT_MARIO]->body.baseY + gWorld->slots[SLOT_LUIGI]->body.baseY) / 2;
         obj->targetZ = TO_PIXELS(obj->baseX - obj->targetX);
+
         obj->timer = 8;
         obj->spinPos = 0;
         obj->state = koopaling_spin_round_heroes;
         play_sound(SE_SHELL_SPIN, -1);
         break;
+
     case SHELL_ROUND_FIELD:
         obj->touchFlags.hitOnce = 0;
         obj->touchFlags.skipHurt = 0;
@@ -417,6 +443,7 @@ u32 koopaling_spin(struct Actor *obj)
         play_sound(SE_SHELL_SPIN, -1);
         break;
     }
+
     return 1;
 }
 
@@ -452,6 +479,7 @@ void koopaling_spin_round_heroes(struct Actor *obj)
     obj->posX = COSINE(angle) * obj->targetZ + obj->targetX;
     obj->posY = SINE(angle) * 16 + obj->targetY;
     obj->spinPos += obj->work.shellSpin.speed;
+
     /* the angle left -0x10000 .. 0x10000: a full turn is done */
     if ((u32)(obj->spinPos + FULL_SPIN) > 2 * FULL_SPIN)
     {
@@ -469,6 +497,7 @@ void koopaling_spin_round_field(struct Actor *obj)
     obj->posX = COSINE(angle) * obj->targetX + PIXELS(84);
     obj->posY = SINE(angle) * 32 + PIXELS(108);
     obj->spinPos += obj->work.shellSpin.speed;
+
     /* the angle left -0x10000 .. 0x10000: a full turn is done */
     if ((u32)(obj->spinPos + FULL_SPIN) > 2 * FULL_SPIN)
     {

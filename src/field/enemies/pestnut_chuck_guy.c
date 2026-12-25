@@ -53,12 +53,14 @@ void pestnut_wait_hidden(struct Room *room, struct FieldObj *enemy)
         if (obj_is_in_area(box, bro, BOX_ANY_HEIGHT, 0))
         {
             enemy_load_packed_wander(enemy, 0);
+
             enemy->shadowKind = SHADOW_SMALL;
             enemy->followsFloor = 1;
             enemy->zOffset += 1;
             enemy->activeOffscreen = 1;
             enemy->ai.busy = 1;
             enemy->ai.ready = 0;
+
             enemy->ai.state = enemy_run_until_ready;
             enemy->ai.nextState = pestnut_enter_wander;
             enemy->ai.steps.now = pestnut_fall;
@@ -85,10 +87,12 @@ void pestnut_start_leave(struct Room *room, struct FieldObj *enemy, struct Enemy
         offset = move;
         sprite->animSpeed = enemy->animSpeed = enemy->ai.params.wander.animSpeed[offset];
         enemy->moveSpeed = wander->speed[offset];
+
         enemy->solidToBros = 1;
         enemy->touchable = 1;
         enemy->stoppedByBros = 1;
         enemy->savedSolidToBros = 1;
+
         enemy->ai.vecX = CELL_PIXELS(sensor->nextX);
         enemy->ai.vecY = CELL_PIXELS(sensor->nextY);
         enemy->ai.floorHeight = CELL_PIXELS(sensor->nextFloor);
@@ -105,6 +109,7 @@ void pestnut_wander(struct Room *room, struct FieldObj *enemy)
     u8 broIndex;
 
     enemy->ai.steps.now(room, enemy, &enemy->ai.steps);
+
     if (enemy->ai.timer == 0)
     {
         if (room_find_able_bro(room, &broIndex))
@@ -147,6 +152,7 @@ void pestnut_chase(struct Room *room, struct FieldObj *enemy)
     FACE_ABLE_BRO(room, enemy, bro, broIndex, dir);
     steps = &ai->steps;
     steps->now(room, enemy, steps);
+
     if (ai->ready)
     {
         const struct HuntSensor *sensor = ai->sensor;
@@ -168,6 +174,7 @@ void pestnut_chase(struct Room *room, struct FieldObj *enemy)
                 return;
             }
         }
+
         ai->state = pestnut_enter_wander;
     }
 }
@@ -182,6 +189,7 @@ void chuck_guy_start(struct Room *room, struct FieldObj *enemy)
     enemy_load_wander_raw(enemy);
     enemy->ai.timer = 0;
     enemy->u.enemy.hidesBodyForBattle = 1;
+
     body->allowsActions = 0;
     body->state = OBJ_STATE_STILL;
     body->blockedByOpenTop = 0;
@@ -192,6 +200,7 @@ void chuck_guy_start(struct Room *room, struct FieldObj *enemy)
     body->hasShadow = 1;
     obj_set_visible(body, 0);
     obj_set_active(body, 0);
+
     enemy->ai.state = enemy_run;
     enemy->ai.steps.now = chuck_guy_start_wander;
 }
@@ -242,12 +251,14 @@ void chuck_guy_wander(struct Room *room, struct FieldObj *enemy, struct EnemySte
                 return;
             }
         }
+
         ai->timer = params->lookInterval; /* ai.timer */
     }
     else
     {
         enemy->ai.timer--;
     }
+
     if (!enemy_move_step_2(enemy))
     {
         ENEMY_WAIT(ai, steps, ai->params.wander.wait[RANDOM(4)], chuck_guy_start_wander);
@@ -301,10 +312,12 @@ void chuck_guy_start_throw(struct Room *room, struct FieldObj *enemy, struct Ene
         chuck_guy_start_wander(room, enemy, steps);
         return;
     }
+
     bro = enemy_target_bro(room);
     dx = bro->posX - enemy->posX;
     dy = bro->posY - enemy->posY;
     enemy->gravity = OF_MOOD(params->jumpGravity, ai);
+
     if (axis_length(dx) > axis_length(dy))
     {
         enemy->sprite->anim = CHUCK_GUY_ANIM_THROW + DIR4_RIGHT;
@@ -315,6 +328,7 @@ void chuck_guy_start_throw(struct Room *room, struct FieldObj *enemy, struct Ene
         enemy->sprite->anim = (dy >= 0) ? CHUCK_GUY_ANIM_THROW + DIR4_DOWN : CHUCK_GUY_ANIM_THROW + DIR4_UP;
         enemy->sprite->oam.flipX = 0;
     }
+
     obj_reload_anim(enemy);
     enemy->state = OBJ_STATE_PLAY;
     enemy->sprite->flags.mode = ANIM_HOLD_LAST;
@@ -342,10 +356,12 @@ void chuck_guy_throw(struct Room *room, struct FieldObj *enemy, struct EnemyStep
         targetZ = OBJ_Z(room->back) + PIXELS(54);
     else
         targetZ = room->front->posZ + PIXELS(24);
+
     speed = OF_MOOD(params->chaseSpeed, ai);
     dx = mirrorX - enemy->posX;
     dy = mirrorY - enemy->posY;
     enemy_start_move_xyz(body, mirrorX, mirrorY, targetZ, speed, relative);
+
     if (axis_length(dx) > axis_length(dy))
     {
         enemy->sprite->anim = CHUCK_GUY_ANIM_THROW + DIR4_RIGHT;
@@ -356,6 +372,7 @@ void chuck_guy_throw(struct Room *room, struct FieldObj *enemy, struct EnemyStep
         enemy->sprite->anim = dy >= 0 ? CHUCK_GUY_ANIM_THROW + DIR4_DOWN : CHUCK_GUY_ANIM_THROW + DIR4_UP;
         enemy->sprite->oam.flipX = 0;
     }
+
     sprite_set_anim(enemy->sprite, enemy->sprite->anim, 1, NULL, 0);
     enemy->state = OBJ_STATE_STILL;
     body->sprite->anim = enemy->sprite->anim + CHUCK_GUY_ANIM_SPEAR - CHUCK_GUY_ANIM_THROW;
@@ -377,11 +394,13 @@ void chuck_guy_fly_body(struct Room *room, struct FieldObj *enemy, struct EnemyS
 
     if (enemy->sprite->flags.animDone)
         enemy->state = OBJ_STATE_STILL;
+
     body->posX += body->speedX;
     body->posY += body->speedY;
     body->zOffset += body->moveStepZ;
     body->moveStepZ -= enemy->gravity;
     hit = 0;
+
     if (room->rockCount != 0)
     {
         for (i = room->rockStart; i < room->rockStart + room->rockCount; i++)
@@ -402,6 +421,7 @@ void chuck_guy_fly_body(struct Room *room, struct FieldObj *enemy, struct EnemyS
             }
         }
     }
+
     if ((!body->active && !body->visible) || (body->tileSides || body->tileContact) || body->disabled ||
         body->touchedBro || body->prev.objSides != 0 || hit != 0)
     {

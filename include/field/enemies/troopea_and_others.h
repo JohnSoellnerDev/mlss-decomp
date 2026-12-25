@@ -9,32 +9,39 @@
 struct Room;
 
 void troopea_start_wander(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
+
 void troopea_wander(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void troopea_notice(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void troopea_ready_dash(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void troopea_start_return(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
+
 void paratroopea_start(struct Room *room, struct FieldObj *enemy);
 void paratroopea_run(struct Room *room, struct FieldObj *enemy);
 void paratroopea_start_wander(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void paratroopea_wander(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void paratroopea_start_rise(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
+
 bool enemy_bro_in_sight(struct Room *room, struct FieldObj *enemy);
 bool paratroopea_can_land(struct Room *room, struct FieldObj *enemy, s32 floor, s32 underside, s32 top);
 void paratroopea_take_off(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
+
 void sharpea_held_start(struct Room *room, struct FieldObj *enemy);
 void sharpea_fly(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void sharpea_rush(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
+
 void lakipea_start(struct Room *room, struct FieldObj *enemy);
 void lakipea_run(struct Room *room, struct FieldObj *enemy);
 void lakipea_wait_throw(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void lakipea_throw_sharpea(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void lakipea_move_thrown(struct Room *room, struct FieldObj *enemy);
 void lakipea_follow_bro(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
+
 void paratroopea_start_strike(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void paratroopea_strike(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void paratroopea_start_fall(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void paratroopea_start_climb(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void paratroopea_start_return(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
+
 void sharpea_start_wander(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void sharpea_wander(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void sharpea_start_rush(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
@@ -94,12 +101,14 @@ void parabeanie_run(struct Room *room, struct FieldObj *enemy);
 void parabeanie_wander(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void parabeanie_start_aim(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void parabeanie_dive(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
+
 void tanoomba_start_wander(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void tanoomba_wander(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void tanoomba_notice(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void tanoomba_start_chase(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void tanoomba_chase(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void tanoomba_start_return(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
+
 void bob_omb_start_wander(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void bob_omb_wander(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void bob_omb_notice(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
@@ -109,34 +118,41 @@ void bob_omb_start_return(struct Room *room, struct FieldObj *enemy, struct Enem
 void bob_omb_return(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void bob_omb_start_swell(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void bob_omb_start(struct Room *room, struct FieldObj *enemy);
+
 bool tanoomba_sees_bro(struct Room *room, struct FieldObj *enemy, struct FieldObj **out);
 void tanoomba_return(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void tanoomba_notice_wait(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void tanoomba_start(struct Room *room, struct FieldObj *enemy);
+
 void parabeanie_return(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void parabeanie_start_return(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void parabeanie_start_wander(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void parabeanie_start(struct Room *room, struct FieldObj *enemy);
+
 void lakipea_pick_mood(struct FieldObj *enemy);
 bool sharpea_behind_barrier(struct FieldObj *enemy, struct FieldObj *bro);
 void sharpea_held(struct Room *room, struct FieldObj *enemy);
 void sharpea_thrown_start(struct Room *room, struct FieldObj *enemy);
 void sharpea_start(struct Room *room, struct FieldObj *enemy);
+
 void paratroopea_take_off_rise(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void paratroopea_sit(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void paratroopea_return(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void paratroopea_climb(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void paratroopea_fall(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void paratroopea_rise(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
+
 bool troopea_sees_bro(struct Room *room, struct FieldObj *enemy, struct FieldObj **out);
 void troopea_return(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void troopea_start_dash(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void troopea_notice_wait(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void troopea_start(struct Room *room, struct FieldObj *enemy);
+
 void enemy_mode_none(struct Room *room, struct FieldObj *enemy);
 void enemy_mode_wander_rush(struct Room *room, struct FieldObj *enemy);
 void bob_omb_swell(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void paratroopea_sit_wait(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
+
 void troopea_dash(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void troopea_leave_shell(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void troopea_leave_shell_wait(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);

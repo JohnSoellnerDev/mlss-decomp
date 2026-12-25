@@ -25,11 +25,13 @@ enum ChompBroAction
     CHOMP_BRO_WHIRLS_MARIO = 4,
     CHOMP_BRO_THROWS_MARIO = 5,
     CHOMP_BRO_LOOKS_AFTER_MARIO = 6,
+
     CHOMP_BRO_WHIRLS_LUIGI = 7,
     CHOMP_BRO_THROWS_LUIGI = 8,
     CHOMP_BRO_LOOKS_AFTER_LUIGI = 9,
     CHOMP_BRO_CATCHES = 10,
-    CHOMP_BRO_MOURNS = 12, /* is shocked, then lets his head hang */
+
+    CHOMP_BRO_MOURNS = 12,      /* is shocked, then lets his head hang */
     CHOMP_BRO_STANDS_EMPTY = 13 /* without the Chomp, although he also goes home so after he has caught it */
 };
 
@@ -54,10 +56,12 @@ void chomp_bro_throw_whirl(struct Actor *obj)
         {
             obj->sprite->animSpeed = ANIM_SPEED(1);
             sound_stop_song(SE_ENEMY_THROW);
+
             if (obj->work.aim.hero == PARTY_MARIO)
                 PLAY(obj, CHOMP_BRO_THROWS_MARIO);
             else
                 PLAY(obj, CHOMP_BRO_THROWS_LUIGI);
+
             play_sound(SE_QUAKE, -1);
             obj->state = chomp_bro_throw_release;
         }
@@ -74,6 +78,7 @@ void chomp_bro_throw_release(struct Actor *obj)
             PLAY(obj, CHOMP_BRO_LOOKS_AFTER_MARIO);
         else
             PLAY(obj, CHOMP_BRO_LOOKS_AFTER_LUIGI);
+
         shot = actor_spawn(obj->part, SPRITE_THROWN_CHOMP, TO_PIXELS(obj->baseX) - 32,
                            TO_PIXELS(obj->baseY) + 5, TO_PIXELS(obj->baseZ) + 20, obj->sprite->oam.flipX, 1);
         obj->child = shot;
@@ -86,12 +91,14 @@ void chomp_bro_throw_release(struct Actor *obj)
         shot->timer = 0;
         shot->work.aim.hero = obj->work.aim.hero;
         shot->work.aim.variant = obj->work.aim.variant;
+
         shot->work.line.x = obj->baseX - PIXELS(32);
         shot->work.line.y = obj->baseY + PIXELS(5);
         shot->targetX = obj->target->part->homeX;
         shot->targetY = obj->target->part->homeY;
         shot->state = thrown_chomp_fly;
         shot->u.dx = FIXED(2.5);
+
         obj->state = chomp_bro_throw_released;
     }
 }
@@ -106,6 +113,7 @@ void thrown_chomp_fly(struct Actor *obj)
     DAMP(obj->u.dx, FIXED(1));
     obj->posX -= obj->u.dx;
     obj->posY = (obj->posX - obj->work.line.x) * spanY / spanX + obj->work.line.y;
+
     get_screen_pos(obj, screen);
     if (screen[0] < -32)
     {
@@ -113,6 +121,7 @@ void thrown_chomp_fly(struct Actor *obj)
         obj->posY = obj->part->body.baseY - PIXELS(6);
         obj->posZ = obj->part->body.baseZ + PIXELS(42);
         contact_list_remove(obj);
+
         obj->state = thrown_chomp_return;
     }
 }
@@ -139,6 +148,7 @@ s32 thrown_chomp_hit(struct Actor *obj, struct Actor *partner, s32 face)
     {
         ret = contact;
     }
+
     return ret;
 }
 
@@ -192,6 +202,7 @@ u32 chomp_bro_throw(struct Actor *obj)
     obj->part->enemyState = 0;
     SET_ATTACKED_HERO(obj->work.aim.hero, obj);
     obj->state = chomp_bro_throw_start;
+
     return 1;
 }
 
@@ -234,10 +245,12 @@ void chomp_bro_throw_take_aim(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         sound_stop_song(SE_ENEMY_CHARGE);
+
         if (obj->work.aim.hero == PARTY_MARIO)
             PLAY(obj, CHOMP_BRO_WHIRLS_MARIO);
         else
             PLAY(obj, CHOMP_BRO_WHIRLS_LUIGI);
+
         obj->timer = 10;
         obj->sprite->animSpeed = ANIM_SPEED(1);
         play_sound(SE_ENEMY_THROW, -1);

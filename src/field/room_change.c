@@ -56,6 +56,10 @@ extern const u8 gHeapTagAreaMap[];
 extern const u8 gHeapTagGameOver[];
 extern const u8 gHeapTagFileScreen[];
 
+/* ==========================================================================
+ * Display and fades
+ * ========================================================================== */
+
 /* Sets the display up when the room is loaded or comes back: all backgrounds, no window, the text layer
  * cleared if it was used for something else, the music at its old volume. Bros who are new in the room walk
  * in. */
@@ -63,6 +67,7 @@ void room_restore_display(struct Room *room)
 {
     REG_BUF_DISPCNT = DISPCNT_OBJ_ON | DISPCNT_BG3_ON | DISPCNT_BG2_ON | DISPCNT_BG1_ON | DISPCNT_BG0_ON |
                       DISPCNT_OBJ_1D_MAP;
+
     if (room->restoresBg0)
     {
         REG_BUF_BG0CNT = room->savedBg0Cnt;
@@ -70,7 +75,9 @@ void room_restore_display(struct Room *room)
         MEM_FILL(0, BG_MAP(25), BG_MAP_SIZE);
         room->restoresBg0 = 0;
     }
+
     gBgRequestPtr->win0On = 0;
+
     if (room->newRoom)
     {
         if (room->entering)
@@ -85,23 +92,30 @@ void room_restore_display(struct Room *room)
                 bros_set_pair_move(room, PAIR_MOVE_NONE, 0);
             }
         }
+
         room->newRoom = 0;
     }
+
     if (room->iconsForce == ICONS_STAY_AWAY ||
         (room->iconsForce == ICONS_WITH_KEYS &&
          (gSys.keyMask & (A_BUTTON | B_BUTTON | DPAD_RIGHT | DPAD_LEFT)) == 0))
+    {
         room->iconsY = ICONS_HIDDEN_Y;
+    }
+
     if (room->phase == ROOM_IDLE)
     {
         room->phase = ROOM_ENTER;
         room->fromSave = 0;
         room->afterGameOver = 0;
     }
+
     if (room->restoresVolume)
     {
         music_set_volume(0, room->savedVolume >> 8, 8);
         room->restoresVolume = 0;
     }
+
     if (gScreenTimer->shown)
         screen_timer_set_gfx(gScreenTimer, gScreenTimer->tile, gScreenTimer->palette);
     task_resume(&gScreenTimer->task);
@@ -124,6 +138,7 @@ static inline void room_prepare_opening(struct Room *room)
         gSys.bgPalDirty = ALL_PALETTES;
         gSys.palMask = BG_AND_OBJ_PALETTES;
     }
+
     room_restore_display(room);
     room->savedColour9 = BG_PALETTE(15)[9];
     room->restoresColour9 = 1;
@@ -138,13 +153,16 @@ void room_start_fade(struct Room *room, u32 mode, u32 frames, u16 colour, u16 bg
     case FADE_IN:
         room_restore_display(room);
         /* fall through */
+
     case FADE_OUT:
         room->fadeColour = colour;
         room_fade_palettes(room, (mode != FADE_IN) ? 4 : 0, frames, colour, bgMask, objMask);
         break;
+
     case FADE_RINGS_OPEN:
         room_prepare_opening(room);
         /* fall through */
+
     case FADE_RINGS_CLOSE:
     case FADE_RINGS_CLOSE_2:
         BG_PALETTE(15)[9] = 0;
@@ -153,6 +171,7 @@ void room_start_fade(struct Room *room, u32 mode, u32 frames, u16 colour, u16 bg
         room->fadeColour = 0;
         break;
     }
+
     room->fadeMode = mode;
 }
 
@@ -168,17 +187,20 @@ void room_start_circle_wipe(struct Room *room, u32 mode, u32 duration, s16 x, s1
     room->messageDelay = 0;
     MEM_FILL(ALL_PIXELS(9), BG_TILES(3, 0), TILE_SIZE_4BPP);
     MEM_FILL(TWICE(TILEMAP_PALETTE(15)), BG_MAP(25), BG_MAP_SIZE);
+
     switch (mode)
     {
     case FADE_CIRCLE_OPEN:
         room_prepare_opening(room);
         /* fall through */
+
     case FADE_CIRCLE_CLOSE:
         gSys.cpuCopy = 1;
         room->circleWipe.x = x;
         room->circleWipe.y = y;
         room->circleWipe.mode = mode;
         pos = x;
+
         distX = pos < SCREEN_WIDTH / 2 ? SCREEN_WIDTH - pos : pos;
         pos = y;
         distY = pos < SCREEN_HEIGHT / 2 ? SCREEN_HEIGHT - pos : pos;
@@ -189,6 +211,7 @@ void room_start_circle_wipe(struct Room *room, u32 mode, u32 duration, s16 x, s1
         room->fadeColour = 0;
         break;
     }
+
     BG_PALETTE(15)[9] = 0;
     gSys.bgPalDirty |= 1 << 15;
     gBgRequestPtr->bg0Vofs = 0;
@@ -221,6 +244,10 @@ bool room_fade_running(struct Room *room)
     }
 }
 
+/* ==========================================================================
+ * Leaving for a menu, the map or a shop
+ * ========================================================================== */
+
 static inline void trigger_task_destroy(struct Task *task, u32 flags)
 {
     task->vtable = gRoomTriggerTaskClass;
@@ -250,6 +277,7 @@ void room_tear_down(struct Room *room)
     room->savedSwapRightLeft = gSys.swapRightLeft;
     DESTROY_AND_CLEAR(room->ringWipe, ring_wipe_destroy)
     DESTROY_AND_CLEAR(room->gradient, map_gradient_destroy)
+
     DESTROY_AND_CLEAR(room->entryTask, trigger_task_destroy)
     DESTROY_AND_CLEAR(room->oamTask, task_remove)
     field_script_free_text(room->script);
@@ -258,15 +286,19 @@ void room_tear_down(struct Room *room)
         sprites_free();
         room->callbacksPending = 0;
     }
+
     DESTROY_AND_CLEAR(room->fader, palette_fader_destroy)
+
     /* each of these holds its task node first */
     task_pause(&room->script->base->task);
     task_pause(&room->sideScript->base->task);
     task_pause(&room->task);
+
     for (i = 0; i < room->entryCount; i++)
     {
         OBJ_CALL(room->entries[i], saveSprite);
     }
+
     room->tornDown = 1;
 }
 
@@ -323,6 +355,10 @@ void room_open_shop(struct Room *room)
     shop_open(room->shopBuying, room->shop);
 }
 
+/* ==========================================================================
+ * Starting a battle
+ * ========================================================================== */
+
 extern const u16 gBattleStartSounds[];
 
 /* A battle begins because `lead` met the enemy `other` (mode: enum BattleStart): stops the enemy and the
@@ -337,12 +373,14 @@ void room_meet_enemy(struct Room *room, u32 mode, struct FieldObj *lead, struct 
 
     sound_stop_all();
     field_script_clear_text_box(room->script);
+
     popup = room->gfx->popups;
     for (i = 0; i < ROOM_POPUPS; i++, popup++)
     {
         if (!popup->sprite->flags.hidden)
             sprite_delist(popup->sprite);
     }
+
     room->messageDelay = 0;
     room->messageDue = 0;
     room->battleStart = mode;
@@ -350,6 +388,7 @@ void room_meet_enemy(struct Room *room, u32 mode, struct FieldObj *lead, struct 
     room->battleBody = lead->u.bro.contactChild;
     bro = lead->index;
     room->battleBro = bro;
+
     if (!other->u.enemy.statePending)
     {
         u32 saved = other->state;
@@ -357,8 +396,10 @@ void room_meet_enemy(struct Room *room, u32 mode, struct FieldObj *lead, struct 
         other->u.enemy.pendingState = saved;
         other->u.enemy.statePending = 1;
     }
+
     other->state = OBJ_STATE_STILL;
     other->u.enemy.behaves = 0;
+
     if (other->u.enemy.body != NULL && other->u.enemy.body->active)
     {
         if (!other->u.enemy.body->u.body.statePending)
@@ -368,8 +409,10 @@ void room_meet_enemy(struct Room *room, u32 mode, struct FieldObj *lead, struct 
             other->u.enemy.body->u.body.pendingState = saved;
             other->u.enemy.body->u.body.statePending = 1;
         }
+
         other->u.enemy.body->state = OBJ_STATE_STILL;
     }
+
     room->touchedBattleId = other->defWord1.word & 0x3FF;
     play_sound(gBattleStartSounds[room->battleStart * 2 + lead->index], -1);
 
@@ -385,6 +428,7 @@ void room_set_battle(struct Room *room, u32 battle, u8 index, u8 body, u32 start
     room->battle.battle = battle;
     room->battle.background = background;
     room->battle.music = music;
+
     room->staysAfterWin = staysAfterWin;
     room->staysAfterFlight = staysAfterFlight;
     room->mayLose = mayLose;
@@ -392,6 +436,7 @@ void room_set_battle(struct Room *room, u32 battle, u8 index, u8 body, u32 start
     room->battleBody = body;
     room->battleStart = start;
     room->battleBro = bro;
+
     room->startsBattle = 1;
 }
 
@@ -403,25 +448,31 @@ void room_start_battle(struct Room *room)
 
     gbplayer_link_close();
     room->battle.opening = room->battleStart;
+
     if (room->together)
         room->battle.party = room->leader;
     else if (room->switching)
         room->battle.party = PARTY_MARIO_LEADS;
     else
         room->battle.party = PARTY_MARIO_ALONE + room->battleBro;
+
     room->battle.luigiLeads = room->battleBro;
     room->battle.nextBattle = NO_BATTLE;
     music_stop(0);
+
     for (i = 0; i < 2; i++)
     {
         if (i == 0)
             part = room->front;
         else
             part = room->back;
+
         if (!part->spriteSave.valid)
             continue;
+
         part->spriteKind = part->u.bro.savedSpriteKind;
         part->dir = part->u.bro.savedDir;
+
         part->sprite->oam.flipX = part->spriteSave.flipX;
         part->sprite->priority.prio0 = part->spriteSave.prio0;
         part->sprite->priority.prio1 = part->spriteSave.prio1;
@@ -437,12 +488,17 @@ void room_start_battle(struct Room *room)
         part->spriteSave.valid = 0;
         part->shapeLoaded = 0;
     }
+
     room_tear_down(room);
     DESTROY_AND_CLEAR(room->map, field_map_destroy)
     set_irq_callback(IRQ_SLOT_VBLANK, NULL);
     ROOM_GIVE_WAY(room, SCREEN_BATTLE)
     battle_task_init(heap_new(sizeof(struct Task), 0, gHeapTagBattle, 0), 8, gHeapTagBattle, &room->battle);
 }
+
+/* ==========================================================================
+ * Exits, other rooms and the game over
+ * ========================================================================== */
 
 #define ACTIONS_ENDED_BY_EXIT 8
 
@@ -467,12 +523,14 @@ void room_take_exit(struct Room *room)
             posX = room->exitOffsetX;
             posY = PIXELS(15);
             break;
+
         case DIR8_RIGHT:
         case DIR8_LEFT:
             posX = PIXELS(8);
             posY = room->exitOffsetY;
             break;
         }
+
         posX += room->exit->cellX << 12;
         posY += room->exit->cellY << 12;
     }
@@ -481,6 +539,7 @@ void room_take_exit(struct Room *room)
         posX = (exit->cellX << 12) + PIXELS(8) + PIXELS(exit->pixelX);
         posY = (exit->cellY << 12) + PIXELS(15) + PIXELS(exit->pixelY);
     }
+
     for (i = 0; i < ACTIONS_ENDED_BY_EXIT; i++)
     {
         if (room->back->action == gActionsEndedByExit[i])
@@ -489,6 +548,7 @@ void room_take_exit(struct Room *room)
             break;
         }
     }
+
     room_change_room(room, room->exit->room, room->exit->walkIn, room->exit->dir, posX, posY,
                      room->exit->toUpperFloor == 0 ? ENTER_ON_FLOOR : ENTER_ON_UPPER_FLOOR,
                      room->front->zOffset > PIXELS(30) ? PIXELS(30) : room->front->zOffset, 0,
@@ -506,6 +566,7 @@ void room_change_room(struct Room *room, u16 id, u16 walkIn, u8 dir, s32 x, s32 
 
     bros_stop_hand_sounds(room);
     gbplayer_link_close();
+
     if (leaves == 1 && !room->together && !room->switching && room->leftBro == NO_BRO_LEFT)
     {
         room->leftBro = room->leader ^ 1;
@@ -516,7 +577,9 @@ void room_change_room(struct Room *room, u16 id, u16 walkIn, u8 dir, s32 x, s32 
         room->leftBroZ = room->back->posZ;
         room->leftBroZOffset = room->back->zOffset;
     }
+
     room_free_objs(room);
+
     DESTROY_AND_CLEAR(room->entryTask, trigger_task_destroy)
     DESTROY_AND_CLEAR(room->oamTask, task_remove)
     field_script_free_text(room->script);
@@ -528,6 +591,7 @@ void room_change_room(struct Room *room, u16 id, u16 walkIn, u8 dir, s32 x, s32 
     set_irq_callback(IRQ_SLOT_VBLANK, NULL);
     task_pause(&room->script->base->task);
     task_pause(&room->sideScript->base->task);
+
     room->entering = walkIn;
     room->enterDir = dir;
     room->enterX = x;
@@ -536,16 +600,19 @@ void room_change_room(struct Room *room, u16 id, u16 walkIn, u8 dir, s32 x, s32 
     room->enterZOffset = zOffset;
     room->enterScript = script;
     room->enterMusic = music;
+
     if (room->callbacksPending)
     {
         sprites_free();
         room->callbacksPending = 0;
     }
+
     room->newRoom = 1;
     room->cameSurfing = 0;
     room->room = id;
     room->runsEnterScript = 1;
     room->fromSave = 0;
+
     room->task.state = ROOM_LOAD_OBJECTS;
 }
 
@@ -557,6 +624,7 @@ void room_start_game_over(struct Room *room)
     void *block;
 
     gbplayer_link_close();
+
     if (room->gameOver)
     {
         room_tear_down(room);
@@ -565,9 +633,11 @@ void room_start_game_over(struct Room *room)
             field_map_destroy(room->map, 3);
             room->map = NULL;
         }
+
         set_irq_callback(IRQ_SLOT_VBLANK, NULL);
         room->gameOver = 0;
     }
+
     gameOverKind = read_var(VAR_GAME_OVER);
     if (gameOverKind != 0)
     {
@@ -580,8 +650,10 @@ void room_start_game_over(struct Room *room)
     {
         if (room != NULL)
             room_destroy(room, 3);
+
         party_free();
         MEM_FILL(0, gGameVars, sizeof(struct GameVars));
+
         if (save_slot_in_use())
         {
             gSaveSlotCtl.bits.fromSave = 1;

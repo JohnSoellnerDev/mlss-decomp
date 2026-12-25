@@ -37,15 +37,19 @@ u32 cart_diamond_update(struct CartObj *obj, struct TileRing *ground, u16 gravit
         cart_obj_get_sprite(obj)->animSpeed = ANIM_SPEED(0.5);
         obj->state = PICKUP_WAITING;
         return CART_OBJ_KEEP;
+
     case CART_MSG_LEAVE:
         return CART_OBJ_KEEP;
+
     case CART_MSG_JUMP_AWAY:
         obj->speedY = PICKUP_JUMP_SPEED;
         obj->state = PICKUP_LEAVING;
         return CART_OBJ_KEEP;
+
     case CART_MSG_JUMP_TO_MARIO:
         if (obj->state == PICKUP_LANDING)
             return CART_OBJ_KEEP;
+
         pickup_jump_to(obj, gCartGame->mario);
         return CART_OBJ_KEEP;
     }
@@ -54,6 +58,7 @@ u32 cart_diamond_update(struct CartObj *obj, struct TileRing *ground, u16 gravit
     {
     case PICKUP_IDLE:
         return CART_OBJ_KEEP;
+
     case PICKUP_COLLECTED:
         cart_obj_fall(obj, gravity);
         if (PICKUP_AT_TOP(obj))
@@ -61,7 +66,9 @@ u32 cart_diamond_update(struct CartObj *obj, struct TileRing *ground, u16 gravit
             obj->state = PICKUP_IDLE;
             return CART_OBJ_DONE;
         }
+
         return CART_OBJ_KEEP;
+
     case PICKUP_WAITING:
         if (obj->variant == 0)
         {
@@ -70,6 +77,7 @@ u32 cart_diamond_update(struct CartObj *obj, struct TileRing *ground, u16 gravit
                 TAKE_DIAMOND(obj, gCartGame->mario, 19);
                 return CART_OBJ_KEEP;
             }
+
             game = gCartGame;
             bro = game->mario;
         }
@@ -80,6 +88,7 @@ u32 cart_diamond_update(struct CartObj *obj, struct TileRing *ground, u16 gravit
                 TAKE_DIAMOND(obj, gCartGame->luigi, 29);
                 return CART_OBJ_KEEP;
             }
+
             game = gCartGame;
             bro = game->luigi;
         }
@@ -87,18 +96,22 @@ u32 cart_diamond_update(struct CartObj *obj, struct TileRing *ground, u16 gravit
         {
             return CART_OBJ_KEEP;
         }
+
         if (bro->pos.x - obj->pos.x > PIXELS(48) && (game->flags & CART_FLAG_ENDLESS))
             return CART_OBJ_MISSED;
         return CART_OBJ_KEEP;
+
     case PICKUP_LEAVING:
         cart_obj_fall(obj, gravity);
         if (obj->pos.y > PIXELS(256))
             return CART_OBJ_DONE;
         return CART_OBJ_KEEP;
+
     case PICKUP_LANDING:
         pickup_land(obj, ground, gravity);
         return CART_OBJ_KEEP;
     }
+
     return CART_OBJ_KEEP;
 }
 
@@ -113,16 +126,20 @@ u32 cart_late_diamond_update(struct CartObj *obj, struct TileRing *ground, u16 g
         cart_obj_get_sprite(obj)->animSpeed = ANIM_SPEED(0.5);
         obj->state = PICKUP_WAITING;
         return CART_OBJ_KEEP;
+
     case CART_MSG_LEAVE:
         cart_obj_free_sprite(obj);
         return CART_OBJ_KEEP;
+
     case CART_MSG_JUMP_AWAY:
         obj->speedY = PICKUP_JUMP_SPEED;
         obj->state = PICKUP_LEAVING;
         return CART_OBJ_KEEP;
+
     case CART_MSG_JUMP_TO_MARIO:
         if (obj->state == PICKUP_LANDING)
             return CART_OBJ_KEEP;
+
         pickup_jump_to(obj, gCartGame->mario);
         return CART_OBJ_KEEP;
     }
@@ -131,6 +148,7 @@ u32 cart_late_diamond_update(struct CartObj *obj, struct TileRing *ground, u16 g
     {
     case PICKUP_IDLE:
         return CART_OBJ_KEEP;
+
     case PICKUP_COLLECTED:
         cart_obj_fall(obj, gravity);
         if (PICKUP_AT_TOP(obj))
@@ -138,7 +156,9 @@ u32 cart_late_diamond_update(struct CartObj *obj, struct TileRing *ground, u16 g
             obj->state = PICKUP_IDLE;
             return CART_OBJ_DONE;
         }
+
         return CART_OBJ_KEEP;
+
     case PICKUP_WAITING:
         if (obj->variant == 0)
         {
@@ -152,15 +172,19 @@ u32 cart_late_diamond_update(struct CartObj *obj, struct TileRing *ground, u16 g
                 return CART_OBJ_KEEP;
             TAKE_DIAMOND(obj, gCartGame->luigi, 29);
         }
+
         return CART_OBJ_KEEP;
+
     case PICKUP_LEAVING:
         cart_obj_fall(obj, gravity);
         if (obj->pos.y > PIXELS(256))
             return CART_OBJ_DONE;
         return CART_OBJ_KEEP;
+
     case PICKUP_LANDING:
         pickup_land(obj, ground, gravity);
         return CART_OBJ_KEEP;
     }
+
     return CART_OBJ_KEEP;
 }

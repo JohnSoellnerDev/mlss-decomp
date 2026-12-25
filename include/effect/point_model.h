@@ -16,8 +16,8 @@
  * Angles: 0x100 to a full turn.
  *
  * There are 308 of these effects. Each has a step fx_x, a function spawn_fx_x that starts it (in
- * gEffectRoutineTable) and a start state gFxXStart. Their names say what is drawn, how many pieces of it and how
- * they move. The arrangements of the pieces:
+ * gEffectRoutineTable) and a start state gFxXStart. Their names say what is drawn, how many pieces of it and
+ * how they move. The arrangements of the pieces:
  *   pair    two pieces, left and right
  *   ring    lies on the ground, seen from above
  *   circle  faces the viewer
@@ -37,6 +37,7 @@ enum FxSprite
     FX_SPRITE_PUFF = 0x2080,
     FX_SPRITE_ICE = 0x208E,
     FX_SPRITE_FLAME_WISP = 0x2092,
+
     FX_SPRITE_HIT_BLUE = 0x20A7,
     FX_SPRITE_HIT_GOLD = 0x20A8,
     FX_SPRITE_HIT_WHITE = 0x20A9,
@@ -53,6 +54,7 @@ enum FxSprite
     FX_SPRITE_SPIKED_RING = 0x20B7,
     FX_SPRITE_ORANGE_RAYS = 0x20B8,
     FX_SPRITE_CYAN_RAYS = 0x20B9,
+
     FX_SPRITE_GOOMBA = 0x4002,
     FX_SPRITE_SPINY = 0x400B,
     FX_SPRITE_WIGGLER = 0x400C,
@@ -63,6 +65,7 @@ enum FxSprite
     FX_SPRITE_MACE = 0x4043,
     FX_SPRITE_RED_STAR = 0x404D,
     FX_SPRITE_WING = 0x4079,
+
     FX_SPRITE_POPPLE_FLAT = 0x40AA,
     FX_SPRITE_HAMMER = 0x40AC,
     FX_SPRITE_GOLD_HAMMER = 0x40AD,
@@ -78,6 +81,7 @@ enum FxSprite
     FX_SPRITE_FIREBALL_1 = 0x40E6,
     FX_SPRITE_HEART = 0x40F4,
     FX_SPRITE_WAND = 0x4110,
+
     FX_SPRITE_SMOKE = 0x4159,
     FX_SPRITE_DARK_SMOKE = 0x415A,
     FX_SPRITE_DUST = 0x415B,
@@ -95,6 +99,7 @@ enum FxSprite
     FX_SPRITE_LEAF = 0x416C,
     FX_SPRITE_COIN = 0x416D,
     FX_SPRITE_BLUE_COIN = 0x416E,
+
     FX_SPRITE_ROCK_CHIP = 0x4172,
     FX_SPRITE_ROCK = 0x4173,
     FX_SPRITE_ORB = 0x4174,
@@ -158,6 +163,7 @@ static inline void model_point_to_screen(s32 *x, s32 *y, s32 *z)
             x = obj->x - x / 256;          \
         else                               \
             x = obj->x + x / 256;          \
+                                           \
         y = obj->y + y / 256;              \
         z = obj->z + z / 256;              \
         model_point_to_screen(&x, &y, &z); \
@@ -200,6 +206,7 @@ static inline void model_point_to_screen(s32 *x, s32 *y, s32 *z)
         s32 i;                                                   \
                                                                  \
         MODEL_BEGIN(oam, partCount, oamTaken, sprite);           \
+                                                                 \
         for (i = 0; i < (count); i++)                            \
         {                                                        \
             MODEL_READ_POINT(x, y, z, data);                     \
@@ -207,6 +214,7 @@ static inline void model_point_to_screen(s32 *x, s32 *y, s32 *z)
             PLACE(x, y, z, obj);                                 \
             MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z); \
         }                                                        \
+                                                                 \
         MODEL_END(oam, oamTaken);                                \
     }
 
@@ -225,6 +233,7 @@ static inline void model_point_to_screen(s32 *x, s32 *y, s32 *z)
         x += (offX);                                     \
         y += (offY);                                     \
     })
+
 #define MODEL_DRAW_ONE(obj, sprite, data) MODEL_DRAW_ONE_AT(obj, sprite, data, 0, 0)
 
 /* The sprite of all points gets the same width and height. */

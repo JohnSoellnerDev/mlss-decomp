@@ -15,21 +15,21 @@ extern u8 iwram_sqrt[];
 extern u8 iwram_div[];
 extern u8 iwram_modulo[];
 
-#define MEM_ROUTINE(type, name) ((type)(gMemRoutines + ((u32)name - (u32)iwram_fill)))
+#define MEM_ROUTINE(type, name)           ((type)(gMemRoutines + ((u32)name - (u32)iwram_fill)))
 #define MATH_ROUTINE_AT(base, type, name) ((type)((base) + ((u32)name - (u32)iwram_sqrt)))
-#define MATH_ROUTINE(type, name) MATH_ROUTINE_AT(gMathRoutines, type, name)
+#define MATH_ROUTINE(type, name)          MATH_ROUTINE_AT(gMathRoutines, type, name)
 
 /* Fills size bytes at dst with a 32-bit value. */
 #define MEM_FILL(value, dst, size) MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(value, dst, size)
 #define MEM_COPY(src, dst, size) MEM_ROUTINE(void (*)(const void *, void *, u32), iwram_copy)(src, dst, size)
 
 /* Division, remainder and square root. The U variants return an unsigned result. */
-#define DIV(num, den) MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(num, den)
-#define MOD(num, den) MATH_ROUTINE(s32 (*)(s32, s32), iwram_modulo)(num, den)
-#define SQRT(x) MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(x)
+#define DIV(num, den)  MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(num, den)
+#define MOD(num, den)  MATH_ROUTINE(s32 (*)(s32, s32), iwram_modulo)(num, den)
+#define SQRT(x)        MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(x)
 #define UDIV(num, den) MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(num, den)
 #define UMOD(num, den) MATH_ROUTINE(u32 (*)(u32, u32), iwram_modulo)(num, den)
-#define USQRT(x) MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(x)
+#define USQRT(x)       MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(x)
 
 /* A full turn in the angles of arc_tan2, vector_angle and Sprite.rotation */
 #define FULL_TURN 0x10000
@@ -39,10 +39,11 @@ extern u8 iwram_modulo[];
  * the original reads the entries again after stores instead of keeping them in registers. */
 extern s16 gSineTable[];
 extern s16 gCosineTable[];
+
 #define SINE_ONE 0x4000
 
 /* The same as FIXED numbers (1.0 = 0x100), for an angle of any size */
-#define SINE(angle) (gSineTable[(angle) & 0xFF] / 64)
+#define SINE(angle)   (gSineTable[(angle) & 0xFF] / 64)
 #define COSINE(angle) (gCosineTable[(angle) & 0xFF] / 64)
 
 /* From now on data is unpacked in the frame task, not at once. */

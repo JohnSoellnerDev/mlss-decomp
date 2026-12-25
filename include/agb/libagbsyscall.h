@@ -36,15 +36,17 @@ void cpu_set(const void *src, void *dst, u32 control);
 void intr_wait(u32 discardOld, u32 flags);
 void obj_affine_set(void *src, void *dst, u32 count, u32 stride);
 void register_ram_reset(u32 flags); /* RESET_* */
-#define RESET_EWRAM 0x01
-#define RESET_IWRAM 0x02 /* but not the last 0x200 bytes */
-#define RESET_PALETTE 0x04
-#define RESET_VRAM 0x08
-#define RESET_OAM 0x10
-#define RESET_SIO_REGS 0x20
-#define RESET_SOUND_REGS 0x40
-#define RESET_REGS 0x80 /* the other ones */
+
+#define RESET_EWRAM       0x01
+#define RESET_IWRAM       0x02 /* but not the last 0x200 bytes */
+#define RESET_PALETTE     0x04
+#define RESET_VRAM        0x08
+#define RESET_OAM         0x10
+#define RESET_SIO_REGS    0x20
+#define RESET_SOUND_REGS  0x40
+#define RESET_REGS        0x80 /* the other ones */
 #define RESET_ALL_BUT_RAM 0xFC
+
 void sound_bias_off(void);
 void sound_bias_on(void);
 void vblank_intr_wait(void);

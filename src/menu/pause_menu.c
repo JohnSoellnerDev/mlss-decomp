@@ -2,6 +2,7 @@
  * open. */
 
 #include <string.h>
+
 #include "global.h"
 #include "agb/libagbsyscall.h"
 #include "field/map_picture.h"
@@ -67,6 +68,7 @@ struct PauseMenu *pause_menu_init(struct PauseMenu *menu, u32 prio, const u8 *ta
     task_insert(&menu->task, prio, tag);
     menu->task.vtable = gPauseMenuClass;
     menu->mode = mode;
+
     menu->keys = &gSys.keys[1];
     menu->savedKeyMask = gSys.keyMask;
     gSys.keyMask = KEYS_ALL;
@@ -74,16 +76,19 @@ struct PauseMenu *pause_menu_init(struct PauseMenu *menu, u32 prio, const u8 *ta
     menu->savedKeyInterval = menu->keys->interval;
     menu->keys->delay = 10;
     menu->keys->interval = 8;
+
     REG_BUF_DISPCNT = 0;
     REG_BUF_BLDCNT = 0;
     child = heap_new(sizeof(struct Task), 0, gHeapTagPauseMenuView, 1);
     task_insert(child, 8, gHeapTagPauseMenuView);
     child->vtable = gPauseMenuViewClass;
     menu->child = child;
+
     menu->fader = NEW(palette_fader_init(heap_new(sizeof(struct PaletteFader), 0, gHeapTagPauseMenuFader, 1),
                                          8, gHeapTagPauseMenuFader, 8));
     menu->spline = NEW(spline_path_clear(heap_new(sizeof(struct SplinePath), 0, gHeapTagPauseMenuSpline, 1)));
     menu->child->parent = &menu->task;
+
     return menu;
 }
 
@@ -97,21 +102,26 @@ void pause_menu_destroy(struct PauseMenu *menu, u32 flags)
     REG_BUF_WININ = 0;
     REG_BUF_WINOUT = 0;
     REG_BUF_BLDCNT = 0;
+
     for (i = 10; i >= 0; i--)
     {
         if (menu->pageMaps[i] != NULL)
             heap_delete_array(menu->pageMaps[i]);
     }
+
     if (GAME_FLAG(FLAG_MAP) && menu->mode == PAUSE_MODE_PLAYER && menu->mapPicture != NULL)
         map_picture_destroy(menu->mapPicture, 3);
     if (menu->script != NULL)
         menu_script_destroy(menu->script, 3);
+
     sprites_free();
+
     for (j = 1; j >= 0; j--)
     {
         if (menu->labelGfx[j] != NULL)
             heap_delete_array(menu->labelGfx[j]);
     }
+
     if (menu->tweens != NULL)
         heap_delete_array(menu->tweens);
     if (menu->layers != NULL)
@@ -120,6 +130,7 @@ void pause_menu_destroy(struct PauseMenu *menu, u32 flags)
         heap_delete_array(menu->lineTable);
     if (menu->textMap != NULL)
         heap_delete_array(menu->textMap);
+
     heap_delete(menu->spline);
     if (menu->fader != NULL)
         palette_fader_destroy(menu->fader, 3);
@@ -129,6 +140,7 @@ void pause_menu_destroy(struct PauseMenu *menu, u32 flags)
 }
 
 extern u16 *gCircleWindowLines;
+
 extern const u8 gHeapTagPauseMenuTextMap[];
 extern const u8 gHeapTagPauseMenuLineTable[];
 extern const u8 gHeapTagPauseMenuLayers[];
@@ -138,6 +150,7 @@ extern const u8 gHeapTagPauseMenuGfx[];
 extern const u8 gHeapTagPauseMenuScript[];
 extern const u8 gHeapTagPauseMenuMap[];
 extern const u8 gHeapTagPauseMenuPage[];
+
 extern const struct PauseMenuScript gPauseMenuScripts[];
 extern const struct MapPlace gMapPlaces[];
 extern void (*gRamDecompressRoutine)(const void *src, void *dst);
@@ -170,6 +183,7 @@ void pause_menu_step(struct PauseMenu *menu)
         menu->textMap = NEW(heap_new_array(BG_MAP_SIZE, 1, gHeapTagPauseMenuTextMap, 1));
         menu->lineTable = NEW(heap_new_array(SCREEN_HEIGHT * sizeof(u16), 1, gHeapTagPauseMenuLineTable, 1));
         gCircleWindowLines = gCircleWindowNext = menu->lineTable;
+
         {
             s32 i;
 
@@ -183,20 +197,24 @@ void pause_menu_step(struct PauseMenu *menu)
                     dy = 46 - dy;
                 else
                     dy = dy - 46;
+
                 halfWidth = 0;
                 if (dy < 30)
                     halfWidth = SQRT(841 - dy * dy);
+
                 win = 0;
                 if (halfWidth < 40)
                     win = ((40 - halfWidth) << 8) | (40 + halfWidth);
                 gCircleWindowNext[i] = win;
             }
         }
+
         gCircleWindowNext = gCircleWindowLines;
         menu->layers =
             NEW(heap_new_array(PAUSE_LAYERS * sizeof(struct BgLayer), 1, gHeapTagPauseMenuLayers, 1));
         menu->tweens =
             NEW(heap_new_array(PAUSE_TWEENS * sizeof(struct TweenEntry), 1, gHeapTagPauseMenuTweens, 1));
+
         if (menu->mode == PAUSE_MODE_PLAYER)
         {
             menu->page = PAUSE_PAGE_OVERVIEW;
@@ -215,18 +233,22 @@ void pause_menu_step(struct PauseMenu *menu)
                 menu->row = 0;
                 break;
             }
+
             menu->rowCount = GAME_FLAG(FLAG_MAP) ? 4 : 3;
         }
+
         menu->slideSpeed = 1;
         menu->slidePhase = 0;
         menu->redraw = PAUSE_REDRAW_NONE;
         menu->redrawStep = 0;
         menu->transActive = 0;
         menu->transTicks = 0;
+
         menu->itemCount[BAG_ITEMS] = menu_items(BAG_ITEMS, menu->items);
         menu->itemCount[BAG_KEY_ITEMS] = menu_items(BAG_KEY_ITEMS, menu->keyItems);
         menu->itemCount[BAG_BEANS] = menu_items(BAG_BEANS, &menu->keyItems[sizeof(menu->keyItems)]);
         menu->itemList = BAG_ITEMS;
+
         {
             s32 i;
 
@@ -236,6 +258,7 @@ void pause_menu_step(struct PauseMenu *menu)
                 menu->itemRow[i] = 0;
             }
         }
+
         {
             s32 i;
 
@@ -248,17 +271,20 @@ void pause_menu_step(struct PauseMenu *menu)
                 }
             }
         }
+
         menu->rebuildItem = 0;
         menu->reelMode = STAT_REEL_ROLLS;
         menu->reelStat = 0;
         menu->reelPrev = 0;
         menu->reelTimer = 0;
+
         menu->gearList = GEAR_PANTS;
         menu->gearBro = 0;
         menu->gearState = PAUSE_BRO_SHOWN;
         menu->gearSwap = 0;
         menu->gearCursor = 45;
         menu->gearRow = 0;
+
         menu->gearCount[GEAR_PANTS] = gear_list_fill(GEAR_PANTS, menu->pants, 0);
         menu->gearCount[GEAR_BADGES] = gear_list_fill(GEAR_BADGES, menu->badges, 0);
         menu->gearCount[GEAR_ACCESSORIES] = gear_list_fill(GEAR_ACCESSORIES, menu->accessories, 0);
@@ -266,6 +292,7 @@ void pause_menu_step(struct PauseMenu *menu)
         menu->statusState = PAUSE_BRO_SHOWN;
         menu->busy = PAGE_FADE_NONE;
         menu->mapNames = 0;
+
         if (GAME_FLAG(FLAG_MAP) && menu->mode == PAUSE_MODE_PLAYER)
         {
             u32 **fonts = get_font(1);
@@ -275,10 +302,12 @@ void pause_menu_step(struct PauseMenu *menu)
             s32 font;
 
             menu->area[room->leader] = gAreaEntryTable[room->room].layout;
+
             if (room->together || room->leftBro == NO_BRO_LEFT)
                 menu->area[1 - room->leader] = gAreaEntryTable[room->room].layout;
             else
                 menu->area[1 - room->leader] = gAreaEntryTable[room->leftBroRoom].layout;
+
             if (menu->area[room->leader] == 0)
             {
                 menu->mapNames = NO_MAP;
@@ -288,6 +317,7 @@ void pause_menu_step(struct PauseMenu *menu)
                 for (n = 0; n < 2; n++)
                 {
                     menu->labelWidth[n] = 0;
+
                     if (n != 0)
                     {
                         if (read_var(VAR_MAP_GOAL) == 0 || menu->area[room->leader] == read_var(VAR_MAP_GOAL))
@@ -295,33 +325,39 @@ void pause_menu_step(struct PauseMenu *menu)
                             menu->labelGfx[n] = NULL;
                             break;
                         }
+
                         if (menu->area[room->leader] == PLACE_SE_BEANBEAN_WOOHOO &&
                             read_var(VAR_MAP_GOAL) == PLACE_WOOHOO_HOONIVERSITY)
                         {
                             menu->labelGfx[n] = NULL;
                             break;
                         }
+
                         if (menu->area[room->leader] == PLACE_HOOHOO_VILLAGE &&
                             read_var(VAR_MAP_GOAL) == PLACE_HOOHOO_MOUNTAIN)
                         {
                             menu->labelGfx[n] = NULL;
                             break;
                         }
+
                         text = area_name(gMapPlaces[read_var(VAR_MAP_GOAL)].text);
                     }
                     else
                     {
                         text = room_area_name(room->room);
                     }
+
                     while (*text != 0)
                     {
                         do
                         {
                             c = *text++;
                         } while (c == TEXT_COMMAND);
+
                         font = GLYPH_SET(c);
                         if (font == GLYPH_SET_NONE)
                             break;
+
                         if (font > 1)
                         {
                             font = 0;
@@ -332,8 +368,10 @@ void pause_menu_step(struct PauseMenu *menu)
                                 continue;
                             c = *text++;
                         }
+
                         menu->labelWidth[n] += ((fonts[font][(c / 8) + 1] >> ((c & 7) * 4)) & 0xF) + 1;
                     }
+
                     if (menu->labelWidth[n] == 0)
                     {
                         menu->labelGfx[n] = NULL;
@@ -349,27 +387,33 @@ void pause_menu_step(struct PauseMenu *menu)
                                 heap_new_array(menu->labelWidth[n] * 8 + 32, 1, gHeapTagPauseMenuLabel, 1));
                             dst = ALIGN_UP(menu->labelGfx[n], 32);
                         }
+
                         if (n != 0)
                             text = map_place_name(read_var(VAR_MAP_GOAL));
                         else
                             text = room_area_name(room->room);
+
                         draw_text_line((void *)dst, menu->labelWidth[n] >> 3, 0, 0, text, 2);
                     }
                 }
+
                 if (menu->labelGfx[0] != NULL)
                 {
                     menu->labelX[0] = gMapPlaces[menu->area[room->leader]].x;
                     if (menu->labelX[0] + menu->labelWidth[0] >= SCREEN_WIDTH)
                         menu->labelX[0] = 239 - menu->labelWidth[0];
+
                     menu->labelY[0] = gMapPlaces[menu->area[room->leader]].y + 4;
                     if (menu->labelY[0] + 16 >= SCREEN_HEIGHT)
                         menu->labelY[0] = gMapPlaces[menu->area[room->leader]].y - 4;
                 }
+
                 if (menu->labelGfx[1] != NULL)
                 {
                     menu->labelX[1] = gMapPlaces[read_var(VAR_MAP_GOAL)].x;
                     if (menu->labelX[1] + menu->labelWidth[1] >= SCREEN_WIDTH)
                         menu->labelX[1] = 239 - menu->labelWidth[1];
+
                     menu->labelY[1] = gMapPlaces[read_var(VAR_MAP_GOAL)].y + 4;
                     if (menu->labelY[1] + 12 >= SCREEN_HEIGHT)
                         menu->labelY[1] = gMapPlaces[read_var(VAR_MAP_GOAL)].y - 4;
@@ -383,9 +427,13 @@ void pause_menu_step(struct PauseMenu *menu)
                                 menu->labelY[1] += 12;
                         }
                         else if (menu->labelY[1] < menu->labelY[0])
+                        {
                             menu->labelY[1] -= 12;
+                        }
                         else
+                        {
                             menu->labelY[0] -= 12;
+                        }
                     }
                 }
             }
@@ -395,24 +443,31 @@ void pause_menu_step(struct PauseMenu *menu)
             menu->labelGfx[0] = NULL;
             menu->labelGfx[1] = NULL;
         }
+
         {
             s32 i, j, k;
 
             for (i = 0; i < 2; i++)
                 menu->marks[i] = NULL;
+
             menu->mark = NULL;
+
             for (j = 0; j < 4; j++)
                 menu->starPieces[j] = NULL;
+
             for (k = 0; k < 7; k++)
                 menu->neonEggs[k] = NULL;
         }
+
         menu->blendLo = 0;
         menu->blendHi = 4;
         menu->waveFlag = 0;
         menu->waveTimer = 0;
         menu->slideMax = 0;
+
         menu->task.state = PAUSE_UNPACK_SPRITES;
         break;
+
     case PAUSE_UNPACK_SPRITES:
         gUnpackTask = NULL;
         gSys.palMask = 0;
@@ -422,21 +477,26 @@ void pause_menu_step(struct PauseMenu *menu)
         gRamDecompressRoutine(menu->packed, menu->work);
         menu->packed = menu_gfx_get(gSys.lang + MENU_GFX_SPRITES_LANG, NULL);
         unpack_to(menu->packed, menu->work + 160 * TILE_SIZE_4BPP, 0);
+
         menu->task.state = PAUSE_COPY_SPRITES;
         break;
+
     case PAUSE_COPY_SPRITES:
         CpuCopy32(menu->work, OBJ_TILES(32), menu->gfxSize);
         heap_free(menu->work);
         menu->task.state = PAUSE_INIT_SPRITES;
         break;
+
     case PAUSE_INIT_SPRITES:
         sprites_init(menu->gfxSize + 32 * TILE_SIZE_4BPP, 0, 0, 0);
         menu->task.state = PAUSE_MAKE_SPRITES;
         break;
+
     case PAUSE_MAKE_SPRITES:
         pause_menu_create_sprites(menu);
         menu->task.state = PAUSE_MAKE_TEXTS;
         break;
+
     case PAUSE_MAKE_TEXTS:
     {
         struct MenuScript *script = menu_script_init(
@@ -448,6 +508,7 @@ void pause_menu_step(struct PauseMenu *menu)
         menu->textHeap = menu_script_init_text(menu->script, 0, 15, (u32)BG_TILES(2, 0), 600 * TILE_SIZE_4BPP,
                                                menu->textMap, 0, 896 * TILE_SIZE_4BPP, 15, 0);
         menu->redraw = PAUSE_REDRAW_ALLOC;
+
         pause_texts_redraw(menu);
         if (!GAME_FLAG(FLAG_MAP) || menu->mode != PAUSE_MODE_PLAYER)
             menu->task.state = PAUSE_UNPACK_TILES;
@@ -455,12 +516,14 @@ void pause_menu_step(struct PauseMenu *menu)
             menu->task.state = PAUSE_LOAD_MAP_PICTURE;
         break;
     }
+
     case PAUSE_LOAD_MAP_PICTURE:
         menu->mapPicture =
             NEW(map_picture_init(heap_new(sizeof(struct MapPicture), 0, gHeapTagPauseMenuMap, 1), 8,
                                  gHeapTagPauseMenuMap, MAP_OF_THE_WORLD, 7));
         menu->task.state = PAUSE_UNPACK_TILES;
         break;
+
     case PAUSE_UNPACK_TILES:
         menu->vramEnd = 0;
         menu->packed = menu_gfx_get(MENU_GFX_PAUSE_BG, NULL);
@@ -469,15 +532,19 @@ void pause_menu_step(struct PauseMenu *menu)
         gRamDecompressRoutine(menu->packed, menu->work);
         menu->packed = menu_gfx_get(gSys.lang + MENU_GFX_PAUSE_BG_LANG, NULL);
         unpack_to(menu->packed, menu->work + 448 * TILE_SIZE_4BPP, 0);
+
         menu->task.state = PAUSE_COPY_TILES;
         break;
+
     case PAUSE_COPY_TILES:
         CpuCopy32(menu->work, (void *)(menu->vramEnd + VRAM), menu->mapSize);
         heap_free(menu->work);
         menu->vramEnd += menu->mapSize;
         VRAM_END_ROUND_UP(menu);
+
         menu->task.state = PAUSE_LOAD_MAPS;
         break;
+
     case PAUSE_LOAD_MAPS:
     {
         s32 i;
@@ -485,6 +552,7 @@ void pause_menu_step(struct PauseMenu *menu)
 
         memcpy(ids, gPauseMenuMapFiles, sizeof(ids));
         k = 0;
+
         for (i = 0; i <= 2; i++)
         {
             menu->packed = menu_gfx_get(ids[i], NULL);
@@ -494,9 +562,11 @@ void pause_menu_step(struct PauseMenu *menu)
             menu->vramEnd += menu->mapSize;
             VRAM_END_ROUND_UP(menu);
         }
+
         for (i = 0; i <= 10; i++, k++)
         {
             menu->pageMaps[i] = NEW(heap_new_array(BG_MAP_SIZE, 1, gHeapTagPauseMenuPage, 1));
+
             if (i == 10)
             {
                 if (GAME_FLAG(FLAG_BADGES))
@@ -504,58 +574,73 @@ void pause_menu_step(struct PauseMenu *menu)
                 if (GAME_FLAG(FLAG_ACCESSORIES))
                     i++;
             }
+
             menu->packed = menu_gfx_get(ids[i + 3], NULL);
             menu->mapSize = unpack_to(menu->packed, menu->pageMaps[k], 0);
         }
+
         menu->task.state = PAUSE_SET_DISPLAY;
         break;
     }
+
     case PAUSE_SET_DISPLAY:
         if (!gSys.gbPlayer)
             menu->packed = menu_gfx_get(MENU_GFX_PAUSE_PALETTES, &size);
         else
             menu->packed = menu_gfx_get(MENU_GFX_PAUSE_PALETTES_GBPLAYER, &size);
+
         CpuCopy32(menu->packed, BG_PALETTE(0), size);
         gSys.bgPalDirty = ALL_PALETTES;
         REG_BUF_BG0VOFS = 224;
+
         REG_BUF_BG1HOFS = menu->layers[2].x = 0;
         REG_BUF_BG1VOFS = menu->layers[2].pos = 0;
         REG_BUF_BG2HOFS = menu->layers[1].x = 0;
         REG_BUF_BG2VOFS = menu->layers[1].pos = 0;
         REG_BUF_BG3HOFS = menu->layers->x = 0;
         REG_BUF_BG3VOFS = menu->layers->pos = 96;
+
         REG_BUF_BG0CNT = (menu->bgBase[2] >> 11) << 8;
         REG_BUF_BG3CNT = PAUSE_BGCNT(menu->bgBase[0], 3);
         REG_BUF_BG2CNT = PAUSE_BGCNT(menu->bgBase[1], 2);
         menu->dispcnt = PAUSE_DISPCNT(DISPCNT_BG0_ON | DISPCNT_BG2_ON | DISPCNT_WIN0_ON);
+
         REG_BUF_WIN0H = WIN_RANGE(0, SCREEN_WIDTH);
         REG_BUF_WIN0V = WIN_RANGE(144, SCREEN_HEIGHT);
         REG_BUF_WININ = WIN_ALL_LAYERS;
         REG_BUF_WINOUT = WIN_OTHER(WIN_BG_ALL | WIN_OBJ);
+
         REG_BUF_BLDCNT = BLDCNT_TGT1_BG0 | BLDCNT_EFFECT_BLEND | BLDCNT_TGT2_BG1 | BLDCNT_TGT2_BG2 |
                          BLDCNT_TGT2_BG3 | BLDCNT_TGT2_OBJ;
         REG_BUF_BLDALPHA = (menu->blendHi << 8) | menu->blendLo;
+
         menu->task.state = PAUSE_WAIT_UNPACK;
         break;
+
     case PAUSE_WAIT_UNPACK:
         if (gUnpackQueueCount != 0)
             break;
+
         if (GAME_FLAG(FLAG_MAP) && menu->mode == PAUSE_MODE_PLAYER)
         {
             if (menu->mapPicture->phase != 0)
                 break;
+
             CpuCopy32(menu->mapPicture->paletteBuf, BG_PALETTE(7), 5 * PALETTE_SIZE);
             gSys.bgPalDirty = ALL_PALETTES;
         }
+
         gUnpackTask = unpack_queue_run;
         menu->task.state = PAUSE_SHOW_TITLE;
         menu->redraw = PAUSE_REDRAW_TEXTS;
+
         if (menu->mode != PAUSE_MODE_PLAYER)
         {
             menu_script_start(menu->script, (u32)gPauseMenuScripts[menu->mode].before);
             menu->task.state = PAUSE_RUN_SCRIPT;
         }
         break;
+
     case PAUSE_SHOW_TITLE:
         if (menu->pageTitle->flags.hold)
         {
@@ -564,8 +649,10 @@ void pause_menu_step(struct PauseMenu *menu)
             menu->pageTitle->flags.hold = 0;
             menu->waveFlag = 1;
         }
+
         menu->task.state = PAUSE_WAIT_TITLE;
         break;
+
     case PAUSE_WAIT_TITLE:
         if (menu->pageTitle->flags.animDone)
         {
@@ -574,18 +661,22 @@ void pause_menu_step(struct PauseMenu *menu)
             REG_BUF_WININ = WIN_BG0 | WIN_BG1 | WIN_BG3 | WIN_OBJ;
             REG_BUF_WINOUT = WIN_BG_ALL | WIN_OBJ;
             pause_transition_step(menu);
+
             menu->task.state = PAUSE_OPEN;
         }
         break;
+
     case PAUSE_FADE_IN:
         if (menu->busy != PAGE_FADE_RUNS)
             pause_fade_in(menu);
         menu->task.state = PAUSE_WAIT_FADE_IN;
         break;
+
     case PAUSE_WAIT_FADE_IN:
         if (!pause_fade_busy(menu))
             menu->task.state = PAUSE_OPEN;
         break;
+
     case PAUSE_OPEN:
         switch (pause_menu_input(menu))
         {
@@ -596,6 +687,7 @@ void pause_menu_step(struct PauseMenu *menu)
             break;
         }
         break;
+
     case PAUSE_RUN_SCRIPT:
         if (menu_script_mode(menu->script) == 1)
         {
@@ -603,10 +695,12 @@ void pause_menu_step(struct PauseMenu *menu)
             menu_script_start(menu->script, (u32)gPauseMenuScripts[menu->mode].script);
         }
         break;
+
     case PAUSE_FADE_OUT:
         pause_fade_out(menu);
         menu->task.state = PAUSE_CLOSE;
         break;
+
     case PAUSE_CLOSE:
         if (!pause_fade_busy(menu))
         {
@@ -615,11 +709,13 @@ void pause_menu_step(struct PauseMenu *menu)
                 set_irq_callback(IRQ_SLOT_VBLANK, NULL);
                 DmaStop(0);
             }
+
             BG_PALETTE(0)[0] = 0;
             gSys.bgPalDirty = 1;
             gSys.keyMask = menu->savedKeyMask;
             menu->keys->delay = menu->savedKeyDelay;
             menu->keys->interval = menu->savedKeyInterval;
+
             if (menu != NULL)
                 pause_menu_destroy(menu, 3);
             task_resume(&room->task);

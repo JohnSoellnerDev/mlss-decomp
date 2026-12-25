@@ -18,23 +18,28 @@ void tile_heap_free(struct TileHeap *heap, u32 blockStart)
     prev = NULL;
     for (block = heap->used; block != NULL && block->start != blockStart; block = block->next)
         prev = block;
+
     if (block == NULL)
     {
         while (1)
         {
         }
     }
+
     if (prev != NULL)
         prev->next = block->next;
     else
         heap->used = block->next;
+
     prev = NULL;
     for (next = heap->free; next != NULL && next->start <= blockStart; next = next->next)
         prev = next;
+
     if (prev != NULL)
         prev->next = block;
     else
         heap->free = block;
+
     block->next = next;
     if (next != NULL)
     {
@@ -47,6 +52,7 @@ void tile_heap_free(struct TileHeap *heap, u32 blockStart)
             heap->spare = next;
         }
     }
+
     if (prev != NULL && prev->start + prev->size == block->start)
     {
         prev->size = prev->size + block->size;
@@ -67,6 +73,7 @@ u32 tile_heap_alloc(struct TileHeap *heap, u32 wanted)
 
     if (heap->spare == NULL)
         return 0;
+
     larger = NULL;
     prev = NULL;
     for (block = heap->free; block != NULL; block = block->next)
@@ -83,12 +90,15 @@ u32 tile_heap_alloc(struct TileHeap *heap, u32 wanted)
                 prev->next = block->next;
             else
                 heap->free = block->next;
+
             block->next = heap->used;
             heap->used = block;
             return block->start;
         }
+
         prev = block;
     }
+
     if (larger != NULL)
     {
         block = heap->spare;
@@ -100,6 +110,7 @@ u32 tile_heap_alloc(struct TileHeap *heap, u32 wanted)
         heap->used = block;
         return block->start;
     }
+
     return 0;
 }
 
@@ -110,6 +121,7 @@ void tile_heap_destroy(struct TileHeap *heap, u32 flags)
         heap_free(heap->records);
         heap->records = NULL;
     }
+
     if (flags & 1)
         heap_delete(heap);
 }
@@ -124,6 +136,7 @@ struct TileHeap *tile_heap_init(struct TileHeap *heap, u32 start, u32 size, u32 
 
     heap->records = NULL;
     heap->used = NULL;
+
     if (size != 0 && count != 0)
     {
         bytes = count * sizeof(struct TileHeapBlock);
@@ -133,6 +146,7 @@ struct TileHeap *tile_heap_init(struct TileHeap *heap, u32 start, u32 size, u32 
         heap->records->next = NULL;
         heap->records->start = start;
         heap->records->size = size;
+
         count--;
         if (count == 0)
         {
@@ -143,14 +157,17 @@ struct TileHeap *tile_heap_init(struct TileHeap *heap, u32 start, u32 size, u32 
             count--;
             desc = &heap->records[count];
             heap->spare = desc;
+
             while (count != 0)
             {
                 count--;
                 desc->next = &heap->records[count];
                 desc = desc->next;
             }
+
             desc->next = NULL;
         }
     }
+
     return heap;
 }

@@ -69,6 +69,7 @@ void result_bros_walk_up(struct TaskNode *owner)
                 walking = 1;
         }
     }
+
     if (walking)
         return;
 
@@ -92,10 +93,12 @@ void result_bros_walk_up(struct TaskNode *owner)
     n = 3;
     if (gWorld->status.count != 0)
         n = (gWorld->status.count * 11 + 1) / 8 + 2;
+
     tile_window_copy_rect(gWorld->tileWindow, 1, 14, 5, 16, n - 1, LANG_LABELS(0, 6) + 1, TILEMAP_PALETTE(8));
     tile_window_copy_rect(gWorld->tileWindow, 1, 14, n + 4, 16, 1, LANG_LABELS(6, 7), TILEMAP_PALETTE(8));
     tile_window_copy_rect(gWorld->tileWindow, 1, 14, n + 5, 16, 1, LANG_LABELS(7, 7), TILEMAP_PALETTE(8));
     tile_window_copy_rect(gWorld->tileWindow, 1, 14, 13, 7, 4, LANG_LABELS(8, 7), TILEMAP_PALETTE(8));
+
     DRAW_COIN_LABEL(LABEL_DIM);
     tile_slot_set(gWorld->tileWindow, 2, 0, 15, 6, 15, 11);
     tile_slot_fill(gWorld->tileWindow, 2, SLOT_COLOR(9, 0));
@@ -105,6 +108,7 @@ void result_bros_walk_up(struct TaskNode *owner)
     bro = gWorld->heroes[1];
     bro_pose(bro, WIN_SPIN);
     owner->timer = 0;
+
     owner->fn = result_draw_rewards;
 }
 
@@ -126,21 +130,26 @@ void result_draw_rewards(struct TaskNode *owner)
     row = owner->timer;
     firstTile = (row * 11 + 1) / 8;
     rowCount = 1;
+
     if (gWorld->status.count != 0)
         rowCount = gWorld->status.count;
+
     if (row == 0)
     {
         MEM_FILL(0, tiles, 135 * TILE_SIZE_4BPP);
         gWorld->levelNumber = draw_task_add(reward_icons_draw, NULL);
     }
+
     for (;;)
     {
         icon = 0;
+
         if (gWorld->status.count != 0)
         {
             icon = gWorkBuf->rewards[row];
             draw_text_number(tiles, 15, 104, row * 11 + 1, gWorkBuf->rewardCounts[row], 1, 0, NULL);
         }
+
         switch (GOODS_KIND(icon))
         {
         case GOODS_BADGE:
@@ -159,6 +168,7 @@ void result_draw_rewards(struct TaskNode *owner)
             text = *gNoRewardTexts[gSysLang];
             break;
         }
+
         draw_text(tiles, 15, 8, row * 11 + 1, text, 1);
         row++;
         if (rowCount <= row || (vcount_store((u8 *)&vcount) & 0xFF) > 140)
@@ -169,6 +179,7 @@ void result_draw_rewards(struct TaskNode *owner)
                 owner->timer = row;
             else
                 owner->fn = result_counts_start;
+
             return;
         }
     }
@@ -191,6 +202,7 @@ struct ResultCount *result_count_add(struct TaskNode *owner, u32 gain, u32 total
     u32 totalBcd;
 
     count = task_list_add(&gWorld->drawTasks, result_count_draw);
+
     info = (struct ResultGain *)sprite_node_alloc_empty();
     gainBcd = to_bcd(gain);
     totalBcd = to_bcd(total);
@@ -205,10 +217,12 @@ struct ResultCount *result_count_add(struct TaskNode *owner, u32 gain, u32 total
     count->until = totalUntil.value;
     info->start = start.value;
     info->frames = frames.value;
+
     info->x = OAM_X(gainX);
     info->y = gainY & 0xFF;
     count->x = OAM_X(totalX);
     count->y = totalY & 0xFF;
+
     if (arrowX == ARROW_LEFT_OF_GAIN)
     {
         arrowX = gainX - 8;
@@ -218,6 +232,7 @@ struct ResultCount *result_count_add(struct TaskNode *owner, u32 gain, u32 total
             arrowX -= 8;
         } while (gainBcd != 0);
     }
+
     count->arrowX = OAM_X(arrowX);
     gWorld->tally = 0;
     return count;
@@ -256,12 +271,14 @@ void result_count_draw(struct ResultCount *count)
     totalBcd = info->totalBcd;
     gainUntil = info->until & RESULT_UNTIL_MASK;
     totalUntil = count->until & RESULT_UNTIL_MASK;
+
     if (count->limit > 0)
         limit = count->limit;
     else if (count->limit == LIMIT_IS_4_DIGITS)
         limit = LIMIT_4_DIGITS;
     else
         limit = LIMIT_6_DIGITS;
+
     start = info->start;
     frames = info->frames;
     gainX = info->x;
@@ -269,6 +286,7 @@ void result_count_draw(struct ResultCount *count)
     totalX = count->x;
     totalY = count->y;
     arrowX = count->arrowX;
+
     now = owner->timer;
     if (now < start + frames)
     {
@@ -282,14 +300,17 @@ void result_count_draw(struct ResultCount *count)
             if (gWorld->tally != added)
                 gWorld->tally = added;
         }
+
         if (now < gainUntil)
             draw_big_digits_luigi(gainBcd, gainX, gainY, (info->until >> 12) & 1);
         else
             draw_big_digits_mario(gainBcd, gainX, gainY, (info->until >> 12) & 1);
+
         if (now < totalUntil)
             draw_digits_luigi(totalBcd, totalX, totalY, (count->until >> 12) & 1);
         else
             draw_digits_mario(totalBcd, totalX, totalY, (count->until >> 12) & 1);
+
         if (now < gainUntil)
         {
             u16 *oam;
@@ -307,6 +328,7 @@ void result_count_draw(struct ResultCount *count)
             u16 *oam;
 
             y = OAM_Y(gainY + 6);
+
             sys = &gSys;
             oam = sys->oamCur;
             oam[0] = y;
@@ -321,6 +343,7 @@ void result_count_draw(struct ResultCount *count)
         totalBcd = to_bcd(total + gain);
         if (totalBcd > limit)
             totalBcd = limit;
+
         count->u.total = totalBcd;
         count->fn = result_count_draw_total;
         count->fn(count);
@@ -342,6 +365,7 @@ void result_counts_start(struct TaskNode *owner)
     s32 n;
 
     n = 0;
+
     if (gWorld->heroes[1] != NULL && gWorld->heroes[0]->body.mode.side == SIDE_HERO &&
         gWorld->heroes[1]->body.mode.side == SIDE_HERO)
     {
@@ -379,9 +403,11 @@ void result_counts_start(struct TaskNode *owner)
                                  90, 20, 108, 90, 108, 112, ARROW_LEFT_OF_GAIN);
             n++;
         }
+
         gWorld->resultCounts[n] = result_count_add(owner, gWorld->coinGain, gParty->coins, LIMIT_IS_4_DIGITS,
                                                    0, 60, 60, 20, 164, 110, 204, 112, ARROW_LEFT_OF_GAIN);
     }
+
     owner->timer = 0;
     owner->fn = result_count_up;
 }
@@ -395,6 +421,7 @@ void result_bro_pose(struct ActorPart *bro)
         return;
     if (bro->body.mode.side != SIDE_HERO)
         return;
+
     action = ATTACK_KIND_OF_MARIO(gWorld->attackKinds);
     if (action == 0)
     {
@@ -402,6 +429,7 @@ void result_bro_pose(struct ActorPart *bro)
         if (action == 0)
             action = ATTACK_KIND_JUMP;
     }
+
     bro_pose(bro, action);
     bro->body.sprite->flags.mode = ANIM_HOLD_LAST;
 }
@@ -433,11 +461,13 @@ void result_count_up(struct TaskNode *owner)
             result_bro_pose(gWorld->heroes[0]);
             DRAW_BRO_LABEL(0, 5, LABEL_LIT);
         }
+
         if (gWorld->heroes[1]->body.mode.side == SIDE_HERO && owner->timer == 90)
         {
             result_bro_pose(gWorld->heroes[1]);
             DRAW_BRO_LABEL(1, 11, LABEL_LIT);
         }
+
         if (owner->timer == 90)
             DRAW_COIN_LABEL(LABEL_LIT);
     }
@@ -446,13 +476,16 @@ void result_count_up(struct TaskNode *owner)
         if (owner->timer == 40)
         {
             play_sound(SE_COUNT, -1);
+
             result_bro_pose(gWorld->heroes[0]);
             if (gWorld->heroes[0]->id == PART_ID_MARIO)
                 banner_tiles = LANG_LABELS(0, 0);
             else
                 banner_tiles = LANG_LABELS(6, 0);
+
             tile_window_copy_rect(gWorld->tileWindow, 1, 7, 5, 7, 6, banner_tiles, TILEMAP_PALETTE(8));
         }
+
         if (owner->timer == 60)
             DRAW_COIN_LABEL(LABEL_LIT);
     }
@@ -468,11 +501,13 @@ void result_count_up(struct TaskNode *owner)
                     result_bro_pose(gWorld->heroes[0]);
                     DRAW_BRO_LABEL(0, 5, LABEL_LIT);
                 }
+
                 if (gWorld->heroes[1]->body.mode.side == SIDE_HERO && owner->timer <= 89)
                 {
                     result_bro_pose(gWorld->heroes[1]);
                     DRAW_BRO_LABEL(1, 11, LABEL_LIT);
                 }
+
                 if (owner->timer <= 89)
                     DRAW_COIN_LABEL(LABEL_LIT);
             }
@@ -485,31 +520,39 @@ void result_count_up(struct TaskNode *owner)
                         banner_tiles = LANG_LABELS(0, 0);
                     else
                         banner_tiles = LANG_LABELS(6, 0);
+
                     tile_window_copy_rect(gWorld->tileWindow, 1, 7, 5, 7, 6, banner_tiles,
                                           TILEMAP_PALETTE(8));
                 }
+
                 if (owner->timer <= 59)
                     DRAW_COIN_LABEL(LABEL_LIT);
             }
+
             owner->timer = 110;
         }
         else
+        {
             owner->timer++;
+        }
     }
     else
     {
         sound_stop_song(SE_COUNT);
+
         if (!((gSys.keys[1].pressed ^ A_BUTTON) & A_BUTTON))
         {
             gParty->coins += gWorld->coinGain;
             if (gParty->coins > MAX_COINS)
                 gParty->coins = MAX_COINS;
+
             for (i = 0; i < 2; i++)
             {
                 bro = gWorld->heroes[i];
                 if (bro != NULL && bro->body.mode.side == SIDE_HERO)
                     bro_add_exp(bro);
             }
+
             owner->timer = 0;
             owner->fn = level_up_find_bro;
         }

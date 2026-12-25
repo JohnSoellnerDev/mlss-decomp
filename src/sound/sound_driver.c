@@ -5,19 +5,19 @@
 #include "sound/sound_driver.h"
 
 /* A track's status bits */
-#define TRACK_ACTIVE 0x1
-#define TRACK_KEYED_OFF 0x2 /* its voice was taken away; the next step sets it up again */
-#define TRACK_TIED 0x20 /* the note sounding is followed at once by a wait */
-#define TRACK_HELD 0x40 /* the note sounds until the next one, which only changes its pitch */
-#define TRACK_NOTE_ON 0x80
-#define TRACK_PITCH_LFO 0x100
+#define TRACK_ACTIVE         0x1
+#define TRACK_KEYED_OFF      0x2  /* its voice was taken away; the next step sets it up again */
+#define TRACK_TIED           0x20 /* the note sounding is followed at once by a wait */
+#define TRACK_HELD           0x40 /* the note sounds until the next one, which only changes its pitch */
+#define TRACK_NOTE_ON        0x80
+#define TRACK_PITCH_LFO      0x100
 #define TRACK_PITCH_LFO_RUNS 0x200
 #define TRACK_PITCH_LFO_DOWN 0x400
-#define TRACK_VOL_LFO 0x800
-#define TRACK_VOL_LFO_RUNS 0x1000
-#define TRACK_VOL_LFO_DOWN 0x2000
+#define TRACK_VOL_LFO        0x800
+#define TRACK_VOL_LFO_RUNS   0x1000
+#define TRACK_VOL_LFO_DOWN   0x2000
 
-#define TRACK_COUNT 12
+#define TRACK_COUNT  12
 #define PLAYER_COUNT 3
 
 struct SndTrack
@@ -25,22 +25,26 @@ struct SndTrack
     u16 status;
     u8 tempo;
     u8 tempoSum; /* what is left of tempo after the last tick */
+
     u8 *data; /* the track's commands */
-    u16 pos; /* offset of the next command */
-    u8 wait; /* ticks until the next command */
+    u16 pos;  /* offset of the next command */
+    u8 wait;  /* ticks until the next command */
+
     u8 key;
     u8 program;
     u8 volume; /* before the volume LFO and the player's volume */
-    u8 pan; /* signed: >= 0 right of centre, < 0 left of it */
+    u8 pan;    /* signed: >= 0 right of centre, < 0 left of it */
     u8 bendRange;
     s8 bend;
     s8 fine;
     u8 voice;
     u8 player;
+
     u8 volDepth;
     u8 volReload;
     u8 volDelay;
     u8 volCounter;
+
     u8 pitchDepth;
     u8 pitchReload;
     u8 pitchDelay;
@@ -72,15 +76,17 @@ struct CgbChannel
     u8 decay;
     u8 sustain;
     u8 release;
+
     u8 volume;
     u8 counter; /* frames in the current phase */
-    u8 duty; /* NRx1 bits 6-7 */
+    u8 duty;    /* NRx1 bits 6-7 */
     u8 phase;
+
     u16 freq; /* NRx3/NRx4 */
-    u8 env; /* last NRx2 value */
+    u8 env;   /* last NRx2 value */
 };
 
-#define CGB_CHANNEL_WAVE 2
+#define CGB_CHANNEL_WAVE  2
 #define CGB_CHANNEL_NOISE 3
 
 #define PLAYER_ACTIVE 0x1 /* in SoundInfo.playerFlags */
@@ -99,10 +105,10 @@ enum SoundCmd
     SOUND_CMD_PLAYER_VOLUME,
 };
 
-#define SOUND_CMD(cmd) ((cmd) << 12)
+#define SOUND_CMD(cmd)   ((cmd) << 12)
 #define CMD_PLAYER(word) (((word) >> 8) & 0xF)
-#define CMD_VALUE(word) ((word) & 0xFF)
-#define CMD_SONG(word) ((word) & 0xFFF)
+#define CMD_VALUE(word)  ((word) & 0xFF)
+#define CMD_SONG(word)   ((word) & 0xFFF)
 
 #define SOUND_QUEUE_SIZE 8
 
@@ -110,20 +116,23 @@ enum SoundCmd
 struct SoundInfo
 {
     struct SndPlayer players[PLAYER_COUNT];
+
     u16 cmdQueue[SOUND_QUEUE_SIZE];
     s16 cmdRead;
     s16 cmdWrite;
+
     u8 playerFlags[4];
-    u16 volTable[6]; /* the players' volumes, left and right */
+    u16 volTable[6];              /* the players' volumes, left and right */
     u32 tickLength[PLAYER_COUNT]; /* the tempo at which a track ticks once a frame */
     u16 trackSong[TRACK_COUNT];
+
     struct CgbChannel cgb[4];
     u8 wave; /* the pattern in the wave channel's RAM */
 };
 
 /* A voice's flags */
 #define VOICE_RELEASED 0x40
-#define VOICE_ACTIVE 0x80
+#define VOICE_ACTIVE   0x80
 
 /* A voice slot of the mixer */
 struct Voice
@@ -132,9 +141,11 @@ struct Voice
     u8 filler1;
     u16 sample;
     u32 pos;
+
     u8 volLeft;
     u8 volRight;
     u16 pitch;
+
     u8 attack;
     u8 decay;
     u8 sustain;
@@ -169,6 +180,7 @@ extern struct Voice gSndVoiceSlots[];
 extern const u8 gKeyNoiseFreqs[];
 extern const u8 gPsgWaveTable[];
 extern const u8 gWaveVolumeCodes[];
+
 /* A song: the mask of the tracks it uses (bit n = track n), then for each of them the offset of its data
    from the song's start */
 extern const u16 *const gMusicTable[];
@@ -180,6 +192,10 @@ extern struct TrackClass gTrackClassSilent; /* does nothing */
 
 /* The BIOS keeps this word for the sound driver. */
 #define SOUND_INFO (*(struct SoundInfo **)0x03007FF0)
+
+/* ==========================================================================
+ * LFOs for volume and pitch
+ * ========================================================================== */
 
 static inline struct SoundInfo *sound_info(void)
 {
@@ -202,7 +218,9 @@ void lfo_vol_step(struct SndTrack *track, struct TrackClass *cls)
         track->volCounter--;
         return;
     }
+
     track->volCounter = track->volReload;
+
     if (track->status & TRACK_VOL_LFO_RUNS)
     {
         track->status ^= TRACK_VOL_LFO_DOWN;
@@ -223,6 +241,7 @@ s32 lfo_vol_value(struct SndTrack *track)
             return -track->volDepth;
         return track->volDepth;
     }
+
     return 0;
 }
 
@@ -242,7 +261,9 @@ void lfo_pitch_step(struct SndTrack *track, struct TrackClass *cls)
         track->pitchCounter--;
         return;
     }
+
     track->pitchCounter = track->pitchReload;
+
     if (track->status & TRACK_PITCH_LFO_RUNS)
     {
         track->status ^= TRACK_PITCH_LFO_DOWN;
@@ -263,8 +284,13 @@ s32 lfo_pitch_value(struct SndTrack *track)
             return -track->pitchDepth;
         return track->pitchDepth;
     }
+
     return 0;
 }
+
+/* ==========================================================================
+ * Voices
+ * ========================================================================== */
 
 /* Sets the pitch of the track's voice (8.8 fixed point): its key, bend and fine tune and the pitch LFO. */
 void voice_set_pitch(struct SndTrack *track)
@@ -293,11 +319,13 @@ void track_note_on(struct SndTrack *track)
     if (tone != NULL)
     {
         voice_set_pitch(track);
+
         voice->sample = tone->sample;
         voice->attack = tone->attack;
         voice->decay = tone->decay;
         voice->sustain = tone->sustain;
         voice->release = tone->release;
+
         voice->pos = 0;
         voice->flags = VOICE_ACTIVE;
     }
@@ -324,7 +352,9 @@ void voice_set_volume(struct SndTrack *track)
         panL = 0xFF - track->pan;
         panR = 0x7F;
     }
+
     vol = track->volume;
+
     if (track->status & TRACK_VOL_LFO)
     {
         vol += lfo_vol_value(track);
@@ -333,6 +363,7 @@ void voice_set_volume(struct SndTrack *track)
         else if (vol > 0xFF)
             vol = 0xFF;
     }
+
     vol = (vol * ((sound_info()->volTable[track->player] >> 8) + 1)) >> 8;
     scale = vol + 1;
     left = (panL * scale) >> 8;
@@ -367,8 +398,13 @@ struct ToneEntry *find_tone(u32 program, s32 key)
         if (tone->keyLo <= key && tone->keyHi >= key)
             return tone;
     }
+
     return NULL;
 }
+
+/* ==========================================================================
+ * The hardware and its frequencies
+ * ========================================================================== */
 
 /* Sets up the GBA sound hardware at boot: PSG master volume 7 and channels 1-3 routed to both speakers
  * (SOUNDCNT_L), PSG volume 100% (SOUNDCNT_H bits 0-1), master sound enable (SOUNDCNT_X), the channel 1
@@ -394,6 +430,7 @@ u32 pitch_to_psg_freq(u16 pitch)
     note -= 36;
     if (note < 0)
         return 0;
+
     lo = gPsgFreqTable[note];
     delta = (gPsgFreqTable[note + 1] - lo) * frac;
     return (u16)(0x800 - (lo + (delta >> 8)));
@@ -449,6 +486,10 @@ void cgb_set_noise_freq(struct SndTrack *track)
     SOUND_INFO->cgb[CGB_CHANNEL_NOISE].freq = (u8)key_to_noise_freq(track->key);
 }
 
+/* ==========================================================================
+ * The channels of the Game Boy
+ * ========================================================================== */
+
 /* Releases the track's CGB channel. */
 void cgb_release(struct SndTrack *track)
 {
@@ -469,6 +510,7 @@ void cgb_note_on(struct SndTrack *track)
         channel->sustain = tone->sustain;
         channel->release = tone->release;
         channel->duty = tone->sample;
+
         channel->phase = CGB_ATTACK;
     }
 }
@@ -485,6 +527,7 @@ void cgb_wave_note_on(struct SndTrack *track)
             SOUND_INFO->wave = tone->sample;
             psg_wave_load(SOUND_INFO->wave);
         }
+
         SOUND_INFO->cgb[CGB_CHANNEL_WAVE].phase = CGB_ATTACK;
     }
 }
@@ -530,7 +573,9 @@ u32 cgb_env_level(u32 idx)
 
     if ((env & 0xF) == 0)
         return level;
+
     period = env & 7;
+
     if (env & 8)
     {
         level += SOUND_INFO->cgb[idx].counter / period;
@@ -543,6 +588,7 @@ u32 cgb_env_level(u32 idx)
         if (level < 0)
             level = 0;
     }
+
     return (u8)level;
 }
 
@@ -579,20 +625,24 @@ void cgb_sequencer(u32 idx)
 
     if (channel->env != 0 && channel->counter != 0xFF)
         channel->counter++;
+
     switch (channel->phase)
     {
     case CGB_OFF:
         break;
+
     case CGB_ATTACK:
         channel->phase++;
         if (channel->attack == 0xFF)
             goto start_decay; /* no attack: into the middle of the next case */
+
         channel->counter = 0;
         *envRegs.reg[idx] = channel->env = ((0xFF - channel->attack) >> 5) | 8;
         *freqRegs.reg[idx] = SOUND_INFO->cgb[0].freq | CGB_RESTART;
         if (lenRegs.reg[idx] != NULL)
             *lenRegs.reg[idx] = channel->duty << 6;
         break;
+
     case CGB_DECAY:
         level = cgb_env_level(idx);
         if (level < channel->volume)
@@ -600,6 +650,7 @@ void cgb_sequencer(u32 idx)
             *freqRegs.reg[idx] = SOUND_INFO->cgb[idx].freq;
             break;
         }
+
     start_decay:
         channel->counter = 0;
         *envRegs.reg[idx] = channel->env = ((0xFF - channel->decay) >> 5) | (channel->volume << 4);
@@ -608,6 +659,7 @@ void cgb_sequencer(u32 idx)
             *lenRegs.reg[idx] = channel->duty << 6;
         channel->phase++;
         break;
+
     case CGB_SUSTAIN:
         level = cgb_env_level(idx);
         sustainLevel = (u32)(channel->volume * channel->sustain) >> 8;
@@ -616,17 +668,21 @@ void cgb_sequencer(u32 idx)
             *freqRegs.reg[idx] = SOUND_INFO->cgb[idx].freq;
             break;
         }
+
         channel->counter = 0;
         *envRegs.reg[idx] = channel->env = sustainLevel << 4;
         *freqRegs.reg[idx] = SOUND_INFO->cgb[idx].freq | CGB_RESTART;
         channel->phase++;
         break;
+
     case CGB_HOLD:
         *freqRegs.reg[idx] = SOUND_INFO->cgb[idx].freq;
         break;
+
     case CGB_RELEASE:
         level = cgb_env_level(idx);
         channel->counter = 0;
+
         releaseStep = (0xFF - channel->release) >> 5;
         if (releaseStep == 0 || level == 0)
         {
@@ -634,10 +690,12 @@ void cgb_sequencer(u32 idx)
             channel->phase = CGB_OFF;
             break;
         }
+
         *envRegs.reg[idx] = channel->env = (level << 4) | releaseStep;
         *freqRegs.reg[idx] = SOUND_INFO->cgb[0].freq | CGB_RESTART;
         channel->phase++;
         break;
+
     case CGB_FADE:
         level = cgb_env_level(idx);
         if (level != 0)
@@ -662,14 +720,17 @@ void cgb_wave_step(void)
     {
     case CGB_OFF:
         break;
+
     case CGB_ATTACK:
         REG_SOUND3CNT_X = channel->freq | 0x8000;
         REG_SOUND3CNT_H = gWaveVolumeCodes[channel->volume >> 2] << 8;
         channel->phase++;
         break;
+
     case CGB_DECAY:
         REG_SOUND3CNT_X = channel->freq;
         break;
+
     case CGB_RELEASE:
         REG_NR32 = 0;
         channel->phase = CGB_OFF;
@@ -686,6 +747,10 @@ void cgb_update_all(void)
     cgb_wave_step();
     cgb_sequencer(3);
 }
+
+/* ==========================================================================
+ * Players, tracks and songs
+ * ========================================================================== */
 
 /* What the tracks do that have no voice */
 void track_no_voice(void)
@@ -704,9 +769,11 @@ void sound_players_init(struct SoundInfo *info)
     SOUND_INFO->playerFlags[1] = 0;
     SOUND_INFO->playerFlags[2] = 0;
     SOUND_INFO->tickLength[0] = 0x4B;
+
     for (player = 0; player < PLAYER_COUNT; player++)
     {
         SOUND_INFO->volTable[player] = 0xFFFF;
+
         for (i = 0; i < TRACK_COUNT; i++)
         {
             SOUND_INFO->players[player].tracks[i].status = 0;
@@ -722,10 +789,12 @@ void track_init(struct SndTrack *track, u8 *data)
     track->status = TRACK_NOTE_ON | TRACK_KEYED_OFF | TRACK_ACTIVE;
     track->data = data;
     track->pos = 0;
+
     track->tempo = 120;
     track->tempoSum = 0;
     track->program = 0;
     track->pan = 0x7F;
+
     track->wait = 1;
     track->volume = 200;
     track->bend = 0;
@@ -738,6 +807,7 @@ void track_key_off(u32 idx, struct SndTrack *track)
 {
     if (track->status & TRACK_KEYED_OFF)
         return;
+
     if (track->status & TRACK_NOTE_ON)
         gTrackClasses[track->voice]->noteOff(track);
     track->status |= TRACK_KEYED_OFF;
@@ -754,6 +824,7 @@ void player_stop(u32 player)
         if (track->status & TRACK_ACTIVE)
             track_key_off(i, track);
     }
+
     SOUND_INFO->playerFlags[player] &= ~PLAYER_ACTIVE;
 }
 
@@ -777,6 +848,7 @@ void player_start(u32 player, u32 songId)
     SOUND_INFO->playerFlags[player] |= PLAYER_ACTIVE;
     SOUND_INFO->playerFlags[player] &= ~2;
     song = gMusicTable[songId];
+
     base = (u8 *)song;
     track = SOUND_INFO->players[player].tracks;
     trackMask = *song++;
@@ -786,6 +858,7 @@ void player_start(u32 player, u32 songId)
             track_init(track, base + *song++);
         else
             track->status = 0;
+
         track++;
         trackMask >>= 1;
     }
@@ -804,6 +877,7 @@ void player_set_volume(u32 player, u32 vol)
     struct SndTrack *track;
 
     SOUND_INFO->volTable[player] = vol * 0x101;
+
     if (SOUND_INFO->playerFlags[player] & PLAYER_ACTIVE)
     {
         for (i = 0; i < TRACK_COUNT; i++)
@@ -866,6 +940,10 @@ void stop_all_tracks(void)
     }
 }
 
+/* ==========================================================================
+ * The queue of commands, and the tick
+ * ========================================================================== */
+
 /* Runs the queued sound commands. */
 void process_cmd_queue(void)
 {
@@ -875,6 +953,7 @@ void process_cmd_queue(void)
     {
         cmd = SOUND_INFO->cmdQueue[SOUND_INFO->cmdRead];
         SOUND_INFO->cmdRead = (SOUND_INFO->cmdRead + 1) & (SOUND_QUEUE_SIZE - 1);
+
         switch (cmd >> 12)
         {
         case SOUND_CMD_PLAYER_START:
@@ -889,6 +968,7 @@ void process_cmd_queue(void)
         case SOUND_CMD_PLAYER_VOLUME:
             player_set_volume(CMD_PLAYER(cmd), CMD_VALUE(cmd));
             break;
+
         case SOUND_CMD_SONG_PLAY:
             song_play(CMD_SONG(cmd));
             break;
@@ -921,11 +1001,13 @@ enum TrackCmd
     TRACK_CMD_PITCH_LFO = 0xE0, /* depth, frames of a half, delay */
     TRACK_CMD_PITCH_LFO_ON,
     TRACK_CMD_PITCH_LFO_OFF,
+
     TRACK_CMD_VOL_LFO, /* depth, frames of a half, delay */
     TRACK_CMD_VOL_LFO_ON,
     TRACK_CMD_VOL_LFO_OFF,
     TRACK_CMD_LOOP_BREAK = 0xE8, /* + loop number (0-3); count, offset */
-    TRACK_CMD_LOOP = 0xEC, /* + loop number (0-3); count, offset */
+    TRACK_CMD_LOOP = 0xEC,       /* + loop number (0-3); count, offset */
+
     TRACK_CMD_PROGRAM = 0xF0,
     TRACK_CMD_VOLUME,
     TRACK_CMD_PAN,
@@ -941,6 +1023,7 @@ enum TrackCmd
 
 /* reads the next byte of a track's data */
 #define NEXT_BYTE(track) ((track)->data[(track)->pos++])
+
 /* the next two bytes: how far to jump */
 #define NEXT_OFFSET(track) (NEXT_BYTE(track) | (NEXT_BYTE(track) << 8))
 
@@ -959,6 +1042,7 @@ void track_step(struct SndTrack *track, struct TrackClass *cls, s32 tickLength)
         if (track->status & TRACK_VOL_LFO)
             lfo_vol_step(track, cls);
     }
+
     sum = track->tempoSum + track->tempo;
     ticks = 0;
     while (sum > tickLength)
@@ -966,9 +1050,11 @@ void track_step(struct SndTrack *track, struct TrackClass *cls, s32 tickLength)
         ticks++;
         sum -= tickLength;
     }
+
     track->tempoSum = sum;
     if (ticks == 0)
         return;
+
 /* The jumps to these labels are loops; written as loops the function gets other registers. */
 next_tick:
     ticks -= track->wait;
@@ -977,17 +1063,20 @@ next_tick:
         track->wait = -ticks;
         return;
     }
+
 check_note:
     if ((track->status & (TRACK_NOTE_ON | TRACK_HELD)) == TRACK_NOTE_ON)
     {
         track->status &= ~(TRACK_NOTE_ON | TRACK_HELD);
         cls->noteOff(track);
+
         if (track->status & TRACK_TIED)
         {
             track->wait = NEXT_BYTE(track);
             goto next_tick;
         }
     }
+
 next_command:
     command = NEXT_BYTE(track);
     switch (command)
@@ -996,6 +1085,7 @@ next_command:
         arg = NEXT_BYTE(track);
         track->key = arg;
         track->key &= 0x7F;
+
         if (track->status & TRACK_HELD)
         {
             cls->setPitch(track);
@@ -1007,10 +1097,12 @@ next_command:
                 lfo_vol_reset(track);
             if (track->status & TRACK_PITCH_LFO)
                 lfo_pitch_reset(track);
+
             cls->setPitch(track);
             cls->noteOn(track);
             track->status |= TRACK_NOTE_ON;
         }
+
         if (command == 0)
         {
             track->status |= TRACK_HELD;
@@ -1021,6 +1113,7 @@ next_command:
             }
             break;
         }
+
         if (arg & 0x80)
             track->status |= TRACK_TIED;
         track->wait = command;
@@ -1091,10 +1184,9 @@ next_command:
         goto next_tick;
 
     case TRACK_CMD_JUMP:
-    {
+
         track->pos += NEXT_OFFSET(track);
         break;
-    }
 
     case TRACK_CMD_LOOP_BREAK:
     case TRACK_CMD_LOOP_BREAK + 1:
@@ -1108,6 +1200,7 @@ next_command:
         command &= 3;
         passes = track->loops[command] + 1;
         track->loops[command] = passes;
+
         if (count < passes)
             track->pos += offset;
         else
@@ -1127,6 +1220,7 @@ next_command:
         command &= 3;
         passes = track->loops[command] + 1;
         track->loops[command] = passes;
+
         if (count >= passes)
         {
             track->pos += offset;
@@ -1175,6 +1269,7 @@ void players_update(void)
                     {
                         used |= 1 << i;
                         cls = gTrackClasses[i];
+
                         if (track->status & TRACK_KEYED_OFF)
                         {
                             track->status &= ~TRACK_KEYED_OFF;
@@ -1182,6 +1277,7 @@ void players_update(void)
                             if (track->status & TRACK_NOTE_ON)
                                 cls->noteOn(track);
                         }
+
                         track_step(track, cls, SOUND_INFO->tickLength[player]);
                     }
                 }
@@ -1197,6 +1293,10 @@ void sound_tick(void)
     players_update();
     cgb_update_all();
 }
+
+/* ==========================================================================
+ * Requests from the game
+ * ========================================================================== */
 
 /* Starts a song on a player. */
 u32 queue_player_start(u32 player, u32 song)
@@ -1267,6 +1367,7 @@ u32 active_player_mask(void)
             }
         }
     }
+
     return mask;
 }
 
@@ -1291,5 +1392,6 @@ u32 sound_tracks_of_song(u32 song)
             }
         } while (++track < 12);
     }
+
     return mask;
 }

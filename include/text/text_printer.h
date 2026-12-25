@@ -7,10 +7,10 @@
 
 /* A set of glyphs: a word with their size in units of 4 pixels, the width - 1 of each one that a proportional
  * text uses (4 bits) and from word 0x21 on the bitmaps. */
-#define GLYPH_HEIGHT(header) (((header) & 0xF) << 2)
-#define GLYPH_WIDTH(header) (((header) >> 4) << 2)
+#define GLYPH_HEIGHT(header)      (((header) & 0xF) << 2)
+#define GLYPH_WIDTH(header)       (((header) >> 4) << 2)
 #define GLYPH_ADVANCE(glyphs, ch) ((((glyphs)[((ch) >> 3) + 1] >> (((ch) & 7) << 2)) & 0xF) + 1)
-#define GLYPH_BITMAPS 0x21
+#define GLYPH_BITMAPS             0x21
 
 /* Bytes above 0xF9 stand for a glyph of another set, whose number is the next byte. */
 #define NEXT_GLYPH_SET(glyphs, printer, ch)                                     \
@@ -26,8 +26,8 @@
 
 /* The size of a text as the text_measure functions return it, in pixels */
 #define TEXT_MEASURED(width, height) (((height) & 0xFFFF) | ((width) << 16))
-#define TEXT_WIDTH(size) ((size) >> 16)
-#define TEXT_HEIGHT(size) ((size) & 0xFFFF)
+#define TEXT_WIDTH(size)             ((size) >> 16)
+#define TEXT_HEIGHT(size)            ((size) & 0xFFFF)
 
 u8 *text_printer_init(u8 *ramBuf, u32 **const *fonts);
 u16 text_print_char(struct TextPrinter *printer);
@@ -48,7 +48,9 @@ void text_set_control_handler(void (*fn)(struct TextPrinter *printer, u32 measur
     {                                                                                      \
         if ((printer)->text[0] == TEXT_COMMAND && (printer)->text[1] == TEXT_CODE_PLACE && \
             (printer)->text[2] == 1)                                                       \
+        {                                                                                  \
             (printer)->text += 3;                                                          \
+        }                                                                                  \
     } while (text_print_char(printer) != 0)
 
 #define TEXT_PRINT_IN_LINE(printer)                                                    \

@@ -10,8 +10,8 @@
 struct Mt19937
 {
     u32 state[MT_N];
-    s32 left;               /* words left before the state is regenerated */
-    u32 *next;              /* next state word to temper and return */
+    s32 left;  /* words left before the state is regenerated */
+    u32 *next; /* next state word to temper and return */
 };
 
 u32 mt19937_next(void);

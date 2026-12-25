@@ -45,23 +45,27 @@ void boo_appear(struct Room *room, struct FieldObj *enemy, struct EnemySteps *st
 void boo_vanish(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void boo_load_params(struct FieldObj *enemy);
 bool boo_is_seen(struct FieldObj *boo, struct FieldObj *bro);
+
 void magikoopa_wander(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void magikoopa_wave_wand(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void magikoopa_run_spell(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void magikoopa_spell_init(struct FieldObj *spell);
 void magikoopa_play_cast(struct Room *room, struct FieldObj *enemy, u16 phase, u8 turns);
 void magikoopa_place_spell(struct FieldObj *enemy, u8 flies);
+
 u32 spell_box_depth(s16 scale);
 u32 spell_box_height(s16 scale);
 u32 spell_box_width(s16 scale);
 s16 spell_scale(s8 kind);
 bool magikoopa_sees(struct FieldObj *enemy, struct FieldObj *bro);
 void magikoopa_start(struct Room *room, struct FieldObj *enemy);
+
 void boo_change_visibility(struct FieldObj *enemy, u8 vanishes);
 bool boo_bro_faces_quadrant(struct FieldObj *bro, s32 pastFirst, s32 beforeLast, u8 ahead, u8 first, u8 last);
 void boo_play_pose(struct FieldObj *enemy, u8 pose);
 void boo_hide_face(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void boo_start(struct Room *room, struct FieldObj *enemy);
+
 void gunner_shot_hide(struct FieldObj *shot);
 void gunner_guy_start_follow(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void gunner_guy_shoot(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);

@@ -29,7 +29,8 @@ enum GoomdiverHopAction
     GOOMDIVER_FLOATS_HOME = 7
 };
 
-/* The one that swims (sprite 0x40CA). It always looks the same and only moves its feet, now fast, now slow. */
+/* The one that swims (sprite 0x40CA). It always looks the same and only moves its feet, now fast, now
+ * slow. */
 enum GoomdiverSwimAction
 {
     GOOMDIVER_IS_HIT = 1,
@@ -45,7 +46,7 @@ enum GoomdiverSwimAction
 
 enum GoomdiverEffect
 {
-    EFFECT_GOOMDIVER_HOP = 0x120A, /* two small clouds */
+    EFFECT_GOOMDIVER_HOP = 0x120A,   /* two small clouds */
     EFFECT_GOOMDIVER_SPLASH = 0x124C /* a few particles */
 };
 
@@ -68,19 +69,23 @@ void goomdiver_hop_start(struct Actor *obj)
 
         contact_list_add_enemy(obj);
         play_sound(SE_GOOMDIVER_HOP, -1);
+
         target = obj->target;
         obj->targetX = target->part->homeX;
         obj->targetY = target->part->homeY;
         obj->targetZ = obj->part->homeZ;
         ARC_FROM_BASE(obj);
+
         distX = obj->targetX - obj->baseX;
         distY = obj->targetY - obj->baseY;
         frames = SQRT(distX * distX + distY * distY) / FIXED(2);
         curve = PIXELS(16) / ((frames / 2) * (frames / 2));
         SET_ARC(obj, curve, frames, distX, distY);
+
         obj->timer = 0;
         PLAY(obj, GOOMDIVER_HOPS);
         effect_spawn_at(EFFECT_GOOMDIVER_HOP, BASE_PX(obj), obj);
+
         obj->state = goomdiver_hop_fly;
     }
 }
@@ -94,11 +99,13 @@ void goomdiver_hop_fly(struct Actor *obj)
         obj->timer = 18;
         PLAY(obj, GOOMDIVER_HAS_LANDED);
         effect_spawn_at(EFFECT_GOOMDIVER_HOP, BASE_PX(obj), obj);
+
         obj->state = goomdiver_hop_land;
     }
 }
 
 extern s16 gGoomdiverPathPoints[][2]; /* 5 points in pixels */
+
 /* four points from the hero, in pixels */
 extern const s16 gGoomdiverPathOffsets[][4][2];
 extern const u8 gHeapTagGoomdiverPath[];
@@ -112,6 +119,7 @@ void goomdiver_swim_set_off(struct Actor *obj)
         obj->work.curve.frames = 0;
         play_sound(SE_GOOMDIVER_HOP, -1);
         START_CURVE(obj, gGoomdiverPathPoints, gGoomdiverPathOffsets, gHeapTagGoomdiverPath, FIXED(1));
+
         obj->state = goomdiver_swim_follow_path;
     }
 }
@@ -229,6 +237,7 @@ void goomdiver_swim_start(struct Actor *obj)
         obj->u.dx = TO_PIXELS(obj->posX);
         obj->dy = TO_PIXELS(obj->posY);
         PLAY(obj, GOOMDIVER_KICKS_OFF);
+
         obj->state = goomdiver_swim_splash;
     }
 }
@@ -240,12 +249,14 @@ s32 goomdiver_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
 
     if (contact != CONTACT_PARRIED)
         return contact;
+
     heap_delete(gActorSplinePath);
     target = obj->target;
     bro_attack_hit(target, obj, TO_PIXELS(obj->posX), TO_PIXELS(obj->posZ),
                    HIT_BY(target) | HIT_HAMMER | HIT_COUNTER);
     PLAY(obj, GOOMDIVER_IS_HIT);
     obj->timer = 32;
+
     obj->state = goomdiver_hit_wait;
     return CONTACT_PARRIED;
 }

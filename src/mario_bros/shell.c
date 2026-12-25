@@ -1,5 +1,6 @@
-/* The shell: a Koopa that was hit leaves it behind, or a player finds one in a trash can of the battle. A player can carry
- * and throw it; it slides over the floors and kicks everything off the field that is in its way. */
+/* The shell: a Koopa that was hit leaves it behind, or a player finds one in a trash can of the battle. A
+ * player can carry and throw it; it slides over the floors and kicks everything off the field that is in its
+ * way. */
 
 #include "mario_bros/shell.h"
 #include "mario_bros/actor_slots.h"
@@ -15,8 +16,8 @@
 #include "mario_bros/song.h"
 #include "mario_bros/sprite_list.h"
 
-#define SHELL_GRAVITY 0x30
-#define SHELL_MAX_FALL 0x400
+#define SHELL_GRAVITY   0x30
+#define SHELL_MAX_FALL  0x400
 #define SHELL_MIN_SPEED 0x111 /* it slows down to this */
 
 void mb_shell_init(struct MbActor *actor)
@@ -27,19 +28,23 @@ void mb_shell_init(struct MbActor *actor)
     actor->boxY = 9;
     actor->boxW = 6;
     actor->boxH = 6;
+
     actor->isThing = true;
     actor->priority = 3;
     actor->tauntState = SHELL_SLIDE;
     actor->kickedState = SHELL_SLIDE;
+
     actor->onBump = mb_shell_on_bump;
     actor->onPow = mb_shell_on_bump;
     actor->palette = 4;
     actor->tile = 0x2A6;
+
     if (!actor->work.shell)
     {
         work = mb_heap_alloc(&gMb.heap, sizeof(struct MbShellWork));
         actor->work.shell = work;
     }
+
     work = actor->work.shell;
     work->fromCan = false;
     work->player = NULL;
@@ -55,12 +60,14 @@ u16 mb_shell_spawn_carried(struct MbPlayer *player)
 
     if (index == NO_ACTOR)
         return NO_ACTOR;
+
     actor = gMb.actors[index];
     mb_shell_init(actor);
     actor->state = SHELL_CARRIED;
     work = actor->work.shell;
     work->fromCan = true;
     work->player = player;
+
     return index;
 }
 
@@ -70,6 +77,7 @@ void mb_shell_on_bump(struct MbActor *actor)
     actor->vy = -0x200;
     actor->inAir = true;
     actor->untouchable = true;
+
     if (actor->edgeTimer != 0)
         actor->edgeTimer = 0;
 }
@@ -81,6 +89,7 @@ void mb_shell_setup(struct MbActor *actor)
     actor->hFlip = actor->goesRight;
     actor->vx = gShellBumpSpeed[actor->goesRight];
     mb_enemy_set_spawn_pos(actor);
+
     actor->state++;
 }
 
@@ -95,7 +104,8 @@ void mb_shell_leave_pipe(struct MbActor *actor)
     }
 }
 
-/* SHELL_CARRIED: it stays above the head of the player, and jumps out of his hands first while he lifts it. */
+/* SHELL_CARRIED: it stays above the head of the player, and jumps out of his hands first while he lifts
+ * it. */
 void mb_shell_carried(struct MbActor *actor)
 {
     struct MbPlayer *player = actor->work.shell->player;
@@ -107,6 +117,7 @@ void mb_shell_carried(struct MbActor *actor)
     actor->timer = 0;
     actor->untouchable = true;
     actor->vx = 0;
+
     if (player->state == PLAYER_LIFT_THING)
     {
         y += vy;
@@ -119,6 +130,7 @@ void mb_shell_carried(struct MbActor *actor)
         if (player->pose == POSE_CARRY_1)
             y -= 1 << 8;
     }
+
     actor->y = y;
     actor->x = player->x + (player->boxX << 8) - (actor->boxX << 8);
 }
@@ -141,6 +153,7 @@ void mb_shell_slide(struct MbActor *actor)
     if (vy >= SHELL_MAX_FALL)
         vy = SHELL_MAX_FALL;
     actor->vy = vy;
+
     if (X_LEAVES_FIELD(x + vx))
     {
         if (actor->edgeTimer != 0)
@@ -164,7 +177,9 @@ void mb_shell_slide(struct MbActor *actor)
         actor->untouchable = false;
         actor->x = mb_wrap_x(actor->x, actor->vx);
     }
+
     actor->y += actor->vy;
+
     if (mb_enemy_at_lower_pipe(actor))
     {
         actor->vx >>= 2;
@@ -175,9 +190,11 @@ void mb_shell_slide(struct MbActor *actor)
         mb_pipe_open_lower(actor);
         return;
     }
+
     actor->priority = 2;
     vx = actor->vx;
     actor->untouchable = false;
+
     index = gMb.game->findOverlap(actor);
     if (index != NO_ACTOR && vx != 0)
     {
@@ -191,6 +208,7 @@ void mb_shell_slide(struct MbActor *actor)
                 other->work.sidestepper->angry = true;
                 hit = true;
             }
+
             if (kind == ACTOR_COIN)
             {
                 other->vy = -0x100;
@@ -216,17 +234,20 @@ void mb_shell_slide(struct MbActor *actor)
                 mb_enemy_kick(index, actor->goesRight);
                 hit = true;
             }
+
             if (hit && work)
             {
                 hit = work->hits; /* now the height of the sound */
                 if (hit > 3)
                     hit = 3;
                 m4a_song_start(SONG_KNOCK + hit);
+
                 if (work->hits < 3)
                     work->hits++;
             }
         }
     }
+
     if (timer < 8)
     {
         actor->untouchable = true;
@@ -238,10 +259,13 @@ void mb_shell_slide(struct MbActor *actor)
             actor->untouchable = true;
         else
             actor->untouchable = false;
+
         work->player = NULL;
     }
+
     cellX = (actor->x >> 8) + actor->boxX;
     bottom = actor->y + ((actor->boxY + actor->boxH) << 8);
+
     cell = gMb.game->tileKindAt(cellX, bottom >> 8);
     if (cell != CELL_AIR)
     {
@@ -253,6 +277,7 @@ void mb_shell_slide(struct MbActor *actor)
             actor->inAir = true;
             return;
         }
+
         if (cell > CELL_SOLID_LAST)
         {
             actor->inAir = true;
@@ -260,6 +285,7 @@ void mb_shell_slide(struct MbActor *actor)
         else
         {
             actor->inAir = false;
+
             if (actor->vy > 0)
             {
                 if (mb_actor_lift_out(actor, cellX, bottom, cell) == 0)
@@ -273,6 +299,7 @@ void mb_shell_slide(struct MbActor *actor)
     {
         actor->inAir = true;
     }
+
     if (vx != 0)
     {
         if (vx > 0)
@@ -296,6 +323,7 @@ void mb_shell_slide(struct MbActor *actor)
     {
         work->hits = 0;
     }
+
     actor->vx = vx;
 }
 
@@ -315,6 +343,7 @@ void mb_shell_enter_pipe(struct MbActor *actor)
             actor->vx = gShellBumpSpeed[actor->goesRight];
             mb_enemy_set_spawn_pos(actor);
             actor->timer = 300;
+
             actor->state = SHELL_WAIT_PIPE;
         }
     }
@@ -339,6 +368,7 @@ void mb_shell_animate(struct MbActor *actor)
             actor->tile = gShellTiles[frame];
             actor->hFlip = gShellFlips[frame];
         }
+
         actor->frameTimer = frameTimer;
     }
 }
@@ -347,11 +377,13 @@ void mb_shell_update(struct MbActor *actor)
 {
     if (actor->work.shell && actor->work.shell->player && actor->work.shell->player->state > PLAYER_SHRINK)
         return;
+
     if (!gMb.game->frozen)
     {
         gShellStateTable[actor->state](actor);
         mb_shell_animate(actor);
     }
+
     if (actor->tile != 0)
         mb_actor_draw(actor);
 }

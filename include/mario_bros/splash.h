@@ -7,9 +7,9 @@
 
 #define SPLASH_PICTURES 5
 
-extern const struct MbOam *const
-    gSplashSprites[2 * SPLASH_PICTURES]; /* upwards; from the upper edge downwards */
-extern const u8 gSplashFrames[10]; /* how long each picture stays */
+/* upwards; from the upper edge downwards */
+extern const struct MbOam *const gSplashSprites[2 * SPLASH_PICTURES];
+extern const u8 gSplashFrames[10];           /* how long each picture stays */
 extern MbEffectFn *const gSplashHandlers[2]; /* MbEffect.phase */
 
 void mb_splash_start(struct MbEffect *effect);

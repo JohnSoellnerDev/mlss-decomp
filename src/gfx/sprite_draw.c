@@ -35,6 +35,7 @@ struct OamSlot *oam_nodes_write(struct OamNode *head, struct OamSlot *dst)
             out++;
         }
     }
+
     return out;
 }
 
@@ -64,6 +65,7 @@ void oam_nodes_sort(struct OamNode *list, struct OamNode *stop)
             lastMoved = left;
             left = node->prev;
         }
+
         if (lastMoved != NULL)
             node = lastMoved->next;
         else
@@ -76,6 +78,7 @@ void oam_nodes_clear(struct OamNode *first, s32 nodeCount)
 {
     nodeCount--;
     first->key = 0;
+
     for (first++; nodeCount != 0; nodeCount--, first++)
         first->attr3 = OAM_NODE_UNUSED;
 }
@@ -95,11 +98,13 @@ void oam_nodes_link(struct OamNode *node, u32 count)
         node->next = next;
         prev = node;
         count--;
+
         /* never true, but without it the compiler reuses `next` for the step */
         if (prev != node)
             next = NULL;
         node++;
     }
+
     (node - 1)->next = NULL;
 }
 
@@ -126,6 +131,7 @@ void sprite_routines_free(void)
     gSortOamNodes = NULL;
     gWriteOamNodes = NULL;
     gClearOamNodes = NULL;
+
     for (i = 0; i < PART_FORMAT_COUNT; i++)
     {
         if ((gDrawPartsInRam >> i) & 1)
@@ -137,6 +143,7 @@ void sprite_routines_free(void)
             *handler = NULL;
         }
     }
+
     gDrawPartsInRam = 0;
 }
 
@@ -171,13 +178,16 @@ void sprites_init(u16 vramEnd, u8 firstPalette, u8 firstAffine, u8 routines)
     block->prev = NULL;
     block->size = SPRITE_HEAP_SIZE;
     block->kind = 0;
+
     MEM_FILL(0, list, sizeof(*list));
     list->vramEnd = list->initialVramEnd = vramEnd;
     SET_FIRST(list->firstPalette, list->initialPalette, firstPalette);
     SET_FIRST(list->firstAffine, list->initialAffine, firstAffine);
     list->firstBlock = block;
+
     for (i = 0; i < 16; i++)
         list->palSlots[i] |= OBJ_SLOT_FREE;
+
     list->oamNodes =
         heap_new_array(OAM_NODE_COUNT * sizeof(struct OamNode), (routines >> 7) ^ 1, gHeapTagSpriteNodes, 0);
     sprite_routines_init(routines);
@@ -199,6 +209,7 @@ void sprites_draw(void)
 
     list->oamUsed = 0;
     gClearOamNodes(list->oamNodes, OAM_NODE_COUNT);
+
     if (obj != NULL)
     {
         vramNext = list->vramEnd;
@@ -225,10 +236,12 @@ void sprites_draw(void)
                             sharesAffine = 1;
                             break;
                         }
+
                         earlier = earlier->next;
                         if (earlier == NULL)
                             break;
                     }
+
                     if (sharesAffine)
                     {
                         obj->oam.affineSlot = earlier->oam.affineSlot;
@@ -245,7 +258,9 @@ void sprites_draw(void)
                     obj->oam.affineSlot = affineNext;
                     obj->gfx.sharesAffine = 0;
                 }
+
                 sharesTiles = 0;
+
                 if (obj->tileMap != NULL)
                 {
                     if (list->mode & LIST_SHARES_TILES)
@@ -260,10 +275,12 @@ void sprites_draw(void)
                                 sharesTiles = 1;
                                 break;
                             }
+
                             earlier = earlier->next;
                             if (earlier == NULL)
                                 break;
                         }
+
                         if (sharesTiles)
                         {
                             obj->vramOffset = earlier->vramOffset;
@@ -281,13 +298,16 @@ void sprites_draw(void)
                         obj->gfx.sharesTiles = 0;
                     }
                 }
+
                 node = sprite_draw(obj, node, &list->oamUsed);
                 affineNext += obj->oam.affineCount;
                 if (obj->tileMap != NULL && !sharesTiles)
                     vramNext += obj->vramSize;
             }
+
             obj = obj->next;
         } while (obj != NULL);
+
         list->oamCur = node;
     }
 }

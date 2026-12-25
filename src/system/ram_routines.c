@@ -17,6 +17,7 @@ u8 *mem_routines_init(u8 *buf)
         gMemRoutines = iwram_fill;
         return NULL;
     }
+
     copy = (u8 *)(((u32)buf + 3) & -4);
     routineStart = (u32)iwram_fill;
     routineSize = (u32)iwram_sqrt - routineStart;
@@ -51,6 +52,7 @@ u8 *math_routines_init(u8 *buf)
         gMathRoutines = iwram_sqrt;
         return NULL;
     }
+
     dst = (u8 *)(((u32)buf + 3) & -4);
     sqrtStart = (u32)iwram_sqrt;
     blockSize = (u32)gSineTable - sqrtStart;

@@ -21,12 +21,14 @@ void mini_obj_update_frame(struct MiniObj *obj);
 bool mini_obj_run_script(struct MiniObj *obj);
 void mini_obj_start_jump(struct MiniObj *obj, s32 height, s32 length, u8 oneWay);
 void mini_obj_jump_step(struct MiniObj *obj);
+
 struct Banner *banner_init(struct Banner *banner);
 void banner_show_level(struct Banner *banner, u32 level);
 struct MissMarks *miss_marks_init(struct MissMarks *marks);
 void miss_marks_show(struct MissMarks *obj);
 struct NumberLabel *number_label_init(struct NumberLabel *number);
 void number_label_show(struct NumberLabel *number, u8 isRecord);
+
 bool scroller_step(struct Scroller *obj);
 u32 *game_flag_word(u16 flagId);
 bool game_flag_get(u16 flagId);
@@ -38,26 +40,31 @@ void scroller_scroll_to(struct Scroller *obj, u32 x, u32 y, u32 frames, u32 line
 void scroller_set_pos(struct Scroller *obj, u32 x, u32 y);
 void scroller_destroy(void *mem, u32 flags);
 struct Scroller *scroller_init(struct Scroller *obj, u16 layers);
+
 bool timer_is_done(struct Timer *timer);
 bool timer_tick(struct Timer *timer);
 void timer_set(struct Timer *timer, u16 frames);
 void timer_destroy(void *block, u32 flags);
 void timer_init_default(struct Timer *timer);
+
 bool number_label_is_done(struct NumberLabel *number);
 void number_label_flash_text(struct NumberLabel *number);
 void number_label_set_value(struct NumberLabel *number, u32 value);
 void number_label_hide(struct NumberLabel *number);
 void number_label_update(struct NumberLabel *number);
 void number_label_destroy(struct NumberLabel *number, u32 flags);
+
 bool miss_marks_are_done(struct MissMarks *obj);
 void miss_marks_hide(struct MissMarks *obj);
 void miss_marks_take(struct MissMarks *obj, u32 group, u32 slot);
 void miss_marks_update(struct MissMarks *obj);
 void miss_marks_destroy(struct MissMarks *obj, u32 flags);
+
 bool banner_is_done(struct Banner *banner);
 void banner_show_clear(struct Banner *banner);
 void banner_update(struct Banner *banner);
 void banner_destroy(struct Banner *banner, u32 flags);
+
 void mini_obj_list_place_sprites(struct MiniObjList *list, u32 camX, u32 camY);
 void mini_obj_list_destroy(struct MiniObjList *list, u32 flags);
 struct MiniObjList *mini_obj_list_init(struct MiniObjList *list);
@@ -68,9 +75,10 @@ void mini_obj_jump_to(struct MiniObj *obj, u32 x, u32 y, u32 z, u32 height, u32 
 
 /* How mini_obj_move_to moves: at one speed, or starting and ending slowly */
 #define MOVE_STEADY false
-#define MOVE_EASED true
+#define MOVE_EASED  true
 
 void mini_obj_move_to(struct MiniObj *obj, u32 x, u32 y, u32 z, u32 frames, BoolSlotArg eased);
+
 void mini_obj_jump(struct MiniObj *obj, u32 height, u32 frames, u8 oneWay);
 void mini_obj_wait(struct MiniObj *obj, u32 frames);
 void mini_obj_set_script(struct MiniObj *obj, const void *script);
@@ -86,6 +94,7 @@ void mini_obj_create_shadow(struct MiniObj *obj, u32 bank, u32 spriteIndex, u32 
 void mini_obj_create_sprite(struct MiniObj *obj, u32 bank, u32 index, u32 withSize, u32 anim, u32 prio);
 void mini_obj_set_records(struct MiniObj *obj, const u8 *records);
 void mini_obj_destroy(struct MiniObj *obj, u32 flags);
+
 u8 script_gate_is_closed(u16 mask);
 void script_gates_open_all(void);
 s32 mini_obj_list_count_kind(struct MiniObjList *list, u32 kind);

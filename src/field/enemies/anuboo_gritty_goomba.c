@@ -21,9 +21,9 @@
 
 /* The bits of FieldObjAi that the two use in their own way */
 #define GRITTY_GOOMBA_ON_GROUND(ai) ((ai)->bit4) /* between two hops */
-#define ANUBOO_SEES_BRO(ai) ((ai)->bit2)
-#define ANUBOO_SHAKES_LEFT(ai) ((ai)->bit2) /* while it vanishes or comes up; it cannot be seen then */
-#define ANUBOO_THROW_OVER(ai) ((ai)->bit4) /* it stands as usual again */
+#define ANUBOO_SEES_BRO(ai)         ((ai)->bit2)
+#define ANUBOO_SHAKES_LEFT(ai)      ((ai)->bit2) /* while it vanishes or comes up; it cannot be seen then */
+#define ANUBOO_THROW_OVER(ai)       ((ai)->bit4) /* it stands as usual again */
 
 struct Room;
 
@@ -35,6 +35,10 @@ enum AnubooAnim /* one for each side */
     ANUBOO_ANIM_AIM = 4, /* its eyes light up */
     ANUBOO_ANIM_SHOOT = 8
 };
+
+/* ==========================================================================
+ * The Gritty Goomba
+ * ========================================================================== */
 
 /* Wanders until a bro is in its zone, or in its sight if it has no zone. */
 void gritty_goomba_wander(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
@@ -60,6 +64,7 @@ void gritty_goomba_wander(struct Room *room, struct FieldObj *enemy, struct Enem
         steps->now = gritty_goomba_start_hop;
         return;
     }
+
     if (!enemy_move_step_4(enemy))
     {
         ENEMY_WAIT(ai, steps, RANDOM_OF(wander->wait, 4), gritty_goomba_start_wander);
@@ -84,6 +89,7 @@ void gritty_goomba_hop(struct Room *room, struct FieldObj *enemy, struct EnemySt
             facing = UDIV(vector_dir8(bro->posX - enemy->posX, bro->posY - enemy->posY), 2);
             if (UDIV(enemy->dir, 2) != facing)
                 obj_set_dir_anim(enemy, facing, 0);
+
             height = RANDOM_OF(params->hopHeight, 4);
             enemy_start_leap_z(enemy, PIXELS(height), RANDOM_OF(params->hopSpeed, 4), 0, 0);
             ai->timer--;
@@ -96,8 +102,14 @@ void gritty_goomba_hop(struct Room *room, struct FieldObj *enemy, struct EnemySt
         }
     }
     else if (!enemy_leap_z_step(enemy))
+    {
         GRITTY_GOOMBA_ON_GROUND(&enemy->ai) = 1;
+    }
 }
+
+/* ==========================================================================
+ * The Anuboo
+ * ========================================================================== */
 
 /* Behaviour 31: an Anuboo. */
 void anuboo_start(struct Room *room, struct FieldObj *enemy)
@@ -126,14 +138,18 @@ void anuboo_look(struct Room *room, struct FieldObj *enemy, struct EnemySteps *s
         steps->extra = anuboo_appear;
         return;
     }
+
     if (enemy->ai.waitTimer != 0)
+    {
         enemy->ai.waitTimer -= 1;
+    }
     else
     {
         enemy->dir = RANDOM(8);
         obj_set_dir_anim(enemy, UDIV(enemy->dir, 2), 0);
         enemy->ai.waitTimer = 30;
     }
+
     if (enemy_box_hits_bros(room, enemy, BOX_IN_PARAMS | BOX_U8, OFFSET_OF(struct AnubooParams, sight),
                             BOX_HIT_EITHER))
     {
@@ -169,6 +185,7 @@ void anuboo_start_vanish(struct Room *room, struct FieldObj *enemy, struct Enemy
         s32 step;                                  \
                                                    \
         (enemy)->ai.waitTimer++;                   \
+                                                   \
         if (ANUBOO_SHAKES_LEFT(&(enemy)->ai))      \
         {                                          \
             obj_set_visible(enemy, 0);             \
@@ -181,7 +198,9 @@ void anuboo_start_vanish(struct Room *room, struct FieldObj *enemy, struct Enemy
             (enemy)->speedX = -(enemy)->moveStepZ; \
             step = (enemy)->speedX;                \
         }                                          \
+                                                   \
         (enemy)->posX += step;                     \
+                                                   \
         /* turns round */                          \
         if ((ai)->waitTimer > 1)                   \
         {                                          \
@@ -189,8 +208,10 @@ void anuboo_start_vanish(struct Room *room, struct FieldObj *enemy, struct Enemy
                 ANUBOO_SHAKES_LEFT(ai) = 0;        \
             else                                   \
                 ANUBOO_SHAKES_LEFT(ai) = 1;        \
+                                                   \
             (ai)->waitTimer = 0;                   \
         }                                          \
+                                                   \
         (ai)->timer = 0;                           \
     }
 
@@ -230,12 +251,14 @@ void anuboo_appear(struct Room *room, struct FieldObj *enemy, struct EnemySteps 
     enemy->moveTime = OF_MOOD(params->shakeTime, &enemy->ai);
     enemy->moveStepZ = FIXED(2);
     index = room_find_able_bro(room, &broIndex) ? broIndex : room->playerSteers;
+
     bro = room_entry(room, index);
     for (attempt = 0; attempt < 4; attempt++)
     {
         s32 facing = DIV(bro->dir, 2);
 
         target = bro;
+
         switch (facing)
         {
         case DIR4_UP:
@@ -255,6 +278,7 @@ void anuboo_appear(struct Room *room, struct FieldObj *enemy, struct EnemySteps 
                 break;
             }
             break;
+
         case DIR4_RIGHT:
             switch ((u32)RANDOM(100) & 3)
             {
@@ -272,6 +296,7 @@ void anuboo_appear(struct Room *room, struct FieldObj *enemy, struct EnemySteps 
                 break;
             }
             break;
+
         case DIR4_DOWN:
             switch ((u32)RANDOM(100) & 3)
             {
@@ -289,6 +314,7 @@ void anuboo_appear(struct Room *room, struct FieldObj *enemy, struct EnemySteps 
                 break;
             }
             break;
+
         case DIR4_LEFT:
             switch ((u32)RANDOM(100) & 3)
             {
@@ -307,6 +333,7 @@ void anuboo_appear(struct Room *room, struct FieldObj *enemy, struct EnemySteps 
             }
             break;
         }
+
         if (!TILE_QUERY_CONST(enemy->map, enemy->posX, enemy->posY, &floor, &underside, &top, false, true)
                  ->openTop &&
             !enemy_body_blocked(room, enemy, enemy->posX, enemy->posY, OBJ_Z(enemy), 1, NULL))
@@ -315,6 +342,7 @@ void anuboo_appear(struct Room *room, struct FieldObj *enemy, struct EnemySteps 
             return;
         }
     }
+
     obj_place(enemy, enemy->prev.posX, enemy->prev.posY, enemy->prev.posZ, 0, 0);
     steps->now = anuboo_appear_shake;
 }
@@ -391,32 +419,40 @@ void anuboo_throw(struct Room *room, struct FieldObj *enemy, struct EnemySteps *
             ANUBOO_KEEP_BODY(body, steps);
             return;
         }
+
         obj_place(body, enemy->posX, enemy->posY, OBJ_Z(enemy) + PIXELS(20), 1, facing);
         break;
+
     case DIR4_RIGHT:
         if (bro->posX - enemy->posX <= CELLS(1))
         {
             ANUBOO_KEEP_BODY(body, steps);
             return;
         }
+
         obj_place(body, enemy->posX + PIXELS(10), enemy->posY, OBJ_Z(enemy) + PIXELS(20), facing, 0);
         break;
+
     case DIR4_DOWN:
         if (bro->posY - enemy->posY <= CELLS(1))
         {
             ANUBOO_KEEP_BODY(body, steps);
             return;
         }
+
         obj_place(body, enemy->posX, enemy->posY, OBJ_Z(enemy) + PIXELS(20), 1, 0);
         break;
+
     case DIR4_LEFT:
         if (bro->posX - enemy->posX >= -CELLS(1))
         {
             ANUBOO_KEEP_BODY(body, steps);
             return;
         }
+
         obj_place(body, enemy->posX - PIXELS(10), enemy->posY, OBJ_Z(enemy) + PIXELS(20), 1, 0);
         break;
+
     default:
         break;
     }
@@ -498,10 +534,12 @@ void anuboo_fly_body(struct Room *room, struct FieldObj *enemy, struct EnemyStep
         obj_set_dir_anim(enemy, DIV(enemy->dir, 2), 0);
         ANUBOO_THROW_OVER(&enemy->ai) = 1;
     }
+
     body->posX += body->speedX;
     body->posY += body->speedY;
     if (body->visible && !body->disabled && body->active && !OBJ_CALL(body, stopAtTiles))
         return;
+
     obj_set_dir_anim(enemy, DIV(enemy->dir, 2), 0);
     obj_set_active(body, 0);
     obj_set_visible(body, 0);
@@ -509,6 +547,7 @@ void anuboo_fly_body(struct Room *room, struct FieldObj *enemy, struct EnemyStep
     enemy->allowsActions = 1;
     steps->now = enemy_wait;
     steps->afterWait = anuboo_start_vanish;
+
     if (enemy_bros_in_home(room, enemy, 0) != ZONE_HIT_NONE)
         steps->extra = anuboo_appear;
     else
@@ -521,6 +560,7 @@ void anuboo_return_shake(struct Room *room, struct FieldObj *enemy, struct Enemy
     struct FieldObjAi *ai = &enemy->ai;
 
     ANUBOO_SHAKE(enemy, ai);
+
     if (--enemy->moveTime == 0)
     {
         obj_set_visible(enemy, 1);
@@ -542,8 +582,10 @@ void anuboo_reset_body(struct FieldObj *enemy)
     enemy->stoppedByTiles = 1;
     enemy->airborne = 0;
     enemy->followsFloor = 0;
+
     enemy->shadowKind = SHADOW_NONE;
     enemy->hasShadow = 0;
+
     enemy->touchable = 1;
     enemy->stoppedByBros = 1;
     enemy->solidToBros = 1;
@@ -559,6 +601,10 @@ void anuboo_return(struct Room *room, struct FieldObj *enemy, struct EnemySteps 
     enemy->moveTime = 60;
     steps->now = anuboo_return_shake;
 }
+
+/* ==========================================================================
+ * The Gritty Goomba
+ * ========================================================================== */
 
 /* Leaps to where the bro is; the starting point is the home to come back to. */
 void gritty_goomba_start_leap(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)

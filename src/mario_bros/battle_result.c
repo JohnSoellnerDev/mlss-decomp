@@ -1,5 +1,6 @@
-/* The phases of a battle between linked consoles, except loading and the way to the next round: title and play, the
- * name of the winner, the faces of the players and the table with the rounds that everybody has won. */
+/* The phases of a battle between linked consoles, except loading and the way to the next round: title and
+ * play, the name of the winner, the faces of the players and the table with the rounds that everybody has
+ * won. */
 
 #include "mario_bros/battle_result.h"
 #include "mario_bros/main.h"
@@ -22,9 +23,11 @@ void mb_battle_title(void)
     mb_draw_stage_title(timer, 88, 64);
     mb_draw_local_player_sign();
     mb_draw_field();
+
     if (timer > 120)
     {
         gMb.game->timer = 121;
+
         if (gMPlayMusic.status & PLAYER_PAUSED)
         {
             m4a_song_start(gMb.game->song);
@@ -39,6 +42,7 @@ void mb_battle_play(void)
     mb_effects_update();
     mb_players_step();
     mb_update_actors();
+
     if (!gMb.game->frozen && !gMb.game->bonusCoins)
     {
         mb_spawn_enemies();
@@ -56,8 +60,10 @@ void mb_battle_end(void)
         mb_result_init();
         mb_result_draw_coins();
     }
+
     mb_draw_field();
     mb_result_flash_coins();
+
     timer++;
     gMb.game->timer = timer;
     if (timer >= 60)
@@ -78,10 +84,12 @@ void mb_battle_winner_name(void)
 
     mb_draw_field();
     mb_result_flash_coins();
+
     if (gMb.game->winners)
         mb_result_draw_winner(80, 56);
     else
         timer = 140;
+
     timer++;
     gMb.game->timer = timer;
     if (timer >= 140)
@@ -93,6 +101,7 @@ void mb_battle_winner_name(void)
         result->titleY = result->slideY + 8;
         gMb.scroll[2].y = 0x100;
         gMb.phase++;
+
         m4a_song_stop(gMb.game->song);
         m4a_song_start(SONG_RESULT);
     }
@@ -107,6 +116,7 @@ void mb_battle_result_slide_in(void)
     mb_draw_stage_title(25, 88, result->titleY);
     mb_draw_field();
     mb_result_scroll_home();
+
     slideY += 2;
     if (slideY > 0)
         slideY = 0;
@@ -118,6 +128,7 @@ void mb_battle_result_slide_in(void)
         gMb.bldalpha = BLDALPHA_BLEND(6, 12);
         gMb.bldy = 11;
     }
+
     if (slideY == 0)
     {
         gMb.scroll[2].x = 0;
@@ -125,6 +136,7 @@ void mb_battle_result_slide_in(void)
         gMb.scroll[0].x = 0;
         result->unused10 = 0;
         result->unused26 = 0;
+
         gMb.phase++;
         CpuCopy16(gResultObjPalettes, gMb.objPalette, sizeof(gMb.objPalette));
         gMb.bgPalette[0] = 0;
@@ -140,6 +152,7 @@ void mb_battle_result_hold(void)
     mb_draw_stage_title(25, 88, result->titleY);
     mb_draw_field();
     result->unused10 = 224;
+
     timer++;
     gMb.game->timer = timer;
     if (timer >= 60)
@@ -158,6 +171,7 @@ void mb_battle_draw_icon_step(struct MbBattleResult *result, s32 y, u8 player, u
 
     if (player == gMb.game->localPlayer)
         face = FACE_SMILE;
+
     if (animated)
     {
         u8 timer = result->frameTimers[0];
@@ -169,10 +183,12 @@ void mb_battle_draw_icon_step(struct MbBattleResult *result, s32 y, u8 player, u
             timer = 0;
             frame = (frame + 1) & 3;
         }
+
         result->frameTimers[0] = timer;
         result->frames[0] = frame;
         face += frame & 1;
     }
+
     mb_draw_face(88 - y, 56, face, gMb.game->localPlayer, 3);
 }
 
@@ -199,6 +215,7 @@ void mb_battle_frames_draw(void)
     result->unused24 = 13;
     gMb.game->timer = 0;
     mb_result_draw_boxes();
+
     gMb.phase++;
 }
 
@@ -211,6 +228,7 @@ void mb_battle_frames_ready(void)
     gMb.game->timer = 0;
     result->championTimer = 0;
     result->blinkTimer = 0;
+
     gMb.phase++;
 }
 
@@ -225,6 +243,7 @@ void mb_battle_players_slide_in(void)
     mb_result_draw_table(0x100 - scrollX, RESULT_VIEW_WAIT);
     scrollX += 4;
     gMb.scroll[1].x = scrollX;
+
     if (scrollX >= 0x100)
     {
         gMb.game->timer = 0;
@@ -232,10 +251,12 @@ void mb_battle_players_slide_in(void)
         result->frameTimers[1] = 0;
         result->frameTimers[2] = 0;
         result->frameTimers[3] = 0;
+
         result->frames[0] = 0;
         result->frames[1] = 0;
         result->frames[2] = 0;
         result->frames[3] = 0;
+
         gMb.phase++;
     }
 }
@@ -247,10 +268,12 @@ void mb_battle_players_react(void)
 
     mb_draw_stage_title(25, 88, gMb.game->result->titleY);
     mb_battle_draw_players();
+
     if (timer < 90)
         mb_result_draw_table(0, RESULT_VIEW_WAIT);
     else
         mb_result_draw_table(0, RESULT_VIEW_REACT);
+
     if (timer == 90)
     {
         if (gMb.game->winners)
@@ -258,6 +281,7 @@ void mb_battle_players_react(void)
         else
             m4a_song_start(SONG_ROUND_LOST);
     }
+
     if (timer < 300)
     {
         timer++;
@@ -280,7 +304,8 @@ void mb_fill_map(u16 tile, u16 *map)
         *map++ = tile;
 }
 
-/* The faces leave to the left, then the picture behind them fades to black and the brick wall takes its place. */
+/* The faces leave to the left, then the picture behind them fades to black and the brick wall takes its
+ * place. */
 void mb_battle_players_slide_out(void)
 {
     u16 timer = gMb.game->timer;
@@ -288,6 +313,7 @@ void mb_battle_players_slide_out(void)
 
     mb_draw_stage_title(25, result->titleX, result->titleY);
     mb_battle_draw_players();
+
     if (timer < 60)
     {
         mb_result_draw_table(result->titleX - 88, RESULT_VIEW_REACT);
@@ -300,6 +326,7 @@ void mb_battle_players_slide_out(void)
     else if (timer < 124)
     {
         mb_result_draw_table(result->titleX - 88, RESULT_VIEW_REACT);
+
         if (!(timer & 1))
         {
             u8 i;
@@ -311,21 +338,26 @@ void mb_battle_players_slide_out(void)
 
                 if (i == 13 || i == 14)
                     continue;
+
                 part = gMb.bgPalette[0x60 + i] & 0x1F;
                 if (part)
                     part--;
                 darker = part;
+
                 part = gMb.bgPalette[0x60 + i] >> 5 & 0x1F;
                 if (part)
                     part--;
                 darker |= part << 5;
+
                 part = gMb.bgPalette[0x60 + i] >> 10 & 0x1F;
                 if (part)
                     part--;
                 gMb.bgPalette[0x60 + i] = darker | part << 10;
             }
+
             gMb.palRequest = PAL_REQUEST_BG;
         }
+
         timer++;
         gMb.game->timer = timer;
     }
@@ -333,6 +365,7 @@ void mb_battle_players_slide_out(void)
     {
         gMb.game->timer = 0;
         gMb.phase++;
+
         gMb.dispcnt &= ~DISPCNT_BG0_ON;
         REG_DISPCNT = gMb.dispcnt;
         CpuFastFill(0, BG_TILES(0, 7), TILE_SIZE_4BPP);
@@ -340,6 +373,7 @@ void mb_battle_players_slide_out(void)
         gMb.game->wallTimer = -1; /* the first step makes it 0 */
         gMb.bgPalette[0] = 0;
         m4a_song_start_or_change(SONG_RESULT);
+
         gMb.scroll[1].x = 0;
         gMb.scroll[2].x = 0x100;
         result->titleX = 0x100 + 88;
@@ -353,16 +387,19 @@ void mb_battle_total_slide_in(void)
     u16 timer = gMb.game->timer;
 
     mb_battle_anim_wall();
+
     if (timer < 124)
     {
         mb_draw_total_title(188 - result->titleX, 8);
         mb_result_draw_table(result->titleX - 88, RESULT_VIEW_TOTAL_SLIDE);
+
         if (timer >= 60)
         {
             gMb.scroll[1].x += 4;
             gMb.scroll[2].x -= 4;
             result->titleX -= 4;
         }
+
         timer++;
         gMb.game->timer = timer;
     }
@@ -370,6 +407,7 @@ void mb_battle_total_slide_in(void)
     {
         mb_result_draw_table(0, RESULT_VIEW_TOTAL_SLIDE);
         mb_draw_total_title(100, 8);
+
         m4a_song_start(SONG_NOTICE);
         gMb.game->timer = 0;
         gMb.phase++;
@@ -384,6 +422,7 @@ void mb_battle_total_count(void)
     u16 timer = gMb.game->timer;
 
     mb_draw_total_title(100, 8);
+
     if (timer < 60)
         mb_result_draw_table(0, RESULT_VIEW_TOTAL);
     else if (timer < 68)
@@ -392,9 +431,11 @@ void mb_battle_total_count(void)
         mb_result_draw_table(0, RESULT_VIEW_SMALL_DOT);
     else
         mb_result_draw_table(0, RESULT_VIEW_BIG_DOT);
+
     mb_battle_anim_wall();
     if (timer == 60)
         mb_result_count_win();
+
     if (timer < 84)
     {
         timer++;
@@ -417,6 +458,7 @@ void mb_battle_champion_check(void)
     mb_draw_total_title(100, 8);
     mb_result_draw_table(0, RESULT_VIEW_NEW_TOTAL);
     mb_battle_anim_wall();
+
     if (timer < 60)
     {
         timer++;
@@ -434,6 +476,7 @@ void mb_battle_champion_check(void)
             if (most < gMb.game->wins[i])
                 most = gMb.game->wins[i];
         }
+
         if (most < BATTLE_WINS_MAX)
             gMb.phase++;
         else
@@ -448,6 +491,7 @@ static inline u16 pressed_by_anybody(void)
 
     for (i = 0; i <= gMb.game->playerMax; i++)
         keys |= gMb.playerKeys[i][KEYS_PRESSED];
+
     return keys;
 }
 
@@ -459,6 +503,7 @@ static inline void close_result(struct MbBattleResult *result)
     mb_heap_free(&gMb.heap, result);
     gMb.game->result = NULL;
     gMb.bldcnt = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_DARKEN;
+
     gMb.phase = BATTLE_NEXT_ROUND;
 }
 
@@ -470,6 +515,7 @@ void mb_battle_press_start(void)
     mb_draw_total_title(100, 8);
     mb_result_draw_table(0, RESULT_VIEW_LOCAL_BLINK);
     mb_battle_anim_wall();
+
     if (gMb.frameCounter & 0x10)
         mb_result_draw_press_start(76);
     if (pressed_by_anybody() & (A_BUTTON | START_BUTTON))
@@ -483,10 +529,12 @@ void mb_battle_champion(void)
     mb_draw_total_title(100, 8);
     mb_result_draw_table(0, RESULT_VIEW_NEW_TOTAL);
     mb_battle_anim_wall();
+
     if (result->winner == gMb.game->localPlayer)
         m4a_song_start(SONG_CHAMPION);
     else
         m4a_song_start(SONG_ROUND_LOST);
+
     gMb.game->timer = 0;
     gMb.phase++;
 }
@@ -500,14 +548,17 @@ void mb_battle_try_again(void)
     mb_draw_total_title(100, 8);
     mb_result_draw_table(0, RESULT_VIEW_CHAMPION);
     mb_battle_anim_wall();
+
     if (gMb.frameCounter & 8)
         mb_result_draw_try_again(84);
+
     if (timer < 240)
     {
         timer++;
         gMb.game->timer = timer;
         return;
     }
+
     if (pressed_by_anybody() & (A_BUTTON | START_BUTTON))
         close_result(result);
 }

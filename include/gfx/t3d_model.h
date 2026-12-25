@@ -20,7 +20,7 @@ struct T3dFace
 {
     u32 flags;
     u16 idx[3]; /* its vertices */
-    u16 extra; /* the fourth number of its data; nothing reads it */
+    u16 extra;  /* the fourth number of its data; nothing reads it */
     s32 depth;
     struct Vector normal;
 };
@@ -29,13 +29,15 @@ struct T3dFace
 struct T3dNode
 {
     struct T3dNode *parent;
-    struct T3dNode *next; /* sibling */
+    struct T3dNode *next;  /* sibling */
     struct T3dNode *child; /* the first one */
+
     struct Vector scale;
     struct Vector rot;
     struct Vector pos;
     struct Mat4 local;
     struct Mat4 world;
+
     s32 vertexCount;
     struct T3dVertex *vertices;
     s32 faceCount;
@@ -71,11 +73,13 @@ void t3d_node_free(struct T3dNode *node, u32 flags);
 void t3d_load_nodes(struct T3dNode *node, s32 vertexCount, const u32 *vertices, s32 faceCount,
                     const u16 *const *faces);
 void t3d_node_update(struct T3dNode *node, struct Mat4 *parent);
+
 struct T3dModel *t3d_model_new(struct T3dModel *model);
 void t3d_model_free(struct T3dModel *model, u32 flags);
 void t3d_model_update(struct T3dModel *model);
 void t3d_model_walk(struct T3dModel *model);
 void t3d_model_add_node(struct T3dModel *model, struct T3dNode *node);
+
 void t3d_light_free(void);
 void t3d_light_destroy(struct T3dLight *light, u32 flags);
 struct T3dLight *t3d_light_init(struct T3dLight *light);

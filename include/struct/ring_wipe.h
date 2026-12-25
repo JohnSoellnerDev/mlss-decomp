@@ -8,9 +8,9 @@
  * step by step (ring_wipe_start, ring_wipe_step). */
 struct RingWipe
 {
-    u16 *map; /* 32x20 tiles */
+    u16 *map;  /* 32x20 tiles */
     u8 *tiles; /* one for each ring */
-    u16 step; /* the ring that starts next */
+    u16 step;  /* the ring that starts next */
     u8 active;
     u8 mode; /* the wipe in gRingWipes */
 };

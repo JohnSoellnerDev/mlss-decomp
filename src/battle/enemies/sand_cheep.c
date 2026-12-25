@@ -35,8 +35,10 @@ enum SandFishAction
     SAND_FISH_DIVES = 3, /* and comes up again */
     SAND_FISH_SWIMS_TO_HERO = 4,
     SAND_FISH_SINKS = 5,
+
     SAND_CHEEP_COMES_UP = 6,
     SAND_CHEEP_SWIMS_OFF = 7,
+
     SHARKBONE_COMES_OUT = 8, /* of the sand, and opens its jaws */
     SHARKBONE_HOLDS_JAWS_OPEN = 10,
     SHARKBONE_SNAPS = 11,
@@ -84,6 +86,7 @@ void sand_fish_approach(struct Actor *obj)
             play_sound(SE_GROUND_WAVE, -1);
         else
             play_sound(SE_GROUND_WAVE, -1);
+
         obj->state = sand_fish_arrive;
     }
 }
@@ -103,6 +106,7 @@ void sand_fish_emerge(struct Actor *obj)
         {
             effect_spawn_at(EFFECT_SAND_SPRAY, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY) + 2,
                             TO_PIXELS(obj->baseZ), obj);
+
             child = actor_spawn(obj->part, SPRITE_SAND_CHEEP_LEAPS, BASE_PX(obj), obj->sprite->oam.flipX, 1);
             obj->child = child;
             obj_child_flags(obj, child, 1);
@@ -111,6 +115,7 @@ void sand_fish_emerge(struct Actor *obj)
             child->drawGroup = obj->drawGroup;
             child->posZ = obj->posZ + PIXELS(8);
             child->baseZ = child->posZ;
+
             /* fly 64 px to the left, starting from its whole-pixel position */
             child->targetX = child->baseX - PIXELS(64);
             child->targetY = child->baseY;
@@ -119,13 +124,16 @@ void sand_fish_emerge(struct Actor *obj)
             deltaX = child->targetX - PIXELS(child->u.dx);
             deltaY = child->targetY - PIXELS(child->dy);
             frames = SQRT(deltaX * deltaX + deltaY * deltaY) / 307;
+
             /* height = PIXELS(48) - curve * (t - frames / 2)^2 (sand_cheep_leap_fly) */
             curve = PIXELS(48) / ((frames / 2) * (frames / 2));
             SET_ARC(child, curve, frames, deltaX, deltaY);
             child->timer = 0;
             child->state = sand_cheep_leap_fly;
+
             /* spin speed: a quarter turn over the flight */
             child->targetZ = FULL_SPIN / 4 / frames;
+
             /* hide off the map until the child has landed */
             obj->targetX = obj->posX - PIXELS(64);
             obj->targetY = obj->posY;
@@ -133,6 +141,7 @@ void sand_fish_emerge(struct Actor *obj)
             obj->baseX = PIXELS(256);
             obj->posY = PIXELS(256);
             obj->baseY = PIXELS(256);
+
             obj->state = sand_cheep_leap_land;
             play_sound(SE_ENEMY_SPIT, -1);
         }
@@ -165,11 +174,13 @@ s32 sand_cheep_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
 
     if (status != 0)
         return status;
+
     bro_attack_hit(partner, obj, TO_PIXELS(obj->posX), TO_PIXELS(obj->posZ),
                    HIT_BY(partner) | HIT_HAMMER | HIT_COUNTER);
     PLAY(obj, SAND_CHEEP_LEAP_IS_HIT);
     obj->targetX = 30; /* frames */
     obj->state = sand_cheep_hit_wait;
+
     return CONTACT_PARRIED;
 }
 
@@ -192,6 +203,7 @@ void sand_cheep_leap_land(struct Actor *obj)
         effect_spawn_at(EFFECT_SAND_SPRAY, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY) + 2,
                         TO_PIXELS(obj->baseZ), obj);
         PLAY(obj, SAND_CHEEP_COMES_UP);
+
         obj->state = sand_cheep_leap_sink;
     }
 }
@@ -229,6 +241,7 @@ void sand_cheep_hit_wait(struct Actor *obj)
         sub->onEnd = actor_end_attack;
         sub->attack = obj->attack;
         obj->attack = NULL;
+
         if (sub->part->hp != 0)
         {
             PLAY(obj, SAND_CHEEP_LEAPS);
@@ -250,6 +263,7 @@ void sharkbone_bite_snap(struct Actor *obj)
         actor_spawn_hitbox(obj, HITBOX_SHARKBONE_SNAPS);
         obj->handlers[CONTACT_JUMP] = sharkbone_hit_by_jump;
         play_sound(SE_ENEMY_STRIKE, -1);
+
         obj->state = sharkbone_bite_hold;
     }
 }
@@ -281,6 +295,7 @@ s32 sharkbone_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 face)
         obj->state = sharkbone_hit_wait;
         obj->targetX = 16; /* frames */
     }
+
     return result;
 }
 
@@ -292,6 +307,7 @@ void sharkbone_bite_hold(struct Actor *obj)
         actor_spawn_hitbox(obj, HITBOX_SHARKBONE_JAWS);
         obj->handlers[CONTACT_JUMP] = sharkbone_hit_by_jump;
         obj->timer = 3;
+
         obj->state = sharkbone_bite_close;
     }
 }

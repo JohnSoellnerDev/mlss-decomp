@@ -18,17 +18,20 @@ void turn_regen_apply(struct TaskNode *owner);
 void turn_poison_check(struct TaskNode *owner);
 void turn_count_statuses(struct TaskNode *owner);
 void turn_act(struct TaskNode *owner);
+
 void ko_react_start(struct TaskNode *owner);
 void ko_pick_up_start(struct TaskNode *owner);
 void ko_pick_up_end(struct TaskNode *obj);
 void ko_put_down_start(struct TaskNode *owner);
 void ko_put_down_jump(struct TaskNode *owner);
 void ko_put_down_land(struct TaskNode *obj);
+
 void turn_build_commands(struct TaskNode *obj);
 void turn_bros_step_forward(struct TaskNode *owner);
 void turn_bros_stand(struct TaskNode *owner);
 void turn_show_commands(struct TaskNode *owner);
 void turn_choose_command(struct TaskNode *owner);
+
 void turn_aim_solo_attack(void);
 void turn_choose_solo_attack(struct TaskNode *owner);
 void turn_choose_bros_attack(struct TaskNode *owner);

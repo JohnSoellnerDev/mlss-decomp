@@ -31,6 +31,7 @@ bool battle_script_run_thread(struct BattleScript *script, struct BattleThread *
 
     if (SCRIPT_THREAD_IDLE(&node->thread))
         return false;
+
     while (!battle_script_next_command(script, node))
     {
         script_fetch_command(&node->thread, args, gGameVars, script->state->vars, &script->state->localFlags,
@@ -38,6 +39,7 @@ bool battle_script_run_thread(struct BattleScript *script, struct BattleThread *
         if (battle_script_run_command(script, node, args) == 0)
             return true;
     }
+
     return true;
 }
 
@@ -83,6 +85,7 @@ void battle_script_check_level(struct BattleScript *script, struct BattleThread 
             }
         }
     }
+
     if (canClear)
         node->thread.flags &= ~BATTLE_SCRIPT_WAIT_LEVEL;
 }
@@ -216,15 +219,18 @@ bool battle_emote_countdown(struct Emotes *table, u8 idx)
         return false;
     if (entry->lifetime == 0)
         return true;
+
     left = --entry->lifetime;
     if (left != 0)
         return true;
+
     {
         struct Emote *entry = &table->entries[idx];
 
         sprite_hide(entry->sprite);
         entry->inUse = left;
     }
+
     return false;
 }
 

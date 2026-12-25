@@ -54,18 +54,22 @@ void laser_snifit_beam_shoot(struct Actor *obj)
         PLAY(obj, LASER_SNIFIT_SHOOTS);
         effect_spawn_at(EFFECT_LASER_SNIFIT_SHOOTS, BASE_PX(obj), obj);
         obj->state = laser_snifit_beam_end;
+
         front = actor_spawn(obj->part, SPRITE_LASER_FRONT, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY) + 1,
                             TO_PIXELS(obj->baseZ) + obj->work.laser.height, obj->sprite->oam.flipX, 1);
         obj->child = front;
         obj_child_flags(obj, front, 2);
+
         front->state = laser_beam_grow;
         SEND_SHOT(front, obj);
         front->u.dx = FIXED(1);
         front->timer = 0;
         pass_work(front, obj);
+
         front->drawGroup = obj->drawGroup;
         front->sprite->scaleX = FIXED(0.0625);
         front->sprite->scaleY = FIXED(0.0625);
+
         back = actor_spawn(obj->part, SPRITE_LASER_BACK, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY) - 1,
                            TO_PIXELS(obj->baseZ) + obj->work.laser.height, obj->sprite->oam.flipX, 1);
         front->child = back;
@@ -78,6 +82,7 @@ void laser_snifit_beam_shoot(struct Actor *obj)
         back->drawGroup = obj->drawGroup;
         back->sprite->scaleX = FIXED(0.0625);
         back->sprite->scaleY = FIXED(0.0625);
+
         play_sound(SE_LASER_SNIFIT_SHOOTS, -1);
     }
 }
@@ -92,6 +97,7 @@ void laser_beam_grow(struct Actor *obj)
     {
         obj->sprite->scaleX += FIXED(0.05);
         obj->sprite->scaleY += FIXED(0.05);
+
         obj->posX = obj->baseX - 128;
         screenX = TO_PIXELS(obj->posX);
         screenY = TO_PIXELS(obj->posY);
@@ -103,6 +109,7 @@ void laser_beam_grow(struct Actor *obj)
         obj->sprite->scaleX = LASER_FULL_SIZE;
         obj->sprite->scaleY = LASER_FULL_SIZE;
     }
+
     if (obj->part->body.timer == 0)
     {
         obj->sprite->scaleX = LASER_FULL_SIZE;

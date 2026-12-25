@@ -7,13 +7,14 @@
 struct MbStageTitle
 {
     /* 0 */ u8 unused0; /* only cleared */
-    /* 1 */ u8 ones; /* the number of the level in decimal digits */
+    /* 1 */ u8 ones;    /* the number of the level in decimal digits */
     /* 2 */ u8 tens;
     /* 3 */ u8 hundreds;
     /* 4 */ s32 signX; /* 24.8; comes from the right, stays for two seconds and leaves to the left */
+
     /* 8 */ s32 signEndX;
     /* C */ u8 signArrived;
-    /* D */ u8 signTimer; /* frames in the middle; SIGN_GONE */
+    /* D */ u8 signTimer;  /* frames in the middle; SIGN_GONE */
     /* E */ u8 colorTimer; /* the lamps of the sign blink */
     /* F */ u8 color;
 };

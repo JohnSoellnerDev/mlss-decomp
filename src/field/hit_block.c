@@ -21,11 +21,11 @@
 extern const u16 gSpriteSelectAnimTable[];
 
 #define LOOK_SPRITE(look) gSpriteSelectAnimTable[(look) * 2]
-#define LOOK_ANIM(look) gSpriteSelectAnimTable[(look) * 2 + 1]
+#define LOOK_ANIM(look)   gSpriteSelectAnimTable[(look) * 2 + 1]
 
 /* The sprite all blocks share, and its animation of a used up block */
 #define SPRITE_BLOCKS 0x8000
-#define ANIM_USED_UP 3
+#define ANIM_USED_UP  3
 
 /* How long there is for each of the hits a block takes, in frames */
 #define FRAMES_PER_HIT 17
@@ -51,16 +51,19 @@ static inline void block_reset_hits(struct FieldObj *block)
 struct FieldObj *block_init(struct FieldObj *block, u32 def, u32 index)
 {
     obj_init(block, def, index);
+
     block->klass = &gBlockClass;
     block->u.block.hittable = 1;
     block->u.block.look = 0;
     block->u.block.unusedFlag = 0;
     block->u.block.fromMap = 0;
     block->u.block.drop = DROP_NOTHING;
+
     block_reset_hits(block);
     block->u.block.blockId = -1;
     block->u.block.mapDef = NULL;
     block->u.block.pendingSprite = NULL;
+
     return block;
 }
 
@@ -91,6 +94,7 @@ struct FieldObj *block_init_from_map(struct FieldObj *block, struct BlockDef *de
     block->hasShadow = 1;
     block->trigger = TRIGGER_TOUCH;
     block->turnsToBro = 0;
+
     block->solidToBros = 1;
     block->stoppedByBros = 1;
     block->touchable = 1;
@@ -98,10 +102,12 @@ struct FieldObj *block_init_from_map(struct FieldObj *block, struct BlockDef *de
     block->solidToObjs = 0;
     block->stoppedByTiles = 0;
     block->autoPriority = 1;
+
     block->airborne = 0;
     block->followsFloor = 0;
     block->shadowKind = SHADOW_SMALL_FIXED;
     block->activeOffscreen = 1;
+
     block->type = FIELD_OBJ_BLOCK;
     block->standable = 0;
     block->spriteKindIndex = 0;
@@ -125,6 +131,7 @@ struct FieldObj *block_init_from_map(struct FieldObj *block, struct BlockDef *de
     {
         block->u.block.hittable = 0;
     }
+
     block->u.block.unusedFlag = 0;
     block->u.block.fromMap = 1;
     block->u.block.drop = DROP_NOTHING;
@@ -132,6 +139,7 @@ struct FieldObj *block_init_from_map(struct FieldObj *block, struct BlockDef *de
     block->u.block.blockId = blockId;
     block->u.block.mapDef = def;
     block->u.block.pendingSprite = NULL;
+
     return block;
 }
 
@@ -149,16 +157,19 @@ void block_create_sprites(struct FieldObj *block, const u16 *spriteIds, const u1
         obj_build_sprite(block, spriteIds, animIds, codes);
         if (block->spriteKind == SPRITE_BLOCKS)
             return;
+
         block->u.block.pendingSprite = sprite_new(0, SPRITE_BLOCKS, 0, -1, -1, -1, -1);
         sprite_set_anim(block->u.block.pendingSprite, ANIM_USED_UP, -1, NULL, 0);
         if (block->u.block.hittable)
             return;
+
         COPY_SPRITE_ORDER(block->u.block.pendingSprite, block->sprite);
         usedUp = block->u.block.pendingSprite;
         block->u.block.pendingSprite = block->sprite;
         block->sprite = usedUp;
         return;
     }
+
     if (block->u.block.hittable)
     {
         spriteId = LOOK_SPRITE(block->u.block.look);
@@ -169,10 +180,12 @@ void block_create_sprites(struct FieldObj *block, const u16 *spriteIds, const u1
         spriteId = SPRITE_BLOCKS;
         anim = ANIM_USED_UP;
     }
+
     sprite = sprite_new(2, spriteId, 0, -1, -1, -1, -1);
     block->dirMode = 0;
     block->allDirsDrawn = 0;
     sprite_set_anim(sprite, anim, -1, NULL, 0);
+
     /* as many tiles as its largest picture has */
     if (sprite->tileJob != NULL)
     {
@@ -181,6 +194,7 @@ void block_create_sprites(struct FieldObj *block, const u16 *spriteIds, const u1
         if (tileCount > sprite->gfx.tileCount)
             sprite->gfx.tileCount = tileCount;
     }
+
     if (block->spriteSave.valid)
     {
         sprite->priority.prio0 = block->spriteSave.prio0;
@@ -191,6 +205,7 @@ void block_create_sprites(struct FieldObj *block, const u16 *spriteIds, const u1
         sprite->priority.prio1 = 1;
         sprite->priority.prio0 = 1;
     }
+
     block->sprite = sprite;
     block->spriteSave.valid = 0;
     obj_load_boxes(block);
@@ -204,6 +219,7 @@ void block_save_sprite(struct FieldObj *block)
         SAVE_SPRITE(block->spriteSave, block->u.block.pendingSprite)
         return;
     }
+
     obj_save_sprite(block);
 }
 
@@ -219,6 +235,7 @@ bool block_roll_drop(struct FieldObj *block, u32 broIndex)
     drop = drop_roll((def->drops[1] << 8) | def->drops[0], def->kind, broIndex);
     count = DROP_COUNT(drop);
     kind = DROP_KIND(drop);
+
     block->u.block.drop = kind;
     if (drop & DROP_GIVEN)
     {
@@ -241,6 +258,7 @@ bool block_roll_drop(struct FieldObj *block, u32 broIndex)
                 block->u.block.hitsLeft = 0;
                 block->u.block.hitTimer = 0;
             }
+
             block->u.block.dropCount = 0;
         }
         else
@@ -249,9 +267,11 @@ bool block_roll_drop(struct FieldObj *block, u32 broIndex)
             block->u.block.hitsLeft = 0;
             block->u.block.hitTimer = 0;
         }
+
         SET_GAME_FLAG(FLAG_BLOCK_HIT(block->u.block.blockId), true);
         return true;
     }
+
     return false;
 }
 
@@ -263,7 +283,9 @@ void block_refill(struct FieldObj *block)
 
     if (block->u.block.hittable)
         return;
+
     block->u.block.hittable = 1;
+
     pending = &block->u.block.pendingSprite;
     if (*pending != NULL)
     {
@@ -274,6 +296,7 @@ void block_refill(struct FieldObj *block)
         shown = *pending;
         *pending = block->sprite;
         block->sprite = shown;
+
         if (block->visible)
             return;
         sprite_delist(shown);
@@ -295,8 +318,10 @@ void block_use_up(struct FieldObj *block)
 
     if (!block->u.block.hittable)
         return;
+
     block->u.block.hittable = 0;
     block->spriteOfsY = 0;
+
     pending = &block->u.block.pendingSprite;
     if (*pending != NULL)
     {
@@ -337,6 +362,7 @@ void block_step_anim(struct FieldObj *block, u32 frame)
                     block_use_up(block);
             }
         }
+
         if (block->u.block.hitTimer > 0)
             block->u.block.hitTimer--;
     }

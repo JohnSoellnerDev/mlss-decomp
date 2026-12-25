@@ -2,6 +2,7 @@
 /* Models made of a tree of nodes, each with a matrix of its own. */
 
 #include <string.h>
+
 #include "global.h"
 #include "gfx/t3d_model.h"
 #include "math/matrix.h"
@@ -73,16 +74,19 @@ struct T3dNode *t3d_node_init(struct T3dNode *node)
     vector_construct(&node->pos);
     mat4_construct(&node->local);
     mat4_construct(&node->world);
+
     node->parent = NULL;
     node->next = NULL;
     node->child = NULL;
     vector_clear(&node->scale);
     vector_clear(&node->rot);
     vector_clear(&node->pos);
+
     node->vertices = NULL;
     node->faces = NULL;
     node->vertexCount = 0;
     node->faceCount = 0;
+
     return node;
 }
 
@@ -95,11 +99,13 @@ void t3d_node_free(struct T3dNode *node, u32 flags)
         t3d_node_free(node->next, 3);
         node->next = NULL;
     }
+
     if (node->child != NULL)
     {
         t3d_node_free(node->child, 3);
         node->child = NULL;
     }
+
     if (node->vertices != NULL)
     {
         struct T3dVertex *vertex = node->vertices + NEW_ARRAY_COUNT(node->vertices);
@@ -110,9 +116,11 @@ void t3d_node_free(struct T3dNode *node, u32 flags)
             vector_destruct(&vertex->normal);
             vector_destruct(&vertex->pos);
         }
+
         heap_delete_array(NEW_ARRAY_BLOCK(node->vertices));
         node->vertices = NULL;
     }
+
     if (node->faces != NULL)
     {
         struct T3dFace *face = node->faces + NEW_ARRAY_COUNT(node->faces);
@@ -122,14 +130,17 @@ void t3d_node_free(struct T3dNode *node, u32 flags)
             face--;
             vector_destruct(&face->normal);
         }
+
         heap_delete_array(NEW_ARRAY_BLOCK(node->faces));
         node->faces = NULL;
     }
+
     mat4_destruct(&node->world);
     mat4_destruct(&node->local);
     vector_destruct(&node->pos);
     vector_destruct(&node->rot);
     vector_destruct(&node->scale);
+
     if (flags & 1)
         heap_delete(node);
 }
@@ -160,6 +171,7 @@ void t3d_load_nodes(struct T3dNode *node, s32 vertexCount, const u32 *vertices, 
 
     node->vertexCount = vertexCount;
     node->vertices = heap_alloc_block(1, vertexCount * sizeof(struct T3dVertex), gHeapTagT3dv);
+
     for (i = 0; i < node->vertexCount; i++)
     {
         node->vertices[i].pos.x = VERTEX_POS(vertices, i)->x;
@@ -168,8 +180,10 @@ void t3d_load_nodes(struct T3dNode *node, s32 vertexCount, const u32 *vertices, 
         vector_clear(&node->vertices[i].normal);
         node->vertices[i].faceCount = 0;
     }
+
     node->faceCount = faceCount;
     node->faces = heap_alloc_block(1, faceCount * sizeof(struct T3dFace), gHeapTagT3dp);
+
     for (i = 0; i < node->faceCount; i++)
     {
         u16 a;
@@ -180,12 +194,14 @@ void t3d_load_nodes(struct T3dNode *node, s32 vertexCount, const u32 *vertices, 
         a = node->faces[i].idx[0] = faces[i][0];
         b = node->faces[i].idx[1] = faces[i][1];
         c = node->faces[i].idx[2] = faces[i][2];
+
         abX = node->vertices[b].pos.x - node->vertices[a].pos.x;
         abY = node->vertices[b].pos.y - node->vertices[a].pos.y;
         abZ = node->vertices[b].pos.z - node->vertices[a].pos.z;
         bcX = node->vertices[c].pos.x - node->vertices[b].pos.x;
         bcY = node->vertices[c].pos.y - node->vertices[b].pos.y;
         bcZ = node->vertices[c].pos.z - node->vertices[b].pos.z;
+
         normalX = abY * bcZ - abZ * bcY;
         normalY = abZ * bcX - abX * bcZ;
         normalZ = abX * bcY - abY * bcX;
@@ -193,9 +209,11 @@ void t3d_load_nodes(struct T3dNode *node, s32 vertexCount, const u32 *vertices, 
         normalX /= length;
         normalY /= length;
         normalZ /= length;
+
         node->faces[i].normal.x = normalX;
         node->faces[i].normal.y = normalY;
         node->faces[i].normal.z = normalZ;
+
         node->vertices[a].normal.x += normalX;
         node->vertices[a].normal.y += normalY;
         node->vertices[a].normal.z += normalZ;
@@ -209,6 +227,7 @@ void t3d_load_nodes(struct T3dNode *node, s32 vertexCount, const u32 *vertices, 
         node->vertices[c].normal.z += normalZ;
         node->vertices[c].faceCount++;
     }
+
     for (i = 0; i < node->vertexCount; i++)
     {
         count = node->vertices[i].faceCount;
@@ -248,6 +267,7 @@ void t3d_node_update(struct T3dNode *node, struct Mat4 *parent)
     mat4_translate_by(local, &node->pos);
     mat4_mul(&temp.world, local, parent);
     mat4_copy_temp(&node->world, &temp.world);
+
     for (i = 0; i < node->vertexCount; i++)
     {
         s32 scale;
@@ -260,10 +280,12 @@ void t3d_node_update(struct T3dNode *node, struct Mat4 *parent)
         memcpy(&temp.v.moved, &temp.v.moved, sizeof temp.v.moved);
         vector_assign(&pos, &temp.v.moved);
         vector_destruct(&temp.v.moved);
+
         scale = DIV(400, pos.z);
         node->vertices[i].screenX = pos.x * scale + SCREEN_WIDTH / 2;
         node->vertices[i].screenY = SCREEN_HEIGHT / 2 - pos.y * scale;
     }
+
     for (i = 0; i < node->faceCount; i++)
     {
         u16 a = node->faces[i].idx[0];
@@ -271,18 +293,26 @@ void t3d_node_update(struct T3dNode *node, struct Mat4 *parent)
         u16 c = node->faces[i].idx[2];
 
         node->faces[i].flags = 0;
+
         if (node->vertices[a].pos.z < 0 || node->vertices[b].pos.z < 0 || node->vertices[c].pos.z < 0)
+        {
             node->faces[i].flags |= T3D_FACE_HIDDEN;
+        }
         else if ((node->vertices[a].screenX - node->vertices[b].screenX) *
                          (node->vertices[c].screenY - node->vertices[a].screenY) -
                      (node->vertices[a].screenY - node->vertices[b].screenY) *
                          (node->vertices[c].screenX - node->vertices[a].screenX) >
                  0)
+        {
             node->faces[i].flags |= T3D_FACE_HIDDEN;
+        }
         else
+        {
             node->faces[i].depth =
                 (node->vertices[a].pos.z + node->vertices[b].pos.z + node->vertices[c].pos.z) << 8;
+        }
     }
+
     if (node->next != NULL)
         t3d_node_update(node->next, &node->world); /* BUG: a sibling should start from `parent`, too */
     if (node->child != NULL)
@@ -309,14 +339,17 @@ struct T3dModel *t3d_model_new(struct T3dModel *model)
     vector_construct(&camera->vecs[3]);
     mat4_construct(&camera->matrix);
     model->camera = camera;
+
     light = heap_new(sizeof(struct T3dLight), 1, gHeapTagT3dl, 0);
     vector_construct(&light->vecs[0]);
     vector_construct(&light->vecs[1]);
     vector_construct(&light->vecs[2]);
     mat4_construct(&light->matrix);
     model->light = light;
+
     model->nodeCount = 0;
     model->root = NEW(t3d_node_init(heap_new(sizeof(struct T3dNode), 1, gHeapTagT3df, 0)));
+
     return model;
 }
 
@@ -336,6 +369,7 @@ void t3d_model_free(struct T3dModel *model, u32 flags)
         heap_delete(camera);
         model->camera = NULL;
     }
+
     light = model->light;
     if (light != NULL)
     {
@@ -346,12 +380,14 @@ void t3d_model_free(struct T3dModel *model, u32 flags)
         heap_delete(light);
         model->light = NULL;
     }
+
     if (model->root != NULL)
     {
         t3d_node_free(model->root, 3);
         model->nodeCount = 0;
         model->root = NULL;
     }
+
     mat4_destruct(&model->matrix);
     if (flags & 1)
         heap_delete(model);
@@ -407,10 +443,12 @@ void t3d_model_add_node(struct T3dModel *model, struct T3dNode *node)
         {
             while (last->next != NULL)
                 last = last->next;
+
             last->next = node;
             node->parent = last->parent;
         }
     }
+
     model->nodeCount++;
 }
 
@@ -425,8 +463,10 @@ void t3d_light_destroy(struct T3dLight *light, u32 flags)
     s32 i;
 
     mat4_destruct(&light->matrix);
+
     for (i = 2; i >= 0; i--)
         vector_destruct(&light->vecs[i]);
+
     if (flags & 1)
         heap_delete(light);
 }
@@ -438,6 +478,7 @@ struct T3dLight *t3d_light_init(struct T3dLight *light)
     vector_construct(&light->vecs[1]);
     vector_construct(&light->vecs[2]);
     mat4_construct(&light->matrix);
+
     return light;
 }
 
@@ -452,8 +493,10 @@ void t3d_camera_destroy(struct T3dCamera *camera, u32 flags)
     s32 i;
 
     mat4_destruct(&camera->matrix);
+
     for (i = 3; i >= 0; i--)
         vector_destruct(&camera->vecs[i]);
+
     if (flags & 1)
         heap_delete(camera);
 }
@@ -466,6 +509,7 @@ struct T3dCamera *t3d_camera_init(struct T3dCamera *camera)
     vector_construct(&camera->vecs[2]);
     vector_construct(&camera->vecs[3]);
     mat4_construct(&camera->matrix);
+
     return camera;
 }
 

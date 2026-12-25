@@ -18,6 +18,7 @@ void bro_select_button(struct Room *room, u32 idx, s32 count);
 void bros_stop(struct Room *room, u8 stopLead, u8 stopFollower);
 void bro_press_button(struct Room *room, struct FieldObj *sub);
 void bro_step_action(struct Room *room, struct FieldObj *sub);
+
 void bro_end_barrel(struct Room *room, struct FieldObj *sub);
 void front_bro_check_button(struct Room *room, u32 animFlag);
 void back_bro_check_button(struct Room *room, u32 active);
@@ -25,6 +26,7 @@ void bros_approach(struct Room *room);
 void bros_start_tool_technique(struct Room *room);
 bool bro_is_stuck(struct Room *room, struct FieldObj *sub);
 void bro_update_button(struct Room *room, struct FieldObj *bro, u32 list, u32 switchable);
+
 void bros_line_up(struct Room *room, u32 backLeads);
 void bros_extend_trail(struct Room *room);
 void bros_join(struct Room *room, u32 atOnce);
@@ -37,6 +39,7 @@ bool bro_check_exit(struct Room *room, struct FieldObj *bro, u8 engage, u8 groun
 
 /* The same with a constant useDir (struct/stack_arg.h) */
 #define BRO_CHECK_EXIT ((bool (*)(struct Room *, struct FieldObj *, u8, u8, BoolSlotArg))bro_check_exit)
+
 void bros_enter_room(struct Room *room);
 void bros_step_entering(struct Room *room);
 void bros_check_on_map(struct Room *room);

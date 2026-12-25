@@ -43,10 +43,12 @@ void tile_window_clear_rect(struct TileWindow *win, u32 map, u32 x, u32 y, s32 w
 void tile_window_copy_rect(struct TileWindow *win, u32 map, u32 x, u32 y, s32 w, s32 h, u16 *src, u32 add);
 void tile_window_fill_rows(struct TileWindow *win, u32 map, u16 *src, u32 rows, u32 value);
 void tile_slot_queue_tiles(struct TileWindow *win, u8 idx, void *tiles, u32 firstTile, u32 tileCount);
+
 void tile_slot_set_tiles(struct TileWindow *win, u8 slotIdx, u8 *src, u8 palette);
 void tile_slot_fill(struct TileWindow *win, u8 idx, u32 colors);
 void tile_slot_draw_number(struct TileWindow *win, u8 idx, u32 x, u32 y, u32 value, u8 palette, u32 align);
 void tile_slot_draw_text(struct TileWindow *win, u8 slotIdx, u32 x, u32 y, u8 *text, u8 color);
+
 void tile_slot_release(struct TileWindow *win, u8 idx);
 void tile_window_flush(struct TileWindow *win);
 void tile_window_free_blocks(struct TileWindow *win);

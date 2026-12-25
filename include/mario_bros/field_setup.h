@@ -7,7 +7,8 @@ struct MbSceneRecord;
 
 extern const u16 gMeterPlaces[4]; /* of the coins of every player, as index into the tilemap of BG0 */
 
-/* The picture behind the field of a battle for every MbFieldStyle: which blocks, and the tiles of the blocks */
+/* The picture behind the field of a battle for every MbFieldStyle: which blocks, and the tiles of the
+ * blocks */
 extern const u8 gBackPipesLayout[8 * 8];
 extern const u16 gBackPipesBlocks[4][4][4];
 extern const u8 gBackLavaLayout[8 * 8];

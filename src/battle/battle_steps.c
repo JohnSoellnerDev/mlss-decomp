@@ -138,6 +138,7 @@ void reward_add_drop(const struct PartTemplate *template, s32 bonus, s32 sure)
 
     if (template == NULL)
         return;
+
     if (sure == 0)
     {
         if (template->dropWeight1 + bonus <= rand_below(31, mt19937_next()))
@@ -148,6 +149,7 @@ void reward_add_drop(const struct PartTemplate *template, s32 bonus, s32 sure)
     {
         item = template->dropItem0;
     }
+
     if (item != 0)
         reward_add(item, 1);
 }
@@ -218,6 +220,7 @@ void bonus_roulette_slow_down(struct TaskNode *owner)
     u32 cycle = bonus_roulette_draw(owner, owner->y * 3);
 
     owner->timer = cycle;
+
     if ((cycle & 0x7FF) == 0)
     {
         if (owner->y++ > 7)
@@ -302,8 +305,10 @@ void battle_end_fled(struct TaskNode *owner)
     s32 i;
 
     gWorld->params->result = BATTLE_FLED;
+
     for (i = 0; i < 8; i++)
         gWorld->slots[i]->turns.frontCached = 0;
+
     owner->fn = battle_fled_start;
     battle_raise_events_and_pause(BATTLE_EVENT_FLED);
     load_flee_sprites();
@@ -339,6 +344,7 @@ void turn_wait_enemy_script(struct TaskNode *owner)
             for (i = 0; i < 2; i++)
                 hp_panel_set_mode(i, HP_PANEL_HP_AND_BP);
         }
+
         owner->fn = turn_end;
     }
 }
@@ -400,6 +406,7 @@ void target_marks_hide(struct TaskNode *owner)
 
     while (node != NULL)
         node = sprite_node_release(node);
+
     hidden_sprite_release((*marks)->sprite);
     (*marks)->sprite = NULL;
     *marks = NULL;
@@ -528,6 +535,7 @@ void turn_regen_load(struct TaskNode *owner)
     {
         effectIndex = 0;
     }
+
     owner->index = effectIndex;
     owner->fn = turn_regen_effect;
     load_effect_sprites(gItemEffects[(u16)owner->index]);
@@ -545,6 +553,7 @@ void level_up_darken(struct TaskNode *owner)
         cand = other_active_hero(target);
         if (cand != NULL)
             battle_fade_start(PALETTE_FADE_OUT, RGB_BLACK, 32, 0, cand->body.sprite->palMask);
+
         owner->timer = 12;
         owner->fn = level_up_hold_dark;
     }
@@ -558,6 +567,7 @@ void bonus_show_points(struct TaskNode *owner)
     s32 right_x = number_right_edge(number, 184);
 
     draw_big_digits_mario(number, right_x, row_y, 0);
+
     if (++owner->timer > 9)
     {
         task_list_add(&gWorld->lateTasks, bonus_cursor_slide_out);
@@ -588,6 +598,7 @@ void bonus_cursor_slide_out(struct TaskNode *owner)
     screenX = TO_PIXELS(lakitu->posX);
     screenY = 0;
     screenZ = 0;
+
     battle_map_world_to_screen(gWorld->battleMap, &screenX, &screenY, &screenZ, 0);
     if (screenX > 259)
     {

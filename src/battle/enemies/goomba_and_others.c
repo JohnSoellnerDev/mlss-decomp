@@ -124,6 +124,7 @@ void attack_ram_return(struct Actor *obj)
     struct ActorPart *part = obj->part;
 
     apply_velocity(obj);
+
     if (!part_came_closer(part))
     {
         obj->posX = part->homeX;
@@ -143,6 +144,7 @@ void goomba_charge_run(struct Actor *obj)
     PLAY_LOOP(obj, GOOMBA_CHARGES);
     sound_stop_song(SE_ENEMY_RUN);
     play_sound(SE_ENEMY_STRIKE, -1);
+
     obj->state = goomba_charge_back_off;
 }
 
@@ -175,9 +177,11 @@ void bill_blaster_fire_shoot(struct Actor *obj)
     child->timer = 0;
     pass_work(child, obj);
     child->drawGroup = -1;
+
     effect_spawn_at(EFFECT_BILL_BLASTER_FIRES, BASE_PX(obj), obj);
     PLAY(obj, BILL_BLASTER_FIRES);
     obj->attack = NULL;
+
     obj->state = bill_blaster_fire_end;
 }
 
@@ -189,6 +193,7 @@ void beanie_rush_run(struct Actor *obj)
     MOVE_TO(obj, target->part->homeX, target->part->homeY, obj->baseZ, PIXELS(obj->work.args.speed));
     obj->timer = 16;
     PLAY_LOOP(obj, BEANIE_RUNS);
+
     obj->state = beanie_rush_back_off;
 }
 
@@ -200,6 +205,7 @@ void beanie_rush_back_off(struct Actor *obj)
         contact_list_remove(obj);
         MOVE_TO(obj, obj->baseX + PIXELS(40), obj->baseY, obj->baseZ, FIXED(4));
         PLAY_LOOP(obj, BEANIE_WALKS);
+
         obj->state = enemy_go_home_when_there;
     }
 }
@@ -218,10 +224,12 @@ void beanie_feint_hop_back(struct Actor *obj)
         obj->motionSpeed = 0;
         obj->motionStart = obj->work.args.x;
         start_motion(obj);
+
         obj->dh = PIXELS(3);
         PLAY(obj, BEANIE_SOMERSAULTS);
         sound_stop_song(SE_ENEMY_RUN);
         play_sound(SE_ENEMY_HOP, -1);
+
         obj->state = beanie_feint_run;
     }
 }
@@ -235,6 +243,7 @@ void beanie_feint_run(struct Actor *obj)
     obj->posZ += obj->dh;
     if (obj->posZ < part->homeZ)
         obj->posZ = part->homeZ;
+
     if (obj->motionLeft == 0)
     {
         struct Actor *target = obj->target;
@@ -245,11 +254,13 @@ void beanie_feint_run(struct Actor *obj)
         obj->targetY = target->part->homeY;
         obj->targetZ = obj->baseZ;
         obj->flags.absTarget = 1;
+
         obj->motionSpeed = PIXELS(obj->work.args.speed);
         obj->motionStart = 0;
         start_motion(obj);
         PLAY(obj, BEANIE_RUNS);
         play_sound(SE_ENEMY_RUN, -1);
+
         obj->state = beanie_feint_back_off;
     }
 }
@@ -262,6 +273,7 @@ void beanie_feint_back_off(struct Actor *obj)
         sound_stop_song(SE_ENEMY_RUN);
         MOVE_TO(obj, obj->baseX + PIXELS(56), obj->baseY, obj->baseZ, FIXED(4));
         PLAY_LOOP(obj, BEANIE_WALKS);
+
         obj->state = enemy_go_home_when_there;
     }
 }
@@ -306,6 +318,7 @@ void dry_bones_throw_release(struct Actor *obj)
         pass_work(child, obj);
         child->target = obj->target;
         THROW_AND_RETURN(child, obj->work.toss.speed);
+
         play_sound(SE_THROW_RELEASE, -1);
         PLAY(obj, DRY_BONES_HEADLESS);
         obj->attack = NULL;
@@ -333,6 +346,7 @@ s32 dry_bones_head_hit_by_jump(struct Actor *obj, struct Actor *other, s32 face)
         dry_bones_head_knocked_back(obj);
         obj->timer = 8;
     }
+
     return contact;
 }
 
@@ -348,6 +362,7 @@ s32 dry_bones_head_hit_by_hammer(struct Actor *obj, struct Actor *other, s32 fac
         dry_bones_head_knocked_back(obj);
         obj->timer = 8;
     }
+
     return contact;
 }
 
@@ -380,6 +395,7 @@ void rex_charge_run(struct Actor *obj)
     obj->handlers[CONTACT_JUMP] = rex_hit_by_jump;
     obj->handlers[CONTACT_HAMMER] = rex_hit_by_hammer;
     PLAY_LOOP(obj, REX_CHARGES);
+
     obj->state = rex_charge_back_off;
 }
 
@@ -391,6 +407,7 @@ void rex_charge_back_off(struct Actor *obj)
         contact_list_remove(obj);
         MOVE_TO(obj, obj->baseX + PIXELS(52), obj->baseY, obj->baseZ, FIXED(4));
         PLAY_LOOP(obj, REX_WALKS);
+
         obj->state = enemy_go_home_when_there;
     }
 }
@@ -408,11 +425,13 @@ void fighter_fly_hop_approach_fly(struct Actor *obj)
         PLAY(obj, FIGHTER_FLY_WAITS);
         obj->timer = 32;
         obj->stayHops = 0;
+
         obj->state = fighter_fly_hop_halfway;
     }
 }
 
-/* Hops in place while stayHops is below 0 (which it never is: it starts at 0), then half the way to the hero. */
+/* Hops in place while stayHops is below 0 (which it never is: it starts at 0), then half the way to the
+ * hero. */
 void fighter_fly_hop_halfway(struct Actor *obj)
 {
     if (--obj->timer <= 0)
@@ -439,6 +458,7 @@ void fighter_fly_hop_halfway(struct Actor *obj)
                                         obj->targetY - obj->baseY, obj->targetZ - obj->baseZ, PIXELS(4),
                                         FIXED(2), FIXED(1), NULL);
             play_sound(SE_ENEMY_FLAP, -1);
+
             obj->state = fighter_fly_hop_halfway_fly;
         }
     }
@@ -481,6 +501,7 @@ void fighter_fly_hop_at_hero(struct Actor *obj)
                                     obj->targetY - obj->baseY, obj->targetZ - obj->baseZ, PIXELS(4), FIXED(2),
                                     FIXED(1), NULL);
         play_sound(SE_ENEMY_FLAP, -1);
+
         obj->state = fighter_fly_hop_at_hero_fly;
     }
 }
@@ -509,6 +530,7 @@ void fighter_fly_hop_in_place(struct Actor *obj)
         obj->posZ = obj->targetZ;
         obj->stayHops++;
         obj->timer = 8;
+
         obj->state = fighter_fly_hop_halfway;
     }
 }
@@ -551,6 +573,7 @@ void dry_bones_head_return(struct Actor *obj)
 {
     obj->dh += (obj->dy - obj->baseZ) / 8;
     obj->posZ += obj->dh;
+
     if (obj->motionLeft == 0)
     {
         DRY_BONES_CATCH_HEAD(obj, DRY_BONES_CATCHES_HEAD, dry_bones_throw_end);
@@ -616,6 +639,7 @@ s32 bullet_bill_hit_by_hammer(struct Actor *obj, struct Actor *other, s32 face)
         obj->dh = 0;
         PLAY(obj, BULLET_BILL_IS_HIT);
     }
+
     return contact;
 }
 
@@ -631,6 +655,7 @@ s32 bullet_bill_hit_by_jump(struct Actor *obj, struct Actor *other, s32 face)
         obj->dh = 0;
         PLAY(obj, BULLET_BILL_IS_HIT);
     }
+
     return contact;
 }
 
@@ -701,6 +726,7 @@ void fighter_fly_hop_approach(struct Actor *obj)
         jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX, obj->targetY - obj->baseY,
                       obj->targetZ - obj->baseZ, PIXELS(4), FIXED(4), FIXED(1), NULL);
     play_sound(SE_ENEMY_FLAP, -1);
+
     obj->state = fighter_fly_hop_approach_fly;
 }
 
@@ -752,6 +778,7 @@ void bullet_bill_fall(struct Actor *obj)
     obj->posX = obj->baseX + obj->u.dx;
     obj->posZ = obj->baseZ + obj->dh;
     obj->dh -= FIXED(0.37);
+
     get_screen_pos(obj, screen);
     if (screen[1] > 272)
         actor_release(obj);
@@ -793,6 +820,7 @@ void attack_ram_start(struct Actor *obj)
                     target->posZ - obj->baseZ, FIXED(3));
     PLAY(obj, ENEMY_WALKS);
     contact_list_add_enemy(obj);
+
     obj->state = attack_ram_fly;
 }
 

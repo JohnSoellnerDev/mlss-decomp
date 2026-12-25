@@ -35,11 +35,13 @@ enum BinaryOp
     BINOP_MUL,
     BINOP_DIV,
     BINOP_MOD,
+
     BINOP_SHL,
     BINOP_SHR,
     BINOP_AND,
     BINOP_OR,
     BINOP_XOR,
+
     BINOP_LOGICAL_NOT,
     BINOP_BITWISE_NOT
 };
@@ -47,17 +49,19 @@ enum BinaryOp
 /* The comparisons of the scripts (script_compare) */
 enum CompareOp
 {
-    CMP_EQ,           /* a == b */
-    CMP_NE,           /* a != b */
-    CMP_LT,           /* a < b, signed */
-    CMP_GT,           /* a > b, signed */
-    CMP_LE,           /* a <= b, signed */
-    CMP_GE,           /* a >= b, signed */
-    CMP_OR = 8,       /* a or b is nonzero */
-    CMP_AND,          /* a and b share a bit */
-    CMP_XOR,          /* a and b differ */
-    CMP_LOGICAL_NOT,  /* a is 0 (b unused) */
-    CMP_BITWISE_NOT   /* ~a is nonzero, a isn't 0xFFFFFFFF (b unused) */
+    CMP_EQ, /* a == b */
+    CMP_NE, /* a != b */
+    CMP_LT, /* a < b, signed */
+    CMP_GT, /* a > b, signed */
+    CMP_LE, /* a <= b, signed */
+    CMP_GE, /* a >= b, signed */
+
+    CMP_OR = 8, /* a or b is nonzero */
+    CMP_AND,    /* a and b share a bit */
+    CMP_XOR,    /* a and b differ */
+
+    CMP_LOGICAL_NOT, /* a is 0 (b unused) */
+    CMP_BITWISE_NOT  /* ~a is nonzero, a isn't 0xFFFFFFFF (b unused) */
 };
 
 /* args[0] = 0: the bros can (args[1] = 0) or can't use technique args[2]: 0-8 are Mario's with Jump, Hammer
@@ -70,10 +74,12 @@ u32 cmd_set_bros_attack(void *ctx, void *unused, u32 *args)
     s32 index;
     s16 flag;
     s16 bitInSet;
+
     if ((*(args++)) == 0)
     {
         hero = gParty->bros;
         clear = *(args++);
+
         index = (u16)*args;
         if ((s16)index > 8)
         {
@@ -81,6 +87,7 @@ u32 cmd_set_bros_attack(void *ctx, void *unused, u32 *args)
             index = (s16)index - 9;
             index = (u16)index;
         }
+
         flag = index;
         if (flag <= 2)
         {
@@ -106,6 +113,7 @@ u32 cmd_set_bros_attack(void *ctx, void *unused, u32 *args)
                 hero->brosHand |= 1 << bitInSet;
         }
     }
+
     return 1;
 }
 
@@ -138,24 +146,32 @@ u32 cmd_change_goods(void *ctx, struct ScriptThread *thread, s32 *args, u32 *var
         case GOODS_BADGE:
             field = &gParty->badgeCount[GOODS_NUMBER(sel)];
             break;
+
         case GOODS_PANTS:
             field = &gParty->pantsCount[GOODS_NUMBER(sel)];
             break;
+
         case GOODS_ITEM:
             field = &gParty->items[GOODS_NUMBER(sel)];
             break;
+
         case GOODS_BEAN:
             field = &gParty->beans[GOODS_NUMBER(sel)];
             break;
+
         case GOODS_ACCESSORY:
             field = &gParty->accessoryCount[GOODS_NUMBER(sel)];
             break;
+
         case GOODS_KEY_ITEM:
             args--;
+
             /* the same block written twice is not merged by the compiler */
             goto key_item;
         }
+
         value = (*field == ITEM_NEVER_HAD) ? 0 : *field;
+
         switch (*args++)
         {
         case 0:
@@ -163,6 +179,7 @@ u32 cmd_change_goods(void *ctx, struct ScriptThread *thread, s32 *args, u32 *var
             party_give(GOODS_KIND(sel), GOODS_NUMBER(sel), *args);
             ok = *field == value;
             break;
+
         case 1:
             value -= *args;
             if (value < 0)
@@ -178,6 +195,7 @@ u32 cmd_change_goods(void *ctx, struct ScriptThread *thread, s32 *args, u32 *var
             break;
         }
         break;
+
     case CHANGE_COINS:
         args++;
         switch (*args++)
@@ -194,6 +212,7 @@ u32 cmd_change_goods(void *ctx, struct ScriptThread *thread, s32 *args, u32 *var
                 ok = 1;
             }
             break;
+
         case 1:
             value = gParty->coins - *args;
             if (value < 0)
@@ -207,12 +226,15 @@ u32 cmd_change_goods(void *ctx, struct ScriptThread *thread, s32 *args, u32 *var
             }
             break;
         }
+
         gParty->coins = value;
         break;
+
     case CHANGE_KEY_ITEM:
     key_item:
         field = &gParty->keyItems[GOODS_NUMBER(args[0]) / 8];
         value = 1 << (args[0] % 8);
+
         switch (args[1])
         {
         case 0:
@@ -226,6 +248,7 @@ u32 cmd_change_goods(void *ctx, struct ScriptThread *thread, s32 *args, u32 *var
                 ok = 0;
             }
             break;
+
         case 1:
             if (*field & value)
             {
@@ -265,18 +288,23 @@ u32 cmd_set_var_goods(void *ctx, struct ScriptThread *thread, u32 *args, u32 *va
         case GOODS_BADGE:
             value = *(gParty->badgeCount + GOODS_NUMBER(*args));
             break;
+
         case GOODS_PANTS:
             value = *(gParty->pantsCount + GOODS_NUMBER(*args));
             break;
+
         case GOODS_ITEM:
             value = *(gParty->items + GOODS_NUMBER(*args));
             break;
+
         case GOODS_BEAN:
             value = *(gParty->beans + GOODS_NUMBER(*args));
             break;
+
         case GOODS_ACCESSORY:
             value = *(gParty->accessoryCount + GOODS_NUMBER(*args));
             break;
+
         case GOODS_KEY_ITEM:
         {
             s32 item = *args;
@@ -288,9 +316,11 @@ u32 cmd_set_var_goods(void *ctx, struct ScriptThread *thread, u32 *args, u32 *va
             break;
         }
         }
+
         if (value == ITEM_NEVER_HAD)
             value = 0;
     }
+
     set_var(vars, thread->vars, NULL, NULL, varIndex, value);
     return 1;
 }
@@ -303,8 +333,8 @@ enum LoopStep
     LOOP_DEC_BEFORE
 };
 
-#define LOOP_END_MASK 0x18
-#define LOOP_END_IF_TRUE 0x10 /* a jump leaves the loop */
+#define LOOP_END_MASK     0x18
+#define LOOP_END_IF_TRUE  0x10 /* a jump leaves the loop */
 #define LOOP_END_IF_FALSE 0x18 /* going on leaves the loop */
 
 /* The end of a loop: steps its counter and goes back to its start if the comparison with the limit holds. */
@@ -319,10 +349,12 @@ u32 cmd_loop_next(void *ctx, struct ScriptThread *thread, struct LoopNextCmd *cm
         (*counter)++;
     else if (step == LOOP_DEC_BEFORE)
         (*counter)--;
+
     again = script_compare(ctx, cmd->op, cmd->limit, *counter);
     if (again != 0)
     {
         thread->pc = cmd->loopPc;
+
         if ((cmd->mode & LOOP_END_MASK) == LOOP_END_IF_TRUE)
         {
             (*depth)--;
@@ -336,10 +368,12 @@ u32 cmd_loop_next(void *ctx, struct ScriptThread *thread, struct LoopNextCmd *cm
         *counter = 0;
         return 1;
     }
+
     if (step == LOOP_INC_AFTER)
         (*counter)++;
     else if (step == LOOP_DEC_AFTER)
         (*counter)--;
+
     return 1;
 }
 
@@ -366,6 +400,7 @@ void thread_clear_queued(void *ctx, struct ScriptThread *thread, struct ScriptTh
 {
     if ((thread->flags & SCRIPT_RESUME_CALLER) != 0)
         caller->flags &= ~SCRIPT_PAUSED;
+
     thread->nextEnd = 0;
     thread->nextPc = 0;
     thread->nextCaller = 0;
@@ -387,11 +422,12 @@ void thread_start_script(void *ctx, struct ScriptThread *thread, u32 pc, u32 end
     thread_set_script(ctx, thread, pc, end, flags, caller);
 }
 
-/* The thread waits until the animation has played `wait` times (0: it goes on, returns true); flip mirrors the
- * sprite. */
+/* The thread waits until the animation has played `wait` times (0: it goes on, returns true); flip mirrors
+ * the sprite. */
 bool thread_wait_for_anim(void *ctx, struct ScriptThread *thread, struct Sprite *sprite, u8 wait, u8 flip)
 {
     sprite->oam.flipX ^= flip;
+
     if (wait != 0)
     {
         thread->waitTimer = wait;
@@ -402,6 +438,7 @@ bool thread_wait_for_anim(void *ctx, struct ScriptThread *thread, struct Sprite 
     {
         sprite->flags.mode = ANIM_LOOP;
     }
+
     return wait == 0;
 }
 
@@ -416,21 +453,25 @@ u8 direction_octant(void *root, s32 from_x, s32 from_y, s32 to_x, s32 to_y)
     from_y = to_y - from_y;
     neg_x = 0;
     neg_y = 0;
+
     if (from_x < 0)
     {
         neg_x = 1;
         from_x = -from_x;
     }
+
     if (from_y < 0)
     {
         neg_y = 1;
         from_y = -from_y;
     }
+
     while (((from_x | from_y) & 0xFFFF8000) != 0)
     {
         from_x >>= 1;
         from_y >>= 1;
     }
+
     if (neg_x)
         from_x = -from_x;
     if (neg_y)
@@ -441,7 +482,7 @@ u8 direction_octant(void *root, s32 from_x, s32 from_y, s32 to_x, s32 to_y)
 
 /* After the numbers of enum Dir8 */
 #define OFFSET_HIGHER 8
-#define OFFSET_LOWER 9
+#define OFFSET_LOWER  9
 
 /* The offset for a direction (args[0]) and a distance (args[1], in
  * cells if args[2] is set). */
@@ -452,44 +493,55 @@ void script_direction_offset(void *ctx, u32 *args, u32 *outX, u32 *outY, u32 *ou
     *outZ = 0;
     *outY = 0;
     *outX = 0;
+
     direction = *args++;
     switch (direction)
     {
     case DIR8_UP:
         *outY = -*args;
         break;
+
     case DIR8_UP_RIGHT:
         *outX = *args;
         *outY = -*args;
         break;
+
     case DIR8_RIGHT:
         *outX = *args;
         break;
+
     case DIR8_DOWN_RIGHT:
         *outX = *args;
         *outY = *args;
         break;
+
     case DIR8_DOWN:
         *outY = *args;
         break;
+
     case DIR8_DOWN_LEFT:
         *outX = -*args;
         *outY = *args;
         break;
+
     case DIR8_LEFT:
         *outX = -*args;
         break;
+
     case DIR8_UP_LEFT:
         *outX = -*args;
         *outY = -*args;
         break;
+
     case OFFSET_HIGHER:
         *outZ = *args;
         break;
+
     case OFFSET_LOWER:
         *outZ = -*args;
         break;
     }
+
     if (args[1] != 0)
     {
         *outX = *outX << 4;
@@ -522,17 +574,20 @@ u8 script_compare(void *ctx, u8 op, u32 a, u32 b)
         return (s32)a <= (s32)b;
     case CMP_GE:
         return (s32)a >= (s32)b;
+
     case CMP_OR:
         return (a | b) != 0;
     case CMP_AND:
         return (a & b) != 0;
     case CMP_XOR:
         return (a ^ b) != 0;
+
     case CMP_LOGICAL_NOT:
         return a == 0;
     case CMP_BITWISE_NOT:
         return ~a != 0;
     }
+
     return 0;
 }
 
@@ -584,6 +639,7 @@ u32 cmd_system(void *ctx, void *unused, u32 *mode_ptr)
         rumble_brake();
         break;
     }
+
     return 1;
 }
 
@@ -644,8 +700,8 @@ u32 cmd_set_key_sounds(void *ctx, void *unused, u16 *rec)
     return 1;
 }
 
-/* Jumps to cmd->pc if none of cmd->keys are in `held` (kind 0) or all others are (1); bit 0 of cmd->flags turns
- * that round. With kind 1 the upper half of cmd->keys has to be set, or `held` can not match. */
+/* Jumps to cmd->pc if none of cmd->keys are in `held` (kind 0) or all others are (1); bit 0 of cmd->flags
+ * turns that round. With kind 1 the upper half of cmd->keys has to be set, or `held` can not match. */
 static inline void branch_if_keys(struct ScriptThread *thread, struct BranchIfKeysCmd *cmd, u32 held)
 {
     u32 mask = cmd->keys;
@@ -656,18 +712,22 @@ static inline void branch_if_keys(struct ScriptThread *thread, struct BranchIfKe
     case CMP_LOGICAL_NOT:
         mask = 0;
         break;
+
     case CMP_BITWISE_NOT:
         mask = ~mask;
         want = mask;
         break;
     }
+
     if (cmd->flags & 1)
     {
         if ((want & held) != mask)
             thread->pc = cmd->pc;
     }
     else if ((want & held) == mask)
+    {
         thread->pc = cmd->pc;
+    }
 }
 
 /* The keys that are pressed or repeat. */
@@ -703,6 +763,7 @@ u32 cmd_set_var_keys(void *ctx, struct ScriptThread *thread, struct SetVarKeysCm
         keys = gSys.keys[0].held;
     else
         keys = 0;
+
     set_var(vars, thread->vars, NULL, NULL, cmd->var, keys);
     return 1;
 }
@@ -746,6 +807,7 @@ u32 cmd_press_keys(void *ctx, void *unused, u32 *src)
         gSys.keysForced &= ~*src;
         break;
     }
+
     return 1;
 }
 
@@ -778,6 +840,7 @@ u32 cmd_set_var(void *ctx, struct ScriptThread *thread, struct SetVarCmd *cmd, u
     case BINOP_MOD:
         cmd->value = (s32)cmd->value % (s32)cmd->operand;
         break;
+
     case BINOP_SHL:
         cmd->value = cmd->value << cmd->operand;
         break;
@@ -793,6 +856,7 @@ u32 cmd_set_var(void *ctx, struct ScriptThread *thread, struct SetVarCmd *cmd, u
     case BINOP_XOR:
         cmd->value = cmd->value ^ cmd->operand;
         break;
+
     case BINOP_LOGICAL_NOT:
         cmd->value = cmd->value == 0;
         break;
@@ -800,6 +864,7 @@ u32 cmd_set_var(void *ctx, struct ScriptThread *thread, struct SetVarCmd *cmd, u
         cmd->value = ~cmd->value;
         break;
     }
+
     set_var(vars, thread->vars, localFlags, threadFlags, cmd->var, cmd->value);
     return 1;
 }
@@ -834,6 +899,7 @@ u32 cmd_set_var_bro_stat(void *ctx, struct ScriptThread *thread, u32 *args, u32 
         value = partyMember->maxBp;
         break;
     }
+
     set_var(vars, thread->vars, NULL, NULL, varIndex, value);
     return 1;
 }
@@ -866,6 +932,7 @@ u32 cmd_set_var_timer(void *ctx, struct ScriptThread *thread, u32 *args, u32 *va
         set_var(vars, thread->vars, NULL, NULL, *args, gScreenTimer->frames);
         break;
     }
+
     return 1;
 }
 
@@ -883,6 +950,7 @@ u32 cmd_set_timer_direction(void *ctx, void *unused, u32 *args)
         gScreenTimer->dir = 1;
     else
         gScreenTimer->dir = -1;
+
     return 1;
 }
 
@@ -914,6 +982,7 @@ u32 cmd_wait_emote(void *ctx, struct Emotes *table, struct ScriptThread *thread,
             return 0;
         }
     }
+
     return 1;
 }
 
@@ -935,6 +1004,7 @@ u32 cmd_hide_emote(void *ctx, struct Emotes *table, void *unused, u32 *id)
             break;
         }
     }
+
     return 1;
 }
 
@@ -973,7 +1043,7 @@ enum SoundCmd
 {
     SOUND_PLAY,
     SOUND_STOP, /* 0: all */
-    SOUND_WAIT /* for its end */
+    SOUND_WAIT  /* for its end */
 };
 
 /* args[0]: what to do (enum SoundCmd) with sound args[1]. */
@@ -986,12 +1056,14 @@ u32 cmd_sound(void *ctx, struct ScriptThread *thread, u32 *args)
     case SOUND_PLAY:
         play_sound(*args, -1);
         break;
+
     case SOUND_STOP:
         if (*args != 0)
             sound_stop_song(*args);
         else
             sound_stop_all();
         break;
+
     case SOUND_WAIT:
         if (sound_is_playing(*args) != 0)
         {
@@ -1000,6 +1072,7 @@ u32 cmd_sound(void *ctx, struct ScriptThread *thread, u32 *args)
         }
         break;
     }
+
     return 1;
 }
 
@@ -1024,26 +1097,30 @@ u32 cmd_music_with_volume(void *ctx, void *unused, u32 *args)
             args[2] = -1;
         music_play(args[0], args[1], args[2]);
         break;
+
     case MUSIC_VOLUME_RESUME:
         if (args[2] == 2)
             args[2] = -1;
         music_resume(args[0], args[2], args[1]);
         break;
+
     case MUSIC_VOLUME_SET:
         music_set_volume(args[0], args[2], args[1]);
         break;
+
     case MUSIC_SPEED_SET:
         music_set_tick_length(args[0], args[2], args[1]);
         break;
     }
+
     return 1;
 }
 
 enum MusicCmd
 {
-    MUSIC_PLAY, /* song args[2] */
+    MUSIC_PLAY,      /* song args[2] */
     MUSIC_PLAY_FULL, /* the same at full volume */
-    MUSIC_FADE_IN, /* in args[2] frames */
+    MUSIC_FADE_IN,   /* in args[2] frames */
     MUSIC_FADE_OUT,
     MUSIC_END /* args[1]: enum MusicEnd, args[2]: the player */
 };
@@ -1065,15 +1142,19 @@ u32 cmd_music(void *ctx, struct ScriptThread *thread, u32 *args)
     case MUSIC_PLAY:
         music_play(args[0], args[1], -1);
         break;
+
     case MUSIC_PLAY_FULL:
         music_play(args[0], args[1], FULL_VOLUME);
         break;
+
     case MUSIC_FADE_IN:
         music_set_volume(args[0], FULL_VOLUME, args[1]);
         break;
+
     case MUSIC_FADE_OUT:
         music_set_volume(args[0], 0, args[1]);
         break;
+
     case MUSIC_END:
     {
         s32 subOp = *args++;
@@ -1084,6 +1165,7 @@ u32 cmd_music(void *ctx, struct ScriptThread *thread, u32 *args)
         case MUSIC_STOP_TOO:
             music_stop(*args);
             break;
+
         case MUSIC_WAIT_END:
             if (music_is_playing(*args) != 0)
             {
@@ -1095,6 +1177,7 @@ u32 cmd_music(void *ctx, struct ScriptThread *thread, u32 *args)
         break;
     }
     }
+
     return 1;
 }
 
@@ -1115,6 +1198,7 @@ u32 cmd_text_pause(void *unused, struct TextLayer *text, struct ScriptThread *th
     case 0:
         text_box_unpause(text, *args);
         break;
+
     case 1:
         if (!text->state->boxes[*args].paused)
         {
@@ -1123,6 +1207,7 @@ u32 cmd_text_pause(void *unused, struct TextLayer *text, struct ScriptThread *th
         }
         break;
     }
+
     return 1;
 }
 
@@ -1139,6 +1224,7 @@ u32 cmd_close_text(void *ctx, struct TextLayer *text, void *unused, u32 *slotArg
         text_layer_close_boxes(text);
         text_layer_copy_maps(text, text->state->mappedBoxes);
     }
+
     gTextCursor->count = 0;
     return 1;
 }
@@ -1151,6 +1237,7 @@ u32 cmd_wait_text(void *ctx, struct TextLayer *text, struct ScriptThread *thread
         thread->pc = thread->cmdStart;
         return 0;
     }
+
     return 1;
 }
 
@@ -1191,6 +1278,7 @@ u32 cmd_wait(void *ctx, struct ScriptThread *thread, u32 *count)
     {
         result = 1;
     }
+
     return result;
 }
 
@@ -1213,12 +1301,15 @@ static inline void thread_end_script(struct ScriptThread *thread)
 u32 cmd_return(void *ctx, struct ScriptThread *thread)
 {
     if (thread->returnPc == 0)
+    {
         thread_end_script(thread);
+    }
     else
     {
         thread->pc = thread->returnPc;
         thread->returnPc = 0;
     }
+
     return 1;
 }
 

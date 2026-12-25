@@ -17,10 +17,12 @@ static inline u32 step_reached_at(struct Actor *a, s32 x)
         reached = 0;
         goto fail;
     }
+
     progress = actor_progress(a);
     reached = 1;
     if (progress >= x)
         goto done;
+
 fail:
     reached = 0;
 done:
@@ -33,6 +35,7 @@ done:
     {                    \
         x = 0;           \
     }                    \
+                         \
     if (x > S16_MAX)     \
     {                    \
         x = S16_MAX;     \
@@ -92,6 +95,7 @@ static inline u32 step_in_window(struct Actor *a, s32 lo, s32 hi)
         lo = PATH_END;
     if (hi > S16_MAX)
         hi = S16_MAX;
+
     if (hi < lo)
         lo = hi;
     if (actor_progress(a) >= lo)
@@ -101,6 +105,7 @@ static inline u32 step_in_window(struct Actor *a, s32 lo, s32 hi)
         if (t <= hi)
             goto done;
     }
+
     r = 0;
 done:
     return r;

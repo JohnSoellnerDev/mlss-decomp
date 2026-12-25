@@ -120,7 +120,7 @@ enum EarlyBossSprite
 enum EarlyBossEffect
 {
     EFFECT_DRAGOHOHO_SHOT_BREAKS = 0xC4B,
-    EFFECT_DRAGOHOHO_SPITS = 0xC52, /* glowing pebbles from its mouth */
+    EFFECT_DRAGOHOHO_SPITS = 0xC52,       /* glowing pebbles from its mouth */
     EFFECT_DRAGOHOHO_SPITS_STONE = 0xC59, /* the same lower */
     EFFECT_TOLSTAR_BALL_BURSTS = 0xC67
 };
@@ -150,6 +150,7 @@ static inline struct Actor *beam_create(struct Actor *obj)
     draw_node_take_for_actor(beam);
     beam->node->layer = gWorld->affine.affineNext--;
     beam_add_nodes(beam);
+
     return beam;
 }
 
@@ -186,6 +187,7 @@ void bowser_fire_start(struct Actor *obj)
         obj->child = actor_spawn(obj->part, SPRITE_BOWSER_FIRE, POS_PX(obj), obj->sprite->oam.flipX, 1);
         PLAY_ONCE(obj->child, BOWSER_FIRE_GROWS);
         obj->child->drawGroup = -1;
+
         obj->state = bowser_fire_grow;
     }
 }
@@ -199,6 +201,7 @@ void bowser_fire_go_home(struct Actor *obj)
         MOVE_HOME(obj, FIXED(2));
         PLAY_LOOP(obj, BOWSER_WALKS);
         obj->sprite->oam.flipX = 0;
+
         obj->state = bowser_fire_end;
     }
 }
@@ -219,6 +222,7 @@ void bowser_fire_go_home(struct Actor *obj)
         MOVE_TO(shot, target->part->homeX, target->part->homeY, target->part->homeZ, FIXED(3));            \
         shot->attack = obj->attack;                                                                        \
         contact_list_add(shot, NULL);                                                                      \
+                                                                                                           \
         shot->state = fawful_shot_land;                                                                    \
     }
 
@@ -445,6 +449,7 @@ void hoohooros_beam_shoot(struct Actor *obj)
             link->next = sprite_node_alloc(beam->posX, beam->posY, beam->posZ);
             link = link->next;
         }
+
         link->next = NULL;
         beam->state = sweep_beam_reach;
 
@@ -453,14 +458,17 @@ void hoohooros_beam_shoot(struct Actor *obj)
             mario--;
         luigi = mario + 1;
         dy = -32;
+
         /* (14, -32) is the way from Luigi's place to Mario's */
         set_velocity_3d(&offsetX, &offsetY, &offsetH, 14, dy, 0, FIXED(32));
+
         if (obj->target->part == luigi)
         {
             offsetX = -offsetX;
             offsetY = -offsetY;
             offsetH = -offsetH;
         }
+
         targetPart = obj->target->part;
         obj->targetX = targetPart->homeX + offsetX;
         obj->targetY = targetPart->homeY + offsetY;
@@ -484,8 +492,10 @@ void sweep_beam_reach(struct Actor *obj)
     pathLength = beam_stretch(obj);
     if ((obj->u.dx << 1) < pathLength)
         return;
+
     part = obj->part;
     body = &part->body;
+
     light = actor_spawn(part, SPRITE_BEAM, TO_PIXELS(part->body.targetX), TO_PIXELS(part->body.targetY),
                         TO_PIXELS(part->body.targetZ), 0, 1);
     PLAY_LOOP(light, BEAM_HITS_GROUND);
@@ -499,6 +509,7 @@ void sweep_beam_reach(struct Actor *obj)
     light->state = sweep_beam_wait;
     obj->child = light;
     obj->timer = 0;
+
     obj->state = sweep_beam_fade;
 }
 
@@ -513,6 +524,7 @@ void sweep_beam_fade(struct Actor *obj)
         obj->timer--;
         cosScaled = DIV(obj->part->body.u.dx << 4, obj->timer);
         sinScaled = DIV(obj->part->body.dy << 4, obj->timer);
+
         beam_set_affine(obj, cosScaled, sinScaled);
         if (obj->timer <= 1)
         {
@@ -534,6 +546,7 @@ void sweep_beam_wait(struct Actor *obj)
             part = obj->target->part - 1;
         else
             part = obj->target->part + 1;
+
         MOVE_TO(obj, part->homeX, part->homeY, part->homeZ, FIXED(1));
         obj->state = sweep_beam_sweep;
     }
@@ -579,6 +592,7 @@ void tolstar_throw_swing(struct Actor *obj)
     obj->sprite->flags.mode = ANIM_LOOP;
     BY_THROW_AT(obj, wait, 24, 24, 24);
     obj->timer = wait;
+
     obj->state = tolstar_throw_lean;
 }
 
@@ -602,6 +616,7 @@ void tolstar_throw_release(struct Actor *obj)
         x = TO_PIXELS(obj->posX) - xOff;
         BY_THROW_AT(obj, yOff, -5, -9, -5);
         y = TO_PIXELS(obj->posY) + yOff;
+
         ball = actor_spawn(obj->part, SPRITE_TOLSTAR_BALL, x, y, TO_PIXELS(obj->posZ), 1, 1);
         obj->child = ball;
         ball->drawGroup = -1;
@@ -633,6 +648,7 @@ void spike_ball_start(struct Actor *obj)
     riseH = PIXELS(apexH) - obj->baseZ;
     if (riseH <= 0)
         riseH = 1;
+
     BY_THROW(obj, baseSpeed, FIXED(4), FIXED(4), FIXED(6), FIXED(6));
     BY_THROW(obj, speedScale, FIXED(1), FIXED(1), FIXED(1), FIXED(1));
     speed = baseSpeed * speedScale / 256;
@@ -640,6 +656,7 @@ void spike_ball_start(struct Actor *obj)
         jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX, obj->targetY - obj->baseY,
                       obj->targetZ - obj->baseZ, riseH, speed, FIXED(1), NULL);
     contact_list_add(obj, NULL);
+
     obj->state = spike_ball_first_hop;
 }
 
@@ -662,6 +679,7 @@ void spike_ball_first_hop(struct Actor *obj)
         dy = (target->part->homeY - obj->baseY) / 4;
         dist = SQRT(dx * dx + dy * dy);
         SPIKE_BALL_AIM(obj, 4);
+
         obj->targetZ = target->part->homeZ;
         {
             s32 apexPx;
@@ -679,6 +697,7 @@ void spike_ball_first_hop(struct Actor *obj)
                                         obj->targetY - obj->baseY, obj->targetZ - obj->baseZ, apexH, speed,
                                         FIXED(1), NULL);
         }
+
         obj->state = spike_ball_second_hop;
     }
 }
@@ -688,6 +707,7 @@ void spike_ball_second_hop(struct Actor *obj)
     obj->dh += obj->dhStep;
     obj->posX += obj->u.dx;
     obj->posY += obj->dy;
+
     obj->posZ += obj->dh;
     if (obj->targetZ >= obj->posZ)
     {
@@ -735,6 +755,7 @@ s32 tolstar_throw_low_luigi(struct Actor *obj)
     obj->state = tolstar_throw_turn;
     kind = THROW_LOW_LUIGI; /* also the 1 that every attack returns */
     obj->throwKind = kind;
+
     return kind;
 }
 
@@ -1070,6 +1091,7 @@ void bowser_fire_approach(struct Actor *obj)
     obj->motionStart = 0;
     start_motion(obj);
     PLAY(obj, BOWSER_WALKS);
+
     obj->state = bowser_fire_arrive;
 }
 
@@ -1185,6 +1207,7 @@ void fawful_ram_run(struct Actor *obj)
     obj->timer = 10;
     PLAY_LOOP(obj, FAWFUL_RAMS);
     play_sound(SE_APPARITION, -1);
+
     obj->state = fawful_ram_back_off;
 }
 

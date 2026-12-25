@@ -16,14 +16,14 @@ enum ContactKind
 enum ContactResult
 {
     CONTACT_IGNORED = -1, /* nothing else happens now */
-    CONTACT_PARRIED = 0, /* the bro has fended the attack off; it leaves the list of active objects */
-    CONTACT_HITS = 1 /* the attack hits him: handlers[CONTACT_BODY] runs, too */
+    CONTACT_PARRIED = 0,  /* the bro has fended the attack off; it leaves the list of active objects */
+    CONTACT_HITS = 1      /* the attack hits him: handlers[CONTACT_BODY] runs, too */
 };
 
 /* Where the box of another actor meets one's own (actors_touch) */
 enum ContactFace
 {
-    FACE_NONE, /* they don't touch */
+    FACE_NONE,  /* they don't touch */
     FACE_RIGHT, /* the other one is on the right */
     FACE_LEFT,
     FACE_TOP,
@@ -36,16 +36,16 @@ enum ContactFace
 /* Actor.touchFlags */
 struct ActorTouchFlags
 {
-    u8 contact : 3; /* enum ContactKind */
+    u8 contact  : 3; /* enum ContactKind */
     u8 hitMario : 1; /* has hit this hero in this attack */
     u8 hitLuigi : 1;
     u8 skipHurt : 1; /* doesn't hit a hero who has just been hit (ActorMode.hurt) */
-    u8 hitOnce : 1; /* hits each hero only once (hitMario, hitLuigi) */
+    u8 hitOnce  : 1; /* hits each hero only once (hitMario, hitLuigi) */
     u8 noDamage : 1; /* hits don't lower its HP */
 } __attribute__((packed));
 
-/* ActorTouchFlags.hitMario of the hero whose turn it is, while the battle menu is open: it stands in one of the
- * lists behind the command blocks */
+/* ActorTouchFlags.hitMario of the hero whose turn it is, while the battle menu is open: it stands in one of
+ * the lists behind the command blocks */
 #define inList hitMario
 
 #endif /* GUARD_STRUCT_ACTOR_TOUCH_FLAGS_H */

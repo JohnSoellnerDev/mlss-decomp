@@ -13,6 +13,7 @@ void flee_run(struct Actor *self);
 void flee_stumble(struct Actor *self);
 void flee_stumble_wait(struct Actor *self);
 void flee_other_wait_start(struct Actor *self);
+
 void flee_coins_fall(struct Actor *self);
 void flee_drop_coin(struct Actor *self);
 void flee_other_wait(struct Actor *self);
@@ -20,6 +21,7 @@ void flee_run_again(struct Actor *self);
 void flee_leave(struct Actor *self);
 void flee_hop_land(struct Actor *self);
 void flee_leave_wait(struct Actor *self);
+
 u32 flee_carrying_start(struct Actor *self);
 void flee_carrying_init(struct Actor *self);
 void flee_carrying_hop_back(struct Actor *self);

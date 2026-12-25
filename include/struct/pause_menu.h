@@ -26,15 +26,16 @@ enum LayerState
  * way. */
 struct BgLayer
 {
-    s16 x;        /* horizontal scroll */
-    s16 pos;      /* vertical scroll */
+    s16 x;       /* horizontal scroll */
+    s16 pos;     /* vertical scroll */
     u16 mapBase; /* VRAM offset of its tilemap; above 0x8000 its tiles are in character block 2, else in 0 */
-    s16 target; /* where LAYER_LEAVES stops (0: no target) */
-    s16 end; /* LAYER_CHANGES puts it here, LAYER_RETURNS moves it back to 0 */
+    s16 target;  /* where LAYER_LEAVES stops (0: no target) */
+    s16 end;     /* LAYER_CHANGES puts it here, LAYER_RETURNS moves it back to 0 */
+
     s8 step;
     s8 stepBack;
     u8 state; /* enum LayerState, of the slider SLIDE_... */
-    u8 on; /* set once the layer was switched on in DISPCNT */
+    u8 on;    /* set once the layer was switched on in DISPCNT */
     u8 fillerE[2];
 };
 
@@ -42,6 +43,7 @@ struct BgLayer
 struct TweenEntry
 {
     struct Sprite *sprite;
+
     /* the sprite's state, kept by tween_save_sprite_state (unused) */
     u16 savedX;
     u16 savedY;
@@ -51,14 +53,16 @@ struct TweenEntry
     u8 savedFrame;
     u8 savedHeight;
     u8 savedAnimSpeed;
+
     /* 0x10 */
-    u8 savedShown : 1;
-    u16 savedHold : 1;
+    u8 savedShown  : 1;
+    u16 savedHold  : 1;
     u16 savedFlipX : 1;
-    u8 savedPrio0 : 2;
-    u8 savedPrio1 : 2;
+    u8 savedPrio0  : 2;
+    u8 savedPrio1  : 2;
     u16 savedPrio2 : 2;
-    u8 savedPrio3 : 2;
+    u8 savedPrio3  : 2;
+
     u16 savedDepth;
     s32 x; /* position, 24.8 fixed point */
     s32 y;
@@ -66,19 +70,21 @@ struct TweenEntry
     s32 startY;
     s32 endX;
     s32 endY;
+
     s16 velX; /* per-frame step in velocity mode */
     s16 velY;
     u16 frame;
     u16 duration; /* frames from start to end in interpolate mode */
-    u8 angle; /* direction of travel, 256 steps (tween_move_to) */
+    u8 angle;     /* direction of travel, 256 steps (tween_move_to) */
     u8 filler35;
     s16 stepX; /* about how far it moves per frame, 0 while it stands */
     s16 stepY;
     u16 speed; /* of moves that give none, 8.8 pixels per frame */
+
     /* 0x3C */
     u8 shown : 1; /* 0: the sprite's slots are released */
-    u8 mode : 2; /* enum MenuTweenMode */
-    u8 height; /* text boxes point to a place this far above it */
+    u8 mode  : 2; /* enum MenuTweenMode */
+    u8 height;    /* text boxes point to a place this far above it */
 };
 
 /* TweenEntry.mode */
@@ -86,7 +92,7 @@ enum MenuTweenMode
 {
     TWEEN_IDLE,
     TWEEN_AT_SPEED, /* moves by its velocity until it is there */
-    TWEEN_IN_TIME /* is there after `duration` frames */
+    TWEEN_IN_TIME   /* is there after `duration` frames */
 };
 
 #define TWEEN_STANDS 0xFF /* tween_step: nothing to move */
@@ -109,17 +115,20 @@ enum PauseMenuState
     PAUSE_INIT_SPRITES,
     PAUSE_MAKE_SPRITES,
     PAUSE_MAKE_TEXTS,
+
     PAUSE_LOAD_MAP_PICTURE,
     PAUSE_UNPACK_TILES,
     PAUSE_COPY_TILES,
     PAUSE_LOAD_MAPS,
     PAUSE_SET_DISPLAY,
     PAUSE_WAIT_UNPACK,
+
     PAUSE_FADE_IN, /* once the page has changed */
     PAUSE_WAIT_FADE_IN,
     PAUSE_SHOW_TITLE,
     PAUSE_WAIT_TITLE,
     PAUSE_OPEN, /* runs the page */
+
     PAUSE_RUN_SCRIPT = 19, /* before the title; not for a menu that the player has opened */
     PAUSE_FADE_OUT,
     PAUSE_CLOSE
@@ -127,7 +136,7 @@ enum PauseMenuState
 
 #define PAUSE_LEAVE 2 /* pause_menu_input returns this when the menu is to close, else 0 */
 
-#define PAUSE_LAYERS 4 /* PauseMenu.layers */
+#define PAUSE_LAYERS 4  /* PauseMenu.layers */
 #define PAUSE_TWEENS 12 /* PauseMenu.tweens */
 
 /* PauseMenu.page */
@@ -138,6 +147,7 @@ enum PauseMenuPage
     PAUSE_PAGE_GEAR,
     PAUSE_PAGE_STATUS,
     PAUSE_PAGE_MAP,
+
     /* the page slides in or out (the slider's state) */
     PAUSE_SLIDE_ITEMS = 6,
     PAUSE_SLIDE_GEAR = 8,
@@ -149,6 +159,7 @@ enum PauseMenuPage
 struct PauseMenu
 {
     struct Task task;
+
     struct Task *child;
     struct PaletteFader *fader; /* fades the palettes */
     struct MenuScript *script;
@@ -161,33 +172,36 @@ struct PauseMenu
     struct Sprite *item;
     struct Sprite *bros[2];
     struct Sprite *marks[2]; /* map: where the bros are */
-    struct Sprite *mark; /* map: where to go */
+    struct Sprite *mark;     /* map: where to go */
     struct Sprite *starPieces[4];
     struct Sprite *neonEggs[7];
     struct Sprite *badge;
+
     struct BgLayer *layers; /* the slider, then the layers of BG2, BG1 and BG0 */
-    u8 items[26]; /* the lists of enum Bag */
+    u8 items[26];           /* the lists of enum Bag */
     u8 keyItems[52];
     u8 beans[4];
     u8 pants[46]; /* the lists of enum GearList */
     u8 badges[44];
     u8 accessories[12];
     void *lineTable; /* WIN0H per line */
-    u16 slotMask; /* what obj_palettes_load returned, not read */
+    u16 slotMask;    /* what obj_palettes_load returned, not read */
     u8 slideMax;
     u8 slideStep;
     s8 slideMin;
     u8 blendLo; /* BLDALPHA */
     u8 blendHi;
+
     u8 page; /* enum PauseMenuPage */
     u8 filler150;
-    u8 mode; /* PAUSE_MODE_PLAYER, else row of gPauseMenuScripts (opened by a script) */
+    u8 mode;   /* PAUSE_MODE_PLAYER, else row of gPauseMenuScripts (opened by a script) */
     u8 redraw; /* enum PauseRedraw */
     u8 redrawStep;
     u8 transActive;
     u8 transTicks;
     u8 busy; /* enum PageFade */
     u8 filler157;
+
     struct TweenEntry *tweens; /* 12 sprites the scripts move */
     struct TileHeap *textHeap; /* the text buffers come from it */
     u8 filler160[0x164 - 0x160];
@@ -196,7 +210,8 @@ struct PauseMenu
     u8 slidePhase;
     u8 waveTimer;
     u8 filler169[0x16C - 0x169];
-    s32 gfxSize; /* size of the unpacked graphics in work */
+
+    s32 gfxSize;        /* size of the unpacked graphics in work */
     const void *packed; /* ROM data being unpacked */
     void *work;
     s32 mapSize; /* size of the unpacked tilemap */
@@ -209,42 +224,47 @@ struct PauseMenu
     u8 waveFlag;
     u8 row; /* overview: entry under the cursor */
     u8 rowCount;
-    u8 itemPick[3]; /* per item list: entry under the cursor, bit 7: ITEM_CHOSEN */
-    u8 itemRow[3]; /* per item list: screen row of the cursor, 0-5 */
+
+    u8 itemPick[3];  /* per item list: entry under the cursor, bit 7: ITEM_CHOSEN */
+    u8 itemRow[3];   /* per item list: screen row of the cursor, 0-5 */
     u8 itemCount[3]; /* per item list: number of entries */
-    u8 itemList; /* enum Bag: the one shown */
+    u8 itemList;     /* enum Bag: the one shown */
     u8 filler195;
-    u8 target; /* bro the chosen item is for, or ITEM_TARGET_* */
+    u8 target;      /* bro the chosen item is for, or ITEM_TARGET_* */
     u8 rebuildItem; /* the item's sprite has to be set up again */
-    u8 reelMode; /* enum StatReel */
-    u8 reelStat; /* stat picked by the reel, or STAT_REEL_NONE */
+    u8 reelMode;    /* enum StatReel */
+    u8 reelStat;    /* stat picked by the reel, or STAT_REEL_NONE */
     u8 reelPrev;
     u8 reelTimer;
     u8 filler19C[0x19E - 0x19C];
-    u8 gearList; /* bits 0-6 enum GearList, bit 7 GEAR_LIST_OPEN */
-    u8 gearBro; /* the bro whose gear is shown */
-    u8 gearState; /* enum PauseBroState */
+
+    u8 gearList;     /* bits 0-6 enum GearList, bit 7 GEAR_LIST_OPEN */
+    u8 gearBro;      /* the bro whose gear is shown */
+    u8 gearState;    /* enum PauseBroState */
     u8 gearCount[3]; /* entries per gear list */
     u8 gearCursor;
-    u8 gearRow; /* screen row of the cursor, 0-5 */
+    u8 gearRow;  /* screen row of the cursor, 0-5 */
     u8 gearSwap; /* 1: the icon of the changed gear flies to its place, 2: it lands */
     u8 filler1A7;
+
     s32 iconX; /* 24.8 fixed point */
     s32 iconY;
     s16 iconPath[3][2];
-    u8 statusBro; /* the bro whose status is shown */
-    u8 statusState; /* enum PauseBroState */
-    u8 mapNames; /* 1: the names of the places are shown, NO_MAP: the bros are not on the map */
-    u8 area[2]; /* area ids of the two map labels */
+    u8 statusBro;     /* the bro whose status is shown */
+    u8 statusState;   /* enum PauseBroState */
+    u8 mapNames;      /* 1: the names of the places are shown, NO_MAP: the bros are not on the map */
+    u8 area[2];       /* area ids of the two map labels */
     u8 labelWidth[2]; /* pixel width of each label, rounded up */
     u8 labelX[2];
     u8 labelY[2];
     u8 filler1C7;
-    u16 bgBase[12]; /* VRAM offsets of the tilemaps, bits 11-15: screen block */
+
+    u16 bgBase[12];     /* VRAM offsets of the tilemaps, bits 11-15: screen block */
     void *pageMaps[11]; /* the tilemaps of the pages */
     u8 filler20C[0x220 - 0x20C];
     u16 *textMap; /* tilemap of the texts */
     u8 filler224[0x24C - 0x224];
+
     u8 *description; /* text buffers (pause_texts_redraw) */
     u8 *list;
     u8 *effects;
@@ -270,7 +290,7 @@ enum SlideState
 #define PAUSE_BGCNT(base, priority) (((base) >> 11) << 8 | (priority))
 
 /* PauseMenu.itemPick: the item is chosen, now its target is */
-#define ITEM_CHOSEN 0x80
+#define ITEM_CHOSEN     0x80
 #define ITEM_PICK(menu) ((menu)->itemPick[(menu)->itemList] & 0x7F)
 
 /* The item under the cursor of the first list */
@@ -292,7 +312,7 @@ enum PauseBroState
     PAUSE_BRO_LEAVES /* back to the overview */
 };
 
-#define STAT_REEL_NONE 0xFF /* PauseMenu.reelStat */
+#define STAT_REEL_NONE  0xFF /* PauseMenu.reelStat */
 #define STAT_REEL_STATS 6
 
 /* Puts the cursor of the gear page on the list it chooses from. The lists stand further apart as long as some
@@ -319,11 +339,13 @@ enum MapPlaceId
     PLACE_HOOHOO_MOUNTAIN = 3,
     PLACE_WOOHOO_HOONIVERSITY = 16,
     PLACE_LITTLE_FUNGITOWN = 21,
-    PLACE_GUFFAWHA_RUINS = 22, /* Luigi goes there alone, Mario stays in Little Fungitown */
+
+    PLACE_GUFFAWHA_RUINS = 22,        /* Luigi goes there alone, Mario stays in Little Fungitown */
     PLACE_LITTLE_FUNGITOWN_BACK = 25, /* Luigi goes back to Mario */
-    PLACE_STAR_PIECES = 26, /* four of them */
+    PLACE_STAR_PIECES = 26,           /* four of them */
+
     PLACE_FIRST_PIECE_MOVED = 30, /* where the first one is later on */
-    PLACE_NEON_EGGS = 31, /* seven of them */
+    PLACE_NEON_EGGS = 31,         /* seven of them */
     PLACE_SE_BEANBEAN_WOOHOO = 53 /* in front of the university */
 };
 

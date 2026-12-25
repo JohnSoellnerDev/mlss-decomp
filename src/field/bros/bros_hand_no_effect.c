@@ -66,16 +66,19 @@ void bros_step_hand_no_effect(struct Room *room)
 
             room->timer++;
             count = 4;
+
             if (room->back->action == BRO_BURN_LUIGI_CHARGE)
                 step = gIdleBurnChargeSteps;
             else
                 step = gIdleHandChargeSteps;
+
             for (i = 0; i < count; i++, step++)
             {
                 if (step->frame == room->timer)
                 {
                     sprite_set_anim(room->back->u.bro.attached, step->anim, 0, NULL, 0);
                     room->front->animSpeed = room->front->sprite->animSpeed = step->frontAnimSpeed;
+
                     if (room->timer == HAND_CHARGE_FRAMES - 1)
                     {
                         sound_stop_song(HAND_SOUND_CHARGE(room->back));
@@ -84,8 +87,10 @@ void bros_step_hand_no_effect(struct Room *room)
                 }
             }
         }
+
         if (room->keys->held & room->back->u.bro.button->key)
             break;
+
         if (room->timer < HAND_CHARGE_FRAMES)
         {
             sound_stop_song(HAND_SOUND_CHARGE(room->back));
@@ -94,6 +99,7 @@ void bros_step_hand_no_effect(struct Room *room)
             bro_set_sprite(room->back, room->front->index == 0 ? BRO_SPRITE_LUIGI : BRO_SPRITE_MARIO);
             room->back->followsFloor = 0;
             BACK_BRO_WALK_TO_FRONT(room, TO_PIXELS(room->front->posZ), room->back->moveSpeed);
+
             /* to the last step */
             room->back->action += 3;
             room->front->action += 3;
@@ -107,6 +113,7 @@ void bros_step_hand_no_effect(struct Room *room)
             play_sound(HAND_SOUND_THROW(room->back), -1);
         }
         break;
+
     case BRO_BARREL_HAND_THROW:
     case BRO_MINI_HAND_THROW:
         if (room->back->sprite->flags.animDone)
@@ -117,10 +124,12 @@ void bros_step_hand_no_effect(struct Room *room)
             BRO_THROW_GLOW(room->back);
         }
         break;
+
     case BRO_BARREL_HAND_FLAME:
     case BRO_MINI_HAND_FLAME:
         if (room->back->u.bro.attached->anim == GLOW_THROWN && room->back->u.bro.attached->flags.animDone)
             sprite_set_anim(room->back->u.bro.attached, GLOW_OUT, 0, NULL, 0);
+
         if (room->timer != 0 && --room->timer == 0)
         {
             sprite_delist(room->back->u.bro.attached);
@@ -131,6 +140,7 @@ void bros_step_hand_no_effect(struct Room *room)
             sound_stop_song(HAND_SOUND_CHARGE(room->back));
         }
         break;
+
     case BRO_BARREL_HAND_BACK:
     case BRO_MINI_HAND_BACK:
         if (BRO_IS_CLEAR(room, room->back))

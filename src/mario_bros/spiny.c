@@ -10,6 +10,10 @@
 #include "mario_bros/song.h"
 #include "mario_bros/sprite_list.h"
 
+/* ==========================================================================
+ * Hits, landing and speed
+ * ========================================================================== */
+
 void mb_spiny_set_speed(struct MbActor *actor)
 {
     u8 anger = actor->anger;
@@ -28,22 +32,25 @@ void mb_spiny_set_palette(struct MbActor *actor)
     actor->palette = gSpinyPalettes[anger];
 }
 
-/* The floor below it is hit at a cell of the bump: it falls on its back to that side. A Spiny that already lies there
- * gets on its feet again. */
+/* The floor below it is hit at a cell of the bump: it falls on its back to that side. A Spiny that already
+ * lies there gets on its feet again. */
 void mb_spiny_bump(struct MbActor *actor, u8 cell)
 {
     if (!actor->onBack)
     {
         actor->state = SPINY_KNOCKED_OVER;
         actor->timer = 452;
+
         if (gMb.level < LEVEL_SHORT_REST)
             actor->timer = 452;
         else
             actor->timer = 226;
+
         actor->onBack = true;
         actor->boxY = 9;
         actor->tile = 0x138;
         actor->vFlip = true;
+
         if (cell >= CELL_BUMP_LEFT && cell <= CELL_BUMP_LEFT + 1)
         {
             if (actor->vx > 0)
@@ -63,6 +70,7 @@ void mb_spiny_bump(struct MbActor *actor, u8 cell)
             actor->vx = 0;
             actor->hFlip ^= 1;
         }
+
         mb_enemy_give_points(actor, POINTS_10);
     }
     else
@@ -72,6 +80,7 @@ void mb_spiny_bump(struct MbActor *actor, u8 cell)
         actor->boxY = 9;
         actor->tile = 0x136;
         actor->vFlip = false;
+
         if (cell >= CELL_BUMP_LEFT && cell <= CELL_BUMP_LEFT + 1)
         {
             if (actor->vx > 0)
@@ -91,11 +100,13 @@ void mb_spiny_bump(struct MbActor *actor, u8 cell)
             actor->vx = 0;
             actor->hFlip = actor->goesRight;
         }
+
         if (gMb.game->targetsLeft == 1)
             actor->onLastOne(actor);
         else
             mb_spiny_set_palette(actor);
     }
+
     actor->vy = -0x200;
     actor->inAir = true;
     actor->frame = 0;
@@ -120,10 +131,12 @@ void mb_spiny_on_pow(struct MbActor *actor)
     if (!actor->onBack)
     {
         actor->state = SPINY_KNOCKED_OVER;
+
         if (gMb.level < LEVEL_SHORT_REST)
             actor->timer = 452;
         else
             actor->timer = 226;
+
         actor->onBack = true;
         actor->boxY = 9;
         actor->tile = 0x138;
@@ -139,16 +152,19 @@ void mb_spiny_on_pow(struct MbActor *actor)
         actor->hFlip = actor->goesRight;
         actor->tile = 0x136;
         actor->shakeX = 0;
+
         if (gMb.game->targetsLeft == 1)
             actor->onLastOne(actor);
         else
             mb_spiny_set_palette(actor);
     }
+
     actor->vx = 0;
     actor->vy = -0x200;
     actor->inAir = true;
     actor->frame = 0;
     actor->frameTimer = 0;
+
     if (actor->edgeTimer != 0)
     {
         actor->edgeTimer = 0;
@@ -165,12 +181,14 @@ void mb_spiny_land(struct MbActor *actor)
 
     y += (actor->boxY + 6) << 8;
     x = (x >> 8) + 8;
+
     cell = gMb.game->tileKindAt(x, y >> 8);
     if (CELL_IS_BACKGROUND(cell) || cell == CELL_AIR)
     {
         actor->inAir = true;
         return;
     }
+
     if (CELL_IS_BUMP(cell))
     {
         if (actor->vy > 0)
@@ -180,10 +198,13 @@ void mb_spiny_land(struct MbActor *actor)
                 actor->edgeTimer = 0;
                 actor->untouchable = false;
             }
+
             mb_spiny_bump(actor, cell);
         }
+
         return;
     }
+
     if (CELL_IS_POW(cell))
     {
         if (CELL_IS_POW_BOTTOM(cell))
@@ -197,11 +218,13 @@ void mb_spiny_land(struct MbActor *actor)
         actor->inAir = true;
         return;
     }
+
     if (mb_actor_lift_out(actor, x, y, cell) == 1)
     {
         actor->inAir = true;
         return;
     }
+
     actor->inAir = false;
     actor->vy = 0;
 }
@@ -217,15 +240,21 @@ void mb_spiny_on_last_one(struct MbActor *actor)
     }
 }
 
+/* ==========================================================================
+ * Pipes and walking
+ * ========================================================================== */
+
 /* SPINY_SETUP */
 void mb_spiny_setup(struct MbActor *actor)
 {
     if (gMb.game->targetsLeft == 1)
         actor->anger = 2;
+
     actor->hFlip = actor->goesRight;
     mb_spiny_set_speed(actor);
     actor->vy = 0;
     mb_enemy_set_spawn_pos(actor);
+
     actor->boxX = 8;
     actor->boxY = 9;
     actor->boxW = 6;
@@ -234,12 +263,14 @@ void mb_spiny_setup(struct MbActor *actor)
     actor->onBack = false;
     actor->tile = 0x136;
     mb_spiny_set_palette(actor);
+
     actor->priority = 3;
     actor->tauntState = SPINY_TAUNT;
     actor->kickedState = SPINY_KICKED;
     actor->onBump = mb_spiny_on_bump;
     actor->onPow = mb_spiny_on_pow;
     actor->onLastOne = mb_spiny_on_last_one;
+
     actor->state = SPINY_WAIT_PIPE;
 }
 
@@ -266,6 +297,7 @@ void mb_spiny_walk(struct MbActor *actor)
 
     actor->priority = 2;
     vy += ENEMY_GRAVITY;
+
     if (X_LEAVES_FIELD(x + vx))
     {
         if (actor->edgeTimer != 0)
@@ -289,11 +321,13 @@ void mb_spiny_walk(struct MbActor *actor)
         actor->untouchable = false;
         x = mb_wrap_x(x, vx);
     }
+
     y += vy;
     actor->x = x;
     actor->y = y;
     actor->vx = vx;
     actor->vy = vy;
+
     if (!actor->inAir && gMb.game->findOverlap(actor) != NO_ACTOR)
     {
         actor->vx = -actor->vx;
@@ -303,8 +337,10 @@ void mb_spiny_walk(struct MbActor *actor)
         actor->tile = 0x13C;
         actor->frame = 0;
         actor->frameTimer = 0;
+
         actor->state = SPINY_TURN;
     }
+
     mb_spiny_land(actor);
     if (mb_enemy_at_lower_pipe(actor))
     {
@@ -326,9 +362,14 @@ void mb_spiny_enter_pipe(struct MbActor *actor)
         mb_enemy_set_spawn_pos(actor);
         mb_spiny_set_speed(actor);
         actor->vy = 0;
+
         actor->state = SPINY_WAIT_PIPE;
     }
 }
+
+/* ==========================================================================
+ * On its back, hops, turns and kicks
+ * ========================================================================== */
 
 /* SPINY_KNOCKED_OVER */
 void mb_spiny_knocked_over(struct MbActor *actor)
@@ -345,6 +386,7 @@ void mb_spiny_knocked_over(struct MbActor *actor)
     actor->y = y;
     actor->vx = vx;
     actor->vy = vy;
+
     mb_spiny_land(actor);
     if (!actor->inAir)
     {
@@ -365,17 +407,20 @@ void mb_spiny_on_back(struct MbActor *actor)
     actor->y = y;
     actor->vy = vy;
     mb_spiny_land(actor);
+
     timer--;
     actor->timer = timer;
     if (timer == 0)
     {
         if (actor->anger < SPINY_ANGER_MAX - 1)
             actor->anger++;
+
         mb_spiny_set_palette(actor);
         actor->goesRight ^= 1;
         actor->hFlip = actor->goesRight;
         actor->onBack = false;
         actor->boxY = 9;
+
         mb_spiny_set_speed(actor);
         actor->tile = 0x136;
         actor->vFlip = false;
@@ -383,6 +428,7 @@ void mb_spiny_on_back(struct MbActor *actor)
         actor->frameTimer = 0;
         actor->state = SPINY_WALK;
         actor->shakeX = 0;
+
         if (gMb.game->targetsLeft == 1)
             actor->onLastOne(actor);
     }
@@ -404,6 +450,7 @@ void mb_spiny_hop(struct MbActor *actor)
     actor->vx = vx;
     actor->vy = vy;
     actor->shakeX = 0;
+
     mb_spiny_land(actor);
     if (!actor->inAir)
     {
@@ -429,6 +476,7 @@ void mb_spiny_turn(struct MbActor *actor)
         actor->frameTimer = 0;
         actor->state = SPINY_WALK;
     }
+
     y = actor->y + ((actor->boxY + 6) << 8);
     x = (actor->x >> 8) + 8;
     cell = gMb.game->tileKindAt(x, (y >> 8) + 1);
@@ -451,6 +499,10 @@ void mb_spiny_fall_out(struct MbActor *actor)
     mb_actor_fall_out(actor, SPINY_GONE);
 }
 
+/* ==========================================================================
+ * Taunt, animations and the update
+ * ========================================================================== */
+
 /* SPINY_TAUNT: stops at the player it has caught, then goes the other way. */
 void mb_spiny_taunt(struct MbActor *actor)
 {
@@ -465,6 +517,7 @@ void mb_spiny_taunt(struct MbActor *actor)
         actor->tile = 0x136;
         actor->frame = 0;
         actor->frameTimer = 0;
+
         actor->state = SPINY_WALK;
     }
 }
@@ -489,6 +542,7 @@ void mb_spiny_animate_walk(struct MbActor *actor)
                 frame = 0;
             actor->tile = gSpinyWalkTiles[frame];
         }
+
         actor->frame = frame;
         actor->frameTimer = frameTimer;
     }
@@ -515,6 +569,7 @@ void mb_spiny_animate_on_back(struct MbActor *actor)
             frame++;
             actor->tile ^= 0x138 ^ 0x13A;
         }
+
         if (timer <= 120)
         {
             if (timer == 120 && anger < SPINY_ANGER_MAX)
@@ -522,11 +577,13 @@ void mb_spiny_animate_on_back(struct MbActor *actor)
                 anger++;
                 actor->palette = gSpinyPalettes[anger];
             }
+
             if (gMb.frameCounter & 4)
                 actor->shakeX = 1;
             else
                 actor->shakeX = 0;
         }
+
         actor->frame = frame;
         actor->frameTimer = frameTimer;
     }
@@ -542,14 +599,17 @@ void mb_spiny_animate_turn(struct MbActor *actor)
     if (frameTimer > 5)
     {
         frameTimer = 0;
+
         if (frame < 3)
         {
             frame++;
             if (frame == 2)
                 actor->hFlip ^= 1;
         }
+
         actor->tile = gSpinyTurnTiles[frame];
     }
+
     actor->frame = frame;
     actor->frameTimer = frameTimer;
 }
@@ -562,6 +622,7 @@ void mb_spiny_update(struct MbActor *actor)
         gSpinyStateTable[actor->state](actor);
         gSpinyAnimateTable[actor->state](actor);
     }
+
     if (actor->tile != 0)
     {
         if (actor->state != SPINY_FALL_OUT)

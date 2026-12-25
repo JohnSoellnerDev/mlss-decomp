@@ -45,6 +45,7 @@ void hoverer_look(struct Room *room, struct FieldObj *enemy, struct EnemySteps *
 
         CpuFill16(0, box, sizeof(box));
         box[BOX_LEFT] = enemy->posX - CELLS(2);
+
         box[BOX_TOP] = enemy->posY - CELLS(2);
         box[BOX_RIGHT] = enemy->posX + CELLS(2);
         box[BOX_BOTTOM] = enemy->posY + CELLS(2);
@@ -55,6 +56,7 @@ void hoverer_look(struct Room *room, struct FieldObj *enemy, struct EnemySteps *
         else
         {
             steps->now = hoverer_wait;
+
             enemy->animSpeed = 127;
             enemy->ai.timer = 120;
             enemy->ai.ready = 0;
@@ -113,12 +115,14 @@ void sworm_try_appear(struct Room *room, struct FieldObj *enemy, struct EnemySte
 
     TILE_QUERY_CONST(room->map, x, y, &floor, &underside, &top, false, true);
     enemy->posZ = floor;
+
     if (!enemy_body_blocked(room, enemy, enemy->posX, enemy->posY, floor + enemy->zOffset, 1, &hitFlags))
     {
         if (OBJ_CALL(enemy, stopAtTiles) == 0 && is_even((u8)hitFlags) &&
             !enemy_on_buried_luigi(room, enemy, enemy->posX, enemy->posY, OBJ_Z(enemy)))
         {
             obj_set_dir_anim(enemy, SWORM_ANIM_SAND, 0);
+
             enemy->state = OBJ_STATE_PLAY;
             enemy->sprite->flags.mode = ANIM_HOLD_LAST;
             obj_set_visible(enemy, 1);
@@ -129,6 +133,7 @@ void sworm_try_appear(struct Room *room, struct FieldObj *enemy, struct EnemySte
             return;
         }
     }
+
     if (ai->waitTimer != 0)
     {
         steps->now = enemy_wait;
@@ -153,10 +158,12 @@ void sworm_rise(struct Room *room, struct FieldObj *enemy, struct EnemySteps *st
 
         enemy->dir = vector_dir8(bro->posX - enemy->posX, bro->posY - enemy->posY);
         obj_set_dir_anim(enemy, enemy->dir / 2, 0);
+
         enemy->solidToBros = 1;
         enemy->stoppedByBros = 1;
         enemy->touchable = 1;
         enemy->savedSolidToBros = 1;
+
         sprite->flags.mode = ANIM_HOLD_LAST;
         sprite->flags.animDone = 0;
         ai->timer = 0;
@@ -177,6 +184,7 @@ void sworm_stand(struct Room *room, struct FieldObj *enemy, struct EnemySteps *s
             obj_set_dir_anim(enemy, (enemy->dir >> 1) + SWORM_ANIM_STAND, 0);
             enemy->ai.timer = enemy->ai.params.orbit.holdTimes[RANDOM(4)];
             sprite->flags.animDone = 0;
+
             if (enemy->ai.timer != 0)
             {
                 sprite->flags.mode = ANIM_LOOP;
@@ -189,6 +197,7 @@ void sworm_stand(struct Room *room, struct FieldObj *enemy, struct EnemySteps *s
                 enemy->boxHeight = 20;
             else if (sprite->animTime >= 64)
                 enemy->boxHeight = 12;
+
             return;
         }
     }
@@ -196,6 +205,7 @@ void sworm_stand(struct Room *room, struct FieldObj *enemy, struct EnemySteps *s
     {
         return;
     }
+
     obj_set_dir_anim(enemy, (enemy->dir >> 1) + SWORM_ANIM_SINK, 0);
     sprite->flags.mode = ANIM_HOLD_LAST;
     sprite->flags.animDone = 0;
@@ -210,6 +220,7 @@ void sworm_sink(struct Room *room, struct FieldObj *enemy, struct EnemySteps *st
     {
         enemy->sprite->flags.mode = ANIM_HOLD_LAST;
         enemy->activeOffscreen = 0;
+
         obj_set_visible(enemy, 0);
         if (enemy->ai.waitTimer != 0)
         {

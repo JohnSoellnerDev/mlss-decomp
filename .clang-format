@@ -17,7 +17,16 @@ AlignAfterOpenBracket: Align
 AlignOperands: Align
 AlignEscapedNewlines: Left
 AlignTrailingComments:
-  Kind: Leave
+  Kind: Always
+  OverEmptyLines: 0
+AlignConsecutiveMacros:
+  Enabled: true
+  AcrossEmptyLines: false
+  AcrossComments: false
+AlignConsecutiveBitFields:
+  Enabled: true
+  AcrossEmptyLines: false
+  AcrossComments: false
 BinPackArguments: true
 BinPackParameters: BinPack
 BreakStringLiterals: false

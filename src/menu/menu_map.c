@@ -29,6 +29,7 @@ struct MenuMap *menu_map_init(struct MenuMap *map, u8 prio, const u8 *tag, u16 s
     task_insert(&map->task, prio, tag);
     map->task.vtable = gMenuMapClass;
     map->menu = menu;
+
     map->bgBuf = NEW(heap_new_array(MAP_BG_SIZE, 1, gHeapTagMenuMapBg, 0));
     map->tilemap = NEW(heap_new_array(MAP_TILEMAP_SIZE, 1, gHeapTagMenuMapTilemap, 0));
     map->metatiles = NEW(heap_new_array(MAP_METATILES_SIZE, 1, gHeapTagMenuMapMetatiles, 0));
@@ -37,6 +38,7 @@ struct MenuMap *menu_map_init(struct MenuMap *map, u8 prio, const u8 *tag, u16 s
     CLEAR_BUFFER(map->tilemap, MAP_TILEMAP_SIZE, zero);
     CLEAR_BUFFER(map->metatiles, MAP_METATILES_SIZE, zero);
     CLEAR_BUFFER(map->tileBuf, MAP_TILE_PART_SIZE, zero);
+
     map->phase = MAP_PHASE_START;
     map->selector = selector;
     map->startX = x;
@@ -44,6 +46,7 @@ struct MenuMap *menu_map_init(struct MenuMap *map, u8 prio, const u8 *tag, u16 s
     menu_map_load_area(map, map->selector);
     menu_map_clear_tile_anims(map);
     set_map_bg_controls();
+
     return map;
 }
 
@@ -60,39 +63,50 @@ void menu_map_step(struct MenuMap *map)
         request_bg_copy(&map->bgDirty);
         menu_map_load_palettes(map);
         tile_job_set_state(UNPACK_DONE);
+
         if (gMapTilesetParts[tileset * 4] != NO_TILE_PART)
         {
             UNPACK_TILES(ENTRY_AT(tiles, offsets, gMapTilesetParts[tileset * 4]), map->tileBuf);
         }
+
         map->phase++;
         break;
+
     case MAP_PHASE_TILES_1:
     {
         const u8 *parts;
 
         if (gTileUnpackJob.state != UNPACK_DONE)
             break;
+
         parts = gMapTilesetParts;
         if (parts[tileset * 4 + 0] != NO_TILE_PART)
             CpuFastCopy(map->tileBuf, MAP_TILE_PART_VRAM(0), MAP_TILE_PART_SIZE);
+
         gTileUnpackJob.state = UNPACK_DONE;
+
         if (gMapTilesetParts[tileset * 4 + 1] != NO_TILE_PART)
         {
             UNPACK_TILES(ENTRY_AT(tiles, offsets, gMapTilesetParts[tileset * 4 + 1]), map->tileBuf);
         }
+
         map->phase++;
         break;
     }
+
     case MAP_PHASE_TILES_2:
     {
         const u8 *parts;
 
         if (gTileUnpackJob.state != UNPACK_DONE)
             break;
+
         parts = gMapTilesetParts;
         if (parts[tileset * 4 + 1] != NO_TILE_PART)
             CpuFastCopy(map->tileBuf, MAP_TILE_PART_VRAM(1), MAP_TILE_PART_SIZE);
+
         gTileUnpackJob.state = UNPACK_DONE;
+
         if (gMapTilesetParts[tileset * 4 + 2] != NO_TILE_PART)
         {
             UNPACK_TILES(ENTRY_AT(tiles, offsets, gMapTilesetParts[tileset * 4 + 2]), map->tileBuf);
@@ -104,23 +118,27 @@ void menu_map_step(struct MenuMap *map)
         }
         break;
     }
+
     case MAP_PHASE_TILES_3:
     {
         const u8 *parts;
 
         if (gTileUnpackJob.state != UNPACK_DONE)
             break;
+
         parts = gMapTilesetParts;
         if (parts[tileset * 4 + 2] != NO_TILE_PART)
             CpuFastCopy(map->tileBuf, MAP_TILE_PART_VRAM(2), MAP_TILE_PART_SIZE);
         map->phase++;
         break;
     }
+
     case MAP_PHASE_LAYERS:
         menu_map_draw(map);
         menu_map_load_tile_anims(map);
         map->phase++;
         break;
+
     default:
         menu_map_step_tile_anims(map);
         break;
@@ -253,6 +271,7 @@ void menu_map_load_tile_anims(struct MenuMap *map)
     {
         CLEAR_MAP_ANIM(map->anim[slot], j);
     }
+
     list = gMapTileAnims[gAreaLayerCfg.tileAnims];
     if (list != NULL)
     {
@@ -269,6 +288,7 @@ void menu_map_load_tile_anims(struct MenuMap *map)
             {
                 START_MAP_ANIM(map->anim[first], list[i], j, MAP_ANIM_BEFORE_FIRST);
             }
+
             first++;
         } while (!((last = list[i++].flags) & MAP_ANIM_ENTRY_LAST));
     }
@@ -326,6 +346,7 @@ void menu_map_load_metatiles(struct MenuMap *map, u32 unused)
 
     for (i = 0; i < METATILE_SET_SIZE; i++)
         map->metatiles[0][i] = src[i];
+
     src = ENTRY_AT(sets, offsets, gMapMetatilePairs[pair].high);
     for (i = 0; i < METATILE_SET_SIZE; i++)
         map->metatiles[0][METATILE_SET_SIZE + i] = src[i];

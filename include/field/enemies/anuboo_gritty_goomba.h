@@ -18,9 +18,11 @@ void anuboo_appear_shake(struct Room *room, struct FieldObj *enemy, struct Enemy
 void anuboo_aim(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void anuboo_throw(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void anuboo_fly_body(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
+
 void anuboo_return_shake(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void anuboo_reset_body(struct FieldObj *enemy);
 void anuboo_return(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
+
 void gritty_goomba_start_leap(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void gritty_goomba_start_hop(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);
 void gritty_goomba_start_wander(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps);

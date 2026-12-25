@@ -14,7 +14,7 @@
 #include "system/heap.h"
 #include "system/task.h"
 
-#define MAP_GRID_SIZE 0x1000
+#define MAP_GRID_SIZE       0x1000
 #define MAP_GRID_TILES_SIZE 0x400
 
 extern u8 gFieldMapClass[];
@@ -33,6 +33,7 @@ extern const u8 gHeapTagFieldMapGridTiles[];
             (map)->scrollX[layer] = 0;                                         \
         else if ((map)->scrollX[layer] > (map)->pixelW[layer] - SCREEN_WIDTH)  \
             (map)->scrollX[layer] = (map)->pixelW[layer] - SCREEN_WIDTH;       \
+                                                                               \
         if ((map)->scrollY[layer] < 0)                                         \
             (map)->scrollY[layer] = 0;                                         \
         else if ((map)->scrollY[layer] > (map)->pixelH[layer] - SCREEN_HEIGHT) \
@@ -55,6 +56,10 @@ extern const u8 gHeapTagFieldMapGridTiles[];
         obj->driftRate[layer] = speed;     \
     }
 
+/* ==========================================================================
+ * Loading and freeing the map
+ * ========================================================================== */
+
 /* Constructor of a room's map: takes the settings of the area (gAreaLayerCfg) and places its layers.
  * field_map_step loads the rest. (x, y) is the camera, fader runs the palette animations. */
 struct FieldMap *field_map_init(struct FieldMap *map, u8 prio, const u8 *tag, u16 selector, s16 x, s16 y,
@@ -64,12 +69,14 @@ struct FieldMap *field_map_init(struct FieldMap *map, u8 prio, const u8 *tag, u1
     s16 i;
 
     task_insert(&map->task, prio, tag);
+
     map->task.vtable = gFieldMapClass;
     map->fader = fader;
     map->phase = MAP_PHASE_START;
     map->selector = selector;
     map->startX = x;
     map->startY = y;
+
     map->bgBuf = NEW(heap_new_array(MAP_BG_SIZE, 1, gHeapTagFieldMapBg, 0));
     map->tilemap = NEW(heap_new_array(MAP_TILEMAP_SIZE, 1, gHeapTagFieldMapTilemap, 0));
     map->metatiles = NEW(heap_new_array(MAP_METATILES_SIZE, 1, gHeapTagFieldMapMetatiles, 0));
@@ -82,32 +89,41 @@ struct FieldMap *field_map_init(struct FieldMap *map, u8 prio, const u8 *tag, u1
     CLEAR_BUFFER(map->grid, MAP_GRID_SIZE, zero);
     CLEAR_BUFFER(map->gridTiles, MAP_GRID_TILES_SIZE, zero);
     CLEAR_BUFFER(map->tileBuf, MAP_TILE_PART_SIZE, zero);
+
     field_map_load_area(map, map->selector & 0x7FFF);
     map->baseX[MAP_MAIN] = 0;
     map->baseY[MAP_MAIN] = 0;
     map->layerFlags[MAP_MAIN] = 0;
+
     SET_LAYER_BASE(map->baseX[MAP_BG2], AREA_BG2_X, 4, 480);
     SET_LAYER_BASE(map->baseY[MAP_BG2], AREA_BG2_Y, 0, 320);
     map->layerFlags[MAP_BG2] = 0;
+
     if ((gAreaLayerCfg.layerMode & AREA_BG2_MODE) == AREA_BG2_DRIFTS)
     {
         map->layerFlags[MAP_BG2] = MAP_LAYER_DRIFTS;
         map->layerFlags[MAP_BG2] |= gAreaLayerCfg.layerMode & AREA_BG2_DIR;
     }
+
     if (gAreaLayerCfg.layerMode & AREA_BG2_WRAPS)
         map->layerFlags[MAP_BG2] |= MAP_LAYER_WRAPS;
+
     SET_LAYER_BASE(map->baseX[MAP_BG1], AREA_BG1_X, 12, 480);
     SET_LAYER_BASE(map->baseY[MAP_BG1], AREA_BG1_Y, 8, 320);
     map->layerFlags[MAP_BG1] = 0;
+
     if ((gAreaLayerCfg.layerMode & AREA_BG1_MODE) == AREA_BG1_DRIFTS)
     {
         map->layerFlags[MAP_BG1] = MAP_LAYER_DRIFTS;
         map->layerFlags[MAP_BG1] |= (gAreaLayerCfg.layerMode & AREA_BG1_DIR) >> 3;
     }
+
     if (gAreaLayerCfg.layerMode & AREA_BG1_WRAPS)
         map->layerFlags[MAP_BG1] |= MAP_LAYER_WRAPS;
+
     map->scaleY[MAP_MAIN] = 4;
     map->scaleX[MAP_MAIN] = 4;
+
     switch (gAreaLayerCfg.layerMode & AREA_BG1_SPEED)
     {
     case AREA_BG1_SPEED_FULL:
@@ -123,10 +139,12 @@ struct FieldMap *field_map_init(struct FieldMap *map, u8 prio, const u8 *tag, u1
         SET_LAYER_SPEED(map, MAP_BG1, 8);
         break;
     }
+
     if ((gAreaLayerCfg.layerMode & AREA_BG1_DIR) == AREA_BG1_DIR_X)
         map->scaleY[MAP_BG1] = 4;
     else if ((gAreaLayerCfg.layerMode & AREA_BG1_DIR) == AREA_BG1_DIR_Y)
         map->scaleX[MAP_BG1] = 4;
+
     switch (gAreaLayerCfg.layerMode & AREA_BG2_SPEED)
     {
     case AREA_BG2_SPEED_FULL:
@@ -142,10 +160,12 @@ struct FieldMap *field_map_init(struct FieldMap *map, u8 prio, const u8 *tag, u1
         SET_LAYER_SPEED(map, MAP_BG2, 8);
         break;
     }
+
     if ((gAreaLayerCfg.layerMode & AREA_BG2_DIR) == AREA_BG2_DIR_X)
         map->scaleY[MAP_BG2] = 4;
     else if ((gAreaLayerCfg.layerMode & AREA_BG2_DIR) == AREA_BG2_DIR_Y)
         map->scaleX[MAP_BG2] = 4;
+
     for (i = MAP_MAIN; i >= MAP_BG1; i--)
     {
         if (i != MAP_MAIN && !(map->layerFlags[i] & MAP_LAYER_DRIFTS))
@@ -153,6 +173,7 @@ struct FieldMap *field_map_init(struct FieldMap *map, u8 prio, const u8 *tag, u1
             map->scrollX[i] = map->baseX[i] + (map->screenX[MAP_MAIN] * map->scaleX[i] >> 2);
             map->scrollY[i] = map->baseY[i] + (map->screenY[MAP_MAIN] * map->scaleY[i] >> 2);
             CLAMP_LAYER_SCROLL(map, i);
+
             map->screenX[i] = map->scrollX[i];
             map->screenY[i] = map->scrollY[i];
         }
@@ -163,9 +184,11 @@ struct FieldMap *field_map_init(struct FieldMap *map, u8 prio, const u8 *tag, u1
             map->screenX[i] = map->startX;
             map->screenY[i] = map->startY;
         }
+
         map->stepX[i] = 0;
         map->stepY[i] = 0;
     }
+
     set_map_bg_controls();
     map->loaded = 0;
     return map;
@@ -177,6 +200,7 @@ void field_map_destroy(struct FieldMap *map, u32 mode)
     map->task.vtable = gFieldMapClass;
     if (map->lineScrollOn != 0)
         field_map_stop_waves(map);
+
     dma_cancel_request(VRAM);
     if (map->tileBuf != NULL)
         heap_delete_array(map->tileBuf);
@@ -190,6 +214,7 @@ void field_map_destroy(struct FieldMap *map, u32 mode)
         heap_delete_array(map->tilemap);
     if (map->bgBuf != NULL)
         heap_delete_array(map->bgBuf);
+
     task_remove(&map->task, mode);
 }
 
@@ -202,6 +227,10 @@ void field_map_reload_vram(struct FieldMap *map)
     CpuFastFill(0, map->tileBuf, MAP_TILE_PART_SIZE);
     set_map_bg_controls();
 }
+
+/* ==========================================================================
+ * The camera and scrolling
+ * ========================================================================== */
 
 /* Lets the main layer scroll to (x, y) in this frame, as far as the map goes. Returns the edges it has
  * reached (enum MapEdge). */
@@ -222,6 +251,7 @@ u8 field_map_aim_camera(struct FieldMap *map, s16 x, s16 y)
         cameraX = map->pixelW[layer] - SCREEN_WIDTH;
         edges = MAP_EDGE_RIGHT;
     }
+
     if (cameraY <= 0)
     {
         cameraY = 0;
@@ -232,6 +262,7 @@ u8 field_map_aim_camera(struct FieldMap *map, s16 x, s16 y)
         cameraY = map->pixelH[layer] - SCREEN_HEIGHT;
         edges |= MAP_EDGE_BOTTOM;
     }
+
     map->stepX[layer] = cameraX - map->scrollX[layer];
     map->stepY[layer] = cameraY - map->scrollY[layer];
     return edges;
@@ -245,34 +276,44 @@ void field_map_step(struct FieldMap *map)
     u8 tileset = gAreaLayerCfg.tileset;
 
     map->changed = 0;
+
     switch (map->phase)
     {
     case MAP_PHASE_START:
         request_bg_copy(&map->bgDirty);
         field_map_load_palettes(map);
         tile_job_set_state(UNPACK_DONE);
+
         if (gMapTilesetParts[tileset * 4] != NO_TILE_PART)
         {
             UNPACK_TILES(ENTRY_AT(tiles, offsets, gMapTilesetParts[tileset * 4]), map->tileBuf);
         }
+
         map->phase++;
         break;
+
     case MAP_PHASE_TILES_1:
         if (gTileUnpackJob.state != UNPACK_DONE)
             break;
+
         CpuFastCopy(map->tileBuf, MAP_TILE_PART_VRAM(0), MAP_TILE_PART_SIZE);
         gTileUnpackJob.state = UNPACK_DONE;
+
         if (gMapTilesetParts[tileset * 4 + 1] != NO_TILE_PART)
         {
             UNPACK_TILES(ENTRY_AT(tiles, offsets, gMapTilesetParts[tileset * 4 + 1]), map->tileBuf);
         }
+
         map->phase++;
         break;
+
     case MAP_PHASE_TILES_2:
         if (gTileUnpackJob.state != UNPACK_DONE)
             break;
+
         CpuFastCopy(map->tileBuf, MAP_TILE_PART_VRAM(1), MAP_TILE_PART_SIZE);
         gTileUnpackJob.state = UNPACK_DONE;
+
         if (gMapTilesetParts[tileset * 4 + 2] != NO_TILE_PART)
         {
             UNPACK_TILES(ENTRY_AT(tiles, offsets, gMapTilesetParts[tileset * 4 + 2]), map->tileBuf);
@@ -283,15 +324,19 @@ void field_map_step(struct FieldMap *map)
             map->phase = MAP_PHASE_LAYERS;
         }
         break;
+
     case MAP_PHASE_TILES_3:
         if (gTileUnpackJob.state != UNPACK_DONE)
             break;
+
         CpuFastCopy(map->tileBuf, MAP_TILE_PART_VRAM(2), MAP_TILE_PART_SIZE);
         map->phase++;
         break;
+
     case MAP_PHASE_LAYERS:
         if (map->loaded == 0)
             field_map_load_layers(map);
+
         field_map_load_tile_anims(map);
         field_map_load_blend_anim(map);
         field_map_load_grid_tiles(map);
@@ -299,6 +344,7 @@ void field_map_step(struct FieldMap *map)
         field_map_start_palette_anims(map);
         field_map_repeat_changes(map);
         map->lineScrollOn = 0;
+
         map->phase++;
         break;
 
@@ -330,14 +376,17 @@ void field_map_move_layer(struct FieldMap *map, u8 layer, s16 dx, s16 dy)
     case MAP_BG1:
         if ((gAreaLayerCfg.layerMode & AREA_BG1_MODE) != AREA_BG1_MOVABLE)
             return;
+
         pos = &map->baseX[MAP_BG1];
         *pos += dx;
         pos = &map->baseY[MAP_BG1];
         *pos += dy;
         break;
+
     case MAP_BG2:
         if ((gAreaLayerCfg.layerMode & AREA_BG2_MODE) != AREA_BG2_MOVABLE)
             return;
+
         pos = &map->baseX[MAP_BG2];
         *pos += dx;
         pos = &map->baseY[MAP_BG2];
@@ -372,6 +421,7 @@ void field_map_scroll_layers(struct FieldMap *map)
                     map->stepY[i] = map->stepY[MAP_MAIN];
                 }
             }
+
             if (map->stepX[i] != 0 || map->stepY[i] != 0)
                 field_map_scroll_layer(map, i, map->stepX[i], map->stepY[i]);
         }
@@ -412,6 +462,7 @@ void field_map_drift_layers(struct FieldMap *map)
                     map->driftPhase[layer] = 0;
                 }
             }
+
             map->stepX[layer] = 0;
             map->stepY[layer] = 0;
         }
@@ -437,6 +488,10 @@ void field_map_place_layers(struct FieldMap *map)
     }
 }
 
+/* ==========================================================================
+ * Drawing the layers
+ * ========================================================================== */
+
 /* Loads the layouts of the map's layers. */
 void field_map_load_layouts(struct FieldMap *map)
 {
@@ -453,6 +508,7 @@ void field_map_load_layouts(struct FieldMap *map)
             LOAD_MAP_LAYOUT(map, layer, layout, row);
         }
     }
+
     SIZE_EMPTY_MAP_LAYERS(map, layer);
 }
 
@@ -472,15 +528,18 @@ void field_map_draw_layers(struct FieldMap *map)
     s16 row;
 
     map->bgDirty = 1;
+
     for (layer = 0; layer <= MAP_MAIN; layer++)
     {
         if (LAYER_LAYOUT(map, layer) == NO_LAYOUT)
             continue;
+
         if (map->layerFlags[layer] & MAP_LAYER_WRAPS)
         {
             stride = map->stride[layer];
             col0 = (map->scrollX[layer] >> 4) - 1;
             row0 = map->scrollY[layer] >> 4;
+
             row0--;
             ncols = 18;
             nrows = 13;
@@ -490,6 +549,7 @@ void field_map_draw_layers(struct FieldMap *map)
                 {
                     col = x + col0;
                     row = y + row0;
+
                     while (col < 0)
                         col += map->mapCols[layer];
 
@@ -510,26 +570,32 @@ void field_map_draw_layers(struct FieldMap *map)
             row0 = (map->scrollY[layer] >> 4) - 1;
             ncols = 18;
             nrows = 13;
+
             if (map->scrollX[layer] >> 4 == 0)
             {
                 ncols = 17;
                 col0++;
             }
+
             if ((map->scrollX[layer] >> 4) + 15 > map->mapCols[layer])
                 ncols--;
+
             if (map->scrollY[layer] >> 4 == 0)
             {
                 nrows = 12;
                 row0++;
             }
+
             if ((map->scrollY[layer] >> 4) + 10 > map->mapRows[layer])
                 ncols--;
             for (y = 0; y < nrows; y++)
             {
                 for (x = 0; x < ncols; x++)
+                {
                     field_map_draw_metatile(
                         map, layer, x + col0, y + row0,
                         map->tilemap[(y + row0) * stride + layer * LAYER_METATILES + x + col0]);
+                }
             }
         }
     }
@@ -547,9 +613,11 @@ void field_map_load_metatiles(struct FieldMap *map, u32 mode)
 
     for (i = 0; i < METATILE_SET_SIZE; i++)
         map->metatiles[0][i] = src[i];
+
     src = ENTRY_AT(sets, offsets, gMapMetatilePairs[pair].high);
     for (i = 0; i < METATILE_SET_SIZE; i++)
         map->metatiles[0][METATILE_SET_SIZE + i] = src[i];
+
     variant = gAreaLayerCfg.changeSet;
     if (variant != 0)
     {
@@ -596,6 +664,7 @@ void field_map_scroll_layer(struct FieldMap *map, u16 layer, s16 dx, s16 dy)
         CLAMP_LAYER_SCROLL(map, layer);
         col = map->scrollX[layer] >> 4;
         row = map->scrollY[layer] >> 4;
+
         if (col > prevCol)
         {
             for (i = prevCol + 1; i <= col; i++)
@@ -612,6 +681,7 @@ void field_map_scroll_layer(struct FieldMap *map, u16 layer, s16 dx, s16 dy)
                     field_map_draw_column(map, layer, i - 1, row - 1);
             }
         }
+
         if (row > prevRow)
         {
             for (i = prevRow + 1; i <= row; i++)
@@ -628,6 +698,7 @@ void field_map_scroll_layer(struct FieldMap *map, u16 layer, s16 dx, s16 dy)
                     field_map_draw_row(map, layer, col - 1, i - 1);
             }
         }
+
         map->screenX[layer] = map->scrollX[layer];
         map->screenY[layer] = map->scrollY[layer];
     }
@@ -637,47 +708,62 @@ void field_map_scroll_layer(struct FieldMap *map, u16 layer, s16 dx, s16 dy)
         prevScreenRow = map->screenY[layer] >> 4;
         map->screenX[layer] += dx;
         map->screenY[layer] += dy;
+
         screenCol = map->screenX[layer] >> 4;
         screenRow = map->screenY[layer] >> 4;
         prevCol = map->scrollX[layer] >> 4;
         prevRow = map->scrollY[layer] >> 4;
+
         map->scrollX[layer] += dx;
         map->scrollY[layer] += dy;
+
         if (map->scrollX[layer] < 0)
             map->scrollX[layer] += map->pixelW[layer];
         else if (map->scrollX[layer] >= map->pixelW[layer])
             map->scrollX[layer] -= map->pixelW[layer];
+
         if (map->scrollY[layer] < 0)
             map->scrollY[layer] += map->pixelH[layer];
         else if (map->scrollY[layer] >= map->pixelH[layer])
             map->scrollY[layer] -= map->pixelH[layer];
+
         col = map->scrollX[layer] >> 4;
         row = map->scrollY[layer] >> 4;
+
         if (dx > 0 && screenCol != prevScreenCol)
         {
             for (i = 0; i < ((dx / 16) + 1); i++)
+            {
                 field_map_draw_wrapped_column(map, layer, ((prevCol + 16) + i) % map->mapCols[layer], row - 1,
                                               (prevScreenCol + 16) + i, screenRow - 1);
+            }
         }
         else if (dx < 0 && screenCol != prevScreenCol)
         {
             dx = -dx;
             for (i = 0; i < ((dx / 16) + 1); i++)
+            {
                 field_map_draw_wrapped_column(map, layer, ((prevCol - 1) - i) % map->mapCols[layer], row - 1,
                                               (prevScreenCol - 1) - i, screenRow - 1);
+            }
         }
+
         if (dy > 0 && screenRow != prevScreenRow)
         {
             for (i = 0; i < ((dy / 16) + 1); i++)
+            {
                 field_map_draw_wrapped_row(map, layer, col - 1, ((prevRow + 11) + i) % map->mapRows[layer],
                                            screenCol - 1, (prevScreenRow + i) + 11);
+            }
         }
         else if (dy < 0 && screenRow != prevScreenRow)
         {
             dy = -dy;
             for (i = 0; i < ((dy / 16) + 1); i++)
+            {
                 field_map_draw_wrapped_row(map, layer, col - 1, ((prevRow - 1) - i) % map->mapRows[layer],
                                            screenCol - 1, (prevScreenRow - i) - 1);
+            }
         }
     }
 }
@@ -703,8 +789,10 @@ void field_map_draw_row(struct FieldMap *map, u16 layer, s16 col, s16 row)
     bottomLeft = layer * LAYER_TILES + (blockRow * 2 + 1) * ROW_TILES;
     topRight = layer * LAYER_TILES + blockRow * 2 * ROW_TILES + SCREEN_TILES;
     bottomRight = layer * LAYER_TILES + (blockRow * 2 + 1) * ROW_TILES + SCREEN_TILES;
+
     if (LAYER_LAYOUT(map, layer) == NO_LAYOUT)
         return;
+
     stride = map->stride[layer];
     if (col < 0)
         col = 0;
@@ -745,8 +833,10 @@ void field_map_draw_column(struct FieldMap *map, u16 layer, s16 col, s16 row)
     blockRow = row & 0xF;
     left = layer * LAYER_TILES + blockCol * 2;
     right = layer * LAYER_TILES + blockCol * 2 + SCREEN_TILES;
+
     if (LAYER_LAYOUT(map, layer) == NO_LAYOUT)
         return;
+
     stride = map->stride[layer];
     if (row < 0)
         row = 0;
@@ -756,6 +846,7 @@ void field_map_draw_column(struct FieldMap *map, u16 layer, s16 col, s16 row)
         s16 y = (i + row) & 0xF;
 
         y *= 2 * ROW_TILES;
+
         if (col & 0x10)
         {
             PUT_METATILE(map->bgBuf, right + y, right + y + ROW_TILES, metatiles[map->tilemap[start]]);
@@ -764,6 +855,7 @@ void field_map_draw_column(struct FieldMap *map, u16 layer, s16 col, s16 row)
         {
             PUT_METATILE(map->bgBuf, left + y, left + y + ROW_TILES, metatiles[map->tilemap[start]]);
         }
+
         start += stride;
     }
 }
@@ -780,7 +872,9 @@ void field_map_draw_wrapped_row(struct FieldMap *map, u16 layer, s16 col, s16 ro
     map->bgDirty = 1;
     if (LAYER_LAYOUT(map, layer) == NO_LAYOUT)
         return;
+
     layerStride = map->stride[layer];
+
     if (row < 0)
     {
         size = map->mapRows[layer];
@@ -792,13 +886,17 @@ void field_map_draw_wrapped_row(struct FieldMap *map, u16 layer, s16 col, s16 ro
             row -= map->mapRows[layer];
         mapRow = row;
     }
+
     if (col < 0)
     {
         size = map->mapCols[layer];
         col = size + col;
     }
     else if (col >= map->mapCols[layer])
+    {
         col -= map->mapCols[layer];
+    }
+
     for (i = 0; i < 18; i++)
     {
         s16 mapCol = (s16)(i + col) % map->mapCols[layer];
@@ -819,21 +917,29 @@ void field_map_draw_wrapped_column(struct FieldMap *map, u16 layer, s16 col, s16
     map->bgDirty = 1;
     if (LAYER_LAYOUT(map, layer) == NO_LAYOUT)
         return;
+
     layerStride = map->stride[layer];
+
     if (row < 0)
     {
         size = map->mapRows[layer];
         row = size + row;
     }
     else if (row >= map->mapRows[layer])
+    {
         row -= map->mapRows[layer];
+    }
+
     if (col < 0)
     {
         size = map->mapCols[layer];
         col = size + col;
     }
     else if (col >= map->mapCols[layer])
+    {
         col -= map->mapCols[layer];
+    }
+
     mapCol = col;
     for (i = 0; i < 13; i++)
     {
@@ -843,6 +949,10 @@ void field_map_draw_wrapped_column(struct FieldMap *map, u16 layer, s16 col, s16
                                 map->tilemap[layer * LAYER_METATILES + mapRow * layerStride + mapCol]);
     }
 }
+
+/* ==========================================================================
+ * The area, and jumping to a place
+ * ========================================================================== */
 
 enum AreaField
 {
@@ -930,6 +1040,7 @@ void field_map_jump_to(struct FieldMap *map, u16 x, u16 y)
 
     map->startX = x;
     map->startY = y;
+
     for (layer = MAP_MAIN; layer >= MAP_BG1; layer--)
     {
         if (layer != MAP_MAIN && !(map->layerFlags[layer] & MAP_LAYER_DRIFTS))
@@ -937,6 +1048,7 @@ void field_map_jump_to(struct FieldMap *map, u16 x, u16 y)
             map->scrollX[layer] = map->baseX[layer] + ((map->screenX[MAP_MAIN] * map->scaleX[layer]) >> 2);
             map->scrollY[layer] = map->baseY[layer] + ((map->screenY[MAP_MAIN] * map->scaleY[layer]) >> 2);
             CLAMP_LAYER_SCROLL(map, layer);
+
             map->screenX[layer] = map->scrollX[layer];
             map->screenY[layer] = map->scrollY[layer];
         }
@@ -947,9 +1059,11 @@ void field_map_jump_to(struct FieldMap *map, u16 x, u16 y)
             map->screenX[layer] = map->startX;
             map->screenY[layer] = map->startY;
         }
+
         map->stepX[layer] = 0;
         map->stepY[layer] = 0;
     }
+
     REG_BUF_BG1HOFS = map->screenX[MAP_BG1] & 0x1FF;
     REG_BUF_BG2HOFS = map->screenX[MAP_BG2] & 0x1FF;
     REG_BUF_BG3HOFS = map->screenX[MAP_MAIN] & 0x1FF;

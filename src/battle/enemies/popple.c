@@ -35,9 +35,9 @@ enum PoppleSound
 #define ITEM_COUNT_UNUSABLE 0xFF /* the count of an item that can't be used */
 
 /* What Popple stole, in his enemyState */
-#define STOLEN_ITEM 0x80 /* | the item */
+#define STOLEN_ITEM      0x80 /* | the item */
 #define STOLEN_ITEM_MASK 0x7F
-#define STOLEN_NOTHING 0xFF
+#define STOLEN_NOTHING   0xFF
 
 /* Loads the picture of the item Popple holds; its id goes to args.spawnId. The byte is read once more here
  * (vu8), although the callers have just looked at it. */
@@ -68,6 +68,7 @@ static inline void aim_off_bros(struct Actor *obj, s32 dx, s32 dy, s32 dz)
         mario = part - 1;
         luigi = part;
     }
+
     if (mario->id != 0)
     {
         if (luigi->id != 0)
@@ -86,6 +87,7 @@ static inline void aim_off_bros(struct Actor *obj, s32 dx, s32 dy, s32 dz)
         obj->targetX = luigi->homeX;
         obj->targetY = luigi->homeY;
     }
+
     obj->targetZ = obj->target->part->homeZ;
     obj->targetX += dx;
     obj->targetY += dy;
@@ -102,6 +104,7 @@ void popple_steal_walk_up(struct Actor *obj)
     start_motion(obj);
     play_sound(SE_ENEMY_SCURRY, -1);
     PLAY(obj, POPPLE_WALKS);
+
     obj->state = popple_steal_wind_up;
 }
 
@@ -113,6 +116,7 @@ void popple_steal_dash(struct Actor *obj)
         contact_list_add_enemy(obj);
         obj->handlers[CONTACT_BODY] = popple_steal_touch;
         obj->handlers[CONTACT_HAMMER] = popple_steal_hit_by_hammer;
+
         obj->targetX = obj->target->part->homeX;
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->target->part->homeZ;
@@ -120,8 +124,10 @@ void popple_steal_dash(struct Actor *obj)
         obj->motionSpeed = FIXED(1.6);
         obj->motionStart = 0;
         start_motion(obj);
+
         PLAY(obj, POPPLE_DASHES);
         play_sound(SE_ENEMY_SCURRY, -1);
+
         obj->state = popple_steal_dash_end;
     }
 }
@@ -136,13 +142,16 @@ void popple_steal_step_back(struct Actor *obj)
         sound_stop_song(SE_POPPLE_SEARCHES);
         obj->target->state = NULL;
         aim_off_bros(obj, PIXELS(64), 0, 0);
+
         obj->flags.absTarget = 1;
         obj->motionSpeed = FIXED(2);
         obj->motionStart = 0;
         start_motion(obj);
+
         PLAY(obj, POPPLE_WALKS);
         sprite_toggle_flip_x(obj->sprite);
         obj->state = popple_steal_show_loot;
+
         code = obj->part->enemyState;
         if ((code & STOLEN_ITEM) && code != STOLEN_NOTHING)
         {
@@ -160,6 +169,7 @@ void popple_steal_show_loot(struct Actor *obj)
         return;
     if (obj->motionLeft != 0)
         return;
+
     if (obj->part->enemyState == STOLEN_NOTHING)
     {
         obj->part->enemyState = obj->motionLeft; /* 0: he holds nothing any more */
@@ -169,6 +179,7 @@ void popple_steal_show_loot(struct Actor *obj)
     {
         PLAY(obj, POPPLE_SHOWS_LOOT);
         play_sound(SE_COMES_DOWN, -1);
+
         itemSprite =
             actor_spawn(obj->part, (u16)obj->work.args.spawnId, TO_PIXELS(obj->baseX) + 2,
                         TO_PIXELS(obj->baseY) + 1, TO_PIXELS(obj->baseZ) + 39, obj->sprite->oam.flipX, 1);
@@ -178,6 +189,7 @@ void popple_steal_show_loot(struct Actor *obj)
         itemSprite->drawGroup = -1;
         PLAY(itemSprite, ONLY_ACTION);
     }
+
     obj->timer = 48;
     obj->state = popple_steal_walk_home;
 }
@@ -192,6 +204,7 @@ void popple_steal_walk_home(struct Actor *obj)
             actor_release(obj->child);
             obj->child = NULL;
         }
+
         obj->targetX = obj->part->homeX;
         obj->targetY = obj->part->homeY;
         obj->targetZ = obj->part->homeZ;
@@ -200,6 +213,7 @@ void popple_steal_walk_home(struct Actor *obj)
         obj->motionStart = 0;
         start_motion(obj);
         PLAY(obj, POPPLE_WALKS);
+
         obj->state = popple_steal_end;
     }
 }
@@ -219,6 +233,7 @@ s32 popple_steal_touch(struct Actor *obj, struct Actor *hit, s32 face)
         if ((u32)rand_below(totalWeight, mt19937_next()) < 70)
             item = ITEM_MUSHROOM;
     }
+
     count = gParty->items[ITEM_SUPER_MUSHROOM];
     if (count != 0 && count != ITEM_COUNT_UNUSABLE)
     {
@@ -226,6 +241,7 @@ s32 popple_steal_touch(struct Actor *obj, struct Actor *hit, s32 face)
         if ((u32)rand_below(totalWeight, mt19937_next()) < 25)
             item = ITEM_SUPER_MUSHROOM;
     }
+
     count = gParty->items[ITEM_ULTRA_MUSHROOM];
     if (count != 0 && count != ITEM_COUNT_UNUSABLE)
     {
@@ -233,6 +249,7 @@ s32 popple_steal_touch(struct Actor *obj, struct Actor *hit, s32 face)
         if ((u32)rand_below(totalWeight, mt19937_next()) < 5)
             item = ITEM_ULTRA_MUSHROOM;
     }
+
     if (item != -1)
     {
         battle_change_item_count(item, -1);
@@ -242,6 +259,7 @@ s32 popple_steal_touch(struct Actor *obj, struct Actor *hit, s32 face)
     {
         obj->part->enemyState = STOLEN_NOTHING;
     }
+
     if (obj->target->onEnd != NULL)
         obj->target->onEnd(obj->target);
     hit->state = hero_robbed_sink;
@@ -265,11 +283,13 @@ void actor_toss_used_item(struct Actor *obj)
     itemObj->showFlags.shadow = 1;
     itemObj->target = obj->target;
     itemObj->motionSpeed = obj->motionSpeed;
+
     if (itemObj->mode.side == SIDE_HERO || itemObj->mode.side == SIDE_ENEMY)
     {
         path_set_end(itemObj, TO_PIXELS(receiver->baseX) + receiver->ofsX,
                      TO_PIXELS(receiver->baseY) + receiver->ofsY, TO_PIXELS(receiver->baseZ) + receiver->ofsZ,
                      -1);
+
         /* a battler's own body knows its height */
         if (receiver == &receiver->part->body)
         {
@@ -280,12 +300,14 @@ void actor_toss_used_item(struct Actor *obj)
             actor_load_touch_box(receiver, 0);
             height = receiver->boxMaxZ;
         }
+
         height += TO_PIXELS(receiver->baseZ);
         heightSq = height * height;
         height += DIV(1600, heightSq / 64 + 40);
         itemObj->arcHeight = height;
         path_set_jump_speed(itemObj, FIXED(4.5));
     }
+
     itemObj->state = used_item_fly;
 }
 
@@ -301,6 +323,7 @@ void used_item_fly(struct Actor *item)
     {
         effect_spawn_at(gItemEffects[(*pw)->item], TO_PIXELS(target->posX), TO_PIXELS(target->posY) + 2,
                         TO_PIXELS(target->posZ) - 2, target);
+
         switch ((*pw)->usedItem->kind)
         {
         case ITEM_KIND_HEAL_HP:
@@ -309,6 +332,7 @@ void used_item_fly(struct Actor *item)
                              target->ofsZ, 1);
             target->part->hp = points;
             break;
+
         case ITEM_KIND_CURE:
             status_end_poison(target->part);
             status_end_down(target->part);
@@ -318,38 +342,45 @@ void used_item_fly(struct Actor *item)
             status_end_speed_down(target->part);
             status_end_sealed(target->part);
             break;
+
         case ITEM_KIND_HEAL_BP:
             points = points_restored(target->part->bp, target->part->maxBp, gWorld->usedItem->amount);
             heal_popup_spawn(points - target->part->bp, TO_PIXELS(target->baseX), TO_PIXELS(target->baseY),
                              target->ofsZ, 1);
             target->part->bp = points;
             break;
+
         case ITEM_KIND_HEAL_HP_BP:
             points = points_restored(target->part->bp, target->part->maxBp, gWorld->usedItem->amount);
             heal_popup_spawn(points - target->part->bp, TO_PIXELS(target->baseX) - 12,
                              TO_PIXELS(target->baseY) - 4, target->ofsZ, 1);
             target->part->bp = points;
+
             points = points_restored(target->part->hp, target->part->maxHp, gWorld->usedItem->amount);
             heal_popup_spawn(points - target->part->hp, TO_PIXELS(target->baseX) + 12,
                              TO_PIXELS(target->baseY) + 4, target->ofsZ, 1);
             target->part->hp = points;
             break;
+
         case ITEM_KIND_BATTLE_POW:
             effect_spawn_at(EFFECT_PEPPER, TO_PIXELS(target->posX), TO_PIXELS(target->posY) + 2,
                             TO_PIXELS(target->posZ) - 2, target);
             status_change_pow(target->part, gWorld->usedItem->amount + FIXED(1), 200);
             status_try_heavy(target->part, 200);
             break;
+
         case ITEM_KIND_BATTLE_DEF:
             effect_spawn_at(EFFECT_PEPPER, TO_PIXELS(target->posX), TO_PIXELS(target->posY) + 2,
                             TO_PIXELS(target->posZ) - 2, target);
             status_change_def(target->part, gWorld->usedItem->amount + FIXED(1), 200);
             status_try_light(target->part, 200);
             break;
+
         default:
             actor_release(item);
             break;
         }
+
         actor_release(item);
     }
 }
@@ -378,13 +409,16 @@ void popple_throw_item_release(struct Actor *obj)
             item->target = obj->target;
             contact_list_add_enemy(item);
             item->handlers[CONTACT_BODY] = thrown_item_caught;
+
             item->work.args.delay = obj->work.args.delay;
             item->work.args.speed = obj->work.args.speed;
             item->work.args.x = obj->work.args.x;
             item->work.args.spawnId = obj->work.args.spawnId;
+
             item->drawGroup = -1;
             PLAY(item, ONLY_ACTION);
         }
+
         obj->attack = NULL;
         PLAY_ONCE(obj, POPPLE_HAS_THROWN);
         obj->state = popple_throw_item_end;
@@ -405,6 +439,7 @@ void thrown_item_fly(struct Actor *obj)
     obj->posY = obj->baseY + obj->dy;
     height = obj->baseZ + obj->dh;
     obj->posZ = height;
+
     if (obj->dh <= 0 && height <= obj->ground)
     {
         obj->posZ = obj->ground;
@@ -422,6 +457,7 @@ void popple_rush_walk_up(struct Actor *obj)
     start_motion(obj);
     play_sound(SE_ENEMY_SCURRY, -1);
     PLAY(obj, POPPLE_RUSH_WALKS);
+
     obj->state = popple_rush_wind_up;
 }
 
@@ -433,6 +469,7 @@ void popple_rush_dash(struct Actor *obj)
         contact_list_add_enemy(obj);
         obj->handlers[CONTACT_BODY] = popple_rush_touch;
         obj->handlers[CONTACT_JUMP] = popple_rush_hit_by_jump;
+
         obj->targetX = obj->target->part->homeX;
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->target->part->homeZ;
@@ -440,8 +477,10 @@ void popple_rush_dash(struct Actor *obj)
         obj->motionSpeed = FIXED(2);
         obj->motionStart = 0;
         start_motion(obj);
+
         PLAY(obj, POPPLE_RUSHES);
         obj->timer = 48;
+
         obj->state = popple_rush_step_back;
     }
 }
@@ -456,11 +495,14 @@ void popple_rush_step_back(struct Actor *obj)
             sound_stop_song(SE_ENEMY_ROLL);
             contact_list_remove(obj);
             aim_off_bros(obj, PIXELS(64), 0, 0);
+
             obj->flags.absTarget = 1;
             obj->motionSpeed = FIXED(2);
             obj->motionStart = 0;
             start_motion(obj);
+
             PLAY(obj, POPPLE_RUSH_WALKS);
+
             obj->state = popple_rush_end;
         }
     }
@@ -501,11 +543,13 @@ void popple_rush_wind_up(struct Actor *obj)
 s32 thrown_item_caught(struct Actor *obj, struct Actor *partner, s32 face)
 {
     obj->state = thrown_item_remove;
+
     if (obj->part->enemyState & STOLEN_ITEM)
     {
         battle_change_item_count(obj->part->enemyState & STOLEN_ITEM_MASK, 1);
         obj->part->enemyState = 0;
     }
+
     return 1;
 }
 
@@ -623,6 +667,7 @@ s32 popple_random_attack(struct Actor *obj)
         obj->state = popple_rush_wait;
         break;
     }
+
     return 1;
 }
 
@@ -669,6 +714,7 @@ void popple_use_item_take(struct Actor *obj)
         gWorld->usedItem = &gItemTable[held];
         load_item_sprites(held);
         obj->motionSpeed = FIXED(1);
+
         obj->state = popple_use_item_wind_up;
     }
 }

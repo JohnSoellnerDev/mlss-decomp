@@ -26,6 +26,7 @@ struct OldCartLight *old_cart_light_init(struct OldCartLight *light)
     light->scroll.y = 0;
     light->offset.x = 0;
     light->offset.y = -PIXELS(100);
+
     light->wobbleX = 0;
     light->wobbleY = 0;
     light->wobblePhase = 0;
@@ -33,6 +34,7 @@ struct OldCartLight *old_cart_light_init(struct OldCartLight *light)
     light->unused = 0;
     light->sprite = NULL;
     light->flags = 0;
+
     light->radius = 80;
     light->scale = CART_LIGHT_FULL_SCALE;
     light->unused2 = 0;
@@ -43,6 +45,7 @@ struct OldCartLight *old_cart_light_init(struct OldCartLight *light)
     {
         lines[i].scrollX = 0;
         lines[i].scrollY = i;
+
         if (gCartMode.shade > 1)
         {
             /* darker away from the middle line */
@@ -63,6 +66,7 @@ struct OldCartLight *old_cart_light_init(struct OldCartLight *light)
             lines[i].blend = 0;
         }
     }
+
     return light;
 }
 
@@ -115,10 +119,12 @@ void old_cart_light_follow_mario(struct OldCartLight *light, struct Vec2 *target
         light->offset.x = PIXELS(SCREEN_WIDTH) - target->x;
     else if (x < 0)
         light->offset.x = -target->x;
+
     if (y > PIXELS(SCREEN_HEIGHT))
         light->offset.y = PIXELS(SCREEN_HEIGHT) - target->y;
     else if (y < 0)
         light->offset.y = -target->y;
+
     if (light->wobblePhase > 0)
     {
         light->wobblePhase += 12;
@@ -130,6 +136,7 @@ void old_cart_light_follow_mario(struct OldCartLight *light, struct Vec2 *target
         light->offset.x += light->wobbleX;
         light->offset.y += light->wobbleY;
     }
+
     light->scroll.x = -(target->x + light->offset.x);
     light->scroll.y = -(target->y + light->offset.y);
     if (REG_VCOUNT >= SCREEN_HEIGHT)
@@ -216,9 +223,11 @@ s32 old_cart_light_hits(struct OldCartLight *light, struct Vec2 *target, struct 
     dx = target->x - originX;
     dy = target->y - originY;
     dist = SQRT(dx * dx + dy * dy);
+
     factor = &light->radius;
     radius = light->scale / 256 * *factor;
     radius = (radius * 3) / 4;
+
     if (dist < radius)
         return 1;
     return 0;

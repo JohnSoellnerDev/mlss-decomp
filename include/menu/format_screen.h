@@ -23,23 +23,25 @@ struct FormatScreen
 {
     struct Task task;
     u8 answerNo : 1;
-    u8 timer;            /* frames left of the last message */
+    u8 timer; /* frames left of the last message */
     u8 filler1E[0x20 - 0x1E];
+
     u8 *textBuf;
-    u8 *pageTiles;       /* textBuf, aligned: the text of the five pages, FORMAT_PAGE_TILES each */
-    u16 *pageMaps;       /* their tilemaps, FORMAT_PAGE_MAP entries each */
+    u8 *pageTiles; /* textBuf, aligned: the text of the five pages, FORMAT_PAGE_TILES each */
+    u16 *pageMaps; /* their tilemaps, FORMAT_PAGE_MAP entries each */
     void *printerCode;
     struct TextPrinter *printer;
     struct Task *oamTask;
     u16 *windowMap;
-    u16 nextBlock;       /* save block to erase next */
+
+    u16 nextBlock; /* save block to erase next */
     u8 filler3E[0x40 - 0x3E];
     struct PopupWindow window;
     struct Sprite *cursor;
 };
 
 #define FORMAT_PAGE_TILES 0x3C00
-#define FORMAT_PAGE_MAP 0x400
+#define FORMAT_PAGE_MAP   0x400
 
 /* Task.state of the save error screen */
 enum SaveErrorState
@@ -51,12 +53,13 @@ enum SaveErrorState
 /* The notice that saving in Mario Bros. failed. */
 struct SaveErrorScreen
 {
-    struct Task task;    /* enum SaveErrorState */
-    u8 timer;            /* frames left until it closes by itself */
+    struct Task task; /* enum SaveErrorState */
+    u8 timer;         /* frames left until it closes by itself */
     u8 filler1D[0x20 - 0x1D];
     u8 *textBuf;
-    u8 *tiles;           /* textBuf, aligned */
+    u8 *tiles; /* textBuf, aligned */
     u16 *map;
+
     void *printerCode;
     struct TextPrinter *printer;
     u16 *windowMap;

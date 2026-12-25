@@ -46,9 +46,11 @@ void cart_save_results(void)
         write_var(VAR_CART_LEVEL, CART_LEVEL_ENDLESS);
     else
         write_var(VAR_CART_LEVEL, gCartGame->level);
+
     level = read_var(VAR_CART_LEVEL);
     if (level > gCartGame->levelRecord)
         write_var(VAR_CART_LEVEL_RECORD, level);
+
     write_var(VAR_CART_DIAMONDS, cart_counter_get(gCartGame->counter));
     if (cart_counter_get(gCartGame->counter) > gCartGame->diamondRecord)
         write_var(VAR_CART_DIAMOND_RECORD, cart_counter_get(gCartGame->counter));
@@ -63,6 +65,7 @@ void cart_irq_hblank_bars(void)
 
     REG_BG2HOFS = 0;
     REG_BG2VOFS = 0x80 - line;
+
     if (line <= gCartLines->barLines)
     {
         REG_BLDCNT = BLDCNT_EFFECT_DARKEN | BLDCNT_TGT1_OBJ | BLDCNT_TGT1_BG_ALL;
@@ -83,6 +86,7 @@ void cart_irq_hblank_bars(void)
         REG_BLDCNT = BLDCNT_TGT2_ALL | BLDCNT_EFFECT_BLEND | BLDCNT_TGT1_BG2;
         REG_WIN0H = gCartLines->win0h[line];
     }
+
     if (!(gCartGame->flags & CART_FLAG_BG0))
         BACKDROP_COLOR = gCartLines->color[line];
 }
@@ -103,6 +107,7 @@ u32 cart_obj_overlap(struct CartObj *a, struct CartObj *b)
     aTop = (a->pos.y >> 8) - aHalfH;
     bTop = (b->pos.y >> 8) - bHalfH;
     dy = CART_DISTANCE(aTop, bTop);
+
     if ((s16)dx > aHalfW + bHalfW)
         return 0;
     if (dy > aHalfH + bHalfH)
@@ -134,9 +139,11 @@ extern const u8 gHeapTagCartStep[];
             b = BLUE(old) * (num) / 2;                                        \
             if (b > 31)                                                       \
                 b = 31;                                                       \
+                                                                              \
             g = GREEN(old) * (num) / 2;                                       \
             if (g > 31)                                                       \
                 g = 31;                                                       \
+                                                                              \
             r = RED(old) * (num) / 2;                                         \
             if (r > 31)                                                       \
                 r = 31;                                                       \
@@ -187,12 +194,14 @@ struct CartGame *cart_game_init(struct CartGame *game, u8 prio, const u8 *tag)
     game->jumpSpeed = 500;
     game->unused3 = 0;
     game->unused4 = 0;
+
     game->light = NULL;
     game->unused = 0;
     game->mario = NULL;
     game->luigi = NULL;
     game->title = NULL;
     game->clearBanner = NULL;
+
     game->levelRecord = read_var(VAR_CART_LEVEL_RECORD);
     game->diamondRecord = read_var(VAR_CART_DIAMOND_RECORD);
     game->cooldownSound = 0;
@@ -203,10 +212,12 @@ struct CartGame *cart_game_init(struct CartGame *game, u8 prio, const u8 *tag)
         draw_task_init(heap_new(sizeof(struct Task), 1, gHeapTagCartDrawTask, 0), 8, gHeapTagCartDrawTask));
     game->drawTask->parent = &game->task;
     gCartGame = game;
+
     REG_BUF_BLDCNT = BLDCNT_TGT1_BG_ALL | BLDCNT_TGT1_OBJ | BLDCNT_EFFECT_DARKEN;
     REG_BLDCNT = REG_BUF_BLDCNT;
     REG_BUF_BLDY = 31;
     REG_BLDY = REG_BUF_BLDY;
+
     REG_DISPCNT = REG_BUF_DISPCNT & ~DISPCNT_BG2_ON;
     REG_BUF_BG1CNT = BGCNT_PRIORITY(1) | BGCNT_SCREENBASE(23);
     REG_BUF_BG2CNT = BGCNT_PRIORITY(1) | BGCNT_SCREENBASE(24) | BGCNT_TXT512x256;
@@ -223,6 +234,7 @@ struct CartGame *cart_game_init(struct CartGame *game, u8 prio, const u8 *tag)
         CpuFastCopy(gCartPaletteBright, BG_PALETTE(0), BG_PLTT_SIZE);
     else
         CpuFastCopy(gCartPalette, BG_PALETTE(0), BG_PLTT_SIZE);
+
     BG_PALETTE(0)[0] = RGB(16, 12, 0);
 
     for (pal = 0; pal < 16; pal++)
@@ -246,9 +258,11 @@ struct CartGame *cart_game_init(struct CartGame *game, u8 prio, const u8 *tag)
         b = BLUE(color) * 2;
         if (b > 31)
             b = 31;
+
         g = GREEN(color);
         if (g > 31)
             g = 31;
+
         r = RED(color) >> 1;
         if (r > 31)
             r = 31;
@@ -259,9 +273,11 @@ struct CartGame *cart_game_init(struct CartGame *game, u8 prio, const u8 *tag)
     game->light = NEW(cart_light_init(heap_new(sizeof(struct CartLight), 0, gHeapTagCartLight, 0)));
     gSys.oamSwap = 1;
     game->counter = NULL;
+
     {
         game->step = NEW(setup_step_init(heap_new(sizeof(struct CartStep), 1, gHeapTagCartStep, 0)));
     }
+
     return game;
 }
 
@@ -278,17 +294,21 @@ void cart_game_destroy(struct CartGame *game, u32 flags)
     cart_game_free_level(game);
     if (game->drawTask != NULL)
         task_remove(game->drawTask, 3);
+
     dma_cancel_request((u32)gCartLines->win0h);
     if (game->light != NULL)
         cart_light_destroy(game->light, 3);
+
     heap_free(gCartLines);
     gSys.bgPalDirty = ALL_PALETTES;
     gSys.oamSwap = 0;
     task_resume(game->task.parent);
     minigame_free_sprites();
     REG_BUF_DISPCNT = DISPCNT_OBJ_1D_MAP;
+
     for (i = 2; i >= 0; i--)
         tile_ring_destroy(&game->tileBufs[i], 2);
+
     task_remove(&game->task, flags);
 }
 
@@ -324,6 +344,7 @@ void cart_game_load_level(struct CartGame *game)
         red -= redStep;
         green -= greenStep;
     }
+
     for (j = 0; j < CART_LINES; j++)
         gCartLines->win0h[j] = 0;
 
@@ -348,11 +369,13 @@ void cart_game_load_level(struct CartGame *game)
     game->clearBanner =
         NEW(slide_banner_init(heap_new(sizeof(struct SlideBanner), 1, gHeapTagCartClearBanner, 0)));
     game->counter = NEW(cart_counter_init(heap_new(sizeof(struct CartCounter), 1, gHeapTagCartCounter, 0)));
+
     if (gCartMode.level >= CART_LEVEL_ENDLESS)
         cart_counter_set(game->counter, game->diamonds);
 
     window = &game->window;
     *window = NULL;
+
     if ((game->flags & CART_FLAG_BG0) == 0)
     {
         *window = dialog_init(heap_new(sizeof(struct DialogWindow), 0, gHeapTagWindowObj, 0), 0, 2, 28, 13);
@@ -374,6 +397,7 @@ void cart_game_load_level(struct CartGame *game)
         game->objects[objIndex] = cart_obj_create(game, spawn);
         spawn++;
     }
+
     for (; objIndex < CART_OBJS; objIndex++)
         game->objects[objIndex] = NULL;
 
@@ -413,26 +437,31 @@ void cart_game_free_level(struct CartGame *game)
             OBJ_CALL(obj, destroy, 3);
         game->objects[i] = NULL;
     }
+
     if (game->counter != NULL)
     {
         cart_counter_destroy(game->counter, 3);
         game->counter = NULL;
     }
+
     if (game->title != NULL)
     {
         cart_title_destroy(game->title, 3);
         game->title = NULL;
     }
+
     if (game->clearBanner != NULL)
     {
         slide_banner_destroy(game->clearBanner, 3);
         game->clearBanner = NULL;
     }
+
     if (game->window != NULL)
     {
         dialog_destroy(game->window, 3);
         game->window = NULL;
     }
+
     for (j = 0; j < 3; j++)
         tile_ring_free_buffers(&game->tileBufs[j]);
 }
@@ -449,6 +478,7 @@ s32 cart_game_update_objects(struct CartGame *game)
     result = CART_PLAYING;
     cart_game_update_sound(game);
     cam = game->scroll.pos;
+
     if (!(game->flags & CART_FLAG_STOPPED))
     {
         s32 dx = game->mario->pos.x - game->luigi->pos.x;
@@ -464,7 +494,9 @@ s32 cart_game_update_objects(struct CartGame *game)
                 game->luigi->speedX -= mt19937_next() % 3;
         }
     }
+
     cart_game_center_camera(game);
+
     {
         struct CartObj **hero = &game->mario;
 
@@ -473,6 +505,7 @@ s32 cart_game_update_objects(struct CartGame *game)
         cart_game_move_light(game);
         cart_hero_keep_above_ground(*hero, &game->tileBufs[MARIO_GROUND]);
     }
+
     {
         struct CartObj **hero = &game->luigi;
 
@@ -487,6 +520,7 @@ s32 cart_game_update_objects(struct CartGame *game)
 
         if (obj == NULL)
             continue;
+
         if (obj_in_view(&game->scroll.pos, obj))
         {
             if (!obj_is_near(obj))
@@ -507,13 +541,16 @@ s32 cart_game_update_objects(struct CartGame *game)
             if (obj_is_near(obj))
                 UPDATE_OBJ(obj, MARIO_GROUND, CART_MSG_FRAME);
             break;
+
         case CART_OBJ_POLE:
             if (obj->variant == 1)
                 obj->u.pole.drift = (game->scroll.pos.x - cam.x) * 3;
             else
                 obj->u.pole.drift = (game->scroll.pos.x - cam.x) * 3 / 2;
+
             OBJ_CALL(obj, update, NULL, 0, &game->scroll.pos, CART_MSG_FRAME);
             break;
+
         case CART_OBJ_MARIO_DROPPER:
             if (obj_is_near(obj))
             {
@@ -524,9 +561,11 @@ s32 cart_game_update_objects(struct CartGame *game)
                     cart_game_play_sound(game, SOUND_CART_HIT);
                     UPDATE_OBJ(*hero, MARIO_GROUND, CART_MSG_HURT);
                 }
+
                 UPDATE_OBJ(obj, MARIO_GROUND, CART_MSG_FRAME);
             }
             break;
+
         case CART_OBJ_LUIGI_DROPPER:
             if (obj_is_near(obj))
             {
@@ -537,9 +576,11 @@ s32 cart_game_update_objects(struct CartGame *game)
                     cart_game_play_sound(game, SOUND_CART_HIT);
                     UPDATE_OBJ(*hero, LUIGI_GROUND, CART_MSG_HURT);
                 }
+
                 UPDATE_OBJ(obj, LUIGI_GROUND, CART_MSG_FRAME);
             }
             break;
+
         case CART_OBJ_GROUND_BAT:
             if (obj_is_near(obj))
             {
@@ -549,6 +590,7 @@ s32 cart_game_update_objects(struct CartGame *game)
                     REMOVE_OBJ(i);
             }
             break;
+
         case CART_OBJ_HOMING_BAT:
             if (obj_is_near(obj))
             {
@@ -558,6 +600,7 @@ s32 cart_game_update_objects(struct CartGame *game)
                     REMOVE_OBJ(i);
             }
             break;
+
         case CART_OBJ_DIAMOND:
         case CART_OBJ_LATE_DIAMOND:
             if (obj_is_near(obj))
@@ -571,7 +614,9 @@ s32 cart_game_update_objects(struct CartGame *game)
                         REMOVE_OBJ(i);
                     }
                     else if (r == CART_OBJ_MISSED)
+                    {
                         result = CART_LOST;
+                    }
                 }
                 else
                 {
@@ -582,10 +627,13 @@ s32 cart_game_update_objects(struct CartGame *game)
                         REMOVE_OBJ(i);
                     }
                     else if (r == CART_OBJ_MISSED)
+                    {
                         result = CART_LOST;
+                    }
                 }
             }
             break;
+
         case CART_OBJ_MARIO_SIGN:
             if (obj_is_near(obj) && UPDATE_OBJ(obj, MARIO_GROUND, CART_MSG_FRAME))
             {
@@ -603,13 +651,16 @@ s32 cart_game_update_objects(struct CartGame *game)
                     else
                         result = CART_LOST;
                 }
+
                 cart_counter_stop_effect(gCartGame->counter);
             }
             break;
+
         case CART_OBJ_LUIGI_SIGN:
             if (obj_is_near(obj))
                 UPDATE_OBJ(obj, LUIGI_GROUND, CART_MSG_FRAME);
             break;
+
         case CART_OBJ_CHEEP:
             if (obj_is_near(obj))
             {
@@ -620,9 +671,11 @@ s32 cart_game_update_objects(struct CartGame *game)
                 UPDATE_OBJ(obj, MARIO_GROUND, CART_MSG_FRAME);
             }
             break;
+
         case CART_OBJ_LAMP:
             UPDATE_OBJ(obj, MARIO_GROUND, CART_MSG_FRAME);
             break;
+
         case CART_OBJ_BATTERY:
         {
             u32 hit = cart_obj_overlap(obj, game->mario);
@@ -634,12 +687,16 @@ s32 cart_game_update_objects(struct CartGame *game)
                 REMOVE_OBJ(i);
             }
             else
+            {
                 UPDATE_OBJ(obj, MARIO_GROUND, hit);
+            }
             break;
         }
+
         case CART_OBJ_FLAME:
             UPDATE_OBJ(obj, LUIGI_GROUND, CART_MSG_FRAME);
             break;
+
         case CART_OBJ_GUIDE:
             UPDATE_OBJ(obj, MARIO_GROUND, CART_MSG_FRAME);
             break;
@@ -653,6 +710,7 @@ s32 cart_game_update_objects(struct CartGame *game)
         if (o != NULL)
             OBJ_CALL(o, placeSprite, &game->scroll.pos);
     }
+
     cart_counter_update(game->counter);
     if (result == CART_NEXT_LEVEL)
         return CART_NEXT_LEVEL;
@@ -688,7 +746,9 @@ void cart_game_center_camera(struct CartGame *game)
 
     game->scroll.pos.x = game->luigi->pos.x + dx / 2 - PIXELS(SCREEN_WIDTH / 2);
     if (game->scroll.pos.x < 0)
+    {
         game->scroll.pos.x = 0;
+    }
     else
     {
         if (game->scroll.pos.x >> 8 >= (gCartLevels[game->level].width - 1) << 8)
@@ -714,60 +774,78 @@ struct CartObj *cart_obj_create(void *unused, const struct CartSpawn *spawn)
         obj = cart_hero_init(heap_new(sizeof(struct CartObj), 1, heapTag, 0), spawn, 0);
         OBJ_CALL(obj, update, NULL, 0, NULL, CART_MSG_CREATED);
         return obj;
+
     case CART_OBJ_LUIGI:
         heapTag = gHeapTagCartLuigi;
         obj = cart_hero_init(heap_new(sizeof(struct CartObj), 1, heapTag, 0), spawn, 0);
         OBJ_CALL(obj, update, NULL, 0, NULL, CART_MSG_CREATED);
         return obj;
+
     case CART_OBJ_BOO:
         obj = cart_boo_init(CART_OBJ_NEW(CartBooData, gHeapTagCartBoo), spawn, 0);
         return obj;
+
     case CART_OBJ_POLE:
         obj = cart_pole_init(CART_OBJ_NEW(CartPoleData, gHeapTagCartPole), spawn, 0);
         cart_pole_create_sprite(obj);
         return obj;
+
     case CART_OBJ_MARIO_DROPPER:
         obj = cart_mario_dropper_init(CART_OBJ_NEW(CartDropperData, gHeapTagCartMarioDropper), spawn, 0);
         return obj;
+
     case CART_OBJ_LUIGI_DROPPER:
         obj = cart_luigi_dropper_init(CART_OBJ_NEW(CartDropperData, gHeapTagCartLuigiDropper), spawn, 0);
         return obj;
+
     case CART_OBJ_GROUND_BAT:
         obj = cart_ground_bat_init(CART_OBJ_NEW(CartMoverData, gHeapTagCartGroundBat), spawn, 0);
         return obj;
+
     case CART_OBJ_HOMING_BAT:
         obj = cart_homing_bat_init(CART_OBJ_NEW(CartMoverData, gHeapTagCartHomingBat), spawn, 0);
         return obj;
+
     case CART_OBJ_DIAMOND:
         obj = cart_diamond_init(CART_OBJ_NEW(CartPlainData, gHeapTagCartDiamond), spawn, 0);
         return obj;
+
     case CART_OBJ_LATE_DIAMOND:
         obj = cart_late_diamond_init(CART_OBJ_NEW(CartPlainData, gHeapTagCartDiamond), spawn, 0);
         return obj;
+
     case CART_OBJ_DIAMOND_GOAL:
         obj = cart_diamond_goal_init(CART_OBJ_NEW(CartPlainData, gHeapTagCartDiamondGoal), spawn, 0);
         return obj;
+
     case CART_OBJ_MARIO_SIGN:
         obj = cart_mario_sign_init(CART_OBJ_NEW(CartOverlayData, gHeapTagCartMarioSign), spawn, 0);
         return obj;
+
     case CART_OBJ_LUIGI_SIGN:
         obj = cart_luigi_sign_init(CART_OBJ_NEW(CartPlainData, gHeapTagCartLuigiSign), spawn, 0);
         return obj;
+
     case CART_OBJ_CHEEP:
         obj = cart_cheep_init(CART_OBJ_NEW(CartCheepData, gHeapTagCartCheep), spawn, 0);
         return obj;
+
     case CART_OBJ_BATTERY:
         obj = cart_battery_init(CART_OBJ_NEW(CartBatteryData, gHeapTagCartBattery), spawn, 0);
         return obj;
+
     case CART_OBJ_LAMP:
         obj = cart_lamp_init(CART_OBJ_NEW(CartLampData, gHeapTagCartLamp), spawn, 0);
         return obj;
+
     case CART_OBJ_FLAME:
         obj = cart_flame_init(CART_OBJ_NEW(CartPlainData, gHeapTagCartFlame), spawn, 0);
         return obj;
+
     case CART_OBJ_GUIDE:
         obj = cart_guide_init(CART_OBJ_NEW(CartMoverData, gHeapTagCartGuide), spawn, 0);
         return obj;
+
     default:
         return NULL;
     }
@@ -829,13 +907,16 @@ void cart_draw_task_update(struct Task *task)
 
     waterLine = game->waterLine;
     scrollX = game->scroll.pos.x >> 8;
+
     if (waterLine != 0)
     {
         gCartLines->wavePhase += 4;
         phase = gCartLines->wavePhase;
         gCartLines->surfaceY = (SINE(phase >> 1) * 2 + PIXELS(waterLine)) >> 8;
+
         /* BUG: surfaceY is no address, meant was probably waveScroll */
         MEM_FILL(0, (void *)(u32)gCartLines->surfaceY, sizeof(gCartLines->waveScroll));
+
         for (row = gCartLines->surfaceY; row < SCREEN_HEIGHT; row++)
         {
             gCartLines->waveScroll[row] = scrollX + (COSINE(phase) >> 7);

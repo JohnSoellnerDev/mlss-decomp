@@ -1,6 +1,7 @@
 /* The save menu in the game: choosing a slot, writing it block by block, and the copy to it. */
 
 #include <string.h>
+
 #include "global.h"
 #include "agb/libagbsyscall.h"
 #include "battle/battle_draw.h"
@@ -54,15 +55,18 @@ enum SaveMenuState
     SAVE_MENU_MAKE_SPRITES,
     SAVE_MENU_MAKE_TEXT,
     SAVE_MENU_UNPACK_BG,
+
     SAVE_MENU_LOAD_BG,
     SAVE_MENU_LOAD_MAPS,
     SAVE_MENU_SET_DISPLAY,
     SAVE_MENU_WAIT_UNPACK,
     SAVE_MENU_FADE_IN,
     SAVE_MENU_WAIT_FADE_IN,
+
     SAVE_MENU_CHOOSE,
     SAVE_MENU_SAVE,
     SAVE_MENU_FAILED,
+
     SAVE_MENU_FADE_OUT = 18,
     SAVE_MENU_CLOSE
 };
@@ -75,12 +79,12 @@ enum SaveMenuRow
     SAVE_MENU_ROW_BACK
 };
 
-#define SAVE_MENU_ROW 0x7F
+#define SAVE_MENU_ROW     0x7F
 #define SAVE_MENU_CONFIRM 0x80 /* the question about the row is open */
 
 /* SaveMenu.slotFlags */
-#define SLOT_EMPTY 1
-#define SLOT_SAME_NAME 2 /* the old and the new save's areas have names with the same first part, */
+#define SLOT_EMPTY      1
+#define SLOT_SAME_NAME  2 /* the old and the new save's areas have names with the same first part, */
 #define SLOT_OTHER_NAME 4 /* or names that begin differently */
 
 /* SaveMenu.marioAlone: saves in area 0x113 are shown on a tilemap of their own */
@@ -91,13 +95,13 @@ enum SaveMenuRow
 
 /* SaveMenu.redraw */
 #define SAVE_MENU_REDRAW_TEXT 1
-#define SAVE_MENU_FREE_TEXT 2
-#define SAVE_MENU_ALLOC_TEXT 3
+#define SAVE_MENU_FREE_TEXT   2
+#define SAVE_MENU_ALLOC_TEXT  3
 
 /* SaveMenu.redrawPart */
 #define REDRAW_BOX_AND_NAME 0
-#define REDRAW_BOX 1
-#define REDRAW_NAME 2
+#define REDRAW_BOX          1
+#define REDRAW_NAME         2
 
 #define SAVE_MENU_REDRAW(menu, part)            \
     {                                           \
@@ -107,13 +111,17 @@ enum SaveMenuRow
     }
 
 /* The name of the area, uncovered and covered by two pens */
-#define NAME_X 32 /* where the names of the area begin */
-#define PEN_Y 136
+#define NAME_X       32 /* where the names of the area begin */
+#define PEN_Y        136
 #define PEN_Y_HIDDEN 192
 
 #define SAVE_MENU_ANSWER_Y(row) ((row) * 13 + 86)
 
 #define SAVE_TIMER_WRITING 0xFF /* SaveMenu.timer: the blocks are being written */
+
+/* ==========================================================================
+ * The task and its input
+ * ========================================================================== */
 
 /* The area entry the selected save slot was written in. */
 static inline u32 save_area_entry(struct SaveFile *file)
@@ -143,6 +151,7 @@ void *save_menu_create(struct SaveMenu *obj, u32 prio, const u8 *tag, s32 b)
 
     task_insert(&obj->task, prio, tag);
     obj->task.vtable = gSaveMenuClass;
+
     obj->keys = &gSys.keys[1];
     obj->savedKeyMask = gSys.keyMask;
     gSys.keyMask = KEYS_ALL;
@@ -150,19 +159,23 @@ void *save_menu_create(struct SaveMenu *obj, u32 prio, const u8 *tag, s32 b)
     obj->savedKeyInterval = obj->keys->interval;
     obj->keys->delay = 10;
     obj->keys->interval = 8;
+
     REG_BUF_DISPCNT = 0;
     REG_BUF_BLDCNT = 0;
     frame_update();
     gSys.oamSwap = 1;
     gSys.cpuCopy = 1;
+
     child = heap_new(sizeof(struct Task), 0, gHeapTagSaveMenuDraw, 1);
     task_insert(child, 8, gHeapTagSaveMenuDraw);
     child->vtable = gSaveMenuDrawTaskClass;
     obj->drawTask = child;
+
     menuMem = heap_new(sizeof(struct PaletteFader), 0, gHeapTagSaveMenuFader, 1);
     menu = palette_fader_init(menuMem, 8, gHeapTagSaveMenuFader, 8);
     obj->fader = menu;
     obj->drawTask->parent = &obj->task;
+
     return obj;
 }
 
@@ -177,8 +190,10 @@ void save_menu_destroy(struct SaveMenu *screen, u32 flags)
     gSys.oamSwap = 0;
     gSys.oamBank = 0;
     gSys.cpuCopy = 0;
+
     if (screen->script != NULL)
         menu_script_destroy(screen->script, 3);
+
     sprites_free();
     if (screen->map != NULL)
         heap_delete_array(screen->map);
@@ -218,6 +233,7 @@ void save_menu_update(struct SaveMenu *obj)
         obj->marioAlone = 0;
         obj->newNameWidth = 0;
         obj->newNameStart = 0;
+
         if (((obj->saveFile->slotsUsed >> gSaveSlotCtl.bits.slot) & 1) == 0)
         {
             obj->slotFlags = SLOT_EMPTY;
@@ -227,6 +243,7 @@ void save_menu_update(struct SaveMenu *obj)
         else
         {
             fonts = get_font(3);
+
             if (obj->saveFile->slots[CUR_SAVE_SLOT].index == SAVE_SLOT_BROKEN)
             {
                 tables = gSaveMenuTexts[gSys.lang];
@@ -243,7 +260,9 @@ void save_menu_update(struct SaveMenu *obj)
                     obj->marioAlone |= OLD_SAVE_IN_113;
                 text = room_area_name(obj->slot.area);
             }
+
             obj->oldNameWidth = 0;
+
             if (text != NULL)
             {
                 while (*text != 0)
@@ -252,6 +271,7 @@ void save_menu_update(struct SaveMenu *obj)
                     {
                         code = *text++;
                     } while (code == TEXT_COMMAND);
+
                     font = GLYPH_SET(code);
                     if (font > 1)
                     {
@@ -263,6 +283,7 @@ void save_menu_update(struct SaveMenu *obj)
                             continue;
                         code = *text++;
                     }
+
                     if (font == 0 && code == ' ')
                     {
                         obj->oldNameWidth += 2;
@@ -274,9 +295,11 @@ void save_menu_update(struct SaveMenu *obj)
                         obj->oldNameWidth = next + glyph_width(fonts, font, code);
                     }
                 }
+
                 obj->oldNameWidth += 2;
             }
         }
+
         obj->saving = 0;
         obj->row = SAVE_MENU_ROW_SAVE;
         obj->choice = 1;
@@ -293,23 +316,29 @@ void save_menu_update(struct SaveMenu *obj)
         obj->unused65 = 0;
         obj->unused66 = 4;
         obj->timer = 0;
+
         obj->map = NEW(heap_new_array(BG_MAP_SIZE, 1, gHeapTagSaveMenuMap, 1));
         obj->rowY[0] = 46;
         obj->rowY[1] = 59;
+
         for (i = 0; track_at(tracks, 0, i)[0] != 0 || track_at(tracks, 0, i)[-1] == TEXT_COMMAND; i++)
         {
             if (track_at(tracks, 0, i)[0] == 0 && track_at(tracks, 0, i)[-1] == TEXT_COMMAND)
                 obj->rowY[1] += 13;
         }
+
         obj->rowY[2] = obj->rowY[1] + 13;
+
         for (i = 0; track_at(tracks, 1, i)[0] != 0 || track_at(tracks, 1, i)[-1] == TEXT_COMMAND; i++)
         {
             if (track_at(tracks, 1, i)[0] == 0 && track_at(tracks, 1, i)[-1] == TEXT_COMMAND)
                 obj->rowY[2] += 13;
         }
+
         obj->task.state = SAVE_MENU_UNPACK_TILES;
         break;
     }
+
     case SAVE_MENU_UNPACK_TILES:
         gUnpackTask = NULL;
         gSys.palMask = 0;
@@ -318,23 +347,28 @@ void save_menu_update(struct SaveMenu *obj)
         obj->unpacked = heap_alloc_block(1, obj->objTilesSize, gHeapTagSaveMenuGfx);
         gRamDecompressRoutine(obj->packed, obj->unpacked);
         label_tiles_unpack(obj->unpacked);
+
         obj->task.state = SAVE_MENU_LOAD_TILES;
         break;
+
     case SAVE_MENU_LOAD_TILES:
         CpuCopy32(obj->unpacked, OBJ_TILES(32), obj->objTilesSize);
         heap_free(obj->unpacked);
         obj->task.state = SAVE_MENU_INIT_SPRITES;
         break;
+
     case SAVE_MENU_INIT_SPRITES:
         sprites_init(obj->objTilesSize + 32 * TILE_SIZE_4BPP, 0, 0, 0);
         obj->task.state = SAVE_MENU_MAKE_SPRITES;
         break;
+
     case SAVE_MENU_MAKE_SPRITES:
         save_menu_make_sprites(obj);
         obj->task.state = SAVE_MENU_MAKE_TEXT;
         break;
+
     case SAVE_MENU_MAKE_TEXT:
-    {
+
         obj->script = menu_script_init(heap_new(sizeof(struct MenuScript), 0, gHeapTagSaveMenuScript, 0), 7,
                                        gHeapTagSaveMenuScript);
         obj->script->task.parent = &obj->task;
@@ -343,9 +377,10 @@ void save_menu_update(struct SaveMenu *obj)
                                               obj->map, 0, 896 * TILE_SIZE_4BPP, 15, 1);
         obj->redraw = SAVE_MENU_ALLOC_TEXT;
         save_menu_draw_text(obj);
+
         obj->task.state = SAVE_MENU_UNPACK_BG;
         break;
-    }
+
     case SAVE_MENU_UNPACK_BG:
         obj->vramEnd = 0;
         obj->packed = menu_gfx_get(MENU_GFX_SAVE_BG, NULL);
@@ -354,30 +389,37 @@ void save_menu_update(struct SaveMenu *obj)
         gRamDecompressRoutine(obj->packed, obj->unpacked);
         obj->packed = menu_gfx_get(MENU_GFX_SAVE_BG_LANG + gSys.lang, NULL);
         unpack_to(obj->packed, obj->unpacked + MENU_LANG_TILES, 0);
+
         obj->task.state = SAVE_MENU_LOAD_BG;
         break;
+
     case SAVE_MENU_LOAD_BG:
         CpuCopy32(obj->unpacked, (void *)(obj->vramEnd + VRAM), obj->bgSize);
         heap_free(obj->unpacked);
         obj->vramEnd += obj->bgSize;
         VRAM_END_ROUND_UP(obj);
+
         obj->task.state = SAVE_MENU_LOAD_MAPS;
         break;
+
     case SAVE_MENU_LOAD_MAPS:
     {
         u8 keys[2];
         s32 i;
 
         memcpy(keys, gSaveMenuMapEntries + 1, 2);
+
         for (i = 0; i < 2; i++)
         {
             LOAD_TILE_MAP(obj, obj->maps[i], keys[i]);
         }
+
         LOAD_TILE_MAP(obj, obj->maps[2], keys[1]);
         fill_tile_rect((u16 *)(obj->maps[2] + VRAM), 168, 64, 5, 7, 0, 0);
         obj->task.state = SAVE_MENU_SET_DISPLAY;
         break;
     }
+
     case SAVE_MENU_SET_DISPLAY:
     {
         s32 len;
@@ -386,6 +428,7 @@ void save_menu_update(struct SaveMenu *obj)
             obj->packed = menu_gfx_get(MENU_GFX_SAVE_PALETTES, &len);
         else
             obj->packed = menu_gfx_get(MENU_GFX_SAVE_PALETTES_GBPLAYER, &len);
+
         CpuCopy32(obj->packed, BG_PALETTE(0), len);
         gSys.bgPalDirty = ALL_PALETTES;
         REG_BUF_BG0VOFS = 0;
@@ -394,12 +437,15 @@ void save_menu_update(struct SaveMenu *obj)
         REG_BUF_BG2HOFS = 0;
         REG_BUF_BG3HOFS = 0;
         REG_BUF_BG3VOFS = 0;
+
         REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(26);
         REG_BUF_BG3CNT = SLOT_MAP_BGCNT(obj->maps[0]);
+
         REG_BUF_WIN0H = WIN_RANGE(NAME_X, NAME_X);
         REG_BUF_WIN0V = WIN_RANGE(128, 144);
         REG_BUF_WININ = (WIN_BG_ALL & ~WIN_BG0) | WIN_OBJ;
         REG_BUF_WINOUT = WIN_BG_ALL | WIN_OBJ;
+
         if (obj->slotFlags != 0)
         {
             REG_BUF_BG2CNT = SLOT_MAP_BGCNT(obj->maps[1]);
@@ -414,25 +460,31 @@ void save_menu_update(struct SaveMenu *obj)
         {
             obj->dispcnt = DISPLAY_BROS | DISPCNT_WIN0_ON;
         }
+
         obj->task.state = SAVE_MENU_WAIT_UNPACK;
         break;
     }
+
     case SAVE_MENU_WAIT_UNPACK:
         if (gUnpackQueueCount != 0)
             break;
+
         SAVE_MENU_REDRAW(obj, REDRAW_BOX_AND_NAME);
         obj->task.state = SAVE_MENU_FADE_IN;
         break;
+
     case SAVE_MENU_FADE_IN:
         if (obj->fading != 1)
             save_menu_fade_in(obj);
         obj->task.state = SAVE_MENU_WAIT_FADE_IN;
         break;
+
     case SAVE_MENU_WAIT_FADE_IN:
         if (save_menu_fading(obj))
             break;
         obj->task.state = SAVE_MENU_CHOOSE;
         break;
+
     case SAVE_MENU_CHOOSE:
     {
         u8 result = save_menu_input(obj);
@@ -442,14 +494,17 @@ void save_menu_update(struct SaveMenu *obj)
             obj->task.state = SAVE_MENU_FADE_OUT;
             break;
         }
+
         if (result != 2)
             break;
         obj->task.state = SAVE_MENU_SAVE;
         break;
     }
+
     case SAVE_MENU_SAVE:
         if (obj->saving != 2)
             break;
+
         save_menu_step_name(obj);
         if (obj->timer == 0)
         {
@@ -463,10 +518,12 @@ void save_menu_update(struct SaveMenu *obj)
                 obj->task.state = SAVE_MENU_FADE_OUT;
                 break;
             }
+
             if (obj->cover[0]->frame == 9 && obj->showNew == 0)
             {
                 play_sound(SE_NEW_SAVE_SHOWN, -1);
                 obj->showNew = 1;
+
                 if (obj->slotFlags & SLOT_EMPTY)
                 {
                     if (obj->marioAlone & NEW_SAVE_IN_113)
@@ -480,6 +537,7 @@ void save_menu_update(struct SaveMenu *obj)
                         obj->dispcnt = DISPLAY_BROS;
                         REG_BUF_DISPCNT = DISPLAY_BROS;
                     }
+
                     obj->slotFlags = 0;
                 }
                 else
@@ -495,19 +553,24 @@ void save_menu_update(struct SaveMenu *obj)
                         obj->dispcnt = DISPLAY_BROS;
                         REG_BUF_DISPCNT = DISPLAY_BROS;
                     }
+
                     obj->oldHeroes[0]->y = HERO_SPRITE_Y_HIDDEN;
                     obj->oldHeroes[1]->y = HERO_SPRITE_Y_HIDDEN;
                 }
+
                 obj->newHeroes[0]->y = HERO_SPRITE_Y;
                 obj->newHeroes[1]->y = HERO_SPRITE_Y;
                 SAVE_MENU_REDRAW(obj, REDRAW_BOX_AND_NAME);
                 break;
             }
+
             if (!obj->cover[0]->flags.hold)
                 break;
+
             gSys.soundOn = 1;
             gSys.maySleep = 1;
             gSys.resetCombo = 1;
+
             /* BUG: there are only four, cover[4] is never made */
             for (i = 0; i < 5; i++)
             {
@@ -519,8 +582,10 @@ void save_menu_update(struct SaveMenu *obj)
         {
             if (obj->nameReady == 0)
                 break;
+
             task_run(obj->drawTask);
             frame_update();
+
             obj->nextBlock = save_slot_write_blocks(obj->nextBlock, 8);
             if (obj->nextBlock == SAVE_BLOCK_FAILED)
             {
@@ -531,9 +596,11 @@ void save_menu_update(struct SaveMenu *obj)
                 SAVE_MENU_REDRAW(obj, REDRAW_BOX_AND_NAME);
                 obj->timer = 0;
                 REG_BUF_WIN0H = 0;
+
                 obj->task.state = SAVE_MENU_FAILED;
                 break;
             }
+
             if (obj->nextBlock == SAVE_SLOT_FIRST_BLOCK(CUR_SAVE_SLOT + 1))
             {
                 sound_driver_init();
@@ -544,11 +611,13 @@ void save_menu_update(struct SaveMenu *obj)
         {
             if (++obj->timer <= 42)
                 break;
+
             obj->timer = SAVE_TIMER_WRITING;
             sound_dma_reset();
             gSys.soundOn = 0;
         }
         break;
+
     case SAVE_MENU_FAILED:
         if (obj->writer->y < PEN_Y_HIDDEN)
             obj->writer->y += 4;
@@ -556,30 +625,37 @@ void save_menu_update(struct SaveMenu *obj)
             obj->eraser->y += 4;
         if (obj->writerDone->y < PEN_Y_HIDDEN)
             obj->writerDone->y += 4;
+
         if (obj->timer == 0)
             gSys.soundOn = 1;
         else if (obj->timer == 10)
             music_resume_players(obj->songMask, obj->songs, FULL_VOLUME / 2);
+
         if (++obj->timer <= 180)
             break;
         if (!(obj->keys->pressed & (A_BUTTON | B_BUTTON)))
             break;
+
         obj->row = SAVE_MENU_ROW_SAVE;
         obj->task.state = SAVE_MENU_FADE_OUT;
         break;
+
     case SAVE_MENU_FADE_OUT:
         if ((obj->row & SAVE_MENU_ROW) == SAVE_MENU_ROW_TITLE)
             save_menu_fade_out(obj, FADE_WHITE);
         else
             save_menu_fade_out(obj, 0);
+
         obj->task.state = SAVE_MENU_CLOSE;
         break;
+
     case SAVE_MENU_CLOSE:
     {
         u8 row;
 
         if (save_menu_fading(obj))
             break;
+
         row = obj->row & SAVE_MENU_ROW;
         BG_PALETTE(0)[0] = 0;
         gSys.bgPalDirty = 1;
@@ -587,13 +663,16 @@ void save_menu_update(struct SaveMenu *obj)
         obj->keys->delay = obj->savedKeyDelay;
         obj->keys->interval = obj->savedKeyInterval;
         gUnpackTask = unpack_queue_run;
+
         if (obj != NULL)
             save_menu_destroy(obj, 3);
+
         if (row == SAVE_MENU_ROW_TITLE)
         {
             restart_game();
             break;
         }
+
         task_resume(state);
         break;
     }
@@ -608,22 +687,30 @@ void save_menu_update(struct SaveMenu *obj)
         {                                                  \
             code = *name++;                                \
         } while (code == TEXT_COMMAND);                    \
+                                                           \
         font = GLYPH_SET(code);                            \
         if (font == GLYPH_SET_NONE)                        \
             break;                                         \
+                                                           \
         if (font > 1)                                      \
+        {                                                  \
             font = 0;                                      \
+        }                                                  \
         else                                               \
         {                                                  \
             if (fonts[font] == NULL)                       \
                 continue;                                  \
             code = *name++;                                \
         }                                                  \
+                                                           \
         if (font == 0 && code == ' ')                      \
+        {                                                  \
             width += 2;                                    \
+        }                                                  \
         else                                               \
         {                                                  \
             s32 next = width + 1;                          \
+                                                           \
             width = next + glyph_width(fonts, font, code); \
         }                                                  \
     }
@@ -658,15 +745,19 @@ u8 save_menu_input(struct SaveMenu *menu)
                 fonts = get_font(3);
                 if ((menu->saveFile->slotsUsed >> CUR_SAVE_SLOT) & 1)
                     menu->nextBlock = SAVE_SLOT_FIRST_BLOCK(CUR_SAVE_SLOT);
+
                 room_write_save(room);
                 save_slot_update(SAVE_SLOT_STORE);
                 gSys.maySleep = 0;
                 gSys.resetCombo = 0;
+
                 if (save_area_entry(menu->saveFile) == ROOM_MARIO_ALONE)
                     menu->marioAlone |= NEW_SAVE_IN_113;
+
                 name = room_area_name(save_area_entry(menu->saveFile));
                 menu->newNameStart = 0;
                 menu->newNameWidth = 0;
+
                 if (name != NULL)
                 {
                     ADD_NAME_WIDTH(menu->newNameStart);
@@ -676,6 +767,7 @@ u8 save_menu_input(struct SaveMenu *menu)
 
                     menu->newNameWidth += 2;
                 }
+
                 if (!(menu->slotFlags & SLOT_EMPTY))
                 {
                     oldName = room_area_name(menu->slot.area);
@@ -694,15 +786,18 @@ u8 save_menu_input(struct SaveMenu *menu)
                                 {
                                     newChar = *(name++);
                                 } while (newChar == TEXT_COMMAND);
+
                                 do
                                 {
                                     oldChar = *(oldName++);
                                 } while (oldChar == TEXT_COMMAND);
+
                                 if (newChar == 0 && oldChar == 0)
                                 {
                                     menu->slotFlags |= SLOT_SAME_NAME;
                                     break;
                                 }
+
                                 if (newChar != oldChar)
                                 {
                                     menu->slotFlags |= SLOT_OTHER_NAME;
@@ -712,11 +807,13 @@ u8 save_menu_input(struct SaveMenu *menu)
                         }
                     }
                 }
+
                 menu->choice = SAVE_CHOICE_MADE;
                 menu->timer = 1;
                 menu->songMask = music_fade_out_players(menu->songs, 30);
                 sprite_turn_off(menu->cursor);
                 menu->saving = 2;
+
                 SAVE_MENU_REDRAW(menu, REDRAW_BOX);
                 if (menu->slotFlags & SLOT_EMPTY)
                 {
@@ -735,6 +832,7 @@ u8 save_menu_input(struct SaveMenu *menu)
                         REG_WIN0H = WIN_RANGE(NAME_X, menu->newNameWidth + NAME_X);
                         REG_WIN0V = WIN_RANGE(128, 144);
                     }
+
                     REG_BUF_WININ = (WIN_BG_ALL & ~WIN_BG0) | WIN_OBJ;
                     REG_BUF_WINOUT = WIN_BG_ALL | WIN_OBJ;
                     menu->nameStep = NAME_WRITER_COMES;
@@ -755,6 +853,7 @@ u8 save_menu_input(struct SaveMenu *menu)
                     menu->nameStep = NAME_WRITER_COMES;
                     menu->nameReady = 1;
                 }
+
                 play_sound(SE_MENU_CONFIRM, -1);
                 return 2;
             }
@@ -772,6 +871,7 @@ u8 save_menu_input(struct SaveMenu *menu)
                 menu->choice = 1;
             else
                 menu->choice--;
+
             menu->cursor->y = SAVE_MENU_ANSWER_Y(menu->choice);
             play_sound(SE_MENU_MOVE, -1);
         }
@@ -781,6 +881,7 @@ u8 save_menu_input(struct SaveMenu *menu)
                 menu->choice = 0;
             else
                 menu->choice++;
+
             menu->cursor->y = SAVE_MENU_ANSWER_Y(menu->choice);
             play_sound(SE_MENU_MOVE, -1);
         }
@@ -793,6 +894,7 @@ u8 save_menu_input(struct SaveMenu *menu)
             menu->row = SAVE_MENU_ROW_BACK;
             return 1;
         }
+
         if (menu->keys->pressed & A_BUTTON)
         {
             if (menu->row == SAVE_MENU_ROW_BACK)
@@ -800,6 +902,7 @@ u8 save_menu_input(struct SaveMenu *menu)
                 play_sound(SE_MENU_BACK, -1);
                 return 1;
             }
+
             menu->row |= SAVE_MENU_CONFIRM;
             menu->choice = 1;
             menu->cursor->y = SAVE_MENU_ANSWER_Y(menu->choice);
@@ -812,6 +915,7 @@ u8 save_menu_input(struct SaveMenu *menu)
                 menu->row = SAVE_MENU_ROW_BACK;
             else
                 menu->row--;
+
             menu->cursor->y = menu->rowY[menu->row];
             play_sound(SE_MENU_MOVE, -1);
         }
@@ -821,12 +925,18 @@ u8 save_menu_input(struct SaveMenu *menu)
                 menu->row = SAVE_MENU_ROW_SAVE;
             else
                 menu->row++;
+
             menu->cursor->y = menu->rowY[menu->row];
             play_sound(SE_MENU_MOVE, -1);
         }
     }
+
     return 0;
 }
+
+/* ==========================================================================
+ * Drawing
+ * ========================================================================== */
 
 /* Five sprite coordinates (the save menu's four slot markers use the first four). */
 struct Quint
@@ -882,6 +992,7 @@ void save_menu_make_sprites(struct SaveMenu *obj)
         obj->cover[i]->x = coverX.w[i];
         obj->cover[i]->y = coverY.w[i];
         obj->cover[i]->depth = MENU_SPRITE_DEPTH;
+
         if (i == 0)
         {
             SPRITE_SET_PRIORITIES(obj->cover[i], 0);
@@ -890,6 +1001,7 @@ void save_menu_make_sprites(struct SaveMenu *obj)
         {
             SPRITE_SET_PRIORITIES(obj->cover[i], 1);
         }
+
         SPRITE_PLAIN(obj->cover[i]);
         SPRITE_HOLD_LAST(obj->cover[i]);
     }
@@ -937,12 +1049,14 @@ void save_menu_make_sprites(struct SaveMenu *obj)
             }
         }
     }
+
     sprites_step_anims();
     sprites_draw();
     SORT_OAM_NODES();
 }
 
-/* Draws the coins, the play time and the faces of the bros, of the new save if it is shown, otherwise of the old one. */
+/* Draws the coins, the play time and the faces of the bros, of the new save if it is shown, otherwise of the
+ * old one. */
 u16 *save_menu_draw_info(struct SaveMenu *view, u16 *oam)
 {
     u8 hours;
@@ -964,6 +1078,7 @@ u16 *save_menu_draw_info(struct SaveMenu *view, u16 *oam)
             t = UDIV(view->saveFile->slots[CUR_SAVE_SLOT].data.playTime, 60 * 60);
             minutes = UMOD(t, 60);
         }
+
         oam = draw_coins_and_time(oam, hours, minutes, view->saveFile->slots[CUR_SAVE_SLOT].data.party.coins);
         oam = draw_file_portraits(oam, view->saveFile->slots[CUR_SAVE_SLOT].data.party.sprites[0].otherFace,
                                   view->saveFile->slots[CUR_SAVE_SLOT].data.party.sprites[1].otherFace);
@@ -973,6 +1088,7 @@ u16 *save_menu_draw_info(struct SaveMenu *view, u16 *oam)
         oam = draw_coins_and_time(oam, view->slot.hours, view->slot.minutes, view->slot.coins);
         oam = draw_file_portraits(oam, view->slot.sprites[0].otherFace, view->slot.sprites[1].otherFace);
     }
+
     return oam;
 }
 
@@ -988,12 +1104,14 @@ u16 *save_menu_draw_info(struct SaveMenu *view, u16 *oam)
                                                                                                          \
         text_printer_setup(&(view)->printers[n], (view)->boxTiles, TEXT_BOX_WIDTH, 0, 0, 0, 0, 2, 5, 4); \
         text_set_string(&(view)->printers[n], 0, y, (texts)[SAVE_MENU_TEXT_ROWS + (n)]);                 \
+                                                                                                         \
         for (i = 0;; i++)                                                                                \
         {                                                                                                \
             u8 *p;                                                                                       \
                                                                                                          \
             if (!TRACK_MORE((texts)[SAVE_MENU_TEXT_ROWS + (n)], i))                                      \
                 break;                                                                                   \
+                                                                                                         \
             if (TRACK_LINE_END((texts)[SAVE_MENU_TEXT_ROWS + (n)], i))                                   \
                 (lines)++;                                                                               \
             text_print_char(&(view)->printers[n]);                                                       \
@@ -1036,6 +1154,7 @@ void save_menu_draw_text(struct SaveMenu *view)
                                            5, 4);
                         text_set_string(&view->printers[0], 0, 11, tbl[SAVE_MENU_TEXT_SAVING]);
                     }
+
                     i = view->textPos;
                     for (;;)
                     {
@@ -1044,8 +1163,10 @@ void save_menu_draw_text(struct SaveMenu *view)
                             view->textPos = 0;
                             break;
                         }
+
                         if (TRACK_LINE_END(tbl[SAVE_MENU_TEXT_SAVING], i) && ++count == 3)
                             break;
+
                         text_print_char(&view->printers[0]);
                         i++;
                         view->textPos++;
@@ -1057,6 +1178,7 @@ void save_menu_draw_text(struct SaveMenu *view)
                 text_printer_setup(&view->printers[0], view->boxTiles, TEXT_BOX_WIDTH, 0, 0, 0, 0, 2, 5, 4);
                 text_set_string(&view->printers[0], 0, 11, QUESTION_TEXT(view, tbl));
                 PRINT_TRACK(&view->printers[0], QUESTION_TEXT(view, tbl))
+
                 draw_text(view->boxTiles, TEXT_BOX_WIDTH, 0, 50, tbl[SAVE_MENU_TEXT_YES], TEXT_ON_BOX);
                 draw_text(view->boxTiles, TEXT_BOX_WIDTH, 0, 63, tbl[SAVE_MENU_TEXT_NO], TEXT_ON_BOX);
             }
@@ -1068,6 +1190,7 @@ void save_menu_draw_text(struct SaveMenu *view)
                 BOX_PRINT_ROW(view, SAVE_MENU_ROW_TITLE, lines * 13 + 24, tbl, lines)
                 BOX_PRINT_ROW(view, SAVE_MENU_ROW_BACK, lines * 13 + 37, tbl, lines)
             }
+
             if (view->textPos == 0)
                 MEM_COPY(view->boxTiles, view->boxTiles - TEXT_VRAM_BASE(view), TEXT_BOX_SIZE);
         }
@@ -1080,20 +1203,27 @@ void save_menu_draw_text(struct SaveMenu *view)
                 view->win0H = 0;
                 view->nameReady = 1;
             }
+
             MEM_FILL(0, view->areaTiles, AREA_NAME_SIZE);
             if (view->nextBlock == SAVE_BLOCK_FAILED || view->slot.area == NO_AREA)
+            {
                 area = tbl[SAVE_MENU_TEXT_NO_SAVE];
+            }
             else if (view->nameStep == NAME_WRITER_COMES || view->nameWritten != 0)
             {
                 area = room_area_name(save_area_entry(view->saveFile));
                 view->nameReady = 1;
             }
             else if (!(view->slotFlags & SLOT_EMPTY))
+            {
                 area = room_area_name(view->slot.area);
+            }
+
             if (area != NULL)
             {
                 AREA_NAME_PRINT(view, area);
             }
+
             MEM_COPY(view->areaTiles, view->areaTiles - TEXT_VRAM_BASE(view), AREA_NAME_SIZE);
             view->redrawPart = REDRAW_BOX_AND_NAME;
         }
@@ -1102,6 +1232,7 @@ void save_menu_draw_text(struct SaveMenu *view)
     {
         MEM_FILL(0, view->boxTiles, TEXT_BOX_SIZE);
         tile_heap_free(view->tileHeap, (u32)(view->boxTiles - TEXT_VRAM_BASE(view)));
+
         MEM_FILL(0, view->areaTiles, AREA_NAME_SIZE);
         tile_heap_free(view->tileHeap, (u32)(view->areaTiles - TEXT_VRAM_BASE(view)));
         MEM_FILL(0, view->map, BG_MAP_SIZE);
@@ -1113,6 +1244,7 @@ void save_menu_draw_text(struct SaveMenu *view)
         fill_tile_rect(view->map, 32, 32, TEXT_BOX_WIDTH, TEXT_BOX_HEIGHT,
                        vram_tile_index((u32)(view->boxTiles - TEXT_VRAM_BASE(view))) | TILEMAP_PALETTE(14),
                        1);
+
         view->areaTiles = (u8 *)tile_heap_alloc(view->tileHeap, AREA_NAME_SIZE) + TEXT_VRAM_BASE(view);
         MEM_FILL(0, view->areaTiles, AREA_NAME_SIZE);
         fill_tile_rect(view->map, 32, 120, AREA_NAME_WIDTH, 3,
@@ -1127,6 +1259,7 @@ void save_menu_draw_text(struct SaveMenu *view)
         else
             view->redrawPart = REDRAW_NAME;
     }
+
     MEM_COPY(view->map, BG_MAP(26), BG_MAP_SIZE);
 }
 
@@ -1145,6 +1278,7 @@ void save_menu_step_name(struct SaveMenu *view)
             if (view->writer->y > PEN_Y)
                 break;
         }
+
         if (view->slotFlags != 0)
         {
             view->nameStep = NAME_WRITE;
@@ -1157,6 +1291,7 @@ void save_menu_step_name(struct SaveMenu *view)
             view->nameStep = NAME_WRITER_RESTS;
             view->writer->y = PEN_Y_HIDDEN;
             view->writer->flags.hold = 1;
+
             view->writerDone->x = view->writer->x;
             view->writerDone->y = PEN_Y;
             view->writerDone->flags.hold = 0;
@@ -1173,8 +1308,10 @@ void save_menu_step_name(struct SaveMenu *view)
                 REG_BUF_WIN0H = WIN_RANGE(view->newNameWidth + NAME_X, view->newNameWidth + NAME_X);
             break;
         }
+
         view->nameWritten = 1;
         view->writer->x = view->newNameWidth + 40;
+
         if (view->timer != 0)
         {
             view->nameStep = NAME_WRITER_RESTS;
@@ -1222,6 +1359,7 @@ void save_menu_step_name(struct SaveMenu *view)
             if (view->eraser->y > PEN_Y)
                 break;
         }
+
         view->nameStep = NAME_ERASE;
         view->eraser->y = PEN_Y;
         view->eraser->flags.hold = 0;
@@ -1231,6 +1369,7 @@ void save_menu_step_name(struct SaveMenu *view)
         pos = view->eraser->animTime;
         if (pos < 0)
             pos = 0;
+
         if (view->slotFlags & SLOT_SAME_NAME)
         {
             if (view->newNameStart + NAME_X < view->eraser->x)
@@ -1268,8 +1407,10 @@ void save_menu_step_name(struct SaveMenu *view)
             if (view->eraser->y < PEN_Y_HIDDEN)
                 break;
         }
+
         view->writer->x = view->eraser->x;
         view->eraser->y = PEN_Y_HIDDEN;
+
         if (view->slotFlags & SLOT_SAME_NAME)
         {
             if (view->oldNameWidth < view->newNameWidth)
@@ -1314,6 +1455,7 @@ void save_menu_draw(struct Task *task)
     {
         if (view->redraw != 0)
             save_menu_draw_text(view);
+
         if (!gSys.oamHold)
         {
             if (!(view->slotFlags & SLOT_EMPTY))
@@ -1334,8 +1476,10 @@ void save_menu_draw(struct Task *task)
                     second = view->slot.level[1];
                     next = draw_file_levels(oam, first, second, OLD_SAVE_IN_113 & view->marioAlone);
                 }
+
                 oam = next;
             }
+
             sprites_step_anims();
             sprites_draw();
             WRITE_OAM_NODES(oam);
@@ -1345,6 +1489,10 @@ void save_menu_draw(struct Task *task)
     }
 }
 
+/* ==========================================================================
+ * Fades, levels and the draw task
+ * ========================================================================== */
+
 /* Whether the menu still fades in or out. */
 bool save_menu_fading(struct SaveMenu *obj)
 {
@@ -1353,6 +1501,7 @@ bool save_menu_fading(struct SaveMenu *obj)
         obj->fading = 0;
         return false;
     }
+
     return true;
 }
 
@@ -1390,6 +1539,7 @@ u16 *save_menu_draw_levels(struct SaveMenu *view, u16 *oam)
         second = view->slot.level[1];
         oam = draw_file_levels(oam, first, second, OLD_SAVE_IN_113 & view->marioAlone);
     }
+
     return oam;
 }
 

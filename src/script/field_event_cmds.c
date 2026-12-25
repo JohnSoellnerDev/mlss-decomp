@@ -30,24 +30,26 @@ struct ObjectPropCmd
     s16 var; /* variable to set */
     u8 filler2[2];
     u32 property; /* enum ObjectProperty */
-    u32 object; /* index into the room's entries */
+    u32 object;   /* index into the room's entries */
 };
 
 #define NO_BRO_TOUCHES 0xFF
 
 enum ObjectProperty
 {
-    OBJECT_PROP_X, /* world x, pixels */
-    OBJECT_PROP_Y, /* world y, pixels */
+    OBJECT_PROP_X,      /* world x, pixels */
+    OBJECT_PROP_Y,      /* world y, pixels */
     OBJECT_PROP_HEIGHT, /* height plus its offset, pixels */
     OBJECT_PROP_FACING, /* one of 8 */
+
     OBJECT_PROP_TOUCHED_BY, /* the bro who touches it, else NO_BRO_TOUCHES */
     OBJECT_PROP_TOUCHED_INDEX,
     OBJECT_PROP_MOVE_SPEED, /* in pixels, below 1 in quarters: (n << 2) | 0x40 */
+
     OBJECT_PROP_SCREEN_X,
     OBJECT_PROP_SCREEN_Y,
     OBJECT_PROP_ANIM_FRAME,
-    OBJECT_PROP_TABLE_VALUE, /* bro_button_value */
+    OBJECT_PROP_TABLE_VALUE,    /* bro_button_value */
     OBJECT_PROP_COLLISION_MASK, /* room_bros_touching */
 };
 
@@ -68,6 +70,7 @@ s8 cmd_show_speech_box(struct ScriptTask *script, void *unused, u32 *args)
     room_entry_screen_pos(SCRIPT_ROOM(script), args[1], &boxX, &boxY);
     tailX = boxX;
     boxH = gTextBoxHeights[(u8)args[2]];
+
     flags = SPEECH_BOX_FLAGS(args[3]);
     SPEECH_BOX_FIT_ROWS(boxH, flags);
     if ((flags & SPEECH_BOX_SIDE) == 0)
@@ -84,6 +87,7 @@ s8 cmd_show_speech_box(struct ScriptTask *script, void *unused, u32 *args)
     {
         SPEECH_BOX_SLANT_TAIL(tailX, flags);
     }
+
     SPEECH_BOX_SHOW(gFieldText, args, boxX, boxY, tailX, boxH, speaker->spriteHeight, flags, 200);
     return 1;
 }
@@ -101,14 +105,17 @@ s8 cmd_show_emote(struct ScriptTask *script, void *unused, u32 *args)
 
     offsetY = 0;
     offsetX = 0;
+
     if (args[2] != 0)
     {
         room_entry_screen_pos(room, index, &offsetX, &offsetY);
         offsetY = offsetY - obj->spriteHeight;
     }
+
     if (args[5] == EMOTE_USUAL_TIME)
         args[5] = gEmoteDurations[args[1]];
     slot = emote_show(gFieldEmotes, args[0], args[1], args[2], args[3], args[4], args[5]);
+
     /* always: without a free slot it is NO_EMOTE */
     if (slot != 0x3F)
     {
@@ -118,6 +125,7 @@ s8 cmd_show_emote(struct ScriptTask *script, void *unused, u32 *args)
         entry->offsetY = offsetY;
         emote_place(gFieldEmotes, slot);
     }
+
     return 1;
 }
 
@@ -141,9 +149,11 @@ s8 cmd_bros_formation(struct ScriptTask *script, struct ScriptThread *thread, u3
         thread->pc = thread->cmdStart;
         return 0;
     }
+
     cmd = args[0];
     if (cmd > BROS_JOIN_WALKING)
         return 1;
+
     switch (cmd)
     {
     case 0:
@@ -165,18 +175,21 @@ s8 cmd_bros_formation(struct ScriptTask *script, struct ScriptThread *thread, u3
         bros_join(SCRIPT_ROOM(script), 1);
         break;
     }
+
     return 1;
 }
 
 enum BrosQuestion
 {
-    BROS_USE_SHOT, /* the action or a shot of it goes on */
+    BROS_USE_SHOT,   /* the action or a shot of it goes on */
     BROS_SHOT_FLIES, /* any */
     BROS_SPRAY_FLIES,
     BROS_SPIT_ALL_FLIES,
     BROS_SPIT_FLIES,
+
     BROS_IN_BARREL,
     BROS_FROM_SAVE, /* the game was just loaded; it is forgotten then */
+
     BROS_CAME_SURFING,
     BROS_DASHING,
     BROS_PAIR_JUMPING, /* in mid jump */
@@ -191,59 +204,74 @@ s8 cmd_branch_if_bros(struct ScriptTask *script, struct ScriptThread *thread, u3
 
     if (cond > 11)
         return 1;
+
     switch (cond)
     {
     case BROS_USE_SHOT:
         if (bros_shot_state(SCRIPT_ROOM(script)) != SHOT_NONE)
             thread->pc = *args;
         break;
+
     case BROS_SHOT_FLIES:
         if (bros_shot_state(SCRIPT_ROOM(script)) > SHOT_ONLY_ACTION)
             thread->pc = *args;
         break;
+
     case BROS_SPRAY_FLIES:
         if (bros_shot_state(SCRIPT_ROOM(script)) == TOOL_SPRAY)
             thread->pc = *args;
         break;
+
     case BROS_SPIT_ALL_FLIES:
         if (bros_shot_state(SCRIPT_ROOM(script)) == TOOL_SPIT_ALL)
             thread->pc = *args;
         break;
+
     case BROS_SPIT_FLIES:
         if (bros_shot_state(SCRIPT_ROOM(script)) == TOOL_SPIT)
             thread->pc = *args;
         break;
+
     case BROS_IN_BARREL:
         if (SCRIPT_ROOM(script)->front->u.bro.button->actionSet == ACTIONS_BARREL ||
             SCRIPT_ROOM(script)->back->u.bro.button->actionSet == ACTIONS_BARREL)
+        {
             thread->pc = *args;
+        }
         break;
+
     case BROS_FROM_SAVE:
         if (SCRIPT_ROOM(script)->fromSave)
             thread->pc = *args;
         SCRIPT_ROOM(script)->fromSave = 0;
         break;
+
     case BROS_CAME_SURFING:
         if (SCRIPT_ROOM(script)->cameSurfing)
             thread->pc = *args;
         break;
+
     case BROS_DASHING:
         if (bros_dashing(SCRIPT_ROOM(script)))
             thread->pc = *args;
         break;
+
     case BROS_PAIR_JUMPING:
         if (bros_pair_jumping(SCRIPT_ROOM(script)))
             thread->pc = *args;
         break;
+
     case BROS_AFTER_GAME_OVER:
         if (SCRIPT_ROOM(script)->afterGameOver)
             thread->pc = *args;
         break;
+
     case BROS_NOT_AFTER_GAME_OVER:
         if (!SCRIPT_ROOM(script)->afterGameOver)
             thread->pc = *args;
         break;
     }
+
     return 1;
 }
 
@@ -273,6 +301,7 @@ s8 cmd_set_enemy_defeated(void *unused0, void *unused1, u32 *args)
         flagWord = &vars->flags[FLAG_ENEMY_DEFEATED(0) / 32 + 63];
         *flagWord = args[0];
     }
+
     return 1;
 }
 
@@ -291,10 +320,10 @@ s8 cmd_set_object_or_room_flag(struct ScriptTask *script, void *unused, u32 *arg
     switch (kind)
     {
     case 0:
-    {
+
         obj->u.bro.onlyMeetsBoards = *args;
         break;
-    }
+
     case 1:
     {
         u32 value = *args;
@@ -302,6 +331,7 @@ s8 cmd_set_object_or_room_flag(struct ScriptTask *script, void *unused, u32 *arg
         room->noCombos = value;
         break;
     }
+
     case 2:
     {
         u32 value = *args;
@@ -309,10 +339,12 @@ s8 cmd_set_object_or_room_flag(struct ScriptTask *script, void *unused, u32 *arg
         room->unusedSetting = value;
         break;
     }
+
     case 3:
         room->syncStays = *args;
         break;
     }
+
     return 1;
 }
 
@@ -351,6 +383,7 @@ s8 cmd_set_var_room_value(struct ScriptTask *script, struct ScriptThread *thread
                 SCRIPT_ROOM(script)->timer);
         break;
     }
+
     return 1;
 }
 
@@ -367,15 +400,19 @@ s8 cmd_set_var_object_property(struct ScriptTask *script, struct ScriptThread *t
     case OBJECT_PROP_X:
         value = TO_PIXELS(obj->posX);
         break;
+
     case OBJECT_PROP_Y:
         value = TO_PIXELS(obj->posY);
         break;
+
     case OBJECT_PROP_HEIGHT:
         value = TO_PIXELS(obj->posZ + obj->zOffset);
         break;
+
     case OBJECT_PROP_FACING:
         value = obj->dir;
         break;
+
     case OBJECT_PROP_TOUCHED_BY:
     {
         struct FieldObj *front = SCRIPT_ROOM(script)->front;
@@ -389,9 +426,11 @@ s8 cmd_set_var_object_property(struct ScriptTask *script, struct ScriptThread *t
             value = NO_BRO_TOUCHES;
         break;
     }
+
     case OBJECT_PROP_TOUCHED_INDEX:
         value = (u8)obj->touchedIndex;
         break;
+
     case OBJECT_PROP_MOVE_SPEED:
     {
         s16 speed = obj->moveSpeed;
@@ -401,22 +440,28 @@ s8 cmd_set_var_object_property(struct ScriptTask *script, struct ScriptThread *t
             value = ((speed >> 4) & 0xC) | 0x40;
         break;
     }
+
     case OBJECT_PROP_SCREEN_X:
         room_entry_screen_pos(SCRIPT_ROOM(script), cmd->object, &value, &other);
         break;
+
     case OBJECT_PROP_SCREEN_Y:
         room_entry_screen_pos(SCRIPT_ROOM(script), cmd->object, &other, &value);
         break;
+
     case OBJECT_PROP_ANIM_FRAME:
         value = obj->sprite->frame;
         break;
+
     case OBJECT_PROP_TABLE_VALUE:
         value = bro_button_value(SCRIPT_ROOM(script), cmd->object);
         break;
+
     case OBJECT_PROP_COLLISION_MASK:
         value = room_bros_touching(SCRIPT_ROOM(script), cmd->object);
         break;
     }
+
     set_var(vars, thread->vars, gGameVars->roomFlags, NULL, cmd->var, value);
     return 1;
 }
@@ -435,10 +480,12 @@ s8 cmd_set_watch_rect(void *unused0, void *unused1, u32 *args)
         for (i = 0; i < 4; i++)
             args[i] <<= 4;
     }
+
     box->box[0] = *args++;
     box->box[3] = *args++;
     box->box[1] = *args++;
     box->box[2] = *args;
+
     return 1;
 }
 
@@ -455,12 +502,14 @@ s8 cmd_set_watch_box(void *unused0, void *unused1, u32 *args)
         for (i = 0; i < 6; i++)
             args[i] <<= 4;
     }
+
     box->box[0] = *args++;
     box->box[3] = *args++;
     box->box[4] = *args++;
     box->box[1] = *args++;
     box->box[2] = *args++;
     box->box[5] = *args;
+
     return 1;
 }
 
@@ -477,6 +526,7 @@ s8 cmd_start_watch(struct ScriptTask *owner, struct FieldObj *obj, struct Script
     watch->expect = *args++;
     watch->delay = *args++;
     watch->script = *args;
+
     if (obj != NULL)
         watch->obj = obj;
     return 1;

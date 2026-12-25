@@ -19,6 +19,7 @@ struct StacheGame
     struct MiniObjList *objs;
     struct MiniDrawTask *drawTask;
     u8 filler24[0x28 - 0x24];
+
     struct DialogWindow *window;
     struct StacheBar *bar;
     struct StacheMouth *leftMouth;
@@ -26,19 +27,21 @@ struct StacheGame
     struct StacheScores *scores;
     struct StacheClock *clock;
     struct Scroller *pausePanel;
-    struct MiniObj *host;       /* comes in to say the texts */
+
+    struct MiniObj *host;           /* comes in to say the texts */
     struct MiniObj *clockStopLabel; /* shows while the clock stands still */
-    struct Timer timer;         /* of the fades */
-    s32 bestScore;              /* since the minigame was entered */
-    s32 stage;                  /* enum StacheGameStage */
-    s32 nextStage;              /* after the pause */
-    s32 step;                   /* within the stage */
-    s32 rightIsOpen;            /* the mouth that is open, or was the last to be */
+    struct Timer timer;             /* of the fades */
+    s32 bestScore;                  /* since the minigame was entered */
+    s32 stage;                      /* enum StacheGameStage */
+    s32 nextStage;                  /* after the pause */
+    s32 step;                       /* within the stage */
+    s32 rightIsOpen;                /* the mouth that is open, or was the last to be */
     s32 clockStopTime;              /* frames until it goes on */
+
     u16 pauseStep;
-    u16 spawnTime;              /* a star every fourth frame */
-    u16 spawnCount;             /* 0 to 15, decides the kind of the next star */
-    u16 flags;                  /* STACHE_GAME_* */
+    u16 spawnTime;  /* a star every fourth frame */
+    u16 spawnCount; /* 0 to 15, decides the kind of the next star */
+    u16 flags;      /* STACHE_GAME_* */
 };
 
 /* StacheGame.flags */
@@ -47,14 +50,14 @@ struct StacheGame
 /* StacheGame.stage */
 enum StacheGameStage
 {
-    STACHE_STAGE_INIT,     /* start the music */
+    STACHE_STAGE_INIT, /* start the music */
     STACHE_STAGE_FADE_IN,
     STACHE_STAGE_INTRO,
     STACHE_STAGE_PLAY,
     STACHE_STAGE_RESULTS,
-    STACHE_STAGE_PAUSE,    /* goes on with nextStage */
+    STACHE_STAGE_PAUSE, /* goes on with nextStage */
     STACHE_STAGE_FADE_OUT,
-    STACHE_STAGE_EXIT,     /* delete the game */
+    STACHE_STAGE_EXIT, /* delete the game */
 };
 
 /* StacheGame.step in the intro */
@@ -67,6 +70,7 @@ enum StacheIntroStep
     STACHE_INTRO_PRESS_START,
     STACHE_INTRO_HOST_LEAVES,
     STACHE_INTRO_DOOR_CLOSES,
+
     STACHE_INTRO_MOUTHS_RISE, /* from here on the game can be paused */
     STACHE_INTRO_WAIT,
     STACHE_INTRO_MOUTHS_CHEW,

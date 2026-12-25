@@ -7,7 +7,7 @@
 /* MbActor.tile of a new fireball, later in its work block */
 enum MbFireballKind
 {
-    FIREBALL_RED = 0, /* bounces between the floors */
+    FIREBALL_RED = 0,  /* bounces between the floors */
     FIREBALL_GREEN = 1 /* flies across the field at the height of a player */
 };
 
@@ -40,6 +40,7 @@ void mb_fireball_on_bump(struct MbActor *actor);
 void mb_fireball_bounce(struct MbActor *actor);
 void mb_fireball_check_bump(struct MbActor *actor);
 void mb_fireball_schedule_next(struct MbActor *actor);
+
 void mb_fireball_setup(struct MbActor *actor);
 void mb_fireball_appear(struct MbActor *actor);
 void mb_fireball_fly(struct MbActor *actor);
@@ -48,6 +49,7 @@ void mb_fireball_die(struct MbActor *actor);
 void mb_fireball_animate_fly(struct MbActor *actor);
 void mb_fireball_draw(struct MbActor *actor);
 void mb_fireball_update(struct MbActor *actor);
+
 bool mb_fireball_spawn_at(u8 kind, struct MbPlayer *player);
 
 #endif /* GUARD_MARIO_BROS_FIREBALL_H */

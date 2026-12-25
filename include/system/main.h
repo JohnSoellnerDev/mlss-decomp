@@ -9,9 +9,10 @@ struct LinkState;
 extern void (*gIrqHandlerTable[])(void); /* enum IrqSlot */
 extern const u8 gHeapTags[];
 
-/* The stacks at the end of IWRAM, from below: that of the unpack task (system/unpack_task.s), the main one and
-   that of the interrupts. The heap ends below them. */
+/* The stacks at the end of IWRAM, from below: that of the unpack task (system/unpack_task.s), the main one
+ * and that of the interrupts. The heap ends below them. */
 extern const u32 gUnpackStackTop; /* a word in the start code (system/crt0.s) */
+
 #define UNPACK_STACK_SIZE 0x200
 
 /* The task that shows the Game Boy Player logo at boot. The player only answers a game that shows it. */
@@ -35,7 +36,7 @@ extern struct LinkState *gMultiLink;
 struct LinkPacket
 {
     u8 counter;
-    u8 missing; /* the GBAs that are connected, but sent nothing (bit per ID) */
+    u8 missing;   /* the GBAs that are connected, but sent nothing (bit per ID) */
     u16 checksum; /* makes the ten halfwords sum to 0xFFF3 */
     u8 data[0x10];
     u8 filler14[4];

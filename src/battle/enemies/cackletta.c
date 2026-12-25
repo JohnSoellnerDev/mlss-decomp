@@ -40,12 +40,14 @@ enum CacklettaSideAction
 enum CacklettaAction
 {
     CACKLETTA_STANDS = 0,
-    CACKLETTA_WINDS_UP_MARIO = 2, /* laughs */
+    CACKLETTA_WINDS_UP_MARIO = 2,  /* laughs */
     CACKLETTA_POINTS_AT_MARIO = 3, /* one arm stretched out */
     CACKLETTA_LOWERS_ARM_MARIO = 4,
+
     CACKLETTA_WINDS_UP_LUIGI = 5,
     CACKLETTA_POINTS_AT_LUIGI = 6, /* the other arm */
     CACKLETTA_LOWERS_ARM_LUIGI = 7,
+
     CACKLETTA_WINDS_UP_BOTH = 8,
     CACKLETTA_POINTS_AT_BOTH = 9,
     CACKLETTA_LOWERS_ARMS_BOTH = 10,
@@ -79,7 +81,7 @@ enum CacklettaSprite
 
 enum CacklettaEffect
 {
-    EFFECT_HOLES_THROWN = 0x11B8, /* the screen changes its colour, the map shakes */
+    EFFECT_HOLES_THROWN = 0x11B8,  /* the screen changes its colour, the map shakes */
     EFFECT_THUNDER_POINT = 0x11E6, /* it gets dark */
     EFFECT_THUNDER_FLASH = 0x11F0,
     EFFECT_THUNDER_STRIKES = 0x1202, /* sparks on the ground */
@@ -129,12 +131,16 @@ enum CacklettaEffect
 enum HoleSpotByte
 {
     HOLE_SPEED, /* 1/64 pixel per frame */
-    HOLE_X, /* on the screen */
+    HOLE_X,     /* on the screen */
     HOLE_Y,
     HOLE_NEXT,
 };
 
 extern const u8 *gHoleSpots[2][18];
+
+/* ==========================================================================
+ * The dark holes
+ * ========================================================================== */
 
 void cackletta_holes_create(struct Actor *obj)
 {
@@ -181,21 +187,26 @@ void cackletta_holes_watch(struct Actor *obj)
         obj->state = NULL;
         return;
     }
+
     soundTimer = obj->u.timing - 1;
     obj->u.timing = soundTimer;
+
     if ((soundTimer << 16) < 0)
     {
         play_sound(SE_THUNDER_HOLE, -1);
         obj->u.timing = RANDOM(40) + 30;
     }
+
     if (--obj->work.holes.effectTimer < 0)
     {
         effect_spawn_at(EFFECT_HOLES, POS_PX(obj), obj);
         obj->work.holes.effectTimer = RANDOM(10) + 50;
     }
+
     /* bit 0: a hero is in the first hole, bit 1: one is in the second */
     heroIn = 0;
     hole = obj->child;
+
     back = hole->work.hole.back;
     if (back != NULL)
     {
@@ -207,6 +218,7 @@ void cackletta_holes_watch(struct Actor *obj)
         back->y = hole->sprite->y;
         heroIn = 1;
     }
+
     other = obj->child->child;
     if (other != NULL && other->work.hole.back != NULL)
     {
@@ -219,6 +231,7 @@ void cackletta_holes_watch(struct Actor *obj)
         otherBack->y = other->sprite->y;
         heroIn |= 2;
     }
+
     switch (heroIn)
     {
     case 0:
@@ -226,6 +239,7 @@ void cackletta_holes_watch(struct Actor *obj)
         if (obj->child->child != NULL)
             obj->child->child->sprite->depth = SPRITE_ORDER_DEFAULT;
         break;
+
     case 1:
         if (obj->child->child != NULL)
         {
@@ -235,6 +249,7 @@ void cackletta_holes_watch(struct Actor *obj)
                 obj->child->child->sprite->depth = obj->child->sprite->depth + 1;
         }
         break;
+
     case 2:
         if (obj->child->child->posY < obj->child->posY)
             obj->child->sprite->depth = obj->child->child->sprite->depth - 3;
@@ -252,11 +267,12 @@ void hole_open(struct Actor *obj)
     obj->vx = RANDOM(0) + 20; /* flights to go */
     obj->vy = 0;
     obj->drawGroup = 127;
+
     obj->state = hole_ready;
 }
 
-/* Takes the first hero on the ground who is close enough (an ellipse of 10 by 5 pixels); else it goes on to one
- * of the spots the last one leads to, 20 times (vx). vz tells which of the two holes it is. */
+/* Takes the first hero on the ground who is close enough (an ellipse of 10 by 5 pixels); else it goes on to
+ * one of the spots the last one leads to, 20 times (vx). vz tells which of the two holes it is. */
 void hole_wander(struct Actor *obj)
 {
     s32 i;
@@ -265,7 +281,9 @@ void hole_wander(struct Actor *obj)
 
     if (obj->target != NULL)
         return;
+
     path_step(obj);
+
     for (i = 0; i < 2; i++)
     {
         s32 dx16;
@@ -276,14 +294,18 @@ void hole_wander(struct Actor *obj)
             continue;
         if (hero->baseZ < 0)
             continue;
+
         dx16 = (obj->baseX - hero->baseX) / 16;
         dy8 = (obj->baseY - hero->baseY) / 8;
         if (dx16 * dx16 + dy8 * dy8 > 160 * 160 || hero->baseZ != 0)
             continue;
+
         if (hero->state == NULL || hero->dh > 0)
             hero->dh = 0;
+
         back = sprite_create(SPRITE_HOLE_BACK, 0, 2, 1);
         sprite_show(back);
+
         frame = obj->sprite->frame + 1;
         if (frame == obj->sprite->frameCount)
             frame = 0;
@@ -293,14 +315,17 @@ void hole_wander(struct Actor *obj)
         back->x = obj->sprite->x;
         back->y = obj->sprite->y;
         back->depth = hero->sprite->depth - 1;
+
         REG_BUF_BLDALPHA = BLDALPHA_BLEND(0, 16);
         obj->target = hero;
         hero->target = obj;
         hero->motionSpeed = obj->motionSpeed;
+
         if (ACTOR_ACTIVE(hero))
             hero->state = hero_fall_into_hole;
         break;
     }
+
     if (obj->flags.arrived)
     {
         if (obj->vx != 0)
@@ -314,6 +339,7 @@ void hole_wander(struct Actor *obj)
                 if (RANDOM(count) == 0)
                     obj->link.holeSpot = gHoleSpots[obj->vz][spot[i]];
             }
+
             obj->vx--;
             obj->vy = 0;
             if (ACTOR_ACTIVE(obj))
@@ -335,9 +361,11 @@ void hero_fall_into_hole(struct Actor *obj)
 
     obj->posZ += obj->dh;
     obj->dh -= FIXED(0.2);
+
     if (obj->sprite->y >= hole->sprite->y + 32)
     {
         sprite_hide(obj->sprite);
+
         if (gWorld->brosFlags.carrying)
         {
             struct Actor *otherHero = luigi;
@@ -346,10 +374,12 @@ void hero_fall_into_hole(struct Actor *obj)
                 otherHero = mario;
             sprite_hide(otherHero->sprite);
         }
+
         hidden_sprite_release(hole->work.hole.back);
         hole->work.hole.back = NULL;
         obj->target = &hole->part->body;
         hole->target = NULL;
+
         obj->state = hero_drop_from_hole;
     }
 }
@@ -365,11 +395,13 @@ void hero_drop_from_hole(struct Actor *obj)
                     gHeroPoseSprites[world->brosFlags.carrying][0][HURT_BACKWARDS] + ~obj->part->id);
         obj->sprite->flags.hold = 1;
         obj->baseZ = obj->posZ = PIXELS(battle_map_camera_y(gWorld->battleMap)) + obj->part->homeY;
+
         if (obj->part->hp != 0)
         {
             path_set_end(obj, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY), 0, -1);
             path_set_accel(obj, 0, FIXED(0.4));
         }
+
         obj->state = hero_land_from_hole;
     }
 }
@@ -406,6 +438,7 @@ void hole_next_spot(struct Actor *obj)
                      battle_map_camera_y(battle_map()) + offY, 0, -1);
         path_set_speed(obj, 0);
     }
+
     path_set_speed(obj, spot[HOLE_SPEED] << 2);
     obj->state = hole_wander;
 }
@@ -437,6 +470,7 @@ u32 cackletta_holes(struct Actor *obj)
     obj->savedState = NULL;
     obj->state = cackletta_holes_start;
     obj->motionSpeed = FIXED(1);
+
     return 1;
 }
 
@@ -470,6 +504,10 @@ void cackletta_holes_throw(struct Actor *obj)
     }
 }
 
+/* ==========================================================================
+ * The lightning
+ * ========================================================================== */
+
 void cackletta_thunder_start(struct Actor *obj)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -486,6 +524,7 @@ void cackletta_thunder_start(struct Actor *obj)
             PLAY_SPRITE_ONCE(obj, CACKLETTA_WINDS_UP_LUIGI, SPRITE_CACKLETTA_FRONT);
         }
     }
+
     effect_spawn_at(EFFECT_THUNDER_POINT, POS_PX(obj), obj);
     obj->state = cackletta_thunder_point;
 }
@@ -505,6 +544,7 @@ void cackletta_thunder_lower(struct Actor *obj)
         {
             PLAY_SPRITE_ONCE(obj, CACKLETTA_LOWERS_ARM_LUIGI, SPRITE_CACKLETTA_FRONT);
         }
+
         START_WAIT(obj, 1);
         obj->state = cackletta_thunder_flash;
     }
@@ -522,6 +562,7 @@ void cackletta_thunder_flash(struct Actor *obj)
             obj->progress = 0;
             obj->flags.arrived = 0;
         }
+
         obj->state = cackletta_thunder_strike;
     }
 }
@@ -544,6 +585,7 @@ void cackletta_thunder_other_hero(struct Actor *obj)
             target = mario;
         else
             target = NULL;
+
         if (target != NULL)
         {
             struct Actor *child;
@@ -553,6 +595,7 @@ void cackletta_thunder_other_hero(struct Actor *obj)
             child->state = thunder_second_start;
             thunder_second_start(child);
         }
+
         obj->state = cackletta_thunder_end;
     }
 }
@@ -561,12 +604,14 @@ void thunder_second_start(struct Actor *obj)
 {
     obj->posY += ONE_PIXEL;
     obj->posZ = PIXELS(38);
+
     if (obj->part->hp != 0)
     {
         obj->motionStart = UDIV(PATH_END, 24);
         obj->progress = 0;
         obj->flags.arrived = 0;
     }
+
     obj->state = thunder_second_appear;
 }
 
@@ -578,6 +623,7 @@ void cackletta_thunder_end(struct Actor *obj)
             return;
         PLAY(obj, CACKLETTA_STANDS);
     }
+
     if (obj->child == NULL)
         obj->state = NULL;
 }
@@ -606,6 +652,7 @@ void cackletta_thunder_point(struct Actor *obj)
     if (obj->work.thunder.windUp == 0 || obj->sprite->flags.animDone)
     {
         play_sound(SE_LANDING, -1);
+
         if (hero == mario)
         {
             PLAY_SPRITE_ONCE(obj, CACKLETTA_POINTS_AT_MARIO, SPRITE_CACKLETTA_FRONT);
@@ -625,6 +672,7 @@ u32 cackletta_thunder(struct Actor *obj)
     obj->savedState = NULL;
     obj->state = cackletta_thunder_start;
     obj->motionSpeed = FIXED(1);
+
     return 1;
 }
 
@@ -645,6 +693,7 @@ void thunder_first_appear(struct Actor *obj)
     obj->posZ = PIXELS(38);
     PLAY_SPRITE_ONCE(obj, THUNDER_COMES_DOWN, SPRITE_THUNDER);
     play_sound(SE_THUNDER_HOLE, -1);
+
     obj->state = thunder_first_strike;
 }
 
@@ -732,6 +781,7 @@ void cackletta_thunder_both_strike(struct Actor *obj)
     if (obj->flags.arrived)
     {
         effect_spawn_at(EFFECT_THUNDER_FLASH, POS_PX(obj), obj);
+
         if (marioPart->body.mode.side == SIDE_HERO)
         {
             obj->target = mario;
@@ -739,6 +789,7 @@ void cackletta_thunder_both_strike(struct Actor *obj)
             strike->state = thunder_both_start;
             strike->state(strike);
         }
+
         if (luigiPart->body.mode.side == SIDE_HERO)
         {
             obj->target = luigi;
@@ -746,6 +797,7 @@ void cackletta_thunder_both_strike(struct Actor *obj)
             strike->state = thunder_both_start;
             strike->state(strike);
         }
+
         obj->state = cackletta_thunder_both_end;
     }
 }
@@ -777,12 +829,14 @@ void thunder_both_start(struct Actor *obj)
 {
     obj->posY += ONE_PIXEL;
     obj->posZ = PIXELS(38);
+
     if (obj->part->hp != 0)
     {
         obj->motionStart = UDIV(PATH_END, 40);
         obj->progress = 0;
         obj->flags.arrived = 0;
     }
+
     obj->state = thunder_both_appear;
 }
 
@@ -794,6 +848,7 @@ void cackletta_thunder_both_end(struct Actor *obj)
             return;
         PLAY_SPRITE_LOOP(obj, CACKLETTA_STANDS, SPRITE_CACKLETTA_FRONT);
     }
+
     if (obj->child == NULL)
         obj->state = NULL;
 }
@@ -804,6 +859,7 @@ u32 cackletta_thunder_both(struct Actor *obj)
     obj->savedState = NULL;
     obj->state = cackletta_thunder_both_start;
     obj->motionSpeed = FIXED(1);
+
     return 1;
 }
 
@@ -830,6 +886,7 @@ void cackletta_thunder_both_start(struct Actor *obj)
     {
         PLAY_SPRITE_ONCE(obj, CACKLETTA_WINDS_UP_BOTH, SPRITE_CACKLETTA_FRONT);
     }
+
     effect_spawn_at(EFFECT_THUNDER_POINT, POS_PX(obj), obj);
     obj->state = cackletta_thunder_both_point;
 }
@@ -843,6 +900,10 @@ void cackletta_thunder_both_point(struct Actor *obj)
         obj->state = cackletta_thunder_both_lower;
     }
 }
+
+/* ==========================================================================
+ * The bats
+ * ========================================================================== */
 
 /* vx counts for the bats that fly at Mario, vy for those at Luigi: bats left << 8 | frames to the next. vz is
  * the time to the next bat that flies between them. */
@@ -862,16 +923,19 @@ void cackletta_bats_prepare(struct Actor *obj)
             obj->progress = 0;
             obj->flags.arrived = 0;
         }
+
         period = RANDOM(20) + 70;
         phase = RANDOM(period);
         obj->vx = ((RANDOM(1) + 3) << 8) | (period - phase);
         half = period / 2;
         phaseB = phase - half;
+
         if (phase < half)
             phaseB = phase + half;
         phase = phaseB;
         obj->vy = ((RANDOM(1) + 3) << 8) | (period - phase);
         obj->vz = RANDOM(15) + 35;
+
         obj->state = cackletta_bats_send;
     }
 }
@@ -893,6 +957,7 @@ void cackletta_bats_send(struct Actor *obj)
         else if (obj->vx & 0xFF00)
         {
             obj->vx -= FIXED(1);
+
             delay = RANDOM(20) + 70;
             obj->vx = delay + obj->vx;
             delay = RANDOM(15) + 35;
@@ -902,6 +967,7 @@ void cackletta_bats_send(struct Actor *obj)
             shot->state = bat_mario_start;
             shot->state(shot);
         }
+
         if ((u8)obj->vy != 0)
         {
             obj->vy--;
@@ -918,6 +984,7 @@ void cackletta_bats_send(struct Actor *obj)
             shot->state = bat_luigi_start;
             shot->state(shot);
         }
+
         if (obj->vz != 0)
         {
             obj->vz -= 1;
@@ -931,6 +998,7 @@ void cackletta_bats_send(struct Actor *obj)
             shot->state = bat_middle_start;
             shot->state(shot);
         }
+
         if ((obj->vx | obj->vy | obj->vz) == 0)
             obj->state = cackletta_bats_end;
     }
@@ -946,6 +1014,7 @@ void bat_mario_start(struct Actor *obj)
     BAT_FLY_TO(obj, gWorld->battleMap, 224, 92, 60, FIXED(1.25));
     play_sound(SE_WIND_UP, -1);
     play_sound(SE_ENEMY_FLAP, -1);
+
     obj->state = bat_mario_hover;
 }
 
@@ -962,6 +1031,7 @@ void bat_mario_start(struct Actor *obj)
             {                                                                \
                 contact_list_add(obj, NULL);                                 \
             }                                                                \
+                                                                             \
             BAT_FLY_TO(obj, world_focus(*world), toX, toY, 10, FIXED(2.75)); \
             obj->state = nextState;                                          \
         }                                                                    \
@@ -981,6 +1051,7 @@ void bat_luigi_start(struct Actor *obj)
     BAT_FLY_TO(obj, gWorld->battleMap, 210, 124, 60, FIXED(1.25));
     play_sound(SE_WIND_UP, -1);
     play_sound(SE_ENEMY_FLAP, -1);
+
     obj->state = bat_luigi_hover;
 }
 
@@ -998,6 +1069,7 @@ void bat_middle_start(struct Actor *obj)
     BAT_FLY_TO(obj, gWorld->battleMap, 217, 108, 60, FIXED(0.75));
     play_sound(SE_WIND_UP, -1);
     play_sound(SE_ENEMY_FLAP, -1);
+
     obj->state = bat_middle_hover;
 }
 
@@ -1045,6 +1117,7 @@ u32 cackletta_bats(struct Actor *obj)
     obj->savedState = NULL;
     obj->state = cackletta_bats_start;
     obj->motionSpeed = FIXED(1);
+
     return 1;
 }
 

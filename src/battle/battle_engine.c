@@ -2,6 +2,7 @@
  * hurt, the contact list, button and word sprites, and the task lists. */
 
 #include <string.h>
+
 #include "global.h"
 #include "battle/actor.h"
 #include "battle/actor_motion.h"
@@ -46,21 +47,21 @@
 #define IRQ_SLOT_VCOUNT 3 /* for set_irq_callback */
 
 /* OBJ palettes of the number popups (number_popup's kind) */
-#define POPUP_PAL_NUMBER 11
+#define POPUP_PAL_NUMBER  11
 #define POPUP_PAL_SPECIAL 14 /* OBJ_PALETTE(14), loaded before use */
 
 /* The number of number_popup or heal_popup_spawn, from World.nodePool */
 struct PopupNode
 {
     struct PopupNode *next;
-    s32 x;      /* screen position, 8.8 fixed point */
+    s32 x; /* screen position, 8.8 fixed point */
     s32 y;
-    u8 *out;    /* 1 while the number shows, then 0; may be NULL */
-    s16 vx;     /* speed per frame, 8.8 fixed point */
+    u8 *out; /* 1 while the number shows, then 0; may be NULL */
+    s16 vx;  /* speed per frame, 8.8 fixed point */
     s16 vy;
     u8 filler14[2];
-    u16 life;   /* frames left in the current step */
-    s16 kind;   /* OBJ palette (POPUP_PAL_*) */
+    u16 life; /* frames left in the current step */
+    s16 kind; /* OBJ palette (POPUP_PAL_*) */
 };
 
 extern const u8 gBattleWordRecords[];
@@ -78,6 +79,7 @@ static inline void draw_digits(u32 tiles, s32 x, s32 y, u32 palette, u32 centred
 
     if (centred != 0)
         x = number_right_edge(tiles, x);
+
     y &= 0xFF;
     oam = gSys.oamCur;
     do
@@ -91,6 +93,7 @@ static inline void draw_digits(u32 tiles, s32 x, s32 y, u32 palette, u32 centred
         oam += 4;
         tiles >>= 4;
     } while (tiles != 0);
+
     gSys.oamCur = oam;
 }
 
@@ -104,6 +107,7 @@ static inline struct TaskNode *new_draw_task(struct World *world, void *fn)
     task->fn = fn;
     task->timer = 0;
     world->drawTasks = task;
+
     return task;
 }
 
@@ -116,6 +120,7 @@ static inline struct TaskNode *new_late_task(void *fn, struct World *world)
     task->fn = fn;
     task->timer = 0;
     world->lateTasks = task;
+
     return task;
 }
 
@@ -139,9 +144,11 @@ struct TaskNode *number_popup(u32 value, s32 x, s32 y, s32 z, s32 side, s32 kind
 
     if (side == 1)
         return number_popup_left(value, x, y, z, kind);
+
     pworld = &gWorld;
     task = new_draw_task(*pworld, number_popup_wait_right);
     node = new_popup(pworld);
+
     /* world point to screen */
     battle_map_world_to_screen((*pworld)->battleMap, &x, &y, &z, 0);
     if (out != NULL)
@@ -153,9 +160,11 @@ struct TaskNode *number_popup(u32 value, s32 x, s32 y, s32 z, s32 side, s32 kind
     node->vy = -FIXED(2.4);
     node->kind = kind;
     node->life = 14;
+
     task->fn = number_popup_fly_right;
     task->obj = (u8 *)to_bcd(value);
     task->data = node;
+
     return task;
 }
 
@@ -204,6 +213,7 @@ static inline void number_popup_rest(struct TaskNode *task)
     draw_number((u32)task->obj, TO_PIXELS(node->x), TO_PIXELS(node->y), node->kind, 0);
     gWorld->displayFlags.popupBusy = 1;
     lifeLeft = node->life - 1;
+
     node->life = lifeLeft;
     life = lifeLeft;
     if (life == 0)
@@ -211,6 +221,7 @@ static inline void number_popup_rest(struct TaskNode *task)
         out = node->out;
         if (out != NULL)
             *out = 0;
+
         free_popup(node);
         task->fn = NULL;
     }
@@ -231,6 +242,7 @@ struct TaskNode *number_popup_left(u32 value, s32 x, s32 y, s32 z, s32 kind)
     pworld = &gWorld;
     task = new_draw_task(*pworld, number_popup_wait_left);
     node = new_popup(pworld);
+
     /* world point to screen */
     battle_map_world_to_screen((*pworld)->battleMap, &x, &y, &z, 0);
     node->x = PIXELS(x - 12);
@@ -239,9 +251,11 @@ struct TaskNode *number_popup_left(u32 value, s32 x, s32 y, s32 z, s32 kind)
     node->vy = -FIXED(1.4);
     node->kind = kind;
     node->life = 14;
+
     task->fn = number_popup_fly_left;
     task->obj = (u8 *)to_bcd(value);
     task->data = node;
+
     return task;
 }
 
@@ -276,16 +290,19 @@ struct TaskNode *heal_popup_spawn(u32 digit, s32 x, s32 y, s32 z, u32 flag)
     task = new_draw_task(*pworld, heal_popup_wait);
     node = new_popup(pworld);
     battle_map_world_to_screen((*pworld)->battleMap, &x, &y, &z, 0);
+
     if (digit <= 9)
         node->x = x + 4;
     else
         node->x = x + 8;
+
     node->x = PIXELS(node->x);
     node->y = PIXELS(y);
     node->vy = -FIXED(1);
     node->life = 10;
     task->obj = (u8 *)to_bcd(digit);
     task->data = node;
+
     return task;
 }
 
@@ -302,6 +319,7 @@ void heal_popup_fly_off(struct TaskNode *task)
     draw_number_scaled((u32)task->obj, TO_PIXELS(node->x), TO_PIXELS(node->y),
                        ((s16)node->life * 2 + (s16)node->life) * 4, 0);
     gWorld->displayFlags.popupBusy = 1;
+
     if (TO_PIXELS(node->y) <= -16)
     {
         free_popup(node);
@@ -325,6 +343,7 @@ void draw_number_scaled(u32 digits, s32 x, s32 y, s32 scale, s32 centred)
         draw_digits(digits, x, y, 14, 0);
         return;
     }
+
     oam = gSys.oamCur;
     affineSlot = gWorld->affine.affineNext--;
     invScale = DIV(FIXED(1) * 256, scale);
@@ -333,8 +352,10 @@ void draw_number_scaled(u32 digits, s32 x, s32 y, s32 scale, s32 centred)
     params->pb = 0;
     params->pc = 0;
     params->pd = scale;
+
     y = OAM_Y(y - 8);
     x -= 4;
+
     if (centred != 0)
         x = number_right_edge(digits, x);
     do
@@ -348,6 +369,7 @@ void draw_number_scaled(u32 digits, s32 x, s32 y, s32 scale, s32 centred)
         oam += 4;
         digits >>= 4;
     } while (digits != 0);
+
     gSys.oamCur = oam;
 }
 
@@ -384,13 +406,16 @@ struct RasterNode *raster_line_add(void *handler, s32 line, void *frameFn)
                 prev->next = node;
             break;
         }
+
         prev = cur;
         cur = cur->next;
     }
+
     if (frameFn != NULL)
         node->fn = frameFn;
     else
         node->fn = (void *)raster_frame_nop;
+
     node->handler = handler;
     node->line = line;
     return node;
@@ -434,11 +459,14 @@ static inline void step_task_list(struct TaskNode **list)
                     prev = cur;
                     cur = prev->next;
                 } while (cur != node);
+
                 prev->next = next;
             }
+
             node->next = gWorld->taskFree;
             gWorld->taskFree = node;
         }
+
         node = next;
     }
 }
@@ -502,16 +530,20 @@ void raster_irq_vcount(void)
     {
         if (node->handler != NULL)
             node->handler(node);
+
         next = node->next;
         if (next == NULL)
             return;
+
         nextLine = next->line;
         if (line < nextLine)
         {
             gWorld->rasterCur = next;
             dispstat = nextLine << DISPSTAT_VCOUNT_SHIFT;
+
             while (hblankFlag() == 0)
                 ;
+
             REG_IME = 0;
             REG_DISPSTAT = REG_DISPSTAT & 0xFF;
             dispstat |= DISPSTAT_VCOUNT_IRQ;
@@ -522,6 +554,7 @@ void raster_irq_vcount(void)
             REG_IME = 1;
             return;
         }
+
         node = next;
     }
 }
@@ -539,15 +572,19 @@ void raster_irq_vcount(void)
         else                                                                 \
             number_popup(value, x, y, z, 0, POPUP_PAL_NUMBER, shown);        \
         break;                                                               \
+                                                                             \
     case 4:                                                                  \
         gWorld->usedPalettes |= 1 << 14;                                     \
+                                                                             \
         if ((side)->id < 0)                                                  \
             number_popup(value, x, y, z, 1, POPUP_PAL_SPECIAL, shown);       \
         else                                                                 \
             number_popup(value, x, y, z, 0, POPUP_PAL_SPECIAL, shown);       \
+                                                                             \
         MEM_COPY(battle_picture_palette(17), OBJ_PALETTE(14), PALETTE_SIZE); \
         gSys.objPalDirty |= 1 << 14;                                         \
         break;                                                               \
+                                                                             \
     case 3:                                                                  \
         if ((side)->id < 0)                                                  \
             heal_popup_spawn(value, x, y, z, 1);                             \
@@ -562,6 +599,7 @@ void actor_show_number(struct Actor *obj, s32 value, s32 kind, s32 x, s32 y, s32
 {
     if (value < 0)
         return;
+
     x += TO_PIXELS(obj->baseX) + obj->ofsX;
     y += TO_PIXELS(obj->baseY) + obj->ofsY;
     z += TO_PIXELS(obj->baseZ) + obj->ofsZ;
@@ -600,10 +638,12 @@ void actor_show_hit(struct Actor *obj)
     posZ = obj->popupZ;
     kind = obj->popupKind;
     ring = obj->part;
+
     if (popupValue >= 0 && !obj->showFlags.noPopup)
     {
         SHOW_NUMBER(popupValue, kind, posX, posY, posZ, ring, &obj->popupY.shown)
     }
+
     if (pose != 0 && !obj->showFlags.noPose)
     {
         if (ring->id < 0)
@@ -618,6 +658,7 @@ void actor_show_hit(struct Actor *obj)
         {
             if (!ring->battleFlags.tossed)
                 effect_spawn_at(pose, posX, posY, posZ, obj);
+
             if (!obj->sprite->flags.hidden)
             {
                 if (ring->battleFlags.tossed)
@@ -633,6 +674,7 @@ void actor_show_hit(struct Actor *obj)
                 {
                     action = ring->setup->hurtAction;
                 }
+
                 if (action != REST_ACTION)
                     PLAY(obj, action);
                 ring->battleFlags.tossed = 0;
@@ -640,6 +682,7 @@ void actor_show_hit(struct Actor *obj)
             }
         }
     }
+
     switch (kind)
     {
     case POPUP_NORMAL:
@@ -655,6 +698,7 @@ void actor_show_hit(struct Actor *obj)
     case POPUP_POISON:
         break;
     }
+
     obj->showFlags.noPopup = obj->showFlags.noPopupNext;
     obj->showFlags.noPose = obj->showFlags.noPoseNext;
     obj->attacker = 0;
@@ -681,6 +725,7 @@ void hero_hurt_start(struct Actor *obj, s32 status)
             play_sound(SE_LUIGI_DOWN, -1);
         }
         break;
+
     case STATUS_TRIPPED:
         if (ring->id == PART_ID_MARIO)
         {
@@ -693,6 +738,7 @@ void hero_hurt_start(struct Actor *obj, s32 status)
             play_sound(SE_LUIGI_TRIPPED, -1);
         }
         break;
+
     case STATUS_POISON_SHORT:
         if (ring->id == PART_ID_MARIO)
         {
@@ -705,6 +751,7 @@ void hero_hurt_start(struct Actor *obj, s32 status)
             play_sound(SE_BURNT, -1);
         }
         break;
+
     case STATUS_POISON:
         if (ring->id == PART_ID_MARIO)
         {
@@ -717,9 +764,11 @@ void hero_hurt_start(struct Actor *obj, s32 status)
             play_sound(SE_BURNT, -1);
         }
         break;
+
     default:
         return;
     }
+
     obj->sprite->flags.mode = ANIM_LOOP;
     obj->mode.hold = 1;
     obj->hitEffect = 0;
@@ -735,6 +784,7 @@ void hero_hurt_end(struct TaskNode *task)
     struct Actor *obj = task->obj;
 
     obj->mode.hold = 0;
+
     if (obj->part->hp == 0)
     {
         obj->part->battleFlags.goingDown = 1;
@@ -742,6 +792,7 @@ void hero_hurt_end(struct TaskNode *task)
         load_effect_sprites(EFFECT_KNOCKED_OUT);
         return;
     }
+
     HERO_SET_ACTION(obj, HERO_STAND);
     if (obj->part->status & STATUS_TRIPPED)
     {
@@ -750,6 +801,7 @@ void hero_hurt_end(struct TaskNode *task)
         else
             play_sound(SE_KNOCK, -1);
     }
+
     task->fn = NULL;
 }
 
@@ -761,6 +813,7 @@ void hero_ko_start(struct TaskNode *task)
     part_release(obj->part);
     obj->state = NULL;
     obj->onEnd = NULL;
+
     if (obj->part->id == PART_ID_MARIO)
     {
         PLAY_SPRITE(obj, DOWN_SPIN, SPRITE_MARIO_DOWN);
@@ -771,6 +824,7 @@ void hero_ko_start(struct TaskNode *task)
         PLAY_SPRITE(obj, DOWN_SPIN, SPRITE_LUIGI_DOWN);
         play_sound(SE_HERO_KO, -1);
     }
+
     obj->sprite->flags.mode = ANIM_LOOP;
     path_set_end(obj, TO_PIXELS(obj->baseX) - 22, TO_PIXELS(obj->baseY), TO_PIXELS(obj->baseZ), FIXED(1));
     path_set_speed(obj, FIXED(0.5));
@@ -786,12 +840,14 @@ void hero_ko_start(struct TaskNode *task)
         do                                          \
         {                                           \
             next = cur->link.activeNext;            \
+                                                    \
             if (cur == actor)                       \
             {                                       \
                 if (prev != NULL)                   \
                     prev->link.activeNext = next;   \
                 else                                \
                     gWorld->objs = next;            \
+                                                    \
                 actor->handlers[0] = NULL;          \
                 actor->handlers[1] = NULL;          \
                 actor->handlers[2] = NULL;          \
@@ -799,14 +855,15 @@ void hero_ko_start(struct TaskNode *task)
                 actor->link.activeNext = NULL;      \
                 break;                              \
             }                                       \
+                                                    \
             prev = cur;                             \
             cur = next;                             \
         } while (cur != NULL);                      \
     }
 
 /* Checks an object of the contact list against a bro. How the bro meets it (part->touchFlags.contact) picks
- * the handler. If he doesn't fend it off, handlers[CONTACT_BODY] runs too: the object hits the bro. An effect that follows an
- * actor (hitbox_follow) stands for that actor. */
+ * the handler. If he doesn't fend it off, handlers[CONTACT_BODY] runs too: the object hits the bro. An effect
+ * that follows an actor (hitbox_follow) stands for that actor. */
 void contact_check_hero(struct Actor *obj, struct Actor *part)
 {
     struct Actor *owner;
@@ -823,12 +880,14 @@ void contact_check_hero(struct Actor *obj, struct Actor *part)
         owner = obj->child;
     else
         owner = obj;
+
     contact = part->touchFlags.contact;
     handler = owner->handlers[contact];
     if (part->mode.hold)
         return;
     if (owner->touchFlags.skipHurt && part->mode.hurt)
         return;
+
     if (owner->touchFlags.hitOnce)
     {
         if (part->part->id == PART_ID_LUIGI)
@@ -842,11 +901,14 @@ void contact_check_hero(struct Actor *obj, struct Actor *part)
                 return;
         }
     }
+
     face = actors_touch(obj, part);
     if (face == FACE_NONE)
         return;
+
     if (owner != obj)
         owner->onHit = NULL;
+
     if (contact != CONTACT_BODY && handler != NULL)
     {
         if (contact != CONTACT_JUMP)
@@ -854,10 +916,12 @@ void contact_check_hero(struct Actor *obj, struct Actor *part)
             result = handler(owner, part, face);
             if (result == CONTACT_IGNORED)
                 return;
+
             if (result == CONTACT_PARRIED)
             {
                 CONTACT_LIST_UNLINK(obj, prev, cur, next)
             }
+
             if (result <= CONTACT_PARRIED)
                 return;
         }
@@ -867,20 +931,25 @@ void contact_check_hero(struct Actor *obj, struct Actor *part)
                 heroBit = 1;
             else
                 heroBit = 2;
+
             if (gWorld->flags.heroDone & heroBit)
                 return;
+
             result = handler(owner, part, face);
             if (result == CONTACT_IGNORED)
                 return;
+
             if (result == CONTACT_PARRIED)
             {
                 CONTACT_LIST_UNLINK(obj, prev, cur, next)
                 gWorld->flags.heroDone |= heroBit;
             }
+
             if (result <= CONTACT_PARRIED)
             {
                 if (face != FACE_TOP)
                     return;
+
                 if (part->dhStep > -48)
                     part->dhStep = -48;
                 part->dh = -part->dhStep * 10;
@@ -889,6 +958,7 @@ void contact_check_hero(struct Actor *obj, struct Actor *part)
             }
         }
     }
+
     if (owner->handlers[CONTACT_BODY] != NULL)
         owner->handlers[CONTACT_BODY](owner, &part->part->body, face);
 }
@@ -910,6 +980,7 @@ s32 contact_check_tool(struct Actor *obj, struct Actor *part)
             owner = obj->child;
         else
             owner = obj;
+
         handler = owner->handlers[part->touchFlags.contact];
         if (handler != NULL)
         {
@@ -918,6 +989,7 @@ s32 contact_check_tool(struct Actor *obj, struct Actor *part)
             {
                 if (owner != obj)
                     owner->onHit = NULL;
+
                 if (handler(owner, part, face) == CONTACT_PARRIED)
                 {
                     CONTACT_LIST_UNLINK(obj, prev, cur, next)
@@ -926,6 +998,7 @@ s32 contact_check_tool(struct Actor *obj, struct Actor *part)
             }
         }
     }
+
     return 0;
 }
 
@@ -943,6 +1016,7 @@ void contact_list_update(void)
     while (obj != NULL)
     {
         next = obj->link.activeNext; /* contact_check_tool may unlink obj */
+
         for (i = 0; i < 2; i++)
         {
             slot = gWorld->heroes[i];
@@ -955,6 +1029,7 @@ void contact_list_update(void)
                     contact_check_hero(obj, &slot->body);
             }
         }
+
         obj = next;
     }
 }
@@ -963,6 +1038,7 @@ void contact_list_update(void)
  * within an area of areaW x areaH pixels */
 #define DRAW_BOX(areaW, areaH, width, shape, size)         \
     struct OamAffineParams *affine = OAM_AFFINE(slot);     \
+                                                           \
     affine->pa = DIV(PIXELS(width), w);                    \
     affine->pb = 0;                                        \
     affine->pc = 0;                                        \
@@ -992,14 +1068,17 @@ s32 draw_actor_box(struct Actor *obj, s32 slot)
     w = obj->boxMaxX - obj->boxMinX;
     depthY = y - obj->boxMinY;
     h = z - obj->boxMinZ;
+
     if (obj->sprite->oam.flipX)
         x = -obj->boxMaxX;
     else
         x = obj->boxMinX;
+
     x += TO_PIXELS(obj->baseX);
     y += TO_PIXELS(obj->baseY);
     z += TO_PIXELS(obj->baseZ);
     battle_map_world_to_screen(gWorld->battleMap, &x, &y, &z, 0);
+
     if (w <= 8 && h <= 32)
     {
         DRAW_BOX(8, 32, 8, OAM_TALL | OAM_BLEND | OAM_AFFINE_ON, 1)
@@ -1020,6 +1099,7 @@ s32 draw_actor_box(struct Actor *obj, s32 slot)
     {
         oam -= 8;
     }
+
     gSys.oamCur = oam + 8;
     return slot;
 }
@@ -1051,6 +1131,7 @@ void bros_dim_background(u32 depth, u32 frames)
                                UDIV((frames << 8) + ((s32)depth / 2), depth), PALETTES_BELOW(8), 0, NULL,
                                NULL);
         }
+
         gWorld->fader->fadeLevel = frames;
         palette_fader_blend_rows(gWorld->fader, gWorld->fader->palettes, BG_PALETTE(0),
                                  UDIV(gWorld->fader->fadeLevel << 5, gWorld->fader->fadeFrames),
@@ -1086,9 +1167,9 @@ static inline void part_copy_flags(struct Actor *body, struct Sprite *part)
     sprite_set_anim(sprite, 0, all, NULL, 0);            \
     sprite_list_remove(sprite);
 
-/* Shows which button a bro has to press: a mark at the bro (A or B) and, at (dx, dy) from him, the
- * picture of the button. kind is the key mask, both buttons for one after the other, or a BUTTON_... constant;
- * way is an enum ButtonWay. */
+/* Shows which button a bro has to press: a mark at the bro (A or B) and, at (dx, dy) from him, the picture of
+ * the button. kind is the key mask, both buttons for one after the other, or a BUTTON_... constant; way is an
+ * enum ButtonWay. */
 void hero_show_button(struct Actor *body, s32 kind, s32 dx, s32 dy, s32 way)
 {
     struct Sprite *button;
@@ -1098,10 +1179,13 @@ void hero_show_button(struct Actor *body, s32 kind, s32 dx, s32 dy, s32 way)
     s32 direction;
 
     glow = gWorld->buttonGlows[HERO_PART_SLOT(body)];
+
     if ((kind & BUTTON_IF_LEARNT) == BUTTON_IF_LEARNT)
     {
         if (gWorld->mode.advance == ADVANCE_KNOWN)
+        {
             kind &= ~BUTTON_IF_LEARNT;
+        }
         else
         {
             kind = BUTTON_NOTHING;
@@ -1109,13 +1193,16 @@ void hero_show_button(struct Actor *body, s32 kind, s32 dx, s32 dy, s32 way)
                 kind++;
         }
     }
+
     side = -1;
+
     if (kind != BUTTON_ONLY_HINT)
     {
         if (kind == A_BUTTON)
             side = 0;
         else if (kind == B_BUTTON)
             side = 1;
+
         if (side != -1)
         {
             if (glow == NULL)
@@ -1131,19 +1218,25 @@ void hero_show_button(struct Actor *body, s32 kind, s32 dx, s32 dy, s32 way)
             }
         }
     }
+
     if (kind != BUTTON_NOTHING)
     {
         glow->x = body->sprite->x;
         glow->y = body->sprite->y;
         gWorld->buttonGlows[HERO_PART_SLOT(body)] = glow;
     }
+
     if (!gWorld->brosFlags.showButtons)
         return;
+
     button = gWorld->buttons[HERO_PART_SLOT(body)];
+
     if ((kind & BUTTON_IF_LEARNT) == BUTTON_IF_LEARNT)
     {
         if (gWorld->mode.advance == ADVANCE_KNOWN)
+        {
             kind &= ~BUTTON_IF_LEARNT;
+        }
         else
         {
             if (gWorld->mode.advance != ADVANCE_HINT)
@@ -1151,11 +1244,13 @@ void hero_show_button(struct Actor *body, s32 kind, s32 dx, s32 dy, s32 way)
             kind = BUTTON_ONLY_HINT;
         }
     }
+
     if (kind == BUTTON_ONLY_HINT)
     {
         s32 angle = atan2_angle(dx, dy);
 
         direction = ((angle / 16 + 5) / 2) & 7;
+
         if (button == NULL)
         {
             button = sprite_create(SPRITE_BUTTON_HINT, direction, 0, 1);
@@ -1177,6 +1272,7 @@ void hero_show_button(struct Actor *body, s32 kind, s32 dx, s32 dy, s32 way)
     else
     {
         picture = 0;
+
         switch (kind)
         {
         case A_BUTTON:
@@ -1237,7 +1333,9 @@ void hero_show_button(struct Actor *body, s32 kind, s32 dx, s32 dy, s32 way)
             picture = BUTTON_PICTURE_ALL_WAYS;
             break;
         }
+
         picture += way * 2;
+
         if (button == NULL)
         {
             button = sprite_create(SPRITE_BUTTONS, picture, 0, 1);
@@ -1250,6 +1348,7 @@ void hero_show_button(struct Actor *body, s32 kind, s32 dx, s32 dy, s32 way)
             sprite_show(button);
         }
     }
+
     button->x = body->sprite->x + dx;
     button->y = body->sprite->y + dy;
     gWorld->buttons[HERO_PART_SLOT(body)] = button;
@@ -1276,6 +1375,7 @@ void hero_hide_button(struct Actor *obj)
         release_hidden_sprite(part);
         gWorld->buttonGlows[HERO_PART_SLOT(obj)] = NULL;
     }
+
     part = gWorld->buttons[HERO_PART_SLOT(obj)];
     if (part != NULL)
     {
@@ -1305,6 +1405,7 @@ void battle_word_show(u32 word, struct Actor *body, s32 x, s32 y)
     part = gWorld->sprites[body->part->slot];
     if (word == WORD_MISS && !part->flags.hidden)
         return;
+
     memcpy(pictures, gBattleWordRecords, sizeof(pictures));
     memcpy(sounds, gBattleWordSounds, sizeof(sounds));
     memcpy(halfWidths, gBattleWordHalfWidths, sizeof(halfWidths));
@@ -1312,30 +1413,36 @@ void battle_word_show(u32 word, struct Actor *body, s32 x, s32 y)
     z = TO_PIXELS(body->posZ) - y + 64;
     x += TO_PIXELS(body->posX);
     y = TO_PIXELS(body->posY) + 64;
+
     halfWidth = halfWidths[word];
     battle_map_world_to_screen(gWorld->battleMap, &x, &y, &z, 0);
     if (x < halfWidth)
         x = halfWidth;
     else if (240 - halfWidth < x)
         x = 240 - halfWidth;
+
     if (y < 28)
         y = 28;
+
     if (part_key(part) != sprites[UMOD(gSys.lang, 5)][word])
     {
         u16 key = sprites[gSys.lang][word];
 
         SET_HIDDEN_SPRITE_ID(part, key, -1)
     }
+
     sprite_set_anim(part, pictures[word], -1, NULL, 0);
     sprite_show(part);
     part->x = x;
     part->y = y;
     part->depth = z;
     part->flags.mode = ANIM_HOLD_LAST;
+
     play_sound(sounds[word], -1);
     if (word == WORD_GREAT)
     {
         gWorld->displayFlags.perfect = 1;
+
         if (gWorld->mode.advance == ADVANCE_RUNNING)
         {
             switch (gWorld->brosMove)
@@ -1395,10 +1502,12 @@ u16 bros_move_count_perfect(void)
 
     if (!gWorld->displayFlags.perfect)
         return 0;
+
     memcpy(counterIds, gBrosMoveCounters, 8);
     memcpy(thresholds, gBrosMoveHintCounts, 8);
     memcpy(indices, gBrosMoveHints, 8);
     count = 0;
+
     if (gWorld->active->id == PART_ID_MARIO)
     {
         switch (gWorld->lastPick[LIST_BROS][PARTY_MARIO])
@@ -1435,8 +1544,10 @@ u16 bros_move_count_perfect(void)
             break;
         }
     }
+
     if (!GAME_FLAG(FLAG_ADVANCED_HINTS))
         return 0;
+
     if (gWorld->active->id == PART_ID_MARIO)
     {
         switch (gWorld->lastPick[LIST_BROS][PARTY_MARIO])
@@ -1481,6 +1592,7 @@ u16 bros_move_count_perfect(void)
             break;
         }
     }
+
     return 0;
 }
 
@@ -1495,15 +1607,18 @@ s32 enemy_take_damage(void *attacker, struct Actor *victim, u32 damage)
     owner = victim->part;
     if (owner == NULL)
         return 0;
+
     if (victim->sprite == NULL)
         body = &owner->body;
     hit_apply(attacker, body, damage, 0, TO_PIXELS(body->posX) + body->ofsX,
               TO_PIXELS(body->posZ) + body->ofsZ, 0);
     body->hitEffect = HIT_EFFECT_DEFAULT;
+
     if (owner->battleFlags.staysUp)
         return 0;
     if (owner->hp != 0)
         return 0;
+
     enemy_defeat(&owner->body);
     return -1;
 }
@@ -1577,6 +1692,7 @@ void hero_ko_move(struct TaskNode *task)
             PLAY_SPRITE(obj, KO_COLLAPSE, SPRITE_MARIO_KO);
         else
             PLAY_SPRITE(obj, KO_COLLAPSE, SPRITE_LUIGI_KO);
+
         obj->sprite->flags.mode = ANIM_HOLD_LAST;
         effect_spawn_at(EFFECT_FALL_FLAT, BASE_PX(obj), obj);
         task->fn = hero_ko_lie;
@@ -1657,6 +1773,7 @@ void draw_number(u32 digits, s32 x, s32 y, u32 palette, u32 centred)
 
     if (centred != 0)
         x = number_right_edge(digits, x);
+
     y &= 0xFF;
     oam = gSys.oamCur;
     do
@@ -1670,6 +1787,7 @@ void draw_number(u32 digits, s32 x, s32 y, u32 palette, u32 centred)
         oam += 4;
         digits >>= 4;
     } while (digits != 0);
+
     gSys.oamCur = oam;
 }
 
@@ -1692,6 +1810,7 @@ void number_popup_wait_left(struct TaskNode *task)
 
     draw_number((u32)task->obj, TO_PIXELS(node->x), TO_PIXELS(node->y), node->kind, 0);
     gWorld->displayFlags.popupBusy = 1;
+
     if (--node->life == 0)
     {
         node->life = 14;
@@ -1706,6 +1825,7 @@ void number_popup_wait_right(struct TaskNode *task)
 
     draw_number((u32)task->obj, TO_PIXELS(node->x), TO_PIXELS(node->y), node->kind, 0);
     gWorld->displayFlags.popupBusy = 1;
+
     if (--node->life == 0)
     {
         node->life = 14;
@@ -1772,6 +1892,7 @@ struct DrawNode *draw_node_take_for_actor(struct Actor *actor)
     actor->node = node;
     node->sprite = actor->sprite;
     node->chain = ACTOR_NODE(actor);
+
     return node;
 }
 
@@ -1784,6 +1905,7 @@ struct DrawNode *draw_node_take(void)
     node->next = gWorld->nodeUsed;
     gWorld->nodeUsed = node;
     node->layer = 0;
+
     return node;
 }
 
@@ -1800,9 +1922,11 @@ struct SpriteNode *sprite_node_release(struct SpriteNode *node)
 
     if (node == NULL)
         return NULL;
+
     rest = node->next;
     node->next = gWorld->nodePool.points;
     gWorld->nodePool.points = node;
+
     return rest;
 }
 
@@ -1816,6 +1940,7 @@ struct SpriteNode *sprite_node_alloc(s32 x, s32 y, s32 z)
     node->x = x;
     node->y = y;
     node->z = z;
+
     return node;
 }
 
@@ -1895,6 +2020,7 @@ s32 find_enemy_slot(s32 id)
             }
         }
     }
+
     return -1;
 }
 
@@ -1912,6 +2038,7 @@ u32 count_targets_on_side(u32 side)
         if (part->body.mode.side == side && !part->attackFlags.untargetable)
             count++;
     }
+
     return count;
 }
 
@@ -1929,6 +2056,7 @@ void part_rings_join(struct ActorPart *head_a, struct ActorPart *head_b)
             next_a = head_a;
         if (link_b == NULL)
             link_b = head_b;
+
         head_b->link = next_a;
         head_a->link = link_b;
     }
@@ -1938,10 +2066,12 @@ void part_rings_join(struct ActorPart *head_a, struct ActorPart *head_b)
     {
         if (node->setup->spriteId != 0)
             break;
+
         node = node->link;
         if (node == head_a)
             return;
     }
+
     if (head_a->setup->spriteId == 0)
         head_a->body.sprite = node->sprite;
     if (head_b->setup->spriteId == 0)
@@ -1964,14 +2094,17 @@ void part_leave_ring(struct ActorPart *head)
             {
                 if (node->body.sprite == head->sprite)
                     node->body.sprite = node->sprite;
+
                 next = node->link;
                 if (next == head)
                     break;
                 node = next;
             }
+
             node->link = first;
             head->link = NULL;
         }
+
         actor_release(&head->body);
     }
 }
@@ -2078,6 +2211,7 @@ void hero_dropped_fall(struct Actor *obj)
             anim = SPRITE_MARIO_KO;
         else
             anim = SPRITE_LUIGI_KO;
+
         PLAY_SPRITE_ONCE(obj, KO_DROP_COLLAPSE, anim);
         effect_spawn_at(EFFECT_FALL_FLAT, BASE_PX(obj), obj);
         obj->state = hero_dropped_lie;
@@ -2101,6 +2235,7 @@ void hero_ko_lie(struct TaskNode *task)
             PLAY_SPRITE(obj, KO_LIE, SPRITE_LUIGI_KO);
             play_sound(SE_LUIGI_KO, -1);
         }
+
         obj->sprite->flags.mode = ANIM_LOOP;
         battle_raise_events_and_pause(BATTLE_EVENT_BRO_DOWN);
         obj->part->battleFlags.goingDown = 0;
@@ -2124,6 +2259,7 @@ bool hero_hurt_fall(struct Actor *obj)
         obj->dh -= FIXED(0.37);
         newZ = obj->baseZ + obj->dh;
         obj->posZ = newZ;
+
         if (newZ <= 0)
         {
             obj->dh = 0;
@@ -2135,6 +2271,7 @@ bool hero_hurt_fall(struct Actor *obj)
             inAir = true;
         }
     }
+
     return inAir;
 }
 
@@ -2152,6 +2289,7 @@ void heal_popup_rise(struct TaskNode *task)
     node->y += node->vy;
     draw_number((u32)task->obj, TO_PIXELS(node->x), TO_PIXELS(node->y), 14, 0);
     gWorld->displayFlags.popupBusy = 1;
+
     node->life -= 1;
     if (node->life == 0)
     {
@@ -2169,6 +2307,7 @@ void hero_dropped_lie(struct Actor *obj)
             PLAY_SPRITE(obj, KO_LIE, SPRITE_MARIO_KO);
         else
             PLAY_SPRITE(obj, KO_LIE, SPRITE_LUIGI_KO);
+
         obj->sprite->flags.mode = ANIM_LOOP;
         obj->state = NULL;
     }
@@ -2180,6 +2319,7 @@ void heal_popup_rest(struct TaskNode *task)
 
     draw_number((u32)task->obj, TO_PIXELS(node->x), TO_PIXELS(node->y), 14, 0);
     gWorld->displayFlags.popupBusy = 1;
+
     if ((s16)node->life > 0)
     {
         node->life = node->life - 1;

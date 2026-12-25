@@ -54,7 +54,7 @@ enum MomPiranhaAction
 enum MomPiranhaEffect
 {
     EFFECT_MOM_PIRANHA_GATHERS_FIRE = 0x1BFE, /* the ball grows in her mouth */
-    EFFECT_MOM_PIRANHA_SPITS = 0x1C07, /* the map shakes */
+    EFFECT_MOM_PIRANHA_SPITS = 0x1C07,        /* the map shakes */
     EFFECT_MOM_FIREBALL_BURSTS = 0x1C19,
     EFFECT_LASH_HITS = 0x1C4A,
     EFFECT_MOM_PIRANHA_DUST = 0x1C52, /* on her way to the bros */
@@ -87,6 +87,7 @@ void mom_piranha_fireball_spit(struct Actor *obj)
         PLAY(obj, MOM_PIRANHA_SPITS);
         play_sound(SE_ENEMY_FIRE, -1);
         effect_spawn_at(EFFECT_MOM_PIRANHA_SPITS, BASE_PX(obj), obj);
+
         child = actor_spawn(obj->part, FX_SPRITE_PINK_ORB, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY) + 2,
                             TO_PIXELS(obj->baseZ) + 32, obj->sprite->oam.flipX, 1);
         obj->child = child;
@@ -95,9 +96,11 @@ void mom_piranha_fireball_spit(struct Actor *obj)
         SEND_SHOT(child, obj);
         child->handlers[CONTACT_BODY] = mom_fireball_touch;
         child->handlers[CONTACT_HAMMER] = mom_fireball_hit_by_hammer;
+
         MOVE_TO(child, obj->target->part->homeX, obj->target->part->homeY,
                 obj->target->part->homeZ + PIXELS(128), FIXED(4));
         child->drawGroup = obj->drawGroup;
+
         child->state = mom_fireball_top;
         obj->state = mom_piranha_fireball_end;
     }
@@ -121,6 +124,7 @@ void mom_fireball_fly_back(struct Actor *obj)
     ARC_FROM_BASE(obj);
     START_ARC(obj, PIXELS(56), FIXED(5));
     obj->timer = 0;
+
     obj->state = mom_fireball_return;
 }
 
@@ -147,6 +151,7 @@ void mom_fireball_return(struct Actor *obj)
                 PLAY(enemy, ENEMY_HURT);
             }
         }
+
         obj->targetX = 30; /* frames until they recover */
         obj->state = mom_fireball_enemies_wait;
         obj->sprite->flags.hidden = 1;
@@ -162,13 +167,16 @@ void mom_piranha_lash_walk(struct Actor *obj)
         obj->timer = 10;
         effect_spawn_at(EFFECT_MOM_PIRANHA_DUST, BASE_PX(obj), obj);
     }
+
     if (obj->motionLeft == 0)
     {
         sound_stop_song(SE_ENEMY_CHARGE);
+
         if (obj->work.turn.side == LASH_FROM_ABOVE)
             PLAY(obj, MOM_PIRANHA_HALTS);
         else
             PLAY(obj, MOM_PIRANHA_HALTS_VINE_DOWN);
+
         obj->timer = 0;
         obj->state = mom_piranha_lash_ready;
     }
@@ -185,6 +193,7 @@ void mom_piranha_lash_ready(struct Actor *obj)
             PLAY(obj, MOM_PIRANHA_RAISES_VINE);
         else
             PLAY(obj, MOM_PIRANHA_LOWERS_VINE);
+
         child = actor_spawn(obj->part, SPRITE_MOM_PIRANHA_VINE, BASE_PX(obj), obj->sprite->oam.flipX, 1);
         obj->child = child;
         child->flags.noShadow = 1;
@@ -192,6 +201,7 @@ void mom_piranha_lash_ready(struct Actor *obj)
         child->onEnd = actor_end_attack;
         share_attack(child, obj);
         child->drawDepth = obj->drawDepth + 1;
+
         obj->state = mom_piranha_lash_wind_up;
     }
 }
@@ -202,6 +212,7 @@ void mom_piranha_lash_ready(struct Actor *obj)
         u32 hitbox;                                           \
                                                               \
         play_sound(SE_VANISH, -1);                            \
+                                                              \
         if (obj->work.turn.side == LASH_FROM_ABOVE)           \
         {                                                     \
             PLAY(obj, highAction);                            \
@@ -214,6 +225,7 @@ void mom_piranha_lash_ready(struct Actor *obj)
             PLAY(obj->child, lowAction);                      \
             hitbox = lowBox;                                  \
         }                                                     \
+                                                              \
         gEffectFollower = actor_spawn_hitbox(obj, hitbox);    \
         obj->handlers[CONTACT_BODY] = mom_piranha_lash_touch; \
     }
@@ -226,6 +238,7 @@ void mom_piranha_lash_first(struct Actor *obj)
         obj->touchFlags.skipHurt = 0;
         obj->targetX = 0; /* the lash there */
         LASH(obj, MOM_PIRANHA_LASHES_DOWN, HITBOX_LASH_DOWN, MOM_PIRANHA_LASHES_UP, HITBOX_LASH_UP);
+
         obj->state = mom_piranha_lash_swing_back;
     }
 }
@@ -251,6 +264,7 @@ void mom_piranha_lash_repeat(struct Actor *obj)
                 PLAY(obj, MOM_PIRANHA_HOLDS_VINE_HIGH);
             else
                 PLAY(obj, MOM_PIRANHA_HOLDS_VINE_LOW);
+
             obj->timer = 8;
             obj->state = mom_piranha_lash_first;
         }
@@ -261,6 +275,7 @@ void mom_piranha_lash_repeat(struct Actor *obj)
                 PLAY(obj, MOM_PIRANHA_TAKES_BACK_HIGH_VINE);
             else
                 PLAY(obj, MOM_PIRANHA_TAKES_BACK_LOW_VINE);
+
             obj->state = mom_piranha_lash_go_home;
         }
     }
@@ -285,6 +300,7 @@ s32 mom_piranha_lash_touch(struct Actor *obj, struct Actor *partner, s32 face)
         obj->state = mom_piranha_lash_swing_back;
     else
         obj->state = mom_piranha_lash_repeat;
+
     return 0;
 }
 
@@ -295,6 +311,7 @@ void mom_piranha_lash_walk_home(struct Actor *obj)
         obj->timer = 10;
         effect_spawn_at(EFFECT_MOM_PIRANHA_DUST_HOME, BASE_PX(obj), obj);
     }
+
     if (obj->motionLeft == 0)
     {
         PLAY(obj, MOM_PIRANHA_STANDS);
@@ -316,6 +333,7 @@ void mom_piranha_lash_swing_back(struct Actor *obj)
             PLAY(obj, MOM_PIRANHA_STOPS_VINE_HIGH);
             PLAY(obj->child, MOM_PIRANHA_STOPS_VINE_HIGH);
         }
+
         obj->timer = 8;
         obj->state = mom_piranha_lash_second;
     }
@@ -329,6 +347,7 @@ void mom_piranha_lash_wind_up(struct Actor *obj)
             PLAY(obj, MOM_PIRANHA_HOLDS_VINE_HIGH);
         else
             PLAY(obj, MOM_PIRANHA_HOLDS_VINE_LOW);
+
         obj->timer = 8;
         obj->state = mom_piranha_lash_first;
     }
@@ -340,6 +359,7 @@ s32 mom_fireball_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 fac
 
     if (contact != CONTACT_PARRIED)
         return contact;
+
     obj->state = mom_fireball_fly_back;
     return CONTACT_PARRIED;
 }
@@ -354,10 +374,12 @@ s32 mom_fireball_touch(struct Actor *obj, struct Actor *partner, s32 face)
     play_sound(SE_BLAST, -1);
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
+
     if (mario->mode.side == SIDE_HERO)
         enemy_attack_hit(obj, mario, FACE_UNKNOWN);
     if (luigi->mode.side == SIDE_HERO)
         enemy_attack_hit(obj, luigi, FACE_UNKNOWN);
+
     obj->state = NULL;
     actor_release(obj);
     return 0;
@@ -381,6 +403,7 @@ void mom_fireball_enemies_wait(struct Actor *obj)
                     enemy_defeat(enemy);
             }
         }
+
         obj->state = NULL;
         actor_release(obj);
     }
@@ -438,6 +461,7 @@ void mom_piranha_lash_approach(struct Actor *obj)
     MOVE_TO(obj, obj->baseX - PIXELS(72), obj->baseY, obj->baseZ, FIXED(1.5));
     obj->timer = 10;
     play_sound(SE_ENEMY_CHARGE, -1);
+
     obj->state = mom_piranha_lash_walk;
 }
 

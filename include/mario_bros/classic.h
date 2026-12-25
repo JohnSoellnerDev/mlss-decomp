@@ -14,12 +14,15 @@ enum MbClassicPhase
     CLASSIC_END = 3,
     CLASSIC_NEXT_STAGE = 4,
     CLASSIC_PLAY_ON = 5, /* a player has no lives left, others play on */
+
     CLASSIC_CLEARED = 6,
     CLASSIC_TIME_UP = 7, /* the end of a bonus stage */
+
     CLASSIC_RESULT_LOAD = 8,
     CLASSIC_RESULT_FADE_IN = 9,
     CLASSIC_RESULT_BEGIN = 10,
     CLASSIC_COUNT_COINS = 11, /* one phase to count and one to wait for every player */
+
     CLASSIC_ALL_COUNTED = 19,
     CLASSIC_VERDICT = 20,
     CLASSIC_RESULT_LEAVE = 21
@@ -33,18 +36,22 @@ extern const u16 gFieldSecondTiles[];
 extern const u16 gLavaColors[4];
 extern const u8 gFieldBgTiles[];
 extern const u8 gFieldObjTiles[];
+
 extern const u16 gFieldBgPalette[0x100];
 extern const u16 gFieldObjPalette[0x100];
+
 extern const u8 gFieldPipesMap[]; /* the picture behind the field for every style */
 extern const u8 gFieldLavaMap[];
 extern const u8 gFieldCastleMap[];
 extern const u8 gFieldSnowMap[];
 extern const u16 gCellTiles[]; /* tile map entry of every cell */
+
 extern const u16 gBonusTimeFrameTop[6];
 extern const u16 gBonusTimeFrameBottom[6];
 extern const u16 gBonusTimeColors[3][3];
 extern const u8 gBonusSignDurations[4];
 extern const u16 gBonusSignColors[4];
+
 extern const u16 gPressStartTiles[10];
 extern const u16 gContinueOverTiles[4]; /* tiles of the letters: "OVER", "CONTINUE?" and so on */
 extern const u16 gContinueTiles[9];

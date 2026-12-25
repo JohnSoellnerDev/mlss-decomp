@@ -1,5 +1,5 @@
-/* The two attacks of the final battle in which something circles, both by a script: Cackletta's soul swings its
- * two fists round on long arms, and its left arm makes two flames circle around the heroes. */
+/* The two attacks of the final battle in which something circles, both by a script: Cackletta's soul swings
+ * its two fists round on long arms, and its left arm makes two flames circle around the heroes. */
 
 #include "global.h"
 #include "battle/actor.h"
@@ -30,7 +30,7 @@ enum FinalBattleSprite
 
 enum FinalBattleEffect
 {
-    EFFECT_SOUL_ARMS_BACK = 0x2AB7, /* the map shakes */
+    EFFECT_SOUL_ARMS_BACK = 0x2AB7,     /* the map shakes */
     EFFECT_SOUL_FLAMES_CHARGE = 0x2AC7, /* dark, with a circle of light; the map shakes */
     EFFECT_SOUL_FLAME_HITS = 0x2ADB
 };
@@ -47,9 +47,11 @@ enum SoulFistHeights
 /* The ellipse the fists swing on: half its width in pixels, and its height in 256ths of the width */
 #define ELLIPSE_RADIUS 160
 #define ELLIPSE_HEIGHT 0x8C
+
 /* The angles at which the two fists come to it */
-#define FIRST_FIST_ANGLE 0xD8
+#define FIRST_FIST_ANGLE  0xD8
 #define SECOND_FIST_ANGLE 0x28
+
 /* A point of the ellipse from its centre, in pixels */
 #define ELLIPSE_OFFSET_X(angle) ((COSINE(angle) * ELLIPSE_RADIUS) / 256)
 #define ELLIPSE_OFFSET_Y(angle) (((SINE(angle) * ELLIPSE_RADIUS) / 256) * ELLIPSE_HEIGHT / 256)
@@ -67,7 +69,13 @@ extern s8 gSoulFlameScript[];
             PLAY(&(part)->body, SOUL_LOOKS_DOWN);         \
     }                                                     \
     else if ((part)->body.sprite->anim != SOUL_LOOKS_UP)  \
-        PLAY(&(part)->body, SOUL_LOOKS_UP);
+    {                                                     \
+        PLAY(&(part)->body, SOUL_LOOKS_UP);               \
+    }
+
+/* ==========================================================================
+ * The fists
+ * ========================================================================== */
 
 /* The two fists, and one more actor for the lumps both arms are made of, the links: a list of nine points and
  * its child for the tenth. */
@@ -81,6 +89,7 @@ void soul_fists_create(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         PLAY_LOOP(obj, SOUL_WITHOUT_ARMS);
+
         child = actor_spawn_child(obj, SPRITE_SOUL_LEFT_HAND, NULL);
         child->showFlags.shadow = 2;
         child->flags.flatShadow = 1;
@@ -92,16 +101,19 @@ void soul_fists_create(struct Actor *obj)
         child->showFlags.shadow = 2;
         child->flags.flatShadow = 1;
         contact_list_add_enemy(child);
+
         link = ACTOR_NODE(child);
         child->node = draw_node_take();
         child->node->sprite = child->sprite;
         child->node->chain = link;
+
         for (i = 0; i < 8; i++)
         {
             node = sprite_node_alloc(child->posX, child->posY, child->posZ);
             link->next = node;
             link = node;
         }
+
         node->next = NULL;
         child->state = chain_links_place;
         child = actor_spawn_child(child, SPRITE_SOUL_ARM_PART, NULL);
@@ -109,6 +121,7 @@ void soul_fists_create(struct Actor *obj)
         child->flags.flatShadow = 1;
         contact_list_add_enemy(child);
         play_sound(SE_APPARITION, -1);
+
         obj->state = NULL;
     }
 }
@@ -121,6 +134,7 @@ void soul_fists_rise(struct Actor *obj)
                  TO_PIXELS(obj->part->body.baseY) - ELLIPSE_OFFSET_Y(SECOND_FIST_ANGLE), 60, FIXED(1));
     path_set_speed(obj, FIXED(2));
     path_set_speed(obj->child, FIXED(2));
+
     obj->state = soul_fists_arrive;
 }
 
@@ -144,6 +158,7 @@ static inline s32 first_fist_height(struct Actor *obj)
         height = 80;
         break;
     }
+
     return height;
 }
 
@@ -167,6 +182,7 @@ static inline s32 second_fist_height(struct Actor *obj)
         height = 80;
         break;
     }
+
     return height;
 }
 
@@ -178,8 +194,8 @@ static inline void soul_fist_place(struct Actor *fist, const struct Actor *owner
         owner->baseY - (SINE(SPIN_TO_ANGLE(fist->targetX)) * (ELLIPSE_RADIUS * ELLIPSE_HEIGHT)) / 256;
 }
 
-/* The fists come to the angles at which the swings start, a fifth of the way each frame. Then u.dx is the angle
- * where a swing ends, dy its speed, targetY the speed right now. */
+/* The fists come to the angles at which the swings start, a fifth of the way each frame. Then u.dx is the
+ * angle where a swing ends, dy its speed, targetY the speed right now. */
 void soul_fists_wind_up(struct Actor *obj)
 {
     struct Actor *owner = &obj->part->body;
@@ -192,24 +208,29 @@ void soul_fists_wind_up(struct Actor *obj)
     child = obj->child;
     child->targetX = A_FIFTH_NEARER(child->targetX, ANGLE_TO_SPIN(64));
     soul_fist_place(child, owner);
+
     if (path_advance(obj))
         return;
+
     pos = 0;
     for (count = obj->work.script.skip; count > 0; count--)
     {
         while (gSoulFistScript[pos++] != 0)
             ;
     }
+
     obj->work.script.pos = pos;
     obj->targetY = 0;
     obj->dh = first_fist_height(obj);
     obj->child->dh = second_fist_height(obj);
     obj->dy = gSoulFistScript[obj->work.script.pos] << 4;
     obj->work.script.pos += 2;
+
     if (obj->dy < 0)
         obj->u.dx = (u8)(SPIN_TO_ANGLE(obj->targetX)) <= 192 ? -64 : 192;
     else
         obj->u.dx = (u8)(SPIN_TO_ANGLE(obj->targetX)) >= 192 ? 448 : 192;
+
     obj->state = soul_fists_swing;
 }
 
@@ -218,8 +239,8 @@ static inline struct Actor *swing_owner(struct Actor *obj)
     return &obj->part->body;
 }
 
-/* A swing goes half or all the way round, and each fist low enough to hit or high enough to miss. The head looks
- * up or down as a warning. */
+/* A swing goes half or all the way round, and each fist low enough to hit or high enough to miss. The head
+ * looks up or down as a warning. */
 void soul_fists_swing(struct Actor *obj)
 {
     struct Actor *owner = swing_owner(obj);
@@ -276,7 +297,9 @@ void soul_fists_swing(struct Actor *obj)
             return;
     }
     else if (obj->targetX < ANGLE_TO_SPIN(obj->u.dx))
+    {
         return;
+    }
 
     obj->dy = *(gSoulFistScript + obj->work.script.pos) << 4;
     if (obj->dy != 0)
@@ -297,6 +320,7 @@ void soul_fists_swing(struct Actor *obj)
                      FIXED(1));
         path_set_speed(obj, FIXED(4));
         path_set_speed(obj->child, FIXED(4));
+
         obj->state = soul_fists_draw_in;
     }
 }
@@ -326,6 +350,7 @@ void soul_fists_draw_in(struct Actor *obj)
         obj = &obj->part->body;
         PLAY_LOOP(obj, SOUL_DRAWS_ARMS_IN);
         effect_spawn_at(EFFECT_SOUL_ARMS_BACK, POS_PX(obj), obj);
+
         obj->state = soul_fists_end;
     }
 }
@@ -354,13 +379,14 @@ void soul_fists_draw_in(struct Actor *obj)
             node->y = DIV((dy - ofsY) * i, 5) + ofsY + (owner)->posY; \
             node->z = DIV(dz * i, 5) + (owner)->posZ + PIXELS(32);    \
             node = node->next;                                        \
+                                                                      \
             if (--i < 0)                                              \
                 break;                                                \
         }                                                             \
     }
 
-/* Five links to each fist. They start 36 pixels from the owner; vx of the first fist: how much of that has come
- * already (0x100: all). */
+/* Five links to each fist. They start 36 pixels from the owner; vx of the first fist: how much of that has
+ * come already (0x100: all). */
 void chain_links_place(struct Actor *obj)
 {
     struct SpriteNode *node = ACTOR_NODE(obj);
@@ -391,7 +417,12 @@ void chain_links_place(struct Actor *obj)
     CHAIN_LINKS(owner, 3);
 }
 
-/* Two flames opposite each other and a trail of ten sprites behind each. targetZ is the radius of the ellipse. */
+/* ==========================================================================
+ * The flames
+ * ========================================================================== */
+
+/* Two flames opposite each other and a trail of ten sprites behind each. targetZ is the radius of the
+ * ellipse. */
 void soul_flames_create(struct Actor *obj)
 {
     struct Actor *flame;
@@ -413,6 +444,7 @@ void soul_flames_create(struct Actor *obj)
         flame->posX = PIXELS(47) - (flame->targetZ * COSINE(SPIN_TO_ANGLE(flame->targetX))) / 256;
         flame->posY = PIXELS(108) - (flame->targetZ * SINE(SPIN_TO_ANGLE(flame->targetX))) / 256;
         flame->posZ = 0;
+
         sprite = flame->sprite;
         sprite->scaleY = 4;
         sprite->scaleX = 4;
@@ -435,16 +467,20 @@ void soul_flames_create(struct Actor *obj)
         sprite->scaleX = 4;
         node = ACTOR_NODE(trail);
         DRAW_AT_NODES(trail);
+
         for (i = 1; i < 20; i++)
         {
             if (MOD(i - 1, 10) != 0)
                 node->flags.hidden = 1;
+
             if (i < 10)
                 node->next = sprite_node_alloc(flame->posX, flame->posY, flame->posZ);
             else
                 node->next = sprite_node_alloc(other->posX, other->posY, other->posZ);
+
             node = node->next;
         }
+
         if (MOD(19, 10) != 0)
             node->next->flags.hidden = 1;
         node->next = NULL;
@@ -462,10 +498,12 @@ void soul_flames_start(struct Actor *obj)
         while (gSoulFlameScript[pos++] != 0)
             ;
     }
+
     obj->work.script.pos = pos;
     obj->dy = gSoulFlameScript[pos];
     obj->work.script.pos = pos + 1;
     obj->dh = SQRT(1220) / 2; /* 17: the radius in the end */
+
     if (obj->dy < 0)
     {
         u8 angle = SPIN_TO_ANGLE(obj->targetX);
@@ -476,12 +514,13 @@ void soul_flames_start(struct Actor *obj)
     {
         obj->u.dx = ((s8)(SPIN_TO_ANGLE(obj->targetX))) < 0 ? FIXED(1.5) : FIXED(0.5);
     }
+
     obj->targetY = obj->dy << 3;
     obj->state = soul_flames_circle;
 }
 
-/* Puts a flame on the ellipse around the heroes, `turn` / 256 of a turn before the leader; the ellipse has the
- * leader's radius (targetZ). */
+/* Puts a flame on the ellipse around the heroes, `turn` / 256 of a turn before the leader; the ellipse has
+ * the leader's radius (targetZ). */
 static inline void flame_place(struct Actor *flame, const struct Actor *leader, s32 turn)
 {
     flame->posX = PIXELS(47) -
@@ -501,11 +540,12 @@ static inline void flame_move(struct Actor *flame)
     flame_place(flame, flame, 0);
 }
 
-/* The first flame leads. The circle around the heroes gets smaller, and once it has its final size, the flames
- * hurt and follow the script. */
+/* The first flame leads. The circle around the heroes gets smaller, and once it has its final size, the
+ * flames hurt and follow the script. */
 void soul_flames_circle(struct Actor *obj)
 {
     obj->targetY = (obj->targetY * 248 + obj->dy * 128) / 256;
+
     if (obj->targetZ != PIXELS(obj->dh))
     {
         obj->targetZ = (obj->targetZ * 248 + obj->dh * PIXELS(8)) / 256;
@@ -520,6 +560,7 @@ void soul_flames_circle(struct Actor *obj)
             play_sound(SE_WHIRR, -1);
         }
     }
+
     flame_move(obj);
     if (obj->dy < 0)
     {
@@ -527,7 +568,10 @@ void soul_flames_circle(struct Actor *obj)
             return;
     }
     else if (obj->targetX < ANGLE_TO_SPIN(obj->u.dx))
+    {
         return;
+    }
+
     if (obj->targetZ == PIXELS(obj->dh))
         obj->dy = gSoulFlameScript[obj->work.script.pos++];
     if (obj->dy > 0)
@@ -573,6 +617,7 @@ void soul_flames_follow(struct Actor *obj)
     {
         if (MOD(n, 5) == 0)
             node->flags.hidden ^= 1;
+
         if (n == 9)
         {
             node->x = leader->baseX;
@@ -588,6 +633,7 @@ void soul_flames_follow(struct Actor *obj)
             node->x = node->next->x;
             node->y = node->next->y;
         }
+
         node = node->next;
         n++;
     }
@@ -613,6 +659,10 @@ void soul_flames_end(struct Actor *obj)
     }
 }
 
+/* ==========================================================================
+ * Short steps of both attacks
+ * ========================================================================== */
+
 void soul_fists_end(struct Actor *obj)
 {
     if (obj->sprite->flags.animDone)
@@ -625,6 +675,7 @@ void soul_fists_end(struct Actor *obj)
 void soul_fists_arrive(struct Actor *obj)
 {
     obj->vx = 0;
+
     if (!soul_fists_step(obj))
     {
         obj->targetX = ANGLE_TO_SPIN(FIRST_FIST_ANGLE);

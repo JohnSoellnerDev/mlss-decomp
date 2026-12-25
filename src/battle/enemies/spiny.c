@@ -48,15 +48,18 @@ void spiny_roll_run(struct Actor *obj)
         obj->targetX = obj->baseX;
         obj->targetY = obj->baseY;
         obj->targetZ = obj->baseZ;
+
         ownerData = obj->target->part;
         quarterX = (ownerData->homeX - obj->baseX) / 4;
         quarterY = (ownerData->homeY - obj->baseY) / 4;
         quarterH = (ownerData->homeZ - obj->baseZ) / 4;
         quarterDist = SQRT(quarterX * quarterX + quarterY * quarterY + quarterH * quarterH);
         span = quarterDist * 8 + (obj->u.dx = FIXED(2));
+
         obj->dy = DIV((span >> 1) - 4 * 256 * 256, span);
         obj->onHit = spiny_roll_bounce_back;
         PLAY(obj, SPINY_ROLLS);
+
         obj->state = spiny_roll_running;
     }
 }
@@ -74,6 +77,7 @@ void spiny_roll_running(struct Actor *obj)
     obj->posX = obj->baseX + x;
     obj->posY = obj->baseY + y;
     obj->posZ = obj->baseZ + h;
+
     if (obj->u.dx <= -FIXED(2))
     {
         PLAY_ONCE(obj, SPINY_UNCURLS);
@@ -91,6 +95,7 @@ void spiny_charge_run(struct Actor *obj)
         PLAY(obj, SPINY_CHARGES);
         play_sound(SE_ENEMY_RUN, -1);
         obj->timer = 2;
+
         obj->state = spiny_charge_back_off;
     }
 }
@@ -104,6 +109,7 @@ void spiny_charge_back_off(struct Actor *obj)
         MOVE_TO(obj, obj->target->part->homeX + PIXELS(52), obj->target->part->homeY,
                 obj->target->part->homeZ, FIXED(6));
         PLAY(obj, SPINY_WALKS);
+
         obj->state = spiny_charge_end;
     }
 }
@@ -157,6 +163,7 @@ u32 spiny_random(struct Actor *obj)
         obj->state = spiny_roll_start;
     else
         obj->state = spiny_charge_start;
+
     return 1;
 }
 
@@ -240,10 +247,12 @@ void unused_shot_fly(struct Actor *obj)
     s32 screen[3];
 
     obj->u.dx += 4;
+
     if (obj->sprite->oam.flipX)
         obj->posX = obj->baseX - obj->u.dx;
     else
         obj->posX = obj->baseX + obj->u.dx;
+
     get_screen_pos(obj, screen);
     if (screen[0] <= -16)
         actor_release(obj);

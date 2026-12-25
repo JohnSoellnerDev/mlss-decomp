@@ -1,6 +1,7 @@
 /* Items: what a block gives, the lists in the menus, which bro needs one, and what using it does. */
 
 #include <string.h>
+
 #include "global.h"
 #include "field/hit_block.h"
 #include "field/room_build.h"
@@ -15,19 +16,18 @@
 /* What a hit block drops: one of two rewards, each a kind and an amount */
 struct DropRoll
 {
-    u32 chance : 2; /* of the first one, 0-3 */
-    u32 item1 : 4;
+    u32 chance  : 2; /* of the first one, 0-3 */
+    u32 item1   : 4;
     u32 amount1 : 7;
-    u32 item2 : 4;
+    u32 item2   : 4;
     u32 amount2 : 7;
 };
 
 extern const struct DropRoll gDropRollTable[];
 
-/* Rolls which of its two drops a block gives, and gives it. Two kinds have one for Mario and one for Luigi, the
- * others choose by chance. Returns what comes out of the block: DROP_KIND
- * (pants and key items look like a Mushroom and Nuts, an item as ItemEntry.shopIcon says), DROP_GIVEN and
- * DROP_COUNT. */
+/* Rolls which of its two drops a block gives, and gives it. Two kinds have one for Mario and one for Luigi,
+ * the others choose by chance. Returns what comes out of the block: DROP_KIND (pants and key items look like
+ * a Mushroom and Nuts, an item as ItemEntry.shopIcon says), DROP_GIVEN and DROP_COUNT. */
 u32 drop_roll(u16 index, u8 blockKind, u8 bro)
 {
     u8 drop;
@@ -63,11 +63,13 @@ u32 drop_roll(u16 index, u8 blockKind, u8 bro)
             amount = gDropRollTable[index].amount2;
         }
     }
+
     count = amount;
     if (drop >= GOODS_COINS)
         amount = 0;
     if (drop != 0)
         party_give(drop, amount, 1);
+
     /* from here on, drop is what the block shows */
     switch (drop)
     {
@@ -99,6 +101,7 @@ u32 drop_roll(u16 index, u8 blockKind, u8 bro)
     default:
         break;
     }
+
     packed = (count << 5) | DROP_GIVEN;
     drop &= 0xF;
     return drop | packed;
@@ -115,6 +118,7 @@ u8 item_list_fill(u8 *out, u8 mask, u8 bag)
     s32 i;
 
     memcpy(counts, gItemListSizes, sizeof counts);
+
     {
         u8 *lists[3] = { gParty->items, gParty->keyItems, gParty->beans };
         u8 *end = out + counts[bag];
@@ -130,14 +134,16 @@ u8 item_list_fill(u8 *out, u8 mask, u8 bag)
                     *out++ = i;
             }
         }
+
         while (out < end)
             *out++ = ITEM_NONE;
     }
+
     return count;
 }
 
-/* The bro who has lost the larger share of his HP, ITEM_TARGET_NONE if nobody needs any. A bro who is down does not
- * count. */
+/* The bro who has lost the larger share of his HP, ITEM_TARGET_NONE if nobody needs any. A bro who is down
+ * does not count. */
 u32 bro_needing_hp(void)
 {
     struct BroStats *bros;
@@ -152,8 +158,10 @@ u32 bro_needing_hp(void)
             return ITEM_TARGET_NONE;
         return PARTY_LUIGI;
     }
+
     if (bros[PARTY_LUIGI].hp == 0 || bros[PARTY_LUIGI].hp == bros[PARTY_LUIGI].maxHp)
         return PARTY_MARIO;
+
     marioPercent = bros[PARTY_MARIO].hp * 100;
     marioPercent = DIV(marioPercent, bros[PARTY_MARIO].maxHp);
     bros = gParty->bros;
@@ -181,9 +189,11 @@ u32 bro_needing_bp(void)
     marioBpMax = bros[PARTY_MARIO].maxBp;
     if (marioBp == marioBpMax && bros[PARTY_LUIGI].bp == bros[PARTY_LUIGI].maxBp)
         return ITEM_TARGET_NONE;
+
     marioHp = bros[PARTY_MARIO].hp;
     if (marioHp == 0 && (bros[PARTY_LUIGI].hp == 0 || bros[PARTY_LUIGI].bp == bros[PARTY_LUIGI].maxBp))
         return ITEM_TARGET_NONE;
+
     luigi = bros;
     if (luigi[PARTY_LUIGI].hp == 0)
     {
@@ -191,19 +201,23 @@ u32 bro_needing_bp(void)
             return ITEM_TARGET_NONE;
         return PARTY_MARIO;
     }
+
     if (luigi[PARTY_LUIGI].bp == luigi[PARTY_LUIGI].maxBp)
         return PARTY_MARIO;
     if (marioHp == 0 || marioBp == marioBpMax)
         return PARTY_LUIGI;
+
     marioPercent = bros[PARTY_MARIO].bp * 100;
     marioPercent = DIV(marioPercent, bros[PARTY_MARIO].maxBp);
     luigi = (*party)->bros;
     luigiScaled = luigi[PARTY_LUIGI].bp * 100;
+
     luigiPercent = DIV(luigiScaled, luigi[PARTY_LUIGI].maxBp);
     if (marioPercent == 0 && luigiPercent == 0)
         result = (*party)->bros[PARTY_MARIO].maxBp > (*party)->bros[PARTY_LUIGI].maxBp;
     else
         result = marioPercent > luigiPercent;
+
     return result;
 }
 
@@ -218,9 +232,13 @@ u32 bro_needing_bp(void)
             result = PARTY_LUIGI;                                             \
     }                                                                         \
     else if (bros[PARTY_LUIGI].hp == 0 || bros[PARTY_LUIGI].stat == STAT_MAX) \
+    {                                                                         \
         result = PARTY_MARIO;                                                 \
+    }                                                                         \
     else                                                                      \
-        result = bros[PARTY_MARIO].stat > bros[PARTY_LUIGI].stat
+    {                                                                         \
+        result = bros[PARTY_MARIO].stat > bros[PARTY_LUIGI].stat;             \
+    }
 
 /* Whom an item can be used on: a bro or an ITEM_TARGET_..., ITEM_TARGET_NONE also if the bros do not have
  * it. */
@@ -247,18 +265,24 @@ u32 item_find_target(u8 id)
                 (bros[PARTY_MARIO].hp == 0 && bros[PARTY_LUIGI].hp == 0) ||
                 (bros[PARTY_MARIO].hp == bros[PARTY_MARIO].maxHp && bros[PARTY_LUIGI].hp == 0) ||
                 (bros[PARTY_MARIO].hp == 0 && bros[PARTY_LUIGI].hp == bros[PARTY_LUIGI].maxHp))
+            {
                 result = ITEM_TARGET_NONE;
+            }
             else
+            {
                 result = ITEM_TARGET_BOTH;
+            }
         }
         else
         {
             result = bro_needing_hp();
         }
         break;
+
     case ITEM_KIND_HEAL_BP:
         result = bro_needing_bp();
         break;
+
     case ITEM_KIND_HEAL_HP_BP:
         hp = bro_needing_hp();
         bp = bro_needing_bp();
@@ -271,6 +295,7 @@ u32 item_find_target(u8 id)
         else
             result = PARTY_MARIO;
         break;
+
     case ITEM_KIND_CURE:
         bros = gParty->bros;
         if (bros[PARTY_MARIO].hp == 0)
@@ -280,10 +305,15 @@ u32 item_find_target(u8 id)
             result = PARTY_LUIGI;
         }
         else if (bros[PARTY_LUIGI].hp == 0)
+        {
             result = PARTY_MARIO;
+        }
         else
+        {
             result = ITEM_TARGET_EITHER;
+        }
         break;
+
     case ITEM_KIND_REVIVE:
         for (i = 0; i < 2; i++)
         {
@@ -296,27 +326,35 @@ u32 item_find_target(u8 id)
                 break;
             }
         }
+
         if (i == 2)
             result = ITEM_TARGET_NONE;
         break;
+
     case ITEM_KIND_RAISE_MAX_HP:
         CHOOSE_LOWER(maxHpBase);
         break;
+
     case ITEM_KIND_RAISE_SPEED:
         CHOOSE_LOWER(speedBase);
         break;
+
     case ITEM_KIND_RAISE_STACHE:
         CHOOSE_LOWER(stacheBase);
         break;
+
     case ITEM_KIND_RAISE_MAX_BP:
         CHOOSE_LOWER(maxBpBase);
         break;
+
     case ITEM_KIND_RAISE_POW:
         CHOOSE_LOWER(powBase);
         break;
+
     case ITEM_KIND_RAISE_DEF:
         CHOOSE_LOWER(defBase);
         break;
+
     case ITEM_KIND_RAISE_CHOSEN:
     {
         u32 which = 0;
@@ -329,17 +367,22 @@ u32 item_find_target(u8 id)
                              bro->maxBpBase, bro->powBase,   bro->defBase };
 
             for (stat = 0; stat <= 5; stat++)
+            {
                 if (stats[stat] != STAT_MAX)
                     break;
+            }
+
             if (stat != 6)
                 break;
         }
+
         result = which;
         if (which == 2 && stat == 6)
             result = ITEM_TARGET_NONE;
         break;
     }
     }
+
     return result;
 }
 
@@ -355,19 +398,23 @@ static inline s32 points_raised(u16 *points, s32 max, s32 amount)
         if (max & 3)
             value++;
         break;
+
     case ITEM_AMOUNT_HALF:
         value = max >> 1;
         if (max & 1)
             value++;
         break;
+
     default:
         value += amount;
         if (max >= value)
             break;
+
     case ITEM_AMOUNT_FULL:
         value = max;
         break;
     }
+
     return value;
 }
 
@@ -417,10 +464,14 @@ bool item_apply(u8 id, u8 target, u8 stat)
         if (target == ITEM_TARGET_BOTH)
         {
             if (BRO(PARTY_MARIO).hp != 0 && BRO(PARTY_MARIO).maxHp > BRO(PARTY_MARIO).hp)
+            {
                 BRO(PARTY_MARIO).hp =
                     points_raised(&BRO(PARTY_MARIO).hp, BRO(PARTY_MARIO).maxHp, item->amount);
+            }
+
             if (BRO(PARTY_LUIGI).hp == 0)
                 break;
+
             if (BRO(PARTY_LUIGI).hp == 1)
                 kind = 0;
             if (!(BRO(PARTY_LUIGI).maxHp > BRO(PARTY_LUIGI).hp))
@@ -428,55 +479,70 @@ bool item_apply(u8 id, u8 target, u8 stat)
             BRO(PARTY_LUIGI).hp = points_raised(&BRO(PARTY_LUIGI).hp, BRO(PARTY_LUIGI).maxHp, item->amount);
             break;
         }
+
         if (BRO(target).hp == 0)
             return false;
         if (!(BRO(target).maxHp > BRO(target).hp))
             return false;
         BRO(target).hp = points_raised(&BRO(target).hp, BRO(target).maxHp, item->amount);
         break;
+
     case ITEM_KIND_HEAL_BP:
         if (!(BRO(target).maxBp > BRO(target).bp))
             return false;
         BRO(target).bp = points_raised(&BRO(target).bp, BRO(target).maxBp, item->amount);
         break;
+
     case ITEM_KIND_HEAL_HP_BP:
         if (BRO(target).hp == 0 ||
             (BRO(target).maxHp <= BRO(target).hp && BRO(target).maxBp <= BRO(target).bp))
+        {
             return false;
+        }
+
         if (BRO(target).maxHp > BRO(target).hp)
             BRO(target).hp = points_raised(&BRO(target).hp, BRO(target).maxHp, item->amount);
         if (BRO(target).maxBp > BRO(target).bp)
             BRO(target).bp = points_raised(&BRO(target).bp, BRO(target).maxBp, item->amount);
         break;
+
     case ITEM_KIND_REVIVE:
         if (BRO(target).hp != 0)
             return false;
         BRO(target).hp = points_raised(&BRO(target).hp, BRO(target).maxHp, item->amount);
         break;
+
     case ITEM_KIND_RAISE_MAX_HP:
         RAISE_STAT(maxHpBase, maxHp);
         break;
+
     case ITEM_KIND_RAISE_SPEED:
         RAISE_STAT(speedBase, speed);
         break;
+
     case ITEM_KIND_RAISE_STACHE:
         RAISE_STAT(stacheBase, stache);
         break;
+
     case ITEM_KIND_RAISE_MAX_BP:
         if (BRO(target).maxBpBase >= STAT_MAX)
             return false;
+
         BRO(target).maxBpBase += item->amount;
         LIMIT_STAT(maxBpBase);
         BRO(target).maxBp += item->amount;
         LIMIT_STAT(maxBpBase);
         break;
+
     case ITEM_KIND_RAISE_POW:
         RAISE_STAT(powBase, pow);
         break;
+
     case ITEM_KIND_RAISE_DEF:
         RAISE_STAT(defBase, def);
         break;
     }
+
     gParty->items[id]--;
     return true;
 }

@@ -68,12 +68,14 @@ void battle_setup_start(struct TaskNode *task)
     {
         gSys.palMask = 0;
     }
+
     gWorld->fader = NEW(palette_fader_init(heap_new(sizeof(struct PaletteFader), 0, gHeapTagBattleFader, 0),
                                            8, gHeapTagBattleFader, 8));
     gWorld->tally = 0;
     gWorld->uploadState = 16;
 
     gWorld->taskFree = gWorkBuf->tasks;
+
     for (i = 0; i < 71; i++)
     {
         struct TaskNode *pool = gWorkBuf->tasks;
@@ -81,14 +83,18 @@ void battle_setup_start(struct TaskNode *task)
 
         node->next = &gWorkBuf->tasks[i] + 1;
     }
+
     gWorkBuf->tasks[i].next = NULL;
 
     gWorld->nodeFree = gWorkBuf->drawNodes;
+
     for (i = 0; i < 15; i++)
         gWorkBuf->drawNodes[i].next = &gWorkBuf->drawNodes[i] + 1;
+
     gWorkBuf->drawNodes[i].next = NULL;
 
     gWorld->nodePool.points = gWorkBuf->spriteNodes;
+
     for (i = 0; i < 127; i++)
     {
         struct SpriteNode *pool = gWorkBuf->spriteNodes;
@@ -96,15 +102,18 @@ void battle_setup_start(struct TaskNode *task)
 
         node->next = &gWorkBuf->spriteNodes[i] + 1;
     }
+
     gWorkBuf->spriteNodes[i].next = NULL;
 
     {
         gWorld->frameHook = gSys.irqCallback;
     }
+
     set_irq_callback(IRQ_SLOT_VBLANK, battle_vblank);
     gWorld->tileWindow = NEW(tile_window_init(heap_new(sizeof(struct TileWindow), 0, gHeapTagTileWindow, 0)));
     battle_create_sprites();
     battle_fill_palettes();
+
     task->fn = battle_setup_load_map;
 }
 
@@ -117,6 +126,7 @@ void battle_setup_load_map(struct TaskNode *task)
         battle_clear_bg_vram();
         if (gWorld->battleMap != NULL)
             battle_map_destroy(gWorld->battleMap, 3);
+
         gWorld->battleMap =
             NEW(battle_map_init(heap_new(sizeof(struct BattleMap), 0, gHeapTagBattleMap, 0), 9,
                                 gHeapTagBattleMap, gWorld->background, 16, 80, (u32)gWorld->fader));
@@ -128,6 +138,7 @@ void battle_setup_load_map(struct TaskNode *task)
 #define LOAD_ENEMY_TILES(set)                                                                              \
     {                                                                                                      \
         s32 i = 0;                                                                                         \
+                                                                                                           \
         while (1)                                                                                          \
         {                                                                                                  \
             if (enemies[i].gfx == set)                                                                     \
@@ -136,11 +147,13 @@ void battle_setup_load_map(struct TaskNode *task)
                                                         sizes->size##set, 1);                              \
                 break;                                                                                     \
             }                                                                                              \
+                                                                                                           \
             if (i == 5)                                                                                    \
             {                                                                                              \
                 partTiles[set] = (u32)sprite_block_alloc(BLOCK_TILES, (sizes->size##set << 5) + 16, 0, 0); \
                 break;                                                                                     \
             }                                                                                              \
+                                                                                                           \
             i++;                                                                                           \
         }                                                                                                  \
     }
@@ -160,13 +173,16 @@ void battle_setup_pick_battle(struct TaskNode *task)
 
     if (gWorld->battleMap->phase != 0)
         return;
+
     if (gWorld->cur != NULL)
         battle_script_destroy(gWorld->cur, 3);
+
     gWorld->cur = NEW(battle_script_init(heap_new(sizeof(struct BattleScript), 0, gHeapTagBattleScript, 0), 7,
                                          gHeapTagBattleScript));
     task_pause(&gWorld->cur->task);
     first = &gBattles[gWorld->battle];
     gWorld->pickedBattle = first;
+
     pickWeight = first->flags & BATTLE_CHANCE;
     pickLeft = 100;
     while (pickWeight < rand_below(pickLeft, mt19937_next()))
@@ -193,6 +209,7 @@ void battle_setup_pick_battle(struct TaskNode *task)
         load_sprite_tiles(gMarioSetup.spriteId);
     if (gWorld->party != PARTY_MARIO_ALONE)
         load_sprite_tiles(gLuigiSetup.spriteId);
+
     obj_palettes_load(0, PALETTES_BATTLE_MARKS, 0, 0, 0, &objSlotOut, 11);
     task->fn = battle_setup_place_parts;
 }
@@ -207,12 +224,14 @@ void battle_setup_place_parts(struct TaskNode *task)
 
     if ((u8)is_unpacking())
         return;
+
     slots = gWorld->pickedBattle->enemies;
     for (i = 0; i < 6; i++)
     {
         if (!slots[i].later)
             place_part_by_layout(i, slots[i].id, 1);
     }
+
     for (i = 0; i < 6; i++)
     {
         parts = gWorld->slots;
@@ -225,6 +244,7 @@ void battle_setup_place_parts(struct TaskNode *task)
             }
         }
     }
+
     switch (gWorld->party)
     {
     case PARTY_MARIO_LEADS:
@@ -233,23 +253,27 @@ void battle_setup_place_parts(struct TaskNode *task)
         gWorld->heroes[0] = gWorld->slots[SLOT_MARIO];
         gWorld->heroes[1] = gWorld->slots[SLOT_LUIGI];
         break;
+
     case PARTY_LUIGI_LEADS:
         place_part_in_slot(SLOT_MARIO, PART_ID_MARIO, BRO_PLACE_X(true), BRO_PLACE_Y(true), 0, 0, 0);
         place_part_in_slot(SLOT_LUIGI, PART_ID_LUIGI, BRO_PLACE_X(false), BRO_PLACE_Y(false), 0, 0, 0);
         gWorld->heroes[0] = gWorld->slots[SLOT_MARIO];
         gWorld->heroes[1] = gWorld->slots[SLOT_LUIGI];
         break;
+
     case PARTY_MARIO_ALONE:
         place_part_in_slot(SLOT_MARIO, PART_ID_MARIO, LONE_BRO_PLACE, 0, 0);
         gWorld->heroes[0] = gWorld->slots[SLOT_MARIO];
         gWorld->heroes[1] = NULL;
         break;
+
     case PARTY_LUIGI_ALONE:
         place_part_in_slot(SLOT_LUIGI, PART_ID_LUIGI, LONE_BRO_PLACE, 0, 0);
         gWorld->heroes[0] = gWorld->slots[SLOT_LUIGI];
         gWorld->heroes[1] = NULL;
         break;
     }
+
     task->timer = 0;
     task->fn = battle_setup_init_parts;
 }
@@ -273,12 +297,14 @@ void battle_setup_init_parts(struct TaskNode *task)
             return;
         }
     }
+
     gWorld->screen.tiles = sprite_load_tiles(0, SPRITE_SHADOW, -1, 1);
     task->fn = battle_setup_make_shadows;
     task->timer = 0;
     queue_tile_upload(2, picture_entry(gPictureOffsets[54]), OBJ_TILES(832), 16 * TILE_SIZE_4BPP, NULL, 0);
     MEM_COPY(picture_entry(gPictureOffsets[gSys.gbPlayer != 0 ? 56 : 55]), OBJ_PALETTE(10), PALETTE_SIZE);
     gSys.objPalDirty |= 1 << 10;
+
     task->fn = battle_setup_make_shadows;
 }
 
@@ -307,11 +333,13 @@ void battle_setup_make_shadows(struct TaskNode *task)
             sprite_turn_on(obj);
             obj->x = 120;
             obj->y = 80;
+
             frameCount = 0;
             sprite_draw(obj, gModelCtx->oamNodes, &frameCount);
             span = obj->vramSize;
             obj->loadFlags.ownsTiles = 0;
             sprite_delete(obj);
+
             gWorld->shadows[i] = out;
             *out = frameCount;
             out++;
@@ -342,8 +370,10 @@ void battle_setup_make_shadows(struct TaskNode *task)
                 } while (frameCount != 0xFF);
             }
         }
+
         gModelCtx->vramEnd += span;
         sprite_block_free(gWorld->screen.tiles);
+
         for (i = 0; i < 8; i++)
         {
             part = gWorld->slots[i];
@@ -355,6 +385,7 @@ void battle_setup_make_shadows(struct TaskNode *task)
                 PLAY_SPRITE_FROM(pose, ENEMY_STANDS, SAME_SPRITE, randomPose);
             }
         }
+
         task->fn = battle_setup_load_sprites;
     }
 }
@@ -373,8 +404,10 @@ void battle_setup_load_sprites(struct TaskNode *task)
             if (part->body.mode.side == SIDE_ENEMY)
                 load_template_sprites(part->id);
         }
+
         load_sprite_tiles(SPRITE_BATTLE_ICONS);
         load_sprite_tiles(SPRITE_BUTTONS);
+
         if (gWorld->party != PARTY_LUIGI_ALONE)
         {
             s32 j;
@@ -385,6 +418,7 @@ void battle_setup_load_sprites(struct TaskNode *task)
             load_sprite_tiles(SPRITE_MARIO_ON_BACK);
             load_sprite_tiles(SPRITE_MARIO_CARRIES_HAMMER);
             load_sprite_tiles(SPRITE_MARIO_ON_BACK_HAMMER);
+
             load_sprite_tiles(SPRITE_MARIO_WALK);
             load_sprite_tiles(SPRITE_MARIO_TRIPPED);
             load_sprite_tiles(SPRITE_MARIO_ON_BACK_TRIPPED);
@@ -393,6 +427,7 @@ void battle_setup_load_sprites(struct TaskNode *task)
             load_sprite_tiles(SPRITE_MARIO_POISONED_SHORT);
             load_sprite_tiles(SPRITE_MARIO_POISONED);
             load_sprite_tiles(SPRITE_MARIO_POISON_HURTS);
+
             for (j = 0; j < 6; j++)
             {
                 load_sprite_tiles(gHeroPoseSprites[0][j][HURT_BACKWARDS]);
@@ -403,6 +438,7 @@ void battle_setup_load_sprites(struct TaskNode *task)
                 load_sprite_tiles(gHeroPoseSprites[1][j][HURT_UPWARDS]);
             }
         }
+
         if (gWorld->party != PARTY_MARIO_ALONE)
         {
             s32 k;
@@ -413,6 +449,7 @@ void battle_setup_load_sprites(struct TaskNode *task)
             load_sprite_tiles(SPRITE_LUIGI_ON_BACK);
             load_sprite_tiles(SPRITE_LUIGI_CARRIES_HAMMER);
             load_sprite_tiles(SPRITE_LUIGI_ON_BACK_HAMMER);
+
             load_sprite_tiles(SPRITE_LUIGI_WALK);
             load_sprite_tiles(SPRITE_LUIGI_TRIPPED);
             load_sprite_tiles(SPRITE_LUIGI_ON_BACK_TRIPPED);
@@ -421,6 +458,7 @@ void battle_setup_load_sprites(struct TaskNode *task)
             load_sprite_tiles(SPRITE_LUIGI_POISONED_SHORT);
             load_sprite_tiles(SPRITE_LUIGI_POISONED);
             load_sprite_tiles(SPRITE_LUIGI_POISON_HURTS);
+
             for (k = 0; k < 6; k++)
             {
                 load_sprite_tiles(gHeroPoseSprites[0][k][HURT_BACKWARDS] + 1);
@@ -431,6 +469,7 @@ void battle_setup_load_sprites(struct TaskNode *task)
                 load_sprite_tiles(gHeroPoseSprites[1][k][HURT_UPWARDS] + 1);
             }
         }
+
         load_effect_sprites(EFFECT_OPENING_HIT);
         load_effect_sprites(EFFECT_OPENING_HIT_STARS);
         sprite_load_tile_map(0, SPRITE_EMOTES, -1, 1);
@@ -451,8 +490,10 @@ void battle_setup_start_script(struct TaskNode *task)
             battle_script_create_text(gWorld->cur, 1, (u32)BG_TILES(2, 22), 490 * TILE_SIZE_4BPP, 12);
         battle_script_init_text_layer(gWorld->cur, 0, 2, 15, gWorld->tileWindow->tilemap, 0,
                                       896 * TILE_SIZE_4BPP, 15);
+
         gWorld->turnFlags.menuOpen = 0;
         battle_script_start_main(gWorld->cur, gBattles[gWorld->battle].script);
+
         task->fn = battle_setup_wait_script;
     }
 }
@@ -470,6 +511,7 @@ void battle_opening_start(struct TaskNode *task)
         task->obj = NULL;
         part = !gWorld->status.luigiLeads ? gWorld->slots[SLOT_MARIO] : gWorld->slots[SLOT_LUIGI];
         partObj = &part->body;
+
         if (part->body.mode.side == SIDE_HERO)
             task->obj = partObj;
         obj = task->obj;
@@ -488,24 +530,30 @@ void battle_opening_start(struct TaskNode *task)
                 battle_fade_in();
                 late_task_add(battle_start_music, NULL);
                 break;
+
             case BATTLE_START_STOMP:
                 obj->work.vars[0] = 0;
                 task->fn = opening_jump_start;
                 break;
+
             case BATTLE_START_HAMMER:
                 task->fn = opening_stun_start;
                 break;
+
             case BATTLE_START_SPIKED:
                 obj->work.vars[0] = 0;
                 task->fn = opening_hurt_start;
                 break;
+
             case BATTLE_START_SPIKE_GEAR:
                 obj->work.vars[0] = 1;
                 task->fn = opening_jump_start;
                 break;
+
             case BATTLE_START_CAUGHT:
                 task->fn = opening_trip_start;
                 break;
+
             default:
                 task->fn = battle_opening_end;
                 battle_fade_in();
@@ -522,6 +570,7 @@ void load_all_slot_effects(void)
     s32 partIndex;
 
     load_effect_sprites(EFFECT_OPENING_HIT);
+
     for (partIndex = 0; partIndex < 8; partIndex++)
     {
         if (gWorld->loadedBlocks != NULL && partIndex >= 0 && partIndex <= 5)
@@ -530,7 +579,9 @@ void load_all_slot_effects(void)
 
             if ((part->body.mode.side == SIDE_ENEMY || part->body.mode.side == SIDE_HERO) &&
                 part->setup != NULL)
+            {
                 load_effect_sprites(part->setup->defeatEffect);
+            }
         }
     }
 }
@@ -561,6 +612,7 @@ void actor_move_above_enemies(struct Actor *obj)
             count++;
         }
     }
+
     sumX = DIV(sumX, count);
     sumY = DIV(sumY, count);
     obj->posX = sumX;
@@ -573,10 +625,13 @@ void actor_move_above_enemies(struct Actor *obj)
 
 /* Resource ids (sprite_load_tile_map): bits 12-15 pick the bank ((id >> 12) - 1), bits 0-11 the entry. */
 #define RES_BANK_MASK 0xF000
+
 /* Banks whose resources aren't preloaded with sprite_load_tile_map. */
 #define RES_BANK_PRELOADS(bank) ((bank) != 0x2000 && (bank) != 0xB000 && (bank) != 0x4000 && (bank) != 0x7000)
+
 /* In a preload list: ends the resource groups; single resource ids follow. */
 #define PRELOAD_GROUPS_END 0xFFFF
+
 /* Ends the single ids of a preload list. */
 #define PRELOAD_LIST_END 0
 
@@ -592,10 +647,12 @@ static inline s32 mushrooms_bonus(void)
         sum += gParty->items[ITEM_SUPER_MUSHROOM] * FIXED(0.2);
     if (gParty->items[ITEM_ULTRA_MUSHROOM] != ITEM_NEVER_HAD)
         sum += gParty->items[ITEM_ULTRA_MUSHROOM] * FIXED(0.25);
+
     if (gParty->items[ITEM_MAX_MUSHROOM] != ITEM_NEVER_HAD)
         total = sum + gParty->items[ITEM_MAX_MUSHROOM] * FIXED(0.3);
     else
         total = sum;
+
     return total / 256;
 }
 
@@ -608,6 +665,7 @@ static inline s32 hit_damage(s32 attack, s32 defense)
     damage /= (2 * FIXED(1));
     if (damage < 2)
         damage = 2;
+
     return damage;
 }
 
@@ -625,6 +683,7 @@ void opening_hit_enemies(struct Actor *obj)
     {
         slotPart = gWorld->slots[slot];
         target = &slotPart->body;
+
         if (slotPart->body.mode.side == SIDE_ENEMY)
         {
             damage = hit_damage(obj->part->pow, target->part->def);
@@ -634,6 +693,7 @@ void opening_hit_enemies(struct Actor *obj)
                 damage = (damage > 0) ? damage + mushrooms_bonus() : damage - mushrooms_bonus();
             if (gWorld->flags.doubleDamage)
                 damage *= 2;
+
             if (target->part->hp <= damage)
             {
                 target->part->hp = 0;
@@ -643,6 +703,7 @@ void opening_hit_enemies(struct Actor *obj)
             {
                 target->part->hp -= damage;
             }
+
             number_popup(damage, TO_PIXELS(target->baseX), TO_PIXELS(target->baseY),
                          TO_PIXELS(target->baseZ) + target->ofsZ, 0, 11, NULL);
             effect_spawn_at(EFFECT_OPENING_HIT, BASE_PX(target), target);
@@ -693,8 +754,8 @@ static inline void opening_count_to_hit(struct TaskNode *task, struct Actor *obj
     }
 }
 
-/* BATTLE_START_HAMMER: the bro has stunned the enemies. How likely each one stays down depends on his stache and
- * theirs. */
+/* BATTLE_START_HAMMER: the bro has stunned the enemies. How likely each one stays down depends on his stache
+ * and theirs. */
 void opening_stun_start(struct TaskNode *task)
 {
     struct Actor *obj = task->obj;
@@ -704,14 +765,16 @@ void opening_stun_start(struct TaskNode *task)
     anim = !gWorld->status.luigiLeads ? SPRITE_MARIO_DODGE_HAMMER : SPRITE_LUIGI_DODGE_HAMMER;
     PLAY_SPRITE_LOOP(obj, HAMMER_POSE_REST, anim);
     effect_spawn_at(EFFECT_SHAKE, BASE_PX(obj), obj);
+
     for (part = 0; part < 6; part++)
         show_part_scaled(obj, part);
+
     task->timer = 30;
     task->fn = opening_stun_fade_in;
 }
 
-/* BATTLE_START_SPIKED: the enemies have hit the bro. It costs him 1 to 3 HP, and he bounces home from the enemies
- * in four hops. */
+/* BATTLE_START_SPIKED: the enemies have hit the bro. It costs him 1 to 3 HP, and he bounces home from the
+ * enemies in four hops. */
 void opening_hurt_start(struct TaskNode *task)
 {
     struct Actor *obj = task->obj;
@@ -729,19 +792,23 @@ void opening_hurt_start(struct TaskNode *task)
     damage = rand_below(3, mt19937_next()) + 1;
     if (gWorld->flags.doubleDamage)
         damage <<= 1;
+
     hp = &obj->part->hp;
     if (*hp <= damage)
         hpLeft = 0;
     else
         hpLeft = (u16)*hp - damage;
+
     *hp = hpLeft;
     number_popup(damage, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY), TO_PIXELS(obj->baseZ) + obj->ofsZ, 1,
                  11, NULL);
     anim = gHeroPoseSprites[0][1][HURT_UPWARDS];
+
     if (gWorld->status.luigiLeads)
         anim++;
     PLAY_SPRITE_LOOP(obj, ONLY_ACTION, anim);
     task->timer = 4;
+
     /* first hop: (home + 3 * position) / 4 */
     div = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div);
     homeX = &obj->part->homeX;
@@ -751,6 +818,7 @@ void opening_hurt_start(struct TaskNode *task)
     path_set_end(obj, hopX, hopY, 0, FIXED(1));
     path_set_jump(obj, PIXELS(7), TO_PIXELS(obj->baseZ) + 24);
     task->timer--;
+
     task->fn = opening_hurt_fade_in;
 }
 
@@ -764,9 +832,11 @@ void opening_hurt_hop_home(struct TaskNode *task)
 
     if (path_step(obj) != 0)
         return;
+
     if (task->timer != 0)
     {
         hopsLeft = task->timer;
+
         /* (home + position * (n - 1)) / n, in whole pixels */
         hopX = DIV(TO_PIXELS(obj->part->homeX + obj->baseX * (hopsLeft - 1)), hopsLeft);
         hopY = DIV(TO_PIXELS(obj->part->homeY + obj->baseY * (hopsLeft - 1)), hopsLeft);
@@ -817,6 +887,7 @@ void opening_trip_start(struct TaskNode *task)
     effectType = !gWorld->status.luigiLeads ? EFFECT_MARIO_TRIPS : EFFECT_LUIGI_TRIPS;
     effect_spawn_at(effectType, BASE_PX(obj), obj);
     task->timer = 60;
+
     task->fn = opening_trip_fade_in;
 }
 
@@ -858,6 +929,7 @@ void opening_jump_start(struct TaskNode *task)
     path_set_jump(obj, PIXELS(6), TO_PIXELS(obj->baseZ) + 32);
     PLAY_ONCE(obj, HERO_JUMP);
     task->timer = 20;
+
     task->fn = opening_jump_fade_in;
 }
 
@@ -868,24 +940,29 @@ void opening_jump_start(struct TaskNode *task)
     {                                \
         return;                      \
     }                                \
+                                     \
     while (id != PRELOAD_GROUPS_END) \
     {                                \
         load_effect_sprites(id);     \
         id = *list;                  \
         list++;                      \
+                                     \
         if (id == PRELOAD_LIST_END)  \
         {                            \
             return;                  \
         }                            \
     }                                \
+                                     \
     for (;;)                         \
     {                                \
         id = *list;                  \
         list++;                      \
+                                     \
         if (id == PRELOAD_LIST_END)  \
         {                            \
             return;                  \
         }                            \
+                                     \
         load_sprite_tiles(id);       \
     }
 
@@ -898,6 +975,7 @@ void load_template_sprites(s32 index)
 
     if (list == NULL)
         return;
+
     do
     {
         entry = *list;
@@ -905,6 +983,7 @@ void load_template_sprites(s32 index)
         if (entry == PRELOAD_LIST_END)
             return;
     } while (entry != PRELOAD_GROUPS_END);
+
     entry = *list;
     list++;
     LOAD_SPRITE_LIST(list, entry)
@@ -923,6 +1002,7 @@ void load_attack_sprites(struct Actor *obj)
 
     if (cursor == NULL)
         return;
+
     item = *cursor++;
     LOAD_SPRITE_LIST(cursor, item)
 }
@@ -935,6 +1015,7 @@ void load_actor_sprites(struct Actor *obj)
 
     if (cursor == NULL)
         return;
+
     id = *cursor++;
     LOAD_SPRITE_LIST(cursor, id)
 }
@@ -969,6 +1050,7 @@ void load_item_sprites(u32 index)
     preload = gItemSpriteList;
     if (preload == NULL)
         return;
+
     resId = *preload;
     preload++;
     LOAD_SPRITE_LIST(preload, resId)
@@ -985,6 +1067,7 @@ void load_slot_effects(s32 slot)
         return;
     if (slot > 5)
         return;
+
     part = gWorld->slots[slot];
     if ((part->body.mode.side == SIDE_ENEMY || part->body.mode.side == SIDE_HERO) && part->setup != NULL)
         load_effect_sprites(part->setup->defeatEffect);
@@ -1032,6 +1115,7 @@ void battle_setup_swap_sprite(struct TaskNode *task)
         node = sprite_new(0, SPRITE_WEIGHT_MARKS, 0, -1, -1, -1, -1);
         sprite_set_anim(node, 0, -1, NULL, 0);
         gWorld->screen.sprite = node;
+
         task->fn = battle_setup_start_script;
     }
 }
@@ -1046,6 +1130,7 @@ void battle_setup_make_sprites(struct TaskNode *task)
     {
         for (i = 0; i < 8; i++)
             gWorld->sprites[i] = sprite_create(SPRITE_WORDS, 0, 2, 1);
+
         sceneObj = sprite_new(0, SPRITE_STAT_MARKS, 0, -1, -1, -1, -1);
         sprite_set_anim(sceneObj, 0, -1, NULL, 0);
         gWorld->screen.sprite = sceneObj;
@@ -1064,6 +1149,7 @@ void battle_setup_wait_part(struct TaskNode *task)
         if (actor->state != NULL)
             return;
     }
+
     task->fn = battle_setup_init_parts;
 }
 
@@ -1096,6 +1182,7 @@ void opening_jump_fade_in(struct TaskNode *task)
         task->timer--;
     else
         task->timer = 1;
+
     opening_fade_in();
     task->fn = opening_jump_rise;
 }
@@ -1190,6 +1277,7 @@ void battle_create_sprites(void)
         parts[i].body.sprite = sprite;
         sprite_list_remove(sprite);
     }
+
     objs = gWorkBuf->fixedObjs;
     for (i = 0; i < 8; i++)
     {
@@ -1198,6 +1286,7 @@ void battle_create_sprites(void)
         objs[i].sprite = sprite;
         sprite_list_remove(sprite);
     }
+
     objs = gWorkBuf->objPool;
     for (i = 0; i < 16; i++)
     {
@@ -1231,11 +1320,13 @@ void battle_update_vram(u8 startLine)
             {
                 MEM_COPY(palDst, palSrc, PALETTE_SIZE);
             }
+
             dirty >>= 1;
             palDst += 16;
             palSrc += 16;
         }
     }
+
     gWorld->usedPalettes = 0;
     upload = gWorld->uploadTop;
     if (upload != NULL)
@@ -1261,13 +1352,16 @@ void battle_update_vram(u8 startLine)
             case UPLOAD_NONE:
                 break;
             }
+
             if (upload == gWorkBuf->uploads)
                 gWorld->uploadTop = NULL;
             else
                 gWorld->uploadTop--;
         }
     }
+
     gWorld->displayFlags.unpackBusy = 0;
+
     for (i = 0; i < 32; i++)
     {
         if (gUnpackQueue[i] != NULL)
@@ -1292,10 +1386,12 @@ void load_listed_tile_maps(u16 *list)
 
     if (list == NULL)
         return;
+
     code = *list;
     list++;
     if (code == 0)
         return;
+
     if (code != PRELOAD_GROUPS_END)
     {
         none = -1;
@@ -1315,20 +1411,24 @@ void load_listed_tile_maps(u16 *list)
                     if (RES_BANK_PRELOADS(bank))
                         sprite_load_tile_map(0, id, -1, 1);
                 }
+
                 count--;
             }
+
             code = *list;
             list++;
             if (code == 0)
                 return;
         } while (code != stop);
     }
+
     for (;;)
     {
         id = *list;
         list++;
         if (id == 0)
             return;
+
         mask = RES_BANK_MASK;
         bank = mask & id;
 
@@ -1352,6 +1452,7 @@ void queue_tile_upload(u32 mode, void *packed, void *dst, s32 size, void *unpack
         next = next + 1;
     else
         next = gWorkBuf->uploads;
+
     *top = next;
     entry = gWorld->uploadTop;
     entry->mode = mode;
@@ -1359,6 +1460,7 @@ void queue_tile_upload(u32 mode, void *packed, void *dst, s32 size, void *unpack
     entry->srcOffset = srcOffset;
     entry->tiles = (size < 0 ? read_packed_length(packed) : size) >> 5;
     entry->job.src = packed;
+
     if (mode != UPLOAD_NONE)
     {
         if (unpackBuf == NULL)
@@ -1370,6 +1472,7 @@ void queue_tile_upload(u32 mode, void *packed, void *dst, s32 size, void *unpack
     {
         entry->job.dst = dst;
     }
+
     entry->job.state = UNPACK_PENDING;
 }
 
@@ -1380,8 +1483,11 @@ static inline void load_listed_block(u32 id)
     void *block;
 
     for (entry = &gWorkBuf->blocks[47]; entry->id != 0; entry--)
+    {
         if (entry->id == id)
             return;
+    }
+
     block = sprite_load_tiles(0, id, -1, 0);
     if (block != NULL && (u32)block < ROM_START)
     {
@@ -1422,6 +1528,7 @@ void load_effect_tile_maps(u16 code)
             if (RES_BANK_PRELOADS(item & RES_BANK_MASK))
                 sprite_load_tile_map(0, item, -1, 1);
         }
+
         count--;
     }
 }
@@ -1437,6 +1544,7 @@ void release_added_tiles(void)
         {
             if (entry->block != NULL)
                 sprite_block_free(entry->block);
+
             entry->id = 0;
             entry->block = NULL;
             entry--;
@@ -1472,10 +1580,12 @@ bool release_sprite_tiles(u32 code)
                     entry->block = prev->block;
                     entry = prev;
                 }
+
                 return true;
             }
         }
     }
+
     return false;
 }
 
@@ -1487,9 +1597,11 @@ bool mark_loaded_tiles(void)
 
     if (gWorld->displayFlags.unpackBusy)
         return true;
+
     freeEntry = &gWorkBuf->blocks[47];
     while (freeEntry->id != 0)
         freeEntry--;
+
     gWorld->loadedBlocks = freeEntry;
     return false;
 }
@@ -1517,6 +1629,7 @@ void load_sprite_tiles(u32 key)
             if (entry->id == key)
                 return;
         }
+
         block = (u32)sprite_load_tiles(0, key, -1, 0);
 
         if (block != 0)

@@ -24,6 +24,7 @@ struct Mat4 *mat4_mul(struct Mat4 *out, struct Mat4 *lhs, struct Mat4 *rhs)
         lhs->m[12] * rhs->m[1] + lhs->m[13] * rhs->m[5] + lhs->m[14] * rhs->m[9] + lhs->m[15] * rhs->m[13],
         lhs->m[12] * rhs->m[2] + lhs->m[13] * rhs->m[6] + lhs->m[14] * rhs->m[10] + lhs->m[15] * rhs->m[14],
         lhs->m[12] * rhs->m[3] + lhs->m[13] * rhs->m[7] + lhs->m[14] * rhs->m[11] + lhs->m[15] * rhs->m[15]);
+
     return out;
 }
 
@@ -64,9 +65,11 @@ void mat4_apply_rotate_zxy(struct Mat4 *m, s32 angleX, s32 angleY, s32 angleZ)
     mat4_build(&rotX, FIXED(1), 0, 0, 0, 0, cosX, sinX, 0, 0, -sinX, cosX, 0, 0, 0, 0, FIXED(1));
     mat4_build(&rotY, cosY, 0, -sinY, 0, 0, FIXED(1), 0, 0, sinY, 0, cosY, 0, 0, 0, 0, FIXED(1));
     mat4_build(&rotZ, cosZ, sinZ, 0, 0, -sinZ, cosZ, 0, 0, 0, 0, FIXED(1), 0, 0, 0, 0, FIXED(1));
+
     mat4_mul(&rotZX, &rotZ, &rotX);
     mat4_mul(&rotZXY, &rotZX, &rotY);
     mat4_mul_into(m, &rotZXY);
+
     mat4_destruct(&rotZXY);
     mat4_destruct(&rotZX);
     mat4_destruct(&rotZ);
@@ -92,9 +95,11 @@ void mat4_apply_rotate_yxz(struct Mat4 *m, s32 x, s32 y, s32 z)
     mat4_build(&rotX, FIXED(1), 0, 0, 0, 0, cosX, sinX, 0, 0, -sinX, cosX, 0, 0, 0, 0, FIXED(1));
     mat4_build(&rotY, cosY, 0, -sinY, 0, 0, FIXED(1), 0, 0, sinY, 0, cosY, 0, 0, 0, 0, FIXED(1));
     mat4_build(&rotZ, cosZ, sinZ, 0, 0, -sinZ, cosZ, 0, 0, 0, 0, FIXED(1), 0, 0, 0, 0, FIXED(1));
+
     mat4_mul(&rotYX, &rotY, &rotX);
     mat4_mul(&rotYXZ, &rotYX, &rotZ);
     mat4_mul_into(m, &rotYXZ);
+
     mat4_destruct(&rotYXZ);
     mat4_destruct(&rotYX);
     mat4_destruct(&rotZ);

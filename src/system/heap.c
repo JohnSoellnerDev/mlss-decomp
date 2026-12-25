@@ -22,8 +22,8 @@ struct HeapBlock
 };
 
 #define HEAP_BLOCK_FREE 1
-#define EWRAM_HEAP_SIZE 0x3F378 /* what is left of EWRAM behind gHeapBase */
-#define HEAP_FREE_TAG gHeapTagBootFree /* tag of a free block */
+#define EWRAM_HEAP_SIZE 0x3F378          /* what is left of EWRAM behind gHeapBase */
+#define HEAP_FREE_TAG   gHeapTagBootFree /* tag of a free block */
 
 /* Makes both heaps one free block each: heap 0 in IWRAM, heap 1 in EWRAM. Between heap 0 and the other stacks
    there is room for the stack of the unpack task. */
@@ -43,12 +43,15 @@ void init_heaps(void)
     heap->prev = NULL;
     heap->next = NULL;
     heap->size = (*top - start) | HEAP_BLOCK_FREE;
+
     for (k = 0; k < 4; k++)
         heap->tag[k] = HEAP_FREE_TAG[k];
+
     CpuFillFrom(fill, 0, &gHeapBase, EWRAM_HEAP_SIZE);
     gHeapBase.prev = NULL;
     gHeapBase.next = NULL;
     gHeapBase.size = EWRAM_HEAP_SIZE | HEAP_BLOCK_FREE;
+
     for (k = 0; k < 4; k++)
         gHeapInitTags[k] = HEAP_FREE_TAG[k];
 }
@@ -64,25 +67,31 @@ void heap_free(void *p)
 
     if (p == NULL)
         return;
+
     blk = (struct HeapBlock *)p - 1;
     prev = blk->prev;
     next = blk->next;
     blk->size = blk->size | HEAP_BLOCK_FREE;
+
     for (k = 0; k < 4; k++)
         blk->tag[k] = HEAP_FREE_TAG[k];
+
     if (next != NULL && (next->size & HEAP_BLOCK_FREE) != 0)
     {
         blk->size = blk->size + (next->size & ~1);
         after = next->next;
         blk->next = after;
+
         if (after != NULL)
             after->prev = blk;
     }
+
     if (prev != NULL && (prev->size & HEAP_BLOCK_FREE) != 0)
     {
         prev->size = prev->size + (blk->size & ~1);
         after = blk->next;
         prev->next = after;
+
         if (after != NULL)
             after->prev = prev;
     }
@@ -105,9 +114,11 @@ void *heap_alloc_block(u32 pool, u32 size, const u8 *tag)
 
     if (size == 0)
         return NULL;
+
     block = &gHeapBase;
     if (pool == 0)
         block = &end;
+
     size = (size + 3) & ~3;
     do
     {
@@ -115,6 +126,7 @@ void *heap_alloc_block(u32 pool, u32 size, const u8 *tag)
         if ((blockSize & HEAP_BLOCK_FREE) != 0)
         {
             needed = total = size + sizeof(struct HeapBlock);
+
             if (blockSize >= total)
             {
                 blockSize &= ~HEAP_BLOCK_FREE;
@@ -126,8 +138,10 @@ void *heap_alloc_block(u32 pool, u32 size, const u8 *tag)
                     rest->size = (left - size) | HEAP_BLOCK_FREE;
                     rest->prev = block;
                     rest->next = next = block->next;
+
                     for (k = 0; k < 4; k++)
                         rest->tag[k] = HEAP_FREE_TAG[k];
+
                     if (next != NULL)
                         next->prev = rest;
                     block->size = needed;
@@ -137,13 +151,17 @@ void *heap_alloc_block(u32 pool, u32 size, const u8 *tag)
                 {
                     block->size = blockSize;
                 }
+
                 for (k = 0; k < 4; k++)
                     block->tag[k] = tag[k];
+
                 return block + 1;
             }
         }
+
         block = block->next;
     } while (block != NULL);
+
     return NULL;
 }
 
@@ -164,10 +182,12 @@ void *heap_new_array(u32 size, u32 pool, const u8 *tag, u8 clear)
     void *block;
 
     block = heap_alloc_block(pool, size, tag);
+
     if (clear != 0)
     {
         CpuFill32(0, block, size);
     }
+
     return block;
 }
 
@@ -176,9 +196,11 @@ void *heap_new(u32 size, u32 pool, const u8 *tag, u8 clear)
     void *block;
 
     block = heap_alloc_block(pool, size, tag);
+
     if (clear != 0)
     {
         CpuFill32(0, block, size);
     }
+
     return block;
 }

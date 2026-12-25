@@ -19,7 +19,7 @@
 struct SioClock
 {
     u8 internal : 1; /* 0: the other side gives the clock */
-    u8 rest : 7;
+    u8 rest     : 7;
 };
 
 /* GbPlayerLink.phase */
@@ -46,19 +46,19 @@ enum RumbleState
  * port, clocked by the player */
 struct GbPlayerLink
 {
-    u8 on : 1; /* gbplayer_link_open */
-    u8 phase : 3; /* enum GbPlayerPhase */
+    u8 on     : 1; /* gbplayer_link_open */
+    u8 phase  : 3; /* enum GbPlayerPhase */
     u8 rumble : 2; /* enum RumbleState */
-    u8 port : 2; /* the rumble state's place in the packet, see gbplayer_rumble_bits */
-    u32 tx; /* the word being sent */
-    u32 rx; /* the word last received */
-    u32 rxData; /* data of the first packet, sent back in the second one */
+    u8 port   : 2; /* the rumble state's place in the packet, see gbplayer_rumble_bits */
+    u32 tx;        /* the word being sent */
+    u32 rx;        /* the word last received */
+    u32 rxData;    /* data of the first packet, sent back in the second one */
 };
 
 /* The handshake with the Game Boy Player */
 struct SerialHandshake
 {
-    u8 side; /* which half of the 32-bit word is ours */
+    u8 side;   /* which half of the 32-bit word is ours */
     u16 count; /* matched exchanges so far */
     u16 sendA; /* our half of the next word */
     u16 sendB; /* the other half: ~ what we got */
@@ -84,7 +84,7 @@ struct RumbleTimer
 {
     struct RumbleBits state;
     u16 length; /* frames it rumbles */
-    u16 count; /* frames left in this phase */
+    u16 count;  /* frames left in this phase */
 };
 
 extern struct GbPlayerLink gGbPlayerLink;
@@ -103,6 +103,10 @@ enum
     GBP_LOGO_FADE_OUT,
 };
 
+/* ==========================================================================
+ * The logo and the link
+ * ========================================================================== */
+
 struct GbPlayerLogoTask *gbplayer_logo_create(struct GbPlayerLogoTask *obj, u8 prio, const u8 *tag,
                                               void (*onDone)(void))
 {
@@ -112,12 +116,14 @@ struct GbPlayerLogoTask *gbplayer_logo_create(struct GbPlayerLogoTask *obj, u8 p
     task_insert(&obj->task, prio, tag);
     obj->task.vtable = gGbPlayerLogoTaskDesc;
     gSys.resetCombo = 0;
+
     obj->timer = 16;
     obj->onDone = onDone;
     obj->keys = 0;
     obj->prevKeys = 0;
     obj->dpadPressTime = 0;
     obj->prevDpadPressTime = 0;
+
     CpuFastCopy(gGbPlayerLogoPalette, BG_PALETTE(0), BG_PLTT_SIZE);
     dma_copy_or_queue(gGbPlayerLogoTiles, BG_TILES(2, 0), BG_CHAR_SIZE, 32, DMA_NEXT_VBLANK);
     dma_copy_or_queue(gGbPlayerLogoTilemap, BG_MAP(0), SCREEN_MAP_SIZE, 32, DMA_NEXT_VBLANK);
@@ -125,10 +131,12 @@ struct GbPlayerLogoTask *gbplayer_logo_create(struct GbPlayerLogoTask *obj, u8 p
     gSys.palMask = flags | (mask = ALL_PALETTES);
     gSys.bgPalDirty = mask | gSys.bgPalDirty;
     frame_update();
+
     REG_BUF_BLDCNT = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_LIGHTEN;
     REG_BUF_BLDY = 16;
     REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(2) | BGCNT_256COLOR | BGCNT_SCREENBASE(0);
     REG_BUF_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON;
+
     return obj;
 }
 
@@ -142,16 +150,17 @@ void gbplayer_logo_update(struct GbPlayerLogoTask *task)
     switch (task->task.state)
     {
     case GBP_LOGO_FADE_IN:
-    {
+
         task->timer--;
         REG_BUF_BLDY = task->timer;
+
         if (task->timer == 0)
         {
             task->timer = 50;
             task->task.state++;
         }
         break;
-    }
+
     case GBP_LOGO_HOLD:
         task->timer--;
         if (task->timer == 0)
@@ -160,10 +169,12 @@ void gbplayer_logo_update(struct GbPlayerLogoTask *task)
             task->task.state++;
         }
         break;
+
     case GBP_LOGO_FADE_OUT:
-    {
+
         task->timer--;
         REG_BUF_BLDY = 16 - task->timer;
+
         if (task->timer == 0)
         {
             if (task != NULL)
@@ -174,12 +185,12 @@ void gbplayer_logo_update(struct GbPlayerLogoTask *task)
                 REG_BUF_BLDCNT = 0;
                 task_remove(&task->task, 3);
             }
+
             if (task->onDone != NULL)
                 task->onDone();
             return;
         }
         break;
-    }
     }
 
     task->prevKeys = task->keys;
@@ -190,6 +201,7 @@ void gbplayer_logo_update(struct GbPlayerLogoTask *task)
         task->prevDpadPressTime = lastPress;
         now = task->task.runCount;
         task->dpadPressTime = now;
+
         if (lastPress != 0 && now - lastPress <= 3)
         {
             gSys.gbPlayer = 1;
@@ -207,22 +219,27 @@ void gbplayer_link_open(void)
         gGbPlayerLink.rumble = RUMBLE_OFF;
         gGbPlayerLink.port = 0;
         gGbPlayerLink.on = 1;
+
         /* both IRQs off and acknowledged while the link is set up */
         IRQ_OFF(IRQ_TIMER3);
         IRQ_OFF(IRQ_SERIAL);
+
         REG_RCNT = 0;
         REG_SIOCNT = SIO_32BIT_MODE | SIO_SO_HIGH;
         REG_SIOCNT = REG_SIOCNT | SIO_IRQ_ENABLE;
+
         set_irq_callback(IRQ_SLOT_SERIAL, gbplayer_serial_irq);
         set_irq_callback(IRQ_SLOT_TIMER3, gbplayer_timeout_irq);
         IRQ_ON(IRQ_SERIAL);
         IRQ_ON(IRQ_TIMER3);
         ((struct SioClock *)REG_ADDR_SIOCNT)->internal = 0;
+
         gGbPlayerLink.phase = GBPLAYER_HANDSHAKE;
         CpuFill32(0, &gGbPlayerHandshake, sizeof(gGbPlayerHandshake));
         REG_IME = 0;
         REG_SIOCNT = REG_SIOCNT | SIO_START;
         REG_IME = 1;
+
         REG_TM3CNT_L = TIMER_RELOAD;
         REG_TM3CNT_H = TIMER_ENABLE | TIMER_IRQ_ENABLE | TIMER_64CLK;
     }
@@ -235,6 +252,7 @@ void gbplayer_link_close(void)
         gGbPlayerLink.on = 0;
         gGbPlayerLink.phase = GBPLAYER_IDLE;
         gGbPlayerLink.rumble = RUMBLE_OFF;
+
         IRQ_OFF(IRQ_TIMER3);
         IRQ_OFF(IRQ_SERIAL);
         REG_IME = 0;
@@ -244,8 +262,12 @@ void gbplayer_link_close(void)
     }
 }
 
+/* ==========================================================================
+ * Packets
+ * ========================================================================== */
+
 /* What follows "NINTENDO" in the handshake: our word, and the player's */
-#define HANDSHAKE_END 0x8000
+#define HANDSHAKE_END    0x8000
 #define HANDSHAKE_PLAYER 0x8002
 
 /* After a wrong answer everything starts again. zero: a variable of the caller */
@@ -273,16 +295,20 @@ void gbplayer_serial_irq(void)
     gGbPlayerLink.rx = REG_SIODATA32;
     REG_TM3CNT_H = 0;
     REG_TM3CNT_L = TIMER_RELOAD;
+
     switch (gGbPlayerLink.phase)
     {
     case GBPLAYER_HANDSHAKE:
         other = REG_SIODATA32;
+
         /* without this loop, or without `last`, the function gets other registers */
         do
         {
             mine = (other << (gGbPlayerHandshake.side * 16)) >> 16;
         } while (0);
+
         other = (other << ((1 - gGbPlayerHandshake.side) * 16)) >> 16;
+
         if (gGbPlayerHandshake.reply == 0)
         {
             last = gGbPlayerHandshake.sendB;
@@ -296,6 +322,7 @@ void gbplayer_serial_irq(void)
                 else
                 {
                     gGbPlayerHandshake.reply = other;
+
                     if (other == HANDSHAKE_PLAYER)
                     {
                         gGbPlayerLink.phase = GBPLAYER_PACKET_1;
@@ -304,6 +331,7 @@ void gbplayer_serial_irq(void)
                         gGbPlayerHandshake.count = 0;
                         break;
                     }
+
                     gGbPlayerHandshake.reply = 0;
                     gGbPlayerHandshake.count = 0;
                 }
@@ -313,14 +341,17 @@ void gbplayer_serial_irq(void)
                 gGbPlayerHandshake.count = 0;
             }
         }
+
         if (gGbPlayerHandshake.count <= 3)
             gGbPlayerHandshake.sendA = gHandshakeWords[gGbPlayerHandshake.count];
         else
             gGbPlayerHandshake.sendA = HANDSHAKE_END;
+
         gGbPlayerHandshake.sendB = ~other;
         REG_SIODATA32 = (gGbPlayerHandshake.sendA << ((1 - gGbPlayerHandshake.side) * 16)) +
                         (gGbPlayerHandshake.sendB << (gGbPlayerHandshake.side * 16));
         break;
+
     case GBPLAYER_PACKET_1:
         if (gbplayer_check_packet(gGbPlayerLink.phase))
         {
@@ -330,8 +361,10 @@ void gbplayer_serial_irq(void)
         {
             gGbPlayerLink.phase = GBPLAYER_PACKET_2;
         }
+
         SEND_PACKET()
         break;
+
     case GBPLAYER_PACKET_2:
         if (gbplayer_check_packet(gGbPlayerLink.phase))
         {
@@ -341,15 +374,19 @@ void gbplayer_serial_irq(void)
         {
             gGbPlayerLink.phase = GBPLAYER_PACKET_3;
         }
+
         SEND_PACKET()
         break;
+
     case GBPLAYER_PACKET_3:
         if (gbplayer_check_packet(gGbPlayerLink.phase))
         {
             RESTART_HANDSHAKE(zero)
         }
+
         SEND_PACKET()
         break;
+
     case GBPLAYER_STOPPING:
     case GBPLAYER_TIMED_OUT:
     default:
@@ -358,6 +395,7 @@ void gbplayer_serial_irq(void)
         REG_IME = 1;
         return;
     }
+
     REG_SIOCNT |= SIO_START;
     REG_TM3CNT_H = TIMER_ENABLE | TIMER_IRQ_ENABLE | TIMER_64CLK;
 }
@@ -377,17 +415,21 @@ u32 gbplayer_check_packet(u8 phase)
         if (rxType != 1)
             return 1;
         break;
+
     case GBPLAYER_PACKET_2:
         if (rxType != 2 || gGbPlayerLink.rxData != ((gGbPlayerLink.rx & 0xFFFFFFF) >> 4))
             return 1;
         break;
+
     case GBPLAYER_PACKET_3:
         if (rxType != 3)
             return 1;
         break;
+
     default:
         return 1;
     }
+
     return 0;
 }
 
@@ -399,6 +441,7 @@ static inline u32 packet_with_checksum(u32 word)
 
     for (i = 6; i != 0; i--)
         acc ^= (word >> (i << 2)) & 0xF;
+
     return (acc & 0xF) | word;
 }
 
@@ -412,25 +455,37 @@ u32 gbplayer_make_packet(u8 phase)
     case GBPLAYER_PACKET_1:
         packet = packet_with_checksum(0x10000010);
         break;
+
     case GBPLAYER_PACKET_2:
         packet = packet_with_checksum(((gGbPlayerLink.rxData & 0xFFFFFF) << 4) | 0x20000000);
         break;
+
     case GBPLAYER_PACKET_3:
         if (gGbPlayerLink.rumble == RUMBLE_OFF)
             packet = packet_with_checksum(((gbplayer_rumble_bits(RUMBLE_OFF) & 0xFFFFFF) << 4) | 0x40000000);
+
         if (gGbPlayerLink.rumble == RUMBLE_BRAKE)
+        {
             packet =
                 packet_with_checksum(((gbplayer_rumble_bits(RUMBLE_BRAKE) & 0xFFFFFF) << 4) | 0x40000000);
+        }
+
         if (gGbPlayerLink.rumble == RUMBLE_ON)
             packet = packet_with_checksum(((gbplayer_rumble_bits(RUMBLE_ON) & 0xFFFFFF) << 4) | 0x40000000);
         break;
+
     case GBPLAYER_STOPPING:
     case GBPLAYER_TIMED_OUT:
         packet = packet_with_checksum(0x10000010);
         break;
     }
+
     return packet;
 }
+
+/* ==========================================================================
+ * Rumble
+ * ========================================================================== */
 
 /* Makes the controller of a Game Boy Player rumble for a number of frames, after a delay, if the option
  * Rumble is on. brake: stop the motor at the end instead of letting it run down (not with delay 0). */
@@ -475,6 +530,7 @@ void rumble_tick(void)
                 timer->count = timer->length;
             }
             break;
+
         case RUMBLE_PHASE_RUNS:
             if (timer->count != 0)
             {
@@ -484,6 +540,7 @@ void rumble_tick(void)
                         gGbPlayerLink.rumble = RUMBLE_OFF;
                     else
                         gGbPlayerLink.rumble = RUMBLE_BRAKE;
+
                     state.phase = RUMBLE_PHASE_NONE;
                     timer->state = state;
                 }
@@ -532,6 +589,10 @@ void rumble_reset(void)
     CpuFill32(0, &gRumbleTimer, 8);
 }
 
+/* ==========================================================================
+ * Timeout, checksum and the end of the logo
+ * ========================================================================== */
+
 /* The timer 3 interrupt: the player has not answered in time. */
 void gbplayer_timeout_irq(void)
 {
@@ -543,6 +604,7 @@ void gbplayer_timeout_irq(void)
     REG_IME = 1;
     REG_TM3CNT_H = 0;
     REG_TM3CNT_L = TIMER_RELOAD;
+
     gGbPlayerLink.phase = GBPLAYER_TIMED_OUT;
 }
 
@@ -566,6 +628,7 @@ u32 gbplayer_rumble_bits(u32 state)
         result = state << 6;
         break;
     }
+
     return result;
 }
 
@@ -580,6 +643,7 @@ bool gbplayer_checksum_wrong(void)
 
     for (i = 6; i != 0; i--)
         sum ^= (payload >> ((i - 1) * 4)) & 0xF;
+
     return sum != check;
 }
 

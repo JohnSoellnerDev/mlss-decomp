@@ -21,11 +21,13 @@ struct CellGrid
     u32 *flag; /* cleared when it is over */
     u16 frame;
     u16 tile;
+
     u32 palette : 4;
-    u8 cols : 4;
-    u32 rows : 4;
-    u8 unk25_4 : 4; /* only cleared */
-    s16 speed; /* of the turn */
+    u8 cols     : 4;
+    u32 rows    : 4;
+    u8 unk25_4  : 4; /* only cleared */
+
+    s16 speed;   /* of the turn */
     s16 stagger; /* by how much a diagonal lags behind the one before */
 };
 
@@ -55,11 +57,13 @@ struct SpinModel
     u8 affine; /* its first OAM matrix */
     u8 fillerA[2];
     struct ModelFace *faces;
+
     s32 angleX;
     s32 angleY;
     s32 angleZ;
     s32 scale;
     s32 scaleZ;
+
     s32 x;
     s32 y;
     s32 z;
@@ -75,18 +79,21 @@ struct ViewModel
     u16 tile;
     u8 palette;
     u8 affine;
+
     s32 angleX;
     s32 angleY;
     s32 angleZ;
     s32 scale;
     s32 scaleZ;
+
     s32 x;
     s32 y;
     s32 z;
+
     s32 lightX;
     s32 lightY;
     s32 lightZ;
-    s8 shadeLit; /* shade of a face turned toward the light */
+    s8 shadeLit;  /* shade of a face turned toward the light */
     s8 shadeDark; /* and of one turned away */
 };
 
@@ -102,6 +109,10 @@ extern const u8 gCellVtable[];
 extern const u8 gTagObj3A[];
 extern const u8 gTagObj3B[];
 
+/* ==========================================================================
+ * Models made of triangles
+ * ========================================================================== */
+
 /* Adds v to the list of distinct vertices (*count of them so far) unless it is in it already. */
 static inline void model_add_vertex(const struct Vec3 **verts, const struct Vec3 *v, s32 *count)
 {
@@ -115,6 +126,7 @@ static inline void model_add_vertex(const struct Vec3 **verts, const struct Vec3
             (*count)++;
             return;
         }
+
         if (verts[i] == v)
             return;
     }
@@ -136,6 +148,7 @@ struct ViewModel *view_model_build(struct ViewModel *model, struct ModelFace *tr
         model_add_vertex(verts, tris[i].v[1], &n);
         model_add_vertex(verts, tris[i].v[2], &n);
     }
+
     model->vertices = heap_alloc_block(1, n << 4, gTagObj3A);
     model->faces = heap_alloc_block(1, count << 4, gTagObj3A);
     model->faceCount = count;
@@ -143,21 +156,26 @@ struct ViewModel *view_model_build(struct ViewModel *model, struct ModelFace *tr
     model->tile = tile;
     model->palette = palette;
     model->affine = affine;
+
     model->angleX = 0;
     model->angleY = 0;
     model->angleZ = 0;
     model->scale = FIXED(1);
     model->scaleZ = FIXED(1);
+
     model->x = PIXELS(120);
     model->y = PIXELS(80);
     model->z = 0;
+
     model->lightX = 0;
     model->lightY = PIXELS(160);
     model->lightZ = PIXELS(160);
     model->shadeLit = 16;
     model->shadeDark = -16;
+
     for (j = 0; j < n; j++)
         model->vertices[j].src = verts[j];
+
     for (j = 0; j < count; j++)
     {
         model->faces[j].v[0] = &model->vertices[model_find_vertex(verts, tris[j].v[0])].pos;
@@ -165,6 +183,7 @@ struct ViewModel *view_model_build(struct ViewModel *model, struct ModelFace *tr
         model->faces[j].v[2] = &model->vertices[model_find_vertex(verts, tris[j].v[2])].pos;
         model->faces[j].tile = tris->tile; /* BUG: all get the colour of the first; tris[j] was meant */
     }
+
     return model;
 }
 
@@ -215,6 +234,7 @@ void view_model_draw(struct ViewModel *model, u32 *colourCount)
 
     palettes = OBJ_PALETTE(0);
     oam = gModelCtx->oamCur;
+
     for (i = 0; i < model->vertexCount; i++)
     {
         vertex = &model->vertices[i];
@@ -228,6 +248,7 @@ void view_model_draw(struct ViewModel *model, u32 *colourCount)
     colours = *colourCount;
     matrix = colours + model->affine;
     attr2 = colours * 16 + model->tile + OAM_PALETTE(model->palette) + OAM_PRIORITY(2);
+
     for (i = 0; i < model->faceCount; i++)
     {
         face = &model->faces[i];
@@ -241,6 +262,7 @@ void view_model_draw(struct ViewModel *model, u32 *colourCount)
         by = -b->z;
         cx = c->x;
         cy = -c->z;
+
         abX = bx - pos[0];
         abY = by - pos[1];
         acX = cx - pos[0];
@@ -258,6 +280,7 @@ void view_model_draw(struct ViewModel *model, u32 *colourCount)
         world_to_screen(&pos[0], &pos[1], &pos[2], 0);
         if (pos[0] < -32 || pos[1] < -32 || pos[0] > SCREEN_WIDTH + 32 || pos[1] > SCREEN_HEIGHT + 32)
             continue;
+
         AFFINE_PARAM(pa, acY << 13, area);
         AFFINE_PARAM(pb, (-acX) << 13, area);
         AFFINE_PARAM(pc, (-abY) << 13, area);
@@ -271,23 +294,27 @@ void view_model_draw(struct ViewModel *model, u32 *colourCount)
         acY = c->y - a->y;
         abZ = b->z + a->z;
         acZ = c->z + a->z;
+
         normalX = (abY * acZ - acY * abZ) / (128 * 256);
         normalY = (abZ * acX - acZ * abX) / (128 * 256);
         normalZ = (abX * acY - acX * abY) / (128 * 256);
         lightX = (PIXELS(120) - model->lightX) / 128;
         lightY = (PIXELS(80) - model->lightY) / 128;
         lightZ = (-model->lightZ) / 128;
+
         lengths = DOT(normal, normal) / 256;
         lengths *= DOT(light, light) / 256;
         dot = DOT(normal, light);
         shade = DIV(dot, SQRT(lengths));
         shade = SHADE_BY_LIGHT(shade, model->shadeDark, model->shadeLit);
         color = face->tile;
+
         if (shade != 0)
         {
             SHADE_SETUP(shade, factor, addRB, addG)
             color = shade_color(color, factor, addRB, addG);
         }
+
         palettes[model->palette * 16 + ++colours] = color;
 
         oam->attr0 = OAM_Y(pos[1]) | OAM_AFFINE_ON;
@@ -299,6 +326,7 @@ void view_model_draw(struct ViewModel *model, u32 *colourCount)
         oam->attr3 = 0;
         oam = oam->next;
     }
+
     *colourCount = colours;
     gSys.objPalDirty |= 1 << model->palette;
     gModelCtx->oamCur = oam;
@@ -329,22 +357,27 @@ struct SpinModel *spin_model_build(struct SpinModel *model, struct ModelFace *tr
         model_add_vertex(vertList, tris[i].v[1], &vertCount);
         model_add_vertex(vertList, tris[i].v[2], &vertCount);
     }
+
     model->vertices = heap_alloc_block(1, vertCount << 4, gTagObj3B);
     model->faces = heap_alloc_block(1, count << 4, gTagObj3B);
     model->faceCount = count;
     model->vertexCount = vertCount;
     model->palette = palette;
     model->affine = affine;
+
     model->angleX = 0;
     model->angleY = 0;
     model->angleZ = 0;
     model->scale = FIXED(1);
     model->scaleZ = FIXED(1);
+
     model->x = PIXELS(120);
     model->y = PIXELS(80);
     model->z = 0;
+
     for (j = 0; j < vertCount; j++)
         model->vertices[j].src = vertList[j];
+
     for (j = 0; j < count; j++)
     {
         model->faces[j].v[0] = &model->vertices[model_find_vertex(vertList, tris[j].v[0])].pos;
@@ -352,6 +385,7 @@ struct SpinModel *spin_model_build(struct SpinModel *model, struct ModelFace *tr
         model->faces[j].v[2] = &model->vertices[model_find_vertex(vertList, tris[j].v[2])].pos;
         model->faces[j].tile = tris[j].tile;
     }
+
     return model;
 }
 
@@ -384,6 +418,7 @@ void spin_model_draw(struct SpinModel *model, u32 *matrixCount)
     s32 pos[3];
 
     oam = gModelCtx->oamCur;
+
     for (i = 0; i < model->vertexCount; i++)
     {
         vertex = &model->vertices[i];
@@ -399,6 +434,7 @@ void spin_model_draw(struct SpinModel *model, u32 *matrixCount)
     count = *matrixCount;
     matrix = count + model->affine;
     attr2 = OAM_PALETTE(model->palette) + OAM_PRIORITY(2);
+
     for (i = 0; i < model->faceCount; i++)
     {
         face = &model->faces[i];
@@ -412,6 +448,7 @@ void spin_model_draw(struct SpinModel *model, u32 *matrixCount)
         by = -b->y;
         cx = c->x;
         cy = -c->y;
+
         /* a little smaller than they are */
         abX = (bx - pos[0]) * 248 / 256;
         abY = (by - pos[1]) * 248 / 256;
@@ -430,11 +467,13 @@ void spin_model_draw(struct SpinModel *model, u32 *matrixCount)
         world_to_screen(&pos[0], &pos[1], &pos[2], 0);
         if (pos[0] < -16 || pos[1] < -16 || pos[0] > SCREEN_WIDTH + 16 || pos[1] > SCREEN_HEIGHT + 16)
             continue;
+
         AFFINE_PARAM(pa, acY << 12, area);
         AFFINE_PARAM(pb, (-acX) << 12, area);
         AFFINE_PARAM(pc, (-abY) << 12, area);
         AFFINE_PARAM(pd, abX << 12, area);
         SET_AFFINE(matrix, pa, pb, pc, pd);
+
         oam->attr0 = OAM_Y(pos[1]) | OAM_AFFINE_DOUBLE;
         oam->attr1 = OAM_X(pos[0]) | OAM_SIZE(1) | OAM_MATRIX(matrix);
         matrix++;
@@ -443,6 +482,7 @@ void spin_model_draw(struct SpinModel *model, u32 *matrixCount)
         oam->attr3 = 0;
         oam = oam->next;
     }
+
     *matrixCount = count; /* the same as before: the matrices used aren't counted */
     gSys.objPalDirty |= 1 << model->palette;
     gModelCtx->oamCur = oam;
@@ -457,6 +497,10 @@ void spin_model_free(struct SpinModel *model, u32 flags)
         heap_delete(model);
 }
 
+/* ==========================================================================
+ * The grid of cells
+ * ========================================================================== */
+
 /* Turns the squares of the grid one diagonal after the other. The squares of a diagonal share a matrix. */
 void cell_grid_step(struct CellGrid *obj)
 {
@@ -470,10 +514,11 @@ void cell_grid_step(struct CellGrid *obj)
     s32 cellW = (cols + SCREEN_WIDTH - 1) / cols;
     s32 cellH = (rows + SCREEN_HEIGHT - 1) / rows;
     s32 visible = 0; /* a bit per matrix */
-    s32 k; /* the matrix */
+    s32 k;           /* the matrix */
 
     if (speed != 0)
         obj->frame = frame + 1;
+
     for (k = 33 - (cols + rows); k < 32; k++)
     {
         s32 angle = frame * speed + k * stagger - stagger * 32;
@@ -503,6 +548,7 @@ void cell_grid_step(struct CellGrid *obj)
             b = DIV((b * -31) << 8, t);
             c = DIV((c * -31) << 8, t);
             a = DIV((a * 31) << 8, t);
+
             affine = OAM_AFFINE(k);
             affine->pa = d;
             affine->pb = b;
@@ -511,6 +557,7 @@ void cell_grid_step(struct CellGrid *obj)
             visible |= 1 << k;
         }
     }
+
     if (visible == 0)
     {
         if (obj != NULL)
@@ -547,6 +594,7 @@ void cell_grid_step(struct CellGrid *obj)
                 }
             }
         }
+
         gSys.oamCur = oam;
     }
 }
@@ -566,12 +614,15 @@ struct CellGrid *cell_grid_init(struct CellGrid *obj, u32 prio, const u8 *tag, u
     obj->task.vtable = gCellVtable;
     obj->frame = 0;
     obj->flag = NULL;
+
     obj->tile = tile;
     obj->palette = palette;
     obj->cols = 12;
     obj->rows = 5;
     obj->unk25_4 = 0;
+
     obj->speed = 3;
     obj->stagger = 6;
+
     return obj;
 }

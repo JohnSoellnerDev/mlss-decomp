@@ -31,15 +31,18 @@ void fly_hop(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps
         enemy_walk_step(enemy);
     else
         done = jump_is_over(enemy);
+
     if (enemy->jumpRuns)
         enemy_jump_step(enemy);
     else
         done = jump_is_over(enemy);
+
     if (done != 0)
     {
         enemy->ai.waitTimer = enemy->ai.params.wander.wait[RANDOM(4)];
         enemy->ai.ready = 1;
         enemy->ai.busy = 0;
+
         if (enemy->ai.waitTimer != 0)
         {
             enemy->state = OBJ_STATE_STILL;
@@ -60,6 +63,7 @@ void super_fly_wander(struct Room *room, struct FieldObj *enemy)
     u8 broIndex;
 
     enemy->ai.steps.now(room, enemy, &enemy->ai.steps);
+
     if (enemy->ai.ready)
     {
         struct FieldObjWander *wander = &enemy->ai.params.wander;
@@ -85,6 +89,7 @@ void super_fly_chase(struct Room *room, struct FieldObj *enemy)
     u8 broIndex;
 
     enemy->ai.steps.now(room, enemy, &enemy->ai.steps);
+
     if (enemy->ai.ready && room_find_able_bro(room, &broIndex))
     {
         s16 *edge = enemy->ai.sensor;

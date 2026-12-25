@@ -25,10 +25,12 @@ enum PiranhaPlantAction
     PIRANHA_PLANT_GAPES_AT_MARIO = 3,
     PIRANHA_PLANT_LUNGES_AT_MARIO = 4, /* shuts its mouth, then throws its head forward */
     PIRANHA_PLANT_SPITS_AT_MARIO = 5,
+
     PIRANHA_PLANT_AIMS_AT_LUIGI = 6,
     PIRANHA_PLANT_GAPES_AT_LUIGI = 7,
     PIRANHA_PLANT_LUNGES_AT_LUIGI = 8,
     PIRANHA_PLANT_SPITS_AT_LUIGI = 9,
+
     PIRANHA_PLANT_FETCHES_SEED = 10, /* ducks and stretches up again */
     PIRANHA_PLANT_SPITS_SEED = 11,
     PIRANHA_PLANT_SPROUT = 12 /* a little heap of earth */
@@ -44,9 +46,9 @@ enum PiranhaPlantSprite
 
 enum PiranhaPlantEffect
 {
-    EFFECT_PIRANHA_PLANT_SPITS = 0xC7F, /* yellow sparks */
+    EFFECT_PIRANHA_PLANT_SPITS = 0xC7F,      /* yellow sparks */
     EFFECT_PIRANHA_PLANT_SPITS_SEED = 0xC8E, /* hot rocks */
-    EFFECT_PIRANHA_SEED_LANDS = 0xC95 /* a ring of dust */
+    EFFECT_PIRANHA_SEED_LANDS = 0xC95        /* a ring of dust */
 };
 
 /* What it spits (work.aim.variant) */
@@ -56,7 +58,8 @@ enum PiranhaBall
     PIRANHA_SPARK = 1
 };
 
-/* Where it spits it, instead of at PARTY_MARIO or PARTY_LUIGI (work.aim.hero): across the left of the field */
+/* Where it spits it, instead of at PARTY_MARIO or PARTY_LUIGI (work.aim.hero): across the left of the
+ * field */
 enum PiranhaAim
 {
     PIRANHA_AT_UPPER_ROW = 2,
@@ -70,21 +73,25 @@ void piranha_plant_spit_inhale(struct Actor *obj)
     if (obj->sprite->flags.animDone)
     {
         play_sound(0, -1);
+
         if (obj->work.aim.variant == PIRANHA_FIRE)
             play_sound(SE_WIND_UP, -1);
         else
             play_sound(SE_WIND_UP, -1);
+
         switch (obj->work.aim.hero & 1)
         {
         case PARTY_MARIO:
             PLAY(obj, PIRANHA_PLANT_GAPES_AT_MARIO);
             obj->timer = 4;
             break;
+
         case PARTY_LUIGI:
             PLAY(obj, PIRANHA_PLANT_GAPES_AT_LUIGI);
             obj->timer = 4;
             break;
         }
+
         obj->state = piranha_plant_spit_aim;
     }
 }
@@ -102,13 +109,19 @@ void piranha_plant_spit_shoot(struct Actor *obj)
             PLAY(obj, PIRANHA_PLANT_SPITS_AT_MARIO);
         else
             PLAY(obj, PIRANHA_PLANT_SPITS_AT_LUIGI);
+
         if (obj->work.aim.variant == PIRANHA_FIRE)
+        {
             shot =
                 actor_spawn(obj->part, SPRITE_PIRANHA_FIRE_BALL, TO_PIXELS(obj->baseX) - 17,
                             TO_PIXELS(obj->baseY) + 2, TO_PIXELS(obj->baseZ) + 19, obj->sprite->oam.flipX, 1);
+        }
         else
+        {
             shot = actor_spawn(obj->part, SPRITE_PIRANHA_SPARK_BALL, TO_PIXELS(obj->baseX) - 17,
                                TO_PIXELS(obj->baseY), TO_PIXELS(obj->baseZ) + 19, obj->sprite->oam.flipX, 1);
+        }
+
         obj->child = shot;
         obj_child_flags(obj, shot, 1);
         SEND_SHOT(shot, obj);
@@ -116,9 +129,11 @@ void piranha_plant_spit_shoot(struct Actor *obj)
         shot->handlers[CONTACT_HAMMER] = NULL;
         shot->handlers[3] = NULL;
         shot->drawGroup = 3;
+
         /* start point in pixels; targetX/Y become the flight vector (8.8 fixed point) */
         shot->u.dx = TO_PIXELS(shot->baseX);
         shot->dy = TO_PIXELS(shot->baseY);
+
         switch (obj->work.aim.hero)
         {
         case PARTY_MARIO:
@@ -126,21 +141,26 @@ void piranha_plant_spit_shoot(struct Actor *obj)
             shot->targetX = obj->target->part->homeX - PIXELS(shot->u.dx);
             shot->targetY = obj->target->part->homeY - PIXELS(shot->dy);
             break;
+
         case PIRANHA_AT_UPPER_ROW:
             shot->targetX = PIXELS(48) - PIXELS(shot->u.dx);
             shot->targetY = PIXELS(48) - PIXELS(shot->dy);
             break;
+
         case PIRANHA_AT_MIDDLE_ROW:
             shot->targetX = PIXELS(48) - PIXELS(shot->u.dx);
             shot->targetY = PIXELS(104) - PIXELS(shot->dy);
             break;
+
         default: /* PIRANHA_AT_LOWER_ROW */
             shot->targetX = PIXELS(48) - PIXELS(shot->u.dx);
             shot->targetY = PIXELS(152) - PIXELS(shot->dy);
             break;
         }
+
         shot->state = piranha_ball_fly;
         obj->state = piranha_plant_spit_end;
+
         if (obj->work.aim.variant == PIRANHA_FIRE)
             play_sound(SE_FIRE_BALL, -1);
         else
@@ -164,6 +184,7 @@ void piranha_plant_sow_spit(struct Actor *obj)
         PLAY(obj, PIRANHA_PLANT_SPITS_SEED);
         effect_spawn_at(EFFECT_PIRANHA_PLANT_SPITS_SEED, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY) + 2,
                         TO_PIXELS(obj->baseZ), obj);
+
         seed = actor_spawn(obj->part, SPRITE_PIRANHA_SEED, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY) + 2,
                            TO_PIXELS(obj->baseZ) + 24, obj->sprite->oam.flipX, 1);
         obj->child = seed;
@@ -197,6 +218,7 @@ void piranha_plant_sow_spit(struct Actor *obj)
             curve = PIXELS(80) / (half * half);
             seed->targetZ = 80;
         }
+
         SET_ARC(seed, curve, duration, dx, dy);
         seed->timer = 0;
         seed->state = piranha_seed_fly;
@@ -215,6 +237,7 @@ void piranha_plant_sow_grow(struct Actor *obj)
         play_sound(SE_TAKE_HOLD, -1);
         effect_spawn_at(EFFECT_PIRANHA_SEED_LANDS, obj->work.place.x, obj->work.place.y + 2,
                         TO_PIXELS(obj->baseZ), obj);
+
         sprout = actor_spawn(obj->part, SPRITE_PIRANHA_PLANT, obj->work.place.x, obj->work.place.y,
                              obj->baseZ, obj->sprite->oam.flipX, 1);
         PLAY(sprout, PIRANHA_PLANT_SPROUT);
@@ -224,6 +247,7 @@ void piranha_plant_sow_grow(struct Actor *obj)
         sprout->target = obj->target;
         sprout->attack = NULL;
         obj->timer = 1;
+
         obj->state = enemy_go_home_when_there;
     }
 }
@@ -241,6 +265,7 @@ void piranha_seed_fly(struct Actor *obj)
     drop = obj->work.arc.curve * drop;
     obj->posZ = drop + PIXELS(obj->targetZ) + PIXELS(obj->dh);
     obj->timer++;
+
     if (obj->posZ < PIXELS(4))
     {
         obj->timer = -1;
@@ -266,6 +291,7 @@ void piranha_ball_fly(struct Actor *obj)
     newX = obj->posX - FIXED(2.5);
     obj->posX = newX;
     obj->posY = ((newX - PIXELS(obj->u.dx)) * obj->targetY) / obj->targetX + PIXELS(obj->dy);
+
     /* a position against a number of pixels: true as soon as it is at the left edge */
     if (newX < -32)
         actor_release(obj);
@@ -288,6 +314,7 @@ void piranha_plant_spit_aim(struct Actor *obj)
             PLAY(obj, PIRANHA_PLANT_LUNGES_AT_MARIO);
         else
             PLAY(obj, PIRANHA_PLANT_LUNGES_AT_LUIGI);
+
         obj->state = piranha_plant_spit_shoot;
     }
 }
@@ -298,6 +325,7 @@ s32 piranha_plant_spark_at_row(struct Actor *obj)
         obj->work.aim.hero = PIRANHA_AT_UPPER_ROW;
     else
         obj->work.aim.hero += PIRANHA_AT_UPPER_ROW;
+
     obj->work.aim.variant = PIRANHA_SPARK;
     obj->state = piranha_plant_spit_start;
     return 1;
@@ -308,6 +336,7 @@ s32 piranha_plant_spark(struct Actor *obj)
     SET_ATTACKED_HERO(obj->work.aim.hero, obj);
     obj->work.aim.variant = PIRANHA_SPARK;
     obj->state = piranha_plant_spit_start;
+
     return 1;
 }
 
@@ -325,6 +354,7 @@ s32 piranha_plant_fire_at_row(struct Actor *obj)
         obj->work.aim.hero = PIRANHA_AT_UPPER_ROW;
     else
         obj->work.aim.hero += PIRANHA_AT_UPPER_ROW;
+
     obj->work.aim.variant = PIRANHA_FIRE;
     obj->state = piranha_plant_spit_start;
     return 1;
@@ -344,6 +374,7 @@ s32 piranha_plant_fire(struct Actor *obj)
     SET_ATTACKED_HERO(obj->work.aim.hero, obj);
     obj->work.aim.variant = PIRANHA_FIRE;
     obj->state = piranha_plant_spit_start;
+
     return 1;
 }
 
@@ -371,6 +402,7 @@ void piranha_plant_spit_start(struct Actor *obj)
 {
     if (obj->child != NULL)
         actor_release(obj->child);
+
     if (is_unpacking() == 0)
     {
         switch (obj->work.aim.hero & 1)
@@ -382,6 +414,7 @@ void piranha_plant_spit_start(struct Actor *obj)
             PLAY(obj, PIRANHA_PLANT_AIMS_AT_LUIGI);
             break;
         }
+
         obj->state = piranha_plant_spit_inhale;
     }
 }

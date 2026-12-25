@@ -33,11 +33,13 @@ void mario_hammer_walk(struct Actor *self)
     target = self->target;
     SET_SPEED_BY_WEIGHT(self, 80, 160);
     play_sound(SE_BRO_RUN, -1);
+
     if (ACTOR_ACTIVE(mario))
     {
         path_set_end(mario, AIM_X(target) - 32, AIM_Y(target), 0, -1);
         path_set_speed(mario, FIXED(3));
     }
+
     HERO_WALK(mario);
     self->state = mario_hammer_arrive;
 }
@@ -77,6 +79,7 @@ void mario_hammer_hold(struct Actor *self)
         HERO_PLAY_LOOP(mario, HAMMER_HOLD, SPRITE_MARIO_HAMMER);
         HERO_START_PATH(mario, 20);
         SET_TIMING_RESULT(mario, TIMING_PENDING);
+
         self->state = mario_hammer_wait_press;
     }
 }
@@ -94,10 +97,12 @@ void mario_hammer_wait_press(struct Actor *self)
     path_advance_flagged(mario);
     if (mario->progress < pressEnd)
         mario->flags.arrived = 0;
+
     PRESS_ALONE(mario, A_BUTTON, pressStart, pressEnd);
     ON_GOOD_PRESS(mario, pressStart, pressEnd, mario_hammer_good_swing)
     if (!mario->flags.arrived)
         return;
+
     HERO_PLAY_ONCE(mario, HAMMER_BREAK, SPRITE_MARIO_HAMMER);
     HERO_START_PATH(mario, 8);
     self->state = mario_hammer_weak_hit;
@@ -253,11 +258,13 @@ void luigi_hammer_walk(struct Actor *self)
 
     SET_SPEED_BY_WEIGHT(self, 80, 160);
     play_sound(SE_BRO_RUN, -1);
+
     if (ACTOR_ACTIVE(luigi))
     {
         path_set_end(luigi, AIM_X(target) - 40, AIM_Y(target), 0, -1);
         path_set_speed(luigi, FIXED(3));
     }
+
     HERO_WALK(luigi);
     self->state = luigi_hammer_arrive;
 }
@@ -297,6 +304,7 @@ void luigi_hammer_hold(struct Actor *self)
         HERO_PLAY_LOOP(luigi, HAMMER_HOLD, SPRITE_LUIGI_HAMMER);
         HERO_START_PATH(luigi, 20);
         SET_TIMING_RESULT(luigi, TIMING_PENDING);
+
         self->state = luigi_hammer_wait_press;
     }
 }
@@ -313,10 +321,12 @@ void luigi_hammer_wait_press(struct Actor *self)
     path_advance_flagged(luigi);
     if (luigi->progress < pressEnd)
         luigi->flags.arrived = 0;
+
     PRESS_ALONE(luigi, B_BUTTON, pressStart, pressEnd);
     ON_GOOD_PRESS(luigi, pressStart, pressEnd, luigi_hammer_good_swing)
     if (!luigi->flags.arrived)
         return;
+
     HERO_PLAY_ONCE(luigi, HAMMER_BREAK, SPRITE_LUIGI_HAMMER);
     HERO_START_PATH(luigi, 8);
     self->state = luigi_hammer_weak_hit;

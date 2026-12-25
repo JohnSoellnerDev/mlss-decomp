@@ -8,13 +8,13 @@ struct MbPlayer;
 /* MbEffect.kind: index + 1 into gEffectHandlerTable */
 enum MbEffectKind
 {
-    EFFECT_DUST = 1, /* a player brakes */
+    EFFECT_DUST = 1,   /* a player brakes */
     EFFECT_SPLASH = 2, /* somebody has fallen into the water */
     EFFECT_POINTS = 3,
-    EFFECT_BURST = 4, /* stars where two players run into each other or something is kicked */
+    EFFECT_BURST = 4,         /* stars where two players run into each other or something is kicked */
     EFFECT_CLOSE_MESSAGE = 5, /* battle: "P1 CLOSE!" */
-    EFFECT_STAR_SPARKLE = 6, /* around a player with a star */
-    EFFECT_POW_DUST = 7 /* a thrown POW block has landed */
+    EFFECT_STAR_SPARKLE = 6,  /* around a player with a star */
+    EFFECT_POW_DUST = 7       /* a thrown POW block has landed */
 };
 
 #define NO_EFFECT 0xFFFF /* mb_effect_spawn: all are in use */
@@ -43,11 +43,12 @@ struct MbEffect
     /* 00 */ u16 kind; /* enum MbEffectKind; 0: free */
     /* 02 */ u8 phase;
     /* 04 */ u16 tile; /* EFFECT_POINTS: enum MbPoints */
-    /* 06 */ u8 priority : 2;
-    /* 06 */ u8 : 2;
-    /* 06 */ u8 palette : 4;
+    /* 06 */ u8 priority  : 2;
+    /* 06 */ u8           : 2;
+    /* 06 */ u8 palette   : 4;
     /* 07 */ u8 fromRight : 1; /* EFFECT_SPLASH: from which side the next coin comes */
-    /* 07 */ u8 noCoin : 1; /* EFFECT_SPLASH: a player has fallen, no coin comes out */
+    /* 07 */ u8 noCoin    : 1; /* EFFECT_SPLASH: a player has fallen, no coin comes out */
+
     /* 08 */ u8 frame; /* counts the frames of a picture */
     /* 09 */ u8 picture;
     /* 0C */ s32 x; /* 24.8 */

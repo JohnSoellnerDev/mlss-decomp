@@ -47,6 +47,10 @@
 #include "system/ram_routines.h"
 #include "system/sound.h"
 
+/* ==========================================================================
+ * Rounds and turns
+ * ========================================================================== */
+
 /* The first round starts: everybody stands at home, gear raises the bros' POW and DEF, and the items the
  * player owns are listed. */
 void battle_begin_rounds(struct TaskNode *task)
@@ -60,6 +64,7 @@ void battle_begin_rounds(struct TaskNode *task)
     s32 slot;
 
     gbplayer_link_open();
+
     for (i = 0; i < 8; i++)
     {
         part = gWorld->slots[i];
@@ -69,8 +74,10 @@ void battle_begin_rounds(struct TaskNode *task)
             part->body.baseY = part->body.posY = part->homeY;
             part->body.baseZ = part->body.posZ = part->homeZ;
         }
+
         part->turnCount = 0;
     }
+
     if (gWorld->heroes[1] != NULL)
     {
         hero = gWorld->heroes[1];
@@ -78,16 +85,19 @@ void battle_begin_rounds(struct TaskNode *task)
             status_change_pow(hero, FIXED(1.5), 200);
         if (hero->gearEffect[WORN_PANTS] == GEAR_EFFECT_DEF_UP)
             status_change_def(hero, FIXED(1.5), 200);
+
         gWorld->ko.turnOrder =
             hero->gearEffect[WORN_PANTS] == GEAR_EFFECT_AFTER_MARIO    ? TURN_ORDER_AFTER_MARIO
             : hero->gearEffect[WORN_PANTS] == GEAR_EFFECT_BEFORE_MARIO ? TURN_ORDER_BEFORE_MARIO
                                                                        : TURN_ORDER_BY_SPEED;
     }
+
     hero = gWorld->heroes[0];
     if (hero->gearEffect[WORN_BADGE] == GEAR_EFFECT_POW_UP)
         status_change_pow(hero, FIXED(1.5), 200);
     if (hero->gearEffect[WORN_PANTS] == GEAR_EFFECT_DEF_UP)
         status_change_def(hero, FIXED(1.5), 200);
+
     listCount = 0;
     slotList = gWorld->items;
     owned = gParty->items;
@@ -99,6 +109,7 @@ void battle_begin_rounds(struct TaskNode *task)
             listCount++;
         }
     }
+
     gWorld->itemCount = listCount;
     gWorld->round = 1;
     task->fn = battle_begin_wait;
@@ -113,6 +124,7 @@ void battle_begin_wait(struct TaskNode *task)
     {
         tile_window_load_frames(gWorld->tileWindow);
         hint_texts_set(0);
+
         for (bro = 0; bro < 2; bro++)
         {
             gWorld->lastPick[LIST_SOLO][bro] = NOT_PICKED;
@@ -120,10 +132,12 @@ void battle_begin_wait(struct TaskNode *task)
             gWorld->lastPick[LIST_ITEMS][bro] = NOT_PICKED;
             gWorld->lastTarget[bro] = NO_LAST_TARGET;
         }
+
         MEM_FILL(ALL_PIXELS(3), OBJ_TILES(BOX_TILE), 16 * TILE_SIZE_4BPP);
         gWorld->mode.phase = BATTLE_PHASE_TURNS;
         battle_raise_events(BATTLE_EVENT_BEGUN);
         gWorld->params->fadeColour = 0;
+
         task->fn = turn_end;
     }
 }
@@ -154,11 +168,14 @@ void turn_end(struct TaskNode *owner)
             part->body.onHit = NULL;
         }
     }
+
     release_added_tiles();
+
     if (gWorld->heroesLeft == 0 || gWorld->enemiesLeft == 0)
         next = battle_end_start;
     else
         next = turn_next_battler;
+
     owner->fn = next;
 }
 
@@ -168,7 +185,8 @@ void turn_end(struct TaskNode *owner)
 
 /* Picks who has the next turn: among the battlers that had none this round the fastest one, ties broken at
  * random. Gear can make a bro the first of all or put Luigi right before or after Mario. When everybody had a
- * turn, the next round starts. task->step tells turn_start what the bro's gear gives back (REGEN_HP, REGEN_BP). */
+ * turn, the next round starts. task->step tells turn_start what the bro's gear gives back (REGEN_HP,
+ * REGEN_BP). */
 void turn_next_battler(struct TaskNode *task)
 {
     struct ActorPart *target;
@@ -184,15 +202,20 @@ void turn_next_battler(struct TaskNode *task)
     bestScore = 0;
     ties = 0;
     luigiBlocked = 0;
+
     if (gWorld->ko.turnOrder != TURN_ORDER_BY_SPEED)
     {
         cand = gWorld->heroes[0];
         luigiBlocked = 0;
+
         /* A bug: the second condition is always true. Meant is that Mario can act. */
         if (cand->body.mode.side == SIDE_HERO && ~(cand->status & STATUS_NO_TURN) != 0 &&
             !gWorld->heroes[1]->attackFlags.hadTurn)
+        {
             luigiBlocked = 1;
+        }
     }
+
     for (i = 0; i < 8; i++)
     {
         cand = gWorld->slots[i];
@@ -202,19 +225,23 @@ void turn_next_battler(struct TaskNode *task)
             continue;
         if (cand->id == PART_ID_LUIGI && luigiBlocked && !gWorld->heroes[0]->attackFlags.hadTurn)
             continue;
+
         if (cand->gearEffect[WORN_PANTS] != GEAR_EFFECT_FIRST)
             score = cand->speed * cand->speedScale / 256;
         else
             score = S32_MAX;
+
         if (score != bestScore || rand_below(++ties, mt19937_next()) != 0)
         {
             if (score <= bestScore)
                 continue;
             ties = 1;
         }
+
         target = cand;
         bestScore = score;
     }
+
     if (target == NULL)
     {
         s32 j;
@@ -225,9 +252,11 @@ void turn_next_battler(struct TaskNode *task)
             if (cand->body.mode.side != SIDE_OUT)
                 cand->attackFlags.hadTurn = 0;
         }
+
         gWorld->round++;
         return;
     }
+
     if (luigiBlocked)
     {
         bro = gWorld->heroes[1];
@@ -246,6 +275,7 @@ void turn_next_battler(struct TaskNode *task)
             }
         }
     }
+
     if (target->gearEffect[WORN_PANTS] == GEAR_EFFECT_RANDOM_WEIGHT)
     {
         switch ((u32)rand_below(3, mt19937_next()))
@@ -260,14 +290,17 @@ void turn_next_battler(struct TaskNode *task)
             status_try_heavy(target, 200);
             break;
         }
+
         target->turns.weight = 0;
     }
+
     gWorld->active = target;
     target->attackFlags.hadTurn = 1;
     target->turnCount++;
     task->fn = turn_start;
     hp_panels_create();
     task->step = 0;
+
     if (target->id < 0)
     {
         dodge_signs_release();
@@ -289,10 +322,12 @@ void turn_start(struct TaskNode *owner)
     load_all_slot_effects();
     kind = owner->step;
     next = turn_poison_check;
+
     if (kind != 0)
         next = turn_regen_start;
     owner->fn = next;
     battler->turns.statusEnds = 0;
+
     if (battler->status & STATUS_DOWN)
     {
         if (--battler->turns.down == 0)
@@ -327,6 +362,7 @@ void turn_regen_start(struct TaskNode *owner)
         owner->fn = ko_put_down_start;
         return;
     }
+
     owner->x = 2;
     owner->y = 2;
     fn = turn_regen_load;
@@ -345,17 +381,21 @@ void turn_regen_apply(struct TaskNode *owner)
 
     if (gWorld->blockingTasks != 0)
         return;
+
     bro = gWorld->active;
     body = &bro->body;
+
     kind = owner->step;
     switch (kind)
     {
     case REGEN_HP:
         heal_popup_spawn(owner->x, TO_PIXELS(body->baseX), TO_PIXELS(body->baseY), part_height(bro), kind);
         break;
+
     case REGEN_BP:
         heal_popup_spawn(owner->y, TO_PIXELS(body->baseX), TO_PIXELS(body->baseY), part_height(bro), 1);
         break;
+
     case REGEN_HP | REGEN_BP:
         heal_popup_spawn(owner->x, TO_PIXELS(body->baseX) + 12, TO_PIXELS(body->baseY) + 4, part_height(bro),
                          1);
@@ -363,18 +403,21 @@ void turn_regen_apply(struct TaskNode *owner)
                          1);
         break;
     }
+
     if (owner->step & REGEN_HP)
     {
         bro->hp += owner->x;
         if (bro->hp > bro->maxHp)
             bro->hp = bro->maxHp;
     }
+
     if (owner->step & REGEN_BP)
     {
         bro->bp += owner->y;
         if (bro->bp > bro->maxBp)
             bro->bp = bro->maxBp;
     }
+
     owner->fn = turn_regen_wait;
 }
 
@@ -391,7 +434,9 @@ void turn_poison_check(struct TaskNode *owner)
         owner->fn = ko_put_down_start;
         return;
     }
+
     load_all_slot_effects();
+
     if ((battler->status & STATUS_POISONED) != 0 && battler->turns.poison != 1u)
     {
         poison_hurt(&battler->body);
@@ -399,6 +444,7 @@ void turn_poison_check(struct TaskNode *owner)
         owner->fn = turn_poison_wait;
         return;
     }
+
     owner->fn = turn_count_statuses;
 }
 
@@ -409,17 +455,23 @@ void turn_count_statuses(struct TaskNode *owner)
     struct ActorPart *battler;
 
     battler = gWorld->active;
+
     if (gWorld->ko.state != KO_DOWN || gWorld->brosFlags.carrying ||
         ((gWorld->heroes[0]->status | gWorld->heroes[1]->status) & STATUS_NO_TURN))
+    {
         owner->fn = turn_act;
+    }
     else
+    {
         owner->fn = ko_react_start;
+    }
 
     if (battler->turns.sealed != 0u)
     {
         if (--battler->turns.sealed == 0)
             battler->status &= ~STATUS_SEALED;
     }
+
     if (battler->status & STATUS_POW)
     {
         if (--battler->turns.pow == 0)
@@ -428,6 +480,7 @@ void turn_count_statuses(struct TaskNode *owner)
             battler->powScale = FIXED(1);
         }
     }
+
     if (battler->status & STATUS_DEF)
     {
         if (--battler->turns.def == 0)
@@ -436,6 +489,7 @@ void turn_count_statuses(struct TaskNode *owner)
             battler->defScale = FIXED(1);
         }
     }
+
     if (battler->status & STATUS_SPEED)
     {
         if (--battler->turns.speed == 0)
@@ -444,6 +498,7 @@ void turn_count_statuses(struct TaskNode *owner)
             battler->speedScale = FIXED(1);
         }
     }
+
     if (battler->status & STATUS_POISON_SHORT)
     {
         if (--battler->turns.poison == 0)
@@ -458,9 +513,11 @@ void turn_count_statuses(struct TaskNode *owner)
             {
                 battler->turns.statusEnds = 1;
             }
+
             status_end_poison(battler);
         }
     }
+
     if (battler->turns.weight != 0u)
     {
         if (--battler->turns.weight == 0)
@@ -469,6 +526,7 @@ void turn_count_statuses(struct TaskNode *owner)
             status_end_weight(battler);
         }
     }
+
     if (battler->status & STATUS_NO_TURN)
         owner->fn = turn_next_battler;
 }
@@ -484,6 +542,7 @@ void turn_act(struct TaskNode *owner)
     battler = gWorld->active;
     if (((u8)is_unpacking()) != 0)
         return;
+
     if (battler->body.mode.side == SIDE_ENEMY)
     {
         if (battler->turnScript != 0)
@@ -494,14 +553,18 @@ void turn_act(struct TaskNode *owner)
                 bro1->body.attack = NULL;
             if (bro2 != NULL && bro2->body.mode.side == SIDE_HERO)
                 bro2->body.attack = NULL;
+
             gWorld->ko.acted = 0;
             load_attack_nop();
+
             /* the saved state, run by turn_wait_status_end and the like */
             gWorkBuf->savedState = turn_start_enemy_script;
             owner->fn = turn_start_enemy_script;
+
             /* enemy_front_sprite has to look again */
             for (i = 0; i < 8; i++)
                 gWorld->slots[i]->turns.frontCached = 0;
+
             gWorld->ko.marksHeld = 1;
         }
         else
@@ -516,6 +579,10 @@ void turn_act(struct TaskNode *owner)
     }
 }
 
+/* ==========================================================================
+ * A bro who is down
+ * ========================================================================== */
+
 /* The first turn after a bro went down: the other one reacts to it before he does anything else. */
 void ko_react_start(struct TaskNode *owner)
 {
@@ -523,6 +590,7 @@ void ko_react_start(struct TaskNode *owner)
         return;
     if (gWorld->displayFlags.heroJumps)
         return;
+
     play_sound(gWorld->ko.hero ? SE_MARIO_MISSES_LUIGI : SE_LUIGI_MISSES_MARIO, -1);
     PLAY_SPRITE(&gWorld->heroes[1 ^ gWorld->ko.hero]->body, KO_SHOCKED,
                 gWorld->ko.hero ? SPRITE_MARIO_KO : SPRITE_LUIGI_KO);
@@ -541,7 +609,9 @@ void ko_pick_up_start(struct TaskNode *owner)
 
     if (gWorld->displayFlags.heroJumps)
         return;
+
     dodge_signs_release();
+
     if (gWorld->ko.hero)
     {
         body = &gWorld->heroes[0]->body;
@@ -556,6 +626,7 @@ void ko_pick_up_start(struct TaskNode *owner)
         dest_y = BRO_PLACE_Y(true);
         images = SPRITE_LUIGI_KO;
     }
+
     PLAY_SPRITE(body, KO_HURRY_OVER, images);
     path_set_end(body, dest_x, dest_y, 0, FIXED(1));
     path_set_jump(body, PIXELS(4), 32);
@@ -575,8 +646,10 @@ void ko_pick_up_end(struct TaskNode *obj)
     carrier = &carrierPart->body;
     carriedPart = gWorld->heroes[gWorld->ko.hero];
     carried = &carriedPart->body;
+
     if (carrier->sprite->frame != 0)
         carrierPart->body.drawDepth = carriedPart->body.drawDepth + 1;
+
     if (carrier->sprite->flags.animDone)
     {
         gWorld->brosFlags.carrying = 1;
@@ -585,6 +658,7 @@ void ko_pick_up_end(struct TaskNode *obj)
         carrier->part->homeX = carrier->posX;
         carrier->part->homeY = carrier->posY;
         carrier->part->homeZ = carrier->posZ;
+
         obj->fn = obj->obj;
     }
 }
@@ -605,6 +679,7 @@ void ko_put_down_start(struct TaskNode *owner)
     carried->sprite->flags.mode = ANIM_HOLD_LAST;
     carrierSprite->flags.mode = ANIM_HOLD_LAST;
     carried->posX -= PIXELS(22);
+
     owner->fn = ko_put_down_jump;
 }
 
@@ -642,6 +717,10 @@ void ko_put_down_land(struct TaskNode *obj)
     }
 }
 
+/* ==========================================================================
+ * Choosing commands and targets
+ * ========================================================================== */
+
 extern struct BrosAttack gMarioBrosAttacks[];
 extern struct BrosAttack gLuigiBrosAttacks[];
 
@@ -655,6 +734,7 @@ extern struct BrosAttack gLuigiBrosAttacks[];
                 tooDear++;                         \
             gWorld->brosAttacks[listed++] = i;     \
         }                                          \
+                                                   \
         bit <<= 1;                                 \
     }
 
@@ -679,11 +759,13 @@ void turn_build_commands(struct TaskNode *obj)
         obj->timer--;
         return;
     }
+
     cur = gWorld->active;
     hasMario = 0;
     hasLuigi = 0;
     side = ~cur->id;
     cur->body.target = NULL;
+
     for (i = 0; i < 8; i++)
     {
         other = gWorld->slots[i];
@@ -696,37 +778,49 @@ void turn_build_commands(struct TaskNode *obj)
                 hasMario = 1;
         }
     }
+
     gWorld->ko.marksHeld = 0;
     i = 0;
     gWorld->commands[i++] = COMMAND_SOLO;
+
     if (gWorld->heroes[0] != NULL && gWorld->heroes[1] != NULL && GAME_FLAG(FLAG_BROS_ATTACKS))
         gWorld->commands[i++] = COMMAND_BROS;
     if (GAME_FLAG(FLAG_FLEE))
         gWorld->commands[i++] = COMMAND_FLEE;
     if (GAME_FLAG(FLAG_ITEMS))
         gWorld->commands[i++] = COMMAND_ITEM;
+
     gWorld->commandCount = i;
     i = 0;
     gWorld->soloAttacks[i++] = SOLO_JUMP;
+
     if (GAME_FLAG(FLAG_HAMMERS))
         gWorld->soloAttacks[i++] = SOLO_HAMMER;
+
     if (side == 0)
     {
         if (GAME_FLAG(FLAG_FIREBRAND))
             gWorld->soloAttacks[i++] = SOLO_HAND;
     }
     else if (GAME_FLAG(FLAG_THUNDERHAND))
+    {
         gWorld->soloAttacks[i++] = SOLO_HAND;
+    }
+
     gWorld->soloCount = i;
     stats = &gParty->bros[side];
     rows = gMarioBrosAttacks;
+
     if (side != 0)
         rows = gLuigiBrosAttacks;
+
     tooDear = 0;
     listed = 0;
+
     if (hasMario && hasLuigi)
     {
         bit = 1;
+
         if (side == 0)
         {
             i = 0;
@@ -746,6 +840,7 @@ void turn_build_commands(struct TaskNode *obj)
             LIST_BROS_ATTACKS(stats->brosHand, 9);
         }
     }
+
     gWorld->brosCount = (listed > tooDear) ? listed : 0;
     obj->fn = turn_bros_step_forward;
     battle_raise_events_and_pause(BATTLE_EVENT_BRO_TURN);
@@ -766,7 +861,9 @@ void turn_bros_step_forward(struct TaskNode *owner)
             continue;
         if (bro->status & STATUS_NO_TURN)
             continue;
+
         bro->body.dhStep = 0;
+
         if (i == 1)
         {
             if (gWorld->active == bro)
@@ -785,15 +882,18 @@ void turn_bros_step_forward(struct TaskNode *owner)
         {
             slot_set_target(bro->slot, TO_PIXELS(bro->homeX) + 11, TO_PIXELS(bro->body.baseY), 0, 1);
         }
+
         slot_set_move_time(bro->slot, 4);
         slot_start_motion(bro->slot, 0);
         if (bro->id == PART_ID_MARIO)
             PLAY_SPRITE(&bro->body, ONLY_ACTION, SPRITE_MARIO_WALK);
         else
             PLAY_SPRITE(&bro->body, ONLY_ACTION, SPRITE_LUIGI_WALK);
+
         if (bro->body.targetX < bro->body.baseX)
             bro->body.sprite->oam.flipX = 1;
     }
+
     owner->fn = turn_bros_stand;
 }
 
@@ -806,6 +906,7 @@ void turn_bros_stand(struct TaskNode *owner)
         return;
     if (gWorld->heroes[1] != NULL && gWorld->heroes[1]->body.flags.taskMoves)
         return;
+
     for (i = 0; i < 2; i++)
     {
         bro = gWorld->heroes[i];
@@ -815,9 +916,11 @@ void turn_bros_stand(struct TaskNode *owner)
                 PLAY_SPRITE(&bro->body, HERO_CHOOSE, OWN_SPRITE);
             else
                 PLAY_SPRITE(&bro->body, REST_ACTION, OWN_SPRITE);
+
             bro->body.sprite->oam.flipX = 0;
         }
     }
+
     MEM_COPY(battle_picture_palette(15), OBJ_PALETTE(14), PALETTE_SIZE);
     gSys.objPalDirty |= 1 << 14;
     hint_window_open_sliding();
@@ -834,11 +937,13 @@ void turn_show_commands(struct TaskNode *owner)
     cursor_point_at_active(CURSOR_ON_ACTIVE);
     hero = ~gWorld->active->id;
     gWorld->commandCursor = CURSOR_AWAY;
+
     {
         s32 i;
 
         pick = gWorld->lastPick[LIST_SOLO][hero];
         gWorld->soloCursor = CURSOR_AWAY;
+
         if (pick != NOT_PICKED)
         {
             for (i = 0; i < gWorld->soloCount; i++)
@@ -851,11 +956,13 @@ void turn_show_commands(struct TaskNode *owner)
             }
         }
     }
+
     {
         s32 i;
 
         pick = gWorld->lastPick[LIST_BROS][hero];
         gWorld->brosCursor = CURSOR_AWAY;
+
         if (pick != NOT_PICKED)
         {
             for (i = 0; i < gWorld->brosCount; i++)
@@ -868,12 +975,15 @@ void turn_show_commands(struct TaskNode *owner)
             }
         }
     }
+
     gWorld->brosLevels = gParty->bros[hero].brosLevels;
+
     {
         s32 i;
 
         pick = gWorld->lastPick[LIST_ITEMS][hero];
         gWorld->itemCursor = CURSOR_AWAY;
+
         if (pick != NOT_PICKED)
         {
             s32 sel;
@@ -892,6 +1002,7 @@ void turn_show_commands(struct TaskNode *owner)
             row = gWorld->savedRow[hero][LIST_ITEMS];
             if (sel - row < 0)
                 sel += gWorld->itemCount;
+
             if (gWorld->itemCount > 5)
             {
                 sel -= row;
@@ -901,11 +1012,13 @@ void turn_show_commands(struct TaskNode *owner)
                 row = sel;
                 sel = 0;
             }
+
             gWorld->savedScroll[hero][LIST_ITEMS] = sel;
             gWorld->savedRow[hero][LIST_ITEMS] = row;
             gWorld->item = NOT_PICKED;
         }
     }
+
     for (k = 0; k < 3; k++)
     {
         gWorld->listScroll[k] = gWorld->savedScroll[hero][k];
@@ -919,6 +1032,7 @@ void turn_show_commands(struct TaskNode *owner)
     command_ring_show(gWorld->commandCount, gWorld->commands, 0);
     gWorld->hintMode = HINT_COMMANDS;
     gWorld->active->body.touchFlags.inList = 0;
+
     owner->fn = turn_choose_command;
 }
 
@@ -965,12 +1079,14 @@ static inline void bro_stand(struct Actor *bro)
             play_sound(SE_MENU_MOVE, -1); \
         cursor--;                         \
     }                                     \
+                                          \
     if (gSys.keys[1].fired & DPAD_DOWN)   \
     {                                     \
         if ((last) != 0)                  \
             play_sound(SE_MENU_MOVE, -1); \
         cursor++;                         \
     }                                     \
+                                          \
     if (cursor < 0)                       \
         cursor = last;                    \
     if (cursor > (last))                  \
@@ -995,11 +1111,16 @@ static inline struct ActorPart *first_target(void)
             target = enemy;
             break;
         }
+
         if (target != NULL && TO_PIXELS(enemy->body.baseX) + enemy->setup->ofsX >=
                                   TO_PIXELS(target->body.baseX) + target->setup->ofsX)
+        {
             continue;
+        }
+
         target = enemy;
     }
+
     return target;
 }
 
@@ -1014,14 +1135,17 @@ void turn_choose_command(struct TaskNode *owner)
     cursor = command_ring_move_cursor(gWorld->commandCursor, gWorld->commandCount);
     gWorld->command = gWorld->commands[cursor];
     command = gWorld->command;
+
     if (cursor != gWorld->commandCursor)
     {
         gWorld->commandCursor = cursor;
         info_line_show(gCommandNames[gSys.lang][command]);
         gWorld->brosAttackRows = NULL;
     }
+
     if (command_block_check_hit(cursor) == 0)
         return;
+
     switch (command)
     {
     case COMMAND_SOLO:
@@ -1039,6 +1163,7 @@ void turn_choose_command(struct TaskNode *owner)
             turn_aim_solo_attack();
         }
         break;
+
     case COMMAND_BROS:
         gWorld->active->body.touchFlags.inList = 1;
         hint_window_set_mode(HINT_BROS_LIST);
@@ -1046,8 +1171,10 @@ void turn_choose_command(struct TaskNode *owner)
         gWorld->brosAttackRows =
             (gWorld->active == gWorld->slots[SLOT_MARIO]) ? gMarioBrosAttacks : gLuigiBrosAttacks;
         bros_level_icon_load();
+
         owner->fn = turn_choose_bros_attack;
         break;
+
     case COMMAND_ITEM:
         gWorld->active->body.touchFlags.inList = 1;
         gWorld->itemCursor |= CURSOR_AWAY;
@@ -1056,6 +1183,7 @@ void turn_choose_command(struct TaskNode *owner)
         list_window_show(LIST_ITEMS);
         hp_panel_load_tiles();
         break;
+
     case COMMAND_FLEE:
         command_ring_close(gWorld->commandRing);
         cursor_release();
@@ -1063,9 +1191,11 @@ void turn_choose_command(struct TaskNode *owner)
         owner->obj = battle_end_start;
         info_line_release();
         return;
+
     default:
         return;
     }
+
     command_block_hop();
 }
 
@@ -1083,16 +1213,19 @@ void turn_aim_solo_attack(void)
         gWorld->target = &target->body;
         hero->body.target = &target->body;
         info_line_show_centered(*target->template->names[gSys.lang]);
+
         command_block_take_out();
         command_ring_show(1, NULL, 0);
         list_window_close();
         cursor_point_at_part(target, CURSOR_ON_ENEMY);
         hint_window_set_mode(HINT_SOLO_TARGET);
         hero->attackFlags.attack = gWorld->soloAttack & PICKED_ROW;
+
         if (hero == gWorld->slots[SLOT_MARIO])
             attack = &gMarioSoloAttacks[hero->attackFlags.attack];
         else
             attack = &gLuigiSoloAttacks[hero->attackFlags.attack];
+
         hero->body.attack = attack;
         gWorld->targetMode = SIDE_ENEMY;
         play_sound(SE_MENU_PICK, -1);
@@ -1111,8 +1244,10 @@ void turn_choose_solo_attack(struct TaskNode *owner)
 
     if (!gWorld->hitFlags.blocksKeys && (gSys.keys[0].pressed & (R_BUTTON | L_BUTTON)))
         play_sound(SE_KEY_BLOCKED, -1);
+
     active = gWorld->active;
     bros_jump_by_buttons();
+
     cursor = command_ring_move_cursor(gWorld->commandCursor, gWorld->commandCount);
     if (cursor != (gWorld->commandCursor & CURSOR_ENTRY))
     {
@@ -1123,11 +1258,13 @@ void turn_choose_solo_attack(struct TaskNode *owner)
         active->body.touchFlags.inList = 0;
         body->target = NULL;
         list_window_close();
+
         cursor_point_at_active(CURSOR_ON_ACTIVE);
         gWorld->soloAttack = NOT_PICKED;
         gWorld->soloCursor |= CURSOR_AWAY;
         gWorld->commandCursor = cursor | CURSOR_AWAY;
         hint_window_set_mode(HINT_COMMANDS);
+
         owner->fn = turn_choose_command;
     }
     else
@@ -1136,12 +1273,14 @@ void turn_choose_solo_attack(struct TaskNode *owner)
         last = gWorld->soloCount - 1;
         LIST_MOVE_CURSOR(cursor, last);
         gWorld->soloAttack = gWorld->soloAttacks[cursor];
+
         if (cursor != gWorld->soloCursor)
         {
             gWorld->soloCursor = cursor;
             cursor_place_in_list(cursor, LIST_SOLO, CAN_USE(gWorld->active, gWorld->soloAttack), 0);
             sprite_set_priorities(gWorld->cursor->sprite, 0);
         }
+
         if (command_block_check_hit(gWorld->commandCursor & CURSOR_ENTRY) > 0)
         {
             if (CAN_USE(gWorld->active, gWorld->soloAttack))
@@ -1169,6 +1308,7 @@ void turn_choose_bros_attack(struct TaskNode *owner)
 
     active = gWorld->active;
     bros_jump_by_buttons();
+
     cursor = command_ring_move_cursor(gWorld->commandCursor, gWorld->commandCount);
     if (cursor != (gWorld->commandCursor & CURSOR_ENTRY))
     {
@@ -1183,12 +1323,14 @@ void turn_choose_bros_attack(struct TaskNode *owner)
         gWorld->brosCursor |= CURSOR_AWAY;
         gWorld->commandCursor = cursor | CURSOR_AWAY;
         hint_window_set_mode(HINT_COMMANDS);
+
         owner->fn = turn_choose_command;
         return;
     }
 
     cursor = gWorld->brosCursor & CURSOR_ENTRY;
     last = gWorld->brosCount - 1;
+
     if (gSys.keys[1].fired & DPAD_UP)
     {
         if (last != 0)
@@ -1201,6 +1343,7 @@ void turn_choose_bros_attack(struct TaskNode *owner)
             play_sound(SE_MENU_MOVE, -1);
         cursor++;
     }
+
     if (cursor < 0)
         cursor = last;
     if (cursor > last)
@@ -1209,6 +1352,7 @@ void turn_choose_bros_attack(struct TaskNode *owner)
     sel = gWorld->brosAttack & PICKED_ROW;
     level = (gWorld->brosLevels >> (sel * 2)) & 3;
     oldLevel = level;
+
     if (gSys.keys[1].pressed & R_BUTTON)
     {
         play_sound(SE_MENU_MOVE, -1);
@@ -1219,12 +1363,15 @@ void turn_choose_bros_attack(struct TaskNode *owner)
         play_sound(SE_MENU_MOVE, -1);
         level--;
     }
+
     if (level < 0)
         level = 2;
     if (level > 2)
         level = 0;
+
     row = gWorld->brosAttackRows + sel;
     gWorld->active->body.attack = &row->attack;
+
     if (cursor != gWorld->brosCursor)
     {
         gWorld->brosCursor = cursor;
@@ -1232,6 +1379,7 @@ void turn_choose_bros_attack(struct TaskNode *owner)
         hero = &gParty->bros[~active->id];
         kind = sel > 2 ? (sel <= 5 ? SOLO_HAMMER : SOLO_HAND) : SOLO_JUMP;
         cursorAnim = 0;
+
         switch (kind)
         {
         case SOLO_JUMP:
@@ -1247,8 +1395,10 @@ void turn_choose_bros_attack(struct TaskNode *owner)
                 cursorAnim = CURSOR_ADVANCED - CURSOR_LIST;
             break;
         }
+
         if (cursorAnim != 0)
             cursorAnim = advanced_cursor(cursorAnim);
+
         cursor_place_in_list(cursor, LIST_BROS, CAN_USE(gWorld->active, kind), cursorAnim);
         sprite_set_priorities(gWorld->cursor->sprite, 0);
         info_line_show((void *)row->text[gSys.lang][1]);
@@ -1261,6 +1411,7 @@ void turn_choose_bros_attack(struct TaskNode *owner)
         list_window_show(LIST_BROS);
         bros_level_icon_show((u16)level);
     }
+
     bros_level_icon_step(level);
     if (command_block_check_hit(gWorld->commandCursor & CURSOR_ENTRY) <= 0)
         return;
@@ -1287,12 +1438,15 @@ void turn_choose_bros_attack(struct TaskNode *owner)
                 hint_window_set_mode(HINT_BROS_TARGET);
                 active->attackFlags.attack = HERO_ATTACK_BROS(sel);
                 gWorld->targetMode = SIDE_ENEMY;
+
                 owner->fn = target_marks_show;
             }
+
             play_sound(SE_MENU_PICK, -1);
             return;
         }
     }
+
     play_sound(SE_MENU_REFUSE, -1);
 }
 
@@ -1323,8 +1477,10 @@ void turn_choose_item(struct TaskNode *owner)
 
     if (!gWorld->hitFlags.blocksKeys && (gSys.keys[0].pressed & (R_BUTTON | L_BUTTON)))
         play_sound(SE_KEY_BLOCKED, -1);
+
     active = gWorld->active;
     bros_jump_by_buttons();
+
     cursor = command_ring_move_cursor(gWorld->commandCursor, gWorld->commandCount);
     if (cursor != (gWorld->commandCursor & CURSOR_ENTRY))
     {
@@ -1335,8 +1491,10 @@ void turn_choose_item(struct TaskNode *owner)
         body->target = NULL;
         list_window_close();
         cursor_point_at_active(CURSOR_ON_ACTIVE);
+
         for (j = 0; j < 2; j++)
             hp_panel_set_mode(j, HP_PANEL_HP_AND_BP);
+
         gWorld->item = NOT_PICKED;
         gWorld->commandCursor = cursor | CURSOR_AWAY;
         hint_window_set_mode(HINT_COMMANDS);
@@ -1350,6 +1508,7 @@ void turn_choose_item(struct TaskNode *owner)
     gWorld->item = gWorld->items[cursor];
     item = gWorld->item;
     gWorld->usedItem = &gItemTable[item];
+
     if (!(u8)is_unpacking())
     {
         switch (gWorld->usedItem->kind)
@@ -1358,16 +1517,19 @@ void turn_choose_item(struct TaskNode *owner)
             hp_panel_set_mode(0, HP_PANEL_HP);
             hp_panel_set_mode(1, HP_PANEL_HP);
             break;
+
         case ITEM_KIND_HEAL_BP:
             hp_panel_set_mode(0, HP_PANEL_BP);
             hp_panel_set_mode(1, HP_PANEL_BP);
             break;
+
         default:
             hp_panel_set_mode(0, HP_PANEL_HP_AND_BP);
             hp_panel_set_mode(1, HP_PANEL_HP_AND_BP);
             break;
         }
     }
+
     if (cursor != gWorld->itemCursor)
     {
         gWorld->itemCursor = cursor;
@@ -1375,6 +1537,7 @@ void turn_choose_item(struct TaskNode *owner)
         sprite_set_priorities(gWorld->cursor->sprite, 0);
         info_line_show(gItemTable[item].names[gSys.lang][1]);
     }
+
     blockHit = command_block_check_hit(gWorld->commandCursor & CURSOR_ENTRY);
     if (gParty->items[item] == 0 || blockHit <= 0)
         return;
@@ -1387,9 +1550,11 @@ void turn_choose_item(struct TaskNode *owner)
             continue;
         CHECK_ITEM_USEFUL(gItemTable[item].kind, fig, canUse);
     }
+
     if (canUse)
     {
         play_sound(SE_MENU_PICK, -1);
+
         switch (gWorld->usedItem->kind)
         {
         case ITEM_KIND_HEAL_HP:
@@ -1405,17 +1570,21 @@ void turn_choose_item(struct TaskNode *owner)
                     target = active;
                 else
                     target = fig;
+
                 gWorld->targetMode = SIDE_HERO;
             }
+
             active->body.target = &target->body;
             owner->fn = target_marks_show;
             break;
+
         case ITEM_KIND_REVIVE:
             target = other_hero(active);
             active->body.target = &target->body;
             gWorld->targetMode = SIDE_OUT;
             owner->fn = target_marks_show;
             break;
+
         case ITEM_KIND_HEAL_BP:
         {
             struct ActorPart *cand = other_hero(active);
@@ -1424,31 +1593,40 @@ void turn_choose_item(struct TaskNode *owner)
                 target = active;
             else
                 target = cand;
+
             active->body.target = &target->body;
             gWorld->targetMode = SIDE_HERO;
             owner->fn = target_marks_show;
             break;
         }
+
         case ITEM_KIND_HEAL_HP_BP:
         {
             struct ActorPart *cand = other_hero(active);
 
             if (active->hp < active->maxHp || active->bp < active->maxBp || cand == NULL ||
                 cand->body.mode.side == SIDE_OUT)
+            {
                 target = active;
+            }
             else
+            {
                 target = cand;
+            }
+
             gWorld->targetMode = SIDE_HERO;
             active->body.target = &target->body;
             owner->fn = target_marks_show;
             break;
         }
+
         case ITEM_KIND_CURE:
             fig = other_hero(active);
             if ((active->status & STATUS_CURABLE) || fig == NULL || fig->body.mode.side == SIDE_OUT)
                 target = active;
             else
                 target = fig;
+
             switch (active->gearEffect[WORN_PANTS])
             {
             case GEAR_EFFECT_LIGHT:
@@ -1464,18 +1642,22 @@ void turn_choose_item(struct TaskNode *owner)
                     target = active;
                 break;
             }
+
             gWorld->targetMode = SIDE_HERO;
             active->body.target = &target->body;
             owner->fn = target_marks_show;
             break;
+
         case ITEM_KIND_BATTLE_POW:
         case ITEM_KIND_BATTLE_DEF:
             other_hero(active);
             target = active;
             active->body.target = &active->body;
             gWorld->targetMode = SIDE_HERO;
+
             owner->fn = target_marks_show;
             break;
+
         default:
             play_sound(SE_MENU_REFUSE, -1);
             return;
@@ -1484,6 +1666,7 @@ void turn_choose_item(struct TaskNode *owner)
         command_block_take_out();
         command_ring_show(1, NULL, 0);
         list_window_close();
+
         if (target != NULL)
         {
             if (gWorld->targetMode & TARGET_BOTH)
@@ -1492,11 +1675,13 @@ void turn_choose_item(struct TaskNode *owner)
                 info_line_show_centered(gBroNames[gSys.lang][~target->id]);
             else
                 info_line_show_centered(*target->template->names[gSys.lang]);
+
             if (target->body.mode.side == SIDE_HERO)
                 cursor_point_at_part(target, CURSOR_ON_BRO);
             else
                 cursor_point_at_part(target, CURSOR_ON_ENEMY);
         }
+
         hint_window_set_mode(HINT_ITEM_TARGET);
         active->attackFlags.attack = HERO_ATTACK_ITEM;
     }
@@ -1525,13 +1710,16 @@ void target_marks_place(void)
         m->z = active->homeZ + PIXELS(48);
         m->flags.flip = 1;
         m = m->next;
+
         if (gWorld->targetMode & TARGET_BOTH)
         {
             for (; m != NULL; m = m->next)
                 m->x = MARK_NOWHERE;
+
             return;
         }
     }
+
     mode = gWorld->targetMode;
     if (mode != SIDE_OUT)
     {
@@ -1559,8 +1747,10 @@ void target_marks_place(void)
                     m->z = PIXELS(8);
                     m->flags.flip = 1;
                 }
+
                 m = m->next;
             }
+
             figSlot++;
         }
     }
@@ -1570,6 +1760,7 @@ void target_marks_place(void)
 
         if (m == NULL)
             return;
+
         figp = &gWorld->slots[SLOT_MARIO];
         if (actor_side(&(*figp)->body) != SIDE_OUT || (*figp)->attackFlags.untargetable)
             figp = &gWorld->slots[SLOT_LUIGI];
@@ -1579,6 +1770,7 @@ void target_marks_place(void)
         m->flags.flip = 1;
         m = m->next;
     }
+
     for (; m != NULL; m = m->next)
         m->x = MARK_NOWHERE;
 }
@@ -1599,16 +1791,19 @@ void target_marks_show(struct TaskNode *owner)
 
     if (gWorld->cursor->motionLeft != 0)
         return;
+
     figSlot = gWorld->slots;
     gWorld->targetMarks = draw_node_take();
     gWorld->targetMarks->sprite = sprite_create(SPRITE_BATTLE_ICONS, ICON_TARGET_MARK, 1, 1);
     sprite_show(gWorld->targetMarks->sprite);
+
     mode = gWorld->targetMode;
     if (mode != SIDE_OUT)
     {
         /* a node for each targetable figure on that side */
         side = mode & TARGET_SIDE;
         gWorld->targetMarks->chain = NULL;
+
         for (i = 0; i < 8; i++)
         {
             fig = *figSlot;
@@ -1618,6 +1813,7 @@ void target_marks_show(struct TaskNode *owner)
                 node->next = gWorld->targetMarks->chain;
                 gWorld->targetMarks->chain = node;
             }
+
             figSlot++;
         }
     }
@@ -1627,10 +1823,12 @@ void target_marks_show(struct TaskNode *owner)
         node->next = NULL;
         gWorld->targetMarks->chain = node;
     }
+
     target_marks_place();
     panel = gWorld->commandRing;
     panel->index = 0;
     panel->hopSpeed = 0;
+
     if (gWorld->targetMode & TARGET_BOTH)
     {
         cand = other_active_hero(gWorld->active);
@@ -1644,6 +1842,7 @@ void target_marks_show(struct TaskNode *owner)
             sprite->frameTime = gWorld->cursor->sprite->frameTime + 1;
             gWorld->nameSign = sprite;
         }
+
         owner->fn = turn_choose_both_bros;
     }
     else
@@ -1718,15 +1917,19 @@ void turn_choose_target(struct TaskNode *owner)
             {
                 info_line_show_centered((void *)*target->part->template->names[gSys.lang]);
             }
+
             if (target->mode.side == SIDE_HERO)
                 cursor_point_at_part(target->part, CURSOR_ON_BRO);
             else
                 cursor_point_at_part(target->part, CURSOR_ON_ENEMY);
+
             gWorld->active->body.touchFlags.inList = 1;
         }
+
         target_marks_place();
         play_sound(SE_MENU_MOVE, -1);
     }
+
     if (target == NULL)
         bro_get_ready(&fig->body);
     else
@@ -1735,6 +1938,7 @@ void turn_choose_target(struct TaskNode *owner)
     if (gWorld->status.confirm && target != NULL)
     {
         idx = ~gWorld->active->id;
+
         switch (gWorld->command)
         {
         case COMMAND_SOLO:
@@ -1742,6 +1946,7 @@ void turn_choose_target(struct TaskNode *owner)
             gWorld->savedScroll[idx][LIST_SOLO] = gWorld->listScroll[LIST_SOLO];
             gWorld->savedRow[idx][LIST_SOLO] = gWorld->listRow[LIST_SOLO];
             break;
+
         case COMMAND_BROS:
         {
             u32 sel = gWorld->brosAttack;
@@ -1752,6 +1957,7 @@ void turn_choose_target(struct TaskNode *owner)
                 (gParty->bros[idx].brosLevels & ~mask) | (gWorld->brosLevels & mask);
             gWorld->savedScroll[idx][LIST_BROS] = gWorld->listScroll[LIST_BROS];
             gWorld->savedRow[idx][LIST_BROS] = gWorld->listRow[LIST_BROS];
+
             switch (gWorld->turnFlags.brosLevel)
             {
             case 0:
@@ -1760,12 +1966,14 @@ void turn_choose_target(struct TaskNode *owner)
                 gWorld->brosFlags.showButtons = 1;
                 gWorld->brosFlags.unused5 = 1;
                 break;
+
             case 1:
                 gWorld->brosFlags.dims = 0;
                 gWorld->brosFlags.slowPress = 0;
                 gWorld->brosFlags.showButtons = 1;
                 gWorld->brosFlags.unused5 = 1;
                 break;
+
             case 2:
                 gWorld->brosFlags.dims = 0;
                 gWorld->brosFlags.slowPress = 0;
@@ -1775,6 +1983,7 @@ void turn_choose_target(struct TaskNode *owner)
             }
             break;
         }
+
         case COMMAND_ITEM:
         {
             struct ActorPart *f = target->part;
@@ -1786,18 +1995,22 @@ void turn_choose_target(struct TaskNode *owner)
                 if (f->hp < f->maxHp)
                     ok = 1;
                 break;
+
             case ITEM_KIND_REVIVE:
                 if (target->mode.side == SIDE_OUT)
                     ok = 1;
                 break;
+
             case ITEM_KIND_HEAL_BP:
                 if (f->bp < f->maxBp)
                     ok = 1;
                 break;
+
             case ITEM_KIND_HEAL_HP_BP:
                 if (f->hp < f->maxHp || f->bp < f->maxBp)
                     ok = 1;
                 break;
+
             case ITEM_KIND_CURE:
                 switch (f->gearEffect[WORN_PANTS])
                 {
@@ -1814,27 +2027,33 @@ void turn_choose_target(struct TaskNode *owner)
                         ok = 1;
                     break;
                 }
+
                 if (f->status & STATUS_CURABLE)
                     ok = 1;
                 break;
+
             case ITEM_KIND_BATTLE_POW:
             case ITEM_KIND_BATTLE_DEF:
                 ok = 1;
                 break;
             }
+
             if (ok == 0)
             {
                 play_sound(SE_MENU_REFUSE, -1);
                 return;
             }
+
             gWorld->lastPick[LIST_ITEMS][idx] = gWorld->item;
             gWorld->savedScroll[idx][LIST_ITEMS] = gWorld->listScroll[LIST_ITEMS];
             gWorld->savedRow[idx][LIST_ITEMS] = gWorld->listRow[LIST_ITEMS];
             break;
         }
         }
+
         if (target->mode.side == SIDE_ENEMY)
             gWorld->lastTarget[idx] = target->part->slot;
+
         if (gWorld->command == COMMAND_ITEM)
         {
             LEAVE_TARGET_CHOICE(turn_load_item);
@@ -1844,6 +2063,7 @@ void turn_choose_target(struct TaskNode *owner)
             play_sound(SE_MENU_CONFIRM, -1);
             LEAVE_TARGET_CHOICE(turn_load_attack);
         }
+
         menu_close();
         return;
     }
@@ -1854,8 +2074,10 @@ void turn_choose_target(struct TaskNode *owner)
         return;
     if (i >= 0 && !(gSys.keys[1].pressed & (R_BUTTON | L_BUTTON)))
         return;
+
     actor = &fig->body;
     bro_choose_again(actor);
+
     switch (gWorld->command)
     {
     case COMMAND_SOLO:
@@ -1878,6 +2100,7 @@ void turn_choose_target(struct TaskNode *owner)
             GO_BACK_TO(turn_choose_command);
         }
         break;
+
     case COMMAND_BROS:
         gWorld->brosCursor |= CURSOR_AWAY;
         hint_window_set_mode(HINT_BROS_LIST);
@@ -1886,8 +2109,10 @@ void turn_choose_target(struct TaskNode *owner)
         command_ring_show(gWorld->commandCount, gWorld->commands, 0);
         bros_level_icon_load();
         gWorkBuf->savedState = turn_choose_bros_attack;
+
         owner->fn = target_marks_hide;
         break;
+
     case COMMAND_ITEM:
         gWorld->itemCursor |= CURSOR_AWAY;
         hint_window_set_mode(HINT_ITEM_LIST);
@@ -1895,6 +2120,7 @@ void turn_choose_target(struct TaskNode *owner)
         GO_BACK_TO(turn_choose_item);
         break;
     }
+
     if (gWorld->commandCursor & CURSOR_AWAY)
         info_line_open();
     play_sound(SE_MENU_BACK, -1);
@@ -1924,6 +2150,7 @@ void turn_choose_both_bros(struct TaskNode *owner)
             info_line_show_centered(gHeroMenuTextA[gSys.lang][0]);
             cursor_point_at_active(CURSOR_ON_ACTIVE);
             gWorld->active->body.touchFlags.inList = 0;
+
             if (gWorld->nameSign != NULL)
                 sprite_hide(gWorld->nameSign);
         }
@@ -1932,22 +2159,28 @@ void turn_choose_both_bros(struct TaskNode *owner)
             info_line_show_centered(gBroNames[gSys.lang][2]);
             cursor_point_at_part(target->part, CURSOR_ON_BRO);
             gWorld->active->body.touchFlags.inList = 1;
+
             if (gWorld->nameSign != NULL)
             {
                 sprite_show(gWorld->nameSign);
                 gWorld->nameSign->frame = 0;
+
                 /* the sign and the cursor play in step */
                 gWorld->nameSign->frameTime = gWorld->cursor->sprite->frameTime + 1;
             }
         }
+
         target_marks_place();
         play_sound(SE_MENU_MOVE, -1);
     }
+
     if (target == NULL)
         bro_get_ready(&bro->body);
     else
         bro_stand(&bro->body);
+
     broActor = &bro->body;
+
     if (gWorld->status.confirm && target != NULL)
     {
         /* confirmed: remember the chosen command for this bro */
@@ -1955,13 +2188,16 @@ void turn_choose_both_bros(struct TaskNode *owner)
         gWorld->lastPick[LIST_ITEMS][broIndex] = gWorld->item;
         gWorld->savedScroll[broIndex][LIST_ITEMS] = gWorld->listScroll[LIST_ITEMS];
         gWorld->savedRow[broIndex][LIST_ITEMS] = gWorld->listRow[LIST_ITEMS];
+
         if (gWorld->nameSign != NULL)
         {
             hidden_sprite_release(gWorld->nameSign);
             gWorld->nameSign = NULL;
         }
+
         bro1 = gWorld->heroes[0];
         bro2 = gWorld->heroes[1];
+
         /* only useful if a bro still standing is below max HP */
         if (!((bro1->body.mode.side == SIDE_HERO && bro1->hp < bro1->maxHp) ||
               (bro2 != NULL && bro2->body.mode.side == SIDE_HERO && bro2->hp < bro2->maxHp)))
@@ -1977,6 +2213,7 @@ void turn_choose_both_bros(struct TaskNode *owner)
     else
     {
         bros_jump_by_buttons();
+
         blockResult = command_block_check_hit(0);
         if (!gWorld->turnFlags.noCancel &&
             (blockResult < 0 || (gSys.keys[1].pressed & (R_BUTTON | L_BUTTON))))
@@ -1987,17 +2224,23 @@ void turn_choose_both_bros(struct TaskNode *owner)
                 hidden_sprite_release(gWorld->nameSign);
                 gWorld->nameSign = NULL;
             }
+
             bro_choose_again(broActor);
             gWorld->itemCursor |= CURSOR_AWAY;
             hint_window_set_mode(HINT_ITEM_LIST);
             list_window_show(LIST_ITEMS);
             GO_BACK_TO(turn_choose_item);
+
             if (gWorld->commandCursor & CURSOR_AWAY)
                 info_line_open();
             play_sound(SE_MENU_BACK, -1);
         }
     }
 }
+
+/* ==========================================================================
+ * Running the actions
+ * ========================================================================== */
 
 /* Runs one frame of all actors: shows the hits, moves them and runs their states. Returns the sides that are
  * still busy, one bit each (also in gWorld->busyKinds). */
@@ -2015,6 +2258,7 @@ u32 battle_actors_step(void)
             modes |= SIDE_BIT(obj->mode.side);
         }
     }
+
     for (obj = gWorld->layers; obj != NULL; obj = obj->next)
     {
         if (obj->state != 0)
@@ -2024,18 +2268,22 @@ u32 battle_actors_step(void)
                 if (obj->part != NULL && !obj->flags.taskMoves && obj->motionLeft != 0)
                     motion_step(obj);
                 obj->state(obj);
+
                 if (obj->state == 0)
                 {
                     /* the state ended: stop its motion */
                     if (obj->part->id < 0)
                         obj->sprite->animSpeed = ANIM_SPEED(1);
+
                     obj->flags.absTarget = 0;
                     obj->motionStart = 0;
                     obj->progress = 0;
                     obj->motionLeft = 0;
+
                     obj->targetX = 0;
                     obj->targetY = 0;
                     obj->targetZ = 0;
+
                     obj->u.dx = 0;
                     obj->dy = 0;
                     obj->dh = 0;
@@ -2050,11 +2298,13 @@ u32 battle_actors_step(void)
             motion_step(obj);
         }
     }
+
     for (obj = gWorld->layers; obj != NULL; obj = obj->next)
     {
         if (obj->state != 0)
             modes |= SIDE_BIT(obj->mode.side);
     }
+
     gWorld->busyKinds = modes;
     return modes;
 }
@@ -2074,21 +2324,25 @@ void turn_start_attack(struct TaskNode *owner)
         return;
     if (gWorld->displayFlags.heroJumps)
         return;
+
     curObj = gWorld->active;
     actor = &curObj->body;
     actor->attack->routine(actor);
     curObj->body.touchFlags.hitOnce = 0;
     curObj->body.touchFlags.skipHurt = 0;
+
     if (gWorld->command == COMMAND_BROS)
     {
         steps = ((gWorld->brosAttack & PICKED_ROW) / BROS_ROWS_PER_SOLO) + ATTACK_KIND_JUMP;
         gWorld->attackKinds = MARIO_ATTACKS(steps) | LUIGI_ATTACKS(steps);
         part = actor->part;
         bp = part->bp;
+
         if (gWorld->turnFlags.brosLevel <= 1)
             step = gWorld->brosAttackRows[gWorld->brosAttack].costEarly;
         else
             step = gWorld->brosAttackRows[gWorld->brosAttack].cost;
+
         part->bp = bp - step;
     }
     else
@@ -2097,6 +2351,7 @@ void turn_start_attack(struct TaskNode *owner)
         if (gWorld->active->id == PART_ID_LUIGI)
             gWorld->attackKinds <<= 2;
     }
+
     owner->fn = turn_run_action;
     battle_set_events(BATTLE_EVENT_ACTION);
 }
@@ -2136,6 +2391,7 @@ void turn_run_action(struct TaskNode *owner)
                     hero_dodge_by_jump(&hero->body);
                 }
                 break;
+
             case DODGE_HAMMER:
                 if (GAME_FLAG(FLAG_DODGE_WITH_HAMMERS) && !(hero->status & STATUS_NO_HAMMER))
                 {
@@ -2168,6 +2424,7 @@ void turn_run_action(struct TaskNode *owner)
                     hero_dodge_by_jump(&hero->body);
                 }
                 break;
+
             case DODGE_HAMMER:
                 if (GAME_FLAG(FLAG_DODGE_WITH_HAMMERS) && !(hero->status & STATUS_NO_HAMMER))
                 {
@@ -2180,6 +2437,7 @@ void turn_run_action(struct TaskNode *owner)
             }
         }
     }
+
     if (modes == 0)
     {
         gWorld->turnFlags.canDodge = 0;
@@ -2199,8 +2457,10 @@ void turn_drain_start(struct TaskNode *owner)
     owner->fn = turn_drain_start;
     if (!battle_is_idle())
         return;
+
     curObj = gWorld->active;
     owner->x = 0;
+
     switch (curObj->gearEffect[WORN_BADGE])
     {
     case GEAR_EFFECT_HEAL_JUMP:
@@ -2213,11 +2473,14 @@ void turn_drain_start(struct TaskNode *owner)
         owner->x = gWorld->drainDamage / 10;
         break;
     }
+
     if (owner->x <= 0)
         owner->x = 1;
+
     owner->step = REGEN_HP;
     gWorld->drainDamage = 0;
     gWorkBuf->savedState = turn_finish_action;
+
     if (owner->step != REGEN_HP)
     {
         index = 14;
@@ -2228,6 +2491,7 @@ void turn_drain_start(struct TaskNode *owner)
     {
         index = 0;
     }
+
     owner->index = index;
     owner->fn = turn_regen_effect;
     load_effect_sprites(gItemEffects[(u16)owner->index]);
@@ -2244,7 +2508,9 @@ void turn_finish_action(struct TaskNode *owner)
     owner->fn = turn_finish_action;
     if (!battle_is_idle())
         return;
+
     owner->fn = turn_check_sides;
+
     if (gWorld->active->id >= 0)
     {
         battle_clear_events(BATTLE_EVENT_ENEMY_ATTACK);
@@ -2255,9 +2521,13 @@ void turn_finish_action(struct TaskNode *owner)
         mario = gWorld->heroes[0];
         luigi = gWorld->heroes[1];
         pick = 0;
+
         if (mario->body.mode.side == SIDE_HERO && luigi->body.mode.side == SIDE_HERO &&
             !(mario->status & STATUS_NO_TURN) && !(luigi->status & STATUS_NO_TURN))
+        {
             pick = bros_move_count_perfect();
+        }
+
         if (pick != 0)
         {
             gWorld->soloCount = pick - 1;
@@ -2268,6 +2538,7 @@ void turn_finish_action(struct TaskNode *owner)
         {
             gWorld->displayFlags.perfect = 0;
         }
+
         battle_clear_events(BATTLE_EVENT_ACTION);
         battle_raise_events_and_pause(BATTLE_EVENT_BRO_ACTION_OVER);
     }
@@ -2276,6 +2547,7 @@ void turn_finish_action(struct TaskNode *owner)
         battle_clear_events(BATTLE_EVENT_ACTION);
         battle_raise_events_and_pause(BATTLE_EVENT_BRO_ACTION_OVER);
     }
+
     gWorld->brosFlags.showButtons = 0;
 }
 
@@ -2293,17 +2565,21 @@ void turn_check_sides(struct TaskNode *owner)
         owner->fn = battle_end_start;
         return;
     }
+
     owner->fn = turn_wait_enemy_script;
+
     for (i = 0; i < 8; i++)
     {
         obj = gWorld->slots[i];
         if (obj->body.mode.side != SIDE_OUT && obj->body.mode.side != SIDE_NONE && !obj->attackFlags.hadTurn)
             break;
     }
+
     if (i == 8)
     {
         /* the round is over */
         battle_raise_events_and_pause(BATTLE_EVENT_ROUND_OVER);
     }
+
     battle_raise_events_and_pause(BATTLE_EVENT_ENEMY_TURN_OVER);
 }

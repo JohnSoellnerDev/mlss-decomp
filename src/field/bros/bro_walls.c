@@ -38,13 +38,18 @@ extern const u8 gTileFacingDirDTable[];
 /* How high he is above what he stands on, `best`. A small step down keeps him on the ground. */
 #define PUT_ABOVE(best, tileBelow)                                                              \
     aboveFloor = height - best;                                                                 \
+                                                                                                \
     if (obj->followsFloor)                                                                      \
         maxStep = obj->moveSpeed + ONE_PIXEL;                                                   \
     else                                                                                        \
         maxStep = 0;                                                                            \
+                                                                                                \
     if (cellStep == 0 && obj->zOffset <= 0 && aboveFloor <= maxStep &&                          \
         (obj->stoppedByTiles || (obj->prev.zOffset == 0 && (tileBelow->layers & obj->layers)))) \
+    {                                                                                           \
         aboveFloor = 0;                                                                         \
+    }                                                                                           \
+                                                                                                \
     if (aboveFloor > 0 && obj->zOffset == 0 && -obj->speedZ >= aboveFloor && obj->followsFloor) \
         aboveFloor = 0;                                                                         \
     obj->zOffset = aboveFloor;                                                                  \
@@ -71,6 +76,7 @@ enum BoxCorner
         if (BLOCK_SLOPES(cornerTile))                                                                \
             blockTop = (blockTop + ONE_CELL) & -ONE_CELL;                                            \
     }                                                                                                \
+                                                                                                     \
     if (z > 0 && z < floor)                                                                          \
     {                                                                                                \
         s32 stepUp = 0;                                                                              \
@@ -82,6 +88,7 @@ enum BoxCorner
             else if (cornerTile->floorSlope == inwards || cornerTile->floorSlope == TILE_RISES_BACK) \
                 onSlopes |= corner;                                                                  \
         }                                                                                            \
+                                                                                                     \
         if (floor >= z + stepUp)                                                                     \
             corners |= corner;                                                                       \
     }                                                                                                \
@@ -97,7 +104,10 @@ enum BoxCorner
                 onSlopes |= corner;                                                                  \
         }                                                                                            \
         else if (cornerTile->blockShape == cutShape)                                                 \
+        {                                                                                            \
             slantedBlock = MAP_TILE_SHAPE_MASKED(cornerTile);                                        \
+        }                                                                                            \
+                                                                                                     \
         if (blockTop >= z + stepUp)                                                                  \
         {                                                                                            \
             corners |= corner;                                                                       \
@@ -180,9 +190,11 @@ void bro_settle_on_tiles(struct FieldObj *obj, u8 cellStep, u8 force)
                 floorLimit = floor;
                 if (FLOOR_SLOPES(tile))
                     floorLimit += ONE_CELL;
+
                 if (obj->usesUpperFloor)
                 {
                     topLimit = blockTop;
+
                     if (blockTop >= 0)
                     {
                         u32 shape = tile->blockShape;
@@ -199,10 +211,12 @@ void bro_settle_on_tiles(struct FieldObj *obj, u8 cellStep, u8 force)
                     blockTop = NO_HEIGHT;
                     topLimit = NO_HEIGHT;
                 }
+
                 bestFloor = floor;
                 floorX = obj->posX;
                 floorY = obj->posY;
                 floorTile = tile;
+
                 if (bestTop < blockTop)
                 {
                     bestTop = blockTop;
@@ -215,22 +229,26 @@ void bro_settle_on_tiles(struct FieldObj *obj, u8 cellStep, u8 force)
                 PROBE_AT(floorX - TO_LEFT(obj), floorY);
                 if (tile->floorSlope == TILE_RISES_LEFT)
                     floor -= TO_LEFT(obj);
+
                 if (IS_BEST_FLOOR(0))
                 {
                     TAKE_FLOOR(AT_LEFT);
                     if (FLOOR_SLOPES(tile))
                         floorLimit = bestFloor + ONE_CELL;
                 }
+
                 if (obj->usesUpperFloor)
                 {
                     if (tile->blockShape == TILE_RISES_LEFT)
                         blockTop -= TO_LEFT(obj);
+
                     if (IS_BEST_TOP(0))
                     {
                         TAKE_TOP(AT_LEFT);
                         if (BLOCK_SLOPES(topTile))
                             topLimit = bestTop + ONE_CELL;
                     }
+
                     NOTE_CEILING_AT(obj->posX - (obj->tileBoxWidth >> 1), obj->posY);
                 }
 
@@ -238,22 +256,26 @@ void bro_settle_on_tiles(struct FieldObj *obj, u8 cellStep, u8 force)
                 PROBE_AT(obj->posX + TO_RIGHT(obj), obj->posY);
                 if (tile->floorSlope == TILE_RISES_RIGHT)
                     floor -= TO_RIGHT(obj);
+
                 if (IS_BEST_FLOOR(0))
                 {
                     TAKE_FLOOR(AT_RIGHT);
                     if (FLOOR_SLOPES(tile))
                         floorLimit = bestFloor + ONE_CELL;
                 }
+
                 if (obj->usesUpperFloor)
                 {
                     if (tile->blockShape == TILE_RISES_RIGHT)
                         blockTop -= TO_RIGHT(obj);
+
                     if (IS_BEST_TOP(0))
                     {
                         TAKE_TOP(AT_RIGHT);
                         if (BLOCK_SLOPES(topTile))
                             topLimit = bestTop + ONE_CELL;
                     }
+
                     NOTE_CEILING_AT(obj->posX + ((obj->tileBoxWidth >> 1) - ONE_PIXEL), obj->posY);
                 }
 
@@ -268,18 +290,23 @@ void bro_settle_on_tiles(struct FieldObj *obj, u8 cellStep, u8 force)
                     PROBE_AT(obj->posX - TO_LEFT(obj), obj->posY - TO_BACK(obj));
                     if (JOINS_LAYERS(tile))
                         leftLayers = tile->layers;
+
                     SLOPE_FROM_BACK_LEFT(floor, tile->floorSlope);
+
                     if (IS_BEST_FLOOR(0))
                     {
                         TAKE_FLOOR(AT_BACK_LEFT);
                     }
+
                     if (obj->usesUpperFloor)
                     {
                         SLOPE_FROM_BACK_LEFT(blockTop, tile->blockShape);
+
                         if (IS_BEST_TOP(0))
                         {
                             TAKE_TOP(AT_BACK_LEFT);
                         }
+
                         NOTE_CEILING_AT(obj->posX - (obj->tileBoxWidth >> 1),
                                         obj->posY - (obj->tileBoxDepth - ONE_PIXEL));
                     }
@@ -290,20 +317,25 @@ void bro_settle_on_tiles(struct FieldObj *obj, u8 cellStep, u8 force)
                     PROBE_AT(obj->posX + TO_RIGHT(obj), obj->posY - TO_BACK(obj));
                     if (JOINS_LAYERS(tile))
                         rightLayers = tile->layers;
+
                     seam = 0;
                     SLOPE_FROM_BACK_RIGHT_FLOOR();
+
                     if (IS_BEST_FLOOR(seam))
                     {
                         TAKE_FLOOR(AT_BACK_RIGHT);
                     }
+
                     if (obj->usesUpperFloor)
                     {
                         seam = 0;
                         SLOPE_FROM_BACK_RIGHT_TOP();
+
                         if (IS_BEST_TOP(seam))
                         {
                             TAKE_TOP(AT_BACK_RIGHT);
                         }
+
                         NOTE_CEILING_AT(obj->posX + ((obj->tileBoxWidth >> 1) - ONE_PIXEL),
                                         obj->posY - (obj->tileBoxDepth - ONE_PIXEL));
                     }
@@ -314,6 +346,7 @@ void bro_settle_on_tiles(struct FieldObj *obj, u8 cellStep, u8 force)
 
                 height = bottom;
                 hitCeiling = false;
+
                 if (height > prevBottom)
                 {
                     /* he rises: a ceiling throws him back, a block he comes up through carries him */
@@ -327,7 +360,9 @@ void bro_settle_on_tiles(struct FieldObj *obj, u8 cellStep, u8 force)
                                 obj->speedZ = -obj->speedZ;
                         }
                         else if (prevTop >= bestTop && bottom < bestTop)
+                        {
                             height = bestTop;
+                        }
                     }
                 }
                 else if (height < prevBottom)
@@ -338,6 +373,7 @@ void bro_settle_on_tiles(struct FieldObj *obj, u8 cellStep, u8 force)
                     else if (bottom < bestFloor)
                         height = bestFloor;
                 }
+
                 CHOOSE_BLOCK_OR_FLOOR();
 
                 if (onBlock)
@@ -350,7 +386,9 @@ void bro_settle_on_tiles(struct FieldObj *obj, u8 cellStep, u8 force)
                         FOLLOW_SLOPE(bestTop, topTile, topTile->blockShape, topProbe, blockTop, TOP_AT_SIDE);
                     }
                     else
+                    {
                         obj->slopeDir = 0;
+                    }
 
                     PUT_ABOVE(bestTop, topTile);
                     STAND_ON_TILE(obj, topTile, 1, topX, topY);
@@ -366,7 +404,9 @@ void bro_settle_on_tiles(struct FieldObj *obj, u8 cellStep, u8 force)
                                      FLOOR_AT_SIDE);
                     }
                     else
+                    {
                         obj->slopeDir = 0;
+                    }
 
                     PUT_ABOVE(bestFloor, floorTile);
                     if (bestFloor + aboveFloor < 0)
@@ -374,6 +414,7 @@ void bro_settle_on_tiles(struct FieldObj *obj, u8 cellStep, u8 force)
                         obj->zOffset = 0;
                         obj->posZ = 0;
                     }
+
                     STAND_ON_TILE(obj, floorTile, 0, floorX, floorY);
                 }
 
@@ -391,6 +432,7 @@ void bro_settle_on_tiles(struct FieldObj *obj, u8 cellStep, u8 force)
         obj->zOffset = 0;
         obj->jumpFrame = -1;
     }
+
     if (force && obj->followsFloor && obj->zOffset > 0 && obj->jumpFrame >= 0)
     {
         obj->zOffset = 0;
@@ -402,6 +444,7 @@ void bro_settle_on_tiles(struct FieldObj *obj, u8 cellStep, u8 force)
     {
         if (obj->zOffset == 0 && obj->prev.zOffset == 0)
             return;
+
         if (OBJ_Z(obj) < obj->prev.posZ + obj->prev.zOffset)
         {
             u32 half = obj->tileBoxWidth >> 1;
@@ -427,20 +470,24 @@ void bro_settle_on_tiles(struct FieldObj *obj, u8 cellStep, u8 force)
 
             if (z < 0)
                 z = 0;
+
             inBlocks = 0;
             slantedBlock = 0;
             onSlopes = 0;
             corners = 0;
             backLeft = HEIGHTS_AT(left, back, true);
             LOOK_AT_CORNER(backLeft, CORNER_BACK_LEFT, TILE_RISES_LEFT, BLOCK_BACK_LEFT);
+
             if (slantedBlock == 0)
             {
                 backRight = HEIGHTS_AT(right, back, true);
                 LOOK_AT_CORNER(backRight, CORNER_BACK_RIGHT, TILE_RISES_RIGHT, BLOCK_BACK_RIGHT);
+
                 if (slantedBlock == 0)
                 {
                     frontLeft = HEIGHTS_AT(left, front, true);
                     LOOK_AT_CORNER(frontLeft, CORNER_FRONT_LEFT, TILE_RISES_LEFT, BLOCK_FRONT_LEFT);
+
                     if (slantedBlock == 0)
                     {
                         frontRight = HEIGHTS_AT(right, front, true);
@@ -453,18 +500,29 @@ void bro_settle_on_tiles(struct FieldObj *obj, u8 cellStep, u8 force)
             {
                 /* two corners of a side: that side is blocked; with only one it depends on the way he goes */
                 blockedSides = 0;
+
                 if ((corners & CORNER_BACK_LEFT) == CORNER_BACK_LEFT &&
                     (corners & CORNER_BACK_RIGHT) == CORNER_BACK_RIGHT)
+                {
                     blockedSides = OBJ_SIDE_UP;
+                }
                 else if ((corners & CORNER_FRONT_LEFT) == CORNER_FRONT_LEFT &&
                          (corners & CORNER_FRONT_RIGHT) == CORNER_FRONT_RIGHT)
+                {
                     blockedSides = OBJ_SIDE_DOWN;
+                }
+
                 if ((corners & CORNER_BACK_LEFT) == CORNER_BACK_LEFT &&
                     (corners & CORNER_FRONT_LEFT) == CORNER_FRONT_LEFT)
+                {
                     blockedSides |= OBJ_SIDE_LEFT;
+                }
                 else if ((corners & CORNER_BACK_RIGHT) == CORNER_BACK_RIGHT &&
                          (corners & CORNER_FRONT_RIGHT) == CORNER_FRONT_RIGHT)
+                {
                     blockedSides |= OBJ_SIDE_RIGHT;
+                }
+
                 if (blockedSides == 0)
                 {
                     corners &= ~onSlopes;
@@ -482,50 +540,82 @@ void bro_settle_on_tiles(struct FieldObj *obj, u8 cellStep, u8 force)
                 if (blockedSides & OBJ_SIDE_UP)
                 {
                     y = (back + ONE_CELL) & -ONE_CELL;
+
                     if (CORNER_IN(CORNER_BACK_LEFT, backLeft, BLOCK_BACK_HALF) ||
                         CORNER_IN(CORNER_BACK_RIGHT, backRight, BLOCK_BACK_HALF))
+                    {
                         y -= ONE_CELL / 2;
+                    }
                     else if (CORNER_IN(CORNER_BACK_LEFT, backLeft, BLOCK_BACK_LEFT))
+                    {
                         y -= CELL_REST(left);
+                    }
                     else if (CORNER_IN(CORNER_BACK_RIGHT, backRight, BLOCK_BACK_RIGHT))
+                    {
                         y -= ONE_CELL - CELL_REST(right);
+                    }
+
                     obj->posY = y + (obj->tileBoxDepth - ONE_PIXEL);
                 }
                 else if (blockedSides & OBJ_SIDE_DOWN)
                 {
                     y = front & -ONE_CELL;
+
                     if (CORNER_IN(CORNER_FRONT_LEFT, frontLeft, BLOCK_FRONT_HALF) ||
                         CORNER_IN(CORNER_FRONT_RIGHT, frontRight, BLOCK_FRONT_HALF))
+                    {
                         y += ONE_CELL / 2;
+                    }
                     else if (CORNER_IN(CORNER_FRONT_LEFT, frontLeft, BLOCK_FRONT_LEFT))
+                    {
                         y += CELL_REST(left);
+                    }
                     else if (CORNER_IN(CORNER_FRONT_RIGHT, frontRight, BLOCK_FRONT_RIGHT))
+                    {
                         y += ONE_CELL - CELL_REST(right);
+                    }
+
                     obj->posY = y - ONE_PIXEL;
                 }
 
                 if (blockedSides & OBJ_SIDE_LEFT)
                 {
                     x = (left + ONE_CELL) & -ONE_CELL;
+
                     if (CORNER_IN(CORNER_BACK_LEFT, backLeft, BLOCK_LEFT_HALF) ||
                         CORNER_IN(CORNER_FRONT_LEFT, frontLeft, BLOCK_LEFT_HALF))
+                    {
                         x -= ONE_CELL / 2;
+                    }
                     else if (CORNER_IN(CORNER_BACK_LEFT, backLeft, BLOCK_BACK_LEFT))
+                    {
                         x -= CELL_REST(back);
+                    }
                     else if (CORNER_IN(CORNER_FRONT_LEFT, frontLeft, BLOCK_FRONT_LEFT))
+                    {
                         x -= ONE_CELL - CELL_REST(front);
+                    }
+
                     obj->posX = x + (obj->tileBoxWidth >> 1);
                 }
                 else if (blockedSides & OBJ_SIDE_RIGHT)
                 {
                     x = right & -ONE_CELL;
+
                     if (CORNER_IN(CORNER_BACK_RIGHT, backRight, BLOCK_RIGHT_HALF) ||
                         CORNER_IN(CORNER_FRONT_RIGHT, frontRight, BLOCK_RIGHT_HALF))
+                    {
                         x += ONE_CELL / 2;
+                    }
                     else if (CORNER_IN(CORNER_BACK_RIGHT, backRight, BLOCK_BACK_RIGHT))
+                    {
                         x += CELL_REST(back);
+                    }
                     else if (CORNER_IN(CORNER_FRONT_RIGHT, frontRight, BLOCK_FRONT_RIGHT))
+                    {
                         x += ONE_CELL - CELL_REST(front);
+                    }
+
                     obj->posX = x - (obj->tileBoxWidth >> 1);
                 }
 
@@ -544,10 +634,16 @@ bool bro_in_mini_passage(struct FieldObj *obj)
         return false;
     if (field_map_tile_at(obj->map, TO_CELL(obj->prev.posX), TO_CELL(obj->prev.posY))->kind ==
         TILE_KIND_MINI_PASSAGE)
+    {
         return true;
+    }
+
     if ((field_map_tile_at(obj->map, TO_CELL(obj->prev.posX), TO_CELL(obj->prev.posY - obj->tileBoxDepth)))
             ->kind != TILE_KIND_MINI_PASSAGE)
+    {
         return false;
+    }
+
     return true;
 }
 
@@ -581,6 +677,7 @@ bool bro_hits_tile(struct FieldObj *obj)
     RETURN_IF_CORNER_HITS(right, back);
     RETURN_IF_CORNER_HITS(left, front);
     RETURN_IF_CORNER_HITS(right, front);
+
     return false;
 }
 
@@ -595,19 +692,19 @@ union TileSidesByte
 
     struct
     {
-        u8 : 3;
+        u8       : 3;
         u8 sides : 4;
-        u8 : 1;
+        u8       : 1;
     } __attribute__((packed)) bits;
 } __attribute__((packed));
 
 #define SIDES_IN(byte) (((u32)(byte) << 25) >> 28)
 
 /* The places along the side he walks against, from the left or from the back */
-#define FIRST_PLACE (1 << 0)
+#define FIRST_PLACE   (1 << 0)
 #define BEFORE_MIDDLE (1 << 1)
 #define BEHIND_MIDDLE (1 << 2)
-#define LAST_PLACE (1 << 3)
+#define LAST_PLACE    (1 << 3)
 
 /* A bro who walks straight against a corner that only stops one edge of him is moved a pixel or two around
  * it. Returns the direction of that, -1 if there is none. */
@@ -646,6 +743,7 @@ s32 bro_slip_around_corner(struct FieldObj *obj)
         if ((SIDES_IN(hit.raw) & side) && ++sideCount == 2)
             break;
     }
+
     if (sideCount != 1)
         return -1;
 
@@ -659,6 +757,7 @@ s32 bro_slip_around_corner(struct FieldObj *obj)
 
         if (obj->u.bro.slideY != obj->posY)
             return -1;
+
         if (obj->speedX < 0)
         {
             aheadX = obj->u.bro.slideX - (obj->tileBoxWidth >> 1);
@@ -688,8 +787,10 @@ s32 bro_slip_around_corner(struct FieldObj *obj)
             obj->posY = (obj->posY + ONE_PIXEL) & -ONE_PIXEL;
             return DIR8_DOWN;
         }
+
         if (stopped != LAST_PLACE)
             return -1;
+
         obj->posY = PIXELS_ROUNDED_UP(obj->posY) - ONE_PIXEL;
         return DIR8_UP;
     }
@@ -698,10 +799,12 @@ s32 bro_slip_around_corner(struct FieldObj *obj)
         return -1;
     if (obj->u.bro.slideX != obj->posX)
         return -1;
+
     if (obj->speedY > 0)
         aheadY = obj->posY + ONE_PIXEL;
     else
         aheadY = obj->posY - obj->tileBoxDepth;
+
     {
         u32 width = obj->tileBoxWidth;
         s32 x = obj->posX - (width >> 1);
@@ -711,6 +814,7 @@ s32 bro_slip_around_corner(struct FieldObj *obj)
 
         HEIGHTS_AT(x, aheadY, true);
     }
+
     if (TILE_STOPS_BRO)
         stopped = FIRST_PLACE;
 
@@ -731,8 +835,10 @@ s32 bro_slip_around_corner(struct FieldObj *obj)
         obj->posX = (obj->posX + PIXELS(2)) & -PIXELS(2);
         return DIR8_RIGHT;
     }
+
     if (stopped != LAST_PLACE)
         return -1;
+
     obj->posX = (obj->posX - ONE_PIXEL) & -PIXELS(2);
     return DIR8_LEFT;
 }

@@ -10,15 +10,15 @@ struct CartSpawn;
 struct Task;
 
 /* Sounds of the mine cart game */
-#define SOUND_CART_HIT 0x46
+#define SOUND_CART_HIT     0x46
 #define SOUND_CART_BATTERY 0x49
-#define SOUND_CART_WINDOW 0x6F
+#define SOUND_CART_WINDOW  0x6F
 
 /* Variables of the mine cart game: game variables (game_var_read) and script variables (read_var) */
-#define CART_VAR_RESULT_LEVEL 0x1C /* the level that was played last */
-#define CART_VAR_WON 0x1D          /* 1: the level was cleared */
-#define VAR_CART_DIAMONDS 0x1CDA
-#define VAR_CART_LEVEL_RECORD 0x1CDF
+#define CART_VAR_RESULT_LEVEL   0x1C /* the level that was played last */
+#define CART_VAR_WON            0x1D /* 1: the level was cleared */
+#define VAR_CART_DIAMONDS       0x1CDA
+#define VAR_CART_LEVEL_RECORD   0x1CDF
 #define VAR_CART_DIAMOND_RECORD 0x1CE0
 
 static inline void window_set_sound(struct DialogWindow *window, u16 sound)

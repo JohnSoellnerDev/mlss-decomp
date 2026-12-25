@@ -18,22 +18,22 @@
 #include "system/ram_routines.h"
 #include "system/task.h"
 
-#define NO_GRADIENT 0xFF
-#define WAVE_LINES_SIZE (SCREEN_HEIGHT * 4)
+#define NO_GRADIENT         0xFF
+#define WAVE_LINES_SIZE     (SCREEN_HEIGHT * 4)
 #define GRADIENT_LINES_SIZE (SCREEN_HEIGHT * 2)
 
 /* The bits of the three components of a colour */
-#define RGB_RED 0x1F
+#define RGB_RED   0x1F
 #define RGB_GREEN 0x3E0
 
 /* The waves of a map whose screen lines move (AreaEntry.lineScroll) */
 struct MapWave
 {
     u16 layer : 2;
-    u16 mode : 1; /* WAVE_HORIZONTAL or WAVE_VERTICAL */
+    u16 mode  : 1; /* WAVE_HORIZONTAL or WAVE_VERTICAL */
     u16 speed : 4;
-    u16 amp : 4;
-    u16 freq : 5;
+    u16 amp   : 4;
+    u16 freq  : 5;
     u8 top; /* the lines that wave */
     u8 bottom;
 } __attribute__((packed, aligned(2)));
@@ -43,7 +43,7 @@ struct MapBlendEntry
 {
     u16 target1 : 6; /* BLDCNT first-target layers */
     u16 target2 : 6; /* BLDCNT second-target layers */
-    u16 mode : 4; /* a BLEND_ANIM_* mode */
+    u16 mode    : 4; /* a BLEND_ANIM_* mode */
     u16 filler2;
     struct BlendKeyframe *keys; /* NULL: the map has none */
 };
@@ -59,6 +59,10 @@ extern const u16 gMapGradientLineTable[]; /* 3 lines for each map: where the gra
 extern const u8 gMapGradientClass[];
 extern const u8 gHeapTagGradientColors[];
 extern const u8 gHeapTagGradientLines[];
+
+/* ==========================================================================
+ * Animated tiles and changes of the map
+ * ========================================================================== */
 
 /* One frame of the tile animations. */
 void field_map_step_tile_anims(struct FieldMap *map)
@@ -82,6 +86,7 @@ void field_map_load_tile_anims(struct FieldMap *map)
     {
         CLEAR_MAP_ANIM(map->anim[i], j);
     }
+
     listIndex = gAreaLayerCfg.tileAnims;
     entries = gMapTileAnims[listIndex];
     if (entries != NULL)
@@ -99,6 +104,7 @@ void field_map_load_tile_anims(struct FieldMap *map)
             {
                 START_MAP_ANIM(map->anim[i], entries[i], j, MAP_ANIM_BEFORE_FIRST);
             }
+
             last = entries[i++].flags;
         } while (!(last & MAP_ANIM_ENTRY_LAST));
     }
@@ -171,13 +177,16 @@ void field_map_make_change(struct FieldMap *map, u16 index)
             field_map_put_rect(map, MAP_MAIN, list[index].rects[2]);
         if (list[index].gridRect != NULL)
             field_map_put_grid_rect(map, list[index].gridRect);
+
         map->bgDirty = 1;
+
         if (list[index].flag != MAP_CHANGE_NO_FLAG)
         {
             u16 flag = list[index].flag;
 
             SET_GAME_FLAG(MAP_CHANGE_FLAG_BASE + flag, true);
         }
+
         map->changed = 1;
     }
 }
@@ -208,12 +217,19 @@ void field_map_put_rect(struct FieldMap *map, u16 layer, u16 *rect)
                 map->tilemap[rowStart + col] = tile;
                 if (map->tilemap[rowStart + col] != 0 && y + row >= topRow - 1 && y + row <= topRow + 11 &&
                     x + col >= leftCol - 1 && x + col <= leftCol + 16)
+                {
                     field_map_draw_metatile(map, layer, x + col, y + row, map->tilemap[rowStart + col]);
+                }
             }
+
             pos++;
         }
     }
 }
+
+/* ==========================================================================
+ * Transparency and palettes
+ * ========================================================================== */
 
 /* Starts the animation of the map's transparency, if it has one. */
 void field_map_load_blend_anim(struct FieldMap *map)
@@ -228,6 +244,7 @@ void field_map_load_blend_anim(struct FieldMap *map)
     map->blendKeys = NULL;
     REG_BUF_BLDALPHA = 0;
     REG_BUF_BLDCNT = 0;
+
     index = gAreaLayerCfg.blendAnim;
     if (gMapBlendAnims[index].keys != NULL)
     {
@@ -260,7 +277,9 @@ void field_map_step_blend_anim(struct FieldMap *map)
                         map->blendBounces++;
                     }
                     else
+                    {
                         map->blendFrame--;
+                    }
                 }
                 else if (map->blendKeys[map->blendFrame].last)
                 {
@@ -268,7 +287,9 @@ void field_map_step_blend_anim(struct FieldMap *map)
                     map->blendBounces++;
                 }
                 else
+                {
                     map->blendFrame++;
+                }
             }
             else if (mode == BLEND_ANIM_LOOP)
             {
@@ -282,6 +303,7 @@ void field_map_step_blend_anim(struct FieldMap *map)
             REG_BUF_BLDALPHA =
                 (map->blendKeys[map->blendFrame].evb << 8) + map->blendKeys[map->blendFrame].eva;
         }
+
         REG_BUF_BLDCNT = map->blendBldCnt;
     }
 }
@@ -317,6 +339,10 @@ void field_map_start_palette_anims(struct FieldMap *map)
     }
 }
 
+/* ==========================================================================
+ * Waves and the colour gradient
+ * ========================================================================== */
+
 /* Constructor of the gradient behind a map: colour 0 of the background for each line, blended from the
  * first three colours of the map's palettes. lowerLines is too long, as upperLines is
  * subtracted from a line and not from a length. Never used. */
@@ -350,11 +376,13 @@ struct GradientTask *map_gradient_init(struct GradientTask *gradient, u8 prio, c
     lineIndex = mapId * 3;
     gGradientColors = NEW(heap_new_array(2 * GRADIENT_LINES_SIZE, 1, gHeapTagGradientColors, 0));
     gGradientLines = NEW(heap_new_array(2 * GRADIENT_LINES_SIZE, 0, gHeapTagGradientLines, 0));
+
     if (gMapGradientLineTable[lineIndex] != NO_GRADIENT)
     {
         PICK_PALETTES(palettes, offsets, gMapPalettes, gMapPalettesGbp);
         palette = (const u16 *)palettes +
                   (offsets[*(gMapPaletteNumbers + gAreaEntryTable[mapId & 0x7FFF].palette)] >> 1);
+
         topRed = palette[0] & RGB_RED;
         topGreen = palette[0] & RGB_GREEN;
         topBlue = palette[0] & RGB_BLUE;
@@ -364,11 +392,14 @@ struct GradientTask *map_gradient_init(struct GradientTask *gradient, u8 prio, c
         bottomRed = palette[2] & RGB_RED;
         bottomGreen = palette[2] & RGB_GREEN;
         bottomBlue = palette[2] & RGB_BLUE;
+
         start = gMapGradientLineTable[lineIndex];
         upperLines = gMapGradientLineTable[lineIndex + 1] - start;
         lowerLines = gMapGradientLineTable[lineIndex + 2] - upperLines;
+
         for (i = 0; i < start; i++)
             gGradientColors[i] = palette[0];
+
         for (i = 0; i < (s16)upperLines; i++)
         {
             red = gradient_step(topRed, middleRed, i, upperLines) & RGB_RED;
@@ -376,6 +407,7 @@ struct GradientTask *map_gradient_init(struct GradientTask *gradient, u8 prio, c
             blue = gradient_step(topBlue, middleBlue, i, upperLines) & RGB_BLUE;
             gGradientColors[i + start] = red | green | blue;
         }
+
         for (i = 0; i < (s16)lowerLines; i++)
         {
             red = gradient_step(middleRed, bottomRed, i, lowerLines) & RGB_RED;
@@ -383,15 +415,19 @@ struct GradientTask *map_gradient_init(struct GradientTask *gradient, u8 prio, c
             blue = gradient_step(middleBlue, bottomBlue, i, lowerLines) & RGB_BLUE;
             gGradientColors[i + (s16)upperLines + start] = red | green | blue;
         }
+
         if ((s16)upperLines + i < SCREEN_HEIGHT)
         {
             for (line = i + upperLines; line < SCREEN_HEIGHT; line++)
                 gGradientColors[line] = red | green | blue;
         }
+
         for (i = 0; i < SCREEN_HEIGHT; i++)
             gGradientLines[i] = gGradientColors[i];
+
         gradient->active = 1;
     }
+
     return gradient;
 }
 
@@ -405,6 +441,7 @@ struct GradientTask *map_gradient_init(struct GradientTask *gradient, u8 prio, c
             gWaveLines[i * 2] = gWaveLinesShown[i * 2] = (map)->screenX[(map)->waveLayer];         \
             gWaveLines[i * 2 + 1] = gWaveLinesShown[i * 2 + 1] = (map)->screenY[(map)->waveLayer]; \
         }                                                                                          \
+                                                                                                   \
         field_map_step_waves(map);                                                                 \
     }
 
@@ -418,6 +455,7 @@ void field_map_start_waves(struct FieldMap *map)
         const struct MapWave *table;
 
         slot &= 0x1F;
+
         table = gMapWaves;
         map->waveLayer = table[slot].layer;
         map->waveFreq = table[slot].freq;
@@ -427,6 +465,7 @@ void field_map_start_waves(struct FieldMap *map)
         map->waveSpeed = table[slot].speed;
         map->waveMode = table[slot].mode;
         map->wavePhase = 0;
+
         map->lineScrollOn = 1;
         INIT_WAVE_LINES(map, i);
         set_vblank_handler(waves_vblank, 0);
@@ -447,11 +486,13 @@ void field_map_start_growing_waves(struct FieldMap *map)
         map->waveAmpY = 0;
         map->waveSpeed = 2;
         map->waveSpeedY = 8;
+
         map->wavePhase = 0;
         map->wavePhaseY = 0;
         map->waveMode = WAVE_BOTH_GROWING;
         map->lineScrollOn = 1;
         map->waveGrowTimer = 0;
+
         INIT_WAVE_LINES(map, i);
         set_vblank_handler(waves_vblank_bg3, 0);
     }
@@ -487,10 +528,12 @@ void field_map_start_full_waves(struct FieldMap *map)
         map->waveAmpY = 4;
         map->waveSpeed = 2;
         map->waveSpeedY = 8;
+
         map->wavePhase = 0;
         map->wavePhaseY = 0;
         map->waveMode = WAVE_BOTH;
         map->lineScrollOn = 1;
+
         FIND_WAVING_LINES(map);
         INIT_WAVE_LINES(map, i);
         set_vblank_handler(waves_vblank_bg3, 0);
@@ -515,23 +558,29 @@ void field_map_step_waves(struct FieldMap *map)
 
     phase = map->wavePhase >> 2;
     phaseY = map->wavePhaseY >> 2;
+
     if (map->waveMode == WAVE_HORIZONTAL)
     {
         for (i = map->waveTop; i <= map->waveBottom; i++)
+        {
             gWaveLines[i * 2] =
                 map->screenX[map->waveLayer] + WAVE_AT(map, i + phase, map->waveFreq, map->waveAmp);
+        }
     }
     else if (map->waveMode == WAVE_VERTICAL)
     {
         u16 j;
 
         for (j = map->waveTop; j <= map->waveBottom; j++)
+        {
             gWaveLines[j * 2 + 1] =
                 map->screenY[map->waveLayer] + WAVE_AT(map, j + phase, map->waveFreq, map->waveAmp);
+        }
     }
     else if (map->waveMode == WAVE_BOTH)
     {
         FIND_WAVING_LINES(map);
+
         for (i = map->waveTop; i <= map->waveBottom; i++)
         {
             gWaveLines[i * 2] =
@@ -543,6 +592,7 @@ void field_map_step_waves(struct FieldMap *map)
     else
     {
         FIND_WAVING_LINES(map);
+
         if (++map->waveGrowTimer >= 30)
         {
             map->waveGrowTimer = 0;
@@ -551,6 +601,7 @@ void field_map_step_waves(struct FieldMap *map)
             else if (map->waveAmp < 2)
                 map->waveAmp++;
         }
+
         for (i = map->waveTop; i <= map->waveBottom; i++)
         {
             gWaveLines[i * 2] =
@@ -621,12 +672,17 @@ void map_gradient_destroy(struct GradientTask *gradient, u32 flags)
     REG_DMA0CNT_H = 0;
     set_vblank_handler(NULL, 0);
     gradient->active = 0;
+
     if (gGradientLines != NULL)
         heap_delete_array(gGradientLines);
     if (gGradientColors != NULL)
         heap_delete_array(gGradientColors);
     task_remove(&gradient->task, flags);
 }
+
+/* ==========================================================================
+ * Palette animations
+ * ========================================================================== */
 
 /* Stops a palette animation. restore set: the palette gets its old colours back. */
 void field_map_stop_palette_anim(struct FieldMap *map, u8 slot, u8 restore)
@@ -646,6 +702,10 @@ void field_map_start_palette_anim(struct FieldMap *map, u8 slot)
             map->paletteAnims[slot] = START_PALETTE_ANIM(map, list[slot].anim);
     }
 }
+
+/* ==========================================================================
+ * Changes of the map
+ * ========================================================================== */
 
 /* Changes a rectangle of the collision grid: x, y, width and height, then the numbers of the tiles. */
 void field_map_put_grid_rect(struct FieldMap *map, u8 *rect)

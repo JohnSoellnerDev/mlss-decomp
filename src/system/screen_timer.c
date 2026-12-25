@@ -36,9 +36,11 @@ void screen_timer_update(struct ScreenTimer *timer)
             if (++timer->frames == 60)
             {
                 timer->frames = 0;
+
                 if (++timer->seconds == 60)
                 {
                     timer->seconds = 0;
+
                     if (++timer->minutes == 100)
                     {
                         timer->minutes = 0;
@@ -56,9 +58,11 @@ void screen_timer_update(struct ScreenTimer *timer)
             if (--timer->frames < 0)
             {
                 timer->frames = 59;
+
                 if (--timer->seconds < 0)
                 {
                     timer->seconds = 59;
+
                     if (--timer->minutes < 0)
                     {
                         timer->dir = 0;
@@ -69,6 +73,7 @@ void screen_timer_update(struct ScreenTimer *timer)
                     }
                 }
             }
+
             if (timer->frames + timer->seconds + timer->minutes == 0)
             {
                 timer->hundredths = 0;
@@ -86,28 +91,35 @@ void screen_timer_update(struct ScreenTimer *timer)
     tileOfs = 0;
     for (n = timer->minutes; n > 9; n -= 10)
         tileOfs += 2;
+
     digits[0] = tileOfs;
     tileOfs = 0;
     for (; n != 0; n--)
         tileOfs += 2;
+
     digits[1] = tileOfs;
     tileOfs = 0;
     for (n = timer->seconds; n > 9; n -= 10)
         tileOfs += 2;
+
     digits[3] = tileOfs;
     tileOfs = 0;
     for (; n != 0; n--)
         tileOfs += 2;
+
     digits[4] = tileOfs;
     n = DIV(timer->frames * 100, 60);
     timer->hundredths = n;
+
     tileOfs = 0;
     for (; n > 9; n -= 10)
         tileOfs += 2;
+
     digits[6] = tileOfs;
     tileOfs = 0;
     for (; n != 0; n--)
         tileOfs += 2;
+
     digits[7] = tileOfs;
 
     oam = gSys.oamCur;
@@ -121,6 +133,7 @@ void screen_timer_update(struct ScreenTimer *timer)
         oam[2] = OAM_PALETTE(timer->palette) | ((timer->tile >> 5) + digits[i]);
         oam += 4;
     }
+
     gSys.oamCur = oam;
 }
 
@@ -146,11 +159,13 @@ void screen_timer_set_time(struct ScreenTimer *timer, s8 minutes, s8 seconds, s8
 void screen_timer_set_gfx(struct ScreenTimer *timer, u16 vramOffset, u8 palette)
 {
     timer->tile = vramOffset;
+
     if (vramOffset != SCREEN_TIMER_NO_TILE)
     {
         dma_copy_or_queue(timer->glyphs, OBJ_TILES(0) + vramOffset, read_packed_length(gScreenTimerGlyphs),
                           32, DMA_NEXT_VBLANK);
     }
+
     timer->palette = palette;
 }
 
@@ -167,14 +182,17 @@ struct ScreenTimer *screen_timer_create(struct ScreenTimer *timer, u8 prio, cons
 {
     task_insert(&timer->task, prio, tag);
     timer->task.vtable = gScreenTimerClass;
+
     timer->glyphs = NEW(heap_new_array(read_packed_length(gScreenTimerGlyphs), 1, gHeapTagScreenTimer, 0));
     gRamDecompressRoutine(gScreenTimerGlyphs, timer->glyphs);
+
     timer->tile = 0;
     timer->minutes = 0;
     timer->seconds = 0;
     timer->frames = 0;
     timer->hundredths = 0;
     timer->shown = 0;
+
     return timer;
 }
 

@@ -20,20 +20,25 @@ extern const u8 gHeapTagTiles[];
 #define TILE_ROUTINE(type, name) ((type)(gTileDrawRoutines + ((u32)name - (u32)tile_draw)))
 #define DRAW_TILE(dst, tiles, x, y, stride) \
     TILE_ROUTINE(void (*)(u32, const u8 *, u16, u16, u8), tile_draw)(dst, tiles, x, y, stride)
+
 /* `count` tiles side by side */
 #define DRAW_TILES(dst, tiles, x, y, stride, count) \
     TILE_ROUTINE(void (*)(u32, const u8 *, u16, u16, u8, u16), tile_draw_row)(dst, tiles, x, y, stride, count)
+
 /* one tile `count` times, to the right or down */
 #define REPEAT_TILE_RIGHT(dst, tiles, x, y, stride, count)                                                  \
     TILE_ROUTINE(void (*)(u32, const u8 *, u16, u16, u8, u16), tile_repeat_right)(dst, tiles, x, y, stride, \
                                                                                   count)
+
 #define REPEAT_TILE_DOWN(dst, tiles, x, y, stride, count)                                                  \
     TILE_ROUTINE(void (*)(u32, const u8 *, u16, u16, u8, u16), tile_repeat_down)(dst, tiles, x, y, stride, \
                                                                                  count)
+
 /* `n` tiles side by side `count` times to the right; `n` tiles one below the other `count` times down */
 #define REPEAT_TILES_RIGHT(dst, tiles, x, y, stride, n, count)                             \
     TILE_ROUTINE(void (*)(u32, const u8 *, u16, u16, u8, u16, u16), tile_row_repeat_right) \
     (dst, tiles, x, y, stride, n, count)
+
 #define REPEAT_TILES_DOWN(dst, tiles, x, y, stride, n, count)                                \
     TILE_ROUTINE(void (*)(u32, const u8 *, u16, u16, u8, u16, u16), tile_column_repeat_down) \
     (dst, tiles, x, y, stride, n, count)
@@ -210,10 +215,12 @@ void text_box_set_pointer(struct TextLayer *unused0, struct TextBox *rec, u32 un
                 rec->ofsX = x;
                 hflip = (flags & TEXT_BOX_POINTER_HFLIP) >> 7;
                 rec->hflip = hflip;
+
                 if (mode == TEXT_POINTER_ABOVE)
                     rec->vflip = 1;
                 else
                     rec->ofsY = row << 3;
+
                 rec->ofsY -= 8;
                 style = TEXT_BOX_POINTER(flags);
                 switch (style)
@@ -224,22 +231,26 @@ void text_box_set_pointer(struct TextLayer *unused0, struct TextBox *rec, u32 un
                     rec->tall = 1;
                     rec->ofsX -= 4;
                     break;
+
                 case TEXT_POINTER_LARGE | TEXT_POINTER_SPEECH:
                 case TEXT_POINTER_LARGE | TEXT_POINTER_SPEECH_TOO:
                     rec->tile = 9;
                     rec->size16 = 1;
                     rec->ofsX -= 8;
                     break;
+
                 case TEXT_POINTER_SHOUT:
                     rec->tile = 7;
                     rec->tall = 1;
                     rec->ofsX -= 4;
                     break;
+
                 case TEXT_POINTER_LARGE | TEXT_POINTER_SHOUT:
                     rec->tile = 13;
                     rec->size16 = 1;
                     rec->ofsX -= 8;
                     break;
+
                 default:
                     break;
                 }
@@ -287,8 +298,10 @@ void text_box_new_page(struct TextLayer *layer, struct TextBox *slot)
         fill_none(slot->x % 8, slot->y % 8, slot->width, slot->height, slot->buffer);
         break;
     }
+
     dma_copy_or_queue((void *)slot->buffer, (void *)(slot->buffer - layer->state->bufferOffset),
                       (slot->width + 1) * ((slot->height + 1) << 2) << 3, 32, DMA_NEXT_VBLANK);
+
     printed = slot;
     printed->printer.x = 0;
     yInTile = printed->y % 8;

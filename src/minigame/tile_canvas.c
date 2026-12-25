@@ -28,8 +28,10 @@ extern u8 line_1px_4bpp[];
 void tile_canvas_fill_spans(struct TileCanvas *canvas, u16 color)
 {
     if (canvas->hasSpans)
+    {
         CANVAS_ROUTINE(void (*)(u32 *, u32 *, u32), canvas, span_fill_rows)(canvas->tiles, canvas->spans,
                                                                             color);
+    }
 }
 
 /* Adds the edges of a triangle to the rows to fill. corners has four entries, the last is the first again. */
@@ -66,8 +68,11 @@ void tile_canvas_ramp_palette(struct TileCanvas *canvas, u16 red, u16 green, u16
     s32 i;
 
     for (i = 0; i < 16; i++)
+    {
         colors[i] =
             lerp_step(0, red, 16, i) | (lerp_step(0, green, 16, i) << 5) | (lerp_step(0, blue, 16, i) << 10);
+    }
+
     CpuFastCopy(colors, canvas->palette, PALETTE_SIZE);
 }
 
@@ -133,6 +138,7 @@ void tile_canvas_destroy(struct TileCanvas *canvas, u32 flag)
     heap_free(canvas->codeBlock);
     if (canvas->spansBlock != NULL)
         heap_free(canvas->spansBlock);
+
     heap_free(canvas->tilesBlock);
     if ((flag & 1) != 0)
         heap_delete(canvas);

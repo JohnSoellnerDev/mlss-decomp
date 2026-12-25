@@ -18,13 +18,13 @@ struct Task;
 
 /* Both screens: the text and the frame, and BG2 with the box of the slot if it isn't in use or shows Mario
  * alone */
-#define DISPLAY_BROS (DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_BG3_ON | DISPCNT_OBJ_ON)
+#define DISPLAY_BROS     (DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_BG3_ON | DISPCNT_OBJ_ON)
 #define DISPLAY_SLOT_MAP (DISPLAY_BROS | DISPCNT_BG2_ON)
 
 #define ROOM_MARIO_ALONE 0x113 /* a slot saved here has a box without Luigi's part */
 
 /* BG control for the tile map at offset map of VRAM */
-#define SLOT_MAP_BGCNT(map) (((map) >> 11) & 0x1F) << 8 | BGCNT_PRIORITY(2)
+#define SLOT_MAP_BGCNT(map)    (((map) >> 11) & 0x1F) << 8 | BGCNT_PRIORITY(2)
 #define SLOT_MAP_BGCNT_AT(map) ((map) >> 11) << 8 | BGCNT_PRIORITY(2)
 
 /* the next map starts at a multiple of its size */
@@ -56,8 +56,8 @@ s32 unpack_to(const u8 *src, void *dst, u32 direct);
     }
 
 /* The bros in the box of a slot */
-#define HERO_SPRITE_X(bro) (188 - (bro) * 40)
-#define HERO_SPRITE_Y 104
+#define HERO_SPRITE_X(bro)   (188 - (bro) * 40)
+#define HERO_SPRITE_Y        104
 #define HERO_SPRITE_Y_HIDDEN 180
 
 /* a bro as the sprite record of his party has him */
@@ -67,6 +67,7 @@ s32 unpack_to(const u8 *src, void *dst, u32 direct);
         sprite_set_anim(sprite, (rec).anim, -1, NULL, 0);          \
         sprite_set_anim(sprite, (rec).anim, (rec).frame, NULL, 0); \
     }
+
 /* the picture in the place of a bro who isn't there */
 #define MISSING_HERO_SPRITE_NEW(sprite, bro, arg, palMask)               \
     {                                                                    \
@@ -76,12 +77,12 @@ s32 unpack_to(const u8 *src, void *dst, u32 direct);
     }
 
 /* The two texts, in tiles: the box with the menu and the name of the slot's area */
-#define TEXT_BOX_WIDTH 11
-#define TEXT_BOX_HEIGHT 11
-#define TEXT_BOX_SIZE (TEXT_BOX_WIDTH * TEXT_BOX_HEIGHT * 32)
-#define AREA_NAME_WIDTH 23
+#define TEXT_BOX_WIDTH   11
+#define TEXT_BOX_HEIGHT  11
+#define TEXT_BOX_SIZE    (TEXT_BOX_WIDTH * TEXT_BOX_HEIGHT * 32)
+#define AREA_NAME_WIDTH  23
 #define AREA_NAME_HEIGHT 3
-#define AREA_NAME_SIZE (AREA_NAME_WIDTH * AREA_NAME_HEIGHT * 32)
+#define AREA_NAME_SIZE   (AREA_NAME_WIDTH * AREA_NAME_HEIGHT * 32)
 
 /* The selected save slot, from gSaveSlotCtl. */
 #define CUR_SAVE_SLOT (gSaveSlotCtl.bits.slot)
@@ -125,7 +126,7 @@ extern void (*gRamDecompressRoutine)(const void *src, void *dst);
 /* The save menu's texts, per language */
 enum SaveMenuText
 {
-    SAVE_MENU_TEXT_ROWS, /* a text for each SaveMenuRow */
+    SAVE_MENU_TEXT_ROWS,          /* a text for each SaveMenuRow */
     SAVE_MENU_TEXT_QUESTIONS = 3, /* about the first two rows */
     SAVE_MENU_TEXT_SAVING = 5,
     SAVE_MENU_TEXT_SAVED,
@@ -149,13 +150,16 @@ void file_select_update(struct FileSelect *obj);
 u8 file_select_input(struct FileSelect *obj);
 void file_select_make_sprites(struct FileSelect *obj);
 u16 *file_select_draw_tabs(struct FileSelect *obj, u16 *oam);
+
 void file_select_draw_text(struct FileSelect *obj);
 void file_select_load_infos(struct FileSelect *obj);
 void file_select_draw(struct Task *task);
 struct Task *file_select_draw_task_create(struct Task *task, u8 prio, const u8 *tag);
+
 bool file_select_fading(struct FileSelect *screen);
 void file_select_fade_out(struct FileSelect *obj, u16 colour);
 void file_select_fade_in(struct FileSelect *obj);
+
 u16 *file_select_draw_levels(struct FileSelect *obj, u16 *oam);
 void save_slot_get_info(struct SaveSlotInfo *info, u8 slotIndex);
 void draw_text_line(u8 *base, u8 maxTiles, u16 x, u16 y, u8 *text, u8 palette);
@@ -169,10 +173,12 @@ enum MenuGfx
     MENU_GFX_SPRITES_LANG,
     MENU_GFX_SAVE_SPRITES = 6,
     MENU_GFX_LABELS_LANG,
+
     MENU_GFX_PAUSE_BG = 0xD,
     MENU_GFX_PAUSE_BG_LANG,
     MENU_GFX_PAUSE_PALETTES = 0x13,
     MENU_GFX_PAUSE_PALETTES_GBPLAYER,
+
     MENU_GFX_SAVE_BG = 0x25,
     MENU_GFX_SAVE_BG_LANG,
     MENU_GFX_SAVE_PALETTES = 0x2B,
@@ -180,6 +186,7 @@ enum MenuGfx
     MENU_GFX_GAME_OVER_MAP, /* of the background, which is that of the save menu */
     MENU_GFX_SAVE_SLOT_MAP, /* the box of a slot without bros */
     MENU_GFX_SAVE_FRAME_MAP,
+
     MENU_GFX_SHOP_BG = 0x31,
     MENU_GFX_SHOP_PALETTES,
     MENU_GFX_SHOP_PALETTES_GBPLAYER

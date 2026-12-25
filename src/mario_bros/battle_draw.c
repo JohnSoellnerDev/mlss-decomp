@@ -38,6 +38,7 @@ void mb_anim_water(void)
     u8 timer = gMb.game->waterTimer + 1;
 
     gMb.game->waterTimer = timer;
+
     if (timer > 9)
     {
         u8 frame;
@@ -65,20 +66,24 @@ void mb_draw_player_sign(struct MbPlayer *player, s32 lift)
         y -= 8;
     if (player->helpless)
         y -= 6;
+
     sprite.x = (player->x >> 8) - gMb.scroll[1].x;
     sprite.y = y - lift;
     sprite.hFlip = false;
     sprite.vFlip = false;
     sprite.palette = id;
+
     sprite.priority = 0;
     sprite.objMode = 0;
     sprite.shape = OAM_SHAPE_SQUARE;
     sprite.size = 0;
     sprite.tile = 0xAB;
     gMb.game->drawSprite(&sprite);
+
     sprite.x += 8;
     sprite.tile = numbers[id];
     gMb.game->drawSprite(&sprite);
+
     sprite.x -= 4;
     sprite.y += 8;
     sprite.tile = 0x354;
@@ -113,11 +118,13 @@ void mb_battle_reset(void)
         gMb.game->sceneNumber = BATTLE_LEVELS_2;
     else
         gMb.game->sceneNumber = BATTLE_LEVELS_3;
+
     gMb.level = 0;
     gMb.game->wins[0] = 0;
     gMb.game->wins[1] = 0;
     gMb.game->wins[2] = 0;
     gMb.game->wins[3] = 0;
+
     for (i = 0; i <= gMb.game->playerMax; i++)
         gMb.game->lives[i] = 3;
 }
@@ -160,6 +167,7 @@ void mb_battle_anim_wall(void)
     default:
         return;
     }
+
     CpuFastCopy(tile, BG_TILES(0, 7), TILE_SIZE_4BPP);
 }
 
@@ -169,6 +177,7 @@ void mb_battle_draw_players(void)
     u8 i;
 
     mb_players_draw_caps();
+
     for (i = 0; i <= gMb.game->playerMax; i++)
     {
         struct MbPlayer *player = gMb.players[i];
@@ -180,6 +189,7 @@ void mb_battle_draw_players(void)
             player->signTimer--;
             mb_draw_player_sign(player, 0);
         }
+
         mb_player_draw_messages(player);
     }
 }

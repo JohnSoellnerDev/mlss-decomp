@@ -18,11 +18,12 @@ struct ScreenTimer
     s8 seconds;
     s8 frames;
     s8 hundredths; /* what screen_timer_update shows for the frames */
+
     u8 x;
     u8 y;
-    u8 shown : 1;
-    u8 stopped : 1;
-    u8 palette : 4;
+    u8 shown      : 1;
+    u8 stopped    : 1;
+    u8 palette    : 4;
     u8 unused28_6 : 2;
     s8 dir; /* 1 counts up, -1 down, 0: at the end */
 };

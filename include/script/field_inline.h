@@ -10,7 +10,7 @@
 /* What the files with the commands of the field scripts share. */
 
 /* Instead of the number of an object: the one whose script runs, the leading bro */
-#define ENTRY_OWN 0x3F
+#define ENTRY_OWN    0x3F
 #define ENTRY_LEADER 0x40
 
 /* Object `index` of the room the script runs in */
@@ -39,6 +39,7 @@ static inline struct ScriptThread *thread_by_number(s32 number)
         thread = &gFieldScript->threads[FIELD_THREAD_EVENT_2];
         break;
     }
+
     return thread;
 }
 
@@ -51,11 +52,13 @@ static inline struct ScriptThread *thread_by_number(s32 number)
         gFieldScript->brosMarked &= ~1;      \
         room->entries[0]->stoppedByObjs = 0; \
     }                                        \
+                                             \
     if (room->entries[1]->stoppedByObjs)     \
     {                                        \
         gFieldScript->brosMarked &= ~2;      \
         room->entries[1]->stoppedByObjs = 0; \
     }                                        \
+                                             \
     if (!gFieldScript->keysSet)              \
         room_block_keys(SCRIPT_ROOM(script), KEYS_ALL);
 

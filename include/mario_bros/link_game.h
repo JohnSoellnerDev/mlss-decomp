@@ -6,7 +6,7 @@
 
 /* gMb.stage in a game over the link cable; STAGE_GAME is the same as for a single player */
 #define LINK_STAGE_START 0
-#define LINK_STAGE_LOST 2 /* "ERROR": the other consoles do not answer any more */
+#define LINK_STAGE_LOST  2 /* "ERROR": the other consoles do not answer any more */
 
 extern MbFn *const gLinkGameIrqHandlers[14];
 extern MbFn *const gLinkClassicStageTable[3]; /* gMb.stage */

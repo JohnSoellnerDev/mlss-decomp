@@ -20,7 +20,7 @@ struct BlockListEntry
 /* An entry of the tile upload stack (World.uploadTop): packed tiles that go to VRAM */
 struct DispEntry
 {
-    u16 mode : 2; /* UPLOAD_* */
+    u16 mode  : 2; /* UPLOAD_* */
     s16 tiles : 14;
     u16 srcOffset; /* where in the unpacked data the copy starts */
     void *dst;
@@ -29,21 +29,23 @@ struct DispEntry
 
 /* DispEntry.mode */
 #define UPLOAD_NONE 0 /* unpacked straight into VRAM */
-#define UPLOAD_CPU 1
-#define UPLOAD_DMA 2
+#define UPLOAD_CPU  1
+#define UPLOAD_DMA  2
 
 /* The numbers of a flight (battle/bros/flee.c): the heroes run while A and B are pressed, lose coins on the
  * way and stumble now and then */
 struct FleeTuning
 {
-    s32 speedFactor; /* 3 if the hero is at least as fast as the enemies' average, else 2 */
-    s32 speedRatio; /* the hero's speed over the enemies', 1-4 (not used) */
-    s32 coinDelay; /* frames between two coins, */
+    s32 speedFactor;    /* 3 if the hero is at least as fast as the enemies' average, else 2 */
+    s32 speedRatio;     /* the hero's speed over the enemies', 1-4 (not used) */
+    s32 coinDelay;      /* frames between two coins, */
     s32 coinDelayRange; /* plus a random number below this */
+
     s32 stumbleFrames; /* length of a stumble, */
-    s32 stumbleStep; /* plus 0-2 times this */
-    s32 stumbleCoins; /* coins lost in it */
+    s32 stumbleStep;   /* plus 0-2 times this */
+    s32 stumbleCoins;  /* coins lost in it */
     u8 filler1C[0x28 - 0x1C];
+
     s32 runBase; /* how far a button press gets the hero */
     s32 runRandom;
 };
@@ -52,11 +54,11 @@ struct FleeTuning
  * game does) */
 struct LevelUpStats
 {
-    u16 hp : 16;
-    u16 bp : 16;
-    u16 pow : 16;
-    u16 def : 16;
-    u16 speed : 16;
+    u16 hp     : 16;
+    u16 bp     : 16;
+    u16 pow    : 16;
+    u16 def    : 16;
+    u16 speed  : 16;
     u16 stache : 16;
 };
 
@@ -71,12 +73,13 @@ union LevelUpStatList
 /* gWorkBuf: the memory of a battle besides struct World */
 struct BattleWork
 {
-    struct ActorPart parts[8]; /* World.slots */
-    struct Actor fixedObjs[8]; /* taken by number: the slots 8-15 of the scripts (WORK_SLOT_ACTOR) */
-    struct Actor objPool[16]; /* actor_spawn */
-    struct TaskNode tasks[72]; /* World.taskFree */
+    struct ActorPart parts[8];          /* World.slots */
+    struct Actor fixedObjs[8];          /* taken by number: the slots 8-15 of the scripts (WORK_SLOT_ACTOR) */
+    struct Actor objPool[16];           /* actor_spawn */
+    struct TaskNode tasks[72];          /* World.taskFree */
     struct SpriteNode spriteNodes[128]; /* World.nodePool, also the number popups */
-    struct DrawNode drawNodes[16]; /* World.nodeFree */
+    struct DrawNode drawNodes[16];      /* World.nodeFree */
+
     struct PartTemplate templates[6]; /* of the enemies in World.slots 0-5 */
     struct BlockListEntry blocks[48];
     struct DispEntry uploads[16];
@@ -86,7 +89,7 @@ struct BattleWork
 
     union
     {
-        u32 windows[2][160]; /* the window's edges on each line; lineBuffer picks one */
+        u32 windows[2][160];    /* the window's edges on each line; lineBuffer picks one */
         u8 scroll[2][160 * 16]; /* the BG scroll registers for each line */
 
         struct
@@ -106,15 +109,15 @@ struct BattleWork
     {
         union LevelUpStatList stats;
         struct WipeCircle wipeCircle; /* of the game over wipe */
-    } before; /* the level-up */
+    } before;                         /* the level-up */
 
     union LevelUpStatList after;
     union LevelUpStatList gains;
     u8 bonusDigits[BONUS_DIGIT_COUNT]; /* the bonus roulette */
     u16 beatenIds[4]; /* gPartTemplates index of each kind of enemy beaten (World.beatenKinds) */
     u8 beatenCounts[4];
-    u8 rewardCounts[4]; /* of each item won */
-    u16 rewards[4]; /* World.status.count of them: kind << 7 | index, sorted */
+    u8 rewardCounts[4];                    /* of each item won */
+    u16 rewards[4];                        /* World.status.count of them: kind << 7 | index, sorted */
     void (*savedState)(struct TaskNode *); /* the battle state to go back to */
 };
 

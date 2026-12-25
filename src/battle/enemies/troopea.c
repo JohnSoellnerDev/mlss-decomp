@@ -69,6 +69,7 @@ void paratroopea_dive_down(struct Actor *obj)
     if (--obj->timer <= 0)
     {
         PLAY(obj, PARATROOPEA_DIVES);
+
         obj->targetX = obj->target->part->homeX;
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->target->part->homeZ;
@@ -79,11 +80,13 @@ void paratroopea_dive_down(struct Actor *obj)
         curve = obj->baseZ / (duration * duration);
         if (curve == 1)
             curve = 2;
+
         obj->work.arc.curve = curve;
         obj->work.arc.frames = duration;
         obj->work.arc.dx = spanX;
         obj->work.arc.dy = spanY;
         obj->timer = 0;
+
         obj->touchFlags.hitOnce = 1;
         contact_list_add_enemy(obj);
         obj->handlers[CONTACT_BODY] = paratroopea_touch;
@@ -99,6 +102,7 @@ void paratroopea_dive_fly(struct Actor *obj)
     ARC_MOVE(obj, obj);
     obj->posZ =
         ((obj->timer - obj->work.arc.frames) * (obj->timer - obj->work.arc.frames)) * obj->work.arc.curve;
+
     obj->timer++;
     if (obj->timer > obj->work.arc.frames * 2)
     {
@@ -106,6 +110,7 @@ void paratroopea_dive_fly(struct Actor *obj)
         obj->posX = PIXELS(256);
         obj->posY = obj->part->homeY;
         obj->posZ = obj->part->homeZ;
+
         PLAY(obj, PARATROOPEA_FLIES_HOME);
         MOVE_HOME(obj, FIXED(1.5));
         obj->state = paratroopea_dive_end;
@@ -121,6 +126,7 @@ s32 paratroopea_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 face)
     result = enemy_hit_by_jump(obj, partner, face);
     if (result != 0)
         return result;
+
     obj->state = paratroopea_dive_fall;
     return CONTACT_PARRIED;
 }
@@ -168,6 +174,7 @@ s32 troopea_touch(struct Actor *obj, struct Actor *partner, s32 face)
     sound_stop_song(SE_ENEMY_RUN);
     enemy_attack_hit(obj, partner, FACE_UNKNOWN);
     obj->state = enemy_go_home_when_there;
+
     return 0;
 }
 

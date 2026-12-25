@@ -1,5 +1,5 @@
-/* The POW block: a hit from below shakes the whole field and makes the block flatter, the third hit uses it up. A
- * player can also lift it and throw it. */
+/* The POW block: a hit from below shakes the whole field and makes the block flatter, the third hit uses it
+ * up. A player can also lift it and throw it. */
 
 #include "mario_bros/pow_block.h"
 #include "mario_bros/actor_slots.h"
@@ -12,10 +12,10 @@
 #include "mario_bros/player_setup.h"
 #include "mario_bros/song.h"
 
-#define POW_TILE 0x1BC
-#define POW_HIT_ONCE_TILE 0x1BE
+#define POW_TILE           0x1BC
+#define POW_HIT_ONCE_TILE  0x1BE
 #define POW_HIT_TWICE_TILE 0x1DA
-#define POW_PALETTE 9
+#define POW_PALETTE        9
 
 #define SHOCK_FRAMES 48
 
@@ -35,6 +35,7 @@ void mb_players_pow(u8 id)
                 mb_player_squash(player);
                 player->shockTimer = SHOCK_FRAMES;
             }
+
             player->charged = false;
             player->airMode = AIR_JUMP;
             player->vx = 0;
@@ -43,8 +44,8 @@ void mb_players_pow(u8 id)
     }
 }
 
-/* A player hits the block from below: it leaves the field for a moment as an actor that is not drawn, and its cells
- * become those of the flatter block. The original does not check whether there is a free actor. */
+/* A player hits the block from below: it leaves the field for a moment as an actor that is not drawn, and its
+ * cells become those of the flatter block. The original does not check whether there is a free actor. */
 void mb_pow_hit(struct MbPlayer *player, s16 x, s16 y, u8 cell)
 {
     if (gMb.game->powShake == SHAKE_NONE && CELL_IS_POW(cell) && player->vy <= 0)
@@ -65,33 +66,40 @@ void mb_pow_hit(struct MbPlayer *player, s16 x, s16 y, u8 cell)
         hits = 0;
         boxH = 0;
         x &= ~7;
+
         switch (cell)
         {
         case CELL_POW + 1:
         case CELL_POW + 3:
             x -= 8;
+
         case CELL_POW:
         case CELL_POW + 2:
             boxH = 7;
             hits = 0;
             break;
+
         case CELL_POW_HIT_ONCE + 1:
         case CELL_POW_HIT_ONCE + 3:
             x -= 8;
+
         case CELL_POW_HIT_ONCE:
         case CELL_POW_HIT_ONCE + 2:
             boxH = 6;
             hits = 1;
             break;
+
         case CELL_POW_HIT_TWICE + 1:
         case CELL_POW_HIT_TWICE + 3:
             x -= 8;
+
         case CELL_POW_HIT_TWICE:
         case CELL_POW_HIT_TWICE + 2:
             boxH = 4;
             hits = 2;
             break;
         }
+
         y &= ~7;
         if (CELL_IS_POW_BOTTOM(cell))
             y -= 8;
@@ -105,8 +113,10 @@ void mb_pow_hit(struct MbPlayer *player, s16 x, s16 y, u8 cell)
         actor->boxH = boxH;
         actor->frame = hits;
         actor->palette = POW_PALETTE;
+
         if (actor->work.any == NULL)
             actor->work.any = mb_heap_alloc(&gMb.heap, sizeof(struct MbPowWork));
+
         actor->work.pow->player = player;
         actor->timer = player->id;
 
@@ -114,20 +124,24 @@ void mb_pow_hit(struct MbPlayer *player, s16 x, s16 y, u8 cell)
         y = actor->y >> 8;
         GET_MAP_COLUMN(column, x);
         GET_MAP_ROW(row, y);
+
         variant = actor->frame;
         for (i = 0; i < 4; i++)
             cells[i] = gPowCells[variant][i];
+
         mb_cell_set(cells[0], x, y);
         mb_cell_set(cells[1], x, y + 8);
         x += 8;
         mb_cell_set(cells[2], x, y);
         mb_cell_set(cells[3], x, y + 8);
+
         address = VRAM + FIELD_MAP_OFFSET + column;
         map = (u16 *)(row + address);
         *map = gCellTiles[cells[0]];
         map += 32;
         *map = gCellTiles[cells[1]];
         column = (column + 2) & (FIELD_MAP_BLOCK_RIGHT | 0x3E);
+
         /* BUG: `+=` as in mb_next_map_column is missing, so it stays in the same block */
         if (!(column & 0x3E))
             column &= FIELD_MAP_BLOCK_RIGHT;
@@ -140,8 +154,8 @@ void mb_pow_hit(struct MbPlayer *player, s16 x, s16 y, u8 cell)
     }
 }
 
-/* A player takes the block from the field, x and y is one of its cells; NO_CELL: it comes out of the trash can. Returns
- * the index of the actor in gMb.actors, NO_ACTOR_U16 when there is no room. */
+/* A player takes the block from the field, x and y is one of its cells; NO_CELL: it comes out of the trash
+ * can. Returns the index of the actor in gMb.actors, NO_ACTOR_U16 when there is no room. */
 u16 mb_pow_lift(struct MbPlayer *player, s16 x, s16 y, u8 cell)
 {
     u16 index;
@@ -158,36 +172,45 @@ u16 mb_pow_lift(struct MbPlayer *player, s16 x, s16 y, u8 cell)
             y -= 8;
         mb_cell_set_block(CELL_AIR, x, y);
     }
+
     x = (player->x >> 8) + player->boxX - 8;
     index = mb_actor_spawn(ACTOR_POW, x << 8, y << 8);
     if (index == NO_ACTOR_U16)
         return index;
+
     boxY = 8;
     boxH = 7;
     tile = POW_TILE;
+
     if (cell >= CELL_POW_HIT_ONCE && cell <= CELL_POW_HIT_ONCE + 3)
     {
         boxH = 6;
         tile = POW_HIT_ONCE_TILE;
     }
+
     if (cell >= CELL_POW_HIT_TWICE && cell <= CELL_POW_HIT_TWICE + 3)
     {
         boxH = 4;
         tile = POW_HIT_TWICE_TILE;
         boxY = 4;
     }
+
     actor = gMb.actors[index];
     actor->vy = -0x180;
     actor->boxX = 8;
+
     actor->boxY = boxY;
     actor->boxW = 6;
     actor->boxH = boxH;
     actor->tile = tile;
     actor->palette = POW_PALETTE;
+
     actor->state = POW_CARRIED;
     actor->priority = 0;
+
     if (actor->work.any == NULL)
         actor->work.any = mb_heap_alloc(&gMb.heap, sizeof(struct MbPowWork));
+
     actor->work.pow->player = player;
     actor->timer = player->id;
     return index;
@@ -221,6 +244,7 @@ void mb_pow_draw(struct MbActor *actor)
     sprite.tile = tile;
     sprite.priority = actor->priority;
     sprite.objMode = 0;
+
     if (tile != POW_HIT_TWICE_TILE)
     {
         sprite.shape = OAM_SHAPE_SQUARE;
@@ -231,6 +255,7 @@ void mb_pow_draw(struct MbActor *actor)
         sprite.shape = OAM_SHAPE_WIDE;
         sprite.size = 0;
     }
+
     gMb.game->drawSprite(&sprite);
 }
 
@@ -248,6 +273,7 @@ void mb_pow_state_hit(struct MbActor *actor)
 
             gMb.game->powShake = SHAKE_FIELD;
             m4a_song_start(SONG_POW);
+
             id = actor->timer;
             for (i = 0; i < ACTOR_COUNT; i++)
             {
@@ -256,6 +282,7 @@ void mb_pow_state_hit(struct MbActor *actor)
                 if (kind != ACTOR_NONE && (kind <= ACTOR_FREEZIE || kind == ACTOR_FIREBALL))
                     mb_actor_pow(gMb.actors[i], id);
             }
+
             mb_players_pow(id);
             actor->state++;
         }
@@ -277,6 +304,7 @@ void mb_pow_state_settle(struct MbActor *actor)
                 gMb.scroll[2].y = CAMERA_Y_MAX;
                 gMb.scroll[1].y = CAMERA_Y_MAX;
             }
+
             gMb.game->powShake = SHAKE_NONE;
             mb_actor_remove(actor);
         }
@@ -293,10 +321,12 @@ void mb_pow_state_carried(struct MbActor *actor)
         mb_actor_remove(actor);
         return;
     }
+
     if (!gMb.game->frozen)
     {
         if (player->state > PLAYER_SHRINK)
             return;
+
         if (player->state == PLAYER_LIFT_THING)
         {
             actor->y -= 0x180;
@@ -305,14 +335,17 @@ void mb_pow_state_carried(struct MbActor *actor)
         {
             actor->y =
                 player->y + (player->boxY << 8) - (player->boxH << 8) - ((actor->boxH + 1) << 9) + 0x200;
+
             /* The flat block should lie deeper, but this is not its tile any more. */
             if (actor->tile == 0xE4)
                 actor->y += 0x200;
             if (player->pose == POSE_CARRY_1)
                 actor->y -= 0x100;
         }
+
         actor->x = player->x + (player->boxX << 8) - (actor->boxX << 8);
     }
+
     if (player->hidden && player->state == PLAYER_FINISHED)
         return;
     mb_pow_draw(actor);
@@ -333,9 +366,11 @@ void mb_pow_state_thrown(struct MbActor *actor)
         actor->vy = vy;
         actor->priority = 2;
     }
+
     x = (actor->x >> 8) + actor->boxX;
     y = (actor->y >> 8) + (actor->boxY + actor->boxH);
     mb_pow_draw(actor);
+
     if (vy >= 0x300 || (y & 0xF) <= 8)
     {
         u8 cell = gMb.game->tileKindAt(x, y);
@@ -344,11 +379,14 @@ void mb_pow_state_thrown(struct MbActor *actor)
         {
             actor->vy = -0x200;
             actor->state = POW_HIT;
-            /* y is 24.8 now and does not fit into 16 bits; for the hardware only its lower 8 pixel bits count. */
+
+            /* y is 24.8 now and does not fit into 16 bits; for the hardware only its lower 8 pixel bits
+             * count. */
             if (actor->tile == POW_HIT_TWICE_TILE)
                 y = actor->y & ~0xFFF;
             else
                 y = (actor->y & ~0xFFF) + 0x1000;
+
             mb_effect_spawn(EFFECT_POW_DUST, actor->x, y);
         }
     }

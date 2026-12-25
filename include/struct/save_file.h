@@ -8,11 +8,11 @@
 /* The options; the menu for them is struct OptionsMenu. */
 struct SaveOpts
 {
-    u8 lang : 3; /* enum Language */
+    u8 lang      : 3; /* enum Language */
     u8 easySleep : 1;
-    u8 rumble : 1;
+    u8 rumble    : 1;
     u8 autoSleep : 1;
-    u8 rest : 2;
+    u8 rest      : 2;
     u8 unused[6];
     u8 sum; /* checksum of the bytes before it */
 };
@@ -33,19 +33,21 @@ struct SaveBro
 struct SaveRoom
 {
     u32 cameraFollows : 1;
-    u32 maySwitch : 1;
-    u32 playerSteers : 1;
-    u32 leader : 1;
-    u32 joinsOnTouch : 1;
-    u32 together : 1;
-    u32 waterShots : 3;
-    u32 : 1;
-    u32 pairMove : 3;
+    u32 maySwitch     : 1;
+    u32 playerSteers  : 1;
+    u32 leader        : 1;
+    u32 joinsOnTouch  : 1;
+    u32 together      : 1;
+    u32 waterShots    : 3;
+    u32               : 1;
+
+    u32 pairMove     : 3;
     u32 cameraTarget : 5;
-    u32 switching : 1;
+    u32 switching    : 1;
     u32 joinsOnLeave : 1;
+
     u32 keyMask : 10; /* gKeySoundMask */
-    u32 rest : 2;
+    u32 rest    : 2;
     struct SaveBro bros[2];
 };
 
@@ -53,10 +55,10 @@ struct SaveRoom
 struct SaveData
 {
     struct SaveRoom room;
-    struct Party party;  /* gParty */
-    u32 flags[0xDB];     /* GameVars.flags */
-    u16 vars[0xD4];      /* GameVars.vars16 and vars8 */
-    u32 playTime;        /* Sys.playTime */
+    struct Party party; /* gParty */
+    u32 flags[0xDB];    /* GameVars.flags */
+    u16 vars[0xD4];     /* GameVars.vars16 and vars8 */
+    u32 playTime;       /* Sys.playTime */
 };
 
 /* SaveSlot.index: its write was broken off */
@@ -64,9 +66,9 @@ struct SaveData
 
 struct SaveSlot
 {
-    u8 index;            /* 0-2, SAVE_SLOT_BROKEN */
-    u8 sum;              /* checksum of data */
-    u8 tag[2];           /* "AD" */
+    u8 index;  /* 0-2, SAVE_SLOT_BROKEN */
+    u8 sum;    /* checksum of data */
+    u8 tag[2]; /* "AD" */
     struct SaveData data;
     u8 tail[4];
 };
@@ -95,19 +97,19 @@ struct SaveFile
     struct ScoreRecord record;
 };
 
-#define EEPROM_BLOCK_SIZE 8
+#define EEPROM_BLOCK_SIZE  8
 #define EEPROM_BLOCK_COUNT 0x400
-#define SAVE_BLOCK_FAILED 0xFFFF /* instead of the next block to write: this one could not be written */
-#define SAVE_SLOT_BLOCKS 0xDF
+#define SAVE_BLOCK_FAILED  0xFFFF /* instead of the next block to write: this one could not be written */
+#define SAVE_SLOT_BLOCKS   0xDF
 #define SAVE_SLOT_FIRST_BLOCK(slot) ((slot) * SAVE_SLOT_BLOCKS + 2)
 
 /* gSaveSlotCtl: save/session state bits. */
 struct SaveCtl
 {
     u8 sessionOpen : 1; /* the serial buffers (var, flag and anim blocks) are allocated */
-    u16 fromSave : 1; /* the game was loaded from a save */
-    u16 slot : 2; /* selected save slot */
-    u8 rest : 4;
+    u16 fromSave   : 1; /* the game was loaded from a save */
+    u16 slot       : 2; /* selected save slot */
+    u8 rest        : 4;
     u8 filler1;
 };
 

@@ -55,15 +55,18 @@
             hit;                                                       \
             hero_hide_button(luigi);                                   \
             press_mark_b_done();                                       \
+                                                                       \
             if (!press_others_open(B_BUTTON))                          \
             {                                                          \
                 body_speed_reset(mario, luigi, target);                \
                 bros_undim_background();                               \
             }                                                          \
+                                                                       \
             SET_TIMING_RESULT(ball, TIMING_PENDING);                   \
             (ball)->u.timing |= TIMING_HIT << 12;                      \
         }                                                              \
     }
+
 #define PRESS_MISSED_BALL(ball, end, mario, luigi, target, missed)           \
     if (step_reached(ball, end))                                             \
     {                                                                        \
@@ -77,6 +80,7 @@
     else if ((ball)->progress <= (end) && (gSys.keys[1].pressed & B_BUTTON)) \
     {                                                                        \
         press_mark_b_done();                                                 \
+                                                                             \
         if (!press_others_open(B_BUTTON))                                    \
         {                                                                    \
             SET_TIMING_RESULT(ball, TIMING_PENDING);                         \
@@ -87,6 +91,10 @@
             missed;                                                          \
         }                                                                    \
     }
+
+/* ==========================================================================
+ * The normal form
+ * ========================================================================== */
 
 /* The first state of Fire Bros. */
 u32 fire_bros_start(struct Actor *self)
@@ -115,14 +123,17 @@ void fire_bros_line_up(struct Actor *self)
                      0, -1);
         path_set_speed(luigi, FIXED(2));
     }
+
     luigi->targetY = PATH_BETWEEN(TO_PIXELS(luigi->baseY), TO_PIXELS(target->baseY));
     HERO_WALK_AND_END(luigi);
+
     if (ACTOR_ACTIVE(mario))
     {
         path_set_end(mario, battle_map_camera_x(battle_map()) + 80, battle_map_camera_y(battle_map()) + 100,
                      0, -1);
         path_set_speed(mario, FIXED(2));
     }
+
     mario->targetY = PATH_BETWEEN(TO_PIXELS(mario->baseY), TO_PIXELS(target->baseY));
     HERO_WALK(mario);
     self->state = fire_bros_mario_arrive;
@@ -149,12 +160,14 @@ void fire_bros_light(struct Actor *self)
     {
         play_sound(SE_SWING, -1);
         HERO_PLAY_ONCE(mario, MARIO_FIRE_RAISE_HAND, SPRITE_MARIO_FIRE);
+
         child = actor_spawn_child(mario, SPRITE_FLAME, NULL);
         child->flags.noShadow = 1;
         child->flags.ownDepth = 1;
         child->sprite->depth = mario->sprite->depth + 3;
         child->posX += PIXELS(14);
         child->posZ += PIXELS(16);
+
         self->state = fire_bros_get_ready;
     }
 }
@@ -172,6 +185,7 @@ void fire_bros_get_ready(struct Actor *self)
         mario->work.press.hits = 0;
         mario->work.vars[1] = 0;
         SET_TIMING_RESULT(mario, TIMING_PENDING);
+
         self->state = fire_bros_load;
     }
 }
@@ -204,6 +218,7 @@ void fire_bros_load(struct Actor *self)
                 body_speed_50(mario, luigi, target);
             else
                 body_speed_100(mario, luigi, target);
+
             bros_dim_background(HIT_DIM_DEPTH, HIT_DIM_FRAMES);
         }
 
@@ -214,6 +229,7 @@ void fire_bros_load(struct Actor *self)
             PRESS_MISSED_QUIET(mario, pressEnd, mario, A_BUTTON, mario, luigi, target);
         }
     }
+
     result = TIMING_RESULT(mario);
     if (GOOD_PRESS_IN(result, mario, pressStart, pressEnd))
     {
@@ -226,11 +242,13 @@ void fire_bros_load(struct Actor *self)
             limit = 20 - DIV(400, n + 21);
         else
             limit = 30 - DIV(900, n + 31);
+
         if (mario->work.press.shots < limit)
         {
             mario->work.press.shots++;
             battle_word_show(WORD_OK, mario, 0, -32);
         }
+
         SET_TIMING_RESULT(mario, TIMING_PENDING);
     }
 
@@ -238,6 +256,7 @@ void fire_bros_load(struct Actor *self)
     {
         body_speed_reset(mario, luigi, target);
         bros_undim_background();
+
         hero_hide_button(mario);
         if (mario->work.press.shots > 0)
         {
@@ -253,6 +272,7 @@ void fire_bros_load(struct Actor *self)
             PLAY_SPRITE(mario->child, FIRE_BALL_FLY, SPRITE_FIRE_BALL);
             mario->child->flags.noShadow = 0;
             mario->child->sprite->flags.mode = ANIM_LOOP;
+
             if (ACTOR_ACTIVE(mario->child))
             {
                 s32 dx = (luigi->posX - mario->posX) / FIXED(2);
@@ -260,6 +280,7 @@ void fire_bros_load(struct Actor *self)
                 path_set_end(mario->child, AIM_X(mario) + dx, AIM_Y(mario), 0, -1);
                 SET_BALL_ARC(40, FIXED(5));
             }
+
             self->state = fire_bros_unloaded_hop;
         }
     }
@@ -275,11 +296,13 @@ void fire_bros_unloaded_hop(struct Actor *self)
     if (mario->child->flags.arrived)
     {
         play_sound(SE_FIRE_BALL, -1);
+
         if (ACTOR_ACTIVE(mario->child))
         {
             path_set_end(mario->child, AIM_X(luigi) + 6, AIM_Y(luigi), 12, -1);
             SET_BALL_ARC(40, FIXED(5));
         }
+
         self->state = fire_bros_unloaded_catch;
     }
 }
@@ -299,6 +322,7 @@ void fire_bros_unloaded_catch(struct Actor *self)
         play_sound(SE_BURNT, -1);
         HERO_PLAY_LOOP(luigi, LUIGI_FIRE_NOTICE, SPRITE_LUIGI_FIRE);
         HERO_START_PATH(luigi, 30);
+
         self->state = fire_bros_unloaded_burn;
     }
 }
@@ -320,6 +344,7 @@ void fire_bros_unloaded_burn(struct Actor *self)
                          battle_map_camera_y(battle_map()) + offsetY, 0, -1);
             path_set_speed(luigi, FIXED(3.5));
         }
+
         self->state = fire_bros_unloaded_run;
     }
 }
@@ -332,6 +357,7 @@ void fire_bros_unloaded_run(struct Actor *self)
 
     path_step(luigi);
     mario->child->posX += luigi->posX - luigi->baseX;
+
     if (luigi->flags.arrived)
     {
         HERO_PLAY_ONCE(mario, MARIO_FIRE_LOOK_ROUND, SPRITE_MARIO_FIRE);
@@ -340,11 +366,13 @@ void fire_bros_unloaded_run(struct Actor *self)
         luigi->baseY = luigi->posY = target->posY;
         mario->child->posX += PIXELS(270);
         mario->child->posY = target->posY;
+
         if (ACTOR_ACTIVE(luigi))
         {
             path_set_end(luigi, AIM_X(target) + 8, AIM_Y(target), 0, -1);
             path_set_speed(luigi, FIXED(3.5));
         }
+
         self->state = fire_bros_unloaded_hit;
     }
 }
@@ -357,6 +385,7 @@ void fire_bros_unloaded_hit(struct Actor *self)
 
     path_step(luigi);
     mario->child->posX += luigi->posX - luigi->baseX;
+
     if (luigi->flags.arrived)
     {
         play_sound(SE_BUMP, -1);
@@ -364,6 +393,7 @@ void fire_bros_unloaded_hit(struct Actor *self)
                    HIT_MARIO | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(0) | HIT_PIERCES | HIT_POPUP_ON_GROUND);
         SPAWN_HIT_EFFECT_AT(EFFECT_FIRE_HIT_BIG, target, 0, 0);
         HERO_PLAY_ONCE(luigi, LUIGI_FIRE_RUN, SPRITE_LUIGI_FIRE);
+
         self->state = fire_bros_unloaded_stop;
     }
 }
@@ -390,6 +420,7 @@ void fire_bros_throw(struct Actor *self)
     struct Actor *child;
 
     self->target->part->battleFlags.staysUp = 1;
+
     mario->work.press.shots--;
     child = actor_spawn_child(mario, 0, NULL);
     child->drawDepth = mario->drawDepth + 1;
@@ -400,13 +431,16 @@ void fire_bros_throw(struct Actor *self)
     child->sprite->depth = mario->sprite->depth - 3;
     play_sound(SE_FIRE_BALL, -1);
     HERO_PLAY_LOOP(child, FIRE_BALL_FLY, SPRITE_FIRE_BALL);
+
     HERO_PLAY_ONCE(mario, MARIO_FIRE_THROW, SPRITE_MARIO_FIRE);
     HERO_PLAY_ONCE(luigi, HAMMER_POSE_RAISE, SPRITE_LUIGI_DODGE_HAMMER);
+
     if (ACTOR_ACTIVE(mario->child))
     {
         path_set_end(mario->child, AIM_X(luigi) + 6, AIM_Y(luigi), 12, -1);
         SET_BALL_ARC(100, FIXED(4));
     }
+
     SET_TIMING_RESULT(mario->child, TIMING_PENDING);
     self->state = fire_bros_strike;
 }
@@ -427,6 +461,7 @@ void fire_bros_strike(struct Actor *self)
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     target = self->target;
     pressEnd = PATH_END;
+
     path_step(mario->child);
     perFrame = mario->child->motionStart;
     slowStart = pressEnd - perFrame * 24;
@@ -448,6 +483,7 @@ void fire_bros_strike(struct Actor *self)
             PRESS_MISSED_BALL(mario->child, pressEnd, mario, luigi, target, (void)0);
         }
     }
+
     result = TIMING_RESULT(mario->child);
 
     if (GOOD_PRESS_IN(result, mario->child, goOnFrom, pressEnd))
@@ -461,6 +497,7 @@ void fire_bros_strike(struct Actor *self)
         {
             battle_word_show(WORD_GREAT, luigi, 0, -40);
         }
+
         mario->state = NULL;
         if (ACTOR_ACTIVE(mario->child))
             mario->child->state = fire_bros_ball_swing;
@@ -477,6 +514,7 @@ void fire_bros_strike(struct Actor *self)
     play_sound(SE_BURNT, -1);
     HERO_PLAY_LOOP(luigi, LUIGI_FIRE_NOTICE, SPRITE_LUIGI_FIRE);
     HERO_START_PATH(luigi, 30);
+
     self->state = fire_bros_missed_burn;
 }
 
@@ -497,6 +535,7 @@ void fire_bros_missed_burn(struct Actor *self)
                          battle_map_camera_y(battle_map()) + ownY, 0, -1);
             path_set_speed(luigi, FIXED(3.5));
         }
+
         self->state = fire_bros_missed_run;
     }
 }
@@ -509,6 +548,7 @@ void fire_bros_missed_run(struct Actor *self)
 
     path_step(luigi);
     mario->child->posX += luigi->posX - luigi->baseX;
+
     if (luigi->flags.arrived)
     {
         HERO_PLAY_ONCE(mario, MARIO_FIRE_LOOK_ROUND, SPRITE_MARIO_FIRE);
@@ -517,11 +557,13 @@ void fire_bros_missed_run(struct Actor *self)
         luigi->baseY = luigi->posY = target->posY;
         mario->child->posX += PIXELS(270);
         mario->child->posY = target->posY;
+
         if (ACTOR_ACTIVE(luigi))
         {
             path_set_end(luigi, AIM_X(target) + 8, AIM_Y(target), 0, -1);
             path_set_speed(luigi, FIXED(3.5));
         }
+
         self->state = fire_bros_missed_hit;
     }
 }
@@ -534,6 +576,7 @@ void fire_bros_missed_hit(struct Actor *self)
 
     path_step(luigi);
     mario->child->posX += luigi->posX - luigi->baseX;
+
     if (luigi->flags.arrived)
     {
         target->part->battleFlags.staysUp = 0;
@@ -542,6 +585,7 @@ void fire_bros_missed_hit(struct Actor *self)
                    HIT_MARIO | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(1) | HIT_PIERCES | HIT_POPUP_ON_GROUND);
         SPAWN_HIT_EFFECT_AT(EFFECT_FIRE_HIT_BIG, target, 0, 0);
         HERO_PLAY_ONCE(luigi, LUIGI_FIRE_RUN, SPRITE_LUIGI_FIRE);
+
         self->state = fire_bros_missed_stop;
     }
 }
@@ -578,18 +622,22 @@ void fire_bros_ball_launch(struct Actor *self)
 
     path_advance_flagged(luigi);
     path_step(self);
+
     if (luigi->flags.arrived)
     {
         play_sound(SE_HAMMER_HIT, -1);
+
         if (ACTOR_ACTIVE(self))
         {
             path_set_end(self, AIM_PX(target) - 10, -1);
             JUMP_ON_TOP(self, target, 32, FIXED(8));
         }
+
         self->sprite->oam.flipX = 1;
         SET_TIMING_RESULT(mario, TIMING_PENDING);
         self->work.press.waiting = 1;
         SET_TIMING_RESULT(self, TIMING_PENDING);
+
         self->state = fire_bros_ball_fly;
     }
 }
@@ -640,6 +688,7 @@ void fire_bros_ball_fly(struct Actor *self)
                 PRESS_MISSED(mario, pressEnd, mario, PRESS_KEY_A_OR_BOTH, 32, -32, mario, luigi, target);
             }
         }
+
         result = TIMING_RESULT(mario);
 
         if (GOOD_PRESS_IN(result, mario, goOnFrom, pressEnd))
@@ -670,6 +719,7 @@ void fire_bros_ball_fly(struct Actor *self)
     self->count++;
     SPAWN_HIT_EFFECT_AT(EFFECT_FIRE_HIT, target, 0, 0);
     actor_release(self);
+
     if (mario->child != NULL)
         return;
     if (mario->work.press.shots > 0)
@@ -684,6 +734,10 @@ void fire_bros_ball_fly(struct Actor *self)
     HERO_RETURN_HOME(mario, FIXED(4));
 }
 
+/* ==========================================================================
+ * The advanced form
+ * ========================================================================== */
+
 /* The ball floats up over Mario and joins the one that waits there: every second ball lets it grow by one
  * picture. */
 void fire_adv_ball_join(struct Actor *self)
@@ -697,8 +751,10 @@ void fire_adv_ball_join(struct Actor *self)
     self->posZ = A_TENTH_NEARER(self->posZ, PIXELS(80));
     if (self->baseZ + 128 < self->posZ)
         return;
+
     play_sound(SE_CHARGE_UP, -1);
     self->posZ -= PIXELS(3);
+
     /* the ball that is up there is Mario's oldest child, the last one in the chain */
     for (;;)
     {
@@ -706,6 +762,7 @@ void fire_adv_ball_join(struct Actor *self)
         if (node->child == NULL)
             break;
     }
+
     if (self != node)
     {
         actor_release(self);
@@ -715,8 +772,10 @@ void fire_adv_ball_join(struct Actor *self)
     {
         self->work.vars[0] = 0;
     }
+
     count = self->work.vars[0] + 1;
     self->work.vars[0] = count;
+
     if (is_even(count) || self->sprite->anim >= FIRE_BALL_BIGGEST)
     {
         if (ACTOR_ACTIVE(self))
@@ -730,6 +789,7 @@ void fire_adv_ball_join(struct Actor *self)
         PLAY_ONCE(self, self->sprite->anim + 1);
         next = fire_adv_ball_grown;
     }
+
     self->state = next;
 }
 
@@ -750,6 +810,7 @@ void fire_adv_start(struct Actor *self)
         path_set_end(mario, AIM_X(mario), AIM_Y(mario), 0, -1);
         SET_JUMP_ARC(mario, 20, FIXED(8));
     }
+
     HERO_ACT_ONCE(mario, HERO_JUMP);
     mario->sprite->oam.flipX = 1;
     self->state = fire_adv_land;
@@ -767,6 +828,7 @@ void fire_adv_land(struct Actor *self)
         HERO_STAND(luigi);
         HERO_STAND(mario);
         mario->sprite->oam.flipX = 1;
+
         self->state = fire_adv_throw;
     }
 }
@@ -787,6 +849,7 @@ void fire_adv_throw(struct Actor *self)
     {
         play_sound(SE_FIRE_BALL, -1);
         mario->work.press.shots--;
+
         spawned = actor_spawn_child(mario, SPRITE_FLAME, NULL);
         spawned->posX += PIXELS(14);
         spawned->posZ += PIXELS(16);
@@ -794,15 +857,18 @@ void fire_adv_throw(struct Actor *self)
         spawned->flags.ownDepth = 1;
         spawned->sprite->depth = mario->sprite->depth - 3;
         HERO_PLAY_LOOP(spawned, FIRE_BALL_FLY, SPRITE_FIRE_BALL);
+
         HERO_PLAY_ONCE(mario, MARIO_FIRE_THROW, SPRITE_MARIO_FIRE);
         self->sprite->oam.flipX = 0;
         HERO_PLAY_ONCE(luigi, HAMMER_POSE_RAISE, SPRITE_LUIGI_DODGE_HAMMER);
+
         newest = mario->child;
         if (ACTOR_ACTIVE(newest))
         {
             path_set_end(newest, AIM_X(luigi) + 6, AIM_Y(luigi), 12, -1);
             SET_BALL_ARC(100, FIXED(4));
         }
+
         SET_TIMING_RESULT(mario->child, TIMING_PENDING);
         self->state = fire_adv_strike;
     }
@@ -824,6 +890,7 @@ void fire_adv_strike(struct Actor *self)
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     target = self->target;
     pressEnd = PATH_END;
+
     path_step(mario->child);
     perFrame = mario->child->motionStart;
     slowStart = pressEnd - perFrame * 24;
@@ -847,6 +914,7 @@ void fire_adv_strike(struct Actor *self)
                               battle_word_show(WORD_MISS, luigi, 0, -40));
         }
     }
+
     result = TIMING_RESULT(mario->child);
 
     if (GOOD_PRESS_IN(result, mario->child, goOnFrom, pressEnd))
@@ -860,6 +928,7 @@ void fire_adv_strike(struct Actor *self)
         {
             battle_word_show(WORD_GREAT, luigi, 0, -40);
         }
+
         mario->state = NULL;
         if (ACTOR_ACTIVE(mario->child))
             mario->child->state = fire_adv_ball_swing;
@@ -876,6 +945,7 @@ void fire_adv_strike(struct Actor *self)
     mario->child->drawDepth = luigi->drawDepth - 1;
     HERO_PLAY_ONCE(mario, MARIO_FIRE_CROUCH, SPRITE_MARIO_FIRE);
     HERO_PLAY_ONCE(luigi, LUIGI_FIRE_RUN_SMOKING, SPRITE_LUIGI_FIRE);
+
     self->state = fire_adv_missed_burn;
 }
 
@@ -889,12 +959,14 @@ void fire_adv_missed_burn(struct Actor *self)
     {
         play_sound(SE_CLASH, -1);
         HERO_PLAY_LOOP(luigi, HERO_STAND, SPRITE_LUIGI);
+
         actor_release(mario->child);
         if (ACTOR_ACTIVE(mario->child))
         {
             path_set_end(mario->child, AIM_X(mario), AIM_Y(mario), (TO_PIXELS(mario->baseZ)) + 8, -1);
             path_set_accel(mario->child, 0, FIXED(0.4));
         }
+
         self->state = fire_adv_missed_fall;
     }
 }
@@ -925,6 +997,7 @@ void fire_adv_missed_return(struct Actor *self)
         return;
     if (mario->child != NULL)
         return;
+
     play_sound(SE_BRO_HURRY, -1);
     HERO_RETURN_HOME(luigi, FIXED(4));
     HERO_RETURN_HOME(mario, FIXED(4));
@@ -941,6 +1014,7 @@ void fire_adv_missed_ball_launch(struct Actor *self)
         path_set_end(child, AIM_PX(target) - 8, -1);
         SET_BALL_ARC(32, FIXED(8));
     }
+
     self->state = fire_adv_missed_ball_hit;
 }
 
@@ -959,8 +1033,10 @@ void fire_adv_missed_ball_hit(struct Actor *self)
         bro_attack_hit(mario->child, target, 0, 0,
                        HIT_MARIO | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(3) | HIT_FIRE | HIT_PIERCES |
                            HIT_REACHES | HIT_POISONS_SHORT | HIT_POPUP_ON_BODY);
+
         mario->child->count++;
         SPAWN_HIT_EFFECT_AT(EFFECT_FIRE_HIT_BIG, target, 0, 0);
+
         self->state = fire_adv_missed_ball_end;
     }
 }
@@ -983,18 +1059,22 @@ void fire_adv_ball_launch(struct Actor *self)
 
     path_advance_flagged(luigi);
     path_step(self);
+
     if (luigi->flags.arrived)
     {
         play_sound(SE_HAMMER_HIT, -1);
+
         if (ACTOR_ACTIVE(self))
         {
             path_set_end(self, AIM_PX(target) - 10, -1);
             JUMP_ON_TOP(self, target, 32, FIXED(8));
         }
+
         self->sprite->oam.flipX = 1;
         SET_TIMING_RESULT(mario, TIMING_PENDING);
         self->work.press.waiting = 1;
         SET_TIMING_RESULT(self, TIMING_PENDING);
+
         self->state = fire_adv_ball_fly;
     }
 }
@@ -1014,6 +1094,7 @@ void fire_adv_ball_fly(struct Actor *self)
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     target = self->target;
+
     path_step(self);
     mario->timer = self->timer;
     mario->motionStart = self->motionStart;
@@ -1054,6 +1135,7 @@ void fire_adv_ball_fly(struct Actor *self)
                        HIT_REACHES | HIT_POISONS_SHORT | HIT_POPUP_ON_BODY);
     self->count++;
     SPAWN_HIT_EFFECT_AT(EFFECT_FIRE_HIT, target, 0, 0);
+
     self->state = fire_bros_ball_end;
 }
 
@@ -1066,11 +1148,13 @@ void fire_adv_jump_on_luigi(struct Actor *self)
     play_sound(SE_BRO_JUMP, -1);
     HERO_ACT_ONCE(mario, HERO_JUMP);
     mario->sprite->oam.flipX = 1;
+
     if (ACTOR_ACTIVE(mario))
     {
         path_set_end(mario, AIM_PX(luigi) - 20, -1);
         JUMP_ON_TOP(mario, luigi, 2, FIXED(5));
     }
+
     self->state = fire_adv_jump_to_ball;
 }
 
@@ -1088,16 +1172,19 @@ void fire_adv_jump_to_ball(struct Actor *self)
     zA = mario->posZ;
     if (zA < mario->baseZ && zA < luigi->posZ + PIXELS(squashHeight))
         luigi->sprite->scaleY = DIV(zA, squashHeight);
+
     if (mario->flags.arrived)
     {
         play_sound(SE_BRO_JUMP, -1);
         mario->sprite->oam.flipX = 0;
+
         if (ACTOR_ACTIVE(mario))
         {
             path_set_end(mario, AIM_X(mario->child) - 20, AIM_Y(mario->child), TO_PIXELS(mario->child->baseZ),
                          -1);
             SET_JUMP_ARC(mario, TO_PIXELS(mario->child->baseZ) + 2, FIXED(5));
         }
+
         HERO_PLAY_ONCE(mario, MARIO_FIRE_LEAN_BACK, SPRITE_MARIO_FIRE);
         SET_TIMING_RESULT(mario, TIMING_PENDING);
         self->state = fire_adv_final_swing;
@@ -1143,6 +1230,7 @@ void fire_adv_final_swing(struct Actor *self)
     child = mario->child;
     if (ACTOR_ACTIVE(child))
         child->state = fire_adv_weak_ball_drop;
+
     HERO_PLAY_LOOP(mario, MARIO_FIRE_SLAP, SPRITE_MARIO_FIRE);
     self->state = fire_adv_weak_hang;
 }
@@ -1159,6 +1247,7 @@ void fire_adv_weak_hang(struct Actor *self)
             path_set_end(mario, AIM_X(mario), AIM_Y(mario), 0, -1);
             path_set_accel(mario, 0, FIXED(0.4));
         }
+
         HERO_PLAY_ONCE(mario, MARIO_FIRE_MISS, SPRITE_MARIO_FIRE);
         self->state = fire_adv_weak_fall;
     }
@@ -1186,6 +1275,7 @@ void fire_adv_weak_return(void)
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
+
     if (mario->sprite->flags.animDone)
     {
         play_sound(SE_BRO_HURRY, -1);
@@ -1201,12 +1291,14 @@ void fire_adv_weak_ball_drop(struct Actor *self)
     struct Actor *target;
 
     target = self->target;
+
     if (ACTOR_ACTIVE(self))
     {
         midX = (TO_PIXELS(target->baseX + self->baseX) + target->ofsX) / 2;
         path_set_end(self, midX, (TO_PIXELS(target->baseY + self->baseY) + target->ofsY) / 2, 0, -1);
         SET_JUMP_ARC(self, TO_PIXELS(self->baseZ) + 2, FIXED(3));
     }
+
     self->state = fire_adv_weak_ball_bounce;
 }
 
@@ -1218,6 +1310,7 @@ void fire_adv_weak_ball_bounce(struct Actor *self)
     if (self->flags.arrived)
     {
         play_sound(SE_FIRE_BALL, -1);
+
         if (ACTOR_ACTIVE(self))
         {
             s32 clearance;
@@ -1227,6 +1320,7 @@ void fire_adv_weak_ball_bounce(struct Actor *self)
             clearance = (80 - (TO_PIXELS(target->posZ) + target->ofsZ)) / 2;
             JUMP_ON_TOP(self, target, clearance, FIXED(5));
         }
+
         self->state = fire_adv_weak_ball_hit;
     }
 }
@@ -1246,6 +1340,7 @@ void fire_adv_weak_ball_hit(struct Actor *self)
                        HIT_MARIO | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(4) | HIT_FIRE | HIT_PIERCES |
                            HIT_REACHES | HIT_POISONS | HIT_POPUP_ON_BODY);
         self->count++;
+
         if (target->part->hp > 0 || target->part->battleFlags.staysUp)
         {
             switch (self->sprite->anim - 3)
@@ -1262,6 +1357,7 @@ void fire_adv_weak_ball_hit(struct Actor *self)
                 break;
             }
         }
+
         if (ACTOR_ACTIVE(self))
             self->state = fire_bros_ball_end;
     }
@@ -1277,6 +1373,7 @@ void fire_adv_good_strike(struct Actor *self)
     childBody = mario->child;
     if (ACTOR_ACTIVE(childBody))
         childBody->state = fire_adv_good_ball_launch;
+
     HERO_PLAY_LOOP(mario, MARIO_FIRE_SLAP, SPRITE_MARIO_FIRE);
     self->state = fire_adv_good_hang;
 }
@@ -1293,6 +1390,7 @@ void fire_adv_good_hang(struct Actor *self)
             path_set_end(mario, AIM_X(mario), AIM_Y(mario), 0, -1);
             path_set_accel(mario, 0, FIXED(0.4));
         }
+
         HERO_PLAY_ONCE(mario, MARIO_FIRE_HANG, SPRITE_MARIO_FIRE);
         self->state = fire_adv_good_fall;
     }
@@ -1320,6 +1418,7 @@ void fire_adv_good_return(void)
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
+
     if (mario->sprite->flags.animDone)
     {
         play_sound(SE_BRO_HURRY, -1);
@@ -1353,11 +1452,13 @@ void fire_adv_good_ball_launch(struct Actor *self)
         effect_spawn_at(EFFECT_NONE, POS_PX(self), self);
         break;
     }
+
     if (ACTOR_ACTIVE(self))
     {
         path_set_end(self, AIM_X(target) - 8, AIM_Y(target), AIM_Z(target) - 8, -1);
         path_set_accel(self, FIXED(5), FIXED(0.2));
     }
+
     self->state = fire_adv_good_ball_hit;
 }
 
@@ -1376,6 +1477,7 @@ void fire_adv_good_ball_hit(struct Actor *self)
                        HIT_MARIO | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(5) | HIT_FIRE | HIT_PIERCES |
                            HIT_REACHES | HIT_POISONS | HIT_POPUP_ON_BODY);
         self->count++;
+
         if (target->part->hp > 0 || target->part->battleFlags.staysUp)
         {
             switch (self->sprite->anim)
@@ -1400,10 +1502,15 @@ void fire_adv_good_ball_hit(struct Actor *self)
                 break;
             }
         }
+
         if (ACTOR_ACTIVE(self))
             self->state = fire_bros_ball_end;
     }
 }
+
+/* ==========================================================================
+ * Short steps of both forms
+ * ========================================================================== */
 
 void fire_bros_ball_end(struct Actor *self)
 {
@@ -1447,6 +1554,7 @@ void fire_adv_ball_reach_mario(struct Actor *self)
         path_step(self);
         return;
     }
+
     play_sound(SE_FIRE_BALL, -1);
     self->state = fire_adv_ball_join;
 }

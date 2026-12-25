@@ -13,7 +13,7 @@
 
 #define LAVA_GLOW_TILES ((void *)(VRAM + 0x5A00)) /* changes on its own in the stages with lava */
 
-#define LAST_SCENE 23
+#define LAST_SCENE           23
 #define FIRST_REPEATED_SCENE 17 /* follows the last one */
 
 /* The game is over: the screen fades out, then the title screen follows. */
@@ -25,6 +25,7 @@ void mb_classic_end(void)
         gMb.game->hasCoins = false;
         gMb.phase = 0;
         mb_game_free();
+
         if (gMb.topScore < gMb.highScore)
             gMb.topScore = gMb.highScore;
         if (gMb.topLevel < gMb.level)
@@ -84,12 +85,15 @@ void mb_field_anim_step(void)
             step++;
             if (step >= gFieldAnimCounts[style])
                 step = 0;
+
             picture = gFieldAnimPictures[style][step];
             CpuFastCopy(&gFieldAnimTiles[gFieldAnimPlaces[picture]], (void *)(VRAM + gFieldAnimVram[style]),
                         gFieldAnimSizes[picture]);
         }
+
         gMb.game->fieldAnimTimer = timer;
         gMb.game->fieldAnimStep = step;
+
         if (style == FIELD_STYLE_LAVA && !(gMb.frameCounter & 7))
         {
             picture = (gMb.frameCounter & 0x18) >> 3;
@@ -110,12 +114,14 @@ void mb_game_init(void)
     gMb.game->redrawPanel = false;
     gMb.game->unused28_7 = 0;
     gMb.game->unused29 = 0;
+
     gMb.game->targetsLeft = 0;
     gMb.game->sceneNumber = 0;
     gMb.game->timer = 0;
     gMb.level = 0;
     gMb.game->playerMax = 0;
     gMb.game->localPlayer = 0;
+
     gMb.game->tilesLoaded = false;
     gMb.game->wins[0] = 0;
     gMb.game->wins[1] = 0;
@@ -124,6 +130,7 @@ void mb_game_init(void)
     gMb.game->hasCoins = gMb.game->coinFrame = gMb.game->coinTimer = 0;
     gMb.game->waterFrame = gMb.game->waterTimer = 0;
     gMb.game->bonusCoins = 0;
+
     gMb.game->findOverlap = NULL;
     gMb.game->tileKindAt = NULL;
     gMb.game->findHitActor = NULL;
@@ -131,11 +138,13 @@ void mb_game_init(void)
     gMb.game->drawPlayer = NULL;
     gMb.game->stageTitle = NULL;
     gMb.game->result = NULL;
+
     for (i = 0; i < PLAYER_COUNT; i++)
     {
         gMb.game->scores[i] = 0;
         gMb.game->scoreToLife[i] = EXTRA_LIFE_SCORE;
     }
+
     gMb.vblankCallback = 1;
 }
 
@@ -147,11 +156,13 @@ void mb_game_free(void)
     mb_actors_free();
     mb_players_free();
     mb_free_cell_grid();
+
     if (gMb.scene != NULL)
     {
         mb_heap_free(&gMb.heap, gMb.scene);
         gMb.scene = NULL;
     }
+
     if (gMb.game != NULL)
     {
         if (gMb.game->drawPlayer != NULL)
@@ -160,43 +171,51 @@ void mb_game_free(void)
             mb_heap_free(&gMb.heap, gMb.game->drawPlayer);
             gMb.game->drawPlayer = NULL;
         }
+
         if (gMb.game->drawSprite != NULL)
         {
             gMb.game->drawSprite = (void *)((u32)gMb.game->drawSprite - 1);
             mb_heap_free(&gMb.heap, gMb.game->drawSprite);
             gMb.game->drawSprite = NULL;
         }
+
         if (gMb.game->findHitActor != NULL)
         {
             gMb.game->findHitActor = (void *)((u32)gMb.game->findHitActor - 1);
             mb_heap_free(&gMb.heap, gMb.game->findHitActor);
             gMb.game->findHitActor = NULL;
         }
+
         if (gMb.game->tileKindAt != NULL)
         {
             gMb.game->tileKindAt = (void *)((u32)gMb.game->tileKindAt - 1);
             mb_heap_free(&gMb.heap, gMb.game->tileKindAt);
             gMb.game->tileKindAt = NULL;
         }
+
         if (gMb.game->findOverlap != NULL)
         {
             gMb.game->findOverlap = (void *)((u32)gMb.game->findOverlap - 1);
             mb_heap_free(&gMb.heap, gMb.game->findOverlap);
             gMb.game->findOverlap = NULL;
         }
+
         if (gMb.game->stageTitle != NULL)
         {
             mb_heap_free(&gMb.heap, gMb.game->stageTitle);
             gMb.game->stageTitle = NULL;
         }
+
         if (gMb.game->result != NULL)
         {
             mb_heap_free(&gMb.heap, gMb.game->result);
             gMb.game->result = NULL;
         }
+
         mb_heap_free(&gMb.heap, gMb.game);
         gMb.game = NULL;
     }
+
     gMb.vblankCallback = 1;
     mb_heap_coalesce(&gMb.heap);
 }
@@ -216,8 +235,8 @@ void mb_floors_hide(void)
     CpuFastFill(0, BG_TILES(0, 16), 18 * TILE_SIZE_4BPP);
 }
 
-/* In two stages nobody sees the floors: they blink before the start, faster and faster, and are gone after two
- * seconds. */
+/* In two stages nobody sees the floors: they blink before the start, faster and faster, and are gone after
+ * two seconds. */
 void mb_floors_blink_step(void)
 {
     u8 timer;
@@ -260,6 +279,7 @@ void mb_floors_blink_step(void)
         {
             mb_floors_hide();
         }
+
         gMb.game->floorTimer = timer;
     }
 }

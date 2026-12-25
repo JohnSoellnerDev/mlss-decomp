@@ -36,7 +36,7 @@ enum MechaBlooperSprite
 enum MechaBlooperEffect
 {
     EFFECT_BULLET_BILL_LAUNCHED = 0xE82, /* smoke all around */
-    EFFECT_BULLET_BILL_SMOKE = 0xE89 /* trails behind it */
+    EFFECT_BULLET_BILL_SMOKE = 0xE89     /* trails behind it */
 };
 
 #define SE_MECHA_BLOOPER_REBUILDS 0x122
@@ -77,6 +77,7 @@ void mecha_blooper_launch_part(struct Actor *obj)
         {
             PLAY_SPRITE_ONCE(obj, MECHA_BLOOPER_LAUNCHES, OWN_SPRITE);
             sprite_copy_pose_to_ring(obj);
+
             i = 0;
             for (bullet = obj->child; true; bullet = bullet->child)
             {
@@ -89,23 +90,28 @@ void mecha_blooper_launch_part(struct Actor *obj)
                     bullet->posX += PIXELS(x);
                     bullet->posY += PIXELS(y);
                     bullet->posZ += PIXELS(z);
+
                     effect_spawn_at(EFFECT_BULLET_BILL_LAUNCHED, POS_PX(bullet), bullet);
                     play_sound(SE_ENEMY_FIRE, -1);
                     bullet->flags.attached = 0;
                     PLAY_SPRITE_LOOP(bullet, BULLET_BILL_UPRIGHT, SPRITE_LAUNCHED_BULLET_BILL);
+
                     bullet->target = obj->target;
                     bullet->work.args.delay = obj->work.args.delay;
                     bullet->work.args.speed = obj->work.args.speed;
                     bullet->work.args.x = obj->work.args.x;
                     bullet->attack = obj->attack;
+
                     bullet->flags.noShadow = 0;
                     bullet->showFlags.shadow = 2;
                     bullet->savedState = NULL;
                     bullet->state = bullet_bill_rise;
                     bullet->motionSpeed = FIXED(1);
+
                     obj->state = mecha_blooper_launch_end;
                     break;
                 }
+
                 i++;
             }
         }
@@ -120,12 +126,14 @@ void bullet_bill_get_ready(struct Actor *obj)
         obj->work.bullet.smokeTimer = 0;
         effect_spawn_at(EFFECT_BULLET_BILL_SMOKE, POS_PX(obj), obj);
     }
+
     if (obj->flags.arrived)
     {
         contact_list_add_enemy(obj);
         obj->handlers[CONTACT_JUMP] = bullet_bill_hit_by_jump;
         obj->handlers[CONTACT_HAMMER] = bullet_bill_hit_by_hammer;
         obj->u.dx = -PIXELS(2); /* the speed it falls with once it is hit */
+
         if (obj->part->hp != 0)
         {
             s32 toFocus = (battle_map_camera_x(world_focus(gWorld))) - TO_PIXELS(obj->baseX);
@@ -134,6 +142,7 @@ void bullet_bill_get_ready(struct Actor *obj)
                          -1);
             path_set_accel(obj, FIXED(1), FIXED(0.05));
         }
+
         obj->state = bullet_bill_launched;
     }
 }
@@ -149,6 +158,7 @@ void bullet_bill_launched(struct Actor *obj)
         obj->work.bullet.smokeTimer = 0;
         effect_spawn_at(EFFECT_BULLET_BILL_SMOKE, POS_PX(obj), obj);
     }
+
     if (obj->flags.arrived)
     {
         for (member = obj->part->body.child;; member = member->child)
@@ -158,9 +168,11 @@ void bullet_bill_launched(struct Actor *obj)
                 PLAY(&obj->part->body, MECHA_BLOOPER_STANDS);
                 break;
             }
+
             if (member != obj && member->state != NULL)
                 break;
         }
+
         actor_release(obj);
     }
 }
@@ -175,6 +187,7 @@ bool mecha_blooper_rebuild(struct Actor *obj)
 {
     if (obj->child != NULL)
         return false;
+
     obj->state = mecha_blooper_rebuild_start;
     return true;
 }
@@ -188,6 +201,7 @@ void bullet_bill_rise(struct Actor *obj)
         path_set_end(obj, TO_PIXELS(partner->baseX) + 72, TO_PIXELS(partner->baseY), 20, -1);
         path_set_speed(obj, FIXED(2));
     }
+
     obj->work.bullet.smokeTimer = 0;
     obj->state = bullet_bill_get_ready;
 }
@@ -210,6 +224,7 @@ u32 bullet_bill_launch(struct Actor *obj)
     obj->savedState = NULL;
     obj->state = bullet_bill_rise;
     obj->motionSpeed = FIXED(1);
+
     return 1;
 }
 
@@ -224,6 +239,7 @@ void mecha_blooper_grow_parts(struct Actor *obj)
     PLAY_SPRITE_ONCE(obj, MECHA_BLOOPER_REBUILDS, OWN_SPRITE);
     sprite_copy_pose_to_ring(obj);
     play_sound(SE_MECHA_BLOOPER_REBUILDS, -1);
+
     obj->state = mecha_blooper_rebuild_end;
 }
 

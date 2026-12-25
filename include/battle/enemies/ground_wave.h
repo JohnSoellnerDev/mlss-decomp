@@ -26,6 +26,7 @@ static inline s32 wave_node_angle(s32 i, s32 count)
         self->u.dx += speedUp;                                    \
         self->work.circle.radius += self->u.dx;                   \
         radius = TO_PIXELS(self->work.circle.radius);             \
+                                                                  \
         node = ACTOR_NODE(self);                                  \
         prev = node;                                              \
         i = 0;                                                    \
@@ -33,6 +34,7 @@ static inline s32 wave_node_angle(s32 i, s32 count)
         {                                                         \
             angle = wave_node_angle(i, count);                    \
             node->x = self->targetX + radius * COSINE(angle);     \
+                                                                  \
             node->y = self->targetY + (radius * SINE(angle)) / 2; \
             HIDE_LOW(node)                                        \
             if (node->y <= PIXELS(64))                            \
@@ -42,6 +44,7 @@ static inline s32 wave_node_angle(s32 i, s32 count)
                     node = sprite_node_release(node);             \
                 break;                                            \
             }                                                     \
+                                                                  \
             i++;                                                  \
             prev = node;                                          \
             node = node->next;                                    \
@@ -60,6 +63,8 @@ static inline s32 wave_node_angle(s32 i, s32 count)
 #define WAVE_HITS(self, bro, canBeHit)                                              \
     if (distance - 8 < radius && radius < distance - 8 + 0x10 && bro->baseZ >= 0 && \
         bro->baseZ < PIXELS(8) && (canBeHit))                                       \
-        enemy_attack_hit(self, bro, FACE_UNKNOWN);
+    {                                                                               \
+        enemy_attack_hit(self, bro, FACE_UNKNOWN);                                  \
+    }
 
 #endif /* GUARD_BATTLE_ENEMIES_GROUND_WAVE_H */

@@ -32,6 +32,10 @@ enum LaserSnifitAnim /* one for each side */
     LASER_SNIFIT_ANIM_LASER = 12 /* a ring: one that flies up or down, one to a side */
 };
 
+/* ==========================================================================
+ * The Laser Snifit
+ * ========================================================================== */
+
 /* Wanders and looks for the active bro every lookInterval frames. */
 void laser_snifit_wander(struct Room *room, struct FieldObj *enemy)
 {
@@ -41,6 +45,7 @@ void laser_snifit_wander(struct Room *room, struct FieldObj *enemy)
     steps = &enemy->ai.steps;
     steps->now(room, enemy, steps);
     steps = &bodyAi->steps;
+
     if (steps->now != NULL)
         steps->now(room, enemy, steps);
     if (enemy->ai.timer == 0)
@@ -82,8 +87,10 @@ void laser_snifit_face_bro(struct Room *room, struct FieldObj *enemy)
     FACE_ABLE_BRO(room, enemy, bro, broIndex, dir);
     steps = &ai->steps;
     steps->now(room, enemy, steps);
+
     if (bodyAi->steps.now != NULL)
         bodyAi->steps.now(room, enemy, &bodyAi->steps);
+
     if (ai->ready)
     {
         s16 box[BOX_SIZE];
@@ -117,8 +124,10 @@ void laser_snifit_line_up(struct Room *room, struct FieldObj *enemy)
         enemy->ai.steps.now(room, enemy, &enemy->ai.steps);
     else
         enemy->ai.ready = 1;
+
     if (bodyAi->steps.now != NULL)
         bodyAi->steps.now(room, enemy, &bodyAi->steps);
+
     if (ai->ready)
     {
         /* out of range: settle at home, or wait / go idle */
@@ -137,6 +146,7 @@ void laser_snifit_line_up(struct Room *room, struct FieldObj *enemy)
             enemy->state = OBJ_STATE_TURN_WALK;
             params = ai->rec;
             ai->waitTimer = params->lookInterval;
+
             if (params->lookInterval != 0)
             {
                 ai->state = enemy_run_until_ready;
@@ -152,6 +162,7 @@ void laser_snifit_line_up(struct Room *room, struct FieldObj *enemy)
         {
             ai->state = laser_snifit_enter_face_bro;
         }
+
         ai->state(room, enemy);
     }
     else
@@ -190,6 +201,7 @@ void laser_snifit_charge(struct Room *room, struct FieldObj *enemy)
         ai->timer++;
         enemy->sprite->flags.mode = ANIM_HOLD_LAST;
     }
+
     if (ai->timer < 8)
         return;
 
@@ -205,6 +217,7 @@ void laser_snifit_charge(struct Room *room, struct FieldObj *enemy)
     obj_set_move_speed(body, speed);
     obj_set_active(body, 1);
     obj_set_visible(body, 1);
+
     body->state = OBJ_STATE_PLAY;
     body->blockedByOpenTop = 0;
     body->stoppedByTiles = 0;
@@ -213,26 +226,32 @@ void laser_snifit_charge(struct Room *room, struct FieldObj *enemy)
     body->shadowKind = SHADOW_NONE;
     body->sprite->flags.mode = ANIM_HOLD_LAST;
     body->sprite->flags.hold = 1;
+
     x = enemy->posX;
     y = enemy->posY;
     z = OBJ_Z(enemy) + PIXELS(4);
+
     switch (dir)
     {
     case DIR4_UP:
         y -= PIXELS(1);
         break;
+
     case DIR4_RIGHT:
         x += PIXELS(8);
         y += PIXELS(1);
         break;
+
     case DIR4_DOWN:
         y += PIXELS(3);
         break;
+
     default:
         x -= PIXELS(8);
         y += PIXELS(1);
         break;
     }
+
     obj_place(body, x, y, z, 1, 0);
     ai->state = ai->nextState;
     body->ai.steps.now = laser_snifit_fire;
@@ -246,11 +265,13 @@ void laser_snifit_fire(struct Room *room, struct FieldObj *enemy, struct EnemySt
     s32 moveY;
 
     room_entry_or_bro(room, ROOM_ACTIVE_BRO);
+
     if (!body->active)
     {
         steps->now = 0;
         return;
     }
+
     if (enemy_body_blocked(room, body, body->posX, body->posY, OBJ_Z(body), 1, NULL))
     {
         obj_set_visible(body, 0);
@@ -260,6 +281,7 @@ void laser_snifit_fire(struct Room *room, struct FieldObj *enemy, struct EnemySt
         steps->now = 0;
         return;
     }
+
     /* a move relative to the body, out to the edge of the coordinate range */
     switch (OBJ_ANIM_DIR(enemy))
     {
@@ -267,24 +289,32 @@ void laser_snifit_fire(struct Room *room, struct FieldObj *enemy, struct EnemySt
         moveX = 0;
         moveY = S32_MIN;
         break;
+
     case DIR4_RIGHT:
         moveX = 0x03FFFFFF;
         moveY = 0;
         break;
+
     case DIR4_DOWN:
         moveX = 0;
         moveY = 0x03FFFFFF;
         break;
+
     case DIR4_LEFT:
         moveX = S32_MIN;
         moveY = 0;
         break;
     }
+
     body->stoppedByTiles = 1;
     enemy_start_accel_move(body, MOVE_RELATIVE, moveX, moveY);
     enemy_accel_move_step(body);
     steps->now = laser_snifit_fly_laser;
 }
+
+/* ==========================================================================
+ * The Virus
+ * ========================================================================== */
 
 /* The animations of a virus: each has one picture for its back, one for the side and one for the front */
 enum VirusAnim
@@ -332,6 +362,7 @@ void virus_start_wander(struct Room *room, struct FieldObj *enemy, struct EnemyS
         enemy_wander_to(room, enemy, bro, distance, speed, wander->stepXChance, wander->stepYChance,
                         BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
         break;
+
     case 1:
     {
         u8 straight = RANDOM(100) & mode;
@@ -340,20 +371,26 @@ void virus_start_wander(struct Room *room, struct FieldObj *enemy, struct EnemyS
         {
             if (enemy_wander_to(room, enemy, bro, distance, speed, wander->stepXChance, wander->stepYChance,
                                 BOX_IN_SENSOR | BOX_U16, SENSOR_HOME) == -1)
+            {
                 enemy_wander_to(room, enemy, bro, (u16)DIV(distance, 2), speed, wander->stepXChance,
                                 wander->stepYChance, BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
+            }
         }
         else if (enemy_wander_to_diagonal(room, enemy, bro, distance, speed, wander->stepXChance,
                                           wander->stepYChance, BOX_IN_SENSOR | BOX_U16, SENSOR_HOME) == -1)
+        {
             enemy_wander_to_diagonal(room, enemy, bro, DIV(distance, 2), speed, wander->stepXChance,
                                      wander->stepYChance, BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
+        }
     }
     break;
+
     default:
         enemy_wander_to_diagonal(room, enemy, bro, distance, speed, wander->stepXChance, wander->stepYChance,
                                  BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
         break;
     }
+
     enemy->state = OBJ_STATE_TURN_PLAY;
     obj_set_dir_anim(enemy, DIV(enemy->dir, 2), 0);
     enemy->sprite->animSpeed = *(wander->animSpeed + ai->index);
@@ -371,6 +408,7 @@ void virus_wander(struct Room *room, struct FieldObj *enemy, struct EnemySteps *
     {
         ENEMY_WAIT(&enemy->ai, steps, RANDOM_OF(ai->params.wander.wait, 4), virus_start_wander);
     }
+
     if (enemy->ai.timer == 0)
     {
         if (enemy_box_hits_bros(room, enemy, BOX_IN_PARAMS | BOX_U8, OFFSET_OF(struct VirusParams, sight),
@@ -380,6 +418,7 @@ void virus_wander(struct Room *room, struct FieldObj *enemy, struct EnemySteps *
                 return;
             steps->now = virus_notice;
         }
+
         enemy->ai.timer = params->lookInterval;
     }
     else
@@ -417,14 +456,17 @@ void virus_follow(struct Room *room, struct FieldObj *enemy, struct EnemySteps *
         steps->now = virus_start_wander;
         return;
     }
+
     if (enemy->ai.waitTimer != 0)
     {
         enemy->ai.waitTimer--;
+
         if (!room_find_able_bro(room, &broIndex))
         {
             steps->now = virus_start_wander;
             return;
         }
+
         bro = room_entry(room, broIndex);
         dx = bro->posX - enemy->posX;
         dy = bro->posY - enemy->posY;
@@ -435,8 +477,10 @@ void virus_follow(struct Room *room, struct FieldObj *enemy, struct EnemySteps *
         enemy->speedY = DIV(dy << 4, distance) / 2;
         enemy->posX += enemy->speedX;
         enemy->posY += enemy->speedY;
+
         enemy->dir = vector_dir8(bro->posX - enemy->posX, bro->posY - enemy->posY);
         enemy->heading = vector_heading(bro->posX - enemy->posX, bro->posY - enemy->posY);
+
         prevAnim = enemy->sprite->anim;
         enemy->sprite->oam.flipX = 0;
         VIRUS_SHOW(enemy, VIRUS_ANIM_MOVE);
@@ -470,11 +514,13 @@ void virus_ready(struct Room *room, struct FieldObj *enemy, struct EnemySteps *s
         steps->now = virus_start_wander;
         return;
     }
+
     if (!room_find_able_bro(room, &broIndex))
     {
         steps->now = virus_start_wander;
         return;
     }
+
     if (!enemy->sprite->flags.animDone)
         return;
     if (enemy->sprite->anim == VIRUS_ANIM_CROUCH || enemy->sprite->anim == VIRUS_ANIM_CROUCH + 3 ||
@@ -484,11 +530,13 @@ void virus_ready(struct Room *room, struct FieldObj *enemy, struct EnemySteps *s
         enemy->state = OBJ_STATE_STILL;
         return;
     }
+
     bro = room_entry(room, broIndex);
     enemy->dir = vector_dir8(bro->posX - enemy->posX, bro->posY - enemy->posY);
     enemy->sprite->oam.flipX = 0;
     VIRUS_SHOW(enemy, VIRUS_ANIM_CROUCH);
     obj_reload_anim(enemy);
+
     enemy->sprite->flags.mode = ANIM_HOLD_LAST;
 }
 
@@ -506,6 +554,7 @@ void virus_start_leap(struct Room *room, struct FieldObj *enemy, struct EnemySte
     height = OF_MOOD(params->leapHeight, ai);
     enemy_start_leap_z(enemy, OBJ_Z(enemy) + PIXELS(height), speed, 0, 0);
     enemy->state = OBJ_STATE_STILL;
+
     /* heading 0-255, rounded; NO_HEADING when it doesn't move */
     enemy->heading = speed_heading(&enemy->speedX, &enemy->speedY);
     ai->homeX = enemy->posX;
@@ -538,6 +587,7 @@ void virus_landed_wait(struct Room *room, struct FieldObj *enemy, struct EnemySt
         obj_set_dir_anim(enemy, UDIV(enemy->dir, 2), 0);
         enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
         enemy->ai.waitTimer = *(params->homeWait + enemy_mood(enemy));
+
         if (obj_is_in_area(box, enemy, BOX_ANY_HEIGHT, 0))
         {
             steps->now = enemy_wait;
@@ -565,6 +615,7 @@ bool virus_sees_bro(struct Room *room, struct FieldObj *enemy)
 
     if (sensor->oneSided == 0)
         return true;
+
     bro = enemy_target_bro(room);
     sides = sensor->sides;
     if (((sides ^ 1) & 1) != 0 && bro->posY - enemy->posY <= 0)
@@ -599,6 +650,7 @@ void virus_leap(struct Room *room, struct FieldObj *enemy, struct EnemySteps *st
 
     enemy->posX += enemy->speedX;
     enemy->posY += enemy->speedY;
+
     if (!enemy_leap_z_step(enemy))
     {
         enemy->hasShadow = 0;
@@ -616,6 +668,10 @@ void virus_start(struct Room *room, struct FieldObj *enemy)
     enemy->ai.steps.now = virus_start_wander;
 }
 
+/* ==========================================================================
+ * The Laser Snifit
+ * ========================================================================== */
+
 /* Flies the laser until it hits something or is off the screen. */
 void laser_snifit_fly_laser(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
 {
@@ -626,8 +682,10 @@ void laser_snifit_fly_laser(struct Room *room, struct FieldObj *enemy, struct En
         steps->now = NULL;
         return;
     }
+
     if (body->sprite->flags.hold)
         body->state = OBJ_STATE_STILL;
+
     if ((body->disabled | body->tileSides) != 0)
     {
         enemy->allowsActions = 1;
@@ -636,6 +694,7 @@ void laser_snifit_fly_laser(struct Room *room, struct FieldObj *enemy, struct En
         steps->now = NULL;
         return;
     }
+
     enemy_accel_move_step(body);
 }
 
@@ -684,6 +743,10 @@ void laser_snifit_start(struct Room *room, struct FieldObj *enemy)
     enemy->u.enemy.hidesBodyForBattle = 1;
     laser_snifit_enter_wander(room, enemy);
 }
+
+/* ==========================================================================
+ * The Virus
+ * ========================================================================== */
 
 /* Runs the move of virus_start_move. */
 void virus_move(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)

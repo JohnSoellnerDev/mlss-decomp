@@ -17,6 +17,7 @@ void mb_dust_update(struct MbEffect *effect)
     sprite.y = (effect->y >> 8) - gMb.scroll[1].y;
     sprite.hFlip = false;
     sprite.vFlip = false;
+
     sprite.palette = 8;
     sprite.tile = gDustTiles[picture];
     sprite.priority = 8; /* only two bits of it count: 0 */
@@ -24,6 +25,7 @@ void mb_dust_update(struct MbEffect *effect)
     sprite.shape = OAM_SHAPE_SQUARE;
     sprite.size = 0;
     gMb.game->drawSprite(&sprite);
+
     if (!gMb.game->frozen)
     {
         frame++;
@@ -33,6 +35,7 @@ void mb_dust_update(struct MbEffect *effect)
             picture++;
         }
     }
+
     effect->frame = frame;
     effect->picture = picture;
     if (picture >= DUST_PICTURES)

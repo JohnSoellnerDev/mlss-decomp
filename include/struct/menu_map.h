@@ -10,7 +10,7 @@
 struct MenuMap
 {
     struct Task task;
-    s16 phase; /* enum MapPhase (menu_map_step) */
+    s16 phase;    /* enum MapPhase (menu_map_step) */
     u16 selector; /* the map's row in gMapLayoutSets */
     u8 filler20[0x22 - 0x20];
     u16 startX;
@@ -18,17 +18,19 @@ struct MenuMap
     u16 gridCols; /* size of the last layer loaded */
     u16 gridRows;
     u16 stride[3]; /* metatiles per row of each layer (mapCols rounded up to 4) */
-    u16 rows[3]; /* mapRows, cut to 8 bits */
+    u16 rows[3];   /* mapRows, cut to 8 bits */
     u16 pixelW[3];
     u16 pixelH[3];
     u16 mapCols[3]; /* size in metatiles */
     u16 mapRows[3];
     u8 filler4E[0x94 - 0x4E];
-    u16 *bgBuf; /* tilemap of BG1-BG3 */
+
+    u16 *bgBuf;   /* tilemap of BG1-BG3 */
     u16 *tilemap; /* 0x800 metatile numbers a layer */
     u8 filler9C[0xA4 - 0x9C];
     void *tileBuf;
     u16 (*metatiles)[4];
+
     struct MapAnimSlot anim[32];
     u8 fillerA2C[0xA39 - 0xA2C];
     u8 bgDirty;

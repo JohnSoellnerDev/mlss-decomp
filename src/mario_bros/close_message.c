@@ -8,7 +8,7 @@
 
 #define MESSAGE_SPEED 0x140
 #define MESSAGE_WIDTH 112
-#define BLINK_FRAMES 10
+#define BLINK_FRAMES  10
 
 void mb_close_message_spawn(struct MbPlayer *player)
 {
@@ -41,26 +41,32 @@ void mb_close_message_update(struct MbEffect *effect)
         mb_effect_remove(effect);
         return;
     }
+
     if (!gMb.game->frozen)
     {
         x += effect->vx;
         effect->x = x;
     }
+
     /* Never the case after the test above */
     if (gMb.phase == BATTLE_RESULT_SLIDE_IN)
         effect->y += 4 << 8;
+
     frame++;
     if (frame >= BLINK_FRAMES)
     {
         frame = 0;
         dark = (dark + 17) & 1;
     }
+
     effect->frame = frame;
     effect->picture = dark;
+
     if (dark)
         sprite.palette = 7;
     else
         sprite.palette = 15;
+
     y = effect->y >> 8;
     sprite.x = x >> 8;
     sprite.y = y;
@@ -72,9 +78,11 @@ void mb_close_message_update(struct MbEffect *effect)
     sprite.size = 1;
     sprite.tile = 0x2F3; /* "P" */
     gMb.game->drawSprite(&sprite);
+
     sprite.x += gSignNumberX[id];
     sprite.tile = gCloseMessageNumbers[id];
     gMb.game->drawSprite(&sprite);
+
     sprite.x += 20;
     sprite.tile = 0x232; /* "CLOSE" in three parts */
     sprite.shape = OAM_SHAPE_SQUARE;
@@ -88,6 +96,7 @@ void mb_close_message_update(struct MbEffect *effect)
     sprite.shape = OAM_SHAPE_TALL;
     sprite.size = 0;
     gMb.game->drawSprite(&sprite);
+
     sprite.x += 8;
     sprite.tile = 0x2F6;
     sprite.shape = OAM_SHAPE_SQUARE;
@@ -98,6 +107,7 @@ void mb_close_message_update(struct MbEffect *effect)
     sprite.shape = OAM_SHAPE_SQUARE;
     sprite.size = 1;
     gMb.game->drawSprite(&sprite);
+
     if (x <= -MESSAGE_WIDTH << 8)
         mb_effect_remove(effect);
 }

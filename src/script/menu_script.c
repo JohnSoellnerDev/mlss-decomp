@@ -35,6 +35,10 @@ extern u8 gHeapTagMenuScriptState[];
 extern const u8 gHeapTagMenuText[];
 extern const u8 gHeapTagMenuEmotes[];
 
+/* ==========================================================================
+ * The script and its threads
+ * ========================================================================== */
+
 /* Sets the sprite's mirror bit. */
 static inline void sprite_set_flip(struct Sprite *spr, u32 flag)
 {
@@ -43,14 +47,14 @@ static inline void sprite_set_flip(struct Sprite *spr, u32 flag)
 
 /* Sprite.depth: the usual one, and behind all others of the menu */
 #define DEPTH_MIDDLE 0x8000
-#define DEPTH_BACK 0xF000
+#define DEPTH_BACK   0xF000
 
 /* the menu screen a script runs in */
 #define SCRIPT_SCREEN(script) ((struct PauseMenu *)(script)->task.parent)
 
 /* one of the 12 sprites of the screen (struct TweenEntry), and which of them the running thread moves */
 #define SCRIPT_TWEEN(script, index) (SCRIPT_SCREEN(script)->tweens[index])
-#define OWN_TWEEN(script) ((script)->state->curThread - 1)
+#define OWN_TWEEN(script)           ((script)->state->curThread - 1)
 
 /* One frame of a menu script: the main thread, those of the sprites (their number is in variable
  * MENU_VAR_SLOT), the texts and the emotes over the sprites. */
@@ -69,6 +73,7 @@ void menu_script_update(struct MenuScript *script)
     thread = state->threads;
     if ((thread->flags & (SCRIPT_PAUSED | SCRIPT_WAIT_TIMER)) == 0)
         menu_script_run_thread(script, thread);
+
     ++*cur;
     thread++;
     for (end = thread + 12; thread != end; thread++, ++*cur)
@@ -79,8 +84,10 @@ void menu_script_update(struct MenuScript *script)
             menu_script_run_thread(script, thread);
         }
     }
+
     if (script->text->state->openBoxes != 0)
         script->text->state->openBoxes = text_layer_update(script->text);
+
     if (script->state->usesTweens)
     {
         for (i = 0, emote = script->emotes->entries; i < 4; i++, emote++)
@@ -94,6 +101,7 @@ void menu_script_update(struct MenuScript *script)
                     emote->offsetX = TO_PIXELS(tween->x);
                     emote->offsetY = TO_PIXELS(tween->y) - tween->height;
                 }
+
                 emote_place(script->emotes, i);
             }
         }
@@ -117,11 +125,13 @@ void menu_script_speech_box_at(struct MenuScript *script, s32 x, s32 y, u32 text
     SPEECH_BOX_AVOID_LEADER(x, y, 3, 8, leadX, leadY, leader->spriteHeight, tailX, flags);
     SPEECH_BOX_PLACE_Y(y, 3, 8, flags, (u16)(flags & SPEECH_BOX_SIDE));
     cols = TEXT_WIDTH(lang_text_size(script->text, (u8 **)text)) & 0xFF;
+
     SPEECH_BOX_PLACE_X(x, tailX, cols, flags, 200);
     if (x < 0)
         x = 0;
     else if (x + cols * 8 + 32 > SCREEN_WIDTH)
         x = 208 - cols * 8;
+
     tailOfs = tailX - x;
     flags = (u16)(flags - SPEECH_BOX_BELOW);
     TEXT_BOX_OPEN_WORD_FLAGS(script->text, 4, (s16)x, (s16)y, cols, 3, (u16)tailOfs, flags, 0, (u8 **)text);
@@ -145,6 +155,7 @@ struct TileHeap *menu_script_init_text(struct MenuScript *script, u8 layer, u8 p
     script->text->state->flags.keepMap = 0;
     script->emotes = NEW(emotes_init(heap_new(sizeof(struct Emotes), 0, gHeapTagMenuEmotes, 0)));
     script->state->usesTweens = keepTweens == 0;
+
     if (keepTweens == 0)
     {
         struct TweenEntry *slot;
@@ -157,6 +168,7 @@ struct TileHeap *menu_script_init_text(struct MenuScript *script, u8 layer, u8 p
             slot->shown = 1;
         }
     }
+
     return text_layer_heap(script->text);
 }
 
@@ -171,6 +183,7 @@ void menu_script_update_waits(struct MenuScript *script)
         if (thread->flags & SCRIPT_WAIT_TIMER)
             thread_count_wait(script->ctx, thread);
     }
+
     for (i = 0; i < 12; i++, thread++)
     {
         if ((thread->flags & (SCRIPT_SUSPENDED | SCRIPT_PAUSED)) == 0)
@@ -204,6 +217,7 @@ void menu_script_reset(struct MenuScript *script)
             }
         }
     }
+
     MEM_FILL(0, &script->state->localFlags, sizeof script->state->localFlags);
     MEM_FILL(0, script->state->vars, sizeof script->state->vars);
     script->state->mode = MENU_SCRIPT_OVER;
@@ -257,6 +271,7 @@ bool menu_script_next_command(struct MenuScript *script, struct ScriptThread *th
 
     if (thread->pc != thread->end)
         return false;
+
     if (thread->flags & SCRIPT_RESUME_CALLER)
     {
         struct ScriptThread *caller = &script->state->threads[thread->caller];
@@ -264,6 +279,7 @@ bool menu_script_next_command(struct MenuScript *script, struct ScriptThread *th
         caller->flags &= ~SCRIPT_PAUSED;
         thread->flags &= ~SCRIPT_RESUME_CALLER;
     }
+
     if ((thread->flags & ~SCRIPT_RUNNING) == 0)
     {
         if (thread->nextPc != 0)
@@ -272,14 +288,17 @@ bool menu_script_next_command(struct MenuScript *script, struct ScriptThread *th
             thread->end = thread->nextEnd;
             thread->flags = thread->nextFlags;
             thread->caller = thread->nextCaller;
+
             thread->nextEnd = 0;
             thread->nextPc = 0;
             thread->nextFlags = 0;
             thread->nextCaller = 0;
             return false;
         }
+
         thread->flags = 0;
     }
+
     state = script->state;
     if (state->curThread == 0 && state->mode != MENU_SCRIPT_RETURNED)
         state->mode = MENU_SCRIPT_OVER;
@@ -309,6 +328,7 @@ s8 menu_script_run_command(struct MenuScript *script, struct ScriptThread *threa
         return cmd_menu_stop_slot_script(script, thread, args);
     case CMD_START_THREAD:
         return cmd_menu_start_side_script(script, thread, args);
+
     case CMD_MOVE_IN_DIRECTION:
         return cmd_menu_own_move_in_direction(script, thread, args);
     case CMD_PLAY_ANIM:
@@ -321,6 +341,7 @@ s8 menu_script_run_command(struct MenuScript *script, struct ScriptThread *threa
         return cmd_menu_slot_show_anim(script, thread, args);
     case CMD_OTHER_SHOW_FRAME:
         return cmd_menu_slot_show_frame(script, thread, args);
+
     case CMD_TEXT_BOX_AT:
         return cmd_text_box_at(script->ctx, script->text, thread, (struct TextBoxCmd *)args);
     case CMD_SPEECH_BOX:
@@ -335,6 +356,7 @@ s8 menu_script_run_command(struct MenuScript *script, struct ScriptThread *threa
         return cmd_text_pause(script->ctx, script->text, thread, args);
     case CMD_SET_CANCEL_CHOICE:
         return cmd_set_cancel_choice(script->ctx, script->text, args);
+
     case CMD_MUSIC:
         return cmd_music(script->ctx, thread, args);
     case CMD_MUSIC_WITH_VOLUME:
@@ -355,6 +377,7 @@ s8 menu_script_run_command(struct MenuScript *script, struct ScriptThread *threa
         return cmd_menu_own_show_emote(script, thread, args);
     case CMD_WAIT_EMOTE:
         return cmd_wait_emote(script->ctx, script->emotes, thread, args);
+
     case CMD_SET_TIMER_TIME:
         return cmd_set_timer_time(script->ctx, thread, args);
     case CMD_SET_TIMER_DIRECTION:
@@ -369,6 +392,7 @@ s8 menu_script_run_command(struct MenuScript *script, struct ScriptThread *threa
         return cmd_menu_fade(script, thread, args);
     case CMD_WAIT_FADE:
         return cmd_menu_wait_fade(script, thread);
+
     case CMD_CHANGE_BRO_STATS:
         return cmd_change_bro_stats(script->ctx, thread, args);
     case CMD_SET_BROS_ATTACK:
@@ -379,6 +403,7 @@ s8 menu_script_run_command(struct MenuScript *script, struct ScriptThread *threa
         return cmd_change_goods(script->ctx, thread, args, script->state->vars);
     case CMD_SET_VAR_GOODS:
         return cmd_set_var_goods(script->ctx, thread, args, script->state->vars);
+
     case CMD_SET_VAR:
         return cmd_set_var(script->ctx, thread, (struct SetVarCmd *)args, script->state->vars,
                            &script->state->localFlags, NULL);
@@ -396,6 +421,7 @@ s8 menu_script_run_command(struct MenuScript *script, struct ScriptThread *threa
         return cmd_turn_dpad(script->ctx, thread, (u8 *)args);
     case CMD_SET_KEY_SOUNDS:
         return cmd_set_key_sounds(script->ctx, thread, (u16 *)args);
+
     case CMD_BRANCH_IF:
         return cmd_branch_if(script->ctx, thread, (struct BranchIfCmd *)args);
     case CMD_SET_VAR_RANDOM:
@@ -412,12 +438,14 @@ s8 menu_script_run_command(struct MenuScript *script, struct ScriptThread *threa
         return cmd_loop_next(script->ctx, thread, (struct LoopNextCmd *)args);
     case CMD_CASE:
         return cmd_case(script->ctx, thread, (struct CaseCmd *)args);
+
     case CMD_SYSTEM:
         return cmd_system(script->ctx, thread, args);
     case CMD_RUMBLE:
         return cmd_rumble(script->ctx, thread, args);
     case CMD_SET_VAR_LANGUAGE:
         return cmd_set_var_language(script->ctx, thread, (struct VarCmd *)args, script->state->vars);
+
     case MENU_CMD_OWN_SET_SHOWN:
         return cmd_menu_own_set_shown(script, thread, args);
     case MENU_CMD_OWN_SET_VALUE:
@@ -430,6 +458,7 @@ s8 menu_script_run_command(struct MenuScript *script, struct ScriptThread *threa
         return cmd_menu_own_move(script, thread, (struct TweenMoveCmd *)args);
     case MENU_CMD_OWN_SET_POSITION:
         return cmd_menu_own_set_position(script, thread, (struct TweenPlaceCmd *)args);
+
     case MENU_CMD_OWN_PLAY_SPRITE_ANIM:
         return cmd_menu_own_play_sprite_anim(script, thread, args);
     case MENU_CMD_OWN_SHOW_SPRITE_ANIM:
@@ -453,8 +482,12 @@ s8 menu_script_run_command(struct MenuScript *script, struct ScriptThread *threa
     }
 }
 
-/* Starts a script in the thread of sprite args[1] (args[0]: enum ScriptStart, args[2]: its address, or the end of
- * what is here). */
+/* ==========================================================================
+ * The commands
+ * ========================================================================== */
+
+/* Starts a script in the thread of sprite args[1] (args[0]: enum ScriptStart, args[2]: its address, or the
+ * end of what is here). */
 u32 cmd_menu_start_slot_script(struct MenuScript *script, struct ScriptThread *thread, u32 *args, u8 caller)
 {
     struct ScriptThread *slot = &(script->state->threads + args[1])[1];
@@ -465,6 +498,7 @@ u32 cmd_menu_start_slot_script(struct MenuScript *script, struct ScriptThread *t
         thread->flags = thread->flags | SCRIPT_PAUSED;
         flags = SCRIPT_RUNNING | SCRIPT_RESUME_CALLER;
     }
+
     switch (args[0])
     {
     case START_HERE:
@@ -472,18 +506,22 @@ u32 cmd_menu_start_slot_script(struct MenuScript *script, struct ScriptThread *t
         thread_start_script(script->ctx, slot, thread->pc, args[2], flags, caller);
         thread->pc = args[2];
         break;
+
     case START_AT_ADDRESS:
     case START_AT_ADDRESS | START_AND_WAIT:
         thread_start_script(script->ctx, slot, args[2], 0, flags, caller);
         break;
+
     case START_QUEUED:
     case START_QUEUED | START_AND_WAIT:
         if (SCRIPT_THREAD_IDLE(slot))
             thread_start_script(script->ctx, slot, thread->pc, args[2], flags, caller);
         else
             thread_queue_script(script->ctx, slot, thread->pc, args[2], flags, caller);
+
         thread->pc = args[2];
         break;
+
     case START_QUEUED | START_AT_ADDRESS:
     case START_QUEUED | START_AT_ADDRESS | START_AND_WAIT:
         if (SCRIPT_THREAD_IDLE(slot))
@@ -491,9 +529,11 @@ u32 cmd_menu_start_slot_script(struct MenuScript *script, struct ScriptThread *t
         else
             thread_queue_script(script->ctx, slot, args[2], 0, flags, caller);
         break;
+
     default:
         break;
     }
+
     return !(thread->flags & SCRIPT_PAUSED);
 }
 
@@ -525,6 +565,7 @@ u32 cmd_menu_own_set_shown(struct MenuScript *script, void *unused, u32 *args)
         SCRIPT_TWEEN(script, OWN_TWEEN(script)).sprite->depth = DEPTH_MIDDLE;
         break;
     }
+
     return 1;
 }
 
@@ -567,9 +608,11 @@ u32 cmd_menu_own_set_value(struct MenuScript *script, void *unused, u32 *args)
     case MENU_SPRITE_SPEED:
         tween_set_speed(script, index, *args);
         break;
+
     case MENU_SPRITE_ANIM_SPEED:
         tween_set_anim_speed(script, index, *args);
         break;
+
     case MENU_SPRITE_BEFORE:
     {
         struct Sprite *sprite = SCRIPT_TWEEN(script, index).sprite;
@@ -579,6 +622,7 @@ u32 cmd_menu_own_set_value(struct MenuScript *script, void *unused, u32 *args)
             sprite->depth = depth - 1;
         break;
     }
+
     case MENU_SPRITE_BEHIND:
     {
         struct Sprite *sprite = SCRIPT_TWEEN(script, index).sprite;
@@ -588,9 +632,11 @@ u32 cmd_menu_own_set_value(struct MenuScript *script, void *unused, u32 *args)
             sprite->depth = depth + 1;
         break;
     }
+
     case MENU_SPRITE_HEIGHT:
         SCRIPT_TWEEN(script, index).height = *args;
         break;
+
     case MENU_SPRITE_PRIORITY:
     {
         struct Sprite *sprite = SCRIPT_TWEEN(script, index).sprite;
@@ -599,6 +645,7 @@ u32 cmd_menu_own_set_value(struct MenuScript *script, void *unused, u32 *args)
         break;
     }
     }
+
     return 1;
 }
 
@@ -616,6 +663,7 @@ u32 cmd_menu_slot_set_value(struct MenuScript *script, void *unused, u32 *args)
         tween_set_anim_speed(script, index, *args);
         break;
     }
+
     return 1;
 }
 
@@ -632,6 +680,7 @@ u32 cmd_menu_slot_play_sprite_anim(struct MenuScript *script, struct ScriptThrea
     sprite = SCRIPT_TWEEN(script, args[0]).sprite;
     sprite->flags.hold = 0;
     sprite_set_flip(sprite, args[3]);
+
     return thread_wait_for_anim(script->ctx, thread, sprite, args[4], 0);
 }
 
@@ -656,15 +705,18 @@ u32 cmd_menu_own_move(struct MenuScript *script, struct ScriptThread *thread, st
         args->x = args->x << 4;
         args->y = args->y << 4;
     }
+
     if (mode == TWEEN_AT_SPEED)
     {
         if (args->speed & ARG_FRACTION)
             args->speed = (args->speed & ARG_FRACTION_MASK) << 4;
         else
             args->speed = PIXELS(args->speed);
+
         if (args->speed != 0)
             SCRIPT_TWEEN(script, index).speed = args->speed;
     }
+
     tween_move_to(SCRIPT_SCREEN(script), index, mode, relative, args->x, args->y, (s16)args->speed);
     thread->flags |= SCRIPT_WAIT_MOVE;
     return 0;
@@ -689,12 +741,14 @@ u32 cmd_menu_own_set_position(struct MenuScript *script, void *unused, struct Tw
     {
         args->x <<= 4;
         args->y <<= 4;
+
         if ((flags & 1) == 0)
         {
             args->x += 8;
             args->y += 8;
         }
     }
+
     if (args->flags & 1)
     {
         baseX = SCRIPT_TWEEN(script, index).x;
@@ -704,10 +758,12 @@ u32 cmd_menu_own_set_position(struct MenuScript *script, void *unused, struct Tw
     {
         baseX = baseY = 0;
     }
+
     SCRIPT_TWEEN(script, index).x = PIXELS(args->x) + baseX;
     SCRIPT_TWEEN(script, index).y = PIXELS(args->y) + baseY;
     SCRIPT_TWEEN(script, index).sprite->x = args->x + TO_PIXELS(baseX);
     SCRIPT_TWEEN(script, index).sprite->y = args->y + TO_PIXELS(baseY);
+
     return 0;
 }
 
@@ -727,6 +783,7 @@ u32 cmd_menu_speech_box(struct MenuScript *script, struct TextLayer *unused1, vo
     height = SCRIPT_TWEEN(script, args[1]).height;
     tailX = x;
     rows = gTextBoxHeights[(u8)args[2]];
+
     flags = SPEECH_BOX_FLAGS(args[3]);
     SPEECH_BOX_FIT_ROWS(rows, flags);
     if ((flags & SPEECH_BOX_SIDE) == 0)
@@ -737,12 +794,13 @@ u32 cmd_menu_speech_box(struct MenuScript *script, struct TextLayer *unused1, vo
     {
         SPEECH_BOX_SLANT_TAIL(tailX, flags);
     }
+
     SPEECH_BOX_SHOW(script->text, args, x, y, tailX, rows, height, flags, 216);
     return 1;
 }
 
-/* Shows emote args[1] for args[5] frames (EMOTE_USUAL_TIME: as long as usual), at (args[3], args[4]) or, with args[2]
- * set, that far from sprite args[0]. */
+/* Shows emote args[1] for args[5] frames (EMOTE_USUAL_TIME: as long as usual), at (args[3], args[4]) or, with
+ * args[2] set, that far from sprite args[0]. */
 u32 cmd_menu_own_show_emote(struct MenuScript *script, void *unused, u32 *args)
 {
     u8 slot;
@@ -755,9 +813,11 @@ u32 cmd_menu_own_show_emote(struct MenuScript *script, void *unused, u32 *args)
         x = TO_PIXELS(SCRIPT_TWEEN(script, index).x);
         y = TO_PIXELS(SCRIPT_TWEEN(script, index).y) - SCRIPT_TWEEN(script, index).height;
     }
+
     if (args[5] == EMOTE_USUAL_TIME)
         args[5] = gEmoteDurations[args[1]];
     slot = emote_show(script->emotes, args[0], args[1], args[2], args[3], args[4], args[5]);
+
     /* always: without a free slot it is NO_EMOTE */
     if (slot != 0x3F)
     {
@@ -767,6 +827,7 @@ u32 cmd_menu_own_show_emote(struct MenuScript *script, void *unused, u32 *args)
         emote->offsetY = y;
         emote_place(script->emotes, slot);
     }
+
     return 1;
 }
 
@@ -778,6 +839,7 @@ u32 cmd_menu_wait_fade(struct MenuScript *script, struct ScriptThread *thread)
         thread->pc = thread->cmdStart;
         return 0;
     }
+
     return 1;
 }
 
@@ -788,6 +850,7 @@ u32 cmd_menu_fade(struct MenuScript *script, void *unused, u32 *args)
         pause_fade_out(SCRIPT_SCREEN(script));
     else
         pause_fade_in(SCRIPT_SCREEN(script));
+
     return 1;
 }
 
@@ -799,6 +862,7 @@ u32 cmd_menu_wait_and_resume(struct MenuScript *script, struct ScriptThread *thr
         thread->pc = thread->cmdStart;
         return 0;
     }
+
     script->state->mode = MENU_SCRIPT_RUNNING;
     return 1;
 }
@@ -816,6 +880,7 @@ u32 cmd_menu_own_move_in_direction(struct MenuScript *script, struct ScriptThrea
     args += 3;
     tween_move_to(SCRIPT_SCREEN(script), index, args[0] & 3, 1, x, y, (s16)args[1]);
     thread->flags |= SCRIPT_WAIT_MOVE;
+
     return 0;
 }
 
@@ -830,6 +895,7 @@ u32 cmd_menu_show_cursor(struct MenuScript *script, void *unused, u32 *args)
         pause_cursor_show(SCRIPT_SCREEN(script));
         break;
     }
+
     return 1;
 }
 
@@ -848,6 +914,7 @@ u32 cmd_menu_wait_unpacking(struct MenuScript *script, struct ScriptThread *thre
         thread->pc = thread->cmdStart;
         return 0;
     }
+
     return 1;
 }
 
@@ -861,6 +928,7 @@ u32 cmd_menu_load_sprite(struct MenuScript *script, void *unused, u32 *args)
     state = script->state;
     state->sprites[state->spriteCount++] = sprite;
     script->state->spriteAdded = 1;
+
     return 0;
 }
 
@@ -870,6 +938,7 @@ u32 cmd_menu_slot_show_frame(struct MenuScript *script, void *unused, u32 *args)
     tween_set_anim(SCRIPT_SCREEN(script), args[0], SCRIPT_TWEEN(script, args[0]).sprite->animCount, args[1]);
     sprite_set_flip(SCRIPT_TWEEN(script, args[0]).sprite, args[2]);
     SCRIPT_TWEEN(script, args[0]).sprite->flags.hold = 1;
+
     return 1;
 }
 
@@ -879,6 +948,7 @@ u32 cmd_menu_slot_show_anim(struct MenuScript *script, void *unused, u32 *args)
     tween_set_anim(SCRIPT_SCREEN(script), args[0], args[1], args[2]);
     sprite_set_flip(SCRIPT_TWEEN(script, args[0]).sprite, args[3]);
     SCRIPT_TWEEN(script, args[0]).sprite->flags.hold = 1;
+
     return 1;
 }
 
@@ -891,6 +961,7 @@ u32 cmd_menu_slot_play_anim(struct MenuScript *script, struct ScriptThread *thre
     spr = SCRIPT_TWEEN(script, args[0]).sprite;
     sprite_set_flip(spr, args[2]);
     spr->flags.hold = 0;
+
     return thread_wait_for_anim(script->ctx, thread, spr, args[3], 0);
 }
 
@@ -903,6 +974,7 @@ u32 cmd_menu_slot_show_sprite_anim(struct MenuScript *script, void *unused, u32 
     menu_slot_restore_sprite(script, args[0]);
     sprite_set_flip(SCRIPT_TWEEN(script, args[0]).sprite, args[4]);
     SCRIPT_TWEEN(script, args[0]).sprite->flags.hold = 1;
+
     return 1;
 }
 
@@ -914,6 +986,7 @@ u32 cmd_menu_own_show_anim(struct MenuScript *script, void *unused, u32 *args)
     tween_set_anim(SCRIPT_SCREEN(script), slot, args[0], args[1]);
     sprite_set_flip(SCRIPT_TWEEN(script, slot).sprite, args[2]);
     SCRIPT_TWEEN(script, slot).sprite->flags.hold = 1;
+
     return 1;
 }
 
@@ -926,6 +999,7 @@ u32 cmd_menu_own_play_anim(struct MenuScript *script, struct ScriptThread *threa
     spr = SCRIPT_TWEEN(script, slot).sprite;
     spr->flags.hold = 0;
     sprite_set_flip(spr, args[1]);
+
     return thread_wait_for_anim(script->ctx, thread, spr, args[2], 0);
 }
 
@@ -939,6 +1013,7 @@ u32 cmd_menu_own_show_sprite_anim(struct MenuScript *script, void *unused, u32 *
     menu_slot_restore_sprite(script, index);
     sprite_set_flip(SCRIPT_TWEEN(script, index).sprite, args[3]);
     SCRIPT_TWEEN(script, index).sprite->flags.hold = 1;
+
     return 1;
 }
 
@@ -954,6 +1029,7 @@ u32 cmd_menu_own_play_sprite_anim(struct MenuScript *script, struct ScriptThread
     spr = SCRIPT_TWEEN(script, slot).sprite;
     spr->flags.hold = 0;
     sprite_set_flip(spr, args[2]);
+
     return thread_wait_for_anim(script->ctx, thread, spr, args[3], 0);
 }
 
@@ -975,6 +1051,7 @@ u32 cmd_menu_stop_slot_script(struct MenuScript *script, void *unused, u32 *args
     thread->flags = 0;
     thread->pc = thread->end;
     sprite->flags.mode = ANIM_HOLD_LAST;
+
     return 1;
 }
 
@@ -996,6 +1073,7 @@ u32 cmd_menu_wait_slot_script(struct MenuScript *script, struct ScriptThread *th
         slot += args[1];
         count = 1;
     }
+
     for (i = count; i > 0; i--, slot++)
     {
         if ((slot->flags & SCRIPT_RUNNING) && slot->caller == caller)
@@ -1004,6 +1082,7 @@ u32 cmd_menu_wait_slot_script(struct MenuScript *script, struct ScriptThread *th
             return 0;
         }
     }
+
     return 1;
 }
 
@@ -1021,8 +1100,13 @@ u32 cmd_menu_pause_slot_script(struct MenuScript *script, void *unused, u32 *arg
         slot[1].flags &= ~SCRIPT_PAUSED;
         break;
     }
+
     return 1;
 }
+
+/* ==========================================================================
+ * Short functions of the script and its threads
+ * ========================================================================== */
 
 /* Runs commands of a thread until one waits. Returns false when it has no script. */
 bool menu_script_run_thread(struct MenuScript *script, struct ScriptThread *thread)
@@ -1031,12 +1115,14 @@ bool menu_script_run_thread(struct MenuScript *script, struct ScriptThread *thre
 
     if (SCRIPT_THREAD_IDLE(thread))
         return false;
+
     while (!menu_script_next_command(script, thread))
     {
         script_fetch_command(thread, args, gGameVars, script->state->vars, &script->state->localFlags, NULL);
         if (menu_script_run_command(script, thread, args) == 0)
             break;
     }
+
     return true;
 }
 
@@ -1054,6 +1140,7 @@ void menu_script_free_sprites(struct MenuScript *script)
             *sprite = NULL;
         }
     }
+
     script->state->spriteCount = 0;
     script->state->spriteAdded = 0;
 }
@@ -1073,6 +1160,7 @@ void menu_script_count_anim(struct MenuScript *script, struct ScriptThread *thre
     struct Sprite *obj = SCRIPT_TWEEN(script, index).sprite;
 
     obj->flags.mode = ANIM_HOLD_LAST;
+
     if (obj->flags.animDone)
     {
         if (--thread->waitTimer == 0)
@@ -1080,6 +1168,7 @@ void menu_script_count_anim(struct MenuScript *script, struct ScriptThread *thre
             obj->flags.hold = 1;
             thread->flags ^= SCRIPT_WAIT_ANIM;
         }
+
         obj->flags.mode = ANIM_LOOP;
     }
 }
@@ -1118,6 +1207,7 @@ void menu_script_freeze(struct MenuScript *script)
                 tween->sprite->animSpeed = 0;
         }
     }
+
     menu_script_clear_threads(script);
 }
 
@@ -1150,11 +1240,13 @@ void menu_script_destroy(struct MenuScript *script, u32 arg)
         emotes_destroy(script->emotes, 3);
         script->emotes = NULL;
     }
+
     if (script->text != NULL)
     {
         text_layer_destroy(script->text, 3);
         script->text = NULL;
     }
+
     heap_free(script->state);
     set_script_commands(gGameVars, SCRIPT_COMMANDS_FIELD);
     task_remove(&script->task, arg);
@@ -1173,5 +1265,6 @@ struct MenuScript *menu_script_init(struct MenuScript *script, u32 prio, const u
     script->state = state;
     MEM_FILL(0, state, sizeof *state);
     set_script_commands(gGameVars, SCRIPT_COMMANDS_MENU);
+
     return script;
 }

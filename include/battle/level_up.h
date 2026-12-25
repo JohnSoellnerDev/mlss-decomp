@@ -44,6 +44,7 @@ static inline void bro_pose(struct ActorPart *bro, u32 action)
             PLAY_SPRITE(&bro->body, action, SPRITE_MARIO_WIN);
         else
             PLAY_SPRITE(&bro->body, action, SPRITE_LUIGI_WIN);
+
         bro->body.sprite->flags.hold = 0;
         bro->body.sprite->flags.mode = ANIM_LOOP;
     }
@@ -55,21 +56,25 @@ void level_up_bro_jumps(struct TaskNode *owner);
 void level_number_draw_big(struct TaskNode *obj);
 void level_number_shrink(struct TaskNode *obj);
 void level_up_bro_lands(struct TaskNode *owner);
+
 void level_up_raise_level(struct TaskNode *owner);
 void level_up_slide_start(struct TaskNode *owner);
 void level_up_slide_left(struct TaskNode *owner);
 void bonus_cursor_draw_rope(struct TaskNode *owner);
 void level_up_count_stats(struct TaskNode *owner);
+
 void bonus_cursor_slide_in(struct TaskNode *owner);
 void bonus_choose_stat(struct TaskNode *owner);
 void bonus_digits_roll(u8 *digits, u32 level, u16 *statList, u16 *gains, u32 stat, s32 hero);
 void bonus_roulette_start(struct TaskNode *owner);
 u32 bonus_roulette_draw(struct TaskNode *owner, s32 framesPerDigit);
+
 void bonus_roulette_run(struct TaskNode *owner);
 void bonus_roulette_stop(struct TaskNode *owner);
 void bonus_add_points(struct TaskNode *owner);
 void bonus_count_up(struct TaskNode *owner);
 void level_up_wait_key(struct TaskNode *owner);
+
 void level_up_border_start(struct TaskNode *owner);
 void level_up_border_anim(struct TaskNode *owner);
 void level_up_bro_returns(struct TaskNode *owner);

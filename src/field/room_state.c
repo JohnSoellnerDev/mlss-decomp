@@ -55,6 +55,7 @@ void room_block_keys(struct Room *room, u16 blocked)
     u16 stillOpen = gSys.keyMask & open;
 
     gSys.keyMask = ~blocked & KEYS_ALL;
+
     if (!room->keysFiltered)
     {
         gSys.keys[1].held |= blocked;
@@ -70,6 +71,7 @@ void room_block_keys(struct Room *room, u16 blocked)
         gSys.keys[1].released = gSys.keys[0].released & open;
         gSys.keys[1].fired = gSys.keys[0].fired & open;
     }
+
     room->keysFiltered = 1;
 }
 
@@ -153,6 +155,7 @@ void room_start_minigame(struct Room *room)
     text_system_close();
     DESTROY_AND_CLEAR(room->map, field_map_destroy)
     set_irq_callback(IRQ_SLOT_VBLANK, NULL);
+
     room->task.state = ROOM_LOAD_TEXT;
     QUEUE_UNPACKING();
     minigame_start(room->minigame);
@@ -209,6 +212,7 @@ void room_restore_palettes(struct Room *room)
         {
             if (room->dirtyMask & 1)
                 CpuFastCopy(palette, shadow, PALETTE_SIZE);
+
             palette += 16;
             shadow += 16;
             room->dirtyMask >>= 1;
@@ -236,6 +240,7 @@ void room_keep_palettes(struct Room *room, u32 maskHi, u16 maskLo)
             CpuFastCopy(shadow, palette, PALETTE_SIZE);
             room->dirtyMask |= bit;
         }
+
         shadow += 16;
         palette += 16;
         bit <<= 1;
@@ -252,6 +257,7 @@ void room_resume_fade(struct Room *room, s32 reverse)
         palette_fade_resume(room->fader, reverse);
         room->fadeMode = reverse + 1;
         break;
+
     case FADE_OUT:
         palette_fade_resume(room->fader, reverse);
         room->fadeMode = 2 - reverse;
@@ -276,6 +282,7 @@ void room_hold_fade(struct Room *room)
 void room_fade_palettes(struct Room *room, u32 closes, u32 frames, u16 colour, u16 bgMask, u16 objMask)
 {
     gSys.palMask |= (objMask << 16) | bgMask;
+
     if (closes == 0)
     {
         if (room->dirtyMask != 0)
@@ -285,6 +292,7 @@ void room_fade_palettes(struct Room *room, u32 closes, u32 frames, u16 colour, u
     {
         room_keep_palettes(room, objMask, bgMask);
     }
+
     room->fadedBgPalettes = bgMask;
     room->fadedObjPalettes = objMask;
     palette_fade_start(room->fader, closes, colour, frames, bgMask, objMask,
@@ -343,9 +351,11 @@ void room_load_tiles(struct Room *room, u16 bank)
 
     room->spriteList = (u16 *)room_objs_sprites(bank, &room->spriteCount);
     gUnpackTask = NULL;
+
     idPtr = room->spriteList;
     for (i = 0; i < room->spriteCount; i++, idPtr++)
         room->gfx->roomTiles[i] = sprite_load_tiles(0, *idPtr, -1, 1);
+
     gUnpackTask = unpack_queue_run;
 }
 
@@ -376,6 +386,7 @@ void room_load_shared_tiles(struct Room *room)
     id = gSharedTileSprites;
     for (i = 0; i < SHARED_SPRITES; id++, i++)
         room->gfx->tiles[i] = sprite_load_tiles(0, *id, -1, 1);
+
     gUnpackTask = unpack_queue_run;
 }
 
@@ -482,6 +493,7 @@ void reset_vblank_handlers(void)
 
     for (i = 0; i < 2; i++)
         slots[i] = NULL;
+
     set_irq_callback(IRQ_SLOT_VBLANK, frameHandler);
 }
 
@@ -502,17 +514,20 @@ void room_init_buttons(struct Room *room)
     s32 slot;
 
     MEM_FILL(0, room->buttons, sizeof room->buttons);
+
     for (slot = 0; slot < 2; slot++)
     {
         room->buttons[slot].actionSet = ACTIONS_NORMAL;
         room->buttons[slot].actionLists[0] = gBroActionLists[slot * 2];
         room->buttons[slot].actionLists[1] = gBroActionLists[slot * 2 + 1];
+
         room->buttons[slot].listPos[0] = 0;
         room->buttons[slot].listPos[1] = 0;
         room->buttons[slot].savedPos[0] = -1;
         room->buttons[slot].savedPos[1] = -1;
         room->buttons[slot].savedPosB[0] = -1;
         room->buttons[slot].savedPosB[1] = -1;
+
         room->buttons[slot].action = BUTTON_JUMP;
         room->buttons[slot].blockReasons = 0;
     }

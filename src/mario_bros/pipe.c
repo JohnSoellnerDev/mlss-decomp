@@ -1,13 +1,14 @@
-/* The mouths of the pipes: a bulge runs through them when an enemy comes out at the top or goes in at the bottom */
+/* The mouths of the pipes: a bulge runs through them when an enemy comes out at the top or goes in at the
+ * bottom */
 
 #include "mario_bros/pipe.h"
 #include "mario_bros/actor_slots.h"
 #include "mario_bros/main.h"
 
 /* Where the mouths are on the map of the playing field */
-#define UPPER_PIPE_LEFT (BG_MAP(20) + 0x148)
+#define UPPER_PIPE_LEFT  (BG_MAP(20) + 0x148)
 #define UPPER_PIPE_RIGHT (BG_MAP(20) + 0x174)
-#define LOWER_PIPE_LEFT (BG_MAP(20) + 0x644)
+#define LOWER_PIPE_LEFT  (BG_MAP(20) + 0x644)
 #define LOWER_PIPE_RIGHT (BG_MAP(20) + 0x678)
 
 /* pipe->tile: which of the two pipes of a side; pipe->goesRight: the side */
@@ -29,8 +30,10 @@ void mb_pipe_draw_upper(struct MbActor *pipe)
         for (row = 0; row < PIPE_ROWS; row++)
         {
             for (column = 0; column < PIPE_COLUMNS; column++)
+            {
                 *(map + row * 32 + column) =
                     *(tiles + row * PIPE_COLUMNS + PIPE_COLUMNS - 1 - column) ^ TILEMAP_HFLIP;
+            }
         }
     }
     else
@@ -59,8 +62,10 @@ void mb_pipe_draw_lower(struct MbActor *pipe)
         for (row = 0; row < PIPE_ROWS; row++)
         {
             for (column = 0; column < PIPE_COLUMNS; column++)
+            {
                 *(map + row * 32 + column) =
                     *(tiles + row * PIPE_COLUMNS + PIPE_COLUMNS - 1 - column) ^ TILEMAP_HFLIP;
+            }
         }
     }
     else
@@ -87,6 +92,7 @@ u8 mb_pipe_open_upper(struct MbActor *actor)
 
     if (slot == NO_ACTOR)
         return false;
+
     for (i = 0; i < ACTOR_COUNT; i++)
     {
         if (slot != i && gMb.actorKinds[i] == ACTOR_PIPE && gMb.actors[i]->goesRight != right)
@@ -95,14 +101,17 @@ u8 mb_pipe_open_upper(struct MbActor *actor)
             return false;
         }
     }
+
     if (right)
         gMb.actors[slot]->goesRight = false;
     else
         gMb.actors[slot]->goesRight = true;
+
     gMb.actors[slot]->tile = PIPE_UPPER;
     speed = actor->vx;
     if (speed < 0)
         speed = -speed;
+
     way = 0;
     i = 0;
     do
@@ -110,6 +119,7 @@ u8 mb_pipe_open_upper(struct MbActor *actor)
         i++;
         way += speed;
     } while (way <= 0x3FF);
+
     gMb.actors[slot]->frameTimer = i;
     return true;
 }
@@ -125,6 +135,7 @@ void mb_pipe_open_lower(struct MbActor *actor)
 
     if (slot == NO_ACTOR)
         return;
+
     for (i = 0; i < ACTOR_COUNT; i++)
     {
         if (i != slot && gMb.actorKinds[i] == ACTOR_PIPE)
@@ -135,11 +146,13 @@ void mb_pipe_open_lower(struct MbActor *actor)
                 mb_actor_remove(other);
         }
     }
+
     gMb.actors[slot]->goesRight = right;
     gMb.actors[slot]->tile = PIPE_LOWER;
     speed = actor->vx;
     if (speed < 0)
         speed = -speed;
+
     way = 0;
     i = 0;
     do
@@ -147,6 +160,7 @@ void mb_pipe_open_lower(struct MbActor *actor)
         i++;
         way += speed;
     } while (way <= 0xDFF);
+
     gMb.actors[slot]->frameTimer = i;
 }
 
@@ -159,6 +173,7 @@ void mb_pipe_wait(struct MbActor *pipe)
     if (timer >= pipe->frameTimer)
     {
         timer = 0;
+
         if (pipe->tile)
         {
             mb_pipe_draw_lower(pipe);
@@ -168,8 +183,10 @@ void mb_pipe_wait(struct MbActor *pipe)
         {
             mb_pipe_draw_upper(pipe);
         }
+
         pipe->state++;
     }
+
     pipe->timer = timer;
 }
 
@@ -185,13 +202,16 @@ void mb_pipe_bulge(struct MbActor *pipe)
         timer = 0;
         frame++;
         pipe->frame = frame;
+
         if (pipe->tile)
             mb_pipe_draw_lower(pipe);
         else
             mb_pipe_draw_upper(pipe);
+
         if (frame > 2)
             pipe->state++;
     }
+
     pipe->timer = timer;
 }
 

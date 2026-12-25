@@ -27,6 +27,10 @@
 
 extern const u8 gSpriteFacingTable[];
 
+/* ==========================================================================
+ * Setting up an object
+ * ========================================================================== */
+
 /* Constructor of the base class, with record `index` of set `def`; def -1: with the defaults. */
 struct FieldObj *obj_init(struct FieldObj *obj, s32 def, u32 index)
 {
@@ -41,6 +45,7 @@ struct FieldObj *obj_init(struct FieldObj *obj, s32 def, u32 index)
     obj->passesLedges = 1;
     obj->blockedByOpenTop = 1;
     obj->usesUpperFloor = 1;
+
     obj->moveMode = 0;
     obj->pivotEntry = -1;
     obj->state = OBJ_STATE_TURN_WALK;
@@ -50,12 +55,15 @@ struct FieldObj *obj_init(struct FieldObj *obj, s32 def, u32 index)
     obj->cellX = -1;
     obj->cellY = -1;
     obj->linkIndex = -1;
+
     obj->animSpeed = ANIM_SPEED(1);
     obj->shadow = 0;
     obj->paletteAnim = NO_PALETTE_ANIM;
     obj->paletteSlot = NO_PALETTE_SLOT;
     obj->savedGravity = -1;
+
     obj_set_speeds(obj, PIXELS(2), PIXELS(2), DEFAULT_JUMP_SPEED, DEFAULT_GRAVITY);
+
     if (def != -1)
         obj_load_def(def, index, obj);
     return obj;
@@ -76,11 +84,16 @@ void obj_store_previous(struct FieldObj *obj)
             moved |= OBJ_MOVED_Z;
         if (obj->prev.zOffset != obj->zOffset)
             moved |= OBJ_MOVED_OFFSET;
+
         obj->moved = moved;
         obj->prevSpriteX = obj->sprite->x;
         obj->prevSpriteY = obj->sprite->y;
     }
 }
+
+/* ==========================================================================
+ * Jumps
+ * ========================================================================== */
 
 /* Starts a jump `height` pixels high (-1: the object's own jump, 0: a fall). gravity and airSpeed -1 take
  * the object's own. */
@@ -90,12 +103,19 @@ void obj_jump_to_height(struct FieldObj *obj, s32 height, s32 gravity, s32 airSp
     s32 fallen;
 
     obj->gravity = gravity == -1 ? obj->defaultGravity : gravity;
+
     if (height == -1)
+    {
         obj->jumpSpeed = obj->speedZ = obj->defaultJumpSpeed;
+    }
     else if (height == 0)
+    {
         obj->jumpSpeed = obj->speedZ = 0;
+    }
     else if (height == 30)
+    {
         obj->jumpSpeed = obj->speedZ = DEFAULT_JUMP_SPEED;
+    }
     else
     {
         /* Add up the speeds of a fall from rest until it covers the height, then take off the
@@ -108,6 +128,7 @@ void obj_jump_to_height(struct FieldObj *obj, s32 height, s32 gravity, s32 airSp
             speed += obj->gravity;
             fallen += speed;
         } while (fallen < height);
+
         fallen -= height;
         if (fallen > 0)
         {
@@ -115,14 +136,17 @@ void obj_jump_to_height(struct FieldObj *obj, s32 height, s32 gravity, s32 airSp
             fallen /= speed;
             speed -= obj->gravity * fallen / 256;
         }
+
         obj->jumpSpeed = speed;
         obj->speedZ = speed;
     }
+
     obj->rising = obj->speedZ > 0;
     obj->jumpFrame = 0;
     obj->jumpStartZ = OBJ_Z(obj);
     obj->jumpStartOffset = obj->zOffset;
     obj->savedMoveSpeed = obj->moveSpeed;
+
     if (airSpeed == -1)
         obj->moveSpeed = obj->airSpeed;
     else
@@ -139,10 +163,12 @@ void obj_jump_at_speed(struct FieldObj *obj, u32 velocity, u32 gravity, s32 airS
     obj->jumpStartZ = OBJ_Z(obj);
     obj->jumpStartOffset = obj->zOffset;
     obj->savedMoveSpeed = obj->moveSpeed;
+
     if (airSpeed == -1)
         obj->moveSpeed = obj->airSpeed;
     else
         obj->moveSpeed = airSpeed;
+
     obj->rising = obj->speedZ > 0;
 }
 
@@ -156,6 +182,7 @@ void obj_step_jump(struct FieldObj *obj)
     {
         obj->zOffset += obj->speedZ;
         obj->speedZ -= obj->gravity;
+
         if (!obj->airborne)
         {
             if (obj->zOffset <= 0)
@@ -168,13 +195,19 @@ void obj_step_jump(struct FieldObj *obj)
         else if (OBJ_Z(obj) <= obj->jumpStartZ)
         {
             obj_reset_jump(obj);
+
             if (OBJ_Z(obj) < 0)
                 obj->zOffset = -obj->posZ;
             return;
         }
+
         ++*jumpFrame;
     }
 }
+
+/* ==========================================================================
+ * Sprite and animation
+ * ========================================================================== */
 
 /* Standing, walking, rising or falling, by how the object has moved. */
 void obj_update_action(struct FieldObj *obj)
@@ -189,9 +222,13 @@ void obj_update_action(struct FieldObj *obj)
                 obj->action = ACTION_FALL;
         }
         else if (obj->speedX || obj->speedY)
+        {
             obj->action = ACTION_WALK;
+        }
         else
+        {
             obj->action = ACTION_STAND;
+        }
     }
 }
 
@@ -202,7 +239,10 @@ static inline bool is_bro_sprite(struct FieldObj *obj)
 
     if (obj->spriteKind == BRO_SPRITE_MARIO || obj->spriteKind == BRO_SPRITE_LUIGI ||
         obj->spriteKind == BRO_SPRITE_MINI_MARIO)
+    {
         isBro = true;
+    }
+
     return isBro;
 }
 
@@ -221,6 +261,7 @@ void obj_build_sprite(struct FieldObj *obj, const u16 *kinds, const u16 *extras,
     obj->spriteKinds = kinds;
     obj->spriteExtras = extras;
     obj->paletteFader = fader;
+
     if (obj->spriteSave.valid)
     {
         sprite = sprite_new(0, obj->spriteKind, obj->hasTileMap != 0, -1, -1, -1, obj->spriteExtra);
@@ -239,12 +280,14 @@ void obj_build_sprite(struct FieldObj *obj, const u16 *kinds, const u16 *extras,
         obj->spriteKind = SPRITE_PLACEHOLDER;
         obj->spriteExtra = ((sprite->banks.paletteBank + 1) << 12) | sprite->paletteId;
     }
+
     obj->defaultSprite = is_bro_sprite(obj);
     obj->paletteAnimStarted = 0;
     entry = SPRITE_ENTRY(sprite->banks.bank, sprite->spriteId);
     obj->dirMode = entry->dirMode;
     obj->allDirsDrawn = entry->allDirsDrawn;
     frame = -1;
+
     if (obj->spriteSave.valid)
     {
         anim = obj->spriteSave.anim;
@@ -266,6 +309,7 @@ void obj_build_sprite(struct FieldObj *obj, const u16 *kinds, const u16 *extras,
         anim = obj->defaultRecord;
         flip = 0;
     }
+
     sprite_set_anim(sprite, anim, -1, NULL, 0);
     if (frame != -1)
         sprite_set_anim(sprite, anim, frame, NULL, 0);
@@ -276,11 +320,14 @@ void obj_build_sprite(struct FieldObj *obj, const u16 *kinds, const u16 *extras,
         if (width > sprite->gfx.tileCount)
             sprite->gfx.tileCount = width;
     }
+
     sprite->oam.flipX = flip;
+
     if (obj->spriteSave.valid)
     {
         sprite->priority.prio0 = obj->spriteSave.prio0;
         sprite->priority.prio1 = obj->spriteSave.prio1;
+
         sprite->flags.mode = obj->spriteSave.mode;
         sprite->flags.animDone = obj->spriteSave.animDone;
         sprite->flags.hold = obj->spriteSave.hold;
@@ -294,12 +341,18 @@ void obj_build_sprite(struct FieldObj *obj, const u16 *kinds, const u16 *extras,
         sprite->priority.prio1 = 1;
         sprite->priority.prio0 = 1;
     }
+
     sprite->animSpeed = obj->animSpeed;
     obj->spriteSave.valid = 0;
+
     if (obj->state == OBJ_STATE_STILL || obj->state == OBJ_STATE_WALK || obj->state == OBJ_STATE_TURN_WALK ||
         obj->state == OBJ_STATE_TURN_STILL)
+    {
         sprite->flags.hold = 1;
+    }
+
     obj->sprite = sprite;
+
     if (!obj->shapeLoaded)
     {
         obj_load_boxes(obj);
@@ -326,15 +379,18 @@ void obj_restart_anim(struct FieldObj *obj, u8 mode, s32 anim, s32 flip)
         obj->paletteAnim = palette_anim_find(obj->paletteFader, SPRITE_ID(obj->sprite));
         obj->paletteAnimStarted = 0;
     }
+
     entry = SPRITE_ENTRY(obj->sprite->banks.bank, obj->sprite->spriteId);
 
     obj->dirMode = entry->dirMode;
     obj->allDirsDrawn = entry->allDirsDrawn;
     attr = gFrameAttrTable[(obj->dirMode << 4) + (obj->allDirsDrawn << 3) + obj->dir];
+
     if (anim == -1)
         anim = FRAME_ANIM(attr);
     if (flip == -1)
         flip = FRAME_FLIPPED(attr);
+
     sprite_set_anim(obj->sprite, anim, mode == 1 ? -1 : 0, NULL, 0);
     if (mode == 1 && obj->sprite->tileJob != NULL)
     {
@@ -343,11 +399,17 @@ void obj_restart_anim(struct FieldObj *obj, u8 mode, s32 anim, s32 flip)
         if (width > obj->sprite->gfx.tileCount)
             obj->sprite->gfx.tileCount = width;
     }
+
     obj->sprite->oam.flipX = flip;
+
     if (obj->state == OBJ_STATE_STILL || obj->state == OBJ_STATE_WALK || obj->state == OBJ_STATE_TURN_WALK ||
         obj->state == OBJ_STATE_TURN_STILL)
+    {
         obj->sprite->flags.hold = 1;
+    }
+
     obj->sprite->animSpeed = obj->animSpeed;
+
     if (obj->visible)
     {
         u32 animMode = obj->sprite->flags.mode;
@@ -357,6 +419,7 @@ void obj_restart_anim(struct FieldObj *obj, u8 mode, s32 anim, s32 flip)
         if (mode != 0 && obj->ownPaletteAnim)
             obj_palette_anim_start(obj, NO_PALETTE_SLOT);
     }
+
     obj_load_boxes(obj);
 }
 
@@ -386,8 +449,10 @@ void obj_refresh_motion(struct FieldObj *obj, u32 force)
                 heading += 16;
             FIELD_OBJ_SET(obj, dir, closestDirs[heading]);
         }
+
         reload = force;
         still = 0;
+
         switch (obj->state)
         {
         case OBJ_STATE_STILL:
@@ -398,6 +463,7 @@ void obj_refresh_motion(struct FieldObj *obj, u32 force)
             if (obj->state == OBJ_STATE_STILL)
                 still = 1;
             break;
+
         case OBJ_STATE_WALK:
         case OBJ_STATE_TURN_WALK:
         case OBJ_STATE_TURN_STILL:
@@ -406,12 +472,14 @@ void obj_refresh_motion(struct FieldObj *obj, u32 force)
                 reload = 1;
             else if (obj->dir != obj->prev.dir)
                 reload = 1;
+
             if (obj->speedX == 0 && obj->speedY == 0)
                 still = 1;
             else if (obj->state == OBJ_STATE_TURN_STILL)
                 still = 1;
             break;
         }
+
         if (reload != 0)
         {
             u32 animMode = obj->sprite->flags.mode;
@@ -419,6 +487,7 @@ void obj_refresh_motion(struct FieldObj *obj, u32 force)
             OBJ_CALL(obj, syncFacing, 1);
             obj->sprite->flags.mode = animMode;
         }
+
         obj->sprite->flags.hold = still;
     }
 }
@@ -442,6 +511,7 @@ void obj_sync_facing(struct FieldObj *obj, u8 force)
         anim = FRAME_ANIM(attr);
         flip = FRAME_FLIPPED(attr);
     }
+
     if (obj->sprite->anim != anim || obj->sprite->oam.flipX != flip || force != 0)
     {
         sprite_set_anim(obj->sprite, anim, 0, NULL, 0);
@@ -461,6 +531,7 @@ void obj_place_sprite(struct FieldObj *obj, s16 camX, s16 camY, struct FieldObj 
 
     if (obj->spriteKindIndex == NO_SPRITE_KIND)
         return;
+
     obj->screenX = TO_PIXELS(obj->posX) - camX;
     obj->screenY = TO_PIXELS(obj->posY - obj->posZ) - camY - gMovementModeYOffsetTable[obj->shadowKind];
     spriteX = obj->screenX + obj->spriteOfsX;
@@ -469,6 +540,7 @@ void obj_place_sprite(struct FieldObj *obj, s16 camX, s16 camY, struct FieldObj 
     obj->sprite->x = spriteX;
     obj->sprite->y = spriteY;
     obj->sprite->depth = DEPTH_ON_MAP(obj->depthLayer, obj->posY);
+
     if (obj->shadowKind <= SHADOW_LARGE)
     {
         struct FieldObj *linked = obj->linkIndex >= 0 ? objs[obj->linkIndex] : NULL;
@@ -491,18 +563,23 @@ void obj_place_sprite(struct FieldObj *obj, s16 camX, s16 camY, struct FieldObj 
          (obj->screenY <= spriteY || obj->screenY >= -16 - obj->spriteHeight)))
     {
         obj->disabled = 0;
+
         if (obj->visible && obj->sprite->flags.hidden)
         {
             obj->updateLevels = 1;
             mode = obj->sprite->flags.mode;
             sprite_enlist(obj->sprite);
             obj->sprite->flags.mode = mode;
+
             if (obj->paletteSlot != NO_PALETTE_SLOT)
                 palette_anim_resume(obj->paletteFader, obj->paletteSlot);
         }
+
         return;
     }
+
     obj->disabled = (u8)obj->activeOffscreen ^ 1;
+
     if (obj->visible && !obj->sprite->flags.hidden)
     {
         if (obj->paletteSlot != NO_PALETTE_SLOT)
@@ -511,6 +588,10 @@ void obj_place_sprite(struct FieldObj *obj, s16 camX, s16 camY, struct FieldObj 
         sprite_delist(obj->sprite);
     }
 }
+
+/* ==========================================================================
+ * Priority and shadow
+ * ========================================================================== */
 
 /* An object's shadow: offset from the object's place on the floor and its OAM attributes. */
 struct OamTemplate
@@ -559,10 +640,13 @@ void obj_update_priority(struct FieldObj *obj)
         return;
     if (!obj->updateLevels && obj->posX == obj->prev.posX && obj->posY == obj->prev.posY &&
         obj->posZ == obj->prev.posZ && obj->zOffset == obj->prev.zOffset)
+    {
         return;
+    }
 
     width = TO_PIXELS(obj->tileBoxWidth);
     depth = TO_PIXELS(obj->tileBoxDepth);
+
     if (obj->usesFinalPriority)
     {
         s32 centreX = TO_PIXELS(obj->posX);
@@ -595,9 +679,11 @@ void obj_update_priority(struct FieldObj *obj)
         x = obj->posX;
         y = obj->posY;
     }
+
     x = TO_CELL(x);
     y = TO_CELL(y);
     tile = field_map_tile_at(obj->map, x, y);
+
     if (obj->onUpperFloor)
     {
         obj->shadowPriority = lower = upper = tile->prioTop;
@@ -605,6 +691,7 @@ void obj_update_priority(struct FieldObj *obj)
     else
     {
         lower = upper = tile->prio;
+
         i = TO_CELL(obj->posX - PIXELS(width >> 1));
         last = TO_CELL(obj->posX + PIXELS((width >> 1) - 1));
         for (; i <= last; i++)
@@ -618,7 +705,9 @@ void obj_update_priority(struct FieldObj *obj)
                     break;
             }
         }
+
         obj->shadowPriority = upper;
+
         y = TO_CELL(obj->posY);
         last = TO_CELL(obj->posY - obj->zOffset) - 1;
         for (;;)
@@ -633,6 +722,7 @@ void obj_update_priority(struct FieldObj *obj)
                 upper = tile->prio;
         }
     }
+
     obj->sprite->priority.prio0 = lower > 0 ? lower : 2;
     obj->sprite->priority.prio1 = upper > 0 ? upper : 2;
     if (obj->shadowPriority < obj->sprite->priority.prio1)
@@ -668,12 +758,15 @@ struct OamNode *obj_emit_shadow(struct FieldObj *obj, struct OamNode *node, stru
                 obj->shadow = SHADOW_PIC_SMALL + 1;
             else
                 obj->shadow = SHADOW_PIC_SMALL + 2;
+
             if (obj->shadowKind == SHADOW_LARGE)
                 obj->shadow += SHADOW_PIC_LARGE - SHADOW_PIC_SMALL;
             break;
+
         case SHADOW_SMALL_FIXED:
             obj->shadow = SHADOW_PIC_SMALL_FIXED;
             break;
+
         case SHADOW_LARGE_FIXED:
             obj->shadow = SHADOW_PIC_LARGE_FIXED;
             break;
@@ -695,7 +788,9 @@ struct OamNode *obj_emit_shadow(struct FieldObj *obj, struct OamNode *node, stru
                 below = list[obj->linkIndex]->sprite;
             else
                 below = NULL;
+
             prio = obj->shadowPriority;
+
             if (below != NULL)
             {
                 if (prio > below->priority.prio0)
@@ -708,6 +803,7 @@ struct OamNode *obj_emit_shadow(struct FieldObj *obj, struct OamNode *node, stru
             {
                 node->key = (prio << 30) | 0x3FFFC000;
             }
+
             node->attr0 = gOamEntryTemplateTable[obj->shadow - 1].attr0 | OAM_Y(y);
             node->attr1 = gOamEntryTemplateTable[obj->shadow - 1].attr1 | OAM_X(x);
             node->attr2 =
@@ -716,8 +812,13 @@ struct OamNode *obj_emit_shadow(struct FieldObj *obj, struct OamNode *node, stru
             node = node->next;
         }
     }
+
     return node;
 }
+
+/* ==========================================================================
+ * Boxes, platforms and tiles
+ * ========================================================================== */
 
 /* Loads the sizes of the object from gTablePartRows (7 bytes of packed fields for each sprite): its box for
  * other objects, the one for tiles and the sprite's own. Without a table they are 16 x 32 x 8 pixels. The
@@ -732,12 +833,15 @@ void obj_load_boxes(struct FieldObj *obj)
         obj->boxWidth = PIXELS(ROW_BOX_WIDTH(row));
         obj->boxHeight = PIXELS(ROW_BOX_HEIGHT(row));
         obj->boxDepth = PIXELS(ROW_BOX_DEPTH(row));
+
         obj->tileBoxWidth = PIXELS(ROW_TILE_BOX_WIDTH(row));
         obj->tileBoxHeight = PIXELS(ROW_TILE_BOX_HEIGHT(row));
         obj->tileBoxDepth = PIXELS(ROW_TILE_BOX_DEPTH(row));
+
         obj->boxOfsY = PIXELS(ROW_BOX_OFS_Y(row));
         obj->spriteWidth = ROW_SPRITE_WIDTH(row);
         obj->spriteHeight = ROW_SPRITE_HEIGHT(row);
+
         if (obj->boxOfsY & 0x20)
             obj->boxOfsY |= 0xC0;
     }
@@ -747,14 +851,17 @@ void obj_load_boxes(struct FieldObj *obj)
         obj->boxHeight = PIXELS(32);
         obj->boxDepth = PIXELS(8);
         obj->tileBoxWidth = PIXELS(16);
+
         obj->tileBoxHeight = PIXELS(32);
         obj->tileBoxDepth = PIXELS(8);
         obj->boxOfsY = 0;
         obj->spriteWidth = 16;
         obj->spriteHeight = 32;
     }
+
     obj->floorBoxWidth = obj->tileBoxWidth;
     obj->floorBoxDepth = obj->tileBoxDepth;
+
     if (!obj->type)
     {
         obj->floorBoxWidth = obj->tileBoxWidth - PIXELS(8);
@@ -771,6 +878,7 @@ void obj_set_box_size(struct FieldObj *obj, u32 box, u8 width, u8 depth, u8 heig
     if (row != NULL)
     {
         row += obj->sprite->spriteId * SIZE_ROW_LENGTH;
+
         if (box == BOX_FOR_OBJS)
         {
             obj->boxWidth = width ? PIXELS(width) : PIXELS(ROW_BOX_WIDTH(row));
@@ -814,7 +922,10 @@ void obj_ride_platform(struct FieldObj *obj, struct FieldObj **list)
 
     if (!obj->active || obj->disabled || obj->prev.standingOn == -1 || !obj->followsFloor ||
         obj->jumpFrame > 0)
+    {
         return;
+    }
+
     if (OBJ_Z(obj) > obj->prev.posZ + obj->prev.zOffset)
         return;
     if (obj->speedZ > 0)
@@ -831,23 +942,27 @@ void obj_ride_platform(struct FieldObj *obj, struct FieldObj **list)
 
     objWidth = obj->boxWidth;
     platformWidth = platform->boxWidth;
+
     objLeft = obj->posX - (objWidth >> 1);
     platformLeft = platform->posX - (platformWidth >> 1);
     if (platformLeft < objLeft)
         overlap = platformLeft + platformWidth - objLeft;
     else
         overlap = objLeft + objWidth - platformLeft;
+
     if (overlap <= 0)
         return;
 
     objDepth = obj->boxDepth;
     platformDepth = platform->boxDepth;
+
     objY = obj->posY + obj->boxOfsY;
     platformY = platform->posY + platform->boxOfsY;
     if (platformY > objY)
         overlap = objY - (platformY - platformDepth);
     else
         overlap = platformY - (objY - objDepth);
+
     if (overlap <= 0)
         return;
 
@@ -871,19 +986,24 @@ void obj_resolve_contacts(struct FieldObj *obj, struct FieldObj **list, u32 coun
 
     if (!obj->active || obj->disabled)
         return;
+
     byBros = obj->stoppedByBros;
 
     if (!(byBros | obj->stoppedByObjs))
         return;
+
     objLeft = obj->posX - (obj->boxWidth >> 1);
     objPosY = obj->posY;
     objBottom = obj->posZ;
+
     if (obj->zOffset > 0 || (obj->zOffset < 0 && obj->prev.zOffset < 0))
         objBottom += obj->zOffset;
+
     if (obj->stoppedByObjs)
         remaining = count;
     else
         remaining = 2;
+
     for (; remaining != 0; remaining--, list++)
     {
         struct FieldObj *other = *list;
@@ -927,43 +1047,54 @@ void obj_resolve_contacts(struct FieldObj *obj, struct FieldObj **list, u32 coun
                 stopsObj = obj->stoppedByObjs & other->solidToObjs;
                 stopsOther = other->stoppedByObjs & obj->solidToObjs;
             }
+
             if (!stopsObj)
                 continue;
+
             /* do the boxes overlap? */
             otherWidth = other->boxWidth;
             otherLeft = other->posX - (otherWidth >> 1);
             objWidth = obj->boxWidth;
+
             if (otherLeft < objLeft)
                 overlap = (otherLeft + otherWidth) - objLeft;
             else
                 overlap = (objLeft + objWidth) - otherLeft;
+
             if (overlap <= 0)
                 break;
+
             otherOfsY = other->boxOfsY;
             otherDepth = other->boxDepth;
             otherY = other->posY + otherOfsY;
             objOfsY = obj->boxOfsY;
             objDepth = obj->boxDepth;
+
             objCoord = objPosY + objOfsY;
             if (otherY > objCoord)
                 overlap = objCoord - (otherY - otherDepth);
             else
                 overlap = otherY - (objCoord - objDepth);
+
             if (overlap <= 0)
                 break;
+
             overlapZ = objBottom;
             otherBottom = obj_contact_bottom(other);
             if (otherBottom <= overlapZ)
                 overlapZ = (otherBottom + other->boxHeight) - overlapZ;
             else
                 overlapZ = (overlapZ + obj->boxHeight) - otherBottom;
+
             if (overlapZ < 0)
                 break;
+
             /* above or below: as it was in the last frame */
             side = 0;
             otherSide = 0;
             contact = 0;
             otherContact = 0;
+
             if (obj->prev.standingOn == other->index)
             {
                 contact = OBJ_BELOW;
@@ -983,14 +1114,19 @@ void obj_resolve_contacts(struct FieldObj *obj, struct FieldObj **list, u32 coun
                     otherContact = OBJ_ABOVE;
                 }
             }
+
             if (contact == OBJ_BELOW)
             {
                 if (obj->prev.standingOn != other->index)
                     obj->zOffset = (obj->zOffset + overlapZ) & ~0xFF;
+
                 obj->linkIndex = other->index;
                 obj->standingOn = other->index;
+
                 if (obj->jumpRuns)
+                {
                     obj_end_jump(obj);
+                }
                 else if (obj->jumpFrame >= 0)
                 {
                     obj->jumpFrame = -1;
@@ -1017,6 +1153,7 @@ void obj_resolve_contacts(struct FieldObj *obj, struct FieldObj **list, u32 coun
                 otherPrevX = other->prev.posX;
                 overlapZ = prevY;
                 otherPrevY = otherPrevFront;
+
                 /* The side: from the direction if both were at the same place. For left and right it is the
                  * wrong one. */
                 if (prevX == otherPrevX && overlapZ == otherPrevY)
@@ -1076,6 +1213,7 @@ void obj_resolve_contacts(struct FieldObj *obj, struct FieldObj **list, u32 coun
                         otherSide = OBJ_SIDE_UP;
                     }
                 }
+
                 /* back to the other's edge, but no further than it came from */
                 if (side == OBJ_SIDE_LEFT)
                 {
@@ -1119,17 +1257,20 @@ void obj_resolve_contacts(struct FieldObj *obj, struct FieldObj **list, u32 coun
                         obj->posY = stop;
                 }
             }
+
             if (stopsObj)
             {
                 obj->objSides |= side;
                 obj->objContact |= contact;
                 if (obj->touchedIndex == -1)
                     obj->touchedIndex = other->index;
+
                 if (!other->type)
                     obj->touchedBro = 1;
                 else
                     obj->touchedObj = 1;
             }
+
             if (stopsOther)
             {
                 other->objSides |= otherSide;
@@ -1151,6 +1292,7 @@ void obj_resolve_contacts(struct FieldObj *obj, struct FieldObj **list, u32 coun
 #define NOTE_STOP(side)  \
     obj->hitTile = tile; \
     obj->tileSides |= side
+
 #define SLIDE_POS(pos) (pos)
 
 /* The steps for each of the eight directions of the move */
@@ -1165,9 +1307,13 @@ extern const s8 gDirStepLists[][4];
     if (slopes)                                                     \
     {                                                               \
         if (obj->airborne && !obj->climbsInAir)                     \
+        {                                                           \
             height += PIXELS(4);                                    \
+        }                                                           \
         else if (tile->layers & obj->layers)                        \
+        {                                                           \
             margin = ONE_CELL;                                      \
+        }                                                           \
         else if (CELLS(i) <= obj->posX && CELLS(i + 1) > obj->posX) \
         {                                                           \
             if (shape == TILE_RISES_RIGHT)                          \
@@ -1176,18 +1322,26 @@ extern const s8 gDirStepLists[][4];
                 height += ONE_CELL - IN_CELL(obj->posX);            \
         }                                                           \
         else                                                        \
+        {                                                           \
             margin = obj->tileBoxWidth >> 1;                        \
+        }                                                           \
     }                                                               \
     else if (tile->layers & obj->layers)                            \
-    margin = ONE_CELL
+    {                                                               \
+        margin = ONE_CELL;                                          \
+    }
 
 #define ADD_SLOPE_Y(slopes, shape, towards, height, margin)                    \
     if (slopes)                                                                \
     {                                                                          \
         if (obj->airborne && !obj->climbsInAir)                                \
+        {                                                                      \
             height += PIXELS(4);                                               \
+        }                                                                      \
         else if (tile->layers & obj->layers)                                   \
+        {                                                                      \
             margin = ONE_CELL;                                                 \
+        }                                                                      \
         else if (CELLS(i) <= obj->posY && CELLS(i + 1) >= (obj->posY & ~0xFF)) \
         {                                                                      \
             if (shape == TILE_RISES_BACK)                                      \
@@ -1196,10 +1350,14 @@ extern const s8 gDirStepLists[][4];
                 height += ONE_CELL;                                            \
         }                                                                      \
         else                                                                   \
+        {                                                                      \
             margin = obj->tileBoxDepth;                                        \
+        }                                                                      \
     }                                                                          \
     else if (tile->layers & obj->layers)                                       \
-    margin = ONE_CELL
+    {                                                                          \
+        margin = ONE_CELL;                                                     \
+    }
 
 #define ADD_SLOPE_CORNER(slopes, height, margin) \
     if (slopes)                                  \
@@ -1210,7 +1368,9 @@ extern const s8 gDirStepLists[][4];
             margin = ONE_CELL;                   \
     }                                            \
     else if (tile->layers & obj->layers)         \
-    margin = ONE_CELL
+    {                                            \
+        margin = ONE_CELL;                       \
+    }
 
 /* The floor of the tile is higher than the object was and is, or it is a hard one. */
 #define FLOOR_STOPS(margin)                                                                \
@@ -1320,11 +1480,13 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                 floats = obj->airborne << 5; /* only 0 or not */
                 height = obj->tileBoxHeight;
                 prevTop = z + obj->prev.zOffset + height;
+
                 left = obj->posX - halfWidth;
                 right = left + boxWidth;
                 back = obj->posY - (obj->tileBoxDepth - ONE_PIXEL);
                 front = back + obj->tileBoxDepth;
                 bottom = obj->posZ;
+
                 if (!floats)
                     bottom += obj->zOffset;
                 top = bottom + height;
@@ -1342,6 +1504,7 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                         step = *steps++;
                         if (step > STEP_RIGHT && (pass == 0 || HIT_TILE(obj)))
                             break;
+
                         switch (step)
                         {
                         case STEP_BACK:
@@ -1361,6 +1524,7 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                             for (; i <= last; i++)
                             {
                                 tile = obj_tile_heights(obj, i, row, &floor, &blockBottom, &blockTop);
+
                                 if (pass != 0)
                                 {
                                     margin = 0;
@@ -1376,19 +1540,23 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                                         }
                                     }
                                 }
+
                                 if (obj->usesUpperFloor)
                                 {
                                     margin = 0;
+
                                     if (pass != 0)
                                     {
                                         ADD_SLOPE_X(BLOCK_SLOPES(tile), tile->blockShape, blockTop, margin);
                                     }
+
                                     if ((pass != 0 || tile->blockShape >= BLOCK_BACK_HALF) &&
                                         BLOCK_STOPS(margin))
                                     {
                                         blockLeft = CELLS(i);
                                         blockRight = CELLS(i + 1);
                                         blockFront = CELLS(row + 1);
+
                                         if (tile->blockShape == BLOCK_BACK_LEFT && i == TO_CELL(prevLeft))
                                         {
                                             SLIDE_BACK_AT_LEFT();
@@ -1400,23 +1568,28 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                                         else if (LEDGE_STOPS(tile))
                                         {
                                             solid = pass;
+
                                             switch ((u32)tile->blockShape)
                                             {
                                             case BLOCK_BACK_HALF:
                                                 blockFront -= ONE_CELL / 2;
                                                 solid = 1;
                                                 break;
+
                                             case BLOCK_FRONT_HALF:
                                                 break;
+
                                             case BLOCK_RIGHT_HALF:
                                                 blockLeft += ONE_CELL / 2;
                                                 solid = 1;
                                                 break;
+
                                             case BLOCK_LEFT_HALF:
                                                 blockRight -= ONE_CELL / 2;
                                                 solid = 1;
                                                 break;
                                             }
+
                                             if (solid && CROSSES_X(blockLeft, blockRight) &&
                                                 blockFront <= prevBack && blockFront > back)
                                             {
@@ -1425,6 +1598,7 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                                         }
                                     }
                                 }
+
                                 if (FLOATS_OVER_EDGE)
                                 {
                                     if (blockBottom == NO_HEIGHT || blockTop != obj->prev.posZ)
@@ -1442,6 +1616,7 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                                         blockLeft = CELLS(i);
                                         blockRight = CELLS(i + 1);
                                         blockFront = CELLS(row + 1);
+
                                         if (tile->blockShape == BLOCK_FRONT_RIGHT && i == TO_CELL(prevLeft))
                                         {
                                             SLIDE_BACK_AT_LEFT();
@@ -1466,6 +1641,7 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                                             default:
                                                 continue;
                                             }
+
                                             if (CROSSES_X(blockLeft, blockRight) && blockFront <= prevBack &&
                                                 blockFront > back)
                                             {
@@ -1477,6 +1653,7 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                             }
                             break;
                         }
+
                         case STEP_FRONT:
                         {
                             s32 row;
@@ -1494,6 +1671,7 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                             for (; i <= last; i++)
                             {
                                 tile = obj_tile_heights(obj, i, row, &floor, &blockBottom, &blockTop);
+
                                 if (pass != 0)
                                 {
                                     margin = 0;
@@ -1509,19 +1687,23 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                                         }
                                     }
                                 }
+
                                 if (obj->usesUpperFloor)
                                 {
                                     margin = 0;
+
                                     if (pass != 0)
                                     {
                                         ADD_SLOPE_X(BLOCK_SLOPES(tile), tile->blockShape, blockTop, margin);
                                     }
+
                                     if ((pass != 0 || tile->blockShape >= BLOCK_BACK_HALF) &&
                                         BLOCK_STOPS(margin))
                                     {
                                         blockLeft = CELLS(i);
                                         blockRight = CELLS(i + 1);
                                         blockBack = CELLS(row);
+
                                         if (tile->blockShape == BLOCK_FRONT_LEFT && i == TO_CELL(prevLeft))
                                         {
                                             SLIDE_FRONT_AT_LEFT();
@@ -1533,23 +1715,28 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                                         else if (LEDGE_STOPS(tile))
                                         {
                                             solid = pass;
+
                                             switch ((u32)tile->blockShape)
                                             {
                                             case BLOCK_BACK_HALF:
                                                 break;
+
                                             case BLOCK_FRONT_HALF:
                                                 blockBack += ONE_CELL / 2;
                                                 solid = 1;
                                                 break;
+
                                             case BLOCK_RIGHT_HALF:
                                                 blockLeft += ONE_CELL / 2;
                                                 solid = 1;
                                                 break;
+
                                             case BLOCK_LEFT_HALF:
                                                 blockRight -= ONE_CELL / 2;
                                                 solid = 1;
                                                 break;
                                             }
+
                                             if (solid && CROSSES_X(blockLeft, blockRight) &&
                                                 blockBack >= prevFront && blockBack < front)
                                             {
@@ -1558,6 +1745,7 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                                         }
                                     }
                                 }
+
                                 if (FLOATS_OVER_EDGE)
                                 {
                                     if (blockBottom == NO_HEIGHT || blockTop != obj->prev.posZ)
@@ -1575,6 +1763,7 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                                         blockLeft = CELLS(i);
                                         blockRight = CELLS(i + 1);
                                         blockBack = CELLS(row);
+
                                         if (tile->blockShape == BLOCK_BACK_RIGHT && i == TO_CELL(prevLeft))
                                         {
                                             SLIDE_FRONT_AT_LEFT();
@@ -1599,6 +1788,7 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                                             default:
                                                 continue;
                                             }
+
                                             if (CROSSES_X(blockLeft, blockRight) && blockBack >= prevFront &&
                                                 blockBack < front)
                                             {
@@ -1610,6 +1800,7 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                             }
                             break;
                         }
+
                         case STEP_LEFT:
                         {
                             s32 col = TO_CELL(prevLeft) - pass;
@@ -1626,6 +1817,7 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                             for (; i <= last; i++)
                             {
                                 tile = obj_tile_heights(obj, col, i, &floor, &blockBottom, &blockTop);
+
                                 if (pass != 0)
                                 {
                                     margin = 0;
@@ -1642,20 +1834,24 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                                         }
                                     }
                                 }
+
                                 if (obj->usesUpperFloor)
                                 {
                                     margin = 0;
+
                                     if (pass != 0)
                                     {
                                         ADD_SLOPE_Y(BLOCK_SLOPES(tile), tile->blockShape, TILE_RISES_RIGHT,
                                                     blockTop, margin);
                                     }
+
                                     if ((pass != 0 || tile->blockShape >= BLOCK_BACK_HALF) &&
                                         BLOCK_STOPS(margin))
                                     {
                                         blockBack = CELLS(i);
                                         blockFront = CELLS(i + 1);
                                         blockRight = CELLS(col + 1);
+
                                         if (tile->blockShape == BLOCK_BACK_LEFT && i == TO_CELL(prevBack))
                                         {
                                             SLIDE_LEFT_AT_BACK();
@@ -1667,23 +1863,28 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                                         else if (LEDGE_STOPS(tile))
                                         {
                                             solid = pass;
+
                                             switch ((u32)tile->blockShape)
                                             {
                                             case BLOCK_BACK_HALF:
                                                 blockFront -= ONE_CELL / 2;
                                                 solid = 1;
                                                 break;
+
                                             case BLOCK_FRONT_HALF:
                                                 blockBack += ONE_CELL / 2;
                                                 solid = 1;
                                                 break;
+
                                             case BLOCK_RIGHT_HALF:
                                                 break;
+
                                             case BLOCK_LEFT_HALF:
                                                 blockRight -= ONE_CELL / 2;
                                                 solid = 1;
                                                 break;
                                             }
+
                                             if (solid && CROSSES_Y(blockBack, blockFront) &&
                                                 blockRight <= prevLeft && blockRight > left)
                                             {
@@ -1692,6 +1893,7 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                                         }
                                     }
                                 }
+
                                 if (FLOATS_OVER_EDGE)
                                 {
                                     if (blockBottom == NO_HEIGHT || blockTop != obj->prev.posZ)
@@ -1709,6 +1911,7 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                                         blockBack = CELLS(i);
                                         blockFront = CELLS(i + 1);
                                         blockRight = CELLS(col + 1);
+
                                         if (tile->blockShape == BLOCK_FRONT_RIGHT && i == TO_CELL(prevBack))
                                         {
                                             SLIDE_LEFT_AT_BACK();
@@ -1733,6 +1936,7 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                                             default:
                                                 continue;
                                             }
+
                                             if (CROSSES_Y(blockBack, blockFront) && blockRight <= prevLeft &&
                                                 blockRight > left)
                                             {
@@ -1744,6 +1948,7 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                             }
                             break;
                         }
+
                         case STEP_RIGHT:
                         {
                             s32 col = TO_CELL(prevRight - 1) + pass;
@@ -1760,6 +1965,7 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                             for (; i <= last; i++)
                             {
                                 tile = obj_tile_heights(obj, col, i, &floor, &blockBottom, &blockTop);
+
                                 if (pass != 0)
                                 {
                                     margin = 0;
@@ -1776,20 +1982,24 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                                         }
                                     }
                                 }
+
                                 if (obj->usesUpperFloor)
                                 {
                                     margin = 0;
+
                                     if (pass != 0)
                                     {
                                         ADD_SLOPE_Y(BLOCK_SLOPES(tile), tile->blockShape, TILE_RISES_LEFT,
                                                     blockTop, margin);
                                     }
+
                                     if ((pass != 0 || tile->blockShape >= BLOCK_BACK_HALF) &&
                                         BLOCK_STOPS(margin))
                                     {
                                         blockBack = CELLS(i);
                                         blockFront = CELLS(i + 1);
                                         blockLeft = CELLS(col);
+
                                         if (tile->blockShape == BLOCK_BACK_RIGHT && i == TO_CELL(prevBack))
                                         {
                                             SLIDE_RIGHT_AT_BACK();
@@ -1801,23 +2011,28 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                                         else if (LEDGE_STOPS(tile))
                                         {
                                             solid = pass;
+
                                             switch ((u32)tile->blockShape)
                                             {
                                             case BLOCK_BACK_HALF:
                                                 blockFront -= ONE_CELL / 2;
                                                 solid = 1;
                                                 break;
+
                                             case BLOCK_FRONT_HALF:
                                                 blockBack += ONE_CELL / 2;
                                                 solid = 1;
                                                 break;
+
                                             case BLOCK_RIGHT_HALF:
                                                 blockLeft += ONE_CELL / 2;
                                                 solid = 1;
                                                 break;
+
                                             case BLOCK_LEFT_HALF:
                                                 break;
                                             }
+
                                             if (solid && CROSSES_Y(blockBack, blockFront) &&
                                                 blockLeft >= prevRight && blockLeft < right)
                                             {
@@ -1826,6 +2041,7 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                                         }
                                     }
                                 }
+
                                 if (FLOATS_OVER_EDGE)
                                 {
                                     if (blockBottom == NO_HEIGHT || blockTop != obj->prev.posZ)
@@ -1843,6 +2059,7 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                                         blockBack = CELLS(i);
                                         blockFront = CELLS(i + 1);
                                         blockLeft = CELLS(col);
+
                                         if (tile->blockShape == BLOCK_FRONT_LEFT && i == TO_CELL(prevBack))
                                         {
                                             SLIDE_RIGHT_AT_BACK();
@@ -1867,6 +2084,7 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                                             default:
                                                 continue;
                                             }
+
                                             if (CROSSES_Y(blockBack, blockFront) && blockLeft >= prevRight &&
                                                 blockLeft < right)
                                             {
@@ -1878,6 +2096,7 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                             }
                             break;
                         }
+
                         case STEP_BACK_LEFT:
                         {
                             s32 col = TO_CELL(prevLeft) - 1;
@@ -1891,6 +2110,7 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                             }
                             break;
                         }
+
                         case STEP_BACK_RIGHT:
                         {
                             s32 col = TO_CELL(prevRight - ONE_PIXEL) + 1;
@@ -1904,6 +2124,7 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                             }
                             break;
                         }
+
                         case STEP_FRONT_LEFT:
                         {
                             s32 col = TO_CELL(prevLeft) - 1;
@@ -1917,6 +2138,7 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                             }
                             break;
                         }
+
                         case STEP_FRONT_RIGHT:
                         {
                             s32 col = TO_CELL(prevRight - ONE_PIXEL) + 1;
@@ -1931,6 +2153,7 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                             break;
                         }
                         }
+
                         if (stopped & STOPPED_X)
                         {
                             u32 width;
@@ -1940,20 +2163,24 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                             left = stopX - (width >> 1);
                             right = left + width;
                         }
+
                         if (stopped & STOPPED_Y)
                         {
                             obj->posY = stopY;
                             back = stopY - (obj->tileBoxDepth - ONE_PIXEL);
                             front = back + obj->tileBoxDepth;
                         }
+
                         if (*steps == STEPS_END)
                             break;
                     }
                 }
+
                 if (HIT_TILE(obj) && obj->moveMode && obj->moveStopsAtTiles)
                     obj_end_move(obj);
             }
         }
     }
+
     return obj->tileSides;
 }

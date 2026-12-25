@@ -40,6 +40,7 @@ void minigame_start(s32 minigame)
             else
                 gCartMode.level = read_var(VAR_CART_LEVEL);
         }
+
         gCartMode.bg2On = 1;
         gCartMode.lightMoves = 1;
         gCartMode.shade = 0;
@@ -47,21 +48,25 @@ void minigame_start(s32 minigame)
         gCartMode.keepBlend = 0;
         cart_game_init(heap_new(sizeof(struct CartGame), 1, gHeapTagCartGame, 0), 8, gHeapTagCartGame);
         break;
+
     case MINIGAME_STACHE_SMASH:
         sprites_init(0, 0, 0, 0);
         stache_game_init(heap_new(sizeof(struct StacheGame), 0, gHeapTagStacheGame, 0), 8,
                          gHeapTagStacheGame);
         break;
+
     case MINIGAME_BORDER_JUMP:
         sprites_init(0, 0, 0, 0);
         border_jump_init(heap_new(sizeof(struct BorderJump), 0, gHeapTagBorderJump, 0), 8,
                          gHeapTagBorderJump);
         break;
+
     case MINIGAME_BARREL:
         sprites_init(0, 0, 0, 0);
         barrel_game_init(heap_new(sizeof(struct BarrelGame), 0, gHeapTagBarrelGame, 0), 8,
                          gHeapTagBarrelGame);
         break;
+
     case MINIGAME_CHUCKOLA_BOUNCE:
         sprites_init(0, 0, 0, 0);
         chuckola_game_init(heap_new(sizeof(struct ChuckolaGame), 0, gHeapTagChuckolaGame, 0), 8,

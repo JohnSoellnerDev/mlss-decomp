@@ -6,12 +6,13 @@
 
 struct MbPlayer;
 
-#define SPARKLE_COLOR 0xD8 /* the first of three colours in gMb.objPalette */
+#define SPARKLE_COLOR    0xD8 /* the first of three colours in gMb.objPalette */
 #define SPARKLE_PICTURES 5
-#define SPARKLE_RATES 6
+#define SPARKLE_RATES    6
 
 extern const u8 gStarSparkleTimes[SPARKLE_PICTURES];
 extern const u16 gStarSparkleTiles[SPARKLE_PICTURES];
+
 /* One comes in every frame in which none of these bits of the frame counter is set. */
 extern const u16 gStarSparkleRates[SPARKLE_RATES];
 

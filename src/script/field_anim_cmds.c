@@ -78,6 +78,7 @@ s8 cmd_entry_control_palette_anim(struct ScriptTask *script, void *unused, u32 *
         obj_palette_anim_resume(obj);
         break;
     }
+
     return 1;
 }
 
@@ -103,6 +104,7 @@ s8 cmd_control_palette_anim(void *unused0, struct FieldObj *obj, void *unused2, 
         obj_palette_anim_resume(obj);
         break;
     }
+
     return 1;
 }
 
@@ -142,6 +144,7 @@ s8 cmd_entry_show_anim(struct ScriptTask *script, void *unused, u32 *args)
     obj->kindSaved0 = 0;
     obj->sprite->flags.mode = ANIM_LOOP;
     obj->sprite->oam.flipX ^= args[3];
+
     return 1;
 }
 
@@ -166,6 +169,7 @@ s8 cmd_entry_show_sprite_anim(struct ScriptTask *script, void *unused, s32 *args
     obj_set_dir_anim(obj, args[2], args[3]);
     obj->sprite->flags.mode = ANIM_LOOP;
     obj->sprite->oam.flipX ^= args[4];
+
     return 1;
 }
 
@@ -175,6 +179,7 @@ u32 cmd_entry_play_sprite_anim(struct ScriptTask *script, void *unused, struct E
 
     obj_set_state(obj, OBJ_STATE_PLAY);
     obj_save_anim(obj, 0);
+
     if (args->times != 0)
     {
         OBJ_CALL(obj, setTableSprite, args->sprite);
@@ -183,6 +188,7 @@ u32 cmd_entry_play_sprite_anim(struct ScriptTask *script, void *unused, struct E
     {
         OBJ_CALL(obj, overrideTableSprite, args->sprite);
     }
+
     obj_set_dir_anim(obj, args->anim, 0);
     return thread_wait_for_anim(script->ctx, &obj->ai.thread, obj->sprite, args->times, args->flip);
 }
@@ -218,6 +224,7 @@ s8 cmd_set_leader(struct ScriptTask *script, void *unused, u32 *args)
             else
                 room_switch_bro(SCRIPT_ROOM(script), args[1]);
         }
+
         stored = args[0];
         room_give_control(SCRIPT_ROOM(script));
     }
@@ -226,6 +233,7 @@ s8 cmd_set_leader(struct ScriptTask *script, void *unused, u32 *args)
         stored = NO_LEADER;
         room_take_control(SCRIPT_ROOM(script));
     }
+
     gFieldScript->vars[SCRIPT_VAR(FIELD_VAR_LEAD_HERO)] = stored;
     return 0;
 }
@@ -238,10 +246,12 @@ s8 cmd_show_anim(void *unused0, struct FieldObj *obj, void *unused2, u32 *args)
     obj_set_state(obj, OBJ_STATE_STILL);
     if (args[0] == SAME_ANIM)
         args[0] = obj->sprite->anim;
+
     obj_save_anim(obj, 0);
     obj_set_dir_anim(obj, args[0], args[1]);
     obj->kindSaved0 = 0;
     obj->sprite->oam.flipX ^= args[2];
+
     return 1;
 }
 
@@ -262,6 +272,7 @@ s8 cmd_show_sprite_anim(struct ScriptTask *script, struct FieldObj *obj, struct 
     OBJ_CALL(obj, overrideTableSprite, (u8)*args);
     obj_set_dir_anim(obj, args[1], args[2]);
     obj->sprite->oam.flipX ^= args[3];
+
     return 1;
 }
 
@@ -280,6 +291,7 @@ u32 cmd_play_sprite_anim(struct ScriptTask *script, struct FieldObj *obj, struct
     {
         OBJ_CALL(obj, overrideTableSprite, (u8)*args);
     }
+
     obj_set_dir_anim(obj, args[1], 0);
     return thread_wait_for_anim(script->ctx, thread, obj->sprite, args[3], args[2]);
 }
@@ -296,6 +308,7 @@ s8 cmd_use_up_block(void *unused0, struct FieldObj *obj, void *unused2, u32 *kin
         block_refill(obj);
         break;
     }
+
     return 1;
 }
 
@@ -320,6 +333,7 @@ s8 cmd_set_move_stops(struct ScriptTask *script, struct FieldObj *obj, struct Sc
         FIELD_OBJ_SET(obj, moveStopsAtTiles, *args)
     else
         FIELD_OBJ_SET(obj, moveStopsAtObjs, *args)
+
     return 1;
 }
 
@@ -372,9 +386,11 @@ s8 cmd_stop_object_script(struct ScriptTask *script, struct ScriptThread *unused
         obj_end_move(obj);
     if (thread->flags & SCRIPT_WAIT_MOTION)
         obj_end_jump(*entry);
+
     thread->flags = 0;
     thread->pc = thread->end;
     thread->returnPc = 0;
+
     return 1;
 }
 
@@ -389,11 +405,13 @@ s8 cmd_wait_object_script(struct ScriptTask *script, struct FieldObj *objRef, st
     entry = SCRIPT_ROOM(script)->entries;
     if (objRef != NULL)
         caller = objRef->index + FIELD_THREAD_OBJECT;
+
     if (rec[0] == 0)
     {
         entry += rec[1];
         count = 1;
     }
+
     for (n = count; n > 0; n--, entry++)
     {
         struct FieldObj *obj = *entry;
@@ -404,6 +422,7 @@ s8 cmd_wait_object_script(struct ScriptTask *script, struct FieldObj *objRef, st
             return 0;
         }
     }
+
     return 1;
 }
 
@@ -421,6 +440,7 @@ s8 cmd_pause_object_script(struct ScriptTask *script, struct ScriptThread *unuse
         obj->ai.thread.flags &= ~SCRIPT_PAUSED;
         break;
     }
+
     return 1;
 }
 
@@ -442,8 +462,10 @@ bool obj_move_is_free(void *unused, struct FieldObj *obj)
 void thread_start_queued(struct ScriptTask *script, struct ScriptThread *thread)
 {
     if (thread->nextPc != 0 && SCRIPT_THREAD_IDLE(thread))
+    {
         thread_start_script(script->ctx, thread, thread->nextPc, thread->nextEnd, thread->nextFlags,
                             thread->nextCaller);
+    }
 }
 
 void field_script_check_jump(void *unused, struct FieldObj *obj, struct ScriptThread *thread)
@@ -471,12 +493,14 @@ bool field_script_run_thread(struct ScriptTask *script, struct FieldObj *obj, st
 
     if (SCRIPT_THREAD_IDLE(thread))
         return false;
+
     while (!field_script_next_command(script, obj, thread))
     {
         script_fetch_command(thread, args, gGameVars, gFieldScript->vars, gGameVars->roomFlags, NULL);
         if (field_script_run_command(script, obj, thread, args) == 0)
             return true;
     }
+
     return true;
 }
 

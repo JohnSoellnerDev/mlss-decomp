@@ -1,5 +1,5 @@
-/* The end of a bonus stage: a pipe for every player fills with the coins he has collected, 800 points each. If the
- * players have taken all of them, everybody gets extra points and a life. */
+/* The end of a bonus stage: a pipe for every player fills with the coins he has collected, 800 points each.
+ * If the players have taken all of them, everybody gets extra points and a life. */
 
 #include "agb/libagbsyscall.h"
 #include "mario_bros/actor_slots.h"
@@ -14,20 +14,20 @@
 #include "mario_bros/song.h"
 
 #define RESULT_MAP BG_MAP(18) /* the picture with the pipes */
-#define RESULT_ROW 32 /* entries of the tilemap in a row */
+#define RESULT_ROW 32         /* entries of the tilemap in a row */
 
 /* Tile map entries in front of the picture */
 #define PLAYER_LETTER 0x130 /* "P" in small letters, and "1" to "4" */
 #define PLAYER_NUMBER 0x111
-#define OWN_LETTER 0x14F /* "P" of the own player, three tiles high; the other rows follow after 16 tiles */
-#define OWN_NUMBER 0x14B
-#define COIN_TILE 0x114A /* one coin, three tiles high */
-#define RESULT_TIMES 0x175 /* "x 800" */
+#define OWN_LETTER   0x14F /* "P" of the own player, three tiles high; the other rows follow after 16 tiles */
+#define OWN_NUMBER   0x14B
+#define COIN_TILE    0x114A /* one coin, three tiles high */
+#define RESULT_TIMES 0x175  /* "x 800" */
 #define RESULT_DIGIT 0x140
 
 #define PLAYER_X (12 << 8)
 
-#define COIN_FRAMES 11 /* until the next coin appears */
+#define COIN_FRAMES        11 /* until the next coin appears */
 #define BONUS_LEAVE_FRAMES 300
 
 /* The time is over or all coins are collected. */
@@ -45,6 +45,7 @@ void mb_bonus_time_up(void)
         gMb.bldalpha = 0x1010;
         gMb.bldy = 16;
         m4a_mplay_all_stop();
+
         gMb.phase++;
     }
 }
@@ -60,6 +61,7 @@ void mb_bonus_result_load(void)
     gMb.bldalpha--;
     fade--;
     gMb.bldy = fade;
+
     if (fade == 1)
         m4a_mplay_all_stop();
     if (fade <= 0)
@@ -67,6 +69,7 @@ void mb_bonus_result_load(void)
         gMb.scroll[1].y = 0;
         gMb.scroll[1].x = 0;
         gMb.bldy = 0;
+
         if (gMb.game->playerMax == 0)
             huff_uncomp(gBonusResultMap1, RESULT_MAP);
         else if (gMb.game->playerMax == 1)
@@ -75,9 +78,11 @@ void mb_bonus_result_load(void)
             huff_uncomp(gBonusResultMap3, RESULT_MAP);
         else
             huff_uncomp(gBonusResultMap4, RESULT_MAP);
+
         for (i = 0; i <= gMb.game->playerMax; i++)
         {
             map = (u16 *)(VRAM + gBonusPipePlaces[gMb.game->playerMax][i]);
+
             if (i != gMb.game->localPlayer)
             {
                 map += RESULT_ROW;
@@ -92,6 +97,7 @@ void mb_bonus_result_load(void)
                 map += RESULT_ROW;
                 *map = OWN_LETTER + 0x20;
                 map -= RESULT_ROW * 2 - 1;
+
                 *map = i + OWN_NUMBER;
                 map += RESULT_ROW;
                 *map = i + OWN_NUMBER + 0x10;
@@ -99,6 +105,7 @@ void mb_bonus_result_load(void)
                 *map = i + OWN_NUMBER + 0x20;
             }
         }
+
         player = gMb.players[gMb.game->localPlayer];
         if (!player->out)
         {
@@ -109,6 +116,7 @@ void mb_bonus_result_load(void)
             player->helpless = false;
             mb_player_load_palette(player->id);
         }
+
         m4a_song_start(SONG_RESULT);
         gMb.phase++;
         gMb.sleepOptions = RESET_SLEEP_OPTIONS & (SLEEP_OPTION_KEYS | SLEEP_OPTION_IDLE);
@@ -123,6 +131,7 @@ void mb_bonus_draw_players(void)
     u8 i;
 
     mb_players_draw_caps();
+
     for (i = 0; i <= gMb.game->playerMax; i++)
     {
         player = gMb.players[i];
@@ -139,6 +148,7 @@ void mb_bonus_result_fade_in(void)
     gMb.bldalpha++;
     fade++;
     gMb.bldy = fade;
+
     if (fade > 15)
     {
         gMb.phase++;
@@ -159,6 +169,7 @@ void mb_bonus_result_begin(void)
     {
         for (i = 0; i < PLAYER_COUNT; i++)
             gMb.players[i]->frame = 0;
+
         gMb.game->timer = 0;
         gMb.phase++;
     }
@@ -180,17 +191,20 @@ void mb_bonus_count_coins(void)
     {
         gMb.game->timer = 0;
         map = (u16 *)(VRAM + gBonusPipePlaces[gMb.game->playerMax][id]);
+
         if (player->coins != 0)
         {
             *(map + shown + 3) = COIN_TILE;
             *(map + shown + RESULT_ROW + 3) = COIN_TILE + 0x10;
             *(map + shown + RESULT_ROW * 2 + 3) = COIN_TILE + 0x20;
+
             shown++;
             player->coins--;
             player->frame = shown;
             gMb.game->bonusCoins--;
             mb_add_score(id, POINTS_800);
             mb_redraw_panel();
+
             m4a_song_start(SONG_COIN);
         }
         else
@@ -201,6 +215,7 @@ void mb_bonus_count_coins(void)
             map[RESULT_ROW + 18] = RESULT_DIGIT;
             gMb.game->timer = 0;
             player->frame = 0;
+
             if (id >= gMb.game->playerMax)
                 gMb.phase = CLASSIC_ALL_COUNTED;
             else
@@ -248,6 +263,7 @@ void mb_bonus_verdict(void)
     letter++;
     gMb.game->timer = letter;
     letter >>= 1;
+
     if (gMb.game->bonusCoins != 0)
     {
         map = (u16 *)(VRAM + gNoBonusPlaces[gMb.game->playerMax]);
@@ -262,15 +278,19 @@ void mb_bonus_verdict(void)
         map[letter] = gPerfectTiles[letter];
         if (letter <= 6)
             return;
+
         letter += 2;
+
         if (gMb.level == 4)
         {
             if (gMb.game->playerMax == 0)
                 i = 2;
             else
                 i = 0;
+
             for (; i < 8; i++)
                 *(map + letter + i) = gPerfect3000Tiles[i];
+
             for (i = 0; i <= gMb.game->playerMax; i++)
             {
                 struct MbPlayer *player = gMb.players[i];
@@ -279,6 +299,7 @@ void mb_bonus_verdict(void)
                 {
                     if (i == gMb.game->localPlayer)
                         player->pose = POSE_WIN;
+
                     mb_add_score(i, POINTS_1000);
                     mb_add_score(i, POINTS_1000);
                     mb_add_score(i, POINTS_1000);
@@ -291,8 +312,10 @@ void mb_bonus_verdict(void)
                 i = 2;
             else
                 i = 0;
+
             for (; i < 8; i++)
                 *(map + letter + i) = gPerfect5000Tiles[i];
+
             for (i = 0; i <= gMb.game->playerMax; i++)
             {
                 struct MbPlayer *player = gMb.players[i];
@@ -301,15 +324,18 @@ void mb_bonus_verdict(void)
                 {
                     if (i == gMb.game->localPlayer)
                         player->pose = POSE_WIN;
+
                     mb_add_score(i, POINTS_1000);
                     mb_add_score(i, POINTS_1600);
                     mb_add_score(i, POINTS_2400);
                 }
             }
         }
+
         mb_redraw_panel();
         m4a_song_start(SONG_PERFECT);
     }
+
     gMb.game->timer = 0;
     gMb.phase = CLASSIC_RESULT_LEAVE;
 }
@@ -335,6 +361,7 @@ void mb_bonus_leave(void)
                         gMb.game->lives[i] = 99;
                 }
             }
+
             m4a_song_start(SONG_EXTRA_LIFE);
         }
         else
@@ -342,7 +369,9 @@ void mb_bonus_leave(void)
             timer = 100;
         }
     }
+
     mb_bonus_draw_players();
+
     if (gMb.game->bonusCoins == 0)
     {
         sprite.hFlip = false;
@@ -350,10 +379,12 @@ void mb_bonus_leave(void)
         sprite.priority = 0;
         sprite.objMode = 0;
         sprite.shape = OAM_SHAPE_WIDE;
+
         sprite.size = 2;
         sprite.x = 200;
         sprite.tile = 0x2B8;
         sprite.palette = 11;
+
         for (i = 0; i <= gMb.game->playerMax; i++)
         {
             if (!gMb.players[i]->out)
@@ -363,6 +394,7 @@ void mb_bonus_leave(void)
             }
         }
     }
+
     if (timer > 150)
     {
         if (gMb.game->playerMax != 0)
@@ -371,12 +403,14 @@ void mb_bonus_leave(void)
             for (i = 0; i <= gMb.game->playerMax; i++)
                 keys |= gMb.playerKeys[i][KEYS_PRESSED];
         }
+
         if (keys & (A_BUTTON | START_BUTTON))
         {
             m4a_song_start(SONG_CURSOR);
             timer = BONUS_LEAVE_FRAMES;
         }
     }
+
     timer++;
     gMb.game->timer = timer;
     if (timer >= BONUS_LEAVE_FRAMES)
@@ -385,6 +419,7 @@ void mb_bonus_leave(void)
         gMb.bldcnt = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_DARKEN;
         if (gMb.game->playerMax == 0)
             gMb.bldy = 0;
+
         gMb.phase = CLASSIC_NEXT_STAGE;
         RESET_FLAGS = (RESET_FLAGS & ~(3 << 2)) | (gMb.sleepOptions << 2);
     }

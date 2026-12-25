@@ -79,6 +79,7 @@ static inline void beam_add_nodes(struct Actor *beam)
         link->next = sprite_node_alloc(beam->posX, beam->posY, beam->posZ);
         link = link->next;
     }
+
     link->next = NULL;
 }
 
@@ -119,6 +120,7 @@ static inline void beam_set_affine(struct Actor *obj, s32 dirCos, s32 dirSin)
         fromX = TO_PIXELS(obj->targetX);                                                     \
         fromY = TO_PIXELS(obj->targetY);                                                     \
         fromH = TO_PIXELS(obj->targetZ);                                                     \
+                                                                                             \
         if (obj->child != NULL)                                                              \
         {                                                                                    \
             toX = TO_PIXELS(obj->child->baseX);                                              \
@@ -131,6 +133,7 @@ static inline void beam_set_affine(struct Actor *obj, s32 dirCos, s32 dirSin)
             toY = TO_PIXELS(obj->part->body.targetY);                                        \
             toH = TO_PIXELS(obj->part->body.targetZ);                                        \
         }                                                                                    \
+                                                                                             \
         world_to_screen(&fromX, &fromY, &fromH, 0);                                          \
         world_to_screen(&toX, &toY, &toH, 0);                                                \
         dx = fromX - toX;                                                                    \
@@ -145,6 +148,7 @@ static inline void beam_set_affine(struct Actor *obj, s32 dirCos, s32 dirSin)
         startX = obj->targetX;                                                               \
         startY = obj->targetY;                                                               \
         startH = obj->targetZ;                                                               \
+                                                                                             \
         if (obj->child != NULL)                                                              \
         {                                                                                    \
             s32 endX = obj->child->baseX;                                                    \
@@ -176,6 +180,7 @@ static inline void beam_set_affine(struct Actor *obj, s32 dirCos, s32 dirSin)
             length = dist << 3;                                                              \
             speed = obj->u.dx;                                                               \
             stepX *= speed;                                                                  \
+                                                                                             \
             stepY *= speed;                                                                  \
             stepH *= speed;                                                                  \
             dist *= 13;                                                                      \

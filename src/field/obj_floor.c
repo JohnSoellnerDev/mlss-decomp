@@ -32,7 +32,9 @@ extern s16 gTableLedge[];
     aboveFloor = height - best;                                                                 \
     if (cellStep == 0 && obj->zOffset == 0 && aboveFloor <= obj->moveSpeed + ONE_PIXEL &&       \
         (obj->stoppedByTiles || (obj->prev.zOffset == 0 && (tileBelow->layers & obj->layers)))) \
+    {                                                                                           \
         aboveFloor = 0;                                                                         \
+    }                                                                                           \
     obj->zOffset = aboveFloor;                                                                  \
     obj->posZ = best
 
@@ -82,6 +84,7 @@ void obj_settle_on_tiles(struct FieldObj *obj, u8 cellStep)
                 obj->tile = HEIGHTS_AT(obj->posX, obj->posY, withSlopes);
                 HANG_OVER_TILE(obj);
             }
+
             return;
         }
     }
@@ -106,9 +109,11 @@ void obj_settle_on_tiles(struct FieldObj *obj, u8 cellStep)
         floorLimit = floor;
         if (FLOOR_SLOPES(tile))
             floorLimit += ONE_CELL;
+
         if (obj->usesUpperFloor)
         {
             topLimit = blockTop;
+
             if (blockTop >= 0)
             {
                 u32 shape = tile->blockShape;
@@ -125,10 +130,12 @@ void obj_settle_on_tiles(struct FieldObj *obj, u8 cellStep)
             blockTop = NO_HEIGHT;
             topLimit = NO_HEIGHT;
         }
+
         bestFloor = floor;
         floorX = obj->posX;
         floorY = obj->posY;
         floorTile = tile;
+
         if (bestTop < blockTop)
         {
             bestTop = blockTop;
@@ -141,16 +148,19 @@ void obj_settle_on_tiles(struct FieldObj *obj, u8 cellStep)
         PROBE_AT(floorX - TO_LEFT(obj), floorY);
         if (tile->floorSlope == TILE_RISES_LEFT)
             floor -= TO_LEFT(obj);
+
         if (IS_BEST_FLOOR(0))
         {
             TAKE_FLOOR(AT_LEFT);
             if (FLOOR_SLOPES(tile))
                 floorLimit = bestFloor + ONE_CELL;
         }
+
         if (obj->usesUpperFloor)
         {
             if (tile->blockShape == TILE_RISES_LEFT)
                 blockTop -= TO_LEFT(obj);
+
             if (IS_BEST_TOP(0))
             {
                 TAKE_TOP(AT_LEFT);
@@ -163,16 +173,19 @@ void obj_settle_on_tiles(struct FieldObj *obj, u8 cellStep)
         PROBE_AT(obj->posX + TO_RIGHT(obj), obj->posY);
         if (tile->floorSlope == TILE_RISES_RIGHT)
             floor -= TO_RIGHT(obj);
+
         if (IS_BEST_FLOOR(0))
         {
             TAKE_FLOOR(AT_RIGHT);
             if (FLOOR_SLOPES(tile))
                 floorLimit = bestFloor + ONE_CELL;
         }
+
         if (obj->usesUpperFloor)
         {
             if (tile->blockShape == TILE_RISES_RIGHT)
                 blockTop -= TO_RIGHT(obj);
+
             if (IS_BEST_TOP(0))
             {
                 TAKE_TOP(AT_RIGHT);
@@ -192,11 +205,14 @@ void obj_settle_on_tiles(struct FieldObj *obj, u8 cellStep)
             PROBE_AT(obj->posX - TO_LEFT(obj), obj->posY - TO_BACK(obj));
             if (JOINS_LAYERS(tile))
                 leftLayers = tile->layers;
+
             SLOPE_FROM_BACK_LEFT(floor, tile->floorSlope);
+
             if (IS_BEST_FLOOR(0))
             {
                 TAKE_FLOOR(AT_BACK_LEFT);
             }
+
             if (obj->usesUpperFloor)
             {
                 SLOPE_FROM_BACK_LEFT(blockTop, tile->blockShape);
@@ -212,16 +228,20 @@ void obj_settle_on_tiles(struct FieldObj *obj, u8 cellStep)
             PROBE_AT(obj->posX + TO_RIGHT(obj), obj->posY - TO_BACK(obj));
             if (JOINS_LAYERS(tile))
                 rightLayers = tile->layers;
+
             seam = 0;
             SLOPE_FROM_BACK_RIGHT_FLOOR();
+
             if (IS_BEST_FLOOR(seam))
             {
                 TAKE_FLOOR(AT_BACK_RIGHT);
             }
+
             if (obj->usesUpperFloor)
             {
                 seam = 0;
                 SLOPE_FROM_BACK_RIGHT_TOP();
+
                 if (IS_BEST_TOP(seam))
                 {
                     TAKE_TOP(AT_BACK_RIGHT);
@@ -238,6 +258,7 @@ void obj_settle_on_tiles(struct FieldObj *obj, u8 cellStep)
             else if (bottom < bestFloor)
                 height = bestFloor;
         }
+
         CHOOSE_BLOCK_OR_FLOOR();
 
         if (onBlock)
@@ -250,7 +271,9 @@ void obj_settle_on_tiles(struct FieldObj *obj, u8 cellStep)
                 FOLLOW_SLOPE(bestTop, topTile, topTile->blockShape, topProbe, blockTop, TOP_AT_SIDE);
             }
             else
+            {
                 obj->slopeDir = 0;
+            }
 
             PUT_ABOVE(bestTop, topTile);
             STAND_ON_TILE(obj, topTile, 1, topX, topY);
@@ -265,7 +288,9 @@ void obj_settle_on_tiles(struct FieldObj *obj, u8 cellStep)
                 FOLLOW_SLOPE(bestFloor, floorTile, floorTile->floorSlope, floorProbe, floor, FLOOR_AT_SIDE);
             }
             else
+            {
                 obj->slopeDir = 0;
+            }
 
             PUT_ABOVE(bestFloor, floorTile);
             if (bestFloor + aboveFloor < 0)
@@ -273,6 +298,7 @@ void obj_settle_on_tiles(struct FieldObj *obj, u8 cellStep)
                 obj->zOffset = 0;
                 obj->posZ = 0;
             }
+
             STAND_ON_TILE(obj, floorTile, 0, floorX, floorY);
         }
 
@@ -295,14 +321,17 @@ struct MapTile *obj_tile_heights(struct FieldObj *obj, s32 x, s32 y, s32 *floor,
         s32 z = TILE_HEIGHT(tile, floor);
 
         *floor = z;
+
         if (obj->usesUpperFloor && (tile->top != 0 || (tile_open_top(tile) & obj->blockedByOpenTop)))
         {
             z += TILE_HEIGHT(tile, height);
             *blockBottom = z;
+
             if (!(tile_open_top(tile) & obj->blockedByOpenTop))
                 top = z + TILE_HEIGHT(tile, top);
             else
                 top = ENDLESS_HEIGHT;
+
             *blockTop = top;
         }
         else
@@ -317,6 +346,7 @@ struct MapTile *obj_tile_heights(struct FieldObj *obj, s32 x, s32 y, s32 *floor,
         *blockTop = NO_HEIGHT;
         *blockBottom = NO_HEIGHT;
     }
+
     return tile;
 }
 
@@ -336,8 +366,11 @@ bool bro_in_low_passage(struct FieldObj *bro)
 
         if ((tile->kind == TILE_KIND_LEDGE || tile->kind == TILE_KIND_LEDGE_SHOTS_PASS) &&
             blockTop > bro->posZ && blockBottom <= bro->posZ + bro->tileBoxHeight)
+        {
             return true;
+        }
     }
+
     return false;
 }
 
@@ -355,10 +388,12 @@ void obj_step_blink(struct FieldObj *obj)
 
                 obj_set_visible(obj, 0);
                 times = obj->blinkPtr;
+
                 if (obj->blinkMode == BLINK_SLOWER)
                     next = times - 2;
                 else
                     next = times + 2;
+
                 obj->blinkPtr = next;
                 obj->blinkTimer = *next;
             }
@@ -368,6 +403,7 @@ void obj_step_blink(struct FieldObj *obj)
                 obj->blinkTimer = obj->blinkPtr[1];
             }
         }
+
         if (obj->blinkTimer == BLINK_END)
         {
             obj_set_visible(obj, obj->blinkMode == BLINK_SLOWER);

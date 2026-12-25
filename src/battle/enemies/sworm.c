@@ -27,6 +27,7 @@ enum SwormAction
     SWORM_STRETCHES = 7, /* its neck gets long and short again */
     SWORM_BITES = 8,
     SWORM_BURSTS_OUT = 9,
+
     SWORM_AMBUSH_WAITS = 10,
     SWORM_AMBUSH_BARES_TEETH = 11
 };
@@ -63,6 +64,7 @@ void sworm_ambush_burst_out(struct Actor *obj)
         obj->handlers[CONTACT_JUMP] = sworm_hit_by_jump;
         obj->onHit = (void(*))index;
         obj->timer = 0;
+
         obj->state = sworm_ambush_hang;
     }
 }
@@ -145,6 +147,7 @@ void sworm_ambush_fall(struct Actor *obj)
             obj->handlers[CONTACT_JUMP] = sworm_hit_by_jump;
             obj->onHit = (void(*))flag;
         }
+
         obj->timer = 24;
         obj->state = sworm_dig_home;
     }
@@ -253,6 +256,7 @@ void sworm_bite_rise(struct Actor *obj)
         obj->handlers[3] = sworm_hit_by_hammer;
         PLAY(obj, SWORM_COMES_OUT);
         play_sound(SE_ENEMY_DIG, -1);
+
         obj->sprite->flags.mode = ANIM_HOLD_LAST;
         obj->state = sworm_bite_risen;
     }
@@ -328,6 +332,7 @@ void sworm_bite_snap(struct Actor *obj)
         actor_spawn_hitbox(obj, HITBOX_SWORM_BITES);
         obj->handlers[CONTACT_HAMMER] = sworm_hit_by_hammer;
         obj->onHit = NULL;
+
         obj->state = sworm_bite_snapped;
     }
 }

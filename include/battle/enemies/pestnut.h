@@ -12,10 +12,12 @@ void pestnut_sneak_hopping(struct Actor *obj);
 void pestnut_sneak_leave(struct Actor *obj);
 void pestnut_sneak_run(struct Actor *obj);
 void pestnut_sneak_go_home(struct Actor *obj);
+
 s32 pestnut_sneak_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 face);
 void pestnut_sneak_resume(struct Actor *obj);
 void pestnut_roll_end(struct Actor *obj);
 void pestnut_roll_aim(struct Actor *obj);
+
 u32 pestnut_sneak(struct Actor *obj);
 u32 pestnut_roll(struct Actor *obj);
 u32 pestnut_random(struct Actor *obj);

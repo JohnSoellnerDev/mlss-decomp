@@ -31,11 +31,13 @@
         zoomSpeed = (zoomSpeed * ((den) - 1)) / (den);    \
         spin += spinSpeed;                                \
         MODEL_SIZE_SPRITE(sprite, size);                  \
+                                                          \
         age++;                                            \
         if (age > (fullFrames))                           \
         {                                                 \
             size -= FIXED(0.125);                         \
         }                                                 \
+                                                          \
         data = obj->data;                                 \
         *data++ = zoom;                                   \
         *data++ = zoomSpeed;                              \
@@ -91,17 +93,20 @@
         zoom += zoomSpeed;                     \
         offsetY += speedY;                     \
         speedY += FIXED(0.375);                \
+                                               \
         if (offsetY > 0)                       \
         {                                      \
             zoomSpeed = zoomSpeed / 2;         \
             offsetY = 0;                       \
             MODEL_REBOUND(speedY, rebound, 2); \
+                                               \
             turnSpeed -= 2;                    \
             if (turnSpeed < 0)                 \
             {                                  \
                 turnSpeed = 0;                 \
             }                                  \
         }                                      \
+                                               \
         turn += turnSpeed;                     \
         MODEL_TURN_SPRITE(obj, sprite, turn);  \
         MODEL_SIZE_SPRITE(sprite, 370);        \
@@ -127,6 +132,10 @@
         y += offsetY;                                    \
     })
 
+/* ==========================================================================
+ * One frame of each effect
+ * ========================================================================== */
+
 /* A hoop of eight pieces spreads. */
 static inline void model_hoop_spread(struct PointModel *obj)
 {
@@ -139,6 +148,7 @@ static inline void model_hoop_spread(struct PointModel *obj)
         MODEL_ROTATE(y, z, 64);
         MODEL_ROTATE(z, x, 96);
     });
+
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 9) / 10;
     data = obj->data;
@@ -160,10 +170,12 @@ static inline void model_dust_hoop(struct PointModel *obj)
         MODEL_ROTATE(y, z, 64);
         MODEL_ROTATE(z, x, 82);
     });
+
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 7) / 8;
     offsetX -= 128;
     MODEL_SIZE_SPRITE(sprite, 304);
+
     data = obj->data;
     *data++ = zoom;
     *data++ = zoomSpeed;
@@ -241,9 +253,11 @@ static inline void point_sink(struct PointModel *obj)
         x += offsetX;
         y += offsetY;
     });
+
     offsetX += speedX;
     offsetY += speedY;
     MODEL_SIZE_SPRITE(sprite, 236);
+
     data = obj->data;
     *data++ = offsetX;
     *data++ = offsetY;
@@ -268,6 +282,7 @@ static inline void model_splinters(struct PointModel *obj)
         MODEL_ROTATE(y, z, 12);
         y += offsetY;
     });
+
     zoom += FIXED(4);
     offsetY += speedY;
     speedY += FIXED(0.375);
@@ -276,6 +291,7 @@ static inline void model_splinters(struct PointModel *obj)
     MODEL_SIZE_SPRITE(sprite, FIXED(1.25) - shrink);
     turn += 6;
     MODEL_TURN_SPRITE(obj, sprite, turn);
+
     data = obj->data;
     *data++ = zoom;
     *data++ = shrink;
@@ -354,6 +370,7 @@ static inline void point_turn(struct PointModel *obj)
         s32 u;                                                        \
                                                                       \
         MODEL_BEGIN(oam, partCount, oamTaken, sprite);                \
+                                                                      \
         for (i = 0; i < count; i++)                                   \
         {                                                             \
             s32 oldX;                                                 \
@@ -371,6 +388,7 @@ static inline void point_turn(struct PointModel *obj)
             x = (t - SINE(spin / 4) * y) / 256;                       \
             y = (y * COSINE(spin / 4) + SINE(spin / 4) * oldX) / 256; \
             y -= lift;                                                \
+                                                                      \
             if (obj->mirrored)                                        \
             {                                                         \
                 u = obj->x;                                           \
@@ -381,11 +399,13 @@ static inline void point_turn(struct PointModel *obj)
                 u = obj->x;                                           \
                 x = u + x / 256;                                      \
             }                                                         \
+                                                                      \
             y = obj->y + y / 256;                                     \
             z = obj->z + z / 256;                                     \
             model_point_to_screen(&x, &y, &z);                        \
             MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);      \
         }                                                             \
+                                                                      \
         MODEL_END(oam, oamTaken);                                     \
     }
 
@@ -407,12 +427,14 @@ static inline void model_bounce_away(struct PointModel *obj, s32 count)
     zoom += zoomSpeed;
     offsetY += speedY;
     speedY += FIXED(0.25);
+
     if (offsetY > 0)
     {
         zoomSpeed = zoomSpeed / 2;
         offsetY = 0;
         MODEL_REBOUND(speedY, rebound, 1);
     }
+
     data = obj->data;
     *data++ = zoom;
     *data++ = zoomSpeed;
@@ -454,12 +476,14 @@ static inline void point_bounce_aside(struct PointModel *obj)
     offsetX += speedX;
     offsetY += speedY;
     speedY += FIXED(0.25);
+
     if (offsetY > 0)
     {
         speedX /= 2;
         offsetY = 0;
         MODEL_REBOUND(speedY, rebound, 1);
     }
+
     data = obj->data;
     *data++ = offsetX;
     *data++ = speedX;
@@ -493,6 +517,7 @@ extern const u32 gFxSmallStarRing6SpinNearStart[];
 extern const u32 gFxSmallStarRing6SpinMidStart[];
 extern const u32 gFxSmallStarRing6SpinFarStart[];
 extern const u32 gFxSmallStarRing6SpinFarthestStart[];
+
 extern const u32 gFxPurpleRockSpray6Start[];
 extern const u32 gFxPurpleRockSpray10Start[];
 extern const u32 gFxRockRing4BounceHighStart[];
@@ -501,6 +526,7 @@ extern const u32 gFxOrbRing4RiseStart[];
 extern const u32 gFxOrbRing4TurnStart[];
 extern const u32 gFxOrbRing4SinkRightStart[];
 extern const u32 gFxOrbRing4RiseLeftStart[];
+
 extern const u32 gFxSmokeHoop8DriftLargeStart[];
 extern const u32 gFxSmokeHoop8DriftMediumStart[];
 extern const u32 gFxSmokeHoop8DriftSmallStart[];
@@ -508,6 +534,7 @@ extern const u32 gFxDustHoop8SpreadFastStart[];
 extern const u32 gFxDustHoop8SpreadStart[];
 extern const u32 gFxSpeckSpray5Start[];
 extern const u32 gFxHotRockSpray5Start[];
+
 extern const u32 gFxSpeckHoop8SpreadShortStart[];
 extern const u32 gFxSpeckHoop8SpreadMediumStart[];
 extern const u32 gFxSpeckHoop8SpreadLongStart[];
@@ -515,6 +542,7 @@ extern const u32 gFxSmokePairSpreadStart[];
 extern const u32 gFxSmokePairSpreadSmallStart[];
 extern const u32 gFxSmokePairSpreadWideStart[];
 extern const u32 gFxSmokePairSpreadWiderStart[];
+
 extern const u32 gFxSmokeCircle8HighFastStart[];
 extern const u32 gFxDarkSmokeCircle8HighStart[];
 extern const u32 gFxSmokeCircle8HighStart[];
@@ -523,17 +551,20 @@ extern const u32 gFxSmokeCircle8HighSlowStart[];
 extern const u32 gFxSunburstShrinkStart[];
 extern const u32 gFxSmokeTrailSmallStart[];
 extern const u32 gFxSmokeTrailLargeStart[];
+
 extern const u32 gFxDustDriftLeftStart[];
 extern const u32 gFxDustDriftRightStart[];
 extern const u32 gFxSmokeDriftLeftStart[];
 extern const u32 gFxSmokeDriftRightStart[];
 extern const u32 gFxDustSlideLeftStart[];
 extern const u32 gFxSmokeHoldStart[];
+
 extern const u32 gFxHotRockSpray5HighStart[];
 extern const u32 gFxHotRockSpray5LowStart[];
 extern const u32 gFxSpeckRing4GatherStart[];
 extern const u32 gFxDustRing8SpreadLargeStart[];
 extern const u32 gFxSpeckCircle8GatherStart[];
+
 extern const u32 gFxGreenSplinterSpray9Start[];
 extern const u32 gFxPurpleSplinterSpray9Start[];
 extern const u32 gFxDustRing4SpreadStart[];
@@ -543,6 +574,7 @@ extern const u32 gFxDustRing12SpreadStart[];
 extern const u32 gFxDustRing12BurstStart[];
 extern const u32 gFxSmokeSinkLeftStart[];
 extern const u32 gFxSmokeSinkRightStart[];
+
 extern const u32 gFxSmallStarSpray5Start[];
 extern const u32 gFxPinkSmokeRing4SpreadStart[];
 extern const u32 gFxWigglerWalkStart[];
@@ -557,6 +589,7 @@ extern const u32 gFxSandoonTurnBackStart[];
 extern const u32 gFxSmokeRing8SwirlSmallStart[];
 extern const u32 gFxSmokeRing8SwirlMediumStart[];
 extern const u32 gFxSmokeRing8SwirlLargeStart[];
+
 extern const u32 gFxSmallStarRing6HopStart[];
 extern const u32 gFxSmallStarCircle8GatherStart[];
 extern const u32 gFxSmallStarCircle8PulseStart[];
@@ -567,6 +600,7 @@ extern const u32 gFxSmallStarCircle8ImplodeStart[];
 extern const u32 gFxSmallStarRing8ImplodeStart[];
 extern const u32 gFxSmallStarRing8HopStart[];
 extern const u32 gFxSmallStarPairSpiralUpStart[];
+
 extern const u32 gFxSmallFlameBall10TumbleStart[];
 extern const u32 gFxFlameBall8TumbleStart[];
 extern const u32 gFxFlameBall8TumbleLargeStart[];
@@ -580,12 +614,14 @@ extern const u32 gFxFlameFlyGrowStart[];
 extern const u32 gFxFlameHopGrowStart[];
 extern const u32 gFxLeafRing3SpiralUpStart[];
 extern const u32 gFxLeafRing3SwirlUpStart[];
+
 extern const u32 gFxCoinDropBounceStart[];
 extern const u32 gFxCoinTossBounceStart[];
 extern const u32 gFxBlueCoinBounceAwayStart[];
 extern const u32 gFxCoinBounceAwayStart[];
 extern const u32 gFxCoinSpray10BounceStart[];
 extern const u32 gFxCoinTossBounceShortStart[];
+
 extern const u32 gFxBatRing3SwirlUpFastStart[];
 extern const u32 gFxBatRing3SwirlUp1Start[];
 extern const u32 gFxBatRing3SwirlUp2Start[];
@@ -594,6 +630,7 @@ extern const u32 gFxBatRing12SwirlUpStart[];
 extern const u32 gFxPinkOrbChargeStart[];
 extern const u32 gFxPinkOrbBurstStart[];
 extern const u32 gFxSmallStarCircle4SpreadStart[];
+
 extern const u32 gFxBubbleRiseLargeStart[];
 extern const u32 gFxBubbleRiseMediumStart[];
 extern const u32 gFxBubbleRiseSmallStart[];
@@ -606,6 +643,7 @@ extern const u32 gFxDustCircle8SpreadStart[];
 extern const u32 gFxDustCircle4SpreadStart[];
 extern const u32 gFxLeafFlutterStart[];
 extern const u32 gFxLeafSwingStart[];
+
 extern const u32 gFxSmallStarRing5SpinSideStart[];
 extern const u32 gFxSmallStarRing5SpinSlantedStart[];
 extern const u32 gFxSmallStarRing5SpinUprightStart[];
@@ -616,11 +654,13 @@ extern const u32 gFxWingFallLeftStart[];
 extern const u32 gFxBubbleSpoutLargeStart[];
 extern const u32 gFxBubbleSpoutMediumStart[];
 extern const u32 gFxBubbleSpoutSmallStart[];
+
 extern const u32 gFxHeartRiseStart[];
 extern const u32 gFxClubBounceAwayStart[];
 extern const u32 gFxHammerBounceAwayStart[];
 extern const u32 gFxGoldHammerBounceAwayStart[];
 extern const u32 gFxBeanieSuckedInStart[];
+
 extern const u32 gFxSpeckRing5ConvergeStart[];
 extern const u32 gFxFireballFlyUp1Start[];
 extern const u32 gFxFireballFlyUp2Start[];
@@ -630,6 +670,7 @@ extern const u32 gFxBlueOhoJeeBounceStart[];
 extern const u32 gFxBeanieKnockedUpStart[];
 extern const u32 gFxFlameDriftShrinkStart[];
 extern const u32 gFxDarkSmokeDriftRightStart[];
+
 extern const u32 gFxSmokePairSpreadFarStart[];
 extern const u32 gFxDustPairSpreadFarStart[];
 extern const u32 gFxFlameSinkGrowStart[];
@@ -638,6 +679,7 @@ extern const u32 gFxStarClusterSpinStart[];
 extern const u32 gFxBigStarCircle6SpinFastStart[];
 extern const u32 gFxBigStarCircle6SpinSlowStart[];
 extern const u32 gFxBrownSpeckRing5ConvergeStart[];
+
 extern const u32 gFxFireBurstGrowStart[];
 extern const u32 gFxWhiteSpeckRing5SpinUpStart[];
 extern const u32 gFxGoombaKnockedOffStart[];
@@ -646,6 +688,7 @@ extern const u32 gFxMaceBounceAwayStart[];
 extern const u32 gFxSunburstFlatGrowStart[];
 extern const u32 gFxCrownDropStart[];
 extern const u32 gFxCrownBounceAwayStart[];
+
 extern const u32 gFxSmokeCircle6SpreadStart[];
 extern const u32 gFxBigStarCircle6SpinStart[];
 extern const u32 gFxBlueOrbChargeStart[];
@@ -669,10 +712,12 @@ static inline void point_knocked_off(struct PointModel *obj)
         y += offsetY;
         x += offsetX;
     });
+
     offsetY += speedY;
     speedY += FIXED(0.25);
     offsetX += speedX;
     sprite->scaleY = -FIXED(1);
+
     data = obj->data;
     *data++ = offsetY;
     *data++ = speedY;
@@ -694,12 +739,14 @@ void fx_big_star_ring5_spread(struct PointModel *obj)
         MODEL_ROTATE(z, x, 38);
         MODEL_ROTATE(y, z, 32);
     });
+
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 4) / 5;
     shrink += shrinkSpeed;
     shrinkSpeed++;
     MODEL_TURN_SPRITE_BY(obj, sprite, shrink, 8);
     MODEL_SIZE_SPRITE(sprite, FIXED(1) - shrink);
+
     data = obj->data;
     *data++ = zoom;
     *data++ = zoomSpeed;
@@ -722,6 +769,7 @@ void fx_small_star_ring5_spin(struct PointModel *obj)
         MODEL_ROTATE(z, x, spin);
         MODEL_ROTATE(y, z, 32);
     });
+
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 3) / 4;
     shrink += shrinkSpeed;
@@ -729,6 +777,7 @@ void fx_small_star_ring5_spin(struct PointModel *obj)
     spin += 6;
     MODEL_TURN_SPRITE_BY(obj, sprite, shrink, 8);
     MODEL_SIZE_SPRITE(sprite, FIXED(2) - shrink);
+
     data = obj->data;
     *data++ = zoom;
     *data++ = zoomSpeed;
@@ -774,12 +823,14 @@ void fx_purple_rock_spray6(struct PointModel *obj)
         x += offsetX;
         y += offsetY;
     });
+
     zoom += FIXED(2);
     offsetY += speedY;
     speedY += FIXED(0.375);
     shrink += shrinkSpeed;
     shrinkSpeed++;
     MODEL_SIZE_SPRITE(sprite, 160 - shrink);
+
     data = obj->data;
     *data++ = zoom;
     *data++ = shrink;
@@ -804,12 +855,14 @@ void fx_purple_rock_spray10(struct PointModel *obj)
         MODEL_ROTATE(y, z, 12);
         y += offsetY;
     });
+
     zoom += FIXED(4);
     offsetY += speedY;
     speedY += FIXED(0.375);
     shrink += shrinkSpeed;
     shrinkSpeed++;
     MODEL_SIZE_SPRITE(sprite, FIXED(1.25) - shrink);
+
     data = obj->data;
     *data++ = zoom;
     *data++ = shrink;
@@ -912,9 +965,11 @@ void fx_smoke_hoop8_drift_small(struct PointModel *obj)
         MODEL_ROTATE(z, x, 82);
         x += offsetX;
     });
+
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 2) / 3;
     offsetX -= 128;
+
     data = obj->data;
     *data++ = zoom;
     *data++ = zoomSpeed;
@@ -950,9 +1005,11 @@ void fx_speck_spray5(struct PointModel *obj)
         x += offsetX;
         y += offsetY;
     });
+
     zoom += FIXED(4);
     offsetY += speedY;
     speedY += FIXED(0.375);
+
     data = obj->data;
     *data++ = zoom;
     *data++ = offsetX;
@@ -1136,10 +1193,12 @@ void fx_speck_ring4_gather(struct PointModel *obj)
         MODEL_ROTATE(y, z, 12);
         y += offsetY;
     });
+
     zoom -= zoomSpeed;
     zoomSpeed += FIXED(0.16);
     spin += 8;
     offsetY -= PIXELS(2);
+
     data = obj->data;
     *data++ = zoom;
     *data++ = zoomSpeed;
@@ -1174,9 +1233,11 @@ void fx_speck_circle8_gather(struct PointModel *obj)
         MODEL_ROTATE(y, z, 64);
         MODEL_ROTATE(x, y, spin);
     });
+
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 7) / 8;
     spin += 3;
+
     data = obj->data;
     *data++ = zoom;
     *data++ = zoomSpeed;
@@ -1216,9 +1277,11 @@ void fx_dust_ring8_spread(struct PointModel *obj)
         MODEL_ROTATE(z, x, spin);
         MODEL_ROTATE(y, z, 12);
     });
+
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 7) / 8;
     MODEL_SIZE_SPRITE(sprite, FIXED(1));
+
     data = obj->data;
     *data++ = zoom;
     *data++ = zoomSpeed;
@@ -1237,6 +1300,7 @@ void fx_dust_ring12_spread(struct PointModel *obj)
         MODEL_ROTATE(z, x, 16);
         MODEL_ROTATE(y, z, 12);
     });
+
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 9) / 10;
     MODEL_SIZE_SPRITE(sprite, FIXED(1.25));
@@ -1336,9 +1400,11 @@ void fx_smoke_ring8_swirl_small(struct PointModel *obj)
         MODEL_ROTATE(y, z, 12);
         y -= PIXELS(8);
     });
+
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 7) / 8;
     spin += 18;
+
     data = obj->data;
     *data++ = zoom;
     *data++ = zoomSpeed;
@@ -1373,9 +1439,11 @@ void fx_small_star_circle8_gather(struct PointModel *obj)
         MODEL_ROTATE(x, y, spin);
         y -= PIXELS(16);
     });
+
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 7) / 8;
     spin += 3;
+
     data = obj->data;
     *data++ = zoom;
     *data++ = zoomSpeed;
@@ -1396,9 +1464,11 @@ void fx_small_star_circle8_pulse(struct PointModel *obj)
         MODEL_ROTATE(x, y, spin);
         y -= PIXELS(16);
     });
+
     zoom += zoomSpeed;
     zoomSpeed -= zoom / 128;
     spin += 4;
+
     data = obj->data;
     *data++ = zoom;
     *data++ = zoomSpeed;
@@ -1419,9 +1489,11 @@ void fx_small_star_ring8_pulse(struct PointModel *obj)
         MODEL_ROTATE(y, z, 12);
         y += spin;
     });
+
     zoom += zoomSpeed;
     zoomSpeed -= zoom / 128;
     spin += 4;
+
     data = obj->data;
     *data++ = zoom;
     *data++ = zoomSpeed;
@@ -1452,9 +1524,11 @@ void fx_small_star_circle8_implode(struct PointModel *obj)
         MODEL_ROTATE(x, y, spin);
         y -= PIXELS(16);
     });
+
     zoom -= zoomSpeed;
     zoomSpeed += FIXED(0.125);
     spin += 3;
+
     data = obj->data;
     *data++ = zoom;
     *data++ = zoomSpeed;
@@ -1475,9 +1549,11 @@ void fx_small_star_ring8_implode(struct PointModel *obj)
         MODEL_ROTATE(y, z, 12);
         y += spin;
     });
+
     zoom -= zoomSpeed;
     zoomSpeed += FIXED(0.125);
     spin += 3;
+
     data = obj->data;
     *data++ = zoom;
     *data++ = zoomSpeed;
@@ -1503,6 +1579,7 @@ void fx_small_star_pair_spiral_up(struct PointModel *obj)
         MODEL_ROTATE(y, z, 12);
         y += offsetY;
     });
+
     offsetY -= ONE_PIXEL;
     spin += 12;
     data = obj->data;
@@ -1614,8 +1691,10 @@ void fx_flame_hop_grow(struct PointModel *obj)
     offsetX += PIXELS(2);
     offsetY += speedY;
     speedY += FIXED(0.5);
+
     if (offsetY > 0)
         speedY = -FIXED(6);
+
     size += 4;
     MODEL_SIZE_SPRITE(sprite, size);
     data = obj->data;
@@ -1638,9 +1717,11 @@ void fx_leaf_ring3_spiral_up(struct PointModel *obj)
         MODEL_ROTATE(y, z, 12);
         y += offsetY;
     });
+
     zoom += FIXED(1);
     spin += 4;
     offsetY -= ONE_PIXEL;
+
     data = obj->data;
     *data++ = zoom;
     *data++ = spin;
@@ -1728,6 +1809,7 @@ void fx_small_star_circle4_spread(struct PointModel *obj)
         MODEL_ROTATE(y, z, 64);
         MODEL_ROTATE(x, y, 32);
     });
+
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 7) / 8;
     data = obj->data;
@@ -1796,12 +1878,14 @@ void fx_leaf_flutter(struct PointModel *obj)
 
     MODEL_DRAW_ONE_AT(obj, obj->sprite, data, offsetX, offsetY);
     offsetX += speedX;
+
     speedY -= 24;
     if (speedY < -FIXED(1))
     {
         speedY = FIXED(1);
         speedX = -speedX;
     }
+
     offsetY += speedY;
     offsetY += 128;
     data = obj->data;
@@ -1821,10 +1905,12 @@ void fx_leaf_swing(struct PointModel *obj)
     s32 speedY = *data++;
 
     MODEL_DRAW_ONE_AT(obj, obj->sprite, data, offsetX, offsetY);
+
     speedX -= offsetX / 64;
     offsetX += speedX;
     speedY -= TO_PIXELS(offsetX);
     offsetY += speedY;
+
     data = obj->data;
     *data++ = offsetX;
     *data++ = offsetY;
@@ -1858,6 +1944,7 @@ void fx_small_star_ring5_spin_upright(struct PointModel *obj)
         MODEL_ROTATE(z, x, spin);
         MODEL_ROTATE(x, y, 82);
     });
+
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 3) / 4;
     shrink += shrinkSpeed;
@@ -1865,6 +1952,7 @@ void fx_small_star_ring5_spin_upright(struct PointModel *obj)
     spin += 6;
     MODEL_TURN_SPRITE_BY(obj, sprite, shrink, 8);
     MODEL_SIZE_SPRITE(sprite, FIXED(2) - shrink);
+
     data = obj->data;
     *data++ = zoom;
     *data++ = zoomSpeed;
@@ -1948,12 +2036,14 @@ void fx_popple_sucked_in(struct PointModel *obj)
     struct Sprite *sprite = obj->sprite;
 
     MODEL_DRAW_ONE_AT(obj, sprite, data, offsetX, offsetY);
+
     offsetX += speedX;
     offsetY += speedY;
     turn += 4;
     MODEL_TURN_SPRITE(obj, sprite, turn);
     size -= 12;
     MODEL_SIZE_SPRITE(sprite, size);
+
     data = obj->data;
     *data++ = offsetX;
     *data++ = speedX;
@@ -2009,10 +2099,12 @@ void fx_flame_drift_shrink(struct PointModel *obj)
     struct Sprite *sprite = obj->sprite;
 
     MODEL_DRAW_ONE_AT(obj, sprite, data, offsetX, offsetY);
+
     offsetX += speedX;
     offsetY += speedY;
     size -= FIXED(0.0625);
     MODEL_SIZE_SPRITE(sprite, size);
+
     data = obj->data;
     *data++ = offsetX;
     *data++ = speedX;
@@ -2060,10 +2152,12 @@ void fx_flame_sink_grow(struct PointModel *obj)
     struct Sprite *sprite = obj->sprite;
 
     MODEL_DRAW_ONE_AT(obj, sprite, data, offsetX, offsetY);
+
     offsetX += speedX;
     offsetY += speedY;
     size += FIXED(0.0625);
     MODEL_SIZE_SPRITE(sprite, size);
+
     data = obj->data;
     *data++ = offsetX;
     *data++ = speedX;
@@ -2086,6 +2180,7 @@ void fx_small_star_drift_spin(struct PointModel *obj)
     struct Sprite *sprite = obj->sprite;
 
     MODEL_DRAW_ONE_AT(obj, sprite, data, offsetX, offsetY);
+
     offsetX += speedX;
     offsetY += speedY;
     turn += 4;
@@ -2094,6 +2189,7 @@ void fx_small_star_drift_spin(struct PointModel *obj)
     if (age > 10)
         size -= FIXED(0.0625);
     MODEL_SIZE_SPRITE(sprite, size);
+
     data = obj->data;
     *data++ = offsetX;
     *data++ = speedX;
@@ -2118,12 +2214,14 @@ void fx_star_cluster_spin(struct PointModel *obj)
     size += growth;
     if (size > FIXED(1))
         size = FIXED(1);
+
     turn += 3;
     MODEL_SIZE_SPRITE(sprite, size);
     MODEL_TURN_SPRITE(obj, sprite, turn);
     age++;
     if (age > 52)
         growth = -16;
+
     data = obj->data;
     *data++ = size;
     *data++ = growth;
@@ -2145,10 +2243,12 @@ void fx_big_star_circle6_spin_fast(struct PointModel *obj)
         MODEL_ROTATE(z, x, spin);
         MODEL_ROTATE(y, z, 64);
     });
+
     zoom += zoomSpeed;
     spin -= 5;
     size += 10;
     MODEL_SIZE_SPRITE(sprite, size);
+
     data = obj->data;
     *data++ = zoom;
     *data++ = zoomSpeed;
@@ -2177,6 +2277,7 @@ void fx_fire_burst_grow(struct PointModel *obj)
     size += FIXED(0.0625);
     if (size > FIXED(1))
         size = FIXED(1);
+
     turn += 16;
     MODEL_SIZE_SPRITE(sprite, size);
     MODEL_TURN_SPRITE(obj, sprite, turn);
@@ -2200,9 +2301,11 @@ void fx_white_speck_ring5_spin_up(struct PointModel *obj)
         MODEL_ROTATE(y, z, 12);
         y += offsetY;
     });
+
     zoom += zoomSpeed;
     spin += 8;
     offsetY -= speedY;
+
     data = obj->data;
     *data++ = zoom;
     *data++ = zoomSpeed;
@@ -2275,6 +2378,7 @@ void fx_crown_drop(struct PointModel *obj)
     offsetY += speedY;
     if (offsetY > 0)
         offsetY = 0;
+
     speedY += FIXED(0.25);
     data = obj->data;
     *data++ = offsetY;
@@ -2297,11 +2401,13 @@ void fx_crown_bounce_away(struct PointModel *obj)
     offsetX += speedX;
     offsetY += speedY;
     speedY += FIXED(0.125);
+
     if (offsetY > -PIXELS(8))
     {
         offsetY = -PIXELS(8);
         MODEL_REBOUND(speedY, rebound, 1);
     }
+
     turn += 6;
     MODEL_TURN_SPRITE(obj, sprite, turn);
     data = obj->data;
@@ -2340,8 +2446,10 @@ void fx_dust_ring10_swirl(struct PointModel *obj)
         MODEL_ROTATE(z, x, spin);
         MODEL_ROTATE(y, z, 12);
     });
+
     zoom += zoomSpeed;
     spin += 2;
+
     data = obj->data;
     *data++ = zoom;
     *data++ = zoomSpeed;
@@ -2379,6 +2487,10 @@ void fx_cross_flash_spin_shrink(struct PointModel *obj)
     *data++ = turn;
     *data = size;
 }
+
+/* ==========================================================================
+ * Starting the effects
+ * ========================================================================== */
 
 void spawn_fx_cross_flash_spin_shrink(u32 x, u32 y, u32 z, u32 mirrored)
 {

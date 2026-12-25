@@ -27,15 +27,15 @@
 #include "system/sound.h"
 
 /* Speeds on the board, 8.8 pixels per frame */
-#define SURF_START_SPEED FIXED(0.6)
-#define SURF_MAX_SPEED PIXELS(3)
-#define SURF_ACCEL FIXED(0.1)
-#define SURF_BRAKE 12 /* down to one pixel per frame */
+#define SURF_START_SPEED    FIXED(0.6)
+#define SURF_MAX_SPEED      PIXELS(3)
+#define SURF_ACCEL          FIXED(0.1)
+#define SURF_BRAKE          12   /* down to one pixel per frame */
 #define SURF_MIN_TURN_SPEED 0x18 /* slower the board does not turn */
-#define SURF_ASHORE_SPEED PIXELS(2)
+#define SURF_ASHORE_SPEED   PIXELS(2)
 
 /* How far a turn has come (8.8 of a heading) when the board shows the next direction */
-#define TURN_SHOWS_FIRST 0x1555
+#define TURN_SHOWS_FIRST  0x1555
 #define TURN_SHOWS_SECOND 0x3555
 
 /* Where the whirlpool of a room leads */
@@ -55,18 +55,22 @@ static inline void room_set_leaves_by_whirlpool(struct Room *room, u32 leaves)
 void bros_start_surf(struct Room *room)
 {
     bros_stop(room, 1, 1);
+
     BROS_SET_BUTTONS(room, ACTIONS_SURF);
     BROS_SET_ACTION(room, BRO_SURF_SET_OUT);
     room->back->u.bro.joined = room->front->u.bro.joined = 1;
     room->back->state = room->front->state = OBJ_STATE_PLAY;
+
     bro_set_sprite(room->back, BRO_SPRITE_MARIO_BOARDS);
     bro_set_sprite(room->front, BRO_SPRITE_LUIGI_BOARD_FALLS);
     obj_restart_anim(room->back, 1, 1, -1);
     obj_restart_anim(room->front, 1, 2, -1);
+
     room->back->stoppedByTiles = room->front->stoppedByTiles = 0;
     room->front->speedX = SURF_START_SPEED;
     room->front->speedY = 0;
     room->front->cellX = room->front->cellY = room->back->cellX = room->back->cellY = -1;
+
     room->back->depthLayer = DEPTH_LAYER_USUAL;
     room->timer = 0;
     room->turned = 0;
@@ -114,6 +118,7 @@ void bros_surf_into_whirlpool(struct Room *room, u8 leavesRoom)
 void bros_end_surf(struct Room *room)
 {
     room->together = 0;
+
     BROS_SET_BUTTONS(room, ACTIONS_NORMAL);
     BROS_SET_ACTION(room, ACTION_STAND);
     room->back->u.bro.busy = room->front->u.bro.busy = 0;
@@ -122,6 +127,7 @@ void bros_end_surf(struct Room *room)
     room->back->airborne = room->front->airborne = 0;
     room->front->walkSpeed = room->front->moveSpeed = room->walkSpeed;
     room->maySwitch = 1;
+
     room->back->state = OBJ_STATE_TURN_WALK;
     room->front->state = OBJ_STATE_TURN_WALK;
     room->drawnInFront = 0;
@@ -165,6 +171,7 @@ void bros_step_surf(struct Room *room)
             if (room->entering == 0)
             {
                 room->front->stoppedByTiles = 1;
+
                 room->front->followsFloor = 1;
                 room->front->airborne = 0;
                 room->back->hasShadow = room->front->hasShadow = 1;
@@ -180,6 +187,7 @@ void bros_step_surf(struct Room *room)
                 room->timer += room->front->speedX;
                 if (room->timer < PIXELS(32))
                     break;
+
                 room->back->stoppedByTiles = room->front->stoppedByTiles = 1;
                 room->back->airborne = room->front->airborne = 1;
                 room->back->blockedByOpenTop = room->front->blockedByOpenTop = 0;
@@ -193,6 +201,7 @@ void bros_step_surf(struct Room *room)
             case BRO_SURF_LIE_DOWN:
                 if (!room->front->sprite->flags.animDone)
                     break;
+
                 BROS_SET_ACTION(room, BRO_SURF_PUSH_OFF);
                 OBJ_CALL(room->back, syncFacing, 1);
                 room->back->sprite->flags.mode = ANIM_HOLD_LAST;
@@ -202,11 +211,13 @@ void bros_step_surf(struct Room *room)
             case BRO_SURF_PUSH_OFF:
                 if (!room->front->sprite->flags.animDone)
                     break;
+
                 bro_set_sprite(room->back, BRO_SPRITE_MARIO_SURF);
                 bro_set_sprite(room->front, BRO_SPRITE_LUIGI_BOARD);
                 room->back->airborne = room->front->airborne = 0;
                 BROS_SET_ACTION(room, BRO_SURF);
                 /* fall through */
+
             case BRO_SURF:
                 if (room->phase == ROOM_PLAY)
                 {
@@ -223,14 +234,18 @@ void bros_step_surf(struct Room *room)
                             obj_jump_at_speed(room->front, FIXED(3.97), FIXED(0.247), room->front->moveSpeed);
                             room->lowJump = 0;
                         }
+
                         play_sound(SOUND_BRO_JUMP, -1);
                     }
+
                     if (room_test_keys(room, KEYS_CHANGE_PLACES) || room_test_keys(room, KEYS_BACK_BUTTON))
                         play_buzzer(room);
                 }
+
                 if (room->front->jumpFrame != -1)
                     BROS_SET_ACTION(room, BRO_SURF_RISE);
                 /* fall through */
+
             case BRO_SURF_RISE:
             case BRO_SURF_FALL:
             case BRO_SURF_SPLASH:
@@ -244,12 +259,15 @@ void bros_step_surf(struct Room *room)
                         slowed = speed - 12;
                     else
                         slowed = speed - 128;
+
                     room->front->moveSpeed = slowed;
                     if (room->front->moveSpeed < 0)
                         room->front->moveSpeed = 0;
                 }
+
                 if (room->timer > 0)
                     room->timer--;
+
                 if (room->phase == ROOM_PLAY && !room->front->moveMode && !room->front->jumpRuns)
                 {
                     /* the pad turns the board, in the air to any direction */
@@ -277,10 +295,13 @@ void bros_step_surf(struct Room *room)
                                 room->front->dir = heading >> 5;
                         }
                     }
+
                     if (room->front->action == BRO_SURF && room->turnAngle == 0)
                         room->front->heading = DIR8_HEADING(room->front->dir);
+
                     /* back on the pad brakes */
                     room->braking = 0;
+
                     if (room->front->moveSpeed >= PIXELS(1) && room->turnAngle == 0)
                     {
                         u16 *row = &gSurfBrakeKeys[room->front->dir * 3];
@@ -298,6 +319,7 @@ void bros_step_surf(struct Room *room)
                             }
                         }
                     }
+
                     if (room->front->action == BRO_SURF && !room->braking)
                     {
                         room->front->moveSpeed += SURF_ACCEL;
@@ -305,15 +327,18 @@ void bros_step_surf(struct Room *room)
                             room->front->moveSpeed = SURF_MAX_SPEED;
                     }
                 }
+
                 /* a turn in the course goes on by itself */
                 if (room->turnAngle != 0)
                 {
                     room->turnSpeed = arc_tan2(room->front->moveSpeed, 29);
                     if (room->turnAngle < 0)
                         room->turnSpeed = -room->turnSpeed;
+
                     oldTurn = room->turned;
                     room->turned += room->turnSpeed;
                     room->front->heading = room->turnFrom + room->turned / 256;
+
                     if (room->turnAngle > 0)
                     {
                         if (oldTurn < TURN_SHOWS_FIRST)
@@ -322,7 +347,9 @@ void bros_step_surf(struct Room *room)
                                 room->front->dir = room->turnFrom / 32 + 1;
                         }
                         else if (oldTurn < TURN_SHOWS_SECOND && room->turned >= TURN_SHOWS_SECOND)
+                        {
                             room->front->dir = room->turnFrom / 32 + 2;
+                        }
                     }
                     else if (oldTurn > -TURN_SHOWS_FIRST)
                     {
@@ -330,7 +357,10 @@ void bros_step_surf(struct Room *room)
                             room->front->dir = room->turnFrom / 32 - 1;
                     }
                     else if (oldTurn > -TURN_SHOWS_SECOND && room->turned <= -TURN_SHOWS_SECOND)
+                    {
                         room->front->dir = room->turnFrom / 32 - 2;
+                    }
+
                     if ((room->turnAngle > 0 && (room->turnAngle << 8) <= room->turned) ||
                         (room->turnAngle < 0 && (room->turnAngle << 8) >= room->turned))
                     {
@@ -341,8 +371,10 @@ void bros_step_surf(struct Room *room)
                         room->turned = 0;
                     }
                 }
+
                 room->front->speedX = room->front->moveSpeed * gSineTable[room->front->heading] / SINE_ONE;
                 room->front->speedY = -room->front->moveSpeed * gCosineTable[room->front->heading] / SINE_ONE;
+
                 bro_step_motion(room->front, room->entries);
                 switch (room->back->action)
                 {
@@ -350,6 +382,7 @@ void bros_step_surf(struct Room *room)
                     if (room->front->speedZ < 0)
                         BROS_SET_ACTION(room, BRO_SURF_FALL);
                     break;
+
                 case BRO_SURF_FALL:
                     if (room->front->jumpFrame == -1)
                     {
@@ -357,8 +390,11 @@ void bros_step_surf(struct Room *room)
                         play_sound(SOUND_SPLASH, -1);
                     }
                     else if (room->front->speedZ > 0)
+                    {
                         BROS_SET_ACTION(room, BRO_SURF_RISE);
+                    }
                     break;
+
                 case BRO_SURF_SPLASH:
                     if (room->front->sprite->flags.animDone)
                         BROS_SET_ACTION(room, BRO_SURF);
@@ -366,13 +402,18 @@ void bros_step_surf(struct Room *room)
                         BROS_SET_ACTION(room, BRO_SURF_RISE);
                     break;
                 }
+
                 if (room->front->action == room->front->prev.action &&
                     room->front->dir == room->front->prev.dir)
+                {
                     break;
+                }
+
                 OBJ_CALL(room->front, syncFacing, 1);
                 OBJ_CALL(room->back, syncFacing, 1);
                 if (room->front->action != BRO_SURF_SPLASH)
                     break;
+
                 room->front->sprite->flags.mode = ANIM_HOLD_LAST;
                 room->back->sprite->flags.mode = ANIM_HOLD_LAST;
                 break;
@@ -381,6 +422,7 @@ void bros_step_surf(struct Room *room)
                 obj_step_move(room->front, room->entries);
                 if (obj_move_running(room->front))
                     break;
+
                 room->timer = 60;
                 BROS_SET_ACTION(room, BRO_SURF_WHIRL);
                 break;
@@ -392,11 +434,13 @@ void bros_step_surf(struct Room *room)
                     room->timer--;
                 if (room->timer != 0)
                     break;
+
                 BROS_SET_ACTION(room, BRO_SURF_SINK);
                 bro_set_sprite(room->back, BRO_SPRITE_MARIO_SINK);
                 bro_set_sprite(room->front, BRO_SPRITE_LUIGI_BOARD_SINKS);
                 obj_restart_anim(room->back, 1, -1, -1);
                 obj_restart_anim(room->front, 1, -1, -1);
+
                 room->back->sprite->flags.mode = ANIM_HOLD_LAST;
                 room->front->sprite->flags.mode = ANIM_HOLD_LAST;
                 break;
@@ -407,21 +451,26 @@ void bros_step_surf(struct Room *room)
                     obj_set_visible(room->front, 0);
                     obj_set_active(room->front, 0);
                 }
+
                 if (room->back->sprite->flags.animDone)
                 {
                     obj_set_visible(room->back, 0);
                     obj_set_active(room->back, 0);
                 }
+
                 if (room->front->visible || room->back->visible || !room->leavesByWhirlpool)
                     break;
+
                 for (way = gWhirlpoolExits; way->room != room->room; way++)
                     ;
+
                 room->exit = &way->exit;
                 bros_end_surf(room);
                 room_start_fade(room, FADE_OUT, 16, RGB_BLACK, ALL_PALETTES, ALL_PALETTES);
                 room->front->u.bro.busy = 1;
                 room->back->u.bro.busy = 1;
                 room->inAction = 0;
+
                 room->phase = ROOM_CHANGE_ROOM_SURFING;
                 break;
 
@@ -432,12 +481,15 @@ void bros_step_surf(struct Room *room)
                     room->front->moveSpeed -= 8;
                     if (room->front->moveSpeed <= 7)
                         room->front->moveSpeed = 8;
+
                     room->front->speedX =
                         room->front->moveSpeed * gSineTable[room->front->heading] / SINE_ONE;
                     room->front->speedY =
                         -room->front->moveSpeed * gCosineTable[room->front->heading] / SINE_ONE;
                 }
+
                 room->timer += room->front->moveSpeed;
+
                 bro_step_motion(room->front, room->entries);
                 if (room->timer >= PIXELS(80))
                 {
@@ -448,6 +500,7 @@ void bros_step_surf(struct Room *room)
                     obj_start_straight_move(room->back, MOVE_BY_FRAMES, 1,
                                             -(gSineTable[room->front->heading] * 24) / SINE_ONE,
                                             gCosineTable[room->front->heading] * 24 / SINE_ONE, 0, 25);
+
                     obj_start_jump(room->back, 1, 32);
                     BROS_SET_ACTION(room, BRO_SURF_OFF_UP);
                     OBJ_CALL(room->back, syncFacing, 1);
@@ -462,33 +515,39 @@ void bros_step_surf(struct Room *room)
                     OBJ_CALL(room->back, syncFacing, 1);
                 }
                 /* fall through */
+
             case BRO_SURF_OFF_DOWN:
                 BRO_WALK_ON(room, room->back);
                 if (room->back->jumpFrame != -1)
                     break;
+
                 obj_end_move(room->back);
                 room->back->heading = DIR8_HEADING(room->back->dir);
                 room->back->state = OBJ_STATE_TURN_WALK;
                 room->front->state = OBJ_STATE_PLAY;
                 BROS_SET_ACTION(room, BRO_SURF_LIFT_HEAD);
                 OBJ_CALL(room->front, syncFacing, 1);
+
                 room->front->sprite->flags.mode = ANIM_HOLD_LAST;
                 break;
 
             case BRO_SURF_LIFT_HEAD:
                 if (!room->front->sprite->flags.animDone)
                     break;
+
                 room->back->state = OBJ_STATE_PLAY;
                 room->front->state = OBJ_STATE_STILL;
                 BROS_SET_ACTION(room, BRO_SURF_PULL_UP);
                 bro_set_sprite(room->back, BRO_SPRITE_MARIO_SURF);
                 OBJ_CALL(room->back, syncFacing, 1);
+
                 room->back->sprite->flags.mode = ANIM_HOLD_LAST;
                 break;
 
             case BRO_SURF_PULL_UP:
                 if (!room->back->sprite->flags.animDone)
                     break;
+
                 room->back->state = OBJ_STATE_PLAY;
                 room->front->state = OBJ_STATE_PLAY;
                 BROS_SET_ACTION(room, BRO_SURF_SHAKE_OFF);
@@ -501,6 +560,7 @@ void bros_step_surf(struct Room *room)
             case BRO_SURF_SHAKE_OFF:
                 if (!room->front->sprite->flags.animDone)
                     break;
+
                 room->back->state = OBJ_STATE_TURN_WALK;
                 room->front->state = OBJ_STATE_TURN_WALK;
                 room->front->dir += 4;
@@ -508,6 +568,7 @@ void bros_step_surf(struct Room *room)
                 bro_set_sprite(room->back, BRO_SPRITE_MARIO);
                 bro_set_sprite(room->front, BRO_SPRITE_LUIGI);
                 sound_stop_song(SOUND_SWIM);
+
                 {
                     /* Mario goes to his place behind Luigi */
                     s32 x = room->front->posX;
@@ -520,12 +581,14 @@ void bros_step_surf(struct Room *room)
                     obj_start_straight_move(room->back, MOVE_BY_SPEED, 0, TO_PIXELS(x), TO_PIXELS(y), 0,
                                             room->back->moveSpeed);
                 }
+
                 {
                     struct FieldObj *mario = room->back;
 
                     mario->moveStopsAtTiles = 1;
                     mario->moveStopsAtObjs = 1;
                 }
+
                 room->front->u.bro.busy = 1;
                 room->front->speedX = room->front->speedY = 0;
                 BROS_SET_ACTION(room, BRO_SURF_BACK);
@@ -536,6 +599,7 @@ void bros_step_surf(struct Room *room)
                 obj_check_move_end(room->back);
                 if (obj_move_running(room->back))
                     break;
+
                 obj_end_move(room->back);
                 bros_end_surf(room);
                 return;
@@ -545,6 +609,7 @@ void bros_step_surf(struct Room *room)
                 break;
             }
         }
+
         if ((room->phase <= ROOM_PLAY || room->phase == ROOM_CHANGE_ROOM || room->phase == ROOM_MENU) &&
             !room->entering && room->back->action > BRO_SURF_PUSH_OFF &&
             room->back->action <= BRO_SURF_SPLASH)
@@ -552,9 +617,11 @@ void bros_step_surf(struct Room *room)
             /* the shore stops the board also in the air. Where it slopes up on the whole width in front
              * of them, they slide onto the land; anywhere else they nearly stop. */
             s32 zOffset = room->front->zOffset;
+
             room->front->zOffset = 0;
             stoppedSides = OBJ_CALL(room->front, stopAtTiles);
             room->front->zOffset = zOffset;
+
             if (room->back->action == BRO_SURF && stoppedSides != 0)
             {
                 if (((room->front->dir ^ 1) & 1) != 0)
@@ -574,6 +641,7 @@ void bros_step_surf(struct Room *room)
                                                              : -room->front->tileBoxWidth) /
                                                             2;
                             tileY = room->front->posY + room->front->boxOfsY - room->front->tileBoxDepth;
+
                             switch ((u32)room->front->dir)
                             {
                             case DIR8_UP:
@@ -586,6 +654,7 @@ void bros_step_surf(struct Room *room)
                                 tileX += ONE_PIXEL;
                                 break;
                             }
+
                             reachesLand = true;
                             tileX = WHOLE_PIXELS(tileX + ONE_PIXEL - 1);
                             tileY = WHOLE_PIXELS(tileY + ONE_PIXEL - 1);
@@ -602,6 +671,7 @@ void bros_step_surf(struct Room *room)
                                     reachesLand = false;
                                     break;
                                 }
+
                                 if (room->front->dir == DIR8_UP)
                                     tileX += room->front->tileBoxWidth;
                                 else
@@ -609,35 +679,48 @@ void bros_step_surf(struct Room *room)
                             }
                         }
                         else
+                        {
                             reachesLand = false;
+                        }
+
                         if (reachesLand)
                         {
                             room->timer = 0;
+
                             room->front->heading = DIR8_HEADING(room->front->dir);
                             room->front->speedX =
                                 gSineTable[room->front->heading] * SURF_ASHORE_SPEED / SINE_ONE;
                             room->front->speedY =
                                 -(gCosineTable[room->front->heading] * SURF_ASHORE_SPEED) / SINE_ONE;
                             room->front->walkSpeed = room->front->moveSpeed = SURF_ASHORE_SPEED;
+
                             BROS_SET_ACTION(room, BRO_SURF_ASHORE);
                             OBJ_CALL(room->back, syncFacing, 1);
                             OBJ_CALL(room->front, syncFacing, 1);
                             play_sound(SOUND_SURF_ASHORE, -1);
                         }
                         else
+                        {
                             room->front->moveSpeed = SURF_ACCEL;
+                        }
                     }
                     else
+                    {
                         room->front->moveSpeed = SURF_ACCEL;
+                    }
                 }
                 else
+                {
                     room->front->moveSpeed = SURF_ACCEL;
+                }
             }
+
             if (room->front->zOffset < 0)
                 room->front->zOffset = 0;
             if (room->front->action == BRO_SURF)
                 BRO_CHECK_EXIT(room, room->front, true, true, true);
         }
+
         if (room->back->action <= BRO_SURF_ASHORE)
         {
             BACK_BRO_PUT_ONTO_FRONT(room);
@@ -645,6 +728,7 @@ void bros_step_surf(struct Room *room)
             room->back->heading = room->front->heading;
         }
     }
+
     obj_check_move_end(room->front);
     obj_check_move_end(room->back);
 }

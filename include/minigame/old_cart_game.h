@@ -14,14 +14,14 @@
 struct OldCartCounter
 {
     struct Sprite *digits[3]; /* hundreds, tens and ones */
-    struct Sprite *marker; /* the diamond that swings beside it, at SPRITE_OFFSCREEN when unused */
-    s32 markerX; /* 8.8, the middle of its swing */
+    struct Sprite *marker;    /* the diamond that swings beside it, at SPRITE_OFFSCREEN when unused */
+    s32 markerX;              /* 8.8, the middle of its swing */
     s32 markerY;
     s16 value;
-    u8 effect; /* enum OldCartCounterEffect */
+    u8 effect;      /* enum OldCartCounterEffect */
     u8 effectTimer; /* frames left of it */
-    u8 shake; /* SCORE_EFFECT_SHAKE: 0 or 4, the digits move by it - 2 each frame */
-    u8 swingPhase; /* SCORE_EFFECT_SWING: gCosineTable index */
+    u8 shake;       /* SCORE_EFFECT_SHAKE: 0 or 4, the digits move by it - 2 each frame */
+    u8 swingPhase;  /* SCORE_EFFECT_SWING: gCosineTable index */
 };
 
 /* The banner at the end of a level: two words of nine letters that turn into view one after the other */
@@ -30,16 +30,16 @@ struct OldCartEndBanner
     u16 timer; /* frames left, from 1000 */
     u8 filler02[2];
     struct Sprite *parts[9]; /* left to right */
-    u16 shown[9]; /* it has turned */
-    u16 delay[9]; /* frames before it starts to turn */
-    u16 phase[9]; /* of its turn: gCosineTable index, +4 a frame */
+    u16 shown[9];            /* it has turned */
+    u16 delay[9];            /* frames before it starts to turn */
+    u16 phase[9];            /* of its turn: gCosineTable index, +4 a frame */
 };
 
 struct OldCartLine
 {
     u16 scrollX; /* BG2HOFS */
     u16 scrollY; /* BG2VOFS */
-    u16 blend; /* BLDALPHA: EVA | EVB << 8 */
+    u16 blend;   /* BLDALPHA: EVA | EVB << 8 */
     u16 unused;
 };
 
@@ -50,6 +50,7 @@ struct OldCartLight
     struct OldCartLine lines[0xA0];
     struct Vec2 scroll; /* minus the centre */
     struct Vec2 offset; /* the centre, seen from Mario; the D-pad moves it */
+
     s16 wobbleX; /* added to the offset each frame of the wobble */
     u8 filler512[2];
     s16 wobbleY;
@@ -66,7 +67,7 @@ struct OldCartLight
     u8 filler52E[2];
 
     s32 radius; /* pixels */
-    s32 scale; /* 16.16 */
+    s32 scale;  /* 16.16 */
     s32 targetScale;
     s32 scaleStep;
     s32 unused2;
@@ -81,8 +82,9 @@ struct OldCartTitle
     u16 delay[5];
     s16 shown[5];
     s16 phase[5];
+
     s16 state; /* enum OldCartTitleState */
-    s32 x; /* of the leftmost part, 8.8 */
+    s32 x;     /* of the leftmost part, 8.8 */
     s32 y;
     s32 speed; /* 8.8 px a frame */
     s32 speedY;
@@ -95,10 +97,11 @@ struct OldCartGame
 {
     struct Task task;
     struct TileRing tileBufs[3]; /* BG1 (Mario's ground), BG3 (Luigi's ground), BG0 */
-    s32 bg1OffsetX; /* added to the camera's scroll */
+    s32 bg1OffsetX;              /* added to the camera's scroll */
     s32 bg1OffsetY;
     s32 bg3OffsetX; /* BG0 scrolls at a quarter of it */
     s32 bg3OffsetY;
+
     struct CartObj *objects[256];
     struct CartObj *mario; /* the first two objects again */
     struct CartObj *luigi;
@@ -114,16 +117,19 @@ struct OldCartGame
     struct OldCartCounter *counter;
     struct OldCartLight *light;
     u16 unused4;
-    s16 waterLine; /* scanline; 0: no water */
+
+    s16 waterLine;          /* scanline; 0: no water */
     u16 waterPalette[0x40]; /* used below the water line: the level's palette at half brightness */
-    u16 waveOffsets[0xA0]; /* added to BG1's horizontal scroll, per scanline */
-    u16 wavePhase; /* +2 each frame */
+    u16 waveOffsets[0xA0];  /* added to BG1's horizontal scroll, per scanline */
+    u16 wavePhase;          /* +2 each frame */
     u8 filler1E86[2];
+
     struct OldCartTitle *title;
     struct OldCartEndBanner *endBanner;
     struct DialogWindow *window;
     struct CartStep *step; /* the step running now */
-    u16 heroSpeed; /* the level's walkSpeed */
+
+    u16 heroSpeed;     /* the level's walkSpeed */
     u16 heroSlowSpeed; /* the same less 100 */
     u16 startGravity;
     u16 jumpSpeed; /* upward speed a jump starts with */
@@ -141,7 +147,7 @@ extern struct OldCartGame *gOldCartGame;
 struct OldCartLines
 {
     s16 waterLine; /* first line of the water, with the waves */
-    s16 barLines; /* height of the black bars at the top and bottom of the screen, scanlines */
+    s16 barLines;  /* height of the black bars at the top and bottom of the screen, scanlines */
     struct OldCartLine lines[0xA0]; /* per scanline: BG2HOFS, BG2VOFS, BLDALPHA */
 };
 
@@ -159,7 +165,7 @@ enum OldCartCounterEffect
 enum BannerResult
 {
     BANNER_BUSY = 0,
-    BANNER_GONE = 2, /* it has left the screen and its parts are released */
+    BANNER_GONE = 2,    /* it has left the screen and its parts are released */
     BANNER_LEAVING = 3, /* the wait is over, it starts to slide out (returned once) */
 };
 

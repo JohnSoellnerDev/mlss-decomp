@@ -29,6 +29,7 @@ void mb_main_step(void)
     mb_fill_oam_shadow();
     gMb.oamCount = 0;
     gMb.oamTail = 111;
+
     if (gMb.pause)
     {
         mb_pause_menu(keys);
@@ -40,6 +41,7 @@ void mb_main_step(void)
                 if (gMb.game->playerMax)
                     gMb.game->playersOver = 0;
             }
+
             gMb.pause = PAUSE_OFF;
             gMb.game->frozen = false;
             gMb.game->redrawPanel = true;
@@ -47,8 +49,10 @@ void mb_main_step(void)
             m4a_song_start(SONG_PAUSE);
             m4a_mplay_volume_control(&gMPlayMusic, MUSIC_TRACKS, MUSIC_VOLUME_FULL);
         }
+
         return;
     }
+
     if (gMb.stage == STAGE_GAME && gMb.phase == CLASSIC_PLAY && (keys & START_BUTTON))
     {
         gMb.pause = PAUSE_CONTINUE;
@@ -58,7 +62,9 @@ void mb_main_step(void)
         m4a_song_start(SONG_PAUSE);
         m4a_mplay_volume_control(&gMPlayMusic, MUSIC_TRACKS, MUSIC_VOLUME_LOW);
     }
+
     gStageHandlerTable[gMb.stage]();
+
     if (gMb.stage == STAGE_GAME && gMb.mainPhase == MAIN_PHASE_RUN)
     {
         mb_anim_coins();
@@ -67,8 +73,8 @@ void mb_main_step(void)
     }
 }
 
-/* L + R + Select puts the console to sleep once they are released, and so do 60 seconds without a key; both have to
- * be switched on in the options of the game. */
+/* L + R + Select puts the console to sleep once they are released, and so do 60 seconds without a key; both
+ * have to be switched on in the options of the game. */
 void mb_sleep_control(void)
 {
     if (gMb.sleepLocked)
@@ -76,19 +82,23 @@ void mb_sleep_control(void)
         gMb.sleepState = SLEEP_NONE;
         return;
     }
+
     if (gMb.sleepState < 0)
     {
         gMb.sleepState++;
         return;
     }
+
     if (gMb.sleepState == SLEEP_WOKEN)
     {
         if (gMb.heldKeys & KEYS_ALL)
             return;
+
         gMb.pressedKeys &= ~(SELECT_BUTTON | START_BUTTON);
         gMb.heldKeys &= ~(SELECT_BUTTON | START_BUTTON);
         gMb.sleepState = SLEEP_NONE;
     }
+
     if (gMb.sleepState == SLEEP_NOW)
     {
         vu16 ie = REG_IE;
@@ -99,20 +109,24 @@ void mb_sleep_control(void)
         sound_bias_off();
         SystemCall(3); /* Stop */
         sound_bias_on();
+
         gMb.heldKeys = 0;
         gMb.pressedKeys = 0;
         REG_IE = ie;
         REG_KEYCNT = 0;
         REG_DISPCNT = gMb.dispcnt;
+
         gMb.sleepState = SLEEP_WOKEN;
         gMb.idleFrames = 0;
     }
+
     if (gMb.sleepState == SLEEP_KEYS_DOWN)
     {
         if (gMb.heldKeys & KEYS_ALL)
             return;
         gMb.sleepState = SLEEP_NOW;
     }
+
     if ((RESET_SLEEP_OPTIONS & SLEEP_OPTION_KEYS) && gMb.sleepState == SLEEP_NONE)
     {
         if ((gMb.heldKeys & KEYS_ALL) == (L_BUTTON | R_BUTTON | SELECT_BUTTON))
@@ -120,8 +134,10 @@ void mb_sleep_control(void)
             gMb.sleepState = SLEEP_KEYS_DOWN;
             return;
         }
+
         gMb.sleepState = SLEEP_NONE;
     }
+
     if (RESET_SLEEP_OPTIONS & SLEEP_OPTION_IDLE)
     {
         if (gMb.heldKeys & KEYS_ALL)
@@ -146,6 +162,7 @@ void mb_agb_main(void)
     INTR_VECTOR = gMb.irqHandlerCode;
     REG_WAITCNT = WAITCNT_PREFETCH | WAITCNT_ROM_3_1;
     m4a_sound_init();
+
     gMb.ie = IRQ_VBLANK | IRQ_SERIAL | IRQ_GAMEPAK;
     gMb.dispstat = DISPSTAT_VBLANK_IRQ;
     REG_DISPSTAT = DISPSTAT_VBLANK_IRQ;
@@ -155,38 +172,44 @@ void mb_agb_main(void)
     gMb.resetLocked = true;
     gMb.sleepLocked = true;
     REG_RCNT = 0;
+
     REG_SIOCNT = SIO_MULTI_MODE;
     REG_SIOCNT |= SIO_IRQ_ENABLE | SIO_115200_BPS;
     REG_SIOMLT_SEND = 0xFEFE;
     gMbLinkState = LINK_STATE_OFF;
     gMb.language = RESET_LANGUAGE;
     REG_IME = 1;
+
     while (1)
     {
         mb_update_keys();
         mb_shift_bit_row();
+
         if (!gMb.resetLocked &&
             (gMb.heldKeys & KEYS_ALL) == (A_BUTTON | B_BUTTON | SELECT_BUTTON | START_BUTTON))
         {
             mb_soft_reset();
             return;
         }
+
         mb_sleep_control();
         gMainPhaseTable[gMb.mainPhase]();
         gMb.vblankMissed = 0;
         gMb.vblankFlag &= ~1;
+
         while (1)
         {
             if (gMb.vblankFlag & 1)
                 break;
         }
+
         gMb.vblankFlag &= ~1;
     }
 }
 
 /* The bytes of WININ and WINOUT, one for each window */
-#define REG_WININ_WIN0 (*(vu8 *)REG_ADDR_WININ)
-#define REG_WININ_WIN1 (*(vu8 *)(REG_ADDR_WININ + 1))
+#define REG_WININ_WIN0     (*(vu8 *)REG_ADDR_WININ)
+#define REG_WININ_WIN1     (*(vu8 *)(REG_ADDR_WININ + 1))
 #define REG_WINOUT_OUTSIDE (*(vu8 *)REG_ADDR_WINOUT)
 
 #define FLUSH_PALETTES()                                                    \
@@ -231,6 +254,7 @@ void mb_io_flush_main(void)
 {
     if (gMb.vblankMissed)
         return;
+
     gMb.frameCounter++;
     CpuFastCopy(gMb.oam, (void *)OAM, sizeof(gMb.oam));
     FLUSH_PALETTES()
@@ -247,6 +271,7 @@ void mb_io_flush_alt(void)
 {
     if (gMb.vblankMissed)
         return;
+
     gMb.frameCounter++;
     DmaCopy32(3, gMb.oam, OAM, sizeof(gMb.oam));
     FLUSH_PALETTES()
@@ -266,10 +291,12 @@ void mb_vblank_handler(void)
         m4a_sound_vsync_off();
         gMb.soundPending = false;
     }
+
     gVblankCallbackTable[gMb.vblankCallback]();
     gMb.vblankMissed = 1;
     REG_IF = IRQ_VBLANK;
     gMb.vblankFlag = 1;
+
     if (!gMb.soundStopped)
         m4a_sound_main();
 }
@@ -335,9 +362,11 @@ void mb_setup_screen(void)
     CpuFill16(0xFC, BG_MAP(15), 0x2000);
     mb_reset_io_shadow();
     mb_fill_oam_shadow();
+
     CpuFill16(0x7FFF, gMb.bgPalette, sizeof(gMb.bgPalette));
     CpuFill16(0x7FFF, gMb.objPalette, sizeof(gMb.objPalette));
     gMb.palRequest = PAL_REQUEST_BG | PAL_REQUEST_OBJ;
+
     gMb.dispcnt = 0;
     gMb.frameCounter = 0;
     gMb.dispatchStep++;
@@ -356,6 +385,7 @@ void mb_fade_tick(void)
         gMb.topScore = RESET_TOP_SCORE;
         gMb.topLevel = RESET_TOP_LEVEL;
         RESET_FLAGS = (RESET_FLAGS & ~RESET_BOOT_MODE) | BOOT_RESTARTED;
+
         m4a_sound_vsync_off();
         gMb.resetLocked = false;
         gMb.sleepLocked = false;
@@ -378,6 +408,7 @@ u8 mb_shift_bit_row(void)
 
     old = bits[0] & 2;
     bit = old ^ (bits[1] & 2);
+
     carry = bit ? 0x80 : 0;
     for (i = 0; i < 19; i++)
     {
@@ -385,5 +416,6 @@ u8 mb_shift_bit_row(void)
         bits[i] = carry | (old >> 1);
         carry = (old & 1) ? 0x80 : 0;
     }
+
     return bit;
 }

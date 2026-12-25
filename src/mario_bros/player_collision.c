@@ -1,4 +1,5 @@
-/* What the players of Mario Bros. run into: the cells of the playing field, coins, the POW block and each other */
+/* What the players of Mario Bros. run into: the cells of the playing field, coins, the POW block and each
+ * other */
 
 #include "mario_bros/player_collision.h"
 #include "mario_bros/actor_slots.h"
@@ -14,6 +15,10 @@
 #include "mario_bros/pow_block.h"
 #include "mario_bros/field_setup.h"
 #include "mario_bros/song.h"
+
+/* ==========================================================================
+ * Letting go, coins and the POW block
+ * ========================================================================== */
 
 /* Throws what the player holds, or lets go of another player. */
 void mb_player_let_go(struct MbPlayer *player)
@@ -31,10 +36,12 @@ void mb_player_let_go(struct MbPlayer *player)
         actor->vx = vx;
         actor->state++;
     }
+
     player->throwTimer = 32;
     player->priority = 1;
     player->holds = HOLDS_NOTHING;
     player->held.player = NULL;
+
     if (gMb.game->playerMax == 0 && gMbGameKind == GAME_CLASSIC)
         m4a_song_start(SONG_THROW);
 }
@@ -57,6 +64,7 @@ u8 mb_player_take_coin(struct MbPlayer *player, s16 x, s16 y, u8 cell)
         if (cell == CELL_COIN + 2 || cell == CELL_COIN + 3 || cell == CELL_COIN + 6 || cell == CELL_COIN + 7)
             y -= 8;
         mb_cell_set_block(CELL_AIR, x, y);
+
         if (gMbGameKind == GAME_CLASSIC)
         {
             player->coins++;
@@ -74,10 +82,12 @@ u8 mb_player_take_coin(struct MbPlayer *player, s16 x, s16 y, u8 cell)
             player->coins++;
             mb_player_show_coins(player);
         }
+
         mb_coin_spawn_taken(x << 8, y << 8, player);
         m4a_song_start(SONG_TAKE_COIN);
         return true;
     }
+
     return false;
 }
 
@@ -96,21 +106,29 @@ u8 mb_player_lift_pow(struct MbPlayer *player, u8 cell, s16 x, s16 y)
         return cell;
     if (!(gMb.pressedKeys & B_BUTTON))
         return cell;
+
     index = mb_pow_lift(player, x, y, cell);
     if (index == NO_ACTOR_U16)
         return cell;
+
     player->state = PLAYER_LIFT_THING;
     player->frameTimer = 0;
     player->frame = 0;
     player->priority = 2;
     player->holds = HOLDS_ACTOR;
+
     if (gMb.game->playerMax == 0 && gMbGameKind == GAME_CLASSIC)
         m4a_song_start(SONG_LIFT_ALONE);
     else
         m4a_song_start(SONG_LIFT);
+
     player->held.actor = gMb.actors[index];
     return CELL_AIR;
 }
+
+/* ==========================================================================
+ * Floor, ceiling and walls
+ * ========================================================================== */
 
 /* The cell under his feet: he lands, falls or is thrown up by a floor that somebody hits from below. */
 void mb_player_check_floor(struct MbPlayer *player)
@@ -123,6 +141,7 @@ void mb_player_check_floor(struct MbPlayer *player)
     x += player->boxX;
     y += (player->boxY + player->boxH) << 8;
     cell = gMb.game->tileKindAt(x, y >> 8);
+
     if (mb_player_take_coin(player, x, y >> 8, cell) == true)
         return;
     if (player->airMode != AIR_NONE && player->vy < 0)
@@ -132,11 +151,13 @@ void mb_player_check_floor(struct MbPlayer *player)
         player->skids = false;
         return;
     }
+
     cell = mb_player_lift_pow(player, cell, x, y >> 8);
     if (CELL_IS_BUMP(cell))
     {
         player->vy = -JUMP_SPEED;
         player->airMode = mb_air_mode_without_floor(player->airMode);
+
         if (player->holds)
         {
             /* Also for a thing: then this clears two bits behind its record. */
@@ -147,10 +168,13 @@ void mb_player_check_floor(struct MbPlayer *player)
         {
             mb_player_squash(player);
         }
+
         return;
     }
+
     if (!CELL_IS_THIN(cell))
         player->passesUp = false;
+
     if (CELL_IS_BACKGROUND(cell))
     {
         player->airMode = mb_air_mode_without_floor(player->airMode);
@@ -174,12 +198,14 @@ void mb_player_check_floor(struct MbPlayer *player)
                 return;
             y -= 0x200;
         }
+
         if (cell >= CELL_POW_HIT_TWICE && cell <= CELL_POW_HIT_TWICE + 1)
         {
             if ((y & 0x700) < 0x400)
                 return;
             y -= 0x400;
         }
+
         if (CELL_IS_POW(cell) && player->skids)
         {
             s32 vx = player->vx;
@@ -190,11 +216,14 @@ void mb_player_check_floor(struct MbPlayer *player)
                 player->vx = vx;
             }
         }
+
         if (CELL_IS_ICE(cell))
             player->onIce = true;
+
         player->airMode = AIR_NONE;
         if (gMb.game->powShake == 0)
             player->vy = 0x10;
+
         player->bumped = false;
         floor = cell;
         tileKindAt = gMb.game->tileKindAt;
@@ -204,6 +233,7 @@ void mb_player_check_floor(struct MbPlayer *player)
             y -= 16;
             cell = tileKindAt(x, y >> 8);
         } while (cell == floor);
+
         player->helpless = false;
     }
 }
@@ -226,15 +256,19 @@ void mb_player_check_ceiling(struct MbPlayer *player)
         return;
     if (mb_player_take_coin(player, x, y, cell) == true)
         return;
+
     if (!player->holds)
     {
         if (gMbGameKind == GAME_BATTLE)
             mb_floor_bump(cell, player);
         else if (player->size != SIZE_OUT)
             mb_floor_bump(cell, player);
+
         mb_pow_hit(player, x, y, cell);
     }
+
     vy = player->vy;
+
     if (cell >= CELL_FLOOR && cell <= CELL_BUMP_RIGHT + 1)
     {
         player->headInside = true;
@@ -246,6 +280,7 @@ void mb_player_check_ceiling(struct MbPlayer *player)
     {
         vy = 0;
     }
+
     player->vy = vy;
 }
 
@@ -268,8 +303,10 @@ void mb_player_leave_ceiling(struct MbPlayer *player)
         player->headInside = false;
         return;
     }
+
     if (mb_player_take_coin(player, x, y, cell) == true)
         return;
+
     floor = cell;
     do
     {
@@ -279,8 +316,8 @@ void mb_player_leave_ceiling(struct MbPlayer *player)
     } while (cell == floor);
 }
 
-/* A wall at this point pushes him back by `push`. y is in pixels, so the tests for the upper half of the damaged POW
- * block, made for 24.8, never see a wall there. */
+/* A wall at this point pushes him back by `push`. y is in pixels, so the tests for the upper half of the
+ * damaged POW block, made for 24.8, never see a wall there. */
 void mb_player_check_wall_at(struct MbPlayer *player, s16 x, s16 y, s32 push)
 {
     u8 cell = gMb.game->tileKindAt(x, y);
@@ -321,6 +358,7 @@ void mb_player_check_walls(struct MbPlayer *player)
             x -= player->boxW;
             push = 0x100;
         }
+
         boxH = player->boxH;
         y = (player->y >> 8) + player->boxY - boxH / 2;
         mb_player_check_wall_at(player, x, y, push);
@@ -335,6 +373,7 @@ void mb_player_check_field(struct MbPlayer *player)
         mb_player_leave_ceiling(player);
     else
         mb_player_check_ceiling(player);
+
     mb_player_check_floor(player);
     if (player->wrapY == 0 && !player->headInside)
         mb_player_check_walls(player);
@@ -353,6 +392,7 @@ void mb_player_skid_step(struct MbPlayer *player)
         {
             m4a_song_start(SONG_SKID);
             frames = 0;
+
             if (player->cameraTurn == CAMERA_STAYS)
             {
                 s32 x = player->x - 0x600;
@@ -367,8 +407,13 @@ void mb_player_skid_step(struct MbPlayer *player)
     {
         frames = 0;
     }
+
     player->skidFrames = frames;
 }
+
+/* ==========================================================================
+ * Players against each other
+ * ========================================================================== */
 
 /* How far a touch box reaches into another one from above, -1 if it does not. Only its lower half counts. */
 s32 mb_overlap_from_above(s32 dx, s32 dy, s32 reachX, s32 reachY)
@@ -380,6 +425,7 @@ s32 mb_overlap_from_above(s32 dx, s32 dy, s32 reachX, s32 reachY)
         if (dx <= reachX)
             return reachY - dy;
     }
+
     return -1;
 }
 
@@ -393,6 +439,7 @@ s32 mb_overlap_from_side(s32 dx, s32 dy, s32 reachX, s32 reachY)
         if (dy <= reachY)
             return reachX - dx;
     }
+
     return 0;
 }
 
@@ -401,6 +448,7 @@ s32 mb_push_speed(s32 speed, u8 size, u8 otherSize)
 {
     if (size > SIZE_SMALL)
         return speed;
+
     if (otherSize > SIZE_SMALL)
     {
         speed *= 0x160;
@@ -410,6 +458,7 @@ s32 mb_push_speed(s32 speed, u8 size, u8 otherSize)
         if (speed < -0x2C0)
             speed = -0x2C0;
     }
+
     return speed;
 }
 
@@ -418,11 +467,13 @@ u8 mb_player_push(struct MbPlayer *player, s32 speed, u8 otherSize)
 {
     if (player->pushes || player->helpless)
         return false;
+
     if (player->state == PLAYER_ON_PLATFORM)
     {
         player->frameTimer = 64;
         player->frame = 3;
     }
+
     if (player->squashTimer)
     {
         player->vy = -0x380;
@@ -431,6 +482,7 @@ u8 mb_player_push(struct MbPlayer *player, s32 speed, u8 otherSize)
     else if (player->vx == 0)
     {
         player->skids = true;
+
         if (speed >= 0)
         {
             player->facesRight = true;
@@ -442,12 +494,14 @@ u8 mb_player_push(struct MbPlayer *player, s32 speed, u8 otherSize)
             player->goesRight = false;
         }
     }
+
     if (player->vx == 0)
     {
         speed = -speed;
         speed = mb_push_speed(speed, player->size, otherSize);
         player->vx = speed;
     }
+
     return true;
 }
 
@@ -456,11 +510,13 @@ void mb_player_lift_player(struct MbPlayer *player, struct MbPlayer *other)
 {
     if (player->throwTimer || player->holds)
         return;
+
     if (other->holds)
     {
         player->airMode = AIR_JUMP;
         player->vy = -0x100;
         player->charged = false;
+
         mb_burst_spawn(player->x + (player->boxX << 8), player->y + (player->boxY << 8),
                        other->x + (other->boxX << 8), other->y + (other->boxY << 8));
         m4a_song_start(SONG_STEP_ON);
@@ -472,33 +528,40 @@ void mb_player_lift_player(struct MbPlayer *player, struct MbPlayer *other)
         player->frame = 0;
         player->priority = 2;
         player->holds = HOLDS_PLAYER;
+
         if (gMb.game->playerMax == 0 && gMbGameKind == GAME_CLASSIC)
             m4a_song_start(SONG_LIFT_ALONE);
         else
             m4a_song_start(SONG_LIFT);
+
         if (player->held.player)
             player->held.player->holds = HOLDS_NOTHING;
+
         player->held.player = other;
         other->state = PLAYER_CARRIED;
         mb_player_set_posture(other, POSTURE_STAND);
         other->holds = HOLDS_PLAYER;
         other->held.player = player;
+
         other->squashTimer = 0;
         other->look = LOOK_AHEAD;
         other->charged = false;
         other->chargeTimer = 0;
         other->flashFrame = 0;
+
         mb_player_load_palette(other->id);
     }
 }
 
-/* One of two players was thrown and hits the other: that one is squashed, and he jumps off him if he was above. */
+/* One of two players was thrown and hits the other: that one is squashed, and he jumps off him if he was
+ * above. */
 void mb_players_squash_by_throw(struct MbPlayer *player, struct MbPlayer *other, s32 y, s32 otherY)
 {
     if (other->helpless)
     {
         if (player->throwTimer)
             return;
+
         if (y <= otherY)
         {
             mb_player_squash(player);
@@ -513,6 +576,7 @@ void mb_players_squash_by_throw(struct MbPlayer *player, struct MbPlayer *other,
             other->charged = false;
         }
     }
+
     if (player->helpless && !other->throwTimer)
     {
         if (y <= otherY)
@@ -531,8 +595,8 @@ void mb_players_squash_by_throw(struct MbPlayer *player, struct MbPlayer *other,
     }
 }
 
-/* They overlap from the side by the part of distance: x goes back and both run away from each other, at least with the
- * speed away. op and cmp: += and > to the right, -= and < to the left */
+/* They overlap from the side by the part of distance: x goes back and both run away from each other, at least
+ * with the speed away. op and cmp: += and > to the right, -= and < to the left */
 #define PLAYERS_PUSH_APART(distance, op, cmp, away)                                   \
     {                                                                                 \
         depth = mb_overlap_from_side(distance, middleY - otherY, reachX, reachY - 4); \
@@ -545,29 +609,34 @@ void mb_players_squash_by_throw(struct MbPlayer *player, struct MbPlayer *other,
                     mb_player_hit(player);                                            \
                     return;                                                           \
                 }                                                                     \
+                                                                                      \
                 mb_player_hit(other);                                                 \
             }                                                                         \
             else                                                                      \
             {                                                                         \
                 x op depth;                                                           \
+                                                                                      \
                 if (vx cmp - (away))                                                  \
                     vx = (away);                                                      \
                 else                                                                  \
                     vx = -vx;                                                         \
+                                                                                      \
                 vx = mb_push_speed(vx, size, other->size);                            \
                 if (mb_player_push(other, vx, size) == true)                          \
                     mb_burst_spawn(middleX, middleY, otherX, otherY);                 \
+                                                                                      \
                 m4a_song_start(SONG_RUN_INTO);                                        \
                 if (other->pushes)                                                    \
                     player->pushesBack = true;                                        \
+                                                                                      \
                 player->skids = false;                                                \
                 mb_players_squash_by_throw(player, other, middleY, otherY);           \
             }                                                                         \
         }                                                                             \
     }
 
-/* A player against another one: he lands on him, or both push each other away. The field is closed to a ring, so the
- * sides are also tested one width of the field further. */
+/* A player against another one: he lands on him, or both push each other away. The field is closed to a ring,
+ * so the sides are also tested one width of the field further. */
 void mb_players_touch(struct MbPlayer *player, struct MbPlayer *other)
 {
     u8 size = player->size;
@@ -593,6 +662,7 @@ void mb_players_touch(struct MbPlayer *player, struct MbPlayer *other)
                 mb_player_hit(player);
                 return;
             }
+
             mb_player_hit(other);
         }
         else
@@ -603,6 +673,7 @@ void mb_players_touch(struct MbPlayer *player, struct MbPlayer *other)
                 player->bumped = false;
                 player->vy = 0x10;
                 y -= depth;
+
                 if (!player->helpless && other->state <= PLAYER_CARRIED)
                 {
                     struct MbActor *standsOn = other->standsOn;
@@ -622,20 +693,24 @@ void mb_players_touch(struct MbPlayer *player, struct MbPlayer *other)
                         player->airMode = AIR_JUMP;
                         player->vy = -0x100;
                         player->charged = false;
+
                         if (middleX - otherX < 0)
                             vx -= 0x20;
                         else
                             vx += 0x20;
+
                         mb_burst_spawn(middleX, middleY, otherX, otherY);
                         m4a_song_start(SONG_STEP_ON);
                     }
                 }
             }
+
             mb_players_squash_by_throw(player, other, middleY, otherY);
         }
     }
 
     middleY = y + (player->boxY << 8);
+
     if (other->helpless)
     {
         depth = mb_overlap_from_above(middleX - otherX, middleY - otherY, reachX, reachY);
@@ -648,6 +723,7 @@ void mb_players_touch(struct MbPlayer *player, struct MbPlayer *other)
                     mb_player_hit(player);
                     return;
                 }
+
                 mb_player_hit(other);
             }
             else
@@ -695,6 +771,10 @@ void mb_player_check_players(struct MbPlayer *player)
     }
 }
 
+/* ==========================================================================
+ * The end of a round
+ * ========================================================================== */
+
 /* The end of a round of the battle: somebody has five coins or is the last one. */
 void mb_battle_end_round(void)
 {
@@ -710,13 +790,16 @@ void mb_battle_end_round(void)
             {
                 if (player->coins >= METER_COINS)
                     gMb.game->winners = gFigureMaskTable[i];
+
                 player->untouchable = true;
                 player->state = PLAYER_WINNER;
+
                 if (player->holds == HOLDS_ACTOR)
                 {
                     mb_actor_remove(player->held.actor);
                     player->holds = HOLDS_NOTHING;
                 }
+
                 if (player->airMode == AIR_HIGH_JUMP)
                 {
                     player->airMode = AIR_JUMP;
@@ -724,11 +807,13 @@ void mb_battle_end_round(void)
                 }
             }
         }
+
         gMb.game->frozen = true;
     }
 }
 
-/* Shows the coins of a player at the upper edge of the screen. With the fifth one he wins the round: returns true. */
+/* Shows the coins of a player at the upper edge of the screen. With the fifth one he wins the round: returns
+ * true. */
 u8 mb_player_show_coins(struct MbPlayer *player)
 {
     u8 coins = player->coins;
@@ -740,6 +825,7 @@ u8 mb_player_show_coins(struct MbPlayer *player)
         player->coins = METER_COINS;
         coins = METER_COINS;
     }
+
     if (gMbGameKind != GAME_CLASSIC)
     {
         for (i = 1; i <= METER_COINS; i++)
@@ -748,8 +834,10 @@ u8 mb_player_show_coins(struct MbPlayer *player)
                 *map = METER_TILE_COIN;
             else
                 *map = METER_TILE_EMPTY;
+
             map++;
         }
+
         if (coins >= METER_COINS)
         {
             player->holds = HOLDS_NOTHING;
@@ -762,5 +850,6 @@ u8 mb_player_show_coins(struct MbPlayer *player)
             return true;
         }
     }
+
     return false;
 }

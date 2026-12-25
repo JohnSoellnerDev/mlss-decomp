@@ -2,6 +2,7 @@
  * on, single sprites; and how the pause menu is opened. */
 
 #include <string.h>
+
 #include "global.h"
 #include "gba/oam.h"
 #include "math/fixed.h"
@@ -20,17 +21,19 @@
 /* One OAM entry, as draw_number_attrs writes it */
 struct OamAttrs
 {
-    u32 y : 8;
+    u32 y          : 8;
     u32 affineMode : 2;
-    u32 objMode : 2;
-    u32 mosaic : 1;
-    u32 bpp : 1;
-    u32 shape : 2;
-    u32 x : 9;
+    u32 objMode    : 2;
+    u32 mosaic     : 1;
+    u32 bpp        : 1;
+    u32 shape      : 2;
+
+    u32 x         : 9;
     u32 matrixNum : 5;
-    u32 size : 2;
-    u16 tileNum : 10;
-    u16 priority : 2;
+    u32 size      : 2;
+
+    u16 tileNum    : 10;
+    u16 priority   : 2;
     u16 paletteNum : 4;
     u16 affineParam;
 };
@@ -56,6 +59,7 @@ static inline u16 *draw_sprite_inline(u16 *oam, s16 x, s16 y, u8 mode, u8 shape,
     memcpy(heights, gSpriteHeights, sizeof(heights));
     if (y < 0 && y < heights[shape][size])
         return oam;
+
     attrY = y & 0xFF;
     attrX = OAM_X(x);
     flip = flipV << 4 | flipH << 3;
@@ -89,6 +93,7 @@ u16 *draw_number_sprites(u8 flags, u32 value, u16 *oam, u16 x, u16 y, u16 width,
         step = 8;
     else
         step = spacing;
+
     for (i = 0; i < count; i++)
     {
         s32 place = 1;
@@ -110,22 +115,31 @@ u16 *draw_number_sprites(u8 flags, u32 value, u16 *oam, u16 x, u16 y, u16 width,
                 break;
             }
         }
+
         for (j = 0; j < count - i - 1; j++)
             place *= 10;
+
         tile = bases.tile[flags & NUMBER_FONT_MASK] + DIV(value, place) * 2 + 32;
         value -= DIV(value, place) * place;
+
         if (palette != -1)
+        {
             pal = palette;
+        }
         else if (flags & NUMBER_PALETTE_4)
+        {
             pal = 4;
+        }
         else
         {
             u8 font2 = flags & NUMBER_FONT_2;
 
             pal = font2 != 0;
         }
+
         oam = oam_write_attrs_inline(oam, y, 0, 0, 0, 0, OAM_SHAPE_TALL, px, 0, 0, tile, 1, pal);
     }
+
     return oam;
 }
 
@@ -148,6 +162,7 @@ u8 draw_number_attrs(u8 flags, s32 value, struct OamAttrs *oam, u16 x, u16 y, u1
         oam->bpp = 0;
         oam->shape = OAM_SHAPE_TALL;
         oam->x = x + i * digitWidth;
+
         if (width != digits)
         {
             switch (flags & (NUMBER_CENTERED | NUMBER_RIGHT))
@@ -160,21 +175,28 @@ u8 draw_number_attrs(u8 flags, s32 value, struct OamAttrs *oam, u16 x, u16 y, u1
                 break;
             }
         }
+
         oam->size = 0;
+
         for (j = 0; j < digits - i - 1; j++)
             placeValue *= 10;
+
         if (flags & NUMBER_FONT_1)
             oam->tileNum = DIV(value, placeValue) * 2 + 53;
         else
             oam->tileNum = DIV(value, placeValue) * 2 + 33;
+
         value -= DIV(value, placeValue) * placeValue;
         oam->priority = 1;
+
         if (flags & NUMBER_PALETTE_4)
             oam->paletteNum = 4;
         else
             oam->paletteNum = 0;
+
         oam++;
     }
+
     return digits;
 }
 
@@ -182,22 +204,29 @@ u8 draw_number_attrs(u8 flags, s32 value, struct OamAttrs *oam, u16 x, u16 y, u1
 u16 *draw_coins_and_time(u16 *oam, u8 hours, u8 minutes, u16 value)
 {
     oam = draw_number_sprites(NUMBER_RIGHT, value, oam, 136, 40, 4, -1, 7);
+
     if (hours > 99)
+    {
         oam = draw_number_sprites(NUMBER_FONT_2, 99, oam, 186, 40, 1, -1, -1);
+    }
     else
     {
         if (hours < 10)
             oam = draw_number_sprites(NUMBER_FONT_2, 0, oam, 186, 40, 1, -1, -1);
         oam = draw_number_sprites(NUMBER_RIGHT | NUMBER_FONT_2, hours, oam, 186, 40, 2, -1, 6);
     }
+
     if (minutes > 59)
+    {
         oam = draw_number_sprites(NUMBER_FONT_2, 59, oam, 200, 40, 1, -1, -1);
+    }
     else
     {
         if (minutes < 10)
             oam = draw_number_sprites(NUMBER_FONT_2, 0, oam, 200, 40, 1, -1, -1);
         oam = draw_number_sprites(NUMBER_RIGHT | NUMBER_FONT_2, minutes, oam, 200, 40, 2, -1, 6);
     }
+
     oam = draw_sprite_inline(oam, 197, 40, 0, OAM_SHAPE_TALL, 0, TILE_COLON, 2, 1, 0, 0);
     oam = draw_sprite_inline(oam, 124, 32, 0, OAM_SHAPE_WIDE, 3, 172, 2, 1, 0, 0);
     oam = draw_sprite_inline(oam, 188, 32, 0, OAM_SHAPE_SQUARE, 2, 204, 2, 1, 0, 0);
@@ -234,9 +263,11 @@ u16 *draw_file_levels(u16 *oam, u8 first, u8 second, u8 onlyFirst)
     {
         if (i != 0 && onlyFirst)
             break;
+
         oam = draw_sprite_inline(oam, 160 - i * 40, 96, 0, OAM_SHAPE_WIDE, 1, 152, 0, 0, 0, 0);
         oam = draw_number_sprites(NUMBER_RIGHT, values[i], oam, 185 - i * 40, 89, 2, -1, -1);
     }
+
     return oam;
 }
 
@@ -260,6 +291,7 @@ u16 *draw_raised_stat(u16 *oam, u8 bro, u8 stat)
         oam = draw_number_sprites(NUMBER_CENTERED, gParty->bros[bro].pow, oam, x + 72, 100, 3, -1, -1);
         break;
     }
+
     oam = draw_sprite_inline(oam, x + 64, 100, 0, OAM_SHAPE_TALL, 0, TILE_RISES, 2, 2, 0, 0);
     return oam;
 }
@@ -272,6 +304,7 @@ u16 *draw_raised_stat(u16 *oam, u8 bro, u8 stat)
         (value) = (base) + (gear).amount2;      \
     else                                        \
         (value) = (base);                       \
+                                                \
     if ((value) > STAT_MAX)                     \
     (value) = STAT_MAX
 
@@ -279,6 +312,7 @@ u16 *draw_raised_stat(u16 *oam, u8 bro, u8 stat)
 #define DRAW_NEW_STAT(oam, x, value, current)                                                     \
     {                                                                                             \
         oam = draw_number_sprites(NUMBER_CENTERED, value, oam, (x) + 8, 100, 3, -1, -1);          \
+                                                                                                  \
         if ((current) < (value))                                                                  \
             oam = draw_sprite_inline(oam, x, 100, 0, OAM_SHAPE_TALL, 0, TILE_RISES, 2, 2, 0, 0);  \
         else if ((current) > (value))                                                             \
@@ -334,6 +368,7 @@ u16 *draw_badge_stats(u16 *oam, u8 bro, u8 prevGear, u8 gear, u8 forceDraw)
         oam = draw_gear_effects(oam, GEAR_STAT_NONE, gBadgeTable[gear].stat2);
     else
         oam = draw_gear_effects(oam, gBadgeTable[prevGear].stat2, gBadgeTable[gear].stat2);
+
     return oam;
 }
 
@@ -344,13 +379,20 @@ u16 *draw_gear_effects(u16 *oam, u8 oldEffect, u8 newEffect)
     {
         if (oldEffect != newEffect && oldEffect != GEAR_STAT_NONE)
             oam = draw_sprite_inline(oam, 32, 120, 0, OAM_SHAPE_SQUARE, 1, 328, 0, 0, 0, 0);
+
         if (gGearEffectTexts[oldEffect].icon != 0)
+        {
             oam = draw_sprite_inline(oam, 8, 116, 0, OAM_SHAPE_WIDE, 2,
                                      gGearEffectTexts[oldEffect].icon * 8 - 608, 2, 2, 0, 0);
+        }
     }
+
     if (newEffect < GEAR_STAT_MAX_HP && oldEffect != newEffect && gGearEffectTexts[newEffect].icon != 0)
+    {
         oam = draw_sprite_inline(oam, 112, 116, 0, OAM_SHAPE_WIDE, 2,
                                  gGearEffectTexts[newEffect].icon * 8 - 608, 2, 2, 0, 0);
+    }
+
     return oam;
 }
 
@@ -374,6 +416,7 @@ u16 *draw_sprite(u16 *oam, s16 x, s16 y, u8 mode, u8 shape, u8 size, u16 tile, u
     memcpy(heights, gSpriteHeights, sizeof(heights));
     if (y < 0 && y < heights[shape][size])
         return oam;
+
     attrY = y & 0xFF;
     attrX = OAM_X(x);
     flip = flipV << 4 | flipH << 3;

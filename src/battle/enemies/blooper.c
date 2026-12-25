@@ -45,6 +45,7 @@ void blooper_dive_stroke_1(struct Actor *obj)
         PLAY(obj, BLOOPER_STROKES);
         obj->sprite->animSpeed = ANIM_SPEED(1);
         effect_spawn_at(EFFECT_BLOOPER_STROKE, BASE_PX(obj), obj);
+
         obj->state = blooper_dive_sink_1;
     }
 }
@@ -62,9 +63,11 @@ void blooper_dive_stroke_2(struct Actor *obj)
         MOVE_TO(obj, target->part->homeX + (PIXELS(obj->work.place.x) - target->part->homeX) / 3,
                 target->part->homeY + (PIXELS(obj->work.place.y) - target->part->homeY) / 3,
                 PIXELS(obj->work.place.z + 48), FIXED(3.5));
+
         PLAY(obj, BLOOPER_STROKES);
         obj->sprite->animSpeed = ANIM_SPEED(1);
         effect_spawn_at(EFFECT_BLOOPER_STROKE, BASE_PX(obj), obj);
+
         obj->state = blooper_dive_sink_2;
     }
 }
@@ -81,6 +84,7 @@ void blooper_dive_sink_2(struct Actor *obj)
         obj->touchFlags.skipHurt = 1;
         obj->timer = 0;
         obj->work.place.moved = 0;
+
         obj->state = blooper_dive_wind_up_3;
     }
 }
@@ -97,14 +101,17 @@ void blooper_dive_stroke_3(struct Actor *obj)
         target = obj->target;
         obj->targetX = target->part->homeX;
         obj->targetY = target->part->homeY;
+
         if (obj->work.place.moved == 0)
             obj->targetZ = PIXELS(obj->work.place.z + 48);
         else
             obj->targetZ = PIXELS(obj->work.place.z + 72);
+
         START_MOVE(obj, FIXED(3.5));
         PLAY(obj, BLOOPER_STROKES);
         obj->sprite->animSpeed = ANIM_SPEED(1);
         effect_spawn_at(EFFECT_BLOOPER_STROKE, BASE_PX(obj), obj);
+
         obj->state = blooper_dive_drop;
     }
 }
@@ -117,10 +124,12 @@ void blooper_dive_drop(struct Actor *obj)
         play_sound(SE_ENEMY_SWIM, -1);
         obj->targetX = obj->baseX;
         obj->targetY = obj->baseY;
+
         if (obj->timer == 0)
             obj->targetZ = obj->baseZ - PIXELS(80);
         else
             obj->targetZ = obj->baseZ - PIXELS(96);
+
         START_MOVE(obj, FIXED(2.5));
         PLAY(obj, BLOOPER_SINKS);
         obj->state = blooper_dive_return;
@@ -144,6 +153,7 @@ s32 blooper_dive_touch(struct Actor *obj, struct Actor *partner, s32 face)
     enemy_attack_hit(obj, partner, face);
     obj->motionLeft = 0;
     obj->state = blooper_dive_return;
+
     return 0;
 }
 
@@ -162,6 +172,7 @@ void blooper_dive_wind_up_3(struct Actor *obj)
     if ((u16)obj->timer < 0x4000 && obj->target->baseZ > 0)
         obj->work.place.moved = 1;
     obj->timer++;
+
     if (obj->motionLeft == 0)
     {
         PLAY(obj, BLOOPER_DRAWS_ARMS_IN);
@@ -188,6 +199,7 @@ s32 blooper_dive(struct Actor *obj)
     obj->work.place.y = TO_PIXELS(obj->baseY);
     obj->work.place.z = TO_PIXELS(obj->baseZ);
     obj->state = blooper_dive_start;
+
     return 1;
 }
 

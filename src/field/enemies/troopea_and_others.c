@@ -31,21 +31,25 @@ enum TroopeaAnim
 };
 
 #define PARATROOPEA_ANIM_FALL 4 /* one for each side */
-#define SHARPEA_ANIM_BALL 3
-#define LAKIPEA_ANIM_THROW 4 /* one for each side */
-#define PARABEANIE_ANIM_AIM 4 /* one for each side */
-#define TANOOMBA_ANIM_WHIRL 3
-#define BOB_OMB_ANIM_WALK 0
-#define BOB_OMB_ANIM_LIT 4
+#define SHARPEA_ANIM_BALL     3
+#define LAKIPEA_ANIM_THROW    4 /* one for each side */
+#define PARABEANIE_ANIM_AIM   4 /* one for each side */
+#define TANOOMBA_ANIM_WHIRL   3
+#define BOB_OMB_ANIM_WALK     0
+#define BOB_OMB_ANIM_LIT      4
 
 /* The bits of FieldObjAi that each of them uses in its own way */
-#define SHARPEA_RUSHES(ai) ((ai)->bit4) /* it has risen and is on its way to the bro */
-#define SHARPEA_IN_HOLE(ai) ((ai)->bit5) /* the Lakipea takes it back */
-#define PARABEANIE_DIVES(ai) ((ai)->bit4)
+#define SHARPEA_RUSHES(ai)       ((ai)->bit4) /* it has risen and is on its way to the bro */
+#define SHARPEA_IN_HOLE(ai)      ((ai)->bit5) /* the Lakipea takes it back */
+#define PARABEANIE_DIVES(ai)     ((ai)->bit4)
 #define TANOOMBA_DASHES_NEXT(ai) ((ai)->bit4) /* it whirls and dashes in turns */
-#define BOB_OMB_IS_LIT(ai) ((ai)->bit4)
+#define BOB_OMB_IS_LIT(ai)       ((ai)->bit4)
 
 struct Room;
+
+/* ==========================================================================
+ * The Troopea
+ * ========================================================================== */
 
 /* Starts a wandering move near the bro. */
 void troopea_start_wander(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
@@ -84,6 +88,7 @@ void troopea_wander(struct Room *room, struct FieldObj *enemy, struct EnemySteps
                 steps->now = troopea_notice;
                 return;
             }
+
             enemy_load_box(box, enemy, BOX_IN_PARAMS | BOX_U16, OFFSET_OF(struct GuardSensor, zone));
             if (obj_is_in_area(box, bro, BOX_ANY_HEIGHT, 0))
             {
@@ -91,12 +96,14 @@ void troopea_wander(struct Room *room, struct FieldObj *enemy, struct EnemySteps
                 return;
             }
         }
+
         ai->timer = params->lookInterval;
     }
     else
     {
         enemy->ai.timer--;
     }
+
     if (!enemy_move_step_2(enemy))
     {
         ENEMY_WAIT(ai, steps, RANDOM_OF(wander->wait, 4), troopea_start_wander);
@@ -146,6 +153,10 @@ void troopea_start_return(struct Room *room, struct FieldObj *enemy, struct Enem
     steps->now = troopea_return;
 }
 
+/* ==========================================================================
+ * The Paratroopea
+ * ========================================================================== */
+
 /* Behaviour 24: a Paratroopea or Scaratroopea. One with onGround starts sitting on the ground. */
 void paratroopea_start(struct Room *room, struct FieldObj *enemy)
 {
@@ -154,11 +165,13 @@ void paratroopea_start(struct Room *room, struct FieldObj *enemy)
 
     enemy->u.enemy.startsWithBody = 1;
     enemy_load_wander_raw(enemy);
+
     /* hover base: ground z plus the current height above it */
     enemy->pivotZ = OBJ_Z(enemy);
     enemy->arcPos = 0;
     enemy->arcStep = params->hover.bobSpeed;
     enemy->ai.timer = 0;
+
     if (sensor->onGround == 1)
     {
         enemy->ai.state = enemy_run;
@@ -198,10 +211,12 @@ void paratroopea_start_wander(struct Room *room, struct FieldObj *enemy, struct 
     struct FieldObj *bro;
 
     enemy->sprite->animSpeed = RANDOM_OF(wander->animSpeed, 4);
+
     enemy->state = OBJ_STATE_TURN_PLAY;
     enemy->sprite->flags.mode = ANIM_LOOP;
     enemy->state = OBJ_STATE_TURN_PLAY;
     obj_set_dir_anim(enemy, OBJ_ANIM_DIR(enemy), 0);
+
     bro = enemy_target_bro(room);
     speed = RANDOM_OF(wander->speed, 4);
     dist = RANDOM_OF(wander->length, 2);
@@ -224,12 +239,14 @@ void paratroopea_wander(struct Room *room, struct FieldObj *enemy, struct EnemyS
             steps->now = paratroopea_start_rise;
             return;
         }
+
         enemy->ai.timer = params->lookInterval;
     }
     else
     {
         enemy->ai.timer--;
     }
+
     if (enemy_move_step_4(enemy))
         return;
     ENEMY_WAIT(ai, steps, RANDOM_OF(wander->wait, 4), paratroopea_start_wander);
@@ -278,9 +295,13 @@ void paratroopea_start_rise(struct Room *room, struct FieldObj *enemy, struct En
             enemy->dir = DIR8_LEFT;
     }
     else if (dy >= 0)
+    {
         enemy->dir = DIR8_DOWN;
+    }
     else
+    {
         enemy->dir = DIR8_UP;
+    }
 
     enemy->state = OBJ_STATE_PLAY;
     obj_set_dir_anim(enemy, OBJ_ANIM_DIR(enemy), 0);
@@ -302,11 +323,13 @@ void paratroopea_start_strike(struct Room *room, struct FieldObj *enemy, struct 
 
     ai->homeZ = enemy->posZ;
     ai->homeZOffset = enemy->zOffset;
+
     if (OBJ_Z(enemy) <= OBJ_Z(bro))
     {
         steps->now = paratroopea_start_climb;
         return;
     }
+
     switch (DIV(enemy->dir, 2))
     {
     case DIR4_UP:
@@ -316,6 +339,7 @@ void paratroopea_start_strike(struct Room *room, struct FieldObj *enemy, struct 
             return;
         }
         break;
+
     case DIR4_RIGHT:
         if (enemy->posX >= bro->posX)
         {
@@ -323,6 +347,7 @@ void paratroopea_start_strike(struct Room *room, struct FieldObj *enemy, struct 
             return;
         }
         break;
+
     case DIR4_DOWN:
         if (enemy->posY >= bro->posY)
         {
@@ -330,6 +355,7 @@ void paratroopea_start_strike(struct Room *room, struct FieldObj *enemy, struct 
             return;
         }
         break;
+
     case DIR4_LEFT:
         if (enemy->posX <= bro->posX)
         {
@@ -338,6 +364,7 @@ void paratroopea_start_strike(struct Room *room, struct FieldObj *enemy, struct 
         }
         break;
     }
+
     speed = OF_MOOD(((const struct ParatroopeaParams *)ai->rec)->strikeSpeed, ai);
     {
         s32 targetX = bro->posX + bro->speedX * 16;
@@ -351,6 +378,7 @@ void paratroopea_start_strike(struct Room *room, struct FieldObj *enemy, struct 
         enemy->speedY /= 2;
         enemy_start_leap_z(enemy, OBJ_Z(bro), speed, 0, ai->homeZ + ai->homeZOffset);
         dx = targetX - enemy->posX;
+
         lengthX = axis_length(dx);
         dy = targetY - enemy->posY;
         if (lengthX > axis_length(dy))
@@ -361,10 +389,15 @@ void paratroopea_start_strike(struct Room *room, struct FieldObj *enemy, struct 
                 enemy->dir = DIR8_LEFT;
         }
         else if (dy >= 0)
+        {
             enemy->dir = DIR8_DOWN;
+        }
         else
+        {
             enemy->dir = DIR8_UP;
+        }
     }
+
     obj_set_dir_anim(enemy, obj_dir(enemy) >> 1, 0);
     enemy->sprite->animSpeed = OF_MOOD(params->strikeAnimSpeed, ai);
     steps->now = paratroopea_strike;
@@ -380,8 +413,8 @@ void paratroopea_start_strike(struct Room *room, struct FieldObj *enemy, struct 
 #define IS_ENDLESS_BLOCK(floor, underside, top) \
     ((((floor) != 0 && (underside) != 0) || ((floor) == 0 && (underside) == 0)) && (top) == ENDLESS_HEIGHT)
 
-/* The rooms where paratroopea_strike treats the walls in a way of its own: in the northeast and southeast of the
- * fields, the others in Joke's End */
+/* The rooms where paratroopea_strike treats the walls in a way of its own: in the northeast and southeast of
+ * the fields, the others in Joke's End */
 #define ROOM_NE_BEANBEAN 129
 #define ROOM_SE_BEANBEAN 131
 
@@ -397,6 +430,7 @@ void paratroopea_start_strike(struct Room *room, struct FieldObj *enemy, struct 
             if (enemy->posX <= PIXELS(10))          \
                 return;                             \
         }                                           \
+                                                    \
         if (tile->openTop)                          \
             break;                                  \
     }
@@ -455,13 +489,16 @@ void paratroopea_strike(struct Room *room, struct FieldObj *enemy, struct EnemyS
         steps->now = paratroopea_start_climb;
         return;
     }
+
     enemy->posX += enemy->speedX;
     enemy->posY += enemy->speedY;
+
     switch (obj_dir(enemy))
     {
     case DIR8_UP:
         if (!(OBJ_CALL(enemy, stopAtTiles) & OBJ_SIDE_UP))
             return;
+
         {
             s32 x = DIV(enemy->posX, ONE_CELL);
             s32 y = DIV(enemy->posY, ONE_CELL);
@@ -469,7 +506,9 @@ void paratroopea_strike(struct Room *room, struct FieldObj *enemy, struct EnemyS
             y--;
             tile = obj_tile_heights(enemy, x, y, &floor, &underside, &top);
         }
+
         RULES_OF_NE_BEANBEAN;
+
         if (room->room == ROOM_SE_BEANBEAN)
         {
             if (!paratroopea_can_land(room, enemy, floor, underside, top))
@@ -483,13 +522,16 @@ void paratroopea_strike(struct Room *room, struct FieldObj *enemy, struct EnemyS
             if (enemy->posX >= PIXELS(412) && OBJ_Z(enemy) <= CELLS(3))
                 break;
         }
+
         RULES_OF_JOKES_END;
         if (!IS_ENDLESS_BLOCK(floor, underside, top))
             break;
         return;
+
     case DIR8_RIGHT:
         if (!(OBJ_CALL(enemy, stopAtTiles) & OBJ_SIDE_RIGHT))
             return;
+
         {
             s32 x = DIV(enemy->posX, ONE_CELL);
             s32 y;
@@ -498,21 +540,27 @@ void paratroopea_strike(struct Room *room, struct FieldObj *enemy, struct EnemyS
             y = DIV(enemy->posY, ONE_CELL);
             tile = obj_tile_heights(enemy, x, y, &floor, &underside, &top);
         }
+
         if (room->room == 122 && enemy->posX >= PIXELS(708))
             return;
+
         RULES_OF_NE_BEANBEAN;
+
         if (room->room == ROOM_SE_BEANBEAN)
         {
             if (enemy->posX >= PIXELS(412) && OBJ_Z(enemy) <= CELLS(3))
                 break;
         }
+
         RULES_OF_JOKES_END;
         if (!IS_ENDLESS_BLOCK(floor, underside, top))
             break;
         return;
+
     case DIR8_DOWN:
         if (!(OBJ_CALL(enemy, stopAtTiles) & OBJ_SIDE_DOWN))
             return;
+
         {
             s32 x = DIV(enemy->posX, ONE_CELL);
             s32 y = DIV(enemy->posY, ONE_CELL);
@@ -520,7 +568,9 @@ void paratroopea_strike(struct Room *room, struct FieldObj *enemy, struct EnemyS
             y++;
             tile = obj_tile_heights(enemy, x, y, &floor, &underside, &top);
         }
+
         RULES_OF_NE_BEANBEAN;
+
         if (room->room == ROOM_SE_BEANBEAN)
         {
             if (!paratroopea_can_land(room, enemy, floor, underside, top))
@@ -530,9 +580,11 @@ void paratroopea_strike(struct Room *room, struct FieldObj *enemy, struct EnemyS
             if (enemy->posX >= PIXELS(412) && OBJ_Z(enemy) <= CELLS(3))
                 break;
         }
+
         RULES_OF_JOKES_END;
         if (IS_ENDLESS_BLOCK(floor, underside, top))
             return;
+
         {
             s32 x = DIV(enemy->posX, ONE_CELL);
             s32 y;
@@ -542,8 +594,10 @@ void paratroopea_strike(struct Room *room, struct FieldObj *enemy, struct EnemyS
             y++;
             obj_tile_heights(enemy, x, y, &floor, &underside, &top);
         }
+
         if (IS_FILLED_FROM(CELLS(14), floor, underside, top))
             return;
+
         {
             s32 x = DIV(enemy->posX, ONE_CELL);
             s32 y;
@@ -553,23 +607,29 @@ void paratroopea_strike(struct Room *room, struct FieldObj *enemy, struct EnemyS
             y++;
             obj_tile_heights(enemy, x, y, &floor, &underside, &top);
         }
+
         if (IS_FILLED_FROM(CELLS(14), floor, underside, top))
             return;
         break;
+
     case DIR8_LEFT:
         if (!(OBJ_CALL(enemy, stopAtTiles) & OBJ_SIDE_LEFT))
             return;
+
         {
             s32 x = DIV(enemy->posX, ONE_CELL);
 
             x--;
             tile = obj_tile_heights(enemy, x, DIV(enemy->posY, ONE_CELL), &floor, &underside, &top);
         }
+
         RULES_OF_NE_BEANBEAN;
+
         if (room->room == ROOM_SE_BEANBEAN)
         {
             if (!paratroopea_can_land(room, enemy, floor, underside, top))
                 return;
+
             if (IS_FILLED_FROM(CELLS(14), floor, underside, top))
             {
                 if (enemy->posX <= CELLS(5))
@@ -580,13 +640,16 @@ void paratroopea_strike(struct Room *room, struct FieldObj *enemy, struct EnemyS
                     break;
             }
         }
+
         RULES_OF_JOKES_END;
         if (!IS_ENDLESS_BLOCK(floor, underside, top))
             break;
         return;
+
     default:
         return;
     }
+
     steps->now = paratroopea_start_fall;
     steps->next = paratroopea_start_climb;
 }
@@ -619,6 +682,7 @@ void paratroopea_start_climb(struct Room *room, struct FieldObj *enemy, struct E
     obj_tile_heights(enemy, TO_CELL(enemy->posX), TO_CELL(enemy->posY), &floor, &underside, &top);
     if (top != NO_HEIGHT)
         floor = top;
+
     speed = RANDOM_OF(ENEMY_PARAMS(&enemy->ai, ParatroopeaParams)->climbSpeed, 4);
     enemy_start_move_xyz(enemy, enemy->posX, enemy->posY, floor + CELLS(3), speed, relative);
     enemy->state = OBJ_STATE_TURN_PLAY;
@@ -652,6 +716,7 @@ bool enemy_bro_in_sight(struct Room *room, struct FieldObj *enemy)
         return false;
 
     bro = room_entry(room, broIndex);
+
     if (ENEMY_SENSOR(&enemy->ai, ParatroopeaSensor)->hasZone)
     {
         enemy_load_box(box, enemy, BOX_IN_PARAMS | BOX_U16, 0);
@@ -674,9 +739,11 @@ bool paratroopea_can_land(struct Room *room, struct FieldObj *enemy, s32 floor, 
         if (IS_FILLED_FROM(0, floor, underside, top))
             return false;
         break;
+
     case DIR8_LEFT:
         if (IS_ENDLESS_WALL(floor, underside, top))
             return false;
+
     case DIR8_UP:
     case DIR8_DOWN:
         if (IS_FILLED_FROM(0, floor, underside, top))
@@ -685,6 +752,7 @@ bool paratroopea_can_land(struct Room *room, struct FieldObj *enemy, s32 floor, 
             return false;
         break;
     }
+
     return true;
 }
 
@@ -701,6 +769,10 @@ void paratroopea_take_off(struct Room *room, struct FieldObj *enemy, struct Enem
     steps->now = paratroopea_take_off_rise;
 }
 
+/* ==========================================================================
+ * The Sharpea
+ * ========================================================================== */
+
 /* Behaviour 20: a Sharpea that its Lakipea holds until it throws it. Without a Lakipea it is switched off. */
 void sharpea_held_start(struct Room *room, struct FieldObj *enemy)
 {
@@ -709,6 +781,7 @@ void sharpea_held_start(struct Room *room, struct FieldObj *enemy)
 
     enemy->u.enemy.startsWithBody = 0;
     sensor = enemy->ai.sensor;
+
     siblingOffset = sensor->sibling;
     if (!(&room->entries[enemy->index])[siblingOffset]->active)
     {
@@ -747,6 +820,7 @@ void sharpea_fly(struct Room *room, struct FieldObj *enemy, struct EnemySteps *s
     sensor = enemy->ai.sensor;
     nextX = enemy->posX + enemy->speedX;
     nextY = enemy->posY + enemy->speedY;
+
     if (enemy->moveTime != 0)
     {
         /* it does not cross into a barrier */
@@ -761,10 +835,12 @@ void sharpea_fly(struct Room *room, struct FieldObj *enemy, struct EnemySteps *s
             }
         }
     }
+
     /* the corner of its box that goes ahead */
     halfWidth = DIV(enemy->boxWidth, 2);
     cornerDx = enemy->speedX > 0 ? halfWidth : enemy->speedX < 0 ? -halfWidth : 0;
     cornerDy = enemy->speedY > 0 ? 0 : -enemy->boxDepth;
+
     cornerX = enemy->posX + enemy->speedX + cornerDx;
     cornerY = enemy->posY + enemy->speedY + cornerDy;
     vxBits = enemy->speedX;
@@ -774,6 +850,7 @@ void sharpea_fly(struct Room *room, struct FieldObj *enemy, struct EnemySteps *s
         enemy->speedX = 0;
         enemy->speedY = 0;
     }
+
     enemy_move_step_5(enemy);
     if (!enemy_leap_z_step(enemy))
     {
@@ -801,6 +878,7 @@ void sharpea_start_wander(struct Room *room, struct FieldObj *enemy, struct Enem
         SHARPEA_IN_HOLE(&enemy->ai) = 1;
         return;
     }
+
     enemy->state = OBJ_STATE_TURN_PLAY;
     bro = enemy_target_bro(room);
     speed = RANDOM_OF(wander->speed, 4);
@@ -841,7 +919,9 @@ void sharpea_wander(struct Room *room, struct FieldObj *enemy, struct EnemySteps
             }
         }
     }
+
     bro = enemy_target_bro(room);
+
     if (ai->timer == 0)
     {
         enemy_load_box_oriented(box, enemy, BOX_IN_PARAMS | BOX_U8, OFFSET_OF(struct SharpeaParams, sight));
@@ -852,15 +932,18 @@ void sharpea_wander(struct Room *room, struct FieldObj *enemy, struct EnemySteps
                 ENEMY_WAIT(ai, steps, RANDOM_OF(wander->wait, 4), sharpea_start_wander);
                 return;
             }
+
             steps->now = sharpea_start_rush;
             return;
         }
+
         ai->timer = params->lookInterval;
     }
     else
     {
         ai->timer--;
     }
+
     if (!enemy_move_step_2(enemy))
     {
         ENEMY_WAIT(ai, steps, RANDOM_OF(wander->wait, 4), sharpea_start_wander);
@@ -878,11 +961,13 @@ void sharpea_start_rush(struct Room *room, struct FieldObj *enemy, struct EnemyS
     SHARPEA_RUSHES(&enemy->ai) = 0;
     enemy->followsFloor = 0;
     enemy->hasShadow = 1;
+
     enemy->ai.index = RANDOM(4);
     mood = enemy->ai.index;
     params = enemy->ai.rec;
     speed = *(params->riseSpeed + mood);
     enemy_start_leap_z(enemy, OBJ_Z(enemy) + *(params->riseHeight + mood), speed, 0, 0);
+
     bro = enemy_target_bro(room);
     obj_set_dir_anim(enemy, vector_dir4(bro->posX - enemy->posX, bro->posY - enemy->posY), 7);
     enemy->state = OBJ_STATE_STILL;
@@ -904,9 +989,11 @@ void sharpea_rush(struct Room *room, struct FieldObj *enemy, struct EnemySteps *
     {
         if (enemy_leap_z_step(enemy))
             return;
+
         bro = enemy_target_bro(room);
         enemy->heading = vector_heading(bro->posX - enemy->posX, bro->posY - enemy->posY);
         enemy->state = OBJ_STATE_TURN_WALK;
+
         behindBarrier = sensor->hasBarriers;
         if (behindBarrier != 0)
         {
@@ -917,6 +1004,7 @@ void sharpea_rush(struct Room *room, struct FieldObj *enemy, struct EnemySteps *
                 ENEMY_WAIT(ai, steps, RANDOM_OF(wander->wait, 4), sharpea_start_wander);
                 return;
             }
+
             enemy->sprite->animSpeed = OF_MOOD(params->rushAnimSpeed, ai);
             speed = OF_MOOD(params->rushSpeed, ai);
             enemy_start_move(enemy, bro->posX, bro->posY, speed, (u8)behindBarrier);
@@ -936,6 +1024,10 @@ void sharpea_rush(struct Room *room, struct FieldObj *enemy, struct EnemySteps *
     }
 }
 
+/* ==========================================================================
+ * The Lakipea
+ * ========================================================================== */
+
 /* Behaviour 18: a Lakipea. It holds the first of its Sharpeas, the others are switched off. */
 void lakipea_start(struct Room *room, struct FieldObj *enemy)
 {
@@ -945,6 +1037,7 @@ void lakipea_start(struct Room *room, struct FieldObj *enemy)
     u8 i;
 
     enemy->u.enemy.startsWithBody = 1;
+
     for (i = 1; i < sensor->others + 1; i++)
     {
         struct FieldObj *sharpea = (&room->entries[enemy->index])[i];
@@ -953,14 +1046,17 @@ void lakipea_start(struct Room *room, struct FieldObj *enemy)
         obj_set_visible(sharpea, 0);
         obj_set_active(sharpea, 0);
     }
+
     ai->index = RANDOM(4);
     ai->waitTimer = OF_MOOD(params->wait, ai);
     enemy->moveStepX = enemy->moveSpeed = OF_MOOD(params->followSpeed, ai);
+
     enemy->pivotZ = OBJ_Z(enemy);
     enemy->arcPos = 0;
     enemy->arcStep = params->hover.bobSpeed;
     enemy->activeOffscreen = 1;
     enemy->airborne = 1;
+
     ai->state = lakipea_run;
     ai->steps.now = lakipea_wait_throw;
     ai->steps.extra = lakipea_follow_bro;
@@ -979,10 +1075,13 @@ void lakipea_run(struct Room *room, struct FieldObj *enemy)
 
     room_find_able_bro(room, &broIndex);
     ai->steps.extra(room, enemy, &ai->steps);
+
     ENEMY_BOB(enemy, params->hover);
     if (!TILE_QUERY_CONST(enemy->map, enemy->posX, enemy->posY, &floor, &underside, &top, false, true)
              ->openTop)
+    {
         ENEMY_KEEP_HEIGHT(enemy, params->hover);
+    }
 
     for (i = 1; i < ENEMY_SENSOR(&enemy->ai, LakipeaSensor)->others + 1; i++)
     {
@@ -995,6 +1094,7 @@ void lakipea_run(struct Room *room, struct FieldObj *enemy)
             sharpea->blinkMode = 0;
             obj_set_visible(sharpea, 0);
             obj_place(sharpea, enemy->posX, enemy->posY, OBJ_Z(enemy), 1, 0);
+
             sharpea->solidToBros = 0;
             sharpea->touchable = 0;
             sharpea->stoppedByBros = 0;
@@ -1010,12 +1110,14 @@ void lakipea_run(struct Room *room, struct FieldObj *enemy)
             obj_set_visible(sharpea, 0);
             obj_set_active(sharpea, 0);
             obj_place(sharpea, enemy->posX, enemy->posY, OBJ_Z(enemy), 1, 0);
+
             sharpea->solidToBros = 0;
             sharpea->touchable = 0;
             sharpea->stoppedByBros = 0;
             sharpea->u.enemy.behaves = 0;
         }
     }
+
     ai->steps.now(room, enemy, &ai->steps);
 }
 
@@ -1043,35 +1145,43 @@ static inline u8 facing_offset(struct FieldObj *enemy, s32 *dx, s32 *dy, s32 ste
         *dx = 0;
         *dy = -stepY;
         return 0;
+
     case DIR8_UP_RIGHT:
         *dx = stepX;
         *dy = -stepY;
         return 1;
+
     case DIR8_RIGHT:
         *dx = stepX;
         *dy = 0;
         return 2;
+
     case DIR8_DOWN_RIGHT:
         *dx = stepX;
         *dy = stepY;
         return 3;
+
     case DIR8_DOWN:
         *dx = 0;
         *dy = stepY;
         return 4;
+
     case DIR8_DOWN_LEFT:
         *dx = -stepX;
         *dy = stepY;
         return 5;
+
     case DIR8_LEFT:
         *dx = -stepX;
         *dy = 0;
         return 6;
+
     case DIR8_UP_LEFT:
         *dx = -stepX;
         *dy = -stepY;
         return 7;
     }
+
     return (u8)-1;
 }
 
@@ -1106,13 +1216,16 @@ void lakipea_throw_sharpea(struct Room *room, struct FieldObj *enemy, struct Ene
 
     if (enemy->sprite->animTime < 96)
         return;
+
     if (active_bro(room, &broIndex))
         bro = room_entry(room, broIndex);
     else
         bro = room_entry(room, room->playerSteers);
+
     enemy_load_box(box, enemy, BOX_IN_PARAMS | BOX_U8, OFFSET_OF(struct LakipeaParams, sendBox) + ai->index);
     if (obj_reaches(box, enemy, bro, BOX_ANY_HEIGHT, BOX_ANY_HEIGHT) == 0)
         return;
+
     for (i = 0; i < sensor->barrierCount; i++)
     {
         enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_U16, OFFSET_OF(struct LakipeaSensor, barriers[i]));
@@ -1121,6 +1234,7 @@ void lakipea_throw_sharpea(struct Room *room, struct FieldObj *enemy, struct Ene
         if (obj_is_in_area(box, enemy, BOX_ANY_HEIGHT, 0))
             return;
     }
+
     ai->timer = 0;
     limit = ((const struct LakipeaSensor *)enemy->ai.sensor)->others + 1;
     for (i = 1; i < limit; i++)
@@ -1140,39 +1254,48 @@ void lakipea_throw_sharpea(struct Room *room, struct FieldObj *enemy, struct Ene
             cellsX = 0;
             cellsY = -1;
             break;
+
         case DIR8_UP_RIGHT:
             cellsX = 1;
             cellsY = -1;
             break;
+
         case DIR8_RIGHT:
             cellsX = 1;
             cellsY = 0;
             break;
+
         case DIR8_DOWN_RIGHT:
             cellsX = 1;
             cellsY = 1;
             break;
+
         case DIR8_DOWN:
             cellsX = 0;
             cellsY = 1;
             break;
+
         case DIR8_DOWN_LEFT:
             cellsX = -1;
             cellsY = 1;
             break;
+
         case DIR8_LEFT:
             cellsX = -1;
             cellsY = 0;
             break;
+
         case DIR8_UP_LEFT:
             cellsX = -1;
             cellsY = -1;
             break;
+
         default:
             cellsX = 0;
             cellsY = 0;
             break;
         }
+
         if (bro->speedX != 0)
             dx *= 4;
         if (bro->speedY != 0)
@@ -1184,6 +1307,7 @@ void lakipea_throw_sharpea(struct Room *room, struct FieldObj *enemy, struct Ene
             return;
         if (tile->openTop)
             return;
+
         tile = obj_tile_heights(enemy, TO_CELL(bro->posX) + cellsX, TO_CELL(enemy->posY) + cellsY, &floor,
                                 &underside, &top);
         if (tile->openTop)
@@ -1198,6 +1322,7 @@ void lakipea_throw_sharpea(struct Room *room, struct FieldObj *enemy, struct Ene
             if (IN_BOX(box, x, y))
                 return;
         }
+
         x = bro->posX + DIV(dx, 2);
         y = bro->posY + DIV(dy, 2);
         for (barrier = 0; barrier < sensor->barrierCount; barrier++)
@@ -1215,12 +1340,14 @@ void lakipea_throw_sharpea(struct Room *room, struct FieldObj *enemy, struct Ene
         sharpea->followsFloor = 0;
         sharpea->activeOffscreen = 1;
         sharpea->airborne = 0;
+
         obj_place(sharpea, enemy->posX, enemy->posY + PIXELS(2), OBJ_Z(enemy) + CELLS(1), 1, 0);
         enemy_start_leap_z(sharpea, OBJ_Z(sharpea) + rise, 160, 0, 0);
         ai->timer = i;
         speed = PIXELS(3) / 2;
 
         enemy_start_move(sharpea, bro->posX + dx, bro->posY + dy, speed, MOVE_ABSOLUTE);
+
         sharpea->solidToBros = 1;
         sharpea->touchable = 1;
         sharpea->stoppedByBros = 1;
@@ -1231,6 +1358,7 @@ void lakipea_throw_sharpea(struct Room *room, struct FieldObj *enemy, struct Ene
         ENEMY_SHOW_ANIM(sharpea, SHARPEA_ANIM_BALL, 0);
         break;
     }
+
     if (ai->timer == 0)
         return;
 
@@ -1263,6 +1391,7 @@ void lakipea_move_thrown(struct Room *room, struct FieldObj *enemy)
             }
         }
     }
+
     enemy_move_step_5(sharpea);
     if (!enemy_leap_z_step(sharpea))
     {
@@ -1287,20 +1416,27 @@ void lakipea_follow_bro(struct Room *room, struct FieldObj *enemy, struct EnemyS
         bro = room_entry(room, index);
     else
         bro = room_entry(room, room->playerSteers);
+
     for (index = 0; index < sensor->barrierCount; index++)
     {
         enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_U16, OFFSET_OF(struct LakipeaSensor, barriers[index]));
         if (obj_is_in_area(box, bro, BOX_ANY_HEIGHT, 0))
             return;
     }
+
     if (steps->now == lakipea_throw_sharpea)
         enemy->moveStepX = OF_MOOD(params->sendSpeed, ai);
     else
         enemy->moveStepX = OF_MOOD(params->followSpeed, ai);
+
     enemy->heading = vector_heading(bro->posX - enemy->posX, bro->posY - enemy->posY);
     enemy_start_move(enemy, bro->posX, bro->posY, enemy->moveStepX, MOVE_ABSOLUTE);
     enemy_move_step_5(enemy);
 }
+
+/* ==========================================================================
+ * The Parabeanie
+ * ========================================================================== */
 
 /* Runs the current step and lets the Parabeanie hover and bob, except while it aims, dives or flies home. */
 void parabeanie_run(struct Room *room, struct FieldObj *enemy)
@@ -1332,12 +1468,14 @@ void parabeanie_wander(struct Room *room, struct FieldObj *enemy, struct EnemySt
             steps->now = parabeanie_start_aim;
             return;
         }
+
         enemy->ai.timer = params->lookInterval;
     }
     else
     {
         enemy->ai.timer--;
     }
+
     if (enemy_move_step_4(enemy))
         return;
     ENEMY_WAIT(ai, steps, RANDOM_OF(wander->wait, 4), parabeanie_start_wander);
@@ -1358,6 +1496,7 @@ void parabeanie_start_aim(struct Room *room, struct FieldObj *enemy, struct Enem
     enemy->sprite->animSpeed = OF_MOOD(params->aimAnimSpeed, ai);
     facing = UDIV(vector_dir8(bro->posX - enemy->posX, bro->posY - enemy->posY), 2);
     obj_set_dir_anim(enemy, facing + PARABEANIE_ANIM_AIM, 0);
+
     PARABEANIE_DIVES(ai) = 0;
     ai->waitTimer = OF_MOOD(params->aimTime, ai);
     steps->now = parabeanie_dive;
@@ -1378,6 +1517,7 @@ void parabeanie_dive(struct Room *room, struct FieldObj *enemy, struct EnemyStep
         facing = UDIV(vector_dir8(bro->posX - enemy->posX, bro->posY - enemy->posY), 2);
         if (DIV(enemy->dir, 2) != facing)
             obj_set_dir_anim(enemy, facing + PARABEANIE_ANIM_AIM, 0);
+
         if (--ai->waitTimer == 0)
         {
             enemy_start_move_xyz(enemy, bro->posX + bro->speedX * 16, bro->posY + bro->speedY * 16,
@@ -1392,6 +1532,10 @@ void parabeanie_dive(struct Room *room, struct FieldObj *enemy, struct EnemyStep
             steps->now = parabeanie_start_return;
     }
 }
+
+/* ==========================================================================
+ * The Tanoomba
+ * ========================================================================== */
 
 /* Starts a wandering move near the bro. */
 void tanoomba_start_wander(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
@@ -1433,6 +1577,7 @@ void tanoomba_wander(struct Room *room, struct FieldObj *enemy, struct EnemyStep
                     steps->now = tanoomba_notice;
                     return;
                 }
+
                 if (bro != room->back && room->back->posZ == enemy->posZ)
                 {
                     steps->now = tanoomba_notice;
@@ -1440,12 +1585,14 @@ void tanoomba_wander(struct Room *room, struct FieldObj *enemy, struct EnemyStep
                 }
             }
         }
+
         ai->timer = ((const struct TanoombaParams *)ai->rec)->lookInterval;
     }
     else
     {
         enemy->ai.timer--;
     }
+
     if (enemy_move_step_2(enemy))
         return;
     ENEMY_WAIT(ai, steps, RANDOM_OF(wander->wait, 4), tanoomba_start_wander);
@@ -1462,6 +1609,7 @@ void tanoomba_notice(struct Room *room, struct FieldObj *enemy, struct EnemyStep
 
     if (DIV(enemy->dir, 2) != facing)
         obj_set_dir_anim(enemy, facing, 0);
+
     ai->index = RANDOM(4);
     ai->waitTimer = OF_MOOD(params->noticeTime, ai);
     enemy->state = OBJ_STATE_PLAY;
@@ -1483,11 +1631,13 @@ void tanoomba_start_chase(struct Room *room, struct FieldObj *enemy, struct Enem
     enemy->sprite->animSpeed = OF_MOOD(params->walkAnimSpeed, &enemy->ai);
     enemy->sprite->flags.mode = ANIM_LOOP;
     enemy->state = OBJ_STATE_PLAY;
+
     bro = enemy_target_bro(room);
     enemy->state = OBJ_STATE_PLAY;
     ENEMY_SHOW_ANIM(enemy, TANOOMBA_ANIM_WHIRL, -1);
     speed = OF_MOOD(params->walkSpeed, ai);
     enemy_start_move(enemy, bro->posX, bro->posY, speed, MOVE_ABSOLUTE);
+
     ENEMY_SET_HOME(enemy, ai);
     ai->ready = 0;
     TANOOMBA_DASHES_NEXT(ai) = 0;
@@ -1516,8 +1666,10 @@ void tanoomba_chase(struct Room *room, struct FieldObj *enemy, struct EnemySteps
                              0);
             ai->ready = 0;
         }
+
         return;
     }
+
     if (--enemy->ai.waitTimer == 0)
     {
         enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
@@ -1526,11 +1678,13 @@ void tanoomba_chase(struct Room *room, struct FieldObj *enemy, struct EnemySteps
             steps->now = tanoomba_start_return;
             return;
         }
+
         if (!room_find_able_bro(room, &broIndex))
         {
             steps->now = tanoomba_start_return;
             return;
         }
+
         bro = room_entry(room, broIndex);
         if (bro->posZ != enemy->posZ)
         {
@@ -1539,8 +1693,10 @@ void tanoomba_chase(struct Room *room, struct FieldObj *enemy, struct EnemySteps
                 steps->now = tanoomba_start_return;
                 return;
             }
+
             bro = room->back;
         }
+
         if (TANOOMBA_DASHES_NEXT(ai))
         {
             enemy->state = OBJ_STATE_TURN_WALK;
@@ -1554,12 +1710,14 @@ void tanoomba_chase(struct Room *room, struct FieldObj *enemy, struct EnemySteps
             ENEMY_SHOW_ANIM(enemy, TANOOMBA_ANIM_WHIRL, -1);
             speed = OF_MOOD(params->walkSpeed, ai);
         }
+
         enemy->heading = vector_heading(bro->posX - enemy->posX, bro->posY - enemy->posY);
         enemy_start_move(enemy, bro->posX + bro->speedX * 16, bro->posY + bro->speedY * 16, speed,
                          MOVE_ABSOLUTE);
         TANOOMBA_DASHES_NEXT(ai) = !TANOOMBA_DASHES_NEXT(ai);
         ai->waitTimer = OF_MOOD(params->walkTime, ai);
     }
+
     enemy_move_step_5(enemy);
 }
 
@@ -1575,12 +1733,17 @@ void tanoomba_start_return(struct Room *room, struct FieldObj *enemy, struct Ene
     enemy->state = OBJ_STATE_TURN_PLAY;
     enemy->sprite->animSpeed = OF_MOOD(params->homeAnimSpeed, &enemy->ai);
     enemy->heading = vector_heading(enemy->ai.homeX - enemy->posX, enemy->ai.homeY - enemy->posY);
+
     /* eight-way facing towards ai, -1 when already there */
     obj_set_dir_anim(enemy, DIV(vector_dir8(ai->homeX - enemy->posX, ai->homeY - enemy->posY), 2), 0);
     speed = OF_MOOD(params->homeSpeed, ai);
     enemy_start_move(enemy, ai->homeX, ai->homeY, speed, MOVE_ABSOLUTE);
     steps->now = tanoomba_return;
 }
+
+/* ==========================================================================
+ * The Bob-omb
+ * ========================================================================== */
 
 /* tanoomba_sees_bro without the test for NULL. */
 static inline bool bob_omb_sees_bro(struct Room *room, struct FieldObj *enemy, struct FieldObj **out)
@@ -1591,10 +1754,12 @@ static inline bool bob_omb_sees_bro(struct Room *room, struct FieldObj *enemy, s
 
     if (!room_find_able_bro(room, &broIndex))
         return false;
+
     bro = room_entry(room, broIndex);
     enemy_load_box_oriented(box, enemy, BOX_IN_PARAMS | BOX_U8, OFFSET_OF(struct SightParams, sight));
     if (!TOUCHES_BOX(box, enemy, bro))
         return false;
+
     if (out)
         *out = bro;
     return true;
@@ -1612,9 +1777,11 @@ void bob_omb_start_wander(struct Room *room, struct FieldObj *enemy, struct Enem
     s8 firstAnim;
 
     enemy->ai.index = RANDOM(4);
+
     if (BOB_OMB_IS_LIT(&enemy->ai))
     {
         enemy->state = OBJ_STATE_WALK;
+
         enemy->sprite->animSpeed = OF_MOOD(params->litAnimSpeed, &enemy->ai);
         speed = OF_MOOD(params->litSpeed, &enemy->ai);
         distance = RANDOM_OF(params->litLength, 2);
@@ -1625,6 +1792,7 @@ void bob_omb_start_wander(struct Room *room, struct FieldObj *enemy, struct Enem
     else
     {
         enemy->state = OBJ_STATE_TURN_PLAY;
+
         enemy->sprite->animSpeed = *(wander->animSpeed + enemy->ai.index);
         speed = *(wander->speed + enemy->ai.index);
         distance = RANDOM_OF(wander->length, 2);
@@ -1632,6 +1800,7 @@ void bob_omb_start_wander(struct Room *room, struct FieldObj *enemy, struct Enem
         stepYChance = enemy->ai.params.wander.stepYChance;
         firstAnim = BOB_OMB_ANIM_WALK;
     }
+
     enemy_wander_to(room, enemy, enemy_target_bro(room), distance, speed, stepXChance, stepYChance,
                     BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
     obj_set_dir_anim(enemy, DIV(enemy->dir, 2) + firstAnim, 0);
@@ -1659,12 +1828,14 @@ void bob_omb_wander(struct Room *room, struct FieldObj *enemy, struct EnemySteps
                     steps->now = bob_omb_notice;
                     return;
                 }
+
                 if (bro != room->back && room->back->posZ == enemy->posZ)
                 {
                     steps->now = bob_omb_notice;
                     return;
                 }
             }
+
             ai->timer = ((const struct BobOmbParams *)ai->rec)->lookInterval;
         }
         else
@@ -1672,11 +1843,13 @@ void bob_omb_wander(struct Room *room, struct FieldObj *enemy, struct EnemySteps
             ai->timer--;
         }
     }
+
     if (BOB_OMB_IS_LIT(ai))
     {
         if (--ai->waitTimer == 0)
         {
             enemy->state = OBJ_STATE_WALK;
+
             obj_set_dir_anim(enemy, DIV(enemy->dir, 2), 0);
             ai->homeZOffset = params->litPause;
             BOB_OMB_IS_LIT(ai) = 0;
@@ -1688,8 +1861,10 @@ void bob_omb_wander(struct Room *room, struct FieldObj *enemy, struct EnemySteps
     {
         ai->homeZOffset--;
     }
+
     if (enemy_move_step_4(enemy))
         return;
+
     if (!BOB_OMB_IS_LIT(ai) && ai->homeZOffset == 0 && (u8)RANDOM(100) < params->litChance)
     {
         enemy->state = OBJ_STATE_WALK;
@@ -1743,11 +1918,13 @@ void bob_omb_charge(struct Room *room, struct FieldObj *enemy, struct EnemySteps
         enemy->ai.waitTimer = left;
         if ((left << 16) != 0)
             return;
+
         if (!room_find_able_bro(room, &broIndex))
         {
             steps->now = bob_omb_lost_bro;
             return;
         }
+
         bro = room_entry(room, broIndex);
         enemy->state = OBJ_STATE_PLAY;
         enemy->dir = vector_dir8(bro->posX - enemy->posX, bro->posY - enemy->posY);
@@ -1757,6 +1934,7 @@ void bob_omb_charge(struct Room *room, struct FieldObj *enemy, struct EnemySteps
                          MOVE_ABSOLUTE);
         return;
     }
+
     if (!enemy_move_step_5(enemy))
     {
         enemy_load_box(box, enemy, BOX_IN_PARAMS | BOX_U16, 0);
@@ -1779,9 +1957,11 @@ void bob_omb_lost_bro(struct Room *room, struct FieldObj *enemy, struct EnemySte
 
     enemy->sprite->animSpeed = DIV(enemy->scaleXStart, 256);
     enemy->scaleXStart += enemy->scaleXStep;
+
     if (--enemy->ai.waitTimer == 0)
     {
         enemy->state = OBJ_STATE_PLAY;
+
         /* facing / 2 */
         obj_set_dir_anim(enemy, DIV(enemy->dir, 2), 0);
         enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
@@ -1807,6 +1987,7 @@ void bob_omb_start_return(struct Room *room, struct FieldObj *enemy, struct Enem
     enemy->state = OBJ_STATE_TURN_PLAY;
     enemy->sprite->animSpeed = OF_MOOD(params->homeAnimSpeed, &enemy->ai);
     enemy->heading = vector_heading(enemy->ai.homeX - enemy->posX, enemy->ai.homeY - enemy->posY);
+
     /* eight-way facing towards ai, -1 when already there */
     obj_set_dir_anim(enemy, DIV(vector_dir8(ai->homeX - enemy->posX, ai->homeY - enemy->posY), 2), 0);
     speed = OF_MOOD(params->homeSpeed, ai);
@@ -1849,6 +2030,10 @@ void bob_omb_start(struct Room *room, struct FieldObj *enemy)
     enemy->ai.steps.now = bob_omb_start_wander;
 }
 
+/* ==========================================================================
+ * The Tanoomba
+ * ========================================================================== */
+
 /* Whether the active bro is in the enemy's sight; they go to *out, which may be NULL. */
 bool tanoomba_sees_bro(struct Room *room, struct FieldObj *enemy, struct FieldObj **out)
 {
@@ -1858,10 +2043,12 @@ bool tanoomba_sees_bro(struct Room *room, struct FieldObj *enemy, struct FieldOb
 
     if (!room_find_able_bro(room, &broIndex))
         return false;
+
     bro = room_entry(room, broIndex);
     enemy_load_box_oriented(box, enemy, BOX_IN_PARAMS | BOX_U8, OFFSET_OF(struct SightParams, sight));
     if (!TOUCHES_BOX(box, enemy, bro))
         return false;
+
     if (out)
         *out = bro;
     return true;
@@ -1894,6 +2081,10 @@ void tanoomba_start(struct Room *room, struct FieldObj *enemy)
     enemy->ai.state = enemy_run;
     enemy->ai.steps.now = tanoomba_start_wander;
 }
+
+/* ==========================================================================
+ * The Parabeanie
+ * ========================================================================== */
 
 /* Flies home, then waits and goes on wandering. */
 void parabeanie_return(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
@@ -1948,6 +2139,10 @@ void parabeanie_start(struct Room *room, struct FieldObj *enemy)
     enemy->ai.steps.now = parabeanie_start_wander;
 }
 
+/* ==========================================================================
+ * The Lakipea and the Sharpea
+ * ========================================================================== */
+
 /* Unused: picks one of the four moods. */
 void lakipea_pick_mood(struct FieldObj *enemy)
 {
@@ -1973,6 +2168,7 @@ bool sharpea_behind_barrier(struct FieldObj *enemy, struct FieldObj *bro)
         if (obj_is_in_area(box, bro, BOX_ANY_HEIGHT, 0))
             return true;
     }
+
     return false;
 }
 
@@ -2004,6 +2200,10 @@ void sharpea_start(struct Room *room, struct FieldObj *enemy)
     enemy->ai.state = enemy_run;
     enemy->ai.steps.now = sharpea_start_wander;
 }
+
+/* ==========================================================================
+ * The Paratroopea
+ * ========================================================================== */
 
 /* Rises to its hovering height, faster and faster. */
 void paratroopea_take_off_rise(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
@@ -2046,6 +2246,7 @@ void paratroopea_climb(struct Room *room, struct FieldObj *enemy, struct EnemySt
     {
         enemy->pivotZ = OBJ_Z(enemy);
         enemy->arcPos = 0;
+
         enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
         if (obj_is_in_area(box, enemy, BOX_ANY_HEIGHT, 0))
         {
@@ -2072,6 +2273,7 @@ void paratroopea_fall(struct Room *room, struct FieldObj *enemy, struct EnemySte
         else
             enemy->moveStepZ += enemy->gravity;
     }
+
     if (--ai->waitTimer == 0)
     {
         enemy->u.enemy.dropped = 0;
@@ -2086,6 +2288,10 @@ void paratroopea_rise(struct Room *room, struct FieldObj *enemy, struct EnemySte
         steps->now = paratroopea_start_strike;
 }
 
+/* ==========================================================================
+ * The Troopea
+ * ========================================================================== */
+
 /* Whether the active bro is in the enemy's sight; they go to *out, which may be NULL. */
 bool troopea_sees_bro(struct Room *room, struct FieldObj *enemy, struct FieldObj **out)
 {
@@ -2095,9 +2301,11 @@ bool troopea_sees_bro(struct Room *room, struct FieldObj *enemy, struct FieldObj
 
     if (!room_find_able_bro(room, &broIndex))
         return false;
+
     bro = room_entry(room, broIndex);
     if (out)
         *out = bro;
+
     enemy_load_box_oriented(box, enemy, BOX_IN_PARAMS | BOX_U8, OFFSET_OF(struct SightParams, sight));
     if (TOUCHES_BOX(box, enemy, bro))
         return true;
@@ -2149,6 +2357,10 @@ void troopea_start(struct Room *room, struct FieldObj *enemy)
     enemy->ai.state = enemy_run;
     enemy->ai.steps.now = troopea_start_wander;
 }
+
+/* ==========================================================================
+ * Short steps of several enemies
+ * ========================================================================== */
 
 /* Behaviour 46, unused: does nothing. */
 void enemy_mode_none(struct Room *room, struct FieldObj *enemy)
@@ -2212,6 +2424,7 @@ void troopea_dash(struct Room *room, struct FieldObj *enemy, struct EnemySteps *
     {
         enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
         enemy->ai.waitTimer = ENEMY_PARAMS(&enemy->ai, TroopeaParams)->homeWait[0];
+
         if (obj_is_in_area(box, enemy, BOX_ANY_HEIGHT, 0))
         {
             steps->now = enemy_wait;

@@ -16,11 +16,13 @@ void hole_close(struct Actor *obj);
 void hole_next_spot(struct Actor *obj);
 void hole_ready(struct Actor *obj);
 void cackletta_holes_laugh(struct Actor *obj);
+
 u32 cackletta_holes(struct Actor *obj);
 void hero_out_of_hole(struct Actor *obj);
 void cackletta_holes_start(struct Actor *obj);
 void cackletta_holes_charge(struct Actor *obj);
 void cackletta_holes_throw(struct Actor *obj);
+
 void cackletta_thunder_start(struct Actor *obj);
 void cackletta_thunder_lower(struct Actor *obj);
 void cackletta_thunder_flash(struct Actor *obj);
@@ -30,6 +32,7 @@ void cackletta_thunder_end(struct Actor *obj);
 void cackletta_thunder_strike(struct Actor *obj);
 void cackletta_thunder_point(struct Actor *obj);
 u32 cackletta_thunder(struct Actor *obj);
+
 void thunder_second_appear(struct Actor *obj);
 void thunder_first_appear(struct Actor *obj);
 void thunder_second_strike(struct Actor *obj);
@@ -38,6 +41,7 @@ void thunder_second_burn(struct Actor *obj);
 void thunder_first_burn(struct Actor *obj);
 void thunder_second_vanish(struct Actor *obj);
 void thunder_first_vanish(struct Actor *obj);
+
 void cackletta_thunder_both_lower(struct Actor *obj);
 void cackletta_thunder_both_strike(struct Actor *obj);
 void thunder_both_strike(struct Actor *obj);
@@ -49,6 +53,7 @@ void thunder_both_vanish(struct Actor *obj);
 void thunder_both_appear(struct Actor *obj);
 void cackletta_thunder_both_start(struct Actor *obj);
 void cackletta_thunder_both_point(struct Actor *obj);
+
 void cackletta_bats_prepare(struct Actor *obj);
 void cackletta_bats_send(struct Actor *obj);
 void bat_mario_start(struct Actor *obj);
@@ -61,6 +66,7 @@ void bat_luigi_leave(struct Actor *obj);
 void bat_luigi_hover(struct Actor *obj);
 void bat_mario_leave(struct Actor *obj);
 void bat_mario_hover(struct Actor *obj);
+
 void cackletta_bats_end(struct Actor *obj);
 u32 cackletta_bats(struct Actor *obj);
 void bat_middle_near(struct Actor *obj);

@@ -38,6 +38,7 @@ void sio_start_multi(void)
     REG_SIOCNT = REG_SIOCNT | SIO_IRQ_ENABLE | SIO_115200_BPS;
     REG_SIOMLT_SEND = SIO_IDLE;
     REG_IME = 1;
+
     REG_IME = 0;
     REG_IE |= IRQ_SERIAL;
     REG_IF = REG_IF | IRQ_SERIAL;
@@ -59,16 +60,19 @@ bool save_mario_bros_record(void)
     score = record->score;
     phase = record->phase;
     changed = 0;
+
     if (gResetInfo.score > score)
     {
         changed = 1;
         record->score = gResetInfo.score;
     }
+
     if (gResetInfo.phase > phase)
     {
         changed = 1;
         record->phase = gResetInfo.phase;
     }
+
     if (changed != 0)
     {
         result = save_record_write(record, 0);
@@ -78,9 +82,12 @@ bool save_mario_bros_record(void)
             fresh->score = DEFAULT_RECORD_SCORE;
             fresh->phase = DEFAULT_RECORD_PHASE;
             gResetInfo.score = DEFAULT_RECORD_SCORE;
+
             gResetInfo.phase = fresh->phase;
         }
+
         return result;
     }
+
     return true;
 }

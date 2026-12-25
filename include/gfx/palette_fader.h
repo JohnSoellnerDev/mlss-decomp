@@ -5,8 +5,8 @@
 
 struct PaletteFader;
 
-#define NO_PALETTE_SLOT 0xFF /* palette_anim_start: any slot, or there is none */
-#define OWN_PALETTE 0xFF /* palette_anim_start: the palette the animation was made for */
+#define NO_PALETTE_SLOT 0xFF   /* palette_anim_start: any slot, or there is none */
+#define OWN_PALETTE     0xFF   /* palette_anim_start: the palette the animation was made for */
 #define NO_PALETTE_ANIM 0xFFFF /* palette_anim_find: the sprite has none */
 
 struct PaletteFader *palette_fader_init(struct PaletteFader *fader, u8 prio, const u8 *tag, u8 entryCount);

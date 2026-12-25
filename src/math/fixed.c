@@ -7,6 +7,7 @@
 s16 recip_fixed16(s16 x)
 {
     s32 n = 0x10000;
+
     return n / x;
 }
 
@@ -33,5 +34,6 @@ u32 decimal_digits(s32 x)
         digits++;
         power = power * 10;
     } while (power <= x);
+
     return digits;
 }

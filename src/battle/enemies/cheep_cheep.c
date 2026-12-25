@@ -48,10 +48,10 @@ struct CheepLeapParams
     s32 dy;
     s32 dh;
     s32 speed;
-    s32 windUp; /* frames below the hero */
+    s32 windUp;     /* frames below the hero */
     s32 jumpHeight; /* in pixels above the hero's feet */
     s32 jumpSpeed;
-    s32 topWait; /* frames at the top */
+    s32 topWait;   /* frames at the top */
     s32 trailWait; /* frames between two pictures of its trail */
 };
 
@@ -85,6 +85,7 @@ void cheep_leap_dive(struct Actor *obj)
             effect_spawn_at(EFFECT_PUFFER_CHEEP_DIVES, BASE_PX(obj), obj);
             play_sound(SE_WIND_UP, -1);
         }
+
         obj->state = cheep_leap_swim;
     }
 }
@@ -102,10 +103,12 @@ void cheep_leap_swim(struct Actor *obj)
         PLAY(obj, CHEEP_SWIMS);
         obj->work.pick.frame = 0;
         obj->work.pick.duration = gCheepLeapParams[variant].trailWait;
+
         if (obj->work.pick.variant == CHEEP_CHEEP)
             play_sound(SE_CHEEP_DASH, -1);
         else
             play_sound(SE_ENEMY_SWIM, -1);
+
         obj->state = cheep_leap_arrive;
     }
 }
@@ -127,6 +130,7 @@ void cheep_leap_jump(struct Actor *obj)
         start_motion(obj);
         contact_list_add_enemy(obj);
         PLAY(obj, CHEEP_LEAPS);
+
         obj->state = cheep_leap_top;
     }
 }
@@ -153,6 +157,7 @@ void cheep_leap_arrive(struct Actor *obj)
         PLAY(obj, CHEEP_WINDS_UP);
         variant = obj->work.pick.variant;
         obj->timer = gCheepLeapParams[variant].windUp;
+
         if (obj->work.pick.variant == CHEEP_CHEEP)
         {
             sound_stop_song(SE_CHEEP_DASH);
@@ -163,6 +168,7 @@ void cheep_leap_arrive(struct Actor *obj)
             sound_stop_song(SE_ENEMY_SWIM);
             play_sound(SE_WIND_UP, -1);
         }
+
         obj->state = cheep_leap_wind_up;
     }
 }

@@ -30,17 +30,20 @@ enum ShopText
 {
     SHOP_TEXT_BUY,
     SHOP_TEXT_SELL,
+
     SHOP_TEXT_HOW_MANY,
     SHOP_TEXT_HOW_MANY_TO_SELL,
     SHOP_TEXT_WEAR_NOW,
     SHOP_TEXT_KEEP_PANTS,
     SHOP_TEXT_WEAR_BADGE_NOW,
     SHOP_TEXT_KEEP_BADGE,
+
     SHOP_TEXT_WELCOME,
     SHOP_TEXT_THANKS,
     SHOP_TEXT_FULL,
     SHOP_TEXT_YES,
     SHOP_TEXT_NO,
+
     SHOP_TEXT_MARIO,
     SHOP_TEXT_LUIGI,
     SHOP_TEXT_PANTS,
@@ -74,25 +77,35 @@ void shop_texts_step(struct ShopMenu *menu)
             if (menu->buying == 0)
             {
                 if (IS_ITEM_ENTRY(menu, SHOP_PICK(menu)))
+                {
                     draw_text(menu->description, 27, 0, 6,
                               gItemTable[menu->entries[SHOP_PICK(menu)]].names[gSys.lang][1], TEXT_NORMAL);
+                }
                 else if (IS_PANTS_ENTRY(menu, SHOP_PICK(menu)))
+                {
                     draw_text(menu->description, 27, 0, 6,
                               gPantsTable[menu->entries[SHOP_PICK(menu)]].names[gSys.lang][1], TEXT_NORMAL);
+                }
                 else if (IS_BADGE_ENTRY(menu, SHOP_PICK(menu)))
+                {
                     draw_text(menu->description, 27, 0, 6,
                               gBadgeTable[menu->entries[SHOP_PICK(menu)]].names[gSys.lang][1], TEXT_NORMAL);
+                }
             }
             else if (IS_GEAR_SHOP(menu))
             {
                 if (menu->gearList & GEAR_LIST_OPEN)
                 {
                     if (GEAR_LIST(menu) != GEAR_PANTS)
+                    {
                         draw_text(menu->description, 27, 0, 6,
                                   gBadgeTable[SHOP_ENTRY(menu)].names[gSys.lang][1], TEXT_NORMAL);
+                    }
                     else
+                    {
                         draw_text(menu->description, 27, 0, 6,
                                   gPantsTable[SHOP_ENTRY(menu)].names[gSys.lang][1], TEXT_NORMAL);
+                    }
                 }
             }
             else
@@ -100,8 +113,10 @@ void shop_texts_step(struct ShopMenu *menu)
                 draw_text(menu->description, 27, 0, 6, gItemTable[SHOP_ENTRY(menu)].names[gSys.lang][1],
                           TEXT_NORMAL);
             }
+
             TEXT_SHOW(menu, menu->description, TEXT_AREA_DESCRIPTION);
         }
+
         if (menu->redrawStep != 2)
         {
             TEXT_CLEAR(menu->list, TEXT_AREA_SHOP_LIST);
@@ -120,13 +135,20 @@ void shop_texts_step(struct ShopMenu *menu)
                     u8 pal = TEXT_NORMAL;
 
                     if (IS_ITEM_ENTRY(menu, pos))
+                    {
                         draw_text(menu->list, 18, 24, LIST_ROW_Y(i, 16), gItemTable[id].names[*lang][0], pal);
+                    }
                     else if (IS_PANTS_ENTRY(menu, pos))
+                    {
                         draw_text(menu->list, 18, 24, LIST_ROW_Y(i, 16), gPantsTable[id].names[*lang][0],
                                   pal);
+                    }
                     else if (IS_BADGE_ENTRY(menu, pos))
+                    {
                         draw_text(menu->list, 18, 24, LIST_ROW_Y(i, 16), gBadgeTable[id].names[*lang][0],
                                   pal);
+                    }
+
                     if (++pos >= menu->count)
                         pos = 0;
                 }
@@ -152,7 +174,10 @@ void shop_texts_step(struct ShopMenu *menu)
                             value = menu->prices[pos];
                             if (((menu->pick & SHOP_CHOSEN) && pos != SHOP_PICK(menu)) ||
                                 value > gParty->coins || gParty->badgeCount[id] == MAX_GEAR)
+                            {
                                 pal = TEXT_GOODS_GREYED;
+                            }
+
                             draw_text(menu->list, 18, 24, i * 11, gBadgeTable[id].names[gSys.lang][0], pal);
                         }
                         else
@@ -160,9 +185,13 @@ void shop_texts_step(struct ShopMenu *menu)
                             value = menu->prices[pos];
                             if (((menu->pick & SHOP_CHOSEN) && pos != SHOP_PICK(menu)) ||
                                 value > gParty->coins || gParty->pantsCount[id] == MAX_GEAR)
+                            {
                                 pal = TEXT_GOODS_GREYED;
+                            }
+
                             draw_text(menu->list, 18, 24, i * 11, gPantsTable[id].names[gSys.lang][0], pal);
                         }
+
                         if (++pos >= menu->count)
                             pos = 0;
                     }
@@ -172,13 +201,16 @@ void shop_texts_step(struct ShopMenu *menu)
                     draw_text(menu->list, 18, 28, 31, texts[menu->shop]->texts[SHOP_TEXT_PANTS], TEXT_GOODS);
                     draw_text(menu->list, 18, 28, 55, texts[menu->shop]->texts[SHOP_TEXT_BADGES], TEXT_GOODS);
                 }
+
                 if (GEAR_LIST(menu) != GEAR_PANTS)
                 {
                     if (gParty->bros[menu->statsBro].gear[WORN_BADGE] != GEAR_NONE)
+                    {
                         draw_text(
                             menu->list, 18, 13, 77,
                             gBadgeTable[gParty->bros[menu->statsBro].gear[WORN_BADGE]].names[gSys.lang][0],
                             TEXT_ON_BOX);
+                    }
                 }
                 else
                 {
@@ -203,14 +235,19 @@ void shop_texts_step(struct ShopMenu *menu)
 
                     if (((menu->pick & SHOP_CHOSEN) && pos != SHOP_PICK(menu)) || value > gParty->coins ||
                         gParty->items[id] == MAX_ITEMS)
+                    {
                         pal = TEXT_GOODS_GREYED;
+                    }
+
                     draw_text(menu->list, 18, 24, LIST_ROW_Y(i, 16), gItemTable[id].names[gSys.lang][0], pal);
                     if (++pos >= menu->count)
                         pos = 0;
                 }
             }
+
             TEXT_SHOW(menu, menu->list, TEXT_AREA_SHOP_LIST);
         }
+
         if (menu->redrawStep != 1)
         {
             TEXT_CLEAR(menu->question, TEXT_AREA_SHOP_QUESTION);
@@ -219,12 +256,15 @@ void shop_texts_step(struct ShopMenu *menu)
             case 1:
                 draw_text(menu->question, 26, 8, 2, texts[menu->shop]->texts[SHOP_TEXT_WELCOME], TEXT_ON_BOX);
                 break;
+
             case 0:
                 if (menu->buying == 0)
                 {
                     if (menu->pick & SHOP_CHOSEN)
+                    {
                         draw_text(menu->question, 26, 8, 2,
                                   texts[menu->shop]->texts[SHOP_TEXT_HOW_MANY_TO_SELL], TEXT_ON_BOX);
+                    }
                 }
                 else if (IS_GEAR_SHOP(menu))
                 {
@@ -240,11 +280,15 @@ void shop_texts_step(struct ShopMenu *menu)
                             if (!room->together && !room->switching)
                             {
                                 if (room->leader == LEADER_MARIO)
+                                {
                                     draw_text(menu->question, 26, n++ * 62 + 3, 18,
                                               texts[menu->shop]->texts[SHOP_TEXT_MARIO], TEXT_ON_BOX);
+                                }
                                 else
+                                {
                                     draw_text(menu->question, 26, n++ * 62 + 3, 18,
                                               texts[menu->shop]->texts[SHOP_TEXT_LUIGI], TEXT_ON_BOX);
+                                }
                             }
                             else
                             {
@@ -258,13 +302,19 @@ void shop_texts_step(struct ShopMenu *menu)
                         {
                             if ((gPantsTable[SHOP_ENTRY(menu)].wearers & WEARER_MARIO) &&
                                 (room->together || room->switching || !room->leader))
+                            {
                                 draw_text(menu->question, 26, n++ * 62 + 3, 18,
                                           texts[menu->shop]->texts[SHOP_TEXT_MARIO], TEXT_ON_BOX);
+                            }
+
                             if ((gPantsTable[SHOP_ENTRY(menu)].wearers & WEARER_LUIGI) &&
                                 (room->together || room->switching || room->leader))
+                            {
                                 draw_text(menu->question, 26, n++ * 62 + 3, 18,
                                           texts[menu->shop]->texts[SHOP_TEXT_LUIGI], TEXT_ON_BOX);
+                            }
                         }
+
                         draw_text(
                             menu->question, 26, n * 62 + 3, 18,
                             texts[menu->shop]->texts[(menu->gearList * 2 + SHOP_TEXT_KEEP_PANTS) & 0x7F],
@@ -274,6 +324,7 @@ void shop_texts_step(struct ShopMenu *menu)
                     {
                         draw_text(menu->question, 26, 8, 2, texts[menu->shop]->texts[SHOP_TEXT_BUY],
                                   TEXT_ON_BOX);
+
                         draw_text(menu->question, 26, 3, 18, texts[menu->shop]->texts[SHOP_TEXT_YES],
                                   TEXT_ON_BOX);
                         draw_text(menu->question, 26, 66, 18, texts[menu->shop]->texts[SHOP_TEXT_NO],
@@ -290,6 +341,7 @@ void shop_texts_step(struct ShopMenu *menu)
                         if (menu->gearList & GEAR_LIST_OPEN)
                         {
                             icon = GEAR_STAT_NONE;
+
                             if (GEAR_LIST(menu) == GEAR_PANTS)
                             {
                                 const struct GearRow *row = &gPantsTable[SHOP_ENTRY(menu)];
@@ -301,6 +353,7 @@ void shop_texts_step(struct ShopMenu *menu)
                             {
                                 icon = gBadgeTable[SHOP_ENTRY(menu)].stat2;
                             }
+
                             if (icon < GEAR_STAT_MAX_HP)
                             {
                                 const struct GearEffectText *tiles = gGearEffectTexts;
@@ -308,10 +361,13 @@ void shop_texts_step(struct ShopMenu *menu)
                                 u16 x = tile->icon ? 128 : 107;
 
                                 if (icon != icons[GEAR_LIST(menu)])
+                                {
                                     draw_text(menu->question, 26, x, 18, tile->names[gSys.lang][0],
                                               TEXT_ON_BOX);
+                                }
                             }
                         }
+
                         if (ids[GEAR_LIST(menu)] != GEAR_NONE && icons[GEAR_LIST(menu)] < GEAR_STAT_MAX_HP)
                         {
                             const struct GearEffectText *tiles = gGearEffectTexts;
@@ -329,6 +385,7 @@ void shop_texts_step(struct ShopMenu *menu)
                 }
                 break;
             }
+
             TEXT_SHOW(menu, menu->question, TEXT_AREA_SHOP_QUESTION);
         }
     }
@@ -345,6 +402,7 @@ void shop_texts_step(struct ShopMenu *menu)
         TEXT_ALLOC(menu, menu->list, TEXT_AREA_SHOP_LIST)
         TEXT_ALLOC(menu, menu->question, TEXT_AREA_SHOP_QUESTION)
     }
+
     if (menu->redrawStep == 0 || menu->redrawStep == 2)
     {
         menu->redraw = 0;
@@ -387,6 +445,7 @@ u16 shop_price(struct ShopMenu *menu, u16 price, u8 rateClass, u8 wearers, u8 se
         hero += wearers >> 1;
         stache = hero->stache;
     }
+
     if (stache <= gPriceRateStache[rateClass])
     {
         if (selling)
@@ -398,12 +457,15 @@ u16 shop_price(struct ShopMenu *menu, u16 price, u8 rateClass, u8 wearers, u8 se
                 bonus += UDIV(gPriceRateStart[rateClass] * bonus * 2, 100);
                 return bonus;
             }
+
             return gPriceRateStart[rateClass] << 1;
         }
+
         if (price)
             return price - UDIV(gPriceRateStart[rateClass] * price, 100);
         return gPriceRateStart[rateClass];
     }
+
     stache -= gPriceRateStache[rateClass];
     value = PIXELS(gPriceRateStart[rateClass]);
     for (tier = 0; tier < 5; tier++)
@@ -412,6 +474,7 @@ u16 shop_price(struct ShopMenu *menu, u16 price, u8 rateClass, u8 wearers, u8 se
             prevLimit = gPriceRateLimits[rateClass][tier - 1];
         else
             prevLimit = PIXELS(gPriceRateStart[rateClass]);
+
         steps = UDIV(gPriceRateLimits[rateClass][tier] - prevLimit, gPriceRateSteps[rateClass][tier]);
         if (UMOD(gPriceRateLimits[rateClass][tier], gPriceRateSteps[rateClass][tier]) != 0)
             steps++;
@@ -422,15 +485,19 @@ u16 shop_price(struct ShopMenu *menu, u16 price, u8 rateClass, u8 wearers, u8 se
                 value = PRICE_RATE_MAX;
             break;
         }
+
         value += gPriceRateSteps[rateClass][tier] * steps;
         stache -= steps;
+
         if (value > PRICE_RATE_MAX)
         {
             value = PRICE_RATE_MAX;
             break;
         }
     }
+
     value &= ~0xFF;
+
     if (selling)
     {
         if (price)
@@ -440,8 +507,10 @@ u16 shop_price(struct ShopMenu *menu, u16 price, u8 rateClass, u8 wearers, u8 se
             bonus += UDIV(value * bonus * 2, 100 << 8);
             return bonus;
         }
+
         return (value >> 8) << 1;
     }
+
     if (price)
         return price - UDIV(value * price, 100 << 8);
     return value >> 8;
@@ -465,6 +534,7 @@ void shop_sell_rate_update(struct ShopMenu *menu)
         menu->wearers = WEARERS_BOTH;
         menu->rateClass = gBadgeTable[menu->entries[SHOP_PICK(menu)]].rateClass;
     }
+
     menu->rate = shop_price(menu, 0, menu->rateClass, menu->wearers, 1);
 }
 
@@ -480,11 +550,14 @@ void shop_sell_list_fill(struct ShopMenu *menu)
     cpu_set(&fillWord, menu->basePrices, CPU_SET_SRC_FIXED | CPU_SET_32BIT | 0x200 / 4);
     fillWord = -1;
     cpu_set(&fillWord, menu->prices, CPU_SET_SRC_FIXED | CPU_SET_32BIT | 0x200 / 4);
+
     menu->itemCount = item_list_fill(menu->entries, ITEM_ANYWHERE, BAG_ITEMS);
     menu->pants = menu->entries + menu->itemCount;
+
     menu->pantsCount = gear_list_fill(GEAR_PANTS, menu->pants, 1);
     menu->badges = menu->pants + menu->pantsCount;
     menu->badgeCount = gear_list_fill(GEAR_BADGES, menu->badges, 1);
+
     menu->count = menu->badgeCount + (menu->itemCount + menu->pantsCount);
     for (entry = 0; entry < menu->count; entry++)
     {
@@ -527,6 +600,7 @@ void shop_draw_task_step(struct Task *task)
     {
         if (menu->redraw != 0)
             shop_texts_step(menu);
+
         sprites_step_anims();
         sprites_draw();
         WRITE_OAM_NODES(oam);

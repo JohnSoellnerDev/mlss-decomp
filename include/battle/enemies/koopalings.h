@@ -51,12 +51,14 @@ void koopaling_whirl_arrive(struct Actor *obj);
 void koopaling_whirl_circle(struct Actor *obj);
 void koopaling_whirl_carry_bros(struct Actor *obj);
 void koopaling_whirl_move(struct Actor *obj);
+
 void larry_tennis_gather_fire(struct Actor *obj);
 void larry_tennis_serve(struct Actor *obj);
 void larry_tennis_wait_for_ball(struct Actor *obj);
 void larry_tennis_hit_back(struct Actor *obj);
 void tennis_ball_start(struct Actor *ball);
 s32 tennis_ball_on_hammer(struct Actor *ball, struct Actor *bro, s32 face);
+
 void wendy_rings_throw(struct Actor *obj);
 void wendy_ring_fly(struct Actor *obj);
 void wendy_ring_wait_for_wendy(struct Actor *obj);
@@ -69,6 +71,7 @@ void wendy_ring_wait_for_others(struct Actor *obj);
 void wendy_ring_start_front(struct Actor *obj);
 void wendy_ring_start_behind(struct Actor *obj);
 void wendy_rings_give_signal(struct Actor *obj);
+
 void tennis_ball_fly(struct Actor *obj);
 void larry_tennis_go_home(struct Actor *obj);
 void larry_tennis_miss(struct Actor *obj);
@@ -78,6 +81,7 @@ void koopaling_whirl_set_bros_state(void (*state)(struct Actor *obj));
 s32 koopaling_whirl_on_hammer(struct Actor *obj, struct Actor *partner, s32 face);
 s32 koopaling_whirl_on_touch(struct Actor *obj, struct Actor *partner, s32 face);
 void koopaling_whirl_go_home(struct Actor *obj);
+
 u32 wendy_rings_start(struct Actor *obj);
 u32 larry_tennis_start(struct Actor *obj);
 u32 koopaling_whirl_start(struct Actor *obj);
@@ -87,6 +91,7 @@ void wendy_rings_approach(struct Actor *obj);
 void larry_tennis_end(struct Actor *obj);
 void larry_tennis_get_ready(struct Actor *obj);
 void larry_tennis_approach(struct Actor *obj);
+
 void koopaling_whirl_bro_waits(struct Actor *obj);
 void koopaling_whirl_break_off(struct Actor *obj);
 void koopaling_whirl_come_out(struct Actor *obj);
@@ -95,6 +100,7 @@ void wendy_ring_close(struct Actor *obj);
 void wendy_rings_go_home(struct Actor *obj);
 void wendy_rings_wind_up(struct Actor *obj);
 void larry_tennis_arrive(struct Actor *obj);
+
 void koopaling_whirl_bro_is_hurt(struct Actor *obj);
 void koopaling_whirl_break_off_end(struct Actor *obj);
 void koopaling_whirl_end(struct Actor *obj);

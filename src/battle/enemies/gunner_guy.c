@@ -1,5 +1,5 @@
-/* Attack of the Gunner Guy, whose mouth is a cannon: a helper comes, pushes him before a hero and loads him, and
- * he fires. */
+/* Attack of the Gunner Guy, whose mouth is a cannon: a helper comes, pushes him before a hero and loads him,
+ * and he fires. */
 
 #include "global.h"
 #include "battle/actor.h"
@@ -26,10 +26,12 @@ enum GunnerGuyAction
     GUNNER_GUY_AIMS_BULLET = 3,
     GUNNER_GUY_SWALLOWS_BULLET = 4, /* pulls his barrel in */
     GUNNER_GUY_FIRES_BULLET = 5,
+
     GUNNER_GUY_AIMS_BALL = 6, /* these three look like the ones for the bullet */
     GUNNER_GUY_SWALLOWS_BALL = 7,
     GUNNER_GUY_FIRES_BALL = 8,
     GUNNER_GUY_IS_PUSHED_HOME = 9,
+
     GUNNER_GUY_HELPER_STOPS_BULLET = 11,
     GUNNER_GUY_HELPER_WAITS_BULLET = 12,
     GUNNER_GUY_HELPER_JUMPS_ON_HIM = 13, /* that loads a bullet */
@@ -52,7 +54,7 @@ enum GunnerGuySprite
 
 enum GunnerGuyEffect
 {
-    EFFECT_BULLET_FIRED = 0x1C73, /* smoke */
+    EFFECT_BULLET_FIRED = 0x1C73,     /* smoke */
     EFFECT_CANNON_BALL_FIRED = 0x1C7A /* smoke */
 };
 
@@ -80,16 +82,18 @@ void gunner_guy_call_helper(struct Actor *obj)
         helper->targetX = obj->baseX + PIXELS(34);
         helper->timer = 0;
         helper->state = gunner_helper_arrive;
+
         if (obj->work.charge.variant == SHOT_BULLET)
             play_sound(SE_ENEMY_RUN, -1);
         else
             play_sound(SE_ENEMY_RUN, -1);
+
         obj->state = gunner_guy_wait_helper;
     }
 }
 
-/* The helper goes off the screen: from here on it is part of the Gunner Guy's pictures. Its timer tells that it
- * has come. */
+/* The helper goes off the screen: from here on it is part of the Gunner Guy's pictures. Its timer tells that
+ * it has come. */
 void gunner_guy_wait_helper(struct Actor *obj)
 {
     if (obj->child->timer != 0)
@@ -98,16 +102,19 @@ void gunner_guy_wait_helper(struct Actor *obj)
             sound_stop_song(SE_ENEMY_RUN);
         else
             sound_stop_song(SE_ENEMY_RUN);
+
         PLAY(obj, GUNNER_GUY_IS_PUSHED);
         obj->child->posX = PIXELS(256);
         obj->u.dx = TO_PIXELS(obj->baseX);
         obj->dy = TO_PIXELS(obj->baseY);
+
         MOVE_TO(obj, obj->target->part->homeX + PIXELS((mt19937_next() % 48) + 48), obj->target->part->homeY,
                 obj->baseZ, FIXED(1.4));
         if (obj->work.charge.variant == SHOT_BULLET)
             play_sound(SE_ENEMY_WALK, -1);
         else
             play_sound(SE_ENEMY_WALK, -1);
+
         obj->state = gunner_guy_arrive;
     }
 }
@@ -115,19 +122,24 @@ void gunner_guy_wait_helper(struct Actor *obj)
 void gunner_guy_mount(struct Actor *obj)
 {
     obj->timer++;
+
     if (obj->work.charge.variant == SHOT_BULLET)
     {
         if (obj->timer == 30)
             play_sound(SE_HIT, -1);
     }
     else if (obj->timer == 10)
+    {
         play_sound(SE_HIT, -1);
+    }
+
     if (obj->sprite->flags.animDone)
     {
         if (obj->work.charge.variant == SHOT_BULLET)
             sound_stop_song(SE_ENEMY_WALK);
         else
             sound_stop_song(SE_ENEMY_WALK);
+
         if (obj->work.charge.variant == SHOT_BULLET)
         {
             PLAY(obj, GUNNER_GUY_AIMS_BULLET);
@@ -138,6 +150,7 @@ void gunner_guy_mount(struct Actor *obj)
             PLAY(obj, GUNNER_GUY_AIMS_BALL);
             obj->timer = 3;
         }
+
         obj->child->posX = obj->baseX + PIXELS(34);
         obj->child->posY = obj->baseY;
         obj->state = gunner_guy_aim;
@@ -157,6 +170,7 @@ static inline struct Actor *cannon_shot_create(struct Actor *obj, s32 shotSprite
     share_attack(shot, obj);
     shot->drawGroup = obj->drawGroup;
     contact_list_add_enemy(shot);
+
     return shot;
 }
 
@@ -171,6 +185,7 @@ void gunner_guy_fire(struct Actor *obj)
             PLAY(obj, GUNNER_GUY_FIRES_BULLET);
             effect_spawn_at(EFFECT_BULLET_FIRED, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY) + 2,
                             TO_PIXELS(obj->baseZ), obj);
+
             shot = cannon_shot_create(obj, SPRITE_GUNNER_GUY_BULLET);
             shot->state = cannon_bullet_fly;
             play_sound(SE_ENEMY_SHOOT, -1);
@@ -180,10 +195,12 @@ void gunner_guy_fire(struct Actor *obj)
             PLAY(obj, GUNNER_GUY_FIRES_BALL);
             effect_spawn_at(EFFECT_CANNON_BALL_FIRED, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY),
                             TO_PIXELS(obj->baseZ), obj);
+
             shot = cannon_shot_create(obj, SPRITE_GUNNER_GUY_BALL);
             shot->state = cannon_ball_fly;
             play_sound(SE_ENEMY_FIRE, -1);
         }
+
         obj->state = gunner_guy_go_home;
     }
 }
@@ -192,6 +209,7 @@ void gunner_guy_fire(struct Actor *obj)
 void cannon_ball_fly(struct Actor *obj)
 {
     obj->posX -= FIXED(1.2);
+
     if (obj->posZ > PIXELS(8))
     {
         obj->posZ -= ONE_PIXEL;
@@ -201,6 +219,7 @@ void cannon_ball_fly(struct Actor *obj)
             PLAY(obj, CANNON_BALL_ROLLS);
         }
     }
+
     if (TO_PIXELS(obj->posX) <= -32)
         actor_release(obj);
 }
@@ -241,6 +260,7 @@ void gunner_guy_aim(struct Actor *obj)
             PLAY(obj, GUNNER_GUY_SWALLOWS_BULLET);
         else
             PLAY(obj, GUNNER_GUY_SWALLOWS_BALL);
+
         obj->state = gunner_guy_fire;
     }
 }
@@ -253,10 +273,12 @@ void gunner_guy_arrive(struct Actor *obj)
             sound_stop_song(SE_ENEMY_WALK);
         else
             sound_stop_song(SE_ENEMY_WALK);
+
         if (obj->work.charge.variant == SHOT_BULLET)
             PLAY(obj, GUNNER_GUY_HELPER_STOPS_BULLET);
         else
             PLAY(obj, GUNNER_GUY_HELPER_STOPS_BALL);
+
         obj->state = gunner_guy_load;
     }
 }
@@ -271,11 +293,13 @@ u32 gunner_guy_fire_ball(struct Actor *obj)
 u32 gunner_guy_fire_bullet(struct Actor *obj)
 {
     obj->work.charge.variant = SHOT_BULLET;
+
     if (obj->work.charge.delay == 0)
     {
         obj->work.charge.delay = 2;
         obj->work.charge.speed = FIXED(0.19);
     }
+
     obj->state = gunner_guy_call_helper;
     return 1;
 }
@@ -306,6 +330,7 @@ void gunner_guy_load(struct Actor *obj)
             PLAY(obj, GUNNER_GUY_HELPER_WAITS_BALL);
             obj->timer = 1;
         }
+
         obj->state = gunner_guy_load_wait;
     }
 }
@@ -325,6 +350,7 @@ void gunner_guy_load_wait(struct Actor *obj)
             PLAY(obj, GUNNER_GUY_HELPER_JUMPS_ON_HIM);
         else
             PLAY(obj, GUNNER_GUY_HELPER_KNOCKS_HIM);
+
         obj->state = gunner_guy_mount;
         obj->timer = 0;
     }

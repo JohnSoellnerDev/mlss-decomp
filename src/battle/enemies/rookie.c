@@ -40,7 +40,7 @@ enum RookieHammerAction
 
 enum RookieEffect
 {
-    EFFECT_ROOKIE_BREATHES_IN = 0xCAC, /* the picture gets dark, specks fly to his mouth */
+    EFFECT_ROOKIE_BREATHES_IN = 0xCAC,  /* the picture gets dark, specks fly to his mouth */
     EFFECT_ROOKIE_BREATHES_FIRE = 0xCC1 /* a few specks */
 };
 
@@ -99,8 +99,10 @@ void rookie_hammer_throw(struct Actor *obj)
         child->drawGroup = -1;
         PLAY(child, HAMMER_SPINS);
         child->timer = 2;
+
         obj->attack = NULL;
         PLAY_ONCE(obj, ROOKIE_HAS_THROWN);
+
         obj->state = rookie_hammer_end;
     }
 }
@@ -116,9 +118,11 @@ void trail_hammer_spawn_next(struct Actor *obj)
         obj->timer--;
         return;
     }
+
     if (obj->work.hammer.copies > 0)
     {
         obj->work.hammer.copies--;
+
         child = actor_spawn(obj->part, SPRITE_HAMMER_AFTERIMAGE, obj->targetX, obj->targetY, obj->targetZ,
                             obj->sprite->oam.flipX, 1);
         child->child = obj->child;
@@ -132,10 +136,12 @@ void trail_hammer_spawn_next(struct Actor *obj)
         child->drawGroup = -1;
         PLAY(child, HAMMER_SPINS);
         child->timer = 2;
+
         child->targetX = obj->targetX;
         child->targetY = obj->targetY;
         child->targetZ = obj->targetZ;
     }
+
     obj->state = trail_hammer_fly;
 }
 
@@ -150,20 +156,25 @@ void trail_hammer_fly(struct Actor *obj)
         {
             if (hammer_contact_check(obj, 0, 0) != 0)
                 return;
+
             obj->u.dx = -obj->u.dx / 2;
             obj->dy = 0;
             obj->dh = 0;
+
             if (obj->child != NULL)
                 obj->child->timer = 8;
+
             obj->state = trail_hammer_deflected;
             PLAY(obj, HAMMER_SPINS);
             return;
         }
     }
+
     if (obj->dh > 0)
         return;
     if (obj->posZ > obj->ground)
         return;
+
     obj->posZ = obj->ground;
     sound_stop_song(SE_ENEMY_THROW);
     actor_release(obj);
@@ -176,12 +187,14 @@ void rookie_jump_hammer_throw(struct Actor *obj)
     HOP_FRAME(obj, FIXED(0.99));
     if (obj->dh > 0)
         return;
+
     ROOKIE_HAMMER_CREATE(obj, child, ghost_hammer_launch, ghost_hammer_hit_by_hammer);
     child->drawGroup = -1;
     PLAY(child, HAMMER_SPINS);
     child->timer = 2;
     obj->attack = NULL;
     PLAY_ONCE(obj, ROOKIE_HAS_THROWN);
+
     obj->state = rookie_jump_hammer_fall;
 }
 
@@ -192,6 +205,7 @@ void rookie_jump_hammer_fall(struct Actor *obj)
         return;
     if (obj->posZ > obj->part->homeZ)
         return;
+
     obj->posZ = obj->part->homeZ;
     play_sound(SE_ENEMY_JUMP, -1);
     PLAY(obj, ROOKIE_STANDS);
@@ -207,6 +221,7 @@ static inline void show_afterimage(struct Actor *obj, struct Sprite *ghost)
     sprite_set_anim(ghost, 0, -1, NULL, 0);
     sprite_turn_on(ghost);
     sprite_set_anim(ghost, 0, obj->sprite->frame, NULL, 0);
+
     ghost->x = obj->sprite->x;
     ghost->y = obj->sprite->y;
     ghost->depth = obj->sprite->depth;
@@ -215,8 +230,10 @@ static inline void show_afterimage(struct Actor *obj, struct Sprite *ghost)
     ghost->priority.prio1 = obj->sprite->priority.prio1;
     ghost->priority.prio2 = obj->sprite->priority.prio2;
     ghost->priority.prio3 = obj->sprite->priority.prio3;
+
     task = late_task_add(afterimage_task, ghost);
     task->timer = 0;
+
     task->step = 0;
 }
 
@@ -232,10 +249,12 @@ void ghost_hammer_fly(struct Actor *obj)
         obj->timer = 2;
         show_afterimage(obj, sprite_new(0, SPRITE_HAMMER_AFTERIMAGE, 1, -1, -1, -1, -1));
     }
+
     if (obj->dh > 0)
         return;
     if (obj->posZ > obj->ground)
         return;
+
     obj->posZ = obj->ground;
     sound_stop_song(SE_ENEMY_THROW);
     actor_release(obj);
@@ -254,6 +273,7 @@ void ghost_hammer_deflected(struct Actor *obj)
     screenY = TO_PIXELS(obj->posY);
     screenH = TO_PIXELS(obj->posZ);
     world_to_screen(&screenX, &screenY, &screenH, 0);
+
     if (obj->timer > 0)
     {
         obj->timer--;
@@ -263,6 +283,7 @@ void ghost_hammer_deflected(struct Actor *obj)
         obj->timer = 2;
         show_afterimage(obj, sprite_new(0, SPRITE_HAMMER_AFTERIMAGE, 1, -1, -1, -1, -1));
     }
+
     if (screenX < -16 || screenY > 272)
     {
         sound_stop_song(SE_ENEMY_THROW);
@@ -285,6 +306,7 @@ void rookie_breathe_fire(struct Actor *obj)
     child->child = obj->child;
     obj->child = child;
     effect_spawn_at(EFFECT_ROOKIE_BREATHES_FIRE, x, y, h, obj);
+
     trail = actor_spawn(obj->part, SPRITE_ROOKIE_FIRE_PUFF, x, y, h, 1, 1);
     trail->child = child->child;
     child->child = trail;
@@ -293,18 +315,21 @@ void rookie_breathe_fire(struct Actor *obj)
     trail->life = 20;
     trail->timer = 1;
     trail->work.fire.puffWait = 5;
+
     targetPart = target->part;
     x = (targetPart->homeX - obj->posX) / 4;
     y = (targetPart->homeY - obj->posY) / 4;
     dist = SQRT(x * x + y * y);
     child->targetX = DIV(x * FIRE_DIRECTION, dist);
     child->targetY = DIV(y * FIRE_DIRECTION, dist);
+
     child->u.dx = FIXED(2);
     child->drawGroup = -1;
     child->target = target;
     obj_child_flags(obj, child, 2);
     child->attack = obj->attack;
     contact_list_add(child, NULL);
+
     child->state = rookie_fire_fly;
 }
 
@@ -322,6 +347,7 @@ void rookie_fire_fly(struct Actor *obj)
     obj->posX += (obj->u.dx * obj->targetX) / FIRE_DIRECTION;
     obj->posY += (obj->u.dx * obj->targetY) / FIRE_DIRECTION;
     obj->posZ = obj->posZ * 240 / 256;
+
     child = obj->child;
     for (node = child->node->chain; node != NULL; node = node->next)
     {
@@ -331,9 +357,11 @@ void rookie_fire_fly(struct Actor *obj)
             node->flags.mode = ANIM_HOLD_LAST;
         tail = node;
     }
+
     screenX = TO_PIXELS(obj->posX);
     screenY = TO_PIXELS(obj->posY);
     screenH = TO_PIXELS(obj->posZ);
+
     world_to_screen(&screenX, &screenY, &screenH, 0);
     if (child->timer < 16 && screenX > 0)
     {
@@ -345,11 +373,13 @@ void rookie_fire_fly(struct Actor *obj)
         {
             child->timer++;
             child->work.fire.puffWait = 5;
+
             node = sprite_node_alloc(obj->posX, obj->posY, obj->posZ);
             node->life = 20;
             tail->next = node;
         }
     }
+
     while (child->life == 0 && child->nodes != NULL)
     {
         child->timer--;
@@ -357,6 +387,7 @@ void rookie_fire_fly(struct Actor *obj)
         *ACTOR_NODE(child) = *head;
         sprite_node_release(head);
     }
+
     if (child->life == 0)
     {
         actor_release(child);
@@ -385,6 +416,7 @@ s32 ghost_hammer_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 fac
         obj->state = ghost_hammer_deflected;
         PLAY(obj, HAMMER_SPINS);
     }
+
     return contact;
 }
 
@@ -441,11 +473,13 @@ s32 trail_hammer_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 fac
         obj->u.dx = -obj->u.dx / 2;
         obj->dy = 0;
         obj->dh = 0;
+
         if (obj->child != NULL)
             obj->child->timer = 8;
         obj->state = trail_hammer_deflected;
         PLAY(obj, HAMMER_SPINS);
     }
+
     return contact;
 }
 
@@ -497,6 +531,7 @@ u32 rookie_random(struct Actor *obj)
     default:
         return 1;
     }
+
     return 1;
 }
 
@@ -557,6 +592,7 @@ void rookie_jump_hammer_jump(struct Actor *obj)
         play_sound(SE_ENEMY_JUMP, -1);
         PLAY_ONCE(obj, ROOKIE_SWINGS_HAMMER);
         play_sound(SE_ENEMY_THROW, -1);
+
         obj->state = rookie_jump_hammer_throw;
     }
 }

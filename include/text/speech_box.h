@@ -12,10 +12,10 @@
 
 /* Bits of the box's flags: 0-2 the frame style, the others: */
 #define SPEECH_BOX_TAIL_SLANTED 0x40
-#define SPEECH_BOX_TAIL_LEFT 0x80 /* it comes from the right part of the box */
-#define SPEECH_BOX_BELOW 0x100    /* the speaker */
-#define SPEECH_BOX_ABOVE 0x200
-#define SPEECH_BOX_SIDE 0x300     /* BELOW or ABOVE; 0: the one with more room */
+#define SPEECH_BOX_TAIL_LEFT    0x80  /* it comes from the right part of the box */
+#define SPEECH_BOX_BELOW        0x100 /* the speaker */
+#define SPEECH_BOX_ABOVE        0x200
+#define SPEECH_BOX_SIDE         0x300 /* BELOW or ABOVE; 0: the one with more room */
 
 /* The flags from a command's argument */
 #define SPEECH_BOX_FLAGS(arg) (u16)(((arg) & 0x1F) | (((arg) << 1) & 0x3C0) | (((arg) << 2) & 0x800))
@@ -53,6 +53,7 @@
         if ((height >> 1) + 80 < y)                                                         \
         {                                                                                   \
             side = 2;                                                                       \
+                                                                                            \
             if (y - height + leadHeight > leadY)                                            \
             {                                                                               \
                 side = 0x82;                                                                \
@@ -63,6 +64,7 @@
         else                                                                                \
         {                                                                                   \
             side = 1;                                                                       \
+                                                                                            \
             if (y < leadY)                                                                  \
             {                                                                               \
                 side = 0x81;                                                                \
@@ -70,6 +72,7 @@
                     side = 2;                                                               \
             }                                                                               \
         }                                                                                   \
+                                                                                            \
         if (side & 0x80)                                                                    \
         {                                                                                   \
             s32 dx = leadX - x;                                                             \
@@ -88,6 +91,7 @@
                 tailX += 24;                                                                \
             }                                                                               \
         }                                                                                   \
+                                                                                            \
         flags |= (u16)((side << 8) & SPEECH_BOX_SIDE);                                      \
     }
 
@@ -106,6 +110,7 @@
             y = y - ((((rows + 2) << 3) + height) + 13);        \
         else                                                    \
             y -= 2;                                             \
+                                                                \
         if (y < 0)                                              \
         {                                                       \
             y = 0;                                              \
@@ -141,20 +146,24 @@
             tailX = 208;                                                                 \
             flags |= SPEECH_BOX_TAIL_SLANTED | SPEECH_BOX_TAIL_LEFT;                     \
         }                                                                                \
+                                                                                         \
         x = x - ((cols << 2) + 16);                                                      \
         if (x + 24 > tailX)                                                              \
             x = tailX - 24;                                                              \
         else if (x + (cols << 3) + 8 < tailX)                                            \
             x = tailX - ((cols << 3) + 8);                                               \
+                                                                                         \
         if (tailX < 24)                                                                  \
         {                                                                                \
             if ((u16)(flags & 0xC0) == (SPEECH_BOX_TAIL_SLANTED | SPEECH_BOX_TAIL_LEFT)) \
                 tailX = tailX + 48;                                                      \
             else                                                                         \
                 tailX = 24;                                                              \
+                                                                                         \
             x = 0;                                                                       \
             flags &= ALL_BUT(SPEECH_BOX_TAIL_LEFT);                                      \
             flags |= SPEECH_BOX_TAIL_SLANTED;                                            \
+                                                                                         \
             if (x < tailX - (cols << 1) - 24)                                            \
                 x = tailX - (cols << 1) - 24;                                            \
         }                                                                                \
@@ -164,6 +173,7 @@
                 tailX = tailX - 48;                                                      \
             else                                                                         \
                 tailX = tailMax;                                                         \
+                                                                                         \
             x = 208 - (cols << 3);                                                       \
             flags |= SPEECH_BOX_TAIL_SLANTED | SPEECH_BOX_TAIL_LEFT;                     \
             if (x > tailX - 24)                                                          \
@@ -188,18 +198,21 @@
         cols = ((s32)args[2] >> 8) & 0xFF;                                                                  \
         if (cols == 0)                                                                                      \
             cols = TEXT_WIDTH(lang_text_size(text, (u8 **)args[5])) & 0xFF;                                 \
+                                                                                                            \
         if (SPEECH_BOX_BIG_FRAME(flags))                                                                    \
         {                                                                                                   \
             cols = ((cols + 2) / 3) * 3;                                                                    \
             if (cols & 1)                                                                                   \
                 x += 4;                                                                                     \
         }                                                                                                   \
+                                                                                                            \
         width = cols;                                                                                       \
         if (width == 0)                                                                                     \
         {                                                                                                   \
             cols = 2;                                                                                       \
             width = 2;                                                                                      \
         }                                                                                                   \
+                                                                                                            \
         SPEECH_BOX_PLACE_X(x, tailX, cols, flags, tailMax);                                                 \
         if (x < 0)                                                                                          \
         {                                                                                                   \
@@ -216,13 +229,16 @@
             if (x + right + 32 > 240)                                                                       \
             {                                                                                               \
                 right = 208 - right;                                                                        \
+                                                                                                            \
                 if (SPEECH_BOX_BIG_FRAME(flags))                                                            \
                     maxX = right + ((tailX % 8) - 8);                                                       \
                 else                                                                                        \
                     maxX = right;                                                                           \
+                                                                                                            \
                 x = maxX;                                                                                   \
             }                                                                                               \
         }                                                                                                   \
+                                                                                                            \
         boxLeft = x;                                                                                        \
         tailOfs = tailX - boxLeft;                                                                          \
         flags = (u16)(flags - SPEECH_BOX_BELOW);                                                            \

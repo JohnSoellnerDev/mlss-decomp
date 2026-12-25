@@ -1,5 +1,5 @@
-/* The title screen. The logo scrolls in, Mario and Luigi run below it and turn its letters over from below, the
- * picture behind it fades in, and the menu asks for a single player or a multiplayer game. */
+/* The title screen. The logo scrolls in, Mario and Luigi run below it and turn its letters over from below,
+ * the picture behind it fades in, and the menu asks for a single player or a multiplayer game. */
 
 #include "agb/libagbsyscall.h"
 #include "mario_bros/cell_grid.h"
@@ -11,12 +11,16 @@
 #include "mario_bros/song.h"
 #include "mario_bros/title.h"
 
-#define LETTER_FRAMES 5
+#define LETTER_FRAMES     5
 #define LETTER_LAST_FRAME (LETTER_FRAMES - 1)
-#define LETTER_START_Y 156
-#define LETTER_END_Y (LETTER_START_Y + LOGO_START_SCROLL)
+#define LETTER_START_Y    156
+#define LETTER_END_Y      (LETTER_START_Y + LOGO_START_SCROLL)
 #define LOGO_START_SCROLL 124
-#define BRO_FLOOR_Y 0x5800
+#define BRO_FLOOR_Y       0x5800
+
+/* ==========================================================================
+ * The logo and "Press Start"
+ * ========================================================================== */
 
 void mb_title_init_letters(void)
 {
@@ -30,6 +34,7 @@ void mb_title_init_letters(void)
             title->letters[i].x = i * 32 + 32;
         else
             title->letters[i].x = i * 32 + 16;
+
         title->letters[i].y = LETTER_START_Y;
         title->letters[i].frame = 0;
         title->letters[i].frameTimer = 0;
@@ -56,11 +61,13 @@ void mb_title_draw_letters(void)
             oam->objMode = 0;
             oam->mosaic = 0;
             oam->bpp = 0;
+
             oam->shape = OAM_SHAPE_SQUARE;
             oam->x = title->letters[i].x;
             oam->matrixNum = 0;
             oam->vFlip = false;
             oam->hFlip = false;
+
             oam->size = 2;
             oam->tile = gTitleLetterTiles[i * LETTER_FRAMES + frame];
             oam->priority = 0;
@@ -102,17 +109,20 @@ void mb_draw_press_start(u8 y)
             /* 128: all entries are in use */
             if ((s8)gMb.oamCount < 0)
                 return;
+
             oam = &gMb.oam[gMb.oamCount++];
             oam->y = y;
             oam->affineMode = 0;
             oam->objMode = 0;
             oam->mosaic = 0;
             oam->bpp = 0;
+
             oam->shape = OAM_SHAPE_SQUARE;
             oam->x = gPressStartLetters[i][0] + 76;
             oam->matrixNum = 0;
             oam->vFlip = false;
             oam->hFlip = false;
+
             oam->size = 0;
             oam->tile = gPressStartLetters[i][1];
             oam->priority = 0;
@@ -120,6 +130,10 @@ void mb_draw_press_start(u8 y)
         }
     }
 }
+
+/* ==========================================================================
+ * Mario and Luigi
+ * ========================================================================== */
 
 /* Mario waits on the left, Luigi on the right. */
 void mb_title_init_bros(void)
@@ -135,6 +149,7 @@ void mb_title_init_bros(void)
     title->bros[0].frameTimer = 0;
     title->bros[0].facesRight = true;
     title->bros[0].palette = 0;
+
     title->bros[1].x = 224 << 8;
     title->bros[1].y = BRO_FLOOR_Y;
     title->bros[1].vx = 0;
@@ -159,6 +174,7 @@ void mb_title_move_bro(u8 bro)
 
     vy += 0x40;
     x += vx;
+
     y += vy;
     if (y >= BRO_FLOOR_Y)
     {
@@ -166,6 +182,7 @@ void mb_title_move_bro(u8 bro)
         vy = 0;
         title->bros[bro].airborne = false;
     }
+
     if (timer == 140)
     {
         vx = -((bro * 2 - 1) * 0x100);
@@ -192,13 +209,16 @@ void mb_title_move_bro(u8 bro)
         value = title->bros[bro].facesRight ^ 1;
         title->bros[bro].facesRight = value;
         vx = -0x100;
+
         if (value)
             vx = 0x100;
     }
+
     title->bros[bro].x = x;
     title->bros[bro].y = y;
     title->bros[bro].vx = vx;
     title->bros[bro].vy = vy;
+
     if (!title->bros[bro].airborne)
     {
         if (vx == 0)
@@ -211,6 +231,7 @@ void mb_title_move_bro(u8 bro)
             value = title->bros[bro].frameTimer;
             value++;
             title->bros[bro].frameTimer = value;
+
             if (!(value & 3))
             {
                 value = title->bros[bro].frame;
@@ -238,22 +259,29 @@ void mb_title_draw_bro(u8 bro)
         x -= 256;
     if (y < 46)
         y = 46;
+
     oam = &gMb.oam[gMb.oamCount++];
     oam->y = y;
     oam->affineMode = 0;
     oam->objMode = 0;
     oam->mosaic = 0;
     oam->bpp = 0;
+
     oam->shape = OAM_SHAPE_TALL;
     oam->x = x;
     oam->matrixNum = 0;
     oam->vFlip = false;
     oam->hFlip = title->bros[bro].facesRight;
+
     oam->size = 2;
     oam->tile = title->bros[bro].frame * 2 + 408;
     oam->priority = 0;
     oam->palette = title->bros[bro].palette;
 }
+
+/* ==========================================================================
+ * The intro
+ * ========================================================================== */
 
 void mb_title_init(void)
 {
@@ -268,6 +296,7 @@ void mb_title_init(void)
     gMb.dispcnt = DISPCNT_BG0_ON | DISPCNT_BG1_ON | DISPCNT_BG2_ON | DISPCNT_OBJ_ON;
     gMbGameKind = GAME_CLASSIC;
     mb_game_init();
+
     REG_BG0CNT = gMb.bg0cnt = BGCNT_SCREENBASE(12);
     REG_BG1CNT = gMb.bg1cnt = BGCNT_PRIORITY(1) | BGCNT_SCREENBASE(8) | BGCNT_TXT256x512;
     REG_BG2CNT = gMb.bg2cnt = BGCNT_PRIORITY(2) | BGCNT_SCREENBASE(10);
@@ -277,10 +306,12 @@ void mb_title_init(void)
     CpuFill16(0, BG_MAP(9), BG_MAP_SIZE);
     lz77_uncomp_vram(gTitleWallMap, BG_MAP(10));
     lz77_uncomp_vram(gTitleCopyrightMap, BG_MAP(12));
+
     CpuCopy16(gTitleBgPalette, gMb.bgPalette, sizeof(gMb.bgPalette));
     CpuCopy16(gTitleObjPalette, gMb.objPalette, sizeof(gMb.objPalette));
     CpuFill16(0, &gMb.bgPalette[0x20], sizeof(gMb.bgPalette) - 0x40);
     gMb.palRequest = PAL_REQUEST_BG | PAL_REQUEST_OBJ;
+
     gMb.scene = mb_heap_alloc(&gMb.heap, sizeof(struct MbTitle));
     title = &gMb.scene->title;
     title->timer = 0;
@@ -293,6 +324,7 @@ void mb_title_init(void)
     gMb.scroll[1].y = LOGO_START_SCROLL;
     gMb.scroll[2].y = 0;
     mb_bg_scroll_to_regs();
+
     gMb.phase++;
     gMb.sceneReady = true;
     gMb.pause = PAUSE_OFF;
@@ -303,12 +335,15 @@ void mb_title_init(void)
     gMb.bldy = 0;
     gMb.vblankCallback = 1;
     gMb.dispstat = DISPSTAT_VBLANK_IRQ;
+
     REG_RCNT = 0;
     REG_SIOCNT = SIO_MULTI_MODE;
     REG_SIOCNT |= SIO_IRQ_ENABLE | SIO_115200_BPS;
     REG_SIOMLT_SEND = LINK_WORD_IDLE;
+
     for (i = 0; i < LINK_PLAYERS_MAX; i++)
         gMbPartnerWords[i] = 0;
+
     gMbLinkState = LINK_STATE_OFF;
     REG_IE = gMb.ie = IRQ_VBLANK | IRQ_SERIAL | IRQ_GAMEPAK;
     REG_DISPSTAT = gMb.dispstat = DISPSTAT_VBLANK_IRQ;
@@ -330,7 +365,9 @@ void mb_title_scroll_in(void)
         for (i = 0; i < TITLE_LETTER_COUNT; i++)
             title->letters[i].y++;
     }
+
     mb_title_draw_letters();
+
     if (gMb.scroll[1].y == 0)
     {
         title->timer = 0xFFFF;
@@ -339,11 +376,13 @@ void mb_title_scroll_in(void)
     else if (gMb.pressedKeys & (A_BUTTON | START_BUTTON))
     {
         title->timer = 15;
+
         for (i = 0; i < TITLE_LETTER_COUNT; i++)
         {
             title->letters[i].y = LETTER_END_Y;
             title->letters[i].frame = LETTER_LAST_FRAME;
         }
+
         gMb.scroll[1].y = 0;
         CpuCopy16(gTitleBgPalette, gMb.bgPalette, sizeof(gMb.bgPalette));
         gMb.palRequest |= PAL_REQUEST_BG;
@@ -367,6 +406,7 @@ void mb_title_bros(void)
             mb_title_draw_bro(i);
         }
     }
+
     if (timer >= 173 && timer <= 178)
     {
         title->letters[0].y -= 4;
@@ -397,6 +437,7 @@ void mb_title_bros(void)
         title->letters[2].y += 4;
         title->letters[3].y += 4;
     }
+
     if (timer == 178)
     {
         title->letters[0].frame = 1;
@@ -412,6 +453,7 @@ void mb_title_bros(void)
         title->letters[2].frame = 1;
         title->letters[3].frame = 1;
     }
+
     for (i = 0; i < TITLE_LETTER_COUNT; i++)
     {
         u8 frame = title->letters[i].frame;
@@ -426,9 +468,11 @@ void mb_title_bros(void)
                 frameTimer = 0;
                 title->letters[i].frame = frame + 1;
             }
+
             title->letters[i].frameTimer = frameTimer;
         }
     }
+
     mb_title_draw_letters();
     if (timer > 252)
         mb_title_cycle_palette();
@@ -439,11 +483,13 @@ void mb_title_bros(void)
     else if ((gMb.pressedKeys == START_BUTTON) | (gMb.pressedKeys & A_BUTTON))
     {
         title->timer = 10;
+
         for (i = 0; i < TITLE_LETTER_COUNT; i++)
         {
             title->letters[i].y = LETTER_END_Y;
             title->letters[i].frame = LETTER_LAST_FRAME;
         }
+
         gMb.scroll[1].y = 0;
         CpuCopy16(gTitleBgPalette, gMb.bgPalette, sizeof(gMb.bgPalette));
         gMb.palRequest |= PAL_REQUEST_BG;
@@ -460,6 +506,7 @@ void mb_title_fade_in(void)
 
     mb_title_draw_letters();
     mb_title_cycle_palette();
+
     for (i = 32; i < 0x100; i++)
     {
         u16 r = gMb.bgPalette[i] & 0x1F;
@@ -469,21 +516,29 @@ void mb_title_fade_in(void)
         r += 1;
         if (r >= (gTitleBgPalette[i] & 0x1F))
             r = gTitleBgPalette[i] & 0x1F;
+
         g += 1 << 5;
         if (g >= (gTitleBgPalette[i] & 0x3E0))
             g = gTitleBgPalette[i] & 0x3E0;
+
         b += 1 << 10;
         if (b >= (gTitleBgPalette[i] & 0x7C00))
             b = gTitleBgPalette[i] & 0x7C00;
         gMb.bgPalette[i] = r | g | b;
     }
+
     gMb.palRequest |= PAL_REQUEST_BG;
+
     if (++gMb.titleFadeTimer > 30)
     {
         title->timer = 0;
         gMb.phase++;
     }
 }
+
+/* ==========================================================================
+ * The menu
+ * ========================================================================== */
 
 void mb_title_menu(void)
 {
@@ -492,6 +547,7 @@ void mb_title_menu(void)
 
     mb_title_draw_letters();
     mb_title_cycle_palette();
+
     frame = gMb.titleCursorFrame;
     if (gMb.titleCursorTimer < gTitleCursorDurations[frame])
     {
@@ -505,10 +561,12 @@ void mb_title_menu(void)
             frame = 0;
         gMb.titleCursorFrame = frame;
     }
+
     frame += (gMb.titleChoice * 3) & 0xFF;
     frame++;
     mb_sprite_add_list(gTitleMenuSprites[frame], 120, 106);
     mb_sprite_add_list(gTitleMenuSprites[0], 120, 106);
+
     if ((keys & DPAD_UP) && gMb.titleChoice != TITLE_CHOICE_SINGLE)
     {
         gMb.titleChoice--;
@@ -538,6 +596,7 @@ void mb_title_menu(void)
                 m4a_song_stop(SONG_TITLE);
                 m4a_song_start(SONG_CONFIRM);
                 gMb.mainPhase = MAIN_PHASE_LINK;
+
                 gMb.phase = 0;
                 gMb.stage = STAGE_TITLE;
             }
@@ -560,6 +619,7 @@ void mb_title_press_start(void)
     mb_sprite_add_list(gTitleSigns[TITLE_SIGN_CLASSIC], 152, 48);
     mb_draw_press_start(104);
     mb_title_cycle_palette();
+
     if (keys & B_BUTTON)
     {
         gMb.game->classicChosen = false;
@@ -574,6 +634,7 @@ void mb_title_press_start(void)
         gMb.bldcnt = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_DARKEN;
         gMbPlayerCount = 1;
         gMb.game->localPlayer = 0;
+
         gMb.phase = TITLE_PHASE_LEAVE;
         m4a_song_start(SONG_START);
     }
@@ -585,6 +646,7 @@ void mb_title_leave(void)
     u16 keys = gMb.pressedKeys; /* not used: no key stops it */
 
     mb_title_draw_letters();
+
     if (gMb.game->classicChosen)
     {
         mb_sprite_add_list(gTitleSigns[TITLE_SIGN_CLASSIC], 152, 48);
@@ -594,8 +656,10 @@ void mb_title_leave(void)
         mb_sprite_add_list(gTitleMenuSprites[1 + gMb.titleChoice], 120, 106);
         mb_sprite_add_list(gTitleMenuSprites[0], 120, 106);
     }
+
     mb_title_cycle_palette();
     mb_fade_to_stage(STAGE_GAME);
+
     if (gMb.phase == 0)
     {
         if (gMb.scene != NULL)
@@ -603,10 +667,15 @@ void mb_title_leave(void)
             mb_heap_free(&gMb.heap, gMb.scene);
             gMb.scene = NULL;
         }
+
         gMb.soundPending = true;
         m4a_mplay_all_stop();
     }
 }
+
+/* ==========================================================================
+ * The frame, and the end
+ * ========================================================================== */
 
 /* One frame of the title screen. B leaves it (mb_title_quit). */
 void mb_title_step(void)
@@ -634,6 +703,7 @@ void mb_title_free_memory(void)
         mb_heap_free(&gMb.heap, gMb.scene);
         gMb.scene = NULL;
     }
+
     if (gMb.game != NULL)
     {
         if (gMb.game->drawPlayer != NULL)
@@ -642,41 +712,48 @@ void mb_title_free_memory(void)
             mb_heap_free(&gMb.heap, gMb.game->drawPlayer);
             gMb.game->drawPlayer = NULL;
         }
+
         if (gMb.game->drawSprite != NULL)
         {
             gMb.game->drawSprite = (void *)((u32)gMb.game->drawSprite - 1);
             mb_heap_free(&gMb.heap, gMb.game->drawSprite);
             gMb.game->drawSprite = NULL;
         }
+
         if (gMb.game->findHitActor != NULL)
         {
             gMb.game->findHitActor = (void *)((u32)gMb.game->findHitActor - 1);
             mb_heap_free(&gMb.heap, gMb.game->findHitActor);
             gMb.game->findHitActor = NULL;
         }
+
         if (gMb.game->tileKindAt != NULL)
         {
             gMb.game->tileKindAt = (void *)((u32)gMb.game->tileKindAt - 1);
             mb_heap_free(&gMb.heap, gMb.game->tileKindAt);
             gMb.game->tileKindAt = NULL;
         }
+
         if (gMb.game->findOverlap != NULL)
         {
             gMb.game->findOverlap = (void *)((u32)gMb.game->findOverlap - 1);
             mb_heap_free(&gMb.heap, gMb.game->findOverlap);
             gMb.game->findOverlap = NULL;
         }
+
         if (gMb.game->stageTitle != NULL)
         {
             mb_heap_free(&gMb.heap, gMb.game->stageTitle);
             gMb.game->stageTitle = NULL;
         }
+
         if (gMb.game->result != NULL)
         {
             mb_heap_free(&gMb.heap, gMb.game->result);
             gMb.game->result = NULL;
         }
     }
+
     mb_heap_free(&gMb.heap, gMb.game);
     gMb.game = NULL;
     mb_heap_coalesce(&gMb.heap);
@@ -689,6 +766,7 @@ void mb_title_quit(void)
     gMb.pressedKeys = 0;
     mb_title_step();
     gMb.bldy++;
+
     if (++gMb.titleFadeTimer > 15)
     {
         mb_title_free_memory();

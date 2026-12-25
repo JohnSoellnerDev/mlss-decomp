@@ -13,24 +13,28 @@ struct Vec2;
 u32 old_cart_hero_update(struct CartObj *hero, struct TileRing *ground, u16 gravity, struct Vec2 *scroll,
                          u8 msg);
 u32 old_cart_hero_move(struct CartObj *hero, struct TileRing *ground, s16 gravity, struct Vec2 *scroll);
+
 struct CartObj *old_cart_mario_dropper_init(struct CartObj *obj, const struct CartSpawn *spawn, u16 kind);
 u32 old_cart_mario_dropper_update(struct CartObj *obj, struct TileRing *ground, u16 gravity,
                                   struct Vec2 *scroll, u8 msg);
 struct CartObj *old_cart_luigi_dropper_init(struct CartObj *obj, const struct CartSpawn *spawn, u16 kind);
 u32 old_cart_luigi_dropper_update(struct CartObj *obj, struct TileRing *ground, u16 gravity, u32 unused,
                                   u8 msg);
+
 u32 old_cart_ground_bat_update(struct CartObj *obj, struct TileRing *ground, s16 gravity, struct Vec2 *scroll,
                                u8 msg);
 u32 old_cart_homing_bat_update(struct CartObj *obj, u32 unused, u16 gravity, s32 *scrollX, u8 msg);
 u32 old_cart_diamond_update(struct CartObj *obj, struct TileRing *ground, u16 gravity, u32 unused3, u8 msg);
 u32 old_cart_late_diamond_update(struct CartObj *obj, struct TileRing *ground, u16 gravity, u32 unused3,
                                  u8 msg);
+
 struct CartObj *old_cart_boo_init(struct CartObj *obj, const struct CartSpawn *spawn, u16 param);
 u32 old_cart_boo_update(struct CartObj *obj, struct TileRing *ground, s16 gravity, struct Vec2 *scroll,
                         u8 msg);
 struct CartObj *old_cart_mario_sign_init(struct CartObj *obj, const struct CartSpawn *spawn, u16 param);
 u32 old_cart_mario_sign_update(struct CartObj *obj, struct TileRing *ground, u16 gravity, struct Vec2 *scroll,
                                u8 msg);
+
 u32 old_cart_cheep_update(struct CartObj *obj, u32 unused1, u16 gravity, u32 unused3, u8 msg);
 u32 old_cart_battery_update(struct CartObj *obj, u32 unused1, u16 gravity, u32 unused3, u8 msg);
 
@@ -40,6 +44,7 @@ u32 old_cart_battery_update(struct CartObj *obj, u32 unused1, u16 gravity, u32 u
         (obj)->u.mover.phase += 4;                                                                   \
         cart_obj_get_sprite(obj)->rotation = (gCosineTable[(obj)->u.mover.phase & 0xFF] / 512) << 8; \
     }
+
 #define MOVER_BOB(obj) (COSINE((obj)->u.mover.phase) >> 1)
 
 /* Draws the second sprite of an object at the same priorities as its first one. */

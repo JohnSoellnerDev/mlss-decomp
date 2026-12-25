@@ -12,6 +12,7 @@ enum MbSpinyState
     SPINY_LEAVE_PIPE = 2,
     SPINY_WALK = 3,
     SPINY_ENTER_PIPE = 4,
+
     SPINY_KNOCKED_OVER = 5,
     SPINY_ON_BACK = 6,
     SPINY_HOP = 7, /* turned on its feet again by a hit from below */
@@ -42,10 +43,12 @@ void mb_spiny_on_bump(struct MbActor *actor);
 void mb_spiny_on_pow(struct MbActor *actor);
 void mb_spiny_land(struct MbActor *actor);
 void mb_spiny_on_last_one(struct MbActor *actor);
+
 void mb_spiny_setup(struct MbActor *actor);
 void mb_spiny_leave_pipe(struct MbActor *actor);
 void mb_spiny_walk(struct MbActor *actor);
 void mb_spiny_enter_pipe(struct MbActor *actor);
+
 void mb_spiny_knocked_over(struct MbActor *actor);
 void mb_spiny_on_back(struct MbActor *actor);
 void mb_spiny_hop(struct MbActor *actor);
@@ -53,6 +56,7 @@ void mb_spiny_turn(struct MbActor *actor);
 void mb_spiny_kicked(struct MbActor *actor);
 void mb_spiny_fall_out(struct MbActor *actor);
 void mb_spiny_taunt(struct MbActor *actor);
+
 void mb_spiny_animate_walk(struct MbActor *actor);
 void mb_spiny_animate_on_back(struct MbActor *actor);
 void mb_spiny_animate_turn(struct MbActor *actor);

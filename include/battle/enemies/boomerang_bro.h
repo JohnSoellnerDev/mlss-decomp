@@ -15,6 +15,7 @@ void boomerang_fly_out(struct Actor *obj);
 void boomerang_turn(struct Actor *obj);
 void boomerang_fly_back(struct Actor *obj);
 void boomerang_loop_return(struct Actor *obj);
+
 void boomerang_bro_throw_wait(struct Actor *obj);
 void boomerang_bro_throw_swing(struct Actor *obj);
 u32 boomerang_bro_throw_straight(struct Actor *obj);

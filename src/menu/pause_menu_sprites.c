@@ -28,6 +28,7 @@ void pause_menu_create_sprites(struct PauseMenu *menu)
     room = (struct Room *)menu->task.parent;
     obj_palettes_load(5, PALETTES_PAUSE_MENU, 0, 0, 0, &menu->slotMask, -1);
     menu->cursor = sprite_new(5, SPRITE_PAUSE_MENU, 1, -1, -1, -1, -1);
+
     sprite_set_anim(menu->cursor, 0, -1, NULL, 0);
     sprite_turn_on(menu->cursor);
     if (menu->mode != PAUSE_MODE_PLAYER)
@@ -45,16 +46,20 @@ void pause_menu_create_sprites(struct PauseMenu *menu)
         menu->cursor->y = PAUSE_ROW_Y(menu);
         SPRITE_SET_PRIORITIES(menu->cursor, 1);
     }
+
     menu->cursor->depth = MENU_SPRITE_DEPTH;
     SPRITE_PLAIN(menu->cursor);
 
     menu->title = sprite_new(5, SPRITE_PAUSE_MENU, 1, -1, -1, -1, -1);
+
     if (menu->mode != PAUSE_MODE_PLAYER && menu->page != PAUSE_PAGE_OVERVIEW)
         sprite_set_anim(menu->title, menu->page + 1, -1, NULL, 0);
     else
         sprite_set_anim(menu->title, 1, -1, NULL, 0);
+
     sprite_turn_on(menu->title);
     menu->title->x = 24;
+
     if (menu->mode != PAUSE_MODE_PLAYER && menu->page != PAUSE_PAGE_OVERVIEW)
     {
         menu->title->y = 16;
@@ -64,6 +69,7 @@ void pause_menu_create_sprites(struct PauseMenu *menu)
     {
         menu->title->y = PAUSE_ROW_Y(menu);
     }
+
     menu->title->depth = MENU_SPRITE_DEPTH;
     SPRITE_SET_PRIORITIES(menu->title, 1);
     SPRITE_PLAIN(menu->title);
@@ -76,15 +82,22 @@ void pause_menu_create_sprites(struct PauseMenu *menu)
     if (GAME_FLAG(FLAG_MAP) && menu->mode == PAUSE_MODE_PLAYER && menu->mapNames != NO_MAP)
     {
         obj_palettes_load(7, PALETTES_MAP_BROS, 0, 0, 0, &menu->slotMask, -1);
+
         for (i = 0; i < 2; i++)
         {
             menu->marks[i] = sprite_new(7, SPRITE_MAP_BRO, 1, -1, -1, -1, -1);
+
             if ((read_var(VAR_MAP_GOAL) == PLACE_GUFFAWHA_RUINS ||
                  read_var(VAR_MAP_GOAL) == PLACE_LITTLE_FUNGITOWN_BACK) &&
                 i == 0)
+            {
                 sprite_set_anim(menu->marks[i], 2, -1, NULL, 0);
+            }
             else
+            {
                 sprite_set_anim(menu->marks[i], i, -1, NULL, 0);
+            }
+
             if (read_var(VAR_MAP_GOAL) == PLACE_GUFFAWHA_RUINS && i == 0)
             {
                 menu->marks[i]->x = gMapPlaces[PLACE_LITTLE_FUNGITOWN].x;
@@ -108,17 +121,21 @@ void pause_menu_create_sprites(struct PauseMenu *menu)
                 {
                     menu->marks[i]->x = gMapPlaces[menu->area[i]].x;
                 }
+
                 menu->marks[i]->y = gMapPlaces[menu->area[i]].y;
             }
+
             if (i == room->leader)
                 menu->marks[i]->depth = MENU_SPRITE_DEPTH - 0x1000; /* in front of the other */
             else
                 menu->marks[i]->depth = MENU_SPRITE_DEPTH;
+
             SPRITE_SET_PRIORITIES(menu->marks[i], 0);
             SPRITE_PLAIN(menu->marks[i]);
         }
 
         obj_palettes_load(7, PALETTES_MAP_STAR_PIECES, 0, 0, 0, &menu->slotMask, -1);
+
         if ((read_var(VAR_STAR_PIECES) & THINGS_SEARCHED) != 0)
         {
             u8 bit = 1;
@@ -144,6 +161,7 @@ void pause_menu_create_sprites(struct PauseMenu *menu)
                         menu->starPieces[j]->x = gMapPlaces[slot].x;
                         menu->starPieces[j]->y = gMapPlaces[slot].y;
                     }
+
                     SPRITE_SET_PRIORITIES(menu->starPieces[j], 1);
                     menu->starPieces[j]->depth = MENU_SPRITE_DEPTH;
                     SPRITE_PLAIN(menu->starPieces[j]);
@@ -167,6 +185,7 @@ void pause_menu_create_sprites(struct PauseMenu *menu)
             s32 j;
 
             obj_palettes_load(7, PALETTES_MAP_NEON_EGGS, 0, 0, 0, &menu->slotMask, -1);
+
             for (j = 0; j < 7; j++, bit <<= 1)
             {
                 s32 slot = j + PLACE_NEON_EGGS;
@@ -186,6 +205,7 @@ void pause_menu_create_sprites(struct PauseMenu *menu)
     }
 
     obj_palettes_load(5, PALETTES_MENU_BROS, 0, 0, 0, &menu->slotMask, -1);
+
     if (!room->together && !room->switching)
     {
         if (room->leader == LEADER_MARIO)
@@ -197,6 +217,7 @@ void pause_menu_create_sprites(struct PauseMenu *menu)
     {
         menu->bro = sprite_new(5, SPRITE_PAUSE_BROS, 1, -1, -1, -1, -1);
     }
+
     sprite_set_anim(menu->bro, 1, -1, NULL, 0);
     MENU_SPRITE_PLACE(menu->bro, 40, 46, 1)
 
@@ -227,6 +248,7 @@ void pause_menu_create_sprites(struct PauseMenu *menu)
             sprite_set_anim(menu->bros[k], gPartySpriteRecs[k].anim, gPartySpriteRecs[k].frame, NULL, 0);
             MENU_SPRITE_SHOW(menu->bros[k], 204 - k * 96, 80, 3)
             menu->bros[k]->flags.hold = 1;
+
             menu->bros[k]->flags.mode = ANIM_HOLD_LAST;
         }
     }

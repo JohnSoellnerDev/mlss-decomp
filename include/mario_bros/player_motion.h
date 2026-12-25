@@ -13,16 +13,16 @@ struct MbPlayer;
 #define CAMERA_Y_MAX 336
 
 /* 24.8 pixels a frame; the limits after which a player is pulled back */
-#define WALK_SPEED 0x11F
-#define RUN_SPEED 0x13E
+#define WALK_SPEED      0x11F
+#define RUN_SPEED       0x13E
 #define STAR_WALK_SPEED 0x127 /* with a star */
-#define STAR_RUN_SPEED 0x154
+#define STAR_RUN_SPEED  0x154
 
 /* The speeds with which a jump starts, 24.8 pixels a frame; the high one after a crouch (MbPlayer.charged) */
-#define JUMP_SPEED 0x410
-#define RUN_JUMP_SPEED 0x492 /* also when he is let go or jumps off another player */
+#define JUMP_SPEED      0x410
+#define RUN_JUMP_SPEED  0x492 /* also when he is let go or jumps off another player */
 #define HIGH_JUMP_SPEED 0x548
-#define FALL_SPEED_MAX 0x410
+#define FALL_SPEED_MAX  0x410
 
 #define COIN_TURN_FRAMES 10
 

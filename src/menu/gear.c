@@ -1,6 +1,7 @@
 /* Gear: putting it on, the lists of it, what its bonuses do, and how many points an item gives back. */
 
 #include <string.h>
+
 #include "global.h"
 #include "menu/gear.h"
 #include "struct/items.h"
@@ -23,12 +24,15 @@ bool gear_equip(u8 slotKind, u8 item, u8 member, u8 probeOnly)
         return false;
     if (slotKind == GEAR_PANTS && ((gPantsTable[item].wearers >> member) & 1) == 0)
         return false;
+
     if (probeOnly == 0)
     {
         *slots[slotKind] = item;
+
         if (slotKind != GEAR_ACCESSORIES)
         {
             party_update_stats(member);
+
             if (slotKind == GEAR_PANTS)
             {
                 BRO(member).gearStat[WORN_PANTS_STAT] = stats[0] = gPantsTable[item].stat1;
@@ -48,6 +52,7 @@ bool gear_equip(u8 slotKind, u8 item, u8 member, u8 probeOnly)
         {
             BRO(member).stache = BRO(member).stacheBase;
             BRO(member).gearStat[WORN_ACCESSORY_EFFECT] = gAccessoryTable[item].stat;
+
             if (gAccessoryTable[item].stat == GEAR_EFFECT_DOUBLE_STACHE - 1)
             {
                 BRO(member).stache = BRO(member).stacheBase * 2;
@@ -56,6 +61,7 @@ bool gear_equip(u8 slotKind, u8 item, u8 member, u8 probeOnly)
             }
         }
     }
+
     return true;
 }
 
@@ -80,12 +86,14 @@ u8 gear_list_fill(u8 kind, u8 *out, u8 skipWorn)
 
     memcpy(entryCounts, gGearListSizes, sizeof entryCounts);
     end = out + entryCounts[kind];
+
     for (i = 0; i < entryCounts[kind]; i++)
     {
         if (itemLists[kind][i] == GEAR_NONE)
             continue;
         if (itemState[kind][itemLists[kind][i]] == 0 || itemState[kind][itemLists[kind][i]] == ITEM_NEVER_HAD)
             continue;
+
         if (skipWorn == 1)
         {
             if (itemLists[kind][i] == marioGear[kind])
@@ -95,19 +103,24 @@ u8 gear_list_fill(u8 kind, u8 *out, u8 skipWorn)
                 if (itemState[kind][marioGear[kind]] == 1)
                     continue;
             }
+
             if (itemLists[kind][i] == luigiGear[kind] && itemState[kind][luigiGear[kind]] == 1)
                 continue;
         }
+
         count++;
         if (out != NULL)
             *out++ = itemLists[kind][i];
     }
+
     while (out < end)
         *out++ = GEAR_NONE;
+
     return count;
 }
 
-/* What the first bonus of the gear of a kind (enum GearList) that a bro wears does (GearRow.stat1), or GEAR_STAT_NONE */
+/* What the first bonus of the gear of a kind (enum GearList) that a bro wears does (GearRow.stat1), or
+ * GEAR_STAT_NONE */
 u8 gear_first_bonus_stat(u8 kind, u8 bro)
 {
     u8 statKind;
@@ -120,16 +133,19 @@ u8 gear_first_bonus_stat(u8 kind, u8 bro)
         else
             statKind = gPantsTable[BRO(bro).gear[WORN_PANTS]].stat1;
         break;
+
     case GEAR_BADGES:
         if (BRO(bro).gear[WORN_BADGE] == GEAR_NONE)
             statKind = GEAR_STAT_NONE;
         else
             statKind = gBadgeTable[BRO(bro).gear[WORN_BADGE]].stat1;
         break;
+
     case GEAR_ACCESSORIES:
         statKind = GEAR_STAT_NONE;
         break;
     }
+
     return statKind;
 }
 
@@ -146,12 +162,14 @@ u8 gear_second_bonus_stat(u8 kind, u8 bro)
         else
             statKind = gPantsTable[BRO(bro).gear[WORN_PANTS]].stat2;
         break;
+
     case GEAR_BADGES:
         if (BRO(bro).gear[WORN_BADGE] == GEAR_NONE)
             statKind = GEAR_STAT_NONE;
         else
             statKind = gBadgeTable[BRO(bro).gear[WORN_BADGE]].stat2;
         break;
+
     case GEAR_ACCESSORIES:
         if (BRO(bro).gear[WORN_ACCESSORY] == GEAR_NONE)
             statKind = GEAR_STAT_NONE;
@@ -159,6 +177,7 @@ u8 gear_second_bonus_stat(u8 kind, u8 bro)
             statKind = gAccessoryTable[BRO(bro).gear[WORN_ACCESSORY]].stat;
         break;
     }
+
     return statKind;
 }
 
@@ -172,19 +191,23 @@ s32 points_restored(s32 points, s32 maxPoints, s32 amount)
         if (maxPoints & 3)
             points++;
         break;
+
     case ITEM_AMOUNT_HALF:
         points = maxPoints >> 1;
         if (maxPoints & 1)
             points++;
         break;
+
     case ITEM_AMOUNT_FULL:
         points = maxPoints;
         break;
+
     default:
         points += amount;
         if (maxPoints < points)
             points = maxPoints;
         break;
     }
+
     return points;
 }

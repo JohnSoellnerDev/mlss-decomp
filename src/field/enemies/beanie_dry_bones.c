@@ -29,6 +29,7 @@ void beanie_wander(struct Room *room, struct FieldObj *enemy)
     u8 broIndex;
 
     enemy->ai.steps.now(room, enemy, &enemy->ai.steps);
+
     if (enemy->ai.timer == 0)
     {
         if (room_find_able_bro(room, &broIndex))
@@ -65,6 +66,7 @@ void beanie_chase(struct Room *room, struct FieldObj *enemy)
 
     steps = &ai->steps;
     steps->now(room, enemy, steps);
+
     if (ai->ready)
     {
         s16 box[BOX_SIZE];
@@ -92,6 +94,7 @@ void beanie_zone_wander(struct Room *room, struct FieldObj *enemy)
     u8 broIndex;
 
     enemy->ai.steps.now(room, enemy, &enemy->ai.steps);
+
     if (enemy->ai.timer == 0)
     {
         if (room_find_able_bro(room, &broIndex))
@@ -136,6 +139,7 @@ void beanie_zone_chase(struct Room *room, struct FieldObj *enemy)
 
     steps = &ai->steps;
     steps->now(room, enemy, steps);
+
     if (ai->ready)
     {
         const struct HuntSensor *sensor = ai->sensor;
@@ -145,6 +149,7 @@ void beanie_zone_chase(struct Room *room, struct FieldObj *enemy)
 
         TILE_BOX_TO_PIXELS(box, sensor->zone);
         enemy->state = OBJ_STATE_TURN_WALK;
+
         if (obj_is_in_area(box, bro, BOX_ANY_HEIGHT, 0))
         {
             const s8 *edge = &((const struct BeanieParams *)ai->rec)->attack.left;
@@ -159,6 +164,7 @@ void beanie_zone_chase(struct Room *room, struct FieldObj *enemy)
                 return;
             }
         }
+
         ai->state = beanie_zone_enter_wander;
     }
 }
@@ -170,6 +176,7 @@ void dry_bones_wander(struct Room *room, struct FieldObj *enemy)
     u8 broIndex;
 
     steps->now(room, enemy, steps);
+
     if (enemy->ai.timer == 0)
     {
         if (room_find_able_bro(room, &broIndex))
@@ -214,34 +221,42 @@ void dry_bones_ready_skull(struct Room *room, struct FieldObj *enemy, struct Ene
     obj_set_move_speed(skull, throws->speed[throwIndex]);
     obj_set_active(skull, 1);
     obj_set_visible(skull, 1);
+
     skull->state = OBJ_STATE_PLAY;
     skull->blockedByOpenTop = 0;
     skull->stoppedByTiles = 0;
     skull->airborne = 0;
     skull->followsFloor = 0;
+
     spawnX = enemy->posX;
     spawnY = enemy->posY;
     spawnZ = OBJ_Z(enemy) + PIXELS(6);
+
     switch ((u32)enemy->dir)
     {
     case DIR8_UP:
         spawnY -= PIXELS(1);
         break;
+
     case DIR8_RIGHT:
         spawnX += PIXELS(8);
         spawnY += PIXELS(1);
         break;
+
     case DIR8_DOWN:
         spawnY += PIXELS(1);
         break;
+
     default:
         spawnX -= PIXELS(8);
         spawnY += PIXELS(1);
         break;
     }
+
     obj_place(skull, spawnX, spawnY, spawnZ, 1, 0);
     obj_set_dir_anim(enemy, (enemy->dir >> 1) + DRY_BONES_ANIM_HEADLESS, 0);
     enemy->state = OBJ_STATE_PLAY;
+
     skullAi->waitTimer = throws->wait[throwIndex];
     if (skullAi->waitTimer != 0)
     {
@@ -267,6 +282,7 @@ void dry_bones_throw(struct Room *room, struct FieldObj *enemy)
         obj_set_active(skull, 0);
         enemy->state = OBJ_STATE_TURN_WALK;
         obj_set_dir_anim(enemy, enemy->dir >> 1, 0);
+
         enemy->ai.state = dry_bones_enter_wander;
     }
     else
@@ -315,6 +331,7 @@ void dry_bones_fly_skull(struct Room *room, struct FieldObj *enemy, struct Enemy
         skull->moveStepX = -speed;
         skull->stoppedByTiles = 0;
     }
+
     if (enemy_check_move(room, skull) == true)
     {
         enemy_boomerang_step(skull);
@@ -333,6 +350,7 @@ void dry_bones_zone_wander(struct Room *room, struct FieldObj *enemy)
     u8 broIndex;
 
     steps->now(room, enemy, steps);
+
     if (enemy->ai.timer == 0)
     {
         if (room_find_able_bro(room, &broIndex))
@@ -395,10 +413,12 @@ void dry_bones_zone_throw(struct Room *room, struct FieldObj *enemy)
             }
         }
     }
+
     obj_set_visible(skull, 0);
     obj_set_active(skull, 0);
     enemy->state = OBJ_STATE_TURN_WALK;
     obj_set_dir_anim(enemy, enemy->dir >> 1, 0);
+
     ai->state = dry_bones_zone_enter_wander;
 }
 
@@ -489,6 +509,7 @@ void beanie_dash(struct Room *room, struct FieldObj *enemy)
     struct EnemySteps *steps = &enemy->ai.steps;
 
     steps->now(room, enemy, steps);
+
     if (enemy->ai.ready)
     {
         if (RANDOM(100) < (u32)ENEMY_PARAMS(&enemy->ai, BeanieParams)->glideChance)
@@ -541,6 +562,7 @@ void beanie_rest(struct Room *room, struct FieldObj *enemy)
     struct EnemySteps *steps = &enemy->ai.steps;
 
     steps->now(room, enemy, steps);
+
     if (enemy->ai.ready)
     {
         enemy_load_packed_wander(enemy, PARAM_INDEX(struct BeanieParams, glide));

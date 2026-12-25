@@ -6,9 +6,9 @@
 struct SpriteNodeFlags
 {
     u8 unused0 : 4;
-    u8 mode : 2;   /* OAM mode of the sprite placed here (attr0 bits 10-11) */
-    u8 flip : 1;   /* placed mirrored */
-    u8 hidden : 1; /* not drawn */
+    u8 mode    : 2; /* OAM mode of the sprite placed here (attr0 bits 10-11) */
+    u8 flip    : 1; /* placed mirrored */
+    u8 hidden  : 1; /* not drawn */
 } __attribute__((packed));
 
 /* A point of a draw chain (struct DrawNode): one of the world's 0x1C-byte nodes (World.nodePool),
@@ -19,6 +19,7 @@ struct SpriteNode
     s32 x; /* 8.8 fixed point */
     s32 y;
     s32 z; /* height */
+
     s16 vx;
     s16 vy;
     s16 vz;
@@ -34,12 +35,13 @@ struct SpriteNode
 struct DrawNode
 {
     struct DrawNode *next;
+
     struct Sprite *sprite;
     struct SpriteNode *chain; /* the first point is mostly the owner itself (ACTOR_NODE) */
-    u8 layer : 5; /* nonzero: drawn on an OAM layer of its own (set from gWorld->affine.affineNext,
-                   * then the layer it got each frame); 0: drawn on the shared rows */
+    u8 layer    : 5; /* nonzero: drawn on an OAM layer of its own (set from gWorld->affine.affineNext,
+                      * then the layer it got each frame); 0: drawn on the shared rows */
     u8 noShadow : 1;
-    u8 rest : 2;
+    u8 rest     : 2;
     u8 fillerD[0x10 - 0xD];
 };
 

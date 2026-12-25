@@ -14,6 +14,7 @@
 
 /* The parameters of an enemy's behaviour in the ROM */
 #define ENEMY_PARAMS(ai, Type) ((const struct Type *)(ai)->rec)
+
 /* The same for the sensor */
 #define ENEMY_SENSOR(ai, Type) ((const struct Type *)(ai)->sensor)
 
@@ -90,7 +91,7 @@ struct HoverParams
     u8 bobAmp;
     u8 bobSpeed;
     u16 height; /* above the ground, in 16 px units */
-    u16 speed; /* how fast the height is reached */
+    u16 speed;  /* how fast the height is reached */
 } __attribute__((packed, aligned(2)));
 
 /* Hovers over its home and dives at a bro */
@@ -100,9 +101,11 @@ struct ParabeanieParams
     u16 lookInterval; /* frames between two looks for a bro */
     struct EnemyBox sight;
     struct HoverParams hover;
+
     u8 aimAnimSpeed[4];
     u8 aimTime[4];
     u16 leapSpeed[4];
+
     u8 homeAnimSpeed[4];
     u16 homeSpeed[4];
     u8 homeWait[4];
@@ -114,12 +117,14 @@ struct TanoombaParams
     struct WanderParams wander;
     u16 lookInterval;
     struct EnemyBox sight;
+
     u8 noticeAnimSpeed[4];
     u8 noticeTime[4];
     u8 walkAnimSpeed[4];
     u8 walkTime[4];
     u16 dashSpeed[4];
     u16 walkSpeed[4];
+
     u8 homeAnimSpeed[4];
     u16 homeSpeed[4];
     u8 homeWait[4];
@@ -131,10 +136,12 @@ struct BobOmbParams
     struct WanderParams wander;
     u16 lookInterval;
     struct EnemyBox sight;
+
     u16 litChance; /* percent */
     s16 swellScale;
     u8 swellTime;
     u8 shrinkTime;
+
     u8 litAnimSpeed[4]; /* the wandering while it hovers */
     u16 litSpeed[4];
     u8 litLength[2];
@@ -142,6 +149,7 @@ struct BobOmbParams
     u8 litStepYChance;
     u16 litTime;
     u16 litPause;
+
     u8 noticeTime[4];
     u8 noticeAnimSpeed[4];
     u16 chargeSpeed[4];
@@ -156,6 +164,7 @@ struct TroopeaParams
     struct WanderParams wander;
     u16 lookInterval;
     struct EnemyBox sight;
+
     u8 noticeAnimSpeed[4];
     s8 noticeTime[4];
     u16 dashSpeed[4];
@@ -172,7 +181,8 @@ struct CheepCheepParams
     u16 lookInterval;
     struct EnemyBox sight;
     struct TileReach chaseReach; /* a bro this near is chased */
-    struct TileReach hopReach; /* it hops once the bro is further away than this */
+    struct TileReach hopReach;   /* it hops once the bro is further away than this */
+
     u8 chaseAnimSpeed[4];
     u16 chaseSpeed[4];
     u8 chaseTime[4];
@@ -189,6 +199,7 @@ struct StarkissParams
     struct WanderParams wander;
     u16 lookInterval;
     struct EnemyBox sight;
+
     u8 poseAnimSpeed[4];
     s8 poseTime[4];
     u16 swingTime[4];
@@ -220,6 +231,7 @@ struct GoomdiverParams
     struct EnemyBox sight;
     u8 filler22[8];
     u8 noticeTime[4];
+
     u16 fallDelay;
     u16 riseSpeed;
     u16 jumpTime;
@@ -236,6 +248,7 @@ struct VirusParams
     struct EnemyBox sight;
     u8 noticeTime[4];
     u8 leapHeight[4];
+
     u16 leapSpeed[4];
     u8 homeAnimSpeed[4];
     u16 homeSpeed[4];
@@ -274,11 +287,13 @@ struct ParatroopeaParams
     u16 lookInterval;
     struct EnemyBox sight;
     struct HoverParams hover;
+
     u8 riseAnimSpeed[4];
     u16 riseSpeed[4];
     u8 riseHeight[4]; /* above the bro, in 16 px units */
     u8 strikeAnimSpeed[4];
     u16 strikeSpeed[4];
+
     u8 fallAnimSpeed[4];
     u8 fallWait[4];
     u16 fallSpeed[4];
@@ -356,6 +371,7 @@ struct BeanieParams
     u16 chaseWait[4];
     s8 chaseSpeed[4];
     s8 chaseAnimSpeed[4];
+
     struct EnemyBox attack;
     s16 glideChance; /* percent */
     u16 glideWait[4];
@@ -370,6 +386,7 @@ struct DiveParams
     u16 diveSpeed[4];
     u8 diveLength[4];
     u16 dropSpeed[4];
+
     u8 chaseAnimSpeed[4];
     u16 chaseSpeed[4];
     u8 chaseLength[4];
@@ -378,6 +395,7 @@ struct DiveParams
     u16 homeSpeed[4];
     u8 homeLength[4];
     u16 leaveSpeed[4];
+
     u8 leaveAnimSpeed[4];
     u8 leaveWait[4];
 };
@@ -389,12 +407,14 @@ struct IceSnifitParams
     u16 walkSpeed[2];
     u8 filler26[2];
     struct EnemyBox sight;
+
     u8 throwAnimSpeed[2];
     u16 throwSpeed[2];
     s8 longThrowChance; /* percent */
     u8 filler35;
     s8 throwWait;
     s8 longThrowWait;
+
     u16 riseSpeed[2]; /* of what it throws up into the air */
     u8 riseWait[2];
     u16 fallGravity[2];

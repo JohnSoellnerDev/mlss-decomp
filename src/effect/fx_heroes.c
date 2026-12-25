@@ -26,6 +26,7 @@ extern const u32 gFxPuffPairMediumStart[];
 extern const u32 gFxPuffPairLargeStart[];
 extern const u32 gFxStarTossShrinkStart[];
 extern const u32 gFxStarTossShrinkFlipStart[];
+
 extern const u32 gFxStarCircle4SpreadStart[];
 extern const u32 gFxStarPairSpreadStart[];
 extern const u32 gFxFlameWispStart[];
@@ -33,6 +34,7 @@ extern const u32 gFxStarForkStart[];
 extern const u32 gFxStarForkFlipStart[];
 extern const u32 gFxIceDropsStart[];
 extern const u32 gFxPuffRing5SpreadStart[];
+
 extern const u32 gFxStarHoop5Spin100Start[];
 extern const u32 gFxStarHoop5Spin150Start[];
 extern const u32 gFxStarHoop6Spin200Start[];
@@ -42,6 +44,7 @@ extern const u32 gFxStarSlide150Start[];
 extern const u32 gFxStarSlide150FlipStart[];
 extern const u32 gFxStarSlide200Start[];
 extern const u32 gFxStarSlide200FlipStart[];
+
 extern const u32 gFxStarRiseShrinkStart[];
 extern const u32 gFxPuffRing4Spin125Start[];
 extern const u32 gFxPuffRing6SpinStart[];
@@ -49,6 +52,7 @@ extern const u32 gFxPuffShrink100Start[];
 extern const u32 gFxPuffShrink125Start[];
 extern const u32 gFxPuffShrink150Start[];
 extern const u32 gFxPuffShrink175Start[];
+
 extern const u32 gFxStarRing5Spin100Start[];
 extern const u32 gFxStarRing5Spin175Start[];
 extern const u32 gFxStarRing5Spin200Start[];
@@ -125,10 +129,12 @@ void fx_star_circle4_spread(struct PointModel *obj)
         MODEL_ROTATE(z, x, 32);
         MODEL_ROTATE(y, z, 64);
     });
+
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 3) / 4;
     age++;
     MODEL_SIZE_SPRITE(sprite, FIXED(1.5) - age);
+
     data = obj->data;
     *data++ = zoom;
     *data++ = zoomSpeed;
@@ -246,9 +252,11 @@ void fx_puff_ring6_spin(struct PointModel *obj)
         MODEL_ROTATE(z, x, spin);
         MODEL_ROTATE(y, z, 12);
     });
+
     zoom += zoomSpeed;
     zoomSpeed = (zoomSpeed * 3) / 4;
     spin += 3;
+
     data = obj->data;
     *data++ = zoom;
     *data++ = zoomSpeed;

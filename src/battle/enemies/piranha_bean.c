@@ -105,6 +105,7 @@ void unused_dash_end(struct Actor *obj)
                                              \
         for (i = 1; i < 4; i++)              \
             shot->handlers[i] = NULL;        \
+                                             \
         shot->drawGroup = 3;                 \
                                              \
         shot->u.dx = TO_PIXELS(shot->baseX); \
@@ -123,6 +124,7 @@ void piranha_bean_spit_release(struct Actor *obj)
         play_sound(SE_ENEMY_SHOOT, -1);
         effect_spawn_at(EFFECT_PIRANHA_BEAN_SPITS_FIRE, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY) + 2,
                         TO_PIXELS(obj->baseZ), obj);
+
         shot = actor_spawn(obj->part, SPRITE_PIRANHA_BEAN_FIRE, TO_PIXELS(obj->baseX) - 17,
                            TO_PIXELS(obj->baseY) + 5, TO_PIXELS(obj->baseZ) + 23, obj->sprite->oam.flipX, 1);
         obj->child = shot;
@@ -134,9 +136,11 @@ void piranha_bean_spit_release(struct Actor *obj)
         shot->target->mode.hurt = 0;
         contact_list_add_enemy(shot);
         BEAN_SHOT_START(shot);
+
         shot->targetX = obj->target->part->homeX - PIXELS(shot->u.dx - 4);
         shot->targetY = obj->target->part->homeY - PIXELS(shot->dy);
         shot->targetZ = PIXELS(6) - PIXELS(shot->dh);
+
         shot->state = bean_ball_fly;
         obj->state = piranha_bean_spit_end;
     }
@@ -152,6 +156,7 @@ void piranha_bean_boomerang_release(struct Actor *obj)
         play_sound(SE_LIFT_OFF, -1);
         effect_spawn_at(EFFECT_PIRANHA_BEAN_SPITS_BEANISH, TO_PIXELS(obj->baseX), TO_PIXELS(obj->baseY) + 2,
                         TO_PIXELS(obj->baseZ), obj);
+
         shot = actor_spawn(obj->part, SPRITE_PIRANHA_BEAN_BEANISH, TO_PIXELS(obj->baseX) - 24,
                            TO_PIXELS(obj->baseY) + 5, TO_PIXELS(obj->baseZ) + 29, obj->sprite->oam.flipX, 1);
         obj->child = shot;
@@ -159,9 +164,11 @@ void piranha_bean_boomerang_release(struct Actor *obj)
         pass_hit_flags(shot, obj);
         SEND_SHOT(shot, obj);
         BEAN_SHOT_START(shot);
+
         shot->targetX = obj->target->part->homeX - PIXELS(shot->u.dx);
         shot->targetY = obj->target->part->homeY - PIXELS(shot->dy);
         shot->targetZ = PIXELS(6) - PIXELS(shot->dh);
+
         shot->state = bean_boomerang_fly;
         obj->state = piranha_bean_boomerang_wait;
     }
@@ -173,6 +180,7 @@ void bean_ball_fly(struct Actor *shot)
     shot->posX -= PIXELS(4);
     shot->posY = ((shot->posX - PIXELS(shot->u.dx)) * shot->targetY) / shot->targetX + PIXELS(shot->dy);
     shot->posZ = ((shot->posX - PIXELS(shot->u.dx)) * shot->targetZ) / shot->targetX + PIXELS(shot->dh);
+
     if (shot->posX < PIXELS(shot->u.dx) + shot->targetX)
     {
         play_sound(SE_SHOT_BURST, -1);
@@ -188,6 +196,7 @@ void bean_boomerang_fly(struct Actor *shot)
     shot->sprite->rotation += ANGLE_TO_SPIN(16);
     shot->posX -= FIXED(2.5);
     shot->posY = ((shot->posX - PIXELS(shot->u.dx)) * shot->targetY) / shot->targetX + PIXELS(shot->dy);
+
     shot->posZ = ((shot->posX - PIXELS(shot->u.dx)) * shot->targetZ) / shot->targetX + PIXELS(shot->dh);
     if (shot->posZ < PIXELS(6))
     {
@@ -203,6 +212,7 @@ void bean_boomerang_bounce(struct Actor *shot)
 {
     shot->sprite->rotation += ANGLE_TO_SPIN(16);
     shot->dh += shot->dhStep;
+
     add_velocity(shot);
     if (shot->posX < -PIXELS(16))
     {
@@ -213,6 +223,7 @@ void bean_boomerang_bounce(struct Actor *shot)
         shot->dhStep = jump_velocity(&shot->u.dx, &shot->dy, &shot->dh, shot->part->body.baseX - PIXELS(233),
                                      PIXELS(5), PIXELS(35), PIXELS(64), FIXED(2.5), FIXED(1), NULL);
         contact_list_remove(shot);
+
         shot->state = bean_boomerang_return;
     }
 }
@@ -221,6 +232,7 @@ void bean_boomerang_return(struct Actor *shot)
 {
     shot->sprite->rotation += ANGLE_TO_SPIN(16);
     shot->dh += shot->dhStep;
+
     add_velocity(shot);
     if (shot->posX <= shot->part->body.baseX + PIXELS(23))
     {

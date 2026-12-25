@@ -32,19 +32,19 @@ enum MbIciclePicture
 /* A sprite of an icicle */
 struct MbIcicleSprite
 {
-    /* 00 */ u8 end : 3; /* 7: the list ends here */
+    /* 00 */ u8 end   : 3; /* 7: the list ends here */
     /* 00 */ u8 hFlip : 1;
     /* 00 */ u8 shape : 2;
-    /* 00 */ u8 size : 2;
+    /* 00 */ u8 size  : 2;
     /* 01 */ u8 y;
     /* 02 */ s8 x;
     /* 04 */ u16 tile;
 };
 
-extern const u8 gIcicleGrowFrames[6]; /* how long the pictures of ICICLE_GROW stay */
+extern const u8 gIcicleGrowFrames[6];                        /* how long the pictures of ICICLE_GROW stay */
 extern const struct MbIcicleSprite *const gIcicleSprites[9]; /* enum MbIciclePicture */
-extern MbActorFn *const gIcicleHandlers[6]; /* enum MbIcicleState */
-extern const u8 gIcicleX[8]; /* the places below the upper pipes, pixels */
+extern MbActorFn *const gIcicleHandlers[6];                  /* enum MbIcicleState */
+extern const u8 gIcicleX[8];                                 /* the places below the upper pipes, pixels */
 extern const u16 gIcicleY[8];
 extern const u8 gIciclePlaces[32]; /* in which order they are used */
 

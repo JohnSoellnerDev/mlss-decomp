@@ -1,13 +1,13 @@
-/* The pictures of the screens before a game over the link cable: messages, the choice between the classic game and
- * the battle, and the players who are there */
+/* The pictures of the screens before a game over the link cable: messages, the choice between the classic
+ * game and the battle, and the players who are there */
 
 #include "mario_bros/link_draw.h"
 #include "mario_bros/main.h"
 #include "struct/sio_multi_cnt.h"
 
 #define GAME_KIND_MAP ((u16 *)BG_MAP(29) + 11 * 32 + 12)
-#define NAME_PALETTE 11
-#define SIGN_Y 80
+#define NAME_PALETTE  11
+#define SIGN_Y        80
 
 void mb_link_draw_message(u8 message, u8 y)
 {
@@ -21,17 +21,20 @@ void mb_link_draw_message(u8 message, u8 y)
         /* 128: all entries are in use */
         if ((s8)gMb.oamCount < 0)
             continue;
+
         oam = &gMb.oam[gMb.oamCount++];
         oam->y = y;
         oam->affineMode = 0;
         oam->objMode = 1;
         oam->mosaic = 0;
         oam->bpp = 0;
+
         oam->shape = OAM_SHAPE_TALL;
         oam->x = letters[i].x;
         oam->matrixNum = 0;
         oam->vFlip = false;
         oam->hFlip = false;
+
         oam->size = 0;
         oam->tile = letters[i].tile;
         oam->priority = 0;
@@ -59,18 +62,23 @@ void mb_link_draw_game_kinds(void)
     palette = TILEMAP_PALETTE(NAME_PALETTE);
     if (gMbGameKind == GAME_CLASSIC)
         palette = TILEMAP_PALETTE(title->chosenPalette + NAME_PALETTE);
+
     map = GAME_KIND_MAP;
     for (i = 0; i < sizeof(gClassicTilesTop); i++)
         *map++ = palette + gClassicTilesTop[i];
+
     map = GAME_KIND_MAP + 32;
     for (i = 0; i < sizeof(gClassicTilesTop); i++)
         *map++ = palette + gClassicTilesBottom[i];
+
     palette = TILEMAP_PALETTE(NAME_PALETTE);
     if (gMbGameKind == GAME_BATTLE)
         palette = TILEMAP_PALETTE(title->chosenPalette + NAME_PALETTE);
+
     map = GAME_KIND_MAP + 2 * 32;
     for (i = 0; i < sizeof(gBattleTilesTop); i++)
         *map++ = palette + gBattleTilesTop[i];
+
     map = GAME_KIND_MAP + 3 * 32;
     for (i = 0; i < sizeof(gBattleTilesTop); i++)
         *map++ = palette + gBattleTilesBottom[i];
@@ -119,7 +127,9 @@ void mb_link_draw_badges(void)
         timer = 0;
         title->badgeDimmed = dimmed ^ 1;
     }
+
     title->badgeTimer = timer;
+
     for (player = 0; player < gMbPlayerCount; player++)
     {
         for (i = 0; i < BADGE_SPRITE_COUNT; i++)
@@ -130,33 +140,40 @@ void mb_link_draw_badges(void)
             oam->objMode = 0;
             oam->mosaic = 0;
             oam->bpp = 0;
+
             oam->shape = gBadgeSprites[i].shape;
             oam->x = gBadgeSprites[i].x + gBadgeX[player];
             oam->matrixNum = 0;
             oam->vFlip = false;
             oam->hFlip = false;
+
             oam->size = gBadgeSprites[i].size;
             oam->tile = gBadgeSprites[i].tile;
             oam->priority = 0;
+
             if (player == id && !dimmed)
                 oam->palette = player + 12;
             else
                 oam->palette = 4;
         }
+
         oam = &gMb.oam[gMb.oamCount++];
         oam->y = 136;
         oam->affineMode = 0;
         oam->objMode = 0;
         oam->mosaic = 0;
         oam->bpp = 0;
+
         oam->shape = OAM_SHAPE_SQUARE;
         oam->x = gBadgeX[player] + 24;
         oam->matrixNum = 0;
         oam->vFlip = false;
         oam->hFlip = false;
+
         oam->size = 1;
         oam->tile = player * 2 + 0x2C0;
         oam->priority = 0;
+
         if (player == id && !dimmed)
             oam->palette = player + 12;
         else
@@ -164,8 +181,8 @@ void mb_link_draw_badges(void)
     }
 }
 
-/* The brother of every player stands above his badge. Bug: airborne is only cleared for the first one; nothing
- * reads it before a game. */
+/* The brother of every player stands above his badge. Bug: airborne is only cleared for the first one;
+ * nothing reads it before a game. */
 void mb_link_init_bros(void)
 {
     struct MbTitle *title = &gMb.scene->title;
@@ -202,14 +219,17 @@ void mb_link_draw_bros(void)
             frame = 0;
         title->bros[id].frame = frame;
     }
+
     for (i = 0; i < gMbPlayerCount; i++)
         mb_title_draw_bro(i);
+
     oam = &gMb.oam[gMb.oamCount++];
     oam->y = SIGN_Y;
     oam->affineMode = 0;
     oam->objMode = 0;
     oam->mosaic = 0;
     oam->bpp = 0;
+
     oam->shape = OAM_SHAPE_TALL;
     oam->x = (gLinkBroX[id] >> 8) + 8;
     oam->matrixNum = 0;
@@ -219,12 +239,14 @@ void mb_link_draw_bros(void)
     oam->tile = id + 0x252;
     oam->priority = 0;
     oam->palette = 10;
+
     oam = &gMb.oam[gMb.oamCount++];
     oam->y = SIGN_Y;
     oam->affineMode = 0;
     oam->objMode = 0;
     oam->mosaic = 0;
     oam->bpp = 0;
+
     oam->shape = OAM_SHAPE_TALL;
     oam->x = gLinkBroX[id] >> 8;
     oam->matrixNum = 0;
@@ -248,15 +270,18 @@ u8 mb_link_players_ready(void)
         if (SIO_MULTI_RECV(i) != LINK_WORD_FREE)
             break;
     }
+
     mask &= 0xE;
     gMbPlayerCount = i + 1;
     if (mask == 0)
         return false;
+
     ready = true;
     for (i = 1; i < gMbPlayerCount; i++)
     {
         if (SIO_MULTI_RECV(i) != LINK_WORD_CHILD)
             ready = false;
     }
+
     return ready;
 }

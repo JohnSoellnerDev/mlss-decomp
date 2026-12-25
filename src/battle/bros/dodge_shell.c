@@ -18,6 +18,7 @@ void shell_float_mario_rise(struct Actor *self)
     FLOAT_JUMP_MOVE(self, A_BUTTON, FIXED(0.48));
     if (self->dh > 0)
         return;
+
     PLAY_SPRITE_ONCE(self, HERO_FALL, SPRITE_MARIO);
     self->touchFlags.contact = CONTACT_JUMP;
     self->state = shell_float_mario_fall;
@@ -40,6 +41,7 @@ void shell_float_luigi_rise(struct Actor *self)
     FLOAT_JUMP_MOVE(self, B_BUTTON, FIXED(0.48));
     if (self->dh > 0)
         return;
+
     PLAY_SPRITE_ONCE(self, HERO_FALL, SPRITE_LUIGI);
     self->touchFlags.contact = CONTACT_JUMP;
     self->state = shell_float_luigi_fall;

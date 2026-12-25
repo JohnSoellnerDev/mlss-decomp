@@ -30,6 +30,7 @@ void room_place_bros(struct Room *room)
     y = room->enterY;
     front->posY = y;
     front->zOffset = room->enterZOffset;
+
     if (room->enterZ >= 0)
     {
         front->posZ = room->enterZ;
@@ -44,6 +45,7 @@ void room_place_bros(struct Room *room)
 
         front->map = room->map;
         tile = TILE_QUERY_CONST(room->map, x, y, &lowerZ, &middleZ, &upperZ, true, true);
+
         if (room->enterZ == ENTER_ON_UPPER_FLOOR)
         {
             height = upperZ;
@@ -54,9 +56,11 @@ void room_place_bros(struct Room *room)
             height = lowerZ;
             front->onUpperFloor = 0;
         }
+
         front->posZ = height;
         front->tile = tile;
     }
+
     front->prev.posX = front->posX;
     front->prev.posY = front->posY;
     front->prev.posZ = front->posZ;
@@ -64,12 +68,15 @@ void room_place_bros(struct Room *room)
     FIELD_OBJ_SET(front, dir, room->enterDir);
     front->heading = room->enterDir << 5;
     OBJ_CALL(front, refreshMotion, 1);
+
     if (back != NULL)
     {
         back->zOffset = front->zOffset;
+
         if (room->together || room->switching)
         {
             FIELD_OBJ_SET(back, dir, front->dir);
+
             room->together = 0;
             bros_join(room, 1);
             OBJ_CALL(back, refreshMotion, 1);
@@ -90,6 +97,7 @@ void room_place_bros(struct Room *room)
             }
         }
     }
+
     if (room->pairMove == PAIR_MOVE_SURF && room->turnAngle != 0)
     {
         u8 dir = room->exitDir;
@@ -122,18 +130,25 @@ void camera_jump_to_entry(struct Room *room, s32 idx, u32 snap)
         target = room->entries[idx];
         relX = TO_PIXELS(target->posX) - prevX;
         relY = TO_PIXELS(target->posY - target->posZ - target->zOffset) - prevY;
+
         if (relX < room->followLeft || relX > room->followRight)
             room->scrollX = relX + prevX - SCREEN_WIDTH / 2;
+
         if (relY < room->followTop || relY > room->followBottom)
         {
             room->scrollY = relY + room->scrollY - 96;
         }
+
         camera_update(room, -1);
+
         if (snap)
+        {
             field_map_jump_to(room->map, room->scrollX, room->scrollY);
+        }
         else
         {
             newX = room->scrollX;
+
             if ((s16)prevX != room->scrollX || (s16)prevY != room->scrollY)
             {
                 /* in words first: straight into dx and dy the registers differ */
@@ -144,6 +159,7 @@ void camera_jump_to_entry(struct Room *room, s32 idx, u32 snap)
                 dx = movedX;
                 newY = room->scrollY;
                 movedY = (s16)prevY - newY;
+
                 dy = movedY;
                 if (dx >= 32 || dx <= -32 || dy >= 32 || dy <= -32)
                     field_map_jump_to(room->map, room->scrollX, room->scrollY);
@@ -151,6 +167,7 @@ void camera_jump_to_entry(struct Room *room, s32 idx, u32 snap)
                     field_map_aim_camera(room->map, room->scrollX, room->scrollY);
             }
         }
+
         room->focusX = relX;
         floorZ = target->jumpFrame >= 0 ? target->jumpStartZ : target->posZ;
         if (target->zOffset < 0)
@@ -158,6 +175,7 @@ void camera_jump_to_entry(struct Room *room, s32 idx, u32 snap)
         room->focusFloorY = TO_PIXELS(target->posY - floorZ);
         room->focusY = room->focusFloorY - TO_PIXELS(target->posZ + target->zOffset - floorZ);
     }
+
     room->camX = room->scrollX + room->shakeX;
     room->camY = room->scrollY + room->shakeY;
 }
@@ -191,6 +209,7 @@ void camera_update(struct Room *room, s32 focusIndex)
         relRight += relX;
         deadLeft = !room->cameraCentered ? room->followLeft : SCREEN_WIDTH / 2;
         deadRight = !room->cameraCentered ? room->followRight : SCREEN_WIDTH / 2;
+
         if (relX < deadLeft)
         {
             if (room->focusX < prevFocusX)
@@ -209,6 +228,7 @@ void camera_update(struct Room *room, s32 focusIndex)
         room->focusFloorY = TO_PIXELS(focus->posY - floorZ);
         room->focusY = room->focusFloorY - TO_PIXELS(focus->posZ + focus->zOffset - floorZ);
         relY = room->focusY - room->scrollY;
+
         if (focus->jumpFrame >= 0)
         {
             deadTop = room->jumpFollowTop;
@@ -220,12 +240,15 @@ void camera_update(struct Room *room, s32 focusIndex)
             deadTop = !room->cameraCentered ? room->followTop : 100;
             deadBottom = !room->cameraCentered ? room->followBottom : 100;
         }
+
         scrolledUp = false;
+
         if (relY < deadTop && room->focusY < prevFocusY)
         {
             room->scrollY -= prevFocusY - room->focusY;
             scrolledUp = true;
         }
+
         if (!scrolledUp)
         {
             if (focus->posY > focus->prev.posY)
@@ -252,10 +275,12 @@ void camera_update(struct Room *room, s32 focusIndex)
             }
         }
     }
+
     if (room->scrollX < 0)
         room->scrollX = 0;
     else if (room->scrollX > room->mapWidth - SCREEN_WIDTH)
         room->scrollX = room->mapWidth - SCREEN_WIDTH;
+
     if (room->scrollY < 0)
         room->scrollY = 0;
     else if (room->scrollY > room->mapHeight - SCREEN_HEIGHT)
@@ -330,18 +355,22 @@ void room_start_scroll(struct Room *room, u32 mode, u32 relative, s32 targetX, s
         targetX += room->scrollX;
         targetY += room->scrollY;
     }
+
     if (targetX < 0)
         targetX = 0;
     else if (targetX > room->mapWidth - SCREEN_WIDTH)
         targetX = room->mapWidth - SCREEN_WIDTH;
+
     if (targetY < 0)
         targetY = 0;
     else if (targetY > room->mapHeight - SCREEN_HEIGHT)
         targetY = room->mapHeight - SCREEN_HEIGHT;
+
     room->scrollFromX = room->scrollX;
     room->scrollFromY = room->scrollY;
     room->scrollToX = targetX;
     room->scrollToY = targetY;
+
     if (mode == SCROLL_BY_SPEED)
     {
         s32 dx = room->scrollToX - room->scrollFromX;
@@ -356,6 +385,7 @@ void room_start_scroll(struct Room *room, u32 mode, u32 relative, s32 targetX, s
     {
         room->scrollDuration = speed;
     }
+
     room->scrollTime = 0;
     room->scrollAngle =
         arc_tan2(room->scrollFromY - room->scrollToY, room->scrollToX - room->scrollFromX) >> 8;
@@ -375,18 +405,21 @@ void room_step_scroll(struct Room *room)
         room->scrollY = room->scrollFromY +
                         (room->scrollToY - room->scrollFromY) * room->scrollTime / room->scrollDuration;
         arrived = 0;
+
         if ((room->scrollToX >= room->scrollFromX && room->scrollToX <= room->scrollX) ||
             (room->scrollToX <= room->scrollFromX && room->scrollToX >= room->scrollX))
         {
             room->scrollX = room->scrollToX;
             arrived = 1;
         }
+
         if ((room->scrollToY >= room->scrollFromY && room->scrollToY <= room->scrollY) ||
             (room->scrollToY <= room->scrollFromY && room->scrollToY >= room->scrollY))
         {
             room->scrollY = room->scrollToY;
             arrived |= 2;
         }
+
         if (arrived == 3)
             room_stop_scroll(room);
     }

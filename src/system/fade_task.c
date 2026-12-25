@@ -16,14 +16,17 @@ void fade_task_set_blend(struct FadeTask *fade, s32 mode, s32 elapsed, s32 total
         REG_BUF_BLDCNT = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_DARKEN;
         REG_BUF_BLDY = 0x10 - elapsed * 16 / total;
         break;
+
     case FADE_TO_BLACK:
         REG_BUF_BLDCNT = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_DARKEN;
         REG_BUF_BLDY = elapsed * 16 / total;
         break;
+
     case FADE_FROM_WHITE:
         REG_BUF_BLDCNT = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_LIGHTEN;
         REG_BUF_BLDY = 0x10 - elapsed * 16 / total;
         break;
+
     case FADE_TO_WHITE:
         REG_BUF_BLDCNT = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_LIGHTEN;
         REG_BUF_BLDY = elapsed * 16 / total;
@@ -53,6 +56,7 @@ struct FadeTask *fade_task_create(struct FadeTask *fade, u8 prio, const u8 *tag,
 {
     task_insert(&fade->task, prio, tag);
     fade->task.vtable = gFadeTaskClass;
+
     if (duration == 0)
     {
         fade_task_set_blend(fade, mode, 1, 1);
@@ -66,6 +70,7 @@ struct FadeTask *fade_task_create(struct FadeTask *fade, u8 prio, const u8 *tag,
         fade->mode = mode;
         fade->counter = 0;
     }
+
     return fade;
 }
 

@@ -86,6 +86,7 @@ void virus_infect_arrive(struct Actor *obj)
         obj->handlers[CONTACT_BODY] = virus_ignore_touch;
         obj->handlers[CONTACT_HAMMER] = virus_hit_by_hammer;
         obj->timer = (mt19937_next() & 3) + 1;
+
         obj->state = virus_infect_step;
     }
 }
@@ -106,6 +107,7 @@ void virus_infect_step(struct Actor *obj)
             obj->targetZ = obj->work.aim.hero;
             obj->targetX = obj->target->part->homeX;
             obj->targetY = obj->target->part->homeY;
+
             ARC_FROM_BASE(obj);
             toTargetX = obj->targetX - PIXELS(obj->u.dx);
             toTargetY = obj->targetY - PIXELS(obj->dy);
@@ -113,12 +115,14 @@ void virus_infect_step(struct Actor *obj)
             curve = PIXELS(48) / ((frames / 2) * (frames / 2));
             if (curve == 1)
                 curve = 2;
+
             obj->work.arc.curve = -curve;
             obj->targetX = obj->work.aim.variant;
             obj->work.arc.frames = frames;
             obj->work.arc.dx = toTargetX;
             obj->work.arc.dy = toTargetY;
             obj->timer = 0;
+
             obj->state = virus_infect_enter;
         }
         else
@@ -134,6 +138,7 @@ static inline struct Actor *virus_spawn_effect(struct Actor *obj, struct ActorPa
                                                s32 extra)
 {
     struct ActorPart *part = obj->part;
+
     return actor_spawn(part, spriteId, HOME_PX(target), obj->sprite->oam.flipX, extra);
 }
 
@@ -169,10 +174,12 @@ void virus_infect_enter(struct Actor *obj)
     {
         if (obj->target->onEnd != NULL)
             obj->target->onEnd(obj->target);
+
         target = obj->target;
         target->state = virus_host_wait;
         targetPart = target->part;
         poisoned = (targetPart->status & STATUS_POISONED) != 0;
+
         switch (obj->targetX)
         {
         case VIRUS_BLUE:
@@ -187,6 +194,7 @@ void virus_infect_enter(struct Actor *obj)
                                 EFFECT_BLUE_VIRUS_ON_LUIGI);
             }
             break;
+
         case VIRUS_RED:
             if (obj->targetZ == PARTY_MARIO)
             {
@@ -199,6 +207,7 @@ void virus_infect_enter(struct Actor *obj)
                                 EFFECT_RED_VIRUS_ON_LUIGI);
             }
             break;
+
         case VIRUS_YELLOW:
             if (obj->targetZ == PARTY_MARIO)
             {
@@ -211,6 +220,7 @@ void virus_infect_enter(struct Actor *obj)
                                 EFFECT_YELLOW_VIRUS_ON_LUIGI);
             }
             break;
+
         default:
             break;
         }
@@ -222,6 +232,7 @@ void virus_infect_enter(struct Actor *obj)
         child->drawGroup = obj->drawGroup;
         child->timer = 30;
         child->state = virus_effect_wait;
+
         sprite_hide(obj->sprite);
         sprite_hide(obj->target->sprite);
         obj->state = virus_infect_leave;
@@ -242,6 +253,7 @@ void virus_infect_fly_back(struct Actor *obj)
     peakH = PIXELS(obj->dh);
     peakH += PIXELS(48);
     obj->posZ = drop + peakH;
+
     if (--obj->timer < 0)
     {
         PLAY(obj, VIRUS_RUNS_HOME);
@@ -260,10 +272,12 @@ s32 virus_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 face)
 
     if (contact != CONTACT_PARRIED)
         return contact;
+
     PLAY(obj, VIRUS_IS_HURT);
     obj->motionLeft = 0;
     obj->targetX = 20; /* frames */
     obj->state = virus_hit_wait;
+
     return CONTACT_PARRIED;
 }
 
@@ -284,6 +298,7 @@ void virus_infect_leave(struct Actor *obj)
         PLAY(obj, VIRUS_LEAPS_BACK);
         obj->timer--;
         enemy_attack_hit(obj, obj->target, FACE_UNKNOWN);
+
         obj->state = virus_infect_fly_back;
     }
 }
@@ -307,6 +322,7 @@ u32 yellow_virus_infect(struct Actor *obj)
     obj->work.aim.variant = VIRUS_YELLOW;
     SET_ATTACKED_HERO(obj->work.aim.hero, obj);
     obj->state = virus_infect_start;
+
     return 1;
 }
 
@@ -315,6 +331,7 @@ u32 red_virus_infect(struct Actor *obj)
     obj->work.aim.variant = VIRUS_RED;
     SET_ATTACKED_HERO(obj->work.aim.hero, obj);
     obj->state = virus_infect_start;
+
     return 1;
 }
 
@@ -323,6 +340,7 @@ u32 blue_virus_infect(struct Actor *obj)
     obj->work.aim.variant = VIRUS_BLUE;
     SET_ATTACKED_HERO(obj->work.aim.hero, obj);
     obj->state = virus_infect_start;
+
     return 1;
 }
 
@@ -349,6 +367,7 @@ void virus_knocked_back(struct Actor *obj)
     obj->posX += PIXELS(2);
     obj->posZ -= obj->targetZ;
     obj->targetZ += FIXED(0.4);
+
     if (obj->posZ <= 0)
     {
         obj->posZ = 0;

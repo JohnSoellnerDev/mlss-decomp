@@ -2,7 +2,8 @@
 
 #include "mario_bros/multiboot.h"
 
-/* Waits until the transfer is over, but not longer than a frame, and then until the children have taken the data. */
+/* Waits until the transfer is over, but not longer than a frame, and then until the children have taken the
+ * data. */
 void multi_boot_wait_send_done(void)
 {
     s32 i;
@@ -12,5 +13,6 @@ void multi_boot_wait_send_done(void)
         if (!(REG_SIOCNT & SIO_START))
             break;
     }
+
     multi_boot_wait_cycles(600);
 }

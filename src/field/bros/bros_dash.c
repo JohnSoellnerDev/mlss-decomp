@@ -47,15 +47,18 @@ void bros_start_dash(struct Room *room)
     BROS_SET_BUTTONS(room, ACTIONS_DASH);
     BROS_SET_ACTION(room, BRO_DASH_CHARGE);
     BROS_ENGAGE(room);
+
     room->back->u.bro.onTileCorners = 1;
     bro_attach_glow(room->back, GLOW_BEHIND);
     room->timer = 0;
     room->maySwitch = 0;
     room->inAction = 1;
+
     room->front->state = OBJ_STATE_TURN_PLAY;
     bro_set_sprite(room->front, BRO_SPRITE_LUIGI_GETS_BURNT);
     room->back->state = OBJ_STATE_TURN_PLAY;
     bro_set_sprite(room->back, BRO_SPRITE_MARIO_HAND);
+
     room->front->animSpeed = room->front->sprite->animSpeed = ANIM_SPEED(0.5);
     room->pairMove = PAIR_MOVE_DASH;
     play_sound(SOUND_FIRE_CHARGE, -1);
@@ -81,11 +84,13 @@ void bros_step_dash(struct Room *room)
     case BRO_DASH_CRASH:
     case BRO_DASH_CRASH_PAUSE:
         break;
+
     case BRO_DASH_SPEED_UP:
     case BRO_DASH_RUN:
     case BRO_DASH_SLOW_DOWN:
         if (room->front->u.bro.busy)
             break;
+
     case BRO_DASH_FALL:
         front_bro_set_heading(room, room->front->heading);
         bro_step_motion(room->front, room->entries);
@@ -105,6 +110,7 @@ void bros_step_dash(struct Room *room)
         bro_resolve_room_contacts(room, room->front);
         obj_check_move_end(room->front);
         OBJ_CALL(room->front, stopAtTiles);
+
         if (moved)
         {
             bro_slip_around_corner(room->front);
@@ -116,7 +122,9 @@ void bros_step_dash(struct Room *room)
                 bro_update_slowdown(room->front);
         }
         else if (room->front->action == BRO_DASH_LANDED)
+        {
             bro_settle_on_floor(room->front, room->entries, 0, 0);
+        }
     }
 
     if (((room->front->action >= BRO_DASH_SPEED_UP && room->front->action <= BRO_DASH_SLOW_DOWN) ||
@@ -147,6 +155,7 @@ void bros_step_dash(struct Room *room)
     case BRO_DASH_CRASH:
     case BRO_DASH_CRASH_PAUSE:
         break;
+
     case BRO_DASH_SPEED_UP:
     case BRO_DASH_RUN:
     case BRO_DASH_SLOW_DOWN:
@@ -170,6 +179,7 @@ void bros_step_dash(struct Room *room)
     }
 
     change = DASH_GOES_ON;
+
     switch (room->back->action)
     {
     case BRO_DASH_CHARGE:
@@ -186,6 +196,7 @@ void bros_step_dash(struct Room *room)
                 {
                     sprite_set_anim(room->back->u.bro.attached, step->anim, 0, NULL, 0);
                     room->front->animSpeed = room->front->sprite->animSpeed = step->frontAnimSpeed;
+
                     if (room->timer == HAND_CHARGE_FRAMES - 1)
                     {
                         sound_stop_song(SOUND_FIRE_CHARGE);
@@ -194,6 +205,7 @@ void bros_step_dash(struct Room *room)
                 }
             }
         }
+
         if (room->fastMoves)
         {
             change = DASH_ENDS;
@@ -208,6 +220,7 @@ void bros_step_dash(struct Room *room)
             change = DASH_ENDS;
             break;
         }
+
         sound_stop_song(SOUND_FIRE_READY);
         BROS_SET_ACTION(room, BRO_DASH_THROW);
         OBJ_CALL(room->back, syncFacing, 1);
@@ -218,6 +231,7 @@ void bros_step_dash(struct Room *room)
     case BRO_DASH_THROW:
         if (!room->back->sprite->flags.animDone)
             break;
+
         room->back->state = OBJ_STATE_STILL;
         BROS_SET_ACTION(room, BRO_DASH_FLAME);
         BRO_THROW_GLOW(room->back);
@@ -228,6 +242,7 @@ void bros_step_dash(struct Room *room)
             break;
         if (!room->back->u.bro.attached->flags.animDone)
             break;
+
         BROS_SET_WALK_SPEED(room, PIXELS(1));
         room->back->u.bro.busy = room->front->u.bro.busy = 0;
         room->timer = 4;
@@ -235,6 +250,7 @@ void bros_step_dash(struct Room *room)
         bros_line_up(room, 0);
         room->back->state = OBJ_STATE_TURN_PLAY;
         sprite_set_anim(room->back->u.bro.attached, GLOW_DASH, 0, NULL, 0);
+
         bro_set_sprite(room->front, BRO_SPRITE_LUIGI_BURNS);
         bro_set_sprite(room->back, BRO_SPRITE_MARIO_DASH);
         room->flying = 0;
@@ -275,6 +291,7 @@ void bros_step_dash(struct Room *room)
             }
         }
         /* fallthrough */
+
     case BRO_DASH_RUN:
         if (room->back->jumpFrame >= 0)
         {
@@ -283,16 +300,21 @@ void bros_step_dash(struct Room *room)
             bro_set_sprite(room->back, BRO_SPRITE_MARIO);
             break;
         }
+
         if (room->fastMoves)
         {
             change = DASH_ENDS;
             break;
         }
+
         if (room->phase > ROOM_PLAY)
             break;
+
         if (room_test_keys(room, KEYS_CHANGE_PLACES) || room_test_keys(room, KEYS_BACK_BUTTON) ||
             room_test_keys(room, KEYS_FRONT_SWITCH) || room_test_keys(room, KEYS_BACK_SWITCH))
+        {
             play_buzzer(room);
+        }
 
         /* something is in the way of both */
         if (OBJ_Z(room->front) == room->front->prev.posZ + room->front->prev.zOffset &&
@@ -321,7 +343,9 @@ void bros_step_dash(struct Room *room)
                             heldUp = 1;
                     }
                     else if (dy < room->front->speedY)
+                    {
                         heldUp = 1;
+                    }
                 }
                 else if (room->front->speedY == 0)
                 {
@@ -333,7 +357,9 @@ void bros_step_dash(struct Room *room)
                             heldUp = 1;
                     }
                     else if (dx < room->front->speedX)
+                    {
                         heldUp = 1;
+                    }
                 }
 
                 /* a rock or a hard tile: they crash into it; anything else ends the dash */
@@ -349,24 +375,32 @@ void bros_step_dash(struct Room *room)
                                 BROS_SET_ACTION(room, BRO_DASH_CRASH);
                             }
                             else
+                            {
                                 change = DASH_ENDS;
+                            }
                         }
                     }
                     else if ((room->front->posX == room->front->prev.posX && room->front->speedX != 0) ||
                              (room->front->posY == room->front->prev.posY && room->front->speedY != 0))
+                    {
                         change = DASH_ENDS;
+                    }
                 }
                 else if (room->front->hitTile->openTop && room->front->hitTile->floor +
                                                                   room->front->hitTile->height +
                                                                   room->front->hitTile->top <=
                                                               1U)
+                {
                     change = DASH_ENDS;
+                }
                 else if (heldUp)
                 {
                     BROS_SET_ACTION(room, BRO_DASH_CRASH);
                 }
                 else
+                {
                     change = DASH_ENDS;
+                }
 
                 if (room->back->action == BRO_DASH_CRASH)
                 {
@@ -380,7 +414,9 @@ void bros_step_dash(struct Room *room)
                 }
             }
             else if (action == BRO_DASH_SPEED_UP)
+            {
                 change = DASH_ENDS;
+            }
         }
         else if (room->back->action == BRO_DASH_RUN)
         {
@@ -396,12 +432,15 @@ void bros_step_dash(struct Room *room)
                     if (pad == *keys)
                         break;
                 }
+
                 if (i == 0)
                     change = DASH_SLOWS_DOWN;
             }
+
             if (room->keys->held & room->front->u.bro.button->key)
                 change = DASH_SLOWS_DOWN;
         }
+
         if (room->back->action <= BRO_DASH_RUN && room->front->slopeDir)
             change = DASH_SLOWS_DOWN;
         break;
@@ -411,6 +450,7 @@ void bros_step_dash(struct Room *room)
             play_sound(SOUND_DASH_CRASH, -1);
         if (--room->timer != 0)
             break;
+
         room->back->posX = room->front->posX - (gDirVectors[room->front->dir * 2] * 16);
         room->back->posY = room->front->posY - (gDirVectors[room->front->dir * 2 + 1] * 16);
         BROS_SET_ACTION(room, BRO_DASH_CRASH_PAUSE);
@@ -422,6 +462,7 @@ void bros_step_dash(struct Room *room)
     case BRO_DASH_CRASH_PAUSE:
         if (--room->timer != 0)
             break;
+
         BROS_RESET_SPEED(room);
         change = DASH_ENDS;
         break;
@@ -453,6 +494,7 @@ void bros_step_dash(struct Room *room)
             room->back->airborne = room->back->u.bro.onTileCorners;
         }
     }
+
     if (room->front->action == BRO_DASH_LANDED && room->back->action == BRO_DASH_LANDED)
         change = DASH_ENDS;
 
@@ -481,6 +523,7 @@ void bros_step_dash(struct Room *room)
             room->front->animSpeed = room->front->sprite->animSpeed = room->animSpeed;
             sound_stop_song(SOUND_FIRE_READY);
             sound_stop_song(SOUND_DASH);
+
             if (!room->entering && change == DASH_WALK_BACK)
             {
                 room->back->followsFloor = 0;
@@ -494,11 +537,13 @@ void bros_step_dash(struct Room *room)
                 BROS_SET_ACTION(room, ACTION_STAND);
                 room->back->u.bro.busy = room->front->u.bro.busy = 0;
                 room->back->u.bro.joined = room->front->u.bro.joined = 0;
+
                 BRO_STAND_ON_FLOOR(room->back);
                 room->pairMove = PAIR_MOVE_NONE;
                 room->maySwitch = 1;
                 room->inAction = 0;
                 room->flying = 0;
+
                 if (room->dashesIn)
                 {
                     room->dashesIn = 0;
@@ -506,6 +551,7 @@ void bros_step_dash(struct Room *room)
                     room->front->stoppedByTiles = 1;
                     room->back->stoppedByTiles = 1;
                 }
+
                 room->back->hasShadow = room->front->hasShadow = 1;
                 bros_line_up(room, 0);
             }

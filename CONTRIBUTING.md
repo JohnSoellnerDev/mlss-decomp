@@ -35,7 +35,20 @@ defines the function.
 
 ## Style
 
-`.clang-format` has the layout; run `clang-format -i` on the files you changed. The rest:
+`.clang-format` has the layout; run `clang-format -i` on the files you changed. What it does not decide:
+
+- **Paragraphs**: a blank line separates the steps of a function: after the declarations, around an `if`, a loop or
+  a `switch` that takes several lines, between the cases of a `switch` (unless every case is a line or two), after an
+  early `return` or `break`, and where a run of assignments or calls turns to something else. A value stays with the
+  lines that use it at once. Paragraphs of 3 to 8 lines read best.
+- **Braces**: all branches of an `if` or none. None only if every condition and every branch is a single line. A
+  `case` has braces only if it declares something.
+- **Groups**: in lists of macros, members and prototypes a blank line separates what does not belong together. A
+  comment that is too long to stand behind a line goes above it.
+- **Sections**: a long file has headings (`/* ====`) where its subject changes. The code follows the order of the ROM,
+  so a subject can come up twice; the short steps often stand together at its end.
+
+And:
 
 - **One struct for one kind of object**, in `include/struct/` (or in the header of the module that owns it).
   No casts between two views of the same memory: what differs from user to user is a named union

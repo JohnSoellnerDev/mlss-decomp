@@ -4,8 +4,8 @@
 #include "global.h"
 #include "struct/world.h"
 
-/* mode.pressOpen and mode.pressDone hold A_BUTTON and B_BUTTON, that is Mario's and Luigi's button. These note
- * the presses of this frame. */
+/* mode.pressOpen and mode.pressDone hold A_BUTTON and B_BUTTON, that is Mario's and Luigi's button. These
+ * note the presses of this frame. */
 static inline void press_mark_done(u32 key)
 {
     gWorld->mode.pressDone |= key;

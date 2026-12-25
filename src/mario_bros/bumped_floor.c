@@ -1,5 +1,5 @@
-/* The floors that a player hits from below: a piece of three cells is pushed up for a moment and throws what stands on
- * it into the air. */
+/* The floors that a player hits from below: a piece of three cells is pushed up for a moment and throws what
+ * stands on it into the air. */
 
 #include "mario_bros/bumped_floor.h"
 #include "mario_bros/actor_slots.h"
@@ -12,7 +12,7 @@
 #include "mario_bros/song.h"
 
 /* MbActor.state: columns that are missing because the floor ends there */
-#define BUMP_NO_LEFT 1
+#define BUMP_NO_LEFT  1
 #define BUMP_NO_RIGHT 2
 
 /* A player hits the floor above him, once in a jump. */
@@ -40,8 +40,10 @@ void mb_floor_bump(u8 cell, struct MbPlayer *player)
                 actor->boxW = 12;
                 actor->boxH = 8;
                 actor->timer = player->id;
+
                 if (actor->work.any == NULL)
                     actor->work.any = mb_heap_alloc(&gMb.heap, sizeof(struct MbBumpWork));
+
                 actor->work.bump->cell = cell;
 
                 x -= 8;
@@ -52,6 +54,7 @@ void mb_floor_bump(u8 cell, struct MbPlayer *player)
                         cell = CELL_BUMP_LEFT + 1;
                     else
                         cell = CELL_BUMP_LEFT;
+
                     mb_cell_set(cell, x, y);
                 }
                 else
@@ -65,6 +68,7 @@ void mb_floor_bump(u8 cell, struct MbPlayer *player)
                     cell = CELL_BUMP_MIDDLE;
                 else
                     cell = CELL_BUMP_MIDDLE + 1;
+
                 mb_cell_set(cell, x, y);
 
                 x += 8;
@@ -75,6 +79,7 @@ void mb_floor_bump(u8 cell, struct MbPlayer *player)
                         cell = CELL_BUMP_RIGHT + 1;
                     else
                         cell = CELL_BUMP_RIGHT;
+
                     mb_cell_set(cell, x, y);
                 }
                 else
@@ -86,7 +91,8 @@ void mb_floor_bump(u8 cell, struct MbPlayer *player)
     }
 }
 
-/* Draws one of the three columns in the tilemap of the field. The last frame is the floor as it was before. */
+/* Draws one of the three columns in the tilemap of the field. The last frame is the floor as it was
+ * before. */
 void mb_bumped_floor_draw_column(u16 mapOffset, u16 frame, u16 column, u8 cell)
 {
     u16 *map = (u16 *)(VRAM + mapOffset);
@@ -117,6 +123,7 @@ u8 mb_actor_misses_box(struct MbActor *actor, s32 x, s32 y, s32 halfWidth, s32 h
         x = ~x + 1;
     if (halfWidth + actor->boxW < x)
         return BOX_MISSED;
+
     y = (actor->y >> 8) + actor->boxY - y;
     if (y < 0)
         y = ~y + 1;
@@ -140,6 +147,7 @@ u8 mb_bumped_floor_find_coin(struct MbActor *actor, u8 first)
 
         if (kind == ACTOR_NONE)
             continue;
+
         if (kind == ACTOR_COIN && !other->untouchable)
         {
             if (mb_actor_misses_box(other, x, y, w, h) != BOX_MISSED)
@@ -150,10 +158,12 @@ u8 mb_bumped_floor_find_coin(struct MbActor *actor, u8 first)
                 return first;
         }
     }
+
     return NO_ACTOR;
 }
 
-/* One column to the right in the tilemap of the field; after the last one of a block it goes on in the other block. */
+/* One column to the right in the tilemap of the field; after the last one of a block it goes on in the other
+ * block. */
 u16 mb_next_map_column(u16 mapOffset)
 {
     mapOffset = (mapOffset + 2) & (FIELD_MAP_BLOCK_RIGHT | 0x3E);
@@ -162,12 +172,14 @@ u16 mb_next_map_column(u16 mapOffset)
         mapOffset += FIELD_MAP_BLOCK_RIGHT;
         mapOffset &= FIELD_MAP_BLOCK_RIGHT;
     }
+
     return mapOffset;
 }
 
-/* A frame of the bumped floor: it changes the tilemap of the field, and for the last picture the cells come back. Alone
- * every column is drawn after the cell at its place, over the link cable all three after the one in the middle. From
- * then on it collects the coins above it; only coins are looked for, so the other kinds of actors never get here. */
+/* A frame of the bumped floor: it changes the tilemap of the field, and for the last picture the cells come
+ * back. Alone every column is drawn after the cell at its place, over the link cable all three after the one
+ * in the middle. From then on it collects the coins above it; only coins are looked for, so the other kinds
+ * of actors never get here. */
 void mb_bumped_floor_update(struct MbActor *actor)
 {
     u8 frameTimer = actor->frameTimer;
@@ -182,11 +194,13 @@ void mb_bumped_floor_update(struct MbActor *actor)
 
     if (gMb.game->frozen)
         return;
+
     GET_MAP_COLUMN(column, x);
     row = ((y & 0xF8) << 3) - 0x40;
     if (y > 255)
         row += FIELD_MAP_BLOCK_DOWN;
     tilemap = row + FIELD_MAP_OFFSET;
+
     if (x >= 0)
     {
         if (gMb.game->playerMax == 0 || gMbNoCartridge == true)
@@ -198,10 +212,12 @@ void mb_bumped_floor_update(struct MbActor *actor)
                 cell = gMb.game->tileKindAt(cellX, y);
                 mb_bumped_floor_draw_column(tilemap + column, frame, 0, cell);
             }
+
             column = mb_next_map_column(column);
             cellX += 8;
             cell = gMb.game->tileKindAt(cellX, y);
             mb_bumped_floor_draw_column(tilemap + column, frame, 1, cell);
+
             if (!(actor->state & BUMP_NO_RIGHT))
             {
                 column = mb_next_map_column(column);
@@ -215,8 +231,10 @@ void mb_bumped_floor_update(struct MbActor *actor)
             cell = middle;
             if (!(actor->state & BUMP_NO_LEFT))
                 mb_bumped_floor_draw_column(tilemap + column, frame, 0, cell);
+
             column = mb_next_map_column(column);
             mb_bumped_floor_draw_column(tilemap + column, frame, 1, cell);
+
             if (!(actor->state & BUMP_NO_RIGHT))
             {
                 column = mb_next_map_column(column);
@@ -224,11 +242,13 @@ void mb_bumped_floor_update(struct MbActor *actor)
             }
         }
     }
+
     if (frame > 4)
     {
         mb_actor_remove(actor);
         return;
     }
+
     frameTimer++;
     actor->frameTimer = frameTimer;
     if (frameTimer > 3)
@@ -246,25 +266,38 @@ void mb_bumped_floor_update(struct MbActor *actor)
                 cell = gMb.game->tileKindAt(x, y);
                 if (cell == CELL_BUMP_LEFT + 1 || cell == CELL_BUMP_RIGHT + 1 || cell == CELL_ICE ||
                     cell == CELL_ICE + 1)
+                {
                     cell = CELL_ICE;
+                }
                 else
+                {
                     cell = CELL_FLOOR;
+                }
+
                 mb_cell_set(cell, x, y);
             }
+
             x += 8;
             mb_cell_set(middle, x, y);
+
             if (!(actor->state & BUMP_NO_RIGHT))
             {
                 x += 8;
                 cell = gMb.game->tileKindAt(x, y);
                 if (cell == CELL_BUMP_LEFT + 1 || cell == CELL_BUMP_RIGHT + 1 || cell == CELL_ICE ||
                     cell == CELL_ICE + 1)
+                {
                     cell = CELL_ICE + 1;
+                }
                 else
+                {
                     cell = CELL_FLOOR;
+                }
+
                 mb_cell_set(cell, x, y);
             }
         }
+
         if (frame <= 5)
         {
             for (i = 0, player = actor->timer; i < ACTOR_COUNT; i++)
@@ -274,6 +307,7 @@ void mb_bumped_floor_update(struct MbActor *actor)
                 i = mb_bumped_floor_find_coin(actor, i);
                 if (i == NO_ACTOR)
                     break;
+
                 other = gMb.actors[i];
                 if (!other->inAir)
                 {
@@ -290,12 +324,14 @@ void mb_bumped_floor_update(struct MbActor *actor)
                         {
                             winner->coins++;
                             mb_player_show_coins(winner);
+
                             coin = other->work.coin;
                             if (coin != NULL)
                             {
                                 coin->player = player;
                                 coin->number = winner->coins;
                             }
+
                             other->onBump(other);
                         }
                         else

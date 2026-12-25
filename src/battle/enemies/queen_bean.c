@@ -54,8 +54,10 @@ static inline void wave_add_node(struct Actor *self)
         wave->targetX = wave->posX;                                                                  \
         wave->targetY = wave->posY;                                                                  \
         wave->u.dx = 0;                                                                              \
+                                                                                                     \
         for (i = 0; i < (count) - 1; i++)                                                            \
             wave_add_node(wave);                                                                     \
+                                                                                                     \
         wave->state = spread;                                                                        \
     }
 
@@ -70,6 +72,7 @@ void queen_bean_slow_wave(struct Actor *self)
         play_sound(SE_QUAKE, -1);
         PLAY(self, QUEEN_BEAN_WAVE_HITS_ARMS);
         effect_spawn_at(EFFECT_QUEEN_BEAN_HITS_ARMS, BASE_PX(self), self);
+
         wave = actor_spawn(self->part, SPRITE_PINK_SPIKES, TO_PIXELS(self->baseX) - 50,
                            TO_PIXELS(self->baseY), TO_PIXELS(self->baseZ), 1, 1);
         self->child = wave;
@@ -78,13 +81,16 @@ void queen_bean_slow_wave(struct Actor *self)
         wave->node = draw_node_take();
         wave->node->sprite = wave->sprite;
         wave->node->chain = ACTOR_NODE(wave);
+
         wave->attack = self->attack;
         wave->target = self->target;
         wave->targetX = wave->posX;
         wave->targetY = wave->posY;
         wave->u.dx = 0;
+
         for (i = 0; i < 4; i++)
             wave_add_node(wave);
+
         wave->state = queen_bean_slow_wave_spread;
         self->state = queen_bean_slow_end;
     }
@@ -112,6 +118,7 @@ void queen_bean_slow_wave_spread(struct Actor *self)
     bro = self->target;
     WAVE_DISTANCE(self, bro);
     WAVE_HITS(self, bro, !bro->mode.hurt);
+
     other = other_active_hero(bro->part);
     if (other != NULL)
     {
@@ -119,6 +126,7 @@ void queen_bean_slow_wave_spread(struct Actor *self)
         WAVE_DISTANCE(self, bro);
         WAVE_HITS(self, bro, bro->mode.side == SIDE_HERO && !bro->mode.hurt);
     }
+
     if (radius >= 200)
         actor_release(self);
 }
@@ -183,12 +191,14 @@ void queen_bean_wave_b_spread(struct Actor *self)
     bro = self->target;
     WAVE_DISTANCE(self, bro);
     WAVE_HITS(self, bro, !bro->mode.hurt);
+
     other = other_active_hero(bro->part);
     if (other != NULL)
     {
         bro = &other->body;
         WAVE_HITS(self, bro, bro->mode.side == SIDE_HERO && !bro->mode.hurt);
     }
+
     if (radius >= 200)
         actor_release(self);
 }
@@ -253,12 +263,14 @@ void queen_bean_wave_a_spread(struct Actor *self)
     bro = self->target;
     WAVE_DISTANCE(self, bro);
     WAVE_HITS(self, bro, !bro->mode.hurt);
+
     other = other_active_hero(bro->part);
     if (other != NULL)
     {
         bro = &other->body;
         WAVE_HITS(self, bro, bro->mode.side == SIDE_HERO && !bro->mode.hurt);
     }
+
     if (radius >= 200)
         actor_release(self);
 }

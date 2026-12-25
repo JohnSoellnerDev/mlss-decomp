@@ -8,7 +8,7 @@
 struct BrosAttack
 {
     struct Attack attack;
-    u32 **text; /* per language: the entry's text block (text[lang][1] is its name) */
+    u32 **text;   /* per language: the entry's text block (text[lang][1] is its name) */
     u8 costEarly; /* its cost in BP at level 0-1 */
     u8 cost;
     u8 filler12[0x18 - 0x12];

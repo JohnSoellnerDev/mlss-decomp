@@ -17,11 +17,13 @@ struct CartObj *cart_obj_init(struct CartObj *obj, const struct CartSpawn *spawn
     obj->klass = &gCartObjClass;
     obj->pos.x = obj->prev.x = PIXELS(spawn->x);
     obj->pos.y = obj->prev.y = PIXELS(spawn->y);
+
     obj->speedX = 0;
     obj->speedY = 0;
     obj->accelX = 0;
     obj->accelY = 0;
     obj->state = 0;
+
     obj->kind = spawn->kind;
     obj->variant = spawn->variant;
     obj->spriteBank = spawn->spriteBank;
@@ -33,6 +35,7 @@ struct CartObj *cart_obj_init(struct CartObj *obj, const struct CartSpawn *spawn
     obj->priority = spawn->priority;
     obj->sprite = NULL;
     obj->flags = 0;
+
     return obj;
 }
 
@@ -46,6 +49,7 @@ void cart_obj_create_sprite(struct CartObj *obj, u32 unused)
         return;
     if (obj->spriteId == CART_SPRITE_NONE)
         return;
+
     obj->sprite = sprite_new(obj->spriteBank, obj->spriteId, 0, -1, -1, -1, -1);
     obj->sprite->depth = obj->depth;
     SPRITE_SET_PRIORITIES(obj->sprite, obj->priority);

@@ -23,11 +23,11 @@ enum MiniObjState
 {
     MINI_OBJ_NEXT_COMMAND,
     MINI_OBJ_STOPPED,
-    MINI_OBJ_JUMP,        /* until the jump is over */
-    MINI_OBJ_MOVE,        /* to the target, `duration` frames */
+    MINI_OBJ_JUMP, /* until the jump is over */
+    MINI_OBJ_MOVE, /* to the target, `duration` frames */
     MINI_OBJ_JUMP_AND_MOVE,
-    MINI_OBJ_CIRCLE,      /* around the target */
-    MINI_OBJ_WAIT,        /* `duration` frames */
+    MINI_OBJ_CIRCLE,    /* around the target */
+    MINI_OBJ_WAIT,      /* `duration` frames */
     MINI_OBJ_WAIT_GATE, /* until the gates of `duration` are open in gScriptGates */
     MINI_OBJ_ANIM_REPEAT
 };
@@ -36,36 +36,39 @@ enum MiniObjState
 enum MiniObjCommand
 {
     MINI_OBJ_CMD_END,
-    MINI_OBJ_CMD_SET_POS, /* x, y, z in px, as in all commands */
-    MINI_OBJ_CMD_JUMP, /* height, frames */
-    MINI_OBJ_CMD_MOVE, /* x, y, z, frames */
+    MINI_OBJ_CMD_SET_POS,    /* x, y, z in px, as in all commands */
+    MINI_OBJ_CMD_JUMP,       /* height, frames */
+    MINI_OBJ_CMD_MOVE,       /* x, y, z, frames */
     MINI_OBJ_CMD_MOVE_EASED, /* the same */
-    MINI_OBJ_CMD_JUMP_TO, /* x, z, height, frames */
-    MINI_OBJ_CMD_CIRCLE, /* x, z of the center, arc (0x100 is a full turn), frames */
-    MINI_OBJ_CMD_RESTART, /* from the start of the script */
-    MINI_OBJ_CMD_SET_FRAME, /* step of the animation */
-    MINI_OBJ_CMD_WAIT, /* frames */
-    MINI_OBJ_CMD_WAIT_GATE, /* mask: until these gates are open */
+    MINI_OBJ_CMD_JUMP_TO,    /* x, z, height, frames */
+    MINI_OBJ_CMD_CIRCLE,     /* x, z of the center, arc (0x100 is a full turn), frames */
+    MINI_OBJ_CMD_RESTART,    /* from the start of the script */
+
+    MINI_OBJ_CMD_SET_FRAME,  /* step of the animation */
+    MINI_OBJ_CMD_WAIT,       /* frames */
+    MINI_OBJ_CMD_WAIT_GATE,  /* mask: until these gates are open */
     MINI_OBJ_CMD_CLOSE_GATE, /* mask */
-    MINI_OBJ_CMD_OPEN_GATE, /* mask */
+    MINI_OBJ_CMD_OPEN_GATE,  /* mask */
     MINI_OBJ_CMD_SET_SPRITE, /* bank, index, with size, record */
-    MINI_OBJ_CMD_SET_RECORD, /* record */
-    MINI_OBJ_CMD_SHOW, /* 0: hide the sprite */
+
+    MINI_OBJ_CMD_SET_RECORD,    /* record */
+    MINI_OBJ_CMD_SHOW,          /* 0: hide the sprite */
     MINI_OBJ_CMD_SET_ANIM_MODE, /* mode */
-    MINI_OBJ_CMD_PLAY_ANIM, /* how many times */
-    MINI_OBJ_CMD_HOLD_ANIM, /* whether to hold the animation */
-    MINI_OBJ_CMD_PLAY_SOUND, /* sound */
-    MINI_OBJ_CMD_MOVE_X, /* x, frames; eased */
-    MINI_OBJ_CMD_MOVE_BY, /* dx, dy, dz, frames; eased */
-    MINI_OBJ_CMD_MIRROR, /* whether to mirror the sprite */
-    MINI_OBJ_CMD_JUMP_ONE_WAY, /* height, frames */
+    MINI_OBJ_CMD_PLAY_ANIM,     /* how many times */
+    MINI_OBJ_CMD_HOLD_ANIM,     /* whether to hold the animation */
+    MINI_OBJ_CMD_PLAY_SOUND,    /* sound */
+
+    MINI_OBJ_CMD_MOVE_X,         /* x, frames; eased */
+    MINI_OBJ_CMD_MOVE_BY,        /* dx, dy, dz, frames; eased */
+    MINI_OBJ_CMD_MIRROR,         /* whether to mirror the sprite */
+    MINI_OBJ_CMD_JUMP_ONE_WAY,   /* height, frames */
     MINI_OBJ_CMD_JUMP_TO_ONE_WAY /* x, z, height, frames */
 };
 
 /* MiniObj.jumpFlags */
-#define MINI_OBJ_MOVE_EASED 1   /* the move starts and ends slowly */
-#define MINI_OBJ_JUMP_ACTIVE 2  /* a jump is in progress */
-#define MINI_OBJ_JUMP_RISING 4  /* still before the top of the arc */
+#define MINI_OBJ_MOVE_EASED   1 /* the move starts and ends slowly */
+#define MINI_OBJ_JUMP_ACTIVE  2 /* a jump is in progress */
+#define MINI_OBJ_JUMP_RISING  4 /* still before the top of the arc */
 #define MINI_OBJ_JUMP_ONE_WAY 8 /* only half an arc: a rise that stays up, or a drop to the ground */
 
 /* The brothers' sprites in the minigames (bank 0), and the shadow of every object */
@@ -96,7 +99,7 @@ enum MiniBroDirection
 
 /* MiniObj.anim of Mario and Luigi */
 #define MINI_BRO_STAND 0
-#define MINI_BRO_WALK 1
+#define MINI_BRO_WALK  1
 
 /* An object of the minigames: a sprite with its shadow that a script moves around. Positions are in
  * 1/256 px; z goes into the screen and gives the depth, y and jumpY are heights (negative is up). */
@@ -108,27 +111,31 @@ struct MiniObj
     const struct MiniObjClass *vtable;
     struct Sprite *sprite;
     struct Sprite *shadow;
+
     struct Vec3 pos;
     struct Vec3 target; /* of the move, or the center of the circle */
     struct Vec3 start;  /* where the move began, relative to the center for the circle */
-    s32 jumpY;            /* height offset, negative is up */
-    u32 state;            /* enum MiniObjState */
-    const s16 *script;    /* what mini_obj_run_script runs, NULL: nothing */
-    u16 scriptPos;        /* the next word of it */
+    s32 jumpY;          /* height offset, negative is up */
+
+    u32 state;         /* enum MiniObjState */
+    const s16 *script; /* what mini_obj_run_script runs, NULL: nothing */
+    u16 scriptPos;     /* the next word of it */
     s16 duration;
-    s16 time;             /* frames done of `duration` */
-    s16 angle;            /* the arc of the circle */
+    s16 time;  /* frames done of `duration` */
+    s16 angle; /* the arc of the circle */
     u16 depth;
-    u16 frame;            /* step of the animation */
+
+    u16 frame; /* step of the animation */
     u16 prevFrame;
     u16 anim;
     u16 prevAnim;
-    u16 jumpFlags;        /* MINI_OBJ_JUMP_* */
-    u32 jumpPeak;         /* height offset at the top of the arc (1/256 px) */
+    u16 jumpFlags; /* MINI_OBJ_JUMP_* */
+    u32 jumpPeak;  /* height offset at the top of the arc (1/256 px) */
+
     /* (half the arc's length)^2 * 256 / its height: jumpY = peak -/+ t^2 * 65536 / jumpCurve */
     u32 jumpCurve;
-    const u8 *records;         /* the first sprite record of each animation */
-    const u8 *frames;     /* the record of each step, the top bit mirrors it */
+    const u8 *records; /* the first sprite record of each animation */
+    const u8 *frames;  /* the record of each step, the top bit mirrors it */
 };
 
 /* The three miss marks of each brother in "Border Jump" */
@@ -162,8 +169,8 @@ struct Timer
 };
 
 /* Scroller.state */
-#define SCROLL_IDLE 0
-#define SCROLL_EASED 1
+#define SCROLL_IDLE   0
+#define SCROLL_EASED  1
 #define SCROLL_LINEAR 2
 
 /* A scroll position of BG layers that moves to a target. x and y are in 1/256 px. */
@@ -175,12 +182,13 @@ struct Scroller
     s32 targetY;
     s32 startX;
     s32 startY;
+
     u32 pixelX;
     u32 pixelY;
     u16 layers; /* bit n: the position goes to BG n */
-    s32 state; /* SCROLL_* */
+    s32 state;  /* SCROLL_* */
     s32 length; /* in frames */
-    s32 time; /* frames done */
+    s32 time;   /* frames done */
 };
 
 struct MiniObjList

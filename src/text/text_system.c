@@ -42,6 +42,7 @@ void *emotes_init(struct Emotes *emotes)
     emote = emotes->entries = heap_alloc_block(1, EMOTE_COUNT * sizeof(struct Emote), gHeapTagEmotes);
     MEM_FILL(0, emote, EMOTE_COUNT * sizeof(struct Emote));
     obj_palettes_load(7, PALETTES_BUBBLES, 1, 0, 0, &slotMask, 15);
+
     for (i = EMOTE_COUNT; i > 0; i--, emote++)
     {
         emote->object = NO_EMOTE_OBJECT;
@@ -49,6 +50,7 @@ void *emotes_init(struct Emotes *emotes)
         SPRITE_SET_PRIORITIES(sprite, 0);
         sprite_set_anim(sprite, 0, -1, NULL, 0);
     }
+
     return emotes;
 }
 
@@ -76,12 +78,14 @@ u8 emote_show(struct Emotes *emotes, u8 objIndex, u8 record, u8 follow, s16 x, s
             emote->offsetY = 0;
             emote->lifetime = lifetime;
             emote->inUse = 1;
+
             sprite_set_priorities(sprite, 1);
             sprite->depth = 0;
             sprite_turn_on(sprite);
             return i;
         }
     }
+
     return NO_EMOTE;
 }
 
@@ -107,21 +111,25 @@ u32 text_measure_pages(struct TextPrinter printer, u32 mode)
 
     if (printer.text == NULL)
         return 0;
+
     savedText = NULL;
     maxBottom = 0;
     maxRight = 0;
     height = 0;
     width = 0;
+
     lineHeight = GLYPH_HEIGHT(**printer.font);
     printer.y = 32;
     lineStartX = printer.x;
     lineStartY = printer.y;
     printer.inLine = 1;
+
     ch = *printer.text;
     for (;;)
     {
         if (maxRight < printer.x)
             maxRight = printer.x;
+
         if (!printer.inLine)
         {
             printer.x = 0;
@@ -129,8 +137,10 @@ u32 text_measure_pages(struct TextPrinter printer, u32 mode)
             lineHeight = GLYPH_HEIGHT(**printer.font);
             printer.inLine = 1;
         }
+
         if (maxBottom < printer.y + lineHeight)
             maxBottom = printer.y + lineHeight;
+
         if (ch == 0)
         {
             maxBottom -= 32;
@@ -140,6 +150,7 @@ u32 text_measure_pages(struct TextPrinter printer, u32 mode)
                 height = maxBottom;
             return TEXT_MEASURED(width, height);
         }
+
         if (ch == TEXT_COMMAND)
         {
             command = printer.text[1];
@@ -147,9 +158,11 @@ u32 text_measure_pages(struct TextPrinter printer, u32 mode)
                 code = command & 0x1F;
             else
                 code = 0;
+
             ch = printer.text[2];
             printer.text = printer.text + 2;
             text_run_command(&printer, 1);
+
             if (code == TEXT_CODE_KEY && ch == 1)
             {
                 if (ch & mode)
@@ -158,10 +171,12 @@ u32 text_measure_pages(struct TextPrinter printer, u32 mode)
                     printer.y = lineStartY;
                     printer.inLine = 1;
                     maxBottom -= 32;
+
                     if (width < maxRight)
                         width = maxRight;
                     if (height < maxBottom)
                         height = maxBottom;
+
                     maxBottom = 0;
                     maxRight = 0;
                 }
@@ -184,18 +199,23 @@ u32 text_measure_pages(struct TextPrinter printer, u32 mode)
                 glyphHeader = glyphs[0];
                 ch = *printer.text;
                 glyphH = GLYPH_HEIGHT(glyphHeader);
+
                 if (printer.tall)
                     glyphH = GLYPH_HEIGHT(glyphHeader) * 2;
                 if (lineHeight < glyphH)
                     lineHeight = glyphH;
+
                 printer.x += printer.charGap;
+
                 if (printer.proportional)
                     printer.x += GLYPH_ADVANCE(glyphs, ch) << printer.wide;
                 else
                     printer.x += ((glyphHeader >> 2) & 0xFC) << printer.wide;
             }
+
             printer.text = printer.text + 1;
         }
+
         if (savedText != NULL && *printer.text == 0)
             printer.text = savedText;
         ch = *printer.text;
@@ -215,10 +235,13 @@ void text_insert_command(struct TextPrinter *printer, u32 measuring)
     p = printer->text;
     code = p[-1];
     arg = *p;
+
     if (measuring == 0)
         return;
+
     if (code > TEXT_CODE_RETURN)
         printer->text = p + 1;
+
     switch (code)
     {
     case TEXT_CODE_ITEM_NAME:
@@ -226,16 +249,19 @@ void text_insert_command(struct TextPrinter *printer, u32 measuring)
         state->resumeText = printer->text;
         printer->text = copy_item_name(state->string, *state->itemId);
         break;
+
     case TEXT_CODE_NUMBER:
         state = gTextInsert;
         state->resumeText = printer->text;
         printer->text = format_decimal(state->string, 0, *state->number);
         break;
+
     case TEXT_CODE_NUMBER_WIDTH:
         state = gTextInsert;
         state->resumeText = printer->text;
         printer->text = format_decimal(state->string, arg, *state->number);
         break;
+
     case TEXT_CODE_RETURN:
         state = gTextInsert;
         if (state->resumeText != NULL)
@@ -272,8 +298,10 @@ void *format_decimal(void *dst, u16 width, s32 value)
         {
             *p++ = '-';
         }
+
         value = -value;
     }
+
     value %= 1000000;
     started = false;
     first = pad ? 6 - pad : 0;
@@ -283,11 +311,13 @@ void *format_decimal(void *dst, u16 width, s32 value)
         power = gDecPowers[(s16)i];
         if ((u16)i == 5)
             started = true;
+
         while (value >= power)
         {
             value -= power;
             digit++;
         }
+
         if (digit != 0 || started)
         {
             *p = digit + '0';
@@ -301,9 +331,11 @@ void *format_decimal(void *dst, u16 width, s32 value)
                 p++;
         }
     }
+
     p[0] = TEXT_COMMAND;
     p[1] = TEXT_CODE_RETURN;
     p[2] = 0;
+
     if (signLast)
     {
         do
@@ -312,8 +344,10 @@ void *format_decimal(void *dst, u16 width, s32 value)
             if (p == dst)
                 break;
         } while (*p != ' ');
+
         *p = '-';
     }
+
     return dst;
 }
 
@@ -331,9 +365,11 @@ char *copy_item_name(char *dst, u16 idx)
         src++;
         out++;
     }
+
     *out = TEXT_COMMAND;
     out[1] = TEXT_CODE_RETURN;
     out[2] = 0;
+
     return dst;
 }
 
@@ -356,11 +392,13 @@ void text_insert_alloc(void)
 void text_system_close(void)
 {
     free_engine_block();
+
     if (gTextCursor != NULL)
     {
         heap_free(gTextCursor);
         gTextCursor = NULL;
     }
+
     text_insert_free();
 }
 
@@ -378,9 +416,11 @@ void text_system_open(void)
 
     load_engine_block();
     text_set_control_handler(text_insert_command);
+
     gTextCursor = heap_alloc_block(1, sizeof(struct TextCursor), gHeapTagTextCursor);
     MEM_FILL(0, gTextCursor, sizeof(struct TextCursor));
     text_insert_alloc();
+
     archive = gTileArchives[7];
     gfxRecord = archive->data + archive->offsets[3];
     gfxBuf = heap_alloc_block(1, read_packed_length(gfxRecord), gHeapTagTextGfx);
@@ -411,6 +451,7 @@ bool emote_countdown(struct Emotes *emotes, u8 index)
         return true;
     if (--emote->lifetime != 0)
         return true;
+
     emote_turn_off(emotes, index);
     return false;
 }

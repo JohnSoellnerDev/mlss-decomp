@@ -17,6 +17,10 @@
 #include "struct/sys.h"
 #include "system/interwork_glue.h"
 
+/* ==========================================================================
+ * Normal weight
+ * ========================================================================== */
+
 /* Under the weight of the other bro the jump only starts some frames after the press. */
 u32 carry_jump_mario_start(struct Actor *self)
 {
@@ -24,6 +28,7 @@ u32 carry_jump_mario_start(struct Actor *self)
     DODGE_PAUSE(self, SPRITE_MARIO, rand_below(6, mt19937_next()) + 4, carry_jump_mario_wind_up,
                 carry_jump_mario_take_off);
     self->dh = jump_speed(PIXELS(38), 88);
+
     return 1;
 }
 
@@ -33,6 +38,7 @@ u32 carry_jump_luigi_start(struct Actor *self)
     DODGE_PAUSE(self, SPRITE_LUIGI, rand_below(22, mt19937_next()) + 10, carry_jump_luigi_wind_up,
                 carry_jump_luigi_take_off);
     self->dh = jump_speed(PIXELS(38), 72);
+
     return 1;
 }
 
@@ -67,6 +73,7 @@ void carry_hammer_mario_hold(struct Actor *self)
         self->timer = 0;
         return;
     }
+
     HAMMER_TIRE(self, PLAY_SPRITE_ONCE, 50, 25, 10, carry_hammer_finish);
 }
 
@@ -107,6 +114,7 @@ void carry_hammer_luigi_hold(struct Actor *self)
         self->timer = 0;
         return;
     }
+
     HAMMER_TIRE(self, PLAY_SPRITE_ONCE, 39, 24, 12, carry_hammer_finish);
 }
 
@@ -129,6 +137,7 @@ void carry_hammer_luigi_swing_start(struct Actor *self)
         self->work.swing.wait--;
         return;
     }
+
     HAMMER_START_SWING(self, LUIGI_SWING_SPEED, carry_hammer_luigi_swing);
 }
 
@@ -145,6 +154,7 @@ void carry_hammer_mario_swing_start(struct Actor *self)
         self->work.swing.wait--;
         return;
     }
+
     HAMMER_START_SWING(self, MARIO_SWING_SPEED, carry_hammer_mario_swing);
 }
 
@@ -228,12 +238,17 @@ void carry_jump_mario_land(struct Actor *self)
     DODGE_LAND(self, SPRITE_MARIO);
 }
 
+/* ==========================================================================
+ * Heavy
+ * ========================================================================== */
+
 s32 carry_heavy_jump_mario_start(struct Actor *self)
 {
     DODGE_JUMP_SETUP(self, gMarioSoloAttacks, PARTY_MARIO);
     DODGE_PAUSE(self, SPRITE_MARIO, rand_below(8, mt19937_next()) + 8, carry_heavy_jump_mario_wind_up,
                 carry_heavy_jump_mario_take_off);
     self->dh = jump_speed(PIXELS(40), 88);
+
     return 1;
 }
 
@@ -243,6 +258,7 @@ s32 carry_heavy_jump_luigi_start(struct Actor *self)
     DODGE_PAUSE(self, SPRITE_LUIGI, rand_below(22, mt19937_next()) + 10, carry_heavy_jump_luigi_wind_up,
                 carry_heavy_jump_luigi_take_off);
     self->dh = jump_speed(PIXELS(40), 72);
+
     return 1;
 }
 
@@ -278,6 +294,7 @@ void carry_heavy_hammer_mario_hold(struct Actor *self)
         self->timer = 0;
         return;
     }
+
     HAMMER_TIRE(self, PLAY_SPRITE_ONCE, 50, 25, 8, carry_heavy_hammer_finish);
 }
 
@@ -319,6 +336,7 @@ void carry_heavy_hammer_luigi_hold(struct Actor *self)
         self->timer = 0;
         return;
     }
+
     HAMMER_TIRE(self, PLAY_SPRITE_ONCE, 45, 30, 12, carry_heavy_hammer_finish);
 }
 
@@ -341,6 +359,7 @@ void carry_heavy_hammer_luigi_swing_start(struct Actor *self)
         self->work.swing.wait--;
         return;
     }
+
     HAMMER_START_SWING(self, LUIGI_SWING_SPEED, carry_heavy_hammer_luigi_swing);
 }
 
@@ -357,6 +376,7 @@ void carry_heavy_hammer_mario_swing_start(struct Actor *self)
         self->work.swing.wait--;
         return;
     }
+
     HAMMER_START_SWING(self, MARIO_SWING_SPEED, carry_heavy_hammer_mario_swing);
 }
 
@@ -438,6 +458,10 @@ void carry_heavy_jump_mario_land(struct Actor *self)
     DODGE_LAND(self, SPRITE_MARIO);
 }
 
+/* ==========================================================================
+ * Light
+ * ========================================================================== */
+
 void carry_light_hammer_mario_start(struct Actor *self)
 {
     HAMMER_TAKE(self, &gMarioSoloAttacks[1], -12, 4, carry_light_hammer_mario_raise);
@@ -470,6 +494,7 @@ void carry_light_hammer_mario_hold(struct Actor *self)
         self->timer = 0;
         return;
     }
+
     HAMMER_TIRE(self, PLAY_SPRITE_ONCE, 50, 25, 8, carry_light_hammer_finish);
 }
 
@@ -511,6 +536,7 @@ void carry_light_hammer_luigi_hold(struct Actor *self)
         self->timer = 0;
         return;
     }
+
     HAMMER_TIRE(self, PLAY_SPRITE_ONCE, 45, 30, 12, carry_light_hammer_finish);
 }
 
@@ -533,6 +559,7 @@ void carry_light_hammer_luigi_swing_start(struct Actor *self)
         self->work.swing.wait--;
         return;
     }
+
     HAMMER_START_SWING(self, LUIGI_SWING_SPEED, carry_light_hammer_luigi_swing);
 }
 
@@ -549,6 +576,7 @@ void carry_light_hammer_mario_swing_start(struct Actor *self)
         self->work.swing.wait--;
         return;
     }
+
     HAMMER_START_SWING(self, MARIO_SWING_SPEED, carry_light_hammer_mario_swing);
 }
 

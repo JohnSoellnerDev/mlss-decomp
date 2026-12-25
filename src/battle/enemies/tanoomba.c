@@ -27,7 +27,7 @@ enum TanoombaAction
     TANOOMBA_STANDS = 0,
     TANOOMBA_HOPS = 2, /* one picture */
     TANOOMBA_WALKS_UP = 3,
-    TANOOMBA_RUNS = 4, /* to the hero and back */
+    TANOOMBA_RUNS = 4,       /* to the hero and back */
     TANOOMBA_SPINS_TAIL = 5, /* turns once around */
     TANOOMBA_WALKS_HOME = 6,
     TANOOMBA_BECOMES_MARIO = 7, /* head over heels */
@@ -107,6 +107,7 @@ void tanoomba_strike_hop_down(struct Actor *obj)
 {
     obj->posZ += obj->targetZ;
     obj->targetZ -= obj->work.strike.timer;
+
     if (obj->posZ <= 0)
     {
         obj->posZ = 0;
@@ -130,6 +131,7 @@ void tanoomba_strike_step_back(struct Actor *obj)
         MOVE_TO(obj, obj->target->part->homeX + PIXELS(48), obj->target->part->homeY, obj->baseZ, FIXED(1.5));
         movesLeft = obj->work.strike.count - 1;
         obj->work.strike.count = movesLeft;
+
         obj->state = movesLeft > 0 ? tanoomba_strike_choose_wait : tanoomba_strike_end;
     }
 }
@@ -139,6 +141,7 @@ void tanoomba_mimic_start(struct Actor *obj)
     if (is_unpacking() == 0)
     {
         play_sound(SE_BUMP, -1);
+
         if (obj->work.aim.hero == PARTY_LUIGI)
         {
             PLAY(obj, TANOOMBA_BECOMES_MARIO);
@@ -149,6 +152,7 @@ void tanoomba_mimic_start(struct Actor *obj)
             PLAY(obj, TANOOMBA_BECOMES_LUIGI);
             effect_spawn_at(EFFECT_TANOOMBA_BECOMES_LUIGI, BASE_PX(obj), obj);
         }
+
         obj->state = tanoomba_mimic_ready;
     }
 }
@@ -165,12 +169,14 @@ void tanoomba_mimic_ready(struct Actor *obj)
             PLAY_SPRITE(obj, HERO_WIND_UP, SPRITE_MARIO);
         else
             PLAY_SPRITE(obj, HERO_WIND_UP, SPRITE_LUIGI);
+
         child = actor_spawn(obj->part, SPRITE_TANOOMBA_TAIL, BASE_PX(obj), obj->sprite->oam.flipX, 1);
         obj->child = child;
         child->flags.noShadow = 1;
         child->touchFlags.hitOnce = obj->touchFlags.hitOnce;
         child->touchFlags.skipHurt = 0;
         child->onEnd = actor_end_attack;
+
         share_attack(child, obj);
         child->drawGroup = obj->drawGroup;
         child->flags.attached = 0;
@@ -179,8 +185,10 @@ void tanoomba_mimic_ready(struct Actor *obj)
         child->handlers[CONTACT_HAMMER] = tanoomba_tail_hit_by_hammer;
         child->state = NULL;
         child->work.tail.wasHit = 0;
+
         obj->targetX = 3;
         obj->targetY = obj->work.aim.hero;
+
         obj->state = tanoomba_mimic_next_hop;
     }
 }
@@ -194,6 +202,7 @@ void tanoomba_mimic_next_hop(struct Actor *obj)
         tanoomba_unmask(obj, child);
         return;
     }
+
     if (obj->sprite->flags.animDone)
     {
         s32 peak;
@@ -202,12 +211,17 @@ void tanoomba_mimic_next_hop(struct Actor *obj)
 
         MIMIC_ACTION(obj, HERO_JUMP);
         if (obj->targetX > 1)
+        {
             obj->state = tanoomba_mimic_hop_closer;
+        }
         else if (obj->targetX == 1)
+        {
             obj->state = tanoomba_mimic_hop_in_front;
+        }
         else
         {
             play_sound(SE_HOP, -1);
+
             peak = (mt19937_next() & 0xF) + 48;
             obj->targetZ = peak;
             goalX = obj->target->part->homeX;
@@ -216,6 +230,7 @@ void tanoomba_mimic_next_hop(struct Actor *obj)
             obj->dy = TO_PIXELS(obj->baseY);
             START_HOP(obj, goalX, goalY, peak);
             obj->timer = 0;
+
             obj->state = tanoomba_mimic_stomp;
         }
     }
@@ -241,6 +256,7 @@ void tanoomba_mimic_hop_closer(struct Actor *obj)
         s32 goalX;
 
         play_sound(SE_HOP, -1);
+
         goalX = obj->target->part->homeX + PIXELS(16);
         hopX = (obj->baseX - goalX) / (obj->targetX + 1);
         mt19937_next();
@@ -248,6 +264,7 @@ void tanoomba_mimic_hop_closer(struct Actor *obj)
         obj->targetZ = peak;
         distX = obj->baseX - hopX;
         landY = PIXELS((mt19937_next() & 0x3F) + 80);
+
         ARC_FROM_BASE(obj);
         distX -= PIXELS(obj->u.dx);
         distY = landY - PIXELS(obj->dy);
@@ -255,6 +272,7 @@ void tanoomba_mimic_hop_closer(struct Actor *obj)
         curve = PIXELS(peak) / (20 * 20);
         SET_ARC(obj, curve, 40, distX, distY);
         obj->timer = 0;
+
         obj->state = tanoomba_mimic_hop_fly;
     }
 }
@@ -281,6 +299,7 @@ void tanoomba_mimic_hop_in_front(struct Actor *obj)
         ARC_FROM_BASE(obj);
         START_HOP(obj, goalX, goalY, peak);
         obj->timer = 0;
+
         obj->state = tanoomba_mimic_hop_fly;
     }
 }
@@ -303,11 +322,13 @@ void tanoomba_mimic_hop_fly(struct Actor *obj)
         child->posX = obj->posX;
         child->posY = obj->posY;
         child->posZ = obj->posZ;
+
         obj->timer++;
         if (obj->timer == obj->work.arc.frames / 2)
         {
             MIMIC_ONCE(obj, HERO_FALL);
         }
+
         if (obj->timer > obj->work.arc.frames)
         {
             MIMIC_ACTION(obj, HERO_WIND_UP);
@@ -332,14 +353,17 @@ void tanoomba_mimic_stomp(struct Actor *obj)
         obj->posZ = (obj->timer - obj->work.arc.frames / 2) * (obj->timer - obj->work.arc.frames / 2) *
                         obj->work.arc.curve +
                     PIXELS(obj->targetZ) + PIXELS(obj->dh);
+
         child->posX = obj->posX;
         child->posY = obj->posY;
         child->posZ = obj->posZ;
+
         obj->timer++;
         if (obj->timer == obj->work.arc.frames / 2)
         {
             MIMIC_ONCE(obj, HERO_FALL);
         }
+
         if (obj->timer > obj->work.arc.frames / 2 && obj->posZ < obj->target->part->homeZ + PIXELS(24))
         {
             actor_release(obj->child);
@@ -347,6 +371,7 @@ void tanoomba_mimic_stomp(struct Actor *obj)
             obj->posY = obj->target->part->homeY;
             obj->posX = obj->target->part->homeX;
             MIMIC_ONCE(obj, HERO_STOMP);
+
             obj->state = tanoomba_mimic_jump_home;
         }
     }
@@ -370,10 +395,12 @@ void tanoomba_mimic_jump_home(struct Actor *obj)
         MIMIC_ACTION(obj, HERO_JUMP);
         apex = 64;
         obj->targetZ = apex;
+
         targetX = obj->part->homeX;
         targetY = obj->part->homeY;
         obj->u.dx = TO_PIXELS(obj->baseX);
         obj->dy = TO_PIXELS(obj->baseY);
+
         spanX = targetX - PIXELS(obj->u.dx);
         spanY = targetY - PIXELS(obj->dy);
         dist = SQRT(spanX * spanX + spanY * spanY);
@@ -382,6 +409,7 @@ void tanoomba_mimic_jump_home(struct Actor *obj)
         curve = PIXELS(apex) / (half * half);
         SET_ARC(obj, curve, duration, spanX, spanY);
         obj->timer = 0;
+
         obj->state = tanoomba_mimic_fly_home;
     }
 }
@@ -396,10 +424,12 @@ void tanoomba_mimic_fly_home(struct Actor *obj)
     child->posX = obj->posX;
     child->posY = obj->posY;
     child->posZ = obj->posZ;
+
     if (obj->timer == obj->work.arc.frames / 2)
     {
         MIMIC_ONCE(obj, HERO_FALL);
     }
+
     if (obj->timer > obj->work.arc.frames)
     {
         if (obj->targetY == PARTY_LUIGI)
@@ -414,6 +444,7 @@ void tanoomba_mimic_fly_home(struct Actor *obj)
             part = obj->part;
             effect_spawn_at(EFFECT_TANOOMBA_WAS_LUIGI, HOME_PX(part), obj);
         }
+
         obj->state = tanoomba_mimic_end;
     }
 }
@@ -429,6 +460,7 @@ void tanoomba_mimic_fall(struct Actor *obj)
     else
     {
         obj->posZ = 0;
+
         if (obj->targetY == PARTY_LUIGI)
         {
             PLAY(obj, TANOOMBA_WAS_MARIO);
@@ -439,6 +471,7 @@ void tanoomba_mimic_fall(struct Actor *obj)
             PLAY(obj, TANOOMBA_WAS_LUIGI);
             effect_spawn_at(EFFECT_TANOOMBA_WAS_LUIGI, BASE_PX(obj), obj);
         }
+
         obj->state = tanoomba_mimic_unmasked;
     }
 }
@@ -462,6 +495,7 @@ s32 tanoomba_tail_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 fa
 
     if (contact != CONTACT_PARRIED)
         return contact;
+
     obj->work.tail.wasHit = 1;
     return CONTACT_PARRIED;
 }
@@ -481,6 +515,7 @@ s32 tanoomba_strike_hit_by_jump(struct Actor *obj, struct Actor *other, s32 face
 
     if (result != CONTACT_PARRIED)
         return result;
+
     obj->state = enemy_go_home_when_there;
     return CONTACT_PARRIED;
 }
@@ -539,6 +574,7 @@ u32 tanoomba_strike(struct Actor *obj)
         obj->work.strike.minWait = 20;
         obj->work.strike.maxWait = 60;
     }
+
     obj->state = tanoomba_strike_hop_up;
     return 1;
 }

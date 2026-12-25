@@ -1,13 +1,14 @@
-/* A flash and four little stars that fly apart: two players have run into each other, or one has kicked something. */
+/* A flash and four little stars that fly apart: two players have run into each other, or one has kicked
+ * something. */
 
 #include "mario_bros/burst.h"
 #include "mario_bros/actor_slots.h"
 #include "mario_bros/main.h"
 #include "mario_bros/screen_util.h"
 
-#define BURSTS_MAX 8
-#define STAR_TILE 0x24F
-#define STAR_BRAKE 0x60
+#define BURSTS_MAX  8
+#define STAR_TILE   0x24F
+#define STAR_BRAKE  0x60
 #define STAR_FRAMES 10
 
 /* Two things have touched each other: the burst begins near the left and the upper one of the two points. */
@@ -27,26 +28,32 @@ void mb_burst_spawn(s32 x, s32 y, s32 otherX, s32 otherY)
         burstX = x - burstX + 0x400;
     else
         burstX = otherX + burstX - 0x200;
+
     burstY = y - otherY;
     if (burstY >= 0)
         burstY = y - burstY;
     else
         burstY = burstY + otherY;
+
     burstY -= 0x800;
     index = mb_effect_spawn(EFFECT_BURST, burstX, burstY);
     if (index == NO_EFFECT)
         return;
+
     if (gMb.game->burstCount >= BURSTS_MAX)
     {
         mb_effect_remove(gMb.effects[index]);
         return;
     }
+
     /* Counted only on a console without the cartridge, but mb_burst_fly subtracts always. */
     if (gMbNoCartridge == true)
         gMb.game->burstCount++;
+
     work = mb_heap_alloc(&gMb.heap, sizeof(struct MbBurstWork));
     gMb.effects[index]->work.burst = work;
     starX = work->x;
+
     starY = work->y;
     starVx = work->vx;
     starVy = work->vy;
@@ -58,6 +65,7 @@ void mb_burst_spawn(s32 x, s32 y, s32 otherX, s32 otherY)
         starVy[index] = gBurstVelocity[index][gMb.random[2] & 3].y;
         mb_rand_step();
     }
+
     work->count = BURST_STARS;
 }
 
@@ -73,8 +81,10 @@ void mb_burst_flash(struct MbEffect *effect)
         frame = 0;
         picture++;
     }
+
     effect->frame = frame;
     effect->picture = picture;
+
     sprite.x = (effect->x >> 8) - gMb.scroll[1].x;
     sprite.y = (effect->y >> 8) - gMb.scroll[1].y;
     sprite.hFlip = false;
@@ -85,7 +95,9 @@ void mb_burst_flash(struct MbEffect *effect)
     sprite.objMode = 1;
     sprite.shape = OAM_SHAPE_SQUARE;
     sprite.size = 1;
+
     gMb.game->drawSprite(&sprite);
+
     if (picture > 1)
         effect->phase++;
 }
@@ -98,12 +110,14 @@ void mb_burst_draw_star(s32 x, s32 y)
     sprite.y = y;
     sprite.hFlip = false;
     sprite.vFlip = false;
+
     sprite.palette = 10;
     sprite.tile = STAR_TILE;
     sprite.priority = 10; /* only two bits of it count: 2 */
     sprite.objMode = 1;
     sprite.shape = OAM_SHAPE_SQUARE;
     sprite.size = 0;
+
     gMb.game->drawSprite(&sprite);
 }
 
@@ -128,7 +142,9 @@ void mb_burst_fly(struct MbEffect *effect)
             starX[i] += starVx[i];
             starY[i] += starVy[i];
         }
+
         mb_burst_draw_star((starX[i] >> 8) + x, (starY[i] >> 8) + y);
+
         if (!gMb.game->frozen)
         {
             if (starVx[i] != 0)
@@ -146,6 +162,7 @@ void mb_burst_fly(struct MbEffect *effect)
                         starVx[i] = 0;
                 }
             }
+
             if (starVy[i] != 0)
             {
                 if (starVy[i] > 0)
@@ -163,6 +180,7 @@ void mb_burst_fly(struct MbEffect *effect)
             }
         }
     }
+
     if (!gMb.game->frozen)
     {
         timer++;

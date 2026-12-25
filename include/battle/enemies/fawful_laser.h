@@ -9,10 +9,12 @@ void fawful_laser_add_blocks(struct Actor *obj);
 void fawful_laser_add_clock(struct Actor *obj);
 void fawful_laser_count_down(struct Actor *obj);
 void fawful_laser_shoot(struct Actor *obj);
+
 void laser_block_start(struct Actor *obj);
 void laser_block_come_down(struct Actor *obj);
 void laser_block_hover(struct Actor *obj);
 s32 laser_block_touch(struct Actor *obj, struct Actor *hitter, s32 face);
+
 void sweep_laser_grow(struct Actor *obj);
 void sweep_laser_sweep(struct Actor *obj);
 void sweep_laser_stretch(struct Actor *obj);

@@ -18,8 +18,9 @@ struct Logos
     struct Task task;
     s8 timer;
     u8 brosMove : 1;
-    u8 rest1D : 7;
+    u8 rest1D   : 7;
     u8 filler1E[0x20 - 0x1E];
+
     s32 logoY; /* these are 24.8 */
     s32 marioX;
     s32 luigiX;
@@ -27,6 +28,7 @@ struct Logos
     s32 luigiY;
     s32 gravity;
     s32 speedY;
+
     struct Task *drawTask; /* logos_draw_task_update */
     struct Sprite *mario;
     struct Sprite *luigi;

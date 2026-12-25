@@ -16,10 +16,11 @@ enum MenuTile
     TILE_SLASH = 0x49,
     TILE_COLON = 0x4A,
     TILE_ARROW = 0x4C,
-    TILE_SAME = 0x4D, /* the stat does not change */
+    TILE_SAME = 0x4D,       /* the stat does not change */
     TILE_LIST_ARROW = 0x67, /* above and (mirrored) below a list that scrolls */
-    TILE_RISES = 0x6C, /* the stat gets better */
+    TILE_RISES = 0x6C,      /* the stat gets better */
     TILE_FALLS = 0x6E,
+
     TILE_HP = 0xC0, /* the names of the stats */
     TILE_BP = 0xC8,
     TILE_POW = 0xD0,
@@ -32,25 +33,26 @@ enum MenuTile
     TILE_MINUS = 0xF3,
     TILE_PLUS = 0xF5,
     TILE_NEW = 0xF7,
+
     TILE_SHOP_ITEMS = 0x1C8, /* + ItemEntry.shopIcon */
-    TILE_ITEMS = 0x1CC, /* + ItemEntry.icon */
+    TILE_ITEMS = 0x1CC,      /* + ItemEntry.icon */
     TILE_BADGE = 0x1DA,
     TILE_PANTS = 0x1DA, /* + GearRow.wearers */
     TILE_ACCESSORY = 0x1DE,
-    TILE_WEARER = 0x25C, /* the heads of the bros whose stache counts for a price */
+    TILE_WEARER = 0x25C,    /* the heads of the bros whose stache counts for a price */
     TILE_GEAR_LISTS = 0x260 /* 8 for each kind of gear */
 };
 
 /* Flags of draw_number_sprites and draw_number_attrs */
 #define NUMBER_FONT_MASK 3
-#define NUMBER_FONT_1 1
-#define NUMBER_FONT_2 2 /* in palette 1 */
+#define NUMBER_FONT_1    1
+#define NUMBER_FONT_2    2 /* in palette 1 */
 #define NUMBER_PALETTE_4 4
-#define NUMBER_CENTERED 8
-#define NUMBER_RIGHT 0x10
+#define NUMBER_CENTERED  8
+#define NUMBER_RIGHT     0x10
 
 /* A 16x16 or 8x8 icon and the 32x16 name of a stat */
-#define DRAW_ICON(oam, x, y, tile) draw_sprite(oam, x, y, 0, OAM_SHAPE_SQUARE, 0, tile, 2, 2, 0, 0)
+#define DRAW_ICON(oam, x, y, tile)      draw_sprite(oam, x, y, 0, OAM_SHAPE_SQUARE, 0, tile, 2, 2, 0, 0)
 #define DRAW_STAT_NAME(oam, x, y, tile) draw_sprite(oam, x, y, 0, OAM_SHAPE_WIDE, 2, tile, 2, 2, 0, 0)
 
 /* The two stats below a list of gear: those which that kind of gear raises */
@@ -76,12 +78,12 @@ enum MenuTextColor
 /* A text of a menu has a buffer (0x20 bytes per tile) that is copied to its tiles in VRAM. An area is the
  * place of a text on the screen: x and y in pixels, width and height in tiles. It is one argument of the
  * macros below, which hand it on to a second macro that takes it as four. */
-#define TEXT_AREA_DESCRIPTION 0x10, 0x88, 0x1B, 3 /* at the bottom of the screen */
-#define TEXT_AREA_ITEMS 0x30, 8, 0x12, 9
-#define TEXT_AREA_GEAR 0x58, 0, 0x11, 0xC
-#define TEXT_AREA_GEAR_EFFECTS 0x10, 0x78, 0x1A, 2
-#define TEXT_AREA_STATUS_GEAR 8, 0x58, 0xF, 6
-#define TEXT_AREA_SHOP_LIST 0x10, 8, 0x12, 0xB
+#define TEXT_AREA_DESCRIPTION   0x10, 0x88, 0x1B, 3 /* at the bottom of the screen */
+#define TEXT_AREA_ITEMS         0x30, 8, 0x12, 9
+#define TEXT_AREA_GEAR          0x58, 0, 0x11, 0xC
+#define TEXT_AREA_GEAR_EFFECTS  0x10, 0x78, 0x1A, 2
+#define TEXT_AREA_STATUS_GEAR   8, 0x58, 0xF, 6
+#define TEXT_AREA_SHOP_LIST     0x10, 8, 0x12, 0xB
 #define TEXT_AREA_SHOP_QUESTION 0x10, 0x68, 0x1A, 4
 
 #define TEXT_SIZE(width, height) ((width) * (height) * 32)
@@ -91,6 +93,7 @@ enum MenuTextColor
 
 /* Takes tiles from the menu's heap, clears the text and puts the tiles into the tilemap. */
 #define TEXT_ALLOC(menu, buffer, area) TEXT_ALLOC_(menu, buffer, area)
+
 #define TEXT_ALLOC_(menu, buffer, x, y, width, height)                                                 \
     buffer = (u8 *)tile_heap_alloc((menu)->textHeap, TEXT_SIZE(width, height)) + TEXT_VRAM_BASE(menu); \
     MEM_FILL(0, buffer, TEXT_SIZE(width, height));                                                     \
@@ -99,6 +102,7 @@ enum MenuTextColor
                    vram_tile_index((u32)TEXT_VRAM(menu, buffer)) | TILEMAP_PALETTE(14), 1);
 
 #define TEXT_FREE(menu, buffer, area) TEXT_FREE_(menu, buffer, area)
+
 #define TEXT_FREE_(menu, buffer, x, y, width, height) \
     MEM_FILL(0, buffer, TEXT_SIZE(width, height));    \
     tile_heap_free((menu)->textHeap, (u32)TEXT_VRAM(menu, buffer));
@@ -106,7 +110,7 @@ enum MenuTextColor
 /* Takes the tiles of an area out of the tilemap. */
 #define TEXT_UNMAP(menu, area) fill_tile_rect((menu)->textMap, area, 0, 0)
 
-#define TEXT_CLEAR(buffer, area) TEXT_CLEAR_(buffer, area)
+#define TEXT_CLEAR(buffer, area)                 TEXT_CLEAR_(buffer, area)
 #define TEXT_CLEAR_(buffer, x, y, width, height) MEM_FILL(0, buffer, TEXT_SIZE(width, height))
 
 /* Copies the finished text to VRAM. */
@@ -120,10 +124,12 @@ u16 *draw_coins_and_time(u16 *oam, u8 hours, u8 minutes, u16 value);
 u16 *draw_file_portraits(u16 *oam, u8 member0Active, u8 member1Active);
 u16 *draw_file_levels(u16 *oam, u8 first, u8 second, u8 onlyFirst);
 u16 *draw_raised_stat(u16 *oam, u8 bro, u8 stat);
+
 u16 *draw_pants_stats(u16 *oam, u8 bro, u8 prevGear, u8 gear, u8 forceDraw);
 u16 *draw_badge_stats(u16 *oam, u8 bro, u8 prevGear, u8 gear, u8 forceDraw);
 u16 *draw_gear_effects(u16 *oam, u8 oldEffect, u8 newEffect);
 void label_tiles_unpack(u8 *buffer);
+
 u16 *draw_sprite(u16 *oam, s16 x, s16 y, u8 mode, u8 shape, u8 size, u16 tile, u8 prio, u8 palette, u8 flipH,
                  u8 flipV);
 u16 *oam_write_attrs(u16 *oam, u16 y, u8 affineMode, u8 objMode, u8 mosaic, u8 is8bpp, u8 shape, u16 x,

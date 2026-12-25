@@ -44,10 +44,12 @@ struct RingTest *ring_test_init(struct RingTest *scene, u8 prio, const u8 *tag);
 void ring_test_load_bg(struct RingTest *scene);
 bool ring_test_obj_in_view(struct RingTest *scene, struct RingTestObj *child);
 struct Task *ring_test_draw_task_init(struct Task *task, u8 prio, const u8 *tag);
+
 void ring_test_ground_obj_move(struct RingTestObj *child);
 void ring_test_ground_obj_update(void);
 struct RingTestObj *ring_test_ground_obj_init(struct RingTestObj *child, const struct RingTestObjInit *init,
                                               struct TileRing *ground, s32 gravity);
+
 void ring_test_obj_update_speed(struct RingTestObj *child);
 void ring_test_obj_move(struct RingTestObj *child);
 void ring_test_obj_set_pos(struct RingTestObj *child, struct Vec2 *pos);
@@ -59,6 +61,7 @@ s32 ring_test_obj_update(void);
 void ring_test_obj_destroy(struct RingTestObj *child, u32 flags);
 struct RingTestObj *ring_test_obj_init(struct RingTestObj *child, const struct RingTestObjInit *init,
                                        s32 gravity);
+
 s32 ring_test_state_step(struct RingTestState *state, struct RingTest *scene);
 void ring_test_state_destroy(struct RingTestState *state, u32 flags);
 struct RingTestState *ring_test_state_init(struct RingTestState *state);
@@ -68,6 +71,7 @@ void ring_test_idle_state_init(struct RingTestState *state);
 s32 ring_test_state_base_step(void);
 void ring_test_state_base_destroy(struct RingTestState *state, u32 flags);
 void ring_test_state_base_init(struct RingTestState *state);
+
 void ring_test_copy_tilemaps(void);
 void obj_list_owner_destroy(struct ObjListOwner *owner, u32 flags);
 struct ObjListOwner *obj_list_owner_init(struct ObjListOwner *owner);

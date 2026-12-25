@@ -49,6 +49,7 @@ static inline struct CartObj *find_obj(struct OldCartGame *game, s32 kind)
         if (game->objects[i] != NULL && game->objects[i]->kind == kind)
             return game->objects[i];
     }
+
     return NULL;
 }
 
@@ -85,6 +86,7 @@ static inline void hero_start_run(struct CartObj *obj)
         obj->speedX = gOldCartLevels[gOldCartGame->level].walkSpeed;
     else
         obj->speedX = gOldCartLevels[gOldCartGame->level].walkSpeed - 100;
+
     obj->state = HERO_STATE_GROUND;
 }
 
@@ -98,14 +100,17 @@ s32 old_cart_setup_step_run(struct CartStep *prevStep, struct OldCartGame *game)
 
     old_cart_game_load_level(game);
     gSys.palMask = -1;
+
     mario = game->mario;
     mario->pos.y = mario->u.hero.floorY =
         PIXELS(tile_ring_ground_y(&game->tileBufs[MARIO_GROUND], mario->pos.x));
     mario->state = HERO_STATE_WAIT;
+
     luigi = game->luigi;
     luigi->pos.y = luigi->u.hero.floorY =
         PIXELS(tile_ring_ground_y(&game->tileBufs[LUIGI_GROUND], luigi->pos.x));
     luigi->state = HERO_STATE_WAIT;
+
     ref.x = PIXELS(SCREEN_WIDTH / 2);
     ref.y = game->luigi->pos.y;
     VEC2_COPY(&pos, &game->mario->pos);
@@ -113,11 +118,13 @@ s32 old_cart_setup_step_run(struct CartStep *prevStep, struct OldCartGame *game)
     pos.y -= game->scroll.pos.y;
     old_cart_light_set(game->light, &ref, &pos, 126);
     old_cart_light_turn_on(game->light);
+
     music_play(0, SONG_OLD_CART, -1);
     hblank_irq_off();
     set_irq_callback(IRQ_SLOT_VBLANK, old_cart_irq_vblank);
     set_irq_callback(IRQ_SLOT_HBLANK, old_cart_irq_hblank);
     hblank_irq_on();
+
     if (prevStep != NULL)
         OBJ_CALL(prevStep, destroy, 3);
 
@@ -145,6 +152,7 @@ s32 old_cart_ready_step_run(struct CartReadyStep *step, struct OldCartGame *game
     struct OldCartTitle *banner;
 
     old_cart_game_update_objects(game);
+
     switch (step->base.state)
     {
     case READY_START:
@@ -152,31 +160,40 @@ s32 old_cart_ready_step_run(struct CartReadyStep *step, struct OldCartGame *game
         step->unused = 0;
         step->base.state++;
         /* fall through */
+
     case READY_SHOW_TITLE:
         banner = game->title;
         for (i = 0; i < 5; i++)
             sprite_turn_on(banner->parts[i]);
+
         step->base.state++;
         /* fall through */
+
     case READY_TITLE_WAIT:
         if (old_cart_title_update(game->title) != BANNER_LEAVING)
             break;
+
         hero_start_run(game->mario);
         hero_start_run(game->luigi);
         if (gCartMode.bg2On)
             REG_BUF_DISPCNT |= DISPCNT_BG2_ON;
+
         step->bg2Priority = REG_BUF_BG2CNT & BGCNT_PRIORITY_MASK;
         if (gCartMode.shade == 3)
             REG_BUF_BG2CNT &= ~BGCNT_PRIORITY_MASK;
+
         step->stepX = (gOldCartGame->luigi->pos.x - PIXELS(SCREEN_WIDTH / 2)) / LIGHT_FRAMES;
         step->stepY = (gOldCartGame->luigi->pos.y - PIXELS(SCREEN_HEIGHT / 2)) / LIGHT_FRAMES;
         step->radius = PIXELS(126);
         step->shrink = ((126 - 50) << 8) / LIGHT_FRAMES;
         step->timer = LIGHT_FRAMES;
+
         step->base.state++;
         /* fall through */
+
     case READY_LIGHT:
         old_cart_title_update(game->title);
+
         if (--step->timer > 0)
         {
             game->flags |= CART_FLAG_JUMP_KEYS;
@@ -184,14 +201,17 @@ s32 old_cart_ready_step_run(struct CartReadyStep *step, struct OldCartGame *game
             old_cart_light_build_rows(game->light, &game->mario->pos);
             game->light->offset.x += step->stepX;
             game->light->offset.y += step->stepY;
+
             step->radius -= step->shrink;
             if (step->radius <= PIXELS(50))
                 step->radius = PIXELS(50);
             MARIO_FACE_LIGHT(game);
             break;
         }
+
         step->base.state++;
         /* fall through */
+
     case READY_GO:
         if (old_cart_title_update(game->title) == BANNER_GONE)
         {
@@ -200,6 +220,7 @@ s32 old_cart_ready_step_run(struct CartReadyStep *step, struct OldCartGame *game
         }
         break;
     }
+
     return 1;
 }
 
@@ -224,6 +245,7 @@ s32 old_cart_play_step_run(struct CartStep *step, struct OldCartGame *game)
                      end_step_init(heap_new(sizeof(struct OldCartEndStep), 1, gHeapTagOldCartNewStep, 0)));
         }
     }
+
     return 1;
 }
 
@@ -239,12 +261,14 @@ struct CartStep *old_cart_next_step_init(struct CartNextStep *step, struct OldCa
     step->bars = 0;
     step->marioSign = find_obj(game, CART_OBJ_MARIO_SIGN);
     step->luigiSign = find_obj(game, CART_OBJ_LUIGI_SIGN);
+
     banner = game->endBanner;
     for (i = 0; i < 9; i++)
     {
         if (banner->parts[i] != NULL)
             sprite_turn_on(banner->parts[i]);
     }
+
     return &step->base;
 }
 
@@ -268,6 +292,7 @@ s32 old_cart_next_step_run(struct CartNextStep *step, struct OldCartGame *game)
         game->flags &= ~CART_FLAG_JUMP_KEYS;
         if (old_cart_end_banner_update(game->endBanner) != 2)
             break;
+
         OBJ_CALL(game->mario, update, &game->tileBufs[MARIO_GROUND], game->gravity, &game->scroll.pos,
                  CART_MSG_LEVEL_END);
         OBJ_CALL(game->luigi, update, &game->tileBufs[LUIGI_GROUND], game->gravity, &game->scroll.pos,
@@ -277,8 +302,10 @@ s32 old_cart_next_step_run(struct CartNextStep *step, struct OldCartGame *game)
         OBJ_CALL(step->luigiSign, update, &game->tileBufs[MARIO_GROUND], game->gravity, &game->scroll.pos,
                  CART_MSG_LEVEL_END);
         step->timer = 65;
+
         step->base.state++;
         break;
+
     case NEXT_CHEER:
         MOVE_BROS(game);
         OBJ_CALL(step->marioSign, update, &game->tileBufs[MARIO_GROUND], game->gravity, &game->scroll.pos,
@@ -287,28 +314,34 @@ s32 old_cart_next_step_run(struct CartNextStep *step, struct OldCartGame *game)
                  CART_MSG_FRAME);
         if (--step->timer > 0)
             break;
+
         REG_BUF_BLDCNT = BLDCNT_DARKEN_ALL;
         REG_BUF_BLDY = BLDY_BLACK;
         bars_start(&step->bars);
         step->base.state++;
         break;
+
     case NEXT_CLOSE:
         gOldCartLines->barLines = step->bars >> 8;
         step->bars += BARS_SPEED;
         if (step->bars <= BARS_CLOSED)
             break;
+
         old_cart_game_free_level(game);
         music_stop(0);
+
         if (++game->level > 4)
         {
             REG_BUF_BLDY = 0;
             OBJ_CALL(&step->base, destroy, 3);
             return 0;
         }
+
         OBJ_CALL(&step->base, destroy, 3);
         set_step(game, old_setup_step_init(heap_new(sizeof(struct CartStep), 1, gHeapTagOldCartNewStep, 0)));
         break;
     }
+
     return 1;
 }
 
@@ -343,27 +376,33 @@ s32 old_cart_end_step_run(struct OldCartEndStep *step, struct OldCartGame *game)
             step->base.state = END_BANNER;
             break;
         }
+
         MOVE_BROS(game);
         marioX = game->mario->pos.x - game->scroll.pos.x;
         luigiX = game->luigi->pos.x - game->scroll.pos.x;
         if (marioX < PIXELS(SCREEN_WIDTH + 20) || luigiX < PIXELS(SCREEN_WIDTH + 20))
             break;
+
         REG_BUF_BLDCNT = BLDCNT_DARKEN_ALL;
         REG_BUF_BLDY = BLDY_BLACK;
         bars_start(&step->fade);
         step->base.state++;
         break;
+
     case END_CLOSE:
         gOldCartLines->barLines = step->fade >> 8;
         step->fade += END_BARS_SPEED;
         if (step->fade <= BARS_CLOSED)
             break;
+
         step->timer = 60;
         step->base.state++;
         /* fall through */
+
     case END_BLACK:
         if (--step->timer > 0)
             break;
+
         if (gCartMode.keepBlend)
         {
             REG_BUF_BLDCNT = 0;
@@ -376,20 +415,25 @@ s32 old_cart_end_step_run(struct OldCartEndStep *step, struct OldCartGame *game)
             REG_BUF_BLDY = BLDY_BLACK;
             REG_BLDY = REG_BUF_BLDY;
         }
+
         OBJ_CALL(&step->base, destroy, 3);
         return 0;
+
     case END_BANNER:
         old_cart_game_update_objects(game);
         if (old_cart_final_banner_update(step->banner) == 0)
             break;
+
         REG_BUF_BLDCNT = BLDCNT_DARKEN_ALL;
         REG_BUF_BLDY = BLDY_BLACK;
         bars_start(&step->fade);
         step->base.state++;
         break;
+
     case END_BANNER_CLOSE:
         old_cart_game_update_objects(game);
         gOldCartLines->barLines = step->fade >> 8;
+
         step->fade += END_BARS_SPEED;
         if (step->fade > BARS_CLOSED)
         {
@@ -398,6 +442,7 @@ s32 old_cart_end_step_run(struct OldCartEndStep *step, struct OldCartGame *game)
         }
         break;
     }
+
     return 1;
 }
 
@@ -409,6 +454,7 @@ struct CartStep *old_cart_ready_step_init(struct CartReadyStep *step)
     step->timer = 0;
     step->radius = PIXELS(126);
     step->unused2 = 0;
+
     return &step->base;
 }
 

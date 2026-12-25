@@ -31,6 +31,7 @@ void room_request_map(struct Room *room);
 void room_request_save_menu(struct Room *room);
 void room_open_menu_after_battle(struct Room *room);
 void room_request_menu(struct Room *room, u32 menuId);
+
 void room_restore_palettes(struct Room *room);
 void room_keep_palettes(struct Room *room, u32 maskHi, u16 maskLo);
 void room_resume_fade(struct Room *room, s32 reverse);
@@ -39,21 +40,26 @@ void room_fade_palettes(struct Room *room, u32 closes, u32 frames, u16 colour, u
 void room_circle_wipe_done(void *shape);
 void room_destroy_entries(struct Room *room);
 void room_revive_enemies(struct Room *room);
+
 void room_load_tile_maps(struct Room *room);
 void room_load_tiles(struct Room *room, u16 bank);
 void room_copy_shared_tiles(struct Room *room);
 void room_load_shared_tile_maps(struct Room *room);
 void room_load_shared_tiles(struct Room *room);
+
 void room_place_popups(struct Room *room);
 void room_hide_popups(struct Room *room);
 void room_show_popup_above(struct Room *room, struct FieldObj *entry, u32 count, BoolArg unused, s32 offset,
                            BoolArg sound);
+
 void room_stop_waves(struct Room *room);
 void room_restart_waves(struct Room *room);
 void room_start_waves(struct Room *room, s32 flag);
+
 void room_take_control(struct Room *room);
 void room_give_control(struct Room *room);
 void play_buzzer(struct Room *room);
+
 void set_vblank_handler(void (*handler)(void), u32 slot);
 void reset_vblank_handlers(void);
 void run_vblank_handlers(void);
@@ -78,6 +84,7 @@ static inline void room_free_objs(struct Room *room)
         if (e != NULL)
             OBJ_CALL(e, destroy, 3);
     }
+
     for (j = 0; j < ROOM_SHOTS; j++)
         heap_delete(room->shots[j]);
 }

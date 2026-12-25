@@ -52,9 +52,11 @@ void bros_start_resize(struct Room *room)
         mario = room->back;
         luigi = room->front;
     }
+
     if (room->pairMove == PAIR_MOVE_MINI)
     {
         luigi->action = mario->action = BRO_GROW_SWING;
+
         /* the sign that shows him a hidden bean */
         if (!mario->u.bro.attached->flags.hidden && mario->u.bro.attached->spriteId == SPRITE_BEAN_SIGN)
             sprite_delist(mario->u.bro.attached);
@@ -65,6 +67,7 @@ void bros_start_resize(struct Room *room)
         luigi->action = mario->action = BRO_SHRINK_SWING;
         room->soundTimer = !room->underwater ? 10 : 20;
     }
+
     luigi->u.bro.button->actionSet = mario->u.bro.button->actionSet = ACTIONS_MINI;
     luigi->u.bro.busy = mario->u.bro.busy = 1;
     luigi->u.bro.joined = mario->u.bro.joined = 1;
@@ -74,8 +77,10 @@ void bros_start_resize(struct Room *room)
     room->maySwitch = 0;
     room->inAction = 1;
     luigi->state = OBJ_STATE_PLAY;
+
     if (room->front->index == 1)
         luigi->dir += 4;
+
     bro_set_sprite(luigi, BRO_SPRITE_LUIGI_HAMMER);
     obj_jump_to_height(luigi, 16, BRO_JUMP_GRAVITY >> room->underwater, room->walkSpeed);
     luigi->sprite->flags.mode = ANIM_HOLD_LAST;
@@ -98,12 +103,14 @@ void bros_start_mini_jump(struct Room *room)
     BACK_BRO_STAND_FOR_JUMP(room);
     BROS_SET_ACTION(room, BRO_MINI_JUMP);
     BROS_ENGAGE(room);
+
     /* 48 pixels higher than the other stands */
     maxHeight = 48;
     frontZ = OBJ_Z(room->front);
     backZ = OBJ_Z(room->back);
     if (frontZ > backZ && (room->front->layers & room->back->layers) != 0)
         maxHeight = frontZ - backZ + 48;
+
     jumpHeight = TO_PIXELS((OBJ_Z(room->front)) - (OBJ_Z(room->back))) + 48;
     if (jumpHeight > maxHeight)
         jumpHeight = maxHeight;
@@ -129,6 +136,7 @@ void bros_step_mini(struct Room *room)
             obj_step_jump(room->back);
             obj_step_move(room->back, room->entries);
             obj_step_jump(room->front);
+
             if (room->fastMoves)
             {
                 obj_step_jump(room->back);
@@ -159,8 +167,10 @@ void bros_step_mini(struct Room *room)
                     obj_start_straight_move(room->back, MOVE_BY_FRAMES, 0, room->returnX, room->returnY, 0,
                                             frames);
                     bro_set_sprite(room->back, BRO_SPRITE_LUIGI);
+
                     room->back->state = OBJ_STATE_WALK;
                 }
+
                 if (room->back->action != BRO_MINI_JUMP_BLOCKED_DOWN &&
                     (room->back->objSides || room->back->tileSides))
                 {
@@ -168,6 +178,7 @@ void bros_step_mini(struct Room *room)
                     obj_end_move(room->back);
                     bro_set_sprite(room->back, BRO_SPRITE_LUIGI);
                 }
+
                 /* mini Mario can jump up to meet him */
                 if (!room->fastMoves)
                 {
@@ -180,6 +191,7 @@ void bros_step_mini(struct Room *room)
 
                 if (room->back->action != BRO_MINI_JUMP)
                     break;
+
                 /* they meet in the air: Luigi bounces off him, up to 64 pixels above where Mario began,
                  * and a coin comes out for a hit point */
                 if (room->front->jumpFrame != -1 && room->back->jumpFrame != -1 &&
@@ -192,10 +204,12 @@ void bros_step_mini(struct Room *room)
                     bro_set_sprite(room->back, BRO_SPRITE_LUIGI_BOUNCE);
                     obj_jump_to_height(room->back, height, room->underwater ? 48 : 97, room->walkSpeed);
                     room->front->speedZ = 0;
+
                     if (gParty->bros[PARTY_LUIGI].hp > 1)
                     {
                         if (gParty->coins < MAX_COINS)
                             gParty->coins++;
+
                         gParty->bros[PARTY_LUIGI].hp--;
                         room_show_popup_above(room, room->front, DROP_COIN, true, 0, false);
                         play_sound(SOUND_BOUNCE_COIN, -1);
@@ -213,11 +227,13 @@ void bros_step_mini(struct Room *room)
                     break;
                 if (OBJ_Z(room->back) > OBJ_Z(room->front) + room->front->boxHeight)
                     break;
+
                 bro_set_sprite(room->back, BRO_SPRITE_LUIGI);
                 room->back->zOffset = OBJ_Z(room->front) + room->front->boxHeight - room->back->posZ;
                 room->back->u.bro.busy = room->front->u.bro.busy = 1;
                 BROS_SET_ACTION(room, BRO_MINI_JUMP_LAND);
                 break;
+
             case BRO_MINI_JUMP_LAND:
 
                 BACK_BRO_JUMP_BACK(room, 4, 10);
@@ -226,6 +242,7 @@ void bros_step_mini(struct Room *room)
                 room->back->state = OBJ_STATE_WALK;
                 BROS_SET_ACTION(room, BRO_MINI_JUMP_OFF_UP);
                 break;
+
             case BRO_MINI_JUMP_BLOCKED_UP:
             case BRO_MINI_JUMP_OFF_UP:
 
@@ -233,6 +250,7 @@ void bros_step_mini(struct Room *room)
                 {
                     BROS_NEXT_ACTION(room->back, room->front);
                 }
+
             case BRO_MINI_JUMP_BLOCKED_DOWN:
             case BRO_MINI_JUMP_OFF_DOWN:
                 if (!room->orderSwitched && obj_compare_depth(room->back, room->front) != 0)
@@ -241,8 +259,10 @@ void bros_step_mini(struct Room *room)
                     obj_end_move(room->back);
                     room->orderSwitched = 1;
                 }
+
                 if (room->back->zOffset > 0 && room->back->prev.standingOn == -1)
                     break;
+
                 BROS_SET_ACTION(room, ACTION_STAND);
                 BROS_RELEASE(room);
                 room->back->state = OBJ_STATE_TURN_WALK;
@@ -251,6 +271,7 @@ void bros_step_mini(struct Room *room)
                 room->back->heading = DIR8_HEADING(room->back->dir);
                 bros_line_up(room, 0);
                 room->inAction = 0;
+
                 if (room->fastMoves)
                     bros_start_resize(room);
                 break;
@@ -272,7 +293,9 @@ void bros_step_mini(struct Room *room)
             mario = room->back;
             luigi = room->front;
         }
+
         bro_resolve_room_contacts(room, mario);
+
         if (luigi->action == BRO_GROW_STRETCH)
         {
             luigi->zOffset += PIXELS(4) << room->fastMoves;
@@ -286,12 +309,13 @@ void bros_step_mini(struct Room *room)
             if (!room->noCombos && OBJ_Z(luigi) < OBJ_Z(mario))
                 luigi->zOffset = OBJ_Z(mario) - luigi->posZ;
         }
+
         bro_resolve_room_contacts(room, luigi);
 
         switch (room->back->action)
         {
         case BRO_SHRINK_SWING:
-        {
+
             if (room->back->linkIndex == -1)
                 room->back->linkIndex = room->back->u.bro.prevLinkIndex;
             if (room->back->sprite->frameTime == room->animSpeed)
@@ -300,14 +324,16 @@ void bros_step_mini(struct Room *room)
                 room->front->spriteOfsY = -1;
             if (!room->back->sprite->flags.animDone)
                 break;
+
             room->timer = 20;
             sprite_set_anim(room->back->sprite, room->back->sprite->anim + 5, 0, NULL, 0);
             BROS_SET_ACTION(room, BRO_SHRINK_PAUSE);
             break;
-        }
+
         case BRO_SHRINK_PAUSE:
             if (--room->timer != 0)
                 break;
+
             room->back->state = OBJ_STATE_TURN_WALK;
             bro_set_sprite(room->back, BRO_SPRITE_LUIGI);
             bro_set_sprite(room->front, BRO_SPRITE_MINI_MARIO);
@@ -316,14 +342,17 @@ void bros_step_mini(struct Room *room)
             room->front->spriteOfsY = 0;
             room->back->shadowOnGround = 0;
             room->back->followsFloor = 0;
+
             if (!room->noCombos)
                 BACK_BRO_WALK_TO_FRONT(room, TO_PIXELS(OBJ_Z(room->front)), room->walkSpeed);
             BROS_SET_ACTION(room, BRO_SHRINK_BACK);
             break;
+
         case BRO_SHRINK_BACK:
             if (BRO_IS_CLEAR(room, room->back))
             {
                 BRO_STOP_ON_PIXEL(room->back);
+
                 BROS_SET_ACTION(room, ACTION_STAND);
                 BROS_RELEASE(room);
                 BRO_STAND_ON_FLOOR(room->back);
@@ -338,8 +367,9 @@ void bros_step_mini(struct Room *room)
                 BRO_WALK_ON(room, room->back);
             }
             break;
+
         case BRO_GROW_SWING:
-        {
+
             if (luigi->linkIndex == -1)
                 luigi->linkIndex = luigi->u.bro.prevLinkIndex;
             if (luigi->sprite->frameTime == room->animSpeed << room->fastMoves)
@@ -348,7 +378,9 @@ void bros_step_mini(struct Room *room)
                 mario->spriteOfsY = -1;
             if (!luigi->sprite->flags.animDone)
                 break;
+
             luigi->action = mario->action = BRO_GROW_FLAT;
+
             luigi->state = OBJ_STATE_STILL;
             luigi->sprite->flags.mode = ANIM_HOLD_LAST;
             mario->sprite->flags.mode = ANIM_HOLD_LAST;
@@ -358,7 +390,7 @@ void bros_step_mini(struct Room *room)
             mario->sprite->scaleX = GROW_WIDTHS[0] << 4;
             room->timer = 0;
             break;
-        }
+
         case BRO_GROW_FLAT:
         {
             struct Sprite *sprite = mario->sprite;
@@ -366,33 +398,40 @@ void bros_step_mini(struct Room *room)
 
             sprite->scaleX = widths[room->timer] << 4;
         }
+
             room->timer += 1 << room->fastMoves;
             if ((u16)room->timer < GROW_FRAMES)
                 break;
+
             luigi->action = mario->action = BRO_GROW_STRETCH;
             luigi->state = OBJ_STATE_STILL;
             room->timer = 0;
             room->pauseTimer = 0;
             luigi->followsFloor = 0;
             break;
+
         case BRO_GROW_STRETCH:
             mario->sprite->scaleY = gGrowHeights[room->timer] << 4;
             if (mario->sprite->scaleY >= FIXED(1))
                 mario->spriteOfsY = 0;
             if ((u16)room->timer < GROW_FRAMES)
                 room->timer += 1 << room->fastMoves;
+
             room->pauseTimer += PIXELS(4) << room->fastMoves;
             if (room->pauseTimer < PIXELS(18))
                 break;
+
             luigi->action = mario->action = BRO_GROW_SETTLE;
             luigi->state = OBJ_STATE_PLAY;
             luigi->sprite->animSpeed = -(room->animSpeed << room->fastMoves);
             luigi->followsFloor = 1;
             break;
+
         case BRO_GROW_SETTLE:
             mario->sprite->scaleY = gGrowHeights[room->timer] << 4;
             if (mario->sprite->scaleY >= FIXED(1))
                 mario->spriteOfsY = 0;
+
             if (luigi->state == OBJ_STATE_STILL)
             {
                 if (!room->noCombos)
@@ -414,30 +453,37 @@ void bros_step_mini(struct Room *room)
                 obj_jump_at_speed(luigi, 0, -1, -1);
                 luigi->jumpStartZ = mario->posZ;
             }
+
             if ((u16)room->timer < GROW_FRAMES)
             {
                 room->timer += 1 << room->fastMoves;
                 if ((u16)room->timer < GROW_FRAMES)
                     break;
             }
+
             if (luigi->jumpFrame != -1)
                 break;
+
             luigi->state = OBJ_STATE_TURN_WALK;
             BROS_SET_WALK_SPEED(room, room->walkSpeed);
             mario->sprite->scaleY = FIXED(1);
             mario->spriteOfsY = 0;
+
             if (room->front->index == 0 && !room->noCombos)
             {
                 luigi->followsFloor = 0;
                 obj_start_straight_move(luigi, MOVE_BY_SPEED, 0, TO_PIXELS(mario->posX),
                                         TO_PIXELS(mario->posY), TO_PIXELS(OBJ_Z(mario)), room->walkSpeed);
             }
+
             luigi->action = mario->action = BRO_GROW_BACK;
             break;
+
         case BRO_GROW_BACK:
             if (BRO_IS_CLEAR(room, luigi))
             {
                 BRO_STOP_ON_PIXEL(luigi);
+
                 luigi->u.bro.button->actionSet = mario->u.bro.button->actionSet = ACTIONS_NORMAL;
                 luigi->action = mario->action = ACTION_STAND;
                 luigi->u.bro.joined = mario->u.bro.joined = 0;
@@ -451,6 +497,7 @@ void bros_step_mini(struct Room *room)
                 room->resumesPairMove = 0;
                 bro_settle_on_floor(luigi, room->entries, 0, 0);
                 bros_line_up(room, 0);
+
                 if (luigi->zOffset < 0)
                     luigi->zOffset = 0;
             }
@@ -459,6 +506,7 @@ void bros_step_mini(struct Room *room)
                 BRO_WALK_ON(room, luigi);
             }
             break;
+
         case BRO_MINI_HAND_CHARGE:
         case BRO_MINI_HAND_THROW:
         case BRO_MINI_HAND_FLAME:
@@ -466,6 +514,7 @@ void bros_step_mini(struct Room *room)
             bros_step_hand_no_effect(room);
             break;
         }
+
         if (room->back->action >= BRO_SHRINK_SWING && room->back->action <= BRO_SHRINK_PAUSE)
         {
             if (--room->soundTimer == 0)

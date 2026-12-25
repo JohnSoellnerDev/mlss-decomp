@@ -59,6 +59,7 @@ s32 contact_face(struct Actor *obj, struct Actor *other);
         (obj)->dy = TO_PIXELS((obj)->baseY);   \
         (obj)->dh = TO_PIXELS((obj)->baseZ);   \
     }
+
 #define ARC_FROM_POS(obj)                     \
     {                                         \
         (obj)->u.dx = TO_PIXELS((obj)->posX); \

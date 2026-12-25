@@ -37,7 +37,7 @@ struct DiveSensor
 struct HuntSensor
 {
     struct TileBox home;
-    struct TileBox zone; /* a bro in here is gone for */
+    struct TileBox zone;     /* a bro in here is gone for */
     struct TileBox nextZone; /* the same once it has moved to next */
     s16 nextX;
     s16 nextY;
@@ -83,7 +83,7 @@ struct VirusSensor
 {
     struct TileBox home;
     u8 oneSided; /* 0: sees a bro on any side */
-    u8 sides; /* bit 0: below it, 1: left, 2: above, 3: any */
+    u8 sides;    /* bit 0: below it, 1: left, 2: above, 3: any */
 };
 
 /* SandCheepParams */
@@ -107,7 +107,7 @@ struct GlurpSensor
 {
     struct TileBox home;
     struct TileBox reach; /* to each side of the enemy */
-    struct TileBox zone; /* it comes up once a bro is in here */
+    struct TileBox zone;  /* it comes up once a bro is in here */
 };
 
 /* BooParams */
@@ -122,10 +122,10 @@ struct BooSensor
 
 /* Where enemy_load_box, enemy_load_box_mirrored and enemy_load_box_oriented find a box (with its offset
  * there) and the type of its edges */
-#define BOX_U8 0x1
-#define BOX_U16 0x2
-#define BOX_S8 0x4
-#define BOX_S16 0x8
+#define BOX_U8        0x1
+#define BOX_U16       0x2
+#define BOX_S8        0x4
+#define BOX_S16       0x8
 #define BOX_IN_PARAMS 0x10
 #define BOX_IN_SENSOR 0x20
 

@@ -13,10 +13,12 @@ enum HeroSprite
     SPRITE_MARIO_STUMBLE = 0x2004,
     SPRITE_LUIGI_STUMBLE = 0x2005,
     SPRITE_LUIGI_BURNT = 0x2009,
+
     SPRITE_MARIO_POISON_HURTS = 0x2020, /* loses HP from it */
     SPRITE_LUIGI_POISON_HURTS = 0x2021,
     SPRITE_MARIO_ITEM = 0x2022,
     SPRITE_MARIO_REVIVE = 0x2023,
+
     SPRITE_MARIO_HAMMER = 0x2024,
     SPRITE_MARIO_DODGE_HAMMER = 0x2025,
     SPRITE_MARIO_HAND = 0x2026,
@@ -26,6 +28,7 @@ enum HeroSprite
     SPRITE_MARIO_POISONED_SHORT = 0x202A, /* gets STATUS_POISON_SHORT */
     SPRITE_MARIO_CURED = 0x202B,
     SPRITE_MARIO_POISONED = 0x202C, /* gets STATUS_POISON */
+
     SPRITE_MARIO_GET_READY = 0x202F,
     SPRITE_MARIO_SPLASH = 0x2030, /* the Bros. Attacks */
     SPRITE_MARIO_BOUNCE = 0x2031,
@@ -35,10 +38,12 @@ enum HeroSprite
     SPRITE_MARIO_CYCLONE = 0x2035,
     SPRITE_MARIO_FIRE = 0x2036,
     SPRITE_MARIO_THUNDER = 0x2037,
-    SPRITE_MARIO_HINT = 0x2038, /* tells or learns about an advanced form */
-    SPRITE_MARIO_KO = 0x2039, /* also: cheers after he helped the other one up */
+
+    SPRITE_MARIO_HINT = 0x2038,    /* tells or learns about an advanced form */
+    SPRITE_MARIO_KO = 0x2039,      /* also: cheers after he helped the other one up */
     SPRITE_MARIO_CARRIES = 0x203A, /* with the other bro on his back */
     SPRITE_MARIO_ON_BACK = 0x203B,
+
     SPRITE_MARIO_CARRIES_HAMMER = 0x203C, /* the same for SPRITE_MARIO_DODGE_HAMMER */
     SPRITE_MARIO_ON_BACK_HAMMER = 0x203D,
     SPRITE_MARIO_ON_BACK_DOWN = 0x203E, /* while the one below has the sprite without ON_BACK */
@@ -50,6 +55,7 @@ enum HeroSprite
     SPRITE_LUIGI_WALK = 0x204F,
     SPRITE_LUIGI_WIN = 0x2050,
     SPRITE_LUIGI_ITEM = 0x2051,
+
     SPRITE_LUIGI_REVIVE = 0x2052,
     SPRITE_LUIGI_HAMMER = 0x2053,
     SPRITE_LUIGI_DODGE_HAMMER = 0x2054,
@@ -60,6 +66,7 @@ enum HeroSprite
     SPRITE_LUIGI_POISONED_SHORT = 0x2059,
     SPRITE_LUIGI_CURED = 0x205A,
     SPRITE_LUIGI_POISONED = 0x205B,
+
     SPRITE_LUIGI_GET_READY = 0x205E,
     SPRITE_LUIGI_SPLASH = 0x205F,
     SPRITE_LUIGI_BOUNCE = 0x2060,
@@ -69,10 +76,12 @@ enum HeroSprite
     SPRITE_LUIGI_CYCLONE = 0x2064,
     SPRITE_LUIGI_FIRE = 0x2065,
     SPRITE_LUIGI_THUNDER = 0x2066,
+
     SPRITE_LUIGI_HINT = 0x2067,
     SPRITE_LUIGI_KO = 0x2068,
     SPRITE_LUIGI_CARRIES = 0x2069,
     SPRITE_LUIGI_ON_BACK = 0x206A,
+
     SPRITE_LUIGI_CARRIES_HAMMER = 0x206B,
     SPRITE_LUIGI_ON_BACK_HAMMER = 0x206C,
     SPRITE_LUIGI_ON_BACK_DOWN = 0x206D,
@@ -83,14 +92,16 @@ enum HeroSprite
 /* Other sprites of the battles */
 enum BattleSprite
 {
-    SPRITE_BUTTONS = 0x2083, /* the button to press now (enum ButtonPicture) */
-    SPRITE_WORDS = 0x2084, /* "Good!" and the others (battle_word_show), here in English */
+    SPRITE_BUTTONS = 0x2083,      /* the button to press now (enum ButtonPicture) */
+    SPRITE_WORDS = 0x2084,        /* "Good!" and the others (battle_word_show), here in English */
     SPRITE_WORD_ADVANCE = 0x2088, /* the same with the colours for "Advance!" (WORD_ADVANCE_PICTURE) */
+
     SPRITE_WORD_ADVANCE_ITALIAN = 0x209A,
     SPRITE_WORD_ADVANCE_GERMAN = 0x209E,
     SPRITE_WORD_ADVANCE_FRENCH = 0x20A2,
     SPRITE_WORD_ADVANCE_SPANISH = 0x20A6,
-    SPRITE_COIN = 0x2089, /* lost while they flee */
+
+    SPRITE_COIN = 0x2089,  /* lost while they flee */
     SPRITE_FLAME = 0x208A, /* over Mario's hand */
     SPRITE_SPARK = 0x208B, /* over Luigi's hand */
     SPRITE_MUSHROOM = 0x208C,
@@ -99,19 +110,22 @@ enum BattleSprite
     SPRITE_FIRE_BALL = 0x2092,
     SPRITE_SWING_MARKER = 0x2093, /* over the enemy Luigi would hit */
     SPRITE_THUNDER_GLOW = 0x2095, /* around the charged Luigi, with the same actions as he */
-    SPRITE_BUTTON_GLOW = 0x20B1, /* behind the bro who has to press: red for A, green for B */
-    SPRITE_BUTTON_HINT =
-        0x20B2, /* a balloon with "!" in place of the button, for a move he can still learn */
+    SPRITE_BUTTON_GLOW = 0x20B1,  /* behind the bro who has to press: red for A, green for B */
+
+    /* a balloon with "!" in place of the button, for a move he can still learn */
+    SPRITE_BUTTON_HINT = 0x20B2,
     SPRITE_SPARK_RAYS = 0x20B9, /* around SPRITE_SPARK */
 
     SPRITE_LEVEL_UP_LAKITU = 0x401F, /* the cursor for the bonus hangs on his rope */
+
     SPRITE_POISON_MUSHROOM = 0x40B1,
     SPRITE_ITEM = 0x4188, /* + ItemEntry.icon */
     SPRITE_STOLEN_BADGE = 0x4193,
     SPRITE_STOLEN_PANTS = 0x4194,
     SPRITE_STAT_MARKS = 0x7000, /* the raised and lowered stats (STATUS_STATS) */
+
     SPRITE_BATTLE_ICONS = 0x7001, /* enum BattleIcon */
-    SPRITE_RESULT = 0x7002, /* the result screen */
+    SPRITE_RESULT = 0x7002,       /* the result screen */
     SPRITE_LEVEL_UP_ENGLISH = 0x7004,
     SPRITE_LEVEL_UP_FRENCH,
     SPRITE_LEVEL_UP_GERMAN,
@@ -124,20 +138,23 @@ enum BattleSprite
 enum HurtPose
 {
     HURT_BACKWARDS, /* onto his bottom */
-    HURT_FORWARDS, /* onto his belly */
+    HURT_FORWARDS,  /* onto his belly */
     HURT_UPWARDS
 };
 
-/* The sprites of a hurt hero (gHeroPoseSprites) by the kind of the attack (Attack.codes[0]: 0, 1, 3 or 4) and by
- * enum HurtPose. These are Mario's, Luigi's is always the next one. */
+/* The sprites of a hurt hero (gHeroPoseSprites) by the kind of the attack (Attack.codes[0]: 0, 1, 3 or 4) and
+ * by enum HurtPose. These are Mario's, Luigi's is always the next one. */
 #define SPRITE_HURT(kind, pose) (((kind) < 3 ? 0x2004 : 0x200C) + (kind) * 2 + (pose) * 4)
+
 /* instead of (kind, 0) for kinds 0 and 3 when he carries the other one */
 #define SPRITE_HURT_CARRYING(kind) ((kind) == 0 ? 0x2010 : 0x201E)
+
 /* and of the one on his back meanwhile */
 #define SPRITE_MARIO_HURT_ON_BACK(kind, pose) (0x2040 + (kind) * 3 - ((kind) < 3 ? 0 : 2) + (pose))
 #define SPRITE_LUIGI_HURT_ON_BACK(kind, pose) (0x206F + (kind) * 3 - ((kind) < 3 ? 0 : 2) + (pose))
 
-/* The actions of these sprites. Where the two do different things under one number, the name says who does it. */
+/* The actions of these sprites. Where the two do different things under one number, the name says who does
+ * it. */
 
 /* Sprites with a single action */
 #define ONLY_ACTION 0
@@ -146,18 +163,19 @@ enum HurtPose
 enum HeroAction
 {
     HERO_STAND = 0,
-    HERO_CHOOSE = 1, /* faces the player, who looks for a command block */
+    HERO_CHOOSE = 1,  /* faces the player, who looks for a command block */
     HERO_WIND_UP = 4, /* crouches before a jump */
     HERO_JUMP = 5,
     HERO_FALL = 6,
     HERO_STOMP = 7, /* on an enemy */
     HERO_LAND = 8,
-    HERO_JUMP_UP = 10, /* at a command block, facing the player */
+
+    HERO_JUMP_UP = 10,  /* at a command block, facing the player */
     HERO_FLIP_OFF = 11, /* bounces off the enemy with a somersault */
-    HERO_FLIP = 12, /* over and over */
+    HERO_FLIP = 12,     /* over and over */
     HERO_LAND_KNEELING = 13,
     HERO_STAND_WEAK = 14, /* in place of HERO_STAND at less than 15% of the HP */
-    HERO_FLUTTER = 15 /* runs in the air */
+    HERO_FLUTTER = 15     /* runs in the air */
 };
 
 /* SPRITE_MARIO_LOOK, SPRITE_LUIGI_LOOK: turned to a side */
@@ -174,10 +192,12 @@ enum LookAction
 enum WinAction
 {
     WIN_SPIN = 0,
+
     /* the pose at the end, by his last attack (enum AttackKind) */
     WIN_POSE_JUMP = 1,
     WIN_POSE_HAMMER = 2,
     WIN_POSE_HAND = 3,
+
     /* a new level */
     WIN_LAND = 4,
     WIN_WAIT = 5, /* for the choice of the bonus */
@@ -199,6 +219,7 @@ enum HeroItemAction
     ITEM_HOLD_OUT_DRINK = 1,
     ITEM_THROW_UP = 2, /* above his own mouth */
     ITEM_POUR_UP = 3,
+
     ITEM_POUR_OVER = 4, /* to the other bro */
     ITEM_THROW_OVER = 5,
     ITEM_CHEW = 8,
@@ -223,8 +244,9 @@ enum KoAction
     KO_LIE = 1,
     KO_SHOCKED = 2,
     KO_HURRY_OVER = 3, /* jumps to him */
-    KO_LIFT = 4, /* takes him on his back */
+    KO_LIFT = 4,       /* takes him on his back */
     KO_PUT_DOWN = 5,
+
     KO_JUMP_HOME = 6,
     KO_TIP_CAP = 7,
     KO_WINK = 8,
@@ -238,7 +260,7 @@ enum KoAction
 enum DownAction
 {
     DOWN_STAGGER = 0, /* until he can act again */
-    DOWN_SPIN = 1, /* the hit that did it */
+    DOWN_SPIN = 1,    /* the hit that did it */
     DOWN_RECOVER = 2,
     TRIPPED_SIT = 0,
     TRIPPED_SLIP = 1
@@ -253,8 +275,8 @@ enum HintAction
     HINT_CHEER = 3
 };
 
-/* SPRITE_MARIO_FLEE, SPRITE_LUIGI_FLEE and those of the two with one on the other's back; the hop backwards is the first
- * step of FLEE_RUN */
+/* SPRITE_MARIO_FLEE, SPRITE_LUIGI_FLEE and those of the two with one on the other's back; the hop backwards
+ * is the first step of FLEE_RUN */
 enum FleeAction
 {
     FLEE_LOOK_BACK = 0, /* after a hop */
@@ -270,11 +292,12 @@ enum HammerAction
     HAMMER_HOLD = 1,
     HAMMER_STRIKE = 2,
     HAMMER_BREAK = 3, /* too late: he swings the handle without the head */
-    HAMMER_LEAN = 4, /* on it, after the blow */
+    HAMMER_LEAN = 4,  /* on it, after the blow */
+
     HAMMER_PUT_AWAY = 5,
-    HAMMER_WAIT = 6, /* one picture of HAMMER_HOLD */
-    MARIO_HAMMER_BOUNCE = 7, /* it bounces back from what it hits */
-    MARIO_HAMMER_POUND = 9, /* on Luigi's head */
+    HAMMER_WAIT = 6,           /* one picture of HAMMER_HOLD */
+    MARIO_HAMMER_BOUNCE = 7,   /* it bounces back from what it hits */
+    MARIO_HAMMER_POUND = 9,    /* on Luigi's head */
     LUIGI_HAMMER_SLOW_DOWN = 8 /* after Cyclone Bros. */
 };
 
@@ -287,7 +310,7 @@ enum HammerPose
     HAMMER_POSE_REST = 3, /* after the swing */
     HAMMER_POSE_DOWN = 4, /* puts it away */
     HAMMER_POSE_DROP = 5, /* it got too heavy */
-    HAMMER_POSE_WAIT = 6 /* carrying the other bro: staggers before the swing */
+    HAMMER_POSE_WAIT = 6  /* carrying the other bro: staggers before the swing */
 };
 
 /* SPRITE_MARIO_HAND, SPRITE_LUIGI_HAND: Firebrand and Thunderhand */
@@ -295,9 +318,9 @@ enum HandAction
 {
     HAND_RAISE = 0,
     HAND_THROW = 1,
-    HAND_FAIL = 2, /* burns or shocks himself */
+    HAND_FAIL = 2,             /* burns or shocks himself */
     LUIGI_HAND_REACH_OVER = 3, /* Thunder Bros., too late: walks to Mario with the spark */
-    LUIGI_HAND_SHOCK = 4 /* touches him */
+    LUIGI_HAND_SHOCK = 4       /* touches him */
 };
 
 /* SPRITE_MUSHROOM */
@@ -343,7 +366,7 @@ enum HandLightAction
 enum FireBallAction
 {
     FIRE_BALL_BURN = 0, /* a flame on the one it has hit */
-    FIRE_BALL_FLY = 1, /* the first of six sizes, each with an action to grow (even) and one to stay */
+    FIRE_BALL_FLY = 1,  /* the first of six sizes, each with an action to grow (even) and one to stay */
     FIRE_BALL_BIGGEST = 11
 };
 
@@ -354,13 +377,14 @@ enum SplashAction
     MARIO_SPLASH_SIT_DROP = 2,
     MARIO_SPLASH_SPIN = 3,
     MARIO_SPLASH_SPREAD = 4, /* dives alone, his arms spread */
-    MARIO_SPLASH_WHEEL = 5, /* the two hold each other's feet and roll */
+    MARIO_SPLASH_WHEEL = 5,  /* the two hold each other's feet and roll */
     MARIO_SPLASH_TURN_DOWN = 6,
     MARIO_SPLASH_DIVE = 7,
     MARIO_SPLASH_TURN_BACK = 8,
     MARIO_SPLASH_SPIN_FAST = 9,
+
     MARIO_SPLASH_DRILL_OFF = 10, /* spins like a top, away from the enemy */
-    MARIO_SPLASH_DRILL = 11, /* into it */
+    MARIO_SPLASH_DRILL = 11,     /* into it */
     MARIO_SPLASH_FLAIL = 12,
     MARIO_SPLASH_LEAP = 14,
 
@@ -403,7 +427,7 @@ enum SwingAction
     SWING_SPIN_FASTEST = 4,
     SWING_THROW = 5,
 
-    MARIO_SWING_MISS = 6, /* looks where Luigi is */
+    MARIO_SWING_MISS = 6,    /* looks where Luigi is */
     MARIO_SWING_STRETCH = 8, /* Luigi pulls him along */
     MARIO_SWING_TRAIL = 9,
     MARIO_SWING_AIR_SPIN = 10,
@@ -425,9 +449,9 @@ enum SwingAction
 /* SPRITE_MARIO_CHOPPER, SPRITE_LUIGI_CHOPPER */
 enum ChopperAction
 {
-    MARIO_CHOPPER_WHIRL = 1, /* the hammer round himself */
+    MARIO_CHOPPER_WHIRL = 1,       /* the hammer round himself */
     MARIO_CHOPPER_DROP_HANDLE = 2, /* the head has come off */
-    MARIO_CHOPPER_FLY = 3, /* behind the hammer */
+    MARIO_CHOPPER_FLY = 3,         /* behind the hammer */
     MARIO_CHOPPER_FALL_FLAT = 5,
     MARIO_CHOPPER_GET_UP = 6,
     MARIO_CHOPPER_CARRIED = 8, /* on Luigi's head, as he slips */
@@ -441,12 +465,14 @@ enum ChopperAction
     LUIGI_CHOPPER_POP_UP = 4,
     LUIGI_CHOPPER_KNOCKED_FLAT = 6,
     LUIGI_CHOPPER_GET_UP = 7,
+
     LUIGI_CHOPPER_HOP = 8,
     LUIGI_CHOPPER_DASH = 9,
     LUIGI_CHOPPER_LOOK_OUT = 10, /* of the hole */
     LUIGI_CHOPPER_LAUGH = 11,
     LUIGI_CHOPPER_CLIMB_OUT = 12,
     LUIGI_CHOPPER_HOP_OUT = 13,
+
     LUIGI_CHOPPER_LOOK_ROUND = 14,
     LUIGI_CHOPPER_FALL_FLAT = 15,
     LUIGI_CHOPPER_CARRY = 16,
@@ -460,7 +486,7 @@ enum KnockbackAction
 
     MARIO_KNOCKBACK_FLATTENED = 2,
     MARIO_KNOCKBACK_BOUNCE = 3, /* rolled up */
-    MARIO_KNOCKBACK_SHOOT = 4, /* off the hammer */
+    MARIO_KNOCKBACK_SHOOT = 4,  /* off the hammer */
     MARIO_KNOCKBACK_ROLL = 5,
     MARIO_KNOCKBACK_TUCK = 6,
     MARIO_KNOCKBACK_LAND = 7,
@@ -481,13 +507,15 @@ enum KnockbackAction
     LUIGI_KNOCKBACK_LIFT = 12 /* the hammer, after a pound */
 };
 
-/* SPRITE_MARIO_CYCLONE, SPRITE_LUIGI_CYCLONE: Mario, still flat, whirls Luigi and his hammer round. Both do the same. */
+/* SPRITE_MARIO_CYCLONE, SPRITE_LUIGI_CYCLONE: Mario, still flat, whirls Luigi and his hammer round. Both do
+ * the same. */
 enum CycloneAction
 {
     CYCLONE_SPIN = 0,
     CYCLONE_SPIN_FAST = 1,
     CYCLONE_SPIN_FASTEST = 2,
     CYCLONE_STOP = 4,
+
     CYCLONE_LIFT = 5, /* Luigi and the hammer over his head */
     CYCLONE_HOLD_UP = 6,
     CYCLONE_POUND = 7,
@@ -506,8 +534,9 @@ enum FireAction
     MARIO_FIRE_CROUCH = 4,
     MARIO_FIRE_BURNT = 5,
     MARIO_FIRE_LEAN_BACK = 7,
+
     MARIO_FIRE_WIND_UP = 8,
-    MARIO_FIRE_SLAP = 9, /* the ball down on the enemies */
+    MARIO_FIRE_SLAP = 9,  /* the ball down on the enemies */
     MARIO_FIRE_HANG = 10, /* in the air after it */
     MARIO_FIRE_MISS = 11,
     MARIO_FIRE_MISS_FALL = 12,
@@ -531,6 +560,7 @@ enum ThunderAction
     LUIGI_THUNDER_DIVE_OFF = 6,
     LUIGI_THUNDER_HOVER = 7,
     LUIGI_THUNDER_THROW = 8,
+
     LUIGI_THUNDER_THROW_ON = 9,
     LUIGI_THUNDER_RISE = 10,
     LUIGI_THUNDER_SHOCKED = 11,
@@ -538,6 +568,7 @@ enum ThunderAction
     LUIGI_THUNDER_IN_GROUND = 13,
     LUIGI_THUNDER_STUMBLE = 14,
     LUIGI_THUNDER_FALL_FLAT = 15,
+
     LUIGI_THUNDER_POP_OUT = 16,
     LUIGI_THUNDER_JUMP = 17,
     LUIGI_THUNDER_POP_OUT_SHOCKED = 18,

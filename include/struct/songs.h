@@ -9,6 +9,7 @@ enum Song
     SONG_BORDER_JUMP = 4,
     SONG_STACHE_SMASH = 5,
     SONG_BATTLE = 0xA, /* the usual one */
+
     SONG_BATTLE_WON = 0xB,
     SONG_CART = 0x16,
     SONG_FILE_SELECT = 0x1E, /* also Game Over */

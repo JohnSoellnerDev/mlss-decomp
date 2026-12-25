@@ -51,6 +51,7 @@ void battle_end_load_bros(struct TaskNode *owner)
     bro = gWorld->heroes[1];
     if (bro != NULL)
         BRO_LOAD_STATS(bro)
+
     battle_raise_events_and_pause(BATTLE_EVENT_CLOSED);
     owner->timer = 1;
     owner->fn = battle_end_finish;
@@ -83,6 +84,7 @@ void battle_end_finish(struct TaskNode *owner)
             game_over_start();
             return;
         }
+
         if (!gWorld->turnFlags.menuOpen)
         {
             music_stop(1);
@@ -91,6 +93,7 @@ void battle_end_finish(struct TaskNode *owner)
             {
                 BRO_SAVE_POINTS(gWorld->heroes[1])
             }
+
             gbplayer_link_close();
             owner->fn = NULL;
         }
@@ -102,6 +105,7 @@ void hint_texts_set(u32 entry)
 {
     if (gWorld->hintWindow != NULL)
         gWorld->hintTextIndex = 0;
+
     gWorld->hintTexts[0] = gHintTexts[entry][0] != NULL ? gHintTexts[entry][0][gSys.lang] : NULL;
     gWorld->hintTexts[1] = gHintTexts[entry][1] != NULL ? gHintTexts[entry][1][gSys.lang] : NULL;
     gWorld->hintTexts[2] = gHintTexts[entry][2] != NULL ? gHintTexts[entry][2][gSys.lang] : NULL;
@@ -118,21 +122,25 @@ u8 *hint_text_next(void)
     {
         index = gWorld->hintTextIndex;
         text = gWorld->hintTexts[index];
+
         if (index == 2)
             gWorld->hintTextIndex = 0;
         else
             gWorld->hintTextIndex = index + 1;
     } while (text == NULL);
+
     /* the text just taken was the second one */
     if (gWorld->hintTextIndex == 2)
     {
         if (gWorld->commandCount <= 1 && text == gHintControls[gSys.lang])
             text = gHintControlsOneBlock[gSys.lang];
+
         if (gWorld->active->id == ~1)
             text = ((void **)text)[gWorld->hintMode + 8];
         else
             text = ((void **)text)[gWorld->hintMode];
     }
+
     return text;
 }
 
@@ -151,6 +159,7 @@ bool battle_is_idle(void)
         gWorld->displayFlags.popupBusy = 0;
         return false;
     }
+
     for (i = 0; i < 8; i++)
     {
         if (gWorld->slots[i]->battleFlags.goingDown)
@@ -158,6 +167,7 @@ bool battle_is_idle(void)
         if (gWorld->slots[i]->body.mode.hold)
             return false;
     }
+
     return true;
 }
 
@@ -173,6 +183,7 @@ void reward_add(s32 icon, s32 amount)
         {
             break;
         }
+
         if (gWorkBuf->rewards[i] == icon)
         {
             gWorkBuf->rewardCounts[i] += amount;
@@ -180,18 +191,22 @@ void reward_add(s32 icon, s32 amount)
             {
                 gWorkBuf->rewardCounts[i] = 9;
             }
+
             return;
         }
     }
+
     if (gWorld->status.count > 3)
     {
         return;
     }
+
     for (j = gWorld->status.count; j > i; j--)
     {
         gWorkBuf->rewardCounts[j] = gWorkBuf->rewardCounts[j - 1];
         gWorkBuf->rewards[j] = gWorkBuf->rewards[j - 1];
     }
+
     gWorkBuf->rewardCounts[j] = amount;
     gWorkBuf->rewards[j] = icon;
     gWorld->status.count++;
@@ -225,10 +240,12 @@ void reward_icons_draw(void)
             icon = (gItemTable + GOODS_NUMBER(gWorkBuf->rewards[i]))->icon;
             break;
         }
+
         *dst++ = OAM_Y(i * 11 + 50);
         *dst++ = OAM_X(119);
         *dst = (icon + 168) | (((icon == 5 || icon == 7 || icon == 8 || icon == 9) + 11) << 12);
         dst += 2;
     }
+
     sys2->oamCur = dst;
 }

@@ -25,6 +25,7 @@ enum ChuckGuyAction
     CHUCK_GUY_TWIRLS_SPEAR = 4,
     CHUCK_GUY_LOWERS_HEAD = 5,
     CHUCK_GUY_RAMS = 6,
+
     CHUCK_GUY_TWIRLS_SPEAR_TO_STAB = 7, /* the same pictures as CHUCK_GUY_TWIRLS_SPEAR */
     CHUCK_GUY_READY_TO_STAB = 8,
     CHUCK_GUY_RUNS_TO_STAB = 9,
@@ -46,8 +47,8 @@ enum ChuckGuyAttack
 /* Row of gLightShapePoints (actor_spawn_hitbox): the spear in CHUCK_GUY_STABS */
 #define HITBOX_CHUCK_GUY_SPEAR 0x1608
 
-/* Only the Chuck Guy that will ram hops (targetZ is its speed upwards); the other one waits for the end of its
- * picture. */
+/* Only the Chuck Guy that will ram hops (targetZ is its speed upwards); the other one waits for the end of
+ * its picture. */
 void chuck_guy_hop_down(struct Actor *obj)
 {
     if (obj->work.charge.variant != CHUCK_GUY_ATTACK_RAM)
@@ -63,10 +64,12 @@ void chuck_guy_hop_down(struct Actor *obj)
             return;
         obj->posZ = 0;
     }
+
     PLAY(obj, CHUCK_GUY_WALKS);
     MOVE_TO(obj, obj->target->part->homeX + PIXELS(64), obj->target->part->homeY, obj->posZ, FIXED(1.6));
     obj->timer = 0;
     obj->state = chuck_guy_arrive;
+
     if (obj->work.charge.variant == CHUCK_GUY_ATTACK_RAM)
         play_sound(SE_ENEMY_RUN, -1);
     else
@@ -80,6 +83,7 @@ void chuck_guy_ram_run(struct Actor *obj)
         effect_spawn_at(EFFECT_CHUCK_GUY_RUN, BASE_PX(obj), obj);
         obj->timer = 0;
     }
+
     obj->posX -= obj->work.charge.speed;
     if (TO_PIXELS(obj->posX) <= -48)
     {
@@ -98,6 +102,7 @@ void chuck_guy_ram_return(struct Actor *obj)
         effect_spawn_at(EFFECT_CHUCK_GUY_RUN, BASE_PX(obj), obj);
         obj->timer = 0;
     }
+
     obj->posX -= obj->work.charge.speed;
     if (obj->posX <= obj->part->homeX)
     {
@@ -134,6 +139,7 @@ void chuck_guy_arrive(struct Actor *obj)
             obj->timer = obj->work.charge.delay;
             play_sound(SE_WIND_UP, -1);
         }
+
         obj->state = chuck_guy_wait;
     }
 }
@@ -144,6 +150,7 @@ u32 chuck_guy_stab(struct Actor *obj)
     obj->work.charge.variant = CHUCK_GUY_ATTACK_STAB;
     if (obj->work.charge.delay == 0)
         obj->work.charge.delay = mt19937_next() % 30 + 48;
+
     obj->state = chuck_guy_attack_start;
     return 1;
 }
@@ -153,6 +160,7 @@ u32 chuck_guy_ram(struct Actor *obj)
     obj->work.charge.variant = CHUCK_GUY_ATTACK_RAM;
     if (obj->work.charge.delay == 0)
         obj->work.charge.delay = mt19937_next() % 30 + 48;
+
     obj->state = chuck_guy_attack_start;
     return 1;
 }
@@ -165,6 +173,7 @@ void chuck_guy_wait(struct Actor *obj)
             PLAY(obj, CHUCK_GUY_LOWERS_HEAD);
         else
             PLAY(obj, CHUCK_GUY_READY_TO_STAB);
+
         obj->state = chuck_guy_set_off;
     }
 }
@@ -214,6 +223,7 @@ s32 chuck_guy_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 face)
 
     if (contact != CONTACT_PARRIED)
         return contact;
+
     obj->state = chuck_guy_ram_stop;
     return CONTACT_PARRIED;
 }
@@ -230,6 +240,7 @@ void chuck_guy_stab_run(struct Actor *obj)
         PLAY(obj, CHUCK_GUY_STABS);
         gEffectFollower = actor_spawn_hitbox(obj, HITBOX_CHUCK_GUY_SPEAR);
         play_sound(SE_SWING, -1);
+
         obj->state = chuck_guy_stab_end;
     }
 }

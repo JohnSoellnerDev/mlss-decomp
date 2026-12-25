@@ -1,4 +1,5 @@
-/* The grid of the playing field: what is solid at a place, and the scroll positions and scores at the start */
+/* The grid of the playing field: what is solid at a place, and the scroll positions and scores at the
+ * start */
 
 #include "mario_bros/cell_grid.h"
 #include "mario_bros/main.h"
@@ -24,8 +25,10 @@ u8 mb_cell_get(s16 x, s16 y)
     if (x >= FIELD_WIDTH)
         x -= FIELD_WIDTH;
     x &= 0x1FF;
+
     if (y < 0)
         y = 0;
+
     x >>= 3;
     y >>= 3;
     return cells[y * CELL_COLUMNS + x];
@@ -49,6 +52,7 @@ void mb_cell_set(u8 kind, s16 x, s16 y)
     if (x >= FIELD_WIDTH)
         x -= FIELD_WIDTH;
     x = (x & 0x1FF) >> 3;
+
     if (y < 0)
         y = 0;
     *(cells + (y >> 3) * CELL_COLUMNS + x) = kind;
@@ -76,6 +80,7 @@ void mb_reset_players(void)
         gMb.game->lives[i] = 3;
         gMb.game->continueQueue[i] = 0;
     }
+
     gMb.game->redrawPanel = false;
     gMb.game->playersOver = 0;
 }

@@ -27,8 +27,8 @@ enum ShellTarget
     SHELL_TO_LUIGI
 };
 
-#define SHELL_SPEED_STEP FIXED(0.3)
-#define SHELL_SPEED_MAX FIXED(3.5)
+#define SHELL_SPEED_STEP  FIXED(0.3)
+#define SHELL_SPEED_MAX   FIXED(3.5)
 #define SHELL_DUST_FRAMES 10
 
 /* Off with the speed so far, the next time a bit faster */
@@ -59,27 +59,34 @@ u32 shell_start_bouncing(struct Actor *self)
     self->work.vars[3] = 0;
     target = self->target;
     attack = self->attack;
+
     if (self->onEnd != NULL)
         self->onEnd(self);
+
     self->target = target;
     self->attack = attack;
     contact_list_add_enemy(self);
     self->touchFlags.skipHurt = 0;
     self->touchFlags.hitOnce = 0;
+
     self->handlers[CONTACT_BODY] = shell_contact_hurt;
     self->handlers[CONTACT_JUMP] = shell_contact_jump;
     self->handlers[CONTACT_HAMMER] = shell_contact_jump;
     self->handlers[3] = shell_contact_jump;
+
     self->hitEffect = EFFECT_SHELL_HURT;
     self->vx = FIXED(2);
     self->vy = SHELL_TO_MARIO;
+
     if (target->part->id == PART_ID_MARIO)
         target->dh = PIXELS(3);
     else
         target->dh = PIXELS(3);
+
     self->savedState = NULL;
     self->state = shell_wait;
     self->motionSpeed = FIXED(1);
+
     return 1;
 }
 
@@ -102,15 +109,19 @@ void shell_kick_at_enemy(struct Actor *self)
                 partner = candidate;
         }
     }
+
     self->target = partner;
+
     if (partner != NULL)
         path_set_end(self, TO_PIXELS(partner->baseX), TO_PIXELS(partner->baseY), 0, -1);
     else
         path_set_end(self, TO_PIXELS(self->baseX) + 100, TO_PIXELS(self->baseY), 0, -1);
+
     SHELL_SET_OFF(self)
     PLAY(self, TROOPEA_SHELL_SPINS);
     self->sprite->oam.flipX = 0;
     self->vz = SHELL_DUST_FRAMES;
+
     self->state = shell_fly_to_enemy;
 }
 
@@ -136,11 +147,14 @@ void shell_fly_to_enemy(struct Actor *self)
         gWorld->brosFlags.showButtons = 0;
         return;
     }
+
     if (actors_touch(self, target) == 0)
         return;
+
     hitStatus = self->hitStatus;
     enemy_take_damage(self, target, (self->work.vars[3] << 1) + 6);
     self->hitStatus = hitStatus;
+
     effect_spawn_at(EFFECT_SHELL_HITS_ENEMY, POS_PX(self), self);
     if (self->vy == SHELL_TO_MARIO)
     {
@@ -151,12 +165,14 @@ void shell_fly_to_enemy(struct Actor *self)
     {
         self->vy = SHELL_TO_MARIO;
     }
+
     target = (self->vy == SHELL_TO_MARIO) ? mario : luigi;
     self->target = target;
     if (target != NULL)
         path_set_end(self, TO_PIXELS(target->baseX), TO_PIXELS(target->baseY), 0, -1);
     else
         path_set_end(self, TO_PIXELS(self->baseX) - 100, TO_PIXELS(self->baseY), 0, -1);
+
     SHELL_SET_OFF(self)
     self->sprite->oam.flipX = 1;
     self->vz = SHELL_DUST_FRAMES;
@@ -191,10 +207,12 @@ s32 shell_contact_jump(struct Actor *body, struct Actor *other, s32 face)
     result = jump_contact_check(body, other, face);
     if (result != CONTACT_PARRIED)
         return result;
+
     if (other->part->id == PART_ID_MARIO)
         body->vy = SHELL_TO_MARIO;
     else
         body->vy = SHELL_TO_LUIGI;
+
     if (other->baseX < body->baseX)
     {
         body->state = shell_kick_at_enemy;
@@ -207,6 +225,7 @@ s32 shell_contact_jump(struct Actor *body, struct Actor *other, s32 face)
             speed = SHELL_SPEED_MAX;
         path_set_speed(body, body->vx + SHELL_SPEED_STEP);
     }
+
     body->work.vars[3]++;
     body->mode.hold = 0;
     return -2;

@@ -63,6 +63,7 @@ u16 area_count_entries(void)
         entry++;
         count++;
     }
+
     return count;
 }
 
@@ -144,6 +145,7 @@ struct MapTile *field_map_tile_at(struct FieldMap *map, s16 x, s16 y)
 
     if (x < 0 || x >= map->mapCols[MAP_MAIN] || y < 0 || y >= map->mapRows[MAP_MAIN])
         return gMapTileOutside;
+
     cellIndex = x + y * map->gridCols;
     return field_map_get_grid_tile(map, map->grid[cellIndex]);
 }
@@ -152,6 +154,7 @@ struct MapTile *field_map_tile_at(struct FieldMap *map, s16 x, s16 y)
 u8 field_map_tile_number_at(struct FieldMap *map, s16 x, s16 y)
 {
     u16 cellIndex = x + y * map->gridCols;
+
     return map->grid[cellIndex];
 }
 
@@ -190,5 +193,6 @@ struct RingWipeTask *ring_wipe_task_init(struct RingWipeTask *task, u8 prio, con
     task_insert(&task->task, prio, tag);
     task->task.vtable = gRingWipeTaskClass;
     ring_wipe_init(&task->wipe);
+
     return task;
 }

@@ -38,6 +38,7 @@ static inline void sprite_update_part(struct Sprite *sprite, s32 action, u32 fra
 
 extern const u8 gObjWidths[];
 extern const u8 gObjHeights[];
+
 /* The boxes: for each sprite rows of 9 bytes, which are the frame (-1 ends the sprite's rows), the box, an
  * unused byte and whether this is the frame's last box. The offsets say where the rows of a sprite start, -1:
  * none. */
@@ -46,9 +47,10 @@ extern const s8 gBroBoxes[];
 extern const s16 gEnemyBoxOffsets[];
 extern const s8 gEnemyBoxes[];
 
-/* Shows an action of a sprite, from picture `frame` on. A bro who is down or tripped gets that sprite in place
- * of his usual one, and a bro at less than 15% of his HP stands differently. While one bro carries the other both change to their sprites for that. An actor that is
- * one of several parts changes all of them, with their attached children. */
+/* Shows an action of a sprite, from picture `frame` on. A bro who is down or tripped gets that sprite in
+ * place of his usual one, and a bro at less than 15% of his HP stands differently. While one bro carries the
+ * other both change to their sprites for that. An actor that is one of several parts changes all of them,
+ * with their attached children. */
 void sprite_set_action(struct Actor *obj, s32 action, s32 spriteId, s32 frame)
 {
     struct Sprite *sprite;
@@ -74,6 +76,7 @@ void sprite_set_action(struct Actor *obj, s32 action, s32 spriteId, s32 frame)
     restAction = obj->restAction;
     hold = 0;
     flip = sprite->oam.flipX;
+
     if (obj->part == NULL || obj != &obj->part->body)
     {
         ownId = 0;
@@ -86,6 +89,7 @@ void sprite_set_action(struct Actor *obj, s32 action, s32 spriteId, s32 frame)
             scan = obj->part->link;
             while (!(scan->template->status & IS_MAIN_PART))
                 scan = scan->link;
+
             ownId = scan->setup->spriteId;
         }
     }
@@ -114,6 +118,7 @@ void sprite_set_action(struct Actor *obj, s32 action, s32 spriteId, s32 frame)
                 node = NULL;
                 child = NULL;
             }
+
             id = obj->part->id;
             if (id == PART_ID_MARIO)
             {
@@ -125,6 +130,7 @@ void sprite_set_action(struct Actor *obj, s32 action, s32 spriteId, s32 frame)
                 trippedId = SPRITE_LUIGI_TRIPPED;
                 downId = SPRITE_LUIGI_DOWN;
             }
+
             if (spriteId == ownId)
             {
                 if (action == HERO_STAND)
@@ -134,6 +140,7 @@ void sprite_set_action(struct Actor *obj, s32 action, s32 spriteId, s32 frame)
                     else if (obj->part->status & STATUS_DOWN)
                         spriteId = downId;
                 }
+
                 if (spriteId == ownId && obj->part->hp * 100 < obj->part->maxHp * 15 && action == HERO_STAND)
                     action = HERO_STAND_WEAK;
             }
@@ -155,6 +162,7 @@ void sprite_set_action(struct Actor *obj, s32 action, s32 spriteId, s32 frame)
                     spriteId = SPRITE_LUIGI_CARRIES_HAMMER;
                     break;
                 }
+
                 if (spriteId != SAME_SPRITE && spriteId != shownId)
                     hidden_sprite_set_id(sprite, spriteId);
 
@@ -166,119 +174,155 @@ void sprite_set_action(struct Actor *obj, s32 action, s32 spriteId, s32 frame)
                     sprite = gWorld->slots[SLOT_LUIGI]->body.sprite;
 
                 shownId = SPRITE_ID(sprite);
+
                 switch (spriteId)
                 {
                 case SPRITE_MARIO_CARRIES:
                     spriteId = SPRITE_LUIGI_ON_BACK;
                     break;
+
                 case SPRITE_LUIGI_CARRIES:
                     spriteId = SPRITE_MARIO_ON_BACK;
                     break;
+
                 case SPRITE_MARIO_CARRIES_HAMMER:
                     if (action == HERO_FALL)
                         return;
                     spriteId = SPRITE_LUIGI_ON_BACK_HAMMER;
                     break;
+
                 case SPRITE_LUIGI_CARRIES_HAMMER:
                     if (action == HERO_FALL)
                         return;
                     spriteId = SPRITE_MARIO_ON_BACK_HAMMER;
                     break;
+
                 case SPRITE_MARIO_TRIPPED:
                     spriteId = SPRITE_LUIGI_ON_BACK_TRIPPED;
                     break;
+
                 case SPRITE_LUIGI_TRIPPED:
                     spriteId = SPRITE_MARIO_ON_BACK_TRIPPED;
                     break;
+
                 case SPRITE_MARIO_DOWN:
                     spriteId = SPRITE_LUIGI_ON_BACK_DOWN;
                     break;
+
                 case SPRITE_LUIGI_DOWN:
                     spriteId = SPRITE_MARIO_ON_BACK_DOWN;
                     break;
+
                 case SPRITE_MARIO_FLEE:
                     spriteId = SPRITE_LUIGI_ON_BACK_FLEE;
                     break;
+
                 case SPRITE_LUIGI_FLEE:
                     spriteId = SPRITE_MARIO_ON_BACK_FLEE;
                     break;
+
                 case SPRITE_HURT_CARRYING(0):
                     spriteId = SPRITE_LUIGI_HURT_ON_BACK(0, 0);
                     break;
+
                 case SPRITE_HURT_CARRYING(0) + 1:
                     spriteId = SPRITE_MARIO_HURT_ON_BACK(0, 0);
                     break;
+
                 case SPRITE_HURT(0, 1):
                     spriteId = SPRITE_LUIGI_HURT_ON_BACK(0, 1);
                     break;
+
                 case SPRITE_HURT(0, 1) + 1:
                     spriteId = SPRITE_MARIO_HURT_ON_BACK(0, 1);
                     break;
+
                 case SPRITE_HURT(0, 2):
                     spriteId = SPRITE_LUIGI_HURT_ON_BACK(0, 2);
                     break;
+
                 case SPRITE_HURT(0, 2) + 1:
                     spriteId = SPRITE_MARIO_HURT_ON_BACK(0, 2);
                     break;
+
                 case SPRITE_HURT(1, 0):
                     spriteId = SPRITE_LUIGI_HURT_ON_BACK(1, 0);
                     break;
+
                 case SPRITE_HURT(1, 0) + 1:
                     spriteId = SPRITE_MARIO_HURT_ON_BACK(1, 0);
                     break;
+
                 case SPRITE_HURT(1, 1):
                     spriteId = SPRITE_LUIGI_HURT_ON_BACK(1, 1);
                     break;
+
                 case SPRITE_HURT(1, 1) + 1:
                     spriteId = SPRITE_MARIO_HURT_ON_BACK(1, 1);
                     break;
+
                 case SPRITE_HURT(1, 2):
                     spriteId = SPRITE_LUIGI_HURT_ON_BACK(1, 2);
                     break;
+
                 case SPRITE_HURT(1, 2) + 1:
                     spriteId = SPRITE_MARIO_HURT_ON_BACK(1, 2);
                     break;
+
                 case SPRITE_HURT(3, 1):
                     spriteId = SPRITE_LUIGI_HURT_ON_BACK(3, 1);
                     break;
+
                 case SPRITE_HURT(3, 2):
                     spriteId = SPRITE_LUIGI_HURT_ON_BACK(3, 2);
                     break;
+
                 case SPRITE_HURT(4, 0):
                     spriteId = SPRITE_LUIGI_HURT_ON_BACK(4, 0);
                     break;
+
                 case SPRITE_HURT(4, 1):
                     spriteId = SPRITE_LUIGI_HURT_ON_BACK(4, 1);
                     break;
+
                 case SPRITE_HURT(4, 2):
                     spriteId = SPRITE_LUIGI_HURT_ON_BACK(4, 2);
                     break;
+
                 case SPRITE_HURT(3, 0):
                 case SPRITE_HURT_CARRYING(3):
                     spriteId = SPRITE_LUIGI_HURT_ON_BACK(3, 0);
                     break;
+
                 case SPRITE_HURT(3, 1) + 1:
                     spriteId = SPRITE_MARIO_HURT_ON_BACK(3, 1);
                     break;
+
                 case SPRITE_HURT(3, 2) + 1:
                     spriteId = SPRITE_MARIO_HURT_ON_BACK(3, 2);
                     break;
+
                 case SPRITE_HURT(4, 0) + 1:
                     spriteId = SPRITE_MARIO_HURT_ON_BACK(4, 0);
                     break;
+
                 case SPRITE_HURT(4, 1) + 1:
                     spriteId = SPRITE_MARIO_HURT_ON_BACK(4, 1);
                     break;
+
                 case SPRITE_HURT(4, 2) + 1:
                     spriteId = SPRITE_MARIO_HURT_ON_BACK(4, 2);
                     break;
+
                 case SPRITE_HURT(3, 0) + 1:
                 case SPRITE_HURT_CARRYING(3) + 1:
                     spriteId = SPRITE_MARIO_HURT_ON_BACK(3, 0);
                     break;
+
                 default:
                     return;
                 }
+
                 if (spriteId != shownId)
                     hidden_sprite_set_id(sprite, spriteId);
                 sprite_update_part(sprite, action, frame, flip, hold, animSpeed);
@@ -296,6 +340,7 @@ void sprite_set_action(struct Actor *obj, s32 action, s32 spriteId, s32 frame)
                         action = ENEMY_HURT;
                     hold = 1;
                 }
+
                 obj->mode.hold = 0;
             }
         }
@@ -303,10 +348,12 @@ void sprite_set_action(struct Actor *obj, s32 action, s32 spriteId, s32 frame)
 
     if (spriteId != shownId)
         hidden_sprite_set_id(sprite, spriteId);
+
     ring = obj->part;
     if (ring != NULL && (&ring->body == obj || obj->flags.attached))
     {
         sprite_update_part(ring->body.sprite, action, frame, flip, hold, animSpeed);
+
         for (child = ring->body.child; child != NULL; child = child->child)
         {
             if (child->flags.attached)
@@ -316,18 +363,23 @@ void sprite_set_action(struct Actor *obj, s32 action, s32 spriteId, s32 frame)
         node = ring->link;
         if (node == NULL)
             return;
+
         while (node != ring)
         {
             sprite_update_part(node->body.sprite, action, frame, flip, hold, animSpeed);
+
             for (child = node->body.child; child != NULL; child = child->child)
             {
                 if (child->flags.attached)
                     sprite_update_part(child->sprite, action, frame, flip, hold, animSpeed);
             }
+
             node = node->link;
         }
+
         return;
     }
+
     sprite_update_part(sprite, action, frame, flip, hold, animSpeed);
 }
 
@@ -373,9 +425,11 @@ void sprite_copy_pose_to_ring(struct Actor *obj)
     endMode = ((u32) * (u8 *)&part->flags << 29) >> 30; /* part->flags.mode */
     hold = part->flags.hold;
     animSpeed = part->animSpeed;
+
     ring = obj->part;
     if (ring == NULL)
         return;
+
     if (&ring->body != obj)
     {
         if (!obj->flags.attached)
@@ -383,26 +437,34 @@ void sprite_copy_pose_to_ring(struct Actor *obj)
         sprite_copy_pose(ring->body.sprite, scaleX, scaleY, stretchX, stretchY, rotation, flip, endMode, hold,
                          animSpeed);
     }
+
     for (child = ring->body.child; child != NULL; child = child->child)
     {
         if (child->flags.attached)
+        {
             sprite_copy_pose(child->sprite, scaleX, scaleY, stretchX, stretchY, rotation, flip, endMode, hold,
                              animSpeed);
+        }
     }
 
     node = ring->link;
     if (node == NULL)
         return;
+
     while (node != ring)
     {
         sprite_copy_pose(node->body.sprite, scaleX, scaleY, stretchX, stretchY, rotation, flip, endMode, hold,
                          animSpeed);
+
         for (child = node->body.child; child != NULL; child = child->child)
         {
             if (child->flags.attached)
+            {
                 sprite_copy_pose(child->sprite, scaleX, scaleY, stretchX, stretchY, rotation, flip, endMode,
                                  hold, animSpeed);
+            }
         }
+
         node = node->link;
     }
 }
@@ -422,6 +484,7 @@ void oam_node_set_position(struct OamNode *node, s32 x, s32 y)
         node->attr3 = 1;
         return;
     }
+
     xMask = OAM_X(-1);
     node->attr1 = (x & xMask) | OAM_WITHOUT_X(node->attr1);
     yMask = OAM_Y(-1);
@@ -448,19 +511,24 @@ void draw_text(u8 *base, u8 maxTiles, u16 x, u16 y, u8 *text, u8 palette)
     {
         if (x + 8 > maxTiles * 8)
             return;
+
         do
         {
             glyph = *text++;
         } while (glyph == TEXT_COMMAND);
+
         fontIdx = GLYPH_SET(glyph);
         if (fontIdx > 1)
+        {
             fontIdx = 0;
+        }
         else
         {
             if (fonts[fontIdx] == NULL)
                 continue;
             glyph = *text++;
         }
+
         text_draw_glyph((u32 *)base, maxTiles, x, y, fonts[fontIdx], glyph, palette, 0);
         nextX = x + 1;
         x = nextX + GLYPH_LAST_COLUMN(fonts[fontIdx], glyph);
@@ -481,6 +549,7 @@ void draw_text_number(u8 *base, u8 maxTiles, u16 x, u16 y, s32 value, u8 palette
     y = ((font[0] & 0xF) << 2) + y;
     y++;
     palette &= 0xF;
+
     count = 1;
     place = 10;
     while (place - 1 < value)
@@ -488,6 +557,7 @@ void draw_text_number(u8 *base, u8 maxTiles, u16 x, u16 y, s32 value, u8 palette
         count++;
         place *= 10;
     }
+
     if (align != 0)
     {
         if (align == 1)
@@ -496,12 +566,16 @@ void draw_text_number(u8 *base, u8 maxTiles, u16 x, u16 y, s32 value, u8 palette
             x--;
         }
         else if (align == 2)
+        {
             x = x - count * 7 / 2;
+        }
     }
+
     for (count--; count != -1; count--)
     {
         if (x + 7 > maxTiles * 8)
             return;
+
         value *= 10;
         digit = DIV(value, place);
         glyph = digit + '0';
@@ -516,6 +590,7 @@ void draw_text_number(u8 *base, u8 maxTiles, u16 x, u16 y, s32 value, u8 palette
  * the function there, unless this is the frame's last box. */
 #define LOAD_BOX(actor, sprite, rows, index)              \
     row = (rows) + index * 9;                             \
+                                                          \
     if (index == 0)                                       \
     {                                                     \
         while (row[0] != (sprite)->frame && row[0] != -1) \
@@ -524,6 +599,7 @@ void draw_text_number(u8 *base, u8 maxTiles, u16 x, u16 y, s32 value, u8 palette
             row = (rows) + index * 9;                     \
         }                                                 \
     }                                                     \
+                                                          \
     sx = (sprite)->scaleX;                                \
     sy = (sprite)->scaleY;                                \
     (actor)->boxMinX = (row[1] * sx) / 256;               \
@@ -532,6 +608,7 @@ void draw_text_number(u8 *base, u8 maxTiles, u16 x, u16 y, s32 value, u8 palette
     (actor)->boxMaxZ = (row[4] * sy) / 256;               \
     (actor)->boxMinY = (row[5] * sx) / 256;               \
     (actor)->boxMaxY = (row[6] * sx) / 256;               \
+                                                          \
     if (row[8] == 0)                                      \
         return index + 1;
 
@@ -551,9 +628,11 @@ s32 actor_load_touch_box(struct Actor *obj, s32 index)
         return -1;
     if (obj->part == NULL)
         return -1;
+
     sprite = obj->sprite;
     if (sprite == NULL)
         return -1;
+
     if (sprite->banks.bank == 1)
     {
         s32 offset;
@@ -577,6 +656,7 @@ s32 actor_load_touch_box(struct Actor *obj, s32 index)
             return -1;
         LOAD_BOX(obj, sprite, gEnemyBoxes + offset, index)
     }
+
     return -1;
 }
 
@@ -597,14 +677,19 @@ void menu_palette_give_back(void)
             if (gModelCtx->palSlots[i] == OBJ_SLOT_FREE || i == 0)
                 break;
         }
+
         if (i >= 1 && i <= 12)
         {
             gModelCtx->palSlots[i] = gModelCtx->palSlots[13];
             MEM_COPY(OBJ_PALETTE(13), OBJ_PALETTE(i), PALETTE_SIZE);
             gSys.objPalDirty |= 1 << i;
+
             for (obj = gModelCtx->first; obj != NULL; obj = obj->next)
+            {
                 if (!obj->flags.hidden && (obj->palMask & (1 << 13)))
                     obj->palMask = (obj->palMask & ~(1 << 13)) | (1 << i);
+            }
+
             for (i = 0; i < 8; i++)
             {
                 if (gWorld->fader->slots[i].rows.row == 13 &&
@@ -615,6 +700,7 @@ void menu_palette_give_back(void)
                 }
             }
         }
+
         gModelCtx->palSlots[13] = gModelCtx->palSlots[12];
         MEM_COPY(gWorkBuf->savedPalettes[13], OBJ_PALETTE(13), PALETTE_SIZE);
         gSys.objPalDirty |= 1 << 13;
@@ -647,13 +733,16 @@ void sprite_move_tiles(struct Sprite *sprite, u32 row)
 
     if (sprite == NULL)
         return;
+
     tiles = sprite->tiles;
     if (tiles == NULL)
         return;
+
     entry = &gLightShapePoints[row];
     size = entry[0] * 32;
     srcOfs = entry[1] * 32;
     dstOfs = entry[2] * 32;
+
     if (srcOfs < 0)
     {
         MEM_FILL(0, tiles + dstOfs, size);
@@ -664,8 +753,8 @@ void sprite_move_tiles(struct Sprite *sprite, u32 row)
     }
 }
 
-/* How an enemy takes a jump, a hammer or a hand attack of the bros (enum SoloAttack): enum PartReaction, -1 for
- * other kinds. */
+/* How an enemy takes a jump, a hammer or a hand attack of the bros (enum SoloAttack): enum PartReaction, -1
+ * for other kinds. */
 s32 part_reaction_to(struct ActorPart *part, s32 kind)
 {
     s32 reaction = part->template->reaction;
@@ -679,6 +768,7 @@ s32 part_reaction_to(struct ActorPart *part, s32 kind)
     case SOLO_HAND:
         return HAND_REACTION(reaction);
     }
+
     return -1;
 }
 
@@ -708,6 +798,7 @@ s32 measure_text(u32 index, const u8 *text, s32 spacing)
             text++;
             continue;
         }
+
         if (c >= GLYPH_SET_BYTE(3))
         {
             total += glyph_advance(GLYPH_LAST_COLUMN(font + (GLYPH_SET(c)), *text), spacing);
@@ -736,6 +827,7 @@ s32 to_bcd(s32 value)
         digits++;
         place *= 10;
     }
+
     bcd = 0;
     while (--digits != -1)
     {
@@ -744,6 +836,7 @@ s32 to_bcd(s32 value)
         value -= digit * place;
         bcd = (bcd << 4) | digit;
     }
+
     return bcd;
 }
 
@@ -761,7 +854,9 @@ s32 draw_decimal_digits(s32 value, void (*put_digit)(s32, s32, u32), u32 arg)
         count++;
         place *= 10;
     }
+
     digits = count;
+
     while (count != 0)
     {
         value *= 10;
@@ -770,6 +865,7 @@ s32 draw_decimal_digits(s32 value, void (*put_digit)(s32, s32, u32), u32 arg)
         count--;
         put_digit(count, digit, arg);
     }
+
     return digits;
 }
 
@@ -809,11 +905,13 @@ void sprite_list_replace(struct Sprite *node, struct Sprite *replacement)
     node->next = NULL;
     node->prev = NULL;
     replacement->next = next;
+
     replacement->prev = prev;
     if (prev != NULL)
         prev->next = replacement;
     else
         gModelCtx->first = replacement;
+
     if (next != NULL)
         next->prev = replacement;
     else
@@ -832,11 +930,13 @@ void sprite_list_insert_before(struct Sprite *node, struct Sprite *other)
         return;
     if (node == gModelCtx->first)
         return;
+
     prev = other->prev;
     if (prev != NULL)
         prev->next = node;
     else
         gModelCtx->first = node;
+
     other->prev = node;
     node->prev = prev;
     node->next = other;
@@ -854,11 +954,13 @@ void sprite_list_append(struct Sprite *node)
         return;
     if (node == gModelCtx->first)
         return;
+
     tail = gModelCtx->last;
     if (tail != NULL)
         tail->next = node;
     else
         gModelCtx->first = node;
+
     node->prev = tail;
     gModelCtx->count++;
     gModelCtx->last = node;
@@ -875,11 +977,13 @@ void sprite_list_push(struct Sprite *node)
         return;
     if (node == gModelCtx->first)
         return;
+
     head = gModelCtx->first;
     if (head != NULL)
         head->prev = node;
     else
         gModelCtx->last = node;
+
     node->next = head;
     gModelCtx->count++;
     gModelCtx->first = node;
@@ -893,19 +997,23 @@ void sprite_list_remove(struct Sprite *node)
 
     if (node == NULL)
         return;
+
     node->flags.hidden = 1;
     next = node->next;
     prev = node->prev;
     if (next == prev && node != gModelCtx->first)
         return;
+
     if (prev != NULL)
         prev->next = next;
     else
         gModelCtx->first = next;
+
     if (next != NULL)
         next->prev = prev;
     else
         gModelCtx->last = prev;
+
     node->oam.mosaic = 0;
     node->prev = NULL;
     node->next = NULL;
@@ -924,6 +1032,7 @@ struct Sprite *sprite_create(u16 id, u32 variant, u32 attr, u32 mode)
     obj->priority.prio1 = attr;
     obj->priority.prio2 = attr;
     obj->priority.prio3 = attr;
+
     if (mode == 1)
         sprite_list_remove(obj);
     return obj;

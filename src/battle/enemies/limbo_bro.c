@@ -30,6 +30,7 @@ enum LimboBroAction
     LIMBO_BRO_LUNGES = 11,
     LIMBO_BRO_FLIES = 12, /* head first */
     LIMBO_BRO_LIES = 14,
+
     LIMBO_BRO_RAISES_TORCH = 15,
     LIMBO_BRO_HOLDS_TORCH = 16,
     LIMBO_BRO_LOWERS_TORCH = 17
@@ -62,6 +63,7 @@ void limbo_bro_light_limbo(struct Actor *obj)
         struct ActorPart *ownerPart = obj->target->part;
 
         obj->drawDepth = obj->target->drawDepth - 1;
+
         if (obj->work.limbo.falls != 0)
         {
             path_set_end(obj, TO_PIXELS(ownerPart->homeX) + 42, TO_PIXELS(ownerPart->homeY),
@@ -74,6 +76,7 @@ void limbo_bro_light_limbo(struct Actor *obj)
                          TO_PIXELS(ownerPart->homeZ), FIXED(1));
             obj->state = limbo_bro_light_arrive;
         }
+
         path_set_speed(obj, obj->work.limbo.speed);
         PLAY(obj, LIMBO_BRO_LIMBOS);
         obj->sprite->animSpeed = obj->work.limbo.animSpeed;
@@ -93,6 +96,7 @@ void limbo_bro_light_limbo_on(struct Actor *obj)
         PLAY(obj, LIMBO_BRO_LIMBOS);
         obj->sprite->animSpeed = obj->work.limbo.animSpeed;
         play_sound(SE_LIMBO, -1);
+
         obj->state = limbo_bro_light_arrive;
     }
 }
@@ -111,6 +115,7 @@ void limbo_bro_light_appear(struct Actor *obj)
         target = obj->target;
         partKind = obj->part->id;
         fireSprite = FX_SPRITE_PURPLE_FIREBALL;
+
         if (partKind == ENEMY_LIMBO_BRO)
             fireSprite -= FX_SPRITE_PURPLE_FIREBALL - FX_SPRITE_FIREBALL_2;
         child = actor_spawn(obj->part, fireSprite, TO_PIXELS(target->posX), TO_PIXELS(target->posY), 0,
@@ -119,6 +124,7 @@ void limbo_bro_light_appear(struct Actor *obj)
         PLAY_ONCE(child, LIMBO_FIRE_COMES_UP);
         child->flags.noShadow = 1;
         child->drawDepth = target->drawDepth - 1;
+
         obj->state = limbo_bro_light_ignite;
     }
 }
@@ -141,13 +147,16 @@ void limbo_bro_light_burn(struct Actor *obj)
         effectId = EFFECT_LIMBO_PURPLE_FIRE_OUT;
         if (kind == ENEMY_LIMBO_BRO)
             effectId -= EFFECT_LIMBO_PURPLE_FIRE_OUT - EFFECT_LIMBO_FIRE_OUT;
+
         effect_spawn_at(effectId, BASE_PX(child), child);
         actor_release(child);
         sound_stop_song(SE_WHIRR);
+
         part = obj->part;
         path_set_end(obj, HOME_PX(part), FIXED(1));
         path_set_speed(obj, FIXED(3));
         play_sound(SE_ENEMY_WALK, -1);
+
         obj->state = limbo_bro_light_end;
     }
 }
@@ -160,6 +169,7 @@ void limbo_bro_ram_limbo(struct Actor *obj)
         struct ActorPart *ownerPart = obj->target->part;
 
         obj->drawDepth = obj->target->drawDepth - 1;
+
         if (obj->work.limbo.falls != 0)
         {
             path_set_end(obj, TO_PIXELS(ownerPart->homeX) + 42, TO_PIXELS(ownerPart->homeY),
@@ -172,6 +182,7 @@ void limbo_bro_ram_limbo(struct Actor *obj)
                          TO_PIXELS(ownerPart->homeZ), FIXED(1));
             obj->state = limbo_bro_ram_arrive;
         }
+
         path_set_speed(obj, obj->work.limbo.speed);
         PLAY(obj, LIMBO_BRO_LIMBOS);
         obj->sprite->animSpeed = obj->work.limbo.animSpeed;
@@ -193,6 +204,7 @@ void limbo_bro_ram_limbo_on(struct Actor *obj)
         PLAY(obj, LIMBO_BRO_LIMBOS);
         obj->sprite->animSpeed = obj->work.limbo.animSpeed;
         play_sound(SE_LIMBO, -1);
+
         obj->state = limbo_bro_ram_arrive;
     }
 }
@@ -215,6 +227,7 @@ void limbo_bro_ram_dash(struct Actor *obj)
         actor_spawn_hitbox(obj, HITBOX_LIMBO_BRO_FLIES);
         obj->handlers[CONTACT_HAMMER] = contact_no_reaction;
         play_sound(SE_ENEMY_FIRE, -1);
+
         obj->state = limbo_bro_ram_come_back;
     }
 }
@@ -228,14 +241,17 @@ void limbo_bro_ram_come_back(struct Actor *obj)
 
         contact_list_remove(obj);
         sound_stop_song(SE_ENEMY_FIRE);
+
         part = obj->part;
         obj->baseX = obj->posX = PIXELS(256);
         obj->baseY = obj->posY = part->homeY;
         obj->baseZ = obj->posZ = part->homeZ;
+
         path_set_end(obj, HOME_PX(part), FIXED(1));
         path_set_speed(obj, FIXED(2));
         PLAY(obj, LIMBO_BRO_LIMBOS);
         obj->sprite->animSpeed = obj->work.limbo.animSpeed;
+
         obj->state = limbo_bro_ram_straighten;
     }
 }
@@ -253,9 +269,11 @@ s32 limbo_bro_ram_on_hammer(struct Actor *obj, struct Actor *partner, s32 face)
 
     if (contact != CONTACT_PARRIED)
         return contact;
+
     path_set_speed(obj, FIXED(3));
     PLAY(obj, LIMBO_BRO_IS_HIT);
     obj->motionLeft = 0;
+
     return CONTACT_PARRIED;
 }
 
@@ -361,6 +379,7 @@ void limbo_bro_ram_wind_up(struct Actor *obj)
 {
     if (obj->sprite->frame == 1)
         obj->sprite->flags.hold = 1;
+
     if (!path_advance(obj))
     {
         PLAY_ONCE(obj, LIMBO_BRO_LUNGES);
@@ -429,6 +448,7 @@ void limbo_bro_ram_approach(struct Actor *obj)
         path_set_speed(obj, FIXED(2.5));
         PLAY(obj, LIMBO_BRO_WALKS);
         play_sound(SE_ENEMY_WALK, -1);
+
         obj->state = limbo_bro_ram_bend;
     }
 }
@@ -466,6 +486,7 @@ void limbo_bro_light_approach(struct Actor *obj)
         path_set_speed(obj, FIXED(2.5));
         PLAY(obj, LIMBO_BRO_WALKS);
         play_sound(SE_ENEMY_WALK, -1);
+
         obj->state = limbo_bro_light_bend;
     }
 }
