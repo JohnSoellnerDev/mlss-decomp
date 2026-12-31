@@ -301,6 +301,9 @@ public:
     void tween_set_sprite(u8 index, s32 spriteId);
     void tween_set_anim(u8 index, u32 anim, s32 frame);
     u8 return_0();
+    void window_v_follow(s16 value, u8 index);
+    u32 vram_addr_to_tile_num(u32 addr);
+    void tilemap_fill_block(u16 *map, s32 x, s32 y, s32 w, s32 h, u16 start, u8 mode);
     void cursor_show();
     void cursor_hide();
 };

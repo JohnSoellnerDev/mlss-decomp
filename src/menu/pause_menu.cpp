@@ -4466,7 +4466,7 @@ void PauseMenuView::run()
 
 /* Unused. Window 0 or 1 covers the upper -value lines of the screen, or the
  * lower value lines. */
-void window_v_follow(void *unused, s16 value, u8 index)
+void PauseMenu::window_v_follow(s16 value, u8 index)
 {
     s32 absValue = value;
     u16 magnitude;
@@ -4529,18 +4529,15 @@ bool unpack_queue_empty(void)
 void PauseMenu::tween_set_sprite(u8 index, s32 spriteId)
 {
     struct TweenEntry *entry = &tweens[index];
-    void *sprite = entry->sprite;
 
-    if (sprite == NULL)
+    if (entry->sprite == NULL)
     {
-        void *created = sprite_new((spriteId >> 12) - 1, spriteId, 1, -1, -1, -1, -1);
-
-        entry->sprite = created;
-        sprite_set_anim(created, 0, -1, NULL, (u32)sprite);
+        entry->sprite = sprite_new((spriteId >> 12) - 1, spriteId, 1, -1, -1, -1, -1);
+        sprite_set_anim(entry->sprite, 0, -1, NULL, 0);
     }
     else
     {
-        sprite_change(sprite, (spriteId >> 12) - 1, spriteId, 1, -1, -1, -1, -1);
+        sprite_change(entry->sprite, (spriteId >> 12) - 1, spriteId, 1, -1, -1, -1, -1);
     }
 }
 
@@ -4565,14 +4562,14 @@ void PauseMenu::cursor_hide()
 }
 
 /* The tile number of a VRAM address, counted from the tiles of BG0 (as vram_tile_index) */
-u32 vram_addr_to_tile_num(u32 unused, u32 addr)
+u32 PauseMenu::vram_addr_to_tile_num(u32 addr)
 {
     return ((addr - ((REG_BUF_BG0CNT & 0xC) << 12)) << 17) >> 22;
 }
 
 /* Fills w x h tiles of a tilemap that is 32 tiles wide, from the pixel (x, y) on: with mode 0 empty,
  * otherwise with the tiles from start on. */
-void tilemap_fill_block(void *unused, u16 *map, s32 x, s32 y, s32 w, s32 h, u16 start, u8 mode)
+void PauseMenu::tilemap_fill_block(u16 *map, s32 x, s32 y, s32 w, s32 h, u16 start, u8 mode)
 {
     u16 i;
     u16 j;

@@ -666,7 +666,7 @@
 08047A70 tween_rotation__8FieldObjUiUsiUs thumb
 08047B08 jump_running__8FieldObj thumb
 08047B1C start_jump__8FieldObjUiUi thumb
-08047B70 set_jump_gravity__8FieldObji thumb
+08047B70 set_jump_gravity__8FieldObjs thumb
 08047B8C move_running__8FieldObj thumb
 08047BAC start_blink__8FieldObjUi thumb
 08047C2C compare_depth__8FieldObjP8FieldObj thumb
@@ -3769,7 +3769,7 @@
 080E9AA8 box_fill_buffer__9TextLayerPUcUiUiUcUcUi thumb
 080E9AE4 get_heap__9TextLayer thumb
 080E9AE8 box_text_size__9TextLayerPvUi thumb
-080E9B4C lang_text_size thumb
+080E9B4C lang_text_size__9TextLayerPPUc thumb
 080E9B6C box_unpause__9TextLayerUs thumb
 080E9BC0 release__8TileHeapPUc thumb
 080E9C50 alloc__8TileHeapUi thumb
@@ -3834,9 +3834,9 @@
 080EB5B8 cmd_set_timer_pos__14ScriptCommandsPvPi thumb
 080EB5D4 cmd_set_timer_direction__14ScriptCommandsPvPi thumb
 080EB600 cmd_set_timer_time__14ScriptCommandsPvPi thumb
-080EB624 cmd_none thumb
+080EB624 cmd_none__14ScriptCommands thumb
 080EB628 cmd_wait_emote__14ScriptCommandsP6EmotesP12ScriptThreadPi thumb
-080EB668 cmd_none_2 thumb
+080EB668 cmd_none_2__14ScriptCommands thumb
 080EB66C cmd_hide_emote__14ScriptCommandsP6EmotesPvPi thumb
 080EB6AC cmd_set_var_choice__14ScriptCommandsP12ScriptThreadPsPi thumb
 080EB6D8 cmd_branch_if_choice__14ScriptCommandsP12ScriptThreadPi thumb
@@ -3850,7 +3850,7 @@
 080EB8D8 cmd_close_text__14ScriptCommandsP9TextLayerPvPi thumb
 080EB930 cmd_wait_text__14ScriptCommandsP9TextLayerP12ScriptThreadPi thumb
 080EB958 cmd_text_box_at__14ScriptCommandsP9TextLayerPvP10TextBoxCmd thumb
-080EB9E0 cmd_text_box_raw thumb
+080EB9E0 cmd_text_box_raw__14ScriptCommandsP9TextLayerPvPi thumb
 080EBA20 cmd_wait__14ScriptCommandsP12ScriptThreadPi thumb
 080EBA44 cmd_branch_or_call__14ScriptCommandsP12ScriptThreadPi thumb
 080EBA5C cmd_return__14ScriptCommandsP12ScriptThread thumb
@@ -3901,7 +3901,7 @@
 080EFB88 run__10SideScript thumb
 080EFC38 __11FieldScriptiUcPCc thumb
 080EFD3C run__11FieldScript thumb
-080EFE54 field_script_show_window thumb
+080EFE54 show_window__11FieldScriptUsPUcUs thumb
 080EFF48 update_sprites__11FieldScript thumb
 080EFFD8 start_room__11FieldScriptUi thumb
 080F00B0 start_object_event__11FieldScriptUcUiUcUcUcUs thumb
@@ -4776,8 +4776,8 @@
 08121C00 tween_step__9PauseMenuUc thumb
 08121E44 tween_save_sprite_state__9PauseMenu thumb
 08121FAC run__13PauseMenuView thumb
-081225D0 tilemap_fill_block thumb
-08122654 vram_addr_to_tile_num thumb
+081225D0 tilemap_fill_block__9PauseMenuPUsiiiiUsUc thumb
+08122654 vram_addr_to_tile_num__9PauseMenuUi thumb
 0812266C cursor_hide__9PauseMenu thumb
 08122678 cursor_show__9PauseMenu thumb
 08122684 return_0__9PauseMenu thumb
@@ -4788,7 +4788,7 @@
 08122768 fade_busy__9PauseMenu thumb
 08122790 fade_out__9PauseMenu thumb
 081227C4 fade_in__9PauseMenu thumb
-08122818 window_v_follow thumb
+08122818 window_v_follow__9PauseMenusUc thumb
 08122860 draw_bro_levels__9PauseMenuPUs thumb
 081228B8 pause_circle_window_vblank thumb
 081228E4 __13PauseMenuViewUcPCc thumb

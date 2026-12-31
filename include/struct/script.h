@@ -66,6 +66,7 @@ class ScriptCommands
 {
 public:
     u32 cmd_text_box(struct TextLayer *text, void *unused, s32 *args);
+    u32 cmd_text_box_raw(struct TextLayer *text, void *unused, s32 *args);
     u32 cmd_screen_timer(void *unused1, s32 *args);
     u32 cmd_change_bro_stats(void *unused1, s32 *args);
     u32 cmd_set_bros_attack(void *unused, s32 *args);
@@ -89,14 +90,15 @@ public:
     u32 cmd_branch_if_choice(struct ScriptThread *thread, s32 *args);
     u32 cmd_set_var_choice(struct ScriptThread *thread, s32 *args, s32 *vars);
     u32 cmd_hide_emote(struct Emotes *table, void *unused, s32 *id);
+    u32 cmd_none();
+    u32 cmd_none_2();
     u32 cmd_wait_emote(struct Emotes *table, struct ScriptThread *thread, s32 *id);
     u32 cmd_set_timer_time(void *unused, s32 *args);
     u32 cmd_set_timer_direction(void *unused, s32 *args);
     u32 cmd_set_timer_pos(void *unused, s32 *args);
     u32 cmd_set_var_timer(struct ScriptThread *thread, s32 *args, s32 *vars);
     u32 cmd_set_var_bro_stat(struct ScriptThread *thread, s32 *args, s32 *vars);
-    u32 cmd_set_var(struct ScriptThread *thread, s32 *args, s32 *vars, u32 *localFlags,
-                    u32 *threadFlags);
+    u32 cmd_set_var(struct ScriptThread *thread, s32 *args, s32 *vars, u32 *localFlags, u32 *threadFlags);
     u32 cmd_branch_if(struct ScriptThread *thread, s32 *args);
     u32 cmd_press_keys(void *unused, s32 *src);
     u32 cmd_turn_dpad(void *unused, s32 *args);
@@ -286,6 +288,7 @@ public:
     void restart_object(u8 idx, u32 pc);
     void init_sprites(u16 timerTile, u8 timerPalette);
     void free_text();
+    void show_window(u16 y, u8 *text, u16 width);
 };
 
 /* Runs the side thread */

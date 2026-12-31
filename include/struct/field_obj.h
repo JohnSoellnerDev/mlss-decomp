@@ -691,7 +691,7 @@ public:
     void resume_palette_anim();
     s32 compare_depth(struct FieldObj *b);
     bool move_running();
-    void set_jump_gravity(s32 gravity);
+    void set_jump_gravity(s16 gravity);
     void start_jump(u32 mode, u32 speedOrHeight);
     bool jump_running();
     bool tween_rotation(u32 mode, u16 angle, s32 turn, u16 stepOrFrames);

@@ -211,7 +211,7 @@ void text_box_open(struct TextLayer *layer, u8 index, s16 x, s16 y, u8 width, u8
     u32 size;
 
     if (width == 0)
-        width = lang_text_size(layer, langTable) >> 16;
+        width = layer->lang_text_size(langTable) >> 16;
 
     text = langTable[gSys.lang];
 
@@ -404,7 +404,7 @@ void TextLayer::box_unpause(u16 k)
 
 /* The texts of the scripts start with their size: the width in tiles goes to the upper half of the result,
  * the height to the lower one. */
-u32 lang_text_size(struct TextLayer *unused, u8 **table)
+u32 TextLayer::lang_text_size(u8 **table)
 {
     u8 *entry = table[gSys.lang];
 

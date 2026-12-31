@@ -13,6 +13,4 @@ struct TileHeap;
 
 extern void (*gTileRectFill)(u8 *tiles, u8 stride, s32 left, s32 top, s32 right, s32 bottom, u32 pattern);
 
-u32 lang_text_size(struct TextLayer *unused, u8 **table);
-
 #endif /* GUARD_TEXT_TEXT_BOX_TILES_H */

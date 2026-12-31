@@ -1576,7 +1576,7 @@ void Room::update()
     {
         u8 *text = gfx->message;
 
-        field_script_show_window((u32)script, !messageAtBottom ? 4 : 116, text, 0);
+        script->show_window(!messageAtBottom ? 4 : 116, text, 0);
         messageDue = 0;
     }
 }

@@ -3654,7 +3654,7 @@ bool FieldObj::move_running()
 }
 
 /* Sets the gravity of the next jump; FieldObj::end_jump puts the old one back. */
-void FieldObj::set_jump_gravity(s32 gravity)
+void FieldObj::set_jump_gravity(s16 gravity)
 {
     savedGravity = defaultGravity;
     defaultGravity = gravity;

@@ -107,9 +107,9 @@ struct TextLayerState
     u8 *tileBlock;
     u8 *frameTiles;
     u16 *tileMap;     /* 32 tiles a row */
-    vu16 *bgCnt;       /* shadow BGxCNT of its background layer */
-    vu16 *bgHofs;      /* shadow BGxHOFS */
-    vu16 *bgVofs;      /* shadow BGxVOFS */
+    vu16 *bgCnt;      /* shadow BGxCNT of its background layer */
+    vu16 *bgHofs;     /* shadow BGxHOFS */
+    vu16 *bgVofs;     /* shadow BGxVOFS */
     u32 bufferOffset; /* added to an address in the record region to get its copy in tileBlock */
 
     u16 scrollX; /* scroll of the moving box (TextLayer::scroll_start), in pixels */
@@ -159,6 +159,7 @@ public:
     void box_open_text(u8 index, s16 x, s16 y, u8 width, u8 height, u16 pointerX, u16 flags, u8 sound,
                        u8 *text);
     void box_unpause(u16 k);
+    u32 lang_text_size(u8 **table);
     u32 box_text_size(void *text, u32 mode);
     u16 update();
     void close_boxes();

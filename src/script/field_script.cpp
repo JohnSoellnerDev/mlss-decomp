@@ -39,7 +39,6 @@
 #include "script/field_threads.h"
 #include "script/script_commands.h"
 #include "script/script_vars.h"
-#include "script/shared_cmds.h"
 #include "script/text_cmds.h"
 #include "struct/area_entry.h"
 #include "struct/bro_action.h"
@@ -1979,8 +1978,7 @@ s8 ScriptTask::cmd_branch_if_entry(struct ScriptThread *thread, s32 *args)
 /* The object moves on a circle to a point and the thread waits for it. One coordinate stays (enum SwingAxis).
  * args: flags, keptAxis (0 x, 1 y, 2 z), first (the point on the first other axis), second (and on the second),
  * angle, speed (a speed (0: the object's own) or the number of frames) */
-s8 ScriptTask::cmd_swing_to_point(struct FieldObj *obj, struct ScriptThread *thread,
-                                  s32 *args)
+s8 ScriptTask::cmd_swing_to_point(struct FieldObj *obj, struct ScriptThread *thread, s32 *args)
 {
     s32 x;
     s32 y;
@@ -2043,8 +2041,8 @@ s8 ScriptTask::cmd_swing_to_point(struct FieldObj *obj, struct ScriptThread *thr
             obj->set_move_speed(args[5]);
     }
 
-    started = obj->start_swing_move(((args[0] >> 2) & 3) + MOTION_BY_SPEED, (args[0] >> 1) & 1, x, y,
-                                    z, keepX * ONE_PIXEL, keepY * ONE_PIXEL, keepZ * ONE_PIXEL, 0x100, 0x100,
+    started = obj->start_swing_move(((args[0] >> 2) & 3) + MOTION_BY_SPEED, (args[0] >> 1) & 1, x, y, z,
+                                    keepX * ONE_PIXEL, keepY * ONE_PIXEL, keepZ * ONE_PIXEL, 0x100, 0x100,
                                     0x100, args[4], args[5], (args[0] & 1) ? 1 : -1, -1);
     if (started != 0)
     {
@@ -2057,8 +2055,7 @@ s8 ScriptTask::cmd_swing_to_point(struct FieldObj *obj, struct ScriptThread *thr
 
 /* The object moves on a circle to another object. Its speed is set to the number of that object, not to args->speed.
  * args: flags (bit 0: which way round, 1-2: what `speed` is), keptAxis, entry, angle, speed */
-s8 ScriptTask::cmd_swing_to_entry(struct FieldObj *obj, struct ScriptThread *thread,
-                                  s32 *args)
+s8 ScriptTask::cmd_swing_to_entry(struct FieldObj *obj, struct ScriptThread *thread, s32 *args)
 {
     struct FieldObj *target;
     s32 x;
@@ -2555,8 +2552,7 @@ s8 ScriptTask::cmd_scroll_to_entry(struct ScriptThread *thread, s32 *args)
 
     if (((args[0] >> 1) & 3) == 1)
     {
-        args[4] =
-            (args[4] & ARG_FRACTION) ? (args[4] & ARG_FRACTION_MASK) << 4 : args[4] * ONE_PIXEL;
+        args[4] = (args[4] & ARG_FRACTION) ? (args[4] & ARG_FRACTION_MASK) << 4 : args[4] * ONE_PIXEL;
     }
 
     ((struct Room *)parent)->entry_screen_pos(args[1], &camX, &camY);
@@ -2751,7 +2747,7 @@ s8 ScriptTask::cmd_show_speech_box(void *unused, s32 *args)
 
     cols = (args[2] >> 8) & 0xFF;
     if (cols == 0)
-        cols = (lang_text_size(gFieldText, (u8 **)args[5]) >> 16) & 0xFF;
+        cols = (gFieldText->lang_text_size((u8 **)args[5]) >> 16) & 0xFF;
 
     if ((flags & 3) == 2)
     {
@@ -3984,7 +3980,7 @@ s8 ScriptTask::cmd_jump(struct FieldObj *obj, struct ScriptThread *thread, s32 *
     }
     else if (mode == 2)
     {
-        obj->set_jump_gravity((s16)*args);
+        obj->set_jump_gravity(*args);
     }
     else
     {
@@ -4163,8 +4159,8 @@ s8 ScriptTask::cmd_change_room_cells(void *unused, s32 *args)
     if (args[7] == -1)
         args[7] = 0;
     ((struct Room *)parent)
-        ->change_room(args[0], args[1] & 1, args[2], args[3], args[4], args[5], 0, args[7],
-                      args[6], (args[1] >> 1) & 1);
+        ->change_room(args[0], args[1] & 1, args[2], args[3], args[4], args[5], 0, args[7], args[6],
+                      (args[1] >> 1) & 1);
     return 0;
 }
 
@@ -4180,8 +4176,8 @@ s8 ScriptTask::cmd_change_room(void *unused, s32 *args)
     if (args[7] == -1)
         args[7] = 0;
     ((struct Room *)parent)
-        ->change_room(args[0], args[1] & 1, args[2], args[3], args[4], args[5], 0, args[7],
-                      args[6], (args[1] >> 1) & 1);
+        ->change_room(args[0], args[1] & 1, args[2], args[3], args[4], args[5], 0, args[7], args[6],
+                      (args[1] >> 1) & 1);
     return 0;
 }
 
@@ -4851,7 +4847,7 @@ void FieldScript::run()
 
 /* Shows text in a window that is centred on the screen at height y and as wide as the text, or as `width`
  * tiles. */
-void field_script_show_window(u32 unused, u16 y, u8 *text, u16 width)
+void FieldScript::show_window(u16 y, u8 *text, u16 width)
 {
     s32 top = y;
     u16 lines = gTextBoxHeights[0];

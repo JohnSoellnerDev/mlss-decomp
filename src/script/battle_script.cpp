@@ -33,7 +33,6 @@
 #include "script/battle_values.h"
 #include "script/script_commands.h"
 #include "script/script_vars.h"
-#include "script/shared_cmds.h"
 #include "script/text_cmds.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
@@ -850,8 +849,7 @@ s8 BattleScript::run_command(struct BattleThread *thread, s32 *args)
         return cmd_set_var_goods(&thread->thread, args, state->vars);
 
     case CMD_SET_VAR:
-        return cmd_set_var(&thread->thread, args, state->vars, &state->localFlags,
-                           &thread->localFlags);
+        return cmd_set_var(&thread->thread, args, state->vars, &state->localFlags, &thread->localFlags);
     case CMD_PRESS_KEYS:
         return cmd_press_keys(&thread->thread, args);
     case CMD_TURN_DPAD:
@@ -2706,7 +2704,7 @@ u32 BattleScript::cmd_slot_speech_box(struct TextLayer *unused1, void *unused2, 
 
     cols = (args[2] >> 8) & 0xFF;
     if (cols == 0)
-        cols = (lang_text_size(bgText, (u8 **)args[5]) >> 16) & 0xFF;
+        cols = (bgText->lang_text_size((u8 **)args[5]) >> 16) & 0xFF;
 
     if ((flags & 3) == 2)
     {
@@ -4155,8 +4153,8 @@ u32 BattleScript::cmd_fade_background(void *unused1, s32 *args)
 /* args: mode (0, 1: from and to black, 2, 3: from and to white), frames, bgMask, objMask */
 u32 BattleScript::cmd_battle_fade_palettes(void *unused1, s32 *args)
 {
-    battle_fade_start((args[0] & 1) != 0 ? PALETTE_FADE_OUT : 0, args[0] > 1 ? RGB_WHITE : RGB_BLACK,
-                      args[1], args[2], args[3]);
+    battle_fade_start((args[0] & 1) != 0 ? PALETTE_FADE_OUT : 0, args[0] > 1 ? RGB_WHITE : RGB_BLACK, args[1],
+                      args[2], args[3]);
     return 1;
 }
 

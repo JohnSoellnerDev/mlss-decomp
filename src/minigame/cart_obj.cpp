@@ -39,25 +39,22 @@ CartObj::CartObj(const struct CartSpawn *spawn)
 /* Nothing happens when it already has its sprite or has none at all. */
 void CartObj::create_sprite(u32 unused)
 {
-    struct Sprite *sprite;
-
-    sprite = this->sprite;
     if (sprite != NULL)
         return;
     if (spriteId == CART_SPRITE_NONE)
         return;
 
-    this->sprite = sprite_new(spriteBank, spriteId, 0, -1, -1, -1, -1);
-    this->sprite->depth = depth;
+    sprite = sprite_new(spriteBank, spriteId, 0, -1, -1, -1, -1);
+    sprite->depth = depth;
 
-    this->sprite->prio0 = priority;
-    this->sprite->prio1 = priority;
-    this->sprite->prio2 = priority;
-    this->sprite->prio3 = priority;
+    sprite->prio0 = priority;
+    sprite->prio1 = priority;
+    sprite->prio2 = priority;
+    sprite->prio3 = priority;
 
-    this->sprite->x = pos.x >> 8;
-    this->sprite->y = pos.y >> 8;
-    sprite_set_anim(this->sprite, anim, -1, NULL, (u32)sprite);
+    sprite->x = pos.x >> 8;
+    sprite->y = pos.y >> 8;
+    sprite_set_anim(sprite, anim, -1, NULL, 0);
 }
 
 CartObj::~CartObj()

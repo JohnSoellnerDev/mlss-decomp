@@ -4,7 +4,6 @@
 #include "global.h"
 #include "math/mt19937.h"
 #include "script/script_vars.h"
-#include "script/shared_cmds.h"
 #include "script/text_cmds.h"
 #include "struct/dir.h"
 #include "struct/emote.h"
@@ -192,7 +191,7 @@ u32 ScriptCommands::cmd_text_box(struct TextLayer *text, void *unused, s32 *args
     s32 left;
 
     if (width == 0)
-        width = (lang_text_size(text, (u8 **)args[5]) >> 16) & 0xFF;
+        width = (text->lang_text_size((u8 **)args[5]) >> 16) & 0xFF;
     left = 112 - (width + 2) * 4;
     if (left < 0)
         left = 10;
@@ -708,7 +707,7 @@ u32 ScriptCommands::cmd_wait(struct ScriptThread *thread, s32 *count)
 
 /* The same with its own height and the flags as text_box_open takes them.
  * args: slot, x, y, size (width << 8 | height, or its index in gTextBoxHeights), a6, style, sound, langTable */
-u32 cmd_text_box_raw(void *ctx, struct TextLayer *text, void *unused, s32 *args)
+u32 ScriptCommands::cmd_text_box_raw(struct TextLayer *text, void *unused, s32 *args)
 {
     text_box_open(text, args[0], args[1], args[2], args[3] >> 8, args[3], args[4], args[5], args[6],
                   ((u8 **)args[7]));
@@ -949,7 +948,7 @@ u32 ScriptCommands::cmd_hide_emote(struct Emotes *table, void *unused, s32 *id)
     return 1;
 }
 
-u32 cmd_none_2(void)
+u32 ScriptCommands::cmd_none_2()
 {
     return 1;
 }
@@ -972,7 +971,7 @@ u32 ScriptCommands::cmd_wait_emote(struct Emotes *table, struct ScriptThread *th
     return 1;
 }
 
-u32 cmd_none(void)
+u32 ScriptCommands::cmd_none()
 {
     return 1;
 }
@@ -1056,8 +1055,8 @@ u32 ScriptCommands::cmd_set_var_bro_stat(struct ScriptThread *thread, s32 *args,
 }
 
 /* args: var, op, value, operand */
-u32 ScriptCommands::cmd_set_var(struct ScriptThread *thread, s32 *args, s32 *vars,
-                                u32 *localFlags, u32 *threadFlags)
+u32 ScriptCommands::cmd_set_var(struct ScriptThread *thread, s32 *args, s32 *vars, u32 *localFlags,
+                                u32 *threadFlags)
 {
     switch (args[1])
     {

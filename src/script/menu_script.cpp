@@ -9,7 +9,6 @@
 #include "script/menu_script.h"
 #include "script/script_commands.h"
 #include "script/script_vars.h"
-#include "script/shared_cmds.h"
 #include "script/text_cmds.h"
 #include "struct/emote.h"
 #include "struct/field_obj.h"
@@ -192,7 +191,7 @@ void MenuScript::speech_box_at(s32 x, s32 y, u32 text)
         }
     }
 
-    cols = (lang_text_size(this->text, (u8 **)text) >> 16) & 0xFF;
+    cols = (this->text->lang_text_size((u8 **)text) >> 16) & 0xFF;
 
     if (x < 0)
     {
@@ -1080,7 +1079,7 @@ u32 MenuScript::cmd_speech_box(struct TextLayer *unused1, void *unused2, s32 *ar
 
     cols = (args[2] >> 8) & 0xFF;
     if (cols == 0)
-        cols = (lang_text_size(text, (u8 **)args[5]) >> 16) & 0xFF;
+        cols = (text->lang_text_size((u8 **)args[5]) >> 16) & 0xFF;
 
     if ((flags & 3) == 2)
     {
