@@ -17,13 +17,6 @@ extern u32 gTextRoutines[];
 
 typedef void (*GlyphRoutine)(u32 *dst, u32 height, u32 color, u32 shift, u32 nextRow, u32 *bitmap, u32 mask);
 
-static u32 glyph_width(const u32 *font)
-{
-    u8 size = *font;
-
-    return (size >> 4) << 2;
-}
-
 static u32 text_measure_line(struct TextPrinter printer);
 static u32 text_set_font(struct TextPrinter *printer, u32 font);
 
@@ -181,7 +174,7 @@ u16 text_print_char(struct TextPrinter *printer)
         }
 
         glyph = c;
-        width = glyph_width(glyphs);
+        width = ((u8)*glyphs >> 4) * 4;
         advance = (glyphs[(glyph >> 3) + 1] >> ((glyph & 7) << 2)) & 0xF;
         advance = advance + 1;
 

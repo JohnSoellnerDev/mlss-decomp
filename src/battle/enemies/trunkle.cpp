@@ -148,14 +148,6 @@ enum InhaledItem
     INHALED_SHARPEA
 };
 
-/* Whether the hero is out of the battle */
-static s32 hero_is_down(struct Actor *hero)
-{
-    if (hero->part->hp != 0)
-        return false;
-    return true;
-}
-
 static void trunkle_shoot_fire(struct Actor *obj);
 static void trunkle_shot_1_approach(struct Actor *obj);
 static void trunkle_shot_1_pass(struct Actor *obj);
@@ -816,6 +808,7 @@ static void trunkle_punch_run_home(struct Actor *obj)
 static void trunkle_punch_next(struct Actor *obj)
 {
     struct Actor *target;
+    s32 down;
 
     if (--obj->timer <= 0)
     {
@@ -829,7 +822,12 @@ static void trunkle_punch_next(struct Actor *obj)
             {
                 obj->work[BLOWS_HERO] = (obj->work[BLOWS_HERO] + 1) & 1;
                 target = &gWorld->slots[SLOT_MARIO + obj->work[BLOWS_HERO]]->body;
-            } while (hero_is_down(target));
+
+                if (target->part->hp != 0)
+                    down = false;
+                else
+                    down = true;
+            } while (down);
 
             sprite_set_action(obj, LITTLE_TRUNKLE_CREEPS, SAME_SPRITE, 0);
 

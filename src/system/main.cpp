@@ -36,12 +36,6 @@ extern u8 irq_handler[];
 #define WAITCNT_ROM_FAST (WAITCNT_PREFETCH | WAITCNT_ROM_3_1)
 #define DMA_QUEUE_SIZE   (DMA_QUEUE_ENTRIES * sizeof(struct DmaQueueEntry))
 
-static void dma_request_set(struct DmaQueueEntry *entry, u32 src, u32 dst)
-{
-    entry->src = src;
-    entry->dst = dst;
-}
-
 /* Moves the next request behind the free entry e, number i of the queue, into it. Returns the number of the
    entry the request came from, or dmaCount if there is none. */
 static s32 dma_queue_fill_gap(struct DmaQueueEntry *e, s32 i)
@@ -528,7 +522,9 @@ u32 dma_cancel_request(u32 dst)
                 queue[i] = queue[j];
             }
 
-            dma_request_set(&gSys.dmaQueue[i], 0, 0);
+            queue = gSys.dmaQueue;
+            queue[i].src = 0;
+            queue[i].dst = 0;
             gSys.dmaCount--;
             REG_IME = 1;
             return 1;
