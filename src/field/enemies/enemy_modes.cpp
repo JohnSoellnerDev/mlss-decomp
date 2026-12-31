@@ -1557,7 +1557,7 @@ void enemy_load_wander(struct Enemy *enemy, s16 index)
     struct FieldObjWander *wander = &enemy->ai.params.wander;
     s8 *cursor;
     s16 i;
-    u16 *src = (u16 *)enemy->ai.tables[AI_PARAMS] + index;
+    u16 *src = enemy->ai.tables[AI_PARAMS] + index * 2;
     s16 groups = *src++;
 
     if (groups & WANDER_WAIT)
@@ -1574,7 +1574,7 @@ void enemy_load_wander(struct Enemy *enemy, s16 index)
 
     if (groups & WANDER_ANIM_SPEED)
     {
-        cursor = (u8 *)src;
+        cursor = (s8 *)src;
         for (i = 0; i <= 3; i++, cursor++)
             wander->animSpeed[i] = (*cursor & 0x40) ? (*cursor & 0xF) : *cursor << 4;
 
@@ -1593,7 +1593,7 @@ void enemy_load_wander(struct Enemy *enemy, s16 index)
             wander->jumpGravity[i] = *src++;
     }
 
-    cursor = (u8 *)src;
+    cursor = (s8 *)src;
 
     if (groups & WANDER_LENGTH)
     {
@@ -1610,7 +1610,7 @@ void enemy_load_wander(struct Enemy *enemy, s16 index)
     }
 
     if (groups & WANDER_SPIKED)
-        enemy->spiked = (u16)groups >> 12;
+        enemy->spiked = (groups >> 12) & 0xF;
 }
 
 /* The same for PackedWanderParams, whose speeds are one byte each. */
@@ -1619,7 +1619,7 @@ void enemy_load_packed_wander(struct Enemy *enemy, s16 index)
     struct FieldObjWander *wander = &enemy->ai.params.wander;
     s8 *cursor;
     s16 i;
-    u16 *src = (u16 *)enemy->ai.tables[AI_PARAMS] + index;
+    u16 *src = enemy->ai.tables[AI_PARAMS] + index * 2;
     s16 groups = *src++;
 
     if (groups & WANDER_WAIT)
@@ -1657,7 +1657,7 @@ void enemy_load_packed_wander(struct Enemy *enemy, s16 index)
     }
 
     if (groups & WANDER_SPIKED)
-        enemy->spiked = (u16)groups >> 12;
+        enemy->spiked = (groups >> 12) & 0xF;
 }
 
 /* Loads the enemy's home from its sensor. The first word says whether it is in tiles (bit 0) and relative to
@@ -1665,7 +1665,7 @@ void enemy_load_packed_wander(struct Enemy *enemy, s16 index)
 static void enemy_load_area(struct FieldObj *enemy, s16 index)
 {
     struct FieldObjWander *wander = &enemy->ai.params.wander;
-    s16 *record = (s16 *)enemy->ai.tables[AI_SENSOR] + index;
+    s16 *record = enemy->ai.tables[AI_SENSOR] + index * 2;
     s16 *edge = record + 1;
     u8 *flags = (u8 *)record;
     s32 left;
@@ -1697,7 +1697,7 @@ static void enemy_load_area(struct FieldObj *enemy, s16 index)
 static void enemy_load_path(struct FieldObj *enemy, s16 index)
 {
     struct FieldObjPath *path = &enemy->ai.params.path;
-    u8 *params = (u8 *)((s16 *)enemy->ai.tables[AI_SENSOR] + index);
+    u8 *params = enemy->ai.tables[AI_SENSOR] + index * 2;
     u16 *point = (u16 *)&params[2];
     s16 *x;
     s16 *y;
@@ -1944,7 +1944,7 @@ static void enemy_pick_speed(struct FieldObj *enemy)
 /* Loads only the four wait times. */
 void enemy_load_waits(struct FieldObj *enemy, s16 index)
 {
-    u16 *wait = (u16 *)enemy->ai.tables[AI_PARAMS] + index;
+    u16 *wait = enemy->ai.tables[AI_PARAMS] + index * 2;
     s16 i;
 
     for (i = 0; i < 4; i++, wait++)
@@ -1956,7 +1956,7 @@ void enemy_load_waits(struct FieldObj *enemy, s16 index)
 void enemy_load_area_tiles(struct FieldObj *enemy, s16 index)
 {
     struct FieldObjWander *wander = &enemy->ai.params.wander;
-    s16 *edge = (s16 *)enemy->ai.tables[AI_SENSOR] + index;
+    s16 *edge = enemy->ai.tables[AI_SENSOR] + index * 2;
 
     wander->areaLeft = edge[0] * 16 + 8;
     edge++;
@@ -1989,7 +1989,7 @@ void enemy_load_timer(struct FieldObj *enemy, s16 index)
 /* Loads the start and the speed of the bobbing. */
 void enemy_load_bob(struct FieldObj *enemy, s16 index)
 {
-    s16 *bob = (s16 *)enemy->ai.tables[AI_PARAMS] + index;
+    s16 *bob = enemy->ai.tables[AI_PARAMS] + index * 2;
 
     enemy->arcPos = bob[0];
     enemy->arcStep = bob[1];
