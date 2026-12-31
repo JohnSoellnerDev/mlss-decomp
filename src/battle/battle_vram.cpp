@@ -137,8 +137,7 @@ void battle_update_vram(u8 startLine)
             switch (upload->mode)
             {
             case UPLOAD_CPU:
-                MEM_COPY(upload->job.dst + upload->srcOffset, upload->dst,
-                         upload->tiles * TILE_SIZE_4BPP);
+                MEM_COPY(upload->job.dst + upload->srcOffset, upload->dst, upload->tiles * TILE_SIZE_4BPP);
                 break;
             case UPLOAD_DMA: /* at the next VBlank */
                 dma_copy_or_queue(upload->job.dst + upload->srcOffset, upload->dst,
@@ -164,55 +163,6 @@ void battle_update_vram(u8 startLine)
             gWorld->unpackBusy = 1;
             break;
         }
-    }
-}
-
-/* Loads the tile map of a sprite, unless it is in one of the banks that have none. */
-static void load_listed_tile_map(u32 id)
-{
-    u32 bank = id & RES_BANK_MASK;
-
-    if (bank != 0x2000 && bank != 0xB000 && bank != 0x4000 && bank != 0x7000)
-        sprite_load_tile_map(0, id, -1, 1);
-}
-
-/* Loads the tile maps of a list: effects up to PRELOAD_GROUPS_END, then sprites up to 0. */
-void load_listed_tile_maps(u16 *list)
-{
-    s32 count;
-    const u16 *group;
-    u16 code;
-
-    if (list == NULL)
-        return;
-
-    code = *list++;
-    if (code == 0)
-        return;
-
-    while (code != PRELOAD_GROUPS_END)
-    {
-        group = fx_script_sprites(&count, code);
-        while (count--)
-        {
-            u16 id = group[count];
-
-            if (id != 0)
-                load_listed_tile_map(id);
-        }
-
-        code = *list++;
-        if (code == 0)
-            return;
-    }
-
-    for (;;)
-    {
-        u16 id = *list++;
-
-        if (id == 0)
-            return;
-        load_listed_tile_map(id);
     }
 }
 
@@ -259,6 +209,43 @@ void load_sprite_tile_map(u32 code)
         if ((code & RES_BANK_MASK) != 0x2000 && (code & RES_BANK_MASK) != 0xB000 &&
             (code & RES_BANK_MASK) != 0x4000 && (code & RES_BANK_MASK) != 0x7000)
             sprite_load_tile_map(0, code, -1, 1);
+    }
+}
+
+/* Loads the tile maps of a list: effects up to PRELOAD_GROUPS_END, then sprites up to 0. */
+void load_listed_tile_maps(u16 *list)
+{
+    s32 count;
+    const u16 *group;
+    u16 code;
+
+    if (list == NULL)
+        return;
+
+    code = *list++;
+    if (code == 0)
+        return;
+
+    while (code != PRELOAD_GROUPS_END)
+    {
+        group = fx_script_sprites(&count, code);
+        while (count--)
+        {
+            load_sprite_tile_map(group[count]);
+        }
+
+        code = *list++;
+        if (code == 0)
+            return;
+    }
+
+    for (;;)
+    {
+        u16 id = *list++;
+
+        if (id == 0)
+            return;
+        load_sprite_tile_map(id);
     }
 }
 
