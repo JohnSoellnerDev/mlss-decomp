@@ -466,14 +466,14 @@ static void cheep_cheep_start_return(struct Room *room, struct Enemy *enemy, str
 /* Behaviour 33: a Cheep Cheep. */
 void cheep_cheep_start(struct Room *room, struct Enemy *enemy)
 {
-    u16 timer;
+    u16 bobSpeed;
 
     enemy->startsWithBody = 1;
     enemy_load_wander_raw(enemy);
     enemy->pivotZ = enemy->posZ + enemy->zOffset;
     enemy->arcPos = 0;
-    timer = 16;
-    enemy->arcStep = timer;
+    bobSpeed = 16;
+    enemy->arcStep = bobSpeed;
     enemy->ai.timer = 0;
     enemy->ai.state = cheep_cheep_run;
     enemy->ai.steps.now = cheep_cheep_start_wander;
