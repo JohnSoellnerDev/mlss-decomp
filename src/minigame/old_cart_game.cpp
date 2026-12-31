@@ -1723,7 +1723,7 @@ u32 OldCartDiamond::update(struct TileRing *ground, s16 gravity, struct Vec2 *sc
     case PICKUP_COLLECTED:
         cart_obj_fall(this, gravity);
 
-        if (((s8 *)&speedY)[1] == 0)
+        if (speedYBytes[1] == 0)
         {
             state = PICKUP_IDLE;
             return CART_OBJ_DONE;
@@ -1827,7 +1827,7 @@ u32 OldCartLateDiamond::update(struct TileRing *ground, s16 gravity, struct Vec2
     case PICKUP_COLLECTED:
         cart_obj_fall(this, gravity);
 
-        if (((s8 *)&speedY)[1] == 0)
+        if (speedYBytes[1] == 0)
         {
             state = PICKUP_IDLE;
             return CART_OBJ_DONE;

@@ -139,14 +139,29 @@ public:
 
     struct Vec2 pos;
     struct Vec2 prev;
-    s16 speedX;
-    u8 filler16[2];
-    s16 speedY;
-    u8 filler1A[2];
-    s16 accelX; /* some classes keep an angle here */
-    u8 filler1E[2];
-    u16 accelY; /* on top of the game's gravity */
-    u8 filler22[2];
+
+    /* Each with its bytes: [0] the fraction, [1] the whole pixels. */
+    union
+    {
+        s16 speedX;
+        s8 speedXBytes[2];
+    };
+    union
+    {
+        s16 speedY;
+        s8 speedYBytes[2];
+    };
+    union
+    {
+        s16 accelX; /* some classes keep an angle here */
+        s8 accelXBytes[2];
+    };
+    union
+    {
+        u16 accelY; /* on top of the game's gravity */
+        s8 accelYBytes[2];
+    };
+
     u8 state;
 
     /* copied from the CartSpawn record */
