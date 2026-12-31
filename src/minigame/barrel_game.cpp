@@ -9,7 +9,6 @@
 #include "math/vec3_lerp.h"
 #include "minigame/barrel_board.h"
 #include "minigame/barrel_game.h"
-#include "minigame/bg_map.h"
 #include "minigame/common.h"
 #include "minigame/dialog_window.h"
 #include "minigame/minigame_start.h"
@@ -33,7 +32,7 @@ static void draw_hud_digit(s32 digit, s32 x, s32 y)
     u16 *dst;
 
     src += 20 * 32 + 16;
-    dst = (u16 *)(y * 64 + (x * 2 + (u32)HUD_MAP));
+    dst = HUD_MAP + y * 32 + x;
     dst[0] = src[0];
     dst[32] = src[32];
 }
@@ -66,7 +65,7 @@ static void grid_draw_cells(s32 mx, s32 my, s32 w, s32 h, s32 tile)
     {
         for (j = 0; j < w; j++)
         {
-            u16 *p = (u16 *)((my + i * 2) * 64 + ((mx + j * 2) * 2 + (u32)CELL_MAP));
+            u16 *p = CELL_MAP + (my + i * 2) * 32 + (mx + j * 2);
 
             p[0] = tl;
             p[1] = tr;
@@ -106,11 +105,28 @@ extern const u8 gBarrelLuigiPracticeScript[];
 extern const u8 gBarrelDeal[];
 extern const u8 gBarrelBinkRestScript[];
 
+/* Copies a label of 4x2 tiles within the BG map; the labels in each language lie where the screen does not
+ * show them. */
+static void copy_label(s32 srcX, s32 srcY, s32 dstX, s32 dstY)
+{
+    u16 *src = HUD_MAP + srcY * 32 + srcX;
+    u16 *dst = HUD_MAP + dstY * 32 + dstX;
+
+    dst[0] = src[0];
+    dst[1] = src[1];
+    dst[2] = src[2];
+    dst[3] = src[3];
+    dst[32] = src[32];
+    dst[33] = src[33];
+    dst[34] = src[34];
+    dst[35] = src[35];
+}
+
 /* Draws the clock's seconds (0-999) with its label on the BG map, and marks it as visible. */
 void BarrelClock::draw()
 {
     visible = 1;
-    copy_map_tiles_4x2(HUD_MAP, 0, gBarrelLabelRows[gSys.lang], 23, 0);
+    copy_label(0, gBarrelLabelRows[gSys.lang], 23, 0);
 
     /* Draws a number of up to three digits. */
     s32 value = seconds;
@@ -136,8 +152,8 @@ void BarrelClock::draw()
 void BarrelClock::hide()
 {
     visible = 0;
-    copy_map_tiles_4x2(HUD_MAP, 6, 0, 23, 0);
-    copy_map_tiles_4x2(HUD_MAP, 6, 0, 25, 2);
+    copy_label(6, 0, 23, 0);
+    copy_label(6, 0, 25, 2);
 }
 
 /* Makes the board: empty and locked, with Bink at its right. */
@@ -1028,14 +1044,14 @@ void BarrelBoard::show_scores()
     case LANG_GERMAN:
     case LANG_ITALIAN:
     case LANG_SPANISH:
-        copy_map_tiles_4x2(HUD_MAP, 12, gBarrelLabelRows[gSys.lang], 0, 3);
-        copy_map_tiles_4x2(HUD_MAP, 8, gBarrelLabelRows[gSys.lang], 0, 13);
+        copy_label(12, gBarrelLabelRows[gSys.lang], 0, 3);
+        copy_label(8, gBarrelLabelRows[gSys.lang], 0, 13);
         break;
 
     default:
-        copy_map_tiles_4x2(HUD_MAP, 12, gBarrelLabelRows[gSys.lang], 0, 3);
-        copy_map_tiles_4x2(HUD_MAP, 8, gBarrelLabelRows[gSys.lang], 0, 11);
-        copy_map_tiles_4x2(HUD_MAP, 12, gBarrelLabelRows[gSys.lang], 0, 13);
+        copy_label(12, gBarrelLabelRows[gSys.lang], 0, 3);
+        copy_label(8, gBarrelLabelRows[gSys.lang], 0, 11);
+        copy_label(12, gBarrelLabelRows[gSys.lang], 0, 13);
         break;
     }
 
@@ -1046,11 +1062,11 @@ void BarrelBoard::show_scores()
 void BarrelBoard::hide_scores()
 {
     flags &= ~BARREL_BOARD_SCORE_SHOWN;
-    copy_map_tiles_4x2(HUD_MAP, 6, 0, 0, 3);
-    copy_map_tiles_4x2(HUD_MAP, 6, 0, 0, 11);
-    copy_map_tiles_4x2(HUD_MAP, 6, 0, 0, 13);
-    copy_map_tiles_4x2(HUD_MAP, 6, 0, 2, 5);
-    copy_map_tiles_4x2(HUD_MAP, 6, 0, 2, 15);
+    copy_label(6, 0, 0, 3);
+    copy_label(6, 0, 0, 11);
+    copy_label(6, 0, 0, 13);
+    copy_label(6, 0, 2, 5);
+    copy_label(6, 0, 2, 15);
 }
 
 /* Starts a new score. */
@@ -1081,10 +1097,11 @@ void BarrelBoard::stop_sound()
     }
 }
 
-static void copy_map_tiles_2x2(u16 *map, s32 srcX, s32 srcY, s32 dstX, s32 dstY)
+/* The same for a gate of 2x2 tiles on the board. */
+static void copy_gate(s32 srcX, s32 srcY, s32 dstX, s32 dstY)
 {
-    u16 *src = (u16 *)(srcY * 64 + (srcX * 2 + (u32)map));
-    u16 *dst = (u16 *)(dstY * 64 + (dstX * 2 + (u32)map));
+    u16 *src = BOARD_MAP + srcY * 32 + srcX;
+    u16 *dst = BOARD_MAP + dstY * 32 + dstX;
 
     dst[0] = src[0];
     dst[1] = src[1];
@@ -1099,7 +1116,7 @@ void BarrelMario::step(struct BarrelBoard *board)
     keep_frame();
     run_script();
     if (script_gate_is_closed(BARREL_GATE_MARIO))
-        copy_map_tiles_2x2(BOARD_MAP, 30, 2, line * 2 + 8, 4);
+        copy_gate(30, 2, line * 2 + 8, 4);
     if (is_done() && !(board->flags & BARREL_BOARD_LOCKED))
     {
         if ((gSys.keys[0].held & A_BUTTON) && !(flags & BARREL_BRO_NO_SLIDE))
@@ -1111,13 +1128,13 @@ void BarrelMario::step(struct BarrelBoard *board)
                 if (gSys.keys[0].pressed & DPAD_UP)
                 {
                     board->slide_up(line);
-                    copy_map_tiles_2x2(BOARD_MAP, 30, 4, line * 2 + 8, 4);
+                    copy_gate(30, 4, line * 2 + 8, 4);
                     start_script(gBarrelMarioPushUpScript);
                 }
                 else if (gSys.keys[0].pressed & DPAD_DOWN)
                 {
                     board->slide_down(line);
-                    copy_map_tiles_2x2(BOARD_MAP, 30, 6, line * 2 + 8, 4);
+                    copy_gate(30, 6, line * 2 + 8, 4);
                     start_script(gBarrelMarioPushDownScript);
                 }
             }
@@ -1197,7 +1214,7 @@ void BarrelLuigi::step(struct BarrelBoard *board)
     keep_frame();
     run_script();
     if (script_gate_is_closed(BARREL_GATE_LUIGI))
-        copy_map_tiles_2x2(BOARD_MAP, 2, 20, 6, line * 2 + 6);
+        copy_gate(2, 20, 6, line * 2 + 6);
     if (is_done() && !(board->flags & BARREL_BOARD_LOCKED))
     {
         if ((gSys.keys[0].held & A_BUTTON) && !(flags & BARREL_BRO_NO_SLIDE))
@@ -1209,13 +1226,13 @@ void BarrelLuigi::step(struct BarrelBoard *board)
                 if (gSys.keys[0].pressed & DPAD_LEFT)
                 {
                     board->slide_left(line);
-                    copy_map_tiles_2x2(BOARD_MAP, 4, 20, 6, line * 2 + 6);
+                    copy_gate(4, 20, 6, line * 2 + 6);
                     start_script(gBarrelLuigiPushLeftScript);
                 }
                 else if (gSys.keys[0].pressed & DPAD_RIGHT)
                 {
                     board->slide_right(line);
-                    copy_map_tiles_2x2(BOARD_MAP, 6, 20, 6, line * 2 + 6);
+                    copy_gate(6, 20, 6, line * 2 + 6);
                     start_script(gBarrelLuigiPushRightScript);
                 }
             }

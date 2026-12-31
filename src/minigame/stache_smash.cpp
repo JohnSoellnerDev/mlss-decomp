@@ -6,7 +6,6 @@
 #include "gfx/sprite_alloc.h"
 #include "gfx/sprite_draw.h"
 #include "math/vec3_lerp.h"
-#include "minigame/bg_map.h"
 #include "minigame/common.h"
 #include "minigame/dialog_window.h"
 #include "minigame/minigame_start.h"
@@ -1010,6 +1009,22 @@ StacheStar::StacheStar(u32 kind) : MiniObj(STACHE_OBJ_STAR)
 
 StacheStar::~StacheStar() {}
 
+/* Copies a label of 4x2 tiles within the BG map. */
+static void copy_label(s32 srcX, s32 srcY, s32 dstX, s32 dstY)
+{
+    u16 *src = STACHE_MAP + srcY * 32 + srcX;
+    u16 *dst = STACHE_MAP + dstY * 32 + dstX;
+
+    dst[0] = src[0];
+    dst[1] = src[1];
+    dst[2] = src[2];
+    dst[3] = src[3];
+    dst[32] = src[32];
+    dst[33] = src[33];
+    dst[34] = src[34];
+    dst[35] = src[35];
+}
+
 /* Makes the game: its screen, the bar, the mouths, the scores, the clock and the host. */
 StacheGame::StacheGame(u8 prio, const char *tag) : Task(prio, tag)
 {
@@ -1050,9 +1065,9 @@ StacheGame::StacheGame(u8 prio, const char *tag) : Task(prio, tag)
     else
         vram_load_packed(gStachePalettes, BG_PALETTE(0));
 
-    copy_map_tiles_4x2(STACHE_MAP, gStacheLabelPlaces[gSys.lang][0], gStacheLabelPlaces[gSys.lang][1], 13, 3);
-    copy_map_tiles_4x2(STACHE_MAP, gStacheLabelPlaces[gSys.lang][2], gStacheLabelPlaces[gSys.lang][3], 18, 0);
-    copy_map_tiles_4x2(STACHE_MAP, gStacheLabelPlaces[gSys.lang][4], gStacheLabelPlaces[gSys.lang][5], 8, 0);
+    copy_label(gStacheLabelPlaces[gSys.lang][0], gStacheLabelPlaces[gSys.lang][1], 13, 3);
+    copy_label(gStacheLabelPlaces[gSys.lang][2], gStacheLabelPlaces[gSys.lang][3], 18, 0);
+    copy_label(gStacheLabelPlaces[gSys.lang][4], gStacheLabelPlaces[gSys.lang][5], 8, 0);
 
     sprite_load_tiles(4, SPRITE_STACHE_GAME, -1, 1);
     sprite_load_tile_map(4, SPRITE_STACHE_GAME, -1, 1);
