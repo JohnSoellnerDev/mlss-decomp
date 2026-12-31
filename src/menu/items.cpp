@@ -30,7 +30,7 @@ extern const struct DropRoll gDropRollTable[];
 /* Rolls which of its two drops a block gives, and gives it. Two kinds have one for Mario and one for Luigi,
  * the others choose by chance. Returns what comes out of the block: its kind (pants and key items look like
  * a Mushroom and Nuts, an item as ItemEntry.shopIcon says), DROP_GIVEN and the count. */
-u32 drop_roll(u16 index, u8 blockKind, u8 bro)
+u16 drop_roll(u16 index, u8 blockKind, u8 bro)
 {
     u8 drop;
     u8 amount;

@@ -3635,8 +3635,7 @@ void Room::bros_check_buttons()
         }
         else if (front->posZ == blockTop)
         {
-            if (tile->blockShape >= TILE_RISES_RIGHT &&
-                tile->blockShape <= TILE_RISES_BACK)
+            if (tile->blockShape >= TILE_RISES_RIGHT && tile->blockShape <= TILE_RISES_BACK)
             {
                 back->button->blockReasons |= BLOCK_HAMMER_COMBO | BLOCK_HAND_COMBO;
             }
@@ -5220,8 +5219,7 @@ void Room::bro_dig_out(struct Bro *bro)
         spot = &beanSpots[spotIndex];
         spot->dug = 1;
         tableHigh = spot->def->drops[1] << 8;
-        drop = ((u16 (*)(u32 index, u32 blockKind, u32 bro))drop_roll)(spot->def->drops[0] | tableHigh,
-                                                                       spot->def->kind, bro->index);
+        drop = drop_roll(spot->def->drops[0] | tableHigh, spot->def->kind, bro->index);
         item = drop & 0xF;
         given = (drop >> 4) & 1;
         count = (drop >> 5) & 0x7F;
