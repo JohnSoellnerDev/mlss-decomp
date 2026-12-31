@@ -1077,12 +1077,12 @@ static void fx_particles_step(struct EffectTask *task)
         if (gWorld->palette15Users != 0 && --gWorld->palette15Users == 0)
         {
             /* Gives OBJ palette 15 its own colours back. */
-            u8 *pal;
+            u16 *pal;
 
             if (gSys.gbPlayer == 1 && gSpritePalettes[7] != NULL)
-                pal = (u8 *)gSpritePalettesBright[7][1];
+                pal = gSpritePalettesBright[7][1];
             else
-                pal = (u8 *)gSpritePalettes[7][1];
+                pal = gSpritePalettes[7][1];
 
             MEM_COPY(pal, OBJ_PALETTE(15), PALETTE_SIZE);
             gSys.objPalDirty |= 1 << 15;
@@ -1203,12 +1203,12 @@ static void fx_particles_step(struct EffectTask *task)
     if (--gWorld->palette15Users == 0)
     {
         /* Gives OBJ palette 15 its own colours back. */
-        u8 *pal;
+        u16 *pal;
 
         if (gSys.gbPlayer == 1 && gSpritePalettes[7] != NULL)
-            pal = (u8 *)gSpritePalettesBright[7][1];
+            pal = gSpritePalettesBright[7][1];
         else
-            pal = (u8 *)gSpritePalettes[7][1];
+            pal = gSpritePalettes[7][1];
 
         MEM_COPY(pal, OBJ_PALETTE(15), PALETTE_SIZE);
         gSys.objPalDirty |= 1 << 15;
