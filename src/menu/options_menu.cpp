@@ -44,7 +44,7 @@ extern const u8 gOptionsMenuTilemap[];
 extern const u8 gOptionsObjPalette[];
 extern const u8 gOptionsObjPaletteGbPlayer[];
 extern const u16 gOptionsSaveErrorSizes[];
-extern const u8 gOptionsSaveErrorTextPos[];
+extern const u16 gOptionsSaveErrorTextPos[]; /* x and y for each language */
 extern const u8 gOptionsLanguageX[];
 extern const u16 gOptionsOnOffTiles[];
 extern const u16 gOptionsTitleTiles[];
@@ -811,6 +811,23 @@ static void print_text(struct OptionsMenu *menu)
     } while (text_print_char(menu->printer) != 0);
 }
 
+/* Shows the tiles of a page in the middle of the screen */
+static void fill_page_map(u16 *map, s16 width)
+{
+    u16 tile = 0xE001;
+    s32 row;
+    s32 col;
+
+    for (row = 0; row < 16; row++)
+    {
+        map += (30 - width) / 2;
+        for (col = 0; col < width; col++)
+            *map++ = tile++;
+
+        map += (30 - width) / 2 + 2;
+    }
+}
+
 /* Draws the menu's four items in the current language; queue: copies them to VRAM in the next VBlank instead
  * of at once. The rumble's item is grey unless the game runs on a Game Boy Player. */
 void OptionsMenu::draw_items(u32 queue)
@@ -846,13 +863,12 @@ void OptionsMenu::draw_pages(s32 stage)
     u32 lang;
     u8 *headingText;
     u8 *bodyText;
-    u16 width;
+    s16 width;
     s16 height;
     u16 headingY;
     u16 bodyY;
     u16 topY;
     u32 margin;
-    u8 isHeading;
     u16 *map;
 
     if (stage <= 1)
@@ -874,35 +890,22 @@ void OptionsMenu::draw_pages(s32 stage)
         headingY = gOptionPageTextY[lang * 6 + page * 2];
         bodyY = gOptionPageTextY[lang * 6 + page * 2 + 1];
         topY = SCREEN_HEIGHT / 2 - height * 4;
-        margin = ((u8)width & 1) ? 4 : 0;
+        margin = !(width & 1) ? 0 : 4;
 
-        isHeading = !(line & 1);
-        if (isHeading)
+        if (!(line & 1))
         {
-            text_printer_setup(printer, pageTiles + page * OPTION_PAGE_TILES, (s16)width, margin, 0, 0, 1, 2,
-                               5, 0);
+            text_printer_setup(printer, pageTiles + page * OPTION_PAGE_TILES, width, margin, 0, 0, 1, 2, 5,
+                               0);
             text_set_string(printer, 0, headingY + topY, headingText + 2);
 
             print_text(this);
             map = pageMaps + page * OPTION_PAGE_MAP;
-
-            u16 tile = 0xE001;
-            s32 row;
-            s32 col;
-
-            for (row = 0; row < 16; row++)
-            {
-                map += (30 - (s16)width) / 2;
-                for (col = 0; col < (s16)width; col++)
-                    *map++ = tile++;
-
-                map += (30 - (s16)width) / 2 + 2;
-            }
+            fill_page_map(map, width);
         }
         else
         {
-            text_printer_setup(printer, pageTiles + page * OPTION_PAGE_TILES, (s16)width, margin, 0, 0, 1, 2,
-                               5, 0);
+            text_printer_setup(printer, pageTiles + page * OPTION_PAGE_TILES, width, margin, 0, 0, 1, 2, 5,
+                               0);
             text_set_string(printer, 0, topY + bodyY, bodyText + 2);
 
             print_text(this);
@@ -914,42 +917,26 @@ void OptionsMenu::draw_pages(s32 stage)
 void OptionsMenu::draw_save_error()
 {
     u32 lang;
-    u16 yOffset;
     s16 boxWidth;
-    const u8 *x;
+    s16 boxHeight;
+    u16 x;
     u16 y;
     u8 *text;
-    u16 *map;
 
     gMemFill(0, pageTiles, OPTION_PAGE_TILES);
     gMemFill(0, pageMaps, OPTION_PAGE_MAP * 2);
     lang = this->lang;
     boxWidth = gOptionsSaveErrorSizes[lang * 2];
-
-    /* gOptionsSaveErrorTextPos: a pair of u16, x and y, for each language */
-    yOffset = (lang * 2 + 1) * 2;
-    x = &gOptionsSaveErrorTextPos[lang * 4];
-    y = *(u16 *)(gOptionsSaveErrorTextPos + yOffset);
+    boxHeight = gOptionsSaveErrorSizes[lang * 2 + 1]; /* not used */
+    x = gOptionsSaveErrorTextPos[lang * 2];
+    y = gOptionsSaveErrorTextPos[lang * 2 + 1];
     text = gTextOptionsSaveError[lang];
 
-    text_printer_setup(printer, pageTiles, boxWidth, *x, 0, 0, 1, 2, 5, 3);
+    text_printer_setup(printer, pageTiles, boxWidth, x, 0, 0, 1, 2, 5, 3);
     text_set_string(printer, 0, y + 1, text + 2);
 
     print_text(this);
-    map = pageMaps;
-
-    u16 tile = 0xE001;
-    s32 row;
-    s32 col;
-
-    for (row = 0; row < 16; row++)
-    {
-        map += (30 - boxWidth) / 2;
-        for (col = 0; col < boxWidth; col++)
-            *map++ = tile++;
-
-        map += (30 - boxWidth) / 2 + 2;
-    }
+    fill_page_map(pageMaps, boxWidth);
 }
 
 void OptionsMenu::open_save_error()
