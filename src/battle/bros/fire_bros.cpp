@@ -135,7 +135,7 @@ static void fire_bros_line_up(struct Actor *self)
 
     if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
     {
-        path_set_end_on_screen(luigi, 12, 100, 0);
+        luigi->set_end_on_screen(12, 100, 0);
         path_set_speed(luigi, 0x200);
     }
 
@@ -156,7 +156,7 @@ static void fire_bros_line_up(struct Actor *self)
 
     if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
     {
-        path_set_end_on_screen(mario, 80, 100, 0);
+        mario->set_end_on_screen(80, 100, 0);
         path_set_speed(mario, 0x200);
     }
 
@@ -465,7 +465,7 @@ static void fire_bros_unloaded_burn(struct Actor *self)
         {
             s32 offsetY = luigi->sprite->y;
 
-            path_set_end_on_screen(luigi, -16, offsetY, 0);
+            luigi->set_end_on_screen(-16, offsetY, 0);
             path_set_speed(luigi, 0x380);
         }
 
@@ -813,7 +813,7 @@ static void fire_bros_missed_burn(struct Actor *self)
 
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
-            path_set_end_on_screen(luigi, -16, luigi->pos.y / ONE_PIXEL, 0);
+            luigi->set_end_on_screen(-16, luigi->pos.y / ONE_PIXEL, 0);
             path_set_speed(luigi, 0x380);
         }
 
@@ -1001,7 +1001,7 @@ static void fire_bros_ball_launch(struct Actor *self)
                          target->baseY / ONE_PIXEL + target->ofsY,
                          target->baseZ / ONE_PIXEL + target->ofsZ - 10, -1);
 
-            path_set_height_over(self, target, 32);
+            self->jump_over(target, 32);
             path_set_jump_speed(self, 0x800);
         }
 
@@ -1747,7 +1747,7 @@ static void fire_adv_ball_launch(struct Actor *self)
                          target->baseY / ONE_PIXEL + target->ofsY,
                          target->baseZ / ONE_PIXEL + target->ofsZ - 10, -1);
 
-            path_set_height_over(self, target, 32);
+            self->jump_over(target, 32);
             path_set_jump_speed(self, 0x800);
         }
 
@@ -1919,7 +1919,7 @@ static void fire_adv_jump_on_luigi(struct Actor *self)
         path_set_end(mario, luigi->baseX / ONE_PIXEL + luigi->ofsX, luigi->baseY / ONE_PIXEL + luigi->ofsY,
                      luigi->baseZ / ONE_PIXEL + luigi->ofsZ - 20, -1);
 
-        path_set_height_over(mario, luigi, 2);
+        mario->jump_over(luigi, 2);
         path_set_jump_speed(mario, 0x500);
     }
 
@@ -2229,7 +2229,7 @@ static void fire_adv_weak_ball_bounce(struct Actor *self)
                          ((target->baseY + self->baseY) / ONE_PIXEL + target->ofsY) / 2, 0, -1);
             clearance = (80 - (target->pos.z / ONE_PIXEL + target->ofsZ)) / 2;
 
-            path_set_height_over(self, target, clearance);
+            self->jump_over(target, clearance);
             path_set_jump_speed(self, 0x500);
         }
 

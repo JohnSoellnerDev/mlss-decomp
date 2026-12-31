@@ -13,38 +13,4 @@
 #include "battle/battle_engine.h"
 #include "effect/battle_effects.h"
 
-/* Damage of a counter hit: half a plain attack's, times mult (8.8) when that is above 1.0; at least 1. */
-inline s32 counter_damage(struct Actor *attacker, struct Actor *target, s32 mult)
-{
-    s32 attack = attacker->part->pow;
-    u16 attackScale = attacker->part->powScale;
-    s32 defense = target->part->def;
-    u16 defenseScale = target->part->defScale;
-    s32 damage;
-
-    damage = attack * 0x66;
-    damage = damage * attackScale / 256 - defenseScale * 0x33 * defense / 256;
-    damage /= 2;
-
-    if (mult > 0x100)
-    {
-        damage *= mult;
-        damage /= 256 * 256;
-    }
-    else
-    {
-        damage /= 256;
-    }
-
-    if (damage <= 1)
-        damage = 1;
-    return damage;
-}
-
-/* The end of a walk or jump: x and y count from the corner of the screen */
-inline void path_set_end_on_screen(struct Actor *obj, s32 x, s32 y, s32 z)
-{
-    path_set_end(obj, gWorld->battleMap->camera_x() + x, gWorld->battleMap->camera_y() + y, z, -1);
-}
-
 #endif /* GUARD_BATTLE_ACTOR_INLINE_H */

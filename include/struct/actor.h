@@ -378,6 +378,10 @@ struct Actor
     u8 keepStatus : 1; /* set by the script: the next attack doesn't clear hitStatus */
     u8 fillerCD[0xD0 - 0xCD];
 
+    s32 counter_damage(struct Actor *target, s32 mult);
+    void jump_over(struct Actor *target, s32 rise);
+    void set_end_on_screen(s32 x, s32 y, s32 z);
+
     /* The start speed of a jump that rises to `height` and slows down by `gravity` per frame */
     void start_jump(s32 height, s32 gravity)
     {

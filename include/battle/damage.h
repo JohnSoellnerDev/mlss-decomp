@@ -80,4 +80,32 @@ u32 poison_hurt(struct Actor *actor);
 void hit_apply(struct Actor *attacker, struct Actor *target, s32 amount, s32 row, s32 popupX, s32 popupZ,
                s32 popupKind);
 
+/* Damage of a counter hit: half a plain attack's, times mult (8.8) when that is above 1.0; at least 1. */
+inline s32 Actor::counter_damage(struct Actor *target, s32 mult)
+{
+    s32 attack = part->pow;
+    u16 attackScale = part->powScale;
+    s32 defense = target->part->def;
+    u16 defenseScale = target->part->defScale;
+    s32 damage;
+
+    damage = attack * 0x66;
+    damage = damage * attackScale / 256 - defenseScale * 0x33 * defense / 256;
+    damage /= 2;
+
+    if (mult > 0x100)
+    {
+        damage *= mult;
+        damage /= 256 * 256;
+    }
+    else
+    {
+        damage /= 256;
+    }
+
+    if (damage <= 1)
+        damage = 1;
+    return damage;
+}
+
 #endif /* GUARD_BATTLE_DAMAGE_H */

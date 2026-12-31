@@ -306,7 +306,7 @@ static void item_throw_food_fly(struct Actor *self)
                     s32 aimX = self->baseX / ONE_PIXEL + self->ofsX + 4;
                     s32 aimY = self->baseY / ONE_PIXEL + self->ofsY;
                     path_set_end(food, aimX, aimY, self->baseZ / ONE_PIXEL + self->ofsZ - 8, -1);
-                    path_set_height_over(food, eater, 40);
+                    food->jump_over(eater, 40);
                     path_set_jump_speed(food, 0x480);
                 }
             }
@@ -315,7 +315,7 @@ static void item_throw_food_fly(struct Actor *self)
                 s32 aimX = eater->baseX / ONE_PIXEL + eater->ofsX + 4;
                 s32 aimY = eater->baseY / ONE_PIXEL + eater->ofsY;
                 path_set_end(food, aimX, aimY, eater->baseZ / ONE_PIXEL + eater->ofsZ - 8, -1);
-                path_set_height_over(food, eater, 40);
+                food->jump_over(eater, 40);
                 path_set_jump_speed(food, 0x480);
             }
 
@@ -932,7 +932,7 @@ static void item_throw_drink(struct Actor *self)
                     s32 aimX = self->baseX / ONE_PIXEL + self->ofsX + 4;
                     s32 aimY = self->baseY / ONE_PIXEL + self->ofsY;
                     path_set_end(food, aimX, aimY, self->baseZ / ONE_PIXEL + self->ofsZ - 8, -1);
-                    path_set_height_over(food, eater, 40);
+                    food->jump_over(eater, 40);
                     path_set_jump_speed(food, 0x480);
                 }
             }
@@ -941,7 +941,7 @@ static void item_throw_drink(struct Actor *self)
                 s32 aimX = eater->baseX / ONE_PIXEL + eater->ofsX + 4;
                 s32 aimY = eater->baseY / ONE_PIXEL + eater->ofsY;
                 path_set_end(food, aimX, aimY, eater->baseZ / ONE_PIXEL + eater->ofsZ - 8, -1);
-                path_set_height_over(food, eater, 40);
+                food->jump_over(eater, 40);
                 path_set_jump_speed(food, 0x480);
             }
 

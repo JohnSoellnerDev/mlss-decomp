@@ -393,4 +393,10 @@ struct World
 
 extern struct World *gWorld;
 
+/* The end of a walk or jump: x and y count from the corner of the screen */
+inline void Actor::set_end_on_screen(s32 x, s32 y, s32 z)
+{
+    path_set_end(this, gWorld->battleMap->camera_x() + x, gWorld->battleMap->camera_y() + y, z, -1);
+}
+
 #endif /* GUARD_STRUCT_WORLD_H */

@@ -178,7 +178,7 @@ static s32 thrown_head_hit_by_jump(struct Actor *target, struct Actor *attacker,
 
     if (contact == CONTACT_PARRIED)
     {
-        s32 damage = counter_damage(attacker, target, attacker->part->damageScale);
+        s32 damage = attacker->counter_damage(target, attacker->part->damageScale);
 
         hit_apply(attacker, target, damage, 0, attacker->pos.x / ONE_PIXEL, attacker->pos.z / ONE_PIXEL, 0);
         thrown_head_stop(target);
@@ -194,7 +194,7 @@ static s32 thrown_head_hit_by_hammer(struct Actor *obj, struct Actor *other, s32
 
     if (contact == CONTACT_PARRIED)
     {
-        s32 damage = counter_damage(other, obj, other->part->damageScale);
+        s32 damage = other->counter_damage(obj, other->part->damageScale);
 
         hit_apply(other, obj, damage, 0, other->pos.x / ONE_PIXEL, other->pos.z / ONE_PIXEL, 0);
         thrown_head_stop(obj);

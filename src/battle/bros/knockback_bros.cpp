@@ -900,7 +900,7 @@ static void knockback_bros_bat(struct Actor *self)
                      target->baseY / ONE_PIXEL + target->ofsY + 3,
                      target->baseZ / ONE_PIXEL + target->ofsZ - 21, -1);
 
-        path_set_height_over(mario, target, -5);
+        mario->jump_over(target, -5);
         path_set_jump_speed(mario, 0x600);
     }
 
@@ -1361,7 +1361,7 @@ static void knockback_bros_shoot(struct Actor *self)
                      target->baseY / ONE_PIXEL + target->ofsY + 3,
                      target->baseZ / ONE_PIXEL + target->ofsZ - 21, -1);
 
-        path_set_height_over(mario, target, 12);
+        mario->jump_over(target, 12);
         path_set_jump_speed(mario, 0x600);
     }
 

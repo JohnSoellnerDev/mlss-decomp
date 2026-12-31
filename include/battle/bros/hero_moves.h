@@ -10,6 +10,27 @@
 #include "struct/world.h"
 #include "system/ram_routines.h"
 
+/* The peak of a jump onto the target: `rise` pixels above a target without any height, and the less above it the higher
+ * the target is */
+inline void Actor::jump_over(struct Actor *target, s32 rise)
+{
+    s32 top;
+
+    if (target == &target->part->body)
+    {
+        top = target->ofsZ;
+    }
+    else
+    {
+        actor_load_touch_box(target, 0);
+        top = target->boxMaxZ;
+    }
+
+    top += target->baseZ / ONE_PIXEL;
+    top += DIV(rise * rise, rise + top * top / 64);
+    arcHeight = top;
+}
+
 /* Lets these three bodies with all their children move, and the world's layers play their animations, at `percent` of
  * the normal speed */
 inline void body_speed_set(struct Actor *a, struct Actor *b, struct Actor *partner, s32 percent)
@@ -39,27 +60,6 @@ inline void body_speed_slow(struct Actor *a, struct Actor *b, struct Actor *part
         body_speed_set(a, b, partner, percent);
     else
         body_speed_set(a, b, partner, 100);
-}
-
-/* The peak of a jump onto the target: `rise` pixels above a target without any height, and the less above it the higher
- * the target is */
-inline void path_set_height_over(struct Actor *hero, struct Actor *target, s32 rise)
-{
-    s32 top;
-
-    if (target == &target->part->body)
-    {
-        top = target->ofsZ;
-    }
-    else
-    {
-        actor_load_touch_box(target, 0);
-        top = target->boxMaxZ;
-    }
-
-    top += target->baseZ / ONE_PIXEL;
-    top += DIV(rise * rise, rise + top * top / 64);
-    hero->arcHeight = top;
 }
 
 #endif /* GUARD_BATTLE_BROS_HERO_MOVES_H */

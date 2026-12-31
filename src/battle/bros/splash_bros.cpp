@@ -393,7 +393,7 @@ static void splash_bros_spring(struct Actor *self)
         path_set_end(mario, target->baseX / ONE_PIXEL + target->ofsX,
                      target->baseY / ONE_PIXEL + target->ofsY, target->baseZ / ONE_PIXEL + target->ofsZ, -1);
 
-        path_set_height_over(mario, target, 60);
+        mario->jump_over(target, 60);
         path_set_jump_speed(mario, 0x566);
     }
 
@@ -1607,7 +1607,7 @@ static void splash_adv_land_on_luigi(struct Actor *self)
                      target->baseY / ONE_PIXEL + target->ofsY, target->baseZ / ONE_PIXEL + target->ofsZ - 8,
                      -1);
 
-        path_set_height_over(mario, target, 64);
+        mario->jump_over(target, 64);
         path_set_jump_speed(mario, 0x600);
     }
 
@@ -1803,7 +1803,7 @@ static void splash_adv_launch(struct Actor *self)
                      target->baseY / ONE_PIXEL + target->ofsY, target->baseZ / ONE_PIXEL + target->ofsZ + 60,
                      -1);
 
-        path_set_height_over(mario, target, 64);
+        mario->jump_over(target, 64);
         path_set_jump_speed(mario, 0x600);
     }
 

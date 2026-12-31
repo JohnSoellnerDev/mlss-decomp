@@ -492,7 +492,7 @@ static void bounce_bros_low_jump(struct Actor *self)
                          target->baseY / ONE_PIXEL + target->ofsY, target->baseZ / ONE_PIXEL + target->ofsZ,
                          -1);
 
-            path_set_height_over(luigi, target, 60);
+            luigi->jump_over(target, 60);
             path_set_jump_speed(luigi, 0x600);
         }
 
@@ -789,7 +789,7 @@ static void bounce_bros_high_jump(struct Actor *self)
                          target->baseY / ONE_PIXEL + target->ofsY, target->baseZ / ONE_PIXEL + target->ofsZ,
                          -1);
 
-            path_set_height_over(luigi, target, 100);
+            luigi->jump_over(target, 100);
             path_set_jump_speed(luigi, 0x600);
         }
 
@@ -1662,7 +1662,7 @@ static void bounce_adv_joint_jump(struct Actor *self)
                          target->baseY / ONE_PIXEL + target->ofsY, target->baseZ / ONE_PIXEL + target->ofsZ,
                          -1);
 
-            path_set_height_over(luigi, target, 42);
+            luigi->jump_over(target, 42);
             path_set_jump_speed(luigi, 0x800);
         }
 
@@ -1786,7 +1786,7 @@ static void bounce_adv_split(struct Actor *self)
         path_set_end(luigi, target->baseX / ONE_PIXEL + target->ofsX,
                      target->baseY / ONE_PIXEL + target->ofsY, target->baseZ / ONE_PIXEL + target->ofsZ, -1);
 
-        path_set_height_over(luigi, target, 32);
+        luigi->jump_over(target, 32);
         path_set_jump_speed(luigi, 0x800);
     }
 
@@ -2070,7 +2070,7 @@ static void bounce_adv_mario_aim(struct Actor *self)
         path_set_end(mario, target->baseX / ONE_PIXEL + target->ofsX,
                      target->baseY / ONE_PIXEL + target->ofsY, target->baseZ / ONE_PIXEL + target->ofsZ, -1);
 
-        path_set_height_over(mario, target, 42);
+        mario->jump_over(target, 42);
         path_set_jump_speed(mario, 0x500);
     }
 

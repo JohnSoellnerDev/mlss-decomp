@@ -119,7 +119,7 @@ static void thunder_bros_line_up(struct Actor *self)
 
     if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
     {
-        path_set_end_on_screen(mario, 64, 110, 0);
+        mario->set_end_on_screen(64, 110, 0);
         path_set_speed(mario, 0x200);
     }
 
@@ -138,7 +138,7 @@ static void thunder_bros_line_up(struct Actor *self)
 
     if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
     {
-        path_set_end_on_screen(luigi, 30, 110, 0);
+        luigi->set_end_on_screen(30, 110, 0);
         path_set_speed(luigi, 0x200);
     }
 
@@ -530,7 +530,7 @@ static void thunder_bros_jump_on_mario(struct Actor *self)
             path_set_end(luigi, mario->baseX / ONE_PIXEL + mario->ofsX,
                          mario->baseY / ONE_PIXEL + mario->ofsY, mario->baseZ / ONE_PIXEL + mario->ofsZ - 12,
                          -1);
-            path_set_height_over(luigi, mario, 32);
+            luigi->jump_over(mario, 32);
             path_set_jump_speed(luigi, 0x400);
         }
 
@@ -813,7 +813,7 @@ static void thunder_bros_mario_bounce(struct Actor *self)
                          target->baseY / ONE_PIXEL + target->ofsY, target->baseZ / ONE_PIXEL + target->ofsZ,
                          -1);
 
-            path_set_height_over(luigi, target, 32);
+            luigi->jump_over(target, 32);
             path_set_jump_speed(luigi, 0x500);
         }
 
@@ -994,7 +994,7 @@ static void thunder_bros_high_jump(struct Actor *self)
 
     if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
     {
-        path_set_end_on_screen(luigi, 160, 115, 85);
+        luigi->set_end_on_screen(160, 115, 85);
 
         u16 peak = 92;
 

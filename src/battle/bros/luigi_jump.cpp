@@ -161,7 +161,7 @@ static void luigi_jump_leap(struct Actor *self)
                          target->baseY / ONE_PIXEL + target->ofsY, target->baseZ / ONE_PIXEL + target->ofsZ,
                          -1);
 
-            path_set_height_over(luigi, target, 42);
+            luigi->jump_over(target, 42);
             path_set_jump_speed(luigi, 0x680);
         }
 

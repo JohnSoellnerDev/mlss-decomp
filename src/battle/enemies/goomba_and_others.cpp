@@ -840,7 +840,7 @@ static s32 dry_bones_head_hit_by_jump(struct Actor *obj, struct Actor *other, s3
 
     if (contact == CONTACT_PARRIED)
     {
-        s32 damage = counter_damage(other, obj, other->part->damageScale);
+        s32 damage = other->counter_damage(obj, other->part->damageScale);
 
         hit_apply(other, obj, damage, 0, other->pos.x / ONE_PIXEL, other->pos.z / ONE_PIXEL, 0);
         dry_bones_head_knocked_back(obj);
@@ -856,7 +856,7 @@ static s32 dry_bones_head_hit_by_hammer(struct Actor *obj, struct Actor *other, 
 
     if (contact == CONTACT_PARRIED)
     {
-        s32 damage = counter_damage(other, obj, other->part->damageScale);
+        s32 damage = other->counter_damage(obj, other->part->damageScale);
 
         hit_apply(other, obj, damage, 0, other->pos.x / ONE_PIXEL, other->pos.z / ONE_PIXEL, 0);
         dry_bones_head_knocked_back(obj);

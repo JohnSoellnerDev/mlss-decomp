@@ -191,7 +191,7 @@ static void bat_mario_start(struct Actor *obj)
 
     if (obj->part->hp != 0)
     {
-        path_set_end_on_screen(obj, 224, 92, 60);
+        obj->set_end_on_screen(224, 92, 60);
         path_set_speed(obj, 0x140);
     }
 
@@ -215,7 +215,7 @@ static void bat_mario_dive(struct Actor *obj)
 
         if (obj->part->hp != 0)
         {
-            path_set_end_on_screen(obj, 54, 92, 10);
+            obj->set_end_on_screen(54, 92, 10);
             path_set_speed(obj, 0x2C0);
         }
 
@@ -232,7 +232,7 @@ static void bat_luigi_start(struct Actor *obj)
 
     if (obj->part->hp != 0)
     {
-        path_set_end_on_screen(obj, 210, 124, 60);
+        obj->set_end_on_screen(210, 124, 60);
         path_set_speed(obj, 0x140);
     }
 
@@ -256,7 +256,7 @@ static void bat_luigi_dive(struct Actor *obj)
 
         if (obj->part->hp != 0)
         {
-            path_set_end_on_screen(obj, 40, 124, 10);
+            obj->set_end_on_screen(40, 124, 10);
             path_set_speed(obj, 0x2C0);
         }
 
@@ -273,7 +273,7 @@ static void bat_middle_start(struct Actor *obj)
 
     if (obj->part->hp != 0)
     {
-        path_set_end_on_screen(obj, 217, 108, 60);
+        obj->set_end_on_screen(217, 108, 60);
         path_set_speed(obj, 0xC0);
     }
 
@@ -333,7 +333,7 @@ static void bat_mario_hover(struct Actor *obj)
     {
         if (obj->part->hp != 0)
         {
-            path_set_end_on_screen(obj, 184, 92, 24);
+            obj->set_end_on_screen(184, 92, 24);
             path_set_speed(obj, 0x180);
         }
 
@@ -350,7 +350,7 @@ static void bat_mario_near(struct Actor *obj)
     {
         if (obj->part->hp != 0)
         {
-            path_set_end_on_screen(obj, 144, 92, 10);
+            obj->set_end_on_screen(144, 92, 10);
             path_set_speed(obj, 0x200);
         }
 
@@ -374,7 +374,7 @@ static void bat_luigi_hover(struct Actor *obj)
     {
         if (obj->part->hp != 0)
         {
-            path_set_end_on_screen(obj, 170, 124, 24);
+            obj->set_end_on_screen(170, 124, 24);
             path_set_speed(obj, 0x180);
         }
 
@@ -391,7 +391,7 @@ static void bat_luigi_near(struct Actor *obj)
     {
         if (obj->part->hp != 0)
         {
-            path_set_end_on_screen(obj, 130, 124, 10);
+            obj->set_end_on_screen(130, 124, 10);
             path_set_speed(obj, 0x200);
         }
 
@@ -416,7 +416,7 @@ static void bat_middle_hover(struct Actor *obj)
     {
         if (obj->part->hp != 0)
         {
-            path_set_end_on_screen(obj, 177, 108, 24);
+            obj->set_end_on_screen(177, 108, 24);
             path_set_speed(obj, 0x100);
         }
 
@@ -434,7 +434,7 @@ static void bat_middle_near(struct Actor *obj)
     {
         if (obj->part->hp != 0)
         {
-            path_set_end_on_screen(obj, 137, 108, 10);
+            obj->set_end_on_screen(137, 108, 10);
             path_set_speed(obj, 0x140);
         }
 
@@ -452,7 +452,7 @@ static void bat_middle_dive(struct Actor *obj)
     {
         if (obj->part->hp != 0)
         {
-            path_set_end_on_screen(obj, 47, 108, 10);
+            obj->set_end_on_screen(47, 108, 10);
             path_set_speed(obj, 0x14C);
         }
 

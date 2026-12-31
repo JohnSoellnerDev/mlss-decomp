@@ -7,6 +7,7 @@
 #include "battle/battle_draw.h"
 #include "battle/battle_engine.h"
 #include "battle/battle_sprites.h"
+#include "battle/damage.h"
 #include "battle/enemies/hammer_bro.h"
 #include "battle/enemies/shot.h"
 #include "math/mt19937.h"

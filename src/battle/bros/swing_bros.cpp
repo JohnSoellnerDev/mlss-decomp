@@ -144,7 +144,7 @@ static void swing_bros_line_up(struct Actor *self)
 
     if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
     {
-        path_set_end_on_screen(luigi, 80, 110, 0);
+        luigi->set_end_on_screen(80, 110, 0);
         path_set_speed(luigi, 0x200);
     }
 
@@ -163,7 +163,7 @@ static void swing_bros_line_up(struct Actor *self)
 
     if (mario->side == SIDE_HERO || mario->side == SIDE_ENEMY)
     {
-        path_set_end_on_screen(mario, 40, 110, 0);
+        mario->set_end_on_screen(40, 110, 0);
         path_set_speed(mario, 0x200);
     }
 
@@ -383,7 +383,7 @@ static void swing_bros_missed_fall(struct Actor *self)
         {
             s32 spriteOfsY = luigi->sprite->y;
 
-            path_set_end_on_screen(luigi, -24, spriteOfsY, 0);
+            luigi->set_end_on_screen(-24, spriteOfsY, 0);
 
             u16 peak = 40;
 

@@ -232,7 +232,7 @@ static void flee_carrying_run(struct Actor *self)
         {
             s32 offsetY = self->sprite->y;
 
-            path_set_end_on_screen(self, -48, offsetY, 0);
+            self->set_end_on_screen(-48, offsetY, 0);
             path_set_speed(self, 0x200);
         }
 

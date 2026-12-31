@@ -1028,7 +1028,7 @@ static void chopper_bros_lift_off(struct Actor *self)
         path_set_end(mario, mario->baseX / ONE_PIXEL, mario->baseY / ONE_PIXEL,
                      target->baseZ / ONE_PIXEL + target->ofsZ + 6, -1);
 
-        path_set_height_over(mario, target, 48);
+        mario->jump_over(target, 48);
         path_set_jump_speed(mario, 0x300);
     }
 
@@ -1644,7 +1644,7 @@ static void chopper_adv_luigi_leave(struct Actor *self)
     {
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
-            path_set_end_on_screen(luigi, 272, luigi->baseY / ONE_PIXEL, 0);
+            luigi->set_end_on_screen(272, luigi->baseY / ONE_PIXEL, 0);
             path_set_speed(luigi, 0x400);
         }
 
@@ -2352,7 +2352,7 @@ static void chopper_adv_luigi_walk_off(struct Actor *self)
 
         if (luigi->side == SIDE_HERO || luigi->side == SIDE_ENEMY)
         {
-            path_set_end_on_screen(luigi, 272, luigi->baseY / ONE_PIXEL, 0);
+            luigi->set_end_on_screen(272, luigi->baseY / ONE_PIXEL, 0);
             path_set_speed(luigi, 0x400);
         }
 

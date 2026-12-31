@@ -450,7 +450,7 @@ static void hole_next_spot(struct Actor *obj)
 
     if (obj->part->hp != 0)
     {
-        path_set_end_on_screen(obj, spot[HOLE_X], spot[HOLE_Y], 0);
+        obj->set_end_on_screen(spot[HOLE_X], spot[HOLE_Y], 0);
         path_set_speed(obj, 0);
     }
 

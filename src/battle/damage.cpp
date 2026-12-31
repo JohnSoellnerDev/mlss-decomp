@@ -1377,7 +1377,7 @@ static s32 bro_attack_damage(struct Actor *obj, struct Actor *target, s32 hit)
         else
             mult = 0;
 
-        return counter_damage(obj, target, mult);
+        return obj->counter_damage(target, mult);
     }
     else if (type == HIT_SOLO)
     {

@@ -427,7 +427,7 @@ static void actor_toss_used_item(struct Actor *obj)
                      receiver->baseY / ONE_PIXEL + receiver->ofsY,
                      receiver->baseZ / ONE_PIXEL + receiver->ofsZ, -1);
 
-        path_set_height_over(itemObj, receiver, 40);
+        itemObj->jump_over(receiver, 40);
         path_set_jump_speed(itemObj, 0x480);
     }
 

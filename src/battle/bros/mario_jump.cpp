@@ -167,7 +167,7 @@ static void mario_jump_leap(struct Actor *self)
                          target->baseY / ONE_PIXEL + target->ofsY, target->baseZ / ONE_PIXEL + target->ofsZ,
                          -1);
 
-            path_set_height_over(mario, target, 38);
+            mario->jump_over(target, 38);
             path_set_jump_speed(mario, 0x680);
         }
 
