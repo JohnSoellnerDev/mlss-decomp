@@ -769,7 +769,7 @@ s8 BattleScript::run_command(struct BattleThread *thread, s32 *args)
     case CMD_MOVE_IN_DIRECTION:
         return cmd_own_move_in_direction(thread, args);
     case CMD_MOVE_TO:
-        return cmd_own_move_to_slot(&thread->thread, (s16 *)args);
+        return cmd_own_move_to_slot(&thread->thread, args);
     case CMD_PLACE_AT:
         return cmd_own_place_at_slot(&thread->thread, args);
     case CMD_PLAY_ANIM:
@@ -811,7 +811,7 @@ s8 BattleScript::run_command(struct BattleThread *thread, s32 *args)
     case CMD_BRANCH_IF_CHOICE:
         return cmd_branch_if_choice(&thread->thread, args);
     case CMD_SET_VAR_CHOICE:
-        return cmd_set_var_choice(&thread->thread, (s16 *)args, state->vars);
+        return cmd_set_var_choice(&thread->thread, args, state->vars);
     case CMD_HIDE_EMOTE:
         return cmd_battle_hide_emote(&thread->thread, args);
     case CMD_SHOW_EMOTE:
@@ -855,7 +855,7 @@ s8 BattleScript::run_command(struct BattleThread *thread, s32 *args)
     case CMD_PRESS_KEYS:
         return cmd_press_keys(&thread->thread, args);
     case CMD_TURN_DPAD:
-        return cmd_turn_dpad(&thread->thread, (u8 *)args);
+        return cmd_turn_dpad(&thread->thread, args);
     case CMD_SET_VAR_KEYS:
         return cmd_set_var_keys(&thread->thread, args, state->vars);
     case CMD_SET_VAR_KEYS_FIRED:
@@ -1405,7 +1405,7 @@ u32 BattleScript::cmd_branch_if_own_still(struct ScriptThread *thread, s32 *args
 }
 
 /* The slot walks to where slot args[0] is; the thread waits for it. */
-u32 BattleScript::cmd_own_move_to_slot(struct ScriptThread *thread, s16 *args)
+u32 BattleScript::cmd_own_move_to_slot(struct ScriptThread *thread, s32 *args)
 {
     u8 slot = state->curThread - (state->curThread <= 6 ? BATTLE_THREAD_PARTS : BATTLE_THREAD_SLOTS);
     struct Actor *actor = slot <= 7 ? &gWorld->slots[slot]->body : gWorkBuf->fixedObjs + slot - 8;

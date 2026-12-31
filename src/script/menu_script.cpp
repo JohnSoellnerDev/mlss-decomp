@@ -642,7 +642,7 @@ s8 MenuScript::run_command(struct ScriptThread *thread, s32 *args)
     case CMD_BRANCH_IF_CHOICE:
         return cmd_branch_if_choice(thread, args);
     case CMD_SET_VAR_CHOICE:
-        return cmd_set_var_choice(thread, (s16 *)args, state->vars);
+        return cmd_set_var_choice(thread, args, state->vars);
     case CMD_HIDE_EMOTE:
         return cmd_hide_emote(emotes, thread, args);
     case CMD_SHOW_EMOTE:
@@ -689,9 +689,9 @@ s8 MenuScript::run_command(struct ScriptThread *thread, s32 *args)
     case CMD_BRANCH_IF_KEYS_FIRED:
         return cmd_branch_if_keys_fired(thread, args);
     case CMD_TURN_DPAD:
-        return cmd_turn_dpad(thread, (u8 *)args);
+        return cmd_turn_dpad(thread, args);
     case CMD_SET_KEY_SOUNDS:
-        return cmd_set_key_sounds(thread, (u16 *)args);
+        return cmd_set_key_sounds(thread, args);
 
     case CMD_BRANCH_IF:
         return cmd_branch_if(thread, args);

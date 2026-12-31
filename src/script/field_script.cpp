@@ -752,7 +752,7 @@ s8 ScriptTask::run_command(struct FieldObj *obj, struct ScriptThread *thread, s3
         return cmd_branch_if_choice(thread, args);
 
     case CMD_SET_VAR_CHOICE:
-        return cmd_set_var_choice(thread, (s16 *)args, gFieldScript->vars);
+        return cmd_set_var_choice(thread, args, gFieldScript->vars);
 
     case CMD_HIDE_EMOTE:
         return cmd_hide_emote(gFieldEmotes, thread, args);
@@ -827,10 +827,10 @@ s8 ScriptTask::run_command(struct FieldObj *obj, struct ScriptThread *thread, s3
         return cmd_branch_if_keys_fired(thread, args);
 
     case CMD_TURN_DPAD:
-        return cmd_turn_dpad(thread, (u8 *)args);
+        return cmd_turn_dpad(thread, args);
 
     case CMD_SET_KEY_SOUNDS:
-        return cmd_set_key_sounds(thread, (u16 *)args);
+        return cmd_set_key_sounds(thread, args);
 
     case CMD_BRANCH_IF:
         return cmd_branch_if(thread, args);
@@ -967,7 +967,7 @@ s8 ScriptTask::run_command(struct FieldObj *obj, struct ScriptThread *thread, s3
         return cmd_set_party_sprite(thread, args);
 
     case FIELD_CMD_LOAD_SPRITE:
-        return cmd_set_palette_anim(obj, thread, (u16 *)args);
+        return cmd_set_palette_anim(obj, thread, args);
 
     case FIELD_CMD_CONTROL_SPRITE:
         return cmd_control_palette_anim(obj, thread, args);
@@ -1072,16 +1072,16 @@ s8 ScriptTask::run_command(struct FieldObj *obj, struct ScriptThread *thread, s3
         return cmd_wait_motion(obj, thread);
 
     case FIELD_CMD_CHANGE_MAP:
-        return cmd_change_map(thread, (u16 *)args);
+        return cmd_change_map(thread, args);
 
     case FIELD_CMD_START_MAP_ANIMATION:
-        return cmd_start_map_animation(thread, (u16 *)args);
+        return cmd_start_map_animation(thread, args);
 
     case FIELD_CMD_START_MAP_PALETTE_ANIM:
-        return cmd_start_map_palette_anim(thread, (u8 *)args);
+        return cmd_start_map_palette_anim(thread, args);
 
     case FIELD_CMD_STOP_MAP_PALETTE_ANIM:
-        return cmd_stop_map_palette_anim(thread, (u8 *)args);
+        return cmd_stop_map_palette_anim(thread, args);
 
     case FIELD_CMD_START_SHAKE:
         return cmd_start_shake(thread, args);
@@ -3772,9 +3772,9 @@ u32 ScriptTask::cmd_entry_play_anim_then_idle(void *unused, s32 *args)
     return thread_wait_for_anim(&obj->ai.thread, obj->sprite, args[3], args[2]);
 }
 
-s8 ScriptTask::cmd_set_palette_anim(struct FieldObj *obj, void *unused2, u16 *args)
+s8 ScriptTask::cmd_set_palette_anim(struct FieldObj *obj, void *unused2, s32 *args)
 {
-    obj->set_palette_anim(*args);
+    obj->set_palette_anim(args[0]);
     return 1;
 }
 
@@ -3800,7 +3800,7 @@ s8 ScriptTask::cmd_control_palette_anim(struct FieldObj *obj, void *unused2, s32
 /* Gives the palette of object args[0] animation args[1]. */
 s8 ScriptTask::cmd_entry_set_palette_anim(void *unused, s32 *args)
 {
-    (*(((struct Room *)parent)->entries + *args++))->set_palette_anim((u16)*args);
+    (*(((struct Room *)parent)->entries + *args++))->set_palette_anim(*args);
     return 1;
 }
 
@@ -4293,31 +4293,31 @@ s8 ScriptTask::cmd_wait_motion(struct FieldObj *obj, struct ScriptThread *thread
 }
 
 /* Script command: makes change args[0] of the map. */
-s8 ScriptTask::cmd_change_map(void *unused, u16 *args)
+s8 ScriptTask::cmd_change_map(void *unused, s32 *args)
 {
-    (((struct Room *)parent)->map)->make_change(args[0]);
+    ((struct Room *)parent)->map->make_change(args[0]);
     return 0;
 }
 
 /* Script command: starts animation args[0] of the map. */
-s8 ScriptTask::cmd_start_map_animation(void *unused, u16 *args)
+s8 ScriptTask::cmd_start_map_animation(void *unused, s32 *args)
 {
-    (((struct Room *)parent)->map)->start_tile_anim(args[0]);
+    ((struct Room *)parent)->map->start_tile_anim(args[0]);
     return 0;
 }
 
 /* Script command: starts palette animation args[0] of the map, one that does not run by itself. */
-s8 ScriptTask::cmd_start_map_palette_anim(void *unused, u8 *args)
+s8 ScriptTask::cmd_start_map_palette_anim(void *unused, s32 *args)
 {
-    (((struct Room *)parent)->map)->start_palette_anim(args[0]);
+    ((struct Room *)parent)->map->start_palette_anim(args[0]);
     return 1;
 }
 
 /* Script command: stops palette animation args[0] of the map; with args[4] the palette gets its old colours
  * back. */
-s8 ScriptTask::cmd_stop_map_palette_anim(void *unused, u8 *args)
+s8 ScriptTask::cmd_stop_map_palette_anim(void *unused, s32 *args)
 {
-    (((struct Room *)parent)->map)->stop_palette_anim(args[0], args[4]);
+    ((struct Room *)parent)->map->stop_palette_anim(args[0], args[1]);
     return 1;
 }
 
@@ -4697,7 +4697,7 @@ s8 ScriptTask::cmd_set_var_map_cell(struct ScriptThread *thread, s32 *args, s32 
         args[3] >>= 4;
     }
 
-    tile = (((struct Room *)parent)->map)->tile_at(args[2], args[3]);
+    tile = ((struct Room *)parent)->map->tile_at(args[2], args[3]);
     set_var(vars, thread->vars, gGameVars->roomFlags, NULL, args[0], tile);
     return 1;
 }

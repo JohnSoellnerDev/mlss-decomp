@@ -3540,7 +3540,7 @@ u32 FieldObj::move_angle()
 }
 
 /* Gives the palette of the object's sprite another animation. */
-void FieldObj::set_palette_anim(u32 anim)
+void FieldObj::set_palette_anim(u16 anim)
 {
     paletteAnim = anim;
     ownPaletteAnim = 1;

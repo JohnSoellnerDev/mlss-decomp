@@ -3,9 +3,9 @@
 
 #include "global.h"
 #include "struct/field_obj.h"
+#include "struct/room.h"
 
 struct Box6;
-struct Room;
 struct Vec3;
 
 /* Which of the bros enemy_box_hits_bros tests for */
@@ -112,5 +112,15 @@ void enemy_noop_4(void);
 void enemy_mode_idle(struct Room *room, struct Enemy *enemy);
 void enemy_mode_axis_chaser(struct Room *room, struct Enemy *enemy);
 void enemy_mode_plain_wander(struct Room *room, struct Enemy *enemy);
+
+/* The bro the enemies go after: the one find_able_bro picks, else the one the player steers */
+inline struct FieldObj *Room::target_bro()
+{
+    u8 found;
+
+    if (find_able_bro(&found))
+        return *(entries + found);
+    return *(entries + playerSteers);
+}
 
 #endif /* GUARD_FIELD_ENEMIES_ENEMY_BASE_H */

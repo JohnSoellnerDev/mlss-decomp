@@ -11,6 +11,6 @@ void session_alloc(u32 unused);
 void session_restart(void);
 void start_logo_or_format(void);
 void key_sound_update(void);
-void key_sound_set_mask(u32 mask);
+void key_sound_set_mask(u16 mask);
 
 #endif /* GUARD_SYSTEM_SESSION_H */

@@ -87,7 +87,7 @@ public:
     u32 cmd_set_sound_volume(void *unused, s32 *rec);
     u32 cmd_branch_if_text_open(struct TextLayer *text, struct ScriptThread *thread, s32 *args);
     u32 cmd_branch_if_choice(struct ScriptThread *thread, s32 *args);
-    u32 cmd_set_var_choice(struct ScriptThread *thread, s16 *varIndex, s32 *vars);
+    u32 cmd_set_var_choice(struct ScriptThread *thread, s32 *args, s32 *vars);
     u32 cmd_hide_emote(struct Emotes *table, void *unused, s32 *id);
     u32 cmd_wait_emote(struct Emotes *table, struct ScriptThread *thread, s32 *id);
     u32 cmd_set_timer_time(void *unused, s32 *args);
@@ -99,13 +99,13 @@ public:
                     u32 *threadFlags);
     u32 cmd_branch_if(struct ScriptThread *thread, s32 *args);
     u32 cmd_press_keys(void *unused, s32 *src);
-    u32 cmd_turn_dpad(void *unused, u8 *mode);
+    u32 cmd_turn_dpad(void *unused, s32 *args);
     u32 cmd_menu_block_keys(void *unused, s32 *src);
     u32 cmd_set_var_keys(struct ScriptThread *thread, s32 *args, s32 *vars);
     u32 cmd_set_var_keys_fired(struct ScriptThread *thread, s32 *args, s32 *vars);
     u32 cmd_branch_if_keys(struct ScriptThread *thread, s32 *args);
     u32 cmd_branch_if_keys_fired(struct ScriptThread *thread, s32 *args);
-    u32 cmd_set_key_sounds(void *unused, u16 *rec);
+    u32 cmd_set_key_sounds(void *unused, s32 *args);
     u32 cmd_set_var_random(struct ScriptThread *thread, s32 *args, s32 *vars);
     u32 cmd_branch_random(struct ScriptThread *thread, s32 *table);
     u32 cmd_loop_start(struct ScriptThread *thread, s32 *src);
@@ -208,7 +208,7 @@ public:
     s8 cmd_entry_show_anim(void *unused, s32 *args);
     u32 cmd_play_anim_then_idle(struct FieldObj *obj, struct ScriptThread *thread, s32 *args);
     u32 cmd_entry_play_anim_then_idle(void *unused, s32 *args);
-    s8 cmd_set_palette_anim(struct FieldObj *obj, void *unused2, u16 *args);
+    s8 cmd_set_palette_anim(struct FieldObj *obj, void *unused2, s32 *args);
     s8 cmd_control_palette_anim(struct FieldObj *obj, void *unused2, s32 *args);
     s8 cmd_entry_set_palette_anim(void *unused, s32 *args);
     s8 cmd_entry_control_palette_anim(void *unused, s32 *args);
@@ -232,10 +232,10 @@ public:
     s8 cmd_set_layer_speeds(void *unused, s32 *args);
     s8 cmd_scroll_to_leader(struct ScriptThread *thread, s32 *args);
     s8 cmd_wait_motion(struct FieldObj *obj, struct ScriptThread *thread);
-    s8 cmd_change_map(void *unused, u16 *args);
-    s8 cmd_start_map_animation(void *unused, u16 *args);
-    s8 cmd_start_map_palette_anim(void *unused, u8 *args);
-    s8 cmd_stop_map_palette_anim(void *unused, u8 *args);
+    s8 cmd_change_map(void *unused, s32 *args);
+    s8 cmd_start_map_animation(void *unused, s32 *args);
+    s8 cmd_start_map_palette_anim(void *unused, s32 *args);
+    s8 cmd_stop_map_palette_anim(void *unused, s32 *args);
     s8 cmd_stop_shake(void *unused1, s32 *args);
     s8 cmd_wait_shake(struct ScriptThread *thread, s32 *args);
     s8 cmd_set_map_change_flag(void *unused1, s32 *args);
@@ -638,7 +638,7 @@ public:
     u32 cmd_own_set_position(void *unused, s32 *args);
     u32 cmd_own_slide_to_stop(void *unused, s32 *args);
     u32 cmd_branch_if_own_still(struct ScriptThread *thread, s32 *args);
-    u32 cmd_own_move_to_slot(struct ScriptThread *thread, s16 *args);
+    u32 cmd_own_move_to_slot(struct ScriptThread *thread, s32 *args);
     u32 cmd_own_play_sprite_anim(struct ScriptThread *thread, s32 *args);
     u32 cmd_own_show_sprite_anim(void *unused, s32 *args);
     u32 cmd_own_play_anim(struct ScriptThread *thread, s32 *args);

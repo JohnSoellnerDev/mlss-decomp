@@ -684,7 +684,7 @@ public:
     void set_speeds(u16 speed, u32 airSpeed, u32 jumpSpeed, u32 gravity);
     void reset_jump();
     u32 move_angle();
-    void set_palette_anim(u32 anim);
+    void set_palette_anim(u16 anim);
     void start_palette_anim(u8 useSlot);
     void stop_palette_anim(u8 restorePalette);
     void pause_palette_anim();

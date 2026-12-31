@@ -926,9 +926,9 @@ u32 ScriptCommands::cmd_branch_if_choice(struct ScriptThread *thread, s32 *args)
 }
 
 /* What the player chose in the text box. */
-u32 ScriptCommands::cmd_set_var_choice(struct ScriptThread *thread, s16 *varIndex, s32 *vars)
+u32 ScriptCommands::cmd_set_var_choice(struct ScriptThread *thread, s32 *args, s32 *vars)
 {
-    set_var(vars, thread->vars, NULL, NULL, *varIndex, gTextCursor->choice);
+    set_var(vars, thread->vars, NULL, NULL, args[0], gTextCursor->choice);
     return 1;
 }
 
@@ -1137,9 +1137,9 @@ u32 ScriptCommands::cmd_press_keys(void *unused, s32 *src)
 }
 
 /* Turns the d-pad by quarter turns. */
-u32 ScriptCommands::cmd_turn_dpad(void *unused, u8 *mode)
+u32 ScriptCommands::cmd_turn_dpad(void *unused, s32 *args)
 {
-    gSys.dpadTurns = *mode;
+    gSys.dpadTurns = args[0];
     return 1;
 }
 
@@ -1226,9 +1226,9 @@ u32 ScriptCommands::cmd_branch_if_keys_fired(struct ScriptThread *thread, s32 *a
 }
 
 /* Which keys make a sound. */
-u32 ScriptCommands::cmd_set_key_sounds(void *unused, u16 *rec)
+u32 ScriptCommands::cmd_set_key_sounds(void *unused, s32 *args)
 {
-    key_sound_set_mask(*rec);
+    key_sound_set_mask(args[0]);
     return 1;
 }
 

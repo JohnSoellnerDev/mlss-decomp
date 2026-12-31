@@ -23,7 +23,7 @@
 #define SAVED_ROOM  -1
 #define KEYS_FORMAT (A_BUTTON | B_BUTTON | SELECT_BUTTON | R_BUTTON | L_BUTTON)
 
-void key_sound_set_mask(u32 mask)
+void key_sound_set_mask(u16 mask)
 {
     gKeySoundMask = mask;
 }

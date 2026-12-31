@@ -745,17 +745,7 @@ public:
     void bro_drop_technique(struct Bro *bro);
     void step_battle_star();
     bool find_able_bro(u8 *chosen);
-
-    /* The bro the enemies go after: the one find_able_bro picks, else the one the player steers */
-    struct FieldObj *target_bro()
-    {
-        u8 found;
-
-        if (find_able_bro(&found))
-            return *(entries + found);
-        return *(entries + playerSteers);
-    }
-
+    struct FieldObj *target_bro();
     struct FieldObj *entry_or_bro(u16 index);
 };
 
